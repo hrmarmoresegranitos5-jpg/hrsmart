@@ -17,6 +17,7 @@ const ICO = {
   x: I('<path d="M6 6l12 12M18 6L6 18"/>'),
   l: I('<path d="M15 5l-7 7 7 7"/>'),
   r: I('<path d="M9 5l7 7-7 7"/>'),
+  lock: I('<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'),
   wa: I('<path d="M12 2.2A9.7 9.7 0 0 0 3.6 16.8L2.3 21.7l5-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6.5-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/>', 1),
   check: I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   play: I('<path d="M7 5l12 7-12 7z"/>'),
@@ -49,10 +50,16 @@ const S = {
   cliTab: 'todos', cliBusca: '', prontos: new Set(), vistosOnline: null,
 };
 const unsubs = {};
-const dono = () => S.acesso?.papel === 'dono';
-const atendente = () => S.acesso?.papel === 'atendente';
+// Modo balcão: no aparelho do balcão o sistema sempre abre na tela do atendente (Breno).
+// O dono entra como administrador com senha; ao fechar o sistema (ou 10 min parado) volta pro atendente.
+const ehBalcao = () => S.acesso?.papel === 'dono' && (DB.modo === 'demo' || LS.getItem('bb_balcao') === '1');
+const SS = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} } };
+const travado = () => ehBalcao() && SS.get('bb_admin') !== '1';
+const dono = () => S.acesso?.papel === 'dono' && !travado();
+const atendente = () => S.acesso?.papel === 'atendente' || travado();
+const nomeAtend = () => S.acessos?.find?.(a => a.papel === 'atendente')?.nome || 'Atendente';
 const podeCaixa = () => dono() || atendente();
-const meuBarbeiro = () => S.acesso?.barbeiroId;
+const meuBarbeiro = () => travado() ? null : S.acesso?.barbeiroId;
 const barb = id => S.barbeiros.find(b => b.id === id) || { nome: '—', cor: '#777', comissao: 0 };
 const ativosB = () => S.barbeiros.filter(b => b.ativo !== false).sort((a, b) => (a.ordem || 99) - (b.ordem || 99) || a.nome.localeCompare(b.nome));
 const ativosS = () => S.servicos.filter(s => s.ativo !== false).sort((a, b) => (a.ordem || 99) - (b.ordem || 99));
@@ -65,6 +72,7 @@ const largo = () => window.innerWidth >= 900;
 
 // ======================================================= BOOT
 async function boot() {
+  SS.set('bb_admin', null); // toda vez que o sistema abre (ou atualiza), começa na tela do atendente
   // Demonstração: a cada vez que abre/atualiza a página, os dados de exemplo são refeitos com o horário de agora
   if (DB.modo === 'demo') { const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('bb_') && !['bb_demo_user', 'bb_cliente'].includes(k)) ks.push(k); } ks.forEach(k => LS.removeItem(k)); }
   try { await DB.init(); } catch (e) { console.error(e); return telaErro('Não foi possível iniciar o Firebase. Confira o arquivo firebase-config.js.'); }
@@ -142,7 +150,7 @@ function iniciarApp() {
   unsubs.bar = DB.listenBar(b => { if (!b) return; S.bar = b; pronto('bar'); });
   const L = (col, key, f) => { unsubs[key] = DB.listen(col, arr => { S[key] = arr; pronto(key); }, f); };
   L('barbeiros', 'barbeiros'); L('servicos', 'servicos'); L('clientes', 'clientes'); L('produtos', 'produtos');
-  if (dono()) L('/acessos', 'acessos', { campo: 'bid', eq: DB.bid });
+  if (S.acesso?.papel === 'dono') L('/acessos', 'acessos', { campo: 'bid', eq: DB.bid });
   garantirJanela(S.dia);
   window.addEventListener('resize', debounce(() => S.view === 'agenda' && render(), 200));
   setInterval(() => { if (((S.view === 'agenda' && S.dia === hoje()) || S.view === 'balcao') && !sheetAberto()) render(); }, 30000);
@@ -158,7 +166,7 @@ function garantirJanela(d) {
   const f = { campo: 'data', de, ate };
   unsubs.ags = DB.listen('agendamentos', arr => { avisarOnline(arr); S.ags = arr; pronto('ags'); }, f);
   unsubs.vendas = DB.listen('vendas', arr => { S.vendas = arr; pronto('vendas'); }, f);
-  if (dono()) unsubs.despesas = DB.listen('despesas', arr => { S.despesas = arr; pronto('despesas'); }, f);
+  if (S.acesso?.papel === 'dono') unsubs.despesas = DB.listen('despesas', arr => { S.despesas = arr; pronto('despesas'); }, f);
   else pronto('despesas'); // só o administrador vê despesas
   unsubs.fila = DB.listen('fila', arr => { S.fila = arr; pronto('fila'); }, f);
   unsubs.ausencias = DB.listen('ausencias', arr => { S.ausencias = arr; pronto('ausencias'); }, f);
@@ -200,7 +208,9 @@ function render() {
   $('#brandLogo').innerHTML = S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : esc(iniciais(S.bar.nome).slice(0, 1));
   $('#brandLogo').classList.toggle('img', !!S.bar.logo);
   $('#brandNome').textContent = S.bar.nome;
-  $('#sideUser').innerHTML = `<div class="avatar">${DB.user.foto ? `<img src="${esc(DB.user.foto)}" alt="">` : iniciais(DB.user.nome)}</div><div class="su-t"><b>${esc(DB.user.nome)}</b><small>${dono() ? 'Administrador' : 'Barbeiro'}</small></div>`;
+  const nomeU = travado() ? nomeAtend() : DB.user.nome, fotoU = travado() ? '' : DB.user.foto;
+  $('#sideUser').innerHTML = `<div class="su-l"><div class="avatar">${fotoU ? `<img src="${esc(fotoU)}" alt="">` : iniciais(nomeU)}</div><div class="su-t"><b>${esc(nomeU)}</b><small>${dono() ? 'Administrador' : atendente() ? 'Atendente' : 'Barbeiro'}</small></div></div>
+    ${ehBalcao() ? (travado() ? `<button class="su-adm" data-act="entrarAdmin">${ICO.lock}Entrar como administrador</button>` : `<button class="su-adm sair" data-act="sairAdmin">${ICO.lock}Voltar pro ${esc(prim(nomeAtend()))}</button>`) : ''}`;
   const fn = { balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, clientes: vClientes, relatorios: vRel, mais: vMais, zap: vZap }[S.view] || vAgenda;
   const scrollY = $('#view').scrollTop;
   $('#view').innerHTML = fn();
@@ -851,7 +861,7 @@ async function carregarRel() {
 
 // ======================================================= AJUSTES / MAIS
 function vMais() {
-  if (atendente()) return `${topo('Mais')}<div class="set"><button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>Assistente no WhatsApp</b><small>Veja como ela atende, marca e põe na fila</small></span>${ICO.r}</button></div>${blocoLink()}${blocoConta()}`;
+  if (atendente()) return `${topo('Mais')}${travado() ? `<button class="btn primary full adm-b" data-act="entrarAdmin">${ICO.lock}Entrar como administrador</button>` : ''}<div class="set"><button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>Assistente no WhatsApp</b><small>Veja como ela atende, marca e põe na fila</small></span>${ICO.r}</button></div>${blocoLink()}${blocoConta()}`;
   if (!dono()) {
     const mes = hoje().slice(0, 7), meus = S.ags.filter(a => a.barbeiroId === meuBarbeiro() && a.status === 'concluido' && a.data.startsWith(mes) && a.pagamento);
     return `${topo('Mais')}
@@ -869,6 +879,7 @@ function vMais() {
     ${it('cfgBarb', ICO.users, 'Barbeiros e acessos', `${ativosB().length} barbeiros · login pelo Gmail`)}
     ${it('cfgProd', ICO.box, 'Produtos e estoque', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`)}
     ${it('cfgFid', ICO.gift, 'Cartão fidelidade', S.bar.fidelidade?.ativo ? `A cada ${S.bar.fidelidade.meta} cortes, 1 grátis` : 'Desligado')}
+    ${it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
     ${it('cfgOnline', ICO.link, 'Agendamento online', S.bar.online?.ativo ? (S.bar.online.autoConfirmar ? 'Ligado · confirma sozinho' : 'Ligado · você confirma') : 'Desligado')}
   </div>
   ${blocoConta()}`;
@@ -1475,7 +1486,7 @@ function vZap() {
         </ul>
         <small class="muted">API oficial do WhatsApp (Meta), sem risco de bloqueio do número. O número usado não pode estar aberto no app WhatsApp comum ao mesmo tempo.</small>
       </div>
-      ${cardPlanos()}
+      ${dono() ? cardPlanos() : ""}
       ${HR_INTERNO ? `<div class="card hr-int" id="hrInt">${cardLucro()}</div>` : ''}
       ${real ? '<div class="alerta"><div><b>Modo real</b><small>Aqui é só simulação: nada do que você escrever é gravado na agenda.</small></div></div>' : ''}
     </div>
@@ -1676,6 +1687,60 @@ async function zFila(nome) {
   zLog(`<b>Colocou ${esc(nome)} na fila</b> do Balcão (${n}º com ${esc(curto(x.b.nome))}, ~${toHM(x.x)}). Vai chamar no WhatsApp 15 min antes.`, 'ok');
   return { n, bid: x.b.id, t: x.x };
 }
+
+// ======================================================= ADMINISTRADOR COM SENHA (modo balcão)
+async function hashPin(pin) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('hrsmart:' + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch { return 'p:' + pin; } }
+const pinSalvo = () => LS.getItem('bb_pin') || (DB.modo === 'demo' ? 'demo' : '');
+async function pinConfere(pin) { const sv = pinSalvo(); return sv === 'demo' ? pin === '1234' : sv && sv === await hashPin(pin); }
+function pedirPin(titulo, sub) {
+  return new Promise(res => {
+    const bg = document.createElement('div'); bg.className = 'dlg-bg';
+    bg.innerHTML = `<form class="dlg pin" autocomplete="off"><b class="pin-t">${ICO.lock}${titulo}</b><p>${sub}</p><input type="password" inputmode="numeric" maxlength="8" placeholder="••••" autofocus><small class="pin-e"></small>
+      <div class="dlg-b"><button type="button" class="btn ghost" data-r="0">Cancelar</button><button class="btn primary">Entrar</button></div></form>`;
+    document.body.appendChild(bg);
+    const f = bg.querySelector('form'), inp = f.querySelector('input'); setTimeout(() => inp.focus(), 50);
+    const fim = v => { bg.remove(); res(v); };
+    bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-r="0"]')) { e.preventDefault(); e.stopPropagation(); fim(null); } });
+    f.addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; fim({ v, erro: m => {} }); });
+  });
+}
+ACT.entrarAdmin = async () => {
+  if (!pinSalvo()) { toast('Nenhuma senha criada neste aparelho. Entre com o Gmail do Hugo em outro aparelho e crie em Ajustes.', 'erro'); return; }
+  for (let i = 0; i < 3; i++) {
+    const r = await pedirPin('Entrar como administrador', i ? '<span class="neg">Senha errada.</span> Tente de novo.' : `Configurações, despesas, lucros e relatórios.${DB.modo === 'demo' ? ' <b>Senha do teste: 1234</b>' : ''}`);
+    if (!r) return;
+    if (await pinConfere(r.v)) { SS.set('bb_admin', '1'); marcaUso(); if (sheetAberto()) fecharSheet(); render(); toast('Modo administrador · volta pro atendente ao fechar', 'ok'); return; }
+  }
+  toast('Senha errada 3 vezes', 'erro');
+};
+ACT.sairAdmin = () => { SS.set('bb_admin', null); if (['relatorios'].includes(S.view)) S.view = 'balcao'; if (sheetAberto()) fecharSheet(); render(); toast(`Voltou pra tela do ${prim(nomeAtend())}`); };
+// 10 minutos sem mexer no modo administrador: volta sozinho pro atendente
+let _usoAdm = Date.now(); const marcaUso = () => { _usoAdm = Date.now(); };
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, marcaUso, { passive: true }));
+setInterval(() => { if (ehBalcao() && !travado() && Date.now() - _usoAdm > 10 * 60e3) ACT.sairAdmin(); }, 30e3);
+
+ACT.cfgBalcao = () => {
+  const on = LS.getItem('bb_balcao') === '1' || DB.modo === 'demo', tem = !!LS.getItem('bb_pin') || DB.modo === 'demo';
+  sheet(`${sh('Notebook do balcão', 'Este aparelho sempre abre na tela do atendente. Pra configurações e lucros, entra com senha.')}
+    <div class="set">
+      <button class="set-i" data-act="balcaoToggle" ${DB.modo === 'demo' ? 'disabled' : ''}>${ICO.store}<span><b>${on ? 'Ligado neste aparelho' : 'Desligado neste aparelho'}</b><small>${DB.modo === 'demo' ? 'Na demonstração fica sempre ligado' : on ? 'Toque pra desligar (ex.: no celular do Hugo)' : 'Ligue no notebook do Breno'}</small></span><i class="tg ${on ? 'on' : ''}"></i></button>
+      <button class="set-i" data-act="trocarPin" ${DB.modo === 'demo' ? 'disabled' : ''}>${ICO.lock}<span><b>${tem ? 'Trocar a senha' : 'Criar a senha do administrador'}</b><small>${DB.modo === 'demo' ? 'Senha do teste: 1234' : 'De 4 a 8 números. Fica salva só neste aparelho.'}</small></span>${ICO.r}</button>
+    </div>
+    <p class="muted">Ao fechar o sistema, ou depois de 10 minutos parado, volta sozinho pra tela do atendente.</p>`);
+};
+ACT.balcaoToggle = async () => {
+  const on = LS.getItem('bb_balcao') === '1';
+  if (!on && !LS.getItem('bb_pin')) { await ACT.trocarPin(); if (!LS.getItem('bb_pin')) return; }
+  if (on) LS.removeItem('bb_balcao'); else { LS.setItem('bb_balcao', '1'); SS.set('bb_admin', '1'); }
+  fecharSheet(); render(); toast(on ? 'Modo balcão desligado' : 'Modo balcão ligado neste aparelho', 'ok');
+};
+ACT.trocarPin = async () => {
+  const a = await pedirPin('Nova senha', 'De 4 a 8 números.'); if (!a) return;
+  if (!/^\d{4,8}$/.test(a.v)) return toast('Use de 4 a 8 números', 'erro');
+  const b = await pedirPin('Repita a senha', 'Digite de novo pra confirmar.'); if (!b) return;
+  if (a.v !== b.v) return toast('As senhas não batem', 'erro');
+  LS.setItem('bb_pin', await hashPin(a.v)); toast('Senha salva neste aparelho', 'ok');
+};
 
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window._installEvt = e; if (S.view === 'mais') render(); });
 try { if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}

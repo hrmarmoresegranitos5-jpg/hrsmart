@@ -547,3 +547,22 @@ i.ok, i.neg, i.amb { font-style: normal; font-weight: 600; } i.amb { color: var(
 .lucro-res { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
 .lucro-res > div { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 3px; }
 .lucro-res b { font-size: 21px; } .lucro-res small { color: var(--tx2); font-size: 12.5px; }
+/* ---------- modo balcão / administrador ---------- */
+.side-user { flex-direction: column; align-items: stretch; gap: 10px; }
+.su-l { display: flex; align-items: center; gap: 10px; }
+.su-adm { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line2); color: var(--gold2); font-size: 13px; font-weight: 600; background: var(--card); }
+.su-adm svg { width: 16px; height: 16px; }
+.su-adm.sair { color: var(--tx2); border-style: dashed; }
+.su-adm:hover { border-color: var(--gold); }
+.adm-b { margin-bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.adm-b svg { width: 18px; height: 18px; }
+.dlg.pin { display: flex; flex-direction: column; gap: 10px; }
+.dlg.pin .pin-t { display: flex; align-items: center; gap: 8px; font: 700 19px var(--serif); }
+.dlg.pin .pin-t svg { width: 20px; height: 20px; color: var(--gold); }
+.dlg.pin p { margin: 0; font-size: 14px; color: var(--tx2); }
+.dlg.pin input { background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; padding: 13px; color: var(--tx); font-size: 24px; letter-spacing: 8px; text-align: center; outline: none; }
+.dlg.pin input:focus { border-color: var(--gold); }
+.dlg.pin .dlg-b { margin-top: 4px; }
+.tg { width: 40px; height: 23px; border-radius: 20px; background: var(--line2); position: relative; flex: none; }
+.tg::after { content: ""; position: absolute; top: 3px; left: 3px; width: 17px; height: 17px; border-radius: 50%; background: #fff; transition: .15s; }
+.tg.on { background: var(--green); } .tg.on::after { left: 20px; }
