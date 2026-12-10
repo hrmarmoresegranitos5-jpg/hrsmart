@@ -129,6 +129,19 @@ export async function seedDemo() {
     ops.push({ op: 'set', col: 'fila', id: 'f' + i, data: { data: H, nome, tel: '7499' + (8100000 + i * 12345), barbeiroId: b, servicos: [{ id: s.id, nome: s.nome, preco: s.preco, duracao: s.duracao }], duracao: s.duracao, valor: s.preco, status: st, ordem: Date.now() - m * 6e4, chegada: hm(m), chegadaEm: iso(m) } });
   });
   produtos.forEach(({ id, ...p }) => ops.push({ op: 'set', col: 'produtos', id, data: p }));
+  // Como cada um recebe (só o dono vê)
+  ops.push({ op: 'set', col: 'folha', id: 'b_b2', data: { tipo: 'barbeiro', nome: 'Cassio Bittencourtt', modo: 'pct', pct: 50, fixo: 0 } });
+  ops.push({ op: 'set', col: 'folha', id: 'a_breno-exemplo-com', data: { tipo: 'atendente', nome: 'Breno Borges', mail: 'breno@exemplo.com', modo: 'fixo', fixo: 1500, pct: 0, pctProd: 5 } });
+  // Conversas do WhatsApp (caixa de entrada)
+  const mins = m => new Date(Date.now() - m * 6e4).toISOString();
+  const conv = [
+    ['Wesley Araújo', '74998112233', 'humano', 1, [['c', 'Boa tarde, vocês fazem desenho na sobrancelha e luzes? quanto fica os dois?', 6], ['b', 'Boa tarde! 👋 Sobre luzes e desenho, vou chamar o Breno pra te passar certinho, só um instante 🙏', 6]]],
+    ['Gabriel Nunes', '74999223344', 'bot', 0, [['c', 'Tem horário hoje?', 18], ['b', 'Tenho sim! Com quem você prefere? Hugo ou Cassio?', 18], ['c', 'Cassio', 17], ['b', 'Prontinho, Gabriel! ✅ Te espero hoje às 18:00 com Cassio.', 16]]],
+    ['Paulo Ricardo', '74988334455', 'bot', 0, [['c', 'quanto ta o lattafa asad?', 45], ['b', 'O Lattafa Asad 100 ml está R$ 220,00 🔥 Quer que eu separe pra você?', 45], ['c', 'separa sim, passo ai mais tarde', 44], ['b', 'Separei! 🙌 O Breno deixa no balcão pra você.', 44]]],
+    ['Edson Lima', '74999445566', 'resolvido', 0, [['c', 'Vcs abrem domingo?', 190], ['b', 'Domingo a gente fecha 😉 De segunda a sábado, das 9h às 19h.', 190]]],
+  ];
+  conv.forEach(([nome, tel, st, nl, ms], i) => ops.push({ op: 'set', col: 'conversas', id: 'z' + i, data: { nome, tel, status: st, naoLidas: nl, ultimaEm: mins(ms[ms.length - 1][2]),
+    msgs: ms.map(([de, t, m]) => ({ de: de === 'c' ? 'cli' : 'bot', t, em: mins(m) })), motivo: st === 'humano' ? 'Pergunta que a assistente não sabe (luzes e desenho)' : '' } }));
 
   // Vendas avulsas e despesas
   for (let k = -30; k <= 0; k += 3) ops.push({ op: 'set', col: 'vendas', id: 'v' + k, data: { data: addDays(H, k), hora: '16:10', itens: [{ id: 'p2', nome: 'Óleo para barba', preco: 30, custo: 15, qtd: 1 }], total: 30, forma: 'pix' } });

@@ -45,7 +45,7 @@ const ICO = {
 // ======================================================= ESTADO
 const S = {
   bar: null, acesso: null, barbeiros: [], servicos: [], clientes: [], produtos: [], acessos: [],
-  ags: [], vendas: [], despesas: [], fila: [], ausencias: [], janela: null,
+  ags: [], vendas: [], despesas: [], fila: [], ausencias: [], folha: [], conversas: null, janela: null,
   view: 'agenda', dia: hoje(), filtroB: 'todos', caixaDia: hoje(), relMes: hoje().slice(0, 7),
   cliTab: 'todos', cliBusca: '', prontos: new Set(), vistosOnline: null,
 };
@@ -150,7 +150,8 @@ function iniciarApp() {
   unsubs.bar = DB.listenBar(b => { if (!b) return; S.bar = b; pronto('bar'); });
   const L = (col, key, f) => { unsubs[key] = DB.listen(col, arr => { S[key] = arr; pronto(key); }, f); };
   L('barbeiros', 'barbeiros'); L('servicos', 'servicos'); L('clientes', 'clientes'); L('produtos', 'produtos');
-  if (S.acesso?.papel === 'dono') L('/acessos', 'acessos', { campo: 'bid', eq: DB.bid });
+  if (S.acesso?.papel === 'dono') { L('/acessos', 'acessos', { campo: 'bid', eq: DB.bid }); L('folha', 'folha'); } // folha = salários/comissões (só o dono)
+  unsubs.conversas = DB.listen('conversas', arr => { const antes = S.conversas; S.conversas = arr; avisarZap(antes, arr); if (S.prontos.has('bar')) atualizaZap(); });
   garantirJanela(S.dia);
   window.addEventListener('resize', debounce(() => S.view === 'agenda' && render(), 200));
   setInterval(() => { if (((S.view === 'agenda' && S.dia === hoje()) || S.view === 'balcao') && !sheetAberto()) render(); }, 30000);
@@ -193,8 +194,8 @@ const VIEWS = () => [
   { id: 'agenda', nome: 'Agenda', ico: ICO.agenda },
   ...(podeCaixa() ? [{ id: 'caixa', nome: 'Caixa', ico: ICO.caixa }] : []),
   { id: 'clientes', nome: 'Clientes', ico: ICO.clientes },
-  { id: 'zap', nome: 'WhatsApp', ico: ICO.wa, soLado: true },
-  ...(dono() ? [{ id: 'relatorios', nome: 'Relatórios', ico: ICO.rel }] : []),
+  { id: 'zap', nome: 'WhatsApp', ico: ICO.wa },
+  ...(dono() ? [{ id: 'relatorios', nome: 'Relatórios', ico: ICO.rel, soLado: true }] : []),
   { id: 'mais', nome: dono() ? 'Ajustes' : 'Mais', ico: ICO.mais },
 ];
 
@@ -202,7 +203,8 @@ function render() {
   if (!S.bar) return;
   document.title = S.bar.nome;
   const vs = VIEWS();
-  const navI = v => `<button class="nav-i ${S.view === v.id ? 'on' : ''}" data-act="ir" data-v="${v.id}">${v.ico}<span>${v.nome}</span></button>`;
+  const nz = convPendentes().length;
+  const navI = v => `<button class="nav-i ${S.view === v.id ? 'on' : ''}" data-act="ir" data-v="${v.id}">${v.ico}<span>${v.nome}</span>${v.id === 'zap' && nz ? `<i class="bdg">${nz}</i>` : ''}</button>`;
   $('#sideNav').innerHTML = vs.map(navI).join(''); $('#bottomNav').innerHTML = vs.filter(v => !v.soLado).map(navI).join('');
   if (!S.bar.logo && /^bittencourt/.test(DB.bid || '')) S.bar.logo = 'img/logo.png'; // logo da Bittencourtt mesmo em dados antigos
   $('#brandLogo').innerHTML = S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : esc(iniciais(S.bar.nome).slice(0, 1));
@@ -217,7 +219,7 @@ function render() {
   $('#fab').hidden = !['agenda', 'clientes', 'balcao'].includes(S.view);
   if (S.view === 'agenda') posAgenda(); else $('#view').scrollTop = scrollY;
   if (S.view === 'relatorios') carregarRel();
-  if (S.view === 'zap') pintaZap();
+  if (S.view === 'zap') { pintaZap(); pintaChat(); }
 }
 ACT.ir = el => { S.view = el.dataset.v; if (S.view === 'agenda' || S.view === 'caixa') garantirJanela(S.view === 'agenda' ? S.dia : S.caixaDia); render(); $('#view').scrollTop = 0; };
 
@@ -668,8 +670,9 @@ ACT.enviarFech = () => {
   abrirLink('https://wa.me/?text=' + encodeURIComponent(txt), 'Fechamento do dia', 'Enviar no WhatsApp', txt);
 };
 let V = null;
+ACT.vendaBalcao = () => { S.caixaDia = hoje(); ACT.venda(); };
 ACT.venda = () => {
-  if (!S.produtos.length) return toast('Cadastre produtos em Ajustes → Produtos', 'erro');
+  if (!S.produtos.length) return toast('Cadastre os produtos em Ajustes → Perfumes e produtos', 'erro');
   V = { q: {}, forma: 'pix' };
   sheet(`${sh('Venda de produto', 'Perfume, pomada… sem precisar de corte')}<div class="frm"><div id="vProd" class="prods"></div><div class="fld"><span>Pagamento</span><div class="pays" id="vPay"></div></div></div>
     <div class="sheet-foot"><div class="tot" id="vTot"></div><button class="btn primary" data-act="salvarVenda">${ICO.check}Registrar</button></div>`);
@@ -686,7 +689,7 @@ ACT.salvarVenda = async () => {
   const itens = Object.entries(V.q).filter(([, q]) => q > 0).map(([id, qtd]) => { const p = S.produtos.find(x => x.id === id); return { id, nome: p.nome, preco: +p.preco, custo: +p.custo || 0, qtd }; });
   if (!itens.length) return toast('Escolha um produto', 'erro');
   const total = itens.reduce((s, i) => s + i.preco * i.qtd, 0), d = new Date();
-  const ops = [{ op: 'set', col: 'vendas', id: novoId(), data: { data: S.caixaDia, hora: S.caixaDia === hoje() ? toHM(d.getHours() * 60 + d.getMinutes()) : '', itens, total, forma: V.forma, por: DB.user.email } }];
+  const ops = [{ op: 'set', col: 'vendas', id: novoId(), data: { data: S.caixaDia, hora: S.caixaDia === hoje() ? toHM(d.getHours() * 60 + d.getMinutes()) : '', itens, total, forma: V.forma, por: DB.user.email, vendedor: travado() ? nomeAtend() : DB.user.nome } }];
   itens.forEach(i => { const p = S.produtos.find(x => x.id === i.id); ops.push({ op: 'set', col: 'produtos', id: i.id, data: { estoque: (p.estoque || 0) - i.qtd }, merge: true }); });
   await DB.batch(ops); fecharSheet(); toast('Venda registrada', 'ok'); vitrineDepois();
 };
@@ -805,7 +808,8 @@ async function carregarRel() {
   const custoProd = conc.reduce((s, a) => s + (a.pagamento.produtos || []).reduce((x, p) => x + (p.custo || 0) * p.qtd, 0), 0) + vendas.reduce((s, v) => s + (v.itens || []).reduce((x, p) => x + (p.custo || 0) * p.qtd, 0), 0);
   const comiss = conc.reduce((s, a) => s + (a.pagamento.comissao || 0), 0);
   const desp = despesas.reduce((s, d) => s + (+d.valor || 0), 0);
-  const lucro = fat - comiss - desp - custoProd;
+  const eq = calcFolha(conc, servFat, prodFat), totEq = eq.reduce((s, r) => s + r.total, 0);
+  const lucro = fat - totEq - desp - custoProd;
   const faltas = ags.filter(a => a.status === 'faltou').length;
   const online = ags.filter(a => a.origem === 'online' && a.status !== 'cancelado').length;
   const ticket = conc.length ? conc.reduce((s, a) => s + a.pagamento.total, 0) / conc.length : 0;
@@ -842,7 +846,7 @@ async function carregarRel() {
   <div class="cols2">
     <div class="card"><h3>Resultado do mês</h3>
       <div class="dre"><span>Faturamento</span><b>${brl(fat)}</b></div>
-      <div class="dre neg"><span>Comissões</span><b>−${brl(comiss)}</b></div>
+      <div class="dre neg"><span>Equipe (comissões e salários)</span><b>−${brl(totEq)}</b></div>
       <div class="dre neg"><span>Custo dos produtos vendidos</span><b>−${brl(custoProd)}</b></div>
       <div class="dre neg"><span>Despesas</span><b>−${brl(desp)}</b></div>
       <div class="dre tot"><span>Lucro estimado</span><b>${brl(lucro)}</b></div>
@@ -855,6 +859,7 @@ async function carregarRel() {
       <div class="dre"><span>Clientes novos</span><b>${novos}</b></div>
     </div>
   </div>
+  <div class="card"><h3>${ICO.cash} Equipe: quanto pagar neste mês</h3>${eq.length ? `<table class="tb"><tr><th>Pessoa</th><th>Como recebe</th><th>Comissão</th><th>A pagar</th></tr>${eq.map(r => `<tr><td>${esc(r.nome)}<small>${r.papel}</small></td><td>${esc(r.como)}</td><td>${r.var ? brl(r.var) : '—'}</td><td><b>${brl(r.total)}</b></td></tr>`).join('')}<tr class="tot"><td colspan="3">Total da equipe</td><td><b>${brl(totEq)}</b></td></tr></table>` : '<p class="muted">Configure em Ajustes → Equipe e pagamentos.</p>'}<button class="btn sm ghost" data-act="cfgPag">Alterar pagamentos</button></div>
   <div class="card"><h3>${ICO.box} Perfumes e produtos vendidos</h3>${topProd.length ? `<table class="tb"><tr><th>Produto</th><th>Qtd.</th><th>Vendeu</th><th>Lucro</th></tr>${topProd.map(([n, x]) => `<tr><td>${esc(n)}</td><td>${x.q}</td><td>${brl(x.v)}</td><td><b class="ok">${brl(x.l)}</b></td></tr>`).join('')}</table>` : '<p class="muted">Nenhuma venda de produto neste mês.</p>'}</div>
   ${baixo.length ? `<div class="card estbaixo"><h3>${ICO.box} Estoque baixo</h3>${baixo.map(p => `<div class="dre"><span>${esc(p.nome)}</span><b>${p.estoque ?? 0} un.</b></div>`).join('')}</div>` : ''}`;
 }
@@ -873,11 +878,13 @@ function vMais() {
   return `${topo('Ajustes')}
   ${blocoLink()}
   <div class="set">
+    <button class="set-i" data-act="ir" data-v="relatorios">${ICO.rel}<span><b>Relatórios</b><small>Faturamento, lucro, equipe a pagar, perfumes vendidos</small></span>${ICO.r}</button>
     <button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>Assistente no WhatsApp</b><small>Veja como ela atende, marca e põe na fila</small></span>${ICO.r}</button>
     ${it('cfgBar', ICO.store, 'Barbearia e horários', `${esc(S.bar.nome)} · intervalo de ${intervalo(S.bar)} min`)}
-    ${it('cfgServ', ICO.scissor, 'Serviços e preços', `${ativosS().length} serviços`)}
+    ${it('cfgServ', ICO.scissor, 'Cortes e preços', `${ativosS().length} serviços`)}
+    ${it('cfgPag', ICO.cash, 'Equipe e pagamentos', resumoEquipe())}
     ${it('cfgBarb', ICO.users, 'Barbeiros e acessos', `${ativosB().length} barbeiros · login pelo Gmail`)}
-    ${it('cfgProd', ICO.box, 'Produtos e estoque', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`)}
+    ${it('cfgProd', ICO.box, 'Perfumes e produtos', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`)}
     ${it('cfgFid', ICO.gift, 'Cartão fidelidade', S.bar.fidelidade?.ativo ? `A cada ${S.bar.fidelidade.meta} cortes, 1 grátis` : 'Desligado')}
     ${it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
     ${it('cfgOnline', ICO.link, 'Agendamento online', S.bar.online?.ativo ? (S.bar.online.autoConfirmar ? 'Ligado · confirma sozinho' : 'Ligado · você confirma') : 'Desligado')}
@@ -1016,6 +1023,88 @@ ACT.delBarb = async el => {
   await DB.batch([{ op: 'set', col: 'barbeiros', id: el.dataset.id, data: { ativo: false, removido: true }, merge: true }, ...(ac ? [{ op: 'del', col: '/acessos', id: ac.id }] : [])]);
   fecharSheet(); ACT.cfgBarb();
 };
+
+// --- Equipe e pagamentos: % dos cortes, salário fixo ou os dois (barbeiros e atendentes). Fica em "folha" (só o dono lê)
+const MODOS_PAG = { pct: '% dos cortes', fixo: 'Salário fixo', misto: 'Fixo + %' };
+function pessoasEquipe() {
+  const out = [];
+  for (const b of S.barbeiros.filter(x => !x.removido)) {
+    const ac = S.acessos.find(a => a.barbeiroId === b.id), f = S.folha.find(x => x.id === 'b_' + b.id);
+    const ehDono = ac?.papel === 'dono' && !f;
+    out.push({ id: 'b_' + b.id, ref: b.id, tipo: 'barbeiro', nome: b.nome, ehDono, cfg: f || { modo: 'pct', pct: b.comissao || 0, fixo: 0 } });
+  }
+  const ats = new Map();
+  S.acessos.filter(a => a.papel === 'atendente').forEach(a => ats.set('a_' + slug(a.id), { nome: a.nome || a.id, mail: a.id }));
+  S.folha.filter(f => f.tipo === 'atendente').forEach(f => ats.set(f.id, { nome: f.nome, mail: f.mail || ats.get(f.id)?.mail || '' }));
+  for (const [id, a] of ats) out.push({ id, tipo: 'atendente', nome: a.nome, mail: a.mail, cfg: S.folha.find(x => x.id === id) || { modo: 'fixo', pct: 0, fixo: 0, pctProd: 0 } });
+  return out;
+}
+function comoRecebe(p) {
+  const c = p.cfg; if (p.ehDono) return 'Dono';
+  const base = p.tipo === 'atendente' ? 'dos cortes da barbearia' : 'dos cortes dele';
+  const extra = p.tipo === 'atendente' && +c.pctProd ? ` + ${c.pctProd}% dos perfumes` : '';
+  return c.modo === 'fixo' ? `${brl(+c.fixo || 0)}/mês${extra}` : c.modo === 'misto' ? `${brl(+c.fixo || 0)} + ${c.pct || 0}% ${base}${extra}` : `${c.pct || 0}% ${base}${extra}`;
+}
+const resumoEquipe = () => { const ps = pessoasEquipe().filter(p => !p.ehDono); return ps.length ? ps.map(p => `${prim(p.nome)}: ${p.cfg.modo === 'fixo' ? 'fixo' : p.cfg.modo === 'misto' ? 'fixo + %' : (p.cfg.pct || 0) + '%'}`).join(' · ') : 'Comissão ou salário fixo'; };
+function calcFolha(conc, servFat, prodFat) {
+  return pessoasEquipe().filter(p => !p.ehDono).map(p => {
+    const c = p.cfg, fixo = c.modo === 'pct' ? 0 : +c.fixo || 0;
+    let v = 0;
+    if (p.tipo === 'barbeiro') v = c.modo === 'fixo' ? 0 : conc.filter(a => a.barbeiroId === p.ref).reduce((s, a) => s + (a.pagamento.comissao || 0), 0);
+    else v = (c.modo === 'fixo' ? 0 : servFat * (+c.pct || 0) / 100) + prodFat * (+c.pctProd || 0) / 100;
+    return { nome: p.nome, papel: p.tipo === 'atendente' ? 'Atendente' : 'Barbeiro', como: comoRecebe(p), var: v, total: fixo + v };
+  });
+}
+ACT.cfgPag = () => {
+  fecharSheet();
+  const ps = pessoasEquipe();
+  sheet(`${sh('Equipe e pagamentos', 'Escolha como cada um recebe: porcentagem dos cortes, salário fixo ou os dois')}
+    <div class="lst">${ps.map(p => `<button class="lst-i" ${p.ehDono ? '' : `data-act="editPag" data-id="${esc(p.id)}"`}><span><b>${esc(p.nome)}</b><small>${p.tipo === 'atendente' ? 'Atendente' : 'Barbeiro'} · ${esc(comoRecebe(p))}</small></span>${p.ehDono ? '<small class="muted">dono</small>' : ICO.r}</button>`).join('')}</div>
+    <p class="muted">A comissão dos barbeiros é calculada em cada corte finalizado. O total a pagar no mês aparece em Relatórios. Só o administrador vê esta tela.</p>
+    <div class="sheet-foot"><span></span><button class="btn" data-act="novoAtendPag">${ICO.plus}Atendente</button></div>`);
+};
+let PG = null;
+ACT.editPag = el => {
+  const p = pessoasEquipe().find(x => x.id === el.dataset.id); if (!p) return; fecharSheet();
+  PG = { p, modo: p.cfg.modo || 'pct' };
+  const at = p.tipo === 'atendente';
+  sheet(`${sh(esc(p.nome), at ? 'Atendente · como recebe' : 'Barbeiro · como recebe')}
+    <div class="frm">
+      ${at ? `<label class="fld"><span>Nome</span><input id="pgNome" value="${esc(p.nome)}"></label>` : ''}
+      <div class="fld"><span>Forma de pagamento</span><div class="seg" id="pgModo">${Object.entries(MODOS_PAG).map(([k, n]) => `<button class="${PG.modo === k ? 'on' : ''}" data-act="pgModo" data-m="${k}">${n}</button>`).join('')}</div></div>
+      <label class="fld pg-fixo"><span>Salário fixo por mês (R$)</span><input type="number" inputmode="decimal" id="pgFixo" min="0" step="50" value="${+p.cfg.fixo || 0}"></label>
+      <label class="fld pg-pct"><span>${at ? 'Porcentagem sobre os cortes da barbearia (%)' : 'Porcentagem sobre os cortes que ele fizer (%)'}</span><input type="number" inputmode="decimal" id="pgPct" min="0" max="100" value="${+p.cfg.pct || 0}"></label>
+      ${at ? `<label class="fld"><span>Comissão sobre perfumes e produtos vendidos (%) · opcional</span><input type="number" inputmode="decimal" id="pgProd" min="0" max="100" value="${+p.cfg.pctProd || 0}"></label>` : ''}
+      <div class="previsao" id="pgEx"></div>
+    </div>
+    <div class="sheet-foot">${at ? `<button class="btn ghost red" data-act="delPag" data-id="${esc(p.id)}">${ICO.trash}</button>` : '<span></span>'}<button class="btn primary" data-act="salvarPag">${ICO.check}Salvar</button></div>`);
+  pintaPag();
+};
+function pintaPag() {
+  const m = PG.modo; $$('#pgModo button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('.pg-fixo').hidden = m === 'pct'; $('.pg-pct').hidden = m === 'fixo';
+  const fx = m === 'pct' ? 0 : +$('#pgFixo').value || 0, pc = m === 'fixo' ? 0 : +$('#pgPct').value || 0;
+  const ex = PG.p.tipo === 'atendente' ? 6000 : 3000;
+  $('#pgEx').innerHTML = `<small>Exemplo</small><span>Se ${PG.p.tipo === 'atendente' ? 'a barbearia fizer' : 'ele fizer'} ${brl(ex)} em cortes no mês, recebe <b>${brl(fx + ex * pc / 100)}</b></span>`;
+}
+ACT.pgModo = el => { PG.modo = el.dataset.m; pintaPag(); };
+IN.pgNum = () => pintaPag();
+document.addEventListener('input', e => { if (['pgFixo', 'pgPct'].includes(e.target.id) && PG) pintaPag(); });
+ACT.salvarPag = async () => {
+  const p = PG.p, m = PG.modo, pct = Math.min(100, Math.max(0, +$('#pgPct').value || 0)), fixo = Math.max(0, +$('#pgFixo').value || 0);
+  if (m !== 'pct' && !fixo) return toast('Informe o salário fixo', 'erro');
+  const data = { tipo: p.tipo, nome: p.tipo === 'atendente' ? ($('#pgNome').value.trim() || p.nome) : p.nome, modo: m, pct: m === 'fixo' ? 0 : pct, fixo: m === 'pct' ? 0 : fixo };
+  if (p.tipo === 'atendente') { data.pctProd = Math.min(100, Math.max(0, +$('#pgProd').value || 0)); if (p.mail) data.mail = p.mail; }
+  const ops = [{ op: 'set', col: 'folha', id: p.id, data }];
+  if (p.tipo === 'barbeiro') ops.push({ op: 'set', col: 'barbeiros', id: p.ref, data: { comissao: data.pct }, merge: true }); // usado no cálculo de cada corte
+  try { await DB.batch(ops); fecharSheet(); ACT.cfgPag(); toast('Pagamento salvo', 'ok'); } catch (e) { console.error(e); toast('Erro: ' + (e.code || e.message), 'erro'); }
+};
+ACT.novoAtendPag = async () => {
+  const id = 'a_' + novoId();
+  S.folha = [...S.folha, { id, tipo: 'atendente', nome: 'Novo atendente', modo: 'fixo', fixo: 0, pct: 0 }];
+  ACT.editPag({ dataset: { id } }); $('#pgNome').value = ''; $('#pgNome').focus();
+};
+ACT.delPag = async el => { if (!await pergunta('Tirar este atendente da folha de pagamento?')) return; await DB.del('folha', el.dataset.id); S.folha = S.folha.filter(x => x.id !== el.dataset.id); fecharSheet(); ACT.cfgPag(); };
 
 // --- Produtos (perfumes, barba e cabelo, outros)
 const CATS_PROD = ['Perfumes', 'Barba e cabelo', 'Outros'];
@@ -1215,7 +1304,8 @@ function vBalcao() {
   const cortaram = S.ags.filter(a => a.data === H && a.status === 'concluido').map(a => ({ hora: a.pagamento?.em ? toHM(minDeISO(a.pagamento.em)) : a.hora, a })).sort((x, y) => y.hora.localeCompare(x.hora));
   const proxAg = P.ags.filter(x => !x.a.chegouEm).sort((x, y) => x.a.hora.localeCompare(y.a.hora))[0];
 
-  return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `<button class="btn primary hide-m" data-act="chegou">${ICO.plus}Chegou cliente sem marcar</button>`)}
+  return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `<button class="btn" data-act="vendaBalcao">${ICO.box}Vender perfume</button><button class="btn primary hide-m" data-act="chegou">${ICO.plus}Chegou cliente sem marcar</button>`)}
+  ${convPendentes().map(c => `<button class="zap-aviso" data-act="irConv" data-id="${c.id}">${ICO.wa}<span><b>${esc(c.nome || 'Cliente')} precisa de você no WhatsApp</b><small>${esc((c.msgs || []).filter(m => m.de === 'cli').at(-1)?.t || '')}</small></span><i class="btn sm">Responder</i></button>`).join('')}
   <div class="bresumo">
     <div><small>Esperando sem hora marcada</small><b>${naFila}</b></div>
     <div><small>Próximo agendado a chegar</small><b>${proxAg ? `${proxAg.a.hora} · ${esc(proxAg.a.clienteNome.split(' ')[0])}` : '—'}</b></div>
@@ -1464,9 +1554,12 @@ const prim = n => (n || '').trim().split(/\s+/)[0];
 const zLog = (t, tipo = '') => W.log.unshift({ t, tipo, h: hhmm() });
 
 function vZap() {
+  const aba = S.zapAba || 'conversas', pend = convPendentes().length;
+  const abas = `<div class="seg zap-abas"><button class="${aba === 'conversas' ? 'on' : ''}" data-act="zapAba" data-a="conversas">Conversas${pend ? ` <i class="bdg">${pend}</i>` : ''}</button><button class="${aba === 'teste' ? 'on' : ''}" data-act="zapAba" data-a="teste">Testar a assistente</button></div>`;
+  if (aba === 'conversas') return `${topo('WhatsApp', 'Todas as conversas com clientes · a assistente responde e chama o Breno quando precisa')}${abas}${vInbox()}`;
   if (!W.iniciado) { W.iniciado = true; zCliente('Oi, boa tarde'); }
   const real = !zapGrava();
-  return `${topo('Assistente no WhatsApp', 'Simulação: escreva como se fosse o cliente', `<button class="btn ghost" data-act="zapReset">Recomeçar</button>`)}
+  return `${topo('WhatsApp', 'Teste: escreva como se fosse o cliente', `<button class="btn ghost" data-act="zapReset">Recomeçar</button>`)}${abas}
   <div class="zap-wrap">
     <div class="zap-fone">
       <div class="zap-top"><div class="zap-av">${S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : ''}</div><div><b>${esc(S.bar.nome)}</b><small id="zapSt">online</small></div></div>
@@ -1491,6 +1584,79 @@ function vZap() {
       ${real ? '<div class="alerta"><div><b>Modo real</b><small>Aqui é só simulação: nada do que você escrever é gravado na agenda.</small></div></div>' : ''}
     </div>
   </div>`;
+}
+
+// ---- CAIXA DE ENTRADA DO WHATSAPP: todas as conversas, resposta manual e chamado pro Breno
+const convPendentes = () => (S.conversas || []).filter(c => c.status === 'humano' && (c.naoLidas || 0) > 0);
+const hmISO = iso => { const d = new Date(iso); return isNaN(d) ? '' : (ymd(d) === hoje() ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`); };
+const ST_CONV = { humano: ['Precisa do Breno', 'red'], equipe: ['Breno atendendo', 'amber'], bot: ['Assistente', 'green'], resolvido: ['Resolvido', 'gray'] };
+function vInbox() {
+  const lst = [...(S.conversas || [])].sort((a, b) => (b.status === 'humano' && b.naoLidas ? 1 : 0) - (a.status === 'humano' && a.naoLidas ? 1 : 0) || (b.ultimaEm || '').localeCompare(a.ultimaEm || ''));
+  const filtro = S.zapFiltro || 'todas', vis = lst.filter(c => filtro === 'todas' || (filtro === 'breno' ? ['humano', 'equipe'].includes(c.status) : c.status === filtro));
+  const sel = S.convSel && lst.find(c => c.id === S.convSel);
+  const item = c => { const u = (c.msgs || []).at(-1), st = ST_CONV[c.status] || ST_CONV.bot;
+    return `<button class="cv-i ${sel?.id === c.id ? 'on' : ''} ${c.naoLidas ? 'nl' : ''}" data-act="abrirConv" data-id="${c.id}"><div class="avatar">${iniciais(c.nome || '?')}</div>
+      <div class="cv-t"><div class="cv-l"><b>${esc(c.nome || telBonito(c.tel))}</b><small>${hmISO(c.ultimaEm)}</small></div>
+      <div class="cv-l"><span>${u ? (u.de === 'cli' ? '' : u.de === 'eq' ? 'Você: ' : '🤖 ') + esc(u.t) : ''}</span>${c.naoLidas ? `<i class="bdg">${c.naoLidas}</i>` : ''}</div>
+      <span class="st ${st[1]}">${st[0]}</span></div></button>`; };
+  const lista = `<div class="cv-lista ${sel ? 'tem-sel' : ''}">
+    <div class="chips">${[['todas', 'Todas'], ['breno', 'Com o Breno'], ['bot', 'Assistente'], ['resolvido', 'Resolvidas']].map(([k, n]) => `<button class="chip ${filtro === k ? 'on' : ''}" data-act="zapFiltro" data-f="${k}">${n}</button>`).join('')}</div>
+    ${vis.map(item).join('') || '<p class="muted pad">Nenhuma conversa aqui.</p>'}</div>`;
+  const chat = sel ? `<div class="cv-chat" id="cvChat">${chatHtml(sel)}</div>` : `<div class="cv-chat vazio-c"><div class="vazio">${ICO.wa}<b>Escolha uma conversa</b><span>Quando a assistente não souber responder, a conversa aparece em vermelho e o Breno recebe um aviso.</span></div></div>`;
+  return `<div class="inbox ${sel ? 'aberta' : ''}">${lista}${chat}</div>
+    ${zapGrava() ? '<p class="muted">Demonstração: as respostas não saem de verdade. Com o número ligado, o que o Breno escrever aqui chega no WhatsApp do cliente.</p>' : ''}`;
+}
+function chatHtml(c) {
+  const st = ST_CONV[c.status] || ST_CONV.bot;
+  const ms = (c.msgs || []).map(m => `<div class="zm ${m.de === 'cli' ? 'in' : 'out'} ${m.de}"><div class="zb">${m.de === 'eq' ? `<i class="zq">${esc(m.por || 'Equipe')}</i>` : m.de === 'bot' ? '<i class="zq">Assistente</i>' : ''}${esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}<span class="zh">${hmISO(m.em)}</span></div></div>`).join('');
+  return `<div class="cv-h"><button class="ib cv-voltar" data-act="fecharConv" aria-label="Voltar">${ICO.l}</button><div class="avatar">${iniciais(c.nome || '?')}</div>
+      <div class="cv-ht"><b>${esc(c.nome || '')}</b><small>${telBonito(c.tel || '')} · <span class="st ${st[1]}">${st[0]}</span></small></div>
+      <div class="cv-ac">${c.status === 'bot' || c.status === 'resolvido' ? `<button class="btn sm" data-act="convStatus" data-s="equipe">Assumir</button>` : `<button class="btn sm" data-act="convStatus" data-s="bot">Devolver pra assistente</button>`}${c.status !== 'resolvido' ? `<button class="btn sm ghost" data-act="convStatus" data-s="resolvido">${ICO.check}Resolvido</button>` : ''}</div></div>
+    ${c.motivo && c.status === 'humano' ? `<div class="cv-motivo">${ICO.bell}<span><b>A assistente chamou o Breno:</b> ${esc(c.motivo)}</span></div>` : ''}
+    <div class="zap-msgs cv-msgs" id="cvMsgs">${ms}</div>
+    <div class="cv-rap">${['Já te respondo, só um minuto 🙏', 'Pode vir agora, a cadeira tá livre 💈', 'Fica R$ ', 'Obrigado pela preferência! 🙌'].map(r => `<button class="zbt" data-act="convRapida" data-t="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+    <div class="zap-in"><input id="cvIn" placeholder="Responder como ${esc(prim(travado() ? nomeAtend() : DB.user.nome))}…" autocomplete="off"><button class="zap-env" data-act="convEnviar" aria-label="Enviar">${ICO.r}</button></div>`;
+}
+function pintaChat() { const m = $('#cvMsgs'); if (m) m.scrollTop = m.scrollHeight; }
+function atualizaZap() {
+  if (S.view === 'zap' && (S.zapAba || 'conversas') === 'conversas' && !sheetAberto()) {
+    const inp = $('#cvIn'), v = inp?.value, foc = document.activeElement === inp; render();
+    if (v && $('#cvIn')) $('#cvIn').value = v; if (foc) $('#cvIn')?.focus();
+  } else if (S.prontos.has('bar')) { const nz = convPendentes().length; $$('[data-act=ir][data-v=zap]').forEach(b => { b.querySelector('.bdg')?.remove(); if (nz) b.insertAdjacentHTML('beforeend', `<i class="bdg">${nz}</i>`); }); if (S.view === 'balcao' && !sheetAberto()) render(); }
+}
+function avisarZap(antes, arr) {
+  if (!antes) return; // primeira carga: não toca
+  for (const c of arr) {
+    const a = antes.find(x => x.id === c.id);
+    if (c.status === 'humano' && (c.naoLidas || 0) > (a?.status === 'humano' ? a.naoLidas || 0 : 0)) {
+      const txt = `${c.nome || 'Cliente'} precisa de atendimento no WhatsApp`;
+      toast('📲 ' + txt, 'zap'); bip();
+      try { if ('Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification(S.bar.nome, { body: txt, icon: 'icons/icon-192.png', tag: 'zap-' + c.id }); } catch {}
+    }
+  }
+}
+function bip() { try { const A = new (window.AudioContext || window.webkitAudioContext)(); [0, .18].forEach(t => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.0001, A.currentTime + t); g.gain.exponentialRampToValueAtTime(.25, A.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, A.currentTime + t + .15); o.connect(g).connect(A.destination); o.start(A.currentTime + t); o.stop(A.currentTime + t + .16); }); } catch {} }
+ACT.zapAba = el => { S.zapAba = el.dataset.a; render(); };
+ACT.zapFiltro = el => { S.zapFiltro = el.dataset.f; render(); };
+ACT.abrirConv = async el => { S.convSel = el.dataset.id; const c = S.conversas.find(x => x.id === S.convSel); render(); if (c?.naoLidas) await DB.set('conversas', c.id, { naoLidas: 0 }); };
+ACT.fecharConv = () => { S.convSel = null; render(); };
+ACT.irConv = el => { S.view = 'zap'; S.zapAba = 'conversas'; ACT.abrirConv(el); };
+ACT.convStatus = async el => { const c = S.conversas.find(x => x.id === S.convSel); if (!c) return; await DB.set('conversas', c.id, { status: el.dataset.s, naoLidas: 0, motivo: el.dataset.s === 'humano' ? c.motivo : '' }); toast(el.dataset.s === 'bot' ? 'A assistente volta a responder este cliente' : el.dataset.s === 'resolvido' ? 'Conversa resolvida' : 'Você assumiu: a assistente não responde mais este cliente', 'ok'); };
+ACT.convRapida = el => { const i = $('#cvIn'); i.value = el.dataset.t; i.focus(); };
+ACT.convEnviar = async () => {
+  const i = $('#cvIn'), t = i?.value.trim(); if (!t) return; const c = S.conversas.find(x => x.id === S.convSel); if (!c) return;
+  i.value = ''; const em = new Date().toISOString(), por = prim(travado() ? nomeAtend() : DB.user.nome);
+  await DB.set('conversas', c.id, { msgs: [...(c.msgs || []), { de: 'eq', t, em, por }], status: 'equipe', naoLidas: 0, ultimaEm: em, motivo: '' });
+  // No sistema real o servidor (Cloudflare Worker) envia essa mensagem pelo WhatsApp oficial da barbearia.
+  if (zapGrava()) setTimeout(async () => { const c2 = S.conversas.find(x => x.id === c.id); if (!c2) return; const em2 = new Date().toISOString();
+    await DB.set('conversas', c.id, { msgs: [...(c2.msgs || []), { de: 'cli', t: 'Beleza, obrigado! 👍', em: em2 }], ultimaEm: em2 }); }, 4000);
+};
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cvIn') { e.preventDefault(); ACT.convEnviar(); } });
+// o teste da assistente também cai nas Conversas quando ela chama o Breno
+async function zHandoff() {
+  const em = new Date().toISOString(), id = 'teste';
+  const msgs = W.msgs.filter(m => m.t).map(m => ({ de: m.de === 'cli' ? 'cli' : 'bot', t: m.t, em }));
+  await DB.set('conversas', id, { nome: 'Cliente do teste', tel: '74999990000', status: 'humano', naoLidas: 1, ultimaEm: em, msgs, motivo: 'O cliente pediu pra falar com uma pessoa' }, false);
 }
 
 // ---- preços (o que a barbearia paga) e, só pra HR Smart, custos e lucro
@@ -1539,12 +1705,12 @@ function pintaZap() {
 }
 
 function zCliente(txt) {
-  W.msgs.push({ de: 'cli', html: esc(txt), h: hhmm() });
+  W.msgs.push({ de: 'cli', t: txt, html: esc(txt), h: hhmm() });
   W.digitando = true; pintaZap();
   setTimeout(async () => {
     let r; try { r = await zResponde(txt); } catch (e) { console.error(e); r = [{ t: 'Opa, tive um probleminha aqui. Vou chamar o Breno pra te ajudar 🙏' }]; }
     W.digitando = false;
-    for (const m of r) W.msgs.push({ de: 'bot', html: m.html || esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>'), bt: m.bt, h: hhmm() });
+    for (const m of r) W.msgs.push({ de: 'bot', t: m.t || '', html: m.html || esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>'), bt: m.bt, h: hhmm() });
     if (S.view === 'zap') pintaZap();
   }, 650 + Math.min(txt.length * 15, 600));
 }
@@ -1571,7 +1737,8 @@ async function zResponde(txt) {
   // intenções que valem em qualquer etapa
   if (/atendente|humano|pessoa|breno|reclama/.test(t)) {
     W.etapa = 'humano';
-    zLog(`<b>Passou a conversa pro Breno</b> (aviso no notebook). A assistente parou de responder este cliente.`, 'amb');
+    zLog(`<b>Passou a conversa pro Breno</b>: apareceu a notificação no app e a conversa está em "Conversas". A assistente parou de responder este cliente.`, 'amb');
+    setTimeout(zHandoff, 900);
     return [{ t: `Claro! Já chamei o *Breno*, ele te responde aqui mesmo em instantes 👍` }];
   }
   if (W.etapa === 'humano') return [{ t: '(A assistente está pausada nesta conversa: o Breno assumiu. Toque em Recomeçar para testar de novo.)' }];
