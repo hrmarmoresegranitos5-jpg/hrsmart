@@ -788,3 +788,26 @@ i.ok, i.neg, i.amb { font-style: normal; font-weight: 600; } i.amb { color: var(
 .pd.p1 .pd-base { padding: 18px 0; color: var(--gold); } .pd.p2 .pd-base { padding: 11px 0; }
 .rank .rk-n { width: 36px; font-weight: 700; color: var(--tx3); flex: none; }
 @media (max-width: 520px) { .podio { gap: 6px; } .pd b { font-size: 12.5px; } .pd-pr { font-size: 11px; } .pd .avatar { width: 42px; height: 42px; } .pd.p1 .avatar { width: 52px; height: 52px; } }
+/* ---------- finanças do mês ---------- */
+.cx-abas { max-width: 420px; margin-bottom: 14px; }
+.barras-mes { display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 3px; height: 150px; align-items: end; }
+.bm { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; padding: 0; }
+.bm i { width: 100%; max-width: 22px; border-radius: 4px 4px 1px 1px; background: rgba(201,163,91,.55); display: block; transition: background .15s; }
+.bm:hover i { background: var(--gold); } .bm.hj i { background: var(--gold); box-shadow: 0 0 0 2px rgba(201,163,91,.35); }
+.bm.fut i { background: var(--line); } .bm span { font-size: 10px; color: var(--tx3); }
+.mes-info { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font-size: 13px; color: var(--tx2); } .mes-info b { color: var(--tx); }
+.tb.dias tr[data-act] { cursor: pointer; } .tb.dias tr[data-act]:hover td { background: var(--card2); }
+.dre small { color: var(--tx3); }
+@media (max-width: 600px) { .barras-mes { gap: 1px; height: 120px; } .bm span { font-size: 8px; } .bm:nth-child(odd) span { visibility: hidden; } }
+/* finanças do mês · celular */
+@media (max-width: 600px) {
+  #mesBody .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #mesBody .kpi.big { grid-column: 1 / -1; }
+  #mesBody .kpi:not(.big) { min-width: 0; }
+  #mesBody .kpi:not(.big) b { font-size: 17px; white-space: nowrap; }
+  #mesBody .kpi:not(.big) small { white-space: nowrap; }
+  #mesBody .kpi:last-child:nth-child(even) { grid-column: 1 / -1; }
+  #mesBody .formas { display: grid; grid-template-columns: 1fr 1fr; }
+  #mesBody .formas > div { min-width: 0; }
+  #mesBody .formas b { font-size: 15px; }
+}

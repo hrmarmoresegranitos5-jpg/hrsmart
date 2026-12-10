@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=28';
+import { DB, CONFIGURADO } from './db.js?v=29';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=28';
+} from './core.js?v=29';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -80,7 +80,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=28'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=29'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -220,6 +220,7 @@ function render() {
   $('#fab').hidden = !['agenda', 'clientes', 'balcao'].includes(S.view);
   if (S.view === 'agenda') posAgenda(); else $('#view').scrollTop = scrollY;
   if (S.view === 'relatorios') carregarRel();
+  if (S.view === 'caixa' && S.cxModo === 'mes') carregarMes();
   if (S.view === 'clientes' && S.cliTab === 'ano') carregarAno();
   if (S.view === 'zap') { pintaZap(); pintaChat(); }
 }
@@ -651,13 +652,14 @@ function movCaixa(d) {
   return [...at, ...vd, ...dp].sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
 }
 function vCaixa() {
+  if (S.cxModo === 'mes') return vCaixaMes();
   const d = S.caixaDia, mv = movCaixa(d);
   const ent = mv.filter(m => m.valor > 0), sai = mv.filter(m => m.valor < 0);
   const totE = ent.reduce((s, m) => s + m.valor, 0), totS = -sai.reduce((s, m) => s + m.valor, 0);
   const porF = Object.keys(FORMAS).map(f => [f, ent.filter(m => m.forma === f).reduce((s, m) => s + m.valor, 0)]);
   const comiss = ent.reduce((s, m) => s + (m.comissao || 0), 0);
   return `${topo('Caixa', dataBonita(d), `<button class="ib" data-act="cxMv" data-n="-1">${ICO.l}</button>${d !== hoje() ? `<button class="btn sm" data-act="cxHoje">Hoje</button>` : ''}<button class="ib" data-act="cxMv" data-n="1">${ICO.r}</button>`)}
-  <div class="kpis">
+  ${abasCx()}<div class="kpis">
     <div class="kpi big"><small>Entradas do dia</small><b>${brl(totE)}</b><span>${ent.filter(m => m.tipo === 'at').length} atendimentos${ent.some(m => m.tipo === 'vd') ? ` · ${ent.filter(m => m.tipo === 'vd').length} vendas` : ''}</span></div>
     <div class="kpi"><small>Saídas</small><b class="neg">${brl(totS)}</b></div>
     <div class="kpi"><small>Comissões do dia</small><b>${brl(comiss)}</b></div>
@@ -676,8 +678,8 @@ function vCaixa() {
     : `<div class="vazio">${ICO.caixa}<b>Sem movimento neste dia</b><span>Ao finalizar um atendimento na agenda, ele entra aqui.</span></div>`}</div>`;
 }
 // Quadro igual à planilha deles: por barbeiro, quantos cortes, o que fez, total, parte do barbeiro e da barbearia
-function quadroBarbeiros(d) {
-  const ags = S.ags.filter(a => a.status === 'concluido' && a.pagamento && diaPago(a) === d);
+function quadroBarbeiros(d, agsIn, vendIn, titulo) {
+  const ags = agsIn || S.ags.filter(a => a.status === 'concluido' && a.pagamento && diaPago(a) === d);
   const bs = [...ativosB(), ...S.barbeiros.filter(b => !ativosB().includes(b) && ags.some(a => a.barbeiroId === b.id))];
   const linhas = bs.map(b => {
     const x = ags.filter(a => a.barbeiroId === b.id), serv = x.reduce((t, a) => t + Math.max(0, (a.pagamento.servicosTotal ?? a.valor ?? 0) - (a.pagamento.desconto || 0)), 0);
@@ -685,10 +687,10 @@ function quadroBarbeiros(d) {
     x.forEach(a => (a.servicos || []).forEach(sv => { cont[sv.nome] = (cont[sv.nome] || 0) + 1; }));
     return { b, x, serv, com, casa: serv - com, cont };
   });
-  const prodAt = ags.reduce((t, a) => t + (a.pagamento.produtos || []).reduce((y, p) => y + p.preco * p.qtd, 0), 0), prodVd = S.vendas.filter(v => v.data === d).reduce((t, v) => t + v.total, 0);
+  const prodAt = ags.reduce((t, a) => t + (a.pagamento.produtos || []).reduce((y, p) => y + p.preco * p.qtd, 0), 0), prodVd = (vendIn || S.vendas.filter(v => v.data === d)).reduce((t, v) => t + v.total, 0);
   const prod = prodAt + prodVd, tS = linhas.reduce((t, l) => t + l.serv, 0), tC = linhas.reduce((t, l) => t + l.com, 0), tN = linhas.reduce((t, l) => t + l.x.length, 0);
   const aberto = S.cxAberto || {};
-  return `<div class="card cx-barb"><h3>${ICO.scissor} Por barbeiro ${d === hoje() ? 'hoje' : dataCurta(d)}</h3>
+  return `<div class="card cx-barb"><h3>${ICO.scissor} ${titulo || `Por barbeiro ${d === hoje() ? 'hoje' : dataCurta(d)}`}</h3>
     <div class="tb-wrap"><table class="tb cxb">
       <tr><th>Barbeiro</th><th>Cortes</th><th>O que fez</th><th>Total</th><th>Barbeiro</th><th>Barbearia</th></tr>
       ${linhas.map(l => `<tr class="cxb-l" data-act="cxAbre" data-b="${l.b.id}"><td><i class="dot" style="--c:${l.b.cor}"></i><b>${esc(curto(l.b.nome))}</b></td><td><b class="n">${l.x.length}</b></td>
@@ -700,6 +702,63 @@ function quadroBarbeiros(d) {
     </table></div><small class="muted">Toque no barbeiro pra ver cada atendimento. "Barbeiro" é a parte dele (comissão); "Barbearia" é o que fica pra casa.</small></div>`;
 }
 ACT.cxAbre = el => { S.cxAbre = S.cxAbre; S.cxAberto = S.cxAberto || {}; S.cxAberto[el.dataset.b] = !S.cxAberto[el.dataset.b]; render(); };
+// ======================================================= FINANÇAS DO MÊS (no Caixa)
+const abasCx = () => `<div class="seg cx-abas"><button class="${S.cxModo !== 'mes' ? 'on' : ''}" data-act="cxModo" data-m="dia">Caixa do dia</button><button class="${S.cxModo === 'mes' ? 'on' : ''}" data-act="cxModo" data-m="mes">Finanças do mês</button></div>`;
+ACT.cxModo = el => { S.cxModo = el.dataset.m; if (S.cxModo === 'mes' && !S.cxMes) S.cxMes = hoje().slice(0, 7); render(); };
+ACT.cxMesMv = el => { const [y, m] = S.cxMes.split('-').map(Number), d = new Date(y, m - 1 + +el.dataset.n, 1); S.cxMes = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); };
+ACT.cxMesHoje = () => { S.cxMes = hoje().slice(0, 7); render(); };
+ACT.cxIrDia = el => { S.cxModo = 'dia'; S.caixaDia = el.dataset.d; garantirJanela(S.caixaDia); render(); };
+function vCaixaMes() {
+  const mes = S.cxMes || hoje().slice(0, 7), [y, m] = mes.split('-').map(Number);
+  return `${topo('Caixa', `${MES_LONGO ? MES_LONGO[m - 1] : MES[m - 1]} de ${y}`, `<button class="ib" data-act="cxMesMv" data-n="-1">${ICO.l}</button>${mes !== hoje().slice(0, 7) ? `<button class="btn sm" data-act="cxMesHoje">Mês atual</button>` : ''}<button class="ib" data-act="cxMesMv" data-n="1">${ICO.r}</button>`)}
+  ${abasCx()}<div id="mesBody"><div class="vazio"><div class="spin"></div><span>Somando o mês…</span></div></div>`;
+}
+async function carregarMes() {
+  const mes = S.cxMes || hoje().slice(0, 7), de = mes + '-01', ate = mes + '-31', tk = (S._mesTk = Math.random());
+  const [ags0, vendas, desp] = await Promise.all([DB.query('agendamentos', { campo: 'data', de: addDays(de, -10), ate: addDays(ate, 10) }), DB.query('vendas', { campo: 'data', de, ate }), dono() ? DB.query('despesas', { campo: 'data', de, ate }) : Promise.resolve([])]);
+  if (tk !== S._mesTk || !$('#mesBody')) return;
+  const ags = ags0.filter(a => a.status === 'concluido' && a.pagamento && diaPago(a).startsWith(mes));
+  const ent = ags.reduce((t, a) => t + a.pagamento.total, 0) + vendas.reduce((t, v) => t + v.total, 0);
+  const saidas = desp.reduce((t, x) => t + (+x.valor || 0), 0);
+  const servFat = ags.reduce((t, a) => t + Math.max(0, (a.pagamento.servicosTotal ?? a.valor) - (a.pagamento.desconto || 0)), 0), prodFat = ent - servFat;
+  const custoProd = ags.reduce((t, a) => t + (a.pagamento.produtos || []).reduce((x, p) => x + (p.custo || 0) * p.qtd, 0), 0) + vendas.reduce((t, v) => t + (v.itens || []).reduce((x, p) => x + (p.custo || 0) * p.qtd, 0), 0);
+  const eq = dono() ? calcFolha(ags, servFat, prodFat) : [], totEq = eq.reduce((t, r) => t + r.total, 0), comiss = ags.reduce((t, a) => t + (a.pagamento.comissao || 0), 0);
+  const lucro = ent - totEq - saidas - custoProd;
+  const formas = Object.keys(FORMAS).map(f => [f, ags.filter(a => a.pagamento.forma === f).reduce((t, a) => t + a.pagamento.total, 0) + vendas.filter(v => v.forma === f).reduce((t, v) => t + v.total, 0)]);
+  // por dia
+  const nd = new Date(+mes.slice(0, 4), +mes.slice(5), 0).getDate(), dias = Array.from({ length: nd }, (_, i) => `${mes}-${pad(i + 1)}`);
+  const porDia = dias.map(d => { const a = ags.filter(x => diaPago(x) === d), v = vendas.filter(x => x.data === d), sd = desp.filter(x => x.data === d); return { d, n: a.length, e: a.reduce((t, x) => t + x.pagamento.total, 0) + v.reduce((t, x) => t + x.total, 0), s: sd.reduce((t, x) => t + (+x.valor || 0), 0) }; });
+  const mx = Math.max(1, ...porDia.map(x => x.e)), hj = hoje();
+  const dRuim = porDia.filter(x => x.e > 0), media = dRuim.length ? ent / dRuim.length : 0, melhor = [...dRuim].sort((a, b) => b.e - a.e)[0];
+  // comparação com o mês anterior
+  const [yy, mm] = mes.split('-').map(Number), ant = new Date(yy, mm - 2, 1), mesAnt = `${ant.getFullYear()}-${pad(ant.getMonth() + 1)}`;
+  const agsAnt = ags0.filter(a => a.status === 'concluido' && a.pagamento && diaPago(a).startsWith(mesAnt) && +diaPago(a).slice(8) <= (mes === hj.slice(0, 7) ? +hj.slice(8) : 31));
+  $('#mesBody').innerHTML = `
+  <div class="kpis">
+    <div class="kpi big"><small>Entradas do mês</small><b>${brl(ent)}</b><span>${ags.length} atendimentos · serviços ${brl(servFat)} · vendas ${brl(prodFat)}</span></div>
+    ${dono() ? `<div class="kpi"><small>Despesas</small><b class="neg">${brl(saidas)}</b></div>
+    <div class="kpi"><small>Equipe a pagar</small><b>${brl(totEq)}</b></div>
+    <div class="kpi"><small>Lucro do mês</small><b class="${lucro >= 0 ? 'ok' : 'neg'}">${brl(lucro)}</b></div>` : `<div class="kpi"><small>Média por dia aberto</small><b>${brl(media)}</b></div><div class="kpi"><small>Comissões do mês</small><b>${brl(comiss)}</b></div>`}
+  </div>
+  <div class="formas">${formas.map(([f, v]) => `<div><small>${FORMAS[f]}</small><b>${brl(v)}</b></div>`).join('')}</div>
+  <div class="card"><h3>${ICO.rel} Entradas por dia</h3>
+    <div class="barras-mes">${porDia.map(x => `<button class="bm ${x.d === hj ? 'hj' : ''} ${x.d > hj ? 'fut' : ''}" data-act="cxIrDia" data-d="${x.d}" title="${dataCurta(x.d)}: ${brl(x.e)}"><i style="height:${Math.max(x.e ? 4 : 0, x.e / mx * 100)}%"></i><span>${+x.d.slice(8)}</span></button>`).join('')}</div>
+    <div class="mes-info"><span>Média por dia aberto: <b>${brl(media)}</b></span>${melhor ? `<span>Melhor dia: <b>${dataCurta(melhor.d)} · ${brl(melhor.e)}</b></span>` : ''}${agsAnt.length ? `<span>Mês passado, até o mesmo dia: <b>${brl(agsAnt.reduce((t, a) => t + a.pagamento.total, 0))}</b> em ${agsAnt.length} atendimentos</span>` : ''}</div>
+  </div>
+  ${quadroBarbeiros(null, ags, vendas, 'Por barbeiro no mês')}
+  ${dono() ? `<div class="cols2">
+    <div class="card"><h3>${ICO.rel} Resultado do mês</h3>
+      <div class="dre"><span>Entradas</span><b>${brl(ent)}</b></div>
+      <div class="dre neg"><span>Equipe (comissões e salários)</span><b>−${brl(totEq)}</b></div>
+      <div class="dre neg"><span>Custo dos produtos vendidos</span><b>−${brl(custoProd)}</b></div>
+      <div class="dre neg"><span>Despesas</span><b>−${brl(saidas)}</b></div>
+      <div class="dre tot"><span>Sobra pra barbearia</span><b class="${lucro >= 0 ? 'ok' : 'neg'}">${brl(lucro)}</b></div></div>
+    <div class="card"><h3>${ICO.minus} Despesas do mês</h3>${desp.length ? desp.sort((a, b) => a.data.localeCompare(b.data)).map(x => `<div class="dre"><span>${dataCurta(x.data)} · ${esc(x.desc)}<small> ${esc(x.categoria || '')}</small></span><b class="neg">${brl(+x.valor)}</b></div>`).join('') : '<p class="muted">Nenhuma despesa lançada.</p>'}
+      <button class="btn sm" data-act="despesa" style="margin-top:10px">${ICO.minus}Lançar despesa</button></div>
+  </div>` : ''}
+  <div class="card"><h3>${ICO.agenda} Dia a dia</h3><div class="tb-wrap"><table class="tb dias"><tr><th>Dia</th><th>Atend.</th><th>Entradas</th>${dono() ? '<th>Saídas</th>' : ''}</tr>
+    ${porDia.filter(x => x.e || x.s).reverse().map(x => `<tr data-act="cxIrDia" data-d="${x.d}"><td>${dataBonita(x.d).split(',')[0]} ${dataCurta(x.d)}</td><td>${x.n}</td><td><b>${brl(x.e)}</b></td>${dono() ? `<td class="neg">${x.s ? '−' + brl(x.s) : ''}</td>` : ''}</tr>`).join('') || '<tr><td colspan="4" class="muted">Sem movimento</td></tr>'}</table></div></div>`;
+}
 ACT.cxMv = el => { S.caixaDia = addDays(S.caixaDia, +el.dataset.n); garantirJanela(S.caixaDia); render(); };
 ACT.cxHoje = () => { S.caixaDia = hoje(); garantirJanela(S.caixaDia); render(); };
 ACT.enviarFech = () => {
