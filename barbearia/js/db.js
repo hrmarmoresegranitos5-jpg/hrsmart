@@ -1,0 +1,164 @@
+// Camada de dados: Firebase (login Google + Firestore) ou modo demonstração (localStorage)
+import { novoId, LS } from './core.js';
+
+const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const cfg = window.FIREBASE_CONFIG || {};
+export const CONFIGURADO = !!(cfg.apiKey && !String(cfg.apiKey).startsWith('COLE'));
+
+let fa, ff, auth, fs; // módulos e instâncias Firebase
+const subsLocal = {};
+
+export const DB = {
+  modo: CONFIGURADO ? 'firebase' : 'demo',
+  bid: null,
+  user: null,
+
+  async init() {
+    if (this.modo !== 'firebase') return;
+    const app = (await import(FB + 'firebase-app.js')).initializeApp(cfg);
+    fa = await import(FB + 'firebase-auth.js');
+    ff = await import(FB + 'firebase-firestore.js');
+    auth = fa.getAuth(app);
+    auth.languageCode = 'pt';
+    try {
+      fs = ff.initializeFirestore(app, { localCache: ff.persistentLocalCache({ tabManager: ff.persistentMultipleTabManager() }) });
+    } catch { fs = ff.getFirestore(app); }
+    try { await fa.getRedirectResult(auth); } catch (e) { console.warn(e); }
+  },
+
+  // ---------- Login ----------
+  onAuth(cb) {
+    if (this.modo === 'firebase') {
+      return fa.onAuthStateChanged(auth, u => {
+        this.user = u ? { uid: u.uid, email: (u.email || '').toLowerCase(), nome: u.displayName || u.email, foto: u.photoURL } : null;
+        cb(this.user);
+      });
+    }
+    this._authCb = cb; const u = JSON.parse(LS.getItem('bb_demo_user') || 'null');
+    this.user = u; setTimeout(() => cb(u), 0);
+  },
+  async login() {
+    if (this.modo === 'firebase') {
+      const p = new fa.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+      try { await fa.signInWithPopup(auth, p); }
+      catch (e) {
+        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) return fa.signInWithRedirect(auth, p);
+        if (e.code === 'auth/popup-closed-by-user') return;
+        throw e;
+      }
+      return;
+    }
+    const u = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Felipe', foto: '' };
+    LS.setItem('bb_demo_user', JSON.stringify(u)); this.user = u; this._authCb?.(u);
+  },
+  async logout() {
+    if (this.modo === 'firebase') { await fa.signOut(auth); return location.reload(); }
+    LS.removeItem('bb_demo_user'); location.reload();
+  },
+
+  // ---------- Caminhos ----------
+  _path(col) { return col.startsWith('/') ? col.slice(1) : `barbearias/${this.bid}/${col}`; },
+  _key(col) { return col.startsWith('/') ? 'bb_root' + col.replace(/\//g, '_') : `bb_${this.bid}_${col}`; },
+  _lread(col) { try { return JSON.parse(LS.getItem(this._key(col)) || '{}'); } catch { return {}; } },
+  _lwrite(col, o) { LS.setItem(this._key(col), JSON.stringify(o)); (subsLocal[this._key(col)] || []).forEach(f => f()); },
+
+  _filtra(arr, f) {
+    if (!f) return arr;
+    return arr.filter(x => {
+      if (f.eq) return x[f.campo] === f.eq;
+      if (f.de && x[f.campo] < f.de) return false;
+      if (f.ate && x[f.campo] > f.ate) return false;
+      return true;
+    });
+  },
+  _q(col, f) {
+    const ref = ff.collection(fs, this._path(col));
+    if (!f) return ref;
+    const w = [];
+    if (f.eq !== undefined) w.push(ff.where(f.campo, '==', f.eq));
+    if (f.de) w.push(ff.where(f.campo, '>=', f.de));
+    if (f.ate) w.push(ff.where(f.campo, '<=', f.ate));
+    return ff.query(ref, ...w);
+  },
+
+  // ---------- Leitura ----------
+  listen(col, cb, filtro) {
+    if (this.modo === 'firebase') {
+      return ff.onSnapshot(this._q(col, filtro), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.error(col, e));
+    }
+    const k = this._key(col);
+    const run = () => cb(this._filtra(Object.entries(this._lread(col)).map(([id, v]) => ({ id, ...v })), filtro));
+    (subsLocal[k] = subsLocal[k] || []).push(run); run();
+    return () => { subsLocal[k] = subsLocal[k].filter(f => f !== run); };
+  },
+  async query(col, filtro) {
+    if (this.modo === 'firebase') { const s = await ff.getDocs(this._q(col, filtro)); return s.docs.map(d => ({ id: d.id, ...d.data() })); }
+    return this._filtra(Object.entries(this._lread(col)).map(([id, v]) => ({ id, ...v })), filtro);
+  },
+  async get(col, id) {
+    if (this.modo === 'firebase') { const d = await ff.getDoc(ff.doc(fs, this._path(col), id)); return d.exists() ? { id: d.id, ...d.data() } : null; }
+    const v = this._lread(col)[id]; return v ? { id, ...v } : null;
+  },
+
+  // ---------- Escrita ----------
+  async set(col, id, data, merge = true) {
+    id = id || novoId();
+    const limpo = JSON.parse(JSON.stringify(data));
+    if (this.modo === 'firebase') { await ff.setDoc(ff.doc(fs, this._path(col), id), limpo, { merge }); return id; }
+    const o = this._lread(col); o[id] = merge ? { ...(o[id] || {}), ...limpo } : limpo; this._lwrite(col, o); return id;
+  },
+  add(col, data) { return this.set(col, null, data, false); },
+  async del(col, id) {
+    if (this.modo === 'firebase') return ff.deleteDoc(ff.doc(fs, this._path(col), id));
+    const o = this._lread(col); delete o[id]; this._lwrite(col, o);
+  },
+  // ops: [{op:'set'|'del', col, id, data, merge}]
+  async batch(ops) {
+    if (this.modo === 'firebase') {
+      const b = ff.writeBatch(fs);
+      for (const o of ops) {
+        const ref = ff.doc(fs, this._path(o.col), o.id);
+        if (o.op === 'del') b.delete(ref); else b.set(ref, JSON.parse(JSON.stringify(o.data)), { merge: !!o.merge });
+      }
+      return b.commit();
+    }
+    // demo: simula a regra "slot já existe" para evitar horário duplicado no agendamento online
+    for (const o of ops) if (o.op === 'set' && o.col === 'slots' && o.publico && this._lread('slots')[o.id]) throw Object.assign(new Error('ocupado'), { code: 'permission-denied' });
+    for (const o of ops) {
+      const c = this._lread(o.col);
+      if (o.op === 'del') delete c[o.id]; else c[o.id] = o.merge ? { ...(c[o.id] || {}), ...o.data } : JSON.parse(JSON.stringify(o.data));
+      this._lwrite(o.col, c);
+    }
+  },
+
+  // ---------- Barbearia ----------
+  async getBar(bid = this.bid) {
+    if (this.modo === 'firebase') { const d = await ff.getDoc(ff.doc(fs, 'barbearias', bid)); return d.exists() ? { id: d.id, ...d.data() } : null; }
+    const v = JSON.parse(LS.getItem('bb_root_barbearias') || '{}')[bid]; return v ? { id: bid, ...v } : null;
+  },
+  listenBar(cb) {
+    if (this.modo === 'firebase') return ff.onSnapshot(ff.doc(fs, 'barbearias', this.bid), d => cb(d.exists() ? { id: d.id, ...d.data() } : null));
+    const k = 'bb_root_barbearias';
+    const run = () => { const v = JSON.parse(LS.getItem(k) || '{}')[this.bid]; cb(v ? { id: this.bid, ...v } : null); };
+    (subsLocal[k] = subsLocal[k] || []).push(run); run();
+    return () => { subsLocal[k] = subsLocal[k].filter(f => f !== run); };
+  },
+  async saveBar(data) {
+    if (this.modo === 'firebase') return ff.setDoc(ff.doc(fs, 'barbearias', this.bid), JSON.parse(JSON.stringify(data)), { merge: true });
+    const k = 'bb_root_barbearias', o = JSON.parse(LS.getItem(k) || '{}');
+    o[this.bid] = { ...(o[this.bid] || {}), ...JSON.parse(JSON.stringify(data)) };
+    LS.setItem(k, JSON.stringify(o)); (subsLocal[k] || []).forEach(f => f());
+  },
+  // Cria barbearia + acesso de dono numa única operação (regra do Firestore exige as duas juntas)
+  async criarBarbearia(bid, data, barbeiroId = 'dono') {
+    const acesso = { bid, papel: 'dono', nome: this.user.nome || '', barbeiroId };
+    if (this.modo === 'firebase') {
+      const b = ff.writeBatch(fs);
+      b.set(ff.doc(fs, 'acessos', this.user.email), acesso);
+      b.set(ff.doc(fs, 'barbearias', bid), { ...data, donoUid: this.user.uid, criadoEm: new Date().toISOString() });
+      return b.commit();
+    }
+    this.bid = bid; await this.saveBar({ ...data, donoUid: this.user.uid, criadoEm: new Date().toISOString() });
+    await this.set('/acessos', this.user.email, acesso, false);
+  },
+};

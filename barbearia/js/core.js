@@ -1,0 +1,100 @@
+// Funções compartilhadas entre o app (index.html) e a página pública (agendar.html)
+export const $ = (s, el = document) => el.querySelector(s);
+export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const brl = v => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export const pad = n => String(n).padStart(2, '0');
+export const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+export const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+export const hoje = () => ymd(new Date());
+export const toMin = h => { const [a, b] = String(h).split(':').map(Number); return a * 60 + (b || 0); };
+export const toHM = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+export const agoraMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+export const DOW = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+export const DOW_LONGO = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+export const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+export const MES_LONGO = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+export const dataBonita = s => { const d = parseYmd(s); return `${DOW_LONGO[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]}`; };
+export const dataCurta = s => { if (!s) return '—'; const d = parseYmd(s); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; };
+export const diasEntre = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 864e5);
+
+export const telLimpo = t => { let d = String(t || '').replace(/\D/g, ''); if (d && d.length <= 11) d = '55' + d; return d; };
+export const telBonito = t => { const d = String(t || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`; if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`; return t || ''; };
+export const waLink = (tel, msg) => `https://wa.me/${telLimpo(tel)}?text=${encodeURIComponent(msg)}`;
+export const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+export const slug = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+
+// Status que ocupam horário na agenda
+export const OCUPA = ['pendente', 'confirmado', 'atendendo', 'concluido'];
+export const STATUS = {
+  pendente: { nome: 'Aguardando confirmação', cor: 'amber' },
+  confirmado: { nome: 'Confirmado', cor: 'blue' },
+  atendendo: { nome: 'Em atendimento', cor: 'violet' },
+  concluido: { nome: 'Concluído', cor: 'green' },
+  faltou: { nome: 'Faltou', cor: 'red' },
+  cancelado: { nome: 'Cancelado', cor: 'gray' },
+};
+
+export const HORARIO_PADRAO = {
+  0: { aberto: false, ini: '09:00', fim: '13:00' },
+  1: { aberto: true, ini: '09:00', fim: '19:00' },
+  2: { aberto: true, ini: '09:00', fim: '19:00' },
+  3: { aberto: true, ini: '09:00', fim: '19:00' },
+  4: { aberto: true, ini: '09:00', fim: '19:00' },
+  5: { aberto: true, ini: '09:00', fim: '19:00' },
+  6: { aberto: true, ini: '09:00', fim: '19:00' },
+};
+
+export function horarioDoDia(bar, data) {
+  const dow = parseYmd(data).getDay();
+  const h = (bar.horarios || HORARIO_PADRAO)[dow] || { aberto: false };
+  const fech = (bar.folgas || []).includes(data);
+  return { aberto: !!h.aberto && !fech, ini: h.ini || '09:00', fim: h.fim || '19:00' };
+}
+
+export const intervalo = bar => Number(bar.intervalo) || 30;
+
+// Células da grade que um atendimento ocupa
+export function celulas(bar, hora, duracao) {
+  const iv = intervalo(bar), out = [];
+  const ini = toMin(hora), fim = ini + Math.max(Number(duracao) || iv, 1);
+  for (let m = ini; m < fim; m += iv) out.push(toHM(m));
+  return out;
+}
+export const slotId = (barbeiroId, data, hora) => `${barbeiroId}_${data}_${hora.replace(':', '')}`;
+
+/**
+ * Horários livres para um barbeiro num dia.
+ * ocupadas: Set de "HH:MM" já ocupadas daquele barbeiro naquele dia.
+ */
+export function horariosLivres(bar, data, duracao, ocupadas, { antecedenciaMin = 0 } = {}) {
+  const h = horarioDoDia(bar, data);
+  if (!h.aberto) return [];
+  const iv = intervalo(bar), ini = toMin(h.ini), fim = toMin(h.fim);
+  const pIni = bar.pausa?.ativo ? toMin(bar.pausa.ini) : null, pFim = bar.pausa?.ativo ? toMin(bar.pausa.fim) : null;
+  const ehHoje = data === hoje(); const agora = agoraMin() + antecedenciaMin;
+  const dur = Math.max(Number(duracao) || iv, iv);
+  const livres = [];
+  for (let m = ini; m + dur <= fim; m += iv) {
+    if (ehHoje && m < agora) continue;
+    if (pIni != null && m < pFim && m + dur > pIni) continue;
+    let ok = true;
+    for (let c = m; c < m + dur; c += iv) if (ocupadas.has(toHM(c))) { ok = false; break; }
+    if (ok) livres.push(toHM(m));
+  }
+  return livres;
+}
+
+export function toast(msg, tipo = '') {
+  let box = document.getElementById('toasts');
+  if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
+  const t = document.createElement('div'); t.className = 'toast ' + tipo; t.textContent = msg;
+  box.appendChild(t); setTimeout(() => t.classList.add('sai'), 2600); setTimeout(() => t.remove(), 3000);
+}
+
+// Armazenamento seguro: usa localStorage e, se o navegador bloquear, guarda em memória
+export const LS = (() => {
+  try { const k = '__bb_t'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; }
+  catch { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, key: i => Object.keys(m)[i], get length() { return Object.keys(m).length; } }; }
+})();

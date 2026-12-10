@@ -1,0 +1,110 @@
+// Dados de exemplo do modo demonstração (só roda quando o Firebase ainda não foi configurado)
+import { DB } from './db.js';
+import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO } from './core.js';
+
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+export async function seedDemo() {
+  const R = rng(2016), pick = a => a[Math.floor(R() * a.length)];
+  const bid = 'bittencourtt';
+  const bar = {
+    nome: 'Bittencourtt Barbershop', whatsapp: '5574991258919', cidade: 'Pilão Arcado - BA', endereco: '',
+    instagram: 'bittencourtt_barbershop', horarios: HORARIO_PADRAO, intervalo: 30,
+    pausa: { ativo: false, ini: '12:00', fim: '13:00' }, folgas: [],
+    fidelidade: { ativo: true, meta: 10 },
+    online: { ativo: true, autoConfirmar: false, diasMax: 15, antecedenciaMin: 30 },
+  };
+  await DB.criarBarbearia(bid, bar, 'hugo');
+  DB.bid = bid;
+
+  const barbeiros = [
+    { id: 'hugo', nome: 'Hugo Felipe', comissao: 0, cor: '#c9a35b', ativo: true, ordem: 1 },
+    { id: 'b2', nome: 'Barbeiro 2', comissao: 50, cor: '#5b8dc9', ativo: true, ordem: 2 },
+  ];
+  const servicos = [
+    { id: 's1', nome: 'Corte', preco: 30, duracao: 30, ordem: 1 },
+    { id: 's2', nome: 'Barba', preco: 20, duracao: 30, ordem: 2 },
+    { id: 's3', nome: 'Corte + Barba', preco: 45, duracao: 60, ordem: 3 },
+    { id: 's4', nome: 'Platinado', preco: 90, duracao: 90, ordem: 4 },
+    { id: 's5', nome: 'Sobrancelha', preco: 10, duracao: 15, ordem: 5 },
+    { id: 's6', nome: 'Pigmentação', preco: 20, duracao: 30, ordem: 6 },
+    { id: 's7', nome: 'Corte infantil', preco: 25, duracao: 30, ordem: 7 },
+  ];
+  const produtos = [
+    { id: 'p1', nome: 'Pomada modeladora', preco: 35, custo: 18, estoque: 8, minimo: 3 },
+    { id: 'p2', nome: 'Óleo para barba', preco: 30, custo: 15, estoque: 5, minimo: 2 },
+    { id: 'p3', nome: 'Minoxidil', preco: 60, custo: 38, estoque: 2, minimo: 3 },
+    { id: 'p4', nome: 'Shampoo anticaspa', preco: 28, custo: 14, estoque: 6, minimo: 2 },
+  ];
+  const nomes = ['Bruno César', 'Ricardo Luiz', 'Matheus Alves', 'João Pedro', 'Carlos Henrique', 'Daniel Souza', 'Rafael Lima', 'Lucas Gabriel', 'Felipe Rocha', 'Gustavo Nunes', 'Pedro Henrique', 'Thiago Santos', 'Vinícius Costa', 'André Luiz', 'Igor Matos', 'Diego Ferreira', 'Samuel Oliveira', 'Erick Gomes'];
+  const clientes = nomes.map((n, i) => ({
+    id: 'c' + i, nome: n, tel: '7499' + String(1000000 + Math.floor(R() * 8999999)),
+    nasc: i % 5 === 0 ? `199${i % 10}-12-${String(10 + i).padStart(2, '0')}` : '',
+    visitas: 0, totalGasto: 0, selos: 0, ultimaVisita: '', criadoEm: addDays(hoje(), -60),
+  }));
+  const sumidos = new Set(['c14', 'c15', 'c16', 'c17']);
+
+  const ops = [];
+  barbeiros.forEach(b => ops.push({ op: 'set', col: 'barbeiros', id: b.id, data: b }));
+  servicos.forEach(s => ops.push({ op: 'set', col: 'servicos', id: s.id, data: { ...s, ativo: true } }));
+
+  const pesos = ['s1', 's1', 's1', 's3', 's3', 's2', 's1', 's4', 's6', 's7', 's5'];
+  const formas = ['pix', 'pix', 'pix', 'dinheiro', 'dinheiro', 'debito', 'credito'];
+  const H = hoje(), agora = new Date().getHours() * 60 + new Date().getMinutes();
+  const ags = [];
+  for (let k = -32; k <= 4; k++) {
+    const d = addDays(H, k), h = horarioDoDia(bar, d);
+    if (!h.aberto) continue;
+    for (const b of barbeiros) {
+      const ocup = new Set();
+      const n = k > 0 ? 2 + Math.floor(R() * 3) : k === 0 ? 5 + Math.floor(R() * 3) : 5 + Math.floor(R() * 6);
+      for (let j = 0; j < n; j++) {
+        const sid = pick(pesos), s = servicos.find(x => x.id === sid);
+        const extra = R() < .12 ? servicos[4] : null;
+        const lista = extra && sid !== 's5' ? [s, extra] : [s];
+        const dur = lista.reduce((a, x) => a + x.duracao, 0);
+        const ini = toMin(h.ini), fim = toMin(h.fim), cand = [];
+        for (let m = ini; m + dur <= fim; m += 30) { let ok = true; for (const c of celulas(bar, toHM(m), dur)) if (ocup.has(c)) ok = false; if (ok) cand.push(toHM(m)); }
+        if (!cand.length) break;
+        const hora = pick(cand); celulas(bar, hora, dur).forEach(c => ocup.add(c));
+        let cli = pick(clientes); while (sumidos.has(cli.id)) cli = pick(clientes);
+        const valor = lista.reduce((a, x) => a + x.preco, 0);
+        let status = 'confirmado';
+        const m = toMin(hora);
+        if (k < 0 || (k === 0 && m + dur <= agora)) status = R() < .08 ? 'faltou' : 'concluido';
+        else if (k === 0 && m <= agora) status = 'atendendo';
+        else if (R() < .1) status = 'pendente';
+        const ag = {
+          id: novoId() + j, data: d, hora, duracao: dur, barbeiroId: b.id, clienteId: cli.id, clienteNome: cli.nome, clienteTel: cli.tel,
+          servicos: lista.map(x => ({ id: x.id, nome: x.nome, preco: x.preco, duracao: x.duracao })), valor, status,
+          origem: status === 'pendente' || R() < .3 ? 'online' : 'balcao', criadoEm: new Date(parseYmd(d).getTime() - 864e5).toISOString(),
+        };
+        if (status === 'concluido') {
+          const prods = R() < .15 ? [{ id: 'p1', nome: 'Pomada modeladora', preco: 35, custo: 18, qtd: 1 }] : [];
+          const total = valor + prods.reduce((a, p) => a + p.preco * p.qtd, 0);
+          ag.pagamento = { forma: pick(formas), total, servicosTotal: valor, produtos: prods, desconto: 0, comissao: valor * b.comissao / 100 };
+          cli.visitas++; cli.totalGasto += total; cli.selos = (cli.selos + 1) % 10; if (d > cli.ultimaVisita) cli.ultimaVisita = d;
+        }
+        ags.push(ag);
+      }
+    }
+  }
+  [...sumidos].forEach((id, i) => { const c = clientes.find(x => x.id === id); c.visitas = 3 + i * 2; c.totalGasto = c.visitas * 35; c.selos = c.visitas; c.ultimaVisita = addDays(H, -(36 + i * 9)); });
+  // Um cliente com corte grátis disponível
+  clientes[0].selos = 10;
+  ags.forEach(a => {
+    const { id, ...data } = a; ops.push({ op: 'set', col: 'agendamentos', id, data });
+    if (['pendente', 'confirmado', 'atendendo', 'concluido'].includes(a.status))
+      celulas(bar, a.hora, a.duracao).forEach(c => ops.push({ op: 'set', col: 'slots', id: slotId(a.barbeiroId, a.data, c), data: { data: a.data, hora: c, barbeiroId: a.barbeiroId, agId: id } }));
+  });
+  clientes.forEach(({ id, ...c }) => ops.push({ op: 'set', col: 'clientes', id, data: c }));
+  produtos.forEach(({ id, ...p }) => ops.push({ op: 'set', col: 'produtos', id, data: p }));
+
+  // Vendas avulsas e despesas
+  for (let k = -30; k <= 0; k += 3) ops.push({ op: 'set', col: 'vendas', id: 'v' + k, data: { data: addDays(H, k), hora: '16:10', itens: [{ id: 'p2', nome: 'Óleo para barba', preco: 30, custo: 15, qtd: 1 }], total: 30, forma: 'pix' } });
+  const mes = H.slice(0, 8);
+  [['Aluguel', 'Aluguel', 600, '05'], ['Energia', 'Energia', 230, '10'], ['Produtos (lâminas, talco)', 'Produtos', 140, '03'], ['Internet', 'Internet', 100, '08']]
+    .forEach(([desc, cat, valor, dia], i) => ops.push({ op: 'set', col: 'despesas', id: 'd' + i, data: { data: mes + dia, desc, categoria: cat, valor } }));
+
+  await DB.batch(ops);
+}
