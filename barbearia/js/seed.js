@@ -99,6 +99,7 @@ export async function seedDemo() {
       celulas(bar, a.hora, a.duracao).forEach(c => ops.push({ op: 'set', col: 'slots', id: slotId(a.barbeiroId, a.data, c), data: { data: a.data, hora: c, barbeiroId: a.barbeiroId, agId: id } }));
   });
   clientes.forEach(({ id, ...c }) => ops.push({ op: 'set', col: 'clientes', id, data: c }));
+  ops.push({ op: 'set', col: '/acessos', id: 'breno@exemplo.com', data: { bid, papel: 'atendente', nome: 'Breno Borges' } }); // atendente (Gmail de exemplo)
   // Balcão: quem chegou sem marcar e quem já está na barbearia
   const ag0 = ags.filter(a => a.data === H && a.status === 'confirmado').sort((x, y) => x.hora.localeCompare(y.hora))[0];
   if (ag0) ops.push({ op: 'set', col: 'agendamentos', id: ag0.id, data: { chegouEm: new Date(Date.now() - 6e4 * 4).toISOString() }, merge: true });
