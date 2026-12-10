@@ -72,3 +72,12 @@ input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-bg); }
 .volta { text-align:center; margin-top:28px; font-size:14px; } .volta a { color: var(--tx2); }
 
 .hero .logo { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; margin: 0 auto 14px; display: block; box-shadow: 0 0 0 2px var(--gold), 0 0 0 8px var(--gold-bg); }
+
+.vit h2 i { background: transparent; border: 1.5px solid var(--gold); color: var(--gold); }
+.vits { display: flex; flex-direction: column; gap: 8px; }
+.vi { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.vi b { display: block; font-weight: 600; } .vi small { color: var(--tx3); font-size: 13px; }
+.vi-r { display: flex; align-items: center; gap: 10px; flex: none; } .vi-r b { color: var(--gold2); }
+.vi.off { opacity: .55; } .esg { font-size: 12.5px; color: var(--tx3); }
+.btn.sm { height: 38px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
+.mini { font-size: 13px; margin-top: 10px; }

@@ -31,11 +31,16 @@ export async function seedDemo() {
     { id: 's7', nome: 'Corte infantil', preco: 25, duracao: 30, ordem: 7 },
   ];
   const produtos = [
-    { id: 'p1', nome: 'Pomada modeladora', preco: 35, custo: 18, estoque: 8, minimo: 3 },
-    { id: 'p2', nome: 'Óleo para barba', preco: 30, custo: 15, estoque: 5, minimo: 2 },
-    { id: 'p3', nome: 'Minoxidil', preco: 60, custo: 38, estoque: 2, minimo: 3 },
-    { id: 'p4', nome: 'Shampoo anticaspa', preco: 28, custo: 14, estoque: 6, minimo: 2 },
-    { id: 'p5', nome: 'Perfume árabe 100 ml', preco: 180, custo: 110, estoque: 6, minimo: 2 },
+    { id: 'p1', nome: 'Pomada modeladora', categoria: 'Barba e cabelo', preco: 35, custo: 18, estoque: 8, minimo: 3 },
+    { id: 'p2', nome: 'Óleo para barba', categoria: 'Barba e cabelo', preco: 30, custo: 15, estoque: 5, minimo: 2 },
+    { id: 'p3', nome: 'Minoxidil', categoria: 'Barba e cabelo', preco: 60, custo: 38, estoque: 2, minimo: 3 },
+    { id: 'p4', nome: 'Shampoo anticaspa', categoria: 'Barba e cabelo', preco: 28, custo: 14, estoque: 6, minimo: 2 },
+    // perfumes árabes (preços de exemplo)
+    { id: 'p5', nome: 'Bidaya Blind Ecstasy 100 ml', categoria: 'Perfumes', desc: 'doce e marcante', preco: 199, custo: 120, estoque: 4, minimo: 2, vitrine: true },
+    { id: 'p6', nome: 'Lattafa Asad 100 ml', categoria: 'Perfumes', desc: 'amadeirado e especiado, bom pra noite', preco: 220, custo: 135, estoque: 3, minimo: 2, vitrine: true },
+    { id: 'p7', nome: 'Lattafa Khamrah 100 ml', categoria: 'Perfumes', desc: 'adocicado, canela e baunilha', preco: 260, custo: 160, estoque: 2, minimo: 2, vitrine: true },
+    { id: 'p8', nome: 'Al Wataniah Sabah Al Ward 100 ml', categoria: 'Perfumes', desc: 'floral e suave', preco: 180, custo: 105, estoque: 5, minimo: 2, vitrine: true },
+    { id: 'p9', nome: 'Armaf Club de Nuit Intense 105 ml', categoria: 'Perfumes', desc: 'cítrico e amadeirado, dia a dia', preco: 280, custo: 175, estoque: 0, minimo: 1, vitrine: true },
   ];
   const nomes = ['Bruno César', 'Ricardo Luiz', 'Matheus Alves', 'João Pedro', 'Carlos Henrique', 'Daniel Souza', 'Rafael Lima', 'Lucas Gabriel', 'Felipe Rocha', 'Gustavo Nunes', 'Pedro Henrique', 'Thiago Santos', 'Vinícius Costa', 'André Luiz', 'Igor Matos', 'Diego Ferreira', 'Samuel Oliveira', 'Erick Gomes'];
   const clientes = nomes.map((n, i) => ({
@@ -115,6 +120,8 @@ export async function seedDemo() {
 
   // Vendas avulsas e despesas
   for (let k = -30; k <= 0; k += 3) ops.push({ op: 'set', col: 'vendas', id: 'v' + k, data: { data: addDays(H, k), hora: '16:10', itens: [{ id: 'p2', nome: 'Óleo para barba', preco: 30, custo: 15, qtd: 1 }], total: 30, forma: 'pix' } });
+  [[-27, 'p6'], [-22, 'p5'], [-18, 'p7'], [-12, 'p6'], [-9, 'p8'], [-5, 'p5'], [-2, 'p6']].forEach(([k, pid], i) => { const pr = produtos.find(x => x.id === pid); ops.push({ op: 'set', col: 'vendas', id: 'vp' + i, data: { data: addDays(H, k), hora: '17:20', itens: [{ id: pr.id, nome: pr.nome, preco: pr.preco, custo: pr.custo, qtd: 1 }], total: pr.preco, forma: i % 2 ? 'credito' : 'pix' } }); });
+  await DB.saveBar({ vitrine: produtos.filter(p => p.vitrine).map(p => ({ id: p.id, nome: p.nome, desc: p.desc || '', preco: p.preco, categoria: p.categoria, tem: p.estoque > 0 })) });
   const mes = H.slice(0, 8);
   [['Aluguel', 'Aluguel', 600, '05'], ['Energia', 'Energia', 230, '10'], ['Produtos (lâminas, talco)', 'Produtos', 140, '03'], ['Internet', 'Internet', 100, '08']]
     .forEach(([desc, cat, valor, dia], i) => ops.push({ op: 'set', col: 'despesas', id: 'd' + i, data: { data: mes + dia, desc, categoria: cat, valor } }));
