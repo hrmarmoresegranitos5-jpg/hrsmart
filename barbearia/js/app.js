@@ -1265,13 +1265,24 @@ ACT.salvarChegada = async el => {
   });
   fecharSheet(); toast(`${nome} entrou na fila`, 'ok');
 };
-ACT.chamarFila = async el => { await DB.set('fila', el.dataset.id, { status: 'chamado', chamadoEm: agoraISO() }); toast('Chamado · tolerância de 5 min'); };
-ACT.passarVez = async el => { await DB.set('fila', el.dataset.id, { status: 'esperando', chamadoEm: null, ordem: Date.now(), passouVez: true }); toast('Foi pro fim da fila'); };
-ACT.saiuFila = async el => { await DB.set('fila', el.dataset.id, { status: 'saiu', saiuEm: agoraISO() }); };
+const fechaSe = () => { if (sheetAberto()) fecharSheet(); };
+ACT.chamarFila = async el => { fechaSe(); await DB.set('fila', el.dataset.id, { status: 'chamado', chamadoEm: agoraISO() }); toast('Chamado · tolerância de 5 min'); };
+ACT.passarVez = async el => { fechaSe(); await DB.set('fila', el.dataset.id, { status: 'esperando', chamadoEm: null, ordem: Date.now(), passouVez: true }); toast('Foi pro fim da fila'); };
+ACT.saiuFila = async el => { fechaSe(); await DB.set('fila', el.dataset.id, { status: 'saiu', saiuEm: agoraISO() }); toast('Saiu da fila'); };
 ACT.menuFila = el => {
   const f = S.fila.find(x => x.id === el.dataset.id); if (!f) return;
+  const P = planoBalcao(), i = P.fila.findIndex(x => x.f.id === f.id), x = P.fila[i];
+  const quando = x ? `Vez prevista: <b>~${toHM(x.inicio)}</b> com ${esc(curto(barb(x.barbeiroId).nome))} · ${i + 1}º da fila` : '';
+  const zap = f.tel && x ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(f.tel, `Oi, ${prim(f.nome)}! Aqui é da ${S.bar.nome} 💈 Sua vez é por volta das *${toHM(x.inicio)}*. Se atrasar mais de ${TOLERANCIA} minutos, passamos pro próximo, tá?`)}">${ICO.wa}Avisar no WhatsApp</a>` : '';
   sheet(`${sh(esc(f.nome), `Chegou ${f.chegada || ''} · ${esc((f.servicos || []).map(s => s.nome).join(' + '))}`)}
-    <div class="acoes"><button class="btn" data-act="passarVez" data-id="${f.id}">Passar a vez (fim da fila)</button><button class="btn ghost red" data-act="saiuFila" data-id="${f.id}">Foi embora</button></div>`);
+    ${quando ? `<div class="previsao"><small>Previsão</small><span>${quando}</span></div>` : ''}
+    <div class="acoes col">
+      <button class="btn primary" data-act="iniciarFila" data-id="${f.id}" data-b="${x?.barbeiroId || f.barbeiroId}">${ICO.play}Começar o corte agora</button>
+      ${f.status !== 'chamado' ? `<button class="btn" data-act="chamarFila" data-id="${f.id}">Chamar (tolerância ${TOLERANCIA} min)</button>` : ''}
+      ${zap}
+      <button class="btn ghost" data-act="passarVez" data-id="${f.id}">Passar a vez (vai pro fim da fila)</button>
+      <button class="btn ghost red" data-act="saiuFila" data-id="${f.id}">Foi embora</button>
+    </div>`);
 };
 // Começa o corte de quem estava na fila: vira um atendimento na agenda (pra cobrar e contar no caixa)
 ACT.iniciarFila = async el => {

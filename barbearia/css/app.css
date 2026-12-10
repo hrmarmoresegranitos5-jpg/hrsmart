@@ -532,3 +532,4 @@ i.ok, i.neg, i.amb { font-style: normal; font-weight: 600; } i.amb { color: var(
 .zap-custo div b { color: var(--tx); white-space: nowrap; }
 .zap-custo .tot { border-bottom: 0; font-size: 15px; } .zap-custo .tot b { color: var(--gold); font-size: 17px; }
 .set-i.destaque svg:first-child { color: #34c46a; }
+.acoes.col { display: flex !important; flex-direction: column; gap: 8px; } .acoes.col > * { width: 100%; justify-content: center; grid-column: auto !important; }
