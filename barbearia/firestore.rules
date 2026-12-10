@@ -53,6 +53,7 @@ service cloud.firestore {
       match /produtos/{id}  { allow read, write: if membro(bid); }
       match /vendas/{id}    { allow read, write: if membro(bid); }
       match /fila/{id}      { allow read, write: if membro(bid); }
+      match /ausencias/{id} { allow read, write: if membro(bid); }
       match /despesas/{id}  { allow read, write: if dono(bid); }
     }
   }

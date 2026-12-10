@@ -70,3 +70,5 @@ input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-bg); }
 .toast.erro { border-color: rgba(224,96,94,.6); } .toast.sai { opacity: 0; }
 
 .volta { text-align:center; margin-top:28px; font-size:14px; } .volta a { color: var(--tx2); }
+
+.hero .logo { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; margin: 0 auto 14px; display: block; box-shadow: 0 0 0 2px var(--gold), 0 0 0 8px var(--gold-bg); }

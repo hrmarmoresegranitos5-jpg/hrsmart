@@ -8,7 +8,7 @@ export async function seedDemo() {
   const R = rng(2016), pick = a => a[Math.floor(R() * a.length)];
   const bid = 'bittencourtt';
   const bar = {
-    nome: 'Bittencourtt Barbershop', whatsapp: '5574991258919', cidade: 'Pilão Arcado - BA', endereco: '',
+    nome: 'Bittencourtt Barbershop', logo: 'img/logo.png', whatsapp: '5574991258919', cidade: 'Pilão Arcado - BA', endereco: '',
     instagram: 'bittencourtt_barbershop', horarios: HORARIO_PADRAO, intervalo: 30,
     pausa: { ativo: false, ini: '12:00', fim: '13:00' }, folgas: [],
     fidelidade: { ativo: true, meta: 10 },
@@ -100,6 +100,9 @@ export async function seedDemo() {
   });
   clientes.forEach(({ id, ...c }) => ops.push({ op: 'set', col: 'clientes', id, data: c }));
   ops.push({ op: 'set', col: '/acessos', id: 'breno@exemplo.com', data: { bid, papel: 'atendente', nome: 'Breno Borges' } }); // atendente (Gmail de exemplo)
+  // Pausa de exemplo: almoço do Cassio logo mais
+  { const i0 = Math.ceil((agora + 40) / 30) * 30, x = { data: H, barbeiroId: 'b2', ini: toHM(i0), fim: toHM(i0 + 60), motivo: 'Almoço' };
+    if (i0 + 60 < toMin(horarioDoDia(bar, H).fim)) ops.push({ op: 'set', col: 'ausencias', id: 'aus0', data: { ...x, slots: [] } }); }
   // Balcão: quem chegou sem marcar e quem já está na barbearia
   const ag0 = ags.filter(a => a.data === H && a.status === 'confirmado').sort((x, y) => x.hora.localeCompare(y.hora))[0];
   if (ag0) ops.push({ op: 'set', col: 'agendamentos', id: ag0.id, data: { chegouEm: new Date(Date.now() - 6e4 * 4).toISOString() }, merge: true });

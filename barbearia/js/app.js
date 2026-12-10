@@ -44,7 +44,7 @@ const ICO = {
 // ======================================================= ESTADO
 const S = {
   bar: null, acesso: null, barbeiros: [], servicos: [], clientes: [], produtos: [], acessos: [],
-  ags: [], vendas: [], despesas: [], fila: [], janela: null,
+  ags: [], vendas: [], despesas: [], fila: [], ausencias: [], janela: null,
   view: 'agenda', dia: hoje(), filtroB: 'todos', caixaDia: hoje(), relMes: hoje().slice(0, 7),
   cliTab: 'todos', cliBusca: '', prontos: new Set(), vistosOnline: null,
 };
@@ -83,7 +83,7 @@ function telaLogin() {
   const l = $('#login'); l.hidden = false;
   l.innerHTML = `
   <div class="login-card">
-    <div class="login-mark">${ICO.scissor}</div>
+    ${DB.modo === 'demo' ? '<img class="login-logo" src="img/logo.png" alt="Bittencourtt Barbershop">' : `<div class="login-mark">${ICO.scissor}</div>`}
     <h1>${DB.modo === 'demo' ? 'Bittencourtt' : 'Barbearia'}<span>.</span></h1>
     <p class="muted">Agenda, caixa, clientes e comissões.<br>No celular e no notebook, tudo sincronizado.</p>
     <button class="btn-google" data-act="login">
@@ -119,7 +119,7 @@ ACT.criarBar = async () => {
   if (await DB.getBar(bid)) bid += '-' + Math.random().toString(36).slice(2, 6);
   try {
     await DB.criarBarbearia(bid, {
-      nome, whatsapp: telLimpo($('#cZap').value), cidade: $('#cCidade').value.trim(), horarios: HORARIO_PADRAO, intervalo: 30,
+      nome, logo: /bittencourt/i.test(nome) ? 'img/logo.png' : '', whatsapp: telLimpo($('#cZap').value), cidade: $('#cCidade').value.trim(), horarios: HORARIO_PADRAO, intervalo: 30,
       pausa: { ativo: false, ini: '12:00', fim: '13:00' }, folgas: [], fidelidade: { ativo: true, meta: 10 },
       online: { ativo: true, autoConfirmar: false, diasMax: 15, antecedenciaMin: 30 },
     }, 'dono');
@@ -145,20 +145,21 @@ function iniciarApp() {
   window.addEventListener('resize', debounce(() => S.view === 'agenda' && render(), 200));
   setInterval(() => { if (((S.view === 'agenda' && S.dia === hoje()) || S.view === 'balcao') && !sheetAberto()) render(); }, 30000);
 }
-const NECESSARIOS = ['bar', 'barbeiros', 'servicos', 'clientes', 'produtos', 'ags', 'vendas', 'despesas', 'fila'];
+const NECESSARIOS = ['bar', 'barbeiros', 'servicos', 'clientes', 'produtos', 'ags', 'vendas', 'despesas', 'fila', 'ausencias'];
 function pronto(k) { S.prontos.add(k); if (NECESSARIOS.every(x => S.prontos.has(x))) render(); }
 function debounce(f, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; }
 
 function garantirJanela(d) {
   if (S.janela && d >= addDays(S.janela[0], 7) && d <= addDays(S.janela[1], -7)) return;
   const de = addDays(d, -40), ate = addDays(d, 60); S.janela = [de, ate];
-  ['ags', 'vendas', 'despesas', 'fila'].forEach(k => unsubs[k]?.());
+  ['ags', 'vendas', 'despesas', 'fila', 'ausencias'].forEach(k => unsubs[k]?.());
   const f = { campo: 'data', de, ate };
   unsubs.ags = DB.listen('agendamentos', arr => { avisarOnline(arr); S.ags = arr; pronto('ags'); }, f);
   unsubs.vendas = DB.listen('vendas', arr => { S.vendas = arr; pronto('vendas'); }, f);
   if (dono()) unsubs.despesas = DB.listen('despesas', arr => { S.despesas = arr; pronto('despesas'); }, f);
   else pronto('despesas'); // só o administrador vê despesas
   unsubs.fila = DB.listen('fila', arr => { S.fila = arr; pronto('fila'); }, f);
+  unsubs.ausencias = DB.listen('ausencias', arr => { S.ausencias = arr; pronto('ausencias'); }, f);
 }
 
 function avisarOnline(arr) {
@@ -192,7 +193,8 @@ function render() {
   const vs = VIEWS();
   const navHtml = vs.map(v => `<button class="nav-i ${S.view === v.id ? 'on' : ''}" data-act="ir" data-v="${v.id}">${v.ico}<span>${v.nome}</span></button>`).join('');
   $('#sideNav').innerHTML = navHtml; $('#bottomNav').innerHTML = navHtml;
-  $('#brandLogo').textContent = iniciais(S.bar.nome).slice(0, 1);
+  $('#brandLogo').innerHTML = S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : esc(iniciais(S.bar.nome).slice(0, 1));
+  $('#brandLogo').classList.toggle('img', !!S.bar.logo);
   $('#brandNome').textContent = S.bar.nome;
   $('#sideUser').innerHTML = `<div class="avatar">${DB.user.foto ? `<img src="${esc(DB.user.foto)}" alt="">` : iniciais(DB.user.nome)}</div><div class="su-t"><b>${esc(DB.user.nome)}</b><small>${dono() ? 'Administrador' : 'Barbeiro'}</small></div>`;
   const fn = { balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, clientes: vClientes, relatorios: vRel, mais: vMais }[S.view] || vAgenda;
@@ -298,7 +300,8 @@ function grade(d, h, barbs, iv) {
       const passado = ehHoje && m + iv <= agora;
       return `<div class="cell ${fora ? 'fora' : ''}" ${fora || passado ? '' : `data-act="novoAg" data-b="${b.id}" data-h="${toHM(m)}"`}><span>${toHM(m)}</span></div>`;
     }).join('');
-    const cards = lista.filter(a => a.barbeiroId === b.id).map(a => {
+    const pausas = ausDe(b.id, d).map(x => { const t0 = Math.max(toMin(x.ini), ini), t1 = Math.min(toMin(x.fim), fim); if (t1 <= t0) return ''; return `<div class="gpos" style="top:${(t0 - ini) / iv * RH + 2}px;height:${Math.max((t1 - t0) / iv * RH - 4, 24)}px"><button class="ausbox" data-act="verAus" data-id="${x.id}"><b>${esc(x.motivo || 'Fora')}</b><span>${x.ini}–${x.fim}</span></button></div>`; }).join('');
+    const cards = pausas + lista.filter(a => a.barbeiroId === b.id).map(a => {
       const top = (toMin(a.hora) - ini) / iv * RH, hh = Math.max((a.duracao || iv) / iv * RH - 4, 30);
       return `<div class="gpos" style="top:${top + 2}px;height:${hh}px">${cardAg(a, hh < 90, true)}</div>`;
     }).join('');
@@ -451,6 +454,7 @@ async function ocupadasDe(data, b, ignorar) {
   let arr = S.janela && data >= S.janela[0] && data <= S.janela[1] ? S.ags.filter(a => a.data === data) : await DB.query('agendamentos', { campo: 'data', eq: data });
   const set = new Set();
   arr.filter(a => a.barbeiroId === b && OCUPA.includes(a.status) && a.id !== ignorar).forEach(a => celulas(S.bar, a.hora, a.duracao).forEach(h => set.add(h)));
+  ausDe(b, data).forEach(x => celulasAus(x).forEach(h => set.add(h)));
   return set;
 }
 async function pintaForm() {
@@ -866,6 +870,7 @@ ACT.notif = async () => { await Notification.requestPermission(); render(); };
 ACT.cfgBar = () => {
   const b = S.bar, hs = b.horarios || HORARIO_PADRAO;
   sheet(`${sh('Barbearia e horários')}<div class="frm">
+    <div class="fld"><span>Logo</span><div class="logo-up">${b.logo ? `<img src="${esc(b.logo)}" alt="">` : '<i>sem logo</i>'}<label class="btn sm">${ICO.down}Escolher imagem<input type="file" accept="image/*" data-in="logoArq" hidden></label>${b.logo ? '<button class="btn sm ghost red" data-act="tirarLogo">Tirar</button>' : ''}</div></div>
     <label class="fld"><span>Nome</span><input id="bNome" value="${esc(b.nome)}"></label>
     <label class="fld"><span>WhatsApp</span><input id="bZap" inputmode="tel" value="${esc(telBonito(b.whatsapp))}"></label>
     <label class="fld"><span>Endereço</span><input id="bEnd" value="${esc(b.endereco || '')}" placeholder="Rua, número, bairro"></label>
@@ -880,6 +885,18 @@ ACT.cfgBar = () => {
 };
 IN.addFolga = async el => { if (!el.value) return; await DB.saveBar({ folgas: [...new Set([...(S.bar.folgas || []), el.value])] }); fecharSheet(); ACT.cfgBar(); };
 ACT.rmFolga = async el => { await DB.saveBar({ folgas: (S.bar.folgas || []).filter(f => f !== el.dataset.d) }); fecharSheet(); ACT.cfgBar(); };
+IN.logoArq = el => {
+  const f = el.files?.[0]; if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = async () => { // reduz pra 256 px e guarda junto com a barbearia
+    const c = document.createElement('canvas'), n = 256, k = Math.max(n / img.width, n / img.height);
+    c.width = c.height = n; const g = c.getContext('2d'); g.fillStyle = '#121214'; g.fillRect(0, 0, n, n);
+    g.drawImage(img, (n - img.width * k) / 2, (n - img.height * k) / 2, img.width * k, img.height * k);
+    URL.revokeObjectURL(url); await DB.saveBar({ logo: c.toDataURL('image/jpeg', 0.85) }); fecharSheet(); ACT.cfgBar(); toast('Logo atualizada', 'ok');
+  };
+  img.src = url;
+};
+ACT.tirarLogo = async () => { await DB.saveBar({ logo: '' }); fecharSheet(); ACT.cfgBar(); };
 ACT.salvarBar = async () => {
   const horarios = {}; for (let d = 0; d < 7; d++) horarios[d] = { aberto: $('#hA' + d).checked, ini: $('#hI' + d).value || '09:00', fim: $('#hF' + d).value || '19:00' };
   await DB.saveBar({ nome: $('#bNome').value.trim() || S.bar.nome, whatsapp: telLimpo($('#bZap').value), endereco: $('#bEnd').value.trim(), cidade: $('#bCid').value.trim(), instagram: $('#bInsta').value.trim().replace(/^@/, ''), horarios, pausa: { ativo: $('#pA').checked, ini: $('#pI').value, fim: $('#pF').value }, intervalo: +$('#bIv').value });
@@ -1030,6 +1047,11 @@ function planoBalcao() {
       const ini = atual.inicioReal ? minDeISO(atual.inicioReal) : toMin(atual.hora);
       termina = ini + (atual.duracao || 30); livre = Math.max(agora, termina);
     }
+    // pausas (almoço, saída) do barbeiro hoje
+    const aus = ausDe(b.id, H).map(x => ({ ini: toMin(x.ini), fim: toMin(x.fim), tipo: 'aus', ref: x })).filter(x => x.fim > agora);
+    const fora = aus.find(x => x.ini <= agora && agora < x.fim);
+    if (fora && !atual) livre = Math.max(livre, fora.fim);
+    const pulaPausa = t => { let mudou = true; while (mudou) { mudou = false; for (const x of aus) if (t >= x.ini && t < x.fim) { t = x.fim; mudou = true; } } return t; };
     // agendados que ainda vão acontecer
     const pend = agsHoje.filter(a => a.barbeiroId === b.id && ['confirmado', 'pendente'].includes(a.status)).sort((x, y) => x.hora.localeCompare(y.hora));
     const blocos = []; let cursor = livre;
@@ -1037,12 +1059,17 @@ function planoBalcao() {
       const h = toMin(a.hora), chegou = !!a.chegouEm;
       const estourou = !chegou && agora > h + TOLERANCIA;
       if (estourou) { P.alertas.push({ tipo: 'ag', a, min: agora - h }); continue; } // tolerância esgotada: não segura a cadeira
-      const ini = Math.max(h, cursor), fim = ini + (a.duracao || 30);
+      const dur = a.duracao || 30;
+      const choque = aus.find(x => h < x.fim && h + dur > x.ini);
+      if (choque) P.alertas.push({ tipo: 'choque', a, x: choque.ref });
+      let ini = pulaPausa(Math.max(h, cursor)); const p2 = aus.find(x => ini < x.ini && ini + dur > x.ini); if (p2) ini = pulaPausa(p2.fim);
+      const fim = ini + dur;
       blocos.push({ ini, fim, tipo: 'ag', ref: a });
       P.ags.push({ a, previsto: ini, atraso: Math.max(0, ini - h), esperando: !chegou && agora >= h, chegou });
       cursor = fim;
     }
-    P.barb[b.id] = { b, atual, termina, livre, blocos, ultimaFila: -1 };
+    blocos.push(...aus);
+    P.barb[b.id] = { b, atual, termina, livre, blocos, ultimaFila: -1, fora: fora?.ref, aus };
   }
   // fila de chegada, por ordem
   const fila = filaHoje().filter(f => ['esperando', 'chamado'].includes(f.status)).sort((x, y) => (x.ordem || 0) - (y.ordem || 0));
@@ -1076,7 +1103,7 @@ function planoBalcao() {
     P.fila.push({ f, inicio: melhor.t, barbeiroId: melhor.bid, espera: Math.max(0, melhor.t - agora), foraHora: melhor.t + dur > fimDia, alt });
   }
   // próximo de cada barbeiro
-  for (const id in P.barb) { const pb = P.barb[id]; pb.blocos.sort((x, y) => x.ini - y.ini); pb.proximo = pb.blocos[0] || null; }
+  for (const id in P.barb) { const pb = P.barb[id]; pb.blocos.sort((x, y) => x.ini - y.ini); pb.proximo = pb.blocos.find(x => x.tipo !== 'aus') || null; }
   return P;
 }
 
@@ -1086,19 +1113,25 @@ function vBalcao() {
     ...S.ags.filter(a => a.data === H && a.status === 'concluido').map(a => ({ hora: a.pagamento?.em ? toHM(minDeISO(a.pagamento.em)) : a.hora, nome: a.clienteNome, b: a.barbeiroId, serv: (a.servicos || []).map(s => s.nome).join(' + '), valor: a.pagamento?.total ?? a.valor, id: a.id, tipo: a.origem === 'chegada' ? 'Chegada' : 'Agendado' })),
   ].sort((x, y) => y.hora.localeCompare(x.hora));
   const fmtEspera = m => m <= 0 ? 'agora' : m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${pad(m % 60)}`;
-  const cardsBarb = Object.values(P.barb).map(({ b, atual, termina, proximo }) => {
+  const cardsBarb = Object.values(P.barb).map(({ b, atual, termina, proximo, fora, aus }) => {
+    const futuras = (aus || []).filter(x => !(fora && x.ref.id === fora.id));
     const prox = proximo ? (proximo.tipo === 'ag'
       ? `<div class="bx-prox"><small>Próximo · agendado</small><b>${esc(proximo.ref.clienteNome)}</b><span>${toHM(proximo.ini)}${proximo.ref.chegouEm ? ' · <i class="ok">chegou</i>' : ''}</span></div>`
       : `<div class="bx-prox"><small>Próximo · chegada</small><b>${esc(proximo.ref.nome)}</b><span>${toHM(proximo.ini)}</span></div>`) : '<div class="bx-prox"><small>Próximo</small><b class="muted">ninguém na espera</b></div>';
     return `<div class="bx" style="--c:${b.cor}">
       <div class="bx-h"><i class="dot" style="--c:${b.cor}"></i><b>${esc(b.nome)}</b></div>
-      ${atual ? `<button class="bx-now" data-act="abrirAg" data-id="${atual.id}"><small>Cortando agora</small><b>${esc(atual.clienteNome)}</b><span>termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}</span></button>`
+      ${fora && !atual ? `<div class="bx-now fora"><small>Fora · ${esc(fora.motivo || 'saiu')}</small><b>Volta às ${fora.fim}</b><span>a fila e a agenda já contam com isso</span><button class="btn sm" data-act="voltou" data-id="${fora.id}">${ICO.check}Já voltou</button></div>` : atual ? `<button class="bx-now" data-act="abrirAg" data-id="${atual.id}"><small>Cortando agora</small><b>${esc(atual.clienteNome)}</b><span>termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}</span></button>`
         : `<div class="bx-now livre"><small>Agora</small><b>Livre</b><span>pode atender quem chegar</span></div>`}
       ${prox}
+      ${futuras.map(x => `<button class="bx-aus" data-act="verAus" data-id="${x.ref.id}">${ICO.clock}<span>${esc(x.ref.motivo || 'Pausa')} ${x.ref.ini}–${x.ref.fim}</span></button>`).join('')}
+      ${fora ? '' : `<button class="btn sm ghost bx-sai" data-act="novaAus" data-b="${b.id}">${ICO.clock}Pausa / saída</button>`}
     </div>`;
   }).join('');
 
-  const alertas = P.alertas.map(x => x.tipo === 'ag'
+  const alertas = P.alertas.map(x => x.tipo === 'choque'
+    ? `<div class="alerta"><div><b>${esc(x.a.clienteNome)} marcou ${x.a.hora} com ${esc(curto(barb(x.a.barbeiroId).nome))}</b><small>Mas ${esc(curto(barb(x.a.barbeiroId).nome))} vai estar fora (${esc(x.x.motivo || 'pausa')} ${x.x.ini}–${x.x.fim}). Passe pra outro barbeiro ou remarque.</small></div>
+       <div class="alerta-a">${outroLivre(x.a) ? `<button class="btn sm" data-act="passarAg" data-id="${x.a.id}" data-b="${outroLivre(x.a).id}">Passar pro ${esc(curto(outroLivre(x.a).nome))}</button>` : ''}<button class="btn sm ghost" data-act="editarAg" data-id="${x.a.id}">Remarcar</button></div></div>`
+    : x.tipo === 'ag'
     ? `<div class="alerta"><div><b>${esc(x.a.clienteNome)} não chegou</b><small>Marcado ${x.a.hora} com ${esc(curto(barb(x.a.barbeiroId).nome))} · passou ${x.min} min (tolerância ${TOLERANCIA} min). A vez já passou pro próximo.</small></div>
        <div class="alerta-a"><button class="btn sm" data-act="chegouAg" data-id="${x.a.id}">Chegou agora</button><button class="btn sm ghost red" data-act="faltouBalcao" data-id="${x.a.id}">Faltou</button></div></div>`
     : `<div class="alerta"><div><b>${esc(x.f.nome)} não respondeu</b><small>Chamado há ${x.min} min. Passe a vez pro próximo.</small></div>
@@ -1232,6 +1265,87 @@ ACT.iniciarFila = async el => {
 };
 ACT.chegouAg = async el => { await DB.set('agendamentos', el.dataset.id, { chegouEm: agoraISO() }); toast('Chegada registrada', 'ok'); };
 ACT.faltouBalcao = async el => { if (!await pergunta('Marcar que o cliente faltou?')) return; await mudarStatus(el.dataset.id, 'faltou'); };
+
+// ======================================================= PAUSAS / SAÍDAS DO BARBEIRO
+const ausDe = (bid, data) => S.ausencias.filter(x => x.barbeiroId === bid && x.data === data && !x.cancelada);
+function celulasAus(x) {
+  const iv = intervalo(S.bar), out = [];
+  for (let m = Math.floor(toMin(x.ini) / iv) * iv; m < toMin(x.fim); m += iv) out.push(toHM(m));
+  return out;
+}
+// outro barbeiro livre no horário do agendamento (sem cliente e sem pausa)
+function outroLivre(a) {
+  const h = toMin(a.hora), dur = a.duracao || 30;
+  return ativosB().find(b => b.id !== a.barbeiroId
+    && !S.ags.some(o => o.data === a.data && o.barbeiroId === b.id && OCUPA.includes(o.status) && toMin(o.hora) < h + dur && toMin(o.hora) + (o.duracao || 30) > h)
+    && !ausDe(b.id, a.data).some(x => toMin(x.ini) < h + dur && toMin(x.fim) > h));
+}
+let AU = null;
+ACT.novaAus = el => {
+  const b = barb(el.dataset.b), fimDia = toMin(horarioDoDia(S.bar, hoje()).fim);
+  // se está cortando agora, a pausa começa quando terminar o corte
+  const atual = S.ags.find(a => a.data === hoje() && a.barbeiroId === b.id && a.status === 'atendendo');
+  const fimCorte = atual ? (atual.inicioReal ? minDeISO(atual.inicioReal) : toMin(atual.hora)) + (atual.duracao || 30) : 0;
+  const ini = Math.ceil(Math.max(agoraMin(), fimCorte) / 5) * 5;
+  AU = { b: b.id, motivo: 'Almoço', ini: toHM(ini), fim: toHM(Math.min(ini + 60, fimDia)) };
+  sheet(`${sh(`Pausa de ${esc(curto(b.nome))}`, 'O sistema tira esse tempo da agenda, da fila e do link do Instagram')}
+    <div class="frm">
+      <div class="fld"><span>Motivo</span><div class="chips wrap" id="auM"></div></div>
+      <div class="fld2"><label class="fld"><span>Sai às</span><input type="time" id="auI" data-in="auHora" value="${AU.ini}"></label>
+      <label class="fld"><span>Volta às</span><input type="time" id="auF" data-in="auHora" value="${AU.fim}"></label></div>
+      <div class="fld"><span>Atalhos</span><div class="chips wrap">${[['15 min', 15], ['30 min', 30], ['1 hora', 60], ['2 horas', 120], ['Até fechar', 0]].map(([n, m]) => `<button class="chip" data-act="auDur" data-m="${m}">${n}</button>`).join('')}</div></div>
+      <div class="previsao" id="auPrev"></div>
+    </div>
+    <div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarAus">${ICO.check}Salvar pausa</button></div>`);
+  pintaAus();
+};
+function pintaAus() {
+  $('#auM').innerHTML = ['Almoço', 'Saiu rápido', 'Compromisso', 'Folga no resto do dia'].map(m => `<button class="chip ${AU.motivo === m ? 'on' : ''}" data-act="auMot" data-m="${m}">${m}</button>`).join('');
+  const i = toMin(AU.ini), f = toMin(AU.fim);
+  const afet = S.ags.filter(a => a.data === hoje() && a.barbeiroId === AU.b && ['confirmado', 'pendente'].includes(a.status) && toMin(a.hora) < f && toMin(a.hora) + (a.duracao || 30) > i);
+  $('#auPrev').innerHTML = f <= i ? '<small>Atenção</small><b class="neg">A volta tem que ser depois da saída</b>'
+    : `<small>Fica fora ${f - i} min</small><b>${AU.ini} até ${AU.fim}</b><span>${afet.length ? `<i class="neg">${afet.length} agendado${afet.length > 1 ? 's' : ''} nesse horário: ${afet.map(a => `${esc(a.clienteNome)} ${a.hora}`).join(', ')}</i>. O balcão vai avisar pra passar pro outro barbeiro ou remarcar.` : 'Nenhum agendado nesse horário.'}</span>`;
+}
+ACT.auMot = el => { AU.motivo = el.dataset.m; if (AU.motivo === 'Folga no resto do dia') { AU.fim = horarioDoDia(S.bar, hoje()).fim; $('#auF').value = AU.fim; } pintaAus(); };
+ACT.auDur = el => { const m = +el.dataset.m, fimDia = toMin(horarioDoDia(S.bar, hoje()).fim); AU.fim = toHM(m ? Math.min(toMin(AU.ini) + m, fimDia) : fimDia); $('#auF').value = AU.fim; pintaAus(); };
+IN.auHora = () => { AU.ini = $('#auI').value || AU.ini; AU.fim = $('#auF').value || AU.fim; pintaAus(); };
+ACT.salvarAus = async el => {
+  if (toMin(AU.fim) <= toMin(AU.ini)) return toast('A volta tem que ser depois da saída', 'erro');
+  el.disabled = true;
+  const id = novoId(), H = hoje(), x = { data: H, barbeiroId: AU.b, ini: AU.ini, fim: AU.fim, motivo: AU.motivo, por: DB.user.email, criadoEm: agoraISO() };
+  const ocupadas = new Set(); S.ags.filter(a => a.data === H && a.barbeiroId === AU.b && OCUPA.includes(a.status)).forEach(a => celulas(S.bar, a.hora, a.duracao).forEach(c => ocupadas.add(c)));
+  const slots = celulasAus(x).filter(c => !ocupadas.has(c)); // bloqueia o link do Instagram nesse horário
+  const ops = [{ op: 'set', col: 'ausencias', id, data: { ...x, slots: slots.map(c => slotId(AU.b, H, c)) } }];
+  slots.forEach(c => ops.push({ op: 'set', col: 'slots', id: slotId(AU.b, H, c), data: { data: H, hora: c, barbeiroId: AU.b, agId: 'pausa-' + id } }));
+  await DB.batch(ops); fecharSheet(); toast(`${curto(barb(AU.b).nome)}: ${AU.motivo.toLowerCase()} ${AU.ini}–${AU.fim}`, 'ok');
+};
+async function encerrarAus(x, novoFim) {
+  const ops = [];
+  const livres = (x.slots || []).filter(sid => !novoFim || sid.slice(-4) >= novoFim.replace(':', ''));
+  livres.forEach(sid => ops.push({ op: 'del', col: 'slots', id: sid }));
+  ops.push(novoFim ? { op: 'set', col: 'ausencias', id: x.id, data: { fim: novoFim, slots: (x.slots || []).filter(s => !livres.includes(s)) }, merge: true } : { op: 'set', col: 'ausencias', id: x.id, data: { cancelada: true, slots: [] }, merge: true });
+  await DB.batch(ops);
+}
+ACT.voltou = async el => {
+  const x = S.ausencias.find(a => a.id === el.dataset.id); if (!x) return;
+  const iv = intervalo(S.bar), agora = agoraMin();
+  await encerrarAus(x, toHM(Math.max(toMin(x.ini) + 1, Math.ceil(agora / 5) * 5))); fecharSheet(); toast(`${curto(barb(x.barbeiroId).nome)} voltou`, 'ok');
+};
+ACT.verAus = el => {
+  const x = S.ausencias.find(a => a.id === el.dataset.id); if (!x) return;
+  sheet(`${sh(`${esc(x.motivo || 'Pausa')} · ${esc(curto(barb(x.barbeiroId).nome))}`, `${dataBonita(x.data)} · ${x.ini} às ${x.fim}`)}
+    <div class="acoes"><button class="btn" data-act="voltou" data-id="${x.id}">${ICO.check}Já voltou</button><button class="btn ghost red" data-act="cancelarAus" data-id="${x.id}">${ICO.trash}Cancelar pausa</button></div>`);
+};
+ACT.cancelarAus = async el => { const x = S.ausencias.find(a => a.id === el.dataset.id); if (!x) return; await encerrarAus(x, null); fecharSheet(); toast('Pausa cancelada'); };
+ACT.passarAg = async el => {
+  const a = S.ags.find(x => x.id === el.dataset.id), nb = el.dataset.b; if (!a) return;
+  if (!await pergunta(`Passar ${a.clienteNome} (${a.hora}) pro ${curto(barb(nb).nome)}?`, 'Passar')) return;
+  const cel = celulas(S.bar, a.hora, a.duracao), novos = cel.map(c => slotId(nb, a.data, c));
+  const ops = [...(a.slots || []).map(sid => ({ op: 'del', col: 'slots', id: sid })), { op: 'set', col: 'agendamentos', id: a.id, data: { barbeiroId: nb, slots: novos }, merge: true }];
+  cel.forEach((c, i) => ops.push({ op: 'set', col: 'slots', id: novos[i], data: { data: a.data, hora: c, barbeiroId: nb, agId: a.id } }));
+  await DB.batch(ops); toast(`${a.clienteNome} agora é com ${curto(barb(nb).nome)}`, 'ok');
+  const tel = a.clienteTel; if (tel) abrirLink(waLink(tel, `Oi, ${a.clienteNome.split(' ')[0]}! Seu horário das ${a.hora} na ${S.bar.nome} vai ser com o ${curto(barb(nb).nome)}, tudo certo? 💈`), 'Avisar o cliente', 'Avisar no WhatsApp');
+};
 
 // Janelinhas próprias (o navegador pode bloquear confirm/alert dentro de outros sites)
 function pergunta(msg, sim = 'Sim', nao = 'Voltar') {

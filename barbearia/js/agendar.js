@@ -60,7 +60,7 @@ function render() {
   })();
   $('#pg').innerHTML = `
   <header class="hero">
-    <div class="mono">${esc(b.nome.trim()[0] || 'B')}</div>
+    ${b.logo ? `<img class="logo" src="${esc(b.logo)}" alt="${esc(b.nome)}">` : `<div class="mono">${esc(b.nome.trim()[0] || 'B')}</div>`}
     <h1>${esc(b.nome)}</h1>
     <p>${[b.cidade, horarioTxt].filter(Boolean).map(esc).join(' · ')}</p>
     <div class="hero-l">${b.whatsapp ? `<a href="${waLink(b.whatsapp, 'Olá!')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${b.instagram ? `<a href="https://instagram.com/${esc(b.instagram)}" target="_blank" rel="noopener">@${esc(b.instagram)}</a>` : ''}${b.endereco ? `<a href="https://maps.google.com/?q=${encodeURIComponent(b.endereco + ' ' + (b.cidade || ''))}" target="_blank" rel="noopener">Como chegar</a>` : ''}</div>
@@ -89,7 +89,7 @@ function render() {
   <div class="espaco"></div>
   <footer class="rodape" id="rodape"></footer>`;
   pintaHoras(); pintaRodape();
-  const ativo = $('.dia.on'); if (ativo) ativo.scrollIntoView({ inline: 'center', block: 'nearest' });
+  const ativo = $('.dia.on'), dias = $('.dias'); if (ativo && dias) dias.scrollLeft = ativo.offsetLeft - dias.clientWidth / 2 + ativo.clientWidth / 2; // só rola a faixa de dias, não a página
 }
 
 async function pintaHoras() {

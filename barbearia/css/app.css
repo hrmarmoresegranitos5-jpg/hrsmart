@@ -412,3 +412,19 @@ i.ok, i.neg, i.amb { font-style: normal; font-weight: 600; } i.amb { color: var(
 .previsao small { color: var(--gold); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
 .previsao b { font-size: 19px; } .previsao span { color: var(--tx2); font-size: 13.5px; }
 .lst-i .ib { width: 36px; height: 36px; }
+
+.bx-now.fora { background: rgba(224,169,74,.1); border-color: rgba(224,169,74,.45); }
+.bx-now.fora b { color: var(--amber); }
+.bx-now.fora .btn { margin-top: 8px; align-self: flex-start; }
+.bx-aus { display: flex; align-items: center; gap: 8px; padding: 8px 11px; border-radius: 10px; border: 1px dashed rgba(224,169,74,.5); color: var(--amber); font-size: 13px; text-align: left; }
+.bx-aus svg { width: 16px; height: 16px; }
+.bx-sai { align-self: flex-start; }
+.ausbox { width: 100%; height: 100%; border-radius: 10px; border: 1px dashed rgba(224,169,74,.6); background: repeating-linear-gradient(135deg, rgba(224,169,74,.08) 0 8px, rgba(224,169,74,.02) 8px 16px); color: var(--amber); display: flex; flex-direction: column; justify-content: center; padding: 6px 10px; text-align: left; font-size: 13px; }
+.ausbox b { font-size: 14px; }
+
+.brand-logo.img { border: 0; overflow: hidden; }
+.brand-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.login-logo { width: 132px; height: 132px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--gold), 0 0 0 8px var(--gold-bg); }
+.logo-up { display: flex; align-items: center; gap: 10px; }
+.logo-up img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
+.logo-up i { color: var(--tx3); font-size: 13px; }
