@@ -1473,20 +1473,48 @@ function vZap() {
           <li>Se o cliente pedir pessoa, reclamar ou for algo que ela não sabe, ela <b>passa pro Breno</b> e para de responder.</li>
           <li>Quem marca com o <b>Hugo</b> faz ele receber o aviso no celular.</li>
         </ul>
-        <h3>Custo por mês (estimativa)</h3>
-        <div class="zap-custo">
-          <div><span>Responder quem chamou</span><b class="ok">grátis</b></div>
-          <div><span>Lembrete do horário (~300/mês)</span><b>~R$ 11</b></div>
-          <div><span>Inteligência artificial</span><b>~R$ 10 a 30</b></div>
-          <div><span>Servidor (Cloudflare)</span><b class="ok">grátis</b></div>
-          <div class="tot"><span>Total</span><b>~R$ 20 a 40</b></div>
-        </div>
         <small class="muted">API oficial do WhatsApp (Meta), sem risco de bloqueio do número. O número usado não pode estar aberto no app WhatsApp comum ao mesmo tempo.</small>
       </div>
+      ${cardPlanos()}
+      ${HR_INTERNO ? `<div class="card hr-int" id="hrInt">${cardLucro()}</div>` : ''}
       ${real ? '<div class="alerta"><div><b>Modo real</b><small>Aqui é só simulação: nada do que você escrever é gravado na agenda.</small></div></div>' : ''}
     </div>
   </div>`;
 }
+
+// ---- preços (o que a barbearia paga) e, só pra HR Smart, custos e lucro
+const HR_INTERNO = (() => { try { if (/[?&]hr\b/.test(location.search)) sessionStorage.setItem('bb_hr', '1'); return sessionStorage.getItem('bb_hr') === '1'; } catch { return false; } })();
+const PLANOS = { sistema: 79, completo: 149, implantacao: 297 };
+const CUSTOS = [
+  ['Sistema na internet (GitHub Pages)', 0],
+  ['Banco de dados e login Gmail (Firebase, plano grátis)', 0],
+  ['Servidor da assistente (Cloudflare Workers)', 0],
+  ['Mensagens do WhatsApp: lembretes (~300/mês)', 11],
+  ['Inteligência artificial da assistente', 20],
+  ['Chip da assistente (recarga mensal)', 15],
+];
+function cardPlanos() {
+  return `<div class="card planos"><h3>Quanto custa pra barbearia</h3>
+    <div class="plano"><div><b>Sistema</b><small>Agenda, balcão com fila, caixa, clientes, fidelidade, perfumes, relatórios, agendamento online, login pelo Gmail pra equipe</small></div><span>${brl(PLANOS.sistema)}<i>/mês</i></span></div>
+    <div class="plano dest"><div><b>Sistema + Assistente no WhatsApp</b><small>Tudo do Sistema + assistente atendendo 24h: marca, põe na fila, vende perfume, manda lembrete e passa pro Breno</small></div><span>${brl(PLANOS.completo)}<i>/mês</i></span></div>
+    <div class="plano imp"><div><b>Implantação</b><small>Uma vez só: cadastro de serviços, preços, equipe, número do WhatsApp e treinamento do atendente</small></div><span>${brl(PLANOS.implantacao)}</span></div>
+    <small class="muted">Sem fidelidade: cancela quando quiser. Atualizações e suporte inclusos.</small></div>`;
+}
+function cardLucro() {
+  const custo = CUSTOS.reduce((a, c) => a + c[1], 0), preco = +(W.preco ?? PLANOS.completo) || 0, lucro = preco - custo, n = +(W.nClientes ?? 10) || 0;
+  return `<h3>Só pra você · custos e lucro HR Smart</h3>
+    <div class="zap-custo">${CUSTOS.map(([t, v]) => `<div><span>${t}</span><b class="${v ? '' : 'ok'}">${v ? '~' + brl(v) : 'grátis'}</b></div>`).join('')}
+      <div class="tot"><span>Seu custo por barbearia</span><b>~${brl(custo)}/mês</b></div></div>
+    <div class="lucro-in"><label>Mensalidade cobrada<input type="number" inputmode="numeric" data-in="hrPreco" value="${preco}"></label><label>Barbearias clientes<input type="number" inputmode="numeric" data-in="hrN" value="${n}"></label></div>
+    <div class="lucro-res">
+      <div><small>Lucro por barbearia</small><b class="${lucro >= 0 ? 'ok' : 'neg'}">${brl(lucro)}/mês</b><small>${preco ? Math.round(lucro / preco * 100) : 0}% de margem</small></div>
+      <div><small>Com ${n} barbearia${n === 1 ? '' : 's'}</small><b class="ok">${brl(lucro * n)}/mês</b><small>${brl(lucro * n * 12)} por ano + implantações</small></div>
+    </div>
+    <small class="muted">Esse quadro só aparece pra você (link com <b>&amp;hr</b>). O Hugo não vê. Custos estimados; o plano grátis do Firebase aguenta várias barbearias desse porte.</small>`;
+}
+IN.hrPreco = el => { W.preco = el.value; pintaLucro(); };
+IN.hrN = el => { W.nClientes = el.value; pintaLucro(); };
+function pintaLucro() { const r = $('#hrInt .lucro-res'); if (!r) return; const t = document.createElement('div'); t.innerHTML = cardLucro(); r.replaceWith(t.querySelector('.lucro-res')); }
 
 function pintaZap() {
   const box = $('#zapMsgs'); if (!box) return;

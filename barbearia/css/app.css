@@ -533,3 +533,17 @@ i.ok, i.neg, i.amb { font-style: normal; font-weight: 600; } i.amb { color: var(
 .zap-custo .tot { border-bottom: 0; font-size: 15px; } .zap-custo .tot b { color: var(--gold); font-size: 17px; }
 .set-i.destaque svg:first-child { color: #34c46a; }
 .acoes.col { display: flex !important; flex-direction: column; gap: 8px; } .acoes.col > * { width: 100%; justify-content: center; grid-column: auto !important; }
+.planos .plano { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: var(--bg2); }
+.planos .plano b { display: block; font-size: 15px; margin-bottom: 3px; }
+.planos .plano small { color: var(--tx2); font-size: 13px; line-height: 1.4; display: block; }
+.planos .plano > span { font-size: 20px; font-weight: 700; white-space: nowrap; color: var(--gold); }
+.planos .plano > span i { font-style: normal; font-size: 12.5px; color: var(--tx2); font-weight: 500; }
+.planos .plano.dest { border-color: var(--gold); background: var(--gold-bg); }
+.planos .plano.imp > span { color: var(--tx); font-size: 17px; }
+.hr-int { border: 1px dashed var(--gold); }
+.lucro-in { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 12px; }
+.lucro-in label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--tx2); }
+.lucro-in input { background: var(--bg2); border: 1px solid var(--line2); border-radius: 10px; padding: 10px 12px; color: var(--tx); font-size: 16px; }
+.lucro-res { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.lucro-res > div { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 3px; }
+.lucro-res b { font-size: 21px; } .lucro-res small { color: var(--tx2); font-size: 12.5px; }
