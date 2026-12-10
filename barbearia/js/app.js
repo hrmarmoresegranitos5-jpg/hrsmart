@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=22';
+import { DB, CONFIGURADO } from './db.js?v=23';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=22';
+} from './core.js?v=23';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -80,7 +80,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=22'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=23'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -1244,29 +1244,51 @@ function valorPremio(prods) {
 let FD = null;
 ACT.cfgFid = () => {
   FD = JSON.parse(JSON.stringify(cfgFid()));
-  sheet(`${sh('Cartão fidelidade', 'O cliente junta selos e ganha o prêmio que o Hugo escolher')}<div class="frm" id="fdFrm"></div>
+  sheet(`${sh('Cartão fidelidade', 'Dois passos: quantos e qual prêmio')}<div class="frm" id="fdFrm"></div>
     <div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarFid">${ICO.check}Salvar</button></div>`, 'larga');
   pintaFid();
 };
 function pintaFid() {
-  const f = FD, pr = f.premio, tipos = { servico: 'Serviço grátis', produto: 'Produto de brinde', desconto: 'Desconto em R$', livre: 'Personalizado' };
-  const prods = [...S.produtos].sort((a, b) => catDe(a).localeCompare(catDe(b)) || a.nome.localeCompare(b.nome));
+  const f = FD, pr = f.premio, unid = f.conta === 'todos' ? 'atendimentos' : 'cortes';
+  const sel = (t, id, v) => pr.tipo === t && (id == null || pr.id === id) && (v == null || +pr.valor === v);
+  const prodSel = pr.tipo === 'produto' ? S.produtos.find(x => x.id === pr.id) : null;
   $('#fdFrm').innerHTML = `
     <div class="fid-cartao"><div class="fc-top"><span>${S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : ''}</span><div><b>${esc(S.bar.nome)}</b><small>Cartão fidelidade</small></div></div>
       <div class="fc-selos">${Array.from({ length: f.meta }, (_, i) => `<i class="${i < Math.min(3, f.meta - 1) ? 'on' : ''} ${i === f.meta - 1 ? 'ult' : ''}">${i === f.meta - 1 ? ICO.gift : i < Math.min(3, f.meta - 1) ? ICO.scissor : i + 1}</i>`).join('')}</div>
-      <div class="fc-pr">Complete ${f.meta} ${f.conta === 'todos' ? 'atendimentos' : 'cortes'} e ganhe <b>${esc(premioNome(pr))}</b></div></div>
-    <label class="sw"><input type="checkbox" data-in="fdAtivo" ${f.ativo ? 'checked' : ''}><i></i>Fidelidade ativa</label>
-    <div class="fld"><span>Quantos ${f.conta === 'todos' ? 'atendimentos' : 'cortes'} pra ganhar o prêmio?</span>
-      <div class="stepper"><button class="ib" data-act="fdMeta" data-n="-1">${ICO.minus}</button><b>${f.meta}</b><button class="ib" data-act="fdMeta" data-n="1">${ICO.plus}</button><span class="chips">${[5, 8, 10, 12].map(n => `<button class="chip ${f.meta === n ? 'on' : ''}" data-act="fdMetaSet" data-n="${n}">${n}</button>`).join('')}</span></div></div>
-    <div class="fld"><span>O que conta selo?</span><div class="seg"><button class="${f.conta === 'todos' ? 'on' : ''}" data-act="fdConta" data-c="todos">Qualquer serviço</button><button class="${f.conta !== 'todos' ? 'on' : ''}" data-act="fdConta" data-c="escolher">Só os que eu escolher</button></div>
-      ${f.conta !== 'todos' ? `<div class="chips wrap" style="margin-top:8px">${ativosS().map(sv => `<button class="chip ${f.contaIds.includes(sv.id) ? 'on' : ''}" data-act="fdContaId" data-id="${sv.id}">${esc(sv.nome)}</button>`).join('')}</div>` : ''}</div>
-    <div class="fld"><span>Qual o prêmio?</span><div class="seg seg4">${Object.entries(tipos).map(([k, n]) => `<button class="${pr.tipo === k ? 'on' : ''}" data-act="fdTipo" data-t="${k}">${n}</button>`).join('')}</div></div>
-    ${pr.tipo === 'servico' ? `<div class="chips wrap">${ativosS().map(sv => `<button class="chip ${pr.id === sv.id ? 'on' : ''}" data-act="fdPrId" data-id="${sv.id}">${esc(sv.nome)} <em>${brl(sv.preco)}</em></button>`).join('')}</div>` : ''}
-    ${pr.tipo === 'produto' ? `<div class="fd-prods">${prods.map(p => `<button class="fd-p ${pr.id === p.id ? 'on' : ''}" data-act="fdPrId" data-id="${p.id}"><span class="pthumb">${fotoProd(p)}</span><span><b>${esc(p.nome)}</b><small>${catDe(p) === 'Bebidas' ? 'Freezer' : catDe(p)} · ${brl(p.preco)} · ${p.estoque ?? 0} em estoque</small></span></button>`).join('')}</div>` : ''}
-    ${pr.tipo === 'desconto' ? `<label class="fld"><span>Valor do desconto (R$)</span><input inputmode="decimal" data-in="fdValor" value="${pr.valor || ''}" placeholder="Ex.: 20"></label>` : ''}
-    ${pr.tipo === 'livre' ? `<label class="fld"><span>Como o prêmio aparece pro cliente</span><input data-in="fdNome" value="${esc(pr.nome || '')}" placeholder="Ex.: Corte + barba + uma cerveja"></label>
-      <label class="fld"><span>Quanto isso desconta na conta (R$) · pode ser 0</span><input inputmode="decimal" data-in="fdValor" value="${pr.valor || ''}" placeholder="Ex.: 53"></label>` : ''}`;
+      <div class="fc-pr">Assim o cliente vê: complete ${f.meta} ${unid} e ganhe <b>${esc(premioNome(pr))}</b></div></div>
+
+    <div class="fd-passo"><span class="fd-n">1</span><div><b>A cada quantos ${unid} o cliente ganha?</b>
+      <div class="fd-meta"><button class="ib big" data-act="fdMeta" data-n="-1" aria-label="Menos">${ICO.minus}</button><b>${f.meta}</b><button class="ib big" data-act="fdMeta" data-n="1" aria-label="Mais">${ICO.plus}</button></div></div></div>
+
+    <div class="fd-passo"><span class="fd-n">2</span><div><b>O que ele ganha?</b><small>Toque em uma opção</small>
+      <div class="fd-ops">
+        ${ativosS().map(sv => `<button class="fd-op ${sel('servico', sv.id) ? 'on' : ''}" data-act="fdPr" data-t="servico" data-id="${sv.id}">${ICO.scissor}<b>${esc(sv.nome)} grátis</b><small>vale ${brl(sv.preco)}</small></button>`).join('')}
+        ${[10, 20, 30].map(v => `<button class="fd-op ${sel('desconto', null, v) ? 'on' : ''}" data-act="fdPr" data-t="desconto" data-v="${v}">${ICO.cash}<b>${brl(v)} de desconto</b><small>na conta</small></button>`).join('')}
+        <button class="fd-op ${pr.tipo === 'produto' ? 'on' : ''}" data-act="fdPr" data-t="produto">${ICO.box}<b>${prodSel ? esc(prodSel.nome) : 'Um produto de brinde'}</b><small>${prodSel ? 'toque pra trocar' : 'perfume, bebida, pomada…'}</small></button>
+        <button class="fd-op ${pr.tipo === 'livre' ? 'on' : ''}" data-act="fdPr" data-t="livre">${ICO.edit}<b>${pr.tipo === 'livre' && pr.nome ? esc(pr.nome) : 'Escrever outro prêmio'}</b><small>do jeito que quiser</small></button>
+      </div>
+      ${pr.tipo === 'produto' ? `<div class="fd-prods">${[...S.produtos].sort((a, b) => catDe(a).localeCompare(catDe(b)) || a.nome.localeCompare(b.nome)).map(p => `<button class="fd-p ${pr.id === p.id ? 'on' : ''}" data-act="fdPrId" data-id="${p.id}"><span class="pthumb">${fotoProd(p)}</span><span><b>${esc(p.nome)}</b><small>${brl(p.preco)} · ${p.estoque ?? 0} em estoque</small></span></button>`).join('')}</div>` : ''}
+      ${pr.tipo === 'livre' ? `<label class="fld"><span>Escreva o prêmio</span><input data-in="fdNome" value="${esc(pr.nome || '')}" placeholder="Ex.: Corte + barba + uma cerveja"></label>
+        <label class="fld"><span>Quanto desconta na conta (R$)</span><input inputmode="decimal" data-in="fdValor" value="${pr.valor || ''}" placeholder="0"></label>` : ''}
+    </div></div>
+
+    <details class="fd-mais"><summary>Mais opções</summary>
+      <div class="fld"><span>O que conta selo?</span><div class="seg"><button class="${f.conta === 'todos' ? 'on' : ''}" data-act="fdConta" data-c="todos">Qualquer serviço</button><button class="${f.conta !== 'todos' ? 'on' : ''}" data-act="fdConta" data-c="escolher">Só alguns</button></div>
+        ${f.conta !== 'todos' ? `<div class="chips wrap" style="margin-top:8px">${ativosS().map(sv => `<button class="chip ${f.contaIds.includes(sv.id) ? 'on' : ''}" data-act="fdContaId" data-id="${sv.id}">${esc(sv.nome)}</button>`).join('')}</div>` : ''}</div>
+      <label class="sw"><input type="checkbox" data-in="fdAtivo" ${f.ativo ? 'checked' : ''}><i></i>Fidelidade ligada</label>
+    </details>`;
+  const bt = $('[data-act=salvarFid]'); if (bt) bt.innerHTML = `${ICO.check}Salvar`;
+  if (S._fdMaisAberto) $('.fd-mais').open = true;
+  $('.fd-mais').addEventListener('toggle', e => { S._fdMaisAberto = e.target.open; });
 }
+ACT.fdPr = el => {
+  const t = el.dataset.t;
+  if (t === 'servico') FD.premio = { tipo: 'servico', id: el.dataset.id };
+  else if (t === 'desconto') FD.premio = { tipo: 'desconto', valor: +el.dataset.v };
+  else if (t === 'produto') FD.premio = { tipo: 'produto', id: FD.premio.tipo === 'produto' ? FD.premio.id : (S.produtos.find(p => catDe(p) === 'Perfumes') || S.produtos[0])?.id };
+  else FD.premio = { tipo: 'livre', nome: FD.premio.tipo === 'livre' ? FD.premio.nome : '', valor: FD.premio.tipo === 'livre' ? FD.premio.valor : 0 };
+  pintaFid(); if (t === 'livre') setTimeout(() => $('[data-in=fdNome]')?.focus(), 50);
+};
 ACT.fdMeta = el => { FD.meta = Math.min(30, Math.max(2, FD.meta + +el.dataset.n)); pintaFid(); };
 ACT.fdMetaSet = el => { FD.meta = +el.dataset.n; pintaFid(); };
 ACT.fdConta = el => { FD.conta = el.dataset.c; if (FD.conta !== 'todos' && !FD.contaIds.length) FD.contaIds = ativosS().filter(x => /corte/i.test(x.nome)).map(x => x.id); pintaFid(); };
