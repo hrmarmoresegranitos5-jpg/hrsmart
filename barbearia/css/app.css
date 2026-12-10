@@ -751,3 +751,25 @@ i.ok, i.neg, i.amb { font-style: normal; font-weight: 600; } i.amb { color: var(
 .imp-tb th small { display: block; color: var(--tx3); font-weight: 400; margin-top: 4px; text-transform: none; }
 .imp-tb td { font-size: 13px; color: var(--tx2); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 .lst-i .pthumb { flex: none !important; width: 46px; height: 46px; } @media (min-width: 900px) { .so-mob { display: none !important; } }
+/* ---------- caixa: quadro por barbeiro ---------- */
+.cx-barb h3 svg { width: 16px; height: 16px; }
+.tb.cxb th { white-space: nowrap; }
+.tb.cxb td { vertical-align: middle; }
+.cxb-l { cursor: pointer; } .cxb-l:hover td { background: var(--card2); }
+.cxb .n { font-size: 20px; color: var(--gold2, var(--gold)); }
+.cxb .oq { display: table-cell; } .cxb .oq span { display: inline-block; margin: 2px 6px 2px 0; padding: 2px 8px; border-radius: 8px; background: var(--bg2); border: 1px solid var(--line); font-size: 12.5px; color: var(--tx2); white-space: nowrap; }
+.cxb .vend { color: var(--gold2, var(--gold)); } .cxb .vend small { display: block; color: var(--tx3); font-size: 11px; }
+.cxb-v td { color: var(--tx2); }
+.cxb-t td { border-top: 2px solid var(--line2); font-size: 15px; }
+.cxb-det td { background: var(--bg2); padding: 6px 10px 10px !important; }
+.cxb-det div { display: grid; grid-template-columns: 52px 1fr 1.4fr 70px 80px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.cxb-det div span { color: var(--tx3); } .cxb-det em { font-style: normal; color: var(--tx2); } .cxb-det i { font-style: normal; color: var(--tx3); } .cxb-det div b:last-child { text-align: right; }
+@media (max-width: 700px) { .cxb .oq { display: none; } .cxb th:nth-child(3) { display: none; } .cxb-det div { grid-template-columns: 44px 1fr 70px; } .cxb-det em, .cxb-det i { display: none; } }
+@media (max-width: 700px) {
+  .tb.cxb th, .tb.cxb td { padding-left: 4px; padding-right: 4px; font-size: 12.5px; }
+  .tb.cxb td b { font-size: 13px; } .cxb .n { font-size: 16px; } .cxb-t td { font-size: 13px; }
+  .tb.cxb td:first-child .dot { display: none; }
+  .cxb-det div { grid-template-columns: 42px minmax(0, 1fr) auto; font-size: 12.5px; }
+  .cxb-det div b:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 700px) { .tb.cxb tr > :nth-child(6):not([colspan]) { display: none; } .tb.cxb { width: 100%; } }

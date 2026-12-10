@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=26';
+import { DB, CONFIGURADO } from './db.js?v=27';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=26';
+} from './core.js?v=27';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -80,7 +80,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=26'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=27'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -662,6 +662,7 @@ function vCaixa() {
     <div class="kpi"><small>Saldo</small><b class="${totE - totS >= 0 ? 'ok' : 'neg'}">${brl(totE - totS)}</b></div>
   </div>
   <div class="formas">${porF.map(([f, v]) => `<div><small>${FORMAS[f]}</small><b>${brl(v)}</b></div>`).join('')}</div>
+  ${quadroBarbeiros(d)}
   <div class="row-btns">
     <button class="btn" data-act="venda">${ICO.box}Vender perfume / bebida / produto</button>
     ${dono() ? `<button class="btn" data-act="despesa">${ICO.minus}Lançar despesa</button>` : ''}
@@ -672,6 +673,31 @@ function vCaixa() {
       <span class="mov-h">${m.hora || '—'}</span><span class="mov-n"><b>${esc(m.nome)}</b><small>${esc(m.det || '')}${m.forma ? ' · ' + (FORMAS[m.forma] || m.forma) : ''}</small></span><b class="mov-v">${m.valor < 0 ? '−' + brl(-m.valor) : brl(m.valor)}</b></button>`).join('')
     : `<div class="vazio">${ICO.caixa}<b>Sem movimento neste dia</b><span>Ao finalizar um atendimento na agenda, ele entra aqui.</span></div>`}</div>`;
 }
+// Quadro igual à planilha deles: por barbeiro, quantos cortes, o que fez, total, parte do barbeiro e da barbearia
+function quadroBarbeiros(d) {
+  const ags = S.ags.filter(a => a.data === d && a.status === 'concluido' && a.pagamento);
+  const bs = [...ativosB(), ...S.barbeiros.filter(b => !ativosB().includes(b) && ags.some(a => a.barbeiroId === b.id))];
+  const linhas = bs.map(b => {
+    const x = ags.filter(a => a.barbeiroId === b.id), serv = x.reduce((t, a) => t + Math.max(0, (a.pagamento.servicosTotal ?? a.valor ?? 0) - (a.pagamento.desconto || 0)), 0);
+    const com = x.reduce((t, a) => t + (a.pagamento.comissao || 0), 0), cont = {};
+    x.forEach(a => (a.servicos || []).forEach(sv => { cont[sv.nome] = (cont[sv.nome] || 0) + 1; }));
+    return { b, x, serv, com, casa: serv - com, cont };
+  });
+  const prodAt = ags.reduce((t, a) => t + (a.pagamento.produtos || []).reduce((y, p) => y + p.preco * p.qtd, 0), 0), prodVd = S.vendas.filter(v => v.data === d).reduce((t, v) => t + v.total, 0);
+  const prod = prodAt + prodVd, tS = linhas.reduce((t, l) => t + l.serv, 0), tC = linhas.reduce((t, l) => t + l.com, 0), tN = linhas.reduce((t, l) => t + l.x.length, 0);
+  const aberto = S.cxAberto || {};
+  return `<div class="card cx-barb"><h3>${ICO.scissor} Por barbeiro ${d === hoje() ? 'hoje' : dataCurta(d)}</h3>
+    <div class="tb-wrap"><table class="tb cxb">
+      <tr><th>Barbeiro</th><th>Cortes</th><th>O que fez</th><th>Total</th><th>Barbeiro</th><th>Barbearia</th></tr>
+      ${linhas.map(l => `<tr class="cxb-l" data-act="cxAbre" data-b="${l.b.id}"><td><i class="dot" style="--c:${l.b.cor}"></i><b>${esc(curto(l.b.nome))}</b></td><td><b class="n">${l.x.length}</b></td>
+        <td class="oq">${Object.entries(l.cont).sort((a, b) => b[1] - a[1]).map(([n, q]) => `<span>${q}× ${esc(n)}</span>`).join('') || '<span class="muted">—</span>'}</td>
+        <td><b>${brl(l.serv)}</b></td><td class="vend">${brl(l.com)}<small>${l.b.comissao || 0}%</small></td><td>${brl(l.casa)}</td></tr>
+        ${aberto[l.b.id] ? `<tr class="cxb-det"><td colspan="6">${l.x.sort((a, b) => a.hora.localeCompare(b.hora)).map(a => `<div><span>${a.hora}</span><b>${esc(a.clienteNome)}</b><em>${esc((a.servicos || []).map(sv => sv.nome).join(' + '))}</em><i>${FORMAS[a.pagamento.forma] || ''}</i><b>${brl(Math.max(0, (a.pagamento.servicosTotal ?? a.valor) - (a.pagamento.desconto || 0)))}</b></div>`).join('') || '<p class="muted">Nenhum atendimento</p>'}</td></tr>` : ''}`).join('')}
+      <tr class="cxb-v"><td><b>Vendas</b></td><td></td><td class="oq"><span>perfumes, freezer e produtos</span></td><td><b>${brl(prod)}</b></td><td></td><td>${brl(prod)}</td></tr>
+      <tr class="cxb-t"><td><b>Total</b></td><td><b class="n">${tN}</b></td><td></td><td><b>${brl(tS + prod)}</b></td><td class="vend"><b>${brl(tC)}</b></td><td><b>${brl(tS - tC + prod)}</b></td></tr>
+    </table></div><small class="muted">Toque no barbeiro pra ver cada atendimento. "Barbeiro" é a parte dele (comissão); "Barbearia" é o que fica pra casa.</small></div>`;
+}
+ACT.cxAbre = el => { S.cxAbre = S.cxAbre; S.cxAberto = S.cxAberto || {}; S.cxAberto[el.dataset.b] = !S.cxAberto[el.dataset.b]; render(); };
 ACT.cxMv = el => { S.caixaDia = addDays(S.caixaDia, +el.dataset.n); garantirJanela(S.caixaDia); render(); };
 ACT.cxHoje = () => { S.caixaDia = hoje(); garantirJanela(S.caixaDia); render(); };
 ACT.enviarFech = () => {
