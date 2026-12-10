@@ -1,6 +1,6 @@
-// Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=15 do index.html
-const CACHE = 'barbearia-v15';
-const ARQUIVOS = ['./', './index.html', './agendar.html', './css/app.css?v=15', './css/agendar.css?v=15', './js/app.js?v=15', './js/core.js?v=15', './js/db.js?v=15', './js/seed.js?v=15', './js/agendar.js?v=15', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './img/logo.png'];
+// Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=16 do index.html
+const CACHE = 'barbearia-v16';
+const ARQUIVOS = ['./', './index.html', './agendar.html', './css/app.css?v=16', './css/agendar.css?v=16', './js/app.js?v=16', './js/core.js?v=16', './js/db.js?v=16', './js/seed.js?v=16', './js/agendar.js?v=16', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './img/logo.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

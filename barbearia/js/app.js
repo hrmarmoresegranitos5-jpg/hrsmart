@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=15';
+import { DB, CONFIGURADO } from './db.js?v=16';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=15';
+} from './core.js?v=16';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -79,7 +79,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=15'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=16'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -673,17 +673,35 @@ let V = null;
 ACT.vendaBalcao = () => { S.caixaDia = hoje(); ACT.venda(); };
 ACT.venda = () => {
   if (!S.produtos.length) return toast('Cadastre os produtos em Ajustes → Perfumes e produtos', 'erro');
-  V = { q: {}, forma: 'pix' };
-  sheet(`${sh('Venda de produto', 'Perfume, pomada… sem precisar de corte')}<div class="frm"><div id="vProd" class="prods"></div><div class="fld"><span>Pagamento</span><div class="pays" id="vPay"></div></div></div>
-    <div class="sheet-foot"><div class="tot" id="vTot"></div><button class="btn primary" data-act="salvarVenda">${ICO.check}Registrar</button></div>`);
+  V = { q: {}, forma: 'pix', cat: 'Perfumes', busca: '' };
+  sheet(`${sh('Catálogo', 'Toque no produto pra adicionar à venda')}
+    <div class="cat-top"><div class="seg" id="vCats"></div><input class="nofoco" id="vBusca" data-in="vBusca" placeholder="Buscar perfume ou produto…" autocomplete="off"></div>
+    <div id="vProd" class="catalogo"></div>
+    <div class="fld"><span>Pagamento</span><div class="pays" id="vPay"></div></div>
+    <div class="sheet-foot"><div class="tot" id="vTot"></div><button class="btn primary" data-act="salvarVenda">${ICO.check}Registrar venda</button></div>`, 'larga');
   pintaVenda();
 };
+function estoqueTag(p) { const e = p.estoque ?? 0; return e <= 0 ? '<i class="etq esg">Esgotado</i>' : e <= (p.minimo ?? 2) ? `<i class="etq ult">Últimas ${e}</i>` : `<i class="etq ok">${e} em estoque</i>`; }
 function pintaVenda() {
-  $('#vProd').innerHTML = CATS_PROD.map(c => { const l = S.produtos.filter(p => catDe(p) === c).sort((a, b) => a.nome.localeCompare(b.nome)); return l.length ? `<h3 class="sec">${c}</h3>` + l.map(p => { const q = V.q[p.id] || 0; return `<div class="prod ${q ? 'on' : ''}"><div><b>${esc(p.nome)}</b><small>${brl(p.preco)} · ${p.estoque ?? 0} em estoque${p.desc ? ' · ' + esc(p.desc) : ''}</small></div><div class="qty"><button class="ib" data-act="vQ" data-id="${p.id}" data-n="-1">${ICO.minus}</button><b>${q}</b><button class="ib" data-act="vQ" data-id="${p.id}" data-n="1">${ICO.plus}</button></div></div>`; }).join('') : ''; }).join('');
+  const cats = CATS_PROD.filter(c => S.produtos.some(p => catDe(p) === c));
+  if (!cats.includes(V.cat)) V.cat = cats[0];
+  $('#vCats').innerHTML = cats.map(c => `<button class="${V.cat === c ? 'on' : ''}" data-act="vCat" data-c="${c}">${c}</button>`).join('');
+  const b = norm(V.busca || '');
+  const l = S.produtos.filter(p => b ? norm(p.nome + ' ' + (p.desc || '')).includes(b) : catDe(p) === V.cat).sort((x, y) => ((y.estoque ?? 0) > 0) - ((x.estoque ?? 0) > 0) || x.nome.localeCompare(y.nome));
+  $('#vProd').innerHTML = l.map(p => { const q = V.q[p.id] || 0, esg = (p.estoque ?? 0) <= 0;
+    return `<div class="pc ${q ? 'on' : ''} ${esg ? 'esg' : ''}" ${esg ? '' : `data-act="vQ" data-id="${p.id}" data-n="1"`}>
+      <div class="pc-img">${fotoProd(p)}${q ? `<i class="pc-q">${q}</i>` : ''}</div>
+      <div class="pc-c"><b>${esc(p.nome)}</b>${p.desc ? `<small>${esc(p.desc)}</small>` : ''}
+        <div class="pc-f"><span class="pc-p">${brl(p.preco)}</span>${estoqueTag(p)}</div>
+        ${q ? `<div class="qty"><button class="ib" data-act="vQ" data-id="${p.id}" data-n="-1">${ICO.minus}</button><b>${q}</b><button class="ib" data-act="vQ" data-id="${p.id}" data-n="1">${ICO.plus}</button></div>` : ''}</div></div>`; }).join('') || '<p class="muted pad">Nada encontrado.</p>';
   $('#vPay').innerHTML = Object.entries(FORMAS).map(([k, n]) => `<button class="pay ${V.forma === k ? 'on' : ''}" data-act="vPay" data-f="${k}">${n}</button>`).join('');
-  $('#vTot').innerHTML = `<b>${brl(Object.entries(V.q).reduce((s, [id, q]) => s + q * (+S.produtos.find(p => p.id === id)?.preco || 0), 0))}</b><small>total</small>`;
+  const itens = Object.entries(V.q).filter(([, q]) => q > 0), n = itens.reduce((s, [, q]) => s + q, 0);
+  $('#vTot').innerHTML = `<b>${brl(itens.reduce((s, [id, q]) => s + q * (+S.produtos.find(p => p.id === id)?.preco || 0), 0))}</b><small>${n ? `${n} ${n > 1 ? 'itens' : 'item'}` : 'nenhum item'}</small>`;
 }
-ACT.vQ = el => { V.q[el.dataset.id] = Math.max(0, (V.q[el.dataset.id] || 0) + +el.dataset.n); pintaVenda(); };
+ACT.vCat = el => { V.cat = el.dataset.c; V.busca = ''; $('#vBusca').value = ''; pintaVenda(); };
+IN.vBusca = el => { V.busca = el.value; pintaVenda(); };
+ACT.vQ = (el, e) => { e?.stopPropagation?.(); const p = S.produtos.find(x => x.id === el.dataset.id); const q = Math.max(0, (V.q[el.dataset.id] || 0) + +el.dataset.n);
+  if (q > (p?.estoque ?? 0)) return toast(`Só tem ${p?.estoque ?? 0} em estoque`, 'erro'); V.q[el.dataset.id] = q; pintaVenda(); };
 ACT.vPay = el => { V.forma = el.dataset.f; pintaVenda(); };
 ACT.salvarVenda = async () => {
   const itens = Object.entries(V.q).filter(([, q]) => q > 0).map(([id, qtd]) => { const p = S.produtos.find(x => x.id === id); return { id, nome: p.nome, preco: +p.preco, custo: +p.custo || 0, qtd }; });
@@ -1116,15 +1134,49 @@ async function syncVitrine() {
   try { await DB.saveBar({ vitrine: v }); } catch (e) { console.warn(e); }
 }
 const vitrineDepois = () => setTimeout(syncVitrine, 900);
+// Foto do produto: a do Hugo (tirada no celular) ou uma ilustração padrão enquanto não tem foto
+const CORES_PROD = ['#c9a35b', '#7a4bd1', '#c0392b', '#1f8a70', '#2e6bd1', '#b0567a', '#8a6d3b', '#3a3a3a'];
+function fotoProd(p, cls = '') {
+  if (p.foto) return `<img class="${cls}" src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy">`;
+  let h = 0; for (const ch of p.id + p.nome) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const c = CORES_PROD[h % CORES_PROD.length], f = h % 3, g = 'g' + p.id.replace(/\W/g, '');
+  const per = catDe(p) === 'Perfumes';
+  const vidro = per ? [
+    `<rect x="34" y="40" width="52" height="62" rx="6"/>`, `<rect x="30" y="44" width="60" height="58" rx="20"/>`, `<path d="M40 40h40l12 18v38a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6V58z"/>`][f]
+    : [`<rect x="30" y="58" width="60" height="44" rx="8"/>`, `<rect x="42" y="38" width="36" height="64" rx="8"/>`, `<path d="M44 34h32l4 68H40z"/>`][f];
+  const tampa = per ? `<rect x="50" y="22" width="20" height="18" rx="3" fill="#d8b46a"/><rect x="46" y="18" width="28" height="8" rx="3" fill="#e9c77f"/>`
+    : f === 0 ? `<rect x="28" y="48" width="64" height="12" rx="4" fill="#e9c77f"/>` : `<rect x="50" y="24" width="20" height="16" rx="3" fill="#e9c77f"/>`;
+  return `<svg class="${cls}" viewBox="0 0 120 120" role="img" aria-label="${esc(p.nome)}"><defs><radialGradient id="${g}b" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="#121214"/></radialGradient><linearGradient id="${g}v" x1="0" x2="1"><stop offset="0" stop-color="${c}" stop-opacity=".95"/><stop offset=".55" stop-color="${c}" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient></defs>
+    <rect width="120" height="120" fill="url(#${g}b)"/><ellipse cx="60" cy="104" rx="34" ry="5" fill="#000" opacity=".35"/>
+    <g fill="url(#${g}v)" stroke="rgba(255,255,255,.35)" stroke-width="1.2">${vidro}</g>${tampa}
+    <rect x="${per ? 44 : 46}" y="${per ? 66 : 72}" width="${per ? 32 : 28}" height="14" rx="2" fill="rgba(255,255,255,.85)"/><path d="M${per ? 40 : 38} 48v40" stroke="rgba(255,255,255,.45)" stroke-width="3" stroke-linecap="round"/></svg>`;
+}
+function reduzFoto(file, max = 640) {
+  return new Promise((res, rej) => { const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); res(cv.toDataURL('image/jpeg', .8)); };
+    img.onerror = rej; img.src = url; });
+}
+let PF = null; // foto escolhida no formulário
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'pFoto' || !e.target.files?.[0]) return;
+  try { PF = await reduzFoto(e.target.files[0]); $('#pFotoPrev').innerHTML = `<img src="${PF}" alt="">`; $('#pFotoTxt').textContent = 'Trocar foto'; } catch { toast('Não consegui abrir essa imagem', 'erro'); }
+});
+ACT.tirarFoto = () => { PF = ''; $('#pFotoPrev').innerHTML = fotoProd({ id: 'novo', nome: $('#pNome').value || 'x', categoria: $('#pCat').value }); $('#pFotoTxt').textContent = 'Adicionar foto'; };
+
 ACT.cfgProd = () => {
   const grupos = CATS_PROD.map(c => [c, S.produtos.filter(p => catDe(p) === c).sort((a, b) => a.nome.localeCompare(b.nome))]).filter(([, l]) => l.length);
-  sheet(`${sh('Produtos e estoque', 'Perfumes e produtos que a barbearia vende')}${grupos.map(([c, l]) => `<h3 class="sec">${c}</h3><div class="lst">${l.map(p => `<button class="lst-i" data-act="editProd" data-id="${p.id}"><span><b>${esc(p.nome)}${p.vitrine ? ' <i class="tagc che">no link</i>' : ''}</b><small class="${(p.estoque ?? 0) <= (p.minimo ?? 2) ? 'neg' : ''}">${p.desc ? esc(p.desc) + ' · ' : ''}${p.estoque ?? 0} em estoque${(p.estoque ?? 0) <= (p.minimo ?? 2) ? ' · repor' : ''}</small></span><b>${brl(p.preco)}</b></button>`).join('')}</div>`).join('') || '<p class="muted pad">Nenhum produto. Cadastre perfumes, pomadas, óleos…</p>'}
+  sheet(`${sh('Perfumes e produtos', 'Catálogo da barbearia: foto, nome, preço e estoque')}${grupos.map(([c, l]) => `<h3 class="sec">${c}</h3><div class="lst">${l.map(p => `<button class="lst-i" data-act="editProd" data-id="${p.id}"><span class="pthumb">${fotoProd(p)}</span><span><b>${esc(p.nome)}${p.vitrine ? ' <i class="tagc che">no link</i>' : ''}</b><small class="${(p.estoque ?? 0) <= (p.minimo ?? 2) ? 'neg' : ''}">${p.desc ? esc(p.desc) + ' · ' : ''}${p.estoque ?? 0} em estoque${(p.estoque ?? 0) <= (p.minimo ?? 2) ? ' · repor' : ''}</small></span><b>${brl(p.preco)}</b></button>`).join('')}</div>`).join('') || '<p class="muted pad">Nenhum produto. Cadastre perfumes, pomadas, óleos…</p>'}
     <div class="sheet-foot"><span></span><button class="btn primary" data-act="editProd">${ICO.plus}Novo produto</button></div>`);
 };
 ACT.editProd = el => {
   const p = S.produtos.find(x => x.id === el.dataset.id); fecharSheet();
   const cat = p ? catDe(p) : 'Perfumes';
+  PF = null;
   sheet(`${sh(p ? 'Editar produto' : 'Novo produto')}<div class="frm">
+    <div class="foto-up"><div class="foto-prev" id="pFotoPrev">${fotoProd(p || { id: 'novo', nome: 'x', categoria: cat })}</div>
+      <div class="foto-b"><label class="btn">${ICO.plus}<span id="pFotoTxt">${p?.foto ? 'Trocar foto' : 'Adicionar foto'}</span><input type="file" id="pFoto" accept="image/*" hidden></label>
+      ${p?.foto ? `<button class="btn ghost" data-act="tirarFoto">Tirar foto</button>` : ''}<small class="muted">No celular dá pra tirar a foto na hora. Fundo liso fica mais bonito.</small></div></div>
     <label class="fld"><span>Nome</span><input id="pNome" value="${esc(p?.nome || '')}" placeholder="Ex.: Lattafa Asad 100 ml"></label>
     <label class="fld"><span>Tipo</span><select id="pCat">${CATS_PROD.map(c => `<option ${c === cat ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
     <label class="fld"><span>Descrição (notas, fragrância, pra quem é)</span><input id="pDesc" value="${esc(p?.desc || '')}" placeholder="Ex.: amadeirado e especiado, bom pra noite"></label>
@@ -1137,7 +1189,9 @@ ACT.editProd = el => {
 };
 ACT.salvarProd = async el => {
   const nome = $('#pNome').value.trim(); if (!nome) return toast('Informe o nome', 'erro');
-  await DB.set('produtos', el.dataset.id || null, { nome, categoria: $('#pCat').value, desc: $('#pDesc').value.trim(), preco: num($('#pPreco').value), custo: num($('#pCusto').value), estoque: +$('#pEst').value || 0, minimo: +$('#pMin').value || 0, vitrine: $('#pVit').checked });
+  const d = { nome, categoria: $('#pCat').value, desc: $('#pDesc').value.trim(), preco: num($('#pPreco').value), custo: num($('#pCusto').value), estoque: +$('#pEst').value || 0, minimo: +$('#pMin').value || 0, vitrine: $('#pVit').checked };
+  if (PF !== null) d.foto = PF; // '' = sem foto
+  await DB.set('produtos', el.dataset.id || null, d); PF = null;
   fecharSheet(); ACT.cfgProd(); vitrineDepois();
 };
 ACT.delProd = async el => { if (!await pergunta('Excluir este produto?')) return; await DB.del('produtos', el.dataset.id); fecharSheet(); ACT.cfgProd(); vitrineDepois(); };
@@ -1510,13 +1564,13 @@ ACT.copiarTxt = async () => { const t = $('.sheet-bg:last-child .txt-copia'); tr
 
 // ======================================================= SHEET (janela de baixo)
 function sh(t, sub = '') { return `<div class="sh"><div><h2>${t}</h2>${sub ? `<p>${sub}</p>` : ''}</div><button class="ib" data-act="fechar" aria-label="Fechar">${ICO.x}</button></div>`; }
-function sheet(html) {
+function sheet(html, cls = '') {
   const bg = document.createElement('div'); bg.className = 'sheet-bg';
-  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grip"></div>${html}</div>`;
+  bg.innerHTML = `<div class="sheet ${cls}" role="dialog" aria-modal="true"><div class="grip"></div>${html}</div>`;
   $('#sheets').appendChild(bg); requestAnimationFrame(() => bg.classList.add('on'));
   bg.addEventListener('mousedown', e => { if (e.target === bg) fecharSheet(); });
   try { if (!history.state?.sheet) history.pushState({ sheet: true }, ''); } catch {}
-  const f = bg.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=date]):not([disabled])');
+  const f = bg.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=date]):not([type=file]):not([disabled]):not(.nofoco)');
   if (f && largo() && !f.value) setTimeout(() => f.focus(), 250);
   return bg;
 }
