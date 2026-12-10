@@ -1,6 +1,6 @@
 // Dados de exemplo do modo demonstração (só roda quando o Firebase ainda não foi configurado)
-import { DB } from './db.js?v=17';
-import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO } from './core.js?v=17';
+import { DB } from './db.js?v=18';
+import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO } from './core.js?v=18';
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -92,7 +92,11 @@ export async function seedDemo() {
           servicos: lista.map(x => ({ id: x.id, nome: x.nome, preco: x.preco, duracao: x.duracao })), valor, status,
           origem: status === 'pendente' || R() < .3 ? 'online' : 'balcao', criadoEm: new Date(parseYmd(d).getTime() - 864e5).toISOString(),
         };
-        if (status === 'concluido') {
+        if (status === 'concluido') { // tempo real do corte (cada barbeiro tem seu ritmo) → o sistema aprende com isso
+          const T = { s1: [26, 34], s2: [17, 22], s3: [41, 52], s4: [95, 112], s5: [8, 10], s6: [24, 29], s7: [22, 27] };
+          const real = lista.reduce((t, x) => t + (T[x.id]?.[b.id === 'hugo' ? 0 : 1] || x.duracao), 0) * (0.88 + R() * 0.24);
+          const ini = new Date(parseYmd(d)); ini.setHours(0, toMin(hora) + Math.floor(R() * 7), 0, 0);
+          ag.inicioReal = ini.toISOString(); ag.fimReal = new Date(ini.getTime() + Math.round(real) * 6e4).toISOString();
           const prods = R() < .15 ? [{ id: 'p1', nome: 'Pomada modeladora', preco: 35, custo: 18, qtd: 1 }] : [];
           const total = valor + prods.reduce((a, p) => a + p.preco * p.qtd, 0);
           ag.pagamento = { forma: pick(formas), total, servicosTotal: valor, produtos: prods, desconto: 0, comissao: valor * b.comissao / 100 };
@@ -108,7 +112,7 @@ export async function seedDemo() {
       if (ags.some(a => a.data === H && a.barbeiroId === b.id && a.status === 'atendendo')) continue;
       const ini = Math.floor(agora / 30) * 30, dur = ini + 30 - agora >= 10 ? 30 : 60, fim = ini + dur;
       for (let i = ags.length - 1; i >= 0; i--) { const a = ags[i]; if (a.data === H && a.barbeiroId === b.id && toMin(a.hora) < fim && toMin(a.hora) + a.duracao > ini) ags.splice(i, 1); }
-      const usados = new Set(ags.filter(a => a.data === H).map(a => a.clienteId)); const cli = clientes.find(c => !usados.has(c.id) && !sumidos.has(c.id)) || clientes[1];
+      const usados = new Set(ags.filter(a => a.data === H).map(a => a.clienteId)); const cli = clientes.find(c => !usados.has(c.id) && !sumidos.has(c.id)) || clientes.find(c => !sumidos.has(c.id) && !ags.some(a => a.data === H && a.clienteId === c.id && (a.status === 'atendendo' || toMin(a.hora) >= agora)));
       const sv = servicos.find(x => x.id === (dur === 30 ? 's1' : 's3'));
       ags.push({ id: 'agora_' + b.id, data: H, hora: toHM(ini), duracao: sv.duracao, barbeiroId: b.id, clienteId: cli.id, clienteNome: cli.nome, clienteTel: cli.tel,
         servicos: [{ id: sv.id, nome: sv.nome, preco: sv.preco, duracao: sv.duracao }], valor: sv.preco, status: 'atendendo', origem: 'balcao', inicioReal: new Date(Date.now() - (agora - ini) * 6e4).toISOString(), criadoEm: new Date().toISOString() });
@@ -130,9 +134,9 @@ export async function seedDemo() {
   const ag0 = ags.filter(a => a.data === H && a.status === 'confirmado').sort((x, y) => x.hora.localeCompare(y.hora))[0];
   if (ag0) ops.push({ op: 'set', col: 'agendamentos', id: ag0.id, data: { chegouEm: new Date(Date.now() - 6e4 * 4).toISOString() }, merge: true });
   const iso = m => new Date(Date.now() - m * 6e4).toISOString(), hm = m => toHM(Math.max(0, agora - m));
-  [['João Victor', 'qualquer', 's1', 14, 'esperando'], ['Marcos Paulo', 'hugo', 's3', 8, 'esperando'], ['Kauan Silva', 'b2', 's1', 3, 'esperando']].forEach(([nome, b, sid, m, st], i) => {
+  [['João Victor', 'qualquer', 's1', 14, 'esperando', true], ['Marcos Paulo', 'hugo', 's3', 8, 'esperando', false], ['Kauan Silva', 'b2', 's1', 3, 'esperando', false]].forEach(([nome, b, sid, m, st, fica], i) => {
     const s = servicos.find(x => x.id === sid);
-    ops.push({ op: 'set', col: 'fila', id: 'f' + i, data: { data: H, nome, tel: '7499' + (8100000 + i * 12345), barbeiroId: b, servicos: [{ id: s.id, nome: s.nome, preco: s.preco, duracao: s.duracao }], duracao: s.duracao, valor: s.preco, status: st, ordem: Date.now() - m * 6e4, chegada: hm(m), chegadaEm: iso(m) } });
+    ops.push({ op: 'set', col: 'fila', id: 'f' + i, data: { data: H, nome, tel: '7499' + (8100000 + i * 12345), barbeiroId: b, servicos: [{ id: s.id, nome: s.nome, preco: s.preco, duracao: s.duracao }], duracao: s.duracao, valor: s.preco, status: st, ordem: Date.now() - m * 6e4, chegada: hm(m), chegadaEm: iso(m), fica, ...(fica ? {} : { voltaAs: toHM(Math.min(agora + 40 + i * 30, 18 * 60)) }) } });
   });
   produtos.forEach(({ id, ...p }) => ops.push({ op: 'set', col: 'produtos', id, data: p }));
   // Como cada um recebe (só o dono vê)
