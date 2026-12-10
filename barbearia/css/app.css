@@ -741,3 +741,13 @@ i.ok, i.neg, i.amb { font-style: normal; font-weight: 600; } i.amb { color: var(
 .zap-in textarea { flex: 1; min-width: 0; border: 0; border-radius: 20px; background: #2a3942; color: #e9edef; padding: 10px 14px; font: 15px/1.35 inherit; outline: none; max-height: 140px; } .zap-in { align-items: flex-end; }
 .cv-sug, .cv-ficha, .cv-h, .cv-chat .zap-in { flex: none; } .cv-sug > div { align-items: flex-start; }
 .cv-sug > div { padding: 3px 1px 4px; }
+/* ---------- importar planilha ---------- */
+.imp-op { display: grid; grid-template-columns: 220px 1fr; gap: 12px; align-items: stretch; }
+@media (max-width: 600px) { .imp-op { grid-template-columns: 1fr; } }
+.imp-arq { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 16px; border: 1.5px dashed var(--line2); border-radius: 14px; cursor: pointer; background: var(--bg2); }
+.imp-arq:hover { border-color: var(--gold); } .imp-arq svg { width: 26px; height: 26px; color: var(--gold); } .imp-arq small { color: var(--tx2); }
+.imp-col { margin: 0; } .imp-col textarea { width: 100%; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; padding: 10px; color: var(--tx); font: 13px/1.4 ui-monospace, monospace; resize: vertical; }
+.imp-tb th { vertical-align: bottom; min-width: 130px; } .imp-tb th select { width: 100%; background: var(--card2); border: 1px solid var(--gold); color: var(--tx); border-radius: 8px; padding: 6px; font-weight: 600; }
+.imp-tb th small { display: block; color: var(--tx3); font-weight: 400; margin-top: 4px; text-transform: none; }
+.imp-tb td { font-size: 13px; color: var(--tx2); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.lst-i .pthumb { flex: none !important; width: 46px; height: 46px; } @media (min-width: 900px) { .so-mob { display: none !important; } }

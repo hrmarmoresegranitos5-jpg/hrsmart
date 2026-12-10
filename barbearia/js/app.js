@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=25';
+import { DB, CONFIGURADO } from './db.js?v=26';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=25';
+} from './core.js?v=26';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -80,7 +80,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=25'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=26'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -908,13 +908,14 @@ function vMais() {
   return `${topo('Ajustes')}
   ${blocoLink()}
   <div class="set">
-    <button class="set-i" data-act="ir" data-v="relatorios">${ICO.rel}<span><b>Relatórios</b><small>Faturamento, lucro, equipe a pagar, perfumes vendidos</small></span>${ICO.r}</button>
+    <button class="set-i so-mob" data-act="ir" data-v="relatorios">${ICO.rel}<span><b>Relatórios</b><small>Faturamento, lucro, equipe a pagar, perfumes vendidos</small></span>${ICO.r}</button>
     <button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Conversas com clientes, respostas e avisos automáticos</small></span>${ICO.r}</button>
     ${it('cfgBar', ICO.store, 'Barbearia e horários', `${esc(S.bar.nome)} · intervalo de ${intervalo(S.bar)} min`)}
     ${it('cfgServ', ICO.scissor, 'Cortes e preços', `${ativosS().length} serviços`)}
     ${it('cfgPag', ICO.cash, 'Equipe e pagamentos', resumoEquipe())}
     ${it('cfgBarb', ICO.users, 'Barbeiros e acessos', `${ativosB().length} barbeiros · login pelo Gmail`)}
     ${it('cfgProd', ICO.box, 'Perfumes, bebidas e produtos', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`)}
+    ${it('importar', ICO.down, 'Importar planilhas', 'Clientes, produtos e serviços do Excel ou Google Planilhas')}
     ${it('cfgFid', ICO.gift, 'Cartão fidelidade', S.bar.fidelidade?.ativo ? `${S.bar.fidelidade.meta} ${fidUnid(S.bar.fidelidade.meta)} = ${premioNome()}` : 'Desligado')}
     ${it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
     ${it('cfgOnline', ICO.link, 'Agendamento online', S.bar.online?.ativo ? (S.bar.online.autoConfirmar ? 'Ligado · confirma sozinho' : 'Ligado · você confirma') : 'Desligado')}
@@ -1195,7 +1196,19 @@ ACT.tirarFoto = () => { PF = ''; $('#pFotoPrev').innerHTML = fotoProd({ id: 'nov
 ACT.cfgProd = () => {
   const grupos = CATS_PROD.map(c => [c, S.produtos.filter(p => catDe(p) === c).sort((a, b) => a.nome.localeCompare(b.nome))]).filter(([, l]) => l.length);
   sheet(`${sh('Perfumes, bebidas e produtos', 'Catálogo da barbearia: foto, nome, preço e estoque')}${grupos.map(([c, l]) => `<h3 class="sec">${c}</h3><div class="lst">${l.map(p => `<button class="lst-i" data-act="editProd" data-id="${p.id}"><span class="pthumb">${fotoProd(p)}</span><span><b>${esc(p.nome)}${p.vitrine ? ' <i class="tagc che">no link</i>' : ''}</b><small class="${(p.estoque ?? 0) <= (p.minimo ?? 2) ? 'neg' : ''}">${p.desc ? esc(p.desc) + ' · ' : ''}${p.estoque ?? 0} em estoque${(p.estoque ?? 0) <= (p.minimo ?? 2) ? ' · repor' : ''}</small></span><b>${brl(p.preco)}</b></button>`).join('')}</div>`).join('') || '<p class="muted pad">Nenhum produto. Cadastre perfumes, pomadas, óleos…</p>'}
-    <div class="sheet-foot"><span></span><button class="btn primary" data-act="editProd">${ICO.plus}Novo produto</button></div>`);
+    <div class="sheet-foot">${S.produtos.some(p => (p.estoque ?? 0) <= (p.minimo ?? 2)) ? `<button class="btn" data-act="listaCompras">${ICO.box}Lista de compras</button>` : '<span></span>'}<button class="btn primary" data-act="editProd">${ICO.plus}Novo produto</button></div>`);
+};
+// Lista de compras: o que está acabando, quanto comprar (completa até o dobro do mínimo) e o custo
+ACT.listaCompras = () => {
+  const l = S.produtos.filter(p => (p.estoque ?? 0) <= (p.minimo ?? 2)).map(p => { const min = p.minimo ?? 2, alvo = Math.max(min * 2, min + 3), q = Math.max(1, alvo - Math.max(0, p.estoque ?? 0)); return { p, q, custo: q * (+p.custo || 0) }; })
+    .sort((a, b) => catDe(a.p).localeCompare(catDe(b.p)) || a.p.nome.localeCompare(b.p.nome));
+  const tot = l.reduce((t, x) => t + x.custo, 0);
+  const txt = `*Lista de compras · ${S.bar.nome}*\n${dataBonita(hoje())}\n\n${CATS_PROD.map(c => { const g = l.filter(x => catDe(x.p) === c); return g.length ? `*${c === 'Bebidas' ? 'Freezer' : c}*\n${g.map(x => `• ${x.q}× ${x.p.nome} (tem ${Math.max(0, x.p.estoque ?? 0)})`).join('\n')}` : ''; }).filter(Boolean).join('\n\n')}\n\nCusto estimado: ${brl(tot)}`;
+  fecharSheet();
+  sheet(`${sh('Lista de compras', 'O que está acabando e quanto comprar')}
+    <div class="lst">${l.map(x => `<div class="lst-i"><span class="pthumb">${fotoProd(x.p)}</span><span><b>${x.q}× ${esc(x.p.nome)}</b><small class="${(x.p.estoque ?? 0) <= 0 ? 'neg' : 'amb'}">${(x.p.estoque ?? 0) <= 0 ? 'Acabou' : `Só ${x.p.estoque} no estoque`} · ${catDe(x.p) === 'Bebidas' ? 'Freezer' : catDe(x.p)}</small></span><b>${x.custo ? brl(x.custo) : ''}</b></div>`).join('')}</div>
+    <div class="dre tot"><span>Custo estimado</span><b>${brl(tot)}</b></div>
+    <div class="acoes"><a class="btn wa" target="_blank" rel="noopener" href="${waLink('', txt)}">${ICO.wa}Mandar a lista no WhatsApp</a><button class="btn" data-act="cfgProd">Voltar</button></div>`);
 };
 ACT.editProd = el => {
   const p = S.produtos.find(x => x.id === el.dataset.id); fecharSheet();
@@ -2101,6 +2114,103 @@ async function zFila(nome) {
   zLog(`<b>Colocou ${esc(nome)} na fila</b> do Balcão (${n}º com ${esc(curto(x.b.nome))}, ~${toHM(x.x)}). Vai chamar no WhatsApp 15 min antes.`, 'ok');
   return { n, bid: x.b.id, t: x.x };
 }
+
+// ======================================================= IMPORTAR PLANILHAS (Excel, Google Planilhas, CSV ou colar)
+const CAMPOS_IMP = {
+  clientes: { nome: ['nome', 'cliente'], tel: ['tel', 'fone', 'whats', 'celular', 'contato', 'numero'], nasc: ['nasc', 'aniver'], visitas: ['visita', 'cortes', 'vezes', 'qtd'], obs: ['obs', 'anota'] },
+  produtos: { nome: ['produto', 'nome', 'item', 'descri'], categoria: ['categ', 'tipo', 'grupo'], preco: ['preco', 'venda', 'valor'], custo: ['custo', 'compra', 'pago'], estoque: ['estoque', 'qtd', 'quant', 'saldo'] },
+  servicos: { nome: ['servi', 'nome', 'corte'], preco: ['preco', 'valor'], duracao: ['tempo', 'durac', 'min'] },
+};
+const ROT_IMP = { nome: 'Nome', tel: 'WhatsApp', nasc: 'Aniversário', visitas: 'Visitas', obs: 'Observação', categoria: 'Categoria', preco: 'Preço', custo: 'Custo', estoque: 'Estoque', duracao: 'Tempo (min)' };
+let IM = null;
+ACT.importar = () => {
+  IM = { tipo: 'clientes', linhas: [], cab: [], map: [] };
+  sheet(`${sh('Importar planilha', 'Traga o que vocês já tinham nas planilhas pro sistema')}
+    <div class="frm">
+      <div class="fld"><span>O que tem nessa planilha?</span><div class="seg" id="imTipo"></div></div>
+      <div class="imp-op">
+        <label class="imp-arq">${ICO.down}<b>Escolher arquivo</b><small>Excel (.xlsx) ou .csv</small><input type="file" id="imArq" accept=".xlsx,.xls,.csv,.txt" hidden></label>
+        <label class="fld imp-col"><span>…ou copie as células na planilha e cole aqui</span><textarea id="imCola" rows="4" placeholder="Nome	WhatsApp	Aniversário&#10;João Silva	(74) 99999-0000	12/03"></textarea></label>
+      </div>
+      <div id="imPrev"></div>
+    </div>
+    <div class="sheet-foot"><small class="muted" id="imInfo">Nada carregado ainda</small><button class="btn primary" data-act="imSalvar" id="imBt" disabled>${ICO.check}Importar</button></div>`, 'larga');
+  pintaImp();
+};
+function pintaImp() {
+  $('#imTipo').innerHTML = [['clientes', 'Clientes'], ['produtos', 'Produtos'], ['servicos', 'Serviços']].map(([k, n]) => `<button class="${IM.tipo === k ? 'on' : ''}" data-act="imTipo" data-t="${k}">${n}</button>`).join('');
+  if (!IM.linhas.length) { $('#imPrev').innerHTML = ''; return; }
+  const campos = Object.keys(CAMPOS_IMP[IM.tipo]), vis = IM.linhas.slice(0, 6);
+  $('#imPrev').innerHTML = `<p class="muted">Confira qual coluna é o quê (o sistema já tentou adivinhar):</p><div class="tb-wrap"><table class="tb imp-tb"><tr>${IM.cab.map((h, i) => `<th><select data-in="imMap" data-i="${i}"><option value="">— ignorar —</option>${campos.map(c => `<option value="${c}" ${IM.map[i] === c ? 'selected' : ''}>${ROT_IMP[c]}</option>`).join('')}</select><small>${esc(h || 'coluna ' + (i + 1))}</small></th>`).join('')}</tr>
+    ${vis.map(l => `<tr>${IM.cab.map((_, i) => `<td>${esc(l[i] || '')}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  const ok = IM.map.includes('nome'), n = IM.linhas.filter(l => (l[IM.map.indexOf('nome')] || '').trim()).length;
+  $('#imInfo').innerHTML = ok ? `<b>${n}</b> ${IM.tipo === 'clientes' ? 'clientes' : IM.tipo === 'produtos' ? 'produtos' : 'serviços'} prontos pra entrar` : '<span class="neg">Escolha qual coluna é o Nome</span>';
+  $('#imBt').disabled = !ok || !n;
+}
+function lerTabela(txt) {
+  const linhas = txt.replace(/\r/g, '').split('\n').filter(l => l.trim());
+  if (!linhas.length) return [];
+  const sep = ['\t', ';', ','].map(d => [d, linhas[0].split(d).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const parse = l => { if (sep !== ',') return l.split(sep).map(x => x.trim()); const out = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === ',' && !q) { out.push(cur.trim()); cur = ''; } else cur += ch; } out.push(cur.trim()); return out; };
+  return linhas.map(parse);
+}
+function carregarImp(tab) {
+  tab = tab.filter(l => l.some(x => String(x ?? '').trim())).map(l => l.map(x => String(x ?? '').trim()));
+  if (!tab.length) return toast('Não achei dados nessa planilha', 'erro');
+  const regras = CAMPOS_IMP[IM.tipo], achou = h => { const n = norm(h); return Object.keys(regras).find(c => regras[c].some(r => n.includes(r))) || ''; };
+  const temCab = tab[0].some(h => achou(h)) && !tab[0].some(h => /\d{4,}/.test(h.replace(/\D/g, '')));
+  IM.cab = temCab ? tab[0] : tab[0].map((_, i) => `coluna ${i + 1}`);
+  IM.linhas = temCab ? tab.slice(1) : tab;
+  const usados = new Set(); IM.map = IM.cab.map(h => { const c = temCab ? achou(h) : ''; if (!c || usados.has(c)) return ''; usados.add(c); return c; });
+  if (!temCab) { // sem cabeçalho: adivinha pelo conteúdo
+    const amostra = IM.linhas[0]; IM.map = amostra.map((v, i) => { const d = v.replace(/\D/g, ''); const c = !usados.has('nome') && /[a-zà-ú]{3}/i.test(v) ? 'nome' : IM.tipo === 'clientes' && d.length >= 10 && !usados.has('tel') ? 'tel' : ''; if (c) usados.add(c); return c; });
+  }
+  pintaImp();
+}
+ACT.imTipo = el => { IM.tipo = el.dataset.t; if (IM.raw) carregarImp(IM.raw); else pintaImp(); };
+IN.imMap = el => { IM.map[+el.dataset.i] = el.value; pintaImp(); };
+document.addEventListener('input', e => { if (e.target.id === 'imCola' && IM) { IM.raw = lerTabela(e.target.value); carregarImp(IM.raw); } });
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'imArq' || !e.target.files?.[0] || !IM) return;
+  const f = e.target.files[0];
+  try {
+    if (/\.(xlsx|xls)$/i.test(f.name)) {
+      if (!window.XLSX) await new Promise((ok, err) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = ok; sc.onerror = err; document.head.appendChild(sc); });
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
+      IM.raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+    } else IM.raw = lerTabela(await f.text());
+    carregarImp(IM.raw); toast(`${f.name} carregado`, 'ok');
+  } catch (err) { console.error(err); toast('Não consegui ler esse arquivo', 'erro'); }
+});
+ACT.imSalvar = async el => {
+  const pega = (l, c) => { const i = IM.map.indexOf(c); return i < 0 ? '' : String(l[i] || '').trim(); };
+  const dinheiro = v => num(String(v).replace(/[^\d,.-]/g, ''));
+  const nascISO = v => { const m = String(v).match(/(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/); if (!m) return ''; const a = m[3] ? (m[3].length === 2 ? '19' + m[3] : m[3]) : '2000'; return `${a}-${pad(+m[2])}-${pad(+m[1])}`; };
+  const ops = []; let novos = 0, atual = 0;
+  for (const l of IM.linhas) {
+    const nome = pega(l, 'nome').replace(/\s+/g, ' '); if (!nome) continue;
+    if (IM.tipo === 'clientes') {
+      const tel = telLimpo(pega(l, 'tel')), ex = S.clientes.find(c => (tel && telLimpo(c.tel) === tel) || norm(c.nome) === norm(nome));
+      const d = { nome, ...(tel ? { tel } : {}), ...(pega(l, 'nasc') ? { nasc: nascISO(pega(l, 'nasc')) } : {}), ...(pega(l, 'obs') ? { obs: pega(l, 'obs') } : {}) };
+      const vis = parseInt(pega(l, 'visitas')) || 0;
+      if (ex) { ops.push({ op: 'set', col: 'clientes', id: ex.id, data: { ...d, ...(vis > (ex.visitas || 0) ? { visitas: vis } : {}) }, merge: true }); atual++; }
+      else { ops.push({ op: 'set', col: 'clientes', id: novoId(), data: { ...d, visitas: vis, totalGasto: 0, selos: Math.min(vis % (cfgFid().meta || 10), 99), criadoEm: hoje(), origem: 'planilha' } }); novos++; }
+    } else if (IM.tipo === 'produtos') {
+      const ex = S.produtos.find(p => norm(p.nome) === norm(nome)), cat = pega(l, 'categoria'), catOk = CATS_PROD.find(c => norm(cat).includes(norm(c).slice(0, 5))) || (/perfum/i.test(nome + cat) ? 'Perfumes' : /cerveja|refri|agua|água|energ|suco|lata/i.test(nome + cat) ? 'Bebidas' : 'Barba e cabelo');
+      const d = { nome, ...(cat || !ex ? { categoria: catOk } : {}), ...(pega(l, 'preco') ? { preco: dinheiro(pega(l, 'preco')) } : {}), ...(pega(l, 'custo') ? { custo: dinheiro(pega(l, 'custo')) } : {}), ...(pega(l, 'estoque') ? { estoque: parseInt(pega(l, 'estoque')) || 0 } : {}) };
+      if (ex) { ops.push({ op: 'set', col: 'produtos', id: ex.id, data: d, merge: true }); atual++; } else { ops.push({ op: 'set', col: 'produtos', id: novoId(), data: { estoque: 0, minimo: 2, vitrine: catOk === 'Perfumes', ...d } }); novos++; }
+    } else {
+      const ex = S.servicos.find(x => norm(x.nome) === norm(nome));
+      const d = { nome, ...(pega(l, 'preco') ? { preco: dinheiro(pega(l, 'preco')) } : {}), ...(pega(l, 'duracao') ? { duracao: parseInt(pega(l, 'duracao')) || 30 } : {}) };
+      if (ex) { ops.push({ op: 'set', col: 'servicos', id: ex.id, data: d, merge: true }); atual++; } else { ops.push({ op: 'set', col: 'servicos', id: novoId(), data: { duracao: 30, preco: 0, ativo: true, ordem: S.servicos.length + novos + 1, ...d } }); novos++; }
+    }
+  }
+  el.disabled = true;
+  try { for (let i = 0; i < ops.length; i += 400) await DB.batch(ops.slice(i, i + 400)); }
+  catch (e) { console.error(e); el.disabled = false; return toast('Erro ao importar: ' + (e.code || e.message), 'erro'); }
+  fecharSheet(); if (IM.tipo === 'produtos') vitrineDepois();
+  sheet(`<div class="recibo"><div class="rc-ok">${ICO.check}</div><h2>Planilha importada</h2><p class="rc-v">${novos + atual}</p><p class="muted">${novos} novos · ${atual} atualizados (não duplica quem já existia)</p><div class="acoes col"><button class="btn primary" data-act="fecharRecibo">Ok</button></div></div>`);
+};
 
 // ======================================================= ADMINISTRADOR COM SENHA (modo balcão)
 async function hashPin(pin) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('hrsmart:' + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch { return 'p:' + pin; } }
