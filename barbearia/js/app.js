@@ -44,12 +44,14 @@ const ICO = {
 // ======================================================= ESTADO
 const S = {
   bar: null, acesso: null, barbeiros: [], servicos: [], clientes: [], produtos: [], acessos: [],
-  ags: [], vendas: [], despesas: [], janela: null,
+  ags: [], vendas: [], despesas: [], fila: [], janela: null,
   view: 'agenda', dia: hoje(), filtroB: 'todos', caixaDia: hoje(), relMes: hoje().slice(0, 7),
   cliTab: 'todos', cliBusca: '', prontos: new Set(), vistosOnline: null,
 };
 const unsubs = {};
 const dono = () => S.acesso?.papel === 'dono';
+const atendente = () => S.acesso?.papel === 'atendente';
+const podeCaixa = () => dono() || atendente();
 const meuBarbeiro = () => S.acesso?.barbeiroId;
 const barb = id => S.barbeiros.find(b => b.id === id) || { nome: '—', cor: '#777', comissao: 0 };
 const ativosB = () => S.barbeiros.filter(b => b.ativo !== false).sort((a, b) => (a.ordem || 99) - (b.ordem || 99) || a.nome.localeCompare(b.nome));
@@ -133,28 +135,29 @@ ACT.criarBar = async () => {
 // ======================================================= APP
 function iniciarApp() {
   $('#boot').hidden = true; $('#login').hidden = true; $('#app').hidden = false;
-  if (!dono()) S.view = 'agenda';
+  S.view = atendente() || largo() ? 'balcao' : 'agenda';
   unsubs.bar = DB.listenBar(b => { if (!b) return; S.bar = b; pronto('bar'); });
   const L = (col, key, f) => { unsubs[key] = DB.listen(col, arr => { S[key] = arr; pronto(key); }, f); };
   L('barbeiros', 'barbeiros'); L('servicos', 'servicos'); L('clientes', 'clientes'); L('produtos', 'produtos');
   if (dono()) L('/acessos', 'acessos', { campo: 'bid', eq: DB.bid });
   garantirJanela(S.dia);
   window.addEventListener('resize', debounce(() => S.view === 'agenda' && render(), 200));
-  setInterval(() => { if (S.view === 'agenda' && S.dia === hoje() && !sheetAberto()) render(); }, 60000);
+  setInterval(() => { if (((S.view === 'agenda' && S.dia === hoje()) || S.view === 'balcao') && !sheetAberto()) render(); }, 30000);
 }
-const NECESSARIOS = ['bar', 'barbeiros', 'servicos', 'clientes', 'produtos', 'ags', 'vendas', 'despesas'];
+const NECESSARIOS = ['bar', 'barbeiros', 'servicos', 'clientes', 'produtos', 'ags', 'vendas', 'despesas', 'fila'];
 function pronto(k) { S.prontos.add(k); if (NECESSARIOS.every(x => S.prontos.has(x))) render(); }
 function debounce(f, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; }
 
 function garantirJanela(d) {
   if (S.janela && d >= addDays(S.janela[0], 7) && d <= addDays(S.janela[1], -7)) return;
   const de = addDays(d, -40), ate = addDays(d, 60); S.janela = [de, ate];
-  ['ags', 'vendas', 'despesas'].forEach(k => unsubs[k]?.());
+  ['ags', 'vendas', 'despesas', 'fila'].forEach(k => unsubs[k]?.());
   const f = { campo: 'data', de, ate };
   unsubs.ags = DB.listen('agendamentos', arr => { avisarOnline(arr); S.ags = arr; pronto('ags'); }, f);
   unsubs.vendas = DB.listen('vendas', arr => { S.vendas = arr; pronto('vendas'); }, f);
   if (dono()) unsubs.despesas = DB.listen('despesas', arr => { S.despesas = arr; pronto('despesas'); }, f);
-  else pronto('despesas'); // barbeiro não vê despesas
+  else pronto('despesas'); // só o administrador vê despesas
+  unsubs.fila = DB.listen('fila', arr => { S.fila = arr; pronto('fila'); }, f);
 }
 
 function avisarOnline(arr) {
@@ -174,8 +177,9 @@ function avisarOnline(arr) {
 }
 
 const VIEWS = () => [
+  { id: 'balcao', nome: 'Balcão', ico: ICO.store },
   { id: 'agenda', nome: 'Agenda', ico: ICO.agenda },
-  ...(dono() ? [{ id: 'caixa', nome: 'Caixa', ico: ICO.caixa }] : []),
+  ...(podeCaixa() ? [{ id: 'caixa', nome: 'Caixa', ico: ICO.caixa }] : []),
   { id: 'clientes', nome: 'Clientes', ico: ICO.clientes },
   ...(dono() ? [{ id: 'relatorios', nome: 'Relatórios', ico: ICO.rel }] : []),
   { id: 'mais', nome: dono() ? 'Ajustes' : 'Mais', ico: ICO.mais },
@@ -190,10 +194,10 @@ function render() {
   $('#brandLogo').textContent = iniciais(S.bar.nome).slice(0, 1);
   $('#brandNome').textContent = S.bar.nome;
   $('#sideUser').innerHTML = `<div class="avatar">${DB.user.foto ? `<img src="${esc(DB.user.foto)}" alt="">` : iniciais(DB.user.nome)}</div><div class="su-t"><b>${esc(DB.user.nome)}</b><small>${dono() ? 'Administrador' : 'Barbeiro'}</small></div>`;
-  const fn = { agenda: vAgenda, caixa: vCaixa, clientes: vClientes, relatorios: vRel, mais: vMais }[S.view] || vAgenda;
+  const fn = { balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, clientes: vClientes, relatorios: vRel, mais: vMais }[S.view] || vAgenda;
   const scrollY = $('#view').scrollTop;
   $('#view').innerHTML = fn();
-  $('#fab').hidden = !['agenda', 'clientes'].includes(S.view);
+  $('#fab').hidden = !['agenda', 'clientes', 'balcao'].includes(S.view);
   if (S.view === 'agenda') posAgenda(); else $('#view').scrollTop = scrollY;
   if (S.view === 'relatorios') carregarRel();
 }
@@ -389,7 +393,7 @@ ACT.recusar = async el => {
   if (tel && await pergunta('Avisar o cliente no WhatsApp?')) setTimeout(() => abrirLink(waLink(tel, `Olá, ${a.clienteNome.split(' ')[0]}! Infelizmente não conseguimos te atender ${dataBonita(a.data)} às ${a.hora}. Quer escolher outro horário? ${linkOnline()}`), 'Avisar o cliente', 'Abrir no WhatsApp'), 260);
   if (daLista) setTimeout(() => { if (S.ags.some(a => a.status === 'pendente' && a.data >= hoje())) ACT.verPendentes(); }, 240);
 };
-ACT.iniciar = async el => { await mudarStatus(el.dataset.id, 'atendendo', { inicioReal: new Date().toISOString() }); fecharSheet(); toast('Atendimento iniciado'); };
+ACT.iniciar = async el => { const a0 = S.ags.find(x => x.id === el.dataset.id); await mudarStatus(el.dataset.id, 'atendendo', { inicioReal: new Date().toISOString(), chegouEm: a0?.chegouEm || new Date().toISOString() }); fecharSheet(); toast('Atendimento iniciado'); };
 ACT.faltou = async el => { if (!await pergunta('Marcar que o cliente faltou?')) return; await mudarStatus(el.dataset.id, 'faltou'); fecharSheet(); };
 ACT.cancelar = async el => { if (!await pergunta('Cancelar este agendamento?')) return; await mudarStatus(el.dataset.id, 'cancelado', { canceladoEm: new Date().toISOString() }); fecharSheet(); toast('Cancelado'); };
 ACT.apagarAg = async el => { if (!await pergunta('Apagar de vez este registro?')) return; await DB.del('agendamentos', el.dataset.id); fecharSheet(); };
@@ -415,7 +419,7 @@ ACT.reagendar = el => {
   const a = S.ags.find(x => x.id === el.dataset.id); fecharSheet();
   formAg(null, { clienteId: a.clienteId, clienteNome: a.clienteNome, clienteTel: a.clienteTel, servicos: (a.servicos || []).map(s => s.id), barbeiroId: a.barbeiroId });
 };
-ACT.fab = () => S.view === 'clientes' ? formCliente() : formAg();
+ACT.fab = () => S.view === 'clientes' ? formCliente() : S.view === 'balcao' ? ACT.chegou() : formAg();
 
 function formAg(ag, pre = {}) {
   const c = cli(ag?.clienteId || pre.clienteId);
@@ -607,7 +611,7 @@ function vCaixa() {
   <div class="formas">${porF.map(([f, v]) => `<div><small>${FORMAS[f]}</small><b>${brl(v)}</b></div>`).join('')}</div>
   <div class="row-btns">
     <button class="btn" data-act="venda">${ICO.box}Venda de produto</button>
-    <button class="btn" data-act="despesa">${ICO.minus}Lançar despesa</button>
+    ${dono() ? `<button class="btn" data-act="despesa">${ICO.minus}Lançar despesa</button>` : ''}
     <button class="btn ghost" data-act="enviarFech">${ICO.wa}Fechamento</button>
   </div>
   <h3 class="sec">Movimentos</h3>
@@ -815,6 +819,7 @@ async function carregarRel() {
 
 // ======================================================= AJUSTES / MAIS
 function vMais() {
+  if (atendente()) return `${topo('Mais')}${blocoLink()}${blocoConta()}`;
   if (!dono()) {
     const mes = hoje().slice(0, 7), meus = S.ags.filter(a => a.barbeiroId === meuBarbeiro() && a.status === 'concluido' && a.data.startsWith(mes) && a.pagamento);
     return `${topo('Mais')}
@@ -908,8 +913,20 @@ const CORES = ['#c9a35b', '#5b8dc9', '#c95b6e', '#5bc98a', '#9b6bd1', '#d18a4a',
 ACT.cfgBarb = () => {
   const lst = [...S.barbeiros].sort((a, b) => (a.ordem || 99) - (b.ordem || 99));
   sheet(`${sh('Barbeiros e acessos', 'Cada barbeiro entra com o próprio Gmail e vê a agenda dele')}<div class="lst">${lst.map(b => { const ac = S.acessos.find(x => x.barbeiroId === b.id); return `<button class="lst-i ${b.ativo === false ? 'off' : ''}" data-act="editBarb" data-id="${b.id}"><i class="dot lg" style="--c:${b.cor}"></i><span><b>${esc(b.nome)}</b><small>${ac ? esc(ac.id) + (ac.papel === 'dono' ? ' · administrador' : '') : 'sem acesso ao app'}</small></span><b>${b.comissao || 0}%</b></button>`; }).join('')}</div>
-    <div class="sheet-foot"><span></span><button class="btn primary" data-act="editBarb">${ICO.plus}Novo barbeiro</button></div>`);
+    <h3 class="sec">Atendentes</h3>
+    <div class="lst">${S.acessos.filter(x => x.papel === 'atendente').map(x => `<div class="lst-i"><span><b>${esc(x.nome || x.id)}</b><small>${esc(x.id)} · balcão, agenda, clientes e caixa</small></span><button class="ib red" data-act="delAtend" data-id="${esc(x.id)}" aria-label="Remover">${ICO.trash}</button></div>`).join('') || '<p class="muted pad">Nenhum atendente. Ele entra com o Gmail e cuida do balcão, sem ver relatórios e ajustes.</p>'}</div>
+    <div class="sheet-foot"><button class="btn" data-act="novoAtend">${ICO.plus}Atendente</button><button class="btn primary" data-act="editBarb">${ICO.plus}Novo barbeiro</button></div>`);
 };
+ACT.novoAtend = () => { fecharSheet(); sheet(`${sh('Novo atendente', 'Cuida do balcão: fila, agenda, clientes e cobrança')}<div class="frm">
+  <label class="fld"><span>Nome</span><input id="atN"></label>
+  <label class="fld"><span>Gmail para entrar</span><input id="atM" type="email" placeholder="atendente@gmail.com"></label></div>
+  <div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarAtend">${ICO.check}Salvar</button></div>`); };
+ACT.salvarAtend = async () => {
+  const nome = $('#atN').value.trim(), mail = $('#atM').value.trim().toLowerCase();
+  if (!nome || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return toast('Informe nome e um Gmail válido', 'erro');
+  await DB.set('/acessos', mail, { bid: DB.bid, papel: 'atendente', nome }, false); fecharSheet(); ACT.cfgBarb(); toast('Atendente cadastrado', 'ok');
+};
+ACT.delAtend = async el => { if (!await pergunta('Tirar o acesso deste atendente?')) return; await DB.del('/acessos', el.dataset.id); fecharSheet(); ACT.cfgBarb(); };
 ACT.editBarb = el => {
   const b = S.barbeiros.find(x => x.id === el.dataset.id); fecharSheet();
   const ac = b && S.acessos.find(x => x.barbeiroId === b.id);
@@ -988,6 +1005,232 @@ ACT.cfgOnline = () => {
 };
 ACT.salvarOnline = async () => { await DB.saveBar({ online: { ativo: $('#oAt').checked, autoConfirmar: $('#oAuto').checked, diasMax: +$('#oDias').value || 15, antecedenciaMin: +$('#oAnt').value || 0, recado: $('#oMsg').value.trim() } }); fecharSheet(); toast('Salvo', 'ok'); };
 
+
+// ======================================================= BALCÃO (ordem de chegada + agenda)
+const TOLERANCIA = 5; // minutos de tolerância para o cliente aparecer
+const minDeISO = iso => { const d = new Date(iso); return d.getHours() * 60 + d.getMinutes(); };
+const agoraISO = () => new Date().toISOString();
+const filaHoje = () => S.fila.filter(f => f.data === hoje());
+
+/**
+ * Planeja o resto do dia: quem está cortando, quando cada agendado deve começar
+ * e em que horário/barbeiro cada cliente da fila de chegada vai ser atendido.
+ * Agendados têm prioridade; a fila ocupa os buracos, por ordem de chegada.
+ */
+function planoBalcao() {
+  const H = hoje(), agora = agoraMin(), hor = horarioDoDia(S.bar, H), fimDia = toMin(hor.fim);
+  const barbs = ativosB();
+  const agsHoje = S.ags.filter(a => a.data === H);
+  const P = { barb: {}, fila: [], ags: [], alertas: [], agora, fimDia };
+  for (const b of barbs) {
+    const atual = agsHoje.find(a => a.barbeiroId === b.id && a.status === 'atendendo');
+    let livre = agora, termina = null;
+    if (atual) {
+      const ini = atual.inicioReal ? minDeISO(atual.inicioReal) : toMin(atual.hora);
+      termina = ini + (atual.duracao || 30); livre = Math.max(agora, termina);
+    }
+    // agendados que ainda vão acontecer
+    const pend = agsHoje.filter(a => a.barbeiroId === b.id && ['confirmado', 'pendente'].includes(a.status)).sort((x, y) => x.hora.localeCompare(y.hora));
+    const blocos = []; let cursor = livre;
+    for (const a of pend) {
+      const h = toMin(a.hora), chegou = !!a.chegouEm;
+      const estourou = !chegou && agora > h + TOLERANCIA;
+      if (estourou) { P.alertas.push({ tipo: 'ag', a, min: agora - h }); continue; } // tolerância esgotada: não segura a cadeira
+      const ini = Math.max(h, cursor), fim = ini + (a.duracao || 30);
+      blocos.push({ ini, fim, tipo: 'ag', ref: a });
+      P.ags.push({ a, previsto: ini, atraso: Math.max(0, ini - h), esperando: !chegou && agora >= h, chegou });
+      cursor = fim;
+    }
+    P.barb[b.id] = { b, atual, termina, livre, blocos, ultimaFila: -1 };
+  }
+  // fila de chegada, por ordem
+  const fila = filaHoje().filter(f => ['esperando', 'chamado'].includes(f.status)).sort((x, y) => (x.ordem || 0) - (y.ordem || 0));
+  for (const f of fila) {
+    if (f.status === 'chamado' && f.chamadoEm && agora - minDeISO(f.chamadoEm) > TOLERANCIA) P.alertas.push({ tipo: 'fila', f, min: agora - minDeISO(f.chamadoEm) });
+    const dur = f.duracao || 30;
+    const cands = f.barbeiroId && f.barbeiroId !== 'qualquer' ? [f.barbeiroId] : barbs.map(b => b.id);
+    let melhor = null;
+    for (const bid of cands) {
+      const pb = P.barb[bid]; if (!pb) continue;
+      let t = Math.max(pb.livre, pb.ultimaFila);
+      for (const bl of pb.blocos.slice().sort((x, y) => x.ini - y.ini)) {
+        if (bl.fim <= t) continue;
+        if (t + dur <= bl.ini) break; // cabe antes deste agendado
+        t = Math.max(t, bl.fim);
+      }
+      if (!melhor || t < melhor.t) melhor = { t, bid };
+    }
+    if (!melhor) continue;
+    // se o cliente escolheu um barbeiro, mostra quando sairia com outro (sem reservar)
+    let alt = null;
+    if (cands.length === 1) for (const b of barbs) {
+      if (b.id === melhor.bid) continue; const pb2 = P.barb[b.id];
+      let t = Math.max(pb2.livre, pb2.ultimaFila);
+      for (const bl of pb2.blocos.slice().sort((x, y) => x.ini - y.ini)) { if (bl.fim <= t) continue; if (t + dur <= bl.ini) break; t = Math.max(t, bl.fim); }
+      if (t + 30 <= melhor.t && (!alt || t < alt.t)) alt = { t, bid: b.id };
+    }
+    const pb = P.barb[melhor.bid];
+    pb.blocos.push({ ini: melhor.t, fim: melhor.t + dur, tipo: 'fila', ref: f });
+    pb.ultimaFila = melhor.t;
+    P.fila.push({ f, inicio: melhor.t, barbeiroId: melhor.bid, espera: Math.max(0, melhor.t - agora), foraHora: melhor.t + dur > fimDia, alt });
+  }
+  // próximo de cada barbeiro
+  for (const id in P.barb) { const pb = P.barb[id]; pb.blocos.sort((x, y) => x.ini - y.ini); pb.proximo = pb.blocos[0] || null; }
+  return P;
+}
+
+function vBalcao() {
+  const H = hoje(), P = planoBalcao(), agora = P.agora;
+  const cortaram = [
+    ...S.ags.filter(a => a.data === H && a.status === 'concluido').map(a => ({ hora: a.pagamento?.em ? toHM(minDeISO(a.pagamento.em)) : a.hora, nome: a.clienteNome, b: a.barbeiroId, serv: (a.servicos || []).map(s => s.nome).join(' + '), valor: a.pagamento?.total ?? a.valor, id: a.id, tipo: a.origem === 'chegada' ? 'Chegada' : 'Agendado' })),
+  ].sort((x, y) => y.hora.localeCompare(x.hora));
+  const fmtEspera = m => m <= 0 ? 'agora' : m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${pad(m % 60)}`;
+  const cardsBarb = Object.values(P.barb).map(({ b, atual, termina, proximo }) => {
+    const prox = proximo ? (proximo.tipo === 'ag'
+      ? `<div class="bx-prox"><small>Próximo · agendado</small><b>${esc(proximo.ref.clienteNome)}</b><span>${toHM(proximo.ini)}${proximo.ref.chegouEm ? ' · <i class="ok">chegou</i>' : ''}</span></div>`
+      : `<div class="bx-prox"><small>Próximo · chegada</small><b>${esc(proximo.ref.nome)}</b><span>${toHM(proximo.ini)}</span></div>`) : '<div class="bx-prox"><small>Próximo</small><b class="muted">ninguém na espera</b></div>';
+    return `<div class="bx" style="--c:${b.cor}">
+      <div class="bx-h"><i class="dot" style="--c:${b.cor}"></i><b>${esc(b.nome)}</b></div>
+      ${atual ? `<button class="bx-now" data-act="abrirAg" data-id="${atual.id}"><small>Cortando agora</small><b>${esc(atual.clienteNome)}</b><span>termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}</span></button>`
+        : `<div class="bx-now livre"><small>Agora</small><b>Livre</b><span>pode atender quem chegar</span></div>`}
+      ${prox}
+    </div>`;
+  }).join('');
+
+  const alertas = P.alertas.map(x => x.tipo === 'ag'
+    ? `<div class="alerta"><div><b>${esc(x.a.clienteNome)} não chegou</b><small>Marcado ${x.a.hora} com ${esc(curto(barb(x.a.barbeiroId).nome))} · passou ${x.min} min (tolerância ${TOLERANCIA} min). A vez já passou pro próximo.</small></div>
+       <div class="alerta-a"><button class="btn sm" data-act="chegouAg" data-id="${x.a.id}">Chegou agora</button><button class="btn sm ghost red" data-act="faltouBalcao" data-id="${x.a.id}">Faltou</button></div></div>`
+    : `<div class="alerta"><div><b>${esc(x.f.nome)} não respondeu</b><small>Chamado há ${x.min} min. Passe a vez pro próximo.</small></div>
+       <div class="alerta-a"><button class="btn sm" data-act="passarVez" data-id="${x.f.id}">Passar a vez</button><button class="btn sm ghost red" data-act="saiuFila" data-id="${x.f.id}">Foi embora</button></div></div>`).join('');
+
+  const fila = P.fila.map((x, i) => {
+    const f = x.f, b = barb(x.barbeiroId), volta = toHM(Math.max(agora, x.inicio - 5));
+    const msg = `Oi, ${f.nome.split(' ')[0]}! Aqui é da ${S.bar.nome} 💈 Sua vez é por volta das *${toHM(x.inicio)}* com ${curto(b.nome)}. Pode voltar às ${volta}. Se atrasar mais de ${TOLERANCIA} minutos, passamos pro próximo e você volta pra fila, tá?`;
+    const msgVez = `${f.nome.split(' ')[0]}, sua vez está chegando na ${S.bar.nome}! Pode vir agora 💈`;
+    return `<div class="fi ${f.status}">
+      <div class="fi-n">${i + 1}</div>
+      <div class="fi-c"><b>${esc(f.nome)}</b><small>${esc((f.servicos || []).map(s => s.nome).join(' + '))} · ${f.barbeiroId === 'qualquer' || !f.barbeiroId ? 'qualquer barbeiro' : esc(curto(barb(f.barbeiroId).nome))} · chegou ${f.chegada || ''}</small>
+        <span class="fi-t"><b>${toHM(x.inicio)}</b> com <i class="dot" style="--c:${b.cor}"></i>${esc(curto(b.nome))} · espera ${fmtEspera(x.espera)}${x.foraHora ? ' · <i class="neg">passa do fechamento</i>' : ''}${x.alt ? ` · <i class="amb">com ${esc(curto(barb(x.alt.bid).nome))} sairia ${toHM(x.alt.t)}</i>` : ''}${f.status === 'chamado' ? ` · <i class="amb">chamado ${toHM(minDeISO(f.chamadoEm))}</i>` : ''}</span></div>
+      <div class="fi-a">
+        ${f.tel ? `<a class="ib wa" target="_blank" rel="noopener" href="${waLink(f.tel, x.espera <= 10 ? msgVez : msg)}" aria-label="Avisar no WhatsApp">${ICO.wa}</a>` : ''}
+        ${f.status === 'esperando' ? `<button class="btn sm" data-act="chamarFila" data-id="${f.id}">Chamar</button>` : ''}
+        <button class="btn sm primary" data-act="iniciarFila" data-id="${f.id}" data-b="${x.barbeiroId}">${ICO.play}Cortar</button>
+        <button class="ib" data-act="menuFila" data-id="${f.id}" aria-label="Mais">${ICO.edit}</button>
+      </div></div>`;
+  }).join('');
+
+  const agsLista = P.ags.sort((x, y) => x.a.hora.localeCompare(y.a.hora)).map(x => {
+    const a = x.a, b = barb(a.barbeiroId), falta = toMin(a.hora) + TOLERANCIA - agora;
+    return `<div class="fi agd ${a.chegouEm ? 'chegou' : ''}">
+      <div class="fi-n hr">${a.hora}</div>
+      <div class="fi-c"><b>${esc(a.clienteNome)}</b><small>${esc((a.servicos || []).map(s => s.nome).join(' + '))} · <i class="dot" style="--c:${b.cor}"></i>${esc(curto(b.nome))}${a.origem === 'online' ? ' · online' : ''}</small>
+        <span class="fi-t">${a.chegouEm ? `<i class="ok">chegou ${toHM(minDeISO(a.chegouEm))}</i>` : x.esperando ? `<i class="amb">aguardando · tolerância ${Math.max(0, falta)} min</i>` : 'ainda não chegou'}${x.atraso ? ` · começa ~${toHM(x.previsto)} (<i class="neg">${x.atraso} min de atraso</i>)` : ''}</span></div>
+      <div class="fi-a">
+        ${!a.chegouEm ? `<button class="btn sm" data-act="chegouAg" data-id="${a.id}">${ICO.check}Chegou</button>` : ''}
+        <button class="btn sm primary" data-act="iniciar" data-id="${a.id}">${ICO.play}Cortar</button>
+      </div></div>`;
+  }).join('');
+
+  const temAtraso = P.ags.some(x => x.atraso >= 10);
+  return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `<button class="btn primary sm" data-act="chegou">${ICO.plus}Chegou cliente</button>`)}
+  <div class="balcao">
+    <div class="bcol">
+      <div class="bxs">${cardsBarb}</div>
+      ${alertas ? `<div class="alertas">${alertas}</div>` : ''}
+      <h3 class="sec">Fila de chegada <span class="cnt">${P.fila.length}</span></h3>
+      <div class="fis">${fila || `<div class="vazio pq">${ICO.users}<b>Ninguém na fila</b><span>Toque em “Chegou cliente” quando alguém chegar sem hora marcada.</span></div>`}</div>
+      <p class="dica">O sistema encaixa a fila nos horários livres, sem passar na frente de quem marcou. Tolerância de ${TOLERANCIA} minutos: quem não estiver no local perde a vez pro próximo.</p>
+    </div>
+    <div class="bcol">
+      <h3 class="sec">Agendados de hoje <span class="cnt">${P.ags.length}</span>${temAtraso ? ' <i class="neg">· atrasando</i>' : ''}</h3>
+      <div class="fis">${agsLista || `<div class="vazio pq">${ICO.agenda}<b>Sem mais agendados hoje</b></div>`}</div>
+      <h3 class="sec">Já cortaram hoje <span class="cnt">${cortaram.length}</span></h3>
+      <div class="movs">${cortaram.map(c => `<button class="mov" data-act="abrirAg" data-id="${c.id}"><span class="mov-h">${c.hora}</span><span class="mov-n"><b>${esc(c.nome)}</b><small>${esc(c.serv)} · ${esc(curto(barb(c.b).nome))} · ${c.tipo}</small></span><b class="mov-v">${brl(c.valor)}</b></button>`).join('') || '<p class="muted pad">Ninguém ainda.</p>'}</div>
+    </div>
+  </div>`;
+}
+
+// --- Chegou cliente sem marcar
+let K = null;
+ACT.chegou = () => {
+  K = { nome: '', tel: '', clienteId: null, serv: [ativosS()[0]?.id].filter(Boolean), b: 'qualquer' };
+  sheet(`${sh('Chegou cliente', 'Entra na fila por ordem de chegada')}
+    <div class="frm">
+      <label class="fld"><span>Nome</span><input id="kN" data-in="kNome" autocomplete="off" placeholder="Nome do cliente"></label>
+      <div id="kSug" class="sug"></div>
+      <label class="fld"><span>WhatsApp (pra avisar quando chegar a vez)</span><input id="kT" inputmode="tel" placeholder="(74) 9 9999-9999"></label>
+      <div class="fld"><span>Serviço</span><div class="chips wrap" id="kServ"></div></div>
+      <div class="fld"><span>Com quem?</span><div class="chips wrap" id="kBarb"></div></div>
+      <div class="previsao" id="kPrev"></div>
+    </div>
+    <div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarChegada">${ICO.check}Colocar na fila</button></div>`);
+  pintaChegada();
+};
+function pintaChegada() {
+  $('#kServ').innerHTML = ativosS().map(s => `<button class="chip ${K.serv.includes(s.id) ? 'on' : ''}" data-act="kServ" data-id="${s.id}">${esc(s.nome)} <em>${brl(s.preco)}</em></button>`).join('');
+  $('#kBarb').innerHTML = [`<button class="chip ${K.b === 'qualquer' ? 'on' : ''}" data-act="kBarb" data-id="qualquer">Primeiro livre</button>`, ...ativosB().map(b => `<button class="chip ${K.b === b.id ? 'on' : ''}" data-act="kBarb" data-id="${b.id}"><i class="dot" style="--c:${b.cor}"></i>${esc(curto(b.nome))}</button>`)].join('');
+  // simula a entrada na fila pra mostrar a previsão antes de salvar
+  const sv = K.serv.map(id => S.servicos.find(s => s.id === id)).filter(Boolean);
+  const dur = sv.reduce((a, s) => a + (+s.duracao || 30), 0) || 30;
+  const fake = { id: '__novo', data: hoje(), nome: 'novo', servicos: sv, duracao: dur, barbeiroId: K.b, status: 'esperando', ordem: Date.now() };
+  S.fila.push(fake); const P = planoBalcao(); S.fila.pop();
+  const x = P.fila.find(y => y.f.id === '__novo');
+  $('#kPrev').innerHTML = x ? `<small>Previsão</small><b>${toHM(x.inicio)} com ${esc(curto(barb(x.barbeiroId).nome))}</b><span>${x.espera <= 0 ? 'Pode cortar agora' : `Espera de ~${x.espera} min${x.espera >= 20 ? ` · pode voltar às ${toHM(P.agora + x.espera - 5)}` : ''}`}${x.foraHora ? ' · <i class="neg">passa do horário de fechar</i>' : ''}</span>` : '';
+}
+ACT.kServ = el => { const id = el.dataset.id; K.serv = K.serv.includes(id) ? K.serv.filter(x => x !== id) : [...K.serv, id]; pintaChegada(); };
+ACT.kBarb = el => { K.b = el.dataset.id; pintaChegada(); };
+IN.kNome = el => {
+  K.nome = el.value; K.clienteId = null;
+  const q = el.value.trim().toLowerCase();
+  const sug = q.length < 2 ? [] : S.clientes.filter(c => c.nome.toLowerCase().includes(q)).slice(0, 4);
+  $('#kSug').innerHTML = sug.map(c => `<button class="sug-i" data-act="kCli" data-id="${c.id}"><b>${esc(c.nome)}</b><small>${telBonito(c.tel)} · ${c.visitas || 0} visitas</small></button>`).join('');
+};
+ACT.kCli = el => { const c = cli(el.dataset.id); K.clienteId = c.id; K.nome = c.nome; $('#kN').value = c.nome; $('#kT').value = telBonito(c.tel); $('#kSug').innerHTML = ''; };
+ACT.salvarChegada = async el => {
+  const nome = $('#kN').value.trim(); if (!nome) return toast('Informe o nome', 'erro');
+  const sv = K.serv.map(id => S.servicos.find(s => s.id === id)).filter(Boolean); if (!sv.length) return toast('Escolha o serviço', 'erro');
+  el.disabled = true;
+  const d = new Date();
+  await DB.add('fila', {
+    data: hoje(), nome, tel: telLimpo($('#kT').value), clienteId: K.clienteId, barbeiroId: K.b,
+    servicos: sv.map(s => ({ id: s.id, nome: s.nome, preco: +s.preco || 0, duracao: +s.duracao || 30 })),
+    duracao: sv.reduce((a, s) => a + (+s.duracao || 30), 0), valor: sv.reduce((a, s) => a + (+s.preco || 0), 0),
+    status: 'esperando', ordem: Date.now(), chegada: toHM(d.getHours() * 60 + d.getMinutes()), chegadaEm: agoraISO(), por: DB.user.email,
+  });
+  fecharSheet(); toast(`${nome} entrou na fila`, 'ok');
+};
+ACT.chamarFila = async el => { await DB.set('fila', el.dataset.id, { status: 'chamado', chamadoEm: agoraISO() }); toast('Chamado · tolerância de 5 min'); };
+ACT.passarVez = async el => { await DB.set('fila', el.dataset.id, { status: 'esperando', chamadoEm: null, ordem: Date.now(), passouVez: true }); toast('Foi pro fim da fila'); };
+ACT.saiuFila = async el => { await DB.set('fila', el.dataset.id, { status: 'saiu', saiuEm: agoraISO() }); };
+ACT.menuFila = el => {
+  const f = S.fila.find(x => x.id === el.dataset.id); if (!f) return;
+  sheet(`${sh(esc(f.nome), `Chegou ${f.chegada || ''} · ${esc((f.servicos || []).map(s => s.nome).join(' + '))}`)}
+    <div class="acoes"><button class="btn" data-act="passarVez" data-id="${f.id}">Passar a vez (fim da fila)</button><button class="btn ghost red" data-act="saiuFila" data-id="${f.id}">Foi embora</button></div>`);
+};
+// Começa o corte de quem estava na fila: vira um atendimento na agenda (pra cobrar e contar no caixa)
+ACT.iniciarFila = async el => {
+  const f = S.fila.find(x => x.id === el.dataset.id); if (!f) return;
+  const b = el.dataset.b && el.dataset.b !== 'qualquer' ? el.dataset.b : (f.barbeiroId !== 'qualquer' ? f.barbeiroId : ativosB()[0]?.id);
+  const ocupado = S.ags.find(a => a.data === hoje() && a.barbeiroId === b && a.status === 'atendendo');
+  if (ocupado && !await pergunta(`${curto(barb(b).nome)} ainda está cortando ${ocupado.clienteNome}. Começar mesmo assim?`)) return;
+  // não deixa a fila atrasar quem marcou horário sem avisar
+  const agoraM = agoraMin(), fimCorte = agoraM + (f.duracao || 30);
+  const prox = S.ags.filter(a => a.data === hoje() && a.barbeiroId === b && ['confirmado', 'pendente'].includes(a.status) && (a.chegouEm || agoraM <= toMin(a.hora) + TOLERANCIA))
+    .sort((x, y) => x.hora.localeCompare(y.hora)).find(a => toMin(a.hora) + (a.duracao || 30) > agoraM);
+  if (prox && fimCorte > toMin(prox.hora) && !await pergunta(`Atenção: ${prox.clienteNome} marcou às ${prox.hora} com ${curto(barb(b).nome)}. Cortar ${f.nome} agora atrasa ele uns ${fimCorte - Math.max(toMin(prox.hora), agoraM)} min. Começar mesmo assim?`, 'Começar', 'Esperar')) return;
+  const d = new Date(), hora = toHM(d.getHours() * 60 + d.getMinutes());
+  let clienteId = f.clienteId; const ops = [];
+  if (!clienteId) {
+    const ex = S.clientes.find(c => (f.tel && telLimpo(c.tel) === f.tel) || c.nome.toLowerCase() === f.nome.toLowerCase());
+    if (ex) clienteId = ex.id; else { clienteId = novoId(); ops.push({ op: 'set', col: 'clientes', id: clienteId, data: { nome: f.nome, tel: f.tel || '', visitas: 0, totalGasto: 0, selos: 0, criadoEm: hoje() } }); }
+  }
+  const agId = novoId();
+  ops.push({ op: 'set', col: 'agendamentos', id: agId, data: { data: hoje(), hora, duracao: f.duracao || 30, barbeiroId: b, clienteId, clienteNome: f.nome, clienteTel: f.tel || '', servicos: f.servicos, valor: f.valor, status: 'atendendo', origem: 'chegada', inicioReal: agoraISO(), criadoEm: agoraISO(), criadoPor: DB.user.email, slots: [] } });
+  ops.push({ op: 'set', col: 'fila', id: f.id, data: { status: 'atendendo', agId, barbeiroId: b, inicioEm: agoraISO() }, merge: true });
+  await DB.batch(ops); fecharSheet(); toast(`${f.nome} na cadeira com ${curto(barb(b).nome)}`, 'ok');
+};
+ACT.chegouAg = async el => { await DB.set('agendamentos', el.dataset.id, { chegouEm: agoraISO() }); toast('Chegada registrada', 'ok'); };
+ACT.faltouBalcao = async el => { if (!await pergunta('Marcar que o cliente faltou?')) return; await mudarStatus(el.dataset.id, 'faltou'); };
 
 // Janelinhas próprias (o navegador pode bloquear confirm/alert dentro de outros sites)
 function pergunta(msg, sim = 'Sim', nao = 'Voltar') {

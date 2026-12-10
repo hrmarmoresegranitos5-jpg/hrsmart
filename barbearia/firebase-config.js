@@ -1,10 +1,10 @@
-// Cole aqui a configuração do seu projeto Firebase (Console → Configurações do projeto → Seus apps → Web).
-// Enquanto estiver com "COLE_AQUI", o sistema roda em MODO DEMONSTRAÇÃO (dados só no aparelho).
+// Configuração do projeto Firebase "HR Smart Barbearia" (é pública por natureza; a segurança fica nas regras do Firestore).
+// Para abrir em modo demonstração, use o endereço com ?demo
 window.FIREBASE_CONFIG = {
-  apiKey: "COLE_AQUI",
-  authDomain: "SEU-PROJETO.firebaseapp.com",
-  projectId: "SEU-PROJETO",
-  storageBucket: "SEU-PROJETO.appspot.com",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyAIqfm-0E_aEMCpSFMURfrhifI1XFhqK1E",
+  authDomain: "hr-smart-barbearia.firebaseapp.com",
+  projectId: "hr-smart-barbearia",
+  storageBucket: "hr-smart-barbearia.firebasestorage.app",
+  messagingSenderId: "136256032033",
+  appId: "1:136256032033:web:14cc71f58d5bcfb95b4260"
 };

@@ -98,6 +98,14 @@ export async function seedDemo() {
       celulas(bar, a.hora, a.duracao).forEach(c => ops.push({ op: 'set', col: 'slots', id: slotId(a.barbeiroId, a.data, c), data: { data: a.data, hora: c, barbeiroId: a.barbeiroId, agId: id } }));
   });
   clientes.forEach(({ id, ...c }) => ops.push({ op: 'set', col: 'clientes', id, data: c }));
+  // Balcão: quem chegou sem marcar e quem já está na barbearia
+  const ag0 = ags.filter(a => a.data === H && a.status === 'confirmado').sort((x, y) => x.hora.localeCompare(y.hora))[0];
+  if (ag0) ops.push({ op: 'set', col: 'agendamentos', id: ag0.id, data: { chegouEm: new Date(Date.now() - 6e4 * 4).toISOString() }, merge: true });
+  const iso = m => new Date(Date.now() - m * 6e4).toISOString(), hm = m => toHM(Math.max(0, agora - m));
+  [['João Victor', 'qualquer', 's1', 14, 'esperando'], ['Marcos Paulo', 'hugo', 's3', 8, 'esperando'], ['Kauan Silva', 'b2', 's1', 3, 'esperando']].forEach(([nome, b, sid, m, st], i) => {
+    const s = servicos.find(x => x.id === sid);
+    ops.push({ op: 'set', col: 'fila', id: 'f' + i, data: { data: H, nome, tel: '7499' + (8100000 + i * 12345), barbeiroId: b, servicos: [{ id: s.id, nome: s.nome, preco: s.preco, duracao: s.duracao }], duracao: s.duracao, valor: s.preco, status: st, ordem: Date.now() - m * 6e4, chegada: hm(m), chegadaEm: iso(m) } });
+  });
   produtos.forEach(({ id, ...p }) => ops.push({ op: 'set', col: 'produtos', id, data: p }));
 
   // Vendas avulsas e despesas
