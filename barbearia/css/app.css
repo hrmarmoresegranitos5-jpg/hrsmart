@@ -727,3 +727,4 @@ i.ok, i.neg, i.amb { font-style: normal; font-weight: 600; } i.amb { color: var(
 .fd-mais[open] summary { margin-bottom: 10px; }
 .fd-mais > * + * { margin-top: 10px; }
 @media (max-width: 520px) { .fd-ops { grid-template-columns: 1fr 1fr; } .fd-passo { gap: 8px; } }
+.zm.out.auto .zb { background: #1f3b36; } .zm.auto .zq { color: #8fd3b6; }

@@ -1,6 +1,6 @@
 // Dados de exemplo do modo demonstração (só roda quando o Firebase ainda não foi configurado)
-import { DB } from './db.js?v=23';
-import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO } from './core.js?v=23';
+import { DB } from './db.js?v=24';
+import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO } from './core.js?v=24';
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -144,19 +144,19 @@ export async function seedDemo() {
   ops.push({ op: 'set', col: 'folha', id: 'a_breno-exemplo-com', data: { tipo: 'atendente', nome: 'Breno Borges', mail: 'breno@exemplo.com', modo: 'fixo', fixo: 1500, pct: 0, pctProd: 5 } });
   // Conversas do WhatsApp (caixa de entrada)
   const mins = m => new Date(Date.now() - m * 6e4).toISOString();
-  const conv = [
-    ['Wesley Araújo', '74998112233', 'humano', 1, [['c', 'Boa tarde, vocês fazem desenho na sobrancelha e luzes? quanto fica os dois?', 6], ['b', 'Boa tarde! 👋 Sobre luzes e desenho, vou chamar o Breno pra te passar certinho, só um instante 🙏', 6]]],
-    ['Gabriel Nunes', '74999223344', 'bot', 0, [['c', 'Tem horário hoje?', 18], ['b', 'Tenho sim! Com quem você prefere? Hugo ou Cassio?', 18], ['c', 'Cassio', 17], ['b', 'Prontinho, Gabriel! ✅ Te espero hoje às 18:00 com Cassio.', 16]]],
-    ['Paulo Ricardo', '74988334455', 'bot', 0, [['c', 'quanto ta o lattafa asad?', 45], ['b', 'O Lattafa Asad 100 ml está R$ 220,00 🔥 Quer que eu separe pra você?', 45], ['c', 'separa sim, passo ai mais tarde', 44], ['b', 'Separei! 🙌 O Breno deixa no balcão pra você.', 44]]],
-    ['Edson Lima', '74999445566', 'resolvido', 0, [['c', 'Vcs abrem domingo?', 190], ['b', 'Domingo a gente fecha 😉 De segunda a sábado, das 9h às 19h.', 190]]],
-    ['Mateus Rocha', '74988556677', 'humano', 2, [['c', 'Oi, cortei aí ontem e o degradê ficou torto do lado esquerdo', 3], ['b', 'Poxa, sinto muito por isso! 😕 Já chamei o Breno pra resolver contigo, só um instante.', 3], ['c', 'Dá pra arrumar hoje ainda?', 2]], 'Reclamação de corte (a assistente sempre passa pra equipe)'],
-    ['Leandro Souza', '74999667788', 'equipe', 0, [['c', 'Vocês fazem pacote mensal? corto toda semana', 70], ['b', 'Boa pergunta! Vou chamar o Breno pra te explicar 😉', 70], ['e', 'Fala Leandro! Temos sim: 4 cortes por R$ 100 no mês. Quer que eu já deixe marcado toda sexta?', 62], ['c', 'Quero sim, sexta 18h com o Hugo', 60]]],
-    ['Ítalo Ferreira', '74988778899', 'bot', 0, [['c', 'tem fila agora?', 25], ['b', 'Agora tá tranquilo! 😄 Com Cassio dá pra cortar já já.\n💈 Cassio: por volta das ' + toHM(Math.max(0, agora - 5)) + '\n\nQuer que eu te coloque na fila?', 25], ['c', 'me coloca', 24], ['b', 'Show! Qual seu nome?', 24], ['c', 'Ítalo', 24], ['b', 'Pronto, Ítalo! Você é o 1º da fila com Cassio. Te chamo aqui 15 min antes 💈', 23]]],
-    ['Renan Costa', '74999889900', 'bot', 0, [['c', 'Qual o valor do platinado?', 95], ['b', 'Nossos valores:\n✂️ Corte: R$ 30,00\n✂️ Platinado: R$ 90,00\n✂️ Corte + Barba: R$ 45,00', 95], ['c', 'Marca pra sábado de manhã', 94], ['b', 'Prontinho, Renan! ✅ Te espero sábado às 09:30 com Hugo. Te mando um lembrete 1 hora antes.', 93]]],
-    ['Josué Almeida', '74988990011', 'resolvido', 0, [['c', 'Esqueci minha carteira aí ontem', 300], ['b', 'Vou chamar o Breno pra ver isso pra você 🙏', 300], ['e', 'Achamos sim, Josué! Tá guardada no balcão, pode passar quando quiser 👍', 290], ['c', 'Valeu demais!', 288]]],
+  const conv = [ // c = cliente · e = Breno · a = automático do sistema
+    ['Wesley Araújo', '74998112233', 'novo', 1, [['c', 'Boa tarde, vocês fazem desenho na sobrancelha e luzes? quanto fica os dois?', 6]]],
+    ['Mateus Rocha', '74988556677', 'novo', 2, [['c', 'Oi, cortei aí ontem e o degradê ficou torto do lado esquerdo', 3], ['c', 'Dá pra arrumar hoje ainda?', 2]]],
+    ['Leandro Souza', '74999667788', 'equipe', 0, [['c', 'Vocês fazem pacote mensal? corto toda semana', 70], ['e', 'Fala Leandro! Temos sim: 4 cortes por R$ 100 no mês. Quer que eu já deixe marcado toda sexta?', 62], ['c', 'Quero sim, sexta 18h com o Hugo', 60]]],
+    ['Gabriel Nunes', '74999223344', 'resolvido', 0, [['c', 'Tem horário hoje?', 18], ['e', 'Tem sim! Com o Cassio às 18:00, pode ser?', 17], ['c', 'Pode', 16], ['a', 'Gabriel, seu horário está confirmado ✅ Hoje às 18:00 com Cassio na Bittencourtt Barbershop 💈', 16, 'confirmação']]],
+    ['Paulo Ricardo', '74988334455', 'resolvido', 0, [['c', 'quanto ta o lattafa asad?', 45], ['e', 'O Lattafa Asad 100 ml tá R$ 220 🔥 Quer que eu separe?', 44], ['c', 'separa sim, passo ai mais tarde', 44], ['e', 'Separado! Fica no balcão no seu nome 👍', 43]]],
+    ['Ítalo Ferreira', '74988778899', 'resolvido', 0, [['a', 'Oi, Ítalo! O corte aqui tá terminando: sua vez com Cassio é daqui a uns 10 min. Já pode vir! 💈', 25, 'aviso de vez'], ['c', 'Tô indo 🏃', 24]]],
+    ['Renan Costa', '74999889900', 'resolvido', 0, [['a', 'Lembrete 💈 Renan, amanhã às 09:30 com Hugo na Bittencourtt Barbershop. Responda 1 pra confirmar ou 2 pra remarcar.', 95, 'lembrete'], ['c', '1', 93]]],
+    ['Edson Lima', '74999445566', 'resolvido', 0, [['c', 'Vcs abrem domingo?', 190], ['e', 'Domingo a gente fecha 😉 De segunda a sábado, das 9h às 19h.', 188]]],
+    ['Josué Almeida', '74988990011', 'resolvido', 0, [['c', 'Esqueci minha carteira aí ontem', 300], ['e', 'Achamos sim, Josué! Tá guardada no balcão, pode passar quando quiser 👍', 290], ['c', 'Valeu demais!', 288]]],
   ];
-  conv.forEach(([nome, tel, st, nl, ms, mot], i) => ops.push({ op: 'set', col: 'conversas', id: 'z' + i, data: { nome, tel, status: st, naoLidas: nl, ultimaEm: mins(ms[ms.length - 1][2]),
-    msgs: ms.map(([de, t, m]) => ({ de: de === 'c' ? 'cli' : de === 'e' ? 'eq' : 'bot', t, em: mins(m), ...(de === 'e' ? { por: 'Breno' } : {}) })), motivo: st === 'humano' ? (mot || 'Pergunta que a assistente não sabe (luzes e desenho)') : '' } }));
+  conv.forEach(([nome, tel, st, nl, ms], i) => ops.push({ op: 'set', col: 'conversas', id: 'z' + i, data: { nome, tel, status: st, naoLidas: nl, ultimaEm: mins(ms[ms.length - 1][2]),
+    msgs: ms.map(([de, t, m, auto]) => ({ de: de === 'c' ? 'cli' : de === 'e' ? 'eq' : 'auto', t, em: mins(m), ...(de === 'e' ? { por: 'Breno' } : {}), ...(auto ? { auto } : {}) })) } }));
 
   // Vendas avulsas e despesas
   for (let k = -30; k <= 0; k += 3) ops.push({ op: 'set', col: 'vendas', id: 'v' + k, data: { data: addDays(H, k), hora: '16:10', itens: [{ id: 'p2', nome: 'Óleo para barba', preco: 30, custo: 15, qtd: 1 }], total: 30, forma: 'pix' } });

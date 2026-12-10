@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=23';
+import { DB, CONFIGURADO } from './db.js?v=24';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=23';
+} from './core.js?v=24';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -80,7 +80,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=23'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=24'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -896,7 +896,7 @@ async function carregarRel() {
 
 // ======================================================= AJUSTES / MAIS
 function vMais() {
-  if (atendente()) return `${topo('Mais')}${travado() ? `<button class="btn primary full adm-b" data-act="entrarAdmin">${ICO.lock}Entrar como administrador</button>` : ''}<div class="set"><button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>Assistente no WhatsApp</b><small>Veja como ela atende, marca e põe na fila</small></span>${ICO.r}</button></div>${blocoLink()}${blocoConta()}`;
+  if (atendente()) return `${topo('Mais')}${travado() ? `<button class="btn primary full adm-b" data-act="entrarAdmin">${ICO.lock}Entrar como administrador</button>` : ''}<div class="set"><button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Conversas com clientes, respostas e avisos automáticos</small></span>${ICO.r}</button></div>${blocoLink()}${blocoConta()}`;
   if (!dono()) {
     const mes = hoje().slice(0, 7), meus = S.ags.filter(a => a.barbeiroId === meuBarbeiro() && a.status === 'concluido' && a.data.startsWith(mes) && a.pagamento);
     return `${topo('Mais')}
@@ -909,7 +909,7 @@ function vMais() {
   ${blocoLink()}
   <div class="set">
     <button class="set-i" data-act="ir" data-v="relatorios">${ICO.rel}<span><b>Relatórios</b><small>Faturamento, lucro, equipe a pagar, perfumes vendidos</small></span>${ICO.r}</button>
-    <button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>Assistente no WhatsApp</b><small>Veja como ela atende, marca e põe na fila</small></span>${ICO.r}</button>
+    <button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Conversas com clientes, respostas e avisos automáticos</small></span>${ICO.r}</button>
     ${it('cfgBar', ICO.store, 'Barbearia e horários', `${esc(S.bar.nome)} · intervalo de ${intervalo(S.bar)} min`)}
     ${it('cfgServ', ICO.scissor, 'Cortes e preços', `${ativosS().length} serviços`)}
     ${it('cfgPag', ICO.cash, 'Equipe e pagamentos', resumoEquipe())}
@@ -1473,7 +1473,7 @@ function vBalcao() {
   const proxAg = P.ags.filter(x => !x.a.chegouEm).sort((x, y) => x.a.hora.localeCompare(y.a.hora))[0];
 
   return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `<button class="btn" data-act="vendaBalcao" data-c="Bebidas">${ICO.cold}Freezer</button><button class="btn" data-act="vendaBalcao">${ICO.box}<span class="hide-m">Vender perfume</span><span class="so-m">Perfumes</span></button><button class="btn primary hide-m" data-act="chegou">${ICO.plus}Chegou cliente sem marcar</button>`)}
-  ${convPendentes().map(c => `<button class="zap-aviso" data-act="irConv" data-id="${c.id}">${ICO.wa}<span><b>${esc(c.nome || 'Cliente')} precisa de você no WhatsApp</b><small>${esc((c.msgs || []).filter(m => m.de === 'cli').at(-1)?.t || '')}</small></span><i class="btn sm">Responder</i></button>`).join('')}
+  ${convPendentes().map(c => `<button class="zap-aviso" data-act="irConv" data-id="${c.id}">${ICO.wa}<span><b>${esc(c.nome || 'Cliente')} mandou mensagem no WhatsApp</b><small>${esc((c.msgs || []).filter(m => m.de === 'cli').at(-1)?.t || '')}</small></span><i class="btn sm">Responder</i></button>`).join('')}
   <div class="bresumo">
     <div><small>Esperando sem hora marcada</small><b>${naFila}</b></div>
     <div><small>Próximo agendado a chegar</small><b>${proxAg ? `${proxAg.a.hora} · ${esc(proxAg.a.clienteNome.split(' ')[0])}` : '—'}</b></div>
@@ -1562,13 +1562,13 @@ ACT.avisarProx = async el => {
   const em = new Date().toISOString();
   if (ehAg) await DB.set('agendamentos', x.id, { avisadoEm: em }); else await DB.set('fila', x.id, { status: 'chamado', chamadoEm: em, avisadoEm: em });
   if (!tel) return toast(`${prim(nome)} está sem WhatsApp: chame pessoalmente`, 'erro');
-  if (zapGrava() || S.bar.zapConectado) { // com o número ligado, a assistente envia sozinha
+  if (zapGrava() || S.bar.zapConectado) { // com o número ligado à API oficial, o sistema envia sozinho
     const c = (S.conversas || []).find(v => telLimpo(v.tel) === tel);
-    const m = { de: 'bot', t: msg, em, auto: 'aviso de vez' };
+    const m = { de: 'auto', t: msg, em, auto: 'aviso de vez' };
     if (c) await DB.set('conversas', c.id, { msgs: [...(c.msgs || []), m], ultimaEm: em });
-    else await DB.set('conversas', 'av' + tel, { nome, tel, status: 'bot', naoLidas: 0, ultimaEm: em, msgs: [m] }, false);
+    else await DB.set('conversas', 'av' + tel, { nome, tel, status: 'resolvido', naoLidas: 0, ultimaEm: em, msgs: [m] }, false);
     toast(`${prim(nome)} foi avisado no WhatsApp 📲`, 'ok');
-    if (zapGrava()) setTimeout(async () => { const c2 = (S.conversas || []).find(v => telLimpo(v.tel) === tel); if (!c2) return; const e2 = new Date().toISOString(); await DB.set('conversas', c2.id, { msgs: [...(c2.msgs || []), { de: 'cli', t: 'Beleza, tô indo! 🏃', em: e2 }], ultimaEm: e2 }); }, 5000);
+    if (zapGrava()) setTimeout(async () => { const c2 = (S.conversas || []).find(v => telLimpo(v.tel) === tel); if (!c2) return; const e2 = new Date().toISOString(); await DB.set('conversas', c2.id, { msgs: [...(c2.msgs || []), { de: 'cli', t: 'Beleza, tô indo! 🏃', em: e2 }], ultimaEm: e2, status: 'novo', naoLidas: (c2.naoLidas || 0) + 1 }); }, 5000);
   } else abrirLink(waLink(tel, msg), `Avisar ${prim(nome)}`, 'Enviar no WhatsApp', msg);
 };
 ACT.chamarFila = async el => { fechaSe(); await DB.set('fila', el.dataset.id, { status: 'chamado', chamadoEm: agoraISO() }); toast('Chamado · tolerância de 5 min'); };
@@ -1756,9 +1756,9 @@ const prim = n => (n || '').trim().split(/\s+/)[0];
 const zLog = (t, tipo = '') => W.log.unshift({ t, tipo, h: hhmm() });
 
 function vZap() {
-  const aba = S.zapAba || 'conversas', pend = convPendentes().length;
-  const abas = `<div class="seg zap-abas"><button class="${aba === 'conversas' ? 'on' : ''}" data-act="zapAba" data-a="conversas">Conversas${pend ? ` <i class="bdg">${pend}</i>` : ''}</button><button class="${aba === 'teste' ? 'on' : ''}" data-act="zapAba" data-a="teste">Testar a assistente</button></div>`;
-  if (aba === 'conversas') return `${topo('WhatsApp', 'Todas as conversas com clientes · a assistente responde e chama o Breno quando precisa')}${abas}${vInbox()}`;
+  return `${topo('WhatsApp', 'Conversas com clientes pelo número da barbearia · o Breno responde daqui')}${vInbox()}${HR_INTERNO ? `<div class="cols2" style="margin-top:14px">${cardPlanos()}<div class="card hr-int" id="hrInt">${cardLucro()}</div></div>` : ''}`;
+}
+function vZapTeste() {
   if (!W.iniciado) { W.iniciado = true; zCliente('Oi, boa tarde'); }
   const real = !zapGrava();
   return `${topo('WhatsApp', 'Teste: escreva como se fosse o cliente', `<button class="btn ghost" data-act="zapReset">Recomeçar</button>`)}${abas}
@@ -1789,36 +1789,41 @@ function vZap() {
 }
 
 // ---- CAIXA DE ENTRADA DO WHATSAPP: todas as conversas, resposta manual e chamado pro Breno
-const convPendentes = () => (S.conversas || []).filter(c => c.status === 'humano' && (c.naoLidas || 0) > 0);
+const convPendentes = () => (S.conversas || []).filter(c => ['novo', 'humano'].includes(c.status) && (c.naoLidas || 0) > 0);
 const hmISO = iso => { const d = new Date(iso); return isNaN(d) ? '' : (ymd(d) === hoje() ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`); };
-const ST_CONV = { humano: ['Precisa do Breno', 'red'], equipe: ['Breno atendendo', 'amber'], bot: ['Assistente', 'green'], resolvido: ['Resolvido', 'gray'] };
+const ST_CONV = { novo: ['Sem resposta', 'red'], humano: ['Sem resposta', 'red'], equipe: ['Em atendimento', 'amber'], bot: ['Resolvido', 'gray'], resolvido: ['Resolvido', 'gray'] };
 function vInbox() {
-  const lst = [...(S.conversas || [])].sort((a, b) => (b.status === 'humano' && b.naoLidas ? 1 : 0) - (a.status === 'humano' && a.naoLidas ? 1 : 0) || (b.ultimaEm || '').localeCompare(a.ultimaEm || ''));
-  const filtro = S.zapFiltro || 'todas', vis = lst.filter(c => filtro === 'todas' || (filtro === 'breno' ? ['humano', 'equipe'].includes(c.status) : c.status === filtro));
+  const lst = [...(S.conversas || [])].sort((a, b) => (convPendentes().includes(b) ? 1 : 0) - (convPendentes().includes(a) ? 1 : 0) || (b.ultimaEm || '').localeCompare(a.ultimaEm || ''));
+  const filtro = S.zapFiltro || 'todas', vis = lst.filter(c => filtro === 'todas' || (filtro === 'novo' ? ['novo', 'humano'].includes(c.status) : filtro === 'resolvido' ? ['resolvido', 'bot'].includes(c.status) : c.status === filtro));
   const sel = S.convSel && lst.find(c => c.id === S.convSel);
   const item = c => { const u = (c.msgs || []).at(-1), st = ST_CONV[c.status] || ST_CONV.bot;
     return `<button class="cv-i ${sel?.id === c.id ? 'on' : ''} ${c.naoLidas ? 'nl' : ''}" data-act="abrirConv" data-id="${c.id}"><div class="avatar">${iniciais(c.nome || '?')}</div>
       <div class="cv-t"><div class="cv-l"><b>${esc(c.nome || telBonito(c.tel))}</b><small>${hmISO(c.ultimaEm)}</small></div>
-      <div class="cv-l"><span>${u ? (u.de === 'cli' ? '' : u.de === 'eq' ? 'Você: ' : '🤖 ') + esc(u.t) : ''}</span>${c.naoLidas ? `<i class="bdg">${c.naoLidas}</i>` : ''}</div>
+      <div class="cv-l"><span>${u ? (u.de === 'cli' ? '' : u.de === 'eq' ? 'Você: ' : 'Automático: ') + esc(u.t) : ''}</span>${c.naoLidas ? `<i class="bdg">${c.naoLidas}</i>` : ''}</div>
       <span class="st ${st[1]}">${st[0]}</span></div></button>`; };
   const lista = `<div class="cv-lista ${sel ? 'tem-sel' : ''}">
-    <div class="chips">${[['todas', 'Todas'], ['breno', 'Com o Breno'], ['bot', 'Assistente'], ['resolvido', 'Resolvidas']].map(([k, n]) => `<button class="chip ${filtro === k ? 'on' : ''}" data-act="zapFiltro" data-f="${k}">${n}</button>`).join('')}</div>
+    <div class="chips">${[['todas', 'Todas'], ['novo', 'Sem resposta'], ['equipe', 'Em atendimento'], ['resolvido', 'Resolvidas']].map(([k, n]) => `<button class="chip ${filtro === k ? 'on' : ''}" data-act="zapFiltro" data-f="${k}">${n}</button>`).join('')}</div>
     ${vis.map(item).join('') || '<p class="muted pad">Nenhuma conversa aqui.</p>'}</div>`;
-  const chat = sel ? `<div class="cv-chat" id="cvChat">${chatHtml(sel)}</div>` : `<div class="cv-chat vazio-c"><div class="vazio">${ICO.wa}<b>Escolha uma conversa</b><span>Quando a assistente não souber responder, a conversa aparece em vermelho e o Breno recebe um aviso.</span></div></div>`;
+  const chat = sel ? `<div class="cv-chat" id="cvChat">${chatHtml(sel)}</div>` : `<div class="cv-chat vazio-c"><div class="vazio">${ICO.wa}<b>Escolha uma conversa</b><span>Quando um cliente manda mensagem, a conversa aparece em vermelho e o Breno recebe um aviso.</span></div></div>`;
   return `<div class="inbox ${sel ? 'aberta' : ''}">${lista}${chat}</div>
     ${zapGrava() ? '<p class="muted">Demonstração: as respostas não saem de verdade. Com o número ligado, o que o Breno escrever aqui chega no WhatsApp do cliente.</p>' : ''}`;
 }
 function chatHtml(c) {
   const st = ST_CONV[c.status] || ST_CONV.bot;
-  const ms = (c.msgs || []).map(m => `<div class="zm ${m.de === 'cli' ? 'in' : 'out'} ${m.de}"><div class="zb">${m.de === 'eq' ? `<i class="zq">${esc(m.por || 'Equipe')}</i>` : m.de === 'bot' ? '<i class="zq">Assistente</i>' : ''}${esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}<span class="zh">${hmISO(m.em)}</span></div></div>`).join('');
+  const ms = (c.msgs || []).map(m => `<div class="zm ${m.de === 'cli' ? 'in' : 'out'} ${m.de}"><div class="zb">${m.de === 'eq' ? `<i class="zq">${esc(m.por || 'Equipe')}</i>` : m.de === 'bot' || m.de === 'auto' ? `<i class="zq">Automático${m.auto ? ' · ' + esc(m.auto) : ''}</i>` : ''}${esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}<span class="zh">${hmISO(m.em)}</span></div></div>`).join('');
   return `<div class="cv-h"><button class="ib cv-voltar" data-act="fecharConv" aria-label="Voltar">${ICO.l}</button><div class="avatar">${iniciais(c.nome || '?')}</div>
       <div class="cv-ht"><b>${esc(c.nome || '')}</b><small>${telBonito(c.tel || '')} · <span class="st ${st[1]}">${st[0]}</span></small></div>
-      <div class="cv-ac">${c.status === 'bot' || c.status === 'resolvido' ? `<button class="btn sm" data-act="convStatus" data-s="equipe">Assumir</button>` : `<button class="btn sm" data-act="convStatus" data-s="bot">Devolver pra assistente</button>`}${c.status !== 'resolvido' ? `<button class="btn sm ghost" data-act="convStatus" data-s="resolvido">${ICO.check}Resolvido</button>` : ''}</div></div>
-    ${c.motivo && c.status === 'humano' ? `<div class="cv-motivo">${ICO.bell}<span><b>A assistente chamou o Breno:</b> ${esc(c.motivo)}</span></div>` : ''}
+      <div class="cv-ac">${['resolvido', 'bot'].includes(c.status) ? `<button class="btn sm ghost" data-act="convStatus" data-s="equipe">Reabrir</button>` : `<button class="btn sm" data-act="convStatus" data-s="resolvido">${ICO.check}Resolvido</button>`}<button class="btn sm ghost" data-act="convAgendar">${ICO.agenda}Marcar horário</button></div></div>
     <div class="zap-msgs cv-msgs" id="cvMsgs">${ms}</div>
-    <div class="cv-rap">${['Já te respondo, só um minuto 🙏', 'Pode vir agora, a cadeira tá livre 💈', 'Fica R$ ', 'Obrigado pela preferência! 🙌'].map(r => `<button class="zbt" data-act="convRapida" data-t="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+    <div class="cv-rap">${respRapidas().map(r => `<button class="zbt" data-act="convRapida" data-t="${esc(r)}">${esc(r)}</button>`).join('')}</div>
     <div class="zap-in"><input id="cvIn" placeholder="Responder como ${esc(prim(travado() ? nomeAtend() : DB.user.nome))}…" autocomplete="off"><button class="zap-env" data-act="convEnviar" aria-label="Enviar">${ICO.r}</button></div>`;
 }
+function respRapidas() {
+  const livres = []; const P = planoBalcao();
+  for (const id in P.barb) { const pb = P.barb[id]; livres.push(`${curto(pb.b.nome)} ${Math.max(pb.livre, P.agora) - P.agora <= 10 ? 'tá livre agora' : 'fica livre ~' + toHM(Math.max(pb.livre, P.agora))}`); }
+  return ['Bom dia! Como posso ajudar? 💈', 'Já te respondo, só um minuto 🙏', `Hoje: ${livres.join(' · ')}`, 'Pode vir agora, a cadeira tá livre 💈', `Valores: ${ativosS().slice(0, 3).map(s => `${s.nome} ${brl(s.preco)}`).join(' · ')}`, `📍 ${S.bar.endereco || S.bar.cidade || ''} · link pra marcar: ${linkOnline()}`, 'Obrigado pela preferência! 🙌'];
+}
+ACT.convAgendar = () => { const c = S.conversas.find(x => x.id === S.convSel); if (!c) return; formAg(null, {}); if (F) { F.nome = c.nome || ''; F.tel = c.tel || ''; if ($('#fNome')) $('#fNome').value = F.nome; if ($('#fTel')) $('#fTel').value = telBonito(F.tel); } };
 function pintaChat() { const m = $('#cvMsgs'); if (m) m.scrollTop = m.scrollHeight; }
 function atualizaZap() {
   if (S.view === 'zap' && (S.zapAba || 'conversas') === 'conversas' && !sheetAberto()) {
@@ -1830,8 +1835,8 @@ function avisarZap(antes, arr) {
   if (!antes) return; // primeira carga: não toca
   for (const c of arr) {
     const a = antes.find(x => x.id === c.id);
-    if (c.status === 'humano' && (c.naoLidas || 0) > (a?.status === 'humano' ? a.naoLidas || 0 : 0)) {
-      const txt = `${c.nome || 'Cliente'} precisa de atendimento no WhatsApp`;
+    if ((c.naoLidas || 0) > (a?.naoLidas || 0)) {
+      const txt = `${c.nome || 'Cliente'} mandou mensagem no WhatsApp`;
       toast('📲 ' + txt, 'zap'); bip();
       try { if ('Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification(S.bar.nome, { body: txt, icon: 'icons/icon-192.png', tag: 'zap-' + c.id }); } catch {}
     }
@@ -1843,7 +1848,7 @@ ACT.zapFiltro = el => { S.zapFiltro = el.dataset.f; render(); };
 ACT.abrirConv = async el => { S.convSel = el.dataset.id; const c = S.conversas.find(x => x.id === S.convSel); render(); if (c?.naoLidas) await DB.set('conversas', c.id, { naoLidas: 0 }); };
 ACT.fecharConv = () => { S.convSel = null; render(); };
 ACT.irConv = el => { S.view = 'zap'; S.zapAba = 'conversas'; ACT.abrirConv(el); };
-ACT.convStatus = async el => { const c = S.conversas.find(x => x.id === S.convSel); if (!c) return; await DB.set('conversas', c.id, { status: el.dataset.s, naoLidas: 0, motivo: el.dataset.s === 'humano' ? c.motivo : '' }); toast(el.dataset.s === 'bot' ? 'A assistente volta a responder este cliente' : el.dataset.s === 'resolvido' ? 'Conversa resolvida' : 'Você assumiu: a assistente não responde mais este cliente', 'ok'); };
+ACT.convStatus = async el => { const c = S.conversas.find(x => x.id === S.convSel); if (!c) return; await DB.set('conversas', c.id, { status: el.dataset.s, naoLidas: 0, motivo: el.dataset.s === 'humano' ? c.motivo : '' }); toast(el.dataset.s === 'resolvido' ? 'Conversa resolvida' : 'Conversa reaberta', 'ok'); };
 ACT.convRapida = el => { const i = $('#cvIn'); i.value = el.dataset.t; i.focus(); };
 ACT.convEnviar = async () => {
   const i = $('#cvIn'), t = i?.value.trim(); if (!t) return; const c = S.conversas.find(x => x.id === S.convSel); if (!c) return;
@@ -1851,7 +1856,7 @@ ACT.convEnviar = async () => {
   await DB.set('conversas', c.id, { msgs: [...(c.msgs || []), { de: 'eq', t, em, por }], status: 'equipe', naoLidas: 0, ultimaEm: em, motivo: '' });
   // No sistema real o servidor (Cloudflare Worker) envia essa mensagem pelo WhatsApp oficial da barbearia.
   if (zapGrava()) setTimeout(async () => { const c2 = S.conversas.find(x => x.id === c.id); if (!c2) return; const em2 = new Date().toISOString();
-    await DB.set('conversas', c.id, { msgs: [...(c2.msgs || []), { de: 'cli', t: 'Beleza, obrigado! 👍', em: em2 }], ultimaEm: em2 }); }, 4000);
+    await DB.set('conversas', c.id, { msgs: [...(c2.msgs || []), { de: 'cli', t: 'Beleza, obrigado! 👍', em: em2 }], ultimaEm: em2, ...(S.convSel === c.id ? {} : { status: 'novo', naoLidas: (c2.naoLidas || 0) + 1 }) }); }, 4000);
 };
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cvIn') { e.preventDefault(); ACT.convEnviar(); } });
 // o teste da assistente também cai nas Conversas quando ela chama o Breno
@@ -1863,21 +1868,21 @@ async function zHandoff() {
 
 // ---- preços (o que a barbearia paga) e, só pra HR Smart, custos e lucro
 const HR_INTERNO = (() => { try { if (/[?&]hr\b/.test(location.search)) sessionStorage.setItem('bb_hr', '1'); return sessionStorage.getItem('bb_hr') === '1'; } catch { return false; } })();
-const PLANOS = { sistema: 79, completo: 149, implantacao: 297 };
+const PLANOS = { sistema: 99, completo: 149, implantacao: 397 };
 const CUSTOS = [
   ['Sistema na internet (GitHub Pages)', 0],
   ['Banco de dados e login Gmail (Firebase, plano grátis)', 0],
-  ['Servidor da assistente (Cloudflare Workers)', 0],
-  ['Mensagens do WhatsApp: lembretes (~300/mês)', 11],
-  ['Inteligência artificial da assistente', 20],
-  ['Chip da assistente (recarga mensal)', 15],
+  ['Servidor do WhatsApp (Cloudflare Workers)', 0],
+  ['Respostas do Breno aos clientes (API oficial)', 0],
+  ['Avisos automáticos: lembrete e "tá terminando" (~300/mês)', 11],
+  ['Chip/número do WhatsApp (recarga, se for número novo)', 15],
 ];
 function cardPlanos() {
   return `<div class="card planos"><h3>Quanto custa pra barbearia</h3>
-    <div class="plano"><div><b>Sistema</b><small>Agenda, balcão com fila, caixa, clientes, fidelidade, perfumes, relatórios, agendamento online, login pelo Gmail pra equipe</small></div><span>${brl(PLANOS.sistema)}<i>/mês</i></span></div>
-    <div class="plano dest"><div><b>Sistema + Assistente no WhatsApp</b><small>Tudo do Sistema + assistente atendendo 24h: marca, põe na fila, vende perfume, manda lembrete e passa pro Breno</small></div><span>${brl(PLANOS.completo)}<i>/mês</i></span></div>
-    <div class="plano imp"><div><b>Implantação</b><small>Uma vez só: cadastro de serviços, preços, equipe, número do WhatsApp e treinamento do atendente</small></div><span>${brl(PLANOS.implantacao)}</span></div>
-    <small class="muted">Sem fidelidade: cancela quando quiser. Atualizações e suporte inclusos.</small></div>`;
+    <div class="plano"><div><b>Sistema</b><small>Balcão com fila, agenda, caixa, clientes, fidelidade, catálogo de perfumes e freezer, equipe e comissões, relatórios, agendamento online, login pelo Gmail</small></div><span>${brl(PLANOS.sistema)}<i>/mês</i></span></div>
+    <div class="plano dest"><div><b>Sistema + WhatsApp integrado</b><small>Tudo do Sistema + conversas do WhatsApp dentro do sistema, avisos automáticos (lembrete, "tá terminando", recibo) e aviso pro Breno a cada mensagem</small></div><span>${brl(PLANOS.completo)}<i>/mês</i></span></div>
+    <div class="plano imp"><div><b>Implantação</b><small>Uma vez só: passar as planilhas pro sistema, cadastrar serviços, produtos e equipe, ligar o WhatsApp e treinar o Breno e o Hugo</small></div><span>${brl(PLANOS.implantacao)}</span></div>
+    <small class="muted">Suporte técnico pessoal com a HR Smart (WhatsApp e visita quando precisar), atualizações inclusas. Sem fidelidade.</small></div>`;
 }
 function cardLucro() {
   const custo = CUSTOS.reduce((a, c) => a + c[1], 0), preco = +(W.preco ?? PLANOS.completo) || 0, lucro = preco - custo, n = +(W.nClientes ?? 10) || 0;
