@@ -1,6 +1,6 @@
 // Dados de exemplo do modo demonstração (só roda quando o Firebase ainda não foi configurado)
-import { DB } from './db.js?v=24';
-import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO } from './core.js?v=24';
+import { DB } from './db.js?v=25';
+import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO } from './core.js?v=25';
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -144,14 +144,14 @@ export async function seedDemo() {
   ops.push({ op: 'set', col: 'folha', id: 'a_breno-exemplo-com', data: { tipo: 'atendente', nome: 'Breno Borges', mail: 'breno@exemplo.com', modo: 'fixo', fixo: 1500, pct: 0, pctProd: 5 } });
   // Conversas do WhatsApp (caixa de entrada)
   const mins = m => new Date(Date.now() - m * 6e4).toISOString();
-  const conv = [ // c = cliente · e = Breno · a = automático do sistema
+  const conv = [ // c = cliente · e = Breno (quem responde tudo é o Breno)
     ['Wesley Araújo', '74998112233', 'novo', 1, [['c', 'Boa tarde, vocês fazem desenho na sobrancelha e luzes? quanto fica os dois?', 6]]],
     ['Mateus Rocha', '74988556677', 'novo', 2, [['c', 'Oi, cortei aí ontem e o degradê ficou torto do lado esquerdo', 3], ['c', 'Dá pra arrumar hoje ainda?', 2]]],
     ['Leandro Souza', '74999667788', 'equipe', 0, [['c', 'Vocês fazem pacote mensal? corto toda semana', 70], ['e', 'Fala Leandro! Temos sim: 4 cortes por R$ 100 no mês. Quer que eu já deixe marcado toda sexta?', 62], ['c', 'Quero sim, sexta 18h com o Hugo', 60]]],
-    ['Gabriel Nunes', '74999223344', 'resolvido', 0, [['c', 'Tem horário hoje?', 18], ['e', 'Tem sim! Com o Cassio às 18:00, pode ser?', 17], ['c', 'Pode', 16], ['a', 'Gabriel, seu horário está confirmado ✅ Hoje às 18:00 com Cassio na Bittencourtt Barbershop 💈', 16, 'confirmação']]],
+    ['Gabriel Nunes', '74999223344', 'resolvido', 0, [['c', 'Tem horário hoje?', 18], ['e', 'Tem sim! Com o Cassio às 18:00, pode ser?', 17], ['c', 'Pode', 16], ['e', 'Fechado, Gabriel ✅ Hoje às 18:00 com o Cassio. Te espero!', 16]]],
     ['Paulo Ricardo', '74988334455', 'resolvido', 0, [['c', 'quanto ta o lattafa asad?', 45], ['e', 'O Lattafa Asad 100 ml tá R$ 220 🔥 Quer que eu separe?', 44], ['c', 'separa sim, passo ai mais tarde', 44], ['e', 'Separado! Fica no balcão no seu nome 👍', 43]]],
-    ['Ítalo Ferreira', '74988778899', 'resolvido', 0, [['a', 'Oi, Ítalo! O corte aqui tá terminando: sua vez com Cassio é daqui a uns 10 min. Já pode vir! 💈', 25, 'aviso de vez'], ['c', 'Tô indo 🏃', 24]]],
-    ['Renan Costa', '74999889900', 'resolvido', 0, [['a', 'Lembrete 💈 Renan, amanhã às 09:30 com Hugo na Bittencourtt Barbershop. Responda 1 pra confirmar ou 2 pra remarcar.', 95, 'lembrete'], ['c', '1', 93]]],
+    ['Ítalo Ferreira', '74988778899', 'resolvido', 0, [['e', 'Oi, Ítalo! O corte aqui tá terminando: sua vez com Cassio é daqui a uns 10 min. Já pode vir! 💈', 25], ['c', 'Tô indo 🏃', 24]]],
+    ['Renan Costa', '74999889900', 'resolvido', 0, [['e', 'Renan, passando pra lembrar: amanhã às 09:30 com o Hugo 💈 Tá confirmado?', 95], ['c', 'Confirmado, tô lá!', 93]]],
     ['Edson Lima', '74999445566', 'resolvido', 0, [['c', 'Vcs abrem domingo?', 190], ['e', 'Domingo a gente fecha 😉 De segunda a sábado, das 9h às 19h.', 188]]],
     ['Josué Almeida', '74988990011', 'resolvido', 0, [['c', 'Esqueci minha carteira aí ontem', 300], ['e', 'Achamos sim, Josué! Tá guardada no balcão, pode passar quando quiser 👍', 290], ['c', 'Valeu demais!', 288]]],
   ];

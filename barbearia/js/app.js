@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=24';
+import { DB, CONFIGURADO } from './db.js?v=25';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=24';
+} from './core.js?v=25';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -80,7 +80,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=24'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=25'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -896,7 +896,7 @@ async function carregarRel() {
 
 // ======================================================= AJUSTES / MAIS
 function vMais() {
-  if (atendente()) return `${topo('Mais')}${travado() ? `<button class="btn primary full adm-b" data-act="entrarAdmin">${ICO.lock}Entrar como administrador</button>` : ''}<div class="set"><button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Conversas com clientes, respostas e avisos automáticos</small></span>${ICO.r}</button></div>${blocoLink()}${blocoConta()}`;
+  if (atendente()) return `${topo('Mais')}${travado() ? `<button class="btn primary full adm-b" data-act="entrarAdmin">${ICO.lock}Entrar como administrador</button>` : ''}<div class="set"><button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Todas as conversas, avisos de mensagem nova e sugestões de resposta</small></span>${ICO.r}</button></div>${blocoLink()}${blocoConta()}`;
   if (!dono()) {
     const mes = hoje().slice(0, 7), meus = S.ags.filter(a => a.barbeiroId === meuBarbeiro() && a.status === 'concluido' && a.data.startsWith(mes) && a.pagamento);
     return `${topo('Mais')}
@@ -1562,14 +1562,12 @@ ACT.avisarProx = async el => {
   const em = new Date().toISOString();
   if (ehAg) await DB.set('agendamentos', x.id, { avisadoEm: em }); else await DB.set('fila', x.id, { status: 'chamado', chamadoEm: em, avisadoEm: em });
   if (!tel) return toast(`${prim(nome)} está sem WhatsApp: chame pessoalmente`, 'erro');
-  if (zapGrava() || S.bar.zapConectado) { // com o número ligado à API oficial, o sistema envia sozinho
-    const c = (S.conversas || []).find(v => telLimpo(v.tel) === tel);
-    const m = { de: 'auto', t: msg, em, auto: 'aviso de vez' };
-    if (c) await DB.set('conversas', c.id, { msgs: [...(c.msgs || []), m], ultimaEm: em });
-    else await DB.set('conversas', 'av' + tel, { nome, tel, status: 'resolvido', naoLidas: 0, ultimaEm: em, msgs: [m] }, false);
-    toast(`${prim(nome)} foi avisado no WhatsApp 📲`, 'ok');
-    if (zapGrava()) setTimeout(async () => { const c2 = (S.conversas || []).find(v => telLimpo(v.tel) === tel); if (!c2) return; const e2 = new Date().toISOString(); await DB.set('conversas', c2.id, { msgs: [...(c2.msgs || []), { de: 'cli', t: 'Beleza, tô indo! 🏃', em: e2 }], ultimaEm: e2, status: 'novo', naoLidas: (c2.naoLidas || 0) + 1 }); }, 5000);
+  if (zapGrava() || S.bar.zapConectado) { // abre a conversa com a mensagem pronta; o Breno confere e envia
+    let c = (S.conversas || []).find(v => telLimpo(v.tel) === tel);
+    if (!c) { await DB.set('conversas', 'av' + tel, { nome, tel, status: 'equipe', naoLidas: 0, ultimaEm: em, msgs: [] }, false); c = { id: 'av' + tel }; }
+    S.view = 'zap'; S.convSel = c.id; S._rascunho = msg; render();
   } else abrirLink(waLink(tel, msg), `Avisar ${prim(nome)}`, 'Enviar no WhatsApp', msg);
+  toast(`${prim(nome)} marcado como avisado`, 'ok');
 };
 ACT.chamarFila = async el => { fechaSe(); await DB.set('fila', el.dataset.id, { status: 'chamado', chamadoEm: agoraISO() }); toast('Chamado · tolerância de 5 min'); };
 ACT.passarVez = async el => { fechaSe(); await DB.set('fila', el.dataset.id, { status: 'esperando', chamadoEm: null, ordem: Date.now(), passouVez: true }); toast('Foi pro fim da fila'); };
@@ -1756,7 +1754,7 @@ const prim = n => (n || '').trim().split(/\s+/)[0];
 const zLog = (t, tipo = '') => W.log.unshift({ t, tipo, h: hhmm() });
 
 function vZap() {
-  return `${topo('WhatsApp', 'Conversas com clientes pelo número da barbearia · o Breno responde daqui')}${vInbox()}${HR_INTERNO ? `<div class="cols2" style="margin-top:14px">${cardPlanos()}<div class="card hr-int" id="hrInt">${cardLucro()}</div></div>` : ''}`;
+  return `${topo('WhatsApp', 'Todas as conversas da barbearia · o Breno responde tudo daqui')}${vInbox()}${HR_INTERNO ? `<div class="cols2" style="margin-top:14px">${cardPlanos()}<div class="card hr-int" id="hrInt">${cardLucro()}</div></div>` : ''}`;
 }
 function vZapTeste() {
   if (!W.iniciado) { W.iniciado = true; zCliente('Oi, boa tarde'); }
@@ -1815,16 +1813,57 @@ function chatHtml(c) {
       <div class="cv-ht"><b>${esc(c.nome || '')}</b><small>${telBonito(c.tel || '')} · <span class="st ${st[1]}">${st[0]}</span></small></div>
       <div class="cv-ac">${['resolvido', 'bot'].includes(c.status) ? `<button class="btn sm ghost" data-act="convStatus" data-s="equipe">Reabrir</button>` : `<button class="btn sm" data-act="convStatus" data-s="resolvido">${ICO.check}Resolvido</button>`}<button class="btn sm ghost" data-act="convAgendar">${ICO.agenda}Marcar horário</button></div></div>
     <div class="zap-msgs cv-msgs" id="cvMsgs">${ms}</div>
-    <div class="cv-rap">${respRapidas().map(r => `<button class="zbt" data-act="convRapida" data-t="${esc(r)}">${esc(r)}</button>`).join('')}</div>
-    <div class="zap-in"><input id="cvIn" placeholder="Responder como ${esc(prim(travado() ? nomeAtend() : DB.user.nome))}…" autocomplete="off"><button class="zap-env" data-act="convEnviar" aria-label="Enviar">${ICO.r}</button></div>`;
+    ${fichaConv(c)}
+    <div class="cv-sug"><small>${ICO.edit}Sugestões pro Breno (toque pra usar e editar antes de enviar)</small><div>${sugestoes(c).map(r => `<button class="zbt sug" data-act="convRapida" data-t="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>
+    <div class="zap-in"><textarea id="cvIn" rows="1" placeholder="Responder como ${esc(prim(travado() ? nomeAtend() : DB.user.nome))}…"></textarea><button class="zap-env" data-act="convEnviar" aria-label="Enviar">${ICO.r}</button></div>`;
 }
+// ---- Sugestões de resposta: o sistema escreve, o Breno confere e envia. Nada sai sozinho.
+function livresHoje(bid, dur = 30) {
+  const d = hoje(), set = new Set();
+  S.ags.filter(a => a.data === d && a.barbeiroId === bid && OCUPA.includes(a.status)).forEach(a => celulas(S.bar, a.hora, a.duracao).forEach(h => set.add(h)));
+  ausDe(bid, d).forEach(x => celulasAus(x).forEach(h => set.add(h)));
+  return horariosLivres(S.bar, d, dur, set, { antecedenciaMin: 20 });
+}
+function clienteDaConv(c) { const t = telLimpo(c.tel || ''); return S.clientes.find(x => t && telLimpo(x.tel) === t); }
+function sugestoes(c) {
+  const ult = [...(c.msgs || [])].reverse().find(m => m.de === 'cli'), t = norm(ult?.t || ''), cl = clienteDaConv(c), nome = prim(cl?.nome || c.nome || '');
+  const oi = (() => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; })() + (nome ? `, ${nome}` : '') + '!';
+  const out = [];
+  if (/preco|valor|quanto|tabela|custa/.test(t)) out.push(`${oi} Nossos valores:\n${ativosS().map(s => `✂️ ${s.nome}: ${brl(s.preco)}`).join('\n')}`);
+  if (/horario|hoje|amanha|marcar|agendar|agenda|vaga|tem como|encaixe/.test(t)) {
+    const hs = ativosB().map(b => { const l = livresHoje(b.id).slice(0, 3); return l.length ? `${curto(b.nome)}: ${l.join(', ')}` : `${curto(b.nome)}: lotado hoje`; });
+    out.push(`${oi} Hoje ainda tenho:\n${hs.join('\n')}\nQual fica melhor pra você?`);
+  }
+  if (/fila|demora|espera|agora|tem gente|ta cheio|movimento/.test(t)) {
+    const P = planoBalcao(); out.push(`${oi} Agora: ${Object.values(P.barb).map(pb => { const x = Math.max(pb.livre, P.agora); return `${curto(pb.b.nome)} ${x - P.agora <= 10 ? 'tá livre' : 'fica livre ~' + toHM(x)}`; }).join(' · ')}. Quer que eu te coloque na fila? Te aviso quando estiver perto da sua vez 💈`);
+  }
+  if (/perfume|lattafa|asad|khamrah|arabe|fragrancia|cheiro/.test(t)) {
+    const ps = S.produtos.filter(p => catDe(p) === 'Perfumes' && (p.estoque ?? 0) > 0);
+    out.push(ps.length ? `${oi} Temos estes perfumes árabes 🔥\n${ps.map(p => `• ${p.nome}: ${brl(p.preco)}`).join('\n')}\nQuer que eu separe algum?` : `${oi} Os perfumes acabaram, chegam em breve! Te aviso 😉`);
+  }
+  if (/endereco|onde fica|localiza|abre|fecha|domingo|feriado|funciona/.test(t)) { const h = horarioDoDia(S.bar, hoje()); out.push(`${oi} Funcionamos de segunda a sábado, das ${HORARIO_PADRAO?.ini || '09:00'} às ${HORARIO_PADRAO?.fim || '19:00'}${h.aberto ? ` (hoje até ${h.fim})` : ''}. 📍 ${S.bar.endereco || S.bar.cidade || ''}`); }
+  if (/torto|ruim|reclam|errado|nao gostei|estragou|arrumar/.test(t)) { const l = livresHoje(ativosB()[0]?.id)[0]; out.push(`${oi} Poxa, me desculpa por isso 🙏 Pode passar aqui${l ? ` hoje às ${l}` : ' amanhã'} que a gente arruma pra você, sem custo nenhum.`); }
+  if (/sobrancelha|luzes|desenho|pigment|platinad/.test(t) && !out.length) out.push(`${oi} Fazemos sim! ${ativosS().filter(s => /sobrancelha|pigment|platin/i.test(s.nome)).map(s => `${s.nome} ${brl(s.preco)}`).join(' · ')}. Quer marcar?`);
+  if (/obrigad|valeu|vlw|tmj|beleza|blz|ok|show|tô indo|to indo/.test(t)) out.push(`Nós que agradecemos${nome ? `, ${nome}` : ''}! Te esperamos 💈`);
+  if (!out.length) out.push(`${oi} Como posso te ajudar? 💈`);
+  out.push('Já te respondo, só um minuto 🙏');
+  if (/horario|marcar|agendar|vaga/.test(t)) out.push(`Se preferir, marca direto por aqui: ${linkOnline()}`);
+  return out.slice(0, 4);
+}
+function fichaConv(c) {
+  const cl = clienteDaConv(c), meta = cfgFid().meta;
+  if (!cl) return `<div class="cv-ficha nova">${ICO.users}<span><b>Contato novo</b><small>Nome no WhatsApp: ${esc(c.nome || telBonito(c.tel))}</small></span><button class="btn sm" data-act="convSalvarCli">${ICO.plus}Salvar cliente</button></div>`;
+  const prox = S.ags.filter(a => a.clienteId === cl.id && a.data >= hoje() && ['confirmado', 'pendente'].includes(a.status)).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))[0];
+  return `<div class="cv-ficha">${ICO.users}<span><b>${esc(cl.nome)}</b><small>${cl.visitas || 0} visitas · ${cl.selos || 0}/${meta} selos${prox ? ` · <b class="ok">marcado ${prox.data === hoje() ? 'hoje' : dataCurta(prox.data)} ${prox.hora} com ${esc(curto(barb(prox.barbeiroId).nome))}</b>` : ''}${cl.ultimaVisita ? ` · última vez ${dataCurta(cl.ultimaVisita)}` : ''}</small></span></div>`;
+}
+ACT.convSalvarCli = async () => { const c = S.conversas.find(x => x.id === S.convSel); if (!c) return; await DB.add('clientes', { nome: c.nome || 'Cliente', tel: telLimpo(c.tel), visitas: 0, totalGasto: 0, selos: 0, criadoEm: hoje(), origem: 'whatsapp' }); toast(`${c.nome || 'Cliente'} salvo nos clientes`, 'ok'); setTimeout(render, 300); };
 function respRapidas() {
   const livres = []; const P = planoBalcao();
   for (const id in P.barb) { const pb = P.barb[id]; livres.push(`${curto(pb.b.nome)} ${Math.max(pb.livre, P.agora) - P.agora <= 10 ? 'tá livre agora' : 'fica livre ~' + toHM(Math.max(pb.livre, P.agora))}`); }
   return ['Bom dia! Como posso ajudar? 💈', 'Já te respondo, só um minuto 🙏', `Hoje: ${livres.join(' · ')}`, 'Pode vir agora, a cadeira tá livre 💈', `Valores: ${ativosS().slice(0, 3).map(s => `${s.nome} ${brl(s.preco)}`).join(' · ')}`, `📍 ${S.bar.endereco || S.bar.cidade || ''} · link pra marcar: ${linkOnline()}`, 'Obrigado pela preferência! 🙌'];
 }
 ACT.convAgendar = () => { const c = S.conversas.find(x => x.id === S.convSel); if (!c) return; formAg(null, {}); if (F) { F.nome = c.nome || ''; F.tel = c.tel || ''; if ($('#fNome')) $('#fNome').value = F.nome; if ($('#fTel')) $('#fTel').value = telBonito(F.tel); } };
-function pintaChat() { const m = $('#cvMsgs'); if (m) m.scrollTop = m.scrollHeight; }
+function pintaChat() { const m = $('#cvMsgs'); if (m) m.scrollTop = m.scrollHeight; if (S._rascunho && $('#cvIn')) { const i = $('#cvIn'); i.value = S._rascunho; S._rascunho = null; i.style.height = Math.min(140, i.scrollHeight) + 'px'; i.focus(); } }
 function atualizaZap() {
   if (S.view === 'zap' && (S.zapAba || 'conversas') === 'conversas' && !sheetAberto()) {
     const inp = $('#cvIn'), v = inp?.value, foc = document.activeElement === inp; render();
@@ -1849,7 +1888,7 @@ ACT.abrirConv = async el => { S.convSel = el.dataset.id; const c = S.conversas.f
 ACT.fecharConv = () => { S.convSel = null; render(); };
 ACT.irConv = el => { S.view = 'zap'; S.zapAba = 'conversas'; ACT.abrirConv(el); };
 ACT.convStatus = async el => { const c = S.conversas.find(x => x.id === S.convSel); if (!c) return; await DB.set('conversas', c.id, { status: el.dataset.s, naoLidas: 0, motivo: el.dataset.s === 'humano' ? c.motivo : '' }); toast(el.dataset.s === 'resolvido' ? 'Conversa resolvida' : 'Conversa reaberta', 'ok'); };
-ACT.convRapida = el => { const i = $('#cvIn'); i.value = el.dataset.t; i.focus(); };
+ACT.convRapida = el => { const i = $('#cvIn'); i.value = el.dataset.t; i.style.height = 'auto'; i.style.height = Math.min(140, i.scrollHeight) + 'px'; i.focus(); };
 ACT.convEnviar = async () => {
   const i = $('#cvIn'), t = i?.value.trim(); if (!t) return; const c = S.conversas.find(x => x.id === S.convSel); if (!c) return;
   i.value = ''; const em = new Date().toISOString(), por = prim(travado() ? nomeAtend() : DB.user.nome);
@@ -1858,7 +1897,8 @@ ACT.convEnviar = async () => {
   if (zapGrava()) setTimeout(async () => { const c2 = S.conversas.find(x => x.id === c.id); if (!c2) return; const em2 = new Date().toISOString();
     await DB.set('conversas', c.id, { msgs: [...(c2.msgs || []), { de: 'cli', t: 'Beleza, obrigado! 👍', em: em2 }], ultimaEm: em2, ...(S.convSel === c.id ? {} : { status: 'novo', naoLidas: (c2.naoLidas || 0) + 1 }) }); }, 4000);
 };
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cvIn') { e.preventDefault(); ACT.convEnviar(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'cvIn') { e.preventDefault(); ACT.convEnviar(); } });
+document.addEventListener('input', e => { if (e.target.id === 'cvIn') { e.target.style.height = 'auto'; e.target.style.height = Math.min(140, e.target.scrollHeight) + 'px'; } });
 // o teste da assistente também cai nas Conversas quando ela chama o Breno
 async function zHandoff() {
   const em = new Date().toISOString(), id = 'teste';
@@ -1874,13 +1914,13 @@ const CUSTOS = [
   ['Banco de dados e login Gmail (Firebase, plano grátis)', 0],
   ['Servidor do WhatsApp (Cloudflare Workers)', 0],
   ['Respostas do Breno aos clientes (API oficial)', 0],
-  ['Avisos automáticos: lembrete e "tá terminando" (~300/mês)', 11],
+  ['Mensagens que o Breno começa (ex.: "tá terminando"), ~R$ 0,04 cada', 11],
   ['Chip/número do WhatsApp (recarga, se for número novo)', 15],
 ];
 function cardPlanos() {
   return `<div class="card planos"><h3>Quanto custa pra barbearia</h3>
     <div class="plano"><div><b>Sistema</b><small>Balcão com fila, agenda, caixa, clientes, fidelidade, catálogo de perfumes e freezer, equipe e comissões, relatórios, agendamento online, login pelo Gmail</small></div><span>${brl(PLANOS.sistema)}<i>/mês</i></span></div>
-    <div class="plano dest"><div><b>Sistema + WhatsApp integrado</b><small>Tudo do Sistema + conversas do WhatsApp dentro do sistema, avisos automáticos (lembrete, "tá terminando", recibo) e aviso pro Breno a cada mensagem</small></div><span>${brl(PLANOS.completo)}<i>/mês</i></span></div>
+    <div class="plano dest"><div><b>Sistema + WhatsApp integrado</b><small>Tudo do Sistema + todas as conversas do WhatsApp dentro do sistema, aviso a cada mensagem nova, ficha do cliente na conversa e respostas prontas pro Breno enviar</small></div><span>${brl(PLANOS.completo)}<i>/mês</i></span></div>
     <div class="plano imp"><div><b>Implantação</b><small>Uma vez só: passar as planilhas pro sistema, cadastrar serviços, produtos e equipe, ligar o WhatsApp e treinar o Breno e o Hugo</small></div><span>${brl(PLANOS.implantacao)}</span></div>
     <small class="muted">Suporte técnico pessoal com a HR Smart (WhatsApp e visita quando precisar), atualizações inclusas. Sem fidelidade.</small></div>`;
 }
