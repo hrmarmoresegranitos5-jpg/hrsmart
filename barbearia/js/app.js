@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=27';
+import { DB, CONFIGURADO } from './db.js?v=28';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=27';
+} from './core.js?v=28';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -80,7 +80,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=27'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=28'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -220,9 +220,10 @@ function render() {
   $('#fab').hidden = !['agenda', 'clientes', 'balcao'].includes(S.view);
   if (S.view === 'agenda') posAgenda(); else $('#view').scrollTop = scrollY;
   if (S.view === 'relatorios') carregarRel();
+  if (S.view === 'clientes' && S.cliTab === 'ano') carregarAno();
   if (S.view === 'zap') { pintaZap(); pintaChat(); }
 }
-ACT.ir = el => { S.view = el.dataset.v; if (S.view === 'agenda' || S.view === 'caixa') garantirJanela(S.view === 'agenda' ? S.dia : S.caixaDia); render(); $('#view').scrollTop = 0; };
+ACT.ir = el => { S.view = el.dataset.v; if (S.view === 'caixa') S.caixaDia = hoje(); if (S.view === 'agenda' || S.view === 'caixa') garantirJanela(S.view === 'agenda' ? S.dia : S.caixaDia); render(); $('#view').scrollTop = 0; };
 
 function topo(titulo, sub = '', direita = '') {
   return `<header class="vhead"><div><h1>${titulo}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="vhead-r">${direita}</div></header>`;
@@ -642,8 +643,9 @@ ACT.fecharComanda = async el => {
 ACT.fecharDepois = () => { setTimeout(fecharSheet, 300); return 'nav'; };
 
 // ======================================================= CAIXA
+const diaPago = a => { const e = a.pagamento?.em; if (!e) return a.data; const t = new Date(e); return isNaN(t) ? a.data : ymd(t); };
 function movCaixa(d) {
-  const at = S.ags.filter(a => a.data === d && a.status === 'concluido' && a.pagamento).map(a => ({ tipo: 'at', hora: a.hora, nome: a.clienteNome, det: (a.servicos || []).map(s => s.nome).join(' + ') + ((a.pagamento.produtos || []).length ? ' + produtos' : ''), forma: a.pagamento.forma, valor: a.pagamento.total, id: a.id, barbeiroId: a.barbeiroId, comissao: a.pagamento.comissao || 0, prodTot: (a.pagamento.produtos || []).reduce((s, p) => s + p.preco * p.qtd, 0) }));
+  const at = S.ags.filter(a => a.status === 'concluido' && a.pagamento && diaPago(a) === d).map(a => ({ tipo: 'at', hora: a.hora, nome: a.clienteNome, det: (a.servicos || []).map(s => s.nome).join(' + ') + ((a.pagamento.produtos || []).length ? ' + produtos' : ''), forma: a.pagamento.forma, valor: a.pagamento.total, id: a.id, barbeiroId: a.barbeiroId, comissao: a.pagamento.comissao || 0, prodTot: (a.pagamento.produtos || []).reduce((s, p) => s + p.preco * p.qtd, 0) }));
   const vd = S.vendas.filter(v => v.data === d).map(v => ({ tipo: 'vd', hora: v.hora || '', nome: 'Venda de produto', det: (v.itens || []).map(i => `${i.qtd}× ${i.nome}`).join(', '), forma: v.forma, valor: v.total, id: v.id, prodTot: v.total }));
   const dp = S.despesas.filter(x => x.data === d).map(x => ({ tipo: 'dp', hora: '', nome: x.desc, det: x.categoria, forma: x.forma || '', valor: -x.valor, id: x.id }));
   return [...at, ...vd, ...dp].sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
@@ -675,7 +677,7 @@ function vCaixa() {
 }
 // Quadro igual à planilha deles: por barbeiro, quantos cortes, o que fez, total, parte do barbeiro e da barbearia
 function quadroBarbeiros(d) {
-  const ags = S.ags.filter(a => a.data === d && a.status === 'concluido' && a.pagamento);
+  const ags = S.ags.filter(a => a.status === 'concluido' && a.pagamento && diaPago(a) === d);
   const bs = [...ativosB(), ...S.barbeiros.filter(b => !ativosB().includes(b) && ags.some(a => a.barbeiroId === b.id))];
   const linhas = bs.map(b => {
     const x = ags.filter(a => a.barbeiroId === b.id), serv = x.reduce((t, a) => t + Math.max(0, (a.pagamento.servicosTotal ?? a.valor ?? 0) - (a.pagamento.desconto || 0)), 0);
@@ -783,21 +785,63 @@ function vClientes() {
   else if (S.cliTab === 'fieis') arr = arr.sort((a, b) => (b.visitas || 0) - (a.visitas || 0)).slice(0, 30);
   else arr.sort((a, b) => a.nome.localeCompare(b.nome));
   if (q) arr = arr.filter(c => c.nome.toLowerCase().includes(q) || String(c.tel || '').includes(q.replace(/\D/g, '') || '§'));
-  const tabs = [['todos', `Todos ${S.clientes.length}`], ['sumidos', `Sumidos ${sumidos.length}`], ['aniv', `Aniversariantes ${aniv.length}`], ['fieis', 'Mais fiéis']];
+  const tabs = [['todos', `Todos ${S.clientes.length}`], ['ano', `🏆 Cliente do ano`], ['sumidos', `Sumidos ${sumidos.length}`], ['aniv', `Aniversariantes ${aniv.length}`], ['fieis', 'Mais fiéis']];
   return `${topo('Clientes', `${S.clientes.length} cadastrados`, `<button class="btn primary sm hide-m" data-act="novoCli">${ICO.plus}Cliente</button>`)}
   <label class="busca">${ICO.search}<input data-in="cliBusca" placeholder="Buscar por nome ou telefone" value="${esc(S.cliBusca)}"></label>
   <div class="chips">${tabs.map(([k, n]) => `<button class="chip ${S.cliTab === k ? 'on' : ''}" data-act="cliTab" data-t="${k}">${n}</button>`).join('')}</div>
   ${S.cliTab === 'sumidos' ? '<p class="dica">Clientes que não aparecem há mais de 30 dias. Mande uma mensagem chamando de volta 👇</p>' : ''}
-  <div class="clis" id="cliLista">${arr.map(c => {
+  ${S.cliTab === 'ano' ? `<div id="anoBox"><div class="vazio"><div class="spin"></div><span>Calculando o ranking do ano…</span></div></div>` : `<div class="clis" id="cliLista">${arr.map(c => {
     const dias = c.ultimaVisita ? diasEntre(c.ultimaVisita, H) : null;
     const sub = S.cliTab === 'aniv' ? `🎂 ${dataCurta(c.nasc)}` : dias == null ? 'Ainda não veio' : dias === 0 ? 'Veio hoje' : `Última vez há ${dias} dia${dias > 1 ? 's' : ''}`;
     const msg = S.cliTab === 'aniv' ? `Feliz aniversário, ${c.nome.split(' ')[0]}! 🎉 A ${S.bar.nome} te deseja tudo de bom! Quando quiser dar aquele trato no visual, é só agendar: ${linkOnline()}` : `E aí, ${c.nome.split(' ')[0]}! Tá sumido 😄 Bora dar um trato no visual? Agenda aqui rapidinho: ${linkOnline()}`;
     return `<div class="cli"><button class="cli-m" data-act="perfil" data-id="${c.id}"><div class="avatar">${iniciais(c.nome)}</div><div><b>${esc(c.nome)}</b><small>${sub} · ${c.visitas || 0} visitas</small>
       ${S.bar.fidelidade?.ativo ? `<span class="selos">${Array.from({ length: meta }, (_, i) => `<i class="${i < (c.selos || 0) ? 'on' : ''}"></i>`).join('')}</span>` : ''}</div></button>
       ${c.tel && (S.cliTab === 'sumidos' || S.cliTab === 'aniv') ? `<a class="ib wa" target="_blank" rel="noopener" href="${waLink(c.tel, msg)}" aria-label="WhatsApp">${ICO.wa}</a>` : ''}</div>`;
-  }).join('') || `<div class="vazio">${ICO.clientes}<b>Nenhum cliente aqui</b></div>`}</div>`;
+  }).join('') || `<div class="vazio">${ICO.clientes}<b>Nenhum cliente aqui</b></div>`}</div>`}`;
 }
 IN.cliBusca = el => { S.cliBusca = el.value; const pos = el.selectionStart; render(); const i = $('[data-in="cliBusca"]'); i.focus(); i.setSelectionRange(pos, pos); };
+// ======================================================= CLIENTE DO ANO
+function cfgAno() { const c = S.bar.clienteAno || {}; return { ativo: c.ativo !== false, criterio: c.criterio || 'visitas', premios: c.premios || ['Perfume árabe à escolha', 'Corte + barba grátis', 'Corte grátis'], entrega: c.entrega || `${hoje().slice(0, 4)}-12-31` }; }
+async function rankingAno(ano) {
+  const ags = await DB.query('agendamentos', { campo: 'data', de: `${ano}-01-01`, ate: `${ano}-12-31` });
+  const r = {};
+  ags.filter(a => a.status === 'concluido' && a.pagamento).forEach(a => {
+    const c = cli(a.clienteId) || S.clientes.find(x => norm(x.nome) === norm(a.clienteNome || '')); if (!c) return;
+    const o = r[c.id] = r[c.id] || { c, n: 0, g: 0, ult: '' }; o.n++; o.g += a.pagamento.total || 0; if (a.data > o.ult) o.ult = a.data;
+  });
+  const crit = cfgAno().criterio;
+  return Object.values(r).sort((a, b) => crit === 'gasto' ? b.g - a.g || b.n - a.n : b.n - a.n || b.g - a.g);
+}
+async function carregarAno() {
+  const box = $('#anoBox'); if (!box) return;
+  const ano = hoje().slice(0, 4), f = cfgAno(), tk = (S._anoTk = Math.random());
+  const rk = await rankingAno(ano); if (tk !== S._anoTk || !$('#anoBox')) return;
+  const falta = diasEntre(hoje(), f.entrega), med = ['🥇', '🥈', '🥉'], unid = x => f.criterio === 'gasto' ? brl(x.g) : `${x.n} ${x.n === 1 ? 'visita' : 'visitas'}`;
+  const top = rk.slice(0, 3), msg = (x, i) => `Parabéns, ${prim(x.c.nome)}! 🏆 Você é o ${i + 1}º Cliente do Ano ${ano} da ${S.bar.nome}, com ${x.n} visitas! Seu prêmio: ${f.premios[i] || f.premios[0]}. Passa aqui pra buscar 💈`;
+  $('#anoBox').innerHTML = `
+    <div class="ano-top"><div><small>Cliente do ano ${ano}</small><b>${f.criterio === 'gasto' ? 'Quem mais gastou' : 'Quem mais veio'} na barbearia</b><span>${falta > 0 ? `Resultado em ${dataCurta(f.entrega)} · faltam ${falta} dias` : falta === 0 ? '<b class="ok">É hoje a premiação!</b>' : 'Premiação encerrada'}</span></div>${dono() ? `<button class="btn sm" data-act="cfgAno">${ICO.edit}Configurar</button>` : ''}</div>
+    ${top.length ? `<div class="podio">${[1, 0, 2].filter(i => top[i]).map(i => `<div class="pd p${i + 1}"><span class="md">${med[i]}</span><div class="avatar">${iniciais(top[i].c.nome)}</div><b>${esc(top[i].c.nome)}</b><small>${unid(top[i])}</small><div class="pd-pr">${ICO.gift}${esc(f.premios[i] || '')}</div>
+      ${top[i].c.tel ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${waLink(top[i].c.tel, msg(top[i], i))}">${ICO.wa}Avisar</a>` : ''}<div class="pd-base">${i + 1}º</div></div>`).join('')}</div>` : '<div class="vazio">Ainda não tem atendimentos este ano.</div>'}
+    ${rk.length > 3 ? `<h3 class="sec">Ranking</h3><div class="lst rank">${rk.slice(3, 20).map((x, j) => `<button class="lst-i" data-act="perfil" data-id="${x.c.id}"><span class="rk-n">${j + 4}º</span><span><b>${esc(x.c.nome)}</b><small>${x.n} visitas · ${brl(x.g)} · última ${dataCurta(x.ult)}</small></span><b>${unid(x)}</b></button>`).join('')}</div>` : ''}
+    <p class="muted">Conta só os atendimentos pagos de ${ano}. ${rk[0] && rk[1] ? `Pra passar o 1º lugar, ${esc(prim(rk[1].c.nome))} precisa de mais ${f.criterio === 'gasto' ? brl(rk[0].g - rk[1].g + 1) : (rk[0].n - rk[1].n + 1) + ' visita(s)'}.` : ''}</p>`;
+}
+let CA = null;
+ACT.cfgAno = () => {
+  CA = JSON.parse(JSON.stringify(cfgAno()));
+  const sug = ['Perfume árabe à escolha', 'Corte + barba grátis', 'Corte grátis', '1 mês de cortes grátis', 'Kit barba (óleo + pomada)', 'Pigmentação grátis'];
+  const campo = i => `<label class="fld"><span>${['🥇 Prêmio do 1º lugar', '🥈 Prêmio do 2º lugar', '🥉 Prêmio do 3º lugar'][i]}</span><input data-in="caPr" data-i="${i}" value="${esc(CA.premios[i] || '')}" placeholder="${i ? 'Opcional' : 'Ex.: Perfume árabe à escolha'}"></label>
+    <div class="chips wrap">${sug.map(t => `<button class="chip" data-act="caSug" data-i="${i}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+  sheet(`${sh('Cliente do ano', 'Quem mais vier no ano ganha um prêmio no fim do ano')}<div class="frm">
+    <div class="fld"><span>Como escolher o vencedor?</span><div class="seg"><button class="${CA.criterio === 'visitas' ? 'on' : ''}" data-act="caCrit" data-c="visitas">Quem mais veio</button><button class="${CA.criterio === 'gasto' ? 'on' : ''}" data-act="caCrit" data-c="gasto">Quem mais gastou</button></div></div>
+    ${campo(0)}${campo(1)}${campo(2)}
+    <label class="fld"><span>Dia da premiação</span><input type="date" data-in="caData" value="${CA.entrega}"></label>
+  </div><div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarAno">${ICO.check}Salvar</button></div>`);
+};
+ACT.caCrit = el => { CA.criterio = el.dataset.c; $$('[data-act=caCrit]').forEach(b => b.classList.toggle('on', b === el)); };
+ACT.caSug = el => { const i = +el.dataset.i; CA.premios[i] = el.dataset.t; const inp = $(`[data-in=caPr][data-i="${i}"]`); if (inp) inp.value = el.dataset.t; };
+IN.caPr = el => { CA.premios[+el.dataset.i] = el.value; };
+IN.caData = el => { CA.entrega = el.value; };
+ACT.salvarAno = async () => { if (!CA.premios[0]?.trim()) return toast('Escolha o prêmio do 1º lugar', 'erro'); await DB.saveBar({ clienteAno: { ...CA, premios: CA.premios.map(x => (x || '').trim()) } }); fecharSheet(); toast('Cliente do ano salvo', 'ok'); render(); };
 ACT.cliTab = el => { S.cliTab = el.dataset.t; render(); };
 ACT.novoCli = () => formCliente();
 ACT.perfil = async el => {

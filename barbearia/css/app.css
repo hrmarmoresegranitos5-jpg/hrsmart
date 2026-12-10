@@ -773,3 +773,18 @@ i.ok, i.neg, i.amb { font-style: normal; font-weight: 600; } i.amb { color: var(
   .cxb-det div b:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (max-width: 700px) { .tb.cxb tr > :nth-child(6):not([colspan]) { display: none; } .tb.cxb { width: 100%; } }
+/* ---------- cliente do ano ---------- */
+.ano-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px; border-radius: var(--r); background: radial-gradient(120% 120% at 0 0, rgba(201,163,91,.25), transparent 60%), var(--card); border: 1px solid rgba(201,163,91,.4); margin-bottom: 16px; }
+.ano-top small { color: var(--gold); font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase; font-weight: 700; }
+.ano-top b { display: block; font: 700 20px var(--serif); margin: 2px 0; } .ano-top span { color: var(--tx2); font-size: 13.5px; }
+.podio { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 10px; align-items: end; margin-bottom: 14px; }
+.pd { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 14px 8px 0; border-radius: 16px 16px 0 0; background: var(--card); border: 1px solid var(--line); position: relative; }
+.pd .md { font-size: 30px; line-height: 1; } .pd .avatar { width: 52px; height: 52px; font-size: 18px; }
+.pd.p1 { border-color: var(--gold); background: linear-gradient(180deg, rgba(201,163,91,.2), var(--card) 70%); } .pd.p1 .avatar { width: 64px; height: 64px; border: 2px solid var(--gold); }
+.pd b { font-size: 14.5px; line-height: 1.2; } .pd small { color: var(--tx2); font-size: 12.5px; }
+.pd-pr { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--gold2, var(--gold)); padding: 4px 8px; border-radius: 8px; background: var(--gold-bg); margin: 4px 0; } .pd-pr svg { width: 14px; height: 14px; flex: none; }
+.pd .btn { margin-bottom: 6px; }
+.pd-base { align-self: stretch; margin: 6px -8px 0; padding: 8px 0; font: 700 18px var(--serif); color: var(--tx2); background: var(--bg2); border-top: 1px solid var(--line); }
+.pd.p1 .pd-base { padding: 18px 0; color: var(--gold); } .pd.p2 .pd-base { padding: 11px 0; }
+.rank .rk-n { width: 36px; font-weight: 700; color: var(--tx3); flex: none; }
+@media (max-width: 520px) { .podio { gap: 6px; } .pd b { font-size: 12.5px; } .pd-pr { font-size: 11px; } .pd .avatar { width: 42px; height: 42px; } .pd.p1 .avatar { width: 52px; height: 52px; } }
