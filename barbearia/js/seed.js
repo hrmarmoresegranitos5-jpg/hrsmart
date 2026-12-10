@@ -1,6 +1,6 @@
 // Dados de exemplo do modo demonstração (só roda quando o Firebase ainda não foi configurado)
-import { DB } from './db.js?v=29';
-import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO } from './core.js?v=29';
+import { DB } from './db.js?v=30';
+import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=30';
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -64,7 +64,8 @@ export async function seedDemo() {
   const formas = ['pix', 'pix', 'pix', 'dinheiro', 'dinheiro', 'debito', 'credito'];
   const H = hoje(), agora = new Date().getHours() * 60 + new Date().getMinutes();
   const ags = [], usadosDia = {};
-  for (let k = -32; k <= 4; k++) {
+  const iniMesAnt = (() => { const d = parseYmd(H); d.setDate(1); d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`; })();
+  for (let k = -diasEntre(iniMesAnt, H); k <= 4; k++) {
     const d = addDays(H, k), h = horarioDoDia(bar, d);
     if (!h.aberto) continue;
     for (const b of barbeiros) {
@@ -159,13 +160,43 @@ export async function seedDemo() {
     msgs: ms.map(([de, t, m, auto]) => ({ de: de === 'c' ? 'cli' : de === 'e' ? 'eq' : 'auto', t, em: mins(m), ...(de === 'e' ? { por: 'Breno' } : {}), ...(auto ? { auto } : {}) })) } }));
 
   // Vendas avulsas e despesas
-  for (let k = -30; k <= 0; k += 3) ops.push({ op: 'set', col: 'vendas', id: 'v' + k, data: { data: addDays(H, k), hora: '16:10', itens: [{ id: 'p2', nome: 'Óleo para barba', preco: 30, custo: 15, qtd: 1 }], total: 30, forma: 'pix' } });
-  for (let k = -30; k <= 0; k++) { const pr = [['p11', 2], ['p12', 3], ['p10', 2]][(k + 30) % 3]; const it = produtos.find(x => x.id === pr[0]); ops.push({ op: 'set', col: 'vendas', id: 'vb' + k, data: { data: addDays(H, k), hora: '15:4' + ((k + 30) % 10), itens: [{ id: it.id, nome: it.nome, preco: it.preco, custo: it.custo, qtd: pr[1] }], total: it.preco * pr[1], forma: k % 2 ? 'dinheiro' : 'pix' } }); }
+  for (let k = -diasEntre(iniMesAnt, H); k <= 0; k += 3) ops.push({ op: 'set', col: 'vendas', id: 'v' + k, data: { data: addDays(H, k), hora: '16:10', itens: [{ id: 'p2', nome: 'Óleo para barba', preco: 30, custo: 15, qtd: 1 }], total: 30, forma: 'pix' } });
+  for (let k = -diasEntre(iniMesAnt, H); k <= 0; k++) { const pr = [['p11', 2], ['p12', 3], ['p10', 2]][((k % 3) + 3) % 3]; const it = produtos.find(x => x.id === pr[0]); ops.push({ op: 'set', col: 'vendas', id: 'vb' + k, data: { data: addDays(H, k), hora: '15:4' + (((k % 10) + 10) % 10), itens: [{ id: it.id, nome: it.nome, preco: it.preco, custo: it.custo, qtd: pr[1] }], total: it.preco * pr[1], forma: k % 2 ? 'dinheiro' : 'pix' } }); }
   [[-27, 'p6'], [-22, 'p5'], [-18, 'p7'], [-12, 'p6'], [-9, 'p8'], [-5, 'p5'], [-2, 'p6']].forEach(([k, pid], i) => { const pr = produtos.find(x => x.id === pid); ops.push({ op: 'set', col: 'vendas', id: 'vp' + i, data: { data: addDays(H, k), hora: '17:20', itens: [{ id: pr.id, nome: pr.nome, preco: pr.preco, custo: pr.custo, qtd: 1 }], total: pr.preco, forma: i % 2 ? 'credito' : 'pix' } }); });
   await DB.saveBar({ vitrine: produtos.filter(p => p.vitrine).map(p => ({ id: p.id, nome: p.nome, desc: p.desc || '', preco: p.preco, categoria: p.categoria, tem: p.estoque > 0 })) });
   const mes = H.slice(0, 8);
   [['Aluguel', 'Aluguel', 600, '05'], ['Energia', 'Energia', 230, '10'], ['Produtos (lâminas, talco)', 'Produtos', 140, '03'], ['Internet', 'Internet', 100, '08']]
-    .forEach(([desc, cat, valor, dia], i) => ops.push({ op: 'set', col: 'despesas', id: 'd' + i, data: { data: mes + dia, desc, categoria: cat, valor } }));
+    .forEach(([desc, cat, valor, dia], i) => { ops.push({ op: 'set', col: 'despesas', id: 'd' + i, data: { data: mes + dia, desc, categoria: cat, valor } }); ops.push({ op: 'set', col: 'despesas', id: 'da' + i, data: { data: iniMesAnt.slice(0, 8) + dia, desc, categoria: cat, valor: cat === 'Energia' ? 214 : cat === 'Produtos' ? 165 : valor } }); });
 
+
+  // Meses anteriores já fechados (resumos), pra Finanças mostrar 6 meses e o ano com histórico
+  {
+    const base = parseYmd(H); base.setDate(1);
+    const saz = [0.86, 0.9, 0.95, 0.97, 0.98, 1.06, 1.02, 0.97, 0.99, 1.0, 1.03, 1.22]; // jan…dez
+    for (let i = 2; i <= 24; i++) {
+      const d = new Date(base); d.setMonth(d.getMonth() - i);
+      const y = d.getFullYear(), m = d.getMonth(), mes = `${y}-${pad(m + 1)}`;
+      const ent = Math.round(15200 * Math.pow(0.985, i) * saz[m] * (0.94 + R() * 0.12));
+      const prod = Math.round(ent * (0.17 + R() * 0.05)), serv = ent - prod, n = Math.round(serv / (34 + R() * 4));
+      const custo = Math.round(prod * 0.56), sH = Math.round(serv * (0.44 + R() * 0.05)), sC = serv - sH;
+      const eq = Math.round(sC * 0.5 + 1500 + prod * 0.05);
+      const dcat = { Aluguel: 600, Energia: Math.round(190 + R() * 80), Internet: 100, Produtos: Math.round(110 + R() * 90), ...(R() < .3 ? { Manutenção: Math.round(80 + R() * 220) } : {}) };
+      const desp = Object.values(dcat).reduce((t, v) => t + v, 0);
+      const fp = { pix: .46, dinheiro: .24, debito: .12, credito: .18 }, formas = {}; Object.entries(fp).forEach(([k, v]) => formas[k] = Math.round(ent * v));
+      const nd = new Date(y, m + 1, 0).getDate(), dias = Array(31).fill(0), dn = Array(31).fill(0); let pesoT = 0; const pesos = [];
+      for (let j = 1; j <= nd; j++) { const w = new Date(y, m, j).getDay(); const pw = w === 0 ? 0 : w === 6 ? 1.5 : w === 5 ? 1.25 : 1; const v = pw * (0.75 + R() * 0.5); pesos.push(v); pesoT += v; }
+      pesos.forEach((v, j) => { dias[j] = Math.round(ent * v / pesoT); dn[j] = Math.round(n * v / pesoT); });
+      const mix = [['Corte', .42, 30], ['Corte + Barba', .2, 45], ['Barba', .1, 20], ['Platinado', .05, 90], ['Pigmentação', .09, 20], ['Corte infantil', .07, 25], ['Sobrancelha', .07, 10]];
+      const serv_ = Object.fromEntries(mix.map(([nm, f, pr]) => { const q = Math.round(n * f); return [nm, { q, v: q * pr }]; }));
+      const perf = Math.round(prod * 0.55), beb = prod - perf;
+      const prod_ = { 'Lattafa Asad 100 ml': { q: Math.max(1, Math.round(perf / 220 * .45)), v: 0 }, 'Bidaya Blind Ecstasy 100 ml': { q: Math.max(1, Math.round(perf / 199 * .3)), v: 0 }, 'Lattafa Khamrah 100 ml': { q: Math.round(perf / 260 * .25), v: 0 }, 'Cerveja long neck': { q: Math.round(beb * .45 / 8), v: 0 }, 'Refrigerante lata 350 ml': { q: Math.round(beb * .35 / 5), v: 0 }, 'Água mineral 500 ml': { q: Math.round(beb * .2 / 3), v: 0 } };
+      const pp = { 'Lattafa Asad 100 ml': 220, 'Bidaya Blind Ecstasy 100 ml': 199, 'Lattafa Khamrah 100 ml': 260, 'Cerveja long neck': 8, 'Refrigerante lata 350 ml': 5, 'Água mineral 500 ml': 3 };
+      Object.keys(prod_).forEach(k => prod_[k].v = prod_[k].q * pp[k]);
+      const nH = Math.round(n * sH / serv);
+      ops.push({ op: 'set', col: 'folha', id: 'r_' + mes, data: { tipo: 'resumo', mes, n, ent, serv, prod, custo, eq, desp, lucro: ent - eq - desp - custo, formas,
+        barb: { hugo: { nome: 'Hugo Bittencourtt', n: nH, serv: sH, com: 0 }, b2: { nome: 'Cassio Bittencourtt', n: n - nH, serv: sC, com: Math.round(sC * 0.5) } },
+        serv_, prod_, dcat, dias, dn, feitoEm: new Date().toISOString() } });
+    }
+  }
   await DB.batch(ops);
 }
