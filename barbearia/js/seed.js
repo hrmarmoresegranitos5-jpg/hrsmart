@@ -57,7 +57,7 @@ export async function seedDemo() {
   const pesos = ['s1', 's1', 's1', 's3', 's3', 's2', 's1', 's4', 's6', 's7', 's5'];
   const formas = ['pix', 'pix', 'pix', 'dinheiro', 'dinheiro', 'debito', 'credito'];
   const H = hoje(), agora = new Date().getHours() * 60 + new Date().getMinutes();
-  const ags = [];
+  const ags = [], usadosDia = {};
   for (let k = -32; k <= 4; k++) {
     const d = addDays(H, k), h = horarioDoDia(bar, d);
     if (!h.aberto) continue;
@@ -73,7 +73,8 @@ export async function seedDemo() {
         for (let m = ini; m + dur <= fim; m += 30) { let ok = true; for (const c of celulas(bar, toHM(m), dur)) if (ocup.has(c)) ok = false; if (ok) cand.push(toHM(m)); }
         if (!cand.length) break;
         const hora = pick(cand); celulas(bar, hora, dur).forEach(c => ocup.add(c));
-        let cli = pick(clientes); while (sumidos.has(cli.id)) cli = pick(clientes);
+        let cli = pick(clientes), tent = 0; while ((sumidos.has(cli.id) || (usadosDia[d] || new Set()).has(cli.id)) && tent++ < 50) cli = pick(clientes);
+        (usadosDia[d] = usadosDia[d] || new Set()).add(cli.id);
         const valor = lista.reduce((a, x) => a + x.preco, 0);
         let status = 'confirmado';
         const m = toMin(hora);
@@ -95,6 +96,17 @@ export async function seedDemo() {
       }
     }
   }
+  // Hoje: cada barbeiro já está cortando alguém agora (se a barbearia estiver aberta), pra demonstração ficar realista
+  { const hd = horarioDoDia(bar, H);
+    if (hd.aberto && agora >= toMin(hd.ini) && agora < toMin(hd.fim) - 20) for (const b of barbeiros) {
+      if (ags.some(a => a.data === H && a.barbeiroId === b.id && a.status === 'atendendo')) continue;
+      const ini = Math.floor(agora / 30) * 30, dur = ini + 30 - agora >= 10 ? 30 : 60, fim = ini + dur;
+      for (let i = ags.length - 1; i >= 0; i--) { const a = ags[i]; if (a.data === H && a.barbeiroId === b.id && toMin(a.hora) < fim && toMin(a.hora) + a.duracao > ini) ags.splice(i, 1); }
+      const usados = new Set(ags.filter(a => a.data === H).map(a => a.clienteId)); const cli = clientes.find(c => !usados.has(c.id) && !sumidos.has(c.id)) || clientes[1];
+      const sv = servicos.find(x => x.id === (dur === 30 ? 's1' : 's3'));
+      ags.push({ id: 'agora_' + b.id, data: H, hora: toHM(ini), duracao: sv.duracao, barbeiroId: b.id, clienteId: cli.id, clienteNome: cli.nome, clienteTel: cli.tel,
+        servicos: [{ id: sv.id, nome: sv.nome, preco: sv.preco, duracao: sv.duracao }], valor: sv.preco, status: 'atendendo', origem: 'balcao', inicioReal: new Date(Date.now() - (agora - ini) * 6e4).toISOString(), criadoEm: new Date().toISOString() });
+    } }
   [...sumidos].forEach((id, i) => { const c = clientes.find(x => x.id === id); c.visitas = 3 + i * 2; c.totalGasto = c.visitas * 35; c.selos = c.visitas; c.ultimaVisita = addDays(H, -(36 + i * 9)); });
   // Um cliente com corte grátis disponível
   clientes[0].selos = 10;

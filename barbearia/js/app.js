@@ -65,6 +65,8 @@ const largo = () => window.innerWidth >= 900;
 
 // ======================================================= BOOT
 async function boot() {
+  // Demonstração: a cada vez que abre/atualiza a página, os dados de exemplo são refeitos com o horário de agora
+  if (DB.modo === 'demo') { const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('bb_') && !['bb_demo_user', 'bb_cliente'].includes(k)) ks.push(k); } ks.forEach(k => LS.removeItem(k)); }
   try { await DB.init(); } catch (e) { console.error(e); return telaErro('Não foi possível iniciar o Firebase. Confira o arquivo firebase-config.js.'); }
   DB.onAuth(async u => {
     if (!u) return telaLogin();
@@ -91,7 +93,7 @@ function telaLogin() {
       ${DB.modo === 'demo' ? 'Entrar e testar o sistema' : 'Entrar com Google'}
     </button>
     ${DB.modo === 'firebase' ? '<a class="btn ghost full" href="index.html?demo">Ver demonstração com clientes de exemplo</a>' : ''}
-    ${DB.modo === 'demo' ? '<p class="aviso-demo">Versão de teste com dados de exemplo. Pode mexer à vontade: o que você fizer fica só neste aparelho.</p><a class="btn ghost full" href="agendar.html?b=bittencourtt">Ver a página onde o cliente agenda</a>' : ''}
+    ${DB.modo === 'demo' ? '<p class="aviso-demo">Versão de teste com dados de exemplo no horário de agora. Pode mexer à vontade: ao atualizar a página, tudo recomeça.</p><a class="btn ghost full" href="agendar.html?b=bittencourtt">Ver a página onde o cliente agenda</a>' : ''}
   </div>`;
 }
 
@@ -881,7 +883,7 @@ function blocoConta() {
   return `<div class="set">
     ${window._installEvt ? `<button class="set-i" data-act="instalar">${ICO.down}<span><b>Instalar o app</b><small>Ícone na tela inicial, abre como app</small></span>${ICO.r}</button>` : ''}
     ${'Notification' in window && Notification.permission === 'default' ? `<button class="set-i" data-act="notif">${ICO.bell}<span><b>Avisar novos agendamentos</b><small>Notificação quando um cliente marcar pelo link</small></span>${ICO.r}</button>` : ''}
-    ${DB.modo === 'demo' ? `<button class="set-i" data-act="resetDemo">${ICO.trash}<span><b>Recomeçar o teste</b><small>Apaga o que você mexeu e volta com os dados de exemplo</small></span></button>` : ''}
+    ${DB.modo === 'demo' ? `<button class="set-i" data-act="resetDemo">${ICO.trash}<span><b>Recomeçar o teste</b><small>Apaga o que você mexeu. Atualizar a página também recomeça, com os horários de agora</small></span></button>` : ''}
     <button class="set-i" data-act="logout">${ICO.out}<span><b>Sair</b><small>${esc(DB.user.email)}${DB.modo === 'demo' ? ' · modo demonstração' : ''}</small></span></button>
   </div><p class="ver">HR Smart · Barbearia v1.0</p>`;
 }
