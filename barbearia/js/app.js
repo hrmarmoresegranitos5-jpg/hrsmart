@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=19';
+import { DB, CONFIGURADO } from './db.js?v=20';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=19';
+} from './core.js?v=20';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -80,7 +80,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=19'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=20'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -1348,9 +1348,10 @@ function vBalcao() {
   const agInfo = {}; P.ags.forEach(x => { agInfo[x.a.id] = x; });
 
   // ---- coluna de cada barbeiro: agora + ordem de quem vem
-  const colunas = Object.values(P.barb).map(({ b, atual, termina, fora, blocos }) => {
+  const colunas = Object.values(P.barb).map(({ b, atual, termina, fora, blocos, proximo }) => {
     let status;
-    if (atual) status = `<div class="bc-now cut"><button class="bc-now-i" data-act="abrirAg" data-id="${atual.id}"><span class="tagc cut">Cortando</span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + '))} · termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}</small></button><button class="btn primary bc-fim" data-act="comanda" data-id="${atual.id}">${ICO.cash}Terminou · cobrar</button></div>`;
+    const px = proximo && proximo.tipo !== 'aus' ? proximo.ref : null, pxNome = px && prim(px.clienteNome || px.nome), pxAvis = px?.avisadoEm;
+    if (atual) status = `<div class="bc-now cut"><button class="bc-now-i" data-act="abrirAg" data-id="${atual.id}"><span class="tagc cut">Cortando</span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + '))} · termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}</small></button><div class="bc-fim-b">${px ? (pxAvis ? `<span class="bc-avisado">${ICO.check}${esc(pxNome)} avisado às ${toHM(minDeISO(pxAvis))}</span>` : `<button class="btn bc-avisa" data-act="avisarProx" data-b="${b.id}">${ICO.bell}Tá terminando · avisar ${esc(pxNome)}</button>`) : ''}<button class="btn primary bc-fim" data-act="comanda" data-id="${atual.id}">${ICO.cash}Terminou · cobrar</button></div></div>`;
     else if (fora) status = `<div class="bc-now fora"><span class="tagc aus">Fora</span><b>${esc(fora.motivo || 'Saiu')} · volta ${fora.fim}</b><button class="btn sm" data-act="voltou" data-id="${fora.id}">${ICO.check}Já voltou</button></div>`;
     else status = `<div class="bc-now livre"><span class="tagc ok">Livre</span><b>Pode atender agora</b></div>`;
     const prox = blocos.filter(x => !(x.tipo === 'aus' && fora && x.ref.id === fora.id));
@@ -1364,7 +1365,7 @@ function vBalcao() {
         const sit = a.chegouEm ? '<i class="ok">✓ já chegou</i>' : info.esperando ? `<i class="amb">aguardando · ${Math.max(0, tol)} min de tolerância</i>` : '<i class="muted">ainda não chegou</i>';
         return `<div class="bc-row ${primeiro ? 'prim' : ''}">
           <div class="bc-hora"><b>${toHM(x.ini)}</b>${info.atraso ? `<small class="neg">+${info.atraso} min</small>` : ''}</div>
-          <div class="bc-c"><div class="bc-n"><b>${esc(a.clienteNome)}</b><span class="tagc mar">Marcou ${a.hora}</span></div><small>${esc((a.servicos || []).map(s => s.nome).join(' + '))} · ${sit}</small></div>
+          <div class="bc-c"><div class="bc-n"><b>${esc(a.clienteNome)}</b><span class="tagc mar">Marcou ${a.hora}</span>${a.avisadoEm ? `<span class="tagc aqui">Avisado ${toHM(minDeISO(a.avisadoEm))}</span>` : ''}</div><small>${esc((a.servicos || []).map(s => s.nome).join(' + '))} · ${sit}</small></div>
           <div class="bc-a">${!a.chegouEm ? `<button class="btn sm" data-act="chegouAg" data-id="${a.id}">Chegou</button>` : ''}${primeiro ? `<button class="btn sm primary" data-act="iniciar" data-id="${a.id}">${ICO.play}Cortar</button>` : ''}<button class="ib" data-act="abrirAg" data-id="${a.id}" aria-label="Mais">${ICO.r}</button></div></div>`;
       }
       const f = x.ref, fp = filaPos[f.id] || {}, chamado = f.status === 'chamado';
@@ -1372,7 +1373,7 @@ function vBalcao() {
       const msgVez = `${f.nome.split(' ')[0]}, sua vez chegou na ${S.bar.nome}! Pode vir agora 💈`;
       return `<div class="bc-row ${primeiro ? 'prim' : ''} ${chamado ? 'cham' : ''}">
         <div class="bc-hora"><b>${toHM(x.ini)}</b><small>${espera(x.ini - agora)}</small></div>
-        <div class="bc-c"><div class="bc-n"><b>${esc(f.nome)}</b><span class="tagc che">Chegou ${f.chegada || ''} · ${fp.n || ''}º da fila</span>${f.fica === false ? `<span class="tagc volta">Saiu · volta ${f.voltaAs || ''}</span>` : f.fica ? '<span class="tagc aqui">Esperando aqui</span>' : ''}</div><small>${esc((f.servicos || []).map(s => s.nome).join(' + '))}${f.barbeiroId === 'qualquer' ? ' · qualquer barbeiro' : ''}${chamado ? ` · <i class="amb">chamado ${toHM(minDeISO(f.chamadoEm))}</i>` : ''}${fp.alt ? ` · <i class="amb">com ${esc(curto(barb(fp.alt.bid).nome))} sairia ${toHM(fp.alt.t)}</i>` : ''}${fp.foraHora ? ' · <i class="neg">passa do fechamento</i>' : ''}</small></div>
+        <div class="bc-c"><div class="bc-n"><b>${esc(f.nome)}</b><span class="tagc che">Chegou ${f.chegada || ''} · ${fp.n || ''}º da fila</span>${f.avisadoEm ? `<span class="tagc aqui">Avisado ${toHM(minDeISO(f.avisadoEm))}</span>` : f.fica === false ? `<span class="tagc volta">Saiu · volta ${f.voltaAs || ''}</span>` : f.fica ? '<span class="tagc aqui">Esperando aqui</span>' : ''}</div><small>${esc((f.servicos || []).map(s => s.nome).join(' + '))}${f.barbeiroId === 'qualquer' ? ' · qualquer barbeiro' : ''}${chamado ? ` · <i class="amb">chamado ${toHM(minDeISO(f.chamadoEm))}</i>` : ''}${fp.alt ? ` · <i class="amb">com ${esc(curto(barb(fp.alt.bid).nome))} sairia ${toHM(fp.alt.t)}</i>` : ''}${fp.foraHora ? ' · <i class="neg">passa do fechamento</i>' : ''}</small></div>
         <div class="bc-a">${f.tel ? `<a class="ib wa" target="_blank" rel="noopener" href="${waLink(f.tel, x.ini - agora <= 10 ? msgVez : msg)}" aria-label="Avisar no WhatsApp">${ICO.wa}</a>` : ''}${primeiro ? (chamado ? '' : `<button class="btn sm" data-act="chamarFila" data-id="${f.id}">Chamar</button>`) + `<button class="btn sm primary" data-act="iniciarFila" data-id="${f.id}" data-b="${b.id}">${ICO.play}Cortar</button>` : ''}<button class="ib" data-act="menuFila" data-id="${f.id}" aria-label="Mais">${ICO.r}</button></div></div>`;
     }).join('');
     return `<section class="bcol2" style="--c:${b.cor}">
@@ -1476,6 +1477,24 @@ ACT.salvarChegada = async el => {
   if (el.dataset.fica === '0' && K.tel && K.prev) abrirLink(waLink(K.tel, `Oi, ${prim(nome)}! Aqui é da ${S.bar.nome} 💈 Você é o ${K.prev.pos}º a cortar com ${curto(barb(K.prev.bid).nome)}. Sua vez deve ser por volta das *${toHM(K.prev.inicio)}*: pode voltar às *${toHM(K.prev.volta)}*. Se atrasar mais de ${TOLERANCIA} minutos, passamos pro próximo, tá? Te aviso por aqui se mudar.`), 'Mandar o horário pro cliente', 'Enviar no WhatsApp');
 };
 const fechaSe = () => { if (sheetAberto()) fecharSheet(); };
+// "Tá terminando": avisa o próximo daquele barbeiro pra vir logo (pelo WhatsApp da barbearia)
+ACT.avisarProx = async el => {
+  const P = planoBalcao(), pb = P.barb[el.dataset.b], pr = pb?.proximo; if (!pr || pr.tipo === 'aus') return toast('Ninguém na espera desse barbeiro');
+  const x = pr.ref, ehAg = pr.tipo === 'ag', nome = ehAg ? x.clienteNome : x.nome, tel = telLimpo(ehAg ? (x.clienteTel || cli(x.clienteId)?.tel) : x.tel);
+  const min = Math.max(0, (pb.termina ?? P.agora) - P.agora), quando = min <= 3 ? 'agora' : `daqui a uns ${min} min`;
+  const msg = `Oi, ${prim(nome)}! Aqui é da ${S.bar.nome} 💈 O corte aqui tá terminando: sua vez com ${curto(pb.b.nome)} é ${quando}. Já pode vir! Tolerância de ${TOLERANCIA} minutos, tá? 😉`;
+  const em = new Date().toISOString();
+  if (ehAg) await DB.set('agendamentos', x.id, { avisadoEm: em }); else await DB.set('fila', x.id, { status: 'chamado', chamadoEm: em, avisadoEm: em });
+  if (!tel) return toast(`${prim(nome)} está sem WhatsApp: chame pessoalmente`, 'erro');
+  if (zapGrava() || S.bar.zapConectado) { // com o número ligado, a assistente envia sozinha
+    const c = (S.conversas || []).find(v => telLimpo(v.tel) === tel);
+    const m = { de: 'bot', t: msg, em, auto: 'aviso de vez' };
+    if (c) await DB.set('conversas', c.id, { msgs: [...(c.msgs || []), m], ultimaEm: em });
+    else await DB.set('conversas', 'av' + tel, { nome, tel, status: 'bot', naoLidas: 0, ultimaEm: em, msgs: [m] }, false);
+    toast(`${prim(nome)} foi avisado no WhatsApp 📲`, 'ok');
+    if (zapGrava()) setTimeout(async () => { const c2 = (S.conversas || []).find(v => telLimpo(v.tel) === tel); if (!c2) return; const e2 = new Date().toISOString(); await DB.set('conversas', c2.id, { msgs: [...(c2.msgs || []), { de: 'cli', t: 'Beleza, tô indo! 🏃', em: e2 }], ultimaEm: e2 }); }, 5000);
+  } else abrirLink(waLink(tel, msg), `Avisar ${prim(nome)}`, 'Enviar no WhatsApp', msg);
+};
 ACT.chamarFila = async el => { fechaSe(); await DB.set('fila', el.dataset.id, { status: 'chamado', chamadoEm: agoraISO() }); toast('Chamado · tolerância de 5 min'); };
 ACT.passarVez = async el => { fechaSe(); await DB.set('fila', el.dataset.id, { status: 'esperando', chamadoEm: null, ordem: Date.now(), passouVez: true }); toast('Foi pro fim da fila'); };
 ACT.saiuFila = async el => { fechaSe(); await DB.set('fila', el.dataset.id, { status: 'saiu', saiuEm: agoraISO() }); toast('Saiu da fila'); };

@@ -684,3 +684,8 @@ i.ok, i.neg, i.amb { font-style: normal; font-weight: 600; } i.amb { color: var(
 @media (max-width: 699px) { .bres-cx { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); } }
 .so-m { display: none; } @media (max-width: 899px) { .so-m { display: inline; } }
 @media (max-width: 699px) { .bresumo { grid-template-columns: repeat(3, 1fr); } .bresumo > div { padding: 9px 10px; } .bresumo small { font-size: 10px; } .bresumo b { font-size: 15px; } }
+.bc-fim-b { display: flex; gap: 8px; margin: 0 12px 12px; flex-wrap: wrap; }
+.bc-fim-b .bc-fim { margin: 0; flex: 1 1 160px; }
+.bc-avisa { flex: 1 1 200px; justify-content: center; border-color: rgba(224,169,74,.55); color: var(--amber); }
+.bc-avisado { flex: 1 1 200px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13.5px; color: var(--green); background: rgba(79,191,131,.1); border-radius: 12px; padding: 8px; }
+.bc-avisado svg, .bc-avisa svg { width: 16px; height: 16px; }
