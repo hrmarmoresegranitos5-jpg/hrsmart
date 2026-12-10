@@ -11,7 +11,7 @@ async function iniciar() {
   DB.bid = bid;
   if (DB.modo === 'demo' && !(await DB.getBar())) {
     // demonstração: cria os dados de exemplo se ainda não existirem neste aparelho
-    DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Felipe' };
+    DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Bittencourtt' };
     const { seedDemo } = await import('./seed.js'); await seedDemo();
   }
   P.bar = await DB.getBar();

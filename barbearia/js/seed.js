@@ -18,8 +18,8 @@ export async function seedDemo() {
   DB.bid = bid;
 
   const barbeiros = [
-    { id: 'hugo', nome: 'Hugo Felipe', comissao: 0, cor: '#c9a35b', ativo: true, ordem: 1 },
-    { id: 'b2', nome: 'Barbeiro 2', comissao: 50, cor: '#5b8dc9', ativo: true, ordem: 2 },
+    { id: 'hugo', nome: 'Hugo Bittencourtt', comissao: 0, cor: '#c9a35b', ativo: true, ordem: 1 },
+    { id: 'b2', nome: 'Cassio Bittencourtt', comissao: 50, cor: '#5b8dc9', ativo: true, ordem: 2 },
   ];
   const servicos = [
     { id: 's1', nome: 'Corte', preco: 30, duracao: 30, ordem: 1 },
@@ -35,6 +35,7 @@ export async function seedDemo() {
     { id: 'p2', nome: 'Óleo para barba', preco: 30, custo: 15, estoque: 5, minimo: 2 },
     { id: 'p3', nome: 'Minoxidil', preco: 60, custo: 38, estoque: 2, minimo: 3 },
     { id: 'p4', nome: 'Shampoo anticaspa', preco: 28, custo: 14, estoque: 6, minimo: 2 },
+    { id: 'p5', nome: 'Perfume árabe 100 ml', preco: 180, custo: 110, estoque: 6, minimo: 2 },
   ];
   const nomes = ['Bruno César', 'Ricardo Luiz', 'Matheus Alves', 'João Pedro', 'Carlos Henrique', 'Daniel Souza', 'Rafael Lima', 'Lucas Gabriel', 'Felipe Rocha', 'Gustavo Nunes', 'Pedro Henrique', 'Thiago Santos', 'Vinícius Costa', 'André Luiz', 'Igor Matos', 'Diego Ferreira', 'Samuel Oliveira', 'Erick Gomes'];
   const clientes = nomes.map((n, i) => ({

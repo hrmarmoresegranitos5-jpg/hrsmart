@@ -50,7 +50,7 @@ export const DB = {
       }
       return;
     }
-    const u = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Felipe', foto: '' };
+    const u = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Bittencourtt', foto: '' };
     LS.setItem('bb_demo_user', JSON.stringify(u)); this.user = u; this._authCb?.(u);
   },
   async logout() {
