@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=21';
+import { DB, CONFIGURADO } from './db.js?v=22';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=21';
+} from './core.js?v=22';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -80,7 +80,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=21'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=22'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -575,7 +575,7 @@ ACT.comanda = el => {
     <div class="frm">
       <div class="fld"><span>Serviços realizados</span><div class="chips wrap" id="cServ"></div></div>
       ${S.produtos.length ? `<div class="fld"><span>Pegou bebida no freezer ou levou algum produto?</span><div id="cProd" class="prods"></div></div>` : ''}
-      ${C.podeFid ? `<label class="fid-box"><input type="checkbox" data-in="cFid"> ${ICO.gift}<span><b>Corte grátis disponível!</b><small>${esc(c.nome.split(' ')[0])} completou ${meta} cortes. Usar agora?</small></span></label>` : ''}
+      ${C.podeFid ? `<label class="fid-box"><input type="checkbox" data-in="cFid"> ${ICO.gift}<span><b>Prêmio liberado: ${esc(premioNome())}</b><small>${esc(c.nome.split(' ')[0])} completou ${meta} ${fidUnid(meta)}. Usar agora?</small></span></label>` : ''}
       <label class="fld"><span>Desconto (R$)</span><input id="cDesc" data-in="cDesc" inputmode="decimal" placeholder="0,00"></label>
       <div class="fld"><span>Forma de pagamento</span><div class="pays" id="cPay"></div></div>
       <div id="cTroco"></div>
@@ -588,7 +588,7 @@ function calcComanda() {
   const servTot = C.serv.reduce((a, s) => a + (+s.preco || 0), 0);
   const prods = Object.entries(C.prods).filter(([, q]) => q > 0).map(([id, qtd]) => { const p = S.produtos.find(x => x.id === id); return { id, nome: p.nome, preco: +p.preco || 0, custo: +p.custo || 0, qtd }; });
   const prodTot = prods.reduce((a, p) => a + p.preco * p.qtd, 0);
-  const fidDesc = C.fid ? Math.max(0, ...C.serv.map(s => +s.preco || 0)) : 0;
+  const fidDesc = C.fid ? valorPremio(prods) : 0;
   const desconto = Math.min(servTot + prodTot, C.desc + fidDesc);
   const total = Math.max(0, servTot + prodTot - desconto);
   const servLiq = Math.max(0, servTot - desconto);
@@ -607,7 +607,13 @@ ACT.cServ = el => { const s = S.servicos.find(x => x.id === el.dataset.id); cons
 ACT.cQ = el => { const id = el.dataset.id, p = S.produtos.find(x => x.id === id), q = Math.max(0, (C.prods[id] || 0) + +el.dataset.n); if (q > (p?.estoque ?? 0)) return toast(`Só tem ${p?.estoque ?? 0} em estoque`, 'erro'); C.prods[id] = q; pintaComanda(); };
 ACT.cPay = el => { C.forma = el.dataset.f; pintaComanda(); };
 IN.cDesc = el => { C.desc = num(el.value); const r = calcComanda(); $('#cTot').innerHTML = `<b>${brl(r.total)}</b><small>${r.desconto ? 'desc. ' + brl(r.desconto) : 'total'}</small>`; };
-IN.cFid = el => { C.fid = el.checked; pintaComanda(); };
+IN.cFid = el => {
+  C.fid = el.checked; const pr = cfgFid().premio;
+  // prêmio de serviço/produto entra sozinho na comanda (e sai se desmarcar)
+  if (pr.tipo === 'servico' && pr.id) { const sv = S.servicos.find(x => x.id === pr.id); if (sv && C.fid && !C.serv.some(x => x.id === sv.id)) { C.serv.push({ id: sv.id, nome: sv.nome, preco: +sv.preco, duracao: +sv.duracao, premio: true }); } if (!C.fid) C.serv = C.serv.filter(x => !x.premio); }
+  if (pr.tipo === 'produto' && pr.id) { if (C.fid) C.prods[pr.id] = Math.max(1, C.prods[pr.id] || 0); else if (C.prods[pr.id] === 1) delete C.prods[pr.id]; }
+  pintaComanda();
+};
 IN.cRec = el => { C.recebido = el.value; const r = calcComanda(); const t = $('#cTroco .troco'); const v = num(el.value) - r.total; if (t) t.innerHTML = v > 0 ? `Troco: <b>${brl(v)}</b>` : ''; else if (v > 0) $('#cTroco').insertAdjacentHTML('beforeend', `<p class="troco">Troco: <b>${brl(v)}</b></p>`); };
 ACT.fecharRecibo = () => { fecharSheet(); if (S.view !== 'balcao' && S.view !== 'agenda') render(); };
 ACT.irCaixa = () => { fecharSheet(); S.view = 'caixa'; S.caixaDia = hoje(); garantirJanela(hoje()); render(); };
@@ -616,11 +622,11 @@ ACT.fecharComanda = async el => {
   el.disabled = true;
   const r = calcComanda(), a = C.a, meta = S.bar.fidelidade?.meta || 10;
   const { c, novo } = a.clienteNome ? clienteDoAg(a) : { c: null, novo: false };
-  const pagamento = { forma: C.forma, total: r.total, servicosTotal: r.servTot, produtos: r.prods, desconto: r.desconto, comissao: r.comissao, fidelidade: C.fid, recebidoPor: DB.user.email, em: new Date().toISOString() };
+  const pagamento = { forma: C.forma, total: r.total, servicosTotal: r.servTot, produtos: r.prods, desconto: r.desconto, comissao: r.comissao, fidelidade: C.fid ? premioNome() : false, recebidoPor: DB.user.email, em: new Date().toISOString() };
   const ops = [{ op: 'set', col: 'agendamentos', id: a.id, data: { status: 'concluido', fimReal: new Date().toISOString(), servicos: C.serv, valor: r.servTot, pagamento, ...(c ? { clienteId: c.id } : {}) }, merge: true }];
   r.prods.forEach(p => { const pr = S.produtos.find(x => x.id === p.id); ops.push({ op: 'set', col: 'produtos', id: p.id, data: { estoque: (pr.estoque || 0) - p.qtd }, merge: true }); });
   if (c) {
-    let selos = (c.selos || 0); if (C.fid) selos -= meta; else if (r.servTot > 0) selos += 1;
+    let selos = (c.selos || 0); if (C.fid) selos -= meta; else if (C.serv.some(contaSelo)) selos += 1;
     ops.push({ op: 'set', col: 'clientes', id: c.id, data: { ...(novo ? { nome: c.nome, tel: c.tel, criadoEm: c.criadoEm } : {}), visitas: (c.visitas || 0) + 1, totalGasto: (c.totalGasto || 0) + r.total, ultimaVisita: a.data > (c.ultimaVisita || '') ? a.data : c.ultimaVisita, selos: Math.max(0, selos) }, merge: true });
   }
   try {
@@ -783,7 +789,7 @@ ACT.perfil = async el => {
       <div class="kpi"><small>Total gasto</small><b>${brl(c.totalGasto)}</b></div>
       <div class="kpi"><small>Ticket médio</small><b>${brl(c.visitas ? c.totalGasto / c.visitas : 0)}</b></div>
     </div>
-    ${S.bar.fidelidade?.ativo ? `<div class="fid"><div><b>${ICO.gift} Fidelidade</b><small>${(c.selos || 0) >= meta ? '<b class="ok">Corte grátis liberado!</b>' : `Faltam ${meta - (c.selos || 0)} para o corte grátis`}</small></div><span class="selos big">${Array.from({ length: meta }, (_, i) => `<i class="${i < (c.selos || 0) ? 'on' : ''}"></i>`).join('')}</span></div>` : ''}
+    ${S.bar.fidelidade?.ativo ? `<div class="fid"><div><b>${ICO.gift} Fidelidade</b><small>${(c.selos || 0) >= meta ? `<b class="ok">Prêmio liberado: ${esc(premioNome())}</b>` : `Faltam ${meta - (c.selos || 0)} pra ganhar ${esc(premioNome())}`}</small></div><span class="selos big">${Array.from({ length: meta }, (_, i) => `<i class="${i < (c.selos || 0) ? 'on' : ''}"></i>`).join('')}</span></div>` : ''}
     <div class="info">
       <div><small>Última visita</small><b>${c.ultimaVisita ? dataBonita(c.ultimaVisita) : '—'}</b></div>
       <div><small>Aniversário</small><b>${c.nasc ? dataCurta(c.nasc) : '—'}</b></div>
@@ -909,7 +915,7 @@ function vMais() {
     ${it('cfgPag', ICO.cash, 'Equipe e pagamentos', resumoEquipe())}
     ${it('cfgBarb', ICO.users, 'Barbeiros e acessos', `${ativosB().length} barbeiros · login pelo Gmail`)}
     ${it('cfgProd', ICO.box, 'Perfumes, bebidas e produtos', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`)}
-    ${it('cfgFid', ICO.gift, 'Cartão fidelidade', S.bar.fidelidade?.ativo ? `A cada ${S.bar.fidelidade.meta} cortes, 1 grátis` : 'Desligado')}
+    ${it('cfgFid', ICO.gift, 'Cartão fidelidade', S.bar.fidelidade?.ativo ? `${S.bar.fidelidade.meta} ${fidUnid(S.bar.fidelidade.meta)} = ${premioNome()}` : 'Desligado')}
     ${it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
     ${it('cfgOnline', ICO.link, 'Agendamento online', S.bar.online?.ativo ? (S.bar.online.autoConfirmar ? 'Ligado · confirma sozinho' : 'Ligado · você confirma') : 'Desligado')}
   </div>
@@ -1219,14 +1225,62 @@ ACT.salvarProd = async el => {
 ACT.delProd = async el => { if (!await pergunta('Excluir este produto?')) return; await DB.del('produtos', el.dataset.id); fecharSheet(); ACT.cfgProd(); vitrineDepois(); };
 
 // --- Fidelidade
+// ---- Fidelidade: quantos atendimentos, o que conta selo e qual o prêmio (serviço, produto, desconto ou personalizado)
+function cfgFid() { const f = S.bar.fidelidade || {}; return { ativo: f.ativo !== false, meta: f.meta || 10, conta: f.conta || 'todos', contaIds: f.contaIds || [], premio: f.premio || { tipo: 'servico', id: (S.servicos.find(x => /^corte$/i.test(x.nome)) || ativosS()[0])?.id } }; }
+const fidUnid = n => (cfgFid().conta === 'todos' ? (n === 1 ? 'atendimento' : 'atendimentos') : (n === 1 ? 'corte' : 'cortes'));
+const contaSelo = sv => { const f = cfgFid(); return !sv.premio && (f.conta === 'todos' || f.contaIds.includes(sv.id)); };
+function premioNome(pr = cfgFid().premio) {
+  if (pr.tipo === 'servico') return `${S.servicos.find(x => x.id === pr.id)?.nome || 'Corte'} grátis`;
+  if (pr.tipo === 'produto') return `${S.produtos.find(x => x.id === pr.id)?.nome || 'Produto'} de brinde`;
+  if (pr.tipo === 'desconto') return `${brl(+pr.valor || 0)} de desconto`;
+  return pr.nome || 'Prêmio';
+}
+function valorPremio(prods) {
+  const pr = cfgFid().premio;
+  if (pr.tipo === 'servico') return +(C.serv.find(x => x.id === pr.id)?.preco ?? S.servicos.find(x => x.id === pr.id)?.preco ?? 0);
+  if (pr.tipo === 'produto') return +(prods.find(x => x.id === pr.id)?.preco || 0);
+  return +pr.valor || 0;
+}
+let FD = null;
 ACT.cfgFid = () => {
-  const f = S.bar.fidelidade || { ativo: true, meta: 10 };
-  sheet(`${sh('Cartão fidelidade', 'Cada atendimento pago dá 1 selo. Ao completar, o próximo corte sai grátis.')}<div class="frm">
-    <label class="sw"><input type="checkbox" id="fAt" ${f.ativo ? 'checked' : ''}><i></i>Fidelidade ativa</label>
-    <label class="fld"><span>Quantos cortes para ganhar 1 grátis?</span><input type="number" id="fMeta" min="2" max="30" value="${f.meta}"></label>
-  </div><div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarFid">${ICO.check}Salvar</button></div>`);
+  FD = JSON.parse(JSON.stringify(cfgFid()));
+  sheet(`${sh('Cartão fidelidade', 'O cliente junta selos e ganha o prêmio que o Hugo escolher')}<div class="frm" id="fdFrm"></div>
+    <div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarFid">${ICO.check}Salvar</button></div>`, 'larga');
+  pintaFid();
 };
-ACT.salvarFid = async () => { await DB.saveBar({ fidelidade: { ativo: $('#fAt').checked, meta: Math.max(2, +$('#fMeta').value || 10) } }); fecharSheet(); toast('Salvo', 'ok'); };
+function pintaFid() {
+  const f = FD, pr = f.premio, tipos = { servico: 'Serviço grátis', produto: 'Produto de brinde', desconto: 'Desconto em R$', livre: 'Personalizado' };
+  const prods = [...S.produtos].sort((a, b) => catDe(a).localeCompare(catDe(b)) || a.nome.localeCompare(b.nome));
+  $('#fdFrm').innerHTML = `
+    <div class="fid-cartao"><div class="fc-top"><span>${S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : ''}</span><div><b>${esc(S.bar.nome)}</b><small>Cartão fidelidade</small></div></div>
+      <div class="fc-selos">${Array.from({ length: f.meta }, (_, i) => `<i class="${i < Math.min(3, f.meta - 1) ? 'on' : ''} ${i === f.meta - 1 ? 'ult' : ''}">${i === f.meta - 1 ? ICO.gift : i < Math.min(3, f.meta - 1) ? ICO.scissor : i + 1}</i>`).join('')}</div>
+      <div class="fc-pr">Complete ${f.meta} ${f.conta === 'todos' ? 'atendimentos' : 'cortes'} e ganhe <b>${esc(premioNome(pr))}</b></div></div>
+    <label class="sw"><input type="checkbox" data-in="fdAtivo" ${f.ativo ? 'checked' : ''}><i></i>Fidelidade ativa</label>
+    <div class="fld"><span>Quantos ${f.conta === 'todos' ? 'atendimentos' : 'cortes'} pra ganhar o prêmio?</span>
+      <div class="stepper"><button class="ib" data-act="fdMeta" data-n="-1">${ICO.minus}</button><b>${f.meta}</b><button class="ib" data-act="fdMeta" data-n="1">${ICO.plus}</button><span class="chips">${[5, 8, 10, 12].map(n => `<button class="chip ${f.meta === n ? 'on' : ''}" data-act="fdMetaSet" data-n="${n}">${n}</button>`).join('')}</span></div></div>
+    <div class="fld"><span>O que conta selo?</span><div class="seg"><button class="${f.conta === 'todos' ? 'on' : ''}" data-act="fdConta" data-c="todos">Qualquer serviço</button><button class="${f.conta !== 'todos' ? 'on' : ''}" data-act="fdConta" data-c="escolher">Só os que eu escolher</button></div>
+      ${f.conta !== 'todos' ? `<div class="chips wrap" style="margin-top:8px">${ativosS().map(sv => `<button class="chip ${f.contaIds.includes(sv.id) ? 'on' : ''}" data-act="fdContaId" data-id="${sv.id}">${esc(sv.nome)}</button>`).join('')}</div>` : ''}</div>
+    <div class="fld"><span>Qual o prêmio?</span><div class="seg seg4">${Object.entries(tipos).map(([k, n]) => `<button class="${pr.tipo === k ? 'on' : ''}" data-act="fdTipo" data-t="${k}">${n}</button>`).join('')}</div></div>
+    ${pr.tipo === 'servico' ? `<div class="chips wrap">${ativosS().map(sv => `<button class="chip ${pr.id === sv.id ? 'on' : ''}" data-act="fdPrId" data-id="${sv.id}">${esc(sv.nome)} <em>${brl(sv.preco)}</em></button>`).join('')}</div>` : ''}
+    ${pr.tipo === 'produto' ? `<div class="fd-prods">${prods.map(p => `<button class="fd-p ${pr.id === p.id ? 'on' : ''}" data-act="fdPrId" data-id="${p.id}"><span class="pthumb">${fotoProd(p)}</span><span><b>${esc(p.nome)}</b><small>${catDe(p) === 'Bebidas' ? 'Freezer' : catDe(p)} · ${brl(p.preco)} · ${p.estoque ?? 0} em estoque</small></span></button>`).join('')}</div>` : ''}
+    ${pr.tipo === 'desconto' ? `<label class="fld"><span>Valor do desconto (R$)</span><input inputmode="decimal" data-in="fdValor" value="${pr.valor || ''}" placeholder="Ex.: 20"></label>` : ''}
+    ${pr.tipo === 'livre' ? `<label class="fld"><span>Como o prêmio aparece pro cliente</span><input data-in="fdNome" value="${esc(pr.nome || '')}" placeholder="Ex.: Corte + barba + uma cerveja"></label>
+      <label class="fld"><span>Quanto isso desconta na conta (R$) · pode ser 0</span><input inputmode="decimal" data-in="fdValor" value="${pr.valor || ''}" placeholder="Ex.: 53"></label>` : ''}`;
+}
+ACT.fdMeta = el => { FD.meta = Math.min(30, Math.max(2, FD.meta + +el.dataset.n)); pintaFid(); };
+ACT.fdMetaSet = el => { FD.meta = +el.dataset.n; pintaFid(); };
+ACT.fdConta = el => { FD.conta = el.dataset.c; if (FD.conta !== 'todos' && !FD.contaIds.length) FD.contaIds = ativosS().filter(x => /corte/i.test(x.nome)).map(x => x.id); pintaFid(); };
+ACT.fdContaId = el => { const id = el.dataset.id; FD.contaIds = FD.contaIds.includes(id) ? FD.contaIds.filter(x => x !== id) : [...FD.contaIds, id]; pintaFid(); };
+ACT.fdTipo = el => { FD.premio = { tipo: el.dataset.t, ...(el.dataset.t === 'servico' ? { id: ativosS()[0]?.id } : el.dataset.t === 'produto' ? { id: S.produtos[0]?.id } : el.dataset.t === 'desconto' ? { valor: 20 } : { nome: '', valor: 0 }) }; pintaFid(); };
+ACT.fdPrId = el => { FD.premio.id = el.dataset.id; pintaFid(); };
+IN.fdAtivo = el => { FD.ativo = el.checked; };
+IN.fdValor = el => { FD.premio.valor = num(el.value); const b = $('.fc-pr b'); if (b) b.textContent = premioNome(FD.premio); };
+IN.fdNome = el => { FD.premio.nome = el.value; const b = $('.fc-pr b'); if (b) b.textContent = premioNome(FD.premio); };
+ACT.salvarFid = async () => {
+  const f = FD; if (f.premio.tipo === 'livre' && !f.premio.nome?.trim()) return toast('Escreva o prêmio', 'erro');
+  if (f.conta !== 'todos' && !f.contaIds.length) return toast('Escolha pelo menos um serviço que conta selo', 'erro');
+  await DB.saveBar({ fidelidade: { ativo: f.ativo, meta: f.meta, conta: f.conta, contaIds: f.contaIds, premio: f.premio } }); fecharSheet(); toast('Fidelidade salva', 'ok'); render();
+};
 
 // --- Online
 ACT.cfgOnline = () => {
