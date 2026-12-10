@@ -466,3 +466,69 @@ i.ok, i.neg, i.amb { font-style: normal; font-weight: 600; } i.amb { color: var(
 .bfeitos { margin-top: 10px; } .bfeitos summary { cursor: pointer; color: var(--tx2); font-weight: 600; padding: 10px 0; }
 @media (max-width: 600px) { .bresumo b { font-size: 15px; } .bcols { grid-template-columns: minmax(0, 1fr); } }
 .bc-row.prim .bc-a { grid-column: 1 / -1; }
+
+/* ---------- agenda v2: chegadas previstas, legenda, feitos recolhidos ---------- */
+.cell { height: 54px; }
+.chegbox { width: 100%; height: 100%; border-radius: 10px; border: 1.5px dashed var(--gold); background: rgba(201,163,91,.10); color: var(--tx); display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 5px 10px; text-align: left; overflow: hidden; }
+.chegbox .cb-h { display: flex; gap: 6px; align-items: baseline; font-size: 12.5px; }
+.chegbox .cb-h b { color: var(--gold); }
+.chegbox .cb-h i { font-style: normal; color: var(--tx2); }
+.chegbox .cb-n { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chegbox.lin, .ausbox.lin { min-height: 58px; padding: 9px 14px; }
+.ausbox.lin { flex-direction: row; align-items: center; justify-content: space-between; }
+.legenda-ag { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--tx2); margin: -2px 0 10px; }
+.legenda-ag span { display: inline-flex; align-items: center; gap: 6px; }
+.legenda-ag i { width: 16px; height: 12px; border-radius: 3px; display: inline-block; }
+.lg-m { background: var(--card); border: 1px solid var(--line2); border-left: 3px solid var(--gold); }
+.lg-p { border: 1px dashed var(--tx2); border-left: 3px solid var(--gold); }
+.lg-c { border: 1.5px dashed var(--gold); background: rgba(201,163,91,.12); }
+.lg-a { border: 1px dashed rgba(224,169,74,.7); background: repeating-linear-gradient(135deg, rgba(224,169,74,.25) 0 3px, transparent 3px 6px); }
+.lg-l { border: 1px solid var(--line); background: var(--bg2); }
+.feitos { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 14px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); color: var(--tx2); font-size: 13.5px; text-align: left; }
+.feitos b { color: var(--green, #5fbf7f); }
+.feitos svg { width: 18px; height: 18px; flex: none; }
+.feitos span { flex: 1; }
+.gpos .ag.mini { flex-direction: row; align-items: center; gap: 8px; padding: 0 9px; }
+.ag.mini .ag-t { font-size: 12.5px; flex: none; }
+.ag.mini .ag-n { flex: 1; min-width: 0; font-size: 14px; }
+.ag.mini .st, .ag.mini .tag { flex: none; }
+@media (max-width: 900px) { .ag.mini .tag { display: none; } }
+
+/* ---------- assistente no WhatsApp (simulador) ---------- */
+.zap-wrap { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 860px) { .zap-wrap { grid-template-columns: 1fr; } }
+.zap-fone { border-radius: 26px; overflow: hidden; border: 6px solid #222; background: #0b141a; display: flex; flex-direction: column; height: min(720px, calc(100dvh - 160px)); min-height: 520px; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+.zap-top { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #202c33; color: #e9edef; }
+.zap-top b { display: block; font-size: 15px; } .zap-top small { color: #8696a0; font-size: 12px; }
+.zap-av { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; background: #111; flex: none; }
+.zap-av img { width: 100%; height: 100%; object-fit: cover; }
+.zap-msgs { flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; background: #0b141a radial-gradient(rgba(255,255,255,.025) 1px, transparent 1px) 0 0/18px 18px; }
+.zm { display: flex; } .zm.cli { justify-content: flex-end; }
+.zb { max-width: 84%; padding: 6px 8px 5px 9px; border-radius: 9px; font-size: 14.2px; line-height: 1.38; color: #e9edef; background: #202c33; word-wrap: break-word; }
+.zm.cli .zb { background: #005c4b; }
+.zm + .zm.bot .zb, .zm + .zm.cli .zb { margin-top: 2px; }
+.zh { float: right; margin: 6px 0 -3px 10px; font-size: 10.5px; color: rgba(233,237,239,.55); }
+.zv { font-style: normal; color: #53bdeb; }
+.zdig { display: flex; gap: 4px; padding: 11px 12px; }
+.zdig i { width: 7px; height: 7px; border-radius: 50%; background: #8696a0; animation: zd 1s infinite; }
+.zdig i:nth-child(2) { animation-delay: .15s; } .zdig i:nth-child(3) { animation-delay: .3s; }
+@keyframes zd { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+.zap-sug { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px; background: #0b141a; }
+.zap-sug:not(:empty) { padding: 8px 10px; border-top: 1px solid rgba(255,255,255,.05); }
+.zbt { padding: 7px 12px; border-radius: 18px; background: #202c33; color: #53bdeb; font-size: 13.5px; font-weight: 600; border: 1px solid rgba(83,189,235,.25); }
+.zbt:hover { background: #2a3942; }
+.zap-in { display: flex; gap: 8px; padding: 8px 10px; background: #202c33; }
+.zap-in input { flex: 1; min-width: 0; border: 0; border-radius: 20px; background: #2a3942; color: #e9edef; padding: 10px 14px; font-size: 15px; outline: none; }
+.zap-env { width: 42px; height: 42px; border-radius: 50%; background: #00a884; color: #fff; display: grid; place-items: center; flex: none; }
+.zap-env svg { width: 20px; height: 20px; }
+.zap-log #zapLog { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+.zl { display: grid; grid-template-columns: 42px 1fr; gap: 8px; font-size: 13.5px; color: var(--tx2); padding: 8px 10px; border-radius: 10px; background: var(--bg2); border-left: 3px solid var(--line2); }
+.zl small { color: var(--tx3); font-variant-numeric: tabular-nums; } .zl b { color: var(--tx); }
+.zl.ok { border-left-color: var(--green); } .zl.amb { border-left-color: var(--amber); }
+.zap-info ul { margin: 0 0 16px; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: 14px; color: var(--tx2); }
+.zap-info ul b { color: var(--tx); }
+.zap-custo { display: flex; flex-direction: column; margin-bottom: 10px; }
+.zap-custo div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--tx2); }
+.zap-custo div b { color: var(--tx); white-space: nowrap; }
+.zap-custo .tot { border-bottom: 0; font-size: 15px; } .zap-custo .tot b { color: var(--gold); font-size: 17px; }
+.set-i.destaque svg:first-child { color: #34c46a; }

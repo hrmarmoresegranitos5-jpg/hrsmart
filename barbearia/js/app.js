@@ -183,6 +183,7 @@ const VIEWS = () => [
   { id: 'agenda', nome: 'Agenda', ico: ICO.agenda },
   ...(podeCaixa() ? [{ id: 'caixa', nome: 'Caixa', ico: ICO.caixa }] : []),
   { id: 'clientes', nome: 'Clientes', ico: ICO.clientes },
+  { id: 'zap', nome: 'WhatsApp', ico: ICO.wa, soLado: true },
   ...(dono() ? [{ id: 'relatorios', nome: 'Relatórios', ico: ICO.rel }] : []),
   { id: 'mais', nome: dono() ? 'Ajustes' : 'Mais', ico: ICO.mais },
 ];
@@ -191,19 +192,20 @@ function render() {
   if (!S.bar) return;
   document.title = S.bar.nome;
   const vs = VIEWS();
-  const navHtml = vs.map(v => `<button class="nav-i ${S.view === v.id ? 'on' : ''}" data-act="ir" data-v="${v.id}">${v.ico}<span>${v.nome}</span></button>`).join('');
-  $('#sideNav').innerHTML = navHtml; $('#bottomNav').innerHTML = navHtml;
+  const navI = v => `<button class="nav-i ${S.view === v.id ? 'on' : ''}" data-act="ir" data-v="${v.id}">${v.ico}<span>${v.nome}</span></button>`;
+  $('#sideNav').innerHTML = vs.map(navI).join(''); $('#bottomNav').innerHTML = vs.filter(v => !v.soLado).map(navI).join('');
   if (!S.bar.logo && /^bittencourt/.test(DB.bid || '')) S.bar.logo = 'img/logo.png'; // logo da Bittencourtt mesmo em dados antigos
   $('#brandLogo').innerHTML = S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : esc(iniciais(S.bar.nome).slice(0, 1));
   $('#brandLogo').classList.toggle('img', !!S.bar.logo);
   $('#brandNome').textContent = S.bar.nome;
   $('#sideUser').innerHTML = `<div class="avatar">${DB.user.foto ? `<img src="${esc(DB.user.foto)}" alt="">` : iniciais(DB.user.nome)}</div><div class="su-t"><b>${esc(DB.user.nome)}</b><small>${dono() ? 'Administrador' : 'Barbeiro'}</small></div>`;
-  const fn = { balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, clientes: vClientes, relatorios: vRel, mais: vMais }[S.view] || vAgenda;
+  const fn = { balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, clientes: vClientes, relatorios: vRel, mais: vMais, zap: vZap }[S.view] || vAgenda;
   const scrollY = $('#view').scrollTop;
   $('#view').innerHTML = fn();
   $('#fab').hidden = !['agenda', 'clientes', 'balcao'].includes(S.view);
   if (S.view === 'agenda') posAgenda(); else $('#view').scrollTop = scrollY;
   if (S.view === 'relatorios') carregarRel();
+  if (S.view === 'zap') pintaZap();
 }
 ACT.ir = el => { S.view = el.dataset.v; if (S.view === 'agenda' || S.view === 'caixa') garantirJanela(S.view === 'agenda' ? S.dia : S.caixaDia); render(); $('#view').scrollTop = 0; };
 
@@ -212,7 +214,7 @@ function topo(titulo, sub = '', direita = '') {
 }
 
 // ======================================================= AGENDA
-const RH = 64; // altura de cada linha da grade
+const RH = 54; // altura de cada linha da grade
 function agsDoDia(d, b = 'todos') {
   return S.ags.filter(a => a.data === d && a.status !== 'cancelado' && (b === 'todos' || a.barbeiroId === b))
     .sort((a, c) => a.hora.localeCompare(c.hora));
@@ -267,6 +269,8 @@ function cardAg(a, compacto = false, naGrade = false) {
   const b = barb(a.barbeiroId), st = STATUS[a.status] || STATUS.confirmado;
   const fim = toHM(toMin(a.hora) + (a.duracao || 30));
   const serv = (a.servicos || []).map(s => s.nome).join(' + ');
+  if (compacto && naGrade) return `<button class="ag mini st-${a.status}" data-act="abrirAg" data-id="${a.id}" style="--c:${b.cor}">
+    <span class="ag-t">${a.hora}</span><span class="ag-n">${esc(a.clienteNome || 'Cliente')}</span>${a.origem === 'online' ? '<span class="tag">online</span>' : ''}<span class="st ${st.cor}">${st.nome}</span></button>`;
   return `<button class="ag st-${a.status}" data-act="abrirAg" data-id="${a.id}" style="--c:${b.cor}">
     <div class="ag-h"><span class="ag-t">${a.hora}–${fim}</span>${a.origem === 'online' ? '<span class="tag">online</span>' : ''}<span class="st ${st.cor}">${st.nome}</span></div>
     <div class="ag-n">${esc(a.clienteNome || 'Cliente')}</div>
@@ -276,15 +280,27 @@ function cardAg(a, compacto = false, naGrade = false) {
 }
 
 function listaAg(lista) {
-  if (!lista.length) return `<div class="vazio">${ICO.agenda}<b>Nenhum agendamento</b><span>Toque em + para marcar um horário.</span></div>`;
-  const agora = agoraMin(); let marcou = S.dia !== hoje();
-  let html = '';
-  for (const a of lista) {
-    if (!marcou && toMin(a.hora) > agora) { html += `<div class="agora-l" id="agoraMark"><span>agora ${toHM(agora)}</span></div>`; marcou = true; }
-    html += cardAg(a);
+  const d = S.dia, ehHoje = d === hoje(), agora = agoraMin();
+  const feitos = lista.filter(a => ['concluido', 'faltou'].includes(a.status));
+  const itens = lista.filter(a => !feitos.includes(a)).map(a => ({ t: toMin(a.hora), html: cardAg(a) }));
+  const bs = S.filtroB === 'todos' ? ativosB() : ativosB().filter(b => b.id === S.filtroB);
+  for (const b of bs) for (const x of ausDe(b.id, d)) if (!ehHoje || toMin(x.fim) > agora)
+    itens.push({ t: toMin(x.ini), html: `<button class="ausbox lin" data-act="verAus" data-id="${x.id}"><b>${esc(curto(b.nome))} fora · ${esc(x.motivo || 'Saída')}</b><span>${x.ini}–${x.fim}</span></button>` });
+  if (ehHoje) for (const x of planoBalcao().fila) if (bs.some(b => b.id === x.barbeiroId))
+    itens.push({ t: x.inicio, html: `<button class="chegbox lin" data-act="menuFila" data-id="${x.f.id}"><span class="cb-h"><b>~${toHM(x.inicio)}</b><i>chegada · ${esc(curto(barb(x.barbeiroId).nome))}</i></span><span class="cb-n">${esc(x.f.nome)}</span></button>` });
+  itens.sort((a, b) => a.t - b.t);
+  if (!itens.length && !feitos.length) return `<div class="vazio">${ICO.agenda}<b>Nenhum agendamento</b><span>Toque em + para marcar um horário.</span></div>`;
+  let html = feitos.length ? `<button class="feitos" data-act="verFeitos">${ICO.check}<span><b>${feitos.length} já atendido${feitos.length > 1 ? 's' : ''}</b> ${S.verFeitos ? 'toque pra esconder' : 'toque pra ver'}</span>${S.verFeitos ? ICO.x : ICO.r}</button>` : '';
+  if (S.verFeitos) html += feitos.map(a => cardAg(a, true)).join('');
+  let marcou = !ehHoje;
+  for (const it of itens) {
+    if (!marcou && it.t > agora) { html += `<div class="agora-l" id="agoraMark"><span>agora ${toHM(agora)}</span></div>`; marcou = true; }
+    html += it.html;
   }
+  if (!marcou) html += `<div class="agora-l" id="agoraMark"><span>agora ${toHM(agora)}</span></div>`;
   return `<div class="lista">${html}</div>`;
 }
+ACT.verFeitos = () => { S.verFeitos = !S.verFeitos; render(); };
 
 function grade(d, h, barbs, iv) {
   const lista = agsDoDia(d).filter(a => barbs.some(b => b.id === a.barbeiroId));
@@ -294,7 +310,7 @@ function grade(d, h, barbs, iv) {
   const linhas = (fim - ini) / iv, alt = linhas * RH;
   const horas = []; for (let m = ini; m < fim; m += iv) horas.push(m);
   const pausa = S.bar.pausa?.ativo ? [toMin(S.bar.pausa.ini), toMin(S.bar.pausa.fim)] : null;
-  const ehHoje = d === hoje(), agora = agoraMin();
+  const ehHoje = d === hoje(), agora = agoraMin(), plano = ehHoje ? planoBalcao() : null;
   const cols = barbs.map(b => {
     const cells = horas.map(m => {
       const fora = m < toMin(h.ini) || m >= toMin(h.fim) || !h.aberto || (pausa && m >= pausa[0] && m < pausa[1]);
@@ -302,15 +318,20 @@ function grade(d, h, barbs, iv) {
       return `<div class="cell ${fora ? 'fora' : ''}" ${fora || passado ? '' : `data-act="novoAg" data-b="${b.id}" data-h="${toHM(m)}"`}><span>${toHM(m)}</span></div>`;
     }).join('');
     const pausas = ausDe(b.id, d).map(x => { const t0 = Math.max(toMin(x.ini), ini), t1 = Math.min(toMin(x.fim), fim); if (t1 <= t0) return ''; return `<div class="gpos" style="top:${(t0 - ini) / iv * RH + 2}px;height:${Math.max((t1 - t0) / iv * RH - 4, 24)}px"><button class="ausbox" data-act="verAus" data-id="${x.id}"><b>${esc(x.motivo || 'Fora')}</b><span>${x.ini}–${x.fim}</span></button></div>`; }).join('');
-    const cards = pausas + lista.filter(a => a.barbeiroId === b.id).map(a => {
+    const chegs = (plano ? plano.fila.filter(x => x.barbeiroId === b.id) : []).map(x => {
+      const t0 = Math.max(x.inicio, ini), dur = x.f.duracao || 30; if (t0 >= fim) return '';
+      return `<div class="gpos" style="top:${(t0 - ini) / iv * RH + 2}px;height:${Math.max(dur / iv * RH - 4, 30)}px"><button class="chegbox" data-act="menuFila" data-id="${x.f.id}"><span class="cb-h"><b>~${toHM(x.inicio)}</b><i>chegada</i></span><span class="cb-n">${esc(x.f.nome)}</span></button></div>`;
+    }).join('');
+    const cards = pausas + chegs + lista.filter(a => a.barbeiroId === b.id).map(a => {
       const top = (toMin(a.hora) - ini) / iv * RH, hh = Math.max((a.duracao || iv) / iv * RH - 4, 30);
-      return `<div class="gpos" style="top:${top + 2}px;height:${hh}px">${cardAg(a, hh < 90, true)}</div>`;
+      return `<div class="gpos" style="top:${top + 2}px;height:${hh}px">${cardAg(a, hh < 80, true)}</div>`;
     }).join('');
     return `<div class="gcol"><div class="gcol-h"><i class="dot" style="--c:${b.cor}"></i>${esc(b.nome)}</div><div class="gcol-b" style="height:${alt}px">${cells}${cards}</div></div>`;
   }).join('');
   const regua = horas.map(m => `<div class="rh" style="height:${RH}px">${m % 60 === 0 ? toHM(m) : ''}</div>`).join('');
   const linhaAgora = ehHoje && agora >= ini && agora <= fim ? `<div class="nowline" id="agoraMark" style="top:${(agora - ini) / iv * RH + 38}px"><span>${toHM(agora)}</span></div>` : '';
-  return `<div class="grade" style="--cols:${barbs.length}"><div class="regua"><div class="gcol-h"></div>${regua}</div><div class="gcols">${cols}</div>${linhaAgora}</div>`;
+  const leg = `<div class="legenda-ag"><span><i class="lg-m"></i>Hora marcada</span><span><i class="lg-p"></i>Online, falta confirmar</span>${ehHoje ? '<span><i class="lg-c"></i>Chegou sem marcar (previsão)</span>' : ''}<span><i class="lg-a"></i>Barbeiro fora</span><span><i class="lg-l"></i>Livre: toque pra marcar</span></div>`;
+  return leg + `<div class="grade" style="--cols:${barbs.length}"><div class="regua"><div class="gcol-h"></div>${regua}</div><div class="gcols">${cols}</div>${linhaAgora}</div>`;
 }
 
 function posAgenda() {
@@ -828,7 +849,7 @@ async function carregarRel() {
 
 // ======================================================= AJUSTES / MAIS
 function vMais() {
-  if (atendente()) return `${topo('Mais')}${blocoLink()}${blocoConta()}`;
+  if (atendente()) return `${topo('Mais')}<div class="set"><button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>Assistente no WhatsApp</b><small>Veja como ela atende, marca e põe na fila</small></span>${ICO.r}</button></div>${blocoLink()}${blocoConta()}`;
   if (!dono()) {
     const mes = hoje().slice(0, 7), meus = S.ags.filter(a => a.barbeiroId === meuBarbeiro() && a.status === 'concluido' && a.data.startsWith(mes) && a.pagamento);
     return `${topo('Mais')}
@@ -840,6 +861,7 @@ function vMais() {
   return `${topo('Ajustes')}
   ${blocoLink()}
   <div class="set">
+    <button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>Assistente no WhatsApp</b><small>Veja como ela atende, marca e põe na fila</small></span>${ICO.r}</button>
     ${it('cfgBar', ICO.store, 'Barbearia e horários', `${esc(S.bar.nome)} · intervalo de ${intervalo(S.bar)} min`)}
     ${it('cfgServ', ICO.scissor, 'Serviços e preços', `${ativosS().length} serviços`)}
     ${it('cfgBarb', ICO.users, 'Barbeiros e acessos', `${ativosB().length} barbeiros · login pelo Gmail`)}
@@ -1405,6 +1427,214 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { const t = e.target.closest('[data-in]'); if (t && IN[t.dataset.in] && t.type !== 'date') IN[t.dataset.in](t, e); });
 document.addEventListener('change', e => { const t = e.target.closest('[data-in]'); if (t && IN[t.dataset.in] && (t.type === 'date' || t.type === 'checkbox' || t.type === 'time')) IN[t.dataset.in](t, e); });
+
+// ======================================================= ASSISTENTE NO WHATSAPP (simulador)
+// Mostra como a assistente atende no WhatsApp usando os dados reais da barbearia:
+// preços, horários livres, fila do balcão e perfumes. No modo demonstração ela grava de verdade
+// (o agendamento aparece na Agenda e a pessoa entra na fila do Balcão).
+const W = { msgs: [], log: [], etapa: 'inicio', d: {}, digitando: false, txt: '', iniciado: false };
+const zapGrava = () => DB.modo === 'demo';
+const nomeZap = () => S.bar.assistente?.nome || 'Bia';
+const hhmm = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const prim = n => (n || '').trim().split(/\s+/)[0];
+const zLog = (t, tipo = '') => W.log.unshift({ t, tipo, h: hhmm() });
+
+function vZap() {
+  if (!W.iniciado) { W.iniciado = true; zCliente('Oi, boa tarde'); }
+  const real = !zapGrava();
+  return `${topo('Assistente no WhatsApp', 'Simulação: escreva como se fosse o cliente', `<button class="btn ghost" data-act="zapReset">Recomeçar</button>`)}
+  <div class="zap-wrap">
+    <div class="zap-fone">
+      <div class="zap-top"><div class="zap-av">${S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : ''}</div><div><b>${esc(S.bar.nome)}</b><small id="zapSt">online</small></div></div>
+      <div class="zap-msgs" id="zapMsgs"></div>
+      <div class="zap-sug" id="zapSug"></div>
+      <div class="zap-in"><input id="zapIn" data-in="zapTxt" placeholder="Mensagem" autocomplete="off" value="${esc(W.txt)}"><button class="zap-env" data-act="zapEnviar" aria-label="Enviar">${ICO.r}</button></div>
+    </div>
+    <div class="zap-lado">
+      <div class="card zap-log"><h3>O que a assistente fez</h3><div id="zapLog"></div></div>
+      <div class="card zap-info">
+        <h3>Como fica de verdade</h3>
+        <ul>
+          <li>Ela atende no <b>número da barbearia</b>, 24 horas, com as informações deste sistema (preços, horários livres, fila, perfumes).</li>
+          <li>Marca direto na agenda e coloca na fila do balcão. O <b>Breno</b> vê tudo no notebook na hora.</li>
+          <li>Se o cliente pedir pessoa, reclamar ou for algo que ela não sabe, ela <b>passa pro Breno</b> e para de responder.</li>
+          <li>Quem marca com o <b>Hugo</b> faz ele receber o aviso no celular.</li>
+        </ul>
+        <h3>Custo por mês (estimativa)</h3>
+        <div class="zap-custo">
+          <div><span>Responder quem chamou</span><b class="ok">grátis</b></div>
+          <div><span>Lembrete do horário (~300/mês)</span><b>~R$ 11</b></div>
+          <div><span>Inteligência artificial</span><b>~R$ 10 a 30</b></div>
+          <div><span>Servidor (Cloudflare)</span><b class="ok">grátis</b></div>
+          <div class="tot"><span>Total</span><b>~R$ 20 a 40</b></div>
+        </div>
+        <small class="muted">API oficial do WhatsApp (Meta), sem risco de bloqueio do número. O número usado não pode estar aberto no app WhatsApp comum ao mesmo tempo.</small>
+      </div>
+      ${real ? '<div class="alerta"><div><b>Modo real</b><small>Aqui é só simulação: nada do que você escrever é gravado na agenda.</small></div></div>' : ''}
+    </div>
+  </div>`;
+}
+
+function pintaZap() {
+  const box = $('#zapMsgs'); if (!box) return;
+  box.innerHTML = W.msgs.map(m => `<div class="zm ${m.de}"><div class="zb">${m.html}<span class="zh">${m.h}${m.de === 'cli' ? ' <i class="zv">✓✓</i>' : ''}</span></div></div>`).join('')
+    + (W.digitando ? '<div class="zm bot"><div class="zb zdig"><i></i><i></i><i></i></div></div>' : '');
+  box.scrollTop = box.scrollHeight;
+  const ult = [...W.msgs].reverse().find(m => m.de === 'bot');
+  $('#zapSug').innerHTML = !W.digitando && ult?.bt ? ult.bt.map(b => `<button class="zbt" data-act="zapBt" data-v="${esc(b)}">${esc(b)}</button>`).join('') : '';
+  $('#zapSt').textContent = W.digitando ? 'digitando…' : 'online';
+  $('#zapLog').innerHTML = W.log.length ? W.log.map(l => `<div class="zl ${l.tipo}"><small>${l.h}</small><span>${l.t}</span></div>`).join('') : '<p class="muted">Converse com ela ao lado. Tudo o que ela fizer aparece aqui.</p>';
+}
+
+function zCliente(txt) {
+  W.msgs.push({ de: 'cli', html: esc(txt), h: hhmm() });
+  W.digitando = true; pintaZap();
+  setTimeout(async () => {
+    let r; try { r = await zResponde(txt); } catch (e) { console.error(e); r = [{ t: 'Opa, tive um probleminha aqui. Vou chamar o Breno pra te ajudar 🙏' }]; }
+    W.digitando = false;
+    for (const m of r) W.msgs.push({ de: 'bot', html: m.html || esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>'), bt: m.bt, h: hhmm() });
+    if (S.view === 'zap') pintaZap();
+  }, 650 + Math.min(txt.length * 15, 600));
+}
+ACT.zapBt = el => zCliente(el.dataset.v);
+IN.zapTxt = el => { W.txt = el.value; };
+ACT.zapEnviar = () => { const t = ($('#zapIn')?.value || '').trim(); if (!t || W.digitando) return; W.txt = ''; $('#zapIn').value = ''; zCliente(t); };
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'zapIn') { e.preventDefault(); ACT.zapEnviar(); } });
+ACT.zapReset = () => { Object.assign(W, { msgs: [], log: [], etapa: 'inicio', d: {}, digitando: false, txt: '', iniciado: false }); render(); };
+
+const MENU = ['Marcar horário', 'Tem fila agora?', 'Preços', 'Perfumes árabes', 'Falar com atendente'];
+const norm = t => (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const diasZap = () => { const out = []; for (let i = 0; out.length < 4 && i < 10; i++) { const d = addDays(hoje(), i); if (horarioDoDia(S.bar, d).aberto) out.push(d); } return out; };
+const rotDia = d => d === hoje() ? 'Hoje' : d === addDays(hoje(), 1) ? 'Amanhã' : `${DOW[parseYmd(d).getDay()]} ${parseYmd(d).getDate()}`;
+
+async function livresZap(data, dur, bid) {
+  const bs = bid && bid !== 'qualquer' ? [bid] : ativosB().map(b => b.id);
+  const mapa = {};
+  for (const b of bs) for (const h of horariosLivres(S.bar, data, dur, await ocupadasDe(data, b), { antecedenciaMin: 20 })) if (!mapa[h]) mapa[h] = b;
+  return Object.keys(mapa).sort().map(h => ({ h, b: mapa[h] }));
+}
+
+async function zResponde(txt) {
+  const t = norm(txt), D = W.d;
+  // intenções que valem em qualquer etapa
+  if (/atendente|humano|pessoa|breno|reclama/.test(t)) {
+    W.etapa = 'humano';
+    zLog(`<b>Passou a conversa pro Breno</b> (aviso no notebook). A assistente parou de responder este cliente.`, 'amb');
+    return [{ t: `Claro! Já chamei o *Breno*, ele te responde aqui mesmo em instantes 👍` }];
+  }
+  if (W.etapa === 'humano') return [{ t: '(A assistente está pausada nesta conversa: o Breno assumiu. Toque em Recomeçar para testar de novo.)' }];
+  if (/^(cancela|cancelar|desisto)/.test(t)) { W.etapa = 'inicio'; W.d = {}; return [{ t: 'Sem problema, cancelei 👍 Posso ajudar em mais alguma coisa?', bt: MENU }]; }
+
+  // etapas do agendamento
+  if (W.etapa === 'servico') {
+    const s = ativosS().find(x => norm(x.nome) === t) || ativosS().find(x => t.includes(norm(x.nome).split(' ')[0]));
+    if (!s) return [{ t: 'Não achei esse serviço 🤔 Escolhe um da lista:', bt: ativosS().map(x => x.nome) }];
+    D.s = s; W.etapa = 'barbeiro';
+    return [{ t: `*${s.nome}* (${brl(s.preco)}, uns ${s.duracao} min). Com quem você prefere?`, bt: [...ativosB().map(b => curto(b.nome)), 'Tanto faz'] }];
+  }
+  if (W.etapa === 'barbeiro') {
+    const b = ativosB().find(x => t.includes(norm(curto(x.nome))));
+    D.b = b ? b.id : 'qualquer'; W.etapa = 'dia';
+    return [{ t: `Pra qual dia?`, bt: diasZap().map(rotDia) }];
+  }
+  if (W.etapa === 'dia') {
+    const d = diasZap().find(x => norm(rotDia(x)) === t) || (/amanha/.test(t) ? addDays(hoje(), 1) : /hoje/.test(t) ? hoje() : null);
+    if (!d) return [{ t: 'Qual desses dias?', bt: diasZap().map(rotDia) }];
+    const ls = await livresZap(d, +D.s.duracao || 30, D.b);
+    if (!ls.length) return [{ t: `${rotDia(d)} já está lotado${D.b !== 'qualquer' ? ` com ${curto(barb(D.b).nome)}` : ''} 😕 Quer outro dia?`, bt: diasZap().filter(x => x !== d).map(rotDia) }];
+    D.data = d; D.ls = ls; W.etapa = 'hora';
+    zLog(`Consultou a agenda: <b>${ls.length} horários livres</b> ${rotDia(d).toLowerCase()}${D.b !== 'qualquer' ? ` com ${esc(curto(barb(D.b).nome))}` : ''}.`);
+    const mostra = ls.filter((_, i) => i % Math.max(1, Math.ceil(ls.length / 6)) === 0).slice(0, 6);
+    return [{ t: `${rotDia(d)} tenho estes horários:`, bt: mostra.map(x => x.h) }];
+  }
+  if (W.etapa === 'hora') {
+    const m = t.match(/(\d{1,2})[:h]?(\d{2})?/); const h = m ? `${pad(+m[1])}:${m[2] || '00'}` : '';
+    const ok = D.ls.find(x => x.h === h);
+    if (!ok) return [{ t: 'Esse horário não está livre. Escolhe um destes:', bt: D.ls.slice(0, 6).map(x => x.h) }];
+    D.hora = ok.h; D.bReal = ok.b; W.etapa = 'nome';
+    return [{ t: `Fechado, *${D.hora}* com ${curto(barb(D.bReal).nome)}. Qual seu nome?` }];
+  }
+  if (W.etapa === 'nome') {
+    D.nome = txt.trim().replace(/^(meu nome e|sou o|sou a|e o|e a)\s+/i, '').replace(/\b\w/g, c => c.toUpperCase());
+    W.etapa = 'confirma';
+    return [{ t: `Confere, ${prim(D.nome)}?\n\n✂️ *${D.s.nome}* · ${brl(D.s.preco)}\n💈 ${curto(barb(D.bReal).nome)}\n📅 ${rotDia(D.data)} às *${D.hora}*`, bt: ['Confirmar', 'Mudar horário', 'Cancelar'] }];
+  }
+  if (W.etapa === 'confirma') {
+    if (/mudar|outro/.test(t)) { W.etapa = 'dia'; return [{ t: 'Beleza, pra qual dia?', bt: diasZap().map(rotDia) }]; }
+    if (!/confirm|sim|isso|pode|ok/.test(t)) return [{ t: 'Posso confirmar?', bt: ['Confirmar', 'Cancelar'] }];
+    await zMarca();
+    W.etapa = 'inicio'; const d = { ...D }; W.d = {};
+    return [{ t: `Prontinho, ${prim(d.nome)}! ✅ Te espero ${rotDia(d.data).toLowerCase()} às *${d.hora}*.\nTe mando um lembrete 1 hora antes. Tolerância de ${TOLERANCIA} minutos, tá? 😉\n📍 ${S.bar.endereco || S.bar.cidade || 'Pilão Arcado - BA'}` }];
+  }
+  if (W.etapa === 'filaNome') {
+    const nome = txt.trim().replace(/\b\w/g, c => c.toUpperCase());
+    const pos = await zFila(nome);
+    W.etapa = 'inicio';
+    return [{ t: `Pronto, ${prim(nome)}! Você é o *${pos.n}º da fila* com ${curto(barb(pos.bid).nome)}.\nSua vez deve ser por volta das *${toHM(pos.t)}*. Te chamo aqui 15 min antes, pode vir sem pressa 💈` }];
+  }
+
+  // conversa livre
+  if (/marcar|agendar|agenda|horario|corte|cortar/.test(t) && !/fila|agora/.test(t)) {
+    W.etapa = 'servico'; W.d = {};
+    return [{ t: 'Bora marcar! Qual serviço?', bt: ativosS().map(x => x.nome) }];
+  }
+  if (/coloca|entrar na fila|quero sim|me poe/.test(t)) { W.etapa = 'filaNome'; return [{ t: 'Show! Qual seu nome?' }]; }
+  if (/fila|agora|demora|espera|tem gente|vaga/.test(t)) {
+    const P = planoBalcao(), res = [];
+    for (const b of ativosB()) {
+      const pb = P.barb[b.id]; let x = Math.max(pb.livre, pb.ultimaFila);
+      for (const bl of pb.blocos.slice().sort((p, q) => p.ini - q.ini)) { if (bl.fim <= x) continue; if (x + 30 <= bl.ini) break; x = Math.max(x, bl.fim); }
+      res.push({ b, x });
+    }
+    res.sort((p, q) => p.x - q.x); W.fila = res[0];
+    zLog(`Olhou o Balcão: <b>${P.fila.length} na fila</b>. ${res.map(r => `${esc(curto(r.b.nome))} livre ~${toHM(r.x)}`).join(' · ')}.`);
+    const pronto = res[0].x - P.agora <= 10;
+    return [{ t: `${pronto ? `Agora tá tranquilo! 😄 Com ${curto(res[0].b.nome)} dá pra cortar já já.` : `Agora tem ${P.fila.length ? `${P.fila.length} pessoa${P.fila.length > 1 ? 's' : ''} na fila` : 'movimento'}.`}\n${res.map(r => `💈 ${curto(r.b.nome)}: por volta das *${toHM(r.x)}*`).join('\n')}\n\nQuer que eu te coloque na fila? Assim você não precisa ficar esperando aí.`, bt: ['Me coloca na fila', 'Prefiro marcar horário'] }];
+  }
+  if (/preco|valor|quanto|tabela/.test(t)) {
+    return [{ t: `Nossos valores:\n${ativosS().map(s => `✂️ ${s.nome}: *${brl(s.preco)}*`).join('\n')}`, bt: ['Marcar horário', 'Tem fila agora?'] }];
+  }
+  if (/perfume|arabe|lattafa|asad|khamrah|fragrancia/.test(t)) {
+    const ps = S.produtos.filter(p => p.vitrine && /perfume/i.test(p.categoria || '') && (p.estoque ?? 1) > 0);
+    zLog(`Mostrou <b>${ps.length} perfumes</b> com estoque.`);
+    if (/quero|reserva/.test(t)) { zLog('<b>Pedido de perfume</b> avisado pro Breno separar no balcão.', 'ok'); return [{ t: 'Separei pra você! 🙌 O Breno deixa no balcão, é só passar aqui. Aceitamos Pix e cartão.' }]; }
+    return [{ t: ps.length ? `Temos estes perfumes árabes 🔥\n${ps.map(p => `• ${p.nome}: *${brl(p.preco)}*`).join('\n')}\n\nQuer que eu separe algum?` : 'No momento os perfumes estão em falta 😕 Chegam logo!', bt: ps.length ? ['Quero reservar um', 'Marcar horário'] : MENU }];
+  }
+  if (/endereco|onde fica|localiza|abre|fecha|funciona/.test(t)) {
+    const h = horarioDoDia(S.bar, hoje());
+    return [{ t: `📍 ${S.bar.endereco || S.bar.cidade || 'Pilão Arcado - BA'}\n🕘 Hoje: ${h.aberto ? `${h.ini} às ${h.fim}` : 'fechado'}`, bt: ['Marcar horário', 'Tem fila agora?'] }];
+  }
+  if (/obrigad|valeu|vlw|tmj/.test(t)) return [{ t: 'Nós que agradecemos! Até mais 💈' }];
+  if (W.msgs.filter(m => m.de === 'bot').length && !/^(oi|ola|bom dia|boa tarde|boa noite|eae|opa|salve)/.test(t)) {
+    zLog('Não entendeu a mensagem e ofereceu o menu (se repetir, passa pro Breno).', 'amb');
+    return [{ t: 'Não entendi bem 😅 Posso te ajudar com:', bt: MENU }];
+  }
+  const p = new Date().getHours(); const sd = p < 12 ? 'Bom dia' : p < 18 ? 'Boa tarde' : 'Boa noite';
+  return [{ t: `${sd}! 👋 Aqui é a ${nomeZap()}, assistente da *${S.bar.nome}*. Como posso te ajudar?`, bt: MENU }];
+}
+
+async function zMarca() {
+  const D = W.d, dur = +D.s.duracao || 30, id = novoId(), tel = '74999' + String(Math.floor(100000 + Math.random() * 899999));
+  const cel = celulas(S.bar, D.hora, dur), slots = cel.map(h => slotId(D.bReal, D.data, h));
+  if (zapGrava()) {
+    const ops = [{ op: 'set', col: 'agendamentos', id, data: { data: D.data, hora: D.hora, duracao: dur, barbeiroId: D.bReal, clienteId: null, clienteNome: D.nome, clienteTel: tel,
+      servicos: [{ id: D.s.id, nome: D.s.nome, preco: +D.s.preco || 0, duracao: dur }], valor: +D.s.preco || 0, slots, status: 'confirmado', origem: 'whatsapp', criadoEm: new Date().toISOString(), criadoPor: 'assistente' } }];
+    cel.forEach((h, i) => ops.push({ op: 'set', col: 'slots', id: slots[i], data: { data: D.data, hora: h, barbeiroId: D.bReal, agId: id } }));
+    await DB.batch(ops);
+  }
+  zLog(`<b>Marcou ${esc(D.nome)}</b>: ${esc(D.s.nome)} com ${esc(curto(barb(D.bReal).nome))}, ${rotDia(D.data).toLowerCase()} ${D.hora}. ${zapGrava() ? 'Já aparece na Agenda e no Balcão.' : '(simulação)'}`, 'ok');
+  if (D.bReal === 'hugo') zLog('<b>Hugo foi avisado</b> no celular: "Novo corte com você às ' + D.hora + '".', 'ok');
+  zLog('Agendou o <b>lembrete automático</b> 1h antes (mensagem de utilidade, ~R$ 0,04).');
+}
+
+async function zFila(nome) {
+  const x = W.fila || { b: ativosB()[0], x: agoraMin() };
+  const s = ativosS()[0], n = planoBalcao().fila.filter(f => f.barbeiroId === x.b.id).length + 1;
+  if (zapGrava()) await DB.add('fila', { data: hoje(), nome, tel: '', barbeiroId: x.b.id, servicos: [{ id: s.id, nome: s.nome, preco: +s.preco || 0, duracao: +s.duracao || 30 }], duracao: +s.duracao || 30, valor: +s.preco || 0,
+    status: 'esperando', ordem: Date.now(), chegada: hhmm(), chegadaEm: agoraISO(), por: 'assistente', origem: 'whatsapp' });
+  zLog(`<b>Colocou ${esc(nome)} na fila</b> do Balcão (${n}º com ${esc(curto(x.b.nome))}, ~${toHM(x.x)}). Vai chamar no WhatsApp 15 min antes.`, 'ok');
+  return { n, bid: x.b.id, t: x.x };
+}
 
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window._installEvt = e; if (S.view === 'mais') render(); });
 try { if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
