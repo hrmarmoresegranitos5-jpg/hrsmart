@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=18';
+import { DB, CONFIGURADO } from './db.js?v=19';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=18';
+} from './core.js?v=19';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -80,7 +80,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=18'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=19'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -609,6 +609,8 @@ ACT.cPay = el => { C.forma = el.dataset.f; pintaComanda(); };
 IN.cDesc = el => { C.desc = num(el.value); const r = calcComanda(); $('#cTot').innerHTML = `<b>${brl(r.total)}</b><small>${r.desconto ? 'desc. ' + brl(r.desconto) : 'total'}</small>`; };
 IN.cFid = el => { C.fid = el.checked; pintaComanda(); };
 IN.cRec = el => { C.recebido = el.value; const r = calcComanda(); const t = $('#cTroco .troco'); const v = num(el.value) - r.total; if (t) t.innerHTML = v > 0 ? `Troco: <b>${brl(v)}</b>` : ''; else if (v > 0) $('#cTroco').insertAdjacentHTML('beforeend', `<p class="troco">Troco: <b>${brl(v)}</b></p>`); };
+ACT.fecharRecibo = () => { fecharSheet(); if (S.view !== 'balcao' && S.view !== 'agenda') render(); };
+ACT.irCaixa = () => { fecharSheet(); S.view = 'caixa'; S.caixaDia = hoje(); garantirJanela(hoje()); render(); };
 ACT.fecharComanda = async el => {
   if (!C.serv.length && !Object.values(C.prods).some(q => q)) return toast('Nada para cobrar', 'erro');
   el.disabled = true;
@@ -622,9 +624,12 @@ ACT.fecharComanda = async el => {
     ops.push({ op: 'set', col: 'clientes', id: c.id, data: { ...(novo ? { nome: c.nome, tel: c.tel, criadoEm: c.criadoEm } : {}), visitas: (c.visitas || 0) + 1, totalGasto: (c.totalGasto || 0) + r.total, ultimaVisita: a.data > (c.ultimaVisita || '') ? a.data : c.ultimaVisita, selos: Math.max(0, selos) }, merge: true });
   }
   try {
-    await DB.batch(ops); fecharSheet(); toast(`Recebido ${brl(r.total)} no ${FORMAS[C.forma]}`, 'ok'); if (r.prods.length) vitrineDepois();
-    const tel = a.clienteTel || c?.tel;
-    if (tel) setTimeout(() => { const ag = S.ags.find(x => x.id === a.id); if (ag?.pagamento) sheet(`${sh('Pagamento registrado ✓')}<p class="muted">Quer mandar o recibo pro cliente?</p><div class="acoes"><a class="btn wa" target="_blank" rel="noopener" href="${waLink(tel, msgRecibo(ag))}" data-act="fecharDepois">${ICO.wa}Enviar recibo no WhatsApp</a><button class="btn ghost" data-act="fechar">Agora não</button></div>`); }, 250);
+    await DB.batch(ops); fecharSheet(); if (r.prods.length) vitrineDepois();
+    const a0 = C.a, troco = C.forma === 'dinheiro' && num(C.recebido) > r.total ? num(C.recebido) - r.total : 0;
+    const prox = planoBalcao().barb[a0.barbeiroId]?.proximo, nx = prox && (prox.tipo === 'ag' ? prox.ref.clienteNome : prox.ref.nome);
+    sheet(`<div class="recibo"><div class="rc-ok">${ICO.check}</div><h2>Entrou no caixa</h2><p class="rc-v">${brl(r.total)}</p><p class="muted">${FORMAS[C.forma]} · ${esc(a0.clienteNome)} · ${esc(curto(barb(a0.barbeiroId).nome))}${troco ? ` · <b class="ok">troco ${brl(troco)}</b>` : ''}</p>
+      ${nx ? `<p class="rc-prox">Próximo com ${esc(curto(barb(a0.barbeiroId).nome))}: <b>${esc(nx)}</b></p>` : ''}
+      <div class="acoes col"><button class="btn primary" data-act="fecharRecibo">Ok</button>${(a.clienteTel || c?.tel) ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(a.clienteTel || c?.tel, msgRecibo({ ...a0, servicos: C.serv, pagamento }))}" data-act="fecharDepois">${ICO.wa}Mandar recibo no WhatsApp</a>` : ''}<button class="btn ghost" data-act="irCaixa">Ver caixa de hoje</button></div></div>`);
     C = null;
   } catch (e) { console.error(e); toast('Erro: ' + (e.code || e.message), 'erro'); el.disabled = false; }
 };
@@ -1345,7 +1350,7 @@ function vBalcao() {
   // ---- coluna de cada barbeiro: agora + ordem de quem vem
   const colunas = Object.values(P.barb).map(({ b, atual, termina, fora, blocos }) => {
     let status;
-    if (atual) status = `<button class="bc-now" data-act="abrirAg" data-id="${atual.id}"><span class="tagc cut">Cortando</span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + '))} · termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}</small></button>`;
+    if (atual) status = `<div class="bc-now cut"><button class="bc-now-i" data-act="abrirAg" data-id="${atual.id}"><span class="tagc cut">Cortando</span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + '))} · termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}</small></button><button class="btn primary bc-fim" data-act="comanda" data-id="${atual.id}">${ICO.cash}Terminou · cobrar</button></div>`;
     else if (fora) status = `<div class="bc-now fora"><span class="tagc aus">Fora</span><b>${esc(fora.motivo || 'Saiu')} · volta ${fora.fim}</b><button class="btn sm" data-act="voltou" data-id="${fora.id}">${ICO.check}Já voltou</button></div>`;
     else status = `<div class="bc-now livre"><span class="tagc ok">Livre</span><b>Pode atender agora</b></div>`;
     const prox = blocos.filter(x => !(x.tipo === 'aus' && fora && x.ref.id === fora.id));
@@ -1390,12 +1395,14 @@ function vBalcao() {
   const cortaram = S.ags.filter(a => a.data === H && a.status === 'concluido').map(a => ({ hora: a.pagamento?.em ? toHM(minDeISO(a.pagamento.em)) : a.hora, a })).sort((x, y) => y.hora.localeCompare(x.hora));
   const proxAg = P.ags.filter(x => !x.a.chegouEm).sort((x, y) => x.a.hora.localeCompare(y.a.hora))[0];
 
-  return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `<button class="btn" data-act="vendaBalcao" data-c="Bebidas">${ICO.cold}Freezer</button><button class="btn" data-act="vendaBalcao">${ICO.box}Vender perfume</button><button class="btn primary hide-m" data-act="chegou">${ICO.plus}Chegou cliente sem marcar</button>`)}
+  return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `<button class="btn" data-act="vendaBalcao" data-c="Bebidas">${ICO.cold}Freezer</button><button class="btn" data-act="vendaBalcao">${ICO.box}<span class="hide-m">Vender perfume</span><span class="so-m">Perfumes</span></button><button class="btn primary hide-m" data-act="chegou">${ICO.plus}Chegou cliente sem marcar</button>`)}
   ${convPendentes().map(c => `<button class="zap-aviso" data-act="irConv" data-id="${c.id}">${ICO.wa}<span><b>${esc(c.nome || 'Cliente')} precisa de você no WhatsApp</b><small>${esc((c.msgs || []).filter(m => m.de === 'cli').at(-1)?.t || '')}</small></span><i class="btn sm">Responder</i></button>`).join('')}
   <div class="bresumo">
     <div><small>Esperando sem hora marcada</small><b>${naFila}</b></div>
     <div><small>Próximo agendado a chegar</small><b>${proxAg ? `${proxAg.a.hora} · ${esc(proxAg.a.clienteNome.split(' ')[0])}` : '—'}</b></div>
     <div><small>Cortaram hoje</small><b>${cortaram.length}</b></div>
+    ${podeCaixa() ? (() => { const ent = movCaixa(H).filter(m => m.valor > 0), tot = ent.reduce((t, m) => t + m.valor, 0), pf = f => ent.filter(m => m.forma === f).reduce((t, m) => t + m.valor, 0);
+      return `<button class="bres-cx" data-act="ir" data-v="caixa"><small>No caixa hoje</small><b class="ok">${brl(tot)}</b><span>Pix ${brl(pf('pix'))} · Din. ${brl(pf('dinheiro'))} · Cartão ${brl(pf('debito') + pf('credito'))}</span></button>`; })() : ''}
   </div>
   ${alertas ? `<div class="alertas">${alertas}</div>` : ''}
   <div class="bcols">${colunas}</div>

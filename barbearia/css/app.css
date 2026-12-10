@@ -663,3 +663,24 @@ i.ok, i.neg, i.amb { font-style: normal; font-weight: 600; } i.amb { color: var(
 .tb-wrap { overflow-x: auto; }
 .tb.tempos td small { display: block; color: var(--tx3); font-size: 11.5px; }
 .amb { color: var(--amber); }
+/* ---------- terminou e cobrar ---------- */
+.bc-now.cut { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.bc-now-i { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px 8px; }
+.bc-now-i b { font-size: 17px; } .bc-now-i small { color: var(--tx2); font-size: 13px; }
+.bc-fim { margin: 0 12px 12px; justify-content: center; }
+.bresumo { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.bres-cx { text-align: left; padding: 11px 14px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 1px; }
+.bres-cx small { display: block; color: var(--tx3); font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; }
+.bres-cx b { font-size: 18px; } .bres-cx span { font-size: 12px; color: var(--tx2); }
+.bres-cx:hover { background: var(--card2); }
+.recibo { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 10px 0 4px; }
+.rc-ok { width: 64px; height: 64px; border-radius: 50%; background: rgba(79,191,131,.15); color: var(--green); display: grid; place-items: center; }
+.rc-ok svg { width: 34px; height: 34px; }
+.recibo h2 { margin: 4px 0 0; font: 700 22px var(--serif); }
+.rc-v { margin: 0; font-size: 34px; font-weight: 700; color: var(--green); }
+.recibo .muted { margin: 0; }
+.rc-prox { margin: 8px 0 4px; padding: 9px 14px; border-radius: 10px; background: var(--gold-bg); font-size: 14px; }
+.recibo .acoes { width: 100%; margin-top: 8px; }
+@media (max-width: 699px) { .bres-cx { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); } }
+.so-m { display: none; } @media (max-width: 899px) { .so-m { display: inline; } }
+@media (max-width: 699px) { .bresumo { grid-template-columns: repeat(3, 1fr); } .bresumo > div { padding: 9px 10px; } .bresumo small { font-size: 10px; } .bresumo b { font-size: 15px; } }
