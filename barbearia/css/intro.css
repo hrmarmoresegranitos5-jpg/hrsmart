@@ -1,0 +1,65 @@
+/* Abertura animada — Bittencourtt Barbershop (HR Smart) */
+#intro { position: fixed; inset: 0; z-index: 9999; overflow: hidden; display: grid; place-items: center; cursor: pointer;
+  background: radial-gradient(120% 80% at 50% 45%, #1d1a14 0%, #0e0f11 55%, #070708 100%); color: #f3ead7;
+  font-family: Inter, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; transition: opacity .7s ease, transform .7s ease; }
+#intro.sai { opacity: 0; transform: scale(1.04); pointer-events: none; }
+
+/* postes de barbeiro nas laterais */
+#intro .poste { position: absolute; top: -10%; bottom: -10%; width: 22px; border-radius: 12px; opacity: 0; overflow: hidden;
+  box-shadow: 0 0 0 2px rgba(201,163,91,.55), 0 0 30px rgba(201,163,91,.18); animation: in-poste .8s .1s ease forwards; }
+#intro .poste.e { left: 7%; } #intro .poste.d { right: 7%; }
+#intro .poste i { position: absolute; inset: -60px 0; background: repeating-linear-gradient(-45deg, #c9a35b 0 14px, #121214 14px 28px, #f3ead7 28px 42px, #121214 42px 56px);
+  animation: listras 1.1s linear infinite; }
+#intro .poste::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.55), transparent 40%, rgba(255,255,255,.18) 55%, rgba(0,0,0,.5)); }
+@keyframes listras { to { transform: translateY(56px); } }
+@keyframes in-poste { to { opacity: .85; } }
+@media (max-width: 600px) { #intro .poste { width: 14px; } #intro .poste.e { left: 5%; } #intro .poste.d { right: 5%; } }
+
+#intro .palco { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; padding: 20px; }
+
+/* logo com anel dourado se desenhando e brilho passando */
+#intro .selo { position: relative; width: min(46vw, 210px); aspect-ratio: 1; }
+#intro .anel { position: absolute; inset: -14px; width: calc(100% + 28px); height: calc(100% + 28px); transform: rotate(-90deg); }
+#intro .anel circle { fill: none; stroke: #c9a35b; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 340; stroke-dashoffset: 340; animation: desenha 1.3s .25s cubic-bezier(.6,.1,.2,1) forwards; }
+#intro .anel circle.fino { stroke-width: .8; stroke: rgba(201,163,91,.5); animation-delay: .5s; }
+@keyframes desenha { to { stroke-dashoffset: 0; } }
+#intro .logo { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; opacity: 0; transform: scale(.6) rotate(-14deg);
+  animation: logo-in .9s .55s cubic-bezier(.2,1.4,.4,1) forwards; box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(201,163,91,.35), 0 0 40px rgba(201,163,91,.22); }
+#intro .logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#intro .logo::after { content: ""; position: absolute; inset: -20%; background: linear-gradient(105deg, transparent 40%, rgba(255,240,200,.55) 50%, transparent 60%);
+  transform: translateX(-120%); animation: brilho 1.1s 1.5s ease-in-out forwards; }
+@keyframes logo-in { to { opacity: 1; transform: none; } }
+@keyframes brilho { to { transform: translateX(120%); } }
+
+/* tesoura cortando uma linha */
+#intro .corte { position: relative; width: min(80vw, 380px); height: 34px; }
+#intro .linha { position: absolute; left: 0; right: 0; top: 50%; height: 1.5px; background: linear-gradient(90deg, transparent, #c9a35b 15%, #c9a35b 85%, transparent);
+  transform-origin: left; transform: scaleX(0); animation: linha 1s 1.15s cubic-bezier(.5,0,.2,1) forwards; }
+@keyframes linha { to { transform: scaleX(1); } }
+#intro .tesoura { position: absolute; top: 50%; left: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; opacity: 0;
+  animation: anda 1s 1.15s cubic-bezier(.5,0,.2,1) forwards; }
+#intro .tesoura .lam { transform-origin: 24px 24px; animation: corta .2s 1.15s 5 alternate ease-in-out; }
+#intro .tesoura .lam.b { animation-name: corta-b; }
+@keyframes anda { 0% { opacity: 0; left: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; left: 100%; } }
+@keyframes corta { from { transform: rotate(0); } to { transform: rotate(-16deg); } }
+@keyframes corta-b { from { transform: rotate(0); } to { transform: rotate(16deg); } }
+#intro .fio { position: absolute; top: 50%; width: 2px; height: 9px; background: #c9a35b; border-radius: 2px; opacity: 0; animation: cai 1.3s ease-in forwards; }
+@keyframes cai { 0% { opacity: .9; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(70px) rotate(160deg); } }
+
+/* nome revelado */
+#intro .nome { font: 700 clamp(30px, 8vw, 52px)/1 "Playfair Display", Georgia, serif; letter-spacing: .5px; color: #f3ead7;
+  clip-path: inset(0 100% 0 0); animation: revela 1s 1.4s cubic-bezier(.6,0,.2,1) forwards; text-shadow: 0 6px 30px rgba(201,163,91,.25); }
+#intro .nome b { color: #c9a35b; font-weight: 700; }
+#intro .sub { font-size: clamp(11px, 2.8vw, 13px); letter-spacing: .55em; text-transform: uppercase; color: #c9a35b; opacity: 0; transform: translateY(8px);
+  animation: sobe .7s 2s ease forwards; margin-top: -6px; }
+#intro .itag { font-size: 13px; color: rgba(243,234,215,.6); opacity: 0; animation: sobe .7s 2.25s ease forwards; }
+@keyframes revela { to { clip-path: inset(0 0 0 0); } }
+@keyframes sobe { to { opacity: 1; transform: none; } }
+
+#intro .pular { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font-size: 12px; letter-spacing: .2em;
+  text-transform: uppercase; color: rgba(243,234,215,.35); opacity: 0; animation: sobe .5s 1s forwards; }
+#intro .ihr { position: absolute; bottom: calc(46px + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font-size: 11px; color: rgba(243,234,215,.28); letter-spacing: .1em; opacity: 0; animation: sobe .6s 2.4s forwards; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  #intro *, #intro *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+}
