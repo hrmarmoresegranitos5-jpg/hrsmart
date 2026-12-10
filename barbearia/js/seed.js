@@ -1,6 +1,6 @@
 // Dados de exemplo do modo demonstração (só roda quando o Firebase ainda não foi configurado)
-import { DB } from './db.js?v=16';
-import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO } from './core.js?v=16';
+import { DB } from './db.js?v=17';
+import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO } from './core.js?v=17';
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -35,6 +35,12 @@ export async function seedDemo() {
     { id: 'p2', nome: 'Óleo para barba', categoria: 'Barba e cabelo', preco: 30, custo: 15, estoque: 5, minimo: 2 },
     { id: 'p3', nome: 'Minoxidil', categoria: 'Barba e cabelo', preco: 60, custo: 38, estoque: 2, minimo: 3 },
     { id: 'p4', nome: 'Shampoo anticaspa', categoria: 'Barba e cabelo', preco: 28, custo: 14, estoque: 6, minimo: 2 },
+    // freezer (bebidas que o cliente pega)
+    { id: 'p10', nome: 'Água mineral 500 ml', categoria: 'Bebidas', preco: 3, custo: 1.2, estoque: 18, minimo: 6, vitrine: false },
+    { id: 'p11', nome: 'Refrigerante lata 350 ml', categoria: 'Bebidas', desc: 'Coca, Guaraná', preco: 5, custo: 2.8, estoque: 14, minimo: 6, vitrine: false },
+    { id: 'p12', nome: 'Cerveja long neck', categoria: 'Bebidas', desc: 'bem gelada', preco: 8, custo: 4.5, estoque: 4, minimo: 6, vitrine: false },
+    { id: 'p13', nome: 'Energético lata 250 ml', categoria: 'Bebidas', preco: 10, custo: 6, estoque: 6, minimo: 3, vitrine: false },
+    { id: 'p14', nome: 'Água com gás 500 ml', categoria: 'Bebidas', preco: 4, custo: 1.8, estoque: 0, minimo: 4, vitrine: false },
     // perfumes árabes (preços de exemplo)
     { id: 'p5', nome: 'Bidaya Blind Ecstasy 100 ml', categoria: 'Perfumes', desc: 'doce e marcante', preco: 199, custo: 120, estoque: 4, minimo: 2, vitrine: true },
     { id: 'p6', nome: 'Lattafa Asad 100 ml', categoria: 'Perfumes', desc: 'amadeirado e especiado, bom pra noite', preco: 220, custo: 135, estoque: 3, minimo: 2, vitrine: true },
@@ -150,6 +156,7 @@ export async function seedDemo() {
 
   // Vendas avulsas e despesas
   for (let k = -30; k <= 0; k += 3) ops.push({ op: 'set', col: 'vendas', id: 'v' + k, data: { data: addDays(H, k), hora: '16:10', itens: [{ id: 'p2', nome: 'Óleo para barba', preco: 30, custo: 15, qtd: 1 }], total: 30, forma: 'pix' } });
+  for (let k = -30; k <= 0; k++) { const pr = [['p11', 2], ['p12', 3], ['p10', 2]][(k + 30) % 3]; const it = produtos.find(x => x.id === pr[0]); ops.push({ op: 'set', col: 'vendas', id: 'vb' + k, data: { data: addDays(H, k), hora: '15:4' + ((k + 30) % 10), itens: [{ id: it.id, nome: it.nome, preco: it.preco, custo: it.custo, qtd: pr[1] }], total: it.preco * pr[1], forma: k % 2 ? 'dinheiro' : 'pix' } }); }
   [[-27, 'p6'], [-22, 'p5'], [-18, 'p7'], [-12, 'p6'], [-9, 'p8'], [-5, 'p5'], [-2, 'p6']].forEach(([k, pid], i) => { const pr = produtos.find(x => x.id === pid); ops.push({ op: 'set', col: 'vendas', id: 'vp' + i, data: { data: addDays(H, k), hora: '17:20', itens: [{ id: pr.id, nome: pr.nome, preco: pr.preco, custo: pr.custo, qtd: 1 }], total: pr.preco, forma: i % 2 ? 'credito' : 'pix' } }); });
   await DB.saveBar({ vitrine: produtos.filter(p => p.vitrine).map(p => ({ id: p.id, nome: p.nome, desc: p.desc || '', preco: p.preco, categoria: p.categoria, tem: p.estoque > 0 })) });
   const mes = H.slice(0, 8);

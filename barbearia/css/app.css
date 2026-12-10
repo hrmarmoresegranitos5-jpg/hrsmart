@@ -650,3 +650,7 @@ i.ok, i.neg, i.amb { font-style: normal; font-weight: 600; } i.amb { color: var(
 .foto-prev img, .foto-prev svg { width: 100%; height: 100%; object-fit: cover; display: block; }
 .foto-b { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .foto-b .btn { cursor: pointer; }
+.pthumb.sm { width: 38px; height: 38px; border-radius: 8px; }
+.prod:has(.pthumb) { justify-content: flex-start; padding-left: 8px; }
+.prod:has(.pthumb) > div:not(.qty) { flex: 1; min-width: 0; }
+.cp-cat { display: block; margin: 8px 0 2px; color: var(--gold); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }

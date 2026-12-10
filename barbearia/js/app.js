@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=16';
+import { DB, CONFIGURADO } from './db.js?v=17';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=16';
+} from './core.js?v=17';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -17,6 +17,7 @@ const ICO = {
   x: I('<path d="M6 6l12 12M18 6L6 18"/>'),
   l: I('<path d="M15 5l-7 7 7 7"/>'),
   r: I('<path d="M9 5l7 7-7 7"/>'),
+  cold: I('<path d="M12 2.5v19M4 7l16 10M20 7 4 17"/><path d="m9.5 4 2.5 2 2.5-2M9.5 20l2.5-2 2.5 2"/>'),
   lock: I('<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'),
   wa: I('<path d="M12 2.2A9.7 9.7 0 0 0 3.6 16.8L2.3 21.7l5-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6.5-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/>', 1),
   check: I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
@@ -79,7 +80,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=16'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=17'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -573,7 +574,7 @@ ACT.comanda = el => {
   sheet(`${sh('Finalizar e cobrar', esc(a.clienteNome) + ' · ' + esc(barb(a.barbeiroId).nome))}
     <div class="frm">
       <div class="fld"><span>Serviços realizados</span><div class="chips wrap" id="cServ"></div></div>
-      ${S.produtos.length ? `<div class="fld"><span>Vendeu algum produto?</span><div id="cProd" class="prods"></div></div>` : ''}
+      ${S.produtos.length ? `<div class="fld"><span>Pegou bebida no freezer ou levou algum produto?</span><div id="cProd" class="prods"></div></div>` : ''}
       ${C.podeFid ? `<label class="fid-box"><input type="checkbox" data-in="cFid"> ${ICO.gift}<span><b>Corte grátis disponível!</b><small>${esc(c.nome.split(' ')[0])} completou ${meta} cortes. Usar agora?</small></span></label>` : ''}
       <label class="fld"><span>Desconto (R$)</span><input id="cDesc" data-in="cDesc" inputmode="decimal" placeholder="0,00"></label>
       <div class="fld"><span>Forma de pagamento</span><div class="pays" id="cPay"></div></div>
@@ -596,14 +597,14 @@ function calcComanda() {
 function pintaComanda() {
   const ids = C.serv.map(s => s.id);
   $('#cServ').innerHTML = ativosS().map(s => `<button class="chip ${ids.includes(s.id) ? 'on' : ''}" data-act="cServ" data-id="${s.id}">${esc(s.nome)} <em>${brl(s.preco)}</em></button>`).join('');
-  if ($('#cProd')) $('#cProd').innerHTML = S.produtos.map(p => { const q = C.prods[p.id] || 0; return `<div class="prod ${q ? 'on' : ''}"><div><b>${esc(p.nome)}</b><small>${brl(p.preco)} · ${p.estoque ?? 0} em estoque</small></div><div class="qty"><button class="ib" data-act="cQ" data-id="${p.id}" data-n="-1">${ICO.minus}</button><b>${q}</b><button class="ib" data-act="cQ" data-id="${p.id}" data-n="1">${ICO.plus}</button></div></div>`; }).join('');
+  if ($('#cProd')) $('#cProd').innerHTML = ['Bebidas', ...CATS_PROD.filter(c => c !== 'Bebidas')].map(c => { const l = S.produtos.filter(p => catDe(p) === c && ((p.estoque ?? 0) > 0 || C.prods[p.id])).sort((a, b) => a.nome.localeCompare(b.nome)); return l.length ? `<small class="cp-cat">${c === 'Bebidas' ? 'Freezer' : c}</small>` + l.map(p => { const q = C.prods[p.id] || 0; return `<div class="prod ${q ? 'on' : ''}"><span class="pthumb sm">${fotoProd(p)}</span><div><b>${esc(p.nome)}</b><small>${brl(p.preco)} · ${p.estoque ?? 0} em estoque</small></div><div class="qty"><button class="ib" data-act="cQ" data-id="${p.id}" data-n="-1">${ICO.minus}</button><b>${q}</b><button class="ib" data-act="cQ" data-id="${p.id}" data-n="1">${ICO.plus}</button></div></div>`; }).join('') : ''; }).join('');
   $('#cPay').innerHTML = Object.entries(FORMAS).map(([k, n]) => `<button class="pay ${C.forma === k ? 'on' : ''}" data-act="cPay" data-f="${k}">${n}</button>`).join('');
   const r = calcComanda();
   $('#cTot').innerHTML = `<b>${brl(r.total)}</b><small>${r.desconto ? 'desc. ' + brl(r.desconto) : 'total'}</small>`;
   $('#cTroco').innerHTML = C.forma === 'dinheiro' ? `<label class="fld"><span>Valor recebido (troco)</span><input data-in="cRec" inputmode="decimal" value="${esc(C.recebido)}" placeholder="${brl(r.total)}"></label>${num(C.recebido) > r.total ? `<p class="troco">Troco: <b>${brl(num(C.recebido) - r.total)}</b></p>` : ''}` : '';
 }
 ACT.cServ = el => { const s = S.servicos.find(x => x.id === el.dataset.id); const i = C.serv.findIndex(x => x.id === s.id); if (i >= 0) C.serv.splice(i, 1); else C.serv.push({ id: s.id, nome: s.nome, preco: +s.preco, duracao: +s.duracao }); pintaComanda(); };
-ACT.cQ = el => { const id = el.dataset.id; C.prods[id] = Math.max(0, (C.prods[id] || 0) + +el.dataset.n); pintaComanda(); };
+ACT.cQ = el => { const id = el.dataset.id, p = S.produtos.find(x => x.id === id), q = Math.max(0, (C.prods[id] || 0) + +el.dataset.n); if (q > (p?.estoque ?? 0)) return toast(`Só tem ${p?.estoque ?? 0} em estoque`, 'erro'); C.prods[id] = q; pintaComanda(); };
 ACT.cPay = el => { C.forma = el.dataset.f; pintaComanda(); };
 IN.cDesc = el => { C.desc = num(el.value); const r = calcComanda(); $('#cTot').innerHTML = `<b>${brl(r.total)}</b><small>${r.desconto ? 'desc. ' + brl(r.desconto) : 'total'}</small>`; };
 IN.cFid = el => { C.fid = el.checked; pintaComanda(); };
@@ -651,7 +652,7 @@ function vCaixa() {
   </div>
   <div class="formas">${porF.map(([f, v]) => `<div><small>${FORMAS[f]}</small><b>${brl(v)}</b></div>`).join('')}</div>
   <div class="row-btns">
-    <button class="btn" data-act="venda">${ICO.box}Vender perfume / produto</button>
+    <button class="btn" data-act="venda">${ICO.box}Vender perfume / bebida / produto</button>
     ${dono() ? `<button class="btn" data-act="despesa">${ICO.minus}Lançar despesa</button>` : ''}
     <button class="btn ghost" data-act="enviarFech">${ICO.wa}Fechamento</button>
   </div>
@@ -670,10 +671,10 @@ ACT.enviarFech = () => {
   abrirLink('https://wa.me/?text=' + encodeURIComponent(txt), 'Fechamento do dia', 'Enviar no WhatsApp', txt);
 };
 let V = null;
-ACT.vendaBalcao = () => { S.caixaDia = hoje(); ACT.venda(); };
+ACT.vendaBalcao = el => { S.caixaDia = hoje(); S._vCat = el?.dataset?.c || null; ACT.venda(); };
 ACT.venda = () => {
   if (!S.produtos.length) return toast('Cadastre os produtos em Ajustes → Perfumes e produtos', 'erro');
-  V = { q: {}, forma: 'pix', cat: 'Perfumes', busca: '' };
+  V = { q: {}, forma: 'pix', cat: S._vCat || 'Perfumes', busca: '' }; S._vCat = null;
   sheet(`${sh('Catálogo', 'Toque no produto pra adicionar à venda')}
     <div class="cat-top"><div class="seg" id="vCats"></div><input class="nofoco" id="vBusca" data-in="vBusca" placeholder="Buscar perfume ou produto…" autocomplete="off"></div>
     <div id="vProd" class="catalogo"></div>
@@ -685,7 +686,7 @@ function estoqueTag(p) { const e = p.estoque ?? 0; return e <= 0 ? '<i class="et
 function pintaVenda() {
   const cats = CATS_PROD.filter(c => S.produtos.some(p => catDe(p) === c));
   if (!cats.includes(V.cat)) V.cat = cats[0];
-  $('#vCats').innerHTML = cats.map(c => `<button class="${V.cat === c ? 'on' : ''}" data-act="vCat" data-c="${c}">${c}</button>`).join('');
+  $('#vCats').innerHTML = cats.map(c => `<button class="${V.cat === c ? 'on' : ''}" data-act="vCat" data-c="${c}">${CAT_ROT[c] || c}</button>`).join('');
   const b = norm(V.busca || '');
   const l = S.produtos.filter(p => b ? norm(p.nome + ' ' + (p.desc || '')).includes(b) : catDe(p) === V.cat).sort((x, y) => ((y.estoque ?? 0) > 0) - ((x.estoque ?? 0) > 0) || x.nome.localeCompare(y.nome));
   $('#vProd').innerHTML = l.map(p => { const q = V.q[p.id] || 0, esg = (p.estoque ?? 0) <= 0;
@@ -902,7 +903,7 @@ function vMais() {
     ${it('cfgServ', ICO.scissor, 'Cortes e preços', `${ativosS().length} serviços`)}
     ${it('cfgPag', ICO.cash, 'Equipe e pagamentos', resumoEquipe())}
     ${it('cfgBarb', ICO.users, 'Barbeiros e acessos', `${ativosB().length} barbeiros · login pelo Gmail`)}
-    ${it('cfgProd', ICO.box, 'Perfumes e produtos', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`)}
+    ${it('cfgProd', ICO.box, 'Perfumes, bebidas e produtos', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`)}
     ${it('cfgFid', ICO.gift, 'Cartão fidelidade', S.bar.fidelidade?.ativo ? `A cada ${S.bar.fidelidade.meta} cortes, 1 grátis` : 'Desligado')}
     ${it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
     ${it('cfgOnline', ICO.link, 'Agendamento online', S.bar.online?.ativo ? (S.bar.online.autoConfirmar ? 'Ligado · confirma sozinho' : 'Ligado · você confirma') : 'Desligado')}
@@ -1125,8 +1126,9 @@ ACT.novoAtendPag = async () => {
 ACT.delPag = async el => { if (!await pergunta('Tirar este atendente da folha de pagamento?')) return; await DB.del('folha', el.dataset.id); S.folha = S.folha.filter(x => x.id !== el.dataset.id); fecharSheet(); ACT.cfgPag(); };
 
 // --- Produtos (perfumes, barba e cabelo, outros)
-const CATS_PROD = ['Perfumes', 'Barba e cabelo', 'Outros'];
+const CATS_PROD = ['Perfumes', 'Bebidas', 'Barba e cabelo', 'Outros'];
 const catDe = p => p.categoria || (/perfume/i.test(p.nome) ? 'Perfumes' : 'Barba e cabelo');
+const CAT_ROT = { Bebidas: 'Freezer' }; // nome curto nas abas
 // vitrine pública (página de agendamento): só nome, notas, preço e se tem
 async function syncVitrine() {
   if (!dono()) return;
@@ -1140,6 +1142,14 @@ function fotoProd(p, cls = '') {
   if (p.foto) return `<img class="${cls}" src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy">`;
   let h = 0; for (const ch of p.id + p.nome) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const c = CORES_PROD[h % CORES_PROD.length], f = h % 3, g = 'g' + p.id.replace(/\W/g, '');
+  if (catDe(p) === 'Bebidas') {
+    const lata = !/long neck|garrafa|água|agua/i.test(p.nome), cb = /água|agua/i.test(p.nome) ? '#5aa9e6' : c;
+    return `<svg class="${cls}" viewBox="0 0 120 120" role="img" aria-label="${esc(p.nome)}"><defs><radialGradient id="${g}b" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="${cb}" stop-opacity=".35"/><stop offset="1" stop-color="#121214"/></radialGradient><linearGradient id="${g}v" x1="0" x2="1"><stop offset="0" stop-color="${cb}"/><stop offset=".5" stop-color="${cb}" stop-opacity=".8"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient></defs>
+      <rect width="120" height="120" fill="url(#${g}b)"/><ellipse cx="60" cy="106" rx="28" ry="4.5" fill="#000" opacity=".35"/>
+      ${lata ? `<rect x="40" y="30" width="40" height="74" rx="7" fill="url(#${g}v)" stroke="rgba(255,255,255,.35)"/><rect x="42" y="26" width="36" height="8" rx="3" fill="#c9cdd2"/><rect x="40" y="52" width="40" height="22" fill="rgba(255,255,255,.85)"/><path d="M46 36v62" stroke="rgba(255,255,255,.4)" stroke-width="3" stroke-linecap="round"/>`
+        : `<path d="M53 14h14v18c0 6 11 12 11 24v44a6 6 0 0 1-6 6H48a6 6 0 0 1-6-6V56c0-12 11-18 11-24z" fill="url(#${g}v)" stroke="rgba(255,255,255,.35)"/><rect x="52" y="10" width="16" height="7" rx="2" fill="#e9c77f"/><rect x="44" y="66" width="32" height="20" rx="2" fill="rgba(255,255,255,.85)"/><path d="M49 58v40" stroke="rgba(255,255,255,.4)" stroke-width="3" stroke-linecap="round"/>`}
+      <g fill="#fff" opacity=".55"><circle cx="30" cy="40" r="1.6"/><circle cx="92" cy="58" r="1.4"/><circle cx="28" cy="80" r="1.2"/><circle cx="94" cy="30" r="1.2"/></g></svg>`;
+  }
   const per = catDe(p) === 'Perfumes';
   const vidro = per ? [
     `<rect x="34" y="40" width="52" height="62" rx="6"/>`, `<rect x="30" y="44" width="60" height="58" rx="20"/>`, `<path d="M40 40h40l12 18v38a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6V58z"/>`][f]
@@ -1166,7 +1176,7 @@ ACT.tirarFoto = () => { PF = ''; $('#pFotoPrev').innerHTML = fotoProd({ id: 'nov
 
 ACT.cfgProd = () => {
   const grupos = CATS_PROD.map(c => [c, S.produtos.filter(p => catDe(p) === c).sort((a, b) => a.nome.localeCompare(b.nome))]).filter(([, l]) => l.length);
-  sheet(`${sh('Perfumes e produtos', 'Catálogo da barbearia: foto, nome, preço e estoque')}${grupos.map(([c, l]) => `<h3 class="sec">${c}</h3><div class="lst">${l.map(p => `<button class="lst-i" data-act="editProd" data-id="${p.id}"><span class="pthumb">${fotoProd(p)}</span><span><b>${esc(p.nome)}${p.vitrine ? ' <i class="tagc che">no link</i>' : ''}</b><small class="${(p.estoque ?? 0) <= (p.minimo ?? 2) ? 'neg' : ''}">${p.desc ? esc(p.desc) + ' · ' : ''}${p.estoque ?? 0} em estoque${(p.estoque ?? 0) <= (p.minimo ?? 2) ? ' · repor' : ''}</small></span><b>${brl(p.preco)}</b></button>`).join('')}</div>`).join('') || '<p class="muted pad">Nenhum produto. Cadastre perfumes, pomadas, óleos…</p>'}
+  sheet(`${sh('Perfumes, bebidas e produtos', 'Catálogo da barbearia: foto, nome, preço e estoque')}${grupos.map(([c, l]) => `<h3 class="sec">${c}</h3><div class="lst">${l.map(p => `<button class="lst-i" data-act="editProd" data-id="${p.id}"><span class="pthumb">${fotoProd(p)}</span><span><b>${esc(p.nome)}${p.vitrine ? ' <i class="tagc che">no link</i>' : ''}</b><small class="${(p.estoque ?? 0) <= (p.minimo ?? 2) ? 'neg' : ''}">${p.desc ? esc(p.desc) + ' · ' : ''}${p.estoque ?? 0} em estoque${(p.estoque ?? 0) <= (p.minimo ?? 2) ? ' · repor' : ''}</small></span><b>${brl(p.preco)}</b></button>`).join('')}</div>`).join('') || '<p class="muted pad">Nenhum produto. Cadastre perfumes, pomadas, óleos…</p>'}
     <div class="sheet-foot"><span></span><button class="btn primary" data-act="editProd">${ICO.plus}Novo produto</button></div>`);
 };
 ACT.editProd = el => {
@@ -1358,7 +1368,7 @@ function vBalcao() {
   const cortaram = S.ags.filter(a => a.data === H && a.status === 'concluido').map(a => ({ hora: a.pagamento?.em ? toHM(minDeISO(a.pagamento.em)) : a.hora, a })).sort((x, y) => y.hora.localeCompare(x.hora));
   const proxAg = P.ags.filter(x => !x.a.chegouEm).sort((x, y) => x.a.hora.localeCompare(y.a.hora))[0];
 
-  return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `<button class="btn" data-act="vendaBalcao">${ICO.box}Vender perfume</button><button class="btn primary hide-m" data-act="chegou">${ICO.plus}Chegou cliente sem marcar</button>`)}
+  return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `<button class="btn" data-act="vendaBalcao" data-c="Bebidas">${ICO.cold}Freezer</button><button class="btn" data-act="vendaBalcao">${ICO.box}Vender perfume</button><button class="btn primary hide-m" data-act="chegou">${ICO.plus}Chegou cliente sem marcar</button>`)}
   ${convPendentes().map(c => `<button class="zap-aviso" data-act="irConv" data-id="${c.id}">${ICO.wa}<span><b>${esc(c.nome || 'Cliente')} precisa de você no WhatsApp</b><small>${esc((c.msgs || []).filter(m => m.de === 'cli').at(-1)?.t || '')}</small></span><i class="btn sm">Responder</i></button>`).join('')}
   <div class="bresumo">
     <div><small>Esperando sem hora marcada</small><b>${naFila}</b></div>
