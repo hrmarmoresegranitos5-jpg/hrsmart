@@ -618,3 +618,4 @@ i.ok, i.neg, i.amb { font-style: normal; font-weight: 600; } i.amb { color: var(
   .cv-ac { width: 100%; }
 }
 .cv-msgs .zm.cli .zb { background: #202c33; }
+.cv-lista .chips { flex-wrap: wrap; overflow: visible; }
