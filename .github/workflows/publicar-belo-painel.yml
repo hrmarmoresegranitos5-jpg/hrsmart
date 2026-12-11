@@ -1,0 +1,21 @@
+# Publica o painel do Belo Cavalheiro (belo-painel.pages.dev) na Cloudflare a cada mudança neste ramo.
+# Precisa do segredo CF_TOKEN_GILIARD (chave da Cloudflare com permissão "Cloudflare Pages: Edit").
+name: Publicar painel Belo Cavalheiro
+on:
+  push:
+    branches: [belo-painel-fonte]
+  workflow_dispatch:
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Separar os arquivos do site
+        run: mkdir -p ../site && rsync -a --exclude '.git' --exclude '.github' --exclude 'README.md' ./ ../site/
+      - name: Publicar na Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN_GILIARD }}
+          CLOUDFLARE_ACCOUNT_ID: 41a5fbfd2f683328199958e5745033b7
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Falta o segredo CF_TOKEN_GILIARD no GitHub"; exit 1; fi
+          npx --yes wrangler@3 pages deploy ../site --project-name belo-painel --branch main --commit-dirty=true

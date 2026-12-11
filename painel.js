@@ -1,8 +1,9 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signOut, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocFromServer, getDocs, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limit, startAfter } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocFromServer, getDocs, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limit, startAfter, where, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 import { toast, confirmDialog, setBusy, setInline, icon } from './ui.js';
+import { initCodigos, onLogin as codLogin, onLogout as codLogout, renderFormCodes, setFormCodes, getFormCodes, confereRepetidos, abrirImpressao } from './codigos.js?v=1';
 import { initCatalog, loadCatalog, allCategories, getCategory, setCategory, setColors, getColorsString, commitPendingColor, learnColors, onCategoriesChanged, colorHex, norm } from './catalog.js';
 
 let pendingNew = null, hasPending = false;   // produto novo em envio (mesmo id em toda tentativa) / há gravações ainda não confirmadas
@@ -274,6 +275,7 @@ function buildVariantGrid(legacyStock) {
     st.append(mk(-1, 'minus', 'Diminuir'), inp, mk(1, 'plus', 'Aumentar'));
     r.append(sp, st); grid.appendChild(r);
   });
+  renderFormCodes(variantCombos());
   const lg = $('#variantLegacy');
   if (legacyStock !== undefined && combos.length) { lg.hidden = false; lg.textContent = 'Estoque antigo desta peça: ' + legacyStock + ' no total. Distribua nas combinações acima.'; }
   else if (legacyStock === undefined && !lg.dataset.keep) lg.hidden = true;
@@ -362,6 +364,7 @@ onCategoriesChanged(() => renderProductList());
 /* ------------------------------------------------------------------ */
 const setSubmitLabel = () => { $('#productSubmit').textContent = $('#productId').value ? 'Atualizar produto' : 'Salvar produto'; };
 function clearProduct() {
+  setFormCodes({});
   variantQty = {}; colorPhotos = {}; colorVideos = {}; productVideo = '';
   $('#productForm').reset(); productImages = [];
   setCategory(''); setColors(''); renderSizeChips();
@@ -400,6 +403,9 @@ $('#productForm').onsubmit = async e => {
     image: productImages[0] || (cpArr.find(x => x.images.length) || { images: [''] }).images[0],
     images: productImages, colorPhotos: cpArr, video: productVideo, updatedAt: new Date().toISOString()
   };
+  { const cc = getFormCodes(variantCombos()); data.barcodes = cc.barcodes; data.codes = cc.codes;
+    const rep = cc.codes.length ? await confereRepetidos($('#productId').value || (pendingNew && pendingNew.id) || '', cc.codes) : '';
+    if (rep) return fail(rep); }
   const kb = Math.round(JSON.stringify(data).length / 1024);
   if (kb > 950) return fail('Fotos demais para esta peça (' + kb + ' KB, o limite é cerca de 950 KB). Tire algumas fotos e salve de novo.');
 
@@ -553,7 +559,7 @@ function renderProductList() {
   const sortItems = (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR');
   const detail = p => { const c = emptyCombos(p); return stockState(p) !== 'out' && c.length ? `<small class="stk-det">Acabou: ${esc(c.slice(0, 3).join(', '))}${c.length > 3 ? ' +' + (c.length - 3) : ''}</small>` : ''; };
   box.innerHTML = [...groups.values()].filter(g => g.items.length).map(g => `<section class="prod-group"><h4>${esc(g.name)} <span>${g.items.length}</span></h4>${g.items.sort(sortItems).map(p =>
-    `<article class="admin-item">${p.image ? `<img src="${esc(p.image)}" alt="">` : `<div class="ph">${icon('camera', 22)}</div>`}<div style="flex:1;min-width:0"><b>${esc(p.name || 'Produto sem nome')}</b>${p.model ? `<small>${esc(p.model)}</small>` : ''}${p.collection ? `<small>Coleção: ${esc(p.collection)}</small>` : ''}${p._pending ? '<small style="color:#b45309;font-weight:700">⏳ Subindo para a loja…</small>' : ''}<small>${p.onSale && p.salePrice ? money(p.salePrice) + ' (promoção)' : money(p.price)}</small>${stockLine(p)}${detail(p)}</div><div class="admin-item-actions"><button type="button" class="ibtn" data-edit-product="${esc(p.id)}" aria-label="Editar ${esc(p.name)}">Editar</button><button type="button" class="ibtn bad" data-delete-product="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="Excluir ${esc(p.name)}">Excluir</button></div></article>`).join('')}</section>`).join('');
+    `<article class="admin-item">${p.image ? `<img src="${esc(p.image)}" alt="">` : `<div class="ph">${icon('camera', 22)}</div>`}<div style="flex:1;min-width:0"><b>${esc(p.name || 'Produto sem nome')}</b>${p.model ? `<small>${esc(p.model)}</small>` : ''}${p.collection ? `<small>Coleção: ${esc(p.collection)}</small>` : ''}${p._pending ? '<small style="color:#b45309;font-weight:700">⏳ Subindo para a loja…</small>' : ''}<small>${p.onSale && p.salePrice ? money(p.salePrice) + ' (promoção)' : money(p.price)}</small>${stockLine(p)}${detail(p)}</div><div class="admin-item-actions">${(p.codes || []).length ? `<button type="button" class="ibtn" data-etiqueta="${esc(p.id)}" aria-label="Etiquetas ${esc(p.name)}">Etiqueta</button>` : ''}<button type="button" class="ibtn" data-edit-product="${esc(p.id)}" aria-label="Editar ${esc(p.name)}">Editar</button><button type="button" class="ibtn bad" data-delete-product="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="Excluir ${esc(p.name)}">Excluir</button></div></article>`).join('')}</section>`).join('');
 }
 const ADMIN_PAGE_SIZE = 40;
 let productCursor = null, productHasMore = false, productLoading = false;
@@ -598,6 +604,7 @@ async function editProduct(id) {
   setCategory(p.category || ''); setColors(p.colors || '', { fromProduct: true });
   $('#productStock').value = p.stock ?? 0;
   variantQty = p.variants && typeof p.variants === 'object' ? { ...p.variants } : {};
+  setFormCodes(p.barcodes || {});
   buildVariantGrid(p.variants && Object.keys(p.variants).length ? undefined : (p.stock ?? 0));
   productImages = Array.isArray(p.images) && p.images.length ? p.images.slice(0, PHOTO_MAX) : (p.image ? [p.image] : []);
   renderProductPhotos();
@@ -614,6 +621,7 @@ async function editProduct(id) {
 }
 
 $('#adminProducts').addEventListener('click', async e => {
+  const et = e.target.closest('[data-etiqueta]'); if (et) { const p = productsCache.find(x => x.id === et.dataset.etiqueta); if (p) abrirImpressao(p); return; }
   const edit = e.target.closest('[data-edit-product]'), del = e.target.closest('[data-delete-product]');
   if (edit) return editProduct(edit.dataset.editProduct);
   if (del) {
@@ -913,7 +921,7 @@ try { const le = localStorage.getItem(LAST_EMAIL_KEY); if (le) $('#email').value
 const showLogin = () => document.body.classList.remove('auth-wait');
 
 let unsubs = [];
-const stopWatch = () => { unsubs.forEach(f => f()); unsubs = []; productsCache = []; ordersCache = []; productCursor = orderCursor = null; productHasMore = orderHasMore = false; $('#adminOrders').textContent = ''; $('#adminProducts').textContent = ''; $('#loadMoreProducts').hidden = true; $('#loadMoreOrders').hidden = true; };
+const stopWatch = () => { codLogout(); unsubs.forEach(f => f()); unsubs = []; productsCache = []; ordersCache = []; productCursor = orderCursor = null; productHasMore = orderHasMore = false; $('#adminOrders').textContent = ''; $('#adminProducts').textContent = ''; $('#loadMoreProducts').hidden = true; $('#loadMoreOrders').hidden = true; };
 onAuthStateChanged(auth, async user => {
   if (user) setTimeout(checkNet, 4000);
   stopWatch();
@@ -929,7 +937,7 @@ onAuthStateChanged(auth, async user => {
   }
   if (ok) {
     showSettings(true);
-    try { await loadSettings(); unsubs = [watchProducts(), watchOrders()]; showDraftBanner(); loadNiver().catch(e => console.error(e)); }
+    try { await loadSettings(); unsubs = [watchProducts(), watchOrders()]; codLogin(); showDraftBanner(); loadNiver().catch(e => console.error(e)); }
     catch (e) { console.error(e); toast('Não foi possível carregar os dados.', { type: 'error' }); }
   } else {
     showSettings(false);
@@ -976,7 +984,7 @@ document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click',
 
 /* Título por aba + lista "falta configurar" */
 {
-  const titles = { dados: 'Dados da loja', produtos: 'Produtos', pedidos: 'Pedidos', nfc: 'Plaquinha NFC', niver: 'Aniversários' };
+  const titles = { vender: 'Vender', dados: 'Dados da loja', produtos: 'Produtos', pedidos: 'Pedidos', nfc: 'Plaquinha NFC', niver: 'Aniversários' };
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { $('#tabTitle').textContent = titles[b.dataset.tab] || 'Painel'; window.scrollTo({ top: 0 }); }));
   const goTab = n => document.querySelector('[data-tab="' + n + '"]').click();
   function renderTodo() {
@@ -1006,6 +1014,9 @@ document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click',
 
 renderProductPhotos();
 renderProductVideo();
+initCodigos({ db, fs: { doc, getDoc, getDocs, collection, query, where, limit, runTransaction, updateDoc, onSnapshot }, C, products: () => productsCache, edit: id => editProduct(id),
+  email: () => (auth.currentUser && auth.currentUser.email) || '',
+  formProduct: () => { const vm = currentVariants(); return { name: $('#productName').value.trim() || 'Peça', price: Number($('#productPrice').value) || 0, salePrice: Number($('#productSalePrice').value || 0), onSale: $('#productOnSale').checked, variants: vm || {}, stock: vm ? Object.values(vm).reduce((a, b) => a + b, 0) : Number($('#productStock').value) || 0 }; } });
 baseline = snapStr();
 
 /* Atalhos do ícone (toque longo): abre direto na aba pedida */
