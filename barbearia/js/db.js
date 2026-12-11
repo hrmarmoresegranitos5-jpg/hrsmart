@@ -1,11 +1,12 @@
 // Camada de dados: Firebase (login Google + Firestore) ou modo demonstração (localStorage)
-import { novoId, LS } from './core.js?v=64';
+import { novoId, LS } from './core.js?v=65';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const cfg = window.FIREBASE_CONFIG || {};
 const FORCA_DEMO = sessionStorageSafe() === 'demo'; // ?demo no endereço abre a versão de teste
 export const CONFIGURADO = !!(cfg.apiKey && !String(cfg.apiKey).startsWith('COLE')) && !FORCA_DEMO;
-function sessionStorageSafe() { try { if (/[?&]demo\b/.test(location.search)) sessionStorage.setItem('bb_modo', 'demo'); return sessionStorage.getItem('bb_modo'); } catch { return null; } }
+// Teste só quando o endereço tem ?demo. Sem isso é sempre o sistema de verdade (nunca fica preso no teste).
+function sessionStorageSafe() { try { sessionStorage.removeItem('bb_modo'); } catch {} return /[?&]demo\b/.test(location.search) ? 'demo' : null; }
 
 let fa, ff, auth, fs; // módulos e instâncias Firebase
 const subsLocal = {};

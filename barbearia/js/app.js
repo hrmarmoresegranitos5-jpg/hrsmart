@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=64';
+import { DB, CONFIGURADO } from './db.js?v=65';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=64';
-import { qrSvg } from './qr.js?v=64';
+} from './core.js?v=65';
+import { qrSvg } from './qr.js?v=65';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -57,6 +57,8 @@ const unsubs = {};
 // Celular do dono nunca é balcão: no celular o Hugo já entra como administrador. O balcão é o notebook.
 const ehCelular = () => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch { return false; } };
 const ehBalcao = () => S.acesso?.papel === 'dono' && !ehCelular() && (DB.modo === 'demo' || LS.getItem('bb_balcao') === '1');
+// Chaves do aparelho de verdade (balcão, senha, avisos, marca...). O teste nunca apaga essas.
+const ehChaveReal = k => /^bb_(balcao|pin|av|avisados|cliente|convite|entrada|marca|demo_user)/.test(k);
 const SS = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} } };
 const travado = () => ehBalcao() && SS.get('bb_admin') !== '1';
 const dono = () => S.acesso?.papel === 'dono' && !travado();
@@ -97,12 +99,12 @@ const largo = () => window.innerWidth >= 900;
 async function boot() {
   SS.set('bb_admin', null); // toda vez que o sistema abre (ou atualiza), começa na tela do atendente
   // Demonstração: a cada vez que abre/atualiza a página, os dados de exemplo são refeitos com o horário de agora
-  if (DB.modo === 'demo') { const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('bb_') && !['bb_demo_user', 'bb_cliente'].includes(k)) ks.push(k); } ks.forEach(k => LS.removeItem(k)); }
+  if (DB.modo === 'demo') { const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('bb_') && !ehChaveReal(k)) ks.push(k); } ks.forEach(k => LS.removeItem(k)); }
   try { await DB.init(); } catch (e) { console.error(e); return telaErro('Não foi possível iniciar o Firebase. Confira o arquivo firebase-config.js.'); }
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=64'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=65'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -1742,7 +1744,7 @@ function blocoConta() {
 ACT.copiarLink = async () => { try { await navigator.clipboard.writeText(linkOnline()); toast('Link copiado', 'ok'); } catch { abrirLink('https://wa.me/?text=' + encodeURIComponent(linkOnline()), 'Copie o link', 'Mandar no WhatsApp', linkOnline()); } };
 ACT.compLink = () => { const t = `Agende seu horário na ${S.bar.nome} 💈
 ${linkOnline()}`; abrirLink('https://wa.me/?text=' + encodeURIComponent(t), 'Compartilhar o link', 'Mandar no WhatsApp', t); };
-ACT.resetDemo = async () => { if (!await pergunta('Apagar tudo que foi feito no teste e começar de novo?')) return; const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('bb_') && k !== 'bb_demo_user') ks.push(k); } ks.forEach(k => LS.removeItem(k)); location.reload(); };
+ACT.resetDemo = async () => { if (!await pergunta('Apagar tudo que foi feito no teste e começar de novo?')) return; const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('bb_') && !ehChaveReal(k)) ks.push(k); } ks.forEach(k => LS.removeItem(k)); location.reload(); };
 ACT.notif = async () => { await Notification.requestPermission(); render(); };
 
 // --- Barbearia e horários

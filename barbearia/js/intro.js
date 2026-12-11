@@ -13,7 +13,7 @@
     el.setAttribute('aria-label', m.nome || 'Abertura');
   };
   try {
-    var demo = /[?&]demo\b/.test(location.search) || sessionStorage.getItem('bb_modo') === 'demo';
+    var demo = /[?&]demo\b/.test(location.search);
     var b = (location.search.match(/[?&]b=([^&]+)/) || [])[1];
     var cache = JSON.parse(localStorage.getItem(b ? 'bb_marca_' + b : 'bb_marca') || 'null');
     if (demo && !b) cache = { nome: 'Bittencourtt Barbershop', cidade: 'Pilão Arcado · BA', logo: 'img/logo.png' };
