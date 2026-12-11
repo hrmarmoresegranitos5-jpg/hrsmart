@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=99';
+import { DB, CONFIGURADO } from './db.js?v=100';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=99';
-import { qrSvg } from './qr.js?v=99';
+} from './core.js?v=100';
+import { qrSvg } from './qr.js?v=100';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -60,7 +60,7 @@ const ehBalcao = () => S.acesso?.papel === 'dono' && (S.acesso?.balcao === true 
 // Chaves do aparelho de verdade (balcão, senha, avisos, marca...). O teste nunca apaga essas.
 // Entrada da equipe sem Gmail (login anônimo). Liga quando o login "Anônimo" estiver ativo no Firebase.
 const SEM_GMAIL = false;
-const ehChaveReal = k => /^bb_(ia_chave|zoom|balcao|pin|av|avisados|cliente|convite|entrada|marca|demo_user)/.test(k);
+const ehChaveReal = k => /^bb_(ver_vista|ia_chave|zoom|balcao|pin|av|avisados|cliente|convite|entrada|marca|demo_user)/.test(k);
 const zoomTela = () => { const z = parseFloat(LS.getItem('bb_zoom') || '1'); return z >= .7 && z <= 1.6 ? z : 1; };
 const aplicaZoom = () => { try { document.documentElement.style.zoom = zoomTela() === 1 ? '' : String(zoomTela()); } catch {} };
 const SS = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} } };
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=99'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=100'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -4304,6 +4304,8 @@ async function atualizarAgora() {
 ACT.atualizarSistema = () => checaVersao(true).then(() => { if (!_verNova) toast('O sistema já está na versão mais nova', 'ok'); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checaVersao(); });
 setTimeout(checaVersao, 4000);
+// mostra quando o sistema acabou de atualizar (sozinho ou pelo botão), pra todo mundo saber que está na versão nova
+setTimeout(() => { try { const vv = LS.getItem('bb_ver_vista'); if (VER_ATUAL && vv && +VER_ATUAL > +vv) toast(`Sistema atualizado ✓ versão ${VER_ATUAL}`, 'ok'); if (VER_ATUAL) LS.setItem('bb_ver_vista', VER_ATUAL); } catch {} }, 2500);
 setInterval(() => checaVersao(), 2 * 60e3);
 // programa do Windows: quando sai versão nova do próprio programa, ele mesmo baixa e instala por cima (sem perder o login)
 if (window.desktop?.programa) {
