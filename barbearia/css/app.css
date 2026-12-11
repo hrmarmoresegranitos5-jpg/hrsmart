@@ -946,3 +946,11 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .btn.wa-um { color: #4fd18b; border-color: rgba(79,209,139,.45); gap: 6px; } .btn.wa-um svg { width: 16px; height: 16px; }
 .tagc.um { background: rgba(79,209,139,.15); color: #4fd18b; }
 .rc-um { display: grid; gap: 10px; text-align: left; background: rgba(79,209,139,.08); border: 1px solid rgba(79,209,139,.35); border-radius: 12px; padding: 12px 14px; margin: 12px 0; line-height: 1.45; } .rc-um .btn { justify-self: start; }
+/* pagamentos do dono */
+.cx-abas.a5 { max-width: 700px; } @media (max-width: 600px) { .cx-abas.a5 { overflow-x: auto; } .cx-abas.a5 button { font-size: 12px; padding: 9px 6px; white-space: nowrap; } }
+.kpis.k3 { grid-template-columns: 1.4fr 1fr 1fr; } @media (max-width: 600px) { .kpis.k3 { grid-template-columns: 1fr 1fr; } .kpis.k3 .big { grid-column: span 2; } }
+.pg-l { display: grid; gap: 10px; }
+.pg-p { display: grid; grid-template-columns: 1.6fr repeat(3, auto) auto; align-items: center; gap: 6px 18px; padding: 12px 0; border-top: 1px solid var(--line); } .pg-p:first-child { border-top: 0; }
+.pg-n { display: grid; } .pg-n small { color: var(--muted, #8a8f98); }
+.pg-v { display: grid; text-align: right; } .pg-v span { font-size: 11px; color: var(--muted, #8a8f98); text-transform: uppercase; letter-spacing: .4px; } .pg-v.neg b { color: #e89a9a; } .pg-v.tot b { font-size: 18px; color: var(--gold2); } .pg-v.tot b.ok { color: var(--green); }
+@media (max-width: 700px) { .pg-p { grid-template-columns: 1fr auto; } .pg-n { grid-column: 1 / -1; } .pg-v { grid-template-columns: 1fr auto; text-align: left; grid-column: 1 / -1; } .pg-b { grid-column: 1 / -1; justify-content: center; } }

@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=50';
+import { DB, CONFIGURADO } from './db.js?v=52';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=50';
-import { qrSvg } from './qr.js?v=50';
+} from './core.js?v=52';
+import { qrSvg } from './qr.js?v=52';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -100,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=50'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=52'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -756,6 +756,10 @@ ACT.fecharComanda = async el => {
     const fila0 = (pb0?.blocos || []).filter(x => x.tipo !== 'aus' && x.ref.id !== a0.id), seg = fila0[1];
     const segAvisar = seg && seg.tipo === 'fila' && seg.ref.tel && !naBarbearia(seg.ref, 'fila') && !seg.ref.avisadoEm ? seg : null;
     const segMin = segAvisar ? Math.max(5, Math.round(segAvisar.ini - fila0[0].ini)) : 0;
+    fecharSheet();
+    toast(`${C.forma === 'credito_hr' ? 'Lançado no crédito HR Smart' : 'Entrou no caixa'}: ${brl(r.total)}${C.forma === 'credito_hr' ? '' : ' · ' + FORMA_NOME(C.forma)}${troco ? ` · troco ${brl(troco)}` : ''}${segAvisar ? ` · avise o ${prim(segAvisar.ref.nome)}: só 1 na frente` : ''}`, 'ok');
+    if (segAvisar) navigator.vibrate?.(80);
+    C = null; return;
     sheet(`<div class="recibo"><div class="rc-ok">${ICO.check}</div><h2>${C.forma === 'credito_hr' ? 'Descontado do crédito HR Smart' : 'Entrou no caixa'}</h2><p class="rc-v">${brl(r.total)}</p><p class="muted">${FORMA_NOME(C.forma)} · ${esc(a0.clienteNome)} · ${esc(curto(barb(a0.barbeiroId).nome))}${troco ? ` · <b class="ok">troco ${brl(troco)}</b>` : ''}</p>
       ${nx ? `<p class="rc-prox">Próximo com ${esc(curto(barb(a0.barbeiroId).nome))}: <b>${esc(nx)}</b></p>` : ''}
       ${segAvisar ? `<div class="rc-um"><span><b>${esc(segAvisar.ref.nome)}</b> vem depois e saiu da barbearia: só tem 1 na frente agora. Avise pra ele ir vindo (~${segMin} min).</span><button class="btn wa-um" data-act="avisarUm" data-id="${segAvisar.ref.id}" data-b="${a0.barbeiroId}" data-min="${segMin}">${ICO.wa}Avisar ${esc(prim(segAvisar.ref.nome))}</button></div>` : ''}
@@ -771,11 +775,12 @@ function movCaixa(d) {
   const at = S.ags.filter(a => a.status === 'concluido' && a.pagamento && diaPago(a) === d).map(a => ({ tipo: 'at', hora: a.hora, nome: a.clienteNome, det: (a.servicos || []).map(s => s.nome).join(' + ') + ((a.pagamento.produtos || []).length ? ' + produtos' : ''), forma: a.pagamento.forma, valor: a.pagamento.total, id: a.id, barbeiroId: a.barbeiroId, comissao: a.pagamento.comissao || 0, prodTot: (a.pagamento.produtos || []).reduce((s, p) => s + p.preco * p.qtd, 0) }));
   const vd = S.vendas.filter(v => v.data === d).map(v => ({ tipo: 'vd', hora: v.hora || '', nome: 'Venda de produto', det: (v.itens || []).map(i => `${i.qtd}× ${i.nome}`).join(', '), forma: v.forma, valor: v.total, id: v.id, prodTot: v.total }));
   const dp = S.despesas.filter(x => x.data === d).map(x => ({ tipo: 'dp', hora: '', nome: x.desc, det: x.categoria, forma: x.forma || '', valor: -x.valor, id: x.id }));
-  const rt = S.retiradas.filter(x => x.data === d && (x.tipo !== 'vale' || x.status === 'pago')).map(x => ({ tipo: 'rt', hora: x.hora || '', nome: x.tipo === 'vale' ? `Vale · ${prim(barb(x.barbeiroId).nome)}` : `Retirada · ${prim(x.para || donoNome())}`, det: `${x.tipo === 'vale' ? 'adiantamento da comissão' : 'pró-labore'} · lançado por ${prim(x.porNome || '')}`, forma: x.forma || '', valor: -x.valor, id: x.id }));
+  const rt = S.retiradas.filter(x => x.data === d && (x.tipo !== 'vale' || x.status === 'pago')).map(x => ({ tipo: 'rt', hora: x.hora || '', nome: x.tipo === 'vale' ? `Vale · ${prim(barb(x.barbeiroId).nome)}` : x.tipo === 'pag' ? `Pagamento · ${prim(x.nome || '')}` : `Retirada · ${prim(x.para || donoNome())}`, det: `${x.tipo === 'vale' ? 'adiantamento da comissão' : x.tipo === 'pag' ? `referente a ${mesNome(x.mes, 1).toLowerCase()}` : 'pró-labore'} · lançado por ${prim(x.porNome || '')}`, forma: x.forma || '', valor: -x.valor, id: x.id }));
   return [...at, ...vd, ...dp, ...rt].sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
 }
 function vCaixa() {
   if (!dono() && S.cxModo && S.cxModo !== 'dia') S.cxModo = 'dia';
+  if (S.cxModo === 'pagar') return vCaixaPagar();
   if (S.cxModo === 'mes') return vCaixaMes();
   if (S.cxModo === '6m' || S.cxModo === 'ano') return vCaixaPer();
   const d = S.caixaDia, mv = movCaixa(d);
@@ -796,7 +801,7 @@ function vCaixa() {
     <button class="btn" data-act="venda">${ICO.box}Vender perfume / bebida / produto</button>
     ${dono() ? `<button class="btn" data-act="despesa">${ICO.minus}Lançar despesa</button>` : ''}
     ${podeCaixa() ? `<button class="btn" data-act="retirada">${ICO.out}Retirada / vale</button>` : ''}
-    <button class="btn ghost" data-act="enviarFech">${ICO.wa}Fechamento</button>
+    ${dono() ? '' : '<!--'}<button class="btn ghost" data-act="enviarFech">${ICO.wa}Fechamento</button>${dono() ? '' : '-->'}
   </div>
   <h3 class="sec">Movimentos</h3>
   <div class="movs">${mv.length ? mv.map(m => `<button class="mov ${m.tipo}" data-act="${m.tipo === 'at' ? 'abrirAg' : m.tipo === 'vd' ? 'apagarVenda' : m.tipo === 'rt' ? 'apagarRetirada' : 'apagarDespesa'}" data-id="${m.id}">
@@ -829,9 +834,9 @@ function quadroBarbeiros(d, agsIn, vendIn, titulo) {
 }
 ACT.cxAbre = el => { S.cxAbre = S.cxAbre; S.cxAberto = S.cxAberto || {}; S.cxAberto[el.dataset.b] = !S.cxAberto[el.dataset.b]; render(); };
 // ======================================================= FINANÇAS (mês · 6 meses · ano)
-const CX_ABAS = [['dia', 'Caixa do dia'], ['mes', 'Mês'], ['6m', '6 meses'], ['ano', 'Ano']];
+const CX_ABAS = [['dia', 'Caixa do dia'], ['pagar', 'Pagamentos'], ['mes', 'Mês'], ['6m', '6 meses'], ['ano', 'Ano']];
 // só o dono vê o mês, os 6 meses e o ano; atendente e barbeiro ficam só no caixa do dia
-const abasCx = () => dono() ? `<div class="seg cx-abas a4">${CX_ABAS.map(([k, t]) => `<button class="${(S.cxModo || 'dia') === k ? 'on' : ''}" data-act="cxModo" data-m="${k}">${t}</button>`).join('')}</div>` : '';
+const abasCx = () => dono() ? `<div class="seg cx-abas a5">${CX_ABAS.map(([k, t]) => `<button class="${(S.cxModo || 'dia') === k ? 'on' : ''}" data-act="cxModo" data-m="${k}">${t}</button>`).join('')}</div>` : '';
 ACT.cxModo = el => { if (!dono()) return; S.cxModo = el.dataset.m; const a = hoje().slice(0, 7); if (!S.cxMes) S.cxMes = a; if (!S.cxFim) S.cxFim = a; if (!S.cxAno) S.cxAno = +a.slice(0, 4); render(); };
 ACT.cxMesMv = el => { S.cxMes = mesAdd(S.cxMes, +el.dataset.n); render(); };
 ACT.cxMesHoje = () => { S.cxMes = hoje().slice(0, 7); render(); };
@@ -889,6 +894,52 @@ function somaR(rs) {
 }
 
 // ---------- MÊS ----------
+// ======================================================= PAGAMENTOS (só o dono): quanto cada um recebe, pró-labore e contas
+function vCaixaPagar() {
+  if (!S.pgMes) { const h = hoje(); S.pgMes = +h.slice(8) <= diaPagEquipe() + 2 ? addMes(h.slice(0, 7), -1) : h.slice(0, 7); }
+  setTimeout(carregarPag, 0);
+  return `${topo('Pagamentos', `Referente a ${mesNome(S.pgMes, 1).toLowerCase()}`, `<button class="ib" data-act="pgMv" data-n="-1">${ICO.l}</button><button class="ib" data-act="pgMv" data-n="1">${ICO.r}</button>`)}
+  ${abasCx()}<div id="pgBody"><div class="vazio"><b>Calculando…</b></div></div>`;
+}
+const addMes = (m, n) => { const d = new Date(+m.slice(0, 4), +m.slice(5) - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+ACT.pgMv = el => { const n = addMes(S.pgMes, +el.dataset.n); if (n > hoje().slice(0, 7)) return; S.pgMes = n; render(); };
+async function dadosMes(mes) {
+  const de = mes + '-01', ate = mes + '-31', prox = addMes(mes, 1);
+  const [ags, vendas, despesas, rts] = await Promise.all([DB.query('agendamentos', { campo: 'data', de, ate }), DB.query('vendas', { campo: 'data', de, ate }), DB.query('despesas', { campo: 'data', de, ate }), DB.query('retiradas', { campo: 'data', de, ate: prox + '-31' }).catch(() => [])]);
+  const conc = ags.filter(a => a.status === 'concluido' && a.pagamento);
+  const fat = conc.reduce((s, a) => s + a.pagamento.total, 0) + vendas.reduce((s, v) => s + v.total, 0);
+  const servFat = conc.reduce((s, a) => s + Math.max(0, (a.pagamento.servicosTotal ?? a.valor) - (a.pagamento.desconto || 0)), 0), prodFat = fat - servFat;
+  const custoProd = conc.reduce((s, a) => s + (a.pagamento.produtos || []).reduce((x, p) => x + (p.custo || 0) * p.qtd, 0), 0) + vendas.reduce((s, v) => s + (v.itens || []).reduce((x, p) => x + (p.custo || 0) * p.qtd, 0), 0);
+  const eq = calcFolha(conc, servFat, prodFat), totEq = eq.reduce((s, r) => s + r.total, 0);
+  const retiradas = rts.filter(r => (r.data || '').startsWith(mes) && r.tipo !== 'pag'), pags = rts.filter(r => r.tipo === 'pag' && r.mes === mes);
+  return { mes, conc, fat, eq, totEq, custoProd, despesas, retiradas, pags, D: divisao({ fat, totEq, custoProd, despesas, retiradas, mes }) };
+}
+async function carregarPag() {
+  const tk = (S._pgTk = Math.random()), M = await dadosMes(S.pgMes);
+  if (tk !== S._pgTk || !$('#pgBody')) return;
+  const linhas = M.eq.map(r => {
+    const id = r.tipo === 'barbeiro' ? 'b_' + r.ref : 'a_' + slug(r.nome);
+    const vl = r.tipo === 'barbeiro' ? M.retiradas.filter(x => x.tipo === 'vale' && x.status === 'pago' && x.barbeiroId === r.ref).reduce((t, x) => t + (+x.valor || 0), 0) : 0;
+    const pg = M.pags.filter(x => x.pessoa === id).reduce((t, x) => t + (+x.valor || 0), 0), falta = Math.max(0, r.total - vl - pg);
+    return `<div class="pg-p"><div class="pg-n"><b>${esc(r.nome)}</b><small>${r.papel} · ${esc(r.como)}</small></div>
+      <div class="pg-v"><span>Ganhou</span><b>${brl(r.total)}</b></div>${vl ? `<div class="pg-v neg"><span>Vales</span><b>−${brl(vl)}</b></div>` : ''}${pg ? `<div class="pg-v neg"><span>Já pago</span><b>−${brl(pg)}</b></div>` : ''}
+      <div class="pg-v tot"><span>${falta ? 'Falta pagar' : 'Pago'}</span><b class="${falta ? '' : 'ok'}">${falta ? brl(falta) : '✓'}</b></div>
+      ${falta ? `<button class="btn primary pg-b" data-act="pagarPessoa" data-id="${id}" data-nome="${esc(r.nome)}" ${r.tipo === 'barbeiro' ? `data-b="${r.ref}"` : ''} data-v="${falta.toFixed(2)}">${ICO.check}Paguei ${brl(falta)}</button>` : ''}</div>`;
+  }).join('');
+  const totFalta = M.eq.reduce((t, r) => { const id = r.tipo === 'barbeiro' ? 'b_' + r.ref : 'a_' + slug(r.nome); const vl = r.tipo === 'barbeiro' ? M.retiradas.filter(x => x.tipo === 'vale' && x.status === 'pago' && x.barbeiroId === r.ref).reduce((a, x) => a + (+x.valor || 0), 0) : 0; return t + Math.max(0, r.total - vl - M.pags.filter(x => x.pessoa === id).reduce((a, x) => a + (+x.valor || 0), 0)); }, 0);
+  $('#pgBody').innerHTML = `<div class="kpis k3"><div class="kpi big"><small>Falta pagar à equipe</small><b>${brl(totFalta)}</b><span>pagamento combinado dia ${diaPagEquipe()}</span></div>
+    <div class="kpi"><small>Seu pró-labore</small><b>${brl(M.D.prolabore)}</b><span>${M.D.disp ? `pode retirar ${brl(M.D.disp)}` : M.D.proPago > M.D.prolabore + .01 ? `<i class="neg">retirou ${brl(M.D.proPago)} · passou ${brl(M.D.proPago - M.D.prolabore)}</i>` : M.D.proPago ? `retirado ${brl(M.D.proPago)}` : '—'}</span></div>
+    <div class="kpi"><small>Contas fixas</small><b>${brl(M.D.fixosPrev)}</b><span>${M.D.fixosPago >= M.D.fixosPrev - .01 ? 'tudo pago' : `falta ${brl(M.D.fixosPrev - M.D.fixosPago)}`}</span></div></div>
+    <div class="card"><h3>${ICO.users} Equipe: quanto cada um recebe</h3><div class="pg-l">${linhas || '<p class="muted">Ninguém da equipe recebe comissão ou salário.</p>'}</div></div>
+    ${cardDivisao(M.D)}`;
+}
+ACT.pagarPessoa = async el => {
+  const v = num(await pedirValor(`Quanto você pagou pro ${prim(el.dataset.nome)}?`, +el.dataset.v)); if (!v) return;
+  await DB.add('retiradas', { tipo: 'pag', pessoa: el.dataset.id, nome: el.dataset.nome, ...(el.dataset.b ? { barbeiroId: el.dataset.b } : {}), mes: S.pgMes, valor: v, forma: 'pix', data: hoje(), hora: toHM(agoraMin()), por: DB.user.email, porNome: DB.user.nome || '', criadoEm: agoraISO() });
+  toast(`Pagamento de ${brl(v)} pro ${prim(el.dataset.nome)} registrado`, 'ok');
+  if (el.dataset.b && DB.modo === 'firebase') avApi('/avisar', { para: el.dataset.b, tag: 'pag-' + Date.now(), url: './?ir=meu', titulo: `💵 Pagamento de ${brl(v)}`, texto: `Comissão de ${mesNome(S.pgMes, 1).toLowerCase()}.` }).catch(() => {});
+  render();
+};
 function vCaixaMes() {
   const mes = S.cxMes || hoje().slice(0, 7);
   return `${topo('Caixa', mesNome(mes, 1), `<button class="ib" data-act="cxMesMv" data-n="-1">${ICO.l}</button>${mes !== hoje().slice(0, 7) ? `<button class="btn sm" data-act="cxMesHoje">Mês atual</button>` : ''}<button class="ib" data-act="cxMesMv" data-n="1">${ICO.r}</button>`)}
@@ -1105,7 +1156,7 @@ const fixoDe = (d, fx) => fx.find(f => d.fixoId === f.id || (!d.fixoId && (d.cat
 // divide o mês: o que entrou, equipe, fixos, variáveis, pró-labore e o que sobra pra barbearia
 function divisao({ fat, totEq, custoProd, despesas, retiradas = [], mes }) {
   const pl = { ...PLANO_PADRAO, ...plano() }, fx = (pl.fixos || []).filter(f => f.nome);
-  const pro = despesas.filter(ehPro), proPago = pro.reduce((t, d) => t + (+d.valor || 0), 0) + retiradas.filter(r => r.tipo !== 'vale').reduce((t, r) => t + (+r.valor || 0), 0);
+  const pro = despesas.filter(ehPro), proPago = pro.reduce((t, d) => t + (+d.valor || 0), 0) + retiradas.filter(r => !r.tipo).reduce((t, r) => t + (+r.valor || 0), 0);
   const fixos = fx.map(f => { const ds = despesas.filter(d => !ehPro(d) && fixoDe(d, fx) === f), pago = ds.reduce((t, d) => t + (+d.valor || 0), 0); return { ...f, pago, prev: Math.max(+f.valor || 0, pago) }; });
   const fixosPrev = fixos.reduce((t, f) => t + f.prev, 0), fixosPago = fixos.reduce((t, f) => t + f.pago, 0);
   const varDesp = despesas.filter(d => !ehPro(d) && !fixoDe(d, fx)), variaveis = varDesp.reduce((t, d) => t + (+d.valor || 0), 0) + custoProd;
