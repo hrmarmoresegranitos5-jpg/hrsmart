@@ -1,6 +1,6 @@
 // HR Smart · Painel de clientes e cobranças
-import { DB } from '../../barbearia/js/db.js?v=37';
-import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=37';
+import { DB } from '../../barbearia/js/db.js?v=38';
+import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=38';
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 
@@ -295,7 +295,7 @@ function abrirCob(id) {
       <div class="cr-bar"><i style="width:${Math.min(100, usado(c) / cr * 100)}%" class="${sd < 0 ? 'neg' : ''}"></i></div>
       <div class="cr-k"><span><small>Crédito</small><b>${brl(cr)}</b></span><span><small>Usado</small><b>${brl(usado(c))}</b></span><span><small>${sd >= 0 ? 'Sobra' : 'Passou'}</small><b class="${sd < 0 ? 'neg' : 'ok'}">${brl(Math.abs(sd))}</b></span></div>
       <div class="usos">${usosDe(c).map(u => `<div class="uso ${u.app ? 'app' : ''}"><span>${dataCurta(u.em)}</span><b>${esc(u.desc || 'Corte')}${u.app ? `<small>lançado no balcão${u.por ? ' · ' + esc(u.por) : ''}</small>` : ''}</b><em>${brl(u.valor)}</em>${u.app || (fechado(c) && c.acertoEm) ? '' : `<button class="ib sm" data-act="usoDel" data-id="${c.id}" data-i="${(c.usos || []).indexOf(u)}">${I.x}</button>`}</div>`).join('') || '<p class="mut sm-t">Nenhum uso ainda neste mês.</p>'}</div>
-      ${c.acertoEm ? '' : `<button class="btn sm" data-act="usoAdd" data-id="${c.id}">${I.plus}Usei: ${esc(cli.plano?.permuta || 'corte')}</button>`}
+      ${c.acertoEm ? '' : `<button class="btn sm" data-act="usoAdd" data-id="${c.id}">${I.plus}Usei o crédito (corte, perfume…)</button>`}
       <p class="cr-res ${sd > 0 ? '' : sd < 0 ? 'neg' : 'ok'}">${c.acertoEm ? `Acerto feito em ${dataCurta(c.acertoEm)}${sd ? ` (${brl(Math.abs(sd))})` : ''}` : sd > 0 ? `${fechado(c) ? 'Fechou o mês: ' : 'Se o mês fechar assim, '}<b>${esc((cli.nome || cli.empresa).split(' ')[0])} te paga ${brl(sd)}</b> do crédito que sobrou` : sd < 0 ? `Passou do crédito: <b>você paga ${brl(-sd)}</b> pra ${esc((cli.nome || cli.empresa).split(' ')[0])}` : 'Usou o crédito certinho: nada a acertar'}</p>
       ${!fechado(c) ? `<button class="btn sm ghost" data-act="fecharMes" data-id="${c.id}">Fechar o crédito do mês agora</button>` : ''}
     </div>` : '';
@@ -379,11 +379,13 @@ ACT.confReceber = async el => {
 };
 ACT.usoAdd = el => {
   const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c) || {};
-  sheet(`${shTop('Usei o crédito', `${esc(cli.empresa)} · ${mesNome(c.mes, 1)}`)}
+  sheet(`${shTop('Usei o crédito', `${esc(cli.empresa)} · ${mesNome(c.mes, 1)} · corte, perfume ou outro produto`)}
     <div class="form"><div class="row2"><label><span>Data</span><input id="uData" type="date" value="${hoje().slice(0, 7) === c.mes ? hoje() : c.venc}"></label><label><span>Valor (R$)</span><input id="uVal" type="number" step="0.01" value="${cli.plano?.permutaUnit || 40}"></label></div>
-    <label><span>O que fez</span><input id="uDesc" value="${esc(cli.plano?.permuta || 'Corte')}"></label></div>
+    <label><span>O que foi</span><input id="uDesc" value="${esc(cli.plano?.permuta || 'Corte')}"></label>
+    <div class="u-atal">${[[cli.plano?.permuta || 'Corte', cli.plano?.permutaUnit || 40], ['Perfume', ''], ['Produto', ''], ['Bebida', '']].map(([d, v]) => `<button class="btn sm" data-act="uAtal" data-d="${esc(d)}" data-v="${v}">${esc(d)}</button>`).join('')}</div></div>
     <div class="sh-foot"><button class="btn ghost" data-act="abrirCob" data-id="${c.id}">Voltar</button><button class="btn pri" data-act="usoSalvar" data-id="${c.id}">${I.check}Registrar</button></div>`);
 };
+ACT.uAtal = el => { $('#uDesc').value = el.dataset.d; if (el.dataset.v) $('#uVal').value = el.dataset.v; else { $('#uVal').value = ''; $('#uVal').focus(); } };
 ACT.usoSalvar = async el => { const c = S.cobs.find(x => x.id === el.dataset.id), u = { em: $('#uData').value || hoje(), valor: +$('#uVal').value || 0, desc: $('#uDesc').value.trim() || 'Corte' }; await DB.set('/hrsm_cobrancas', c.id, { usos: [...(c.usos || []), u].sort((a, b) => a.em.localeCompare(b.em)) }, true); toast('Uso registrado', 'ok'); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
 ACT.usoDel = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); if (!confirm('Apagar este uso do crédito?')) return; const us = [...(c.usos || [])]; us.splice(+el.dataset.i, 1); await DB.set('/hrsm_cobrancas', c.id, { usos: us }, true); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
 ACT.fecharMes = async el => { if (!confirm('Fechar o crédito deste mês agora? O que sobrou ou passou vira acerto.')) return; const c = S.cobs.find(x => x.id === el.dataset.id); await DB.set('/hrsm_cobrancas', c.id, { credFechado: true }, true); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
@@ -644,4 +646,14 @@ async function demo() {
   S.stats = { bittencourtt: { semana: 96, ult: ag, equipe: 4 }, 'barbearia-do-ze': { semana: 0, ult: addDays(H, -12), equipe: 2 }, 'studio-ana': { semana: 41, ult: addDays(H, -1), equipe: 3 } }; S._statsEm = Date.now() + 1e12;
 }
 boot();
-try { if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+// Atualização: quando sai versão nova, o app recarrega sozinho uma vez (sem precisar limpar nada)
+try {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    const tinha = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { const up = () => r.update().catch(() => {}); addEventListener('visibilitychange', () => document.visibilityState === 'visible' && up()); setInterval(up, 30 * 60e3); }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && !sessionStorage.getItem('hr_rl')) { sessionStorage.setItem('hr_rl', '1'); location.reload(); } });
+  }
+} catch {}
+// Cara de aplicativo: sem menu de "copiar imagem" ao segurar, sem arrastar imagens
+addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, code, .link-box')) e.preventDefault(); });
+addEventListener('dragstart', e => { if (e.target.tagName === 'IMG') e.preventDefault(); });

@@ -896,3 +896,7 @@ h4.sub { margin: 18px 0 6px; font-size: 12px; text-transform: uppercase; letter-
 .parc-box > span:last-child { display: flex; flex-direction: column; } .parc-box small { color: var(--tx2); font-size: 12.5px; }
 .pc-i { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #6c7bff; color: #fff; font-weight: 800; font-size: 13px; flex: none; }
 .pay.hr.on { background: #6c7bff !important; border-color: #6c7bff !important; color: #fff !important; }
+/* cara de aplicativo */
+html { overscroll-behavior: none; } body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, code, .cv-chat, .msg { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }

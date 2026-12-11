@@ -201,3 +201,20 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; color: 
 .cred > .btn { align-self: flex-start; }
 img.av.logo { object-fit: cover; background: #000; padding: 0; border: 1px solid var(--line2); }
 .cf-up small { font-size: 12px; }
+/* cara de aplicativo */
+html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior-y: none; }
+input, textarea, select, code, .link-box, .ft-pix code { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; pointer-events: none; }
+button, a, .lc-i, .ccard, .cm { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button:active, .ccard:active, .cm:active, .lc-i:active { transform: scale(.985); }
+#view { min-height: 100dvh; }
+@media (display-mode: standalone) { #view { padding-top: calc(18px + env(safe-area-inset-top)); } }
+.u-atal { display: flex; flex-wrap: wrap; gap: 6px; }
+/* linha de cobrança no celular: valor embaixo do nome, sem sobrepor */
+@media (max-width: 600px) {
+  .lc-i { flex-wrap: wrap; row-gap: 4px; }
+  .lc-i > span { flex: 1 1 calc(100% - 140px); }
+  .lc-i .lc-v { order: 3; flex-basis: 100%; padding-left: 50px; font-size: 14px; color: var(--tx2); }
+  .lc-i .chip { margin-left: auto; }
+}
