@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=104';
+import { DB, CONFIGURADO } from './db.js?v=105';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=104';
-import { qrSvg } from './qr.js?v=104';
+} from './core.js?v=105';
+import { qrSvg } from './qr.js?v=105';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=104'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=105'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -3620,7 +3620,7 @@ async function iaUma(modelo, chave, sistema, conteudo, schema, ms, pensa) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
       method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents: conteudo,
-        generationConfig: { temperature: 0.4, maxOutputTokens: 800, ...(pensa ? { thinkingConfig: { thinkingBudget: 0 } } : {}), ...(schema ? { responseMimeType: 'application/json', responseSchema: schema } : {}) } }) });
+        generationConfig: { temperature: 0.4, maxOutputTokens: 800, ...(pensa ? { thinkingConfig: /gemini-([3-9]|flash-lite-latest|flash-latest)/.test(modelo) ? { thinkingLevel: 'minimal' } : { thinkingBudget: 0 } } : {}), ...(schema ? { responseMimeType: 'application/json', responseSchema: schema } : {}) } }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(j.error?.message || ('HTTP ' + r.status)); e.status = r.status; anota('erro ' + r.status + ' ' + String(e.message).slice(0, 120)); throw e; }
     const t = j.candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('') || '';
@@ -3642,7 +3642,7 @@ async function iaEscolheModelo(chave) {
     const ver = n => +(n.match(/gemini-(\d+(?:\.\d+)?)/)?.[1] || 0);
     const pega = re => nomes.filter(n => re.test(n)).sort((a, b) => ver(b) - ver(a))[0];
     const m = pega(/flash-lite/) || pega(/flash/) || nomes[0];
-    IA_DIAG.push('modelos liberados: ' + (nomes.filter(n => /flash/.test(n)).slice(0, 6).join(', ') || 'nenhum')); if (m) try { LS.setItem('bb_ia_modelo', m); } catch {}
+    IA_DIAG.push('modelos liberados: ' + (nomes.filter(n => /flash/.test(n)).join(', ') || 'nenhum')); if (m) try { LS.setItem('bb_ia_modelo', m); } catch {}
   } catch (e) { if (e.status) throw e; IA_DIAG.push('lista de modelos: falha ' + e.message); }
 }
 async function iaChama(chave, sistema, conteudo, schema, ms = 12000) {
@@ -3655,7 +3655,7 @@ async function iaChama(chave, sistema, conteudo, schema, ms = 12000) {
       catch (e) {
         ult = e; const msg = String(e.message || '');
         if (e.status === 401 || e.status === 403 || /API key|permission|PERMISSION_DENIED/i.test(msg) && !/model/i.test(msg)) throw e; // chave errada: não adianta trocar de modelo
-        if (pensa && /think/i.test(msg)) continue;  // modelo não aceita desligar o "pensar": tenta sem
+        if (pensa && (e.status === 400 || /think/i.test(msg))) continue;  // modelo não aceita esse ajuste de "pensar": tenta sem
         if (e.name === 'AbortError') { ult = new Error('a IA demorou pra responder (internet lenta?)'); break; } // tenta o próximo modelo
         break; // modelo indisponível: tenta o próximo
       }
