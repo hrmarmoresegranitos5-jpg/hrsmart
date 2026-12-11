@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=49';
+import { DB, CONFIGURADO } from './db.js?v=50';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=49';
-import { qrSvg } from './qr.js?v=49';
+} from './core.js?v=50';
+import { qrSvg } from './qr.js?v=50';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -100,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=49'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=50'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -775,8 +775,9 @@ function movCaixa(d) {
   return [...at, ...vd, ...dp, ...rt].sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
 }
 function vCaixa() {
+  if (!dono() && S.cxModo && S.cxModo !== 'dia') S.cxModo = 'dia';
   if (S.cxModo === 'mes') return vCaixaMes();
-  if (S.cxModo === '6m' || S.cxModo === 'ano') return dono() ? vCaixaPer() : (S.cxModo = 'mes', vCaixaMes());
+  if (S.cxModo === '6m' || S.cxModo === 'ano') return vCaixaPer();
   const d = S.caixaDia, mv = movCaixa(d);
   const ent = mv.filter(m => m.valor > 0), sai = mv.filter(m => m.valor < 0);
   const totE = ent.reduce((s, m) => s + m.valor, 0), totS = -sai.reduce((s, m) => s + m.valor, 0);
@@ -829,8 +830,9 @@ function quadroBarbeiros(d, agsIn, vendIn, titulo) {
 ACT.cxAbre = el => { S.cxAbre = S.cxAbre; S.cxAberto = S.cxAberto || {}; S.cxAberto[el.dataset.b] = !S.cxAberto[el.dataset.b]; render(); };
 // ======================================================= FINANÇAS (mês · 6 meses · ano)
 const CX_ABAS = [['dia', 'Caixa do dia'], ['mes', 'Mês'], ['6m', '6 meses'], ['ano', 'Ano']];
-const abasCx = () => `<div class="seg cx-abas ${dono() ? 'a4' : ''}">${CX_ABAS.filter(([k]) => dono() || k === 'dia' || k === 'mes').map(([k, t]) => `<button class="${(S.cxModo || 'dia') === k ? 'on' : ''}" data-act="cxModo" data-m="${k}">${k === 'mes' && !dono() ? 'Finanças do mês' : t}</button>`).join('')}</div>`;
-ACT.cxModo = el => { S.cxModo = el.dataset.m; const a = hoje().slice(0, 7); if (!S.cxMes) S.cxMes = a; if (!S.cxFim) S.cxFim = a; if (!S.cxAno) S.cxAno = +a.slice(0, 4); render(); };
+// só o dono vê o mês, os 6 meses e o ano; atendente e barbeiro ficam só no caixa do dia
+const abasCx = () => dono() ? `<div class="seg cx-abas a4">${CX_ABAS.map(([k, t]) => `<button class="${(S.cxModo || 'dia') === k ? 'on' : ''}" data-act="cxModo" data-m="${k}">${t}</button>`).join('')}</div>` : '';
+ACT.cxModo = el => { if (!dono()) return; S.cxModo = el.dataset.m; const a = hoje().slice(0, 7); if (!S.cxMes) S.cxMes = a; if (!S.cxFim) S.cxFim = a; if (!S.cxAno) S.cxAno = +a.slice(0, 4); render(); };
 ACT.cxMesMv = el => { S.cxMes = mesAdd(S.cxMes, +el.dataset.n); render(); };
 ACT.cxMesHoje = () => { S.cxMes = hoje().slice(0, 7); render(); };
 ACT.cxIrDia = el => { S.cxModo = 'dia'; S.caixaDia = el.dataset.d; garantirJanela(S.caixaDia); render(); };
