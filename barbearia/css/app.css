@@ -940,3 +940,4 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .div-l .dre span { display: block; } .div-l .dre small { display: inline; } .dq { margin-right: 8px; vertical-align: -1px; }
 .pg-dia { margin: 12px 0 4px; } .pg-dia input { max-width: 120px; }
 .meu .dre { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); } .meu .dre:first-of-type { border-top: 0; } .meu .dre small { color: var(--muted, #8a8f98); } .meu .dre.tot { font-weight: 700; } .meu .card .meu-sai, .meu .card .meu-pede { margin-top: 10px; }
+.formas .gav b { color: var(--gold2); }
