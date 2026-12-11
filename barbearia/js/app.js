@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=58';
+import { DB, CONFIGURADO } from './db.js?v=59';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=58';
-import { qrSvg } from './qr.js?v=58';
+} from './core.js?v=59';
+import { qrSvg } from './qr.js?v=59';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -100,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=58'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=59'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -266,16 +266,19 @@ const NECESSARIOS = ['bar', 'barbeiros', 'servicos', 'clientes', 'produtos', 'ag
 function pronto(k) { S.prontos.add(k); if (NECESSARIOS.every(x => S.prontos.has(x))) render(); }
 function debounce(f, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; }
 
+// Janela enxuta pra gastar poucas leituras no Firebase: do começo do mês (ou 1 semana antes) até 5 semanas pra frente.
+// Meses antigos (relatórios, finanças, pagamentos) são buscados só quando alguém abre essas telas.
 function garantirJanela(d) {
-  if (S.janela && d >= addDays(S.janela[0], 7) && d <= addDays(S.janela[1], -7)) return;
-  const de = addDays(d, -40), ate = addDays(d, 60); S.janela = [de, ate];
+  const ini = d.slice(0, 8) + '01', de = addDays(d, -7) < ini ? addDays(d, -7) : ini, ate = addDays(d, 35);
+  if (S.janela && S.janela[0] <= de && S.janela[1] >= addDays(d, 21)) return;
+  S.janela = [de, ate];
   ['ags', 'vendas', 'despesas', 'retiradas', 'fila', 'ausencias'].forEach(k => unsubs[k]?.());
-  const f = { campo: 'data', de, ate };
+  const f = { campo: 'data', de, ate }, fDia = { campo: 'data', de: addDays(hoje(), -1), ate: addDays(hoje(), 1) };
   unsubs.ags = DB.listen('agendamentos', arr => { avisarOnline(arr); dispararAvisos('ag', arr); S.ags = arr; pronto('ags'); }, f);
   unsubs.vendas = DB.listen('vendas', arr => { S.vendas = arr; pronto('vendas'); }, f);
   if (S.acesso?.papel === 'dono') unsubs.despesas = DB.listen('despesas', arr => { S.despesas = arr; pronto('despesas'); }, f);
   else pronto('despesas'); // só o administrador vê despesas
-  unsubs.fila = DB.listen('fila', arr => { dispararAvisos('fl', arr); S.fila = arr; pronto('fila'); }, f);
+  unsubs.fila = DB.listen('fila', arr => { dispararAvisos('fl', arr); S.fila = arr; pronto('fila'); }, fDia); // fila é só de hoje
   if (podeCaixaPapel()) unsubs.retiradas = DB.listen('retiradas', arr => { avisarVales(S._rtVistas ? S.retiradas : null, arr); S._rtVistas = 1; S.retiradas = arr; pronto('retiradas'); }, f);
   else if (ehBarbeiro()) { unsubs.retiradas?.(); unsubs.retiradas = DB.listen('retiradas', arr => { avisarVales(S._rtVistas ? S.retiradas : null, arr); S._rtVistas = 1; S.retiradas = arr; pronto('retiradas'); }, { campo: 'barbeiroId', eq: S.acesso.barbeiroId }); }
   else pronto('retiradas');
