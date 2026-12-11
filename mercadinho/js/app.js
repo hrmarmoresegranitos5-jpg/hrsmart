@@ -1,10 +1,10 @@
 // HR Smart · Mercadinho — caixa (PDV) com leitor de código de barras, produtos e estoque, fiado, caixa e relatórios.
 // Mesmo Firebase e mesmo padrão da barbearia: login Google, /acessos/{email}, convite do painel, licença (/licencas/{bid}).
 // Dados de cada mercadinho em /mercadinhos/{bid}/...
-import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=1';
-import { qrSvg } from './qr.js?v=1';
+import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=2';
+import { qrSvg } from './qr.js?v=2';
 const DEMO = DB.modo === 'demo';
-const VERSAO = '1.0.0';
+const VERSAO = '1.1.0';
 
 /* ---------------- utilidades ---------------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -87,6 +87,29 @@ function mesclar(a, b) {
   return r;
 }
 const cfg = () => mesclar(CFG_PADRAO, S.loja?.config || {});
+const CORES = [['#2fbf71', 'Verde'], ['#4c8dff', 'Azul'], ['#ff5a5f', 'Vermelho'], ['#ff8a3d', 'Laranja'], ['#d4a843', 'Dourado'], ['#9b7bff', 'Roxo'], ['#22c3c3', 'Turquesa'], ['#ff5fa2', 'Rosa']];
+function aplicarCor(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) hex = '#2fbf71';
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const claro = (r * 299 + g * 587 + b * 114) / 1000 > 150;
+  const mix = (c, t) => Math.round(c + (255 - c) * t);
+  const st = document.documentElement.style;
+  st.setProperty('--verde', hex);
+  st.setProperty('--verde2', `rgb(${Math.round(r * .88)},${Math.round(g * .88)},${Math.round(b * .88)})`);
+  st.setProperty('--verde-cl', `rgba(${r},${g},${b},.14)`);
+  st.setProperty('--verde-tx', `rgb(${mix(r, .3)},${mix(g, .3)},${mix(b, .3)})`);
+  st.setProperty('--sobre-verde', claro ? '#0b0d0c' : '#ffffff');
+}
+function aplicarMarca() {
+  const l = S.loja; if (!l) return;
+  aplicarCor(cfg().cor);
+  document.title = l.nome || 'Mercadinho';
+  const ico = document.querySelector('link[rel=icon]'); if (ico && l.logo) ico.href = l.logo;
+  const marca = { nome: l.nome || '', logo: l.logo || '', cor: cfg().cor || '' };
+  const txt = JSON.stringify(marca);
+  if (LS.getItem('mc_marca') !== txt) LS.setItem('mc_marca', txt);
+  if (window.desktop?.marca && S._marcaDesk !== txt) { S._marcaDesk = txt; try { window.desktop.marca(marca); } catch { } }
+}
 const ehDono = () => S.op?.papel === 'dono';
 const chave = n => `mc_${n}_${S.loja?.id}`;
 
@@ -179,7 +202,7 @@ function ouvirDados() {
     if (S._montado && !!antes !== !!S.caixa && !pilha.length && S.pagina === 'vender') PG.vender();
     pronto('caixas');
   }, { campo: 'status', eq: 'aberto' });
-  unsubs.merc = DB.listenMerc(m => { if (m) { S.loja = m; LS.setItem('mc_merc_' + m.id, JSON.stringify(m)); } });
+  unsubs.merc = DB.listenMerc(m => { if (m) { S.loja = m; LS.setItem('mc_merc_' + m.id, JSON.stringify(m)); aplicarMarca(); } });
 }
 function lembrarCaixa(c) {
   S.caixa = c;
@@ -289,11 +312,18 @@ async function autorizarDono(motivo) {
 /* ---------------- impressão ---------------- */
 function imprimir(html) {
   const el = $('#impressao'); el.style.width = cfg().cupom.largura + 'mm'; el.innerHTML = html;
+  // No programa do Windows imprime direto na impressora do cupom, sem abrir a janela de impressão
+  if (window.desktop?.imprimir) {
+    setTimeout(() => window.desktop.imprimir({ impressora: LS.getItem('mc_impressora') || '', largura: cfg().cupom.largura })
+      .then(r => { if (r && r.ok === false) { toast('A impressão direta não funcionou. Escolha a impressora em Ajustes. Abrindo a janela de impressão…', 'aviso', 5000); window.print(); } })
+      .catch(() => window.print()), 60);
+    return;
+  }
   setTimeout(() => window.print(), 60);
 }
 function cabecalhoCupom() {
   const l = S.loja;
-  return `<div class="cp-c"><b class="cp-loja">${esc(l.nome)}</b>${l.cnpj ? `<div>CNPJ ${esc(l.cnpj)}</div>` : ''}${l.endereco ? `<div>${esc(l.endereco)}</div>` : ''}${l.telefone ? `<div>${esc(l.telefone)}</div>` : ''}</div><div class="cp-sep"></div>`;
+  return `${cfg().cupom.logo && l.logo ? `<img class="cp-logo" src="${esc(l.logo)}" alt="">` : ''}<div class="cp-c"><b class="cp-loja">${esc(l.nome)}</b>${l.cnpj ? `<div>CNPJ ${esc(l.cnpj)}</div>` : ''}${l.endereco ? `<div>${esc(l.endereco)}</div>` : ''}${l.telefone ? `<div>${esc(l.telefone)}</div>` : ''}</div><div class="cp-sep"></div>`;
 }
 function cupomHTML(v) {
   const fiado = v.pagamentos.some(p => p.forma === 'fiado');
@@ -344,6 +374,7 @@ const telBonito = t => { const d = String(t || '').replace(/\D/g, '').replace(/^
 const waLink = (tel, msg) => `https://wa.me/${telLimpo(tel)}?text=${encodeURIComponent(msg)}`;
 const prim = n => String(n || '').trim().split(/\s+/)[0] || '';
 const LOGO_HR = '<img src="icons/icon-192.png" alt="">';
+const linkDono = () => new URL('dono/', location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '')).href;
 const logoMerc = () => S.loja?.logo ? `<img src="${esc(S.loja.logo)}" alt="">` : LOGO_HR;
 const GOOGLE = '<svg viewBox="0 0 48 48" class="ic"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 function telaCheia(html) { $('#app').innerHTML = `<div class="tela-cheia"><div class="caixa-login">${html}</div></div>`; }
@@ -554,7 +585,7 @@ function montarShell() {
   $$('[data-pag]').forEach(a => a.onclick = () => ir(a.dataset.pag));
   $$('[data-sairconta]').forEach(b => b.onclick = sairConta);
   $('#btAjuda').onclick = () => { LS.removeItem(chaveAjuda()); pintarAvisos(); };
-  atualizarStatus(); ir(S.pagina);
+  aplicarMarca(); atualizarStatus(); ir(S.pagina);
 }
 function atualizarStatus() {
   const el = $('#status'); if (!el) return;
@@ -1415,6 +1446,9 @@ PG.relatorios = async () => {
     [['Data', 'Hora', 'Operador', 'Cliente', 'Itens', 'Subtotal', 'Desconto', 'Total', 'Pagamentos', 'Situação'],
     ...vs.map(v => [new Date(v.criado_em).toLocaleDateString('pt-BR'), hora(v.criado_em), v.operador_nome, v.cliente_nome || '', v.itens.map(i => `${fmtN(i.qtd, i.unidade === 'kg' ? 3 : 0)} ${i.nome}`).join(' | '), fmtN(v.subtotal), fmtN(v.desconto), fmtN(v.total), v.pagamentos.map(p => `${NOME_FORMA[p.forma]} ${fmtN(p.valor)}`).join(' + '), v.status === 'cancelada' ? 'Cancelada' : 'OK'])]);
 
+  let gastos = [];
+  try { gastos = (await DB.query('despesas', { campo: 'data', de: ymd(ini), ate: ymd(fim) })).filter(g => !g.apagado); } catch (e) { console.warn('gastos', e); }
+  const gastoTotal = r2(soma(gastos.filter(g => g.categoria !== 'Compra de mercadoria'), g => g.valor));
   const fat = r2(soma(ok, v => v.total));
   const custo = r2(soma(ok, v => soma(v.itens, i => (+i.custo || 0) * i.qtd)));
   const desc = r2(soma(ok, v => v.desconto));
@@ -1449,6 +1483,8 @@ PG.relatorios = async () => {
       <div class="kpi destaque"><small>Faturamento</small><b class="num">${brl(fat)}</b><span>${ok.length} vendas${vs.length - ok.length ? ` · ${vs.length - ok.length} canceladas` : ''}</span></div>
       <div class="kpi"><small>Lucro bruto</small><b class="num verde-tx">${brl(lucro)}</b><span>margem ${fat ? fmtN(lucro / fat * 100, 1) : '0'}%${semCusto ? ' · há itens sem custo' : ''}</span></div>
       <div class="kpi"><small>Ticket médio</small><b class="num">${brl(ok.length ? fat / ok.length : 0)}</b><span>por venda</span></div>
+      <div class="kpi"><small>Gastos do período</small><b class="num">${brl(gastoTotal)}</b><span>${gastos.length} lançamentos · sem compras de mercadoria</span></div>
+      <div class="kpi"><small>Lucro líquido</small><b class="num ${lucro - gastoTotal < 0 ? 'verm' : 'verde-tx'}">${brl(lucro - gastoTotal)}</b><span>lucro bruto menos gastos</span></div>
       <div class="kpi"><small>Descontos dados</small><b class="num">${brl(desc)}</b></div>
       <div class="kpi"><small>Fiado a receber (hoje)</small><b class="num verm">${brl(receber)}</b><span>${S.clientes.filter(c => c.saldo > 0).length} clientes</span></div>
     </div>
@@ -1476,6 +1512,16 @@ function baixarCSV(nome, linhas) {
 PG.ajustes = () => {
   const c = cfg(), l = S.loja;
   $('#main').innerHTML = `<div class="pilha" style="max-width:900px">
+    <div class="card"><h3>Marca do mercadinho</h3><p class="suave" style="margin-top:0">A logo e a cor aparecem no sistema, no programa do computador, no app do dono e no cupom.</p>
+      <div class="marca-ed"><div class="marca-logo">${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<span>${esc(iniciais(l.nome))}</span>`}</div>
+        <div><label class="bt">${ic('mais')} ${l.logo ? 'Trocar a logo' : 'Colocar a logo'}<input type="file" id="aLogo" accept="image/*" hidden></label>${l.logo ? ' <button class="bt" id="aSemLogo">Tirar</button>' : ''}
+        <p class="suave" style="margin:10px 0 6px;font-size:13px">Cor do sistema</p><div class="cores">${CORES.map(([h, n]) => `<button class="cor ${(c.cor || '#2fbf71') === h ? 'sel' : ''}" data-cor="${h}" title="${n}" style="--c:${h}"></button>`).join('')}</div></div></div></div>
+
+    <div class="card"><h3>App do dono no celular</h3><p class="suave" style="margin-top:0">Um app simples só pra você: quanto vendeu, lucro, gastos, estoque e fiado, de qualquer lugar. Abra no celular e toque em <b>Instalar</b> (ou "Adicionar à tela inicial").</p>
+      <div class="ent"><div class="ent-qr">${qrSvg(linkDono(), { margem: 2 })}</div><div><code class="link-dono">${esc(linkDono())}</code><div class="barra-ferr" style="margin-top:10px"><button class="bt" id="aCopDono">${ic('copiar')} Copiar link</button><a class="bt pri" target="_blank" rel="noopener" href="${waLink(S.loja.whatsapp || '', 'App do dono do ' + l.nome + ': ' + linkDono())}">${ic('whats')} Mandar pro meu WhatsApp</a></div></div></div></div>
+
+    ${window.desktop?.impressoras ? `<div class="card"><h3>Impressora deste computador</h3><p class="suave" style="margin-top:0">O cupom sai direto nela, sem abrir janela. Vale só para este computador.</p><div class="linha"><select class="inp" id="aImpr"><option value="">Impressora padrão do Windows</option></select><button class="bt" id="aTesteImpr">${ic('imprimir')} Testar</button></div></div>` : ''}
+
     <div class="card"><h3>Dados do mercadinho (saem no cupom)</h3><form id="aLoja" class="grade">
       ${campoHTML({ id: 'nome', label: 'Nome', valor: l.nome, obrig: true })}${campoHTML({ id: 'cnpj', label: 'CNPJ (opcional)', valor: l.cnpj || '' })}
       ${campoHTML({ id: 'telefone', label: 'Telefone / WhatsApp', valor: l.telefone || '' })}${campoHTML({ id: 'endereco', label: 'Endereço', valor: l.endereco || '' })}
@@ -1486,7 +1532,7 @@ PG.ajustes = () => {
       ${campoHTML({ id: 'desc', label: 'Desconto que o caixa pode dar sem o dono (%)', tipo: 'decimal', valor: c.descontoCaixaPct })}
       ${campoHTML({ id: 'msg', label: 'Mensagem no fim do cupom', valor: c.cupom.msg, full: true })}
       ${campoHTML({ id: 'vdias', label: 'Avisar validade com quantos dias de antecedência', tipo: 'numero', valor: c.validadeDias })}
-      <div>${campoHTML({ id: 'auto', label: 'Imprimir o cupom automaticamente em toda venda', tipo: 'check', valor: c.cupom.auto })}</div>
+      <div>${campoHTML({ id: 'auto', label: 'Imprimir o cupom automaticamente em toda venda', tipo: 'check', valor: c.cupom.auto })}${campoHTML({ id: 'cplogo', label: 'Logo no topo do cupom', tipo: 'check', valor: c.cupom.logo })}</div>
       <h3 class="full" style="margin-top:8px">Etiqueta da balança</h3>
       <div class="full">${campoHTML({ id: 'bal', label: 'Ler etiquetas da balança (código que começa com 2)', tipo: 'check', valor: c.balanca.ativa })}</div>
       ${campoHTML({ id: 'bdig', label: 'Dígitos do código do produto na etiqueta', tipo: 'select', valor: c.balanca.digitos, opcoes: [[4, '4 dígitos'], [5, '5 dígitos']] })}
@@ -1506,6 +1552,25 @@ PG.ajustes = () => {
     <div class="card"><h3>Sistema</h3><p class="suave" style="margin-top:0">HR Smart Mercado · versão ${VERSAO} · ${DEMO ? 'modo demonstração (dados só neste aparelho)' : 'conectado à nuvem HR Smart (Firebase)'} · plano: ${esc(S.loja.plano || '—')}${S.loja.vence_em ? ` até ${new Date(S.loja.vence_em + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</p>
       <div class="barra-ferr" style="margin:0">${DEMO ? '<button class="bt perigo" id="aReset">Apagar e recriar a demonstração</button>' : `<button class="bt perigo" id="aSair">${ic('sair')} Sair da conta da loja</button>`}</div></div>
   </div>`;
+  $('#aLogo').onchange = e => {
+    const f = e.target.files?.[0]; if (!f) return; const url = URL.createObjectURL(f), im = new Image();
+    im.onload = async () => {
+      const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n; const x = cv.getContext('2d'), k = Math.max(n / im.width, n / im.height);
+      x.drawImage(im, (n - im.width * k) / 2, (n - im.height * k) / 2, im.width * k, im.height * k); URL.revokeObjectURL(url);
+      const png = cv.toDataURL('image/png'), logo = png.length < 140000 ? png : cv.toDataURL('image/jpeg', 0.88);
+      try { await API.salvarLoja({ logo }); aplicarMarca(); toast('Logo salva'); montarShell(); } catch (err) { toast('Erro: ' + err.message, 'erro'); }
+    };
+    im.src = url;
+  };
+  $('#aSemLogo')?.addEventListener('click', async () => { await API.salvarLoja({ logo: '' }); aplicarMarca(); montarShell(); });
+  $$('[data-cor]').forEach(b => b.onclick = async () => { await API.salvarLoja({ config: mesclar(S.loja.config || {}, { cor: b.dataset.cor }) }); aplicarMarca(); PG.ajustes(); });
+  $('#aCopDono').onclick = async () => { try { await navigator.clipboard.writeText(linkDono()); toast('Link copiado'); } catch { prompt('Copie o link:', linkDono()); } };
+  if (window.desktop?.impressoras) window.desktop.impressoras().then(ps => {
+    const sel = $('#aImpr'); if (!sel) return; const atual = LS.getItem('mc_impressora') || '';
+    sel.innerHTML = '<option value="">Impressora padrão do Windows</option>' + (ps || []).map(p => `<option value="${esc(p.name)}" ${p.name === atual ? 'selected' : ''}>${esc(p.displayName || p.name)}${p.isDefault ? ' (padrão)' : ''}</option>`).join('');
+    sel.onchange = () => { LS.setItem('mc_impressora', sel.value); toast('Impressora salva neste computador'); };
+    $('#aTesteImpr').onclick = () => $('#aTeste').click();
+  }).catch(() => { });
   $('#aLoja').onsubmit = async e => {
     e.preventDefault(); const g = id => $('#f_' + id).value.trim();
     if (!g('nome')) return toast('Informe o nome', 'erro');
@@ -1515,7 +1580,7 @@ PG.ajustes = () => {
   $('#aCfg').onsubmit = async e => {
     e.preventDefault();
     const nc = mesclar(S.loja.config || {}, {
-      cupom: { largura: +$('#f_largura').value, auto: $('#f_auto').checked, msg: $('#f_msg').value.trim() },
+      cupom: { largura: +$('#f_largura').value, auto: $('#f_auto').checked, logo: $('#f_cplogo').checked, msg: $('#f_msg').value.trim() },
       balanca: { ativa: $('#f_bal').checked, prefixo: '2', digitos: +$('#f_bdig').value, tipo: $('#f_btipo').value },
       descontoCaixaPct: num($('#f_desc').value), validadeDias: Math.max(1, parseInt($('#f_vdias').value) || 15),
     });
@@ -1688,6 +1753,9 @@ async function semearDemo() {
   }
   const grava = (col, arr) => DB._lwrite(col, Object.fromEntries(arr.map(x => [x.id, x])));
   grava('produtos', produtos); grava('clientes', clientes); grava('fiado_movs', fiado_movs); grava('vendas', vendas);
+  const dm = n => { const d = new Date(hoje); d.setDate(Math.max(1, d.getDate() - n)); return ymd(d); };
+  grava('despesas', [['Aluguel', 'Aluguel do ponto', 1200, 9], ['Energia', 'Conta de luz', 386.4, 6], ['Água', 'Embasa', 92.3, 6], ['Internet e telefone', 'Internet', 99.9, 5], ['Compra de mercadoria', 'Atacadão — mercearia', 2140, 4], ['Salários', 'Ana Paula (quinzena)', 750, 3], ['Maquininha e banco', 'Taxas da maquininha', 64.8, 2], ['Embalagens e limpeza', 'Sacolas e produtos de limpeza', 58, 1]]
+    .map(([categoria, descricao, valor, n]) => ({ id: uid(), categoria, descricao, valor, data: dm(n), forma: 'Pix', criado_em: agoraISO() })));
   await DB.set('/mercadinhos', lojaId, { nome: 'Mercadinho Bom Preço', telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', endereco: 'Rua Principal, 100 — Centro', cnpj: '', config: {}, pinDono: await sha(lojaId + ':1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
   await DB.set('/acessos', DB.user.email, { bid: lojaId, papel: 'dono', nome: DB.user.nome, sistema: 'mercadinho' }, false);
   await DB.set('/acessos', 'ana.caixa@gmail.com', { bid: lojaId, papel: 'atendente', nome: 'Ana Paula', sistema: 'mercadinho' }, false);

@@ -1,0 +1,16 @@
+// App do dono · ao mudar arquivos, aumente a versão abaixo e os ?v= do index.html
+const CACHE = 'mercadinho-dono-v1';
+const ARQUIVOS = ['./', './index.html', './js/dono.js?v=1', '../js/db.js?v=2', '../css/app.css?v=2', '../firebase-config.js?v=2', './manifest.json', '../icons/icon-192.png'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mercadinho-dono-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET') return;
+  if (u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/')) {
+    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => { const c = res.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return res; })));
+    return;
+  }
+  if (u.origin !== location.origin) return;
+  e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; })
+    .catch(() => caches.match(e.request).then(r => r || caches.match(e.request, { ignoreSearch: true }))));
+});

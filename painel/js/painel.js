@@ -674,11 +674,17 @@ function secaoMercs() {
         <div class="app-k"><span><small>Vendas (7 dias)</small><b>${st ? (st.erro ? '—' : st.vendas) : '…'}</b></span><span><small>Faturado (7 dias)</small><b>${st && !st.erro ? brl(st.total) : '—'}</b></span><span><small>Pessoas com acesso</small><b>${st ? (st.erro ? '—' : st.equipe) : '…'}</b></span><span><small>Cliente / cobrança</small><b>${cli ? esc(cli.empresa) : '<span class="neg">sem vínculo</span>'}</b></span></div>
         <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${m.id}">${I.check}Reativar</button>` : `<button class="btn sm" data-act="suspender" data-b="${m.id}">${I.alert}Suspender</button>`}
           ${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${m.id}">${I.users}Ligar a um cliente</button>`}
-          <a class="btn sm ghost" target="_blank" href="../mercadinho/">Abrir o sistema</a></div>
+          <a class="btn sm ghost" target="_blank" href="../mercadinho/">Abrir o sistema</a>
+          <button class="btn sm ghost" data-act="copiarExeMerc" data-b="${m.id}">${I.copy}Link do programa Windows</button>
+          <button class="btn sm ghost" data-act="copiarDonoMerc">${I.copy}Link do app do dono</button></div>
         ${l?.bloqueado && l.motivo ? `<p class="mut sm-t">Motivo mostrado pra eles: “${esc(l.motivo)}”</p>` : ''}</div>`; }).join('') || `<div class="vazio">${I.cart}<b>Nenhum mercadinho ainda</b><span>Gere um link de acesso e mande pro dono: ele entra com o Gmail e o mercadinho nasce já ligado a você.</span></div>`}
     <div class="app-b"><button class="btn pri" data-act="novoLinkMerc">${I.plus}Novo mercadinho</button></div>
   </section>`;
 }
+const EXES_M = {}; // instaladores com a marca do cliente (desktop-mercadinho/marcas): { 'codigo': 'Nome-Instalador.exe' }
+const exeMerc = bid => 'https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/download/mercadinho-app/' + (EXES_M[bid] || 'Mercadinho-HR-Smart-Instalador.exe');
+ACT.copiarExeMerc = async el => { try { await navigator.clipboard.writeText(exeMerc(el.dataset.b)); toast(EXES_M[el.dataset.b] ? 'Link do programa com a marca deles copiado' : 'Link do programa copiado (abre com a logo deles depois do primeiro acesso)', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
+ACT.copiarDonoMerc = async () => { try { await navigator.clipboard.writeText(new URL('../mercadinho/dono/', location.href).href); toast('Link do app do dono copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 // ---------- Configurar o mercadinho do cliente (vai junto com o link) ----------
 let CM = null;
 ACT.novoLinkMerc = el => {

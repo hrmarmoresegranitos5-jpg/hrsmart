@@ -1,0 +1,30 @@
+{
+  "name": "hrsmart-mercadinho",
+  "productName": "Mercadinho HR Smart",
+  "version": "1.0.0",
+  "description": "Sistema de mercadinho da HR Smart: caixa com leitor de código de barras, estoque, fiado e fechamento",
+  "main": "main.js",
+  "author": "HR Smart",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node marcas/construir.js"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.hrsmart.mercadinho",
+    "productName": "Mercadinho HR Smart",
+    "copyright": "HR Smart",
+    "files": ["main.js", "preload.js", "offline.html", "build/icon.png", "marca.json"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": { "target": ["nsis"], "icon": "build/icon.png", "artifactName": "Mercadinho-HR-Smart-Instalador.${ext}" },
+    "nsis": {
+      "oneClick": true, "perMachine": false, "allowElevation": false,
+      "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Mercadinho",
+      "runAfterFinish": true, "deleteAppDataOnUninstall": false
+    }
+  }
+}

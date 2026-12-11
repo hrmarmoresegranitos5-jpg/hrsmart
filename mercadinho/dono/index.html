@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meu mercadinho">
+<title>App do dono · Mercadinho</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/app.css?v=2">
+<style>
+body{background:var(--bg)}
+.dono{max-width:720px;margin:0 auto;padding:0 14px calc(88px + env(safe-area-inset-bottom))}
+.d-topo{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 0 12px;position:sticky;top:0;background:var(--bg);z-index:5}
+.d-logo{width:46px;height:46px;border-radius:14px;overflow:hidden;background:var(--verde-cl);color:var(--verde-tx);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.d-logo img{width:100%;height:100%;object-fit:cover}
+.d-tit{flex:1;min-width:0}.d-tit b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.d-tit small{color:var(--suave)}
+#dMain{display:flex;flex-direction:column;gap:12px}
+.d-per{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.d-per::-webkit-scrollbar{display:none}.d-per .chip{flex:none}
+.d-hero{border-radius:18px;padding:18px;background:linear-gradient(150deg,var(--verde-cl),rgba(255,255,255,.02));border:1px solid var(--borda);display:flex;flex-direction:column;gap:2px}
+.d-hero small{color:var(--suave);font-weight:600}.d-hero b{font-size:38px;font-weight:800;letter-spacing:-.5px}.d-hero span{color:var(--suave);font-size:14px}
+.d-hero em{font-style:normal;font-weight:700;font-size:13px;margin-top:6px}.d-hero em.up{color:var(--verde-tx)}.d-hero em.down{color:var(--verm)}
+.d-grade{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.d-grade .kpi b{font-size:21px}.d-grade .kpi span{display:block;margin-top:2px}
+.kpi.destaque{background:linear-gradient(150deg,var(--verde-cl),rgba(0,0,0,0));border-color:var(--verde)}
+.kpi.destaque small,.kpi.destaque span{color:var(--suave)}
+[data-ir]{cursor:pointer}
+.d-alerta{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--ambar-cl);border:1px solid rgba(240,180,41,.35);color:var(--ambar-tx);border-radius:12px;padding:12px 14px}
+.d-alerta span{flex:1;color:var(--tinta)}.d-alerta i{font-style:normal;font-weight:700}
+.card h3{display:flex;align-items:center;gap:8px}
+.d-cx{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:6px 0}
+.d-cx small{display:block;color:var(--suave)}
+.d-l{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--linha)}.d-l:last-child{border-bottom:0}
+.d-n{flex:1;min-width:0;font-weight:600}.d-n small{display:block;color:var(--suave);font-weight:500;font-size:13px}
+.d-load{display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px}
+.d-rod{text-align:center;font-size:13px;margin:0}
+.d-nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--escuro);border-top:1px solid var(--linha);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:10}
+.d-nav a{flex:1;max-width:160px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:#8b949e;padding:5px 0;font-weight:600;cursor:pointer}
+.d-nav a.ativo{color:var(--verde-tx)}
+.barras .br{grid-template-columns:118px 1fr 96px}
+@media(max-width:400px){.d-hero b{font-size:32px}.d-grade .kpi b{font-size:18px}}
+</style>
+</head>
+<body>
+<div id="app"><div class="splash"><div class="sp-logo" id="spLogo"></div><b id="spNome">Meu mercadinho</b><small>App do dono · HR Smart</small><i class="sp-barra"></i></div></div>
+<script>
+(function () { var m = null; try { m = JSON.parse(localStorage.getItem('mc_marca') || 'null'); } catch (e) {}
+  var im = new Image(); im.alt = ''; im.src = (m && m.logo) || '../icons/icon-192.png'; document.getElementById('spLogo').appendChild(im);
+  if (!m) return; document.getElementById('spNome').textContent = m.nome || 'Meu mercadinho'; if (m.cor) document.documentElement.style.setProperty('--verde', m.cor); })();
+</script>
+<div id="modais"></div>
+<div id="toasts"></div>
+<script src="../firebase-config.js?v=2"></script>
+<script type="module" src="js/dono.js?v=1"></script>
+</body>
+</html>

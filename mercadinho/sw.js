@@ -1,6 +1,6 @@
-// Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=1 do index.html e dos imports
-const CACHE = 'mercadinho-v1';
-const ARQUIVOS = ['./', './index.html', './css/app.css?v=1', './js/app.js?v=1', './js/db.js?v=1', './js/qr.js?v=1', './firebase-config.js?v=1', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
+// Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=2 do index.html e dos imports
+const CACHE = 'mercadinho-v2';
+const ARQUIVOS = ['./', './index.html', './css/app.css?v=2', './js/app.js?v=2', './js/db.js?v=2', './js/qr.js?v=2', './firebase-config.js?v=2', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mercadinho-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

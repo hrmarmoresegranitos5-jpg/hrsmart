@@ -1,0 +1,51 @@
+name: Mercadinho HR Smart · instaladores Windows
+
+on:
+  push:
+    paths:
+      - 'desktop-mercadinho/**'
+      - '.github/workflows/mercadinho-desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop-mercadinho
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Gerar os instaladores (geral + com a marca de cada cliente)
+        run: npm run dist
+
+      # Release fixa "mercadinho-app" (link sempre igual) e sem marcar como "latest",
+      # pra não trocar o link do programa da barbearia (releases/latest)
+      - name: Publicar em Releases
+        shell: bash
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          TAG="mercadinho-app"
+          ls dist/*.exe
+          gh release delete "$TAG" -y --cleanup-tag || true
+          gh release create "$TAG" dist/*-Instalador.exe --title "Mercadinho HR Smart $VER (Windows)" --notes "Instaladores do sistema de mercadinho da HR Smart para Windows: o geral (Mercadinho-HR-Smart-Instalador.exe) e os com a marca de cada cliente. Se o Windows avisar, clique em Mais informações → Executar assim mesmo." --latest=false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cópia do instalador na aba Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: Instaladores-Mercadinho
+          path: desktop-mercadinho/dist/*.exe

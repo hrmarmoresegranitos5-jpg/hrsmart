@@ -18,7 +18,7 @@ h2,h3{margin:0}
 .ic{width:20px;height:20px;flex:none}
 .bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:10px;background:var(--sup);border:1px solid var(--borda);font-weight:600;min-height:42px;white-space:nowrap;transition:background .12s}
 .bt:hover{background:var(--sup2)}
-.bt.pri{background:var(--verde);border-color:var(--verde);color:#06170d}
+.bt.pri{background:var(--verde);border-color:var(--verde);color:var(--sobre-verde,#06170d)}
 .bt.pri:hover{background:var(--verde2)}
 .bt.perigo{color:var(--verm);border-color:#eec6c6}
 .bt.perigo-pri{background:var(--verm);border-color:var(--verm);color:#fff}
@@ -120,11 +120,11 @@ kbd{font-family:inherit;font-size:11px;line-height:1;background:var(--sup2);bord
 .item .det{font-size:13px;color:var(--suave)}
 .item .vl{font-weight:700;font-size:16px}
 .pdv-dir{display:flex;flex-direction:column;gap:12px}
-.totbox{background:var(--escuro2);color:#fff;border-radius:16px;padding:20px 22px;border:1px solid #1f3a2a;background-image:linear-gradient(150deg,#163423,#0d1a12)}
-.totbox .lb{font-size:12px;letter-spacing:.14em;color:#8fc6a5;font-weight:700}
+.totbox{background:linear-gradient(150deg,var(--verde-cl),rgba(0,0,0,0)),#121417;color:#fff;border-radius:16px;padding:20px 22px;border:1px solid var(--borda)}
+.totbox .lb{font-size:12px;letter-spacing:.14em;color:var(--verde-tx);font-weight:700}
 .totbox .tot{font-size:50px;font-weight:800;line-height:1.1;margin:6px 0 4px;letter-spacing:-.5px}
-.totbox .sub{color:#b4cfbf;font-size:14px}
-.totbox .cx{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12);font-size:13px;color:#97bea6;display:flex;justify-content:space-between}
+.totbox .sub{color:var(--suave);font-size:14px}
+.totbox .cx{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12);font-size:13px;color:var(--suave);display:flex;justify-content:space-between}
 .atalhos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .atalho{background:var(--sup);border:1px solid var(--borda);border-radius:10px;padding:10px 12px;text-align:left;font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center}
 .atalho:hover{background:var(--sup2)}
@@ -167,8 +167,8 @@ kbd{font-family:inherit;font-size:11px;line-height:1;background:var(--sup2);bord
 .kpi small{color:var(--suave);font-weight:600;font-size:13px}
 .kpi b{display:block;font-size:25px;font-weight:800;margin-top:2px;letter-spacing:-.3px}
 .kpi span{font-size:12px;color:var(--fraco)}
-.kpi.destaque{background:linear-gradient(150deg,#163423,#0d1a12);border-color:#1f3a2a;color:#fff}
-.kpi.destaque small,.kpi.destaque span{color:#8fc6a5}
+.kpi.destaque{background:linear-gradient(150deg,var(--verde-cl),rgba(0,0,0,0)),var(--sup);border-color:var(--verde);color:#fff}
+.kpi.destaque small,.kpi.destaque span{color:var(--suave)}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .barras .br{display:grid;grid-template-columns:110px 1fr 100px;gap:10px;align-items:center;margin-bottom:8px;font-size:14px}
 .barras .trilho{height:12px;background:var(--linha);border-radius:6px;overflow:hidden}
@@ -301,3 +301,20 @@ kbd{font-family:inherit;font-size:11px;line-height:1;background:var(--sup2);bord
 .passos b{color:var(--tinta)}
 @media(max-width:899px){#avisos{padding:0 12px}.ent{grid-template-columns:1fr}.ent-qr{width:200px;margin:0 auto}}
 .chip{display:inline-flex;align-items:center;gap:4px}.chip .ic{width:14px;height:14px}
+
+/* ---- marca do mercadinho ---- */
+.splash{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:radial-gradient(900px 480px at 50% 30%,var(--verde-cl,rgba(47,191,113,.14)) 0,transparent 65%),var(--bg);animation:aparece .3s}
+.sp-logo{width:112px;height:112px;border-radius:28px;overflow:hidden;background:var(--sup);border:1px solid var(--borda);display:flex;align-items:center;justify-content:center;margin-bottom:12px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.sp-logo img{width:100%;height:100%;object-fit:cover}
+.splash b{font-size:24px;letter-spacing:-.3px}
+.splash small{color:var(--suave);font-weight:600}
+.sp-barra{display:block;width:120px;height:3px;border-radius:3px;margin-top:18px;background:linear-gradient(90deg,transparent,var(--verde),transparent);background-size:200% 100%;animation:sp 1.1s linear infinite}
+@keyframes sp{from{background-position:200% 0}to{background-position:-200% 0}}
+.marca-ed{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.marca-logo{width:96px;height:96px;border-radius:22px;overflow:hidden;background:var(--sup2);border:1px solid var(--borda);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:var(--verde-tx)}
+.marca-logo img{width:100%;height:100%;object-fit:cover}
+.cores{display:flex;gap:8px;flex-wrap:wrap}
+.cor{width:30px;height:30px;border-radius:50%;background:var(--c);border:3px solid var(--sup);box-shadow:0 0 0 1px var(--borda)}
+.cor.sel{box-shadow:0 0 0 2px var(--tinta)}
+.link-dono{display:block;word-break:break-all;background:var(--campo);border:1px solid var(--borda);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--verde-tx)}
+@media print{.cp-logo{display:block;width:26mm;height:26mm;object-fit:contain;margin:0 auto 2mm;filter:grayscale(1) contrast(1.2)}}

@@ -1,0 +1,8 @@
+const { contextBridge, ipcRenderer } = require('electron');
+const versao = (process.argv.find(a => a.startsWith('--versao=')) || '').split('=')[1] || '';
+contextBridge.exposeInMainWorld('desktop', {
+  app: 'mercadinho', versao, plataforma: process.platform,
+  imprimir: opts => ipcRenderer.invoke('imprimir', opts || {}),        // cupom direto na impressora, sem janela
+  impressoras: () => ipcRenderer.invoke('impressoras'),                // lista para escolher em Ajustes
+  marca: m => ipcRenderer.invoke('marca', m || {}),                    // nome, logo e cor da loja na janela do programa
+});

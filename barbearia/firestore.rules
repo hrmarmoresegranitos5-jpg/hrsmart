@@ -178,8 +178,12 @@ service cloud.firestore {
       allow update: if dono(bid);
       // produtos, clientes, vendas, fiado_movs, caixas, caixa_movs, estoque_movs: dono e caixa (suporte da HR Smart só lê)
       match /{sub}/{id} {
-        allow read: if membro(bid) || hrAdmin();
-        allow write: if membro(bid);
+        allow read: if (membro(bid) && sub != 'despesas') || hrAdmin();
+        allow write: if membro(bid) && sub != 'despesas';
+      }
+      // Gastos (aluguel, energia, salários…): só o dono vê e lança (app do dono)
+      match /despesas/{id} {
+        allow read, write: if dono(bid);
       }
     }
   }
