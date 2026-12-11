@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=56';
+import { DB, CONFIGURADO } from './db.js?v=58';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=56';
-import { qrSvg } from './qr.js?v=56';
+} from './core.js?v=58';
+import { qrSvg } from './qr.js?v=58';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -100,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=56'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=58'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -312,6 +312,7 @@ const VIEWS = () => [
 function render() {
   garantirParceiro();
   if (!S.bar) return;
+  if (dono() && !S._envChk && DB.modo === 'firebase') { S._envChk = 1; setTimeout(avisarEnviosApagados, 3000); }
   if (dono() && !S.bar.donoNome && DB.user?.nome && !S._donoNomeOk) { S._donoNomeOk = 1; DB.saveBar({ donoNome: DB.user.nome }).catch(() => {}); }
   document.title = S.bar.nome;
   const vs = VIEWS();
@@ -1650,10 +1651,11 @@ function pintaEnvio(prog) {
   sheet(`${sh('Enviar arquivos pra HR Smart', 'Mande as planilhas (Excel), fotos ou documentos. Chegam direto pra HR Smart configurar o seu sistema.')}
     <div class="frm">
       <label class="env-drop"><input type="file" id="envArq" multiple accept=".xlsx,.xls,.csv,.ods,.pdf,.doc,.docx,.txt,image/*" hidden data-in="envEscolher">${ICO.up || ICO.down}<b>Escolher arquivos</b><small>Planilhas do Excel, PDF, fotos · até 15 MB cada</small></label>
+      <div class="env-seg">${ICO.lock}<span><b>Seus arquivos ficam seguros.</b> Só a HR Smart vê. Assim que o seu sistema for configurado, eles são <b>apagados por completo</b> e você vê aqui quando isso acontecer.</span></div>
       <div id="envSel" class="env-sel">${(S._envSel || []).map(f => `<span>${esc(f.name)} <small>${tamTxt(f.size)}</small></span>`).join('')}</div>
       <label class="fld"><span>O que é? (opcional)</span><input id="envDesc" placeholder="Ex.: planilha de clientes, caixa de novembro, tabela de preços" value="${esc(S._envDescTxt || '')}"></label>
       ${prog ? `<div class="previsao"><small>Enviando</small><b>${esc(prog)}</b></div>` : ''}
-      ${l.length ? `<h4 class="sub">Já enviados</h4><div class="env-l">${l.map(e => `<div class="env-i">${/^image\//.test(e.tipo) ? ICO.foto || ICO.box : ICO.down}<span><b>${esc(e.nome)}</b><small>${tamTxt(e.tamanho || 0)} · ${dataCurta((e.criadoEm || '').slice(0, 10))}${e.desc ? ' · ' + esc(e.desc) : ''}</small></span><i class="tag ${e.visto ? 'ok' : ''}">${e.status === 'enviando' ? 'enviando…' : e.visto ? 'HR Smart recebeu' : 'enviado'}</i></div>`).join('')}</div>` : ''}
+      ${l.length ? `<h4 class="sub">Já enviados</h4><div class="env-l">${l.map(e => `<div class="env-i">${/^image\//.test(e.tipo) ? ICO.foto || ICO.box : ICO.down}<span><b>${esc(e.nome)}</b><small>${e.apagado ? 'Usado na configuração e apagado por segurança' : `${tamTxt(e.tamanho || 0)} · ${dataCurta((e.criadoEm || '').slice(0, 10))}${e.desc ? ' · ' + esc(e.desc) : ''}`}</small></span><i class="tag ${e.apagado || e.visto ? 'ok' : ''}">${e.apagado ? `${ICO.lock}Apagado ${dataCurta((e.apagadoEm || '').slice(0, 10))}` : e.status === 'enviando' ? 'enviando…' : e.visto ? 'HR Smart recebeu' : 'enviado'}</i></div>`).join('')}</div>` : ''}
     </div>
     <div class="sheet-foot"><span></span><button class="btn primary" data-act="envMandar" ${prog ? 'disabled' : ''}>${ICO.check}Enviar</button></div>`);
 }
@@ -1665,6 +1667,18 @@ async function comprimeFoto(f) {
   const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); return new File([b], f.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
 }
 const paraB64 = f => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = erro; r.readAsDataURL(f); });
+// Avisa o dono quando a HR Smart terminou de configurar e apagou os arquivos
+async function avisarEnviosApagados() {
+  if (!dono() || travado()) return;
+  const l = (await DB.query('/envios', { campo: 'bid', eq: DB.bid }).catch(() => [])).filter(e => e.apagado && !e.avisado);
+  if (!l.length) return;
+  sheet(`<div class="recibo"><div class="rc-ok">${ICO.lock}</div><h2>Seus arquivos foram apagados</h2>
+    <p class="muted">A HR Smart terminou de configurar o seu sistema com as planilhas que você mandou. Por segurança, ${l.length === 1 ? 'o arquivo foi apagado por completo e não fica guardado' : `os ${l.length} arquivos foram apagados por completo e não ficam guardados`} em lugar nenhum:</p>
+    <div class="env-l">${l.map(e => `<div class="env-i">${ICO.check}<span><b>${esc(e.nome)}</b><small>apagado ${dataCurta((e.apagadoEm || '').slice(0, 10))}</small></span></div>`).join('')}</div>
+    <div class="acoes col"><button class="btn primary" data-act="envOkApagados" data-ids="${l.map(e => e.id).join(',')}">Entendi</button></div></div>`);
+}
+if (DB.modo === 'demo') window.__avisarEnv = avisarEnviosApagados; // só pra testar na demonstração
+ACT.envOkApagados = async el => { fecharSheet(); for (const id of el.dataset.ids.split(',')) await DB.set('/envios', id, { avisado: true }).catch(() => {}); };
 ACT.envMandar = async () => {
   const fs0 = S._envSel || []; if (!fs0.length) return toast('Escolha pelo menos um arquivo', 'erro');
   const desc = ($('#envDesc')?.value || '').trim(); S._envDescTxt = desc;

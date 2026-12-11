@@ -106,7 +106,7 @@ service cloud.firestore {
     match /envios/{id} {
       allow read: if hrAdmin() || (logado() && dono(resource.data.bid));
       allow create: if logado() && dono(request.resource.data.bid) && request.resource.data.status == 'enviando';
-      allow update: if hrAdmin() || (logado() && dono(resource.data.bid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
+      allow update: if hrAdmin() || (logado() && dono(resource.data.bid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'avisado']));
       allow delete: if hrAdmin();
       match /partes/{p} {
         allow read: if hrAdmin() || (logado() && dono(get(envioPath(id)).data.bid));

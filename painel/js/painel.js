@@ -1,6 +1,6 @@
 // HR Smart · Painel de clientes e cobranças
-import { DB } from '../../barbearia/js/db.js?v=56';
-import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=56';
+import { DB } from '../../barbearia/js/db.js?v=58';
+import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=58';
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 
@@ -239,7 +239,7 @@ function vCobrancas() {
 
 function vAjustes() {
   const p = S.cfg.pix || {};
-  return `${topo('Ajustes', 'Seus dados de cobrança · versão 27')}
+  return `${topo('Ajustes', 'Seus dados de cobrança · versão 28')}
   <section class="card form"><h3>${I.pix} Sua chave Pix</h3><p class="mut">Vai em toda cobrança: o cliente paga pelo QR Code ou pelo "copia e cola", já com o valor certo.</p>
     <div class="row2"><label><span>Tipo da chave</span><select id="pxTipo">${[['cpf', 'CPF'], ['cnpj', 'CNPJ'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Chave aleatória']].map(([k, t]) => `<option value="${k}" ${p.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label><span>Chave Pix</span><input id="pxChave" value="${esc(p.chave || '')}" placeholder="Sua chave"></label></div>
@@ -253,7 +253,7 @@ function vAjustes() {
   </section>
   <section class="card"><h3>${I.bell} Lembrete dentro do sistema do cliente</h3><p class="mut">Nos clientes ligados a um sistema da HR Smart (ex.: a barbearia), quando a mensalidade estiver perto de vencer ou atrasada, o administrador de lá vê um aviso dentro do próprio sistema, com o QR Code do Pix e o botão "Já paguei". O atendente não vê.</p></section>
   ${instalado() ? '' : `<section class="card"><h3>${I.home} Aplicativo</h3><p class="mut">Instale no celular e no computador pra abrir o HR Smart como aplicativo.</p><button class="btn pri" data-act="instalar">Instalar o HR Smart</button></section>`}
-  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel versão 27</p></section>`;
+  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel versão 28</p></section>`;
 }
 
 // ======================================================= FICHAS
@@ -433,9 +433,10 @@ function cardEnvios(soNovos) {
   const l = (S.envios || []).filter(e => e.status !== 'enviando' && !e.apagado && (!soNovos || !e.visto)).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
   if (soNovos && !l.length) return '';
   return `<section class="card"><h3>${I.copy} Arquivos que os clientes mandaram${l.filter(e => !e.visto).length ? ` <i class="chip hoje">${l.filter(e => !e.visto).length} novo${l.filter(e => !e.visto).length > 1 ? 's' : ''}</i>` : ''}</h3>
-    <p class="mut sm-t">Planilhas, fotos e documentos enviados pelo próprio sistema do cliente (Ajustes → Enviar arquivos pra HR Smart).</p>
+    <p class="mut sm-t">Planilhas, fotos e documentos enviados pelo próprio sistema do cliente (Ajustes → Enviar arquivos pra HR Smart). <b>Por segurança, apague assim que configurar</b>: o cliente é avisado no sistema dele que os arquivos foram apagados.</p>
+    ${[...new Set(l.map(e => e.bid))].map(b => { const n = l.filter(e => e.bid === b).length; return n > 1 ? `<button class="btn sm" data-act="apagarEnviosDe" data-b="${esc(b)}">Configurei tudo · apagar os ${n} arquivos da ${esc(l.find(e => e.bid === b).empresa || b)}</button>` : ''; }).join('')}
     ${l.length ? l.slice(0, soNovos ? 6 : 40).map(e => `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(e.empresa || e.bid)}">${esc(iniciais(e.empresa || e.bid))}</i><span><b>${esc(e.nome)}</b><small>${esc(e.empresa || e.bid)} · ${tamTxt(e.tamanho || 0)} · ${new Date(e.criadoEm).toLocaleDateString('pt-BR')}${e.desc ? ` · ${esc(e.desc)}` : ''}</small></span>${e.visto ? '<i class="chip paga">Baixado</i>' : '<i class="chip hoje">Novo</i>'}</div>
-      <div class="lc-b"><button class="btn sm pri" data-act="baixarEnvio" data-id="${e.id}">${I.check}Baixar</button><button class="btn sm ghost" data-act="apagarEnvio" data-id="${e.id}">Apagar</button></div></div>`).join('') : '<p class="mut">Nenhum arquivo ainda.</p>'}
+      <div class="lc-b"><button class="btn sm pri" data-act="baixarEnvio" data-id="${e.id}">${I.check}Baixar</button><button class="btn sm ghost" data-act="apagarEnvio" data-id="${e.id}">Já configurei · apagar</button></div></div>`).join('') : '<p class="mut">Nenhum arquivo ainda.</p>'}
   </section>`;
 }
 ACT.baixarEnvio = async el => {
@@ -449,11 +450,20 @@ ACT.baixarEnvio = async el => {
   } catch (err) { console.error(err); toast('Não deu pra baixar: ' + (err.code || err.message), 'erro'); }
   el.disabled = false;
 };
-ACT.apagarEnvio = async el => {
-  const e = (S.envios || []).find(x => x.id === el.dataset.id); if (!e || !confirm(`Apagar "${e.nome}"? O cliente continua vendo que enviou.`)) return;
+// Apaga o conteúdo de vez (todas as partes). Fica só o nome e a data, pro cliente ver no sistema dele que foi apagado.
+async function apagarDeVez(e) {
   const ps = await DB.query(`/envios/${e.id}/partes`).catch(() => []);
   for (const p of ps) await DB.del(`/envios/${e.id}/partes`, p.id);
-  await DB.set('/envios', e.id, { apagado: true, partes: 0 }, true); S.envios = S.envios.filter(x => x.id !== e.id); render();
+  await DB.set('/envios', e.id, { apagado: true, apagadoEm: new Date().toISOString(), partes: 0, desc: '' }, true);
+  S.envios = S.envios.filter(x => x.id !== e.id);
+}
+ACT.apagarEnvio = async el => {
+  const e = (S.envios || []).find(x => x.id === el.dataset.id); if (!e || !confirm(`Apagar de vez "${e.nome}"? Não dá pra recuperar. ${e.empresa || 'O cliente'} vai ver no sistema que foi apagado.`)) return;
+  await apagarDeVez(e); toast('Arquivo apagado de vez', 'ok'); render();
+};
+ACT.apagarEnviosDe = async el => {
+  const l = (S.envios || []).filter(e => e.bid === el.dataset.b && !e.apagado); if (!l.length || !confirm(`Apagar de vez os ${l.length} arquivos da ${l[0].empresa || el.dataset.b}? Não dá pra recuperar.`)) return;
+  for (const e of l) await apagarDeVez(e); toast(`${l.length} arquivos apagados`, 'ok'); render();
 };
 // ======================================================= APLICATIVOS E LINKS DE ACESSO
 const linkConvite = id => new URL('../barbearia/index.html?convite=' + id, location.href).href;
