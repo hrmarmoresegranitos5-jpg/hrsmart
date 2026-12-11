@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=48';
+import { DB, CONFIGURADO } from './db.js?v=49';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=48';
-import { qrSvg } from './qr.js?v=48';
+} from './core.js?v=49';
+import { qrSvg } from './qr.js?v=49';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -100,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=48'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=49'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -2145,7 +2145,7 @@ function vBalcao() {
       return `<div class="bc-row ${primeiro ? 'prim' : ''} ${chamado ? 'cham' : ''}">
         <div class="bc-hora"><b>${toHM(x.ini)}</b><small>${espera(x.ini - agora)}</small></div>
         <div class="bc-c"><div class="bc-n"><b>${esc(f.nome)}</b>${umNaFrente && !naBarbearia(f, 'fila') && !f.avisadoEm ? '<span class="tagc um">Só 1 na frente</span>' : ''}<span class="tagc che">Chegou ${f.chegada || ''} · ${fp.n || ''}º da fila</span>${f.avisadoEm ? `<span class="tagc aqui">Avisado ${toHM(minDeISO(f.avisadoEm))}</span>` : f.fica === false ? `<span class="tagc volta">Saiu · volta ${f.voltaAs || ''}</span>` : f.fica ? '<span class="tagc aqui">Esperando aqui</span>' : ''}</div><small>${esc((f.servicos || []).map(s => s.nome).join(' + '))}${f.barbeiroId === 'qualquer' ? ' · qualquer barbeiro' : ''}${chamado ? ` · <i class="amb">chamado ${toHM(minDeISO(f.chamadoEm))}</i>` : ''}${fp.alt ? ` · <i class="amb">com ${esc(curto(barb(fp.alt.bid).nome))} sairia ${toHM(fp.alt.t)}</i>` : ''}${fp.foraHora ? ' · <i class="neg">passa do fechamento</i>' : ''}</small></div>
-        <div class="bc-a">${umNaFrente && f.tel && !naBarbearia(f, 'fila') && !f.avisadoEm ? `<button class="btn sm wa-um" data-act="avisarUm" data-id="${f.id}" data-b="${b.id}" data-ini="${x.ini}">${ICO.wa}Avisar · ~${Math.max(1, x.ini - agora)} min</button>` : ''}${f.tel && !naBarbearia(f, 'fila') && !(umNaFrente && !f.avisadoEm) ? `<a class="ib wa" target="_blank" rel="noopener" href="${waLink(f.tel, x.ini - agora <= 10 ? msgVez : msg)}" aria-label="Avisar no WhatsApp">${ICO.wa}</a>` : ''}${primeiro ? (chamado ? '' : `<button class="btn sm" data-act="chamarFila" data-id="${f.id}">Chamar</button>`) + `<button class="btn sm primary" data-act="iniciarFila" data-id="${f.id}" data-b="${b.id}">${ICO.play}Cortar</button>` : ''}<button class="ib" data-act="menuFila" data-id="${f.id}" aria-label="Mais">${ICO.r}</button></div></div>`;
+        <div class="bc-a">${umNaFrente && f.tel && !naBarbearia(f, 'fila') && !f.avisadoEm ? `<button class="btn sm wa-um" data-act="avisarUm" data-id="${f.id}" data-b="${b.id}" data-ini="${x.ini}">${ICO.wa}Avisar · ~${Math.max(1, x.ini - agora)} min</button>` : ''}${f.tel && !naBarbearia(f, 'fila') && !(umNaFrente && !f.avisadoEm) ? `<a class="ib wa" target="_blank" rel="noopener" href="${waLink(f.tel, x.ini - agora <= 10 ? msgVez : msg)}" aria-label="Avisar no WhatsApp">${ICO.wa}</a>` : ''}${primeiro ? (chamado || naBarbearia(f, 'fila') ? '' : `<button class="btn sm" data-act="chamarFila" data-id="${f.id}">Chamar</button>`) + `<button class="btn sm primary" data-act="iniciarFila" data-id="${f.id}" data-b="${b.id}">${ICO.play}Cortar</button>` : ''}<button class="ib" data-act="menuFila" data-id="${f.id}" aria-label="Mais">${ICO.r}</button></div></div>`;
     }).join('');
     return `<section class="bcol2" style="--c:${b.cor}">
       <header class="bc-h"><i class="dot lg" style="--c:${b.cor}"></i><b>${esc(b.nome)}</b>${fora ? '' : `<button class="btn sm ghost" data-act="novaAus" data-b="${b.id}">${ICO.clock}Pausa</button>`}</header>
