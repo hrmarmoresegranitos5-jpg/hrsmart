@@ -148,7 +148,7 @@ function telaLogin() {
 }
 function iniciar() {
   $('#boot').hidden = true; $('#login').hidden = true; $('#app').hidden = false;
-  const L = (col, k) => DB.listen(col, arr => { S[k] = arr; S.prontos.add(k); if (S.prontos.size >= 3) { if (!S._gerou) { S._gerou = 1; gerarCobrancas().then(() => setTimeout(() => { carregarUsosApp(); if (DB.modo !== 'demo') S.clientes.filter(c => c.bid).forEach(sincLicenca); }, 800)); } render(); } });
+  const L = (col, k) => DB.listen(col, arr => { S[k] = arr; S.prontos.add(k); if (S.prontos.size >= 3) { if (!S._gerou) { S._gerou = 1; autoLojasProprias().catch(e => console.warn(e)); gerarCobrancas().then(() => setTimeout(() => { carregarUsosApp(); if (DB.modo !== 'demo') S.clientes.filter(c => c.bid).forEach(sincLicenca); }, 800)); } render(); } });
   DB.listen('/hrsm', arr => { S.cfg = arr.find(x => x.id === 'config') || {}; S.prontos.add('cfg'); render(); });
   L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs');
   DB.listen('/licencas', arr => { S.lics = arr; render(); });
@@ -240,7 +240,7 @@ function vCobrancas() {
 
 function vAjustes() {
   const p = S.cfg.pix || {};
-  return `${topo('Ajustes', 'Seus dados de cobrança · versão 42')}
+  return `${topo('Ajustes', 'Seus dados de cobrança · versão 43')}
   <section class="card form"><h3>${I.pix} Sua chave Pix</h3><p class="mut">Vai em toda cobrança: o cliente paga pelo QR Code ou pelo "copia e cola", já com o valor certo.</p>
     <div class="row2"><label><span>Tipo da chave</span><select id="pxTipo">${[['cpf', 'CPF'], ['cnpj', 'CNPJ'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Chave aleatória']].map(([k, t]) => `<option value="${k}" ${p.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label><span>Chave Pix</span><input id="pxChave" value="${esc(p.chave || '')}" placeholder="Sua chave"></label></div>
@@ -254,7 +254,7 @@ function vAjustes() {
   </section>
   <section class="card"><h3>${I.bell} Lembrete dentro do sistema do cliente</h3><p class="mut">Nos clientes ligados a um sistema da HR Smart (ex.: a barbearia), quando a mensalidade estiver perto de vencer ou atrasada, o administrador de lá vê um aviso dentro do próprio sistema, com o QR Code do Pix e o botão "Já paguei". O atendente não vê.</p></section>
   ${instalado() ? '' : `<section class="card"><h3>${I.home} Aplicativo</h3><p class="mut">Instale no celular e no computador pra abrir o HR Smart como aplicativo.</p><button class="btn pri" data-act="instalar">Instalar o HR Smart</button></section>`}
-  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel versão 42</p></section>`;
+  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel versão 43</p></section>`;
 }
 
 // ======================================================= FICHAS
@@ -537,9 +537,9 @@ function secaoProprios(lista) {
   if (!lista.length && !falta.length) return '';
   return `<section class="card"><h3>${I.grid} Lojas e sites com sistema próprio</h3><p class="mut sm-t">Cada um continua com o próprio site, painel e login. Daqui você abre, vê se está no ar e controla a mensalidade.</p>
     ${lista.map(c => { const ab = S.cobs.filter(x => x.cliente === c.id && aberta(x)).sort((a, b) => a.venc.localeCompare(b.venc))[0], fora = c.links.filter(l => LK[l.url] === false).length;
-      return `<div class="app-l"><div class="app-t">${avCli(c, 'lg')}<span><b>${esc(c.empresa)}</b><small>${esc(c.sistema || '')}${c.nome ? ' · ' + esc(c.nome) : ''} · ${c.links.length} ${c.links.length === 1 ? 'endereço' : 'endereços'}</small></span>${fora ? `<i class="chip atrasada">${fora} fora do ar</i>` : c.links.every(l => LK[l.url]) ? '<i class="chip paga">Tudo no ar</i>' : '<i class="chip">Conferindo…</i>'}</div>
+      return `<div class="app-l"><div class="app-t">${avCli(c, 'lg')}<span><b>${esc(c.empresa)}</b><small>${esc(c.sistema || '')}${c.nome ? ' · ' + esc(c.nome) : ''} · ${c.links.length} ${c.links.length === 1 ? 'endereço' : 'endereços'}${c.plano ? '' : ' · <b class="neg">sem valor de mensalidade</b>'}</small></span>${fora ? `<i class="chip atrasada">${fora} fora do ar</i>` : c.links.every(l => LK[l.url]) ? '<i class="chip paga">Tudo no ar</i>' : '<i class="chip">Conferindo…</i>'}</div>
         <div class="lk-l">${c.links.map(l => linkBtn(l)).join('')}</div>
-        <div class="app-b"><button class="btn sm" data-act="abrirCli" data-id="${c.id}">${I.cash}${ab ? 'Mensalidade em aberto' : 'Cobrança'}</button><button class="btn sm ghost" data-act="editCli" data-id="${c.id}">${I.edit}Editar links</button></div></div>`; }).join('')}
+        <div class="app-b">${c.plano ? `<button class="btn sm" data-act="abrirCli" data-id="${c.id}">${I.cash}${ab ? 'Mensalidade em aberto' : 'Cobrança'}</button>` : `<button class="btn sm pri" data-act="editCli" data-id="${c.id}">${I.cash}Colocar a mensalidade</button>`}<button class="btn sm ghost" data-act="editCli" data-id="${c.id}">${I.edit}Editar links</button></div></div>`; }).join('')}
     ${falta.map(([k, n, c]) => `<div class="app-l nova"><div class="app-t"><i class="av lg" style="--c:${corDe(n)}">${esc(iniciais(n))}</i><span><b>${n}</b><small>${c ? 'Já é cliente · falta colocar os endereços do site e dos apps' : 'Ainda não está no HR Smart'}</small></span></div><div class="app-b"><button class="btn sm pri" data-act="addProprio" data-k="${k}">${I.plus}${c ? 'Colocar os endereços' : 'Adicionar ao HR Smart'}</button></div></div>`).join('')}
   </section>`;
 }
@@ -553,6 +553,16 @@ function checarLinks(lista) {
     fetch(u, { mode: 'no-cors', cache: 'no-store', signal: ctl.signal }).then(() => { LK[u] = true; }).catch(() => { LK[u] = false; }).finally(() => { clearTimeout(to); if (S.view === 'apps') render(); }); });
 }
 const linkBtn = l => `<a class="lk ${LK[l.url] === false ? 'off' : LK[l.url] ? 'on' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener"><i></i><span><b>${esc(l.nome)}</b><small>${esc(l.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</small></span>${I.r || '›'}</a>`;
+// Cadastra sozinho a Líder Encantadora e o Belo Cavalheiro (com os endereços). Não cria mensalidade: só quando você colocar o valor.
+async function autoLojasProprias() {
+  const ops = [];
+  for (const [k, m] of Object.entries(MODELOS_PROPRIOS)) {
+    const c = S.clientes.find(x => chaveProprio(x) === k);
+    if (!c) ops.push({ op: 'set', col: '/hrsm_clientes', id: 'loja_' + k, data: { empresa: m.empresa, nome: m.nome, sistema: m.sistema, cidade: m.cidade, status: 'ativo', inicio: hoje().slice(0, 7), links: m.links, criadoEm: new Date().toISOString(), auto: true }, merge: true });
+    else if (!(c.links || []).length && m.links.length) ops.push({ op: 'set', col: '/hrsm_clientes', id: c.id, data: { links: m.links }, merge: true });
+  }
+  if (ops.length) { await DB.batch(ops); toast('Líder Encantadora e Belo Cavalheiro cadastrados em Apps', 'ok'); }
+}
 ACT.addProprio = el => { S._cliLogo = null; const k = el.dataset.k, m = MODELOS_PROPRIOS[k], c = S.clientes.find(x => chaveProprio(x) === k);
   formCli(c ? { ...c, links: (c.links || []).length ? c.links : m.links.map(x => ({ ...x })) } : { ...m, links: m.links.map(x => ({ ...x })) }); };
 
