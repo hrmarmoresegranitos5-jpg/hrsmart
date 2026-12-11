@@ -58,5 +58,21 @@ service cloud.firestore {
       match /folha/{id}     { allow read, write: if dono(bid); } // salários e comissões
       match /conversas/{id} { allow read, write: if membro(bid); } // WhatsApp (o servidor da assistente grava com a conta de serviço)
     }
+
+    // ---------- HR Smart: painel de clientes e cobranças (só o Hangel) ----------
+    function hrAdmin() { return logado() && exists(/databases/$(database)/documents/hrsm/config) && meuEmail() in get(/databases/$(database)/documents/hrsm/config).data.admins; }
+    match /hrsm/{id} {
+      allow read: if hrAdmin();
+      allow create: if id == 'config' && logado() && !exists(/databases/$(database)/documents/hrsm/config) && request.resource.data.admins == [meuEmail()];
+      allow update, delete: if hrAdmin();
+    }
+    match /hrsm_clientes/{id}  { allow read, write: if hrAdmin(); }
+    match /hrsm_cobrancas/{id} { allow read, write: if hrAdmin(); }
+    // Mensalidade que aparece dentro do sistema do cliente (o administrador de lá só pode avisar que pagou)
+    match /licencas/{bid} {
+      allow read: if hrAdmin() || dono(bid);
+      allow create, delete: if hrAdmin();
+      allow update: if hrAdmin() || (dono(bid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['informado', 'informadoEm', 'informadoPor']));
+    }
   }
 }

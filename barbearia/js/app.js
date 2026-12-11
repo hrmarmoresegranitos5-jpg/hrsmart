@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=31';
+import { DB, CONFIGURADO } from './db.js?v=32';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=31';
+} from './core.js?v=32';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -80,7 +80,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=31'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=32'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -162,6 +162,7 @@ function iniciarApp() {
   S.view = atendente() || largo() ? 'balcao' : 'agenda';
   { const ir = new URLSearchParams(location.search).get('ir'); if (['balcao', 'agenda', 'caixa', 'clientes', 'zap'].includes(ir)) S.view = ir; }
   unsubs.bar = DB.listenBar(b => { if (!b) return; S.bar = b; pronto('bar'); });
+  carregarLicenca(); setInterval(carregarLicenca, 30 * 60e3);
   const L = (col, key, f) => { unsubs[key] = DB.listen(col, arr => { S[key] = arr; pronto(key); }, f); };
   L('barbeiros', 'barbeiros'); L('servicos', 'servicos'); L('clientes', 'clientes'); L('produtos', 'produtos');
   if (S.acesso?.papel === 'dono') { L('/acessos', 'acessos', { campo: 'bid', eq: DB.bid }); L('folha', 'folha'); } // folha = salários/comissões (só o dono)
@@ -1199,7 +1200,7 @@ function vMais() {
   const it = (act, ico, t, s) => `<button class="set-i" data-act="${act}">${ico}<span><b>${t}</b><small>${s}</small></span>${ICO.r}</button>`;
   const baixo = S.produtos.filter(p => (p.estoque ?? 0) <= (p.minimo ?? 2)).length;
   return `${topo('Ajustes')}
-  ${cardPassos()}
+  ${bannerLic()}${cardPassos()}
   ${blocoLink()}
   <div class="set">
     <button class="set-i so-mob" data-act="ir" data-v="relatorios">${ICO.rel}<span><b>Relatórios</b><small>Faturamento, lucro, equipe a pagar, perfumes vendidos</small></span>${ICO.r}</button>
@@ -1781,7 +1782,7 @@ function vBalcao() {
   const proxAg = P.ags.filter(x => !x.a.chegouEm).sort((x, y) => x.a.hora.localeCompare(y.a.hora))[0];
 
   return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `<button class="btn" data-act="vendaBalcao" data-c="Bebidas">${ICO.cold}Freezer</button><button class="btn" data-act="vendaBalcao">${ICO.box}<span class="hide-m">Vender perfume</span><span class="so-m">Perfumes</span></button><button class="btn primary hide-m" data-act="chegou">${ICO.plus}Chegou cliente sem marcar</button>`)}
-  ${cardPassos()}
+  ${bannerLic()}${cardPassos()}
   ${convPendentes().map(c => `<button class="zap-aviso" data-act="irConv" data-id="${c.id}">${ICO.wa}<span><b>${esc(c.nome || 'Cliente')} mandou mensagem no WhatsApp</b><small>${esc((c.msgs || []).filter(m => m.de === 'cli').at(-1)?.t || '')}</small></span><i class="btn sm">Responder</i></button>`).join('')}
   <div class="bresumo">
     <div><small>Esperando sem hora marcada</small><b>${naFila}</b></div>
@@ -2506,6 +2507,39 @@ ACT.imSalvar = async el => {
   catch (e) { console.error(e); el.disabled = false; return toast('Erro ao importar: ' + (e.code || e.message), 'erro'); }
   fecharSheet(); if (IM.tipo === 'produtos') vitrineDepois();
   sheet(`<div class="recibo"><div class="rc-ok">${ICO.check}</div><h2>Planilha importada</h2><p class="rc-v">${novos + atual}</p><p class="muted">${novos} novos · ${atual} atualizados (não duplica quem já existia)</p><div class="acoes col"><button class="btn primary" data-act="fecharRecibo">Ok</button></div></div>`);
+};
+
+// ======================================================= MENSALIDADE DO SISTEMA (lembrete da HR Smart, só o administrador vê)
+async function carregarLicenca() {
+  if (S.acesso?.papel !== 'dono') return;
+  try {
+    if (DB.modo === 'demo') { const h = hoje(); S.lic = { empresa: 'HR Smart', mes: h.slice(0, 7), venc: h.slice(0, 8) + '10', valor: 20, permuta: '2 cortes', status: h.slice(8) > '10' ? 'atrasada' : h.slice(8) >= '05' ? 'vence' : 'aberta', lembrete: true, pix: '', contato: '' }; }
+    else S.lic = await DB.get('/licencas', DB.bid);
+  } catch { S.lic = null; }
+  if (S.prontos?.has?.('bar')) render();
+}
+function bannerLic() {
+  const l = S.lic; if (!l || !dono() || !l.lembrete || !['vence', 'hoje', 'atrasada'].includes(l.status) || l.informado) return '';
+  const d = diasEntre(hoje(), l.venc), quando = d < 0 ? `venceu dia ${dataCurta(l.venc)}` : d === 0 ? 'vence hoje' : `vence dia ${dataCurta(l.venc)}`;
+  return `<button class="lic-b ${d < 0 ? 'atr' : ''}" data-act="verLic"><span class="lic-i">${ICO.cash}</span><span><b>Mensalidade do sistema · ${quando}</b><small>${l.valor ? brl(l.valor) : ''}${l.valor && l.permuta ? ' + ' : ''}${esc(l.permuta || '')} · HR Smart</small></span><i class="btn sm">Pagar com Pix</i></button>`;
+}
+ACT.verLic = async () => {
+  const l = S.lic; if (!l) return;
+  let qr = ''; if (l.pix) { try { const { qrSvg } = await import('../../painel/js/qr.js?v=32'); qr = qrSvg(l.pix); } catch {} }
+  const [y, m] = (l.mes || hoje().slice(0, 7)).split('-').map(Number);
+  sheet(`${sh('Mensalidade do sistema', `HR Smart · ${MES_LONGO[m - 1]} de ${y}`)}
+    <div class="lic-f">
+      <div class="lf-l"><span>Vencimento</span><b>${l.venc ? parseYmd(l.venc).toLocaleDateString('pt-BR') : '—'}</b></div>
+      ${l.permuta ? `<div class="lf-l"><span>Permuta</span><b>${esc(l.permuta)}</b></div>` : ''}
+      <div class="lf-v"><span>Valor</span><b>${brl(l.valor || 0)}</b></div>
+      ${l.pix ? `<div class="lf-pix"><div class="lf-qr">${qr}</div><p>Abra o app do banco → Pix → Ler QR Code, ou copie o código:</p><button class="btn" data-act="copiarLicPix">${ICO.copy}Copiar Pix copia e cola</button></div>` : DB.modo === 'demo' ? '<p class="muted">No sistema real aparece aqui o QR Code do Pix com o valor certo.</p>' : ''}
+    </div>
+    <div class="acoes col"><button class="btn primary" data-act="licPaguei">${ICO.check}Já paguei</button>${l.contato ? `<a class="btn ghost" target="_blank" rel="noopener" href="${waLink(l.contato, 'Oi, Hangel! Sobre a mensalidade do sistema da barbearia:')}">${ICO.wa}Falar com a HR Smart</a>` : ''}</div>`);
+};
+ACT.copiarLicPix = async () => { try { await navigator.clipboard.writeText(S.lic.pix); toast('Pix copiado', 'ok'); } catch { abrirLink('https://wa.me/?text=' + encodeURIComponent(S.lic.pix), 'Pix copia e cola', 'Mandar pra mim no WhatsApp', S.lic.pix); } };
+ACT.licPaguei = async () => {
+  try { if (DB.modo !== 'demo') await DB.set('/licencas', DB.bid, { informado: true, informadoEm: new Date().toISOString(), informadoPor: DB.user.email }, true); S.lic = { ...S.lic, informado: true }; fecharSheet(); render(); toast('Obrigado! A HR Smart vai confirmar o pagamento', 'ok'); }
+  catch (e) { toast('Erro: ' + (e.code || e.message), 'erro'); }
 };
 
 // ======================================================= AVISOS NO CELULAR (notificação mesmo com o app fechado)
