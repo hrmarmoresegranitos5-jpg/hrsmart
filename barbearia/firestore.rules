@@ -63,7 +63,7 @@ service cloud.firestore {
     function hrAdmin() { return logado() && exists(/databases/$(database)/documents/hrsm/config) && meuEmail() in get(/databases/$(database)/documents/hrsm/config).data.admins; }
     match /hrsm/{id} {
       allow read: if hrAdmin();
-      allow create: if id == 'config' && logado() && !exists(/databases/$(database)/documents/hrsm/config) && request.resource.data.admins == [meuEmail()];
+      allow create: if id == 'config' && logado() && meuEmail() == 'giliardhangel18@gmail.com' && !exists(/databases/$(database)/documents/hrsm/config) && request.resource.data.admins == [meuEmail()];
       allow update, delete: if hrAdmin();
     }
     match /hrsm_clientes/{id}  { allow read, write: if hrAdmin(); }
