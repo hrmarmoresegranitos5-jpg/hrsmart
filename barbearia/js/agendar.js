@@ -1,6 +1,6 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
-import { DB } from './db.js?v=61';
-import { $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS } from './core.js?v=61';
+import { DB } from './db.js?v=63';
+import { $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS } from './core.js?v=63';
 
 const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
 const bid = new URLSearchParams(location.search).get('b') || (DB.modo === 'demo' ? 'bittencourtt' : '');
@@ -12,7 +12,7 @@ async function iniciar() {
   if (DB.modo === 'demo' && !(await DB.getBar())) {
     // demonstração: cria os dados de exemplo se ainda não existirem neste aparelho
     DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Bittencourtt' };
-    const { seedDemo } = await import('./seed.js?v=61'); await seedDemo();
+    const { seedDemo } = await import('./seed.js?v=63'); await seedDemo();
   }
   P.bar = await DB.getBar();
   if (P.bar && !P.bar.logo && /^bittencourt/.test(bid)) P.bar.logo = 'img/logo.png';
@@ -88,7 +88,7 @@ function render() {
     <label class="fld"><span>Seu WhatsApp</span><input id="tel" inputmode="tel" autocomplete="tel" value="${esc(telBonito(P.tel))}" placeholder="(74) 9 9999-9999"></label>
   </section>
   ${(b.vitrine || []).length ? `<section class="passo vit"><h2><i>✦</i>Perfumes à venda na barbearia</h2>
-    <div class="vits">${b.vitrine.map(p => `<div class="vi ${p.tem ? '' : 'off'}"><div><b>${esc(p.nome)}</b>${p.desc ? `<small>${esc(p.desc)}</small>` : ''}</div><div class="vi-r"><b>${brl(p.preco)}</b>${p.tem ? (b.whatsapp ? `<a class="btn sm" href="${waLink(b.whatsapp, `Olá! Tenho interesse no perfume ${p.nome} (${brl(p.preco)}). Ainda tem?`)}" target="_blank" rel="noopener">Quero</a>` : '') : '<span class="esg">esgotado</span>'}</div></div>`).join('')}</div>
+    <div class="vits">${b.vitrine.map(p => `<div class="vi ${p.tem ? '' : 'off'}">${p.foto ? `<img class="vi-f" src="${esc(p.foto)}" alt="" loading="lazy">` : ''}<div><b>${esc(p.nome)}</b>${p.marca ? `<small class="vi-m">${esc(p.marca)}</small>` : ''}${p.desc ? `<small>${esc(p.desc)}</small>` : ''}</div><div class="vi-r"><b>${brl(p.preco)}</b>${p.tem ? (b.whatsapp ? `<a class="btn sm" href="${waLink(b.whatsapp, `Olá! Tenho interesse no perfume ${p.nome} (${brl(p.preco)}). Ainda tem?`)}" target="_blank" rel="noopener">Quero</a>` : '') : '<span class="esg">esgotado</span>'}</div></div>`).join('')}</div>
     <p class="muted mini">Dá pra comprar no dia do corte ou reservar pelo WhatsApp.</p></section>` : ''}
   ${DB.modo === 'demo' ? '<p class="volta"><a href="index.html">← Voltar ao sistema da barbearia (teste)</a></p>' : ''}
   <div class="espaco"></div>

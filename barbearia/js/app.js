@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=61';
+import { DB, CONFIGURADO } from './db.js?v=63';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=61';
-import { qrSvg } from './qr.js?v=61';
+} from './core.js?v=63';
+import { qrSvg } from './qr.js?v=63';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -100,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=61'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=63'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -1978,7 +1978,9 @@ const CAT_ROT = { Bebidas: 'Freezer' }; // nome curto nas abas
 // vitrine pública (página de agendamento): só nome, notas, preço e se tem
 async function syncVitrine() {
   if (!dono()) return;
-  const v = S.produtos.filter(p => p.vitrine).sort((a, b) => a.nome.localeCompare(b.nome)).map(p => ({ id: p.id, nome: p.nome, desc: p.desc || '', preco: +p.preco || 0, categoria: catDe(p), tem: (p.estoque ?? 0) > 0 }));
+  const lista = S.produtos.filter(p => p.vitrine).sort((a, b) => a.nome.localeCompare(b.nome));
+  const minis = await Promise.all(lista.map(p => p.mini ? p.mini : /^data:/.test(p.foto || '') ? miniFoto(p.foto) : Promise.resolve('')));
+  const v = lista.map((p, i) => ({ ...p, mini: minis[i] })).map(p => ({ id: p.id, nome: p.nome, marca: p.marca || '', desc: p.desc || '', preco: +p.preco || 0, categoria: catDe(p), tem: (p.estoque ?? 0) > 0, foto: p.mini || (/^https?:/.test(p.foto || '') ? p.foto : '') }));
   try { await DB.saveBar({ vitrine: v }); } catch (e) { console.warn(e); }
 }
 const vitrineDepois = () => setTimeout(syncVitrine, 900);
@@ -2017,7 +2019,7 @@ let PF = null; // foto escolhida no formulário
 document.addEventListener('change', async e => {
   if (e.target.id !== 'pFoto' || !e.target.files?.[0]) return;
   const arq = e.target.files[0];
-  try { PF = await reduzFoto(arq); $('#pFotoPrev').innerHTML = `<img src="${PF}" alt="">`; $('#pFotoTxt').textContent = 'Trocar foto'; } catch { return toast('Não consegui abrir essa imagem', 'erro'); }
+  try { PF = await reduzFoto(arq); S._pfUser = PF; $('#pFotoPrev').innerHTML = `<img src="${PF}" alt="">`; $('#pFotoTxt').textContent = 'Trocar foto'; } catch { return toast('Não consegui abrir essa imagem', 'erro'); }
   lerCodigoDaFoto(arq);
 });
 // ======================================================= PRODUTO PELA FOTO: lê o código de barras e busca nome e marca
@@ -2032,9 +2034,30 @@ async function lerCodigoDaFoto(arq) {
   st.className = 'p-auto lendo'; st.innerHTML = `${ICO.clock}Procurando o código de barras na foto…`;
   let cod = '';
   try { const det = await detectorDeCodigo(); if (det) { const img = await createImageBitmap(arq); const r = await det.detect(img); cod = (r.find(x => /^\d{8,14}$/.test(x.rawValue)) || r[0])?.rawValue || ''; } } catch {}
-  if (!cod) { st.className = 'p-auto'; st.innerHTML = `Não achei código de barras nessa foto. Tire uma foto mostrando o <b>código de barras</b> da embalagem, ou digite o número abaixo. Se não tiver, é só escrever o nome.`; return; }
+  if (!cod && ($('#pEan').value || $('#pNome').value.trim())) { st.className = 'p-auto ok'; st.innerHTML = `${ICO.check}Foto do produto atualizada: é ela que aparece no catálogo.`; return; }
+  if (!cod) { st.className = 'p-auto'; st.innerHTML = `${ICO.check}Foto do produto salva. Agora toque em <b>Escanear código de barras</b> pra preencher o nome e a marca sozinho.`; return; }
   $('#pEan').value = cod; buscarProduto(cod);
 }
+// Escaneia o código de barras com a câmera ao vivo: aponta e ele lê sozinho
+ACT.escanear = async () => {
+  if (!navigator.mediaDevices?.getUserMedia) return toast('Este aparelho não deixa abrir a câmera aqui. Digite o número do código.', 'erro');
+  const ov = document.createElement('div'); ov.className = 'scan';
+  ov.innerHTML = `<video playsinline muted></video><div class="scan-mira"><i></i></div><p class="scan-t">Aponte a câmera pro código de barras</p><button class="btn scan-x" data-act="scanFechar">${ICO.x || '✕'} Cancelar</button>`;
+  document.body.appendChild(ov); S._scan = { ov, on: true };
+  try {
+    const [stream, det] = await Promise.all([navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false }), detectorDeCodigo()]);
+    S._scan.stream = stream; const v = ov.querySelector('video'); v.srcObject = stream; await v.play();
+    if (!det) { scanFim(); return toast('Não consegui carregar o leitor. Confira a internet ou digite o número.', 'erro'); }
+    const loop = async () => {
+      if (!S._scan?.on) return;
+      try { const r = await det.detect(v); const c = (r.find(x => /^\d{8,14}$/.test(x.rawValue)) || r[0])?.rawValue; if (c) { navigator.vibrate?.(80); ov.classList.add('achou'); setTimeout(() => { scanFim(); if ($('#pEan')) { $('#pEan').value = c; buscarProduto(c); } }, 250); return; } } catch {}
+      setTimeout(loop, 180);
+    };
+    loop();
+  } catch (e) { scanFim(); toast(e?.name === 'NotAllowedError' ? 'Libere a câmera pro sistema nas permissões do navegador' : 'Não deu pra abrir a câmera', 'erro'); }
+};
+function scanFim() { const sc = S._scan; if (!sc) return; sc.on = false; sc.stream?.getTracks().forEach(t => t.stop()); sc.ov.remove(); S._scan = null; }
+ACT.scanFechar = () => scanFim();
 IN.pEan = debounce(el => { const c = el.value.replace(/\D/g, ''); if (c.length >= 8) buscarProduto(c); }, 700);
 async function buscarProduto(cod) {
   const st = $('#pAuto'); if (!st) return;
@@ -2055,8 +2078,14 @@ async function buscarProduto(cod) {
   const cats = (pr.categories_tags || []).join(' ');
   if (base === 'beleza') $('#pCat').value = /perfum|fragran|eau-de/i.test(cats + nome) ? 'Perfumes' : 'Barba e cabelo';
   else if (/beverage|bebida|drink|water|agua|soda|beer|cerveja|juice/i.test(cats + nome)) $('#pCat').value = 'Bebidas';
-  if (PF === null && pr.image_front_small_url && !$('#pFotoPrev img')) { PF = pr.image_front_small_url; $('#pFotoPrev').innerHTML = `<img src="${esc(PF)}" alt="">`; }
-  st.className = 'p-auto ok'; st.innerHTML = `${ICO.check}Achei: <b>${esc(nome)}</b>${marca ? ` · ${esc(marca)}` : ''}. Confira e coloque o preço.`;
+  const proUrl = pr.image_front_url || pr.image_front_small_url;
+  let usouPro = false;
+  if (proUrl) { // foto profissional do fabricante: fica no lugar da foto do código de barras
+    let f = proUrl; try { const b = await (await fetch(proUrl)).blob(); f = await reduzFoto(new File([b], 'pro.jpg', { type: b.type || 'image/jpeg' })); } catch {}
+    if (!$('#pFotoPrev')) return;
+    PF = f; S._pfPro = f; usouPro = true; $('#pFotoPrev').innerHTML = `<img src="${esc(f)}" alt="">`; $('#pFotoTxt').textContent = 'Trocar foto';
+  }
+  st.className = 'p-auto ok'; st.innerHTML = `${ICO.check}Achei: <b>${esc(nome)}</b>${marca ? ` · ${esc(marca)}` : ''}. ${usouPro ? `Coloquei a <b>foto profissional</b> do produto no catálogo.${S._pfUser ? ' <button class="btn sm" data-act="pFotoMinha">Usar a minha foto</button>' : ''}` : 'Essa base não tem foto do produto: tire uma foto da <b>frente</b> (botão Trocar foto) pra ficar bonito no catálogo.'} Confira e coloque o preço.`;
 }
 // Preço: só o de venda, ou custo + margem (%) que calcula o de venda
 function pintaPreco() {
@@ -2067,6 +2096,14 @@ function pintaPreco() {
   $('#pPreco').readOnly = modo === 'margem';
   const v = num($('#pPreco').value), luc = v - c;
   $('#pLucro').innerHTML = v && c ? `Lucro de <b class="${luc >= 0 ? 'ok' : 'neg'}">${brl(luc)}</b> por unidade (${Math.round(luc / c * 100)}% em cima do custo)` : v ? 'Coloque o custo pra ver o lucro de cada venda.' : '';
+}
+ACT.pFotoMinha = el => { if (!S._pfUser) return; PF = S._pfUser; $('#pFotoPrev').innerHTML = `<img src="${PF}" alt="">`; el.outerHTML = S._pfPro ? '<button class="btn sm" data-act="pFotoPro">Voltar pra foto profissional</button>' : ''; };
+ACT.pFotoPro = el => { if (!S._pfPro) return; PF = S._pfPro; $('#pFotoPrev').innerHTML = `<img src="${esc(PF)}" alt="">`; el.outerHTML = '<button class="btn sm" data-act="pFotoMinha">Usar a minha foto</button>'; };
+// miniatura leve pra vitrine pública (página de agendamento)
+function miniFoto(src) {
+  if (!src) return Promise.resolve('');
+  if (!/^data:/.test(src)) return Promise.resolve(src);
+  return new Promise(res => { const img = new Image(); img.onload = () => { const k = Math.min(1, 180 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .72)); }; img.onerror = () => res(''); img.src = src; });
 }
 ACT.pModo = el => { S._pModo = el.dataset.m; pintaPreco(); if (el.dataset.m === 'margem') $('#pCusto').focus(); };
 IN.pPreco = () => pintaPreco();
@@ -2090,14 +2127,16 @@ ACT.listaCompras = () => {
     <div class="acoes"><a class="btn wa" target="_blank" rel="noopener" href="${waLink('', txt)}">${ICO.wa}Mandar a lista no WhatsApp</a><button class="btn" data-act="cfgProd">Voltar</button></div>`);
 };
 ACT.editProd = el => {
+  S._pfUser = null; S._pfPro = null;
   const p = S.produtos.find(x => x.id === el.dataset.id); fecharSheet(); S._pEdit = p?.id || null; S._pModo = p?.margem != null && p.custo ? 'margem' : 'venda'; setTimeout(pintaPreco, 30);
   const cat = p ? catDe(p) : 'Perfumes';
   PF = null;
   sheet(`${sh(p ? 'Editar produto' : 'Novo produto')}<div class="frm">
     <div class="foto-up"><div class="foto-prev" id="pFotoPrev">${fotoProd(p || { id: 'novo', nome: 'x', categoria: cat })}</div>
       <div class="foto-b"><label class="btn">${ICO.plus}<span id="pFotoTxt">${p?.foto ? 'Trocar foto' : 'Adicionar foto'}</span><input type="file" id="pFoto" accept="image/*" hidden></label>
-      ${p?.foto ? `<button class="btn ghost" data-act="tirarFoto">Tirar foto</button>` : ''}<small class="muted">Tire a foto mostrando o <b>código de barras</b>: o nome e a marca se preenchem sozinhos.</small></div></div>
-    <div class="p-auto" id="pAuto">${p ? '' : 'Comece pela foto. Com o código de barras aparecendo, o sistema procura o produto e preenche nome e marca.'}</div>
+      ${p?.foto ? `<button class="btn ghost" data-act="tirarFoto">Tirar foto</button>` : ''}<small class="muted">Foto da frente do produto: é ela que aparece no catálogo. No celular dá pra tirar na hora.</small></div></div>
+    <button class="btn primary full scan-b" data-act="escanear">${ICO.box}Escanear código de barras</button>
+    <div class="p-auto" id="pAuto">${p ? '' : 'Toque em <b>Escanear código de barras</b> e aponte a câmera pro código: o nome, a marca e a foto do produto entram sozinhos. Se o produto não tiver foto na base, tire uma da frente.'}</div>
     <label class="fld"><span>Nome</span><input id="pNome" value="${esc(p?.nome || '')}" placeholder="Ex.: Lattafa Asad 100 ml"></label>
     <div class="fld2"><label class="fld"><span>Marca</span><input id="pMarca" value="${esc(p?.marca || '')}" placeholder="Ex.: Lattafa"></label>
     <label class="fld"><span>Código de barras</span><input id="pEan" inputmode="numeric" data-in="pEan" value="${esc(p?.ean || '')}" placeholder="Opcional"></label></div>
@@ -2117,7 +2156,7 @@ ACT.salvarProd = async el => {
   const nome = $('#pNome').value.trim(); if (!nome) return toast('Informe o nome', 'erro');
   if (!num($('#pPreco').value)) return toast('Coloque o preço de venda (ou o custo e a margem)', 'erro');
   const d = { nome, marca: $('#pMarca').value.trim(), ean: $('#pEan').value.replace(/\D/g, ''), margem: S._pModo === 'margem' ? num($('#pPct').value) : null, categoria: $('#pCat').value, desc: $('#pDesc').value.trim(), preco: num($('#pPreco').value), custo: num($('#pCusto').value), estoque: +$('#pEst').value || 0, minimo: +$('#pMin').value || 0, vitrine: $('#pVit').checked };
-  if (PF !== null) d.foto = PF; // '' = sem foto
+  if (PF !== null) { d.foto = PF; d.mini = await miniFoto(PF); } // '' = sem foto
   await DB.set('produtos', el.dataset.id || null, d); PF = null;
   fecharSheet(); ACT.cfgProd(); vitrineDepois();
 };
