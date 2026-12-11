@@ -1,0 +1,48 @@
+name: Bittencourtt · instalador Windows
+
+on:
+  push:
+    paths:
+      - 'desktop-barbearia/**'
+      - '.github/workflows/barbearia-desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop-barbearia
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Gerar o instalador
+        run: npm run dist
+
+      - name: Publicar em Releases
+        shell: bash
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          TAG="bittencourtt-v$VER"
+          gh release delete "$TAG" -y --cleanup-tag || true
+          gh release create "$TAG" "dist/Bittencourtt-Instalador.exe" --title "Bittencourtt Barbershop $VER (Windows)" --notes "Instalador do sistema da Bittencourtt Barbershop para Windows. Baixe e abra o Bittencourtt-Instalador.exe. Se o Windows avisar, clique em Mais informações → Executar assim mesmo." --latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cópia do instalador na aba Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bittencourtt-Instalador
+          path: desktop-barbearia/dist/*.exe

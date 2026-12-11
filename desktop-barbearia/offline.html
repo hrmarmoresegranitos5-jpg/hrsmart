@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Bittencourtt Barbershop</title>
+<style>
+  html,body{height:100%;margin:0;background:#0e0f11;color:#f2efe9;font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+  body{display:grid;place-items:center;text-align:center}
+  img{width:120px;height:120px;border-radius:50%;margin-bottom:18px;opacity:.95}
+  h1{font:600 22px Georgia,serif;margin:0 0 6px} p{color:#a8a49c;margin:0 0 20px}
+  button{background:#c9a35b;color:#1a1408;border:0;border-radius:12px;padding:12px 22px;font-weight:700;font-size:15px;cursor:pointer}
+  small{display:block;margin-top:14px;color:#6f6c66}
+</style></head>
+<body><div>
+  <img src="build/icon.png" alt="">
+  <h1>Sem internet no momento</h1>
+  <p>O sistema abre sozinho assim que a internet voltar.</p>
+  <button onclick="tentar()">Tentar agora</button>
+  <small id="s">Tentando de novo em 10 s…</small>
+</div>
+<script>
+  const URL_APP = 'https://hrmarmoresegranitos5-jpg.github.io/hrsmart/barbearia/index.html';
+  let n = 10;
+  function tentar() { document.getElementById('s').textContent = 'Conectando…'; location.href = URL_APP; }
+  setInterval(() => { n--; if (n <= 0) { n = 10; if (navigator.onLine) tentar(); } else document.getElementById('s').textContent = 'Tentando de novo em ' + n + ' s…'; }, 1000);
+  addEventListener('online', tentar);
+</script></body></html>

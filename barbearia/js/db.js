@@ -1,5 +1,5 @@
 // Camada de dados: Firebase (login Google + Firestore) ou modo demonstração (localStorage)
-import { novoId, LS } from './core.js?v=30';
+import { novoId, LS } from './core.js?v=31';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const cfg = window.FIREBASE_CONFIG || {};
@@ -53,6 +53,7 @@ export const DB = {
     const u = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Bittencourtt', foto: '' };
     LS.setItem('bb_demo_user', JSON.stringify(u)); this.user = u; this._authCb?.(u);
   },
+  async token() { if (this.modo !== 'firebase') return null; return auth.currentUser ? auth.currentUser.getIdToken() : null; },
   async logout() {
     if (this.modo === 'firebase') { await fa.signOut(auth); return location.reload(); }
     LS.removeItem('bb_demo_user'); location.reload();

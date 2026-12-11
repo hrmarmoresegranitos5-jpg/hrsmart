@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=30';
+import { DB, CONFIGURADO } from './db.js?v=31';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=30';
+} from './core.js?v=31';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -80,7 +80,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=30'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=31'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -179,11 +179,11 @@ function garantirJanela(d) {
   const de = addDays(d, -40), ate = addDays(d, 60); S.janela = [de, ate];
   ['ags', 'vendas', 'despesas', 'fila', 'ausencias'].forEach(k => unsubs[k]?.());
   const f = { campo: 'data', de, ate };
-  unsubs.ags = DB.listen('agendamentos', arr => { avisarOnline(arr); S.ags = arr; pronto('ags'); }, f);
+  unsubs.ags = DB.listen('agendamentos', arr => { avisarOnline(arr); dispararAvisos('ag', arr); S.ags = arr; pronto('ags'); }, f);
   unsubs.vendas = DB.listen('vendas', arr => { S.vendas = arr; pronto('vendas'); }, f);
   if (S.acesso?.papel === 'dono') unsubs.despesas = DB.listen('despesas', arr => { S.despesas = arr; pronto('despesas'); }, f);
   else pronto('despesas'); // só o administrador vê despesas
-  unsubs.fila = DB.listen('fila', arr => { S.fila = arr; pronto('fila'); }, f);
+  unsubs.fila = DB.listen('fila', arr => { dispararAvisos('fl', arr); S.fila = arr; pronto('fila'); }, f);
   unsubs.ausencias = DB.listen('ausencias', arr => { S.ausencias = arr; pronto('ausencias'); }, f);
 }
 
@@ -1193,6 +1193,7 @@ function vMais() {
     const mes = hoje().slice(0, 7), meus = S.ags.filter(a => a.barbeiroId === meuBarbeiro() && a.status === 'concluido' && a.data.startsWith(mes) && a.pagamento);
     return `${topo('Mais')}
     <div class="kpis k3"><div class="kpi"><small>Meus atendimentos no mês</small><b>${meus.length}</b></div><div class="kpi"><small>Faturei</small><b>${brl(meus.reduce((s, a) => s + a.pagamento.total, 0))}</b></div><div class="kpi"><small>Minha comissão</small><b class="ok">${brl(meus.reduce((s, a) => s + (a.pagamento.comissao || 0), 0))}</b></div></div>
+    <div class="set"><button class="set-i destaque" data-act="cfgAvisos">${ICO.bell}<span><b>Avisos no celular</b><small>Cliente novo pra você apita na hora, mesmo com o app fechado</small></span>${ICO.r}</button></div>
     ${blocoLink()}${blocoConta()}`;
   }
   const it = (act, ico, t, s) => `<button class="set-i" data-act="${act}">${ico}<span><b>${t}</b><small>${s}</small></span>${ICO.r}</button>`;
@@ -1210,6 +1211,7 @@ function vMais() {
     ${it('cfgProd', ICO.box, 'Perfumes, bebidas e produtos', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`)}
     ${it('importar', ICO.down, 'Importar planilhas', 'Clientes, produtos e serviços do Excel ou Google Planilhas')}
     ${it('cfgFid', ICO.gift, 'Cartão fidelidade', S.bar.fidelidade?.ativo ? `${S.bar.fidelidade.meta} ${fidUnid(S.bar.fidelidade.meta)} = ${premioNome()}` : 'Desligado')}
+    ${it('cfgAvisos', ICO.bell, 'Avisos no celular', 'Cliente novo pra você apita no celular, mesmo com o app fechado')}
     ${it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
     ${it('cfgOnline', ICO.link, 'Agendamento online', S.bar.online?.ativo ? (S.bar.online.autoConfirmar ? 'Ligado · confirma sozinho' : 'Ligado · você confirma') : 'Desligado')}
   </div>
@@ -2506,13 +2508,94 @@ ACT.imSalvar = async el => {
   sheet(`<div class="recibo"><div class="rc-ok">${ICO.check}</div><h2>Planilha importada</h2><p class="rc-v">${novos + atual}</p><p class="muted">${novos} novos · ${atual} atualizados (não duplica quem já existia)</p><div class="acoes col"><button class="btn primary" data-act="fecharRecibo">Ok</button></div></div>`);
 };
 
+// ======================================================= AVISOS NO CELULAR (notificação mesmo com o app fechado)
+const AVISOS_URL = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
+const VAPID_PUB = 'BMe7y2BL1XpR_90kEGlB3dOTKc0cN7s3youwt2qOxoxjkXcKhLn_44sHU3-HADHaUeWeXQLn-aI3-m1dPkNhGQE';
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64uBytes = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+async function avApi(rota, corpo = {}) {
+  const idToken = await DB.token(); if (!idToken) throw new Error('sem login');
+  const r = await fetch(AVISOS_URL + rota, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken, ...corpo }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'erro ' + r.status); return j;
+}
+async function minhaInscricao() { if (!pushOk()) return null; try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch { return null; } }
+const nomeAparelho = () => { const u = navigator.userAgent; return /iphone/i.test(u) ? 'iPhone' : /android/i.test(u) ? 'Celular Android' : /windows/i.test(u) ? 'Computador Windows' : /mac/i.test(u) ? 'Mac' : 'Aparelho'; };
+const ios = () => /iphone|ipad/i.test(navigator.userAgent);
+function exemploAviso() {
+  const b = S.barbeiros.find(x => x.id === meuBarbeiro()) || ativosB()[0], pn = (b?.nome || DB.user?.nome || '').split(' ')[0];
+  return { t: `✂️ ${pn}, cliente novo pra você`, c: `João Pedro · Corte + Barba · hoje às ${toHM(Math.min(18 * 60, Math.ceil((agoraMin() + 40) / 30) * 30))}` };
+}
+ACT.cfgAvisos = async () => {
+  const sub = await minhaInscricao(), on = !!sub && Notification.permission === 'granted' && (DB.modo === 'demo' || LS.getItem('bb_av') === '1'), ex = exemploAviso();
+  const bloq = 'Notification' in window && Notification.permission === 'denied';
+  sheet(`${sh('Avisos no celular', 'Quando entrar cliente novo pra você, o celular apita na hora, mesmo com o app fechado')}
+    <div class="av-prev"><div class="av-n"><img src="icons/icon-192.png" alt=""><div><small>Bittencourtt · agora</small><b>${esc(ex.t)}</b><span>${esc(ex.c)}</span></div></div><p class="muted">É assim que o aviso chega no celular</p></div>
+    <div class="set">
+      <div class="set-i st"><i class="av-dot ${on ? 'on' : ''}"></i><span><b>${on ? 'Ligado neste aparelho' : 'Desligado neste aparelho'}</b><small>${on ? nomeAparelho() + ' recebe os avisos de cliente novo e da fila' : 'Ligue em cada celular que deve receber (o seu e o do outro barbeiro)'}</small></span></div>
+    </div>
+    <ul class="av-lista"><li>${ICO.agenda}<span><b>Cliente marcou com você</b><small>Pelo balcão, pelo WhatsApp ou pelo link do Instagram</small></span></li><li>${ICO.users}<span><b>Chegou cliente na fila pra você</b><small>Diz se ele vai esperar no salão ou que horas volta</small></span></li></ul>
+    ${!pushOk() ? `<p class="aviso-demo">${ios() ? 'No iPhone os avisos só funcionam com o sistema instalado: Safari → Compartilhar → Adicionar à Tela de Início. Depois abra pelo ícone e ligue aqui.' : 'Este navegador não aceita avisos. Use o Chrome.'}</p>` : bloq ? '<p class="aviso-demo">Os avisos estão bloqueados neste navegador. Toque no cadeado ao lado do endereço → Notificações → Permitir, e volte aqui.</p>' : ''}
+    <div class="acoes col">${on ? `<button class="btn primary" data-act="avTeste">${ICO.bell}Mandar um aviso de teste</button><button class="btn ghost" data-act="avDesligar">Desligar neste aparelho</button>` : `<button class="btn primary" data-act="avAtivar" ${!pushOk() || bloq ? 'disabled' : ''}>${ICO.bell}Ligar os avisos neste celular</button>`}</div>`);
+};
+ACT.avAtivar = async el => {
+  if (el) el.disabled = true;
+  try {
+    const p = await Notification.requestPermission(); if (p !== 'granted') { toast('Permita as notificações pra receber os avisos', 'erro'); return ACT.cfgAvisos(); }
+    const reg = await navigator.serviceWorker.ready;
+    if (DB.modo === 'demo') { reg.showNotification(exemploAviso().t, { body: exemploAviso().c, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: 'teste', vibrate: [200, 100, 200] }); toast('Na demonstração o aviso aparece assim. No sistema real chega mesmo com o app fechado', 'ok'); return ACT.cfgAvisos(); }
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(VAPID_PUB) });
+    await avApi('/inscrever', { sub: sub.toJSON(), aparelho: nomeAparelho() });
+    LS.setItem('bb_av', '1'); toast('Avisos ligados neste aparelho', 'ok'); ACT.cfgAvisos();
+    avApi('/teste').catch(() => {});
+  } catch (e) { console.error(e); toast('Não consegui ligar os avisos: ' + e.message, 'erro'); if (el) el.disabled = false; }
+};
+ACT.avTeste = async el => {
+  if (DB.modo === 'demo') { const reg = await navigator.serviceWorker.ready; const ex = exemploAviso(); reg.showNotification(ex.t, { body: ex.c, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: 'teste' }); return; }
+  if (el) el.disabled = true;
+  try { const r = await avApi('/teste'); toast(r.enviados ? `Aviso enviado pra ${r.enviados} aparelho${r.enviados > 1 ? 's' : ''}` : 'Nenhum aparelho recebeu. Desligue e ligue de novo', r.enviados ? 'ok' : 'erro'); }
+  catch (e) { toast('Erro: ' + e.message, 'erro'); } finally { if (el) el.disabled = false; }
+};
+ACT.avDesligar = async () => {
+  const sub = await minhaInscricao(); if (sub) { avApi('/sair', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe().catch(() => {}); }
+  LS.removeItem('bb_av'); toast('Avisos desligados neste aparelho'); ACT.cfgAvisos();
+};
+// Quem lança o cliente (o Breno no balcão, o próprio barbeiro ou o link) dispara o aviso; o servidor não repete
+const AVISADOS = new Set((() => { try { return JSON.parse(LS.getItem('bb_avisados') || '[]'); } catch { return []; } })());
+function quandoTxt(d) { const h = hoje(); return d === h ? 'hoje' : d === addDays(h, 1) ? 'amanhã' : `${DOW[parseYmd(d).getDay()].toLowerCase()} ${dataCurta(d)}`; }
+function msgAviso(tipo, x) {
+  const b = S.barbeiros.find(y => y.id === x.barbeiroId), pn = b ? curto(b.nome).split(' ')[0] : '', serv = (x.servicos || []).map(s => s.nome).join(' + ') || 'Corte';
+  if (tipo === 'ag') return { para: x.barbeiroId || 'barbeiros', tag: 'ag-' + x.id, url: './?ir=agenda', titulo: `✂️ ${pn ? pn + ', cliente' : 'Cliente'} novo pra você`, texto: `${x.clienteNome} · ${serv} · ${quandoTxt(x.data)} às ${x.hora}${x.origem === 'online' ? ' · marcou pelo link' : ''}${x.status === 'pendente' ? ' (falta confirmar)' : ''}` };
+  return { para: x.barbeiroId || 'barbeiros', tag: 'fl-' + x.id, url: './?ir=balcao', titulo: `💈 ${pn ? pn + ', chegou' : 'Chegou'} cliente pra você`, texto: `${x.nome} · ${serv} · ${x.fica === false && x.voltaAs ? 'volta às ' + x.voltaAs : 'esperando no salão'}` };
+}
+function dispararAvisos(tipo, arr) {
+  if (DB.modo !== 'firebase' || !S.acesso) return;
+  const agora = Date.now(), novos = [];
+  for (const x of arr) {
+    const k = tipo + '-' + x.id; if (AVISADOS.has(k)) continue;
+    const em = Date.parse(tipo === 'ag' ? x.criadoEm : x.chegadaEm); if (!em || agora - em > 15 * 60e3) continue;
+    AVISADOS.add(k);
+    if (tipo === 'ag' && (x.origem === 'chegada' || ['cancelado', 'faltou', 'concluido', 'atendendo'].includes(x.status))) continue;
+    if (tipo === 'fl' && x.status !== 'esperando' && x.status !== 'chamado' && x.status) continue;
+    novos.push(x);
+  }
+  if (!novos.length) return;
+  try { LS.setItem('bb_avisados', JSON.stringify([...AVISADOS].slice(-300))); } catch {}
+  novos.forEach(x => avApi('/avisar', msgAviso(tipo, x)).catch(e => console.warn('aviso', e.message)));
+}
+
 // ======================================================= INSTALAR NO COMPUTADOR
-const instalado = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } };
-const blocoInstalar = () => instalado() ? '' : `<button class="set-i destaque" data-act="instalar">${ICO.down}<span><b>Instalar no computador</b><small>Vira um programa: ícone na área de trabalho e janela própria. Também serve pro celular</small></span>${ICO.r}</button>`;
+const EXE_URL = 'https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/latest/download/Bittencourtt-Instalador.exe';
+const instalado = () => { if (window.desktop) return true; try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } };
+const blocoInstalar = () => window.desktop ? `<div class="set-i st">${ICO.check}<span><b>Programa para Windows</b><small>Versão ${esc(window.desktop.versao || '')} · F5 atualiza · F11 tela cheia · Ctrl + e Ctrl − zoom</small></span></div>` : instalado() ? '' : `<button class="set-i destaque" data-act="instalar">${ICO.down}<span><b>Instalar no computador</b><small>Vira um programa: ícone na área de trabalho e janela própria. Também serve pro celular</small></span>${ICO.r}</button>`;
 ACT.instalar = async () => {
   const e = window._installEvt;
-  if (e) { e.prompt(); const r = await e.userChoice.catch(() => ({})); window._installEvt = null; if (r.outcome === 'accepted') { toast('Instalado! O ícone fica na área de trabalho e no menu Iniciar', 'ok'); marcaPasso('instalar'); } render(); return; }
-  const ua = navigator.userAgent, ios = /iphone|ipad/i.test(ua), and = /android/i.test(ua);
+  if (e && !/windows/i.test(navigator.userAgent)) { e.prompt(); const r = await e.userChoice.catch(() => ({})); window._installEvt = null; if (r.outcome === 'accepted') { toast('Instalado! O ícone fica na área de trabalho e no menu Iniciar', 'ok'); marcaPasso('instalar'); } render(); return; }
+  const ua = navigator.userAgent, ios = /iphone|ipad/i.test(ua), and = /android/i.test(ua), win = /windows/i.test(ua);
+  if (win) return sheet(`${sh('Instalar no computador', 'Programa da Bittencourtt para Windows: ícone na área de trabalho, abre sozinho quando liga o notebook')}
+    <a class="btn primary full exe" href="${EXE_URL}" data-act="exeBaixou">${ICO.down}Baixar o programa para Windows</a>
+    <ol class="passos-inst"><li>Abra o arquivo <b>Bittencourtt-Instalador.exe</b> que baixou</li><li>Como o programa não tem certificado pago, o Windows avisa <b>"O Windows protegeu o computador"</b>: clique em <b>Mais informações → Executar assim mesmo</b></li><li>Pronto: o sistema abre sozinho e o atalho <b>Bittencourtt</b> fica na área de trabalho. Entre com o Gmail normalmente</li></ol>
+    <p class="muted">Tudo fica salvo na nuvem: o que o Breno lança no notebook aparece na hora no celular do Hugo e do Cassio. Quando o sistema melhora, o programa já abre atualizado.</p>
+    <div class="acoes"><button class="btn ghost" data-act="fecharRecibo">Fechar</button></div>`);
   sheet(`${sh('Instalar o sistema', 'Fica igual a um programa: ícone próprio e abre em janela separada')}
     <ol class="passos-inst">${ios ? '<li>Abra este endereço no <b>Safari</b></li><li>Toque em <b>Compartilhar</b> (quadrado com seta pra cima)</li><li>Escolha <b>Adicionar à Tela de Início</b></li>'
       : and ? '<li>Abra este endereço no <b>Chrome</b></li><li>Toque nos <b>3 pontinhos ⋮</b></li><li>Escolha <b>Instalar app</b> (ou "Adicionar à tela inicial")</li>'
@@ -2547,6 +2630,7 @@ function cardPassos() {
 function marcaPasso(k, v = true) { if (DB.modo === 'demo' || S.acesso?.papel !== 'dono' || !S.bar || !!S.bar.passos?.[k] === v) return; DB.saveBar({ passos: { ...(S.bar.passos || {}), [k]: v } }).catch(() => {}); }
 ACT.passoOk = el => { const k = el.dataset.k, cur = !!S.bar.passos?.[k]; marcaPasso(k, !cur); };
 ACT.passoIr = el => { const k = el.dataset.k, a = el.dataset.a; if (['precos', 'pag', 'link'].includes(k)) marcaPasso(k); ACT[a]?.(el); };
+ACT.exeBaixou = () => { marcaPasso('instalar'); return 'nav'; };
 ACT.passoOcultar = async () => { if (!await pergunta('Esconder os primeiros passos? Dá pra ver de novo em Ajustes.')) return; marcaPasso('oculto'); };
 ACT.passoMostrar = () => { marcaPasso('oculto', false); };
 
