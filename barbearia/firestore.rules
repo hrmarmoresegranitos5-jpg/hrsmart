@@ -200,7 +200,8 @@ service cloud.firestore {
     match /catalogo_ean/{ean} {
       allow read: if temAcesso() || hrAdmin();
       allow create, update: if temAcesso() && ean.matches('^[0-9]{8,14}$')
-        && request.resource.data.keys().hasOnly(['nome', 'categoria', 'unidade', 'atualizado_em'])
+        && request.resource.data.keys().hasOnly(['nome', 'categoria', 'unidade', 'foto', 'atualizado_em'])
+        && (!('foto' in request.resource.data) || (request.resource.data.foto is string && request.resource.data.foto.size() < 400 && request.resource.data.foto.matches('^https://.*')))
         && request.resource.data.nome is string && request.resource.data.nome.size() > 1 && request.resource.data.nome.size() <= 120
         && request.resource.data.get('categoria', '') is string && request.resource.data.get('categoria', '').size() <= 40;
       allow delete: if hrAdmin();

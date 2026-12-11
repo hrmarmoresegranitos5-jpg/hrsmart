@@ -319,3 +319,19 @@ kbd{font-family:inherit;font-size:11px;line-height:1;background:var(--sup2);bord
 .cor.sel{box-shadow:0 0 0 2px var(--tinta)}
 .link-dono{display:block;word-break:break-all;background:var(--campo);border:1px solid var(--borda);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--verde-tx)}
 @media print{.cp-logo{display:block;width:26mm;height:26mm;object-fit:contain;margin:0 auto 2mm;filter:grayscale(1) contrast(1.2)}}
+
+/* ---- fotos dos produtos ---- */
+.mini{position:relative;width:40px;height:40px;flex:none;border-radius:9px;background:#fff;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;color:#c4cbd2}
+.mini .ic{width:20px;height:20px}
+.mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:2px}
+.mini.gr{width:64px;height:64px;border-radius:12px}
+.mini.gr .ic{width:28px;height:28px}
+.it-n{display:flex;align-items:center;gap:12px;min-width:0}
+.sugest button{align-items:center}
+.ultimo{gap:14px}
+.foto-gr{width:140px;height:140px;object-fit:contain;background:#fff;border-radius:14px;padding:6px;align-self:center}
+.foto-ed{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.foto-box{width:96px;height:96px;flex:none;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#c4cbd2}
+.foto-box img{width:100%;height:100%;object-fit:contain}
+.foto-box .ic{width:36px;height:36px}
+@media(max-width:899px){.mini{width:34px;height:34px}.mini.gr{width:48px;height:48px}}

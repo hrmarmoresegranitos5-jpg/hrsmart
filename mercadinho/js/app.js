@@ -613,6 +613,7 @@ function focarScan() { if (!pilha.length && S.pagina === 'vender') $('#scan')?.f
 /* =====================================================================
    VENDER (PDV)
    ===================================================================== */
+const mini = (url, cls = '') => `<span class="mini ${cls}">${url ? `<img loading="lazy" src="${esc(url)}" alt="" onerror="this.remove()">` : ''}${ic('produtos')}</span>`;
 const totalCarrinho = () => r2(soma(S.carrinho, i => i.total));
 PG.vender = () => {
   if (!S.caixa) return telaAbrirCaixa();
@@ -647,7 +648,7 @@ PG.vender = () => {
   const mostrarSug = lista => {
     achados = lista.slice(0, 8); sel = 0;
     const el = $('#sugest');
-    el.innerHTML = achados.map((p, i) => `<button data-i="${i}" class="${i === sel ? 'sel' : ''}"><span>${esc(p.nome)}<br><small>${esc(p.codigo || 'sem código')} · estoque ${fmtEst(p.estoque, p.unidade)}</small></span><b class="num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</b></button>`).join('');
+    el.innerHTML = achados.map((p, i) => `<button data-i="${i}" class="${i === sel ? 'sel' : ''}">${mini(p.foto)}<span style="flex:1">${esc(p.nome)}<br><small>${esc(p.codigo || 'sem código')} · estoque ${fmtEst(p.estoque, p.unidade)}</small></span><b class="num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</b></button>`).join('');
     el.hidden = !achados.length;
     $$('button', el).forEach(b => b.onmousedown = e => { e.preventDefault(); const p = achados[+b.dataset.i]; inp.value = ''; fecharSug(); adicionar(p, tirarQtd()); });
   };
@@ -715,11 +716,11 @@ async function adicionar(p, qtd) {
   const ex = p.unidade !== 'kg' && S.carrinho.find(i => i.produto_id === p.id && !i.balanca);
   if (ex) { ex.qtd = r3(ex.qtd + qtd); ex.total = r2(ex.qtd * ex.preco); S.destaque = ex.k; }
   else {
-    const it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: p.unidade || 'un', qtd: r3(qtd), preco: +p.preco_venda, custo: +p.preco_custo || 0, total: r2(qtd * p.preco_venda) };
+    const it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, foto: p.foto || '', unidade: p.unidade || 'un', qtd: r3(qtd), preco: +p.preco_venda, custo: +p.preco_custo || 0, total: r2(qtd * p.preco_venda) };
     S.carrinho.push(it); S.destaque = it.k;
   }
   bip(true); renderCarrinho();
-  if ((+p.estoque || 0) - qtd < 0) toast(`Atenção: estoque de "${p.nome}" ficou negativo no sistema`, 'aviso', 2500);
+  if ((+p.estoque || 0) > 0 && (+p.estoque || 0) - qtd < 0) toast(`Atenção: estoque de "${p.nome}" ficou negativo no sistema`, 'aviso', 2500);
 }
 function adicionarBalanca({ p, valor, peso }) {
   const qtd = valor != null ? r3(valor / p.preco_venda) : r3(peso);
@@ -734,7 +735,7 @@ function renderCarrinho() {
   else {
     el.innerHTML = S.carrinho.map((it, i) => `<div class="item ${it.k === S.destaque ? 'dest' : ''}" data-k="${it.k}">
       <span class="ord">${i + 1}</span>
-      <div style="min-width:0"><div class="nm">${esc(it.nome)}</div><div class="det num">${fmtQtd(it.qtd, it.unidade)} × ${brl(it.preco)}${it.codigo ? `<span class="cod"> · ${esc(it.codigo)}</span>` : ''}</div></div>
+      <div class="it-n">${mini(it.foto)}<div style="min-width:0"><div class="nm">${esc(it.nome)}</div><div class="det num">${fmtQtd(it.qtd, it.unidade)} × ${brl(it.preco)}${it.codigo ? `<span class="cod"> · ${esc(it.codigo)}</span>` : ''}</div></div></div>
       <span class="vl num">${brl(it.total)}</span>
       <button class="bt-ic" data-rm="${it.k}" title="Tirar item">${ic('x')}</button></div>`).join('');
     $$('[data-rm]', el).forEach(b => b.onclick = e => { e.stopPropagation(); tirarItem(b.dataset.rm); });
@@ -746,7 +747,7 @@ function renderCarrinho() {
   $('#sub').textContent = n ? `${n} ${n === 1 ? 'item' : 'itens'}` : 'Nenhum item';
   const u = S.carrinho.find(i => i.k === S.destaque);
   $('#ultimo').innerHTML = u
-    ? `<div class="ultimo"><div style="min-width:0"><small>Último lançado</small><div class="n">${esc(u.nome)}</div></div><div class="p num">${fmtQtd(u.qtd, u.unidade)} × ${brl(u.preco)}<b>${brl(u.total)}</b></div></div>`
+    ? `<div class="ultimo">${mini(u.foto, 'gr')}<div style="min-width:0;flex:1"><small>Último lançado</small><div class="n">${esc(u.nome)}</div></div><div class="p num">${fmtQtd(u.qtd, u.unidade)} × ${brl(u.preco)}<b>${brl(u.total)}</b></div></div>`
     : `<div class="ultimo neutro">Aguardando o próximo produto…</div>`;
   $('#btFin').disabled = !n;
 }
@@ -819,7 +820,7 @@ function consultarPreco() {
     titulo: 'Consultar preço', corpo: `<div class="campo"><label>Bipe ou digite o código / nome</label><input id="cpInp" class="inp inp-grande" autocomplete="off" autofocus></div><div id="cpRes"></div>`,
   });
   const mostrar = p => {
-    $('#cpRes', m.el).innerHTML = p ? `<div class="res"><b style="font-size:18px">${esc(p.nome)}</b><span class="suave">${esc(p.codigo || '')}</span>
+    $('#cpRes', m.el).innerHTML = p ? `<div class="res">${p.foto ? `<img class="foto-gr" src="${esc(p.foto)}" alt="">` : ''}<b style="font-size:18px">${esc(p.nome)}</b><span class="suave">${esc(p.codigo || '')}</span>
       <div style="font-size:40px;font-weight:800" class="num verde-tx">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small style="font-size:18px"> /kg</small>' : ''}</div>
       <span>Estoque: <b>${fmtEst(p.estoque, p.unidade)}</b>${p.validade ? ` · Validade ${new Date(p.validade + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</span></div>` : '<p class="verm">Produto não encontrado.</p>';
   };
@@ -1011,6 +1012,7 @@ PG.produtos = () => {
   const cont = { todos: ps.length, baixo: sit.filter(([, s]) => s.baixo || s.semEst).length, vence: sit.filter(([, s]) => s.vence).length, semcod: ps.filter(p => !p.codigo && !p.codigo_balanca).length };
   $('#main').innerHTML = `<div class="barra-ferr">
       <div class="busca">${ic('busca')}<input id="pB" class="inp" placeholder="Buscar por nome, categoria ou bipar o código" value="${esc(prodFiltro.t)}" autocomplete="off"></div>
+      ${ehDono() && S.produtos.some(p => p.codigo && !p.foto && !p.foto_buscada) ? `<button class="bt" id="pFotos">${ic('camera')} Buscar fotos</button>` : ''}
       ${ehDono() ? `<button class="bt" id="pEnt">${ic('entrada')} Entrada de mercadoria</button><button class="bt pri" id="pNovo">${ic('mais')} Novo produto</button>` : ''}
     </div>
     <div class="chips" style="margin-bottom:14px">
@@ -1028,7 +1030,7 @@ PG.produtos = () => {
       `<div class="tabela"><div class="tl tl-prod cab"><span>Código</span><span>Produto</span><span class="dir">Preço</span><span class="dir">Estoque</span><span>Validade</span></div>
       ${r.map(([p, s]) => `<div class="tl tl-prod clic" data-id="${p.id}">
         <span class="t2 num so-pc">${esc(p.codigo || (p.codigo_balanca ? 'Balança ' + p.codigo_balanca : '—'))}</span>
-        <div style="min-width:0"><div class="t1">${esc(p.nome)}</div><div class="t2">${esc(p.categoria || '')}${ehDono() && +p.preco_custo ? ` · custo ${brl(p.preco_custo)} · margem ${fmtN(margem(p), 0)}%` : ''}</div></div>
+        <div class="it-n">${mini(p.foto)}<div style="min-width:0"><div class="t1">${esc(p.nome)}</div><div class="t2">${esc(p.categoria || '')}${ehDono() && +p.preco_custo ? ` · custo ${brl(p.preco_custo)} · margem ${fmtN(margem(p), 0)}%` : ''}</div></div></div>
         <b class="dir num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small class="suave">/kg</small>' : ''}</b>
         <span class="dir num so-pc">${s.semEst ? '<span class="tag verm">' : s.baixo ? '<span class="tag amb">' : '<span>'}${fmtEst(p.estoque, p.unidade)}</span></span>
         <span class="so-pc">${p.validade ? `<span class="tag ${s.vencido ? 'verm' : s.vence ? 'amb' : ''}">${new Date(p.validade + 'T12:00').toLocaleDateString('pt-BR')}</span>` : ''}</span></div>`).join('')}
@@ -1043,6 +1045,7 @@ PG.produtos = () => {
   };
   $$('[data-f]').forEach(b => b.onclick = () => { prodFiltro.f = b.dataset.f; PG.produtos(); });
   $('#pNovo')?.addEventListener('click', () => editarProduto(null).then(p => p && PG.produtos()));
+  $('#pFotos')?.addEventListener('click', buscarFotos);
   $('#pEnt')?.addEventListener('click', entradaMercadoria);
   lista();
 };
@@ -1072,22 +1075,38 @@ async function buscarEAN(cod) {
   const pega = async host => {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
     try {
-      const r = await fetch(`https://${host}/api/v2/product/${cod}.json?fields=product_name,product_name_pt,generic_name_pt,brands,quantity,categories_tags`, { signal: ctl.signal });
+      const r = await fetch(`https://${host}/api/v2/product/${cod}.json?fields=product_name,product_name_pt,generic_name_pt,brands,quantity,categories_tags,image_front_url,image_front_small_url,image_url`, { signal: ctl.signal });
       const j = await r.json(); const p = j?.product; if (j?.status !== 1 || !p) return null;
       let nome = (p.product_name_pt || p.product_name || p.generic_name_pt || '').trim(); if (!nome) return null;
       const marca = String(p.brands || '').split(',')[0].trim();
       if (marca && !semAcento(nome).includes(semAcento(marca))) nome += ' ' + marca;
       if (p.quantity && !semAcento(nome).includes(semAcento(String(p.quantity)).replace(/\s/g, ''))) nome += ' ' + String(p.quantity).replace(/\s+/g, '');
       const tags = (p.categories_tags || []).join(' ');
-      return { nome: nome.slice(0, 100), marca, categoria: CAT_TAGS.find(([re]) => re.test(tags))[1], fonte: host.split('.')[1].replace('open', 'Open ').replace('facts', ' Facts') };
+      const foto = String(p.image_front_url || p.image_url || p.image_front_small_url || '');
+      return { nome: nome.slice(0, 100), marca, foto: /^https:\/\//.test(foto) && foto.length < 400 ? foto : '', categoria: CAT_TAGS.find(([re]) => re.test(tags))[1], fonte: { openfoodfacts: 'Open Food Facts', openbeautyfacts: 'Open Beauty Facts', openproductsfacts: 'Open Products Facts' }[host.split('.')[1]] };
     } catch { return null; } finally { clearTimeout(t); }
   };
   const rs = await Promise.all(['world.openfoodfacts.org', 'world.openbeautyfacts.org', 'world.openproductsfacts.org'].map(pega));
   return rs.find(Boolean) || null;
 }
+async function buscarFotos() {
+  const lista = S.produtos.filter(p => p.codigo && !p.foto && !p.foto_buscada);
+  if (!lista.length) return toast('Todos os produtos com código já foram procurados');
+  if (!await confirmar(`Procurar a foto de ${lista.length} produto${lista.length > 1 ? 's' : ''} pelo código de barras? Leva alguns segundos.`, 'Buscar fotos')) return;
+  let achou = 0, i = 0;
+  const m = abrirModal({ titulo: 'Buscando fotos', corpo: '<p id="bfTxt" class="suave">Começando…</p><i class="sp-barra"></i>' });
+  for (const p of lista) {
+    if (!document.body.contains(m.el)) break;
+    i++; $('#bfTxt', m.el).textContent = `${i} de ${lista.length} · ${achou} encontradas · ${p.nome}`;
+    const d = await buscarEAN(p.codigo);
+    if (d?.foto) { achou++; await API.salvar('produtos', { id: p.id, foto: d.foto }); guardarNoCatalogo({ ...p, foto: d.foto }); }
+    else await API.salvar('produtos', { id: p.id, foto_buscada: agoraISO() });
+  }
+  m.fechar(); toast(`${achou} foto${achou === 1 ? '' : 's'} encontrada${achou === 1 ? '' : 's'}. Nas outras, dá pra escolher a foto no produto.`, 'ok', 5000); PG.produtos();
+}
 function guardarNoCatalogo(p) {
   const cod = String(p.codigo || '').replace(/\D/g, ''); if (cod.length < 8 || !p.nome) return;
-  DB.set('/catalogo_ean', cod, { nome: String(p.nome).slice(0, 120), categoria: p.categoria || '', unidade: p.unidade || 'un', atualizado_em: agoraISO() }, true).catch(() => { });
+  DB.set('/catalogo_ean', cod, { nome: String(p.nome).slice(0, 120), categoria: p.categoria || '', unidade: p.unidade || 'un', ...(/^https:\/\//.test(p.foto || '') && p.foto.length < 400 ? { foto: p.foto } : {}), atualizado_em: agoraISO() }, true).catch(() => { });
 }
 async function editarProduto(p, pre = {}) {
   const novo = !p; p = p || { unidade: 'un', ...pre };
@@ -1095,7 +1114,8 @@ async function editarProduto(p, pre = {}) {
   const r = await formulario({
     titulo: novo ? 'Novo produto' : 'Editar produto', grade: true, larg: true, ok: 'Salvar produto',
     campos: [
-      { id: 'codigo', label: 'Código de barras', valor: p.codigo || '', ph: 'Bipe aqui', auto: !p.codigo, tipo: 'numero', ajuda: novo ? 'Bipe e o sistema busca o nome sozinho.' : '' },
+      { tipo: 'html', id: 'foto', full: true, html: `<div class="foto-ed"><div class="foto-box" id="fotoBox"></div><div><b>Foto do produto</b><p class="suave" style="margin:2px 0 8px;font-size:13px">Vem sozinha do catálogo quando o código é encontrado. Também dá pra escolher uma.</p><label class="bt peq">${ic('camera')} Escolher foto<input type="file" accept="image/*" id="fotoArq" hidden></label> <button type="button" class="bt peq" id="fotoBusca">Buscar pelo código</button> <button type="button" class="bt peq perigo" id="fotoTira">Tirar</button></div></div>` },
+      { id: 'codigo', label: 'Código de barras', valor: p.codigo || '', ph: 'Bipe aqui', auto: !p.codigo, tipo: 'numero', ajuda: novo ? 'Bipe e o sistema busca o nome e a foto sozinho.' : '' },
       { id: 'nome', label: 'Nome do produto', valor: p.nome || '', obrig: true, auto: !!p.codigo },
       { id: 'categoria', label: 'Categoria', valor: p.categoria || '', lista: cats, ph: 'Ex.: Mercearia, Bebidas, Limpeza' },
       { id: 'unidade', label: 'Vende por', tipo: 'select', valor: p.unidade, opcoes: [['un', 'Unidade'], ['kg', 'Quilo (balança)']] },
@@ -1113,6 +1133,20 @@ async function editarProduto(p, pre = {}) {
         $('#aj_preco_venda', el).textContent = c > 0 && v > 0 ? `Margem ${fmtN((v - c) / v * 100, 1)}% · lucro ${brl(v - c)} por ${$('#f_unidade', el).value === 'kg' ? 'kg' : 'unidade'}` : ' ';
       };
       ['#f_preco_custo', '#f_preco_venda', '#f_unidade'].forEach(s => $(s, el).addEventListener('input', atual)); atual();
+      let foto = p.foto || '';
+      const pintaFoto = () => { $('#fotoBox', el).innerHTML = foto ? `<img src="${esc(foto)}" alt="" onerror="this.remove()">` : ic('produtos'); $('#fotoTira', el).hidden = !foto; };
+      pintaFoto(); el._foto = () => foto;
+      $('#fotoTira', el).onclick = () => { foto = ''; pintaFoto(); };
+      $('#fotoArq', el).onchange = ev => {
+        const f = ev.target.files?.[0]; if (!f) return; const url = URL.createObjectURL(f), im = new Image();
+        im.onload = () => { const n = 320, cv = document.createElement('canvas'); cv.width = cv.height = n; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, n, n); const k = Math.min(n / im.width, n / im.height); x.drawImage(im, (n - im.width * k) / 2, (n - im.height * k) / 2, im.width * k, im.height * k); URL.revokeObjectURL(url); foto = cv.toDataURL('image/jpeg', 0.82); pintaFoto(); };
+        im.src = url;
+      };
+      $('#fotoBusca', el).onclick = async ev => {
+        const cod = $('#f_codigo', el).value.trim(); if (cod.length < 8) return toast('Bipe ou digite o código de barras primeiro', 'aviso');
+        ev.target.disabled = true; const d = await buscarEAN(cod); ev.target.disabled = false;
+        if (d?.foto) { foto = d.foto; pintaFoto(); toast('Foto encontrada'); } else toast('Não achei foto desse código. Escolha uma foto.', 'aviso');
+      };
       const aj = $('#aj_codigo', el); let ultimo = '';
       const busca = async () => {
         const cod = $('#f_codigo', el).value.trim(); if (!novo || cod === ultimo || cod.length < 8) return; ultimo = cod;
@@ -1121,6 +1155,7 @@ async function editarProduto(p, pre = {}) {
         if (!d) { aj.innerHTML = '<span class="suave">Não achei esse código nos catálogos. Digite o nome uma vez: os próximos mercadinhos já recebem pronto.</span>'; $('#f_nome', el).focus(); return; }
         const n = $('#f_nome', el), c = $('#f_categoria', el);
         if (!n.value.trim()) n.value = d.nome; if (!c.value.trim() && d.categoria) c.value = d.categoria;
+        if (d.foto && !foto) { foto = d.foto; pintaFoto(); }
         if (d.unidade && !novo) $('#f_unidade', el).value = d.unidade;
         aj.innerHTML = `<b class="verde-tx">✓ Achei: ${esc(d.nome)}</b> <span class="suave">(${esc(d.fonte)}). Confira o nome e coloque o preço.</span>`;
         bip(true); $('#f_preco_custo', el).focus();
@@ -1133,7 +1168,8 @@ async function editarProduto(p, pre = {}) {
         await API.excluir('produtos', p.id); S.produtos = S.produtos.filter(x => x.id !== p.id); indexar(); guardarCache(); m.fechar(false); toast('Produto excluído');
       });
     },
-    validar: v => {
+    validar: (v, el) => {
+      v.foto = el._foto ? el._foto() : '';
       const dup = v.codigo && S.porCodigo.get(v.codigo); if (dup && dup.id !== p.id) return `Esse código já é do produto "${dup.nome}"`;
       if (num(v.preco_venda) <= 0) return 'Informe o preço de venda';
       if (v.codigo_balanca) { const db = S.porBalanca.get(String(+v.codigo_balanca)); if (db && db.id !== p.id) return `Esse código de balança já é de "${db.nome}"`; }
@@ -1145,14 +1181,14 @@ async function editarProduto(p, pre = {}) {
   const row = {
     id: p.id, codigo: r.codigo || null, nome: r.nome, categoria: r.categoria || null, unidade: r.unidade,
     preco_custo: r2(num(r.preco_custo)), preco_venda: r2(num(r.preco_venda)), estoque_min: r3(num(r.estoque_min)),
-    validade: r.validade || null, codigo_balanca: r.codigo_balanca || null, ativo: true,
+    validade: r.validade || null, codigo_balanca: r.codigo_balanca || null, foto: r.foto || '', ativo: true,
   };
   const est = r3(num(r.estoque));
   if (novo || est !== r3(+p.estoque || 0)) row.estoque = est; // só manda o estoque se mudou (não apaga vendas de outros caixas)
   if (!row.id) delete row.id;
   try {
     const salvo = await API.salvar('produtos', row);
-    if (row.codigo && (novo || row.nome !== p.nome)) guardarNoCatalogo(salvo);
+    if (row.codigo && (novo || row.nome !== p.nome || row.foto !== p.foto)) guardarNoCatalogo(salvo);
     const i = S.produtos.findIndex(x => x.id === salvo.id); if (i >= 0) S.produtos[i] = salvo; else S.produtos.push(salvo);
     indexar(); guardarCache(); toast(novo ? 'Produto cadastrado' : 'Produto salvo'); return salvo;
   } catch (e) { toast('Erro ao salvar: ' + (e.message || e), 'erro', 5000); return null; }
