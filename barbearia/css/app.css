@@ -1115,3 +1115,7 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .ia-passos { margin: 0 0 12px; padding-left: 20px; line-height: 1.7; }
 .zap-con .zc-l { flex-wrap: wrap; } .zc-l .ia-l { flex-basis: 100%; }
 .ia-k { display: flex; gap: 8px; } .ia-k input { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; }
+/* cartão da IA dentro do cartão do WhatsApp: linha inteira, por último, sem sobrepor */
+.zap-con .zc-l > .ia-l { order: 10; flex: 0 0 100%; display: flex; flex-direction: row; align-items: center; gap: 12px; margin-top: 4px; }
+.zap-con .zc-l > .ia-l > div { flex: 1; min-width: 0; display: block; }
+.zap-con .zc-l > .ia-l small { white-space: normal; display: block; }
