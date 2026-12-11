@@ -966,3 +966,31 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .env-l { display: grid; gap: 4px; } .env-i { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); } .env-i:first-child { border-top: 0; } .env-i > span { flex: 1; display: grid; min-width: 0; } .env-i small { color: var(--muted, #8a8f98); } .env-i svg { width: 18px; height: 18px; color: var(--gold2); flex: none; }
 .env-seg { display: flex; gap: 10px; align-items: flex-start; background: rgba(79,191,131,.08); border: 1px solid rgba(79,191,131,.3); border-radius: 12px; padding: 10px 12px; line-height: 1.45; font-size: 14px; } .env-seg svg { width: 18px; height: 18px; color: var(--green); flex: none; margin-top: 2px; }
 .env-i .tag svg { width: 12px; height: 12px; vertical-align: -1px; margin-right: 3px; }
+/* ======================= animações e navegação mais lisas ======================= */
+@keyframes vIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+#view.v-in > * { animation: vIn .34s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 38ms); }
+@keyframes navPop { 0% { transform: scale(1); } 45% { transform: scale(1.22) translateY(-2px); } 100% { transform: scale(1); } }
+.nav-i svg.pop { animation: navPop .38s cubic-bezier(.3, 1.4, .5, 1); }
+.nav-i { transition: background-color .18s, color .18s; } .nav-i svg { transition: color .18s; }
+/* toque: todo botão afunda um pouco, sem atrasar */
+.btn, .ib, .chip, .nav-i, .set-i, .lst-i, .mov, .bc-row, .cx-abas button, .seg button { transition: transform .12s ease, background-color .16s, border-color .16s, color .16s, opacity .16s; -webkit-tap-highlight-color: transparent; }
+.btn:active, .ib:active, .chip:active, .set-i:active, .lst-i:active, .mov:active, .cx-abas button:active, .seg button:active { transform: scale(.965); }
+.nav-i:active { transform: scale(.94); }
+/* janelas (sheets) abrem e fecham mais suaves */
+.sheet { transition: transform .3s cubic-bezier(.16, 1, .3, 1), opacity .22s; will-change: transform; }
+.sheet-bg { transition: background .25s, backdrop-filter .25s; } .sheet-bg.on { backdrop-filter: blur(2px); }
+.sheet-bg.on .sheet > * { animation: vIn .3s cubic-bezier(.2, .8, .2, 1) both; } .sheet-bg.on .sheet > *:nth-child(2) { animation-delay: .03s; } .sheet-bg.on .sheet > *:nth-child(3) { animation-delay: .06s; } .sheet-bg.on .sheet > *:nth-child(4) { animation-delay: .09s; }
+/* avisos (toasts) entram com um leve salto */
+@keyframes toastIn { from { opacity: 0; transform: translateY(-10px) scale(.96); } 60% { opacity: 1; transform: translateY(2px) scale(1.01); } to { transform: none; } }
+.toast { animation: toastIn .32s cubic-bezier(.2, .8, .2, 1); }
+/* cartões: no computador, sobem um pouquinho ao passar o mouse */
+@media (hover: hover) { .bc-row, .set-i, .lst-i, .mov, .pg-p { transition: transform .16s, background-color .16s, border-color .16s; } .set-i:hover, .lst-i:hover { transform: translateX(2px); } .bc-row:hover { border-color: var(--line2); } }
+/* quem está cortando: pulsa devagar o selo */
+@keyframes respira { 50% { opacity: .55; } }
+.tagc.cut { animation: respira 2.4s ease-in-out infinite; }
+.tagc.um { animation: respira 1.8s ease-in-out infinite; }
+/* barras de gráfico crescem ao abrir a tela */
+@keyframes cresce { from { transform: scaleY(.05); } }
+#view.v-in .bm i, #view.v-in .bp-c i, #view.v-in .bar span { animation: cresce .6s cubic-bezier(.2, .8, .2, 1) both; transform-origin: bottom; }
+/* quem tem pouca animação ligada no celular não vê nada disso */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

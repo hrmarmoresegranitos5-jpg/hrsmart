@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=59';
+import { DB, CONFIGURADO } from './db.js?v=60';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=59';
-import { qrSvg } from './qr.js?v=59';
+} from './core.js?v=60';
+import { qrSvg } from './qr.js?v=60';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -100,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=59'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=60'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -335,6 +335,7 @@ function render() {
   $('#view').innerHTML = (['balcao', 'agenda', 'caixa'].includes(S.view) ? bannerPedidos() : '') + comAjuda(fn());
   $('#fab').hidden = !['agenda', 'clientes', 'balcao'].includes(S.view);
   if (S.view === 'agenda') posAgenda(); else $('#view').scrollTop = scrollY;
+  { const ch = S.view + '|' + (S.view === 'caixa' ? S.cxModo || 'dia' : ''); if (S._chAnim !== ch) { S._chAnim = ch; animarEntrada(); } }
   if (S.view === 'relatorios') carregarRel();
   if (S.view === 'caixa' && S.cxModo === 'mes') carregarMes();
   if (S.view === 'caixa' && (S.cxModo === '6m' || S.cxModo === 'ano') && dono()) carregarPer();
@@ -379,6 +380,29 @@ function comAjuda(html) {
 }
 ACT.ajudaOk = el => { try { LS.setItem(el.dataset.k, '1'); } catch {} render(); };
 ACT.ajuda = () => { try { LS.removeItem('bb_aj_' + chaveAjuda() + '_' + papelAjuda()); } catch {} render(); $('#view').scrollTop = 0; };
+// ======================================================= ANIMAÇÕES (leves: só opacidade e posição, roda liso até em celular simples)
+const semAnim = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+function animarEntrada() {
+  if (semAnim()) return;
+  const v = $('#view'); clearTimeout(S._tAnim);
+  [...v.children].slice(0, 16).forEach((el, i) => el.style.setProperty('--i', i));
+  v.classList.remove('v-in'); void v.offsetWidth; v.classList.add('v-in');
+  S._tAnim = setTimeout(() => v.classList.remove('v-in'), 1100);
+  $$('.nav-i.on svg, #bottomNav .on svg').forEach(el => { el.classList.remove('pop'); void el.getBoundingClientRect(); el.classList.add('pop'); });
+  contarNumeros(v);
+}
+// Os valores grandes (R$ e contagens) sobem de 0 até o valor quando a tela abre
+function contarNumeros(raiz) {
+  const els = [...raiz.querySelectorAll('.kpi b, .meu-c b, .pg-v.tot b, .rel-k b')].slice(0, 12);
+  for (const el of els) {
+    const txt = el.textContent.trim(), m = txt.match(/^(-?)R\$\s?([\d.]+),(\d{2})$/), inteiro = /^\d{1,5}$/.test(txt);
+    if (!m && !inteiro) continue;
+    const alvo = m ? +(m[2].replace(/\./g, '') + '.' + m[3]) * (m[1] ? -1 : 1) : +txt; if (!alvo) continue;
+    const t0 = performance.now(), dur = 650;
+    const passo = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); if (!el.isConnected) return; el.textContent = k < 1 ? (m ? brl(alvo * e) : String(Math.round(alvo * e))) : txt; if (k < 1) requestAnimationFrame(passo); };
+    requestAnimationFrame(passo);
+  }
+}
 function topo(titulo, sub = '', direita = '') {
   return `<header class="vhead"><div><h1>${titulo}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="vhead-r">${direita}</div></header>`;
 }
