@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=70';
+import { DB, CONFIGURADO } from './db.js?v=71';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=70';
-import { qrSvg } from './qr.js?v=70';
+} from './core.js?v=71';
+import { qrSvg } from './qr.js?v=71';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -78,7 +78,7 @@ const ativosB = () => S.barbeiros.filter(b => b.ativo !== false).sort((a, b) => 
 const ativosS = () => S.servicos.filter(s => s.ativo !== false).sort((a, b) => (a.ordem || 99) - (b.ordem || 99));
 const cli = id => S.clientes.find(c => c.id === id);
 const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito' };
-const FORMA_NOME = f => FORMAS[f] || ({ credito_hr: 'Crédito HR Smart' })[f] || f || '';
+const FORMA_NOME = f => FORMAS[f] || ({ credito_hr: 'Crédito HR Smart', cartao: 'Cartão', nao_informado: 'Não informado' })[f] || f || '';
 // Parceiro HR Smart: quem tem crédito mensal em serviços (ex.: o Hangel). Vem da mensalidade do sistema.
 const parceiro = () => S.lic?.parceiro?.nome ? S.lic.parceiro : null;
 const ehParceiro = c => { const p = parceiro(); if (!p || !c) return false; const t = telLimpo(p.tel); return c.id === 'hrsmart' || (t && telLimpo(c.tel) === t); };
@@ -108,7 +108,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=70'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=71'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -1679,7 +1679,7 @@ function vMais() {
     ${it('cfgBarb', ICO.users, 'Barbeiros e acessos', `${ativosB().length} barbeiros · login pelo Gmail`)}
     ${it('cfgProd', ICO.box, 'Perfumes, bebidas e produtos', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`)}
     ${it('enviarHR', ICO.up || ICO.down, 'Enviar arquivos pra HR Smart', 'Planilhas, fotos e documentos que a HR Smart precisa pra configurar o sistema')}
-    ${it('importar', ICO.down, 'Importar planilhas', 'Clientes, produtos e serviços do Excel ou Google Planilhas')}
+    ${it('importar', ICO.down, 'Importar planilhas', 'Clientes, produtos, serviços e o histórico do caixa')}
     ${it('cfgFid', ICO.gift, 'Cartão fidelidade', S.bar.fidelidade?.ativo ? `${S.bar.fidelidade.meta} ${fidUnid(S.bar.fidelidade.meta)} = ${premioNome()}` : 'Desligado')}
     ${it('cfgAvisos', ICO.bell, 'Avisos no celular', 'Cliente novo pra você apita no celular, mesmo com o app fechado')}
     ${ehCelular() ? '' : it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
@@ -3196,9 +3196,94 @@ const CAMPOS_IMP = {
   clientes: { nome: ['nome', 'cliente'], tel: ['tel', 'fone', 'whats', 'celular', 'contato', 'numero'], nasc: ['nasc', 'aniver'], visitas: ['visita', 'cortes', 'vezes', 'qtd'], obs: ['obs', 'anota'] },
   produtos: { nome: ['produto', 'nome', 'item', 'descri'], categoria: ['categ', 'tipo', 'grupo'], preco: ['preco', 'venda', 'valor'], custo: ['custo', 'compra', 'pago'], estoque: ['estoque', 'qtd', 'quant', 'saldo'] },
   servicos: { nome: ['servi', 'nome', 'corte'], preco: ['preco', 'valor'], duracao: ['tempo', 'durac', 'min'] },
+  historico: { tipo: ['tipo'], data: ['data'], hora: ['hora'], barbeiro: ['barbeiro'], cliente: ['cliente'], valor: ['valor'], forma: ['forma', 'pagamento'], descricao: ['descri'] },
 };
 const ROT_IMP = { nome: 'Nome', tel: 'WhatsApp', nasc: 'Aniversário', visitas: 'Visitas', obs: 'Observação', categoria: 'Categoria', preco: 'Preço', custo: 'Custo', estoque: 'Estoque', duracao: 'Tempo (min)' };
 let IM = null;
+// ---------- Histórico do caixa (planilhas antigas de cada dia, preparadas pela HR Smart) ----------
+// Arquivo .csv com: tipo (atendimento | venda | saida); data; hora; barbeiro; cliente; valor; forma; descricao
+// Entra como atendimentos concluídos, vendas e despesas. Dias que já têm atendimento lançado no sistema são pulados.
+// Pode importar de novo sem duplicar (cada linha vira sempre o mesmo registro).
+const HIST_FORMAS = ['pix', 'dinheiro', 'debito', 'credito', 'cartao', 'nao_informado'];
+function lerHistorico() {
+  const col = c => IM.map.indexOf(c), pega = (l, c) => col(c) < 0 ? '' : String(l[col(c)] ?? '').trim();
+  const dataISO = v => { v = String(v).trim(); let m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); return m ? `${m[3].length === 2 ? '20' + m[3] : m[3]}-${pad(+m[2])}-${pad(+m[1])}` : ''; };
+  const donoB = S.acesso?.barbeiroId || ativosB()[0]?.id;
+  const acha = n => { const p = norm(n).split(' ')[0]; return p ? S.barbeiros.find(b => norm(b.nome).split(' ')[0] === p) : null; };
+  const semB = new Set(), out = [];
+  for (const l of IM.linhas) {
+    const tipo = norm(pega(l, 'tipo')) || 'atendimento', data = dataISO(pega(l, 'data')), vtxt = String(pega(l, 'valor')).replace(/[^\d,.-]/g, ''), valor = /,/.test(vtxt) ? num(vtxt) : parseFloat(vtxt);
+    if (!data || !(valor > 0) || !['atendimento', 'venda', 'saida'].includes(tipo)) continue;
+    let barbeiroId = '';
+    if (tipo === 'atendimento') { const b = acha(pega(l, 'barbeiro')); if (!b) semB.add(pega(l, 'barbeiro') || '(sem nome)'); barbeiroId = b?.id || donoB; }
+    const f = norm(pega(l, 'forma'));
+    out.push({ tipo, data, hora: /^\d{1,2}:\d{2}$/.test(pega(l, 'hora')) ? pega(l, 'hora').padStart(5, '0') : '', barbeiroId, cliente: pega(l, 'cliente'), valor: Math.round(valor * 100) / 100, forma: HIST_FORMAS.includes(f) ? f : 'nao_informado', desc: pega(l, 'descricao') });
+  }
+  return { linhas: out, semB: [...semB] };
+}
+function pintaHist() {
+  if (!IM.linhas.length) { $('#imPrev').innerHTML = '<p class="muted">Escolha o arquivo <b>historico-caixa</b> (.csv) que a HR Smart preparou com as planilhas antigas do caixa. Entram os atendimentos de cada barbeiro, as vendas de bebidas e produtos e as saídas do caixa.</p>'; $('#imInfo').textContent = 'Nada carregado ainda'; $('#imBt').disabled = true; return; }
+  const H = IM.hist = lerHistorico(), meses = {};
+  for (const x of H.linhas) { const m = meses[x.data.slice(0, 7)] = meses[x.data.slice(0, 7)] || { n: 0, at: 0, vd: 0, sd: 0 }; if (x.tipo === 'atendimento') { m.n++; m.at += x.valor; } else if (x.tipo === 'venda') m.vd += x.valor; else m.sd += x.valor; }
+  const porB = {}; H.linhas.filter(x => x.tipo === 'atendimento').forEach(x => porB[x.barbeiroId] = (porB[x.barbeiroId] || 0) + x.valor);
+  $('#imPrev').innerHTML = `<div class="tb-wrap"><table class="tb imp-tb"><tr><th>Mês</th><th>Atendimentos</th><th>Serviços</th><th>Vendas</th><th>Saídas</th></tr>
+    ${Object.entries(meses).sort().map(([m, x]) => `<tr><td>${mesNome(m)}</td><td>${x.n}</td><td>${brl(x.at)}</td><td>${brl(x.vd)}</td><td>${brl(x.sd)}</td></tr>`).join('')}</table></div>
+    <p class="muted">${Object.entries(porB).map(([b, v]) => `<b>${esc(barb(b).nome)}</b>: ${brl(v)}`).join(' · ')}</p>
+    ${H.semB.length ? `<p class="muted">Sem cadastro no sistema (entram no nome do dono): ${esc(H.semB.join(', '))}</p>` : ''}
+    <p class="muted">Dias que já têm atendimento lançado no sistema ficam de fora, pra não contar duas vezes. A comissão dos meses antigos entra como já paga.</p>`;
+  $('#imInfo').innerHTML = `<b>${H.linhas.length}</b> lançamentos prontos pra entrar`;
+  $('#imBt').disabled = !H.linhas.length;
+}
+async function importarHistorico(el) {
+  const H = IM.hist; if (!H?.linhas.length) return;
+  if (!dono()) return toast('Só o dono importa o histórico', 'erro');
+  el.disabled = true; const info = $('#imInfo');
+  const datas = H.linhas.map(x => x.data).sort(), de = datas[0], ate = datas[datas.length - 1];
+  info.textContent = 'Conferindo o que já está no sistema…';
+  let ja;
+  try { ja = await DB.query('agendamentos', { campo: 'data', de, ate }); } catch (e) { el.disabled = false; return toast('Sem internet pra conferir agora: ' + (e.code || e.message), 'erro'); }
+  const diasSistema = new Set(ja.filter(a => !a.importado && a.status === 'concluido').map(a => a.data));
+  const pct = b => { const f = S.folha.find(x => x.id === 'b_' + b); return f ? (f.modo === 'fixo' ? 0 : +f.pct || 0) : (S.acessos.find(a => a.barbeiroId === b)?.papel === 'dono' ? 0 : +barb(b).comissao || 0); };
+  const ops = [], seq = {}, meses = new Set(), comMes = {}, mesAtual = hoje().slice(0, 7), agora = new Date().toISOString();
+  let pulados = 0, n = 0;
+  for (const x of H.linhas) {
+    if (diasSistema.has(x.data)) { pulados++; continue; }
+    const k = `${x.data}_${x.tipo}_${x.barbeiroId}`, i = seq[k] = (seq[k] || 0) + 1, dia = x.data.replace(/-/g, '');
+    meses.add(x.data.slice(0, 7)); n++;
+    if (x.tipo === 'atendimento') {
+      const hora = x.hora || toHM(8 * 60 + 30 * (i - 1)), com = Math.round(x.valor * pct(x.barbeiroId)) / 100;
+      ops.push({ op: 'set', col: 'agendamentos', id: `hist_${dia}_${x.barbeiroId}_${i}`, data: {
+        data: x.data, hora, duracao: 30, barbeiroId: x.barbeiroId, clienteNome: x.cliente || 'Cliente', servicos: [{ nome: 'Atendimento', preco: x.valor, duracao: 30 }], valor: x.valor,
+        status: 'concluido', origem: 'planilha', importado: true, criadoEm: agora,
+        pagamento: { forma: x.forma, total: x.valor, servicosTotal: x.valor, produtos: [], desconto: 0, comissao: com, recebidoPor: 'planilha', em: `${x.data}T${hora}:00` } } });
+      if (com > 0 && x.data.slice(0, 7) < mesAtual) { const c = comMes[x.data.slice(0, 7) + '|' + x.barbeiroId] = (comMes[x.data.slice(0, 7) + '|' + x.barbeiroId] || 0) + com; }
+    } else if (x.tipo === 'venda') {
+      ops.push({ op: 'set', col: 'vendas', id: `hist_v_${dia}_${i}`, data: { data: x.data, hora: x.hora, itens: [{ id: '', nome: x.desc || 'Produto', preco: x.valor, custo: 0, qtd: 1 }], total: x.valor, forma: x.forma, por: 'planilha', vendedor: 'Planilha antiga', importado: true } });
+    } else {
+      ops.push({ op: 'set', col: 'despesas', id: `hist_s_${dia}_${i}`, data: { desc: 'Saída do caixa' + (x.desc ? ': ' + x.desc : ''), valor: x.valor, categoria: 'Outros', data: x.data, por: 'planilha', importado: true } });
+    }
+  }
+  // Pagamento da equipe nos meses antigos: registrado como já feito (foi pago antes do sistema).
+  // Mês que era só planilha: todo mundo da equipe (comissão e salário). Mês em que o sistema já estava em uso: só a comissão do que veio da planilha.
+  const pag = (mes, pessoa, nome, b, valor) => { const ult = new Date(+mes.slice(0, 4), +mes.slice(5), 0).getDate(); if (valor > 0.004) ops.push({ op: 'set', col: 'retiradas', id: `hist_pag_${mes}_${pessoa}`, data: { tipo: 'pag', pessoa, nome, ...(b ? { barbeiroId: b } : {}), mes, valor: Math.round(valor * 100) / 100, forma: 'importado', data: `${mes}-${pad(ult)}`, hora: '18:00', por: 'planilha', porNome: 'Pago antes do sistema', obs: 'Pago antes do sistema (importação das planilhas)', criadoEm: agora, importado: true } }); };
+  const mesesSistema = new Set([...diasSistema].map(d => d.slice(0, 7)));
+  for (const mes of [...meses].filter(m => m < mesAtual)) {
+    if (!mesesSistema.has(mes)) {
+      const conc = ops.filter(o => o.col === 'agendamentos' && o.data.data.startsWith(mes)).map(o => o.data);
+      const servFat = conc.reduce((t, a) => t + a.pagamento.total, 0), prodFat = ops.filter(o => o.col === 'vendas' && o.data.data.startsWith(mes)).reduce((t, o) => t + o.data.total, 0);
+      // mesmo identificador que a tela Pagamentos usa (carregarPag)
+      for (const r of calcFolha(conc, servFat, prodFat)) pag(mes, r.tipo === 'barbeiro' ? 'b_' + r.ref : 'a_' + slug(r.nome), r.nome, r.tipo === 'barbeiro' ? r.ref : '', r.total);
+    } else for (const [k, v] of Object.entries(comMes)) { const [m, b] = k.split('|'); if (m === mes) pag(mes, 'b_' + b, barb(b).nome, b, v); }
+  }
+  // resumos guardados desses meses são refeitos com o histórico
+  for (const m of meses) if (S.folha.some(x => x.id === 'r_' + m)) ops.push({ op: 'del', col: 'folha', id: 'r_' + m });
+  try {
+    for (let i = 0; i < ops.length; i += 400) { info.textContent = `Importando… ${Math.min(100, Math.round(i / ops.length * 100))}%`; await DB.batch(ops.slice(i, i + 400)); }
+  } catch (e) { console.error(e); el.disabled = false; return toast('Erro ao importar: ' + (e.code || e.message), 'erro'); }
+  fecharSheet();
+  sheet(`<div class="recibo"><div class="rc-ok">${ICO.check}</div><h2>Histórico importado</h2><p class="rc-v">${n}</p><p class="muted">lançamentos de ${mesNome([...meses].sort()[0], 1).toLowerCase()} a ${mesNome([...meses].sort().pop(), 1).toLowerCase()}${pulados ? ` · ${pulados} ficaram de fora porque o dia já estava no sistema` : ''}</p><div class="acoes col"><button class="btn primary" data-act="fecharRecibo">Ok</button></div></div>`);
+}
+
 ACT.importar = () => {
   IM = { tipo: 'clientes', linhas: [], cab: [], map: [] };
   sheet(`${sh('Importar planilha', 'Traga o que vocês já tinham nas planilhas pro sistema')}
@@ -3214,7 +3299,8 @@ ACT.importar = () => {
   pintaImp();
 };
 function pintaImp() {
-  $('#imTipo').innerHTML = [['clientes', 'Clientes'], ['produtos', 'Produtos'], ['servicos', 'Serviços']].map(([k, n]) => `<button class="${IM.tipo === k ? 'on' : ''}" data-act="imTipo" data-t="${k}">${n}</button>`).join('');
+  $('#imTipo').innerHTML = [['clientes', 'Clientes'], ['produtos', 'Produtos'], ['servicos', 'Serviços'], ...(dono() ? [['historico', 'Histórico do caixa']] : [])].map(([k, n]) => `<button class="${IM.tipo === k ? 'on' : ''}" data-act="imTipo" data-t="${k}">${n}</button>`).join('');
+  if (IM.tipo === 'historico') return pintaHist();
   if (!IM.linhas.length) { $('#imPrev').innerHTML = ''; return; }
   const campos = Object.keys(CAMPOS_IMP[IM.tipo]), vis = IM.linhas.slice(0, 6);
   $('#imPrev').innerHTML = `<p class="muted">Confira qual coluna é o quê (o sistema já tentou adivinhar):</p><div class="tb-wrap"><table class="tb imp-tb"><tr>${IM.cab.map((h, i) => `<th><select data-in="imMap" data-i="${i}"><option value="">— ignorar —</option>${campos.map(c => `<option value="${c}" ${IM.map[i] === c ? 'selected' : ''}>${ROT_IMP[c]}</option>`).join('')}</select><small>${esc(h || 'coluna ' + (i + 1))}</small></th>`).join('')}</tr>
@@ -3259,6 +3345,7 @@ document.addEventListener('change', async e => {
   } catch (err) { console.error(err); toast('Não consegui ler esse arquivo', 'erro'); }
 });
 ACT.imSalvar = async el => {
+  if (IM.tipo === 'historico') return importarHistorico(el);
   const pega = (l, c) => { const i = IM.map.indexOf(c); return i < 0 ? '' : String(l[i] || '').trim(); };
   const dinheiro = v => num(String(v).replace(/[^\d,.-]/g, ''));
   const nascISO = v => { const m = String(v).match(/(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/); if (!m) return ''; const a = m[3] ? (m[3].length === 2 ? '19' + m[3] : m[3]) : '2000'; return `${a}-${pad(+m[2])}-${pad(+m[1])}`; };
