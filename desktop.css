@@ -15,8 +15,7 @@ html body #products.cats-mode{display:grid;grid-template-columns:repeat(2,minmax
   html body .mobile-market-nav{max-width:520px!important;bottom:14px!important;border:1px solid var(--pl,#e9e6df)!important;border-radius:20px;box-shadow:0 14px 40px rgba(21,21,21,.18)!important;padding:8px 0!important}
   html body .product-modal{max-width:1240px!important}
   html body .store-header{padding:14px 28px!important}
-  html body .store-header .head-inner{grid-template-columns:auto 1fr auto!important;column-gap:24px!important}
-  html body .store-header .header-search-wrap{grid-column:2!important;grid-row:1!important;max-width:640px;width:100%;justify-self:center;margin:0!important}
+  html body .store-header .header-search-wrap{max-width:760px;width:100%;justify-self:center}
   html body #products{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important;gap:18px!important;padding:18px 28px 8px!important}
   html body #products.cats-mode{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))!important;gap:18px!important}
   html body .pdp-rail{gap:16px!important;padding-left:28px!important;padding-right:28px!important}
@@ -29,3 +28,20 @@ html body #products.cats-mode{display:grid;grid-template-columns:repeat(2,minmax
 @media (min-width:1300px){html body .to-top{right:40px!important}html body .snd-btn{left:40px!important}}
 .cat-back{grid-column:1/-1;justify-self:start;display:flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid var(--pl,#e9e6df);border-radius:999px;background:var(--pc,#fff);color:#151515;font:700 .92rem/1 'Nunito',system-ui,sans-serif;cursor:pointer}
 .cat-back b{padding:4px 10px;border-radius:999px;background:#151515;color:#F1DDA8;font-size:.8rem}
+
+/* ---------- topo preto e rico: marca e sacola em cima, pesquisa embaixo ---------- */
+html body .store-header{background:radial-gradient(120% 140% at 50% -20%,#3a3226 0%,#151515 45%,#0d0d0d 100%)!important;color:#fff!important;border-bottom:0!important;box-shadow:0 10px 28px rgba(0,0,0,.35)!important;padding-top:12px!important;padding-bottom:12px!important}
+html body .store-header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#8E6B24,#F6E3A8,#b99a62,#F6E3A8,#8E6B24,transparent)!important;opacity:1!important}
+html body .store-header .head-inner{display:grid!important;grid-template-columns:1fr auto!important;grid-template-rows:auto auto!important;row-gap:12px!important;align-items:center!important}
+html body .store-header .brand{grid-column:1!important;grid-row:1!important}
+html body .store-header .head-actions{grid-column:2!important;grid-row:1!important}
+html body .store-header .header-search-wrap{grid-column:1/-1!important;grid-row:2!important;margin:0!important;background:rgba(255,255,255,.08)!important;border:1px solid rgba(241,221,168,.35)!important;box-shadow:none!important}
+html body .store-header .header-search-wrap input{background:transparent!important;color:#fff!important}
+html body .store-header .header-search-wrap input::placeholder{color:rgba(241,221,168,.65)!important}
+html body .store-header .header-search-wrap svg{stroke:#F1DDA8!important}
+html body .store-header .header-search-wrap button{color:#F1DDA8!important}
+html body .store-header .brand b,html body .store-header .brand span{background:linear-gradient(180deg,#FFF3CC 0%,#F1DDA8 40%,#b99a62 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
+html body .store-header #openCart{background:linear-gradient(135deg,#F6E3A8,#b99a62)!important;color:#151515!important;border:0!important;box-shadow:0 4px 14px rgba(185,154,98,.35)!important}
+/* faixa das avaliações continua o topo preto */
+html body .rating-bar{background:#0d0d0d!important;color:#F1DDA8!important;border:0!important}
+html body .rating-bar a,html body .rating-bar button,html body .rating-bar span,html body .rating-bar b{color:#F1DDA8!important}
