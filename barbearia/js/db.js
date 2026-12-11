@@ -1,5 +1,5 @@
 // Camada de dados: Firebase (login Google + Firestore) ou modo demonstração (localStorage)
-import { novoId, LS } from './core.js?v=67';
+import { novoId, LS } from './core.js?v=68';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const cfg = window.FIREBASE_CONFIG || {};
@@ -63,13 +63,19 @@ export const DB = {
     const id = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join('');
     const url = new URL('login-desktop.html?p=' + id, location.href).href;
     const ref = ff.doc(fs, 'logins', id);
-    const fim = () => { try { this._lpn?.unsub(); } catch {} clearTimeout(this._lpn?.to); this._lpn = null; };
-    const unsub = ff.onSnapshot(ref, async snap => {
-      const d = snap.data(); if (!d?.t) return; fim();
-      try { await fa.signInWithCredential(auth, fa.GoogleAuthProvider.credential(d.t)); } catch (e) { console.error(e); alert('Não deu pra entrar: ' + (e.code || e.message) + '. Tente de novo.'); }
+    const st = t => window.dispatchEvent(new CustomEvent('login-navegador', { detail: t }));
+    let feito = false;
+    const fim = () => { try { this._lpn?.unsub(); } catch {} clearInterval(this._lpn?.iv); clearTimeout(this._lpn?.to); this._lpn = null; };
+    const usar = async d => {
+      if (feito || !d?.t) return; feito = true; fim(); st('Entrando…');
+      try { await fa.signInWithCredential(auth, fa.GoogleAuthProvider.credential(d.t)); st('ok'); }
+      catch (e) { console.error(e); feito = false; st('Erro ao entrar: ' + (e.code || e.message) + '. Toque em Entrar com Google de novo.'); }
       ff.deleteDoc(ref).catch(() => {});
-    }, e => console.warn(e));
-    this._lpn = { url, unsub, to: setTimeout(fim, 15 * 60e3) };
+    };
+    const unsub = ff.onSnapshot(ref, snap => usar(snap.data()), e => { console.warn(e); st('Aviso: ' + (e.code || e.message)); });
+    // reforço: confere direto no servidor a cada 2 s (caso o aviso em tempo real não chegue)
+    const iv = setInterval(() => ff.getDocFromServer(ref).then(sn => usar(sn.data())).catch(e => console.warn(e)), 2000);
+    this._lpn = { url, unsub, iv, to: setTimeout(() => { fim(); st('O tempo acabou. Toque em Entrar com Google de novo.'); }, 15 * 60e3) };
     window.open(url, '_blank');
     return 'externo';
   },

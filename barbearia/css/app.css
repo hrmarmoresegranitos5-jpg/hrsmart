@@ -1010,3 +1010,7 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .scan-t { position: absolute; top: calc(18% - 30px); left: 0; right: 0; text-align: center; color: #fff; font-weight: 600; text-shadow: 0 1px 6px #000; }
 .scan-x { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: rgba(20,20,22,.85); color: #fff; }
 .scan-b { justify-content: center; }
+.lpn-st { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 14px 0; color: var(--muted, #aaa); font-size: 14px; text-align: center; }
+.lpn-st.neg { color: #ff7a7a; }
+.lpn-st .spin { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: lpnGira .8s linear infinite; flex: none; }
+@keyframes lpnGira { to { transform: rotate(360deg); } }
