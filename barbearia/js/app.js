@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=47';
+import { DB, CONFIGURADO } from './db.js?v=48';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=47';
-import { qrSvg } from './qr.js?v=47';
+} from './core.js?v=48';
+import { qrSvg } from './qr.js?v=48';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -100,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=47'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=48'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -752,9 +752,13 @@ ACT.fecharComanda = async el => {
   try {
     await DB.batch(ops); fecharSheet(); if (r.prods.length) vitrineDepois();
     const a0 = C.a, troco = C.forma === 'dinheiro' && num(C.recebido) > r.total ? num(C.recebido) - r.total : 0;
-    const prox = planoBalcao().barb[a0.barbeiroId]?.proximo, nx = prox && (prox.tipo === 'ag' ? prox.ref.clienteNome : prox.ref.nome);
+    const pb0 = planoBalcao().barb[a0.barbeiroId], prox = pb0?.proximo, nx = prox && (prox.tipo === 'ag' ? prox.ref.clienteNome : prox.ref.nome);
+    const fila0 = (pb0?.blocos || []).filter(x => x.tipo !== 'aus' && x.ref.id !== a0.id), seg = fila0[1];
+    const segAvisar = seg && seg.tipo === 'fila' && seg.ref.tel && !naBarbearia(seg.ref, 'fila') && !seg.ref.avisadoEm ? seg : null;
+    const segMin = segAvisar ? Math.max(5, Math.round(segAvisar.ini - fila0[0].ini)) : 0;
     sheet(`<div class="recibo"><div class="rc-ok">${ICO.check}</div><h2>${C.forma === 'credito_hr' ? 'Descontado do crédito HR Smart' : 'Entrou no caixa'}</h2><p class="rc-v">${brl(r.total)}</p><p class="muted">${FORMA_NOME(C.forma)} · ${esc(a0.clienteNome)} · ${esc(curto(barb(a0.barbeiroId).nome))}${troco ? ` · <b class="ok">troco ${brl(troco)}</b>` : ''}</p>
       ${nx ? `<p class="rc-prox">Próximo com ${esc(curto(barb(a0.barbeiroId).nome))}: <b>${esc(nx)}</b></p>` : ''}
+      ${segAvisar ? `<div class="rc-um"><span><b>${esc(segAvisar.ref.nome)}</b> vem depois e saiu da barbearia: só tem 1 na frente agora. Avise pra ele ir vindo (~${segMin} min).</span><button class="btn wa-um" data-act="avisarUm" data-id="${segAvisar.ref.id}" data-b="${a0.barbeiroId}" data-min="${segMin}">${ICO.wa}Avisar ${esc(prim(segAvisar.ref.nome))}</button></div>` : ''}
       <div class="acoes col"><button class="btn primary" data-act="fecharRecibo">Ok</button>${(a.clienteTel || c?.tel) ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(a.clienteTel || c?.tel, msgRecibo({ ...a0, servicos: C.serv, pagamento }))}" data-act="fecharDepois">${ICO.wa}Mandar recibo no WhatsApp</a>` : ''}<button class="btn ghost" data-act="irCaixa">Ver caixa de hoje</button></div></div>`);
     C = null;
   } catch (e) { console.error(e); toast('Erro: ' + (e.code || e.message), 'erro'); el.disabled = false; }
@@ -2135,13 +2139,13 @@ function vBalcao() {
           <div class="bc-c"><div class="bc-n"><b>${esc(a.clienteNome)}</b><span class="tagc mar">Marcou ${a.hora}</span>${a.avisadoEm ? `<span class="tagc aqui">Avisado ${toHM(minDeISO(a.avisadoEm))}</span>` : ''}</div><small>${esc((a.servicos || []).map(s => s.nome).join(' + '))} · ${sit}</small></div>
           <div class="bc-a">${!a.chegouEm ? `<button class="btn sm" data-act="chegouAg" data-id="${a.id}">Chegou</button>` : ''}${primeiro ? `<button class="btn sm primary" data-act="iniciar" data-id="${a.id}">${ICO.play}Cortar</button>` : ''}<button class="ib" data-act="abrirAg" data-id="${a.id}" aria-label="Mais">${ICO.r}</button></div></div>`;
       }
-      const f = x.ref, fp = filaPos[f.id] || {}, chamado = f.status === 'chamado';
+      const f = x.ref, fp = filaPos[f.id] || {}, chamado = f.status === 'chamado', umNaFrente = (atual ? 1 : 0) + n - 1 === 1;
       const msg = `Oi, ${f.nome.split(' ')[0]}! Aqui é da ${S.bar.nome} 💈 Sua vez é por volta das *${toHM(x.ini)}* com ${curto(b.nome)}. Pode voltar às ${toHM(Math.max(agora, x.ini - 5))}. Se atrasar mais de ${TOLERANCIA} minutos, passamos pro próximo, tá?`;
       const msgVez = `${f.nome.split(' ')[0]}, sua vez chegou na ${S.bar.nome}! Pode vir agora 💈`;
       return `<div class="bc-row ${primeiro ? 'prim' : ''} ${chamado ? 'cham' : ''}">
         <div class="bc-hora"><b>${toHM(x.ini)}</b><small>${espera(x.ini - agora)}</small></div>
-        <div class="bc-c"><div class="bc-n"><b>${esc(f.nome)}</b>${n === 2 && !naBarbearia(f, 'fila') && !f.avisadoEm ? '<span class="tagc um">Só 1 na frente</span>' : ''}<span class="tagc che">Chegou ${f.chegada || ''} · ${fp.n || ''}º da fila</span>${f.avisadoEm ? `<span class="tagc aqui">Avisado ${toHM(minDeISO(f.avisadoEm))}</span>` : f.fica === false ? `<span class="tagc volta">Saiu · volta ${f.voltaAs || ''}</span>` : f.fica ? '<span class="tagc aqui">Esperando aqui</span>' : ''}</div><small>${esc((f.servicos || []).map(s => s.nome).join(' + '))}${f.barbeiroId === 'qualquer' ? ' · qualquer barbeiro' : ''}${chamado ? ` · <i class="amb">chamado ${toHM(minDeISO(f.chamadoEm))}</i>` : ''}${fp.alt ? ` · <i class="amb">com ${esc(curto(barb(fp.alt.bid).nome))} sairia ${toHM(fp.alt.t)}</i>` : ''}${fp.foraHora ? ' · <i class="neg">passa do fechamento</i>' : ''}</small></div>
-        <div class="bc-a">${n === 2 && f.tel && !naBarbearia(f, 'fila') && !f.avisadoEm ? `<button class="btn sm wa-um" data-act="avisarUm" data-id="${f.id}" data-b="${b.id}" data-ini="${x.ini}">${ICO.wa}Avisar · ~${Math.max(1, x.ini - agora)} min</button>` : ''}${f.tel && !naBarbearia(f, 'fila') && !(n === 2 && !f.avisadoEm) ? `<a class="ib wa" target="_blank" rel="noopener" href="${waLink(f.tel, x.ini - agora <= 10 ? msgVez : msg)}" aria-label="Avisar no WhatsApp">${ICO.wa}</a>` : ''}${primeiro ? (chamado ? '' : `<button class="btn sm" data-act="chamarFila" data-id="${f.id}">Chamar</button>`) + `<button class="btn sm primary" data-act="iniciarFila" data-id="${f.id}" data-b="${b.id}">${ICO.play}Cortar</button>` : ''}<button class="ib" data-act="menuFila" data-id="${f.id}" aria-label="Mais">${ICO.r}</button></div></div>`;
+        <div class="bc-c"><div class="bc-n"><b>${esc(f.nome)}</b>${umNaFrente && !naBarbearia(f, 'fila') && !f.avisadoEm ? '<span class="tagc um">Só 1 na frente</span>' : ''}<span class="tagc che">Chegou ${f.chegada || ''} · ${fp.n || ''}º da fila</span>${f.avisadoEm ? `<span class="tagc aqui">Avisado ${toHM(minDeISO(f.avisadoEm))}</span>` : f.fica === false ? `<span class="tagc volta">Saiu · volta ${f.voltaAs || ''}</span>` : f.fica ? '<span class="tagc aqui">Esperando aqui</span>' : ''}</div><small>${esc((f.servicos || []).map(s => s.nome).join(' + '))}${f.barbeiroId === 'qualquer' ? ' · qualquer barbeiro' : ''}${chamado ? ` · <i class="amb">chamado ${toHM(minDeISO(f.chamadoEm))}</i>` : ''}${fp.alt ? ` · <i class="amb">com ${esc(curto(barb(fp.alt.bid).nome))} sairia ${toHM(fp.alt.t)}</i>` : ''}${fp.foraHora ? ' · <i class="neg">passa do fechamento</i>' : ''}</small></div>
+        <div class="bc-a">${umNaFrente && f.tel && !naBarbearia(f, 'fila') && !f.avisadoEm ? `<button class="btn sm wa-um" data-act="avisarUm" data-id="${f.id}" data-b="${b.id}" data-ini="${x.ini}">${ICO.wa}Avisar · ~${Math.max(1, x.ini - agora)} min</button>` : ''}${f.tel && !naBarbearia(f, 'fila') && !(umNaFrente && !f.avisadoEm) ? `<a class="ib wa" target="_blank" rel="noopener" href="${waLink(f.tel, x.ini - agora <= 10 ? msgVez : msg)}" aria-label="Avisar no WhatsApp">${ICO.wa}</a>` : ''}${primeiro ? (chamado ? '' : `<button class="btn sm" data-act="chamarFila" data-id="${f.id}">Chamar</button>`) + `<button class="btn sm primary" data-act="iniciarFila" data-id="${f.id}" data-b="${b.id}">${ICO.play}Cortar</button>` : ''}<button class="ib" data-act="menuFila" data-id="${f.id}" aria-label="Mais">${ICO.r}</button></div></div>`;
     }).join('');
     return `<section class="bcol2" style="--c:${b.cor}">
       <header class="bc-h"><i class="dot lg" style="--c:${b.cor}"></i><b>${esc(b.nome)}</b>${fora ? '' : `<button class="btn sm ghost" data-act="novaAus" data-b="${b.id}">${ICO.clock}Pausa</button>`}</header>
@@ -2271,7 +2275,7 @@ ACT.avisarProx = async el => {
 // Só tem 1 na frente: avisa quem saiu pra ir voltando, com o tempo que o sistema aprendeu de cada corte
 ACT.avisarUm = async el => {
   const f = S.fila.find(x => x.id === el.dataset.id); if (!f) return;
-  const b = barb(el.dataset.b), ini = +el.dataset.ini, min = Math.max(1, ini - agoraMin()), tel = telLimpo(f.tel);
+  const b = barb(el.dataset.b), min = el.dataset.min ? +el.dataset.min : Math.max(1, +el.dataset.ini - agoraMin()), ini = agoraMin() + min, tel = telLimpo(f.tel);
   const msg = `Oi, ${prim(f.nome)}! Aqui é da ${S.bar.nome} 💈 Só tem 1 pessoa na sua frente com ${curto(b.nome)}. Sua vez é em uns ${min} minutos (por volta das ${toHM(ini)}). Pode ir vindo! Tolerância de ${TOLERANCIA} minutos, tá? 😉`;
   await DB.set('fila', f.id, { avisadoEm: agoraISO() });
   abrirLink(waLink(tel, msg), `Avisar ${prim(f.nome)}`, 'Enviar no WhatsApp', msg);

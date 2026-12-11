@@ -945,3 +945,4 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .previsao .pa-av { display: block; } .pa-av svg { display: inline-block; vertical-align: -3px; margin-right: 6px; } .previsao .pa-av b { display: inline; font-size: inherit; }
 .btn.wa-um { color: #4fd18b; border-color: rgba(79,209,139,.45); gap: 6px; } .btn.wa-um svg { width: 16px; height: 16px; }
 .tagc.um { background: rgba(79,209,139,.15); color: #4fd18b; }
+.rc-um { display: grid; gap: 10px; text-align: left; background: rgba(79,209,139,.08); border: 1px solid rgba(79,209,139,.35); border-radius: 12px; padding: 12px 14px; margin: 12px 0; line-height: 1.45; } .rc-um .btn { justify-self: start; }
