@@ -1107,3 +1107,10 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .cv-sug { padding-top: 6px; } .cv-sug > small { display: none; }
 @media (max-height: 760px) { .zbt.sug { max-height: 58px; min-width: 180px; } .cv-h { padding: 7px 12px; } .cv-h .avatar { width: 32px; height: 32px; font-size: 12px; } }
 .cv-sug > div { padding-top: 5px; }
+/* IA grátis na assistente */
+.ia-l { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 14px; }
+.ia-l.on { border-style: solid; border-color: rgba(201,163,91,.45); background: rgba(201,163,91,.07); }
+.ia-l > div { flex: 1; min-width: 0; } .ia-l b { display: block; } .ia-l small { color: var(--tx3); }
+.ia-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(201,163,91,.16); color: var(--gold); font-size: 18px; flex: none; }
+.ia-passos { margin: 0 0 12px; padding-left: 20px; line-height: 1.7; }
+.zap-con .zc-l { flex-wrap: wrap; } .zc-l .ia-l { flex-basis: 100%; }
