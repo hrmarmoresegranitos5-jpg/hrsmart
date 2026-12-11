@@ -3,10 +3,12 @@ import { getAuth, signOut, onAuthStateChanged, signInWithEmailAndPassword, sendP
 import { terminate, clearIndexedDbPersistence, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocFromServer, getDocs, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limit, startAfter, where, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 import { toast, confirmDialog, setBusy, setInline, icon } from './ui.js';
-import { initCodigos, onLogin as codLogin, onLogout as codLogout, renderFormCodes, setFormCodes, getFormCodes, confereRepetidos, abrirImpressao, achaPorCodigo, beep, codigoDesconhecido } from './codigos.js?v=1';
+import { geraFaltantes, initCodigos, onLogin as codLogin, onLogout as codLogout, renderFormCodes, setFormCodes, getFormCodes, confereRepetidos, abrirImpressao, achaPorCodigo, beep, codigoDesconhecido } from './codigos.js?v=1';
 import { initGestao, gestaoLogin, gestaoLogout } from './gestao.js?v=1';
 import { initAtualizar } from './atualizar.js?v=1';
 import { initImportar } from './importar.js?v=1';
+import { initForma } from './forma.js';
+import { initVisual } from './visual.js';
 import { initCatalog, loadCatalog, allCategories, getCategory, setCategory, setColors, getColorsString, commitPendingColor, learnColors, onCategoriesChanged, colorHex, norm } from './catalog.js';
 
 let pendingNew = null, hasPending = false;   // produto novo em envio (mesmo id em toda tentativa) / há gravações ainda não confirmadas
@@ -419,6 +421,7 @@ $('#productForm').onsubmit = async e => {
     image: productImages[0] || (cpArr.find(x => x.images.length) || { images: [''] }).images[0],
     images: productImages, colorPhotos: cpArr, video: productVideo, updatedAt: new Date().toISOString()
   };
+  await geraFaltantes(variantCombos());
   { const cc = getFormCodes(variantCombos()); data.barcodes = cc.barcodes; data.codes = cc.codes;
     const rep = cc.codes.length ? await confereRepetidos($('#productId').value || (pendingNew && pendingNew.id) || '', cc.codes) : '';
     if (rep) return fail(rep); }
@@ -1082,6 +1085,7 @@ renderProductVideo();
   $('#plBusca').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); plBusca = e.target.value.trim(); renderProductList(); } });
   $('#plFiltro').addEventListener('click', e => { const b = e.target.closest('[data-pf]'); if (b) { plFiltro = b.dataset.pf; plMax = 60; renderProductList(); } });
   $('#plCat').addEventListener('change', e => { plCat = e.target.value; plMax = 60; renderProductList(); });
+  initForma(); initVisual();
   if (draft && !draft.hidden) window.__abreForm();
 }
 initAtualizar();

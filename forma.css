@@ -1,0 +1,105 @@
+/* ===== Identidade Belo Cavalheiro: preto, dourado e creme ===== */
+body.bc-marca{--bc-ouro:#c9a96e;--bc-ouro2:#b99a62;--bc-ouro-cl:#F1DDA8;--bc-preto:#151515;--bc-creme:#f7f4ee}
+body.bc-marca .eyebrow{color:var(--bc-ouro2)!important;letter-spacing:.18em}
+body.bc-marca .chip.on{background:var(--bc-preto);border-color:var(--bc-preto);color:var(--bc-ouro-cl)}
+body.bc-marca .chip.on svg{color:var(--bc-ouro)}
+
+/* menu: preto com dourado */
+body.bc-marca .admin-tabs{background:var(--bc-preto)!important;border-color:#000!important;box-shadow:0 -10px 30px #0003!important}
+body.bc-marca .admin-tabs .tab{color:#bdb5a6;background:transparent;border:0}
+body.bc-marca .admin-tabs .tab svg{stroke:currentColor}
+body.bc-marca .admin-tabs .tab.active{color:var(--bc-ouro-cl);background:#ffffff12}
+body.bc-marca .admin-tabs .tab.active svg{color:var(--bc-ouro)}
+body.bc-marca .admin-tabs .tab:hover{color:#fff}
+.tab-mais{display:none;position:relative}
+.mais-dot{position:absolute;top:6px;right:calc(50% - 16px);width:9px;height:9px;border-radius:50%;background:#e2483d;border:2px solid var(--bc-preto)}
+@media (max-width:699px){
+  body.bc-marca .admin-tabs{display:grid!important;grid-template-columns:repeat(5,1fr)!important;overflow:visible;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom))!important}
+  body.bc-marca .admin-tabs .tab{flex:none;min-width:0}
+  body.bc-marca .admin-tabs .tab-extra{display:none!important}
+  .tab-mais{display:flex}
+  body.bc-marca .admin-tabs [data-tab=vender]{order:1}body.bc-marca .admin-tabs [data-tab=produtos]{order:2}body.bc-marca .admin-tabs [data-tab=clientes]{order:3}body.bc-marca .admin-tabs [data-tab=caixa]{order:4}.tab-mais{order:5}
+}
+@media (min-width:900px) and (orientation:landscape){body.bc-marca .admin-tabs{border-right:0!important}}
+.mais-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mais-grid button{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 10px;border-radius:16px;border:1.5px solid var(--line);background:#fff;font:inherit;color:var(--ink);cursor:pointer}
+.mais-grid svg{width:26px;height:26px;fill:none;stroke:var(--bc-ouro2,#b99a62);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mais-grid em{position:absolute;top:8px;right:10px;font-style:normal;background:#e2483d;color:#fff;border-radius:99px;padding:1px 7px;font-size:.75rem;font-weight:800}
+
+/* aviso de instalar: fechável e mais discreto */
+#installBar{position:relative}
+.ib-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:50%;background:#0000000d;display:grid;place-items:center;cursor:pointer;color:#555}
+
+/* importação do SMB: uma linha só */
+.imp-card{padding:12px 14px!important}
+.imp-linha{display:flex;align-items:center;gap:12px;color:var(--bc-ouro,#c9a96e)}
+.imp-linha>div{flex:1;min-width:0}.imp-linha b{display:block;color:#fff;font-size:.98rem}.imp-linha small{color:#cfc6b6;font-size:.8rem}
+.imp-linha .primary{width:auto;flex:none;min-height:40px;padding:0 16px;background:var(--bc-ouro,#c9a96e);color:#151515;border:0;box-shadow:none}
+.imp-linha .linkbtn{color:#cfc6b6;flex:none}
+.imp-card .imp-lista{margin-top:6px}
+@media (max-width:480px){.imp-linha{flex-wrap:wrap}.imp-linha>div{flex-basis:calc(100% - 40px)}.imp-linha .primary{flex:1}}
+
+/* ===== Cadastro de peça em 3 telas ===== */
+#pfBox h2{margin-bottom:4px}
+#pfBox>h2+p{display:none}
+.fp-passos{position:sticky;top:0;z-index:8;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 14px;padding:6px;border-radius:18px;background:var(--bc-preto,#151515);box-shadow:0 8px 24px #0002}
+.fp-passos button{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border:0;border-radius:13px;background:none;color:#a9a294;font:inherit;text-align:left;cursor:pointer}
+.fp-passos i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.85rem;border:1.5px solid #ffffff30}
+.fp-passos span{min-width:0}.fp-passos b{display:block;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fp-passos small{display:block;font-size:.72rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp-passos button.on{background:#ffffff14;color:#fff}.fp-passos button.on i{background:var(--bc-ouro,#c9a96e);border-color:var(--bc-ouro,#c9a96e);color:#151515}
+.fp-passos button.feito i{border-color:var(--bc-ouro,#c9a96e);color:var(--bc-ouro,#c9a96e)}
+@media (max-width:560px){.fp-passos small{display:none}.fp-passos button{flex-direction:column;gap:4px;text-align:center;padding:8px 4px}.fp-passos b{font-size:.78rem}}
+
+.fp-page>.step{margin-bottom:12px}
+.fp-page .step-h i{display:none}
+.fp-page .step-h h3{font-size:1.15rem}
+.fp-page .step-h p{font-size:.85rem}
+.fp-card{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:20px;align-items:start}
+.fp-card .fp-mais{grid-column:1/-1}
+.fp-campos{display:grid;gap:4px;min-width:0}
+.fp-campos label{margin:0 0 8px}
+.fp-campos .field{margin:4px 0 0}
+.fp-campos #catPicker{gap:6px}.fp-campos #catPicker .chip{min-height:38px;padding:6px 12px;font-size:.88rem}
+.fp-auto{display:block;margin-top:6px;color:var(--bc-ouro2,#b99a62);font-weight:600;font-size:.8rem}
+#productName{font-size:1.05rem}
+#productPrice{font-size:1.25rem;font-weight:800}
+.fp-fotos #productPhotoBox .pgrid,.fp-fotos #productPhotoBox>div{grid-template-columns:repeat(2,1fr)}
+@media (max-width:700px){.fp-card{grid-template-columns:1fr;gap:12px}.fp-fotos #productPhotoBox .pgrid,.fp-fotos #productPhotoBox>div{grid-template-columns:repeat(4,1fr)}}
+
+.fp-mais{border-top:1px solid var(--line);padding-top:6px}
+.fp-mais summary{display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;font-weight:700;color:var(--ink);list-style:none}
+.fp-mais summary::-webkit-details-marker{display:none}
+.fp-mais summary small{font-weight:500;color:var(--muted);font-size:.8rem}
+.fp-mais summary svg{color:var(--bc-ouro2,#b99a62);transition:transform .2s}
+.fp-mais[open] summary svg{transform:rotate(45deg)}
+.fp-mais-in{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;padding:6px 0 4px}
+.fp-mais-in>label:has(textarea),.fp-mais-in>.step-sub,.fp-mais-in>#productVideoBox{grid-column:1/-1}
+@media (max-width:700px){.fp-mais-in{grid-template-columns:1fr}}
+
+/* barra de botões presa embaixo */
+.fp-barra{position:sticky;bottom:12px;z-index:9;display:flex!important;gap:8px;align-items:center;margin-top:10px;padding:10px;border-radius:18px;background:#fffffff0;backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 10px 30px #0000001f}
+.fp-barra button{width:auto;min-height:48px;margin:0}
+.fp-barra .fp-voltar{flex:none}
+.fp-barra .fp-prox{flex:1}
+.fp-barra #productSubmit{flex:1.3;background:linear-gradient(180deg,#d4b67c,var(--bc-ouro2,#b99a62));color:#151515;border:0;font-weight:800}
+.fp-barra .fp-limpar{flex:none;background:none;border:0;box-shadow:none;color:var(--muted);padding:0 6px;font-weight:600}
+@media (max-width:699px){.fp-barra{bottom:calc(76px + env(safe-area-inset-bottom));padding:8px;gap:6px}.fp-barra .fp-limpar{display:none}.fp-barra button{min-height:46px;padding:0 12px}}
+.fp-passos .sm{display:none}
+@media (max-width:560px){.fp-passos .lg{display:none}.fp-passos .sm{display:block}}
+.fp-page .step-h p,.fp-page #colorField>.lbl,.fp-page #colorField>.lbl+.hint,.fp-page #colorField>.hint:first-of-type{display:none}
+.fp-barra button{white-space:nowrap}
+@media (max-width:699px){
+  .fp-campos #catPicker{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-right:-16px;padding-right:16px}
+  .fp-campos #catPicker .chip{flex:none}
+}
+.fp-page #colorField>small:first-of-type{display:none}
+.fp-passos,.fp-page,.fp-barra{grid-column:1/-1}
+.fp-page{display:block;min-width:0}.fp-page[hidden]{display:none}
+.fp-card{grid-template-columns:minmax(200px,260px) minmax(0,1fr)}
+.fp-card>*{min-width:0}
+@media (max-width:700px){.fp-card{grid-template-columns:minmax(0,1fr)}.fp-mais summary small{display:none}}
+@media (min-width:900px){.fp-passos{max-width:none}}
+.fp-campos{grid-template-columns:minmax(0,1fr)}.fp-campos>*{min-width:0}
+#btnAtualizar[hidden]{display:none!important}
+#btnAtualizar.tem{background:linear-gradient(180deg,#d4b67c,#b99a62)!important;color:#151515!important;animation:upPulse 2s ease-in-out infinite}
+@keyframes upPulse{0%,100%{box-shadow:0 0 0 0 #c9a96e80}50%{box-shadow:0 0 0 8px #c9a96e00}}

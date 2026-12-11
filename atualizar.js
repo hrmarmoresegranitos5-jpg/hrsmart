@@ -26,13 +26,15 @@ function aviso(v) {
 }
 async function confere() {
   const no = await versaoNoAr(), eu = atual();
-  if (no && eu && no !== eu) aviso(no);
+  const tem = !!(no && eu && no !== eu), bt = document.getElementById('btnAtualizar');
+  if (bt) { bt.hidden = !tem; bt.title = tem ? 'Versão ' + no + ' disponível' : ''; }
+  if (tem) aviso(no);
 }
 export function initAtualizar() {
   // botão fixo ao lado de "Ver loja"
   const loja = document.getElementById('storeLink');
   if (loja && !document.getElementById('btnAtualizar')) {
-    const bt = document.createElement('button'); bt.type = 'button'; bt.id = 'btnAtualizar'; bt.className = 'up-btn'; bt.title = 'Atualizar o painel';
+    const bt = document.createElement('button'); bt.type = 'button'; bt.id = 'btnAtualizar'; bt.className = 'up-btn tem'; bt.hidden = true;   // só aparece quando sai versão nova
     bt.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>Atualizar</span>';
     bt.onclick = () => atualizarAgora(bt);
     loja.parentNode.insertBefore(bt, loja);
@@ -45,6 +47,6 @@ export function initAtualizar() {
     if (eu) localStorage.setItem(LS, eu);
   } catch (e) { /* sem acesso */ }
   if (new URL(location.href).searchParams.has('_v')) { const u = new URL(location.href); u.searchParams.delete('_v'); history.replaceState(null, '', u.toString()); }
-  setTimeout(confere, 8000); setInterval(confere, 5 * 60 * 1000);
+  setTimeout(confere, 1500); setInterval(confere, 5 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) confere(); });
 }

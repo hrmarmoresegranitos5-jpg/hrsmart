@@ -138,6 +138,15 @@ export function renderFormCodes(combos, ler = true) {
   box.querySelectorAll('#codeRows input').forEach((i, n, all) => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); (all[n + 1] || i).focus(); } }));
 }
 
+/* Ao salvar: quem não tem código ganha um sozinho (sem precisar tocar em Gerar) */
+export async function geraFaltantes(combos) {
+  if (!document.getElementById('codeRows')) return 0;
+  lerLinhas(); const lista = combos.length ? combos : [{ key: KEY_UNICO }], usados = new Set(Object.values(formCodes).filter(Boolean)); let n = 0;
+  for (const c of lista) if (!formCodes[c.key]) { try { formCodes[c.key] = await codigoNovo(usados); usados.add(formCodes[c.key]); n++; } catch (e) { /* sem internet: fica sem código, dá pra gerar depois */ } }
+  if (n) renderFormCodes(combos, false);
+  return n;
+}
+
 /* Antes de salvar: o mesmo código não pode estar em outra peça */
 export async function confereRepetidos(id, codes) {
   for (const c of codes) {

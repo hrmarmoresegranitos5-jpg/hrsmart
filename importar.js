@@ -35,14 +35,14 @@ function mostraCartao() {
   const c = document.createElement('section'); c.id = 'impCard'; c.className = 'imp-card';
   if (!novos.length) return;
   const esgot = novos.filter(i => !(i.estoque > 0)).length;
-  c.innerHTML = `<div class="imp-h">${icon('tag', 22)}<div><b>Trazer as peças do SMB Store</b><small>${novos.length} peças · ${unidades} unidades em estoque${esgot ? ` · ${esgot} sem estoque agora (aparecem como esgotadas)` : ''} · com o código e o preço do SMB</small></div></div>
+  if (Date.now() - (() => { try { return +localStorage.getItem('bc-imp-depois') || 0; } catch (e) { return 0; } })() < 6 * 3600e3) return;   // "Depois": volta só daqui a umas horas
+  c.innerHTML = `<div class="imp-linha">${icon('tag', 20)}<div><b>${novos.length} peças do SMB prontas para entrar</b><small>${unidades} unidades em estoque, com código e preço</small></div><button type="button" class="primary" id="impGo">Importar</button><button type="button" class="linkbtn" id="impNao">Depois</button></div>
+    <details class="imp-lista"><summary>Ver quais são</summary>
     <div class="imp-cats">${Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span>${esc(k)} <b>${n}</b></span>`).join('')}</div>
-    ${semPreco ? `<p class="hint">${semPreco} peça(s) sem preço no SMB: entram com preço zerado pra você conferir.</p>` : ''}
-    <details class="imp-lista"><summary>Ver a lista</summary><div>${novos.map(i => `<div><code>${esc(i.code)}</code><span>${esc(i.nome)}</span><small>${esc(i.categoria)}</small><b>${i.preco > 0 ? brl(i.preco) : '—'}</b><em>${i.estoque}</em></div>`).join('')}</div></details>
-    ${dados.itens.length - novos.length ? `<p class="hint">${dados.itens.length - novos.length} peça(s) já estão no painel e ficam como estão.</p>` : ''}
-    <div class="imp-acts"><button type="button" class="primary" id="impGo">Importar ${novos.length} peças</button><button type="button" class="linkbtn" id="impNao">Agora não</button></div>`;
+    ${semPreco ? `<p class="hint">${semPreco} peça(s) sem preço no SMB: entram com preço zerado pra você conferir.</p>` : ''}${esgot ? `<p class="hint">${esgot} sem estoque agora: aparecem como esgotadas.</p>` : ''}
+    <div>${novos.map(i => `<div><code>${esc(i.code)}</code><span>${esc(i.nome)}</span><small>${esc(i.categoria)}</small><b>${i.preco > 0 ? brl(i.preco) : '—'}</b><em>${i.estoque}</em></div>`).join('')}</div></details>`;
   alvo.insertBefore(c, alvo.firstChild);
-  c.querySelector('#impNao').onclick = () => c.remove();
+  c.querySelector('#impNao').onclick = () => { try { localStorage.setItem('bc-imp-depois', Date.now()); } catch (e) { /* sem acesso */ } c.remove(); };
   c.querySelector('#impGo').onclick = () => importar(novos, c);
 }
 
@@ -66,7 +66,7 @@ async function importar(novos, card) {
     card.remove();
     toast(`${novos.length} peças importadas. Agora é só bipar na aba Vender e colocar as fotos.`, { type: 'success', duration: 8000 });
   } catch (e) {
-    console.error(e); btn.disabled = false; btn.textContent = `Importar ${novos.length} peças`;
+    console.error(e); btn.disabled = false; btn.textContent = 'Importar';
     toast('Não consegui importar: confira a internet e tente de novo.', { type: 'error', duration: 8000 });
   }
 }
