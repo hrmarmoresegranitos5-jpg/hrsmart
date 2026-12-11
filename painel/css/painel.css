@@ -154,3 +154,18 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .marca span { color: #6c7bff; -webkit-text-fill-color: #6c7bff; }
 }
 .qr svg { stroke: none; } .qr svg path { fill: #111; stroke: none; } .qr svg rect { fill: #fff; stroke: none; }
+/* aplicativos */
+.kpis.k3 { grid-template-columns: repeat(3, 1fr); } @media (max-width: 600px) { .kpis.k3 .kpi b { font-size: 19px; } .kpis.k3 .kpi span { font-size: 11.5px; } }
+.app-l { border-top: 1px solid var(--line); padding: 14px 0; display: flex; flex-direction: column; gap: 10px; } .app-l:first-of-type { border-top: 0; padding-top: 4px; }
+.app-l.susp .app-t b { color: var(--tx2); } .app-l.susp { opacity: .85; }
+.app-t { display: flex; align-items: center; gap: 12px; } .app-t span { flex: 1; min-width: 0; display: flex; flex-direction: column; } .app-t b { font-size: 16px; } .app-t small { color: var(--tx3); font-size: 12.5px; }
+.app-t img.av { object-fit: cover; padding: 0; background: #000; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; color: var(--acc2); }
+.app-k { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: var(--bg2); border-radius: 12px; padding: 10px 12px; }
+.app-k span { display: flex; flex-direction: column; min-width: 0; } .app-k small { color: var(--tx3); font-size: 10.5px; text-transform: uppercase; font-weight: 700; letter-spacing: .4px; } .app-k b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 600px) { .app-k { grid-template-columns: 1fr 1fr; } }
+.app-b { display: flex; gap: 8px; flex-wrap: wrap; }
+.sm-t { font-size: 12.5px; margin: 0 0 8px; }
+.link-box { display: flex; gap: 8px; align-items: center; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; padding: 10px; } .link-box code { flex: 1; word-break: break-all; font-size: 12.5px; }
+.passos { padding-left: 20px; color: var(--tx2); display: flex; flex-direction: column; gap: 6px; font-size: 14px; } .passos li::marker { color: var(--acc2); font-weight: 800; }
+#nav { grid-template-columns: repeat(5, 1fr); }

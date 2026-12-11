@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=32';
+import { DB, CONFIGURADO } from './db.js?v=33';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=32';
+} from './core.js?v=33';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -80,7 +80,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=32'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=33'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -107,28 +107,48 @@ function telaLogin() {
   </div>`;
 }
 
-function telaCriar() {
+// Lê o link de acesso (?convite=CODIGO) gerado no painel da HR Smart e guarda até o login terminar
+const CONVITE = (() => { try { const c = new URLSearchParams(location.search).get('convite'); if (c) SS.set('bb_convite', c); return c || SS.get('bb_convite'); } catch { return null; } })();
+async function telaCriar() {
   $('#boot').hidden = true; $('#app').hidden = true;
   const l = $('#login'); l.hidden = false;
+  let cv = null;
+  if (CONVITE) cv = DB.modo === 'demo' ? { empresa: 'Minha Barbearia', usado: false } : await DB.get('/convites', CONVITE).catch(() => null);
+  const valido = cv && !cv.usado && !cv.cancelado && (!cv.validoAte || cv.validoAte >= hoje());
+  if (!valido) {
+    l.innerHTML = `<div class="login-card left">
+      <h2>Olá, ${esc((DB.user.nome || '').split(' ')[0])}!</h2>
+      <p class="muted">O Gmail <b>${esc(DB.user.email)}</b> ainda não faz parte de nenhuma barbearia.</p>
+      <div class="aviso-acesso"><b>${cv?.usado ? 'Este link de acesso já foi usado' : cv ? 'Este link de acesso venceu ou foi cancelado' : 'Pra criar uma barbearia nova, precisa do link de acesso'}</b>
+      <span>Se você é barbeiro ou atendente, peça pro dono te cadastrar com esse Gmail em Ajustes → Barbeiros e acessos. Se é dono e quer o sistema, fale com a HR Smart.</span></div>
+      ${cv?.contato || HR_ZAP ? `<a class="btn primary full" target="_blank" rel="noopener" href="${waLink(cv?.contato || HR_ZAP, 'Oi! Quero o sistema da barbearia da HR Smart.')}">${ICO.wa}Falar com a HR Smart</a>` : ''}
+      <button class="btn ghost full" data-act="logout">Usar outro Gmail</button>
+    </div>`;
+    return;
+  }
+  S._convite = { id: CONVITE, ...cv };
   l.innerHTML = `
   <div class="login-card left">
+    <span class="tag-conv">${ICO.check}Link de acesso da HR Smart</span>
     <h2>Bem-vindo, ${esc((DB.user.nome || '').split(' ')[0])}!</h2>
-    <p class="muted">O e-mail <b>${esc(DB.user.email)}</b> ainda não tem barbearia. Se você é barbeiro, peça pro dono te cadastrar com esse Gmail. Se é o dono, crie a sua:</p>
-    <label class="fld"><span>Nome da barbearia</span><input id="cNome" placeholder="Ex.: Bittencourtt Barbershop"></label>
-    <label class="fld"><span>WhatsApp da barbearia</span><input id="cZap" inputmode="tel" placeholder="(74) 99999-9999"></label>
-    <label class="fld"><span>Cidade</span><input id="cCidade" placeholder="Pilão Arcado - BA"></label>
+    <p class="muted">Vamos criar a sua barbearia. O Gmail <b>${esc(DB.user.email)}</b> vai ser o administrador.</p>
+    <label class="fld"><span>Nome da barbearia</span><input id="cNome" value="${esc(cv.empresa || '')}" placeholder="Ex.: Bittencourtt Barbershop"></label>
+    <label class="fld"><span>WhatsApp da barbearia</span><input id="cZap" inputmode="tel" value="${esc(telBonito(cv.whatsapp || ''))}" placeholder="(74) 99999-9999"></label>
+    <label class="fld"><span>Cidade</span><input id="cCidade" value="${esc(cv.cidade || '')}" placeholder="Pilão Arcado - BA"></label>
     <button class="btn primary full" data-act="criarBar">Criar minha barbearia</button>
-    <button class="btn ghost full" data-act="logout">Usar outra conta</button>
+    <button class="btn ghost full" data-act="logout">Usar outro Gmail</button>
   </div>`;
 }
 
+const HR_ZAP = ''; // WhatsApp da HR Smart (vem do link de acesso ou da mensalidade)
 const ACT = {}, IN = {};
 ACT.login = async () => { try { await DB.login(); } catch (e) { console.error(e); toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
 ACT.logout = () => DB.logout();
 ACT.criarBar = async el => {
   const nome = $('#cNome').value.trim(); if (!nome) return toast('Informe o nome da barbearia', 'erro');
+  if (!S._convite) return toast('Precisa do link de acesso da HR Smart', 'erro');
   const btt = /bittencourt/i.test(nome); // cliente HR Smart: já nasce com os barbeiros, cortes e regras da Bittencourtt
-  let bid = btt ? 'bittencourtt' : slug(nome) || 'barbearia';
+  let bid = S._convite.bid || (btt ? 'bittencourtt' : slug(nome) || 'barbearia');
   if (await DB.getBar(bid)) bid = (btt ? 'bittencourtt' : bid) + '-' + Math.random().toString(36).slice(2, 6);
   const souHugo = btt && /hugo/i.test(DB.user.nome || '');
   if (el) el.disabled = true;
@@ -138,7 +158,8 @@ ACT.criarBar = async el => {
       ...(btt ? { instagram: 'bittencourtt_barbershop' } : {}), horarios: HORARIO_PADRAO, intervalo: 30,
       pausa: { ativo: false, ini: '12:00', fim: '13:00' }, folgas: [], fidelidade: { ativo: true, meta: 10 },
       online: { ativo: true, autoConfirmar: false, diasMax: 15, antecedenciaMin: 30 }, passos: {},
-    }, btt ? (souHugo ? 'hugo' : null) : 'dono');
+    }, btt ? (souHugo ? 'hugo' : null) : 'dono', S._convite.id);
+    SS.set('bb_convite', null);
     DB.bid = bid;
     const serv = btt
       ? [['Corte', 30, 30], ['Barba', 20, 30], ['Corte + Barba', 45, 60], ['Platinado', 90, 90], ['Sobrancelha', 10, 15], ['Pigmentação', 20, 30], ['Corte infantil', 25, 30]]
@@ -2511,11 +2532,12 @@ ACT.imSalvar = async el => {
 
 // ======================================================= MENSALIDADE DO SISTEMA (lembrete da HR Smart, só o administrador vê)
 async function carregarLicenca() {
-  if (S.acesso?.papel !== 'dono') return;
+  if (!S.acesso) return;
   try {
     if (DB.modo === 'demo') { const h = hoje(); S.lic = { empresa: 'HR Smart', mes: h.slice(0, 7), venc: h.slice(0, 8) + '10', valor: 20, permuta: '2 cortes', status: h.slice(8) > '10' ? 'atrasada' : h.slice(8) >= '05' ? 'vence' : 'aberta', lembrete: true, pix: '', contato: '' }; }
     else S.lic = await DB.get('/licencas', DB.bid);
   } catch { S.lic = null; }
+  if (S.lic?.bloqueado) return telaSuspensa();
   if (S.prontos?.has?.('bar')) render();
 }
 function bannerLic() {
@@ -2523,9 +2545,17 @@ function bannerLic() {
   const d = diasEntre(hoje(), l.venc), quando = d < 0 ? `venceu dia ${dataCurta(l.venc)}` : d === 0 ? 'vence hoje' : `vence dia ${dataCurta(l.venc)}`;
   return `<button class="lic-b ${d < 0 ? 'atr' : ''}" data-act="verLic"><span class="lic-i">${ICO.cash}</span><span><b>Mensalidade do sistema · ${quando}</b><small>${l.valor ? brl(l.valor) : ''}${l.valor && l.permuta ? ' + ' : ''}${esc(l.permuta || '')} · HR Smart</small></span><i class="btn sm">Pagar com Pix</i></button>`;
 }
+function telaSuspensa() {
+  Object.values(unsubs).forEach(u => { try { u?.(); } catch {} });
+  $('#app').hidden = true; $('#boot').hidden = true; const l = $('#login'); l.hidden = false;
+  l.innerHTML = `<div class="login-card">${S.bar?.logo ? `<img class="login-logo" src="${esc(S.bar.logo)}" alt="">` : ''}<h2>Sistema suspenso</h2>
+    <p class="muted">${esc(S.lic.motivo || 'O acesso a este sistema está suspenso no momento.')}</p><p class="muted">Seus dados estão guardados e voltam assim que for liberado.</p>
+    ${S.lic.contato ? `<a class="btn primary full" target="_blank" rel="noopener" href="${waLink(S.lic.contato, 'Oi! O sistema da ' + (S.bar?.nome || 'barbearia') + ' está suspenso. Pode me ajudar?')}">${ICO.wa}Falar com a HR Smart</a>` : ''}
+    <button class="btn ghost full" data-act="logout">Sair</button></div>`;
+}
 ACT.verLic = async () => {
   const l = S.lic; if (!l) return;
-  let qr = ''; if (l.pix) { try { const { qrSvg } = await import('../../painel/js/qr.js?v=32'); qr = qrSvg(l.pix); } catch {} }
+  let qr = ''; if (l.pix) { try { const { qrSvg } = await import('../../painel/js/qr.js?v=33'); qr = qrSvg(l.pix); } catch {} }
   const [y, m] = (l.mes || hoje().slice(0, 7)).split('-').map(Number);
   sheet(`${sh('Mensalidade do sistema', `HR Smart · ${MES_LONGO[m - 1]} de ${y}`)}
     <div class="lic-f">

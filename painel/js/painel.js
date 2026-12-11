@@ -1,6 +1,6 @@
 // HR Smart · Painel de clientes e cobranças
-import { DB } from '../../barbearia/js/db.js?v=32';
-import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=32';
+import { DB } from '../../barbearia/js/db.js?v=33';
+import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=33';
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 
@@ -21,6 +21,7 @@ const I = {
   cut: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.2 8.2L20 20M8.2 15.8L20 4"/></svg>',
   out: '<svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l4-4-4-4M14 12H3"/></svg>',
   alert: '<svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg>',
+  grid: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
   print: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/></svg>',
 };
 const SISTEMAS = ['Barbearia', 'Ordem de serviço (assistência)', 'Loja / vitrine', 'Financeiro', 'Site', 'Outro'];
@@ -72,6 +73,8 @@ async function sincLicenca(cli) {
   const abertas = S.cobs.filter(c => c.cliente === cli.id && aberta(c)).sort((a, b) => a.venc.localeCompare(b.venc)), c = abertas[0];
   const d = c ? { empresa: 'HR Smart', cliente: cli.id, mes: c.mes, venc: c.venc, valor: Math.max(0, c.valor - (c.valorPago || 0)), permuta: c.permuta && !c.permutaFeita ? c.permuta : '', pix: pixDe(c), status: status(c).k, lembrete: c.lembreteApp !== false, abertas: abertas.length, contato: S.cfg?.whatsapp || '', atualizado: new Date().toISOString() }
     : { empresa: 'HR Smart', cliente: cli.id, status: 'em_dia', lembrete: false, abertas: 0, atualizado: new Date().toISOString() };
+  const ant = (S.lics || []).find(l => l.id === cli.bid); if (ant?.bloqueado) Object.assign(d, { bloqueado: true, motivo: ant.motivo || '', bloqueadoEm: ant.bloqueadoEm || '' });
+  if (!d.contato) d.contato = S.cfg?.whatsapp || '';
   try { await DB.set('/licencas', cli.bid, d, false); } catch (e) { console.warn('licença', e); }
 }
 
@@ -102,6 +105,8 @@ function iniciar() {
   DB.listen('/hrsm', arr => { S.cfg = arr.find(x => x.id === 'config') || {}; S.prontos.add('cfg'); render(); });
   L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs');
   DB.listen('/licencas', arr => { S.lics = arr; render(); });
+  DB.listen('/barbearias', arr => { S.bars = arr; render(); });
+  DB.listen('/convites', arr => { S.convites = arr; render(); });
   addEventListener('resize', () => render());
   setInterval(() => !sheetAberto() && render(), 60000);
 }
@@ -109,12 +114,12 @@ function iniciar() {
 // ======================================================= TELAS
 function render() {
   if (S.prontos.size < 3 || !S.cfg) return;
-  const nav = [['inicio', I.home, 'Início'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['ajustes', I.gear, 'Ajustes']];
+  const nav = [['inicio', I.home, 'Início'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
   const atras = S.cobs.filter(c => status(c).k === 'atrasada').length;
   const it = ([k, ic, t]) => `<button class="${S.view === k ? 'on' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span>${k === 'cobrancas' && atras ? `<i class="bdg">${atras}</i>` : ''}</button>`;
   $('#lado').innerHTML = `<div class="marca">HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}</div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
   $('#nav').innerHTML = nav.map(it).join('');
-  $('#view').innerHTML = ({ inicio: vInicio, clientes: vClientes, cobrancas: vCobrancas, ajustes: vAjustes })[S.view]();
+  $('#view').innerHTML = ({ inicio: vInicio, clientes: vClientes, cobrancas: vCobrancas, apps: vApps, ajustes: vAjustes })[S.view]();
 }
 const topo = (t, s = '', dir = '') => `<header class="topo"><div><h1>${t}</h1>${s ? `<p>${s}</p>` : ''}</div><div class="topo-d">${dir}</div></header>`;
 function chip(c) { const s = status(c); return `<i class="chip ${s.k}">${s.t}</i>`; }
@@ -337,9 +342,102 @@ document.addEventListener('input', e => { const el = e.target.closest('[data-in]
 document.addEventListener('change', e => { const el = e.target.closest('[data-in]'); if (el && IN[el.dataset.in] && el.type === 'checkbox') IN[el.dataset.in](el); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && sheetAberto()) fechar(); });
 
+// ======================================================= APLICATIVOS E LINKS DE ACESSO
+const linkConvite = id => new URL('../barbearia/index.html?convite=' + id, location.href).href;
+const slugB = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
+function stConv(c) { if (c.usado) return { k: 'paga', t: 'Usado' }; if (c.cancelado) return { k: 'cancelada', t: 'Cancelado' }; if (c.validoAte && c.validoAte < hoje()) return { k: 'atrasada', t: 'Venceu' }; return { k: 'vence', t: `Aguardando · até ${dataCurta(c.validoAte)}` }; }
+const licDe = bid => (S.lics || []).find(l => l.id === bid);
+async function carregarStats() {
+  if (S._statsEm && Date.now() - S._statsEm < 120000) return; S._statsEm = Date.now();
+  const de = addDays(hoje(), -6), st = {};
+  await Promise.all((S.bars || []).map(async b => {
+    try {
+      const [ags, acs] = await Promise.all([DB.query(`/barbearias/${b.id}/agendamentos`, { campo: 'data', de, ate: hoje() }), DB.query('/acessos', { campo: 'bid', eq: b.id })]);
+      st[b.id] = { semana: ags.filter(a => a.status === 'concluido').length, ult: ags.map(a => a.criadoEm || '').sort().pop() || '', equipe: acs.length };
+    } catch (e) { st[b.id] = { erro: true }; }
+  }));
+  S.stats = st; if (S.view === 'apps') render();
+}
+function vApps() {
+  carregarStats();
+  const bars = [...(S.bars || [])].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')), conv = [...(S.convites || [])].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
+  const susp = bars.filter(b => licDe(b.id)?.bloqueado).length, agu = conv.filter(c => stConv(c).k === 'vence').length;
+  const outros = S.clientes.filter(c => c.sistema !== 'Barbearia');
+  return `${topo('Aplicativos', 'Quem usa cada sistema, links de acesso e bloqueio', `<button class="btn pri" data-act="novoLink">${I.plus}<span class="hm">Gerar link de acesso</span></button>`)}
+  <div class="kpis k3"><div class="kpi"><small>Barbearias no ar</small><b>${bars.length - susp}</b><span>${susp ? `${susp} suspensa${susp > 1 ? 's' : ''}` : 'nenhuma suspensa'}</span></div>
+    <div class="kpi"><small>Links aguardando</small><b>${agu}</b><span>esperando o dono entrar</span></div>
+    <div class="kpi"><small>Outros apps</small><b>${outros.length}</b><span>no computador do cliente</span></div></div>
+  <section class="card"><h3>${I.cut} Sistema da barbearia · na nuvem</h3>
+    ${bars.map(b => { const l = licDe(b.id), st = S.stats?.[b.id], cli = S.clientes.find(c => c.bid === b.id);
+      return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${b.logo ? `<img class="av lg" src="../barbearia/${esc(b.logo)}" alt="">` : `<i class="av lg" style="--c:${corDe(b.nome)}">${esc(iniciais(b.nome))}</i>`}
+        <span><b>${esc(b.nome || b.id)}</b><small>${esc(b.cidade || '')}${b.criadoEm ? ` · desde ${dataCurta(b.criadoEm.slice(0, 10))}/${b.criadoEm.slice(2, 4)}` : ''} · código <code>${esc(b.id)}</code></small></span>
+        ${l?.bloqueado ? '<i class="chip atrasada">Suspenso</i>' : '<i class="chip paga">No ar</i>'}</div>
+        <div class="app-k"><span><small>Atendimentos (7 dias)</small><b>${st ? (st.erro ? '—' : st.semana) : '…'}</b></span><span><small>Pessoas com acesso</small><b>${st ? (st.erro ? '—' : st.equipe) : '…'}</b></span><span><small>Último uso</small><b>${st?.ult ? quandoUso(st.ult) : '—'}</b></span><span><small>Cliente / cobrança</small><b>${cli ? esc(cli.empresa) : '<span class="neg">sem vínculo</span>'}</b></span></div>
+        <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${b.id}">${I.check}Reativar</button>` : `<button class="btn sm" data-act="suspender" data-b="${b.id}">${I.alert}Suspender</button>`}
+          ${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${b.id}">${I.users}Ligar a um cliente</button>`}
+          <a class="btn sm ghost" target="_blank" href="../barbearia/agendar.html?b=${esc(b.id)}">Página de agendamento</a></div>
+        ${l?.bloqueado && l.motivo ? `<p class="mut sm-t">Motivo mostrado pra eles: “${esc(l.motivo)}”</p>` : ''}</div>`; }).join('') || `<div class="vazio">${I.cut}<b>Nenhuma barbearia ainda</b><span>Gere um link de acesso e mande pro dono: ele entra com o Gmail e a barbearia nasce já ligada a você.</span></div>`}
+  </section>
+  <section class="card"><h3>${I.bell} Links de acesso</h3><p class="mut sm-t">Só entra barbearia nova com um link gerado aqui. Cada link vale pra uma barbearia e vence no prazo que você escolher.</p>
+    ${conv.map(c => { const s = stConv(c); return `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${c.usado ? `Entrou ${esc(c.usadoPor || '')} em ${dataCurta((c.usadoEm || '').slice(0, 10))}` : `Criado ${dataCurta((c.criadoEm || '').slice(0, 10))} · barbearia`}</small></span><i class="chip ${s.k}">${s.t}</i></div>
+      ${s.k === 'vence' ? `<div class="lc-b"><button class="btn sm" data-act="copiarLink" data-id="${c.id}">${I.copy}Copiar</button>${c.whatsapp ? `<button class="btn sm wa" data-act="enviarLink" data-id="${c.id}">${I.wa}Mandar</button>` : ''}<button class="btn sm ghost" data-act="cancelarLink" data-id="${c.id}">Cancelar</button></div>` : ''}</div>`; }).join('') || '<p class="mut">Nenhum link gerado ainda.</p>'}
+  </section>
+  ${outros.length ? `<section class="card"><h3>${I.gear} Outros aplicativos</h3>${outros.map(c => { const ab = S.cobs.filter(x => x.cliente === c.id && aberta(x)).sort((a, b) => a.venc.localeCompare(b.venc))[0];
+    return `<button class="lc-i" data-act="abrirCli" data-id="${c.id}"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${esc(c.sistema)} · instalado no aparelho do cliente</small></span>${ab ? chip(ab) : '<i class="chip paga">Em dia</i>'}</button>`; }).join('')}
+    <p class="mut sm-t">Esses sistemas guardam os dados no aparelho do cliente, então daqui dá pra controlar a cobrança. O bloqueio pelo painel passa a valer quando cada um for pra nuvem, como a barbearia.</p></section>` : ''}`;
+}
+const quandoUso = iso => { const d = diasEntre(iso.slice(0, 10), hoje()); return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
+ACT.novoLink = el => {
+  const cli = el?.dataset?.cli ? S.clientes.find(c => c.id === el.dataset.cli) : null;
+  sheet(`${shTop('Gerar link de acesso', 'O dono abre o link, entra com o Gmail e o sistema nasce pronto e ligado ao seu painel')}
+    <div class="form">
+      <label><span>Sistema</span><select id="lSis"><option value="barbearia">Barbearia (agenda, balcão, caixa, WhatsApp)</option><option disabled>Assistência técnica (em breve na nuvem)</option><option disabled>Loja / vitrine (em breve na nuvem)</option></select></label>
+      <label><span>Cliente (cobrança)</span><select id="lCli" data-in="lCli"><option value="">Cliente novo (cadastrar depois)</option>${S.clientes.filter(c => !c.bid || !S.bars?.some(b => b.id === c.bid)).map(c => `<option value="${c.id}" ${cli?.id === c.id ? 'selected' : ''}>${esc(c.empresa)}</option>`).join('')}</select></label>
+      <div class="row2"><label><span>Nome da empresa</span><input id="lEmp" data-in="lEmp" value="${esc(cli?.empresa || '')}" placeholder="Ex.: Barbearia do Zé"></label><label><span>WhatsApp do dono</span><input id="lZap" inputmode="tel" value="${esc(telBonito(cli?.whatsapp || ''))}" placeholder="(74) 9 9999-9999"></label></div>
+      <div class="row3"><label><span>Cidade</span><input id="lCid" value="${esc(cli?.cidade || 'Pilão Arcado - BA')}"></label><label><span>Código do sistema</span><input id="lBid" value="${esc(cli?.bid || slugB(cli?.empresa || ''))}" placeholder="barbearia-do-ze"></label><label><span>Vale por (dias)</span><input id="lDias" type="number" min="1" max="60" value="7"></label></div>
+    </div>
+    <div class="sh-foot"><button class="btn pri" data-act="criarLink">${I.check}Gerar link</button></div>`, 'larga');
+};
+IN.lEmp = el => { const b = $('#lBid'); if (b && (!b.dataset.mexeu)) b.value = slugB(el.value); };
+IN.lCli = el => { const c = S.clientes.find(x => x.id === el.value); if (!c) return; $('#lEmp').value = c.empresa; $('#lZap').value = telBonito(c.whatsapp || ''); $('#lCid').value = c.cidade || ''; $('#lBid').value = c.bid || slugB(c.empresa); };
+ACT.criarLink = async () => {
+  const emp = $('#lEmp').value.trim(), bid = slugB($('#lBid').value || emp); if (!emp || !bid) return toast('Informe o nome da empresa', 'erro');
+  if ((S.bars || []).some(b => b.id === bid)) return toast('Já existe um sistema com esse código. Troque o código.', 'erro');
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''), cliId = $('#lCli').value;
+  const d = { sistema: 'barbearia', empresa: emp, whatsapp: telLimpo($('#lZap').value), cidade: $('#lCid').value.trim(), bid, cliente: cliId || '', contato: S.cfg.whatsapp || '', validoAte: addDays(hoje(), Math.max(1, +$('#lDias').value || 7)), usado: false, criadoEm: new Date().toISOString() };
+  await DB.set('/convites', id, d, false);
+  if (cliId) await DB.set('/hrsm_clientes', cliId, { bid }, true);
+  linkPronto(id, d);
+};
+function linkPronto(id, d) {
+  const url = linkConvite(id);
+  sheet(`${shTop('Link pronto', `${esc(d.empresa)} · vale até ${dataCurta(d.validoAte)}`)}
+    <div class="link-box"><code>${esc(url)}</code><button class="btn sm" data-act="copiarLink" data-id="${id}">${I.copy}Copiar</button></div>
+    <ol class="passos"><li>Mande o link pro dono da barbearia</li><li>Ele abre e entra com o Gmail dele</li><li>Confere o nome e toca em <b>Criar minha barbearia</b>. Pronto: aparece aqui em Aplicativos</li></ol>
+    <div class="sh-foot col">${d.whatsapp ? `<button class="btn wa" data-act="enviarLink" data-id="${id}">${I.wa}Mandar no WhatsApp</button>` : ''}<button class="btn ghost" data-act="ir" data-v="apps">Ok</button></div>`);
+}
+const msgLink = c => `Oi! 👋 Aqui é o Hangel, da *HR Smart*.\n\nSeu acesso ao sistema da *${c.empresa}* está pronto 💈\n\n1. Abra este link: ${linkConvite(c.id)}\n2. Entre com o seu Gmail\n3. Toque em *Criar minha barbearia*\n\nO link vale até ${dataCurta(c.validoAte)} e é só pra você. Qualquer dúvida, me chama!`;
+ACT.copiarLink = async el => { try { await navigator.clipboard.writeText(linkConvite(el.dataset.id)); toast('Link copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
+ACT.enviarLink = el => { const c = { id: el.dataset.id, ...(S.convites || []).find(x => x.id === el.dataset.id) }; open(waLink(c.whatsapp, msgLink(c)), '_blank'); };
+ACT.cancelarLink = async el => { if (!confirm('Cancelar este link? Quem tiver ele não consegue mais criar a barbearia.')) return; await DB.set('/convites', el.dataset.id, { cancelado: true }, true); toast('Link cancelado'); };
+ACT.suspender = el => {
+  const b = (S.bars || []).find(x => x.id === el.dataset.b);
+  sheet(`${shTop('Suspender o sistema', esc(b?.nome || ''))}
+    <p class="mut">Ao suspender, todo mundo da barbearia (dono, barbeiros e atendente) vê uma tela de "Sistema suspenso" com um botão pra falar com você. Os dados ficam guardados e voltam quando você reativar.</p>
+    <div class="form"><label><span>Mensagem que eles vão ver</span><textarea id="sMot" rows="2">Mensalidade em atraso. Fale com a HR Smart pra liberar o sistema.</textarea></label></div>
+    <div class="sh-foot"><button class="btn ghost" data-act="fechar">Voltar</button><button class="btn" style="border-color:var(--red);color:var(--red)" data-act="confSusp" data-b="${el.dataset.b}">${I.alert}Suspender agora</button></div>`);
+};
+ACT.confSusp = async el => { await DB.set('/licencas', el.dataset.b, { bloqueado: true, motivo: $('#sMot').value.trim(), bloqueadoEm: new Date().toISOString(), contato: S.cfg.whatsapp || '' }, true); fechar(); toast('Sistema suspenso', 'ok'); };
+ACT.reativar = async el => { await DB.set('/licencas', el.dataset.b, { bloqueado: false, motivo: '' }, true); toast('Sistema liberado de novo', 'ok'); };
+ACT.vincular = el => {
+  sheet(`${shTop('Ligar a um cliente', 'A mensalidade desse cliente passa a aparecer dentro do sistema')}
+    <div class="lista">${S.clientes.map(c => `<button class="lc-i" data-act="confVinc" data-b="${el.dataset.b}" data-id="${c.id}"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${esc(c.sistema || '')}${c.bid ? ' · ligado a ' + esc(c.bid) : ''}</small></span>${I.r}</button>`).join('') || '<p class="mut">Cadastre o cliente primeiro em Clientes.</p>'}</div>`);
+};
+ACT.confVinc = async el => { await DB.set('/hrsm_clientes', el.dataset.id, { bid: el.dataset.b }, true); fechar(); toast('Cliente ligado ao sistema', 'ok'); setTimeout(() => sincLicenca({ ...S.clientes.find(c => c.id === el.dataset.id), bid: el.dataset.b }), 200); };
+
 // ======================================================= EXEMPLO (?demo)
 async function demo() {
-  ['hrsm', 'hrsm_clientes', 'hrsm_cobrancas', 'licencas'].forEach(k => LS.removeItem('bb_root_' + k));
+  ['hrsm', 'hrsm_clientes', 'hrsm_cobrancas', 'licencas', 'barbearias', 'convites'].forEach(k => LS.removeItem('bb_root_' + k));
   const H = hoje(), atual = H.slice(0, 7), m = n => mesAdd(atual, n);
   await DB.set('/hrsm', 'config', { admins: ['hangel@hrsmart.demo'], pix: { tipo: 'email', chave: 'hrsmart@exemplo.com', nome: 'Giliard Hangel', cidade: 'Pilao Arcado' }, whatsapp: '5574999990000', diasAviso: 5 }, false);
   const cl = [
@@ -363,6 +461,15 @@ async function demo() {
     if (passado || (c.mes === atual && venc < H && c.cliente !== 'studio')) pg.push({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { pagoEm: addDays(venc, [0, -1, 2, 0, 1][c.mes.charCodeAt(6) % 5]), valorPago: c.valor, forma: ['pix', 'pix', 'dinheiro', 'pix'][c.cliente.length % 4], permutaFeita: !!c.permuta }, merge: true });
   });
   await DB.batch(pg);
+  const o = []; const ag = new Date().toISOString();
+  [['bittencourtt', 'Bittencourtt Barbershop', 'Pilão Arcado - BA', 'img/logo.png', addDays(H, -9)], ['barbearia-do-ze', 'Barbearia do Zé', 'Remanso - BA', '', addDays(H, -40)], ['studio-ana', 'Studio Ana Nails', 'Pilão Arcado - BA', '', addDays(H, -150)]]
+    .forEach(([id, nome, cidade, logo, cri]) => o.push({ op: 'set', col: '/barbearias', id, data: { nome, cidade, logo, criadoEm: cri + 'T10:00:00.000Z' } }));
+  o.push({ op: 'set', col: '/hrsm_clientes', id: 'studio', data: { bid: 'studio-ana' }, merge: true });
+  o.push({ op: 'set', col: '/licencas', id: 'barbearia-do-ze', data: { bloqueado: true, motivo: 'Mensalidade em atraso. Fale com a HR Smart pra liberar o sistema.' } });
+  o.push({ op: 'set', col: '/convites', id: 'k7p2m9xq', data: { sistema: 'barbearia', empresa: 'Barbearia Navalha de Ouro', whatsapp: '5574999887766', bid: 'navalha-de-ouro', validoAte: addDays(H, 5), usado: false, criadoEm: ag } });
+  o.push({ op: 'set', col: '/convites', id: 'b3tt8c2a', data: { sistema: 'barbearia', empresa: 'Bittencourtt Barbershop', bid: 'bittencourtt', validoAte: addDays(H, -2), usado: true, usadoPor: 'hugo@gmail.com', usadoEm: addDays(H, -9) + 'T10:00:00.000Z', criadoEm: addDays(H, -10) + 'T10:00:00.000Z' } });
+  await DB.batch(o);
+  S.stats = { bittencourtt: { semana: 96, ult: ag, equipe: 4 }, 'barbearia-do-ze': { semana: 0, ult: addDays(H, -12), equipe: 2 }, 'studio-ana': { semana: 41, ult: addDays(H, -1), equipe: 3 } }; S._statsEm = Date.now() + 1e12;
 }
 boot();
 try { if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}

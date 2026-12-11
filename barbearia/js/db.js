@@ -1,5 +1,5 @@
 // Camada de dados: Firebase (login Google + Firestore) ou modo demonstração (localStorage)
-import { novoId, LS } from './core.js?v=32';
+import { novoId, LS } from './core.js?v=33';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const cfg = window.FIREBASE_CONFIG || {};
@@ -153,14 +153,16 @@ export const DB = {
     LS.setItem(k, JSON.stringify(o)); (subsLocal[k] || []).forEach(f => f());
   },
   // Cria barbearia + acesso de dono numa única operação (regra do Firestore exige as duas juntas)
-  async criarBarbearia(bid, data, barbeiroId = 'dono') {
+  async criarBarbearia(bid, data, barbeiroId = 'dono', convite = null) {
     const acesso = { bid, papel: 'dono', nome: this.user.nome || '', barbeiroId };
     if (this.modo === 'firebase') {
-      const b = ff.writeBatch(fs);
+      const b = ff.writeBatch(fs), agora = new Date().toISOString();
       b.set(ff.doc(fs, 'acessos', this.user.email), acesso);
-      b.set(ff.doc(fs, 'barbearias', bid), { ...data, donoUid: this.user.uid, criadoEm: new Date().toISOString() });
+      b.set(ff.doc(fs, 'barbearias', bid), { ...data, ...(convite ? { convite } : {}), donoUid: this.user.uid, donoEmail: this.user.email, criadoEm: agora });
+      if (convite) b.update(ff.doc(fs, 'convites', convite), { usado: true, usadoPor: this.user.email, usadoEm: agora, bid });
       return b.commit();
     }
+    if (convite) await this.set('/convites', convite, { usado: true, usadoPor: this.user.email, usadoEm: new Date().toISOString(), bid }, true);
     this.bid = bid; await this.saveBar({ ...data, donoUid: this.user.uid, criadoEm: new Date().toISOString() });
     await this.set('/acessos', this.user.email, acesso, false);
   },

@@ -12,7 +12,7 @@ service cloud.firestore {
 
     // Quem pode entrar em qual barbearia (id do documento = Gmail em minúsculas)
     match /acessos/{em} {
-      allow read: if logado() && (em == meuEmail() || (temAcesso() && resource.data.bid == get(acessoPath()).data.bid));
+      allow read: if logado() && (em == meuEmail() || hrAdmin() || (temAcesso() && resource.data.bid == get(acessoPath()).data.bid));
       allow create: if logado() && (
         (em == meuEmail() && request.resource.data.papel == 'dono'
           && !exists(/databases/$(database)/documents/barbearias/$(request.resource.data.bid))
@@ -24,11 +24,17 @@ service cloud.firestore {
 
     match /barbearias/{bid} {
       allow read: if true; // nome, horários e WhatsApp aparecem na página pública
+      // Barbearia nova só nasce com o link de acesso gerado no painel da HR Smart
       allow create: if logado()
         && getAfter(acessoPath()).data.bid == bid
-        && getAfter(acessoPath()).data.papel == 'dono';
+        && getAfter(acessoPath()).data.papel == 'dono'
+        && request.resource.data.convite is string
+        && get(/databases/$(database)/documents/convites/$(request.resource.data.convite)).data.usado == false
+        && get(/databases/$(database)/documents/convites/$(request.resource.data.convite)).data.get('cancelado', false) == false
+        && getAfter(/databases/$(database)/documents/convites/$(request.resource.data.convite)).data.bid == bid;
       allow update: if dono(bid);
 
+      match /{sub}/{id} { allow read: if hrAdmin(); } // suporte da HR Smart: só leitura
       match /servicos/{id}  { allow read: if true; allow write: if dono(bid); }
       match /barbeiros/{id} { allow read: if true; allow write: if dono(bid); }
 
@@ -69,8 +75,18 @@ service cloud.firestore {
     match /hrsm_clientes/{id}  { allow read, write: if hrAdmin(); }
     match /hrsm_cobrancas/{id} { allow read, write: if hrAdmin(); }
     // Mensalidade que aparece dentro do sistema do cliente (o administrador de lá só pode avisar que pagou)
+    // Links de acesso: quem tem o código lê e usa uma vez; só a HR Smart cria e lista
+    match /convites/{id} {
+      allow get: if logado();
+      allow list, create, delete: if hrAdmin();
+      allow update: if hrAdmin() || (logado() && resource.data.usado == false && resource.data.get('cancelado', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usado', 'usadoPor', 'usadoEm', 'bid'])
+        && request.resource.data.usado == true && request.resource.data.usadoPor == meuEmail()
+        && request.resource.data.bid == resource.data.bid
+        && existsAfter(/databases/$(database)/documents/barbearias/$(request.resource.data.bid)));
+    }
     match /licencas/{bid} {
-      allow read: if hrAdmin() || dono(bid);
+      allow read: if hrAdmin() || membro(bid); // todos da barbearia leem (tela de sistema suspenso); o aviso de mensalidade só aparece pro administrador
       allow create, delete: if hrAdmin();
       allow update: if hrAdmin() || (dono(bid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['informado', 'informadoEm', 'informadoPor']));
     }
