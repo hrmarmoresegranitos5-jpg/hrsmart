@@ -1,6 +1,7 @@
 // HR Smart · Mercadinho — App do dono (celular): vendas, lucro, gastos, estoque e fiado, de qualquer lugar.
 // Mesmo Firebase e mesmos dados do sistema do caixa (/mercadinhos/{bid}). Só entra quem é dono.
 import { DB, LS } from '../../js/db.js?v=2';
+// v2: demonstração abre direto no celular
 
 const DEMO = DB.modo === 'demo';
 /* ---------------- utilidades ---------------- */
@@ -95,13 +96,22 @@ function telaLogin() {
     ${DEMO ? '' : '<a class="bt bloco" href="index.html?demo" style="margin-top:10px">Ver a demonstração</a>'}`);
   $('#btG').onclick = async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
 }
+// Demonstração direto no celular: monta o mercadinho de exemplo (o mesmo do sistema do caixa) e entra
+function prepararDemo() {
+  tela('<h2>Preparando o exemplo…</h2><p class="suave">Montando um mercadinho de exemplo neste aparelho.</p><i class="sp-barra"></i>');
+  const f = document.createElement('iframe'); f.src = '../index.html?demo'; f.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;border:0;left:-9px'; document.body.append(f);
+  const ini = Date.now(), t = setInterval(() => {
+    if (LS.getItem('mc_root_acessos')?.includes(DB.user.email)) { clearInterval(t); location.reload(); }
+    else if (Date.now() - ini > 15000) { clearInterval(t); tela('<h2>Demonstração</h2><p class="suave">Não deu pra montar o exemplo. Abra o sistema de exemplo e volte aqui.</p><a class="bt pri bloco" href="../index.html?demo">Abrir o sistema de exemplo</a>'); }
+  }, 400);
+}
 async function boot() {
   try { await DB.init(); } catch { return tela('<h2>Ops</h2><p class="suave">Não foi possível abrir. Confira a internet.</p><button class="bt pri bloco" onclick="location.reload()">Tentar de novo</button>'); }
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     const ac = await DB.get('/acessos', u.email).catch(() => null);
-    if (!ac) return tela(DEMO ? `<h2>Demonstração</h2><p class="suave">Abra primeiro o sistema de exemplo uma vez neste aparelho e depois volte aqui.</p><a class="bt pri bloco" href="../index.html?demo">Abrir o sistema de exemplo</a>`
-      : `<h2>Gmail sem mercadinho</h2><p class="suave">O Gmail <b>${esc(u.email)}</b> não é dono de nenhum mercadinho da HR Smart.</p><button class="bt pri bloco" data-sair>Usar outro Gmail</button>`);
+    if (!ac && DEMO) return prepararDemo();
+    if (!ac) return tela(`<h2>Gmail sem mercadinho</h2><p class="suave">O Gmail <b>${esc(u.email)}</b> não é dono de nenhum mercadinho da HR Smart.</p><button class="bt pri bloco" data-sair>Usar outro Gmail</button>`);
     if (ac.papel !== 'dono') return tela(`<h2>Só para o dono</h2><p class="suave">Este app mostra lucro e gastos, por isso só o dono entra. Para vender, use o sistema do caixa.</p><a class="bt pri bloco" href="../">Abrir o caixa</a><button class="bt bloco" data-sair style="margin-top:10px">Usar outro Gmail</button>`);
     DB.bid = ac.bid; S.acesso = ac;
     try { S.merc = await DB.getMerc(ac.bid); } catch { S.merc = JSON.parse(LS.getItem('mc_merc_' + ac.bid) || 'null'); }

@@ -61,6 +61,7 @@ const IC = {
   entrada: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
   sair: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
   alerta: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
+  telacheia: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
 };
 const ic = (n, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
@@ -579,12 +580,13 @@ function montarShell() {
     <aside class="lateral"><div class="marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>Mercadinho · HR Smart</small></div></div>
       <nav class="nav">${links}</nav>
       <div class="rodape"><div class="loja-nome">${esc(S.op.nome)}</div><div class="op-papel">${ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button></div></aside>
-    <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span><button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
+    <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span><button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button><button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
       <div id="avisos"></div><main class="conteudo" id="main"></main></div>
     <nav class="navbaixo">${links.replace(/<kbd>.*?<\/kbd>/g, '')}</nav></div>`;
   $$('[data-pag]').forEach(a => a.onclick = () => ir(a.dataset.pag));
   $$('[data-sairconta]').forEach(b => b.onclick = sairConta);
   $('#btAjuda').onclick = () => { LS.removeItem(chaveAjuda()); pintarAvisos(); };
+  $('#btTela').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { toast('Aperte F11 para tela cheia', 'aviso'); } };
   aplicarMarca(); atualizarStatus(); ir(S.pagina);
 }
 function atualizarStatus() {

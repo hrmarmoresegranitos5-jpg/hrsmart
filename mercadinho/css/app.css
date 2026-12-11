@@ -228,6 +228,7 @@ kbd{font-family:inherit;font-size:11px;line-height:1;background:var(--sup2);bord
   .topo h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .lateral{display:none}
   .topo .mob{display:inline-flex}
+  .topo .so-pc{display:none}
   .navbaixo{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--escuro);border-top:1px solid var(--linha);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
   .navbaixo a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#8b949e;padding:5px 0;font-weight:600;cursor:pointer}
   .navbaixo a.ativo{color:var(--verde-tx)}
