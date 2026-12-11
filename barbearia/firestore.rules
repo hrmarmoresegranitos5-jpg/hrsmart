@@ -32,6 +32,14 @@ service cloud.firestore {
         && e.get('usadoPor', null) == null && request.time.toMillis() < e.expiraMs
         && getAfter(entradaPath(d.entrada)).data.usadoPor == meuEmail();
     }
+    // Login do programa do Windows pelo navegador: papel temporário com id aleatório (36 hex), lido uma vez e apagado
+    match /logins/{id} {
+      allow get, delete: if id.size() == 36;
+      allow create: if request.auth != null && id.size() == 36
+        && request.resource.data.keys().hasOnly(['t', 'email', 'em'])
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.t is string && request.resource.data.t.size() < 4000;
+    }
     match /entradas/{c} {
       allow get: if logado();
       allow list: if dono(resource.data.bid);

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Entrar no programa da barbearia</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0e0f11; color: #f3efe6; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .c { width: min(92vw, 420px); background: #17181b; border: 1px solid #2a2b30; border-radius: 20px; padding: 30px 26px; text-align: center; }
+  img { width: 92px; height: 92px; border-radius: 50%; }
+  h1 { font-size: 22px; margin: 14px 0 6px; }
+  p { color: #b9b4aa; margin: 0 0 18px; }
+  button { width: 100%; padding: 14px; border: 0; border-radius: 14px; background: #c9a35b; color: #16130d; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .ok { color: #4fbf83; font-weight: 700; font-size: 18px; }
+  .err { color: #ff7a7a; }
+</style>
+</head>
+<body>
+<div class="c">
+  <img src="img/logo.png" alt="">
+  <h1 id="t">Entrar no programa</h1>
+  <p id="m">Entre com o Gmail. Depois é só voltar pro programa da barbearia: ele entra sozinho.</p>
+  <button id="b">Entrar com Google</button>
+</div>
+<script src="firebase-config.js"></script>
+<script type="module">
+const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const id = new URLSearchParams(location.search).get('p') || '';
+const $ = s => document.querySelector(s);
+const msg = (t, m, cls) => { $('#t').textContent = t; $('#m').innerHTML = m; $('#m').className = cls || ''; };
+if (!/^[0-9a-f]{36}$/.test(id)) { msg('Link incompleto', 'Abra esta página pelo botão <b>Entrar com Google</b> do programa.', 'err'); $('#b').hidden = true; }
+const app = (await import(FB + 'firebase-app.js')).initializeApp(window.FIREBASE_CONFIG);
+const fa = await import(FB + 'firebase-auth.js'), ff = await import(FB + 'firebase-firestore.js');
+const auth = fa.getAuth(app); auth.languageCode = 'pt';
+const db = ff.getFirestore(app);
+$('#b').onclick = async () => {
+  $('#b').disabled = true;
+  try {
+    const p = new fa.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+    const r = await fa.signInWithPopup(auth, p);
+    const cred = fa.GoogleAuthProvider.credentialFromResult(r);
+    await ff.setDoc(ff.doc(db, 'logins', id), { t: cred.idToken, email: (r.user.email || '').toLowerCase(), em: Date.now() });
+    await fa.signOut(auth).catch(() => {});
+    msg('Pronto!', `<span class="ok">Entrou como ${r.user.email}</span><br>Pode fechar esta janela e voltar pro programa da barbearia.`);
+    $('#b').hidden = true;
+    setTimeout(() => window.close(), 2500);
+  } catch (e) {
+    $('#b').disabled = false;
+    if (e.code === 'auth/popup-closed-by-user') return;
+    msg('Não deu certo', 'Erro: ' + (e.code || e.message) + '. Toque em Entrar com Google de novo.', 'err');
+  }
+};
+</script>
+</body>
+</html>

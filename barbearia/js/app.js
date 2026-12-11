@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=66';
+import { DB, CONFIGURADO } from './db.js?v=67';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=66';
-import { qrSvg } from './qr.js?v=66';
+} from './core.js?v=67';
+import { qrSvg } from './qr.js?v=67';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -104,7 +104,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=66'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=67'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -217,8 +217,15 @@ async function telaCriar() {
   </div>`;
 }
 
+function avisoLoginNavegador() {
+  const l = $('#login'); if (!l || l.hidden) return toast('Entre com o Gmail no navegador que abriu e volte aqui', 'ok');
+  l.innerHTML = `<div class="login-card"><h2>Entre pelo navegador</h2>
+    <p class="muted">Abrimos o <b>Chrome</b> (ou o navegador do computador). Entre lá com o Gmail e depois volte aqui: o programa entra sozinho.</p>
+    <div class="aviso-acesso"><b>Por que no navegador?</b><span>O Google só deixa fazer login com segurança dentro do navegador. Isso é só na primeira vez.</span></div>
+    <button class="btn primary full" data-act="login">Abrir o navegador de novo</button></div>`;
+}
 const HR_ZAP = ''; // WhatsApp da HR Smart (vem do link de acesso ou da mensalidade)
-ACT.login = async () => { try { await DB.login(); } catch (e) { console.error(e); toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
+ACT.login = async () => { try { if (await DB.login() === 'externo') return avisoLoginNavegador(); } catch (e) { console.error(e); toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
 ACT.logout = () => DB.logout();
 ACT.criarBar = async el => {
   const nome = $('#cNome').value.trim(); if (!nome) return toast('Informe o nome da barbearia', 'erro');

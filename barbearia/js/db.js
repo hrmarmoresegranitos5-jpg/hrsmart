@@ -1,5 +1,5 @@
 // Camada de dados: Firebase (login Google + Firestore) ou modo demonstração (localStorage)
-import { novoId, LS } from './core.js?v=66';
+import { novoId, LS } from './core.js?v=67';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const cfg = window.FIREBASE_CONFIG || {};
@@ -42,6 +42,8 @@ export const DB = {
   },
   async login() {
     if (this.modo === 'firebase') {
+      // No programa do Windows o Google recusa o login embutido: entra pelo navegador do computador
+      if (window.desktop) return this.loginPeloNavegador();
       const p = new fa.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
       try { await fa.signInWithPopup(auth, p); }
       catch (e) {
@@ -53,6 +55,23 @@ export const DB = {
     }
     const u = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Bittencourtt', foto: '' };
     LS.setItem('bb_demo_user', JSON.stringify(u)); this.user = u; this._authCb?.(u);
+  },
+  // Abre a página de login no Chrome/Edge do computador. Ela devolve o acesso por um papel temporário
+  // (logins/{id} com id aleatório), o programa entra com ele e apaga o papel na hora.
+  loginPeloNavegador() {
+    if (this._lpn) { window.open(this._lpn.url, '_blank'); return 'externo'; }
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join('');
+    const url = new URL('login-desktop.html?p=' + id, location.href).href;
+    const ref = ff.doc(fs, 'logins', id);
+    const fim = () => { try { this._lpn?.unsub(); } catch {} clearTimeout(this._lpn?.to); this._lpn = null; };
+    const unsub = ff.onSnapshot(ref, async snap => {
+      const d = snap.data(); if (!d?.t) return; fim();
+      try { await fa.signInWithCredential(auth, fa.GoogleAuthProvider.credential(d.t)); } catch (e) { console.error(e); alert('Não deu pra entrar: ' + (e.code || e.message) + '. Tente de novo.'); }
+      ff.deleteDoc(ref).catch(() => {});
+    }, e => console.warn(e));
+    this._lpn = { url, unsub, to: setTimeout(fim, 15 * 60e3) };
+    window.open(url, '_blank');
+    return 'externo';
   },
   async token() { if (this.modo !== 'firebase') return null; return auth.currentUser ? auth.currentUser.getIdToken() : null; },
   async logout() {
