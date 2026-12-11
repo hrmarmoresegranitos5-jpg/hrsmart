@@ -1,6 +1,6 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
-import { DB } from './db.js?v=80';
-import { durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS } from './core.js?v=80';
+import { DB } from './db.js?v=81';
+import { durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS } from './core.js?v=81';
 
 const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
 const bid = new URLSearchParams(location.search).get('b') || (DB.modo === 'demo' ? 'bittencourtt' : '');
@@ -12,7 +12,7 @@ async function iniciar() {
   if (DB.modo === 'demo' && !(await DB.getBar())) {
     // demonstração: cria os dados de exemplo se ainda não existirem neste aparelho
     DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Bittencourtt' };
-    const { seedDemo } = await import('./seed.js?v=80'); await seedDemo();
+    const { seedDemo } = await import('./seed.js?v=81'); await seedDemo();
   }
   P.bar = await DB.getBar();
   if (P.bar && !P.bar.logo && /^bittencourt/.test(bid)) P.bar.logo = 'img/logo.png';
@@ -97,25 +97,52 @@ function render() {
   const ativo = $('.dia.on'), dias = $('.dias'); if (ativo && dias) dias.scrollLeft = ativo.offsetLeft - dias.clientWidth / 2 + ativo.clientWidth / 2; // só rola a faixa de dias, não a página
 }
 
+// Resumo de hoje que o sistema da barbearia publica (quem corta, quem espera, quando fica livre)
+async function carregarAgora() {
+  if (P.agoraEm && Date.now() - P.agoraEm < 60e3) return P.agora;
+  try { const d = await DB.get('publico', 'hoje'); P.agora = d && d.data === hoje() && Date.now() - (d.em || 0) < 3 * 3600e3 ? d : null; } catch { P.agora = null; }
+  P.agoraEm = Date.now(); return P.agora;
+}
+const dentroDe = (h, dur, faixas) => { const m = toMin(h); return faixas.some(([a, b]) => m >= toMin(a) && m + dur <= toMin(b)); };
+function faixasDe(lista, dur) { // junta horários seguidos: "08:00 às 12:00"
+  if (!lista.length) return [];
+  const ms = lista.map(toMin), passo = Math.min(...ms.slice(1).map((m, i) => m - ms[i]).filter(x => x > 0), 30), out = [];
+  let ini = ms[0], ult = ms[0];
+  for (const m of ms.slice(1)) { if (m - ult > passo) { out.push([ini, ult + Math.max(passo, 15)]); ini = m; } ult = m; }
+  out.push([ini, ult + Math.max(passo, 15)]); return out.map(([a, b]) => `${toHM(a)} às ${toHM(b)}`);
+}
 async function pintaHoras() {
   const box = $('#horas'); if (!box) return;
-  if (!P.sel.length) { box.innerHTML = '<p class="muted">Escolha um serviço primeiro.</p>'; return; }
+  if (!P.sel.length) { box.className = 'horas'; box.innerHTML = '<p class="muted">Escolha um serviço primeiro.</p>'; return; }
   const tk = (P._tk = Math.random());
-  const porHora = await livresDoDia(P.data);
+  const ehHoje = P.data === hoje();
+  const [porHora0, agora] = await Promise.all([livresDoDia(P.data), ehHoje ? carregarAgora() : null]);
   if (tk !== P._tk) return;
+  const dur = durTotal() || 30;
+  // hoje: tira também quem está na fila da barbearia (o site não via a fila de chegada)
+  const porHora = {};
+  for (const h in porHora0) { const ok = porHora0[h].filter(id => !agora?.barbs?.[id] || dentroDe(h, dur, agora.barbs[id].livres || [])); if (ok.length) porHora[h] = ok; }
   const hs = Object.keys(porHora).sort();
   if (P.hora && (!porHora[P.hora] || (P.hb && !porHora[P.hora].includes(P.hb)))) { P.hora = null; P.hb = null; }
-  const vazio = `<p class="muted">Sem horários livres neste dia. Tente outro dia${P.b !== 'qualquer' ? ' ou outro barbeiro' : ''}.</p>`;
-  if (P.b === 'qualquer' && P.barbeiros.length > 1) {
-    // "Qualquer um": mostra os horários vagos de cada barbeiro separados
-    const grupos = P.barbeiros.map(b => ({ b, hs: hs.filter(h => porHora[h].includes(b.id)) }));
-    box.className = 'horas-g';
-    box.innerHTML = hs.length ? grupos.map(({ b, hs: lh }) => `<div class="hg"><div class="hg-t"><span class="av" style="--c:${b.cor}">${esc(b.nome.split(' ').map(p => p[0]).slice(0, 2).join(''))}</span><b>${esc(b.nome.split(' ')[0])}</b><small>${lh.length ? `${lh.length} ${lh.length === 1 ? 'horário vago' : 'horários vagos'}` : 'sem vaga neste dia'}</small></div>
-      ${lh.length ? `<div class="horas">${lh.map(h => `<button class="hr ${P.hora === h && P.hb === b.id ? 'on' : ''}" data-h="${h}" data-hb="${b.id}">${h}</button>`).join('')}</div>` : ''}</div>`).join('') : vazio;
-  } else {
-    box.className = 'horas';
-    box.innerHTML = hs.length ? hs.map(h => `<button class="hr ${P.hora === h ? 'on' : ''}" data-h="${h}">${h}</button>`).join('') : vazio;
-  }
+  const lista = P.b === 'qualquer' ? P.barbeiros : P.barbeiros.filter(b => b.id === P.b);
+  const ini = n => esc(n.split(' ').map(p => p[0]).slice(0, 2).join(''));
+  box.className = 'horas-g';
+  box.innerHTML = lista.map(b => {
+    const lh = hs.filter(h => porHora[h].includes(b.id)), ag = agora?.barbs?.[b.id];
+    let status = '';
+    if (ehHoje && ag) {
+      if (ag.atual) status += `<p class="hg-l"><span class="pt on"></span>Cortando agora: <b>${esc(ag.atual)}</b>${ag.ate ? ` · até ~${ag.ate}` : ''}</p>`;
+      else if (ag.pausa) status += `<p class="hg-l"><span class="pt"></span>Em pausa · volta ${ag.pausa}</p>`;
+      else status += `<p class="hg-l"><span class="pt livre"></span>Livre agora</p>`;
+      if (ag.espera?.length) status += `<p class="hg-l"><span class="pt"></span>Na vez: <b>${ag.espera.map(esc).join(' → ')}</b></p>`;
+    }
+    const fx = faixasDe(lh, dur), fimDia = horarioDoDia(P.bar, P.data).fim;
+    const resumo = !lh.length ? '<p class="hg-d neg">Sem horário vago neste dia</p>'
+      : fx.length === 1 && fx[0].endsWith(fimDia) ? `<p class="hg-d">Livre a partir de <b>${lh[0]}</b> até o fechamento (${fimDia.replace(':00', 'h')})</p>`
+      : `<p class="hg-d">Livre: <b>${fx.join(' · ')}</b></p>`;
+    return `<div class="hg"><div class="hg-t"><span class="av" style="--c:${b.cor}">${ini(b.nome)}</span><b>${esc(b.nome.split(' ')[0])}</b></div>${status}${resumo}
+      ${lh.length ? `<div class="hg-hs">${lh.map(h => `<button class="hr ${P.hora === h && (P.b !== 'qualquer' || P.hb === b.id) ? 'on' : ''}" data-h="${h}" data-hb="${b.id}">${h}</button>`).join('')}</div>` : ''}</div>`;
+  }).join('') || '<p class="muted">Sem horários livres neste dia.</p>';
   P.porHora = porHora; pintaRodape();
 }
 const nomeBarbSel = () => { const id = P.b !== 'qualquer' ? P.b : P.hb; return id && P.barbeiros.length > 1 ? (P.barbeiros.find(b => b.id === id)?.nome || '').split(' ')[0] : ''; };

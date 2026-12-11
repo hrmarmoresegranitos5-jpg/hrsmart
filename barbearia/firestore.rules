@@ -67,6 +67,8 @@ service cloud.firestore {
       allow update: if dono(bid);
 
       match /{sub}/{id} { allow read: if hrAdmin(); } // suporte da HR Smart: só leitura
+      // Resumo de hoje pro site de agendamento (primeiro nome de quem corta/espera e horários livres). A equipe atualiza.
+      match /publico/{id} { allow read: if true; allow write: if membro(bid) && id == 'hoje'; }
       match /servicos/{id}  { allow read: if true; allow write: if dono(bid); }
       match /barbeiros/{id} { allow read: if true; allow write: if dono(bid); }
 

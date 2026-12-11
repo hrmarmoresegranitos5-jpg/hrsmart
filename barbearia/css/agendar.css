@@ -93,3 +93,21 @@ input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-bg); }
 .hg .horas { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
 .hg .hr { background: var(--bg, #0e0f11); }
 .hg .hr.on { background: var(--gold); }
+/* cartão de cada barbeiro: situação de agora + horários numa linha só */
+.hg-t { margin-bottom: 8px; }
+.hg-l { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; color: var(--tx2, #cfc9bd); }
+.hg-l b { color: var(--tx, #f3efe6); font-weight: 600; }
+.pt { width: 8px; height: 8px; border-radius: 50%; background: var(--tx3, #8a857c); flex: none; }
+.pt.on { background: #e0a43a; box-shadow: 0 0 0 4px rgba(224,164,58,.18); animation: ptPulsa 1.6s ease-in-out infinite; }
+.pt.livre { background: #4fbf83; }
+@keyframes ptPulsa { 50% { box-shadow: 0 0 0 7px rgba(224,164,58,.05); } }
+.hg-d { margin: 10px 0 8px; font-size: 14px; color: var(--tx2, #cfc9bd); }
+.hg-d b { color: var(--gold, #c9a35b); }
+.hg-d.neg { color: #ff8a8a; }
+.hg-hs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.hg-hs::-webkit-scrollbar { display: none; }
+.hg-hs .hr { flex: none; min-width: 72px; height: 42px; scroll-snap-align: start; background: var(--bg, #0e0f11); }
+.hg-hs .hr.on { background: var(--gold); }
+.horas-g { grid-template-columns: minmax(0, 1fr); }
+.hg { min-width: 0; overflow: hidden; }
+.hg-d { line-height: 1.5; overflow-wrap: anywhere; }

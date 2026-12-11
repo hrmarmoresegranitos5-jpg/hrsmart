@@ -1,6 +1,6 @@
-// Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=80 do index.html
-const CACHE = 'barbearia-v80';
-const ARQUIVOS = ['./', './index.html', './agendar.html', './css/app.css?v=80', './css/agendar.css?v=80', './js/app.js?v=80', './js/core.js?v=80', './js/db.js?v=80', './js/seed.js?v=80', './js/agendar.js?v=80', './js/qr.js?v=80', './css/intro.css?v=80', './js/intro.js?v=80', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './img/logo.png'];
+// Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=81 do index.html
+const CACHE = 'barbearia-v81';
+const ARQUIVOS = ['./', './index.html', './agendar.html', './css/app.css?v=81', './css/agendar.css?v=81', './js/app.js?v=81', './js/core.js?v=81', './js/db.js?v=81', './js/seed.js?v=81', './js/agendar.js?v=81', './js/qr.js?v=81', './css/intro.css?v=81', './js/intro.js?v=81', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './img/logo.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
