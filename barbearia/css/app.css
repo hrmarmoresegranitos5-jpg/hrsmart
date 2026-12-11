@@ -1121,3 +1121,10 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .zap-con .zc-l > .ia-l small { white-space: normal; display: block; }
 .ia-diag:empty { display: none; } .ia-diag { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: rgba(255,107,107,.08); border: 1px solid rgba(255,107,107,.3); font-size: 13px; }
 .ia-diag ul { margin: 6px 0 10px; padding-left: 18px; color: var(--tx2); font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+/* cartão do WhatsApp numa linha só: conectado · assistente · IA · desconectar */
+.ia-chip { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--tx2); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.ia-chip.on { border-color: rgba(201,163,91,.55); background: rgba(201,163,91,.12); color: var(--gold); }
+.zap-con .zc-l > .ia-chip { order: 0; }
+.zap-con .zc-l .zc-sw { max-width: 260px; }
+/* respostas prontas: cada uma numa linha só (passa o mouse pra ver inteira), sem cortar no meio */
+.cv-sug > div > .zbt.sug { flex: 0 0 auto; min-width: 0; max-width: 320px; max-height: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.3; padding-top: 7px; padding-bottom: 7px; }
