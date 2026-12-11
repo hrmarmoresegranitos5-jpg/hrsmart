@@ -218,3 +218,5 @@ button:active, .ccard:active, .cm:active, .lc-i:active { transform: scale(.985);
   .lc-i .lc-v { order: 3; flex-basis: 100%; padding-left: 50px; font-size: 14px; color: var(--tx2); }
   .lc-i .chip { margin-left: auto; }
 }
+.rec-cred { background: rgba(108,123,255,.08); border: 1px solid rgba(108,123,255,.3); border-radius: 14px; padding: 14px; margin-bottom: 10px; display: grid; gap: 10px; }
+.rec-cred p { margin: 0; } .rec-ou { margin: 4px 0 8px; }

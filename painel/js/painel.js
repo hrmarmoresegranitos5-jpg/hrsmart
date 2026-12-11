@@ -76,7 +76,18 @@ function pixDe(c) {
   return pixCopiaCola({ chave: p.chave, tipo: p.tipo, nome: p.nome, cidade: p.cidade, valor: v, txid: c.txid || txidDe(cli || {}, c.mes), descricao: `HR Smart ${mesNome(c.mes)}` });
 }
 // Gera a mensalidade do mês pra cada cliente ativo (e as que faltarem desde o início)
+async function corrigirDuplo() {
+  const ops = [];
+  for (const cli of S.clientes) {
+    const pl = cli.plano || {};
+    if (!(+pl.permutaValor > 0 && +pl.valor === +pl.permutaValor)) continue;
+    ops.push({ op: 'set', col: '/hrsm_clientes', id: cli.id, data: { plano: { ...pl, valor: 0 } }, merge: true });
+    S.cobs.filter(c => c.cliente === cli.id && !c.pagoEm && !c.valorPago && +c.valor === +pl.permutaValor).forEach(c => ops.push({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { valor: 0 }, merge: true }));
+  }
+  if (ops.length) await DB.batch(ops);
+}
 async function gerarCobrancas() {
+  await corrigirDuplo().catch(() => {});
   const atual = hoje().slice(0, 7), ops = [];
   for (const cli of S.clientes.filter(x => x.status === 'ativo' && x.plano)) {
     let m = cli.inicio || atual; const lim = mesAdd(atual, diasEntre(hoje(), vencDe(cli, mesAdd(atual, 1))) <= (S.cfg?.diasAviso ?? 5) ? 1 : 0);
@@ -226,7 +237,7 @@ function vCobrancas() {
 
 function vAjustes() {
   const p = S.cfg.pix || {};
-  return `${topo('Ajustes', 'Seus dados de cobrança')}
+  return `${topo('Ajustes', 'Seus dados de cobrança · versão 11')}
   <section class="card form"><h3>${I.pix} Sua chave Pix</h3><p class="mut">Vai em toda cobrança: o cliente paga pelo QR Code ou pelo "copia e cola", já com o valor certo.</p>
     <div class="row2"><label><span>Tipo da chave</span><select id="pxTipo">${[['cpf', 'CPF'], ['cnpj', 'CNPJ'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Chave aleatória']].map(([k, t]) => `<option value="${k}" ${p.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label><span>Chave Pix</span><input id="pxChave" value="${esc(p.chave || '')}" placeholder="Sua chave"></label></div>
@@ -363,6 +374,7 @@ ACT.copiarPix = async el => { const c = S.cobs.find(x => x.id === el.dataset.id)
 ACT.receber = el => {
   const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c) || {}, falta = faltaDin(c);
   sheet(`${shTop('Recebi o pagamento', `${esc(cli.empresa)} · ${mesNome(c.mes, 1)}`)}
+    ${credito(c) ? `<div class="rec-cred"><p>Foi pago com <b>perfume, corte ou outro produto</b> da loja dele? Lance no crédito:</p><button class="btn pri" data-act="usoAdd" data-id="${c.id}">${I.plus}Usei o crédito</button></div><p class="mut rec-ou">ou, se recebeu em dinheiro:</p>` : ''}
     <div class="form"><div class="row2"><label><span>Valor recebido (R$)</span><input id="rVal" type="number" step="0.01" value="${falta.toFixed(2)}"></label><label><span>Data</span><input id="rData" type="date" value="${hoje()}"></label></div>
     <label><span>Forma</span></label><div class="pays">${Object.entries(FORMAS).filter(([k]) => k !== 'permuta').map(([k, t], i) => `<button class="${i === 0 ? 'on' : ''}" data-act="forma" data-f="${k}">${t}</button>`).join('')}</div>
 </div>
