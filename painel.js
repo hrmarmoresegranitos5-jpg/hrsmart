@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signOut, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocFromServer, getDocs, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limit, startAfter, where, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { terminate, clearIndexedDbPersistence, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocFromServer, getDocs, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limit, startAfter, where, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 import { toast, confirmDialog, setBusy, setInline, icon } from './ui.js';
 import { initCodigos, onLogin as codLogin, onLogout as codLogout, renderFormCodes, setFormCodes, getFormCodes, confereRepetidos, abrirImpressao, achaPorCodigo, beep, codigoDesconhecido } from './codigos.js?v=1';
@@ -31,7 +31,7 @@ const NET_FATAL = {
   'permission-denied': 'Sem permissão para salvar. Saia e entre de novo no painel; se continuar, avise o suporte.',
   'unauthenticated': 'Sua sessão expirou. Saia e entre de novo no painel.',
   'not-found': 'Não foi possível acessar o banco da loja. Avise o suporte.',
-  'failed-precondition': 'Feche as outras abas do painel e abra de novo.'
+  'failed-precondition': 'O painel está se consertando sozinho…'
 };
 let netBanner = null, netFails = 0, netRetry = null;
 function showNet(msg) {
@@ -42,6 +42,19 @@ function showNet(msg) {
     document.body.appendChild(netBanner);
   }
   netBanner.textContent = msg;
+}
+/* Cache do celular travado (acontece no iPhone quando o painel fica aberto em mais de um lugar ou numa versão antiga):
+   limpa o cache local e as cópias antigas do painel e abre de novo, sozinho, sem a dona precisar fechar nada. */
+async function consertaCache() {
+  let n = 0; try { n = +sessionStorage.getItem('bc-reparo') || 0; } catch (e) { /* sem acesso */ }
+  if (n >= 2) { showNet('Não consegui conectar. Feche o painel e abra de novo.'); return; }
+  try { sessionStorage.setItem('bc-reparo', n + 1); } catch (e) { /* sem acesso */ }
+  showNet(NET_FATAL['failed-precondition']);
+  try { await terminate(db); } catch (e) { /* já parado */ }
+  try { await clearIndexedDbPersistence(db); } catch (e) { console.warn('cache em uso', e); }
+  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* sem acesso */ }
+  try { const rs = await navigator.serviceWorker?.getRegistrations(); for (const r of rs || []) await r.update(); } catch (e) { /* sem acesso */ }
+  setTimeout(() => location.reload(), 400);
 }
 let pinging = false;
 async function checkNet() {
@@ -55,6 +68,7 @@ async function checkNet() {
     console.warn('Diagnóstico de conexão:', code, e);
     netFails++;
     if (DEBUG_NET) showNet('[debug] ' + code + ' (falhas: ' + netFails + ')');
+    else if (code === 'failed-precondition' && netFails >= 2) consertaCache();
     else if (NET_FATAL[code] && netFails >= 2) showNet(NET_FATAL[code]);
     else if (!NET_FATAL[code]) showNet('');   // lento/sem sinal: silencioso, tenta de novo sozinho
     netRetry = setTimeout(checkNet, Math.min(60000, 8000 * netFails));
