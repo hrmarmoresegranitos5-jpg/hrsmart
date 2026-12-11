@@ -7,7 +7,7 @@
    O leitor de código do notebook funciona como um teclado: digita o número e aperta Enter.
    ============================================================ */
 import { toast, confirmDialog, openSheet, icon } from './ui.js';
-import { imprimeHtml } from './imprimir.js?v=1';
+import { imprimeHtml, cupomHtml } from './imprimir.js?v=2';
 import { escolherCliente, montaParcelas, venc30, imprimeCarne, entradaMercadoria, pecaNova } from './gestao.js?v=1';
 
 let D = null;              // { db, fs, products(), edit(id), C, email() }
@@ -179,7 +179,7 @@ function etiquetaHtml(p, it, preco) {
 }
 function imprimir(p, itens, tam, preco) {
   const a4 = tam === 'a4', [w, h] = TAMANHOS[a4 ? '40x25' : tam], fs = Math.max(6, Math.round(h / 3.6));
-  const css = `@page{size:${a4 ? 'A4' : w + 'mm ' + h + 'mm'};margin:${a4 ? '8mm' : 0}}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;color:#000}
+  const css = `@page{size:${a4 ? 'A4' : w + 'mm ' + h + 'mm'};margin:${a4 ? '8mm' : 0}}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;color:#000;font-weight:700;-webkit-print-color-adjust:exact}
     ${a4 ? `.folha{display:grid;grid-template-columns:repeat(4,${w + 6}mm);gap:2mm 2mm}.et{border:.2mm dashed #bbb}` : '.et{page-break-after:always;break-after:page}'}
     .et{width:${a4 ? w + 6 : w}mm;height:${a4 ? h + 4 : h}mm;padding:1mm 1.6mm;display:flex;flex-direction:column;overflow:hidden}
     .n{font-size:${fs * .8}px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden}
@@ -461,22 +461,19 @@ async function finalizar() {
   } finally { btn.textContent = 'Finalizar venda'; pintaVender(); document.getElementById('vdScan')?.focus(); }
 }
 /* Cupom (não fiscal) e fechamento do caixa na impressora térmica do balcão */
-function janelaImpressao(titulo, corpo) {
-  const mm = (() => { try { return localStorage.getItem('bc-papel') || '58'; } catch (e) { return '80'; } })(), w = mm === '58' ? 48 : 72;
-  const css = `@page{size:${mm}mm auto;margin:0}*{box-sizing:border-box;margin:0;padding:0}body{width:${w}mm;margin:0 auto;padding:3mm 0 6mm;font:${mm === '58' ? 11 : 12}px/1.3 'Courier New',monospace;color:#000}
-    .c{text-align:center}.b{font-weight:700}.g{font-size:15px;font-weight:800}hr{border:0;border-top:1px dashed #000;margin:5px 0}
-    .l{display:flex;justify-content:space-between;gap:6px}.l span:first-child{flex:1;min-width:0}.it{margin:3px 0}.it small{display:block;font-size:11px}`;
-  imprimeHtml(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>${css}</style></head><body>${corpo}<script>onload=()=>setTimeout(()=>print(),200);onafterprint=()=>close()<\/script></body></html>`);
-}
-const cabecalho = () => { const S = { address: document.getElementById('address')?.value || '', whatsapp: document.getElementById('whatsapp')?.value || '' }; return `<div class="c g">${esc(D.C.name || '')}</div><div class="c">${esc(S.address || D.C.defaults?.address || '')}</div>${(S.whatsapp || D.C.defaults?.whatsapp) ? `<div class="c">WhatsApp ${esc(String(S.whatsapp || D.C.defaults.whatsapp).replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3'))}</div>` : ''}<hr>`; };
+function janelaImpressao(titulo, corpo) { imprimeHtml(cupomHtml(esc(titulo), corpo)); }
+const cabecalho = () => { const a = document.getElementById('address')?.value || D.C.defaults?.address || '', w = document.getElementById('whatsapp')?.value || D.C.defaults?.whatsapp || '', ig = (document.getElementById('instagram')?.value || D.C.defaults?.instagram || '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '@').replace(/\/$/, ''), h = document.getElementById('hours')?.value || '';
+  return `<div class="c gg">${esc(String(D.C.name || '').toUpperCase())}</div><div class="c p">${esc(D.C.tagline || '')}</div><hr class="f"><div class="c p">${esc(a)}</div>${w ? `<div class="c">WhatsApp ${esc(String(w).replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3'))}</div>` : ''}${ig ? `<div class="c p">Instagram ${esc(ig)}</div>` : ''}${h ? `<div class="c p">${esc(h)}</div>` : ''}<hr>`; };
 export function imprimeCupom(v) {
-  const dt = new Date(v.em);
-  const itens = (v.itens || []).map(x => `<div class="it"><div>${x.dev ? 'DEVOLVIDA: ' : ''}${esc(x.nome)}${x.label ? ' ' + esc(x.label) : ''}</div><div class="l"><span>${x.qtd} x ${brl(x.preco)}</span><span>${x.dev ? '- ' : ''}${brl(x.preco * x.qtd)}</span></div></div>`).join('');
-  janelaImpressao('Cupom', `${cabecalho()}<div class="c b">CUPOM DE VENDA</div><div class="c">${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · nº ${esc(String(v.id || '').slice(-6).toUpperCase())}</div>${v.cliente ? `<div class="c">Cliente: ${esc(v.cliente)}</div>` : ''}<hr>
-    ${itens}<hr><div class="l"><span>Subtotal</span><span>${brl(v.subtotal)}</span></div>${v.desconto ? `<div class="l"><span>Desconto</span><span>- ${brl(v.desconto)}</span></div>` : ''}<div class="l g"><span>${v.total < 0 ? 'DEVOLVIDO' : 'TOTAL'}</span><span>${brl(Math.abs(v.total))}</span></div>
-    ${v.forma === 'carne' ? `${v.entrada ? `<div class="l"><span>Entrada</span><span>${brl(v.entrada)}</span></div>` : ''}${(v.parcelas || []).map(p => `<div class="l"><span>Parcela ${p.n}/${v.parcelas.length} · ${p.venc.split('-').reverse().join('/')}</span><span>${brl(p.valor)}</span></div>`).join('')}` : ''}
-    <div class="l"><span>${FORMAS[v.forma] || ''}</span><span>${v.recebido ? brl(v.recebido) : ''}</span></div>${v.recebido > v.total ? `<div class="l b"><span>Troco</span><span>${brl(v.recebido - v.total)}</span></div>` : ''}
-    <hr><div class="c">${esc(D.C.thanks || 'Obrigado pela preferência!')}</div><div class="c">Trocas em até 7 dias com este cupom.</div><div class="c" style="font-size:10px;margin-top:4px">Não é documento fiscal</div>`);
+  const dt = new Date(v.em), pecas = (v.itens || []).reduce((a, x) => a + (x.dev ? 0 : +x.qtd || 0), 0);
+  const itens = (v.itens || []).map(x => `<div class="it"><div class="n">${x.dev ? '↩ DEVOLVIDA: ' : ''}${esc(x.nome)}${x.label ? ' · ' + esc(x.label) : ''}</div>${x.code ? `<div class="p">Cód ${esc(x.code)}</div>` : ''}<div class="d"><span>${x.qtd} x ${brl(x.preco)}</span><span>${x.dev ? '-' : ''}${brl(x.preco * x.qtd)}</span></div></div>`).join('');
+  const lojaUrl = (D.C.urls && D.C.urls.loja || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+  janelaImpressao('Cupom', `${cabecalho()}<div class="c inv g">CUPOM DE VENDA</div><div class="l"><span>Nº ${esc(String(v.id || '').slice(-6).toUpperCase())}</span><span>${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></div>${v.cliente ? `<div>Cliente: ${esc(v.cliente)}</div>` : ''}<hr>
+    ${itens}<hr><div class="l"><span>Peças</span><span>${pecas}</span></div><div class="l"><span>Subtotal</span><span>${brl(v.subtotal)}</span></div>${v.desconto ? `<div class="l"><span>Desconto</span><span>- ${brl(v.desconto)}</span></div>` : ''}
+    <hr class="f"><div class="l gg"><span>${v.total < 0 ? 'DEVOLVIDO' : 'TOTAL'}</span><span>${brl(Math.abs(v.total))}</span></div><hr class="f">
+    ${v.forma === 'carne' ? `<div class="b">Pagamento: Carnê</div>${v.entrada ? `<div class="l"><span>Entrada</span><span>${brl(v.entrada)}</span></div>` : ''}${(v.parcelas || []).map(p => `<div class="l"><span>${p.n}/${v.parcelas.length} vence ${p.venc.split('-').reverse().join('/')}</span><span>${brl(p.valor)}</span></div>`).join('')}` : `<div class="l"><span>Pagamento</span><span>${FORMAS[v.forma] || ''}</span></div>`}
+    ${v.recebido ? `<div class="l"><span>Recebido</span><span>${brl(v.recebido)}</span></div>` : ''}${v.recebido > v.total ? `<div class="l g"><span>Troco</span><span>${brl(v.recebido - v.total)}</span></div>` : ''}
+    <hr><div class="c b">${esc(D.C.thanks || 'Obrigado pela preferência!')}</div><div class="c p">Troca em até 7 dias com este cupom e a etiqueta na peça.</div>${lojaUrl ? `<div class="c p">Veja a coleção: ${esc(lojaUrl)}</div>` : ''}<div class="c p" style="margin-top:4px">Não é documento fiscal</div>`);
 }
 function fechamento() {
   const ok = V.vendas.filter(v => v.status !== 'cancelada'), canc = V.vendas.filter(v => v.status === 'cancelada');

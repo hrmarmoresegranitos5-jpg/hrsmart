@@ -6,7 +6,7 @@
    • Entrada de mercadoria (compras): bipa e soma no estoque
    ============================================================ */
 import { toast, confirmDialog, openSheet, icon } from './ui.js';
-import { imprimeHtml } from './imprimir.js?v=1';
+import { imprimeHtml, cupomHtml } from './imprimir.js?v=2';
 
 let D = null;
 const G = { clientes: [], carnes: [], mov: [], vendasDia: [], dia: '', unsubs: [], mes: null };
@@ -357,12 +357,7 @@ export function pecaNova(code, cb) {
 /* Janela de impressão (mesmo formato do cupom)                        */
 /* ---------------------------------------------------------------- */
 function cab() { const a = document.getElementById('address')?.value || D.C.defaults?.address || '', w = document.getElementById('whatsapp')?.value || D.C.defaults?.whatsapp || ''; return `<div class="c g">${esc(D.C.name || '')}</div><div class="c">${esc(a)}</div>${w ? `<div class="c">WhatsApp ${esc(telFmt(w))}</div>` : ''}<hr>`; }
-function janela(titulo, corpo) {
-  let mm = '80'; try { mm = localStorage.getItem('bc-papel') || '58'; } catch (e) { /* */ }
-  const w = mm === '58' ? 48 : 72;
-  const css = `@page{size:${mm}mm auto;margin:0}*{box-sizing:border-box;margin:0;padding:0}body{width:${w}mm;margin:0 auto;padding:3mm 0 6mm;font:${mm === '58' ? 11 : 12}px/1.3 'Courier New',monospace;color:#000}.c{text-align:center}.b{font-weight:700}.g{font-size:15px;font-weight:800}hr{border:0;border-top:1px dashed #000;margin:5px 0}.l{display:flex;justify-content:space-between;gap:6px}.l span:first-child{flex:1;min-width:0}`;
-  imprimeHtml(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>${css}</style></head><body>${corpo}<script>onload=()=>setTimeout(()=>print(),200);onafterprint=()=>close()<\/script></body></html>`);
-}
+function janela(titulo, corpo) { imprimeHtml(cupomHtml(esc(titulo), corpo)); }
 
 /* ---------------------------------------------------------------- */
 export function initGestao(deps) {
