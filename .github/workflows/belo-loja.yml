@@ -1,0 +1,54 @@
+# Site da loja Belo Cavalheiro (belo-loja.pages.dev)
+#  - "baixar": copia os arquivos que estão no ar pra este ramo (uma vez, pra ter o código-fonte)
+#  - a cada mudança neste ramo: publica na Cloudflare Pages
+name: Site Belo Cavalheiro
+on:
+  push:
+    branches: [belo-loja-fonte]
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: baixar ou publicar
+        default: publicar
+permissions:
+  contents: write
+jobs:
+  baixar:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.acao == 'baixar'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copiar o site que está no ar
+        run: |
+          set -e
+          B=https://belo-loja.pages.dev
+          mkdir -p site && cd site
+          baixa() { local f="$1"; [ -z "$f" ] && return; [ -f "$f" ] && return; mkdir -p "$(dirname "$f")"; curl -sfL "$B/$f" -o "$f" && echo "ok $f" || { rm -f "$f"; echo "sem $f"; }; }
+          baixa index.html
+          for volta in 1 2 3 4; do
+            for arq in $(ls -1 *.html *.js *.css *.json *.webmanifest 2>/dev/null; find . -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.json' | sed 's|^\./||'); do
+              grep -oE "(src|href)=[\"'][^\"'#?]+|import[^'\"]*['\"][^'\"?]+|url\(['\"]?[^)'\"?]+|['\"]\./[^'\"?]+['\"]|['\"][A-Za-z0-9_/-]+\.(js|css|png|jpg|jpeg|webp|svg|ico|json|mp3|mp4|woff2?|webmanifest)['\"]" "$arq" 2>/dev/null \
+                | sed -E "s/^(src|href)=['\"]//; s/^import[^'\"]*['\"]//; s/^url\(['\"]?//; s/^['\"]//; s/['\"]$//; s|^\./||" \
+                | grep -vE '^(https?:|//|data:|mailto:|tel:|#|/$)' | sed 's|^/||' | sort -u | while read f; do baixa "$f"; done
+            done
+          done
+          find . -type f | sort
+      - name: Guardar neste ramo
+        run: |
+          rsync -a site/ ./ && rm -rf site
+          git config user.name "HR Smart" && git config user.email "bot@hrsmart"
+          git add -A && git commit -m "Cópia do site belo-loja.pages.dev que estava no ar" && git push
+  publicar:
+    if: github.event_name == 'push' || github.event.inputs.acao == 'publicar'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir que o site está completo
+        run: test -f index.html
+      - name: Publicar na Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN_GILIARD }}
+          CLOUDFLARE_ACCOUNT_ID: 41a5fbfd2f683328199958e5745033b7
+        run: |
+          mkdir -p ../site && rsync -a --exclude '.git' --exclude '.github' ./ ../site/
+          npx --yes wrangler@3 pages deploy ../site --project-name belo-loja --branch main --commit-dirty=true
