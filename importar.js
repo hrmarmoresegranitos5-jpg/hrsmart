@@ -13,20 +13,29 @@ export async function initImportar(deps) {
   let feito = null;
   try { const s = await D.fs.getDoc(D.fs.doc(D.db, 'settings', 'importacoes')); feito = s.exists() ? s.data()[dados.id] : null; } catch (e) { /* segue */ }
   if (feito) return;
+  try { await jaExistem(); } catch (e) { console.warn('importar', e); return; }
   mostraCartao();
 }
 
-function jaExistem() {
-  const tem = new Set(); D.products().forEach(p => (p.codes || []).forEach(c => tem.add(String(c))));
-  return tem;
+/* Confere no banco TODAS as peças (o painel só carrega as 40 primeiras): nada que já existe é regravado */
+let TEM = null;
+async function jaExistem() {
+  if (TEM) return TEM;
+  const tem = new Set(), sem0 = c => String(c).replace(/^0+(?=\d)/, '');
+  D.products().forEach(p => (p.codes || []).forEach(c => tem.add(sem0(c))));
+  const s = await D.fs.getDocs(D.fs.collection(D.db, 'products'));
+  s.docs.forEach(d => { tem.add('id:' + d.id); (d.data().codes || []).forEach(c => tem.add(sem0(c))); });
+  return (TEM = tem);
 }
 function mostraCartao() {
   const alvo = document.getElementById('tab-produtos'); if (!alvo || document.getElementById('impCard')) return;
-  const tem = jaExistem(), novos = dados.itens.filter(i => !tem.has(i.code));
+  const tem = TEM, novos = dados.itens.filter(i => !tem.has(String(i.code).replace(/^0+(?=\d)/, '')) && !tem.has('id:smb-' + i.code));
   const porCat = {}; novos.forEach(i => { porCat[i.categoria] = (porCat[i.categoria] || 0) + 1; });
   const semPreco = novos.filter(i => !(i.preco > 0)).length, unidades = novos.reduce((a, i) => a + (i.estoque || 0), 0);
   const c = document.createElement('section'); c.id = 'impCard'; c.className = 'imp-card';
-  c.innerHTML = `<div class="imp-h">${icon('tag', 22)}<div><b>Trazer as peças do SMB Store</b><small>${novos.length} peças · ${unidades} unidades em estoque · com o código da etiqueta de cada uma</small></div></div>
+  if (!novos.length) return;
+  const esgot = novos.filter(i => !(i.estoque > 0)).length;
+  c.innerHTML = `<div class="imp-h">${icon('tag', 22)}<div><b>Trazer as peças do SMB Store</b><small>${novos.length} peças · ${unidades} unidades em estoque${esgot ? ` · ${esgot} sem estoque agora (aparecem como esgotadas)` : ''} · com o código e o preço do SMB</small></div></div>
     <div class="imp-cats">${Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span>${esc(k)} <b>${n}</b></span>`).join('')}</div>
     ${semPreco ? `<p class="hint">${semPreco} peça(s) sem preço no SMB: entram com preço zerado pra você conferir.</p>` : ''}
     <details class="imp-lista"><summary>Ver a lista</summary><div>${novos.map(i => `<div><code>${esc(i.code)}</code><span>${esc(i.nome)}</span><small>${esc(i.categoria)}</small><b>${i.preco > 0 ? brl(i.preco) : '—'}</b><em>${i.estoque}</em></div>`).join('')}</div></details>

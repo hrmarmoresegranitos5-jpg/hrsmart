@@ -940,7 +940,7 @@ onAuthStateChanged(auth, async user => {
   }
   if (ok) {
     showSettings(true);
-    try { await loadSettings(); unsubs = [watchProducts(), watchOrders()]; codLogin(); gestaoLogin(); setTimeout(() => initImportar({ db, fs: { getDoc, doc, collection, setDoc, writeBatch }, products: () => productsCache }).catch(e => console.warn('importar', e)), 2500); showDraftBanner(); loadNiver().catch(e => console.error(e)); }
+    try { await loadSettings(); unsubs = [watchProducts(), watchOrders()]; codLogin(); gestaoLogin(); setTimeout(() => initImportar({ db, fs: { getDoc, getDocs, doc, collection, setDoc, writeBatch }, products: () => productsCache }).catch(e => console.warn('importar', e)), 2500); showDraftBanner(); loadNiver().catch(e => console.error(e)); }
     catch (e) { console.error(e); toast('Não foi possível carregar os dados.', { type: 'error' }); }
   } else {
     showSettings(false);
