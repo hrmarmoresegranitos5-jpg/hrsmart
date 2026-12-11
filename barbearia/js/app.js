@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=40';
+import { DB, CONFIGURADO } from './db.js?v=41';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=40';
-import { qrSvg } from './qr.js?v=40';
+} from './core.js?v=41';
+import { qrSvg } from './qr.js?v=41';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -47,7 +47,7 @@ const ICO = {
 // ======================================================= ESTADO
 const S = {
   bar: null, acesso: null, barbeiros: [], servicos: [], clientes: [], produtos: [], acessos: [],
-  ags: [], vendas: [], despesas: [], fila: [], ausencias: [], folha: [], conversas: null, janela: null,
+  ags: [], vendas: [], despesas: [], retiradas: [], fila: [], ausencias: [], folha: [], conversas: null, janela: null,
   view: 'agenda', dia: hoje(), filtroB: 'todos', caixaDia: hoje(), relMes: hoje().slice(0, 7),
   cliTab: 'todos', cliBusca: '', prontos: new Set(), vistosOnline: null,
 };
@@ -62,6 +62,7 @@ const atendente = () => S.acesso?.papel === 'atendente' || travado();
 const nomeAtend = () => S.acessos?.find?.(a => a.papel === 'atendente')?.nome || S.bar?.atendente || 'o atendente';
 const atendCurto = () => curto(nomeAtend()).split(' ')[0];
 const podeCaixa = () => dono() || atendente();
+const podeCaixaPapel = () => ['dono', 'atendente'].includes(S.acesso?.papel);
 const ehBarbeiro = () => S.acesso?.papel === 'barbeiro' && !!S.acesso?.barbeiroId;
 const meuBarbeiro = () => travado() ? null : S.acesso?.barbeiroId;
 const barb = id => S.barbeiros.find(b => b.id === id) || { nome: '—', cor: '#777', comissao: 0 };
@@ -99,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=40'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=41'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -261,20 +262,21 @@ function iniciarApp() {
   window.addEventListener('resize', debounce(() => S.view === 'agenda' && render(), 200));
   setInterval(() => { if (((S.view === 'agenda' && S.dia === hoje()) || S.view === 'balcao' || S.view === 'meu') && !sheetAberto()) render(); }, 30000);
 }
-const NECESSARIOS = ['bar', 'barbeiros', 'servicos', 'clientes', 'produtos', 'ags', 'vendas', 'despesas', 'fila', 'ausencias'];
+const NECESSARIOS = ['bar', 'barbeiros', 'servicos', 'clientes', 'produtos', 'ags', 'vendas', 'despesas', 'retiradas', 'fila', 'ausencias'];
 function pronto(k) { S.prontos.add(k); if (NECESSARIOS.every(x => S.prontos.has(x))) render(); }
 function debounce(f, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; }
 
 function garantirJanela(d) {
   if (S.janela && d >= addDays(S.janela[0], 7) && d <= addDays(S.janela[1], -7)) return;
   const de = addDays(d, -40), ate = addDays(d, 60); S.janela = [de, ate];
-  ['ags', 'vendas', 'despesas', 'fila', 'ausencias'].forEach(k => unsubs[k]?.());
+  ['ags', 'vendas', 'despesas', 'retiradas', 'fila', 'ausencias'].forEach(k => unsubs[k]?.());
   const f = { campo: 'data', de, ate };
   unsubs.ags = DB.listen('agendamentos', arr => { avisarOnline(arr); dispararAvisos('ag', arr); S.ags = arr; pronto('ags'); }, f);
   unsubs.vendas = DB.listen('vendas', arr => { S.vendas = arr; pronto('vendas'); }, f);
   if (S.acesso?.papel === 'dono') unsubs.despesas = DB.listen('despesas', arr => { S.despesas = arr; pronto('despesas'); }, f);
   else pronto('despesas'); // só o administrador vê despesas
   unsubs.fila = DB.listen('fila', arr => { dispararAvisos('fl', arr); S.fila = arr; pronto('fila'); }, f);
+  if (podeCaixaPapel()) unsubs.retiradas = DB.listen('retiradas', arr => { S.retiradas = arr; pronto('retiradas'); }, f); else pronto('retiradas');
   unsubs.ausencias = DB.listen('ausencias', arr => { avisarPedidos(S._ausVistas ? S.ausencias : null, arr); S._ausVistas = 1; S.ausencias = arr; pronto('ausencias'); }, f);
 }
 
@@ -763,7 +765,8 @@ function movCaixa(d) {
   const at = S.ags.filter(a => a.status === 'concluido' && a.pagamento && diaPago(a) === d).map(a => ({ tipo: 'at', hora: a.hora, nome: a.clienteNome, det: (a.servicos || []).map(s => s.nome).join(' + ') + ((a.pagamento.produtos || []).length ? ' + produtos' : ''), forma: a.pagamento.forma, valor: a.pagamento.total, id: a.id, barbeiroId: a.barbeiroId, comissao: a.pagamento.comissao || 0, prodTot: (a.pagamento.produtos || []).reduce((s, p) => s + p.preco * p.qtd, 0) }));
   const vd = S.vendas.filter(v => v.data === d).map(v => ({ tipo: 'vd', hora: v.hora || '', nome: 'Venda de produto', det: (v.itens || []).map(i => `${i.qtd}× ${i.nome}`).join(', '), forma: v.forma, valor: v.total, id: v.id, prodTot: v.total }));
   const dp = S.despesas.filter(x => x.data === d).map(x => ({ tipo: 'dp', hora: '', nome: x.desc, det: x.categoria, forma: x.forma || '', valor: -x.valor, id: x.id }));
-  return [...at, ...vd, ...dp].sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
+  const rt = S.retiradas.filter(x => x.data === d).map(x => ({ tipo: 'rt', hora: x.hora || '', nome: `Retirada · ${prim(x.para || donoNome())}`, det: `pró-labore · lançado por ${prim(x.porNome || '')}`, forma: x.forma || '', valor: -x.valor, id: x.id }));
+  return [...at, ...vd, ...dp, ...rt].sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
 }
 function vCaixa() {
   if (S.cxModo === 'mes') return vCaixaMes();
@@ -785,10 +788,11 @@ function vCaixa() {
   <div class="row-btns">
     <button class="btn" data-act="venda">${ICO.box}Vender perfume / bebida / produto</button>
     ${dono() ? `<button class="btn" data-act="despesa">${ICO.minus}Lançar despesa</button>` : ''}
+    ${podeCaixa() ? `<button class="btn" data-act="retirada">${ICO.out}${esc(prim(donoNome()))} retirou dinheiro</button>` : ''}
     <button class="btn ghost" data-act="enviarFech">${ICO.wa}Fechamento</button>
   </div>
   <h3 class="sec">Movimentos</h3>
-  <div class="movs">${mv.length ? mv.map(m => `<button class="mov ${m.tipo}" data-act="${m.tipo === 'at' ? 'abrirAg' : m.tipo === 'vd' ? 'apagarVenda' : 'apagarDespesa'}" data-id="${m.id}">
+  <div class="movs">${mv.length ? mv.map(m => `<button class="mov ${m.tipo}" data-act="${m.tipo === 'at' ? 'abrirAg' : m.tipo === 'vd' ? 'apagarVenda' : m.tipo === 'rt' ? 'apagarRetirada' : 'apagarDespesa'}" data-id="${m.id}">
       <span class="mov-h">${m.hora || '—'}</span><span class="mov-n"><b>${esc(m.nome)}</b><small>${esc(m.det || '')}${m.forma ? ' · ' + FORMA_NOME(m.forma) : ''}</small></span><b class="mov-v">${m.valor < 0 ? '−' + brl(-m.valor) : brl(m.valor)}</b></button>`).join('')
     : `<div class="vazio">${ICO.caixa}<b>Sem movimento neste dia</b><span>Ao finalizar um atendimento na agenda, ele entra aqui.</span></div>`}</div>`;
 }
@@ -1083,21 +1087,24 @@ ACT.apagarVenda = async el => {
 const CATS = ['Aluguel', 'Energia', 'Água', 'Internet', 'Produtos', 'Comissão / vale', 'Manutenção', 'Pró-labore', 'Outros'];
 // ======================================================= PRÓ-LABORE E CUSTOS (divisão do dinheiro do mês)
 // Fica na folha (só o dono lê). Pró-labore = salário fixo do dono; custos fixos = contas que vêm todo mês.
-const PLANO_PADRAO = { prolabore: 0, diaPro: 5, fixos: [{ id: 'f1', nome: 'Aluguel', valor: 0, dia: 5 }, { id: 'f2', nome: 'Energia', valor: 0, dia: 10 }, { id: 'f3', nome: 'Água', valor: 0, dia: 15 }, { id: 'f4', nome: 'Internet', valor: 0, dia: 10 }] };
+const PRO_PCT = 50; // padrão: metade do lucro do mês pro dono, metade fica na barbearia (reserva e investimento)
+const PLANO_PADRAO = { modo: 'pct', pct: PRO_PCT, prolabore: 0, diaPro: 5, fixos: [{ id: 'f1', nome: 'Aluguel', valor: 0, dia: 5 }, { id: 'f2', nome: 'Energia', valor: 0, dia: 10 }, { id: 'f3', nome: 'Água', valor: 0, dia: 15 }, { id: 'f4', nome: 'Internet', valor: 0, dia: 10 }] };
 const plano = () => S.folha.find(x => x.id === 'plano') || PLANO_PADRAO;
 const ehPro = d => d.categoria === 'Pró-labore';
 const fixoDe = (d, fx) => fx.find(f => d.fixoId === f.id || (!d.fixoId && (d.categoria === f.nome || (d.desc || '').toLowerCase().startsWith(f.nome.toLowerCase()))));
 // divide o mês: o que entrou, equipe, fixos, variáveis, pró-labore e o que sobra pra barbearia
-function divisao({ fat, totEq, custoProd, despesas, mes }) {
-  const pl = plano(), fx = (pl.fixos || []).filter(f => f.nome);
-  const pro = despesas.filter(ehPro), proPago = pro.reduce((t, d) => t + (+d.valor || 0), 0);
+function divisao({ fat, totEq, custoProd, despesas, retiradas = [], mes }) {
+  const pl = { ...PLANO_PADRAO, ...plano() }, fx = (pl.fixos || []).filter(f => f.nome);
+  const pro = despesas.filter(ehPro), proPago = pro.reduce((t, d) => t + (+d.valor || 0), 0) + retiradas.reduce((t, r) => t + (+r.valor || 0), 0);
   const fixos = fx.map(f => { const ds = despesas.filter(d => !ehPro(d) && fixoDe(d, fx) === f), pago = ds.reduce((t, d) => t + (+d.valor || 0), 0); return { ...f, pago, prev: Math.max(+f.valor || 0, pago) }; });
   const fixosPrev = fixos.reduce((t, f) => t + f.prev, 0), fixosPago = fixos.reduce((t, f) => t + f.pago, 0);
   const varDesp = despesas.filter(d => !ehPro(d) && !fixoDe(d, fx)), variaveis = varDesp.reduce((t, d) => t + (+d.valor || 0), 0) + custoProd;
-  const prolabore = +pl.prolabore || 0, proPrev = Math.max(prolabore, proPago);
   const livre = fat - totEq; // o que é da barbearia depois de pagar a equipe
+  const base = livre - fixosPrev - variaveis; // lucro do mês antes do pró-labore
+  const pct = pl.modo === 'fixo' ? 0 : (+pl.pct || PRO_PCT);
+  const prolabore = pl.modo === 'fixo' ? (+pl.prolabore || 0) : Math.max(0, Math.floor(base * pct / 100 * 100) / 100), proPrev = Math.max(prolabore, proPago);
   const sobra = livre - fixosPrev - variaveis - proPrev;
-  return { pl, fixos, fixosPrev, fixosPago, variaveis, varDesp, custoProd, prolabore, proPago, proPrev, livre, sobra, fat, totEq, mes };
+  return { pl, pct, base, fixos, fixosPrev, fixosPago, variaveis, varDesp, custoProd, prolabore, proPago, proPrev, livre, sobra, fat, totEq, mes, disp: Math.max(0, prolabore - proPago) };
 }
 function cardDivisao(D) {
   const tot = Math.max(1, D.fat), pc = v => Math.max(0, v / tot * 100);
@@ -1105,7 +1112,7 @@ function cardDivisao(D) {
   const atual = D.mes === hoje().slice(0, 7), diaM = +hoje().slice(8);
   const faltaTxt = atual ? 'Falta entrar pra cobrir tudo' : 'Faltou pra fechar o mês';
   const proOk = D.livre - D.fixosPrev - D.variaveis >= D.prolabore;
-  const semPlano = !S.folha.find(x => x.id === 'plano');
+  const semPlano = false;
   return `<div class="card div-c"><div class="div-h"><h3>${ICO.cash} Divisão do dinheiro do mês</h3><button class="btn sm ghost" data-act="cfgPlano">${ICO.edit}Ajustar</button></div>
     ${semPlano ? `<div class="div-av">Defina o <b>pró-labore</b> (seu salário fixo) e as <b>contas fixas</b> do mês. Assim o sistema separa o dinheiro de cada coisa e mostra o que sobra de verdade pra barbearia.<button class="btn sm primary" data-act="cfgPlano">Definir agora</button></div>` : ''}
     <div class="div-bar">${partes.map(([k, n, v]) => v > 0 ? `<i class="d-${k}${k === 'sb' && D.sobra < 0 ? ' neg' : ''}" style="width:${pc(v)}%" title="${esc(n)}: ${brl(v)}"></i>` : '').join('')}</div>
@@ -1114,17 +1121,20 @@ function cardDivisao(D) {
       <div class="dre neg"><span><i class="dq d-eq"></i>Equipe (comissões e salários)</span><b>−${brl(D.totEq)}</b></div>
       <div class="dre neg"><span><i class="dq d-fx"></i>Custos fixos<small>${D.fixosPago >= D.fixosPrev - .01 ? ' · tudo pago' : ` · pago ${brl(D.fixosPago)}, falta ${brl(D.fixosPrev - D.fixosPago)}`}</small></span><b>−${brl(D.fixosPrev)}</b></div>
       <div class="dre neg"><span><i class="dq d-vr"></i>Custos variáveis<small> · material, produtos e outras despesas</small></span><b>−${brl(D.variaveis)}</b></div>
-      <div class="dre neg"><span><i class="dq d-pl"></i>Pró-labore do dono<small>${D.prolabore ? (D.proPago >= D.prolabore - .01 ? ' · já retirado' : D.proPago ? ` · retirado ${brl(D.proPago)}` : ` · retirar dia ${D.pl.diaPro || 5}`) : ' · não definido'}</small></span><b>−${brl(D.proPrev)}</b></div>
+      <div class="dre neg"><span><i class="dq d-pl"></i>Pró-labore do dono${D.pct ? ` · ${D.pct}% do lucro` : ''}<small>${D.proPago ? ` · já retirou ${brl(D.proPago)}` : ''}${D.disp > 0 ? ` · pode retirar ${brl(D.disp)}` : D.proPago > D.prolabore + .01 ? ` · passou ${brl(D.proPago - D.prolabore)}` : ''}</small></span><b>−${brl(D.proPrev)}</b></div>
       <div class="dre tot"><span><i class="dq d-sb"></i>${D.sobra >= 0 ? 'Fica na barbearia (reserva)' : faltaTxt}</span><b class="${D.sobra >= 0 ? 'ok' : 'neg'}">${brl(D.sobra)}</b></div>
     </div>
-    ${D.prolabore ? `<div class="div-st ${proOk ? 'ok' : 'neg'}">${proOk ? ICO.check : ICO.clock}<span>${proOk ? `O mês já cobre as contas e o seu pró-labore de <b>${brl(D.prolabore)}</b>.` : `Ainda faltam <b>${brl(D.prolabore - (D.livre - D.fixosPrev - D.variaveis))}</b> pra cobrir as contas e o pró-labore${atual ? ` · faltam ${new Date(+D.mes.slice(0, 4), +D.mes.slice(5), 0).getDate() - diaM} dias pro mês fechar` : ''}.`}</span></div>` : ''}
+    ${D.pct ? (D.base > 0
+      ? `<div class="div-st ${D.proPago <= D.prolabore + .01 ? 'ok' : 'neg'}">${D.proPago <= D.prolabore + .01 ? ICO.check : ICO.clock}<span>${D.proPago <= D.prolabore + .01 ? `O lucro ${atual ? 'até agora' : 'do mês'} é <b>${brl(D.base)}</b>: ${D.pct}% é seu (<b>${brl(D.prolabore)}</b>) e ${100 - D.pct}% fica na barbearia.${D.disp > 0 ? ` Ainda pode retirar <b>${brl(D.disp)}</b>.` : ''}` : `As retiradas passaram <b>${brl(D.proPago - D.prolabore)}</b> dos ${D.pct}% do lucro. Segure as próximas até o caixa recuperar.`}</span></div>`
+      : `<div class="div-st neg">${ICO.clock}<span>${atual ? `Por enquanto o mês ainda não cobriu a equipe e as contas: o pró-labore libera quando der lucro. Faltam ${new Date(+D.mes.slice(0, 4), +D.mes.slice(5), 0).getDate() - diaM} dias pro mês fechar.` : 'O mês não deu lucro depois das contas: não sobrou pró-labore.'}${D.proPago ? ` Já foram retirados ${brl(D.proPago)}.` : ''}</span></div>`)
+    : D.prolabore ? `<div class="div-st ${proOk ? 'ok' : 'neg'}">${proOk ? ICO.check : ICO.clock}<span>${proOk ? `O mês já cobre as contas e o seu pró-labore de <b>${brl(D.prolabore)}</b>.` : `Ainda faltam <b>${brl(D.prolabore - D.base)}</b> pra cobrir as contas e o pró-labore${atual ? ` · faltam ${new Date(+D.mes.slice(0, 4), +D.mes.slice(5), 0).getDate() - diaM} dias pro mês fechar` : ''}.`}</span></div>` : ''}
     <h4 class="sub">Contas fixas do mês</h4>
     ${D.fixos.length ? D.fixos.map(f => `<div class="dre fx-i"><span>${f.pago >= (+f.valor || 0) - .01 && f.pago ? `<i class="fx-ok">${ICO.check}</i>` : '<i class="fx-ab"></i>'}${esc(f.nome)}<small> · dia ${f.dia || '—'}</small></span><b>${brl(f.prev)}</b>${f.pago >= (+f.valor || 0) - .01 && f.pago ? '' : atual || D.mes < hoje().slice(0, 7) ? `<button class="btn sm" data-act="pagarFixo" data-id="${f.id}" data-mes="${D.mes}">Paguei</button>` : ''}</div>`).join('') : '<p class="muted">Nenhuma conta fixa cadastrada.</p>'}
-    ${D.prolabore && D.proPago < D.prolabore - .01 && D.mes <= hoje().slice(0, 7) ? `<button class="btn full div-pro" data-act="retirarPro" data-mes="${D.mes}">${ICO.cash}Retirar meu pró-labore (${brl(D.prolabore - D.proPago)})</button>` : ''}
+    ${D.mes <= hoje().slice(0, 7) ? `<button class="btn full div-pro" data-act="retirada" data-mes="${D.mes}" data-v="${D.disp}">${ICO.cash}${D.disp > 0 ? `Registrar retirada (pode até ${brl(D.disp)})` : 'Registrar retirada'}</button>` : ''}
   </div>`;
 }
 ACT.cfgPlano = () => {
-  const pl = JSON.parse(JSON.stringify(plano())); S._pl = pl;
+  const pl = JSON.parse(JSON.stringify({ ...PLANO_PADRAO, ...plano() })); S._pl = pl;
   pintaPlano();
 };
 // sugestão de pró-labore pelo que sobrou nos últimos meses fechados (guarda 30% de reserva)
@@ -1141,9 +1151,12 @@ function pintaPlano() {
   const pl = S._pl;
   sheet(`${sh('Pró-labore e custos fixos', 'Separa o dinheiro do mês: suas contas, o seu salário e o que fica na barbearia')}
     <div class="frm">
-      <div class="fld2"><label class="fld"><span>Pró-labore do dono (por mês)</span><input id="plPro" inputmode="decimal" value="${pl.prolabore ? String(pl.prolabore).replace('.', ',') : ''}" placeholder="Ex.: 2.500,00"></label>
-      <label class="fld"><span>Retirar todo dia</span><input id="plDia" type="number" min="1" max="31" value="${pl.diaPro || 5}"></label></div>
-      ${sugestaoPro()}
+      <div class="fld"><span>Como calcular o pró-labore</span><div class="chips"><button class="chip ${pl.modo !== 'fixo' ? 'on' : ''}" data-act="plModo" data-m="pct">% do lucro (recomendado)</button><button class="chip ${pl.modo === 'fixo' ? 'on' : ''}" data-act="plModo" data-m="fixo">Valor fixo</button></div></div>
+      ${pl.modo !== 'fixo' ? `<label class="fld"><span>Porcentagem do lucro pro dono</span><div class="pl-pct"><input id="plPct" type="number" min="10" max="90" step="5" value="${pl.pct || PRO_PCT}"><b>%</b></div></label>
+      <div class="div-av"><span><b>Por que ${PRO_PCT}%?</b> O pró-labore sai do lucro: o que sobra depois da equipe, das contas fixas e dos gastos. Com metade pro dono e metade na barbearia, o salário acompanha o movimento (mês fraco, retirada menor; mês bom, retirada maior) e nunca tira o dinheiro das contas. A outra metade vira reserva pra meses fracos, reforma e investimento.</span></div>
+      <input id="plPro" type="hidden" value="${pl.prolabore || ''}">`
+      : `<label class="fld"><span>Pró-labore do dono (por mês)</span><input id="plPro" inputmode="decimal" value="${pl.prolabore ? String(pl.prolabore).replace('.', ',') : ''}" placeholder="Ex.: 2.500,00"></label>${sugestaoPro()}`}
+      <label class="fld"><span>Dia de costume pra retirar</span><input id="plDia" type="number" min="1" max="31" value="${pl.diaPro || 5}"></label>
       <p class="muted sm-t">Pró-labore é o seu salário de dono: um valor fixo que você tira todo mês, igual a um funcionário. O resto fica na barbearia pra reserva, reforma e meses fracos. Assim o caixa da barbearia não se mistura com o seu dinheiro.</p>
       <h4 class="sub">Contas fixas (vêm todo mês)</h4>
       <div class="pl-fx">${(pl.fixos || []).map((f, i) => `<div class="pl-r"><input data-in="plFx" data-i="${i}" data-f="nome" value="${esc(f.nome)}" placeholder="Conta"><input data-in="plFx" data-i="${i}" data-f="valor" inputmode="decimal" value="${f.valor ? String(f.valor).replace('.', ',') : ''}" placeholder="R$"><input data-in="plFx" data-i="${i}" data-f="dia" type="number" min="1" max="31" value="${f.dia || ''}" placeholder="Dia"><button class="ib red" data-act="plTira" data-i="${i}" aria-label="Tirar">${ICO.trash}</button></div>`).join('')}</div>
@@ -1152,11 +1165,14 @@ function pintaPlano() {
     </div>
     <div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarPlano">${ICO.check}Salvar</button></div>`);
 }
+const lerPl = () => { S._pl.prolabore = num($('#plPro')?.value); S._pl.diaPro = +$('#plDia')?.value || 5; if ($('#plPct')) S._pl.pct = Math.min(90, Math.max(10, +$('#plPct').value || PRO_PCT)); };
+ACT.plModo = el => { lerPl(); S._pl.modo = el.dataset.m; pintaPlano(); };
 IN.plFx = el => { const f = S._pl.fixos[+el.dataset.i], k = el.dataset.f; f[k] = k === 'nome' ? el.value : k === 'dia' ? +el.value || 0 : num(el.value); };
-ACT.plMais = () => { S._pl.prolabore = num($('#plPro').value); S._pl.diaPro = +$('#plDia').value || 5; S._pl.fixos.push({ id: 'f' + Date.now().toString(36), nome: '', valor: 0, dia: 10 }); pintaPlano(); setTimeout(() => { const l = $$('[data-f=nome]'); l[l.length - 1]?.focus(); }, 60); };
-ACT.plTira = el => { S._pl.prolabore = num($('#plPro').value); S._pl.diaPro = +$('#plDia').value || 5; S._pl.fixos.splice(+el.dataset.i, 1); pintaPlano(); };
+ACT.plMais = () => { lerPl(); S._pl.fixos.push({ id: 'f' + Date.now().toString(36), nome: '', valor: 0, dia: 10 }); pintaPlano(); setTimeout(() => { const l = $$('[data-f=nome]'); l[l.length - 1]?.focus(); }, 60); };
+ACT.plTira = el => { lerPl(); S._pl.fixos.splice(+el.dataset.i, 1); pintaPlano(); };
 ACT.salvarPlano = async () => {
-  const pl = { tipo: 'plano', prolabore: num($('#plPro').value), diaPro: Math.min(31, Math.max(1, +$('#plDia').value || 5)), fixos: S._pl.fixos.filter(f => f.nome.trim()).map(f => ({ id: f.id, nome: f.nome.trim(), valor: +f.valor || 0, dia: +f.dia || 0 })) };
+  lerPl();
+  const pl = { tipo: 'plano', modo: S._pl.modo === 'fixo' ? 'fixo' : 'pct', pct: S._pl.pct || PRO_PCT, prolabore: num($('#plPro').value), diaPro: Math.min(31, Math.max(1, +$('#plDia').value || 5)), fixos: S._pl.fixos.filter(f => f.nome.trim()).map(f => ({ id: f.id, nome: f.nome.trim(), valor: +f.valor || 0, dia: +f.dia || 0 })) };
   await DB.set('folha', 'plano', pl, false); S.folha = [...S.folha.filter(x => x.id !== 'plano'), { id: 'plano', ...pl }];
   fecharSheet(); toast('Pró-labore e custos salvos', 'ok'); render();
 };
@@ -1166,6 +1182,33 @@ ACT.pagarFixo = async el => {
   const v = num(await pedirValor(`Quanto deu ${f.nome.toLowerCase()} este mês?`, f.valor)); if (!v) return;
   await DB.add('despesas', { desc: f.nome, valor: v, categoria: CATS.includes(f.nome) ? f.nome : 'Outros', fixoId: f.id, data: diaDoMes(el.dataset.mes, f.dia), por: DB.user.email });
   toast(`${f.nome} pago`, 'ok'); if (S.view === 'relatorios') carregarRel(); else render();
+};
+// Retirada do dono: ele mesmo lança, ou o atendente lança no balcão quando ele pega dinheiro do caixa
+ACT.retirada = el => {
+  const mes = el?.dataset?.mes || hoje().slice(0, 7), sug = +el?.dataset?.v || 0;
+  S._rtForma = 'dinheiro';
+  sheet(`${sh(`${esc(prim(donoNome()))} retirou dinheiro`, 'Conta como pró-labore do mês. Fica registrado quem lançou')}
+    <div class="frm"><label class="fld"><span>Quanto (R$)</span><input id="rtV" inputmode="decimal" value="${sug ? String(sug.toFixed(2)).replace('.', ',') : ''}" placeholder="0,00"></label>
+    <div class="fld"><span>De onde saiu</span><div class="chips"><button class="chip on" data-act="rtForma" data-f="dinheiro">Dinheiro do caixa</button><button class="chip" data-act="rtForma" data-f="pix">Pix / conta</button></div></div>
+    <label class="fld"><span>Observação (opcional)</span><input id="rtObs" placeholder="Ex.: pediu pra pagar conta de casa"></label>
+    <input id="rtMes" type="hidden" value="${mes}"></div>
+    <div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarRetirada">${ICO.check}Registrar retirada</button></div>`);
+  setTimeout(() => $('#rtV')?.focus(), 80);
+};
+ACT.rtForma = el => { S._rtForma = el.dataset.f; el.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === el)); };
+ACT.salvarRetirada = async el => {
+  const v = num($('#rtV').value); if (!v) return toast('Informe o valor', 'erro');
+  const mes = $('#rtMes').value, d = mes === hoje().slice(0, 7) ? hoje() : diaDoMes(mes, plano().diaPro || 5);
+  el.disabled = true;
+  const x = { data: d, hora: toHM(agoraMin()), valor: v, forma: S._rtForma || 'dinheiro', obs: $('#rtObs').value.trim(), para: donoNome(), por: DB.user.email, porNome: travado() ? nomeAtend() : (DB.user.nome || ''), criadoEm: agoraISO() };
+  await DB.add('retiradas', x); fecharSheet(); toast(`Retirada de ${brl(v)} registrada`, 'ok');
+  if (!dono() && DB.modo === 'firebase') avApi('/avisar', { para: 'donos', tag: 'rt-' + Date.now(), url: './?ir=caixa', titulo: `💵 Retirada de ${brl(v)} lançada`, texto: `${prim(x.porNome) || 'O balcão'} registrou que você pegou ${brl(v)} (${x.forma === 'pix' ? 'Pix' : 'dinheiro do caixa'}). Conta como pró-labore.` }).catch(() => {});
+  if (S.view === 'relatorios') carregarRel(); else render();
+};
+ACT.apagarRetirada = async el => {
+  const x = S.retiradas.find(r => r.id === el.dataset.id); if (!x) return;
+  if (!dono()) return toast(`Lançada por ${prim(x.porNome || '')}. Só o ${prim(donoNome())} pode apagar.`);
+  if (await pergunta(`Apagar a retirada de ${brl(x.valor)}?`)) await DB.del('retiradas', x.id);
 };
 ACT.retirarPro = async el => {
   const D = plano(), mes = el.dataset.mes;
@@ -1322,7 +1365,7 @@ function vRel() {
 ACT.relMv = el => { const [y, m] = S.relMes.split('-').map(Number); const d = new Date(y, m - 1 + +el.dataset.n, 1); S.relMes = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); };
 async function carregarRel() {
   const mes = S.relMes, de = mes + '-01', ate = mes + '-31', tk = (S._relTk = Math.random());
-  const [ags, vendas, despesas] = await Promise.all([DB.query('agendamentos', { campo: 'data', de, ate }), DB.query('vendas', { campo: 'data', de, ate }), DB.query('despesas', { campo: 'data', de, ate })]);
+  const [ags, vendas, despesas, retiradas] = await Promise.all([DB.query('agendamentos', { campo: 'data', de, ate }), DB.query('vendas', { campo: 'data', de, ate }), DB.query('despesas', { campo: 'data', de, ate }), DB.query('retiradas', { campo: 'data', de, ate }).catch(() => [])]);
   if (tk !== S._relTk || !$('#relBody')) return;
   const conc = ags.filter(a => a.status === 'concluido' && a.pagamento);
   const fat = conc.reduce((s, a) => s + a.pagamento.total, 0) + vendas.reduce((s, v) => s + v.total, 0);
@@ -1334,7 +1377,7 @@ async function carregarRel() {
   const desp = despesas.reduce((s, d) => s + (+d.valor || 0), 0) - proRet;
   const eq = calcFolha(conc, servFat, prodFat), totEq = eq.reduce((s, r) => s + r.total, 0);
   const lucro = fat - totEq - desp - custoProd;
-  const D = divisao({ fat, totEq, custoProd, despesas, mes });
+  const D = divisao({ fat, totEq, custoProd, despesas, retiradas, mes });
   const faltas = ags.filter(a => a.status === 'faltou').length;
   const online = ags.filter(a => a.origem === 'online' && a.status !== 'cancelado').length;
   const ticket = conc.length ? conc.reduce((s, a) => s + a.pagamento.total, 0) / conc.length : 0;
@@ -1412,7 +1455,7 @@ function vMais() {
     <button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Conversas com clientes, respostas e avisos automáticos</small></span>${ICO.r}</button>
     ${it('cfgBar', ICO.store, 'Barbearia e horários', `${esc(S.bar.nome)} · intervalo de ${intervalo(S.bar)} min`)}
     ${it('cfgServ', ICO.scissor, 'Cortes e preços', `${ativosS().length} serviços`)}
-    ${it('cfgPlano', ICO.cash, 'Pró-labore e custos fixos', plano().prolabore ? `Pró-labore ${brl(plano().prolabore)} · ${(plano().fixos || []).length} contas fixas` : 'Defina seu salário de dono e as contas do mês')}
+    ${it('cfgPlano', ICO.cash, 'Pró-labore e custos fixos', `${(plano().modo || 'pct') === 'fixo' ? `Pró-labore fixo ${brl(plano().prolabore)}` : `Pró-labore ${plano().pct || PRO_PCT}% do lucro`} · ${(plano().fixos || []).length} contas fixas`)}
     ${it('cfgPag', ICO.cash, 'Equipe e pagamentos', resumoEquipe())}
     ${it('cfgBarb', ICO.users, 'Barbeiros e acessos', `${ativosB().length} barbeiros · login pelo Gmail`)}
     ${it('cfgProd', ICO.box, 'Perfumes, bebidas e produtos', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`)}

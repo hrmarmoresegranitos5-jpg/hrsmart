@@ -935,3 +935,6 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .div-pro { margin-top: 12px; justify-content: center; }
 .pl-fx { display: grid; gap: 8px; } .pl-r { display: grid; grid-template-columns: 1fr 100px 64px 38px; gap: 6px; align-items: center; }
 .fx-i > span { flex: 1; }
+.pl-pct { display: flex; align-items: center; gap: 8px; } .pl-pct input { width: 110px; font-size: 20px; font-weight: 700; text-align: center; } .pl-pct b { font-size: 20px; color: var(--gold2); }
+.mov.rt .mov-v { color: var(--gold2); }
+.div-l .dre span { display: block; } .div-l .dre small { display: inline; } .dq { margin-right: 8px; vertical-align: -1px; }

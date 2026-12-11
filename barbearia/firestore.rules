@@ -82,6 +82,8 @@ service cloud.firestore {
       match /fila/{id}      { allow read, write: if membro(bid); }
       match /ausencias/{id} { allow read, write: if membro(bid); }
       match /despesas/{id}  { allow read, write: if dono(bid); }
+      // Retirada do dono (pró-labore): o dono ou o atendente lança; só o dono apaga ou corrige
+      match /retiradas/{id} { allow read, create: if membro(bid); allow update, delete: if dono(bid); }
       match /folha/{id}     { allow read, write: if dono(bid); } // salários e comissões
       match /conversas/{id} { allow read, write: if membro(bid); } // WhatsApp (o servidor da assistente grava com a conta de serviço)
     }
