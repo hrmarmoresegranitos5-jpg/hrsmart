@@ -1,5 +1,5 @@
 // Camada de dados: Firebase (login Google + Firestore) ou modo demonstração (localStorage)
-import { novoId, LS } from './core.js?v=63';
+import { novoId, LS } from './core.js?v=64';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const cfg = window.FIREBASE_CONFIG || {};

@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=63';
+import { DB, CONFIGURADO } from './db.js?v=64';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=63';
-import { qrSvg } from './qr.js?v=63';
+} from './core.js?v=64';
+import { qrSvg } from './qr.js?v=64';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -54,7 +54,9 @@ const S = {
 const unsubs = {};
 // Modo balcão: no aparelho do balcão o sistema sempre abre na tela do atendente (Breno).
 // O dono entra como administrador com senha; ao fechar o sistema (ou 10 min parado) volta pro atendente.
-const ehBalcao = () => S.acesso?.papel === 'dono' && (DB.modo === 'demo' || LS.getItem('bb_balcao') === '1');
+// Celular do dono nunca é balcão: no celular o Hugo já entra como administrador. O balcão é o notebook.
+const ehCelular = () => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch { return false; } };
+const ehBalcao = () => S.acesso?.papel === 'dono' && !ehCelular() && (DB.modo === 'demo' || LS.getItem('bb_balcao') === '1');
 const SS = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} } };
 const travado = () => ehBalcao() && SS.get('bb_admin') !== '1';
 const dono = () => S.acesso?.papel === 'dono' && !travado();
@@ -100,7 +102,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=63'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=64'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -1660,7 +1662,7 @@ function vMais() {
     ${it('importar', ICO.down, 'Importar planilhas', 'Clientes, produtos e serviços do Excel ou Google Planilhas')}
     ${it('cfgFid', ICO.gift, 'Cartão fidelidade', S.bar.fidelidade?.ativo ? `${S.bar.fidelidade.meta} ${fidUnid(S.bar.fidelidade.meta)} = ${premioNome()}` : 'Desligado')}
     ${it('cfgAvisos', ICO.bell, 'Avisos no celular', 'Cliente novo pra você apita no celular, mesmo com o app fechado')}
-    ${it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
+    ${ehCelular() ? '' : it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
     ${it('cfgOnline', ICO.link, 'Agendamento online', S.bar.online?.ativo ? (S.bar.online.autoConfirmar ? 'Ligado · confirma sozinho' : 'Ligado · você confirma') : 'Desligado')}
   </div>
   ${blocoConta()}`;
