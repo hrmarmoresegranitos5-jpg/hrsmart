@@ -1,6 +1,6 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
-import { DB } from './db.js?v=93';
-import { durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS } from './core.js?v=93';
+import { DB } from './db.js?v=94';
+import { durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS } from './core.js?v=94';
 
 const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
 // endereço profissional: bittencourtt.hrsmart.app.br (a barbearia vem do nome antes do domínio)
@@ -14,7 +14,7 @@ async function iniciar() {
   if (DB.modo === 'demo' && !(await DB.getBar())) {
     // demonstração: cria os dados de exemplo se ainda não existirem neste aparelho
     DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Bittencourtt' };
-    const { seedDemo } = await import('./seed.js?v=93'); await seedDemo();
+    const { seedDemo } = await import('./seed.js?v=94'); await seedDemo();
   }
   P.bar = await DB.getBar();
   if (P.bar && !P.bar.logo && /^bittencourt/.test(bid)) P.bar.logo = 'img/logo.png';

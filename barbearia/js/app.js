@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=93';
+import { DB, CONFIGURADO } from './db.js?v=94';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=93';
-import { qrSvg } from './qr.js?v=93';
+} from './core.js?v=94';
+import { qrSvg } from './qr.js?v=94';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=93'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=94'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -657,7 +657,7 @@ function abrirAg(id) {
   const tel = a.clienteTel || c?.tel;
   if (a.status === 'pendente') acoes = bt('confirmar', ICO.check, 'Confirmar', 'primary') + (tel ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(tel, msgConfirma(a))}" data-act="confirmarSilencioso" data-id="${a.id}">${ICO.wa}Confirmar no WhatsApp</a>` : '') + bt('recusar', ICO.x, 'Recusar', 'ghost red');
   else if (a.status === 'confirmado') acoes = bt('iniciar', ICO.play, 'Iniciar atendimento', 'primary') + bt('comanda', ICO.cash, 'Finalizar e cobrar') + (tel ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(tel, msgLembrete(a))}">${ICO.wa}Lembrete</a>` : '') + bt('editarAg', ICO.edit, 'Remarcar', 'ghost') + bt('faltou', ICO.x, 'Faltou', 'ghost') + bt('cancelar', ICO.trash, 'Cancelar', 'ghost red');
-  else if (a.status === 'atendendo') acoes = bt('comanda', ICO.cash, 'Finalizar e cobrar', 'primary') + bt('editarAg', ICO.edit, 'Editar', 'ghost');
+  else if (a.status === 'atendendo') acoes = bt('comanda', ICO.cash, 'Finalizar e cobrar', 'primary') + (a.agindoEm ? bt('voltarAgindo', ICO.check, 'Voltou pro cliente', 'ghost') : `<button class="btn ghost" data-act="agindoProx" data-id="${a.id}" data-b="${a.barbeiroId}">${ICO.clock}Produto agindo · atender o próximo</button>`) + bt('editarAg', ICO.edit, 'Editar', 'ghost');
   else if (a.status === 'concluido') acoes = (tel ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(tel, msgRecibo(a))}">${ICO.wa}Enviar recibo</a>` : '') + (!ehBarbeiro() && a.pagamento && a.pagamento.forma !== 'credito_hr' ? bt('corrigirAt', ICO.edit, 'Corrigir', 'ghost') : '') + (dono() ? bt('estornar', ICO.trash, 'Estornar pagamento', 'ghost red') : '');
   else acoes = bt('reagendar', ICO.agenda, 'Agendar de novo', 'primary') + (dono() ? bt('apagarAg', ICO.trash, 'Apagar', 'ghost red') : '');
 
@@ -2648,7 +2648,7 @@ function vBalcao() {
     let status;
     const agHtml = (agindo || []).map(a => `<div class="bc-agindo"><button class="bc-now-i" data-act="abrirAg" data-id="${a.id}"><span class="tagc aus">${ICO.clock}Produto agindo</span><b>${esc(a.clienteNome)}</b><small>${esc((a.servicos || []).map(s => s.nome).join(' + '))} · desde ${toHM(minDeISO(a.agindoEm))} (${Math.max(0, agora - minDeISO(a.agindoEm))} min)</small></button><div class="bc-fim-b"><button class="btn sm" data-act="voltarAgindo" data-id="${a.id}">${ICO.scissor}Voltou pra ${esc(prim(a.clienteNome))}</button><button class="btn sm" data-act="comanda" data-id="${a.id}">${ICO.cash}Cobrar</button></div></div>`).join('');
     const px = proximo && proximo.tipo !== 'aus' ? proximo.ref : null, pxNome = px && prim(px.clienteNome || px.nome), pxAqui = px && naBarbearia(px, proximo.tipo), pxAvis = px && (pxAqui ? (px.chamadoEm || (proximo.tipo === 'ag' && px.avisadoEm)) : px.avisadoEm);
-    if (atual) status = `<div class="bc-now cut"><button class="bc-now-i" data-act="abrirAg" data-id="${atual.id}"><span class="tagc cut">${atual.voltouEm ? 'Terminando' : 'Cortando'}</span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + '))} · termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}</small></button><div class="bc-fim-b">${px && !pxAqui ? (pxAvis ? `<span class="bc-avisado">${ICO.check}${esc(pxNome)} ${pxAqui ? 'chamado' : 'avisado'} às ${toHM(minDeISO(pxAvis))}</span>` : `<button class="btn bc-avisa" data-act="avisarProx" data-b="${b.id}">${ICO.bell}Tá terminando · ${pxAqui ? `chamar ${esc(pxNome)} (está aqui)` : `avisar ${esc(pxNome)}`}</button>`) : ''}${(atual.servicos || []).some(sv => !/corte|barba|sobrancel|pezinho/i.test(sv.nome || '')) ? `<button class="btn bc-agir" data-act="agindoProx" data-id="${atual.id}" data-b="${b.id}">${ICO.clock}Produto agindo · atender o próximo</button>` : ''}<button class="btn primary bc-fim" data-act="comanda" data-id="${atual.id}">${ICO.cash}Terminou · cobrar</button></div></div>`;
+    if (atual) status = `<div class="bc-now cut"><button class="bc-now-i" data-act="abrirAg" data-id="${atual.id}"><span class="tagc cut">${atual.voltouEm ? 'Terminando' : 'Cortando'}</span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + '))} · termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}</small></button><div class="bc-fim-b">${px && !pxAqui ? (pxAvis ? `<span class="bc-avisado">${ICO.check}${esc(pxNome)} ${pxAqui ? 'chamado' : 'avisado'} às ${toHM(minDeISO(pxAvis))}</span>` : `<button class="btn bc-avisa" data-act="avisarProx" data-b="${b.id}">${ICO.bell}Tá terminando · ${pxAqui ? `chamar ${esc(pxNome)} (está aqui)` : `avisar ${esc(pxNome)}`}</button>`) : ''}<button class="btn bc-agir" data-act="agindoProx" data-id="${atual.id}" data-b="${b.id}">${ICO.clock}Produto agindo (luzes, química) · atender o próximo</button><button class="btn primary bc-fim" data-act="comanda" data-id="${atual.id}">${ICO.cash}Terminou · cobrar</button></div></div>`;
     else if (fora) status = `<div class="bc-now fora"><span class="tagc aus">Fora</span><b>${esc(fora.motivo || 'Saiu')} · volta ${fora.fim}</b><button class="btn sm" data-act="voltou" data-id="${fora.id}">${ICO.check}Já voltou</button></div>`;
     else status = `<div class="bc-now livre"><span class="tagc ok">Livre</span><b>Pode atender agora</b></div>`;
     status = agHtml + status;
@@ -2862,7 +2862,7 @@ ACT.cortandoAgora = async el => {
 };
 // Luzes, platinado, química: o produto está agindo no cliente → o barbeiro já começa o próximo da vez
 ACT.agindoProx = async el => {
-  const a = S.ags.find(x => x.id === el.dataset.id); if (!a) return; const b = el.dataset.b;
+  const a = S.ags.find(x => x.id === el.dataset.id); if (!a) return; const b = el.dataset.b; fecharSheet();
   await DB.set('agendamentos', a.id, { agindoEm: agoraISO() });
   a.agindoEm = agoraISO();
   const pr = planoBalcao().barb[b]?.proximo;
@@ -2870,7 +2870,7 @@ ACT.agindoProx = async el => {
   if (pr?.tipo === 'ag' && naBarbearia(pr.ref, 'ag')) { await ACT.iniciar({ dataset: { id: pr.ref.id } }); toast(`${prim(a.clienteNome)} com produto agindo · ${pr.ref.clienteNome} na cadeira`, 'ok'); return; }
   toast(`${prim(a.clienteNome)} com produto agindo. ${curto(barb(b).nome)} está livre pra atender outro`, 'ok');
 };
-ACT.voltarAgindo = async el => { await DB.set('agendamentos', el.dataset.id, { agindoEm: null, voltouEm: agoraISO() }); toast('Voltou pro cliente: quando terminar, toque em Terminou · cobrar', 'ok'); };
+ACT.voltarAgindo = async el => { fecharSheet(); await DB.set('agendamentos', el.dataset.id, { agindoEm: null, voltouEm: agoraISO() }); toast('Voltou pro cliente: quando terminar, toque em Terminou · cobrar', 'ok'); };
 ACT.chegouAg = async el => { await DB.set('agendamentos', el.dataset.id, { chegouEm: agoraISO() }); toast('Chegada registrada', 'ok'); };
 ACT.faltouBalcao = async el => { if (!await pergunta('Marcar que o cliente faltou?')) return; await mudarStatus(el.dataset.id, 'faltou'); };
 
