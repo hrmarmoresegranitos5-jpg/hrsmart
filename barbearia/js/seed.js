@@ -1,15 +1,17 @@
 // Dados de exemplo do modo demonstração (só roda quando o Firebase ainda não foi configurado)
-import { DB } from './db.js?v=72';
-import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=72';
+import { DB } from './db.js?v=73';
+import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=73';
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
+// Horário da Bittencourtt: segunda a sábado, das 8h às 19h (último horário 18:30), domingo fechado
+const HORARIO_BITT = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, { aberto: d !== 0, ini: '08:00', fim: '19:00' }]));
 export async function seedDemo() {
   const R = rng(2016), pick = a => a[Math.floor(R() * a.length)];
   const bid = 'bittencourtt';
   const bar = {
     nome: 'Bittencourtt Barbershop', donoNome: 'Hugo Bittencourtt', pagEquipe: { dia: 5 }, logo: 'img/logo.png', whatsapp: '5574991258919', cidade: 'Pilão Arcado - BA', endereco: '',
-    instagram: 'bittencourtt_barbershop', horarios: HORARIO_PADRAO, intervalo: 30,
+    instagram: 'bittencourtt_barbershop', horarios: HORARIO_BITT, intervalo: 30,
     pausa: { ativo: false, ini: '12:00', fim: '13:00' }, folgas: [],
     fidelidade: { ativo: true, meta: 10 },
     online: { ativo: true, autoConfirmar: false, diasMax: 15, antecedenciaMin: 30 },
@@ -21,26 +23,44 @@ export async function seedDemo() {
     { id: 'hugo', nome: 'Hugo Bittencourtt', comissao: 0, cor: '#c9a35b', ativo: true, ordem: 1 },
     { id: 'b2', nome: 'Cassio Bittencourtt', comissao: 50, cor: '#5b8dc9', ativo: true, ordem: 2 },
   ];
+  // Serviços e preços da tabela da Bittencourtt (planilha do caixa, dez/2026). Os tempos são a base enquanto o sistema aprende.
   const servicos = [
-    { id: 's1', nome: 'Corte', preco: 30, duracao: 25, ordem: 1 },
-    { id: 's2', nome: 'Barba', preco: 20, duracao: 15, ordem: 2 },
-    { id: 's3', nome: 'Corte + Barba', preco: 45, duracao: 35, ordem: 3 },
-    { id: 's4', nome: 'Platinado', preco: 90, duracao: 90, ordem: 4 },
-    { id: 's5', nome: 'Sobrancelha', preco: 10, duracao: 15, ordem: 5 },
-    { id: 's6', nome: 'Pigmentação', preco: 20, duracao: 30, ordem: 6 },
-    { id: 's7', nome: 'Corte infantil', preco: 25, duracao: 30, ordem: 7 },
+    { id: 's1', nome: 'Corte', preco: 25, duracao: 25, ordem: 1 },
+    { id: 's3', nome: 'Corte + Barba', preco: 40, duracao: 35, ordem: 2 },
+    { id: 's5', nome: 'Corte + Sobrancelha', preco: 28, duracao: 30, ordem: 3 },
+    { id: 's2', nome: 'Barba + Pezinho', preco: 25, duracao: 20, ordem: 4 },
+    { id: 's7', nome: 'Gradativa', preco: 35, duracao: 40, ordem: 5 },
+    { id: 's8', nome: 'Luzes', preco: 35, duracao: 60, ordem: 6 },
+    { id: 's4', nome: 'Platinado', preco: 120, duracao: 120, ordem: 7 },
+    { id: 's12', nome: 'Matização', preco: 25, duracao: 40, ordem: 8 },
+    { id: 's6', nome: 'Pigmentação', preco: 15, duracao: 20, ordem: 9 },
+    { id: 's10', nome: 'Relaxamento', preco: 25, duracao: 40, ordem: 10 },
+    { id: 's13', nome: 'Hidratação', preco: 15, duracao: 20, ordem: 11 },
+    { id: 's11', nome: 'Barboterapia', preco: 50, duracao: 30, ordem: 12 },
+    { id: 's14', nome: 'Limpeza facial', preco: 30, duracao: 30, ordem: 13 },
+    { id: 's9', nome: 'Penteado', preco: 35, duracao: 30, ordem: 14 },
+    { id: 's15', nome: 'Corte feminino', preco: 30, duracao: 40, ordem: 15 },
+    { id: 's16', nome: 'Escova', preco: 15, duracao: 30, ordem: 16 },
   ];
+  // Produtos e preços do cardápio da Bittencourtt (o custo é estimado, só pro relatório de lucro da demonstração)
   const produtos = [
-    { id: 'p1', nome: 'Pomada modeladora', categoria: 'Barba e cabelo', preco: 35, custo: 18, estoque: 8, minimo: 3 },
-    { id: 'p2', nome: 'Óleo para barba', categoria: 'Barba e cabelo', preco: 30, custo: 15, estoque: 5, minimo: 2 },
-    { id: 'p3', nome: 'Minoxidil', categoria: 'Barba e cabelo', preco: 60, custo: 38, estoque: 2, minimo: 3 },
-    { id: 'p4', nome: 'Shampoo anticaspa', categoria: 'Barba e cabelo', preco: 28, custo: 14, estoque: 6, minimo: 2 },
+    { id: 'p1', nome: 'Pomada', categoria: 'Barba e cabelo', preco: 26, custo: 14, estoque: 8, minimo: 3 },
+    { id: 'p2', nome: 'Óleo para barba', categoria: 'Barba e cabelo', preco: 36, custo: 20, estoque: 5, minimo: 2 },
+    { id: 'p3', nome: 'Óleo capilar', categoria: 'Barba e cabelo', preco: 36, custo: 20, estoque: 4, minimo: 2 },
+    { id: 'p4', nome: 'Removedor de caspa', categoria: 'Barba e cabelo', preco: 46, custo: 26, estoque: 2, minimo: 3 },
     // freezer (bebidas que o cliente pega)
-    { id: 'p10', nome: 'Água mineral 500 ml', categoria: 'Bebidas', preco: 3, custo: 1.2, estoque: 18, minimo: 6, vitrine: false },
-    { id: 'p11', nome: 'Refrigerante lata 350 ml', categoria: 'Bebidas', desc: 'Coca, Guaraná', preco: 5, custo: 2.8, estoque: 14, minimo: 6, vitrine: false },
-    { id: 'p12', nome: 'Cerveja long neck', categoria: 'Bebidas', desc: 'bem gelada', preco: 8, custo: 4.5, estoque: 4, minimo: 6, vitrine: false },
-    { id: 'p13', nome: 'Energético lata 250 ml', categoria: 'Bebidas', preco: 10, custo: 6, estoque: 6, minimo: 3, vitrine: false },
-    { id: 'p14', nome: 'Água com gás 500 ml', categoria: 'Bebidas', preco: 4, custo: 1.8, estoque: 0, minimo: 4, vitrine: false },
+    { id: 'p10', nome: 'Água', categoria: 'Bebidas', preco: 3, custo: 1.2, estoque: 18, minimo: 6, vitrine: false },
+    { id: 'p11', nome: 'Coca-Cola lata', categoria: 'Bebidas', preco: 5, custo: 2.8, estoque: 14, minimo: 6, vitrine: false },
+    { id: 'p14', nome: 'Guaraná lata', categoria: 'Bebidas', preco: 4, custo: 2.3, estoque: 10, minimo: 6, vitrine: false },
+    { id: 'p18', nome: 'Refrigerante 200 ml', categoria: 'Bebidas', preco: 2, custo: 1, estoque: 12, minimo: 6, vitrine: false },
+    { id: 'p15', nome: 'Suco', categoria: 'Bebidas', preco: 4, custo: 2, estoque: 8, minimo: 4, vitrine: false },
+    { id: 'p19', nome: 'Suco de pacote', categoria: 'Bebidas', preco: 3, custo: 1.4, estoque: 10, minimo: 4, vitrine: false },
+    { id: 'p17', nome: 'Todinho', categoria: 'Bebidas', preco: 3, custo: 1.6, estoque: 6, minimo: 4, vitrine: false },
+    { id: 'p16', nome: 'Cerveja Império', categoria: 'Bebidas', preco: 10, custo: 5.5, estoque: 6, minimo: 6, vitrine: false },
+    { id: 'p12', nome: 'Cerveja Heineken', categoria: 'Bebidas', preco: 12, custo: 6.5, estoque: 4, minimo: 6, vitrine: false },
+    { id: 'p13', nome: 'Red Bull', categoria: 'Bebidas', preco: 12, custo: 7, estoque: 6, minimo: 3, vitrine: false },
+    { id: 'p20', nome: 'Bolinho', categoria: 'Lanches', preco: 2, custo: 1, estoque: 12, minimo: 5, vitrine: false },
+    { id: 'p21', nome: 'Batom (chocolate)', categoria: 'Lanches', preco: 2, custo: 1, estoque: 0, minimo: 5, vitrine: false },
     // perfumes árabes (preços de exemplo)
     { id: 'p5', nome: 'Bidaya Blind Ecstasy 100 ml', categoria: 'Perfumes', desc: 'doce e marcante', preco: 199, custo: 120, estoque: 4, minimo: 2, vitrine: true },
     { id: 'p6', nome: 'Lattafa Asad 100 ml', categoria: 'Perfumes', desc: 'amadeirado e especiado, bom pra noite', preco: 220, custo: 135, estoque: 3, minimo: 2, vitrine: true },
@@ -60,7 +80,7 @@ export async function seedDemo() {
   barbeiros.forEach(b => ops.push({ op: 'set', col: 'barbeiros', id: b.id, data: b }));
   servicos.forEach(s => ops.push({ op: 'set', col: 'servicos', id: s.id, data: { ...s, ativo: true } }));
 
-  const pesos = ['s1', 's1', 's1', 's3', 's3', 's2', 's1', 's4', 's6', 's7', 's5'];
+  const pesos = ['s1', 's1', 's1', 's1', 's3', 's3', 's3', 's5', 's5', 's2', 's1', 's7', 's6', 's4', 's11'];
   const formas = ['pix', 'pix', 'pix', 'dinheiro', 'dinheiro', 'debito', 'credito'];
   const H = hoje(), agora = new Date().getHours() * 60 + new Date().getMinutes();
   const ags = [], usadosDia = {};
@@ -73,8 +93,7 @@ export async function seedDemo() {
       const n = k > 0 ? 2 + Math.floor(R() * 3) : k === 0 ? 7 + Math.floor(R() * 3) : 5 + Math.floor(R() * 6);
       for (let j = 0; j < n; j++) {
         const sid = pick(pesos), s = servicos.find(x => x.id === sid);
-        const extra = R() < .12 ? servicos[4] : null;
-        const lista = extra && sid !== 's5' ? [s, extra] : [s];
+        const lista = [s];
         const dur = lista.reduce((a, x) => a + x.duracao, 0);
         const ini = toMin(h.ini), fim = toMin(h.fim), cand = [];
         for (let m = ini; m + dur <= fim; m += 30) { let ok = true; for (const c of celulas(bar, toHM(m), dur)) if (ocup.has(c)) ok = false; if (ok) cand.push(toHM(m)); }
@@ -96,11 +115,11 @@ export async function seedDemo() {
           origem: status === 'pendente' || R() < .3 ? 'online' : 'balcao', criadoEm: new Date(parseYmd(d).getTime() - 864e5).toISOString(),
         };
         if (status === 'concluido') { // tempo real do corte (cada barbeiro tem seu ritmo) → o sistema aprende com isso
-          const T = { s1: [26, 34], s2: [17, 22], s3: [41, 52], s4: [95, 112], s5: [8, 10], s6: [24, 29], s7: [22, 27] };
+          const T = { s1: [24, 28], s2: [18, 22], s3: [33, 38], s4: [110, 125], s5: [27, 31], s6: [18, 22], s7: [38, 44], s11: [28, 33] };
           const real = lista.reduce((t, x) => t + (T[x.id]?.[b.id === 'hugo' ? 0 : 1] || x.duracao), 0) * (0.88 + R() * 0.24);
           const ini = new Date(parseYmd(d)); ini.setHours(0, toMin(hora) + Math.floor(R() * 7), 0, 0);
           ag.inicioReal = ini.toISOString(); ag.fimReal = new Date(ini.getTime() + Math.round(real) * 6e4).toISOString();
-          const prods = R() < .15 ? [{ id: 'p1', nome: 'Pomada modeladora', preco: 35, custo: 18, qtd: 1 }] : [];
+          const prods = R() < .15 ? [{ id: 'p1', nome: 'Pomada', preco: 26, custo: 14, qtd: 1 }] : [];
           const total = valor + prods.reduce((a, p) => a + p.preco * p.qtd, 0);
           ag.pagamento = { forma: pick(formas), total, servicosTotal: valor, produtos: prods, desconto: 0, comissao: valor * b.comissao / 100 };
           cli.visitas++; cli.totalGasto += total; cli.selos = (cli.selos + 1) % 10; if (d > cli.ultimaVisita) cli.ultimaVisita = d;
@@ -169,7 +188,7 @@ export async function seedDemo() {
     msgs: ms.map(([de, t, m, auto]) => ({ de: de === 'c' ? 'cli' : de === 'e' ? 'eq' : 'auto', t, em: mins(m), ...(de === 'e' ? { por: 'Breno' } : {}), ...(auto ? { auto } : {}) })) } }));
 
   // Vendas avulsas e despesas
-  for (let k = -diasEntre(iniMesAnt, H); k <= 0; k += 3) ops.push({ op: 'set', col: 'vendas', id: 'v' + k, data: { data: addDays(H, k), hora: '16:10', itens: [{ id: 'p2', nome: 'Óleo para barba', preco: 30, custo: 15, qtd: 1 }], total: 30, forma: 'pix' } });
+  for (let k = -diasEntre(iniMesAnt, H); k <= 0; k += 3) ops.push({ op: 'set', col: 'vendas', id: 'v' + k, data: { data: addDays(H, k), hora: '16:10', itens: [{ id: 'p2', nome: 'Óleo para barba', preco: 36, custo: 20, qtd: 1 }], total: 30, forma: 'pix' } });
   for (let k = -diasEntre(iniMesAnt, H); k <= 0; k++) { const pr = [['p11', 2], ['p12', 3], ['p10', 2]][((k % 3) + 3) % 3]; const it = produtos.find(x => x.id === pr[0]); ops.push({ op: 'set', col: 'vendas', id: 'vb' + k, data: { data: addDays(H, k), hora: '15:4' + (((k % 10) + 10) % 10), itens: [{ id: it.id, nome: it.nome, preco: it.preco, custo: it.custo, qtd: pr[1] }], total: it.preco * pr[1], forma: k % 2 ? 'dinheiro' : 'pix' } }); }
   [[-27, 'p6'], [-22, 'p5'], [-18, 'p7'], [-12, 'p6'], [-9, 'p8'], [-5, 'p5'], [-2, 'p6']].forEach(([k, pid], i) => { const pr = produtos.find(x => x.id === pid); ops.push({ op: 'set', col: 'vendas', id: 'vp' + i, data: { data: addDays(H, k), hora: '17:20', itens: [{ id: pr.id, nome: pr.nome, preco: pr.preco, custo: pr.custo, qtd: 1 }], total: pr.preco, forma: i % 2 ? 'credito' : 'pix' } }); });
   await DB.saveBar({ vitrine: produtos.filter(p => p.vitrine).map(p => ({ id: p.id, nome: p.nome, desc: p.desc || '', preco: p.preco, categoria: p.categoria, tem: p.estoque > 0 })) });
@@ -200,11 +219,11 @@ export async function seedDemo() {
       const nd = new Date(y, m + 1, 0).getDate(), dias = Array(31).fill(0), dn = Array(31).fill(0); let pesoT = 0; const pesos = [];
       for (let j = 1; j <= nd; j++) { const w = new Date(y, m, j).getDay(); const pw = w === 0 ? 0 : w === 6 ? 1.5 : w === 5 ? 1.25 : 1; const v = pw * (0.75 + R() * 0.5); pesos.push(v); pesoT += v; }
       pesos.forEach((v, j) => { dias[j] = Math.round(ent * v / pesoT); dn[j] = Math.round(n * v / pesoT); });
-      const mix = [['Corte', .42, 30], ['Corte + Barba', .2, 45], ['Barba', .1, 20], ['Platinado', .05, 90], ['Pigmentação', .09, 20], ['Corte infantil', .07, 25], ['Sobrancelha', .07, 10]];
+      const mix = [['Corte', .5, 25], ['Corte + Barba', .22, 40], ['Corte + Sobrancelha', .12, 28], ['Barba + Pezinho', .06, 25], ['Gradativa', .04, 35], ['Pigmentação', .04, 15], ['Platinado', .02, 120]];
       const serv_ = Object.fromEntries(mix.map(([nm, f, pr]) => { const q = Math.round(n * f); return [nm, { q, v: q * pr }]; }));
       const perf = Math.round(prod * 0.55), beb = prod - perf;
-      const prod_ = { 'Lattafa Asad 100 ml': { q: Math.max(1, Math.round(perf / 220 * .45)), v: 0 }, 'Bidaya Blind Ecstasy 100 ml': { q: Math.max(1, Math.round(perf / 199 * .3)), v: 0 }, 'Lattafa Khamrah 100 ml': { q: Math.round(perf / 260 * .25), v: 0 }, 'Cerveja long neck': { q: Math.round(beb * .45 / 8), v: 0 }, 'Refrigerante lata 350 ml': { q: Math.round(beb * .35 / 5), v: 0 }, 'Água mineral 500 ml': { q: Math.round(beb * .2 / 3), v: 0 } };
-      const pp = { 'Lattafa Asad 100 ml': 220, 'Bidaya Blind Ecstasy 100 ml': 199, 'Lattafa Khamrah 100 ml': 260, 'Cerveja long neck': 8, 'Refrigerante lata 350 ml': 5, 'Água mineral 500 ml': 3 };
+      const prod_ = { 'Lattafa Asad 100 ml': { q: Math.max(1, Math.round(perf / 220 * .45)), v: 0 }, 'Bidaya Blind Ecstasy 100 ml': { q: Math.max(1, Math.round(perf / 199 * .3)), v: 0 }, 'Lattafa Khamrah 100 ml': { q: Math.round(perf / 260 * .25), v: 0 }, 'Cerveja Heineken': { q: Math.round(beb * .45 / 12), v: 0 }, 'Coca-Cola lata': { q: Math.round(beb * .35 / 5), v: 0 }, 'Água': { q: Math.round(beb * .2 / 3), v: 0 } };
+      const pp = { 'Lattafa Asad 100 ml': 220, 'Bidaya Blind Ecstasy 100 ml': 199, 'Lattafa Khamrah 100 ml': 260, 'Cerveja Heineken': 12, 'Coca-Cola lata': 5, 'Água': 3 };
       Object.keys(prod_).forEach(k => prod_[k].v = prod_[k].q * pp[k]);
       const nH = Math.round(n * sH / serv);
       ops.push({ op: 'set', col: 'folha', id: 'r_' + mes, data: { tipo: 'resumo', mes, n, ent, serv, prod, custo, eq, desp, lucro: ent - eq - desp - custo, formas,
