@@ -1,6 +1,6 @@
 // Dados de exemplo do modo demonstração (só roda quando o Firebase ainda não foi configurado)
-import { DB } from './db.js?v=36';
-import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=36';
+import { DB } from './db.js?v=37';
+import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=37';
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -121,11 +121,14 @@ export async function seedDemo() {
   [...sumidos].forEach((id, i) => { const c = clientes.find(x => x.id === id); c.visitas = 3 + i * 2; c.totalGasto = c.visitas * 35; c.selos = c.visitas; c.ultimaVisita = addDays(H, -(36 + i * 9)); });
   // Um cliente com corte grátis disponível
   clientes[0].selos = 10;
+  { const ag = ags.find(a => a.data === H && a.barbeiroId === 'hugo' && a.status === 'atendendo'); if (ag) Object.assign(ag, { clienteId: 'hrsmart', clienteNome: 'Giliard Hangel', clienteTel: '5574999990000' }); }
   ags.forEach(a => {
     const { id, ...data } = a; ops.push({ op: 'set', col: 'agendamentos', id, data });
     if (['pendente', 'confirmado', 'atendendo', 'concluido'].includes(a.status))
       celulas(bar, a.hora, a.duracao).forEach(c => ops.push({ op: 'set', col: 'slots', id: slotId(a.barbeiroId, a.data, c), data: { data: a.data, hora: c, barbeiroId: a.barbeiroId, agId: id } }));
   });
+  // o Hangel (HR Smart) corta aqui com crédito mensal: está cortando agora com o Hugo
+  clientes.push({ id: 'hrsmart', nome: 'Giliard Hangel', tel: '5574999990000', parceiro: true, obs: 'HR Smart · crédito de R$ 80,00 por mês em serviços', visitas: 6, totalGasto: 240, selos: 0, ultimaVisita: addDays(H, -16), criadoEm: addDays(H, -60) });
   clientes.forEach(({ id, ...c }) => ops.push({ op: 'set', col: 'clientes', id, data: c }));
   ops.push({ op: 'set', col: '/acessos', id: 'breno@exemplo.com', data: { bid, papel: 'atendente', nome: 'Breno Borges' } }); // atendente (Gmail de exemplo)
   // Pausa de exemplo: almoço do Cassio logo mais

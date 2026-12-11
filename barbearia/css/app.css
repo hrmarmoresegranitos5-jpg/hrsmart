@@ -892,3 +892,7 @@ h4.sub { margin: 18px 0 6px; font-size: 12px; text-transform: uppercase; letter-
 .lic-b .btn { font-style: normal; flex: none; }
 .aviso-acesso { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: rgba(201, 163, 91, .1); border: 1px solid rgba(201, 163, 91, .35); margin: 6px 0 12px; font-size: 14px; } .aviso-acesso span { color: var(--tx2); font-size: 13px; }
 .tag-conv { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 12px; font-weight: 700; color: var(--green); background: rgba(79, 191, 131, .12); padding: 5px 10px; border-radius: 20px; } .tag-conv svg { width: 15px; height: 15px; }
+.parc-box { display: flex; gap: 12px; align-items: center; padding: 11px 13px; border-radius: 12px; background: linear-gradient(110deg, rgba(108, 123, 255, .16), var(--card) 70%); border: 1px solid rgba(108, 123, 255, .45); }
+.parc-box > span:last-child { display: flex; flex-direction: column; } .parc-box small { color: var(--tx2); font-size: 12.5px; }
+.pc-i { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #6c7bff; color: #fff; font-weight: 800; font-size: 13px; flex: none; }
+.pay.hr.on { background: #6c7bff !important; border-color: #6c7bff !important; color: #fff !important; }

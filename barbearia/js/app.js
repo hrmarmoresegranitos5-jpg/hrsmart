@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=36';
+import { DB, CONFIGURADO } from './db.js?v=37';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=36';
+} from './core.js?v=37';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -67,6 +67,22 @@ const ativosB = () => S.barbeiros.filter(b => b.ativo !== false).sort((a, b) => 
 const ativosS = () => S.servicos.filter(s => s.ativo !== false).sort((a, b) => (a.ordem || 99) - (b.ordem || 99));
 const cli = id => S.clientes.find(c => c.id === id);
 const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito' };
+const FORMA_NOME = f => FORMAS[f] || ({ credito_hr: 'Crédito HR Smart' })[f] || f || '';
+// Parceiro HR Smart: quem tem crédito mensal em serviços (ex.: o Hangel). Vem da mensalidade do sistema.
+const parceiro = () => S.lic?.parceiro?.nome ? S.lic.parceiro : null;
+const ehParceiro = c => { const p = parceiro(); if (!p || !c) return false; const t = telLimpo(p.tel); return c.id === 'hrsmart' || (t && telLimpo(c.tel) === t); };
+async function garantirParceiro() {
+  const p = parceiro(); if (!p || !S.prontos.has('clientes') || S._parcOk) return; S._parcOk = true;
+  const t = telLimpo(p.tel), ex = S.clientes.find(c => c.id === 'hrsmart' || (t && telLimpo(c.tel) === t));
+  const d = { nome: p.nome, tel: t, parceiro: true, obs: `HR Smart · crédito de ${brl(p.credito || 0)} por mês em serviços` };
+  if (!ex) await DB.set('clientes', 'hrsmart', { ...d, visitas: 0, totalGasto: 0, selos: 0, criadoEm: hoje() }, false).catch(() => {});
+  else if (!ex.parceiro || ex.nome !== p.nome) await DB.set('clientes', ex.id, d, true).catch(() => {});
+}
+function creditoMes() { // quanto do crédito do mês já foi usado aqui na barbearia
+  const p = parceiro(); if (!p) return null; const mes = hoje().slice(0, 7);
+  const us = S.ags.filter(a => a.pagamento?.forma === 'credito_hr' && diaPago(a).startsWith(mes)).reduce((t, a) => t + (a.pagamento.total || 0), 0);
+  return { credito: +p.credito || 0, usado: us, livre: (+p.credito || 0) - us };
+}
 const linkOnline = () => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}agendar.html?b=${DB.bid}`;
 const curto = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 && p[1].length <= 2 ? p.slice(0, 2).join(' ') : p[0]; };
 const iniciais = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
@@ -81,7 +97,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=36'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=37'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -236,6 +252,7 @@ const VIEWS = () => [
 ];
 
 function render() {
+  garantirParceiro();
   if (!S.bar) return;
   document.title = S.bar.nome;
   const vs = VIEWS();
@@ -435,7 +452,7 @@ function abrirAg(id) {
       ${tel ? `<div><small>WhatsApp</small><b><a href="${waLink(tel, '')}" target="_blank" rel="noopener">${telBonito(tel)}</a></b></div>` : ''}
       ${c ? `<div><small>Cliente</small><b><button class="lnk" data-act="perfil" data-id="${c.id}">${c.visitas || 0} visitas · ver ficha</button></b></div>` : ''}
       ${a.obs ? `<div class="w"><small>Observação</small><b>${esc(a.obs)}</b></div>` : ''}
-      ${P ? `<div class="w pago"><small>Pagamento</small><b>${brl(P.total)} · ${FORMAS[P.forma] || P.forma}${P.desconto ? ` · desconto ${brl(P.desconto)}` : ''}${P.fidelidade ? ' · 🎁 fidelidade' : ''}</b>
+      ${P ? `<div class="w pago"><small>Pagamento</small><b>${brl(P.total)} · ${FORMA_NOME(P.forma)}${P.desconto ? ` · desconto ${brl(P.desconto)}` : ''}${P.fidelidade ? ' · 🎁 fidelidade' : ''}</b>
         ${(P.produtos || []).length ? `<small>Produtos: ${P.produtos.map(p => `${p.qtd}× ${esc(p.nome)}`).join(', ')}</small>` : ''}</div>` : `<div><small>Valor</small><b>${brl(a.valor)}</b></div>`}
     </div>
     <div class="acoes">${acoes}</div>`);
@@ -488,7 +505,7 @@ ACT.estornar = async el => {
 };
 function msgRecibo(a) {
   const P = a.pagamento || {};
-  return `*${S.bar.nome}* — Recibo\n${dataBonita(a.data)}\n\n${(a.servicos || []).map(s => `• ${s.nome} — ${brl(s.preco)}`).join('\n')}${(P.produtos || []).map(p => `\n• ${p.qtd}× ${p.nome} — ${brl(p.preco * p.qtd)}`).join('')}${P.desconto ? `\nDesconto: -${brl(P.desconto)}` : ''}\n\n*Total: ${brl(P.total)}* (${FORMAS[P.forma] || ''})${S.bar.fidelidade?.ativo ? `\n\n🎁 Fidelidade: ${cli(a.clienteId)?.selos ?? 0}/${S.bar.fidelidade.meta} cortes` : ''}\n\nValeu pela preferência! 💈`;
+  return `*${S.bar.nome}* — Recibo\n${dataBonita(a.data)}\n\n${(a.servicos || []).map(s => `• ${s.nome} — ${brl(s.preco)}`).join('\n')}${(P.produtos || []).map(p => `\n• ${p.qtd}× ${p.nome} — ${brl(p.preco * p.qtd)}`).join('')}${P.desconto ? `\nDesconto: -${brl(P.desconto)}` : ''}\n\n*Total: ${brl(P.total)}* (${FORMA_NOME(P.forma)})${S.bar.fidelidade?.ativo ? `\n\n🎁 Fidelidade: ${cli(a.clienteId)?.selos ?? 0}/${S.bar.fidelidade.meta} cortes` : ''}\n\nValeu pela preferência! 💈`;
 }
 
 // ======================================================= FORMULÁRIO DE AGENDAMENTO
@@ -609,17 +626,19 @@ ACT.comanda = el => {
   const a = S.ags.find(x => x.id === el.dataset.id); if (!a) return;
   fecharSheet();
   const c = cli(a.clienteId) || clienteDoAg(a).c, meta = S.bar.fidelidade?.meta || 10;
-  C = { a, serv: (a.servicos || []).map(s => ({ ...s })), prods: {}, desc: 0, forma: 'pix', recebido: '', fid: false, podeFid: !!(S.bar.fidelidade?.ativo && c && (c.selos || 0) >= meta) };
+  const parc = ehParceiro(c) || ehParceiro({ tel: a.clienteTel });
+  C = { a, parc, serv: (a.servicos || []).map(s => ({ ...s })), prods: {}, desc: 0, forma: parc ? 'credito_hr' : 'pix', recebido: '', fid: false, podeFid: !parc && !!(S.bar.fidelidade?.ativo && c && (c.selos || 0) >= meta) };
   sheet(`${sh('Finalizar e cobrar', esc(a.clienteNome) + ' · ' + esc(barb(a.barbeiroId).nome))}
     <div class="frm">
       <div class="fld"><span>Serviços realizados</span><div class="chips wrap" id="cServ"></div></div>
       ${S.produtos.length ? `<div class="fld"><span>Pegou bebida no freezer ou levou algum produto?</span><div id="cProd" class="prods"></div></div>` : ''}
       ${C.podeFid ? `<label class="fid-box"><input type="checkbox" data-in="cFid"> ${ICO.gift}<span><b>Prêmio liberado: ${esc(premioNome())}</b><small>${esc(c.nome.split(' ')[0])} completou ${meta} ${fidUnid(meta)}. Usar agora?</small></span></label>` : ''}
       <label class="fld"><span>Desconto (R$)</span><input id="cDesc" data-in="cDesc" inputmode="decimal" placeholder="0,00"></label>
+      ${C.parc ? `<div class="parc-box" id="cParc"></div>` : ''}
       <div class="fld"><span>Forma de pagamento</span><div class="pays" id="cPay"></div></div>
       <div id="cTroco"></div>
     </div>
-    <div class="sheet-foot"><div class="tot" id="cTot"></div><button class="btn primary" data-act="fecharComanda">${ICO.check}Receber</button></div>`);
+    <div class="sheet-foot"><div class="tot" id="cTot"></div><button class="btn primary" id="cRecBtn" data-act="fecharComanda">${ICO.check}Receber</button></div>`);
   pintaComanda();
 };
 const num = v => Number(String(v || '').replace(/\./g, '').replace(',', '.')) || 0;
@@ -637,8 +656,11 @@ function pintaComanda() {
   const ids = C.serv.map(s => s.id);
   $('#cServ').innerHTML = ativosS().map(s => `<button class="chip ${ids.includes(s.id) ? 'on' : ''}" data-act="cServ" data-id="${s.id}">${esc(s.nome)} <em>${brl(s.preco)}</em></button>`).join('');
   if ($('#cProd')) $('#cProd').innerHTML = ['Bebidas', ...CATS_PROD.filter(c => c !== 'Bebidas')].map(c => { const l = S.produtos.filter(p => catDe(p) === c && ((p.estoque ?? 0) > 0 || C.prods[p.id])).sort((a, b) => a.nome.localeCompare(b.nome)); return l.length ? `<small class="cp-cat">${c === 'Bebidas' ? 'Freezer' : c}</small>` + l.map(p => { const q = C.prods[p.id] || 0; return `<div class="prod ${q ? 'on' : ''}"><span class="pthumb sm">${fotoProd(p)}</span><div><b>${esc(p.nome)}</b><small>${brl(p.preco)} · ${p.estoque ?? 0} em estoque</small></div><div class="qty"><button class="ib" data-act="cQ" data-id="${p.id}" data-n="-1">${ICO.minus}</button><b>${q}</b><button class="ib" data-act="cQ" data-id="${p.id}" data-n="1">${ICO.plus}</button></div></div>`; }).join('') : ''; }).join('');
-  $('#cPay').innerHTML = Object.entries(FORMAS).map(([k, n]) => `<button class="pay ${C.forma === k ? 'on' : ''}" data-act="cPay" data-f="${k}">${n}</button>`).join('');
+  $('#cPay').innerHTML = Object.entries({ ...(C.parc ? { credito_hr: 'Crédito HR Smart' } : {}), ...FORMAS }).map(([k, n]) => `<button class="pay ${C.forma === k ? 'on' : ''} ${k === 'credito_hr' ? 'hr' : ''}" data-act="cPay" data-f="${k}">${n}</button>`).join('');
   const r = calcComanda();
+  if ($('#cRecBtn')) $('#cRecBtn').innerHTML = `${ICO.check}${C.forma === 'credito_hr' ? 'Lançar no crédito' : 'Receber'}`;
+  if ($('#cParc')) { const cm = creditoMes(), dep = cm.livre - (C.forma === 'credito_hr' ? r.total : 0);
+    $('#cParc').innerHTML = `<span class="pc-i">HR</span><span><b>Parceiro HR Smart · crédito do mês</b><small>${brl(cm.credito)} por mês · já usou ${brl(cm.usado)}${C.forma === 'credito_hr' ? ` · ${dep >= 0 ? `depois deste fica ${brl(dep)}` : `passa ${brl(-dep)} do crédito (ele acerta no fim do mês)`}` : ''}</small></span>`; }
   $('#cTot').innerHTML = `<b>${brl(r.total)}</b><small>${r.desconto ? 'desc. ' + brl(r.desconto) : 'total'}</small>`;
   $('#cTroco').innerHTML = C.forma === 'dinheiro' ? `<label class="fld"><span>Valor recebido (troco)</span><input data-in="cRec" inputmode="decimal" value="${esc(C.recebido)}" placeholder="${brl(r.total)}"></label>${num(C.recebido) > r.total ? `<p class="troco">Troco: <b>${brl(num(C.recebido) - r.total)}</b></p>` : ''}` : '';
 }
@@ -672,7 +694,7 @@ ACT.fecharComanda = async el => {
     await DB.batch(ops); fecharSheet(); if (r.prods.length) vitrineDepois();
     const a0 = C.a, troco = C.forma === 'dinheiro' && num(C.recebido) > r.total ? num(C.recebido) - r.total : 0;
     const prox = planoBalcao().barb[a0.barbeiroId]?.proximo, nx = prox && (prox.tipo === 'ag' ? prox.ref.clienteNome : prox.ref.nome);
-    sheet(`<div class="recibo"><div class="rc-ok">${ICO.check}</div><h2>Entrou no caixa</h2><p class="rc-v">${brl(r.total)}</p><p class="muted">${FORMAS[C.forma]} · ${esc(a0.clienteNome)} · ${esc(curto(barb(a0.barbeiroId).nome))}${troco ? ` · <b class="ok">troco ${brl(troco)}</b>` : ''}</p>
+    sheet(`<div class="recibo"><div class="rc-ok">${ICO.check}</div><h2>${C.forma === 'credito_hr' ? 'Descontado do crédito HR Smart' : 'Entrou no caixa'}</h2><p class="rc-v">${brl(r.total)}</p><p class="muted">${FORMA_NOME(C.forma)} · ${esc(a0.clienteNome)} · ${esc(curto(barb(a0.barbeiroId).nome))}${troco ? ` · <b class="ok">troco ${brl(troco)}</b>` : ''}</p>
       ${nx ? `<p class="rc-prox">Próximo com ${esc(curto(barb(a0.barbeiroId).nome))}: <b>${esc(nx)}</b></p>` : ''}
       <div class="acoes col"><button class="btn primary" data-act="fecharRecibo">Ok</button>${(a.clienteTel || c?.tel) ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(a.clienteTel || c?.tel, msgRecibo({ ...a0, servicos: C.serv, pagamento }))}" data-act="fecharDepois">${ICO.wa}Mandar recibo no WhatsApp</a>` : ''}<button class="btn ghost" data-act="irCaixa">Ver caixa de hoje</button></div></div>`);
     C = null;
@@ -712,7 +734,7 @@ function vCaixa() {
   </div>
   <h3 class="sec">Movimentos</h3>
   <div class="movs">${mv.length ? mv.map(m => `<button class="mov ${m.tipo}" data-act="${m.tipo === 'at' ? 'abrirAg' : m.tipo === 'vd' ? 'apagarVenda' : 'apagarDespesa'}" data-id="${m.id}">
-      <span class="mov-h">${m.hora || '—'}</span><span class="mov-n"><b>${esc(m.nome)}</b><small>${esc(m.det || '')}${m.forma ? ' · ' + (FORMAS[m.forma] || m.forma) : ''}</small></span><b class="mov-v">${m.valor < 0 ? '−' + brl(-m.valor) : brl(m.valor)}</b></button>`).join('')
+      <span class="mov-h">${m.hora || '—'}</span><span class="mov-n"><b>${esc(m.nome)}</b><small>${esc(m.det || '')}${m.forma ? ' · ' + FORMA_NOME(m.forma) : ''}</small></span><b class="mov-v">${m.valor < 0 ? '−' + brl(-m.valor) : brl(m.valor)}</b></button>`).join('')
     : `<div class="vazio">${ICO.caixa}<b>Sem movimento neste dia</b><span>Ao finalizar um atendimento na agenda, ele entra aqui.</span></div>`}</div>`;
 }
 // Quadro igual à planilha deles: por barbeiro, quantos cortes, o que fez, total, parte do barbeiro e da barbearia
@@ -734,7 +756,7 @@ function quadroBarbeiros(d, agsIn, vendIn, titulo) {
       ${linhas.map(l => `<tr class="cxb-l" data-act="cxAbre" data-b="${l.b.id}"><td><i class="dot" style="--c:${l.b.cor}"></i><b>${esc(curto(l.b.nome))}</b></td><td><b class="n">${l.x.length}</b></td>
         <td class="oq">${Object.entries(l.cont).sort((a, b) => b[1] - a[1]).map(([n, q]) => `<span>${q}× ${esc(n)}</span>`).join('') || '<span class="muted">—</span>'}</td>
         <td><b>${brl(l.serv)}</b></td><td class="vend">${brl(l.com)}<small>${l.b.comissao || 0}%</small></td><td>${brl(l.casa)}</td></tr>
-        ${aberto[l.b.id] ? `<tr class="cxb-det"><td colspan="6">${l.x.sort((a, b) => a.hora.localeCompare(b.hora)).map(a => `<div><span>${a.hora}</span><b>${esc(a.clienteNome)}</b><em>${esc((a.servicos || []).map(sv => sv.nome).join(' + '))}</em><i>${FORMAS[a.pagamento.forma] || ''}</i><b>${brl(Math.max(0, (a.pagamento.servicosTotal ?? a.valor) - (a.pagamento.desconto || 0)))}</b></div>`).join('') || '<p class="muted">Nenhum atendimento</p>'}</td></tr>` : ''}`).join('')}
+        ${aberto[l.b.id] ? `<tr class="cxb-det"><td colspan="6">${l.x.sort((a, b) => a.hora.localeCompare(b.hora)).map(a => `<div><span>${a.hora}</span><b>${esc(a.clienteNome)}</b><em>${esc((a.servicos || []).map(sv => sv.nome).join(' + '))}</em><i>${FORMA_NOME(a.pagamento.forma)}</i><b>${brl(Math.max(0, (a.pagamento.servicosTotal ?? a.valor) - (a.pagamento.desconto || 0)))}</b></div>`).join('') || '<p class="muted">Nenhum atendimento</p>'}</td></tr>` : ''}`).join('')}
       <tr class="cxb-v"><td><b>Vendas</b></td><td></td><td class="oq"><span>perfumes, freezer e produtos</span></td><td><b>${brl(prod)}</b></td><td></td><td>${brl(prod)}</td></tr>
       <tr class="cxb-t"><td><b>Total</b></td><td><b class="n">${tN}</b></td><td></td><td><b>${brl(tS + prod)}</b></td><td class="vend"><b>${brl(tC)}</b></td><td><b>${brl(tS - tC + prod)}</b></td></tr>
     </table></div><small class="muted">Toque no barbeiro pra ver cada atendimento. "Barbeiro" é a parte dele (comissão); "Barbearia" é o que fica pra casa.</small></div>`;
@@ -2535,7 +2557,7 @@ ACT.imSalvar = async el => {
 async function carregarLicenca() {
   if (!S.acesso) return;
   try {
-    if (DB.modo === 'demo') { const h = hoje(); S.lic = { empresa: 'HR Smart', mes: h.slice(0, 7), venc: h.slice(0, 8) + '10', valor: 20, permuta: '2 cortes', status: h.slice(8) > '10' ? 'atrasada' : h.slice(8) >= '05' ? 'vence' : 'aberta', lembrete: true, pix: '', contato: '' }; }
+    if (DB.modo === 'demo') { const h = hoje(); S.lic = { empresa: 'HR Smart', mes: h.slice(0, 7), venc: h.slice(0, 8) + '10', valor: 20, permuta: '2 cortes', status: h.slice(8) > '10' ? 'atrasada' : h.slice(8) >= '05' ? 'vence' : 'aberta', lembrete: true, pix: '', contato: '', parceiro: { nome: 'Giliard Hangel', tel: '5574999990000', credito: 80, valorUso: 40, desc: 'Corte, barba e sobrancelha' } }; }
     else S.lic = await DB.get('/licencas', DB.bid);
   } catch { S.lic = null; }
   if (S.lic?.bloqueado) return telaSuspensa();
@@ -2556,7 +2578,7 @@ function telaSuspensa() {
 }
 ACT.verLic = async () => {
   const l = S.lic; if (!l) return;
-  let qr = ''; if (l.pix) { try { const { qrSvg } = await import('../../painel/js/qr.js?v=36'); qr = qrSvg(l.pix); } catch {} }
+  let qr = ''; if (l.pix) { try { const { qrSvg } = await import('../../painel/js/qr.js?v=37'); qr = qrSvg(l.pix); } catch {} }
   const [y, m] = (l.mes || hoje().slice(0, 7)).split('-').map(Number);
   sheet(`${sh('Mensalidade do sistema', `HR Smart · ${MES_LONGO[m - 1]} de ${y}`)}
     <div class="lic-f">
