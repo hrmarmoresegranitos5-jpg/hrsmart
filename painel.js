@@ -4,6 +4,7 @@ import { getFirestore, initializeFirestore, persistentLocalCache, persistentMult
 import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 import { toast, confirmDialog, setBusy, setInline, icon } from './ui.js';
 import { initCodigos, onLogin as codLogin, onLogout as codLogout, renderFormCodes, setFormCodes, getFormCodes, confereRepetidos, abrirImpressao } from './codigos.js?v=1';
+import { initAtualizar } from './atualizar.js?v=1';
 import { initCatalog, loadCatalog, allCategories, getCategory, setCategory, setColors, getColorsString, commitPendingColor, learnColors, onCategoriesChanged, colorHex, norm } from './catalog.js';
 
 let pendingNew = null, hasPending = false;   // produto novo em envio (mesmo id em toda tentativa) / há gravações ainda não confirmadas
@@ -1014,6 +1015,7 @@ document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click',
 
 renderProductPhotos();
 renderProductVideo();
+initAtualizar();
 initCodigos({ db, fs: { doc, getDoc, getDocs, collection, query, where, limit, runTransaction, updateDoc, onSnapshot }, C, products: () => productsCache, edit: id => editProduct(id),
   email: () => (auth.currentUser && auth.currentUser.email) || '',
   formProduct: () => { const vm = currentVariants(); return { name: $('#productName').value.trim() || 'Peça', price: Number($('#productPrice').value) || 0, salePrice: Number($('#productSalePrice').value || 0), onSale: $('#productOnSale').checked, variants: vm || {}, stock: vm ? Object.values(vm).reduce((a, b) => a + b, 0) : Number($('#productStock').value) || 0 }; } });

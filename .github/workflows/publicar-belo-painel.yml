@@ -12,6 +12,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Separar os arquivos do site
         run: mkdir -p ../site && rsync -a --exclude '.git' --exclude '.github' --exclude 'README.md' ./ ../site/
+      - name: Marcar a versão (o painel avisa 'Nova versão' e mostra 'Painel atualizado ✓')
+        run: |
+          V=${{ github.run_number }}
+          sed -i "s/<meta name=\"versao\" content=\"[^\"]*\">/<meta name=\"versao\" content=\"$V\">/" ../site/index.html
+          sed -i -E "s/bc-painel-v[0-9]+[a-z0-9-]*/bc-painel-v6-r$V/" ../site/sw.js
+          echo "{\"v\":\"$V\",\"em\":\"$(date -u +%FT%TZ)\"}" > ../site/versao.json
+          grep -o '<meta name="versao"[^>]*>' ../site/index.html; cat ../site/versao.json
       - name: Publicar na Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN_GILIARD }}
