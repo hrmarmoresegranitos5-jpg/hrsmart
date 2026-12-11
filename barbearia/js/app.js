@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=85';
+import { DB, CONFIGURADO } from './db.js?v=86';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=85';
-import { qrSvg } from './qr.js?v=85';
+} from './core.js?v=86';
+import { qrSvg } from './qr.js?v=86';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -108,7 +108,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=85'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=86'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -904,7 +904,7 @@ function pintaComanda() {
   pintaDescP();
   if ($('#cBarb')) $('#cBarb').innerHTML = ativosB().map(b => `<button class="chip ${C.a.barbeiroId === b.id ? 'on' : ''}" data-act="cBarb" data-id="${b.id}"><i class="dot" style="--c:${b.cor}"></i>${esc(curto(b.nome))}</button>`).join('');
   $('#cServ').innerHTML = ativosS().map(s => `<button class="chip ${ids.includes(s.id) ? 'on' : ''}" data-act="cServ" data-id="${s.id}">${esc(s.nome)} <em>${brl(s.preco)}</em></button>`).join('');
-  if ($('#cProd')) $('#cProd').innerHTML = ['Bebidas', ...CATS_PROD.filter(c => c !== 'Bebidas')].map(c => { const l = S.produtos.filter(p => catDe(p) === c && ((p.estoque ?? 0) > 0 || C.prods[p.id])).sort((a, b) => a.nome.localeCompare(b.nome)); return l.length ? `<small class="cp-cat">${c === 'Bebidas' ? 'Freezer' : c}</small>` + l.map(p => { const q = C.prods[p.id] || 0; return `<div class="prod ${q ? 'on' : ''}"><span class="pthumb sm">${fotoProd(p)}</span><div><b>${esc(p.nome)}</b><small>${brl(p.preco)} · ${p.estoque ?? 0} em estoque</small></div><div class="qty"><button class="ib" data-act="cQ" data-id="${p.id}" data-n="-1">${ICO.minus}</button><b>${q}</b><button class="ib" data-act="cQ" data-id="${p.id}" data-n="1">${ICO.plus}</button></div></div>`; }).join('') : ''; }).join('');
+  if ($('#cProd')) $('#cProd').innerHTML = ['Bebidas', ...CATS_PROD.filter(c => c !== 'Bebidas')].map(c => { const l = S.produtos.filter(p => catDe(p) === c).sort((a, b) => ((b.estoque ?? 0) > 0) - ((a.estoque ?? 0) > 0) || a.nome.localeCompare(b.nome)); return l.length ? `<small class="cp-cat">${c === 'Bebidas' ? 'Freezer' : c}</small>` + l.map(p => { const q = C.prods[p.id] || 0; return `<div class="prod ${q ? 'on' : ''}"><span class="pthumb sm">${fotoProd(p)}</span><div><b>${esc(p.nome)}</b><small>${brl(p.preco)} · ${(p.estoque ?? 0) > 0 ? `${p.estoque} em estoque` : '<i class="neg">estoque zerado</i>'}</small></div><div class="qty"><button class="ib" data-act="cQ" data-id="${p.id}" data-n="-1">${ICO.minus}</button><b>${q}</b><button class="ib" data-act="cQ" data-id="${p.id}" data-n="1">${ICO.plus}</button></div></div>`; }).join('') : ''; }).join('');
   $('#cPay').innerHTML = Object.entries({ ...(C.parc ? { credito_hr: 'Crédito HR Smart' } : {}), ...FORMAS }).map(([k, n]) => `<button class="pay ${C.forma === k ? 'on' : ''} ${k === 'credito_hr' ? 'hr' : ''}" data-act="cPay" data-f="${k}">${n}</button>`).join('');
   const r = calcComanda();
   if ($('#cRecBtn')) $('#cRecBtn').innerHTML = `${ICO.check}${C.corr ? 'Salvar correção' : C.forma === 'credito_hr' ? 'Lançar no crédito' : 'Receber'}`;
@@ -914,7 +914,7 @@ function pintaComanda() {
   $('#cTroco').innerHTML = C.forma === 'dinheiro' ? `<label class="fld"><span>Valor recebido (troco)</span><input data-in="cRec" inputmode="decimal" value="${esc(C.recebido)}" placeholder="${brl(r.total)}"></label>${num(C.recebido) > r.total ? `<p class="troco">Troco: <b>${brl(num(C.recebido) - r.total)}</b></p>` : ''}` : '';
 }
 ACT.cServ = el => { const s = S.servicos.find(x => x.id === el.dataset.id); const i = C.serv.findIndex(x => x.id === s.id); if (i >= 0) C.serv.splice(i, 1); else C.serv.push({ id: s.id, nome: s.nome, preco: +s.preco, duracao: +s.duracao }); pintaComanda(); };
-ACT.cQ = el => { const id = el.dataset.id, p = S.produtos.find(x => x.id === id), q = Math.max(0, (C.prods[id] || 0) + +el.dataset.n); if (q > (p?.estoque ?? 0)) return toast(`Só tem ${p?.estoque ?? 0} em estoque`, 'erro'); C.prods[id] = q; pintaComanda(); };
+ACT.cQ = el => { const id = el.dataset.id, p = S.produtos.find(x => x.id === id), q = Math.max(0, (C.prods[id] || 0) + +el.dataset.n); if (+el.dataset.n > 0 && q > (p?.estoque ?? 0)) toast(`O estoque de ${p?.nome || 'produto'} está em ${p?.estoque ?? 0}: lança a venda e depois acerta a quantidade em Produtos e estoque`, 'aviso'); C.prods[id] = q; pintaComanda(); };
 ACT.cPay = el => { C.forma = el.dataset.f; pintaComanda(); };
 IN.cDesc = el => { C.desc = num(el.value); const r = calcComanda(); $('#cTot').innerHTML = `<b>${brl(r.total)}</b><small>${r.desconto ? 'desc. ' + brl(r.desconto) : 'total'}</small>`; pintaDescP(); };
 // Desconto padrão do cliente fiel: o funcionário padroniza uma vez e toda vez já vem com o desconto
@@ -1420,7 +1420,7 @@ function pintaVenda() {
 ACT.vCat = el => { V.cat = el.dataset.c; V.busca = ''; $('#vBusca').value = ''; pintaVenda(); };
 IN.vBusca = el => { V.busca = el.value; pintaVenda(); };
 ACT.vQ = (el, e) => { e?.stopPropagation?.(); const p = S.produtos.find(x => x.id === el.dataset.id); const q = Math.max(0, (V.q[el.dataset.id] || 0) + +el.dataset.n);
-  if (q > (p?.estoque ?? 0)) return toast(`Só tem ${p?.estoque ?? 0} em estoque`, 'erro'); V.q[el.dataset.id] = q; pintaVenda(); };
+  if (+el.dataset.n > 0 && q > (p?.estoque ?? 0)) toast(`O estoque de ${p?.nome || 'produto'} está em ${p?.estoque ?? 0}: lança a venda e depois acerta a quantidade em Produtos e estoque`, 'aviso'); V.q[el.dataset.id] = q; pintaVenda(); };
 ACT.vPay = el => { V.forma = el.dataset.f; pintaVenda(); };
 ACT.salvarVenda = async () => {
   const itens = Object.entries(V.q).filter(([, q]) => q > 0).map(([id, qtd]) => { const p = S.produtos.find(x => x.id === id); return { id, nome: p.nome, preco: +p.preco, custo: +p.custo || 0, qtd }; });
