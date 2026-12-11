@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=90';
+import { DB, CONFIGURADO } from './db.js?v=92';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=90';
-import { qrSvg } from './qr.js?v=90';
+} from './core.js?v=92';
+import { qrSvg } from './qr.js?v=92';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=90'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=92'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -308,7 +308,7 @@ function iniciarApp() {
   setInterval(() => { if (((S.view === 'agenda' && S.dia === hoje()) || S.view === 'balcao' || S.view === 'meu') && !sheetAberto()) render(); }, 30000);
 }
 const NECESSARIOS = ['bar', 'barbeiros', 'servicos', 'clientes', 'produtos', 'ags', 'vendas', 'despesas', 'retiradas', 'fila', 'ausencias'];
-function pronto(k) { S.prontos.add(k); if (NECESSARIOS.every(x => S.prontos.has(x))) { render(); iniciarZap(); } }
+function pronto(k) { S.prontos.add(k); if (NECESSARIOS.every(x => S.prontos.has(x))) { render(); iniciarZap(); checaImplantacao(); } }
 function debounce(f, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; }
 
 // Janela enxuta pra gastar poucas leituras no Firebase: do começo do mês (ou 1 semana antes) até 5 semanas pra frente.
@@ -994,7 +994,7 @@ const arred5 = m => Math.max(0, Math.round(m / 5) * 5);
 ACT.jaCortou = el => {
   const ds = el?.dataset || {}, me = meuBarbeiro();
   const d = ds.d && ds.d <= hoje() ? ds.d : hoje();
-  const livre = ativosB().find(b => !S.ags.some(a => a.data === hoje() && a.barbeiroId === b.id && a.status === 'atendendo'));
+  const livre = ativosB().find(b => !S.ags.some(a => a.data === hoje() && a.barbeiroId === b.id && a.status === 'atendendo' && !a.agindoEm));
   const b = ds.b || me || (S.view === 'agenda' && S.filtroB !== 'todos' ? S.filtroB : null) || livre?.id || ativosB()[0]?.id;
   J = { d, b, nome: '', tel: '', clienteId: null, serv: [ativosS()[0]?.id].filter(Boolean), quando: ds.h ? 'hora' : (d === hoje() ? 'agora' : 'hora'), hora: ds.h || (d === hoje() ? '' : horarioDoDia(S.bar, d).ini || '09:00') };
   pintaJa(true);
@@ -2526,7 +2526,9 @@ function planoBalcao() {
   const agsHoje = S.ags.filter(a => a.data === H);
   const P = { barb: {}, fila: [], ags: [], alertas: [], agora, fimDia };
   for (const b of barbs) {
-    const atual = agsHoje.find(a => a.barbeiroId === b.id && a.status === 'atendendo');
+    // cliente com produto agindo (luzes, platinado…) não prende o barbeiro: ele pode atender outro enquanto isso
+    const atual = agsHoje.find(a => a.barbeiroId === b.id && a.status === 'atendendo' && !a.agindoEm);
+    const agindo = agsHoje.filter(a => a.barbeiroId === b.id && a.status === 'atendendo' && a.agindoEm);
     let livre = agora, termina = null;
     if (atual) {
       const ini = atual.inicioReal ? minDeISO(atual.inicioReal) : toMin(atual.hora);
@@ -2554,7 +2556,7 @@ function planoBalcao() {
       cursor = fim;
     }
     blocos.push(...aus);
-    P.barb[b.id] = { b, atual, termina, livre, blocos, ultimaFila: -1, fora: fora?.ref, aus };
+    P.barb[b.id] = { b, atual, agindo, termina, livre, blocos, ultimaFila: -1, fora: fora?.ref, aus };
   }
   // fila de chegada, por ordem
   const fila = filaHoje().filter(f => ['esperando', 'chamado'].includes(f.status)).sort((x, y) => (x.ordem || 0) - (y.ordem || 0));
@@ -2642,12 +2644,14 @@ function vBalcao() {
   const agInfo = {}; P.ags.forEach(x => { agInfo[x.a.id] = x; });
 
   // ---- coluna de cada barbeiro: agora + ordem de quem vem
-  const colunas = Object.values(P.barb).map(({ b, atual, termina, fora, blocos, proximo }) => {
+  const colunas = Object.values(P.barb).map(({ b, atual, agindo, termina, fora, blocos, proximo }) => {
     let status;
+    const agHtml = (agindo || []).map(a => `<div class="bc-agindo"><button class="bc-now-i" data-act="abrirAg" data-id="${a.id}"><span class="tagc aus">${ICO.clock}Produto agindo</span><b>${esc(a.clienteNome)}</b><small>${esc((a.servicos || []).map(s => s.nome).join(' + '))} · desde ${toHM(minDeISO(a.agindoEm))} (${Math.max(0, agora - minDeISO(a.agindoEm))} min)</small></button><div class="bc-fim-b"><button class="btn sm" data-act="voltarAgindo" data-id="${a.id}">${ICO.scissor}Voltou pra ${esc(prim(a.clienteNome))}</button><button class="btn sm" data-act="comanda" data-id="${a.id}">${ICO.cash}Cobrar</button></div></div>`).join('');
     const px = proximo && proximo.tipo !== 'aus' ? proximo.ref : null, pxNome = px && prim(px.clienteNome || px.nome), pxAqui = px && naBarbearia(px, proximo.tipo), pxAvis = px && (pxAqui ? (px.chamadoEm || (proximo.tipo === 'ag' && px.avisadoEm)) : px.avisadoEm);
-    if (atual) status = `<div class="bc-now cut"><button class="bc-now-i" data-act="abrirAg" data-id="${atual.id}"><span class="tagc cut">Cortando</span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + '))} · termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}</small></button><div class="bc-fim-b">${px && !pxAqui ? (pxAvis ? `<span class="bc-avisado">${ICO.check}${esc(pxNome)} ${pxAqui ? 'chamado' : 'avisado'} às ${toHM(minDeISO(pxAvis))}</span>` : `<button class="btn bc-avisa" data-act="avisarProx" data-b="${b.id}">${ICO.bell}Tá terminando · ${pxAqui ? `chamar ${esc(pxNome)} (está aqui)` : `avisar ${esc(pxNome)}`}</button>`) : ''}<button class="btn primary bc-fim" data-act="comanda" data-id="${atual.id}">${ICO.cash}Terminou · cobrar</button></div></div>`;
+    if (atual) status = `<div class="bc-now cut"><button class="bc-now-i" data-act="abrirAg" data-id="${atual.id}"><span class="tagc cut">${atual.voltouEm ? 'Terminando' : 'Cortando'}</span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + '))} · termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}</small></button><div class="bc-fim-b">${px && !pxAqui ? (pxAvis ? `<span class="bc-avisado">${ICO.check}${esc(pxNome)} ${pxAqui ? 'chamado' : 'avisado'} às ${toHM(minDeISO(pxAvis))}</span>` : `<button class="btn bc-avisa" data-act="avisarProx" data-b="${b.id}">${ICO.bell}Tá terminando · ${pxAqui ? `chamar ${esc(pxNome)} (está aqui)` : `avisar ${esc(pxNome)}`}</button>`) : ''}${(atual.servicos || []).some(sv => !/corte|barba|sobrancel|pezinho/i.test(sv.nome || '')) ? `<button class="btn bc-agir" data-act="agindoProx" data-id="${atual.id}" data-b="${b.id}">${ICO.clock}Produto agindo · atender o próximo</button>` : ''}<button class="btn primary bc-fim" data-act="comanda" data-id="${atual.id}">${ICO.cash}Terminou · cobrar</button></div></div>`;
     else if (fora) status = `<div class="bc-now fora"><span class="tagc aus">Fora</span><b>${esc(fora.motivo || 'Saiu')} · volta ${fora.fim}</b><button class="btn sm" data-act="voltou" data-id="${fora.id}">${ICO.check}Já voltou</button></div>`;
     else status = `<div class="bc-now livre"><span class="tagc ok">Livre</span><b>Pode atender agora</b></div>`;
+    status = agHtml + status;
     const prox = blocos.filter(x => !(x.tipo === 'aus' && fora && x.ref.id === fora.id));
     let n = 0;
     const linhas = prox.map(x => {
@@ -2827,7 +2831,7 @@ ACT.menuFila = el => {
 ACT.iniciarFila = async el => {
   const f = S.fila.find(x => x.id === el.dataset.id); if (!f) return;
   const b = el.dataset.b && el.dataset.b !== 'qualquer' ? el.dataset.b : (f.barbeiroId !== 'qualquer' ? f.barbeiroId : ativosB()[0]?.id);
-  const ocupado = S.ags.find(a => a.data === hoje() && a.barbeiroId === b && a.status === 'atendendo');
+  const ocupado = S.ags.find(a => a.data === hoje() && a.barbeiroId === b && a.status === 'atendendo' && !a.agindoEm);
   if (ocupado && !await pergunta(`${curto(barb(b).nome)} ainda está cortando ${ocupado.clienteNome}. Começar mesmo assim?`)) return;
   // não deixa a fila atrasar quem marcou horário sem avisar
   const agoraM = agoraMin(), fimCorte = agoraM + (f.duracao || 30);
@@ -2848,7 +2852,7 @@ ACT.iniciarFila = async el => {
 // cliente já na cadeira: começa o atendimento sem nome nem serviço; tudo é preenchido na hora de cobrar
 ACT.cortandoAgora = async el => {
   const b = el.dataset.b, sv = ativosS()[0], d = new Date(), hora = toHM(d.getHours() * 60 + d.getMinutes());
-  const ocupado = S.ags.find(a => a.data === hoje() && a.barbeiroId === b && a.status === 'atendendo');
+  const ocupado = S.ags.find(a => a.data === hoje() && a.barbeiroId === b && a.status === 'atendendo' && !a.agindoEm);
   if (ocupado && !await pergunta(`${curto(barb(b).nome)} ainda está com ${ocupado.clienteNome} aberto no sistema. Começar o próximo mesmo assim? (Depois cobre o ${prim(ocupado.clienteNome)} também.)`, 'Começar', 'Voltar')) return;
   const prox = S.ags.filter(a => a.data === hoje() && a.barbeiroId === b && ['confirmado', 'pendente'].includes(a.status)).sort((x, y) => x.hora.localeCompare(y.hora)).find(a => toMin(a.hora) + (a.duracao || 30) > agoraMin());
   if (prox && agoraMin() + durServ(sv ? [sv] : []) > toMin(prox.hora) && !await pergunta(`Atenção: ${prox.clienteNome} marcou às ${prox.hora} com ${curto(barb(b).nome)}. Começar mesmo assim?`, 'Começar', 'Voltar')) return;
@@ -2856,6 +2860,17 @@ ACT.cortandoAgora = async el => {
     status: 'atendendo', origem: 'chegada', inicioReal: agoraISO(), chegouEm: agoraISO(), criadoEm: agoraISO(), criadoPor: DB.user.email, slots: [] }, false);
   fecharSheet(); toast(`${curto(barb(b).nome)} cortando. Na hora de pagar, toque em Finalizar e cobrar`, 'ok');
 };
+// Luzes, platinado, química: o produto está agindo no cliente → o barbeiro já começa o próximo da vez
+ACT.agindoProx = async el => {
+  const a = S.ags.find(x => x.id === el.dataset.id); if (!a) return; const b = el.dataset.b;
+  await DB.set('agendamentos', a.id, { agindoEm: agoraISO() });
+  a.agindoEm = agoraISO();
+  const pr = planoBalcao().barb[b]?.proximo;
+  if (pr?.tipo === 'fila') { await ACT.iniciarFila({ dataset: { id: pr.ref.id, b } }); return; }
+  if (pr?.tipo === 'ag' && naBarbearia(pr.ref, 'ag')) { await ACT.iniciar({ dataset: { id: pr.ref.id } }); toast(`${prim(a.clienteNome)} com produto agindo · ${pr.ref.clienteNome} na cadeira`, 'ok'); return; }
+  toast(`${prim(a.clienteNome)} com produto agindo. ${curto(barb(b).nome)} está livre pra atender outro`, 'ok');
+};
+ACT.voltarAgindo = async el => { await DB.set('agendamentos', el.dataset.id, { agindoEm: null, voltouEm: agoraISO() }); toast('Voltou pro cliente: quando terminar, toque em Terminou · cobrar', 'ok'); };
 ACT.chegouAg = async el => { await DB.set('agendamentos', el.dataset.id, { chegouEm: agoraISO() }); toast('Chegada registrada', 'ok'); };
 ACT.faltouBalcao = async el => { if (!await pergunta('Marcar que o cliente faltou?')) return; await mudarStatus(el.dataset.id, 'faltou'); };
 
@@ -2877,7 +2892,7 @@ let AU = null;
 ACT.novaAus = el => {
   const b = barb(el.dataset.b), fimDia = toMin(horarioDoDia(S.bar, hoje()).fim);
   // se está cortando agora, a pausa começa quando terminar o corte
-  const atual = S.ags.find(a => a.data === hoje() && a.barbeiroId === b.id && a.status === 'atendendo');
+  const atual = S.ags.find(a => a.data === hoje() && a.barbeiroId === b.id && a.status === 'atendendo' && !a.agindoEm);
   const fimCorte = atual ? (atual.inicioReal ? minDeISO(atual.inicioReal) : toMin(atual.hora)) + (atual.duracao || 30) : 0;
   const ini = Math.ceil(Math.max(agoraMin(), fimCorte) / 5) * 5;
   AU = { b: b.id, motivo: 'Almoço', ini: toHM(ini), fim: toHM(Math.min(ini + 60, fimDia)), ped: el.dataset.ped === '1' };
@@ -3595,7 +3610,7 @@ function pintaHist() {
 }
 async function importarHistorico(el) {
   const H = IM.hist; if (!H?.linhas.length) return;
-  if (!dono()) return toast('Só o dono importa o histórico', 'erro');
+  if (!dono() && !IM.hr) return toast('Só o dono importa o histórico', 'erro');
   el.disabled = true; const info = $('#imInfo');
   const datas = H.linhas.map(x => x.data).sort(), de = datas[0], ate = datas[datas.length - 1];
   info.textContent = 'Conferindo o que já está no sistema…';
@@ -3665,6 +3680,7 @@ async function importarHistorico(el) {
   try {
     for (let i = 0; i < ops.length; i += 400) { info.textContent = `Importando… ${Math.min(100, Math.round(i / ops.length * 100))}%`; await DB.batch(ops.slice(i, i + 400)); }
   } catch (e) { console.error(e); el.disabled = false; return toast('Erro ao importar: ' + (e.code || e.message), 'erro'); }
+  implFeita(`${n} lançamentos, ${nCli} clientes`);
   fecharSheet();
   sheet(`<div class="recibo"><div class="rc-ok">${ICO.check}</div><h2>Histórico importado</h2><p class="rc-v">${n}</p><p class="muted">lançamentos de ${mesNome([...meses].sort()[0], 1).toLowerCase()} a ${mesNome([...meses].sort().pop(), 1).toLowerCase()}${pulados ? ` · ${pulados} ficaram de fora porque já estavam no sistema` : ''}</p>${nCli ? `<p class="rc-prox"><b>${nCli} clientes</b> na lista de Clientes${nCliNovo ? ` (${nCliNovo} novos)` : ''}, com visitas e quanto já gastaram. O WhatsApp de cada um vai sendo completado quando voltarem.</p>` : ''}<div class="acoes col"><button class="btn primary" data-act="fecharRecibo">Ok</button></div></div>`);
 }
@@ -3684,7 +3700,7 @@ ACT.importar = () => {
   pintaImp();
 };
 function pintaImp() {
-  $('#imTipo').innerHTML = [['clientes', 'Clientes'], ['produtos', 'Produtos'], ['servicos', 'Serviços'], ...(dono() ? [['historico', 'Histórico do caixa']] : [])].map(([k, n]) => `<button class="${IM.tipo === k ? 'on' : ''}" data-act="imTipo" data-t="${k}">${n}</button>`).join('');
+  $('#imTipo').innerHTML = [['clientes', 'Clientes'], ['produtos', 'Produtos'], ['servicos', 'Serviços'], ...(dono() || IM.hr ? [['historico', 'Histórico do caixa']] : [])].map(([k, n]) => `<button class="${IM.tipo === k ? 'on' : ''}" data-act="imTipo" data-t="${k}">${n}</button>`).join('');
   if (IM.tipo === 'historico') return pintaHist();
   if (!IM.linhas.length) { $('#imPrev').innerHTML = ''; return; }
   const campos = Object.keys(CAMPOS_IMP[IM.tipo]), vis = IM.linhas.slice(0, 6);
@@ -3729,6 +3745,31 @@ document.addEventListener('change', async e => {
     carregarImp(IM.raw); toast(`${f.name} carregado`, 'ok');
   } catch (err) { console.error(err); toast('Não consegui ler esse arquivo', 'erro'); }
 });
+// ---- IMPLANTAÇÃO mandada pela HR Smart (painel): a planilha já vem pronta, é só tocar em Importar
+async function checaImplantacao() {
+  if (S._implOk || S.acesso?.papel !== 'dono') return; S._implOk = true;
+  let l = []; try { l = (await DB.query('/implantacoes', { campo: 'bid', eq: DB.bid })).filter(x => x.status === 'pendente'); } catch { return; }
+  if (!l.length) return;
+  const x = l.sort((a, b) => (a.criadoEm || '').localeCompare(b.criadoEm || ''))[0];
+  const NOME = { historico: 'o histórico das planilhas (cortes, caixa e clientes)', clientes: 'a lista de clientes', produtos: 'os produtos', servicos: 'os serviços e preços' };
+  document.getElementById('updI')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<div id="updI" class="upd impl"><span>${ICO.down}<b>A HR Smart mandou ${esc(NOME[x.tipo] || 'uma planilha')}${l.length > 1 ? ` (+${l.length - 1})` : ''}</b></span><button class="btn primary sm" id="updIBt">Ver e importar</button><button class="ib" id="updIX" aria-label="Depois">${ICO.x}</button></div>`);
+  document.getElementById('updIX').onclick = () => document.getElementById('updI')?.remove();
+  document.getElementById('updIBt').onclick = async ev => {
+    ev.target.disabled = true; ev.target.textContent = 'Abrindo…';
+    try {
+      const ps = (await DB.query(`/implantacoes/${x.id}/partes`)).sort((a, b) => +a.id - +b.id), txt = ps.map(p => p.d || '').join('');
+      document.getElementById('updI')?.remove();
+      ACT.importar(); IM.tipo = x.tipo; IM.hr = x; IM.raw = lerTabela(txt); carregarImp(IM.raw);
+      toast('Confira e toque em Importar', 'ok');
+    } catch (e) { console.error(e); ev.target.disabled = false; ev.target.textContent = 'Ver e importar'; toast('Não consegui abrir: ' + (e.code || e.message), 'erro'); }
+  };
+}
+function implFeita(resultado) {
+  const x = IM?.hr; if (!x) return;
+  DB.set('/implantacoes', x.id, { status: 'importado', importadoEm: new Date().toISOString(), resultado }).catch(() => {});
+  S._implOk = false; setTimeout(checaImplantacao, 3000); // se tiver outra planilha mandada, oferece a próxima
+}
 ACT.imSalvar = async el => {
   if (IM.tipo === 'historico') return importarHistorico(el);
   const pega = (l, c) => { const i = IM.map.indexOf(c); return i < 0 ? '' : String(l[i] || '').trim(); };
@@ -3756,6 +3797,7 @@ ACT.imSalvar = async el => {
   el.disabled = true;
   try { for (let i = 0; i < ops.length; i += 400) await DB.batch(ops.slice(i, i + 400)); }
   catch (e) { console.error(e); el.disabled = false; return toast('Erro ao importar: ' + (e.code || e.message), 'erro'); }
+  implFeita(`${novos} novos, ${atual} atualizados`);
   fecharSheet(); if (IM.tipo === 'produtos') vitrineDepois();
   sheet(`<div class="recibo"><div class="rc-ok">${ICO.check}</div><h2>Planilha importada</h2><p class="rc-v">${novos + atual}</p><p class="muted">${novos} novos · ${atual} atualizados (não duplica quem já existia)</p><div class="acoes col"><button class="btn primary" data-act="fecharRecibo">Ok</button></div></div>`);
 };

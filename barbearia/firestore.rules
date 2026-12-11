@@ -213,5 +213,17 @@ service cloud.firestore {
     match /barbearias/{bid}/servicos/{id} {
       allow create, update: if membro(bid) && get(acessoPath()).data.papel == 'atendente';
     }
+
+    // ===== IMPLANTAÇÃO: a HR Smart manda a planilha pronta; o dono da barbearia lê e importa no sistema dele
+    function implPath(id) { return /databases/$(database)/documents/implantacoes/$(id); }
+    match /implantacoes/{id} {
+      allow read: if hrAdmin() || (logado() && dono(resource.data.bid));
+      allow create, delete: if hrAdmin();
+      allow update: if hrAdmin() || (logado() && dono(resource.data.bid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'importadoEm', 'resultado']));
+      match /partes/{p} {
+        allow read: if hrAdmin() || (logado() && dono(get(implPath(id)).data.bid));
+        allow create, delete: if hrAdmin();
+      }
+    }
   }
 }

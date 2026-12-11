@@ -508,7 +508,8 @@ function vApps() {
         <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${b.id}">${I.check}Reativar</button>` : `<button class="btn sm" data-act="suspender" data-b="${b.id}">${I.alert}Suspender</button>`}
           ${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${b.id}">${I.users}Ligar a um cliente</button>`}
           <a class="btn sm ghost" target="_blank" href="../barbearia/agendar.html?b=${esc(b.id)}">Página de agendamento</a>
-          <button class="btn sm ghost" data-act="copiarExe" data-b="${b.id}">${I.copy}Link do programa Windows</button></div>
+          <button class="btn sm ghost" data-act="copiarExe" data-b="${b.id}">${I.copy}Link do programa Windows</button>
+          <button class="btn sm" data-act="implantar" data-b="${b.id}">${I.plus}Implantação: mandar planilha</button></div>
         ${l?.bloqueado && l.motivo ? `<p class="mut sm-t">Motivo mostrado pra eles: “${esc(l.motivo)}”</p>` : ''}</div>`; }).join('') || `<div class="vazio">${I.cut}<b>Nenhuma barbearia ainda</b><span>Gere um link de acesso e mande pro dono: ele entra com o Gmail e a barbearia nasce já ligada a você.</span>${semLink().map(c => `<button class="btn pri" data-act="novoLink" data-cli="${c.id}">${I.plus}Gerar link da ${esc(c.empresa)}</button>`).join('')}</div>`}
   </section>
   ${cardEnvios(false)}
@@ -568,6 +569,33 @@ ACT.addProprio = el => { S._cliLogo = null; const k = el.dataset.k, m = MODELOS_
 
 const EXES = { bittencourtt: 'Bittencourtt-Instalador.exe' }; // com a marca do cliente (desktop-barbearia/marcas)
 const exeDe = bid => 'https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/latest/download/' + (EXES[bid] || 'Barbearia-HR-Smart-Instalador.exe');
+// ---- IMPLANTAÇÃO: a HR Smart manda a planilha pronta (histórico do caixa, clientes, produtos, serviços)
+// e ela entra sozinha no sistema da barbearia quando o dono (ou o balcão) abrir: aparece "Importar agora".
+const TIPOS_IMPL = { historico: 'Histórico do caixa (atendimentos, vendas, saídas e clientes)', clientes: 'Clientes', produtos: 'Produtos', servicos: 'Serviços e preços' };
+ACT.implantar = el => {
+  const b = (S.bars || []).find(x => x.id === el.dataset.b) || { id: el.dataset.b, nome: el.dataset.b };
+  sheet(`${shTop('Implantação · ' + esc(b.nome || b.id), 'Mande a planilha pronta: entra no sistema deles com um toque, sem precisar passar arquivo')}
+    <div class="form">
+      <label><span>O que é</span><select id="ipTipo">${Object.entries(TIPOS_IMPL).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+      <label><span>Arquivo (.csv)</span><input type="file" id="ipArq" accept=".csv,.txt"></label>
+      <p class="mut sm-t" id="ipInfo">Use os arquivos .csv que o Claude preparou (separados por ponto e vírgula).</p>
+      ${implDe(b.id).length ? `<div class="mut sm-t">${implDe(b.id).map(x => `<div>${esc(TIPOS_IMPL[x.tipo] || x.tipo)} · ${esc(x.nome || '')} · <b>${x.status === 'importado' ? 'já entrou' : 'esperando eles abrirem'}</b></div>`).join('')}</div>` : ''}
+    </div>
+    <div class="sh-foot"><button class="btn pri" data-act="enviarImpl" data-b="${b.id}">${I.check}Mandar pro sistema deles</button></div>`);
+  DB.query('/implantacoes', { campo: 'bid', eq: b.id }).then(l => { S.impl = { ...(S.impl || {}), [b.id]: l }; }).catch(() => {});
+};
+const implDe = bid => (S.impl?.[bid] || []).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
+ACT.enviarImpl = async el => {
+  const f = $('#ipArq')?.files?.[0], tipo = $('#ipTipo').value, bid = el.dataset.b;
+  if (!f) return toast('Escolha o arquivo', 'erro');
+  el.disabled = true; $('#ipInfo').textContent = 'Enviando…';
+  try {
+    const txt = await f.text(), TAM = 600000, partes = Math.ceil(txt.length / TAM), id = novoId();
+    for (let i = 0; i < partes; i++) await DB.set(`/implantacoes/${id}/partes`, String(i), { d: txt.slice(i * TAM, (i + 1) * TAM) }, false);
+    await DB.set('/implantacoes', id, { bid, tipo, nome: f.name, tamanho: txt.length, partes, status: 'pendente', criadoEm: new Date().toISOString(), por: DB.user?.email || '' }, false);
+    fechar(); toast('Mandado. Quando o dono ou o balcão abrir o sistema, aparece "Importar agora"', 'ok');
+  } catch (e) { console.error(e); el.disabled = false; $('#ipInfo').textContent = 'Erro: ' + (e.code || e.message) + ' (publicou as regras novas do Firebase?)'; }
+};
 ACT.copiarExe = async el => { try { await navigator.clipboard.writeText(exeDe(el.dataset.b)); toast(EXES[el.dataset.b] ? 'Link do programa com a marca deles copiado' : 'Link do programa (geral, abre com a logo deles) copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 const quandoUso = iso => { const d = diasEntre(iso.slice(0, 10), hoje()); return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
 // ---------- Configurar o sistema do cliente (vai junto com o link; a barbearia nasce pronta) ----------

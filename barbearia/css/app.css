@@ -1090,3 +1090,8 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 @keyframes updIn { from { opacity: 0; transform: translate(-50%, 12px); } }
 @media (max-width: 899px) { .upd { bottom: calc(76px + env(safe-area-inset-bottom)); } .upd span b { font-size: 13px; } }
 #updP { bottom: 76px; }
+/* produto agindo (luzes, platinado): o cliente espera e o barbeiro atende outro */
+.bc-agindo { margin-bottom: 8px; padding: 10px 12px; border-radius: 14px; background: rgba(201, 164, 92, .07); border: 1px dashed rgba(201, 164, 92, .4); display: flex; flex-direction: column; gap: 8px; }
+.bc-agindo .tagc svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 4px; }
+.bc-agindo .bc-fim-b { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn.bc-agir { width: 100%; justify-content: center; font-size: 13px; }
