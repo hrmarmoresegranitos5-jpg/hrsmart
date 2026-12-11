@@ -1,0 +1,269 @@
+/* ============================================================
+   ui.css — visual do painel: botões, avisos, janelas, fotos,
+   cores e categorias. Carregado DEPOIS dos estilos do index.html.
+   ============================================================ */
+:root{--ok:#2f7d57;--bad:#b3283f;--bad-soft:#f4f0e8;--ink:#2c2b29;--muted:#7a6270;--line:#e9e6e0;--rose:#4a4a4a;--rose-dark:#292929;--vinho:#151515;--ease:cubic-bezier(.2,.8,.2,1)}
+[hidden]{display:none!important}
+body.no-scroll{overflow:hidden}
+.ic{flex:none;display:block}
+
+/* ---------- Botões ---------- */
+.btn,.primary,.secondary,.logout-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:12px 18px;border-radius:14px;border:1.5px solid transparent;font:700 .98rem/1.1 inherit;letter-spacing:.005em;text-align:center;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;transition:transform .12s var(--ease),box-shadow .2s,background .2s,border-color .2s,opacity .2s}
+.btn:active,.primary:active,.secondary:active{transform:scale(.975)}
+.btn:focus-visible,.primary:focus-visible,.secondary:focus-visible,.chip:focus-visible,.ptile:focus-visible{outline:3px solid color-mix(in srgb,var(--rose) 45%,#fff);outline-offset:2px}
+.btn:disabled,.primary:disabled,.secondary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-primary,.primary{color:#fff;background:linear-gradient(135deg,#3a3a3a 0%,var(--vinho) 100%);box-shadow:0 1px 0 #ffffff30 inset,0 8px 20px #15151533}
+.btn-primary:hover,.primary:hover{box-shadow:0 1px 0 #ffffff30 inset,0 10px 24px #15151540}
+.btn-soft,.secondary{color:var(--vinho);background:color-mix(in srgb,var(--rose) 10%,#fff);border-color:color-mix(in srgb,var(--rose) 22%,#fff);box-shadow:none}
+.btn-soft:hover,.secondary:hover{background:color-mix(in srgb,var(--rose) 16%,#fff)}
+.btn-danger{color:#fff;background:linear-gradient(135deg,#c2364d,#74654a);box-shadow:0 8px 20px #9c223833}
+.btn-ghost{color:var(--rose-dark);background:none;box-shadow:none}
+.btn-sm{min-height:40px;padding:8px 14px;font-size:.9rem;border-radius:12px}
+.btn-block{width:100%}
+.primary.bigbtn{min-height:54px}
+.is-busy{pointer-events:none}
+.spin{width:16px;height:16px;border-radius:50%;border:2.2px solid #ffffff55;border-top-color:#fff;animation:spin .7s linear infinite}
+.btn-soft .spin,.secondary .spin{border-color:color-mix(in srgb,var(--rose) 30%,#fff);border-top-color:var(--vinho)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.form-actions{display:flex;gap:10px;margin-top:22px}
+.form-actions .primary{flex:1.5;margin-top:0!important;width:auto!important}
+.form-actions .secondary{flex:1}
+a.secondary{flex:1}
+
+/* ---------- Mensagem dentro do formulário (login) ---------- */
+.status{margin:12px 0 0;font-weight:600;line-height:1.45}
+.status:empty{display:none}
+.status.err{padding:12px 14px;border-radius:12px;background:var(--bad-soft);color:var(--bad)}
+.status.ok{padding:12px 14px;border-radius:12px;background:#eef8f2;color:var(--ok)}
+
+/* ---------- Avisos ---------- */
+.toast-stack{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:70;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:11px;width:100%;max-width:520px;padding:11px 10px 11px 12px;border-radius:16px;background:#1e1d1c;color:#fff;box-shadow:0 14px 38px #2b162066;font-size:.94rem;line-height:1.35;animation:toast-in .28s var(--ease) both}
+.toast.out{animation:toast-out .22s ease both}
+.toast-ic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--rose)}
+.toast-success .toast-ic{background:var(--ok)}
+.toast-error .toast-ic{background:#d24259}
+.toast-msg{flex:1;min-width:0}
+.toast-act{flex:none;border:0;background:#ffffff1f;color:#fff;font-weight:700;padding:8px 12px;border-radius:10px;font-size:.88rem}
+.toast-act:active{background:#ffffff38}
+.toast-x{flex:none;border:0;background:none;color:#ffffff99;width:30px;height:30px;display:grid;place-items:center;border-radius:50%}
+@keyframes toast-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes toast-out{to{opacity:0;transform:translateY(8px) scale(.98)}}
+
+/* ---------- Janelas ---------- */
+.layer{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;background:#2b162000;backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0);transition:background .2s,backdrop-filter .2s}
+.layer.in{background:#2b162073;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.layer.out{background:#2b162000}
+.dialog{width:100%;max-width:380px;background:#fff;border-radius:24px;padding:24px 20px 18px;box-shadow:0 24px 60px #2b162055;text-align:center;transform:translateY(16px) scale(.97);opacity:0;transition:transform .25s var(--ease),opacity .2s}
+.layer.in .dialog{transform:none;opacity:1}
+.layer.out .dialog{transform:translateY(8px) scale(.98);opacity:0}
+.dialog-ic{width:54px;height:54px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--rose) 14%,#fff);color:var(--vinho)}
+.dialog.danger .dialog-ic{background:var(--bad-soft);color:var(--bad)}
+.dialog-title{margin:0 0 6px;font:600 1.45rem/1.15 "Cormorant Garamond",Georgia,serif;color:var(--vinho)}
+.dialog-msg{margin:0 0 4px;color:var(--muted);line-height:1.5;font-size:.95rem}
+.dialog-actions{display:flex;gap:10px;margin-top:18px}
+.dialog-actions .btn{flex:1}
+.dialog-field{display:block;text-align:left;margin-top:14px;font-weight:600;font-size:.9rem;color:var(--ink)}
+.dialog-field span:empty{display:none}
+.dialog-field input{display:block;width:100%;margin-top:7px;padding:14px 15px;border:1.5px solid var(--line);border-radius:14px;font:inherit;font-size:1rem;color:var(--ink);background:#fff}
+.dialog-field input:focus{outline:3px solid color-mix(in srgb,var(--rose) 35%,#fff);border-color:var(--rose)}
+.dialog-field input.bad{border-color:var(--bad);outline-color:#b3283f2e}
+.dialog-err{display:block;min-height:0;margin-top:6px;font-style:normal;font-weight:600;font-size:.85rem;color:var(--bad)}
+.dialog-err:empty{display:none}
+
+.sheet-layer{align-items:flex-end;padding:0}
+.sheet{width:100%;max-width:640px;max-height:88dvh;display:flex;flex-direction:column;background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -16px 50px #2b162044;transform:translateY(100%);transition:transform .32s var(--ease);padding-bottom:env(safe-area-inset-bottom)}
+.layer.in .sheet{transform:none}
+.layer.out .sheet{transform:translateY(100%)}
+.sheet-grab{width:42px;height:5px;border-radius:9px;background:#e2ded5;margin:10px auto 2px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px 10px 20px}
+.sheet-head h3{margin:0;font:600 1.5rem/1.1 "Cormorant Garamond",Georgia,serif;color:var(--vinho)}
+.sheet-close{width:40px;height:40px;border:0;border-radius:50%;background:color-mix(in srgb,var(--rose) 10%,#fff);color:var(--vinho);display:grid;place-items:center}
+.sheet-body{overflow:auto;padding:4px 18px 22px;-webkit-overflow-scrolling:touch}
+
+/* ---------- Campos do formulário de produto ---------- */
+.field{margin:15px 0}
+.field .lbl{display:block;font-weight:600;font-size:.95rem;color:var(--ink)}
+.field>small,.field .sub{display:block;color:var(--muted);font-size:.82rem;line-height:1.45;margin-top:2px}
+.field-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.linkbtn{border:0;background:none;color:var(--rose-dark);font-weight:700;font-size:.88rem;padding:8px 2px;display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.linkbtn:active{opacity:.6}
+.linkbtn.on{color:var(--vinho);text-decoration:underline;text-underline-offset:3px}
+
+/* Chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:600;font-size:.93rem;-webkit-tap-highlight-color:transparent;transition:transform .12s var(--ease),background .15s,border-color .15s,color .15s}
+.chip:active{transform:scale(.96)}
+.chip.on{background:color-mix(in srgb,var(--rose) 16%,#fff);border-color:var(--rose);color:var(--vinho)}
+.chip.add{border-style:dashed;border-color:color-mix(in srgb,var(--rose) 55%,#fff);color:var(--rose-dark);background:none}
+.chip .dot{width:14px;height:14px;border-radius:50%;border:1px solid #0002;background:linear-gradient(135deg,#e8e4dc,#bdb7ab);flex:none}
+.chip .rm{margin-left:2px;margin-right:-6px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:0;background:#0000000d;color:var(--vinho)}
+.chip.rmv{padding-right:10px;background:color-mix(in srgb,var(--rose) 12%,#fff);border-color:color-mix(in srgb,var(--rose) 40%,#fff);color:var(--vinho)}
+.chip.shake{animation:wiggle .35s}
+@keyframes wiggle{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+
+/* Seletor de cores */
+.cp-row{display:flex;gap:8px;margin-top:10px}
+.settings-shell .cp-row input{flex:1;min-width:0;margin:0;height:50px}
+.cp-row .btn{min-height:50px;padding:0 16px}
+.cp-label{margin:16px 0 0;display:flex;align-items:center;justify-content:space-between;font-size:.8rem;font-weight:700;color:var(--muted)}
+.cp-empty{margin:10px 0 0;color:var(--muted);font-size:.88rem}
+.cp-hint{margin:8px 0 0;color:var(--muted);font-size:.8rem;line-height:1.45}
+
+/* Categorias */
+.catchips .chip{min-height:44px}
+.cat-empty{color:var(--muted);font-size:.9rem;margin:8px 0 0}
+.cat-add{display:flex;gap:8px;margin:6px 0 16px}
+.cat-add input{flex:1;min-width:0;height:50px;padding:0 15px;border:1.5px solid var(--line);border-radius:14px;font:inherit;font-size:1rem;color:var(--ink)}
+.cat-add input:focus{outline:3px solid color-mix(in srgb,var(--rose) 35%,#fff);border-color:var(--rose)}
+.cat-add .btn{min-height:50px}
+.cat-list{display:grid;gap:8px}
+.cat-row{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 14px;border:1.5px solid var(--line);border-radius:16px}
+.cat-row .nm{flex:1;min-width:0}
+.cat-row .nm b{display:block;color:var(--vinho);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-row .nm small{color:var(--muted)}
+.ibtn{flex:none;width:40px;height:40px;border-radius:12px;border:0;background:color-mix(in srgb,var(--rose) 9%,#fff);color:var(--vinho);display:grid;place-items:center;-webkit-tap-highlight-color:transparent;transition:transform .12s var(--ease),background .15s}
+.ibtn:active{transform:scale(.92)}
+.ibtn:disabled{opacity:.3}
+.ibtn.bad{color:var(--bad);background:var(--bad-soft)}
+.sheet-note{margin:14px 2px 0;color:var(--muted);font-size:.85rem;line-height:1.5}
+
+/* ---------- Fotos ---------- */
+.pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.ptile{position:relative;aspect-ratio:4/5;border-radius:14px;overflow:hidden;border:1.5px solid var(--line);background:color-mix(in srgb,var(--rose) 6%,#fff)}
+.ptile img{width:100%;height:100%;object-fit:cover;display:block}
+.ptile .x{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;border:0;background:#2b1620c4;color:#fff;display:grid;place-items:center;padding:0;backdrop-filter:blur(4px)}
+.ptile .cover{position:absolute;left:5px;bottom:5px;padding:3px 8px;border-radius:999px;background:#2b1620c4;color:#fff;font-size:.66rem;font-weight:700}
+.ptile.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1.5px dashed color-mix(in srgb,var(--rose) 55%,#fff);background:none;color:var(--rose-dark);font-weight:700;font-size:.72rem;padding:0;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .12s var(--ease)}
+.ptile.add:active{transform:scale(.96);background:color-mix(in srgb,var(--rose) 8%,#fff)}
+.ptile.add small{font-weight:600;color:var(--muted);font-size:.68rem}
+.ptile.add:disabled{display:none}
+.ptile.load{display:grid;place-items:center;background:color-mix(in srgb,var(--rose) 8%,#fff)}
+.ptile.load .spin{width:22px;height:22px;border-color:color-mix(in srgb,var(--rose) 30%,#fff);border-top-color:var(--vinho)}
+.pcount{margin:8px 0 0;color:var(--muted);font-size:.8rem}
+
+/* Vídeo */
+.vbox{display:grid;gap:10px;margin:10px 0 0}
+.vbox video{width:100%;max-height:260px;border-radius:14px;background:#000}
+.vpick{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:14px;border:1.5px dashed color-mix(in srgb,var(--rose) 55%,#fff);background:none;color:var(--rose-dark);text-align:left;-webkit-tap-highlight-color:transparent}
+.vpick:active{background:color-mix(in srgb,var(--rose) 8%,#fff)}
+.vpick:disabled{opacity:1;cursor:progress}
+.vpick .vt{display:grid;gap:2px;flex:1;min-width:0}
+.vpick b{font-size:.95rem}
+.vpick small{color:var(--muted);font-size:.8rem}
+.vbar{height:5px;border-radius:9px;background:color-mix(in srgb,var(--rose) 15%,#fff);overflow:hidden;margin-top:4px}
+.vbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--rose),var(--vinho));transition:width .2s}
+
+/* Cada cor */
+.cprow{border:1.5px solid var(--line);border-radius:18px;padding:14px;margin:12px 0;display:block}
+.cprow>b{display:flex;align-items:center;gap:8px;color:var(--vinho);font-size:1.02rem}
+.cprow>b .dot{width:16px;height:16px;border-radius:50%;border:1px solid #0002;background:linear-gradient(135deg,#e8e4dc,#bdb7ab)}
+
+/* Estoque com + e − */
+.vrow{gap:8px}
+.vrow>span{flex:1;min-width:0;font-weight:600}
+.vstep{display:flex;align-items:center;gap:6px}
+.vstep .ibtn{width:38px;height:38px;border-radius:50%}
+.settings-shell .vrow input{width:56px!important;margin:0!important;padding:10px 4px!important;border-radius:12px;font-weight:700}
+.vrow input::-webkit-outer-spin-button,.vrow input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.vrow input{-moz-appearance:textfield}
+
+/* Interruptor "Produto em promoção" */
+.settings-shell label.checkline{display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border:1.5px solid var(--line);border-radius:16px;margin:18px 0 4px;font-weight:700}
+.settings-shell .checkline input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:50px!important;height:30px;margin:0!important;padding:0!important;border:0!important;border-radius:999px;background:#e1ddd4;position:relative;cursor:pointer;transition:background .2s;order:2}
+.settings-shell .checkline input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0003;transition:transform .22s var(--ease)}
+.settings-shell .checkline input[type=checkbox]:checked{background:linear-gradient(135deg,var(--rose),var(--vinho))}
+.settings-shell .checkline input[type=checkbox]:checked::after{transform:translateX(20px)}
+
+/* ---------- Lista de produtos cadastrados ---------- */
+.prod-group{margin:20px 0 0}
+.prod-group>h4{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:.95rem;color:var(--vinho)}
+.prod-group>h4 span{font-weight:600;color:var(--muted);font-size:.82rem}
+.admin-item{gap:12px;padding:12px;margin:8px 0;align-items:center}
+.admin-item img{width:60px;height:72px;border-radius:12px;flex:none}
+.admin-item .ph{width:60px;height:72px;border-radius:12px;background:color-mix(in srgb,var(--rose) 10%,#fff);display:grid;place-items:center;color:var(--rose);flex:none}
+.admin-item b{display:block;color:var(--ink);margin-bottom:2px}
+.admin-item-actions{flex-wrap:nowrap;flex:none;gap:6px}
+.admin-item-actions .ibtn{width:42px;height:42px;padding:0;border:0;border-radius:12px;background:color-mix(in srgb,var(--rose) 9%,#fff);color:var(--vinho)}
+.admin-item-actions .ibtn.bad{background:var(--bad-soft);color:var(--bad)}
+.empty-state{display:grid;justify-items:center;gap:8px;text-align:center;padding:26px 12px;color:var(--muted);border:1.5px dashed var(--line);border-radius:18px;margin:10px 0}
+.empty-state .ic{color:var(--rose)}
+.empty-state b{color:var(--vinho)}
+
+/* ---------- Pedidos ---------- */
+.settings-shell select.order-status{-webkit-appearance:none;appearance:none;width:100%;margin-top:8px;padding:13px 40px 13px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238d5c70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/20px;font:inherit;font-weight:600;color:var(--ink)}
+
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ---------- Rascunho automático ---------- */
+.draft{display:grid;gap:12px;margin:12px 0 4px;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--rose) 9%,#fff);border:1.5px solid color-mix(in srgb,var(--rose) 28%,#fff)}
+.draft .t{display:grid;gap:2px;min-width:0}
+.draft .t b{font-size:.8rem;color:var(--rose-dark);font-weight:800}
+.draft .t span{font:600 1.25rem/1.2 "Cormorant Garamond",Georgia,serif;color:var(--vinho);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.draft .t small{color:var(--muted)}
+.draft .acts{display:flex;gap:8px}
+.draft .acts .btn{flex:1}
+.draft-note{display:flex;align-items:center;gap:7px;margin:14px 0 0;color:var(--ok);font-size:.84rem;font-weight:600}
+
+/* ---------- Estoque baixo ---------- */
+.stk{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:.74rem;font-weight:800;letter-spacing:.01em}
+.stk.out{background:#f4f1ec;color:#78684c}
+.stk.low{background:#fff0cf;color:#85560f}
+.admin-item .stk-det{color:#85560f}
+.restock{display:grid;margin:4px 0 12px;padding:14px 14px 6px;border-radius:18px;background:#fff8ea;border:1.5px solid #f3dcb4}
+.restock>b{color:#85560f;margin-bottom:4px}
+.restock button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:10px 2px;color:var(--ink);border-top:1px solid #f3e4c4;min-height:46px}
+.restock button:first-of-type{border-top:0}
+.restock .nm{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.restock button .ic{color:#85560f}
+.restock .more{justify-content:center;color:#85560f;font-weight:700}
+.admin-tabs .tab{position:relative}
+.tabbadge{position:absolute;top:1px;left:calc(50% + 4px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#d24259;color:#fff;font-size:.68rem;font-weight:800;line-height:19px;text-align:center;box-shadow:0 0 0 2px #fff}
+
+/* ---------- Cartão "Instale o app" ---------- */
+.install-card{display:grid;grid-template-columns:52px 1fr auto;gap:4px 12px;align-items:center;margin:0 0 18px;padding:12px 14px;background:#fff;border:1px solid #ecd9a8;border-radius:20px;box-shadow:0 10px 30px #15151514}
+.install-card img{width:52px;height:52px;border-radius:13px;box-shadow:0 4px 12px #15151530}
+.install-card b{display:block;font:600 1.2rem/1.1 "Cormorant Garamond",Georgia,serif;color:var(--vinho)}
+.install-card span{font-size:.82rem;color:var(--muted);line-height:1.3;display:block;margin-top:2px}
+.install-card .primary{min-height:42px;padding:8px 18px;font-size:.92rem}
+.install-card .hint{grid-column:1/-1;margin:6px 0 0;font-size:.85rem}
+
+/* Acabamento profissional do topo */
+.settings-top a,.settings-top a:hover{text-decoration:none}
+.brand{display:flex;align-items:center;gap:10px;color:var(--vinho);font:700 .8rem/1.1 'Nunito Sans',system-ui,sans-serif;letter-spacing:.14em}
+.brand b{display:block;color:var(--rose);font-weight:700}
+.brand-mark{border-radius:10px;box-shadow:0 2px 8px #15151526}
+#storeLink{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--vinho);font-weight:700;font-size:.85rem}
+#logout.logout{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--vinho);text-decoration:none;font-weight:700;font-size:.85rem}
+#storeLink:active,#logout.logout:active{background:color-mix(in srgb,var(--rose) 12%,#fff)}
+
+/* ---- Novo produto: cartões numerados (como na prévia) ---- */
+.settings-shell .step{border:1.5px solid var(--line);border-radius:24px;padding:18px 16px 14px;margin:14px 0;background:#fff;box-shadow:0 6px 22px #15151510}
+.step-h{display:flex;gap:12px;align-items:flex-start}
+.step-h>i{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--rose),var(--vinho));color:#fff;font-style:normal;font-weight:800;font-size:.95rem}
+.settings-shell .step-h h3{margin:0;font:600 1.5rem/1.15 "Cormorant Garamond",Georgia,serif;color:var(--vinho)}
+.step-h p{margin:5px 0 0;color:var(--muted);font-size:.92rem;line-height:1.45}
+.step>.field:first-of-type,.step>label:first-of-type{margin-top:12px}
+.step-sub{margin:20px 0 2px;font-weight:700;color:var(--ink)}
+.step .field>small:first-child{display:none}
+.sizechips .chip{min-width:48px;justify-content:center}
+.step .cp-row{margin-top:14px}
+/* Como vai aparecer na vitrine */
+.settings-shell .vit-card{padding-bottom:18px}
+.vit-t{margin:0 0 14px;font:600 1.3rem/1.15 "Cormorant Garamond",Georgia,serif;color:var(--rose-dark)}
+.vit{display:flex;gap:16px;align-items:center}
+.vit-ph{flex:none;width:96px;height:128px;border-radius:16px;border:1.5px solid var(--line);background:color-mix(in srgb,var(--rose) 8%,#fff);display:grid;place-items:center;color:var(--muted);overflow:hidden;font-size:.95rem}
+.vit-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.vit-info{display:grid;gap:6px;min-width:0}
+.vit-info b{font-size:1.1rem;color:var(--ink);overflow-wrap:anywhere}
+.vit-info #vitPrice{font-size:1.1rem;color:var(--ink)}
+.vit-info #vitPrice s{color:var(--muted);font-size:.9rem}
+.vit-stk.ok,.stk-line.ok{color:var(--ok)}
+.vit-stk.low,.stk-line.low{color:#85560f}
+.vit-stk.out,.stk-line.out{color:#78684c}
+.vit-stk{font-weight:600;font-size:.95rem}
+/* Lista: botões Editar / Excluir */
+.admin-item .stk-line{font-weight:700;font-size:.9rem}
+.admin-item-actions .pill{flex:none;height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--rose-dark);font:inherit;font-weight:600;font-size:.92rem}
+.admin-item-actions .pill:active{transform:scale(.96);background:color-mix(in srgb,var(--rose) 10%,#fff)}
+@media(max-width:420px){.admin-item-actions .pill{padding:0 12px;font-size:.88rem}}
