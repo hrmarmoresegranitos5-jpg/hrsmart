@@ -1054,13 +1054,48 @@ function verProduto(p) {
     <span>Estoque: <b>${fmtEst(p.estoque, p.unidade)}</b></span>${p.validade ? `<span>Validade: ${new Date(p.validade + 'T12:00').toLocaleDateString('pt-BR')}</span>` : ''}</div>`,
   });
 }
+/* ---------------- dados do produto pelo código de barras ----------------
+   1) catálogo compartilhado da HR Smart (/catalogo_ean: o que um mercadinho cadastra ajuda os outros)
+   2) catálogos abertos: Open Food Facts, Open Beauty Facts e Open Products Facts (gratuitos)
+   Preço nunca vem de fora: cada loja tem o seu. */
+const CAT_TAGS = [[/beverage|bebida|drink|soda|refrigerante|juice|suco|water|agua|beer|cerveja|wine|vinho|coffee|cafe/, 'Bebidas'],
+  [/dair|milk|leite|cheese|queijo|yogurt|iogurte|butter|manteiga/, 'Laticínios'], [/meat|carne|sausage|linguica|frango|chicken/, 'Açougue'],
+  [/biscuit|cookie|biscoito|chocolate|candy|doce|snack|salgadinho/, 'Doces e biscoitos'], [/bread|pao|bakery|padaria/, 'Padaria'],
+  [/fruit|vegetable|fruta|verdura|legume/, 'Hortifruti'], [/clean|limpeza|detergent|sabao|soap/, 'Limpeza'],
+  [/hygiene|higiene|shampoo|toothpaste|creme-dental|deodorant|desodorante|beauty|cosmetic|papel-higienico/, 'Higiene'],
+  [/./, 'Mercearia']];
+async function buscarEAN(cod) {
+  cod = String(cod || '').replace(/\D/g, '');
+  if (cod.length < 8) return null;
+  try { const c = await DB.get('/catalogo_ean', cod); if (c?.nome) return { ...c, fonte: 'catálogo HR Smart' }; } catch { }
+  if (DEMO && !navigator.onLine) return null;
+  const pega = async host => {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+    try {
+      const r = await fetch(`https://${host}/api/v2/product/${cod}.json?fields=product_name,product_name_pt,generic_name_pt,brands,quantity,categories_tags`, { signal: ctl.signal });
+      const j = await r.json(); const p = j?.product; if (j?.status !== 1 || !p) return null;
+      let nome = (p.product_name_pt || p.product_name || p.generic_name_pt || '').trim(); if (!nome) return null;
+      const marca = String(p.brands || '').split(',')[0].trim();
+      if (marca && !semAcento(nome).includes(semAcento(marca))) nome += ' ' + marca;
+      if (p.quantity && !semAcento(nome).includes(semAcento(String(p.quantity)).replace(/\s/g, ''))) nome += ' ' + String(p.quantity).replace(/\s+/g, '');
+      const tags = (p.categories_tags || []).join(' ');
+      return { nome: nome.slice(0, 100), marca, categoria: CAT_TAGS.find(([re]) => re.test(tags))[1], fonte: host.split('.')[1].replace('open', 'Open ').replace('facts', ' Facts') };
+    } catch { return null; } finally { clearTimeout(t); }
+  };
+  const rs = await Promise.all(['world.openfoodfacts.org', 'world.openbeautyfacts.org', 'world.openproductsfacts.org'].map(pega));
+  return rs.find(Boolean) || null;
+}
+function guardarNoCatalogo(p) {
+  const cod = String(p.codigo || '').replace(/\D/g, ''); if (cod.length < 8 || !p.nome) return;
+  DB.set('/catalogo_ean', cod, { nome: String(p.nome).slice(0, 120), categoria: p.categoria || '', unidade: p.unidade || 'un', atualizado_em: agoraISO() }, true).catch(() => { });
+}
 async function editarProduto(p, pre = {}) {
   const novo = !p; p = p || { unidade: 'un', ...pre };
   const cats = [...new Set(S.produtos.map(x => x.categoria).filter(Boolean))].sort();
   const r = await formulario({
     titulo: novo ? 'Novo produto' : 'Editar produto', grade: true, larg: true, ok: 'Salvar produto',
     campos: [
-      { id: 'codigo', label: 'Código de barras', valor: p.codigo || '', ph: 'Bipe aqui', auto: !p.codigo, tipo: 'numero' },
+      { id: 'codigo', label: 'Código de barras', valor: p.codigo || '', ph: 'Bipe aqui', auto: !p.codigo, tipo: 'numero', ajuda: novo ? 'Bipe e o sistema busca o nome sozinho.' : '' },
       { id: 'nome', label: 'Nome do produto', valor: p.nome || '', obrig: true, auto: !!p.codigo },
       { id: 'categoria', label: 'Categoria', valor: p.categoria || '', lista: cats, ph: 'Ex.: Mercearia, Bebidas, Limpeza' },
       { id: 'unidade', label: 'Vende por', tipo: 'select', valor: p.unidade, opcoes: [['un', 'Unidade'], ['kg', 'Quilo (balança)']] },
@@ -1078,7 +1113,21 @@ async function editarProduto(p, pre = {}) {
         $('#aj_preco_venda', el).textContent = c > 0 && v > 0 ? `Margem ${fmtN((v - c) / v * 100, 1)}% · lucro ${brl(v - c)} por ${$('#f_unidade', el).value === 'kg' ? 'kg' : 'unidade'}` : ' ';
       };
       ['#f_preco_custo', '#f_preco_venda', '#f_unidade'].forEach(s => $(s, el).addEventListener('input', atual)); atual();
-      $('#f_codigo', el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#f_nome', el).focus(); } });
+      const aj = $('#aj_codigo', el); let ultimo = '';
+      const busca = async () => {
+        const cod = $('#f_codigo', el).value.trim(); if (!novo || cod === ultimo || cod.length < 8) return; ultimo = cod;
+        aj.innerHTML = '<span class="suave">Buscando os dados do produto…</span>';
+        const d = await buscarEAN(cod); if ($('#f_codigo', el)?.value.trim() !== cod) return;
+        if (!d) { aj.innerHTML = '<span class="suave">Não achei esse código nos catálogos. Digite o nome uma vez: os próximos mercadinhos já recebem pronto.</span>'; $('#f_nome', el).focus(); return; }
+        const n = $('#f_nome', el), c = $('#f_categoria', el);
+        if (!n.value.trim()) n.value = d.nome; if (!c.value.trim() && d.categoria) c.value = d.categoria;
+        if (d.unidade && !novo) $('#f_unidade', el).value = d.unidade;
+        aj.innerHTML = `<b class="verde-tx">✓ Achei: ${esc(d.nome)}</b> <span class="suave">(${esc(d.fonte)}). Confira o nome e coloque o preço.</span>`;
+        bip(true); $('#f_preco_custo', el).focus();
+      };
+      $('#f_codigo', el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); busca(); $('#f_nome', el).focus(); } });
+      $('#f_codigo', el).addEventListener('change', busca);
+      if (novo && p.codigo) busca();
       $('#btExcl', el)?.addEventListener('click', async () => {
         if (!await confirmar(`Excluir "${esc(p.nome)}"? As vendas antigas continuam nos relatórios.`, 'Excluir', true)) return;
         await API.excluir('produtos', p.id); S.produtos = S.produtos.filter(x => x.id !== p.id); indexar(); guardarCache(); m.fechar(false); toast('Produto excluído');
@@ -1103,6 +1152,7 @@ async function editarProduto(p, pre = {}) {
   if (!row.id) delete row.id;
   try {
     const salvo = await API.salvar('produtos', row);
+    if (row.codigo && (novo || row.nome !== p.nome)) guardarNoCatalogo(salvo);
     const i = S.produtos.findIndex(x => x.id === salvo.id); if (i >= 0) S.produtos[i] = salvo; else S.produtos.push(salvo);
     indexar(); guardarCache(); toast(novo ? 'Produto cadastrado' : 'Produto salvo'); return salvo;
   } catch (e) { toast('Erro ao salvar: ' + (e.message || e), 'erro', 5000); return null; }

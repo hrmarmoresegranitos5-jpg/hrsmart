@@ -186,5 +186,16 @@ service cloud.firestore {
         allow read, write: if dono(bid);
       }
     }
+
+    // Catálogo compartilhado de produtos por código de barras (nome e categoria, nunca preço).
+    // O que um mercadinho cadastra preenche sozinho o cadastro dos outros.
+    match /catalogo_ean/{ean} {
+      allow read: if temAcesso() || hrAdmin();
+      allow create, update: if temAcesso() && ean.matches('^[0-9]{8,14}$')
+        && request.resource.data.keys().hasOnly(['nome', 'categoria', 'unidade', 'atualizado_em'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() > 1 && request.resource.data.nome.size() <= 120
+        && request.resource.data.get('categoria', '') is string && request.resource.data.get('categoria', '').size() <= 40;
+      allow delete: if hrAdmin();
+    }
   }
 }
