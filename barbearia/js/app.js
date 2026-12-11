@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=100';
+import { DB, CONFIGURADO } from './db.js?v=101';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=100';
-import { qrSvg } from './qr.js?v=100';
+} from './core.js?v=101';
+import { qrSvg } from './qr.js?v=101';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=100'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=101'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -3580,10 +3580,15 @@ ACT.iaConfig = () => {
   sheet(`${sh('IA grátis na assistente', 'Google Gemini · plano gratuito')}<div class="frm">
     <ol class="ia-passos"><li>Abra <b>aistudio.google.com/apikey</b> (com qualquer Gmail)</li><li>Toque em <b>Criar chave de API</b> e copie a chave</li><li>Cole aqui embaixo e toque em <b>Salvar</b></li></ol>
     <button class="btn ghost full" data-act="iaAbrir">Abrir a página da chave</button>
-    <label class="fld"><span>Chave da IA ${tem ? '(já tem uma salva neste aparelho)' : ''}</span><input id="iaK" type="password" autocomplete="off" placeholder="${tem ? '•••••••••• (deixe vazio pra manter)' : 'Cole a chave aqui'}"></label>
+    <label class="fld"><span>Chave da IA ${tem ? '(já tem uma salva neste aparelho)' : ''}</span><div class="ia-k"><input id="iaK" type="text" autocomplete="off" spellcheck="false" placeholder="${tem ? '•••••••••• (deixe vazio pra manter)' : 'Cole a chave aqui'}"><button class="btn primary" data-act="iaColar">Colar</button></div></label>
     <label class="zc-sw"><input type="checkbox" id="iaOn" ${S.bar.assistente?.ia !== false ? 'checked' : ''}><span>Usar a IA nas respostas</span></label>
     <small class="muted">Fica salva só neste computador. Plano grátis do Google: até ~1.000 mensagens por dia, mais que suficiente pra barbearia. No plano grátis o Google pode usar as mensagens pra melhorar os produtos dele: não peça dados sensíveis pelo WhatsApp.</small>
   </div><div class="sheet-foot">${tem ? '<button class="btn ghost" data-act="iaTirar">Tirar a chave</button>' : '<button class="btn ghost" data-act="fechar">Cancelar</button>'}<button class="btn primary" data-act="iaSalvar">${ICO.check}Salvar</button></div>`);
+};
+// cola a chave copiada (botão, Ctrl+V ou botão direito; no programa antigo só o botão funciona)
+ACT.iaColar = async () => {
+  try { const t = (await navigator.clipboard.readText()).trim(); if (!t) return toast('Nada copiado ainda: copie a chave na página do Google', 'erro'); $('#iaK').value = t; toast('Chave colada. Agora toque em Salvar', 'ok'); }
+  catch (e) { toast('Não consegui ler o que foi copiado. Copie a chave de novo e toque em Colar', 'erro'); }
 };
 ACT.iaAbrir = () => { const u = 'https://aistudio.google.com/apikey'; if (window.desktop?.abrirExterno) window.desktop.abrirExterno(u); else window.open(u, '_blank', 'noopener'); };
 ACT.iaSalvar = async el => {

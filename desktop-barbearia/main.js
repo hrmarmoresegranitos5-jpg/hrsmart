@@ -77,11 +77,19 @@ function janela() {
     else if (c && k.key === '-') { e.preventDefault(); wc.setZoomLevel(Math.max(wc.getZoomLevel() - 0.5, -3)); }
     else if (c && k.key === '0') { e.preventDefault(); wc.setZoomLevel(0); }
   });
+  // Botão direito: Recortar, Copiar, Colar
+  win.webContents.on('context-menu', (e, p) => {
+    const itens = [];
+    if (p.isEditable) itens.push({ role: 'cut', label: 'Recortar', enabled: p.editFlags.canCut }, { role: 'copy', label: 'Copiar', enabled: p.editFlags.canCopy }, { role: 'paste', label: 'Colar', enabled: p.editFlags.canPaste }, { type: 'separator' }, { role: 'selectAll', label: 'Selecionar tudo' });
+    else if (p.selectionText) itens.push({ role: 'copy', label: 'Copiar' });
+    if (itens.length) Menu.buildFromTemplate(itens).popup({ window: win });
+  });
   win.on('closed', () => { win = null; });
 }
 
 app.whenReady().then(() => {
-  Menu.setApplicationMenu(null);
+  // Menu escondido só com Editar: assim Ctrl+C / Ctrl+V / Ctrl+X / Ctrl+A funcionam em todo campo
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{ label: 'Editar', submenu: [{ role: 'undo', label: 'Desfazer' }, { role: 'redo', label: 'Refazer' }, { type: 'separator' }, { role: 'cut', label: 'Recortar' }, { role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Colar' }, { role: 'selectAll', label: 'Selecionar tudo' }] }]));
   // Na primeira vez, abre junto com o Windows (o notebook do balcão já liga com o sistema aberto)
   try {
     const marca = path.join(app.getPath('userData'), 'primeira-vez.ok');
