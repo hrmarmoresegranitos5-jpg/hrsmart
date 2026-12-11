@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=103';
+import { DB, CONFIGURADO } from './db.js?v=104';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=103';
-import { qrSvg } from './qr.js?v=103';
+} from './core.js?v=104';
+import { qrSvg } from './qr.js?v=104';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=103'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=104'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -3583,6 +3583,7 @@ ACT.iaConfig = () => {
     <button class="btn ghost full" data-act="iaAbrir">Abrir a página da chave</button>
     <label class="fld"><span>Chave da IA ${tem ? '(já tem uma salva neste aparelho)' : ''}</span><div class="ia-k"><input id="iaK" type="text" autocomplete="off" spellcheck="false" placeholder="${tem ? '•••••••••• (deixe vazio pra manter)' : 'Cole a chave aqui'}"><button class="btn primary" data-act="iaColar">Colar</button></div></label>
     <label class="zc-sw"><input type="checkbox" id="iaOn" ${S.bar.assistente?.ia !== false ? 'checked' : ''}><span>Usar a IA nas respostas</span></label>
+    <div class="ia-diag" id="iaDiag"></div>
     <small class="muted">Fica salva só neste computador. Plano grátis do Google: até ~1.000 mensagens por dia, mais que suficiente pra barbearia. No plano grátis o Google pode usar as mensagens pra melhorar os produtos dele: não peça dados sensíveis pelo WhatsApp.</small>
   </div><div class="sheet-foot">${tem ? '<button class="btn ghost" data-act="iaTirar">Tirar a chave</button>' : '<button class="btn ghost" data-act="fechar">Cancelar</button>'}<button class="btn primary" data-act="iaSalvar">${ICO.check}Salvar</button></div>`);
 };
@@ -3596,33 +3597,44 @@ ACT.iaSalvar = async el => {
   const k = ($('#iaK')?.value || '').trim(), on = $('#iaOn')?.checked !== false;
   if (k) {
     el.disabled = true; el.textContent = 'Testando a chave…';
-    try { await iaEscolheModelo(k); await iaChama(k, 'Responda só: ok', [{ role: 'user', parts: [{ text: 'teste' }] }], null, 25000); }
-    catch (e) { el.disabled = false; el.innerHTML = `${ICO.check}Salvar`; return toast('A chave não funcionou: ' + (e.message || e), 'erro'); }
+    IA_DIAG.length = 0;
+    try { await iaEscolheModelo(k); await iaChama(k, 'Responda só: ok', [{ role: 'user', parts: [{ text: 'teste' }] }], null, 15000); }
+    catch (e) {
+      el.disabled = false; el.innerHTML = `${ICO.check}Salvar`;
+      const box = $('#iaDiag'); if (box) box.innerHTML = `<b>Não deu certo no teste:</b> ${esc(e.message || String(e))}<ul>${IA_DIAG.map(x => `<li>${esc(x)}</li>`).join('')}</ul><button class="btn sm" data-act="iaMesmoAssim">Salvar mesmo assim (se a IA falhar, os botões respondem)</button>`;
+      return toast('A IA não respondeu no teste. Veja os detalhes na janela', 'erro');
+    }
     try { LS.setItem('bb_ia_chave', k); } catch {}
   }
   if ((S.bar.assistente?.ia !== false) !== on) await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), ia: on } });
   fecharSheet(); toast(iaLigada() ? 'IA ligada na assistente ✦' : 'IA desligada: responde a assistente de botões', 'ok'); render();
 };
+ACT.iaMesmoAssim = async () => { const k = ($('#iaK')?.value || '').trim(); if (!k) return; try { LS.setItem('bb_ia_chave', k); } catch {} if (S.bar.assistente?.ia === false) await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), ia: true } }); fecharSheet(); toast('Chave salva. Quando a IA não responder a tempo, a assistente de botões responde', 'ok'); render(); };
 ACT.iaTirar = () => { try { LS.removeItem('bb_ia_chave'); } catch {} fecharSheet(); toast('Chave tirada deste aparelho', 'ok'); render(); };
 
+const IA_DIAG = [];
 async function iaUma(modelo, chave, sistema, conteudo, schema, ms, pensa) {
-  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms);
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms), t0 = Date.now();
+  const anota = r => { IA_DIAG.push(`${modelo}${pensa ? '' : ' (sem pensar)'}: ${r} · ${((Date.now() - t0) / 1000).toFixed(1)}s`); if (IA_DIAG.length > 20) IA_DIAG.shift(); };
   try {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
       method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents: conteudo,
         generationConfig: { temperature: 0.4, maxOutputTokens: 800, ...(pensa ? { thinkingConfig: { thinkingBudget: 0 } } : {}), ...(schema ? { responseMimeType: 'application/json', responseSchema: schema } : {}) } }) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = new Error(j.error?.message || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+    if (!r.ok) { const e = new Error(j.error?.message || ('HTTP ' + r.status)); e.status = r.status; anota('erro ' + r.status + ' ' + String(e.message).slice(0, 120)); throw e; }
     const t = j.candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('') || '';
-    if (!t) throw new Error('resposta vazia');
+    if (!t) { anota('resposta vazia ' + (j.candidates?.[0]?.finishReason || j.promptFeedback?.blockReason || '')); throw new Error('resposta vazia'); }
+    anota('ok');
     return t;
-  } finally { clearTimeout(to); }
+  } catch (e) { if (e.name === 'AbortError') anota('sem resposta (esgotou o tempo)'); else if (!e.status && e.message !== 'resposta vazia') anota('falha de rede: ' + e.message); throw e; }
+  finally { clearTimeout(to); }
 }
 // pergunta ao Google quais modelos essa chave pode usar e guarda o "flash-lite" (rápido e grátis) mais novo
 async function iaEscolheModelo(chave) {
   try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': chave } });
+    const t0 = Date.now(), r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': chave } });
+    IA_DIAG.push(`lista de modelos: HTTP ${r.status} · ${((Date.now() - t0) / 1000).toFixed(1)}s`);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(j.error?.message || ('HTTP ' + r.status)); e.status = r.status; if (r.status === 400 || r.status === 401 || r.status === 403) throw e; return; }
     const nomes = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''))
@@ -3630,12 +3642,12 @@ async function iaEscolheModelo(chave) {
     const ver = n => +(n.match(/gemini-(\d+(?:\.\d+)?)/)?.[1] || 0);
     const pega = re => nomes.filter(n => re.test(n)).sort((a, b) => ver(b) - ver(a))[0];
     const m = pega(/flash-lite/) || pega(/flash/) || nomes[0];
-    if (m) try { LS.setItem('bb_ia_modelo', m); } catch {}
-  } catch (e) { if (e.status) throw e; }
+    IA_DIAG.push('modelos liberados: ' + (nomes.filter(n => /flash/.test(n)).slice(0, 6).join(', ') || 'nenhum')); if (m) try { LS.setItem('bb_ia_modelo', m); } catch {}
+  } catch (e) { if (e.status) throw e; IA_DIAG.push('lista de modelos: falha ' + e.message); }
 }
 async function iaChama(chave, sistema, conteudo, schema, ms = 12000) {
   let salvo = ''; try { salvo = LS.getItem('bb_ia_modelo') || ''; } catch {}
-  const lista = [...new Set([salvo, ...IA_MODELOS].filter(Boolean))];
+  const lista = [...new Set([salvo, ...IA_MODELOS].filter(Boolean))].slice(0, 3); // no máximo 3 tentativas: o cliente não pode esperar
   let ult;
   for (const m of lista) {
     for (const pensa of [true, false]) {

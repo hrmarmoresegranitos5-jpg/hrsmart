@@ -1119,3 +1119,5 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .zap-con .zc-l > .ia-l { order: 10; flex: 0 0 100%; display: flex; flex-direction: row; align-items: center; gap: 12px; margin-top: 4px; }
 .zap-con .zc-l > .ia-l > div { flex: 1; min-width: 0; display: block; }
 .zap-con .zc-l > .ia-l small { white-space: normal; display: block; }
+.ia-diag:empty { display: none; } .ia-diag { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: rgba(255,107,107,.08); border: 1px solid rgba(255,107,107,.3); font-size: 13px; }
+.ia-diag ul { margin: 6px 0 10px; padding-left: 18px; color: var(--tx2); font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
