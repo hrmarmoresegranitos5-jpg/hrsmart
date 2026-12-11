@@ -4,8 +4,26 @@ const { app, BrowserWindow, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const zap = require('./zap'); // WhatsApp da barbearia pelo QR Code
+const https = require('https');
+const os = require('os');
+const { spawn } = require('child_process');
+const { ipcMain } = require('electron');
 
 let MARCA = { nome: 'Barbearia HR Smart' }; try { MARCA = { ...MARCA, ...JSON.parse(fs.readFileSync(path.join(__dirname, 'marca.json'), 'utf8')) }; } catch (e) {}
+// Instalou o programa com outro nome (o geral e o com a marca da barbearia são programas diferentes):
+// traz o login e os dados do outro, pra não ter que entrar com o Gmail de novo
+try {
+  const ud = app.getPath('userData'), base = path.dirname(ud);
+  if (!fs.existsSync(path.join(ud, 'IndexedDB'))) {
+    for (const nome of ['Bittencourtt Barbershop', 'Barbearia HR Smart', 'hrsmart-bittencourtt', 'hrsmart-barbearia', 'hrsmart-padrao']) {
+      const o = path.join(base, nome); if (o === ud || !fs.existsSync(path.join(o, 'IndexedDB'))) continue;
+      fs.mkdirSync(ud, { recursive: true });
+      for (const d of ['IndexedDB', 'Local Storage', 'Session Storage', 'whatsapp']) { try { if (fs.existsSync(path.join(o, d))) fs.cpSync(path.join(o, d), path.join(ud, d), { recursive: true, force: true }); } catch (e) {} }
+      break;
+    }
+  }
+} catch (e) {}
+
 const ORIGEM = 'https://hrmarmoresegranitos5-jpg.github.io';
 const ENDERECO = ORIGEM + '/hrsmart/barbearia/index.html';
 // O login do Google recusa navegadores "embutidos": o programa se apresenta como o Chrome comum
@@ -73,3 +91,43 @@ app.whenReady().then(() => {
   zap.iniciar(() => win);
 });
 app.on('window-all-closed', () => app.quit());
+
+// ---- O programa se atualiza sozinho: confere no GitHub se saiu versão nova do programa (com a mesma marca),
+// avisa o sistema (botão "Atualizar programa") e, ao confirmar, baixa e instala por cima, sem perder o login.
+const REPO = 'hrmarmoresegranitos5-jpg/hrsmart';
+let NOVO = null;
+const maior = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+function pegaJson(url) {
+  return new Promise((ok, erro) => https.get(url, { headers: { 'user-agent': 'hrsmart-barbearia', accept: 'application/vnd.github+json' } }, r => {
+    if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) return pegaJson(r.headers.location).then(ok, erro);
+    let d = ''; r.on('data', c => d += c); r.on('end', () => { try { ok(JSON.parse(d)); } catch (e) { erro(e); } });
+  }).on('error', erro));
+}
+function baixa(url, dest) {
+  return new Promise((ok, erro) => https.get(url, { headers: { 'user-agent': 'hrsmart-barbearia' } }, r => {
+    if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) return baixa(r.headers.location, dest).then(ok, erro);
+    if (r.statusCode !== 200) return erro(new Error('HTTP ' + r.statusCode));
+    const f = fs.createWriteStream(dest); r.pipe(f); f.on('finish', () => f.close(() => ok(dest))); f.on('error', erro);
+  }).on('error', erro));
+}
+async function procuraVersao() {
+  if (!app.isPackaged) return;
+  try {
+    const rel = await pegaJson(`https://api.github.com/repos/${REPO}/releases/latest`);
+    const v = String(rel.tag_name || '').replace(/^barbearia-v/, ''), exe = MARCA.instalador || 'Barbearia-HR-Smart-Instalador.exe';
+    const asset = (rel.assets || []).find(a => a.name === exe);
+    if (v && asset && maior(v, app.getVersion())) { NOVO = { versao: v, url: asset.browser_download_url }; if (win && !win.isDestroyed()) win.webContents.send('app:novo', { versao: v }); }
+  } catch (e) {}
+}
+ipcMain.handle('app:novo', () => NOVO && { versao: NOVO.versao });
+ipcMain.handle('app:atualizar', async () => {
+  if (!NOVO) return { ok: false, erro: 'Já está na versão mais nova' };
+  try {
+    const dest = path.join(os.tmpdir(), 'hrsmart-atualizacao-' + NOVO.versao + '.exe');
+    await baixa(NOVO.url, dest);
+    spawn(dest, ['/S', '--force-run'], { detached: true, stdio: 'ignore' }).unref(); // instala por cima e abre de novo
+    setTimeout(() => app.quit(), 800);
+    return { ok: true };
+  } catch (e) { return { ok: false, erro: e.message || String(e) }; }
+});
+app.whenReady().then(() => { setTimeout(procuraVersao, 15000); setInterval(procuraVersao, 6 * 3600e3); });

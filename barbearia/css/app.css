@@ -1089,3 +1089,4 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .upd .ib svg { width: 16px; height: 16px; }
 @keyframes updIn { from { opacity: 0; transform: translate(-50%, 12px); } }
 @media (max-width: 899px) { .upd { bottom: calc(76px + env(safe-area-inset-bottom)); } .upd span b { font-size: 13px; } }
+#updP { bottom: 76px; }

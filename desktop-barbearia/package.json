@@ -1,7 +1,7 @@
 {
   "name": "hrsmart-barbearia",
   "productName": "Barbearia HR Smart",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Sistema de barbearia da HR Smart: balcão, agenda, caixa, finanças, clientes e WhatsApp",
   "main": "main.js",
   "author": "HR Smart",

@@ -12,4 +12,10 @@ const zap = {
   aoEstado: cb => { ipcRenderer.removeAllListeners('zap:estado'); ipcRenderer.on('zap:estado', (e, d) => cb(d)); },
   aoMsg: cb => { ipcRenderer.removeAllListeners('zap:msg'); ipcRenderer.on('zap:msg', (e, d) => cb(d)); },
 };
-contextBridge.exposeInMainWorld('desktop', { app: 'barbearia', versao, plataforma: process.platform, zap });
+// atualização do próprio programa (baixa e instala por cima, sem perder o login)
+const programa = {
+  novo: () => ipcRenderer.invoke('app:novo'),
+  atualizar: () => ipcRenderer.invoke('app:atualizar'),
+  aoNovo: cb => { ipcRenderer.removeAllListeners('app:novo'); ipcRenderer.on('app:novo', (e, d) => cb(d)); },
+};
+contextBridge.exposeInMainWorld('desktop', { app: 'barbearia', versao, plataforma: process.platform, zap, programa });

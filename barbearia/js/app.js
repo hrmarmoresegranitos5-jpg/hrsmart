@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=88';
+import { DB, CONFIGURADO } from './db.js?v=89';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=88';
-import { qrSvg } from './qr.js?v=88';
+} from './core.js?v=89';
+import { qrSvg } from './qr.js?v=89';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=88'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=89'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -3880,7 +3880,7 @@ function dispararAvisos(tipo, arr) {
 // ======================================================= INSTALAR NO COMPUTADOR
 // Programa de Windows: um geral (HR Smart Barbearia) e os com a marca de cada cliente
 const INSTALADORES = { bittencourtt: 'Bittencourtt-Instalador.exe' }; // marcas em desktop-barbearia/marcas
-const nomeExe = () => INSTALADORES[DB.bid] || 'Barbearia-HR-Smart-Instalador.exe';
+const nomeExe = () => INSTALADORES[Object.keys(INSTALADORES).find(k => String(DB.bid || '').startsWith(k) || String(S.bar?.nome || '').toLowerCase().includes(k)) || ''] || 'Barbearia-HR-Smart-Instalador.exe';
 const exeUrl = () => 'https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/latest/download/' + nomeExe();
 // Nome e logo da barbearia na aba do navegador e no ícone do celular (iPhone)
 function marcaDaBarbearia() {
@@ -4039,5 +4039,21 @@ ACT.atualizarSistema = () => checaVersao(true).then(() => { if (!_verNova) toast
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checaVersao(); });
 setTimeout(checaVersao, 4000);
 setInterval(() => checaVersao(), 2 * 60e3);
+// programa do Windows: quando sai versão nova do próprio programa, ele mesmo baixa e instala por cima (sem perder o login)
+if (window.desktop?.programa) {
+  const avisa = d => {
+    if (!d?.versao || document.getElementById('updP')) return;
+    document.body.insertAdjacentHTML('beforeend', `<div id="updP" class="upd"><span>${ICO.down}<b>Programa novo (versão ${esc(d.versao)})</b></span><button class="btn primary sm" id="updPBt">Atualizar programa</button><button class="ib" id="updPX" aria-label="Depois">${ICO.x}</button></div>`);
+    document.getElementById('updPX').onclick = () => document.getElementById('updP')?.remove();
+    document.getElementById('updPBt').onclick = async ev => {
+      ev.target.disabled = true; ev.target.textContent = 'Baixando…';
+      const r = await window.desktop.programa.atualizar().catch(e => ({ ok: false, erro: e.message }));
+      if (r?.ok) toast('Instalando: o programa fecha e abre sozinho em alguns segundos, já logado', 'ok', 8000);
+      else { ev.target.disabled = false; ev.target.textContent = 'Atualizar programa'; toast('Não deu pra atualizar agora: ' + (r?.erro || ''), 'erro'); }
+    };
+  };
+  window.desktop.programa.aoNovo(avisa);
+  window.desktop.programa.novo().then(avisa).catch(() => {});
+}
 
 boot();
