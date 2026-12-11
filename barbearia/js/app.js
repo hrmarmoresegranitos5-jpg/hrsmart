@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=94';
+import { DB, CONFIGURADO } from './db.js?v=95';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=94';
-import { qrSvg } from './qr.js?v=94';
+} from './core.js?v=95';
+import { qrSvg } from './qr.js?v=95';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=94'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=95'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -422,8 +422,15 @@ function render() {
   if (S.view === 'caixa' && S.cxModo === 'mes') carregarMes();
   if (S.view === 'caixa' && (S.cxModo === '6m' || S.cxModo === 'ano') && dono()) carregarPer();
   if (S.view === 'clientes' && S.cliTab === 'ano') carregarAno();
-  if (S.view === 'zap') { pintaZap(); pintaChat(); }
+  if (S.view === 'zap') { pintaZap(); pintaChat(); ajustaInbox(); }
 }
+// A caixa do WhatsApp ocupa o resto da tela (notebook pequeno não fica com a conversa cortada nem com duas rolagens)
+function ajustaInbox() {
+  const ib = $('.inbox'), v = $('#view'); if (!ib || !v || innerWidth < 900) { if (ib) ib.style.height = ''; return; }
+  const topo = ib.getBoundingClientRect().top - v.getBoundingClientRect().top + v.scrollTop;
+  ib.style.height = Math.max(430, v.clientHeight - topo - 14) + 'px';
+}
+window.addEventListener('resize', debounce(() => S.view === 'zap' && ajustaInbox(), 150));
 ACT.ir = el => { S.view = el.dataset.v; if (S.view === 'caixa') S.caixaDia = hoje(); if (S.view === 'agenda' || S.view === 'caixa') garantirJanela(S.view === 'agenda' ? S.dia : S.caixaDia); render(); $('#view').scrollTop = 0; };
 
 // ======================================================= AJUDA DE CADA TELA
@@ -3349,12 +3356,12 @@ function zapCard() {
   const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Assistente ${esc(nomeZap())} responde, marca horário e coloca na fila</span></label>`;
   let corpo;
   if (ZAP.on) {
-    if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>As mensagens dos clientes chegam aqui. Deixe este programa aberto no notebook pra assistente responder na hora.</small></div><button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div>${assist}`;
+    if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>Deixe este programa aberto pra assistente responder na hora</small></div>${assist}<button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div>`;
     else if (e.st === 'qr') corpo = `<div class="zc-qr"><img src="${e.qr}" alt="QR Code do WhatsApp"><div><b>Leia este código com o celular da barbearia</b><ol><li>Abra o <b>WhatsApp</b> no celular da barbearia</li><li>Toque nos <b>3 pontinhos</b> (ou Configurações no iPhone) → <b>Aparelhos conectados</b></li><li>Toque em <b>Conectar um aparelho</b> e aponte a câmera pra este código</li></ol><small>O número continua funcionando no celular normalmente.</small></div></div>`;
     else if (e.st === 'abrindo' || e.st === 'reconectando') corpo = `<div class="zc-l"><span class="zc-gira"></span><div><b>${e.st === 'abrindo' ? 'Abrindo o WhatsApp…' : 'Reconectando o WhatsApp…'}</b><small>${esc(e.motivo || 'Só um instante.')}</small></div></div>`;
     else corpo = `<div class="zc-l"><span class="zc-off">${ICO.wa}</span><div><b>Conectar o WhatsApp da barbearia</b><small>${esc(e.motivo || 'As conversas dos clientes chegam no sistema e a assistente responde. Você só precisa ler um QR Code com o celular da barbearia.')}</small></div><button class="btn primary" data-act="zapLigar">Conectar</button></div>`;
   } else if (b.st === 'conectado' || b.st === 'reconectando') {
-    corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado pelo programa do balcão${num ? ' · ' + num : ''}</b><small>O que você responder aqui sai pelo número da barbearia. A assistente responde enquanto o notebook do balcão está com o programa aberto.</small></div></div>${assist}`;
+    corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado pelo programa do balcão${num ? ' · ' + num : ''}</b><small>O que você responder aqui sai pelo número da barbearia</small></div>${assist}</div>`;
   } else {
     corpo = `<div class="zc-l"><span class="zc-off">${ICO.wa}</span><div><b>WhatsApp ainda não conectado</b><small>${window.desktop ? 'Este programa é de uma versão antiga. Baixe o instalador novo pra conectar o WhatsApp.' : 'Pra conectar, abra o <b>programa da barbearia no notebook do balcão</b> → WhatsApp → Conectar, e leia o QR Code com o celular da barbearia.'}</small></div>${window.desktop || dono() ? `<a class="btn sm" href="${exeUrl()}" target="_blank" rel="noopener">${ICO.down}Baixar programa</a>` : ''}</div>`;
   }

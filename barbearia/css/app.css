@@ -1095,3 +1095,15 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .bc-agindo .tagc svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 4px; }
 .bc-agindo .bc-fim-b { display: flex; gap: 6px; flex-wrap: wrap; }
 .btn.bc-agir { width: 100%; justify-content: center; font-size: 13px; }
+
+/* WhatsApp no notebook: barra de conexão numa linha só e conversa ocupando o resto da tela */
+.zap-con .zc-l .zc-sw { margin: 0; padding: 0 0 0 14px; border: 0; border-left: 1px solid var(--line); flex: none; max-width: 300px; font-size: 13.5px; }
+.zap-con:has(.zc-sw) { padding: 10px 14px; margin-bottom: 12px; }
+.zap-con .zc-l small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 899px) { .zap-con .zc-l .zc-sw { border: 0; padding: 0; max-width: none; width: 100%; } .zap-con .zc-l small { white-space: normal; } }
+@media (min-width: 900px) { .inbox { min-height: 430px; } }
+.cv-msgs { min-height: 110px; }
+.cv-ficha { padding: 6px 12px; }
+.cv-sug { padding-top: 6px; } .cv-sug > small { display: none; }
+@media (max-height: 760px) { .zbt.sug { max-height: 58px; min-width: 180px; } .cv-h { padding: 7px 12px; } .cv-h .avatar { width: 32px; height: 32px; font-size: 12px; } }
+.cv-sug > div { padding-top: 5px; }
