@@ -208,5 +208,10 @@ service cloud.firestore {
         && request.resource.data.get('categoria', '') is string && request.resource.data.get('categoria', '').size() <= 40;
       allow delete: if hrAdmin();
     }
+
+    // ===== BARBEARIA: o atendente (Breno) também cadastra serviços e muda preços (sem excluir)
+    match /barbearias/{bid}/servicos/{id} {
+      allow create, update: if membro(bid) && get(acessoPath()).data.papel == 'atendente';
+    }
   }
 }
