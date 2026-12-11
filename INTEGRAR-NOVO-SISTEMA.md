@@ -9,6 +9,7 @@ Este repositório guarda todos os sistemas da HR Smart publicados no GitHub Page
 | `mercadinho/` | Sistema do mercadinho (caixa, estoque, fiado) — `/mercadinhos/{bid}` | `/hrsmart/mercadinho/` |
 | `desktop-barbearia/` | Programa do Windows (Electron) gerado pelo GitHub Actions | release `barbearia-v1.1.0` |
 | `avisos-worker/` | Cloudflare Worker de notificações push (`hrsmart-avisos`) | workers.dev |
+| `site/` | Site público da HR Smart com os botões de teste (?demo) de cada sistema | `/hrsmart/site/` |
 | `index.html` (raiz) | App "Meus Gastos" do Hangel. **Não mexer.** | `/hrsmart/` |
 
 ## Regras pra não quebrar nada

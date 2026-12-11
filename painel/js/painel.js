@@ -489,6 +489,26 @@ async function carregarStats() {
   }));
   S.stats = st; if (S.view === 'apps') render();
 }
+// ---------- Links de teste (dados de exemplo) pra mostrar os sistemas a clientes ----------
+const telHR = () => { let t = String(S.cfg?.whatsapp || '').replace(/\D/g, ''); if (t && t.length <= 11) t = '55' + t; return t; };
+const DEMOS = {
+  barbearia: { nome: 'Sistema da barbearia', url: '../barbearia/index.html?demo', extra: [['Link de agendamento', '../barbearia/agendar.html?demo']] },
+  mercadinho: { nome: 'Sistema do mercadinho', url: '../mercadinho/index.html?demo' },
+  site: { nome: 'Site da HR Smart', url: '../site/' },
+};
+const urlDemo = (k, u) => { const x = new URL(u || DEMOS[k].url, location.href); if (k === 'site' && telHR()) x.searchParams.set('w', telHR()); return x.href; };
+function demoBar(k, txt) {
+  const d = DEMOS[k];
+  return `<div class="demo-b"><span>${txt || 'Teste com dados de exemplo: mostre pro cliente antes de vender'}</span><div class="app-b">
+    <a class="btn sm pri" target="_blank" rel="noopener" href="${esc(urlDemo(k))}">Abrir ${k === 'site' ? 'o site' : 'o teste'}</a>
+    ${(d.extra || []).map(([n, u]) => `<a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(urlDemo(k, u))}">${esc(n)}</a>`).join('')}
+    <button class="btn sm" data-act="copiarDemo" data-k="${k}">${I.copy}Copiar link</button>
+    <button class="btn sm wa" data-act="mandarDemo" data-k="${k}">${I.wa}Mandar no WhatsApp</button></div></div>`;
+}
+const textoDemo = k => k === 'site' ? `Conheça os sistemas da HR Smart e teste agora, sem cadastro: ${urlDemo('site')}`
+  : `Olá! Este é o ${DEMOS[k].nome.toLowerCase()} da HR Smart. Pode testar à vontade, com dados de exemplo: ${urlDemo(k)}${k === 'barbearia' ? `\n\nLink de agendamento do cliente: ${urlDemo(k, DEMOS.barbearia.extra[0][1])}` : ''}`;
+ACT.copiarDemo = async el => { try { await navigator.clipboard.writeText(textoDemo(el.dataset.k)); toast('Link de teste copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
+ACT.mandarDemo = el => window.open('https://wa.me/?text=' + encodeURIComponent(textoDemo(el.dataset.k)), '_blank');
 function vApps() {
   carregarStats();
   const bars = [...(S.bars || [])].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')), conv = [...(S.convites || [])].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
@@ -500,7 +520,8 @@ function vApps() {
   <div class="kpis k3"><div class="kpi"><small>Barbearias no ar</small><b>${bars.length - susp}</b><span>${susp ? `${susp} suspensa${susp > 1 ? 's' : ''}` : 'nenhuma suspensa'}</span></div>
     <div class="kpi"><small>Links aguardando</small><b>${agu}</b><span>esperando o dono entrar</span></div>
     <div class="kpi"><small>Outros apps</small><b>${outros.length}</b><span>no computador do cliente</span></div></div>
-  <section class="card"><h3>${I.cut} Sistema da barbearia · na nuvem</h3>
+  <section class="card"><h3>${I.grid} Site da HR Smart</h3>${demoBar('site', 'Página com todos os sistemas e os botões de teste. Boa pra mandar a quem quer conhecer')}</section>
+  <section class="card"><h3>${I.cut} Sistema da barbearia · na nuvem</h3>${demoBar('barbearia')}
     ${bars.map(b => { const l = licDe(b.id), st = S.stats?.[b.id], cli = S.clientes.find(c => c.bid === b.id);
       return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${b.logo ? `<img class="av lg" src="${esc(srcLogo(b.logo))}" alt="" ${/bittencourt/i.test(b.nome || '') ? ` onerror="this.onerror=null;this.src='../barbearia/img/logo.png'"` : ''}>` : `<i class="av lg" style="--c:${corDe(b.nome)}">${esc(iniciais(b.nome))}</i>`}
         <span><b>${esc(b.nome || b.id)}</b><small>${esc(b.cidade || '')}${b.criadoEm ? ` · desde ${dataCurta(b.criadoEm.slice(0, 10))}/${b.criadoEm.slice(2, 4)}` : ''} · código <code>${esc(b.id)}</code></small></span>
@@ -757,7 +778,7 @@ async function carregarStatsMerc() {
 function secaoMercs() {
   carregarStatsMerc();
   const ms = [...(S.mercs || [])].sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
-  return `<section class="card"><h3>${I.cart} Sistema do mercadinho · na nuvem</h3>
+  return `<section class="card"><h3>${I.cart} Sistema do mercadinho · na nuvem</h3>${demoBar('mercadinho')}
     ${ms.map(m => { const l = licDe(m.id), st = S.statsM?.[m.id], cli = S.clientes.find(c => c.bid === m.id);
       return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${m.logo ? `<img class="av lg" src="${esc(m.logo)}" alt="">` : `<i class="av lg" style="--c:${corDe(m.nome || m.id)}">${esc(iniciais(m.nome || m.id))}</i>`}
         <span><b>${esc(m.nome || m.id)}</b><small>${esc(m.cidade || '')}${m.criadoEm ? ` · desde ${dataCurta(m.criadoEm.slice(0, 10))}/${m.criadoEm.slice(2, 4)}` : ''} · código <code>${esc(m.id)}</code></small></span>

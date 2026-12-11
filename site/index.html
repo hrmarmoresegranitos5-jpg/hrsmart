@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HR Smart · Sistemas para o seu negócio</title>
+<meta name="description" content="Sistemas simples para barbearias e mercadinhos: agenda, fila, caixa, estoque e WhatsApp. Teste agora com dados de exemplo.">
+<meta name="theme-color" content="#0d0f14">
+<link rel="icon" href="img/icon-192.png">
+<meta property="og:title" content="HR Smart · Sistemas para o seu negócio">
+<meta property="og:description" content="Teste agora o sistema da barbearia e do mercadinho, com dados de exemplo.">
+<meta property="og:image" content="img/barbearia.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #0d0f14; --cx: #151821; --cx2: #1b1f2a; --ln: #262b38; --tx: #eef0f6; --mut: #98a0b3; --az: #6c7bff; --vd: #3dd68c; --dr: #d4a656; }
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--tx); font: 16px/1.55 Inter, system-ui, -apple-system, Segoe UI, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+.w { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+header { position: sticky; top: 0; z-index: 5; background: rgba(13,15,20,.86); backdrop-filter: blur(12px); border-bottom: 1px solid var(--ln); }
+header .w { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -.01em; }
+.marca img { width: 34px; height: 34px; border-radius: 9px; }
+nav { display: flex; gap: 22px; font-size: 14px; color: var(--mut); }
+nav a:hover { color: var(--tx); }
+@media (max-width: 640px) { nav { display: none; } }
+.bt { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 20px; border-radius: 12px; font-weight: 700; font-size: 15px; border: 1px solid var(--ln); background: var(--cx2); transition: transform .12s, background .12s; }
+.bt:hover { transform: translateY(-1px); background: #232836; }
+.bt.pri { background: linear-gradient(135deg, #6c7bff, #4fc3a1); border-color: transparent; color: #0b0d12; }
+.bt.wa { background: #25d366; border-color: transparent; color: #06240f; }
+.bt svg { width: 18px; height: 18px; }
+.hero { padding: 72px 0 40px; text-align: center; }
+.hero .tag { display: inline-block; font-size: 13px; color: var(--vd); background: rgba(61,214,140,.1); border: 1px solid rgba(61,214,140,.25); padding: 5px 12px; border-radius: 99px; margin-bottom: 18px; font-weight: 600; }
+.hero h1 { font-size: clamp(32px, 6vw, 56px); line-height: 1.08; letter-spacing: -.03em; font-weight: 800; max-width: 820px; margin: 0 auto; }
+.hero h1 span { background: linear-gradient(135deg, #8b97ff, #4fd6a8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p { color: var(--mut); font-size: 18px; max-width: 620px; margin: 18px auto 28px; }
+.hero .bts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.sis { padding: 40px 0; }
+.sis + .sis { border-top: 1px solid var(--ln); }
+.grade { display: grid; grid-template-columns: 1fr 1.25fr; gap: 44px; align-items: center; }
+.sis.inv .grade { grid-template-columns: 1.25fr 1fr; }
+.sis.inv .txt { order: 2; }
+@media (max-width: 860px) { .grade, .sis.inv .grade { grid-template-columns: 1fr; gap: 26px; } .sis.inv .txt { order: 0; } }
+.rot { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 10px; }
+.sis h2 { font-size: clamp(26px, 4vw, 36px); line-height: 1.15; letter-spacing: -.02em; margin-bottom: 14px; }
+.sis .txt > p { color: var(--mut); margin-bottom: 18px; }
+ul.lst { list-style: none; padding: 0; display: grid; gap: 9px; margin-bottom: 24px; }
+ul.lst li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; }
+ul.lst li::before { content: ''; flex: 0 0 18px; height: 18px; margin-top: 3px; border-radius: 50%; background: var(--c, var(--vd)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b0d12' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat; }
+.sis .bts { display: flex; gap: 10px; flex-wrap: wrap; }
+.tela { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--ln); box-shadow: 0 30px 80px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.02); background: var(--cx); }
+.tela img { display: block; width: 100%; height: auto; }
+.duas .tela { margin-right: 40px; }
+@media (max-width: 860px) { .duas .tela { margin-right: 0; } }
+.tela .bar { height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #11141b; border-bottom: 1px solid var(--ln); }
+.tela .bar i { width: 10px; height: 10px; border-radius: 50%; background: #2b3040; }
+.duas { position: relative; }
+.cel { position: absolute; right: -14px; bottom: -28px; width: 30%; max-width: 190px; border-radius: 22px; overflow: hidden; border: 5px solid #1b1f2a; box-shadow: 0 20px 50px -10px rgba(0,0,0,.85); }
+.cel img { display: block; width: 100%; height: auto; }
+@media (max-width: 860px) { .cel { right: 6px; bottom: -18px; width: 32%; } }
+.nota { font-size: 13px; color: var(--mut); margin-top: 12px; }
+.mais { padding: 56px 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.card { background: var(--cx); border: 1px solid var(--ln); border-radius: 16px; padding: 20px; }
+.card b { display: block; font-size: 16px; margin-bottom: 6px; }
+.card p { color: var(--mut); font-size: 14px; }
+.mais h2, .contato h2 { font-size: clamp(24px, 3.5vw, 32px); letter-spacing: -.02em; margin-bottom: 20px; text-align: center; }
+.contato { padding: 56px 0 72px; text-align: center; }
+.contato .box { background: linear-gradient(135deg, rgba(108,123,255,.16), rgba(61,214,140,.12)); border: 1px solid var(--ln); border-radius: 22px; padding: 40px 22px; }
+.contato p { color: var(--mut); max-width: 540px; margin: 0 auto 22px; }
+footer { border-top: 1px solid var(--ln); padding: 22px 0; color: var(--mut); font-size: 13px; }
+footer .w { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header><div class="w">
+  <a class="marca" href="#"><img src="img/icon-192.png" alt="">HR Smart</a>
+  <nav><a href="#barbearia">Barbearia</a><a href="#mercadinho">Mercadinho</a><a href="#contato">Contato</a></nav>
+  <a class="bt pri" href="#barbearia" style="padding:9px 15px;font-size:14px">Testar agora</a>
+</div></header>
+
+<section class="hero"><div class="w">
+  <span class="tag">Feito em Pilão Arcado · BA</span>
+  <h1>Sistemas simples que <span>organizam o seu negócio</span></h1>
+  <p>Agenda, fila, caixa, estoque e WhatsApp num lugar só. No computador e no celular, fácil para quem não é de tecnologia. Teste agora, sem cadastro, com dados de exemplo.</p>
+  <div class="bts"><a class="bt pri" href="#barbearia">Ver os sistemas</a><a class="bt" href="#contato" data-wa>Falar com a HR Smart</a></div>
+</div></section>
+
+<section class="sis" id="barbearia"><div class="w grade">
+  <div class="txt">
+    <div class="rot" style="color:var(--dr)">Sistema da barbearia</div>
+    <h2>A barbearia inteira na palma da mão</h2>
+    <p>O mesmo sistema que a Bittencourtt Barbershop usa no dia a dia. A versão de teste tem os serviços e preços de verdade, com clientes de exemplo.</p>
+    <ul class="lst" style="--c:var(--dr)">
+      <li>Balcão com a fila de cada barbeiro: quem está cortando, quem vem depois e quando termina</li>
+      <li>Link de agendamento para o Instagram, com os horários livres de cada barbeiro</li>
+      <li>WhatsApp ligado: a assistente responde, marca horário e avisa o cliente antes</li>
+      <li>Caixa com Pix, dinheiro e cartão, comissão dos barbeiros e venda de produtos</li>
+      <li>Clientes, fidelidade, desconto padrão e programa para o computador do balcão</li>
+    </ul>
+    <div class="bts">
+      <a class="bt pri" href="../barbearia/index.html?demo" target="_blank" rel="noopener">Testar o sistema</a>
+      <a class="bt" href="../barbearia/agendar.html?demo" target="_blank" rel="noopener">Ver o link de agendamento</a>
+    </div>
+    <p class="nota">Pode mexer à vontade: ao atualizar a página, o teste recomeça.</p>
+  </div>
+  <div class="duas">
+    <div class="tela"><div class="bar"><i></i><i></i><i></i></div><img src="img/barbearia.webp" alt="Tela do balcão do sistema da barbearia" width="1366" height="820" loading="lazy"></div>
+    <div class="cel"><img src="img/agendar.webp" alt="Link de agendamento no celular" width="780" height="1600" loading="lazy"></div>
+  </div>
+</div></section>
+
+<section class="sis inv" id="mercadinho"><div class="w grade">
+  <div class="txt">
+    <div class="rot" style="color:var(--vd)">Sistema do mercadinho</div>
+    <h2>Caixa rápido, estoque certo e fiado sem caderno</h2>
+    <p>Bipe o produto, receba e pronto: o estoque baixa sozinho. Funciona mesmo quando a internet cai.</p>
+    <ul class="lst">
+      <li>Caixa com leitor de código de barras, atalhos de teclado e produto por peso</li>
+      <li>Produtos com foto automática pelo código de barras</li>
+      <li>Fiado por cliente, com o que deve e o que já pagou</li>
+      <li>Abertura e fechamento do caixa, relatórios de vendas e de lucro</li>
+      <li>Programa para o computador com o nome e a logo do mercadinho</li>
+    </ul>
+    <div class="bts"><a class="bt pri" href="../mercadinho/index.html?demo" target="_blank" rel="noopener">Testar o sistema</a></div>
+    <p class="nota">Versão de teste com um mercadinho de exemplo. Os dados ficam só no seu aparelho.</p>
+  </div>
+  <div class="tela"><div class="bar"><i></i><i></i><i></i></div><img src="img/mercadinho.webp" alt="Tela do caixa do sistema do mercadinho" width="1366" height="820" loading="lazy"></div>
+</div></section>
+
+<section class="mais"><div class="w">
+  <h2>Feito sob medida também</h2>
+  <div class="cards">
+    <div class="card"><b>Lojas e vitrines</b><p>Site com pedidos pelo WhatsApp, painel da loja e cartão digital.</p></div>
+    <div class="card"><b>Assistência técnica</b><p>Ordem de serviço, rastreio do aparelho pelo cliente e avisos.</p></div>
+    <div class="card"><b>Automações</b><p>WhatsApp que responde e lembra, cobranças e relatórios automáticos.</p></div>
+  </div>
+</div></section>
+
+<section class="contato" id="contato"><div class="w"><div class="box">
+  <h2>Quer um desses no seu negócio?</h2>
+  <p>A HR Smart faz a implantação completa: cadastra seus serviços, produtos e clientes e ensina a equipe a usar.</p>
+  <a class="bt wa" href="#" data-wa id="btWa"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>Chamar no WhatsApp</a>
+</div></div></section>
+
+<footer><div class="w"><span>© HR Smart · Pilão Arcado · BA</span><span>Sistemas, automações e sites</span></div></footer>
+
+<script>
+// WhatsApp da HR Smart: vem no link (?w=5574999999999) que o painel copia; sem número, os botões levam pra seção de contato
+(function () {
+  var q = new URLSearchParams(location.search), w = (q.get('w') || '').replace(/\D/g, '');
+  try { if (w) localStorage.setItem('hrs_w', w); else w = localStorage.getItem('hrs_w') || ''; } catch (e) {}
+  var msg = encodeURIComponent('Olá! Vi o site da HR Smart e quero saber mais sobre os sistemas.');
+  document.querySelectorAll('[data-wa]').forEach(function (a) {
+    if (w) { a.href = 'https://wa.me/' + w + '?text=' + msg; a.target = '_blank'; a.rel = 'noopener'; }
+    else if (a.id === 'btWa') a.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

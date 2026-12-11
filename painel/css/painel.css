@@ -231,3 +231,6 @@ button:active, .ccard:active, .cm:active, .lc-i:active { transform: scale(.985);
 .lk small { color: var(--mut, #9a958c); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lk svg { width: 16px; height: 16px; opacity: .6; flex: none; }
 .app-l.nova { border: 1px dashed rgba(255,255,255,.18); border-radius: 14px; padding: 12px; outline: none; }
+
+.demo-b { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; margin: 0 0 14px; border: 1px dashed var(--line2); border-radius: 14px; background: rgba(108,123,255,.06); }
+.demo-b > span { font-size: 13px; color: var(--tx2); }
