@@ -35,10 +35,21 @@ const corDe = s => CORES[[...String(s)].reduce((t, c) => t + c.charCodeAt(0), 0)
 const largo = () => innerWidth >= 900;
 
 // ======================================================= DADOS
+// Crédito em serviços (permuta): ex. R$ 80 por mês na barbearia. Se usar menos, o cliente paga a diferença; se usar mais, você paga.
+const credito = c => +c.permutaValor || 0;
+const usado = c => (c.usos || []).reduce((t, u) => t + (+u.valor || 0), 0);
+const saldoCred = c => Math.round((credito(c) - usado(c)) * 100) / 100;
+const fechado = c => c.mes < hoje().slice(0, 7) || !!c.credFechado;
+const acertoPend = c => credito(c) > 0 && fechado(c) && Math.abs(saldoCred(c)) > 0.009 && !c.acertoEm;
+const faltaDin = c => c.valor > 0 && !c.pagoEm ? Math.max(0, c.valor - (c.valorPago || 0)) : 0;
+const aReceberDe = c => faltaDin(c) + (acertoPend(c) && saldoCred(c) > 0 ? saldoCred(c) : 0);
 function status(c) { // de uma cobrança
   if (c.status === 'cancelada') return { k: 'cancelada', t: 'Cancelada' };
-  const falta = (c.valor > 0 && !c.pagoEm) , faltaP = (c.permuta && !c.permutaFeita);
-  if (!falta && !faltaP) return { k: 'paga', t: 'Paga' };
+  if (!faltaDin(c)) {
+    if (acertoPend(c)) return saldoCred(c) > 0 ? { k: 'vence', t: `Acerto: recebe ${brl(saldoCred(c))}` } : { k: 'credor', t: `Acerto: você paga ${brl(-saldoCred(c))}` };
+    if (credito(c) && !fechado(c)) return { k: 'credito', t: `Crédito livre ${brl(saldoCred(c))}` };
+    return { k: 'paga', t: 'Paga' };
+  }
   const d = diasEntre(hoje(), c.venc);
   if (d < 0) return { k: 'atrasada', t: `Atrasada ${-d} dia${d === -1 ? '' : 's'}`, d };
   if (d === 0) return { k: 'hoje', t: 'Vence hoje', d };
@@ -46,14 +57,14 @@ function status(c) { // de uma cobrança
   return { k: 'aberta', t: `Vence ${dataCurta(c.venc)}`, d };
 }
 const avisou = c => { const cli = cliDe(c); return !!(cli?.bid && (S.lics || []).find(l => l.id === cli.bid && l.mes === c.mes && l.informado)); };
-const aberta = c => ['atrasada', 'hoje', 'vence', 'aberta'].includes(status(c).k);
+const aberta = c => ['atrasada', 'hoje', 'vence', 'aberta', 'credor'].includes(status(c).k);
 const cliDe = c => S.clientes.find(x => x.id === c.cliente);
 const vencDe = (cli, mes) => { const nd = new Date(+mes.slice(0, 4), +mes.slice(5), 0).getDate(); return `${mes}-${pad(Math.min(cli.plano?.dia || 10, nd))}`; };
 const txidDe = (cli, mes) => (String(cli.empresa || cli.nome).normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12) + mes.replace('-', '')).slice(0, 25);
 function pixDe(c) {
-  const p = S.cfg?.pix; if (!p?.chave || !(c.valor > 0)) return '';
+  const p = S.cfg?.pix, v = aReceberDe(c); if (!p?.chave || !(v > 0)) return '';
   const cli = cliDe(c);
-  return pixCopiaCola({ chave: p.chave, tipo: p.tipo, nome: p.nome, cidade: p.cidade, valor: c.valor - (c.valorPago || 0) > 0 ? c.valor - (c.valorPago || 0) : c.valor, txid: c.txid || txidDe(cli || {}, c.mes), descricao: `HR Smart ${mesNome(c.mes)}` });
+  return pixCopiaCola({ chave: p.chave, tipo: p.tipo, nome: p.nome, cidade: p.cidade, valor: v, txid: c.txid || txidDe(cli || {}, c.mes), descricao: `HR Smart ${mesNome(c.mes)}` });
 }
 // Gera a mensalidade do mês pra cada cliente ativo (e as que faltarem desde o início)
 async function gerarCobrancas() {
@@ -62,7 +73,7 @@ async function gerarCobrancas() {
     let m = cli.inicio || atual; const lim = mesAdd(atual, diasEntre(hoje(), vencDe(cli, mesAdd(atual, 1))) <= (S.cfg?.diasAviso ?? 5) ? 1 : 0);
     for (let n = 0; m <= lim && n < 36; m = mesAdd(m, 1), n++) {
       const id = `${cli.id}_${m}`; if (S.cobs.some(c => c.id === id)) continue;
-      ops.push({ op: 'set', col: '/hrsm_cobrancas', id, data: { cliente: cli.id, mes: m, venc: vencDe(cli, m), valor: +cli.plano.valor || 0, permuta: cli.plano.permuta || '', permutaValor: +cli.plano.permutaValor || 0, status: 'aberta', txid: txidDe(cli, m), lembreteApp: true, criadaEm: new Date().toISOString() } });
+      ops.push({ op: 'set', col: '/hrsm_cobrancas', id, data: { cliente: cli.id, mes: m, venc: vencDe(cli, m), valor: +cli.plano.valor || 0, permuta: cli.plano.permuta || '', permutaValor: +cli.plano.permutaValor || 0, permutaUnit: +cli.plano.permutaUnit || 0, usos: [], status: 'aberta', txid: txidDe(cli, m), lembreteApp: true, criadaEm: new Date().toISOString() } });
     }
   }
   if (ops.length) await DB.batch(ops);
@@ -71,7 +82,7 @@ async function gerarCobrancas() {
 async function sincLicenca(cli) {
   if (!cli?.bid) return;
   const abertas = S.cobs.filter(c => c.cliente === cli.id && aberta(c)).sort((a, b) => a.venc.localeCompare(b.venc)), c = abertas[0];
-  const d = c ? { empresa: 'HR Smart', cliente: cli.id, mes: c.mes, venc: c.venc, valor: Math.max(0, c.valor - (c.valorPago || 0)), permuta: c.permuta && !c.permutaFeita ? c.permuta : '', pix: pixDe(c), status: status(c).k, lembrete: c.lembreteApp !== false, abertas: abertas.length, contato: S.cfg?.whatsapp || '', atualizado: new Date().toISOString() }
+  const d = c ? { empresa: 'HR Smart', cliente: cli.id, mes: c.mes, venc: c.venc, valor: aReceberDe(c), permuta: credito(c) ? `crédito ${brl(Math.max(0, saldoCred(c)))} de ${brl(credito(c))}` : '', pix: pixDe(c), status: status(c).k, lembrete: c.lembreteApp !== false, abertas: abertas.length, contato: S.cfg?.whatsapp || '', atualizado: new Date().toISOString() }
     : { empresa: 'HR Smart', cliente: cli.id, status: 'em_dia', lembrete: false, abertas: 0, atualizado: new Date().toISOString() };
   const ant = (S.lics || []).find(l => l.id === cli.bid); if (ant?.bloqueado) Object.assign(d, { bloqueado: true, motivo: ant.motivo || '', bloqueadoEm: ant.bloqueadoEm || '' });
   if (!d.contato) d.contato = S.cfg?.whatsapp || '';
@@ -123,15 +134,15 @@ function render() {
 }
 const topo = (t, s = '', dir = '') => `<header class="topo"><div><h1>${t}</h1>${s ? `<p>${s}</p>` : ''}</div><div class="topo-d">${dir}</div></header>`;
 function chip(c) { const s = status(c); return `<i class="chip ${s.k}">${s.t}</i>`; }
-function valorTxt(c) { return `${c.valor > 0 ? brl(c.valor) : ''}${c.valor > 0 && c.permuta ? ' + ' : ''}${c.permuta ? esc(c.permuta) : ''}` || 'R$ 0,00'; }
+function valorTxt(c) { const cr = +c.permutaValor || 0; return `${c.valor > 0 ? brl(c.valor) : ''}${c.valor > 0 && cr ? ' + ' : ''}${cr ? 'crédito ' + brl(cr) : c.permuta ? esc(c.permuta) : ''}` || 'R$ 0,00'; }
 
 function vInicio() {
   const atual = hoje().slice(0, 7), ativos = S.clientes.filter(c => c.status === 'ativo');
   const mrr = ativos.reduce((t, c) => t + (+c.plano?.valor || 0), 0), perm = ativos.reduce((t, c) => t + (+c.plano?.permutaValor || 0), 0);
   const doMes = S.cobs.filter(c => c.mes === atual && c.status !== 'cancelada');
-  const receb = S.cobs.filter(c => c.pagoEm?.startsWith(atual)).reduce((t, c) => t + (c.valorPago ?? c.valor), 0);
+  const receb = S.cobs.filter(c => c.pagoEm?.startsWith(atual)).reduce((t, c) => t + (c.valorPago ?? c.valor), 0) + S.cobs.filter(c => c.acertoEm?.startsWith(atual) && c.acertoValor > 0).reduce((t, c) => t + c.acertoValor, 0);
   const abertas = S.cobs.filter(aberta), atras = abertas.filter(c => status(c).k === 'atrasada');
-  const aReceber = abertas.reduce((t, c) => t + Math.max(0, c.valor - (c.valorPago || 0)), 0), devendo = atras.reduce((t, c) => t + Math.max(0, c.valor - (c.valorPago || 0)), 0);
+  const aReceber = abertas.reduce((t, c) => t + aReceberDe(c), 0), devendo = atras.reduce((t, c) => t + aReceberDe(c), 0);
   const meses = Array.from({ length: 6 }, (_, i) => mesAdd(atual, i - 5)), porMes = meses.map(m => ({ m, v: S.cobs.filter(c => c.pagoEm?.startsWith(m)).reduce((t, c) => t + (c.valorPago ?? c.valor), 0), p: S.cobs.filter(c => c.mes === m && c.status !== 'cancelada').reduce((t, c) => t + c.valor, 0) }));
   const mx = Math.max(1, ...porMes.map(x => Math.max(x.v, x.p)));
   const atencao = abertas.filter(c => ['atrasada', 'hoje', 'vence'].includes(status(c).k)).sort((a, b) => a.venc.localeCompare(b.venc));
@@ -160,7 +171,7 @@ const brlK = v => v >= 1000 ? 'R$ ' + (v / 1000).toFixed(1).replace('.', ',') + 
 function linhaCob(c) {
   const cli = cliDe(c) || {}, s = status(c);
   return `<div class="lc ${s.k}"><button class="lc-i" data-act="abrirCob" data-id="${c.id}"><i class="av" style="--c:${corDe(cli.empresa)}">${esc(iniciais(cli.empresa))}</i><span><b>${esc(cli.empresa || '—')}</b><small>${mesNome(c.mes)} · ${valorTxt(c)}${avisou(c) ? ' · <b class="ok">avisou que pagou</b>' : ''}</small></span>${chip(c)}</button>
-    <div class="lc-b">${c.valor > 0 && !c.pagoEm ? `<button class="btn sm" data-act="cobrar" data-id="${c.id}">${I.wa}Cobrar</button>` : ''}<button class="btn sm ok" data-act="receber" data-id="${c.id}">${I.check}Recebi</button></div></div>`;
+    <div class="lc-b">${aReceberDe(c) > 0 ? `<button class="btn sm" data-act="cobrar" data-id="${c.id}">${I.wa}Cobrar</button>` : ''}<button class="btn sm ok" data-act="receber" data-id="${c.id}">${I.check}Recebi</button></div></div>`;
 }
 
 function vClientes() {
@@ -171,7 +182,7 @@ function vClientes() {
     const cs = S.cobs.filter(c => c.cliente === cli.id), ab = cs.filter(aberta).sort((a, b) => a.venc.localeCompare(b.venc)), pago = cs.reduce((t, c) => t + (c.pagoEm ? (c.valorPago ?? c.valor) : 0), 0), dev = ab.filter(c => status(c).k === 'atrasada').reduce((t, c) => t + c.valor - (c.valorPago || 0), 0);
     return `<button class="ccard ${cli.status}" data-act="abrirCli" data-id="${cli.id}">
       <div class="cc-t"><i class="av lg" style="--c:${corDe(cli.empresa)}">${esc(iniciais(cli.empresa))}</i><span><b>${esc(cli.empresa)}</b><small>${esc(cli.nome || '')}${cli.cidade ? ' · ' + esc(cli.cidade) : ''}</small></span>${cli.status !== 'ativo' ? `<i class="chip cancelada">${cli.status === 'pausado' ? 'Pausado' : 'Cancelado'}</i>` : ab[0] ? chip(ab[0]) : '<i class="chip paga">Em dia</i>'}</div>
-      <div class="cc-p"><span><small>Sistema</small><b>${esc(cli.sistema || '—')}</b></span><span><small>Mensalidade</small><b>${cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta }) : '—'}</b></span><span><small>${dev ? 'Devendo' : 'Já pagou'}</small><b class="${dev ? 'neg' : 'ok'}">${brl(dev || pago)}</b></span></div>
+      <div class="cc-p"><span><small>Sistema</small><b>${esc(cli.sistema || '—')}</b></span><span><small>Mensalidade</small><b>${cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta, permutaValor: cli.plano.permutaValor }) : '—'}</b></span><span><small>${dev ? 'Devendo' : 'Já pagou'}</small><b class="${dev ? 'neg' : 'ok'}">${brl(dev || pago)}</b></span></div>
       <div class="cc-f"><small>Cliente desde ${cli.inicio ? mesNome(cli.inicio) : '—'} · vence todo dia ${cli.plano?.dia || '—'}</small>${cli.bid ? `<small class="lig">${I.bell}Lembrete no app</small>` : ''}</div></button>`;
   }).join('') || `<div class="vazio">${I.users}<b>Nenhum cliente</b><span>Cadastre o primeiro em "Novo cliente".</span></div>`}</div>`;
 }
@@ -181,11 +192,11 @@ function vCobrancas() {
   let l = S.cobs.filter(c => c.status !== 'cancelada');
   if (S.aba === 'abertas') l = l.filter(aberta); else if (S.aba === 'atrasadas') l = l.filter(c => status(c).k === 'atrasada'); else if (S.aba === 'pagas') l = l.filter(c => status(c).k === 'paga' && c.mes.startsWith(S.mes.slice(0, 4)));
   l.sort((a, b) => S.aba === 'pagas' ? (b.pagoEm || '').localeCompare(a.pagoEm || '') : a.venc.localeCompare(b.venc));
-  const tot = l.reduce((t, c) => t + (S.aba === 'pagas' ? (c.valorPago ?? c.valor) : Math.max(0, c.valor - (c.valorPago || 0))), 0);
+  const tot = l.reduce((t, c) => t + (S.aba === 'pagas' ? (c.valorPago ?? c.valor) : aReceberDe(c)), 0);
   return `${topo('Cobranças', `${l.length} ${S.aba === 'pagas' ? 'pagas' : 'cobranças'} · ${brl(tot)}`)}
   <div class="seg">${abas.map(([k, t]) => `<button class="${S.aba === k ? 'on' : ''}" data-act="aba" data-a="${k}">${t}${k === 'atrasadas' ? ` <i class="n">${S.cobs.filter(c => status(c).k === 'atrasada').length}</i>` : ''}</button>`).join('')}</div>
   <div class="card lista">${l.map(c => { const cli = cliDe(c) || {}; return `<div class="lc ${status(c).k}"><button class="lc-i" data-act="abrirCob" data-id="${c.id}"><i class="av" style="--c:${corDe(cli.empresa)}">${esc(iniciais(cli.empresa))}</i><span><b>${esc(cli.empresa || '—')}</b><small>Mensalidade ${mesNome(c.mes)} · vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} (${FORMAS[c.forma] || ''})` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>
-    ${aberta(c) ? `<div class="lc-b">${c.valor > 0 && !c.pagoEm ? `<button class="btn sm" data-act="cobrar" data-id="${c.id}">${I.wa}Cobrar</button>` : ''}<button class="btn sm ok" data-act="receber" data-id="${c.id}">${I.check}Recebi</button></div>` : ''}</div>`; }).join('') || `<div class="vazio">${I.check}<b>${S.aba === 'atrasadas' ? 'Ninguém atrasado' : 'Nada por aqui'}</b></div>`}</div>`;
+    ${aberta(c) ? `<div class="lc-b">${aReceberDe(c) > 0 ? `<button class="btn sm" data-act="cobrar" data-id="${c.id}">${I.wa}Cobrar</button>` : ''}<button class="btn sm ok" data-act="receber" data-id="${c.id}">${I.check}Recebi</button></div>` : ''}</div>`; }).join('') || `<div class="vazio">${I.check}<b>${S.aba === 'atrasadas' ? 'Ninguém atrasado' : 'Nada por aqui'}</b></div>`}</div>`;
 }
 
 function vAjustes() {
@@ -215,10 +226,10 @@ const shTop = (t, s = '') => `<div class="sh-top"><div><h2>${t}</h2>${s ? `<p>${
 function abrirCli(id) {
   const cli = S.clientes.find(x => x.id === id); if (!cli) return;
   const cs = S.cobs.filter(c => c.cliente === id && c.status !== 'cancelada').sort((a, b) => b.mes.localeCompare(a.mes));
-  const pago = cs.reduce((t, c) => t + (c.pagoEm ? (c.valorPago ?? c.valor) : 0), 0), dev = cs.filter(c => status(c).k === 'atrasada').reduce((t, c) => t + c.valor - (c.valorPago || 0), 0);
-  const perm = cs.filter(c => c.permuta), permF = perm.filter(c => c.permutaFeita).length;
+  const pago = cs.reduce((t, c) => t + (c.pagoEm ? (c.valorPago ?? c.valor) : 0), 0), dev = cs.filter(c => status(c).k === 'atrasada').reduce((t, c) => t + aReceberDe(c), 0);
+  const cAtual = cs.find(c => credito(c) && !fechado(c));
   sheet(`${shTop(esc(cli.empresa), `${esc(cli.sistema || '')} · ${esc(cli.nome || '')}`)}
-    <div class="fc-top"><i class="av xl" style="--c:${corDe(cli.empresa)}">${esc(iniciais(cli.empresa))}</i><div class="fc-k"><span><small>Mensalidade</small><b>${cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta }) : '—'}</b></span><span><small>Já pagou</small><b class="ok">${brl(pago)}</b></span><span><small>Devendo</small><b class="${dev ? 'neg' : ''}">${brl(dev)}</b></span>${perm.length ? `<span><small>Permuta</small><b>${permF} de ${perm.length} meses</b></span>` : ''}</div></div>
+    <div class="fc-top"><i class="av xl" style="--c:${corDe(cli.empresa)}">${esc(iniciais(cli.empresa))}</i><div class="fc-k"><span><small>Mensalidade</small><b>${cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta, permutaValor: cli.plano.permutaValor }) : '—'}</b></span><span><small>Já pagou</small><b class="ok">${brl(pago)}</b></span><span><small>Devendo</small><b class="${dev ? 'neg' : ''}">${brl(dev)}</b></span>${cAtual ? `<span><small>Crédito livre (${MES[+cAtual.mes.slice(5) - 1]})</small><b class="${saldoCred(cAtual) < 0 ? 'neg' : ''}">${brl(saldoCred(cAtual))}</b></span>` : ''}</div></div>
     <div class="fc-info">
       ${cli.whatsapp ? `<a class="fi" href="${waLink(cli.whatsapp, `Oi, ${(cli.nome || '').split(' ')[0]}! Aqui é o Hangel, da HR Smart.`)}" target="_blank">${I.wa}<span><small>WhatsApp</small><b>${esc(telBonito(cli.whatsapp))}</b></span></a>` : ''}
       <div class="fi">${I.cash}<span><small>Vencimento</small><b>Todo dia ${cli.plano?.dia || '—'}</b></span></div>
@@ -227,7 +238,7 @@ function abrirCli(id) {
       ${cli.bid ? `<div class="fi">${I.bell}<span><small>Lembrete no app</small><b>Ligado (${esc(cli.bid)})</b></span></div>` : ''}
     </div>
     ${cli.obs ? `<p class="obs">${esc(cli.obs)}</p>` : ''}
-    <h4>Mensalidades</h4><div class="lista">${cs.map(c => `<button class="lc-i" data-act="abrirCob" data-id="${c.id}"><span><b>${mesNome(c.mes, 1)}</b><small>vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}` : ''}${c.permuta ? ` · permuta ${c.permutaFeita ? 'feita' : 'pendente'}` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}</div>
+    <h4>Mensalidades</h4><div class="lista">${cs.map(c => `<button class="lc-i" data-act="abrirCob" data-id="${c.id}"><span><b>${mesNome(c.mes, 1)}</b><small>vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}` : ''}${credito(c) ? ` · usou ${brl(usado(c))} de ${brl(credito(c))}` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}</div>
     <div class="sh-foot"><button class="btn" data-act="editCli" data-id="${id}">${I.edit}Editar</button>${cs.find(aberta) ? `<button class="btn pri" data-act="abrirCob" data-id="${cs.filter(aberta).sort((a, b) => a.venc.localeCompare(b.venc))[0].id}">${I.pix}Cobrar</button>` : ''}</div>`, 'larga');
 }
 
@@ -240,7 +251,8 @@ function formCli(cli) {
       <div class="row2"><label><span>Sistema</span><select id="fSis">${SISTEMAS.map(s => `<option ${cli?.sistema === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label><label><span>Situação</span><select id="fSt">${[['ativo', 'Ativo'], ['pausado', 'Pausado'], ['cancelado', 'Cancelado']].map(([k, t]) => `<option value="${k}" ${(cli?.status || 'ativo') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
       <h4>Mensalidade</h4>
       <div class="row3"><label><span>Valor em dinheiro (R$)</span><input id="fVal" type="number" step="0.01" min="0" value="${p.valor ?? ''}" placeholder="99"></label><label><span>Vence todo dia</span><input id="fDia" type="number" min="1" max="31" value="${p.dia || 10}"></label><label><span>Cliente desde</span><input id="fIni" type="month" value="${cli?.inicio || hoje().slice(0, 7)}"></label></div>
-      <div class="row2"><label><span>Permuta (se tiver)</span><input id="fPerm" value="${esc(p.permuta || '')}" placeholder="Ex.: 2 cortes"></label><label><span>A permuta vale (R$)</span><input id="fPermV" type="number" step="0.01" min="0" value="${p.permutaValor ?? ''}" placeholder="80"></label></div>
+      <h4>Crédito em serviços (permuta) · opcional</h4><p class="mut sm-t">Ex.: R$ 80 por mês em cortes na barbearia. Se você usar menos, ele te paga a diferença no fim do mês; se usar mais, você paga pra ele.</p>
+      <div class="row3"><label><span>Crédito por mês (R$)</span><input id="fPermV" type="number" step="0.01" min="0" value="${p.permutaValor ?? ''}" placeholder="80"></label><label><span>Cada uso vale (R$)</span><input id="fPermU" type="number" step="0.01" min="0" value="${p.permutaUnit ?? ''}" placeholder="40"></label><label><span>O que é</span><input id="fPerm" value="${esc(p.permuta || '')}" placeholder="Corte, barba e sobrancelha"></label></div>
       <div class="row2"><label><span>Implantação</span><input id="fImp" value="${esc(cli?.implantacao || '')}" placeholder="Ex.: Grátis (promoção)"></label><label><span>Código no sistema (lembrete no app)</span><input id="fBid" value="${esc(cli?.bid || '')}" placeholder="Ex.: bittencourtt"></label></div>
       <label><span>Observações</span><textarea id="fObs" rows="2" placeholder="Combinados, preço garantido até…">${esc(cli?.obs || '')}</textarea></label>
     </div>
@@ -248,23 +260,38 @@ function formCli(cli) {
 }
 
 function abrirCob(id) {
-  const c = S.cobs.find(x => x.id === id); if (!c) return; const cli = cliDe(c) || {}, s = status(c), px = pixDe(c), falta = Math.max(0, c.valor - (c.valorPago || 0));
+  const c = S.cobs.find(x => x.id === id); if (!c) return; const cli = cliDe(c) || {}, px = pixDe(c), cr = credito(c), sd = saldoCred(c), fd = faltaDin(c), ac = acertoPend(c);
+  const pagoTotal = (c.valorPago || 0) + (c.acertoEm && sd > 0 ? sd : 0);
+  const cred = cr ? `<div class="cred">
+      <div class="cr-top"><b>${I.cut} Crédito na barbearia · ${MES_LONGO[+c.mes.slice(5) - 1]}</b>${fechado(c) ? '<i class="chip cancelada">mês fechado</i>' : '<i class="chip credito">em andamento</i>'}</div>
+      <div class="cr-bar"><i style="width:${Math.min(100, usado(c) / cr * 100)}%" class="${sd < 0 ? 'neg' : ''}"></i></div>
+      <div class="cr-k"><span><small>Crédito</small><b>${brl(cr)}</b></span><span><small>Usado</small><b>${brl(usado(c))}</b></span><span><small>${sd >= 0 ? 'Sobra' : 'Passou'}</small><b class="${sd < 0 ? 'neg' : 'ok'}">${brl(Math.abs(sd))}</b></span></div>
+      <div class="usos">${(c.usos || []).map((u, i) => `<div class="uso"><span>${dataCurta(u.em)}</span><b>${esc(u.desc || 'Corte')}</b><em>${brl(u.valor)}</em>${fechado(c) && c.acertoEm ? '' : `<button class="ib sm" data-act="usoDel" data-id="${c.id}" data-i="${i}">${I.x}</button>`}</div>`).join('') || '<p class="mut sm-t">Nenhum uso ainda neste mês.</p>'}</div>
+      ${c.acertoEm ? '' : `<button class="btn sm" data-act="usoAdd" data-id="${c.id}">${I.plus}Usei: ${esc(cli.plano?.permuta || 'corte')}</button>`}
+      <p class="cr-res ${sd > 0 ? '' : sd < 0 ? 'neg' : 'ok'}">${c.acertoEm ? `Acerto feito em ${dataCurta(c.acertoEm)}${sd ? ` (${brl(Math.abs(sd))})` : ''}` : sd > 0 ? `${fechado(c) ? 'Fechou o mês: ' : 'Se o mês fechar assim, '}<b>${esc((cli.nome || cli.empresa).split(' ')[0])} te paga ${brl(sd)}</b> do crédito que sobrou` : sd < 0 ? `Passou do crédito: <b>você paga ${brl(-sd)}</b> pra ${esc((cli.nome || cli.empresa).split(' ')[0])}` : 'Usou o crédito certinho: nada a acertar'}</p>
+      ${!fechado(c) ? `<button class="btn sm ghost" data-act="fecharMes" data-id="${c.id}">Fechar o crédito do mês agora</button>` : ''}
+    </div>` : '';
   sheet(`${shTop(`Mensalidade de ${mesNome(c.mes, 1)}`, esc(cli.empresa))}
     <div class="fatura">
       <div class="ft-top"><div class="marca">HR<span>Smart</span></div><div class="ft-st">${chip(c)}</div></div>
       <div class="ft-l"><span>Cliente</span><b>${esc(cli.empresa)}</b></div>
       <div class="ft-l"><span>Referente a</span><b>Sistema ${esc((cli.sistema || '').toLowerCase())} · ${mesNome(c.mes, 1)}</b></div>
       <div class="ft-l"><span>Vencimento</span><b>${parseYmd(c.venc).toLocaleDateString('pt-BR')}</b></div>
-      ${c.permuta ? `<div class="ft-l"><span>Permuta</span><b>${esc(c.permuta)} ${c.permutaFeita ? '<i class="chip paga">feita</i>' : '<i class="chip aberta">pendente</i>'}</b></div>` : ''}
-      <div class="ft-v"><span>${c.pagoEm ? 'Pago' : 'Valor a pagar'}</span><b>${brl(c.pagoEm ? (c.valorPago ?? c.valor) : falta)}</b></div>
-      ${!c.pagoEm && c.valor > 0 ? (px ? `<div class="ft-pix"><div class="qr">${qrSvg(px)}</div><div><b>Pague com Pix</b><p>Abra o app do banco, escolha Pix → Ler QR Code, ou use o "copia e cola":</p><code>${esc(px)}</code><button class="btn sm" data-act="copiarPix" data-id="${c.id}">${I.copy}Copiar Pix copia e cola</button></div></div>` : `<p class="aviso">Cadastre sua chave Pix em Ajustes pra cobrança sair com QR Code.</p>`) : ''}
-      ${c.pagoEm ? `<p class="mut">Recebido em ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}</p>` : ''}
+      <div class="ft-l"><span>Mensalidade em dinheiro</span><b>${brl(c.valor)} ${c.valor > 0 ? (c.pagoEm ? '<i class="chip paga">paga</i>' : '') : ''}</b></div>
+      ${cr ? `<div class="ft-l"><span>Crédito em serviços</span><b>${brl(cr)} por mês</b></div>` : ''}
+      ${ac && sd > 0 ? `<div class="ft-l"><span>Crédito que sobrou (acerto)</span><b>${brl(sd)}</b></div>` : ''}
+      <div class="ft-v"><span>${fd + (ac && sd > 0 ? sd : 0) > 0 ? 'Valor a pagar' : 'Pago'}</span><b>${brl(fd + (ac && sd > 0 ? sd : 0) || pagoTotal)}</b></div>
+      ${aReceberDe(c) > 0 ? (px ? `<div class="ft-pix"><div class="qr">${qrSvg(px)}</div><div><b>Pague com Pix</b><p>Abra o app do banco, escolha Pix → Ler QR Code, ou use o "copia e cola":</p><code>${esc(px)}</code><button class="btn sm" data-act="copiarPix" data-id="${c.id}">${I.copy}Copiar Pix copia e cola</button></div></div>` : `<p class="aviso">Cadastre sua chave Pix em Ajustes pra cobrança sair com QR Code.</p>`) : ''}
+      ${c.pagoEm ? `<p class="mut">Mensalidade recebida em ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}</p>` : ''}
     </div>
+    ${cred}
     ${cli.bid ? `<label class="tg-l"><input type="checkbox" data-in="lembrete" data-id="${c.id}" ${c.lembreteApp !== false ? 'checked' : ''}><span><b>Lembrete dentro do sistema dele</b><small>O administrador vê a mensalidade e o Pix no próprio sistema${avisou(c) ? ' · <b class="ok">ele avisou pelo sistema que já pagou: confira no banco</b>' : ''}</small></span></label>` : ''}
     <div class="sh-foot col">
-      ${aberta(c) ? `${c.valor > 0 && !c.pagoEm ? `<button class="btn wa" data-act="cobrar" data-id="${c.id}">${I.wa}Mandar cobrança no WhatsApp</button>` : ''}
-      <div class="dois">${c.permuta && !c.permutaFeita ? `<button class="btn" data-act="permutaOk" data-id="${c.id}">${I.cut}Permuta feita</button>` : ''}${c.valor > 0 && !c.pagoEm ? `<button class="btn ok" data-act="receber" data-id="${c.id}">${I.check}Recebi o dinheiro</button>` : ''}</div>`
-      : `${c.pagoEm && cli.whatsapp ? `<button class="btn wa" data-act="recibo" data-id="${c.id}">${I.wa}Mandar recibo no WhatsApp</button>` : ''}${c.pagoEm || c.permutaFeita ? `<button class="btn ghost" data-act="desfazer" data-id="${c.id}">Desfazer pagamento</button>` : ''}`}
+      ${aReceberDe(c) > 0 ? `<button class="btn wa" data-act="cobrar" data-id="${c.id}">${I.wa}Mandar cobrança no WhatsApp</button>` : ''}
+      ${fd ? `<button class="btn ok" data-act="receber" data-id="${c.id}">${I.check}Recebi a mensalidade</button>` : ''}
+      ${ac ? (sd > 0 ? `<button class="btn ok" data-act="acerto" data-id="${c.id}">${I.check}Recebi o acerto de ${brl(sd)}</button>` : `<button class="btn" data-act="acerto" data-id="${c.id}">${I.check}Paguei a diferença de ${brl(-sd)}</button>`) : ''}
+      ${!aberta(c) && c.pagoEm && cli.whatsapp ? `<button class="btn wa" data-act="recibo" data-id="${c.id}">${I.wa}Mandar recibo no WhatsApp</button>` : ''}
+      ${c.pagoEm || c.acertoEm ? `<button class="btn ghost" data-act="desfazer" data-id="${c.id}">Desfazer pagamento</button>` : ''}
       <button class="btn ghost sm" data-act="imprimir">${I.print}Imprimir / salvar PDF</button>
     </div>`, 'larga cob');
 }
@@ -285,17 +312,18 @@ ACT.salvarCli = async el => {
   const emp = $('#fEmp').value.trim(); if (!emp) return toast('Informe o nome da empresa', 'erro');
   const id = el.dataset.id || novoId(), velho = S.clientes.find(x => x.id === id);
   const d = { empresa: emp, nome: $('#fNome').value.trim(), whatsapp: telLimpo($('#fZap').value), cidade: $('#fCid').value.trim(), sistema: $('#fSis').value, status: $('#fSt').value, inicio: $('#fIni').value || hoje().slice(0, 7),
-    plano: { valor: +$('#fVal').value || 0, dia: Math.min(31, Math.max(1, +$('#fDia').value || 10)), permuta: $('#fPerm').value.trim(), permutaValor: +$('#fPermV').value || 0 },
+    plano: { valor: +$('#fVal').value || 0, dia: Math.min(31, Math.max(1, +$('#fDia').value || 10)), permuta: $('#fPerm').value.trim(), permutaValor: +$('#fPermV').value || 0, permutaUnit: +$('#fPermU').value || 0 },
     implantacao: $('#fImp').value.trim(), bid: $('#fBid').value.trim().toLowerCase(), obs: $('#fObs').value.trim(), ...(velho ? {} : { criadoEm: new Date().toISOString() }) };
   await DB.set('/hrsm_clientes', id, d, true);
   // ajusta as cobranças em aberto que ainda não foram pagas com o valor novo
-  if (velho) { const ops = S.cobs.filter(c => c.cliente === id && aberta(c) && !c.pagoEm && !c.valorPago).map(c => ({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { valor: d.plano.valor, permuta: c.permutaFeita ? c.permuta : d.plano.permuta, permutaValor: d.plano.permutaValor, venc: vencDe(d, c.mes) }, merge: true })); if (ops.length) await DB.batch(ops); }
+  if (velho) { const ops = S.cobs.filter(c => c.cliente === id && aberta(c) && !c.pagoEm && !c.valorPago).map(c => ({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { valor: d.plano.valor, permuta: d.plano.permuta, permutaValor: d.plano.permutaValor, permutaUnit: d.plano.permutaUnit, venc: vencDe(d, c.mes) }, merge: true })); if (ops.length) await DB.batch(ops); }
   await gerarCobrancas(); toast('Cliente salvo', 'ok');
   setTimeout(() => { sincLicenca({ ...d, id }); abrirCli(id); }, 150);
 };
 function msgCobranca(c) {
-  const cli = cliDe(c) || {}, falta = Math.max(0, c.valor - (c.valorPago || 0)), s = status(c), px = pixDe(c), pn = (cli.nome || '').split(' ')[0];
-  return `Oi, ${pn || 'tudo bem'}! 👋 Aqui é o Hangel, da *HR Smart*.\n\n${s.k === 'atrasada' ? `A mensalidade do sistema de *${mesNome(c.mes, 1)}* venceu dia ${dataCurta(c.venc)} e ainda está em aberto.` : `Passando pra lembrar da mensalidade do sistema de *${mesNome(c.mes, 1)}*, que vence ${s.k === 'hoje' ? '*hoje*' : `dia *${dataCurta(c.venc)}*`}.`}\n\n💰 *Valor: ${brl(falta)}*${c.permuta && !c.permutaFeita ? `\n✂️ Permuta: ${c.permuta}` : ''}\n\n${px ? `Pra pagar é só copiar o Pix abaixo e colar no app do banco (Pix → Copia e Cola):\n\n${px}` : ''}\n\nQualquer dúvida é só chamar. Obrigado pela parceria! 🤝`;
+  const cli = cliDe(c) || {}, falta = aReceberDe(c), s = status(c), px = pixDe(c), pn = (cli.nome || '').split(' ')[0], sd = saldoCred(c);
+  if (!faltaDin(c) && acertoPend(c) && sd > 0) return `Oi, ${pn || 'tudo bem'}! 👋 Aqui é o Hangel, da *HR Smart*.\n\nFechando o crédito de *${mesNome(c.mes, 1)}* na barbearia: eram ${brl(credito(c))} e usei ${brl(usado(c))}${(c.usos || []).length ? ` (${c.usos.map(u => dataCurta(u.em)).join(', ')})` : ''}.\n\n💰 *Sobrou ${brl(sd)}*, que fica pra acertar comigo.${px ? `\n\nPix copia e cola:\n\n${px}` : ''}\n\nObrigado pela parceria! 🤝`;
+  return `Oi, ${pn || 'tudo bem'}! 👋 Aqui é o Hangel, da *HR Smart*.\n\n${s.k === 'atrasada' ? `A mensalidade do sistema de *${mesNome(c.mes, 1)}* venceu dia ${dataCurta(c.venc)} e ainda está em aberto.` : `Passando pra lembrar da mensalidade do sistema de *${mesNome(c.mes, 1)}*, que vence ${s.k === 'hoje' ? '*hoje*' : `dia *${dataCurta(c.venc)}*`}.`}\n\n💰 *Valor: ${brl(falta)}*${credito(c) ? `\n✂️ Crédito na barbearia: ${brl(credito(c))} por mês` : ''}\n\n${px ? `Pra pagar é só copiar o Pix abaixo e colar no app do banco (Pix → Copia e Cola):\n\n${px}` : ''}\n\nQualquer dúvida é só chamar. Obrigado pela parceria! 🤝`;
 }
 ACT.cobrar = async el => {
   const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c); if (!cli?.whatsapp) return toast('Cadastre o WhatsApp do cliente', 'erro');
@@ -304,27 +332,37 @@ ACT.cobrar = async el => {
 };
 ACT.copiarPix = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); try { await navigator.clipboard.writeText(pixDe(c)); toast('Pix copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 ACT.receber = el => {
-  const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c) || {}, falta = Math.max(0, c.valor - (c.valorPago || 0));
+  const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c) || {}, falta = faltaDin(c);
   sheet(`${shTop('Recebi o pagamento', `${esc(cli.empresa)} · ${mesNome(c.mes, 1)}`)}
     <div class="form"><div class="row2"><label><span>Valor recebido (R$)</span><input id="rVal" type="number" step="0.01" value="${falta.toFixed(2)}"></label><label><span>Data</span><input id="rData" type="date" value="${hoje()}"></label></div>
     <label><span>Forma</span></label><div class="pays">${Object.entries(FORMAS).filter(([k]) => k !== 'permuta').map(([k, t], i) => `<button class="${i === 0 ? 'on' : ''}" data-act="forma" data-f="${k}">${t}</button>`).join('')}</div>
-    ${c.permuta && !c.permutaFeita ? `<label class="tg-l"><input type="checkbox" id="rPerm"><span><b>A permuta também foi feita</b><small>${esc(c.permuta)}</small></span></label>` : ''}</div>
+</div>
     <div class="sh-foot"><button class="btn ghost" data-act="abrirCob" data-id="${c.id}">Voltar</button><button class="btn ok" data-act="confReceber" data-id="${c.id}">${I.check}Confirmar</button></div>`);
   S._forma = 'pix';
 };
 ACT.forma = el => { S._forma = el.dataset.f; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); };
 ACT.confReceber = async el => {
   const c = S.cobs.find(x => x.id === el.dataset.id), v = +$('#rVal').value || 0, total = (c.valorPago || 0) + v, quitou = total >= c.valor - 0.009;
-  const d = { valorPago: Math.round(total * 100) / 100, forma: S._forma, ...(quitou ? { pagoEm: $('#rData').value || hoje() } : {}), ...($('#rPerm')?.checked ? { permutaFeita: true, permutaEm: hoje() } : {}), pagamentos: [...(c.pagamentos || []), { v, em: $('#rData').value || hoje(), forma: S._forma }] };
+  const d = { valorPago: Math.round(total * 100) / 100, forma: S._forma, ...(quitou ? { pagoEm: $('#rData').value || hoje() } : {}), pagamentos: [...(c.pagamentos || []), { v, em: $('#rData').value || hoje(), forma: S._forma }] };
   await DB.set('/hrsm_cobrancas', c.id, d, true);
   toast(quitou ? 'Pagamento registrado' : `Recebido ${brl(v)} · falta ${brl(c.valor - total)}`, 'ok');
   setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150);
 };
-ACT.permutaOk = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); await DB.set('/hrsm_cobrancas', c.id, { permutaFeita: true, permutaEm: hoje() }, true); toast('Permuta registrada', 'ok'); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
-ACT.desfazer = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); if (!confirm('Desfazer o pagamento desta mensalidade?')) return; await DB.set('/hrsm_cobrancas', c.id, { pagoEm: null, valorPago: 0, forma: null, permutaFeita: false, pagamentos: [] }, true); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
+ACT.usoAdd = el => {
+  const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c) || {};
+  sheet(`${shTop('Usei o crédito', `${esc(cli.empresa)} · ${mesNome(c.mes, 1)}`)}
+    <div class="form"><div class="row2"><label><span>Data</span><input id="uData" type="date" value="${hoje().slice(0, 7) === c.mes ? hoje() : c.venc}"></label><label><span>Valor (R$)</span><input id="uVal" type="number" step="0.01" value="${cli.plano?.permutaUnit || 40}"></label></div>
+    <label><span>O que fez</span><input id="uDesc" value="${esc(cli.plano?.permuta || 'Corte')}"></label></div>
+    <div class="sh-foot"><button class="btn ghost" data-act="abrirCob" data-id="${c.id}">Voltar</button><button class="btn pri" data-act="usoSalvar" data-id="${c.id}">${I.check}Registrar</button></div>`);
+};
+ACT.usoSalvar = async el => { const c = S.cobs.find(x => x.id === el.dataset.id), u = { em: $('#uData').value || hoje(), valor: +$('#uVal').value || 0, desc: $('#uDesc').value.trim() || 'Corte' }; await DB.set('/hrsm_cobrancas', c.id, { usos: [...(c.usos || []), u].sort((a, b) => a.em.localeCompare(b.em)) }, true); toast('Uso registrado', 'ok'); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
+ACT.usoDel = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); if (!confirm('Apagar este uso do crédito?')) return; const us = [...(c.usos || [])]; us.splice(+el.dataset.i, 1); await DB.set('/hrsm_cobrancas', c.id, { usos: us }, true); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
+ACT.fecharMes = async el => { if (!confirm('Fechar o crédito deste mês agora? O que sobrou ou passou vira acerto.')) return; const c = S.cobs.find(x => x.id === el.dataset.id); await DB.set('/hrsm_cobrancas', c.id, { credFechado: true }, true); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
+ACT.acerto = async el => { const c = S.cobs.find(x => x.id === el.dataset.id), sd = saldoCred(c); if (!confirm(sd > 0 ? `Confirmar que recebeu ${brl(sd)} do acerto do crédito?` : `Confirmar que pagou ${brl(-sd)} da diferença?`)) return; await DB.set('/hrsm_cobrancas', c.id, { acertoEm: hoje(), acertoValor: sd }, true); toast('Acerto registrado', 'ok'); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
+ACT.desfazer = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); if (!confirm('Desfazer o pagamento desta mensalidade?')) return; await DB.set('/hrsm_cobrancas', c.id, { pagoEm: null, valorPago: 0, forma: null, acertoEm: null, acertoValor: 0, pagamentos: [] }, true); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
 ACT.recibo = el => {
   const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c);
-  open(waLink(cli.whatsapp, `✅ *Recibo HR Smart*\n\nRecebemos ${brl(c.valorPago ?? c.valor)} de *${cli.empresa}*, referente à mensalidade do sistema de ${mesNome(c.mes, 1)}.\nPago em ${parseYmd(c.pagoEm).toLocaleDateString('pt-BR')} · ${FORMAS[c.forma] || ''}${c.permuta ? `\nPermuta: ${c.permuta}${c.permutaFeita ? ' ✔️' : ''}` : ''}\n\nObrigado pela parceria! 🤝`), '_blank');
+  open(waLink(cli.whatsapp, `✅ *Recibo HR Smart*\n\nRecebemos ${brl(c.valorPago ?? c.valor)} de *${cli.empresa}*, referente à mensalidade do sistema de ${mesNome(c.mes, 1)}.\nPago em ${parseYmd(c.pagoEm).toLocaleDateString('pt-BR')} · ${FORMAS[c.forma] || ''}${credito(c) ? `\nCrédito na barbearia: usado ${brl(usado(c))} de ${brl(credito(c))}` : ''}\n\nObrigado pela parceria! 🤝`), '_blank');
 };
 IN.lembrete = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); await DB.set('/hrsm_cobrancas', c.id, { lembreteApp: el.checked }, true); c.lembreteApp = el.checked; sincLicenca(cliDe(c)); toast(el.checked ? 'Lembrete ligado no sistema dele' : 'Lembrete desligado', 'ok'); };
 ACT.imprimir = () => print();
@@ -545,7 +583,7 @@ async function demo() {
   const H = hoje(), atual = H.slice(0, 7), m = n => mesAdd(atual, n);
   await DB.set('/hrsm', 'config', { admins: ['hangel@hrsmart.demo'], pix: { tipo: 'email', chave: 'hrsmart@exemplo.com', nome: 'Giliard Hangel', cidade: 'Pilao Arcado' }, whatsapp: '5574999990000', diasAviso: 5 }, false);
   const cl = [
-    ['bitt', 'Bittencourtt Barbershop', 'Hugo Bittencourtt', 'Barbearia', 20, '2 cortes', 80, 10, m(0), 'Grátis (promoção de lançamento)', 'bittencourtt', 'Preço garantido por 12 meses. Corte = corte + barba + sobrancelha.'],
+    ['bitt', 'Bittencourtt Barbershop', 'Hugo Bittencourtt', 'Barbearia', 20, 'Corte, barba e sobrancelha', 80, 10, m(0), 'Grátis (promoção de lançamento)', 'bittencourtt', 'Preço garantido por 12 meses. Corte = corte + barba + sobrancelha.'],
     ['conect', 'Conect Cell', 'Ricardo', 'Ordem de serviço (assistência)', 79, '', 0, 5, m(-4), 'R$ 197', '', ''],
     ['lider', 'Líder Encantadora', 'Queila', 'Loja / vitrine', 59, '', 0, 15, m(-3), 'Grátis', '', ''],
     ['belo', 'Belo Cavalheiro', 'Belo', 'Loja / vitrine', 59, '', 0, 20, m(-2), 'R$ 150', '', ''],
@@ -553,7 +591,7 @@ async function demo() {
     ['auto', 'Auto Peças Sertão', 'Marcos', 'Financeiro', 49, '', 0, 25, m(-1), 'Grátis', '', ''],
   ];
   const ops = [];
-  cl.forEach(([id, empresa, nome, sistema, valor, permuta, permutaValor, dia, inicio, implantacao, bid, obs], i) => ops.push({ op: 'set', col: '/hrsm_clientes', id, data: { empresa, nome, sistema, whatsapp: '557499' + String(1234567 + i * 11111), cidade: 'Pilão Arcado', status: 'ativo', inicio, plano: { valor, permuta, permutaValor, dia }, implantacao, bid, obs } }));
+  cl.forEach(([id, empresa, nome, sistema, valor, permuta, permutaValor, dia, inicio, implantacao, bid, obs], i) => ops.push({ op: 'set', col: '/hrsm_clientes', id, data: { empresa, nome, sistema, whatsapp: '557499' + String(1234567 + i * 11111), cidade: 'Pilão Arcado', status: 'ativo', inicio, plano: { valor, permuta, permutaValor, permutaUnit: permutaValor ? 40 : 0, dia }, implantacao, bid, obs } }));
   await DB.batch(ops); S.clientes = (await DB.query('/hrsm_clientes')); S.cfg = await DB.get('/hrsm', 'config'); S.cobs = [];
   await gerarCobrancas(); S.cobs = await DB.query('/hrsm_cobrancas');
   // histórico: quase todos em dia; a Conect Cell está com o mês passado atrasado e o Auto Peças pagou metade
@@ -562,10 +600,11 @@ async function demo() {
     const venc = c.venc, passado = c.mes < atual;
     if (c.cliente === 'conect' && c.mes === m(-1)) return;
     if (c.cliente === 'auto' && c.mes === m(-1)) { pg.push({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { valorPago: 25, forma: 'pix', pagamentos: [{ v: 25, em: addDays(venc, 2), forma: 'pix' }] }, merge: true }); return; }
-    if (passado || (c.mes === atual && venc < H && c.cliente !== 'studio')) pg.push({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { pagoEm: addDays(venc, [0, -1, 2, 0, 1][c.mes.charCodeAt(6) % 5]), valorPago: c.valor, forma: ['pix', 'pix', 'dinheiro', 'pix'][c.cliente.length % 4], permutaFeita: !!c.permuta }, merge: true });
+    if (passado || (c.mes === atual && venc < H && c.cliente !== 'studio')) pg.push({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { pagoEm: addDays(venc, [0, -1, 2, 0, 1][c.mes.charCodeAt(6) % 5]), valorPago: c.valor, forma: ['pix', 'pix', 'dinheiro', 'pix'][c.cliente.length % 4] }, merge: true });
   });
   await DB.batch(pg);
-  const o = []; const ag = new Date().toISOString();
+  const o = [];
+  o.push({ op: 'set', col: '/hrsm_cobrancas', id: 'bitt_' + atual, data: { usos: [{ em: addDays(H, -3), valor: 40, desc: 'Corte, barba e sobrancelha' }] }, merge: true }); const ag = new Date().toISOString();
   [['bittencourtt', 'Bittencourtt Barbershop', 'Pilão Arcado - BA', 'img/logo.png', addDays(H, -9)], ['barbearia-do-ze', 'Barbearia do Zé', 'Remanso - BA', '', addDays(H, -40)], ['studio-ana', 'Studio Ana Nails', 'Pilão Arcado - BA', '', addDays(H, -150)]]
     .forEach(([id, nome, cidade, logo, cri]) => o.push({ op: 'set', col: '/barbearias', id, data: { nome, cidade, logo, criadoEm: cri + 'T10:00:00.000Z' } }));
   o.push({ op: 'set', col: '/hrsm_clientes', id: 'studio', data: { bid: 'studio-ana' }, merge: true });

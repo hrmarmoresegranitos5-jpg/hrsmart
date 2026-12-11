@@ -189,3 +189,13 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; color: 
 @media (max-width: 600px) { .cf-row.b { grid-template-columns: 1fr 1fr 38px; } .cf-row.b .cf-dono { grid-column: 1; } .cf-row.s { grid-template-columns: 1fr 1fr 38px; } .cf-row.s > input { grid-column: 1 / -1; } .cf-h { flex-wrap: wrap; } }
 .card.inst { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: linear-gradient(120deg, rgba(108, 123, 255, .18), var(--card) 65%); border-color: rgba(108, 123, 255, .45); }
 .card.inst > div { display: flex; flex-direction: column; gap: 2px; } .card.inst b { display: flex; align-items: center; gap: 8px; } .card.inst .mut { font-size: 13px; }
+/* crédito em serviços (permuta) */
+.chip.credito { background: rgba(76, 195, 232, .14); color: #7fd6f2; } .chip.credor { background: rgba(242, 178, 76, .15); color: var(--amber); }
+.cred { margin-top: 12px; background: var(--bg2); border: 1px solid var(--line2); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.cr-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .cr-top b { display: flex; align-items: center; gap: 8px; font-size: 14.5px; } .cr-top svg { color: var(--acc2); }
+.cr-bar { height: 9px; border-radius: 6px; background: var(--card2); overflow: hidden; } .cr-bar i { display: block; height: 100%; background: linear-gradient(90deg, #4cc3e8, var(--green)); border-radius: 6px; } .cr-bar i.neg { background: linear-gradient(90deg, var(--amber), var(--red)); }
+.cr-k { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .cr-k span { display: flex; flex-direction: column; } .cr-k small { color: var(--tx3); font-size: 11px; text-transform: uppercase; font-weight: 700; } .cr-k b { font-size: 17px; }
+.usos { display: flex; flex-direction: column; } .uso { display: grid; grid-template-columns: 52px 1fr auto 30px; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.uso span { color: var(--tx3); font-size: 13px; } .uso em { font-style: normal; font-weight: 700; } .ib.sm { width: 28px; height: 28px; } .ib.sm svg { width: 15px; height: 15px; }
+.cr-res { margin: 0; padding: 10px 12px; border-radius: 11px; background: rgba(108, 123, 255, .1); font-size: 14px; color: var(--tx2); } .cr-res.neg { background: rgba(242, 178, 76, .12); } .cr-res.ok { background: rgba(61, 214, 140, .1); } .cr-res b { color: var(--tx); }
+.cred > .btn { align-self: flex-start; }
