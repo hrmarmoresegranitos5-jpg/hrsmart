@@ -240,7 +240,7 @@ function vCobrancas() {
 
 function vAjustes() {
   const p = S.cfg.pix || {};
-  return `${topo('Ajustes', 'Seus dados de cobrança · versão 40')}
+  return `${topo('Ajustes', 'Seus dados de cobrança · versão 41')}
   <section class="card form"><h3>${I.pix} Sua chave Pix</h3><p class="mut">Vai em toda cobrança: o cliente paga pelo QR Code ou pelo "copia e cola", já com o valor certo.</p>
     <div class="row2"><label><span>Tipo da chave</span><select id="pxTipo">${[['cpf', 'CPF'], ['cnpj', 'CNPJ'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Chave aleatória']].map(([k, t]) => `<option value="${k}" ${p.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label><span>Chave Pix</span><input id="pxChave" value="${esc(p.chave || '')}" placeholder="Sua chave"></label></div>
@@ -254,7 +254,7 @@ function vAjustes() {
   </section>
   <section class="card"><h3>${I.bell} Lembrete dentro do sistema do cliente</h3><p class="mut">Nos clientes ligados a um sistema da HR Smart (ex.: a barbearia), quando a mensalidade estiver perto de vencer ou atrasada, o administrador de lá vê um aviso dentro do próprio sistema, com o QR Code do Pix e o botão "Já paguei". O atendente não vê.</p></section>
   ${instalado() ? '' : `<section class="card"><h3>${I.home} Aplicativo</h3><p class="mut">Instale no celular e no computador pra abrir o HR Smart como aplicativo.</p><button class="btn pri" data-act="instalar">Instalar o HR Smart</button></section>`}
-  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel versão 40</p></section>`;
+  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel versão 41</p></section>`;
 }
 
 // ======================================================= FICHAS
@@ -278,13 +278,14 @@ function abrirCli(id) {
       ${cli.bid ? `<div class="fi">${I.bell}<span><small>Lembrete no app</small><b>Ligado (${esc(cli.bid)})</b></span></div>` : ''}
     </div>
     ${cli.obs ? `<p class="obs">${esc(cli.obs)}</p>` : ''}
+    ${(cli.links || []).length ? `<h4>Sites e apps</h4><div class="lk-l">${cli.links.map(l => linkBtn(l)).join('')}</div>` : ''}
     <h4>Mensalidades</h4><div class="lista">${cs.map(c => `<button class="lc-i" data-act="abrirCob" data-id="${c.id}"><span><b>${mesNome(c.mes, 1)}</b><small>vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}` : ''}${credito(c) ? ` · usou ${brl(usado(c))} de ${brl(credito(c))}` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}</div>
     <div class="sh-foot"><button class="btn" data-act="editCli" data-id="${id}">${I.edit}Editar</button>${cs.find(aberta) ? `<button class="btn pri" data-act="abrirCob" data-id="${cs.filter(aberta).sort((a, b) => a.venc.localeCompare(b.venc))[0].id}">${I.pix}Cobrar</button>` : ''}</div>`, 'larga');
 }
 
 function formCli(cli) {
   const p = cli?.plano || {};
-  sheet(`${shTop(cli ? 'Editar cliente' : 'Novo cliente', 'Os dados da empresa e quanto ela paga por mês')}
+  sheet(`${shTop(cli?.id ? 'Editar cliente' : 'Novo cliente', 'Os dados da empresa e quanto ela paga por mês')}
     <div class="form">
       <div class="row2"><label><span>Empresa</span><input id="fEmp" value="${esc(cli?.empresa || '')}" placeholder="Ex.: Bittencourtt Barbershop"></label><label><span>Responsável</span><input id="fNome" value="${esc(cli?.nome || '')}" placeholder="Ex.: Hugo Bittencourtt"></label></div>
       <div class="row2"><label><span>WhatsApp</span><input id="fZap" inputmode="tel" value="${esc(telBonito(cli?.whatsapp || ''))}" placeholder="(74) 9 9999-9999"></label><label><span>Cidade</span><input id="fCid" value="${esc(cli?.cidade || 'Pilão Arcado')}"></label></div>
@@ -295,9 +296,10 @@ function formCli(cli) {
       <div class="row3"><label><span>Crédito por mês (R$)</span><input id="fPermV" type="number" step="0.01" min="0" value="${p.permutaValor ?? ''}" placeholder="80"></label><label><span>Cada uso vale (R$)</span><input id="fPermU" type="number" step="0.01" min="0" value="${p.permutaUnit ?? ''}" placeholder="40"></label><label><span>O que é</span><input id="fPerm" value="${esc(p.permuta || '')}" placeholder="Corte, barba e sobrancelha"></label></div>
       <div class="row2"><label><span>Implantação</span><input id="fImp" value="${esc(cli?.implantacao || '')}" placeholder="Ex.: Grátis (promoção)"></label><label><span>Código no sistema (lembrete no app)</span><input id="fBid" value="${esc(cli?.bid || '')}" placeholder="Ex.: bittencourtt"></label></div>
       <label><span>Logo da empresa</span><div class="cf-up">${logoCli(cli) ? `<img class="av lg logo" src="${esc(logoCli(cli))}" alt="">` : ''}<label class="btn sm">${I.plus}${logoCli(cli) ? 'Trocar' : 'Escolher'} imagem<input type="file" accept="image/*" data-in="cliLogo" hidden></label><small class="mut">${cli?.bid ? 'Também aparece no sistema dele quando você configurar em Apps' : ''}</small></div></label>
+      <label><span>Sites e apps do cliente (um por linha: nome e link)</span><textarea id="fLinks" rows="4" placeholder="Loja: https://...&#10;Painel: https://...">${esc((cli?.links || []).map(l => `${l.nome}: ${l.url}`).join('\n'))}</textarea><small class="mut">Só pra abrir daqui e ver se está no ar. Não muda nada nem o login dos sites deles.</small></label>
       <label><span>Observações</span><textarea id="fObs" rows="2" placeholder="Combinados, preço garantido até…">${esc(cli?.obs || '')}</textarea></label>
     </div>
-    <div class="sh-foot">${cli ? `<button class="btn ghost" data-act="abrirCli" data-id="${cli.id}">Voltar</button>` : ''}<button class="btn pri" data-act="salvarCli" data-id="${cli?.id || ''}">${I.check}Salvar cliente</button></div>`, 'larga');
+    <div class="sh-foot">${cli?.id ? `<button class="btn ghost" data-act="abrirCli" data-id="${cli.id}">Voltar</button>` : ''}<button class="btn pri" data-act="salvarCli" data-id="${cli?.id || ''}">${I.check}Salvar cliente</button></div>`, 'larga');
 }
 
 function abrirCob(id) {
@@ -351,12 +353,16 @@ ACT.novoCli = () => { S._cliLogo = null; formCli(null); };
 IN.cliLogo = el => { const f = el.files?.[0]; if (!f) return; const url = URL.createObjectURL(f), im = new Image(); im.onload = () => { const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), k = Math.max(n / im.width, n / im.height); x.drawImage(im, (n - im.width * k) / 2, (n - im.height * k) / 2, im.width * k, im.height * k); URL.revokeObjectURL(url); S._cliLogo = c.toDataURL('image/jpeg', 0.88); const box = el.closest('.cf-up'); box.querySelector('img')?.remove(); box.insertAdjacentHTML('afterbegin', `<img class="av lg logo" src="${S._cliLogo}" alt="">`); }; im.src = url; };
 ACT.editCli = el => (S._cliLogo = null, formCli(S.clientes.find(x => x.id === el.dataset.id)));
 ACT.abrirCob = el => abrirCob(el.dataset.id);
+// "Loja: https://..." por linha → [{nome, url}]
+function lerLinks(t) {
+  return t.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(.*?)[:\-–]?\s*(https?:\/\/\S+)$/i) || l.match(/^(.*?)[:\-–]\s*((?:[\w-]+\.)+[a-z]{2,}\S*)$/i); if (!m) return null; const url = /^https?:/i.test(m[2]) ? m[2] : 'https://' + m[2]; return { nome: (m[1] || '').replace(/[:\-–\s]+$/, '').trim() || new URL(url).hostname, url }; }).filter(Boolean).slice(0, 12);
+}
 ACT.salvarCli = async el => {
   const emp = $('#fEmp').value.trim(); if (!emp) return toast('Informe o nome da empresa', 'erro');
   const id = el.dataset.id || novoId(), velho = S.clientes.find(x => x.id === id);
   const d = { empresa: emp, nome: $('#fNome').value.trim(), whatsapp: telLimpo($('#fZap').value), cidade: $('#fCid').value.trim(), sistema: $('#fSis').value, status: $('#fSt').value, inicio: $('#fIni').value || hoje().slice(0, 7),
     plano: { valor: +$('#fVal').value || 0, dia: Math.min(31, Math.max(1, +$('#fDia').value || 10)), permuta: $('#fPerm').value.trim(), permutaValor: +$('#fPermV').value || 0, permutaUnit: +$('#fPermU').value || 0 },
-    ...(S._cliLogo ? { logo: S._cliLogo } : {}), implantacao: $('#fImp').value.trim(), bid: $('#fBid').value.trim().toLowerCase(), obs: $('#fObs').value.trim(), ...(velho ? {} : { criadoEm: new Date().toISOString() }) };
+    ...(S._cliLogo ? { logo: S._cliLogo } : {}), implantacao: $('#fImp').value.trim(), bid: $('#fBid').value.trim().toLowerCase(), obs: $('#fObs').value.trim(), links: lerLinks($('#fLinks')?.value || ''), ...(velho ? {} : { criadoEm: new Date().toISOString() }) };
   await DB.set('/hrsm_clientes', id, d, true);
   // ajusta as cobranças em aberto que ainda não foram pagas com o valor novo
   if (velho) { const ops = S.cobs.filter(c => c.cliente === id && aberta(c) && !c.pagoEm && !c.valorPago).map(c => ({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { valor: d.plano.valor, permuta: d.plano.permuta, permutaValor: d.plano.permutaValor, permutaUnit: d.plano.permutaUnit, venc: vencDe(d, c.mes) }, merge: true })); if (ops.length) await DB.batch(ops); }
@@ -486,7 +492,9 @@ function vApps() {
   carregarStats();
   const bars = [...(S.bars || [])].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')), conv = [...(S.convites || [])].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
   const susp = bars.filter(b => licDe(b.id)?.bloqueado).length, agu = conv.filter(c => stConv(c).k === 'vence').length;
-  const outros = S.clientes.filter(c => c.sistema !== 'Barbearia' && c.sistema !== 'Mercadinho');
+  const proprios = S.clientes.filter(c => (c.links || []).length && c.sistema !== 'Barbearia' && c.sistema !== 'Mercadinho');
+  const outros = S.clientes.filter(c => c.sistema !== 'Barbearia' && c.sistema !== 'Mercadinho' && !(c.links || []).length && !chaveProprio(c));
+  checarLinks(proprios);
   return `${topo('Aplicativos', 'Quem usa cada sistema, links de acesso e bloqueio', `<button class="btn pri" data-act="novoLink">${I.plus}<span class="hm">Novo sistema pra cliente</span></button>`)}
   <div class="kpis k3"><div class="kpi"><small>Barbearias no ar</small><b>${bars.length - susp}</b><span>${susp ? `${susp} suspensa${susp > 1 ? 's' : ''}` : 'nenhuma suspensa'}</span></div>
     <div class="kpi"><small>Links aguardando</small><b>${agu}</b><span>esperando o dono entrar</span></div>
@@ -509,10 +517,44 @@ function vApps() {
     ${conv.map(c => { const s = stConv(c); return `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${c.usado ? `Entrou ${esc(c.usadoPor || '')} em ${dataCurta((c.usadoEm || '').slice(0, 10))}` : `${c.email ? esc(c.email) + ' · ' : ''}Criado ${dataCurta((c.criadoEm || '').slice(0, 10))} · ${c.tipo === 'mercadinho' ? 'Mercadinho' : c.modelo ? `${(c.modelo.barbeiros || []).length} barbeiro(s), ${(c.modelo.servicos || []).length} serviços${c.modelo.logo ? ', com logo' : ''}` : 'sem configuração'}`}</small></span><i class="chip ${s.k}">${s.t}</i></div>
       ${s.k === 'vence' ? `<div class="lc-b"><button class="btn sm" data-act="editarLink" data-id="${c.id}">${I.edit}Configurar</button><button class="btn sm" data-act="copiarLink" data-id="${c.id}">${I.copy}Copiar</button>${c.whatsapp ? `<button class="btn sm wa" data-act="enviarLink" data-id="${c.id}">${I.wa}Mandar</button>` : ''}<button class="btn sm ghost" data-act="cancelarLink" data-id="${c.id}">Cancelar</button></div>` : ''}</div>`; }).join('') || '<p class="mut">Nenhum link gerado ainda.</p>'}
   </section>
+  ${secaoProprios(proprios)}
   ${outros.length ? `<section class="card"><h3>${I.gear} Outros aplicativos</h3>${outros.map(c => { const ab = S.cobs.filter(x => x.cliente === c.id && aberta(x)).sort((a, b) => a.venc.localeCompare(b.venc))[0];
     return `<button class="lc-i" data-act="abrirCli" data-id="${c.id}"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${esc(c.sistema)} · instalado no aparelho do cliente</small></span>${ab ? chip(ab) : '<i class="chip paga">Em dia</i>'}</button>`; }).join('')}
     <p class="mut sm-t">Esses sistemas guardam os dados no aparelho do cliente, então daqui dá pra controlar a cobrança. O bloqueio pelo painel passa a valer quando cada um for pra nuvem, como a barbearia.</p></section>` : ''}`;
 }
+// ---------- Lojas e sites com sistema próprio (Líder Encantadora, Belo Cavalheiro…): só acompanha, não mexe neles ----------
+const MODELOS_PROPRIOS = {
+  lider: { empresa: 'Líder Encantadora', nome: 'Keila', sistema: 'Loja / vitrine', cidade: 'Pilão Arcado', links: [
+    { nome: 'Loja (site)', url: 'https://liderencantadora.com.br' }, { nome: 'Painel da loja', url: 'https://painel.liderencantadora.com.br' },
+    { nome: 'Cartão digital', url: 'https://cartao.liderencantadora.com.br' }, { nome: 'App do ponto', url: 'https://lider-ponto.giliardhangel18.workers.dev' }] },
+  belo: { empresa: 'Belo Cavalheiro', nome: '', sistema: 'Loja / vitrine', cidade: 'Pilão Arcado', links: [] },
+};
+const chaveProprio = c => /l[ií]der/i.test(c?.empresa || '') ? 'lider' : /belo\s*cav/i.test(c?.empresa || '') ? 'belo' : '';
+function secaoProprios(lista) {
+  // Líder e Belo: se ainda não é cliente, oferece adicionar; se já é cliente mas sem os endereços, oferece colocar
+  const falta = Object.entries(MODELOS_PROPRIOS).map(([k, m]) => { const c = S.clientes.find(x => chaveProprio(x) === k); return c && (c.links || []).length ? null : [k, m.empresa, c]; }).filter(Boolean);
+  if (!lista.length && !falta.length) return '';
+  return `<section class="card"><h3>${I.grid} Lojas e sites com sistema próprio</h3><p class="mut sm-t">Cada um continua com o próprio site, painel e login. Daqui você abre, vê se está no ar e controla a mensalidade.</p>
+    ${lista.map(c => { const ab = S.cobs.filter(x => x.cliente === c.id && aberta(x)).sort((a, b) => a.venc.localeCompare(b.venc))[0], fora = c.links.filter(l => LK[l.url] === false).length;
+      return `<div class="app-l"><div class="app-t">${avCli(c, 'lg')}<span><b>${esc(c.empresa)}</b><small>${esc(c.sistema || '')}${c.nome ? ' · ' + esc(c.nome) : ''} · ${c.links.length} ${c.links.length === 1 ? 'endereço' : 'endereços'}</small></span>${fora ? `<i class="chip atrasada">${fora} fora do ar</i>` : c.links.every(l => LK[l.url]) ? '<i class="chip paga">Tudo no ar</i>' : '<i class="chip">Conferindo…</i>'}</div>
+        <div class="lk-l">${c.links.map(l => linkBtn(l)).join('')}</div>
+        <div class="app-b"><button class="btn sm" data-act="abrirCli" data-id="${c.id}">${I.cash}${ab ? 'Mensalidade em aberto' : 'Cobrança'}</button><button class="btn sm ghost" data-act="editCli" data-id="${c.id}">${I.edit}Editar links</button></div></div>`; }).join('')}
+    ${falta.map(([k, n, c]) => `<div class="app-l nova"><div class="app-t"><i class="av lg" style="--c:${corDe(n)}">${esc(iniciais(n))}</i><span><b>${n}</b><small>${c ? 'Já é cliente · falta colocar os endereços do site e dos apps' : 'Ainda não está no HR Smart'}</small></span></div><div class="app-b"><button class="btn sm pri" data-act="addProprio" data-k="${k}">${I.plus}${c ? 'Colocar os endereços' : 'Adicionar ao HR Smart'}</button></div></div>`).join('')}
+  </section>`;
+}
+const LK = {}; // url -> true (no ar) / false (fora) / undefined (conferindo)
+const LKem = {};
+function checarLinks(lista) {
+  // confere cada endereço no máximo de 5 em 5 minutos
+  const urls = [...new Set(lista.flatMap(c => c.links.map(l => l.url)))].filter(u => Date.now() - (LKem[u] || 0) > 5 * 60e3);
+  urls.forEach(u => { LKem[u] = Date.now(); });
+  urls.forEach(u => { const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
+    fetch(u, { mode: 'no-cors', cache: 'no-store', signal: ctl.signal }).then(() => { LK[u] = true; }).catch(() => { LK[u] = false; }).finally(() => { clearTimeout(to); if (S.view === 'apps') render(); }); });
+}
+const linkBtn = l => `<a class="lk ${LK[l.url] === false ? 'off' : LK[l.url] ? 'on' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener"><i></i><span><b>${esc(l.nome)}</b><small>${esc(l.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</small></span>${I.r || '›'}</a>`;
+ACT.addProprio = el => { S._cliLogo = null; const k = el.dataset.k, m = MODELOS_PROPRIOS[k], c = S.clientes.find(x => chaveProprio(x) === k);
+  formCli(c ? { ...c, links: (c.links || []).length ? c.links : m.links.map(x => ({ ...x })) } : { ...m, links: m.links.map(x => ({ ...x })) }); };
+
 const EXES = { bittencourtt: 'Bittencourtt-Instalador.exe' }; // com a marca do cliente (desktop-barbearia/marcas)
 const exeDe = bid => 'https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/latest/download/' + (EXES[bid] || 'Barbearia-HR-Smart-Instalador.exe');
 ACT.copiarExe = async el => { try { await navigator.clipboard.writeText(exeDe(el.dataset.b)); toast(EXES[el.dataset.b] ? 'Link do programa com a marca deles copiado' : 'Link do programa (geral, abre com a logo deles) copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
