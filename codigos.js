@@ -286,23 +286,28 @@ function pintaVender() {
   box.querySelector('#vdTot').textContent = brl(total());
   box.querySelector('#vdQtd').textContent = V.cart.reduce((a, b) => a + b.qtd, 0);
   box.querySelectorAll('#vdFormas .chip').forEach(b => b.classList.toggle('on', b.dataset.f === V.forma));
+  box.querySelector('#vdTrocoBox').hidden = V.forma !== 'dinheiro';
+  { const rec = +box.querySelector('#vdRec').value || 0, tr = rec - total(); box.querySelector('#vdTroco').textContent = rec ? (tr >= 0 ? brl(tr) : 'falta ' + brl(-tr)) : 'R$ 0,00'; box.querySelector('#vdTroco').classList.toggle('falta', rec > 0 && tr < 0); }
   box.querySelector('#vdFim').disabled = !V.cart.length;
   // vendas do dia
   const ok = V.vendas.filter(v => v.status !== 'cancelada'), tot = ok.reduce((a, b) => a + (+b.total || 0), 0);
   const porForma = Object.keys(FORMAS).map(f => [f, ok.filter(v => v.forma === f).reduce((a, b) => a + (+b.total || 0), 0)]).filter(x => x[1] > 0);
   box.querySelector('#vdHoje').innerHTML = `<div class="vd-resumo"><div><small>Vendido hoje</small><b>${brl(tot)}</b></div><div><small>Vendas</small><b>${ok.length}</b></div><div><small>Peças</small><b>${ok.reduce((a, v) => a + (v.itens || []).reduce((s, x) => s + (+x.qtd || 0), 0), 0)}</b></div></div>
     ${porForma.length ? `<p class="hint">${porForma.map(([f, v]) => `${FORMAS[f]}: <b>${brl(v)}</b>`).join(' · ')}</p>` : ''}
-    ${V.vendas.slice().sort((a, b) => String(b.em).localeCompare(String(a.em))).map(v => `<div class="vd-venda${v.status === 'cancelada' ? ' canc' : ''}"><span>${new Date(v.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span><div><b>${(v.itens || []).map(x => esc(x.nome) + (x.label ? ' ' + esc(x.label) : '') + (x.qtd > 1 ? ' ×' + x.qtd : '')).join(', ')}</b><small>${FORMAS[v.forma] || ''}${v.cliente ? ' · ' + esc(v.cliente) : ''}${v.status === 'cancelada' ? ' · cancelada' : ''}</small></div><b>${brl(v.total)}</b>${v.status === 'cancelada' ? '' : `<button type="button" class="linkbtn" data-cancela="${esc(v.id)}">Cancelar</button>`}</div>`).join('')}`;
+    ${V.vendas.slice().sort((a, b) => String(b.em).localeCompare(String(a.em))).map(v => `<div class="vd-venda${v.status === 'cancelada' ? ' canc' : ''}"><span>${new Date(v.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span><div><b>${(v.itens || []).map(x => esc(x.nome) + (x.label ? ' ' + esc(x.label) : '') + (x.qtd > 1 ? ' ×' + x.qtd : '')).join(', ')}</b><small>${FORMAS[v.forma] || ''}${v.cliente ? ' · ' + esc(v.cliente) : ''}${v.status === 'cancelada' ? ' · cancelada' : ''}</small></div><b>${brl(v.total)}</b>${v.status === 'cancelada' ? '' : `<span class="vd-va"><button type="button" class="linkbtn" data-cupom="${esc(v.id)}">Cupom</button><button type="button" class="linkbtn" data-cancela="${esc(v.id)}">Cancelar</button></span>`}</div>`).join('')}`;
 }
 function montaVender() {
   const box = document.getElementById('tab-vender'); if (!box || box.dataset.ok) return; box.dataset.ok = 1;
-  box.innerHTML = `<div class="vd-scan">${icon('tag', 22)}<input id="vdScan" placeholder="Bipe a etiqueta ou digite o código / nome" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-soft" id="vdAdd">Adicionar</button></div>
+  box.innerHTML = `<div class="vd-top"><b>${esc(D.C.name || '')}</b><span id="vdRelogio"></span><button type="button" id="vdSaiBalcao">Sair do modo balcão</button></div>
+    <div class="vd-bar"><button type="button" class="btn btn-soft" id="vdBalcao">${icon('tag', 18)}<span>Modo balcão</span></button><label class="checkline vd-cupom"><input type="checkbox" id="vdCupomOn"> Imprimir cupom ao finalizar</label><select id="vdPapel" title="Largura do papel do cupom"><option value="80">Papel 80 mm</option><option value="58">Papel 58 mm</option></select><button type="button" class="btn btn-soft" id="vdFecha">Fechar o caixa</button><small class="vd-atalhos">F2 código · F4 finalizar · F8 limpar</small></div>
+    <div class="vd-scan">${icon('tag', 22)}<input id="vdScan" placeholder="Bipe a etiqueta ou digite o código / nome" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-soft" id="vdAdd">Adicionar</button></div>
     <div id="vdSug" class="cd-lista" hidden></div>
     <div class="vd-grid"><div class="vd-cart"><div id="vdItens"></div></div>
     <aside class="vd-pag"><div class="vd-l"><span>Peças</span><b id="vdQtd">0</b></div><div class="vd-l"><span>Subtotal</span><b id="vdSub">R$ 0,00</b></div>
       <label class="vd-l"><span>Desconto (R$)</span><input id="vdDesc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label>
       <div class="vd-l vd-t"><span>Total</span><b id="vdTot">R$ 0,00</b></div>
       <div class="chips" id="vdFormas">${Object.entries(FORMAS).map(([k, v]) => `<button type="button" class="chip" data-f="${k}">${v}</button>`).join('')}</div>
+      <div class="vd-troco" id="vdTrocoBox" hidden><label class="vd-l"><span>Recebido (R$)</span><input id="vdRec" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><div class="vd-l"><span>Troco</span><b id="vdTroco">R$ 0,00</b></div></div>
       <input id="vdCli" placeholder="Nome do cliente (opcional)" maxlength="60" autocomplete="off">
       <button type="button" class="primary" id="vdFim">Finalizar venda</button><button type="button" class="linkbtn" id="vdLimpa">Limpar</button></aside></div>
     <p class="sec">Vendas de hoje</p><div id="vdHoje"></div>`;
@@ -336,11 +341,37 @@ function montaVender() {
   box.querySelector('#vdFormas').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { V.forma = b.dataset.f; pintaVender(); } };
   box.querySelector('#vdLimpa').onclick = async () => { if (V.cart.length && !(await confirmDialog({ title: 'Limpar a venda?', confirmText: 'Limpar' }))) return; V.cart = []; V.desconto = 0; box.querySelector('#vdDesc').value = ''; box.querySelector('#vdCli').value = ''; pintaVender(); scan.focus(); };
   box.querySelector('#vdFim').onclick = finalizar;
-  box.querySelector('#vdHoje').addEventListener('click', e => { const b = e.target.closest('[data-cancela]'); if (b) cancelar(b.dataset.cancela); });
+  box.querySelector('#vdRec').oninput = pintaVender;
+  // cupom e papel lembrados neste computador
+  const cup = box.querySelector('#vdCupomOn'), pap = box.querySelector('#vdPapel');
+  try { cup.checked = localStorage.getItem('bc-cupom') === '1'; pap.value = localStorage.getItem('bc-papel') || '80'; } catch (e) { /* */ }
+  cup.onchange = () => { try { localStorage.setItem('bc-cupom', cup.checked ? '1' : '0'); } catch (e) { /* */ } };
+  pap.onchange = () => { try { localStorage.setItem('bc-papel', pap.value); } catch (e) { /* */ } };
+  box.querySelector('#vdFecha').onclick = fechamento;
+  // modo balcão: só a tela de vender, grande, em tela cheia (fica lembrado neste computador)
+  const balcao = on => {
+    document.body.classList.toggle('modo-balcao', on);
+    try { localStorage.setItem('bc-balcao', on ? '1' : '0'); } catch (e) { /* */ }
+    if (on) { document.querySelector('[data-tab="vender"]')?.click(); try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch (e) { /* */ } setTimeout(() => scan.focus(), 80); }
+    else { try { document.fullscreenElement && document.exitFullscreen(); } catch (e) { /* */ } }
+  };
+  box.querySelector('#vdBalcao').onclick = () => balcao(true);
+  box.querySelector('#vdSaiBalcao').onclick = () => balcao(false);
+  try { if (localStorage.getItem('bc-balcao') === '1') setTimeout(() => balcao(true), 300); } catch (e) { /* */ }
+  setInterval(() => { const r = document.getElementById('vdRelogio'); if (r) r.textContent = new Date().toLocaleString('pt-BR', { weekday: 'long', hour: '2-digit', minute: '2-digit' }); }, 1000);
+  // atalhos do teclado do caixa
+  document.addEventListener('keydown', e => {
+    if (box.hidden) return;
+    if (e.key === 'F2') { e.preventDefault(); scan.focus(); scan.select(); }
+    if (e.key === 'F4') { e.preventDefault(); if (V.cart.length) finalizar(); }
+    if (e.key === 'F8') { e.preventDefault(); box.querySelector('#vdLimpa').click(); }
+  });
+  box.querySelector('#vdHoje').addEventListener('click', e => { const b = e.target.closest('[data-cancela]'); if (b) cancelar(b.dataset.cancela); const c = e.target.closest('[data-cupom]'); if (c) { const v = V.vendas.find(x => x.id === c.dataset.cupom); if (v) imprimeCupom(v); } });
   pintaVender();
 }
 async function finalizar() {
   if (!V.cart.length) return;
+  { const rec = +document.getElementById('vdRec').value || 0; if (V.forma === 'dinheiro' && rec > 0 && rec < total()) return toast(`O valor recebido (${brl(rec)}) é menor que o total (${brl(total())}).`, { type: 'error' }); }
   const btn = document.getElementById('vdFim'); btn.disabled = true; btn.textContent = 'Finalizando…';
   const { runTransaction, doc, collection } = D.fs, ref = doc(collection(D.db, 'vendas'));
   const venda = { itens: V.cart.map(x => ({ pid: x.pid, key: x.key, nome: x.nome, label: x.label, code: x.code, preco: x.preco, qtd: x.qtd })), subtotal: subtotal(), desconto: +V.desconto || 0, total: total(),
@@ -361,12 +392,43 @@ async function finalizar() {
       }
       tx.set(ref, venda);
     });
-    V.cart = []; V.desconto = 0; document.getElementById('vdDesc').value = ''; document.getElementById('vdCli').value = '';
+    const rec = +document.getElementById('vdRec').value || 0; venda.recebido = venda.forma === 'dinheiro' ? rec : 0;
+    if (document.getElementById('vdCupomOn')?.checked) imprimeCupom({ ...venda, id: ref.id });
+    V.cart = []; V.desconto = 0; document.getElementById('vdDesc').value = ''; document.getElementById('vdCli').value = ''; document.getElementById('vdRec').value = '';
     toast(`Venda de ${brl(venda.total)} finalizada. Estoque atualizado.`, { type: 'success' });
   } catch (e) {
     console.error(e);
     toast(/permission/i.test(e.code || e.message) ? 'O banco ainda não liberou as vendas. Avise o suporte (regras do Firestore).' : 'Não consegui finalizar: confira a internet e tente de novo. Nada foi baixado do estoque.', { type: 'error', duration: 9000 });
   } finally { btn.textContent = 'Finalizar venda'; pintaVender(); document.getElementById('vdScan')?.focus(); }
+}
+/* Cupom (não fiscal) e fechamento do caixa na impressora térmica do balcão */
+function janelaImpressao(titulo, corpo) {
+  const mm = (() => { try { return localStorage.getItem('bc-papel') || '80'; } catch (e) { return '80'; } })(), w = mm === '58' ? 48 : 72;
+  const css = `@page{size:${mm}mm auto;margin:0}*{box-sizing:border-box;margin:0;padding:0}body{width:${w}mm;margin:0 auto;padding:3mm 0 6mm;font:12px/1.35 'Courier New',monospace;color:#000}
+    .c{text-align:center}.b{font-weight:700}.g{font-size:15px;font-weight:800}hr{border:0;border-top:1px dashed #000;margin:5px 0}
+    .l{display:flex;justify-content:space-between;gap:6px}.l span:first-child{flex:1;min-width:0}.it{margin:3px 0}.it small{display:block;font-size:11px}`;
+  const win = window.open('', '_blank', 'width=420,height=640');
+  if (!win) return toast('O navegador bloqueou a janela de impressão. Permita janelas para este site.', { type: 'error' });
+  win.document.open(); win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>${css}</style></head><body>${corpo}<script>onload=()=>setTimeout(()=>print(),200);onafterprint=()=>close()<\/script></body></html>`); win.document.close();
+}
+const cabecalho = () => { const S = { address: document.getElementById('address')?.value || '', whatsapp: document.getElementById('whatsapp')?.value || '' }; return `<div class="c g">${esc(D.C.name || '')}</div><div class="c">${esc(S.address || D.C.defaults?.address || '')}</div>${(S.whatsapp || D.C.defaults?.whatsapp) ? `<div class="c">WhatsApp ${esc(String(S.whatsapp || D.C.defaults.whatsapp).replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3'))}</div>` : ''}<hr>`; };
+export function imprimeCupom(v) {
+  const dt = new Date(v.em);
+  const itens = (v.itens || []).map(x => `<div class="it"><div>${esc(x.nome)}${x.label ? ' ' + esc(x.label) : ''}</div><div class="l"><span>${x.qtd} x ${brl(x.preco)}</span><span>${brl(x.preco * x.qtd)}</span></div></div>`).join('');
+  janelaImpressao('Cupom', `${cabecalho()}<div class="c b">CUPOM DE VENDA</div><div class="c">${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · nº ${esc(String(v.id || '').slice(-6).toUpperCase())}</div>${v.cliente ? `<div class="c">Cliente: ${esc(v.cliente)}</div>` : ''}<hr>
+    ${itens}<hr><div class="l"><span>Subtotal</span><span>${brl(v.subtotal)}</span></div>${v.desconto ? `<div class="l"><span>Desconto</span><span>- ${brl(v.desconto)}</span></div>` : ''}<div class="l g"><span>TOTAL</span><span>${brl(v.total)}</span></div>
+    <div class="l"><span>${FORMAS[v.forma] || ''}</span><span>${v.recebido ? brl(v.recebido) : ''}</span></div>${v.recebido > v.total ? `<div class="l b"><span>Troco</span><span>${brl(v.recebido - v.total)}</span></div>` : ''}
+    <hr><div class="c">${esc(D.C.thanks || 'Obrigado pela preferência!')}</div><div class="c">Trocas em até 7 dias com este cupom.</div><div class="c" style="font-size:10px;margin-top:4px">Não é documento fiscal</div>`);
+}
+function fechamento() {
+  const ok = V.vendas.filter(v => v.status !== 'cancelada'), canc = V.vendas.filter(v => v.status === 'cancelada');
+  const tot = ok.reduce((a, b) => a + (+b.total || 0), 0), pecas = ok.reduce((a, v) => a + (v.itens || []).reduce((s, x) => s + (+x.qtd || 0), 0), 0);
+  const porForma = Object.keys(FORMAS).map(f => [FORMAS[f], ok.filter(v => v.forma === f)]).filter(x => x[1].length);
+  const agora = new Date();
+  janelaImpressao('Fechamento do caixa', `${cabecalho()}<div class="c b">FECHAMENTO DO CAIXA</div><div class="c">${agora.toLocaleDateString('pt-BR')} às ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div><hr>
+    ${porForma.map(([n, vs]) => `<div class="l"><span>${n} (${vs.length})</span><span>${brl(vs.reduce((a, b) => a + (+b.total || 0), 0))}</span></div>`).join('') || '<div class="c">Nenhuma venda hoje</div>'}
+    <hr><div class="l g"><span>TOTAL</span><span>${brl(tot)}</span></div><div class="l"><span>Vendas</span><span>${ok.length}</span></div><div class="l"><span>Peças</span><span>${pecas}</span></div>${canc.length ? `<div class="l"><span>Canceladas</span><span>${canc.length}</span></div>` : ''}
+    <hr><div class="c">Conferido por: ____________________</div>`);
 }
 async function cancelar(id) {
   const v = V.vendas.find(x => x.id === id); if (!v) return;

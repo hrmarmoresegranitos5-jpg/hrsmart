@@ -83,3 +83,23 @@
 .imp-lista code{font-size:.78rem;color:#7a6270}.imp-lista span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.imp-lista small{color:#7a6270}.imp-lista em{font-style:normal;text-align:right}
 .imp-acts{display:flex;align-items:center;gap:12px;margin-top:12px}.imp-acts .primary{background:#b99a62;color:#151515;border:0}.imp-acts .linkbtn{color:#cfc6b6}
 @media (max-width:620px){.imp-lista>div>div{grid-template-columns:minmax(0,1fr) 80px 36px}.imp-lista code,.imp-lista small{display:none}}
+
+/* barra do caixa, troco e modo balcão */
+.vd-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 10px}
+.vd-bar .btn{min-height:40px;padding:8px 14px}.vd-bar select{width:auto;margin:0;min-height:40px;padding:6px 10px;border-radius:12px}
+.vd-cupom{margin:0;font-size:.9rem}.vd-atalhos{margin-left:auto;color:var(--muted);font-size:.8rem}
+.vd-top{display:none}
+.vd-troco{display:grid;gap:8px;padding:10px;border-radius:12px;background:#f7f4ee}
+#vdTroco{font-size:1.25rem;color:var(--ok)}#vdTroco.falta{color:var(--bad)}
+.vd-va{display:flex;gap:10px}
+body.modo-balcao{padding:0!important;background:#f4f0e8}
+body.modo-balcao .admin-tabs,body.modo-balcao #installBar,body.modo-balcao .settings-shell>.settings-top,body.modo-balcao #settingsCard>.settings-top,body.modo-balcao #vdBalcao,body.modo-balcao #upBar{display:none!important}
+body.modo-balcao .settings-shell{max-width:none!important;padding:0 18px 18px!important;margin:0}
+body.modo-balcao #settingsCard{max-width:none;border-radius:0;box-shadow:none;background:transparent;padding:0;margin:0}
+body.modo-balcao .vd-top{display:flex;align-items:center;gap:16px;margin:0 -18px 12px;padding:12px 22px;background:#151515;color:#fff}
+.vd-top b{font-family:Georgia,serif;font-size:1.35rem;letter-spacing:.04em;color:#b99a62}.vd-top span{color:#cfc6b6;text-transform:capitalize}
+.vd-top button{margin-left:auto;height:38px;padding:0 14px;border-radius:999px;border:1px solid #444;background:transparent;color:#fff;font-family:inherit;font-weight:700;cursor:pointer}
+body.modo-balcao .vd-scan{top:0}body.modo-balcao .vd-scan input{height:58px;font-size:1.25rem}
+body.modo-balcao .vd-grid{grid-template-columns:minmax(0,1fr) 380px}
+body.modo-balcao .vd-t b{font-size:2.4rem}body.modo-balcao .vd-pag .primary{min-height:66px;font-size:1.2rem}
+body.modo-balcao .vd-it{padding:10px 12px}body.modo-balcao .vd-n b{font-size:1.05rem}
