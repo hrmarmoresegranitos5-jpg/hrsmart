@@ -32,6 +32,8 @@ const EAN_R = EAN_L.map(p => p.split('').map(b => b === '1' ? '0' : '1').join(''
 const EAN_PAR = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
 export const eanCheck = d12 => { let s = 0; for (let i = 0; i < 12; i++) s += (+d12[i]) * (i % 2 ? 3 : 1); return String((10 - (s % 10)) % 10); };
 export const eanValido = c => /^\d{13}$/.test(c) && eanCheck(c.slice(0, 12)) === c[12];
+const ean8Valido = c => { if (!/^\d{8}$/.test(c)) return false; let s = 0; for (let i = 0; i < 7; i++) s += (+c[i]) * (i % 2 ? 1 : 3); return String((10 - (s % 10)) % 10) === c[7]; };
+const ean8Bits = c => { let b = '101'; for (let i = 0; i < 4; i++) b += EAN_L[+c[i]]; b += '01010'; for (let i = 4; i < 8; i++) b += EAN_R[+c[i]]; return b + '101'; };
 function eanBits(c) {
   const par = EAN_PAR[+c[0]];
   let b = '101';
@@ -53,7 +55,7 @@ function c128Bits(txt) {
 }
 /* SVG com as barras (quiet zone incluída). alt = altura em "módulos". */
 export function barSvg(code, { alt = 50, texto = true } = {}) {
-  const ean = eanValido(code), bits = ean ? eanBits(code) : c128Bits(code), q = 10, w = bits.length + q * 2;
+  const e8 = ean8Valido(code), ean = !e8 && eanValido(code), bits = e8 ? ean8Bits(code) : ean ? eanBits(code) : c128Bits(code), q = 10, w = bits.length + q * 2;
   let r = '';
   for (let i = 0; i < bits.length;) {
     if (bits[i] === '1') { let j = i; while (bits[j] === '1') j++; const longa = ean && (i < 3 || (i >= 45 && i < 50) || i >= 92); r += `<rect x="${q + i}" y="0" width="${j - i}" height="${alt + (longa && texto ? 5 : 0)}"/>`; i = j; }
@@ -149,7 +151,7 @@ export async function confereRepetidos(id, codes) {
 /* ---------------------------------------------------------------- */
 /* Etiquetas                                                           */
 /* ---------------------------------------------------------------- */
-const TAMANHOS = { '40x25': [40, 25], '50x30': [50, 30], '60x40': [60, 40], '33x22': [33, 22], 'a4': [210, 297] };
+const TAMANHOS = { '40x25': [40, 25], '50x30': [50, 30], '58x30': [58, 30], '33x22': [33, 22], '60x40': [60, 40], 'a4': [210, 297] };
 const LS_ET = 'bc-etiqueta';
 export function abrirImpressao(p) {
   const combos = combosDe(p).filter(c => (p.barcodes || {})[c.key]);
@@ -157,12 +159,14 @@ export function abrirImpressao(p) {
   let pref = {}; try { pref = JSON.parse(localStorage.getItem(LS_ET)) || {}; } catch (e) { /* sem acesso */ }
   openSheet({ title: 'Imprimir etiquetas', build(body, { close }) {
     body.innerHTML = `<p class="hint">${esc(p.name)} · ${brl(precoDe(p))}</p>
-      <div class="field"><span class="lbl">Tamanho da etiqueta</span><div class="chips" id="etTam">${Object.keys(TAMANHOS).map(k => `<button type="button" class="chip${(pref.tam || '40x25') === k ? ' on' : ''}" data-t="${k}">${k === 'a4' ? 'Folha A4' : k.replace('x', ' × ') + ' mm'}</button>`).join('')}</div></div>
-      <label class="checkline"><input type="checkbox" id="etPreco" ${pref.preco === false ? '' : 'checked'}> Mostrar o preço</label>
+      <div class="field"><span class="lbl">Tamanho da etiqueta</span><div class="chips" id="etTam">${Object.keys(TAMANHOS).map(k => `<button type="button" class="chip${(pref.tam || '40x25') === k ? ' on' : ''}" data-t="${k}">${k === 'a4' ? 'Folha A4' : k === '58x30' ? 'Bobina 58 mm' : k.replace('x', ' × ') + ' mm'}</button>`).join('')}</div></div>
+      <label class="checkline"><input type="checkbox" id="etPreco" ${pref.preco ? 'checked' : ''}> Mostrar o preço na etiqueta (deixe desligado se você escreve o preço no tag)</label>
+      <div class="et-prev">${etiquetaHtml(p, { code: p.barcodes[combos[0].key], label: combos[0].label }, false)}</div>
       <p class="sec">Quantas etiquetas de cada</p>
       <div class="vgrid">${combos.map(c => `<div class="vrow"><span>${esc(c.label || 'Esta peça')}<small style="display:block;color:var(--muted)">${esc(p.barcodes[c.key])}</small></span><div class="vstep"><button type="button" class="ibtn" data-d="-1">${icon('minus', 18)}</button><input type="number" min="0" step="1" inputmode="numeric" data-k="${esc(c.key)}" value="${Math.max(qtdDe(p, c.key), 1)}"><button type="button" class="ibtn" data-d="1">${icon('plus', 18)}</button></div></div>`).join('')}</div>
       <div class="form-actions" style="margin-top:14px"><button type="button" class="primary" id="etGo">${icon('tag', 18)}Imprimir</button></div>
       <p class="hint">Na janela da impressora, escolha a impressora de etiquetas, margens <b>Nenhuma</b> e escala <b>100%</b>.</p>`;
+    body.querySelector('#etPreco').onchange = e => { body.querySelector('.et-prev').innerHTML = etiquetaHtml(p, { code: p.barcodes[combos[0].key], label: combos[0].label }, e.target.checked); };
     body.querySelector('#etTam').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; body.querySelectorAll('#etTam .chip').forEach(x => x.classList.toggle('on', x === b)); };
     body.querySelector('.vgrid').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; const i = b.parentElement.querySelector('input'); i.value = Math.max(0, (+i.value || 0) + (+b.dataset.d)); };
     body.querySelector('#etGo').onclick = () => {
@@ -174,17 +178,19 @@ export function abrirImpressao(p) {
     };
   } });
 }
+/* Igual à etiqueta do SMB: nome da peça em maiúsculas em cima, o código de barras e os números espaçados embaixo */
 function etiquetaHtml(p, it, preco) {
-  return `<div class="et"><div class="n">${esc(D.C.name || '')}</div><div class="p">${esc(p.name)}${it.label ? ` <b>${esc(it.label)}</b>` : ''}</div><div class="bc">${barSvg(it.code)}</div>${preco ? (ACRESC ? `<div class="v2"><span>Cartão ${brl(precoCartao(precoDe(p)))}</span><b>À vista ${brl(precoDe(p))}</b></div>` : `<div class="v">${brl(precoDe(p))}</div>`) : ''}</div>`;
+  const nome = String(p.name || '').toUpperCase() + (it.label ? ' ' + String(it.label).toUpperCase() : '');
+  return `<div class="et"><div class="p">${esc(nome)}</div><div class="bc">${barSvg(it.code, { texto: false })}</div><div class="num">${esc(String(it.code).split('').join(' '))}</div>${preco ? (ACRESC ? `<div class="v2"><span>Cartão ${brl(precoCartao(precoDe(p)))}</span><b>À vista ${brl(precoDe(p))}</b></div>` : `<div class="v">${brl(precoDe(p))}</div>`) : ''}</div>`;
 }
 function imprimir(p, itens, tam, preco) {
-  const a4 = tam === 'a4', [w, h] = TAMANHOS[a4 ? '40x25' : tam], fs = Math.max(6, Math.round(h / 3.6));
-  const css = `@page{size:${a4 ? 'A4' : w + 'mm ' + h + 'mm'};margin:${a4 ? '8mm' : 0}}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;color:#000;font-weight:700;-webkit-print-color-adjust:exact}
+  const a4 = tam === 'a4', bob = tam === '58x30', [w0, h] = TAMANHOS[a4 ? '40x25' : tam], w = bob ? 48 : w0, fs = Math.max(6, Math.round(h / 3.4));
+  const css = `@page{size:${a4 ? 'A4' : (bob ? 58 : w) + 'mm ' + h + 'mm'};margin:${a4 ? '8mm' : 0}}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;color:#000;font-weight:700;-webkit-print-color-adjust:exact}
     ${a4 ? `.folha{display:grid;grid-template-columns:repeat(4,${w + 6}mm);gap:2mm 2mm}.et{border:.2mm dashed #bbb}` : '.et{page-break-after:always;break-after:page}'}
-    .et{width:${a4 ? w + 6 : w}mm;height:${a4 ? h + 4 : h}mm;padding:1mm 1.6mm;display:flex;flex-direction:column;overflow:hidden}
-    .n{font-size:${fs * .8}px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden}
-    .p{font-size:${fs}px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p b{font-weight:800}
-    .bc{flex:1;min-height:0;display:flex}.bc svg{width:100%;height:100%}
+    .et{width:${a4 ? w + 6 : w}mm;height:${a4 ? h + 4 : h}mm;${bob ? 'margin:0 auto;' : ''}padding:1.2mm 2mm;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+    .p{font-size:${fs}px;line-height:1.12;font-weight:800;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%;margin-bottom:.6mm}
+    .bc{flex:1;min-height:0;display:flex;width:88%}.bc svg{width:100%;height:100%}
+    .num{font-size:${fs * .95}px;font-weight:600;letter-spacing:.06em;line-height:1.1;margin-top:.4mm}
     .v{font-size:${fs * 1.35}px;font-weight:800;text-align:right;line-height:1}.v2{display:flex;justify-content:space-between;align-items:baseline;gap:4px;line-height:1}.v2 span{font-size:${fs * .9}px}.v2 b{font-size:${fs * 1.1}px;font-weight:800}`;
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Etiquetas · ${esc(p.name)}</title><style>${css}</style></head><body>${a4 ? '<div class="folha">' : ''}${itens.map(it => etiquetaHtml(p, it, preco)).join('')}${a4 ? '</div>' : ''}<script>onload=()=>{setTimeout(()=>{print()},250)};onafterprint=()=>close()<\/script></body></html>`;
   imprimeHtml(html);

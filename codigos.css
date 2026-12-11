@@ -140,3 +140,46 @@ em.dev{font-style:normal;color:var(--bad);font-weight:700}
 .vd-acr input{width:58px;margin:0;padding:4px 6px;min-height:30px;text-align:center}
 .vd-v small.cart{color:#b99a62;font-size:.65rem}
 .ia-passos{margin:10px 0 12px 20px;padding:0;display:grid;gap:10px;line-height:1.45}.ia-passos code,.sheet .hint code{background:#151515;color:#F1DDA8;padding:2px 6px;border-radius:6px;font-size:.88em}
+
+/* lista de produtos: busca no topo, filtros e ações grandes */
+.pl-top{position:sticky;top:0;z-index:6;margin:-4px -4px 8px;padding:8px 4px 6px;background:linear-gradient(#fff 85%,#fff0)}
+.pl-bar{display:flex;align-items:center;gap:8px}
+.pl-bar input{flex:1;min-width:0;margin:0;height:50px;font-size:1rem;padding-left:42px;border-radius:14px}
+.pl-lupa{position:absolute;margin-left:14px;color:var(--muted);pointer-events:none}
+.pl-bar .primary{min-height:50px;white-space:nowrap}
+.pl-fil{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.pl-fil .chips{margin:0}.pl-fil select{width:auto;margin:0;min-height:38px;padding:4px 10px;border-radius:999px}
+.chip b{margin-left:4px;opacity:.7}
+.pl-count{margin:6px 2px;color:var(--muted);font-size:.85rem}
+.pl-it{display:grid!important;grid-template-columns:64px minmax(0,1fr) auto;gap:12px!important;align-items:center}
+.pl-it img{width:64px!important;height:78px!important}
+.pl-foto{width:64px;height:78px;border:1.5px dashed color-mix(in srgb,var(--rose) 45%,#fff)!important;border-radius:12px;background:#faf8f4!important;display:grid;place-items:center;align-content:center;gap:2px;cursor:pointer;color:var(--rose);font:inherit}
+.pl-foto small{font-size:.7rem;font-weight:700}
+.pl-info{min-width:0}.pl-info b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-est{font-weight:700}.pl-est.ok{color:var(--ok)!important}.pl-est.low{color:#b45309!important}.pl-est.out{color:var(--bad)!important}
+.pl-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.pl-acts .btn{min-height:40px;padding:8px 12px;font-size:.88rem}
+@media (max-width:700px){.pl-it{grid-template-columns:56px minmax(0,1fr)}.pl-acts{grid-column:1/-1;justify-content:flex-start}.pl-bar .primary{padding:0 12px}}
+.pl-mais{width:100%;margin-top:8px}
+.pf-voltar{display:inline-block;margin:4px 0 10px;font-weight:700}
+.et-prev{display:grid;place-items:center;margin:8px 0;padding:12px;background:#f3f0ea;border-radius:14px}
+.et-prev .et{width:200px;height:125px;background:#fff;border-radius:10px;box-shadow:0 4px 14px #0002;padding:8px 10px;display:flex;flex-direction:column;align-items:center;color:#000;font-family:Arial,Helvetica,sans-serif}
+.et-prev .p{font-size:12px;font-weight:800;text-align:center;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.et-prev .bc{flex:1;min-height:0;width:86%;display:flex}.et-prev .bc svg{width:100%;height:100%}
+.et-prev .num{font-size:11px;letter-spacing:.08em}.et-prev .v{font-weight:800}.et-prev .v2{display:flex;gap:8px;font-size:11px}
+.pl-bar{position:relative}.pl-bar .primary{width:auto;flex:none;padding:0 18px}
+.pl-bar input{width:auto}
+.pl-lupa{left:0;top:50%;transform:translateY(-50%)}
+@media (max-width:700px){
+  .pl-bar{flex-wrap:wrap}.pl-bar input{flex:1 1 100%}.pl-bar .primary{flex:1 1 100%;min-height:46px}
+  .pl-lupa{top:25px}
+  .pl-fil{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .pl-fil .chips{flex-wrap:nowrap}.pl-fil .chip{white-space:nowrap;min-height:36px;padding:6px 12px}.pl-fil select{flex:none}
+  .pl-info b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+}
+@media (max-width:700px){
+  .pl-bar{flex-wrap:nowrap}.pl-bar input{flex:1 1 auto}.pl-bar .primary{flex:none;padding:0 14px;min-height:50px}
+  .pl-acts{flex-wrap:nowrap}.pl-acts .btn{padding:8px 10px;font-size:.85rem}.pl-acts .ibtn{flex:none}
+}
+#clNovo{width:auto;flex:none;white-space:nowrap}
+.cl-novo{width:100%;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;text-align:left;padding:18px;border:1.5px dashed color-mix(in srgb,var(--rose) 45%,#fff);border-radius:16px;background:#faf8f4;cursor:pointer;font:inherit;color:inherit}
+.cl-novo span{grid-row:span 2;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#111;color:#d7b56d}
+.cl-novo small{color:var(--muted)}

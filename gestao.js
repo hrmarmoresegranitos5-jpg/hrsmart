@@ -118,22 +118,28 @@ function pintaClientes() {
   if (t) cs = cs.filter(c => norm(c.nome).includes(t) || String(c.telefone || '').replace(/\D/g, '').includes(t.replace(/\D/g, '') || '§'));
   cs.sort((a, b) => (atrasadas(b.id).length - atrasadas(a.id).length) || (devendo(b.id) - devendo(a.id)) || String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
   box.querySelector('#clLista').innerHTML = cs.slice(0, 300).map(c => { const dv = devendo(c.id), at = atrasadas(c.id).length; return `<button type="button" class="cl-it${at ? ' atr' : ''}" data-cl="${esc(c.id)}"><i class="ec-av">${esc((c.nome || '?').trim()[0] || '?')}</i><span><b>${esc(c.nome)}</b><small>${esc(telFmt(c.telefone)) || 'sem WhatsApp'}</small></span>${dv ? `<em class="dev">${at ? at + ' atrasada(s) · ' : ''}deve ${brl(dv)}</em>` : ''}</button>`; }).join('') || '<div class="empty-state"><b>Nenhum cliente aqui</b><span>Cadastre na hora da venda ou no botão Novo cliente.</span></div>';
+  if (!cs.length) { const q = box.querySelector('#clBusca').value.trim(); box.querySelector('#clLista').innerHTML = `<button type="button" class="cl-novo" data-novo><span>${icon('plus', 22)}</span><b>${q ? `Cadastrar “${esc(q)}”` : 'Cadastrar o primeiro cliente'}</b><small>${q ? 'Ninguém com esse nome ainda. Toque para cadastrar agora.' : 'Nome e WhatsApp, leva 10 segundos.'}</small></button>`; }
 }
 function montaClientes() {
   const box = document.getElementById('tab-clientes'); if (!box || box.dataset.ok) return; box.dataset.ok = 1;
   box.innerHTML = `<div class="g-resumo" id="clResumo"></div>
-    <div class="g-bar"><input id="clBusca" placeholder="Procurar cliente (nome ou WhatsApp)" autocomplete="off"><button type="button" class="btn btn-soft" id="clNovo">${icon('plus', 18)}Novo cliente</button></div>
+    <div class="g-bar"><input id="clBusca" type="search" placeholder="Procurar cliente (nome ou WhatsApp)" autocomplete="off"><button type="button" class="primary" id="clNovo">${icon('plus', 18)}Novo cliente</button></div>
     <div class="chips" id="clFiltro"><button type="button" class="chip on" data-f="todos">Todos</button><button type="button" class="chip" data-f="devendo">Devendo</button><button type="button" class="chip" data-f="atraso">Em atraso</button></div>
     <div id="clLista" class="cl-lista"></div>`;
   box.querySelector('#clBusca').oninput = pintaClientes;
   box.querySelector('#clFiltro').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; box.querySelectorAll('#clFiltro .chip').forEach(x => x.classList.toggle('on', x === b)); pintaClientes(); };
-  box.querySelector('#clNovo').onclick = () => editaCliente();
-  box.querySelector('#clLista').onclick = e => { const b = e.target.closest('[data-cl]'); if (b) abreCliente(b.dataset.cl); };
+  box.querySelector('#clNovo').onclick = () => { const t = box.querySelector('#clBusca').value.trim(); editaCliente(novoDe(t)); };
+  box.querySelector('#clLista').onclick = e => { if (e.target.closest('[data-novo]')) return editaCliente(novoDe(box.querySelector('#clBusca').value.trim())); const b = e.target.closest('[data-cl]'); if (b) abreCliente(b.dataset.cl); };
   pintaClientes();
 }
+const novoDe = t => /^[\d\s()+-]{8,}$/.test(t) ? { telefone: t.replace(/\D/g, '') } : { nome: t.replace(/(^|\s)\S/g, x => x.toUpperCase()) };
 function editaCliente(c = {}) {
   openSheet({ title: c.id ? 'Editar cliente' : 'Novo cliente', build(body, { close }) {
     body.innerHTML = `<label>Nome<input id="ecN" value="${esc(c.nome || '')}" maxlength="60"></label><label>WhatsApp (com DDD)<input id="ecT" value="${esc(c.telefone || '')}" inputmode="tel" maxlength="20"></label><label>Aniversário (opcional)<input id="ecA" type="date" value="${esc(c.nascimento || '')}"></label><div class="form-actions"><button type="button" class="primary" id="ecOk">Salvar</button></div>`;
+    const nI = body.querySelector('#ecN'), tI = body.querySelector('#ecT');
+    setTimeout(() => (c.nome && !c.telefone ? tI : nI).focus(), 80);
+    nI.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); tI.focus(); } };
+    tI.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); body.querySelector('#ecOk').click(); } };
     body.querySelector('#ecOk').onclick = async () => {
       const nome = body.querySelector('#ecN').value.trim(); if (nome.length < 2) return toast('Escreva o nome.', { type: 'error' });
       const r = await salvaCliente({ nome, telefone: body.querySelector('#ecT').value.replace(/\D/g, ''), nascimento: body.querySelector('#ecA').value }, c.id);

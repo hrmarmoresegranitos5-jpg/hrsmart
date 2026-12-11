@@ -423,7 +423,7 @@ $('#productForm').onsubmit = async e => {
     if (first === 'ok') {
       await learnColors().catch(() => {});
       toast(id ? 'Produto atualizado e já está na loja.' : 'Produto salvo e já está na vitrine.', { type: 'success', action: { label: 'Ver loja', onClick: () => window.open(C.urls.loja, '_blank', 'noopener') } });
-      clearProduct();
+      clearProduct(); if (window.__fechaForm) window.__fechaForm();
     } else {
       /* Internet fraca: o produto já está na fila do celular. O formulário e o rascunho ficam até o servidor confirmar. */
       toast('Salvo neste celular. Está subindo para a loja (internet fraca). Pode continuar usando o app; avisamos quando chegar.', { type: 'info', duration: 9000 }); checkNet();
@@ -488,7 +488,7 @@ function showDraftBanner() {
   box.querySelector('.t span').textContent = nm;
   box.hidden = false;
 }
-function applyDraft(d) {
+function applyDraft(d) { if (window.__abreForm) window.__abreForm();
   variantQty = { ...(d.variantQty || {}) }; colorPhotos = d.colorPhotos || {}; colorVideos = d.colorVideos || {};
   productVideo = d.video || ''; productImages = (d.images || []).slice(0, PHOTO_MAX);
   const has = i => i && productsCache.some(p => p.id === i), editId = has(d.id) ? d.id : (has(d.pid) ? d.pid : '');
@@ -546,25 +546,58 @@ $('#restock').addEventListener('click', e => {
 });
 $('#stockFilter').addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (b) { listFilter = b.dataset.filter; renderProductList(); } });
 
+let plBusca = '', plFiltro = 'todas', plCat = '', plMax = 60;
+const sem0 = c => String(c || '').replace(/^0+(?=\d)/, '');
 function renderProductList() {
   const box = $('#adminProducts'), fbox = $('#stockFilter');
-  const low = needsRestock().length;
-  if (!low) listFilter = 'all';
-  if (fbox) fbox.innerHTML = low ? `<button type="button" class="chip${listFilter === 'all' ? ' on' : ''}" data-filter="all">Todos (${productsCache.length})</button><button type="button" class="chip${listFilter === 'low' ? ' on' : ''}" data-filter="low">Para repor (${low})</button>` : '';
-  if (!productsCache.length) { box.innerHTML = '<div class="empty-state">' + icon('tag', 30) + '<b>Nenhum produto ainda</b><span>Preencha o formulário acima e a peça aparece na vitrine.</span></div>'; return; }
-  const groups = new Map();
-  allCategories().forEach(c => groups.set(norm(c), { name: c, items: [] }));
-  productsCache.filter(p => listFilter === 'all' || stockState(p) !== 'ok').forEach(p => {
-    const name = (p.category || 'Outros').trim() || 'Outros', k = norm(name);
-    if (!groups.has(k)) groups.set(k, { name, items: [] });
-    groups.get(k).items.push(p);
+  if (fbox) fbox.innerHTML = '';
+  if (listFilter === 'low') { plFiltro = 'baixo'; listFilter = 'all'; }
+  const semFoto = p => !p.image && !(Array.isArray(p.images) && p.images.length);
+  const tot = productsCache.length, nSemFoto = productsCache.filter(semFoto).length, nEst = productsCache.filter(p => stockTotal(p) > 0).length, nEsg = productsCache.filter(p => stockState(p) === 'out').length, nBaixo = productsCache.filter(p => stockState(p) === 'low').length;
+  const ch = (f, t, n) => `<button type="button" class="chip${plFiltro === f ? ' on' : ''}" data-pf="${f}">${t} <b>${n}</b></button>`;
+  $('#plFiltro').innerHTML = ch('todas', 'Todas', tot) + ch('semfoto', 'Sem foto', nSemFoto) + ch('estoque', 'Com estoque', nEst) + (nBaixo ? ch('baixo', 'Estoque baixo', nBaixo) : '') + ch('esgotadas', 'Esgotadas', nEsg);
+  const cats = [...new Set(productsCache.map(p => (p.category || 'Outros').trim() || 'Outros'))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const sel = $('#plCat'); if (sel) { const v = plCat; sel.innerHTML = '<option value="">Todas as categorias</option>' + cats.map(c => `<option${c === v ? ' selected' : ''}>${esc(c)}</option>`).join(''); }
+  if (!tot) { box.innerHTML = '<div class="empty-state">' + icon('tag', 30) + '<b>Nenhum produto ainda</b><span>Toque em Nova peça para cadastrar.</span></div>'; return; }
+  const t = norm(plBusca), dig = sem0(plBusca.replace(/\D/g, ''));
+  let lista = productsCache.filter(p => {
+    if (plCat && ((p.category || 'Outros').trim() || 'Outros') !== plCat) return false;
+    if (plFiltro === 'semfoto' && !semFoto(p)) return false;
+    if (plFiltro === 'estoque' && !(stockTotal(p) > 0)) return false;
+    if (plFiltro === 'esgotadas' && stockState(p) !== 'out') return false;
+    if (plFiltro === 'baixo' && stockState(p) !== 'low') return false;
+    if (!t) return true;
+    if (dig.length >= 4 && (p.codes || []).some(c => sem0(c).includes(dig))) return true;
+    return norm([p.name, p.model, p.category, p.collection].join(' ')).includes(t);
   });
-  const sortItems = (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR');
-  const detail = p => { const c = emptyCombos(p); return stockState(p) !== 'out' && c.length ? `<small class="stk-det">Acabou: ${esc(c.slice(0, 3).join(', '))}${c.length > 3 ? ' +' + (c.length - 3) : ''}</small>` : ''; };
-  box.innerHTML = [...groups.values()].filter(g => g.items.length).map(g => `<section class="prod-group"><h4>${esc(g.name)} <span>${g.items.length}</span></h4>${g.items.sort(sortItems).map(p =>
-    `<article class="admin-item">${p.image ? `<img src="${esc(p.image)}" alt="">` : `<div class="ph">${icon('camera', 22)}</div>`}<div style="flex:1;min-width:0"><b>${esc(p.name || 'Produto sem nome')}</b>${p.model ? `<small>${esc(p.model)}</small>` : ''}${p.collection ? `<small>Coleção: ${esc(p.collection)}</small>` : ''}${p._pending ? '<small style="color:#b45309;font-weight:700">⏳ Subindo para a loja…</small>' : ''}<small>${p.onSale && p.salePrice ? money(p.salePrice) + ' (promoção)' : money(p.price)}</small>${stockLine(p)}${detail(p)}</div><div class="admin-item-actions">${(p.codes || []).length ? `<button type="button" class="ibtn" data-etiqueta="${esc(p.id)}" aria-label="Etiquetas ${esc(p.name)}">Etiqueta</button>` : ''}<button type="button" class="ibtn" data-edit-product="${esc(p.id)}" aria-label="Editar ${esc(p.name)}">Editar</button><button type="button" class="ibtn bad" data-delete-product="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="Excluir ${esc(p.name)}">Excluir</button></div></article>`).join('')}</section>`).join('');
+  lista.sort((a, b) => (stockTotal(b) > 0) - (stockTotal(a) > 0) || String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
+  const n = lista.length; lista = lista.slice(0, plMax);
+  box.innerHTML = `<p class="pl-count">${n} ${n === 1 ? 'peça' : 'peças'}${t ? ` para “${esc(plBusca)}”` : ''}</p>` + lista.map(p => {
+    const foto = p.image || (Array.isArray(p.images) && p.images[0]) || '', est = stockTotal(p), code = (p.codes || [])[0] || '';
+    return `<article class="admin-item pl-it" data-id="${esc(p.id)}">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : `<button type="button" class="ph pl-foto" data-foto="${esc(p.id)}" title="Colocar foto">${icon('camera', 22)}<small>Foto</small></button>`}
+      <div class="pl-info"><b>${esc(p.name || 'Produto sem nome')}</b><small>${esc(p.category || 'Outros')} · ${p.onSale && p.salePrice ? money(p.salePrice) + ' (promoção)' : money(p.price)}${code ? ` · cód ${esc(code)}` : ''}</small>${p._pending ? '<small style="color:#b45309;font-weight:700">⏳ Subindo para a loja…</small>' : ''}<small class="pl-est ${est > 0 ? (stockState(p) === 'low' ? 'low' : 'ok') : 'out'}">${est > 0 ? est + ' em estoque' : 'Esgotado'}</small></div>
+      <div class="pl-acts"><button type="button" class="btn btn-soft" data-foto="${esc(p.id)}">${icon('camera', 16)}${foto ? 'Trocar foto' : 'Colocar foto'}</button><button type="button" class="btn btn-soft" data-edit-product="${esc(p.id)}">Editar</button>${code ? `<button type="button" class="btn btn-soft" data-etiqueta="${esc(p.id)}">Etiqueta</button>` : ''}<button type="button" class="ibtn bad" data-delete-product="${esc(p.id)}" data-name="${esc(p.name)}" title="Excluir">${icon('x', 16)}</button></div></article>`;
+  }).join('') + (n > plMax ? `<button type="button" class="secondary pl-mais" data-mais>Mostrar mais ${Math.min(60, n - plMax)} de ${n - plMax}</button>` : '') || '<div class="empty-state"><b>Nada encontrado</b><span>Tente outro nome ou limpe os filtros.</span></div>';
 }
-const ADMIN_PAGE_SIZE = 40;
+/* foto direto da lista: escolhe e já salva na peça */
+async function fotoRapida(id) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    const p = productsCache.find(x => x.id === id); if (!p) return;
+    toast('Enviando a foto de ' + (p.name || 'peça') + '…', { type: 'info', duration: 2500 });
+    try {
+      const url = await uploadImage(f, 'product');
+      const imgs = [url, ...(Array.isArray(p.images) ? p.images.filter(x => x !== p.image) : [])].slice(0, PHOTO_MAX);
+      await queued(updateDoc(doc(db, 'products', id), { image: url, images: imgs, updatedAt: new Date().toISOString() }));
+      p.image = url; p.images = imgs; renderProductList();
+      toast('Foto colocada. Já aparece no site.', { type: 'success' });
+    } catch (e) { console.error(e); toast('Não consegui enviar a foto. Confira a internet e tente de novo.', { type: 'error' }); }
+  };
+  inp.click();
+}
+
+const ADMIN_PAGE_SIZE = 1000;   // a loja tem poucas centenas de peças: carrega todas pra busca achar qualquer uma
 let productCursor = null, productHasMore = false, productLoading = false;
 function renderAdminProducts() {
   refreshStock(); setCategory(getCategory());
@@ -617,13 +650,15 @@ async function editProduct(id) {
   productVideo = p.video || ''; renderProductVideo();
   $('#productOnSale').checked = !!p.onSale; $('#productFeatured').checked = !!p.featured; $('#productMatch').value = p.matchWith || '';
   setSubmitLabel();
-  document.querySelector('[data-tab="produtos"]').click();
+  document.querySelector('[data-tab="produtos"]').click(); if (window.__abreForm) window.__abreForm(); { const h = document.querySelector('#pfBox h2'); if (h) h.textContent = 'Editar peça'; }
   toast('Editando: ' + (p.name || 'produto'), { type: 'info', duration: 2600 });
   $('#productForm').scrollIntoView({ behavior: 'smooth' });
   baseline = snapStr();
 }
 
 $('#adminProducts').addEventListener('click', async e => {
+  const fo = e.target.closest('[data-foto]'); if (fo) return fotoRapida(fo.dataset.foto);
+  if (e.target.closest('[data-mais]')) { plMax += 60; return renderProductList(); }
   const et = e.target.closest('[data-etiqueta]'); if (et) { const p = productsCache.find(x => x.id === et.dataset.etiqueta); if (p) abrirImpressao(p); return; }
   const edit = e.target.closest('[data-edit-product]'), del = e.target.closest('[data-delete-product]');
   if (edit) return editProduct(edit.dataset.editProduct);
@@ -1017,6 +1052,25 @@ document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click',
 
 renderProductPhotos();
 renderProductVideo();
+{
+  const tab = $('#tab-produtos'), form = $('#productForm'), h2 = tab.querySelector('h2'), hint = h2 && h2.nextElementSibling, draft = $('#draftBanner');
+  const caixa = document.createElement('div'); caixa.id = 'pfBox'; caixa.hidden = true;
+  caixa.innerHTML = '<button type="button" class="linkbtn pf-voltar" id="pfVoltar">← Voltar para a lista de peças</button>';
+  const bar = document.createElement('div'); bar.className = 'pl-top';
+  bar.innerHTML = `<div class="pl-bar"><span class="pl-lupa">${icon('tag', 18)}</span><input id="plBusca" type="search" placeholder="Procurar peça pelo nome ou código (pode bipar a etiqueta)" autocomplete="off"><button type="button" class="primary" id="plNova">${icon('plus', 18)}Nova peça</button></div><div class="pl-fil"><div class="chips" id="plFiltro"></div><select id="plCat"></select></div>`;
+  tab.insertBefore(caixa, tab.firstChild); [h2, hint, draft, form].filter(Boolean).forEach(el => caixa.appendChild(el));
+  tab.insertBefore(bar, caixa);
+  const lista = $('#adminProducts'), mais = $('#loadMoreProducts'); tab.insertBefore(lista, caixa); if (mais) tab.insertBefore(mais, caixa);
+  window.__abreForm = novo => { caixa.hidden = false; lista.hidden = true; bar.hidden = true; if (novo && h2) h2.textContent = 'Nova peça'; setTimeout(() => caixa.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); };
+  window.__fechaForm = () => { caixa.hidden = true; lista.hidden = false; bar.hidden = false; renderProductList(); };
+  $('#pfVoltar').onclick = async () => { if (formDirty() && !(await confirmDialog({ title: 'Sair sem salvar?', message: 'O que você preencheu fica guardado como rascunho neste aparelho.', confirmText: 'Voltar para a lista', cancelText: 'Continuar editando' }))) return; window.__fechaForm(); };
+  $('#plNova').onclick = () => { clearProduct(); if (h2) h2.textContent = 'Nova peça'; window.__abreForm(true); };
+  let tB = 0; $('#plBusca').addEventListener('input', e => { clearTimeout(tB); tB = setTimeout(() => { plBusca = e.target.value.trim(); plMax = 60; renderProductList(); }, 150); });
+  $('#plBusca').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); plBusca = e.target.value.trim(); renderProductList(); } });
+  $('#plFiltro').addEventListener('click', e => { const b = e.target.closest('[data-pf]'); if (b) { plFiltro = b.dataset.pf; plMax = 60; renderProductList(); } });
+  $('#plCat').addEventListener('change', e => { plCat = e.target.value; plMax = 60; renderProductList(); });
+  if (draft && !draft.hidden) window.__abreForm();
+}
 initAtualizar();
 initGestao({ db, fs: { doc, getDoc, getDocs, collection, query, where, limit, runTransaction, updateDoc, setDoc, onSnapshot }, C, products: () => productsCache, email: () => (auth.currentUser && auth.currentUser.email) || '',
   achaPorCodigo: c => achaPorCodigo(c), beep: () => beep(), categorias: () => allCategories(), ligarCodigo: c => codigoDesconhecido(c) });
