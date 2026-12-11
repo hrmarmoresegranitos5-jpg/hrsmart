@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=53';
+import { DB, CONFIGURADO } from './db.js?v=55';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=53';
-import { qrSvg } from './qr.js?v=53';
+} from './core.js?v=55';
+import { qrSvg } from './qr.js?v=55';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -100,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=53'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=55'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -328,7 +328,7 @@ function render() {
     ${ehBalcao() ? (travado() ? `<button class="su-adm" data-act="entrarAdmin">${ICO.lock}Entrar como administrador</button>` : `<button class="su-adm sair" data-act="sairAdmin">${ICO.lock}Voltar pro ${esc(prim(nomeAtend()))}</button>`) : ''}`;
   const fn = { meu: vMeu, balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, clientes: vClientes, relatorios: vRel, mais: vMais, zap: vZap }[S.view] || vAgenda;
   const scrollY = $('#view').scrollTop;
-  $('#view').innerHTML = (['balcao', 'agenda', 'caixa'].includes(S.view) ? bannerPedidos() : '') + fn();
+  $('#view').innerHTML = (['balcao', 'agenda', 'caixa'].includes(S.view) ? bannerPedidos() : '') + comAjuda(fn());
   $('#fab').hidden = !['agenda', 'clientes', 'balcao'].includes(S.view);
   if (S.view === 'agenda') posAgenda(); else $('#view').scrollTop = scrollY;
   if (S.view === 'relatorios') carregarRel();
@@ -339,6 +339,42 @@ function render() {
 }
 ACT.ir = el => { S.view = el.dataset.v; if (S.view === 'caixa') S.caixaDia = hoje(); if (S.view === 'agenda' || S.view === 'caixa') garantirJanela(S.view === 'agenda' ? S.dia : S.caixaDia); render(); $('#view').scrollTop = 0; };
 
+// ======================================================= AJUDA DE CADA TELA
+// Cada tela explica em poucas linhas pra que serve e o que fazer. Some no "Entendi" e volta no "?".
+const AJUDA = {
+  balcao: {
+    t: 'O balcão é o dia a dia da barbearia',
+    at: ['Cada coluna é um barbeiro: em cima quem está cortando, embaixo quem vem depois, na ordem.', 'Chegou cliente sem marcar? Toque em <b>Chegou cliente sem marcar</b>.', 'O barbeiro terminou? Toque em <b>Terminou · cobrar</b>, escolha como o cliente pagou e pronto: já entra no caixa.', 'Etiqueta verde <b>Só 1 na frente</b>: avise no WhatsApp quem saiu, pra ir voltando. Quem está esperando aqui é só chamar pelo nome.', '<b>Pausa</b>: o barbeiro vai sair (almoço, compromisso). O sistema só deixa sair depois dos clientes dele.'],
+    barb: ['Aqui você vê a fila de todos os barbeiros, na ordem em que vão ser atendidos.', 'Os clientes que são seus aparecem na sua coluna. Quem escolheu "qualquer barbeiro" vai pra quem ficar livre primeiro.'],
+  },
+  agenda: { t: 'A agenda mostra os horários marcados', at: ['Toque num horário vazio pra marcar um cliente.', 'Toque no nome do cliente pra ver, remarcar, avisar que chegou ou que faltou.', 'Use as setas lá em cima pra trocar de dia.', 'Quem marca pelo link do Instagram aparece aqui sozinho.'] },
+  caixa_dia: {
+    t: 'O caixa do dia se monta sozinho',
+    at: ['Tudo que é cobrado no balcão entra aqui na hora. Não precisa lançar nada.', '<b>Na gaveta</b>: quanto tem que ter em dinheiro agora.', 'Vendeu perfume, bebida ou produto sem corte? Toque em <b>Vender perfume / bebida / produto</b>.', 'Alguém pegou dinheiro do caixa? Toque em <b>Retirada / vale</b>. Vale da equipe vai pro dono liberar.'],
+    dono: ['Tudo que é cobrado no balcão entra aqui na hora.', '<b>Na gaveta</b>: quanto tem que ter em dinheiro. Confira no fim do dia.', '<b>Fechamento</b>: manda o resumo do dia no seu WhatsApp.', 'As outras abas (Pagamentos, Mês, 6 meses, Ano) só você vê.'],
+  },
+  caixa_pagar: { t: 'Pagamentos: quanto sai pra cada um', dono: ['<b>Equipe</b>: quanto cada um tem a receber, já descontando os vales. Pagou? Toque em <b>Paguei</b>.', '<b>Contas fixas</b>: água, luz e aluguel. Toque em <b>Paguei</b> e digite o valor que veio no mês.', '<b>Pró-labore</b>: o seu salário de dono, que é a metade do lucro do mês. Mostra quanto ainda pode retirar.'] },
+  caixa_mes: { t: 'Finanças do mês, montadas sozinhas', dono: ['Tudo vem dos cortes cobrados, das vendas e das despesas. Não precisa digitar nada.', 'Use as setas pra ver outros meses e as abas 6 meses e Ano pra comparar.'] },
+  clientes: { t: 'Todos os clientes da barbearia', at: ['Busque pelo nome ou pelo telefone.', 'Toque no cliente pra ver quando veio, quanto gastou, os selos de fidelidade e falar com ele no WhatsApp.', 'Cliente novo entra sozinho quando é atendido ou marca pelo link.'] },
+  zap: { t: 'WhatsApp da barbearia', at: ['Aqui chegam as mensagens dos clientes. Responda daqui mesmo.', 'Nada é respondido sozinho: quem responde é você.'] },
+  meu: { t: 'Sua tela, ' , barb: ['<b>Seu dinheiro</b>: a comissão do mês e quanto vai receber no dia do pagamento, já tirando os vales.', '<b>Sua fila</b>: quem está na sua cadeira e quem vem depois, com a hora prevista.', 'Precisa de dinheiro antes? <b>Pedir adiantamento</b>. Precisa sair? <b>Pedir pra sair</b>. O dono libera pelo celular.'] },
+  mais: { t: 'Ajustes', dono: ['Aqui ficam a equipe, os serviços e preços, os horários, o pró-labore e as contas, e os links de acesso.', 'O que você muda aqui vale pra todo mundo, no celular e no notebook.'], at: ['Seus dados, instalar o app, as notificações e o botão de sair.'] },
+  relatorios: { t: 'Relatórios', dono: ['Faturamento por dia, a divisão do dinheiro, a equipe e os clientes. Tudo é calculado sozinho.'] },
+};
+function chaveAjuda() { return S.view === 'caixa' ? 'caixa_' + (['mes', '6m', 'ano'].includes(S.cxModo) ? 'mes' : S.cxModo || 'dia') : S.view; }
+function papelAjuda() { return ehBarbeiro() ? 'barb' : dono() ? 'dono' : 'at'; }
+function textoAjuda() { const a = AJUDA[chaveAjuda()]; if (!a) return null; const l = a[papelAjuda()] || a.at || a.dono || a.barb; return l ? { t: a.t + (chaveAjuda() === 'meu' ? prim(barb(meuBarbeiro()).nome) : ''), l } : null; }
+function comAjuda(html) {
+  const a = textoAjuda(); if (!a) return html;
+  const k = 'bb_aj_' + chaveAjuda() + '_' + papelAjuda(); let visto = false; try { visto = LS.getItem(k) === '1'; } catch {}
+  html = html.replace('<div class="vhead-r">', `<div class="vhead-r"><button class="ib aj-b" data-act="ajuda" aria-label="Como usar esta tela" title="Como usar esta tela">?</button>`);
+  if (visto) return html;
+  const box = `<div class="aj-box"><div class="aj-t">${ICO.info || ICO.bell}<b>${esc(a.t)}</b></div><ul>${a.l.map(x => `<li>${x}</li>`).join('')}</ul><button class="btn sm" data-act="ajudaOk" data-k="${k}">Entendi</button></div>`;
+  const i = html.indexOf('</header>');
+  return i < 0 ? box + html : html.slice(0, i + 9) + box + html.slice(i + 9);
+}
+ACT.ajudaOk = el => { try { LS.setItem(el.dataset.k, '1'); } catch {} render(); };
+ACT.ajuda = () => { try { LS.removeItem('bb_aj_' + chaveAjuda() + '_' + papelAjuda()); } catch {} render(); $('#view').scrollTop = 0; };
 function topo(titulo, sub = '', direita = '') {
   return `<header class="vhead"><div><h1>${titulo}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="vhead-r">${direita}</div></header>`;
 }
