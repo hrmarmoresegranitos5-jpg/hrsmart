@@ -17,6 +17,10 @@ const limpa = c => String(c || '').trim().replace(/\s+/g, '');
 const KEY_UNICO = '_';     // peça sem tamanho/cor
 const rotulo = k => k === KEY_UNICO ? '' : String(k).split('|').filter(Boolean).join(' · ');
 const precoDe = p => (p.onSale && p.salePrice > 0 ? +p.salePrice : +p.price) || 0;
+let ACRESC = 0;   // % a mais no cartão (Dados da loja → vendas); arredonda pra cima no real
+export const precoCartao = v => ACRESC > 0 ? Math.ceil(v * (1 + ACRESC / 100)) : v;
+const ehCartao = f => f === 'debito' || f === 'credito';
+const precoForma = it => ehCartao(V.forma) && !it.dev ? precoCartao(it.preco) : it.preco;
 
 /* ---------------------------------------------------------------- */
 /* Desenho do código de barras (EAN-13 e Code 128) em SVG             */
@@ -170,7 +174,7 @@ export function abrirImpressao(p) {
   } });
 }
 function etiquetaHtml(p, it, preco) {
-  return `<div class="et"><div class="n">${esc(D.C.name || '')}</div><div class="p">${esc(p.name)}${it.label ? ` <b>${esc(it.label)}</b>` : ''}</div><div class="bc">${barSvg(it.code)}</div>${preco ? `<div class="v">${brl(precoDe(p))}</div>` : ''}</div>`;
+  return `<div class="et"><div class="n">${esc(D.C.name || '')}</div><div class="p">${esc(p.name)}${it.label ? ` <b>${esc(it.label)}</b>` : ''}</div><div class="bc">${barSvg(it.code)}</div>${preco ? (ACRESC ? `<div class="v2"><span>Cartão ${brl(precoCartao(precoDe(p)))}</span><b>À vista ${brl(precoDe(p))}</b></div>` : `<div class="v">${brl(precoDe(p))}</div>`) : ''}</div>`;
 }
 function imprimir(p, itens, tam, preco) {
   const a4 = tam === 'a4', [w, h] = TAMANHOS[a4 ? '40x25' : tam], fs = Math.max(6, Math.round(h / 3.6));
@@ -180,7 +184,7 @@ function imprimir(p, itens, tam, preco) {
     .n{font-size:${fs * .8}px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden}
     .p{font-size:${fs}px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p b{font-weight:800}
     .bc{flex:1;min-height:0;display:flex}.bc svg{width:100%;height:100%}
-    .v{font-size:${fs * 1.35}px;font-weight:800;text-align:right;line-height:1}`;
+    .v{font-size:${fs * 1.35}px;font-weight:800;text-align:right;line-height:1}.v2{display:flex;justify-content:space-between;align-items:baseline;gap:4px;line-height:1}.v2 span{font-size:${fs * .9}px}.v2 b{font-size:${fs * 1.1}px;font-weight:800}`;
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Etiquetas · ${esc(p.name)}</title><style>${css}</style></head><body>${a4 ? '<div class="folha">' : ''}${itens.map(it => etiquetaHtml(p, it, preco)).join('')}${a4 ? '</div>' : ''}<script>onload=()=>{setTimeout(()=>{print()},250)};onafterprint=()=>close()<\/script></body></html>`;
   const win = window.open('', '_blank', 'width=520,height=640');
   if (!win) return toast('O navegador bloqueou a janela de impressão. Permita janelas para este site.', { type: 'error' });
@@ -191,19 +195,20 @@ function imprimir(p, itens, tam, preco) {
 /* Leitor de código: bipou em qualquer tela                            */
 /* ---------------------------------------------------------------- */
 function escutaLeitor() {
-  let buf = '', ult = 0, tempos = [];
+  let buf = '', ult = 0, tempos = [], tFim = 0;
+  const fecha = () => { const ok = buf.length >= 4 && tempos.length >= 3 && tempos.reduce((a, b) => a + b, 0) / tempos.length < 90; const c = buf; buf = ''; tempos = []; if (ok) bipou(c); return ok; };
   document.addEventListener('keydown', e => {
     const alvo = e.target, digitando = alvo && (alvo.matches('input,textarea,select,[contenteditable]'));
     if (digitando && alvo.id !== 'vdScan') return;            // está escrevendo num campo: deixa
     if (alvo && alvo.id === 'vdScan') return;                 // a aba Vender cuida do próprio campo
     const agora = performance.now();
-    if (agora - ult > 80) { buf = ''; tempos = []; }
-    ult = agora;
-    if (e.key === 'Enter') {
-      if (buf.length >= 4 && tempos.length >= 3 && tempos.reduce((a, b) => a + b, 0) / tempos.length < 45) { e.preventDefault(); bipou(buf); }
-      buf = ''; tempos = []; return;
+    if (agora - ult > 150) { buf = ''; tempos = []; }
+    ult = agora; clearTimeout(tFim);
+    if (e.key === 'Enter' || e.key === 'Tab') { if (buf && fecha()) e.preventDefault(); return; }
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (buf) tempos.push(agora - (escutaLeitor.t || agora)); escutaLeitor.t = agora; buf += e.key;
+      tFim = setTimeout(() => { if (buf.length >= 6 && /^\d+$/.test(buf)) fecha(); }, 300);   // leitor configurado sem Enter no fim
     }
-    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { if (buf) tempos.push(agora - (escutaLeitor.t || agora)); escutaLeitor.t = agora; buf += e.key; }
   }, true);
 }
 async function bipou(code) {
@@ -283,13 +288,13 @@ async function adicionaPorCodigo(code) {
   addCarrinho(r.p, r.key);
 }
 const sinal = it => it.dev ? -1 : 1;
-const subtotal = () => V.cart.reduce((a, b) => a + b.preco * b.qtd * sinal(b), 0);
+const subtotal = () => V.cart.reduce((a, b) => a + precoForma(b) * b.qtd * sinal(b), 0);
 const total = () => { const t = Math.round((subtotal() - (+V.desconto || 0)) * 100) / 100; return subtotal() >= 0 ? Math.max(0, t) : t; };
 function pintaVender() {
   const box = document.getElementById('tab-vender'); if (!box) return;
   const itens = V.cart.map((it, i) => `<div class="vd-it${it === V.novo ? ' novo' : ''}${it.dev ? ' dev' : ''}">${it.foto ? `<img src="${esc(it.foto)}" alt="">` : '<i></i>'}<div class="vd-n"><b>${esc(it.nome)}</b><small>${esc(it.label || '')}${it.label && it.code ? ' · ' : ''}${esc(it.code)}</small></div>
     <div class="vstep"><button type="button" class="ibtn" data-q="${i}" data-d="-1">${icon('minus', 16)}</button><input type="number" min="1" value="${it.qtd}" data-qi="${i}"><button type="button" class="ibtn" data-q="${i}" data-d="1">${icon('plus', 16)}</button></div>
-    <b class="vd-v">${it.dev ? '<small>↩ devolvida</small>- ' : ''}${brl(it.preco * it.qtd)}</b><button type="button" class="ibtn" data-rm="${i}" title="Tirar">${icon('x', 16)}</button></div>`).join('');
+    <b class="vd-v">${it.dev ? '<small>↩ devolvida</small>- ' : ''}${brl(precoForma(it) * it.qtd)}${ehCartao(V.forma) && ACRESC && !it.dev ? '<small class="cart">preço cartão</small>' : ''}</b><button type="button" class="ibtn" data-rm="${i}" title="Tirar">${icon('x', 16)}</button></div>`).join('');
   box.querySelector('#vdItens').innerHTML = itens || `<div class="empty-state">${icon('tag', 30)}<b>Bipe a etiqueta da peça</b><span>Ou digite o código / o nome da peça no campo acima.</span></div>`;
   box.querySelector('#vdSub').textContent = brl(subtotal());
   box.querySelector('#vdTot').textContent = brl(total());
@@ -315,7 +320,7 @@ function pintaVender() {
 function montaVender() {
   const box = document.getElementById('tab-vender'); if (!box || box.dataset.ok) return; box.dataset.ok = 1;
   box.innerHTML = `<div class="vd-top"><b>${esc(D.C.name || '')}</b><span id="vdRelogio"></span><button type="button" id="vdSaiBalcao">Sair do modo balcão</button></div>
-    <div class="vd-bar"><button type="button" class="btn btn-soft" id="vdBalcao">${icon('tag', 18)}<span>Modo balcão</span></button><label class="checkline vd-cupom"><input type="checkbox" id="vdCupomOn"> Imprimir cupom ao finalizar</label><select id="vdPapel" title="Largura do papel do cupom"><option value="80">Papel 80 mm</option><option value="58">Papel 58 mm</option></select><button type="button" class="btn btn-soft" id="vdEntrada">Entrada de mercadoria</button><button type="button" class="btn btn-soft" id="vdFecha">Resumo do dia</button><small class="vd-atalhos">F2 código · F4 finalizar · F8 limpar</small></div>
+    <div class="vd-bar"><button type="button" class="btn btn-soft" id="vdBalcao">${icon('tag', 18)}<span>Modo balcão</span></button><label class="checkline vd-cupom"><input type="checkbox" id="vdCupomOn"> Imprimir cupom ao finalizar</label><select id="vdPapel" title="Largura do papel do cupom"><option value="80">Papel 80 mm</option><option value="58">Papel 58 mm</option></select><label class="vd-acr" title="Quanto a mais no cartão (débito e crédito). 0 = mesmo preço">Cartão +<input id="vdAcr" type="number" min="0" max="50" step="0.5" inputmode="decimal">%</label><button type="button" class="btn btn-soft" id="vdEntrada">Entrada de mercadoria</button><button type="button" class="btn btn-soft" id="vdFecha">Resumo do dia</button><small class="vd-atalhos">F2 código · F4 finalizar · F8 limpar</small></div>
     <div class="vd-scan">${icon('tag', 22)}<input id="vdScan" placeholder="Bipe a etiqueta ou digite o código / nome" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-soft" id="vdAdd">Adicionar</button><button type="button" class="btn btn-soft vd-devbtn" id="vdDev" title="A próxima peça bipada entra como devolução/troca">↩ Devolução</button></div>
     <div id="vdSug" class="cd-lista" hidden></div>
     <div class="vd-grid"><div class="vd-cart"><div id="vdItens"></div></div>
@@ -338,7 +343,14 @@ function montaVender() {
     }
     procuraNome(t);
   };
-  scan.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); envia(); } });
+  let tScan = 0, tIni = 0;
+  scan.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || (e.key === 'Tab' && scan.value.trim())) { e.preventDefault(); clearTimeout(tScan); envia(); return; }
+    if (!scan.value) tIni = performance.now();
+  });
+  scan.addEventListener('input', () => { clearTimeout(tScan); const v = scan.value.trim(); if (/^\d{6,}$/.test(v) && (performance.now() - tIni) / v.length < 60) tScan = setTimeout(envia, 350); });
+  // na aba Vender o campo fica sempre pronto pro leitor
+  box.addEventListener('click', e => { if (!e.target.closest('input,select,textarea,button,a,label') && !window.getSelection()?.toString()) scan.focus(); });
   scan.addEventListener('input', () => { const t = scan.value.trim(); if (t.length >= 2 && !/^\d+$/.test(t)) procuraNome(t, true); else sug.hidden = true; });
   box.querySelector('#vdAdd').onclick = envia;
   function procuraNome(t, soLista) {
@@ -364,6 +376,10 @@ function montaVender() {
   box.querySelector('#vdCliX').onclick = () => { V.cliente = null; pintaVender(); };
   box.querySelector('#vdDev').onclick = () => { V.devolver = !V.devolver; pintaVender(); scan.focus(); if (V.devolver) toast('Bipe a peça que o cliente está devolvendo.', { type: 'info' }); };
   box.querySelector('#vdEntrada').onclick = () => entradaMercadoria();
+  box.querySelector('#vdAcr').onchange = async e => {
+    const v = Math.max(0, Math.min(50, +e.target.value || 0)); ACRESC = v; pintaVender();
+    try { await D.fs.setDoc(D.fs.doc(D.db, 'settings', 'vendas'), { acrescimoCartao: v }, { merge: true }); toast(v ? `Cartão com ${v}% a mais (arredonda pra cima no real).` : 'Cartão com o mesmo preço.', { type: 'success' }); } catch (err) { toast('Não consegui salvar. Confira a internet.', { type: 'error' }); }
+  };
   // cupom e papel lembrados neste computador
   const cup = box.querySelector('#vdCupomOn'), pap = box.querySelector('#vdPapel');
   try { cup.checked = localStorage.getItem('bc-cupom') === '1'; pap.value = localStorage.getItem('bc-papel') || '80'; } catch (e) { /* */ }
@@ -400,7 +416,7 @@ async function finalizar() {
   { const rec = +document.getElementById('vdRec').value || 0; if (V.forma === 'dinheiro' && rec > 0 && rec < total()) return toast(`O valor recebido (${brl(rec)}) é menor que o total (${brl(total())}).`, { type: 'error' }); }
   const btn = document.getElementById('vdFim'); btn.disabled = true; btn.textContent = 'Finalizando…';
   const { runTransaction, doc, collection } = D.fs, ref = doc(collection(D.db, 'vendas'));
-  const venda = { itens: V.cart.map(x => ({ pid: x.pid, key: x.key, nome: x.nome, label: x.label, code: x.code, preco: x.preco, qtd: x.qtd, ...(x.dev ? { dev: true } : {}) })), subtotal: subtotal(), desconto: +V.desconto || 0, total: total(),
+  const venda = { itens: V.cart.map(x => ({ pid: x.pid, key: x.key, nome: x.nome, label: x.label, code: x.code, preco: precoForma(x), qtd: x.qtd, ...(x.dev ? { dev: true } : {}) })), subtotal: subtotal(), desconto: +V.desconto || 0, total: total(),
     forma: V.forma, cliente: V.cliente ? V.cliente.nome : '', clienteId: V.cliente ? V.cliente.id : '', em: new Date().toISOString(), data: hojeStr(), por: D.email(), status: 'ok' };
   let carne = null;
   if (V.forma === 'carne') {
@@ -499,5 +515,9 @@ export function initCodigos(deps) {
   D = deps; montaVender(); escutaLeitor();
   document.querySelector('[data-tab="vender"]')?.addEventListener('click', () => setTimeout(() => document.getElementById('vdScan')?.focus(), 60));
 }
-export function onLogin() { escutaVendas(); }
+export async function onLogin() {
+  escutaVendas();
+  try { const s = await D.fs.getDoc(D.fs.doc(D.db, 'settings', 'vendas')); ACRESC = s.exists() ? (+s.data().acrescimoCartao || 0) : 0; } catch (e) { /* segue */ }
+  const i = document.getElementById('vdAcr'); if (i) i.value = ACRESC; pintaVender();
+}
 export function onLogout() { if (V.unsub) V.unsub(); V.unsub = null; V.vendas = []; V.cart = []; pintaVender(); }

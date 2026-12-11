@@ -1020,7 +1020,7 @@ renderProductVideo();
 initAtualizar();
 initGestao({ db, fs: { doc, getDoc, getDocs, collection, query, where, limit, runTransaction, updateDoc, setDoc, onSnapshot }, C, products: () => productsCache, email: () => (auth.currentUser && auth.currentUser.email) || '',
   achaPorCodigo: c => achaPorCodigo(c), beep: () => beep(), categorias: () => allCategories(), ligarCodigo: c => codigoDesconhecido(c) });
-initCodigos({ db, fs: { doc, getDoc, getDocs, collection, query, where, limit, runTransaction, updateDoc, onSnapshot }, C, products: () => productsCache, edit: id => editProduct(id),
+initCodigos({ db, fs: { doc, getDoc, getDocs, collection, query, where, limit, runTransaction, updateDoc, onSnapshot, setDoc }, C, products: () => productsCache, edit: id => editProduct(id),
   email: () => (auth.currentUser && auth.currentUser.email) || '',
   formProduct: () => { const vm = currentVariants(); return { name: $('#productName').value.trim() || 'Peça', price: Number($('#productPrice').value) || 0, salePrice: Number($('#productSalePrice').value || 0), onSale: $('#productOnSale').checked, variants: vm || {}, stock: vm ? Object.values(vm).reduce((a, b) => a + b, 0) : Number($('#productStock').value) || 0 }; } });
 baseline = snapStr();
