@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=95';
+import { DB, CONFIGURADO } from './db.js?v=96';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=95';
-import { qrSvg } from './qr.js?v=95';
+} from './core.js?v=96';
+import { qrSvg } from './qr.js?v=96';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=95'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=96'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -346,7 +346,12 @@ function avisarOnline(arr) {
   S.vistosOnline = new Set(pend.map(a => a.id));
 }
 
-const VIEWS = () => [
+// O barbeiro só vê o que é dele: o início (cadeira, fila e dinheiro dele), a agenda dele e o Mais
+const VIEWS = () => ehBarbeiro() ? [
+  { id: 'meu', nome: 'Início', ico: ICO.scissor },
+  { id: 'agenda', nome: 'Minha agenda', ico: ICO.agenda },
+  { id: 'mais', nome: 'Mais', ico: ICO.mais },
+] : [
   ...(ehBarbeiro() ? [{ id: 'meu', nome: 'Início', ico: ICO.scissor }] : []),
   { id: 'balcao', nome: ehBarbeiro() ? 'Fila' : 'Balcão', ico: ICO.store },
   { id: 'agenda', nome: 'Agenda', ico: ICO.agenda },
@@ -412,6 +417,7 @@ function render() {
   const nomeU = travado() ? nomeAtend() : DB.user.nome, fotoU = travado() ? '' : DB.user.foto;
   $('#sideUser').innerHTML = `<div class="su-l"><div class="avatar">${fotoU ? `<img src="${esc(fotoU)}" alt="">` : iniciais(nomeU)}</div><div class="su-t"><b>${esc(nomeU)}</b><small>${dono() ? 'Administrador' : atendente() ? 'Atendente' : 'Barbeiro'}</small></div></div>
     ${ehBalcao() ? (travado() ? `<button class="su-adm" data-act="entrarAdmin">${ICO.lock}Entrar como administrador</button>` : `<button class="su-adm sair" data-act="sairAdmin">${ICO.lock}Voltar pro ${esc(prim(nomeAtend()))}</button>`) : ''}`;
+  if (ehBarbeiro() && !['meu', 'agenda', 'mais'].includes(S.view)) S.view = 'meu';
   const fn = { meu: vMeu, balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, clientes: vClientes, relatorios: vRel, mais: vMais, zap: vZap }[S.view] || vAgenda;
   const scrollY = $('#view').scrollTop;
   $('#view').innerHTML = (['balcao', 'agenda', 'caixa'].includes(S.view) ? bannerPedidos() : '') + comAjuda(fn());
@@ -505,7 +511,8 @@ function agsDoDia(d, b = 'todos') {
 function vAgenda() {
   const d = S.dia, h = horarioDoDia(S.bar, d), iv = intervalo(S.bar);
   if (!dono() && meuBarbeiro() && S.filtroB === 'todos' && !S._filtroTocado) S.filtroB = meuBarbeiro();
-  const barbs = ativosB();
+  if (ehBarbeiro()) S.filtroB = meuBarbeiro(); // barbeiro vê só a agenda dele
+  const barbs = ehBarbeiro() ? ativosB().filter(b => b.id === meuBarbeiro()) : ativosB();
   const mostra = S.filtroB === 'todos' ? barbs : barbs.filter(b => b.id === S.filtroB);
   const lista = agsDoDia(d, S.filtroB);
   const validos = lista.filter(a => a.status !== 'faltou');
@@ -514,7 +521,7 @@ function vAgenda() {
   const pend = S.ags.filter(a => a.status === 'pendente' && a.data >= hoje() && (dono() || a.barbeiroId === meuBarbeiro()));
 
   const strip = Array.from({ length: 7 }, (_, i) => addDays(d, i - 3)).map(x => {
-    const dt = parseYmd(x), n = agsDoDia(x).filter(a => OCUPA.includes(a.status)).length;
+    const dt = parseYmd(x), n = agsDoDia(x, ehBarbeiro() ? meuBarbeiro() : undefined).filter(a => OCUPA.includes(a.status)).length;
     return `<button class="day ${x === d ? 'on' : ''} ${x === hoje() ? 'today' : ''} ${horarioDoDia(S.bar, x).aberto ? '' : 'closed'}" data-act="dia" data-d="${x}">
       <small>${DOW[dt.getDay()]}</small><b>${dt.getDate()}</b><i>${n ? n : ''}</i></button>`;
   }).join('');
