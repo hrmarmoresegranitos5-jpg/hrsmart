@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=84';
+import { DB, CONFIGURADO } from './db.js?v=85';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=84';
-import { qrSvg } from './qr.js?v=84';
+} from './core.js?v=85';
+import { qrSvg } from './qr.js?v=85';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -108,7 +108,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=84'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=85'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -956,7 +956,7 @@ ACT.fecharComanda = async el => {
   const { c, novo } = a.clienteNome ? clienteDoAg(a) : { c: null, novo: false };
   const pagamento = { forma: C.forma, total: r.total, servicosTotal: r.servTot, produtos: r.prods, desconto: r.desconto, comissao: r.comissao, fidelidade: C.fid ? premioNome() : false, recebidoPor: DB.user.email, em: C.novo && C.novo.data < hoje() ? C.novo.fimReal : new Date().toISOString() };
   const ops = [C.novo
-    ? { op: 'set', col: 'agendamentos', id: a.id, data: { ...C.novo, status: 'concluido', servicos: C.serv, valor: r.servTot, duracao: C.novo.duracao, pagamento, clienteId: c ? c.id : null } }
+    ? { op: 'set', col: 'agendamentos', id: a.id, data: { ...C.novo, ...extra, status: 'concluido', servicos: C.serv, valor: r.servTot, duracao: C.novo.duracao, pagamento, clienteId: c ? c.id : null } }
     : { op: 'set', col: 'agendamentos', id: a.id, data: { ...extra, status: 'concluido', fimReal: new Date().toISOString(), servicos: C.serv, valor: r.servTot, pagamento, ...(c ? { clienteId: c.id } : {}) }, merge: true }];
   r.prods.forEach(p => ops.push({ op: 'set', col: 'produtos', id: p.id, inc: { estoque: -p.qtd } }));
   if (c) {
@@ -2505,13 +2505,14 @@ const comboDe = sv => (sv || []).map(x => x.id).sort().join('+');
 let _tRef = null, _t = null;
 function temposAprendidos() {
   if (_tRef === S.ags && _t) return _t; _tRef = S.ags;
-  const am = S.ags.filter(a => a.status === 'concluido' && a.inicioReal && a.fimReal).map(a => ({ b: a.barbeiroId, c: comboDe(a.servicos), d: (new Date(a.fimReal) - new Date(a.inicioReal)) / 6e4, em: a.fimReal }))
-    .filter(x => x.d >= 4 && x.d <= 240).sort((x, y) => y.em.localeCompare(x.em));
+  // corte que ficou aberto esquecido (começou e só cobrou bem depois) não entra na média
+  const am = S.ags.filter(a => a.status === 'concluido' && a.inicioReal && a.fimReal && !a.lancadoDepois).map(a => ({ b: a.barbeiroId, c: comboDe(a.servicos), d: (new Date(a.fimReal) - new Date(a.inicioReal)) / 6e4, em: a.fimReal, base: durServ(a.servicos || []) }))
+    .filter(x => x.d >= Math.max(4, x.base * 0.4) && x.d <= Math.min(240, Math.max(x.base * 2.2, x.base + 30))).sort((x, y) => y.em.localeCompare(x.em));
   const med = l => { const v = l.slice(0, 20).map(x => x.d).sort((a, b) => a - b), m = v.length >> 1; return Math.round(v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2); };
   const grp = f => { const o = {}; am.forEach(x => (o[f(x)] = o[f(x)] || []).push(x)); for (const k in o) o[k] = { n: o[k].length, med: med(o[k]) }; return o; };
   return (_t = { bc: grp(x => x.b + '|' + x.c), c: grp(x => x.c), n: am.length });
 }
-function tempoInfo(bid, sv) { const t = temposAprendidos(), c = comboDe(sv), a = t.bc[bid + '|' + c]; if (a && a.n >= 3) return { min: a.med, n: a.n, de: 'barbeiro' }; const g = t.c[c]; if (g && g.n >= 3) return { min: g.med, n: g.n, de: 'geral' }; return null; }
+function tempoInfo(bid, sv) { const t = temposAprendidos(), c = comboDe(sv), a = t.bc[bid + '|' + c]; if (a && a.n >= 5) return { min: a.med, n: a.n, de: 'barbeiro' }; const g = t.c[c]; if (g && g.n >= 5) return { min: g.med, n: g.n, de: 'geral' }; return null; }
 function duracaoPrevista(bid, sv, padrao) { return tempoInfo(bid, sv)?.min || padrao; }
 
 function planoBalcao() {
