@@ -93,7 +93,7 @@ async function boot() {
     iniciar();
   });
 }
-function telaMsg(m, sair) { $('#boot').hidden = true; const l = $('#login'); l.hidden = false; l.innerHTML = `<div class="login-card"><div class="marca big">HR<span>Smart</span></div><p>${esc(m)}</p>${sair ? '<button class="btn" data-act="sair">Usar outro Gmail</button>' : ''}</div>`; }
+function telaMsg(m) { $('#boot').hidden = true; const l = $('#login'); l.hidden = false; l.innerHTML = `<div class="login-card"><div class="marca big">HR<span>Smart</span></div><p>${esc(m)}</p>${DB.user ? `<p class="mut">Você entrou com <b>${esc(DB.user.email)}</b></p><button class="btn pri full" data-act="sair">Sair e entrar com outro Gmail</button>` : ''}</div>`; }
 function telaLogin() {
   $('#boot').hidden = true; $('#app').hidden = true; const l = $('#login'); l.hidden = false;
   l.innerHTML = `<div class="login-card"><div class="marca big">HR<span>Smart</span></div><h1>Clientes e cobranças</h1><p class="mut">Quem são seus clientes, quanto entra por mês, quem está devendo e a cobrança por Pix pronta pra mandar.</p>
