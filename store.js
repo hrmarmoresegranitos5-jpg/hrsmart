@@ -84,7 +84,7 @@ function applyDelivery(){
 function rails(){
   const box=$('#homeRails');if(!box)return;
   const show=category==='Todas'&&!$('#search').value.trim();
-  const av=products.filter(p=>stockOf(p)>0),feat=av.filter(p=>p.featured===true).slice(0,8);
+  const comFoto=p=>imgFor(p)?0:1,av=products.filter(p=>stockOf(p)>0).sort((a,b)=>comFoto(a)-comFoto(b)),feat=av.filter(p=>p.featured===true).slice(0,8);
   const nov=av.filter(p=>!feat.includes(p)).slice(0,6);
   const blk=(t,l)=>l.length?`<section class="pdp-more home-rail"><h4>${t}</h4><div class="pdp-rail">${l.map(cardHtml).join('')}</div></section>`:'';
   box.innerHTML=show?blk('Destaques',feat)+blk('Novidades',nov):'';
@@ -102,7 +102,17 @@ function render(){
   const term=$('#search').value.trim().toLowerCase();
   const items=products.filter(p=>(category==='Todas'||(p.category||'Outros')===category)&&(`${p.name||''} ${p.model||''} ${p.collection||''} ${p.description||''} ${p.category||''}`).toLowerCase().includes(term));
   {const c=$('#pvCount');if(c)c.textContent=items.length+(items.length===1?' resultado':' resultados')}
-  $('#products').innerHTML=items.map(gridCard).join('')||(products.length?'<div class="empty">Não encontramos produtos com esse filtro.</div>':'<div class="empty">Estamos preparando a vitrine com as novidades. Enquanto isso, chame a gente no WhatsApp ou no Instagram!</div>');
+  // início: mostra as categorias (sem encher a tela de peças); tocando, abre as peças daquela categoria
+  if(category==='Todas'&&!term&&products.length>8){
+    const cats=orderedCategories().map(c=>{const ps=products.filter(p=>(p.category||'Outros')===c),av=ps.filter(p=>stockOf(p)>0),foto=ps.map(p=>imgFor(p)).find(Boolean)||'',min=Math.min(...(av.length?av:ps).map(price));return{c,n:av.length||ps.length,foto,min}}).filter(x=>x.n);
+    {const c=$('#pvCount');if(c)c.textContent=cats.length+' categorias'}
+    $('#products').classList.add('cats-mode');
+    $('#products').innerHTML=cats.map(x=>`<button type="button" class="cat-tile" data-cat-tile="${esc(x.c)}">${x.foto?`<img loading="lazy" src="${esc(x.foto)}" alt="" onerror="this.remove()">`:`<span class="cat-mono">${esc(C.monogram)}</span>`}<span class="cat-info"><b>${esc(x.c)}</b><small>${x.n} ${x.n>1?'peças':'peça'}${Number.isFinite(x.min)&&x.min>0?` · a partir de ${money(x.min)}`:''}</small></span><i class="cat-go" aria-hidden="true">→</i></button>`).join('');
+    return;
+  }
+  $('#products').classList.remove('cats-mode');
+  const voltar=category!=='Todas'&&products.length>8?`<button type="button" class="cat-back" data-cat-tile="Todas">← Todas as categorias <b>${esc(category)}</b></button>`:'';
+  $('#products').innerHTML=voltar+(items.map(gridCard).join('')||(products.length?'<div class="empty">Não encontramos produtos com esse filtro.</div>':'<div class="empty">Estamos preparando a vitrine com as novidades. Enquanto isso, chame a gente no WhatsApp ou no Instagram!</div>'));
 }
 
 
@@ -417,6 +427,7 @@ function closeCart(){$('#cartModal').classList.remove('open');if(lastFocus&&last
 
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(b){category=b.dataset.category;renderFilters();render()}});
 {let _st;$('#search').addEventListener('input',()=>{clearTimeout(_st);_st=setTimeout(render,160)})}
+$('#products').addEventListener('click',e=>{const t=e.target.closest('[data-cat-tile]');if(!t)return;e.stopPropagation();category=t.dataset.catTile;renderFilters();render();const f=$('#filters');(f||$('#products')).scrollIntoView({behavior:'smooth',block:'start'})},true);
 $('#products').addEventListener('change',e=>{if(e.target.classList.contains('opt'))e.target.classList.remove('need')});
 function quickAdd(id){
   const p=products.find(x=>x.id===id);if(!p)return;

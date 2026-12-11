@@ -1,0 +1,31 @@
+/* desktop.css — categorias no início e a loja ocupando a tela do computador. Carregado por último. */
+/* ---------- categorias (celular e computador) ---------- */
+html body #products.cats-mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px 12px 4px}
+.cat-tile{position:relative;display:flex;flex-direction:column;overflow:hidden;padding:0;border:1px solid var(--pl,#e9e6df);border-radius:16px;background:var(--pc,#fff);color:inherit;font:inherit;text-align:left;cursor:pointer;box-shadow:0 6px 18px rgba(21,21,21,.06);transition:transform .2s ease,box-shadow .2s ease}
+.cat-tile:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(21,21,21,.12)}
+.cat-tile img,.cat-mono{width:100%;aspect-ratio:4/5;object-fit:cover;background:#efede8}
+.cat-mono{display:grid;place-items:center;font:700 44px/1 'Cormorant Garamond',Georgia,serif;color:#b99a62;background:linear-gradient(160deg,#1c1c1c,#2e2e2e)}
+.cat-info{display:flex;flex-direction:column;gap:2px;padding:10px 12px 12px}
+.cat-info b{font-size:1rem;line-height:1.2}.cat-info small{color:var(--pm,#6b6b6b);font-size:.82rem}
+.cat-go{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#151515;font-style:normal;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+
+/* ---------- computador ---------- */
+@media (min-width:900px){
+  html body{max-width:1240px!important;padding-bottom:96px}
+  html body .mobile-market-nav{max-width:520px!important;bottom:14px!important;border:1px solid var(--pl,#e9e6df)!important;border-radius:20px;box-shadow:0 14px 40px rgba(21,21,21,.18)!important;padding:8px 0!important}
+  html body .product-modal{max-width:1240px!important}
+  html body .store-header{padding:14px 28px!important}
+  html body .store-header .head-inner{grid-template-columns:auto 1fr auto!important;column-gap:24px!important}
+  html body .store-header .header-search-wrap{grid-column:2!important;grid-row:1!important;max-width:640px;width:100%;justify-self:center;margin:0!important}
+  html body #products{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important;gap:18px!important;padding:18px 28px 8px!important}
+  html body #products.cats-mode{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))!important;gap:18px!important}
+  html body .pdp-rail{gap:16px!important;padding-left:28px!important;padding-right:28px!important}
+  html body .pdp-rail>.product{flex:0 0 230px!important;width:230px!important;max-width:230px!important}
+  html body .home-rail h4,html body #filters{padding-left:28px!important;padding-right:28px!important}
+  html body .lhero,html body .hero{margin-left:28px!important;margin-right:28px!important}
+  html body .to-top{right:calc(50% - 600px)!important;bottom:110px!important}
+  html body .snd-btn{left:calc(50% - 600px)!important;bottom:110px!important}
+}
+@media (min-width:1300px){html body .to-top{right:40px!important}html body .snd-btn{left:40px!important}}
+.cat-back{grid-column:1/-1;justify-self:start;display:flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid var(--pl,#e9e6df);border-radius:999px;background:var(--pc,#fff);color:#151515;font:700 .92rem/1 'Nunito',system-ui,sans-serif;cursor:pointer}
+.cat-back b{padding:4px 10px;border-radius:999px;background:#151515;color:#F1DDA8;font-size:.8rem}
