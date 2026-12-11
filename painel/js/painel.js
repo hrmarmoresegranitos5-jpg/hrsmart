@@ -1,6 +1,6 @@
 // HR Smart · Painel de clientes e cobranças
-import { DB } from '../../barbearia/js/db.js?v=38';
-import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=38';
+import { DB } from '../../barbearia/js/db.js?v=39';
+import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=39';
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 
@@ -237,7 +237,7 @@ function vCobrancas() {
 
 function vAjustes() {
   const p = S.cfg.pix || {};
-  return `${topo('Ajustes', 'Seus dados de cobrança · versão 11')}
+  return `${topo('Ajustes', 'Seus dados de cobrança · versão 12')}
   <section class="card form"><h3>${I.pix} Sua chave Pix</h3><p class="mut">Vai em toda cobrança: o cliente paga pelo QR Code ou pelo "copia e cola", já com o valor certo.</p>
     <div class="row2"><label><span>Tipo da chave</span><select id="pxTipo">${[['cpf', 'CPF'], ['cnpj', 'CNPJ'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Chave aleatória']].map(([k, t]) => `<option value="${k}" ${p.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label><span>Chave Pix</span><input id="pxChave" value="${esc(p.chave || '')}" placeholder="Sua chave"></label></div>
@@ -251,7 +251,7 @@ function vAjustes() {
   </section>
   <section class="card"><h3>${I.bell} Lembrete dentro do sistema do cliente</h3><p class="mut">Nos clientes ligados a um sistema da HR Smart (ex.: a barbearia), quando a mensalidade estiver perto de vencer ou atrasada, o administrador de lá vê um aviso dentro do próprio sistema, com o QR Code do Pix e o botão "Já paguei". O atendente não vê.</p></section>
   ${instalado() ? '' : `<section class="card"><h3>${I.home} Aplicativo</h3><p class="mut">Instale no celular e no computador pra abrir o HR Smart como aplicativo.</p><button class="btn pri" data-act="instalar">Instalar o HR Smart</button></section>`}
-  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel v1.0</p></section>`;
+  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel versão 12</p></section>`;
 }
 
 // ======================================================= FICHAS
@@ -460,7 +460,7 @@ function vApps() {
           ${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${b.id}">${I.users}Ligar a um cliente</button>`}
           <a class="btn sm ghost" target="_blank" href="../barbearia/agendar.html?b=${esc(b.id)}">Página de agendamento</a>
           <button class="btn sm ghost" data-act="copiarExe" data-b="${b.id}">${I.copy}Link do programa Windows</button></div>
-        ${l?.bloqueado && l.motivo ? `<p class="mut sm-t">Motivo mostrado pra eles: “${esc(l.motivo)}”</p>` : ''}</div>`; }).join('') || `<div class="vazio">${I.cut}<b>Nenhuma barbearia ainda</b><span>Gere um link de acesso e mande pro dono: ele entra com o Gmail e a barbearia nasce já ligada a você.</span></div>`}
+        ${l?.bloqueado && l.motivo ? `<p class="mut sm-t">Motivo mostrado pra eles: “${esc(l.motivo)}”</p>` : ''}</div>`; }).join('') || `<div class="vazio">${I.cut}<b>Nenhuma barbearia ainda</b><span>Gere um link de acesso e mande pro dono: ele entra com o Gmail e a barbearia nasce já ligada a você.</span>${semLink().map(c => `<button class="btn pri" data-act="novoLink" data-cli="${c.id}">${I.plus}Gerar link da ${esc(c.empresa)}</button>`).join('')}</div>`}
   </section>
   <section class="card"><h3>${I.bell} Links de acesso</h3><p class="mut sm-t">Só entra barbearia nova com um link gerado aqui. Cada link vale pra uma barbearia e vence no prazo que você escolher.</p>
     ${conv.map(c => { const s = stConv(c); return `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${c.usado ? `Entrou ${esc(c.usadoPor || '')} em ${dataCurta((c.usadoEm || '').slice(0, 10))}` : `${c.email ? esc(c.email) + ' · ' : ''}Criado ${dataCurta((c.criadoEm || '').slice(0, 10))} · ${c.modelo ? `${(c.modelo.barbeiros || []).length} barbeiro(s), ${(c.modelo.servicos || []).length} serviços${c.modelo.logo ? ', com logo' : ''}` : 'sem configuração'}`}</small></span><i class="chip ${s.k}">${s.t}</i></div>
@@ -481,17 +481,20 @@ const HOR_PADRAO = () => Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, {
 function modeloPadrao(emp) { return { nome: emp || '', logo: '', instagram: '', endereco: '', barbeiros: [{ nome: '', comissao: 0, dono: true }], atendente: '', servicos: SERV_PADRAO.map(([nome, preco, duracao]) => ({ nome, preco, duracao })), horarios: HOR_PADRAO(), intervalo: 30, fidelidade: { ativo: true, meta: 10 }, online: { ativo: true, autoConfirmar: false } }; }
 function modeloBittencourtt() { return { ...modeloPadrao('Bittencourtt Barbershop'), instagram: 'bittencourtt_barbershop', logo: 'img/logo.png', barbeiros: [{ nome: 'Hugo Bittencourtt', comissao: 0, dono: true }, { nome: 'Cassio Bittencourtt', comissao: 50 }], atendente: 'Breno Borges', servicos: [['Corte', 30, 30], ['Barba', 20, 30], ['Corte + Barba', 45, 60], ['Platinado', 90, 90], ['Sobrancelha', 10, 15], ['Pigmentação', 20, 30], ['Corte infantil', 25, 30]].map(([nome, preco, duracao]) => ({ nome, preco, duracao })) }; }
 let CF = null; // configuração em edição
+// clientes de barbearia que ainda não têm sistema nem link aguardando
+const semLink = () => S.clientes.filter(c => c.status === 'ativo' && /barb/i.test((c.sistema || '') + ' ' + (c.empresa || '')) && !(S.bars || []).some(b => b.id === c.bid) && !(S.convites || []).some(v => v.cliente === c.id && stConv(v).k === 'vence'));
 ACT.novoLink = el => {
   const cli = el?.dataset?.cli ? S.clientes.find(c => c.id === el.dataset.cli) : null, conv = el?.dataset?.conv ? (S.convites || []).find(c => c.id === el.dataset.conv) : null;
   CF = conv ? { convId: conv.id, email: conv.email || '', cliente: conv.cliente || '', empresa: conv.empresa, whatsapp: conv.whatsapp || '', cidade: conv.cidade || '', bid: conv.bid, dias: Math.max(1, diasEntre(hoje(), conv.validoAte || hoje()) || 7), m: JSON.parse(JSON.stringify(conv.modelo || modeloPadrao(conv.empresa))) }
     : { email: cli?.email || '', cliente: cli?.id || '', empresa: cli?.empresa || '', whatsapp: cli?.whatsapp || '', cidade: cli?.cidade || 'Pilão Arcado - BA', bid: cli?.bid || slugB(cli?.empresa || ''), dias: 7, m: { ...modeloPadrao(cli?.empresa), logo: logoCli(cli)?.startsWith('data:') ? logoCli(cli) : '' } };
+  if (cli && !conv && /bittencourt/i.test(cli.empresa || '')) { const lg = CF.m.logo; CF.m = { ...modeloBittencourtt(), nome: cli.empresa, logo: lg || 'img/logo.png' }; }
   pintaConf();
 };
 ACT.editarLink = el => ACT.novoLink({ dataset: { conv: el.dataset.id } });
 function pintaConf() {
   const m = CF.m, inp = (k, v, ph = '', t = 'text', ex = '') => `<input data-in="cf" data-k="${k}" type="${t}" value="${esc(v ?? '')}" placeholder="${esc(ph)}" ${ex}>`;
-  const sc = $('#sheet .sh')?.scrollTop || 0;
-  sheet(`${shTop(CF.convId ? 'Editar a configuração' : 'Configurar o sistema do cliente', 'Tudo que você preencher aqui já vem pronto quando o dono entrar pelo link')}
+  const sc = $('#sheet .sh')?.scrollTop || 0, jaAberto = !$('#sheet').hidden && $('#sheet').classList.contains('cf');
+  (jaAberto ? h => { $('#sheet .sh').innerHTML = h; } : h => sheet(h, 'larga cf'))(`${shTop(CF.convId ? 'Editar a configuração' : 'Configurar o sistema do cliente', 'Tudo que você preencher aqui já vem pronto quando o dono entrar pelo link')}
     <div class="cf-prev"><div class="cf-logo">${m.logo ? `<img src="${m.logo.startsWith('data:') ? m.logo : '../barbearia/' + esc(m.logo)}" alt="">` : `<i style="--c:${corDe(m.nome || 'x')}">${esc(iniciais(m.nome || '?'))}</i>`}</div><div><b>${esc(m.nome || 'Nome da barbearia')}</b><small>${esc(CF.cidade || '')}${m.instagram ? ' · @' + esc(m.instagram) : ''}</small><span class="mut">${m.barbeiros.filter(b => b.nome).length} barbeiro(s) · ${m.servicos.length} serviços${m.atendente ? ' · atendente ' + esc(m.atendente.split(' ')[0]) : ''}</span></div>
       <div class="cf-mod"><small>Começar de</small><button class="btn sm" data-act="cfModelo" data-m="padrao">Modelo padrão</button><button class="btn sm" data-act="cfModelo" data-m="bitt">Igual à Bittencourtt</button></div></div>
     <div class="form">
@@ -521,7 +524,7 @@ function pintaConf() {
       <h4>5 · Link</h4>
       <div class="row2"><label><span>Código do sistema</span>${inp('bid', CF.bid, 'barbearia-do-ze')}</label><label><span>Link vale por (dias)</span>${inp('dias', CF.dias, '7', 'number', 'min="1" max="60"')}</label></div>
     </div>
-    <div class="sh-foot"><button class="btn ghost" data-act="fechar">Cancelar</button><button class="btn pri" data-act="criarLink">${I.check}${CF.convId ? 'Salvar configuração' : 'Gerar link pronto'}</button></div>`, 'larga cf');
+    <div class="sh-foot"><button class="btn ghost" data-act="fechar">Cancelar</button><button class="btn pri" data-act="criarLink">${I.check}${CF.convId ? 'Salvar configuração' : 'Gerar link pronto'}</button></div>`);
   const sh = $('#sheet .sh'); if (sh) sh.scrollTop = sc;
 }
 const setCF = (k, v) => { if (k.startsWith('m.')) CF.m[k.slice(2)] = v; else CF[k] = v; };

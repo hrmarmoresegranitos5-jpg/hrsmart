@@ -17,9 +17,30 @@ service cloud.firestore {
         (em == meuEmail() && request.resource.data.papel == 'dono'
           && !exists(/databases/$(database)/documents/barbearias/$(request.resource.data.bid))
           && existsAfter(/databases/$(database)/documents/barbearias/$(request.resource.data.bid)))
-        || dono(request.resource.data.bid));
+        || dono(request.resource.data.bid)
+        || (em == meuEmail() && entradaOk(request.resource.data)));
       allow update: if dono(resource.data.bid) && dono(request.resource.data.bid) && em != meuEmail();
       allow delete: if dono(resource.data.bid) && em != meuEmail();
+    }
+
+    // Link de acesso da equipe (gerado pelo dono, vale alguns minutos e uma vez só)
+    function entradaPath(c) { return /databases/$(database)/documents/entradas/$(c); }
+    function entradaOk(d) {
+      let e = get(entradaPath(d.entrada)).data;
+      return d.entrada is string && e.bid == d.bid && e.papel == d.papel && e.papel in ['barbeiro', 'atendente']
+        && d.get('barbeiroId', '') == e.get('barbeiroId', '')
+        && e.get('usadoPor', null) == null && request.time.toMillis() < e.expiraMs
+        && getAfter(entradaPath(d.entrada)).data.usadoPor == meuEmail();
+    }
+    match /entradas/{c} {
+      allow get: if logado();
+      allow list: if dono(resource.data.bid);
+      allow create: if dono(request.resource.data.bid) && request.resource.data.papel in ['barbeiro', 'atendente']
+        && request.resource.data.expiraMs <= request.time.toMillis() + 30 * 60 * 1000;
+      allow delete: if dono(resource.data.bid);
+      allow update: if logado() && resource.data.get('usadoPor', null) == null && request.time.toMillis() < resource.data.expiraMs
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usadoPor', 'usadoEm'])
+        && request.resource.data.usadoPor == meuEmail();
     }
 
     match /barbearias/{bid} {

@@ -1,9 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=38';
+import { DB, CONFIGURADO } from './db.js?v=39';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=38';
+} from './core.js?v=39';
+import { qrSvg } from './qr.js?v=39';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -61,6 +62,7 @@ const atendente = () => S.acesso?.papel === 'atendente' || travado();
 const nomeAtend = () => S.acessos?.find?.(a => a.papel === 'atendente')?.nome || S.bar?.atendente || 'o atendente';
 const atendCurto = () => curto(nomeAtend()).split(' ')[0];
 const podeCaixa = () => dono() || atendente();
+const ehBarbeiro = () => S.acesso?.papel === 'barbeiro' && !!S.acesso?.barbeiroId;
 const meuBarbeiro = () => travado() ? null : S.acesso?.barbeiroId;
 const barb = id => S.barbeiros.find(b => b.id === id) || { nome: '—', cor: '#777', comissao: 0 };
 const ativosB = () => S.barbeiros.filter(b => b.ativo !== false).sort((a, b) => (a.ordem || 99) - (b.ordem || 99) || a.nome.localeCompare(b.nome));
@@ -97,7 +99,9 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=38'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=39'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
+    if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -118,11 +122,60 @@ function telaLogin() {
       <svg ${DB.modo === 'demo' ? 'hidden ' : ''}viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
       ${DB.modo === 'demo' ? 'Entrar e testar o sistema' : 'Entrar com Google'}
     </button>
+    ${DB.modo === 'firebase' ? blocoCodigo() : ''}
     ${DB.modo === 'firebase' && !instalado() ? `<button class="btn ghost full" data-act="instalar">${ICO.down}Instalar no computador</button>` : ''}
     ${DB.modo === 'firebase' ? '<a class="btn ghost full" href="index.html?demo">Ver demonstração com clientes de exemplo</a>' : ''}
     ${DB.modo === 'demo' ? '<p class="aviso-demo">Versão de teste com dados de exemplo no horário de agora. Pode mexer à vontade: ao atualizar a página, tudo recomeça.</p><a class="btn ghost full" href="agendar.html?b=bittencourtt">Ver a página onde o cliente agenda</a>' : ''}
   </div>`;
 }
+
+const ACT = {}, IN = {};
+// ======================================================= ENTRADA DA EQUIPE
+// O dono gera um link (ou código) que vale 15 minutos e uma vez só. Quem abre entra com o próprio Gmail
+// e já fica como barbeiro (ou no balcão), sem o dono precisar digitar Gmail de ninguém.
+const entradaCod = () => SS.get('bb_entrada');
+(() => { try { const c = new URLSearchParams(location.search).get('entrar'); if (c) { SS.set('bb_entrada', c.trim().toUpperCase()); history.replaceState(null, '', location.pathname + location.search.replace(/[?&]entrar=[^&]*/, '').replace(/^&/, '?')); } } catch {} })();
+const minRest = e => Math.max(0, Math.ceil((e.expiraMs - Date.now()) / 60e3));
+const blocoCodigo = () => `<details class="cod-in"><summary>${ICO.lock}Tenho um código de acesso</summary><div class="cod-row"><input id="codIn" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: K7M2QX"><button class="btn primary" data-act="usarCodigo">Entrar</button></div><small class="muted">O dono gera o código em Ajustes → Barbeiros e acessos.</small></details>`;
+ACT.usarCodigo = () => { const c = ($('#codIn')?.value || '').replace(/\s/g, '').toUpperCase(); if (c.length < 5) return toast('Digite o código que o dono mandou', 'erro'); SS.set('bb_entrada', c); if (DB.user) location.reload(); else ACT.login(); };
+async function telaEntrada(ac) {
+  const cod = entradaCod(), e = await DB.get('/entradas', cod).catch(() => null);
+  if (ac) { // já faz parte de uma barbearia
+    SS.set('bb_entrada', null);
+    if (e && ac.bid === e.bid && e.papel === 'atendente' && ac.papel === 'dono') { try { LS.setItem('bb_balcao', '1'); } catch {} setTimeout(() => toast('Este aparelho virou o balcão da barbearia', 'ok'), 1500); }
+    return false;
+  }
+  $('#boot').hidden = true; $('#app').hidden = true;
+  const l = $('#login'); l.hidden = false;
+  const ok = e && !e.usadoPor && Date.now() < e.expiraMs;
+  if (!ok) {
+    SS.set('bb_entrada', null);
+    l.innerHTML = `<div class="login-card left"><h2>${e?.usadoPor ? 'Esse código já foi usado' : e ? 'Esse código venceu' : 'Código não encontrado'}</h2>
+      <p class="muted">${e ? 'O link vale só 15 minutos e uma vez. Peça pro dono gerar outro em Ajustes → Barbeiros e acessos.' : 'Confira as letras e tente de novo, ou peça um código novo pro dono.'}</p>
+      ${blocoCodigo()}<button class="btn ghost full" data-act="logout">Usar outro Gmail</button></div>`;
+    $('.cod-in')?.setAttribute('open', '');
+    return true;
+  }
+  const bal = e.papel === 'atendente';
+  l.innerHTML = `<div class="login-card">
+    ${e.logo ? `<img class="login-logo" src="${esc(e.logo)}" alt="">` : `<div class="login-mark">${ICO.scissor}</div>`}
+    <span class="tag-conv">${ICO.check}Convite da ${esc(e.barbearia || 'barbearia')}</span>
+    <h2>${bal ? 'Balcão da barbearia' : `Oi, ${esc(prim(e.nome))}!`}</h2>
+    <p class="muted">${bal ? 'Este aparelho vai cuidar do balcão: fila, agenda, clientes e caixa.' : 'Você vai entrar como <b>barbeiro</b>: vê sua fila, sua agenda e quanto tem de comissão a receber.'}<br>Gmail: <b>${esc(DB.user.email)}</b></p>
+    <button class="btn primary full" data-act="aceitarEntrada">${ICO.check}Entrar na ${esc(e.barbearia || 'barbearia')}</button>
+    <button class="btn ghost full" data-act="logout">Usar outro Gmail</button>
+    <small class="muted">Este convite vale por mais ${minRest(e)} min</small></div>`;
+  S._entrada = { id: cod, ...e };
+  return true;
+}
+ACT.aceitarEntrada = async el => {
+  const e = S._entrada; if (!e) return; el.disabled = true;
+  const ac = { bid: e.bid, papel: e.papel, nome: e.papel === 'barbeiro' ? e.nome : (DB.user.nome || e.nome), entrada: e.id, ...(e.barbeiroId ? { barbeiroId: e.barbeiroId } : {}) };
+  try {
+    await DB.batch([{ op: 'set', col: '/acessos', id: DB.user.email, data: ac }, { op: 'set', col: '/entradas', id: e.id, data: { usadoPor: DB.user.email, usadoEm: new Date().toISOString() }, merge: true }]);
+    SS.set('bb_entrada', null); location.reload();
+  } catch (err) { console.error(err); el.disabled = false; toast('Não deu pra entrar: o código pode ter vencido. Peça outro pro dono.', 'erro'); }
+};
 
 // Lê o link de acesso (?convite=CODIGO) gerado no painel da HR Smart e guarda até o login terminar
 const CONVITE = (() => { try { const c = new URLSearchParams(location.search).get('convite'); if (c) SS.set('bb_convite', c); return c || SS.get('bb_convite'); } catch { return null; } })();
@@ -138,7 +191,8 @@ async function telaCriar() {
       <h2>Olá, ${esc((DB.user.nome || '').split(' ')[0])}!</h2>
       <p class="muted">O Gmail <b>${esc(DB.user.email)}</b> ainda não faz parte de nenhuma barbearia.</p>
       <div class="aviso-acesso"><b>${outroGmail ? `Este link é do Gmail ${esc(cv.email)}` : cv?.usado ? 'Este link de acesso já foi usado' : cv ? 'Este link de acesso venceu ou foi cancelado' : 'Pra criar uma barbearia nova, precisa do link de acesso'}</b>
-      <span>${outroGmail ? 'Toque em “Usar outro Gmail” e entre com o Gmail certo. ' : ''}Se você é barbeiro ou atendente, peça pro dono te cadastrar com esse Gmail em Ajustes → Barbeiros e acessos. Se é dono e quer o sistema, fale com a HR Smart.</span></div>
+      <span>${outroGmail ? 'Toque em “Usar outro Gmail” e entre com o Gmail certo. ' : ''}Se você é barbeiro ou vai usar o balcão, peça pro dono o <b>código de acesso</b> (vale 15 min) e digite abaixo. Se é dono e quer o sistema, fale com a HR Smart.</span></div>
+      ${blocoCodigo()}
       ${cv?.contato || HR_ZAP ? `<a class="btn primary full" target="_blank" rel="noopener" href="${waLink(cv?.contato || HR_ZAP, 'Oi! Quero o sistema da barbearia da HR Smart.')}">${ICO.wa}Falar com a HR Smart</a>` : ''}
       <button class="btn ghost full" data-act="logout">Usar outro Gmail</button>
     </div>`;
@@ -159,7 +213,6 @@ async function telaCriar() {
 }
 
 const HR_ZAP = ''; // WhatsApp da HR Smart (vem do link de acesso ou da mensalidade)
-const ACT = {}, IN = {};
 ACT.login = async () => { try { await DB.login(); } catch (e) { console.error(e); toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
 ACT.logout = () => DB.logout();
 ACT.criarBar = async el => {
@@ -196,8 +249,8 @@ ACT.criarBar = async el => {
 // ======================================================= APP
 function iniciarApp() {
   $('#boot').hidden = true; $('#login').hidden = true; $('#app').hidden = false;
-  S.view = atendente() || largo() ? 'balcao' : 'agenda';
-  { const ir = new URLSearchParams(location.search).get('ir'); if (['balcao', 'agenda', 'caixa', 'clientes', 'zap'].includes(ir)) S.view = ir; }
+  S.view = ehBarbeiro() ? 'meu' : atendente() || largo() ? 'balcao' : 'agenda';
+  { const ir = new URLSearchParams(location.search).get('ir'); if (['balcao', 'agenda', 'caixa', 'clientes', 'zap', ...(ehBarbeiro() ? ['meu'] : [])].includes(ir)) S.view = ir; }
   unsubs.bar = DB.listenBar(b => { if (!b) return; S.bar = b; pronto('bar'); });
   carregarLicenca(); setInterval(carregarLicenca, 30 * 60e3);
   const L = (col, key, f) => { unsubs[key] = DB.listen(col, arr => { S[key] = arr; pronto(key); }, f); };
@@ -206,7 +259,7 @@ function iniciarApp() {
   unsubs.conversas = DB.listen('conversas', arr => { const antes = S.conversas; S.conversas = arr; avisarZap(antes, arr); if (S.prontos.has('bar')) atualizaZap(); });
   garantirJanela(S.dia);
   window.addEventListener('resize', debounce(() => S.view === 'agenda' && render(), 200));
-  setInterval(() => { if (((S.view === 'agenda' && S.dia === hoje()) || S.view === 'balcao') && !sheetAberto()) render(); }, 30000);
+  setInterval(() => { if (((S.view === 'agenda' && S.dia === hoje()) || S.view === 'balcao' || S.view === 'meu') && !sheetAberto()) render(); }, 30000);
 }
 const NECESSARIOS = ['bar', 'barbeiros', 'servicos', 'clientes', 'produtos', 'ags', 'vendas', 'despesas', 'fila', 'ausencias'];
 function pronto(k) { S.prontos.add(k); if (NECESSARIOS.every(x => S.prontos.has(x))) render(); }
@@ -222,7 +275,7 @@ function garantirJanela(d) {
   if (S.acesso?.papel === 'dono') unsubs.despesas = DB.listen('despesas', arr => { S.despesas = arr; pronto('despesas'); }, f);
   else pronto('despesas'); // só o administrador vê despesas
   unsubs.fila = DB.listen('fila', arr => { dispararAvisos('fl', arr); S.fila = arr; pronto('fila'); }, f);
-  unsubs.ausencias = DB.listen('ausencias', arr => { S.ausencias = arr; pronto('ausencias'); }, f);
+  unsubs.ausencias = DB.listen('ausencias', arr => { avisarPedidos(S._ausVistas ? S.ausencias : null, arr); S._ausVistas = 1; S.ausencias = arr; pronto('ausencias'); }, f);
 }
 
 function avisarOnline(arr) {
@@ -242,7 +295,8 @@ function avisarOnline(arr) {
 }
 
 const VIEWS = () => [
-  { id: 'balcao', nome: 'Balcão', ico: ICO.store },
+  ...(ehBarbeiro() ? [{ id: 'meu', nome: 'Início', ico: ICO.scissor }] : []),
+  { id: 'balcao', nome: ehBarbeiro() ? 'Fila' : 'Balcão', ico: ICO.store },
   { id: 'agenda', nome: 'Agenda', ico: ICO.agenda },
   ...(podeCaixa() ? [{ id: 'caixa', nome: 'Caixa', ico: ICO.caixa }] : []),
   { id: 'clientes', nome: 'Clientes', ico: ICO.clientes },
@@ -254,6 +308,7 @@ const VIEWS = () => [
 function render() {
   garantirParceiro();
   if (!S.bar) return;
+  if (dono() && !S.bar.donoNome && DB.user?.nome && !S._donoNomeOk) { S._donoNomeOk = 1; DB.saveBar({ donoNome: DB.user.nome }).catch(() => {}); }
   document.title = S.bar.nome;
   const vs = VIEWS();
   const nz = convPendentes().length;
@@ -267,9 +322,9 @@ function render() {
   const nomeU = travado() ? nomeAtend() : DB.user.nome, fotoU = travado() ? '' : DB.user.foto;
   $('#sideUser').innerHTML = `<div class="su-l"><div class="avatar">${fotoU ? `<img src="${esc(fotoU)}" alt="">` : iniciais(nomeU)}</div><div class="su-t"><b>${esc(nomeU)}</b><small>${dono() ? 'Administrador' : atendente() ? 'Atendente' : 'Barbeiro'}</small></div></div>
     ${ehBalcao() ? (travado() ? `<button class="su-adm" data-act="entrarAdmin">${ICO.lock}Entrar como administrador</button>` : `<button class="su-adm sair" data-act="sairAdmin">${ICO.lock}Voltar pro ${esc(prim(nomeAtend()))}</button>`) : ''}`;
-  const fn = { balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, clientes: vClientes, relatorios: vRel, mais: vMais, zap: vZap }[S.view] || vAgenda;
+  const fn = { meu: vMeu, balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, clientes: vClientes, relatorios: vRel, mais: vMais, zap: vZap }[S.view] || vAgenda;
   const scrollY = $('#view').scrollTop;
-  $('#view').innerHTML = fn();
+  $('#view').innerHTML = (['balcao', 'agenda', 'caixa'].includes(S.view) ? bannerPedidos() : '') + fn();
   $('#fab').hidden = !['agenda', 'clientes', 'balcao'].includes(S.view);
   if (S.view === 'agenda') posAgenda(); else $('#view').scrollTop = scrollY;
   if (S.view === 'relatorios') carregarRel();
@@ -1357,8 +1412,33 @@ ACT.cfgBarb = () => {
   sheet(`${sh('Barbeiros e acessos', 'Cada barbeiro entra com o próprio Gmail e vê a agenda dele')}<div class="lst">${lst.map(b => { const ac = S.acessos.find(x => x.barbeiroId === b.id); return `<button class="lst-i ${b.ativo === false ? 'off' : ''}" data-act="editBarb" data-id="${b.id}"><i class="dot lg" style="--c:${b.cor}"></i><span><b>${esc(b.nome)}</b><small>${ac ? esc(ac.id) + (ac.papel === 'dono' ? ' · administrador' : '') : 'sem acesso ao app'}</small></span><b>${b.comissao || 0}%</b></button>`; }).join('')}</div>
     <h3 class="sec">Atendentes</h3>
     <div class="lst">${S.acessos.filter(x => x.papel === 'atendente').map(x => `<div class="lst-i"><span><b>${esc(x.nome || x.id)}</b><small>${esc(x.id)} · balcão, agenda, clientes e caixa</small></span><button class="ib red" data-act="delAtend" data-id="${esc(x.id)}" aria-label="Remover">${ICO.trash}</button></div>`).join('') || '<p class="muted pad">Nenhum atendente. Ele entra com o Gmail e cuida do balcão, sem ver relatórios e ajustes.</p>'}</div>
+    <h3 class="sec">Link de acesso · vale 15 minutos</h3>
+    <p class="muted pad">Gere e mande pro barbeiro. Ele abre no celular, entra com o Gmail dele e pronto: você não precisa digitar o Gmail de ninguém.</p>
+    <div class="ent-gera">${ativosB().filter(b => S.acessos.find(x => x.barbeiroId === b.id)?.id !== DB.user.email).map(b => `<button class="btn" data-act="gerarEntrada" data-p="barbeiro" data-b="${b.id}"><i class="dot" style="--c:${b.cor}"></i>${esc(curto(b.nome))}</button>`).join('')}<button class="btn" data-act="gerarEntrada" data-p="atendente">${ICO.store}Notebook do balcão</button></div>
     <div class="sheet-foot"><button class="btn" data-act="novoAtend">${ICO.plus}Atendente</button><button class="btn primary" data-act="editBarb">${ICO.plus}Novo barbeiro</button></div>`);
 };
+const COD_LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const novoCodigo = () => { const r = crypto.getRandomValues(new Uint32Array(6)); return [...r].map(n => COD_LETRAS[n % COD_LETRAS.length]).join(''); };
+const linkEntrada = c => location.origin + location.pathname.replace(/index\.html$/, '') + '?entrar=' + c;
+ACT.gerarEntrada = async el => {
+  const papel = el.dataset.p, bid = el.dataset.b, b = bid ? barb(bid) : null, cod = novoCodigo();
+  const e = { bid: DB.bid, papel, nome: b ? b.nome : (S.bar.atendente || 'Balcão'), barbearia: S.bar.nome, logo: /^https?:|^data:/.test(S.bar.logo || '') && (S.bar.logo || '').length < 300000 ? S.bar.logo : '', expiraMs: Date.now() + 15 * 60e3, criadoPor: DB.user.email, criadoEm: new Date().toISOString(), ...(bid ? { barbeiroId: bid } : {}) };
+  el.disabled = true;
+  try { await DB.set('/entradas', cod, e, false); } catch (err) { console.error(err); el.disabled = false; return toast('Não deu pra gerar o link agora', 'erro'); }
+  const url = linkEntrada(cod), msg = b ? `Oi, ${prim(b.nome)}! Seu acesso ao sistema da ${S.bar.nome} 💈\n\nAbra no seu celular e entre com o seu Gmail (vale 15 minutos):\n${url}\n\nOu digite o código: ${cod}` : `Acesso do balcão da ${S.bar.nome}\n\nAbra no notebook (vale 15 minutos):\n${url}\n\nOu, no programa, toque em "Tenho um código de acesso" e digite: ${cod}`;
+  S._entMsg = msg; S._entUrl = url;
+  sheet(`${sh(b ? `Acesso do ${esc(prim(b.nome))}` : 'Acesso do notebook do balcão', b ? 'Ele abre no celular dele e entra com o Gmail dele' : 'Abra no notebook e entre com o Gmail da barbearia ou do atendente')}
+    <div class="ent">
+      <div class="ent-qr">${qrSvg(url, { margem: 2 })}</div>
+      <div class="ent-cod"><small>Código</small><b>${cod.slice(0, 3)} ${cod.slice(3)}</b><span id="entCont" class="ent-t" data-exp="${e.expiraMs}"></span></div>
+      <ol class="passos-inst">${b ? `<li>Mande o link no WhatsApp do ${esc(prim(b.nome))} (ou peça pra ele apontar a câmera do celular pro QR)</li><li>Ele toca em <b>Entrar com Google</b> com o Gmail dele</li><li>Pronto: ele vê a fila dele, a comissão e pode pedir pra sair. Depois é só instalar o app no celular dele</li>` : `<li>No notebook, abra o sistema (ou o programa da barbearia)</li><li>Toque em <b>Tenho um código de acesso</b> e digite o código</li><li>Entre com o Gmail. Se for o seu, o notebook vira o balcão e pede sua senha pra ver relatórios</li>`}</ol>
+    </div>
+    <div class="sheet-foot"><button class="btn" data-act="copiarEntrada">${ICO.copy}Copiar link</button><a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">${ICO.wa}Mandar no WhatsApp</a></div>`);
+  clearInterval(S._entTimer);
+  const tic = () => { const c = $('#entCont'); if (!c) return clearInterval(S._entTimer); const r = +c.dataset.exp - Date.now(); c.textContent = r > 0 ? `vale por mais ${Math.floor(r / 60e3)}:${pad(Math.floor(r / 1e3) % 60)}` : 'venceu · gere outro'; c.classList.toggle('neg', r <= 0); };
+  tic(); S._entTimer = setInterval(tic, 1000);
+};
+ACT.copiarEntrada = async () => { try { await navigator.clipboard.writeText(S._entMsg); toast('Copiado: é só colar no WhatsApp', 'ok'); } catch { prompt('Copie o link:', S._entUrl); } };
 ACT.novoAtend = () => { fecharSheet(); sheet(`${sh('Novo atendente', 'Cuida do balcão: fila, agenda, clientes e cobrança')}<div class="frm">
   <label class="fld"><span>Nome</span><input id="atN"></label>
   <label class="fld"><span>Gmail para entrar</span><input id="atM" type="email" placeholder="atendente@gmail.com"></label></div>
@@ -1769,6 +1849,42 @@ function planoBalcao() {
   return P;
 }
 
+// ======================================================= INÍCIO DO BARBEIRO (celular dele)
+function vMeu() {
+  const me = meuBarbeiro(), b = barb(me), H = hoje(), mes = H.slice(0, 7), agora = agoraMin();
+  const conc = S.ags.filter(a => a.barbeiroId === me && a.status === 'concluido' && a.pagamento);
+  const cHoje = conc.filter(a => a.data === H), cMes = conc.filter(a => a.data.slice(0, 7) === mes);
+  const soma = arr => arr.reduce((t, a) => t + (+a.pagamento.comissao || 0), 0);
+  const fixo = b.comissao === 0 || b.comissao == null;
+  const P = planoBalcao(), pb = P.barb[me] || { blocos: [] };
+  const atual = pb.atual;
+  const prox = pb.blocos.filter(x => x.tipo !== 'aus' && x.fim > agora);
+  const filaGeral = P.fila.filter(x => !x.f.barbeiroId || x.f.barbeiroId === 'qualquer').filter(x => x.barbeiroId !== me);
+  const meus = S.ausencias.filter(x => x.barbeiroId === me && x.data === H && !x.cancelada).sort((a, c) => (c.criadoEm || '').localeCompare(a.criadoEm || ''));
+  const pend = meus.find(x => x.pedido && x.status === 'pendente');
+  const fora = meus.find(x => (!x.pedido || x.status === 'aprovado') && toMin(x.ini) <= agora && agora < toMin(x.fim));
+  const liberado = meus.find(x => x.pedido && x.status === 'aprovado' && toMin(x.fim) > agora);
+  const negado = meus.find(x => x.pedido && x.status === 'negado');
+  const nomeF = x => x.tipo === 'ag' ? x.ref.clienteNome : x.ref.nome;
+  const servF = x => (x.ref.servicos || []).map(s => s.nome).join(' + ') || 'Corte';
+  const linha = x => `<div class="meu-l"><b class="meu-h">${toHM(Math.max(x.ini, agora))}</b><span><b>${esc(nomeF(x))}</b><small>${esc(servF(x))} · ${x.tipo === 'ag' ? (x.ref.chegouEm ? 'agendado · já chegou' : `agendado ${x.ref.hora}`) : x.ref.barbeiroId === me ? 'chegou e escolheu você' : 'chegou · qualquer barbeiro'}</small></span>${x.ini <= agora + 2 ? '<i class="tag ok">próximo</i>' : `<small class="muted">em ${x.ini - agora >= 60 ? `${Math.floor((x.ini - agora) / 60)}h${pad((x.ini - agora) % 60)}` : `${x.ini - agora} min`}</small>`}</div>`;
+  const saida = fora ? `<div class="meu-sai on">${ICO.clock}<span><b>Você está fora até ${fora.fim}</b><small>${esc(fora.motivo || 'Saída')}</small></span><button class="btn sm" data-act="voltou" data-id="${fora.id}">Já voltei</button></div>`
+    : pend ? `<div class="meu-sai esp">${ICO.clock}<span><b>Pedido enviado: ${pend.ini} às ${pend.fim}</b><small>Esperando ${esc(donoP())} liberar · ${esc(pend.motivo)}</small></span><button class="btn sm ghost" data-act="cancelarAus" data-id="${pend.id}">Cancelar</button></div>`
+    : liberado ? `<div class="meu-sai ok">${ICO.check}<span><b>Liberado: ${liberado.ini} às ${liberado.fim}</b><small>${esc(liberado.motivo)}</small></span></div>`
+    : `${negado ? `<p class="muted meu-neg">${esc(donoP())} não liberou a saída das ${negado.ini}.</p>` : ''}<button class="btn full meu-pede" data-act="novaAus" data-b="${me}" data-ped="1">${ICO.out}Pedir pra sair</button>`;
+  return `${topo(`Olá, ${esc(prim(b.nome))}`, dataBonita(H))}
+  <div class="meu">
+    <div class="meu-k">
+      <div class="card meu-c big"><small>${fixo ? 'Cortes no mês' : `Comissão a receber · ${MES_LONGO[+mes.slice(5) - 1]}`}</small><b>${fixo ? cMes.length : brl(soma(cMes))}</b><span>${cMes.length} corte${cMes.length === 1 ? '' : 's'} no mês${fixo ? '' : ` · ${b.comissao}% do serviço`}</span></div>
+      <div class="card meu-c"><small>Hoje</small><b>${fixo ? cHoje.length : brl(soma(cHoje))}</b><span>${cHoje.length} corte${cHoje.length === 1 ? '' : 's'}</span></div>
+    </div>
+    <div class="card"><h3>${ICO.scissor} Na sua cadeira</h3>${atual ? `<div class="meu-l"><b class="meu-h">agora</b><span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + ') || 'Corte')}${pb.termina ? ` · termina ~${toHM(pb.termina)}` : ''}</small></span></div>` : '<p class="muted">Ninguém cortando com você agora.</p>'}</div>
+    <div class="card"><h3>${ICO.users} Sua fila <span class="muted">· ${prox.length}</span></h3>${prox.length ? prox.map(linha).join('') : '<p class="muted">Ninguém esperando por você. 😎</p>'}
+      ${filaGeral.length ? `<p class="muted meu-ger">Na fila geral (o balcão escolhe o barbeiro): ${filaGeral.map(x => esc(prim(x.f.nome))).join(', ')}</p>` : ''}</div>
+    <div class="card"><h3>${ICO.out} Sair do salão</h3>${saida}</div>
+  </div>`;
+}
+
 function vBalcao() {
   const H = hoje(), P = planoBalcao(), agora = P.agora;
   const espera = m => m <= 0 ? 'agora' : m < 60 ? `em ${m} min` : `em ${Math.floor(m / 60)}h${pad(m % 60)}`;
@@ -1967,7 +2083,7 @@ ACT.chegouAg = async el => { await DB.set('agendamentos', el.dataset.id, { chego
 ACT.faltouBalcao = async el => { if (!await pergunta('Marcar que o cliente faltou?')) return; await mudarStatus(el.dataset.id, 'faltou'); };
 
 // ======================================================= PAUSAS / SAÍDAS DO BARBEIRO
-const ausDe = (bid, data) => S.ausencias.filter(x => x.barbeiroId === bid && x.data === data && !x.cancelada);
+const ausDe = (bid, data) => S.ausencias.filter(x => x.barbeiroId === bid && x.data === data && !x.cancelada && (!x.pedido || x.status === 'aprovado'));
 function celulasAus(x) {
   const iv = intervalo(S.bar), out = [];
   for (let m = Math.floor(toMin(x.ini) / iv) * iv; m < toMin(x.fim); m += iv) out.push(toHM(m));
@@ -1987,8 +2103,8 @@ ACT.novaAus = el => {
   const atual = S.ags.find(a => a.data === hoje() && a.barbeiroId === b.id && a.status === 'atendendo');
   const fimCorte = atual ? (atual.inicioReal ? minDeISO(atual.inicioReal) : toMin(atual.hora)) + (atual.duracao || 30) : 0;
   const ini = Math.ceil(Math.max(agoraMin(), fimCorte) / 5) * 5;
-  AU = { b: b.id, motivo: 'Almoço', ini: toHM(ini), fim: toHM(Math.min(ini + 60, fimDia)) };
-  sheet(`${sh(`Pausa de ${esc(curto(b.nome))}`, 'O sistema tira esse tempo da agenda, da fila e do link do Instagram')}
+  AU = { b: b.id, motivo: 'Almoço', ini: toHM(ini), fim: toHM(Math.min(ini + 60, fimDia)), ped: el.dataset.ped === '1' };
+  sheet(`${AU.ped ? sh('Pedir pra sair', `${esc(donoP())} recebe o pedido no celular e libera`) : sh(`Pausa de ${esc(curto(b.nome))}`, 'O sistema tira esse tempo da agenda, da fila e do link do Instagram')}
     <div class="frm">
       <div class="fld"><span>Motivo</span><div class="chips wrap" id="auM"></div></div>
       <div class="fld2"><label class="fld"><span>Sai às</span><input type="time" id="auI" data-in="auHora" value="${AU.ini}"></label>
@@ -1996,7 +2112,7 @@ ACT.novaAus = el => {
       <div class="fld"><span>Atalhos</span><div class="chips wrap">${[['15 min', 15], ['30 min', 30], ['1 hora', 60], ['2 horas', 120], ['Até fechar', 0]].map(([n, m]) => `<button class="chip" data-act="auDur" data-m="${m}">${n}</button>`).join('')}</div></div>
       <div class="previsao" id="auPrev"></div>
     </div>
-    <div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarAus">${ICO.check}Salvar pausa</button></div>`);
+    <div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarAus">${ICO.check}${AU.ped ? `Mandar pedido ${esc(proDono())}` : 'Salvar pausa'}</button></div>`);
   pintaAus();
 };
 function pintaAus() {
@@ -2013,6 +2129,12 @@ ACT.salvarAus = async el => {
   if (toMin(AU.fim) <= toMin(AU.ini)) return toast('A volta tem que ser depois da saída', 'erro');
   el.disabled = true;
   const id = novoId(), H = hoje(), x = { data: H, barbeiroId: AU.b, ini: AU.ini, fim: AU.fim, motivo: AU.motivo, por: DB.user.email, criadoEm: agoraISO() };
+  if (AU.ped) {
+    await DB.set('ausencias', id, { ...x, pedido: true, status: 'pendente', slots: [] }, false); fecharSheet();
+    toast(`Pedido enviado ${proDono()}`, 'ok');
+    if (DB.modo === 'firebase') avApi('/avisar', { para: 'donos', tag: 'ped-' + id, url: './?ir=balcao', titulo: `🚪 ${prim(barb(AU.b).nome)} pediu pra sair`, texto: `${AU.motivo} · ${AU.ini} às ${AU.fim}. Toque pra liberar.` }).catch(e => console.warn('aviso', e.message));
+    return;
+  }
   const ocupadas = new Set(); S.ags.filter(a => a.data === H && a.barbeiroId === AU.b && OCUPA.includes(a.status)).forEach(a => celulas(S.bar, a.hora, a.duracao).forEach(c => ocupadas.add(c)));
   const slots = celulasAus(x).filter(c => !ocupadas.has(c)); // bloqueia o link do Instagram nesse horário
   const ops = [{ op: 'set', col: 'ausencias', id, data: { ...x, slots: slots.map(c => slotId(AU.b, H, c)) } }];
@@ -2035,6 +2157,37 @@ ACT.verAus = el => {
   const x = S.ausencias.find(a => a.id === el.dataset.id); if (!x) return;
   sheet(`${sh(`${esc(x.motivo || 'Pausa')} · ${esc(curto(barb(x.barbeiroId).nome))}`, `${dataBonita(x.data)} · ${x.ini} às ${x.fim}`)}
     <div class="acoes"><button class="btn" data-act="voltou" data-id="${x.id}">${ICO.check}Já voltou</button><button class="btn ghost red" data-act="cancelarAus" data-id="${x.id}">${ICO.trash}Cancelar pausa</button></div>`);
+};
+// Pedido de saída do barbeiro: só o dono libera
+const donoNome = () => S.bar?.donoNome || 'o dono';
+const donoP = () => S.bar?.donoNome ? prim(S.bar.donoNome) : 'o dono', proDono = () => S.bar?.donoNome ? 'pro ' + prim(S.bar.donoNome) : 'pro dono';
+const pedidosPend = () => S.ausencias.filter(x => x.pedido && x.status === 'pendente' && !x.cancelada && x.data === hoje());
+function bannerPedidos() {
+  if (!dono()) return '';
+  return pedidosPend().map(x => { const b = barb(x.barbeiroId); return `<div class="ped-b"><i class="dot lg" style="--c:${b.cor}"></i><span><b>${esc(curto(b.nome))} pediu pra sair</b><small>${esc(x.motivo || 'Saída')} · ${x.ini} às ${x.fim}</small></span><div class="ped-a"><button class="btn sm ghost" data-act="negarPed" data-id="${x.id}">Não</button><button class="btn sm primary" data-act="liberarPed" data-id="${x.id}">${ICO.check}Liberar</button></div></div>`; }).join('');
+}
+function avisarPedidos(antes, arr) {
+  if (!antes) return;
+  const velho = new Map(antes.map(x => [x.id, x.status]));
+  for (const x of arr) {
+    if (!x.pedido || velho.get(x.id) === x.status) continue;
+    if (x.status === 'pendente' && dono()) { toast(`${prim(barb(x.barbeiroId).nome)} pediu pra sair (${x.ini}–${x.fim})`, 'ok'); navigator.vibrate?.([120, 60, 120]); }
+    if (x.barbeiroId === meuBarbeiro() && !dono() && velho.has(x.id)) { if (x.status === 'aprovado') toast(`Liberado: pode sair ${x.ini}–${x.fim}`, 'ok'); if (x.status === 'negado') toast(`${donoP()} não liberou agora`, 'erro'); }
+  }
+}
+ACT.liberarPed = async el => {
+  const x = S.ausencias.find(a => a.id === el.dataset.id); if (!x) return; el.disabled = true;
+  const H = x.data, ocupadas = new Set(); S.ags.filter(a => a.data === H && a.barbeiroId === x.barbeiroId && OCUPA.includes(a.status)).forEach(a => celulas(S.bar, a.hora, a.duracao).forEach(c => ocupadas.add(c)));
+  const slots = celulasAus(x).filter(c => !ocupadas.has(c));
+  const ops = [{ op: 'set', col: 'ausencias', id: x.id, data: { status: 'aprovado', aprovadoPor: DB.user.email, aprovadoEm: agoraISO(), slots: slots.map(c => slotId(x.barbeiroId, H, c)) }, merge: true }];
+  slots.forEach(c => ops.push({ op: 'set', col: 'slots', id: slotId(x.barbeiroId, H, c), data: { data: H, hora: c, barbeiroId: x.barbeiroId, agId: 'pausa-' + x.id } }));
+  await DB.batch(ops); toast(`${prim(barb(x.barbeiroId).nome)} liberado ${x.ini}–${x.fim}`, 'ok');
+  if (DB.modo === 'firebase') avApi('/avisar', { para: x.barbeiroId, tag: 'ped-' + x.id, url: './?ir=meu', titulo: '✅ Pode sair', texto: `${prim(DB.user.nome || donoNome())} liberou: ${x.motivo.toLowerCase()} das ${x.ini} às ${x.fim}` }).catch(() => {});
+};
+ACT.negarPed = async el => {
+  const x = S.ausencias.find(a => a.id === el.dataset.id); if (!x) return;
+  await DB.set('ausencias', x.id, { status: 'negado', aprovadoPor: DB.user.email, aprovadoEm: agoraISO() }); toast('Pedido não liberado');
+  if (DB.modo === 'firebase') avApi('/avisar', { para: x.barbeiroId, tag: 'ped-' + x.id, url: './?ir=meu', titulo: '❌ Agora não dá', texto: `${prim(DB.user.nome || donoNome())} não liberou a saída das ${x.ini}. Fala com ele no salão.` }).catch(() => {});
 };
 ACT.cancelarAus = async el => { const x = S.ausencias.find(a => a.id === el.dataset.id); if (!x) return; await encerrarAus(x, null); fecharSheet(); toast('Pausa cancelada'); };
 ACT.passarAg = async el => {
@@ -2578,7 +2731,7 @@ function telaSuspensa() {
 }
 ACT.verLic = async () => {
   const l = S.lic; if (!l) return;
-  let qr = ''; if (l.pix) { try { const { qrSvg } = await import('../../painel/js/qr.js?v=38'); qr = qrSvg(l.pix); } catch {} }
+  let qr = ''; if (l.pix) { try { qr = qrSvg(l.pix); } catch {} }
   const [y, m] = (l.mes || hoje().slice(0, 7)).split('-').map(Number);
   sheet(`${sh('Mensalidade do sistema', `HR Smart · ${MES_LONGO[m - 1]} de ${y}`)}
     <div class="lic-f">

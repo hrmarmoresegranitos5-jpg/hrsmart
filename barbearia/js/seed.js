@@ -1,6 +1,6 @@
 // Dados de exemplo do modo demonstração (só roda quando o Firebase ainda não foi configurado)
-import { DB } from './db.js?v=38';
-import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=38';
+import { DB } from './db.js?v=39';
+import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=39';
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -8,7 +8,7 @@ export async function seedDemo() {
   const R = rng(2016), pick = a => a[Math.floor(R() * a.length)];
   const bid = 'bittencourtt';
   const bar = {
-    nome: 'Bittencourtt Barbershop', logo: 'img/logo.png', whatsapp: '5574991258919', cidade: 'Pilão Arcado - BA', endereco: '',
+    nome: 'Bittencourtt Barbershop', donoNome: 'Hugo Bittencourtt', logo: 'img/logo.png', whatsapp: '5574991258919', cidade: 'Pilão Arcado - BA', endereco: '',
     instagram: 'bittencourtt_barbershop', horarios: HORARIO_PADRAO, intervalo: 30,
     pausa: { ativo: false, ini: '12:00', fim: '13:00' }, folgas: [],
     fidelidade: { ativo: true, meta: 10 },
