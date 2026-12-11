@@ -38,8 +38,9 @@ function logoCli(cli) {
   if (!cli) return '';
   const b = cli.bid && (S.bars || []).find(x => x.id === cli.bid), cv = (S.convites || []).find(c => (cli.bid && c.bid === cli.bid) || c.cliente === cli.id);
   const l = b?.logo || cv?.modelo?.logo || cli.logo || (/bittencourt/i.test(cli.empresa || '') ? 'img/logo.png' : '');
-  return !l ? '' : l.startsWith('data:') || l.startsWith('http') ? l : '../barbearia/' + l;
+  return srcLogo(l);
 }
+const srcLogo = l => !l ? '' : /^(data:|https?:|blob:)/.test(l) ? l : '../barbearia/' + l.replace(/^\.?\//, '');
 const avCli = (cli, cls = '') => { const l = logoCli(cli); return l ? `<img class="av ${cls} logo" src="${esc(l)}" alt="">` : `<i class="av ${cls}" style="--c:${corDe(cli?.empresa)}">${esc(iniciais(cli?.empresa))}</i>`; };
 
 // ======================================================= DADOS
@@ -501,7 +502,7 @@ function vApps() {
     <div class="kpi"><small>Outros apps</small><b>${outros.length}</b><span>no computador do cliente</span></div></div>
   <section class="card"><h3>${I.cut} Sistema da barbearia · na nuvem</h3>
     ${bars.map(b => { const l = licDe(b.id), st = S.stats?.[b.id], cli = S.clientes.find(c => c.bid === b.id);
-      return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${b.logo ? `<img class="av lg" src="../barbearia/${esc(b.logo)}" alt="">` : `<i class="av lg" style="--c:${corDe(b.nome)}">${esc(iniciais(b.nome))}</i>`}
+      return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${b.logo ? `<img class="av lg" src="${esc(srcLogo(b.logo))}" alt="" ${/bittencourt/i.test(b.nome || '') ? ` onerror="this.onerror=null;this.src='../barbearia/img/logo.png'"` : ''}>` : `<i class="av lg" style="--c:${corDe(b.nome)}">${esc(iniciais(b.nome))}</i>`}
         <span><b>${esc(b.nome || b.id)}</b><small>${esc(b.cidade || '')}${b.criadoEm ? ` · desde ${dataCurta(b.criadoEm.slice(0, 10))}/${b.criadoEm.slice(2, 4)}` : ''} · código <code>${esc(b.id)}</code></small></span>
         ${l?.bloqueado ? '<i class="chip atrasada">Suspenso</i>' : '<i class="chip paga">No ar</i>'}</div>
         <div class="app-k"><span><small>Atendimentos (7 dias)</small><b>${st ? (st.erro ? '—' : st.semana) : '…'}</b></span><span><small>Pessoas com acesso</small><b>${st ? (st.erro ? '—' : st.equipe) : '…'}</b></span><span><small>Último uso</small><b>${st?.ult ? quandoUso(st.ult) : '—'}</b></span><span><small>Cliente / cobrança</small><b>${cli ? esc(cli.empresa) : '<span class="neg">sem vínculo</span>'}</b></span></div>
@@ -628,7 +629,7 @@ function pintaConf() {
   const m = CF.m, inp = (k, v, ph = '', t = 'text', ex = '') => `<input data-in="cf" data-k="${k}" type="${t}" value="${esc(v ?? '')}" placeholder="${esc(ph)}" ${ex}>`;
   const sc = $('#sheet .sh')?.scrollTop || 0, jaAberto = !$('#sheet').hidden && $('#sheet').classList.contains('cf');
   (jaAberto ? h => { $('#sheet .sh').innerHTML = h; } : h => sheet(h, 'larga cf'))(`${shTop(CF.convId ? 'Editar a configuração' : 'Configurar o sistema do cliente', 'Tudo que você preencher aqui já vem pronto quando o dono entrar pelo link')}
-    <div class="cf-prev"><div class="cf-logo">${m.logo ? `<img src="${m.logo.startsWith('data:') ? m.logo : '../barbearia/' + esc(m.logo)}" alt="">` : `<i style="--c:${corDe(m.nome || 'x')}">${esc(iniciais(m.nome || '?'))}</i>`}</div><div><b>${esc(m.nome || 'Nome da barbearia')}</b><small>${esc(CF.cidade || '')}${m.instagram ? ' · @' + esc(m.instagram) : ''}</small><span class="mut">${m.barbeiros.filter(b => b.nome).length} barbeiro(s) · ${m.servicos.length} serviços${m.atendente ? ' · atendente ' + esc(m.atendente.split(' ')[0]) : ''}</span></div>
+    <div class="cf-prev"><div class="cf-logo">${m.logo ? `<img src="${esc(srcLogo(m.logo))}" alt="">` : `<i style="--c:${corDe(m.nome || 'x')}">${esc(iniciais(m.nome || '?'))}</i>`}</div><div><b>${esc(m.nome || 'Nome da barbearia')}</b><small>${esc(CF.cidade || '')}${m.instagram ? ' · @' + esc(m.instagram) : ''}</small><span class="mut">${m.barbeiros.filter(b => b.nome).length} barbeiro(s) · ${m.servicos.length} serviços${m.atendente ? ' · atendente ' + esc(m.atendente.split(' ')[0]) : ''}</span></div>
       <div class="cf-mod"><small>Começar de</small><button class="btn sm" data-act="cfModelo" data-m="padrao">Modelo padrão</button><button class="btn sm" data-act="cfModelo" data-m="bitt">Igual à Bittencourtt</button></div></div>
     <div class="form">
       <h4>1 · Empresa</h4>
