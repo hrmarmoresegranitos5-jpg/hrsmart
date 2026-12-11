@@ -83,7 +83,18 @@ service cloud.firestore {
       match /ausencias/{id} { allow read, write: if membro(bid); }
       match /despesas/{id}  { allow read, write: if dono(bid); }
       // Retirada do dono (pró-labore): o dono ou o atendente lança; só o dono apaga ou corrige
-      match /retiradas/{id} { allow read, create: if membro(bid); allow update, delete: if dono(bid); }
+      // Retiradas: pró-labore do dono e vales (adiantamento) dos barbeiros.
+      // Dono e atendente lançam e veem tudo; o barbeiro só vê e pede os vales dele, e só cancela o próprio pedido
+      function papelAqui() { return get(acessoPath()).data.papel; }
+      function meuBarb() { return get(acessoPath()).data.get('barbeiroId', ''); }
+      match /retiradas/{id} {
+        allow read: if dono(bid) || (membro(bid) && papelAqui() == 'atendente') || (membro(bid) && resource.data.get('barbeiroId', '-') == meuBarb());
+        allow create: if dono(bid) || (membro(bid) && papelAqui() == 'atendente')
+          || (membro(bid) && request.resource.data.tipo == 'vale' && request.resource.data.status == 'pedido' && request.resource.data.barbeiroId == meuBarb());
+        allow update: if dono(bid) || (membro(bid) && resource.data.status == 'pedido' && resource.data.barbeiroId == meuBarb()
+          && request.resource.data.status == 'cancelado' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
+        allow delete: if dono(bid);
+      }
       match /folha/{id}     { allow read, write: if dono(bid); } // salários e comissões
       match /conversas/{id} { allow read, write: if membro(bid); } // WhatsApp (o servidor da assistente grava com a conta de serviço)
     }

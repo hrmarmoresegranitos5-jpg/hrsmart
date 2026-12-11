@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=41';
+import { DB, CONFIGURADO } from './db.js?v=42';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=41';
-import { qrSvg } from './qr.js?v=41';
+} from './core.js?v=42';
+import { qrSvg } from './qr.js?v=42';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -100,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=41'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=42'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -276,7 +276,9 @@ function garantirJanela(d) {
   if (S.acesso?.papel === 'dono') unsubs.despesas = DB.listen('despesas', arr => { S.despesas = arr; pronto('despesas'); }, f);
   else pronto('despesas'); // só o administrador vê despesas
   unsubs.fila = DB.listen('fila', arr => { dispararAvisos('fl', arr); S.fila = arr; pronto('fila'); }, f);
-  if (podeCaixaPapel()) unsubs.retiradas = DB.listen('retiradas', arr => { S.retiradas = arr; pronto('retiradas'); }, f); else pronto('retiradas');
+  if (podeCaixaPapel()) unsubs.retiradas = DB.listen('retiradas', arr => { avisarVales(S._rtVistas ? S.retiradas : null, arr); S._rtVistas = 1; S.retiradas = arr; pronto('retiradas'); }, f);
+  else if (ehBarbeiro()) { unsubs.retiradas?.(); unsubs.retiradas = DB.listen('retiradas', arr => { avisarVales(S._rtVistas ? S.retiradas : null, arr); S._rtVistas = 1; S.retiradas = arr; pronto('retiradas'); }, { campo: 'barbeiroId', eq: S.acesso.barbeiroId }); }
+  else pronto('retiradas');
   unsubs.ausencias = DB.listen('ausencias', arr => { avisarPedidos(S._ausVistas ? S.ausencias : null, arr); S._ausVistas = 1; S.ausencias = arr; pronto('ausencias'); }, f);
 }
 
@@ -765,7 +767,7 @@ function movCaixa(d) {
   const at = S.ags.filter(a => a.status === 'concluido' && a.pagamento && diaPago(a) === d).map(a => ({ tipo: 'at', hora: a.hora, nome: a.clienteNome, det: (a.servicos || []).map(s => s.nome).join(' + ') + ((a.pagamento.produtos || []).length ? ' + produtos' : ''), forma: a.pagamento.forma, valor: a.pagamento.total, id: a.id, barbeiroId: a.barbeiroId, comissao: a.pagamento.comissao || 0, prodTot: (a.pagamento.produtos || []).reduce((s, p) => s + p.preco * p.qtd, 0) }));
   const vd = S.vendas.filter(v => v.data === d).map(v => ({ tipo: 'vd', hora: v.hora || '', nome: 'Venda de produto', det: (v.itens || []).map(i => `${i.qtd}× ${i.nome}`).join(', '), forma: v.forma, valor: v.total, id: v.id, prodTot: v.total }));
   const dp = S.despesas.filter(x => x.data === d).map(x => ({ tipo: 'dp', hora: '', nome: x.desc, det: x.categoria, forma: x.forma || '', valor: -x.valor, id: x.id }));
-  const rt = S.retiradas.filter(x => x.data === d).map(x => ({ tipo: 'rt', hora: x.hora || '', nome: `Retirada · ${prim(x.para || donoNome())}`, det: `pró-labore · lançado por ${prim(x.porNome || '')}`, forma: x.forma || '', valor: -x.valor, id: x.id }));
+  const rt = S.retiradas.filter(x => x.data === d && (x.tipo !== 'vale' || x.status === 'pago')).map(x => ({ tipo: 'rt', hora: x.hora || '', nome: x.tipo === 'vale' ? `Vale · ${prim(barb(x.barbeiroId).nome)}` : `Retirada · ${prim(x.para || donoNome())}`, det: `${x.tipo === 'vale' ? 'adiantamento da comissão' : 'pró-labore'} · lançado por ${prim(x.porNome || '')}`, forma: x.forma || '', valor: -x.valor, id: x.id }));
   return [...at, ...vd, ...dp, ...rt].sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
 }
 function vCaixa() {
@@ -788,7 +790,7 @@ function vCaixa() {
   <div class="row-btns">
     <button class="btn" data-act="venda">${ICO.box}Vender perfume / bebida / produto</button>
     ${dono() ? `<button class="btn" data-act="despesa">${ICO.minus}Lançar despesa</button>` : ''}
-    ${podeCaixa() ? `<button class="btn" data-act="retirada">${ICO.out}${esc(prim(donoNome()))} retirou dinheiro</button>` : ''}
+    ${podeCaixa() ? `<button class="btn" data-act="retirada">${ICO.out}Retirada / vale</button>` : ''}
     <button class="btn ghost" data-act="enviarFech">${ICO.wa}Fechamento</button>
   </div>
   <h3 class="sec">Movimentos</h3>
@@ -1095,7 +1097,7 @@ const fixoDe = (d, fx) => fx.find(f => d.fixoId === f.id || (!d.fixoId && (d.cat
 // divide o mês: o que entrou, equipe, fixos, variáveis, pró-labore e o que sobra pra barbearia
 function divisao({ fat, totEq, custoProd, despesas, retiradas = [], mes }) {
   const pl = { ...PLANO_PADRAO, ...plano() }, fx = (pl.fixos || []).filter(f => f.nome);
-  const pro = despesas.filter(ehPro), proPago = pro.reduce((t, d) => t + (+d.valor || 0), 0) + retiradas.reduce((t, r) => t + (+r.valor || 0), 0);
+  const pro = despesas.filter(ehPro), proPago = pro.reduce((t, d) => t + (+d.valor || 0), 0) + retiradas.filter(r => r.tipo !== 'vale').reduce((t, r) => t + (+r.valor || 0), 0);
   const fixos = fx.map(f => { const ds = despesas.filter(d => !ehPro(d) && fixoDe(d, fx) === f), pago = ds.reduce((t, d) => t + (+d.valor || 0), 0); return { ...f, pago, prev: Math.max(+f.valor || 0, pago) }; });
   const fixosPrev = fixos.reduce((t, f) => t + f.prev, 0), fixosPago = fixos.reduce((t, f) => t + f.pago, 0);
   const varDesp = despesas.filter(d => !ehPro(d) && !fixoDe(d, fx)), variaveis = varDesp.reduce((t, d) => t + (+d.valor || 0), 0) + custoProd;
@@ -1186,25 +1188,85 @@ ACT.pagarFixo = async el => {
 // Retirada do dono: ele mesmo lança, ou o atendente lança no balcão quando ele pega dinheiro do caixa
 ACT.retirada = el => {
   const mes = el?.dataset?.mes || hoje().slice(0, 7), sug = +el?.dataset?.v || 0;
-  S._rtForma = 'dinheiro';
-  sheet(`${sh(`${esc(prim(donoNome()))} retirou dinheiro`, 'Conta como pró-labore do mês. Fica registrado quem lançou')}
-    <div class="frm"><label class="fld"><span>Quanto (R$)</span><input id="rtV" inputmode="decimal" value="${sug ? String(sug.toFixed(2)).replace('.', ',') : ''}" placeholder="0,00"></label>
+  S._rtForma = 'dinheiro'; S._rtQuem = el?.dataset?.b || 'dono';
+  const bs = ativosB().filter(b => S.acessos?.find?.(a => a.barbeiroId === b.id)?.papel !== 'dono' && b.id !== (S.acesso?.papel === 'dono' ? S.acesso.barbeiroId : ''));
+  sheet(`${sh('Retirada de dinheiro', 'Dono: conta como pró-labore. Barbeiro: vale, descontado da comissão. Fica registrado quem lançou')}
+    <div class="frm"><div class="fld"><span>Quem pegou</span><div class="chips wrap">${[['dono', prim(donoNome()) + ' (dono)'], ...bs.map(b => [b.id, prim(b.nome) + ' (vale)'])].map(([k, n]) => `<button class="chip ${S._rtQuem === k ? 'on' : ''}" data-act="rtQuem" data-q="${k}">${esc(n)}</button>`).join('')}</div><small class="muted" id="rtInfo"></small></div>
+    <label class="fld"><span>Quanto (R$)</span><input id="rtV" inputmode="decimal" value="${sug ? String(sug.toFixed(2)).replace('.', ',') : ''}" placeholder="0,00"></label>
     <div class="fld"><span>De onde saiu</span><div class="chips"><button class="chip on" data-act="rtForma" data-f="dinheiro">Dinheiro do caixa</button><button class="chip" data-act="rtForma" data-f="pix">Pix / conta</button></div></div>
     <label class="fld"><span>Observação (opcional)</span><input id="rtObs" placeholder="Ex.: pediu pra pagar conta de casa"></label>
     <input id="rtMes" type="hidden" value="${mes}"></div>
     <div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarRetirada">${ICO.check}Registrar retirada</button></div>`);
-  setTimeout(() => $('#rtV')?.focus(), 80);
+  setTimeout(() => { $('#rtV')?.focus(); infoRt(); }, 80);
 };
+function infoRt() { const i = $('#rtInfo'); if (!i) return; if (S._rtQuem === 'dono') { i.textContent = ''; return; } const c = contaBarbeiro(S._rtQuem); i.innerHTML = `${esc(prim(barb(S._rtQuem).nome))} tem <b>${brl(c.livre)}</b> de comissão livre este mês`; }
+ACT.rtQuem = el => { S._rtQuem = el.dataset.q; el.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === el)); infoRt(); };
 ACT.rtForma = el => { S._rtForma = el.dataset.f; el.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === el)); };
 ACT.salvarRetirada = async el => {
   const v = num($('#rtV').value); if (!v) return toast('Informe o valor', 'erro');
   const mes = $('#rtMes').value, d = mes === hoje().slice(0, 7) ? hoje() : diaDoMes(mes, plano().diaPro || 5);
   el.disabled = true;
-  const x = { data: d, hora: toHM(agoraMin()), valor: v, forma: S._rtForma || 'dinheiro', obs: $('#rtObs').value.trim(), para: donoNome(), por: DB.user.email, porNome: travado() ? nomeAtend() : (DB.user.nome || ''), criadoEm: agoraISO() };
-  await DB.add('retiradas', x); fecharSheet(); toast(`Retirada de ${brl(v)} registrada`, 'ok');
-  if (!dono() && DB.modo === 'firebase') avApi('/avisar', { para: 'donos', tag: 'rt-' + Date.now(), url: './?ir=caixa', titulo: `💵 Retirada de ${brl(v)} lançada`, texto: `${prim(x.porNome) || 'O balcão'} registrou que você pegou ${brl(v)} (${x.forma === 'pix' ? 'Pix' : 'dinheiro do caixa'}). Conta como pró-labore.` }).catch(() => {});
+  const vale = S._rtQuem && S._rtQuem !== 'dono';
+  if (vale) { const c = contaBarbeiro(S._rtQuem); if (v > c.livre + .01 && !await pergunta(`${prim(barb(S._rtQuem).nome)} só tem ${brl(c.livre)} de comissão livre. Lançar ${brl(v)} mesmo assim? (fica devendo a diferença)`, 'Lançar')) { el.disabled = false; return; } }
+  const x = { data: d, hora: toHM(agoraMin()), valor: v, forma: S._rtForma || 'dinheiro', obs: $('#rtObs').value.trim(), por: DB.user.email, porNome: travado() ? nomeAtend() : (DB.user.nome || ''), criadoEm: agoraISO(),
+    ...(vale ? { tipo: 'vale', barbeiroId: S._rtQuem, status: 'pago', pagoEm: agoraISO() } : { para: donoNome() }) };
+  await DB.add('retiradas', x); fecharSheet(); toast(vale ? `Vale de ${brl(v)} pro ${prim(barb(S._rtQuem).nome)}` : `Retirada de ${brl(v)} registrada`, 'ok');
+  if (vale && DB.modo === 'firebase') avApi('/avisar', { para: S._rtQuem, tag: 'vale-' + Date.now(), url: './?ir=meu', titulo: `💵 Vale de ${brl(v)} lançado`, texto: 'Já está descontado da sua comissão do mês.' }).catch(() => {});
+  if (vale && !dono() && DB.modo === 'firebase') avApi('/avisar', { para: 'donos', tag: 'valed-' + Date.now(), url: './?ir=caixa', titulo: `💵 Vale de ${brl(v)} pro ${prim(barb(S._rtQuem).nome)}`, texto: `${prim(x.porNome) || 'O balcão'} lançou (${x.forma === 'pix' ? 'Pix' : 'dinheiro do caixa'}).` }).catch(() => {});
+  if (!vale && !dono() && DB.modo === 'firebase') avApi('/avisar', { para: 'donos', tag: 'rt-' + Date.now(), url: './?ir=caixa', titulo: `💵 Retirada de ${brl(v)} lançada`, texto: `${prim(x.porNome) || 'O balcão'} registrou que você pegou ${brl(v)} (${x.forma === 'pix' ? 'Pix' : 'dinheiro do caixa'}). Conta como pró-labore.` }).catch(() => {});
   if (S.view === 'relatorios') carregarRel(); else render();
 };
+// Comissão do mês do barbeiro, vales já pegos e o que ainda está livre pra adiantar
+function contaBarbeiro(bid, mes = hoje().slice(0, 7)) {
+  const com = S.ags.filter(a => a.barbeiroId === bid && a.status === 'concluido' && a.pagamento && a.data.startsWith(mes)).reduce((t, a) => t + (+a.pagamento.comissao || 0), 0);
+  const vs = S.retiradas.filter(r => r.tipo === 'vale' && r.barbeiroId === bid && (r.data || '').startsWith(mes));
+  const vales = vs.filter(r => r.status === 'pago').reduce((t, r) => t + (+r.valor || 0), 0);
+  return { com, vales, livre: Math.max(0, com - vales), saldo: com - vales, pedido: vs.find(r => r.status === 'pedido'), lista: vs.filter(r => r.status === 'pago') };
+}
+const diaPagEquipe = () => +S.bar?.pagEquipe?.dia || 5;
+ACT.pedirVale = () => {
+  const me = meuBarbeiro(), c = contaBarbeiro(me);
+  if (c.livre <= 0) return toast('Ainda não tem comissão livre pra adiantar este mês', 'erro');
+  sheet(`${sh('Pedir adiantamento', `${esc(donoP())} recebe o pedido no celular e libera`)}
+    <div class="frm"><div class="previsao"><small>Comissão livre agora</small><b>${brl(c.livre)}</b><span>Você fez ${brl(c.com)} de comissão este mês${c.vales ? ` e já pegou ${brl(c.vales)} de vale` : ''}. O pagamento combinado é dia ${diaPagEquipe()}.</span></div>
+    <label class="fld"><span>Quanto você quer (R$)</span><input id="vlV" inputmode="decimal" placeholder="Até ${brl(c.livre)}"></label>
+    <div class="chips wrap">${[.25, .5, 1].map(f => Math.floor(c.livre * f)).filter((v, i, a) => v > 0 && a.indexOf(v) === i).map(v => `<button class="chip" data-act="vlAtal" data-v="${v}">${brl(v)}</button>`).join('')}</div>
+    <div class="fld"><span>Como prefere receber</span><div class="chips"><button class="chip on" data-act="rtForma" data-f="dinheiro">Dinheiro</button><button class="chip" data-act="rtForma" data-f="pix">Pix</button></div></div></div>
+    <div class="sheet-foot"><span></span><button class="btn primary" data-act="enviarVale">${ICO.check}Mandar pedido ${esc(proDono())}</button></div>`);
+  S._rtForma = 'dinheiro';
+};
+ACT.vlAtal = el => { $('#vlV').value = String(el.dataset.v); };
+ACT.enviarVale = async el => {
+  const me = meuBarbeiro(), c = contaBarbeiro(me), v = num($('#vlV').value);
+  if (!v) return toast('Informe o valor', 'erro');
+  if (v > c.livre + .01) return toast(`O máximo agora é ${brl(c.livre)}`, 'erro');
+  el.disabled = true;
+  const id = novoId();
+  await DB.set('retiradas', id, { tipo: 'vale', status: 'pedido', barbeiroId: me, valor: v, forma: S._rtForma || 'dinheiro', data: hoje(), hora: toHM(agoraMin()), por: DB.user.email, porNome: DB.user.nome || '', criadoEm: agoraISO() }, false);
+  fecharSheet(); toast(`Pedido enviado ${proDono()}`, 'ok');
+  if (DB.modo === 'firebase') avApi('/avisar', { para: 'donos', tag: 'vale-' + id, url: './?ir=balcao', titulo: `💵 ${prim(barb(me).nome)} pediu adiantamento`, texto: `${brl(v)} (${S._rtForma === 'pix' ? 'Pix' : 'dinheiro'}). Ele tem ${brl(c.livre)} de comissão livre. Toque pra liberar.` }).catch(() => {});
+};
+ACT.cancelarVale = async el => { if (!await pergunta('Cancelar o pedido de adiantamento?')) return; await DB.set('retiradas', el.dataset.id, { status: 'cancelado' }); };
+ACT.liberarVale = async el => {
+  const x = S.retiradas.find(r => r.id === el.dataset.id); if (!x) return; el.disabled = true;
+  await DB.set('retiradas', x.id, { status: 'pago', pagoEm: agoraISO(), data: hoje(), hora: toHM(agoraMin()), liberadoPor: DB.user.email });
+  toast(`Vale de ${brl(x.valor)} liberado pro ${prim(barb(x.barbeiroId).nome)}`, 'ok');
+  if (DB.modo === 'firebase') avApi('/avisar', { para: x.barbeiroId, tag: 'vale-' + x.id, url: './?ir=meu', titulo: '✅ Adiantamento liberado', texto: `${brl(x.valor)} ${x.forma === 'pix' ? 'no Pix' : 'em dinheiro, pega no balcão'}. Já sai da comissão do mês.` }).catch(() => {});
+};
+ACT.negarVale = async el => {
+  const x = S.retiradas.find(r => r.id === el.dataset.id); if (!x) return;
+  await DB.set('retiradas', x.id, { status: 'negado', liberadoPor: DB.user.email }); toast('Adiantamento não liberado');
+  if (DB.modo === 'firebase') avApi('/avisar', { para: x.barbeiroId, tag: 'vale-' + x.id, url: './?ir=meu', titulo: '❌ Adiantamento não liberado', texto: `O pedido de ${brl(x.valor)} não foi liberado agora. Fala com ${donoP()}.` }).catch(() => {});
+};
+function avisarVales(antes, arr) {
+  if (!antes) return;
+  const velho = new Map(antes.map(x => [x.id, x.status]));
+  for (const x of arr) {
+    if (x.tipo !== 'vale' || velho.get(x.id) === x.status) continue;
+    if (x.status === 'pedido' && dono()) { toast(`${prim(barb(x.barbeiroId).nome)} pediu adiantamento de ${brl(x.valor)}`, 'ok'); navigator.vibrate?.([120, 60, 120]); }
+    if (x.barbeiroId === meuBarbeiro() && !dono() && velho.has(x.id)) { if (x.status === 'pago') toast(`Adiantamento de ${brl(x.valor)} liberado`, 'ok'); if (x.status === 'negado') toast('Adiantamento não liberado agora', 'erro'); }
+  }
+}
 ACT.apagarRetirada = async el => {
   const x = S.retiradas.find(r => r.id === el.dataset.id); if (!x) return;
   if (!dono()) return toast(`Lançada por ${prim(x.porNome || '')}. Só o ${prim(donoNome())} pode apagar.`);
@@ -1430,7 +1492,7 @@ async function carregarRel() {
       <div class="dre"><span>Clientes novos</span><b>${novos}</b></div>
     </div>
   </div>
-  <div class="card"><h3>${ICO.cash} Equipe: quanto pagar neste mês</h3>${eq.length ? `<table class="tb"><tr><th>Pessoa</th><th>Como recebe</th><th>Comissão</th><th>A pagar</th></tr>${eq.map(r => `<tr><td>${esc(r.nome)}<small>${r.papel}</small></td><td>${esc(r.como)}</td><td>${r.var ? brl(r.var) : '—'}</td><td><b>${brl(r.total)}</b></td></tr>`).join('')}<tr class="tot"><td colspan="3">Total da equipe</td><td><b>${brl(totEq)}</b></td></tr></table>` : '<p class="muted">Configure em Ajustes → Equipe e pagamentos.</p>'}<button class="btn sm ghost" data-act="cfgPag">Alterar pagamentos</button></div>
+  <div class="card"><h3>${ICO.cash} Equipe: quanto pagar neste mês</h3>${eq.length ? `<table class="tb"><tr><th>Pessoa</th><th>Comissão</th><th>Total</th><th>Vales</th><th>Falta pagar</th></tr>${eq.map(r => { const vl = r.tipo === 'barbeiro' ? retiradas.filter(x => x.tipo === 'vale' && x.status === 'pago' && x.barbeiroId === r.ref).reduce((t, x) => t + (+x.valor || 0), 0) : 0; r.vl = vl; return `<tr><td>${esc(r.nome)}<small>${r.papel} · ${esc(r.como)}</small></td><td>${r.var ? brl(r.var) : '—'}</td><td>${brl(r.total)}</td><td>${vl ? '−' + brl(vl) : '—'}</td><td><b>${brl(r.total - vl)}</b></td></tr>`; }).join('')}<tr class="tot"><td colspan="4">Falta pagar à equipe (dia ${diaPagEquipe()})</td><td><b>${brl(eq.reduce((t, r) => t + r.total - (r.vl || 0), 0))}</b></td></tr></table>` : '<p class="muted">Configure em Ajustes → Equipe e pagamentos.</p>'}<button class="btn sm ghost" data-act="cfgPag">Alterar pagamentos</button></div>
   <div class="card"><h3>${ICO.box} Perfumes e produtos vendidos</h3>${topProd.length ? `<table class="tb"><tr><th>Produto</th><th>Qtd.</th><th>Vendeu</th><th>Lucro</th></tr>${topProd.map(([n, x]) => `<tr><td>${esc(n)}</td><td>${x.q}</td><td>${brl(x.v)}</td><td><b class="ok">${brl(x.l)}</b></td></tr>`).join('')}</table>` : '<p class="muted">Nenhuma venda de produto neste mês.</p>'}</div>
   ${baixo.length ? `<div class="card estbaixo"><h3>${ICO.box} Estoque baixo</h3>${baixo.map(p => `<div class="dre"><span>${esc(p.nome)}</span><b>${p.estoque ?? 0} un.</b></div>`).join('')}</div>` : ''}`;
 }
@@ -1660,15 +1722,17 @@ function calcFolha(conc, servFat, prodFat) {
     let v = 0;
     if (p.tipo === 'barbeiro') v = c.modo === 'fixo' ? 0 : conc.filter(a => a.barbeiroId === p.ref).reduce((s, a) => s + (a.pagamento.comissao || 0), 0);
     else v = (c.modo === 'fixo' ? 0 : servFat * (+c.pct || 0) / 100) + prodFat * (+c.pctProd || 0) / 100;
-    return { nome: p.nome, papel: p.tipo === 'atendente' ? 'Atendente' : 'Barbeiro', como: comoRecebe(p), var: v, total: fixo + v };
+    return { nome: p.nome, ref: p.ref, tipo: p.tipo, papel: p.tipo === 'atendente' ? 'Atendente' : 'Barbeiro', como: comoRecebe(p), var: v, total: fixo + v };
   });
 }
+IN.pagDia = debounce(el => { const d = Math.min(31, Math.max(1, +el.value || 5)); DB.saveBar({ pagEquipe: { dia: d } }).then(() => toast(`Pagamento da equipe: dia ${d}`, 'ok')); }, 600);
 ACT.cfgPag = () => {
   fecharSheet();
   const ps = pessoasEquipe();
   sheet(`${sh('Equipe e pagamentos', 'Escolha como cada um recebe: porcentagem dos cortes, salário fixo ou os dois')}
     <div class="lst">${ps.map(p => `<button class="lst-i" ${p.ehDono ? '' : `data-act="editPag" data-id="${esc(p.id)}"`}><span><b>${esc(p.nome)}</b><small>${p.tipo === 'atendente' ? 'Atendente' : 'Barbeiro'} · ${esc(comoRecebe(p))}</small></span>${p.ehDono ? '<small class="muted">dono</small>' : ICO.r}</button>`).join('')}</div>
-    <p class="muted">A comissão dos barbeiros é calculada em cada corte finalizado. O total a pagar no mês aparece em Relatórios. Só o administrador vê esta tela.</p>
+    <label class="fld pg-dia"><span>Dia combinado de pagar a equipe</span><input type="number" min="1" max="31" data-in="pagDia" value="${diaPagEquipe()}"></label>
+    <p class="muted">A comissão dos barbeiros é calculada em cada corte finalizado. Antes do dia combinado, o barbeiro pode pedir adiantamento (vale) pelo app dele, até o que já fez de comissão. O total a pagar aparece em Relatórios, já descontando os vales.</p>
     <div class="sheet-foot"><span></span><button class="btn" data-act="novoAtendPag">${ICO.plus}Atendente</button></div>`);
 };
 let PG = null;
@@ -2028,6 +2092,12 @@ function vMeu() {
       <div class="card meu-c big"><small>${fixo ? 'Cortes no mês' : `Comissão a receber · ${MES_LONGO[+mes.slice(5) - 1]}`}</small><b>${fixo ? cMes.length : brl(soma(cMes))}</b><span>${cMes.length} corte${cMes.length === 1 ? '' : 's'} no mês${fixo ? '' : ` · ${b.comissao}% do serviço`}</span></div>
       <div class="card meu-c"><small>Hoje</small><b>${fixo ? cHoje.length : brl(soma(cHoje))}</b><span>${cHoje.length} corte${cHoje.length === 1 ? '' : 's'}</span></div>
     </div>
+    ${(() => { const c = contaBarbeiro(me); return `<div class="card"><h3>${ICO.cash} Seu dinheiro do mês</h3>
+      <div class="dre"><span>Comissão feita</span><b>${brl(c.com)}</b></div>
+      ${c.lista.map(r => `<div class="dre neg"><span>Vale ${dataCurta(r.data)}<small> · ${r.forma === 'pix' ? 'Pix' : 'dinheiro'}</small></span><b>−${brl(r.valor)}</b></div>`).join('')}
+      <div class="dre tot"><span>A receber no dia ${diaPagEquipe()}</span><b class="${c.saldo >= 0 ? 'ok' : 'neg'}">${brl(c.saldo)}</b></div>
+      ${c.pedido ? `<div class="meu-sai esp">${ICO.clock}<span><b>Pedido de ${brl(c.pedido.valor)} enviado</b><small>Esperando ${esc(donoP())} liberar</small></span><button class="btn sm ghost" data-act="cancelarVale" data-id="${c.pedido.id}">Cancelar</button></div>`
+        : `<button class="btn full meu-pede" data-act="pedirVale" ${c.livre <= 0 ? 'disabled' : ''}>${ICO.cash}Pedir adiantamento${c.livre > 0 ? ` (até ${brl(c.livre)})` : ''}</button>`}</div>`; })()}
     <div class="card"><h3>${ICO.scissor} Na sua cadeira</h3>${atual ? `<div class="meu-l"><b class="meu-h">agora</b><span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + ') || 'Corte')}${pb.termina ? ` · termina ~${toHM(pb.termina)}` : ''}</small></span></div>` : '<p class="muted">Ninguém cortando com você agora.</p>'}</div>
     <div class="card"><h3>${ICO.users} Sua fila <span class="muted">· ${prox.length}</span></h3>${prox.length ? prox.map(linha).join('') : '<p class="muted">Ninguém esperando por você. 😎</p>'}
       ${filaGeral.length ? `<p class="muted meu-ger">Na fila geral (o balcão escolhe o barbeiro): ${filaGeral.map(x => esc(prim(x.f.nome))).join(', ')}</p>` : ''}</div>
@@ -2314,7 +2384,8 @@ const donoP = () => S.bar?.donoNome ? prim(S.bar.donoNome) : 'o dono', proDono =
 const pedidosPend = () => S.ausencias.filter(x => x.pedido && x.status === 'pendente' && !x.cancelada && x.data === hoje());
 function bannerPedidos() {
   if (!dono()) return '';
-  return pedidosPend().map(x => { const b = barb(x.barbeiroId); return `<div class="ped-b"><i class="dot lg" style="--c:${b.cor}"></i><span><b>${esc(curto(b.nome))} pediu pra sair</b><small>${esc(x.motivo || 'Saída')} · ${x.ini} às ${x.fim}</small></span><div class="ped-a"><button class="btn sm ghost" data-act="negarPed" data-id="${x.id}">Não</button><button class="btn sm primary" data-act="liberarPed" data-id="${x.id}">${ICO.check}Liberar</button></div></div>`; }).join('');
+  const vs = S.retiradas.filter(r => r.tipo === 'vale' && r.status === 'pedido').map(x => { const b = barb(x.barbeiroId), c = contaBarbeiro(x.barbeiroId); return `<div class="ped-b"><i class="dot lg" style="--c:${b.cor}"></i><span><b>${esc(curto(b.nome))} pediu ${brl(x.valor)} de adiantamento</b><small>${x.forma === 'pix' ? 'Pix' : 'Dinheiro'} · comissão livre ${brl(c.livre)} · pagamento combinado dia ${diaPagEquipe()}</small></span><div class="ped-a"><button class="btn sm ghost" data-act="negarVale" data-id="${x.id}">Não</button><button class="btn sm primary" data-act="liberarVale" data-id="${x.id}">${ICO.check}Liberar</button></div></div>`; }).join('');
+  return vs + pedidosPend().map(x => { const b = barb(x.barbeiroId); return `<div class="ped-b"><i class="dot lg" style="--c:${b.cor}"></i><span><b>${esc(curto(b.nome))} pediu pra sair</b><small>${esc(x.motivo || 'Saída')} · ${x.ini} às ${x.fim}</small></span><div class="ped-a"><button class="btn sm ghost" data-act="negarPed" data-id="${x.id}">Não</button><button class="btn sm primary" data-act="liberarPed" data-id="${x.id}">${ICO.check}Liberar</button></div></div>`; }).join('');
 }
 function avisarPedidos(antes, arr) {
   if (!antes) return;
