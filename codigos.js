@@ -319,7 +319,7 @@ function pintaVender() {
 function montaVender() {
   const box = document.getElementById('tab-vender'); if (!box || box.dataset.ok) return; box.dataset.ok = 1;
   box.innerHTML = `<div class="vd-top"><b>${esc(D.C.name || '')}</b><span id="vdRelogio"></span><button type="button" id="vdSaiBalcao">Sair do modo balcão</button></div>
-    <div class="vd-bar"><button type="button" class="btn btn-soft" id="vdBalcao">${icon('tag', 18)}<span>Modo balcão</span></button><label class="checkline vd-cupom"><input type="checkbox" id="vdCupomOn"> Imprimir cupom ao finalizar</label><select id="vdPapel" title="Largura do papel do cupom"><option value="58">Papel 58 mm</option><option value="80">Papel 80 mm</option></select><button type="button" class="btn btn-soft" id="vdDireto" title="Imprimir sem a tela de impressão">Imprimir direto</button><label class="vd-acr" title="Quanto a mais no cartão (débito e crédito). 0 = mesmo preço">Cartão +<input id="vdAcr" type="number" min="0" max="50" step="0.5" inputmode="decimal">%</label><button type="button" class="btn btn-soft" id="vdEntrada">Entrada de mercadoria</button><button type="button" class="btn btn-soft" id="vdFecha">Resumo do dia</button><small class="vd-atalhos">F2 código · F4 finalizar · F8 limpar</small></div>
+    <div class="vd-bar"><button type="button" class="btn btn-soft" id="vdBalcao">${icon('tag', 18)}<span>Modo balcão</span></button><label class="checkline vd-cupom"><input type="checkbox" id="vdCupomOn"> Imprimir cupom ao finalizar</label><select id="vdPapel" title="Largura do papel do cupom"><option value="58">Papel 58 mm</option><option value="80">Papel 80 mm</option></select><label class="vd-acr" title="Quanto a mais no cartão (débito e crédito). 0 = mesmo preço">Cartão +<input id="vdAcr" type="number" min="0" max="50" step="0.5" inputmode="decimal">%</label><button type="button" class="btn btn-soft" id="vdEntrada">Entrada de mercadoria</button><button type="button" class="btn btn-soft" id="vdFecha">Resumo do dia</button><small class="vd-atalhos">F2 código · F4 finalizar · F8 limpar</small></div>
     <div class="vd-scan">${icon('tag', 22)}<input id="vdScan" placeholder="Bipe a etiqueta ou digite o código / nome" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-soft" id="vdAdd">Adicionar</button><button type="button" class="btn btn-soft vd-devbtn" id="vdDev" title="A próxima peça bipada entra como devolução/troca">↩ Devolução</button></div>
     <div id="vdSug" class="cd-lista" hidden></div>
     <div class="vd-grid"><div class="vd-cart"><div id="vdItens"></div></div>
@@ -385,14 +385,6 @@ function montaVender() {
   cup.onchange = () => { try { localStorage.setItem('bc-cupom', cup.checked ? '1' : '0'); } catch (e) { /* */ } };
   pap.onchange = () => { try { localStorage.setItem('bc-papel', pap.value); } catch (e) { /* */ } };
   box.querySelector('#vdFecha').onclick = fechamento;
-  box.querySelector('#vdDireto').onclick = () => openSheet({ title: 'Imprimir direto, sem a tela de impressão', build(b) {
-    b.innerHTML = `<p class="hint">Faça uma vez no notebook do balcão. Depois disso, o cupom, o carnê e o fechamento saem direto na impressora, sem aparecer a janela do Windows.</p>
-      <ol class="ia-passos"><li><b>Impressora padrão:</b> Configurações do Windows → Bluetooth e dispositivos → Impressoras → <b>HPRT MPT-II</b> → <b>Definir como padrão</b>. Se aparecer “Permitir que o Windows gerencie minha impressora padrão”, desligue.</li>
-      <li><b>Papel:</b> aqui no Vender deixe <b>Papel 58 mm</b> (a HPRT MPT-II usa bobina de 58 mm).</li>
-      <li><b>Atalho do painel:</b> feche o painel e o Chrome. Na área de trabalho, botão direito no ícone <b>Belo Cavalheiro</b> → <b>Propriedades</b>. No campo <b>Destino</b>, vá até o fim, dê um espaço e escreva: <code>--kiosk-printing</code> → <b>OK</b>.</li>
-      <li>Abra o painel por esse ícone e faça uma venda de teste.</li></ol>
-      <p class="hint">Se o Chrome já estiver aberto quando abrir o painel, a impressão direta não liga: feche o Chrome antes. Se der algo errado, é só apagar o <code>--kiosk-printing</code> do atalho.</p>`;
-  } });
   // modo balcão: só a tela de vender, grande, em tela cheia (fica lembrado neste computador)
   const balcao = on => {
     document.body.classList.toggle('modo-balcao', on);
@@ -463,17 +455,17 @@ async function finalizar() {
 /* Cupom (não fiscal) e fechamento do caixa na impressora térmica do balcão */
 function janelaImpressao(titulo, corpo) { imprimeHtml(cupomHtml(esc(titulo), corpo)); }
 const cabecalho = () => { const a = document.getElementById('address')?.value || D.C.defaults?.address || '', w = document.getElementById('whatsapp')?.value || D.C.defaults?.whatsapp || '', ig = (document.getElementById('instagram')?.value || D.C.defaults?.instagram || '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '@').replace(/\/$/, ''), h = document.getElementById('hours')?.value || '';
-  return `<div class="c gg">${esc(String(D.C.name || '').toUpperCase())}</div><div class="c p">${esc(D.C.tagline || '')}</div><hr class="f"><div class="c p">${esc(a)}</div>${w ? `<div class="c">WhatsApp ${esc(String(w).replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3'))}</div>` : ''}${ig ? `<div class="c p">Instagram ${esc(ig)}</div>` : ''}${h ? `<div class="c p">${esc(h)}</div>` : ''}<hr>`; };
+  return `<div class="c gg">${esc(String(D.C.name || '').toUpperCase())}</div><div class="c p">${esc(a)}</div>${w ? `<div class="c">WhatsApp ${esc(String(w).replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3'))}</div>` : ''}${ig ? `<div class="c p">Instagram ${esc(ig)}</div>` : ''}${h ? `<div class="c p">${esc(h)}</div>` : ''}<hr>`; };
 export function imprimeCupom(v) {
   const dt = new Date(v.em), pecas = (v.itens || []).reduce((a, x) => a + (x.dev ? 0 : +x.qtd || 0), 0);
   const itens = (v.itens || []).map(x => `<div class="it"><div class="n">${x.dev ? '↩ DEVOLVIDA: ' : ''}${esc(x.nome)}${x.label ? ' · ' + esc(x.label) : ''}</div>${x.code ? `<div class="p">Cód ${esc(x.code)}</div>` : ''}<div class="d"><span>${x.qtd} x ${brl(x.preco)}</span><span>${x.dev ? '-' : ''}${brl(x.preco * x.qtd)}</span></div></div>`).join('');
   const lojaUrl = (D.C.urls && D.C.urls.loja || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
-  janelaImpressao('Cupom', `${cabecalho()}<div class="c inv g">CUPOM DE VENDA</div><div class="l"><span>Nº ${esc(String(v.id || '').slice(-6).toUpperCase())}</span><span>${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></div>${v.cliente ? `<div>Cliente: ${esc(v.cliente)}</div>` : ''}<hr>
+  janelaImpressao('Cupom', `${cabecalho()}<div class="c inv">CUPOM DE VENDA</div><div class="l"><span>Nº ${esc(String(v.id || '').slice(-6).toUpperCase())}</span><span>${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></div>${v.cliente ? `<div>Cliente: ${esc(v.cliente)}</div>` : ''}<hr>
     ${itens}<hr><div class="l"><span>Peças</span><span>${pecas}</span></div><div class="l"><span>Subtotal</span><span>${brl(v.subtotal)}</span></div>${v.desconto ? `<div class="l"><span>Desconto</span><span>- ${brl(v.desconto)}</span></div>` : ''}
-    <hr class="f"><div class="l gg"><span>${v.total < 0 ? 'DEVOLVIDO' : 'TOTAL'}</span><span>${brl(Math.abs(v.total))}</span></div><hr class="f">
+    <hr class="f"><div class="l g"><span>${v.total < 0 ? 'DEVOLVIDO' : 'TOTAL'}</span><span>${brl(Math.abs(v.total))}</span></div><hr class="f">
     ${v.forma === 'carne' ? `<div class="b">Pagamento: Carnê</div>${v.entrada ? `<div class="l"><span>Entrada</span><span>${brl(v.entrada)}</span></div>` : ''}${(v.parcelas || []).map(p => `<div class="l"><span>${p.n}/${v.parcelas.length} vence ${p.venc.split('-').reverse().join('/')}</span><span>${brl(p.valor)}</span></div>`).join('')}` : `<div class="l"><span>Pagamento</span><span>${FORMAS[v.forma] || ''}</span></div>`}
-    ${v.recebido ? `<div class="l"><span>Recebido</span><span>${brl(v.recebido)}</span></div>` : ''}${v.recebido > v.total ? `<div class="l g"><span>Troco</span><span>${brl(v.recebido - v.total)}</span></div>` : ''}
-    <hr><div class="c b">${esc(D.C.thanks || 'Obrigado pela preferência!')}</div><div class="c p">Troca em até 7 dias com este cupom e a etiqueta na peça.</div>${lojaUrl ? `<div class="c p">Veja a coleção: ${esc(lojaUrl)}</div>` : ''}<div class="c p" style="margin-top:4px">Não é documento fiscal</div>`);
+    ${v.recebido ? `<div class="l"><span>Recebido</span><span>${brl(v.recebido)}</span></div>` : ''}${v.recebido > v.total ? `<div class="l b"><span>Troco</span><span>${brl(v.recebido - v.total)}</span></div>` : ''}
+    <hr><div class="c b">${esc(D.C.thanks || 'Obrigado pela preferência!')}</div><div class="c p">Troca em até 5 dias com este cupom e a etiqueta na peça.</div>${lojaUrl ? `<div class="c p">Veja a coleção: ${esc(lojaUrl)}</div>` : ''}<div class="c p" style="margin-top:4px">Não é documento fiscal</div>`);
 }
 function fechamento() {
   const ok = V.vendas.filter(v => v.status !== 'cancelada'), canc = V.vendas.filter(v => v.status === 'cancelada');
