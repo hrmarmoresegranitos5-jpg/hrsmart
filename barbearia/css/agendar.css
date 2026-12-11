@@ -83,3 +83,13 @@ input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-bg); }
 .mini { font-size: 13px; margin-top: 10px; }
 .vi-f { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex: none; background: #fff; }
 .vi > div:first-of-type, .vi > .vi-f + div { flex: 1; min-width: 0; } .vi-m { display: block; color: var(--gold2, #e0c48a); font-size: 12px; letter-spacing: .3px; text-transform: uppercase; }
+/* horários vagos separados por barbeiro */
+.horas-g { display: grid; gap: 14px; }
+.horas-g > p { margin: 0; }
+.hg { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.hg-t { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.hg-t .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: color-mix(in srgb, var(--c, var(--gold)) 22%, var(--card)); color: var(--c, var(--gold)); border: 1.5px solid var(--c, var(--gold)); flex: none; }
+.hg-t b { font-weight: 600; } .hg-t small { margin-left: auto; color: var(--tx3); font-size: 12px; }
+.hg .horas { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
+.hg .hr { background: var(--bg, #0e0f11); }
+.hg .hr.on { background: var(--gold); }

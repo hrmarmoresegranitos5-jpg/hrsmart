@@ -1,6 +1,6 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
-import { DB } from './db.js?v=79';
-import { durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS } from './core.js?v=79';
+import { DB } from './db.js?v=80';
+import { durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS } from './core.js?v=80';
 
 const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
 const bid = new URLSearchParams(location.search).get('b') || (DB.modo === 'demo' ? 'bittencourtt' : '');
@@ -12,7 +12,7 @@ async function iniciar() {
   if (DB.modo === 'demo' && !(await DB.getBar())) {
     // demonstração: cria os dados de exemplo se ainda não existirem neste aparelho
     DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Bittencourtt' };
-    const { seedDemo } = await import('./seed.js?v=79'); await seedDemo();
+    const { seedDemo } = await import('./seed.js?v=80'); await seedDemo();
   }
   P.bar = await DB.getBar();
   if (P.bar && !P.bar.logo && /^bittencourt/.test(bid)) P.bar.logo = 'img/logo.png';
@@ -79,7 +79,7 @@ function render() {
 
   <section class="passo ${P.sel.length ? '' : 'off'}"><h2><i>${P.barbeiros.length > 1 ? 3 : 2}</i>Qual dia?</h2>
     <div class="dias">${proximosDias().map(d => { const dt = parseYmd(d), ab = horarioDoDia(b, d).aberto; return `<button class="dia ${d === P.data ? 'on' : ''}" data-d="${d}" ${ab ? '' : 'disabled'}><small>${d === hoje() ? 'Hoje' : DOW[dt.getDay()]}</small><b>${dt.getDate()}</b><small>${MES[dt.getMonth()]}</small></button>`; }).join('')}</div>
-    <h2 class="sub">Horários livres · ${dataBonita(P.data)}</h2>
+    <h2 class="sub">Horários vagos · ${dataBonita(P.data)}</h2>
     <div class="horas" id="horas"><p class="muted">Carregando…</p></div>
   </section>
 
@@ -104,23 +104,34 @@ async function pintaHoras() {
   const porHora = await livresDoDia(P.data);
   if (tk !== P._tk) return;
   const hs = Object.keys(porHora).sort();
-  if (P.hora && !porHora[P.hora]) P.hora = null;
-  box.innerHTML = hs.length ? hs.map(h => `<button class="hr ${P.hora === h ? 'on' : ''}" data-h="${h}">${h}</button>`).join('') : `<p class="muted">Sem horários livres neste dia. Tente outro dia${P.b !== 'qualquer' ? ' ou outro barbeiro' : ''}.</p>`;
+  if (P.hora && (!porHora[P.hora] || (P.hb && !porHora[P.hora].includes(P.hb)))) { P.hora = null; P.hb = null; }
+  const vazio = `<p class="muted">Sem horários livres neste dia. Tente outro dia${P.b !== 'qualquer' ? ' ou outro barbeiro' : ''}.</p>`;
+  if (P.b === 'qualquer' && P.barbeiros.length > 1) {
+    // "Qualquer um": mostra os horários vagos de cada barbeiro separados
+    const grupos = P.barbeiros.map(b => ({ b, hs: hs.filter(h => porHora[h].includes(b.id)) }));
+    box.className = 'horas-g';
+    box.innerHTML = hs.length ? grupos.map(({ b, hs: lh }) => `<div class="hg"><div class="hg-t"><span class="av" style="--c:${b.cor}">${esc(b.nome.split(' ').map(p => p[0]).slice(0, 2).join(''))}</span><b>${esc(b.nome.split(' ')[0])}</b><small>${lh.length ? `${lh.length} ${lh.length === 1 ? 'horário vago' : 'horários vagos'}` : 'sem vaga neste dia'}</small></div>
+      ${lh.length ? `<div class="horas">${lh.map(h => `<button class="hr ${P.hora === h && P.hb === b.id ? 'on' : ''}" data-h="${h}" data-hb="${b.id}">${h}</button>`).join('')}</div>` : ''}</div>`).join('') : vazio;
+  } else {
+    box.className = 'horas';
+    box.innerHTML = hs.length ? hs.map(h => `<button class="hr ${P.hora === h ? 'on' : ''}" data-h="${h}">${h}</button>`).join('') : vazio;
+  }
   P.porHora = porHora; pintaRodape();
 }
+const nomeBarbSel = () => { const id = P.b !== 'qualquer' ? P.b : P.hb; return id && P.barbeiros.length > 1 ? (P.barbeiros.find(b => b.id === id)?.nome || '').split(' ')[0] : ''; };
 function pintaRodape() {
   const r = $('#rodape'); if (!r) return;
   const n = P.sel.length;
-  r.innerHTML = `<div><b>${n ? brl(valorTotal()) : 'Escolha um serviço'}</b><small>${n ? `${durTotal()} min${P.hora ? ` · ${dataBonita(P.data).split(',')[0]} ${parseYmd(P.data).getDate()}/${parseYmd(P.data).getMonth() + 1} às ${P.hora}` : ''}` : ''}</small></div>
+  r.innerHTML = `<div><b>${n ? brl(valorTotal()) : 'Escolha um serviço'}</b><small>${n ? `${durTotal()} min${P.hora ? ` · ${dataBonita(P.data).split(',')[0]} ${parseYmd(P.data).getDate()}/${parseYmd(P.data).getMonth() + 1} às ${P.hora}${nomeBarbSel() ? ` · com ${esc(nomeBarbSel())}` : ''}` : ''}` : ''}</small></div>
     <button class="btn primary" id="ok" ${n && P.hora ? '' : 'disabled'}>Confirmar</button>`;
 }
 
 document.addEventListener('click', async e => {
   const s = e.target.closest('[data-s]'), bb = e.target.closest('[data-b]'), d = e.target.closest('[data-d]'), h = e.target.closest('[data-h]');
-  if (s) { const id = s.dataset.s; P.sel = P.sel.includes(id) ? P.sel.filter(x => x !== id) : [...P.sel, id]; P.hora = null; render(); }
-  else if (bb) { P.b = bb.dataset.b; P.hora = null; render(); }
-  else if (d) { P.data = d.dataset.d; P.hora = null; render(); }
-  else if (h) { P.hora = h.dataset.h; $$('#horas .hr').forEach(x => x.classList.toggle('on', x === h)); $('#pDados').classList.remove('off'); pintaRodape(); setTimeout(() => $('#pDados').scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); if (!$('#nome').value) setTimeout(() => $('#nome').focus(), 400); }
+  if (s) { const id = s.dataset.s; P.sel = P.sel.includes(id) ? P.sel.filter(x => x !== id) : [...P.sel, id]; P.hora = null; P.hb = null; render(); }
+  else if (bb) { P.b = bb.dataset.b; P.hora = null; P.hb = null; render(); }
+  else if (d) { P.data = d.dataset.d; P.hora = null; P.hb = null; render(); }
+  else if (h) { P.hora = h.dataset.h; P.hb = h.dataset.hb || null; $$('#horas .hr').forEach(x => x.classList.toggle('on', x === h)); $('#pDados').classList.remove('off'); pintaRodape(); setTimeout(() => $('#pDados').scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); if (!$('#nome').value) setTimeout(() => $('#nome').focus(), 400); }
   else if (e.target.id === 'ok') confirmar(e.target);
 });
 document.addEventListener('input', e => { if (e.target.id === 'nome') P.nome = e.target.value; if (e.target.id === 'tel') P.tel = e.target.value; });
@@ -131,7 +142,7 @@ async function confirmar(btn) {
   if (tel.length < 12) { toast('Digite seu WhatsApp com DDD', 'erro'); $('#tel').focus(); return; }
   btn.disabled = true; btn.textContent = 'Agendando…';
   const opcoes = P.porHora?.[P.hora] || [];
-  const barbeiroId = P.b !== 'qualquer' ? P.b : opcoes[0];
+  const barbeiroId = P.b !== 'qualquer' ? P.b : (P.hb && opcoes.includes(P.hb) ? P.hb : opcoes[0]);
   if (!barbeiroId) return falhou(btn);
   const servs = P.sel.map(id => P.servicos.find(s => s.id === id)).filter(Boolean);
   const dur = durTotal(), id = novoId(), cel = celulas(P.bar, P.hora, dur), slots = cel.map(c => slotId(barbeiroId, P.data, c));
