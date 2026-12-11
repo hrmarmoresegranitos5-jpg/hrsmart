@@ -139,3 +139,4 @@ em.dev{font-style:normal;color:var(--bad);font-weight:700}
 .vd-acr{display:flex;align-items:center;gap:4px;margin:0;font-weight:700;font-size:.9rem;padding:0 10px;min-height:40px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .vd-acr input{width:58px;margin:0;padding:4px 6px;min-height:30px;text-align:center}
 .vd-v small.cart{color:#b99a62;font-size:.65rem}
+.ia-passos{margin:10px 0 12px 20px;padding:0;display:grid;gap:10px;line-height:1.45}.ia-passos code,.sheet .hint code{background:#151515;color:#F1DDA8;padding:2px 6px;border-radius:6px;font-size:.88em}

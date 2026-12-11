@@ -7,6 +7,7 @@
    O leitor de código do notebook funciona como um teclado: digita o número e aperta Enter.
    ============================================================ */
 import { toast, confirmDialog, openSheet, icon } from './ui.js';
+import { imprimeHtml } from './imprimir.js?v=1';
 import { escolherCliente, montaParcelas, venc30, imprimeCarne, entradaMercadoria, pecaNova } from './gestao.js?v=1';
 
 let D = null;              // { db, fs, products(), edit(id), C, email() }
@@ -186,9 +187,7 @@ function imprimir(p, itens, tam, preco) {
     .bc{flex:1;min-height:0;display:flex}.bc svg{width:100%;height:100%}
     .v{font-size:${fs * 1.35}px;font-weight:800;text-align:right;line-height:1}.v2{display:flex;justify-content:space-between;align-items:baseline;gap:4px;line-height:1}.v2 span{font-size:${fs * .9}px}.v2 b{font-size:${fs * 1.1}px;font-weight:800}`;
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Etiquetas · ${esc(p.name)}</title><style>${css}</style></head><body>${a4 ? '<div class="folha">' : ''}${itens.map(it => etiquetaHtml(p, it, preco)).join('')}${a4 ? '</div>' : ''}<script>onload=()=>{setTimeout(()=>{print()},250)};onafterprint=()=>close()<\/script></body></html>`;
-  const win = window.open('', '_blank', 'width=520,height=640');
-  if (!win) return toast('O navegador bloqueou a janela de impressão. Permita janelas para este site.', { type: 'error' });
-  win.document.open(); win.document.write(html); win.document.close();
+  imprimeHtml(html);
 }
 
 /* ---------------------------------------------------------------- */
@@ -320,7 +319,7 @@ function pintaVender() {
 function montaVender() {
   const box = document.getElementById('tab-vender'); if (!box || box.dataset.ok) return; box.dataset.ok = 1;
   box.innerHTML = `<div class="vd-top"><b>${esc(D.C.name || '')}</b><span id="vdRelogio"></span><button type="button" id="vdSaiBalcao">Sair do modo balcão</button></div>
-    <div class="vd-bar"><button type="button" class="btn btn-soft" id="vdBalcao">${icon('tag', 18)}<span>Modo balcão</span></button><label class="checkline vd-cupom"><input type="checkbox" id="vdCupomOn"> Imprimir cupom ao finalizar</label><select id="vdPapel" title="Largura do papel do cupom"><option value="80">Papel 80 mm</option><option value="58">Papel 58 mm</option></select><label class="vd-acr" title="Quanto a mais no cartão (débito e crédito). 0 = mesmo preço">Cartão +<input id="vdAcr" type="number" min="0" max="50" step="0.5" inputmode="decimal">%</label><button type="button" class="btn btn-soft" id="vdEntrada">Entrada de mercadoria</button><button type="button" class="btn btn-soft" id="vdFecha">Resumo do dia</button><small class="vd-atalhos">F2 código · F4 finalizar · F8 limpar</small></div>
+    <div class="vd-bar"><button type="button" class="btn btn-soft" id="vdBalcao">${icon('tag', 18)}<span>Modo balcão</span></button><label class="checkline vd-cupom"><input type="checkbox" id="vdCupomOn"> Imprimir cupom ao finalizar</label><select id="vdPapel" title="Largura do papel do cupom"><option value="58">Papel 58 mm</option><option value="80">Papel 80 mm</option></select><button type="button" class="btn btn-soft" id="vdDireto" title="Imprimir sem a tela de impressão">Imprimir direto</button><label class="vd-acr" title="Quanto a mais no cartão (débito e crédito). 0 = mesmo preço">Cartão +<input id="vdAcr" type="number" min="0" max="50" step="0.5" inputmode="decimal">%</label><button type="button" class="btn btn-soft" id="vdEntrada">Entrada de mercadoria</button><button type="button" class="btn btn-soft" id="vdFecha">Resumo do dia</button><small class="vd-atalhos">F2 código · F4 finalizar · F8 limpar</small></div>
     <div class="vd-scan">${icon('tag', 22)}<input id="vdScan" placeholder="Bipe a etiqueta ou digite o código / nome" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-soft" id="vdAdd">Adicionar</button><button type="button" class="btn btn-soft vd-devbtn" id="vdDev" title="A próxima peça bipada entra como devolução/troca">↩ Devolução</button></div>
     <div id="vdSug" class="cd-lista" hidden></div>
     <div class="vd-grid"><div class="vd-cart"><div id="vdItens"></div></div>
@@ -382,10 +381,18 @@ function montaVender() {
   };
   // cupom e papel lembrados neste computador
   const cup = box.querySelector('#vdCupomOn'), pap = box.querySelector('#vdPapel');
-  try { cup.checked = localStorage.getItem('bc-cupom') === '1'; pap.value = localStorage.getItem('bc-papel') || '80'; } catch (e) { /* */ }
+  try { cup.checked = localStorage.getItem('bc-cupom') === '1'; pap.value = localStorage.getItem('bc-papel') || '58'; } catch (e) { /* */ }
   cup.onchange = () => { try { localStorage.setItem('bc-cupom', cup.checked ? '1' : '0'); } catch (e) { /* */ } };
   pap.onchange = () => { try { localStorage.setItem('bc-papel', pap.value); } catch (e) { /* */ } };
   box.querySelector('#vdFecha').onclick = fechamento;
+  box.querySelector('#vdDireto').onclick = () => openSheet({ title: 'Imprimir direto, sem a tela de impressão', build(b) {
+    b.innerHTML = `<p class="hint">Faça uma vez no notebook do balcão. Depois disso, o cupom, o carnê e o fechamento saem direto na impressora, sem aparecer a janela do Windows.</p>
+      <ol class="ia-passos"><li><b>Impressora padrão:</b> Configurações do Windows → Bluetooth e dispositivos → Impressoras → <b>HPRT MPT-II</b> → <b>Definir como padrão</b>. Se aparecer “Permitir que o Windows gerencie minha impressora padrão”, desligue.</li>
+      <li><b>Papel:</b> aqui no Vender deixe <b>Papel 58 mm</b> (a HPRT MPT-II usa bobina de 58 mm).</li>
+      <li><b>Atalho do painel:</b> feche o painel e o Chrome. Na área de trabalho, botão direito no ícone <b>Belo Cavalheiro</b> → <b>Propriedades</b>. No campo <b>Destino</b>, vá até o fim, dê um espaço e escreva: <code>--kiosk-printing</code> → <b>OK</b>.</li>
+      <li>Abra o painel por esse ícone e faça uma venda de teste.</li></ol>
+      <p class="hint">Se o Chrome já estiver aberto quando abrir o painel, a impressão direta não liga: feche o Chrome antes. Se der algo errado, é só apagar o <code>--kiosk-printing</code> do atalho.</p>`;
+  } });
   // modo balcão: só a tela de vender, grande, em tela cheia (fica lembrado neste computador)
   const balcao = on => {
     document.body.classList.toggle('modo-balcao', on);
@@ -455,13 +462,11 @@ async function finalizar() {
 }
 /* Cupom (não fiscal) e fechamento do caixa na impressora térmica do balcão */
 function janelaImpressao(titulo, corpo) {
-  const mm = (() => { try { return localStorage.getItem('bc-papel') || '80'; } catch (e) { return '80'; } })(), w = mm === '58' ? 48 : 72;
-  const css = `@page{size:${mm}mm auto;margin:0}*{box-sizing:border-box;margin:0;padding:0}body{width:${w}mm;margin:0 auto;padding:3mm 0 6mm;font:12px/1.35 'Courier New',monospace;color:#000}
+  const mm = (() => { try { return localStorage.getItem('bc-papel') || '58'; } catch (e) { return '80'; } })(), w = mm === '58' ? 48 : 72;
+  const css = `@page{size:${mm}mm auto;margin:0}*{box-sizing:border-box;margin:0;padding:0}body{width:${w}mm;margin:0 auto;padding:3mm 0 6mm;font:${mm === '58' ? 11 : 12}px/1.3 'Courier New',monospace;color:#000}
     .c{text-align:center}.b{font-weight:700}.g{font-size:15px;font-weight:800}hr{border:0;border-top:1px dashed #000;margin:5px 0}
     .l{display:flex;justify-content:space-between;gap:6px}.l span:first-child{flex:1;min-width:0}.it{margin:3px 0}.it small{display:block;font-size:11px}`;
-  const win = window.open('', '_blank', 'width=420,height=640');
-  if (!win) return toast('O navegador bloqueou a janela de impressão. Permita janelas para este site.', { type: 'error' });
-  win.document.open(); win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>${css}</style></head><body>${corpo}<script>onload=()=>setTimeout(()=>print(),200);onafterprint=()=>close()<\/script></body></html>`); win.document.close();
+  imprimeHtml(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>${css}</style></head><body>${corpo}<script>onload=()=>setTimeout(()=>print(),200);onafterprint=()=>close()<\/script></body></html>`);
 }
 const cabecalho = () => { const S = { address: document.getElementById('address')?.value || '', whatsapp: document.getElementById('whatsapp')?.value || '' }; return `<div class="c g">${esc(D.C.name || '')}</div><div class="c">${esc(S.address || D.C.defaults?.address || '')}</div>${(S.whatsapp || D.C.defaults?.whatsapp) ? `<div class="c">WhatsApp ${esc(String(S.whatsapp || D.C.defaults.whatsapp).replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3'))}</div>` : ''}<hr>`; };
 export function imprimeCupom(v) {
