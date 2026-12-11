@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=78';
+import { DB, CONFIGURADO } from './db.js?v=79';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=78';
-import { qrSvg } from './qr.js?v=78';
+} from './core.js?v=79';
+import { qrSvg } from './qr.js?v=79';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -108,7 +108,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=78'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=79'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -3366,14 +3366,24 @@ async function importarHistorico(el) {
   const pct = b => { const f = S.folha.find(x => x.id === 'b_' + b); return f ? (f.modo === 'fixo' ? 0 : +f.pct || 0) : (S.acessos.find(a => a.barbeiroId === b)?.papel === 'dono' ? 0 : +barb(b).comissao || 0); };
   const ops = [], seq = {}, meses = new Set(), comMes = {}, mesAtual = hoje().slice(0, 7), agora = new Date().toISOString();
   let pulados = 0, n = 0;
+  // Clientes das planilhas: cada nome vira (ou soma num) cliente cadastrado, com visitas, quanto gastou e última visita.
+  // Guarda o que veio de cada dia (histDias): importar de novo não conta em dobro.
+  const cliAcc = new Map(), bonito = t => String(t).trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase());
+  const cliDe = x => {
+    const k = nrm(x.cliente); if (k.replace(/\s/g, '').length < 2) return null;
+    let c = cliAcc.get(k);
+    if (!c) { const ex = S.clientes.find(y => nrm(y.nome) === k); c = { id: ex?.id || 'hist_c_' + slug(k), ex, nome: bonito(x.cliente), dias: {} }; cliAcc.set(k, c); }
+    const d = c.dias[x.data] = c.dias[x.data] || [0, 0]; d[0]++; d[1] = Math.round((d[1] + x.valor) * 100) / 100;
+    return c.id;
+  };
   for (const x of H.linhas) {
     if (diasSistema.has(x.data) && (x.tipo !== 'atendimento' || jaLancado(x))) { pulados++; continue; }
     const k = `${x.data}_${x.tipo}_${x.barbeiroId}`, i = seq[k] = (seq[k] || 0) + 1, dia = x.data.replace(/-/g, '');
     meses.add(x.data.slice(0, 7)); n++;
     if (x.tipo === 'atendimento') {
-      const hora = x.hora || toHM(8 * 60 + 30 * (i - 1)), com = Math.round(x.valor * pct(x.barbeiroId)) / 100;
+      const hora = x.hora || toHM(8 * 60 + 30 * (i - 1)), com = Math.round(x.valor * pct(x.barbeiroId)) / 100, clienteId = cliDe(x);
       ops.push({ op: 'set', col: 'agendamentos', id: `hist_${dia}_${x.barbeiroId}_${i}`, data: {
-        data: x.data, hora, duracao: 30, barbeiroId: x.barbeiroId, clienteNome: x.cliente || 'Cliente', servicos: [{ nome: 'Atendimento', preco: x.valor, duracao: 30 }], valor: x.valor,
+        data: x.data, hora, duracao: 30, barbeiroId: x.barbeiroId, ...(clienteId ? { clienteId } : {}), clienteNome: clienteId ? cliAcc.get(nrm(x.cliente)).nome : (x.cliente || 'Cliente'), servicos: [{ nome: 'Atendimento', preco: x.valor, duracao: 30 }], valor: x.valor,
         status: 'concluido', origem: 'planilha', importado: true, criadoEm: agora,
         pagamento: { forma: x.forma, total: x.valor, servicosTotal: x.valor, produtos: [], desconto: 0, comissao: com, recebidoPor: 'planilha', em: `${x.data}T${hora}:00` } } });
       if (com > 0 && x.data.slice(0, 7) < mesAtual) { const c = comMes[x.data.slice(0, 7) + '|' + x.barbeiroId] = (comMes[x.data.slice(0, 7) + '|' + x.barbeiroId] || 0) + com; }
@@ -3395,13 +3405,24 @@ async function importarHistorico(el) {
       for (const r of calcFolha(conc, servFat, prodFat)) pag(mes, r.tipo === 'barbeiro' ? 'b_' + r.ref : 'a_' + slug(r.nome), r.nome, r.tipo === 'barbeiro' ? r.ref : '', r.total);
     } else for (const [k, v] of Object.entries(comMes)) { const [m, b] = k.split('|'); if (m === mes) pag(mes, 'b_' + b, barb(b).nome, b, v); }
   }
+  let nCli = 0, nCliNovo = 0;
+  for (const c of cliAcc.values()) {
+    const ant = c.ex || S.clientes.find(y => y.id === c.id), velho = ant?.histDias || {}, novo = { ...velho, ...c.dias };
+    const soma = o => Object.values(o).reduce((t, [v, g]) => [t[0] + v, t[1] + g], [0, 0]), [vo, go] = soma(velho), [vn, gn] = soma(novo);
+    const ult = Object.keys(novo).sort().pop(), pri = Object.keys(novo).sort()[0];
+    ops.push({ op: 'set', col: 'clientes', id: c.id, merge: true, data: {
+      ...(ant ? {} : { nome: c.nome, tel: '', selos: 0, criadoEm: pri, origem: 'planilha' }),
+      histDias: novo, visitas: Math.max(0, (ant?.visitas || 0) - vo) + vn, totalGasto: Math.round((Math.max(0, (ant?.totalGasto || 0) - go) + gn) * 100) / 100,
+      ultimaVisita: (ant?.ultimaVisita || '') > ult ? ant.ultimaVisita : ult } });
+    nCli++; if (!ant) nCliNovo++;
+  }
   // resumos guardados desses meses são refeitos com o histórico
   for (const m of meses) if (S.folha.some(x => x.id === 'r_' + m)) ops.push({ op: 'del', col: 'folha', id: 'r_' + m });
   try {
     for (let i = 0; i < ops.length; i += 400) { info.textContent = `Importando… ${Math.min(100, Math.round(i / ops.length * 100))}%`; await DB.batch(ops.slice(i, i + 400)); }
   } catch (e) { console.error(e); el.disabled = false; return toast('Erro ao importar: ' + (e.code || e.message), 'erro'); }
   fecharSheet();
-  sheet(`<div class="recibo"><div class="rc-ok">${ICO.check}</div><h2>Histórico importado</h2><p class="rc-v">${n}</p><p class="muted">lançamentos de ${mesNome([...meses].sort()[0], 1).toLowerCase()} a ${mesNome([...meses].sort().pop(), 1).toLowerCase()}${pulados ? ` · ${pulados} ficaram de fora porque o dia já estava no sistema` : ''}</p><div class="acoes col"><button class="btn primary" data-act="fecharRecibo">Ok</button></div></div>`);
+  sheet(`<div class="recibo"><div class="rc-ok">${ICO.check}</div><h2>Histórico importado</h2><p class="rc-v">${n}</p><p class="muted">lançamentos de ${mesNome([...meses].sort()[0], 1).toLowerCase()} a ${mesNome([...meses].sort().pop(), 1).toLowerCase()}${pulados ? ` · ${pulados} ficaram de fora porque já estavam no sistema` : ''}</p>${nCli ? `<p class="rc-prox"><b>${nCli} clientes</b> na lista de Clientes${nCliNovo ? ` (${nCliNovo} novos)` : ''}, com visitas e quanto já gastaram. O WhatsApp de cada um vai sendo completado quando voltarem.</p>` : ''}<div class="acoes col"><button class="btn primary" data-act="fecharRecibo">Ok</button></div></div>`);
 }
 
 ACT.importar = () => {
