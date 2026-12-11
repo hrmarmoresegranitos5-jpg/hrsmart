@@ -1054,3 +1054,31 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .ultimo-btn img, .ultimo-btn svg { width: 34px; height: 34px; border-radius: 50%; flex: none; }
 .ultimo-btn span { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
 .ultimo-btn small { font-weight: 500; opacity: .75; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+/* WhatsApp: conexão pelo QR Code (programa do balcão) */
+.zap-con { margin-bottom: 14px; padding: 14px 16px; }
+.zap-con .zc-l { display: flex; align-items: center; gap: 14px; }
+.zap-con .zc-l > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.zap-con small { color: var(--tx2); line-height: 1.45; }
+.zc-ok, .zc-off { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.zc-ok { background: rgba(37, 211, 102, .14); color: #25d366; }
+.zc-off { background: rgba(255, 255, 255, .06); color: var(--tx2); }
+.zc-ok svg, .zc-off svg { width: 22px; height: 22px; }
+.zc-gira { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .12); border-top-color: var(--gold, #c9a45c); animation: zcg 1s linear infinite; flex: none; margin: 0 6px; }
+@keyframes zcg { to { transform: rotate(360deg); } }
+.zc-qr { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.zc-qr img { width: 220px; height: 220px; background: #fff; border-radius: 14px; padding: 8px; }
+.zc-qr > div { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 8px; }
+.zc-qr ol { margin: 0; padding-left: 20px; line-height: 1.7; }
+.zc-sw { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line, rgba(255,255,255,.08)); font-size: 14px; cursor: pointer; }
+.zc-sw input { width: 18px; height: 18px; accent-color: #25d366; }
+@media (max-width: 899px) { .zap-con .zc-l { flex-wrap: wrap; } .zc-qr img { width: 100%; max-width: 260px; height: auto; } }
+/* Chegou cliente: já na cadeira, começa sem nome */
+.ja-cad { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; margin: 0 0 14px; border-radius: 14px; background: rgba(37, 211, 102, .07); border: 1px solid rgba(37, 211, 102, .22); }
+.ja-cad > div:first-child { display: flex; flex-direction: column; gap: 2px; }
+.ja-cad small { color: var(--tx2); }
+.ja-cad-b { display: flex; gap: 8px; flex-wrap: wrap; }
+.ja-cad-b .btn { gap: 8px; }
+/* desconto padrão do cliente fiel */
+.desc-p { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: -4px 0 12px; padding: 9px 12px; border-radius: 12px; background: rgba(201, 164, 92, .08); border: 1px solid rgba(201, 164, 92, .25); font-size: 13.5px; }
+.desc-p span { display: inline; }
+.desc-p svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }

@@ -1,7 +1,7 @@
 {
   "name": "hrsmart-barbearia",
   "productName": "Barbearia HR Smart",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Sistema de barbearia da HR Smart: balcão, agenda, caixa, finanças, clientes e WhatsApp",
   "main": "main.js",
   "author": "HR Smart",
@@ -23,7 +23,8 @@
       "preload.js",
       "offline.html",
       "build/icon.png",
-      "marca.json"
+      "marca.json",
+      "zap.js"
     ],
     "directories": {
       "output": "dist",
@@ -46,5 +47,10 @@
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
     }
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.2.1",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
   }
 }

@@ -3,6 +3,7 @@
 const { app, BrowserWindow, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const zap = require('./zap'); // WhatsApp da barbearia pelo QR Code
 
 let MARCA = { nome: 'Barbearia HR Smart' }; try { MARCA = { ...MARCA, ...JSON.parse(fs.readFileSync(path.join(__dirname, 'marca.json'), 'utf8')) }; } catch (e) {}
 const ORIGEM = 'https://hrmarmoresegranitos5-jpg.github.io';
@@ -27,6 +28,7 @@ function janela() {
   });
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.loadURL(ENDERECO);
+  win.webContents.on('did-start-navigation', (e, url, noMesmoDoc, principal) => { if (principal && !noMesmoDoc) zap.paginaSaiu(); });
 
   // Sem internet: mostra uma tela simples e tenta de novo sozinho
   win.webContents.on('did-fail-load', (e, codigo, desc, url, principal) => { if (principal && codigo !== -3) win.loadFile(path.join(__dirname, 'offline.html')); });
@@ -68,5 +70,6 @@ app.whenReady().then(() => {
     if (!fs.existsSync(marca) && app.isPackaged) { app.setLoginItemSettings({ openAtLogin: true }); fs.writeFileSync(marca, new Date().toISOString()); }
   } catch (e) {}
   janela();
+  zap.iniciar(() => win);
 });
 app.on('window-all-closed', () => app.quit());
