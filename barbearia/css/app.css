@@ -994,3 +994,9 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 #view.v-in .bm i, #view.v-in .bp-c i, #view.v-in .bar span { animation: cresce .6s cubic-bezier(.2, .8, .2, 1) both; transform-origin: bottom; }
 /* quem tem pouca animação ligada no celular não vê nada disso */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* produto pela foto */
+.p-auto { background: var(--bg2); border: 1px dashed var(--line2); border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.45; color: var(--tx2, #cfd2d6); display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; } .p-auto:empty { display: none; }
+.p-auto svg { width: 18px; height: 18px; flex: none; margin-top: 1px; } .p-auto.lendo svg { animation: gira 1s linear infinite; color: var(--gold2); }
+.p-auto.ok { border-style: solid; border-color: rgba(79,191,131,.45); background: rgba(79,191,131,.07); } .p-auto.ok svg { color: var(--green); } .p-auto b { color: var(--tx, #fff); }
+#pPreco[readonly] { color: var(--gold2); font-weight: 700; background: rgba(201,163,91,.07); }
+.p-auto { display: block; } .p-auto svg { display: inline-block; vertical-align: -3px; margin-right: 6px; } .p-auto .btn { margin-top: 8px; }

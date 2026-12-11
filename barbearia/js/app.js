@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=60';
+import { DB, CONFIGURADO } from './db.js?v=61';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=60';
-import { qrSvg } from './qr.js?v=60';
+} from './core.js?v=61';
+import { qrSvg } from './qr.js?v=61';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -100,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=60'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=61'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -2016,8 +2016,60 @@ function reduzFoto(file, max = 640) {
 let PF = null; // foto escolhida no formulário
 document.addEventListener('change', async e => {
   if (e.target.id !== 'pFoto' || !e.target.files?.[0]) return;
-  try { PF = await reduzFoto(e.target.files[0]); $('#pFotoPrev').innerHTML = `<img src="${PF}" alt="">`; $('#pFotoTxt').textContent = 'Trocar foto'; } catch { toast('Não consegui abrir essa imagem', 'erro'); }
+  const arq = e.target.files[0];
+  try { PF = await reduzFoto(arq); $('#pFotoPrev').innerHTML = `<img src="${PF}" alt="">`; $('#pFotoTxt').textContent = 'Trocar foto'; } catch { return toast('Não consegui abrir essa imagem', 'erro'); }
+  lerCodigoDaFoto(arq);
 });
+// ======================================================= PRODUTO PELA FOTO: lê o código de barras e busca nome e marca
+// Sem IA: o código de barras da embalagem é procurado nas bases abertas Open Food Facts (bebidas, comidas) e Open Beauty Facts (perfumes, cosméticos).
+async function detectorDeCodigo() {
+  const fmts = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
+  if ('BarcodeDetector' in window) { try { return new window.BarcodeDetector({ formats: fmts }); } catch {} }
+  try { const m = await import('https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.min.js'); return new m.BarcodeDetector({ formats: fmts }); } catch { return null; }
+}
+async function lerCodigoDaFoto(arq) {
+  const st = $('#pAuto'); if (!st) return;
+  st.className = 'p-auto lendo'; st.innerHTML = `${ICO.clock}Procurando o código de barras na foto…`;
+  let cod = '';
+  try { const det = await detectorDeCodigo(); if (det) { const img = await createImageBitmap(arq); const r = await det.detect(img); cod = (r.find(x => /^\d{8,14}$/.test(x.rawValue)) || r[0])?.rawValue || ''; } } catch {}
+  if (!cod) { st.className = 'p-auto'; st.innerHTML = `Não achei código de barras nessa foto. Tire uma foto mostrando o <b>código de barras</b> da embalagem, ou digite o número abaixo. Se não tiver, é só escrever o nome.`; return; }
+  $('#pEan').value = cod; buscarProduto(cod);
+}
+IN.pEan = debounce(el => { const c = el.value.replace(/\D/g, ''); if (c.length >= 8) buscarProduto(c); }, 700);
+async function buscarProduto(cod) {
+  const st = $('#pAuto'); if (!st) return;
+  const ja = S.produtos.find(x => x.ean === cod && x.id !== S._pEdit);
+  if (ja) { st.className = 'p-auto'; st.innerHTML = `Esse produto já está cadastrado: <b>${esc(ja.nome)}</b> (${brl(ja.preco)}, ${ja.estoque ?? 0} em estoque). <button class="btn sm" data-act="editProd" data-id="${ja.id}">Abrir ele</button>`; return; }
+  st.className = 'p-auto lendo'; st.innerHTML = `${ICO.clock}Buscando o produto ${esc(cod)}…`;
+  const campos = 'product_name,product_name_pt,brands,quantity,image_front_small_url,categories_tags';
+  let pr = null, base = '';
+  for (const [b, url] of [['comida', 'https://world.openfoodfacts.org'], ['beleza', 'https://world.openbeautyfacts.org']]) {
+    try { const j = await (await fetch(`${url}/api/v2/product/${cod}.json?fields=${campos}`)).json(); if (j.status === 1 && j.product && (j.product.product_name_pt || j.product.product_name)) { pr = j.product; base = b; break; } } catch {}
+  }
+  if (!$('#pAuto')) return;
+  if (!pr) { st.className = 'p-auto'; st.innerHTML = `Código <b>${esc(cod)}</b> lido, mas esse produto não está na base pública. Escreva o nome e a marca uma vez: das próximas vezes ele já fica salvo aqui.`; return; }
+  const nome = [(pr.product_name_pt || pr.product_name).trim(), pr.quantity && !(pr.product_name_pt || pr.product_name).includes(pr.quantity) ? pr.quantity : ''].filter(Boolean).join(' ');
+  const marca = (pr.brands || '').split(',')[0].trim();
+  if (!$('#pNome').value.trim()) $('#pNome').value = nome;
+  if (marca && !$('#pMarca').value.trim()) $('#pMarca').value = marca;
+  const cats = (pr.categories_tags || []).join(' ');
+  if (base === 'beleza') $('#pCat').value = /perfum|fragran|eau-de/i.test(cats + nome) ? 'Perfumes' : 'Barba e cabelo';
+  else if (/beverage|bebida|drink|water|agua|soda|beer|cerveja|juice/i.test(cats + nome)) $('#pCat').value = 'Bebidas';
+  if (PF === null && pr.image_front_small_url && !$('#pFotoPrev img')) { PF = pr.image_front_small_url; $('#pFotoPrev').innerHTML = `<img src="${esc(PF)}" alt="">`; }
+  st.className = 'p-auto ok'; st.innerHTML = `${ICO.check}Achei: <b>${esc(nome)}</b>${marca ? ` · ${esc(marca)}` : ''}. Confira e coloque o preço.`;
+}
+// Preço: só o de venda, ou custo + margem (%) que calcula o de venda
+function pintaPreco() {
+  const modo = S._pModo || 'venda', c = num($('#pCusto')?.value), pct = num($('#pPct')?.value);
+  $$('[data-act=pModo]').forEach(b => b.classList.toggle('on', b.dataset.m === modo));
+  $('#pPctBox').hidden = modo !== 'margem';
+  if (modo === 'margem' && c && pct >= 0) $('#pPreco').value = (Math.round(c * (1 + pct / 100) * 100) / 100).toFixed(2).replace('.', ',');
+  $('#pPreco').readOnly = modo === 'margem';
+  const v = num($('#pPreco').value), luc = v - c;
+  $('#pLucro').innerHTML = v && c ? `Lucro de <b class="${luc >= 0 ? 'ok' : 'neg'}">${brl(luc)}</b> por unidade (${Math.round(luc / c * 100)}% em cima do custo)` : v ? 'Coloque o custo pra ver o lucro de cada venda.' : '';
+}
+ACT.pModo = el => { S._pModo = el.dataset.m; pintaPreco(); if (el.dataset.m === 'margem') $('#pCusto').focus(); };
+IN.pPreco = () => pintaPreco();
 ACT.tirarFoto = () => { PF = ''; $('#pFotoPrev').innerHTML = fotoProd({ id: 'novo', nome: $('#pNome').value || 'x', categoria: $('#pCat').value }); $('#pFotoTxt').textContent = 'Adicionar foto'; };
 
 ACT.cfgProd = () => {
@@ -2038,18 +2090,24 @@ ACT.listaCompras = () => {
     <div class="acoes"><a class="btn wa" target="_blank" rel="noopener" href="${waLink('', txt)}">${ICO.wa}Mandar a lista no WhatsApp</a><button class="btn" data-act="cfgProd">Voltar</button></div>`);
 };
 ACT.editProd = el => {
-  const p = S.produtos.find(x => x.id === el.dataset.id); fecharSheet();
+  const p = S.produtos.find(x => x.id === el.dataset.id); fecharSheet(); S._pEdit = p?.id || null; S._pModo = p?.margem != null && p.custo ? 'margem' : 'venda'; setTimeout(pintaPreco, 30);
   const cat = p ? catDe(p) : 'Perfumes';
   PF = null;
   sheet(`${sh(p ? 'Editar produto' : 'Novo produto')}<div class="frm">
     <div class="foto-up"><div class="foto-prev" id="pFotoPrev">${fotoProd(p || { id: 'novo', nome: 'x', categoria: cat })}</div>
       <div class="foto-b"><label class="btn">${ICO.plus}<span id="pFotoTxt">${p?.foto ? 'Trocar foto' : 'Adicionar foto'}</span><input type="file" id="pFoto" accept="image/*" hidden></label>
-      ${p?.foto ? `<button class="btn ghost" data-act="tirarFoto">Tirar foto</button>` : ''}<small class="muted">No celular dá pra tirar a foto na hora. Fundo liso fica mais bonito.</small></div></div>
+      ${p?.foto ? `<button class="btn ghost" data-act="tirarFoto">Tirar foto</button>` : ''}<small class="muted">Tire a foto mostrando o <b>código de barras</b>: o nome e a marca se preenchem sozinhos.</small></div></div>
+    <div class="p-auto" id="pAuto">${p ? '' : 'Comece pela foto. Com o código de barras aparecendo, o sistema procura o produto e preenche nome e marca.'}</div>
     <label class="fld"><span>Nome</span><input id="pNome" value="${esc(p?.nome || '')}" placeholder="Ex.: Lattafa Asad 100 ml"></label>
+    <div class="fld2"><label class="fld"><span>Marca</span><input id="pMarca" value="${esc(p?.marca || '')}" placeholder="Ex.: Lattafa"></label>
+    <label class="fld"><span>Código de barras</span><input id="pEan" inputmode="numeric" data-in="pEan" value="${esc(p?.ean || '')}" placeholder="Opcional"></label></div>
     <label class="fld"><span>Tipo</span><select id="pCat">${CATS_PROD.map(c => `<option ${c === cat ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
     <label class="fld"><span>Descrição (notas, fragrância, pra quem é)</span><input id="pDesc" value="${esc(p?.desc || '')}" placeholder="Ex.: amadeirado e especiado, bom pra noite"></label>
-    <div class="fld2"><label class="fld"><span>Preço de venda</span><input id="pPreco" inputmode="decimal" value="${p ? String(p.preco).replace('.', ',') : ''}"></label>
-    <label class="fld"><span>Custo</span><input id="pCusto" inputmode="decimal" value="${p?.custo != null ? String(p.custo).replace('.', ',') : ''}"></label></div>
+    <div class="fld"><span>Como quer colocar o preço</span><div class="chips"><button class="chip" data-act="pModo" data-m="venda">Só o preço de venda</button><button class="chip" data-act="pModo" data-m="margem">Custo + margem (%)</button></div></div>
+    <div class="fld2"><label class="fld"><span>Custo (quanto pagou)</span><input id="pCusto" inputmode="decimal" data-in="pPreco" value="${p?.custo != null && p.custo !== 0 ? String(p.custo).replace('.', ',') : ''}" placeholder="Opcional"></label>
+    <label class="fld" id="pPctBox" hidden><span>Margem em cima do custo</span><div class="pl-pct"><input id="pPct" type="number" min="0" step="5" data-in="pPreco" value="${p?.margem ?? 50}"><b>%</b></div></label></div>
+    <label class="fld"><span>Preço de venda</span><input id="pPreco" inputmode="decimal" data-in="pPreco" value="${p ? String(p.preco).replace('.', ',') : ''}"></label>
+    <small class="muted" id="pLucro"></small>
     <div class="fld2"><label class="fld"><span>Estoque</span><input type="number" id="pEst" value="${p?.estoque ?? 0}"></label>
     <label class="fld"><span>Avisar quando chegar em</span><input type="number" id="pMin" value="${p?.minimo ?? 2}"></label></div>
     <label class="sw"><input type="checkbox" id="pVit" ${p ? (p.vitrine ? 'checked' : '') : 'checked'}><i></i>Mostrar no link de agendamento (vitrine)</label>
@@ -2057,7 +2115,8 @@ ACT.editProd = el => {
 };
 ACT.salvarProd = async el => {
   const nome = $('#pNome').value.trim(); if (!nome) return toast('Informe o nome', 'erro');
-  const d = { nome, categoria: $('#pCat').value, desc: $('#pDesc').value.trim(), preco: num($('#pPreco').value), custo: num($('#pCusto').value), estoque: +$('#pEst').value || 0, minimo: +$('#pMin').value || 0, vitrine: $('#pVit').checked };
+  if (!num($('#pPreco').value)) return toast('Coloque o preço de venda (ou o custo e a margem)', 'erro');
+  const d = { nome, marca: $('#pMarca').value.trim(), ean: $('#pEan').value.replace(/\D/g, ''), margem: S._pModo === 'margem' ? num($('#pPct').value) : null, categoria: $('#pCat').value, desc: $('#pDesc').value.trim(), preco: num($('#pPreco').value), custo: num($('#pCusto').value), estoque: +$('#pEst').value || 0, minimo: +$('#pMin').value || 0, vitrine: $('#pVit').checked };
   if (PF !== null) d.foto = PF; // '' = sem foto
   await DB.set('produtos', el.dataset.id || null, d); PF = null;
   fecharSheet(); ACT.cfgProd(); vitrineDepois();
