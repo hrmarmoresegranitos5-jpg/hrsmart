@@ -943,3 +943,5 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .formas .gav b { color: var(--gold2); }
 .pa-av { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; color: var(--gold2); line-height: 1.45; } .pa-av svg { width: 18px; height: 18px; flex: none; margin-top: 2px; } .pa-av b { color: var(--tx, #fff); }
 .previsao .pa-av { display: block; } .pa-av svg { display: inline-block; vertical-align: -3px; margin-right: 6px; } .previsao .pa-av b { display: inline; font-size: inherit; }
+.btn.wa-um { color: #4fd18b; border-color: rgba(79,209,139,.45); gap: 6px; } .btn.wa-um svg { width: 16px; height: 16px; }
+.tagc.um { background: rgba(79,209,139,.15); color: #4fd18b; }
