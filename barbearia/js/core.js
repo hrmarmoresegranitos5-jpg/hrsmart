@@ -98,3 +98,15 @@ export const LS = (() => {
   try { const k = '__bb_t'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; }
   catch { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, key: i => Object.keys(m)[i], get length() { return Object.keys(m).length; } }; }
 })();
+
+// Tempo base de cada atendimento enquanto o sistema ainda aprende o tempo real de cada barbeiro
+// (definido pelo Hugo: só corte 25 min · corte e barba 35 · corte, barba e sobrancelha 40)
+const semAcento = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export function durBase(servicos) {
+  const ns = (servicos || []).map(s => semAcento(s.nome)); if (!ns.length) return null;
+  if (ns.some(n => !/corte|barba|sobrancel/.test(n))) return null;
+  const c = ns.some(n => n.includes('corte')), b = ns.some(n => n.includes('barba')), s = ns.some(n => n.includes('sobrancel'));
+  if (c && b && s) return 40; if (c && b) return 35; if (c && s) return 30; if (c) return 25;
+  return null;
+}
+export const durServ = servicos => durBase(servicos) || (servicos || []).reduce((a, s) => a + (+s.duracao || 30), 0) || 30;

@@ -1,6 +1,6 @@
 // Dados de exemplo do modo demonstração (só roda quando o Firebase ainda não foi configurado)
-import { DB } from './db.js?v=71';
-import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=71';
+import { DB } from './db.js?v=72';
+import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=72';
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -22,9 +22,9 @@ export async function seedDemo() {
     { id: 'b2', nome: 'Cassio Bittencourtt', comissao: 50, cor: '#5b8dc9', ativo: true, ordem: 2 },
   ];
   const servicos = [
-    { id: 's1', nome: 'Corte', preco: 30, duracao: 30, ordem: 1 },
-    { id: 's2', nome: 'Barba', preco: 20, duracao: 30, ordem: 2 },
-    { id: 's3', nome: 'Corte + Barba', preco: 45, duracao: 60, ordem: 3 },
+    { id: 's1', nome: 'Corte', preco: 30, duracao: 25, ordem: 1 },
+    { id: 's2', nome: 'Barba', preco: 20, duracao: 15, ordem: 2 },
+    { id: 's3', nome: 'Corte + Barba', preco: 45, duracao: 35, ordem: 3 },
     { id: 's4', nome: 'Platinado', preco: 90, duracao: 90, ordem: 4 },
     { id: 's5', nome: 'Sobrancelha', preco: 10, duracao: 15, ordem: 5 },
     { id: 's6', nome: 'Pigmentação', preco: 20, duracao: 30, ordem: 6 },

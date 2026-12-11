@@ -1,6 +1,6 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
-import { DB } from './db.js?v=71';
-import { $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS } from './core.js?v=71';
+import { DB } from './db.js?v=72';
+import { durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS } from './core.js?v=72';
 
 const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
 const bid = new URLSearchParams(location.search).get('b') || (DB.modo === 'demo' ? 'bittencourtt' : '');
@@ -12,7 +12,7 @@ async function iniciar() {
   if (DB.modo === 'demo' && !(await DB.getBar())) {
     // demonstração: cria os dados de exemplo se ainda não existirem neste aparelho
     DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Bittencourtt' };
-    const { seedDemo } = await import('./seed.js?v=71'); await seedDemo();
+    const { seedDemo } = await import('./seed.js?v=72'); await seedDemo();
   }
   P.bar = await DB.getBar();
   if (P.bar && !P.bar.logo && /^bittencourt/.test(bid)) P.bar.logo = 'img/logo.png';
@@ -35,7 +35,7 @@ function erro(msg, comZap) {
 }
 
 const proximosDias = () => Array.from({ length: Math.max(1, P.bar.online?.diasMax || 15) }, (_, i) => addDays(hoje(), i));
-const durTotal = () => P.sel.reduce((a, id) => a + (+P.servicos.find(s => s.id === id)?.duracao || 30), 0);
+const durTotal = () => durServ(P.sel.map(id => P.servicos.find(s => s.id === id)).filter(Boolean));
 const valorTotal = () => P.sel.reduce((a, id) => a + (+P.servicos.find(s => s.id === id)?.preco || 0), 0);
 
 async function carregarOcupadas(data) {
