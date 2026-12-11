@@ -187,3 +187,5 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; color: 
 .cf-h input[type=time] { width: auto !important; padding: 6px 8px !important; }
 .cf-dia { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px !important; width: 105px; } .cf-dia input { width: 18px !important; height: 18px; accent-color: var(--acc); } .cf-dia span { color: var(--tx) !important; font-size: 13.5px !important; font-weight: 700 !important; }
 @media (max-width: 600px) { .cf-row.b { grid-template-columns: 1fr 1fr 38px; } .cf-row.b .cf-dono { grid-column: 1; } .cf-row.s { grid-template-columns: 1fr 1fr 38px; } .cf-row.s > input { grid-column: 1 / -1; } .cf-h { flex-wrap: wrap; } }
+.card.inst { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: linear-gradient(120deg, rgba(108, 123, 255, .18), var(--card) 65%); border-color: rgba(108, 123, 255, .45); }
+.card.inst > div { display: flex; flex-direction: column; gap: 2px; } .card.inst b { display: flex; align-items: center; gap: 8px; } .card.inst .mut { font-size: 13px; }

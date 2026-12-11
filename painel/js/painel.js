@@ -97,7 +97,7 @@ function telaMsg(m, sair) { $('#boot').hidden = true; const l = $('#login'); l.h
 function telaLogin() {
   $('#boot').hidden = true; $('#app').hidden = true; const l = $('#login'); l.hidden = false;
   l.innerHTML = `<div class="login-card"><div class="marca big">HR<span>Smart</span></div><h1>Clientes e cobranças</h1><p class="mut">Quem são seus clientes, quanto entra por mês, quem está devendo e a cobrança por Pix pronta pra mandar.</p>
-    <button class="btn pri full" data-act="entrar">Entrar com Google</button><a class="btn full ghost" href="?demo">Ver com dados de exemplo</a></div>`;
+    <button class="btn pri full" data-act="entrar">Entrar com Google</button><a class="btn full ghost" href="?demo">Ver com dados de exemplo</a>${instalado() ? '' : '<button class="btn full ghost" data-act="instalar">Instalar no celular / computador</button>'}</div>`;
 }
 function iniciar() {
   $('#boot').hidden = true; $('#login').hidden = true; $('#app').hidden = false;
@@ -138,6 +138,7 @@ function vInicio() {
   const devedores = [...new Set(atras.map(c => c.cliente))].length;
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
+  ${blocoInst()}
   <div class="kpis">
     <div class="kpi hero"><small>Entra por mês</small><b>${brl(mrr)}</b><span>${perm ? `+ ${brl(perm)} em permuta · ` : ''}${ativos.length} cliente${ativos.length === 1 ? '' : 's'} ativo${ativos.length === 1 ? '' : 's'}</span></div>
     <div class="kpi"><small>Recebido em ${MES[+atual.slice(5) - 1]}</small><b class="ok">${brl(receb)}</b><span>${doMes.filter(c => status(c).k === 'paga').length} de ${doMes.length} mensalidades</span></div>
@@ -201,6 +202,7 @@ function vAjustes() {
     ${p.chave ? `<div class="pix-teste"><div class="qr">${qrSvg(pixCopiaCola({ ...p, valor: 1, txid: 'TESTE', descricao: 'Teste HR Smart' }))}</div><p class="mut">Teste: abra o app do banco e leia este QR de <b>R$ 1,00</b> (não precisa pagar). Confira se aparece o seu nome.</p></div>` : ''}
   </section>
   <section class="card"><h3>${I.bell} Lembrete dentro do sistema do cliente</h3><p class="mut">Nos clientes ligados a um sistema da HR Smart (ex.: a barbearia), quando a mensalidade estiver perto de vencer ou atrasada, o administrador de lá vê um aviso dentro do próprio sistema, com o QR Code do Pix e o botão "Já paguei". O atendente não vê.</p></section>
+  ${instalado() ? '' : `<section class="card"><h3>${I.home} Aplicativo</h3><p class="mut">Instale no celular e no computador pra abrir o HR Smart como aplicativo.</p><button class="btn pri" data-act="instalar">Instalar o HR Smart</button></section>`}
   <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel v1.0</p></section>`;
 }
 
@@ -517,6 +519,25 @@ ACT.vincular = el => {
     <div class="lista">${S.clientes.map(c => `<button class="lc-i" data-act="confVinc" data-b="${el.dataset.b}" data-id="${c.id}"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${esc(c.sistema || '')}${c.bid ? ' · ligado a ' + esc(c.bid) : ''}</small></span>${I.r}</button>`).join('') || '<p class="mut">Cadastre o cliente primeiro em Clientes.</p>'}</div>`);
 };
 ACT.confVinc = async el => { await DB.set('/hrsm_clientes', el.dataset.id, { bid: el.dataset.b }, true); fechar(); toast('Cliente ligado ao sistema', 'ok'); setTimeout(() => sincLicenca({ ...S.clientes.find(c => c.id === el.dataset.id), bid: el.dataset.b }), 200); };
+
+
+// ======================================================= INSTALAR (celular e computador)
+let EVT_INST = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); EVT_INST = e; render(); });
+addEventListener('appinstalled', () => { EVT_INST = null; toast('HR Smart instalado', 'ok'); render(); });
+const instalado = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } };
+const blocoInst = () => instalado() ? '' : `<section class="card inst"><div><b>${I.home} Instalar o HR Smart</b><span class="mut">No celular e no computador: ícone próprio e abre como aplicativo, sem procurar o link.</span></div><button class="btn pri" data-act="instalar">Instalar</button></section>`;
+ACT.instalar = async () => {
+  if (EVT_INST) { EVT_INST.prompt(); await EVT_INST.userChoice.catch(() => {}); EVT_INST = null; render(); return; }
+  const ua = navigator.userAgent, ios = /iphone|ipad/i.test(ua), and = /android/i.test(ua);
+  sheet(`${shTop('Instalar o HR Smart', ios ? 'iPhone' : and ? 'Celular Android' : 'Computador')}
+    <ol class="passos">${ios ? '<li>Abra este endereço no <b>Safari</b></li><li>Toque em <b>Compartilhar</b> (quadrado com seta)</li><li><b>Adicionar à Tela de Início</b></li>'
+      : and ? '<li>Abra no <b>Chrome</b></li><li>Toque nos <b>3 pontinhos ⋮</b></li><li><b>Instalar app</b> (ou "Adicionar à tela inicial")</li>'
+      : '<li>Abra no <b>Chrome</b> ou no <b>Edge</b></li><li>Clique no ícone <b>Instalar</b> na ponta direita da barra de endereço (monitor com setinha)</li><li>Se não aparecer: <b>⋮ → Transmitir, salvar e compartilhar → Instalar página como app</b></li><li>Dica: clique com o botão direito no ícone da barra de tarefas → <b>Fixar</b></li>'}</ol>
+    <div class="link-box"><code>${esc(location.origin + location.pathname)}</code><button class="btn sm" data-act="copiarPainel">${I.copy}Copiar</button></div>
+    <div class="sh-foot"><button class="btn pri" data-act="fechar">Entendi</button></div>`);
+};
+ACT.copiarPainel = async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname); toast('Link copiado', 'ok'); } catch {} };
 
 // ======================================================= EXEMPLO (?demo)
 async function demo() {
