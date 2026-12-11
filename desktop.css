@@ -51,3 +51,27 @@ html body .topo-preto .lhero{margin:0!important;box-shadow:none!important}
 html body .store-header{position:relative!important;top:auto!important}
 html body.pdp-open .store-header{position:fixed!important;top:0!important;left:50%!important;transform:translateX(-50%)!important;width:100%!important;max-width:inherit!important;z-index:96!important}
 @media (min-width:900px){html body .topo-preto{padding:22px 28px 6px}html body.pdp-open .store-header{max-width:1240px!important}}
+/* ---------- computador: banner mais baixo, boneco menor e balão "Paz do Senhor" ao lado dele (sem cortar) ---------- */
+@media (min-width:900px){
+  html body .lhero{min-height:0!important;padding-top:26px!important;padding-bottom:26px!important}
+  html body .lhero .lh-hat{width:96px!important;right:44px!important;top:50%!important;transform:translateY(-50%);animation:none!important}
+  html body .lhero.lhero-sem-foto .lh-t{padding-right:330px!important}
+  html body .lhero .bc-bubble{top:50%!important;right:calc(100% + 14px)!important;margin-top:0!important;transform:translateY(-50%)!important;width:190px!important;border-radius:12px 12px 12px 4px!important}
+  html body .lhero .bc-bubble:not(.show){opacity:0!important}
+  /* barra preta: uma linha só e baixinha (marca · pesquisa · sacola) */
+  html body .store-header{padding-top:10px!important;padding-bottom:10px!important}
+  html body .store-header .head-inner{grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-rows:auto!important;column-gap:24px!important;row-gap:0!important}
+  html body .store-header .header-search-wrap{grid-column:2!important;grid-row:1!important;max-width:560px!important;justify-self:center!important;height:42px!important}
+  html body .store-header .head-actions{grid-column:3!important}
+  html body .store-header .brand b{font-size:17px!important;letter-spacing:.22em!important}
+  html body .store-header .brand svg,html body .store-header .brand img{width:22px!important;height:auto!important}
+  html body .topo-preto{padding:16px 28px 10px!important}
+}
+/* celular: barra preta mais compacta */
+@media (max-width:899px){
+  html body .store-header{padding-top:8px!important;padding-bottom:10px!important}
+  html body .store-header .head-inner{row-gap:8px!important}
+  html body .store-header .brand b{font-size:15px!important;letter-spacing:.18em!important}
+  html body .store-header .header-search-wrap{height:42px!important}
+  html body .store-header #openCart{padding:7px 12px!important;font-size:.85rem!important}
+}
