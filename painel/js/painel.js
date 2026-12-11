@@ -577,8 +577,8 @@ ACT.implantar = el => {
   sheet(`${shTop('Implantação · ' + esc(b.nome || b.id), 'Mande a planilha pronta: entra no sistema deles com um toque, sem precisar passar arquivo')}
     <div class="form">
       <label><span>O que é</span><select id="ipTipo">${Object.entries(TIPOS_IMPL).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
-      <label><span>Arquivo (.csv)</span><input type="file" id="ipArq" accept=".csv,.txt"></label>
-      <p class="mut sm-t" id="ipInfo">Use os arquivos .csv que o Claude preparou (separados por ponto e vírgula).</p>
+      <label><span>Arquivos</span><input type="file" id="ipArq" accept=".csv,.txt,.xlsx,.xls" multiple></label>
+      <p class="mut sm-t" id="ipInfo">Pode escolher <b>as planilhas do caixa direto</b> (as .xlsx de cada dia, todas de uma vez: segure o dedo numa e marque as outras) ou um arquivo .csv pronto.</p>
       ${implDe(b.id).length ? `<div class="mut sm-t">${implDe(b.id).map(x => `<div>${esc(TIPOS_IMPL[x.tipo] || x.tipo)} · ${esc(x.nome || '')} · <b>${x.status === 'importado' ? 'já entrou' : 'esperando eles abrirem'}</b></div>`).join('')}</div>` : ''}
     </div>
     <div class="sh-foot"><button class="btn pri" data-act="enviarImpl" data-b="${b.id}">${I.check}Mandar pro sistema deles</button></div>`);
@@ -586,13 +586,22 @@ ACT.implantar = el => {
 };
 const implDe = bid => (S.impl?.[bid] || []).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
 ACT.enviarImpl = async el => {
-  const f = $('#ipArq')?.files?.[0], tipo = $('#ipTipo').value, bid = el.dataset.b;
-  if (!f) return toast('Escolha o arquivo', 'erro');
-  el.disabled = true; $('#ipInfo').textContent = 'Enviando…';
+  const fs = [...($('#ipArq')?.files || [])], tipo = $('#ipTipo').value, bid = el.dataset.b;
+  if (!fs.length) return toast('Escolha o arquivo', 'erro');
+  el.disabled = true; $('#ipInfo').textContent = 'Lendo…';
   try {
-    const txt = await f.text(), TAM = 600000, partes = Math.ceil(txt.length / TAM), id = novoId();
+    const planilhas = fs.filter(f => /\.xlsx?$/i.test(f.name)); let txt, nomeArq = fs[0].name;
+    if (planilhas.length) {
+      if (tipo !== 'historico') { el.disabled = false; return toast('Planilhas .xlsx do caixa vão em "Histórico do caixa"', 'erro'); }
+      const { planilhasParaHistorico } = await import('./caixa-planilhas.js?v=1');
+      const { csv, resumo: r } = await planilhasParaHistorico(planilhas);
+      if (!r.atendimentos && !r.vendas) { el.disabled = false; $('#ipInfo').textContent = 'Não achei cortes nessas planilhas.'; return; }
+      txt = csv; nomeArq = `${planilhas.length} planilhas do caixa (${r.de.split('-').reverse().join('/')} a ${r.ate.split('-').reverse().join('/')})`;
+      $('#ipInfo').innerHTML = `<b>${r.atendimentos}</b> cortes, <b>${r.vendas}</b> vendas, <b>${r.saidas}</b> saídas e <b>${r.clientes}</b> clientes · enviando…`;
+    } else txt = (await Promise.all(fs.map(f => f.text()))).join('\n');
+    const TAM = 600000, partes = Math.ceil(txt.length / TAM), id = novoId();
     for (let i = 0; i < partes; i++) await DB.set(`/implantacoes/${id}/partes`, String(i), { d: txt.slice(i * TAM, (i + 1) * TAM) }, false);
-    await DB.set('/implantacoes', id, { bid, tipo, nome: f.name, tamanho: txt.length, partes, status: 'pendente', criadoEm: new Date().toISOString(), por: DB.user?.email || '' }, false);
+    await DB.set('/implantacoes', id, { bid, tipo, nome: nomeArq, tamanho: txt.length, partes, status: 'pendente', criadoEm: new Date().toISOString(), por: DB.user?.email || '' }, false);
     fechar(); toast('Mandado. Quando o dono ou o balcão abrir o sistema, aparece "Importar agora"', 'ok');
   } catch (e) { console.error(e); el.disabled = false; $('#ipInfo').textContent = 'Erro: ' + (e.code || e.message) + ' (publicou as regras novas do Firebase?)'; }
 };

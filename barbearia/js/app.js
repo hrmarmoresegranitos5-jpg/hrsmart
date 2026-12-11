@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=92';
+import { DB, CONFIGURADO } from './db.js?v=93';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=92';
-import { qrSvg } from './qr.js?v=92';
+} from './core.js?v=93';
+import { qrSvg } from './qr.js?v=93';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=92'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=93'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -3746,7 +3746,22 @@ document.addEventListener('change', async e => {
   } catch (err) { console.error(err); toast('Não consegui ler esse arquivo', 'erro'); }
 });
 // ---- IMPLANTAÇÃO mandada pela HR Smart (painel): a planilha já vem pronta, é só tocar em Importar
+// Programa do Windows reinstalado (ou computador novo): volta sozinho como balcão, com a mesma senha do administrador.
+// Nunca abre como administrador sem senha num computador que já era balcão.
+function garanteBalcao() {
+  if (DB.modo !== 'firebase' || S.acesso?.papel !== 'dono' || ehCelular()) return;
+  const cfg = (S.folha || []).find(x => x.id === 'balcao') || {};
+  if (cfg.pin && !LS.getItem('bb_pin')) LS.setItem('bb_pin', cfg.pin);
+  const dec = LS.getItem('bb_balcao');
+  if (dec === null && window.desktop && (cfg.programa || cfg.pin)) { LS.setItem('bb_balcao', '1'); SS.set('bb_admin', null); document.getElementById('updB')?.remove(); render(); toast(`Modo balcão ligado: tela do ${prim(nomeAtend())}`, 'ok'); }
+  else if (dec === null && window.desktop && !document.getElementById('updB')) {
+    document.body.insertAdjacentHTML('beforeend', `<div id="updB" class="upd"><span>${ICO.lock}<b>Este computador está como administrador. É o notebook do balcão?</b></span><button class="btn primary sm" id="updBBt">Travar como balcão</button><button class="ib" id="updBX" aria-label="Não">${ICO.x}</button></div>`);
+    document.getElementById('updBBt').onclick = async () => { document.getElementById('updB')?.remove(); await ACT.balcaoToggle(); };
+    document.getElementById('updBX').onclick = () => { LS.setItem('bb_balcao', '0'); document.getElementById('updB')?.remove(); };
+  }
+}
 async function checaImplantacao() {
+  garanteBalcao(); setTimeout(garanteBalcao, 5000); // a configuração do balcão pode chegar uns segundos depois
   if (S._implOk || S.acesso?.papel !== 'dono') return; S._implOk = true;
   let l = []; try { l = (await DB.query('/implantacoes', { campo: 'bid', eq: DB.bid })).filter(x => x.status === 'pendente'); } catch { return; }
   if (!l.length) return;
@@ -4033,7 +4048,8 @@ ACT.cfgBalcao = () => {
 ACT.balcaoToggle = async () => {
   const on = LS.getItem('bb_balcao') === '1';
   if (!on && !LS.getItem('bb_pin')) { await ACT.trocarPin(); if (!LS.getItem('bb_pin')) return; }
-  if (on) LS.removeItem('bb_balcao'); else { LS.setItem('bb_balcao', '1'); SS.set('bb_admin', '1'); marcaPasso('balcao'); }
+  if (on) LS.setItem('bb_balcao', '0'); else { LS.setItem('bb_balcao', '1'); SS.set('bb_admin', '1'); marcaPasso('balcao'); }
+  if (window.desktop) DB.set('folha', 'balcao', { tipo: 'balcao', programa: !on }).catch(() => {}); // programa do Windows reinstalado já volta como balcão (só o dono lê)
   fecharSheet(); render(); toast(on ? 'Modo balcão desligado' : 'Modo balcão ligado neste aparelho', 'ok');
 };
 ACT.trocarPin = async () => {
@@ -4041,7 +4057,8 @@ ACT.trocarPin = async () => {
   if (!/^\d{4,8}$/.test(a.v)) return toast('Use de 4 a 8 números', 'erro');
   const b = await pedirPin('Repita a senha', 'Digite de novo pra confirmar.'); if (!b) return;
   if (a.v !== b.v) return toast('As senhas não batem', 'erro');
-  LS.setItem('bb_pin', await hashPin(a.v)); toast('Senha salva neste aparelho', 'ok');
+  const h = await hashPin(a.v); LS.setItem('bb_pin', h); toast('Senha salva', 'ok');
+  DB.set('folha', 'balcao', { tipo: 'balcao', pin: h }).catch(() => {}); // guardada também na nuvem (só o dono lê): programa reinstalado já vem travado
 };
 
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window._installEvt = e; if (S.view === 'mais') render(); });
