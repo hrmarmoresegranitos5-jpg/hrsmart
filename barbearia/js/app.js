@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=101';
+import { DB, CONFIGURADO } from './db.js?v=102';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=101';
-import { qrSvg } from './qr.js?v=101';
+} from './core.js?v=102';
+import { qrSvg } from './qr.js?v=102';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -60,7 +60,7 @@ const ehBalcao = () => S.acesso?.papel === 'dono' && (S.acesso?.balcao === true 
 // Chaves do aparelho de verdade (balcão, senha, avisos, marca...). O teste nunca apaga essas.
 // Entrada da equipe sem Gmail (login anônimo). Liga quando o login "Anônimo" estiver ativo no Firebase.
 const SEM_GMAIL = false;
-const ehChaveReal = k => /^bb_(ver_vista|ia_chave|zoom|balcao|pin|av|avisados|cliente|convite|entrada|marca|demo_user)/.test(k);
+const ehChaveReal = k => /^bb_(ia_modelo|ver_vista|ia_chave|zoom|balcao|pin|av|avisados|cliente|convite|entrada|marca|demo_user)/.test(k);
 const zoomTela = () => { const z = parseFloat(LS.getItem('bb_zoom') || '1'); return z >= .7 && z <= 1.6 ? z : 1; };
 const aplicaZoom = () => { try { document.documentElement.style.zoom = zoomTela() === 1 ? '' : String(zoomTela()); } catch {} };
 const SS = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} } };
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=101'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=102'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -3567,7 +3567,8 @@ async function zResponde(txt) {
 // A IA entende o que o cliente escreveu do jeito dele ("tem horário amanhã de tarde com o Hugo?") e responde natural.
 // Quem marca é o sistema: a IA só diz o que o cliente quer; o código confere se o horário está livre e grava na Agenda.
 // Sem chave, sem internet ou se a IA demorar, a assistente de sempre (por botões) responde no lugar. A chave fica só neste aparelho.
-const IA_MODELO = 'gemini-2.5-flash-lite';
+// modelos rápidos e grátis, do mais novo pro mais antigo (o Google tira modelos antigos de contas novas); guarda o que funcionou
+const IA_MODELOS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3-flash-lite', 'gemini-2.5-flash-lite', 'gemini-flash-latest'];
 const iaChave = () => { try { return LS.getItem('bb_ia_chave') || ''; } catch { return ''; } };
 const iaLigada = () => !!iaChave() && S.bar.assistente?.ia !== false;
 function blocoIA() {
@@ -3604,19 +3605,37 @@ ACT.iaSalvar = async el => {
 };
 ACT.iaTirar = () => { try { LS.removeItem('bb_ia_chave'); } catch {} fecharSheet(); toast('Chave tirada deste aparelho', 'ok'); render(); };
 
-async function iaChama(chave, sistema, conteudo, schema, ms = 9000) {
+async function iaUma(modelo, chave, sistema, conteudo, schema, ms, pensa) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${IA_MODELO}:generateContent`, {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
       method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents: conteudo,
-        generationConfig: { temperature: 0.4, maxOutputTokens: 600, thinkingConfig: { thinkingBudget: 0 }, ...(schema ? { responseMimeType: 'application/json', responseSchema: schema } : {}) } }) });
+        generationConfig: { temperature: 0.4, maxOutputTokens: 800, ...(pensa ? { thinkingConfig: { thinkingBudget: 0 } } : {}), ...(schema ? { responseMimeType: 'application/json', responseSchema: schema } : {}) } }) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error?.message || ('HTTP ' + r.status));
-    const t = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    if (!r.ok) { const e = new Error(j.error?.message || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+    const t = j.candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('') || '';
     if (!t) throw new Error('resposta vazia');
     return t;
   } finally { clearTimeout(to); }
+}
+async function iaChama(chave, sistema, conteudo, schema, ms = 9000) {
+  let salvo = ''; try { salvo = LS.getItem('bb_ia_modelo') || ''; } catch {}
+  const lista = [...new Set([salvo, ...IA_MODELOS].filter(Boolean))];
+  let ult;
+  for (const m of lista) {
+    for (const pensa of [true, false]) {
+      try { const t = await iaUma(m, chave, sistema, conteudo, schema, ms, pensa); if (m !== salvo) try { LS.setItem('bb_ia_modelo', m); } catch {} return t; }
+      catch (e) {
+        ult = e; const msg = String(e.message || '');
+        if (e.status === 401 || e.status === 403 || /API key|permission|PERMISSION_DENIED/i.test(msg) && !/model/i.test(msg)) throw e; // chave errada: não adianta trocar de modelo
+        if (pensa && /think/i.test(msg)) continue;  // modelo não aceita desligar o "pensar": tenta sem
+        if (e.name === 'AbortError') throw new Error('a IA demorou pra responder');
+        break; // modelo indisponível: tenta o próximo
+      }
+    }
+  }
+  throw ult || new Error('nenhum modelo disponível');
 }
 const IA_SCHEMA = { type: 'OBJECT', properties: {
   resposta: { type: 'STRING' },
