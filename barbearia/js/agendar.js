@@ -1,9 +1,11 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
-import { DB } from './db.js?v=87';
-import { durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS } from './core.js?v=87';
+import { DB } from './db.js?v=88';
+import { durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS } from './core.js?v=88';
 
 const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
-const bid = new URLSearchParams(location.search).get('b') || (DB.modo === 'demo' ? 'bittencourtt' : '');
+// endereço profissional: bittencourtt.hrsmart.app.br (a barbearia vem do nome antes do domínio)
+const bidDominio = () => { const m = location.hostname.match(/^([a-z0-9-]+)\.hrsmart\.app\.br$/); return m && m[1] !== 'www' ? m[1] : ''; };
+const bid = new URLSearchParams(location.search).get('b') || bidDominio() || (DB.modo === 'demo' ? 'bittencourtt' : '');
 
 async function iniciar() {
   try { await DB.init(); } catch (e) { return erro('Sistema em manutenção. Tente novamente mais tarde.'); }
@@ -12,7 +14,7 @@ async function iniciar() {
   if (DB.modo === 'demo' && !(await DB.getBar())) {
     // demonstração: cria os dados de exemplo se ainda não existirem neste aparelho
     DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Bittencourtt' };
-    const { seedDemo } = await import('./seed.js?v=87'); await seedDemo();
+    const { seedDemo } = await import('./seed.js?v=88'); await seedDemo();
   }
   P.bar = await DB.getBar();
   if (P.bar && !P.bar.logo && /^bittencourt/.test(bid)) P.bar.logo = 'img/logo.png';
