@@ -61,7 +61,7 @@ html body.pdp-open .store-header{position:fixed!important;top:0!important;left:5
   /* barra preta: uma linha só e baixinha (marca · pesquisa · sacola) */
   html body .store-header{padding-top:10px!important;padding-bottom:10px!important}
   html body .store-header .head-inner{grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-rows:auto!important;column-gap:24px!important;row-gap:0!important}
-  html body .store-header .header-search-wrap{grid-column:2!important;grid-row:1!important;max-width:560px!important;justify-self:center!important;height:42px!important}
+  html body .store-header .header-search-wrap{grid-column:2!important;grid-row:1!important;max-width:560px!important;justify-self:center!important}
   html body .store-header .head-actions{grid-column:3!important}
   html body .store-header .brand b{font-size:17px!important;letter-spacing:.22em!important}
   html body .store-header .brand svg,html body .store-header .brand img{width:22px!important;height:auto!important}
@@ -72,6 +72,21 @@ html body.pdp-open .store-header{position:fixed!important;top:0!important;left:5
   html body .store-header{padding-top:8px!important;padding-bottom:10px!important}
   html body .store-header .head-inner{row-gap:8px!important}
   html body .store-header .brand b{font-size:15px!important;letter-spacing:.18em!important}
-  html body .store-header .header-search-wrap{height:42px!important}
   html body .store-header #openCart{padding:7px 12px!important;font-size:.85rem!important}
+}
+
+/* ---------- celular: banner compacto (título menor, texto curto, botões lado a lado, boneco pequeno) ---------- */
+@media (max-width:899px){
+  html body .topo-preto{padding:10px 10px 2px!important}
+  html body .lhero{min-height:0!important;padding:16px 16px 16px!important;border-radius:16px!important}
+  html body .lhero.lhero-sem-foto .lh-t{padding-right:84px!important}
+  html body .lhero .lh-e{font-size:9.5px!important;letter-spacing:.14em!important;margin-bottom:6px!important}
+  html body .lhero h2{font-size:23px!important;line-height:1.12!important;margin:0 0 6px!important}
+  html body .lhero p{font-size:12.5px!important;line-height:1.35!important;margin:0 0 10px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  html body .lhero .lh-b{display:flex!important;flex-wrap:nowrap!important;gap:8px!important}
+  html body .lhero .lh-b a{padding:9px 14px!important;font-size:13px!important;min-height:0!important;white-space:nowrap}
+  html body .lhero .lh-hat{width:64px!important;right:14px!important;top:14px!important}
+  html body .lhero .bc-bubble{display:none!important}
+  html body .store-header .header-search-wrap{min-height:0!important}
+  html body .store-header .header-search-wrap input{height:38px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;font-size:14px!important}
 }
