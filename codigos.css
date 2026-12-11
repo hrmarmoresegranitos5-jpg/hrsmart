@@ -1,7 +1,9 @@
 /* codigos.css — códigos de barra, etiquetas e aba Vender */
-.admin-tabs{grid-template-columns:repeat(6,1fr)}
+.admin-tabs{grid-template-columns:repeat(8,1fr)}
+@media (max-width:699px){.admin-tabs{display:flex!important;overflow-x:auto;gap:2px}.admin-tabs .tab{flex:0 0 74px}}
 .admin-tabs .tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-@media (min-width:700px){body .admin-tabs{grid-template-columns:repeat(6,1fr)}}
+@media (min-width:700px){body .admin-tabs{grid-template-columns:repeat(8,1fr)}
+@media (max-width:699px){.admin-tabs{display:flex!important;overflow-x:auto;gap:2px}.admin-tabs .tab{flex:0 0 74px}}}
 @media (min-width:900px) and (orientation:landscape){body .admin-tabs{grid-template-columns:1fr}}
 
 /* códigos no formulário do produto */
@@ -103,3 +105,34 @@ body.modo-balcao .vd-scan{top:0}body.modo-balcao .vd-scan input{height:58px;font
 body.modo-balcao .vd-grid{grid-template-columns:minmax(0,1fr) 380px}
 body.modo-balcao .vd-t b{font-size:2.4rem}body.modo-balcao .vd-pag .primary{min-height:66px;font-size:1.2rem}
 body.modo-balcao .vd-it{padding:10px 12px}body.modo-balcao .vd-n b{font-size:1.05rem}
+
+/* devolução, cliente e carnê na venda */
+.vd-devbtn.on{background:#b3283f;color:#fff;border-color:#b3283f;animation:upPulso 1.4s infinite}
+.vd-it.dev{border-color:#e8b9c1;background:#fdf3f5}.vd-it.dev .vd-v{color:var(--bad)}.vd-v small{display:block;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.vd-cli{display:flex;gap:6px;align-items:center}.vd-cli .btn{flex:1;justify-content:flex-start;min-height:44px}.vd-cli .btn.on{background:#151515;color:#fff;border-color:#151515}
+.vd-carne{display:grid;gap:8px;padding:10px;border-radius:12px;background:#f7f4ee}.vd-carne select,.vd-carne input{width:130px;margin:0}
+.ec-novo{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}.ec-novo input{margin:0}
+@media (max-width:560px){.ec-novo{grid-template-columns:1fr}}
+.ec-av{width:40px!important;height:40px!important;border-radius:50%!important;display:grid;place-items:center;background:#151515!important;color:#b99a62;font-style:normal;font-weight:800}
+em.dev{font-style:normal;color:var(--bad);font-weight:700}
+/* telas Clientes e Caixa */
+.g-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:6px 0 12px}
+.g-resumo>div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}.g-resumo small{display:block;color:var(--muted);font-weight:700;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em}.g-resumo b{font-size:1.3rem}.g-resumo em{display:block;font-style:normal;color:var(--muted);font-size:.8rem}
+.g-resumo .alerta{border-color:#e8b9c1;background:#fdf3f5}.g-resumo .alerta b{color:var(--bad)}.g-resumo .destaque{background:#151515;color:#fff;border-color:#151515}.g-resumo .destaque small{color:#b99a62}.g-resumo .destaque em{color:#cfc6b6}
+.g-bar{display:flex;gap:8px;align-items:center;margin-bottom:8px}.g-bar input{flex:1;margin:0}.g-bar input[type=date]{flex:0 0 auto}
+.cl-lista{display:grid;gap:6px;margin-top:8px}
+.cl-it{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.cl-it span{flex:1;min-width:0;display:flex;flex-direction:column}.cl-it small{color:var(--muted)}.cl-it.atr{border-color:#e8b9c1}
+.cl-top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cl-top>div{padding:10px;border-radius:12px;background:#f7f4ee}.cl-top small{display:block;color:var(--muted);font-size:.75rem}.cl-top em{display:block;font-style:normal;font-size:.78rem;color:var(--muted)}.cl-top .alerta b{color:var(--bad)}
+.cn{border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:8px;background:#fff}
+.cn-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}.cn-h span{padding:2px 9px;border-radius:999px;background:#fdf3f5;color:var(--bad);font-size:.78rem;font-weight:700}.cn-h span.ok{background:#eaf5ef;color:var(--ok)}.cn-h .linkbtn{margin-left:auto}
+.cn-p{display:grid;grid-template-columns:44px 1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f0ece4}.cn-p .btn{min-height:36px;padding:6px 12px}.cn-p small{color:var(--ok);grid-column:4}
+.cn-p.pago{opacity:.65}.cn-p.atr span:nth-child(2){color:var(--bad);font-weight:700}
+.cx-acts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.cx-acts .btn,.cx-acts .primary{min-height:44px}
+.cx-grid{display:grid;gap:14px}@media (min-width:860px){.cx-grid{grid-template-columns:320px minmax(0,1fr);align-items:start}}
+.vd-venda b.neg{color:var(--bad)}
+.cx-barras{display:flex;align-items:flex-end;gap:4px;height:150px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+.cx-barras>div{flex:0 0 22px;height:100%;display:flex;align-items:flex-end;gap:2px;position:relative;padding-bottom:16px}
+.cx-barras i{flex:1;border-radius:3px 3px 0 0;min-height:2px}.cx-barras i.e{background:#2f7d57}.cx-barras i.s{background:#b3283f}.cx-barras small{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:.65rem;color:var(--muted)}
+.em-scan{position:static;margin:8px 0}.em-custo{display:flex;flex-direction:column;font-size:.7rem;color:var(--muted);margin:0}.em-custo input{width:80px;margin:0;padding:6px}
+.sheet .vd-it{grid-template-columns:8px minmax(0,1fr) auto auto auto}

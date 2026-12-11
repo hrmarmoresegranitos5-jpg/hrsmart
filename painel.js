@@ -3,7 +3,8 @@ import { getAuth, signOut, onAuthStateChanged, signInWithEmailAndPassword, sendP
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocFromServer, getDocs, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limit, startAfter, where, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 import { toast, confirmDialog, setBusy, setInline, icon } from './ui.js';
-import { initCodigos, onLogin as codLogin, onLogout as codLogout, renderFormCodes, setFormCodes, getFormCodes, confereRepetidos, abrirImpressao } from './codigos.js?v=1';
+import { initCodigos, onLogin as codLogin, onLogout as codLogout, renderFormCodes, setFormCodes, getFormCodes, confereRepetidos, abrirImpressao, achaPorCodigo, beep, codigoDesconhecido } from './codigos.js?v=1';
+import { initGestao, gestaoLogin, gestaoLogout } from './gestao.js?v=1';
 import { initAtualizar } from './atualizar.js?v=1';
 import { initImportar } from './importar.js?v=1';
 import { initCatalog, loadCatalog, allCategories, getCategory, setCategory, setColors, getColorsString, commitPendingColor, learnColors, onCategoriesChanged, colorHex, norm } from './catalog.js';
@@ -923,7 +924,7 @@ try { const le = localStorage.getItem(LAST_EMAIL_KEY); if (le) $('#email').value
 const showLogin = () => document.body.classList.remove('auth-wait');
 
 let unsubs = [];
-const stopWatch = () => { codLogout(); unsubs.forEach(f => f()); unsubs = []; productsCache = []; ordersCache = []; productCursor = orderCursor = null; productHasMore = orderHasMore = false; $('#adminOrders').textContent = ''; $('#adminProducts').textContent = ''; $('#loadMoreProducts').hidden = true; $('#loadMoreOrders').hidden = true; };
+const stopWatch = () => { codLogout(); gestaoLogout(); unsubs.forEach(f => f()); unsubs = []; productsCache = []; ordersCache = []; productCursor = orderCursor = null; productHasMore = orderHasMore = false; $('#adminOrders').textContent = ''; $('#adminProducts').textContent = ''; $('#loadMoreProducts').hidden = true; $('#loadMoreOrders').hidden = true; };
 onAuthStateChanged(auth, async user => {
   if (user) setTimeout(checkNet, 4000);
   stopWatch();
@@ -939,7 +940,7 @@ onAuthStateChanged(auth, async user => {
   }
   if (ok) {
     showSettings(true);
-    try { await loadSettings(); unsubs = [watchProducts(), watchOrders()]; codLogin(); setTimeout(() => initImportar({ db, fs: { getDoc, doc, collection, setDoc, writeBatch }, products: () => productsCache }).catch(e => console.warn('importar', e)), 2500); showDraftBanner(); loadNiver().catch(e => console.error(e)); }
+    try { await loadSettings(); unsubs = [watchProducts(), watchOrders()]; codLogin(); gestaoLogin(); setTimeout(() => initImportar({ db, fs: { getDoc, doc, collection, setDoc, writeBatch }, products: () => productsCache }).catch(e => console.warn('importar', e)), 2500); showDraftBanner(); loadNiver().catch(e => console.error(e)); }
     catch (e) { console.error(e); toast('Não foi possível carregar os dados.', { type: 'error' }); }
   } else {
     showSettings(false);
@@ -986,7 +987,7 @@ document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click',
 
 /* Título por aba + lista "falta configurar" */
 {
-  const titles = { vender: 'Vender', dados: 'Dados da loja', produtos: 'Produtos', pedidos: 'Pedidos', nfc: 'Plaquinha NFC', niver: 'Aniversários' };
+  const titles = { vender: 'Vender', clientes: 'Clientes e carnê', caixa: 'Caixa', dados: 'Dados da loja', produtos: 'Produtos', pedidos: 'Pedidos', nfc: 'Plaquinha NFC', niver: 'Aniversários' };
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { $('#tabTitle').textContent = titles[b.dataset.tab] || 'Painel'; window.scrollTo({ top: 0 }); }));
   const goTab = n => document.querySelector('[data-tab="' + n + '"]').click();
   function renderTodo() {
@@ -1017,6 +1018,8 @@ document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click',
 renderProductPhotos();
 renderProductVideo();
 initAtualizar();
+initGestao({ db, fs: { doc, getDoc, getDocs, collection, query, where, limit, runTransaction, updateDoc, setDoc, onSnapshot }, C, products: () => productsCache, email: () => (auth.currentUser && auth.currentUser.email) || '',
+  achaPorCodigo: c => achaPorCodigo(c), beep: () => beep(), categorias: () => allCategories(), ligarCodigo: c => codigoDesconhecido(c) });
 initCodigos({ db, fs: { doc, getDoc, getDocs, collection, query, where, limit, runTransaction, updateDoc, onSnapshot }, C, products: () => productsCache, edit: id => editProduct(id),
   email: () => (auth.currentUser && auth.currentUser.email) || '',
   formProduct: () => { const vm = currentVariants(); return { name: $('#productName').value.trim() || 'Peça', price: Number($('#productPrice').value) || 0, salePrice: Number($('#productSalePrice').value || 0), onSale: $('#productOnSale').checked, variants: vm || {}, stock: vm ? Object.values(vm).reduce((a, b) => a + b, 0) : Number($('#productStock').value) || 0 }; } });

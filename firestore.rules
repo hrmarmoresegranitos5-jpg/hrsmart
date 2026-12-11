@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Donos do painel (mesmos e-mails do config.js)
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'giliardhangel18@gmail.com',
+          'janielsantos580@gmail.com'
+        ];
+    }
+
+    // Vitrine: todo mundo lê, só os donos escrevem
+    match /products/{id} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
+    // Configurações da loja (nfcPrivate só os donos leem)
+    match /settings/{id} {
+      allow read: if id != 'nfcPrivate' || isOwner();
+      allow write: if isOwner();
+    }
+
+    // Pedidos: cliente cria, só os donos leem e alteram
+    match /orders/{id} {
+      allow create: if true;
+      allow read, update, delete: if isOwner();
+    }
+
+    // Avaliações: público lê só as aprovadas; qualquer um envia
+    match /reviews/{id} {
+      allow read: if resource.data.approved == true || isOwner();
+      allow create: if true;
+      allow update, delete: if isOwner();
+    }
+
+    // Clientes (aniversários): cadastro público, leitura só dos donos
+    match /clientes/{id} {
+      allow create: if true;
+      allow read, update, delete: if isOwner();
+    }
+
+    // Vendas da loja física (aba Vender do painel): só os donos
+    match /vendas/{id} {
+      allow read, write: if isOwner();
+    }
+
+    // Carnê (contas a receber), caixa (abertura, despesas, fechamento) e compras: só os donos
+    match /carnes/{id} {
+      allow read, write: if isOwner();
+    }
+    match /caixa/{id} {
+      allow read, write: if isOwner();
+    }
+    match /compras/{id} {
+      allow read, write: if isOwner();
+    }
+  }
+}

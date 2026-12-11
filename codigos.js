@@ -7,6 +7,7 @@
    O leitor de código do notebook funciona como um teclado: digita o número e aperta Enter.
    ============================================================ */
 import { toast, confirmDialog, openSheet, icon } from './ui.js';
+import { escolherCliente, montaParcelas, venc30, imprimeCarne, entradaMercadoria, pecaNova } from './gestao.js?v=1';
 
 let D = null;              // { db, fs, products(), edit(id), C, email() }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -77,10 +78,13 @@ async function codigoNovo(usados = new Set()) {
 /* ---------------------------------------------------------------- */
 export async function achaPorCodigo(code, soServidor = false) {
   code = limpa(code); if (!code) return null;
-  const casa = p => { const b = p.barcodes || {}; const k = Object.keys(b).find(k => limpa(b[k]) === code); return k ? { p, key: k } : null; };
+  // a etiqueta do SMB sai com zero na frente (07250189) e o cadastro guarda sem (7250189): vale dos dois jeitos
+  const sem0 = c => String(c).replace(/^0+(?=\d)/, ''), alvo = sem0(code);
+  const casa = p => { const b = p.barcodes || {}; const k = Object.keys(b).find(k => sem0(limpa(b[k])) === alvo); return k ? { p, key: k } : null; };
   if (!soServidor) for (const p of D.products()) { const r = casa(p); if (r) return r; }
   const { getDocs, query, collection, where, limit } = D.fs;
-  const snap = await getDocs(query(collection(D.db, 'products'), where('codes', 'array-contains', code), limit(1)));
+  const tenta = [...new Set([code, alvo, '0' + alvo, '00' + alvo])].slice(0, 10);
+  const snap = await getDocs(query(collection(D.db, 'products'), where('codes', 'array-contains-any', tenta), limit(1)));
   if (snap.empty) return null;
   return casa({ id: snap.docs[0].id, ...snap.docs[0].data() });
 }
@@ -221,10 +225,12 @@ function mostraPeca(p, key) {
   } });
 }
 /* Etiqueta que ainda não está ligada a nenhuma peça (ex.: impressa no sistema antigo) */
-function codigoDesconhecido(code) {
+export function codigoDesconhecido(code) {
   openSheet({ title: 'Código novo', build(body, { close }) {
     body.innerHTML = `<p class="hint">O código <b>${esc(code)}</b> ainda não está em nenhuma peça. Escolha a peça e o tamanho/cor pra ligar a etiqueta. Depois é só bipar.</p>
-      <input id="cdBusca" placeholder="Procurar a peça pelo nome" autocomplete="off"><div id="cdLista" class="cd-lista"></div>`;
+      <button type="button" class="primary" id="cdNova" style="width:100%;margin-bottom:10px">${icon('plus', 18)}É uma peça nova: cadastrar</button>
+      <input id="cdBusca" placeholder="Ou procure a peça que já existe" autocomplete="off"><div id="cdLista" class="cd-lista"></div>`;
+    body.querySelector('#cdNova').onclick = () => { close(); pecaNova(code, p => { if (!document.getElementById('tab-vender')?.hidden) addCarrinho(p, KEY_UNICO); else mostraPeca(p, KEY_UNICO); }); };
     const lista = body.querySelector('#cdLista'), busca = body.querySelector('#cdBusca');
     const pinta = () => {
       const t = busca.value.trim().toLowerCase();
@@ -256,37 +262,47 @@ function codigoDesconhecido(code) {
 /* ---------------------------------------------------------------- */
 /* Aba Vender                                                          */
 /* ---------------------------------------------------------------- */
-const V = { cart: [], forma: 'pix', desconto: 0, cliente: '', vendas: [], unsub: null };
-const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', debito: 'Cartão de débito', credito: 'Cartão de crédito' };
-function addCarrinho(p, key) {
-  const it = V.cart.find(x => x.pid === p.id && x.key === key);
+const V = { cart: [], forma: 'pix', desconto: 0, cliente: null, devolver: false, vendas: [], unsub: null };
+const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', debito: 'Cartão de débito', credito: 'Cartão de crédito', carne: 'Carnê' };
+export function addCarrinho(p, key) {
+  const dev = V.devolver; V.devolver = false;
+  const it = V.cart.find(x => x.pid === p.id && x.key === key && !!x.dev === dev);
   if (it) it.qtd++;
-  else V.cart.push({ pid: p.id, key, nome: p.name, label: rotulo(key), code: (p.barcodes || {})[key] || '', preco: precoDe(p), foto: p.image || '', qtd: 1 });
-  const tem = qtdDe(p, key), noCarrinho = V.cart.filter(x => x.pid === p.id && x.key === key).reduce((a, b) => a + b.qtd, 0);
-  if (noCarrinho > tem) toast(`Atenção: o estoque diz ${tem} de ${p.name}${rotulo(key) ? ' ' + rotulo(key) : ''}.`, { type: 'info' });
+  else V.cart.push({ pid: p.id, key, nome: p.name, label: rotulo(key), code: (p.barcodes || {})[key] || '', preco: precoDe(p), foto: p.image || '', qtd: 1, ...(dev ? { dev: true } : {}) });
+  const tem = qtdDe(p, key), noCarrinho = V.cart.filter(x => x.pid === p.id && x.key === key && !x.dev).reduce((a, b) => a + b.qtd, 0);
+  if (dev) toast(`Devolução: ${p.name} volta pro estoque ao finalizar.`, { type: 'info' });
+  else if (noCarrinho > tem) toast(`Atenção: o estoque diz ${tem} de ${p.name}${rotulo(key) ? ' ' + rotulo(key) : ''}.`, { type: 'info' });
   else { try { navigator.vibrate && navigator.vibrate(30); } catch (e) { /* */ } }
-  V.novo = V.cart.find(x => x.pid === p.id && x.key === key); beep(); pintaVender(); V.novo = null;
+  V.novo = V.cart.find(x => x.pid === p.id && x.key === key && !!x.dev === dev); beep(); pintaVender(); V.novo = null;
 }
-function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 1400; g.gain.value = .08; o.start(); o.stop(a.currentTime + .09); } catch (e) { /* */ } }
+export function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 1400; g.gain.value = .08; o.start(); o.stop(a.currentTime + .09); } catch (e) { /* */ } }
 async function adicionaPorCodigo(code) {
   code = limpa(code); if (!code) return;
   const r = await achaPorCodigo(code).catch(() => null);
   if (!r) return codigoDesconhecido(code);
   addCarrinho(r.p, r.key);
 }
-const subtotal = () => V.cart.reduce((a, b) => a + b.preco * b.qtd, 0);
-const total = () => Math.max(0, Math.round((subtotal() - (+V.desconto || 0)) * 100) / 100);
+const sinal = it => it.dev ? -1 : 1;
+const subtotal = () => V.cart.reduce((a, b) => a + b.preco * b.qtd * sinal(b), 0);
+const total = () => { const t = Math.round((subtotal() - (+V.desconto || 0)) * 100) / 100; return subtotal() >= 0 ? Math.max(0, t) : t; };
 function pintaVender() {
   const box = document.getElementById('tab-vender'); if (!box) return;
-  const itens = V.cart.map((it, i) => `<div class="vd-it${it === V.novo ? ' novo' : ''}">${it.foto ? `<img src="${esc(it.foto)}" alt="">` : '<i></i>'}<div class="vd-n"><b>${esc(it.nome)}</b><small>${esc(it.label || '')}${it.label && it.code ? ' · ' : ''}${esc(it.code)}</small></div>
+  const itens = V.cart.map((it, i) => `<div class="vd-it${it === V.novo ? ' novo' : ''}${it.dev ? ' dev' : ''}">${it.foto ? `<img src="${esc(it.foto)}" alt="">` : '<i></i>'}<div class="vd-n"><b>${esc(it.nome)}</b><small>${esc(it.label || '')}${it.label && it.code ? ' · ' : ''}${esc(it.code)}</small></div>
     <div class="vstep"><button type="button" class="ibtn" data-q="${i}" data-d="-1">${icon('minus', 16)}</button><input type="number" min="1" value="${it.qtd}" data-qi="${i}"><button type="button" class="ibtn" data-q="${i}" data-d="1">${icon('plus', 16)}</button></div>
-    <b class="vd-v">${brl(it.preco * it.qtd)}</b><button type="button" class="ibtn" data-rm="${i}" title="Tirar">${icon('x', 16)}</button></div>`).join('');
+    <b class="vd-v">${it.dev ? '<small>↩ devolvida</small>- ' : ''}${brl(it.preco * it.qtd)}</b><button type="button" class="ibtn" data-rm="${i}" title="Tirar">${icon('x', 16)}</button></div>`).join('');
   box.querySelector('#vdItens').innerHTML = itens || `<div class="empty-state">${icon('tag', 30)}<b>Bipe a etiqueta da peça</b><span>Ou digite o código / o nome da peça no campo acima.</span></div>`;
   box.querySelector('#vdSub').textContent = brl(subtotal());
   box.querySelector('#vdTot').textContent = brl(total());
   box.querySelector('#vdQtd').textContent = V.cart.reduce((a, b) => a + b.qtd, 0);
   box.querySelectorAll('#vdFormas .chip').forEach(b => b.classList.toggle('on', b.dataset.f === V.forma));
-  box.querySelector('#vdTrocoBox').hidden = V.forma !== 'dinheiro';
+  box.querySelector('#vdTrocoBox').hidden = V.forma !== 'dinheiro' || total() < 0;
+  box.querySelector('#vdCarneBox').hidden = V.forma !== 'carne';
+  if (V.forma === 'carne') { const ent = +box.querySelector('#vdEnt').value || 0, n = +box.querySelector('#vdParc').value || 1, resto = Math.max(0, total() - ent); if (!box.querySelector('#vdVenc').value) box.querySelector('#vdVenc').value = venc30(); box.querySelector('#vdCarneRes').innerHTML = `${n}x de <b>${brl(resto / n)}</b>${ent ? ` + entrada de ${brl(ent)}` : ''}${V.cliente ? '' : ' · <b style="color:var(--bad)">escolha o cliente</b>'}`; }
+  box.querySelector('#vdCliBtn span').textContent = V.cliente ? V.cliente.nome : (V.forma === 'carne' ? 'Escolher o cliente' : 'Cliente (opcional)');
+  box.querySelector('#vdCliBtn').classList.toggle('on', !!V.cliente); box.querySelector('#vdCliX').hidden = !V.cliente;
+  box.querySelector('#vdDev').classList.toggle('on', V.devolver);
+  box.querySelector('.vd-t span').textContent = total() < 0 ? 'Devolver ao cliente' : 'Total';
+  box.querySelector('#vdTot').textContent = brl(Math.abs(total()));
   { const rec = +box.querySelector('#vdRec').value || 0, tr = rec - total(); box.querySelector('#vdTroco').textContent = rec ? (tr >= 0 ? brl(tr) : 'falta ' + brl(-tr)) : 'R$ 0,00'; box.querySelector('#vdTroco').classList.toggle('falta', rec > 0 && tr < 0); }
   box.querySelector('#vdFim').disabled = !V.cart.length;
   // vendas do dia
@@ -299,8 +315,8 @@ function pintaVender() {
 function montaVender() {
   const box = document.getElementById('tab-vender'); if (!box || box.dataset.ok) return; box.dataset.ok = 1;
   box.innerHTML = `<div class="vd-top"><b>${esc(D.C.name || '')}</b><span id="vdRelogio"></span><button type="button" id="vdSaiBalcao">Sair do modo balcão</button></div>
-    <div class="vd-bar"><button type="button" class="btn btn-soft" id="vdBalcao">${icon('tag', 18)}<span>Modo balcão</span></button><label class="checkline vd-cupom"><input type="checkbox" id="vdCupomOn"> Imprimir cupom ao finalizar</label><select id="vdPapel" title="Largura do papel do cupom"><option value="80">Papel 80 mm</option><option value="58">Papel 58 mm</option></select><button type="button" class="btn btn-soft" id="vdFecha">Fechar o caixa</button><small class="vd-atalhos">F2 código · F4 finalizar · F8 limpar</small></div>
-    <div class="vd-scan">${icon('tag', 22)}<input id="vdScan" placeholder="Bipe a etiqueta ou digite o código / nome" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-soft" id="vdAdd">Adicionar</button></div>
+    <div class="vd-bar"><button type="button" class="btn btn-soft" id="vdBalcao">${icon('tag', 18)}<span>Modo balcão</span></button><label class="checkline vd-cupom"><input type="checkbox" id="vdCupomOn"> Imprimir cupom ao finalizar</label><select id="vdPapel" title="Largura do papel do cupom"><option value="80">Papel 80 mm</option><option value="58">Papel 58 mm</option></select><button type="button" class="btn btn-soft" id="vdEntrada">Entrada de mercadoria</button><button type="button" class="btn btn-soft" id="vdFecha">Resumo do dia</button><small class="vd-atalhos">F2 código · F4 finalizar · F8 limpar</small></div>
+    <div class="vd-scan">${icon('tag', 22)}<input id="vdScan" placeholder="Bipe a etiqueta ou digite o código / nome" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-soft" id="vdAdd">Adicionar</button><button type="button" class="btn btn-soft vd-devbtn" id="vdDev" title="A próxima peça bipada entra como devolução/troca">↩ Devolução</button></div>
     <div id="vdSug" class="cd-lista" hidden></div>
     <div class="vd-grid"><div class="vd-cart"><div id="vdItens"></div></div>
     <aside class="vd-pag"><div class="vd-l"><span>Peças</span><b id="vdQtd">0</b></div><div class="vd-l"><span>Subtotal</span><b id="vdSub">R$ 0,00</b></div>
@@ -308,7 +324,8 @@ function montaVender() {
       <div class="vd-l vd-t"><span>Total</span><b id="vdTot">R$ 0,00</b></div>
       <div class="chips" id="vdFormas">${Object.entries(FORMAS).map(([k, v]) => `<button type="button" class="chip" data-f="${k}">${v}</button>`).join('')}</div>
       <div class="vd-troco" id="vdTrocoBox" hidden><label class="vd-l"><span>Recebido (R$)</span><input id="vdRec" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><div class="vd-l"><span>Troco</span><b id="vdTroco">R$ 0,00</b></div></div>
-      <input id="vdCli" placeholder="Nome do cliente (opcional)" maxlength="60" autocomplete="off">
+      <div class="vd-carne" id="vdCarneBox" hidden><div class="vd-l"><span>Entrada (R$)</span><input id="vdEnt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></div><div class="vd-l"><span>Parcelas</span><select id="vdParc">${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}"${i === 2 ? ' selected' : ''}>${i + 1}x</option>`).join('')}</select></div><div class="vd-l"><span>1º vencimento</span><input id="vdVenc" type="date"></div><p class="hint" id="vdCarneRes"></p></div>
+      <div class="vd-cli"><button type="button" class="btn btn-soft" id="vdCliBtn">${icon('plus', 16)}<span>Cliente (opcional)</span></button><button type="button" class="ibtn" id="vdCliX" hidden title="Tirar cliente">${icon('x', 16)}</button></div>
       <button type="button" class="primary" id="vdFim">Finalizar venda</button><button type="button" class="linkbtn" id="vdLimpa">Limpar</button></aside></div>
     <p class="sec">Vendas de hoje</p><div id="vdHoje"></div>`;
   const scan = box.querySelector('#vdScan'), sug = box.querySelector('#vdSug');
@@ -342,6 +359,11 @@ function montaVender() {
   box.querySelector('#vdLimpa').onclick = async () => { if (V.cart.length && !(await confirmDialog({ title: 'Limpar a venda?', confirmText: 'Limpar' }))) return; V.cart = []; V.desconto = 0; box.querySelector('#vdDesc').value = ''; box.querySelector('#vdCli').value = ''; pintaVender(); scan.focus(); };
   box.querySelector('#vdFim').onclick = finalizar;
   box.querySelector('#vdRec').oninput = pintaVender;
+  ['#vdEnt', '#vdParc', '#vdVenc'].forEach(q => box.querySelector(q).addEventListener('input', pintaVender));
+  box.querySelector('#vdCliBtn').onclick = () => escolherCliente(c => { V.cliente = c; pintaVender(); scan.focus(); }, { obrigaTel: V.forma === 'carne' });
+  box.querySelector('#vdCliX').onclick = () => { V.cliente = null; pintaVender(); };
+  box.querySelector('#vdDev').onclick = () => { V.devolver = !V.devolver; pintaVender(); scan.focus(); if (V.devolver) toast('Bipe a peça que o cliente está devolvendo.', { type: 'info' }); };
+  box.querySelector('#vdEntrada').onclick = () => entradaMercadoria();
   // cupom e papel lembrados neste computador
   const cup = box.querySelector('#vdCupomOn'), pap = box.querySelector('#vdPapel');
   try { cup.checked = localStorage.getItem('bc-cupom') === '1'; pap.value = localStorage.getItem('bc-papel') || '80'; } catch (e) { /* */ }
@@ -371,11 +393,21 @@ function montaVender() {
 }
 async function finalizar() {
   if (!V.cart.length) return;
+  if (V.forma === 'carne') {
+    if (!V.cliente) { toast('No carnê, escolha o cliente.', { type: 'error' }); return document.getElementById('vdCliBtn').click(); }
+    if (!(total() > 0)) return toast('Carnê só para venda com valor a pagar.', { type: 'error' });
+  }
   { const rec = +document.getElementById('vdRec').value || 0; if (V.forma === 'dinheiro' && rec > 0 && rec < total()) return toast(`O valor recebido (${brl(rec)}) é menor que o total (${brl(total())}).`, { type: 'error' }); }
   const btn = document.getElementById('vdFim'); btn.disabled = true; btn.textContent = 'Finalizando…';
   const { runTransaction, doc, collection } = D.fs, ref = doc(collection(D.db, 'vendas'));
-  const venda = { itens: V.cart.map(x => ({ pid: x.pid, key: x.key, nome: x.nome, label: x.label, code: x.code, preco: x.preco, qtd: x.qtd })), subtotal: subtotal(), desconto: +V.desconto || 0, total: total(),
-    forma: V.forma, cliente: (document.getElementById('vdCli').value || '').trim(), em: new Date().toISOString(), data: hojeStr(), por: D.email(), status: 'ok' };
+  const venda = { itens: V.cart.map(x => ({ pid: x.pid, key: x.key, nome: x.nome, label: x.label, code: x.code, preco: x.preco, qtd: x.qtd, ...(x.dev ? { dev: true } : {}) })), subtotal: subtotal(), desconto: +V.desconto || 0, total: total(),
+    forma: V.forma, cliente: V.cliente ? V.cliente.nome : '', clienteId: V.cliente ? V.cliente.id : '', em: new Date().toISOString(), data: hojeStr(), por: D.email(), status: 'ok' };
+  let carne = null;
+  if (V.forma === 'carne') {
+    const ent = Math.min(total(), Math.max(0, +document.getElementById('vdEnt').value || 0)), n = +document.getElementById('vdParc').value || 1;
+    const cref = doc(collection(D.db, 'carnes')); venda.carneId = cref.id; venda.entrada = ent;
+    carne = { ref: cref, data: { clienteId: V.cliente.id, clienteNome: V.cliente.nome, telefone: V.cliente.telefone || '', vendaId: ref.id, total: venda.total, entrada: ent, parcelas: montaParcelas(Math.round((venda.total - ent) * 100) / 100, n, document.getElementById('vdVenc').value || venc30()), status: 'aberto', data: hojeStr(), em: venda.em, por: D.email() } };
+  }
   try {
     await runTransaction(D.db, async tx => {
       const ids = [...new Set(venda.itens.map(x => x.pid))], snaps = {};
@@ -384,18 +416,22 @@ async function finalizar() {
         const s = snaps[id]; if (!s.exists()) continue;
         const p = s.data(), variants = { ...(p.variants || {}) }; let stock = +p.stock || 0;
         venda.itens.filter(x => x.pid === id).forEach(x => {
-          if (x.key === KEY_UNICO || !Object.keys(variants).length) stock = Math.max(0, stock - x.qtd);
-          else { variants[x.key] = Math.max(0, (+variants[x.key] || 0) - x.qtd); }
+          const q = x.qtd * (x.dev ? -1 : 1);
+          if (x.key === KEY_UNICO || !Object.keys(variants).length) stock = Math.max(0, stock - q);
+          else { variants[x.key] = Math.max(0, (+variants[x.key] || 0) - q); }
         });
         if (Object.keys(variants).length) stock = Object.values(variants).reduce((a, b) => a + (+b || 0), 0);
         tx.update(doc(D.db, 'products', id), { variants, stock, updatedAt: new Date().toISOString() });
       }
       tx.set(ref, venda);
+      if (carne) tx.set(carne.ref, carne.data);
     });
     const rec = +document.getElementById('vdRec').value || 0; venda.recebido = venda.forma === 'dinheiro' ? rec : 0;
-    if (document.getElementById('vdCupomOn')?.checked) imprimeCupom({ ...venda, id: ref.id });
-    V.cart = []; V.desconto = 0; document.getElementById('vdDesc').value = ''; document.getElementById('vdCli').value = ''; document.getElementById('vdRec').value = '';
-    toast(`Venda de ${brl(venda.total)} finalizada. Estoque atualizado.`, { type: 'success' });
+    if (document.getElementById('vdCupomOn')?.checked) { imprimeCupom({ ...venda, id: ref.id, parcelas: carne?.data.parcelas }); }
+    if (carne && document.getElementById('vdCupomOn')?.checked) setTimeout(() => imprimeCarne({ id: carne.ref.id, ...carne.data }), 1500);
+    V.cart = []; V.desconto = 0; V.cliente = null; V.devolver = false; if (V.forma === 'carne') V.forma = 'pix';
+    ['vdDesc', 'vdRec', 'vdEnt', 'vdVenc'].forEach(i => { const el = document.getElementById(i); if (el) el.value = ''; });
+    toast(venda.total < 0 ? `Devolução registrada: devolver ${brl(-venda.total)} ao cliente. Estoque atualizado.` : carne ? `Venda no carnê de ${venda.cliente} registrada (${carne.data.parcelas.length}x). Estoque atualizado.` : `Venda de ${brl(venda.total)} finalizada. Estoque atualizado.`, { type: 'success', duration: 6000 });
   } catch (e) {
     console.error(e);
     toast(/permission/i.test(e.code || e.message) ? 'O banco ainda não liberou as vendas. Avise o suporte (regras do Firestore).' : 'Não consegui finalizar: confira a internet e tente de novo. Nada foi baixado do estoque.', { type: 'error', duration: 9000 });
@@ -414,9 +450,10 @@ function janelaImpressao(titulo, corpo) {
 const cabecalho = () => { const S = { address: document.getElementById('address')?.value || '', whatsapp: document.getElementById('whatsapp')?.value || '' }; return `<div class="c g">${esc(D.C.name || '')}</div><div class="c">${esc(S.address || D.C.defaults?.address || '')}</div>${(S.whatsapp || D.C.defaults?.whatsapp) ? `<div class="c">WhatsApp ${esc(String(S.whatsapp || D.C.defaults.whatsapp).replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3'))}</div>` : ''}<hr>`; };
 export function imprimeCupom(v) {
   const dt = new Date(v.em);
-  const itens = (v.itens || []).map(x => `<div class="it"><div>${esc(x.nome)}${x.label ? ' ' + esc(x.label) : ''}</div><div class="l"><span>${x.qtd} x ${brl(x.preco)}</span><span>${brl(x.preco * x.qtd)}</span></div></div>`).join('');
+  const itens = (v.itens || []).map(x => `<div class="it"><div>${x.dev ? 'DEVOLVIDA: ' : ''}${esc(x.nome)}${x.label ? ' ' + esc(x.label) : ''}</div><div class="l"><span>${x.qtd} x ${brl(x.preco)}</span><span>${x.dev ? '- ' : ''}${brl(x.preco * x.qtd)}</span></div></div>`).join('');
   janelaImpressao('Cupom', `${cabecalho()}<div class="c b">CUPOM DE VENDA</div><div class="c">${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · nº ${esc(String(v.id || '').slice(-6).toUpperCase())}</div>${v.cliente ? `<div class="c">Cliente: ${esc(v.cliente)}</div>` : ''}<hr>
-    ${itens}<hr><div class="l"><span>Subtotal</span><span>${brl(v.subtotal)}</span></div>${v.desconto ? `<div class="l"><span>Desconto</span><span>- ${brl(v.desconto)}</span></div>` : ''}<div class="l g"><span>TOTAL</span><span>${brl(v.total)}</span></div>
+    ${itens}<hr><div class="l"><span>Subtotal</span><span>${brl(v.subtotal)}</span></div>${v.desconto ? `<div class="l"><span>Desconto</span><span>- ${brl(v.desconto)}</span></div>` : ''}<div class="l g"><span>${v.total < 0 ? 'DEVOLVIDO' : 'TOTAL'}</span><span>${brl(Math.abs(v.total))}</span></div>
+    ${v.forma === 'carne' ? `${v.entrada ? `<div class="l"><span>Entrada</span><span>${brl(v.entrada)}</span></div>` : ''}${(v.parcelas || []).map(p => `<div class="l"><span>Parcela ${p.n}/${v.parcelas.length} · ${p.venc.split('-').reverse().join('/')}</span><span>${brl(p.valor)}</span></div>`).join('')}` : ''}
     <div class="l"><span>${FORMAS[v.forma] || ''}</span><span>${v.recebido ? brl(v.recebido) : ''}</span></div>${v.recebido > v.total ? `<div class="l b"><span>Troco</span><span>${brl(v.recebido - v.total)}</span></div>` : ''}
     <hr><div class="c">${esc(D.C.thanks || 'Obrigado pela preferência!')}</div><div class="c">Trocas em até 7 dias com este cupom.</div><div class="c" style="font-size:10px;margin-top:4px">Não é documento fiscal</div>`);
 }
@@ -441,11 +478,12 @@ async function cancelar(id) {
       for (const pid of ids) {
         const s = snaps[pid]; if (!s.exists()) continue;
         const p = s.data(), variants = { ...(p.variants || {}) }; let stock = +p.stock || 0;
-        v.itens.filter(x => x.pid === pid).forEach(x => { if (x.key === KEY_UNICO || !Object.keys(variants).length) stock += x.qtd; else variants[x.key] = (+variants[x.key] || 0) + x.qtd; });
+        v.itens.filter(x => x.pid === pid).forEach(x => { const q = x.qtd * (x.dev ? -1 : 1); if (x.key === KEY_UNICO || !Object.keys(variants).length) stock = Math.max(0, stock + q); else variants[x.key] = Math.max(0, (+variants[x.key] || 0) + q); });
         if (Object.keys(variants).length) stock = Object.values(variants).reduce((a, b) => a + (+b || 0), 0);
         tx.update(doc(D.db, 'products', pid), { variants, stock, updatedAt: new Date().toISOString() });
       }
       tx.update(doc(D.db, 'vendas', id), { status: 'cancelada', canceladaEm: new Date().toISOString() });
+      if (v.carneId) tx.update(doc(D.db, 'carnes', v.carneId), { status: 'cancelado', canceladoEm: new Date().toISOString() });
     });
     toast('Venda cancelada. As peças voltaram pro estoque.', { type: 'success' });
   } catch (e) { console.error(e); toast('Não consegui cancelar. Confira a internet.', { type: 'error' }); }
