@@ -1,0 +1,232 @@
+/* Visual igual ao da prévia "Belo Cavalheiro | Prévia da loja". Carregado por último. */
+:root{--pb:#f8f7f4;--pc:#fff;--pi:#151515;--pm:#6b6b6b;--pl:#e9e6df;--pv:#151515;--pk:#efede8;--po:#157A47;--pw:#1F8F4A}
+@media not all{:root{--pb:#1D1218;--pc:#201f1e;--pi:#f3f1ec;--pm:#bfb6a3;--pl:#312f2d;--pv:#b59a6a;--pk:#2c2b29;--po:#5CCB90;--pw:#4CC27F;color-scheme:dark}}
+html,html body{background:var(--pb)}
+html body{color:var(--pi);font:15px/1.4 'Nunito',system-ui,sans-serif;max-width:480px;margin:0 auto;min-height:100%;padding-bottom:76px;overflow-x:hidden}
+html body button{font-family:'Nunito',system-ui,sans-serif}
+.hero-old,.section-head,.wa-float,.detail-close,.detail-topline,.detail-trust,.detail-gallery-note,.pdp-bar,.pdp-links,.photo .count,#pdpAvail{display:none!important}
+/* cabeçalho */
+html body .store-header{position:sticky;top:0;z-index:95;background:#151515;color:#fff;padding:12px 16px;border:0;box-shadow:none;backdrop-filter:none}
+html body .store-header .head-inner{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:0;max-width:none;align-items:center}
+html body .store-header .brand{display:flex;align-items:center;gap:8px;color:#F1DDA8;text-decoration:none}
+html body .store-header .brand b{font:italic 700 22px 'Cormorant Garamond',serif!important;letter-spacing:.5px!important;color:#F1DDA8;display:inline}
+html body .store-header .head-actions{grid-column:2;grid-row:1;gap:0}
+html body .store-header .head-actions .pill{display:none}
+html body .store-header .icon-btn{background:#F1DDA8;color:#2f2d2b;border:0;border-radius:20px;padding:8px 14px;font:800 13px 'Nunito',sans-serif;cursor:pointer}
+html body .store-header .header-search-wrap{grid-column:1/-1;grid-row:2;margin-top:10px;background:#fff;border:0;border-radius:10px;height:42px;box-shadow:none;display:flex;align-items:center;gap:10px;padding:0 12px;color:#6b6b6b}
+html body .store-header .header-search{font:14px 'Nunito',sans-serif;color:#151515;background:transparent}
+html body .store-header .header-search-wrap button{color:#6b6b6b;font-size:20px}
+.strip{background:var(--pc);border-bottom:1px solid var(--pl);padding:8px 16px;font-size:12.5px;font-weight:700;color:var(--pv);display:flex;justify-content:space-between;gap:8px}
+.strip .okt{color:var(--po)}.strip .okt.closed{color:var(--pm)}
+html body .rating-bar{background:var(--pc);border-bottom:1px solid var(--pl);color:var(--pi)}
+.perks{background:transparent;border:0}.perks-in{padding:6px 16px}.perks-in li:not(#promoLi){display:none}.perks:not(:has(#promoLi:not([hidden]))){display:none}
+/* vitrine */
+html body #catalogo.wrap{max-width:none;padding:0;margin:0}
+html body .filters{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
+html body .filter{flex:none;border:1px solid var(--pl);background:var(--pc);color:var(--pv);border-radius:20px;padding:8px 16px;font:700 14px 'Nunito',sans-serif;white-space:nowrap}
+html body .filter.active{background:#151515;color:#fff;border-color:#151515}
+.pv-hero{margin:12px 16px 0;border-radius:14px;padding:18px;background:linear-gradient(120deg,#151515,#79694e);color:#fff}
+.pv-hero h2{font:700 26px/1.1 'Cormorant Garamond',serif;margin:0;color:#fff}
+.pv-hero p{margin:6px 0 0;font-size:13.5px;color:#f1ede5}
+.pv-count{padding:14px 16px 0;font-size:13px;color:var(--pm)}
+html body .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 16px}
+html body .product{background:var(--pc);border-radius:12px;overflow:hidden;border:1px solid var(--pl);box-shadow:none;transform:none;cursor:pointer;color:var(--pi)}
+html body .product:hover{transform:none;box-shadow:none}
+html body .product .photo{height:190px;aspect-ratio:auto;position:relative;background:var(--pk);overflow:hidden}
+html body .product .photo img{width:100%;height:100%;object-fit:cover}
+html body .product .badge{position:absolute;left:8px;top:8px;z-index:2;background:#151515;color:#fff;border:1px solid #F1DDA8;font:800 11px 'Nunito',sans-serif;padding:4px 8px;border-radius:4px;letter-spacing:0;text-transform:lowercase}
+html body .product .badge::first-letter{text-transform:uppercase}
+html body .product .quick-add{position:absolute;right:8px;bottom:8px;width:36px;height:36px;border-radius:50%;background:#fff;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:none}
+html body .product .p-info{padding:10px}
+html body .product .p-info h3{font:400 14px/1.3 'Nunito',sans-serif;height:36px;min-height:0;overflow:hidden;margin:0;color:var(--pi)}
+html body .product .old{display:block;font-size:12px;color:var(--pm);text-decoration:line-through;margin:6px 0 0}
+html body .product .price{font-size:21px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0;color:var(--pi);letter-spacing:0}
+.off{background:#157A47;color:#fff;font:800 11px 'Nunito',sans-serif;padding:3px 6px;border-radius:4px}
+html body .product .avista{font-size:12px;color:var(--po);font-weight:700;margin:2px 0 0}
+html body .product .stk{font-size:12px;color:var(--pm);margin-top:6px}
+.pv-foot{padding:22px 24px 8px;text-align:center;font:italic 600 18px/1.35 'Cormorant Garamond',serif;color:var(--pv)}
+.pv-foot small{display:block;font:400 12.5px 'Nunito',sans-serif;color:var(--pm);margin-top:8px;font-style:normal}
+html body footer{background:transparent;border-top:1px solid var(--pl);color:var(--pm);font-size:13px;padding:16px;margin-top:10px}
+html body footer .brand,html body footer .footer-note{display:none}
+html body footer a{color:var(--pv)}
+html body .client-photos{color:var(--pi)}html body .client-photos h2{font:700 24px 'Cormorant Garamond',serif;color:var(--pv)}
+/* navegação inferior */
+html body .mobile-market-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);right:auto;width:100%;max-width:480px;background:var(--pc);border-top:1px solid var(--pl);box-shadow:none;display:flex;justify-content:space-around;align-items:center;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));z-index:100}
+html body .market-nav-item{background:none;border:0;font:700 12px 'Nunito',sans-serif;color:var(--pm);display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;padding:0;cursor:pointer}
+html body .market-nav-item span{display:none}html body .market-nav-item small{font:inherit}
+html body .market-nav-item.active{color:var(--pv)}
+/* página do produto */
+html body .product-modal{position:fixed;inset:0 auto 0 50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:90;padding:var(--hh,112px) 0 0;background:var(--pb);backdrop-filter:none;align-items:stretch;justify-content:stretch}
+html body .product-modal.open{display:flex}
+html body .product-detail{width:100%;max-width:none;max-height:none;height:100%;border-radius:0;padding:0 0 84px;background:var(--pb);box-shadow:none;overflow:auto;color:var(--pi)}
+.crumb{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-size:12.5px;color:var(--pm);background:var(--pc);border-bottom:1px solid var(--pl)}
+.crumb button{background:none;border:0;color:var(--pv);font:700 13px 'Nunito',sans-serif;cursor:pointer;padding:0}
+.crumb .okt{color:var(--po)}
+html body .detail-layout{display:block;gap:0;padding:0}
+html body .detail-gallery{margin:12px 16px 8px;position:relative;display:block;padding:0}
+html body .detail-main-media{position:relative;height:420px;aspect-ratio:auto;border-radius:14px;overflow:hidden;background:var(--pk);display:flex;align-items:center;justify-content:center;color:#fff}
+html body .detail-main-image,html body .detail-main-video{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
+html body .gallery-arrow{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#151515;font:700 22px/1 'Nunito',sans-serif;z-index:2;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+html body .gallery-prev{left:8px}html body .gallery-next{right:8px}
+html body .detail-image-count{position:absolute;right:10px;bottom:10px;background:rgba(30,29,28,.8);color:#fff;font-size:12px;padding:4px 10px;border-radius:12px}
+html body .detail-thumbnails{display:flex;gap:8px;padding:0;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+html body .detail-thumb{flex:none;width:56px;height:68px;border-radius:8px;border:2px solid var(--pl);opacity:.75;overflow:hidden;padding:0;background:var(--pk);color:#fff;cursor:pointer}
+html body .detail-thumb.active{border-color:var(--pv);opacity:1}
+html body .detail-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+html body .detail-info{padding:18px 16px 0}
+html body .pdp-info{padding:0;background:none;border:0}
+html body .pdp-cat{font-size:12.5px;color:#9A7B2F;font-weight:700;text-transform:none;letter-spacing:0}
+html body .pdp-title{font:700 23px/1.2 'Nunito',sans-serif;margin:2px 0 0;color:var(--pi)}
+html body .pdp-model{font-size:13px;color:var(--pm)}
+.pv-stars{display:flex;align-items:center;margin-top:6px;font-size:15px}.pv-stars span:last-child{color:var(--pm);font-size:13px;margin-left:6px}
+html body .pdp-priceblock{margin:0;padding:0}
+html body .pdp-priceblock s{display:block;font-size:12px;color:var(--pm);margin-top:6px}
+html body .pdp-price{font-size:33px;font-weight:800;color:var(--pi);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+html body .pdp-price .market-discount{font:800 11px 'Nunito',sans-serif;background:#157A47;color:#fff;padding:3px 6px;border-radius:4px}
+html body .pdp-pix{display:inline-block;background:var(--pk);color:var(--pv);font-weight:700;font-size:13px;padding:6px 10px;border-radius:6px;margin-top:8px}
+html body .pdp-pix span{font-weight:700;color:inherit}
+html body .pdp-inst,html body .pdp-ship{font-size:14px;color:var(--po);font-weight:700;margin-top:6px}
+html body .pdp-group{margin-top:18px}
+html body .pdp-label{font-size:15px;color:var(--pi)}html body .pdp-label b{font-weight:800}
+html body .pdp-chips{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+html body .pdp-size,html body .pdp-sw{min-width:56px;height:44px;border:1px solid var(--pl);border-radius:8px;background:var(--pc);color:var(--pi);font:700 15px 'Nunito',sans-serif;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+html body .pdp-sw.has-photo{padding:0;width:44px;min-width:44px;overflow:hidden}html body .pdp-sw.has-photo img{width:100%;height:100%;object-fit:cover}
+html body .pdp-size.on,html body .pdp-sw.on{border:2px solid var(--pv);color:var(--pv);font-weight:800}
+html body .pdp-size.off,html body .pdp-sw.off{background:var(--pk);color:var(--pm);opacity:.6;text-decoration:line-through;cursor:not-allowed}
+html body .pdp-sw i{width:14px;height:14px;border-radius:50%;border:1px solid var(--pl);display:inline-block;flex:none}
+html body .pdp-group.need{outline:2px solid #c0392b80;outline-offset:3px;border-radius:8px}
+html body .pdp-msg{color:#c0392b;font-size:13px;margin:8px 0 0;min-height:0}
+.pv-link{display:block;color:var(--pv);font:700 14px 'Nunito',sans-serif;margin-top:10px;background:none;border:0;cursor:pointer;text-decoration:underline;padding:0}
+.pv-share{margin:12px auto 0;font-size:13px}
+.pv-box,html body .detail-benefit{margin-top:16px;background:var(--pc);border:1px solid var(--pl);border-radius:12px;padding:14px;font-size:14px;color:var(--pi)}
+.pv-box b,html body .detail-benefit b{color:var(--pv);display:block;font-size:15px;margin-bottom:2px}
+.pv-box .okt{color:var(--po)}
+html body .detail-benefits{display:block;margin:0;padding:0 16px;border:0;background:none}
+html body .detail-benefit .benefit-icon{display:none}
+html body .pdp-qty{margin-top:14px;background:var(--pk);border-radius:10px;height:48px;padding:0 8px 0 14px;display:flex;align-items:center;font-size:15px;border:0}
+html body .pdp-qty .pdp-label{order:1}
+html body .pdp-step{display:contents}
+html body .pdp-step output{order:2;margin:0 auto 0 6px;font-weight:800;font-size:15px;color:var(--pi)}
+html body .pdp-step button{order:3;width:34px;height:34px;margin-left:4px;border-radius:8px;border:0;background:var(--pc);color:var(--pv);font:800 18px 'Nunito',sans-serif;cursor:pointer;padding:0}
+.pv-btns{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.pv-btn{height:50px;border-radius:10px;border:0;font:800 16px 'Nunito',sans-serif;cursor:pointer;width:100%}
+.pv-btn:disabled{opacity:.55;cursor:not-allowed}
+.pv-b1{background:#151515;color:#fff}.pv-b2{background:var(--pk);color:var(--pv)}
+.pv-b3{background:none;border:2px solid var(--pw);color:var(--pw);height:48px;font-size:15px}
+.pv-tabs{display:flex;border-bottom:2px solid var(--pl);margin-top:22px}
+.pv-tabs button{flex:1;background:none;border:0;padding:12px;font:700 15px 'Nunito',sans-serif;color:var(--pm);border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer}
+.pv-tabs .on{color:var(--pv);border-color:var(--pv)}
+.pv-txt{padding-top:12px;font-size:14.5px;line-height:1.7;color:var(--pi)}
+.pv-h3{font:700 24px 'Cormorant Garamond',serif;color:var(--pv);margin:26px 0 0}
+.pv-rev{margin-top:10px;background:var(--pc);border:1px solid var(--pl);border-radius:12px;padding:12px;font-size:14px;color:var(--pi)}
+.pv-rev .g{color:#b99a62}.pv-rev em{display:block;color:var(--pm);font-size:12px;margin-top:6px}
+html body .pdp-more{padding:0 0 0 16px;margin-top:22px}
+html body .pdp-more h4{font:700 24px 'Cormorant Garamond',serif;color:var(--pv);margin:0 0 8px}
+html body .pdp-rail{display:flex;gap:10px;overflow-x:auto;padding:0 16px 8px 0;scrollbar-width:none}
+html body .pdp-rail .product{flex:0 0 160px}
+/* tela cheia, sacola e avaliações */
+html body .image-viewer{background:#120A0E;z-index:130}
+html body .viewer-close{top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#151515;font:700 26px/1 'Nunito',sans-serif}
+html body .viewer-counter{position:absolute;top:calc(18px + env(safe-area-inset-top,0px));left:16px;bottom:auto;right:auto;transform:none;background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:4px 12px;border-radius:12px}
+html body .viewer-nav{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#151515;font:700 22px/1 'Nunito',sans-serif}
+html body .modal-bg{z-index:110}html body .rv-bg{z-index:120}
+html body .cart,html body .rv-box{background:var(--pc);color:var(--pi)}
+html body .cart-top h2,html body .checkout h3{font-family:'Cormorant Garamond',serif;color:var(--pv)}
+html body .cart-row{border-color:var(--pl)}html body .cart-row small,html body .checkout label,html body .note{color:var(--pm)}
+html body .checkout input,html body .checkout textarea{background:var(--pb);color:var(--pi);border-color:var(--pl)}
+html body .checkout button{background:#151515;color:#fff}
+html body .close{background:var(--pk);color:var(--pv)}
+html body :focus-visible{outline:3px solid #b99a62;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+/* reforço contra regras antigas com seletor de id */
+html body #products{grid-template-columns:1fr 1fr;gap:10px;padding:10px 16px}
+html body #products .product{display:block;border-radius:12px;box-shadow:none;border:1px solid var(--pl);background:var(--pc)}
+html body #products .product::after{content:none!important;display:none!important}
+html body #products .product .photo,html body #productDetailContent .pdp-rail .photo{height:190px;aspect-ratio:auto;max-height:none;border-radius:0}
+html body #products .p-info,html body #productDetailContent .pdp-rail .p-info{padding:10px;display:block;gap:0;align-self:auto}
+html body #products .p-info h3,html body #productDetailContent .pdp-rail .p-info h3{font:400 14px/1.3 'Nunito',sans-serif;color:var(--pi);height:36px;min-height:0;margin:0;display:block;overflow:hidden}
+html body #products .price,html body #productDetailContent .pdp-rail .price{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:800 21px 'Nunito',sans-serif;letter-spacing:0;color:var(--pi)}
+html body #products .old,html body #productDetailContent .pdp-rail .old{display:block;font-size:12px;font-weight:400;color:var(--pm);text-decoration:line-through;margin:6px 0 0;letter-spacing:0}
+html body #products .avista,html body #productDetailContent .pdp-rail .avista{font-size:12px;color:var(--po);font-weight:700;margin:2px 0 0}
+html body #productDetailContent .pdp-rail .product{display:block;flex:0 0 160px;border:1px solid var(--pl);border-radius:12px;overflow:hidden;background:var(--pc)}
+html body #productDetailContent{max-width:none;margin:0}
+html body #productDetailContent .pdp-info{padding:0}
+html body #productDetailContent .pdp-price{font:800 33px 'Nunito',sans-serif;letter-spacing:0;color:var(--pi);gap:6px}
+html body #productDetailContent .pdp-title{font:700 23px/1.2 'Nunito',sans-serif;color:var(--pi)}
+html body #cartCount{display:inline;min-width:0;height:auto;margin-left:4px;background:none;color:inherit;font-size:13px;border-radius:0}
+html body .rating-bar{padding:4px 16px;text-align:left}
+html body .rating-bar .rating-link{background:none;border:0;color:var(--pv);font:700 12.5px 'Nunito',sans-serif;text-decoration:underline;padding:4px 0}
+html body .rating-bar b,html body .rating-btn span{color:var(--pi)}
+html body .detail-gallery{width:auto;max-width:none;min-width:0}
+html body .detail-main-media{border:0;box-shadow:none;width:100%}
+html body .detail-layout>div{width:auto;min-width:0}
+#pdpSizeName:empty::after,#pdpColorName:empty::after{content:'escolha'}
+
+/* ===== cadastro de entrada e aniversário ===== */
+.cad-bg{position:fixed;inset:0;z-index:150;background:var(--pb);overflow:auto;display:flex;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+.cad-bg[hidden]{display:none}
+.cad-box{width:min(420px,100%);margin:auto 0;color:var(--pi)}
+.cad-crown{text-align:center;font-size:38px;color:#b99a62}
+.cad-box h2{margin:4px 0 6px;text-align:center;font:600 28px/1.15 'Cormorant Garamond',Georgia,serif;color:var(--pv)}
+.cad-sub{text-align:center;color:var(--pm);font-size:14px;margin:0 0 14px}
+.cad-box label{display:block;font-size:13px;color:var(--pm);margin-top:12px}
+.cad-box input:not([type=checkbox]),.cad-box textarea{display:block;width:100%;margin-top:5px;padding:12px;border:1px solid var(--pl);border-radius:10px;background:var(--pc);color:var(--pi);font:inherit;font-size:15px}
+.cad-ck{display:flex!important;gap:10px;align-items:flex-start;font-size:12px!important;line-height:1.45}
+.cad-ck input{margin-top:3px;flex:none}
+.cad-go{width:100%;min-height:50px;margin-top:16px;border:0;border-radius:12px;background:linear-gradient(135deg,#292929,#151515);color:#fff;font:800 15px 'Nunito',sans-serif;cursor:pointer}
+.cad-go:disabled{opacity:.6}
+.cad-st{min-height:18px;margin:8px 0 0;text-align:center;font-size:13px;color:var(--pm)}
+.cad-b{text-align:center}.cad-big{font-size:56px;margin-top:10px}
+.cad-of{margin:16px 0;padding:16px;border:2px dashed var(--pv);border-radius:14px;background:var(--pk)}
+.cad-of b{display:block;font-size:20px;color:var(--pi)}.cad-of small{color:var(--pm)}
+.cad-wa{display:block;padding:14px;border-radius:12px;background:#25d366;color:#04361b;font-weight:800;text-decoration:none}
+
+/* ===== banner de abertura sem foto provisória ===== */
+.lhero{position:relative;margin:14px 16px 0;border-radius:20px;overflow:hidden;background:linear-gradient(135deg,#151515,#292929 62%,#4a4a4a);color:#fff;display:grid;grid-template-columns:1.12fr .88fr;align-items:stretch;padding:0 0 0 18px;box-shadow:0 12px 30px #15151545;animation:lhIn .7s ease both}
+.lhero::before{content:"";position:absolute;inset:8px;border:1px solid #e7c98a70;border-radius:14px;pointer-events:none;z-index:2}
+.lh-t{align-self:center;padding:26px 6px 26px 0}
+.lh-e{font:800 10px 'Nunito',sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#f1dda8}
+.lh-e::after{content:"";display:block;width:34px;height:1px;background:#e7c98a;margin:8px 0 2px}
+.lhero h2{margin:6px 0 8px;font:italic 600 36px/1 'Cormorant Garamond',Georgia,serif;color:#fff}
+.lhero p{margin:0 0 14px;font:13.5px/1.45 'Nunito',sans-serif;opacity:.95}
+.lh-b{display:flex;flex-wrap:wrap;gap:8px}
+.lh-b a{display:inline-flex;align-items:center;min-height:40px;padding:0 15px;border-radius:20px;font:800 13px 'Nunito',sans-serif;text-decoration:none;border:1.5px solid #f1dda8;color:#f1dda8}
+.lh-b a.p{background:#f1dda8;color:#2f2d2b}
+.lh-img{position:relative;min-height:300px}
+.lh-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 12%;border-radius:0}
+.lh-tag{position:absolute;left:10px;bottom:14px;z-index:3;background:#2a1220c4;backdrop-filter:blur(6px);color:#f1dda8;border-radius:20px;padding:5px 11px;font:800 11px 'Nunito',sans-serif}
+.lh-chips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 0;scrollbar-width:none}
+.lh-chips span{flex:none;border:1px solid var(--pl,var(--ln));background:var(--pc,var(--cd));color:var(--pv);border-radius:20px;padding:7px 13px;font:700 12.5px 'Nunito',sans-serif}
+.lh-chips span::before{content:"✦";color:#b99a62;margin-right:6px}
+@keyframes lhIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.lhero{animation:none}}
+
+.lhero h2{font-size:30px;line-height:1.05}
+.lh-t{position:relative;z-index:1}
+.lh-ramo{display:block;width:112px;height:26px;margin:0 0 8px}
+.lh-flor{position:absolute;left:-14px;bottom:-22px;width:150px;height:190px;opacity:.75;z-index:0;pointer-events:none}
+
+/* Movimentos dos detalhes */
+.vento{transform-origin:30px 186px;animation:vento 5.5s ease-in-out infinite}
+.vento.b{animation-duration:6.8s;animation-delay:-2s}.vento.c{animation-duration:6.2s;animation-delay:-3.5s}
+@keyframes vento{0%,100%{transform:rotate(-1.8deg)}50%{transform:rotate(2.2deg)}}
+.florzinha{transform-box:fill-box;transform-origin:50% 100%;animation:balanco 4s ease-in-out infinite}
+.florzinha.f2{animation-delay:-1.3s}.florzinha.f3{animation-delay:-2.6s}
+@keyframes balanco{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+.brilho-f{transform-box:fill-box;transform-origin:center;opacity:0;animation:pisca 3.2s ease-in-out infinite}
+.brilho-f.s2{animation-delay:1s}.brilho-f.s3{animation-delay:2s}
+@keyframes pisca{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:.95;transform:scale(1.1) rotate(45deg)}}
+.cora{transform-box:fill-box;transform-origin:center;animation:bate 2.4s ease-in-out infinite}
+.cora.h2{animation-delay:-1.2s}
+@keyframes bate{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+.sobe{animation:sobe 3.2s ease-in infinite;opacity:0}
+@keyframes sobe{0%{transform:translateY(6px);opacity:0}25%{opacity:.9}100%{transform:translateY(-14px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.vento,.florzinha,.cora,.brilho-f,.sobe{animation:none}.brilho-f{opacity:.8}}
+
+/* Belo Cavalheiro: hero sem foto provisória; grade de 1 coluna */
+.lhero.lhero-sem-foto{display:block}
+.lhero.lhero-sem-foto .lh-t{padding:28px 22px}
+.lhero h2 em{font-style:normal;color:#e4cfa0}
+
+.ml-ban.camp{background:#151515;color:#e4cfa0;text-align:center;padding:10px 14px;margin:10px 16px 0;border-radius:12px;font:700 13px Nunito,sans-serif}.ml-ban.camp a{color:inherit;text-decoration:none}
+.home-rail{margin:14px 16px 0}
