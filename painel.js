@@ -31,7 +31,6 @@ const NET_FATAL = {
   'permission-denied': 'Sem permissão para salvar. Saia e entre de novo no painel; se continuar, avise o suporte.',
   'unauthenticated': 'Sua sessão expirou. Saia e entre de novo no painel.',
   'not-found': 'Não foi possível acessar o banco da loja. Avise o suporte.',
-  'failed-precondition': 'O painel está se consertando sozinho…'
 };
 let netBanner = null, netFails = 0, netRetry = null;
 function showNet(msg) {
@@ -47,9 +46,8 @@ function showNet(msg) {
    limpa o cache local e as cópias antigas do painel e abre de novo, sozinho, sem a dona precisar fechar nada. */
 async function consertaCache() {
   let n = 0; try { n = +sessionStorage.getItem('bc-reparo') || 0; } catch (e) { /* sem acesso */ }
-  if (n >= 2) { showNet('Não consegui conectar. Feche o painel e abra de novo.'); return; }
+  if (n >= 2) return;   // já tentou nesta sessão: segue em silêncio, as gravações continuam na fila
   try { sessionStorage.setItem('bc-reparo', n + 1); } catch (e) { /* sem acesso */ }
-  showNet(NET_FATAL['failed-precondition']);
   try { await terminate(db); } catch (e) { /* já parado */ }
   try { await clearIndexedDbPersistence(db); } catch (e) { console.warn('cache em uso', e); }
   try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* sem acesso */ }
@@ -69,6 +67,7 @@ async function checkNet() {
     netFails++;
     if (DEBUG_NET) showNet('[debug] ' + code + ' (falhas: ' + netFails + ')');
     else if (code === 'failed-precondition' && netFails >= 2) consertaCache();
+    else if (code === 'failed-precondition') showNet('');
     else if (NET_FATAL[code] && netFails >= 2) showNet(NET_FATAL[code]);
     else if (!NET_FATAL[code]) showNet('');   // lento/sem sinal: silencioso, tenta de novo sozinho
     netRetry = setTimeout(checkNet, Math.min(60000, 8000 * netFails));
