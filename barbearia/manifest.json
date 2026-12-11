@@ -1,8 +1,8 @@
 {
   "id": "./index.html",
-  "name": "Bittencourtt Barbershop — Sistema",
-  "short_name": "Bittencourtt",
-  "description": "Balcão, agenda, caixa, finanças, clientes e WhatsApp da Bittencourtt Barbershop · HR Smart",
+  "name": "Barbearia · HR Smart",
+  "short_name": "Barbearia",
+  "description": "Balcão, agenda, caixa, finanças, clientes e WhatsApp da barbearia · HR Smart",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -10,16 +10,68 @@
   "background_color": "#0e0f11",
   "theme_color": "#0e0f11",
   "lang": "pt-BR",
-  "categories": ["business", "productivity"],
+  "categories": [
+    "business",
+    "productivity"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "Balcão", "url": "./index.html?ir=balcao", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Agenda", "url": "./index.html?ir=agenda", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Caixa e finanças", "url": "./index.html?ir=caixa", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "WhatsApp", "url": "./index.html?ir=zap", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    {
+      "name": "Balcão",
+      "url": "./index.html?ir=balcao",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Agenda",
+      "url": "./index.html?ir=agenda",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Caixa e finanças",
+      "url": "./index.html?ir=caixa",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "WhatsApp",
+      "url": "./index.html?ir=zap",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

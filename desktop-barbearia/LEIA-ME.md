@@ -1,20 +1,16 @@
-# Bittencourtt Barbershop — programa para Windows
+# Barbearia HR Smart — programa para Windows
 
-Instalador (.exe) do sistema da barbearia, feito com Electron, no mesmo modelo do Conect Cell.
-O programa abre o sistema online numa janela própria (ícone na área de trabalho e no menu Iniciar,
-abre junto com o Windows). Tudo que muda no sistema chega sozinho, sem reinstalar.
+Instalador (.exe) do sistema de barbearia da HR Smart (Electron). O programa abre o sistema online numa
+janela própria e mostra o nome e a logo da barbearia de quem entrou. Tudo que muda no sistema chega sozinho.
 
-## Gerar o instalador
-É automático: a cada mudança nesta pasta, o GitHub Actions gera o instalador e publica em
-**Releases** → `Bittencourtt-Instalador.exe`.
+## Instaladores
+A cada mudança nesta pasta, o GitHub Actions gera e publica em **Releases**:
+- `Barbearia-HR-Smart-Instalador.exe` — o geral, serve pra qualquer barbearia
+- `<Cliente>-Instalador.exe` — com o nome e o ícone do cliente (um para cada arquivo em `marcas/`)
 
-Link direto do último instalador:
-https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/latest/download/Bittencourtt-Instalador.exe
+## Programa com a marca de um cliente novo
+1. Coloque o ícone em `marcas/<codigo>.png` (512×512)
+2. Crie `marcas/<codigo>.json` igual ao `bittencourtt.json` (nome, atalho, appId, nome do instalador, ícone)
+3. Aumente a `version` no `package.json` e envie. O instalador sai em Releases.
 
-## Instalar no notebook
-1. Baixe o `Bittencourtt-Instalador.exe` e abra.
-2. Como o programa não tem certificado pago, o Windows avisa "O Windows protegeu o computador":
-   clique em **Mais informações → Executar assim mesmo**.
-3. Pronto: abre sozinho e cria o atalho **Bittencourtt** na área de trabalho.
-
-Atalhos: F5 atualiza · F11 tela cheia · Ctrl + / Ctrl − zoom · F12 suporte.
+Se o Windows avisar "O Windows protegeu o computador": **Mais informações → Executar assim mesmo**.

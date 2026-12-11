@@ -1,4 +1,4 @@
-name: Bittencourtt · instalador Windows
+name: Barbearia HR Smart · instaladores Windows
 
 on:
   push:
@@ -28,21 +28,22 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
-      - name: Gerar o instalador
+      - name: Gerar os instaladores (geral + com a marca de cada cliente)
         run: npm run dist
 
       - name: Publicar em Releases
         shell: bash
         run: |
           VER=$(node -p "require('./package.json').version")
-          TAG="bittencourtt-v$VER"
+          TAG="barbearia-v$VER"
+          ls dist/*.exe
           gh release delete "$TAG" -y --cleanup-tag || true
-          gh release create "$TAG" "dist/Bittencourtt-Instalador.exe" --title "Bittencourtt Barbershop $VER (Windows)" --notes "Instalador do sistema da Bittencourtt Barbershop para Windows. Baixe e abra o Bittencourtt-Instalador.exe. Se o Windows avisar, clique em Mais informações → Executar assim mesmo." --latest
+          gh release create "$TAG" dist/*-Instalador.exe --title "Barbearia HR Smart $VER (Windows)" --notes "Instaladores do sistema de barbearia da HR Smart para Windows: o geral (Barbearia-HR-Smart-Instalador.exe) e os com a marca de cada cliente. Se o Windows avisar, clique em Mais informações → Executar assim mesmo." --latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Cópia do instalador na aba Actions
         uses: actions/upload-artifact@v4
         with:
-          name: Bittencourtt-Instalador
+          name: Instaladores-Barbearia
           path: desktop-barbearia/dist/*.exe

@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=33';
+import { DB, CONFIGURADO } from './db.js?v=35';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=33';
+} from './core.js?v=35';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -58,7 +58,8 @@ const SS = { get: k => { try { return sessionStorage.getItem(k); } catch { retur
 const travado = () => ehBalcao() && SS.get('bb_admin') !== '1';
 const dono = () => S.acesso?.papel === 'dono' && !travado();
 const atendente = () => S.acesso?.papel === 'atendente' || travado();
-const nomeAtend = () => S.acessos?.find?.(a => a.papel === 'atendente')?.nome || 'Atendente';
+const nomeAtend = () => S.acessos?.find?.(a => a.papel === 'atendente')?.nome || S.bar?.atendente || 'o atendente';
+const atendCurto = () => curto(nomeAtend()).split(' ')[0];
 const podeCaixa = () => dono() || atendente();
 const meuBarbeiro = () => travado() ? null : S.acesso?.barbeiroId;
 const barb = id => S.barbeiros.find(b => b.id === id) || { nome: '—', cor: '#777', comissao: 0 };
@@ -80,7 +81,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=33'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=35'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -147,33 +148,31 @@ ACT.logout = () => DB.logout();
 ACT.criarBar = async el => {
   const nome = $('#cNome').value.trim(); if (!nome) return toast('Informe o nome da barbearia', 'erro');
   if (!S._convite) return toast('Precisa do link de acesso da HR Smart', 'erro');
-  const btt = /bittencourt/i.test(nome); // cliente HR Smart: já nasce com os barbeiros, cortes e regras da Bittencourtt
-  let bid = S._convite.bid || (btt ? 'bittencourtt' : slug(nome) || 'barbearia');
-  if (await DB.getBar(bid)) bid = (btt ? 'bittencourtt' : bid) + '-' + Math.random().toString(36).slice(2, 6);
-  const souHugo = btt && /hugo/i.test(DB.user.nome || '');
+  const cv = S._convite, m = cv.modelo || {}; // configuração feita pela HR Smart no painel
+  const bid = cv.bid || slug(nome) || 'barbearia';
+  if (await DB.getBar(bid)) return toast('Esse sistema já foi criado. Fale com a HR Smart.', 'erro');
+  const CORES_B = ['#c9a35b', '#5b8dc9', '#4fbf83', '#c96b8a', '#a07be0', '#e0a94a', '#5bc9c1'];
+  const barbs = (m.barbeiros?.length ? m.barbeiros : [{ nome: DB.user.nome || 'Barbeiro', comissao: 0, dono: true }]).map((b, i) => ({ id: 'b' + (i + 1), ...b }));
+  const dono = barbs.find(b => b.dono) || barbs[0];
+  const serv = m.servicos?.length ? m.servicos : [{ nome: 'Corte', preco: 30, duracao: 30 }, { nome: 'Barba', preco: 20, duracao: 30 }, { nome: 'Corte + Barba', preco: 45, duracao: 60 }, { nome: 'Sobrancelha', preco: 10, duracao: 15 }];
   if (el) el.disabled = true;
   try {
     await DB.criarBarbearia(bid, {
-      nome, logo: btt ? 'img/logo.png' : '', whatsapp: telLimpo($('#cZap').value) || (btt ? '5574991258919' : ''), cidade: $('#cCidade').value.trim() || (btt ? 'Pilão Arcado - BA' : ''),
-      ...(btt ? { instagram: 'bittencourtt_barbershop' } : {}), horarios: HORARIO_PADRAO, intervalo: 30,
-      pausa: { ativo: false, ini: '12:00', fim: '13:00' }, folgas: [], fidelidade: { ativo: true, meta: 10 },
-      online: { ativo: true, autoConfirmar: false, diasMax: 15, antecedenciaMin: 30 }, passos: {},
-    }, btt ? (souHugo ? 'hugo' : null) : 'dono', S._convite.id);
-    SS.set('bb_convite', null);
+      nome, logo: m.logo || '', whatsapp: telLimpo($('#cZap').value) || cv.whatsapp || '', cidade: $('#cCidade').value.trim() || cv.cidade || '',
+      instagram: m.instagram || '', endereco: m.endereco || '', atendente: m.atendente || '',
+      horarios: m.horarios || HORARIO_PADRAO, intervalo: +m.intervalo || 30,
+      pausa: { ativo: false, ini: '12:00', fim: '13:00' }, folgas: [], fidelidade: m.fidelidade || { ativo: true, meta: 10 },
+      online: { ativo: true, autoConfirmar: false, diasMax: 15, antecedenciaMin: 30, ...(m.online || {}) }, passos: {},
+    }, dono.id, cv.id);
     DB.bid = bid;
-    const serv = btt
-      ? [['Corte', 30, 30], ['Barba', 20, 30], ['Corte + Barba', 45, 60], ['Platinado', 90, 90], ['Sobrancelha', 10, 15], ['Pigmentação', 20, 30], ['Corte infantil', 25, 30]]
-      : [['Corte', 30, 30], ['Barba', 20, 30], ['Corte + Barba', 45, 60], ['Sobrancelha', 10, 15]];
     const ops = [
-      ...(btt ? [
-        { op: 'set', col: 'barbeiros', id: 'hugo', data: { nome: 'Hugo Bittencourtt', comissao: 0, cor: '#c9a35b', ativo: true, ordem: 1 } },
-        { op: 'set', col: 'barbeiros', id: 'b2', data: { nome: 'Cassio Bittencourtt', comissao: 50, cor: '#5b8dc9', ativo: true, ordem: 2 } },
-        { op: 'set', col: 'folha', id: 'b_b2', data: { tipo: 'barbeiro', nome: 'Cassio Bittencourtt', modo: 'pct', pct: 50, fixo: 0 } },
-      ] : [{ op: 'set', col: 'barbeiros', id: 'dono', data: { nome: DB.user.nome || 'Barbeiro', comissao: 0, cor: '#c9a35b', ativo: true, ordem: 1 } }]),
-      ...serv.map(([n, p, d], i) => ({ op: 'set', col: 'servicos', id: 's' + (i + 1), data: { nome: n, preco: p, duracao: d, ativo: true, ordem: i + 1 } })),
+      ...barbs.map((b, i) => ({ op: 'set', col: 'barbeiros', id: b.id, data: { nome: b.nome, comissao: +b.comissao || 0, cor: CORES_B[i % CORES_B.length], ativo: true, ordem: i + 1 } })),
+      ...barbs.filter(b => !b.dono && +b.comissao > 0).map(b => ({ op: 'set', col: 'folha', id: 'b_' + b.id, data: { tipo: 'barbeiro', nome: b.nome, modo: 'pct', pct: +b.comissao, fixo: 0 } })),
+      ...serv.map((x, i) => ({ op: 'set', col: 'servicos', id: 's' + (i + 1), data: { nome: x.nome, preco: +x.preco || 0, duracao: +x.duracao || 30, ativo: true, ordem: i + 1 } })),
     ];
     await DB.batch(ops);
-    location.reload();
+    SS.set('bb_convite', null);
+    location.href = location.pathname;
   } catch (e) { console.error(e); if (el) el.disabled = false; toast('Erro ao criar: ' + (e.code || e.message), 'erro'); }
 };
 
@@ -243,6 +242,7 @@ function render() {
   const navI = v => `<button class="nav-i ${S.view === v.id ? 'on' : ''}" data-act="ir" data-v="${v.id}">${v.ico}<span>${v.nome}</span>${v.id === 'zap' && nz ? `<i class="bdg">${nz}</i>` : ''}</button>`;
   $('#sideNav').innerHTML = vs.map(navI).join(''); $('#bottomNav').innerHTML = vs.filter(v => !v.soLado).map(navI).join('');
   if (!S.bar.logo && /^bittencourt/.test(DB.bid || '')) S.bar.logo = 'img/logo.png'; // logo da Bittencourtt mesmo em dados antigos
+  marcaDaBarbearia();
   $('#brandLogo').innerHTML = S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : esc(iniciais(S.bar.nome).slice(0, 1));
   $('#brandLogo').classList.toggle('img', !!S.bar.logo);
   $('#brandNome').textContent = S.bar.nome;
@@ -1802,7 +1802,7 @@ function vBalcao() {
   const cortaram = S.ags.filter(a => a.data === H && a.status === 'concluido').map(a => ({ hora: a.pagamento?.em ? toHM(minDeISO(a.pagamento.em)) : a.hora, a })).sort((x, y) => y.hora.localeCompare(x.hora));
   const proxAg = P.ags.filter(x => !x.a.chegouEm).sort((x, y) => x.a.hora.localeCompare(y.a.hora))[0];
 
-  return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `<button class="btn" data-act="vendaBalcao" data-c="Bebidas">${ICO.cold}Freezer</button><button class="btn" data-act="vendaBalcao">${ICO.box}<span class="hide-m">Vender perfume</span><span class="so-m">Perfumes</span></button><button class="btn primary hide-m" data-act="chegou">${ICO.plus}Chegou cliente sem marcar</button>`)}
+  return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `${S.produtos.some(p => catDe(p) === 'Bebidas') ? `<button class="btn" data-act="vendaBalcao" data-c="Bebidas">${ICO.cold}Freezer</button>` : ''}${S.produtos.some(p => catDe(p) === 'Perfumes') ? `<button class="btn" data-act="vendaBalcao">${ICO.box}<span class="hide-m">Vender perfume</span><span class="so-m">Perfumes</span></button>` : `<button class="btn" data-act="vendaBalcao">${ICO.box}<span class="hide-m">Vender produto</span><span class="so-m">Vender</span></button>`}<button class="btn primary hide-m" data-act="chegou">${ICO.plus}Chegou cliente sem marcar</button>`)}
   ${bannerLic()}${cardPassos()}
   ${convPendentes().map(c => `<button class="zap-aviso" data-act="irConv" data-id="${c.id}">${ICO.wa}<span><b>${esc(c.nome || 'Cliente')} mandou mensagem no WhatsApp</b><small>${esc((c.msgs || []).filter(m => m.de === 'cli').at(-1)?.t || '')}</small></span><i class="btn sm">Responder</i></button>`).join('')}
   <div class="bresumo">
@@ -2085,7 +2085,7 @@ const prim = n => (n || '').trim().split(/\s+/)[0];
 const zLog = (t, tipo = '') => W.log.unshift({ t, tipo, h: hhmm() });
 
 function vZap() {
-  return `${topo('WhatsApp', 'Todas as conversas da barbearia · o Breno responde tudo daqui')}${vInbox()}${HR_INTERNO ? `<div class="cols2" style="margin-top:14px">${cardPlanos()}<div class="card hr-int" id="hrInt">${cardLucro()}</div></div>` : ''}`;
+  return `${topo('WhatsApp', `Todas as conversas da barbearia · ${esc(atendCurto())} responde tudo daqui`)}${vInbox()}${HR_INTERNO ? `<div class="cols2" style="margin-top:14px">${cardPlanos()}<div class="card hr-int" id="hrInt">${cardLucro()}</div></div>` : ''}`;
 }
 function vZapTeste() {
   if (!W.iniciado) { W.iniciado = true; zCliente('Oi, boa tarde'); }
@@ -2135,7 +2135,7 @@ function vInbox() {
     ${vis.map(item).join('') || '<p class="muted pad">Nenhuma conversa aqui.</p>'}</div>`;
   const chat = sel ? `<div class="cv-chat" id="cvChat">${chatHtml(sel)}</div>` : `<div class="cv-chat vazio-c"><div class="vazio">${ICO.wa}<b>Escolha uma conversa</b><span>Quando um cliente manda mensagem, a conversa aparece em vermelho e o Breno recebe um aviso.</span></div></div>`;
   return `<div class="inbox ${sel ? 'aberta' : ''}">${lista}${chat}</div>
-    ${zapGrava() ? '<p class="muted">Demonstração: as respostas não saem de verdade. Com o número ligado, o que o Breno escrever aqui chega no WhatsApp do cliente.</p>' : ''}`;
+    ${zapGrava() ? '<p class="muted">Demonstração: as respostas não saem de verdade. Com o número ligado, o que for escrito aqui chega no WhatsApp do cliente.</p>' : ''}`;
 }
 function chatHtml(c) {
   const st = ST_CONV[c.status] || ST_CONV.bot;
@@ -2145,7 +2145,7 @@ function chatHtml(c) {
       <div class="cv-ac">${['resolvido', 'bot'].includes(c.status) ? `<button class="btn sm ghost" data-act="convStatus" data-s="equipe">Reabrir</button>` : `<button class="btn sm" data-act="convStatus" data-s="resolvido">${ICO.check}Resolvido</button>`}<button class="btn sm ghost" data-act="convAgendar">${ICO.agenda}Marcar horário</button></div></div>
     <div class="zap-msgs cv-msgs" id="cvMsgs">${ms}</div>
     ${fichaConv(c)}
-    <div class="cv-sug"><small>${ICO.edit}Sugestões pro Breno (toque pra usar e editar antes de enviar)</small><div>${sugestoes(c).map(r => `<button class="zbt sug" data-act="convRapida" data-t="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>
+    <div class="cv-sug"><small>${ICO.edit}Sugestões de resposta (toque pra usar e editar antes de enviar)</small><div>${sugestoes(c).map(r => `<button class="zbt sug" data-act="convRapida" data-t="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>
     <div class="zap-in"><textarea id="cvIn" rows="1" placeholder="Responder como ${esc(prim(travado() ? nomeAtend() : DB.user.nome))}…"></textarea><button class="zap-env" data-act="convEnviar" aria-label="Enviar">${ICO.r}</button></div>`;
 }
 // ---- Sugestões de resposta: o sistema escreve, o Breno confere e envia. Nada sai sozinho.
@@ -2251,7 +2251,7 @@ const CUSTOS = [
 function cardPlanos() {
   return `<div class="card planos"><h3>Quanto custa pra barbearia</h3>
     <div class="plano"><div><b>Sistema</b><small>Balcão com fila, agenda, caixa, clientes, fidelidade, catálogo de perfumes e freezer, equipe e comissões, relatórios, agendamento online, login pelo Gmail</small></div><span>${brl(PLANOS.sistema)}<i>/mês</i></span></div>
-    <div class="plano dest"><div><b>Sistema + WhatsApp integrado</b><small>Tudo do Sistema + todas as conversas do WhatsApp dentro do sistema, aviso a cada mensagem nova, ficha do cliente na conversa e respostas prontas pro Breno enviar</small></div><span>${brl(PLANOS.completo)}<i>/mês</i></span></div>
+    <div class="plano dest"><div><b>Sistema + WhatsApp integrado</b><small>Tudo do Sistema + todas as conversas do WhatsApp dentro do sistema, aviso a cada mensagem nova, ficha do cliente na conversa e respostas prontas pra enviar</small></div><span>${brl(PLANOS.completo)}<i>/mês</i></span></div>
     <div class="plano imp"><div><b>Implantação</b><small>Uma vez só: passar as planilhas pro sistema, cadastrar serviços, produtos e equipe, ligar o WhatsApp e treinar o Breno e o Hugo</small></div><span>${brl(PLANOS.implantacao)}</span></div>
     <small class="muted">Suporte técnico pessoal com a HR Smart (WhatsApp e visita quando precisar), atualizações inclusas. Sem fidelidade.</small></div>`;
 }
@@ -2555,7 +2555,7 @@ function telaSuspensa() {
 }
 ACT.verLic = async () => {
   const l = S.lic; if (!l) return;
-  let qr = ''; if (l.pix) { try { const { qrSvg } = await import('../../painel/js/qr.js?v=33'); qr = qrSvg(l.pix); } catch {} }
+  let qr = ''; if (l.pix) { try { const { qrSvg } = await import('../../painel/js/qr.js?v=35'); qr = qrSvg(l.pix); } catch {} }
   const [y, m] = (l.mes || hoje().slice(0, 7)).split('-').map(Number);
   sheet(`${sh('Mensalidade do sistema', `HR Smart · ${MES_LONGO[m - 1]} de ${y}`)}
     <div class="lic-f">
@@ -2593,7 +2593,7 @@ ACT.cfgAvisos = async () => {
   const sub = await minhaInscricao(), on = !!sub && Notification.permission === 'granted' && (DB.modo === 'demo' || LS.getItem('bb_av') === '1'), ex = exemploAviso();
   const bloq = 'Notification' in window && Notification.permission === 'denied';
   sheet(`${sh('Avisos no celular', 'Quando entrar cliente novo pra você, o celular apita na hora, mesmo com o app fechado')}
-    <div class="av-prev"><div class="av-n"><img src="icons/icon-192.png" alt=""><div><small>Bittencourtt · agora</small><b>${esc(ex.t)}</b><span>${esc(ex.c)}</span></div></div><p class="muted">É assim que o aviso chega no celular</p></div>
+    <div class="av-prev"><div class="av-n"><img src="icons/icon-192.png" alt=""><div><small>${esc(S.bar?.nome || 'Barbearia')} · agora</small><b>${esc(ex.t)}</b><span>${esc(ex.c)}</span></div></div><p class="muted">É assim que o aviso chega no celular</p></div>
     <div class="set">
       <div class="set-i st"><i class="av-dot ${on ? 'on' : ''}"></i><span><b>${on ? 'Ligado neste aparelho' : 'Desligado neste aparelho'}</b><small>${on ? nomeAparelho() + ' recebe os avisos de cliente novo e da fila' : 'Ligue em cada celular que deve receber (o seu e o do outro barbeiro)'}</small></span></div>
     </div>
@@ -2648,23 +2648,37 @@ function dispararAvisos(tipo, arr) {
 }
 
 // ======================================================= INSTALAR NO COMPUTADOR
-const EXE_URL = 'https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/latest/download/Bittencourtt-Instalador.exe';
+// Programa de Windows: um geral (HR Smart Barbearia) e os com a marca de cada cliente
+const INSTALADORES = { bittencourtt: 'Bittencourtt-Instalador.exe' }; // marcas em desktop-barbearia/marcas
+const nomeExe = () => INSTALADORES[DB.bid] || 'Barbearia-HR-Smart-Instalador.exe';
+const exeUrl = () => 'https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/latest/download/' + nomeExe();
+// Nome e logo da barbearia na aba do navegador e no ícone do celular (iPhone)
+function marcaDaBarbearia() {
+  try {
+    if (S.bar?.nome) document.title = S.bar.nome;
+    const mk = { nome: S.bar.nome, cidade: (S.bar.cidade || '').replace(/ - /, ' · '), logo: S.bar.logo || '' };
+    try { if (DB.modo !== 'demo') LS.setItem('bb_marca', JSON.stringify(mk)); } catch {}
+    window.introMarca?.(mk);
+    const ic = S.bar?.logo; if (!ic) return;
+    document.querySelectorAll('link[rel="apple-touch-icon"], link[rel="icon"]').forEach(l => l.href = ic);
+  } catch {}
+}
 const instalado = () => { if (window.desktop) return true; try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } };
 const blocoInstalar = () => window.desktop ? `<div class="set-i st">${ICO.check}<span><b>Programa para Windows</b><small>Versão ${esc(window.desktop.versao || '')} · F5 atualiza · F11 tela cheia · Ctrl + e Ctrl − zoom</small></span></div>` : instalado() ? '' : `<button class="set-i destaque" data-act="instalar">${ICO.down}<span><b>Instalar no computador</b><small>Vira um programa: ícone na área de trabalho e janela própria. Também serve pro celular</small></span>${ICO.r}</button>`;
 ACT.instalar = async () => {
   const e = window._installEvt;
   if (e && !/windows/i.test(navigator.userAgent)) { e.prompt(); const r = await e.userChoice.catch(() => ({})); window._installEvt = null; if (r.outcome === 'accepted') { toast('Instalado! O ícone fica na área de trabalho e no menu Iniciar', 'ok'); marcaPasso('instalar'); } render(); return; }
   const ua = navigator.userAgent, ios = /iphone|ipad/i.test(ua), and = /android/i.test(ua), win = /windows/i.test(ua);
-  if (win) return sheet(`${sh('Instalar no computador', 'Programa da Bittencourtt para Windows: ícone na área de trabalho, abre sozinho quando liga o notebook')}
-    <a class="btn primary full exe" href="${EXE_URL}" data-act="exeBaixou">${ICO.down}Baixar o programa para Windows</a>
-    <ol class="passos-inst"><li>Abra o arquivo <b>Bittencourtt-Instalador.exe</b> que baixou</li><li>Como o programa não tem certificado pago, o Windows avisa <b>"O Windows protegeu o computador"</b>: clique em <b>Mais informações → Executar assim mesmo</b></li><li>Pronto: o sistema abre sozinho e o atalho <b>Bittencourtt</b> fica na área de trabalho. Entre com o Gmail normalmente</li></ol>
-    <p class="muted">Tudo fica salvo na nuvem: o que o Breno lança no notebook aparece na hora no celular do Hugo e do Cassio. Quando o sistema melhora, o programa já abre atualizado.</p>
+  if (win) return sheet(`${sh('Instalar no computador', `Programa da ${esc(S.bar?.nome || 'barbearia')} para Windows: ícone na área de trabalho, abre sozinho quando liga o notebook`)}
+    <a class="btn primary full exe" href="${exeUrl()}" data-act="exeBaixou">${ICO.down}Baixar o programa para Windows</a>
+    <ol class="passos-inst"><li>Abra o arquivo <b>${esc(nomeExe())}</b> que baixou</li><li>Como o programa não tem certificado pago, o Windows avisa <b>"O Windows protegeu o computador"</b>: clique em <b>Mais informações → Executar assim mesmo</b></li><li>Pronto: o sistema abre sozinho e o atalho fica na área de trabalho. Entre com o Gmail normalmente</li></ol>
+    <p class="muted">Tudo fica salvo na nuvem: o que é lançado no notebook do balcão aparece na hora no celular dos barbeiros. Quando o sistema melhora, o programa já abre atualizado.</p>
     <div class="acoes"><button class="btn ghost" data-act="fecharRecibo">Fechar</button></div>`);
   sheet(`${sh('Instalar o sistema', 'Fica igual a um programa: ícone próprio e abre em janela separada')}
     <ol class="passos-inst">${ios ? '<li>Abra este endereço no <b>Safari</b></li><li>Toque em <b>Compartilhar</b> (quadrado com seta pra cima)</li><li>Escolha <b>Adicionar à Tela de Início</b></li>'
       : and ? '<li>Abra este endereço no <b>Chrome</b></li><li>Toque nos <b>3 pontinhos ⋮</b></li><li>Escolha <b>Instalar app</b> (ou "Adicionar à tela inicial")</li>'
       : '<li>Abra este endereço no <b>Google Chrome</b> ou no <b>Microsoft Edge</b></li><li>Na ponta direita da barra de endereço clique no ícone <b>Instalar</b> (um monitor com setinha). Se não aparecer: <b>3 pontinhos ⋮ → Transmitir, salvar e compartilhar → Instalar página como app</b></li><li>Clique em <b>Instalar</b>. O ícone aparece na área de trabalho e no menu Iniciar</li><li>Dica: com o sistema aberto, clique com o botão direito no ícone da barra de tarefas → <b>Fixar na barra de tarefas</b></li>'}</ol>
-    <p class="muted">Tudo fica salvo na nuvem: o que o Breno lança no notebook aparece na hora no celular do Hugo, e nada se perde se o computador der problema.</p>
+    <p class="muted">Tudo fica salvo na nuvem: o que é lançado no notebook do balcão aparece na hora no celular dos barbeiros, e nada se perde se o computador der problema.</p>
     <div class="acoes"><button class="btn primary" data-act="fecharRecibo">Entendi</button></div>`);
 };
 window.addEventListener('appinstalled', () => { window._installEvt = null; marcaPasso('instalar'); toast('Sistema instalado neste aparelho', 'ok'); });
@@ -2673,11 +2687,11 @@ window.addEventListener('appinstalled', () => { window._installEvt = null; marca
 function listaPassos() {
   const f = S.bar?.passos || {};
   return [
-    ['equipe', 'Cadastrar o Gmail de cada um', 'Hugo, Cassio e Breno entram com o próprio Gmail', 'cfgBarb', S.acessos.filter(a => a.papel !== 'dono' || a.id !== DB.user?.email).length >= 2 || f.equipe],
+    ['equipe', 'Cadastrar o Gmail de cada um', 'Barbeiros e atendente entram com o próprio Gmail', 'cfgBarb', S.acessos.filter(a => a.papel !== 'dono' || a.id !== DB.user?.email).length >= 2 || f.equipe],
     ['precos', 'Conferir os cortes e os preços', 'Corte, barba, platinado… e quanto tempo leva', 'cfgServ', f.precos],
     ['pag', 'Dizer como cada um recebe', 'Porcentagem dos cortes, salário fixo ou os dois', 'cfgPag', f.pag],
     ['planilha', 'Passar as planilhas pro sistema', 'Clientes e produtos (perfumes, freezer)', 'importar', S.clientes.length > 0 || S.produtos.length > 0 || f.planilha],
-    ['balcao', 'Ligar o notebook do balcão e criar a senha', 'Faça isso no notebook do Breno', 'cfgBalcao', f.balcao || LS.getItem('bb_balcao') === '1'],
+    ['balcao', 'Ligar o notebook do balcão e criar a senha', 'Faça isso no notebook do balcão', 'cfgBalcao', f.balcao || LS.getItem('bb_balcao') === '1'],
     ['instalar', 'Instalar no computador', 'Ícone na área de trabalho, abre como programa', 'instalar', f.instalar || instalado()],
     ['link', 'Link de agendamento no Instagram', 'Copie e cole na bio do Instagram', 'copiarLink', f.link],
   ];
@@ -2715,7 +2729,7 @@ function pedirPin(titulo, sub) {
   });
 }
 ACT.entrarAdmin = async () => {
-  if (!pinSalvo()) { toast('Nenhuma senha criada neste aparelho. Entre com o Gmail do Hugo em outro aparelho e crie em Ajustes.', 'erro'); return; }
+  if (!pinSalvo()) { toast('Nenhuma senha criada neste aparelho. Entre com o Gmail do dono em outro aparelho e crie em Ajustes.', 'erro'); return; }
   for (let i = 0; i < 3; i++) {
     const r = await pedirPin('Entrar como administrador', i ? '<span class="neg">Senha errada.</span> Tente de novo.' : `Configurações, despesas, lucros e relatórios.${DB.modo === 'demo' ? ' <b>Senha do teste: 1234</b>' : ''}`);
     if (!r) return;
@@ -2733,7 +2747,7 @@ ACT.cfgBalcao = () => {
   const on = LS.getItem('bb_balcao') === '1' || DB.modo === 'demo', tem = !!LS.getItem('bb_pin') || DB.modo === 'demo';
   sheet(`${sh('Notebook do balcão', 'Este aparelho sempre abre na tela do atendente. Pra configurações e lucros, entra com senha.')}
     <div class="set">
-      <button class="set-i" data-act="balcaoToggle" ${DB.modo === 'demo' ? 'disabled' : ''}>${ICO.store}<span><b>${on ? 'Ligado neste aparelho' : 'Desligado neste aparelho'}</b><small>${DB.modo === 'demo' ? 'Na demonstração fica sempre ligado' : on ? 'Toque pra desligar (ex.: no celular do Hugo)' : 'Ligue no notebook do Breno'}</small></span><i class="tg ${on ? 'on' : ''}"></i></button>
+      <button class="set-i" data-act="balcaoToggle" ${DB.modo === 'demo' ? 'disabled' : ''}>${ICO.store}<span><b>${on ? 'Ligado neste aparelho' : 'Desligado neste aparelho'}</b><small>${DB.modo === 'demo' ? 'Na demonstração fica sempre ligado' : on ? 'Toque pra desligar (ex.: no celular do dono)' : 'Ligue no notebook do balcão'}</small></span><i class="tg ${on ? 'on' : ''}"></i></button>
       <button class="set-i" data-act="trocarPin" ${DB.modo === 'demo' ? 'disabled' : ''}>${ICO.lock}<span><b>${tem ? 'Trocar a senha' : 'Criar a senha do administrador'}</b><small>${DB.modo === 'demo' ? 'Senha do teste: 1234' : 'De 4 a 8 números. Fica salva só neste aparelho.'}</small></span>${ICO.r}</button>
     </div>
     <p class="muted">Ao fechar o sistema, ou depois de 10 minutos parado, volta sozinho pra tela do atendente.</p>`);

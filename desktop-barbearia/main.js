@@ -1,14 +1,15 @@
-// Bittencourtt Barbershop — programa para Windows (HR Smart)
+// Programa para Windows do sistema de barbearia da HR Smart (geral ou com a marca do cliente)
 // Abre o sistema online numa janela própria. Tudo que muda no sistema chega sozinho, sem reinstalar.
 const { app, BrowserWindow, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
+let MARCA = { nome: 'Barbearia HR Smart' }; try { MARCA = { ...MARCA, ...JSON.parse(fs.readFileSync(path.join(__dirname, 'marca.json'), 'utf8')) }; } catch (e) {}
 const ORIGEM = 'https://hrmarmoresegranitos5-jpg.github.io';
 const ENDERECO = ORIGEM + '/hrsmart/barbearia/index.html';
 // O login do Google recusa navegadores "embutidos": o programa se apresenta como o Chrome comum
 app.userAgentFallback = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome} Safari/537.36`;
-app.setAppUserModelId('com.hrsmart.bittencourtt'); // notificações do Windows com o nome e o ícone certos
+app.setAppUserModelId('com.hrsmart.' + (MARCA.marca || 'barbearia')); // notificações do Windows com o nome e o ícone certos
 
 let win = null;
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -20,7 +21,7 @@ const doSistema = u => u.origin === ORIGEM && u.pathname.startsWith('/hrsmart/ba
 function janela() {
   win = new BrowserWindow({
     width: 1366, height: 860, minWidth: 380, minHeight: 600, show: false,
-    title: 'Bittencourtt Barbershop', backgroundColor: '#0e0f11', autoHideMenuBar: true,
+    title: MARCA.nome, backgroundColor: '#0e0f11', autoHideMenuBar: true,
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false, additionalArguments: ['--versao=' + app.getVersion()] },
   });

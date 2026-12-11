@@ -1,33 +1,48 @@
 {
-  "name": "bittencourtt-barbershop",
-  "productName": "Bittencourtt Barbershop",
-  "version": "1.0.0",
-  "description": "Sistema da Bittencourtt Barbershop: balcão, agenda, caixa, finanças, clientes e WhatsApp",
+  "name": "hrsmart-barbearia",
+  "productName": "Barbearia HR Smart",
+  "version": "1.1.0",
+  "description": "Sistema de barbearia da HR Smart: balcão, agenda, caixa, finanças, clientes e WhatsApp",
   "main": "main.js",
   "author": "HR Smart",
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win --publish never"
+    "dist": "node marcas/construir.js"
   },
   "devDependencies": {
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.hrsmart.bittencourtt",
-    "productName": "Bittencourtt Barbershop",
+    "appId": "com.hrsmart.barbearia",
+    "productName": "Barbearia HR Smart",
     "copyright": "HR Smart",
-    "files": ["main.js", "preload.js", "offline.html", "build/icon.png"],
-    "directories": { "output": "dist", "buildResources": "build" },
-    "win": { "target": ["nsis"], "icon": "build/icon.ico", "artifactName": "Bittencourtt-Instalador.${ext}" },
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "build/icon.png",
+      "marca.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Barbearia-HR-Smart-Instalador.${ext}"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
       "allowElevation": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Bittencourtt",
+      "shortcutName": "Barbearia",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
     }

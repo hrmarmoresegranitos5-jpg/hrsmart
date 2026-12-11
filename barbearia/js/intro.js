@@ -1,6 +1,24 @@
 // Abertura animada: aparece ao abrir o sistema, some sozinha (~3,4 s) ou com um toque.
 (function () {
   var el = document.getElementById('intro'); if (!el) return;
+  // Nome e logo de cada barbearia (guardados do último acesso); a demonstração usa a Bittencourtt
+  window.introMarca = function (m) {
+    if (!m || !el.isConnected) return;
+    var p = String(m.nome || 'Barbearia').trim().split(/\s+/), sub = '';
+    if (p.length > 1 && /^(barbershop|barbearia|barber|studio|salão|salao)$/i.test(p[p.length - 1])) sub = p.pop();
+    el.querySelector('.nome').textContent = p.join(' ');
+    el.querySelector('.sub').textContent = sub;
+    el.querySelector('.itag').textContent = m.cidade || '';
+    if (m.logo) el.querySelector('.logo img').src = m.logo;
+    el.setAttribute('aria-label', m.nome || 'Abertura');
+  };
+  try {
+    var demo = /[?&]demo\b/.test(location.search) || sessionStorage.getItem('bb_modo') === 'demo';
+    var b = (location.search.match(/[?&]b=([^&]+)/) || [])[1];
+    var cache = JSON.parse(localStorage.getItem(b ? 'bb_marca_' + b : 'bb_marca') || 'null');
+    if (demo && !b) cache = { nome: 'Bittencourtt Barbershop', cidade: 'Pilão Arcado · BA', logo: 'img/logo.png' };
+    if (cache) window.introMarca(cache);
+  } catch (e) {}
   // fios de cabelo caindo atrás da tesoura
   var corte = el.querySelector('.corte');
   for (var i = 0; i < 14; i++) {
