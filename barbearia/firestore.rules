@@ -139,5 +139,45 @@ service cloud.firestore {
       allow create, delete: if hrAdmin();
       allow update: if hrAdmin() || (dono(bid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['informado', 'informadoEm', 'informadoPor']));
     }
+
+    // ---------- MERCADINHO (sistema mercadinho/) — só blocos novos; os de cima continuam valendo ----------
+    // Vários blocos "match" no mesmo caminho somam permissões (basta um permitir).
+    function mercPath(bid) { return /databases/$(database)/documents/mercadinhos/$(bid); }
+    function convPath(c) { return /databases/$(database)/documents/convites/$(c); }
+
+    // Acesso de dono do mercadinho: nasce junto com o mercadinho (mesma operação)
+    match /acessos/{em} {
+      allow create: if logado() && em == meuEmail() && request.resource.data.papel == 'dono'
+        && !exists(mercPath(request.resource.data.bid)) && existsAfter(mercPath(request.resource.data.bid));
+    }
+    // O convite do painel (tipo 'mercadinho') é marcado como usado quando o mercadinho nasce
+    match /convites/{id} {
+      allow update: if logado() && resource.data.get('tipo', '') == 'mercadinho'
+        && resource.data.usado == false && resource.data.get('cancelado', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usado', 'usadoPor', 'usadoEm', 'bid'])
+        && request.resource.data.usado == true && request.resource.data.usadoPor == meuEmail()
+        && (resource.data.get('email', '') == '' || resource.data.email == meuEmail())
+        && request.resource.data.bid == resource.data.bid
+        && existsAfter(mercPath(request.resource.data.bid));
+    }
+    match /mercadinhos/{bid} {
+      allow read: if membro(bid) || hrAdmin();
+      // Mercadinho novo só nasce com o link de acesso gerado no painel da HR Smart
+      allow create: if logado()
+        && getAfter(acessoPath()).data.bid == bid
+        && getAfter(acessoPath()).data.papel == 'dono'
+        && request.resource.data.convite is string
+        && get(convPath(request.resource.data.convite)).data.get('tipo', '') == 'mercadinho'
+        && get(convPath(request.resource.data.convite)).data.usado == false
+        && get(convPath(request.resource.data.convite)).data.get('cancelado', false) == false
+        && getAfter(convPath(request.resource.data.convite)).data.bid == bid
+        && !exists(/databases/$(database)/documents/barbearias/$(bid));
+      allow update: if dono(bid);
+      // produtos, clientes, vendas, fiado_movs, caixas, caixa_movs, estoque_movs: dono e caixa (suporte da HR Smart só lê)
+      match /{sub}/{id} {
+        allow read: if membro(bid) || hrAdmin();
+        allow write: if membro(bid);
+      }
+    }
   }
 }

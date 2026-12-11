@@ -1,0 +1,19 @@
+{
+  "id": "./index.html",
+  "name": "Mercadinho · HR Smart",
+  "short_name": "Mercadinho",
+  "description": "Caixa com leitor de código de barras, estoque, fiado e fechamento de caixa · HR Smart",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e0f11",
+  "theme_color": "#0e0f11",
+  "lang": "pt-BR",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
