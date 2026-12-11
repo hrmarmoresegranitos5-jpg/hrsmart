@@ -103,3 +103,12 @@ body.bc-marca .admin-tabs .tab:hover{color:#fff}
 #btnAtualizar[hidden]{display:none!important}
 #btnAtualizar.tem{background:linear-gradient(180deg,#d4b67c,#b99a62)!important;color:#151515!important;animation:upPulse 2s ease-in-out infinite}
 @keyframes upPulse{0%,100%{box-shadow:0 0 0 0 #c9a96e80}50%{box-shadow:0 0 0 8px #c9a96e00}}
+/* lista: o botão de foto em destaque dourado quando a peça ainda não tem foto */
+.pl-acts .btn[data-foto]{white-space:nowrap}
+.pl-it:has(.pl-foto) .pl-acts .btn[data-foto]{background:linear-gradient(180deg,#d4b67c,#b99a62);color:#151515;border-color:#b99a62;font-weight:800}
+@media (max-width:699px){.pl-acts .btn{flex:1}.pl-acts .btn[data-foto]{flex:1.6}}
+@media (max-width:699px){
+  .pl-acts{gap:6px}.pl-acts .btn{min-width:0;padding:8px 8px;font-size:.84rem}.pl-acts .ibtn{width:40px;height:40px}
+  .pl-bar #plNova{font-size:0;gap:0;width:50px;padding:0;justify-content:center}.pl-bar #plNova svg{width:22px;height:22px}
+}
+@media (max-width:699px){.pl-acts .btn[data-foto] svg{display:none}}

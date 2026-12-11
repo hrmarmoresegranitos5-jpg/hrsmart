@@ -1073,7 +1073,7 @@ renderProductVideo();
   const caixa = document.createElement('div'); caixa.id = 'pfBox'; caixa.hidden = true;
   caixa.innerHTML = '<button type="button" class="linkbtn pf-voltar" id="pfVoltar">← Voltar para a lista de peças</button>';
   const bar = document.createElement('div'); bar.className = 'pl-top';
-  bar.innerHTML = `<div class="pl-bar"><span class="pl-lupa">${icon('tag', 18)}</span><input id="plBusca" type="search" placeholder="Procurar peça pelo nome ou código (pode bipar a etiqueta)" autocomplete="off"><button type="button" class="primary" id="plNova">${icon('plus', 18)}Nova peça</button></div><div class="pl-fil"><div class="chips" id="plFiltro"></div><select id="plCat"></select></div>`;
+  bar.innerHTML = `<div class="pl-bar"><span class="pl-lupa">${icon('tag', 18)}</span><input id="plBusca" type="search" placeholder="Procurar peça ou bipar etiqueta" autocomplete="off"><button type="button" class="primary" id="plNova">${icon('plus', 18)}Nova peça</button></div><div class="pl-fil"><div class="chips" id="plFiltro"></div><select id="plCat"></select></div>`;
   tab.insertBefore(caixa, tab.firstChild); [h2, hint, draft, form].filter(Boolean).forEach(el => caixa.appendChild(el));
   tab.insertBefore(bar, caixa);
   const lista = $('#adminProducts'), mais = $('#loadMoreProducts'); tab.insertBefore(lista, caixa); if (mais) tab.insertBefore(mais, caixa);
