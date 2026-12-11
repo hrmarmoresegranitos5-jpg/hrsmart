@@ -1,0 +1,120 @@
+// HR Smart · Avisos no celular (Web Push) — barbearia e próximos sistemas
+// Rotas:  GET /chave · POST /inscrever · POST /sair · POST /avisar · POST /teste
+// Precisa: KV com o nome AVISOS e o segredo VAPID_D (chave privada). Nada de cliente fica guardado aqui além da inscrição do aparelho.
+const PROJETO = 'hr-smart-barbearia';
+const API_KEY = 'AIzaSyAIqfm-0E_aEMCpSFMURfrhifI1XFhqK1E'; // chave pública do Firebase (a mesma do site)
+const VAPID = { x: 'x7vLYEvVelH_3SQQaUHd05MpzRw3uzfKi7C3ao7GjGM', y: 'kXcKhLn_44sHU3-HADHaUeWeXQLn-aI3-m1dPkNhGQE', pub: 'BMe7y2BL1XpR_90kEGlB3dOTKc0cN7s3youwt2qOxoxjkXcKhLn_44sHU3-HADHaUeWeXQLn-aI3-m1dPkNhGQE' };
+const CONTATO = 'mailto:hrmarmoresegranitos5@gmail.com';
+const ORIGENS = ['https://hrmarmoresegranitos5-jpg.github.io', 'http://localhost:8765'];
+
+const b64u = {
+  enc: b => { let s = ''; const u = new Uint8Array(b); for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  dec: s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; },
+};
+const junta = (...ps) => { const n = ps.reduce((t, p) => t + p.length, 0), o = new Uint8Array(n); let i = 0; for (const p of ps) { o.set(p, i); i += p.length; } return o; };
+const txt = s => new TextEncoder().encode(s);
+
+// ---------- VAPID (quem está mandando) ----------
+let chaveVapid;
+async function jwtVapid(endpoint, env) {
+  chaveVapid = chaveVapid || await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: VAPID.x, y: VAPID.y, d: env.VAPID_D, ext: true }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const cab = b64u.enc(txt(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  const corpo = b64u.enc(txt(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: CONTATO })));
+  const ass = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, chaveVapid, txt(cab + '.' + corpo));
+  return `${cab}.${corpo}.${b64u.enc(ass)}`;
+}
+
+// ---------- Criptografia da mensagem (RFC 8291, aes128gcm) ----------
+async function hkdf(salt, ikm, info, bytes) {
+  const k = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, k, bytes * 8));
+}
+export async function cifrar(sub, mensagem) {
+  const uaPub = b64u.dec(sub.keys.p256dh), auth = b64u.dec(sub.keys.auth);
+  const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', uaPub, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, eph.privateKey, 256));
+  const ikm = await hkdf(auth, ecdh, junta(txt('WebPush: info\0'), uaPub, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, txt('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = await hkdf(salt, ikm, txt('Content-Encoding: nonce\0'), 12);
+  const k = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const claro = junta(txt(mensagem), new Uint8Array([2]));
+  const cifra = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, k, claro));
+  const rs = new Uint8Array([0, 0, 16, 0]); // 4096
+  return junta(salt, rs, new Uint8Array([asPub.length]), asPub, cifra);
+}
+async function enviar(sub, dados, env) {
+  const corpo = await cifrar(sub, JSON.stringify(dados));
+  const r = await fetch(sub.endpoint, {
+    method: 'POST', body: corpo,
+    headers: { 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '7200', Urgency: 'high', Authorization: `vapid t=${await jwtVapid(sub.endpoint, env)}, k=${VAPID.pub}` },
+  });
+  return r.status;
+}
+
+// ---------- Quem está pedindo (login Google do sistema) ----------
+async function quem(idToken) {
+  if (!idToken) throw [401, 'sem login'];
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) });
+  const email = (await r.json()).users?.[0]?.email?.toLowerCase();
+  if (!email) throw [401, 'login inválido'];
+  const d = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJETO}/databases/(default)/documents/acessos/${encodeURIComponent(email)}`, { headers: { Authorization: 'Bearer ' + idToken } });
+  if (!d.ok) throw [403, 'sem acesso a nenhuma barbearia'];
+  const f = (await d.json()).fields || {}, v = k => f[k]?.stringValue ?? null;
+  return { email, bid: v('bid'), papel: v('papel'), barbeiroId: v('barbeiroId'), nome: v('nome') || email };
+}
+const hash = async s => b64u.enc(await crypto.subtle.digest('SHA-256', txt(s))).slice(0, 22);
+async function aparelhos(env, bid) {
+  const out = []; let cursor;
+  do { const l = await env.AVISOS.list({ prefix: `s:${bid}:`, cursor }); l.keys.forEach(k => k.metadata && out.push({ chave: k.name, ...k.metadata })); cursor = l.list_complete ? null : l.cursor; } while (cursor);
+  return out;
+}
+async function mandarPara(env, lista, dados) {
+  let ok = 0;
+  await Promise.all(lista.map(async a => {
+    try { const st = await enviar(a.sub, dados, env); if (st === 404 || st === 410) await env.AVISOS.delete(a.chave); else if (st < 300) ok++; } catch (e) { console.log('push', e); }
+  }));
+  return ok;
+}
+
+export default {
+  async fetch(req, env) {
+    const org = req.headers.get('Origin') || '', cors = { 'Access-Control-Allow-Origin': ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type', 'Vary': 'Origin' };
+    const res = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...cors, 'content-type': 'application/json' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    const rota = new URL(req.url).pathname;
+    try {
+      if (rota === '/chave') return res({ chave: VAPID.pub });
+      if (req.method !== 'POST') return res({ ok: true, servico: 'HR Smart · avisos' });
+      const b = await req.json();
+      const eu = await quem(b.idToken);
+      if (rota === '/inscrever') {
+        const s = b.sub; if (!s?.endpoint || !s.keys?.p256dh || !s.keys?.auth) return res({ erro: 'inscrição inválida' }, 400);
+        const meta = { sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, email: eu.email, barbeiroId: eu.barbeiroId, papel: eu.papel, aparelho: String(b.aparelho || '').slice(0, 40) };
+        await env.AVISOS.put(`s:${eu.bid}:${eu.email}:${await hash(s.endpoint)}`, '1', { metadata: meta });
+        return res({ ok: true });
+      }
+      if (rota === '/sair') { await env.AVISOS.delete(`s:${eu.bid}:${eu.email}:${await hash(String(b.endpoint || ''))}`); return res({ ok: true }); }
+      if (rota === '/teste') {
+        const meus = (await aparelhos(env, eu.bid)).filter(a => a.email === eu.email);
+        const n = await mandarPara(env, meus, { titulo: `✂️ Tudo certo, ${eu.nome.split(' ')[0]}!`, texto: 'Os avisos de cliente novo vão chegar assim, mesmo com o app fechado.', tag: 'teste', url: './' });
+        return res({ ok: true, enviados: n, aparelhos: meus.length });
+      }
+      if (rota === '/avisar') {
+        const { para, titulo, texto, tag, url } = b; if (!titulo || !tag) return res({ erro: 'faltou título' }, 400);
+        const marca = `t:${eu.bid}:${String(tag).slice(0, 80)}`;
+        if (await env.AVISOS.get(marca)) return res({ ok: true, repetido: true }); // outro aparelho já avisou
+        await env.AVISOS.put(marca, '1', { expirationTtl: 3 * 86400 });
+        const alvos = (await aparelhos(env, eu.bid)).filter(a => para === 'donos' ? a.papel === 'dono' : para === 'barbeiros' ? !!a.barbeiroId : a.barbeiroId === para);
+        const n = await mandarPara(env, alvos, { titulo: String(titulo).slice(0, 80), texto: String(texto || '').slice(0, 240), tag: String(tag).slice(0, 80), url: url || './' });
+        return res({ ok: true, enviados: n });
+      }
+      return res({ erro: 'rota' }, 404);
+    } catch (e) {
+      if (Array.isArray(e)) return res({ erro: e[1] }, e[0]);
+      console.log(e); return res({ erro: String(e?.message || e) }, 500);
+    }
+  },
+};
