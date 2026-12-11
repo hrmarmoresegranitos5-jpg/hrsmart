@@ -60,14 +60,14 @@
 .vd-venda.canc{opacity:.5}.vd-venda.canc>b{text-decoration:line-through}
 
 /* botão Atualizar e aviso de versão nova */
-.up-btn{display:inline-flex;align-items:center;gap:6px;margin-left:auto;margin-right:8px;height:38px;padding:0 14px;border-radius:999px;border:1px solid #dfdad1;background:#fff;color:#151515;font:700 .88rem/1 inherit;cursor:pointer}
-.up-btn:hover{border-color:#b99a62}.up-btn.girando svg{animation:upGira .8s linear infinite}
+.up-btn{display:inline-flex;align-items:center;gap:7px;margin-left:auto;margin-right:8px;min-height:40px;padding:8px 15px;border:1.5px solid var(--vinho);border-radius:999px;background:var(--vinho);color:#fff;font-family:inherit;font-weight:700;font-size:.85rem;line-height:1;letter-spacing:.01em;cursor:pointer;box-shadow:0 6px 16px #15151522;transition:transform .12s,box-shadow .2s,background .2s}
+.up-btn:hover{background:#2b2b2b;box-shadow:0 8px 20px #15151533}.up-btn:active{transform:scale(.97)}.up-btn svg{color:#b99a62}.up-btn.girando svg{animation:upGira .8s linear infinite}
 @keyframes upGira{to{transform:rotate(360deg)}}
 .up-bar{position:fixed;left:50%;top:14px;z-index:60;display:flex;align-items:center;gap:12px;width:min(560px,calc(100% - 24px));padding:12px 12px 12px 16px;border-radius:16px;background:#151515;color:#fff;box-shadow:0 18px 40px #15151555;transform:translate(-50%,-140%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .up-bar.on{transform:translate(-50%,0)}
 .up-bar div{flex:1;min-width:0}.up-bar b{display:block}.up-bar small{color:#cfc6b6}
 .up-dot{width:10px;height:10px;border-radius:50%;background:#b99a62;box-shadow:0 0 0 0 #b99a62aa;animation:upPulso 1.6s infinite;flex:none}
 @keyframes upPulso{70%{box-shadow:0 0 0 10px #b99a6200}100%{box-shadow:0 0 0 0 #b99a6200}}
-.up-go{height:42px;padding:0 16px;border:0;border-radius:12px;background:#b99a62;color:#151515;font:800 .92rem/1 inherit;cursor:pointer;white-space:nowrap}
+.up-go{height:42px;padding:0 16px;border:0;border-radius:12px;background:#b99a62;color:#151515;font-family:inherit;font-weight:800;font-size:.92rem;cursor:pointer;white-space:nowrap}
 .up-x{width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:#cfc6b6;font-size:1.4rem;cursor:pointer}
 @media (max-width:480px){.up-btn span{display:none}.up-btn{padding:0 11px}}
