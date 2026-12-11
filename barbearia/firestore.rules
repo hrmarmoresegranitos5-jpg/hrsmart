@@ -101,6 +101,20 @@ service cloud.firestore {
 
     // ---------- HR Smart: painel de clientes e cobranças (só o Hangel) ----------
     function hrAdmin() { return logado() && exists(/databases/$(database)/documents/hrsm/config) && meuEmail() in get(/databases/$(database)/documents/hrsm/config).data.admins; }
+    // Arquivos que o dono manda pra HR Smart pelo sistema (planilhas, fotos). Ficam em pedaços em /partes.
+    function envioPath(id) { return /databases/$(database)/documents/envios/$(id); }
+    match /envios/{id} {
+      allow read: if hrAdmin() || (logado() && dono(resource.data.bid));
+      allow create: if logado() && dono(request.resource.data.bid) && request.resource.data.status == 'enviando';
+      allow update: if hrAdmin() || (logado() && dono(resource.data.bid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
+      allow delete: if hrAdmin();
+      match /partes/{p} {
+        allow read: if hrAdmin() || (logado() && dono(get(envioPath(id)).data.bid));
+        allow create: if logado() && dono(get(envioPath(id)).data.bid) && get(envioPath(id)).data.status == 'enviando' && request.resource.data.d.size() <= 700000;
+        allow delete: if hrAdmin();
+      }
+    }
+
     match /hrsm/{id} {
       allow read: if hrAdmin();
       allow create: if id == 'config' && logado() && meuEmail() == 'giliardhangel18@gmail.com' && !exists(/databases/$(database)/documents/hrsm/config) && request.resource.data.admins == [meuEmail()];

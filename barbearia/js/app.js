@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=55';
+import { DB, CONFIGURADO } from './db.js?v=56';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=55';
-import { qrSvg } from './qr.js?v=55';
+} from './core.js?v=56';
+import { qrSvg } from './qr.js?v=56';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -100,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=55'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=56'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -1628,6 +1628,7 @@ function vMais() {
     ${it('cfgPag', ICO.cash, 'Equipe e pagamentos', resumoEquipe())}
     ${it('cfgBarb', ICO.users, 'Barbeiros e acessos', `${ativosB().length} barbeiros · login pelo Gmail`)}
     ${it('cfgProd', ICO.box, 'Perfumes, bebidas e produtos', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`)}
+    ${it('enviarHR', ICO.up || ICO.down, 'Enviar arquivos pra HR Smart', 'Planilhas, fotos e documentos que a HR Smart precisa pra configurar o sistema')}
     ${it('importar', ICO.down, 'Importar planilhas', 'Clientes, produtos e serviços do Excel ou Google Planilhas')}
     ${it('cfgFid', ICO.gift, 'Cartão fidelidade', S.bar.fidelidade?.ativo ? `${S.bar.fidelidade.meta} ${fidUnid(S.bar.fidelidade.meta)} = ${premioNome()}` : 'Desligado')}
     ${it('cfgAvisos', ICO.bell, 'Avisos no celular', 'Cliente novo pra você apita no celular, mesmo com o app fechado')}
@@ -1636,6 +1637,50 @@ function vMais() {
   </div>
   ${blocoConta()}`;
 }
+// ======================================================= ENVIAR ARQUIVOS PRA HR SMART
+// O dono manda planilhas e fotos direto do sistema; chegam no painel da HR Smart. Ficam no Firestore em pedaços (sem servidor de arquivos).
+const PEDACO = 600000, MAX_ARQ = 15 * 1024 * 1024;
+const tamTxt = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+ACT.enviarHR = async () => {
+  S._envios = await DB.query('/envios', { campo: 'bid', eq: DB.bid }).catch(() => []);
+  pintaEnvio();
+};
+function pintaEnvio(prog) {
+  const l = (S._envios || []).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
+  sheet(`${sh('Enviar arquivos pra HR Smart', 'Mande as planilhas (Excel), fotos ou documentos. Chegam direto pra HR Smart configurar o seu sistema.')}
+    <div class="frm">
+      <label class="env-drop"><input type="file" id="envArq" multiple accept=".xlsx,.xls,.csv,.ods,.pdf,.doc,.docx,.txt,image/*" hidden data-in="envEscolher">${ICO.up || ICO.down}<b>Escolher arquivos</b><small>Planilhas do Excel, PDF, fotos · até 15 MB cada</small></label>
+      <div id="envSel" class="env-sel">${(S._envSel || []).map(f => `<span>${esc(f.name)} <small>${tamTxt(f.size)}</small></span>`).join('')}</div>
+      <label class="fld"><span>O que é? (opcional)</span><input id="envDesc" placeholder="Ex.: planilha de clientes, caixa de novembro, tabela de preços" value="${esc(S._envDescTxt || '')}"></label>
+      ${prog ? `<div class="previsao"><small>Enviando</small><b>${esc(prog)}</b></div>` : ''}
+      ${l.length ? `<h4 class="sub">Já enviados</h4><div class="env-l">${l.map(e => `<div class="env-i">${/^image\//.test(e.tipo) ? ICO.foto || ICO.box : ICO.down}<span><b>${esc(e.nome)}</b><small>${tamTxt(e.tamanho || 0)} · ${dataCurta((e.criadoEm || '').slice(0, 10))}${e.desc ? ' · ' + esc(e.desc) : ''}</small></span><i class="tag ${e.visto ? 'ok' : ''}">${e.status === 'enviando' ? 'enviando…' : e.visto ? 'HR Smart recebeu' : 'enviado'}</i></div>`).join('')}</div>` : ''}
+    </div>
+    <div class="sheet-foot"><span></span><button class="btn primary" data-act="envMandar" ${prog ? 'disabled' : ''}>${ICO.check}Enviar</button></div>`);
+}
+IN.envEscolher = el => { S._envSel = [...el.files].filter(f => f.size <= MAX_ARQ); if ([...el.files].some(f => f.size > MAX_ARQ)) toast('Arquivo acima de 15 MB ficou de fora', 'erro'); S._envDescTxt = $('#envDesc')?.value || ''; pintaEnvio(); };
+async function comprimeFoto(f) {
+  if (!/^image\/(jpeg|png|webp)/.test(f.type) || f.size < 1.5e6) return f;
+  const img = await createImageBitmap(f), k = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); return new File([b], f.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+}
+const paraB64 = f => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = erro; r.readAsDataURL(f); });
+ACT.envMandar = async () => {
+  const fs0 = S._envSel || []; if (!fs0.length) return toast('Escolha pelo menos um arquivo', 'erro');
+  const desc = ($('#envDesc')?.value || '').trim(); S._envDescTxt = desc;
+  try {
+    for (let i = 0; i < fs0.length; i++) {
+      const f = await comprimeFoto(fs0[i]), b64 = await paraB64(f), n = Math.ceil(b64.length / PEDACO) || 1, id = novoId();
+      pintaEnvio(`${i + 1} de ${fs0.length} · ${f.name}`);
+      await DB.set('/envios', id, { bid: DB.bid, empresa: S.bar.nome, nome: f.name, tipo: f.type || '', tamanho: f.size, desc, partes: n, status: 'enviando', por: DB.user.email, porNome: DB.user.nome || '', criadoEm: agoraISO() }, false);
+      for (let p = 0; p < n; p++) await DB.set(`/envios/${id}/partes`, String(p), { d: b64.slice(p * PEDACO, (p + 1) * PEDACO) }, false);
+      await DB.set('/envios', id, { status: 'ok' });
+    }
+    S._envSel = []; S._envDescTxt = '';
+    toast(`${fs0.length} arquivo${fs0.length > 1 ? 's' : ''} enviado${fs0.length > 1 ? 's' : ''} pra HR Smart`, 'ok');
+    ACT.enviarHR();
+  } catch (e) { console.error(e); toast('Não deu pra enviar: ' + (e.code || e.message), 'erro'); pintaEnvio(); }
+};
 function blocoLink() {
   const on = S.bar.online?.ativo;
   return `<div class="linkbox ${on ? '' : 'off'}"><div class="lb-t">${ICO.link}<div><b>Link de agendamento</b><small>${on ? 'Coloque na bio do Instagram e no WhatsApp' : 'Agendamento online desligado'}</small></div></div>

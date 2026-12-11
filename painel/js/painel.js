@@ -1,6 +1,6 @@
 // HR Smart · Painel de clientes e cobranças
-import { DB } from '../../barbearia/js/db.js?v=55';
-import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=55';
+import { DB } from '../../barbearia/js/db.js?v=56';
+import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=56';
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 
@@ -154,6 +154,7 @@ function iniciar() {
   DB.listen('/licencas', arr => { S.lics = arr; render(); });
   DB.listen('/barbearias', arr => { S.bars = arr; render(); });
   DB.listen('/convites', arr => { S.convites = arr; render(); });
+  DB.listen('/envios', arr => { S.envios = arr; render(); });
   addEventListener('resize', () => render());
   setInterval(() => !sheetAberto() && render(), 60000);
 }
@@ -193,6 +194,7 @@ function vInicio() {
     <div class="kpi ${devendo ? 'alerta' : ''}"><small>Devendo (atrasado)</small><b class="${devendo ? 'neg' : 'ok'}">${brl(devendo)}</b><span>${devedores ? `${devedores} cliente${devedores > 1 ? 's' : ''} em atraso` : 'Ninguém atrasado'}</span></div>
   </div>
   <div class="cols">
+    ${cardEnvios(true)}
     <section class="card"><h3>${I.bell} Precisa de atenção</h3>
       ${atencao.length ? atencao.map(linhaCob).join('') : `<div class="vazio">${I.check}<b>Tudo em dia</b><span>Nenhuma mensalidade atrasada ou vencendo nos próximos ${S.cfg.diasAviso ?? 5} dias.</span></div>`}
     </section>
@@ -237,7 +239,7 @@ function vCobrancas() {
 
 function vAjustes() {
   const p = S.cfg.pix || {};
-  return `${topo('Ajustes', 'Seus dados de cobrança · versão 26')}
+  return `${topo('Ajustes', 'Seus dados de cobrança · versão 27')}
   <section class="card form"><h3>${I.pix} Sua chave Pix</h3><p class="mut">Vai em toda cobrança: o cliente paga pelo QR Code ou pelo "copia e cola", já com o valor certo.</p>
     <div class="row2"><label><span>Tipo da chave</span><select id="pxTipo">${[['cpf', 'CPF'], ['cnpj', 'CNPJ'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Chave aleatória']].map(([k, t]) => `<option value="${k}" ${p.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label><span>Chave Pix</span><input id="pxChave" value="${esc(p.chave || '')}" placeholder="Sua chave"></label></div>
@@ -251,7 +253,7 @@ function vAjustes() {
   </section>
   <section class="card"><h3>${I.bell} Lembrete dentro do sistema do cliente</h3><p class="mut">Nos clientes ligados a um sistema da HR Smart (ex.: a barbearia), quando a mensalidade estiver perto de vencer ou atrasada, o administrador de lá vê um aviso dentro do próprio sistema, com o QR Code do Pix e o botão "Já paguei". O atendente não vê.</p></section>
   ${instalado() ? '' : `<section class="card"><h3>${I.home} Aplicativo</h3><p class="mut">Instale no celular e no computador pra abrir o HR Smart como aplicativo.</p><button class="btn pri" data-act="instalar">Instalar o HR Smart</button></section>`}
-  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel versão 26</p></section>`;
+  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel versão 27</p></section>`;
 }
 
 // ======================================================= FICHAS
@@ -425,6 +427,34 @@ document.addEventListener('input', e => { const el = e.target.closest('[data-in]
 document.addEventListener('change', e => { const el = e.target.closest('[data-in]'); if (el && IN[el.dataset.in] && el.type === 'checkbox') IN[el.dataset.in](el); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && sheetAberto()) fechar(); });
 
+// ======================================================= ARQUIVOS QUE OS CLIENTES MANDARAM (pelo sistema deles)
+const tamTxt = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+function cardEnvios(soNovos) {
+  const l = (S.envios || []).filter(e => e.status !== 'enviando' && !e.apagado && (!soNovos || !e.visto)).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
+  if (soNovos && !l.length) return '';
+  return `<section class="card"><h3>${I.copy} Arquivos que os clientes mandaram${l.filter(e => !e.visto).length ? ` <i class="chip hoje">${l.filter(e => !e.visto).length} novo${l.filter(e => !e.visto).length > 1 ? 's' : ''}</i>` : ''}</h3>
+    <p class="mut sm-t">Planilhas, fotos e documentos enviados pelo próprio sistema do cliente (Ajustes → Enviar arquivos pra HR Smart).</p>
+    ${l.length ? l.slice(0, soNovos ? 6 : 40).map(e => `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(e.empresa || e.bid)}">${esc(iniciais(e.empresa || e.bid))}</i><span><b>${esc(e.nome)}</b><small>${esc(e.empresa || e.bid)} · ${tamTxt(e.tamanho || 0)} · ${new Date(e.criadoEm).toLocaleDateString('pt-BR')}${e.desc ? ` · ${esc(e.desc)}` : ''}</small></span>${e.visto ? '<i class="chip paga">Baixado</i>' : '<i class="chip hoje">Novo</i>'}</div>
+      <div class="lc-b"><button class="btn sm pri" data-act="baixarEnvio" data-id="${e.id}">${I.check}Baixar</button><button class="btn sm ghost" data-act="apagarEnvio" data-id="${e.id}">Apagar</button></div></div>`).join('') : '<p class="mut">Nenhum arquivo ainda.</p>'}
+  </section>`;
+}
+ACT.baixarEnvio = async el => {
+  const e = (S.envios || []).find(x => x.id === el.dataset.id); if (!e) return; el.disabled = true;
+  try {
+    const ps = await DB.query(`/envios/${e.id}/partes`); ps.sort((a, b) => +a.id - +b.id);
+    const bin = atob(ps.map(p => p.d).join('')), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u8], { type: e.tipo || 'application/octet-stream' }));
+    const a = document.createElement('a'); a.href = url; a.download = e.nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (!e.visto) await DB.set('/envios', e.id, { visto: true, vistoEm: new Date().toISOString() }, true);
+  } catch (err) { console.error(err); toast('Não deu pra baixar: ' + (err.code || err.message), 'erro'); }
+  el.disabled = false;
+};
+ACT.apagarEnvio = async el => {
+  const e = (S.envios || []).find(x => x.id === el.dataset.id); if (!e || !confirm(`Apagar "${e.nome}"? O cliente continua vendo que enviou.`)) return;
+  const ps = await DB.query(`/envios/${e.id}/partes`).catch(() => []);
+  for (const p of ps) await DB.del(`/envios/${e.id}/partes`, p.id);
+  await DB.set('/envios', e.id, { apagado: true, partes: 0 }, true); S.envios = S.envios.filter(x => x.id !== e.id); render();
+};
 // ======================================================= APLICATIVOS E LINKS DE ACESSO
 const linkConvite = id => new URL('../barbearia/index.html?convite=' + id, location.href).href;
 const slugB = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
@@ -462,6 +492,7 @@ function vApps() {
           <button class="btn sm ghost" data-act="copiarExe" data-b="${b.id}">${I.copy}Link do programa Windows</button></div>
         ${l?.bloqueado && l.motivo ? `<p class="mut sm-t">Motivo mostrado pra eles: “${esc(l.motivo)}”</p>` : ''}</div>`; }).join('') || `<div class="vazio">${I.cut}<b>Nenhuma barbearia ainda</b><span>Gere um link de acesso e mande pro dono: ele entra com o Gmail e a barbearia nasce já ligada a você.</span>${semLink().map(c => `<button class="btn pri" data-act="novoLink" data-cli="${c.id}">${I.plus}Gerar link da ${esc(c.empresa)}</button>`).join('')}</div>`}
   </section>
+  ${cardEnvios(false)}
   <section class="card"><h3>${I.bell} Links de acesso</h3><p class="mut sm-t">Só entra barbearia nova com um link gerado aqui. Cada link vale pra uma barbearia e vence no prazo que você escolher.</p>
     ${conv.map(c => { const s = stConv(c); return `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${c.usado ? `Entrou ${esc(c.usadoPor || '')} em ${dataCurta((c.usadoEm || '').slice(0, 10))}` : `${c.email ? esc(c.email) + ' · ' : ''}Criado ${dataCurta((c.criadoEm || '').slice(0, 10))} · ${c.modelo ? `${(c.modelo.barbeiros || []).length} barbeiro(s), ${(c.modelo.servicos || []).length} serviços${c.modelo.logo ? ', com logo' : ''}` : 'sem configuração'}`}</small></span><i class="chip ${s.k}">${s.t}</i></div>
       ${s.k === 'vence' ? `<div class="lc-b"><button class="btn sm" data-act="editarLink" data-id="${c.id}">${I.edit}Configurar</button><button class="btn sm" data-act="copiarLink" data-id="${c.id}">${I.copy}Copiar</button>${c.whatsapp ? `<button class="btn sm wa" data-act="enviarLink" data-id="${c.id}">${I.wa}Mandar</button>` : ''}<button class="btn sm ghost" data-act="cancelarLink" data-id="${c.id}">Cancelar</button></div>` : ''}</div>`; }).join('') || '<p class="mut">Nenhum link gerado ainda.</p>'}
