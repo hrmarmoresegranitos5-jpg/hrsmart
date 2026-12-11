@@ -112,6 +112,7 @@ function render(){
   }
   $('#products').classList.remove('cats-mode');
   const voltar=category!=='Todas'&&products.length>8?`<button type="button" class="cat-back" data-cat-tile="Todas">← Todas as categorias <b>${esc(category)}</b></button>`:'';
+  items.sort((a,b)=>(stockOf(b)>0)-(stockOf(a)>0)||(imgFor(a)?0:1)-(imgFor(b)?0:1));   // com estoque e com foto primeiro; esgotadas no fim
   $('#products').innerHTML=voltar+(items.map(gridCard).join('')||(products.length?'<div class="empty">Não encontramos produtos com esse filtro.</div>':'<div class="empty">Estamos preparando a vitrine com as novidades. Enquanto isso, chame a gente no WhatsApp ou no Instagram!</div>'));
 }
 
