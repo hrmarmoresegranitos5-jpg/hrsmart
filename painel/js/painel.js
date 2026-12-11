@@ -33,6 +33,14 @@ const iniciais = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(p => 
 const CORES = ['#6c7bff', '#3dd68c', '#f2b24c', '#e86a8f', '#4cc3e8', '#b07cff', '#f07a4a'];
 const corDe = s => CORES[[...String(s)].reduce((t, c) => t + c.charCodeAt(0), 0) % CORES.length];
 const largo = () => innerWidth >= 900;
+// Logo do cliente: a do sistema dele (barbearia) ou a do link de acesso configurado
+function logoCli(cli) {
+  if (!cli) return '';
+  const b = cli.bid && (S.bars || []).find(x => x.id === cli.bid), cv = (S.convites || []).find(c => (cli.bid && c.bid === cli.bid) || c.cliente === cli.id);
+  const l = b?.logo || cv?.modelo?.logo || cli.logo || (/bittencourt/i.test(cli.empresa || '') ? 'img/logo.png' : '');
+  return !l ? '' : l.startsWith('data:') || l.startsWith('http') ? l : '../barbearia/' + l;
+}
+const avCli = (cli, cls = '') => { const l = logoCli(cli); return l ? `<img class="av ${cls} logo" src="${esc(l)}" alt="">` : `<i class="av ${cls}" style="--c:${corDe(cli?.empresa)}">${esc(iniciais(cli?.empresa))}</i>`; };
 
 // ======================================================= DADOS
 // Crédito em serviços (permuta): ex. R$ 80 por mês na barbearia. Se usar menos, o cliente paga a diferença; se usar mais, você paga.
@@ -182,12 +190,12 @@ function vInicio() {
       <div class="leg"><span><i class="lv"></i>Recebido</span><span><i class="lp"></i>Cobrado</span></div>
     </section>
   </div>
-  <section class="card"><h3>${I.users} Clientes</h3><div class="cli-mini">${ativos.map(cli => { const ab = S.cobs.filter(c => c.cliente === cli.id && aberta(c)), pior = ab.sort((a, b) => a.venc.localeCompare(b.venc))[0]; return `<button class="cm" data-act="abrirCli" data-id="${cli.id}"><i class="av" style="--c:${corDe(cli.empresa)}">${esc(iniciais(cli.empresa))}</i><span><b>${esc(cli.empresa)}</b><small>${esc(cli.sistema || '')}</small></span>${pior ? chip(pior) : '<i class="chip paga">Em dia</i>'}</button>`; }).join('') || '<p class="mut">Nenhum cliente ainda.</p>'}</div></section>`;
+  <section class="card"><h3>${I.users} Clientes</h3><div class="cli-mini">${ativos.map(cli => { const ab = S.cobs.filter(c => c.cliente === cli.id && aberta(c)), pior = ab.sort((a, b) => a.venc.localeCompare(b.venc))[0]; return `<button class="cm" data-act="abrirCli" data-id="${cli.id}">${avCli(cli, '')}<span><b>${esc(cli.empresa)}</b><small>${esc(cli.sistema || '')}</small></span>${pior ? chip(pior) : '<i class="chip paga">Em dia</i>'}</button>`; }).join('') || '<p class="mut">Nenhum cliente ainda.</p>'}</div></section>`;
 }
 const brlK = v => v >= 1000 ? 'R$ ' + (v / 1000).toFixed(1).replace('.', ',') + 'k' : 'R$ ' + Math.round(v);
 function linhaCob(c) {
   const cli = cliDe(c) || {}, s = status(c);
-  return `<div class="lc ${s.k}"><button class="lc-i" data-act="abrirCob" data-id="${c.id}"><i class="av" style="--c:${corDe(cli.empresa)}">${esc(iniciais(cli.empresa))}</i><span><b>${esc(cli.empresa || '—')}</b><small>${mesNome(c.mes)} · ${valorTxt(c)}${avisou(c) ? ' · <b class="ok">avisou que pagou</b>' : ''}</small></span>${chip(c)}</button>
+  return `<div class="lc ${s.k}"><button class="lc-i" data-act="abrirCob" data-id="${c.id}">${avCli(cli, '')}<span><b>${esc(cli.empresa || '—')}</b><small>${mesNome(c.mes)} · ${valorTxt(c)}${avisou(c) ? ' · <b class="ok">avisou que pagou</b>' : ''}</small></span>${chip(c)}</button>
     <div class="lc-b">${aReceberDe(c) > 0 ? `<button class="btn sm" data-act="cobrar" data-id="${c.id}">${I.wa}Cobrar</button>` : ''}<button class="btn sm ok" data-act="receber" data-id="${c.id}">${I.check}Recebi</button></div></div>`;
 }
 
@@ -198,7 +206,7 @@ function vClientes() {
   <div class="grade">${l.map(cli => {
     const cs = S.cobs.filter(c => c.cliente === cli.id), ab = cs.filter(aberta).sort((a, b) => a.venc.localeCompare(b.venc)), pago = cs.reduce((t, c) => t + (c.pagoEm ? (c.valorPago ?? c.valor) : 0), 0), dev = ab.filter(c => status(c).k === 'atrasada').reduce((t, c) => t + c.valor - (c.valorPago || 0), 0);
     return `<button class="ccard ${cli.status}" data-act="abrirCli" data-id="${cli.id}">
-      <div class="cc-t"><i class="av lg" style="--c:${corDe(cli.empresa)}">${esc(iniciais(cli.empresa))}</i><span><b>${esc(cli.empresa)}</b><small>${esc(cli.nome || '')}${cli.cidade ? ' · ' + esc(cli.cidade) : ''}</small></span>${cli.status !== 'ativo' ? `<i class="chip cancelada">${cli.status === 'pausado' ? 'Pausado' : 'Cancelado'}</i>` : ab[0] ? chip(ab[0]) : '<i class="chip paga">Em dia</i>'}</div>
+      <div class="cc-t">${avCli(cli, 'lg')}<span><b>${esc(cli.empresa)}</b><small>${esc(cli.nome || '')}${cli.cidade ? ' · ' + esc(cli.cidade) : ''}</small></span>${cli.status !== 'ativo' ? `<i class="chip cancelada">${cli.status === 'pausado' ? 'Pausado' : 'Cancelado'}</i>` : ab[0] ? chip(ab[0]) : '<i class="chip paga">Em dia</i>'}</div>
       <div class="cc-p"><span><small>Sistema</small><b>${esc(cli.sistema || '—')}</b></span><span><small>Mensalidade</small><b>${cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta, permutaValor: cli.plano.permutaValor }) : '—'}</b></span><span><small>${dev ? 'Devendo' : 'Já pagou'}</small><b class="${dev ? 'neg' : 'ok'}">${brl(dev || pago)}</b></span></div>
       <div class="cc-f"><small>Cliente desde ${cli.inicio ? mesNome(cli.inicio) : '—'} · vence todo dia ${cli.plano?.dia || '—'}</small>${cli.bid ? `<small class="lig">${I.bell}Lembrete no app</small>` : ''}</div></button>`;
   }).join('') || `<div class="vazio">${I.users}<b>Nenhum cliente</b><span>Cadastre o primeiro em "Novo cliente".</span></div>`}</div>`;
@@ -212,7 +220,7 @@ function vCobrancas() {
   const tot = l.reduce((t, c) => t + (S.aba === 'pagas' ? (c.valorPago ?? c.valor) : aReceberDe(c)), 0);
   return `${topo('Cobranças', `${l.length} ${S.aba === 'pagas' ? 'pagas' : 'cobranças'} · ${brl(tot)}`)}
   <div class="seg">${abas.map(([k, t]) => `<button class="${S.aba === k ? 'on' : ''}" data-act="aba" data-a="${k}">${t}${k === 'atrasadas' ? ` <i class="n">${S.cobs.filter(c => status(c).k === 'atrasada').length}</i>` : ''}</button>`).join('')}</div>
-  <div class="card lista">${l.map(c => { const cli = cliDe(c) || {}; return `<div class="lc ${status(c).k}"><button class="lc-i" data-act="abrirCob" data-id="${c.id}"><i class="av" style="--c:${corDe(cli.empresa)}">${esc(iniciais(cli.empresa))}</i><span><b>${esc(cli.empresa || '—')}</b><small>Mensalidade ${mesNome(c.mes)} · vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} (${FORMAS[c.forma] || ''})` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>
+  <div class="card lista">${l.map(c => { const cli = cliDe(c) || {}; return `<div class="lc ${status(c).k}"><button class="lc-i" data-act="abrirCob" data-id="${c.id}">${avCli(cli, '')}<span><b>${esc(cli.empresa || '—')}</b><small>Mensalidade ${mesNome(c.mes)} · vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} (${FORMAS[c.forma] || ''})` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>
     ${aberta(c) ? `<div class="lc-b">${aReceberDe(c) > 0 ? `<button class="btn sm" data-act="cobrar" data-id="${c.id}">${I.wa}Cobrar</button>` : ''}<button class="btn sm ok" data-act="receber" data-id="${c.id}">${I.check}Recebi</button></div>` : ''}</div>`; }).join('') || `<div class="vazio">${I.check}<b>${S.aba === 'atrasadas' ? 'Ninguém atrasado' : 'Nada por aqui'}</b></div>`}</div>`;
 }
 
@@ -247,7 +255,7 @@ function abrirCli(id) {
   const pago = cs.reduce((t, c) => t + (c.pagoEm ? (c.valorPago ?? c.valor) : 0), 0), dev = cs.filter(c => status(c).k === 'atrasada').reduce((t, c) => t + aReceberDe(c), 0);
   const cAtual = cs.find(c => credito(c) && !fechado(c));
   sheet(`${shTop(esc(cli.empresa), `${esc(cli.sistema || '')} · ${esc(cli.nome || '')}`)}
-    <div class="fc-top"><i class="av xl" style="--c:${corDe(cli.empresa)}">${esc(iniciais(cli.empresa))}</i><div class="fc-k"><span><small>Mensalidade</small><b>${cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta, permutaValor: cli.plano.permutaValor }) : '—'}</b></span><span><small>Já pagou</small><b class="ok">${brl(pago)}</b></span><span><small>Devendo</small><b class="${dev ? 'neg' : ''}">${brl(dev)}</b></span>${cAtual ? `<span><small>Crédito livre (${MES[+cAtual.mes.slice(5) - 1]})</small><b class="${saldoCred(cAtual) < 0 ? 'neg' : ''}">${brl(saldoCred(cAtual))}</b></span>` : ''}</div></div>
+    <div class="fc-top">${avCli(cli, 'xl')}<div class="fc-k"><span><small>Mensalidade</small><b>${cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta, permutaValor: cli.plano.permutaValor }) : '—'}</b></span><span><small>Já pagou</small><b class="ok">${brl(pago)}</b></span><span><small>Devendo</small><b class="${dev ? 'neg' : ''}">${brl(dev)}</b></span>${cAtual ? `<span><small>Crédito livre (${MES[+cAtual.mes.slice(5) - 1]})</small><b class="${saldoCred(cAtual) < 0 ? 'neg' : ''}">${brl(saldoCred(cAtual))}</b></span>` : ''}</div></div>
     <div class="fc-info">
       ${cli.whatsapp ? `<a class="fi" href="${waLink(cli.whatsapp, `Oi, ${(cli.nome || '').split(' ')[0]}! Aqui é o Hangel, da HR Smart.`)}" target="_blank">${I.wa}<span><small>WhatsApp</small><b>${esc(telBonito(cli.whatsapp))}</b></span></a>` : ''}
       <div class="fi">${I.cash}<span><small>Vencimento</small><b>Todo dia ${cli.plano?.dia || '—'}</b></span></div>
@@ -272,6 +280,7 @@ function formCli(cli) {
       <h4>Crédito em serviços (permuta) · opcional</h4><p class="mut sm-t">Ex.: R$ 80 por mês em cortes na barbearia. Se você usar menos, ele te paga a diferença no fim do mês; se usar mais, você paga pra ele.</p>
       <div class="row3"><label><span>Crédito por mês (R$)</span><input id="fPermV" type="number" step="0.01" min="0" value="${p.permutaValor ?? ''}" placeholder="80"></label><label><span>Cada uso vale (R$)</span><input id="fPermU" type="number" step="0.01" min="0" value="${p.permutaUnit ?? ''}" placeholder="40"></label><label><span>O que é</span><input id="fPerm" value="${esc(p.permuta || '')}" placeholder="Corte, barba e sobrancelha"></label></div>
       <div class="row2"><label><span>Implantação</span><input id="fImp" value="${esc(cli?.implantacao || '')}" placeholder="Ex.: Grátis (promoção)"></label><label><span>Código no sistema (lembrete no app)</span><input id="fBid" value="${esc(cli?.bid || '')}" placeholder="Ex.: bittencourtt"></label></div>
+      <label><span>Logo da empresa</span><div class="cf-up">${logoCli(cli) ? `<img class="av lg logo" src="${esc(logoCli(cli))}" alt="">` : ''}<label class="btn sm">${I.plus}${logoCli(cli) ? 'Trocar' : 'Escolher'} imagem<input type="file" accept="image/*" data-in="cliLogo" hidden></label><small class="mut">${cli?.bid ? 'Também aparece no sistema dele quando você configurar em Apps' : ''}</small></div></label>
       <label><span>Observações</span><textarea id="fObs" rows="2" placeholder="Combinados, preço garantido até…">${esc(cli?.obs || '')}</textarea></label>
     </div>
     <div class="sh-foot">${cli ? `<button class="btn ghost" data-act="abrirCli" data-id="${cli.id}">Voltar</button>` : ''}<button class="btn pri" data-act="salvarCli" data-id="${cli?.id || ''}">${I.check}Salvar cliente</button></div>`, 'larga');
@@ -324,15 +333,16 @@ ACT.fechar = fechar;
 ACT.aba = el => { S.aba = el.dataset.a; render(); };
 IN.busca = el => { S.busca = el.value; const p = el.selectionStart; render(); const n = $('.busca'); n.focus(); n.setSelectionRange(p, p); };
 ACT.abrirCli = el => abrirCli(el.dataset.id);
-ACT.novoCli = () => formCli(null);
-ACT.editCli = el => formCli(S.clientes.find(x => x.id === el.dataset.id));
+ACT.novoCli = () => { S._cliLogo = null; formCli(null); };
+IN.cliLogo = el => { const f = el.files?.[0]; if (!f) return; const url = URL.createObjectURL(f), im = new Image(); im.onload = () => { const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), k = Math.max(n / im.width, n / im.height); x.drawImage(im, (n - im.width * k) / 2, (n - im.height * k) / 2, im.width * k, im.height * k); URL.revokeObjectURL(url); S._cliLogo = c.toDataURL('image/jpeg', 0.88); const box = el.closest('.cf-up'); box.querySelector('img')?.remove(); box.insertAdjacentHTML('afterbegin', `<img class="av lg logo" src="${S._cliLogo}" alt="">`); }; im.src = url; };
+ACT.editCli = el => (S._cliLogo = null, formCli(S.clientes.find(x => x.id === el.dataset.id)));
 ACT.abrirCob = el => abrirCob(el.dataset.id);
 ACT.salvarCli = async el => {
   const emp = $('#fEmp').value.trim(); if (!emp) return toast('Informe o nome da empresa', 'erro');
   const id = el.dataset.id || novoId(), velho = S.clientes.find(x => x.id === id);
   const d = { empresa: emp, nome: $('#fNome').value.trim(), whatsapp: telLimpo($('#fZap').value), cidade: $('#fCid').value.trim(), sistema: $('#fSis').value, status: $('#fSt').value, inicio: $('#fIni').value || hoje().slice(0, 7),
     plano: { valor: +$('#fVal').value || 0, dia: Math.min(31, Math.max(1, +$('#fDia').value || 10)), permuta: $('#fPerm').value.trim(), permutaValor: +$('#fPermV').value || 0, permutaUnit: +$('#fPermU').value || 0 },
-    implantacao: $('#fImp').value.trim(), bid: $('#fBid').value.trim().toLowerCase(), obs: $('#fObs').value.trim(), ...(velho ? {} : { criadoEm: new Date().toISOString() }) };
+    ...(S._cliLogo ? { logo: S._cliLogo } : {}), implantacao: $('#fImp').value.trim(), bid: $('#fBid').value.trim().toLowerCase(), obs: $('#fObs').value.trim(), ...(velho ? {} : { criadoEm: new Date().toISOString() }) };
   await DB.set('/hrsm_clientes', id, d, true);
   // ajusta as cobranças em aberto que ainda não foram pagas com o valor novo
   if (velho) { const ops = S.cobs.filter(c => c.cliente === id && aberta(c) && !c.pagoEm && !c.valorPago).map(c => ({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { valor: d.plano.valor, permuta: d.plano.permuta, permutaValor: d.plano.permutaValor, permutaUnit: d.plano.permutaUnit, venc: vencDe(d, c.mes) }, merge: true })); if (ops.length) await DB.batch(ops); }
@@ -460,7 +470,7 @@ let CF = null; // configuração em edição
 ACT.novoLink = el => {
   const cli = el?.dataset?.cli ? S.clientes.find(c => c.id === el.dataset.cli) : null, conv = el?.dataset?.conv ? (S.convites || []).find(c => c.id === el.dataset.conv) : null;
   CF = conv ? { convId: conv.id, email: conv.email || '', cliente: conv.cliente || '', empresa: conv.empresa, whatsapp: conv.whatsapp || '', cidade: conv.cidade || '', bid: conv.bid, dias: Math.max(1, diasEntre(hoje(), conv.validoAte || hoje()) || 7), m: JSON.parse(JSON.stringify(conv.modelo || modeloPadrao(conv.empresa))) }
-    : { email: cli?.email || '', cliente: cli?.id || '', empresa: cli?.empresa || '', whatsapp: cli?.whatsapp || '', cidade: cli?.cidade || 'Pilão Arcado - BA', bid: cli?.bid || slugB(cli?.empresa || ''), dias: 7, m: modeloPadrao(cli?.empresa) };
+    : { email: cli?.email || '', cliente: cli?.id || '', empresa: cli?.empresa || '', whatsapp: cli?.whatsapp || '', cidade: cli?.cidade || 'Pilão Arcado - BA', bid: cli?.bid || slugB(cli?.empresa || ''), dias: 7, m: { ...modeloPadrao(cli?.empresa), logo: logoCli(cli)?.startsWith('data:') ? logoCli(cli) : '' } };
   pintaConf();
 };
 ACT.editarLink = el => ACT.novoLink({ dataset: { conv: el.dataset.id } });

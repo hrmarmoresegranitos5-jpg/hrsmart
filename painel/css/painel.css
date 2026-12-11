@@ -199,3 +199,5 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; color: 
 .uso span { color: var(--tx3); font-size: 13px; } .uso em { font-style: normal; font-weight: 700; } .ib.sm { width: 28px; height: 28px; } .ib.sm svg { width: 15px; height: 15px; }
 .cr-res { margin: 0; padding: 10px 12px; border-radius: 11px; background: rgba(108, 123, 255, .1); font-size: 14px; color: var(--tx2); } .cr-res.neg { background: rgba(242, 178, 76, .12); } .cr-res.ok { background: rgba(61, 214, 140, .1); } .cr-res b { color: var(--tx); }
 .cred > .btn { align-self: flex-start; }
+img.av.logo { object-fit: cover; background: #000; padding: 0; border: 1px solid var(--line2); }
+.cf-up small { font-size: 12px; }
