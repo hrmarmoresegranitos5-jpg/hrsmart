@@ -1,13 +1,15 @@
-// Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=65 do index.html
-const CACHE = 'barbearia-v65';
-const ARQUIVOS = ['./', './index.html', './agendar.html', './css/app.css?v=65', './css/agendar.css?v=65', './js/app.js?v=65', './js/core.js?v=65', './js/db.js?v=65', './js/seed.js?v=65', './js/agendar.js?v=65', './js/qr.js?v=65', './css/intro.css?v=65', './js/intro.js?v=65', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './img/logo.png'];
+// Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=66 do index.html
+const CACHE = 'barbearia-v66';
+const ARQUIVOS = ['./', './index.html', './agendar.html', './css/app.css?v=66', './css/agendar.css?v=66', './js/app.js?v=66', './js/core.js?v=66', './js/db.js?v=66', './js/seed.js?v=66', './js/agendar.js?v=66', './js/qr.js?v=66', './css/intro.css?v=66', './js/intro.js?v=66', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './img/logo.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return; // Firebase e Google passam direto
   // Rede primeiro (sempre pega a versão nova), cache se estiver sem internet
-  e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request, { ignoreSearch: false }).then(r => r || caches.match(e.request, { ignoreSearch: true }))));
+  // páginas e o próprio sistema: sempre pergunta ao servidor (não usa cópia velha do navegador)
+  const fresco = e.request.mode === 'navigate' || /\.(html|js|css)$/.test(u.pathname) ? { cache: 'no-cache' } : {};
+  e.respondWith(fetch(e.request, fresco).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request, { ignoreSearch: false }).then(r => r || caches.match(e.request, { ignoreSearch: true }))));
 });
 
 // Avisos no celular (chegam mesmo com o app fechado)
