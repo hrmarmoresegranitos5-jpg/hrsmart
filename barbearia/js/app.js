@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=73';
+import { DB, CONFIGURADO } from './db.js?v=76';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=73';
-import { qrSvg } from './qr.js?v=73';
+} from './core.js?v=76';
+import { qrSvg } from './qr.js?v=76';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -108,7 +108,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=73'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=76'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -127,6 +127,7 @@ function telaLogin() {
     ${DB.modo === 'demo' ? '<img class="login-logo" src="img/logo.png" alt="Bittencourtt Barbershop">' : `<div class="login-mark">${ICO.scissor}</div>`}
     <h1>${DB.modo === 'demo' ? 'Bittencourtt' : 'Barbearia'}<span>.</span></h1>
     <p class="muted">Agenda, caixa, clientes e comissões.<br>No celular e no notebook, tudo sincronizado.</p>
+    ${ultimoBtn()}
     <button class="btn-google" data-act="login">
       <svg ${DB.modo === 'demo' ? 'hidden ' : ''}viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
       ${DB.modo === 'demo' ? 'Entrar e testar o sistema' : 'Entrar com Google'}
@@ -138,6 +139,9 @@ function telaLogin() {
   </div>`;
 }
 
+// Quem já usou este aparelho entra com um toque (sem escolher conta de novo)
+const ultimo = () => { try { return DB.modo === 'firebase' ? JSON.parse(LS.getItem('bb_ultimo') || 'null') : null; } catch { return null; } };
+const ultimoBtn = () => { const u = ultimo(); return u?.email ? `<button class="btn primary full ultimo-btn" data-act="loginUltimo">${u.foto ? `<img src="${esc(u.foto)}" alt="" referrerpolicy="no-referrer">` : ICO.check}<span><b>Entrar como ${esc(prim(u.nome || u.email))}</b><small>${esc(u.email)}</small></span></button>` : ''; };
 const ACT = {}, IN = {};
 // ======================================================= ENTRADA DA EQUIPE
 // O dono gera um link (ou código) que vale 15 minutos e uma vez só. Quem abre entra com o próprio Gmail
@@ -149,6 +153,18 @@ const blocoCodigo = () => `<details class="cod-in"><summary>${ICO.lock}Tenho um 
 ACT.usarCodigo = () => { const c = ($('#codIn')?.value || '').replace(/\s/g, '').toUpperCase(); if (c.length < 5) return toast('Digite o código que o dono mandou', 'erro'); SS.set('bb_entrada', c); if (DB.user) location.reload(); else if (SEM_GMAIL && DB.modo === 'firebase') DB.loginAparelho().catch(e => toast('Não deu pra entrar: ' + (e.code || e.message), 'erro')); else ACT.login(); };
 async function telaEntrada(ac) {
   const cod = entradaCod(), e = await DB.get('/entradas', cod).catch(() => null);
+  if (ac && e && e.papel === 'barbeiro' && e.bid === ac.bid && e.barbeiroId && ac.barbeiroId !== e.barbeiroId) {
+    // o link é de um barbeiro, mas este celular está conectado com o Gmail de outra pessoa (ex.: o do dono)
+    $('#boot').hidden = true; $('#app').hidden = true;
+    const l = $('#login'); l.hidden = false;
+    const quem = ac.nome || DB.user.nome || DB.user.email, adm = ac.papel === 'dono';
+    l.innerHTML = `<div class="login-card left"><h2>Este celular está com outra conta</h2>
+      <p class="muted">O link é do <b>${esc(prim(e.nome))}</b>, mas este aparelho está conectado como <b>${esc(quem)}</b> (${esc(DB.user.email)})${adm ? ', que é <b>administrador</b> e vê tudo: caixa, relatórios e ajustes' : ''}.</p>
+      <div class="aviso-acesso"><b>Pro ${esc(prim(e.nome))} ver só o app de barbeiro</b><span>Saia desta conta e entre com o Gmail dele. O link continua valendo por mais ${minRest(e)} min.</span></div>
+      <button class="btn primary full" data-act="sairParaEntrada">Sair e entrar com o Gmail do ${esc(prim(e.nome))}</button>
+      <button class="btn ghost full" data-act="seguirComo">Continuar como ${esc(prim(quem))}</button></div>`;
+    return true;
+  }
   if (ac) { // já faz parte de uma barbearia
     SS.set('bb_entrada', null);
     if (e && ac.bid === e.bid && ['atendente', 'balcao'].includes(e.papel) && ac.papel === 'dono') { try { LS.setItem('bb_balcao', '1'); } catch {} setTimeout(() => toast('Este aparelho virou o balcão da barbearia', 'ok'), 1500); }
@@ -177,6 +193,8 @@ async function telaEntrada(ac) {
   S._entrada = { id: cod, ...e };
   return true;
 }
+ACT.sairParaEntrada = async () => { try { LS.removeItem('bb_ultimo'); LS.removeItem('bb_balcao'); } catch {} await DB.logout(); }; // o código da entrada fica guardado e volta na tela de login
+ACT.seguirComo = () => { SS.set('bb_entrada', null); location.reload(); };
 ACT.aceitarEntrada = async el => {
   const e = S._entrada; if (!e) return; el.disabled = true;
   const balc = e.papel === 'balcao';
@@ -229,13 +247,14 @@ async function telaCriar() {
 function avisoLoginNavegador() {
   const l = $('#login'); if (!l || l.hidden) return toast('Entre com o Gmail no navegador que abriu e volte aqui', 'ok');
   l.innerHTML = `<div class="login-card"><h2>Entre pelo navegador</h2>
-    <p class="muted">Abrimos o <b>Chrome</b> (ou o navegador do computador). Entre lá com o Gmail e depois volte aqui: o programa entra sozinho.</p>
+    <p class="muted">${window.desktop ? 'Abrimos o <b>Chrome</b> (ou o navegador do computador). Entre lá com o Gmail e depois volte aqui: o programa entra sozinho.' : 'Abrimos uma janela do navegador. Entre lá com o Gmail, feche a janela e volte pro app: ele entra sozinho e fica conectado.'}</p>
     <div class="aviso-acesso"><b>Por que no navegador?</b><span>O Google só deixa fazer login com segurança dentro do navegador. Isso é só na primeira vez.</span></div>
     <p class="lpn-st" id="lpnSt"><span class="spin"></span> Esperando você entrar no navegador…</p>
     <button class="btn primary full" data-act="login">Abrir o navegador de novo</button></div>`;
 }
 window.addEventListener('login-navegador', e => { const t = e.detail; if (t === 'ok') return; const el = $('#lpnSt'); if (el) { el.innerHTML = esc(t); el.className = 'lpn-st' + (/Erro|Aviso|tempo/.test(t) ? ' neg' : ''); } else if (/Erro|Aviso|tempo/.test(t)) toast(t, 'erro'); });
 const HR_ZAP = ''; // WhatsApp da HR Smart (vem do link de acesso ou da mensalidade)
+ACT.loginUltimo = async () => { try { if (await DB.login(ultimo()?.email) === 'externo') return avisoLoginNavegador(); } catch (e) { console.error(e); toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
 ACT.login = async () => { try { if (await DB.login() === 'externo') return avisoLoginNavegador(); } catch (e) { console.error(e); toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
 ACT.logout = async () => { if (DB.user?.anonimo && !await pergunta('Este aparelho entrou pelo link, sem Gmail. Se sair, só entra de novo com um link novo do dono. Sair mesmo?')) return; DB.logout(); };
 ACT.criarBar = async el => {
@@ -655,7 +674,7 @@ ACT.estornar = async el => {
   const a = S.ags.find(x => x.id === el.dataset.id); if (!a?.pagamento) return;
   if (!await pergunta(`Estornar ${brl(a.pagamento.total)}? O atendimento volta para "Confirmado" e o estoque/fidelidade são devolvidos.`)) return;
   const ops = [{ op: 'set', col: 'agendamentos', id: a.id, data: { ...a, id: undefined, status: 'confirmado', pagamento: null }, merge: false }];
-  (a.pagamento.produtos || []).forEach(p => { const pr = S.produtos.find(x => x.id === p.id); if (pr) ops.push({ op: 'set', col: 'produtos', id: pr.id, data: { estoque: (pr.estoque || 0) + p.qtd }, merge: true }); });
+  (a.pagamento.produtos || []).forEach(p => { const pr = S.produtos.find(x => x.id === p.id); if (pr) ops.push({ op: 'set', col: 'produtos', id: pr.id, inc: { estoque: p.qtd } }); });
   const c = cli(a.clienteId);
   if (c) ops.push({ op: 'set', col: 'clientes', id: c.id, data: { visitas: Math.max(0, (c.visitas || 1) - 1), totalGasto: Math.max(0, (c.totalGasto || 0) - a.pagamento.total), selos: a.pagamento.fidelidade ? (c.selos || 0) + (S.bar.fidelidade?.meta || 10) : Math.max(0, (c.selos || 1) - 1) }, merge: true });
   await DB.batch(ops); fecharSheet(); toast('Pagamento estornado');
@@ -844,7 +863,7 @@ ACT.fecharComanda = async el => {
   const ops = [C.novo
     ? { op: 'set', col: 'agendamentos', id: a.id, data: { ...C.novo, status: 'concluido', servicos: C.serv, valor: r.servTot, duracao: C.novo.duracao, pagamento, clienteId: c ? c.id : null } }
     : { op: 'set', col: 'agendamentos', id: a.id, data: { status: 'concluido', fimReal: new Date().toISOString(), servicos: C.serv, valor: r.servTot, pagamento, ...(c ? { clienteId: c.id } : {}) }, merge: true }];
-  r.prods.forEach(p => { const pr = S.produtos.find(x => x.id === p.id); ops.push({ op: 'set', col: 'produtos', id: p.id, data: { estoque: (pr.estoque || 0) - p.qtd }, merge: true }); });
+  r.prods.forEach(p => ops.push({ op: 'set', col: 'produtos', id: p.id, inc: { estoque: -p.qtd } }));
   if (c) {
     let selos = (c.selos || 0); if (C.fid) selos -= meta; else if (C.serv.some(contaSelo)) selos += 1;
     ops.push({ op: 'set', col: 'clientes', id: c.id, data: { ...(novo ? { nome: c.nome, tel: c.tel, criadoEm: c.criadoEm } : {}), visitas: (c.visitas || 0) + 1, totalGasto: (c.totalGasto || 0) + r.total, ultimaVisita: a.data > (c.ultimaVisita || '') ? a.data : c.ultimaVisita, selos: Math.max(0, selos) }, merge: true });
@@ -1313,14 +1332,14 @@ ACT.salvarVenda = async () => {
   if (!itens.length) return toast('Escolha um produto', 'erro');
   const total = itens.reduce((s, i) => s + i.preco * i.qtd, 0), d = new Date();
   const ops = [{ op: 'set', col: 'vendas', id: novoId(), data: { data: S.caixaDia, hora: S.caixaDia === hoje() ? toHM(d.getHours() * 60 + d.getMinutes()) : '', itens, total, forma: V.forma, por: DB.user.email, vendedor: travado() ? nomeAtend() : DB.user.nome } }];
-  itens.forEach(i => { const p = S.produtos.find(x => x.id === i.id); ops.push({ op: 'set', col: 'produtos', id: i.id, data: { estoque: (p.estoque || 0) - i.qtd }, merge: true }); });
+  itens.forEach(i => ops.push({ op: 'set', col: 'produtos', id: i.id, inc: { estoque: -i.qtd } }));
   await DB.batch(ops); fecharSheet(); toast('Venda registrada', 'ok'); vitrineDepois();
 };
 ACT.apagarVenda = async el => {
   const v = S.vendas.find(x => x.id === el.dataset.id);
   if (!await pergunta(`Excluir esta venda de ${brl(v.total)}? O estoque volta.`)) return;
   const ops = [{ op: 'del', col: 'vendas', id: v.id }];
-  (v.itens || []).forEach(i => { const p = S.produtos.find(x => x.id === i.id); if (p) ops.push({ op: 'set', col: 'produtos', id: p.id, data: { estoque: (p.estoque || 0) + i.qtd }, merge: true }); });
+  (v.itens || []).forEach(i => { const p = S.produtos.find(x => x.id === i.id); if (p) ops.push({ op: 'set', col: 'produtos', id: p.id, inc: { estoque: i.qtd } }); });
   await DB.batch(ops);
 };
 const CATS = ['Aluguel', 'Energia', 'Água', 'Internet', 'Produtos', 'Comissão / vale', 'Manutenção', 'Pró-labore', 'Outros'];
@@ -1748,7 +1767,7 @@ async function carregarRel() {
 
 // ======================================================= AJUSTES / MAIS
 function vMais() {
-  if (atendente()) return `${topo('Mais')}${travado() ? `<button class="btn primary full adm-b" data-act="entrarAdmin">${ICO.lock}Entrar como administrador</button>` : ''}<div class="set"><button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Todas as conversas, avisos de mensagem nova e sugestões de resposta</small></span>${ICO.r}</button></div>${blocoLink()}${blocoConta()}`;
+  if (atendente()) return `${topo('Mais')}${travado() ? `<button class="btn primary full adm-b" data-act="entrarAdmin">${ICO.lock}Entrar como administrador</button>` : ''}<div class="set"><button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Todas as conversas, avisos de mensagem nova e sugestões de resposta</small></span>${ICO.r}</button><button class="set-i" data-act="cfgProd">${ICO.box}<span><b>Produtos e estoque</b><small>Cadastrar produto, mudar preço de venda e quantidade${(() => { const n = S.produtos.filter(p => (p.estoque ?? 0) <= (p.minimo ?? 2)).length; return n ? ` · <b class="neg">${n} acabando</b>` : ''; })()}</small></span>${ICO.r}</button></div>${blocoLink()}${blocoConta()}`;
   if (!dono()) {
     const mes = hoje().slice(0, 7), meus = S.ags.filter(a => a.barbeiroId === meuBarbeiro() && a.status === 'concluido' && a.data.startsWith(mes) && a.pagamento);
     return `${topo('Mais')}
@@ -2205,6 +2224,7 @@ async function buscarProduto(cod) {
 function pintaPreco() {
   const modo = S._pModo || 'venda', c = num($('#pCusto')?.value), pct = num($('#pPct')?.value);
   $$('[data-act=pModo]').forEach(b => b.classList.toggle('on', b.dataset.m === modo));
+  if (!$('#pPctBox')) { $('#pLucro').innerHTML = ''; return; } // atendente: só preço de venda
   $('#pPctBox').hidden = modo !== 'margem';
   if (modo === 'margem' && c && pct >= 0) $('#pPreco').value = (Math.round(c * (1 + pct / 100) * 100) / 100).toFixed(2).replace('.', ',');
   $('#pPreco').readOnly = modo === 'margem';
@@ -2232,12 +2252,13 @@ ACT.cfgProd = () => {
 ACT.listaCompras = () => {
   const l = S.produtos.filter(p => (p.estoque ?? 0) <= (p.minimo ?? 2)).map(p => { const min = p.minimo ?? 2, alvo = Math.max(min * 2, min + 3), q = Math.max(1, alvo - Math.max(0, p.estoque ?? 0)); return { p, q, custo: q * (+p.custo || 0) }; })
     .sort((a, b) => catDe(a.p).localeCompare(catDe(b.p)) || a.p.nome.localeCompare(b.p.nome));
-  const tot = l.reduce((t, x) => t + x.custo, 0);
-  const txt = `*Lista de compras · ${S.bar.nome}*\n${dataBonita(hoje())}\n\n${CATS_PROD.map(c => { const g = l.filter(x => catDe(x.p) === c); return g.length ? `*${c === 'Bebidas' ? 'Freezer' : c}*\n${g.map(x => `• ${x.q}× ${x.p.nome} (tem ${Math.max(0, x.p.estoque ?? 0)})`).join('\n')}` : ''; }).filter(Boolean).join('\n\n')}\n\nCusto estimado: ${brl(tot)}`;
+  const tot = dono() ? l.reduce((t, x) => t + x.custo, 0) : 0;
+  if (!dono()) l.forEach(x => x.custo = 0); // custo só o dono vê
+  const txt = `*Lista de compras · ${S.bar.nome}*\n${dataBonita(hoje())}\n\n${CATS_PROD.map(c => { const g = l.filter(x => catDe(x.p) === c); return g.length ? `*${c === 'Bebidas' ? 'Freezer' : c}*\n${g.map(x => `• ${x.q}× ${x.p.nome} (tem ${Math.max(0, x.p.estoque ?? 0)})`).join('\n')}` : ''; }).filter(Boolean).join('\n\n')}${tot ? `\n\nCusto estimado: ${brl(tot)}` : ''}`;
   fecharSheet();
   sheet(`${sh('Lista de compras', 'O que está acabando e quanto comprar')}
     <div class="lst">${l.map(x => `<div class="lst-i"><span class="pthumb">${fotoProd(x.p)}</span><span><b>${x.q}× ${esc(x.p.nome)}</b><small class="${(x.p.estoque ?? 0) <= 0 ? 'neg' : 'amb'}">${(x.p.estoque ?? 0) <= 0 ? 'Acabou' : `Só ${x.p.estoque} no estoque`} · ${catDe(x.p) === 'Bebidas' ? 'Freezer' : catDe(x.p)}</small></span><b>${x.custo ? brl(x.custo) : ''}</b></div>`).join('')}</div>
-    <div class="dre tot"><span>Custo estimado</span><b>${brl(tot)}</b></div>
+    ${tot ? `<div class="dre tot"><span>Custo estimado</span><b>${brl(tot)}</b></div>` : ''}
     <div class="acoes"><a class="btn wa" target="_blank" rel="noopener" href="${waLink('', txt)}">${ICO.wa}Mandar a lista no WhatsApp</a><button class="btn" data-act="cfgProd">Voltar</button></div>`);
 };
 ACT.editProd = el => {
@@ -2256,22 +2277,24 @@ ACT.editProd = el => {
     <label class="fld"><span>Código de barras</span><input id="pEan" inputmode="numeric" data-in="pEan" value="${esc(p?.ean || '')}" placeholder="Opcional"></label></div>
     <label class="fld"><span>Tipo</span><select id="pCat">${CATS_PROD.map(c => `<option ${c === cat ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
     <label class="fld"><span>Descrição (notas, fragrância, pra quem é)</span><input id="pDesc" value="${esc(p?.desc || '')}" placeholder="Ex.: amadeirado e especiado, bom pra noite"></label>
-    <div class="fld"><span>Como quer colocar o preço</span><div class="chips"><button class="chip" data-act="pModo" data-m="venda">Só o preço de venda</button><button class="chip" data-act="pModo" data-m="margem">Custo + margem (%)</button></div></div>
+    ${dono() ? `<div class="fld"><span>Como quer colocar o preço</span><div class="chips"><button class="chip" data-act="pModo" data-m="venda">Só o preço de venda</button><button class="chip" data-act="pModo" data-m="margem">Custo + margem (%)</button></div></div>
     <div class="fld2"><label class="fld"><span>Custo (quanto pagou)</span><input id="pCusto" inputmode="decimal" data-in="pPreco" value="${p?.custo != null && p.custo !== 0 ? String(p.custo).replace('.', ',') : ''}" placeholder="Opcional"></label>
-    <label class="fld" id="pPctBox" hidden><span>Margem em cima do custo</span><div class="pl-pct"><input id="pPct" type="number" min="0" step="5" data-in="pPreco" value="${p?.margem ?? 50}"><b>%</b></div></label></div>
+    <label class="fld" id="pPctBox" hidden><span>Margem em cima do custo</span><div class="pl-pct"><input id="pPct" type="number" min="0" step="5" data-in="pPreco" value="${p?.margem ?? 50}"><b>%</b></div></label></div>` : ''}
     <label class="fld"><span>Preço de venda</span><input id="pPreco" inputmode="decimal" data-in="pPreco" value="${p ? String(p.preco).replace('.', ',') : ''}"></label>
     <small class="muted" id="pLucro"></small>
     <div class="fld2"><label class="fld"><span>Estoque</span><input type="number" id="pEst" value="${p?.estoque ?? 0}"></label>
     <label class="fld"><span>Avisar quando chegar em</span><input type="number" id="pMin" value="${p?.minimo ?? 2}"></label></div>
     <label class="sw"><input type="checkbox" id="pVit" ${p ? (p.vitrine ? 'checked' : '') : 'checked'}><i></i>Mostrar no link de agendamento (vitrine)</label>
-  </div><div class="sheet-foot">${p ? `<button class="btn ghost red" data-act="delProd" data-id="${p.id}">${ICO.trash}</button>` : '<span></span>'}<button class="btn primary" data-act="salvarProd" data-id="${p?.id || ''}">${ICO.check}Salvar</button></div>`);
+  </div><div class="sheet-foot">${p && dono() ? `<button class="btn ghost red" data-act="delProd" data-id="${p.id}">${ICO.trash}</button>` : '<span></span>'}<button class="btn primary" data-act="salvarProd" data-id="${p?.id || ''}">${ICO.check}Salvar</button></div>`);
 };
 ACT.salvarProd = async el => {
   const nome = $('#pNome').value.trim(); if (!nome) return toast('Informe o nome', 'erro');
   if (!num($('#pPreco').value)) return toast('Coloque o preço de venda (ou o custo e a margem)', 'erro');
-  const d = { nome, marca: $('#pMarca').value.trim(), ean: $('#pEan').value.replace(/\D/g, ''), margem: S._pModo === 'margem' ? num($('#pPct').value) : null, categoria: $('#pCat').value, desc: $('#pDesc').value.trim(), preco: num($('#pPreco').value), custo: num($('#pCusto').value), estoque: +$('#pEst').value || 0, minimo: +$('#pMin').value || 0, vitrine: $('#pVit').checked };
+  const d = { nome, marca: $('#pMarca').value.trim(), ean: $('#pEan').value.replace(/\D/g, ''), categoria: $('#pCat').value, desc: $('#pDesc').value.trim(), preco: num($('#pPreco').value), estoque: +$('#pEst').value || 0, minimo: +$('#pMin').value || 0, vitrine: $('#pVit').checked };
+  if (dono()) { d.margem = S._pModo === 'margem' ? num($('#pPct').value) : null; d.custo = num($('#pCusto').value); } // o custo só o dono vê e muda
+  else { const ant = S.produtos.find(x => x.id === el.dataset.id); d.margem = null; }
   if (PF !== null) { d.foto = PF; d.mini = await miniFoto(PF); } // '' = sem foto
-  await DB.set('produtos', el.dataset.id || null, d); PF = null;
+  await DB.set('produtos', el.dataset.id || null, d, dono() ? undefined : !!el.dataset.id); PF = null; // atendente: junta com o que existe (não apaga o custo)
   fecharSheet(); ACT.cfgProd(); vitrineDepois();
 };
 ACT.delProd = async el => { if (!await pergunta('Excluir este produto?')) return; await DB.del('produtos', el.dataset.id); fecharSheet(); ACT.cfgProd(); vitrineDepois(); };

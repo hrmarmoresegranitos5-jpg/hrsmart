@@ -1,5 +1,5 @@
 // Camada de dados: Firebase (login Google + Firestore) ou modo demonstração (localStorage)
-import { novoId, LS } from './core.js?v=73';
+import { novoId, LS } from './core.js?v=76';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const cfg = window.FIREBASE_CONFIG || {};
@@ -35,17 +35,21 @@ export const DB = {
       return fa.onAuthStateChanged(auth, u => {
         // Aparelho que entrou só pelo link do dono (sem Gmail): identidade 'anon_<uid>' (é a mesma que as regras usam)
         this.user = !u ? null : u.isAnonymous ? { uid: u.uid, email: 'anon_' + u.uid, nome: 'Este aparelho', foto: '', anonimo: true } : { uid: u.uid, email: (u.email || '').toLowerCase(), nome: u.displayName || u.email, foto: u.photoURL };
+        // lembra quem usou este aparelho: na próxima vez é um toque só ("Entrar como …")
+        if (this.user && !this.user.anonimo) try { localStorage.setItem('bb_ultimo', JSON.stringify({ email: this.user.email, nome: this.user.nome, foto: this.user.foto || '' })); } catch {}
         cb(this.user);
       });
     }
     this._authCb = cb; const u = JSON.parse(LS.getItem('bb_demo_user') || 'null');
     this.user = u; setTimeout(() => cb(u), 0);
   },
-  async login() {
+  async login(dica) {
     if (this.modo === 'firebase') {
-      // No programa do Windows o Google recusa o login embutido: entra pelo navegador do computador
-      if (window.desktop) return this.loginPeloNavegador();
-      const p = new fa.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+      // No programa do Windows o Google recusa o login embutido: entra pelo navegador do computador.
+      // No app instalado no iPhone (tela de início) o login do Google não volta pro app e pede de novo toda vez:
+      // ali também entra pelo navegador e o app recebe o acesso (fica conectado de vez).
+      if (window.desktop || navigator.standalone === true) return this.loginPeloNavegador(dica);
+      const p = new fa.GoogleAuthProvider(); p.setCustomParameters(dica ? { login_hint: dica } : { prompt: 'select_account' });
       try { await fa.signInWithPopup(auth, p); }
       catch (e) {
         if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) return fa.signInWithRedirect(auth, p);
@@ -61,10 +65,10 @@ export const DB = {
   async loginAparelho() { if (this.modo !== 'firebase') return this.login(); await fa.signInAnonymously(auth); },
   // Abre a página de login no Chrome/Edge do computador. Ela devolve o acesso por um papel temporário
   // (logins/{id} com id aleatório), o programa entra com ele e apaga o papel na hora.
-  loginPeloNavegador() {
+  loginPeloNavegador(dica) {
     if (this._lpn) { window.open(this._lpn.url, '_blank'); return 'externo'; }
     const id = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join('');
-    const url = new URL('login-desktop.html?p=' + id, location.href).href;
+    const url = new URL('login-desktop.html?p=' + id + (window.desktop ? '' : '&app=1') + (dica ? '&dica=' + encodeURIComponent(dica) : ''), location.href).href;
     const ref = ff.doc(fs, 'logins', id);
     const st = t => window.dispatchEvent(new CustomEvent('login-navegador', { detail: t }));
     let feito = false;
@@ -150,7 +154,9 @@ export const DB = {
       const b = ff.writeBatch(fs);
       for (const o of ops) {
         const ref = ff.doc(fs, this._path(o.col), o.id);
-        if (o.op === 'del') b.delete(ref); else b.set(ref, JSON.parse(JSON.stringify(o.data)), { merge: !!o.merge });
+        if (o.op === 'del') b.delete(ref);
+        else if (o.inc) b.set(ref, { ...JSON.parse(JSON.stringify(o.data || {})), ...Object.fromEntries(Object.entries(o.inc).map(([k, v]) => [k, ff.increment(v)])) }, { merge: true }); // soma no servidor: dois aparelhos vendendo juntos não se atropelam
+        else b.set(ref, JSON.parse(JSON.stringify(o.data)), { merge: !!o.merge });
       }
       return b.commit();
     }
@@ -158,7 +164,9 @@ export const DB = {
     for (const o of ops) if (o.op === 'set' && o.col === 'slots' && o.publico && this._lread('slots')[o.id]) throw Object.assign(new Error('ocupado'), { code: 'permission-denied' });
     for (const o of ops) {
       const c = this._lread(o.col);
-      if (o.op === 'del') delete c[o.id]; else c[o.id] = o.merge ? { ...(c[o.id] || {}), ...o.data } : JSON.parse(JSON.stringify(o.data));
+      if (o.op === 'del') delete c[o.id];
+      else if (o.inc) { const x = { ...(c[o.id] || {}), ...(o.data || {}) }; for (const [k, v] of Object.entries(o.inc)) x[k] = (+x[k] || 0) + v; c[o.id] = x; }
+      else c[o.id] = o.merge ? { ...(c[o.id] || {}), ...o.data } : JSON.parse(JSON.stringify(o.data));
       this._lwrite(o.col, c);
     }
   },

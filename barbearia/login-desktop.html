@@ -26,7 +26,8 @@
 <script src="firebase-config.js"></script>
 <script type="module">
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
-const id = new URLSearchParams(location.search).get('p') || '';
+const qs = new URLSearchParams(location.search), id = qs.get('p') || '', ehApp = qs.has('app'), dica = qs.get('dica') || '';
+if (ehApp) { document.title = 'Entrar no app da barbearia'; document.querySelector('#t').textContent = 'Entrar no app'; document.querySelector('#m').innerHTML = 'Entre com o Gmail. Depois é só voltar pro app da barbearia: ele entra sozinho e fica conectado.'; }
 const $ = s => document.querySelector(s);
 const msg = (t, m, cls) => { $('#t').textContent = t; $('#m').innerHTML = m; $('#m').className = cls || ''; };
 if (!/^[0-9a-f]{36}$/.test(id)) { msg('Link incompleto', 'Abra esta página pelo botão <b>Entrar com Google</b> do programa.', 'err'); $('#b').hidden = true; }
@@ -37,12 +38,12 @@ const db = ff.getFirestore(app);
 $('#b').onclick = async () => {
   $('#b').disabled = true;
   try {
-    const p = new fa.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+    const p = new fa.GoogleAuthProvider(); p.setCustomParameters(dica ? { login_hint: dica } : { prompt: 'select_account' });
     const r = await fa.signInWithPopup(auth, p);
     const cred = fa.GoogleAuthProvider.credentialFromResult(r);
     await ff.setDoc(ff.doc(db, 'logins', id), { t: cred.idToken, email: (r.user.email || '').toLowerCase(), em: Date.now() });
     await fa.signOut(auth).catch(() => {});
-    msg('Pronto!', `<span class="ok">Entrou como ${r.user.email}</span><br>Pode fechar esta janela e voltar pro programa da barbearia.`);
+    msg('Pronto!', `<span class="ok">Entrou como ${r.user.email}</span><br>Pode fechar esta janela e voltar pro ${ehApp ? 'app' : 'programa'} da barbearia.`);
     $('#b').hidden = true;
     setTimeout(() => window.close(), 2500);
   } catch (e) {
