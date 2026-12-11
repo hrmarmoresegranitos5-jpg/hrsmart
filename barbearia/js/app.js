@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=77';
+import { DB, CONFIGURADO } from './db.js?v=78';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=77';
-import { qrSvg } from './qr.js?v=77';
+} from './core.js?v=78';
+import { qrSvg } from './qr.js?v=78';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -108,7 +108,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=77'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=78'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -3317,7 +3317,7 @@ const ROT_IMP = { nome: 'Nome', tel: 'WhatsApp', nasc: 'Aniversário', visitas: 
 let IM = null;
 // ---------- Histórico do caixa (planilhas antigas de cada dia, preparadas pela HR Smart) ----------
 // Arquivo .csv com: tipo (atendimento | venda | saida); data; hora; barbeiro; cliente; valor; forma; descricao
-// Entra como atendimentos concluídos, vendas e despesas. Dias que já têm atendimento lançado no sistema são pulados.
+// Entra como atendimentos concluídos, vendas e despesas. Em dia que já tem atendimento lançado no sistema, só entra o corte que ainda não está lá (mesmo barbeiro + mesmo cliente ou horário = repetido).
 // Pode importar de novo sem duplicar (cada linha vira sempre o mesmo registro).
 const HIST_FORMAS = ['pix', 'dinheiro', 'debito', 'credito', 'cartao', 'nao_informado'];
 function lerHistorico() {
@@ -3357,12 +3357,17 @@ async function importarHistorico(el) {
   info.textContent = 'Conferindo o que já está no sistema…';
   let ja;
   try { ja = await DB.query('agendamentos', { campo: 'data', de, ate }); } catch (e) { el.disabled = false; return toast('Sem internet pra conferir agora: ' + (e.code || e.message), 'erro'); }
-  const diasSistema = new Set(ja.filter(a => !a.importado && a.status === 'concluido').map(a => a.data));
+  const doSistema = ja.filter(a => !a.importado && a.status === 'concluido'), diasSistema = new Set(doSistema.map(a => a.data));
+  // Dia em que o sistema já estava em uso (ex.: hoje): entra só o corte da planilha que ainda não está no sistema
+  // (mesmo barbeiro, mesmo dia e mesmo cliente ou mesmo horário = já lançado, não repete)
+  const nrm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').trim();
+  const mesmoCli = (a, b) => { a = nrm(a); b = nrm(b); if (!a || !b) return false; if (a === b) return true; const pa = a.split(/\s+/)[0], pb = b.split(/\s+/)[0]; return pa.length > 2 && pa === pb; };
+  const jaLancado = x => doSistema.some(a => a.data === x.data && a.barbeiroId === x.barbeiroId && (mesmoCli(a.clienteNome, x.cliente) || (x.hora && a.hora === x.hora)));
   const pct = b => { const f = S.folha.find(x => x.id === 'b_' + b); return f ? (f.modo === 'fixo' ? 0 : +f.pct || 0) : (S.acessos.find(a => a.barbeiroId === b)?.papel === 'dono' ? 0 : +barb(b).comissao || 0); };
   const ops = [], seq = {}, meses = new Set(), comMes = {}, mesAtual = hoje().slice(0, 7), agora = new Date().toISOString();
   let pulados = 0, n = 0;
   for (const x of H.linhas) {
-    if (diasSistema.has(x.data)) { pulados++; continue; }
+    if (diasSistema.has(x.data) && (x.tipo !== 'atendimento' || jaLancado(x))) { pulados++; continue; }
     const k = `${x.data}_${x.tipo}_${x.barbeiroId}`, i = seq[k] = (seq[k] || 0) + 1, dia = x.data.replace(/-/g, '');
     meses.add(x.data.slice(0, 7)); n++;
     if (x.tipo === 'atendimento') {
