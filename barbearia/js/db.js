@@ -1,5 +1,5 @@
 // Camada de dados: Firebase (login Google + Firestore) ou modo demonstração (localStorage)
-import { novoId, LS } from './core.js?v=68';
+import { novoId, LS } from './core.js?v=70';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const cfg = window.FIREBASE_CONFIG || {};
@@ -33,7 +33,8 @@ export const DB = {
   onAuth(cb) {
     if (this.modo === 'firebase') {
       return fa.onAuthStateChanged(auth, u => {
-        this.user = u ? { uid: u.uid, email: (u.email || '').toLowerCase(), nome: u.displayName || u.email, foto: u.photoURL } : null;
+        // Aparelho que entrou só pelo link do dono (sem Gmail): identidade 'anon_<uid>' (é a mesma que as regras usam)
+        this.user = !u ? null : u.isAnonymous ? { uid: u.uid, email: 'anon_' + u.uid, nome: 'Este aparelho', foto: '', anonimo: true } : { uid: u.uid, email: (u.email || '').toLowerCase(), nome: u.displayName || u.email, foto: u.photoURL };
         cb(this.user);
       });
     }
@@ -56,6 +57,8 @@ export const DB = {
     const u = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Bittencourtt', foto: '' };
     LS.setItem('bb_demo_user', JSON.stringify(u)); this.user = u; this._authCb?.(u);
   },
+  // Entrar sem Gmail: só com o link/código que o dono gerou (o aparelho fica conectado)
+  async loginAparelho() { if (this.modo !== 'firebase') return this.login(); await fa.signInAnonymously(auth); },
   // Abre a página de login no Chrome/Edge do computador. Ela devolve o acesso por um papel temporário
   // (logins/{id} com id aleatório), o programa entra com ele e apaga o papel na hora.
   loginPeloNavegador() {

@@ -1014,3 +1014,7 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .lpn-st.neg { color: #ff7a7a; }
 .lpn-st .spin { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: lpnGira .8s linear infinite; flex: none; }
 @keyframes lpnGira { to { transform: rotate(360deg); } }
+/* botões de tela (atualizar, tela cheia, letra) pro notebook */
+.tela-bt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px 14px; }
+.tela-bt .btn { flex: 1 1 auto; justify-content: center; min-width: 54px; }
+.tela-z { min-width: 46px; text-align: center; font-weight: 700; color: var(--gold, #c9a35b); }

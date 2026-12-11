@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=68';
+import { DB, CONFIGURADO } from './db.js?v=70';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=68';
-import { qrSvg } from './qr.js?v=68';
+} from './core.js?v=70';
+import { qrSvg } from './qr.js?v=70';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -56,9 +56,13 @@ const unsubs = {};
 // O dono entra como administrador com senha; ao fechar o sistema (ou 10 min parado) volta pro atendente.
 // Celular do dono nunca é balcão: no celular o Hugo já entra como administrador. O balcão é o notebook.
 const ehCelular = () => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch { return false; } };
-const ehBalcao = () => S.acesso?.papel === 'dono' && !ehCelular() && (DB.modo === 'demo' || LS.getItem('bb_balcao') === '1');
+const ehBalcao = () => S.acesso?.papel === 'dono' && (S.acesso?.balcao === true || (!ehCelular() && (DB.modo === 'demo' || LS.getItem('bb_balcao') === '1')));
 // Chaves do aparelho de verdade (balcão, senha, avisos, marca...). O teste nunca apaga essas.
-const ehChaveReal = k => /^bb_(balcao|pin|av|avisados|cliente|convite|entrada|marca|demo_user)/.test(k);
+// Entrada da equipe sem Gmail (login anônimo). Liga quando o login "Anônimo" estiver ativo no Firebase.
+const SEM_GMAIL = false;
+const ehChaveReal = k => /^bb_(zoom|balcao|pin|av|avisados|cliente|convite|entrada|marca|demo_user)/.test(k);
+const zoomTela = () => { const z = parseFloat(LS.getItem('bb_zoom') || '1'); return z >= .7 && z <= 1.6 ? z : 1; };
+const aplicaZoom = () => { try { document.documentElement.style.zoom = zoomTela() === 1 ? '' : String(zoomTela()); } catch {} };
 const SS = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} } };
 const travado = () => ehBalcao() && SS.get('bb_admin') !== '1';
 const dono = () => S.acesso?.papel === 'dono' && !travado();
@@ -102,9 +106,9 @@ async function boot() {
   if (DB.modo === 'demo') { const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('bb_') && !ehChaveReal(k)) ks.push(k); } ks.forEach(k => LS.removeItem(k)); }
   try { await DB.init(); } catch (e) { console.error(e); return telaErro('Não foi possível iniciar o Firebase. Confira o arquivo firebase-config.js.'); }
   DB.onAuth(async u => {
-    if (!u) return telaLogin();
+    if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=68'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=70'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -142,12 +146,12 @@ const entradaCod = () => SS.get('bb_entrada');
 (() => { try { const c = new URLSearchParams(location.search).get('entrar'); if (c) { SS.set('bb_entrada', c.trim().toUpperCase()); history.replaceState(null, '', location.pathname + location.search.replace(/[?&]entrar=[^&]*/, '').replace(/^&/, '?')); } } catch {} })();
 const minRest = e => Math.max(0, Math.ceil((e.expiraMs - Date.now()) / 60e3));
 const blocoCodigo = () => `<details class="cod-in"><summary>${ICO.lock}Tenho um código de acesso</summary><div class="cod-row"><input id="codIn" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: K7M2QX"><button class="btn primary" data-act="usarCodigo">Entrar</button></div><small class="muted">O dono gera o código em Ajustes → Barbeiros e acessos.</small></details>`;
-ACT.usarCodigo = () => { const c = ($('#codIn')?.value || '').replace(/\s/g, '').toUpperCase(); if (c.length < 5) return toast('Digite o código que o dono mandou', 'erro'); SS.set('bb_entrada', c); if (DB.user) location.reload(); else ACT.login(); };
+ACT.usarCodigo = () => { const c = ($('#codIn')?.value || '').replace(/\s/g, '').toUpperCase(); if (c.length < 5) return toast('Digite o código que o dono mandou', 'erro'); SS.set('bb_entrada', c); if (DB.user) location.reload(); else if (SEM_GMAIL && DB.modo === 'firebase') DB.loginAparelho().catch(e => toast('Não deu pra entrar: ' + (e.code || e.message), 'erro')); else ACT.login(); };
 async function telaEntrada(ac) {
   const cod = entradaCod(), e = await DB.get('/entradas', cod).catch(() => null);
   if (ac) { // já faz parte de uma barbearia
     SS.set('bb_entrada', null);
-    if (e && ac.bid === e.bid && e.papel === 'atendente' && ac.papel === 'dono') { try { LS.setItem('bb_balcao', '1'); } catch {} setTimeout(() => toast('Este aparelho virou o balcão da barbearia', 'ok'), 1500); }
+    if (e && ac.bid === e.bid && ['atendente', 'balcao'].includes(e.papel) && ac.papel === 'dono') { try { LS.setItem('bb_balcao', '1'); } catch {} setTimeout(() => toast('Este aparelho virou o balcão da barbearia', 'ok'), 1500); }
     return false;
   }
   $('#boot').hidden = true; $('#app').hidden = true;
@@ -157,25 +161,30 @@ async function telaEntrada(ac) {
     SS.set('bb_entrada', null);
     l.innerHTML = `<div class="login-card left"><h2>${e?.usadoPor ? 'Esse código já foi usado' : e ? 'Esse código venceu' : 'Código não encontrado'}</h2>
       <p class="muted">${e ? 'O link vale só 15 minutos e uma vez. Peça pro dono gerar outro em Ajustes → Barbeiros e acessos.' : 'Confira as letras e tente de novo, ou peça um código novo pro dono.'}</p>
-      ${blocoCodigo()}<button class="btn ghost full" data-act="logout">Usar outro Gmail</button></div>`;
+      ${blocoCodigo()}${DB.user.anonimo ? '' : '<button class="btn ghost full" data-act="logout">Usar outro Gmail</button>'}</div>`;
     $('.cod-in')?.setAttribute('open', '');
     return true;
   }
-  const bal = e.papel === 'atendente';
+  const bal = ['atendente', 'balcao'].includes(e.papel), anon = DB.user.anonimo;
   l.innerHTML = `<div class="login-card">
     ${e.logo ? `<img class="login-logo" src="${esc(e.logo)}" alt="">` : `<div class="login-mark">${ICO.scissor}</div>`}
     <span class="tag-conv">${ICO.check}Convite da ${esc(e.barbearia || 'barbearia')}</span>
     <h2>${bal ? 'Balcão da barbearia' : `Oi, ${esc(prim(e.nome))}!`}</h2>
-    <p class="muted">${bal ? 'Este aparelho vai cuidar do balcão: fila, agenda, clientes e caixa.' : 'Você vai entrar como <b>barbeiro</b>: vê sua fila, sua agenda e quanto tem de comissão a receber.'}<br>Gmail: <b>${esc(DB.user.email)}</b></p>
+    <p class="muted">${bal ? 'Este aparelho vai cuidar do balcão: fila, agenda, clientes e caixa.' : 'Você vai entrar como <b>barbeiro</b>: vê sua fila, sua agenda e quanto tem de comissão a receber.'}<br>${anon ? 'Não precisa de Gmail nem senha: este aparelho fica conectado.' : `Gmail: <b>${esc(DB.user.email)}</b>`}${e.papel === 'balcao' ? '<br><b>Na próxima tela, o dono cria a senha do administrador deste notebook.</b>' : ''}</p>
     <button class="btn primary full" data-act="aceitarEntrada">${ICO.check}Entrar na ${esc(e.barbearia || 'barbearia')}</button>
-    <button class="btn ghost full" data-act="logout">Usar outro Gmail</button>
+    ${anon ? '' : '<button class="btn ghost full" data-act="logout">Usar outro Gmail</button>'}
     <small class="muted">Este convite vale por mais ${minRest(e)} min</small></div>`;
   S._entrada = { id: cod, ...e };
   return true;
 }
 ACT.aceitarEntrada = async el => {
   const e = S._entrada; if (!e) return; el.disabled = true;
-  const ac = { bid: e.bid, papel: e.papel, nome: e.papel === 'barbeiro' ? e.nome : (DB.user.nome || e.nome), entrada: e.id, ...(e.barbeiroId ? { barbeiroId: e.barbeiroId } : {}) };
+  const balc = e.papel === 'balcao';
+  // Notebook do balcão: fica como administrador travado (abre na tela do atendente; relatórios só com a senha do dono)
+  if (balc && !LS.getItem('bb_pin')) { toast('Crie a senha do administrador deste notebook', 'ok'); await ACT.trocarPin(); if (!LS.getItem('bb_pin')) { el.disabled = false; return toast('Sem a senha não dá pra ligar o balcão', 'erro'); } }
+  const ac = balc ? { bid: e.bid, papel: 'dono', balcao: true, nome: 'Notebook do balcão', entrada: e.id }
+    : { bid: e.bid, papel: e.papel, nome: e.papel === 'barbeiro' ? e.nome : (DB.user.anonimo ? e.nome : (DB.user.nome || e.nome)), entrada: e.id, ...(e.barbeiroId ? { barbeiroId: e.barbeiroId } : {}) };
+  if (balc) try { LS.setItem('bb_balcao', '1'); } catch {}
   try {
     await DB.batch([{ op: 'set', col: '/acessos', id: DB.user.email, data: ac }, { op: 'set', col: '/entradas', id: e.id, data: { usadoPor: DB.user.email, usadoEm: new Date().toISOString() }, merge: true }]);
     SS.set('bb_entrada', null); location.reload();
@@ -228,7 +237,7 @@ function avisoLoginNavegador() {
 window.addEventListener('login-navegador', e => { const t = e.detail; if (t === 'ok') return; const el = $('#lpnSt'); if (el) { el.innerHTML = esc(t); el.className = 'lpn-st' + (/Erro|Aviso|tempo/.test(t) ? ' neg' : ''); } else if (/Erro|Aviso|tempo/.test(t)) toast(t, 'erro'); });
 const HR_ZAP = ''; // WhatsApp da HR Smart (vem do link de acesso ou da mensalidade)
 ACT.login = async () => { try { if (await DB.login() === 'externo') return avisoLoginNavegador(); } catch (e) { console.error(e); toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
-ACT.logout = () => DB.logout();
+ACT.logout = async () => { if (DB.user?.anonimo && !await pergunta('Este aparelho entrou pelo link, sem Gmail. Se sair, só entra de novo com um link novo do dono. Sair mesmo?')) return; DB.logout(); };
 ACT.criarBar = async el => {
   const nome = $('#cNome').value.trim(); if (!nome) return toast('Informe o nome da barbearia', 'erro');
   if (!S._convite) return toast('Precisa do link de acesso da HR Smart', 'erro');
@@ -1747,7 +1756,7 @@ function blocoConta() {
     ${DB.modo !== 'demo' && dono() && S.bar?.passos?.oculto ? `<button class="set-i" data-act="passoMostrar">${ICO.check}<span><b>Primeiros passos</b><small>Mostrar de novo a lista pra deixar o sistema pronto</small></span>${ICO.r}</button>` : ''}
     ${'Notification' in window && Notification.permission === 'default' ? `<button class="set-i" data-act="notif">${ICO.bell}<span><b>Avisar novos agendamentos</b><small>Notificação quando um cliente marcar pelo link</small></span>${ICO.r}</button>` : ''}
     ${DB.modo === 'demo' ? `<button class="set-i" data-act="resetDemo">${ICO.trash}<span><b>Recomeçar o teste</b><small>Apaga o que você mexeu. Atualizar a página também recomeça, com os horários de agora</small></span></button>` : ''}
-    <button class="set-i" data-act="logout">${ICO.out}<span><b>Sair</b><small>${esc(DB.user.email)}${DB.modo === 'demo' ? ' · modo demonstração' : ''}</small></span></button>
+    <button class="set-i" data-act="logout">${ICO.out}<span><b>Sair</b><small>${DB.user.anonimo ? 'Aparelho conectado pelo link (sem Gmail)' : esc(DB.user.email)}${DB.modo === 'demo' ? ' · modo demonstração' : ''}</small></span></button>
   </div><p class="ver">HR Smart · Barbearia v1.0</p>`;
 }
 ACT.copiarLink = async () => { try { await navigator.clipboard.writeText(linkOnline()); toast('Link copiado', 'ok'); } catch { abrirLink('https://wa.me/?text=' + encodeURIComponent(linkOnline()), 'Copie o link', 'Mandar no WhatsApp', linkOnline()); } };
@@ -1827,12 +1836,12 @@ ACT.delServ = async el => { if (!await pergunta('Excluir este serviço? (Dica: d
 const CORES = ['#c9a35b', '#5b8dc9', '#c95b6e', '#5bc98a', '#9b6bd1', '#d18a4a', '#4ab8c9', '#c9c35b'];
 ACT.cfgBarb = () => {
   const lst = [...S.barbeiros].sort((a, b) => (a.ordem || 99) - (b.ordem || 99));
-  sheet(`${sh('Barbeiros e acessos', 'Cada barbeiro entra com o próprio Gmail e vê a agenda dele')}<div class="lst">${lst.map(b => { const ac = S.acessos.find(x => x.barbeiroId === b.id); return `<button class="lst-i ${b.ativo === false ? 'off' : ''}" data-act="editBarb" data-id="${b.id}"><i class="dot lg" style="--c:${b.cor}"></i><span><b>${esc(b.nome)}</b><small>${ac ? esc(ac.id) + (ac.papel === 'dono' ? ' · administrador' : '') : 'sem acesso ao app'}</small></span><b>${b.comissao || 0}%</b></button>`; }).join('')}</div>
+  sheet(`${sh('Barbeiros e acessos', SEM_GMAIL ? 'Cada um entra pelo link que você gera aqui, sem Gmail e sem senha' : 'Cada um entra pelo link que você gera aqui')}<div class="lst">${lst.map(b => { const ac = S.acessos.find(x => x.barbeiroId === b.id); return `<button class="lst-i ${b.ativo === false ? 'off' : ''}" data-act="editBarb" data-id="${b.id}"><i class="dot lg" style="--c:${b.cor}"></i><span><b>${esc(b.nome)}</b><small>${ac ? (/^anon_/.test(ac.id) ? 'entrou pelo link' : esc(ac.id)) + (ac.papel === 'dono' ? ' · administrador' : '') : 'sem acesso ao app'}</small></span><b>${b.comissao || 0}%</b></button>`; }).join('')}</div>
     <h3 class="sec">Atendentes</h3>
-    <div class="lst">${S.acessos.filter(x => x.papel === 'atendente').map(x => `<div class="lst-i"><span><b>${esc(x.nome || x.id)}</b><small>${esc(x.id)} · balcão, agenda, clientes e caixa</small></span><button class="ib red" data-act="delAtend" data-id="${esc(x.id)}" aria-label="Remover">${ICO.trash}</button></div>`).join('') || '<p class="muted pad">Nenhum atendente. Ele entra com o Gmail e cuida do balcão, sem ver relatórios e ajustes.</p>'}</div>
+    <div class="lst">${S.acessos.filter(x => x.papel === 'atendente' || x.balcao).map(x => `<div class="lst-i"><span><b>${esc(x.nome || x.id)}</b><small>${/^anon_/.test(x.id) ? (x.balcao ? 'aparelho do balcão · senha pros relatórios' : 'entrou pelo link') : esc(x.id)} · balcão, agenda, clientes e caixa</small></span><button class="ib red" data-act="delAtend" data-id="${esc(x.id)}" aria-label="Remover">${ICO.trash}</button></div>`).join('') || '<p class="muted pad">Nenhum atendente. Ele entra com o Gmail e cuida do balcão, sem ver relatórios e ajustes.</p>'}</div>
     <h3 class="sec">Link de acesso · vale 15 minutos</h3>
     <p class="muted pad">Gere e mande pro barbeiro. Ele abre no celular, entra com o Gmail dele e pronto: você não precisa digitar o Gmail de ninguém.</p>
-    <div class="ent-gera">${ativosB().filter(b => S.acessos.find(x => x.barbeiroId === b.id)?.id !== DB.user.email).map(b => `<button class="btn" data-act="gerarEntrada" data-p="barbeiro" data-b="${b.id}"><i class="dot" style="--c:${b.cor}"></i>${esc(curto(b.nome))}</button>`).join('')}<button class="btn" data-act="gerarEntrada" data-p="atendente">${ICO.store}Notebook do balcão</button></div>
+    <div class="ent-gera">${ativosB().filter(b => S.acessos.find(x => x.barbeiroId === b.id)?.id !== DB.user.email).map(b => `<button class="btn" data-act="gerarEntrada" data-p="barbeiro" data-b="${b.id}"><i class="dot" style="--c:${b.cor}"></i>${esc(curto(b.nome))}</button>`).join('')}<button class="btn" data-act="gerarEntrada" data-p="${SEM_GMAIL ? 'balcao' : 'atendente'}">${ICO.store}Notebook do balcão</button></div>
     <div class="sheet-foot"><button class="btn" data-act="novoAtend">${ICO.plus}Atendente</button><button class="btn primary" data-act="editBarb">${ICO.plus}Novo barbeiro</button></div>`);
 };
 const COD_LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1840,16 +1849,16 @@ const novoCodigo = () => { const r = crypto.getRandomValues(new Uint32Array(6));
 const linkEntrada = c => location.origin + location.pathname.replace(/index\.html$/, '') + '?entrar=' + c;
 ACT.gerarEntrada = async el => {
   const papel = el.dataset.p, bid = el.dataset.b, b = bid ? barb(bid) : null, cod = novoCodigo();
-  const e = { bid: DB.bid, papel, nome: b ? b.nome : (S.bar.atendente || 'Balcão'), barbearia: S.bar.nome, logo: /^https?:|^data:/.test(S.bar.logo || '') && (S.bar.logo || '').length < 300000 ? S.bar.logo : '', expiraMs: Date.now() + 15 * 60e3, criadoPor: DB.user.email, criadoEm: new Date().toISOString(), ...(bid ? { barbeiroId: bid } : {}) };
+  const e = { bid: DB.bid, papel, nome: b ? b.nome : 'Notebook do balcão', barbearia: S.bar.nome, logo: /^https?:|^data:/.test(S.bar.logo || '') && (S.bar.logo || '').length < 300000 ? S.bar.logo : '', expiraMs: Date.now() + 15 * 60e3, criadoPor: DB.user.email, criadoEm: new Date().toISOString(), ...(bid ? { barbeiroId: bid } : {}) };
   el.disabled = true;
   try { await DB.set('/entradas', cod, e, false); } catch (err) { console.error(err); el.disabled = false; return toast('Não deu pra gerar o link agora', 'erro'); }
-  const url = linkEntrada(cod), msg = b ? `Oi, ${prim(b.nome)}! Seu acesso ao sistema da ${S.bar.nome} 💈\n\nAbra no seu celular e entre com o seu Gmail (vale 15 minutos):\n${url}\n\nOu digite o código: ${cod}` : `Acesso do balcão da ${S.bar.nome}\n\nAbra no notebook (vale 15 minutos):\n${url}\n\nOu, no programa, toque em "Tenho um código de acesso" e digite: ${cod}`;
+  const url = linkEntrada(cod), msg = b ? `Oi, ${prim(b.nome)}! Seu acesso ao sistema da ${S.bar.nome} 💈\n\n${SEM_GMAIL ? 'Abra no seu celular (vale 15 minutos, não precisa de Gmail):' : 'Abra no seu celular e entre com o seu Gmail (vale 15 minutos):'}\n${url}\n\nOu digite o código: ${cod}` : `Acesso do balcão da ${S.bar.nome}\n\n${SEM_GMAIL ? 'Abra no notebook (vale 15 minutos, não precisa de Gmail):' : 'Abra no notebook (vale 15 minutos):'}\n${url}\n\nOu toque em "Tenho um código de acesso" e digite: ${cod}`;
   S._entMsg = msg; S._entUrl = url;
-  sheet(`${sh(b ? `Acesso do ${esc(prim(b.nome))}` : 'Acesso do notebook do balcão', b ? 'Ele abre no celular dele e entra com o Gmail dele' : 'Abra no notebook e entre com o Gmail da barbearia ou do atendente')}
+  sheet(`${sh(b ? `Acesso do ${esc(prim(b.nome))}` : 'Acesso do notebook do balcão', !SEM_GMAIL ? (b ? 'Ele abre no celular dele e entra com o Gmail dele' : 'Abra no notebook e entre com o Gmail') : b ? 'Ele abre no celular dele e já entra, sem Gmail' : 'Abra no notebook e ele já entra, sem Gmail')}
     <div class="ent">
       <div class="ent-qr">${qrSvg(url, { margem: 2 })}</div>
       <div class="ent-cod"><small>Código</small><b>${cod.slice(0, 3)} ${cod.slice(3)}</b><span id="entCont" class="ent-t" data-exp="${e.expiraMs}"></span></div>
-      <ol class="passos-inst">${b ? `<li>Mande o link no WhatsApp do ${esc(prim(b.nome))} (ou peça pra ele apontar a câmera do celular pro QR)</li><li>Ele toca em <b>Entrar com Google</b> com o Gmail dele</li><li>Pronto: ele vê a fila dele, a comissão e pode pedir pra sair. Depois é só instalar o app no celular dele</li>` : `<li>No notebook, abra o sistema (ou o programa da barbearia)</li><li>Toque em <b>Tenho um código de acesso</b> e digite o código</li><li>Entre com o Gmail. Se for o seu, o notebook vira o balcão e pede sua senha pra ver relatórios</li>`}</ol>
+      <ol class="passos-inst">${b ? `<li>Mande o link no WhatsApp do ${esc(prim(b.nome))} (ou peça pra ele apontar a câmera do celular pro QR)</li>${SEM_GMAIL ? '<li>Ele toca em <b>Entrar</b>. Não precisa de Gmail nem senha</li>' : '<li>Ele toca em <b>Entrar com Google</b> com o Gmail dele</li>'}<li>Pronto: ele vê a fila dele, a comissão e pode pedir pra sair. Depois é só instalar o app no celular dele</li>` : `<li>No notebook, abra o link no <b>Chrome</b> (ou toque em <b>Tenho um código de acesso</b> e digite o código)</li>${SEM_GMAIL ? '<li>Toque em <b>Entrar</b>. Não precisa de Gmail</li><li>Crie a senha do administrador: o notebook abre no balcão e só com ela mostra relatórios e lucros</li>' : '<li>Entre com o Gmail. Se for o do dono, o notebook vira o balcão e pede a senha pra ver relatórios</li>'}`}</ol>
     </div>
     <div class="sheet-foot"><button class="btn" data-act="copiarEntrada">${ICO.copy}Copiar link</button><a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">${ICO.wa}Mandar no WhatsApp</a></div>`);
   clearInterval(S._entTimer);
@@ -3413,7 +3422,9 @@ function marcaDaBarbearia() {
   } catch {}
 }
 const instalado = () => { if (window.desktop) return true; try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } };
-const blocoInstalar = () => window.desktop ? `<div class="set-i st">${ICO.check}<span><b>Programa para Windows</b><small>Versão ${esc(window.desktop.versao || '')} · F5 atualiza · F11 tela cheia · Ctrl + e Ctrl − zoom</small></span></div>` : instalado() ? '' : `<button class="set-i destaque" data-act="instalar">${ICO.down}<span><b>Instalar no computador</b><small>Vira um programa: ícone na área de trabalho e janela própria. Também serve pro celular</small></span>${ICO.r}</button>`;
+// Botões na tela (notebook antigo: F5/F11 fazem outra coisa sem a tecla Fn)
+const blocoTela = () => `<div class="tela-bt"><button class="btn" data-act="telaAtualizar">${ICO.refresh || '⟳'}Atualizar</button><button class="btn" data-act="telaCheia">⛶ Tela cheia</button><button class="btn" data-act="telaZoom" data-d="-1">A−</button><span class="tela-z">${Math.round(zoomTela() * 100)}%</span><button class="btn" data-act="telaZoom" data-d="1">A+</button></div>`;
+const blocoInstalar = () => window.desktop ? `<div class="set-i st">${ICO.check}<span><b>Programa para Windows</b><small>Versão ${esc(window.desktop.versao || '')} · use os botões abaixo pra atualizar, tela cheia e tamanho da letra</small></span></div>${blocoTela()}` : !ehCelular() ? blocoTela() + (instalado() ? '' : `<button class="set-i destaque" data-act="instalar">${ICO.down}<span><b>Instalar no computador</b><small>Vira um programa: ícone na área de trabalho</small></span></button>`) : instalado() ? '' : `<button class="set-i destaque" data-act="instalar">${ICO.down}<span><b>Instalar no computador</b><small>Vira um programa: ícone na área de trabalho e janela própria. Também serve pro celular</small></span>${ICO.r}</button>`;
 ACT.instalar = async () => {
   const e = window._installEvt;
   if (e && !/windows/i.test(navigator.userAgent)) { e.prompt(); const r = await e.userChoice.catch(() => ({})); window._installEvt = null; if (r.outcome === 'accepted') { toast('Instalado! O ícone fica na área de trabalho e no menu Iniciar', 'ok'); marcaPasso('instalar'); } render(); return; }
@@ -3492,6 +3503,10 @@ let _usoAdm = Date.now(); const marcaUso = () => { _usoAdm = Date.now(); };
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, marcaUso, { passive: true }));
 setInterval(() => { if (ehBalcao() && !travado() && Date.now() - _usoAdm > 10 * 60e3) ACT.sairAdmin(); }, 30e3);
 
+ACT.telaAtualizar = () => location.reload();
+ACT.telaCheia = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { toast('Não deu pra mudar a tela', 'erro'); } };
+ACT.telaZoom = el => { const z = Math.min(1.6, Math.max(.7, Math.round((zoomTela() + (+el.dataset.d) * .1) * 10) / 10)); LS.setItem('bb_zoom', String(z)); aplicaZoom(); render(); };
+aplicaZoom();
 ACT.cfgBalcao = () => {
   const on = LS.getItem('bb_balcao') === '1' || DB.modo === 'demo', tem = !!LS.getItem('bb_pin') || DB.modo === 'demo';
   sheet(`${sh('Notebook do balcão', 'Este aparelho sempre abre na tela do atendente. Pra configurações e lucros, entra com senha.')}
