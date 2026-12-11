@@ -1,6 +1,6 @@
 // HR Smart · Painel de clientes e cobranças
-import { DB } from '../../barbearia/js/db.js?v=35';
-import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=35';
+import { DB } from '../../barbearia/js/db.js?v=36';
+import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=36';
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 
@@ -380,7 +380,7 @@ function vApps() {
         ${l?.bloqueado && l.motivo ? `<p class="mut sm-t">Motivo mostrado pra eles: “${esc(l.motivo)}”</p>` : ''}</div>`; }).join('') || `<div class="vazio">${I.cut}<b>Nenhuma barbearia ainda</b><span>Gere um link de acesso e mande pro dono: ele entra com o Gmail e a barbearia nasce já ligada a você.</span></div>`}
   </section>
   <section class="card"><h3>${I.bell} Links de acesso</h3><p class="mut sm-t">Só entra barbearia nova com um link gerado aqui. Cada link vale pra uma barbearia e vence no prazo que você escolher.</p>
-    ${conv.map(c => { const s = stConv(c); return `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${c.usado ? `Entrou ${esc(c.usadoPor || '')} em ${dataCurta((c.usadoEm || '').slice(0, 10))}` : `Criado ${dataCurta((c.criadoEm || '').slice(0, 10))} · ${c.modelo ? `${(c.modelo.barbeiros || []).length} barbeiro(s), ${(c.modelo.servicos || []).length} serviços${c.modelo.logo ? ', com logo' : ''}` : 'sem configuração'}`}</small></span><i class="chip ${s.k}">${s.t}</i></div>
+    ${conv.map(c => { const s = stConv(c); return `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${c.usado ? `Entrou ${esc(c.usadoPor || '')} em ${dataCurta((c.usadoEm || '').slice(0, 10))}` : `${c.email ? esc(c.email) + ' · ' : ''}Criado ${dataCurta((c.criadoEm || '').slice(0, 10))} · ${c.modelo ? `${(c.modelo.barbeiros || []).length} barbeiro(s), ${(c.modelo.servicos || []).length} serviços${c.modelo.logo ? ', com logo' : ''}` : 'sem configuração'}`}</small></span><i class="chip ${s.k}">${s.t}</i></div>
       ${s.k === 'vence' ? `<div class="lc-b"><button class="btn sm" data-act="editarLink" data-id="${c.id}">${I.edit}Configurar</button><button class="btn sm" data-act="copiarLink" data-id="${c.id}">${I.copy}Copiar</button>${c.whatsapp ? `<button class="btn sm wa" data-act="enviarLink" data-id="${c.id}">${I.wa}Mandar</button>` : ''}<button class="btn sm ghost" data-act="cancelarLink" data-id="${c.id}">Cancelar</button></div>` : ''}</div>`; }).join('') || '<p class="mut">Nenhum link gerado ainda.</p>'}
   </section>
   ${outros.length ? `<section class="card"><h3>${I.gear} Outros aplicativos</h3>${outros.map(c => { const ab = S.cobs.filter(x => x.cliente === c.id && aberta(x)).sort((a, b) => a.venc.localeCompare(b.venc))[0];
@@ -400,8 +400,8 @@ function modeloBittencourtt() { return { ...modeloPadrao('Bittencourtt Barbersho
 let CF = null; // configuração em edição
 ACT.novoLink = el => {
   const cli = el?.dataset?.cli ? S.clientes.find(c => c.id === el.dataset.cli) : null, conv = el?.dataset?.conv ? (S.convites || []).find(c => c.id === el.dataset.conv) : null;
-  CF = conv ? { convId: conv.id, cliente: conv.cliente || '', empresa: conv.empresa, whatsapp: conv.whatsapp || '', cidade: conv.cidade || '', bid: conv.bid, dias: Math.max(1, diasEntre(hoje(), conv.validoAte || hoje()) || 7), m: JSON.parse(JSON.stringify(conv.modelo || modeloPadrao(conv.empresa))) }
-    : { cliente: cli?.id || '', empresa: cli?.empresa || '', whatsapp: cli?.whatsapp || '', cidade: cli?.cidade || 'Pilão Arcado - BA', bid: cli?.bid || slugB(cli?.empresa || ''), dias: 7, m: modeloPadrao(cli?.empresa) };
+  CF = conv ? { convId: conv.id, email: conv.email || '', cliente: conv.cliente || '', empresa: conv.empresa, whatsapp: conv.whatsapp || '', cidade: conv.cidade || '', bid: conv.bid, dias: Math.max(1, diasEntre(hoje(), conv.validoAte || hoje()) || 7), m: JSON.parse(JSON.stringify(conv.modelo || modeloPadrao(conv.empresa))) }
+    : { email: cli?.email || '', cliente: cli?.id || '', empresa: cli?.empresa || '', whatsapp: cli?.whatsapp || '', cidade: cli?.cidade || 'Pilão Arcado - BA', bid: cli?.bid || slugB(cli?.empresa || ''), dias: 7, m: modeloPadrao(cli?.empresa) };
   pintaConf();
 };
 ACT.editarLink = el => ACT.novoLink({ dataset: { conv: el.dataset.id } });
@@ -415,6 +415,7 @@ function pintaConf() {
       <h4>1 · Empresa</h4>
       <label><span>Cliente da cobrança</span><select data-in="cfCli"><option value="">Cliente novo (cadastro depois)</option>${S.clientes.filter(c => !c.bid || c.bid === CF.bid || !(S.bars || []).some(b => b.id === c.bid)).map(c => `<option value="${c.id}" ${CF.cliente === c.id ? 'selected' : ''}>${esc(c.empresa)}</option>`).join('')}</select></label>
       <div class="row2"><label><span>Nome da barbearia</span>${inp('m.nome', m.nome, 'Ex.: Barbearia do Zé')}</label><label><span>Logo</span><div class="cf-up"><label class="btn sm">${I.plus}${m.logo ? 'Trocar' : 'Escolher'} imagem<input type="file" accept="image/*" data-in="cfLogo" hidden></label>${m.logo ? '<button class="btn sm ghost" data-act="cfSemLogo">Tirar</button>' : ''}</div></label></div>
+      <label><span>Gmail do dono (só esse Gmail consegue usar o link)</span>${inp('email', CF.email, 'dono@gmail.com', 'email')}</label>
       <div class="row3"><label><span>WhatsApp da barbearia</span>${inp('whatsapp', telBonito(CF.whatsapp), '(74) 9 9999-9999', 'tel')}</label><label><span>Cidade</span>${inp('cidade', CF.cidade, 'Pilão Arcado - BA')}</label><label><span>Instagram</span>${inp('m.instagram', m.instagram, 'sem o @')}</label></div>
       <label><span>Endereço (aparece na página de agendamento)</span>${inp('m.endereco', m.endereco, 'Rua, número, bairro')}</label>
 
@@ -447,6 +448,7 @@ IN.cf = el => {
   if (k === 'm.fidmeta') { CF.m.fidelidade = +v ? { ativo: true, meta: +v } : { ativo: false, meta: 10 }; return; }
   if (k === 'bid') { v = slugB(v); CF._bidMexeu = true; }
   if (k === 'whatsapp') v = telLimpo(v);
+  if (k === 'email') v = v.trim().toLowerCase();
   setCF(k, v);
   if (k === 'm.nome') { CF.empresa = v; if (!CF._bidMexeu && !CF.convId) { CF.bid = slugB(v); const b = $('[data-k=bid]'); if (b) b.value = CF.bid; } const p = $('.cf-prev b'); if (p) p.textContent = v || 'Nome da barbearia'; }
 };
@@ -480,12 +482,13 @@ ACT.criarLink = async el => {
   const bid = slugB(CF.bid || m.nome); if (!bid) return toast('Informe o código do sistema', 'erro');
   if ((S.bars || []).some(b => b.id === bid)) return toast('Já existe um sistema com esse código. Troque o código.', 'erro');
   if ((S.convites || []).some(c => c.bid === bid && c.id !== CF.convId && stConv(c).k === 'vence')) return toast('Já tem um link aguardando com esse código', 'erro');
+  if (CF.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(CF.email)) return toast('Gmail do dono inválido', 'erro');
   if (el) el.disabled = true;
   const id = CF.convId || Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
-  const d = { sistema: 'barbearia', empresa: m.nome, whatsapp: CF.whatsapp || '', cidade: (CF.cidade || '').trim(), bid, cliente: CF.cliente || '', contato: S.cfg.whatsapp || '', validoAte: addDays(hoje(), Math.max(1, +CF.dias || 7)), usado: false, modelo: m, ...(CF.convId ? { editadoEm: new Date().toISOString() } : { criadoEm: new Date().toISOString() }) };
+  const d = { sistema: 'barbearia', empresa: m.nome, email: CF.email || '', whatsapp: CF.whatsapp || '', cidade: (CF.cidade || '').trim(), bid, cliente: CF.cliente || '', contato: S.cfg.whatsapp || '', validoAte: addDays(hoje(), Math.max(1, +CF.dias || 7)), usado: false, modelo: m, ...(CF.convId ? { editadoEm: new Date().toISOString() } : { criadoEm: new Date().toISOString() }) };
   try {
     await DB.set('/convites', id, d, !!CF.convId);
-    if (CF.cliente) await DB.set('/hrsm_clientes', CF.cliente, { bid }, true);
+    if (CF.cliente) await DB.set('/hrsm_clientes', CF.cliente, { bid, ...(CF.email ? { email: CF.email } : {}) }, true);
     if (CF.convId) { fechar(); toast('Configuração salva', 'ok'); } else linkPronto(id, d);
   } catch (e) { toast('Erro: ' + (e.code || e.message), 'erro'); if (el) el.disabled = false; }
 };
@@ -496,7 +499,7 @@ function linkPronto(id, d) {
     <ol class="passos"><li>Mande o link pro dono da barbearia</li><li>Ele abre e entra com o Gmail dele</li><li>Toca em <b>Criar minha barbearia</b>: o sistema já abre com a logo, a equipe, os cortes e os horários que você configurou. Aparece aqui em Apps</li></ol>
     <div class="sh-foot col">${d.whatsapp ? `<button class="btn wa" data-act="enviarLink" data-id="${id}">${I.wa}Mandar no WhatsApp</button>` : ''}<button class="btn ghost" data-act="ir" data-v="apps">Ok</button></div>`);
 }
-const msgLink = c => `Oi! 👋 Aqui é o Hangel, da *HR Smart*.\n\nSeu acesso ao sistema da *${c.empresa}* está pronto 💈\n\n1. Abra este link: ${linkConvite(c.id)}\n2. Entre com o seu Gmail\n3. Toque em *Criar minha barbearia*\n\nO link vale até ${dataCurta(c.validoAte)} e é só pra você. Qualquer dúvida, me chama!`;
+const msgLink = c => `Oi! 👋 Aqui é o Hangel, da *HR Smart*.\n\nSeu acesso ao sistema da *${c.empresa}* está pronto 💈\n\n1. Abra este link: ${linkConvite(c.id)}\n2. Entre com o Gmail ${c.email ? '*' + c.email + '*' : 'que vai ser o administrador'}\n3. Toque em *Criar minha barbearia*\n\nO link vale até ${dataCurta(c.validoAte)} e é só pra você. Qualquer dúvida, me chama!`;
 ACT.copiarLink = async el => { try { await navigator.clipboard.writeText(linkConvite(el.dataset.id)); toast('Link copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 ACT.enviarLink = el => { const c = { id: el.dataset.id, ...(S.convites || []).find(x => x.id === el.dataset.id) }; open(waLink(c.whatsapp, msgLink(c)), '_blank'); };
 ACT.cancelarLink = async el => { if (!confirm('Cancelar este link? Quem tiver ele não consegue mais criar a barbearia.')) return; await DB.set('/convites', el.dataset.id, { cancelado: true }, true); toast('Link cancelado'); };

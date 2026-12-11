@@ -82,6 +82,7 @@ service cloud.firestore {
       allow update: if hrAdmin() || (logado() && resource.data.usado == false && resource.data.get('cancelado', false) == false
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usado', 'usadoPor', 'usadoEm', 'bid'])
         && request.resource.data.usado == true && request.resource.data.usadoPor == meuEmail()
+        && (resource.data.get('email', '') == '' || resource.data.email == meuEmail())
         && request.resource.data.bid == resource.data.bid
         && existsAfter(/databases/$(database)/documents/barbearias/$(request.resource.data.bid)));
     }

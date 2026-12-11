@@ -1,9 +1,9 @@
-import { DB, CONFIGURADO } from './db.js?v=35';
+import { DB, CONFIGURADO } from './db.js?v=36';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=35';
+} from './core.js?v=36';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -81,7 +81,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=35'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=36'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
     iniciarApp();
@@ -115,13 +115,14 @@ async function telaCriar() {
   const l = $('#login'); l.hidden = false;
   let cv = null;
   if (CONVITE) cv = DB.modo === 'demo' ? { empresa: 'Minha Barbearia', usado: false } : await DB.get('/convites', CONVITE).catch(() => null);
-  const valido = cv && !cv.usado && !cv.cancelado && (!cv.validoAte || cv.validoAte >= hoje());
+  const outroGmail = cv && cv.email && cv.email !== DB.user.email;
+  const valido = cv && !cv.usado && !cv.cancelado && (!cv.validoAte || cv.validoAte >= hoje()) && !outroGmail;
   if (!valido) {
     l.innerHTML = `<div class="login-card left">
       <h2>Olá, ${esc((DB.user.nome || '').split(' ')[0])}!</h2>
       <p class="muted">O Gmail <b>${esc(DB.user.email)}</b> ainda não faz parte de nenhuma barbearia.</p>
-      <div class="aviso-acesso"><b>${cv?.usado ? 'Este link de acesso já foi usado' : cv ? 'Este link de acesso venceu ou foi cancelado' : 'Pra criar uma barbearia nova, precisa do link de acesso'}</b>
-      <span>Se você é barbeiro ou atendente, peça pro dono te cadastrar com esse Gmail em Ajustes → Barbeiros e acessos. Se é dono e quer o sistema, fale com a HR Smart.</span></div>
+      <div class="aviso-acesso"><b>${outroGmail ? `Este link é do Gmail ${esc(cv.email)}` : cv?.usado ? 'Este link de acesso já foi usado' : cv ? 'Este link de acesso venceu ou foi cancelado' : 'Pra criar uma barbearia nova, precisa do link de acesso'}</b>
+      <span>${outroGmail ? 'Toque em “Usar outro Gmail” e entre com o Gmail certo. ' : ''}Se você é barbeiro ou atendente, peça pro dono te cadastrar com esse Gmail em Ajustes → Barbeiros e acessos. Se é dono e quer o sistema, fale com a HR Smart.</span></div>
       ${cv?.contato || HR_ZAP ? `<a class="btn primary full" target="_blank" rel="noopener" href="${waLink(cv?.contato || HR_ZAP, 'Oi! Quero o sistema da barbearia da HR Smart.')}">${ICO.wa}Falar com a HR Smart</a>` : ''}
       <button class="btn ghost full" data-act="logout">Usar outro Gmail</button>
     </div>`;
@@ -2555,7 +2556,7 @@ function telaSuspensa() {
 }
 ACT.verLic = async () => {
   const l = S.lic; if (!l) return;
-  let qr = ''; if (l.pix) { try { const { qrSvg } = await import('../../painel/js/qr.js?v=35'); qr = qrSvg(l.pix); } catch {} }
+  let qr = ''; if (l.pix) { try { const { qrSvg } = await import('../../painel/js/qr.js?v=36'); qr = qrSvg(l.pix); } catch {} }
   const [y, m] = (l.mes || hoje().slice(0, 7)).split('-').map(Number);
   sheet(`${sh('Mensalidade do sistema', `HR Smart · ${MES_LONGO[m - 1]} de ${y}`)}
     <div class="lic-f">
