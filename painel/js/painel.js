@@ -610,6 +610,7 @@ ACT.implantar = el => { pegaRegras();
   sheet(`${shTop('Implantação · ' + esc(b.nome || b.id), 'Mande a planilha pronta: entra no sistema deles com um toque, sem precisar passar arquivo')}
     <div class="form">
       <label><span>O que é</span><select id="ipTipo">${Object.entries(TIPOS_IMPL).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+      <label class="chk" style="display:flex;gap:8px;align-items:flex-start;font-size:14px"><input type="checkbox" id="ipSubst" checked style="margin-top:3px"><span><b>Substituir o histórico já importado</b><br><small class="mut">Tira o que veio das planilhas antes e coloca de novo, certinho. O que foi lançado no sistema fica.</small></span></label>
       <label><span>Arquivos</span><input type="file" id="ipArq" accept=".csv,.txt,.xlsx,.xls" multiple></label>
       <p class="mut sm-t" id="ipInfo">Pode escolher <b>as planilhas do caixa direto</b> (as .xlsx de cada dia, todas de uma vez: segure o dedo numa e marque as outras) ou um arquivo .csv pronto.</p>
       ${implDe(b.id).length ? `<div class="mut sm-t">${implDe(b.id).map(x => `<div>${esc(TIPOS_IMPL[x.tipo] || x.tipo)} · ${esc(x.nome || '')} · <b>${x.status === 'importado' ? 'já entrou' : 'esperando eles abrirem'}</b></div>`).join('')}</div>` : ''}
@@ -626,7 +627,7 @@ ACT.enviarImpl = async el => {
     const planilhas = fs.filter(f => /\.xlsx?$/i.test(f.name)); let txt, nomeArq = fs[0].name;
     if (planilhas.length) {
       if (tipo !== 'historico') { el.disabled = false; return toast('Planilhas .xlsx do caixa vão em "Histórico do caixa"', 'erro'); }
-      const { planilhasParaHistorico } = await import('./caixa-planilhas.js?v=1');
+      const { planilhasParaHistorico } = await import('./caixa-planilhas.js?v=2');
       const { csv, resumo: r } = await planilhasParaHistorico(planilhas);
       if (!r.atendimentos && !r.vendas) { el.disabled = false; $('#ipInfo').textContent = 'Não achei cortes nessas planilhas.'; return; }
       txt = csv; nomeArq = `${planilhas.length} planilhas do caixa (${r.de.split('-').reverse().join('/')} a ${r.ate.split('-').reverse().join('/')})`;
@@ -634,7 +635,7 @@ ACT.enviarImpl = async el => {
     } else txt = (await Promise.all(fs.map(f => f.text()))).join('\n');
     const TAM = 600000, partes = Math.ceil(txt.length / TAM), id = novoId();
     for (let i = 0; i < partes; i++) await DB.set(`/implantacoes/${id}/partes`, String(i), { d: txt.slice(i * TAM, (i + 1) * TAM) }, false);
-    await DB.set('/implantacoes', id, { bid, tipo, nome: nomeArq, tamanho: txt.length, partes, status: 'pendente', criadoEm: new Date().toISOString(), por: DB.user?.email || '' }, false);
+    await DB.set('/implantacoes', id, { bid, tipo, substituir: tipo === 'historico' && !!$('#ipSubst')?.checked, nome: nomeArq, tamanho: txt.length, partes, status: 'pendente', criadoEm: new Date().toISOString(), por: DB.user?.email || '' }, false);
     fechar(); toast('Mandado. Quando o dono ou o balcão abrir o sistema, aparece "Importar agora"', 'ok');
   } catch (e) {
     console.error(e); el.disabled = false;

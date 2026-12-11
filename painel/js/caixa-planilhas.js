@@ -1,6 +1,6 @@
 // Converte as planilhas diárias do caixa da barbearia (uma .xlsx por dia, como as da Bittencourtt)
 // no "histórico do caixa" que o sistema da barbearia importa (tipo;data;hora;barbeiro;cliente;valor;forma;descricao).
-// A data vem do nome do arquivo (ex.: 10-12-26.xlsx ou 01-04.xlsx) e o ano da data do arquivo.
+// A data vem do nome do arquivo (ex.: 10-12-26.xlsx ou 01-04.xlsx); o ano, do nome ou da data do arquivo (veja datasDosArquivos).
 // Formatos aceitos:
 //  - novo: uma aba por barbeiro (horário, cliente, valor, pagamento) + aba "geral dia" (vendas e saídas)
 //  - antigo: aba única "Plan1" (Cassio na coluna B, Hugo na E, vendas na H)
@@ -20,24 +20,45 @@ async function xlsxLib() {
   return window.XLSX;
 }
 
-function dataDoArquivo(nome, modificado) {
-  const ns = (nome.replace(/\.[^.]+$/, '').match(/\d+/g) || []).map(Number);
-  const t = new Date(modificado || Date.now());
-  if (ns.length < 2) return iso(t);
-  const [d, m] = ns, temAno = ns.length > 2;
-  let y = m <= t.getMonth() + 1 ? t.getFullYear() : t.getFullYear() - 1;
-  let dd = new Date(y, m - 1, d);
-  if (dd.getMonth() !== m - 1) dd = t;
-  if (temAno && Math.abs((t - dd) / 864e5) > 40) dd = t; // nome reaproveitado de outro dia: vale a data do arquivo
-  return iso(dd);
+// Datas de todos os arquivos de uma vez. No celular, a "data do arquivo" costuma ser a hora em que a pasta foi
+// copiada/descompactada (todas iguais): aí o ano sai pelo nome. Quem tem ano no nome (15-10-26) usa esse ano;
+// sem ano: data no futuro → ano anterior; e a partir de quando começaram os nomes com ano (o mesmo dia já existia
+// no ano anterior), o arquivo sem ano é do ano anterior.
+function datasDosArquivos(files) {
+  const hojeD = new Date(); hojeD.setHours(23, 59, 59, 0);
+  const info = files.map(f => {
+    const ns = (f.name.replace(/\.[^.]+$/, '').match(/\d+/g) || []).map(Number);
+    return { f, d: ns[0], m: ns[1], y: ns.length > 2 ? (ns[2] < 100 ? 2000 + ns[2] : ns[2]) : null, t: new Date(f.lastModified || Date.now()) };
+  });
+  // a data do arquivo vale? (no computador sim; no celular quase todas caem no mesmo dia)
+  const dias = {}; info.forEach(x => { const k = iso(x.t); dias[k] = (dias[k] || 0) + 1; });
+  const confiavel = info.length < 8 || Math.max(...Object.values(dias)) / info.length < 0.3;
+  const valida = (y, m, d) => { const dd = new Date(y, m - 1, d); return dd.getMonth() === m - 1 ? dd : null; };
+  // começo dos nomes com ano: a primeira data com ano que tem outras 4 com ano em até 30 dias depois
+  const comAno = info.filter(x => x.y && x.m).map(x => valida(x.y, x.m, x.d)).filter(Boolean).sort((a, b) => a - b);
+  const inicioAno = comAno.find((a, i) => comAno.slice(i + 1).filter(b => (b - a) / 864e5 <= 30).length >= 4) || null;
+  return info.map(x => {
+    if (!x.m || !x.d) return iso(x.t);
+    if (x.y) { const dd = valida(x.y, x.m, x.d); return iso(dd && (!confiavel || Math.abs((x.t - dd) / 864e5) <= 40) ? dd : x.t); }
+    const ref = confiavel ? x.t : hojeD;
+    let y = x.m <= ref.getMonth() + 1 ? ref.getFullYear() : ref.getFullYear() - 1;
+    let dd = valida(y, x.m, x.d); if (!dd) return iso(x.t);
+    if (!confiavel) {
+      if (dd > hojeD) dd = valida(y - 1, x.m, x.d) || dd;
+      else if (inicioAno && dd >= inicioAno) dd = valida(y - 1, x.m, x.d) || dd;
+    }
+    return iso(dd);
+  });
 }
+
 const horaDe = v => { if (typeof v === 'number' && v >= 0 && v < 1.01) { const m = Math.round(v * 1440) % 1440; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; } const s = String(v ?? '').match(/^(\d{1,2}):(\d{2})/); return s ? `${pad(+s[1])}:${s[2]}` : ''; };
 
 // files: lista de File (.xlsx). Devolve { csv, resumo }
 export async function planilhasParaHistorico(files) {
   const XLSX = await xlsxLib(), linhas = [], porDia = {};
-  for (const f of files) {
-    const data = dataDoArquivo(f.name, f.lastModified); porDia[data] = (porDia[data] || 0) + 1;
+  const dArq = datasDosArquivos(files);
+  for (const [fi, f] of files.entries()) {
+    const data = dArq[fi]; porDia[data] = (porDia[data] || 0) + 1;
     const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
     const rows = nome => XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, raw: true, defval: null });
     if (wb.SheetNames.length === 1 && /^plan1$/i.test(wb.SheetNames[0])) { // formato antigo

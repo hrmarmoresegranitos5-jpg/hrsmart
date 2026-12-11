@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=96';
+import { DB, CONFIGURADO } from './db.js?v=97';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=96';
-import { qrSvg } from './qr.js?v=96';
+} from './core.js?v=97';
+import { qrSvg } from './qr.js?v=97';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=96'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=97'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -1904,6 +1904,7 @@ function vMais() {
     ${it('cfgProd', ICO.box, 'Perfumes, bebidas e produtos', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`)}
     ${it('enviarHR', ICO.up || ICO.down, 'Enviar arquivos pra HR Smart', 'Planilhas, fotos e documentos que a HR Smart precisa pra configurar o sistema')}
     ${it('importar', ICO.down, 'Importar planilhas', 'Clientes, produtos, serviços e o histórico do caixa')}
+    ${it('tirarPlanilhas', ICO.trash, 'Tirar o histórico das planilhas', 'Apaga só o que veio das planilhas do caixa. O que foi lançado no sistema fica')}
     ${it('cfgFid', ICO.gift, 'Cartão fidelidade', S.bar.fidelidade?.ativo ? `${S.bar.fidelidade.meta} ${fidUnid(S.bar.fidelidade.meta)} = ${premioNome()}` : 'Desligado')}
     ${it('cfgAvisos', ICO.bell, 'Avisos no celular', 'Cliente novo pra você apita no celular, mesmo com o app fechado')}
     ${ehCelular() ? '' : it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
@@ -3622,10 +3623,47 @@ function pintaHist() {
   $('#imInfo').innerHTML = `<b>${H.linhas.length}</b> lançamentos prontos pra entrar`;
   $('#imBt').disabled = !H.linhas.length;
 }
+// Desfaz a importação do histórico: apaga só o que veio das planilhas (importado: true) e tira dos clientes as visitas que vieram delas
+async function tirarHistoricoPlanilhas(info) {
+  const diz = t => { if (info) info.textContent = t; };
+  diz('Procurando o que veio das planilhas…');
+  const cols = ['agendamentos', 'vendas', 'despesas', 'retiradas'], ops = [], meses = new Set();
+  let nAg = 0;
+  for (const col of cols) {
+    const docs = await DB.query(col, { campo: 'importado', eq: true });
+    for (const d of docs) { ops.push({ op: 'del', col, id: d.id }); if (d.data) meses.add(String(d.data).slice(0, 7)); if (col === 'agendamentos') nAg++; }
+  }
+  let nCli = 0, nCliDel = 0;
+  for (const c of S.clientes) {
+    const hd = c.histDias; if (!hd || !Object.keys(hd).length) continue;
+    const [v, g] = Object.values(hd).reduce((t, [a, b]) => [t[0] + a, t[1] + b], [0, 0]);
+    const vis = Math.max(0, (c.visitas || 0) - v), gasto = Math.max(0, Math.round(((c.totalGasto || 0) - g) * 100) / 100);
+    if ((String(c.id).startsWith('hist_c_') || c.origem === 'planilha') && vis <= 0) { ops.push({ op: 'del', col: 'clientes', id: c.id }); nCliDel++; continue; }
+    const { id, histDias, ...resto } = c; const novo = { ...resto, visitas: vis, totalGasto: gasto };
+    if (hd[novo.ultimaVisita]) delete novo.ultimaVisita;
+    ops.push({ op: 'set', col: 'clientes', id, data: novo, merge: false }); nCli++;
+  }
+  for (const m of meses) if (S.folha.some(x => x.id === 'r_' + m)) ops.push({ op: 'del', col: 'folha', id: 'r_' + m });
+  for (let i = 0; i < ops.length; i += 400) { diz(`Tirando… ${Math.min(100, Math.round(i / ops.length * 100))}%`); await DB.batch(ops.slice(i, i + 400)); }
+  return { nAg, nCli, nCliDel, total: ops.length };
+}
+ACT.tirarPlanilhas = async () => {
+  if (!dono()) return toast('Só o dono pode fazer isso', 'erro');
+  if (!await pergunta('Tirar do sistema tudo o que veio das planilhas do caixa (cortes, vendas, saídas, pagamentos antigos e as visitas dos clientes)? O que foi lançado no próprio sistema continua. Depois dá pra importar as planilhas de novo.', 'Tirar', 'Voltar')) return;
+  sheet(`${sh('Tirando o histórico das planilhas', 'Não feche o sistema')}<p class="muted" id="tpInfo">Começando…</p>`);
+  try {
+    const r = await tirarHistoricoPlanilhas($('#tpInfo'));
+    fecharSheet(); toast(r.total ? `Pronto: saíram ${r.nAg} cortes das planilhas e ${r.nCliDel} clientes que só existiam nelas` : 'Não tinha nada das planilhas no sistema', 'ok');
+  } catch (e) { console.error(e); fecharSheet(); toast('Não deu pra tirar: ' + (e.code || e.message), 'erro'); }
+};
 async function importarHistorico(el) {
   const H = IM.hist; if (!H?.linhas.length) return;
   if (!dono() && !IM.hr) return toast('Só o dono importa o histórico', 'erro');
   el.disabled = true; const info = $('#imInfo');
+  if (IM.hr?.substituir) { // a HR Smart mandou de novo: primeiro sai o que veio das planilhas antes
+    try { await tirarHistoricoPlanilhas(info); } catch (e) { console.error(e); el.disabled = false; return toast('Não deu pra tirar o histórico antigo: ' + (e.code || e.message), 'erro'); }
+    for (let i = 0; i < 40 && S.clientes.some(c => c.histDias && Object.keys(c.histDias).length); i++) await new Promise(ok => setTimeout(ok, 250)); // espera a lista de clientes atualizar
+  }
   const datas = H.linhas.map(x => x.data).sort(), de = datas[0], ate = datas[datas.length - 1];
   info.textContent = 'Conferindo o que já está no sistema…';
   let ja;
