@@ -1,10 +1,11 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signOut, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocFromServer, getDocs, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limit, startAfter, where, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocFromServer, getDocs, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limit, startAfter, where, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 import { toast, confirmDialog, setBusy, setInline, icon } from './ui.js';
 import { initCodigos, onLogin as codLogin, onLogout as codLogout, renderFormCodes, setFormCodes, getFormCodes, confereRepetidos, abrirImpressao } from './codigos.js?v=1';
 import { initAtualizar } from './atualizar.js?v=1';
+import { initImportar } from './importar.js?v=1';
 import { initCatalog, loadCatalog, allCategories, getCategory, setCategory, setColors, getColorsString, commitPendingColor, learnColors, onCategoriesChanged, colorHex, norm } from './catalog.js';
 
 let pendingNew = null, hasPending = false;   // produto novo em envio (mesmo id em toda tentativa) / há gravações ainda não confirmadas
@@ -938,7 +939,7 @@ onAuthStateChanged(auth, async user => {
   }
   if (ok) {
     showSettings(true);
-    try { await loadSettings(); unsubs = [watchProducts(), watchOrders()]; codLogin(); showDraftBanner(); loadNiver().catch(e => console.error(e)); }
+    try { await loadSettings(); unsubs = [watchProducts(), watchOrders()]; codLogin(); setTimeout(() => initImportar({ db, fs: { getDoc, doc, collection, setDoc, writeBatch }, products: () => productsCache }).catch(e => console.warn('importar', e)), 2500); showDraftBanner(); loadNiver().catch(e => console.error(e)); }
     catch (e) { console.error(e); toast('Não foi possível carregar os dados.', { type: 'error' }); }
   } else {
     showSettings(false);

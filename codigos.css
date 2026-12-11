@@ -71,3 +71,15 @@
 .up-go{height:42px;padding:0 16px;border:0;border-radius:12px;background:#b99a62;color:#151515;font-family:inherit;font-weight:800;font-size:.92rem;cursor:pointer;white-space:nowrap}
 .up-x{width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:#cfc6b6;font-size:1.4rem;cursor:pointer}
 @media (max-width:480px){.up-btn span{display:none}.up-btn{padding:0 11px}}
+
+/* importar do SMB */
+.imp-card{margin:6px 0 18px;padding:16px;border-radius:18px;background:#151515;color:#fff;box-shadow:0 14px 34px #15151530}
+.imp-h{display:flex;gap:12px;align-items:center;color:#b99a62}.imp-h b{display:block;color:#fff;font-size:1.05rem}.imp-h small{color:#cfc6b6}
+.imp-cats{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.imp-cats span{padding:5px 10px;border-radius:999px;background:#2a2a2a;font-size:.82rem}.imp-cats b{color:#b99a62}
+.imp-card .hint{color:#cfc6b6}
+.imp-lista summary{cursor:pointer;color:#b99a62;font-weight:700;margin:4px 0}
+.imp-lista>div{max-height:300px;overflow:auto;margin-top:8px;border-radius:12px;background:#fff;color:#151515}
+.imp-lista>div>div{display:grid;grid-template-columns:120px minmax(0,1fr) 130px 90px 40px;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid #eee;font-size:.85rem}
+.imp-lista code{font-size:.78rem;color:#7a6270}.imp-lista span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.imp-lista small{color:#7a6270}.imp-lista em{font-style:normal;text-align:right}
+.imp-acts{display:flex;align-items:center;gap:12px;margin-top:12px}.imp-acts .primary{background:#b99a62;color:#151515;border:0}.imp-acts .linkbtn{color:#cfc6b6}
+@media (max-width:620px){.imp-lista>div>div{grid-template-columns:minmax(0,1fr) 80px 36px}.imp-lista code,.imp-lista small{display:none}}

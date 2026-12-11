@@ -1,5 +1,5 @@
 const CACHE = "bc-painel-v6";
-const SHELL = ["./", "./index.html", "./config.js", "./style.css", "./painel.js", "./ui.js", "./catalog.js", "./codigos.js", "./atualizar.js", "./codigos.css", "./ui.css", "./tablet.css", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./icon.svg"];
+const SHELL = ["./", "./index.html", "./config.js", "./style.css", "./painel.js", "./ui.js", "./catalog.js", "./codigos.js", "./atualizar.js", "./importar.js", "./codigos.css", "./ui.css", "./tablet.css", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./icon.svg"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
