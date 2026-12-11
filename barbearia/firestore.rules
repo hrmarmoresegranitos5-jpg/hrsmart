@@ -52,7 +52,10 @@ service cloud.firestore {
         && request.resource.data.convite is string
         && get(/databases/$(database)/documents/convites/$(request.resource.data.convite)).data.usado == false
         && get(/databases/$(database)/documents/convites/$(request.resource.data.convite)).data.get('cancelado', false) == false
-        && getAfter(/databases/$(database)/documents/convites/$(request.resource.data.convite)).data.bid == bid;
+        && getAfter(/databases/$(database)/documents/convites/$(request.resource.data.convite)).data.bid == bid
+        // convite de mercadinho não cria barbearia, e o código não pode já ser de um mercadinho
+        && get(/databases/$(database)/documents/convites/$(request.resource.data.convite)).data.get('tipo', 'barbearia') == 'barbearia'
+        && !exists(/databases/$(database)/documents/mercadinhos/$(bid));
       allow update: if dono(bid);
 
       match /{sub}/{id} { allow read: if hrAdmin(); } // suporte da HR Smart: só leitura
