@@ -1,6 +1,6 @@
 // Dados de exemplo do modo demonstração (só roda quando o Firebase ainda não foi configurado)
-import { DB } from './db.js?v=44';
-import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=44';
+import { DB } from './db.js?v=45';
+import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=45';
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -134,7 +134,10 @@ export async function seedDemo() {
   clientes.forEach(({ id, ...c }) => ops.push({ op: 'set', col: 'clientes', id, data: c }));
   ops.push({ op: 'set', col: '/acessos', id: 'breno@exemplo.com', data: { bid, papel: 'atendente', nome: 'Breno Borges' } }); // atendente (Gmail de exemplo)
   // Pausa de exemplo: almoço do Cassio logo mais
-  { const i0 = Math.ceil((agora + 40) / 30) * 30, x = { data: H, barbeiroId: 'b2', ini: toHM(i0), fim: toHM(i0 + 60), motivo: 'Almoço' };
+  { let i0 = Math.ceil((agora + 40) / 30) * 30; // só sai depois dos clientes já marcados
+    const ocup = ags.filter(a => a.data === H && a.barbeiroId === 'b2' && ['confirmado', 'pendente', 'atendendo'].includes(a.status)).map(a => [toMin(a.hora), toMin(a.hora) + (a.duracao || 30)]);
+    for (let t = 0; t < 40; t++) { const c = ocup.find(([x, y]) => x < i0 + 60 && y > i0); if (!c) break; i0 = Math.ceil(c[1] / 5) * 5; }
+    const x = { data: H, barbeiroId: 'b2', ini: toHM(i0), fim: toHM(i0 + 60), motivo: 'Almoço' };
     if (i0 + 60 < toMin(horarioDoDia(bar, H).fim)) ops.push({ op: 'set', col: 'ausencias', id: 'aus0', data: { ...x, slots: [] } }); }
   // Balcão: quem chegou sem marcar e quem já está na barbearia
   const ag0 = ags.filter(a => a.data === H && a.status === 'confirmado').sort((x, y) => x.hora.localeCompare(y.hora))[0];

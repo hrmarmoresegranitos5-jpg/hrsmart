@@ -941,3 +941,5 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .pg-dia { margin: 12px 0 4px; } .pg-dia input { max-width: 120px; }
 .meu .dre { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); } .meu .dre:first-of-type { border-top: 0; } .meu .dre small { color: var(--muted, #8a8f98); } .meu .dre.tot { font-weight: 700; } .meu .card .meu-sai, .meu .card .meu-pede { margin-top: 10px; }
 .formas .gav b { color: var(--gold2); }
+.pa-av { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; color: var(--gold2); line-height: 1.45; } .pa-av svg { width: 18px; height: 18px; flex: none; margin-top: 2px; } .pa-av b { color: var(--tx, #fff); }
+.previsao .pa-av { display: block; } .pa-av svg { display: inline-block; vertical-align: -3px; margin-right: 6px; } .previsao .pa-av b { display: inline; font-size: inherit; }

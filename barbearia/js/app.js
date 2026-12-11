@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=44';
+import { DB, CONFIGURADO } from './db.js?v=45';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=44';
-import { qrSvg } from './qr.js?v=44';
+} from './core.js?v=45';
+import { qrSvg } from './qr.js?v=45';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -100,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=44'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=45'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -2337,10 +2337,37 @@ ACT.novaAus = el => {
     <div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarAus">${ICO.check}${AU.ped ? `Mandar pedido ${esc(proDono())}` : 'Salvar pausa'}</button></div>`);
   pintaAus();
 };
+// O barbeiro só sai depois de atender quem já está marcado: a pausa vai pro primeiro espaço livre do tamanho pedido
+function ocupadoBarb(bid, H, semId) {
+  const L = S.ags.filter(a => a.data === H && a.barbeiroId === bid && ['confirmado', 'pendente', 'atendendo'].includes(a.status)).map(a => {
+    const i = a.status === 'atendendo' && a.inicioReal ? minDeISO(a.inicioReal) : toMin(a.hora); return { i, f: Math.max(i + (a.duracao || 30), a.status === 'atendendo' ? agoraMin() + 5 : 0), quem: a.clienteNome, hora: a.hora };
+  });
+  S.ausencias.filter(x => x.barbeiroId === bid && x.data === H && !x.cancelada && x.id !== semId && (!x.pedido || x.status === 'aprovado')).forEach(x => L.push({ i: toMin(x.ini), f: toMin(x.fim), quem: null }));
+  return L;
+}
+function encaixarPausa(bid, H, ini, dur, semId) {
+  const L = ocupadoBarb(bid, H, semId), antes = [];
+  let i = ini;
+  for (let t = 0; t < 60; t++) { const c = L.find(x => x.i < i + dur && x.f > i); if (!c) break; if (c.quem) antes.push(c); i = Math.ceil(c.f / 5) * 5; }
+  return { ini: i, fim: i + dur, antes, mudou: i !== ini };
+}
 function pintaAus() {
   $('#auM').innerHTML = ['Almoço', 'Saiu rápido', 'Compromisso', 'Folga no resto do dia'].map(m => `<button class="chip ${AU.motivo === m ? 'on' : ''}" data-act="auMot" data-m="${m}">${m}</button>`).join('');
-  const i = toMin(AU.ini), f = toMin(AU.fim);
-  const afet = S.ags.filter(a => a.data === hoje() && a.barbeiroId === AU.b && ['confirmado', 'pendente'].includes(a.status) && toMin(a.hora) < f && toMin(a.hora) + (a.duracao || 30) > i);
+  const fimDia = toMin(horarioDoDia(S.bar, hoje()).fim);
+  if (toMin(AU.fim) > toMin(AU.ini)) {
+    const folga = AU.motivo === 'Folga no resto do dia';
+    let e;
+    if (folga) { // folga: só depois do último cliente marcado do dia
+      const cl = ocupadoBarb(AU.b, hoje()).filter(c => c.quem && c.f > toMin(AU.ini)), ult = cl.reduce((m, c) => Math.max(m, c.f), toMin(AU.ini));
+      e = { ini: Math.ceil(ult / 5) * 5, fim: fimDia, antes: cl, mudou: ult > toMin(AU.ini) };
+    } else e = encaixarPausa(AU.b, hoje(), toMin(AU.ini), toMin(AU.fim) - toMin(AU.ini));
+    if (e.mudou) AU.antes = e.antes; else if (AU._aj !== AU.ini) AU.antes = [];
+    if (e.mudou) { AU._aj = toHM(e.ini); AU.ini = toHM(e.ini); AU.fim = folga ? toHM(fimDia) : toHM(Math.min(e.fim, fimDia)); $('#auI').value = AU.ini; $('#auF').value = AU.fim; }
+  }
+  const i = toMin(AU.ini), f = toMin(AU.fim), afet = [];
+  if (i >= fimDia) { $('#auPrev').innerHTML = `<small>Não dá hoje</small><b class="neg">A agenda está cheia até fechar</b><span>${esc(prim(barb(AU.b).nome))} só sai depois de atender: ${(AU.antes || []).map(c => `${esc(c.quem)} ${c.hora}`).join(', ')}.</span>`; return; }
+  const aviso = (AU.antes || []).length ? `<span class="pa-av">${ICO.clock}Tem cliente marcado antes: ${AU.antes.map(c => `<b>${esc(prim(c.quem))} ${c.hora}</b>`).join(', ')}. ${esc(prim(barb(AU.b).nome))} só sai depois de atender, então a saída ficou pras <b>${AU.ini}</b>. Quem marcar depois fica pra quando ele voltar.</span>` : '';
+  if (aviso) { $('#auPrev').innerHTML = `<small>Fica fora ${f - i} min</small><b>${AU.ini} até ${AU.fim}</b>${aviso}`; return; }
   $('#auPrev').innerHTML = f <= i ? '<small>Atenção</small><b class="neg">A volta tem que ser depois da saída</b>'
     : `<small>Fica fora ${f - i} min</small><b>${AU.ini} até ${AU.fim}</b><span>${afet.length ? `<i class="neg">${afet.length} agendado${afet.length > 1 ? 's' : ''} nesse horário: ${afet.map(a => `${esc(a.clienteNome)} ${a.hora}`).join(', ')}</i>. O balcão vai avisar pra passar pro outro barbeiro ou remarcar.` : 'Nenhum agendado nesse horário.'}</span>`;
 }
@@ -2349,6 +2376,8 @@ ACT.auDur = el => { const m = +el.dataset.m, fimDia = toMin(horarioDoDia(S.bar, 
 IN.auHora = () => { AU.ini = $('#auI').value || AU.ini; AU.fim = $('#auF').value || AU.fim; pintaAus(); };
 ACT.salvarAus = async el => {
   if (toMin(AU.fim) <= toMin(AU.ini)) return toast('A volta tem que ser depois da saída', 'erro');
+  { const e = AU.motivo === 'Folga no resto do dia' ? { mudou: ocupadoBarb(AU.b, hoje()).some(c => c.quem && c.f > toMin(AU.ini)) } : encaixarPausa(AU.b, hoje(), toMin(AU.ini), toMin(AU.fim) - toMin(AU.ini)); if (e.mudou) { pintaAus(); return toast('Entrou cliente nesse horário: a saída foi ajustada. Confira e salve de novo.', 'erro'); } }
+  if (toMin(AU.ini) >= toMin(horarioDoDia(S.bar, hoje()).fim)) return toast('Hoje não tem horário livre pra sair', 'erro');
   el.disabled = true;
   const id = novoId(), H = hoje(), x = { data: H, barbeiroId: AU.b, ini: AU.ini, fim: AU.fim, motivo: AU.motivo, por: DB.user.email, criadoEm: agoraISO() };
   if (AU.ped) {
@@ -2399,10 +2428,13 @@ function avisarPedidos(antes, arr) {
   }
 }
 ACT.liberarPed = async el => {
-  const x = S.ausencias.find(a => a.id === el.dataset.id); if (!x) return; el.disabled = true;
+  const x0 = S.ausencias.find(a => a.id === el.dataset.id); if (!x0) return; el.disabled = true;
+  const e = encaixarPausa(x0.barbeiroId, x0.data, toMin(x0.ini), toMin(x0.fim) - toMin(x0.ini), x0.id);
+  const x = e.mudou ? { ...x0, ini: toHM(e.ini), fim: toHM(e.fim) } : x0;
+  if (e.mudou) toast(`Entrou cliente antes: a saída de ${prim(barb(x.barbeiroId).nome)} ficou ${x.ini}–${x.fim}`, 'ok');
   const H = x.data, ocupadas = new Set(); S.ags.filter(a => a.data === H && a.barbeiroId === x.barbeiroId && OCUPA.includes(a.status)).forEach(a => celulas(S.bar, a.hora, a.duracao).forEach(c => ocupadas.add(c)));
   const slots = celulasAus(x).filter(c => !ocupadas.has(c));
-  const ops = [{ op: 'set', col: 'ausencias', id: x.id, data: { status: 'aprovado', aprovadoPor: DB.user.email, aprovadoEm: agoraISO(), slots: slots.map(c => slotId(x.barbeiroId, H, c)) }, merge: true }];
+  const ops = [{ op: 'set', col: 'ausencias', id: x.id, data: { ini: x.ini, fim: x.fim, status: 'aprovado', aprovadoPor: DB.user.email, aprovadoEm: agoraISO(), slots: slots.map(c => slotId(x.barbeiroId, H, c)) }, merge: true }];
   slots.forEach(c => ops.push({ op: 'set', col: 'slots', id: slotId(x.barbeiroId, H, c), data: { data: H, hora: c, barbeiroId: x.barbeiroId, agId: 'pausa-' + x.id } }));
   await DB.batch(ops); toast(`${prim(barb(x.barbeiroId).nome)} liberado ${x.ini}–${x.fim}`, 'ok');
   if (DB.modo === 'firebase') avApi('/avisar', { para: x.barbeiroId, tag: 'ped-' + x.id, url: './?ir=meu', titulo: '✅ Pode sair', texto: `${prim(DB.user.nome || donoNome())} liberou: ${x.motivo.toLowerCase()} das ${x.ini} às ${x.fim}` }).catch(() => {});
