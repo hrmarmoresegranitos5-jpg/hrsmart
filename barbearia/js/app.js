@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=76';
+import { DB, CONFIGURADO } from './db.js?v=77';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=76';
-import { qrSvg } from './qr.js?v=76';
+} from './core.js?v=77';
+import { qrSvg } from './qr.js?v=77';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -108,7 +108,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=76'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=77'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -1931,7 +1931,7 @@ ACT.editServ = el => {
   sheet(`${sh(s ? 'Editar serviço' : 'Novo serviço')}<div class="frm">
     <label class="fld"><span>Nome</span><input id="sNome" value="${esc(s?.nome || '')}" placeholder="Ex.: Corte degradê"></label>
     <div class="fld2"><label class="fld"><span>Preço (R$)</span><input id="sPreco" inputmode="decimal" value="${s ? String(s.preco).replace('.', ',') : ''}"></label>
-    <label class="fld"><span>Duração</span><select id="sDur">${[15, 20, 30, 40, 45, 60, 75, 90, 120, 150, 180].map(n => `<option value="${n}" ${(s?.duracao || 30) === n ? 'selected' : ''}>${n} min</option>`).join('')}</select></label></div>
+    <label class="fld"><span>Duração</span><select id="sDur">${[...new Set([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90, 120, 150, 180, +(s?.duracao || 30)])].sort((x, y) => x - y).map(n => `<option value="${n}" ${(s?.duracao || 30) === n ? 'selected' : ''}>${n} min</option>`).join('')}</select></label></div>
     <label class="fld"><span>Ordem na lista</span><input type="number" id="sOrd" value="${s?.ordem || S.servicos.length + 1}"></label>
     <label class="sw"><input type="checkbox" id="sAt" ${s?.ativo === false ? '' : 'checked'}><i></i>Ativo (aparece na agenda e no link)</label>
   </div><div class="sheet-foot">${s ? `<button class="btn ghost red" data-act="delServ" data-id="${s.id}">${ICO.trash}</button>` : '<span></span>'}<button class="btn primary" data-act="salvarServ" data-id="${s?.id || ''}">${ICO.check}Salvar</button></div>`);
