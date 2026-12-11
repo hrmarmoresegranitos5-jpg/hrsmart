@@ -1082,3 +1082,10 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .desc-p { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: -4px 0 12px; padding: 9px 12px; border-radius: 12px; background: rgba(201, 164, 92, .08); border: 1px solid rgba(201, 164, 92, .25); font-size: 13.5px; }
 .desc-p span { display: inline; }
 .desc-p svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
+/* aviso de atualização nova (atualiza sem sair do sistema) */
+.upd { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 9000; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 14px; background: #1d2024; border: 1px solid rgba(201, 164, 92, .45); box-shadow: 0 12px 34px rgba(0, 0, 0, .5); max-width: calc(100vw - 24px); animation: updIn .3s ease; }
+.upd span { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.upd span svg { width: 18px; height: 18px; color: var(--gold, #c9a45c); }
+.upd .ib svg { width: 16px; height: 16px; }
+@keyframes updIn { from { opacity: 0; transform: translate(-50%, 12px); } }
+@media (max-width: 899px) { .upd { bottom: calc(76px + env(safe-area-inset-bottom)); } .upd span b { font-size: 13px; } }

@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=86';
+import { DB, CONFIGURADO } from './db.js?v=87';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=86';
-import { qrSvg } from './qr.js?v=86';
+} from './core.js?v=87';
+import { qrSvg } from './qr.js?v=87';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -101,14 +101,17 @@ const largo = () => window.innerWidth >= 900;
 
 // ======================================================= BOOT
 async function boot() {
-  SS.set('bb_admin', null); // toda vez que o sistema abre (ou atualiza), começa na tela do atendente
+  // toda vez que o sistema abre, começa na tela do atendente (menos quando foi o botão "Atualizar": volta onde estava)
+  const voltaUpd = (() => { try { return JSON.parse(sessionStorage.getItem('bb_upd') || 'null'); } catch { return null; } })();
+  try { sessionStorage.removeItem('bb_upd'); } catch {}
+  if (!voltaUpd || Date.now() - voltaUpd.em > 60e3) SS.set('bb_admin', null); else S._voltaUpd = voltaUpd;
   // Demonstração: a cada vez que abre/atualiza a página, os dados de exemplo são refeitos com o horário de agora
   if (DB.modo === 'demo') { const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('bb_') && !ehChaveReal(k)) ks.push(k); } ks.forEach(k => LS.removeItem(k)); }
   try { await DB.init(); } catch (e) { console.error(e); return telaErro('Não foi possível iniciar o Firebase. Confira o arquivo firebase-config.js.'); }
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=86'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=87'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -292,6 +295,7 @@ ACT.criarBar = async el => {
 function iniciarApp() {
   $('#boot').hidden = true; $('#login').hidden = true; $('#app').hidden = false;
   S.view = ehBarbeiro() ? 'meu' : atendente() || largo() ? 'balcao' : 'agenda';
+  if (S._voltaUpd?.view && S._voltaUpd.view !== 'zapTeste') { S.view = S._voltaUpd.view; S._voltaUpd = null; }
   { const ir = new URLSearchParams(location.search).get('ir'); if (['balcao', 'agenda', 'caixa', 'clientes', 'zap', ...(ehBarbeiro() ? ['meu'] : [])].includes(ir)) S.view = ir; }
   unsubs.bar = DB.listenBar(b => { if (!b) return; S.bar = b; pronto('bar'); });
   carregarLicenca(); setInterval(carregarLicenca, 30 * 60e3);
@@ -1959,6 +1963,7 @@ function blocoLink() {
 function blocoConta() {
   return `<div class="set">
     ${blocoInstalar()}
+    <button class="set-i" data-act="atualizarSistema">${ICO.down}<span><b>Atualizar o sistema</b><small>Versão ${esc(VER_ATUAL || '')} · procura melhoria nova e atualiza sem sair</small></span>${ICO.r}</button>
     ${DB.modo !== 'demo' && dono() && S.bar?.passos?.oculto ? `<button class="set-i" data-act="passoMostrar">${ICO.check}<span><b>Primeiros passos</b><small>Mostrar de novo a lista pra deixar o sistema pronto</small></span>${ICO.r}</button>` : ''}
     ${'Notification' in window && Notification.permission === 'default' ? `<button class="set-i" data-act="notif">${ICO.bell}<span><b>Avisar novos agendamentos</b><small>Notificação quando um cliente marcar pelo link</small></span>${ICO.r}</button>` : ''}
     ${DB.modo === 'demo' ? `<button class="set-i" data-act="resetDemo">${ICO.trash}<span><b>Recomeçar o teste</b><small>Apaga o que você mexeu. Atualizar a página também recomeça, com os horários de agora</small></span></button>` : ''}
@@ -3999,18 +4004,40 @@ ACT.trocarPin = async () => {
 
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window._installEvt = e; if (S.view === 'mais') render(); });
 try { if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
-// Atualização automática: ao abrir ou voltar pro app, se saiu versão nova, recarrega sozinho
+// Atualização: confere a cada 2 minutos (e ao voltar pro app) se saiu versão nova.
+// Aparece o botão "Atualizar agora": atualiza na hora, sem sair do sistema (continua logado e na mesma tela).
+// Se ninguém estiver mexendo (tela parada sem nada aberto), atualiza sozinho.
 const VER_ATUAL = (import.meta.url.match(/[?&]v=(\d+)/) || [])[1];
-let _verChecado = 0;
-async function checaVersao() {
-  if (!VER_ATUAL || Date.now() - _verChecado < 60e3 || location.protocol === 'file:') return; _verChecado = Date.now();
+let _verChecado = 0, _verNova = null, _mexeu = Date.now();
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { _mexeu = Date.now(); }, { passive: true }));
+async function checaVersao(forcar) {
+  if (!VER_ATUAL || location.protocol === 'file:' || (!forcar && Date.now() - _verChecado < 60e3)) return; _verChecado = Date.now();
   try {
     const t = await (await fetch('index.html?nc=' + Date.now(), { cache: 'no-store' })).text();
     const v = (t.match(/app\.js\?v=(\d+)/) || [])[1];
-    if (v && v !== VER_ATUAL && !document.querySelector('.sheet input:focus, .sheet textarea:focus')) { try { (await navigator.serviceWorker?.getRegistration())?.update(); } catch {} location.reload(); }
+    if (v && +v > +VER_ATUAL) {
+      _verNova = v; mostraAtualizacao();
+      const parado = Date.now() - _mexeu > 5 * 60e3 && !sheetAberto() && !document.querySelector('input:focus, textarea:focus');
+      if (parado || document.visibilityState !== 'visible') atualizarAgora();
+    }
   } catch {}
 }
+function mostraAtualizacao() {
+  if (document.getElementById('upd')) return;
+  document.body.insertAdjacentHTML('beforeend', `<div id="upd" class="upd" role="status"><span>${ICO.down}<b>Saiu uma atualização do sistema</b></span><button class="btn primary sm" id="updBt">Atualizar agora</button><button class="ib" id="updX" aria-label="Depois">${ICO.x}</button></div>`);
+  document.getElementById('updBt').onclick = atualizarAgora;
+  document.getElementById('updX').onclick = () => { document.getElementById('upd')?.remove(); setTimeout(() => _verNova && mostraAtualizacao(), 10 * 60e3); };
+}
+async function atualizarAgora() {
+  const b = document.getElementById('updBt'); if (b) { b.disabled = true; b.textContent = 'Atualizando…'; }
+  try { sessionStorage.setItem('bb_upd', JSON.stringify({ em: Date.now(), view: S.view })); } catch {}
+  try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch {}
+  try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('barbearia-')).map(k => caches.delete(k))); } catch {}
+  location.reload();
+}
+ACT.atualizarSistema = () => checaVersao(true).then(() => { if (!_verNova) toast('O sistema já está na versão mais nova', 'ok'); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checaVersao(); });
 setTimeout(checaVersao, 4000);
+setInterval(() => checaVersao(), 2 * 60e3);
 
 boot();
