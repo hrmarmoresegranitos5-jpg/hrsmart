@@ -922,3 +922,16 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .meu-l > span { flex: 1; display: grid; min-width: 0; } .meu-l small { color: var(--muted, #8a8f98); } .meu-h { font-variant-numeric: tabular-nums; min-width: 48px; color: var(--gold2); }
 .meu-sai { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: var(--bg2); } .meu-sai > span { flex: 1; display: grid; } .meu-sai small { color: var(--muted, #8a8f98); } .meu-sai svg { width: 22px; height: 22px; color: var(--gold); }
 .meu-sai.ok svg { color: var(--green); } .meu-pede { justify-content: center; } .meu-ger { margin: 8px 0 0; font-size: 13px; } .meu-neg { margin: 0 0 8px; }
+/* divisão do dinheiro: pró-labore e custos */
+.div-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .div-h h3 { margin: 0; }
+.div-av { display: grid; gap: 10px; background: var(--gold-bg); border: 1px solid rgba(201, 163, 91, .35); border-radius: 12px; padding: 12px 14px; margin: 12px 0; line-height: 1.5; } .div-av .btn { justify-self: start; }
+.div-bar { display: flex; height: 14px; border-radius: 8px; overflow: hidden; margin: 14px 0 10px; background: var(--bg2); gap: 2px; } .div-bar i { display: block; height: 100%; }
+.d-eq { background: #5b8dc9; } .d-fx { background: #d08a4e; } .d-vr { background: #b46ad0; } .d-pl { background: var(--gold); } .d-sb { background: var(--green); } .div-bar i.neg { background: var(--red, #e06464); }
+.div-l .dre span { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .div-l .dre small { color: var(--muted, #8a8f98); font-weight: 400; }
+.dq { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; } .div-l .dre:first-child .dq { background: transparent; border: 1.5px solid var(--line2); }
+.div-st { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; margin: 12px 0 4px; line-height: 1.45; } .div-st svg { width: 20px; height: 20px; flex: none; }
+.div-st.ok { background: rgba(79, 191, 131, .12); color: var(--green); } .div-st.neg { background: rgba(224, 100, 100, .12); color: #e89a9a; } .div-st b { color: var(--tx, #fff); }
+.fx-i { align-items: center; } .fx-i .btn { margin-left: 10px; } .fx-ok svg { width: 16px; height: 16px; color: var(--green); } .fx-ab { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--line2); display: inline-block; }
+.div-pro { margin-top: 12px; justify-content: center; }
+.pl-fx { display: grid; gap: 8px; } .pl-r { display: grid; grid-template-columns: 1fr 100px 64px 38px; gap: 6px; align-items: center; }
+.fx-i > span { flex: 1; }

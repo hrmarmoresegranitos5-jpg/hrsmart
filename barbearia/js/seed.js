@@ -1,6 +1,6 @@
 // Dados de exemplo do modo demonstração (só roda quando o Firebase ainda não foi configurado)
-import { DB } from './db.js?v=39';
-import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=39';
+import { DB } from './db.js?v=40';
+import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=40';
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -144,6 +144,7 @@ export async function seedDemo() {
   });
   produtos.forEach(({ id, ...p }) => ops.push({ op: 'set', col: 'produtos', id, data: p }));
   // Como cada um recebe (só o dono vê)
+  ops.push({ op: 'set', col: 'folha', id: 'plano', data: { tipo: 'plano', prolabore: 2500, diaPro: 5, fixos: [{ id: 'f1', nome: 'Aluguel', valor: 600, dia: 5 }, { id: 'f2', nome: 'Energia', valor: 230, dia: 10 }, { id: 'f3', nome: 'Água', valor: 60, dia: 15 }, { id: 'f4', nome: 'Internet', valor: 100, dia: 8 }] } });
   ops.push({ op: 'set', col: 'folha', id: 'b_b2', data: { tipo: 'barbeiro', nome: 'Cassio Bittencourtt', modo: 'pct', pct: 50, fixo: 0 } });
   ops.push({ op: 'set', col: 'folha', id: 'a_breno-exemplo-com', data: { tipo: 'atendente', nome: 'Breno Borges', mail: 'breno@exemplo.com', modo: 'fixo', fixo: 1500, pct: 0, pctProd: 5 } });
   // Conversas do WhatsApp (caixa de entrada)
@@ -170,6 +171,7 @@ export async function seedDemo() {
   const mes = H.slice(0, 8);
   [['Aluguel', 'Aluguel', 600, '05'], ['Energia', 'Energia', 230, '10'], ['Produtos (lâminas, talco)', 'Produtos', 140, '03'], ['Internet', 'Internet', 100, '08']]
     .forEach(([desc, cat, valor, dia], i) => { ops.push({ op: 'set', col: 'despesas', id: 'd' + i, data: { data: mes + dia, desc, categoria: cat, valor } }); ops.push({ op: 'set', col: 'despesas', id: 'da' + i, data: { data: iniMesAnt.slice(0, 8) + dia, desc, categoria: cat, valor: cat === 'Energia' ? 214 : cat === 'Produtos' ? 165 : valor } }); });
+  ops.push({ op: 'set', col: 'despesas', id: 'pro-ant', data: { data: iniMesAnt.slice(0, 8) + '05', desc: 'Pró-labore Hugo', categoria: 'Pró-labore', valor: 2500 } });
 
 
   // Meses anteriores já fechados (resumos), pra Finanças mostrar 6 meses e o ano com histórico
