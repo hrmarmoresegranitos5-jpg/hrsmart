@@ -509,6 +509,17 @@ const textoDemo = k => k === 'site' ? `Conheça os sistemas da HR Smart e teste 
   : `Olá! Este é o ${DEMOS[k].nome.toLowerCase()} da HR Smart. Pode testar à vontade, com dados de exemplo: ${urlDemo(k)}${k === 'barbearia' ? `\n\nLink de agendamento do cliente: ${urlDemo(k, DEMOS.barbearia.extra[0][1])}` : ''}`;
 ACT.copiarDemo = async el => { try { await navigator.clipboard.writeText(textoDemo(el.dataset.k)); toast('Link de teste copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 ACT.mandarDemo = el => window.open('https://wa.me/?text=' + encodeURIComponent(textoDemo(el.dataset.k)), '_blank');
+// Regras do Firestore (ficam em barbearia/firestore.rules): copia e abre o console pra publicar, até pelo celular
+let _regras = '';
+const pegaRegras = () => fetch('../barbearia/firestore.rules?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { if (t.includes('rules_version')) _regras = t; return _regras; }).catch(() => '');
+ACT.copiarRegras = async () => {
+  const url = 'https://console.firebase.google.com/project/hr-smart-barbearia/firestore/databases/-default-/rules';
+  const t = _regras || await pegaRegras();
+  if (!t) { toast('Não consegui pegar as regras. Tente de novo', 'erro'); return; }
+  try { await navigator.clipboard.writeText(t); toast('Regras copiadas. Cole no Firebase e toque em Publicar', 'ok'); }
+  catch { prompt('Copie tudo daqui (segure o dedo → Selecionar tudo → Copiar):', t); }
+  window.open(url, '_blank');
+};
 function vApps() {
   carregarStats();
   const bars = [...(S.bars || [])].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')), conv = [...(S.convites || [])].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
@@ -594,7 +605,7 @@ const exeDe = bid => 'https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releas
 // ---- IMPLANTAÇÃO: a HR Smart manda a planilha pronta (histórico do caixa, clientes, produtos, serviços)
 // e ela entra sozinha no sistema da barbearia quando o dono (ou o balcão) abrir: aparece "Importar agora".
 const TIPOS_IMPL = { historico: 'Histórico do caixa (atendimentos, vendas, saídas e clientes)', clientes: 'Clientes', produtos: 'Produtos', servicos: 'Serviços e preços' };
-ACT.implantar = el => {
+ACT.implantar = el => { pegaRegras();
   const b = (S.bars || []).find(x => x.id === el.dataset.b) || { id: el.dataset.b, nome: el.dataset.b };
   sheet(`${shTop('Implantação · ' + esc(b.nome || b.id), 'Mande a planilha pronta: entra no sistema deles com um toque, sem precisar passar arquivo')}
     <div class="form">
@@ -625,7 +636,11 @@ ACT.enviarImpl = async el => {
     for (let i = 0; i < partes; i++) await DB.set(`/implantacoes/${id}/partes`, String(i), { d: txt.slice(i * TAM, (i + 1) * TAM) }, false);
     await DB.set('/implantacoes', id, { bid, tipo, nome: nomeArq, tamanho: txt.length, partes, status: 'pendente', criadoEm: new Date().toISOString(), por: DB.user?.email || '' }, false);
     fechar(); toast('Mandado. Quando o dono ou o balcão abrir o sistema, aparece "Importar agora"', 'ok');
-  } catch (e) { console.error(e); el.disabled = false; $('#ipInfo').textContent = 'Erro: ' + (e.code || e.message) + ' (publicou as regras novas do Firebase?)'; }
+  } catch (e) {
+    console.error(e); el.disabled = false;
+    if (/permission/i.test(e.code || e.message || '')) { pegaRegras(); $('#ipInfo').innerHTML = `<b>Falta publicar as regras novas do Firebase.</b> Toque no botão abaixo: ele copia as regras e abre o Firebase. Lá, apague tudo, cole e toque em <b>Publicar</b>. Depois volte aqui e toque em Mandar de novo.<br><button class="btn sm pri" style="margin-top:8px" data-act="copiarRegras">${I.copy}Copiar regras e abrir o Firebase</button>`; }
+    else $('#ipInfo').textContent = 'Erro: ' + (e.code || e.message);
+  }
 };
 ACT.copiarExe = async el => { try { await navigator.clipboard.writeText(exeDe(el.dataset.b)); toast(EXES[el.dataset.b] ? 'Link do programa com a marca deles copiado' : 'Link do programa (geral, abre com a logo deles) copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 const quandoUso = iso => { const d = diasEntre(iso.slice(0, 10), hoje()); return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
