@@ -1,6 +1,6 @@
 // Dados de exemplo do modo demonstração (só roda quando o Firebase ainda não foi configurado)
-import { DB } from './db.js?v=43';
-import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=43';
+import { DB } from './db.js?v=44';
+import { hoje, addDays, horarioDoDia, celulas, slotId, toMin, toHM, novoId, parseYmd, HORARIO_PADRAO, diasEntre, pad } from './core.js?v=44';
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -70,7 +70,7 @@ export async function seedDemo() {
     if (!h.aberto) continue;
     for (const b of barbeiros) {
       const ocup = new Set();
-      const n = k > 0 ? 2 + Math.floor(R() * 3) : k === 0 ? 5 + Math.floor(R() * 3) : 5 + Math.floor(R() * 6);
+      const n = k > 0 ? 2 + Math.floor(R() * 3) : k === 0 ? 7 + Math.floor(R() * 3) : 5 + Math.floor(R() * 6);
       for (let j = 0; j < n; j++) {
         const sid = pick(pesos), s = servicos.find(x => x.id === sid);
         const extra = R() < .12 ? servicos[4] : null;
@@ -79,7 +79,9 @@ export async function seedDemo() {
         const ini = toMin(h.ini), fim = toMin(h.fim), cand = [];
         for (let m = ini; m + dur <= fim; m += 30) { let ok = true; for (const c of celulas(bar, toHM(m), dur)) if (ocup.has(c)) ok = false; if (ok) cand.push(toHM(m)); }
         if (!cand.length) break;
-        const hora = pick(cand); celulas(bar, hora, dur).forEach(c => ocup.add(c));
+        // hoje: a maioria já feita antes de agora, pra demonstração mostrar caixa e comissões cheios
+        const antes = k === 0 ? cand.filter(c => toMin(c) + dur <= agora) : [];
+        const hora = antes.length && R() < .75 ? pick(antes) : pick(cand); celulas(bar, hora, dur).forEach(c => ocup.add(c));
         let cli = pick(clientes), tent = 0; while ((sumidos.has(cli.id) || (usadosDia[d] || new Set()).has(cli.id)) && tent++ < 50) cli = pick(clientes);
         (usadosDia[d] = usadosDia[d] || new Set()).add(cli.id);
         const valor = lista.reduce((a, x) => a + x.preco, 0);
@@ -171,6 +173,8 @@ export async function seedDemo() {
   const mes = H.slice(0, 8);
   [['Aluguel', 'Aluguel', 600, '05'], ['Energia', 'Energia', 230, '10'], ['Produtos (lâminas, talco)', 'Produtos', 140, '03'], ['Internet', 'Internet', 100, '08']]
     .forEach(([desc, cat, valor, dia], i) => { ops.push({ op: 'set', col: 'despesas', id: 'd' + i, data: { data: mes + dia, desc, categoria: cat, valor } }); ops.push({ op: 'set', col: 'despesas', id: 'da' + i, data: { data: iniMesAnt.slice(0, 8) + dia, desc, categoria: cat, valor: cat === 'Energia' ? 214 : cat === 'Produtos' ? 165 : valor } }); });
+  ops.push({ op: 'set', col: 'retiradas', id: 'vlHoje', data: { tipo: 'vale', status: 'pago', barbeiroId: 'b2', data: H, hora: '12:40', valor: 50, forma: 'dinheiro', porNome: 'Breno Borges', por: 'breno@exemplo.com' } });
+  ops.push({ op: 'set', col: 'retiradas', id: 'rtHoje', data: { data: H, hora: '13:15', valor: 40, forma: 'dinheiro', para: 'Hugo Bittencourtt', porNome: 'Breno Borges', por: 'breno@exemplo.com', obs: 'almoço' } });
   ops.push({ op: 'set', col: 'retiradas', id: 'vl1', data: { tipo: 'vale', status: 'pago', barbeiroId: 'b2', data: mes + '06', hora: '19:05', valor: 150, forma: 'pix', porNome: 'Breno Borges', por: 'breno@exemplo.com' } });
   ops.push({ op: 'set', col: 'retiradas', id: 'rt1', data: { data: mes + '05', hora: '18:40', valor: 800, forma: 'dinheiro', para: 'Hugo Bittencourtt', porNome: 'Breno Borges', por: 'breno@exemplo.com', obs: '' } });
   ops.push({ op: 'set', col: 'despesas', id: 'pro-ant', data: { data: iniMesAnt.slice(0, 8) + '05', desc: 'Pró-labore Hugo', categoria: 'Pró-labore', valor: 2500 } });
