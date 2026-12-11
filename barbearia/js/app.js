@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=45';
+import { DB, CONFIGURADO } from './db.js?v=46';
 import {
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=45';
-import { qrSvg } from './qr.js?v=45';
+} from './core.js?v=46';
+import { qrSvg } from './qr.js?v=46';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -100,7 +100,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=45'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=46'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -2117,8 +2117,8 @@ function vBalcao() {
   // ---- coluna de cada barbeiro: agora + ordem de quem vem
   const colunas = Object.values(P.barb).map(({ b, atual, termina, fora, blocos, proximo }) => {
     let status;
-    const px = proximo && proximo.tipo !== 'aus' ? proximo.ref : null, pxNome = px && prim(px.clienteNome || px.nome), pxAvis = px?.avisadoEm;
-    if (atual) status = `<div class="bc-now cut"><button class="bc-now-i" data-act="abrirAg" data-id="${atual.id}"><span class="tagc cut">Cortando</span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + '))} · termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}</small></button><div class="bc-fim-b">${px ? (pxAvis ? `<span class="bc-avisado">${ICO.check}${esc(pxNome)} avisado às ${toHM(minDeISO(pxAvis))}</span>` : `<button class="btn bc-avisa" data-act="avisarProx" data-b="${b.id}">${ICO.bell}Tá terminando · avisar ${esc(pxNome)}</button>`) : ''}<button class="btn primary bc-fim" data-act="comanda" data-id="${atual.id}">${ICO.cash}Terminou · cobrar</button></div></div>`;
+    const px = proximo && proximo.tipo !== 'aus' ? proximo.ref : null, pxNome = px && prim(px.clienteNome || px.nome), pxAqui = px && naBarbearia(px, proximo.tipo), pxAvis = px && (pxAqui ? (px.chamadoEm || (proximo.tipo === 'ag' && px.avisadoEm)) : px.avisadoEm);
+    if (atual) status = `<div class="bc-now cut"><button class="bc-now-i" data-act="abrirAg" data-id="${atual.id}"><span class="tagc cut">Cortando</span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + '))} · termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}</small></button><div class="bc-fim-b">${px ? (pxAvis ? `<span class="bc-avisado">${ICO.check}${esc(pxNome)} ${pxAqui ? 'chamado' : 'avisado'} às ${toHM(minDeISO(pxAvis))}</span>` : `<button class="btn bc-avisa" data-act="avisarProx" data-b="${b.id}">${ICO.bell}Tá terminando · ${pxAqui ? `chamar ${esc(pxNome)} (está aqui)` : `avisar ${esc(pxNome)}`}</button>`) : ''}<button class="btn primary bc-fim" data-act="comanda" data-id="${atual.id}">${ICO.cash}Terminou · cobrar</button></div></div>`;
     else if (fora) status = `<div class="bc-now fora"><span class="tagc aus">Fora</span><b>${esc(fora.motivo || 'Saiu')} · volta ${fora.fim}</b><button class="btn sm" data-act="voltou" data-id="${fora.id}">${ICO.check}Já voltou</button></div>`;
     else status = `<div class="bc-now livre"><span class="tagc ok">Livre</span><b>Pode atender agora</b></div>`;
     const prox = blocos.filter(x => !(x.tipo === 'aus' && fora && x.ref.id === fora.id));
@@ -2141,7 +2141,7 @@ function vBalcao() {
       return `<div class="bc-row ${primeiro ? 'prim' : ''} ${chamado ? 'cham' : ''}">
         <div class="bc-hora"><b>${toHM(x.ini)}</b><small>${espera(x.ini - agora)}</small></div>
         <div class="bc-c"><div class="bc-n"><b>${esc(f.nome)}</b><span class="tagc che">Chegou ${f.chegada || ''} · ${fp.n || ''}º da fila</span>${f.avisadoEm ? `<span class="tagc aqui">Avisado ${toHM(minDeISO(f.avisadoEm))}</span>` : f.fica === false ? `<span class="tagc volta">Saiu · volta ${f.voltaAs || ''}</span>` : f.fica ? '<span class="tagc aqui">Esperando aqui</span>' : ''}</div><small>${esc((f.servicos || []).map(s => s.nome).join(' + '))}${f.barbeiroId === 'qualquer' ? ' · qualquer barbeiro' : ''}${chamado ? ` · <i class="amb">chamado ${toHM(minDeISO(f.chamadoEm))}</i>` : ''}${fp.alt ? ` · <i class="amb">com ${esc(curto(barb(fp.alt.bid).nome))} sairia ${toHM(fp.alt.t)}</i>` : ''}${fp.foraHora ? ' · <i class="neg">passa do fechamento</i>' : ''}</small></div>
-        <div class="bc-a">${f.tel ? `<a class="ib wa" target="_blank" rel="noopener" href="${waLink(f.tel, x.ini - agora <= 10 ? msgVez : msg)}" aria-label="Avisar no WhatsApp">${ICO.wa}</a>` : ''}${primeiro ? (chamado ? '' : `<button class="btn sm" data-act="chamarFila" data-id="${f.id}">Chamar</button>`) + `<button class="btn sm primary" data-act="iniciarFila" data-id="${f.id}" data-b="${b.id}">${ICO.play}Cortar</button>` : ''}<button class="ib" data-act="menuFila" data-id="${f.id}" aria-label="Mais">${ICO.r}</button></div></div>`;
+        <div class="bc-a">${f.tel && !naBarbearia(f, 'fila') ? `<a class="ib wa" target="_blank" rel="noopener" href="${waLink(f.tel, x.ini - agora <= 10 ? msgVez : msg)}" aria-label="Avisar no WhatsApp">${ICO.wa}</a>` : ''}${primeiro ? (chamado ? '' : `<button class="btn sm" data-act="chamarFila" data-id="${f.id}">Chamar</button>`) + `<button class="btn sm primary" data-act="iniciarFila" data-id="${f.id}" data-b="${b.id}">${ICO.play}Cortar</button>` : ''}<button class="ib" data-act="menuFila" data-id="${f.id}" aria-label="Mais">${ICO.r}</button></div></div>`;
     }).join('');
     return `<section class="bcol2" style="--c:${b.cor}">
       <header class="bc-h"><i class="dot lg" style="--c:${b.cor}"></i><b>${esc(b.nome)}</b>${fora ? '' : `<button class="btn sm ghost" data-act="novaAus" data-b="${b.id}">${ICO.clock}Pausa</button>`}</header>
@@ -2245,10 +2245,17 @@ ACT.salvarChegada = async el => {
   if (el.dataset.fica === '0' && K.tel && K.prev) abrirLink(waLink(K.tel, `Oi, ${prim(nome)}! Aqui é da ${S.bar.nome} 💈 Você é o ${K.prev.pos}º a cortar com ${curto(barb(K.prev.bid).nome)}. Sua vez deve ser por volta das *${toHM(K.prev.inicio)}*: pode voltar às *${toHM(K.prev.volta)}*. Se atrasar mais de ${TOLERANCIA} minutos, passamos pro próximo, tá? Te aviso por aqui se mudar.`), 'Mandar o horário pro cliente', 'Enviar no WhatsApp');
 };
 const fechaSe = () => { if (sheetAberto()) fecharSheet(); };
+// Está na barbearia? (quem está esperando aqui não precisa de WhatsApp: é só chamar pelo nome)
+const naBarbearia = (ref, tipo) => tipo === 'ag' ? !!ref.chegouEm && !ref.saiuEm : ref.fica !== false;
 // "Tá terminando": avisa o próximo daquele barbeiro pra vir logo (pelo WhatsApp da barbearia)
 ACT.avisarProx = async el => {
   const P = planoBalcao(), pb = P.barb[el.dataset.b], pr = pb?.proximo; if (!pr || pr.tipo === 'aus') return toast('Ninguém na espera desse barbeiro');
   const x = pr.ref, ehAg = pr.tipo === 'ag', nome = ehAg ? x.clienteNome : x.nome, tel = telLimpo(ehAg ? (x.clienteTel || cli(x.clienteId)?.tel) : x.tel);
+  if (naBarbearia(x, pr.tipo)) { // já está aqui: só chama
+    const em = agoraISO();
+    if (ehAg) await DB.set('agendamentos', x.id, { avisadoEm: em }); else await DB.set('fila', x.id, { status: 'chamado', chamadoEm: em });
+    return toast(`${prim(nome)} está aqui: pode chamar pelo nome`, 'ok');
+  }
   const min = Math.max(0, (pb.termina ?? P.agora) - P.agora), quando = min <= 3 ? 'agora' : `daqui a uns ${min} min`;
   const msg = `Oi, ${prim(nome)}! Aqui é da ${S.bar.nome} 💈 O corte aqui tá terminando: sua vez com ${curto(pb.b.nome)} é ${quando}. Já pode vir! Tolerância de ${TOLERANCIA} minutos, tá? 😉`;
   const em = new Date().toISOString();
@@ -2268,7 +2275,7 @@ ACT.menuFila = el => {
   const f = S.fila.find(x => x.id === el.dataset.id); if (!f) return;
   const P = planoBalcao(), i = P.fila.findIndex(x => x.f.id === f.id), x = P.fila[i];
   const quando = x ? `Vez prevista: <b>~${toHM(x.inicio)}</b> com ${esc(curto(barb(x.barbeiroId).nome))} · ${i + 1}º da fila` : '';
-  const zap = f.tel && x ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(f.tel, `Oi, ${prim(f.nome)}! Aqui é da ${S.bar.nome} 💈 Sua vez é por volta das *${toHM(x.inicio)}*. Se atrasar mais de ${TOLERANCIA} minutos, passamos pro próximo, tá?`)}">${ICO.wa}Avisar no WhatsApp</a>` : '';
+  const zap = f.tel && x && !naBarbearia(f, 'fila') ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(f.tel, `Oi, ${prim(f.nome)}! Aqui é da ${S.bar.nome} 💈 Sua vez é por volta das *${toHM(x.inicio)}*. Se atrasar mais de ${TOLERANCIA} minutos, passamos pro próximo, tá?`)}">${ICO.wa}Avisar no WhatsApp</a>` : '';
   sheet(`${sh(esc(f.nome), `Chegou ${f.chegada || ''} · ${esc((f.servicos || []).map(s => s.nome).join(' + '))}`)}
     ${quando ? `<div class="previsao"><small>Previsão</small><span>${quando}</span></div>` : ''}
     <div class="acoes col">
@@ -2342,6 +2349,7 @@ function ocupadoBarb(bid, H, semId) {
   const L = S.ags.filter(a => a.data === H && a.barbeiroId === bid && ['confirmado', 'pendente', 'atendendo'].includes(a.status)).map(a => {
     const i = a.status === 'atendendo' && a.inicioReal ? minDeISO(a.inicioReal) : toMin(a.hora); return { i, f: Math.max(i + (a.duracao || 30), a.status === 'atendendo' ? agoraMin() + 5 : 0), quem: a.clienteNome, hora: a.hora };
   });
+  if (H === hoje()) { const pb = planoBalcao().barb[bid]; const fl = (pb?.blocos || []).filter(x => x.tipo === 'fila'); if (fl.length) L.push({ i: agoraMin(), f: Math.max(...fl.map(x => x.fim)), quem: fl.map(x => prim(x.ref.nome)).join(', '), hora: 'na fila', fila: true }); } // quem já está na fila dele é atendido antes de sair
   S.ausencias.filter(x => x.barbeiroId === bid && x.data === H && !x.cancelada && x.id !== semId && (!x.pedido || x.status === 'aprovado')).forEach(x => L.push({ i: toMin(x.ini), f: toMin(x.fim), quem: null }));
   return L;
 }
@@ -2366,7 +2374,7 @@ function pintaAus() {
   }
   const i = toMin(AU.ini), f = toMin(AU.fim), afet = [];
   if (i >= fimDia) { $('#auPrev').innerHTML = `<small>Não dá hoje</small><b class="neg">A agenda está cheia até fechar</b><span>${esc(prim(barb(AU.b).nome))} só sai depois de atender: ${(AU.antes || []).map(c => `${esc(c.quem)} ${c.hora}`).join(', ')}.</span>`; return; }
-  const aviso = (AU.antes || []).length ? `<span class="pa-av">${ICO.clock}Tem cliente marcado antes: ${AU.antes.map(c => `<b>${esc(prim(c.quem))} ${c.hora}</b>`).join(', ')}. ${esc(prim(barb(AU.b).nome))} só sai depois de atender, então a saída ficou pras <b>${AU.ini}</b>. Quem marcar depois fica pra quando ele voltar.</span>` : '';
+  const aviso = (AU.antes || []).length ? `<span class="pa-av">${ICO.clock}Tem cliente pra atender antes: ${AU.antes.map(c => `<b>${c.fila ? esc(c.quem) : esc(prim(c.quem))} ${c.hora}</b>`).join(', ')}. ${esc(prim(barb(AU.b).nome))} só sai depois de atender, então a saída ficou pras <b>${AU.ini}</b>. Quem marcar depois fica pra quando ele voltar.</span>` : '';
   if (aviso) { $('#auPrev').innerHTML = `<small>Fica fora ${f - i} min</small><b>${AU.ini} até ${AU.fim}</b>${aviso}`; return; }
   $('#auPrev').innerHTML = f <= i ? '<small>Atenção</small><b class="neg">A volta tem que ser depois da saída</b>'
     : `<small>Fica fora ${f - i} min</small><b>${AU.ini} até ${AU.fim}</b><span>${afet.length ? `<i class="neg">${afet.length} agendado${afet.length > 1 ? 's' : ''} nesse horário: ${afet.map(a => `${esc(a.clienteNome)} ${a.hora}`).join(', ')}</i>. O balcão vai avisar pra passar pro outro barbeiro ou remarcar.` : 'Nenhum agendado nesse horário.'}</span>`;
