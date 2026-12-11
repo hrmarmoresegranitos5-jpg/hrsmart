@@ -13,7 +13,7 @@ html body #products.cats-mode{display:grid;grid-template-columns:repeat(2,minmax
 @media (min-width:900px){
   html body{max-width:1240px!important;padding-bottom:96px}
   html body .mobile-market-nav{max-width:520px!important;bottom:14px!important;border:1px solid var(--pl,#e9e6df)!important;border-radius:20px;box-shadow:0 14px 40px rgba(21,21,21,.18)!important;padding:8px 0!important}
-  html body .product-modal{max-width:1240px!important}
+  html body .product-modal{max-width:620px!important;box-shadow:0 0 0 100vmax rgba(13,13,13,.55)}
   html body .store-header{padding:14px 28px!important}
   html body .store-header .header-search-wrap{max-width:760px;width:100%;justify-self:center}
   html body #products{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important;gap:18px!important;padding:18px 28px 8px!important}
@@ -45,3 +45,9 @@ html body .store-header #openCart{background:linear-gradient(135deg,#F6E3A8,#b99
 /* faixa das avaliações continua o topo preto */
 html body .rating-bar{background:#0d0d0d!important;color:#F1DDA8!important;border:0!important}
 html body .rating-bar a,html body .rating-bar button,html body .rating-bar span,html body .rating-bar b{color:#F1DDA8!important}
+/* ---------- topo: banner em cima, barra da marca + pesquisa embaixo, tudo no preto e sem ficar preso ---------- */
+html body .topo-preto{background:radial-gradient(120% 120% at 50% 0%,#2e281f 0%,#151515 55%,#0d0d0d 100%);padding:14px 14px 4px}
+html body .topo-preto .lhero{margin:0!important;box-shadow:none!important}
+html body .store-header{position:relative!important;top:auto!important}
+html body.pdp-open .store-header{position:fixed!important;top:0!important;left:50%!important;transform:translateX(-50%)!important;width:100%!important;max-width:inherit!important;z-index:96!important}
+@media (min-width:900px){html body .topo-preto{padding:22px 28px 6px}html body.pdp-open .store-header{max-width:1240px!important}}

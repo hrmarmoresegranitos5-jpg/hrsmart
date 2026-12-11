@@ -524,6 +524,8 @@ const revBar=document.createElement('div');
 revBar.className='rating-bar';revBar.hidden=true;
 const hdr=document.querySelector('.store-header');
 if(hdr)hdr.insertAdjacentElement('afterend',revBar);
+/* Topo: "Vestindo o homem moderno" primeiro, depois a barra preta com a marca e a pesquisa (rola junto, não fica presa) */
+{const hero=document.querySelector('.lhero');if(hero&&hdr&&!document.querySelector('.topo-preto')){const t=document.createElement('div');t.className='topo-preto';hdr.before(t);t.append(hero)}}
 
 const revBg=document.createElement('div');
 revBg.className='rv-bg';revBg.id='rvModal';revBg.setAttribute('aria-hidden','true');
