@@ -23,8 +23,9 @@ const colorPh=p=>Array.isArray(p.colorPhotos)?p.colorPhotos.filter(x=>x&&x.color
 const colorGallery=(p,c)=>{const f=colorPh(p).find(x=>x.color===c);return f&&Array.isArray(f.images)?f.images.slice(0,4):[]};
 // Cloudinary: a foto e o vídeo ficam guardados no original; aqui pedimos a melhor versão pra cada aparelho
 // (WebP/AVIF em qualidade alta; vídeo do iPhone em formato que toca em qualquer celular/computador, Full HD)
-const cldI=(u,w)=>/res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(u||'')&&!/\/upload\/[a-z]_/.test(u)?u.replace('/image/upload/',`/image/upload/f_auto,q_auto:best,c_limit,w_${w}/`):u;
-const cldV=u=>/res\.cloudinary\.com\/[^/]+\/video\/upload\//.test(u||'')&&!/\/upload\/[a-z]_/.test(u)?u.replace('/video/upload/','/video/upload/f_auto,q_auto:best,c_limit,w_1920/'):u;
+const cldT=(u,kind,t)=>{const re=new RegExp('(res\\.cloudinary\\.com\\/[^/]+\\/'+kind+'\\/upload\\/)(?:[a-z]{1,3}_[^/]*\\/)*');return re.test(u||'')?u.replace(re,'$1'+t+'/'):u};
+const cldI=(u,w)=>cldT(u,'image',`f_auto,q_auto:best,c_limit,w_${w}`);
+const cldV=u=>cldT(u,'video','f_auto,q_auto:best,c_limit,w_1920');
 // Se a versão otimizada falhar (vídeo grande ainda sendo convertido, por exemplo), cai no arquivo original
 document.addEventListener('error',e=>{const t=e.target;if(!t||!/^(IMG|VIDEO)$/.test(t.tagName))return;const u=t.getAttribute('src')||'';if(/\/(image|video)\/upload\/f_auto[^/]*\//.test(u)){e.stopImmediatePropagation();t.src=u.replace(/\/(image|video)\/upload\/f_auto[^/]*\//,'/$1/upload/')}},true);
 const videoOf=(p,c)=>{const f=c?colorPh(p).find(x=>x.color===c):null;return cldV((f&&f.video)||p.video||'')};
