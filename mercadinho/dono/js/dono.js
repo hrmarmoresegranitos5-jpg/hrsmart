@@ -61,9 +61,10 @@ function anterior(p = S.per) { // período de comparação
   const [ini, fim] = intervalo(p), dur = fim - ini;
   if (p === 'mes') { const a = new Date(ini.getFullYear(), ini.getMonth() - 1, 1), f = new Date(a); f.setDate(f.getDate() + (fim - ini) / 864e5); return [a, f]; }
   if (p === 'mesant') return [new Date(ini.getFullYear(), ini.getMonth() - 1, 1), ini];
+  if (p === 'hoje') return [new Date(ini - 864e5), new Date(Date.now() - 864e5)];   // hoje até agora × ontem até esta mesma hora (comparação justa)
   return [new Date(ini - dur), ini];
 }
-const NOME_ANT = { hoje: 'ontem', ontem: 'anteontem', '7': 'os 7 dias antes', mes: 'o mesmo período do mês passado', mesant: 'o mês anterior' };
+const NOME_ANT = { hoje: 'ontem até esta hora', ontem: 'anteontem', '7': 'os 7 dias antes', mes: 'o mesmo período do mês passado', mesant: 'o mês anterior' };
 
 /* ---------------- interface básica ---------------- */
 function toast(msg, tipo = 'ok', ms = 2800) {
@@ -99,7 +100,7 @@ function telaLogin() {
 // Demonstração direto no celular: monta o mercadinho de exemplo (o mesmo do sistema do caixa) e entra
 function prepararDemo() {
   tela('<h2>Preparando o exemplo…</h2><p class="suave">Montando um mercadinho de exemplo neste aparelho.</p><i class="sp-barra"></i>');
-  const f = document.createElement('iframe'); f.src = '../index.html?demo'; f.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;border:0;left:-9px'; document.body.append(f);
+  const f = document.createElement('iframe'); f.src = '../index.html' + (location.search || '?demo'); f.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;border:0;left:-9px'; document.body.append(f);
   const ini = Date.now(), t = setInterval(() => {
     if (LS.getItem('mc_root_acessos')?.includes(DB.user.email)) { clearInterval(t); location.reload(); }
     else if (Date.now() - ini > 15000) { clearInterval(t); tela('<h2>Demonstração</h2><p class="suave">Não deu pra montar o exemplo. Abra o sistema de exemplo e volte aqui.</p><a class="bt pri bloco" href="../index.html?demo">Abrir o sistema de exemplo</a>'); }

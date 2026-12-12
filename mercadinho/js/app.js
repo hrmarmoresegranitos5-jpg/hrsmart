@@ -639,7 +639,7 @@ function verLic() {
 }
 function pintarAvisos() {
   const el = $('#avisos'); if (!el) return;
-  el.innerHTML = bannerLic() + boxAjuda();
+  el.innerHTML = bannerLic() + (S.tour != null ? '' : boxAjuda());
   $('#verLic')?.addEventListener('click', verLic);
   $('#ajOk')?.addEventListener('click', () => { LS.setItem(chaveAjuda(), '1'); pintarAvisos(); });
 }
@@ -719,7 +719,10 @@ function montarShell() {
   $('#btAjuda').onclick = () => { LS.removeItem(chaveAjuda()); pintarAvisos(); };
   $('#btCli').onclick = abrirTelaCliente;
   $('#btTela').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { toast('Aperte F11 para tela cheia', 'aviso'); } };
+  if (DEMO) { const b = document.createElement('button'); b.className = 'bt tour-bt'; b.id = 'btTour'; b.innerHTML = '▶ <span>Apresentação</span>'; b.onclick = () => tour(0); $('#status')?.after(b); }
   aplicarMarca(); atualizarStatus(); ir(S.pagina);
+  if (DEMO && S.tour != null) setTimeout(() => tour(S.tour), 50);
+  else if (DEMO && !S._tourAuto && new URLSearchParams(location.search).has('apresentar')) { S._tourAuto = true; setTimeout(() => tour(0), 600); }
 }
 function atualizarStatus() {
   const el = $('#status'); if (!el) return;
@@ -2132,47 +2135,114 @@ async function semearDemo() {
     preco_venda: x[1], preco_custo: x[2], estoque: x[3], estoque_min: x[4], categoria: x[5], unidade: x[6] || 'un', codigo_balanca: x[7] ? String(x[7]).padStart(5, '0') : null,
     validade: x[8] != null ? dv(x[8]) : null, ativo: true, criado_em: agoraISO(), foto: fotoDemo(x[0], i),
   }));
-  const C = [['Maria do Carmo', '(74) 99812-3344', 'Rua da Igreja, 45', 300, 86.4], ['João da Oficina', '(74) 99901-2211', 'Av. Beira Rio', 250, 241.1], ['Antônia Ribeiro', '(74) 99777-5566', '', 150, 0], ['José Carlos', '(74) 98855-0101', 'Povoado Brejo', 0, 37.8], ['Francisca Lima', '(74) 99620-7788', '', 200, 152.35]];
+  const C = [['Maria do Carmo', '(74) 99812-3344', 'Rua da Igreja, 45', 300, 86.4], ['João da Oficina', '(74) 99901-2211', 'Av. Beira Rio', 250, 241.1], ['Antônia Ribeiro', '(74) 99777-5566', '', 150, 0], ['Raimundo Nonato', '(74) 98855-0101', 'Povoado Brejo', 0, 37.8], ['Francisca Lima', '(74) 99620-7788', '', 200, 152.35]];
   const clientes = C.map(x => ({ id: uid(), loja_id: lojaId, nome: x[0], telefone: x[1], endereco: x[2] || null, limite: x[3], saldo: x[4], ativo: true, criado_em: agoraISO() }));
   const fiado_movs = [];
   for (const c of clientes) if (c.saldo > 0) {
     let resto = c.saldo, n = 0;
     while (resto > 0.01) { const v = n < 2 ? r2(Math.min(resto, 20 + Math.random() * 60)) : r2(resto); const d = new Date(hoje); d.setDate(d.getDate() - (12 - n * 4)); d.setHours(9 + n * 3, 15); fiado_movs.push({ id: uid(), loja_id: lojaId, cliente_id: c.id, tipo: 'compra', valor: v, operador_nome: 'Caixa 1', criado_em: d.toISOString() }); resto = r2(resto - v); n++; }
   }
-  // histórico de vendas dos últimos 7 dias para os relatórios
-  const vendas = [], pesos = [['dinheiro', .4], ['pix', .35], ['debito', .15], ['credito', .1]];
+  // histórico de 30 dias (um caixa por dia, fechado à noite) para os relatórios e o app do dono parecerem de um mercado de verdade
+  const vendas = [], caixas = [], pesos = [['dinheiro', .38], ['pix', .4], ['debito', .14], ['credito', .08]];
   const sorteiaForma = () => { let r = Math.random(); for (const [f, p] of pesos) { if ((r -= p) <= 0) return f; } return 'dinheiro'; };
-  for (let d = 6; d >= 0; d--) {
-    const n = d === 0 ? 14 : 22 + Math.floor(Math.random() * 14);
+  // os que mais saem num mercadinho (peso maior = sai mais)
+  const POP = [[/pão francês/i, 9], [/cerveja/i, 7], [/refrigerante/i, 5], [/arroz/i, 4], [/feijão/i, 4], [/açúcar/i, 4], [/leite/i, 5], [/óleo/i, 3], [/café/i, 4], [/ovos/i, 3], [/macarrão/i, 3], [/banana|tomate/i, 3], [/mortadela|presunto|queijo/i, 3], [/biscoito/i, 3], [/coxinha|pastel|esfiha|salgado/i, 6], [/bolo|sonho|rosca|pão doce/i, 4]];
+  const pesoP = produtos.map(p => (POP.find(([re]) => re.test(p.nome)) || [, 1.5])[1]), somaP = pesoP.reduce((a, b) => a + b, 0);
+  const sorteiaP = () => { let r = Math.random() * somaP; for (let k = 0; k < produtos.length; k++) { if ((r -= pesoP[k]) <= 0) return produtos[k]; } return produtos[0]; };
+  const hora = () => { const r = Math.random(); return r < .3 ? 7 + Math.floor(Math.random() * 3) : r < .55 ? 10 + Math.floor(Math.random() * 3) : r < .7 ? 13 + Math.floor(Math.random() * 3) : 16 + Math.floor(Math.random() * 5); };
+  const operadores = ['Ana Paula', 'Ana Paula', 'Ana Paula', MARCA_DEMO?.dono || 'José (dono)'];
+  for (let d = 30; d >= 0; d--) {
+    const dia = new Date(hoje); dia.setDate(dia.getDate() - d); const dow = dia.getDay(), dm0 = dia.getDate();
+    let n = Math.round((26 + Math.random() * 10) * (dow === 6 ? 1.35 : dow === 0 ? .8 : dow === 5 ? 1.15 : 1) * (dm0 <= 10 ? 1.18 : 1) * (1 + (30 - d) * .004));
+    const op = operadores[d % operadores.length], cx = d > 0 ? { id: uid(), loja_id: lojaId, operador_id: 'demo', operador_nome: op, aberto_em: new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), 6, 55).toISOString(), valor_inicial: 100, status: 'fechado' } : { id: uid(), loja_id: lojaId, operador_id: DB.user?.email || 'demo', operador_nome: MARCA_DEMO?.dono || op, aberto_em: new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), 6, 55).toISOString(), valor_inicial: 100, status: 'aberto' };
+    const doDia = [];
     for (let k = 0; k < n; k++) {
-      const quando = new Date(hoje); quando.setDate(quando.getDate() - d);
-      const h = d === 0 ? 7 + Math.floor(Math.random() * Math.max(1, Math.min(13, hoje.getHours() - 7))) : 7 + Math.floor(Math.random() * 13);
-      quando.setHours(h, Math.floor(Math.random() * 60), Math.floor(Math.random() * 60));
+      const quando = new Date(dia); quando.setHours(hora(), Math.floor(Math.random() * 60), Math.floor(Math.random() * 60));
       if (quando > hoje) continue;
-      const itens = []; const ni = 1 + Math.floor(Math.random() * 5);
+      const itens = [], ni = 1 + Math.floor(Math.random() * (Math.random() < .2 ? 9 : 4));
       for (let j = 0; j < ni; j++) {
-        const p = produtos[Math.floor(Math.random() * produtos.length)];
-        const qtd = p.unidade === 'kg' ? r3(0.2 + Math.random() * 1.3) : 1 + Math.floor(Math.random() * 3);
+        const p = sorteiaP(), ja = itens.find(x => x.produto_id === p.id);
+        const qtd = p.unidade === 'kg' ? r3(0.15 + Math.random() * (/pão/i.test(p.nome) ? .6 : 1.2)) : 1 + Math.floor(Math.random() * (Math.random() < .25 ? 4 : 2));
+        if (ja) { ja.qtd = r3(ja.qtd + qtd); ja.total = r2(ja.qtd * ja.preco); continue; }
         itens.push({ produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: p.unidade, qtd, preco: p.preco_venda, custo: p.preco_custo, total: r2(qtd * p.preco_venda) });
       }
       const total = r2(soma(itens, i => i.total)), forma = sorteiaForma();
-      const pago = forma === 'dinheiro' ? Math.ceil(total / 5) * 5 : total;
-      vendas.push({ id: uid(), loja_id: lojaId, caixa_id: null, operador_nome: 'Caixa 1', cliente_id: null, cliente_nome: null, itens, subtotal: total, desconto: 0, total, pagamentos: [{ forma, valor: pago }], troco: r2(pago - total), status: 'ok', criado_em: quando.toISOString() });
+      const pago = forma === 'dinheiro' ? (Math.random() < .35 ? total : Math.ceil(total / (total > 40 ? 50 : 10)) * (total > 40 ? 50 : 10)) : total;
+      const v = { id: uid(), loja_id: lojaId, caixa_id: cx?.id || null, operador_nome: op, cliente_id: null, cliente_nome: null, itens, subtotal: total, desconto: 0, total, pagamentos: [{ forma, valor: pago }], troco: r2(pago - total), status: 'ok', criado_em: quando.toISOString() };
+      vendas.push(v); doDia.push(v);
     }
+    if (cx.status === 'aberto') { caixas.push(cx); try { LS.setItem(`mc_caixa_${lojaId}`, cx.id); } catch { } } else { const r = calcularCaixa(cx, { vendas: doDia, movs: [], fiado: [] }), erro = Math.random() < .2 ? r2((Math.random() - .5) * 6) : 0;
+      caixas.push({ ...cx, fechado_em: new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), 20, 35).toISOString(), fechado_por: op, esperado_dinheiro: r.esperado, valor_contado: r2(r.esperado + erro), obs: null, resumo: r }); }
   }
   const grava = (col, arr) => DB._lwrite(col, Object.fromEntries(arr.map(x => [x.id, x])));
   if (DEMO_TIPO === 'padaria') { const dd = n => { const d = new Date(hoje); d.setDate(d.getDate() + n); return ymd(d); };
     grava('encomendas', [['Maria do Carmo', '74998123344', 0, '16:00', 'Bolo de chocolate 2 kg com recheio de morango\nEscrever: Parabéns Ana 15 anos', 120, 60, 'pronta'], ['João da Oficina', '74999012211', 0, '18:30', '100 salgados fritos (coxinha, kibe e bolinha de queijo)', 85, 40, 'aberta'],
       ['Antônia Ribeiro', '74997775566', 1, '09:00', 'Bolo de milho inteiro + 2 roscas de coco', 49, 0, 'aberta'], ['Escola Municipal', '', 2, '07:30', '200 pães de queijo pequenos pro café da manhã', 140, 70, 'aberta']]
       .map(([cliente, telefone, n, hora, itens, valor, sinal, status]) => ({ id: uid(), cliente, telefone, data: dd(n), hora, itens, valor, sinal, status, ativo: true, criado_em: agoraISO() }))); }
-  grava('produtos', produtos); grava('clientes', clientes); grava('fiado_movs', fiado_movs); grava('vendas', vendas);
-  const dm = n => { const d = new Date(hoje); d.setDate(Math.max(1, d.getDate() - n)); return ymd(d); };
-  grava('despesas', [['Aluguel', 'Aluguel do ponto', 1200, 9], ['Energia', 'Conta de luz', 386.4, 6], ['Água', 'Embasa', 92.3, 6], ['Internet e telefone', 'Internet', 99.9, 5], ['Compra de mercadoria', 'Atacadão — mercearia', 2140, 4], ['Salários', 'Ana Paula (quinzena)', 750, 3], ['Maquininha e banco', 'Taxas da maquininha', 64.8, 2], ['Embalagens e limpeza', 'Sacolas e produtos de limpeza', 58, 1]]
-    .map(([categoria, descricao, valor, n]) => ({ id: uid(), categoria, descricao, valor, data: dm(n), forma: 'Pix', criado_em: agoraISO() })));
+  grava('produtos', produtos); grava('clientes', clientes); grava('fiado_movs', fiado_movs); grava('vendas', vendas); grava('caixas', caixas);
+  const dm = n => { const d = new Date(hoje); d.setDate(d.getDate() - n); return ymd(d); };
+  const desp = [['Aluguel', 'Aluguel do ponto', 1200, 25], ['Salários', 'Ana Paula (quinzena)', 750, 25], ['Energia', 'Conta de luz (Coelba)', 386.4, 20], ['Água', 'Embasa', 92.3, 18], ['Internet e telefone', 'Internet', 99.9, 15],
+    ['Compra de mercadoria', 'Atacadão — mercearia', 2140, 27], ['Compra de mercadoria', 'Distribuidora de bebidas', 1380, 20], ['Compra de mercadoria', 'Frios e laticínios', 690, 13], ['Compra de mercadoria', 'Atacadão — mercearia', 1960, 6],
+    ['Salários', 'Ana Paula (quinzena)', 750, 10], ['Maquininha e banco', 'Taxas da maquininha', 164.8, 2], ['Embalagens e limpeza', 'Sacolas e produtos de limpeza', 58, 8], ['Gás e combustível', 'Gasolina da moto (entregas)', 120, 4], ['Manutenção', 'Conserto do freezer', 180, 16]];
+  grava('despesas', desp.map(([categoria, descricao, valor, n]) => ({ id: uid(), categoria, descricao, valor, data: dm(n), forma: 'Pix', criado_em: agoraISO() })));
   await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA || DEMO_TIPO ? { logo: LOGO_DEMO() } : {}), nome: DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria Modelo' : 'Mercadinho Bom Preço'), telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', pix: '74999990000', pix_nome: DEMO_LOJA || 'Mercadinho Bom Preço', endereco: 'Rua Principal, 100 — Centro', cnpj: '', config: { ...(DEMO_LOJA || DEMO_TIPO ? { cor: COR_DEMO } : {}), ...(DEMO_TIPO === 'padaria' ? { segmento: 'padaria' } : {}) }, pinDono: await sha(lojaId + ':1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
   await DB.set('/acessos', DB.user.email, { bid: lojaId, papel: 'dono', nome: DB.user.nome, sistema: 'mercadinho' }, false);
   await DB.set('/acessos', 'ana.caixa@gmail.com', { bid: lojaId, papel: 'atendente', nome: 'Ana Paula', sistema: 'mercadinho' }, false);
 }
+
+
+/* =====================================================================
+   MODO APRESENTAÇÃO (só na demonstração) — passo a passo guiado pro dono
+   ===================================================================== */
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const prodCod = () => S.produtos.filter(p => p.codigo && +p.preco_venda > 0 && p.unidade !== 'kg' && +p.estoque > 6);
+async function digitarScan(txt) {
+  if (S.pagina !== 'vender') ir('vender');
+  const i = $('#scan'); if (!i) return;
+  i.focus(); i.value = '';
+  for (const ch of txt) { i.value += ch; await espera(45); }
+  await espera(220); i.value = ''; await processarCodigo(txt);
+}
+const linkDonoDemo = () => linkDono() + '?demo' + (DEMO_LOJA ? '&loja=' + encodeURIComponent(DEMO_LOJA) : '') + (DEMO_TIPO ? '&tipo=' + DEMO_TIPO : '');
+const PASSOS_TOUR = () => [
+  { pg: 'vender', t: `Olá${MARCA_DEMO?.dono ? ', ' + esc(MARCA_DEMO.dono.split(' ')[0]) : ''}! 👋`, x: `Este é o caixa do <b>${esc(S.loja.nome)}</b>. Em 2 minutos eu mostro como fica o dia a dia. Use <b>Próximo</b> ou a seta <kbd>→</kbd> do teclado.` },
+  { pg: 'vender', alvo: '.scan', t: 'Bipou, entrou', x: 'O atendente só bipa o código de barras. O produto entra com o preço certo e o total vai somando — sem digitar nada.', fazTxt: 'Bipar 2 produtos', faz: async () => { for (const p of prodCod().slice(0, 2)) await digitarScan(p.codigo); } },
+  { pg: 'vender', alvo: '.scan', t: 'Vários iguais? Digita 6* e bipa', x: 'Cliente levou 6 refrigerantes? Digita <b>6*</b> e bipa um só: entram os 6 de uma vez.', fazTxt: 'Lançar 6 de uma vez', faz: async () => { const p = prodCod()[2]; if (p) await digitarScan('6*' + p.codigo); } },
+  { pg: 'vender', alvo: '#rapidos', t: 'Pão, frios e fruta sem código', x: 'O que não tem código fica aqui em botões — os mais vendidos primeiro. Os de quilo pedem o peso; com balança etiquetadora, é só bipar a etiqueta dela.' },
+  { pg: 'vender', alvo: '#btFin', t: 'Pagamento: Pix com QR na hora', x: 'Aperta <kbd>F2</kbd> e escolhe Dinheiro (calcula o troco), Cartão, Pix ou Fiado. No Pix o QR Code já sai com o valor — o cliente só aponta o celular.', fazTxt: 'Abrir o pagamento', faz: async () => { if (!S.carrinho.length) { const p = prodCod()[0]; if (p) await digitarScan(p.codigo); } finalizar(); await espera(450); [...$$('.fundo button')].find(b => /^Pix/.test(b.textContent.trim()))?.click(); } },
+  { pg: 'vender', alvo: '#btCli', t: 'Tela do cliente', x: 'Num segundo monitor virado pro cliente aparece cada produto, o total e o QR do Pix. Passa confiança e acaba discussão de preço.', fazTxt: 'Abrir a tela do cliente', faz: async () => abrirTelaCliente() },
+  { pg: 'vender', alvo: '[data-a=chegou]', t: 'Chegou mercadoria', x: 'Quando o fornecedor entrega, aperta <kbd>F10</kbd> e vai bipando: <b>30*</b> + código soma 30 no estoque. Produto novo se cadastra na hora, já com nome e foto.', fazTxt: 'Abrir a entrada', faz: async () => entradaMercadoria() },
+  { pg: 'fiado', alvo: '#main', t: 'Fiado sem caderninho', x: 'Cada cliente tem sua ficha: quanto deve, desde quando e o limite. Recebe parcial e manda a cobrança pelo WhatsApp com um toque.' },
+  { pg: 'caixa', alvo: '#main', t: 'Caixa que fecha certinho', x: 'O sistema sabe quanto tem que ter na gaveta: dinheiro, Pix, cartões, sangrias. No fechamento o atendente conta e aparece se sobrou ou faltou.' },
+  { adm: true, pg: 'relatorios', alvo: '#main', t: 'Só o dono vê: relatórios', x: 'Relatórios, preços e ajustes ficam travados com a senha do dono. Aqui está o faturamento, o lucro, o que mais vende e o horário de pico — de hoje, 7 dias, 30 dias ou do mês.' },
+  { pg: 'relatorios', t: 'No seu celular: o app do dono', x: `De casa você acompanha tudo: vendido hoje, lucro, gastos, estoque baixo e fiado. Aponte a câmera do celular:<div class="tour-qr">${qrSvg(linkDonoDemo(), { margem: 2 })}</div>` },
+  { sairAdm: true, pg: 'vender', t: 'Funciona até sem internet', x: 'Se a internet cair, o caixa continua vendendo e manda tudo quando ela voltar. Pronto! Agora é só testar: bipe qualquer produto. 🙂', fim: true },
+];
+function tour(i = 0) {
+  const P = PASSOS_TOUR(); i = Math.max(0, Math.min(P.length - 1, i));
+  const p = P[i]; S.tour = i;
+  pintarAvisos();
+  $$('.tour-alvo').forEach(e => e.classList.remove('tour-alvo'));
+  if (p.adm && ehCelular() === false && travado()) { sessionStorage.setItem('mc_admin', '1'); S.pagina = p.pg; montarShell(); }
+  if (p.sairAdm && balcao() && !travado()) { sessionStorage.removeItem('mc_admin'); S.pagina = p.pg; montarShell(); }
+  if (p.pg && S.pagina !== p.pg && (!PAGINAS.find(x => x.id === p.pg)?.dono || ehDono())) { fecharTudo(); ir(p.pg); }
+  let el = $('#tour'); if (!el) { el = document.createElement('div'); el.id = 'tour'; document.body.append(el); }
+  el.className = ''; el.innerHTML = `<div class="tour-cab"><span>Apresentação · ${i + 1}/${P.length}</span><button class="bt-ic" data-t="x" title="Fechar">${ic('x')}</button></div>
+    <div class="tour-bar"><i style="width:${((i + 1) / P.length) * 100}%"></i></div>
+    <h3>${p.t}</h3><div class="tour-x">${p.x}</div>
+    <div class="tour-bts">${i ? '<button class="bt" data-t="ant">Voltar</button>' : '<span></span>'}${p.faz ? `<button class="bt" data-t="faz">▶ ${p.fazTxt}</button>` : ''}<button class="bt pri" data-t="prox">${p.fim ? 'Terminar' : 'Próximo'}</button></div>`;
+  el.querySelector('[data-t=x]').onclick = fimTour;
+  el.querySelector('[data-t=prox]').onclick = () => p.fim ? fimTour() : (fecharTudo(), tour(i + 1));
+  el.querySelector('[data-t=ant]')?.addEventListener('click', () => { fecharTudo(); tour(i - 1); });
+  el.querySelector('[data-t=faz]')?.addEventListener('click', async e => { e.currentTarget.disabled = true; try { await p.faz(); } catch (er) { console.warn(er); } if (pilha.length) el.classList.add('compacto'); e.currentTarget && (e.currentTarget.disabled = false); });
+  setTimeout(() => { const a = p.alvo && $(p.alvo); if (a) { a.classList.add('tour-alvo'); a.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, 120);
+}
+function fimTour() { S.tour = null; $('#tour')?.remove(); $$('.tour-alvo').forEach(e => e.classList.remove('tour-alvo')); pintarAvisos(); focarScan(); }
+addEventListener('keydown', e => {
+  if (S.tour == null || pilha.length || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); $('#tour [data-t=prox]')?.click(); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); $('#tour [data-t=ant]')?.click(); }
+});
 
 /* =====================================================================
    INÍCIO
