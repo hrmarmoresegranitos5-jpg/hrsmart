@@ -5,19 +5,25 @@ import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=3';
 import { qrSvg } from './qr.js?v=2';
 const DEMO = DB.modo === 'demo';
 // Demonstração com o nome do mercadinho do cliente: index.html?demo&loja=Mercadinho%20Doce%20Lar (fica guardado neste aparelho)
+// Tipo da demonstração: ?demo&tipo=padaria (troca os produtos de exemplo e liga as encomendas)
+const DEMO_TIPO = (() => { if (!DEMO) return ''; try { const sp = new URLSearchParams(location.search), q = sp.has('demo') ? (sp.get('tipo') || '') : null, ant = LS.getItem('mc_demo_tipo') || '';
+  if (q != null && q !== ant) { const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('mc_') && !['mc_demo_user', 'mc_demo_loja'].includes(k)) ks.push(k); } ks.forEach(k => LS.removeItem(k)); LS.setItem('mc_demo_tipo', q); }
+  return LS.getItem('mc_demo_tipo') || ''; } catch { return ''; } })();
 const DEMO_LOJA = (() => { if (!DEMO) return ''; try { const q = new URLSearchParams(location.search).get('loja'); if (q != null) LS.setItem('mc_demo_loja', q.trim()); return LS.getItem('mc_demo_loja') || ''; } catch { return ''; } })();
 const VERSAO = '1.2.0';
 // Demonstração: figura de cada produto (emoji num fundo claro) e logo da casinha com coração pra loja do cliente
 const EMOJI_DEMO = [[/arroz/i, '🍚'], [/feij/i, '🫘'], [/a[cç][uú]car/i, '🍬'], [/caf[eé]/i, '☕'], [/[oó]leo/i, '🫙'], [/leite/i, '🥛'], [/macarr/i, '🍝'], [/farinha/i, '🌾'], [/refri/i, '🥤'], [/sab[aã]o/i, '🧼'], [/biscoito/i, '🍪'], [/manteiga/i, '🧈'], [/ovo/i, '🥚'], [/detergente/i, '🧴'], [/papel/i, '🧻'], [/cerveja/i, '🍺'], [/[aá]gua/i, '💧'], [/iogurte/i, '🍓'], [/p[aã]o/i, '🥖'], [/queijo/i, '🧀'], [/banana/i, '🍌'], [/carne/i, '🥩'], [/mortadela|presunto/i, '🥓'], [/tomate/i, '🍅']];
 const FUNDOS_DEMO = ['#fff4e0', '#e9f7ef', '#fdecef', '#eaf2ff', '#f3ecff', '#fff9db'];
-const fotoDemo = (nome, i = 0) => { const e = (EMOJI_DEMO.find(([re]) => re.test(nome)) || [, '🛒'])[1]; return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="18" fill="${FUNDOS_DEMO[i % FUNDOS_DEMO.length]}"/><text x="50" y="54" font-size="58" text-anchor="middle" dominant-baseline="middle">${e}</text></svg>`); };
+const EMOJI_PRIMEIRO = [[/pão de queijo|queijo/i, '🧀'], [/pão de forma/i, '🍞'], [/pão doce|rosca|sonho/i, '🥯'], [/bolo/i, '🍰'], [/torta/i, '🥧'], [/coxinha|pastel|esfiha/i, '🥟'], [/café/i, '☕'], [/suco/i, '🧃'], [/requeij/i, '🥛'], [/refrigerante/i, '🥤'], [/biscoito/i, '🍪']];
+const fotoDemo = (nome, i = 0) => { const e = ([...EMOJI_PRIMEIRO, ...EMOJI_DEMO].find(([re]) => re.test(nome)) || [, '🛒'])[1]; return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="18" fill="${FUNDOS_DEMO[i % FUNDOS_DEMO.length]}"/><text x="50" y="54" font-size="58" text-anchor="middle" dominant-baseline="middle">${e}</text></svg>`); };
 const logoDemo = cor => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="${cor}"/><path d="M50 20 20 45h8v33h44V45h8z" fill="#fff"/><path d="M50 70s-13-8-13-17a7 7 0 0 1 13-4 7 7 0 0 1 13 4c0 9-13 17-13 17z" fill="${cor}"/></svg>`);
 // Lojas que já têm identidade: logo e cor de verdade na apresentação
 const MARCAS_DEMO = [[/doce\s*l[aá]r?/i, { logo: 'demo/doce-lar.png', cor: '#ffc72c', dono: 'Jacob da Mata' }]];
 const MARCA_DEMO = (DEMO_LOJA && (MARCAS_DEMO.find(([re]) => re.test(DEMO_LOJA)) || [])[1]) || null;
-const COR_DEMO = MARCA_DEMO?.cor || '#ff8a3d';
+const COR_DEMO = MARCA_DEMO?.cor || (DEMO_TIPO === 'padaria' ? '#d4a843' : '#ff8a3d');
 try { if (DEMO) { if (MARCA_DEMO?.dono) LS.setItem('mc_demo_dono', MARCA_DEMO.dono); else LS.removeItem('mc_demo_dono'); } } catch { }
-const LOGO_DEMO = () => MARCA_DEMO?.logo ? new URL(MARCA_DEMO.logo, location.href).href : logoDemo(COR_DEMO);
+const logoPadaria = cor => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="${cor}"/><text x="50" y="56" font-size="56" text-anchor="middle" dominant-baseline="middle">🥐</text></svg>`);
+const LOGO_DEMO = () => MARCA_DEMO?.logo ? new URL(MARCA_DEMO.logo, location.href).href : DEMO_TIPO === 'padaria' ? logoPadaria(COR_DEMO) : logoDemo(COR_DEMO);
 
 /* ---------------- utilidades ---------------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -75,6 +81,7 @@ const IC = {
   sair: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
   alerta: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
   telacheia: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  encomendas: '<path d="M4 11h16v9H4zM3 11l2-5h14l2 5M12 6V3M9 15h6"/>',
   cliente: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
 };
@@ -132,6 +139,8 @@ const ehCelular = () => { try { return matchMedia('(pointer: coarse)').matches &
 const balcao = () => S.op?.papel === 'dono' && !ehCelular();
 const travado = () => balcao() && sessionStorage.getItem('mc_admin') !== '1';
 const ehDono = () => S.op?.papel === 'dono' && !travado();
+const ehPadaria = () => (S.loja?.config?.segmento || '') === 'padaria';
+const nomeSeg = () => ehPadaria() ? 'Padaria' : 'Mercadinho';
 const chave = n => `mc_${n}_${S.loja?.id}`;
 
 /* =====================================================================
@@ -218,6 +227,7 @@ function ouvirDados() {
   const repinta = pag => { if (S._montado && S.pagina === pag && !pilha.length && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) clearTimeout(S._rp) || (S._rp = setTimeout(() => S.pagina === pag && !pilha.length && PG[pag](), 250)); };
   unsubs.produtos = DB.listen('produtos', arr => { S.produtos = ativos(arr); indexar(); pronto('produtos'); repinta('produtos'); });
   unsubs.clientes = DB.listen('clientes', arr => { S.clientes = ativos(arr); pronto('clientes'); repinta('fiado'); });
+  unsubs.encomendas = DB.listen('encomendas', arr => { S.encomendas = arr.filter(x => x.ativo !== false); repinta('encomendas'); });
   unsubs.caixas = DB.listen('caixas', arr => {
     const antes = S.caixa; S.caixasAbertos = arr;
     S.caixa = arr.find(c => c.id === LS.getItem(chave('caixa'))) || null;
@@ -483,8 +493,8 @@ function ligarComuns() {
   $$('[data-sair]').forEach(b => b.onclick = () => DB.logout());
 }
 function telaLogin() {
-  telaCheia(`<div class="marca">${MARCA_DEMO ? `<img src="${esc(LOGO_DEMO())}" alt="" style="width:44px;height:44px;border-radius:50%">` : LOGO_HR}<div><b>${esc(DEMO_LOJA || 'Mercadinho')}</b><small>Sistema HR Smart</small></div></div>
-    <h2>${DEMO_LOJA ? 'O sistema do seu mercadinho' : 'Caixa, estoque e fiado'}</h2>
+  telaCheia(`<div class="marca">${MARCA_DEMO ? `<img src="${esc(LOGO_DEMO())}" alt="" style="width:44px;height:44px;border-radius:50%">` : LOGO_HR}<div><b>${esc(DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria' : 'Mercadinho'))}</b><small>Sistema HR Smart</small></div></div>
+    <h2>${DEMO_TIPO === 'padaria' ? 'O sistema da sua padaria' : DEMO_LOJA ? 'O sistema do seu mercadinho' : 'Caixa, estoque e fiado'}</h2>
     <p class="suave">Bipe os produtos, receba no dinheiro, Pix, cartão ou fiado e feche o caixa. No computador e no celular, tudo junto, mesmo quando a internet cai.</p>
     <button class="bt grande bloco btn-google" id="btGoogle">${GOOGLE}${DEMO ? 'Entrar e testar o sistema' : 'Entrar com Google'}</button>
     ${DEMO ? `<p class="dica" style="margin-top:12px">${DEMO_LOJA ? `Demonstração montada para o ${esc(DEMO_LOJA)}, com produtos de exemplo. Pode mexer à vontade: venda, fiado, balança e caixa.` : 'Versão de teste com um mercadinho de exemplo. Pode mexer à vontade: os dados ficam só neste aparelho.'}</p>`
@@ -636,6 +646,7 @@ function pintarAvisos() {
 
 // ---------- Ajuda de cada tela (some no "Entendi" e volta no "?") ----------
 const AJUDA = {
+  encomendas: { t: 'Encomendas: bolos, salgados e pedidos pra festa', l: ['Anote o pedido do cliente com o dia de entregar e o sinal que ele pagou.', 'No dia, a encomenda aparece em <b>Hoje</b>. Quando ficar pronta, toque em <b>Pronta</b> e avise o cliente no WhatsApp.', 'Na entrega, receba o que falta e marque <b>Entregue</b>.'] },
   vender: { t: 'O caixa: é aqui que a venda acontece', l: ['Bipe o código de barras do produto (ou digite o nome). Ele entra na lista e o total vai somando.', 'Vai levar vários iguais? Digite <b>3*</b> e bipe: entram 3 de uma vez.', 'Terminou? <b>Finalizar venda</b> (tecla F2), escolha como o cliente pagou e pronto. O estoque baixa sozinho.', 'Produto sem cadastro? Venda como <b>item avulso</b> (F7).'] },
   produtos: { t: 'Produtos e estoque', l: ['Todos os produtos do mercadinho, com preço e quanto tem na prateleira.', '<b>Repor estoque</b> mostra o que está acabando. <b>Vencendo</b> mostra a validade perto.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite a quantidade, <b>*</b> e bipe uma unidade.'], caixa: ['Aqui você consulta preço e estoque.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite quantas chegaram, <b>*</b> e bipe uma unidade (ex.: <b>30*</b>). Produto novo é cadastrado sozinho.'] },
   fiado: { t: 'Fiado: a caderneta do mercadinho', l: ['Quem compra fiado aparece aqui com quanto deve.', 'Toque no cliente pra ver as compras, <b>receber pagamento</b> ou <b>cobrar no WhatsApp</b>.', 'O limite de cada cliente avisa antes de passar do combinado.'] },
@@ -664,6 +675,7 @@ const PAGINAS = [
   { id: 'produtos', nome: 'Produtos', titulo: 'Produtos e estoque' },
   { id: 'fiado', nome: 'Fiado', titulo: 'Fiado — caderneta' },
   { id: 'caixa', nome: 'Caixa', titulo: 'Abertura e fechamento de caixa' },
+  { id: 'encomendas', nome: 'Encomendas', titulo: 'Encomendas', padaria: true },
   // fora do menu: no computador do mercado fica só o do dia a dia; finanças ficam no app do dono (celular)
   { id: 'relatorios', nome: 'Relatórios', titulo: 'Relatórios', dono: true },
   { id: 'ajustes', nome: 'Ajustes', titulo: 'Ajustes da loja', dono: true, oculto: true },
@@ -691,10 +703,10 @@ let usoAdm = Date.now();
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { usoAdm = Date.now(); }, true));
 setInterval(() => { if (S._montado && balcao() && !travado() && Date.now() - usoAdm > 10 * 60e3) sairAdmin(true); }, 30e3);
 function montarShell() {
-  const pags = PAGINAS.filter(p => !p.oculto && (!p.dono || ehDono()));
+  const pags = PAGINAS.filter(p => !p.oculto && (!p.dono || ehDono()) && (!p.padaria || ehPadaria()));
   const links = pags.map(p => `<a data-pag="${p.id}">${ic(p.id)}<span>${p.nome}</span>${p.tecla ? `<kbd>${p.tecla}</kbd>` : ''}</a>`).join('');
   $('#app').innerHTML = `<div class="shell">
-    <aside class="lateral"><div class="marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>Mercadinho · HR Smart</small></div></div>
+    <aside class="lateral"><div class="marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>${nomeSeg()} · HR Smart</small></div></div>
       <nav class="nav">${links}</nav>
       <div class="rodape">${balcao() ? (travado() ? `<button class="bt bloco adm-bt" data-adm="entrar">${ic('cadeado')} Modo administrador</button>` : `<div class="adm-on">${ic('cadeado')} Administrador</div><button class="bt bloco adm-bt sair" data-adm="sair">Voltar para o caixa</button>`) : ''}<div class="loja-nome">${esc(travado() ? 'Caixa' : S.op.nome)}</div><div class="op-papel">${travado() ? 'Computador do mercado' : ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button></div></aside>
     <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span><button class="bt-ic so-pc" id="btCli" title="Tela do cliente (segundo monitor)">${ic('cliente')}</button><button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
@@ -1585,6 +1597,60 @@ async function dadosCaixaCompleto(id) {
   d.vendas.sort((a, b) => b.criado_em.localeCompare(a.criado_em));
   return d;
 }
+/* =====================================================================
+   ENCOMENDAS (padaria): bolos, salgados para festa, pedidos com sinal
+   ===================================================================== */
+const ST_ENC = { aberta: ['A fazer', 'amb'], pronta: ['Pronta', 'verde'], entregue: ['Entregue', ''], cancelada: ['Cancelada', 'verm'] };
+let encFiltro = 'proximas';
+PG.encomendas = () => {
+  const hj = hojeStr(), es = (S.encomendas || []).slice();
+  const ativas = es.filter(e => ['aberta', 'pronta'].includes(e.status));
+  const deHoje = ativas.filter(e => e.data === hj), atras = ativas.filter(e => e.data < hj);
+  let lista = encFiltro === 'proximas' ? ativas : encFiltro === 'hoje' ? deHoje : es.filter(e => ['entregue', 'cancelada'].includes(e.status));
+  lista.sort((a, b) => encFiltro === 'feitas' ? String(b.data + b.hora).localeCompare(a.data + a.hora) : String(a.data + (a.hora || '')).localeCompare(b.data + (b.hora || '')));
+  const aReceber = ativas.reduce((t, e) => t + Math.max(0, (+e.valor || 0) - (+e.sinal || 0)), 0);
+  $('#main').innerHTML = `<div class="kpis">
+      <div class="kpi"><small>Pra entregar hoje</small><b>${deHoje.length}</b><span>${deHoje.filter(e => e.status === 'pronta').length} pronta(s)</span></div>
+      <div class="kpi ${atras.length ? 'alerta' : ''}"><small>Atrasadas</small><b class="${atras.length ? 'verm' : ''}">${atras.length}</b><span>passaram do dia</span></div>
+      <div class="kpi"><small>Em aberto</small><b>${ativas.length}</b><span>encomendas</span></div>
+      <div class="kpi"><small>Falta receber</small><b class="num">${brl(aReceber)}</b><span>já descontado o sinal</span></div></div>
+    <div class="barra-ferr"><div class="chips">${[['proximas', 'Próximas'], ['hoje', 'Hoje'], ['feitas', 'Entregues']].map(([k, l]) => `<button class="chip ${encFiltro === k ? 'ativo' : ''}" data-ef="${k}">${l}</button>`).join('')}</div>
+      <span style="flex:1"></span><button class="bt pri" id="encNova">${ic('mais')} Nova encomenda</button></div>
+    <div class="enc-l">${lista.map(e => { const [st, cor] = ST_ENC[e.status] || ST_ENC.aberta, falta = Math.max(0, (+e.valor || 0) - (+e.sinal || 0)), atr = e.data < hj && ['aberta', 'pronta'].includes(e.status);
+      return `<div class="card enc ${atr ? 'atr' : ''}"><div class="enc-h"><div><b>${esc(e.cliente)}</b><small class="suave">${e.data === hj ? 'Hoje' : dataCurta(e.data + 'T12:00')}${e.hora ? ' às ' + esc(e.hora) : ''}${atr ? ' · atrasada' : ''}</small></div><span class="tag ${cor}">${st}</span></div>
+        <div class="enc-i">${esc(e.itens).replace(/\n/g, '<br>')}</div>
+        <div class="enc-v"><span>Total <b class="num">${brl(e.valor)}</b></span><span>Sinal <b class="num">${brl(e.sinal || 0)}</b></span><span>Falta <b class="num ${falta ? 'amb-tx' : 'bom'}">${brl(falta)}</b></span></div>
+        <div class="barra-ferr" style="margin:0">${e.status === 'aberta' ? `<button class="bt" data-ep="${e.id}">${ic('ok')} Pronta</button>` : ''}${['aberta', 'pronta'].includes(e.status) ? `<button class="bt pri" data-ee="${e.id}">Entregar${falta ? ' e receber ' + brl(falta) : ''}</button>` : ''}
+          ${e.telefone ? `<a class="bt" target="_blank" rel="noopener" href="https://wa.me/${zapNum(e.telefone)}?text=${encodeURIComponent(e.status === 'pronta' ? `Olá, ${e.cliente.split(' ')[0]}! Sua encomenda da ${S.loja.nome} está pronta 😊${falta ? ` Falta pagar ${brl(falta)}.` : ''}` : `Olá, ${e.cliente.split(' ')[0]}! Aqui é da ${S.loja.nome}, sobre a sua encomenda para ${dataCurta(e.data + 'T12:00')}.`)}">WhatsApp</a>` : ''}
+          <button class="bt" data-ed="${e.id}">Editar</button></div></div>`; }).join('') || `<div class="card vazio">${ic('caixa', 'ic-grande')}<b>Nenhuma encomenda aqui</b><span>Toque em Nova encomenda quando um cliente pedir um bolo ou salgados.</span></div>`}</div>`;
+  $$('[data-ef]').forEach(b => b.onclick = () => { encFiltro = b.dataset.ef; PG.encomendas(); });
+  $('#encNova').onclick = () => editarEncomenda();
+  $$('[data-ed]').forEach(b => b.onclick = () => editarEncomenda(es.find(x => x.id === b.dataset.ed)));
+  $$('[data-ep]').forEach(b => b.onclick = async () => { await API.salvar('encomendas', { id: b.dataset.ep, status: 'pronta', pronta_em: agoraISO() }); toast('Marcada como pronta'); });
+  $$('[data-ee]').forEach(b => b.onclick = async () => {
+    const e = es.find(x => x.id === b.dataset.ee), falta = Math.max(0, (+e.valor || 0) - (+e.sinal || 0));
+    if (falta && !await confirmar(`Receber ${brl(falta)} de ${esc(e.cliente)} e marcar como entregue?`, 'Entregue')) return;
+    await API.salvar('encomendas', { id: e.id, status: 'entregue', entregue_em: agoraISO(), recebido: (+e.sinal || 0) + falta }); toast('Encomenda entregue'); });
+};
+const zapNum = t => { t = String(t || '').replace(/\D/g, ''); return t.length <= 11 ? '55' + t : t; };
+async function editarEncomenda(e) {
+  const r = await formulario({ titulo: e ? 'Editar encomenda' : 'Nova encomenda', grade: true, larg: true, ok: 'Salvar encomenda',
+    campos: [
+      { id: 'cliente', label: 'Cliente', valor: e?.cliente || '', obrig: true, auto: true },
+      { id: 'telefone', label: 'WhatsApp', tipo: 'tel', valor: e?.telefone || '' },
+      { id: 'data', label: 'Entregar no dia', tipo: 'data', valor: e?.data || hojeStr(), obrig: true },
+      { id: 'hora', label: 'Horário', valor: e?.hora || '', ph: 'Ex.: 15:00' },
+      { id: 'itens', label: 'O que foi pedido', tipo: 'textarea', valor: e?.itens || '', ph: 'Ex.: Bolo de chocolate 2 kg com morango\n100 salgados (coxinha e esfiha)', obrig: true, full: true },
+      { id: 'valor', label: 'Valor total (R$)', tipo: 'dinheiro', valor: e?.valor ?? '', obrig: true },
+      { id: 'sinal', label: 'Sinal pago (R$)', tipo: 'dinheiro', valor: e?.sinal ?? '' },
+      ...(e ? [{ id: 'status', label: 'Situação', tipo: 'select', valor: e.status, opcoes: Object.entries(ST_ENC).map(([k, [n]]) => [k, n]) }] : []),
+    ], validar: v => num(v.valor) <= 0 ? 'Coloque o valor total' : null });
+  if (!r) return;
+  const sinal = r2(num(r.sinal)), novo = !e;
+  await API.salvar('encomendas', { id: e?.id, cliente: r.cliente.trim(), telefone: r.telefone || '', data: r.data, hora: r.hora || '', itens: r.itens.trim(), valor: r2(num(r.valor)), sinal, status: r.status || e?.status || 'aberta', operador_nome: S.op.nome });
+  toast(novo ? 'Encomenda anotada' : 'Encomenda salva');
+}
+
 PG.caixa = async () => {
   const main = $('#main');
   if (!S.caixa) {
@@ -1834,6 +1900,7 @@ PG.ajustes = () => {
       <div class="full"><button class="bt pri" type="submit">Salvar dados</button></div></form></div>
 
     <div class="card"><h3>Caixa e cupom</h3><form id="aCfg" class="grade">
+      ${campoHTML({ id: 'seg', label: 'Tipo do negócio', tipo: 'select', valor: c.segmento || 'mercadinho', opcoes: [['mercadinho', 'Mercadinho / mercearia'], ['padaria', 'Padaria (liga as encomendas)']] })}
       ${campoHTML({ id: 'largura', label: 'Largura da impressora térmica', tipo: 'select', valor: c.cupom.largura, opcoes: [[58, '58 mm'], [80, '80 mm']] })}
       ${campoHTML({ id: 'desc', label: 'Desconto que o caixa pode dar sem o dono (%)', tipo: 'decimal', valor: c.descontoCaixaPct })}
       ${campoHTML({ id: 'msg', label: 'Mensagem no fim do cupom', valor: c.cupom.msg, full: true })}
@@ -1889,9 +1956,9 @@ PG.ajustes = () => {
     const nc = mesclar(S.loja.config || {}, {
       cupom: { largura: +$('#f_largura').value, auto: $('#f_auto').checked, logo: $('#f_cplogo').checked, msg: $('#f_msg').value.trim() },
       balanca: { ativa: $('#f_bal').checked, prefixo: '2', digitos: +$('#f_bdig').value, tipo: $('#f_btipo').value },
-      descontoCaixaPct: num($('#f_desc').value), validadeDias: Math.max(1, parseInt($('#f_vdias').value) || 15),
+      descontoCaixaPct: num($('#f_desc').value), validadeDias: Math.max(1, parseInt($('#f_vdias').value) || 15), segmento: $('#f_seg').value,
     });
-    try { await API.salvarLoja({ config: nc }); toast('Ajustes salvos'); } catch (err) { toast('Erro: ' + err.message, 'erro'); }
+    try { await API.salvarLoja({ config: nc }); toast('Ajustes salvos'); montarShell(); } catch (err) { toast('Erro: ' + err.message, 'erro'); }
   };
   $('#aTesteImpr2').onclick = () => $('#aTeste').click();
   { // teste do leitor: mostra o que leu, se foi rápido (leitor) e se mandou o Enter
@@ -2038,7 +2105,15 @@ async function semearDemo() {
   const ean = base => { const s = base.split('').reduce((a, n, i) => a + (+n) * (i % 2 ? 3 : 1), 0); return base + ((10 - s % 10) % 10); };
   const hoje = new Date();
   const dv = n => { const d = new Date(hoje); d.setDate(d.getDate() + n); return ymd(d); };
-  const P = [
+  const P = DEMO_TIPO === 'padaria' ? [
+    ['Pão francês', 16.9, 8.5, 12, 0, 'Pães', 'kg', '1'], ['Pão doce', 1.2, .45, 60, 20, 'Pães'], ['Pão de queijo', 39.9, 22, 4, 1, 'Pães', 'kg', '2'],
+    ['Pão de forma 500g', 9.9, 6.8, 14, 5, 'Pães'], ['Rosca de coco', 12, 5.5, 8, 3, 'Doces'], ['Sonho de creme', 4.5, 1.8, 18, 6, 'Doces'],
+    ['Bolo de chocolate (fatia)', 6, 2.2, 16, 4, 'Bolos'], ['Bolo de milho inteiro', 25, 11, 3, 1, 'Bolos'], ['Torta de frango (fatia)', 9, 3.8, 10, 3, 'Salgados'],
+    ['Coxinha', 5, 1.9, 30, 10, 'Salgados'], ['Pastel de carne', 6, 2.3, 20, 8, 'Salgados'], ['Esfiha de carne', 5, 1.8, 18, 6, 'Salgados'],
+    ['Café expresso', 4, 1, 99, 0, 'Lanchonete'], ['Café com leite', 5, 1.4, 99, 0, 'Lanchonete'], ['Suco de laranja 300ml', 7, 2.5, 40, 0, 'Lanchonete'],
+    ['Leite integral 1L', 5.49, 4.2, 30, 12, 'Laticínios', null, null, 20], ['Manteiga com sal 200g', 12.9, 9.5, 10, 4, 'Laticínios', null, null, 5], ['Requeijão 200g', 8.9, 6.2, 9, 4, 'Laticínios', null, null, 12],
+    ['Refrigerante lata 350ml', 5, 3.2, 48, 24, 'Bebidas'], ['Mortadela fatiada', 24.9, 16.5, 4.5, 1, 'Frios', 'kg', '5', 20], ['Queijo mussarela fatiado', 49.9, 34, 3.2, 1, 'Frios', 'kg', '6', 25], ['Biscoito caseiro', 32, 15, 5, 1, 'Doces', 'kg', '7'],
+  ] : [
     ['Arroz branco tipo 1 5kg', 27.9, 22.5, 24, 10, 'Mercearia'], ['Feijão carioca 1kg', 8.49, 6.4, 40, 15, 'Mercearia'],
     ['Açúcar cristal 1kg', 4.99, 3.7, 30, 12, 'Mercearia'], ['Café torrado e moído 250g', 16.9, 12.8, 18, 8, 'Mercearia'],
     ['Óleo de soja 900ml', 7.29, 5.6, 36, 12, 'Mercearia'], ['Leite integral 1L', 5.49, 4.2, 48, 24, 'Laticínios', null, null, 20],
@@ -2053,7 +2128,7 @@ async function semearDemo() {
     ['Mortadela fatiada', 24.9, 16.5, 4.5, 1, 'Frios', 'kg', '5', 20], ['Presunto fatiado', 39.9, 27, 3.2, 1, 'Frios', 'kg', '6', 18], ['Tomate', 8.99, 5.2, 12, 3, 'Hortifruti', 'kg', '7'],
   ];
   const produtos = P.map((x, i) => ({
-    id: uid(), loja_id: lojaId, codigo: x[6] === 'kg' ? null : ean('789' + String(100000000 + i * 7919 + 4321).slice(-9)), nome: x[0],
+    id: uid(), loja_id: lojaId, codigo: x[6] === 'kg' || (DEMO_TIPO === 'padaria' && !/Laticínios|Bebidas/.test(x[5]) && !/forma/i.test(x[0])) ? null : ean('789' + String(100000000 + i * 7919 + 4321).slice(-9)), nome: x[0],
     preco_venda: x[1], preco_custo: x[2], estoque: x[3], estoque_min: x[4], categoria: x[5], unidade: x[6] || 'un', codigo_balanca: x[7] ? String(x[7]).padStart(5, '0') : null,
     validade: x[8] != null ? dv(x[8]) : null, ativo: true, criado_em: agoraISO(), foto: fotoDemo(x[0], i),
   }));
@@ -2086,11 +2161,15 @@ async function semearDemo() {
     }
   }
   const grava = (col, arr) => DB._lwrite(col, Object.fromEntries(arr.map(x => [x.id, x])));
+  if (DEMO_TIPO === 'padaria') { const dd = n => { const d = new Date(hoje); d.setDate(d.getDate() + n); return ymd(d); };
+    grava('encomendas', [['Maria do Carmo', '74998123344', 0, '16:00', 'Bolo de chocolate 2 kg com recheio de morango\nEscrever: Parabéns Ana 15 anos', 120, 60, 'pronta'], ['João da Oficina', '74999012211', 0, '18:30', '100 salgados fritos (coxinha, kibe e bolinha de queijo)', 85, 40, 'aberta'],
+      ['Antônia Ribeiro', '74997775566', 1, '09:00', 'Bolo de milho inteiro + 2 roscas de coco', 49, 0, 'aberta'], ['Escola Municipal', '', 2, '07:30', '200 pães de queijo pequenos pro café da manhã', 140, 70, 'aberta']]
+      .map(([cliente, telefone, n, hora, itens, valor, sinal, status]) => ({ id: uid(), cliente, telefone, data: dd(n), hora, itens, valor, sinal, status, ativo: true, criado_em: agoraISO() }))); }
   grava('produtos', produtos); grava('clientes', clientes); grava('fiado_movs', fiado_movs); grava('vendas', vendas);
   const dm = n => { const d = new Date(hoje); d.setDate(Math.max(1, d.getDate() - n)); return ymd(d); };
   grava('despesas', [['Aluguel', 'Aluguel do ponto', 1200, 9], ['Energia', 'Conta de luz', 386.4, 6], ['Água', 'Embasa', 92.3, 6], ['Internet e telefone', 'Internet', 99.9, 5], ['Compra de mercadoria', 'Atacadão — mercearia', 2140, 4], ['Salários', 'Ana Paula (quinzena)', 750, 3], ['Maquininha e banco', 'Taxas da maquininha', 64.8, 2], ['Embalagens e limpeza', 'Sacolas e produtos de limpeza', 58, 1]]
     .map(([categoria, descricao, valor, n]) => ({ id: uid(), categoria, descricao, valor, data: dm(n), forma: 'Pix', criado_em: agoraISO() })));
-  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA ? { logo: LOGO_DEMO() } : {}), nome: DEMO_LOJA || 'Mercadinho Bom Preço', telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', pix: '74999990000', pix_nome: DEMO_LOJA || 'Mercadinho Bom Preço', endereco: 'Rua Principal, 100 — Centro', cnpj: '', config: DEMO_LOJA ? { cor: COR_DEMO } : {}, pinDono: await sha(lojaId + ':1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
+  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA || DEMO_TIPO ? { logo: LOGO_DEMO() } : {}), nome: DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria Modelo' : 'Mercadinho Bom Preço'), telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', pix: '74999990000', pix_nome: DEMO_LOJA || 'Mercadinho Bom Preço', endereco: 'Rua Principal, 100 — Centro', cnpj: '', config: { ...(DEMO_LOJA || DEMO_TIPO ? { cor: COR_DEMO } : {}), ...(DEMO_TIPO === 'padaria' ? { segmento: 'padaria' } : {}) }, pinDono: await sha(lojaId + ':1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
   await DB.set('/acessos', DB.user.email, { bid: lojaId, papel: 'dono', nome: DB.user.nome, sistema: 'mercadinho' }, false);
   await DB.set('/acessos', 'ana.caixa@gmail.com', { bid: lojaId, papel: 'atendente', nome: 'Ana Paula', sistema: 'mercadinho' }, false);
 }

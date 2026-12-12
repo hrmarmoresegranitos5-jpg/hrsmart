@@ -390,3 +390,11 @@ kbd{font-family:inherit;font-size:11px;line-height:1;background:var(--sup2);bord
 .eq-ok{display:flex;align-items:center;gap:6px;font-weight:800;color:#5fd696}
 @media (max-width:760px){.eq-g{grid-template-columns:1fr}}
 .eq a.bt{text-decoration:none;color:var(--tinta)}
+/* encomendas */
+.enc-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin-top:12px}
+.enc{display:flex;flex-direction:column;gap:10px}.enc.atr{border-color:var(--verm)}
+.enc-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.enc-h b{display:block;font-size:16px}
+.enc-i{padding:10px 12px;border-radius:10px;background:var(--sup2);font-size:14px;line-height:1.45}
+.enc-v{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--suave)}.enc-v b{color:var(--tinta)}
+.amb-tx{color:var(--ambar-tx)!important}
+.enc a.bt{text-decoration:none;color:var(--tinta)}
