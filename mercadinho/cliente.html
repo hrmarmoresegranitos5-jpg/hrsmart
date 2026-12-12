@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tela do cliente</title>
+<style>
+:root{--c:#2fbf71}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;background:#0e0f11;color:#f2f3f5;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:16px;padding:22px 32px;border-bottom:1px solid #22252b}
+header img{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#fff}
+header b{font-size:28px}
+main{flex:1;display:grid;grid-template-columns:1.3fr 1fr;gap:28px;padding:28px 32px;min-height:0}
+.itens{display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.it{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;background:#16181c;font-size:22px;animation:entra .25s}
+.it img{width:52px;height:52px;border-radius:10px;object-fit:contain;background:#fff;flex:none}
+.it span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it small{color:#9aa1ab;font-size:17px;margin-right:12px}
+.it b{font-variant-numeric:tabular-nums}
+.lado{display:flex;flex-direction:column;gap:18px;justify-content:center}
+.tot{padding:28px;border-radius:20px;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 22%,transparent),#16181c);border:2px solid var(--c)}
+.tot small{font-size:18px;letter-spacing:.1em;color:#c9ced6;font-weight:700}
+.tot div{font-size:76px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+.tot p{color:#9aa1ab;font-size:18px;margin-top:4px}
+.pix{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px;border-radius:20px;background:#16181c;text-align:center}
+.pix .q{width:280px;height:280px;background:#fff;border-radius:16px;padding:10px}.pix .q svg{width:100%;height:100%}
+.pix b{font-size:28px}.pix span{color:#c9ced6;font-size:18px}
+.vazio,.fim{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.vazio img{width:160px;height:160px;border-radius:50%;object-fit:cover;background:#fff}
+.vazio h1{font-size:46px}.vazio p{font-size:22px;color:#9aa1ab}
+.fim .ok{width:120px;height:120px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:70px;color:#111}
+.fim h1{font-size:54px}.fim p{font-size:28px;color:#c9ced6}.fim .tr{font-size:64px;font-weight:900;color:var(--c)}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+</style></head>
+<body><header id="h"></header><main id="m"></main>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let marca = {}; try { marca = JSON.parse(localStorage.getItem('mc_marca') || '{}'); } catch {}
+function cab(d) {
+  const nome = d.loja || marca.nome || 'Mercadinho', logo = d.logo || marca.logo || '';
+  document.title = nome; document.documentElement.style.setProperty('--c', d.cor || marca.cor || '#2fbf71');
+  document.getElementById('h').innerHTML = `${logo ? `<img src="${esc(logo)}" alt="">` : ''}<b>${esc(nome)}</b>`;
+  return { nome, logo };
+}
+function pinta(d = {}) {
+  const { nome, logo } = cab(d), m = document.getElementById('m');
+  if (d.fim) { m.innerHTML = `<div class="fim"><div class="ok">✓</div><h1>Obrigado pela preferência!</h1><p>Total ${esc(d.fim.total)}</p>${d.fim.troco ? `<p>Seu troco</p><div class="tr">${esc(d.fim.troco)}</div>` : ''}</div>`; return; }
+  if (!d.n) { m.innerHTML = `<div class="vazio">${logo ? `<img src="${esc(logo)}" alt="">` : ''}<h1>Bem-vindo ao ${esc(nome)}</h1><p>Seus produtos aparecem aqui enquanto o caixa passa.</p></div>`; return; }
+  m.innerHTML = `<section class="itens">${(d.itens || []).map(i => `<div class="it">${i.foto ? `<img src="${esc(i.foto)}" alt="" onerror="this.remove()">` : ''}<span>${esc(i.nome)}</span><small>${esc(i.qtd)}</small><b>${esc(i.total)}</b></div>`).join('')}</section>
+    <section class="lado"><div class="tot"><small>TOTAL</small><div>${esc(d.total)}</div><p>${d.n} ${d.n === 1 ? 'item' : 'itens'}${d.falta ? ` · falta ${esc(d.falta)}` : ''}</p></div>
+    ${d.pix ? `<div class="pix"><div class="q">${d.pix}</div><b>Pague com Pix: ${esc(d.valorPix)}</b><span>Abra o app do seu banco e leia o QR</span></div>` : ''}</section>`;
+}
+pinta();
+try { const c = new BroadcastChannel('mc_cliente'); c.onmessage = e => { if (e.data && typeof e.data === 'object') pinta(e.data); }; c.postMessage('oi'); } catch { }
+</script></body></html>

@@ -75,6 +75,7 @@ const IC = {
   sair: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
   alerta: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
   telacheia: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  cliente: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
 };
 const ic = (n, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
@@ -146,6 +147,7 @@ const API = {
   async salvar(t, row) {
     const id = row.id || uid(), antes = (S[t] || []).find(x => x.id === id);
     const dados = { ...(antes ? {} : { ativo: true, criado_em: agoraISO(), ...(PADROES[t] || {}) }), ...row, id, loja_id: S.loja.id, atualizado_em: agoraISO() };
+    if (t === 'produtos' && row.preco_venda != null && (!antes || +antes.preco_venda !== +row.preco_venda)) dados.preco_alterado_em = agoraISO();   // pras etiquetas da prateleira
     await DB.set(t, id, dados, true);
     return { ...(antes || {}), ...dados };
   },
@@ -340,6 +342,66 @@ function pixPayload(chave, nome, cidade, valor) {
   return t + crc16(t);
 }
 const pixDaLoja = () => S.loja?.pix ? { chave: S.loja.pix, nome: S.loja.pix_nome || S.loja.nome, cidade: (S.loja.cidade || '').split(/\s*-\s*/)[0] || 'Brasil' } : null;
+
+/* ---------------- Tela do cliente (segundo monitor ou tablet virado pro cliente) ----------------
+   O caixa manda o que está na venda; a tela mostra os itens, o total, o QR do Pix e o troco. */
+let canalCli = null; try { canalCli = new BroadcastChannel('mc_cliente'); } catch { }
+let estCli = {};
+function avisarCliente(extra = {}) {
+  if (!canalCli) return;
+  estCli = { loja: S.loja?.nome || '', logo: S.loja?.logo || '', cor: cfg().cor || '', itens: S.carrinho.slice(-7).map(i => ({ nome: i.nome, qtd: fmtQtd(i.qtd, i.unidade), total: brl(i.total), foto: i.foto || '' })),
+    n: S.carrinho.length, total: brl(totalCarrinho()), ...extra };
+  try { canalCli.postMessage(estCli); } catch { }
+}
+if (canalCli) canalCli.onmessage = e => { if (e.data === 'oi') { try { canalCli.postMessage(estCli); } catch { } } };
+function abrirTelaCliente() {
+  const w = window.open('cliente.html', 'mc_tela_cliente', 'popup,width=1024,height=700');
+  if (!w) return toast('O navegador bloqueou a janela. Permita pop-ups pra este site.', 'aviso', 5000);
+  toast('Arraste a janela pro monitor do cliente e aperte F11 nela', 'ok', 5000); setTimeout(() => avisarCliente(), 800);
+}
+
+/* ---------------- Etiquetas de preço da prateleira (folha A4) ---------------- */
+function imprimirFolha(html) {
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(f);
+  f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
+  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { } setTimeout(() => f.remove(), 60e3); }, 400);
+}
+async function etiquetasPreco() {
+  const d7 = Date.now() - 7 * 864e5;
+  const mudou = p => new Date(p.preco_alterado_em || p.criado_em || 0).getTime() >= d7;
+  let filtro = S.produtos.some(mudou) ? 'mudou' : 'todos', marc = new Set();
+  const m = abrirModal({ titulo: 'Etiquetas de preço da prateleira', larg: true,
+    corpo: `<p class="suave" style="margin-top:0">Escolha os produtos e imprima numa folha A4 (21 etiquetas por folha). Recorte e coloque na prateleira.</p>
+      <div class="chips" id="etF" style="margin-bottom:10px"><button class="chip" data-f="mudou">Preço mudou (7 dias)</button><button class="chip" data-f="todos">Todos</button></div>
+      <div class="busca" style="margin-bottom:10px">${ic('busca')}<input id="etB" class="inp" placeholder="Buscar produto"></div><div id="etL" class="et-l"></div>`,
+    rodape: `<span class="suave" id="etN" style="margin-right:auto"></span><button class="bt" id="etTodos">Marcar todos</button><button class="bt pri" id="etImp">${ic('imprimir')} Imprimir</button>` });
+  const lista = () => {
+    const t = $('#etB', m.el).value.trim();
+    let ps = S.produtos.filter(p => +p.preco_venda > 0 && (filtro === 'todos' || mudou(p)));
+    if (t) { const ids = new Set(buscarProdutos(t).map(p => p.id)); ps = ps.filter(p => ids.has(p.id)); }
+    ps.sort((a, b) => a.nome.localeCompare(b.nome));
+    $$('#etF .chip', m.el).forEach(b => b.classList.toggle('ativo', b.dataset.f === filtro));
+    $('#etL', m.el).innerHTML = ps.map(p => `<label class="et-i"><input type="checkbox" data-et="${p.id}" ${marc.has(p.id) ? 'checked' : ''}>${mini(p.foto)}<span>${esc(p.nome)}</span><b class="num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</b></label>`).join('') || '<p class="suave">Nenhum produto aqui.</p>';
+    $$('[data-et]', m.el).forEach(c => c.onchange = () => { c.checked ? marc.add(c.dataset.et) : marc.delete(c.dataset.et); cont(); });
+    m.el._ps = ps; cont();
+  };
+  const cont = () => { $('#etN', m.el).textContent = marc.size ? `${marc.size} etiqueta${marc.size > 1 ? 's' : ''}` : ''; };
+  $('#etF', m.el).onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filtro = b.dataset.f; lista(); } };
+  $('#etB', m.el).oninput = lista;
+  $('#etTodos', m.el).onclick = () => { (m.el._ps || []).forEach(p => marc.add(p.id)); lista(); };
+  $('#etImp', m.el).onclick = () => {
+    const ps = S.produtos.filter(p => marc.has(p.id)); if (!ps.length) return toast('Marque pelo menos um produto', 'aviso');
+    const cor = cfg().cor || '#2fbf71', reais = v => { const [r, c] = fmtN(v).split(','); return `<span class="rs">R$</span><span class="r">${r}</span><span class="c">,${c}</span>`; };
+    imprimirFolha(`<!doctype html><html><head><meta charset="utf-8"><title>Etiquetas</title><style>@page{size:A4;margin:8mm}*{box-sizing:border-box;margin:0;font-family:Arial,Helvetica,sans-serif}
+      .f{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}.e{height:38mm;border:.3mm solid #222;border-radius:2mm;padding:2.5mm 3mm;display:flex;flex-direction:column;overflow:hidden;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .n{font-size:12pt;font-weight:700;line-height:1.15;text-transform:uppercase;height:2.3em;overflow:hidden}.p{margin-top:auto;display:flex;align-items:flex-start;gap:1mm;color:#000}
+      .rs{font-size:12pt;font-weight:700;margin-top:2mm}.r{font-size:34pt;font-weight:900;line-height:1}.c{font-size:17pt;font-weight:900;margin-top:1mm}.u{font-size:10pt;font-weight:700;align-self:flex-end;margin-bottom:1.5mm}
+      .b{display:flex;justify-content:space-between;font-size:7pt;color:#444;border-top:.8mm solid ${cor};padding-top:1mm;margin-top:1mm}</style></head><body><div class="f">
+      ${ps.map(p => `<div class="e"><div class="n">${esc(p.nome)}</div><div class="p">${reais(p.preco_venda)}${p.unidade === 'kg' ? '<span class="u">/kg</span>' : ''}</div><div class="b"><span>${esc(S.loja.nome)}</span><span>${esc(p.codigo || (p.codigo_balanca ? 'Balança ' + p.codigo_balanca : ''))}</span></div></div>`).join('')}
+      </div></body></html>`);
+  };
+  lista();
+}
 
 /* ---------------- impressão ---------------- */
 function imprimir(html) {
@@ -635,7 +697,7 @@ function montarShell() {
     <aside class="lateral"><div class="marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>Mercadinho · HR Smart</small></div></div>
       <nav class="nav">${links}</nav>
       <div class="rodape">${balcao() ? (travado() ? `<button class="bt bloco adm-bt" data-adm="entrar">${ic('cadeado')} Modo administrador</button>` : `<div class="adm-on">${ic('cadeado')} Administrador</div><button class="bt bloco adm-bt sair" data-adm="sair">Voltar para o caixa</button>`) : ''}<div class="loja-nome">${esc(travado() ? 'Caixa' : S.op.nome)}</div><div class="op-papel">${travado() ? 'Computador do mercado' : ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button></div></aside>
-    <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span><button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
+    <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span><button class="bt-ic so-pc" id="btCli" title="Tela do cliente (segundo monitor)">${ic('cliente')}</button><button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
       <div id="avisos"></div><main class="conteudo" id="main"></main></div>
     <nav class="navbaixo">${links.replace(/<kbd>.*?<\/kbd>/g, '')}</nav></div>`;
   $$('[data-pag]').forEach(a => a.onclick = () => ir(a.dataset.pag));
@@ -643,6 +705,7 @@ function montarShell() {
   $$('[data-adm]').forEach(b => b.onclick = () => b.dataset.adm === 'entrar' ? entrarAdmin() : sairAdmin());
   if (travado()) $$('[data-sairconta]').forEach(b => { b.style.display = 'none'; });   // trocar de conta só no modo administrador
   $('#btAjuda').onclick = () => { LS.removeItem(chaveAjuda()); pintarAvisos(); };
+  $('#btCli').onclick = abrirTelaCliente;
   $('#btTela').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { toast('Aperte F11 para tela cheia', 'aviso'); } };
   aplicarMarca(); atualizarStatus(); ir(S.pagina);
 }
@@ -806,7 +869,7 @@ function adicionarBalanca({ p, valor, peso }) {
   S.carrinho.push(it); S.destaque = it.k; bip(true); renderCarrinho();
 }
 function renderCarrinho() {
-  LS.setItem(chave('carrinho'), JSON.stringify(S.carrinho));
+  LS.setItem(chave('carrinho'), JSON.stringify(S.carrinho)); avisarCliente();
   const el = $('#itens'); if (!el) return;
   if (!S.carrinho.length) el.innerHTML = `<div class="vazio">${ic('barras', 'ic-grande')}<b>Caixa livre</b><span>Bipe o primeiro produto para começar a venda.</span></div>`;
   else {
@@ -971,9 +1034,10 @@ async function finalizar() {
     const pb = $('#pixBox', el), px = pixDaLoja();
     if (st.forma === 'pix' && fl > 0) {
       if (px) { let svg = ''; try { svg = qrSvg(pixPayload(px.chave, px.nome, px.cidade, num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl), { margem: 2 }); } catch (e) { console.warn(e); }
+        avisarCliente({ pix: svg, valorPix: brl(num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl) });
         pb.innerHTML = `<div class="pix-qr"><div class="pix-img">${svg}</div><div><b>Pix de ${brl(num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl)}</b><span>O cliente lê o QR no app do banco. Quando cair no celular da loja, toque em <b>Lançar pagamento</b>.</span><small class="suave">${esc(px.nome)} · ${esc(px.chave)}</small></div></div>`; }
       else pb.innerHTML = ehDono() ? '<p class="dica" style="margin:0 0 12px">Coloque a chave Pix da loja em Ajustes → Dados do mercadinho e o QR com o valor aparece aqui.</p>' : '';
-    } else pb.innerHTML = '';
+    } else { pb.innerHTML = ''; avisarCliente({ pagando: true, falta: fl > 0 ? brl(fl) : '' }); }
   };
   const sugerir = () => { const f = falta(); inp.value = f > 0 ? fmtN(f) : ''; setTimeout(() => { inp.focus(); inp.select(); }, 10); };
   const escolherForma = f => { st.forma = f; render(); sugerir(); if (f === 'fiado' && !st.cliente) escolherCli(); };
@@ -1057,6 +1121,7 @@ function escolherCliente() {
   });
 }
 function vendaConcluida(v) {
+  avisarCliente({ fim: { total: brl(v.total), troco: v.troco > 0 ? brl(v.troco) : '' } }); setTimeout(() => { if (!S.carrinho.length) avisarCliente(); }, 8000);
   const m = abrirModal({
     titulo: 'Venda concluída',
     corpo: `<div class="fim-venda"><div class="ok">${ic('ok', 'ic-grande')}</div>
@@ -1106,7 +1171,7 @@ PG.produtos = () => {
   $('#main').innerHTML = `<div class="barra-ferr">
       <div class="busca">${ic('busca')}<input id="pB" class="inp" placeholder="Buscar por nome, categoria ou bipar o código" value="${esc(prodFiltro.t)}" autocomplete="off"></div>
       ${ehDono() && S.produtos.some(p => p.codigo && !p.foto && !p.foto_buscada) ? `<button class="bt" id="pFotos">${ic('camera')} Buscar fotos</button>` : ''}
-      <button class="bt ${ehDono() ? '' : 'pri'}" id="pEnt">${ic('entrada')} Chegou mercadoria</button>${ehDono() ? `<button class="bt pri" id="pNovo">${ic('mais')} Novo produto</button>` : ''}
+      <button class="bt ${ehDono() ? '' : 'pri'}" id="pEnt">${ic('entrada')} Chegou mercadoria</button>${ehDono() ? `<button class="bt" id="pEtq">${ic('imprimir')} Etiquetas de preço</button><button class="bt pri" id="pNovo">${ic('mais')} Novo produto</button>` : ''}
     </div>
     <div class="chips" style="margin-bottom:14px">
       ${[['todos', 'Todos'], ...(cont.sempreco ? [['sempreco', 'Sem preço']] : []), ['baixo', 'Repor estoque'], ['vence', 'Vencendo'], ['semcod', 'Sem código']].map(([k, l]) => `<button class="chip ${prodFiltro.f === k ? 'ativo' : ''}" data-f="${k}">${l}<b>${cont[k]}</b></button>`).join('')}
@@ -1141,6 +1206,7 @@ PG.produtos = () => {
   $('#pNovo')?.addEventListener('click', () => editarProduto(null).then(p => p && PG.produtos()));
   $('#pFotos')?.addEventListener('click', buscarFotos);
   $('#pEnt')?.addEventListener('click', entradaMercadoria);
+  $('#pEtq')?.addEventListener('click', etiquetasPreco);
   lista();
 };
 const margem = p => +p.preco_venda > 0 ? (p.preco_venda - p.preco_custo) / p.preco_venda * 100 : 0;

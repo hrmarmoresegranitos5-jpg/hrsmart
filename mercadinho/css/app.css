@@ -380,3 +380,6 @@ kbd{font-family:inherit;font-size:11px;line-height:1;background:var(--sup2);bord
 .rap span{font-size:12px;font-weight:700;line-height:1.2;max-height:2.4em;overflow:hidden}
 .rap small{font-size:11px;color:var(--suave)}
 .pix-qr span b{font-size:inherit}
+.et-l{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+.et-i{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--borda);background:var(--sup);cursor:pointer}
+.et-i input{width:20px;height:20px;accent-color:var(--verde)}.et-i span{flex:1}.et-i .mini{width:34px;height:34px}
