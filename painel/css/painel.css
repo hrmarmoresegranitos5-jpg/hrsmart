@@ -234,3 +234,20 @@ button:active, .ccard:active, .cm:active, .lc-i:active { transform: scale(.985);
 
 .demo-b { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; margin: 0 0 14px; border: 1px dashed var(--line2); border-radius: 14px; background: rgba(108,123,255,.06); }
 .demo-b > span { font-size: 13px; color: var(--tx2); }
+/* Vendas */
+.dm-l { display: flex; flex-direction: column; gap: 8px; }
+.dm { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); flex-wrap: wrap; }
+.dm b { display: block; } .dm span { color: var(--tx2); font-size: 12.5px; }
+.v-fil { display: flex; gap: 10px; align-items: center; margin: 16px 0 10px; flex-wrap: wrap; }
+.v-fil input { flex: 1; min-width: 160px; padding: 10px 12px; border-radius: 11px; background: var(--bg2); border: 1px solid var(--line2); color: inherit; outline: none; }
+.seg-f { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.seg-f button { flex: none; padding: 8px 12px; border-radius: 20px; border: 1px solid var(--line2); background: var(--card); color: var(--tx2); font-weight: 700; font-size: 13px; cursor: pointer; }
+.seg-f button.on { background: var(--acc); border-color: var(--acc); color: #fff; } .seg-f i { font-style: normal; opacity: .7; margin-left: 3px; }
+.v-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.v-c { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--line2); border-radius: var(--r); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.v-c.et-demo, .v-c.et-contato { border-left-color: var(--acc); } .v-c.et-negocia { border-left-color: var(--amber); } .v-c.et-fechado { border-left-color: var(--green); } .v-c.et-perdido { opacity: .6; }
+.v-h { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; } .v-h b { display: block; font-size: 15.5px; } .v-h span { color: var(--tx2); font-size: 12.5px; }
+.chip.et { cursor: pointer; border: 0; }
+.v-o { color: var(--tx2); font-size: 13px; margin: 0; } .v-p { font-size: 12.5px; margin: 0; display: flex; align-items: center; gap: 5px; color: var(--amber); } .v-p svg { width: 14px; height: 14px; }
+.v-et { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vz-pesq { border-color: rgba(108, 123, 255, .45); background: linear-gradient(135deg, rgba(108,123,255,.12), var(--card) 60%); }

@@ -164,12 +164,12 @@ function iniciar() {
 // ======================================================= TELAS
 function render() {
   if (S.prontos.size < 3 || !S.cfg) return;
-  const nav = [['inicio', I.home, 'Início'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
+  const nav = [['inicio', I.home, 'Início'], ['vendas', I.bell, 'Vendas'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
   const atras = S.cobs.filter(c => status(c).k === 'atrasada').length;
   const it = ([k, ic, t]) => `<button class="${S.view === k ? 'on' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span>${k === 'cobrancas' && atras ? `<i class="bdg">${atras}</i>` : ''}</button>`;
   $('#lado').innerHTML = `<div class="marca">HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}</div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
   $('#nav').innerHTML = nav.map(it).join('');
-  $('#view').innerHTML = ({ inicio: vInicio, clientes: vClientes, cobrancas: vCobrancas, apps: vApps, ajustes: vAjustes })[S.view]();
+  $('#view').innerHTML = ({ inicio: vInicio, vendas: vVendas, clientes: vClientes, cobrancas: vCobrancas, apps: vApps, ajustes: vAjustes })[S.view]();
 }
 const topo = (t, s = '', dir = '') => `<header class="topo"><div><h1>${t}</h1>${s ? `<p>${s}</p>` : ''}</div><div class="topo-d">${dir}</div></header>`;
 function chip(c) { const s = status(c); return `<i class="chip ${s.k}">${s.t}</i>`; }
@@ -965,3 +965,120 @@ try {
 // Cara de aplicativo: sem menu de "copiar imagem" ao segurar, sem arrastar imagens
 addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, code, .link-box')) e.preventDefault(); });
 addEventListener('dragstart', e => { if (e.target.tagName === 'IMG') e.preventDefault(); });
+
+// ======================================================= VENDAS: lojas pra prospectar + demonstrações de todos os sistemas
+// Fica em /hrsm/config.prospects (mesma permissão do resto do painel, sem regra nova no Firestore).
+const SEGMENTOS = {
+  mercadinho: { nome: 'Mercadinho / mercearia', demo: n => `../mercadinho/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema do mercadinho' },
+  padaria: { nome: 'Padaria', demo: n => `../mercadinho/index.html?demo&tipo=padaria&loja=${encodeURIComponent(n)}`, sistema: 'Sistema da padaria' },
+  celulares: { nome: 'Loja de celular / iPhone', demo: n => `../celulares/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema da loja de celulares' },
+  barbearia: { nome: 'Barbearia / salão', demo: () => '../barbearia/index.html?demo', sistema: 'Sistema da barbearia' },
+  construcao: { nome: 'Material de construção', demo: n => `../mercadinho/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema de caixa e estoque' },
+  farmacia: { nome: 'Farmácia', demo: n => `../mercadinho/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema de caixa e estoque' },
+  roupas: { nome: 'Loja de roupas', demo: () => '../site/', sistema: 'Loja online + caixa' },
+  bar: { nome: 'Bar / lanchonete', demo: n => `../mercadinho/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema de caixa' },
+  outro: { nome: 'Outro', demo: () => '../site/', sistema: 'Sistemas da HR Smart' },
+};
+const ETAPAS = [['novo', 'Para contatar'], ['contato', 'Contatado'], ['demo', 'Demo enviada'], ['negocia', 'Negociando'], ['fechado', 'Fechou'], ['perdido', 'Não quis']];
+const etapaNome = k => (ETAPAS.find(e => e[0] === k) || ETAPAS[0])[1];
+// Pesquisa de dez/2026 (dados públicos: listas de empresas, Instagram e Facebook)
+const PESQUISA_PA = [
+  ['Padaria Viana', 'padaria', 'Av. Rodolfo de Queiroz Filho, 88', '', 'Padaria com CNPJ desde antes; caixa com balança e encomendas'],
+  ['Padaria Primo', 'padaria', '', '', 'Uma das maiores padarias da cidade pelo capital social'],
+  ['Panificadora e Confeitaria Trigo Nobre', 'padaria', '', '', 'Aberta em jul/2025: começando, bom momento pra entrar com sistema'],
+  ['Padaria Nascimento', 'padaria', 'R. Barão de Cotegipe', '', ''],
+  ['AppleDroid Assistência & Acessórios', 'celulares', '', '', 'Assistência especializada em smartphone (Facebook)'],
+  ['Mathias Cell', 'celulares', 'Av. Rodolfo de Queirós, Centro', '', ''],
+  ['Batehl-System', 'celulares', 'R. Antônio Queirós, 386', '', ''],
+  ['Lucas Ramos — assistência técnica e vendas', 'celulares', 'R. Francisco Queirós', '', ''],
+  ['Emerson Assistência Técnica', 'celulares', 'R. Arlindo Lins, 795', '', ''],
+  ['Data Cell Assistência Técnica', 'celulares', 'R. Joaquina', '', ''],
+  ['JM Cell Assistência Técnica Especializada', 'celulares', 'R. Joaquina, 187', '', ''],
+  ['Mercadinho Doce Lar', 'mercadinho', '', '@mercadinho.doce.lar', 'Dono Jacob da Mata · demo já montada · balança e fiado'],
+  ['Lojão Caruaru Pilão Arcado', 'roupas', 'R. João Ribeiro do Vale, 228', '@caruaru_pilao_arcado', 'Moda feminina, masculina e infantil · 4 mil seguidores'],
+  ['Vanynha Loja (Império Moda)', 'roupas', 'R. Joaquim de Freitas', '@imperio_moda0204', 'Moda masculina e feminina'],
+  ['F & A Material de Construção', 'construcao', 'Av. Dep. Rodolfo Queiroz, 2793', '74999801423', ''],
+  ['Jenielson de Souza Piqui (material de construção)', 'construcao', 'Av. Dep. Rodolfo Queiroz, 51', '7435342295', ''],
+  ['A R dos Santos (material de construção)', 'construcao', 'Av. Dep. Rodolfo Queiroz, 591', '74988262786', ''],
+  ['Marcelo Ferreira Santos (material de construção)', 'construcao', 'Av. João Ribeiro do Valle, 123', '74999960431', ''],
+  ['AM Mix Materiais de Construção', 'construcao', '', '', 'Aberta em mai/2025'],
+  ['Farmácias Roberto', 'farmacia', '', '', ''],
+  ['Pharmacenter', 'farmacia', 'Centro', '', ''],
+  ['Geladão Beer', 'bar', '', '74999022413', 'Bar de quinta a domingo · @geladaobeeer'],
+];
+const prospects = () => S.cfg?.prospects || [];
+const salvaProspects = async lista => { S.cfg.prospects = lista; await DB.set('/hrsm', 'config', { prospects: lista }, true); };
+const urlProspect = p => new URL((SEGMENTOS[p.seg] || SEGMENTOS.outro).demo(p.nome), location.href).href;
+const textoProspect = p => `Olá! Aqui é o Hangel, da *HR Smart* 👋\n\nMontei uma demonstração do ${(SEGMENTOS[p.seg] || SEGMENTOS.outro).sistema.toLowerCase()} já com o nome da *${p.nome}*. Pode abrir e mexer à vontade, com produtos de exemplo:\n${urlProspect(p)}\n\nSe gostar, eu passo aí e mostro funcionando no seu computador.`;
+const telZap = t => { t = String(t || '').replace(/\D/g, ''); if (!t) return ''; if (t.length <= 11) t = '55' + t; return t.length >= 12 ? t : ''; };
+const DEMOS_TODAS = [
+  ['Mercadinho', '../mercadinho/index.html?demo', 'Caixa com leitor e balança, fiado, estoque e app do dono'],
+  ['Padaria', '../mercadinho/index.html?demo&tipo=padaria&loja=Padaria%20Modelo', 'Pães por peso, salgados, bolos e encomendas'],
+  ['Loja de celulares / iPhone', '../celulares/index.html?demo', 'Aparelhos por IMEI, venda com garantia, troca e assistência'],
+  ['Barbearia', '../barbearia/index.html?demo', 'Agenda, fila, caixa, comissões e assistente no WhatsApp'],
+  ['Agendamento online (barbearia)', '../barbearia/agendar.html?demo', 'O link que o cliente da barbearia usa pra marcar'],
+  ['Site da HR Smart', '../site/', 'Vitrine com todos os sistemas'],
+];
+function vVendas() {
+  const ps = prospects(), f = S.vFiltro || 'todos', t = (S.vBusca || '').toLowerCase();
+  const cont = k => ps.filter(p => p.etapa === k).length;
+  let lista = ps.filter(p => (f === 'todos' ? !['fechado', 'perdido'].includes(p.etapa) : p.etapa === f) && (!t || (p.nome + ' ' + (p.end || '') + ' ' + (SEGMENTOS[p.seg]?.nome || '')).toLowerCase().includes(t)));
+  lista = lista.sort((a, b) => ETAPAS.findIndex(e => e[0] === b.etapa) - ETAPAS.findIndex(e => e[0] === a.etapa) || (a.prox || '9').localeCompare(b.prox || '9') || a.nome.localeCompare(b.nome));
+  const hojeS = hoje();
+  return `${topo('Vendas', 'Lojas pra oferecer os sistemas e as demonstrações', `<button class="btn pri" data-act="vNovo">${I.plus}<span class="hm">Nova loja</span></button>`)}
+  <div class="kpis k3 kv">
+    <div class="kpi"><small>Pra contatar</small><b>${cont('novo')}</b><span>lojas na lista</span></div>
+    <div class="kpi"><small>Demo enviada</small><b>${cont('demo') + cont('contato')}</b><span>${cont('negocia')} negociando</span></div>
+    <div class="kpi"><small>Fecharam</small><b class="ok">${cont('fechado')}</b><span>${ps.length ? Math.round(cont('fechado') / ps.length * 100) : 0}% da lista</span></div>
+  </div>
+  <section class="card"><h3>${I.grid} Demonstrações de todos os sistemas</h3><p class="mut sm-t">Abra pra mostrar ou mande o link. Com o nome da loja, use o botão <b>Demo</b> de cada loja abaixo.</p>
+    <div class="dm-l">${DEMOS_TODAS.map(([n, u, d], i) => `<div class="dm"><div><b>${esc(n)}</b><span>${esc(d)}</span></div><div class="app-b"><a class="btn sm pri" target="_blank" rel="noopener" href="${esc(new URL(u, location.href).href)}">Abrir</a><button class="btn sm" data-act="vCopDemo" data-i="${i}">${I.copy}Copiar</button></div></div>`).join('')}</div></section>
+  ${!ps.length ? `<section class="card vz-pesq"><h3>${I.users} Lojas de Pilão Arcado</h3><p class="mut sm-t">Pesquisei ${PESQUISA_PA.length} lojas da cidade com potencial: padarias, lojas de celular, material de construção, farmácias, roupas e bar. Coloque na sua lista com um toque.</p><button class="btn pri" data-act="vImportar">${I.plus}Colocar as ${PESQUISA_PA.length} lojas na lista</button></section>` : ''}
+  <div class="v-fil"><div class="seg-f">${[['todos', 'Em aberto'], ...ETAPAS].map(([k, n]) => `<button class="${f === k ? 'on' : ''}" data-act="vFiltro" data-f="${k}">${n}${k !== 'todos' ? ` <i>${cont(k)}</i>` : ''}</button>`).join('')}</div>
+    <input id="vBusca" placeholder="Buscar loja" value="${esc(S.vBusca || '')}"></div>
+  <div class="v-l">${lista.map(p => { const sg = SEGMENTOS[p.seg] || SEGMENTOS.outro, z = telZap(p.zap), atr = p.prox && p.prox < hojeS && !['fechado', 'perdido'].includes(p.etapa);
+    return `<article class="v-c et-${p.etapa}"><div class="v-h"><div><b>${esc(p.nome)}</b><span>${esc(sg.nome)}${p.end ? ' · ' + esc(p.end) : ''}</span></div><button class="chip et" data-act="vEtapa" data-id="${p.id}">${etapaNome(p.etapa)} ▾</button></div>
+      ${p.obs ? `<p class="v-o">${esc(p.obs)}</p>` : ''}${p.prox ? `<p class="v-p ${atr ? 'neg' : ''}">${I.bell} ${atr ? 'Atrasado: ' : 'Próximo passo: '}${dataCurta(p.prox)}${p.passo ? ' · ' + esc(p.passo) : ''}</p>` : ''}
+      <div class="app-b"><a class="btn sm pri" target="_blank" rel="noopener" href="${esc(urlProspect(p))}">Demo</a>
+      ${z ? `<button class="btn sm wa" data-act="vZap" data-id="${p.id}">${I.wa}Mandar demo</button>` : `<button class="btn sm" data-act="vCop" data-id="${p.id}">${I.copy}Copiar mensagem</button>`}
+      ${p.insta ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://instagram.com/${esc(p.insta.replace('@', ''))}">Instagram</a>` : ''}
+      <button class="btn sm ghost" data-act="vEdit" data-id="${p.id}">${I.edit}Editar</button></div></article>`; }).join('') || `<div class="vazio">${I.check}<b>Nada aqui</b><span>${ps.length ? 'Troque o filtro ou a busca.' : 'Coloque as lojas da pesquisa ou cadastre uma nova.'}</span></div>`}</div>`;
+}
+ACT.vFiltro = el => { S.vFiltro = el.dataset.f; render(); };
+ACT.vCopDemo = async el => { const [n, u] = DEMOS_TODAS[+el.dataset.i]; try { await navigator.clipboard.writeText(`Teste o ${n.toLowerCase().startsWith('site') ? '' : 'sistema de '}${n} da HR Smart, com dados de exemplo: ${new URL(u, location.href).href}`); toast('Link copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
+ACT.vImportar = async () => {
+  const ag = new Date().toISOString(), ja = new Set(prospects().map(p => p.nome.toLowerCase()));
+  const novos = PESQUISA_PA.filter(([n]) => !ja.has(n.toLowerCase())).map(([nome, seg, end, contato, obs]) => ({ id: novoId(), nome, seg, end, zap: /^\d+$/.test(contato) ? contato : '', insta: contato.startsWith('@') ? contato : '', obs, etapa: nome === 'Mercadinho Doce Lar' ? 'demo' : 'novo', criadoEm: ag, fonte: 'pesquisa' }));
+  await salvaProspects([...prospects(), ...novos]); toast(`${novos.length} lojas na sua lista`, 'ok'); render();
+};
+const achaP = id => prospects().find(p => p.id === id);
+const marcaP = async (id, d) => { const l = prospects().map(p => p.id === id ? { ...p, ...d, atualizadoEm: new Date().toISOString() } : p); await salvaProspects(l); };
+ACT.vZap = async el => { const p = achaP(el.dataset.id); window.open(`https://wa.me/${telZap(p.zap)}?text=${encodeURIComponent(textoProspect(p))}`, '_blank'); if (['novo', 'contato'].includes(p.etapa)) { await marcaP(p.id, { etapa: 'demo', demoEm: hoje() }); render(); } };
+ACT.vCop = async el => { const p = achaP(el.dataset.id); try { await navigator.clipboard.writeText(textoProspect(p)); toast('Mensagem com o link copiada', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
+ACT.vEtapa = el => { const p = achaP(el.dataset.id);
+  sheet(`${shTop(esc(p.nome), 'Em que pé está a conversa?')}<div class="v-et">${ETAPAS.map(([k, n]) => `<button class="btn ${p.etapa === k ? 'pri' : ''}" data-act="vSetEt" data-id="${p.id}" data-e="${k}">${n}</button>`).join('')}</div>`); };
+ACT.vSetEt = async el => { await marcaP(el.dataset.id, { etapa: el.dataset.e }); fechar(); render(); toast('Atualizado', 'ok'); };
+ACT.vNovo = () => formP(null);
+ACT.vEdit = el => formP(achaP(el.dataset.id));
+function formP(p) {
+  p = p || { etapa: 'novo', seg: 'mercadinho' };
+  sheet(`${shTop(p.id ? 'Editar loja' : 'Nova loja', 'Loja pra oferecer um sistema')}<div class="form">
+    <div class="row2"><label><span>Nome da loja</span><input id="pfN" value="${esc(p.nome || '')}"></label>
+    <label><span>Tipo</span><select id="pfS">${Object.entries(SEGMENTOS).map(([k, s]) => `<option value="${k}" ${p.seg === k ? 'selected' : ''}>${s.nome}</option>`).join('')}</select></label></div>
+    <div class="row2"><label><span>WhatsApp</span><input id="pfZ" inputmode="tel" value="${esc(p.zap || '')}" placeholder="(74) 9...."></label>
+    <label><span>Instagram</span><input id="pfI" value="${esc(p.insta || '')}" placeholder="@loja"></label></div>
+    <div class="row2"><label><span>Endereço</span><input id="pfE" value="${esc(p.end || '')}"></label>
+    <label><span>Dono / contato</span><input id="pfD" value="${esc(p.dono || '')}"></label></div>
+    <div class="row2"><label><span>Próximo passo (data)</span><input type="date" id="pfP" value="${esc(p.prox || '')}"></label>
+    <label><span>O que fazer</span><input id="pfPs" value="${esc(p.passo || '')}" placeholder="Ex.: passar lá e mostrar no notebook"></label></div>
+    <label><span>Anotações</span><textarea id="pfO" rows="3">${esc(p.obs || '')}</textarea></label></div>
+    <div class="sh-foot">${p.id ? `<button class="btn ghost neg" data-act="vDel" data-id="${p.id}">Apagar</button>` : ''}<button class="btn pri" data-act="vSalvar" data-id="${p.id || ''}">Salvar</button></div>`);
+}
+ACT.vSalvar = async el => {
+  const g = id => $('#' + id).value.trim(), nome = g('pfN'); if (!nome) return toast('Coloque o nome da loja', 'erro');
+  const d = { nome, seg: g('pfS'), zap: g('pfZ').replace(/\D/g, ''), insta: g('pfI'), end: g('pfE'), dono: g('pfD'), prox: g('pfP'), passo: g('pfPs'), obs: g('pfO') };
+  if (el.dataset.id) await marcaP(el.dataset.id, d); else await salvaProspects([...prospects(), { id: novoId(), etapa: 'novo', criadoEm: new Date().toISOString(), ...d }]);
+  fechar(); render(); toast('Salvo', 'ok');
+};
+ACT.vDel = async el => { if (!confirm('Apagar esta loja da lista?')) return; await salvaProspects(prospects().filter(p => p.id !== el.dataset.id)); fechar(); render(); };
+document.addEventListener('input', e => { if (e.target.id === 'vBusca') { S.vBusca = e.target.value; clearTimeout(S._vb); S._vb = setTimeout(() => { render(); const i = $('#vBusca'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
