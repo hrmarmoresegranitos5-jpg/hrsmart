@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=111';
+import { DB, CONFIGURADO } from './db.js?v=112';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=111';
-import { qrSvg } from './qr.js?v=111';
+} from './core.js?v=112';
+import { qrSvg } from './qr.js?v=112';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=111'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=112'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -3390,14 +3390,21 @@ async function trataZap(m) {
     return z.ok(m.id);
   }
   const r = await rodaAssistente(c, m.t, { tel, nome: m.nome || nome, cliNome: cli?.nome || '', jid: m.jid });
-  for (const t of r.resp) {
-    const res = await z.enviar({ jid: m.jid, tel, t, digitando: true });
-    msgs.push({ de: 'bot', t, em: new Date().toISOString(), ...(res?.ok ? {} : { erro: res?.erro || 'não saiu' }) });
+  for (const x of r.resp) {
+    const bt = x.bt?.map(o => ({ t: opT(o), d: opD(o) })) || null, comBt = !!bt && botoesZap();
+    const res = await z.enviar({ jid: m.jid, tel, t: comBt ? x.t : textoOpcoes(x.t, bt), digitando: true, ...(comBt ? { bt, titulo: x.titulo || 'Ver opções' } : {}) });
+    msgs.push({ de: 'bot', t: textoOpcoes(x.t, bt), em: new Date().toISOString(), ...(res?.botoes ? { botoes: 1 } : {}), ...(res?.ok ? {} : { erro: res?.erro || 'não saiu' }) });
   }
   await DB.set('conversas', id, { ...base, msgs: msgs.slice(-300), status: r.handoff ? 'humano' : 'bot', naoLidas: r.handoff ? (c?.naoLidas || 0) + 1 : 0, motivo: r.handoff || '', bot: r.bot, ultimaEm: new Date().toISOString(), ...(r.handoff ? { pausada: true, pausadaPor: nomeZap(), pausadaEm: new Date().toISOString() } : {}) });
   z.lido({ jid: m.jid, id: m.id }).catch(() => {});
   z.ok(m.id);
 }
+// opção de escolha: texto ("Hoje") ou { t: 'Hoje', d: '5 horários livres' } (a descrição aparece embaixo, na lista do WhatsApp)
+const opT = o => typeof o === 'string' ? o : String(o?.t || '');
+const opD = o => typeof o === 'string' ? '' : String(o?.d || '');
+const textoOpcoes = (t, bt) => (t || '') + (bt?.length ? '\n\n' + bt.map((o, i) => `*${i + 1}* - ${opT(o)}${opD(o) ? ` (${opD(o)})` : ''}`).join('\n') + '\n\n_Responda com o número_' : '');
+// botões de verdade no WhatsApp: o programa do balcão precisa ser o novo (1.3+) e a opção ligada
+const botoesZap = () => !!window.desktop?.zap?.botoes && S.bar.assistente?.botoes !== false;
 // roda a mesma assistente do teste, com o estado guardado em cada conversa; opções viram números (1, 2, 3…)
 async function rodaAssistente(c, txt, real) {
   const salvo = { etapa: W.etapa, d: W.d, msgs: W.msgs, log: W.log, fila: W.fila, real: W.real, handoff: W.handoff, ia: W.ia };
@@ -3416,8 +3423,8 @@ async function rodaAssistente(c, txt, real) {
     if (!r && b.ia && !n) W.etapa = 'inicio';
     if (!r) { try { r = await zResponde(t); } catch (e) { console.error(e); r = [{ t: `Opa, tive um probleminha aqui. Vou chamar o ${prim(atendCurto())} pra te ajudar 🙏` }]; W.handoff = 'Erro na assistente'; } }
     if (primeira) r = [{ t: saudacaoZap(link) }, ...r.filter(x => x.t || x.bt)];
-    const opts = [...r].reverse().find(x => x.bt)?.bt || null;
-    const resp = r.map(x => (x.t || '') + (x.bt ? '\n\n' + x.bt.map((o, i) => `*${i + 1}* - ${o}`).join('\n') + '\n\n_Responda com o número_' : '')).filter(Boolean);
+    const opts = ([...r].reverse().find(x => x.bt?.length)?.bt || null)?.map(opT) || null;
+    const resp = r.filter(x => x.t || x.bt?.length).map(x => ({ t: x.t || 'Escolha uma opção:', bt: x.bt?.length ? x.bt : null, titulo: x.titulo || '' }));
     return { resp, handoff: W.handoff || '', bot: limpaJ({ etapa: W.etapa, d: W.d, opts, fila: W.fila?.b ? { bid: W.fila.b.id, x: W.fila.x } : null, ia: W.ia || null }) };
   } finally { Object.assign(W, salvo); }
 }
@@ -3460,7 +3467,7 @@ async function avisosZap() {
 function zapCard() {
   if (zapGrava() && !ZAP.on) return '';
   const e = ZAP.on ? ZAP.st : null, b = S.bar.zap || {}, num = (e?.numero || b.numero) ? telBonito(e?.numero || b.numero) : '';
-  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Assistente ${esc(nomeZap())} responde, marca horário e coloca na fila</span></label>${ZAP.on ? blocoIA() : ''}`;
+  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Assistente ${esc(nomeZap())} responde, marca horário e coloca na fila</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes !== false ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (o cliente toca em vez de digitar o número)</span></label>` : ''}${ZAP.on ? blocoIA() : ''}`;
   let corpo;
   if (ZAP.on) {
     if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>Deixe este programa aberto pra assistente responder na hora</small></div>${assist}<button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div>`;
@@ -3477,6 +3484,7 @@ function zapCard() {
 function pintaZapCard() { const el = $('#zapCard'); if (el) { const t = document.createElement('div'); t.innerHTML = zapCard(); const n = t.firstElementChild; n ? el.replaceWith(n) : el.remove(); } else if (S.view === 'zap' && !sheetAberto()) render(); }
 ACT.zapLigar = async el => { el.disabled = true; ZAP.st = { st: 'abrindo' }; pintaZapCard(); try { ZAP.st = await window.desktop.zap.ligar(); } catch (e) { ZAP.st = { st: 'erro', motivo: e.message }; } pintaZapCard(); };
 ACT.zapDesligar = async () => { if (!await pergunta('Desconectar o WhatsApp deste programa? As mensagens param de chegar no sistema até conectar de novo.', 'Desconectar', 'Voltar')) return; ZAP.st = await window.desktop.zap.desligar(); publicaZap(); pintaZapCard(); };
+ACT.zapBotoes = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), botoes: el.checked } }); toast(el.checked ? 'Opções em botões ligadas' : 'Opções com números (1, 2, 3…)', 'ok'); };
 ACT.zapAssist = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), ligada: el.checked } }); toast(el.checked ? 'Assistente ligada' : 'Assistente desligada: o Breno responde tudo', 'ok'); };
 
 // ---- preços (o que a barbearia paga) e, só pra HR Smart, custos e lucro
@@ -3519,7 +3527,7 @@ function pintaZap() {
     + (W.digitando ? '<div class="zm bot"><div class="zb zdig"><i></i><i></i><i></i></div></div>' : '');
   box.scrollTop = box.scrollHeight;
   const ult = [...W.msgs].reverse().find(m => m.de === 'bot');
-  $('#zapSug').innerHTML = !W.digitando && ult?.bt ? ult.bt.map(b => `<button class="zbt" data-act="zapBt" data-v="${esc(b)}">${esc(b)}</button>`).join('') : '';
+  $('#zapSug').innerHTML = !W.digitando && ult?.bt ? ult.bt.map(b => `<button class="zbt" data-act="zapBt" data-v="${esc(opT(b))}" title="${esc(opD(b))}">${esc(opT(b))}${opD(b) ? `<small class="zbt-d">${esc(opD(b))}</small>` : ''}</button>`).join('') : '';
   $('#zapSt').textContent = W.digitando ? 'digitando…' : 'online';
   $('#zapLog').innerHTML = W.log.length ? W.log.map(l => `<div class="zl ${l.tipo}"><small>${l.h}</small><span>${l.t}</span></div>`).join('') : '<p class="muted">Converse com ela ao lado. Tudo o que ela fizer aparece aqui.</p>';
 }
@@ -3556,6 +3564,32 @@ async function livresZap(data, dur, bid) {
   return Object.keys(mapa).sort().map(h => ({ h, b: mapa[h] }));
 }
 
+// ---- opções que ajudam o cliente a escolher (viram botões/lista no WhatsApp)
+function servOpcoes(resto = false) {
+  const n = {}; S.ags.forEach(a => (a.servicos || []).forEach(x => { n[x.id] = (n[x.id] || 0) + 1; }));
+  const ss = [...ativosS()].sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0) || (+a.preco || 0) - (+b.preco || 0));
+  const op = x => ({ t: x.nome, d: `${brl(x.preco)} · uns ${x.duracao} min` });
+  if (ss.length <= 10) return ss.map(op);
+  return resto ? ss.slice(9).slice(0, 10).map(op) : [...ss.slice(0, 9).map(op), { t: 'Outros serviços', d: `Mais ${ss.length - 9} opções` }];
+}
+async function barbOpcoes(dur) {
+  const out = [];
+  for (const b of ativosB()) { let prox = ''; for (const d of diasZap()) { const l = await livresZap(d, dur, b.id); if (l.length) { prox = `${rotDia(d) === 'Hoje' ? 'hoje' : rotDia(d).toLowerCase()} às ${l[0].h}`; break; } } out.push({ t: curto(b.nome), d: prox ? `Próximo horário: ${prox}` : 'Sem horário nos próximos dias' }); }
+  out.push({ t: 'Tanto faz', d: 'O primeiro barbeiro livre' });
+  return out;
+}
+async function diaOpcoes() {
+  const D = W.d, dur = +D.s?.duracao || 30, out = [];
+  for (const d of diasZap()) { const n = (await livresZap(d, dur, D.b)).length; out.push({ t: rotDia(d), d: n ? `${n} horário${n > 1 ? 's' : ''} livre${n > 1 ? 's' : ''}` : 'Lotado' }); }
+  return out;
+}
+function horaOpcoes(ls) {
+  const passo = Math.max(1, Math.ceil(ls.length / 9)), mostra = ls.filter((_, i) => i % passo === 0).slice(0, 9);
+  if (W.d) W.d.ultH = mostra.at(-1)?.h || '';
+  const op = mostra.map(x => ({ t: x.h, d: W.d?.b === 'qualquer' ? `com ${curto(barb(x.b).nome)}` : '' }));
+  if (ls.length > mostra.length) op.push({ t: 'Outros horários', d: `Tem ${ls.length} livres no dia` });
+  return op;
+}
 async function zResponde(txt) {
   const t = norm(txt), D = W.d;
   // intenções que valem em qualquer etapa
@@ -3571,29 +3605,30 @@ async function zResponde(txt) {
   // etapas do agendamento
   if (W.etapa === 'servico') {
     const s = ativosS().find(x => norm(x.nome) === t) || ativosS().find(x => t.includes(norm(x.nome).split(' ')[0]));
-    if (!s) return [{ t: 'Não achei esse serviço 🤔 Escolhe um da lista:', bt: ativosS().map(x => x.nome) }];
+    if (/outros servi/.test(t)) return [{ t: 'Estes são os outros serviços 👇', bt: servOpcoes(true), titulo: 'Ver serviços' }];
+    if (!s) return [{ t: 'Não achei esse serviço 🤔 Escolhe um da lista:', bt: servOpcoes(), titulo: 'Ver serviços' }];
     D.s = s; W.etapa = 'barbeiro';
-    return [{ t: `*${s.nome}* (${brl(s.preco)}, uns ${s.duracao} min). Com quem você prefere?`, bt: [...ativosB().map(b => curto(b.nome)), 'Tanto faz'] }];
+    return [{ t: `*${s.nome}* (${brl(s.preco)}, uns ${s.duracao} min). Com quem você prefere?`, bt: await barbOpcoes(+s.duracao || 30), titulo: 'Escolher barbeiro' }];
   }
   if (W.etapa === 'barbeiro') {
     const b = ativosB().find(x => t.includes(norm(curto(x.nome))));
     D.b = b ? b.id : 'qualquer'; W.etapa = 'dia';
-    return [{ t: `Pra qual dia?`, bt: diasZap().map(rotDia) }];
+    return [{ t: `${b ? `Com o ${curto(b.nome)}, show! ` : ''}Pra qual dia?`, bt: await diaOpcoes(), titulo: 'Escolher dia' }];
   }
   if (W.etapa === 'dia') {
     const d = diasZap().find(x => norm(rotDia(x)) === t) || (/amanha/.test(t) ? addDays(hoje(), 1) : /hoje/.test(t) ? hoje() : null);
-    if (!d) return [{ t: 'Qual desses dias?', bt: diasZap().map(rotDia) }];
+    if (!d) return [{ t: 'Qual desses dias?', bt: await diaOpcoes(), titulo: 'Escolher dia' }];
     const ls = await livresZap(d, +D.s.duracao || 30, D.b);
-    if (!ls.length) return [{ t: `${rotDia(d)} já está lotado${D.b !== 'qualquer' ? ` com ${curto(barb(D.b).nome)}` : ''} 😕 Quer outro dia?`, bt: diasZap().filter(x => x !== d).map(rotDia) }];
+    if (!ls.length) return [{ t: `${rotDia(d)} já está lotado${D.b !== 'qualquer' ? ` com ${curto(barb(D.b).nome)}` : ''} 😕 Quer outro dia?`, bt: (await diaOpcoes()).filter(x => opT(x) !== rotDia(d)), titulo: 'Escolher dia' }];
     D.data = d; D.ls = ls; W.etapa = 'hora';
     zLog(`Consultou a agenda: <b>${ls.length} horários livres</b> ${rotDia(d).toLowerCase()}${D.b !== 'qualquer' ? ` com ${esc(curto(barb(D.b).nome))}` : ''}.`);
-    const mostra = ls.filter((_, i) => i % Math.max(1, Math.ceil(ls.length / 6)) === 0).slice(0, 6);
-    return [{ t: `${rotDia(d)} tenho estes horários:`, bt: mostra.map(x => x.h) }];
+    return [{ t: `${rotDia(d)} tenho ${ls.length} horário${ls.length > 1 ? 's' : ''} livre${ls.length > 1 ? 's' : ''}${D.b !== 'qualquer' ? ` com ${curto(barb(D.b).nome)}` : ''}. Qual fica melhor pra você?`, bt: horaOpcoes(ls), titulo: 'Ver horários' }];
   }
   if (W.etapa === 'hora') {
     const m = t.match(/(\d{1,2})[:h]?(\d{2})?/); const h = m ? `${pad(+m[1])}:${m[2] || '00'}` : '';
     const ok = D.ls.find(x => x.h === h);
-    if (!ok) return [{ t: 'Esse horário não está livre. Escolhe um destes:', bt: D.ls.slice(0, 6).map(x => x.h) }];
+    if (/mais tarde|outros hor/.test(t)) { const r0 = D.ls.filter(x => toMin(x.h) > toMin(D.ultH || '00:00')); return [{ t: 'Mais horários 👇', bt: horaOpcoes(r0.length ? r0 : D.ls), titulo: 'Ver horários' }]; }
+    if (!ok) return [{ t: 'Esse horário não está livre. Escolhe um destes:', bt: horaOpcoes(D.ls), titulo: 'Ver horários' }];
     D.hora = ok.h; D.bReal = ok.b;
     if (W.real?.cliNome) { D.nome = W.real.cliNome; W.etapa = 'confirma'; return [{ t: `Confere, ${prim(D.nome)}?\n\n✂️ *${D.s.nome}* · ${brl(D.s.preco)}\n💈 ${curto(barb(D.bReal).nome)}\n📅 ${rotDia(D.data)} às *${D.hora}*`, bt: ['Confirmar', 'Mudar horário', 'Cancelar'] }]; }
     W.etapa = 'nome';
@@ -3621,7 +3656,7 @@ async function zResponde(txt) {
   // conversa livre
   if (/marcar|agendar|agenda|horario|corte|cortar/.test(t) && !/fila|agora/.test(t)) {
     W.etapa = 'servico'; W.d = {};
-    return [{ t: 'Bora marcar! Qual serviço?', bt: ativosS().map(x => x.nome) }];
+    return [{ t: 'Bora marcar! ✂️ Qual serviço você quer?', bt: servOpcoes(), titulo: 'Ver serviços' }];
   }
   if (/coloca|entrar na fila|quero sim|me poe/.test(t)) { W.etapa = 'filaNome'; return [{ t: 'Show! Qual seu nome?' }]; }
   if (/fila|agora|demora|espera|tem gente|vaga/.test(t)) {
@@ -3771,7 +3806,7 @@ async function iaChama(chave, sistema, conteudo, schema, ms = 12000) {
 const IA_SCHEMA = { type: 'OBJECT', properties: {
   resposta: { type: 'STRING' },
   acao: { type: 'STRING', enum: ['nenhuma', 'agendar', 'remarcar', 'cancelar_horario', 'fila', 'humano', 'perfume', 'cancelar_rascunho'] }, agId: { type: 'STRING' },
-  servicoId: { type: 'STRING' }, barbeiroId: { type: 'STRING' }, data: { type: 'STRING' }, hora: { type: 'STRING' }, nome: { type: 'STRING' }, motivo: { type: 'STRING' } },
+  servicoId: { type: 'STRING' }, barbeiroId: { type: 'STRING' }, data: { type: 'STRING' }, hora: { type: 'STRING' }, nome: { type: 'STRING' }, motivo: { type: 'STRING' }, opcoes: { type: 'ARRAY', items: { type: 'STRING' } } },
   required: ['resposta', 'acao'] };
 
 // o que a IA precisa saber da barbearia agora (dados reais do sistema)
@@ -3813,7 +3848,7 @@ Como agir (campo "acao"):
 - "remarcar": quando quiser mudar um horário que JÁ TEM marcado (veja "Horários marcados deste cliente"): agId = id do horário antigo, e data/hora novos (de um horário livre). Confirme antes como no agendar.
 - "cancelar_horario": quando quiser desmarcar um horário que JÁ TEM marcado: agId = id dele. O sistema pergunta se tem certeza.
 Atendimento: responda tudo o que o cliente perguntou na mesma mensagem. Se ele já é cliente e tem um serviço/barbeiro de costume, ofereça "o de sempre" (ex.: "Corte com o Cassio de novo?"). Se a barbearia está fechada agora, diga quando abre e ofereça marcar. Se o cliente avisar que vai atrasar, lembre a tolerância e, se passar dela, ofereça remarcar. Se ele só quer saber preço, responda o preço e ofereça um horário. Horários: quando o cliente perguntar horário ou quiser marcar, mostre VÁRIAS opções livres do dia que ele quer (até 6 por barbeiro, separadas por barbeiro, ex.: "Cassio: *14:00*, *14:30*, *16:00* · Hugo: *15:00*, *17:30*"), nunca só o mais próximo. Se ele pedir outros horários, mais tarde/mais cedo, ou um período (manhã, tarde, noite), mostre os outros livres desse período. Se não disse o dia, mostre os de hoje (ou do próximo dia aberto) e diga que tem outros dias. Se ele já escolheu o barbeiro, mostre só os dele. Se não souber algo (algo que não está aqui), não invente: use "humano".
-NUNCA escreva "confirmado", "agendado" ou "marcado" na resposta: quando o cliente confirmar, use acao "agendar" e o sistema manda a confirmação. Nunca escreva datas como AAAA-MM-DD: diga "hoje", "amanhã" ou "sábado 13/12". Não fale que é uma IA a menos que perguntem.${W.jaSaudou ? ' O sistema JÁ mandou nesta mesma resposta a sua apresentação e o link de agendamento: NÃO se apresente, não dê bom dia/boa tarde e não mande link; só responda o que o cliente pediu (se ele só cumprimentou, deixe "resposta" vazia).' : ` Se o cliente pedir o link pra agendar sozinho: ${linkOnline()}`}`;
+Botões (campo "opcoes"): sempre que o cliente tiver que escolher algo, coloque as escolhas em "opcoes" (até 10, cada uma com no máximo 20 letras), que viram botões no WhatsApp; ex.: horários ["17:30","18:00","18:30"], barbeiros ["Hugo","Cassio","Tanto faz"], dias ["Hoje","Amanhã"], e no resumo ["Confirmar","Mudar horário"]. Não repita essas opções numeradas no texto. NUNCA escreva "confirmado", "agendado" ou "marcado" na resposta: quando o cliente confirmar, use acao "agendar" e o sistema manda a confirmação. Nunca escreva datas como AAAA-MM-DD: diga "hoje", "amanhã" ou "sábado 13/12". Não fale que é uma IA a menos que perguntem.${W.jaSaudou ? ' O sistema JÁ mandou nesta mesma resposta a sua apresentação e o link de agendamento: NÃO se apresente, não dê bom dia/boa tarde e não mande link; só responda o que o cliente pediu (se ele só cumprimentou, deixe "resposta" vazia).' : ` Se o cliente pedir o link pra agendar sozinho: ${linkOnline()}`}`;
 }
 
 // devolve as mensagens no mesmo formato da assistente de botões, ou null pra ela responder
@@ -4011,7 +4046,8 @@ async function zIA(txt, hist, rasc0) {
     return [{ t: `Prontinho, ${prim(nome)}! ✅ *${s.nome}* com ${curto(barb(ok.b).nome)}, ${rotDia(data).toLowerCase()} às *${ok.h}*. Já está na agenda.\nTe mando um lembrete 1 hora antes. Tolerância de ${TOLERANCIA} min 😉` }];
   }
   if (!resposta && W.jaSaudou) return [];
-  if (resposta) return [{ t: resposta }];
+  const opc = Array.isArray(j.opcoes) ? j.opcoes.map(x => String(x).trim()).filter(Boolean).slice(0, 10) : [];
+  if (resposta) return [{ t: resposta, ...(opc.length ? { bt: opc, titulo: 'Ver opções' } : {}) }];
   // a IA não disse nada: nunca joga o cliente pro menu de botões no meio da conversa
   if (rascOk(rasc)) return [{ t: `Posso confirmar ${svDe(rasc.servicoId).nome}${barbIA(rasc.barbeiroId) && barbIA(rasc.barbeiroId) !== 'qualquer' ? ` com ${curto(barb(barbIA(rasc.barbeiroId)).nome)}` : ''}, ${rotDia(dataIA(rasc.data)).toLowerCase()} às *${horaIA(rasc.hora)}*?` }];
   return [{ t: 'Me conta: qual serviço, dia e horário você quer? 😊' }];

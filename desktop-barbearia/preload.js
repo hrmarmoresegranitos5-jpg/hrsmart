@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 const versao = (process.argv.find(a => a.startsWith('--versao=')) || '').split('=')[1] || '';
 // WhatsApp da barbearia (QR Code): o sistema liga, mostra o QR, recebe e envia por aqui
 const zap = {
+  botoes: true, // este programa sabe mandar botões e listas
   ligar: () => ipcRenderer.invoke('zap:ligar'),
   desligar: () => ipcRenderer.invoke('zap:desligar'),
   estado: () => ipcRenderer.invoke('zap:estado'),

@@ -29,6 +29,12 @@ async function telDe(key) {
 }
 function textoDe(msg) {
   const c = (B.normalizeMessageContent ? B.normalizeMessageContent(msg) : msg) || {};
+  // o cliente tocou num botão ou escolheu na lista: o "id" é o próprio texto da opção
+  if (c.interactiveResponseMessage) {
+    const r = c.interactiveResponseMessage; let p = null; try { p = JSON.parse(r.nativeFlowResponseMessage?.paramsJson || '{}'); } catch (e) {}
+    const t = (p && (p.id || p.title || p.display_text)) || r.body?.text || ''; if (t) return String(t);
+  }
+  if (c.listResponseMessage) { const t = c.listResponseMessage.singleSelectReply?.selectedRowId || c.listResponseMessage.title; if (t) return t; }
   const t = c.conversation || c.extendedTextMessage?.text || c.imageMessage?.caption || c.videoMessage?.caption || c.documentMessage?.caption
     || c.buttonsResponseMessage?.selectedDisplayText || c.listResponseMessage?.title || c.templateButtonReplyMessage?.selectedDisplayText || '';
   if (t) return t;
@@ -113,13 +119,30 @@ async function desligar() {
   return estado;
 }
 
-async function enviar({ jid, tel, t, digitando }) {
+// opções em botões (até 3) ou numa lista (mais de 3). Cada opção: texto ou { t: 'Hoje', d: '5 horários livres' }
+const op = o => typeof o === 'string' ? { t: o, d: '' } : { t: String(o.t || ''), d: String(o.d || '') };
+const corta = (x, n) => x.length > n ? x.slice(0, n - 1) + '…' : x;
+function interativo(t, bt, titulo) {
+  const os = bt.map(op).filter(o => o.t).slice(0, 10);
+  const botoes = os.length <= 3 && !os.some(o => o.d)
+    ? os.map(o => ({ type: 'quick_reply', text: corta(o.t, 20), id: o.t }))
+    : [{ name: 'single_select', params: { title: corta(titulo || 'Ver opções', 20), sections: [{ title: 'Escolha uma opção', rows: os.map(o => ({ id: o.t, title: corta(o.t, 24), ...(o.d ? { description: corta(o.d, 72) } : {}) })) }] } }];
+  return { interactive: { body: t, footer: 'Toque numa opção 👇', nativeFlow: { buttons: botoes } } };
+}
+const comNumeros = (t, bt) => t + '\n\n' + bt.map(op).map((o, i) => `*${i + 1}* - ${o.t}${o.d ? ` (${o.d})` : ''}`).join('\n') + '\n\n_Responda com o número_';
+
+async function enviar({ jid, tel, t, digitando, bt, titulo }) {
   if (!sock || estado.st !== 'conectado') return { ok: false, erro: 'WhatsApp desconectado' };
   try {
     let para = jid;
     if (!para && tel) { const n = String(tel).replace(/\D/g, ''); para = (n.length <= 11 ? '55' + n : n) + '@s.whatsapp.net'; }
     if (!para) return { ok: false, erro: 'Sem número' };
     if (digitando) { try { await sock.sendPresenceUpdate('composing', para); await new Promise(r => setTimeout(r, Math.min(2500, 600 + t.length * 12))); await sock.sendPresenceUpdate('paused', para); } catch (e) {} }
+    if (bt && bt.length) {
+      try { const r = await sock.sendMessage(para, interativo(t, bt, titulo)); return { ok: true, id: r?.key?.id, botoes: true }; }
+      catch (e) { console.error('botões', e); } // não deu: manda com números
+      const r = await sock.sendMessage(para, { text: comNumeros(t, bt) }); return { ok: true, id: r?.key?.id };
+    }
     const r = await sock.sendMessage(para, { text: t });
     return { ok: true, id: r?.key?.id };
   } catch (e) { return { ok: false, erro: e.message || String(e) }; }
