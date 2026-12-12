@@ -1327,8 +1327,44 @@ async function buscarEAN(cod) {
       return { nome: nome.slice(0, 100), marca, foto: /^https:\/\//.test(foto) && foto.length < 400 ? foto : '', categoria: CAT_TAGS.find(([re]) => re.test(tags))[1], fonte: { openfoodfacts: 'Open Food Facts', openbeautyfacts: 'Open Beauty Facts', openproductsfacts: 'Open Products Facts' }[host.split('.')[1]] };
     } catch { return null; } finally { clearTimeout(t); }
   };
-  const rs = await Promise.all(['world.openfoodfacts.org', 'world.openbeautyfacts.org', 'world.openproductsfacts.org'].map(pega));
-  return rs.find(Boolean) || null;
+  const tempo = (pr, ms = 6000) => Promise.race([pr.catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);
+  // livros, cadernos com ISBN (978/979): Open Library
+  const livro = async () => {
+    if (!/^97[89]/.test(cod)) return null;
+    const r = await fetch(`https://openlibrary.org/isbn/${cod}.json`); if (!r.ok) return null; const j = await r.json(); if (!j?.title) return null;
+    return { nome: String(j.title).slice(0, 100), foto: j.covers?.[0] ? `https://covers.openlibrary.org/b/id/${j.covers[0]}-M.jpg` : '', categoria: 'Papelaria', fonte: 'Open Library' };
+  };
+  // Bluesoft Cosmos (maior base de produtos do Brasil) — precisa do token grátis em Ajustes
+  const cosmos = async () => {
+    const tk = (LS.getItem('mc_cosmos_token') || '').trim(); if (!tk) return null;
+    const r = await fetch(`https://api.cosmos.bluesoft.com.br/gtins/${cod}.json`, { headers: { 'X-Cosmos-Token': tk, 'Content-Type': 'application/json' } });
+    if (!r.ok) return null; const j = await r.json(); if (!j?.description) return null;
+    const cat = [j.gpc?.description, j.ncm?.full_description, j.description].join(' ').toLowerCase();
+    return { nome: String(j.description).slice(0, 100), marca: j.brand?.name || '', foto: /^https:/.test(j.thumbnail || '') ? j.thumbnail : '', categoria: (CAT_TAGS.find(([re]) => re.test(cat)) || [0, ''])[1], fonte: 'Cosmos' };
+  };
+  const rs = await Promise.all([
+    ...['world.openfoodfacts.org', 'world.openbeautyfacts.org', 'world.openproductsfacts.org', 'world.openpetfoodfacts.org'].map(h => tempo(pega(h))),
+    tempo(livro()), tempo(cosmos()),
+  ]);
+  return rs.find(Boolean) || await tempo(buscarNaWeb(cod), 20000) || null;
+}
+// Último recurso: a IA grátis do Google (Gemini) pesquisa o código na internet. Precisa da chave grátis em Ajustes.
+async function buscarNaWeb(cod) {
+  const k = (LS.getItem('mc_ia_chave') || '').trim(); if (!k) return null;
+  const pede = `Pesquise na internet o produto com código de barras (GTIN/EAN) ${cod}, vendido no Brasil. Responda SÓ um JSON, sem mais nada: {"nome":"nome do produto como na embalagem, com marca e tamanho","categoria":"uma destas: ${[...new Set(CAT_TAGS.map(c => c[1]))].join(', ')}","foto":"link https direto de uma foto do produto ou vazio"}. Se não tiver certeza de qual produto é, responda {"nome":""}.`;
+  for (const modelo of ['gemini-flash-lite-latest', 'gemini-flash-latest']) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k },
+        body: JSON.stringify({ contents: [{ parts: [{ text: pede }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1 } }) });
+      if (!r.ok) continue;
+      const j = await r.json(); const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+      const m = txt.match(/\{[\s\S]*\}/); if (!m) continue;
+      const d = JSON.parse(m[0]); if (!d?.nome || String(d.nome).length < 3) return null;
+      const foto = /^https:\/\/\S+\.(jpe?g|png|webp)(\?\S*)?$/i.test(d.foto || '') && d.foto.length < 400 ? d.foto : '';
+      return { nome: String(d.nome).slice(0, 100), categoria: d.categoria || '', foto, fonte: 'pesquisa na internet (IA) · confira' };
+    } catch { }
+  }
+  return null;
 }
 async function buscarFotos() {
   const lista = S.produtos.filter(p => p.codigo && !p.foto && !p.foto_buscada);
@@ -1964,6 +2000,11 @@ PG.ajustes = () => {
         <button class="bt" type="button" id="aTesteImpr2">${ic('imprimir')} Imprimir cupom de teste</button>
         ${window.desktop ? '<span class="tag verde">Programa do Windows: o cupom sai direto, sem janela</span>' : `<span class="suave" style="font-size:13px">Para o cupom sair direto, sem a janela de impressão, instale o programa do Windows no computador do caixa:</span><a class="bt" href="https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/download/mercadinho-app/Mercadinho-HR-Smart-Instalador.exe">${ic('entrada')} Baixar o programa do Windows</a>`}</div></div></div>
 
+    <div class="card"><h3>Busca de produtos pelo código</h3><p class="suave" style="margin-top:0">Quando chega um produto novo, o sistema procura o nome e a foto pelo código de barras em vários catálogos. Para achar quase tudo (papelaria, utilidades, marcas pequenas), cole aqui as chaves grátis. Ficam salvas só neste aparelho.</p>
+      <div class="grade">${campoHTML({ id: 'aIa', label: 'Chave grátis do Google Gemini (pesquisa na internet)', valor: LS.getItem('mc_ia_chave') || '', ph: 'Pegue em aistudio.google.com → Get API key' })}
+      ${campoHTML({ id: 'aCos', label: 'Token grátis do Cosmos (opcional)', valor: LS.getItem('mc_cosmos_token') || '', ph: 'Pegue em cosmos.bluesoft.com.br' })}
+      <div class="full"><button class="bt pri" type="button" id="aBuscaOk">Salvar chaves</button> <span class="suave" style="font-size:13px">Sem chave, continua buscando nos catálogos grátis (comida, bebida, higiene, beleza, pet e livros).</span></div></div></div>
+
     <div class="card"><h3>Dados do mercadinho (saem no cupom)</h3><form id="aLoja" class="grade">
       ${campoHTML({ id: 'nome', label: 'Nome', valor: l.nome, obrig: true })}${campoHTML({ id: 'cnpj', label: 'CNPJ (opcional)', valor: l.cnpj || '' })}
       ${campoHTML({ id: 'telefone', label: 'Telefone / WhatsApp', valor: l.telefone || '' })}${campoHTML({ id: 'endereco', label: 'Endereço', valor: l.endereco || '' })}
@@ -2052,6 +2093,7 @@ PG.ajustes = () => {
   $('#aExp').onclick = () => baixarCSV('produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria', 'estoque_min', 'validade', 'codigo_balanca'],
     ...S.produtos.map(p => [p.codigo || '', p.nome, fmtN(p.preco_venda), fmtN(p.preco_custo), fmtN(p.estoque, 3), p.unidade, p.categoria || '', fmtN(p.estoque_min, 3), p.validade || '', p.codigo_balanca || ''])]);
   $('#aModelo').onclick = () => baixarCSV('modelo_produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria'], ['7891234567895', 'Arroz tipo 1 5kg', '27,90', '22,50', '20', 'un', 'Mercearia'], ['', 'Pão francês', '16,90', '9,00', '0', 'kg', 'Padaria']]);
+  $('#aBuscaOk')?.addEventListener('click', () => { const v = id => ($('#f_' + id)?.value || '').trim(); try { v('aIa') ? LS.setItem('mc_ia_chave', v('aIa')) : LS.removeItem('mc_ia_chave'); v('aCos') ? LS.setItem('mc_cosmos_token', v('aCos')) : LS.removeItem('mc_cosmos_token'); } catch { } toast('Chaves salvas neste aparelho'); });
   $('#aReset')?.addEventListener('click', async () => { if (await confirmar('Apagar todos os dados da demonstração e começar de novo?', 'Apagar', true)) { const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('mc_') && k !== 'mc_demo_user') ks.push(k); } ks.forEach(k => LS.removeItem(k)); location.reload(); } });
   $('#aSair')?.addEventListener('click', sairConta);
 };
