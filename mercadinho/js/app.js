@@ -12,7 +12,11 @@ const EMOJI_DEMO = [[/arroz/i, '🍚'], [/feij/i, '🫘'], [/a[cç][uú]car/i, '
 const FUNDOS_DEMO = ['#fff4e0', '#e9f7ef', '#fdecef', '#eaf2ff', '#f3ecff', '#fff9db'];
 const fotoDemo = (nome, i = 0) => { const e = (EMOJI_DEMO.find(([re]) => re.test(nome)) || [, '🛒'])[1]; return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="18" fill="${FUNDOS_DEMO[i % FUNDOS_DEMO.length]}"/><text x="50" y="54" font-size="58" text-anchor="middle" dominant-baseline="middle">${e}</text></svg>`); };
 const logoDemo = cor => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="${cor}"/><path d="M50 20 20 45h8v33h44V45h8z" fill="#fff"/><path d="M50 70s-13-8-13-17a7 7 0 0 1 13-4 7 7 0 0 1 13 4c0 9-13 17-13 17z" fill="${cor}"/></svg>`);
-const COR_DEMO = '#ff8a3d';
+// Lojas que já têm identidade: logo e cor de verdade na apresentação
+const MARCAS_DEMO = [[/doce\s*l[aá]r?/i, { logo: 'demo/doce-lar.png', cor: '#f5262b' }]];
+const MARCA_DEMO = (DEMO_LOJA && (MARCAS_DEMO.find(([re]) => re.test(DEMO_LOJA)) || [])[1]) || null;
+const COR_DEMO = MARCA_DEMO?.cor || '#ff8a3d';
+const LOGO_DEMO = () => MARCA_DEMO?.logo ? new URL(MARCA_DEMO.logo, location.href).href : logoDemo(COR_DEMO);
 
 /* ---------------- utilidades ---------------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -398,7 +402,7 @@ function ligarComuns() {
   $$('[data-sair]').forEach(b => b.onclick = () => DB.logout());
 }
 function telaLogin() {
-  telaCheia(`<div class="marca">${LOGO_HR}<div><b>${esc(DEMO_LOJA || 'Mercadinho')}</b><small>Sistema HR Smart</small></div></div>
+  telaCheia(`<div class="marca">${MARCA_DEMO ? `<img src="${esc(LOGO_DEMO())}" alt="" style="width:44px;height:44px;border-radius:50%">` : LOGO_HR}<div><b>${esc(DEMO_LOJA || 'Mercadinho')}</b><small>Sistema HR Smart</small></div></div>
     <h2>${DEMO_LOJA ? 'O sistema do seu mercadinho' : 'Caixa, estoque e fiado'}</h2>
     <p class="suave">Bipe os produtos, receba no dinheiro, Pix, cartão ou fiado e feche o caixa. No computador e no celular, tudo junto, mesmo quando a internet cai.</p>
     <button class="bt grande bloco btn-google" id="btGoogle">${GOOGLE}${DEMO ? 'Entrar e testar o sistema' : 'Entrar com Google'}</button>
@@ -830,7 +834,7 @@ function consultarPreco() {
   });
   const mostrar = p => {
     $('#cpRes', m.el).innerHTML = p ? `<div class="res">${p.foto ? `<img class="foto-gr" src="${esc(p.foto)}" alt="">` : ''}<b style="font-size:18px">${esc(p.nome)}</b><span class="suave">${esc(p.codigo || '')}</span>
-      <div style="font-size:40px;font-weight:800" class="num verde-tx">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small style="font-size:18px"> /kg</small>' : ''}</div>
+      <div style="font-size:40px;font-weight:800" class="num bom">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small style="font-size:18px"> /kg</small>' : ''}</div>
       <span>Estoque: <b>${fmtEst(p.estoque, p.unidade)}</b>${p.validade ? ` · Validade ${new Date(p.validade + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</span></div>` : '<p class="verm">Produto não encontrado.</p>';
   };
   $('#cpInp', m.el).addEventListener('keydown', e => {
@@ -1062,7 +1066,7 @@ const margem = p => +p.preco_venda > 0 ? (p.preco_venda - p.preco_custo) / p.pre
 function verProduto(p) {
   if (ehDono()) return editarProduto(p).then(r => r !== null && S.pagina === 'produtos' && PG.produtos());
   abrirModal({
-    titulo: esc(p.nome), corpo: `<div class="res"><span class="suave">${esc(p.codigo || '')}</span><div style="font-size:36px;font-weight:800" class="num verde-tx">${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</div>
+    titulo: esc(p.nome), corpo: `<div class="res"><span class="suave">${esc(p.codigo || '')}</span><div style="font-size:36px;font-weight:800" class="num bom">${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</div>
     <span>Estoque: <b>${fmtEst(p.estoque, p.unidade)}</b></span>${p.validade ? `<span>Validade: ${new Date(p.validade + 'T12:00').toLocaleDateString('pt-BR')}</span>` : ''}</div>`,
   });
 }
@@ -1212,7 +1216,7 @@ function entradaMercadoria() {
     rodape: `<button class="bt pri" data-fim>Concluir</button>`,
   });
   $('[data-fim]', m.el).onclick = () => { m.fechar(); if (S.pagina === 'produtos') PG.produtos(); };
-  const lista = () => $('#emL', m.el).innerHTML = feitas.length ? `<div class="tabela">${feitas.map(f => `<div class="tl" style="grid-template-columns:1fr auto"><span>${esc(f.nome)}</span><b class="num verde-tx">+ ${fmtEst(f.qtd, f.unidade)}</b></div>`).join('')}</div>` : '';
+  const lista = () => $('#emL', m.el).innerHTML = feitas.length ? `<div class="tabela">${feitas.map(f => `<div class="tl" style="grid-template-columns:1fr auto"><span>${esc(f.nome)}</span><b class="num bom">+ ${fmtEst(f.qtd, f.unidade)}</b></div>`).join('')}</div>` : '';
   const mostrar = p => {
     $('#emP', m.el).innerHTML = `<div class="res"><b style="font-size:18px">${esc(p.nome)}</b><span class="suave">Estoque atual: ${fmtEst(p.estoque, p.unidade)} · custo ${brl(p.preco_custo)} · venda ${brl(p.preco_venda)}</span>
       <div class="grade" style="margin-top:8px">${campoHTML({ id: 'emQ', label: p.unidade === 'kg' ? 'Quantos kg chegaram' : 'Quantidade que chegou', tipo: 'decimal', grande: true })}
@@ -1322,7 +1326,7 @@ async function fichaCliente(c) {
     const NM = { compra: 'Compra', pagamento: 'Pagamento', estorno: 'Estorno (venda cancelada)' };
   $('#fmL', m.el).innerHTML = movs.length ? `<div class="tabela">${movs.map(x => `<div class="tl tl-mov"><span class="t2 num">${dataHora(x.criado_em)}</span>
     <span>${NM[x.tipo]}${x.forma ? ` · ${NOME_FORMA[x.forma]}` : ''}${x.operador_nome ? ` <span class="t2">· ${esc(x.operador_nome)}</span>` : ''}</span>
-    <b class="dir num ${x.tipo === 'compra' ? 'verm' : 'verde-tx'}">${x.tipo === 'compra' ? '+' : '−'} ${brl(x.valor)}</b></div>`).join('')}</div>` : '<div class="card vazio"><span>Nenhum movimento ainda.</span></div>';
+    <b class="dir num ${x.tipo === 'compra' ? 'verm' : 'bom'}">${x.tipo === 'compra' ? '+' : '−'} ${brl(x.valor)}</b></div>`).join('')}</div>` : '<div class="card vazio"><span>Nenhum movimento ainda.</span></div>';
   $('[data-rec]', m.el).onclick = async () => { m.fechar(); await receberFiado(c); };
   $('[data-ed]', m.el).onclick = async () => { m.fechar(); await editarCliente(c); if (S.pagina === 'fiado') PG.fiado(); };
   $('[data-wa]', m.el).onclick = () => {
@@ -1504,7 +1508,7 @@ async function historicoCaixas() {
   try { hs = await API.caixasHist(); } catch (e) { if (!ehRede(e)) toast(e.message, 'erro'); }
   if (!$('#hist')) return;
   el.innerHTML = `<h3 style="font-size:16px;margin:4px 0 10px">Caixas fechados</h3>${hs.length ? `<div class="tabela"><div class="tl cab" style="grid-template-columns:1fr 1fr 120px 120px"><span>Abertura</span><span>Operador</span><span class="dir">Vendido</span><span class="dir">Diferença</span></div>
-    ${hs.map(h => { const dif = r2((+h.valor_contado || 0) - (+h.esperado_dinheiro || 0)); return `<div class="tl clic" data-h="${h.id}" style="grid-template-columns:1fr 1fr 120px 120px"><span class="num">${dataHora(h.aberto_em)}</span><span>${esc(h.operador_nome)}</span><b class="dir num">${brl(h.resumo?.total)}</b><b class="dir num ${dif < 0 ? 'verm' : dif > 0 ? 'verde-tx' : 'suave'}">${dif > 0 ? '+' : ''}${brl(dif)}</b></div>`; }).join('')}</div>` : '<div class="card vazio"><span>Nenhum caixa fechado ainda.</span></div>'}`;
+    ${hs.map(h => { const dif = r2((+h.valor_contado || 0) - (+h.esperado_dinheiro || 0)); return `<div class="tl clic" data-h="${h.id}" style="grid-template-columns:1fr 1fr 120px 120px"><span class="num">${dataHora(h.aberto_em)}</span><span>${esc(h.operador_nome)}</span><b class="dir num">${brl(h.resumo?.total)}</b><b class="dir num ${dif < 0 ? 'verm' : dif > 0 ? 'bom' : 'suave'}">${dif > 0 ? '+' : ''}${brl(dif)}</b></div>`; }).join('')}</div>` : '<div class="card vazio"><span>Nenhum caixa fechado ainda.</span></div>'}`;
   $$('[data-h]', el).forEach(r => r.onclick = () => { const h = hs.find(x => x.id === r.dataset.h); if (h.resumo) imprimir(relatorioFechamentoHTML(h, h.resumo)); });
 }
 
@@ -1578,10 +1582,10 @@ PG.relatorios = async () => {
   $('#rel').innerHTML = `<div class="pilha">
     <div class="kpis">
       <div class="kpi destaque"><small>Faturamento</small><b class="num">${brl(fat)}</b><span>${ok.length} vendas${vs.length - ok.length ? ` · ${vs.length - ok.length} canceladas` : ''}</span></div>
-      <div class="kpi"><small>Lucro bruto</small><b class="num verde-tx">${brl(lucro)}</b><span>margem ${fat ? fmtN(lucro / fat * 100, 1) : '0'}%${semCusto ? ' · há itens sem custo' : ''}</span></div>
+      <div class="kpi"><small>Lucro bruto</small><b class="num bom">${brl(lucro)}</b><span>margem ${fat ? fmtN(lucro / fat * 100, 1) : '0'}%${semCusto ? ' · há itens sem custo' : ''}</span></div>
       <div class="kpi"><small>Ticket médio</small><b class="num">${brl(ok.length ? fat / ok.length : 0)}</b><span>por venda</span></div>
       <div class="kpi"><small>Gastos do período</small><b class="num">${brl(gastoTotal)}</b><span>${gastos.length} lançamentos · sem compras de mercadoria</span></div>
-      <div class="kpi"><small>Lucro líquido</small><b class="num ${lucro - gastoTotal < 0 ? 'verm' : 'verde-tx'}">${brl(lucro - gastoTotal)}</b><span>lucro bruto menos gastos</span></div>
+      <div class="kpi"><small>Lucro líquido</small><b class="num ${lucro - gastoTotal < 0 ? 'verm' : 'bom'}">${brl(lucro - gastoTotal)}</b><span>lucro bruto menos gastos</span></div>
       <div class="kpi"><small>Descontos dados</small><b class="num">${brl(desc)}</b></div>
       <div class="kpi"><small>Fiado a receber (hoje)</small><b class="num verm">${brl(receber)}</b><span>${S.clientes.filter(c => c.saldo > 0).length} clientes</span></div>
     </div>
@@ -1591,7 +1595,7 @@ PG.relatorios = async () => {
         <p class="suave" style="font-size:12px;margin:6px 0 0">Dinheiro já descontado o troco.</p></div>
     </div>
     <div class="card"><h3>Mais vendidos</h3>${tops.length ? `<div class="tabela" style="box-shadow:none"><div class="tl cab" style="grid-template-columns:30px 1fr 110px 120px 120px"><span>#</span><span>Produto</span><span class="dir">Qtd</span><span class="dir">Vendido</span><span class="dir">Lucro</span></div>
-      ${tops.map((t, i) => `<div class="tl" style="grid-template-columns:30px 1fr 110px 120px 120px"><span class="suave">${i + 1}</span><span class="t1">${esc(t.nome)}</span><span class="dir num">${fmtEst(r3(t.qtd), t.unidade)}</span><b class="dir num">${brl(t.valor)}</b><span class="dir num verde-tx">${brl(t.lucro)}</span></div>`).join('')}</div>` : '<p class="suave">Sem vendas no período.</p>'}</div>
+      ${tops.map((t, i) => `<div class="tl" style="grid-template-columns:30px 1fr 110px 120px 120px"><span class="suave">${i + 1}</span><span class="t1">${esc(t.nome)}</span><span class="dir num">${fmtEst(r3(t.qtd), t.unidade)}</span><b class="dir num">${brl(t.valor)}</b><span class="dir num bom">${brl(t.lucro)}</span></div>`).join('')}</div>` : '<p class="suave">Sem vendas no período.</p>'}</div>
     <div class="duas">
       <div class="card"><h3>Repor estoque</h3>${baixos.length ? baixos.map(p => `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${esc(p.nome)}</span><span class="tag ${+p.estoque <= 0 ? 'verm' : 'amb'}">${fmtEst(p.estoque, p.unidade)}${+p.estoque_min ? ` / mín. ${fmtEst(p.estoque_min, p.unidade)}` : ''}</span></div>`).join('') : '<p class="suave">Tudo abastecido.</p>'}</div>
       <div class="card"><h3>Vencendo em até ${cfg().validadeDias} dias</h3>${vencem.length ? vencem.map(p => { const dv = diasAte(p.validade); return `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${esc(p.nome)}</span><span class="tag ${dv < 0 ? 'verm' : 'amb'}">${dv < 0 ? 'vencido' : dv === 0 ? 'vence hoje' : `em ${dv} dia${dv > 1 ? 's' : ''}`}</span></div>`; }).join('') : '<p class="suave">Nada vencendo.</p>'}</div>
@@ -1853,7 +1857,7 @@ async function semearDemo() {
   const dm = n => { const d = new Date(hoje); d.setDate(Math.max(1, d.getDate() - n)); return ymd(d); };
   grava('despesas', [['Aluguel', 'Aluguel do ponto', 1200, 9], ['Energia', 'Conta de luz', 386.4, 6], ['Água', 'Embasa', 92.3, 6], ['Internet e telefone', 'Internet', 99.9, 5], ['Compra de mercadoria', 'Atacadão — mercearia', 2140, 4], ['Salários', 'Ana Paula (quinzena)', 750, 3], ['Maquininha e banco', 'Taxas da maquininha', 64.8, 2], ['Embalagens e limpeza', 'Sacolas e produtos de limpeza', 58, 1]]
     .map(([categoria, descricao, valor, n]) => ({ id: uid(), categoria, descricao, valor, data: dm(n), forma: 'Pix', criado_em: agoraISO() })));
-  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA ? { logo: logoDemo(COR_DEMO) } : {}), nome: DEMO_LOJA || 'Mercadinho Bom Preço', telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', endereco: 'Rua Principal, 100 — Centro', cnpj: '', config: DEMO_LOJA ? { cor: COR_DEMO } : {}, pinDono: await sha(lojaId + ':1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
+  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA ? { logo: LOGO_DEMO() } : {}), nome: DEMO_LOJA || 'Mercadinho Bom Preço', telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', endereco: 'Rua Principal, 100 — Centro', cnpj: '', config: DEMO_LOJA ? { cor: COR_DEMO } : {}, pinDono: await sha(lojaId + ':1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
   await DB.set('/acessos', DB.user.email, { bid: lojaId, papel: 'dono', nome: DB.user.nome, sistema: 'mercadinho' }, false);
   await DB.set('/acessos', 'ana.caixa@gmail.com', { bid: lojaId, papel: 'atendente', nome: 'Ana Paula', sistema: 'mercadinho' }, false);
 }
@@ -1874,7 +1878,7 @@ async function boot() {
     let merc = null;
     try { merc = await DB.getMerc(ac.bid); } catch (e) { console.warn(e); merc = JSON.parse(LS.getItem('mc_merc_' + ac.bid) || 'null'); }
     if (!merc) return telaOutroSistema();
-    if (DEMO && DEMO_LOJA && merc.nome !== DEMO_LOJA) { merc = { ...merc, nome: DEMO_LOJA, logo: merc.logo || logoDemo(COR_DEMO), config: { ...(merc.config || {}), cor: (merc.config || {}).cor || COR_DEMO } }; try { await DB.set('/mercadinhos', ac.bid, merc, false); } catch (e) { console.warn(e); } }
+    if (DEMO && DEMO_LOJA && (merc.nome !== DEMO_LOJA || (MARCA_DEMO && (merc.logo !== LOGO_DEMO() || (merc.config || {}).cor !== COR_DEMO)))) { merc = { ...merc, nome: DEMO_LOJA, logo: MARCA_DEMO ? LOGO_DEMO() : (merc.logo || LOGO_DEMO()), config: { ...(merc.config || {}), cor: MARCA_DEMO ? COR_DEMO : ((merc.config || {}).cor || COR_DEMO) } }; try { await DB.set('/mercadinhos', ac.bid, merc, false); } catch (e) { console.warn(e); } }
     LS.setItem('mc_merc_' + ac.bid, JSON.stringify(merc));
     S.acesso = ac; S.loja = merc;
     S.op = { id: u.email, nome: ac.nome || u.nome, papel: ac.papel === 'dono' ? 'dono' : 'caixa' };

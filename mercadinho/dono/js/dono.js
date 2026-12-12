@@ -199,7 +199,7 @@ function vResumo() {
     <span>${c.n} vendas · ticket médio ${brl(c.ticket)}${d.canceladas ? ` · ${d.canceladas} cancelada${d.canceladas > 1 ? 's' : ''}` : ''}</span>
     ${varp != null ? `<em class="${varp >= 0 ? 'up' : 'down'}">${varp >= 0 ? '▲' : '▼'} ${fmtN(Math.abs(varp), Math.abs(varp) < 10 ? 1 : 0)}% em relação a ${NOME_ANT[S.per]}</em>` : antFat === 0 && c.fat ? '' : ''}</section>
   <div class="d-grade">
-    <div class="kpi"><small>Lucro das vendas</small><b class="num verde-tx">${brlK(c.bruto)}</b><span>venda menos o custo${c.semCusto ? ' · há produto sem custo' : ''}</span></div>
+    <div class="kpi"><small>Lucro das vendas</small><b class="num bom">${brlK(c.bruto)}</b><span>venda menos o custo${c.semCusto ? ' · há produto sem custo' : ''}</span></div>
     <div class="kpi"><small>Gastos</small><b class="num">${brlK(c.gastos)}</b><span>${c.compras ? `+ ${brlK(c.compras)} em mercadoria` : 'contas e despesas'}</span></div>
     <div class="kpi destaque"><small>Sobrou (lucro líquido)</small><b class="num">${brlK(c.liquido)}</b><span>lucro das vendas menos gastos</span></div>
     <div class="kpi" data-ir="fiado"><small>Fiado pra receber</small><b class="num verm">${brlK(receber)}</b><span>${S.clientes.filter(x => +x.saldo > 0.004).length} clientes devendo</span></div>
@@ -253,7 +253,7 @@ function vEstoque() {
   const t = semAcento(S.busca), lista = t ? ps.filter(p => semAcento(p.nome + ' ' + (p.codigo || '')).includes(t)).slice(0, 60) : [];
   return `<div class="d-grade">
     <div class="kpi destaque"><small>Dinheiro parado no estoque</small><b class="num">${brlK(vCusto)}</b><span>pelo preço de custo</span></div>
-    <div class="kpi"><small>Se vender tudo</small><b class="num verde-tx">${brlK(vVenda)}</b><span>lucro de ${brlK(vVenda - vCusto)}</span></div></div>
+    <div class="kpi"><small>Se vender tudo</small><b class="num bom">${brlK(vVenda)}</b><span>lucro de ${brlK(vVenda - vCusto)}</span></div></div>
   <section class="card"><h3>${ICO.alerta} Pra repor (${repor.length})</h3>${repor.slice(0, 40).map(p => `<div class="d-l"><span class="d-n">${esc(p.nome)}<small>${+p.estoque_min ? 'mínimo ' + fmtEst(p.estoque_min, p.unidade) : 'sem estoque mínimo'}</small></span><span class="tag ${+p.estoque <= 0 ? 'verm' : 'amb'}">${+p.estoque <= 0 ? 'acabou' : fmtEst(p.estoque, p.unidade)}</span></div>`).join('') || '<p class="suave" style="margin:0">Tudo abastecido.</p>'}
     ${repor.length ? `<button class="bt bloco" id="eLista" style="margin-top:10px">${ICO.whats} Mandar lista de compras no WhatsApp</button>` : ''}</section>
   <section class="card"><h3>Vencendo em até 15 dias (${vence.length})</h3>${vence.map(p => { const dv = diasAte(p.validade); return `<div class="d-l"><span class="d-n">${esc(p.nome)}<small>validade ${dataBr(p.validade)} · ${fmtEst(p.estoque, p.unidade)} no estoque</small></span><span class="tag ${dv < 0 ? 'verm' : 'amb'}">${dv < 0 ? 'vencido' : dv === 0 ? 'hoje' : dv + ' dia' + (dv > 1 ? 's' : '')}</span></div>`; }).join('') || '<p class="suave" style="margin:0">Nada vencendo.</p>'}</section>

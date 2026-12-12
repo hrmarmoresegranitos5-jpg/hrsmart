@@ -1,6 +1,6 @@
 // App do dono · ao mudar arquivos, aumente a versão abaixo e os ?v= do index.html
-const CACHE = 'mercadinho-dono-v2';
-const ARQUIVOS = ['./', './index.html', './js/dono.js?v=2', '../js/db.js?v=2', '../css/app.css?v=3', '../firebase-config.js?v=3', './manifest.json', '../icons/icon-192.png'];
+const CACHE = 'mercadinho-dono-v3';
+const ARQUIVOS = ['./', './index.html', './js/dono.js?v=3', '../js/db.js?v=2', '../css/app.css?v=7', '../firebase-config.js?v=3', './manifest.json', '../icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mercadinho-dono-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
