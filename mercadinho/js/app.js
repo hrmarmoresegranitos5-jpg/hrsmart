@@ -1350,7 +1350,7 @@ async function buscarEAN(cod) {
 }
 // Último recurso: a IA grátis do Google (Gemini) pesquisa o código na internet. Precisa da chave grátis em Ajustes.
 async function buscarNaWeb(cod) {
-  const k = (LS.getItem('mc_ia_chave') || '').trim(); if (!k) return null;
+  const k = (LS.getItem('mc_ia_chave') || LS.getItem('bb_ia_chave') || '').trim(); if (!k) return null;
   const pede = `Pesquise na internet o produto com código de barras (GTIN/EAN) ${cod}, vendido no Brasil. Responda SÓ um JSON, sem mais nada: {"nome":"nome do produto como na embalagem, com marca e tamanho","categoria":"uma destas: ${[...new Set(CAT_TAGS.map(c => c[1]))].join(', ')}","foto":"link https direto de uma foto do produto ou vazio"}. Se não tiver certeza de qual produto é, responda {"nome":""}.`;
   for (const modelo of ['gemini-flash-lite-latest', 'gemini-flash-latest']) {
     try {

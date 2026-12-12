@@ -1,6 +1,6 @@
 // Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=2 do index.html e dos imports
-const CACHE = 'mercadinho-v22';
-const ARQUIVOS = ['./', './index.html', './css/app.css?v=19', './js/app.js?v=22', './js/db.js?v=3', './js/qr.js?v=2', './firebase-config.js?v=5', './manifest.json', './cliente.html', './demo/doce-lar.png', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'mercadinho-v23';
+const ARQUIVOS = ['./', './index.html', './css/app.css?v=19', './js/app.js?v=23', './js/db.js?v=3', './js/qr.js?v=2', './firebase-config.js?v=5', './manifest.json', './cliente.html', './demo/doce-lar.png', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mercadinho-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
