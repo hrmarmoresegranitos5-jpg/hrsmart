@@ -1,0 +1,1 @@
+{ "name": "Loja de celulares · HR Smart", "short_name": "Minha loja", "start_url": "./index.html", "display": "standalone", "background_color": "#0e0f11", "theme_color": "#0e0f11", "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }] }
