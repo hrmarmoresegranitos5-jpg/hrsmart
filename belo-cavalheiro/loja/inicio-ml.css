@@ -92,3 +92,5 @@ html body .lhero .lh-hat .bcA-sp.s2{animation-delay:.5s!important}html body .lhe
 @media(max-width:899px){html body .lhero{min-height:170px!important}html body .lhero .lh-hat{width:78px!important;right:12px!important}}
 @media(max-width:640px){html body .lhero .lh-hat{height:auto!important}}
 @media(prefers-reduced-motion:reduce){html body .lhero .lh-hat *,html body .lhero .lh-hat::before{animation:none!important}}
+/* Página da peça no computador: a foto acompanha a rolagem (sem espaço em branco embaixo dela) */
+@media(min-width:900px){html body .detail-layout{align-items:stretch!important}html body .detail-layout>div:first-child{align-self:stretch!important;height:auto!important}html body .detail-layout .detail-gallery{position:sticky!important;top:12px!important}}
