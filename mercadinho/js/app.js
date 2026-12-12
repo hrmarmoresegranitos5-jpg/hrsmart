@@ -1,7 +1,7 @@
 // HR Smart · Mercadinho — caixa (PDV) com leitor de código de barras, produtos e estoque, fiado, caixa e relatórios.
 // Mesmo Firebase e mesmo padrão da barbearia: login Google, /acessos/{email}, convite do painel, licença (/licencas/{bid}).
 // Dados de cada mercadinho em /mercadinhos/{bid}/...
-import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=2';
+import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=3';
 import { qrSvg } from './qr.js?v=2';
 const DEMO = DB.modo === 'demo';
 // Demonstração com o nome do mercadinho do cliente: index.html?demo&loja=Mercadinho%20Doce%20Lar (fica guardado neste aparelho)
@@ -13,9 +13,10 @@ const FUNDOS_DEMO = ['#fff4e0', '#e9f7ef', '#fdecef', '#eaf2ff', '#f3ecff', '#ff
 const fotoDemo = (nome, i = 0) => { const e = (EMOJI_DEMO.find(([re]) => re.test(nome)) || [, '🛒'])[1]; return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="18" fill="${FUNDOS_DEMO[i % FUNDOS_DEMO.length]}"/><text x="50" y="54" font-size="58" text-anchor="middle" dominant-baseline="middle">${e}</text></svg>`); };
 const logoDemo = cor => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="${cor}"/><path d="M50 20 20 45h8v33h44V45h8z" fill="#fff"/><path d="M50 70s-13-8-13-17a7 7 0 0 1 13-4 7 7 0 0 1 13 4c0 9-13 17-13 17z" fill="${cor}"/></svg>`);
 // Lojas que já têm identidade: logo e cor de verdade na apresentação
-const MARCAS_DEMO = [[/doce\s*l[aá]r?/i, { logo: 'demo/doce-lar.png', cor: '#f5262b' }]];
+const MARCAS_DEMO = [[/doce\s*l[aá]r?/i, { logo: 'demo/doce-lar.png', cor: '#f5262b', dono: 'Jacob da Mata' }]];
 const MARCA_DEMO = (DEMO_LOJA && (MARCAS_DEMO.find(([re]) => re.test(DEMO_LOJA)) || [])[1]) || null;
 const COR_DEMO = MARCA_DEMO?.cor || '#ff8a3d';
+try { if (DEMO) { if (MARCA_DEMO?.dono) LS.setItem('mc_demo_dono', MARCA_DEMO.dono); else LS.removeItem('mc_demo_dono'); } } catch { }
 const LOGO_DEMO = () => MARCA_DEMO?.logo ? new URL(MARCA_DEMO.logo, location.href).href : logoDemo(COR_DEMO);
 
 /* ---------------- utilidades ---------------- */
@@ -1872,6 +1873,7 @@ async function boot() {
     if (!u) return telaLogin();
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
     if (!ac && DEMO) { await semearDemo(); ac = await DB.get('/acessos', u.email); }
+    if (DEMO && ac && ac.papel === 'dono' && MARCA_DEMO?.dono) ac = { ...ac, nome: MARCA_DEMO.dono };
     if (DEMO && ac && /[?&]como=caixa/.test(location.search)) ac = { ...ac, papel: 'atendente', nome: 'Ana Paula (caixa)' };
     if (codEntrada() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();

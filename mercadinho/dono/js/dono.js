@@ -1,6 +1,6 @@
 // HR Smart · Mercadinho — App do dono (celular): vendas, lucro, gastos, estoque e fiado, de qualquer lugar.
 // Mesmo Firebase e mesmos dados do sistema do caixa (/mercadinhos/{bid}). Só entra quem é dono.
-import { DB, LS } from '../../js/db.js?v=2';
+import { DB, LS } from '../../js/db.js?v=3';
 // v2: demonstração abre direto no celular
 
 const DEMO = DB.modo === 'demo';

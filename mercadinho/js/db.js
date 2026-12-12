@@ -56,6 +56,7 @@ export const DB = {
       });
     }
     this._authCb = cb; const u = JSON.parse(LS.getItem('mc_demo_user') || 'null');
+    if (u && LS.getItem('mc_demo_dono')) u.nome = LS.getItem('mc_demo_dono');   // demonstração com o nome do dono de verdade
     this.user = u; setTimeout(() => cb(u), 0);
   },
   async login() {
@@ -69,7 +70,7 @@ export const DB = {
       }
       return;
     }
-    const u = { uid: 'demo', email: 'dono@mercadinho.demo', nome: 'José Carlos (dono)', foto: '' };
+    const u = { uid: 'demo', email: 'dono@mercadinho.demo', nome: LS.getItem('mc_demo_dono') || 'José Carlos (dono)', foto: '' };
     LS.setItem('mc_demo_user', JSON.stringify(u)); this.user = u; this._authCb?.(u);
   },
   async token() { if (this.modo !== 'firebase') return null; return auth.currentUser ? auth.currentUser.getIdToken() : null; },
