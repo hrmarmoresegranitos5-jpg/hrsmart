@@ -413,3 +413,11 @@ kbd{font-family:inherit;font-size:11px;line-height:1;background:var(--sup2);bord
 @media (max-width:760px){#tour{right:12px;left:12px;width:auto;bottom:calc(78px + env(safe-area-inset-bottom))}.tour-bt span{display:none}#tour .tour-x{font-size:14px}}
 #tour.compacto{left:auto;right:12px;width:auto;bottom:auto;top:10px;padding:8px 10px;display:flex;align-items:center;gap:10px}#tour.compacto h3,#tour.compacto .tour-x,#tour.compacto .tour-bar,#tour.compacto [data-t=faz],#tour.compacto [data-t=ant]{display:none}#tour.compacto .tour-cab{flex:1;flex-direction:row-reverse;justify-content:flex-end;gap:6px}#tour.compacto .tour-bts{margin:0}
 @media (max-width:760px){#tour.compacto{left:12px}}
+/* imprimir ou não · venda por dúzia */
+.imp-perg{margin-top:14px;font-size:20px;font-weight:800}
+.imp-bts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.imp-bts .bt{justify-content:center;min-height:58px;font-size:17px}
+.dz-esc{display:grid;gap:14px}.dz-bloco{border:1px solid var(--borda);border-radius:14px;padding:14px;background:var(--sup2)}
+.dz-t{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;margin-bottom:10px}.dz-t b{color:var(--verde-tx);font-size:18px}
+.dz-bts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.dz-bts .bt{flex-direction:column;gap:2px;min-height:66px;justify-content:center}.dz-bts small{color:var(--suave)}
+.dz-outra{display:flex;gap:8px;margin-top:10px}.dz-outra .inp{flex:1;min-width:0}
+@media (max-width:560px){.dz-bts{grid-template-columns:1fr 1fr}}

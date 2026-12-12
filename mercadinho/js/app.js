@@ -39,7 +39,7 @@ const num = s => {
 const r2 = v => { const n = Number(v) * 100; return Math.round(n + (n >= 0 ? 1e-6 : -1e-6)) / 100; };   // 0,35 kg × 24,90 = 8,72 (como a balança)
 const r3 = v => Math.round((Number(v) + Number.EPSILON) * 1000) / 1000;
 const fmtN = (v, d = 2) => (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
-const fmtQtd = (q, u) => u === 'kg' ? fmtN(q, 3) + ' kg' : (Number.isInteger(+q) ? String(+q) : fmtN(q, 3)) + ' un';
+const fmtQtd = (q, u) => u === 'dz' ? (+q === .5 ? '½' : fmtN(q, Number.isInteger(+q) ? 0 : 1)) + ' dz' : u === 'kg' ? fmtN(q, 3) + ' kg' : (Number.isInteger(+q) ? String(+q) : fmtN(q, 3)) + ' un';
 const fmtEst = (q, u) => u === 'kg' ? fmtN(q, 3) + ' kg' : (Number.isInteger(+q) ? String(+q) : fmtN(q, 2));
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() :
   'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
@@ -150,7 +150,7 @@ const chave = n => `mc_${n}_${S.loja?.id}`;
 const PADROES = { produtos: { estoque: 0, estoque_min: 0, preco_custo: 0, unidade: 'un' }, clientes: { saldo: 0, limite: 0 } };
 const unsubs = {};
 const somaPorProduto = (itens, sinal) => {
-  const m = {}; for (const it of itens) if (it.produto_id) m[it.produto_id] = r3((m[it.produto_id] || 0) + sinal * it.qtd); return m;
+  const m = {}; for (const it of itens) if (it.produto_id) m[it.produto_id] = r3((m[it.produto_id] || 0) + sinal * it.qtd * (+it.fator || 1)); return m;
 };
 const API = {
   async salvar(t, row) {
@@ -862,13 +862,19 @@ async function adicionar(p, qtd) {
     if (!r || !(num(r.pv) > 0)) return;
     const sv = await API.salvar('produtos', { id: p.id, preco_venda: r2(num(r.pv)), preco_pendente: false }); Object.assign(p, { preco_venda: sv.preco_venda, preco_pendente: false }); indexar(); guardarCache();
   }
+  let dz = null;
+  if (+p.preco_dz > 0 && qtd == null) {
+    const r = await escolherDuzia(p); if (!r) return;
+    if (r.dz) dz = r.dz; else qtd = r.qtd;
+  }
+  if (dz) return lancarDuzia(p, dz);
   if (p.unidade === 'kg' && qtd == null) {
     const r = await formulario({ titulo: esc(p.nome), ok: 'Lançar', campos: [{ id: 'peso', label: `Peso em kg — ${brl(p.preco_venda)} o kg`, tipo: 'decimal', obrig: true, auto: true, grande: true, ph: '0,000' }] });
     if (!r) return; qtd = num(r.peso); if (qtd <= 0) return;
   }
   qtd = qtd ?? 1;
   if (!p.codigo) { const ct = contRapidos(); ct[p.id] = (ct[p.id] || 0) + 1; try { LS.setItem(chave('rapidos'), JSON.stringify(ct)); } catch { } }
-  const ex = p.unidade !== 'kg' && S.carrinho.find(i => i.produto_id === p.id && !i.balanca);
+  const ex = p.unidade !== 'kg' && S.carrinho.find(i => i.produto_id === p.id && !i.balanca && i.unidade !== 'dz');
   if (ex) { ex.qtd = r3(ex.qtd + qtd); ex.total = r2(ex.qtd * ex.preco); S.destaque = ex.k; }
   else {
     const it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, foto: p.foto || '', unidade: p.unidade || 'un', qtd: r3(qtd), preco: +p.preco_venda, custo: +p.preco_custo || 0, total: r2(qtd * p.preco_venda) };
@@ -876,6 +882,42 @@ async function adicionar(p, qtd) {
   }
   bip(true); renderCarrinho();
   if ((+p.estoque || 0) > 0 && (+p.estoque || 0) - qtd < 0) toast(`Atenção: estoque de "${p.nome}" ficou negativo no sistema`, 'aviso', 2500);
+}
+// venda por dúzia (ovos, bananas…): o estoque baixa 12 unidades ou o peso médio da dúzia
+const fatorDz = p => p.unidade === 'kg' ? (+p.kg_dz || 0) : 12;
+function lancarDuzia(p, dz) {
+  const f = fatorDz(p), ex = S.carrinho.find(i => i.produto_id === p.id && i.unidade === 'dz');
+  if (ex) { ex.qtd = r3(ex.qtd + dz); ex.total = r2(ex.qtd * ex.preco); S.destaque = ex.k; }
+  else {
+    const it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, foto: p.foto || '', unidade: 'dz', fator: f, qtd: r3(dz), preco: +p.preco_dz, custo: r2((+p.preco_custo || 0) * (f || 0)), total: r2(dz * p.preco_dz) };
+    S.carrinho.push(it); S.destaque = it.k;
+  }
+  if (!p.codigo) { const ct = contRapidos(); ct[p.id] = (ct[p.id] || 0) + 1; try { LS.setItem(chave('rapidos'), JSON.stringify(ct)); } catch { } }
+  bip(true); renderCarrinho();
+}
+function escolherDuzia(p) {
+  return new Promise(res => {
+    const kg = p.unidade === 'kg'; let feito = false;
+    const m = abrirModal({
+      titulo: esc(p.nome), larg: true,
+      corpo: `<div class="dz-esc">
+        <div class="dz-bloco"><div class="dz-t">Por dúzia <b class="num">${brl(p.preco_dz)}</b></div>
+          <div class="dz-bts">${[[.5, '½ dúzia'], [1, '1 dúzia'], [2, '2 dúzias'], [3, '3 dúzias']].map(([n, t]) => `<button class="bt grande" data-dz="${n}"><b>${t}</b><small class="num">${brl(n * p.preco_dz)}</small></button>`).join('')}</div>
+          <div class="dz-outra"><input class="inp num" id="dzN" inputmode="decimal" placeholder="Outra quantidade de dúzias"><button class="bt" data-dzn>Lançar</button></div></div>
+        <div class="dz-bloco"><div class="dz-t">${kg ? 'Por quilo' : 'Por unidade'} <b class="num">${brl(p.preco_venda)}${kg ? '/kg' : ' cada'}</b></div>
+          <div class="dz-outra"><input class="inp num grande" id="dzQ" inputmode="decimal" placeholder="${kg ? 'Peso em kg  0,000' : 'Quantas unidades'}"><button class="bt pri" data-dzq>Lançar</button></div></div></div>`,
+      aoFechar: () => { if (!feito) res(null); },
+    });
+    const fim = v => { feito = true; m.fechar(); res(v); };
+    $$('[data-dz]', m.el).forEach(b => b.onclick = () => fim({ dz: +b.dataset.dz }));
+    const dzN = () => { const n = num($('#dzN', m.el).value); if (n > 0) fim({ dz: n }); };
+    const dzQ = () => { const n = num($('#dzQ', m.el).value); if (n > 0) fim({ qtd: kg ? r3(n) : n }); };
+    $('[data-dzn]', m.el).onclick = dzN; $('[data-dzq]', m.el).onclick = dzQ;
+    $('#dzN', m.el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dzN(); } });
+    $('#dzQ', m.el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dzQ(); } });
+    m.el.addEventListener('keydown', e => { const k = { '1': 1, '2': 2, '3': 3, '5': .5 }[e.key]; if (k && !/INPUT/.test(e.target.tagName)) { e.preventDefault(); fim({ dz: k }); } });
+    setTimeout(() => $('[data-dz="1"]', m.el)?.focus(), 50);
+  });
 }
 function adicionarBalanca({ p, valor, peso }) {
   const qtd = valor != null ? r3(valor / p.preco_venda) : r3(peso);
@@ -918,7 +960,7 @@ async function editarItem(k) {
   if (it.balanca) return toast('Item de balança: para mudar, tire e bipe a etiqueta de novo', 'aviso');
   const r = await formulario({
     titulo: esc(it.nome), ok: 'Alterar',
-    campos: [{ id: 'qtd', label: it.unidade === 'kg' ? 'Peso (kg)' : 'Quantidade', tipo: 'decimal', valor: fmtN(it.qtd, it.unidade === 'kg' ? 3 : Number.isInteger(it.qtd) ? 0 : 3), auto: true, grande: true }],
+    campos: [{ id: 'qtd', label: it.unidade === 'kg' ? 'Peso (kg)' : it.unidade === 'dz' ? 'Quantas dúzias' : 'Quantidade', tipo: 'decimal', valor: fmtN(it.qtd, it.unidade === 'kg' ? 3 : Number.isInteger(it.qtd) ? 0 : 3), auto: true, grande: true }],
     extraRodape: `<button class="bt perigo" type="button" id="btTirar">Tirar item</button>`,
     montar: (el, m) => { $('#btTirar', el).onclick = () => { m.fechar(); tirarItem(k); }; },
   });
@@ -977,7 +1019,7 @@ function consultarPreco() {
   });
   const mostrar = p => {
     $('#cpRes', m.el).innerHTML = p ? `<div class="res">${p.foto ? `<img class="foto-gr" src="${esc(p.foto)}" alt="">` : ''}<b style="font-size:18px">${esc(p.nome)}</b><span class="suave">${esc(p.codigo || '')}</span>
-      <div style="font-size:40px;font-weight:800" class="num bom">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small style="font-size:18px"> /kg</small>' : ''}</div>
+      <div style="font-size:40px;font-weight:800" class="num bom">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small style="font-size:18px"> /kg</small>' : ''}</div>${+p.preco_dz > 0 ? `<div class="num" style="font-size:22px;font-weight:700">Dúzia ${brl(p.preco_dz)}</div>` : ''}
       <span>Estoque: <b>${fmtEst(p.estoque, p.unidade)}</b>${p.validade ? ` · Validade ${new Date(p.validade + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</span></div>` : '<p class="verm">Produto não encontrado.</p>';
   };
   $('#cpInp', m.el).addEventListener('keydown', e => {
@@ -1137,17 +1179,25 @@ function escolherCliente() {
 }
 function vendaConcluida(v) {
   avisarCliente({ fim: { total: brl(v.total), troco: v.troco > 0 ? brl(v.troco) : '' } }); setTimeout(() => { if (!S.carrinho.length) avisarCliente(); }, 8000);
+  if (cfg().cupom.auto) imprimir(cupomHTML(v));
   const m = abrirModal({
     titulo: 'Venda concluída',
     corpo: `<div class="fim-venda"><div class="ok">${ic('ok', 'ic-grande')}</div>
       ${+v.troco > 0 ? `<div class="suave" style="font-weight:700">TROCO</div><div class="troco-gr num">${brl(v.troco)}</div>` : `<div style="font-size:28px;font-weight:800" class="num">${brl(v.total)}</div>`}
-      <p class="suave">${v.pagamentos.map(p => `${NOME_FORMA[p.forma]} ${brl(p.valor)}`).join(' · ')}${v.cliente_nome ? ` · ${esc(v.cliente_nome)}` : ''}</p></div>`,
-    rodape: `<button class="bt" data-imp>${ic('imprimir')} Imprimir cupom <kbd>P</kbd></button><button class="bt pri" data-nova autofocus>Nova venda <kbd>Enter</kbd></button>`,
+      <p class="suave">${v.pagamentos.map(p => `${NOME_FORMA[p.forma]} ${brl(p.valor)}`).join(' · ')}${v.cliente_nome ? ` · ${esc(v.cliente_nome)}` : ''}</p>
+      ${cfg().cupom.auto ? '<p class="suave">Cupom impresso.</p>' : '<div class="imp-perg">Imprimir o cupom?</div>'}</div>`,
+    rodape: cfg().cupom.auto ? `<button class="bt pri grande bloco" data-nao autofocus>Nova venda <kbd>Enter</kbd></button>`
+      : `<div class="imp-bts"><button class="bt grande" data-nao>Não imprimir <kbd>N</kbd> <kbd>Enter</kbd></button><button class="bt pri grande" data-imp>${ic('imprimir')} Imprimir <kbd>S</kbd></button></div>`,
   });
-  $('[data-imp]', m.el).onclick = () => imprimir(cupomHTML(v));
-  $('[data-nova]', m.el).onclick = () => m.fechar();
-  m.el.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'p') { e.preventDefault(); imprimir(cupomHTML(v)); } });
-  if (cfg().cupom.auto) imprimir(cupomHTML(v));
+  const imp = () => { m.fechar(); imprimir(cupomHTML(v)); };
+  $('[data-imp]', m.el)?.addEventListener('click', imp);
+  $('[data-nao]', m.el).onclick = () => m.fechar();
+  setTimeout(() => $('[data-nao]', m.el)?.focus(), 30);
+  m.el.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (!cfg().cupom.auto && (k === 's' || k === 'p' || k === 'i')) { e.preventDefault(); imp(); }
+    else if (k === 'n') { e.preventDefault(); m.fechar(); }
+  });
 }
 
 /* ---------------- abrir caixa ---------------- */
@@ -1205,7 +1255,7 @@ PG.produtos = () => {
       ${r.map(([p, s]) => `<div class="tl tl-prod clic" data-id="${p.id}">
         <span class="t2 num so-pc">${esc(p.codigo || (p.codigo_balanca ? 'Balança ' + p.codigo_balanca : '—'))}</span>
         <div class="it-n">${mini(p.foto)}<div style="min-width:0"><div class="t1">${esc(p.nome)}</div><div class="t2">${esc(p.categoria || '')}${ehDono() && +p.preco_custo ? ` · custo ${brl(p.preco_custo)} · margem ${fmtN(margem(p), 0)}%` : ''}</div></div></div>
-        <b class="dir num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small class="suave">/kg</small>' : ''}</b>
+        <b class="dir num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small class="suave">/kg</small>' : ''}${+p.preco_dz > 0 ? `<small class="suave"> · dz ${brl(p.preco_dz)}</small>` : ''}</b>
         <span class="dir num so-pc">${s.semEst ? '<span class="tag verm">' : s.baixo ? '<span class="tag amb">' : '<span>'}${fmtEst(p.estoque, p.unidade)}</span></span>
         <span class="so-pc">${p.validade ? `<span class="tag ${s.vencido ? 'verm' : s.vence ? 'amb' : ''}">${new Date(p.validade + 'T12:00').toLocaleDateString('pt-BR')}</span>` : ''}</span></div>`).join('')}
       ${tot > 300 ? `<div class="mais-linhas">Mostrando 300 de ${tot}. Refine a busca.</div>` : ''}</div>`;
@@ -1296,6 +1346,8 @@ async function editarProduto(p, pre = {}) {
       { id: 'unidade', label: 'Vende por', tipo: 'select', valor: p.unidade, opcoes: [['un', 'Unidade'], ['kg', 'Quilo (balança)']] },
       { id: 'preco_custo', label: 'Preço de custo (R$)', tipo: 'dinheiro', valor: p.preco_custo ?? '' },
       { id: 'preco_venda', label: 'Preço de venda (R$)', tipo: 'dinheiro', valor: p.preco_venda ?? '', obrig: true, ajuda: ' ' },
+      { id: 'preco_dz', label: 'Também vende por dúzia? Preço da dúzia (R$)', tipo: 'dinheiro', valor: p.preco_dz || '', ph: 'Deixe vazio se não vende', ajuda: 'Ovos, bananas, laranjas… Na hora da venda o caixa escolhe: dúzia ou ' + (p.unidade === 'kg' ? 'quilo' : 'unidade') + '.' },
+      { id: 'kg_dz', label: 'Quanto pesa uma dúzia, mais ou menos (kg)', tipo: 'decimal', valor: p.kg_dz ? fmtN(p.kg_dz, 3) : '', ph: 'Ex.: 1,500', ajuda: 'Só pra produto de quilo: serve pra baixar o estoque certo.' },
       { id: 'estoque', label: 'Estoque atual', tipo: 'decimal', valor: novo ? '' : fmtN(p.estoque, p.unidade === 'kg' ? 3 : Number.isInteger(+p.estoque) ? 0 : 3) },
       { id: 'estoque_min', label: 'Avisar quando o estoque chegar a', tipo: 'decimal', valor: p.estoque_min ? fmtN(p.estoque_min, Number.isInteger(+p.estoque_min) ? 0 : 3) : '' },
       { id: 'validade', label: 'Validade (lote atual)', tipo: 'data', valor: p.validade || '' },
@@ -1355,7 +1407,7 @@ async function editarProduto(p, pre = {}) {
   if (!r) return null;
   const row = {
     id: p.id, codigo: r.codigo || null, nome: r.nome, categoria: r.categoria || null, unidade: r.unidade,
-    preco_custo: r2(num(r.preco_custo)), preco_venda: r2(num(r.preco_venda)), estoque_min: r3(num(r.estoque_min)),
+    preco_custo: r2(num(r.preco_custo)), preco_venda: r2(num(r.preco_venda)), preco_dz: num(r.preco_dz) > 0 ? r2(num(r.preco_dz)) : null, kg_dz: num(r.kg_dz) > 0 ? r3(num(r.kg_dz)) : null, estoque_min: r3(num(r.estoque_min)),
     validade: r.validade || null, codigo_balanca: r.codigo_balanca || null, foto: r.foto || '', ativo: true, preco_pendente: false,
   };
   const est = r3(num(r.estoque));
@@ -2123,7 +2175,7 @@ async function semearDemo() {
     ['Macarrão espaguete 500g', 4.29, 2.9, 25, 10, 'Mercearia'], ['Farinha de mandioca 1kg', 6.99, 4.8, 3, 10, 'Mercearia'],
     ['Refrigerante cola 2L', 9.99, 7.1, 20, 12, 'Bebidas'], ['Sabão em barra 5 un.', 11.9, 8.4, 12, 6, 'Limpeza'],
     ['Biscoito cream cracker 400g', 5.79, 3.95, 4, 8, 'Mercearia'], ['Manteiga com sal 200g', 12.9, 9.5, 10, 4, 'Laticínios', null, null, 5],
-    ['Ovos brancos dúzia', 9.9, 7.2, 15, 6, 'Hortifruti', null, null, 12], ['Detergente 500ml', 2.79, 1.85, 30, 12, 'Limpeza'],
+    ['Ovos brancos', 0.9, 0.6, 180, 72, 'Hortifruti', null, null, 12], ['Detergente 500ml', 2.79, 1.85, 30, 12, 'Limpeza'],
     ['Papel higiênico 12 rolos', 19.9, 14.5, 9, 6, 'Higiene'], ['Cerveja lata 350ml', 4.49, 3.2, 72, 24, 'Bebidas'],
     ['Água mineral 1,5L', 3.49, 1.9, 0, 12, 'Bebidas'], ['Iogurte morango 170g', 2.99, 1.95, 14, 6, 'Laticínios', null, null, -1],
     ['Pão francês', 16.9, 9, 20, 0, 'Padaria', 'kg', '1'], ['Queijo coalho', 42.9, 30, 6.5, 2, 'Frios', 'kg', '2', 25],
@@ -2134,6 +2186,7 @@ async function semearDemo() {
     id: uid(), loja_id: lojaId, codigo: x[6] === 'kg' || (DEMO_TIPO === 'padaria' && !/Laticínios|Bebidas/.test(x[5]) && !/forma/i.test(x[0])) ? null : ean('789' + String(100000000 + i * 7919 + 4321).slice(-9)), nome: x[0],
     preco_venda: x[1], preco_custo: x[2], estoque: x[3], estoque_min: x[4], categoria: x[5], unidade: x[6] || 'un', codigo_balanca: x[7] ? String(x[7]).padStart(5, '0') : null,
     validade: x[8] != null ? dv(x[8]) : null, ativo: true, criado_em: agoraISO(), foto: fotoDemo(x[0], i),
+    ...(x[0] === 'Ovos brancos' ? { preco_dz: 9.9 } : x[0] === 'Banana prata' ? { preco_dz: 5, kg_dz: 1.4 } : {}),
   }));
   const C = [['Maria do Carmo', '(74) 99812-3344', 'Rua da Igreja, 45', 300, 86.4], ['João da Oficina', '(74) 99901-2211', 'Av. Beira Rio', 250, 241.1], ['Antônia Ribeiro', '(74) 99777-5566', '', 150, 0], ['Raimundo Nonato', '(74) 98855-0101', 'Povoado Brejo', 0, 37.8], ['Francisca Lima', '(74) 99620-7788', '', 200, 152.35]];
   const clientes = C.map(x => ({ id: uid(), loja_id: lojaId, nome: x[0], telefone: x[1], endereco: x[2] || null, limite: x[3], saldo: x[4], ativo: true, criado_em: agoraISO() }));
@@ -2162,6 +2215,7 @@ async function semearDemo() {
       const itens = [], ni = 1 + Math.floor(Math.random() * (Math.random() < .2 ? 9 : 4));
       for (let j = 0; j < ni; j++) {
         const p = sorteiaP(), ja = itens.find(x => x.produto_id === p.id);
+        if (+p.preco_dz > 0 && Math.random() < .65) { if (ja) continue; const dzq = Math.random() < .25 ? .5 : 1 + Math.floor(Math.random() * 2), f = p.unidade === 'kg' ? p.kg_dz : 12; itens.push({ produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: 'dz', fator: f, qtd: dzq, preco: p.preco_dz, custo: r2(p.preco_custo * f), total: r2(dzq * p.preco_dz) }); continue; }
         const qtd = p.unidade === 'kg' ? r3(0.15 + Math.random() * (/pão/i.test(p.nome) ? .6 : 1.2)) : 1 + Math.floor(Math.random() * (Math.random() < .25 ? 4 : 2));
         if (ja) { ja.qtd = r3(ja.qtd + qtd); ja.total = r2(ja.qtd * ja.preco); continue; }
         itens.push({ produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: p.unidade, qtd, preco: p.preco_venda, custo: p.preco_custo, total: r2(qtd * p.preco_venda) });
