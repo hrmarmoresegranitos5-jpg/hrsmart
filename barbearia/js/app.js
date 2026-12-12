@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=113';
+import { DB, CONFIGURADO } from './db.js?v=114';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=113';
-import { qrSvg } from './qr.js?v=113';
+} from './core.js?v=114';
+import { qrSvg } from './qr.js?v=114';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=113'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=114'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -557,14 +557,14 @@ function cardAg(a, compacto = false, naGrade = false) {
   const fim = toHM(toMin(a.hora) + (a.duracao || 30));
   const serv = (a.servicos || []).map(s => s.nome).join(' + ');
   const fimTag = a.status === 'concluido' ? `<span class="ag-ok">${ICO.check}${brl(a.pagamento?.total ?? a.valor)}</span>` : a.status === 'confirmado' ? '' : `<span class="st ${st.cor}">${st.nome}</span>`;
-  const onl = a.origem === 'online' && a.status !== 'concluido' ? '<span class="tag">online</span>' : '';
+  const onl = a.status === 'concluido' ? '' : a.origem === 'online' ? '<span class="tag">online</span>' : a.origem === 'whatsapp' ? '<span class="tag zap">💬 WhatsApp</span>' : '';
   if (compacto && naGrade) return `<button class="ag mini st-${a.status}" data-act="abrirAg" data-id="${a.id}" style="--c:${b.cor}">
     <span class="ag-t">${a.hora}</span><span class="ag-n">${esc(a.clienteNome || 'Cliente')}</span>${onl}${fimTag}</button>`;
   if (naGrade) return `<button class="ag st-${a.status}" data-act="abrirAg" data-id="${a.id}" style="--c:${b.cor}">
     <div class="ag-h"><span class="ag-t">${a.hora}–${fim}</span>${onl}${fimTag}</div>
     <div class="ag-n">${esc(a.clienteNome || 'Cliente')}</div><div class="ag-s">${esc(serv)}</div></button>`;
   return `<button class="ag st-${a.status}" data-act="abrirAg" data-id="${a.id}" style="--c:${b.cor}">
-    <div class="ag-h"><span class="ag-t">${a.hora}–${fim}</span>${a.origem === 'online' ? '<span class="tag">online</span>' : ''}<span class="st ${st.cor}">${st.nome}</span></div>
+    <div class="ag-h"><span class="ag-t">${a.hora}–${fim}</span>${a.origem === 'online' ? '<span class="tag">online</span>' : a.origem === 'whatsapp' ? '<span class="tag zap">💬 WhatsApp</span>' : ''}<span class="st ${st.cor}">${st.nome}</span></div>
     <div class="ag-n">${esc(a.clienteNome || 'Cliente')}</div>
     ${compacto ? '' : `<div class="ag-s">${esc(serv)}</div>`}
     ${compacto ? '' : `<div class="ag-f">${S.filtroB === 'todos' && !naGrade ? `<span><i class="dot" style="--c:${b.cor}"></i>${esc(curto(b.nome))}</span>` : '<span></span>'}<b>${brl(a.pagamento?.total ?? a.valor)}</b></div>`}
@@ -676,7 +676,7 @@ function abrirAg(id) {
   else if (a.status === 'concluido') acoes = (tel ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(tel, msgRecibo(a))}">${ICO.wa}Enviar recibo</a>` : '') + (!ehBarbeiro() && a.pagamento && a.pagamento.forma !== 'credito_hr' ? bt('corrigirAt', ICO.edit, 'Corrigir', 'ghost') : '') + (dono() ? bt('estornar', ICO.trash, 'Estornar pagamento', 'ghost red') : '');
   else acoes = bt('reagendar', ICO.agenda, 'Agendar de novo', 'primary') + (dono() ? bt('apagarAg', ICO.trash, 'Apagar', 'ghost red') : '');
 
-  sheet(`${sh(esc(a.clienteNome || 'Cliente'), `<span class="st ${st.cor}">${st.nome}</span>${a.origem === 'online' ? ' <span class="tag">agendou online</span>' : ''}`)}
+  sheet(`${sh(esc(a.clienteNome || 'Cliente'), `<span class="st ${st.cor}">${st.nome}</span>${a.origem === 'online' ? ' <span class="tag">agendou online</span>' : a.origem === 'whatsapp' ? ` <span class="tag zap">💬 ${a.criadoPor === 'assistente' ? 'a ' + esc(nomeZap()) + ' marcou' : 'marcado'} pelo WhatsApp</span>` : ''}`)}
     <div class="info">
       <div><small>Quando</small><b>${dataBonita(a.data)} · ${a.hora}–${fim}</b></div>
       <div><small>Barbeiro</small><b><i class="dot" style="--c:${b.cor}"></i>${esc(b.nome)}</b></div>
@@ -3308,17 +3308,40 @@ function atualizaZap() {
     if (v && $('#cvIn')) $('#cvIn').value = v; if (foc) $('#cvIn')?.focus();
   } else if (S.prontos.has('bar')) { const nz = convPendentes().length; $$('[data-act=ir][data-v=zap]').forEach(b => { b.querySelector('.bdg')?.remove(); if (nz) b.insertAdjacentHTML('beforeend', `<i class="bdg">${nz}</i>`); }); if (S.view === 'balcao' && !sheetAberto()) render(); }
 }
+// Toda mensagem nova de cliente aparece no sistema (cartão no canto da tela, em qualquer tela).
+// Se a Bia está respondendo: cartão discreto que some sozinho. Se precisa da equipe: som, notificação do Windows e o cartão fica até alguém abrir.
 function avisarZap(antes, arr) {
   if (!antes) return; // primeira carga: não toca
   for (const c of arr) {
-    const a = antes.find(x => x.id === c.id);
-    if ((c.naoLidas || 0) > (a?.naoLidas || 0)) {
-      const txt = `${c.nome || 'Cliente'} mandou mensagem no WhatsApp`;
-      toast('📲 ' + txt, 'zap'); bip();
-      try { if ('Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification(S.bar.nome, { body: txt, icon: 'icons/icon-192.png', tag: 'zap-' + c.id }); } catch {}
+    const a = antes.find(x => x.id === c.id), ult = [...(c.msgs || [])].reverse().find(m => m.de === 'cli');
+    if (!ult) continue;
+    const antesUlt = [...(a?.msgs || [])].reverse().find(m => m.de === 'cli');
+    const nova = !antesUlt || (ult.em || '') > (antesUlt.em || '') || (ult.wid && ult.wid !== antesUlt.wid);
+    const precisa = (c.naoLidas || 0) > (a?.naoLidas || 0) || (nova && (biaPausada(c) || !assistenteLigada()));
+    if (!nova && !precisa) continue;
+    if (Date.now() - new Date(ult.em || 0).getTime() > 10 * 60e3) continue; // mensagem velha (sincronização)
+    const vendo = S.view === 'zap' && S.convSel === c.id && !document.hidden;
+    if (vendo) continue;
+    popZap(c, ult.t, precisa);
+    if (precisa) {
+      bip();
+      try { if ('Notification' in window) { const mostra = () => { const n = new Notification(`💬 ${c.nome || 'Cliente'} · precisa de você`, { body: ult.t, icon: 'icons/icon-192.png', tag: 'zap-' + c.id, requireInteraction: true }); n.onclick = () => { window.focus(); ACT.irConv({ dataset: { id: c.id } }); n.close(); }; };
+        if (Notification.permission === 'granted') mostra(); else if (Notification.permission !== 'denied') Notification.requestPermission().then(p => p === 'granted' && mostra()); } } catch {}
     }
   }
 }
+function popZap(c, txt, precisa) {
+  let box = document.getElementById('zapPops');
+  if (!box) { box = document.createElement('div'); box.id = 'zapPops'; document.body.appendChild(box); }
+  box.querySelector(`[data-conv="${c.id}"]`)?.remove();
+  const el = document.createElement('div'); el.className = 'zpop ' + (precisa ? 'quer' : 'bia'); el.dataset.conv = c.id;
+  el.innerHTML = `<div class="avatar">${iniciais(c.nome || '?')}</div><div class="zpop-t"><b>${esc(c.nome || telBonito(c.tel || ''))}</b><span>${esc(String(txt || '').slice(0, 90))}</span><small>${precisa ? (c.motivo ? '🔴 ' + esc(c.motivo) : '🔴 Precisa de você') : `✦ ${esc(nomeZap())} está respondendo`}</small></div>
+    <div class="zpop-a"><button class="btn sm ${precisa ? 'primary' : ''}" data-act="zpopAbrir" data-id="${c.id}">Abrir</button><button class="ib" data-act="zpopFechar" aria-label="Fechar">✕</button></div>`;
+  box.prepend(el); [...box.children].slice(4).forEach(x => x.remove());
+  if (!precisa) setTimeout(() => el.remove(), 12000);
+}
+ACT.zpopAbrir = el => { el.closest('.zpop')?.remove(); ACT.irConv({ dataset: { id: el.dataset.id } }); };
+ACT.zpopFechar = el => el.closest('.zpop')?.remove();
 function bip() { try { const A = new (window.AudioContext || window.webkitAudioContext)(); [0, .18].forEach(t => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.0001, A.currentTime + t); g.gain.exponentialRampToValueAtTime(.25, A.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, A.currentTime + t + .15); o.connect(g).connect(A.destination); o.start(A.currentTime + t); o.stop(A.currentTime + t + .16); }); } catch {} }
 ACT.zapAba = el => { S.zapAba = el.dataset.a; render(); };
 ACT.zapFiltro = el => { S.zapFiltro = el.dataset.f; render(); };
@@ -3387,6 +3410,7 @@ async function trataZap(m) {
   const base = { nome, tel: tel || c?.tel || '', jid: m.jid, ...(cli ? { clienteId: cli.id } : {}) };
   if (!assistenteLigada() || equipe) {
     await DB.set('conversas', id, { ...base, msgs: msgs.slice(-300), status: c?.status === 'equipe' || c?.status === 'humano' ? 'humano' : 'novo', naoLidas: (c?.naoLidas || 0) + 1, ultimaEm: em, ...(pausa && c.pausada === undefined ? { pausada: true } : {}) });
+    avisaCelZap(id, nome, m.t);
     return z.ok(m.id);
   }
   const r = await rodaAssistente(c, m.t, { tel, nome: m.nome || nome, cliNome: cli?.nome || '', jid: m.jid });
@@ -3396,8 +3420,15 @@ async function trataZap(m) {
     msgs.push({ de: 'bot', t: textoOpcoes(x.t, bt), em: new Date().toISOString(), ...(res?.botoes ? { botoes: 1 } : {}), ...(res?.ok ? {} : { erro: res?.erro || 'não saiu' }) });
   }
   await DB.set('conversas', id, { ...base, msgs: msgs.slice(-300), status: r.handoff ? 'humano' : 'bot', naoLidas: r.handoff ? (c?.naoLidas || 0) + 1 : 0, motivo: r.handoff || '', bot: r.bot, ultimaEm: new Date().toISOString(), ...(r.handoff ? { pausada: true, pausadaPor: nomeZap(), pausadaEm: new Date().toISOString() } : {}) });
+  if (r.handoff) avisaCelZap(id, nome, m.t, r.handoff);
   z.lido({ jid: m.jid, id: m.id }).catch(() => {});
   z.ok(m.id);
+}
+// aviso no celular do dono quando um cliente precisa de alguém da equipe (no máximo 1 a cada 3 min por conversa)
+const ZAP_CEL = {};
+function avisaCelZap(id, nome, t, motivo = '') {
+  if (DB.modo !== 'firebase' || Date.now() - (ZAP_CEL[id] || 0) < 3 * 60e3) return; ZAP_CEL[id] = Date.now();
+  avApi('/avisar', { para: 'donos', tag: 'zap-' + id, url: './?ir=zap', titulo: `💬 ${prim(nome) || 'Cliente'} no WhatsApp`, texto: (motivo ? motivo + ' · ' : '') + String(t || '').slice(0, 120) }).catch(() => {});
 }
 // opção de escolha: texto ("Hoje") ou { t: 'Hoje', d: '5 horários livres' } (a descrição aparece embaixo, na lista do WhatsApp)
 const opT = o => typeof o === 'string' ? o : String(o?.t || '');
