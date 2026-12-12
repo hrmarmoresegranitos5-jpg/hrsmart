@@ -72,3 +72,6 @@ html body .ml-vthumbs img{width:100%;height:100%;object-fit:contain}
 html body .bc-bubble{display:none!important}
 html body .lhero{min-height:128px!important}
 html body .lhero .lh-hat{top:auto!important;bottom:10px!important;transform:none!important;animation:none!important}
+/* Fotos dos cards inteiras (sem cortar cabeça e pernas): caixa em pé, no formato das fotos */
+html body article.product .photo{height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:4/5!important;background:#f4f0e8}
+html body article.product .photo img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important}
