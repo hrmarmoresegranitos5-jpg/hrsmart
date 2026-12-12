@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, signOut, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, signOut, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { terminate, clearIndexedDbPersistence, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocFromServer, getDocs, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limit, startAfter, where, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 import { toast, confirmDialog, setBusy, setInline, icon, openSheet } from './ui.js';
@@ -19,7 +19,21 @@ function makeDb(a) {
 }
 const C = window.STORE_CONFIG, firebaseConfig = C.firebase;
 const ADMIN_EMAILS = C.ownerEmails.map(e => String(e).toLowerCase());
-const app = initializeApp(firebaseConfig), auth = getAuth(app), db = makeDb(app), $ = s => document.querySelector(s);
+/* Acesso guardado em dois lugares do computador (banco do navegador e cópia reserva), pra não cair o login sozinho */
+function makeAuth(a) {
+  try { return initializeAuth(a, { persistence: [indexedDBLocalPersistence, browserLocalPersistence], popupRedirectResolver: browserPopupRedirectResolver }); }
+  catch (e) { return getAuth(a); }
+}
+const app = initializeApp(firebaseConfig), auth = makeAuth(app), db = makeDb(app), $ = s => document.querySelector(s);
+/* Pede ao navegador pra nunca apagar os dados do painel quando o disco enche (era isso que derrubava o acesso às vezes) */
+try { navigator.storage?.persist?.().then(ok => console.info('armazenamento permanente:', ok)); } catch (e) { /* sem suporte */ }
+/* Sem internet: aviso claro e volta sozinho quando a conexão voltar */
+function avisoRede() {
+  if (navigator.onLine) { if (netBanner?.dataset.off) showNet(''); if (auth.currentUser) setTimeout(checkNet, 1500); return; }
+  showNet('Sem internet no computador agora. Pode continuar: o que você lançar fica guardado e sobe sozinho quando a internet voltar.');
+  if (netBanner) netBanner.dataset.off = '1';
+}
+addEventListener('online', avisoRede); addEventListener('offline', avisoRede); setTimeout(avisoRede, 2000);
 const storage = getStorage(app); storage.maxUploadRetryTime = 20000; storage.maxOperationRetryTime = 20000;
 
 /* Espera a gravação por até 'ms'. Se o servidor demorar, devolve 'lento' e a gravação continua na fila do celular. */
@@ -984,7 +998,7 @@ $('#firstAccess').onclick = () => setMode(!signupMode);
 function loginError(e) {
   const c = e && e.code || '';
   if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return 'Login cancelado. Tente de novo.';
-  if (c === 'auth/network-request-failed') return 'Sem conexão com a internet.';
+  if (c === 'auth/network-request-failed') return 'Sem internet agora. Confira o Wi-Fi do computador; assim que voltar, toque em Entrar de novo (seu acesso não foi perdido).';
   if (c === 'auth/operation-not-allowed') return 'Este tipo de login está desativado no Firebase (Authentication → Método de login → ative E-mail/senha e Google).';
   if (c === 'auth/popup-blocked') return 'O navegador bloqueou a janela do Google. Permita pop-ups para este site e tente de novo.';
   if (c === 'auth/account-exists-with-different-credential') return 'Este e-mail já tem cadastro com senha. Entre com e-mail e senha.';
