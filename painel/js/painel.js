@@ -987,6 +987,7 @@ const PESQUISA_PA = [
   ['Padaria Primo', 'padaria', '', '', 'Uma das maiores padarias da cidade pelo capital social'],
   ['Panificadora e Confeitaria Trigo Nobre', 'padaria', '', '', 'Aberta em jul/2025: começando, bom momento pra entrar com sistema'],
   ['Padaria Nascimento', 'padaria', 'R. Barão de Cotegipe', '', ''],
+  ['Maya Cell', 'celulares', 'Pilão Arcado · @mayacell_pilao', '74998125039', 'iPhone, Xiaomi e Realme · 18x · envia pro Brasil · dono Madson Soares'],
   ['AppleDroid Assistência & Acessórios', 'celulares', '', '', 'Assistência especializada em smartphone (Facebook)'],
   ['Mathias Cell', 'celulares', 'Av. Rodolfo de Queirós, Centro', '', ''],
   ['Batehl-System', 'celulares', 'R. Antônio Queirós, 386', '', ''],
@@ -1014,7 +1015,7 @@ const telZap = t => { t = String(t || '').replace(/\D/g, ''); if (!t) return '';
 const DEMOS_TODAS = [
   ['Mercadinho', '../mercadinho/index.html?demo', 'Caixa com leitor e balança, fiado, estoque e app do dono'],
   ['Padaria', '../mercadinho/index.html?demo&tipo=padaria&loja=Padaria%20Modelo', 'Pães por peso, salgados, bolos e encomendas'],
-  ['Loja de celulares / iPhone', '../celulares/index.html?demo', 'Aparelhos por IMEI, venda com garantia, troca e assistência'],
+  ['Loja de celulares / iPhone', '../celulares/index.html?demo&loja=Maya%20Cell', 'Estoque por IMEI, entrada + 18x, troca avaliada, orçamento pro WhatsApp, vitrine online, lista de espera e envios'],
   ['Barbearia', '../barbearia/index.html?demo', 'Agenda, fila, caixa, comissões e assistente no WhatsApp'],
   ['Agendamento online (barbearia)', '../barbearia/agendar.html?demo', 'O link que o cliente da barbearia usa pra marcar'],
   ['Site da HR Smart', '../site/', 'Vitrine com todos os sistemas'],
