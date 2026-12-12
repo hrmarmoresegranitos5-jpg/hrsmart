@@ -39,6 +39,7 @@ const num = s => {
 const r2 = v => { const n = Number(v) * 100; return Math.round(n + (n >= 0 ? 1e-6 : -1e-6)) / 100; };   // 0,35 kg × 24,90 = 8,72 (como a balança)
 const r3 = v => Math.round((Number(v) + Number.EPSILON) * 1000) / 1000;
 const fmtN = (v, d = 2) => (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const pesoKg = t => { const n = num(t); return n >= 30 && Number.isInteger(n) ? r3(n / 1000) : r3(n); };   // 350 = 350 g
 const fmtQtd = (q, u) => u === 'dz' ? (+q === .5 ? '½' : fmtN(q, Number.isInteger(+q) ? 0 : 1)) + ' dz' : u === 'kg' ? fmtN(q, 3) + ' kg' : (Number.isInteger(+q) ? String(+q) : fmtN(q, 3)) + ' un';
 const fmtEst = (q, u) => u === 'kg' ? fmtN(q, 3) + ' kg' : (Number.isInteger(+q) ? String(+q) : fmtN(q, 2));
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() :
@@ -869,16 +870,16 @@ async function adicionar(p, qtd) {
   }
   if (dz) return lancarDuzia(p, dz);
   if (p.unidade === 'kg' && qtd == null) {
-    const r = await formulario({ titulo: esc(p.nome), ok: 'Lançar', campos: [{ id: 'peso', label: `Peso em kg — ${brl(p.preco_venda)} o kg`, tipo: 'decimal', obrig: true, auto: true, grande: true, ph: '0,000' }] });
-    if (!r) return; qtd = num(r.peso); if (qtd <= 0) return;
+    const r = await formulario({ titulo: esc(p.nome), ok: 'Lançar', campos: [{ id: 'peso', label: `Peso — ${brl(p.preco_venda)} o kg`, tipo: 'decimal', obrig: true, auto: true, grande: true, ph: '0,350 ou 350 (gramas)', ajuda: 'Pode digitar em kg (0,350) ou em gramas (350).' }] });
+    if (!r) return; qtd = pesoKg(r.peso); if (qtd <= 0) return;
   }
   qtd = qtd ?? 1;
   if (!p.codigo) { const ct = contRapidos(); ct[p.id] = (ct[p.id] || 0) + 1; try { LS.setItem(chave('rapidos'), JSON.stringify(ct)); } catch { } }
   const ex = p.unidade !== 'kg' && S.carrinho.find(i => i.produto_id === p.id && !i.balanca && i.unidade !== 'dz');
-  if (ex) { ex.qtd = r3(ex.qtd + qtd); ex.total = r2(ex.qtd * ex.preco); S.destaque = ex.k; }
+  if (ex) { ex.qtd = r3(ex.qtd + qtd); ex.total = r2(ex.qtd * ex.preco); ex.em = Date.now(); S.destaque = ex.k; }
   else {
     const it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, foto: p.foto || '', unidade: p.unidade || 'un', qtd: r3(qtd), preco: +p.preco_venda, custo: +p.preco_custo || 0, total: r2(qtd * p.preco_venda) };
-    S.carrinho.push(it); S.destaque = it.k;
+    it.em = Date.now(); S.carrinho.push(it); S.destaque = it.k;
   }
   bip(true); renderCarrinho();
   if ((+p.estoque || 0) > 0 && (+p.estoque || 0) - qtd < 0) toast(`Atenção: estoque de "${p.nome}" ficou negativo no sistema`, 'aviso', 2500);
@@ -890,7 +891,7 @@ function lancarDuzia(p, dz) {
   if (ex) { ex.qtd = r3(ex.qtd + dz); ex.total = r2(ex.qtd * ex.preco); S.destaque = ex.k; }
   else {
     const it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, foto: p.foto || '', unidade: 'dz', fator: f, qtd: r3(dz), preco: +p.preco_dz, custo: r2((+p.preco_custo || 0) * (f || 0)), total: r2(dz * p.preco_dz) };
-    S.carrinho.push(it); S.destaque = it.k;
+    it.em = Date.now(); S.carrinho.push(it); S.destaque = it.k;
   }
   if (!p.codigo) { const ct = contRapidos(); ct[p.id] = (ct[p.id] || 0) + 1; try { LS.setItem(chave('rapidos'), JSON.stringify(ct)); } catch { } }
   bip(true); renderCarrinho();
@@ -905,13 +906,13 @@ function escolherDuzia(p) {
           <div class="dz-bts">${[[.5, '½ dúzia'], [1, '1 dúzia'], [2, '2 dúzias'], [3, '3 dúzias']].map(([n, t]) => `<button class="bt grande" data-dz="${n}"><b>${t}</b><small class="num">${brl(n * p.preco_dz)}</small></button>`).join('')}</div>
           <div class="dz-outra"><input class="inp num" id="dzN" inputmode="decimal" placeholder="Outra quantidade de dúzias"><button class="bt" data-dzn>Lançar</button></div></div>
         <div class="dz-bloco"><div class="dz-t">${kg ? 'Por quilo' : 'Por unidade'} <b class="num">${brl(p.preco_venda)}${kg ? '/kg' : ' cada'}</b></div>
-          <div class="dz-outra"><input class="inp num grande" id="dzQ" inputmode="decimal" placeholder="${kg ? 'Peso em kg  0,000' : 'Quantas unidades'}"><button class="bt pri" data-dzq>Lançar</button></div></div></div>`,
+          <div class="dz-outra"><input class="inp num grande" id="dzQ" inputmode="decimal" placeholder="${kg ? 'Peso: 0,350 ou 350 g' : 'Quantas unidades'}"><button class="bt pri" data-dzq>Lançar</button></div></div></div>`,
       aoFechar: () => { if (!feito) res(null); },
     });
     const fim = v => { feito = true; m.fechar(); res(v); };
     $$('[data-dz]', m.el).forEach(b => b.onclick = () => fim({ dz: +b.dataset.dz }));
     const dzN = () => { const n = num($('#dzN', m.el).value); if (n > 0) fim({ dz: n }); };
-    const dzQ = () => { const n = num($('#dzQ', m.el).value); if (n > 0) fim({ qtd: kg ? r3(n) : n }); };
+    const dzQ = () => { const n = kg ? pesoKg($('#dzQ', m.el).value) : num($('#dzQ', m.el).value); if (n > 0) fim({ qtd: kg ? r3(n) : n }); };
     $('[data-dzn]', m.el).onclick = dzN; $('[data-dzq]', m.el).onclick = dzQ;
     $('#dzN', m.el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dzN(); } });
     $('#dzQ', m.el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dzQ(); } });
@@ -923,7 +924,7 @@ function adicionarBalanca({ p, valor, peso }) {
   const qtd = valor != null ? r3(valor / p.preco_venda) : r3(peso);
   const total = valor != null ? r2(valor) : r2(peso * p.preco_venda);
   const it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: 'kg', qtd, preco: +p.preco_venda, custo: +p.preco_custo || 0, total, balanca: true };
-  S.carrinho.push(it); S.destaque = it.k; bip(true); renderCarrinho();
+  it.em = Date.now(); S.carrinho.push(it); S.destaque = it.k; bip(true); renderCarrinho();
 }
 function renderCarrinho() {
   LS.setItem(chave('carrinho'), JSON.stringify(S.carrinho)); avisarCliente();
@@ -948,9 +949,23 @@ function renderCarrinho() {
     : `<div class="ultimo neutro">Aguardando o próximo produto…</div>`;
   $('#btFin').disabled = !n;
 }
+// Corrigir um item lançado há pouco (ex.: digitou errado) não pede senha. Item antigo pede a senha do dono.
+// Toda correção fica anotada na venda pra o dono conferir nos relatórios.
+const MIN_CORRIGIR = 3;
+async function podeCorrigir(it, motivo) {
+  if (ehDono()) return true;
+  if (!it.em || Date.now() - it.em < MIN_CORRIGIR * 60e3) return true;
+  return autorizarDono(`${motivo}. Foi lançado há mais de ${MIN_CORRIGIR} minutos, por isso precisa da senha.`);
+}
+function anotarCorrecao(it, para) {
+  S.correcoes = S.correcoes || [];
+  S.correcoes.push({ nome: it.nome, de: it.qtd, para, unidade: it.unidade, valor: r2(it.preco * (it.qtd - para)), por: S.op?.nome || '', em: agoraISO() });
+  try { LS.setItem(chave('correcoes'), JSON.stringify(S.correcoes)); } catch { }
+}
 async function tirarItem(k) {
   const it = S.carrinho.find(i => i.k === k); if (!it) return;
-  if (!ehDono() && !await autorizarDono(`Tirar "${it.nome}" da venda`)) return;
+  if (!await podeCorrigir(it, `Tirar "${it.nome}" da venda`)) return;
+  anotarCorrecao(it, 0);
   S.carrinho = S.carrinho.filter(i => i.k !== k);
   if (S.destaque === k) S.destaque = S.carrinho.at(-1)?.k || null;
   renderCarrinho(); toast('Item retirado');
@@ -965,9 +980,10 @@ async function editarItem(k) {
     montar: (el, m) => { $('#btTirar', el).onclick = () => { m.fechar(); tirarItem(k); }; },
   });
   if (!r) return;
-  const q = num(r.qtd);
+  const q = it.unidade === 'kg' ? pesoKg(r.qtd) : num(r.qtd);
   if (q <= 0) return tirarItem(k);
-  if (q < it.qtd && !ehDono() && !await autorizarDono(`Diminuir a quantidade de "${it.nome}"`)) return;
+  if (q < it.qtd && !await podeCorrigir(it, `Diminuir a quantidade de "${it.nome}"`)) return;
+  if (q < it.qtd) anotarCorrecao(it, r3(q));
   it.qtd = r3(q); it.total = r2(it.qtd * it.preco); S.destaque = k; renderCarrinho();
 }
 async function acaoPdv(a) {
@@ -985,7 +1001,7 @@ async function acaoPdv(a) {
     if (!S.carrinho.length) return;
     if (!await confirmar('Cancelar a venda atual e limpar todos os itens?', 'Cancelar venda', true)) return;
     if (!ehDono() && !await autorizarDono('Cancelar a venda em andamento')) return;
-    S.carrinho = []; S.destaque = null; renderCarrinho(); toast('Venda cancelada');
+    S.carrinho = []; S.destaque = null; S.correcoes = []; LS.removeItem(chave('correcoes')); renderCarrinho(); toast('Venda cancelada');
   }
 }
 async function itemAvulso(pre = {}) {
@@ -999,7 +1015,7 @@ async function itemAvulso(pre = {}) {
   if (!r || num(r.preco) <= 0) return;
   const qtd = num(r.qtd) || 1, preco = r2(num(r.preco));
   const it = { k: uid(), produto_id: null, codigo: pre.codigo || '', nome: r.nome, unidade: 'un', qtd, preco, custo: 0, total: r2(qtd * preco) };
-  S.carrinho.push(it); S.destaque = it.k; bip(true); renderCarrinho();
+  it.em = Date.now(); S.carrinho.push(it); S.destaque = it.k; bip(true); renderCarrinho();
 }
 async function produtoNaoEncontrado(codigo, qtd) {
   const m = abrirModal({
@@ -1127,13 +1143,13 @@ async function finalizar() {
       id: uid(), loja_id: S.loja.id, caixa_id: S.caixa.id, operador_nome: S.op.nome,
       cliente_id: st.cliente && temFiado ? st.cliente.id : null, cliente_nome: st.cliente && temFiado ? st.cliente.nome : null,
       itens: S.carrinho.map(({ k, ...r }) => r), subtotal: sub, desconto: st.desconto, total: total(),
-      pagamentos: st.pags.map(p => ({ forma: p.forma, valor: r2(p.valor) })), troco, criado_em: agoraISO(), status: 'ok',
+      pagamentos: st.pags.map(p => ({ forma: p.forma, valor: r2(p.valor) })), troco, criado_em: agoraISO(), status: 'ok', ...(S.correcoes?.length ? { correcoes: S.correcoes } : {}),
     };
     $('#btConf', el).disabled = true;
     try { await comFila('registrarVenda', venda); }
     catch (e) { console.error(e); toast('Erro ao salvar a venda: ' + (e.message || e), 'erro', 5000); $('#btConf', el).disabled = false; return; }
     guardarCache();
-    S.ultimaVenda = venda; S.carrinho = []; S.destaque = null; renderCarrinho();
+    S.ultimaVenda = venda; S.carrinho = []; S.destaque = null; S.correcoes = []; LS.removeItem(chave('correcoes')); renderCarrinho();
     m.fechar(); vendaConcluida(venda);
   }
   inp.addEventListener('keydown', e => {
@@ -1913,6 +1929,7 @@ PG.relatorios = async () => {
     </div>
     <div class="card"><h3>Mais vendidos</h3>${tops.length ? `<div class="tabela" style="box-shadow:none"><div class="tl cab" style="grid-template-columns:30px 1fr 110px 120px 120px"><span>#</span><span>Produto</span><span class="dir">Qtd</span><span class="dir">Vendido</span><span class="dir">Lucro</span></div>
       ${tops.map((t, i) => `<div class="tl" style="grid-template-columns:30px 1fr 110px 120px 120px"><span class="suave">${i + 1}</span><span class="t1">${esc(t.nome)}</span><span class="dir num">${fmtEst(r3(t.qtd), t.unidade)}</span><b class="dir num">${brl(t.valor)}</b><span class="dir num bom">${brl(t.lucro)}</span></div>`).join('')}</div>` : '<p class="suave">Sem vendas no período.</p>'}</div>
+    ${(() => { const cs = ok.flatMap(v => (v.correcoes || []).map(c => ({ ...c, n: v.id.slice(0, 6).toUpperCase() }))); return cs.length ? `<div class="card"><h3>Itens tirados ou diminuídos no caixa <small class="suave">${cs.length} · ${brl(cs.reduce((t, c) => t + (+c.valor || 0), 0))}</small></h3><p class="suave" style="margin:0 0 8px;font-size:13px">Correções feitas antes de fechar a venda. Normal quando é erro de digitação; fique de olho se for muito.</p>${cs.slice(0, 40).map(c => `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${dataHora(c.em)} · <b>${esc(c.nome)}</b> ${fmtQtd(c.de, c.unidade)} → ${c.para ? fmtQtd(c.para, c.unidade) : 'tirado'} <small class="suave">· ${esc(c.por)} · venda ${c.n}</small></span><b class="num">${brl(c.valor)}</b></div>`).join('')}</div>` : ''; })()}
     <div class="duas">
       <div class="card"><h3>Repor estoque</h3>${baixos.length ? baixos.map(p => `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${esc(p.nome)}</span><span class="tag ${+p.estoque <= 0 ? 'verm' : 'amb'}">${fmtEst(p.estoque, p.unidade)}${+p.estoque_min ? ` / mín. ${fmtEst(p.estoque_min, p.unidade)}` : ''}</span></div>`).join('') : '<p class="suave">Tudo abastecido.</p>'}</div>
       <div class="card"><h3>Vencendo em até ${cfg().validadeDias} dias</h3>${vencem.length ? vencem.map(p => { const dv = diasAte(p.validade); return `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${esc(p.nome)}</span><span class="tag ${dv < 0 ? 'verm' : 'amb'}">${dv < 0 ? 'vencido' : dv === 0 ? 'vence hoje' : `em ${dv} dia${dv > 1 ? 's' : ''}`}</span></div>`; }).join('') : '<p class="suave">Nada vencendo.</p>'}</div>
@@ -2321,6 +2338,7 @@ async function boot() {
     S.acesso = ac; S.loja = merc;
     S.op = { id: u.email, nome: ac.nome || u.nome, papel: ac.papel === 'dono' ? 'dono' : 'caixa' };
     try { S.carrinho = JSON.parse(LS.getItem(chave('carrinho')) || '[]'); } catch { S.carrinho = []; }
+    try { S.correcoes = JSON.parse(LS.getItem(chave('correcoes')) || '[]'); } catch { S.correcoes = []; }
     S.destaque = S.carrinho.at(-1)?.k || null;
     await carregarLicenca(); if (S.lic?.bloqueado) return;
     ouvirDados();
