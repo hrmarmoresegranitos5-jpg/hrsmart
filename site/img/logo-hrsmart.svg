@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 244 158">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="236" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6C7BFF"/><stop offset=".4" stop-color="#6C7BFF"/><stop offset=".6" stop-color="#4FC3A1"/><stop offset="1" stop-color="#4FC3A1"/></linearGradient>
+    <mask id="m" maskUnits="userSpaceOnUse" x="-4" y="-4" width="244" height="158"><rect x="-4" y="-4" width="244" height="158" fill="#fff"/>
+      <path d="M46 108L162 47" stroke="#000" stroke-width="22" stroke-linecap="round"/><circle cx="46" cy="108" r="18" fill="#000"/><circle cx="162" cy="47" r="19.5" fill="#000"/></mask>
+  </defs>
+  <g fill="url(#g)" mask="url(#m)">
+    <rect x="0" y="0" width="42" height="150" rx="4"/>
+    <path fill-rule="evenodd" d="M88 0H174A47 47 0 0 1 174 94H126V146Q126 150 122 150H88Q84 150 84 146V4Q84 0 88 0Z M162 26A21 21 0 1 0 162.01 26Z"/>
+    <path d="M146 94H188L236 150H192Z"/>
+  </g>
+  <path d="M46 108L162 47" stroke="url(#g)" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="46" cy="108" r="12.5" fill="#6C7BFF"/>
+  <circle cx="162" cy="47" r="11.5" fill="none" stroke="#4FC3A1" stroke-width="8"/>
+</svg>
