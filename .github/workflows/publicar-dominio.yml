@@ -1,0 +1,23 @@
+# Publica o endereço hrsmart.app.br (Cloudflare Pages "hrsmart-dominio", modo _worker.js) a cada mudança no dominio-worker/.
+# Usa o segredo CF_TOKEN_GILIARD (permissão "Cloudflare Pages: Edit").
+name: Publicar dominio hrsmart.app.br
+on:
+  push:
+    branches: [main]
+    paths: ['dominio-worker/**', '.github/workflows/publicar-dominio.yml']
+  workflow_dispatch:
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar
+        run: mkdir -p ../dom && cp dominio-worker/worker.js ../dom/_worker.js && echo ok > ../dom/ok.txt
+      - name: Publicar na Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN_GILIARD }}
+          CLOUDFLARE_ACCOUNT_ID: 41a5fbfd2f683328199958e5745033b7
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Falta o segredo CF_TOKEN_GILIARD"; exit 1; fi
+          npx --yes wrangler@3 pages project create hrsmart-dominio --production-branch main || true
+          npx --yes wrangler@3 pages deploy ../dom --project-name hrsmart-dominio --branch main --commit-dirty=true
