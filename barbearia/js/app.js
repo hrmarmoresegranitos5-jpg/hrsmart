@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=114';
+import { DB, CONFIGURADO } from './db.js?v=115';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=114';
-import { qrSvg } from './qr.js?v=114';
+} from './core.js?v=115';
+import { qrSvg } from './qr.js?v=115';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=114'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=115'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -302,7 +302,7 @@ function iniciarApp() {
   const L = (col, key, f) => { unsubs[key] = DB.listen(col, arr => { S[key] = arr; pronto(key); }, f); };
   L('barbeiros', 'barbeiros'); L('servicos', 'servicos'); L('clientes', 'clientes'); L('produtos', 'produtos');
   if (S.acesso?.papel === 'dono') { L('/acessos', 'acessos', { campo: 'bid', eq: DB.bid }); L('folha', 'folha'); } // folha = salários/comissões (só o dono)
-  unsubs.conversas = DB.listen('conversas', arr => { const antes = S.conversas; S.conversas = arr; avisarZap(antes, arr); if (S.prontos.has('bar')) atualizaZap(); enviaPendentesZap(); });
+  unsubs.conversas = DB.listen('conversas', arr => { const antes = S.conversas; S.conversas = arr; avisarZap(antes, arr); piscaTitulo(); if (S.prontos.has('bar')) atualizaZap(); enviaPendentesZap(); });
   garantirJanela(S.dia);
   window.addEventListener('resize', debounce(() => S.view === 'agenda' && render(), 200));
   setInterval(() => { if (((S.view === 'agenda' && S.dia === hoje()) || S.view === 'balcao' || S.view === 'meu') && !sheetAberto()) render(); }, 30000);
@@ -319,7 +319,7 @@ function garantirJanela(d) {
   S.janela = [de, ate];
   ['ags', 'vendas', 'despesas', 'retiradas', 'fila', 'ausencias'].forEach(k => unsubs[k]?.());
   const f = { campo: 'data', de, ate }, fDia = { campo: 'data', de: addDays(hoje(), -1), ate: addDays(hoje(), 1) };
-  unsubs.ags = DB.listen('agendamentos', arr => { avisarOnline(arr); dispararAvisos('ag', arr); S.ags = arr; pronto('ags'); setTimeout(() => consertaAgsZap().catch(e => console.warn('conserto', e)), 3000); }, f);
+  unsubs.ags = DB.listen('agendamentos', arr => { avisarOnline(arr); dispararAvisos('ag', arr); avisarAgsZap(S._agsVistos ? S.ags : null, arr); S._agsVistos = 1; S.ags = arr; pronto('ags'); setTimeout(() => consertaAgsZap().catch(e => console.warn('conserto', e)), 3000); }, f);
   unsubs.vendas = DB.listen('vendas', arr => { S.vendas = arr; pronto('vendas'); }, f);
   if (S.acesso?.papel === 'dono') unsubs.despesas = DB.listen('despesas', arr => { S.despesas = arr; pronto('despesas'); }, f);
   else pronto('despesas'); // só o administrador vê despesas
@@ -3330,18 +3330,54 @@ function avisarZap(antes, arr) {
     }
   }
 }
+function avisarAgsZap(antes, arr) {
+  if (!antes) return;
+  for (const a of arr) {
+    if (a.origem !== 'whatsapp') continue;
+    const v = antes.find(x => x.id === a.id), recente = Date.now() - new Date(a.criadoEm || a.canceladoEm || 0).getTime() < 10 * 60e3;
+    const quem = `${esc(curto(barb(a.barbeiroId).nome))} · ${quandoTxt(a.data)} às ${a.hora}`, serv = esc((a.servicos || []).map(x => x.nome).join(' + '));
+    if (!v && recente && a.status !== 'cancelado') popAg(a, `📅 ${esc(nomeZap())} marcou`, `${serv} com ${quem}`, 'z-ok');
+    else if (v && v.status !== 'cancelado' && a.status === 'cancelado' && a.origemCancel === 'whatsapp') popAg(a, '❌ Desmarcou pelo WhatsApp', `${serv} com ${quem} · o horário ficou livre`, 'z-cancel');
+  }
+}
+function popAg(a, tit, sub, tipo) {
+  const box = caixaPops(), el = document.createElement('div'); el.className = 'zpop zag ' + tipo;
+  el.innerHTML = `<div class="avatar">${iniciais(a.clienteNome || '?')}</div><div class="zpop-t"><b>${esc(a.clienteNome || 'Cliente')}</b><span>${tit}</span><small>${sub}</small></div>
+    <div class="zpop-a"><button class="btn sm" data-act="zpopAgenda" data-d="${a.data}">Ver na agenda</button><button class="ib" data-act="zpopFechar" aria-label="Fechar">✕</button></div>`;
+  box.prepend(el); [...box.children].slice(5).forEach(x => x.remove()); setTimeout(() => el.remove(), 20000);
+}
+ACT.zpopAgenda = el => { el.closest('.zpop')?.remove(); S.view = 'agenda'; S.dia = el.dataset.d; garantirJanela(S.dia); render(); };
+const caixaPops = () => { let b = document.getElementById('zapPops'); if (!b) { b = document.createElement('div'); b.id = 'zapPops'; document.body.appendChild(b); } return b; };
+// título da janela pisca com quantas conversas esperam resposta (aparece na barra de tarefas do Windows)
+const TIT0 = document.title; let titPisca = null;
+function piscaTitulo() {
+  const n = convPendentes().length; clearInterval(titPisca); titPisca = null;
+  if (!n) { document.title = TIT0; return; }
+  let on = false; titPisca = setInterval(() => { on = !on; document.title = on ? `(${n}) 💬 WhatsApp esperando resposta` : TIT0; }, 1200);
+}
 function popZap(c, txt, precisa) {
-  let box = document.getElementById('zapPops');
-  if (!box) { box = document.createElement('div'); box.id = 'zapPops'; document.body.appendChild(box); }
+  const box = caixaPops();
   box.querySelector(`[data-conv="${c.id}"]`)?.remove();
   const el = document.createElement('div'); el.className = 'zpop ' + (precisa ? 'quer' : 'bia'); el.dataset.conv = c.id;
   el.innerHTML = `<div class="avatar">${iniciais(c.nome || '?')}</div><div class="zpop-t"><b>${esc(c.nome || telBonito(c.tel || ''))}</b><span>${esc(String(txt || '').slice(0, 90))}</span><small>${precisa ? (c.motivo ? '🔴 ' + esc(c.motivo) : '🔴 Precisa de você') : `✦ ${esc(nomeZap())} está respondendo`}</small></div>
-    <div class="zpop-a"><button class="btn sm ${precisa ? 'primary' : ''}" data-act="zpopAbrir" data-id="${c.id}">Abrir</button><button class="ib" data-act="zpopFechar" aria-label="Fechar">✕</button></div>`;
+    <div class="zpop-a"><button class="btn sm ${precisa ? 'primary' : ''}" data-act="zpopAbrir" data-id="${c.id}">Abrir</button><button class="ib" data-act="zpopFechar" aria-label="Fechar">✕</button></div>
+    ${precisa ? `<div class="zpop-r"><button class="zbt" data-act="zpopRapida" data-id="${c.id}" data-t="Já te respondo, só um minutinho 🙏">⏳ Um minuto</button><input placeholder="Responder daqui…" data-id="${c.id}" class="zpop-in"><button class="zap-env sm" data-act="zpopEnviar" data-id="${c.id}" aria-label="Enviar">${ICO.r}</button></div>` : ''}`;
   box.prepend(el); [...box.children].slice(4).forEach(x => x.remove());
   if (!precisa) setTimeout(() => el.remove(), 12000);
 }
 ACT.zpopAbrir = el => { el.closest('.zpop')?.remove(); ACT.irConv({ dataset: { id: el.dataset.id } }); };
 ACT.zpopFechar = el => el.closest('.zpop')?.remove();
+// responder direto do cartão, sem sair da tela (conta como a equipe assumir)
+async function respondeConv(id, t) {
+  const c = S.conversas.find(x => x.id === id); t = String(t || '').trim(); if (!c || !t) return;
+  const em = new Date().toISOString(), por = prim(travado() ? nomeAtend() : DB.user.nome);
+  const real = ZAP.on || (!zapGrava() && (S.bar.zap?.st === 'conectado' || S.bar.zap?.st === 'reconectando'));
+  await DB.set('conversas', c.id, { msgs: [...(c.msgs || []), { de: 'eq', t, em, por, ...(real ? { env: 'pend' } : {}) }], status: 'equipe', naoLidas: 0, ultimaEm: em, motivo: '', ...(biaPausada(c) && c.pausada !== undefined ? {} : { pausada: true, pausadaPor: por, pausadaEm: em }) });
+  toast(`Enviado pra ${prim(c.nome || 'o cliente')}`, 'ok');
+}
+ACT.zpopRapida = async el => { await respondeConv(el.dataset.id, el.dataset.t); el.closest('.zpop')?.remove(); };
+ACT.zpopEnviar = async el => { const i = el.closest('.zpop')?.querySelector('.zpop-in'); if (!i?.value.trim()) return i?.focus(); await respondeConv(el.dataset.id, i.value); el.closest('.zpop')?.remove(); };
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList?.contains('zpop-in')) { e.preventDefault(); ACT.zpopEnviar({ dataset: { id: e.target.dataset.id }, closest: s => e.target.closest(s) }); } });
 function bip() { try { const A = new (window.AudioContext || window.webkitAudioContext)(); [0, .18].forEach(t => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.0001, A.currentTime + t); g.gain.exponentialRampToValueAtTime(.25, A.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, A.currentTime + t + .15); o.connect(g).connect(A.destination); o.start(A.currentTime + t); o.stop(A.currentTime + t + .16); }); } catch {} }
 ACT.zapAba = el => { S.zapAba = el.dataset.a; render(); };
 ACT.zapFiltro = el => { S.zapFiltro = el.dataset.f; render(); };
@@ -4090,7 +4126,6 @@ async function zIA(txt, hist, rasc0) {
 // aviso quando a assistente marca pelo WhatsApp: notificação no computador (com som), aviso na tela e no celular do barbeiro e do dono
 function avisoMarcouZap(D) {
   const titulo = `📅 Novo horário pelo WhatsApp`, texto = `${prim(D.nome)} · ${D.s.nome} com ${curto(barb(D.bReal).nome)}, ${rotDia(D.data).toLowerCase()} às ${D.hora}`;
-  try { toast(`${titulo}: ${texto}`, 'ok'); } catch {}
   try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.setValueAtTime(.15, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .6); o.start(); o.stop(a.currentTime + .6); } catch {}
   try {
     const mostra = () => { const n = new Notification(titulo, { body: texto, icon: 'img/logo.png', tag: 'zapag-' + Date.now() }); n.onclick = () => { window.focus(); S.view = 'agenda'; S.dia = D.data; render(); }; };

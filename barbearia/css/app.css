@@ -1154,3 +1154,10 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 @keyframes zpopIn { from { transform: translateY(14px); opacity: 0; } }
 .tag.zap { background: rgba(37,211,102,.14); color: #25d366; }
 @media (max-width: 899px) { #zapPops { bottom: 84px; right: 10px; } }
+.zpop { flex-wrap: wrap; }
+.zpop.zag.z-ok { border-color: rgba(37,211,102,.6); } .zpop.zag.z-cancel { border-color: rgba(224,169,74,.6); }
+.zpop.zag .zpop-t span { color: #e9edef; font-weight: 600; }
+.zpop-r { flex-basis: 100%; display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+.zpop-r .zbt { white-space: nowrap; font-size: 12px; padding: 6px 10px; }
+.zpop-in { flex: 1; min-width: 0; background: #202c33; border: 1px solid rgba(255,255,255,.08); border-radius: 18px; padding: 7px 12px; color: #e9edef; font-size: 13px; }
+.zap-env.sm { width: 34px; height: 34px; }
