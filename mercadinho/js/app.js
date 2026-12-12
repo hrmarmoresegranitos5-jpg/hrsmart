@@ -4,7 +4,15 @@
 import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=2';
 import { qrSvg } from './qr.js?v=2';
 const DEMO = DB.modo === 'demo';
-const VERSAO = '1.1.0';
+// Demonstração com o nome do mercadinho do cliente: index.html?demo&loja=Mercadinho%20Doce%20Lar (fica guardado neste aparelho)
+const DEMO_LOJA = (() => { if (!DEMO) return ''; try { const q = new URLSearchParams(location.search).get('loja'); if (q != null) LS.setItem('mc_demo_loja', q.trim()); return LS.getItem('mc_demo_loja') || ''; } catch { return ''; } })();
+const VERSAO = '1.2.0';
+// Demonstração: figura de cada produto (emoji num fundo claro) e logo da casinha com coração pra loja do cliente
+const EMOJI_DEMO = [[/arroz/i, '🍚'], [/feij/i, '🫘'], [/a[cç][uú]car/i, '🍬'], [/caf[eé]/i, '☕'], [/[oó]leo/i, '🫙'], [/leite/i, '🥛'], [/macarr/i, '🍝'], [/farinha/i, '🌾'], [/refri/i, '🥤'], [/sab[aã]o/i, '🧼'], [/biscoito/i, '🍪'], [/manteiga/i, '🧈'], [/ovo/i, '🥚'], [/detergente/i, '🧴'], [/papel/i, '🧻'], [/cerveja/i, '🍺'], [/[aá]gua/i, '💧'], [/iogurte/i, '🍓'], [/p[aã]o/i, '🥖'], [/queijo/i, '🧀'], [/banana/i, '🍌'], [/carne/i, '🥩']];
+const FUNDOS_DEMO = ['#fff4e0', '#e9f7ef', '#fdecef', '#eaf2ff', '#f3ecff', '#fff9db'];
+const fotoDemo = (nome, i = 0) => { const e = (EMOJI_DEMO.find(([re]) => re.test(nome)) || [, '🛒'])[1]; return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="18" fill="${FUNDOS_DEMO[i % FUNDOS_DEMO.length]}"/><text x="50" y="54" font-size="58" text-anchor="middle" dominant-baseline="middle">${e}</text></svg>`); };
+const logoDemo = cor => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="${cor}"/><path d="M50 20 20 45h8v33h44V45h8z" fill="#fff"/><path d="M50 70s-13-8-13-17a7 7 0 0 1 13-4 7 7 0 0 1 13 4c0 9-13 17-13 17z" fill="${cor}"/></svg>`);
+const COR_DEMO = '#ff8a3d';
 
 /* ---------------- utilidades ---------------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -390,11 +398,11 @@ function ligarComuns() {
   $$('[data-sair]').forEach(b => b.onclick = () => DB.logout());
 }
 function telaLogin() {
-  telaCheia(`<div class="marca">${LOGO_HR}<div><b>Mercadinho</b><small>Sistema HR Smart</small></div></div>
-    <h2>Caixa, estoque e fiado</h2>
+  telaCheia(`<div class="marca">${LOGO_HR}<div><b>${esc(DEMO_LOJA || 'Mercadinho')}</b><small>Sistema HR Smart</small></div></div>
+    <h2>${DEMO_LOJA ? 'O sistema do seu mercadinho' : 'Caixa, estoque e fiado'}</h2>
     <p class="suave">Bipe os produtos, receba no dinheiro, Pix, cartão ou fiado e feche o caixa. No computador e no celular, tudo junto, mesmo quando a internet cai.</p>
     <button class="bt grande bloco btn-google" id="btGoogle">${GOOGLE}${DEMO ? 'Entrar e testar o sistema' : 'Entrar com Google'}</button>
-    ${DEMO ? '<p class="dica" style="margin-top:12px">Versão de teste com um mercadinho de exemplo. Pode mexer à vontade: os dados ficam só neste aparelho.</p>'
+    ${DEMO ? `<p class="dica" style="margin-top:12px">${DEMO_LOJA ? `Demonstração montada para o ${esc(DEMO_LOJA)}, com produtos de exemplo. Pode mexer à vontade: venda, fiado, balança e caixa.` : 'Versão de teste com um mercadinho de exemplo. Pode mexer à vontade: os dados ficam só neste aparelho.'}</p>`
       : `${blocoCodigo()}<a class="bt bloco" href="index.html?demo" style="margin-top:10px">Ver a demonstração</a>`}`);
   ligarComuns();
 }
@@ -492,7 +500,8 @@ function telaOutroSistema() {
 async function carregarLicenca() {
   if (!DB.bid) return;
   try {
-    if (DEMO) { const h = hojeStr(); S.lic = { empresa: 'HR Smart', mes: h.slice(0, 7), venc: h.slice(0, 8) + '10', valor: 49.9, status: h.slice(8) > '10' ? 'atrasada' : h.slice(8) >= '05' ? 'vence' : 'aberta', lembrete: true, pix: '', contato: '' }; }
+    if (DEMO && DEMO_LOJA) S.lic = null;   // apresentação pro cliente: sem aviso de mensalidade
+    else if (DEMO) { const h = hojeStr(); S.lic = { empresa: 'HR Smart', mes: h.slice(0, 7), venc: h.slice(0, 8) + '10', valor: 49.9, status: h.slice(8) > '10' ? 'atrasada' : h.slice(8) >= '05' ? 'vence' : 'aberta', lembrete: true, pix: '', contato: '' }; }
     else S.lic = await DB.get('/licencas', DB.bid);
   } catch { S.lic = null; }
   if (S.lic?.bloqueado) return telaSuspensa();
@@ -1809,7 +1818,7 @@ async function semearDemo() {
   const produtos = P.map((x, i) => ({
     id: uid(), loja_id: lojaId, codigo: x[6] === 'kg' ? null : ean('789' + String(100000000 + i * 7919 + 4321).slice(-9)), nome: x[0],
     preco_venda: x[1], preco_custo: x[2], estoque: x[3], estoque_min: x[4], categoria: x[5], unidade: x[6] || 'un', codigo_balanca: x[7] ? String(x[7]).padStart(5, '0') : null,
-    validade: x[8] != null ? dv(x[8]) : null, ativo: true, criado_em: agoraISO(),
+    validade: x[8] != null ? dv(x[8]) : null, ativo: true, criado_em: agoraISO(), foto: fotoDemo(x[0], i),
   }));
   const C = [['Maria do Carmo', '(74) 99812-3344', 'Rua da Igreja, 45', 300, 86.4], ['João da Oficina', '(74) 99901-2211', 'Av. Beira Rio', 250, 241.1], ['Antônia Ribeiro', '(74) 99777-5566', '', 150, 0], ['José Carlos', '(74) 98855-0101', 'Povoado Brejo', 0, 37.8], ['Francisca Lima', '(74) 99620-7788', '', 200, 152.35]];
   const clientes = C.map(x => ({ id: uid(), loja_id: lojaId, nome: x[0], telefone: x[1], endereco: x[2] || null, limite: x[3], saldo: x[4], ativo: true, criado_em: agoraISO() }));
@@ -1844,7 +1853,7 @@ async function semearDemo() {
   const dm = n => { const d = new Date(hoje); d.setDate(Math.max(1, d.getDate() - n)); return ymd(d); };
   grava('despesas', [['Aluguel', 'Aluguel do ponto', 1200, 9], ['Energia', 'Conta de luz', 386.4, 6], ['Água', 'Embasa', 92.3, 6], ['Internet e telefone', 'Internet', 99.9, 5], ['Compra de mercadoria', 'Atacadão — mercearia', 2140, 4], ['Salários', 'Ana Paula (quinzena)', 750, 3], ['Maquininha e banco', 'Taxas da maquininha', 64.8, 2], ['Embalagens e limpeza', 'Sacolas e produtos de limpeza', 58, 1]]
     .map(([categoria, descricao, valor, n]) => ({ id: uid(), categoria, descricao, valor, data: dm(n), forma: 'Pix', criado_em: agoraISO() })));
-  await DB.set('/mercadinhos', lojaId, { nome: 'Mercadinho Bom Preço', telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', endereco: 'Rua Principal, 100 — Centro', cnpj: '', config: {}, pinDono: await sha(lojaId + ':1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
+  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA ? { logo: logoDemo(COR_DEMO) } : {}), nome: DEMO_LOJA || 'Mercadinho Bom Preço', telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', endereco: 'Rua Principal, 100 — Centro', cnpj: '', config: DEMO_LOJA ? { cor: COR_DEMO } : {}, pinDono: await sha(lojaId + ':1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
   await DB.set('/acessos', DB.user.email, { bid: lojaId, papel: 'dono', nome: DB.user.nome, sistema: 'mercadinho' }, false);
   await DB.set('/acessos', 'ana.caixa@gmail.com', { bid: lojaId, papel: 'atendente', nome: 'Ana Paula', sistema: 'mercadinho' }, false);
 }
@@ -1865,6 +1874,7 @@ async function boot() {
     let merc = null;
     try { merc = await DB.getMerc(ac.bid); } catch (e) { console.warn(e); merc = JSON.parse(LS.getItem('mc_merc_' + ac.bid) || 'null'); }
     if (!merc) return telaOutroSistema();
+    if (DEMO && DEMO_LOJA && merc.nome !== DEMO_LOJA) { merc = { ...merc, nome: DEMO_LOJA, logo: merc.logo || logoDemo(COR_DEMO), config: { ...(merc.config || {}), cor: (merc.config || {}).cor || COR_DEMO } }; try { await DB.set('/mercadinhos', ac.bid, merc, false); } catch (e) { console.warn(e); } }
     LS.setItem('mc_merc_' + ac.bid, JSON.stringify(merc));
     S.acesso = ac; S.loja = merc;
     S.op = { id: u.email, nome: ac.nome || u.nome, papel: ac.papel === 'dono' ? 'dono' : 'caixa' };
