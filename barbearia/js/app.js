@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=109';
+import { DB, CONFIGURADO } from './db.js?v=111';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=109';
-import { qrSvg } from './qr.js?v=109';
+} from './core.js?v=111';
+import { qrSvg } from './qr.js?v=111';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=109'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=111'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -319,7 +319,7 @@ function garantirJanela(d) {
   S.janela = [de, ate];
   ['ags', 'vendas', 'despesas', 'retiradas', 'fila', 'ausencias'].forEach(k => unsubs[k]?.());
   const f = { campo: 'data', de, ate }, fDia = { campo: 'data', de: addDays(hoje(), -1), ate: addDays(hoje(), 1) };
-  unsubs.ags = DB.listen('agendamentos', arr => { avisarOnline(arr); dispararAvisos('ag', arr); S.ags = arr; pronto('ags'); }, f);
+  unsubs.ags = DB.listen('agendamentos', arr => { avisarOnline(arr); dispararAvisos('ag', arr); S.ags = arr; pronto('ags'); setTimeout(() => consertaAgsZap().catch(e => console.warn('conserto', e)), 3000); }, f);
   unsubs.vendas = DB.listen('vendas', arr => { S.vendas = arr; pronto('vendas'); }, f);
   if (S.acesso?.papel === 'dono') unsubs.despesas = DB.listen('despesas', arr => { S.despesas = arr; pronto('despesas'); }, f);
   else pronto('despesas'); // só o administrador vê despesas
@@ -3413,6 +3413,7 @@ async function rodaAssistente(c, txt, real) {
     const ha12h = Date.now() - 12 * 3600e3, primeira = !(c?.msgs || []).some(x => x.de !== 'cli' && (!x.em || new Date(x.em).getTime() > ha12h));
     const link = primeira ? await linkAgendaZap() : ''; W.jaSaudou = primeira;
     if (iaLigada() && !n) { try { r = await zIA(t, hist, b.ia || {}); } catch (e) { console.warn('IA', e); r = null; } }
+    if (!r && b.ia && !n) W.etapa = 'inicio';
     if (!r) { try { r = await zResponde(t); } catch (e) { console.error(e); r = [{ t: `Opa, tive um probleminha aqui. Vou chamar o ${prim(atendCurto())} pra te ajudar 🙏` }]; W.handoff = 'Erro na assistente'; } }
     if (primeira) r = [{ t: saudacaoZap(link) }, ...r.filter(x => x.t || x.bt)];
     const opts = [...r].reverse().find(x => x.bt)?.bt || null;
@@ -3788,7 +3789,7 @@ async function iaContexto(rasc) {
   const P = planoBalcao(), fila = bs.map(b => { const pb = P.barb[b.id]; return `${curto(b.nome)}: ${pb.atual ? 'cortando agora' : 'livre agora'}, livre por volta de ${toHM(Math.max(pb.livre, pb.ultimaFila || 0))}`; }).join(' | ');
   const perf = S.produtos.filter(p => p.vitrine && /perfume/i.test(p.categoria || '') && (p.estoque ?? 1) > 0).map(p => `${p.nome} ${brl(p.preco)}`).slice(0, 15);
   const H = histCliente(), info = String(S.bar.assistente?.info || '').trim();
-  return `Você é ${nomeZap()}, atendente da ${S.bar.nome} (barbearia) no WhatsApp. Fale como uma recepcionista de verdade, simpática e atenciosa, em português do Brasil do dia a dia (sem formalidade exagerada, sem robô): frases curtas, no máximo 3, chame o cliente pelo primeiro nome quando souber, varie as palavras, pode usar 1 emoji. Responda exatamente o que ele perguntou. Use *negrito* do WhatsApp para horários e valores. Nunca invente nada que não está abaixo.
+  return `Você é ${nomeZap()}, atendente da ${S.bar.nome} (barbearia) no WhatsApp. Fale como uma recepcionista de verdade, simpática e atenciosa, em português do Brasil do dia a dia (sem formalidade exagerada, sem robô): frases curtas, no máximo 3 (a lista de horários pode ter mais linhas), chame o cliente pelo primeiro nome quando souber, varie as palavras, pode usar 1 emoji. Responda exatamente o que ele perguntou. Use *negrito* do WhatsApp para horários e valores. Nunca invente nada que não está abaixo.
 Agora: ${DOW[agora.getDay()]} ${hoje()} ${hhmm()}. Hoje a barbearia ${hj.aberto ? `abre ${hj.ini}–${hj.fim}` : 'está fechada'}.
 Endereço: ${S.bar.endereco || S.bar.cidade || 'Pilão Arcado - BA'}. Tolerância de atraso: ${TOLERANCIA} min.
 Serviços (id · nome · preço · duração): ${sv.map(x => `${x.id} · ${x.nome} · ${brl(x.preco)} · ${x.duracao} min`).join(' ; ')}
@@ -3811,7 +3812,7 @@ Como agir (campo "acao"):
 - "cancelar_rascunho": quando desistir de marcar.
 - "remarcar": quando quiser mudar um horário que JÁ TEM marcado (veja "Horários marcados deste cliente"): agId = id do horário antigo, e data/hora novos (de um horário livre). Confirme antes como no agendar.
 - "cancelar_horario": quando quiser desmarcar um horário que JÁ TEM marcado: agId = id dele. O sistema pergunta se tem certeza.
-Atendimento: responda tudo o que o cliente perguntou na mesma mensagem. Se ele já é cliente e tem um serviço/barbeiro de costume, ofereça "o de sempre" (ex.: "Corte com o Cassio de novo?"). Se a barbearia está fechada agora, diga quando abre e ofereça marcar. Se o cliente avisar que vai atrasar, lembre a tolerância e, se passar dela, ofereça remarcar. Se ele só quer saber preço, responda o preço e ofereça um horário. Quando o cliente não disser o barbeiro, ofereça o horário mais próximo de qualquer um. Se não souber algo (algo que não está aqui), não invente: use "humano".
+Atendimento: responda tudo o que o cliente perguntou na mesma mensagem. Se ele já é cliente e tem um serviço/barbeiro de costume, ofereça "o de sempre" (ex.: "Corte com o Cassio de novo?"). Se a barbearia está fechada agora, diga quando abre e ofereça marcar. Se o cliente avisar que vai atrasar, lembre a tolerância e, se passar dela, ofereça remarcar. Se ele só quer saber preço, responda o preço e ofereça um horário. Horários: quando o cliente perguntar horário ou quiser marcar, mostre VÁRIAS opções livres do dia que ele quer (até 6 por barbeiro, separadas por barbeiro, ex.: "Cassio: *14:00*, *14:30*, *16:00* · Hugo: *15:00*, *17:30*"), nunca só o mais próximo. Se ele pedir outros horários, mais tarde/mais cedo, ou um período (manhã, tarde, noite), mostre os outros livres desse período. Se não disse o dia, mostre os de hoje (ou do próximo dia aberto) e diga que tem outros dias. Se ele já escolheu o barbeiro, mostre só os dele. Se não souber algo (algo que não está aqui), não invente: use "humano".
 NUNCA escreva "confirmado", "agendado" ou "marcado" na resposta: quando o cliente confirmar, use acao "agendar" e o sistema manda a confirmação. Nunca escreva datas como AAAA-MM-DD: diga "hoje", "amanhã" ou "sábado 13/12". Não fale que é uma IA a menos que perguntem.${W.jaSaudou ? ' O sistema JÁ mandou nesta mesma resposta a sua apresentação e o link de agendamento: NÃO se apresente, não dê bom dia/boa tarde e não mande link; só responda o que o cliente pediu (se ele só cumprimentou, deixe "resposta" vazia).' : ` Se o cliente pedir o link pra agendar sozinho: ${linkOnline()}`}`;
 }
 
@@ -3833,8 +3834,32 @@ async function linkAgendaZap() {
   return LINK_PRO.ok ? pro : linkOnline();
 }
 // serviço (ou vários juntos, "s1+s2") no formato que a agenda usa
+// a IA às vezes escreve a data, a hora ou o barbeiro do jeito dela: o sistema entende antes de marcar
+function dataIA(v) {
+  v = norm(String(v || '')).trim(); if (!v) return '';
+  let m = v.match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;
+  m = v.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+  if (m) { const hj = hoje(); let a = m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : hj.slice(0, 4); let d = `${a}-${pad(+m[2])}-${pad(+m[1])}`; if (!m[3] && d < hj) d = `${+a + 1}-${pad(+m[2])}-${pad(+m[1])}`; return d; }
+  if (/depois de amanha/.test(v)) return addDays(hoje(), 2);
+  if (/amanha/.test(v)) return addDays(hoje(), 1);
+  if (/hoje/.test(v)) return hoje();
+  const dias = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'], k = dias.findIndex(d => v.includes(d));
+  if (k >= 0) for (let i = 0; i < 8; i++) { const d = addDays(hoje(), i); if (parseYmd(d).getDay() === k) return d; }
+  return '';
+}
+function horaIA(v) {
+  v = norm(String(v || '')); const m = v.match(/(\d{1,2})\s*(?:[:h]\s*(\d{2})?)?/); if (!m) return '';
+  let h = +m[1]; const mi = m[2] || '00'; if (h < 12 && /tarde|noite/.test(v) && h < 8) h += 12; if (h > 23 || +mi > 59) return '';
+  return `${pad(h)}:${mi}`;
+}
+function barbIA(v) {
+  v = String(v || '').trim(); if (!v || norm(v) === 'qualquer') return v ? 'qualquer' : '';
+  if (barb(v) && S.barbeiros.some(b => b.id === v)) return v;
+  const b = ativosB().find(x => norm(v).includes(norm(curto(x.nome))) || norm(x.nome).includes(norm(v))); return b ? b.id : '';
+}
 function svDe(ids) {
-  const lista = String(ids || '').split(/[+,]/).map(x => x.trim()).filter(Boolean).map(i => S.servicos.find(x => x.id === i) || ativosS().find(x => norm(x.nome) === norm(i))).filter(Boolean);
+  const inteiro = ativosS().find(x => norm(x.nome) === norm(String(ids || '').trim())); if (inteiro) return inteiro;
+  const lista = String(ids || '').split(/[+,]|\be\b/).map(x => x.trim()).filter(Boolean).map(i => S.servicos.find(x => x.id === i) || ativosS().find(x => norm(x.nome) === norm(i)) || ativosS().find(x => norm(x.nome).includes(norm(i)) || norm(i).includes(norm(x.nome)))).filter(Boolean);
   if (!lista.length) return null; if (lista.length === 1) return lista[0];
   return { id: lista.map(x => x.id).join('+'), nome: lista.map(x => x.nome).join(' + '), preco: lista.reduce((t, x) => t + (+x.preco || 0), 0), duracao: lista.reduce((t, x) => t + (+x.duracao || 30), 0), itens: lista };
 }
@@ -3866,18 +3891,33 @@ function nomeRepetido(nome) {
   const nn = norm(nome).trim(), soPrimeiro = !nn.includes(' ');
   return S.clientes.find(c => (!c.tel || telLimpo(c.tel) !== telC) && (norm(c.nome).trim() === nn || (soPrimeiro && norm(prim(c.nome)) === nn))) || null;
 }
+const ehConfirma = t => { const x = norm(t).trim(); return /^(sim|s|nao|não|pode|pode sim|pode marcar|confirm\w*|isso|fechado|fechou|ok|okay|beleza|blz|bora|pode ser|marca|marque|quero|perfeito|certo|ta certo|ta bom|tá bom|show|combinado|massa|top|demorou|agendar?|marcar?|isso mesmo|ta otimo)\b/.test(x) || /^(👍|✅|👌|🤝|🙏)/.test(String(t).trim()); };
+// completa o rascunho com o que a própria assistente escreveu no último resumo ("Corte com o Hugo hoje às 18:30. Posso confirmar?")
+function rascDoResumo(r, t) {
+  if (!t || !/confirm|confere|certo\?|pode ser\?|fechado/i.test(t)) return r;
+  const x = norm(t);
+  if (!svDe(r.servicoId)) { const s = [...ativosS()].sort((a, b) => b.nome.length - a.nome.length).find(v => x.includes(norm(v.nome))); if (s) r.servicoId = s.id; }
+  if (!r.barbeiroId) { const b = ativosB().find(v => new RegExp(`\\b${norm(curto(v.nome))}\\b`).test(x)); if (b) r.barbeiroId = b.id; }
+  if (!horaIA(r.hora)) { const m = x.match(/(\d{1,2})\s*[:h]\s*(\d{2})|\bas\s+(\d{1,2})\s*h?\b/); if (m) r.hora = horaIA(m[1] ? `${m[1]}:${m[2]}` : m[3]); }
+  if (!dataIA(r.data)) r.data = dataIA(x) || (r.hora ? hoje() : '');
+  return r;
+}
+const rascOk = r => !!(r && svDe(r.servicoId) && dataIA(r.data) && horaIA(r.hora));
 async function zIA(txt, hist, rasc0) {
   rasc0 = rasc0 || {};
   const chave = iaChave(); if (!chave) return null;
+  rascDoResumo(rasc0, [...(hist || [])].reverse().find(m => m.de !== 'cli')?.t || '');
   const rasc = { ...(rasc0 || {}) };
   const sistema = await iaContexto(rasc);
   const conteudo = [...hist.filter(m => m.t).map(m => ({ role: m.de === 'cli' ? 'user' : 'model', parts: [{ text: m.t }] })), { role: 'user', parts: [{ text: txt }] }];
   // a conversa precisa começar com o cliente
   while (conteudo.length && conteudo[0].role !== 'user') conteudo.shift();
-  const bruto = await iaChama(chave, sistema, conteudo, IA_SCHEMA);
+  let bruto;
+  try { bruto = await iaChama(chave, sistema, conteudo, IA_SCHEMA); }
+  catch (e) { // a IA não respondeu, mas o cliente só confirmou o resumo: o sistema marca sozinho
+    if (rascOk(rasc0) && ehConfirma(txt) && !/^(nao|não)\b/.test(norm(txt).trim())) bruto = JSON.stringify({ resposta: '', acao: 'agendar' }); else throw e; }
   let j; try { j = JSON.parse(bruto); } catch { return null; }
   let resposta = String(j.resposta || '').trim();
-  const ehConfirma = t => /^(sim|s|nao|não|pode|pode sim|pode marcar|confirm\w*|isso|fechado|ok|okay|beleza|blz|bora|pode ser|marca|marque|quero|perfeito|certo|ta bom|tá bom|show)\b/.test(norm(t).trim());
   if (rasc.pedeSobrenome && txt.trim().split(/\s+/).length <= 4 && !ehConfirma(txt)) {
     const cap = t => t.trim().replace(/^(é|e|sou o|sou a|meu sobrenome é|meu apelido é|apelido)\s+/i, '').replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
     const extra = cap(txt);
@@ -3888,7 +3928,11 @@ async function zIA(txt, hist, rasc0) {
     return [{ t: `Obrigado, ${prim(rasc.nome)}! 🙌 Pra qual dia e horário você quer?` }];
   }
   // guarda o que já se sabe
-  for (const k of ['servicoId', 'barbeiroId', 'data', 'hora', 'nome']) if (j[k] && !(k === 'nome' && rasc.sobrenomeOk)) rasc[k] = String(j[k]).trim();
+  for (const k of ['servicoId', 'barbeiroId', 'data', 'hora', 'nome']) if (j[k] && !(k === 'nome' && rasc.sobrenomeOk)) {
+    let v = String(j[k]).trim();
+    if (k === 'data') v = dataIA(v) || ''; else if (k === 'hora') v = horaIA(v) || ''; else if (k === 'barbeiroId') v = barbIA(v) || ''; else if (k === 'servicoId') v = svDe(v)?.id || '';
+    if (v) rasc[k] = v;
+  }
   if (j.acao === 'remarcar' && j.agId) rasc.remarcarId = String(j.agId).trim();
   W.ia = rasc;
   if (rasc.nome && !rasc.sobrenomeOk && !rasc.pedeSobrenome) {
@@ -3934,29 +3978,30 @@ async function zIA(txt, hist, rasc0) {
   }
   // o cliente confirmou o resumo (ou a IA disse que confirmou sem marcar): o sistema marca do mesmo jeito
   const confirmou = ehConfirma(txt) && !/^(nao|não)\b/.test(norm(txt).trim());
-  const rascCompleto = rasc0?.servicoId && rasc0?.data && rasc0?.hora;
-  if (j.acao !== 'agendar' && rascCompleto && (confirmou || /confirmad|agendad|marcad|te esperamos/i.test(resposta))) j.acao = 'agendar';
-  if (j.acao !== 'agendar' && /confirmad|agendad|marcad/i.test(resposta)) { // nunca diz que marcou sem ter marcado
+  const rascCompleto = rascOk(rasc0);
+  const dizMarcou = /confirmad|agendad|marcad|te espero|te esperamos|prontinho|ta na agenda|tá na agenda|reservad|garantid|anotad/i;
+  if (j.acao !== 'agendar' && rascCompleto && (confirmou || dizMarcou.test(resposta))) j.acao = 'agendar';
+  if (j.acao !== 'agendar' && dizMarcou.test(resposta)) { // nunca diz que marcou sem ter marcado
     return [{ t: rascCompleto ? 'Posso confirmar esse horário pra você?' : 'Só me fala o serviço, o dia e o horário que eu marco pra você 😊' }];
   }
   if (j.acao === 'agendar') {
     // o sistema confere tudo antes de gravar
     const s = svDe(rasc.servicoId);
     const nome = (rasc.nome || W.real?.cliNome || '').trim();
-    const data = /^\d{4}-\d{2}-\d{2}$/.test(rasc.data || '') ? rasc.data : '';
-    const hm = (rasc.hora || '').match(/(\d{1,2})[:h]?(\d{2})?/), hora = hm ? `${pad(+hm[1])}:${hm[2] || '00'}` : '';
-    if (!s || !data || !hora) return [{ t: resposta || 'Só confirmando: qual serviço, dia e horário?' }];
+    const data = dataIA(rasc.data), hora = horaIA(rasc.hora);
+    if (!s || !data || !hora) { const falta = [!s && 'o serviço', !data && 'o dia', !hora && 'o horário'].filter(Boolean); zLog(`Não marcou: faltou ${falta.join(', ')}.`, 'amb'); return [{ t: `Só pra eu marcar certinho: me confirma ${falta.join(' e ')}? 😊` }]; }
     if (!nome) return [{ t: 'Pra finalizar, qual seu nome? 😊' }];
     if (!rasc.sobrenomeOk && !W.real?.cliNome && nomeRepetido(nome)) { rasc.nomeBase = nome; rasc.pedeSobrenome = true; W.ia = rasc; return [{ t: `Já temos um ${prim(nome)} aqui com a gente 😄 Me fala seu sobrenome ou apelido, pra eu não confundir na agenda?` }]; }
     // segurança: só grava se na mensagem anterior já estava tudo combinado (o cliente viu o resumo e confirmou)
-    if (!(rasc0?.servicoId && rasc0?.data && rasc0?.hora)) {
+    if (!rascOk(rasc0)) {
       return [{ t: `Confere, ${prim(nome)}? ✂️ *${s.nome}* · ${brl(s.preco)}${rasc.barbeiroId && barb(rasc.barbeiroId) ? ` com ${curto(barb(rasc.barbeiroId).nome)}` : ''}, ${rotDia(data).toLowerCase()} às *${hora}*. Posso confirmar?` }];
     }
-    const bid = rasc.barbeiroId && rasc.barbeiroId !== 'qualquer' && barb(rasc.barbeiroId) ? rasc.barbeiroId : 'qualquer';
+    const bid = barbIA(rasc.barbeiroId) || 'qualquer';
     const ls = await livresZap(data, +s.duracao || 30, bid), ok = ls.find(x => x.h === hora);
     if (!ok) {
       const perto = ls.slice().sort((a, b) => Math.abs(toMin(a.h) - toMin(hora)) - Math.abs(toMin(b.h) - toMin(hora))).slice(0, 4).map(x => x.h).sort();
       rasc.hora = ''; W.ia = rasc;
+      if (!horarioDoDia(S.bar, data).aberto) return [{ t: `${rotDia(data)} a gente não abre 😕 Quer ver outro dia?` }];
       return [{ t: perto.length ? `Poxa, *${hora}* não tá disponível pra ${s.nome.toLowerCase()} 😕 ${rotDia(data)} ainda tenho: ${perto.map(h => `*${h}*`).join(', ')}. Qual fica melhor?` : `${rotDia(data)} lotou 😕 Quer ver outro dia?` }];
     }
     Object.assign(W.d, { s, data, hora: ok.h, bReal: ok.b, nome, b: bid });
@@ -3966,7 +4011,10 @@ async function zIA(txt, hist, rasc0) {
     return [{ t: `Prontinho, ${prim(nome)}! ✅ *${s.nome}* com ${curto(barb(ok.b).nome)}, ${rotDia(data).toLowerCase()} às *${ok.h}*. Já está na agenda.\nTe mando um lembrete 1 hora antes. Tolerância de ${TOLERANCIA} min 😉` }];
   }
   if (!resposta && W.jaSaudou) return [];
-  return resposta ? [{ t: resposta }] : null;
+  if (resposta) return [{ t: resposta }];
+  // a IA não disse nada: nunca joga o cliente pro menu de botões no meio da conversa
+  if (rascOk(rasc)) return [{ t: `Posso confirmar ${svDe(rasc.servicoId).nome}${barbIA(rasc.barbeiroId) && barbIA(rasc.barbeiroId) !== 'qualquer' ? ` com ${curto(barb(barbIA(rasc.barbeiroId)).nome)}` : ''}, ${rotDia(dataIA(rasc.data)).toLowerCase()} às *${horaIA(rasc.hora)}*?` }];
+  return [{ t: 'Me conta: qual serviço, dia e horário você quer? 😊' }];
 }
 
 // aviso quando a assistente marca pelo WhatsApp: notificação no computador (com som), aviso na tela e no celular do barbeiro e do dono
@@ -4001,6 +4049,19 @@ async function zMarca() {
   zLog('Vai mandar o <b>lembrete automático</b> no WhatsApp 1h antes.');
 }
 
+// horários que a assistente marcou com o NOME do barbeiro no lugar do código (não apareciam na Agenda): passa pro barbeiro certo
+async function consertaAgsZap() {
+  if (!S.barbeiros?.length || DB.modo === 'demo' || !podeCaixaPapel()) return;
+  for (const a of S.ags || []) {
+    if (a.origem !== 'whatsapp' || S.barbeiros.some(b => b.id === a.barbeiroId) || a._fixTentou) continue;
+    a._fixTentou = 1; const bid = barbIA(a.barbeiroId); if (!bid || bid === 'qualquer') continue;
+    const cel = celulas(S.bar, a.hora, a.duracao), slots = cel.map(h => slotId(bid, a.data, h));
+    const ops = [{ op: 'set', col: 'agendamentos', id: a.id, merge: true, data: { barbeiroId: bid, slots } }];
+    (a.slots || []).forEach(sid => ops.push({ op: 'del', col: 'slots', id: sid }));
+    cel.forEach((h, i) => ops.push({ op: 'set', col: 'slots', id: slots[i], data: { data: a.data, hora: h, barbeiroId: bid, agId: a.id } }));
+    await DB.batch(ops); console.info('Horário do WhatsApp corrigido pro barbeiro', bid, a.id);
+  }
+}
 // desmarca um horário pedido pelo cliente no WhatsApp (libera a agenda e avisa o balcão e o barbeiro)
 async function cancelaZap(a, remarcou = false) {
   if (zapGrava() || W.real) {
