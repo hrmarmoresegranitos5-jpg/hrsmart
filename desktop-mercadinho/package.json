@@ -1,7 +1,7 @@
 {
   "name": "hrsmart-mercadinho",
   "productName": "Mercadinho HR Smart",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Sistema de mercadinho da HR Smart: caixa com leitor de código de barras, estoque, fiado e fechamento",
   "main": "main.js",
   "author": "HR Smart",

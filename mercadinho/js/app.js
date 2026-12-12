@@ -1819,6 +1819,13 @@ PG.ajustes = () => {
 
     ${window.desktop?.impressoras ? `<div class="card"><h3>Impressora deste computador</h3><p class="suave" style="margin-top:0">O cupom sai direto nela, sem abrir janela. Vale só para este computador.</p><div class="linha"><select class="inp" id="aImpr"><option value="">Impressora padrão do Windows</option></select><button class="bt" id="aTesteImpr">${ic('imprimir')} Testar</button></div></div>` : ''}
 
+    <div class="card"><h3>Leitor de código e impressora</h3><p class="suave" style="margin-top:0">Ligue os dois no USB do computador do caixa e teste aqui.</p>
+      <div class="eq-g"><div class="eq"><b>${ic('barras')} Leitor de código de barras</b><span class="suave">Clique no campo e bipe qualquer produto.</span>
+        <input id="aLeitor" class="inp inp-grande" placeholder="Bipe aqui" autocomplete="off"><div id="aLeitorR" class="eq-r"></div></div>
+      <div class="eq"><b>${ic('imprimir')} Impressora térmica de cupom</b><span class="suave">Escolha a largura do papel em "Caixa e cupom" e imprima um teste.</span>
+        <button class="bt" type="button" id="aTesteImpr2">${ic('imprimir')} Imprimir cupom de teste</button>
+        ${window.desktop ? '<span class="tag verde">Programa do Windows: o cupom sai direto, sem janela</span>' : `<span class="suave" style="font-size:13px">Para o cupom sair direto, sem a janela de impressão, instale o programa do Windows no computador do caixa:</span><a class="bt" href="https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/download/mercadinho-app/Mercadinho-HR-Smart-Instalador.exe">${ic('entrada')} Baixar o programa do Windows</a>`}</div></div></div>
+
     <div class="card"><h3>Dados do mercadinho (saem no cupom)</h3><form id="aLoja" class="grade">
       ${campoHTML({ id: 'nome', label: 'Nome', valor: l.nome, obrig: true })}${campoHTML({ id: 'cnpj', label: 'CNPJ (opcional)', valor: l.cnpj || '' })}
       ${campoHTML({ id: 'telefone', label: 'Telefone / WhatsApp', valor: l.telefone || '' })}${campoHTML({ id: 'endereco', label: 'Endereço', valor: l.endereco || '' })}
@@ -1869,6 +1876,7 @@ PG.ajustes = () => {
     sel.innerHTML = '<option value="">Impressora padrão do Windows</option>' + (ps || []).map(p => `<option value="${esc(p.name)}" ${p.name === atual ? 'selected' : ''}>${esc(p.displayName || p.name)}${p.isDefault ? ' (padrão)' : ''}</option>`).join('');
     sel.onchange = () => { LS.setItem('mc_impressora', sel.value); toast('Impressora salva neste computador'); };
     $('#aTesteImpr').onclick = () => $('#aTeste').click();
+
   }).catch(() => { });
   $('#aLoja').onsubmit = async e => {
     e.preventDefault(); const g = id => $('#f_' + id).value.trim();
@@ -1885,6 +1893,18 @@ PG.ajustes = () => {
     });
     try { await API.salvarLoja({ config: nc }); toast('Ajustes salvos'); } catch (err) { toast('Erro: ' + err.message, 'erro'); }
   };
+  $('#aTesteImpr2').onclick = () => $('#aTeste').click();
+  { // teste do leitor: mostra o que leu, se foi rápido (leitor) e se mandou o Enter
+    const li = $('#aLeitor'), lr = $('#aLeitorR'); let t0 = 0, n = 0;
+    li.addEventListener('keydown', e => {
+      if (!li.value) { t0 = Date.now(); n = 0; } n++;
+      if (e.key !== 'Enter' && e.key !== 'Tab') return; e.preventDefault();
+      const cod = li.value.trim(), ms = (Date.now() - t0) / Math.max(1, n - 1); li.value = ''; if (!cod) return;
+      const p = S.porCodigo.get(cod) || S.porCodigo.get(cod.replace(/^0+/, ''));
+      bip(!!p);
+      lr.innerHTML = `<div class="eq-ok">${ic('ok')} Leitor funcionando${ms < 60 ? '' : ' <small class="suave">(parece digitação; com o leitor fica mais rápido)</small>'}</div><div>Leu <b class="num">${esc(cod)}</b> (${cod.length} dígitos) · ${e.key === 'Tab' ? 'termina com Tab (funciona também)' : 'termina com Enter ✓'}</div><div>${p ? `${mini(p.foto)} <b>${esc(p.nome)}</b> · ${brl(p.preco_venda)}` : '<span class="suave">Esse código ainda não está cadastrado. No caixa, use Chegou mercadoria (F10) pra cadastrar.</span>'}</div>`;
+    });
+  }
   $('#aTeste').onclick = () => imprimir(`${cabecalhoCupom()}<div class="cp-c"><b>CUPOM DE TESTE</b></div><div class="cp-c">${dataHora(agoraISO())}</div><div class="cp-sep"></div><div class="cp-l"><span>Se você está lendo</span><span>OK</span></div><div class="cp-sep"></div><div class="cp-c">${esc(cfg().cupom.msg)}</div>`);
   pintaEquipe();
   $('#aNovoAc').onclick = () => gerarAcesso();
@@ -1984,6 +2004,20 @@ async function importarProdutos(arq) {
 /* =====================================================================
    TECLADO GLOBAL
    ===================================================================== */
+// Leitor de código bipado fora do caixa (em Produtos, Fiado, Caixa...): vai pro caixa e lança o produto
+let bufLeitor = '', ultTecla = 0;
+document.addEventListener('keydown', e => {
+  const a = document.activeElement, emCampo = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName);
+  if (!S.op || pilha.length || emCampo || S.pagina === 'vender') { bufLeitor = ''; return; }
+  const ag = Date.now(); if (ag - ultTecla > 80) bufLeitor = ''; ultTecla = ag;
+  if (/^\d$/.test(e.key)) { bufLeitor += e.key; return; }
+  if ((e.key === 'Enter' || e.key === 'Tab') && bufLeitor.length >= 6) {
+    e.preventDefault(); const cod = bufLeitor; bufLeitor = '';
+    const p = S.porCodigo.get(cod) || S.porCodigo.get(cod.replace(/^0+/, ''));
+    if (!S.caixa) { toast(p ? `${p.nome} · ${brl(p.preco_venda)} · tem ${fmtEst(p.estoque, p.unidade)}` : 'Código não cadastrado: ' + cod, p ? 'ok' : 'aviso', 4000); return; }
+    ir('vender'); setTimeout(() => processarCodigo(cod), 50);
+  }
+}, true);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && pilha.length) { const t = pilha.at(-1); if (!t.fixo) { e.preventDefault(); t.fechar(); } return; }
   if (!S.op || pilha.length) return;
