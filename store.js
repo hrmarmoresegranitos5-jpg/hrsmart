@@ -448,6 +448,9 @@ function quickAdd(id){
   cartRender();openCart();
 }
 $('#products').addEventListener('click',e=>{const q=e.target.closest('[data-quick]');const c=e.target.closest('.product');const fv=e.target.closest('[data-fav]');if(fv&&c){e.stopPropagation();const a=favGet(),i=a.indexOf(c.dataset.id);if(i<0)a.push(c.dataset.id);else a.splice(i,1);favSet(a);const on=i<0;fv.classList.toggle('on',on);fv.setAttribute('aria-pressed',on);fv.setAttribute('aria-label',on?'Remover dos favoritos':'Favoritar');return}if(q){e.stopPropagation();if(c)quickAdd(c.dataset.id);return}if(c)openProduct(c.dataset.id)});
+// Destaques e Novidades (no topo da loja) abrem a peça igual à vitrine
+$('#homeRails')?.addEventListener('click',e=>{const c=e.target.closest('.product');if(!c)return;const fv=e.target.closest('[data-fav]');if(fv){e.stopPropagation();const a=favGet(),i=a.indexOf(c.dataset.id);if(i<0)a.push(c.dataset.id);else a.splice(i,1);favSet(a);const on=i<0;fv.classList.toggle('on',on);fv.setAttribute('aria-pressed',on);return}const q=e.target.closest('[data-quick]');if(q){e.stopPropagation();quickAdd(c.dataset.id);return}openProduct(c.dataset.id)});
+$('#homeRails')?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const c=e.target.closest('.product');if(c){e.preventDefault();openProduct(c.dataset.id)}}});
 $('#products').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const c=e.target.closest('.product');if(c){e.preventDefault();openProduct(c.dataset.id)}}});
 $('#openCart').onclick=openCart;$('#closeCart').onclick=closeCart;
 $('#mobileCart')?.addEventListener('click',openCart);
