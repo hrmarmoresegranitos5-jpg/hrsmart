@@ -87,7 +87,7 @@ const optsList = v => String(v || '').split(',').map(x => x.trim()).filter(Boole
 /* Estado do formulário de produto                                     */
 /* ------------------------------------------------------------------ */
 let productImages = [], variantQty = {}, colorPhotos = {}, colorVideos = {}, productVideo = '', productsCache = [];
-const PHOTO_MAX = 4, COLOR_MAX = 4, VIDEO_MAX_MB = 50;
+const PHOTO_MAX = 4, COLOR_MAX = 4, VIDEO_MAX_MB = 100;   // 100 MB é o limite por vídeo do Cloudinary (plano grátis)
 
 /* ------------------------------------------------------------------ */
 /* Envio de fotos e vídeos                                             */
@@ -123,8 +123,9 @@ function putFile(blob, ext, type, onp) {
 async function uploadImage(file, kind) {
   if (kind === 'nfc') return shrink(file, 1000, .8, 220000);
   try {
-    // Foto do catálogo em alta: até 2400 px e qualidade 0,9 (o Cloudinary entrega leve pra cada tela com f_auto,q_auto)
-    const big = await shrink(file, 2400, .9, 4000000), blob = await (await fetch(big)).blob();
+    // Foto do catálogo em qualidade máxima: até 3200 px (dá zoom nos detalhes do tecido) e JPEG 0,93.
+    // A loja entrega cada foto em WebP/AVIF no tamanho da tela (Cloudinary), então fica nítida e leve.
+    const blob = await shrinkBlob(file, 3200, .93, 9.5 * 1048576);
     return await putFile(blob, 'jpg', 'image/jpeg');
   } catch (e) {
     if (useCloud) throw e; // Cloudinary ligado: mostra o erro em vez de gravar foto pesada no produto
@@ -137,6 +138,26 @@ async function uploadVideo(file, onp) {
   if (file.size > VIDEO_MAX_MB * 1048576) throw new Error('grande');
   const ext = ((file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4').slice(0, 4);
   return putFile(file, ext, file.type, onp);
+}
+// Mesma redução nítida do shrink(), mas direto em arquivo (sem o limite de texto do data URL)
+function shrinkBlob(file, max, q, maxBytes) {
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = async () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k);
+      let src = img, sw = img.width, sh = img.height;
+      while (sw / 2 > w && sh / 2 > h) { const t = document.createElement('canvas'); t.width = Math.round(sw / 2); t.height = Math.round(sh / 2); const tx = t.getContext('2d'); tx.imageSmoothingEnabled = true; tx.imageSmoothingQuality = 'high'; tx.drawImage(src, 0, 0, t.width, t.height); src = t; sw = t.width; sh = t.height; }
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(src, 0, 0, w, h);
+      URL.revokeObjectURL(u);
+      const gera = qq => new Promise(r => c.toBlob(r, 'image/jpeg', qq));
+      let quality = q, b = await gera(quality);
+      while (b && b.size > maxBytes && quality > .5) { quality -= .06; b = await gera(quality); }
+      if (!b || b.size > maxBytes) rej(new Error('grande')); else res(b);
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); };
+    img.src = u;
+  });
 }
 function shrink(file, max, q, maxLen) {
   return new Promise((res, rej) => {
@@ -238,7 +259,7 @@ function videoBox(url, set) {
       toast('Vídeo enviado.', { type: 'success' });
     } catch (err) {
       console.error(err);
-      toast(err.message === 'grande' ? 'Esse vídeo passa de ' + VIDEO_MAX_MB + ' MB. Grave em qualidade menor (720p) ou escolha um mais curto.'
+      toast(err.message === 'grande' ? 'Esse vídeo passa de ' + VIDEO_MAX_MB + ' MB. Corte o vídeo pra uns 30 segundos (em 4K) ou grave em 1080p.'
         : err.message === 'tipo' ? 'Escolha um arquivo de vídeo.'
         : /^cloud\//.test(err.code || '') ? 'O Cloudinary não aceitou o envio. Confira se o preset está como Não assinado (Unsigned). (código: ' + String(err.code).replace('cloud/', '') + ')'
         : err.code === 'storage/unauthorized' ? 'O Firebase não deixou enviar: as regras do Storage não estão publicadas. (código: unauthorized)'
@@ -845,7 +866,7 @@ $('#heroFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   const b = $('#heroPick'); setBusy(b, true, 'Enviando foto…');
   try {
-    const big = await shrink(f, 2400, .9, 4000000), blob = await (await fetch(big)).blob();
+    const blob = await shrinkBlob(f, 3200, .93, 9.5 * 1048576);
     $('#heroImage').value = await putFile(blob, 'jpg', 'image/jpeg'); showHero();
     toast('Foto pronta. Toque em Salvar.', { type: 'success' });
   } catch (err) { console.error(err); toast('Não consegui enviar essa foto. Confira a internet e tente de novo.', { type: 'error' }); }
