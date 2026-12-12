@@ -8,7 +8,7 @@ const DEMO = DB.modo === 'demo';
 const DEMO_LOJA = (() => { if (!DEMO) return ''; try { const q = new URLSearchParams(location.search).get('loja'); if (q != null) LS.setItem('mc_demo_loja', q.trim()); return LS.getItem('mc_demo_loja') || ''; } catch { return ''; } })();
 const VERSAO = '1.2.0';
 // Demonstração: figura de cada produto (emoji num fundo claro) e logo da casinha com coração pra loja do cliente
-const EMOJI_DEMO = [[/arroz/i, '🍚'], [/feij/i, '🫘'], [/a[cç][uú]car/i, '🍬'], [/caf[eé]/i, '☕'], [/[oó]leo/i, '🫙'], [/leite/i, '🥛'], [/macarr/i, '🍝'], [/farinha/i, '🌾'], [/refri/i, '🥤'], [/sab[aã]o/i, '🧼'], [/biscoito/i, '🍪'], [/manteiga/i, '🧈'], [/ovo/i, '🥚'], [/detergente/i, '🧴'], [/papel/i, '🧻'], [/cerveja/i, '🍺'], [/[aá]gua/i, '💧'], [/iogurte/i, '🍓'], [/p[aã]o/i, '🥖'], [/queijo/i, '🧀'], [/banana/i, '🍌'], [/carne/i, '🥩']];
+const EMOJI_DEMO = [[/arroz/i, '🍚'], [/feij/i, '🫘'], [/a[cç][uú]car/i, '🍬'], [/caf[eé]/i, '☕'], [/[oó]leo/i, '🫙'], [/leite/i, '🥛'], [/macarr/i, '🍝'], [/farinha/i, '🌾'], [/refri/i, '🥤'], [/sab[aã]o/i, '🧼'], [/biscoito/i, '🍪'], [/manteiga/i, '🧈'], [/ovo/i, '🥚'], [/detergente/i, '🧴'], [/papel/i, '🧻'], [/cerveja/i, '🍺'], [/[aá]gua/i, '💧'], [/iogurte/i, '🍓'], [/p[aã]o/i, '🥖'], [/queijo/i, '🧀'], [/banana/i, '🍌'], [/carne/i, '🥩'], [/mortadela|presunto/i, '🥓'], [/tomate/i, '🍅']];
 const FUNDOS_DEMO = ['#fff4e0', '#e9f7ef', '#fdecef', '#eaf2ff', '#f3ecff', '#fff9db'];
 const fotoDemo = (nome, i = 0) => { const e = (EMOJI_DEMO.find(([re]) => re.test(nome)) || [, '🛒'])[1]; return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="18" fill="${FUNDOS_DEMO[i % FUNDOS_DEMO.length]}"/><text x="50" y="54" font-size="58" text-anchor="middle" dominant-baseline="middle">${e}</text></svg>`); };
 const logoDemo = cor => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="${cor}"/><path d="M50 20 20 45h8v33h44V45h8z" fill="#fff"/><path d="M50 70s-13-8-13-17a7 7 0 0 1 13-4 7 7 0 0 1 13 4c0 9-13 17-13 17z" fill="${cor}"/></svg>`);
@@ -30,7 +30,7 @@ const num = s => {
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
   const n = parseFloat(s); return isNaN(n) ? 0 : n;
 };
-const r2 = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
+const r2 = v => { const n = Number(v) * 100; return Math.round(n + (n >= 0 ? 1e-6 : -1e-6)) / 100; };   // 0,35 kg × 24,90 = 8,72 (como a balança)
 const r3 = v => Math.round((Number(v) + Number.EPSILON) * 1000) / 1000;
 const fmtN = (v, d = 2) => (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const fmtQtd = (q, u) => u === 'kg' ? fmtN(q, 3) + ' kg' : (Number.isInteger(+q) ? String(+q) : fmtN(q, 3)) + ' un';
@@ -328,6 +328,18 @@ async function autorizarDono(motivo) {
   if (await hashPin(r.pin) === S.loja.pinDono) return true;
   bip(false); toast('Senha incorreta', 'erro'); return false;
 }
+
+/* ---------------- Pix da loja: QR com o valor certinho (padrão BR Code do Banco Central) ---------------- */
+function crc16(t) { let c = 0xFFFF; for (let i = 0; i < t.length; i++) { c ^= t.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) c = c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1; c &= 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, '0'); }
+const semAc = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim();
+function pixPayload(chave, nome, cidade, valor) {
+  const f = (id, v) => id + String(v.length).padStart(2, '0') + v;
+  let k = String(chave || '').trim(); if (/^\(?\d{2}\)?\s?9?\d{4}-?\d{4}$/.test(k)) k = '+55' + k.replace(/\D/g, ''); else if (/^[\d.\-\/]+$/.test(k)) k = k.replace(/\D/g, '');
+  const conta = f('00', 'br.gov.bcb.pix') + f('01', k);
+  let t = f('00', '01') + f('26', conta) + f('52', '0000') + f('53', '986') + (valor > 0 ? f('54', r2(valor).toFixed(2)) : '') + f('58', 'BR') + f('59', (semAc(nome) || 'LOJA').slice(0, 25).toUpperCase()) + f('60', (semAc(cidade) || 'BRASIL').slice(0, 15).toUpperCase()) + f('62', f('05', '***')) + '6304';
+  return t + crc16(t);
+}
+const pixDaLoja = () => S.loja?.pix ? { chave: S.loja.pix, nome: S.loja.pix_nome || S.loja.nome, cidade: (S.loja.cidade || '').split(/\s*-\s*/)[0] || 'Brasil' } : null;
 
 /* ---------------- impressão ---------------- */
 function imprimir(html) {
@@ -670,6 +682,7 @@ PG.vender = () => {
         <button class="bt" id="btCam" title="Ler código com a câmera">${ic('camera')}</button>
         <div id="sugest" class="sugest" hidden></div>
       </div>
+      <div id="rapidos" class="rapidos"></div>
       <div id="ultimo"></div>
       <div class="itens" id="itens"></div>
     </section>
@@ -721,8 +734,19 @@ PG.vender = () => {
   $('#btCam').onclick = async () => { const c = await lerCamera(); if (c) processarCodigo(c); };
   $('#btFin').onclick = finalizar;
   $$('[data-a]').forEach(b => b.onclick = () => acaoPdv(b.dataset.a));
-  renderCarrinho(); mostrarBadge(); focarScan();
+  renderCarrinho(); mostrarBadge(); pintarRapidos(); focarScan();
 };
+/* Botões rápidos: produtos sem código de barras (pão, frios, verduras...). Um toque e entra na venda.
+   Os que mais saem vão subindo sozinhos pro começo. */
+const contRapidos = () => { try { return JSON.parse(LS.getItem(chave('rapidos')) || '{}'); } catch { return {}; } };
+function pintarRapidos() {
+  const el = $('#rapidos'); if (!el) return;
+  const ct = contRapidos();
+  const ps = S.produtos.filter(p => p.ativo !== false && !p.codigo).sort((a, b) => (ct[b.id] || 0) - (ct[a.id] || 0) || a.nome.localeCompare(b.nome)).slice(0, 12);
+  el.hidden = !ps.length;
+  el.innerHTML = ps.length ? `<div class="rap-t">Sem código <small>toque para lançar${ps.some(p => p.unidade === 'kg') ? ' · pede o peso' : ''}</small></div><div class="rap-l">${ps.map(p => `<button class="rap" data-rap="${p.id}" title="${esc(p.nome)}">${mini(p.foto)}<span>${esc(p.nome)}</span><small class="num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</small></button>`).join('')}</div>` : '';
+  $$('[data-rap]', el).forEach(b => b.onclick = () => { const p = S.produtos.find(x => x.id === b.dataset.rap); if (p) adicionar(p, tirarQtd()); });
+}
 function tirarQtd() { const q = S.proxQtd; S.proxQtd = null; mostrarBadge(); return q; }
 function mostrarBadge() { const b = $('#badgeQtd'); if (!b) return; b.hidden = !S.proxQtd; b.textContent = `× ${fmtN(S.proxQtd || 0, Number.isInteger(S.proxQtd) ? 0 : 3)}`; }
 function buscarProdutos(t) {
@@ -765,6 +789,7 @@ async function adicionar(p, qtd) {
     if (!r) return; qtd = num(r.peso); if (qtd <= 0) return;
   }
   qtd = qtd ?? 1;
+  if (!p.codigo) { const ct = contRapidos(); ct[p.id] = (ct[p.id] || 0) + 1; try { LS.setItem(chave('rapidos'), JSON.stringify(ct)); } catch { } }
   const ex = p.unidade !== 'kg' && S.carrinho.find(i => i.produto_id === p.id && !i.balanca);
   if (ex) { ex.qtd = r3(ex.qtd + qtd); ex.total = r2(ex.qtd * ex.preco); S.destaque = ex.k; }
   else {
@@ -898,6 +923,7 @@ async function finalizar() {
       <div class="formas">${FORMAS.map(f => `<button class="forma" data-f="${f[0]}">${f[1]}<kbd>${f[2]}</kbd></button>`).join('')}</div>
       <div id="cliBox"></div>
       <div class="campo"><label id="lbValor">Valor recebido</label><input id="pgValor" class="inp inp-grande num" inputmode="decimal" autocomplete="off"></div>
+      <div id="notas" class="notas"></div><div id="pixBox"></div>
       <button class="bt bloco" id="btAddPg">Lançar pagamento <kbd>Enter</kbd></button>
       <div id="listaPg" class="lista-pg"></div></div>
       <div class="res">
@@ -934,6 +960,20 @@ async function finalizar() {
         $('#trocaCli', el).onclick = escolherCli;
       } else cb.innerHTML = `<button class="bt bloco" id="escCli" style="margin-bottom:12px">${ic('fiado')} Escolher cliente do fiado</button>`, $('#escCli', el).onclick = escolherCli;
     } else cb.innerHTML = '';
+    // dinheiro: notas que o cliente costuma dar (um toque e já lança)
+    const nt = $('#notas', el), fl = falta();
+    if (st.forma === 'dinheiro' && fl > 0) {
+      const ops = [fl, ...[2, 5, 10, 20, 50, 100, 200].map(n => Math.ceil(fl / n) * n)].map(r2).filter((v, i, a) => a.indexOf(v) === i && v >= fl && v <= 500).slice(0, 5);
+      nt.innerHTML = ops.map((v, i) => `<button class="nota${i ? '' : ' exato'}" data-nota="${v}">${i ? brl(v) : 'Exato'}</button>`).join('');
+      $$('[data-nota]', nt).forEach(b => b.onclick = () => { inp.value = fmtN(+b.dataset.nota); lancar(); });
+    } else nt.innerHTML = '';
+    // pix: QR na tela com o valor da compra
+    const pb = $('#pixBox', el), px = pixDaLoja();
+    if (st.forma === 'pix' && fl > 0) {
+      if (px) { let svg = ''; try { svg = qrSvg(pixPayload(px.chave, px.nome, px.cidade, num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl), { margem: 2 }); } catch (e) { console.warn(e); }
+        pb.innerHTML = `<div class="pix-qr"><div class="pix-img">${svg}</div><div><b>Pix de ${brl(num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl)}</b><span>O cliente lê o QR no app do banco. Quando cair no celular da loja, toque em <b>Lançar pagamento</b>.</span><small class="suave">${esc(px.nome)} · ${esc(px.chave)}</small></div></div>`; }
+      else pb.innerHTML = ehDono() ? '<p class="dica" style="margin:0 0 12px">Coloque a chave Pix da loja em Ajustes → Dados do mercadinho e o QR com o valor aparece aqui.</p>' : '';
+    } else pb.innerHTML = '';
   };
   const sugerir = () => { const f = falta(); inp.value = f > 0 ? fmtN(f) : ''; setTimeout(() => { inp.focus(); inp.select(); }, 10); };
   const escolherForma = f => { st.forma = f; render(); sugerir(); if (f === 'fiado' && !st.cliente) escolherCli(); };
@@ -1716,6 +1756,8 @@ PG.ajustes = () => {
     <div class="card"><h3>Dados do mercadinho (saem no cupom)</h3><form id="aLoja" class="grade">
       ${campoHTML({ id: 'nome', label: 'Nome', valor: l.nome, obrig: true })}${campoHTML({ id: 'cnpj', label: 'CNPJ (opcional)', valor: l.cnpj || '' })}
       ${campoHTML({ id: 'telefone', label: 'Telefone / WhatsApp', valor: l.telefone || '' })}${campoHTML({ id: 'endereco', label: 'Endereço', valor: l.endereco || '' })}
+      ${campoHTML({ id: 'cidade', label: 'Cidade', valor: l.cidade || '', ph: 'Ex.: Pilão Arcado - BA' })}${campoHTML({ id: 'pix', label: 'Chave Pix da loja', valor: l.pix || '', ph: 'CNPJ, CPF, celular, e-mail ou chave aleatória', ajuda: 'Na hora de receber no Pix, o caixa mostra o QR já com o valor da compra.' })}
+      ${campoHTML({ id: 'pix_nome', label: 'Nome de quem recebe o Pix', valor: l.pix_nome || '', ph: 'Como aparece no banco' })}
       <div class="full"><button class="bt pri" type="submit">Salvar dados</button></div></form></div>
 
     <div class="card"><h3>Caixa e cupom</h3><form id="aCfg" class="grade">
@@ -1765,7 +1807,7 @@ PG.ajustes = () => {
   $('#aLoja').onsubmit = async e => {
     e.preventDefault(); const g = id => $('#f_' + id).value.trim();
     if (!g('nome')) return toast('Informe o nome', 'erro');
-    try { await API.salvarLoja({ nome: g('nome'), cnpj: g('cnpj') || null, telefone: g('telefone') || null, endereco: g('endereco') || null }); toast('Dados salvos'); montarShell(); }
+    try { await API.salvarLoja({ nome: g('nome'), cnpj: g('cnpj') || null, telefone: g('telefone') || null, endereco: g('endereco') || null, cidade: g('cidade') || null, pix: g('pix') || null, pix_nome: g('pix_nome') || null }); toast('Dados salvos'); montarShell(); }
     catch (err) { toast('Erro: ' + err.message, 'erro'); }
   };
   $('#aCfg').onsubmit = async e => {
@@ -1908,6 +1950,7 @@ async function semearDemo() {
     ['Água mineral 1,5L', 3.49, 1.9, 0, 12, 'Bebidas'], ['Iogurte morango 170g', 2.99, 1.95, 14, 6, 'Laticínios', null, null, -1],
     ['Pão francês', 16.9, 9, 20, 0, 'Padaria', 'kg', '1'], ['Queijo coalho', 42.9, 30, 6.5, 2, 'Frios', 'kg', '2', 25],
     ['Banana prata', 6.99, 4, 18, 5, 'Hortifruti', 'kg', '3'], ['Carne moída de 1ª', 39.9, 29, 8.2, 3, 'Açougue', 'kg', '4', 3],
+    ['Mortadela fatiada', 24.9, 16.5, 4.5, 1, 'Frios', 'kg', '5', 20], ['Presunto fatiado', 39.9, 27, 3.2, 1, 'Frios', 'kg', '6', 18], ['Tomate', 8.99, 5.2, 12, 3, 'Hortifruti', 'kg', '7'],
   ];
   const produtos = P.map((x, i) => ({
     id: uid(), loja_id: lojaId, codigo: x[6] === 'kg' ? null : ean('789' + String(100000000 + i * 7919 + 4321).slice(-9)), nome: x[0],
@@ -1947,7 +1990,7 @@ async function semearDemo() {
   const dm = n => { const d = new Date(hoje); d.setDate(Math.max(1, d.getDate() - n)); return ymd(d); };
   grava('despesas', [['Aluguel', 'Aluguel do ponto', 1200, 9], ['Energia', 'Conta de luz', 386.4, 6], ['Água', 'Embasa', 92.3, 6], ['Internet e telefone', 'Internet', 99.9, 5], ['Compra de mercadoria', 'Atacadão — mercearia', 2140, 4], ['Salários', 'Ana Paula (quinzena)', 750, 3], ['Maquininha e banco', 'Taxas da maquininha', 64.8, 2], ['Embalagens e limpeza', 'Sacolas e produtos de limpeza', 58, 1]]
     .map(([categoria, descricao, valor, n]) => ({ id: uid(), categoria, descricao, valor, data: dm(n), forma: 'Pix', criado_em: agoraISO() })));
-  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA ? { logo: LOGO_DEMO() } : {}), nome: DEMO_LOJA || 'Mercadinho Bom Preço', telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', endereco: 'Rua Principal, 100 — Centro', cnpj: '', config: DEMO_LOJA ? { cor: COR_DEMO } : {}, pinDono: await sha(lojaId + ':1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
+  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA ? { logo: LOGO_DEMO() } : {}), nome: DEMO_LOJA || 'Mercadinho Bom Preço', telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', pix: '74999990000', pix_nome: DEMO_LOJA || 'Mercadinho Bom Preço', endereco: 'Rua Principal, 100 — Centro', cnpj: '', config: DEMO_LOJA ? { cor: COR_DEMO } : {}, pinDono: await sha(lojaId + ':1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
   await DB.set('/acessos', DB.user.email, { bid: lojaId, papel: 'dono', nome: DB.user.nome, sistema: 'mercadinho' }, false);
   await DB.set('/acessos', 'ana.caixa@gmail.com', { bid: lojaId, papel: 'atendente', nome: 'Ana Paula', sistema: 'mercadinho' }, false);
 }
@@ -1970,7 +2013,7 @@ async function boot() {
     let merc = null;
     try { merc = await DB.getMerc(ac.bid); } catch (e) { console.warn(e); merc = JSON.parse(LS.getItem('mc_merc_' + ac.bid) || 'null'); }
     if (!merc) return telaOutroSistema();
-    if (DEMO && DEMO_LOJA && (merc.nome !== DEMO_LOJA || (MARCA_DEMO && (merc.logo !== LOGO_DEMO() || (merc.config || {}).cor !== COR_DEMO)))) { merc = { ...merc, nome: DEMO_LOJA, logo: MARCA_DEMO ? LOGO_DEMO() : (merc.logo || LOGO_DEMO()), config: { ...(merc.config || {}), cor: MARCA_DEMO ? COR_DEMO : ((merc.config || {}).cor || COR_DEMO) } }; try { await DB.set('/mercadinhos', ac.bid, merc, false); } catch (e) { console.warn(e); } }
+    if (DEMO && DEMO_LOJA && (merc.nome !== DEMO_LOJA || (MARCA_DEMO && (merc.logo !== LOGO_DEMO() || (merc.config || {}).cor !== COR_DEMO)))) { merc = { ...merc, pix: merc.pix || '74999990000', pix_nome: DEMO_LOJA, nome: DEMO_LOJA, logo: MARCA_DEMO ? LOGO_DEMO() : (merc.logo || LOGO_DEMO()), config: { ...(merc.config || {}), cor: MARCA_DEMO ? COR_DEMO : ((merc.config || {}).cor || COR_DEMO) } }; try { await DB.set('/mercadinhos', ac.bid, merc, false); } catch (e) { console.warn(e); } }
     LS.setItem('mc_merc_' + ac.bid, JSON.stringify(merc));
     S.acesso = ac; S.loja = merc;
     S.op = { id: u.email, nome: ac.nome || u.nome, papel: ac.papel === 'dono' ? 'dono' : 'caixa' };
