@@ -2,7 +2,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, signOut, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { terminate, clearIndexedDbPersistence, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocFromServer, getDocs, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limit, startAfter, where, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
-import { toast, confirmDialog, setBusy, setInline, icon } from './ui.js';
+import { toast, confirmDialog, setBusy, setInline, icon, openSheet } from './ui.js';
 import { geraFaltantes, initCodigos, onLogin as codLogin, onLogout as codLogout, renderFormCodes, setFormCodes, getFormCodes, confereRepetidos, abrirImpressao, achaPorCodigo, beep, codigoDesconhecido } from './codigos.js?v=1';
 import { initGestao, gestaoLogin, gestaoLogout } from './gestao.js?v=1';
 import { initAtualizar } from './atualizar.js?v=1';
@@ -103,7 +103,7 @@ function cloudPut(blob, kind, onp) {
     x.onerror = () => rej(Object.assign(new Error('rede'), { code: 'cloud/rede' }));
     x.onload = () => {
       let j = {}; try { j = JSON.parse(x.responseText); } catch (e) { /* resposta fora do padrão */ }
-      if (x.status >= 200 && x.status < 300 && j.secure_url) res(j.secure_url.replace('/upload/', kind === 'image' ? '/upload/f_auto,q_auto/' : '/upload/q_auto/'));
+      if (x.status >= 200 && x.status < 300 && j.secure_url) res(j.secure_url);   // guarda o original; a loja pede a versão certa pra cada aparelho (qualidade máxima, formato que toca em tudo)
       else rej(Object.assign(new Error((j.error && j.error.message) || 'cloud'), { code: 'cloud/' + x.status }));
     };
     x.send(fd);
@@ -613,26 +613,74 @@ function renderProductList() {
     const foto = p.image || (Array.isArray(p.images) && p.images[0]) || '', est = stockTotal(p), code = (p.codes || [])[0] || '';
     return `<article class="admin-item pl-it" data-id="${esc(p.id)}">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : `<button type="button" class="ph pl-foto" data-foto="${esc(p.id)}" title="Colocar foto">${icon('camera', 22)}<small>Foto</small></button>`}
       <div class="pl-info"><b>${esc(p.name || 'Produto sem nome')}</b><small>${esc(p.category || 'Outros')} · ${p.onSale && p.salePrice ? money(p.salePrice) + ' (promoção)' : money(p.price)}${code ? ` · cód ${esc(code)}` : ''}</small>${p._pending ? '<small style="color:#b45309;font-weight:700">⏳ Subindo para a loja…</small>' : ''}<small class="pl-est ${est > 0 ? (stockState(p) === 'low' ? 'low' : 'ok') : 'out'}">${est > 0 ? est + ' em estoque' : 'Esgotado'}</small></div>
-      <div class="pl-acts"><button type="button" class="btn btn-soft" data-foto="${esc(p.id)}">${icon('camera', 16)}${foto ? 'Trocar foto' : 'Colocar foto'}</button><button type="button" class="btn btn-soft" data-edit-product="${esc(p.id)}">Editar</button>${code ? `<button type="button" class="btn btn-soft" data-etiqueta="${esc(p.id)}">Etiqueta</button>` : ''}<button type="button" class="ibtn bad" data-delete-product="${esc(p.id)}" data-name="${esc(p.name)}" title="Excluir">${icon('x', 16)}</button></div></article>`;
+      <div class="pl-acts"><button type="button" class="btn btn-soft" data-foto="${esc(p.id)}">${icon('camera', 16)}${foto ? `Fotos <i class="pl-n">${fotosDe(p).length}${p.video ? ' · ▶' : ''}</i>` : 'Colocar foto'}</button><button type="button" class="btn btn-soft" data-edit-product="${esc(p.id)}">Editar</button>${code ? `<button type="button" class="btn btn-soft" data-etiqueta="${esc(p.id)}">Etiqueta</button>` : ''}<button type="button" class="ibtn bad" data-delete-product="${esc(p.id)}" data-name="${esc(p.name)}" title="Excluir">${icon('x', 16)}</button></div></article>`;
   }).join('') + (n > plMax ? `<button type="button" class="secondary pl-mais" data-mais>Mostrar mais ${Math.min(60, n - plMax)} de ${n - plMax}</button>` : '') || '<div class="empty-state"><b>Nada encontrado</b><span>Tente outro nome ou limpe os filtros.</span></div>';
 }
 /* foto direto da lista: escolhe e já salva na peça */
-async function fotoRapida(id) {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
-  inp.onchange = async () => {
-    const f = inp.files && inp.files[0]; if (!f) return;
-    const p = productsCache.find(x => x.id === id); if (!p) return;
-    toast('Enviando a foto de ' + (p.name || 'peça') + '…', { type: 'info', duration: 2500 });
-    try {
-      const url = await uploadImage(f, 'product');
-      const imgs = [url, ...(Array.isArray(p.images) ? p.images.filter(x => x !== p.image) : [])].slice(0, PHOTO_MAX);
-      await queued(updateDoc(doc(db, 'products', id), { image: url, images: imgs, updatedAt: new Date().toISOString() }));
-      p.image = url; p.images = imgs; renderProductList();
-      toast('Foto colocada. Já aparece no site.', { type: 'success' });
-    } catch (e) { console.error(e); toast('Não consegui enviar a foto. Confira a internet e tente de novo.', { type: 'error' }); }
-  };
-  inp.click();
+/* Fotos e vídeo de uma peça já cadastrada: tudo numa tela só, salva na hora (sem abrir o formulário).
+   Várias fotos de uma vez, escolher a capa, tirar foto, trocar/remover vídeo, com o andamento do envio. */
+const fotosDe = p => { const l = Array.isArray(p.images) && p.images.length ? p.images.slice() : (p.image ? [p.image] : []); return l.slice(0, PHOTO_MAX); };
+async function salvaMidia(p, imgs, video) {
+  const d = { images: imgs, image: imgs[0] || '', updatedAt: new Date().toISOString() }; if (video !== undefined) d.video = video;
+  await queued(updateDoc(doc(db, 'products', p.id), d)); Object.assign(p, d);
 }
+async function enviaFotos(p, files, prog) {
+  let imgs = fotosDe(p), feitas = 0;
+  const livres = PHOTO_MAX - imgs.length; if (livres <= 0) { toast('Essa peça já tem ' + PHOTO_MAX + ' fotos. Remova uma pra colocar outra.', { type: 'info' }); return 0; }
+  const lista = [...files].filter(f => /^image\//.test(f.type)).slice(0, livres);
+  if (files.length > livres) toast('Cabem mais ' + livres + ' foto(s) nessa peça: vou enviar as primeiras.', { type: 'info' });
+  for (const f of lista) {
+    prog && prog(`Enviando foto ${feitas + 1} de ${lista.length}…`);
+    try { const url = await uploadImage(f, 'product'); imgs = [...fotosDe(p), url].slice(0, PHOTO_MAX); await salvaMidia(p, imgs); feitas++; }
+    catch (e) { console.error(e); toast('Uma foto não foi: confira a internet e tente de novo.', { type: 'error' }); }
+  }
+  return feitas;
+}
+async function enviaVideo(p, f, prog) {
+  if (!/^video\//.test(f.type)) return toast('Escolha um arquivo de vídeo.', { type: 'error' });
+  try { const url = await uploadVideo(f, pc => prog && prog(`Enviando vídeo… ${pc}%`)); await salvaMidia(p, fotosDe(p), url); return true; }
+  catch (e) { console.error(e); toast(e.message === 'grande' ? 'Esse vídeo passa de ' + VIDEO_MAX_MB + ' MB. Corte pra uns 30 segundos (4K) ou grave em 1080p.' : 'Não consegui enviar o vídeo. Confira a internet e tente de novo.', { type: 'error' }); return false; }
+}
+function midiaRapida(id) {
+  const p = productsCache.find(x => x.id === id); if (!p) return;
+  openSheet({ title: 'Fotos e vídeo', onClose: () => renderProductList(), build(body) {
+    const escolher = (accept, multi, cap) => new Promise(r => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = multi; if (cap) i.capture = 'environment'; i.onchange = () => r(i.files ? [...i.files] : []); i.click(); });
+    let ocupado = false;
+    const pinta = (msg = '') => {
+      const imgs = fotosDe(p);
+      body.innerHTML = `<p class="mr-nome"><b>${esc(p.name || 'Peça')}</b><small>${imgs.length}/${PHOTO_MAX} fotos · ${p.video ? 'com vídeo' : 'sem vídeo'} · aparece no site na hora</small></p>
+        ${msg ? `<div class="mr-prog"><i></i>${esc(msg)}</div>` : ''}
+        <div class="mr-g">${imgs.map((u, k) => `<div class="mr-f${k ? '' : ' capa'}"><img src="${esc(u)}" alt="">${k ? `<button type="button" class="mr-b capa-b" data-capa="${k}" title="Usar como capa">★</button>` : '<span class="mr-capa">Capa</span>'}<button type="button" class="mr-b del" data-del="${k}" title="Remover">${icon('x', 14)}</button></div>`).join('')}
+          ${imgs.length < PHOTO_MAX ? `<button type="button" class="mr-add" data-add ${ocupado ? 'disabled' : ''}>${icon('plus', 22)}<span>Adicionar fotos</span><small>pode escolher várias</small></button>` : ''}</div>
+        ${imgs.length < PHOTO_MAX ? `<button type="button" class="btn btn-soft mr-cam" data-cam ${ocupado ? 'disabled' : ''}>${icon('camera', 18)}Tirar foto agora</button>` : ''}
+        <h4 class="mr-t">Vídeo</h4>${p.video ? `<video class="mr-v" src="${esc(p.video)}#t=0.1" controls playsinline preload="metadata"></video><div class="mr-vb"><button type="button" class="btn btn-soft" data-vid ${ocupado ? 'disabled' : ''}>Trocar vídeo</button><button type="button" class="btn btn-soft" data-vdel>Remover vídeo</button></div>`
+          : `<button type="button" class="mr-add mr-addv" data-vid ${ocupado ? 'disabled' : ''}>${icon('video', 22)}<span>Adicionar vídeo</span><small>até ${VIDEO_MAX_MB} MB · uns 30 s em 4K</small></button>`}
+        <p class="mr-dica">${matchMedia('(pointer:fine)').matches ? 'No computador, você também pode <b>arrastar</b> fotos e vídeos pra cá.' : 'Dica: fotos com a peça em fundo claro e boa luz vendem mais.'}</p>`;
+      body.querySelectorAll('[data-capa]').forEach(b => b.onclick = async () => { const l = fotosDe(p), k = +b.dataset.capa; const [x] = l.splice(k, 1); l.unshift(x); await salvaMidia(p, l); toast('Capa trocada', { type: 'success' }); pinta(); });
+      body.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!await confirmDialog({ title: 'Remover esta foto?', message: 'Ela sai do site na hora.', confirmText: 'Remover', danger: true })) return; const l = fotosDe(p); l.splice(+b.dataset.del, 1); await salvaMidia(p, l); pinta(); });
+      const add = async files => { if (!files.length || ocupado) return; ocupado = true; const n = await enviaFotos(p, files, m => pinta(m)); ocupado = false; pinta(); if (n) toast(n > 1 ? n + ' fotos colocadas. Já aparecem no site.' : 'Foto colocada. Já aparece no site.', { type: 'success' }); };
+      body.querySelector('[data-add]')?.addEventListener('click', async () => add(await escolher('image/*', true)));
+      body.querySelector('[data-cam]')?.addEventListener('click', async () => add(await escolher('image/*', false, true)));
+      body.querySelectorAll('[data-vid]').forEach(b => b.onclick = async () => { const [f] = await escolher('video/*', false); if (!f || ocupado) return; ocupado = true; const ok = await enviaVideo(p, f, m => pinta(m)); ocupado = false; pinta(); if (ok) toast('Vídeo colocado. Já aparece no site.', { type: 'success' }); });
+      body.querySelector('[data-vdel]')?.addEventListener('click', async () => { if (!await confirmDialog({ title: 'Remover o vídeo?', message: 'Ele sai do site na hora.', confirmText: 'Remover', danger: true })) return; await salvaMidia(p, fotosDe(p), ''); pinta(); });
+      body.ondragover = e => { e.preventDefault(); body.classList.add('mr-drop'); };
+      body.ondragleave = () => body.classList.remove('mr-drop');
+      body.ondrop = async e => { e.preventDefault(); body.classList.remove('mr-drop'); const fs = [...(e.dataTransfer?.files || [])], vs = fs.filter(f => /^video\//.test(f.type)), is = fs.filter(f => /^image\//.test(f.type));
+        if (is.length) await add(is); if (vs[0] && !ocupado) { ocupado = true; const ok = await enviaVideo(p, vs[0], m => pinta(m)); ocupado = false; pinta(); if (ok) toast('Vídeo colocado.', { type: 'success' }); } };
+    };
+    pinta();
+  } });
+}
+const fotoRapida = midiaRapida;
+// Arrastar fotos/vídeo direto em cima de uma peça da lista (computador)
+document.addEventListener('dragover', e => { const it = e.target.closest && e.target.closest('.pl-it'); if (it) { e.preventDefault(); it.classList.add('pl-drop'); } });
+document.addEventListener('dragleave', e => { const it = e.target.closest && e.target.closest('.pl-it'); if (it) it.classList.remove('pl-drop'); });
+document.addEventListener('drop', async e => { const it = e.target.closest && e.target.closest('.pl-it'); if (!it) return; e.preventDefault(); it.classList.remove('pl-drop');
+  const p = productsCache.find(x => x.id === it.dataset.id); if (!p) return; const fs = [...(e.dataTransfer?.files || [])];
+  const is = fs.filter(f => /^image\//.test(f.type)), v = fs.find(f => /^video\//.test(f.type));
+  if (is.length) { toast('Enviando ' + is.length + ' foto(s) de ' + p.name + '…', { type: 'info' }); const n = await enviaFotos(p, is); if (n) toast(n + ' foto(s) colocada(s).', { type: 'success' }); }
+  if (v) { toast('Enviando o vídeo de ' + p.name + '…', { type: 'info' }); if (await enviaVideo(p, v)) toast('Vídeo colocado.', { type: 'success' }); }
+  renderProductList(); });
 
 const ADMIN_PAGE_SIZE = 1000;   // a loja tem poucas centenas de peças: carrega todas pra busca achar qualquer uma
 let productCursor = null, productHasMore = false, productLoading = false;
