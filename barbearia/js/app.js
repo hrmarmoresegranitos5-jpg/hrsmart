@@ -1,10 +1,10 @@
-import { DB, CONFIGURADO } from './db.js?v=112';
+import { DB, CONFIGURADO } from './db.js?v=113';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS,
-} from './core.js?v=112';
-import { qrSvg } from './qr.js?v=112';
+} from './core.js?v=113';
+import { qrSvg } from './qr.js?v=113';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=112'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=113'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -3404,7 +3404,7 @@ const opT = o => typeof o === 'string' ? o : String(o?.t || '');
 const opD = o => typeof o === 'string' ? '' : String(o?.d || '');
 const textoOpcoes = (t, bt) => (t || '') + (bt?.length ? '\n\n' + bt.map((o, i) => `*${i + 1}* - ${opT(o)}${opD(o) ? ` (${opD(o)})` : ''}`).join('\n') + '\n\n_Responda com o número_' : '');
 // botões de verdade no WhatsApp: o programa do balcão precisa ser o novo (1.3+) e a opção ligada
-const botoesZap = () => !!window.desktop?.zap?.botoes && S.bar.assistente?.botoes !== false;
+const botoesZap = () => !!window.desktop?.zap?.botoes && S.bar.assistente?.botoes === true; // desligado por padrão: não é oficial da Meta
 // roda a mesma assistente do teste, com o estado guardado em cada conversa; opções viram números (1, 2, 3…)
 async function rodaAssistente(c, txt, real) {
   const salvo = { etapa: W.etapa, d: W.d, msgs: W.msgs, log: W.log, fila: W.fila, real: W.real, handoff: W.handoff, ia: W.ia };
@@ -3467,7 +3467,7 @@ async function avisosZap() {
 function zapCard() {
   if (zapGrava() && !ZAP.on) return '';
   const e = ZAP.on ? ZAP.st : null, b = S.bar.zap || {}, num = (e?.numero || b.numero) ? telBonito(e?.numero || b.numero) : '';
-  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Assistente ${esc(nomeZap())} responde, marca horário e coloca na fila</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes !== false ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (o cliente toca em vez de digitar o número)</span></label>` : ''}${ZAP.on ? blocoIA() : ''}`;
+  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Assistente ${esc(nomeZap())} responde, marca horário e coloca na fila</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}${ZAP.on ? blocoIA() : ''}`;
   let corpo;
   if (ZAP.on) {
     if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>Deixe este programa aberto pra assistente responder na hora</small></div>${assist}<button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div>`;
@@ -3942,26 +3942,29 @@ async function zIA(txt, hist, rasc0) {
   rasc0 = rasc0 || {};
   const chave = iaChave(); if (!chave) return null;
   rascDoResumo(rasc0, [...(hist || [])].reverse().find(m => m.de !== 'cli')?.t || '');
+  // ela pediu o nome (ou o sobrenome) e o cliente respondeu: o sistema guarda e já marca, sem perguntar de novo
+  const ehPergunta = /\?/.test(txt) || /^(qual|quais|quanto|quando|onde|como|tem|que|por ?que|pq|e o|e a|me ve|valor|preco)\b/.test(norm(txt).trim());
+  const pareceNome = !ehPergunta && !/\d/.test(txt) && txt.trim().split(/\s+/).length <= 4 && !ehConfirma(txt);
+  const capN = t => t.trim().replace(/^(é|e|sou o|sou a|meu nome é|meu nome e|me chamo|aqui é o|aqui e o|meu sobrenome é|meu apelido é|apelido)\s+/i, '').replace(/[.!]+$/, '').replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+  let jaMarca = false;
+  if (rasc0.pedeSobrenome && pareceNome) {
+    const extra = capN(txt); rasc0.nome = norm(extra).includes(norm(rasc0.nomeBase || '')) ? extra : `${rasc0.nomeBase} ${extra}`;
+    rasc0.pedeSobrenome = false; rasc0.sobrenomeOk = true; jaMarca = rascOk(rasc0);
+  } else if (rasc0.pedeNome && pareceNome) {
+    rasc0.nome = capN(txt); rasc0.pedeNome = false; jaMarca = rascOk(rasc0);
+  }
   const rasc = { ...(rasc0 || {}) };
   const sistema = await iaContexto(rasc);
   const conteudo = [...hist.filter(m => m.t).map(m => ({ role: m.de === 'cli' ? 'user' : 'model', parts: [{ text: m.t }] })), { role: 'user', parts: [{ text: txt }] }];
   // a conversa precisa começar com o cliente
   while (conteudo.length && conteudo[0].role !== 'user') conteudo.shift();
   let bruto;
-  try { bruto = await iaChama(chave, sistema, conteudo, IA_SCHEMA); }
+  if (jaMarca) bruto = JSON.stringify({ resposta: '', acao: 'agendar' });
+  else try { bruto = await iaChama(chave, sistema, conteudo, IA_SCHEMA); }
   catch (e) { // a IA não respondeu, mas o cliente só confirmou o resumo: o sistema marca sozinho
     if (rascOk(rasc0) && ehConfirma(txt) && !/^(nao|não)\b/.test(norm(txt).trim())) bruto = JSON.stringify({ resposta: '', acao: 'agendar' }); else throw e; }
   let j; try { j = JSON.parse(bruto); } catch { return null; }
   let resposta = String(j.resposta || '').trim();
-  if (rasc.pedeSobrenome && txt.trim().split(/\s+/).length <= 4 && !ehConfirma(txt)) {
-    const cap = t => t.trim().replace(/^(é|e|sou o|sou a|meu sobrenome é|meu apelido é|apelido)\s+/i, '').replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
-    const extra = cap(txt);
-    rasc.nome = norm(extra).includes(norm(rasc.nomeBase)) ? extra : `${rasc.nomeBase} ${extra}`;
-    rasc.pedeSobrenome = false; rasc.sobrenomeOk = true; W.ia = rasc;
-    const s0 = svDe(rasc.servicoId);
-    if (s0 && rasc.data && rasc.hora) return [{ t: `Obrigado, ${rasc.nome}! 🙌\n\n✂️ *${s0.nome}*${rasc.barbeiroId && barb(rasc.barbeiroId) ? ` com ${curto(barb(rasc.barbeiroId).nome)}` : ''}\n📅 ${rotDia(rasc.data)} às *${rasc.hora}*\n\nPosso confirmar?` }];
-    return [{ t: `Obrigado, ${prim(rasc.nome)}! 🙌 Pra qual dia e horário você quer?` }];
-  }
   // guarda o que já se sabe
   for (const k of ['servicoId', 'barbeiroId', 'data', 'hora', 'nome']) if (j[k] && !(k === 'nome' && rasc.sobrenomeOk)) {
     let v = String(j[k]).trim();
@@ -4025,8 +4028,8 @@ async function zIA(txt, hist, rasc0) {
     const nome = (rasc.nome || W.real?.cliNome || '').trim();
     const data = dataIA(rasc.data), hora = horaIA(rasc.hora);
     if (!s || !data || !hora) { const falta = [!s && 'o serviço', !data && 'o dia', !hora && 'o horário'].filter(Boolean); zLog(`Não marcou: faltou ${falta.join(', ')}.`, 'amb'); return [{ t: `Só pra eu marcar certinho: me confirma ${falta.join(' e ')}? 😊` }]; }
-    if (!nome) return [{ t: 'Pra finalizar, qual seu nome? 😊' }];
-    if (!rasc.sobrenomeOk && !W.real?.cliNome && nomeRepetido(nome)) { rasc.nomeBase = nome; rasc.pedeSobrenome = true; W.ia = rasc; return [{ t: `Já temos um ${prim(nome)} aqui com a gente 😄 Me fala seu sobrenome ou apelido, pra eu não confundir na agenda?` }]; }
+    if (!nome) { rasc.pedeNome = true; W.ia = rasc; return [{ t: 'Pra finalizar, qual seu nome? 😊' }]; }
+    if (!rasc.sobrenomeOk && !W.real?.cliNome && nomeRepetido(nome)) { rasc.nomeBase = nome; rasc.pedeSobrenome = true; W.ia = rasc; zLog('Pediu o sobrenome (já tem cliente com esse nome).', 'amb'); return [{ t: `Já temos um ${prim(nome)} aqui com a gente 😄 Me fala seu sobrenome ou apelido, pra eu não confundir na agenda?` }]; }
     // segurança: só grava se na mensagem anterior já estava tudo combinado (o cliente viu o resumo e confirmou)
     if (!rascOk(rasc0)) {
       return [{ t: `Confere, ${prim(nome)}? ✂️ *${s.nome}* · ${brl(s.preco)}${rasc.barbeiroId && barb(rasc.barbeiroId) ? ` com ${curto(barb(rasc.barbeiroId).nome)}` : ''}, ${rotDia(data).toLowerCase()} às *${hora}*. Posso confirmar?` }];
