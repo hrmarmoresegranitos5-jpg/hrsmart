@@ -36,3 +36,5 @@ footer{text-align:center;padding:30px 16px 90px;display:flex;flex-direction:colu
 .det-g{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#fff;aspect-ratio:1}.det-g img{flex:none;width:100%;height:100%;object-fit:cover;scroll-snap-align:center}.det-fig{width:100%;display:grid;place-items:center;background:radial-gradient(circle,#26262c,#141417)}.det-fig svg{height:70%}
 .det-p{display:flex;gap:6px;justify-content:center;margin-top:-22px;position:relative}.det-p i{width:7px;height:7px;border-radius:50%;background:rgba(0,0,0,.3)}.det-p i.on{background:var(--verde)}
 .det-i{padding:18px;display:flex;flex-direction:column;gap:6px}.det-i .cond{position:static;align-self:flex-start}.det-i h2{margin:4px 0 0;font-size:22px}
+footer .cred{max-width:640px;line-height:1.4;margin-top:2px}
+.fig-rs{display:contents}.fig-rs[hidden]{display:none}

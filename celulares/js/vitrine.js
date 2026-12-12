@@ -1,5 +1,5 @@
 // Vitrine online da loja: aparelhos disponíveis, parcelas, avaliação do usado e WhatsApp
-import { $, $$, esc, brl, brl0, num, nomeAp, COND, fig, figF, fotoDe, parcela, BASE_TROCA, DESC_TROCA, avaliar, carregar, aplicarCor, logoSvg, marcaDe } from './base.js?v=3';
+import { $, $$, esc, brl, brl0, num, nomeAp, COND, fig, figF, fotoDe, parcela, BASE_TROCA, DESC_TROCA, avaliar, carregar, CREDITOS_DEMO, aplicarCor, logoSvg, marcaDe } from './base.js?v=4';
 const D = carregar(), C = D.cfg;
 aplicarCor(C.cor); document.title = `${C.loja} · Aparelhos disponíveis`;
 const wa = t => `https://wa.me/${C.zap}?text=${encodeURIComponent(t)}`;
@@ -27,7 +27,7 @@ function pinta() {
       <div class="tr-ck">${DESC_TROCA.filter(d => d[0] !== 'bat2').map(([k, n]) => `<label><input type="checkbox" value="${k}"> ${n}</label>`).join('')}</div>
       <div class="tr-r" id="tR">Escolha o modelo pra ver a estimativa.</div></div></section>
   <section class="porque"><div><b>🛡️</b><h3>Garantia de verdade</h3><p>Todo aparelho sai testado e com termo de garantia.</p></div><div><b>💳</b><h3>Até ${C.maxParc}x</h3><p>Dá uma entrada no Pix e parcela o resto no cartão.</p></div><div><b>🔄</b><h3>Aceitamos seu usado</h3><p>Avaliamos na hora e abatemos do valor.</p></div><div><b>📦</b><h3>Todo o Brasil</h3><p>Enviamos com código de rastreio.</p></div></section>
-  <footer>${logoSvg(C.cor)}<b>${esc(C.loja)}</b><span>${esc(C.cidade)}${C.insta ? ` · <a href="https://instagram.com/${esc(C.insta)}" target="_blank" rel="noopener">@${esc(C.insta)}</a>` : ''}</span>${C.verso ? `<i>${esc(C.verso)}</i>` : ''}<small>Vitrine feita com HR Smart</small></footer>
+  <footer>${logoSvg(C.cor)}<b>${esc(C.loja)}</b><span>${esc(C.cidade)}${C.insta ? ` · <a href="https://instagram.com/${esc(C.insta)}" target="_blank" rel="noopener">@${esc(C.insta)}</a>` : ''}</span>${C.verso ? `<i>${esc(C.verso)}</i>` : ''}<small>Vitrine feita com HR Smart</small><small class="cred">${CREDITOS_DEMO}</small></footer>
   <a class="zap-f" target="_blank" rel="noopener" href="${wa('Olá! Vim pela vitrine e queria tirar uma dúvida.')}"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2.2 2.3 4.2 4.5 4.6l1.2-1.2 2 .9c-.3 1.3-1.4 2-2.7 1.8-3.4-.5-6-3.1-6.5-6.5-.2-1.3.5-2.4 1.8-2.7l.9 2z"/></svg></a>`;
   $$('[data-ver]').forEach(b => b.onclick = () => verAp(D.aps.find(a => a.id === b.dataset.ver)));
   $$('[data-m]').forEach(b => b.onclick = () => { fM = b.dataset.m; pinta(); $('#lista').scrollIntoView(); });

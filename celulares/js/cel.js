@@ -1,7 +1,7 @@
 // HR Smart · Sistema para loja de celulares (iPhone, Xiaomi, Realme) — demonstração
 // Estoque por IMEI, venda com entrada + 18x, troca com avaliação, acessórios, orçamento pro WhatsApp,
 // vitrine online, lista de espera, reservas, envios pra todo o Brasil, clientes, assistência e relatórios.
-import { $, $$, esc, brl, brl0, num, r2, fmtN, uid, ymd, hoje, addMes, addDia, dias, dataBr, dataCurta, zap, prim, LS, imeiOk, MARCA, aplicarCor, logoSvg, CORES_AP, MARCAS_AP, marcaDe, nomeAp, COND, fig, figF, reduzirFoto, chaveFoto, fotoDe, parcela, BASE_TROCA, DESC_TROCA, avaliar, CH, carregar, salvarD } from './base.js?v=3';
+import { $, $$, esc, brl, brl0, num, r2, fmtN, uid, ymd, hoje, addMes, addDia, dias, dataBr, dataCurta, zap, prim, LS, imeiOk, MARCA, aplicarCor, logoSvg, CORES_AP, MARCAS_AP, marcaDe, nomeAp, COND, fig, figF, reduzirFoto, chaveFoto, fotoDe, parcela, BASE_TROCA, DESC_TROCA, avaliar, CH, carregar, salvarD } from './base.js?v=4';
 import { qrSvg } from '../../mercadinho/js/qr.js?v=2';
 
 const D = carregar();

@@ -40,7 +40,7 @@ export function aplicarCor(cor = MARCA.cor) {
 export const logoSvg = (cor = MARCA.cor) => `<svg viewBox="0 0 48 48" class="logo-svg"><rect width="48" height="48" rx="12" fill="${cor}"/><rect x="15" y="8" width="18" height="32" rx="4" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M21 35.5h6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M19.5 16.5l4.5 6 4.5-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 // ---------- aparelhos: figura, nomes ----------
-export const CORES_AP = { 'Preto': '#1c1c1e', 'Branco': '#f2f2f2', 'Azul': '#3d6ea8', 'Azul-céu': '#a9c7e8', 'Titânio natural': '#b9b2a6', 'Titânio preto': '#3a3a3c', 'Titânio deserto': '#c8a98a', 'Laranja cósmico': '#e8742f', 'Rosa': '#f4c6d0', 'Verde': '#8fae9a', 'Verde-alpino': '#576d5e', 'Roxo': '#b7a6d8', 'Vermelho': '#c8102e', 'Dourado': '#e6cfa0', 'Grafite': '#4a4a4c', 'Prata': '#d9d9db', 'Lavanda': '#c9b8e6' };
+export const CORES_AP = { 'Preto': '#1c1c1e', 'Branco': '#f2f2f2', 'Azul': '#3d6ea8', 'Azul-céu': '#a9c7e8', 'Titânio natural': '#b9b2a6', 'Titânio preto': '#3a3a3c', 'Titânio deserto': '#c8a98a', 'Laranja cósmico': '#e8742f', 'Rosa': '#f4c6d0', 'Verde': '#8fae9a', 'Verde-alpino': '#576d5e', 'Roxo': '#b7a6d8', 'Vermelho': '#c8102e', 'Dourado': '#e6cfa0', 'Grafite': '#4a4a4c', 'Prata': '#d9d9db', 'Lavanda': '#c9b8e6', 'Amarelo': '#f2c230' };
 export const MARCAS_AP = ['Apple', 'Xiaomi', 'Realme', 'Samsung', 'Motorola'];
 export const marcaDe = m => /iphone/i.test(m) ? 'Apple' : /redmi|poco|xiaomi/i.test(m) ? 'Xiaomi' : /realme/i.test(m) ? 'Realme' : /galaxy|samsung/i.test(m) ? 'Samsung' : /moto/i.test(m) ? 'Motorola' : 'Outra';
 // ---------- fotos reais ----------
@@ -49,7 +49,7 @@ export const marcaDe = m => /iphone/i.test(m) ? 'Apple' : /redmi|poco|xiaomi/i.t
 let FM = {};
 export const chaveFoto = a => `${String(a.modelo || '').toLowerCase()}|${String(a.cor || '').toLowerCase()}`;
 export const fotoDe = a => (a.fotos && a.fotos[0]) || FM[chaveFoto(a)] || '';
-export const figF = (a, cls = '') => { const f = fotoDe(a); return f ? `<img class="foto-ap ${cls}" src="${f}" alt="" loading="lazy">` : fig(a); };
+export const figF = (a, cls = '') => { const f = fotoDe(a); return f ? `<img class="foto-ap ${cls}" src="${f}" alt="" loading="lazy" onerror="this.nextElementSibling.hidden=false;this.remove()"><span class="fig-rs" hidden>${fig(a)}</span>` : fig(a); };
 export function reduzirFoto(arq, max = 1000, q = .84) {
   return new Promise((ok, erro) => { const u = URL.createObjectURL(arq), im = new Image();
     im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
@@ -89,9 +89,39 @@ export function avaliar(modelo, gb, marcados) {
   return { base: k, valor: Math.max(0, Math.round(v / 10) * 10) };
 }
 
+// ---------- fotos reais da demonstração ----------
+// Fotos de aparelhos de verdade do Wikimedia Commons, com licença livre (créditos na vitrine).
+// No sistema do cliente, o dono tira as fotos dos próprios aparelhos.
+const WM = f => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=900`;
+export const FOTOS_DEMO = {
+  'iPhone 17 Pro Max|Laranja cósmico': ['IPhone 17 Pro Max (Cosmic Orange) - Backside.jpg', 'Cosmic Orange iPhone 17 Pro Max.jpg'],
+  'iPhone 17 Pro|Prata': ['IPhone 17 Pro (Silver) - Backside.jpg'],
+  'iPhone 17|Lavanda': ['IPhone 17 (Lavender) - Backside.jpg', 'Lavender iPhone 17 (cropped).jpg'],
+  'iPhone 16 Pro Max|Titânio deserto': ['IPhone 16 Pro Max Desert Titanium Rear.png'],
+  'iPhone 16|Azul': ['Back view of iPhone 16 Ultramarine.jpg', 'IPhone 16 Ultramarine Rear.png'],
+  'iPhone 16 Plus|Preto': ['Back view of iPhone 16 Plus Black.jpg'],
+  'iPhone 15 Pro Max|Titânio natural': ['Back view of iPhone 15 Pro Max Natural Titanium.jpg'],
+  'iPhone 15 Pro|Titânio natural': ['Back view of iPhone 15 Pro Natural titanium.jpg'],
+  'iPhone 15|Rosa': ['Apple iPhone 15 Pink - back view (November 1, 2024).jpg'],
+  'iPhone 14 Pro Max|Roxo': ['Back view of iPhone 14 Pro Max Deep Purple.jpg'],
+  'iPhone 14|Azul': ['Back view of iPhone 14 Blue.jpg'],
+  'iPhone 13 Pro|Verde-alpino': ['Back of the iPhone 13 Pro.jpg'],
+  'iPhone 13 Pro Max|Dourado': ['Back view of iPhone 13 Pro Max Gold.jpg'],
+  'iPhone 12|Preto': ['IPhone 12 Black 256g.jpg'],
+  'iPhone 11|Branco': ['Back view of iPhone 11 white.jpg'],
+  'Redmi Note 14 Pro+|Branco': ['Redmi Note 14 ProPlus.jpg'],
+  'Redmi Note 14|Preto': ['Redmi Note 14 - 2024-09-27 02.jpg'],
+  'Poco X7 Pro|Amarelo': ['Poco X7 Phone.png'],
+  'Redmi 14C|Preto': ['Redmi 14C back.jpg'],
+  'Realme 12|Prata': ['Realme 12 back.jpg'],
+  'Realme Note 60x|Preto': ['Realme note 60x.jpg'],
+};
+export const CREDITOS_DEMO = 'Fotos dos aparelhos: Wikimedia Commons — AzureSaturn, Ahmad Ali Karim, History012 (CC0); Padgriffin (CC BY 4.0); メイド理世, Hajoon0102, 茅野ふたば, Kcx36, Maksdroider (CC BY-SA 4.0); AbigailCav68 (WTFPL).';
+const fotosDemo = (m, c) => (FOTOS_DEMO[`${m}|${c}`] || []).map(WM);
+
 // ---------- dados ----------
-export const CH = 'cel_demo_v2';
-export function carregar() { let D = null; try { D = JSON.parse(LS.getItem(CH) || 'null'); } catch { } if (!D || !D.cfg || D.cfg.loja !== MARCA.nome) { D = semear(); salvarD(D); } D.fotosModelo = D.fotosModelo || {}; FM = D.fotosModelo; return D; }
+export const CH = 'cel_demo_v3';
+export function carregar() { let D = null; try { D = JSON.parse(LS.getItem(CH) || 'null'); } catch { } if (!D || !D.cfg || D.cfg.loja !== MARCA.nome) { D = semear(); salvarD(D); } D.fotosModelo = D.fotosModelo || {}; if (D.demoFotos !== 1) { for (const k of Object.keys(FOTOS_DEMO)) { const [m, c] = k.split('|'); D.fotosModelo[chaveFoto({ modelo: m, cor: c })] = fotosDemo(m, c)[0]; } D.demoFotos = 1; salvarD(D); } FM = D.fotosModelo; return D; }
 export function salvarD(D) { try { LS.setItem(CH, JSON.stringify(D)); return true; } catch { return false; } }
 
 function semear() {
@@ -102,20 +132,20 @@ function semear() {
     // modelo, gb, cor, cond, bateria, custo, preço, dias em estoque, fornecedor
     ['iPhone 17 Pro Max', 256, 'Laranja cósmico', 'novo', 100, 9150, 10499, 3, 'Distribuidora SP'], ['iPhone 17 Pro', 256, 'Prata', 'novo', 100, 8150, 9399, 6, 'Distribuidora SP'],
     ['iPhone 17', 256, 'Lavanda', 'novo', 100, 5900, 6799, 4, 'Distribuidora SP'], ['iPhone 16 Pro Max', 256, 'Titânio deserto', 'seminovo', 96, 6300, 7299, 9, 'Compra de cliente'],
-    ['iPhone 16', 128, 'Azul', 'novo', 100, 4550, 5299, 12, 'Distribuidora SP'], ['iPhone 16', 128, 'Branco', 'vitrine', 100, 4300, 4999, 18, 'Distribuidora SP'],
-    ['iPhone 15 Pro Max', 256, 'Titânio natural', 'seminovo', 91, 4700, 5599, 7, 'Compra de cliente'], ['iPhone 15 Pro', 128, 'Titânio preto', 'seminovo', 89, 3950, 4699, 15, 'Troca'],
+    ['iPhone 16', 128, 'Azul', 'novo', 100, 4550, 5299, 12, 'Distribuidora SP'], ['iPhone 16 Plus', 128, 'Preto', 'vitrine', 100, 4900, 5699, 18, 'Distribuidora SP'],
+    ['iPhone 15 Pro Max', 256, 'Titânio natural', 'seminovo', 91, 4700, 5599, 7, 'Compra de cliente'], ['iPhone 15 Pro', 128, 'Titânio natural', 'seminovo', 89, 3950, 4699, 15, 'Troca'],
     ['iPhone 15', 128, 'Rosa', 'seminovo', 93, 3300, 3999, 5, 'Compra de cliente'], ['iPhone 14 Pro Max', 256, 'Roxo', 'seminovo', 87, 3800, 4599, 21, 'Troca'],
-    ['iPhone 14', 128, 'Azul', 'seminovo', 90, 2450, 2999, 11, 'Troca'], ['iPhone 13', 128, 'Verde', 'seminovo', 86, 2000, 2499, 8, 'Compra de cliente'],
-    ['iPhone 13 Pro Max', 256, 'Grafite', 'seminovo', 85, 2950, 3599, 44, 'Troca'], ['iPhone 12', 128, 'Preto', 'seminovo', 84, 1400, 1799, 52, 'Troca'],
-    ['iPhone 11', 64, 'Branco', 'seminovo', 83, 1050, 1399, 26, 'Troca'], ['Redmi Note 14 Pro', 256, 'Roxo', 'novo', 100, 1500, 1999, 10, 'Xiaomi atacado'],
-    ['Redmi Note 14', 256, 'Preto', 'novo', 100, 1080, 1449, 6, 'Xiaomi atacado'], ['Poco X7 Pro', 512, 'Preto', 'novo', 100, 1850, 2399, 14, 'Xiaomi atacado'],
-    ['Redmi 14C', 256, 'Azul', 'novo', 100, 690, 949, 9, 'Xiaomi atacado'], ['Realme C61', 256, 'Verde', 'novo', 100, 680, 899, 2, 'Realme distribuidor'],
-    ['Realme C61', 128, 'Dourado', 'novo', 100, 590, 799, 2, 'Realme distribuidor'], ['Realme Note 60', 128, 'Preto', 'novo', 100, 560, 749, 17, 'Realme distribuidor'],
+    ['iPhone 14', 128, 'Azul', 'seminovo', 90, 2450, 2999, 11, 'Troca'], ['iPhone 13 Pro', 128, 'Verde-alpino', 'seminovo', 86, 2350, 2899, 8, 'Compra de cliente'],
+    ['iPhone 13 Pro Max', 256, 'Dourado', 'seminovo', 85, 2950, 3599, 44, 'Troca'], ['iPhone 12', 128, 'Preto', 'seminovo', 84, 1400, 1799, 52, 'Troca'],
+    ['iPhone 11', 64, 'Branco', 'seminovo', 83, 1050, 1399, 26, 'Troca'], ['Redmi Note 14 Pro+', 512, 'Branco', 'novo', 100, 1900, 2499, 10, 'Xiaomi atacado'],
+    ['Redmi Note 14', 256, 'Preto', 'novo', 100, 1080, 1449, 6, 'Xiaomi atacado'], ['Poco X7 Pro', 512, 'Amarelo', 'novo', 100, 1850, 2399, 14, 'Xiaomi atacado'],
+    ['Redmi 14C', 256, 'Preto', 'novo', 100, 690, 949, 9, 'Xiaomi atacado'], ['Realme 12', 256, 'Prata', 'novo', 100, 990, 1299, 2, 'Realme distribuidor'],
+    ['Realme Note 60x', 128, 'Preto', 'novo', 100, 520, 699, 17, 'Realme distribuidor'],
   ];
   let ib = 352000000000000;
   const novoImei = () => comLuhn(String(ib += 7919 * 13).slice(0, 14));
   const ok = { tela: true, face: true, cam: true, som: true, mic: true, carga: true, wifi: true, botoes: true };
-  const aps = A.map(([modelo, gb, cor, cond, bat, custo, preco, d, forn]) => ({ id: uid(), marca: marcaDe(modelo), modelo, gb, cor, cond, bat, custo, preco, imei: novoImei(), fornecedor: forn, entrada: ymd(di(d)), status: 'estoque', vitrine: true, teste: cond === 'novo' ? null : { ...ok }, acess: cond === 'novo' ? 'Caixa lacrada' : pick(['Caixa e cabo', 'Só o aparelho', 'Caixa, cabo e película']), garantiaApple: /iphone/i.test(modelo) && cond !== 'seminovo' ? addMes(ymd(di(d)), 12) : (/iphone 1[67]/i.test(modelo) ? addMes(ymd(di(d + 120)), 12) : null) }));
+  const aps = A.map(([modelo, gb, cor, cond, bat, custo, preco, d, forn]) => ({ id: uid(), marca: marcaDe(modelo), modelo, gb, cor, cond, bat, custo, preco, imei: novoImei(), fornecedor: forn, entrada: ymd(di(d)), status: 'estoque', vitrine: true, fotos: fotosDemo(modelo, cor), teste: cond === 'novo' ? null : { ...ok }, acess: cond === 'novo' ? 'Caixa lacrada' : pick(['Caixa e cabo', 'Só o aparelho', 'Caixa, cabo e película']), garantiaApple: /iphone/i.test(modelo) && cond !== 'seminovo' ? addMes(ymd(di(d)), 12) : (/iphone 1[67]/i.test(modelo) ? addMes(ymd(di(d + 120)), 12) : null) }));
   aps[7].status = 'reservado'; aps[7].reserva = { cliente: 'Thaylanne Silva', tel: '74999120034', sinal: 300, ate: addDia(hoje(), 2) };
 
   const AC = [['Capinha MagSafe colorida', 'Capinhas', 18, 89.9, 85], ['Capinha silicone aveludada', 'Capinhas', 9, 59.9, 120], ['Película 3D vidro', 'Películas', 4.5, 39.9, 210], ['Película privacidade', 'Películas', 8, 59.9, 60],
@@ -129,8 +159,8 @@ function semear() {
 
   // vendas dos últimos 30 dias
   const VEND = [['iPhone 16 Pro Max', 256, 'Titânio preto', 'novo', 8400, 9599], ['iPhone 15', 128, 'Preto', 'seminovo', 3200, 3899], ['iPhone 13', 128, 'Rosa', 'seminovo', 1950, 2499], ['iPhone 14', 128, 'Roxo', 'seminovo', 2400, 2999],
-    ['Realme C61', 256, 'Verde', 'novo', 680, 899], ['Redmi Note 14', 256, 'Azul', 'novo', 1080, 1449], ['iPhone 16', 128, 'Rosa', 'novo', 4550, 5299], ['iPhone 12', 128, 'Branco', 'seminovo', 1400, 1799], ['iPhone 15 Pro Max', 256, 'Titânio natural', 'seminovo', 4700, 5599],
-    ['Poco X7 Pro', 512, 'Preto', 'novo', 1850, 2399], ['iPhone 11', 64, 'Preto', 'seminovo', 1050, 1399], ['iPhone 17', 256, 'Azul-céu', 'novo', 5900, 6799], ['Realme Note 60', 128, 'Preto', 'novo', 560, 749], ['iPhone 14 Pro', 256, 'Roxo', 'seminovo', 3500, 4299]];
+    ['Realme 12', 256, 'Prata', 'novo', 990, 1299], ['Redmi Note 14', 256, 'Azul', 'novo', 1080, 1449], ['iPhone 16', 128, 'Rosa', 'novo', 4550, 5299], ['iPhone 12', 128, 'Branco', 'seminovo', 1400, 1799], ['iPhone 15 Pro Max', 256, 'Titânio natural', 'seminovo', 4700, 5599],
+    ['Poco X7 Pro', 512, 'Preto', 'novo', 1850, 2399], ['iPhone 11', 64, 'Preto', 'seminovo', 1050, 1399], ['iPhone 17', 256, 'Azul-céu', 'novo', 5900, 6799], ['Realme Note 60x', 128, 'Preto', 'novo', 520, 699], ['iPhone 14 Pro', 256, 'Roxo', 'seminovo', 3500, 4299]];
   const TROCAS = [['iPhone 11', 64, 760], ['iPhone 12', 128, 1150], ['iPhone 13', 128, 1650], ['iPhone XR', 64, 480], ['Redmi Note 13', 128, 520]];
   const vendas = []; let nv = 1001;
   for (let d = 29; d >= 0; d--) {
@@ -161,8 +191,8 @@ function semear() {
   const espera = [
     { id: uid(), cliente: 'Wesley Araújo', tel: '74998123344', modelo: 'iPhone 15 Pro Max', gb: 256, cor: '', ate: 5500, troca: 'iPhone 12 128 GB', em: ymd(di(6)), status: 'aguardando' },
     { id: uid(), cliente: 'Daiane Oliveira', tel: '74999001122', modelo: 'iPhone 16 Pro', gb: 256, cor: 'Qualquer', ate: 7000, troca: '', em: ymd(di(3)), status: 'aguardando' },
-    { id: uid(), cliente: 'Marcos Paulo', tel: '74988776611', modelo: 'iPhone 13', gb: 128, cor: 'Qualquer', ate: 2600, troca: 'Redmi Note 13', em: ymd(di(9)), status: 'aguardando' },
-    { id: uid(), cliente: 'Rafaela Nunes', tel: '74997665544', modelo: 'Realme C61', gb: 256, cor: 'Verde', ate: 950, troca: '', em: ymd(di(1)), status: 'aguardando' },
+    { id: uid(), cliente: 'Marcos Paulo', tel: '74988776611', modelo: 'iPhone 13 Pro', gb: 128, cor: 'Qualquer', ate: 2950, troca: 'Redmi Note 13', em: ymd(di(9)), status: 'aguardando' },
+    { id: uid(), cliente: 'Rafaela Nunes', tel: '74997665544', modelo: 'Realme 12', gb: 256, cor: 'Prata', ate: 1350, troca: '', em: ymd(di(1)), status: 'aguardando' },
   ];
   const os = [
     { id: uid(), n: 301, cliente: 'José Antônio', tel: '74998885544', aparelho: 'iPhone 11', imei: '', defeito: 'Tela quebrada, touch funcionando', servico: 'Troca de tela', peca: 180, valor: 450, senha: '', status: 'conserto', em: di(1).toISOString(), prev: hoje(), checklist: ['Liga', 'Carrega'] },
