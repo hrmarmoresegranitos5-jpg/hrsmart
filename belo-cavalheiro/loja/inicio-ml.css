@@ -75,3 +75,20 @@ html body .lhero .lh-hat{top:auto!important;bottom:10px!important;transform:none
 /* Fotos dos cards inteiras (sem cortar cabeça e pernas): caixa em pé, no formato das fotos */
 html body article.product .photo{height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:4/5!important;background:#f4f0e8}
 html body article.product .photo img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important}
+/* Mascote maior e se exibindo com o look: ginga, tira a cartola, gravata balança, brilhos */
+html body .lhero{min-height:212px!important}
+html body .lhero .lh-hat{width:96px!important;height:auto!important;right:5%!important;bottom:4px!important;top:auto!important;transform:none!important;animation:none!important;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+html body .lhero .lh-hat::before{content:"";position:absolute;left:50%;bottom:-10px;width:220%;height:120%;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 75%,rgba(232,196,120,.30),transparent 62%);pointer-events:none;z-index:-1;animation:bcLuz 3.2s ease-in-out infinite}
+html body .lhero .lh-hat .bc-mascote{display:block;width:100%!important;height:auto!important;overflow:visible;transform-origin:50% 100%;animation:bcGinga 3.2s ease-in-out infinite!important}
+html body .lhero .lh-hat .bcA-hat{transform-box:fill-box;transform-origin:20% 100%;animation:bcCartola 3.2s ease-in-out infinite!important}
+html body .lhero .lh-hat .bcA-bow{transform-box:fill-box;transform-origin:50% 50%;animation:bcGravata 1.6s ease-in-out infinite!important}
+html body .lhero .lh-hat .bcA-sp{transform-box:fill-box;transform-origin:50% 50%;animation:bcBrilho 1.6s ease-in-out infinite!important}
+html body .lhero .lh-hat .bcA-sp.s2{animation-delay:.5s!important}html body .lhero .lh-hat .bcA-sp.s3{animation-delay:1s!important}
+@keyframes bcGinga{0%,100%{transform:rotate(0) translateY(0)}15%{transform:rotate(-4deg) translateY(-2px)}30%{transform:rotate(3deg) translateY(0)}45%{transform:rotate(0) translateY(-6px) scale(1.03)}55%{transform:rotate(0) translateY(0) scale(1)}75%{transform:rotate(-2deg)}}
+@keyframes bcCartola{0%,40%,70%,100%{transform:none}48%,60%{transform:translate(-20px,-80px) rotate(-22deg)}}
+@keyframes bcGravata{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(8deg) scale(1.08)}}
+@keyframes bcBrilho{0%,100%{transform:scale(.4);opacity:.2}50%{transform:scale(1.25);opacity:1}}
+@keyframes bcLuz{0%,100%{opacity:.6}50%{opacity:1}}
+@media(max-width:899px){html body .lhero{min-height:170px!important}html body .lhero .lh-hat{width:78px!important;right:12px!important}}
+@media(max-width:640px){html body .lhero .lh-hat{height:auto!important}}
+@media(prefers-reduced-motion:reduce){html body .lhero .lh-hat *,html body .lhero .lh-hat::before{animation:none!important}}
