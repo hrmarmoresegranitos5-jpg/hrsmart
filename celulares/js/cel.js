@@ -1,11 +1,17 @@
 // HR Smart · Sistema para loja de celulares (iPhone, Xiaomi, Realme) — demonstração
 // Estoque por IMEI, venda com entrada + 18x, troca com avaliação, acessórios, orçamento pro WhatsApp,
 // vitrine online, lista de espera, reservas, envios pra todo o Brasil, clientes, assistência e relatórios.
-import { $, $$, esc, brl, brl0, num, r2, fmtN, uid, ymd, hoje, addMes, addDia, dias, dataBr, dataCurta, zap, prim, LS, imeiOk, MARCA, aplicarCor, logoSvg, CORES_AP, MARCAS_AP, marcaDe, nomeAp, COND, fig, parcela, BASE_TROCA, DESC_TROCA, avaliar, CH, carregar, salvarD } from './base.js?v=2';
+import { $, $$, esc, brl, brl0, num, r2, fmtN, uid, ymd, hoje, addMes, addDia, dias, dataBr, dataCurta, zap, prim, LS, imeiOk, MARCA, aplicarCor, logoSvg, CORES_AP, MARCAS_AP, marcaDe, nomeAp, COND, fig, figF, reduzirFoto, chaveFoto, fotoDe, parcela, BASE_TROCA, DESC_TROCA, avaliar, CH, carregar, salvarD } from './base.js?v=3';
 import { qrSvg } from '../../mercadinho/js/qr.js?v=2';
 
 const D = carregar();
 const salvar = () => salvarD(D);
+function fotoRapida(a) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+  inp.onchange = async () => { a.fotos = a.fotos || []; for (const f of [...inp.files].slice(0, 4 - a.fotos.length)) { try { a.fotos.push(await reduzirFoto(f)); } catch (e) { toast(e.message, 'erro'); } }
+    if (!salvar()) toast('A memória da demonstração encheu de fotos. No sistema de verdade as fotos ficam na nuvem.', 'aviso'); else toast('Foto colocada. Já aparece na vitrine!'); PG[pag](); };
+  inp.click();
+}
 aplicarCor(D.cfg.cor); document.title = D.cfg.loja + ' · Sistema';
 
 const ICON = {
@@ -19,7 +25,7 @@ const ICON = {
   busca: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>', zap: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2.2 2.3 4.2 4.5 4.6l1.2-1.2 2 .9c-.3 1.3-1.4 2-2.7 1.8-3.4-.5-6-3.1-6.5-6.5-.2-1.3.5-2.4 1.8-2.7l.9 2z"/>',
   copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', loja: '<path d="M3 9l2-5h14l2 5M3 9v11h18V9M3 9h18M9 20v-6h6v6"/>',
   alerta: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.2v.1"/>', estrela: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', caixa: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
-  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>', tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', camera: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.6"/>', video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>', tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',
 };
 const ic = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[n] || ''}</svg>`;
 const toast = (m, t = 'ok') => { const d = document.createElement('div'); d.className = 'toast ' + t; d.textContent = m; $('#toasts').append(d); setTimeout(() => { d.classList.add('sai'); setTimeout(() => d.remove(), 300); }, 2800); };
@@ -119,7 +125,7 @@ PG.inicio = () => {
   ligarVendas();
 };
 const linhaVenda = v => { const ap = v.itens.find(i => i.tipo === 'ap'); const cr = v.pagamentos.find(p => p.forma === 'credito');
-  return `<div class="lv" data-vv="${v.id}"><span class="ap-img">${fig(ap || { modelo: '', cor: 'Preto' })}</span><span><b>${esc(ap ? ap.desc : v.itens[0]?.desc)}</b><small>${esc(v.cliente.nome)} · ${dataBr(v.em)}${v.troca ? ' · troca' : ''}${cr ? ` · ${cr.parcelas}x` : ''}${v.entrega?.tipo === 'envio' ? ' · envio' : ''}</small></span><b class="num">${brl(v.total)}</b></div>`; };
+  return `<div class="lv" data-vv="${v.id}"><span class="ap-img">${figF(ap || { modelo: '', cor: 'Preto' })}</span><span><b>${esc(ap ? ap.desc : v.itens[0]?.desc)}</b><small>${esc(v.cliente.nome)} · ${dataBr(v.em)}${v.troca ? ' · troca' : ''}${cr ? ` · ${cr.parcelas}x` : ''}${v.entrega?.tipo === 'envio' ? ' · envio' : ''}</small></span><b class="num">${brl(v.total)}</b></div>`; };
 const ligarVendas = () => $$('[data-vv]').forEach(r => r.onclick = () => verVenda(D.vendas.find(v => v.id === r.dataset.vv)));
 function promocao(lista) {
   const txt = `🔥 *PROMOÇÃO ${D.cfg.loja.toUpperCase()}* 🔥\n\n${lista.slice(0, 6).map(a => `📱 ${nomeAp(a)} ${a.cor}${a.cond === 'seminovo' ? ` · bateria ${a.bat}%` : ''}\n   de ~${brl0(a.preco)}~ por *${brl0(Math.floor(a.preco * .95 / 10) * 10 - 1)}* ou ${D.cfg.maxParc}x`).join('\n\n')}\n\n✅ 100% original · garantia\n💳 até ${D.cfg.maxParc}x no cartão · aceitamos seu usado na troca\n📍 ${D.cfg.cidade} · enviamos pra todo o Brasil\n👉 wa.me/${D.cfg.zap}`;
@@ -151,6 +157,7 @@ function abaAps() {
     $$('[data-e]').forEach(b => b.onclick = () => formAp(D.aps.find(a => a.id === b.dataset.e)));
     $$('[data-r]').forEach(b => b.onclick = () => reservar(D.aps.find(a => a.id === b.dataset.r)));
     $$('[data-o]').forEach(b => b.onclick = () => { orc.apId = b.dataset.o; ir('orcamento'); });
+    $$('[data-fo]').forEach(b => b.onclick = () => fotoRapida(D.aps.find(a => a.id === b.dataset.fo)));
   };
   $$('[data-mc]').forEach(b => b.onclick = () => { fMarca = b.dataset.mc; abaAps(); });
   $$('[data-cd]').forEach(b => b.onclick = () => { fCond = fCond === b.dataset.cd ? '' : b.dataset.cd; abaAps(); });
@@ -163,7 +170,7 @@ function abaAps() {
 const filtraAps = base => { const t = fBusca.toLowerCase().trim(); return base.filter(a => (!fMarca || a.marca === fMarca) && (!fCond || a.cond === fCond) && (!t || `${a.modelo} ${a.gb} ${a.cor} ${a.imei}`.toLowerCase().includes(t))).sort((a, b) => b.preco - a.preco); };
 function cardAp(a) {
   const d = dias(a.entrada), [cn, cc] = COND[a.cond] || COND.seminovo;
-  return `<div class="ap ${a.status}"><div class="ap-top"><span class="ap-img">${fig(a)}</span><div style="min-width:0"><b>${esc(nomeAp(a))}</b><small>${esc(a.cor)} · ${esc(a.marca)}</small>
+  return `<div class="ap ${a.status}"><div class="ap-top"><span class="ap-img ${a.status !== 'vendido' ? 'clic' : ''}" ${a.status !== 'vendido' ? `data-fo="${a.id}" title="Colocar foto"` : ''}>${figF(a)}${a.status !== 'vendido' && !(a.fotos || []).length ? `<i class="add-foto">${ic('camera')}</i>` : ''}</span><div style="min-width:0"><b>${esc(nomeAp(a))}</b><small>${esc(a.cor)} · ${esc(a.marca)}</small>
       <div class="ap-tags"><span class="tag ${cc}">${cn}</span>${a.cond !== 'novo' ? `<span class="tag ${a.bat < 85 ? 'amb' : ''}">🔋 ${a.bat}%</span>` : ''}${a.status === 'reservado' ? '<span class="tag azul">Reservado</span>' : ''}${a.status === 'estoque' && d >= 30 ? `<span class="tag verm">${d} dias parado</span>` : ''}${a.daTroca ? '<span class="tag">Veio na troca</span>' : ''}</div></div></div>
     <div class="imei">IMEI ${esc(a.imei || '—')}${a.status === 'reservado' ? ` · reservado p/ ${esc(prim(a.reserva.cliente))} até ${dataCurta(a.reserva.ate)}` : ` · entrou ${dataCurta(a.entrada)}`}</div>
     <div class="ap-p"><div><small>À vista</small><div class="v num">${brl(a.preco)}</div></div><div class="par">${D.cfg.maxParc}x de <b>${brl(preco18(a.preco))}</b><br>custo ${brl(a.custo)} · lucro <b class="bom">${brl(a.preco - a.custo)}</b></div></div>
@@ -174,7 +181,9 @@ function formAp(a, pre = {}) {
   const ed = a || { cond: 'seminovo', gb: 128, cor: 'Preto', bat: 100, vitrine: true, ...pre }, t = ed.teste || {};
   const modelos = [...new Set([...Object.keys(BASE_TROCA), ...D.aps.map(x => x.modelo), 'iPhone 17', 'iPhone 17 Pro', 'iPhone 17 Pro Max', 'iPhone 16 Plus', 'Redmi Note 14 Pro', 'Poco X7 Pro', 'Redmi 14C'])].sort();
   const m = modal({ titulo: a ? 'Editar aparelho' : 'Cadastrar aparelho', larg: true,
-    corpo: `<div class="grade">${campo('modelo', 'Modelo', ed.modelo || '', { ph: 'Ex.: iPhone 15 Pro Max', lista: modelos })}${campo('gb', 'Armazenamento', ed.gb, { opc: [64, 128, 256, 512, 1024].map(g => [g, g >= 1024 ? '1 TB' : g + ' GB']) })}
+    corpo: `<div class="campo full"><label>Fotos do aparelho <small class="suave">até 4 · a primeira é a capa da vitrine</small></label><div class="fotos-ed" id="fEd"></div>
+      <label class="ck" style="margin-top:8px"><input type="checkbox" id="f_fm"><span>Usar a capa em todos os aparelhos iguais (mesmo modelo e cor) que estão sem foto</span></label></div>
+      <div class="grade">${campo('modelo', 'Modelo', ed.modelo || '', { ph: 'Ex.: iPhone 15 Pro Max', lista: modelos })}${campo('gb', 'Armazenamento', ed.gb, { opc: [64, 128, 256, 512, 1024].map(g => [g, g >= 1024 ? '1 TB' : g + ' GB']) })}
       ${campo('cor', 'Cor', ed.cor, { opc: Object.keys(CORES_AP).map(c => [c, c]) })}${campo('cond', 'Condição', ed.cond, { opc: Object.entries(COND).map(([k, [n]]) => [k, n]) })}
       ${campo('imei', 'IMEI (disque *#06#)', ed.imei || '', { im: 'numeric', ph: '15 números', ajuda: ' ' })}${campo('bat', 'Saúde da bateria (%)', ed.bat ?? 100, { im: 'numeric' })}
       ${campo('custo', 'Quanto pagou (R$)', ed.custo ? fmtN(ed.custo) : '', { im: 'decimal' })}${campo('preco', 'Preço à vista (R$)', ed.preco ? fmtN(ed.preco) : '', { im: 'decimal', ajuda: ' ' })}
@@ -189,16 +198,26 @@ function formAp(a, pre = {}) {
     $('#aj_imei', m.el).innerHTML = !im ? ' ' : im.length < 15 ? `${im.length}/15 números` : imeiOk(im) ? (D.aps.some(x => x.imei === im && x.id !== a?.id) ? '<b class="ruim">Esse IMEI já está no sistema</b>' : '<b class="bom">✓ IMEI válido</b>') : '<b class="ruim">IMEI com número errado — confira</b>';
   };
   ['custo', 'preco', 'imei'].forEach(k => $('#f_' + k, m.el).addEventListener('input', atual)); atual();
+  const fotos = [...(ed.fotos || [])];
+  const pintaF = () => {
+    $('#fEd', m.el).innerHTML = fotos.map((f, i) => `<div class="fe"><img src="${f}" alt="">${i ? `<button class="fe-capa" data-fc="${i}" title="Virar capa">★</button>` : '<span class="fe-tag">Capa</span>'}<button class="fe-x" data-fx="${i}">✕</button></div>`).join('')
+      + (fotos.length < 4 ? `<label class="fe add">${ic('camera')}<span>Tirar foto</span><input type="file" accept="image/*" capture="environment" hidden data-fa></label><label class="fe add">${ic('mais')}<span>Da galeria</span><input type="file" accept="image/*" multiple hidden data-fa></label>` : '');
+    $$('[data-fx]', m.el).forEach(b => b.onclick = () => { fotos.splice(+b.dataset.fx, 1); pintaF(); });
+    $$('[data-fc]', m.el).forEach(b => b.onclick = () => { fotos.unshift(...fotos.splice(+b.dataset.fc, 1)); pintaF(); });
+    $$('[data-fa]', m.el).forEach(inp => inp.onchange = async () => { for (const f of [...inp.files].slice(0, 4 - fotos.length)) { try { fotos.push(await reduzirFoto(f)); } catch (e) { toast(e.message, 'erro'); } } pintaF(); });
+  };
+  pintaF();
   $('[data-c]', m.el).onclick = () => m.fechar();
   $('[data-del]', m.el)?.addEventListener('click', () => { if (!confirm('Tirar este aparelho do estoque?')) return; D.aps.splice(D.aps.indexOf(a), 1); salvar(); m.fechar(); toast('Removido'); PG[pag](); });
   $('[data-ok]', m.el).onclick = () => {
     const teste = {}; $$('[data-t]', m.el).forEach(c => { teste[c.dataset.t] = c.checked; });
     const modelo = val(m.el, 'modelo');
-    const d = { modelo, marca: marcaDe(modelo), gb: +val(m.el, 'gb'), cor: val(m.el, 'cor'), cond: val(m.el, 'cond'), bat: Math.min(100, +val(m.el, 'bat') || 100), imei: val(m.el, 'imei').replace(/\D/g, ''), custo: r2(num(val(m.el, 'custo'))), preco: r2(num(val(m.el, 'preco'))), fornecedor: val(m.el, 'forn'), acess: val(m.el, 'acess'), garantiaApple: val(m.el, 'gapple') || null, obs: val(m.el, 'obs'), vitrine: $('#f_vit', m.el).checked, teste: val(m.el, 'cond') === 'novo' ? null : teste };
+    const d = { modelo, marca: marcaDe(modelo), gb: +val(m.el, 'gb'), cor: val(m.el, 'cor'), cond: val(m.el, 'cond'), bat: Math.min(100, +val(m.el, 'bat') || 100), imei: val(m.el, 'imei').replace(/\D/g, ''), custo: r2(num(val(m.el, 'custo'))), preco: r2(num(val(m.el, 'preco'))), fornecedor: val(m.el, 'forn'), acess: val(m.el, 'acess'), garantiaApple: val(m.el, 'gapple') || null, obs: val(m.el, 'obs'), vitrine: $('#f_vit', m.el).checked, fotos: fotos.slice(), teste: val(m.el, 'cond') === 'novo' ? null : teste };
     if (!d.modelo || !(d.preco > 0)) return toast('Coloque o modelo e o preço', 'erro');
     if (d.imei && D.aps.some(x => x.imei === d.imei && x.id !== a?.id)) return toast('Esse IMEI já está cadastrado', 'erro');
     let novo = null; if (a) Object.assign(a, d); else { novo = { id: uid(), status: 'estoque', entrada: hoje(), ...d }; D.aps.push(novo); }
-    salvar(); m.fechar(); toast('Aparelho salvo'); PG[pag]();
+    if ($('#f_fm', m.el).checked && fotos[0]) D.fotosModelo[chaveFoto(d)] = fotos[0];
+    if (!salvar()) toast('A memória da demonstração encheu de fotos. No sistema de verdade as fotos ficam na nuvem.', 'aviso'); m.fechar(); toast('Aparelho salvo'); PG[pag]();
     if (novo) { const quem = D.espera.filter(e => e.status === 'aguardando' && combina(e, novo)); if (quem.length) avisarEspera(novo, quem); }
   };
 }
@@ -207,7 +226,7 @@ function avisarEspera(ap, quem) {
 }
 function reservar(a) {
   if (a.status === 'reservado') {
-    const r = a.reserva, m = modal({ titulo: 'Reserva', corpo: `<div class="vd-sel"><span class="ap-img">${fig(a)}</span><div><b>${esc(nomeAp(a))}</b><br><small class="suave">${esc(a.cor)} · ${brl(a.preco)}</small></div></div><div class="vd-l" style="margin-top:12px"><span>Cliente</span><b>${esc(r.cliente)}</b></div><div class="vd-l"><span>Sinal pago</span><b class="num">${brl(r.sinal)}</b></div><div class="vd-l"><span>Reservado até</span><b>${dataBr(r.ate)}</b></div>`,
+    const r = a.reserva, m = modal({ titulo: 'Reserva', corpo: `<div class="vd-sel"><span class="ap-img">${figF(a)}</span><div><b>${esc(nomeAp(a))}</b><br><small class="suave">${esc(a.cor)} · ${brl(a.preco)}</small></div></div><div class="vd-l" style="margin-top:12px"><span>Cliente</span><b>${esc(r.cliente)}</b></div><div class="vd-l"><span>Sinal pago</span><b class="num">${brl(r.sinal)}</b></div><div class="vd-l"><span>Reservado até</span><b>${dataBr(r.ate)}</b></div>`,
       rodape: `<button class="bt perigo" data-l>Liberar</button><a class="bt" target="_blank" rel="noopener" href="${waLink(r.tel, `Oi, ${prim(r.cliente)}! Seu ${nomeAp(a)} está separado aqui na ${D.cfg.loja} até ${dataBr(r.ate)} 😊 Quando vem buscar?`)}">${ic('zap')} Lembrar</a><button class="bt pri" data-v>Fechar a venda</button>` });
     $('[data-l]', m.el).onclick = () => { a.status = 'estoque'; delete a.reserva; salvar(); m.fechar(); toast('Aparelho liberado'); PG[pag](); };
     $('[data-v]', m.el).onclick = () => { m.fechar(); venda = novaVenda(); venda.apId = a.id; venda.cli = { nome: r.cliente, tel: r.tel }; venda.pg = r.sinal ? [{ forma: 'pix', valor: r.sinal, sinal: true }] : []; ir('vender'); };
@@ -258,7 +277,7 @@ PG.vender = () => {
   const { ap } = totaisVenda();
   const kit = D.acess.filter(a => /MagSafe|Película 3D|Carregador 20W|Lente/.test(a.nome));
   $('#main').innerHTML = `<div class="vd-g"><div class="pilha">
-    <div class="card"><h3><i class="n">1</i> Aparelho</h3>${ap ? `<div class="vd-sel"><span class="ap-img">${fig(ap)}</span><div style="flex:1;min-width:0"><b>${esc(nomeAp(ap))}</b><br><small class="suave">${esc(ap.cor)} · ${COND[ap.cond][0]}${ap.cond !== 'novo' ? ' · bateria ' + ap.bat + '%' : ''}<br>IMEI ${esc(ap.imei)}</small></div><b class="num">${brl(ap.preco)}</b><button class="bt-ic" id="vTira">${ic('x')}</button></div>`
+    <div class="card"><h3><i class="n">1</i> Aparelho</h3>${ap ? `<div class="vd-sel"><span class="ap-img">${figF(ap)}</span><div style="flex:1;min-width:0"><b>${esc(nomeAp(ap))}</b><br><small class="suave">${esc(ap.cor)} · ${COND[ap.cond][0]}${ap.cond !== 'novo' ? ' · bateria ' + ap.bat + '%' : ''}<br>IMEI ${esc(ap.imei)}</small></div><b class="num">${brl(ap.preco)}</b><button class="bt-ic" id="vTira">${ic('x')}</button></div>`
       : `<div class="busca">${ic('busca')}<input id="vBusca" class="inp" placeholder="Bipe o IMEI ou digite o modelo"></div><div class="vd-lista" id="vLista"></div>`}</div>
     <div class="card"><h3><i class="n">2</i> Capinha, película e acessórios</h3><div class="kit">${kit.map(a => `<button class="kit-i ${venda.ac[a.id] ? 'sel' : ''}" data-k="${a.id}"><b>${esc(a.nome)}</b><small class="num">${brl(a.preco)}</small></button>`).join('')}<button class="kit-i" id="vMaisAc"><b>+ Outros</b><small>${D.acess.length} itens</small></button></div>
       ${Object.keys(venda.ac).some(k => venda.ac[k] && !kit.find(a => a.id === k)) ? `<div class="suave" style="margin-top:8px;font-size:13px">Também: ${Object.entries(venda.ac).filter(([k, q]) => q && !kit.find(a => a.id === k)).map(([k, q]) => `${q}× ${esc(D.acess.find(a => a.id === k)?.nome)}`).join(', ')}</div>` : ''}</div>
@@ -278,7 +297,7 @@ PG.vender = () => {
 function ligarVender() {
   const lista = () => { const t = ($('#vBusca')?.value || '').toLowerCase().replace(/\s+/g, ' ').trim(), d = t.replace(/\D/g, '');
     const l = D.aps.filter(a => a.status === 'estoque' && (!t || `${a.modelo} ${a.gb} ${a.cor}`.toLowerCase().includes(t) || (d.length >= 4 && a.imei.includes(d)))).sort((a, b) => b.preco - a.preco).slice(0, 8);
-    $('#vLista').innerHTML = l.map(a => `<button class="vd-it" data-ap="${a.id}"><span class="ap-img">${fig(a)}</span><span><b>${esc(nomeAp(a))}</b><small>${esc(a.cor)} · ${COND[a.cond][0]}${a.cond !== 'novo' ? ' · 🔋' + a.bat + '%' : ''}</small></span><b class="num">${brl(a.preco)}</b></button>`).join('') || '<p class="suave">Nada encontrado.</p>';
+    $('#vLista').innerHTML = l.map(a => `<button class="vd-it" data-ap="${a.id}"><span class="ap-img">${figF(a)}</span><span><b>${esc(nomeAp(a))}</b><small>${esc(a.cor)} · ${COND[a.cond][0]}${a.cond !== 'novo' ? ' · 🔋' + a.bat + '%' : ''}</small></span><b class="num">${brl(a.preco)}</b></button>`).join('') || '<p class="suave">Nada encontrado.</p>';
     $$('[data-ap]').forEach(b => b.onclick = () => { guardaCli(); venda.apId = b.dataset.ap; PG.vender(); });
     if (d.length === 15 && l.length === 1) { guardaCli(); venda.apId = l[0].id; PG.vender(); }
   };
@@ -397,7 +416,7 @@ function termo(v) {
 }
 function verVenda(v) {
   const ap = v.itens.find(i => i.tipo === 'ap');
-  const m = modal({ titulo: `Venda nº ${v.n}`, larg: true, corpo: `<div class="vd-sel">${ap ? `<span class="ap-img">${fig(ap)}</span>` : ''}<div style="flex:1"><b>${esc(ap ? ap.desc : v.itens[0].desc)}</b><br><small class="suave">${ap ? 'IMEI ' + esc(ap.imei) + ' · ' : ''}${dataBr(v.em)} · ${esc(v.vendedor)}</small></div></div>
+  const m = modal({ titulo: `Venda nº ${v.n}`, larg: true, corpo: `<div class="vd-sel">${ap ? `<span class="ap-img">${figF(ap)}</span>` : ''}<div style="flex:1"><b>${esc(ap ? ap.desc : v.itens[0].desc)}</b><br><small class="suave">${ap ? 'IMEI ' + esc(ap.imei) + ' · ' : ''}${dataBr(v.em)} · ${esc(v.vendedor)}</small></div></div>
     <div style="margin-top:12px">${v.itens.map(i => `<div class="vd-l"><span>${i.qtd > 1 ? i.qtd + '× ' : ''}${esc(i.desc)}</span><b class="num">${brl(i.preco * (i.qtd || 1))}</b></div>`).join('')}${v.troca ? `<div class="vd-l"><span>Troca: ${esc(v.troca.modelo)} ${v.troca.gb} GB</span><b class="num bom">− ${brl(v.troca.valor)}</b></div>` : ''}${v.desconto ? `<div class="vd-l"><span>Desconto</span><b class="num bom">− ${brl(v.desconto)}</b></div>` : ''}
     <div class="vd-l sub"><span>Total</span><b class="num">${brl(v.total)}</b></div>${v.pagamentos.map(p => `<div class="vd-l"><span class="suave">${NOME_F[p.forma]}${p.parcelas > 1 ? ' ' + p.parcelas + 'x' : ''}</span><span class="num">${brl(p.cobrado || p.valor)}</span></div>`).join('')}
     <div class="vd-l"><span>A loja recebeu</span><b class="num">${brl(v.recebe)}</b></div><div class="vd-l"><span>Lucro</span><b class="num bom">${brl(v.lucro)}</b></div><div class="vd-l"><span>Cliente</span><b>${esc(v.cliente.nome)} · ${esc(v.cliente.cidade || '')}</b></div>${ap ? `<div class="vd-l"><span>Garantia até</span><b>${dataBr(addMes(v.em, v.garantia))}</b></div>` : ''}</div>`,
@@ -418,7 +437,7 @@ PG.orcamento = () => {
     <div><div class="card vd-res" id="oRes"></div></div></div>`;
   const lista = () => { const t = $('#oB').value.toLowerCase().trim();
     const l = est.filter(a => !t || `${a.modelo} ${a.gb}`.toLowerCase().includes(t)).sort((a, b) => b.preco - a.preco);
-    $('#oL').innerHTML = l.map(a => `<button class="oc ${a.id === orc.apId ? 'sel' : ''}" data-oa="${a.id}"><span class="ap-img">${fig(a)}</span><span><b>${esc(nomeAp(a))}</b><small>${esc(a.cor)} · ${COND[a.cond][0]}</small><b class="num">${brl0(a.preco)}</b></span></button>`).join('') || `<p class="suave">Não tem no estoque. <button class="bt" id="oEsp">Colocar na lista de espera</button></p>`;
+    $('#oL').innerHTML = l.map(a => `<button class="oc ${a.id === orc.apId ? 'sel' : ''}" data-oa="${a.id}"><span class="ap-img">${figF(a)}</span><span><b>${esc(nomeAp(a))}</b><small>${esc(a.cor)} · ${COND[a.cond][0]}</small><b class="num">${brl0(a.preco)}</b></span></button>`).join('') || `<p class="suave">Não tem no estoque. <button class="bt" id="oEsp">Colocar na lista de espera</button></p>`;
     $$('[data-oa]').forEach(b => b.onclick = () => { orc.apId = b.dataset.oa; lista(); res(); });
     $('#oEsp')?.addEventListener('click', () => formEspera({ modelo: $('#oB').value, tel: orc.tel }));
   };
@@ -428,7 +447,7 @@ PG.orcamento = () => {
     const liq = Math.max(0, ap.preco - (orc.troca?.valor || 0)), resto = Math.max(0, liq - orc.ent);
     const ps = [1, 2, 3, 6, 10, 12, 18].filter(n => n <= D.cfg.maxParc).map(n => [n, parcela(D, resto, n)]);
     const txt = `📱 *${nomeAp(ap)}* · ${ap.cor}\n${ap.cond === 'novo' ? '✅ Novo lacrado' : `✅ ${COND[ap.cond][0]} · bateria ${ap.bat}%`} · 100% original\n\n💰 À vista no Pix: *${brl(liq)}*${orc.troca ? ` (já com seu ${orc.troca.modelo} na troca: −${brl(orc.troca.valor)})` : ''}\n${orc.ent ? `💵 Entrada: ${brl(orc.ent)}\n💳 Restante no cartão:\n` : '💳 No cartão:\n'}${ps.filter(([n]) => n > 1).map(([n, x]) => `   ${n}x de ${brl(x.cada)}`).join('\n')}\n\n🛡️ Garantia ${ap.cond === 'seminovo' ? D.cfg.garantiaSemi + ' meses' : 'de fábrica'} · 📦 enviamos pra todo o Brasil\n📍 ${D.cfg.loja} · ${D.cfg.cidade}`;
-    $('#oRes').innerHTML = `<h3>Proposta pronta</h3><div class="vd-sel"><span class="ap-img">${fig(ap)}</span><div style="flex:1"><b>${esc(nomeAp(ap))}</b><br><small class="suave">${esc(ap.cor)} · ${COND[ap.cond][0]}${ap.cond !== 'novo' ? ' · 🔋' + ap.bat + '%' : ''}</small></div></div>
+    $('#oRes').innerHTML = `<h3>Proposta pronta</h3><div class="vd-sel"><span class="ap-img">${figF(ap)}</span><div style="flex:1"><b>${esc(nomeAp(ap))}</b><br><small class="suave">${esc(ap.cor)} · ${COND[ap.cond][0]}${ap.cond !== 'novo' ? ' · 🔋' + ap.bat + '%' : ''}</small></div></div>
       <div class="tab-parc"><div class="pix"><span>${orc.ent ? 'Restante no Pix' : 'À vista no Pix'}</span><b class="num">${brl(resto)}</b><small>${orc.troca ? 'já com a troca' : 'melhor preço'}</small></div>${ps.map(([n, x]) => `<div><span>${n === 1 ? (orc.ent ? 'Restante 1x' : 'Crédito 1x') : n + 'x'}</span><b class="num">${brl(x.cada)}</b><small>${n > 1 && x.repassa ? 'total ' + brl(x.tot) : 'sem juros'}</small></div>`).join('')}</div>
       <textarea class="inp" id="oTxt" rows="9">${esc(txt)}</textarea>
       <div class="barra-ferr" style="margin:0"><button class="bt" id="oCop">${ic('copiar')} Copiar</button><a class="bt pri" id="oZap" target="_blank" rel="noopener" href="${orc.tel ? waLink(orc.tel, txt) : 'https://wa.me/?text=' + encodeURIComponent(txt)}">${ic('zap')} Abrir no WhatsApp</a><button class="bt" id="oVen">Fechar venda</button></div>`;
@@ -451,7 +470,7 @@ PG.espera = () => {
     <div class="card" style="margin-top:12px"><h3>Esperando modelo <b class="suave">${ag.length}</b></h3><div class="lista-v">${ag.map(e => { const tem = D.aps.filter(a => combina(e, a));
       return `<div class="lv ${tem.length ? 'tem' : ''}"><span><b>${esc(e.cliente)}</b> quer <b>${esc(e.modelo)}${e.gb ? ' ' + e.gb + ' GB' : ''}</b>${e.cor && !/qualquer/i.test(e.cor) ? ' ' + esc(e.cor) : ''}<small>desde ${dataCurta(e.em)}${e.ate ? ' · paga até ' + brl0(e.ate) : ''}${e.troca ? ' · troca: ' + esc(e.troca) : ''}</small></span>
         ${tem.length ? `<span class="tag verde">Tem no estoque!</span><a class="bt pri" target="_blank" rel="noopener" href="${waLink(e.tel, `Oi, ${prim(e.cliente)}! Aqui é da ${D.cfg.loja} 😊 Chegou o ${nomeAp(tem[0])} ${tem[0].cor} que você estava esperando! À vista ${brl(tem[0].preco)} ou ${D.cfg.maxParc}x de ${brl(preco18(tem[0].preco))}. Separo pra você?`)}">${ic('zap')} Avisar</a>` : `<span class="tag">Aguardando</span>`}<button class="bt-ic" data-ex="${e.id}" title="Já resolvido">${ic('ok')}</button></div>`; }).join('') || '<p class="suave">Ninguém esperando.</p>'}</div></div>
-    <div class="card" style="margin-top:16px"><h3>Aparelhos reservados <b class="suave">${res.length}</b></h3><div class="lista-v">${res.map(a => `<div class="lv"><span class="ap-img">${fig(a)}</span><span><b>${esc(nomeAp(a))} ${esc(a.cor)}</b><small>${esc(a.reserva.cliente)} · sinal ${brl(a.reserva.sinal)} · até ${dataBr(a.reserva.ate)}${a.reserva.ate < hoje() ? ' · <b class="ruim">venceu</b>' : ''}</small></span><button class="bt" data-rv="${a.id}">Abrir</button></div>`).join('') || '<p class="suave">Nenhuma reserva. Reserve pelo estoque (ícone do relógio).</p>'}</div></div>`;
+    <div class="card" style="margin-top:16px"><h3>Aparelhos reservados <b class="suave">${res.length}</b></h3><div class="lista-v">${res.map(a => `<div class="lv"><span class="ap-img">${figF(a)}</span><span><b>${esc(nomeAp(a))} ${esc(a.cor)}</b><small>${esc(a.reserva.cliente)} · sinal ${brl(a.reserva.sinal)} · até ${dataBr(a.reserva.ate)}${a.reserva.ate < hoje() ? ' · <b class="ruim">venceu</b>' : ''}</small></span><button class="bt" data-rv="${a.id}">Abrir</button></div>`).join('') || '<p class="suave">Nenhuma reserva. Reserve pelo estoque (ícone do relógio).</p>'}</div></div>`;
   $('#eNovo').onclick = () => formEspera();
   $$('[data-ex]').forEach(b => b.onclick = () => { D.espera.find(e => e.id === b.dataset.ex).status = 'atendido'; salvar(); repinta(); });
   $$('[data-rv]').forEach(b => b.onclick = () => reservar(D.aps.find(a => a.id === b.dataset.rv)));

@@ -43,6 +43,19 @@ export const logoSvg = (cor = MARCA.cor) => `<svg viewBox="0 0 48 48" class="log
 export const CORES_AP = { 'Preto': '#1c1c1e', 'Branco': '#f2f2f2', 'Azul': '#3d6ea8', 'Azul-céu': '#a9c7e8', 'Titânio natural': '#b9b2a6', 'Titânio preto': '#3a3a3c', 'Titânio deserto': '#c8a98a', 'Laranja cósmico': '#e8742f', 'Rosa': '#f4c6d0', 'Verde': '#8fae9a', 'Verde-alpino': '#576d5e', 'Roxo': '#b7a6d8', 'Vermelho': '#c8102e', 'Dourado': '#e6cfa0', 'Grafite': '#4a4a4c', 'Prata': '#d9d9db', 'Lavanda': '#c9b8e6' };
 export const MARCAS_AP = ['Apple', 'Xiaomi', 'Realme', 'Samsung', 'Motorola'];
 export const marcaDe = m => /iphone/i.test(m) ? 'Apple' : /redmi|poco|xiaomi/i.test(m) ? 'Xiaomi' : /realme/i.test(m) ? 'Realme' : /galaxy|samsung/i.test(m) ? 'Samsung' : /moto/i.test(m) ? 'Motorola' : 'Outra';
+// ---------- fotos reais ----------
+// Cada aparelho pode ter até 4 fotos (a 1ª é a capa). Também dá pra salvar uma foto por modelo + cor,
+// que aparece em todos os aparelhos iguais que ainda não têm foto própria.
+let FM = {};
+export const chaveFoto = a => `${String(a.modelo || '').toLowerCase()}|${String(a.cor || '').toLowerCase()}`;
+export const fotoDe = a => (a.fotos && a.fotos[0]) || FM[chaveFoto(a)] || '';
+export const figF = (a, cls = '') => { const f = fotoDe(a); return f ? `<img class="foto-ap ${cls}" src="${f}" alt="" loading="lazy">` : fig(a); };
+export function reduzirFoto(arq, max = 1000, q = .84) {
+  return new Promise((ok, erro) => { const u = URL.createObjectURL(arq), im = new Image();
+    im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', q)); };
+    im.onerror = () => { URL.revokeObjectURL(u); erro(new Error('Não deu pra abrir a foto')); }; im.src = u; });
+}
 export const nomeAp = a => `${a.modelo} ${a.gb >= 1024 ? '1 TB' : a.gb + ' GB'}`;
 export const COND = { novo: ['Novo lacrado', 'verde'], seminovo: ['Seminovo', 'amb'], vitrine: ['Vitrine', 'azul'] };
 export const fig = ap => {
@@ -52,8 +65,7 @@ export const fig = ap => {
     : x ? `<rect x="11" y="7" width="16" height="22" rx="5" fill="#000" opacity=".22"/>${lente(19, 13)}${lente(19, 22)}<circle cx="24.5" cy="27" r="1.2" fill="#ddd"/>`
     : rm ? `<circle cx="24" cy="17" r="11" fill="#000" opacity=".22"/>${lente(19.5, 13)}${lente(28.5, 13)}${lente(24, 21)}` : `${lente(17, 12)}${lente(17, 20)}${lente(17, 28)}`;
   return `<svg viewBox="0 0 58 80"><defs><linearGradient id="g${c.slice(1)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-    <rect x="6" y="2" width="46" height="76" rx="10" fill="${c}" stroke="#00000040"/><rect x="6" y="2" width="46" height="76" rx="10" fill="url(#g${c.slice(1)})"/>${cam}
-    ${iph ? `<path d="M29 48c-1.6 0-2.4-1-3.6-1s-2.2 1-3.6 1c-1.8 0-4-3.2-4-6.4 0-2.8 1.8-4.4 3.6-4.4 1.3 0 2.2.9 3.4.9s1.9-.9 3.4-.9c1.2 0 2.5.7 3.2 1.8-2.6 1.4-2.2 5.2.4 6.1-.6 1.6-1.8 3.9-2.8 3.9z" fill="#00000030" transform="translate(4 4)"/>` : ''}</svg>`;
+    <rect x="6" y="2" width="46" height="76" rx="10" fill="${c}" stroke="#00000040"/><rect x="6" y="2" width="46" height="76" rx="10" fill="url(#g${c.slice(1)})"/>${cam}</svg>`;
 };
 
 // ---------- taxas da maquininha e parcelamento ----------
@@ -79,8 +91,8 @@ export function avaliar(modelo, gb, marcados) {
 
 // ---------- dados ----------
 export const CH = 'cel_demo_v2';
-export function carregar() { let D = null; try { D = JSON.parse(LS.getItem(CH) || 'null'); } catch { } if (!D || !D.cfg || D.cfg.loja !== MARCA.nome) { D = semear(); salvarD(D); } return D; }
-export function salvarD(D) { try { LS.setItem(CH, JSON.stringify(D)); } catch { } }
+export function carregar() { let D = null; try { D = JSON.parse(LS.getItem(CH) || 'null'); } catch { } if (!D || !D.cfg || D.cfg.loja !== MARCA.nome) { D = semear(); salvarD(D); } D.fotosModelo = D.fotosModelo || {}; FM = D.fotosModelo; return D; }
+export function salvarD(D) { try { LS.setItem(CH, JSON.stringify(D)); return true; } catch { return false; } }
 
 function semear() {
   const agora = new Date(), di = n => { const x = new Date(agora); x.setDate(x.getDate() - n); return x; };
