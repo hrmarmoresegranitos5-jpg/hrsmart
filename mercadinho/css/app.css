@@ -337,3 +337,7 @@ kbd{font-family:inherit;font-size:11px;line-height:1;background:var(--sup2);bord
 @media(max-width:899px){.mini{width:34px;height:34px}.mini.gr{width:48px;height:48px}}
 @media (max-width:600px){.status.demo{font-size:0;gap:0;padding:7px}.status.demo i{width:9px;height:9px}}
 .bom{color:#5fd696}
+.adm-bt{margin-bottom:12px;gap:8px;border-color:var(--verde);color:var(--verde-tx);background:var(--verde-cl)}
+.adm-bt.sair{border-color:var(--borda);color:var(--tinta);background:transparent}
+.adm-on{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--verde-tx)}
+.adm-on svg{width:14px;height:14px}

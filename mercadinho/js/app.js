@@ -124,7 +124,13 @@ function aplicarMarca() {
   if (LS.getItem('mc_marca') !== txt) LS.setItem('mc_marca', txt);
   if (window.desktop?.marca && S._marcaDesk !== txt) { S._marcaDesk = txt; try { window.desktop.marca(marca); } catch { } }
 }
-const ehDono = () => S.op?.papel === 'dono';
+// Modo administrador (padrão HR): no computador do mercado o sistema sempre abre na tela do caixa.
+// O dono entra como administrador com a senha; ao fechar o sistema ou 10 min parado, volta pro caixa.
+// No celular o dono já entra como administrador.
+const ehCelular = () => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch { return false; } };
+const balcao = () => S.op?.papel === 'dono' && !ehCelular();
+const travado = () => balcao() && sessionStorage.getItem('mc_admin') !== '1';
+const ehDono = () => S.op?.papel === 'dono' && !travado();
 const chave = n => `mc_${n}_${S.loja?.id}`;
 
 /* =====================================================================
@@ -585,21 +591,45 @@ const PAGINAS = [
   { id: 'fiado', nome: 'Fiado', titulo: 'Fiado — caderneta' },
   { id: 'caixa', nome: 'Caixa', titulo: 'Abertura e fechamento de caixa' },
   // fora do menu: no computador do mercado fica só o do dia a dia; finanças ficam no app do dono (celular)
-  { id: 'relatorios', nome: 'Relatórios', titulo: 'Relatórios', dono: true, oculto: true },
+  { id: 'relatorios', nome: 'Relatórios', titulo: 'Relatórios', dono: true },
   { id: 'ajustes', nome: 'Ajustes', titulo: 'Ajustes da loja', dono: true, oculto: true },
 ];
+async function entrarAdmin() {
+  if (!S.loja.pinDono) {
+    toast('Crie a senha do administrador deste computador', 'aviso');
+    sessionStorage.setItem('mc_admin', '1');
+    if (!await trocarSenhaDono()) { sessionStorage.removeItem('mc_admin'); return; }
+  } else {
+    const r = await formulario({ titulo: 'Modo administrador', ok: 'Entrar', campos: [
+      { tipo: 'html', id: 'h', html: `<p class="suave" style="margin:0 0 12px">Relatórios, preços, cadastro de produtos e ajustes da loja.${DEMO ? ' <b>Senha do teste: 1234</b>' : ''}</p>` },
+      { id: 'pin', label: 'Senha do administrador', tipo: 'pin', obrig: true, auto: true, grande: true }] });
+    if (!r) return;
+    if (await hashPin(r.pin) !== S.loja.pinDono) { bip(false); return toast('Senha incorreta', 'erro'); }
+    sessionStorage.setItem('mc_admin', '1');
+  }
+  usoAdm = Date.now(); montarShell(); toast('Modo administrador · volta pro caixa ao fechar ou 10 min parado');
+}
+function sairAdmin(auto) {
+  sessionStorage.removeItem('mc_admin'); fecharTudo(); montarShell();
+  toast(auto ? 'Ficou 10 minutos parado: voltou pro caixa' : 'Voltou para a tela do caixa');
+}
+let usoAdm = Date.now();
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { usoAdm = Date.now(); }, true));
+setInterval(() => { if (S._montado && balcao() && !travado() && Date.now() - usoAdm > 10 * 60e3) sairAdmin(true); }, 30e3);
 function montarShell() {
   const pags = PAGINAS.filter(p => !p.oculto && (!p.dono || ehDono()));
   const links = pags.map(p => `<a data-pag="${p.id}">${ic(p.id)}<span>${p.nome}</span>${p.tecla ? `<kbd>${p.tecla}</kbd>` : ''}</a>`).join('');
   $('#app').innerHTML = `<div class="shell">
     <aside class="lateral"><div class="marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>Mercadinho · HR Smart</small></div></div>
       <nav class="nav">${links}</nav>
-      <div class="rodape"><div class="loja-nome">${esc(S.op.nome)}</div><div class="op-papel">${ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button></div></aside>
+      <div class="rodape">${balcao() ? (travado() ? `<button class="bt bloco adm-bt" data-adm="entrar">${ic('cadeado')} Modo administrador</button>` : `<div class="adm-on">${ic('cadeado')} Administrador</div><button class="bt bloco adm-bt sair" data-adm="sair">Voltar para o caixa</button>`) : ''}<div class="loja-nome">${esc(travado() ? 'Caixa' : S.op.nome)}</div><div class="op-papel">${travado() ? 'Computador do mercado' : ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button></div></aside>
     <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span><button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
       <div id="avisos"></div><main class="conteudo" id="main"></main></div>
     <nav class="navbaixo">${links.replace(/<kbd>.*?<\/kbd>/g, '')}</nav></div>`;
   $$('[data-pag]').forEach(a => a.onclick = () => ir(a.dataset.pag));
   $$('[data-sairconta]').forEach(b => b.onclick = sairConta);
+  $$('[data-adm]').forEach(b => b.onclick = () => b.dataset.adm === 'entrar' ? entrarAdmin() : sairAdmin());
+  if (travado()) $$('[data-sairconta]').forEach(b => { b.style.display = 'none'; });   // trocar de conta só no modo administrador
   $('#btAjuda').onclick = () => { LS.removeItem(chaveAjuda()); pintarAvisos(); };
   $('#btTela').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { toast('Aperte F11 para tela cheia', 'aviso'); } };
   aplicarMarca(); atualizarStatus(); ir(S.pagina);
@@ -615,7 +645,7 @@ function atualizarStatus() {
 const PG = {};
 function ir(p) {
   const def = PAGINAS.find(x => x.id === p);
-  if (!def || (def.dono && !ehDono()) || p === 'relatorios') p = 'vender';   // relatórios agora ficam no app do dono
+  if (!def || (def.dono && !ehDono())) p = 'vender';
   S.pagina = p;
   $$('[data-pag]').forEach(a => a.classList.toggle('ativo', a.dataset.pag === p));
   $('#titulo').textContent = PAGINAS.find(x => x.id === p).titulo;
@@ -1748,8 +1778,8 @@ async function trocarSenhaDono() {
     { id: 'pin', label: 'Senha (4 a 6 números)', tipo: 'pin', obrig: true, max: 6, auto: true },
     { id: 'pin2', label: 'Repita a senha', tipo: 'pin', obrig: true, max: 6 }],
     validar: v => !/^\d{4,6}$/.test(v.pin) ? 'Use de 4 a 6 números' : v.pin !== v.pin2 ? 'As senhas não são iguais' : null });
-  if (!r) return;
-  try { await API.salvarLoja({ pinDono: await hashPin(r.pin) }); toast('Senha do dono salva'); PG.ajustes(); } catch (e) { toast('Erro: ' + (e.message || e), 'erro'); }
+  if (!r) return false;
+  try { const h = await hashPin(r.pin); await API.salvarLoja({ pinDono: h }); S.loja.pinDono = h; toast('Senha do dono salva'); if (S.pagina === 'ajustes') PG.ajustes(); return true; } catch (e) { toast('Erro: ' + (e.message || e), 'erro'); return false; }
 }
 
 async function importarProdutos(arq) {
@@ -1868,6 +1898,7 @@ async function semearDemo() {
    INÍCIO
    ===================================================================== */
 async function boot() {
+  try { sessionStorage.removeItem('mc_admin'); } catch { }   // toda vez que o sistema abre, começa na tela do caixa
   try { await DB.init(); } catch (e) { console.error(e); return telaErro('Não foi possível iniciar o sistema. Confira a internet e tente de novo.'); }
   DB.onAuth(async u => {
     if (!u) return telaLogin();
