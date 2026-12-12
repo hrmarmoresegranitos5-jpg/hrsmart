@@ -583,17 +583,18 @@ const PAGINAS = [
   { id: 'produtos', nome: 'Produtos', titulo: 'Produtos e estoque' },
   { id: 'fiado', nome: 'Fiado', titulo: 'Fiado — caderneta' },
   { id: 'caixa', nome: 'Caixa', titulo: 'Abertura e fechamento de caixa' },
-  { id: 'relatorios', nome: 'Relatórios', titulo: 'Relatórios', dono: true },
-  { id: 'ajustes', nome: 'Ajustes', titulo: 'Ajustes', dono: true },
+  // fora do menu: no computador do mercado fica só o do dia a dia; finanças ficam no app do dono (celular)
+  { id: 'relatorios', nome: 'Relatórios', titulo: 'Relatórios', dono: true, oculto: true },
+  { id: 'ajustes', nome: 'Ajustes', titulo: 'Ajustes da loja', dono: true, oculto: true },
 ];
 function montarShell() {
-  const pags = PAGINAS.filter(p => !p.dono || ehDono());
+  const pags = PAGINAS.filter(p => !p.oculto && (!p.dono || ehDono()));
   const links = pags.map(p => `<a data-pag="${p.id}">${ic(p.id)}<span>${p.nome}</span>${p.tecla ? `<kbd>${p.tecla}</kbd>` : ''}</a>`).join('');
   $('#app').innerHTML = `<div class="shell">
     <aside class="lateral"><div class="marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>Mercadinho · HR Smart</small></div></div>
       <nav class="nav">${links}</nav>
       <div class="rodape"><div class="loja-nome">${esc(S.op.nome)}</div><div class="op-papel">${ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button></div></aside>
-    <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span><button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button><button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
+    <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span><button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
       <div id="avisos"></div><main class="conteudo" id="main"></main></div>
     <nav class="navbaixo">${links.replace(/<kbd>.*?<\/kbd>/g, '')}</nav></div>`;
   $$('[data-pag]').forEach(a => a.onclick = () => ir(a.dataset.pag));
@@ -613,7 +614,7 @@ function atualizarStatus() {
 const PG = {};
 function ir(p) {
   const def = PAGINAS.find(x => x.id === p);
-  if (!def || (def.dono && !ehDono())) p = 'vender';
+  if (!def || (def.dono && !ehDono()) || p === 'relatorios') p = 'vender';   // relatórios agora ficam no app do dono
   S.pagina = p;
   $$('[data-pag]').forEach(a => a.classList.toggle('ativo', a.dataset.pag === p));
   $('#titulo').textContent = PAGINAS.find(x => x.id === p).titulo;
