@@ -563,7 +563,7 @@ function pintarAvisos() {
 // ---------- Ajuda de cada tela (some no "Entendi" e volta no "?") ----------
 const AJUDA = {
   vender: { t: 'O caixa: é aqui que a venda acontece', l: ['Bipe o código de barras do produto (ou digite o nome). Ele entra na lista e o total vai somando.', 'Vai levar vários iguais? Digite <b>3*</b> e bipe: entram 3 de uma vez.', 'Terminou? <b>Finalizar venda</b> (tecla F2), escolha como o cliente pagou e pronto. O estoque baixa sozinho.', 'Produto sem cadastro? Venda como <b>item avulso</b> (F7).'] },
-  produtos: { t: 'Produtos e estoque', l: ['Todos os produtos do mercadinho, com preço e quanto tem na prateleira.', '<b>Repor estoque</b> mostra o que está acabando. <b>Vencendo</b> mostra a validade perto.', 'Chegou mercadoria? Toque em <b>Entrada de mercadoria</b> e bipe cada produto.'], caixa: ['Aqui você consulta preço e estoque. Só o dono muda preço e cadastra produto.'] },
+  produtos: { t: 'Produtos e estoque', l: ['Todos os produtos do mercadinho, com preço e quanto tem na prateleira.', '<b>Repor estoque</b> mostra o que está acabando. <b>Vencendo</b> mostra a validade perto.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite a quantidade, <b>*</b> e bipe uma unidade.'], caixa: ['Aqui você consulta preço e estoque.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite quantas chegaram, <b>*</b> e bipe uma unidade (ex.: <b>30*</b>). Produto novo é cadastrado sozinho.'] },
   fiado: { t: 'Fiado: a caderneta do mercadinho', l: ['Quem compra fiado aparece aqui com quanto deve.', 'Toque no cliente pra ver as compras, <b>receber pagamento</b> ou <b>cobrar no WhatsApp</b>.', 'O limite de cada cliente avisa antes de passar do combinado.'] },
   caixa: { t: 'Abertura e fechamento do caixa', l: ['Mostra quanto foi vendido e quanto tem que ter de dinheiro na gaveta.', '<b>Sangria</b>: tirou dinheiro da gaveta. <b>Suprimento</b>: colocou mais troco.', 'No fim do dia, conte o dinheiro e toque em <b>Fechar caixa</b>: o sistema mostra se sobrou ou faltou.'] },
   relatorios: { t: 'Relatórios: como o mercadinho está indo', l: ['Faturamento, lucro, ticket médio e os produtos que mais vendem.', 'Escolha o período lá em cima. Tudo é calculado sozinho a partir das vendas.'] },
@@ -684,6 +684,7 @@ PG.vender = () => {
         <button class="atalho" data-a="remover"><kbd>F8</kbd>Tirar último</button>
         <button class="atalho" data-a="reimprimir"><kbd>F9</kbd>Último cupom</button>
         <button class="atalho" data-a="cancelar"><kbd>Esc</kbd>Cancelar venda</button>
+        <button class="atalho atalho-larga" data-a="chegou"><kbd>F10</kbd>Chegou mercadoria</button>
       </div>
       <p class="dica-mult">Dica: digite <b>3*</b> e bipe o produto para lançar 3 unidades de uma vez.</p>
     </aside></div>`;
@@ -752,7 +753,13 @@ async function processarCodigo(txt) {
   bip(false); toast(achados.length ? 'Vários produtos com esse nome — escolha na lista' : 'Nenhum produto encontrado', 'erro');
 }
 async function adicionar(p, qtd) {
-  if (!(+p.preco_venda > 0)) { bip(false); toast(`"${p.nome}" está sem preço de venda`, 'erro'); return; }
+  if (!(+p.preco_venda > 0)) {
+    bip(false);
+    if (!ehDono() && !await autorizarDono(`"${p.nome}" chegou sem preço. O dono coloca o preço agora.`)) return;
+    const r = await formulario({ titulo: esc(p.nome), ok: 'Salvar preço e lançar', campos: [{ tipo: 'html', id: 'h', html: '<p class="suave" style="margin:0 0 12px">Esse produto foi cadastrado sem preço. O preço fica salvo pras próximas vendas.</p>' }, { id: 'pv', label: 'Preço de venda (R$)', tipo: 'dinheiro', obrig: true, auto: true, grande: true }] });
+    if (!r || !(num(r.pv) > 0)) return;
+    const sv = await API.salvar('produtos', { id: p.id, preco_venda: r2(num(r.pv)), preco_pendente: false }); Object.assign(p, { preco_venda: sv.preco_venda, preco_pendente: false }); indexar(); guardarCache();
+  }
   if (p.unidade === 'kg' && qtd == null) {
     const r = await formulario({ titulo: esc(p.nome), ok: 'Lançar', campos: [{ id: 'peso', label: `Peso em kg — ${brl(p.preco_venda)} o kg`, tipo: 'decimal', obrig: true, auto: true, grande: true, ph: '0,000' }] });
     if (!r) return; qtd = num(r.peso); if (qtd <= 0) return;
@@ -820,6 +827,7 @@ async function editarItem(k) {
 }
 async function acaoPdv(a) {
   if (a === 'fin') return finalizar();
+  if (a === 'chegou') return entradaMercadoria();
   if (a === 'qtd') {
     if (!S.carrinho.length) { const r = await formulario({ titulo: 'Quantidade do próximo item', ok: 'OK', campos: [{ id: 'q', label: 'Quantidade', tipo: 'decimal', auto: true, grande: true }] }); if (r && num(r.q) > 0) { S.proxQtd = num(r.q); mostrarBadge(); } return; }
     return editarItem(S.destaque || S.carrinho.at(-1).k);
@@ -1054,20 +1062,21 @@ function situacaoProd(p) {
 }
 PG.produtos = () => {
   const ps = S.produtos, sit = ps.map(p => [p, situacaoProd(p)]);
-  const cont = { todos: ps.length, baixo: sit.filter(([, s]) => s.baixo || s.semEst).length, vence: sit.filter(([, s]) => s.vence).length, semcod: ps.filter(p => !p.codigo && !p.codigo_balanca).length };
+  const cont = { todos: ps.length, baixo: sit.filter(([, s]) => s.baixo || s.semEst).length, vence: sit.filter(([, s]) => s.vence).length, semcod: ps.filter(p => !p.codigo && !p.codigo_balanca).length, sempreco: ps.filter(p => !(+p.preco_venda > 0)).length };
   $('#main').innerHTML = `<div class="barra-ferr">
       <div class="busca">${ic('busca')}<input id="pB" class="inp" placeholder="Buscar por nome, categoria ou bipar o código" value="${esc(prodFiltro.t)}" autocomplete="off"></div>
       ${ehDono() && S.produtos.some(p => p.codigo && !p.foto && !p.foto_buscada) ? `<button class="bt" id="pFotos">${ic('camera')} Buscar fotos</button>` : ''}
-      ${ehDono() ? `<button class="bt" id="pEnt">${ic('entrada')} Entrada de mercadoria</button><button class="bt pri" id="pNovo">${ic('mais')} Novo produto</button>` : ''}
+      <button class="bt ${ehDono() ? '' : 'pri'}" id="pEnt">${ic('entrada')} Chegou mercadoria</button>${ehDono() ? `<button class="bt pri" id="pNovo">${ic('mais')} Novo produto</button>` : ''}
     </div>
     <div class="chips" style="margin-bottom:14px">
-      ${[['todos', 'Todos'], ['baixo', 'Repor estoque'], ['vence', 'Vencendo'], ['semcod', 'Sem código']].map(([k, l]) => `<button class="chip ${prodFiltro.f === k ? 'ativo' : ''}" data-f="${k}">${l}<b>${cont[k]}</b></button>`).join('')}
+      ${[['todos', 'Todos'], ...(cont.sempreco ? [['sempreco', 'Sem preço']] : []), ['baixo', 'Repor estoque'], ['vence', 'Vencendo'], ['semcod', 'Sem código']].map(([k, l]) => `<button class="chip ${prodFiltro.f === k ? 'ativo' : ''}" data-f="${k}">${l}<b>${cont[k]}</b></button>`).join('')}
     </div><div id="pLista"></div>`;
   const lista = () => {
     let r = sit;
     if (prodFiltro.f === 'baixo') r = r.filter(([, s]) => s.baixo || s.semEst);
     if (prodFiltro.f === 'vence') r = r.filter(([, s]) => s.vence).sort((a, b) => a[1].dv - b[1].dv);
     if (prodFiltro.f === 'semcod') r = r.filter(([p]) => !p.codigo && !p.codigo_balanca);
+    if (prodFiltro.f === 'sempreco') r = r.filter(([p]) => !(+p.preco_venda > 0));
     if (prodFiltro.t) { const ids = new Set(buscarProdutos(prodFiltro.t).map(p => p.id)); r = r.filter(([p]) => ids.has(p.id)); }
     if (prodFiltro.f !== 'vence') r = [...r].sort((a, b) => a[0].nome.localeCompare(b[0].nome));
     const tot = r.length; r = r.slice(0, 300);
@@ -1226,7 +1235,7 @@ async function editarProduto(p, pre = {}) {
   const row = {
     id: p.id, codigo: r.codigo || null, nome: r.nome, categoria: r.categoria || null, unidade: r.unidade,
     preco_custo: r2(num(r.preco_custo)), preco_venda: r2(num(r.preco_venda)), estoque_min: r3(num(r.estoque_min)),
-    validade: r.validade || null, codigo_balanca: r.codigo_balanca || null, foto: r.foto || '', ativo: true,
+    validade: r.validade || null, codigo_balanca: r.codigo_balanca || null, foto: r.foto || '', ativo: true, preco_pendente: false,
   };
   const est = r3(num(r.estoque));
   if (novo || est !== r3(+p.estoque || 0)) row.estoque = est; // só manda o estoque se mudou (não apaga vendas de outros caixas)
@@ -1238,46 +1247,95 @@ async function editarProduto(p, pre = {}) {
     indexar(); guardarCache(); toast(novo ? 'Produto cadastrado' : 'Produto salvo'); return salvo;
   } catch (e) { toast('Erro ao salvar: ' + (e.message || e), 'erro', 5000); return null; }
 }
+/* Chegou mercadoria: a funcionária digita a quantidade, * e bipe (ex.: 30* e bipa o arroz).
+   Produto que já existe: soma no estoque na hora. Código novo: o sistema busca nome, categoria e foto pelo código
+   e só pede o preço; se ela não souber o preço, o produto fica "sem preço" pro dono colocar. */
 function entradaMercadoria() {
-  const feitas = [];
+  const feitas = []; let prox = null;
   const m = abrirModal({
-    titulo: 'Entrada de mercadoria', larg: true,
-    corpo: `<p class="suave" style="margin-top:0">Bipe cada produto que chegou do fornecedor, informe a quantidade e o novo custo (se mudou).</p>
-      <div class="campo"><input id="emB" class="inp inp-grande" placeholder="Bipe o código ou digite o nome" autocomplete="off" autofocus></div>
+    titulo: 'Chegou mercadoria', larg: true,
+    corpo: `<div class="em-dica"><b>Digite quantas chegaram, depois <span class="em-ast">*</span> e bipe uma unidade.</b><span>Ex.: chegou uma caixa com 30 arroz → digite <b>30*</b> e bipe um pacote. Produto novo é cadastrado sozinho.</span></div>
+      <div class="campo em-campo"><span class="em-qtd" id="emQtd" hidden></span><input id="emB" class="inp inp-grande" placeholder="30* e bipe o código" autocomplete="off" autofocus></div>
       <div id="emP"></div><div id="emL" style="margin-top:14px"></div>`,
-    rodape: `<button class="bt pri" data-fim>Concluir</button>`,
+    rodape: `<span class="suave" id="emTot" style="margin-right:auto"></span><button class="bt pri" data-fim>Concluir</button>`,
   });
-  $('[data-fim]', m.el).onclick = () => { m.fechar(); if (S.pagina === 'produtos') PG.produtos(); };
-  const lista = () => $('#emL', m.el).innerHTML = feitas.length ? `<div class="tabela">${feitas.map(f => `<div class="tl" style="grid-template-columns:1fr auto"><span>${esc(f.nome)}</span><b class="num bom">+ ${fmtEst(f.qtd, f.unidade)}</b></div>`).join('')}</div>` : '';
-  const mostrar = p => {
-    $('#emP', m.el).innerHTML = `<div class="res"><b style="font-size:18px">${esc(p.nome)}</b><span class="suave">Estoque atual: ${fmtEst(p.estoque, p.unidade)} · custo ${brl(p.preco_custo)} · venda ${brl(p.preco_venda)}</span>
-      <div class="grade" style="margin-top:8px">${campoHTML({ id: 'emQ', label: p.unidade === 'kg' ? 'Quantos kg chegaram' : 'Quantidade que chegou', tipo: 'decimal', grande: true })}
-      ${campoHTML({ id: 'emC', label: 'Novo custo unitário (opcional)', tipo: 'dinheiro', ph: fmtN(p.preco_custo) })}
-      ${campoHTML({ id: 'emV', label: 'Novo preço de venda (opcional)', tipo: 'dinheiro', ph: fmtN(p.preco_venda) })}
+  const inp = $('#emB', m.el);
+  $('[data-fim]', m.el).onclick = () => { m.fechar(); if (['produtos', 'vender'].includes(S.pagina)) PG[S.pagina](); };
+  const lista = () => {
+    $('#emL', m.el).innerHTML = feitas.length ? `<div class="tabela">${feitas.map(f => `<div class="tl em-l" style="grid-template-columns:auto 1fr auto"><span>${mini(f.foto)}</span><span><b>${esc(f.nome)}</b>${f.novo ? ' <span class="tag verde">novo</span>' : ''}${f.semPreco ? ' <span class="tag amb">sem preço</span>' : ''}<br><small class="suave">agora tem ${fmtEst(f.estoque, f.unidade)}</small></span><b class="num bom">+ ${fmtEst(f.qtd, f.unidade)}</b></div>`).join('')}</div>` : '';
+    $('#emTot', m.el).textContent = feitas.length ? `${feitas.length} lançamento${feitas.length > 1 ? 's' : ''}` : '';
+  };
+  const qtdBadge = () => { const b = $('#emQtd', m.el); b.hidden = prox == null; b.textContent = prox != null ? `${fmtN(prox, Number.isInteger(prox) ? 0 : 3)} ×` : ''; };
+  const lancar = async (p, qtd, extra = {}) => {
+    await comFila('entradaEstoque', { id: uid(), loja_id: S.loja.id, produto_id: p.id, qtd, custo: extra.custo ?? null, obs: 'Entrada de mercadoria', operador_nome: S.op.nome, criado_em: agoraISO() });
+    const est = r3((+p.estoque || 0) + qtd);
+    feitas.unshift({ nome: p.nome, foto: p.foto, qtd, unidade: p.unidade, estoque: est, novo: !!extra.novo, semPreco: !(+p.preco_venda > 0) });
+    guardarCache(); lista(); bip(true);
+  };
+  // sem a quantidade antes: pergunta (o dono também pode mudar custo e preço aqui)
+  const detalhar = p => new Promise(res => {
+    $('#emP', m.el).innerHTML = `<div class="res">${p.foto ? `<img class="foto-gr" src="${esc(p.foto)}" alt="" style="width:64px;height:64px">` : ''}<b style="font-size:18px">${esc(p.nome)}</b><span class="suave">Tem ${fmtEst(p.estoque, p.unidade)}${ehDono() ? ` · custo ${brl(p.preco_custo)} · venda ${brl(p.preco_venda)}` : ''}</span>
+      <div class="grade" style="margin-top:8px">${campoHTML({ id: 'emQ', label: p.unidade === 'kg' ? 'Quantos kg chegaram' : 'Quantas chegaram', tipo: 'decimal', grande: true })}
+      ${ehDono() ? campoHTML({ id: 'emC', label: 'Novo custo unitário (opcional)', tipo: 'dinheiro', ph: fmtN(p.preco_custo) }) + campoHTML({ id: 'emV', label: 'Novo preço de venda (opcional)', tipo: 'dinheiro', ph: fmtN(p.preco_venda) }) : ''}
       ${campoHTML({ id: 'emVal', label: 'Validade do lote (opcional)', tipo: 'data' })}</div>
-      <button class="bt pri" id="emOk">Lançar entrada</button></div>`;
+      <button class="bt pri" id="emOk">Lançar</button></div>`;
     $('#f_emQ', m.el).focus();
     const ok = async () => {
       const qtd = r3(num($('#f_emQ', m.el).value)); if (qtd <= 0) return toast('Informe a quantidade', 'erro');
-      const custo = $('#f_emC', m.el).value.trim() ? r2(num($('#f_emC', m.el).value)) : null;
-      const venda = $('#f_emV', m.el).value.trim() ? r2(num($('#f_emV', m.el).value)) : null;
-      const val = $('#f_emVal', m.el).value || null;
+      const vl = id => { const e = $('#f_' + id, m.el); return e && e.value.trim() ? r2(num(e.value)) : null; };
+      const custo = vl('emC'), venda = vl('emV'), val = $('#f_emVal', m.el).value || null;
       try {
-        await comFila('entradaEstoque', { id: uid(), loja_id: S.loja.id, produto_id: p.id, qtd, custo, obs: 'Entrada de mercadoria', operador_nome: S.op.nome, criado_em: agoraISO() });
-        if (venda != null || val) { const s = await API.salvar('produtos', { id: p.id, ...(venda != null ? { preco_venda: venda } : {}), ...(val ? { validade: val } : {}) }); Object.assign(p, { preco_venda: s.preco_venda, validade: s.validade }); }
-        guardarCache(); feitas.unshift({ nome: p.nome, qtd, unidade: p.unidade }); lista(); bip(true);
-        $('#emP', m.el).innerHTML = ''; $('#emB', m.el).focus();
+        if (venda != null || val) { const sv = await API.salvar('produtos', { id: p.id, ...(venda != null ? { preco_venda: venda } : {}), ...(val ? { validade: val } : {}) }); Object.assign(p, { preco_venda: sv.preco_venda, validade: sv.validade }); }
+        await lancar(p, qtd, { custo }); $('#emP', m.el).innerHTML = ''; inp.focus(); res();
       } catch (e) { toast('Erro: ' + (e.message || e), 'erro'); }
     };
     $('#emOk', m.el).onclick = ok;
     $$('#emP input', m.el).forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }));
+  });
+  // código que ainda não existe: cadastra sozinho
+  const cadastrar = async (cod, qtd) => {
+    $('#emP', m.el).innerHTML = `<div class="res em-novo"><i class="sp"></i><b>Produto novo · procurando pelo código ${esc(cod)}…</b></div>`;
+    const d = await buscarEAN(cod).catch(() => null);
+    $('#emP', m.el).innerHTML = '';
+    const r = await formulario({
+      titulo: 'Produto novo', ok: 'Cadastrar e lançar', larg: true,
+      campos: [
+        { tipo: 'html', id: 'h', full: true, html: `<div class="em-achou">${d?.foto ? `<img src="${esc(d.foto)}" alt="" onerror="this.remove()">` : `<span class="mini gr">${ic('produtos')}</span>`}<div>${d ? `<b class="bom">✓ Achei pelo código</b><span class="suave">${esc(d.fonte)} · confira o nome</span>` : '<b>Não achei esse código nos catálogos</b><span class="suave">Escreva o nome uma vez: os próximos já vêm prontos.</span>'}<small class="suave">Código ${esc(cod)} · chegaram <b>${fmtN(qtd ?? 0, Number.isInteger(qtd ?? 0) ? 0 : 3)}</b></small></div></div>` },
+        { id: 'nome', label: 'Nome do produto', valor: d?.nome || '', obrig: true, auto: !d },
+        { id: 'preco_venda', label: 'Preço de venda (R$)', tipo: 'dinheiro', auto: !!d, ajuda: ehDono() ? '' : 'Não sabe o preço? Deixe em branco: o dono coloca depois.' },
+        ...(qtd == null ? [{ id: 'qtd', label: 'Quantas chegaram', tipo: 'decimal', obrig: true }] : []),
+        ...(ehDono() ? [{ id: 'preco_custo', label: 'Preço de custo (R$)', tipo: 'dinheiro' }] : []),
+        { id: 'categoria', label: 'Categoria', valor: d?.categoria || '', lista: [...new Set(S.produtos.map(x => x.categoria).filter(Boolean))].sort() },
+      ],
+      validar: v => ehDono() && !(num(v.preco_venda) > 0) ? 'Informe o preço de venda' : null,
+    });
+    if (!r) { inp.focus(); return; }
+    const q = qtd ?? r3(num(r.qtd)); if (!(q > 0)) return toast('Informe a quantidade', 'erro');
+    const pv = r2(num(r.preco_venda));
+    try {
+      const salvo = await API.salvar('produtos', { codigo: cod, nome: r.nome.trim(), categoria: r.categoria || d?.categoria || null, unidade: 'un', preco_venda: pv > 0 ? pv : 0, preco_custo: r2(num(r.preco_custo)), estoque: 0, estoque_min: 0, foto: d?.foto || '', ...(pv > 0 ? {} : { preco_pendente: true }), ativo: true });
+      S.produtos.push(salvo); indexar(); guardarNoCatalogo(salvo);
+      await lancar(salvo, q, { novo: true, custo: num(r.preco_custo) > 0 ? r2(num(r.preco_custo)) : null });
+      if (!(pv > 0)) toast('Cadastrado sem preço: o dono coloca o preço antes de vender', 'aviso', 5000);
+    } catch (e) { toast('Erro ao cadastrar: ' + (e.message || e), 'erro', 5000); }
+    inp.focus();
   };
-  $('#emB', m.el).addEventListener('keydown', async e => {
+  inp.addEventListener('input', () => {
+    const mm = inp.value.match(/^(\d+(?:[.,]\d+)?)\s*[*xX]$/);
+    if (mm) { prox = num(mm[1]); inp.value = ''; qtdBadge(); }
+  });
+  inp.addEventListener('keydown', async e => {
+    if (e.key === 'Backspace' && !inp.value && prox != null) { prox = null; qtdBadge(); return; }
     if (e.key !== 'Enter') return; e.preventDefault();
-    const t = e.target.value.trim(); e.target.value = ''; if (!t) return;
-    let p = S.porCodigo.get(t) || (!/^\d+$/.test(t) && buscarProdutos(t)[0]);
-    if (!p && /^\d{6,}$/.test(t)) { bip(false); if (await confirmar(`O código ${esc(t)} não está cadastrado. Cadastrar agora?`, 'Cadastrar')) p = await editarProduto(null, { codigo: t }); }
-    if (p) { bip(true); mostrar(p); } else toast('Produto não encontrado', 'erro');
+    let t = inp.value.trim(); inp.value = ''; if (!t) return;
+    const mm = t.match(/^(\d+(?:[.,]\d+)?)\s*[*xX]\s*(.+)$/); if (mm) { prox = num(mm[1]); t = mm[2].trim(); }
+    const qtd = prox; prox = null; qtdBadge();
+    const p = S.porCodigo.get(t) || (!/^\d+$/.test(t) && buscarProdutos(t)[0]);
+    try {
+      if (p) { if (qtd != null && qtd > 0) await lancar(p, qtd); else { bip(true); await detalhar(p); } }
+      else if (/^\d{6,}$/.test(t)) await cadastrar(t, qtd);
+      else { bip(false); toast('Produto não encontrado', 'erro'); }
+    } catch (er) { toast('Erro: ' + (er.message || er), 'erro'); }
   });
 }
 
@@ -1823,7 +1881,7 @@ document.addEventListener('keydown', e => {
   if (!S.op || pilha.length) return;
   if (e.key === 'F1') { e.preventDefault(); return ir('vender'); }
   if (S.pagina !== 'vender' || !$('#scan')) return;
-  const mapa = { F2: 'fin', F4: 'qtd', F6: 'preco', F7: 'avulso', F8: 'remover', F9: 'reimprimir', Escape: 'cancelar' };
+  const mapa = { F2: 'fin', F4: 'qtd', F6: 'preco', F7: 'avulso', F8: 'remover', F9: 'reimprimir', F10: 'chegou', Escape: 'cancelar' };
   if (mapa[e.key]) { e.preventDefault(); return acaoPdv(mapa[e.key]); }
   const a = document.activeElement;
   if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) $('#scan').focus();

@@ -341,3 +341,20 @@ kbd{font-family:inherit;font-size:11px;line-height:1;background:var(--sup2);bord
 .adm-bt.sair{border-color:var(--borda);color:var(--tinta);background:transparent}
 .adm-on{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--verde-tx)}
 .adm-on svg{width:14px;height:14px}
+/* Chegou mercadoria */
+.em-dica{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:12px;background:var(--verde-cl);border:1px solid var(--verde);margin-bottom:12px}
+.em-dica b{color:var(--tinta)}.em-dica span{color:var(--suave);font-size:13px}
+.em-dica kbd,.em-campo kbd{background:var(--sup2);border:1px solid var(--borda);border-radius:5px;padding:0 6px;font-weight:800}
+.em-campo{position:relative;display:flex;align-items:center;gap:10px}
+.em-campo .inp{flex:1}
+.em-qtd{flex:none;min-width:64px;text-align:center;padding:12px 14px;border-radius:12px;background:var(--verde);color:var(--sobre-verde,#06170d);font-size:22px;font-weight:800}
+.em-l .mini{width:40px;height:40px}
+.em-novo{flex-direction:row!important;align-items:center;gap:10px}
+.em-novo .sp{width:18px;height:18px;border-radius:50%;border:3px solid var(--borda);border-top-color:var(--verde);animation:emGira .8s linear infinite}
+@keyframes emGira{to{transform:rotate(360deg)}}
+.em-achou{display:flex;gap:14px;align-items:center;padding:12px;border-radius:12px;background:var(--sup2);margin-bottom:6px}
+.em-achou img{width:84px;height:84px;object-fit:contain;background:#fff;border-radius:10px;flex:none}
+.em-achou>div{display:flex;flex-direction:column;gap:3px}
+.atalho-larga{grid-column:1/-1}
+.em-campo{flex-direction:row!important}
+.em-ast{display:inline-block;padding:0 7px;border-radius:6px;background:var(--sup2);border:1px solid var(--borda);font-weight:800}
