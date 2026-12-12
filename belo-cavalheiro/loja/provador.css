@@ -1,0 +1,42 @@
+/* Provador Virtual — usa a identidade já existente da loja (vinho, rosa, dourado, Cormorant/Nunito) */
+.pv-try{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0 2px;min-height:48px;padding:0 16px;border-radius:12px;border:1.5px solid var(--vinho,#151515);background:linear-gradient(135deg,#fff,color-mix(in srgb,var(--rose,#4a4a4a) 10%,#fff));color:var(--vinho,#151515);font:800 15px/1 "Nunito Sans",Arial,sans-serif;cursor:pointer}
+.pv-try svg{width:20px;height:20px;flex:none}.pv-try:active{transform:scale(.99)}
+.pvm{position:fixed;inset:0;z-index:400;display:flex;align-items:flex-end;justify-content:center;background:#2a0f1ccc;backdrop-filter:blur(4px);padding-top:env(safe-area-inset-top,0)}
+.pvm[hidden]{display:none}
+.pvm-card{position:relative;width:min(100%,520px);max-height:94dvh;overflow:auto;background:#fff;border-radius:24px 24px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom,0));color:var(--ink,#2b2b2b);font:400 15px/1.45 "Nunito Sans",Arial,sans-serif;animation:pvUp .28s ease}
+@media(min-width:640px){.pvm{align-items:center}.pvm-card{border-radius:24px}}
+@keyframes pvUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.pvm-x{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:50%;background:#f1ede5;color:var(--vinho,#151515);font-size:24px;line-height:1;cursor:pointer}
+.pvm h2{margin:0 44px 4px 0;font:700 28px/1.1 var(--serif,"Cormorant Garamond",Georgia,serif);color:var(--vinho,#151515)}
+.pvm .pv-sub{margin:0 0 14px;color:var(--muted,#6b6b6b)}
+.pv-drop{display:grid;place-items:center;gap:10px;min-height:190px;padding:16px;border:2px dashed color-mix(in srgb,var(--rose,#4a4a4a) 70%,#fff);border-radius:18px;background:color-mix(in srgb,var(--rose,#4a4a4a) 5%,#fff);text-align:center}
+.pv-drop img{max-height:240px;max-width:100%;border-radius:12px;object-fit:contain}
+.pv-btn1,.pv-btn2,.pv-btn3{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border-radius:12px;font:800 15px "Nunito Sans",Arial,sans-serif;cursor:pointer;border:1.5px solid var(--vinho,#151515)}
+.pv-btn1{background:linear-gradient(135deg,var(--vinho,#151515),#292929);color:#fff}.pv-btn1:disabled{opacity:.45;cursor:not-allowed}
+.pv-btn2{background:#fff;color:var(--vinho,#151515)}.pv-btn3{background:#f4f0e8;border-color:transparent;color:var(--vinho,#151515);font-weight:700}
+.pv-stack{display:grid;gap:8px;margin-top:14px}
+.pv-tips{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:#f7f4ee;font-size:13.5px}
+.pv-tips b{display:block;margin-bottom:4px;color:var(--vinho,#151515)}.pv-tips li{list-style:none;padding-left:20px;position:relative}.pv-tips li::before{content:"✓";position:absolute;left:0;color:#1f7a4d;font-weight:800}
+.pv-tips ul{margin:0;padding:0}
+.pv-consent{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:13px;color:#4b4845}
+.pv-consent input{flex:none;width:22px;height:22px;margin-top:1px;accent-color:var(--vinho,#151515)}
+.pv-fine{margin:10px 0 0;font-size:12px;color:#7d6a73}
+.pv-msg{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#f4f0e8;color:#4f4c49;font-weight:700;font-size:14px}
+.pv-load{display:grid;justify-items:center;gap:14px;padding:26px 0 8px;text-align:center}
+.pv-ring{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(from 0deg,var(--vinho,#151515),#e7c98a,#fff 70%,var(--vinho,#151515));animation:pvSpin 1.6s linear infinite}
+.pv-ring i{display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:#fff;animation:pvSpin 1.6s linear infinite reverse;font-style:normal;font-size:44px}
+@keyframes pvSpin{to{transform:rotate(360deg)}}
+.pv-bar{width:100%;height:8px;border-radius:8px;background:#ece8df;overflow:hidden}.pv-bar i{display:block;width:40%;height:100%;border-radius:8px;background:var(--vinho,#151515);animation:pvSlide 1.3s ease-in-out infinite}
+@keyframes pvSlide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@media(prefers-reduced-motion:reduce){.pv-ring,.pv-ring i,.pv-bar i,.pvm-card{animation:none}}
+/* Comparador */
+.pvc{position:relative;margin:4px auto 0;width:min(100%,calc(62dvh*var(--rn,.667)));aspect-ratio:var(--r,2/3);border-radius:16px;overflow:hidden;background:#ece8df;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize;outline-offset:3px}
+.pvc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.pvc .pvc-a{clip-path:inset(0 calc(100% - var(--p,50%)) 0 0)}
+.pvc-line{position:absolute;top:0;bottom:0;left:var(--p,50%);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 6px #0006}
+.pvc-h{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fff;color:var(--vinho,#151515);display:grid;place-items:center;font-weight:800;box-shadow:0 2px 10px #0004;letter-spacing:-1px}
+.pvc:focus-visible .pvc-h{outline:3px solid #e7c98a}
+.pvc-l{position:absolute;bottom:10px;padding:5px 10px;border-radius:999px;background:#2a0f1cb3;color:#fff;font:800 10.5px "Nunito Sans",Arial,sans-serif;letter-spacing:.06em;max-width:46%}
+.pvc-lo{left:10px}.pvc-lr{right:10px;background:#151515d9}
+.pv-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pv-pair img{width:100%;border-radius:12px;aspect-ratio:2/3;object-fit:cover}
+.pv-ok{color:#1f7a4d;font-weight:800;text-align:center;margin:8px 0 0;min-height:1.2em}

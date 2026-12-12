@@ -1,0 +1,6 @@
+/* perf.css — desempenho sem tirar nenhuma animação.
+   1) sem desfoque de fundo (cabeçalho/barras já são quase opacos, quase não se nota e é o que mais pesa ao rolar);
+   2) animações dos cartões que estão fora da tela ficam pausadas (perf.js) e voltam a rodar quando aparecem. */
+html body .store-header,html body .pdp-bar,html body .detail-image-count{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body .store-header{background:#fffffff7!important}
+html body .product.pf-off,html body .product.pf-off *{animation-play-state:paused!important}
