@@ -22,4 +22,5 @@ Catálogo HR Smart (`/catalogo_ean`) → Open Food/Beauty/Products/Pet Facts →
 Importar nota (XML da NF-e) em Produtos → `importarNFe`. Código novo vendido no caixa vira produto `a_completar` (chip "Para completar").
 
 ## Cadastro de cliente pela IA
-Link curto: `painel/novos/<codigo>.json` + `hrsmart.app.br/painel/#novo=<codigo>` (só dados públicos; apagar depois). Link longo: `python3 ferramentas/link-cadastro.py cliente.json` gera `hrsmart.app.br/painel/#novo=...`. O Hangel abre logado, confere e toca em "Gerar link pronto". Não salvar Gmail/dados de cliente no repositório (público).
+Link curto: `painel/novos/<codigo>.json` + `hrmarmoresegranitos5-jpg.github.io/hrsmart/painel/#novo=<codigo>` (só dados públicos; apagar depois). Link longo: `python3 ferramentas/link-cadastro.py cliente.json` gera `hrmarmoresegranitos5-jpg.github.io/hrsmart/painel/#novo=...`. O Hangel abre logado, confere e toca em "Gerar link pronto". Não salvar Gmail/dados de cliente no repositório (público).
+- Enquanto o domínio não estiver no ar, o painel abre em hrmarmoresegranitos5-jpg.github.io/hrsmart/painel/ (links #novo= usam esse endereço).
