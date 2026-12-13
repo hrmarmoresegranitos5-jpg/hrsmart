@@ -3,3 +3,6 @@
 - **Mercadinho**: no ar em demonstração (Doce Lar). PDV com leitor e balança, estoque, "Chegou mercadoria" (30* + bipe), fiado, caixa, relatórios, app do dono, programa Windows. Busca de produto por código em várias fontes (v23).
 - **Painel**: clientes, mensalidades/bloqueio, convites, implantação (.xlsx de caixa), links de demonstração, botão de copiar regras.
 - **Site HR Smart**: no ar com botões de teste de cada sistema.
+
+## 2026-12-13 — Erro "INTERNAL ASSERTION FAILED" no painel
+- Painel agora usa cache em memória (`window.FB_SEM_CACHE` no painel/index.html) e o db.js apaga o cache corrompido e recarrega sozinho (1x a cada 5 min). painel v52, db.js?v=72.

@@ -2,6 +2,15 @@
 import { novoId, LS } from './core.js?v=115';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+// Se o cache do Firebase no aparelho corromper ("INTERNAL ASSERTION FAILED"), apaga esse cache e recarrega (1x a cada 5 min)
+const fbCorrompido = m => /INTERNAL ASSERTION FAILED/i.test(String(m || ''));
+async function fbConsertar() {
+  try { if (Date.now() - (+localStorage.getItem('fb_fix') || 0) < 300000) return; localStorage.setItem('fb_fix', Date.now()); } catch { return; }
+  try { const dbs = (await indexedDB.databases?.()) || []; dbs.filter(d => /^firestore\//.test(d.name || '')).forEach(d => indexedDB.deleteDatabase(d.name)); } catch { }
+  setTimeout(() => location.reload(), 600);
+}
+window.addEventListener('error', e => { if (fbCorrompido(e.message || e.error?.message)) fbConsertar(); });
+window.addEventListener('unhandledrejection', e => { if (fbCorrompido(e.reason?.message || e.reason)) fbConsertar(); });
 const cfg = window.FIREBASE_CONFIG || {};
 const FORCA_DEMO = sessionStorageSafe() === 'demo'; // ?demo no endereço abre a versão de teste
 export const CONFIGURADO = !!(cfg.apiKey && !String(cfg.apiKey).startsWith('COLE')) && !FORCA_DEMO;
@@ -24,7 +33,8 @@ export const DB = {
     auth = fa.getAuth(app);
     auth.languageCode = 'pt';
     try {
-      fs = ff.initializeFirestore(app, { localCache: ff.persistentLocalCache({ tabManager: ff.persistentMultipleTabManager() }) });
+      // painel da HR Smart (window.FB_SEM_CACHE) não guarda cópia no aparelho: evita o erro "INTERNAL ASSERTION FAILED" do Firebase
+      fs = ff.initializeFirestore(app, { localCache: window.FB_SEM_CACHE ? ff.memoryLocalCache() : ff.persistentLocalCache({ tabManager: ff.persistentMultipleTabManager() }) });
     } catch { fs = ff.getFirestore(app); }
     try { await fa.getRedirectResult(auth); } catch (e) { console.warn(e); }
   },
