@@ -164,6 +164,7 @@ function iniciar() {
 // ======================================================= TELAS
 function render() {
   if (S.prontos.size < 3 || !S.cfg) return;
+  if (location.hash.startsWith('#novo=') && !S._novo) { S._novo = 1; setTimeout(abrirNovo, 300); }
   const nav = [['inicio', I.home, 'Início'], ['vendas', I.bell, 'Vendas'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
   const atras = S.cobs.filter(c => status(c).k === 'atrasada').length;
   const it = ([k, ic, t]) => `<button class="${S.view === k ? 'on' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span>${k === 'cobrancas' && atras ? `<i class="bdg">${atras}</i>` : ''}</button>`;
@@ -661,6 +662,23 @@ ACT.novoLink = el => {
   if (cli && !conv && /bittencourt/i.test(cli.empresa || '')) { const lg = CF.m.logo; CF.m = { ...modeloBittencourtt(), nome: cli.empresa, logo: lg || 'img/logo.png' }; }
   pintaConf();
 };
+// Cadastro pronto vindo de um link (#novo=<base64 de JSON>), montado pelo Claude/IA a partir do Instagram do cliente
+function lerNovo() {
+  const h = location.hash.match(/^#novo=([\w\-=%]+)/); if (!h) return null;
+  try { const b = decodeURIComponent(h[1]).replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)))); } catch { toast('Link de cadastro inválido', 'erro'); return null; }
+}
+function abrirNovo() {
+  const n = lerNovo(); history.replaceState(null, '', location.pathname + location.search); if (!n) return;
+  ACT.novoLink();
+  const m = CF.m, hr = n.horarios || {};
+  Object.assign(CF, { empresa: n.nome || '', whatsapp: telLimpo(n.zap || ''), cidade: n.cidade || '', email: n.email || '', bid: slugB(n.codigo || n.nome || ''), dias: +n.dias || 7 });
+  Object.assign(m, { nome: n.nome || '', instagram: (n.insta || '').replace(/^@/, ''), endereco: n.end || '', atendente: n.atendente || '' });
+  if (n.dono || n.barbeiros) m.barbeiros = [{ nome: n.dono || '', comissao: 0, dono: true }, ...(n.barbeiros || []).map(([nome, comissao]) => ({ nome, comissao: +comissao || 50 }))];
+  if (n.servicos?.length) m.servicos = n.servicos.map(([nome, preco, duracao]) => ({ nome, preco: +preco || 0, duracao: +duracao || 30 }));
+  for (let d = 0; d < 7; d++) if (d in hr) m.horarios[d] = hr[d] ? { aberto: true, ini: hr[d].split('-')[0], fim: hr[d].split('-')[1] } : { ...m.horarios[d], aberto: false };
+  if (n.intervalo) m.intervalo = +n.intervalo;
+  CF._bidMexeu = true; pintaConf(); toast('Cadastro pronto: confira e toque em "Gerar link pronto"', 'ok');
+}
 ACT.editarLink = el => (S.convites || []).find(c => c.id === el.dataset.id)?.tipo === 'mercadinho' ? ACT.novoLinkMerc({ dataset: { conv: el.dataset.id } }) : ACT.novoLink({ dataset: { conv: el.dataset.id } });
 function pintaConf() {
   const m = CF.m, inp = (k, v, ph = '', t = 'text', ex = '') => `<input data-in="cf" data-k="${k}" type="${t}" value="${esc(v ?? '')}" placeholder="${esc(ph)}" ${ex}>`;
@@ -725,9 +743,10 @@ ACT.cfMais = el => { const a = el.dataset.a; CF.m[a].push(a === 'barbeiros' ? { 
 ACT.cfTira = el => { const a = el.dataset.a, i = +el.dataset.i; const era = CF.m[a][i]; CF.m[a].splice(i, 1); if (a === 'barbeiros' && era.dono && CF.m.barbeiros[0]) CF.m.barbeiros[0].dono = true; pintaConf(); };
 ACT.cfModelo = async el => {
   if (!confirm('Trocar a equipe, os serviços e os horários pelo modelo escolhido?')) return;
-  const keep = { nome: CF.m.nome, logo: CF.m.logo };
-  CF.m = el.dataset.m === 'bitt' ? modeloBittencourtt() : { ...modeloPadrao(keep.nome), logo: keep.logo };
-  if (el.dataset.m !== 'bitt' && keep.nome) CF.m.nome = keep.nome;
+  const a = CF.m, keep = { nome: a.nome, logo: a.logo, instagram: a.instagram, endereco: a.endereco, barbeiros: a.barbeiros?.length ? a.barbeiros : modeloPadrao().barbeiros, atendente: a.atendente || '' };
+  const base = el.dataset.m === 'bitt' ? modeloBittencourtt() : modeloPadrao(keep.nome);
+  CF.m = { ...base, ...keep }; // do modelo só vêm serviços, horários e regras; nome, logo, Instagram, endereço e equipe continuam os do cliente
+  if (!CF.m.nome) CF.m.nome = keep.nome || '';
   CF.empresa = CF.m.nome; if (!CF._bidMexeu && !CF.convId) CF.bid = slugB(CF.m.nome); pintaConf();
 };
 ACT.criarLink = async el => {
