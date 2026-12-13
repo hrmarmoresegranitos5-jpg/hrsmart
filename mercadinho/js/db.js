@@ -30,6 +30,17 @@ function acompanhar(p) {
     .finally(() => { pend--; ouvintes.forEach(f => f()); });
 }
 
+// Cache do Firebase corrompido no aparelho ("INTERNAL ASSERTION FAILED"): apaga e recarrega (1x a cada 5 min), só com internet e sem venda esperando envio nesta sessão.
+const fbCorrompido = m => /INTERNAL ASSERTION FAILED/i.test(String(m || ''));
+async function fbConsertar() {
+  if (!navigator.onLine || pend > 0) return;
+  try { if (Date.now() - (+localStorage.getItem('fb_fix') || 0) < 300000) return; localStorage.setItem('fb_fix', Date.now()); } catch { return; }
+  try { const dbs = (await indexedDB.databases?.()) || []; dbs.filter(d => /^firestore\//.test(d.name || '')).forEach(d => indexedDB.deleteDatabase(d.name)); } catch { }
+  setTimeout(() => location.reload(), 600);
+}
+addEventListener('error', e => { if (fbCorrompido(e.message || e.error?.message)) fbConsertar(); });
+addEventListener('unhandledrejection', e => { if (fbCorrompido(e.reason?.message || e.reason)) fbConsertar(); });
+
 export const DB = {
   modo: CONFIGURADO ? 'firebase' : 'demo',
   bid: null,

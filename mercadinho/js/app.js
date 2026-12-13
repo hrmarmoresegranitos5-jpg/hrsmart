@@ -1,7 +1,7 @@
 // HR Smart · Mercadinho — caixa (PDV) com leitor de código de barras, produtos e estoque, fiado, caixa e relatórios.
 // Mesmo Firebase e mesmo padrão da barbearia: login Google, /acessos/{email}, convite do painel, licença (/licencas/{bid}).
 // Dados de cada mercadinho em /mercadinhos/{bid}/...
-import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=3';
+import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=4';
 import { qrSvg } from './qr.js?v=2';
 const DEMO = DB.modo === 'demo';
 // Demonstração com o nome do mercadinho do cliente: index.html?demo&loja=Mercadinho%20Doce%20Lar (fica guardado neste aparelho)
@@ -9,7 +9,7 @@ const DEMO = DB.modo === 'demo';
 const DEMO_TIPO = (() => { if (!DEMO) return ''; try { const sp = new URLSearchParams(location.search), q = sp.has('demo') ? (sp.get('tipo') || '') : null, ant = LS.getItem('mc_demo_tipo') || '';
   if (q != null && q !== ant) { const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('mc_') && !['mc_demo_user', 'mc_demo_loja'].includes(k)) ks.push(k); } ks.forEach(k => LS.removeItem(k)); LS.setItem('mc_demo_tipo', q); }
   return LS.getItem('mc_demo_tipo') || ''; } catch { return ''; } })();
-const DEMO_LOJA = (() => { if (!DEMO) return ''; try { const q = new URLSearchParams(location.search).get('loja'); if (q != null) LS.setItem('mc_demo_loja', q.trim()); return LS.getItem('mc_demo_loja') || ''; } catch { return ''; } })();
+const DEMO_LOJA = (() => { if (!DEMO) return ''; try { const sp = new URLSearchParams(location.search), q = sp.get('loja'); if (q != null) LS.setItem('mc_demo_loja', q.trim()); else if (sp.has('demo')) LS.removeItem('mc_demo_loja'); return LS.getItem('mc_demo_loja') || ''; } catch { return ''; } })();
 const VERSAO = '1.2.0';
 // Demonstração: figura de cada produto (emoji num fundo claro) e logo da casinha com coração pra loja do cliente
 const EMOJI_DEMO = [[/arroz/i, '🍚'], [/feij/i, '🫘'], [/a[cç][uú]car/i, '🍬'], [/caf[eé]/i, '☕'], [/[oó]leo/i, '🫙'], [/leite/i, '🥛'], [/macarr/i, '🍝'], [/farinha/i, '🌾'], [/refri/i, '🥤'], [/sab[aã]o/i, '🧼'], [/biscoito/i, '🍪'], [/manteiga/i, '🧈'], [/ovo/i, '🥚'], [/detergente/i, '🧴'], [/papel/i, '🧻'], [/cerveja/i, '🍺'], [/[aá]gua/i, '💧'], [/iogurte/i, '🍓'], [/p[aã]o/i, '🥖'], [/queijo/i, '🧀'], [/banana/i, '🍌'], [/carne/i, '🥩'], [/mortadela|presunto/i, '🥓'], [/tomate/i, '🍅']];
