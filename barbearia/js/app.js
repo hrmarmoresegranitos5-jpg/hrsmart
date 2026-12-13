@@ -421,6 +421,7 @@ function render() {
   const fn = { meu: vMeu, balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, clientes: vClientes, relatorios: vRel, mais: vMais, zap: vZap, zapTeste: vZapTeste }[S.view] || vAgenda;
   const scrollY = $('#view').scrollTop;
   $('#view').innerHTML = (['balcao', 'agenda', 'caixa'].includes(S.view) ? bannerPedidos() : '') + comAjuda(fn());
+  talvezBoasVindas();
   $('#fab').hidden = !['agenda', 'clientes', 'balcao'].includes(S.view);
   if (S.view === 'agenda') posAgenda(); else $('#view').scrollTop = scrollY;
   { const ch = S.view + '|' + (S.view === 'caixa' ? S.cxModo || 'dia' : ''); if (S._chAnim !== ch) { S._chAnim = ch; animarEntrada(); } }
@@ -476,6 +477,48 @@ function comAjuda(html) {
 }
 ACT.ajudaOk = el => { try { LS.setItem(el.dataset.k, '1'); } catch {} render(); };
 ACT.ajuda = () => { try { LS.removeItem('bb_aj_' + chaveAjuda() + '_' + papelAjuda()); } catch {} render(); $('#view').scrollTop = 0; };
+// ======================================================= BOAS-VINDAS (apresentação guiada na 1ª vez de cada pessoa neste aparelho)
+const PASSOS_BV = () => {
+  const n = esc(prim(DB.user?.nome || '')), b = esc(S.bar?.nome || 'sua barbearia');
+  if (ehBarbeiro()) return [
+    { t: `Bem-vindo${n ? ', ' + n : ''}! 👋`, x: `Este é o sistema da <b>${b}</b>. Em 1 minuto eu mostro o que você usa no dia a dia.` },
+    { v: 'meu', t: 'Sua tela', x: 'Aqui aparecem <b>seu dinheiro</b> do mês (comissão menos vales) e <b>sua fila</b>: quem está na cadeira e quem vem depois.' },
+    { v: 'agenda', t: 'Sua agenda', x: 'Os horários marcados com você, inclusive os que o cliente marcou sozinho pelo link.' },
+    { v: 'mais', t: 'Pedidos ao dono', x: 'Precisa de adiantamento ou sair mais cedo? Peça pelo sistema e o dono libera.', fim: true },
+  ];
+  const P = [
+    { t: `Bem-vindo${n ? ', ' + n : ''}! 👋`, x: `Este é o sistema da <b>${b}</b>. Em 2 minutos eu mostro como fica o dia a dia. Toque em <b>Próximo</b>.` },
+    { v: 'balcao', t: 'Balcão: o dia a dia', x: 'Cada coluna é um barbeiro. Chegou cliente sem marcar? <b>Chegou cliente sem marcar</b>. Terminou o corte? <b>Terminou</b> e cobre: vai direto pro caixa.' },
+    { v: 'agenda', t: 'Agenda', x: 'Toque num horário vazio pra marcar. Quem agenda pelo link aparece tracejado até você confirmar.' },
+    ...(podeCaixa() ? [{ v: 'caixa', t: 'O caixa se monta sozinho', x: 'Tudo que é cobrado entra aqui na hora. <b>Na gaveta</b> mostra quanto tem que ter em dinheiro. Vendeu produto? <b>Vender perfume / bebida / produto</b>.' }] : []),
+    { v: 'clientes', t: 'Clientes e fidelidade', x: 'Cada cliente tem a ficha com as visitas, quanto gastou e os selos do cartão fidelidade. Fale com ele no WhatsApp com um toque.' },
+    { v: 'zap', t: 'WhatsApp da barbearia', x: 'As mensagens dos clientes chegam aqui. Com a assistente ligada, ela responde preço e horário e marca sozinha.' },
+  ];
+  if (dono()) P.push(
+    { v: 'mais', t: 'Ajustes: deixe com a sua cara', x: 'Confira <b>serviços e preços</b>, <b>horários</b>, a <b>equipe</b> (cada barbeiro entra com o Gmail dele) e coloque a sua <b>logo</b>.' },
+    { v: 'mais', t: 'Link de agendamento', x: 'Em <b>Link de agendamento</b>, copie e coloque na bio do Instagram e no WhatsApp: o cliente marca sozinho, 24 horas.' },
+  );
+  P.push({ t: 'Pronto! 🎉', x: 'Toda tela tem um botão <b>?</b> lá em cima que explica de novo. Qualquer dúvida, chame a HR Smart no WhatsApp.', fim: true });
+  return P;
+};
+const chaveBV = () => 'bb_bv_' + (DB.bid || '') + '_' + papelAjuda();
+function boasVindas(i = 0) {
+  const P = PASSOS_BV(); i = Math.max(0, Math.min(P.length - 1, i)); const p = P[i]; S.bv = i;
+  document.querySelectorAll('.bv-alvo').forEach(e => e.classList.remove('bv-alvo'));
+  if (p.v && S.view !== p.v) { S.view = p.v; render(); }
+  let el = $('#bv'); if (!el) { el = document.createElement('div'); el.id = 'bv'; document.body.append(el); }
+  el.innerHTML = `<div class="bv-cab"><span>Conhecendo o sistema · ${i + 1}/${P.length}</span><button class="ib" data-bv="x" aria-label="Fechar">✕</button></div>
+    <div class="bv-bar"><i style="width:${((i + 1) / P.length) * 100}%"></i></div><h3>${p.t}</h3><div class="bv-x">${p.x}</div>
+    <div class="bv-bts">${i ? '<button class="btn" data-bv="ant">Voltar</button>' : '<button class="btn ghost" data-bv="x">Pular</button>'}<button class="btn primary" data-bv="prox">${p.fim ? 'Começar a usar' : 'Próximo'}</button></div>`;
+  el.querySelectorAll('[data-bv=x]').forEach(b => b.onclick = fimBV);
+  el.querySelector('[data-bv=prox]').onclick = () => p.fim ? fimBV() : boasVindas(i + 1);
+  el.querySelector('[data-bv=ant]')?.addEventListener('click', () => boasVindas(i - 1));
+  setTimeout(() => { const a = p.v && [...document.querySelectorAll(`#bottomNav [data-v="${p.v}"], #sideNav [data-v="${p.v}"]`)].find(e => e.offsetParent); if (a) a.classList.add('bv-alvo'); }, 80);
+}
+function fimBV() { S.bv = null; try { LS.setItem(chaveBV(), '1'); } catch { } $('#bv')?.remove(); document.querySelectorAll('.bv-alvo').forEach(e => e.classList.remove('bv-alvo')); }
+function talvezBoasVindas() { if (S._bvChk || !S.bar || !DB.user) return; S._bvChk = 1; let visto = false; try { visto = LS.getItem(chaveBV()) === '1'; } catch { } if (!visto) setTimeout(() => boasVindas(0), 3800); } // depois da abertura animada
+ACT.boasVindas = () => boasVindas(0);
+
 // ======================================================= ANIMAÇÕES (leves: só opacidade e posição, roda liso até em celular simples)
 const semAnim = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 function animarEntrada() {
@@ -1983,6 +2026,7 @@ function blocoConta() {
     ${DB.modo !== 'demo' && dono() && S.bar?.passos?.oculto ? `<button class="set-i" data-act="passoMostrar">${ICO.check}<span><b>Primeiros passos</b><small>Mostrar de novo a lista pra deixar o sistema pronto</small></span>${ICO.r}</button>` : ''}
     ${'Notification' in window && Notification.permission === 'default' ? `<button class="set-i" data-act="notif">${ICO.bell}<span><b>Avisar novos agendamentos</b><small>Notificação quando um cliente marcar pelo link</small></span>${ICO.r}</button>` : ''}
     ${DB.modo === 'demo' ? `<button class="set-i" data-act="resetDemo">${ICO.trash}<span><b>Recomeçar o teste</b><small>Apaga o que você mexeu. Atualizar a página também recomeça, com os horários de agora</small></span></button>` : ''}
+    <button class="set-i" data-act="boasVindas">${ICO.info || ICO.bell}<span><b>Ver a apresentação de novo</b><small>Mostra como usar o sistema, passo a passo</small></span></button>
     <button class="set-i" data-act="logout">${ICO.out}<span><b>Sair</b><small>${DB.user.anonimo ? 'Aparelho conectado pelo link (sem Gmail)' : esc(DB.user.email)}${DB.modo === 'demo' ? ' · modo demonstração' : ''}</small></span></button>
   </div><p class="ver">HR Smart · Barbearia v1.0</p>`;
 }
