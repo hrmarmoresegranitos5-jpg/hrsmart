@@ -1,0 +1,9 @@
+# CLAUDE.md
+Siga `AGENTS.md` (regras comuns a todas as IAs) e comece por `docs/HANDOFF.md`.
+
+Específico do Claude:
+- Esforço adaptado: texto/cor/ajuste visual = baixo; funcionalidade/integração = médio; segurança, Firestore, login, arquitetura = alto. Avise quando um modelo mais barato (Sonnet/Haiku) bastar.
+- Sem subagentes paralelos sem necessidade concreta. Sem pesquisa na web quando a informação já estiver nos docs ou no código.
+- Saída de comandos curta (`| tail`, `| head`, `--quiet`), mas sem esconder erros.
+- Editar arquivos direto; não colar código inteiro no chat.
+- Ao fim de uma sessão longa ou antes de compactar: atualizar `docs/HANDOFF.md`.

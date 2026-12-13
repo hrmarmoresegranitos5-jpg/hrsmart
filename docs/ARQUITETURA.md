@@ -1,0 +1,19 @@
+# Arquitetura
+- **Front**: vanilla JS (ES modules), sem build. PWA por pasta (`sw.js` + `manifest.json` próprios). Cache por `?v=N` + nome do `CACHE`.
+- **Hospedagem**: GitHub Pages deste repo (publica em 1–2 min após o push). Domínio `hrsmart.app.br` via Cloudflare (`dominio-worker/`).
+- **Dados**: Firebase `hr-smart-barbearia` (Auth Google + Firestore). Config em `barbearia/firebase-config.js` (copiada, nunca alterada). Regras em `barbearia/firestore.rules`.
+- **Push**: Cloudflare Worker `avisos-worker/` (rotas `/inscrever`, `/avisar`).
+- **Windows**: Electron em `desktop-barbearia/` e `desktop-mercadinho/`; instaladores gerados pelo GitHub Actions (`.github/workflows/*-desktop.yml`) em Releases. Abrem o sistema online.
+- **IA**: Gemini grátis (modelo flash-lite mais novo, escolhido pela lista da chave). A chave fica no aparelho (`bb_ia_chave` barbearia, `mc_ia_chave` mercadinho).
+- `schema.sql` + `index.html` da raiz: app pessoal "Meus Gastos" (Supabase). Não mexer.
+
+## Mapa rápido
+| Pasta | Arquivos principais |
+|---|---|
+| `barbearia/` | `js/app.js` (telas, `ACT.*`, `VIEWS`), `js/db.js`, `js/core.js`, `js/seed.js` (demo), `agendar.html` (agendamento online) |
+| `mercadinho/` | `js/app.js` (`PG.*` = telas; `buscarEAN` = busca por código), `js/db.js`, `dono/` (app do dono), `cliente.html` |
+| `painel/` | `js/painel.js` (`SISTEMAS`, `sincLicenca`, implantação), `js/caixa-planilhas.js` (importa .xlsx de caixa) |
+Integração de sistema novo com o painel: `INTEGRAR-NOVO-SISTEMA.md`. Detalhes de cada sistema: `*/LEIA-ME.md`.
+
+## Busca de produto por código (mercadinho)
+Catálogo HR Smart (`/catalogo_ean`) → Open Food/Beauty/Products/Pet Facts → Open Library (ISBN) → Cosmos (token no aparelho) → Gemini com pesquisa Google (chave no aparelho) → cadastro manual (fica no catálogo).

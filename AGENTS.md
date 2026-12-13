@@ -1,0 +1,24 @@
+# AGENTS.md — regras para qualquer IA (Claude Code, Codex, Gemini CLI, agentes locais)
+
+Repositório público `hrmarmoresegranitos5-jpg/hrsmart`: os sistemas da **HR Smart** (empresa do Giliarde Hangel), publicados pelo GitHub Pages.
+Comece por `docs/HANDOFF.md` (onde paramos). Depois só o que a tarefa exige.
+
+## Como trabalhar (economia de contexto)
+1. Leia `docs/HANDOFF.md` e a seção do sistema afetado em `docs/ARQUITETURA.md`. Não releia tudo a cada mudança.
+2. Ache o código com `grep -n` antes de abrir arquivos; abra só o trecho necessário (os `app.js` têm milhares de linhas).
+3. `git status` e `git pull --rebase` antes de mexer. **Outra sessão também trabalha aqui.**
+4. Implemente, valide (node --check, Playwright ou navegador), depois atualize só os docs afetados.
+5. Respostas curtas no formato: Implementado / Arquivos alterados / Validação / Pendências.
+
+## Regras que não podem ser quebradas
+- `git pull --rebase` antes de commitar **e** antes do push.
+- **Nunca** sobrescrever `barbearia/firebase-config.js`. **Não mexer** no `index.html` da raiz (app pessoal "Meus Gastos").
+- Regras do Firestore (`barbearia/firestore.rules`): só **acrescentar** blocos. Quem publica é o Hangel, à mão no Console.
+- A cada mudança num sistema: subir o `?v=N` dos imports e o nome do `CACHE` no `sw.js` daquele sistema.
+- Cada sistema na sua pasta; no `painel/` mexer o mínimo (ver `INTEGRAR-NOVO-SISTEMA.md`).
+- Nada de senhas, tokens ou chaves de API no repositório (ele é público). Chaves de cliente ficam no aparelho (localStorage) ou em segredos do GitHub/Cloudflare.
+- Sem dependências novas sem necessidade: vanilla JS (ES modules), sem build.
+- Ao mudar uma tela: mandar prints das telas que mudaram para o Hangel.
+
+## Público e idioma
+Usuários são pequenos comerciantes do interior da Bahia: textos em português simples, telas grandes e claras, cada tela com um quadro curto de ajuda.
