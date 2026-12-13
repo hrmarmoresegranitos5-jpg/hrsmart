@@ -5,3 +5,4 @@
 - **IA = Gemini grátis (flash-lite)**: custo zero para os clientes; o sistema escolhe o modelo pela lista da chave.
 - **Botões de toque do WhatsApp desligados**: API não oficial arrisca o número; caminho seguro é a conexão oficial da Meta.
 - **Belo Cavalheiro fora deste repo**: código de cliente em repositório privado próprio, publicado no Cloudflare Pages por GitHub Actions.
+- **Codex não liga como ferramenta do Claude** (v0.177 sem `mcp-server`): usar o Codex direto pelos atalhos da Área de Trabalho (projetos em `C:\Users\ceara\Projetos`) para tarefas simples; Claude para as complexas.
