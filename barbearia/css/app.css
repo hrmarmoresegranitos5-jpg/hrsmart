@@ -1171,3 +1171,4 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .bv-alvo{outline:3px solid var(--gold)!important;outline-offset:2px;border-radius:12px;animation:bvPulso 1.4s ease-in-out infinite}
 @keyframes bvPulso{50%{outline-color:rgba(201,163,91,.35)}}
 @media (min-width:900px){#bv{left:auto;right:24px;transform:none;bottom:24px;animation:none}}
+#bv .bv-x{max-height:46vh;overflow:auto}

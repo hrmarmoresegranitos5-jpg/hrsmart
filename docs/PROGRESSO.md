@@ -8,4 +8,4 @@
 - Painel agora usa cache em memória (`window.FB_SEM_CACHE` no painel/index.html) e o db.js apaga o cache corrompido e recarrega sozinho (1x a cada 5 min). painel v52, db.js?v=72.
 
 ## 2026-12-13 — Boas-vindas na barbearia
-- Apresentação guiada na 1ª vez de cada pessoa (dono/atendente/barbeiro) por aparelho (`boasVindas`, chave `bb_bv_<bid>_<papel>`); "Ver a apresentação de novo" em Ajustes. v116.
+- Apresentação guiada na 1ª vez de cada pessoa (dono/atendente/barbeiro) por aparelho (`boasVindas`, chave `bb_bv_<bid>_<papel>`); dono recebe passo a passo de serviços/minutos, horários/equipe, conectar WhatsApp + assistente e link. "Ver a apresentação de novo" em Ajustes. v117. Textos "Breno" fixos trocados por atendCurto().

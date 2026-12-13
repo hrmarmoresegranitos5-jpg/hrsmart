@@ -495,8 +495,10 @@ const PASSOS_BV = () => {
     { v: 'zap', t: 'WhatsApp da barbearia', x: 'As mensagens dos clientes chegam aqui. Com a assistente ligada, ela responde preço e horário e marca sozinha.' },
   ];
   if (dono()) P.push(
-    { v: 'mais', t: 'Ajustes: deixe com a sua cara', x: 'Confira <b>serviços e preços</b>, <b>horários</b>, a <b>equipe</b> (cada barbeiro entra com o Gmail dele) e coloque a sua <b>logo</b>.' },
-    { v: 'mais', t: 'Link de agendamento', x: 'Em <b>Link de agendamento</b>, copie e coloque na bio do Instagram e no WhatsApp: o cliente marca sozinho, 24 horas.' },
+    { v: 'mais', t: '1º passo: seus serviços e preços', x: 'Em <b>Ajustes</b>, toque em <b>Serviços e preços</b>.<br>• Toque num serviço pra mudar o <b>Preço (R$)</b> e a <b>Duração</b> (quantos minutos leva). É a duração que monta a agenda: corte de 30 min ocupa 30 min.<br>• Falta algum (degradê, pigmentação, luzes)? Toque em <b>+ Novo serviço</b>, dê o nome, o preço e os minutos.<br>• Não faz algum? Desative ou apague.' },
+    { v: 'mais', t: '2º passo: horários e equipe', x: 'Em <b>Horários</b>, marque os dias e o horário de abrir e fechar.<br>Em <b>Equipe</b>, cadastre cada barbeiro com o Gmail dele e a % de comissão. Trabalha sozinho? Deixe só você.' },
+    { v: 'zap', t: '3º passo: ligar a assistente no WhatsApp', x: 'A assistente responde os clientes, passa preço e horário vago e marca sozinha.<br>• No <b>computador do balcão</b>, baixe e abra o <b>programa da barbearia</b> (Ajustes → Instalar no computador).<br>• No programa, vá em <b>WhatsApp</b> → <b>Conectar</b>.<br>• No celular da barbearia: WhatsApp → <b>Aparelhos conectados</b> → <b>Conectar aparelho</b> e leia o QR Code da tela.<br>• Deixe ligado <b>Assistente responde, marca horário e coloca na fila</b>.<br>• Toque em <b>Testar a assistente</b> pra conversar com ela como se fosse cliente.' },
+    { v: 'mais', t: '4º passo: link de agendamento', x: 'Em <b>Link de agendamento</b>, toque em <b>Copiar</b> e coloque na bio do Instagram e no status do WhatsApp: o cliente marca sozinho, 24 horas.' },
   );
   P.push({ t: 'Pronto! 🎉', x: 'Toda tela tem um botão <b>?</b> lá em cima que explica de novo. Qualquer dúvida, chame a HR Smart no WhatsApp.', fim: true });
   return P;
@@ -3166,8 +3168,8 @@ function vZapTeste() {
         <h3>Como fica de verdade</h3>
         <ul>
           <li>Ela atende no <b>número da barbearia</b>, 24 horas, com as informações deste sistema (preços, horários livres, fila, perfumes).</li>
-          <li>Marca direto na agenda e coloca na fila do balcão. O <b>Breno</b> vê tudo no notebook na hora.</li>
-          <li>Se o cliente pedir pessoa, reclamar ou for algo que ela não sabe, ela <b>passa pro Breno</b> e para de responder.</li>
+          <li>Marca direto na agenda e coloca na fila do balcão. O <b>${esc(atendCurto())}</b> vê tudo no notebook na hora.</li>
+          <li>Se o cliente pedir pessoa, reclamar ou for algo que ela não sabe, ela <b>passa pro ${esc(atendCurto())}</b> e para de responder.</li>
           <li>Quem marca com o <b>Hugo</b> faz ele receber o aviso no celular.</li>
         </ul>
         <small class="muted">${iaLigada() ? 'Com a IA ligada ela entende o cliente do jeito que ele escrever. Quem confere e grava o horário é sempre o sistema.' : 'Ligue a IA grátis (botão lá em cima) pra ela entender qualquer mensagem, não só os botões.'} Aqui é só teste: nada vai pro WhatsApp do cliente.</small>
@@ -3596,7 +3598,7 @@ function pintaZapCard() { const el = $('#zapCard'); if (el) { const t = document
 ACT.zapLigar = async el => { el.disabled = true; ZAP.st = { st: 'abrindo' }; pintaZapCard(); try { ZAP.st = await window.desktop.zap.ligar(); } catch (e) { ZAP.st = { st: 'erro', motivo: e.message }; } pintaZapCard(); };
 ACT.zapDesligar = async () => { if (!await pergunta('Desconectar o WhatsApp deste programa? As mensagens param de chegar no sistema até conectar de novo.', 'Desconectar', 'Voltar')) return; ZAP.st = await window.desktop.zap.desligar(); publicaZap(); pintaZapCard(); };
 ACT.zapBotoes = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), botoes: el.checked } }); toast(el.checked ? 'Opções em botões ligadas' : 'Opções com números (1, 2, 3…)', 'ok'); };
-ACT.zapAssist = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), ligada: el.checked } }); toast(el.checked ? 'Assistente ligada' : 'Assistente desligada: o Breno responde tudo', 'ok'); };
+ACT.zapAssist = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), ligada: el.checked } }); toast(el.checked ? 'Assistente ligada' : 'Assistente desligada: ' + atendCurto() + ' responde tudo', 'ok'); };
 
 // ---- preços (o que a barbearia paga) e, só pra HR Smart, custos e lucro
 const HR_INTERNO = (() => { try { if (/[?&]hr\b/.test(location.search)) sessionStorage.setItem('bb_hr', '1'); return sessionStorage.getItem('bb_hr') === '1'; } catch { return false; } })();
