@@ -141,14 +141,20 @@ async function boot() {
     iniciar();
   });
 }
-function telaMsg(m) { $('#boot').hidden = true; const l = $('#login'); l.hidden = false; l.innerHTML = `<div class="login-card"><div class="marca big">HR<span>Smart</span></div><p>${esc(m)}</p>${DB.user ? `<p class="mut">Você entrou com <b>${esc(DB.user.email)}</b></p><button class="btn pri full" data-act="sair">Sair e entrar com outro Gmail</button>` : ''}</div>`; }
+// Logo da HR Smart (SVG em partes pra animar a entrada)
+const logoHR = (k = 'x') => `<svg class="hrlogo" viewBox="-4 -4 244 158" aria-label="HR Smart"><defs><linearGradient id="g${k}" x1="0" y1="0" x2="236" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6C7BFF"/><stop offset=".4" stop-color="#6C7BFF"/><stop offset=".6" stop-color="#4FC3A1"/><stop offset="1" stop-color="#4FC3A1"/></linearGradient><mask id="m${k}" maskUnits="userSpaceOnUse" x="-4" y="-4" width="244" height="158"><rect x="-4" y="-4" width="244" height="158" fill="#fff"/><path d="M46 108L162 47" stroke="#000" stroke-width="22" stroke-linecap="round"/><circle cx="46" cy="108" r="18" fill="#000"/><circle cx="162" cy="47" r="19.5" fill="#000"/></mask></defs><g fill="url(#g${k})" mask="url(#m${k})"><rect class="lg-i" x="0" y="0" width="42" height="150" rx="4"/><path class="lg-r" fill-rule="evenodd" d="M88 0H174A47 47 0 0 1 174 94H126V146Q126 150 122 150H88Q84 150 84 146V4Q84 0 88 0Z M162 26A21 21 0 1 0 162.01 26Z"/><path class="lg-p" d="M146 94H188L236 150H192Z"/></g><path class="lg-l" pathLength="1" d="M46 108L162 47" stroke="url(#g${k})" stroke-width="11" stroke-linecap="round" fill="none"/><circle class="lg-c1" cx="46" cy="108" r="12.5" fill="#6C7BFF"/><circle class="lg-c2" cx="162" cy="47" r="11.5" fill="none" stroke="#4FC3A1" stroke-width="8"/></svg>`;
+// tira a tela de abertura só depois da animação da logo (≈1,6 s)
+const T0 = performance.now();
+function tirarBoot() { const b = $('#boot'); if (!b || b.hidden || b.dataset.saindo) return; b.dataset.saindo = 1; setTimeout(() => { b.classList.add('sai'); setTimeout(() => { b.hidden = true; }, 380); }, Math.max(0, 1600 - (performance.now() - T0))); }
+function entrada(el) { if (!el) return; el.classList.remove('entra'); void el.offsetWidth; el.classList.add('entra'); setTimeout(() => el.classList.remove('entra'), 1400); }
+function telaMsg(m) { tirarBoot(); const l = $('#login'); l.hidden = false; l.innerHTML = `<div class="login-card"><div class="marca big">HR<span>Smart</span></div><p>${esc(m)}</p>${DB.user ? `<p class="mut">Você entrou com <b>${esc(DB.user.email)}</b></p><button class="btn pri full" data-act="sair">Sair e entrar com outro Gmail</button>` : ''}</div>`; }
 function telaLogin() {
-  $('#boot').hidden = true; $('#app').hidden = true; const l = $('#login'); l.hidden = false;
-  l.innerHTML = `<div class="login-card"><div class="marca big">HR<span>Smart</span></div><h1>Clientes e cobranças</h1><p class="mut">Quem são seus clientes, quanto entra por mês, quem está devendo e a cobrança por Pix pronta pra mandar.</p>
+  tirarBoot(); $('#app').hidden = true; const l = $('#login'); l.hidden = false;
+  l.innerHTML = `<div class="login-card"><div class="intro anim">${logoHR('l')}</div><div class="marca big">HR<span>Smart</span></div><h1>Clientes e cobranças</h1><p class="mut">Quem são seus clientes, quanto entra por mês, quem está devendo e a cobrança por Pix pronta pra mandar.</p>
     <button class="btn pri full" data-act="entrar">Entrar com Google</button><a class="btn full ghost" href="?demo">Ver com dados de exemplo</a>${instalado() ? '' : '<button class="btn full ghost" data-act="instalar">Instalar no celular / computador</button>'}</div>`;
 }
 function iniciar() {
-  $('#boot').hidden = true; $('#login').hidden = true; $('#app').hidden = false;
+  tirarBoot(); $('#login').hidden = true; $('#app').hidden = false; setTimeout(() => entrada($('#app')), 60);
   const L = (col, k) => DB.listen(col, arr => { S[k] = arr; S.prontos.add(k); if (S.prontos.size >= 3) { if (!S._gerou) { S._gerou = 1; autoLojasProprias().catch(e => console.warn(e)); gerarCobrancas().then(() => setTimeout(() => { carregarUsosApp(); if (DB.modo !== 'demo') S.clientes.filter(c => c.bid).forEach(sincLicenca); }, 800)); } render(); } });
   DB.listen('/hrsm', arr => { S.cfg = arr.find(x => x.id === 'config') || {}; S.prontos.add('cfg'); render(); });
   L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs');
@@ -168,7 +174,7 @@ function render() {
   const nav = [['inicio', I.home, 'Início'], ['vendas', I.bell, 'Vendas'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
   const atras = S.cobs.filter(c => status(c).k === 'atrasada').length;
   const it = ([k, ic, t]) => `<button class="${S.view === k ? 'on' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span>${k === 'cobrancas' && atras ? `<i class="bdg">${atras}</i>` : ''}</button>`;
-  $('#lado').innerHTML = `<div class="marca">HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}</div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
+  $('#lado').innerHTML = `<div class="marca">${logoHR('s')}HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}</div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
   $('#nav').innerHTML = nav.map(it).join('');
   $('#view').innerHTML = ({ inicio: vInicio, vendas: vVendas, clientes: vClientes, cobrancas: vCobrancas, apps: vApps, ajustes: vAjustes })[S.view]();
 }

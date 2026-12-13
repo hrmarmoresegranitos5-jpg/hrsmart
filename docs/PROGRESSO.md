@@ -9,3 +9,4 @@
 
 ## 2026-12-13 — Boas-vindas na barbearia
 - Apresentação guiada na 1ª vez de cada pessoa (dono/atendente/barbeiro) por aparelho (`boasVindas`, chave `bb_bv_<bid>_<papel>`); dono recebe passo a passo de serviços/minutos, horários/equipe, conectar WhatsApp + assistente e link. "Ver a apresentação de novo" em Ajustes. v117. Textos "Breno" fixos trocados por atendCurto().
+- 2026-12-13: painel com a logo da HR Smart (SVG em partes, `logoHR()`), abertura animada (`tirarBoot` espera 1,6 s), login e app com entrada em cascata; menu do celular em 6 colunas. v56.
