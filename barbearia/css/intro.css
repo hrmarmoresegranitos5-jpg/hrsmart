@@ -35,3 +35,14 @@
 @keyframes iSobe { to { opacity: 1; transform: none; } }
 @keyframes iTraco { to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { #intro *, #intro *::after { animation-duration: .01s !important; animation-delay: 0s !important; } }
+/* variante HR Smart (cliente ainda sem logo) */
+#intro.ehr { background: radial-gradient(90% 60% at 50% 42%, rgba(108,123,255,.16), transparent 70%), #0b0d12; }
+#intro.ehr .anel circle { stroke: #6c7bff; }
+#intro.ehr .logo { background: radial-gradient(circle at 35% 30%, #1a1f2e, #0e1117 70%); box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(108,123,255,.3); }
+#intro.ehr .hrsvg { width: 60%; height: auto; overflow: visible; }
+#intro.ehr .hl { stroke-dasharray: 1; stroke-dashoffset: 1; }
+#intro.ehr.vai .hl { animation: iDesenha .6s .6s ease-out forwards; }
+#intro.ehr .nome { font-family: Manrope, Inter, system-ui, sans-serif; font-weight: 800; letter-spacing: -.5px; color: #eef1f7; }
+#intro.ehr .nome span { background: linear-gradient(90deg, #8f9bff, #3dd68c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#intro.ehr .traco { background: linear-gradient(90deg, transparent, #6c7bff, #3dd68c, transparent); }
+#intro.ehr .itag { color: rgba(238,241,247,.6); }

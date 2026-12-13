@@ -339,7 +339,7 @@ function avisarOnline(arr) {
       toast(`Novo agendamento online: ${a.clienteNome} · ${dataCurta(a.data)} ${a.hora}`, 'ok');
       navigator.vibrate?.([120, 60, 120]);
       if ('Notification' in window && Notification.permission === 'granted') {
-        try { new Notification('Novo agendamento', { body: `${a.clienteNome} — ${dataCurta(a.data)} às ${a.hora}`, icon: 'icons/icon-192.png' }); } catch {}
+        try { new Notification('Novo agendamento', { body: `${a.clienteNome} — ${dataCurta(a.data)} às ${a.hora}`, icon: 'icons/hr-192.png' }); } catch {}
       }
     }
   }
@@ -3371,7 +3371,7 @@ function avisarZap(antes, arr) {
     popZap(c, ult.t, precisa);
     if (precisa) {
       bip();
-      try { if ('Notification' in window) { const mostra = () => { const n = new Notification(`💬 ${c.nome || 'Cliente'} · precisa de você`, { body: ult.t, icon: 'icons/icon-192.png', tag: 'zap-' + c.id, requireInteraction: true }); n.onclick = () => { window.focus(); ACT.irConv({ dataset: { id: c.id } }); n.close(); }; };
+      try { if ('Notification' in window) { const mostra = () => { const n = new Notification(`💬 ${c.nome || 'Cliente'} · precisa de você`, { body: ult.t, icon: 'icons/hr-192.png', tag: 'zap-' + c.id, requireInteraction: true }); n.onclick = () => { window.focus(); ACT.irConv({ dataset: { id: c.id } }); n.close(); }; };
         if (Notification.permission === 'granted') mostra(); else if (Notification.permission !== 'denied') Notification.requestPermission().then(p => p === 'granted' && mostra()); } } catch {}
     }
   }
@@ -4588,7 +4588,7 @@ ACT.cfgAvisos = async () => {
   const sub = await minhaInscricao(), on = !!sub && Notification.permission === 'granted' && (DB.modo === 'demo' || LS.getItem('bb_av') === '1'), ex = exemploAviso();
   const bloq = 'Notification' in window && Notification.permission === 'denied';
   sheet(`${sh('Avisos no celular', 'Quando entrar cliente novo pra você, o celular apita na hora, mesmo com o app fechado')}
-    <div class="av-prev"><div class="av-n"><img src="icons/icon-192.png" alt=""><div><small>${esc(S.bar?.nome || 'Barbearia')} · agora</small><b>${esc(ex.t)}</b><span>${esc(ex.c)}</span></div></div><p class="muted">É assim que o aviso chega no celular</p></div>
+    <div class="av-prev"><div class="av-n"><img src="icons/hr-192.png" alt=""><div><small>${esc(S.bar?.nome || 'Barbearia')} · agora</small><b>${esc(ex.t)}</b><span>${esc(ex.c)}</span></div></div><p class="muted">É assim que o aviso chega no celular</p></div>
     <div class="set">
       <div class="set-i st"><i class="av-dot ${on ? 'on' : ''}"></i><span><b>${on ? 'Ligado neste aparelho' : 'Desligado neste aparelho'}</b><small>${on ? nomeAparelho() + ' recebe os avisos de cliente novo e da fila' : 'Ligue em cada celular que deve receber (o seu e o do outro barbeiro)'}</small></span></div>
     </div>
@@ -4601,7 +4601,7 @@ ACT.avAtivar = async el => {
   try {
     const p = await Notification.requestPermission(); if (p !== 'granted') { toast('Permita as notificações pra receber os avisos', 'erro'); return ACT.cfgAvisos(); }
     const reg = await navigator.serviceWorker.ready;
-    if (DB.modo === 'demo') { reg.showNotification(exemploAviso().t, { body: exemploAviso().c, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: 'teste', vibrate: [200, 100, 200] }); toast('Na demonstração o aviso aparece assim. No sistema real chega mesmo com o app fechado', 'ok'); return ACT.cfgAvisos(); }
+    if (DB.modo === 'demo') { reg.showNotification(exemploAviso().t, { body: exemploAviso().c, icon: 'icons/hr-192.png', badge: 'icons/badge-96.png', tag: 'teste', vibrate: [200, 100, 200] }); toast('Na demonstração o aviso aparece assim. No sistema real chega mesmo com o app fechado', 'ok'); return ACT.cfgAvisos(); }
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(VAPID_PUB) });
     await avApi('/inscrever', { sub: sub.toJSON(), aparelho: nomeAparelho() });
     LS.setItem('bb_av', '1'); toast('Avisos ligados neste aparelho', 'ok'); ACT.cfgAvisos();
@@ -4609,7 +4609,7 @@ ACT.avAtivar = async el => {
   } catch (e) { console.error(e); toast('Não consegui ligar os avisos: ' + e.message, 'erro'); if (el) el.disabled = false; }
 };
 ACT.avTeste = async el => {
-  if (DB.modo === 'demo') { const reg = await navigator.serviceWorker.ready; const ex = exemploAviso(); reg.showNotification(ex.t, { body: ex.c, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: 'teste' }); return; }
+  if (DB.modo === 'demo') { const reg = await navigator.serviceWorker.ready; const ex = exemploAviso(); reg.showNotification(ex.t, { body: ex.c, icon: 'icons/hr-192.png', badge: 'icons/badge-96.png', tag: 'teste' }); return; }
   if (el) el.disabled = true;
   try { const r = await avApi('/teste'); toast(r.enviados ? `Aviso enviado pra ${r.enviados} aparelho${r.enviados > 1 ? 's' : ''}` : 'Nenhum aparelho recebeu. Desligue e ligue de novo', r.enviados ? 'ok' : 'erro'); }
   catch (e) { toast('Erro: ' + e.message, 'erro'); } finally { if (el) el.disabled = false; }
@@ -4654,8 +4654,17 @@ function marcaDaBarbearia() {
     const mk = { nome: S.bar.nome, cidade: (S.bar.cidade || '').replace(/ - /, ' · '), logo: S.bar.logo || '' };
     try { if (DB.modo !== 'demo') LS.setItem('bb_marca', JSON.stringify(mk)); } catch {}
     window.introMarca?.(mk);
-    const ic = S.bar?.logo; if (!ic) return;
-    document.querySelectorAll('link[rel="apple-touch-icon"], link[rel="icon"]').forEach(l => l.href = ic);
+    const ic = S.bar?.logo; if (!ic) return; // sem logo do cliente: fica a da HR Smart
+    const abs = new URL(ic, location.href).href;
+    document.querySelectorAll('link[rel="apple-touch-icon"], link[rel="icon"]').forEach(l => l.href = abs);
+    // ícone do app instalado: manifesto com a logo do cliente (vale ao instalar; quem já instalou com a da HR Smart reinstala uma vez)
+    if (S._mfLogo !== abs) {
+      S._mfLogo = abs;
+      const base = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, ''), tipo = /^data:image\/jpe?g/.test(abs) || /\.jpe?g($|\?)/i.test(abs) ? 'image/jpeg' : 'image/png';
+      const mf = { id: base + 'index.html', name: S.bar.nome, short_name: String(S.bar.nome || 'Barbearia').slice(0, 24), start_url: base + 'index.html', scope: base, display: 'standalone', background_color: '#0e0f11', theme_color: '#0e0f11', lang: 'pt-BR',
+        icons: [{ src: abs, sizes: '256x256', type: tipo, purpose: 'any' }] };
+      const l = document.querySelector('link[rel="manifest"]'); if (l) l.href = URL.createObjectURL(new Blob([JSON.stringify(mf)], { type: 'application/manifest+json' }));
+    }
   } catch {}
 }
 const instalado = () => { if (window.desktop) return true; try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } };

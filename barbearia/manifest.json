@@ -16,17 +16,17 @@
   ],
   "icons": [
     {
-      "src": "icons/icon-192.png",
+      "src": "icons/hr-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icons/icon-512.png",
+      "src": "icons/hr-512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "icons/icon-512-maskable.png",
+      "src": "icons/hr-512-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -38,7 +38,7 @@
       "url": "./index.html?ir=balcao",
       "icons": [
         {
-          "src": "icons/icon-192.png",
+          "src": "icons/hr-192.png",
           "sizes": "192x192"
         }
       ]
@@ -48,7 +48,7 @@
       "url": "./index.html?ir=agenda",
       "icons": [
         {
-          "src": "icons/icon-192.png",
+          "src": "icons/hr-192.png",
           "sizes": "192x192"
         }
       ]
@@ -58,7 +58,7 @@
       "url": "./index.html?ir=caixa",
       "icons": [
         {
-          "src": "icons/icon-192.png",
+          "src": "icons/hr-192.png",
           "sizes": "192x192"
         }
       ]
@@ -68,7 +68,7 @@
       "url": "./index.html?ir=zap",
       "icons": [
         {
-          "src": "icons/icon-192.png",
+          "src": "icons/hr-192.png",
           "sizes": "192x192"
         }
       ]

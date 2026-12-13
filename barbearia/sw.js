@@ -1,6 +1,6 @@
-// Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=118 do index.html
-const CACHE = 'barbearia-v118';
-const ARQUIVOS = ['./', './index.html', './agendar.html', './css/app.css?v=118', './css/agendar.css?v=118', './js/app.js?v=118', './js/core.js?v=118', './js/db.js?v=118', './js/seed.js?v=118', './js/agendar.js?v=118', './js/qr.js?v=118', './css/intro.css?v=118', './js/intro.js?v=118', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './img/logo.png'];
+// Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=119 do index.html
+const CACHE = 'barbearia-v119';
+const ARQUIVOS = ['./', './index.html', './agendar.html', './css/app.css?v=119', './css/agendar.css?v=119', './js/app.js?v=119', './js/core.js?v=119', './js/db.js?v=119', './js/seed.js?v=119', './js/agendar.js?v=119', './js/qr.js?v=119', './css/intro.css?v=119', './js/intro.js?v=119', './manifest.json', './icons/hr-192.png', './icons/hr-512.png', './icons/badge-96.png', './img/logo.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch { d = { titulo: 'Bittencourtt', texto: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.titulo || 'Bittencourtt Barbershop', {
-    body: d.texto || '', icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: d.tag || undefined, renotify: true,
+    body: d.texto || '', icon: 'icons/hr-192.png', badge: 'icons/badge-96.png', tag: d.tag || undefined, renotify: true,
     vibrate: [220, 90, 220, 90, 320], timestamp: Date.now(), data: { url: d.url || './' },
   }));
 });
