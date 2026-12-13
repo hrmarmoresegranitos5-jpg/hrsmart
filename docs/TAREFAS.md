@@ -1,6 +1,6 @@
 # Tarefas (por prioridade dentro de cada sistema)
 
-## Belo Cavalheiro (repo privado `Cear-`, ramo `belo`) — virada do SMB concluída em 12/12; ver HANDOFF
+## Belo Cavalheiro (repositório privado próprio) — virada do SMB concluída em 12/12; ver HANDOFF
 <!-- histórico -->
 Já importado: 235 peças (código, nome, categoria, estoque e preço de venda — relatórios REL_ESTOQUE e Rel_ProdPreco de 11/12).
 Falta o Janiel exportar do SMB (Excel .xls, ou PDF/print se não tiver Excel):
