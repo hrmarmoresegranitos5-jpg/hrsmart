@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Gera o link de cadastro pronto de uma barbearia para o painel da HR Smart.
-Uso: python3 ferramentas/link-cadastro.py cliente.json
+Link curto (preferido): salve painel/novos/<codigo>.json, faça push e mande hrsmart.app.br/painel/#novo=<codigo>
+  (só dados públicos do Instagram/bio; nada de Gmail). Apague o arquivo depois que o link do cliente for gerado.
+Link longo (dados no próprio link, nada no repositório): python3 ferramentas/link-cadastro.py cliente.json
 O Hangel abre o link (logado no painel), confere e toca em "Gerar link pronto".
 Campos do JSON (todos opcionais menos nome):
   nome, zap, cidade, email, codigo, insta, end, dono, atendente, intervalo, dias,

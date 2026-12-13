@@ -663,12 +663,13 @@ ACT.novoLink = el => {
   pintaConf();
 };
 // Cadastro pronto vindo de um link (#novo=<base64 de JSON>), montado pelo Claude/IA a partir do Instagram do cliente
-function lerNovo() {
+async function lerNovo() {
   const h = location.hash.match(/^#novo=([\w\-=%]+)/); if (!h) return null;
+  if (/^[a-z0-9-]{2,40}$/.test(h[1])) { try { const r = await fetch(`novos/${h[1]}.json?t=${Date.now()}`); if (r.ok) return await r.json(); } catch { } toast('Cadastro não encontrado', 'erro'); return null; } // link curto: painel/novos/<codigo>.json
   try { const b = decodeURIComponent(h[1]).replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)))); } catch { toast('Link de cadastro inválido', 'erro'); return null; }
 }
-function abrirNovo() {
-  const n = lerNovo(); history.replaceState(null, '', location.pathname + location.search); if (!n) return;
+async function abrirNovo() {
+  const n = await lerNovo(); history.replaceState(null, '', location.pathname + location.search); if (!n) return;
   ACT.novoLink();
   const m = CF.m, hr = n.horarios || {};
   Object.assign(CF, { empresa: n.nome || '', whatsapp: telLimpo(n.zap || ''), cidade: n.cidade || '', email: n.email || '', bid: slugB(n.codigo || n.nome || ''), dias: +n.dias || 7 });
