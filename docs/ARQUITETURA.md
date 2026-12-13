@@ -17,3 +17,6 @@ Integração de sistema novo com o painel: `INTEGRAR-NOVO-SISTEMA.md`. Detalhes 
 
 ## Busca de produto por código (mercadinho)
 Catálogo HR Smart (`/catalogo_ean`) → Open Food/Beauty/Products/Pet Facts → Open Library (ISBN) → Cosmos (token no aparelho) → Gemini com pesquisa Google (chave no aparelho) → cadastro manual (fica no catálogo).
+
+## Cadastro sem trabalho (mercadinho)
+Importar nota (XML da NF-e) em Produtos → `importarNFe`. Código novo vendido no caixa vira produto `a_completar` (chip "Para completar").

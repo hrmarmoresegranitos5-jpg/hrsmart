@@ -1007,21 +1007,26 @@ async function acaoPdv(a) {
 async function itemAvulso(pre = {}) {
   const r = await formulario({
     titulo: 'Item avulso (sem cadastro)', ok: 'Lançar', campos: [
-      { id: 'nome', label: 'Descrição', valor: pre.nome || 'Diversos', obrig: true },
-      { id: 'preco', label: 'Preço unitário (R$)', tipo: 'dinheiro', obrig: true, auto: true, grande: true },
+      { id: 'nome', label: pre.codigo ? 'Nome do produto' : 'Descrição', valor: pre.nome || (pre.codigo ? '' : 'Diversos'), obrig: true, auto: !!pre.codigo },
+      { id: 'preco', label: 'Preço unitário (R$)', tipo: 'dinheiro', obrig: true, auto: !pre.codigo, grande: true },
       { id: 'qtd', label: 'Quantidade', tipo: 'decimal', valor: pre.qtd || '1' },
     ],
   });
   if (!r || num(r.preco) <= 0) return;
   const qtd = num(r.qtd) || 1, preco = r2(num(r.preco));
-  const it = { k: uid(), produto_id: null, codigo: pre.codigo || '', nome: r.nome, unidade: 'un', qtd, preco, custo: 0, total: r2(qtd * preco) };
+  let pid = null;
+  if (pre.codigo) {   // código novo: já vira produto "a completar" (na próxima vez o caixa reconhece)
+    try { const salvo = await API.salvar('produtos', { codigo: pre.codigo, nome: r.nome.trim(), unidade: 'un', preco_venda: preco, preco_custo: 0, estoque: 0, estoque_min: 0, foto: '', a_completar: true, ativo: true }); if (!S.produtos.some(x => x.id === salvo.id)) S.produtos.push(salvo); indexar(); pid = salvo.id; }
+    catch (e) { console.warn(e); }
+  }
+  const it = { k: uid(), produto_id: pid, codigo: pre.codigo || '', nome: r.nome, unidade: 'un', qtd, preco, custo: 0, total: r2(qtd * preco) };
   it.em = Date.now(); S.carrinho.push(it); S.destaque = it.k; bip(true); renderCarrinho();
 }
 async function produtoNaoEncontrado(codigo, qtd) {
   const m = abrirModal({
     titulo: 'Produto não cadastrado',
     corpo: `<p style="margin:0 0 6px">Nenhum produto com o código:</p><p class="num" style="font-size:24px;font-weight:800;margin:0">${esc(codigo)}</p>`,
-    rodape: `<button class="bt" data-av>Vender como item avulso</button>${ehDono() ? '<button class="bt pri" data-cad autofocus>Cadastrar agora</button>' : ''}`,
+    rodape: `<button class="bt" data-av>Vender agora (o dono completa depois)</button>${ehDono() ? '<button class="bt pri" data-cad autofocus>Cadastrar agora</button>' : ''}`,
   });
   $('[data-av]', m.el).onclick = () => { m.fechar(); itemAvulso({ codigo, qtd: qtd ? String(qtd) : '1' }); };
   $('[data-cad]', m.el)?.addEventListener('click', async () => {
@@ -1248,14 +1253,14 @@ function situacaoProd(p) {
 }
 PG.produtos = () => {
   const ps = S.produtos, sit = ps.map(p => [p, situacaoProd(p)]);
-  const cont = { todos: ps.length, baixo: sit.filter(([, s]) => s.baixo || s.semEst).length, vence: sit.filter(([, s]) => s.vence).length, semcod: ps.filter(p => !p.codigo && !p.codigo_balanca).length, sempreco: ps.filter(p => !(+p.preco_venda > 0)).length };
+  const cont = { todos: ps.length, baixo: sit.filter(([, s]) => s.baixo || s.semEst).length, vence: sit.filter(([, s]) => s.vence).length, semcod: ps.filter(p => !p.codigo && !p.codigo_balanca).length, sempreco: ps.filter(p => !(+p.preco_venda > 0)).length, completar: ps.filter(p => p.a_completar).length };
   $('#main').innerHTML = `<div class="barra-ferr">
       <div class="busca">${ic('busca')}<input id="pB" class="inp" placeholder="Buscar por nome, categoria ou bipar o código" value="${esc(prodFiltro.t)}" autocomplete="off"></div>
       ${ehDono() && S.produtos.some(p => p.codigo && !p.foto && !p.foto_buscada) ? `<button class="bt" id="pFotos">${ic('camera')} Buscar fotos</button>` : ''}
-      <button class="bt ${ehDono() ? '' : 'pri'}" id="pEnt">${ic('entrada')} Chegou mercadoria</button>${ehDono() ? `<button class="bt" id="pEtq">${ic('imprimir')} Etiquetas de preço</button><button class="bt pri" id="pNovo">${ic('mais')} Novo produto</button>` : ''}
+      <button class="bt ${ehDono() ? '' : 'pri'}" id="pEnt">${ic('entrada')} Chegou mercadoria</button>${ehDono() ? `<label class="bt" title="O XML que o fornecedor manda por e-mail ou WhatsApp">${ic('entrada')} Importar nota (XML)<input type="file" id="pNfe" accept=".xml,text/xml,application/xml" hidden></label><button class="bt" id="pEtq">${ic('imprimir')} Etiquetas de preço</button><button class="bt pri" id="pNovo">${ic('mais')} Novo produto</button>` : ''}
     </div>
     <div class="chips" style="margin-bottom:14px">
-      ${[['todos', 'Todos'], ...(cont.sempreco ? [['sempreco', 'Sem preço']] : []), ['baixo', 'Repor estoque'], ['vence', 'Vencendo'], ['semcod', 'Sem código']].map(([k, l]) => `<button class="chip ${prodFiltro.f === k ? 'ativo' : ''}" data-f="${k}">${l}<b>${cont[k]}</b></button>`).join('')}
+      ${[['todos', 'Todos'], ...(cont.completar ? [['completar', 'Para completar']] : []), ...(cont.sempreco ? [['sempreco', 'Sem preço']] : []), ['baixo', 'Repor estoque'], ['vence', 'Vencendo'], ['semcod', 'Sem código']].map(([k, l]) => `<button class="chip ${prodFiltro.f === k ? 'ativo' : ''}" data-f="${k}">${l}<b>${cont[k]}</b></button>`).join('')}
     </div><div id="pLista"></div>`;
   const lista = () => {
     let r = sit;
@@ -1263,6 +1268,7 @@ PG.produtos = () => {
     if (prodFiltro.f === 'vence') r = r.filter(([, s]) => s.vence).sort((a, b) => a[1].dv - b[1].dv);
     if (prodFiltro.f === 'semcod') r = r.filter(([p]) => !p.codigo && !p.codigo_balanca);
     if (prodFiltro.f === 'sempreco') r = r.filter(([p]) => !(+p.preco_venda > 0));
+    if (prodFiltro.f === 'completar') r = r.filter(([p]) => p.a_completar);
     if (prodFiltro.t) { const ids = new Set(buscarProdutos(prodFiltro.t).map(p => p.id)); r = r.filter(([p]) => ids.has(p.id)); }
     if (prodFiltro.f !== 'vence') r = [...r].sort((a, b) => a[0].nome.localeCompare(b[0].nome));
     const tot = r.length; r = r.slice(0, 300);
@@ -1287,6 +1293,7 @@ PG.produtos = () => {
   $('#pNovo')?.addEventListener('click', () => editarProduto(null).then(p => p && PG.produtos()));
   $('#pFotos')?.addEventListener('click', buscarFotos);
   $('#pEnt')?.addEventListener('click', entradaMercadoria);
+  $('#pNfe')?.addEventListener('change', e => { importarNFe(e.target.files[0]); e.target.value = ''; });
   $('#pEtq')?.addEventListener('click', etiquetasPreco);
   lista();
 };
@@ -1460,7 +1467,7 @@ async function editarProduto(p, pre = {}) {
   const row = {
     id: p.id, codigo: r.codigo || null, nome: r.nome, categoria: r.categoria || null, unidade: r.unidade,
     preco_custo: r2(num(r.preco_custo)), preco_venda: r2(num(r.preco_venda)), preco_dz: num(r.preco_dz) > 0 ? r2(num(r.preco_dz)) : null, kg_dz: num(r.kg_dz) > 0 ? r3(num(r.kg_dz)) : null, estoque_min: r3(num(r.estoque_min)),
-    validade: r.validade || null, codigo_balanca: r.codigo_balanca || null, foto: r.foto || '', ativo: true, preco_pendente: false,
+    validade: r.validade || null, codigo_balanca: r.codigo_balanca || null, foto: r.foto || '', ativo: true, preco_pendente: false, a_completar: false,
   };
   const est = r3(num(r.estoque));
   if (novo || est !== r3(+p.estoque || 0)) row.estoque = est; // só manda o estoque se mudou (não apaga vendas de outros caixas)
@@ -2178,8 +2185,61 @@ async function importarProdutos(arq) {
   if (!rows.length) return toast('Nenhum produto encontrado na planilha', 'erro');
   const novos = rows.filter(r => !r.id).length;
   if (!await confirmar(`Importar ${rows.length} produtos? (${novos} novos, ${rows.length - novos} atualizados)`, 'Importar')) return;
-  try { await API.salvarVarios('produtos', rows); await carregarDados(); toast(`${rows.length} produtos importados`); }
+  try { await API.salvarVarios('produtos', rows); toast(`${rows.length} produtos importados`); }
   catch (e) { toast('Erro na importação: ' + (e.message || e), 'erro', 6000); }
+}
+
+// ---------- Importar nota fiscal do fornecedor (XML da NF-e): cadastra os novos e soma o estoque ----------
+const gtinOk = c => /^\d{8,14}$/.test(c || '') && !/^0+$/.test(c);
+const precoSugerido = (custo, mg) => custo > 0 ? Math.max(0.01, Math.ceil(custo * (1 + mg / 100) * 10) / 10 - 0.01) : 0;
+async function importarNFe(arq) {
+  if (!arq) return;
+  let doc = null; try { doc = new DOMParser().parseFromString(await arq.text(), 'application/xml'); } catch { }
+  const tg = (el, n) => el?.getElementsByTagName(n)[0]?.textContent?.trim() || '', fl = s => parseFloat(s) || 0;
+  const dets = doc ? [...doc.getElementsByTagName('det')] : [];
+  if (!dets.length) return toast('Esse arquivo não é o XML de uma nota fiscal (NF-e)', 'erro', 5000);
+  const chNF = (doc.getElementsByTagName('infNFe')[0]?.getAttribute('Id') || '').replace(/\D/g, '');
+  const emit = doc.getElementsByTagName('emit')[0], forn = tg(emit, 'xFant') || tg(emit, 'xNome') || 'fornecedor', cnpj = tg(emit, 'CNPJ') || tg(emit, 'CPF'), nNF = tg(doc.getElementsByTagName('ide')[0], 'nNF');
+  let feitas = []; try { feitas = JSON.parse(LS.getItem(chave('nfes')) || '[]'); } catch { }
+  if (chNF && feitas.includes(chNF) && !await confirmar(`A nota ${nNF} de ${forn} já foi importada neste aparelho. Importar de novo vai somar o estoque outra vez.`, 'Importar mesmo assim', true)) return;
+  let mg = num(LS.getItem('mc_margem_padrao') || '30') || 30;
+  const itens = dets.map(d => {
+    const p = d.getElementsByTagName('prod')[0], eT = tg(p, 'cEANTrib'), e = tg(p, 'cEAN');
+    const codigo = gtinOk(eT) ? eT : gtinOk(e) ? e : null;
+    const qtd = fl(tg(p, 'qTrib')) || fl(tg(p, 'qCom')), uT = tg(p, 'uTrib') || tg(p, 'uCom');
+    const custo = qtd > 0 ? r2(fl(tg(p, 'vProd')) / qtd) : 0, ref = cnpj + ':' + tg(p, 'cProd');
+    const ex = (codigo && (S.porCodigo.get(codigo) || S.porCodigo.get(codigo.replace(/^0+/, '')))) || S.produtos.find(x => x.ref_fornecedor === ref);
+    const nome = tg(p, 'xProd').replace(/\s+/g, ' ');
+    return { codigo, nome, qtd: r3(qtd), unidade: /^k/i.test(uT) ? 'kg' : 'un', custo, ref, ex, pv: ex && +ex.preco_venda > 0 ? +ex.preco_venda : precoSugerido(custo, mg), mexeu: false };
+  }).filter(i => i.nome && i.qtd > 0);
+  const m = abrirModal({
+    titulo: `Nota ${nNF || ''} · ${forn}`, larg: true,
+    corpo: `<div class="em-dica"><b>${itens.length} produtos na nota · ${itens.filter(i => !i.ex).length} novos</b><span>Confira o preço de venda. Os novos já entram cadastrados e o estoque de todos soma sozinho.</span></div>
+      <div class="campo" style="max-width:260px"><label>Acréscimo sobre o custo para os novos (%)</label><input id="nfMg" class="inp" inputmode="decimal" value="${fmtN(mg, 0)}"></div>
+      <div class="tabela" id="nfL"></div>`,
+    rodape: `<span class="suave" style="margin-right:auto">Custo = valor do item na nota ÷ quantidade</span><button class="bt" data-x>Cancelar</button><button class="bt pri" data-ok>Importar nota</button>`,
+  });
+  const pinta = () => { $('#nfL', m.el).innerHTML = `<div class="tl cab" style="grid-template-columns:1fr auto auto 110px"><span>Produto</span><span class="dir">Qtd</span><span class="dir">Custo</span><span class="dir">Venda (R$)</span></div>` + itens.map((i, k) => `<div class="tl" style="grid-template-columns:1fr auto auto 110px;align-items:center"><span><b>${esc(i.ex ? i.ex.nome : i.nome)}</b> ${i.ex ? '' : '<span class="tag verde">novo</span>'}<br><small class="suave num">${esc(i.codigo || 'sem código de barras')}</small></span><span class="num dir">${fmtEst(i.qtd, i.unidade)}</span><span class="num dir">${brl(i.custo)}</span><input class="inp num" data-k="${k}" inputmode="decimal" value="${i.pv ? fmtN(i.pv) : ''}"></div>`).join(''); };
+  pinta();
+  $('#nfL', m.el).addEventListener('input', e => { const k = e.target.dataset.k; if (k != null) { itens[k].pv = r2(num(e.target.value)); itens[k].mexeu = true; } });
+  $('#nfMg', m.el).addEventListener('change', e => { mg = num(e.target.value) || 0; try { LS.setItem('mc_margem_padrao', String(mg)); } catch { } itens.forEach(i => { if (!i.ex && !i.mexeu) i.pv = precoSugerido(i.custo, mg); }); pinta(); });
+  $('[data-x]', m.el).onclick = () => m.fechar();
+  $('[data-ok]', m.el).onclick = async e => {
+    const bt = e.currentTarget; bt.disabled = true;
+    try {
+      for (const i of itens) {
+        let p = i.ex;
+        if (!p) {
+          p = await API.salvar('produtos', { codigo: i.codigo, nome: i.nome, unidade: i.unidade, preco_venda: i.pv > 0 ? i.pv : 0, preco_custo: i.custo, estoque: 0, estoque_min: 0, foto: '', ref_fornecedor: i.ref, ...(i.pv > 0 ? {} : { preco_pendente: true }), ativo: true });
+          if (!S.produtos.some(x => x.id === p.id)) S.produtos.push(p); indexar(); if (p.codigo) guardarNoCatalogo(p);
+        } else if (i.mexeu && i.pv > 0 && i.pv !== +p.preco_venda) await API.salvar('produtos', { id: p.id, preco_venda: i.pv, preco_pendente: false });
+        await comFila('entradaEstoque', { id: uid(), loja_id: S.loja.id, produto_id: p.id, qtd: i.qtd, custo: i.custo > 0 ? i.custo : null, obs: `Nota ${nNF} · ${forn}`, nfe: chNF || null, operador_nome: S.op.nome, criado_em: agoraISO() });
+      }
+      if (chNF) try { LS.setItem(chave('nfes'), JSON.stringify([...feitas, chNF].slice(-300))); } catch { }
+      m.fechar(); toast(`Nota importada: ${itens.length} produtos no estoque`);
+      if (S.pagina === 'produtos') PG.produtos();
+    } catch (er) { bt.disabled = false; toast('Erro ao importar: ' + (er.message || er), 'erro', 6000); }
+  };
 }
 
 /* =====================================================================
