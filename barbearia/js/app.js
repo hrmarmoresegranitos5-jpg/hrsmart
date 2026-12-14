@@ -3169,7 +3169,7 @@ function vZapTeste() {
         <ul>
           <li>Ela atende no <b>número da barbearia</b>, 24 horas, com as informações deste sistema (preços, horários livres, fila, perfumes).</li>
           <li>Marca direto na agenda e coloca na fila do balcão. O <b>${esc(atendCurto())}</b> vê tudo no notebook na hora.</li>
-          <li>Se o cliente pedir pessoa, reclamar ou for algo que ela não sabe, ela <b>passa pro ${esc(atendCurto())}</b> e para de responder.</li>
+          <li>Se o cliente pedir pessoa, reclamar ou for algo que ela não sabe, ela <b>chama um atendente</b> e para de responder.</li>
           <li>Quem marca com o <b>Hugo</b> faz ele receber o aviso no celular.</li>
         </ul>
         <small class="muted">${iaLigada() ? 'Com a IA ligada ela entende o cliente do jeito que ele escrever. Quem confere e grava o horário é sempre o sistema.' : 'Ligue a IA grátis (botão lá em cima) pra ela entender qualquer mensagem, não só os botões.'} Aqui é só teste: nada vai pro WhatsApp do cliente.</small>
@@ -3205,7 +3205,7 @@ function vInbox() {
   const lista = `<div class="cv-lista ${sel ? 'tem-sel' : ''}">
     <div class="chips">${[['todas', 'Todas'], ['novo', 'Sem resposta'], ['equipe', 'Em atendimento'], ['resolvido', 'Resolvidas']].map(([k, n]) => `<button class="chip ${filtro === k ? 'on' : ''}" data-act="zapFiltro" data-f="${k}">${n}</button>`).join('')}</div>
     ${vis.map(item).join('') || '<p class="muted pad">Nenhuma conversa aqui.</p>'}</div>`;
-  const chat = sel ? `<div class="cv-chat" id="cvChat">${chatHtml(sel)}</div>` : `<div class="cv-chat vazio-c"><div class="vazio">${ICO.wa}<b>Escolha uma conversa</b><span>Quando um cliente manda mensagem, a conversa aparece em vermelho e o Breno recebe um aviso.</span></div></div>`;
+  const chat = sel ? `<div class="cv-chat" id="cvChat">${chatHtml(sel)}</div>` : `<div class="cv-chat vazio-c"><div class="vazio">${ICO.wa}<b>Escolha uma conversa</b><span>Quando um cliente manda mensagem, a conversa aparece em vermelho e a equipe recebe um aviso.</span></div></div>`;
   return `<div class="inbox ${sel ? 'aberta' : ''}">${lista}${chat}</div>
     ${zapGrava() ? '<p class="muted">Demonstração: as respostas não saem de verdade. Com o número ligado, o que for escrito aqui chega no WhatsApp do cliente.</p>' : ''}`;
 }
@@ -3464,7 +3464,10 @@ async function zHandoff() {
 // Cada mensagem de cliente entra em Conversas; a assistente responde e marca; o que a equipe escreve
 // (do notebook ou do celular) sai por esse número. Lembrete 1h antes do horário e aviso 15 min antes na fila.
 const ZAP = { on: !!window.desktop?.zap, st: { st: 'desligado' }, ini: false, cadeia: Promise.resolve(), enviando: new Set(), publicado: '' };
-const assistenteLigada = () => S.bar.assistente?.ligada !== false;
+// A assistente é ligada no começo de cada dia e se desliga sozinha à meia-noite (vale o dia em que foi ligada).
+const diaLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const assistenteLigada = () => { const a = S.bar.assistente || {}; if (a.ligada === undefined && zapGrava()) return true; // demonstração: já vem ligada
+  return a.ligada !== false && a.ligadaDia === diaLocal(); };
 const limpaJ = o => JSON.parse(JSON.stringify(o ?? null));
 function iniciarZap() {
   if (!ZAP.on || ZAP.ini) return; ZAP.ini = true;
@@ -3540,7 +3543,7 @@ async function rodaAssistente(c, txt, real) {
     const link = primeira ? await linkAgendaZap() : ''; W.jaSaudou = primeira;
     if (iaLigada() && !n) { try { r = await zIA(t, hist, b.ia || {}); } catch (e) { console.warn('IA', e); r = null; } }
     if (!r && b.ia && !n) W.etapa = 'inicio';
-    if (!r) { try { r = await zResponde(t); } catch (e) { console.error(e); r = [{ t: `Opa, tive um probleminha aqui. Vou chamar o ${prim(atendCurto())} pra te ajudar 🙏` }]; W.handoff = 'Erro na assistente'; } }
+    if (!r) { try { r = await zResponde(t); } catch (e) { console.error(e); r = [{ t: `Opa, tive um probleminha aqui. Vou chamar um atendente pra te ajudar 🙏` }]; W.handoff = 'Erro na assistente'; } }
     if (primeira) r = [{ t: saudacaoZap(link) }, ...r.filter(x => x.t || x.bt)];
     const opts = ([...r].reverse().find(x => x.bt?.length)?.bt || null)?.map(opT) || null;
     const resp = r.filter(x => x.t || x.bt?.length).map(x => ({ t: x.t || 'Escolha uma opção:', bt: x.bt?.length ? x.bt : null, titulo: x.titulo || '' }));
@@ -3586,7 +3589,7 @@ async function avisosZap() {
 function zapCard() {
   if (zapGrava() && !ZAP.on) return '';
   const e = ZAP.on ? ZAP.st : null, b = S.bar.zap || {}, num = (e?.numero || b.numero) ? telBonito(e?.numero || b.numero) : '';
-  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Chave geral:</b> ${esc(nomeZap())} responde, marca horário e coloca na fila. Em cada conversa dá pra desligar só para aquele cliente.</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}${ZAP.on ? blocoIA() : ''}`;
+  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>${assistenteLigada() ? esc(nomeZap()) + ' ligada hoje' : 'Ligar ' + esc(nomeZap()) + ' hoje'}</b> · responde, marca horário e coloca na fila. Desliga sozinha no fim do dia. Em cada conversa dá pra desligar só para aquele cliente.</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}${ZAP.on ? blocoIA() : ''}`;
   let corpo;
   if (ZAP.on) {
     if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>Deixe este programa aberto pra assistente responder na hora</small></div><button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div><div class="zc-ops">${assist}</div>`;
@@ -3604,7 +3607,7 @@ function pintaZapCard() { const el = $('#zapCard'); if (el) { const t = document
 ACT.zapLigar = async el => { el.disabled = true; ZAP.st = { st: 'abrindo' }; pintaZapCard(); try { ZAP.st = await window.desktop.zap.ligar(); } catch (e) { ZAP.st = { st: 'erro', motivo: e.message }; } pintaZapCard(); };
 ACT.zapDesligar = async () => { if (!await pergunta('Desconectar o WhatsApp deste programa? As mensagens param de chegar no sistema até conectar de novo.', 'Desconectar', 'Voltar')) return; ZAP.st = await window.desktop.zap.desligar(); publicaZap(); pintaZapCard(); };
 ACT.zapBotoes = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), botoes: el.checked } }); toast(el.checked ? 'Opções em botões ligadas' : 'Opções com números (1, 2, 3…)', 'ok'); };
-ACT.zapAssist = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), ligada: el.checked } }); toast(el.checked ? 'Assistente ligada' : 'Assistente desligada: ' + atendCurto() + ' responde tudo', 'ok'); };
+ACT.zapAssist = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), ligada: el.checked, ligadaDia: el.checked ? diaLocal() : '' } }); toast(el.checked ? `${nomeZap()} ligada até o fim do dia` : `${nomeZap()} desligada: a equipe responde tudo`, 'ok'); };
 
 // ---- preços (o que a barbearia paga) e, só pra HR Smart, custos e lucro
 const HR_INTERNO = (() => { try { if (/[?&]hr\b/.test(location.search)) sessionStorage.setItem('bb_hr', '1'); return sessionStorage.getItem('bb_hr') === '1'; } catch { return false; } })();
@@ -3658,7 +3661,7 @@ function zCliente(txt) {
     let r = null;
     const primeira = !W.msgs.some(m => m.de === 'bot'), link = primeira ? await linkAgendaZap() : ''; W.jaSaudou = primeira;
     if (iaLigada()) { try { r = await zIA(txt, W.msgs.slice(0, -1).slice(-14).map(m => ({ de: m.de, t: m.t })), W.ia || {}); } catch (e) { console.warn('IA', e); } }
-    if (!r) { try { r = await zResponde(txt); } catch (e) { console.error(e); r = [{ t: 'Opa, tive um probleminha aqui. Vou chamar o Breno pra te ajudar 🙏' }]; } }
+    if (!r) { try { r = await zResponde(txt); } catch (e) { console.error(e); r = [{ t: 'Opa, tive um probleminha aqui. Vou chamar um atendente pra te ajudar 🙏' }]; } }
     W.digitando = false; W.jaSaudou = false;
     if (primeira) r = [{ t: saudacaoZap(link) }, ...r];
     for (const m of r) W.msgs.push({ de: 'bot', t: m.t || '', html: m.html || esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>'), bt: m.bt, h: hhmm() });
@@ -3714,11 +3717,11 @@ async function zResponde(txt) {
   // intenções que valem em qualquer etapa
   if (/atendente|humano|pessoa|breno|reclama/.test(t)) {
     W.etapa = 'humano';
-    zLog(`<b>Passou a conversa pro Breno</b>: apareceu a notificação no app e a conversa está em "Conversas". A assistente parou de responder este cliente.`, 'amb');
+    zLog(`<b>Chamou um atendente</b>: apareceu a notificação no app e a conversa está em "Conversas". A assistente parou de responder este cliente.`, 'amb');
     if (W.real) W.handoff = 'O cliente pediu pra falar com uma pessoa'; else setTimeout(zHandoff, 900);
-    return [{ t: `Claro! Já chamei o *Breno*, ele te responde aqui mesmo em instantes 👍` }];
+    return [{ t: `Claro! Já chamei um atendente, ele te responde aqui mesmo em instantes 👍` }];
   }
-  if (W.etapa === 'humano') return [{ t: '(A assistente está pausada nesta conversa: o Breno assumiu. Toque em Recomeçar para testar de novo.)' }];
+  if (W.etapa === 'humano') return [{ t: '(A assistente está pausada nesta conversa: um atendente assumiu. Toque em Recomeçar para testar de novo.)' }];
   if (/^(cancela|cancelar|desisto)/.test(t)) { W.etapa = 'inicio'; W.d = {}; return [{ t: 'Sem problema, cancelei 👍 Posso ajudar em mais alguma coisa?', bt: MENU }]; }
 
   // etapas do agendamento
@@ -3796,7 +3799,7 @@ async function zResponde(txt) {
   if (/perfume|arabe|lattafa|asad|khamrah|fragrancia/.test(t)) {
     const ps = S.produtos.filter(p => p.vitrine && /perfume/i.test(p.categoria || '') && (p.estoque ?? 1) > 0);
     zLog(`Mostrou <b>${ps.length} perfumes</b> com estoque.`);
-    if (/quero|reserva/.test(t)) { zLog('<b>Pedido de perfume</b> avisado pro Breno separar no balcão.', 'ok'); if (W.real) W.handoff = 'Pediu pra separar perfume: ' + txt; return [{ t: 'Separei pra você! 🙌 O Breno deixa no balcão, é só passar aqui. Aceitamos Pix e cartão.' }]; }
+    if (/quero|reserva/.test(t)) { zLog('<b>Pedido de perfume</b> avisado pro atendente separar no balcão.', 'ok'); if (W.real) W.handoff = 'Pediu pra separar perfume: ' + txt; return [{ t: 'Separei pra você! 🙌 O Breno deixa no balcão, é só passar aqui. Aceitamos Pix e cartão.' }]; }
     return [{ t: ps.length ? `Temos estes perfumes árabes 🔥\n${ps.map(p => `• ${p.nome}: *${brl(p.preco)}*`).join('\n')}\n\nQuer que eu separe algum?` : 'No momento os perfumes estão em falta 😕 Chegam logo!', bt: ps.length ? ['Quero reservar um', 'Marcar horário'] : MENU }];
   }
   if (/endereco|onde fica|localiza|abre|fecha|funciona/.test(t)) {
@@ -3805,8 +3808,8 @@ async function zResponde(txt) {
   }
   if (/obrigad|valeu|vlw|tmj/.test(t)) return [{ t: 'Nós que agradecemos! Até mais 💈' }];
   if (W.msgs.filter(m => m.de === 'bot').length && !/^(oi|ola|bom dia|boa tarde|boa noite|eae|opa|salve)/.test(t)) {
-    zLog('Não entendeu a mensagem e ofereceu o menu (se repetir, passa pro Breno).', 'amb');
-    if (W.real) { W.d.naoEnt = (W.d.naoEnt || 0) + 1; if (W.d.naoEnt >= 2) { W.d.naoEnt = 0; W.handoff = 'A assistente não entendeu: ' + txt; return [{ t: `Vou chamar o *${prim(atendCurto())}* pra te ajudar, ele te responde aqui em instantes 👍` }]; } }
+    zLog('Não entendeu a mensagem e ofereceu o menu (se repetir, chama um atendente).', 'amb');
+    if (W.real) { W.d.naoEnt = (W.d.naoEnt || 0) + 1; if (W.d.naoEnt >= 2) { W.d.naoEnt = 0; W.handoff = 'A assistente não entendeu: ' + txt; return [{ t: `Vou chamar um atendente pra te ajudar, ele te responde aqui em instantes 👍` }]; } }
     return [{ t: 'Não entendi bem 😅 Posso te ajudar com:', bt: MENU }];
   }
   const p = new Date().getHours(); const sd = p < 12 ? 'Bom dia' : p < 18 ? 'Boa tarde' : 'Boa noite';
@@ -3961,7 +3964,7 @@ Como agir (campo "acao"):
 - Ao ter tudo, resuma (serviço, barbeiro, dia e hora) e pergunte "Posso confirmar?" com acao "nenhuma".
 - Se o horário pedido não estiver livre, ofereça os livres mais próximos daquele dia.
 - "fila": quando o cliente quer vir agora sem marcar e pede pra entrar na fila (precisa do nome).
-- "humano": quando pedir pra falar com uma pessoa/atendente, reclamar, ou assunto que você não sabe resolver. Diga que vai chamar o ${prim(atendCurto())}.
+- "humano": quando pedir pra falar com uma pessoa/atendente, reclamar, ou assunto que você não sabe resolver. Diga só que chamou um atendente (não diga nome de ninguém).
 - "perfume": quando pedir pra separar/reservar um perfume (motivo = qual).
 - "cancelar_rascunho": quando desistir de marcar.
 - "remarcar": quando quiser mudar um horário que JÁ TEM marcado (veja "Horários marcados deste cliente"): agId = id do horário antigo, e data/hora novos (de um horário livre). Confirme antes como no agendar.
@@ -4101,7 +4104,7 @@ async function zIA(txt, hist, rasc0) {
   if (j.acao === 'humano') {
     W.etapa = 'humano'; if (W.real) W.handoff = j.motivo || 'O cliente pediu pra falar com uma pessoa'; else setTimeout(zHandoff, 900);
     zLog(`<b>Passou a conversa pro ${esc(prim(atendCurto()))}</b>.`, 'amb');
-    return [{ t: resposta || `Claro! Já chamei o *${prim(atendCurto())}*, ele te responde aqui em instantes 👍` }];
+    return [{ t: resposta || `Claro! Já chamei um atendente, ele te responde aqui em instantes 👍` }];
   }
   if (j.acao === 'cancelar_rascunho') { W.ia = null; return [{ t: resposta || 'Sem problema! Se precisar, é só chamar 💈' }]; }
   if (j.acao === 'perfume') { if (W.real) W.handoff = 'Pediu pra separar perfume: ' + (j.motivo || txt); zLog('<b>Pedido de perfume</b> avisado pro balcão.', 'ok'); return [{ t: resposta || 'Separei pra você! O pessoal deixa no balcão 🙌' }]; }
