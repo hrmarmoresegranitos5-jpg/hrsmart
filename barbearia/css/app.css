@@ -1198,3 +1198,27 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .as-tg.on { border-color: rgba(224,169,74,.6); background: rgba(224,169,74,.16); color: #f0c674; }
 .as-tg.on i { background: var(--amber, #e0a94a); }
 .as-tg.on i::after { transform: translateX(14px); }
+/* Celular: conversa aberta ocupa a tela inteira, como no WhatsApp, sem nada cortado */
+@media (max-width: 899px) {
+  .inbox.aberta .cv-chat { position: fixed; inset: 0; z-index: 40; border-radius: 0; border: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  body:has(.inbox.aberta) { overflow: hidden; }
+  .cv-chat .cv-h { flex-wrap: wrap; gap: 8px 10px; padding: 8px 10px; }
+  .cv-chat .cv-ht { flex: 1; min-width: 0; }
+  .cv-chat .cv-ht b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cv-chat .cv-ht small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .cv-chat .cv-ac { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; }
+  .cv-chat .cv-ac::-webkit-scrollbar { display: none; }
+  .cv-chat .cv-ac .btn { flex: none; padding: 6px 11px; font-size: 13px; min-height: 0; }
+  .cv-chat .cv-ac .btn svg { width: 15px; height: 15px; }
+  .cv-chat .cv-bia { padding: 7px 10px; }
+  .cv-chat .cv-bia small { display: none; }
+  .cv-chat .cv-ficha { padding: 6px 10px; gap: 8px; }
+  .cv-chat .cv-ficha small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .cv-chat .cv-ficha .btn { flex: none; padding: 5px 10px; font-size: 12.5px; min-height: 0; }
+  .cv-chat .cv-ficha .btn svg { width: 14px; height: 14px; }
+  .cv-chat .cv-sug > div > .zbt.sug { max-width: 78vw; }
+  .cv-chat .cv-rap { flex-wrap: nowrap; overflow-x: auto; }
+  .cv-chat .cv-assumir { padding: 6px 10px; }
+  .cv-chat .as-tg { padding: 5px 12px 5px 6px; font-size: 13px; }
+  .cv-chat .zap-msgs { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+}

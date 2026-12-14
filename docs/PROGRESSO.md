@@ -18,3 +18,4 @@
 - 2026-12-14: Barbearia: ao pedir atendente a assistente diz só 'chamei um atendente' (sem nome). A assistente precisa ser ligada todo dia (assistente.ligadaDia) e desliga sozinha à meia-noite; demo segue ligada. v121.
 - 2026-12-14: Barbearia: pelo celular da barbearia, '#assumir' desliga a assistente no cliente e '#bia' liga (comando apagado); resposta da equipe pelo celular entra no histórico e pausa a assistente. Programa do Windows 1.4.0 (zap:eu / zap:apagar). Site v122.
 - 2026-12-14: Barbearia: chave 'Assumir conversa' junto do campo de resposta da conversa (liga = equipe atende e Bia para; desliga = Bia volta). Faixa do topo só informa. v123.
+- 2026-12-14: Barbearia/WhatsApp no celular: conversa aberta em tela cheia (como o WhatsApp), cabeçalho e botões numa linha só, nada cortado. v124.
