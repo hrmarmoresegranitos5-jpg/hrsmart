@@ -2,14 +2,45 @@
  "voz": "pt-BR-FranciscaNeural",
  "taxa": "+12%",
  "falas": [
-  ["gancho", "Sua padaria ainda anota tudo no caderno? Pão por quilo na calculadora, encomenda no papel e fiado na caderneta?"],
-  ["marca", "Conheça o sistema inteligente para padaria da Agá Érre Smart. No computador do balcão e no celular do dono."],
-  ["peso", "Pão por quilo: digitou o peso, o preço sai certinho. Com ou sem balança."],
-  ["venda", "Café, coxinha, bolo: um toque e já lançou. A fila do balcão anda rápido."],
-  ["pix", "Na hora de pagar, o Pix sai com QR Code e o valor certo. E o troco, o sistema calcula."],
-  ["encomendas", "Encomenda de bolo e salgado pra festa fica anotada, com o dia de entregar, o sinal pago e quanto falta."],
-  ["fiado", "E o fiado sai do caderno: você sabe quem deve, quanto deve, e cobra pelo WhatsApp com um toque."],
-  ["dono", "E de onde você estiver, acompanha no celular o faturamento, o lucro e o que mais vendeu."],
-  ["cta", "Teste grátis agora, sem cadastro, no site Agá Érre Smart ponto ép ponto bê érre."]
+  [
+   "gancho",
+   "Sua padaria ainda anota tudo no caderno? Pão por quilo na calculadora, encomenda no papel e fiado na caderneta?"
+  ],
+  [
+   "marca",
+   "Conheça o sistema inteligente para padaria da Agá Érre Smart. No computador do balcão e no celular do dono."
+  ],
+  [
+   "peso",
+   "Pão por quilo: digitou o peso, o preço sai certinho. Com ou sem balança."
+  ],
+  [
+   "venda",
+   "Café, coxinha, bolo: um toque e já lançou. A fila do balcão anda rápido."
+  ],
+  [
+   "pix",
+   "Na hora de pagar, ninguém precisa virar a tela: o QR do Pix sai impresso no papel, vai pro WhatsApp do cliente, ou aparece na tela do cliente."
+  ],
+  [
+   "producao",
+   "E o que mais dá prejuízo na padaria: pão que sobra. O sistema anota cada fornada e cada sobra, e mostra quanto fazer amanhã, pela média do que vendeu."
+  ],
+  [
+   "encomendas",
+   "Encomenda de bolo e salgado pra festa fica anotada, com o dia de entregar, o sinal pago e quanto falta."
+  ],
+  [
+   "fiado",
+   "E o fiado sai do caderno: você sabe quem deve, quanto deve, e cobra pelo WhatsApp com um toque."
+  ],
+  [
+   "dono",
+   "E de onde você estiver, acompanha no celular o faturamento, o lucro e o que mais vendeu."
+  ],
+  [
+   "cta",
+   "Teste grátis agora, sem cadastro, no site Agá Érre Smart ponto ép ponto bê érre."
+  ]
  ]
 }

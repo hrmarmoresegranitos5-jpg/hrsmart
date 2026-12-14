@@ -68,6 +68,7 @@ const IC = {
   fiado: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
   caixa: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/>',
   relatorios: '<path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/>',
+  producao: '<path d="M4 10a8 5 0 0 1 16 0v1H4z"/><path d="M4 11v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M9 7.5l1 2M13 6.8l.6 2.4"/>',
   ajustes: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   barras: '<path d="M3 5v14M6.5 5v14M9 5v14M12.5 5v14M15 5v14M18.5 5v14M21 5v14"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -196,6 +197,10 @@ const API = {
   entradaEstoque: m => DB.batch([
     { op: 'set', col: 'estoque_movs', id: m.id, data: { ...m, tipo: 'entrada' } },
     { op: 'set', col: 'produtos', id: m.produto_id, data: { ...(m.custo != null ? { preco_custo: m.custo } : {}), atualizado_em: agoraISO() }, inc: { estoque: m.qtd } },
+  ]),
+  movProducao: m => DB.batch([
+    { op: 'set', col: 'estoque_movs', id: m.id, data: m },
+    { op: 'set', col: 'produtos', id: m.produto_id, data: { atualizado_em: agoraISO() }, inc: { estoque: m.tipo === 'perda' ? -m.qtd : m.qtd } },
   ]),
   async fiadoMovs(cid) { return (await DB.query('fiado_movs', { campo: 'cliente_id', eq: cid })).sort((a, b) => b.criado_em.localeCompare(a.criado_em)).slice(0, 300); },
   abrirCaixa: c => DB.set('caixas', c.id, c, false),
@@ -647,6 +652,7 @@ function pintarAvisos() {
 
 // ---------- Ajuda de cada tela (some no "Entendi" e volta no "?") ----------
 const AJUDA = {
+  producao: { t: 'Produção: quanto fazer e quanto sobrou', l: ['Cada fornada que sai, toque em <b>Saiu fornada</b>: o estoque do pão sobe sozinho.', 'No fim do dia, lance o que sobrou ou se perdeu em <b>Sobra / perda</b> (jogou fora, doou, virou farinha de rosca).', 'A coluna <b>Fazer amanhã</b> mostra quanto vendeu em média nos últimos 7 dias: produza isso e pare de jogar pão fora.'] },
   encomendas: { t: 'Encomendas: bolos, salgados e pedidos pra festa', l: ['Anote o pedido do cliente com o dia de entregar e o sinal que ele pagou.', 'No dia, a encomenda aparece em <b>Hoje</b>. Quando ficar pronta, toque em <b>Pronta</b> e avise o cliente no WhatsApp.', 'Na entrega, receba o que falta e marque <b>Entregue</b>.'] },
   vender: { t: 'O caixa: é aqui que a venda acontece', l: ['Bipe o código de barras do produto (ou digite o nome). Ele entra na lista e o total vai somando.', 'Vai levar vários iguais? Digite <b>3*</b> e bipe: entram 3 de uma vez.', 'Terminou? <b>Finalizar venda</b> (tecla F2), escolha como o cliente pagou e pronto. O estoque baixa sozinho.', 'Produto sem cadastro? Venda como <b>item avulso</b> (F7).'] },
   produtos: { t: 'Produtos e estoque', l: ['Todos os produtos do mercadinho, com preço e quanto tem na prateleira.', '<b>Repor estoque</b> mostra o que está acabando. <b>Vencendo</b> mostra a validade perto.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite a quantidade, <b>*</b> e bipe uma unidade.'], caixa: ['Aqui você consulta preço e estoque.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite quantas chegaram, <b>*</b> e bipe uma unidade (ex.: <b>30*</b>). Produto novo é cadastrado sozinho.'] },
@@ -677,6 +683,7 @@ const PAGINAS = [
   { id: 'fiado', nome: 'Fiado', titulo: 'Fiado — caderneta' },
   { id: 'caixa', nome: 'Caixa', titulo: 'Abertura e fechamento de caixa' },
   { id: 'encomendas', nome: 'Encomendas', titulo: 'Encomendas', padaria: true },
+  { id: 'producao', nome: 'Produção', titulo: 'Produção e sobras do dia', padaria: true },
   // fora do menu: no computador do mercado fica só o do dia a dia; finanças ficam no app do dono (celular)
   { id: 'relatorios', nome: 'Relatórios', titulo: 'Relatórios', dono: true },
   { id: 'ajustes', nome: 'Ajustes', titulo: 'Ajustes da loja', dono: true, oculto: true },
@@ -1113,7 +1120,17 @@ async function finalizar() {
     if (st.forma === 'pix' && fl > 0) {
       if (px) { let svg = ''; try { svg = qrSvg(pixPayload(px.chave, px.nome, px.cidade, num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl), { margem: 2 }); } catch (e) { console.warn(e); }
         avisarCliente({ pix: svg, valorPix: brl(num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl) });
-        pb.innerHTML = `<div class="pix-qr"><div class="pix-img">${svg}</div><div><b>Pix de ${brl(num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl)}</b><span>O cliente lê o QR no app do banco. Quando cair no celular da loja, toque em <b>Lançar pagamento</b>.</span><small class="suave">${esc(px.nome)} · ${esc(px.chave)}</small></div></div>`; }
+        pb.innerHTML = `<div class="pix-qr"><div class="pix-img">${svg}</div><div><b>Pix de ${brl(num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl)}</b><span>Quando cair no celular da loja, toque em <b>Lançar pagamento</b>.</span><small class="suave">${esc(px.nome)} · ${esc(px.chave)}</small>
+          <div class="pix-env"><button class="bt" data-px="imp">${ic('imprimir')} Imprimir QR</button><button class="bt" data-px="zap">${ic('whats')} Mandar no WhatsApp</button><button class="bt" data-px="cop">${ic('copiar')} Copiar código</button></div>
+          <small class="suave">Sem virar a tela: imprima o QR pro cliente ler no papel, mande no WhatsApp dele ou use a Tela do cliente (ícone de monitor no topo) num tablet ou 2º monitor.</small></div></div>`;
+        const vPix = num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl, payload = pixPayload(px.chave, px.nome, px.cidade, vPix);
+        $$('[data-px]', pb).forEach(b => b.onclick = async () => {
+          if (b.dataset.px === 'imp') imprimir(`${cabecalhoCupom()}<div class="cp-sep"></div><div class="cp-c"><b>PAGUE COM PIX</b><div class="cp-tot">${brl(vPix)}</div><div class="cp-qr">${svg}</div><div>Abra o app do banco → Pix → Ler QR Code</div></div><div class="cp-c cp-mini">Sistema HR Smart</div>`);
+          else if (b.dataset.px === 'cop') { try { await navigator.clipboard.writeText(payload); toast('Código Pix copiado'); } catch { prompt('Copie o código Pix:', payload); } }
+          else { const r = await formulario({ titulo: 'Mandar o Pix no WhatsApp', ok: 'Abrir WhatsApp', campos: [{ id: 'tel', label: 'WhatsApp do cliente (DDD + número)', valor: st.cliente?.telefone || '', obrig: true, auto: true }] }); if (!r) return;
+            window.open(`https://wa.me/${zapNum(r.tel)}?text=${encodeURIComponent(`Pix de ${brl(vPix)} para ${S.loja.nome}.\nCopie o código abaixo e cole no app do banco (Pix → Copia e Cola):`)}`, '_blank');
+            setTimeout(() => window.open(`https://wa.me/${zapNum(r.tel)}?text=${encodeURIComponent(payload)}`, '_blank'), 900); }
+        }); }
       else pb.innerHTML = ehDono() ? '<p class="dica" style="margin:0 0 12px">Coloque a chave Pix da loja em Ajustes → Dados do mercadinho e o QR com o valor aparece aqui.</p>' : '';
     } else { pb.innerHTML = ''; avisarCliente({ pagando: true, falta: fl > 0 ? brl(fl) : '' }); }
   };
@@ -1716,6 +1733,49 @@ async function dadosCaixaCompleto(id) {
    ===================================================================== */
 const ST_ENC = { aberta: ['A fazer', 'amb'], pronta: ['Pronta', 'verde'], entregue: ['Entregue', ''], cancelada: ['Cancelada', 'verm'] };
 let encFiltro = 'proximas';
+
+// ---------- Produção da padaria: fornadas, sobras e quanto fazer amanhã ----------
+const DESTINO_SOBRA = [['lixo', 'Jogou fora'], ['doacao', 'Doou'], ['farinha', 'Virou farinha de rosca / torrada'], ['equipe', 'Consumo da equipe']];
+const prodPadaria = () => S.produtos.filter(p => p.ativo !== false && !/bebida|lanchonete|frios|latic|mercearia|limpeza/i.test(p.categoria || '') && (!p.codigo || /p[ãa]o|bolo|salgad|biscoit|rosca|sonho|broa|torta|coxinha|esfiha|pastel/i.test(p.nome + ' ' + (p.categoria || '')))).sort((a, b) => a.nome.localeCompare(b.nome));
+PG.producao = async () => {
+  $('#main').innerHTML = '<div class="card vazio"><b>Carregando a produção…</b></div>';
+  const hj = hojeStr(), d0 = new Date(); d0.setDate(d0.getDate() - 7);
+  const ini7 = ymd(d0) + 'T00:00', [movs, vendas] = await Promise.all([DB.query('estoque_movs', { campo: 'criado_em', de: hj + 'T00:00', ate: hj + 'T23:59:59' }), API.vendasPeriodo(ini7, hj + 'T23:59:59')]);
+  if (S.pagina !== 'producao') return;
+  const ms = movs.filter(m => ['producao', 'perda'].includes(m.tipo)).sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+  const vendido = {}, porDia = {}; // vendido hoje e soma por dia (7 dias antes de hoje)
+  for (const v of vendas) { if (v.status === 'cancelada') continue; const dia = v.criado_em.slice(0, 10);
+    for (const [pid, q] of Object.entries(somaPorProduto(v.itens, 1))) { if (dia === hj) vendido[pid] = (vendido[pid] || 0) + q; else (porDia[pid] = porDia[pid] || {})[dia] = ((porDia[pid] || {})[dia] || 0) + q; } }
+  const lin = prodPadaria().map(p => { const fez = ms.filter(m => m.produto_id === p.id && m.tipo === 'producao').reduce((t, m) => t + m.qtd, 0), perdeu = ms.filter(m => m.produto_id === p.id && m.tipo === 'perda').reduce((t, m) => t + m.qtd, 0);
+    const dias = Object.values(porDia[p.id] || {}), media = dias.length ? dias.reduce((t, x) => t + x, 0) / 7 : 0;
+    const sug = p.unidade === 'kg' ? Math.ceil(media * 1.05 * 2) / 2 : Math.ceil(media * 1.05);
+    return { p, fez: r3(fez), perdeu: r3(perdeu), vend: r3(vendido[p.id] || 0), sug }; }).filter(l => l.fez || l.perdeu || l.vend || l.sug);
+  const fornadas = ms.filter(m => m.tipo === 'producao').length, perdaR = lin.reduce((t, l) => t + l.perdeu * (+l.p.preco_custo || 0), 0);
+  const fezTot = lin.reduce((t, l) => t + l.fez * (+l.p.preco_venda || 0), 0), perdaVenda = lin.reduce((t, l) => t + l.perdeu * (+l.p.preco_venda || 0), 0);
+  const pct = fezTot ? Math.round(perdaVenda / fezTot * 100) : 0;
+  $('#main').innerHTML = `<div class="kpis">
+      <div class="kpi"><small>Fornadas hoje</small><b>${fornadas}</b><span>${lin.filter(l => l.fez).length} produto(s)</span></div>
+      <div class="kpi"><small>Produção em vendas</small><b class="num">${brl(fezTot)}</b><span>se vender tudo</span></div>
+      <div class="kpi ${pct > 8 ? 'alerta' : ''}"><small>Sobra / perda hoje</small><b class="num ${pct > 8 ? 'verm' : ''}">${pct}%</b><span>${brl(perdaR)} de custo jogado fora</span></div>
+      <div class="kpi"><small>Pra amanhã</small><b>${lin.filter(l => l.sug).length}</b><span>produtos com sugestão</span></div></div>
+    <div class="barra-ferr"><span class="suave">Sugestão = média vendida nos últimos 7 dias + 5%</span><span style="flex:1"></span>
+      <button class="bt" id="prPerda">${ic('alerta')} Sobra / perda</button><button class="bt pri" id="prFornada">${ic('producao')} Saiu fornada</button></div>
+    <div class="tabela"><div class="tl cab" style="grid-template-columns:1.6fr repeat(4,1fr)"><span>Produto</span><span class="dir">Fez hoje</span><span class="dir">Vendeu hoje</span><span class="dir">Sobra / perda</span><span class="dir">Fazer amanhã</span></div>
+      ${lin.map(l => `<div class="tl" style="grid-template-columns:1.6fr repeat(4,1fr);align-items:center"><span><b>${esc(l.p.nome)}</b></span><span class="num dir">${l.fez ? fmtEst(l.fez, l.p.unidade) : '—'}</span><span class="num dir">${l.vend ? fmtEst(l.vend, l.p.unidade) : '—'}</span><span class="num dir ${l.perdeu ? 'verm' : ''}">${l.perdeu ? fmtEst(l.perdeu, l.p.unidade) : '—'}</span><span class="num dir"><b class="bom">${l.sug ? fmtEst(l.sug, l.p.unidade) : '—'}</b></span></div>`).join('') || '<div class="tl"><span class="suave">Nenhuma fornada ainda hoje. Toque em <b>Saiu fornada</b>.</span></div>'}</div>
+    ${ms.length ? `<h3 class="sec-t" style="margin:22px 0 10px">Lançamentos de hoje</h3><div class="tabela">${ms.map(m => { const p = S.produtos.find(x => x.id === m.produto_id); return `<div class="tl" style="grid-template-columns:70px 1.6fr 1fr 1.4fr;align-items:center"><span class="num suave">${hora(m.criado_em)}</span><span>${esc(p?.nome || m.nome || '')}</span><span class="num ${m.tipo === 'perda' ? 'verm' : 'bom'}">${m.tipo === 'perda' ? '−' : '+'}${fmtEst(m.qtd, p?.unidade)}</span><span class="suave">${m.tipo === 'perda' ? esc((DESTINO_SOBRA.find(d => d[0] === m.destino) || [, 'Sobra'])[1]) : 'Fornada'} · ${esc(m.operador_nome || '')}</span></div>`; }).join('')}</div>` : ''}`;
+  const lancar = async tipo => {
+    const ps = prodPadaria(); if (!ps.length) return toast('Cadastre os pães e salgados em Produtos primeiro', 'aviso');
+    const r = await formulario({ titulo: tipo === 'perda' ? 'Sobra / perda' : 'Saiu fornada', ok: 'Lançar', campos: [
+      { id: 'pid', label: 'Produto', tipo: 'select', opcoes: ps.map(p => [p.id, p.nome + (p.unidade === 'kg' ? ' (kg)' : '')]) },
+      { id: 'qtd', label: 'Quantidade (unidades, ou kg nos de quilo)', valor: '', obrig: true, auto: true },
+      ...(tipo === 'perda' ? [{ id: 'destino', label: 'O que aconteceu', tipo: 'select', opcoes: DESTINO_SOBRA }] : []),
+    ] }); if (!r) return;
+    const p = ps.find(x => x.id === r.pid), q = r3(num(r.qtd)); if (!(q > 0)) return toast('Quantidade inválida', 'erro');
+    await comFila('movProducao', { id: uid(), loja_id: S.loja.id, produto_id: p.id, nome: p.nome, qtd: q, tipo, ...(tipo === 'perda' ? { destino: r.destino } : {}), operador_nome: S.op.nome, criado_em: agoraISO() });
+    toast(tipo === 'perda' ? 'Sobra lançada: estoque baixou' : `Fornada lançada: +${fmtEst(q, p.unidade)} de ${p.nome}`); PG.producao();
+  };
+  $('#prFornada').onclick = () => lancar('producao'); $('#prPerda').onclick = () => lancar('perda');
+};
 PG.encomendas = () => {
   const hj = hojeStr(), es = (S.encomendas || []).slice();
   const ativas = es.filter(e => ['aberta', 'pronta'].includes(e.status));
@@ -2351,7 +2411,13 @@ async function semearDemo() {
   if (DEMO_TIPO === 'padaria') { const dd = n => { const d = new Date(hoje); d.setDate(d.getDate() + n); return ymd(d); };
     grava('encomendas', [['Maria do Carmo', '74998123344', 0, '16:00', 'Bolo de chocolate 2 kg com recheio de morango\nEscrever: Parabéns Ana 15 anos', 120, 60, 'pronta'], ['João da Oficina', '74999012211', 0, '18:30', '100 salgados fritos (coxinha, kibe e bolinha de queijo)', 85, 40, 'aberta'],
       ['Antônia Ribeiro', '74997775566', 1, '09:00', 'Bolo de milho inteiro + 2 roscas de coco', 49, 0, 'aberta'], ['Escola Municipal', '', 2, '07:30', '200 pães de queijo pequenos pro café da manhã', 140, 70, 'aberta']]
-      .map(([cliente, telefone, n, hora, itens, valor, sinal, status]) => ({ id: uid(), cliente, telefone, data: dd(n), hora, itens, valor, sinal, status, ativo: true, criado_em: agoraISO() }))); }
+      .map(([cliente, telefone, n, hora, itens, valor, sinal, status]) => ({ id: uid(), cliente, telefone, data: dd(n), hora, itens, valor, sinal, status, ativo: true, criado_em: agoraISO() })));
+    // produção de hoje (fornadas e uma sobra) pra tela Produção
+    const pp = n => produtos.find(x => x.nome === n), hoj = h => { const d = new Date(hoje); d.setHours(+h.split(':')[0], +h.split(':')[1], 0, 0); return d.toISOString(); };
+    const fm = [['Pão francês', 6, '05:30'], ['Pão de queijo', 2.5, '06:10'], ['Pão doce', 40, '06:20'], ['Coxinha', 30, '08:40'], ['Pão francês', 4, '10:30'], ['Esfiha de carne', 24, '11:00'], ['Pão francês', 5, '15:30']]
+      .filter(([n, , h]) => pp(n) && hoj(h) <= hoje.toISOString()).map(([n, q, h]) => ({ id: uid(), loja_id: lojaId, produto_id: pp(n).id, nome: n, qtd: q, tipo: 'producao', operador_nome: 'Seu Zé (forneiro)', criado_em: hoj(h) }));
+    if (pp('Pão doce') && hoj('07:00') <= hoje.toISOString()) fm.push({ id: uid(), loja_id: lojaId, produto_id: pp('Pão doce').id, nome: 'Pão doce', qtd: 6, tipo: 'perda', destino: 'farinha', operador_nome: 'Ana Paula', criado_em: hoj('07:00') });
+    grava('estoque_movs', fm); }
   grava('produtos', produtos); grava('clientes', clientes); grava('fiado_movs', fiado_movs); grava('vendas', vendas); grava('caixas', caixas);
   const dm = n => { const d = new Date(hoje); d.setDate(d.getDate() - n); return ymd(d); };
   const desp = [['Aluguel', 'Aluguel do ponto', 1200, 25], ['Salários', 'Ana Paula (quinzena)', 750, 25], ['Energia', 'Conta de luz (Coelba)', 386.4, 20], ['Água', 'Embasa', 92.3, 18], ['Internet e telefone', 'Internet', 99.9, 15],

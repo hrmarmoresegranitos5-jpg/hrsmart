@@ -421,3 +421,5 @@ kbd{font-family:inherit;font-size:11px;line-height:1;background:var(--sup2);bord
 .dz-bts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.dz-bts .bt{flex-direction:column;gap:2px;min-height:66px;justify-content:center}.dz-bts small{color:var(--suave)}
 .dz-outra{display:flex;gap:8px;margin-top:10px}.dz-outra .inp{flex:1;min-width:0}
 @media (max-width:560px){.dz-bts{grid-template-columns:1fr 1fr}}
+.pix-qr .pix-env{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;margin:10px 0 6px}.pix-env .bt{padding:8px 12px;font-size:13px}
+#impressao .cp-qr{width:46mm;margin:2mm auto}#impressao .cp-qr svg{width:100%;height:auto}
