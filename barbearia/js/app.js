@@ -416,7 +416,7 @@ function render() {
   $('#brandNome').textContent = S.bar.nome;
   const nomeU = travado() ? nomeAtend() : DB.user.nome, fotoU = travado() ? '' : DB.user.foto;
   $('#sideUser').innerHTML = `<div class="su-l"><div class="avatar">${fotoU ? `<img src="${esc(fotoU)}" alt="">` : iniciais(nomeU)}</div><div class="su-t"><b>${esc(nomeU)}</b><small>${dono() ? 'Administrador' : atendente() ? 'Atendente' : 'Barbeiro'}</small></div></div>
-    ${ehBalcao() ? (travado() ? `<button class="su-adm" data-act="entrarAdmin">${ICO.lock}Entrar como administrador</button>` : `<button class="su-adm sair" data-act="sairAdmin">${ICO.lock}Voltar pro ${esc(prim(nomeAtend()))}</button>`) : ''}`;
+    ${ehBalcao() ? (travado() ? `<button class="su-adm" data-act="entrarAdmin">${ICO.lock}Entrar como administrador</button>` : `<button class="su-adm sair" data-act="sairAdmin">${ICO.lock}Voltar pro ${esc(prim(nomeAtend()))}</button>`) : (dono() && !ehCelular() && DB.modo === 'firebase' ? `<button class="su-adm sair" data-act="travarBalcao">${ICO.lock}Sair do administrador</button>` : '')}`;
   if (ehBarbeiro() && !['meu', 'agenda', 'mais'].includes(S.view)) S.view = 'meu';
   const fn = { meu: vMeu, balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, clientes: vClientes, relatorios: vRel, mais: vMais, zap: vZap, zapTeste: vZapTeste }[S.view] || vAgenda;
   const scrollY = $('#view').scrollTop;
@@ -4902,6 +4902,14 @@ ACT.cfgBalcao = () => {
       <button class="set-i" data-act="trocarPin" ${DB.modo === 'demo' ? 'disabled' : ''}>${ICO.lock}<span><b>${tem ? 'Trocar a senha' : 'Criar a senha do administrador'}</b><small>${DB.modo === 'demo' ? 'Senha do teste: 1234' : 'De 4 a 8 números. Fica salva só neste aparelho.'}</small></span>${ICO.r}</button>
     </div>
     <p class="muted">Ao fechar o sistema, ou depois de 10 minutos parado, volta sozinho pra tela do atendente.</p>`);
+};
+// computador aberto como administrador: trava na tela do atendente (cria a senha na primeira vez)
+ACT.travarBalcao = async () => {
+  if (!LS.getItem('bb_pin')) { toast('Crie uma senha: é com ela que você volta a ser administrador neste computador', 'ok'); await ACT.trocarPin(); if (!LS.getItem('bb_pin')) return; }
+  LS.setItem('bb_balcao', '1'); SS.set('bb_admin', null); marcaPasso('balcao');
+  DB.set('folha', 'balcao', { tipo: 'balcao', programa: true, pin: LS.getItem('bb_pin') }).catch(() => {});
+  if (['relatorios', 'ajustes'].includes(S.view)) S.view = 'balcao';
+  render(); toast(`Pronto: este computador abre na tela do ${prim(nomeAtend())}. Pra voltar, "Entrar como administrador" com a senha.`, 'ok');
 };
 ACT.balcaoToggle = async () => {
   const on = LS.getItem('bb_balcao') === '1';
