@@ -20,3 +20,4 @@
 - 2026-12-14: Barbearia: chave 'Assumir conversa' junto do campo de resposta da conversa (liga = equipe atende e Bia para; desliga = Bia volta). Faixa do topo só informa. v123.
 - 2026-12-14: Barbearia/WhatsApp no celular: conversa aberta em tela cheia (como o WhatsApp), cabeçalho e botões numa linha só, nada cortado. v124.
 - 2026-12-14: Barbearia: fila automática pelo WhatsApp (avisosFila): aviso quando o barbeiro começa o corte de quem está na frente, aviso 10 min antes com hora limite (fim + tolerância), e passa a vez pra quem já está na barbearia se não chegar (fica logo atrás; na 2ª vez sai da fila). Respostas 1 Estou indo / 2 Cheguei / 3 Desisti. Botão Chegou na fila. Máx. 3 mensagens por vez, 6 no dia. v125.
+- 2026-12-14: Barbearia: no computador do balcão o Caixa mostra só o dia (Mês/6 meses/Ano/Pagamentos só no celular do dono, mesmo com o administrador entrado). Barbeiro ganhou 'Seus ganhos' (Dia/Mês/Ano) só com a parte dele. v126.

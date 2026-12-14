@@ -1222,3 +1222,9 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
   .cv-chat .as-tg { padding: 5px 12px 5px 6px; font-size: 13px; }
   .cv-chat .zap-msgs { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 }
+/* barbeiro: seus ganhos por dia / mês / ano */
+.mg .mg-seg { margin: 10px 0; }
+.mg-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.mg-nav b { font-size: 15px; }
+.mg-tot { display: flex; align-items: baseline; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.mg-tot b { font-size: 22px; color: var(--gold); }

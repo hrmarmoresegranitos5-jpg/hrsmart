@@ -453,7 +453,7 @@ const AJUDA = {
   caixa_dia: {
     t: 'O caixa do dia se monta sozinho',
     at: ['Tudo que é cobrado no balcão entra aqui na hora. Não precisa lançar nada.', '<b>Na gaveta</b>: quanto tem que ter em dinheiro agora.', 'Vendeu perfume, bebida ou produto sem corte? Toque em <b>Vender perfume / bebida / produto</b>.', 'Alguém pegou dinheiro do caixa? Toque em <b>Retirada / vale</b>. Vale da equipe vai pro dono liberar.'],
-    dono: ['Tudo que é cobrado no balcão entra aqui na hora.', '<b>Na gaveta</b>: quanto tem que ter em dinheiro. Confira no fim do dia.', '<b>Fechamento</b>: manda o resumo do dia no seu WhatsApp.', 'As outras abas (Pagamentos, Mês, 6 meses, Ano) só você vê.'],
+    dono: ['Tudo que é cobrado no balcão entra aqui na hora.', '<b>Na gaveta</b>: quanto tem que ter em dinheiro. Confira no fim do dia.', '<b>Fechamento</b>: manda o resumo do dia no seu WhatsApp.', 'As outras abas (Pagamentos, Mês, 6 meses, Ano) só aparecem no seu celular, nunca no computador do balcão.'],
   },
   caixa_pagar: { t: 'Pagamentos: quanto sai pra cada um', dono: ['<b>Equipe</b>: quanto cada um tem a receber, já descontando os vales. Pagou? Toque em <b>Paguei</b>.', '<b>Contas fixas</b>: água, luz e aluguel. Toque em <b>Paguei</b> e digite o valor que veio no mês.', '<b>Pró-labore</b>: o seu salário de dono, que é a metade do lucro do mês. Mostra quanto ainda pode retirar.'] },
   caixa_mes: { t: 'Finanças do mês, montadas sozinhas', dono: ['Tudo vem dos cortes cobrados, das vendas e das despesas. Não precisa digitar nada.', 'Use as setas pra ver outros meses e as abas 6 meses e Ano pra comparar.'] },
@@ -1135,7 +1135,7 @@ function movCaixa(d) {
   return [...at, ...vd, ...dp, ...rt].sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
 }
 function vCaixa() {
-  if (!dono() && S.cxModo && S.cxModo !== 'dia') S.cxModo = 'dia';
+  if (!finVisivel() && S.cxModo && S.cxModo !== 'dia') S.cxModo = 'dia';
   if (S.cxModo === 'pagar') return vCaixaPagar();
   if (S.cxModo === 'mes') return vCaixaMes();
   if (S.cxModo === '6m' || S.cxModo === 'ano') return vCaixaPer();
@@ -1192,8 +1192,9 @@ ACT.cxAbre = el => { S.cxAbre = S.cxAbre; S.cxAberto = S.cxAberto || {}; S.cxAbe
 // ======================================================= FINANÇAS (mês · 6 meses · ano)
 const CX_ABAS = [['dia', 'Caixa do dia'], ['pagar', 'Pagamentos'], ['mes', 'Mês'], ['6m', '6 meses'], ['ano', 'Ano']];
 // só o dono vê o mês, os 6 meses e o ano; atendente e barbeiro ficam só no caixa do dia
-const abasCx = () => dono() ? `<div class="seg cx-abas a5">${CX_ABAS.map(([k, t]) => `<button class="${(S.cxModo || 'dia') === k ? 'on' : ''}" data-act="cxModo" data-m="${k}">${t}</button>`).join('')}</div>` : '';
-ACT.cxModo = el => { if (!dono()) return; S.cxModo = el.dataset.m; const a = hoje().slice(0, 7); if (!S.cxMes) S.cxMes = a; if (!S.cxFim) S.cxFim = a; if (!S.cxAno) S.cxAno = +a.slice(0, 4); render(); };
+const finVisivel = () => dono() && !ehBalcao(); // no computador do balcão só o caixa do dia; mês/6 meses/ano só no celular do dono
+const abasCx = () => finVisivel() ? `<div class="seg cx-abas a5">${CX_ABAS.map(([k, t]) => `<button class="${(S.cxModo || 'dia') === k ? 'on' : ''}" data-act="cxModo" data-m="${k}">${t}</button>`).join('')}</div>` : '';
+ACT.cxModo = el => { if (!finVisivel()) return; S.cxModo = el.dataset.m; const a = hoje().slice(0, 7); if (!S.cxMes) S.cxMes = a; if (!S.cxFim) S.cxFim = a; if (!S.cxAno) S.cxAno = +a.slice(0, 4); render(); };
 ACT.cxMesMv = el => { S.cxMes = mesAdd(S.cxMes, +el.dataset.n); render(); };
 ACT.cxMesHoje = () => { S.cxMes = hoje().slice(0, 7); render(); };
 ACT.cxIrDia = el => { S.cxModo = 'dia'; S.caixaDia = el.dataset.d; garantirJanela(S.caixaDia); render(); };
@@ -2657,6 +2658,51 @@ function planoBalcao() {
 }
 
 // ======================================================= INÍCIO DO BARBEIRO (celular dele)
+// Ganhos do barbeiro: só a parte dele (comissão), nunca o total da barbearia
+// meses fora da janela carregada (ou o ano inteiro) são buscados uma vez e guardados
+function mgDados(me, conc, de, ate) {
+  if (S.janela && de >= S.janela[0] && ate <= S.janela[1]) return conc;
+  const k = me + de + ate; S.mgCache = S.mgCache || {};
+  if (S.mgCache[k]) return S.mgCache[k];
+  S.mgCache[k] = null;
+  if (!S['mgBusca' + k]) { S['mgBusca' + k] = 1; DB.query('agendamentos', { campo: 'data', de: addDays(de, -3), ate: addDays(ate, 3) }).then(arr => { S.mgCache[k] = arr.filter(a => a.barbeiroId === me && a.status === 'concluido' && a.pagamento); render(); }).catch(() => { S['mgBusca' + k] = 0; }); }
+  return null;
+}
+function meusGanhos(me, conc0, fixo) {
+  const per = S.mgPer || 'mes', H = hoje();
+  const faixa = per === 'dia' ? [S.mgDia || H, S.mgDia || H] : per === 'mes' ? [(S.mgMes || H.slice(0, 7)) + '-01', (S.mgMes || H.slice(0, 7)) + '-31'] : [(S.mgAno || +H.slice(0, 4)) + '-01-01', (S.mgAno || +H.slice(0, 4)) + '-12-31'];
+  const conc = mgDados(me, conc0, faixa[0], faixa[1]);
+  if (!conc) return `<div class="card mg"><h3>${ICO.cash} Seus ganhos</h3><p class="muted">Carregando…</p></div>`;
+  const val = a => fixo ? 1 : (+a.pagamento.comissao || 0), fmt = v => fixo ? `${v} corte${v === 1 ? '' : 's'}` : brl(v);
+  const seg = `<div class="seg mg-seg">${[['dia', 'Dia'], ['mes', 'Mês'], ['ano', 'Ano']].map(([k, t]) => `<button class="${per === k ? 'on' : ''}" data-act="mgPer" data-p="${k}">${t}</button>`).join('')}</div>`;
+  let cab = '', linhas = '', tot = 0;
+  if (per === 'dia') {
+    const d = S.mgDia || H, x = conc.filter(a => diaPago(a) === d).sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
+    tot = x.reduce((t, a) => t + val(a), 0);
+    cab = `<button class="ib" data-act="mgMv" data-n="-1">${ICO.l}</button><b>${d === H ? 'Hoje' : dataCurta(d)}</b><button class="ib" data-act="mgMv" data-n="1" ${d >= H ? 'disabled' : ''}>${ICO.r}</button>`;
+    linhas = x.map(a => `<div class="dre"><span>${a.hora || ''} · ${esc(a.clienteNome || 'Cliente')}<small> · ${esc((a.servicos || []).map(sv => sv.nome).join(' + '))}</small></span><b>${fixo ? '✓' : brl(val(a))}</b></div>`).join('');
+  } else if (per === 'mes') {
+    const m = S.mgMes || H.slice(0, 7), x = conc.filter(a => diaPago(a).slice(0, 7) === m), dias = {};
+    x.forEach(a => { const d = diaPago(a); dias[d] = (dias[d] || 0) + val(a); }); tot = x.reduce((t, a) => t + val(a), 0);
+    cab = `<button class="ib" data-act="mgMv" data-n="-1">${ICO.l}</button><b>${MES_LONGO[+m.slice(5) - 1]} ${m.slice(0, 4)}</b><button class="ib" data-act="mgMv" data-n="1" ${m >= H.slice(0, 7) ? 'disabled' : ''}>${ICO.r}</button>`;
+    linhas = Object.keys(dias).sort().reverse().map(d => `<div class="dre"><span>${dataCurta(d)}<small> · ${x.filter(a => diaPago(a) === d).length} corte(s)</small></span><b>${fmt(dias[d])}</b></div>`).join('');
+  } else {
+    const y = S.mgAno || +H.slice(0, 4), x = conc.filter(a => +diaPago(a).slice(0, 4) === y), ms = {};
+    x.forEach(a => { const k = diaPago(a).slice(0, 7); ms[k] = (ms[k] || 0) + val(a); }); tot = x.reduce((t, a) => t + val(a), 0);
+    cab = `<button class="ib" data-act="mgMv" data-n="-1">${ICO.l}</button><b>${y}</b><button class="ib" data-act="mgMv" data-n="1" ${y >= +H.slice(0, 4) ? 'disabled' : ''}>${ICO.r}</button>`;
+    linhas = Object.keys(ms).sort().reverse().map(k => `<div class="dre"><span>${MES_LONGO[+k.slice(5) - 1]}<small> · ${x.filter(a => diaPago(a).slice(0, 7) === k).length} corte(s)</small></span><b>${fmt(ms[k])}</b></div>`).join('');
+  }
+  return `<div class="card mg"><h3>${ICO.cash} Seus ganhos <span class="muted">· só a sua parte${fixo ? '' : ` (${barb(me).comissao || 0}%)`}</span></h3>${seg}
+    <div class="mg-nav">${cab}</div>
+    <div class="mg-tot"><small>${fixo ? 'Cortes' : 'Sua parte'}</small><b>${fmt(tot)}</b></div>
+    ${linhas || '<p class="muted">Nada nesse período.</p>'}</div>`;
+}
+ACT.mgPer = el => { S.mgPer = el.dataset.p; render(); };
+ACT.mgMv = el => { const n = +el.dataset.n, H = hoje(), per = S.mgPer || 'mes';
+  if (per === 'dia') { const d = new Date((S.mgDia || H) + 'T12:00:00'); d.setDate(d.getDate() + n); const k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; S.mgDia = k > H ? H : k; garantirJanela?.(S.mgDia); }
+  else if (per === 'mes') { const m = mesAdd(S.mgMes || H.slice(0, 7), n); S.mgMes = m > H.slice(0, 7) ? H.slice(0, 7) : m; }
+  else S.mgAno = Math.min(+H.slice(0, 4), (S.mgAno || +H.slice(0, 4)) + n);
+  render(); };
 function vMeu() {
   const me = meuBarbeiro(), b = barb(me), H = hoje(), mes = H.slice(0, 7), agora = agoraMin();
   const conc = S.ags.filter(a => a.barbeiroId === me && a.status === 'concluido' && a.pagamento);
@@ -2691,6 +2737,7 @@ function vMeu() {
       <div class="dre tot"><span>A receber no dia ${diaPagEquipe()}</span><b class="${c.saldo >= 0 ? 'ok' : 'neg'}">${brl(c.saldo)}</b></div>
       ${c.pedido ? `<div class="meu-sai esp">${ICO.clock}<span><b>Pedido de ${brl(c.pedido.valor)} enviado</b><small>Esperando ${esc(donoP())} liberar</small></span><button class="btn sm ghost" data-act="cancelarVale" data-id="${c.pedido.id}">Cancelar</button></div>`
         : `<button class="btn full meu-pede" data-act="pedirVale" ${c.livre <= 0 ? 'disabled' : ''}>${ICO.cash}Pedir adiantamento${c.livre > 0 ? ` (até ${brl(c.livre)})` : ''}</button>`}</div>`; })()}
+    ${meusGanhos(me, conc, fixo)}
     <div class="card"><h3>${ICO.scissor} Na sua cadeira</h3>${atual ? `<div class="meu-l"><b class="meu-h">agora</b><span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + ') || 'Corte')}${pb.termina ? ` · termina ~${toHM(pb.termina)}` : ''}</small></span></div>` : '<p class="muted">Ninguém cortando com você agora.</p>'}</div>
     <div class="card"><h3>${ICO.users} Sua fila <span class="muted">· ${prox.length}</span></h3>${prox.length ? prox.map(linha).join('') : '<p class="muted">Ninguém esperando por você. 😎</p>'}
       ${filaGeral.length ? `<p class="muted meu-ger">Na fila geral (o balcão escolhe o barbeiro): ${filaGeral.map(x => esc(prim(x.f.nome))).join(', ')}</p>` : ''}</div>
