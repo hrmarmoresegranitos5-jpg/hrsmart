@@ -11,6 +11,8 @@ let estado = { st: 'desligado' };
 let janela = () => null;
 let pronto = false;           // o sistema (página) já está aberto e logado pra receber
 const fila = new Map();       // mensagens que chegaram e o sistema ainda não confirmou
+const enviados = new Set();   // ids que o próprio programa mandou (assistente/sistema): não contam como "a equipe respondeu pelo celular"
+const marca = r => { const id = r?.key?.id; if (id) { enviados.add(id); if (enviados.size > 2000) enviados.delete(enviados.values().next().value); } return id; };
 
 const pasta = () => path.join(app.getPath('userData'), 'whatsapp');
 const temLogin = () => fs.existsSync(path.join(pasta(), 'creds.json'));
@@ -91,8 +93,16 @@ async function ligar() {
       for (const m of messages || []) {
         try {
           const jid = m.key?.remoteJid || '';
-          if (m.key?.fromMe || !m.message) continue;
+          if (!m.message) continue;
           if (B.isJidGroup?.(jid) || jid.endsWith('@g.us') || jid.endsWith('@broadcast') || jid.endsWith('@newsletter') || jid === 'status@broadcast') continue;
+          if (m.key?.fromMe) {
+            // alguém da equipe escreveu pelo celular da barbearia (não foi o programa): o sistema pausa a assistente
+            // nesse cliente, ou entende os comandos #assumir / #bia
+            if (type !== 'notify' || enviados.has(m.key.id)) continue;
+            const t = textoDe(m.message); if (!t) continue;
+            manda('zap:eu', { id: m.key.id, jid, tel: await telDe(m.key), t, em: (Number(m.messageTimestamp) || Date.now() / 1000) * 1000 });
+            continue;
+          }
           const em = (Number(m.messageTimestamp) || Date.now() / 1000) * 1000;
           if (Date.now() - em > 12 * 3600e3) continue; // mensagem antiga (sincronização): não responde
           const t = textoDe(m.message); if (!t) continue;
@@ -139,12 +149,12 @@ async function enviar({ jid, tel, t, digitando, bt, titulo }) {
     if (!para) return { ok: false, erro: 'Sem número' };
     if (digitando) { try { await sock.sendPresenceUpdate('composing', para); await new Promise(r => setTimeout(r, Math.min(2500, 600 + t.length * 12))); await sock.sendPresenceUpdate('paused', para); } catch (e) {} }
     if (bt && bt.length) {
-      try { const r = await sock.sendMessage(para, interativo(t, bt, titulo)); return { ok: true, id: r?.key?.id, botoes: true }; }
+      try { const r = await sock.sendMessage(para, interativo(t, bt, titulo)); return { ok: true, id: marca(r), botoes: true }; }
       catch (e) { console.error('botões', e); } // não deu: manda com números
-      const r = await sock.sendMessage(para, { text: comNumeros(t, bt) }); return { ok: true, id: r?.key?.id };
+      const r = await sock.sendMessage(para, { text: comNumeros(t, bt) }); return { ok: true, id: marca(r) };
     }
     const r = await sock.sendMessage(para, { text: t });
-    return { ok: true, id: r?.key?.id };
+    return { ok: true, id: marca(r) };
   } catch (e) { return { ok: false, erro: e.message || String(e) }; }
 }
 
@@ -157,6 +167,8 @@ function iniciar(getWin) {
   ipcMain.handle('zap:lido', async (e, { jid, id }) => { try { await sock?.readMessages([{ remoteJid: jid, id, fromMe: false }]); } catch (_) {} return true; });
   ipcMain.handle('zap:pronto', () => { pronto = true; manda('zap:estado', estado); entrega(); return estado; });
   ipcMain.handle('zap:ok', (e, id) => { fila.delete(id); return true; });
+  // apaga para todos uma mensagem de comando (#assumir / #bia) que a equipe mandou pelo celular
+  ipcMain.handle('zap:apagar', async (e, { jid, id }) => { try { await sock?.sendMessage(jid, { delete: { remoteJid: jid, fromMe: true, id } }); return true; } catch (_) { return false; } });
   // já conectado antes: liga sozinho quando o programa abre
   if (temLogin()) ligar();
 }

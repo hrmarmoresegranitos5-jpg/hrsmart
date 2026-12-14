@@ -12,6 +12,8 @@ const zap = {
   ok: id => ipcRenderer.invoke('zap:ok', id),
   aoEstado: cb => { ipcRenderer.removeAllListeners('zap:estado'); ipcRenderer.on('zap:estado', (e, d) => cb(d)); },
   aoMsg: cb => { ipcRenderer.removeAllListeners('zap:msg'); ipcRenderer.on('zap:msg', (e, d) => cb(d)); },
+  aoEu: cb => { ipcRenderer.removeAllListeners('zap:eu'); ipcRenderer.on('zap:eu', (e, d) => cb(d)); },
+  apagar: dados => ipcRenderer.invoke('zap:apagar', dados),
 };
 // atualização do próprio programa (baixa e instala por cima, sem perder o login)
 const programa = {

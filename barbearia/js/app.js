@@ -458,7 +458,7 @@ const AJUDA = {
   caixa_pagar: { t: 'Pagamentos: quanto sai pra cada um', dono: ['<b>Equipe</b>: quanto cada um tem a receber, já descontando os vales. Pagou? Toque em <b>Paguei</b>.', '<b>Contas fixas</b>: água, luz e aluguel. Toque em <b>Paguei</b> e digite o valor que veio no mês.', '<b>Pró-labore</b>: o seu salário de dono, que é a metade do lucro do mês. Mostra quanto ainda pode retirar.'] },
   caixa_mes: { t: 'Finanças do mês, montadas sozinhas', dono: ['Tudo vem dos cortes cobrados, das vendas e das despesas. Não precisa digitar nada.', 'Use as setas pra ver outros meses e as abas 6 meses e Ano pra comparar.'] },
   clientes: { t: 'Todos os clientes da barbearia', at: ['Busque pelo nome ou pelo telefone.', 'Toque no cliente pra ver quando veio, quanto gastou, os selos de fidelidade e falar com ele no WhatsApp.', 'Cliente novo entra sozinho quando é atendido ou marca pelo link.'] },
-  zap: { t: 'WhatsApp da barbearia', at: ['Aqui chegam as mensagens dos clientes. Responda daqui mesmo: sai pelo número da barbearia.', 'Com a assistente ligada, ela responde preço, fila e horário vago e marca sozinha. Em cada conversa tem a chave <b>liga/desliga da assistente</b>: toque nela para escolher quem a assistente responde. Desligada, ela não manda nada pra aquele cliente. Quando o cliente pede uma pessoa, ou quando você responde, ela se desliga sozinha naquela conversa.', 'Pra conectar o número: no programa do notebook, toque em Conectar e leia o QR Code com o celular da barbearia.'] },
+  zap: { t: 'WhatsApp da barbearia', at: ['Aqui chegam as mensagens dos clientes. Responda daqui mesmo: sai pelo número da barbearia.', 'Com a assistente ligada, ela responde preço, fila e horário vago e marca sozinha. Em cada conversa tem a chave <b>liga/desliga da assistente</b>: toque nela para escolher quem a assistente responde. Desligada, ela não manda nada pra aquele cliente. Quando o cliente pede uma pessoa, ou quando você responde, ela se desliga sozinha naquela conversa.', 'Pelo <b>celular da barbearia</b>, direto no WhatsApp: mande <b>#assumir</b> na conversa do cliente pra desligar a assistente só pra ele, e <b>#bia</b> pra ligar de novo. O comando some da conversa. Se você responder o cliente pelo celular, ela também se desliga sozinha nele.', 'Pra conectar o número: no programa do notebook, toque em Conectar e leia o QR Code com o celular da barbearia.'] },
   meu: { t: 'Sua tela, ' , barb: ['<b>Seu dinheiro</b>: a comissão do mês e quanto vai receber no dia do pagamento, já tirando os vales.', '<b>Sua fila</b>: quem está na sua cadeira e quem vem depois, com a hora prevista.', 'Precisa de dinheiro antes? <b>Pedir adiantamento</b>. Precisa sair? <b>Pedir pra sair</b>. O dono libera pelo celular.'] },
   mais: { t: 'Ajustes', dono: ['Aqui ficam a equipe, os serviços e preços, os horários, o pró-labore e as contas, e os links de acesso.', 'O que você muda aqui vale pra todo mundo, no celular e no notebook.'], at: ['Seus dados, instalar o app, as notificações e o botão de sair.'] },
   relatorios: { t: 'Relatórios', dono: ['Faturamento por dia, a divisão do dinheiro, a equipe e os clientes. Tudo é calculado sozinho.'] },
@@ -3474,6 +3474,7 @@ function iniciarZap() {
   const z = window.desktop.zap;
   z.aoEstado(e => { ZAP.st = e || { st: 'desligado' }; publicaZap(); pintaZapCard(); });
   z.aoMsg(m => { ZAP.cadeia = ZAP.cadeia.then(() => trataZap(m)).catch(e => console.error('zap', e)); });
+  if (z.aoEu) z.aoEu(m => { ZAP.cadeia = ZAP.cadeia.then(() => trataEu(m)).catch(e => console.error('zap eu', e)); });
   z.estado().then(e => { ZAP.st = e || ZAP.st; publicaZap(); pintaZapCard(); }).catch(() => {});
   z.pronto().catch(() => {});
   setInterval(() => { avisosZap().catch(e => console.error('avisos zap', e)); }, 60000);
@@ -3488,6 +3489,24 @@ function publicaZap() {
 }
 const convDoTel = (tel, jid) => (S.conversas || []).find(v => (tel && v.tel && telLimpo(v.tel) === tel) || (jid && v.jid === jid));
 
+// A equipe escreveu pelo celular da barbearia. "#assumir" desliga a assistente neste cliente, "#bia" liga de novo
+// (o comando é apagado da conversa). Qualquer outra mensagem fica no histórico e também desliga a assistente.
+async function trataEu(m) {
+  const z = window.desktop.zap, tel = m.tel ? telLimpo(m.tel) : '', c = convDoTel(tel, m.jid);
+  const cmd = norm(String(m.t || '').trim()).replace(/\s+/g, '');
+  const em = new Date(m.em || Date.now()).toISOString();
+  if (/^#(assumir|assumi|a|parar|pausar|eu)$/.test(cmd) || /^#(bia|ligar|ia|robo|voltar)$/.test(cmd) || cmd === '#' + norm(nomeZap()).replace(/\s+/g, '')) {
+    z.apagar?.({ jid: m.jid, id: m.id }).catch(() => {});
+    if (!c) return;
+    if (/^#(assumir|assumi|a|parar|pausar|eu)$/.test(cmd)) {
+      await DB.set('conversas', c.id, { pausada: true, pausadaPor: 'Celular', pausadaEm: em, status: 'equipe', naoLidas: 0 });
+      toast(`${nomeZap()} desligada para ${prim(c.nome || 'este cliente')} (pelo celular)`, 'ok');
+    } else await ACT.convBia({ dataset: { id: c.id } });
+    return;
+  }
+  if (!c || c.msgs?.some(x => x.wid === m.id)) return;
+  await DB.set('conversas', c.id, { msgs: [...(c.msgs || []), { de: 'eq', t: m.t, em, por: 'Celular', wid: m.id }].slice(-300), ultimaEm: em, naoLidas: 0, status: 'equipe', ...(biaPausada(c) ? {} : { pausada: true, pausadaPor: 'Celular', pausadaEm: em }) });
+}
 async function trataZap(m) {
   const z = window.desktop.zap, tel = m.tel ? telLimpo(m.tel) : '';
   const c = convDoTel(tel, m.jid);

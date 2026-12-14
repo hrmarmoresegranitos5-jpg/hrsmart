@@ -16,3 +16,4 @@
 - 2026-12-14: padaria v26: tela **Produção** (fornadas e sobras em estoque_movs tipo producao/perda via API.movProducao; sugestão "fazer amanhã" = média 7 dias +5%); Pix sem virar a tela (imprimir QR no cupom, mandar no WhatsApp, copiar código). Demo da padaria com fornadas de hoje.
 - 2026-12-14: Barbearia/WhatsApp: cartão de conexão arrumado no celular; chave 'Bia atende/desligada' em cada conversa (o atendente escolhe quem a assistente responde). v120.
 - 2026-12-14: Barbearia: ao pedir atendente a assistente diz só 'chamei um atendente' (sem nome). A assistente precisa ser ligada todo dia (assistente.ligadaDia) e desliga sozinha à meia-noite; demo segue ligada. v121.
+- 2026-12-14: Barbearia: pelo celular da barbearia, '#assumir' desliga a assistente no cliente e '#bia' liga (comando apagado); resposta da equipe pelo celular entra no histórico e pausa a assistente. Programa do Windows 1.4.0 (zap:eu / zap:apagar). Site v122.
