@@ -1172,3 +1172,20 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 @keyframes bvPulso{50%{outline-color:rgba(201,163,91,.35)}}
 @media (min-width:900px){#bv{left:auto;right:24px;transform:none;bottom:24px;animation:none}}
 #bv .bv-x{max-height:46vh;overflow:auto}
+/* WhatsApp: cartão de conexão arrumado (opções embaixo, ocupando a largura toda) */
+.zap-con .zc-l { flex-wrap: nowrap; }
+.zap-con .zc-l > div { flex: 1 1 auto; min-width: 0; }
+.zap-con .zc-l small { white-space: normal; }
+.zc-ops { display: flex; flex-direction: column; margin-top: 12px; border-top: 1px solid var(--line); }
+.zc-ops .zc-sw { margin: 0; padding: 12px 0 0; border: 0; border-left: 0; max-width: none; width: 100%; font-size: 14px; line-height: 1.4; }
+.zc-ops .zc-sw + .zc-sw { padding-top: 10px; }
+.zc-ops .zc-sw span { flex: 1; min-width: 0; }
+.zc-ops .ia-chip { align-self: flex-start; margin-top: 12px; }
+/* chave liga/desliga da assistente em cada conversa */
+.bia-tg { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--tx2); user-select: none; }
+.bia-tg i { width: 26px; height: 15px; border-radius: 999px; background: #555; position: relative; flex: none; transition: background .2s; }
+.bia-tg i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.bia-tg.on { color: #25d366; border-color: rgba(37,211,102,.4); background: rgba(37,211,102,.08); }
+.bia-tg.on i { background: #25d366; }
+.bia-tg.on i::after { transform: translateX(11px); }
+@media (max-width: 899px) { .vhead:has(.vhead-r > *) { flex-wrap: wrap; } .vhead:has(.vhead-r > *) > div:first-child { flex: 1 1 100%; } }

@@ -458,7 +458,7 @@ const AJUDA = {
   caixa_pagar: { t: 'Pagamentos: quanto sai pra cada um', dono: ['<b>Equipe</b>: quanto cada um tem a receber, já descontando os vales. Pagou? Toque em <b>Paguei</b>.', '<b>Contas fixas</b>: água, luz e aluguel. Toque em <b>Paguei</b> e digite o valor que veio no mês.', '<b>Pró-labore</b>: o seu salário de dono, que é a metade do lucro do mês. Mostra quanto ainda pode retirar.'] },
   caixa_mes: { t: 'Finanças do mês, montadas sozinhas', dono: ['Tudo vem dos cortes cobrados, das vendas e das despesas. Não precisa digitar nada.', 'Use as setas pra ver outros meses e as abas 6 meses e Ano pra comparar.'] },
   clientes: { t: 'Todos os clientes da barbearia', at: ['Busque pelo nome ou pelo telefone.', 'Toque no cliente pra ver quando veio, quanto gastou, os selos de fidelidade e falar com ele no WhatsApp.', 'Cliente novo entra sozinho quando é atendido ou marca pelo link.'] },
-  zap: { t: 'WhatsApp da barbearia', at: ['Aqui chegam as mensagens dos clientes. Responda daqui mesmo: sai pelo número da barbearia.', 'Com a assistente ligada, ela responde preço, fila e horário vago e marca sozinha. Quando o cliente pede pessoa ou ela não entende, a conversa fica vermelha e é com você: ela para de mandar mensagem pra esse cliente até você tocar em "Ligar a assistente de novo". Se você responder ou tocar em "Assumir", ela também para.', 'Pra conectar o número: no programa do notebook, toque em Conectar e leia o QR Code com o celular da barbearia.'] },
+  zap: { t: 'WhatsApp da barbearia', at: ['Aqui chegam as mensagens dos clientes. Responda daqui mesmo: sai pelo número da barbearia.', 'Com a assistente ligada, ela responde preço, fila e horário vago e marca sozinha. Em cada conversa tem a chave <b>liga/desliga da assistente</b>: toque nela para escolher quem a assistente responde. Desligada, ela não manda nada pra aquele cliente. Quando o cliente pede uma pessoa, ou quando você responde, ela se desliga sozinha naquela conversa.', 'Pra conectar o número: no programa do notebook, toque em Conectar e leia o QR Code com o celular da barbearia.'] },
   meu: { t: 'Sua tela, ' , barb: ['<b>Seu dinheiro</b>: a comissão do mês e quanto vai receber no dia do pagamento, já tirando os vales.', '<b>Sua fila</b>: quem está na sua cadeira e quem vem depois, com a hora prevista.', 'Precisa de dinheiro antes? <b>Pedir adiantamento</b>. Precisa sair? <b>Pedir pra sair</b>. O dono libera pelo celular.'] },
   mais: { t: 'Ajustes', dono: ['Aqui ficam a equipe, os serviços e preços, os horários, o pró-labore e as contas, e os links de acesso.', 'O que você muda aqui vale pra todo mundo, no celular e no notebook.'], at: ['Seus dados, instalar o app, as notificações e o botão de sair.'] },
   relatorios: { t: 'Relatórios', dono: ['Faturamento por dia, a divisão do dinheiro, a equipe e os clientes. Tudo é calculado sozinho.'] },
@@ -3201,7 +3201,7 @@ function vInbox() {
     return `<button class="cv-i ${sel?.id === c.id ? 'on' : ''} ${c.naoLidas ? 'nl' : ''}" data-act="abrirConv" data-id="${c.id}"><div class="avatar">${iniciais(c.nome || '?')}</div>
       <div class="cv-t"><div class="cv-l"><b>${esc(c.nome || telBonito(c.tel))}</b><small>${hmISO(c.ultimaEm)}</small></div>
       <div class="cv-l"><span>${u ? (u.de === 'cli' ? '' : u.de === 'eq' ? 'Você: ' : 'Automático: ') + esc(u.t) : ''}</span>${c.naoLidas ? `<i class="bdg">${c.naoLidas}</i>` : ''}</div>
-      <span class="cv-tags"><span class="st ${st[1]}">${st[0]}</span>${assistenteLigada() && biaPausada(c) ? `<span class="st pausa">✋ ${esc(nomeZap())} pausada</span>` : ''}</span></div></button>`; };
+      <span class="cv-tags"><span class="st ${st[1]}">${st[0]}</span>${assistenteLigada() ? biaTg(c) : ''}</span></div></button>`; };
   const lista = `<div class="cv-lista ${sel ? 'tem-sel' : ''}">
     <div class="chips">${[['todas', 'Todas'], ['novo', 'Sem resposta'], ['equipe', 'Em atendimento'], ['resolvido', 'Resolvidas']].map(([k, n]) => `<button class="chip ${filtro === k ? 'on' : ''}" data-act="zapFiltro" data-f="${k}">${n}</button>`).join('')}</div>
     ${vis.map(item).join('') || '<p class="muted pad">Nenhuma conversa aqui.</p>'}</div>`;
@@ -3255,23 +3255,29 @@ function sugestoes(c) {
   if (/horario|marcar|agendar|vaga/.test(t)) out.push(`Se preferir, marca direto por aqui: ${linkOnline()}`);
   return out.slice(0, 4);
 }
+// liga/desliga a assistente só para esta conversa (o Breno escolhe quem ela atende)
+const biaTg = c => { const on = !biaPausada(c); return `<span class="bia-tg ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="convBiaTg" data-id="${esc(c.id)}" title="${on ? 'Toque para a ' + esc(nomeZap()) + ' parar de responder este cliente' : 'Toque para a ' + esc(nomeZap()) + ' voltar a responder este cliente'}"><i></i>${esc(nomeZap())} ${on ? 'atende' : 'desligada'}</span>`; };
+ACT.convBiaTg = async (el, e) => { e?.stopPropagation?.(); const c = S.conversas.find(x => x.id === el.dataset.id); if (!c) return;
+  if (biaPausada(c)) return ACT.convBia(el);
+  await DB.set('conversas', c.id, { pausada: true, pausadaPor: prim(travado() ? nomeAtend() : DB.user.nome) || 'A equipe', pausadaEm: new Date().toISOString(), status: ['bot', 'resolvido'].includes(c.status) ? c.status : 'equipe' });
+  toast(`${nomeZap()} desligada para ${prim(c.nome || 'este cliente')}`, 'ok'); };
 // faixa no topo da conversa: a assistente está respondendo este cliente, ou está pausada (a equipe assumiu)
 function faixaBia(c) {
   if (!assistenteLigada()) return '';
   if (biaPausada(c)) {
     const quem = c.pausadaPor || (c.status === 'humano' ? nomeZap() : 'A equipe'), quando = c.pausadaEm ? ` às ${hmISO(c.pausadaEm)}` : '';
     const porque = quem === nomeZap() ? `${esc(nomeZap())} chamou ${esc(prim(atendCurto()))}${quando}${c.motivo ? ': ' + esc(c.motivo) : ''}` : `${esc(quem)} assumiu${quando}`;
-    return `<div class="cv-bia off"><span class="cv-bia-i">✋</span><span><b>${esc(nomeZap())} pausada com este cliente</b><small>${porque}. Ela não manda nenhuma mensagem pra ele até alguém ligar de novo.</small></span><button class="btn sm" data-act="convBia">✦ Ligar ${esc(nomeZap())} de novo</button></div>`;
+    return `<div class="cv-bia off"><span class="cv-bia-i">✋</span><span><b>${esc(nomeZap())} pausada com este cliente</b><small>${porque}. Ela não manda nenhuma mensagem pra ele até alguém ligar de novo.</small></span><button class="btn sm" data-act="convBia">✦ Ligar ${esc(nomeZap())} neste cliente</button></div>`;
   }
-  return `<div class="cv-bia"><span class="cv-bia-i">✦</span><span><b>${esc(nomeZap())} está atendendo este cliente</b><small>Se você responder ou assumir, ela para de mandar mensagem pra ele.</small></span><button class="btn sm ghost" data-act="convAssumir">✋ Assumir conversa</button></div>`;
+  return `<div class="cv-bia"><span class="cv-bia-i">✦</span><span><b>${esc(nomeZap())} está atendendo este cliente</b><small>Se você responder ou assumir, ela para de mandar mensagem pra ele.</small></span><button class="btn sm ghost" data-act="convAssumir">✋ Desligar ${esc(nomeZap())} neste cliente</button></div>`;
 }
 ACT.convAssumir = async () => {
   const c = S.conversas.find(x => x.id === S.convSel); if (!c) return;
   await DB.set('conversas', c.id, { pausada: true, pausadaPor: prim(travado() ? nomeAtend() : DB.user.nome) || 'A equipe', pausadaEm: new Date().toISOString(), status: 'equipe', naoLidas: 0 });
   toast(`Você assumiu. ${nomeZap()} não manda mais mensagem pra ${prim(c.nome || 'este cliente')}`, 'ok');
 };
-ACT.convBia = async () => {
-  const c = S.conversas.find(x => x.id === S.convSel); if (!c) return;
+ACT.convBia = async el => {
+  const c = S.conversas.find(x => x.id === (el?.dataset?.id || S.convSel)); if (!c) return;
   await DB.set('conversas', c.id, { pausada: false, pausadaPor: '', pausadaEm: '', motivo: '', naoLidas: 0, status: ['humano', 'novo', 'equipe'].includes(c.status) ? 'resolvido' : c.status, bot: { ...(c.bot || {}), etapa: 'inicio', d: {} } });
   toast(`${nomeZap()} ligada de novo: ela responde ${prim(c.nome || 'este cliente')} na próxima mensagem`, 'ok');
 };
@@ -3580,15 +3586,15 @@ async function avisosZap() {
 function zapCard() {
   if (zapGrava() && !ZAP.on) return '';
   const e = ZAP.on ? ZAP.st : null, b = S.bar.zap || {}, num = (e?.numero || b.numero) ? telBonito(e?.numero || b.numero) : '';
-  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Assistente ${esc(nomeZap())} responde, marca horário e coloca na fila</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}${ZAP.on ? blocoIA() : ''}`;
+  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Chave geral:</b> ${esc(nomeZap())} responde, marca horário e coloca na fila. Em cada conversa dá pra desligar só para aquele cliente.</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}${ZAP.on ? blocoIA() : ''}`;
   let corpo;
   if (ZAP.on) {
-    if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>Deixe este programa aberto pra assistente responder na hora</small></div>${assist}<button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div>`;
+    if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>Deixe este programa aberto pra assistente responder na hora</small></div><button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div><div class="zc-ops">${assist}</div>`;
     else if (e.st === 'qr') corpo = `<div class="zc-qr"><img src="${e.qr}" alt="QR Code do WhatsApp"><div><b>Leia este código com o celular da barbearia</b><ol><li>Abra o <b>WhatsApp</b> no celular da barbearia</li><li>Toque nos <b>3 pontinhos</b> (ou Configurações no iPhone) → <b>Aparelhos conectados</b></li><li>Toque em <b>Conectar um aparelho</b> e aponte a câmera pra este código</li></ol><small>O número continua funcionando no celular normalmente.</small></div></div>`;
     else if (e.st === 'abrindo' || e.st === 'reconectando') corpo = `<div class="zc-l"><span class="zc-gira"></span><div><b>${e.st === 'abrindo' ? 'Abrindo o WhatsApp…' : 'Reconectando o WhatsApp…'}</b><small>${esc(e.motivo || 'Só um instante.')}</small></div></div>`;
     else corpo = `<div class="zc-l"><span class="zc-off">${ICO.wa}</span><div><b>Conectar o WhatsApp da barbearia</b><small>${esc(e.motivo || 'As conversas dos clientes chegam no sistema e a assistente responde. Você só precisa ler um QR Code com o celular da barbearia.')}</small></div><button class="btn primary" data-act="zapLigar">Conectar</button></div>`;
   } else if (b.st === 'conectado' || b.st === 'reconectando') {
-    corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado pelo programa do balcão${num ? ' · ' + num : ''}</b><small>O que você responder aqui sai pelo número da barbearia</small></div>${assist}</div>`;
+    corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado pelo programa do balcão${num ? ' · ' + num : ''}</b><small>O que você responder aqui sai pelo número da barbearia</small></div></div><div class="zc-ops">${assist}</div>`;
   } else {
     corpo = `<div class="zc-l"><span class="zc-off">${ICO.wa}</span><div><b>WhatsApp ainda não conectado</b><small>${window.desktop ? 'Este programa é de uma versão antiga. Baixe o instalador novo pra conectar o WhatsApp.' : 'Pra conectar, abra o <b>programa da barbearia no notebook do balcão</b> → WhatsApp → Conectar, e leia o QR Code com o celular da barbearia.'}</small></div>${window.desktop || dono() ? `<a class="btn sm" href="${exeUrl()}" target="_blank" rel="noopener">${ICO.down}Baixar programa</a>` : ''}</div>`;
   }
