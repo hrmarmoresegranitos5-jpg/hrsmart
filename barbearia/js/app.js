@@ -3220,6 +3220,7 @@ function chatHtml(c) {
     ${fichaConv(c)}
     <div class="cv-sug"><small>${ICO.edit}Sugestões de resposta (toque pra usar e editar antes de enviar)</small><div>${sugestoes(c).map(r => `<button class="zbt sug" data-act="convRapida" data-t="${esc(r)}" title="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>
     <div class="cv-rap">${rapidas(c).map(([r, t]) => `<button class="zbt" data-act="convRapida" data-t="${esc(t)}" title="${esc(t)}">${esc(r)}</button>`).join('')}<button class="zbt mais" data-act="minhasResp">＋ Minhas respostas</button></div>
+    ${assistenteLigada() ? (() => { const ass = biaPausada(c); return `<div class="cv-assumir"><span class="muted">${ass ? `Você está atendendo · ${esc(nomeZap())} parada` : `${esc(nomeZap())} está respondendo este cliente`}</span><button class="as-tg ${ass ? 'on' : ''}" role="switch" aria-checked="${ass}" data-act="convAssumirTg" data-id="${esc(c.id)}"><i></i>Assumir conversa</button></div>`; })() : ''}
     <div class="zap-in"><textarea id="cvIn" rows="1" placeholder="Responder como ${esc(prim(travado() ? nomeAtend() : DB.user.nome))}…"></textarea><button class="zap-env" data-act="convEnviar" aria-label="Enviar">${ICO.r}</button></div>`;
 }
 // ---- Sugestões de resposta: o sistema escreve, o Breno confere e envia. Nada sai sozinho.
@@ -3261,18 +3262,19 @@ ACT.convBiaTg = async (el, e) => { e?.stopPropagation?.(); const c = S.conversas
   if (biaPausada(c)) return ACT.convBia(el);
   await DB.set('conversas', c.id, { pausada: true, pausadaPor: prim(travado() ? nomeAtend() : DB.user.nome) || 'A equipe', pausadaEm: new Date().toISOString(), status: ['bot', 'resolvido'].includes(c.status) ? c.status : 'equipe' });
   toast(`${nomeZap()} desligada para ${prim(c.nome || 'este cliente')}`, 'ok'); };
+ACT.convAssumirTg = async el => { const c = S.conversas.find(x => x.id === el.dataset.id); if (!c) return; return biaPausada(c) ? ACT.convBia(el) : ACT.convAssumir(el); };
 // faixa no topo da conversa: a assistente está respondendo este cliente, ou está pausada (a equipe assumiu)
 function faixaBia(c) {
   if (!assistenteLigada()) return '';
   if (biaPausada(c)) {
     const quem = c.pausadaPor || (c.status === 'humano' ? nomeZap() : 'A equipe'), quando = c.pausadaEm ? ` às ${hmISO(c.pausadaEm)}` : '';
     const porque = quem === nomeZap() ? `${esc(nomeZap())} chamou ${esc(prim(atendCurto()))}${quando}${c.motivo ? ': ' + esc(c.motivo) : ''}` : `${esc(quem)} assumiu${quando}`;
-    return `<div class="cv-bia off"><span class="cv-bia-i">✋</span><span><b>${esc(nomeZap())} pausada com este cliente</b><small>${porque}. Ela não manda nenhuma mensagem pra ele até alguém ligar de novo.</small></span><button class="btn sm" data-act="convBia">✦ Ligar ${esc(nomeZap())} neste cliente</button></div>`;
+    return `<div class="cv-bia off"><span class="cv-bia-i">✋</span><span><b>${esc(nomeZap())} pausada com este cliente</b><small>${porque}. Ela não manda nenhuma mensagem pra ele até desligar o Assumir conversa, lá embaixo.</small></span></div>`;
   }
-  return `<div class="cv-bia"><span class="cv-bia-i">✦</span><span><b>${esc(nomeZap())} está atendendo este cliente</b><small>Se você responder ou assumir, ela para de mandar mensagem pra ele.</small></span><button class="btn sm ghost" data-act="convAssumir">✋ Desligar ${esc(nomeZap())} neste cliente</button></div>`;
+  return `<div class="cv-bia"><span class="cv-bia-i">✦</span><span><b>${esc(nomeZap())} está atendendo este cliente</b><small>Se você responder ou ligar o Assumir conversa, lá embaixo, ela para de mandar mensagem pra ele.</small></span></div>`;
 }
-ACT.convAssumir = async () => {
-  const c = S.conversas.find(x => x.id === S.convSel); if (!c) return;
+ACT.convAssumir = async el => {
+  const c = S.conversas.find(x => x.id === (el?.dataset?.id || S.convSel)); if (!c) return;
   await DB.set('conversas', c.id, { pausada: true, pausadaPor: prim(travado() ? nomeAtend() : DB.user.nome) || 'A equipe', pausadaEm: new Date().toISOString(), status: 'equipe', naoLidas: 0 });
   toast(`Você assumiu. ${nomeZap()} não manda mais mensagem pra ${prim(c.nome || 'este cliente')}`, 'ok');
 };

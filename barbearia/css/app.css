@@ -1189,3 +1189,12 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .bia-tg.on i { background: #25d366; }
 .bia-tg.on i::after { transform: translateX(11px); }
 @media (max-width: 899px) { .vhead:has(.vhead-r > *) { flex-wrap: wrap; } .vhead:has(.vhead-r > *) > div:first-child { flex: 1 1 100%; } }
+/* botão Assumir conversa, junto do campo de resposta */
+.cv-assumir { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; background: #202c33; border-top: 1px solid rgba(255,255,255,.06); }
+.cv-assumir .muted { font-size: 12.5px; color: #8696a0; min-width: 0; }
+.as-tg { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.15); background: #2a3942; color: #e9edef; font: 600 14px inherit; cursor: pointer; }
+.as-tg i { width: 34px; height: 20px; border-radius: 999px; background: #55616a; position: relative; flex: none; transition: background .2s; }
+.as-tg i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.as-tg.on { border-color: rgba(224,169,74,.6); background: rgba(224,169,74,.16); color: #f0c674; }
+.as-tg.on i { background: var(--amber, #e0a94a); }
+.as-tg.on i::after { transform: translateX(14px); }
