@@ -4601,8 +4601,9 @@ function garanteBalcao() {
   const cfg = (S.folha || []).find(x => x.id === 'balcao') || {};
   if (cfg.pin && !LS.getItem('bb_pin')) LS.setItem('bb_pin', cfg.pin);
   const dec = LS.getItem('bb_balcao');
-  if (dec === null && window.desktop && (cfg.programa || cfg.pin)) { LS.setItem('bb_balcao', '1'); SS.set('bb_admin', null); document.getElementById('updB')?.remove(); render(); toast(`Modo balcão ligado: tela do ${prim(nomeAtend())}`, 'ok'); }
-  else if (dec === null && window.desktop && !document.getElementById('updB')) {
+  // computador (programa do Windows ou navegador) de uma barbearia que já tem senha do balcão: abre travado
+  if ((dec === null || (dec === '0' && window.desktop && cfg.programa)) && (cfg.programa || cfg.pin)) { LS.setItem('bb_balcao', '1'); SS.set('bb_admin', null); document.getElementById('updB')?.remove(); render(); toast(`Modo balcão ligado: tela do ${prim(nomeAtend())}`, 'ok'); }
+  else if (dec === null && !document.getElementById('updB')) {
     document.body.insertAdjacentHTML('beforeend', `<div id="updB" class="upd"><span>${ICO.lock}<b>Este computador está como administrador. É o notebook do balcão?</b></span><button class="btn primary sm" id="updBBt">Travar como balcão</button><button class="ib" id="updBX" aria-label="Não">${ICO.x}</button></div>`);
     document.getElementById('updBBt').onclick = async () => { document.getElementById('updB')?.remove(); await ACT.balcaoToggle(); };
     document.getElementById('updBX').onclick = () => { LS.setItem('bb_balcao', '0'); document.getElementById('updB')?.remove(); };
