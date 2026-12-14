@@ -446,7 +446,7 @@ ACT.ir = el => { S.view = el.dataset.v; if (S.view === 'caixa') S.caixaDia = hoj
 const AJUDA = {
   balcao: {
     t: 'O balcão é o dia a dia da barbearia',
-    at: ['Cada coluna é um barbeiro: em cima quem está cortando, embaixo quem vem depois, na ordem.', 'Chegou cliente sem marcar? Toque em <b>Chegou cliente sem marcar</b>.', 'O barbeiro estava livre e já cortou direto? Toque em <b>Já cortou</b>: o corte entra na agenda e no caixa.', 'O barbeiro terminou? Toque em <b>Terminou · cobrar</b>, escolha como o cliente pagou e pronto: já entra no caixa.', 'Etiqueta verde <b>Só 1 na frente</b>: avise no WhatsApp quem saiu, pra ir voltando. Quem está esperando aqui é só chamar pelo nome.', '<b>Pausa</b>: o barbeiro vai sair (almoço, compromisso). O sistema só deixa sair depois dos clientes dele.'],
+    at: ['Cada coluna é um barbeiro: em cima quem está cortando, embaixo quem vem depois, na ordem.', 'Chegou cliente sem marcar? Toque em <b>Chegou cliente sem marcar</b>.', 'O barbeiro estava livre e já cortou direto? Toque em <b>Já cortou</b>: o corte entra na agenda e no caixa.', 'O barbeiro terminou? Toque em <b>Terminou · cobrar</b>, escolha como o cliente pagou e pronto: já entra no caixa.', 'Com o WhatsApp ligado no programa do balcão e a assistente ligada, quem saiu da fila recebe os avisos sozinho: quando o barbeiro começa o corte de quem está na frente, 10 min antes de acabar e, se não chegar em 5 min de tolerância, a vez passa pra quem já está aqui. Quando ele chegar, toque em <b>Chegou</b> (ou ele responde "Cheguei").', 'Etiqueta verde <b>Só 1 na frente</b>: avise no WhatsApp quem saiu, pra ir voltando. Quem está esperando aqui é só chamar pelo nome.', '<b>Pausa</b>: o barbeiro vai sair (almoço, compromisso). O sistema só deixa sair depois dos clientes dele.'],
     barb: ['Aqui você vê a fila de todos os barbeiros, na ordem em que vão ser atendidos.', 'Os clientes que são seus aparecem na sua coluna. Quem escolheu "qualquer barbeiro" vai pra quem ficar livre primeiro.'],
   },
   agenda: { t: 'A agenda mostra os horários marcados', at: ['Toque num horário vazio pra marcar um cliente. Horário que já passou serve pra lançar um corte feito.', 'Tracejado = agendou online e falta confirmar · listrado = barbeiro fora · pontilhado = chegou sem marcar (previsão).', 'O barbeiro cortou alguém que chegou sem marcar? Toque em <b>Já cortou</b> (ou no horário que já passou) e lance o corte.', 'Toque no nome do cliente pra ver, remarcar, avisar que chegou ou que faltou.', 'Use as setas lá em cima pra trocar de dia.', 'Quem marca pelo link do Instagram aparece aqui sozinho.'] },
@@ -2733,8 +2733,8 @@ function vBalcao() {
       const msgVez = `${f.nome.split(' ')[0]}, sua vez chegou na ${S.bar.nome}! Pode vir agora 💈`;
       return `<div class="bc-row ${primeiro ? 'prim' : ''} ${chamado ? 'cham' : ''}">
         <div class="bc-hora"><b>${toHM(x.ini)}</b><small>${espera(x.ini - agora)}</small></div>
-        <div class="bc-c"><div class="bc-n"><b>${esc(f.nome)}</b>${umNaFrente && !naBarbearia(f, 'fila') && !f.avisadoEm ? '<span class="tagc um">Só 1 na frente</span>' : ''}<span class="tagc che">Chegou ${f.chegada || ''} · ${fp.n || ''}º da fila</span>${f.avisadoEm ? `<span class="tagc aqui">Avisado ${toHM(minDeISO(f.avisadoEm))}</span>` : f.fica === false ? `<span class="tagc volta">Saiu · volta ${f.voltaAs || ''}</span>` : f.fica ? '<span class="tagc aqui">Esperando aqui</span>' : ''}</div><small>${esc((f.servicos || []).map(s => s.nome).join(' + '))}${f.barbeiroId === 'qualquer' ? ' · qualquer barbeiro' : ''}${chamado ? ` · <i class="amb">chamado ${toHM(minDeISO(f.chamadoEm))}</i>` : ''}${fp.alt ? ` · <i class="amb">com ${esc(curto(barb(fp.alt.bid).nome))} sairia ${toHM(fp.alt.t)}</i>` : ''}${fp.foraHora ? ' · <i class="neg">passa do fechamento</i>' : ''}</small></div>
-        <div class="bc-a">${umNaFrente && f.tel && !naBarbearia(f, 'fila') && !f.avisadoEm ? `<button class="btn sm wa-um" data-act="avisarUm" data-id="${f.id}" data-b="${b.id}" data-ini="${x.ini}">${ICO.wa}Avisar · ~${Math.max(1, x.ini - agora)} min</button>` : ''}${f.tel && !naBarbearia(f, 'fila') && !(umNaFrente && !f.avisadoEm) ? `<a class="ib wa" target="_blank" rel="noopener" href="${waLink(f.tel, x.ini - agora <= 10 ? msgVez : msg)}" aria-label="Avisar no WhatsApp">${ICO.wa}</a>` : ''}${primeiro ? (chamado || naBarbearia(f, 'fila') ? '' : `<button class="btn sm" data-act="chamarFila" data-id="${f.id}">Chamar</button>`) + `<button class="btn sm primary" data-act="iniciarFila" data-id="${f.id}" data-b="${b.id}">${ICO.play}Cortar</button>` : ''}<button class="ib" data-act="menuFila" data-id="${f.id}" aria-label="Mais">${ICO.r}</button></div></div>`;
+        <div class="bc-c"><div class="bc-n"><b>${esc(f.nome)}</b>${umNaFrente && !naBarbearia(f, 'fila') && !f.avisadoEm ? '<span class="tagc um">Só 1 na frente</span>' : ''}<span class="tagc che">Chegou ${f.chegada || ''} · ${fp.n || ''}º da fila</span>${f.fica === false && f.indo ? `<span class="tagc aqui">Está vindo</span>` : ''}${f.fica === false && f.limiteVez != null ? `<span class="tagc volta">Até ${toHM(f.limiteVez)}</span>` : ''}${f.avisadoEm ? `<span class="tagc aqui">Avisado ${toHM(minDeISO(f.avisadoEm))}</span>` : f.fica === false ? `<span class="tagc volta">Saiu · volta ${f.voltaAs || ''}</span>` : f.fica ? '<span class="tagc aqui">Esperando aqui</span>' : ''}</div><small>${esc((f.servicos || []).map(s => s.nome).join(' + '))}${f.barbeiroId === 'qualquer' ? ' · qualquer barbeiro' : ''}${chamado ? ` · <i class="amb">chamado ${toHM(minDeISO(f.chamadoEm))}</i>` : ''}${fp.alt ? ` · <i class="amb">com ${esc(curto(barb(fp.alt.bid).nome))} sairia ${toHM(fp.alt.t)}</i>` : ''}${fp.foraHora ? ' · <i class="neg">passa do fechamento</i>' : ''}</small></div>
+        <div class="bc-a">${f.fica === false ? `<button class="btn sm" data-act="chegouFila" data-id="${f.id}">Chegou</button>` : ''}${umNaFrente && f.tel && !naBarbearia(f, 'fila') && !f.avisadoEm ? `<button class="btn sm wa-um" data-act="avisarUm" data-id="${f.id}" data-b="${b.id}" data-ini="${x.ini}">${ICO.wa}Avisar · ~${Math.max(1, x.ini - agora)} min</button>` : ''}${f.tel && !naBarbearia(f, 'fila') && !(umNaFrente && !f.avisadoEm) ? `<a class="ib wa" target="_blank" rel="noopener" href="${waLink(f.tel, x.ini - agora <= 10 ? msgVez : msg)}" aria-label="Avisar no WhatsApp">${ICO.wa}</a>` : ''}${primeiro ? (chamado || naBarbearia(f, 'fila') ? '' : `<button class="btn sm" data-act="chamarFila" data-id="${f.id}">Chamar</button>`) + `<button class="btn sm primary" data-act="iniciarFila" data-id="${f.id}" data-b="${b.id}">${ICO.play}Cortar</button>` : ''}<button class="ib" data-act="menuFila" data-id="${f.id}" aria-label="Mais">${ICO.r}</button></div></div>`;
     }).join('');
     return `<section class="bcol2" style="--c:${b.cor}">
       <header class="bc-h"><i class="dot lg" style="--c:${b.cor}"></i><b>${esc(b.nome)}</b>${fora ? '' : `<button class="btn sm ghost" data-act="novaAus" data-b="${b.id}">${ICO.clock}Pausa</button>`}</header>
@@ -2885,6 +2885,7 @@ ACT.menuFila = el => {
       <button class="btn primary" data-act="iniciarFila" data-id="${f.id}" data-b="${x?.barbeiroId || f.barbeiroId}">${ICO.play}Começar o corte agora</button>
       ${f.status !== 'chamado' ? `<button class="btn" data-act="chamarFila" data-id="${f.id}">Chamar (tolerância ${TOLERANCIA} min)</button>` : ''}
       ${zap}
+      ${f.fica === false ? `<button class="btn" data-act="chegouFila" data-id="${f.id}">${ICO.check}Chegou na barbearia</button>` : ''}
       <button class="btn ghost" data-act="passarVez" data-id="${f.id}">Passar a vez (vai pro fim da fila)</button>
       <button class="btn ghost red" data-act="saiuFila" data-id="${f.id}">Foi embora</button>
     </div>`);
@@ -3520,6 +3521,17 @@ async function trataZap(m) {
   const msgs = [...(c?.msgs || []), { de: 'cli', t: m.t, em, wid: m.id }];
   const pausa = biaPausada(c), equipe = pausa || (c?.status === 'novo' && (c?.naoLidas || 0) > 0);
   const base = { nome, tel: tel || c?.tel || '', jid: m.jid, ...(cli ? { clienteId: cli.id } : {}) };
+  const rf = assistenteLigada() && !equipe ? respFila(tel, m.t, c) : null;
+  if (rf) {
+    await DB.set('fila', rf.f.id, rf.d);
+    const res = await z.enviar({ jid: m.jid, tel, t: rf.t, digitando: true });
+    msgs.push({ de: 'bot', t: rf.t, em: new Date().toISOString(), auto: 'fila', ...(res?.ok ? {} : { erro: res?.erro || 'não saiu' }) });
+    await DB.set('conversas', id, { ...base, msgs: msgs.slice(-300), status: 'bot', naoLidas: 0, ultimaEm: new Date().toISOString() });
+    if (rf.d.status === 'saiu') toast(`${prim(rf.f.nome)} saiu da fila (respondeu no WhatsApp)`, 'aviso');
+    if (rf.d.fica) toast(`${prim(rf.f.nome)} chegou (avisou no WhatsApp)`, 'ok');
+    z.lido({ jid: m.jid, id: m.id }).catch(() => {});
+    return z.ok(m.id);
+  }
   if (!assistenteLigada() || equipe) {
     await DB.set('conversas', id, { ...base, msgs: msgs.slice(-300), status: c?.status === 'equipe' || c?.status === 'humano' ? 'humano' : 'novo', naoLidas: (c?.naoLidas || 0) + 1, ultimaEm: em, ...(pausa && c.pausada === undefined ? { pausada: true } : {}) });
     avisaCelZap(id, nome, m.t);
@@ -3583,10 +3595,11 @@ async function enviaPendentesZap() {
   }
 }
 // mensagem automática (lembrete/aviso) que também fica na conversa
-async function zapAuto(tel, nome, t, auto) {
+async function zapAuto(tel, nome, t0, auto, bt = null) {
   const z = window.desktop.zap, tl = telLimpo(tel); if (!tl) return false;
   if (biaPausada(convDoTel(tl))) return false; // a equipe assumiu este cliente: nada automático
-  const res = await z.enviar({ tel: tl, t }); if (!res?.ok) return false;
+  const comBt = !!bt?.length && botoesZap(), t = textoOpcoes(t0, bt);
+  const res = await z.enviar({ tel: tl, t: comBt ? t0 : t, ...(comBt ? { bt, titulo: 'Responder' } : {}) }); if (!res?.ok) return false;
   const c = convDoTel(tl), em = new Date().toISOString();
   await DB.set('conversas', c?.id || 'wa' + tl, { nome: c?.nome || nome || 'Cliente', tel: tl, msgs: [...(c?.msgs || []), { de: 'bot', t, em, auto }].slice(-300), status: c?.status || 'bot', naoLidas: c?.naoLidas || 0, ultimaEm: em });
   return true;
@@ -3600,12 +3613,62 @@ async function avisosZap() {
     await DB.set('agendamentos', a.id, { lembreteZap: new Date().toISOString() });
     await zapAuto(a.clienteTel, a.clienteNome, `Oi, ${prim(a.clienteNome)}! 👋 Lembrete: hoje às *${a.hora}* com ${curto(barb(a.barbeiroId).nome)} na *${S.bar.nome}*. Tolerância de ${TOLERANCIA} min, tá? Te esperamos 💈`, 'lembrete');
   }
-  for (const x of planoBalcao().fila) {
-    const f = x.f; if (f.origem !== 'whatsapp' || !f.tel || f.avisoZap || f.status !== 'esperando' || x.espera > 15) continue;
-    await DB.set('fila', f.id, { avisoZap: new Date().toISOString() });
-    await zapAuto(f.tel, f.nome, `${prim(f.nome)}, sua vez tá chegando! ✂️ Previsão por volta das *${toHM(x.inicio)}* com ${curto(barb(x.barbeiroId).nome)}. Pode vir 💈`, 'fila');
+  await avisosFila(agora);
+}
+// ---- FILA PELO WHATSAPP (automático, com o programa do balcão ligado e a assistente ligada no dia)
+// 1) O barbeiro começa o corte de quem está logo na frente → avisa a previsão da vez.
+// 2) Faltando 10 min pro corte acabar e o cliente ainda não chegou → pede pra vir, com a hora limite.
+// 3) Passou a tolerância e não chegou → a vez vai pra quem já está na barbearia (o primeiro que chegou),
+//    e ele fica logo atrás dessa pessoa. Na 2ª vez sai da fila. No máximo 3 mensagens por vez na fila (6 no dia).
+const FILA_BT = ['Estou indo', 'Cheguei', 'Desisti'];
+const FILA_MAX = 6;
+async function avisosFila(agora) {
+  const P = planoBalcao(), lista = P.fila;
+  for (let i = 0; i < lista.length; i++) {
+    const x = lista[i], f = x.f, pb = P.barb[x.barbeiroId];
+    if (!f.tel || !pb || naBarbearia(f, 'fila') || (f.msgsAuto || 0) >= FILA_MAX) continue;
+    const prox = pb.proximo?.tipo === 'fila' && pb.proximo.ref.id === f.id, quem = curto(pb.b.nome);
+    const fimCadeira = pb.atual && pb.termina != null ? Math.max(pb.termina, agora) : agora, falta = fimCadeira - agora;
+    const manda = async (t, bt, extra) => { if (await zapAuto(f.tel, f.nome, t, 'fila', bt)) await DB.set('fila', f.id, { msgsAuto: (f.msgsAuto || 0) + 1, ultAvisoFila: agoraISO(), ...extra }); };
+    // 3) tolerância estourou: passa a vez pra quem está aqui
+    if (f.limiteVez != null && agora > f.limiteVez) {
+      const sub = lista.slice(i + 1).map(y => y.f).find(g => naBarbearia(g, 'fila') && (g.barbeiroId === 'qualquer' || !g.barbeiroId || g.barbeiroId === x.barbeiroId || f.barbeiroId === 'qualquer'));
+      if (!sub) continue; // ninguém esperando aqui: segura a vez (o balcão vê o alerta e decide)
+      if (f.passouAuto) {
+        await DB.set('fila', f.id, { status: 'saiu', saiuEm: agoraISO(), motivoSaida: 'Não compareceu (2ª vez)' });
+        await manda(`${prim(f.nome)}, como não deu pra você vir, tirei seu nome da fila de hoje na *${S.bar.nome}*. Quando quiser, é só mandar mensagem que eu te coloco de novo 👍`, null, {});
+      } else {
+        await DB.set('fila', f.id, { ordem: (sub.ordem || 0) + 1, status: 'esperando', chamadoEm: null, av1: null, av2: null, limiteVez: null, indo: false, passouAuto: true, passouVez: true });
+        await manda(`${prim(f.nome)}, passou a tolerância de ${TOLERANCIA} min e a vez foi pra quem já estava aqui na barbearia. Você continua na fila, logo depois dele, e eu te aviso de novo quando estiver perto 👍`, FILA_BT, {});
+      }
+      toast(`Vez de ${prim(f.nome)} passou pra ${prim(sub.nome)} (não chegou a tempo)`, 'aviso');
+      continue;
+    }
+    if (!prox) continue;
+    // 2) faltando 10 min (ou a cadeira já livre) e ainda não chegou
+    if (!f.av2 && falta <= 10) {
+      const limite = fimCadeira + TOLERANCIA;
+      await DB.set('fila', f.id, { av2: agoraISO(), limiteVez: limite });
+      await manda(`${prim(f.nome)}, o corte aqui na *${S.bar.nome}* tá acabando! ✂️ Sua vez com ${quem} é ${falta <= 2 ? '*agora*' : `às *${toHM(fimCadeira)}*`}. Se não der pra chegar até *${toHM(limite)}*, a vez passa pro próximo e eu te encaixo logo depois 😉`, FILA_BT, {});
+      continue;
+    }
+    // 1) o barbeiro começou o corte de quem está logo na frente
+    if (!f.av1 && !f.av2 && pb.atual?.inicioReal && falta > 10) {
+      await manda(`${prim(f.nome)}, o ${quem} começou agora o corte de quem está na sua frente 💈 Sua vez deve ser por volta das *${toHM(fimCadeira)}* (uns ${falta} min). Te aviso de novo 10 minutos antes.`, FILA_BT, { av1: agoraISO() });
+    }
   }
 }
+// respostas do cliente aos avisos da fila: Estou indo / Cheguei / Desisti (só logo depois de um aviso da fila)
+function respFila(tel, t, c) {
+  const ult = [...(c?.msgs || [])].reverse().find(x => x.de !== 'cli'); if (!ult || ult.auto !== 'fila') return null;
+  const f = filaHoje().find(x => x.tel && telLimpo(x.tel) === tel && ['esperando', 'chamado'].includes(x.status)); if (!f) return null;
+  const n = norm(String(t || '').trim()).replace(/[!.?,]/g, '').trim();
+  if (/^(2|cheguei|ja cheguei|to aqui|estou aqui|ja to aqui|ja estou aqui|to na porta|cheguei ai)\b/.test(n)) return { f, t: `Anotado, ${prim(f.nome)}! Você já está aqui na fila 👍`, d: { fica: true, chegouEm: agoraISO(), limiteVez: null } };
+  if (/^(3|desisti|nao vou|nao vou mais|nao da|nao vai dar|cancela|cancelar|sai da fila)\b/.test(n)) return { f, t: `Tudo bem, ${prim(f.nome)}! Tirei você da fila. Quando quiser, é só chamar 👍`, d: { status: 'saiu', saiuEm: agoraISO(), motivoSaida: 'Desistiu pelo WhatsApp' } };
+  if (/^(1|estou indo|to indo|indo|ja to indo|ja vou|to chegando|estou chegando|a caminho|estou a caminho|vou sim|ok|beleza|blz)\b/.test(n)) return { f, t: `Beleza, ${prim(f.nome)}! Te esperamos 💈 Quando chegar, é só avisar aqui que chegou.`, d: { indo: agoraISO() } };
+  return null;
+}
+ACT.chegouFila = async el => { await DB.set('fila', el.dataset.id, { fica: true, chegouEm: agoraISO(), limiteVez: null }); toast('Chegada registrada', 'ok'); };
 // cartão de conexão no topo da tela WhatsApp
 function zapCard() {
   if (zapGrava() && !ZAP.on) return '';
