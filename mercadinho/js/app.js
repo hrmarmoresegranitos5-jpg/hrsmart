@@ -21,6 +21,8 @@ const logoDemo = cor => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="
 const MARCAS_DEMO = [[/doce\s*l[aá]r?/i, { logo: 'demo/doce-lar.png', cor: '#ffc72c', dono: 'Jacob da Mata' }]];
 const MARCA_DEMO = (DEMO_LOJA && (MARCAS_DEMO.find(([re]) => re.test(DEMO_LOJA)) || [])[1]) || null;
 const COR_DEMO = MARCA_DEMO?.cor || (DEMO_TIPO === 'padaria' ? '#d4a843' : '#ff8a3d');
+// trocou de apresentação (ex.: da loja de um cliente para a geral do Sistema HR)? começa a demonstração do zero
+try { if (DEMO) { const qual = DEMO_LOJA || DEMO_TIPO || 'hr', antes = LS.getItem('mc_demo_qual'); if (antes !== qual) { for (let i = LS.length - 1; i >= 0; i--) { const k = LS.key(i); if (k && (k.startsWith('mc_root') || k.startsWith('mc_mercadinho-bom-preco') || k === 'mc_demo_user' || k === 'mc_merc_mercadinho-bom-preco')) LS.removeItem(k); } LS.setItem('mc_demo_qual', qual); } } } catch { }
 try { if (DEMO) { if (MARCA_DEMO?.dono) LS.setItem('mc_demo_dono', MARCA_DEMO.dono); else LS.removeItem('mc_demo_dono'); } } catch { }
 const logoPadaria = cor => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="${cor}"/><text x="50" y="56" font-size="56" text-anchor="middle" dominant-baseline="middle">🥐</text></svg>`);
 const LOGO_DEMO = () => MARCA_DEMO?.logo ? new URL(MARCA_DEMO.logo, location.href).href : DEMO_TIPO === 'padaria' ? logoPadaria(COR_DEMO) : logoDemo(COR_DEMO);
@@ -2382,7 +2384,7 @@ async function semearDemo() {
   const pesoP = produtos.map(p => (POP.find(([re]) => re.test(p.nome)) || [, 1.5])[1]), somaP = pesoP.reduce((a, b) => a + b, 0);
   const sorteiaP = () => { let r = Math.random() * somaP; for (let k = 0; k < produtos.length; k++) { if ((r -= pesoP[k]) <= 0) return produtos[k]; } return produtos[0]; };
   const hora = () => { const r = Math.random(); return r < .3 ? 7 + Math.floor(Math.random() * 3) : r < .55 ? 10 + Math.floor(Math.random() * 3) : r < .7 ? 13 + Math.floor(Math.random() * 3) : 16 + Math.floor(Math.random() * 5); };
-  const operadores = ['Ana Paula', 'Ana Paula', 'Ana Paula', MARCA_DEMO?.dono || 'José (dono)'];
+  const operadores = ['Ana Paula', 'Ana Paula', 'Ana Paula', MARCA_DEMO?.dono || 'José Carlos (dono)'];
   for (let d = 30; d >= 0; d--) {
     const dia = new Date(hoje); dia.setDate(dia.getDate() - d); const dow = dia.getDay(), dm0 = dia.getDate();
     let n = Math.round((26 + Math.random() * 10) * (dow === 6 ? 1.35 : dow === 0 ? .8 : dow === 5 ? 1.15 : 1) * (dm0 <= 10 ? 1.18 : 1) * (1 + (30 - d) * .004));
@@ -2424,7 +2426,7 @@ async function semearDemo() {
     ['Compra de mercadoria', 'Atacadão — mercearia', 2140, 27], ['Compra de mercadoria', 'Distribuidora de bebidas', 1380, 20], ['Compra de mercadoria', 'Frios e laticínios', 690, 13], ['Compra de mercadoria', 'Atacadão — mercearia', 1960, 6],
     ['Salários', 'Ana Paula (quinzena)', 750, 10], ['Maquininha e banco', 'Taxas da maquininha', 164.8, 2], ['Embalagens e limpeza', 'Sacolas e produtos de limpeza', 58, 8], ['Gás e combustível', 'Gasolina da moto (entregas)', 120, 4], ['Manutenção', 'Conserto do freezer', 180, 16]];
   grava('despesas', desp.map(([categoria, descricao, valor, n]) => ({ id: uid(), categoria, descricao, valor, data: dm(n), forma: 'Pix', criado_em: agoraISO() })));
-  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA || DEMO_TIPO ? { logo: LOGO_DEMO() } : {}), nome: DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria Modelo' : 'Mercadinho Bom Preço'), telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', pix: '74999990000', pix_nome: DEMO_LOJA || 'Mercadinho Bom Preço', endereco: 'Rua Principal, 100 — Centro', cnpj: '', config: { ...(DEMO_LOJA || DEMO_TIPO ? { cor: COR_DEMO } : {}), ...(DEMO_TIPO === 'padaria' ? { segmento: 'padaria' } : {}) }, pinDono: await sha(lojaId + ':1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
+  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA || DEMO_TIPO ? { logo: LOGO_DEMO() } : { logo: '' }), nome: DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria Modelo' : 'Mercadinho HR'), telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', pix: '74999990000', pix_nome: DEMO_LOJA || 'Mercadinho Bom Preço', endereco: 'Rua Principal, 100 — Centro', cnpj: '', config: { ...(DEMO_LOJA || DEMO_TIPO ? { cor: COR_DEMO } : {}), ...(DEMO_TIPO === 'padaria' ? { segmento: 'padaria' } : {}) }, pinDono: await sha(lojaId + ':1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
   await DB.set('/acessos', DB.user.email, { bid: lojaId, papel: 'dono', nome: DB.user.nome, sistema: 'mercadinho' }, false);
   await DB.set('/acessos', 'ana.caixa@gmail.com', { bid: lojaId, papel: 'atendente', nome: 'Ana Paula', sistema: 'mercadinho' }, false);
 }
@@ -2502,6 +2504,8 @@ async function boot() {
     try { merc = await DB.getMerc(ac.bid); } catch (e) { console.warn(e); merc = JSON.parse(LS.getItem('mc_merc_' + ac.bid) || 'null'); }
     if (!merc) return telaOutroSistema();
     if (DEMO && DEMO_LOJA && (merc.nome !== DEMO_LOJA || (MARCA_DEMO && (merc.logo !== LOGO_DEMO() || (merc.config || {}).cor !== COR_DEMO)))) { merc = { ...merc, pix: merc.pix || '74999990000', pix_nome: DEMO_LOJA, nome: DEMO_LOJA, logo: MARCA_DEMO ? LOGO_DEMO() : (merc.logo || LOGO_DEMO()), config: { ...(merc.config || {}), cor: MARCA_DEMO ? COR_DEMO : ((merc.config || {}).cor || COR_DEMO) } }; try { await DB.set('/mercadinhos', ac.bid, merc, false); } catch (e) { console.warn(e); } }
+    // demonstração geral (?demo sem loja): sempre com a cara do Sistema HR, nunca de um cliente
+    if (DEMO && !DEMO_LOJA && !DEMO_TIPO && (merc.nome !== 'Mercadinho HR' || merc.logo)) { merc = { ...merc, nome: 'Mercadinho HR', pix_nome: 'Mercadinho HR', logo: '', config: { ...(merc.config || {}), cor: '' } }; try { await DB.set('/mercadinhos', ac.bid, merc, false); } catch (e) { console.warn(e); } }
     LS.setItem('mc_merc_' + ac.bid, JSON.stringify(merc));
     S.acesso = ac; S.loja = merc;
     S.op = { id: u.email, nome: ac.nome || u.nome, papel: ac.papel === 'dono' ? 'dono' : 'caixa' };
