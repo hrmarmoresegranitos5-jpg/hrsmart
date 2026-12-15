@@ -72,6 +72,11 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
   **Onde:** só nas barras de navegação e nos botões flutuantes. Nunca atrás de texto longo.
 - **Efeitos de site** (`kit/efeitos.css` + `kit/efeitos.js`), cada um ligado por atributo: `data-ima` (botão magnético), `data-luz` (luz nas bordas que segue o mouse, para página escura), `data-inclina` (cartão que inclina), `data-surge` (surge ao rolar), `data-lista-viva` (vitrine: itens surgem e inclinam), `data-topo-fixo` (menu preso que vira vidro), `data-volta-topo` (no `<body>`), mais rolagem suave e resposta ao toque.
   **Onde:** sites e lojas usam todos. Sistemas de trabalho (caixa, painel, balcão) usam só vidro nas barras e resposta ao toque, porque a equipe precisa de velocidade.
+- **Peças de movimento** (`kit/efeitos.js`, funções de `HREfeitos`), uma para cada princípio:
+  `abrir(janela)` (2, origem do toque), `fundo(true/false, raiz)` (17, profundidade), `pula(numero)` (16 e 1, ação secundária e exagero), `antecipa(botao)` (7), `voa(de, ate, foto)` (12, curva até a sacola), `continua(fotoTocada, fotoDaTela)` (11, continuidade), `vitoria('Venda feita', {sub, confete, leve})` (19, pico e fim; `leve` = selo no topo para ação repetida o dia todo), menu suspenso `data-menu`, chave de vidro `input.hr-chave` e deslizante de vidro `input.hr-deslize` (5, elástico + lente). Toda animação é interrompível: chamar de novo cancela a anterior (15).
+  Vitrine de tudo funcionando: `kit/demo.html`.
+- **Onde já está:** Belo (foto cresce até a peça, sacola abre do toque, vitória com confete no pedido; a cartola voando até a sacola já era da loja); mercadinho (janelas abrem do toque com o fundo recuando fora do PDV, total pula ao bipar, selo "Venda feita").
+- **Vidro sem distorção por padrão:** a distorção em SVG cortava o texto no Chrome do celular. Ela só liga com `<html data-hr-refrata>`, e só depois de testar num celular de verdade.
 - **Fora do padrão:** cursor próprio (atrapalha no celular e na acessibilidade) e animação que demora mais de 300 ms para liberar um botão.
 - Todos os efeitos respeitam "reduzir movimento" e, sem JavaScript, tudo aparece normal.
 

@@ -1,4 +1,5 @@
 # Handoff — onde paramos (15/12/2026)
+- Kit HR em `kit/` (vidro.js/css v2, efeitos.js/css v3, demo.html). Vidro: SEM distorção SVG por padrão (cortava texto no Chrome Android). Mercadinho v35 usa abrir/fundo/pula/vitória leve.
 - Novo: `docs/PADRAO-VISUAL-HR.md` (obrigatório, ligado no AGENTS/CLAUDE e no PADRAO-HR-SMART). Lista do que falta conferir em TAREFAS → "Padrão visual HR".
 - Padrão HR Smart aplicado: mercadinho v32 (PIN PBKDF2 `criarHashPin`/`conferePin`, bloqueio LS `mc_pin_erros_<loja>`; fiado com `consentimento_em`; `anonimizarCliente` grava em `registros`; Ajustes → `baixarBackup`). Belo (repo Cear-) também — ver docs de lá.
 - Mercadinho v31: ajuda do caixa (Vender) virou uma linha compacta (`AJUDA.vender.curto`, classe `.aj-linha`); em 1366×768 os botões F9/Esc/F10 cabem sem rolar. Falta testar com produtos reais bipando.

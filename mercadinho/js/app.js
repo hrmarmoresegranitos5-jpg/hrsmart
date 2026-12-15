@@ -304,11 +304,14 @@ function abrirModal({ titulo, corpo, rodape = '', larg = false, fixo = false, ao
   const f = document.createElement('div'); f.className = 'fundo';
   f.innerHTML = `<div class="modal ${larg ? 'larg' : ''}" role="dialog" aria-modal="true"><header><h2>${titulo}</h2><button class="bt-ic" data-fechar title="Fechar (Esc)">${ic('x')}</button></header><div class="corpo">${corpo}</div>${rodape ? `<footer>${rodape}</footer>` : ''}</div>`;
   $('#modais').append(f);
+  // Padrão visual HR: a janela cresce de onde tocou e a tela de trás recua (só fora do PDV, que precisa ser instantâneo)
+  if (window.HREfeitos) { HREfeitos.abrir($('.modal', f)); if (!pdvAtivo()) HREfeitos.fundo(true, $('#app')); }
   let fechado = false;
   const m = {
     el: f, fixo,
     fechar(r) {
       if (fechado) return; fechado = true; f.remove(); pilha.splice(pilha.indexOf(m), 1);
+      if (!pilha.length && window.HREfeitos) HREfeitos.fundo(false, $('#app'));
       aoFechar?.(r); if (!pilha.length) setTimeout(focarScan, 30);
     },
   };
@@ -995,7 +998,9 @@ function renderCarrinho() {
     const d = $('.item.dest', el); (d || el.lastElementChild)?.scrollIntoView({ block: 'nearest' });
   }
   const tot = totalCarrinho(), n = S.carrinho.length;
+  const totAntes = S._totAntes || 0; S._totAntes = tot;
   $('#tot').textContent = brl(tot);
+  if (tot > totAntes && window.HREfeitos) HREfeitos.pula($('#tot'));   // ação secundária: o total pula quando entra item
   $('#sub').textContent = n ? `${n} ${n === 1 ? 'item' : 'itens'}` : 'Nenhum item';
   const u = S.carrinho.find(i => i.k === S.destaque);
   $('#ultimo').innerHTML = u
@@ -1320,7 +1325,7 @@ async function finalizar() {
     catch (e) { console.error(e); toast('Erro ao salvar a venda: ' + (e.message || e), 'erro', 5000); $('#btConf', el).disabled = false; return; }
     guardarCache();
     S.ultimaVenda = venda; S.carrinho = []; S.destaque = null; S.correcoes = []; LS.removeItem(chave('correcoes')); renderCarrinho();
-    m.fechar(); vendaConcluida(venda);
+    m.fechar(); window.HREfeitos?.vitoria('Venda feita', { sub: brl(venda.total ?? 0), tempo: 1400, leve: 1 }); vendaConcluida(venda);
   }
   inp.addEventListener('keydown', e => {
     const letra = FORMAS.find(f => f[2].toLowerCase() === e.key.toLowerCase());

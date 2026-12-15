@@ -472,3 +472,4 @@ body.modo-pdv #btFin{min-height:84px;font-size:24px}
   .navbaixo.hr-vidro a.ativo{color:#fff}
   .conteudo{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
 }
+#tot{transform-origin:left center}

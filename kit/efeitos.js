@@ -140,7 +140,7 @@
   // 19 · Pico e fim (com 1 · Exagero): toda tarefa termina numa vitória clara
   function vitoria(texto, op) {
     op = op || {};
-    var v = document.createElement('div'); v.className = 'hre-vitoria'; v.setAttribute('role', 'status');
+    var v = document.createElement('div'); v.className = 'hre-vitoria' + (op.leve ? ' leve' : ''); v.setAttribute('role', 'status');
     v.innerHTML = '<div class="hre-v-box"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg><b></b>' + (op.sub ? '<small></small>' : '') + '</div>';
     v.querySelector('b').textContent = texto || 'Pronto!';
     if (op.sub) v.querySelector('small').textContent = op.sub;

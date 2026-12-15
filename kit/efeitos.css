@@ -82,3 +82,9 @@ input.hr-deslize::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height
 input.hr-deslize:active::-webkit-slider-thumb{transform:scale(1.55,1.4);background:rgba(255,255,255,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),inset 0 -2px 5px rgba(255,255,255,.5),0 4px 14px rgba(0,0,0,.25)}
 input.hr-deslize::-moz-range-thumb{width:30px;height:22px;border:0;border-radius:99px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 @media (prefers-reduced-motion:reduce){.hre-fundo-base,.hre-v-box,input.hr-chave::before,input.hr-deslize::-webkit-slider-thumb{transition:none!important;animation:none!important}.hre-v-box circle,.hre-v-box path{stroke-dashoffset:0}}
+/* vitória leve (ação repetida o dia todo, como vender no caixa): selo no topo, não tapa nada */
+.hre-vitoria.leve{inset:auto 0 auto 0;top:calc(14px + env(safe-area-inset-top));display:flex;justify-content:center;background:none;pointer-events:none;animation:none}
+.hre-vitoria.leve .hre-v-box{grid-auto-flow:column;align-items:center;gap:10px;padding:10px 18px 10px 12px;border-radius:99px;animation:hreVpop .4s var(--hr-mola) both}
+.hre-vitoria.leve svg{width:30px;height:30px}
+.hre-vitoria.leve b{font-size:16px}
+.hre-vitoria.leve small{font-size:14px}
