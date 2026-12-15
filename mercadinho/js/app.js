@@ -1279,7 +1279,7 @@ async function finalizar() {
         const vPix = num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl, payload = pixPayload(px.chave, px.nome, px.cidade, vPix);
         $$('[data-px]', pb).forEach(b => b.onclick = async () => {
           if (b.dataset.px === 'imp') imprimir(`${cabecalhoCupom()}<div class="cp-sep"></div><div class="cp-c"><b>PAGUE COM PIX</b><div class="cp-tot">${brl(vPix)}</div><div class="cp-qr">${svg}</div><div>Abra o app do banco → Pix → Ler QR Code</div></div><div class="cp-c cp-mini">Sistema HR Smart</div>`);
-          else if (b.dataset.px === 'cop') { try { await navigator.clipboard.writeText(payload); toast('Código Pix copiado'); } catch { prompt('Copie o código Pix:', payload); } }
+          else if (b.dataset.px === 'cop') { try { await navigator.clipboard.writeText(payload); window.HREfeitos ? HREfeitos.confirma(b, 'Copiado') : toast('Código Pix copiado'); } catch { prompt('Copie o código Pix:', payload); } }
           else { const r = await formulario({ titulo: 'Mandar o Pix no WhatsApp', ok: 'Abrir WhatsApp', campos: [{ id: 'tel', label: 'WhatsApp do cliente (DDD + número)', valor: st.cliente?.telefone || '', obrig: true, auto: true }] }); if (!r) return;
             window.open(`https://wa.me/${zapNum(r.tel)}?text=${encodeURIComponent(`Pix de ${brl(vPix)} para ${S.loja.nome}.\nCopie o código abaixo e cole no app do banco (Pix → Copia e Cola):`)}`, '_blank');
             setTimeout(() => window.open(`https://wa.me/${zapNum(r.tel)}?text=${encodeURIComponent(payload)}`, '_blank'), 900); }

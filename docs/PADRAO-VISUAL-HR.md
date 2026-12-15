@@ -59,6 +59,13 @@ Tempos: `--hr-rapido` 120 ms (resposta ao toque), `--hr-normal` 220 ms (abrir, t
 17. **Profundidade**: ao abrir algo por cima, a tela de trás recua e escurece um pouco; a da frente sobe.
 18. **Frequência de uso**: o que se usa toda hora (bipar, vender) é instantâneo e sem enfeite; animação maior só no que é raro (primeira entrada, venda do mês batida).
 19. **Regra do pico e do fim**: toda tarefa termina numa vitória clara (✓ "Venda feita", confete na meta, "Pedido enviado"), porque é disso que a pessoa lembra.
+Mais 5 detalhes (vídeo dos "10 detalhes de design"):
+20. **Pulsar pra confirmar**: salvar, copiar e enviar viram "✓ Salvo/Copiado" em verde com um pulso, e voltam sozinhos (`HREfeitos.confirma(botao, 'Copiado')`). Não precisa de aviso separado.
+21. **Ícone com desfoque**: quando um ícone vira outro (copiar → ✓, play → pause), o antigo desfoca e some e o novo nasce desfocado (`HREfeitos.trocaIcone`).
+22. **Efeito elástico na lista**: deixe o navegador esticar no fim da lista (Android) ou quicar (iPhone); nunca usar `overscroll-behavior: none` na página.
+23. **Revelar com máscara**: foto que carrega abre de baixo pra cima, sem piscar (`data-revela`, automático nas vitrines com `data-lista-viva`).
+24. **Escurecer o fundo**: no computador, o item com o mouse em cima fica e os outros apagam um pouco (`data-foco`).
+Limite: toda resposta visível em menos de 400 ms (princípios 6 e 14).
 Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado por padrão ou com botão visível para desligar.
 
 ## 6b. Movimento — regras antigas

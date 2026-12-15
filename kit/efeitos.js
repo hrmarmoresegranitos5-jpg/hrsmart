@@ -77,6 +77,8 @@
     $$('[data-topo-fixo]', base).forEach(topoFixo);
     $$('[data-lista-viva]', base).forEach(listaViva);
     $$('[data-menu]', base).forEach(menu);
+    $$('[data-foco]', base).forEach(foco);
+    $$('img[data-revela], [data-revela] img', base).forEach(revela);
   }
   document.addEventListener('input', function (e) { var r = e.target; if (r.classList && r.classList.contains('hr-deslize')) r.style.setProperty('--p', ((r.value - (r.min || 0)) / ((r.max || 100) - (r.min || 0)) * 100) + '%'); });
   function auto() { iniciar(document); document.querySelectorAll('input.hr-deslize').forEach(function (r) { r.dispatchEvent(new Event('input', { bubbles: true })); }); if (document.body.hasAttribute('data-volta-topo')) voltaTopo(); }
@@ -88,6 +90,7 @@
       if (c._hre) return; c._hre = 1;
       if (io) { c.classList.add('hre-surge'); c.style.transitionDelay = (i % 4) * 60 + 'ms'; io.observe(c); }
       if (g && +g > 0) { c.dataset.inclina = g; inclina(c); }
+      Array.prototype.slice.call(c.querySelectorAll('img')).forEach(revela);
     }); }
     marca(); new MutationObserver(marca).observe(el, { childList: true });
   }
@@ -175,5 +178,31 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { fecha(); bt.focus(); } });
   }
 
-  window.HREfeitos = { iniciar: iniciar, listaViva: listaViva, abrir: abrir, fundo: fundo, pula: pula, antecipa: antecipa, voa: voa, continua: continua, vitoria: vitoria, para: para };
+  /* ---------- Mais detalhes de design ---------- */
+  // Ícone com desfoque: o ícone antigo desfoca e some, o novo nasce desfocado e fica nítido
+  function trocaIcone(el, html) {
+    if (!el) return;
+    if (calmo || !el.animate) { el.innerHTML = html; return; }
+    var a = anima(el, [{ filter: 'blur(0)', opacity: 1, transform: 'scale(1)' }, { filter: 'blur(6px)', opacity: 0, transform: 'scale(.6)' }], { duration: 120, easing: 'ease-in' });
+    a.onfinish = function () { el.innerHTML = html; anima(el, [{ filter: 'blur(6px)', opacity: 0, transform: 'scale(.6)' }, { filter: 'blur(0)', opacity: 1, transform: 'scale(1)' }], { duration: 220, easing: MOLA }); };
+  }
+  // Pulsar pra confirmar: o botão vira "✓ Salvo" verde, pulsa e depois volta ao normal
+  var CHECK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function confirma(bt, texto, ms) {
+    if (!bt || bt._hreConf) return;
+    var antes = bt.innerHTML; bt._hreConf = 1;
+    bt.classList.add('hre-ok'); trocaIcone(bt, CHECK + '<span>' + (texto || 'Salvo') + '</span>');
+    setTimeout(function () { bt.classList.remove('hre-ok'); trocaIcone(bt, antes); bt._hreConf = 0; }, ms || 1600);
+  }
+  // Revelar com máscara: a foto abre de baixo pra cima quando carrega (sem piscar)
+  function revela(img) {
+    if (!img || img._hreRev || calmo) return; img._hreRev = 1;
+    var vai = function () { anima(img, [{ clipPath: 'inset(0 0 100% 0 round 12px)', transform: 'scale(1.06)' }, { clipPath: 'inset(0 0 0 0 round 0)', transform: 'scale(1)' }], { duration: 520, easing: SUAVE }); };
+    if (img.complete && img.naturalWidth) return;          // já estava na tela: não anima de novo
+    img.addEventListener('load', vai, { once: true });
+  }
+  // Escurecer o fundo: com o mouse em cima de um item, os outros apagam um pouco (só computador)
+  function foco(box) { if (mouse) box.classList.add('hre-foco'); }
+
+  window.HREfeitos = { trocaIcone: trocaIcone, confirma: confirma, revela: revela, iniciar: iniciar, listaViva: listaViva, abrir: abrir, fundo: fundo, pula: pula, antecipa: antecipa, voa: voa, continua: continua, vitoria: vitoria, para: para };
 })();

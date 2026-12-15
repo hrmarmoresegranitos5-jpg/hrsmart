@@ -88,3 +88,15 @@ input.hr-deslize::-moz-range-thumb{width:30px;height:22px;border:0;border-radius
 .hre-vitoria.leve svg{width:30px;height:30px}
 .hre-vitoria.leve b{font-size:16px}
 .hre-vitoria.leve small{font-size:14px}
+/* Pulsar pra confirmar */
+.hre-ok{display:flex!important;align-items:center;justify-content:center;gap:8px;background:#16a34a!important;border-color:#16a34a!important;color:#fff!important}
+.hre-ok svg{flex:none}
+.hre .hre-ok{animation:hrePulsa .65s ease-out}
+@keyframes hrePulsa{from{box-shadow:0 0 0 0 rgba(34,197,94,.6)}to{box-shadow:0 0 0 14px rgba(34,197,94,0)}}
+/* Escurecer o fundo: o item em foco fica, os outros apagam */
+@media (hover:hover){
+  .hre-foco > *{transition:opacity var(--hr-normal) var(--hr-suave),filter var(--hr-normal) var(--hr-suave)}
+  .hre-foco:hover > :not(:hover){opacity:.55;filter:saturate(.7)}
+}
+/* Efeito elástico no fim das listas: deixa o navegador esticar (Android) ou quicar (iPhone) */
+.hre-elastico{overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}
