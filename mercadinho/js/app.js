@@ -761,6 +761,7 @@ function montarShell() {
     <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span>${pdvLigado() && !pdvAtivo() ? '<button class="bt pri so-pc" id="btPdvVolta">Voltar ao PDV</button>' : ''}<button class="bt so-pc" id="btPdv" title="Modo PDV: tela só de bipar, para o computador do caixa">${ic('barras')} Modo PDV</button><button class="bt-ic so-pc" id="btCli" title="Tela do cliente (segundo monitor)">${ic('cliente')}</button><button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
       <div id="avisos"></div><main class="conteudo" id="main"></main></div>
     <nav class="navbaixo">${links.replace(/<kbd>.*?<\/kbd>/g, '')}</nav></div>`;
+  if (window.HRVidro) { const nb = document.querySelector('.navbaixo'); if (nb) { HRVidro.aplicar(nb); HRVidro.lente(nb, 'a.ativo'); } }
   $$('[data-pag]').forEach(a => a.onclick = () => ir(a.dataset.pag));
   $$('[data-sairconta]').forEach(b => b.onclick = sairConta);
   $$('[data-adm]').forEach(b => b.onclick = () => b.dataset.adm === 'entrar' ? entrarAdmin() : sairAdmin());

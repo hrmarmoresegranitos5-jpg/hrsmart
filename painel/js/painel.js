@@ -176,6 +176,7 @@ function render() {
   const it = ([k, ic, t]) => `<button class="${S.view === k ? 'on' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span>${k === 'cobrancas' && atras ? `<i class="bdg">${atras}</i>` : ''}</button>`;
   $('#lado').innerHTML = `<div class="marca">${logoHR('s')}HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}</div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
   $('#nav').innerHTML = nav.map(it).join('');
+  if (window.HRVidro && !S.vidro) { S.vidro = 1; HRVidro.aplicar($('#nav')); HRVidro.lente($('#nav'), 'button.on'); }
   $('#view').innerHTML = ({ inicio: vInicio, vendas: vVendas, clientes: vClientes, cobrancas: vCobrancas, apps: vApps, ajustes: vAjustes })[S.view]();
 }
 const topo = (t, s = '', dir = '') => `<header class="topo"><div><h1>${t}</h1>${s ? `<p>${s}</p>` : ''}</div><div class="topo-d">${dir}</div></header>`;

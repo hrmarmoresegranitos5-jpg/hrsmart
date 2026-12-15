@@ -1228,3 +1228,9 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .mg-nav b { font-size: 15px; }
 .mg-tot { display: flex; align-items: baseline; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 .mg-tot b { font-size: 22px; color: var(--gold); }
+
+/* Vidro HR (Liquid Glass): barra de baixo flutuando em vidro, com lente no item ativo */
+.bottom.hr-vidro { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); height: var(--nav); padding: 5px; border-radius: 28px; border-top: 0; }
+.bottom.hr-vidro .nav-i { border-radius: 22px; }
+.bottom.hr-vidro .nav-i.on { color: #fff; }
+#fab { bottom: calc(var(--nav) + 26px + env(safe-area-inset-bottom)); }

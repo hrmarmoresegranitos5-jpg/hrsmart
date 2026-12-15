@@ -287,3 +287,11 @@ button:active, .ccard:active, .cm:active, .lc-i:active { transform: scale(.985);
 @keyframes lgLado { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes lgNav { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .anim *, .intro.anim > *, .login-card > *, #app.entra * { animation: none !important; } .anim .lg-l { stroke-dashoffset: 0; } }
+
+/* Vidro HR (Liquid Glass): barra de baixo flutuando em vidro, com lente no item ativo */
+@media (max-width: 899px) {
+  #nav.hr-vidro { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); border-radius: 28px; padding: 6px; border-top: 0; }
+  #nav.hr-vidro button { border-radius: 22px; }
+  #nav.hr-vidro button.on { color: #fff; }
+  #view { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+}

@@ -464,3 +464,11 @@ body.modo-pdv #btFin{min-height:84px;font-size:24px}
 .espera-l .esp-x{flex:none;width:48px;display:grid;place-items:center;border-radius:10px;background:var(--sup);border:1px solid var(--borda);color:var(--suave);cursor:pointer}
 .espera-l .esp-x:hover{color:#e5484d;border-color:#e5484d}
 .pdvk{grid-template-columns:repeat(9,1fr)}
+
+/* Vidro HR (Liquid Glass): barra de baixo do celular flutuando em vidro, com lente no item ativo */
+@media (max-width:900px){
+  .navbaixo.hr-vidro{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:28px;padding:6px;border-top:0}
+  .navbaixo.hr-vidro a{border-radius:22px}
+  .navbaixo.hr-vidro a.ativo{color:#fff}
+  .conteudo{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
+}

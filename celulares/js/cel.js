@@ -75,6 +75,7 @@ function shell() {
     <nav class="nav">${PAGS.map(link).join('')}</nav><div class="rodape"><a class="bt bloco vit-bt" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')} Ver vitrine online</a><div class="loja-nome" style="margin-top:10px">${esc(D.cfg.dono)}</div><div class="op-papel">Dono · demonstração</div></div></aside>
     <div class="principal"><header class="topo"><h1 id="titulo"></h1><span class="status demo"><i></i>Demonstração</span><button class="bt pri so-pc" id="tVender">${ic('vender')} Vender</button></header><main class="conteudo" id="main"></main></div>
     <nav class="navbaixo">${PAGS.slice(0, 4).map(link).join('')}<a data-mais>${ic('menu')}<span>Mais</span>${cont.espera + cont.envios + cont.os ? '<i class="bolinha">•</i>' : ''}</a></nav></div>`;
+  if (window.HRVidro) { const nb = document.querySelector('.navbaixo'); if (nb) { HRVidro.aplicar(nb); HRVidro.lente(nb, 'a.ativo'); } }
   $$('[data-pag]').forEach(a => a.onclick = () => ir(a.dataset.pag));
   $('#tVender').onclick = () => ir('vender');
   $('[data-mais]').onclick = () => { const m = modal({ titulo: 'Menu', corpo: `<div class="menu-g">${PAGS.slice(4).map(([k, n]) => `<button class="menu-i" data-m="${k}">${ic(k)}<span>${n}</span>${cont[k] ? `<i class="bolinha">${cont[k]}</i>` : ''}</button>`).join('')}<a class="menu-i" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')}<span>Vitrine online</span></a></div>` }); $$('[data-m]', m.el).forEach(b => b.onclick = () => { m.fechar(); ir(b.dataset.m); }); };
