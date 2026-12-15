@@ -19,6 +19,9 @@ manda print no celular (390 px) e no notebook (1366×768) e diz na resposta o qu
 - [ ] Um único estilo de botão, cartão e aviso em cada sistema (mesmo raio de borda, mesma sombra, mesmos espaçamentos).
 
 ## 2. Cores com significado
+- [ ] **Regra 60-30-10**: 60% cor principal (fundo e grandes áreas), 30% secundária (cartões, barras, textos fortes), 10% cor de impacto (botão principal, preço em destaque, selos). A cor que menos aparece é a que mais chama atenção — guarde-a para o que a pessoa deve fazer.
+  Exemplos: Belo = preto 60 · marfim/creme 30 · dourado 10 (no escuro: quase-preto 60 · grafite 30 · dourado 10). Mercadinho/sistemas HR = grafite 60 · cinza-azulado 30 · verde 10.
+  Paletas de referência: "enigma" 15171C · E6DCC8 · 3BE38B; "remada" E8EBEA · 0F2D4F · FF6A13; "nota" F6F3EE · 34402A · CC336B.
 - [ ] **Cor da marca** = botões principais, destaques e filetes. **Nunca** usada para dizer "bom" ou "ruim".
 - [ ] **Verde** = dinheiro que entrou, pago, deu certo, meta. **Vermelho** = atraso, erro, apagar. **Amarelo/âmbar** = atenção, vence logo.
 - [ ] Se a cor da marca for vermelha (ex.: loja de celulares), os cartões de destaque usam só um filete da marca no topo, sem fundo vermelho.
@@ -73,6 +76,14 @@ Mais 5 detalhes (vídeo dos "10 detalhes de design"):
 22. **Efeito elástico na lista**: deixe o navegador esticar no fim da lista (Android) ou quicar (iPhone); nunca usar `overscroll-behavior: none` na página.
 23. **Revelar com máscara**: foto que carrega abre de baixo pra cima, sem piscar (`data-revela`, automático nas vitrines com `data-lista-viva`).
 24. **Escurecer o fundo**: no computador, o item com o mouse em cima fica e os outros apagam um pouco (`data-foco`).
+Mais 7 (vídeo "19 princípios de UX e animação"):
+25. **Números rolando**: total, saldo e contadores sobem/descem contando até o novo valor, não pulam (`HREfeitos.rola(el, valor, {formato})`).
+26. **Metamorfose**: o botão se transforma no próximo estado ("Adicionar" vira "− 1 +"), sem troca seca (`HREfeitos.metamorfose(de, para)`).
+27. **Rolagem com encaixe**: carrossel sempre para num cartão inteiro (`scroll-snap-type: x mandatory` + `scroll-snap-align: start`).
+28. **Ilusão de trabalho**: enquanto espera, mostra o que está fazendo ("Olhando a foto…", "Salvando a venda…"), nunca só um giro mudo.
+29. **Cegueira à mudança**: mudança quieta ninguém vê — o que mudou sozinho brilha um instante (`HREfeitos.destaca(el)`), ou voa até onde foi.
+30. **Arremesso**: janela de baixo (sacola, filtros) fecha arrastando e soltando com força pra baixo (`HREfeitos.arremesso(janela, fechar)`).
+31. **Exagero no erro**: senha errada ou campo obrigatório vazio sacode e vibra de leve (`HREfeitos.sacode(campo)`), junto com o texto do erro.
 Limite: toda resposta visível em menos de 400 ms (princípios 6 e 14).
 Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado por padrão ou com botão visível para desligar.
 
@@ -80,6 +91,31 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.
 - [ ] Respeitar "reduzir movimento" do aparelho (`prefers-reduced-motion`).
 - [ ] Som e música começam desligados ou com botão bem visível para desligar.
+
+## 6c. Receita por tipo de site (o que usar em cada um)
+Legenda: ● usar sempre · ○ usar se couber · — não usar.
+
+| Detalhe | Loja online / vitrine | Site da empresa / página de venda | Caixa / PDV | Painel de gestão | Agendamento (cliente) | Cartão NFC / link |
+|---|---|---|---|---|---|---|
+| Tema claro/escuro do celular | ● | ● | ● | ● | ● | ● |
+| Vidro nas barras (Liquid Glass) | ● barra de baixo | ○ menu do topo | — | ● barra de baixo | ● | ○ |
+| Surge ao rolar / entrada em sequência | ● vitrine | ● seções | — | ○ listas | ○ | ● |
+| Esqueleto ao carregar | ● | ○ | ● listas | ● | ● horários | — |
+| Revelar foto com máscara | ● | ● | — | ○ | — | ○ |
+| Continuidade (foto cresce até a tela) | ● | ○ | — | ○ | — | — |
+| Janela abre do toque + fundo recua | ● sacola | ○ | — (instantâneo) | ● | ● | — |
+| Arremesso (arrastar pra fechar) | ● sacola/filtros | — | — | ○ | ● | — |
+| Rolagem com encaixe | ● carrosséis | ○ | — | — | ● dias/horários | — |
+| Números rolando | ● total da sacola | ○ números da empresa | ○ total | ● resumo do dia | — | — |
+| Pulsar pra confirmar / metamorfose | ● copiar Pix, sacola | ○ | ● copiar Pix | ● salvar | ● confirmar horário | ○ salvar contato |
+| Sacode no erro | ● pedido incompleto | ● formulário | ● senha do fiscal | ● senha | ● | — |
+| Vitória no fim | ● confete no pedido | ● contato enviado | ○ selo leve "Venda feita" | ● leve | ● confete no agendamento | — |
+| Botão magnético / luz no cursor / inclina | ○ computador | ● | — | — | — | ○ |
+| Menu preso que vira vidro | ○ | ● | — | — | ○ | — |
+| Música / som | ○ (desligável) | — | ● bip do leitor | ○ avisos | — | — |
+| Ilusão de trabalho | ● envio do pedido | ● | ● salvando venda | ● IA, importação | ● | — |
+
+Regra de ouro: **quanto mais a pessoa repete a ação, menos animação** (caixa e balcão = rápido e seco); quanto mais é vitrine e primeira impressão, mais detalhe.
 
 ## 7. Kit HR de efeitos (pasta `kit/` do repo hrsmart; a Belo tem cópia em `loja/`)
 - **Vidro HR** (`kit/vidro.css` + `kit/vidro.js`), o efeito "Liquid Glass" da Apple: barra de baixo flutuando em vidro, com a lente que desliza até o item ativo. No Chrome, Edge e Android o vidro também entorta o que passa por baixo; no iPhone fica um vidro fosco.

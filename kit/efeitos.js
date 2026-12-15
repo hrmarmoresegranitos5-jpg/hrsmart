@@ -204,5 +204,36 @@
   // Escurecer o fundo: com o mouse em cima de um item, os outros apagam um pouco (só computador)
   function foco(box) { if (mouse) box.classList.add('hre-foco'); }
 
-  window.HREfeitos = { trocaIcone: trocaIcone, confirma: confirma, revela: revela, iniciar: iniciar, listaViva: listaViva, abrir: abrir, fundo: fundo, pula: pula, antecipa: antecipa, voa: voa, continua: continua, vitoria: vitoria, para: para };
+  // Números rolando: o valor sobe ou desce contando até o novo (dinheiro, quantidade)
+  function rola(el, para, op) {
+    if (!el) return; op = op || {};
+    var fmt = op.formato || function (v) { return Math.round(v).toLocaleString('pt-BR'); };
+    var de = el._hreVal != null ? el._hreVal : (op.de != null ? op.de : 0); el._hreVal = para;
+    if (calmo || de === para) { el.textContent = fmt(para); return; }
+    var t0 = performance.now(), dur = op.tempo || 420; cancelAnimationFrame(el._hreRaf);
+    (function passo(t) { var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(de + (para - de) * e); if (k < 1) el._hreRaf = requestAnimationFrame(passo); })(t0);
+  }
+  // Exagero no erro: o campo ou a janela sacode (senha errada, falta preencher)
+  function sacode(el) { anima(el, [{ transform: 'none' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch (e) {} }
+  // Cegueira à mudança: mudança quieta ninguém vê — o que mudou brilha um instante
+  function destaca(el) { anima(el, [{ backgroundColor: 'rgba(245,158,11,.28)', boxShadow: '0 0 0 4px rgba(245,158,11,.18)' }, { backgroundColor: 'rgba(245,158,11,0)', boxShadow: '0 0 0 0 rgba(245,158,11,0)' }], { duration: 900, easing: 'ease-out' }); }
+  // Arremesso: arrastar a janela pra baixo e soltar com força fecha (como no celular)
+  function arremesso(el, fechar, op) {
+    if (!el || el._hreArr) return; el._hreArr = 1; op = op || {};
+    var y0 = 0, t0 = 0, dy = 0, ativo = false, alca = op.alca ? el.querySelector(op.alca) : el;
+    (alca || el).addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' || (el.scrollTop > 0 && !op.alca)) return; ativo = true; y0 = e.clientY; t0 = performance.now(); dy = 0; el.style.transition = 'none'; }, { passive: true });
+    addEventListener('pointermove', function (e) { if (!ativo) return; dy = Math.max(0, e.clientY - y0); el.style.transform = dy ? 'translateY(' + dy + 'px)' : ''; }, { passive: true });
+    function solta() { if (!ativo) return; ativo = false; var v = dy / Math.max(1, performance.now() - t0); el.style.transition = '';
+      if (dy > 140 || v > .7) { anima(el, [{ transform: 'translateY(' + dy + 'px)' }, { transform: 'translateY(110%)' }], { duration: 220, easing: 'ease-in' }); setTimeout(function () { el.style.transform = ''; fechar(); }, 210); }
+      else { anima(el, [{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 320, easing: MOLA }); el.style.transform = ''; } }
+    addEventListener('pointerup', solta); addEventListener('pointercancel', solta);
+  }
+  // Metamorfose: um botão vira outro (ex.: "Adicionar" vira o contador − 1 +) sem trocar seco
+  function metamorfose(de, para) {
+    if (!de || !para) return; var a = de.getBoundingClientRect();
+    de.hidden = true; para.hidden = false; var b = para.getBoundingClientRect();
+    anima(para, [{ transform: 'scale(' + (a.width / b.width) + ',' + (a.height / b.height) + ')', opacity: .4, borderRadius: '12px' }, { transform: 'none', opacity: 1 }], { duration: 300, easing: MOLA });
+  }
+
+  window.HREfeitos = { rola: rola, sacode: sacode, destaca: destaca, arremesso: arremesso, metamorfose: metamorfose, trocaIcone: trocaIcone, confirma: confirma, revela: revela, iniciar: iniciar, listaViva: listaViva, abrir: abrir, fundo: fundo, pula: pula, antecipa: antecipa, voa: voa, continua: continua, vitoria: vitoria, para: para };
 })();
