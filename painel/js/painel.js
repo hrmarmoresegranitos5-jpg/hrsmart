@@ -1,5 +1,5 @@
 // HR Smart · Painel de clientes e cobranças
-import { DB } from '../../barbearia/js/db.js?v=72';
+import { DB } from '../../barbearia/js/db.js?v=167';
 import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=71';
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
@@ -97,7 +97,11 @@ async function gerarCobrancas() {
       ops.push({ op: 'set', col: '/hrsm_cobrancas', id, data: { cliente: cli.id, mes: m, venc: vencDe(cli, m), valor: +cli.plano.valor || 0, permuta: cli.plano.permuta || '', permutaValor: +cli.plano.permutaValor || 0, permutaUnit: +cli.plano.permutaUnit || 0, usos: [], status: 'aberta', txid: txidDe(cli, m), lembreteApp: true, criadaEm: new Date().toISOString() } });
     }
   }
-  if (ops.length) await DB.batch(ops);
+  // Só cria a cobrança que ainda não existe NO SERVIDOR (com a lista atrasada, regravava e apagava um pagamento já lançado)
+  for (let i = 0; i < ops.length; i += 200) {
+    const parte = ops.slice(i, i + 200);
+    await DB.batchConferido(parte.map(o => ({ col: o.col, id: o.id })), () => null, docs => parte.filter((o, k) => !docs[k]));
+  }
 }
 // Lembrete dentro do sistema do cliente (ex.: barbearia): o administrador de lá vê a mensalidade e o Pix
 async function carregarUsosApp(forcar) {
@@ -121,9 +125,17 @@ async function sincLicenca(cli) {
     : { empresa: 'HR Smart', cliente: cli.id, status: 'em_dia', lembrete: false, abertas: 0, atualizado: new Date().toISOString() };
   const cm = S.cobs.find(c => c.cliente === cli.id && c.mes === hoje().slice(0, 7)) || S.cobs.filter(c => c.cliente === cli.id).sort((a, b) => b.mes.localeCompare(a.mes))[0];
   if (+cli.plano?.permutaValor) d.parceiro = { nome: S.cfg?.nome || DB.user?.nome || 'HR Smart', tel: S.cfg?.whatsapp || '', credito: +cli.plano.permutaValor, valorUso: +cli.plano.permutaUnit || 0, desc: cli.plano.permuta || '', mes: cm?.mes || hoje().slice(0, 7) };
-  const ant = (S.lics || []).find(l => l.id === cli.bid); if (ant?.bloqueado) Object.assign(d, { bloqueado: true, motivo: ant.motivo || '', bloqueadoEm: ant.bloqueadoEm || '' });
   if (!d.contato) d.contato = S.cfg?.whatsapp || '';
-  try { await DB.set('/licencas', cli.bid, d, false); } catch (e) { console.warn('licença', e); }
+  // Lê a licença no servidor na hora de gravar: mantém a suspensão e o "Já paguei" do lojista (do mesmo mês),
+  // mesmo que a lista de licenças do painel ainda não tenha carregado (antes isso liberava cliente suspenso).
+  try {
+    await DB.batchConferido([{ col: '/licencas', id: cli.bid }], () => null, ([ant]) => {
+      const x = { ...d };
+      if (ant?.bloqueado) Object.assign(x, { bloqueado: true, motivo: ant.motivo || '', bloqueadoEm: ant.bloqueadoEm || '' });
+      if (ant?.informado && x.mes && ant.mes === x.mes) Object.assign(x, { informado: true, informadoEm: ant.informadoEm || '', informadoPor: ant.informadoPor || '' });
+      return [{ op: 'set', col: '/licencas', id: cli.bid, data: x, merge: false }];
+    });
+  } catch (e) { console.warn('licença', e); }
 }
 
 // ======================================================= BOOT
@@ -399,13 +411,20 @@ ACT.receber = el => {
     <label><span>Forma</span></label><div class="pays">${Object.entries(FORMAS).filter(([k]) => k !== 'permuta').map(([k, t], i) => `<button class="${i === 0 ? 'on' : ''}" data-act="forma" data-f="${k}">${t}</button>`).join('')}</div>
 </div>
     <div class="sh-foot"><button class="btn ghost" data-act="abrirCob" data-id="${c.id}">Voltar</button><button class="btn ok" data-act="confReceber" data-id="${c.id}">${I.check}Confirmar</button></div>`);
-  S._forma = 'pix';
+  S._forma = 'pix'; S._rid = Math.random().toString(36).slice(2, 10); // marca deste recebimento: se gravar 2 vezes, a segunda é recusada
 };
 ACT.forma = el => { S._forma = el.dataset.f; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); };
 ACT.confReceber = async el => {
-  const c = S.cobs.find(x => x.id === el.dataset.id), v = +$('#rVal').value || 0, total = (c.valorPago || 0) + v, quitou = total >= c.valor - 0.009;
-  const d = { valorPago: Math.round(total * 100) / 100, forma: S._forma, ...(quitou ? { pagoEm: $('#rData').value || hoje() } : {}), pagamentos: [...(c.pagamentos || []), { v, em: $('#rData').value || hoje(), forma: S._forma }] };
-  await DB.set('/hrsm_cobrancas', c.id, d, true);
+  const c = S.cobs.find(x => x.id === el.dataset.id), v = +$('#rVal').value || 0, em = $('#rData').value || hoje(), forma = S._forma, rid = S._rid || Math.random().toString(36).slice(2, 10);
+  if (!(v > 0)) return toast('Coloque o valor recebido', 'erro');
+  let total = 0, quitou = false;
+  // Soma em cima do que está no servidor (não da lista do aparelho) e recusa o mesmo recebimento gravado 2 vezes
+  try {
+    await DB.batchConferido([{ col: '/hrsm_cobrancas', id: c.id }], ([d]) => (d?.pagamentos || []).some(p => p.rid === rid) ? 'ja-registrado' : null, ([d]) => {
+      const atual = d || c; total = Math.round(((+atual.valorPago || 0) + v) * 100) / 100; quitou = total >= (+atual.valor || 0) - 0.009;
+      return [{ op: 'set', col: '/hrsm_cobrancas', id: c.id, merge: true, data: { valorPago: total, forma, ...(quitou ? { pagoEm: em } : {}), pagamentos: [...(atual.pagamentos || []), { v, em, forma, rid }] } }];
+    });
+  } catch (e) { if (e.code === 'conferencia') return toast('Esse recebimento já estava registrado', 'aviso'); throw e; }
   toast(quitou ? 'Pagamento registrado' : `Recebido ${brl(v)} · falta ${brl(c.valor - total)}`, 'ok');
   setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150);
 };
@@ -439,7 +458,14 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const f = ACT[el.dataset.act]; if (!f) return;
   if (el.tagName !== 'A') e.preventDefault();
-  f(el);
+  // Trava contra toque duplo: enquanto a ação deste botão grava, outro toque nele é ignorado (antes, dois toques em Confirmar recebimento somavam o valor 2 vezes)
+  if (el.dataset.ocupado) return;
+  const r = f(el);
+  if (r && typeof r.then === 'function') {
+    el.dataset.ocupado = '1'; el.setAttribute('aria-busy', 'true');
+    r.catch(err => { console.error(err); toast('Não deu para concluir: ' + (err?.code || err?.message || 'erro'), 'erro'); })
+      .finally(() => { delete el.dataset.ocupado; el.removeAttribute('aria-busy'); });
+  }
 });
 document.addEventListener('input', e => { const el = e.target.closest('[data-in]'); if (el && IN[el.dataset.in] && el.type !== 'checkbox') IN[el.dataset.in](el); });
 document.addEventListener('change', e => { const el = e.target.closest('[data-in]'); if (el && IN[el.dataset.in] && el.type === 'checkbox') IN[el.dataset.in](el); });
