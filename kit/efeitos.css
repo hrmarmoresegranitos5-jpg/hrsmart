@@ -1,0 +1,31 @@
+/* Efeitos HR — ver kit/efeitos.js. Cor de destaque: --hre-cor (padrão laranja/âmbar HR). */
+:root{--hre-cor:#f59e0b}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* resposta ao toque e ao passar o mouse (botões e links com cara de botão) */
+.hre button,.hre .bt,.hre [role=button]{transition:transform .16s ease,box-shadow .2s ease,background-color .2s ease,filter .2s}
+.hre button:active,.hre .bt:active,.hre [role=button]:active{transform:scale(.97)}
+@media (hover:hover){.hre .bt:hover,.hre button.pri:hover{filter:brightness(1.07);box-shadow:0 8px 22px rgba(0,0,0,.18)}}
+:focus-visible{outline:3px solid var(--hre-cor);outline-offset:2px}
+/* botão magnético */
+[data-ima]{transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+/* luz que segue o mouse nas bordas */
+.hre-luz .card,.hre-luz [data-luz-item]{position:relative;isolation:isolate}
+.hre-luz .card::before,.hre-luz [data-luz-item]::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;z-index:-1;
+  background:radial-gradient(260px circle at var(--lx,-300px) var(--ly,-300px),var(--hre-cor),transparent 70%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.9}
+.hre-luz .card::after,.hre-luz [data-luz-item]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(380px circle at var(--lx,-300px) var(--ly,-300px),rgba(255,255,255,.06),transparent 60%)}
+/* cartão que inclina */
+.hre-inclina{transition:transform .2s ease-out,box-shadow .2s;transform-style:preserve-3d;will-change:transform}
+.hre-inclina:hover{box-shadow:0 18px 40px rgba(0,0,0,.22)}
+/* surge ao rolar (só quando o JS está ligado e o aparelho aceita movimento) */
+.hre .hre-surge{opacity:0;transform:translateY(26px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+.hre .hre-surge.visto{opacity:1;transform:none}
+/* menu de cima preso, diminui e vira vidro depois de rolar */
+.hre-topo{position:sticky;top:0;z-index:50;transition:padding .25s,background-color .25s,box-shadow .25s,backdrop-filter .25s}
+.hre-topo.rolou{-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+/* voltar ao topo */
+.hre-volta{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:60;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.25);
+  display:grid;place-items:center;color:#fff;background:rgba(20,20,24,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  box-shadow:0 10px 26px rgba(0,0,0,.3);cursor:pointer;opacity:0;transform:translateY(14px) scale(.9);pointer-events:none;transition:opacity .25s,transform .25s}
+.hre-volta.on{opacity:1;transform:none;pointer-events:auto}

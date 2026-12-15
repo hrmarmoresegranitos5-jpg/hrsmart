@@ -72,23 +72,29 @@ ul.lst li::before { content: ''; flex: 0 0 18px; height: 18px; margin-top: 3px; 
 .contato p { color: var(--mut); max-width: 540px; margin: 0 auto 22px; }
 footer { border-top: 1px solid var(--ln); padding: 22px 0; color: var(--mut); font-size: 13px; }
 footer .w { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+header.rolou .w { height: 54px; }
+header .w { transition: height .25s; }
+
 </style>
+<link rel="stylesheet" href="../kit/efeitos.css?v=1">
+<style>:root{--hre-cor:#6c7bff}</style>
+<script src="../kit/efeitos.js?v=1" defer></script>
 </head>
-<body>
-<header><div class="w">
+<body data-volta-topo>
+<header data-topo-fixo><div class="w">
   <a class="marca" href="#"><img src="img/icon-192.png" alt="">HR Smart</a>
   <nav><a href="#barbearia">Barbearia</a><a href="#mercadinho">Mercadinho</a><a href="#contato">Contato</a></nav>
   <a class="bt pri" href="#barbearia" style="padding:9px 15px;font-size:14px">Testar agora</a>
 </div></header>
 
-<section class="hero"><div class="w">
+<section class="hero"><div class="w" data-surge="filhos">
   <span class="tag">Feito em Pilão Arcado · BA</span>
   <h1>Sistemas simples que <span>organizam o seu negócio</span></h1>
   <p>Agenda, fila, caixa, estoque e WhatsApp num lugar só. No computador e no celular, fácil para quem não é de tecnologia. Teste agora, sem cadastro, com dados de exemplo.</p>
-  <div class="bts"><a class="bt pri" href="#barbearia">Ver os sistemas</a><a class="bt" href="#contato" data-wa>Falar com a HR Smart</a></div>
+  <div class="bts"><a class="bt pri" href="#barbearia" data-ima>Ver os sistemas</a><a class="bt" href="#contato" data-wa>Falar com a HR Smart</a></div>
 </div></section>
 
-<section class="sis" id="barbearia"><div class="w grade">
+<section class="sis" id="barbearia"><div class="w grade" data-surge="filhos">
   <div class="txt">
     <div class="rot" style="color:var(--dr)">Sistema da barbearia</div>
     <h2>A barbearia inteira na palma da mão</h2>
@@ -101,18 +107,18 @@ footer .w { display: flex; justify-content: space-between; gap: 10px; flex-wrap:
       <li>Clientes, fidelidade, desconto padrão e programa para o computador do balcão</li>
     </ul>
     <div class="bts">
-      <a class="bt pri" href="../barbearia/index.html?demo" target="_blank" rel="noopener">Testar o sistema</a>
+      <a class="bt pri" href="../barbearia/index.html?demo" target="_blank" rel="noopener" data-ima>Testar o sistema</a>
       <a class="bt" href="../barbearia/agendar.html?demo" target="_blank" rel="noopener">Ver o link de agendamento</a>
     </div>
     <p class="nota">Pode mexer à vontade: ao atualizar a página, o teste recomeça.</p>
   </div>
-  <div class="duas">
+  <div class="duas" data-inclina="5">
     <div class="tela"><div class="bar"><i></i><i></i><i></i></div><img src="img/barbearia.webp" alt="Tela do balcão do sistema da barbearia" width="1366" height="820" loading="lazy"></div>
     <div class="cel"><img src="img/agendar.webp" alt="Link de agendamento no celular" width="780" height="1600" loading="lazy"></div>
   </div>
 </div></section>
 
-<section class="sis inv" id="mercadinho"><div class="w grade">
+<section class="sis inv" id="mercadinho"><div class="w grade" data-surge="filhos">
   <div class="txt">
     <div class="rot" style="color:var(--vd)">Sistema do mercadinho</div>
     <h2>Caixa rápido, estoque certo e fiado sem caderno</h2>
@@ -124,22 +130,22 @@ footer .w { display: flex; justify-content: space-between; gap: 10px; flex-wrap:
       <li>Abertura e fechamento do caixa, relatórios de vendas e de lucro</li>
       <li>Programa para o computador com o nome e a logo do mercadinho</li>
     </ul>
-    <div class="bts"><a class="bt pri" href="../mercadinho/index.html?demo" target="_blank" rel="noopener">Testar o sistema</a></div>
+    <div class="bts"><a class="bt pri" href="../mercadinho/index.html?demo" target="_blank" rel="noopener" data-ima>Testar o sistema</a></div>
     <p class="nota">Versão de teste com um mercadinho de exemplo. Os dados ficam só no seu aparelho.</p>
   </div>
-  <div class="tela"><div class="bar"><i></i><i></i><i></i></div><img src="img/mercadinho.webp" alt="Tela do caixa do sistema do mercadinho" width="1366" height="820" loading="lazy"></div>
+  <div class="tela" data-inclina="5"><div class="bar"><i></i><i></i><i></i></div><img src="img/mercadinho.webp" alt="Tela do caixa do sistema do mercadinho" width="1366" height="820" loading="lazy"></div>
 </div></section>
 
 <section class="mais"><div class="w">
   <h2>Feito sob medida também</h2>
-  <div class="cards">
+  <div class="cards" data-luz data-surge="filhos">
     <div class="card"><b>Lojas e vitrines</b><p>Site com pedidos pelo WhatsApp, painel da loja e cartão digital.</p></div>
     <div class="card"><b>Assistência técnica</b><p>Ordem de serviço, rastreio do aparelho pelo cliente e avisos.</p></div>
     <div class="card"><b>Automações</b><p>WhatsApp que responde e lembra, cobranças e relatórios automáticos.</p></div>
   </div>
 </div></section>
 
-<section class="contato" id="contato"><div class="w"><div class="box">
+<section class="contato" id="contato"><div class="w"><div class="box" data-surge>
   <h2>Quer um desses no seu negócio?</h2>
   <p>A HR Smart faz a implantação completa: cadastra seus serviços, produtos e clientes e ensina a equipe a usar.</p>
   <a class="bt wa" href="#" data-wa id="btWa"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>Chamar no WhatsApp</a>

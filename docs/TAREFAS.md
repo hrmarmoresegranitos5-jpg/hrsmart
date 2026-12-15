@@ -44,3 +44,4 @@ Ordem sugerida:
 ## Padrão visual HR — ver docs/PADRAO-VISUAL-HR.md
 Feito (15/12): Belo loja (rodapé livre, degradê do rodapé, busca com um ✕, esqueleto, busca vazia com próximo passo); celulares (destaque sem vermelho, meta verde, plural); painel HR Smart (cartão "Vence em 7 dias"); mercadinho (ajuda do caixa em uma linha).
 A conferir, um sistema por vez (prints 390 px e 1366×768): barbearia, mercadinho no celular, padaria, painel da Belo, Líder Encantadora, Ceará Planejados, Conect Cell, site da HR Smart.
+- 15/12: kit Vidro HR (Liquid Glass) nas barras do painel HR Smart, mercadinho, celulares, barbearia e loja da Belo; kit Efeitos no site da HR Smart (todos) e na vitrine da Belo (surge + inclina). Falta: painel da Belo, Líder Encantadora, Conect Cell, padaria.

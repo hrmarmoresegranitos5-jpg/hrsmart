@@ -43,7 +43,16 @@ manda print no celular (390 px) e no notebook (1366×768) e diz na resposta o qu
 - [ ] Respeitar "reduzir movimento" do aparelho (`prefers-reduced-motion`).
 - [ ] Som e música começam desligados ou com botão bem visível para desligar.
 
-## 7. Como conferir
+## 7. Kit HR de efeitos (pasta `kit/` do repo hrsmart; a Belo tem cópia em `loja/`)
+- **Vidro HR** (`kit/vidro.css` + `kit/vidro.js`), o efeito "Liquid Glass" da Apple: barra de baixo flutuando em vidro, com a lente que desliza até o item ativo. No Chrome, Edge e Android o vidro também entorta o que passa por baixo; no iPhone fica um vidro fosco.
+  Uso: `HRVidro.aplicar(barra)` + `HRVidro.lente(barra, '.ativo')`, ou no HTML `data-hr-vidro` (`="claro"` em tela clara) + `data-hr-lente=".ativo"`.
+  **Onde:** só nas barras de navegação e nos botões flutuantes. Nunca atrás de texto longo.
+- **Efeitos de site** (`kit/efeitos.css` + `kit/efeitos.js`), cada um ligado por atributo: `data-ima` (botão magnético), `data-luz` (luz nas bordas que segue o mouse, para página escura), `data-inclina` (cartão que inclina), `data-surge` (surge ao rolar), `data-lista-viva` (vitrine: itens surgem e inclinam), `data-topo-fixo` (menu preso que vira vidro), `data-volta-topo` (no `<body>`), mais rolagem suave e resposta ao toque.
+  **Onde:** sites e lojas usam todos. Sistemas de trabalho (caixa, painel, balcão) usam só vidro nas barras e resposta ao toque, porque a equipe precisa de velocidade.
+- **Fora do padrão:** cursor próprio (atrapalha no celular e na acessibilidade) e animação que demora mais de 300 ms para liberar um botão.
+- Todos os efeitos respeitam "reduzir movimento" e, sem JavaScript, tudo aparece normal.
+
+## 8. Como conferir
 1. Abrir no celular (390×844) e no notebook (1366×768) com dados de exemplo (`?demo`) e também vazio.
 2. Passar por: entrada, tela principal, uma lista cheia, uma lista vazia, uma busca sem resultado, um erro (sem internet) e o rodapé.
 3. Tirar prints, conferir esta lista e mandar os prints para o Hangel.
