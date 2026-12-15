@@ -7,7 +7,8 @@
   'use strict';
   var NS = 'http://www.w3.org/2000/svg', n = 0, svg;
   var ua = navigator.userAgent;
-  var refrata = /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS|CriOS/.test(ua) && !/iPhone|iPad/.test(ua)
+  // Distorção (SVG) só quando a página pedir: <html data-hr-refrata>. No Chrome do celular ela cortava o texto perto da lente.
+  var refrata = document.documentElement.hasAttribute('data-hr-refrata') && /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS|CriOS/.test(ua) && !/iPhone|iPad/.test(ua)
     && CSS.supports('backdrop-filter', 'blur(1px)');
   var calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (refrata) document.documentElement.classList.add('hrv-refrata');
@@ -94,7 +95,7 @@
       if (L.parentNode !== barra) barra.prepend(L);   // a barra foi redesenhada
       var a = barra.querySelector(ativo);
       if (!a || !a.offsetWidth) { L.style.opacity = 0; return; }
-      var br = barra.getBoundingClientRect(), r = a.getBoundingClientRect(), m = opc.margem == null ? 4 : opc.margem;
+      var br = barra.getBoundingClientRect(), r = a.getBoundingClientRect(), m = opc.margem == null ? 1 : opc.margem;
       L.style.opacity = 1;
       L.style.width = (r.width - m * 2) + 'px'; L.style.height = (r.height - m * 2) + 'px';
       L.style.transform = 'translate(' + (r.left - br.left + m) + 'px,' + (r.top - br.top + m) + 'px)';

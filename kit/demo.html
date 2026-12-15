@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kit HR — vidro e movimento</title>
+<link rel="stylesheet" href="vidro.css?v=2"><link rel="stylesheet" href="efeitos.css?v=2">
+<script src="vidro.js?v=2" defer></script><script src="efeitos.js?v=2" defer></script>
+<style>
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#eef0f6;background:#0d0f14}
+#app{min-height:100vh;padding:20px 16px 120px;background:radial-gradient(800px 400px at 20% 0,#2b2f6b,transparent),radial-gradient(600px 400px at 90% 40%,#0f5d4a,transparent),#0d0f14}
+h1{font-size:24px;margin:0 0 4px}p.m{color:#98a0b3;margin:0 0 18px}
+.bloco{background:rgba(255,255,255,.04);border:1px solid #262b38;border-radius:16px;padding:16px;margin:0 0 14px}
+.bloco h2{font-size:15px;margin:0 0 10px;color:#c9cfdd}
+.linha{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bt{min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid #2d3343;background:#1b1f2a;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.bt.pri{background:linear-gradient(135deg,#6c7bff,#4fc3a1);color:#0b0d12;border:0}
+.cartao{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center}
+.cartao img{width:72px;height:72px;border-radius:12px;object-fit:cover}
+.sacola{position:relative}.sacola b{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#ef4444;font-size:12px;display:grid;place-items:center}
+.janela{position:fixed;left:16px;right:16px;bottom:96px;z-index:80;max-width:420px;margin:0 auto;padding:20px;border-radius:22px;background:#151821;border:1px solid #2d3343;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+.barra{position:fixed;left:10px;right:10px;bottom:12px;z-index:60;display:flex;border-radius:28px;padding:6px}
+.barra button{flex:1;min-height:52px;background:none;border:0;color:#98a0b3;font:inherit;font-size:12px;font-weight:600;border-radius:22px;cursor:pointer}
+.barra button.on{color:#fff}
+.fab{position:fixed;right:18px;bottom:96px;z-index:61;width:58px;height:58px;border-radius:50%;color:#fff;font-size:28px;cursor:pointer}
+</style></head>
+<body data-volta-topo>
+<div id="app" data-hr-fundo>
+  <h1>Kit HR — vidro e movimento</h1>
+  <p class="m">Tudo o que os sistemas da HR Smart podem usar. Ver docs/PADRAO-VISUAL-HR.md.</p>
+  <div class="bloco"><h2>Chave e deslizante de vidro (aperte e segure)</h2>
+    <div class="linha"><input type="checkbox" class="hr-chave" id="c1" checked aria-label="Notificações"><label for="c1">Notificações</label>
+      <input type="checkbox" class="hr-chave" id="c2" aria-label="Som"><label for="c2">Som</label></div>
+    <input type="range" class="hr-deslize" value="35" aria-label="Volume"></div>
+  <div class="bloco"><h2>Peça voa em curva até a sacola · número pula</h2>
+    <div class="cartao"><img id="foto" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72'%3E%3Crect width='72' height='72' fill='%236c7bff'/%3E%3Ccircle cx='36' cy='30' r='14' fill='%23fff' opacity='.8'/%3E%3C/svg%3E">
+      <div class="linha"><button class="bt pri" id="add">Pôr na sacola</button><button class="bt sacola" id="sac">Sacola<b id="n">0</b></button></div></div></div>
+  <div class="bloco"><h2>Janela abre de onde tocou · tela de trás recua</h2><button class="bt" id="abre">Abrir janela</button></div>
+  <div class="bloco"><h2>Vitória no fim (pico e fim + exagero)</h2><div class="linha"><button class="bt pri" id="vit">Finalizar venda</button><button class="bt" id="meta">Bateu a meta</button></div></div>
+  <div class="bloco" style="position:relative"><h2>Menu suspenso</h2><button class="bt" data-menu="m1">Mais opções ▾</button>
+    <div class="hre-menu" id="m1" hidden><button>Editar</button><button>Duplicar</button><button>Compartilhar</button></div></div>
+  <div class="bloco"><h2>Cartões</h2><div data-luz data-surge="filhos" class="linha"><div class="bloco card" data-inclina style="flex:1;min-width:140px">Luz na borda</div><div class="bloco card" data-inclina style="flex:1;min-width:140px">Inclina</div></div></div>
+  <div style="height:600px"></div>
+</div>
+<button class="fab" data-hr-vidro aria-label="Novo">+</button>
+<nav class="barra" data-hr-vidro data-hr-lente="button.on"><button class="on">Início</button><button>Vender</button><button>Clientes</button><button>Ajustes</button></nav>
+<div class="janela" id="jan" hidden><b>Janela</b><p class="m">Ela cresceu a partir do seu toque, e a tela de trás recuou.</p><button class="bt" id="fecha">Fechar</button></div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var n = 0, $ = function (s) { return document.querySelector(s); };
+  $('#add').onclick = function () { n++; $('#n').textContent = n; HREfeitos.voa($('#foto'), $('#n'), $('#foto').src); };
+  $('#abre').onclick = function () { $('#jan').hidden = false; HREfeitos.abrir($('#jan')); HREfeitos.fundo(true); };
+  $('#fecha').onclick = function () { $('#jan').hidden = true; HREfeitos.fundo(false); };
+  $('#vit').onclick = function () { HREfeitos.vitoria('Venda feita', { sub: 'R$ 48,90 · Pix' }); };
+  $('#meta').onclick = function () { HREfeitos.vitoria('Meta do mês batida!', { sub: 'R$ 120.000', confete: true }); };
+  document.querySelectorAll('.barra button').forEach(function (b) { b.onclick = function () { document.querySelectorAll('.barra button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+});
+</script>
+</body></html>

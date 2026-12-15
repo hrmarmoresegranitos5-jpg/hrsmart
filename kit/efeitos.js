@@ -76,8 +76,10 @@
     $$('[data-surge]', base).forEach(surge);
     $$('[data-topo-fixo]', base).forEach(topoFixo);
     $$('[data-lista-viva]', base).forEach(listaViva);
+    $$('[data-menu]', base).forEach(menu);
   }
-  function auto() { iniciar(document); if (document.body.hasAttribute('data-volta-topo')) voltaTopo(); }
+  document.addEventListener('input', function (e) { var r = e.target; if (r.classList && r.classList.contains('hr-deslize')) r.style.setProperty('--p', ((r.value - (r.min || 0)) / ((r.max || 100) - (r.min || 0)) * 100) + '%'); });
+  function auto() { iniciar(document); document.querySelectorAll('input.hr-deslize').forEach(function (r) { r.dispatchEvent(new Event('input', { bubbles: true })); }); if (document.body.hasAttribute('data-volta-topo')) voltaTopo(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
   // Lista que muda (vitrine, busca): cada item novo surge ao rolar e inclina no computador. <div data-lista-viva="4">
   function listaViva(el) {
@@ -89,5 +91,89 @@
     }); }
     marca(); new MutationObserver(marca).observe(el, { childList: true });
   }
-  window.HREfeitos = { iniciar: iniciar, listaViva: listaViva };
+  /* ---------- Movimento com significado (19 princípios) ---------- */
+  var toque = { x: innerWidth / 2, y: innerHeight / 2 };
+  addEventListener('pointerdown', function (e) { toque.x = e.clientX; toque.y = e.clientY; }, { capture: true, passive: true });
+  var MOLA = 'cubic-bezier(.3,1.45,.5,1)', SUAVE = 'cubic-bezier(.2,.8,.2,1)';
+  function para(el) { if (el && el.getAnimations) el.getAnimations().forEach(function (a) { if (a.id === 'hre') a.cancel(); }); }  // interrompível
+  function anima(el, kf, op) { if (!el || calmo || !el.animate) return null; para(el); var a = el.animate(kf, op); a.id = 'hre'; return a; }
+
+  // 2 · Origem do toque: a janela abre a partir de onde a pessoa tocou
+  function abrir(el) {
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    el.style.transformOrigin = Math.max(0, Math.min(r.width, toque.x - r.left)) + 'px ' + Math.max(0, Math.min(r.height, toque.y - r.top)) + 'px';
+    anima(el, [{ transform: 'scale(.55)', opacity: 0 }, { transform: 'scale(1.015)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: SUAVE });
+  }
+  // 17 · Profundidade: a tela de trás recua e escurece; a da frente sobe
+  function fundo(on, el) {
+    el = el || document.querySelector('[data-hr-fundo]') || document.body.firstElementChild;
+    if (!el) return;
+    el.classList.add('hre-fundo-base'); el.classList.toggle('hre-fundo', !!on);
+  }
+  // 16 · Ação secundária / 1 · Exagero: o número pula
+  function pula(el, forte) { anima(el, [{ transform: 'scale(1)' }, { transform: 'scale(' + (forte ? 1.45 : 1.25) + ')', offset: .35 }, { transform: 'scale(1)' }], { duration: 420, easing: MOLA }); }
+  // 7 · Antecipação: pequeno recuo antes de uma ação grande (enviar, apagar)
+  function antecipa(el) { return anima(el, [{ transform: 'none' }, { transform: 'scale(.92) translateY(2px)', offset: .5 }, { transform: 'none' }], { duration: 220, easing: SUAVE }); }
+  // 12 · Movimento em curva: a peça voa em arco até a sacola, e a sacola pula
+  function voa(de, ate, img) {
+    if (!de || !ate || calmo) { if (ate) pula(ate, 1); return; }
+    var a = de.getBoundingClientRect(), b = ate.getBoundingClientRect(), t = Math.min(64, a.width, a.height) || 48;
+    var x0 = a.left + a.width / 2 - t / 2, y0 = a.top + a.height / 2 - t / 2, x1 = b.left + b.width / 2 - t / 2, y1 = b.top + b.height / 2 - t / 2;
+    var g = document.createElement('div'); g.className = 'hre-voa';
+    g.style.cssText = 'width:' + t + 'px;height:' + t + 'px;left:0;top:0';
+    if (img) g.style.backgroundImage = 'url("' + String(img).replace(/"/g, '%22') + '")';
+    document.body.appendChild(g);
+    var topo = Math.min(y0, y1) - 120, kf = [];
+    for (var i = 0; i <= 12; i++) { var k = i / 12, x = x0 + (x1 - x0) * k, y = (1 - k) * (1 - k) * y0 + 2 * (1 - k) * k * topo + k * k * y1; kf.push({ transform: 'translate(' + x + 'px,' + y + 'px) scale(' + (1 - .65 * k) + ')', opacity: k > .9 ? .3 : 1, offset: k }); }
+    var an = g.animate(kf, { duration: 620, easing: 'cubic-bezier(.45,.05,.55,.95)' });
+    an.onfinish = function () { g.remove(); pula(ate, 1); };
+  }
+  // 11 · Continuidade: a foto que a pessoa tocou cresce e vira a foto da próxima tela
+  function continua(de, para_) {
+    if (!de || !para_ || calmo) return;
+    var a = de.getBoundingClientRect(), b = para_.getBoundingClientRect();
+    if (!a.width || !b.width) return;
+    anima(para_, [{ transformOrigin: '0 0', transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' + (a.width / b.width) + ',' + (a.height / b.height) + ')', borderRadius: '14px' },
+      { transformOrigin: '0 0', transform: 'none', borderRadius: '0' }], { duration: 380, easing: SUAVE });
+  }
+  // 19 · Pico e fim (com 1 · Exagero): toda tarefa termina numa vitória clara
+  function vitoria(texto, op) {
+    op = op || {};
+    var v = document.createElement('div'); v.className = 'hre-vitoria'; v.setAttribute('role', 'status');
+    v.innerHTML = '<div class="hre-v-box"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg><b></b>' + (op.sub ? '<small></small>' : '') + '</div>';
+    v.querySelector('b').textContent = texto || 'Pronto!';
+    if (op.sub) v.querySelector('small').textContent = op.sub;
+    document.body.appendChild(v);
+    if (op.confete && !calmo) confete(v);
+    try { if (navigator.vibrate) navigator.vibrate(op.confete ? [18, 40, 18] : 18); } catch (e) {}
+    var fecha = function () { v.classList.add('sai'); setTimeout(function () { v.remove(); }, 260); };
+    v.onclick = fecha; setTimeout(fecha, op.tempo || 1500);
+  }
+  function confete(box) {
+    var cores = ['#f59e0b', '#22c55e', '#6c7bff', '#ef4444', '#f1dda8', '#38bdf8'];
+    for (var i = 0; i < 26; i++) {
+      var c = document.createElement('i'); c.className = 'hre-conf'; c.style.background = cores[i % cores.length];
+      box.appendChild(c);
+      var ang = Math.random() * Math.PI * 2, d = 90 + Math.random() * 140;
+      c.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(' + Math.cos(ang) * d + 'px,' + (Math.sin(ang) * d + 120) + 'px) rotate(' + (Math.random() * 540) + 'deg)', opacity: 0 }],
+        { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+    }
+  }
+  // Menu suspenso: <button data-menu="idDoMenu"> + <div class="hre-menu" id="idDoMenu" hidden>…</div>
+  function menu(bt) {
+    var m = document.getElementById(bt.dataset.menu); if (!m) return;
+    bt.setAttribute('aria-haspopup', 'true'); bt.setAttribute('aria-expanded', 'false');
+    function fecha() { if (m.hidden) return; m.hidden = true; bt.setAttribute('aria-expanded', 'false'); }
+    bt.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!m.hidden) return fecha();
+      m.hidden = false; bt.setAttribute('aria-expanded', 'true'); abrir(m);
+      var f = m.querySelector('a,button'); if (f) f.focus({ preventScroll: true });
+    });
+    document.addEventListener('click', function (e) { if (!m.contains(e.target)) fecha(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { fecha(); bt.focus(); } });
+  }
+
+  window.HREfeitos = { iniciar: iniciar, listaViva: listaViva, abrir: abrir, fundo: fundo, pula: pula, antecipa: antecipa, voa: voa, continua: continua, vitoria: vitoria, para: para };
 })();
