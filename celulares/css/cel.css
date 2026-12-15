@@ -92,3 +92,7 @@
 .fe.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;color:var(--suave);font-size:12px;font-weight:700;border-style:dashed}.fe.add .ic{width:24px;height:24px}
 .fe-x,.fe-capa{position:absolute;top:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;font-size:12px}.fe-x{right:4px}.fe-capa{left:4px}.fe-tag{position:absolute;left:4px;bottom:4px;background:var(--verde);color:#fff;font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:6px}
 .fig-rs{display:contents}.fig-rs[hidden]{display:none}
+
+/* Padrão visual HR: cor da marca não é cor de alerta. Destaque só com o filete da marca; meta sempre verde */
+.kpi.destaque{background:var(--sup)!important;border-color:var(--borda)!important;border-top:3px solid var(--verde)!important}
+.kpi .meta i{background:#22c55e!important}

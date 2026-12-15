@@ -3,6 +3,7 @@
 // vitrine online, lista de espera, reservas, envios pra todo o Brasil, clientes, assistência e relatórios.
 import { $, $$, esc, brl, brl0, num, r2, fmtN, uid, ymd, hoje, addMes, addDia, dias, dataBr, dataCurta, zap, prim, LS, imeiOk, MARCA, aplicarCor, logoSvg, CORES_AP, MARCAS_AP, marcaDe, nomeAp, COND, fig, figF, reduzirFoto, chaveFoto, fotoDe, parcela, BASE_TROCA, DESC_TROCA, avaliar, CH, carregar, salvarD } from './base.js?v=4';
 import { qrSvg } from '../../mercadinho/js/qr.js?v=2';
+const pl = (n, p) => `${n} ${p}${n === 1 ? '' : 's'}`;   // 1 aparelho · 2 aparelhos
 
 const D = carregar();
 const salvar = () => salvarD(D);
@@ -99,8 +100,8 @@ PG.inicio = () => {
   match.forEach(({ e, aps }) => al.push(['verde', 'estrela', `<b>${esc(e.cliente)}</b> está esperando <b>${esc(e.modelo)}${e.gb ? ' ' + e.gb + ' GB' : ''}</b> — tem ${aps.length} no estoque!`, `<a class="bt pri" target="_blank" rel="noopener" href="${waLink(e.tel, `Oi, ${prim(e.cliente)}! Aqui é da ${D.cfg.loja} 😊 Chegou o ${nomeAp(aps[0])} ${aps[0].cor} que você estava esperando! À vista ${brl(aps[0].preco)} ou ${D.cfg.maxParc}x de ${brl(preco18(aps[0].preco))}. Separo pra você?`)}">${ic('zap')} Avisar</a>`]));
   reservas.forEach(a => al.push([a.reserva.ate < hoje() ? 'verm' : 'amb', 'espera', `Reserva: <b>${esc(nomeAp(a))}</b> para ${esc(a.reserva.cliente)} · sinal ${brl(a.reserva.sinal)} · até ${dataCurta(a.reserva.ate)}`, `<button class="bt" data-ir="espera">Ver</button>`]));
   if (separar.length) al.push(['amb', 'envios', `<b>${separar.length} envio(s)</b> pra despachar hoje`, `<button class="bt" data-ir="envios">Despachar</button>`]);
-  if (prontas.length) al.push(['verde', 'os', `<b>${prontas.length} aparelho(s)</b> da assistência prontos pra entregar`, `<button class="bt" data-ir="os">Ver</button>`]);
-  if (parados.length) al.push(['amb', 'alerta', `<b>${parados.length} aparelho(s) parados há mais de 30 dias</b> — ${brl(parados.reduce((t, a) => t + a.custo, 0))} de dinheiro parado`, `<button class="bt" id="aPromo">Criar promoção</button>`]);
+  if (prontas.length) al.push(['verde', 'os', `<b>${pl(prontas.length, 'aparelho')}</b> da assistência ${prontas.length > 1 ? 'prontos' : 'pronto'} pra entregar`, `<button class="bt" data-ir="os">Ver</button>`]);
+  if (parados.length) al.push(['amb', 'alerta', `<b>${pl(parados.length, 'aparelho')} ${parados.length > 1 ? 'parados' : 'parado'} há mais de 30 dias</b> — ${brl(parados.reduce((t, a) => t + a.custo, 0))} de dinheiro parado`, `<button class="bt" id="aPromo">Criar promoção</button>`]);
   if (aniv.length) al.push(['azul', 'clientes', `<b>${aniv.length} cliente(s)</b> fazendo 1 ano da compra — hora de oferecer troca por um modelo novo`, `<button class="bt" data-ir="clientes">Ver</button>`]);
   if (acBaixo.length) al.push(['amb', 'caixa', `Acessórios acabando: ${acBaixo.map(a => esc(a.nome)).join(', ')}`, `<button class="bt" id="aAc">Ver</button>`]);
 
@@ -108,7 +109,7 @@ PG.inicio = () => {
   const rank = {}; vm.forEach(v => v.itens.filter(i => i.tipo === 'ap').forEach(i => { rank[i.modelo] = (rank[i.modelo] || 0) + 1; }));
   const top = Object.entries(rank).sort((a, b) => b[1] - a[1]).slice(0, 5);
   $('#main').innerHTML = `<div class="kpis">
-    <div class="kpi destaque"><small>Vendido hoje</small><b class="num">${brl(somaV(vh, 'total'))}</b><span>${qtdAp(vh)} aparelho(s) · lucro ${brl(somaV(vh, 'lucro'))}</span></div>
+    <div class="kpi destaque"><small>Vendido hoje</small><b class="num">${brl(somaV(vh, 'total'))}</b><span>${pl(qtdAp(vh), 'aparelho')} · lucro ${brl(somaV(vh, 'lucro'))}</span></div>
     <div class="kpi"><small>Vendido no mês</small><b class="num">${brl(fatM)}</b><span>${qtdAp(vm)} aparelhos · lucro <b class="bom">${brl(lucM)}</b></span>${meta ? `<div class="meta"><i style="width:${pct}%"></i></div><span>${fmtN(pct).replace(',00', '')}% da meta de ${brl0(meta)}</span>` : ''}</div>
     <div class="kpi"><small>Em estoque</small><b>${est.length} <small class="suave">aparelhos</small></b><span>${brl(est.reduce((t, a) => t + a.preco, 0))} pra vender · custo ${brl(est.reduce((t, a) => t + a.custo, 0))}</span></div>
     <div class="kpi"><small>Lista de espera</small><b>${D.espera.filter(e => e.status === 'aguardando').length}</b><span>${match.length ? `<b class="bom">${match.length} já tem no estoque</b>` : 'clientes esperando modelo'}</span></div></div>
@@ -148,7 +149,7 @@ function abaAps() {
   $('#estC').innerHTML = `<div class="barra-ferr"><div class="busca">${ic('busca')}<input id="apB" class="inp" placeholder="Modelo, cor ou IMEI (pode bipar)" value="${esc(fBusca)}"></div>${estAba === 'ap' ? `<button class="bt" id="apEtq">${ic('tag')} Etiquetas</button><button class="bt pri" id="apNovo">${ic('mais')} Cadastrar aparelho</button>` : ''}</div>
     <div class="chips" style="margin:12px 0 6px"><button class="chip ${!fMarca ? 'ativo' : ''}" data-mc="">Todas <b>${base.length}</b></button>${MARCAS_AP.filter(ct).map(k => `<button class="chip ${fMarca === k ? 'ativo' : ''}" data-mc="${k}">${k === 'Apple' ? 'iPhone' : k} <b>${ct(k)}</b></button>`).join('')}
       <span class="sep"></span>${Object.entries(COND).map(([k, [n]]) => `<button class="chip ${fCond === k ? 'ativo' : ''}" data-cd="${k}">${n}</button>`).join('')}</div>
-    ${estAba === 'ap' ? `<div class="resumo-est suave">${(() => { const l = filtraAps(base); return `${l.length} aparelho(s) · ${brl(l.reduce((t, a) => t + a.preco, 0))} à vista · lucro previsto <b class="bom">${brl(l.reduce((t, a) => t + a.preco - a.custo, 0))}</b>`; })()}</div>` : ''}
+    ${estAba === 'ap' ? `<div class="resumo-est suave">${(() => { const l = filtraAps(base); return `${pl(l.length, 'aparelho')} · ${brl(l.reduce((t, a) => t + a.preco, 0))} à vista · lucro previsto <b class="bom">${brl(l.reduce((t, a) => t + a.preco - a.custo, 0))}</b>`; })()}</div>` : ''}
     <div class="ap-g" id="apL"></div>`;
   const lista = () => {
     const l = filtraAps(base);

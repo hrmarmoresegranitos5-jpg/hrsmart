@@ -193,6 +193,7 @@ function vInicio() {
   const mx = Math.max(1, ...porMes.map(x => Math.max(x.v, x.p)));
   const atencao = abertas.filter(c => ['atrasada', 'hoje', 'vence'].includes(status(c).k)).sort((a, b) => a.venc.localeCompare(b.venc));
   const devedores = [...new Set(atras.map(c => c.cliente))].length;
+  const sem7 = addDays(hoje(), 7), logo = abertas.filter(c => status(c).k !== 'atrasada' && c.venc <= sem7), logoV = logo.reduce((t, c) => t + aReceberDe(c), 0);
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
   ${blocoInst()}
@@ -201,6 +202,7 @@ function vInicio() {
     <div class="kpi"><small>Recebido em ${MES[+atual.slice(5) - 1]}</small><b class="ok">${brl(receb)}</b><span>${doMes.filter(c => status(c).k === 'paga').length} de ${doMes.length} mensalidades</span></div>
     <div class="kpi"><small>A receber</small><b>${brl(aReceber)}</b><span>${abertas.length} cobrança${abertas.length === 1 ? '' : 's'} em aberto</span></div>
     <div class="kpi ${devendo ? 'alerta' : ''}"><small>Devendo (atrasado)</small><b class="${devendo ? 'neg' : 'ok'}">${brl(devendo)}</b><span>${devedores ? `${devedores} cliente${devedores > 1 ? 's' : ''} em atraso` : 'Ninguém atrasado'}</span></div>
+    <div class="kpi"><small>Vence em 7 dias</small><b>${brl(logoV)}</b><span>${logo.length ? `${logo.length} cobrança${logo.length > 1 ? 's' : ''} · mande o lembrete` : 'Nada vencendo'}</span></div>
   </div>
   <div class="cols">
     ${cardEnvios(true)}
