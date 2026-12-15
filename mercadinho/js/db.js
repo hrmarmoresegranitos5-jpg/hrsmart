@@ -32,10 +32,33 @@ function acompanhar(p) {
 
 // Cache do Firebase corrompido no aparelho ("INTERNAL ASSERTION FAILED"): apaga e recarrega (1x a cada 5 min), só com internet e sem venda esperando envio nesta sessão.
 const fbCorrompido = m => /INTERNAL ASSERTION FAILED/i.test(String(m || ''));
+// Conta as gravações guardadas no aparelho que ainda não subiram (inclusive de sessões anteriores). Na dúvida, devolve 1.
+const mutacoesGuardadas = nome => new Promise(res => {
+  try {
+    const r = indexedDB.open(nome);
+    r.onerror = r.onblocked = () => res(1);
+    r.onsuccess = () => {
+      const db = r.result;
+      try {
+        if (!db.objectStoreNames.contains('mutations')) { db.close(); return res(0); }
+        const c = db.transaction('mutations', 'readonly').objectStore('mutations').count();
+        c.onsuccess = () => { db.close(); res(c.result); };
+        c.onerror = () => { db.close(); res(1); };
+      } catch { try { db.close(); } catch { } res(1); }
+    };
+  } catch { res(1); }
+});
 async function fbConsertar() {
   if (!navigator.onLine || pend > 0) return;
   try { if (Date.now() - (+localStorage.getItem('fb_fix') || 0) < 300000) return; localStorage.setItem('fb_fix', Date.now()); } catch { return; }
-  try { const dbs = (await indexedDB.databases?.()) || []; dbs.filter(d => /^firestore\//.test(d.name || '')).forEach(d => indexedDB.deleteDatabase(d.name)); } catch { }
+  let dbs = [];
+  try { dbs = ((await indexedDB.databases?.()) || []).filter(d => /^firestore\//.test(d.name || '')); } catch { }
+  // Venda feita sem internet (em outra sessão) ainda guardada no aparelho: NÃO apaga, senão ela some.
+  for (const d of dbs) if (await mutacoesGuardadas(d.name)) {
+    dispatchEvent(new CustomEvent('mc-erro', { detail: { message: 'há vendas guardadas neste aparelho esperando envio. Deixe o app aberto com internet até elas subirem.' } }));
+    return;
+  }
+  dbs.forEach(d => indexedDB.deleteDatabase(d.name));
   setTimeout(() => location.reload(), 600);
 }
 addEventListener('error', e => { if (fbCorrompido(e.message || e.error?.message)) fbConsertar(); });
@@ -178,6 +201,44 @@ export const DB = {
       this._lwrite(o.col, c);
     }
     return Promise.resolve();
+  },
+
+  // Confere no servidor antes de gravar (transação): confere(docs) devolve o motivo para recusar, ou nada.
+  // ops pode ser uma função (docs) => ops, para montar a gravação com o que está no servidor.
+  async batchConferido(conds, confere, ops) {
+    const recusa = (motivo, docs) => Object.assign(new Error(motivo), { code: 'conferencia', motivo, docs });
+    if (this.modo !== 'firebase') {
+      const docs = await Promise.all(conds.map(c => this.get(c.col, c.id)));
+      const motivo = confere(docs); if (motivo) throw recusa(motivo, docs);
+      const lista = typeof ops === 'function' ? ops(docs) : ops; if (lista.length) await this.batch(lista); return {};
+    }
+    const semRede = async () => { // sem internet: confere com a cópia do aparelho e grava pela fila, como antes
+      let docs = conds.map(() => null);
+      try { docs = await Promise.all(conds.map(c => this.get(c.col, c.id))); } catch { }
+      const motivo = confere(docs); if (motivo) throw recusa(motivo, docs);
+      const lista = typeof ops === 'function' ? ops(docs) : ops; if (lista.length) this.batch(lista);
+      return { semConferencia: true };
+    };
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return semRede();
+    try {
+      await ff.runTransaction(fs, async t => {
+        const lidos = await Promise.all(conds.map(c => t.get(ff.doc(fs, this._path(c.col), c.id))));
+        const docs = lidos.map(d => d.exists() ? { ...d.data(), id: d.id } : null);
+        const motivo = confere(docs); if (motivo) throw recusa(motivo, docs);
+        for (const o of (typeof ops === 'function' ? ops(docs) : ops)) {
+          const ref = ff.doc(fs, this._path(o.col), o.id);
+          if (o.op === 'del') { t.delete(ref); continue; }
+          const d = limpa(o.data);
+          for (const k in o.inc || {}) d[k] = ff.increment(o.inc[k]);
+          t.set(ref, d, { merge: !!o.merge || !!o.inc });
+        }
+      });
+      return {};
+    } catch (e) {
+      if (e.code === 'conferencia') throw e;
+      if (e.code === 'unavailable' || e.code === 'deadline-exceeded') return semRede();
+      throw e;
+    }
   },
 
   // ---------- Mercadinho (documento da empresa) ----------

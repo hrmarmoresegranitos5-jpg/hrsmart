@@ -1,7 +1,7 @@
 // HR Smart · Mercadinho — caixa (PDV) com leitor de código de barras, produtos e estoque, fiado, caixa e relatórios.
 // Mesmo Firebase e mesmo padrão da barbearia: login Google, /acessos/{email}, convite do painel, licença (/licencas/{bid}).
 // Dados de cada mercadinho em /mercadinhos/{bid}/...
-import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=4';
+import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=5';
 import { qrSvg } from './qr.js?v=2';
 const DEMO = DB.modo === 'demo';
 // Demonstração com o nome do mercadinho do cliente: index.html?demo&loja=Mercadinho%20Doce%20Lar (fica guardado neste aparelho)
@@ -223,16 +223,24 @@ const API = {
     }
     return DB.batch(ops);
   },
+  // Confere a venda no servidor na hora de cancelar: em 2 aparelhos ao mesmo tempo, só um devolve o estoque e o fiado.
   async cancelarVenda({ id, operador }) {
-    const v = await DB.get('vendas', id); if (!v || v.status === 'cancelada') return;
-    const ops = [{ op: 'set', col: 'vendas', id, merge: true, data: { status: 'cancelada', cancelada_por: operador, cancelada_em: agoraISO() } }];
-    for (const [pid, q] of Object.entries(somaPorProduto(v.itens, 1))) ops.push({ op: 'set', col: 'produtos', id: pid, data: { atualizado_em: agoraISO() }, inc: { estoque: q } });
-    for (const pg of v.pagamentos) if (pg.forma === 'fiado' && v.cliente_id) {
-      const mid = uid();
-      ops.push({ op: 'set', col: 'fiado_movs', id: mid, data: { id: mid, loja_id: S.loja.id, cliente_id: v.cliente_id, tipo: 'estorno', valor: pg.valor, venda_id: id, operador_nome: operador, obs: 'Venda cancelada', criado_em: agoraISO() } });
-      ops.push({ op: 'set', col: 'clientes', id: v.cliente_id, data: {}, inc: { saldo: -pg.valor } });
+    try {
+      return await DB.batchConferido([{ col: 'vendas', id }], ([v]) => (!v ? 'sumiu' : v.status === 'cancelada' ? 'ja-cancelada' : null), ([v]) => {
+        const ops = [{ op: 'set', col: 'vendas', id, merge: true, data: { status: 'cancelada', cancelada_por: operador, cancelada_em: agoraISO() } }];
+        for (const [pid, q] of Object.entries(somaPorProduto(v.itens, 1))) ops.push({ op: 'set', col: 'produtos', id: pid, data: { atualizado_em: agoraISO() }, inc: { estoque: q } });
+        for (const pg of v.pagamentos || []) if (pg.forma === 'fiado' && v.cliente_id) {
+          const mid = uid();
+          ops.push({ op: 'set', col: 'fiado_movs', id: mid, data: { id: mid, loja_id: S.loja.id, cliente_id: v.cliente_id, tipo: 'estorno', valor: pg.valor, venda_id: id, operador_nome: operador, obs: 'Venda cancelada', criado_em: agoraISO() } });
+          ops.push({ op: 'set', col: 'clientes', id: v.cliente_id, data: {}, inc: { saldo: -pg.valor } });
+        }
+        return ops;
+      });
+    } catch (e) {
+      if (e.code !== 'conferencia') throw e;
+      if (e.motivo === 'ja-cancelada') { const v = e.docs[0]; toast(`Essa venda já tinha sido cancelada${v.cancelada_por ? ' por ' + v.cancelada_por : ''}. Nada foi devolvido de novo.`, 'aviso', 5000); }
+      return { jaCancelada: true };
     }
-    return DB.batch(ops);
   },
   pagarFiado: m => DB.batch([
     { op: 'set', col: 'fiado_movs', id: m.id, data: { ...m, tipo: 'pagamento' } },
@@ -1854,10 +1862,16 @@ async function editarProduto(p, pre = {}) {
     validade: r.validade || null, codigo_balanca: r.codigo_balanca || null, foto: r.foto || '', ativo: true, preco_pendente: false, a_completar: false,
   };
   const est = r3(num(r.estoque));
-  if (novo || est !== r3(+p.estoque || 0)) row.estoque = est; // só manda o estoque se mudou (não apaga vendas de outros caixas)
+  // Estoque mudado na edição vai como diferença (+/-), não como número fechado: não apaga vendas feitas em outros caixas enquanto a tela estava aberta.
+  const difEst = novo ? 0 : r3(est - r3(+p.estoque || 0));
+  if (novo) row.estoque = est;
   if (!row.id) delete row.id;
   try {
     const salvo = await API.salvar('produtos', row);
+    if (difEst) {
+      await DB.batch([{ op: 'set', col: 'produtos', id: salvo.id, data: {}, inc: { estoque: difEst } }]);
+      salvo.estoque = r3((+(S.produtos.find(x => x.id === salvo.id)?.estoque) || 0) + difEst);
+    }
     if (row.codigo && (novo || row.nome !== p.nome || row.foto !== p.foto)) guardarNoCatalogo(salvo);
     const i = S.produtos.findIndex(x => x.id === salvo.id); if (i >= 0) S.produtos[i] = salvo; else S.produtos.push(salvo);
     indexar(); guardarCache(); toast(novo ? 'Produto cadastrado' : 'Produto salvo'); return salvo;
@@ -2520,8 +2534,8 @@ function verVenda(v) {
   $('[data-can]', m.el)?.addEventListener('click', async () => {
     if (!await autorizarDono('Cancelar uma venda já concluída')) return;
     if (!await confirmar(`Cancelar esta venda de ${brl(v.total)}? Os produtos voltam para o estoque${v.cliente_nome ? ' e o fiado é estornado' : ''}.`, 'Cancelar venda', true)) return;
-    try { await comFila('cancelarVenda', { id: v.id, operador: S.op.nome }); } catch (e) { return toast('Erro: ' + (e.message || e), 'erro'); }
-    v.status = 'cancelada'; guardarCache(); m.fechar(); toast('Venda cancelada'); PG[S.pagina]();
+    let res; try { res = await comFila('cancelarVenda', { id: v.id, operador: S.op.nome }); } catch (e) { return toast('Erro: ' + (e.message || e), 'erro'); }
+    v.status = 'cancelada'; guardarCache(); m.fechar(); if (!res?.jaCancelada) toast('Venda cancelada'); PG[S.pagina]();
   });
 }
 async function movimentoCaixa(tipo) {
