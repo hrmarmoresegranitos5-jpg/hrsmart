@@ -2315,7 +2315,7 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === 'Tab') && bufLeitor.length >= 6) {
     e.preventDefault(); const cod = bufLeitor; bufLeitor = '';
     const p = S.porCodigo.get(cod) || S.porCodigo.get(cod.replace(/^0+/, ''));
-    if (!S.caixa) { toast(p ? `${p.nome} · ${brl(p.preco_venda)} · tem ${fmtEst(p.estoque, p.unidade)}` : 'Código não cadastrado: ' + cod, p ? 'ok' : 'aviso', 4000); return; }
+    if (!S.caixa) { if (p) { toast(`${p.nome} · ${brl(p.preco_venda)} · tem ${fmtEst(p.estoque, p.unidade)}`, 'ok', 4000); bip(true); return; } if (ehDono()) { bip(false); editarProduto(null, { codigo: cod }); } else toast('Código não cadastrado: ' + cod + '. Peça ao dono para cadastrar.', 'aviso', 5000); return; }
     ir('vender'); setTimeout(() => processarCodigo(cod), 50);
   }
 }, true);

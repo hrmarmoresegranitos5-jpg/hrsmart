@@ -23,3 +23,4 @@
 - 2026-12-14: Barbearia: no computador do balcão o Caixa mostra só o dia (Mês/6 meses/Ano/Pagamentos só no celular do dono, mesmo com o administrador entrado). Barbeiro ganhou 'Seus ganhos' (Dia/Mês/Ano) só com a parte dele. v126.
 - 2026-12-14: Barbearia: computador abre travado como balcão também no navegador (antes só no programa do Windows) quando a barbearia já tem senha do balcão; aviso 'Travar como balcão' em qualquer computador. v127.
 - 2026-12-14: Barbearia: botão 'Sair do administrador' na barra lateral do computador (dono, fora do modo balcão): cria a senha se não tiver e trava na tela do atendente. v128.
+- 2026-12-14: mercadinho v27: bipar um código não cadastrado fora do caixa abre o cadastro já com o código (e busca o nome); antes só mostrava aviso.
