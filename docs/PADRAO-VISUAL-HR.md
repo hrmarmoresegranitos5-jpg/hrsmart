@@ -9,7 +9,7 @@ manda print no celular (390 px) e no notebook (1366×768) e diz na resposta o qu
 - [ ] No escuro: fundo quase preto (nunca #000 puro), cartões um tom acima, texto claro (não branco puro), bordas discretas, e **nenhuma caixa branca sobrando** (busca, avisos, botões de opção, sacola, formulários).
 - [ ] Botão principal troca de cor para continuar em destaque (ex.: Belo — preto no claro, dourado no escuro). Verdes e laranjas ficam mais claros para dar leitura.
 - [ ] Fotos de produto podem continuar em fundo claro (como vitrine), o resto da tela não.
-- [ ] Conferir as duas versões com print (Playwright `color_scheme='dark'` e `'light'`).
+- [ ] Conferir as duas versões com print (Playwright `color_scheme='dark'` e `'light'`) **e rodar a varredura `kit/contraste.js`** no início, numa página de produto/registro e na sacola/formulário: tem que voltar vazia (nenhum texto com contraste abaixo de 3:1). Preço, título de seção, selo de desconto e links pequenos são os que mais somem.
 - Feito: loja da Belo (`loja/escuro.css`). A conferir: painel da Belo, Líder, Conect Cell; sistemas HR Smart que hoje só têm escuro (painel, mercadinho, celulares, barbearia) precisam ganhar a versão clara.
 
 ## 1. Cara própria (nada de "tela de IA")
