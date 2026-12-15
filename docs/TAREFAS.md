@@ -35,8 +35,8 @@ Depois: criar o importador de clientes + carnê no painel (branch `belo-painel-f
 
 ## Padrão HR Smart (segurança + LGPD) — ver docs/PADRAO-HR-SMART.md
 Ordem sugerida:
-1. ✅ Belo Cavalheiro (15/12): `firestore.rules` no repo + 10 testes no emulador (workflow regras.yml); privacidade/termos/trocas (loja/privacidade.html); consentimento com data/hora; aviso de armazenamento; rodapé legal; painel "Dados do cliente (LGPD)" com anonimização. **Falta:** Giliarde colar as regras no Console; preencher `legal.razaoSocial/documento` no config.js; storage.rules se usar Firebase Storage.
-2. ✅ Mercadinho v32 (15/12): PIN PBKDF2 210 mil voltas + sal, bloqueio 5 min após 5 erros (por aparelho), formato antigo aceito e trocado; consentimento no fiado; exclusão = anonimização + registro; cópia de tudo (JSON) e clientes do fiado (CSV). **Falta:** política de privacidade do mercadinho; bloqueio do PIN também na nuvem.
+1. ✅ Belo Cavalheiro (15/12): `firestore.rules` no repo + 10 testes no emulador (workflow regras.yml); privacidade/termos/trocas (loja/privacidade.html); consentimento com data/hora; aviso de armazenamento; rodapé legal; painel "Dados do cliente (LGPD)" com anonimização. Regras publicadas no Console em 15/12 (loja conferida sem erros). **Falta:** preencher `legal.razaoSocial/documento` no config.js; storage.rules se usar Firebase Storage.
+2. ✅ Mercadinho v32 (15/12): PIN PBKDF2 210 mil voltas + sal, bloqueio 5 min após 5 erros (por aparelho), formato antigo aceito e trocado; consentimento no fiado; exclusão = anonimização + registro; cópia de tudo (JSON) e clientes do fiado (CSV). Política de privacidade e termos (mercadinho/privacidade.html, v33). **Falta:** bloqueio do PIN também na nuvem.
 3. Barbearia: revisar firestore.rules; consentimento no agendamento/WhatsApp; política de privacidade (Bia/WhatsApp guarda conversas).
 4. Painel HR Smart e demais (Ceará Planejados, Líder Encantadora, Conect Cell): mesma lista.
 5. Criar docs/legal/ com modelos (privacidade, termos, troca/devolução, contrato lojista-operador).

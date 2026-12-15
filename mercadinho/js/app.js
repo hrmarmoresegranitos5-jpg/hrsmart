@@ -543,7 +543,8 @@ function telaLogin() {
     <p class="suave">Bipe os produtos, receba no dinheiro, Pix, cartão ou fiado e feche o caixa. No computador e no celular, tudo junto, mesmo quando a internet cai.</p>
     <button class="bt grande bloco btn-google" id="btGoogle">${GOOGLE}${DEMO ? 'Entrar e testar o sistema' : 'Entrar com Google'}</button>
     ${DEMO ? `<p class="dica" style="margin-top:12px">${DEMO_LOJA ? `Demonstração montada para o ${esc(DEMO_LOJA)}, com produtos de exemplo. Pode mexer à vontade: venda, fiado, balança e caixa.` : 'Versão de teste com um mercadinho de exemplo. Pode mexer à vontade: os dados ficam só neste aparelho.'}</p>`
-      : `${blocoCodigo()}<a class="bt bloco" href="index.html?demo" style="margin-top:10px">Ver a demonstração</a>`}`);
+      : `${blocoCodigo()}<a class="bt bloco" href="index.html?demo" style="margin-top:10px">Ver a demonstração</a>`}
+    <p class="suave" style="margin:14px 0 0;font-size:14px;text-align:center"><a href="privacidade.html" style="color:inherit">Privacidade e termos de uso</a></p>`);
   ligarComuns();
 }
 function telaErro(msg) { telaCheia(`<h2>Ops</h2><p class="suave">${esc(msg)}</p><button class="bt pri bloco" onclick="location.reload()">Tentar de novo</button>`); }
@@ -2278,7 +2279,7 @@ PG.ajustes = () => {
 
     <div class="card"><h3>Cópia de segurança e dados dos clientes</h3>
       <p class="suave" style="margin-top:0">Baixe tudo o que o sistema guarda da loja (produtos, clientes, vendas, fiado, caixa) para guardar no computador ou no pen drive. Faça uma vez por mês. A caderneta do fiado também sai em planilha.</p>
-      <div class="barra-ferr" style="margin:0"><button class="bt" id="aBackup">${ic('baixar')} Baixar cópia de tudo</button><button class="bt" id="aExpCli">Clientes do fiado (planilha)</button></div></div>
+      <div class="barra-ferr" style="margin:0"><button class="bt" id="aBackup">${ic('baixar')} Baixar cópia de tudo</button><button class="bt" id="aExpCli">Clientes do fiado (planilha)</button><a class="bt" href="privacidade.html?loja=${encodeURIComponent(S.loja.nome || '')}" target="_blank" rel="noopener">Privacidade e termos</a></div></div>
 
     <div class="card"><h3>Sistema</h3><p class="suave" style="margin-top:0">HR Smart Mercado · versão ${VERSAO} · ${DEMO ? 'modo demonstração (dados só neste aparelho)' : 'conectado à nuvem HR Smart (Firebase)'} · plano: ${esc(S.loja.plano || '—')}${S.loja.vence_em ? ` até ${new Date(S.loja.vence_em + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</p>
       <div class="barra-ferr" style="margin:0">${DEMO ? '<button class="bt perigo" id="aReset">Apagar e recriar a demonstração</button>' : `<button class="bt perigo" id="aSair">${ic('sair')} Sair da conta da loja</button>`}</div></div>

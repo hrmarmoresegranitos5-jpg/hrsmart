@@ -29,3 +29,4 @@
 - 2026-12-14: mercadinho v30: venda em espera (F3): guarda a venda com nome/lembrete, libera o caixa, retoma depois (troca com a venda aberta), descartar pede fiscal; aviso ao fechar caixa com vendas em espera; selo '⏸ N em espera' no PDV.
 - 15/12 Mercadinho v31: ajuda compacta no caixa (cabe em 1366×768).
 - 15/12 Mercadinho v32: Padrão HR Smart (PIN PBKDF2 + bloqueio, consentimento no fiado, exclusão com anonimização, cópia de tudo).
+- 15/12 Mercadinho v33: página de privacidade e termos (link na entrada e em Ajustes).
