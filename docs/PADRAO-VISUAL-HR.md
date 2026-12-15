@@ -4,6 +4,14 @@ Complementa o `PADRAO-HR-SMART.md` (segurança + LGPD). Vale para tudo que a HR 
 sistemas de caixa, barbearia, cartões NFC, páginas de venda. **Qualquer IA que mudar uma tela confere esta lista,
 manda print no celular (390 px) e no notebook (1366×768) e diz na resposta o que conferiu.**
 
+## 0. Tema claro e escuro seguindo o celular (obrigatório)
+- [ ] Todo site e sistema acompanha o tema do aparelho: celular no escuro → tela escura; no claro → tela clara (`@media (prefers-color-scheme: dark)` + `color-scheme: light dark`).
+- [ ] No escuro: fundo quase preto (nunca #000 puro), cartões um tom acima, texto claro (não branco puro), bordas discretas, e **nenhuma caixa branca sobrando** (busca, avisos, botões de opção, sacola, formulários).
+- [ ] Botão principal troca de cor para continuar em destaque (ex.: Belo — preto no claro, dourado no escuro). Verdes e laranjas ficam mais claros para dar leitura.
+- [ ] Fotos de produto podem continuar em fundo claro (como vitrine), o resto da tela não.
+- [ ] Conferir as duas versões com print (Playwright `color_scheme='dark'` e `'light'`).
+- Feito: loja da Belo (`loja/escuro.css`). A conferir: painel da Belo, Líder, Conect Cell; sistemas HR Smart que hoje só têm escuro (painel, mercadinho, celulares, barbearia) precisam ganhar a versão clara.
+
 ## 1. Cara própria (nada de "tela de IA")
 - [ ] Marca do cliente em tudo: logo, cores, nome e o jeito de falar da loja. Sem logo, usa a marca HR Smart, nunca um ícone genérico.
 - [ ] Tela de entrada (login) com a marca e uma frase do que o sistema faz. Nada de "Bem-vindo de volta 👋" com campos soltos.
