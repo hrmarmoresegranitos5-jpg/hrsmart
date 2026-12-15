@@ -28,3 +28,4 @@
 - 2026-12-14: mercadinho v29: Modo PDV (frente de caixa): tela só de bipar, total gigante, barra de teclas F2–F12; F12 = Fiscal (senha do dono) com cadastrar, mudar preço, cancelar item/venda, abrir painel, desligar PDV; código não cadastrado no PDV: 'Chamar fiscal e cadastrar'. Senha da demo: 1234.
 - 2026-12-14: mercadinho v30: venda em espera (F3): guarda a venda com nome/lembrete, libera o caixa, retoma depois (troca com a venda aberta), descartar pede fiscal; aviso ao fechar caixa com vendas em espera; selo '⏸ N em espera' no PDV.
 - 15/12 Mercadinho v31: ajuda compacta no caixa (cabe em 1366×768).
+- 15/12 Mercadinho v32: Padrão HR Smart (PIN PBKDF2 + bloqueio, consentimento no fiado, exclusão com anonimização, cópia de tudo).

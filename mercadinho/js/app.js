@@ -60,7 +60,39 @@ async function sha(t) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
-const hashPin = pin => sha(S.loja.id + ':' + pin);
+/* Senha do dono (Padrão HR Smart): PBKDF2-SHA256 com sal aleatório e 210 mil voltas, formato "pbkdf2$voltas$sal$hash".
+   O formato antigo (sha256 de "loja:pin") ainda é aceito e é trocado pelo novo na primeira vez que o dono acerta.
+   5 erros seguidos bloqueiam a senha neste aparelho por 5 minutos. */
+const PIN_VOLTAS = 210000;
+const b64 = u => btoa(String.fromCharCode(...u)), deB64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function pbkdf2(pin, sal, voltas) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(pin)), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: voltas }, k, 256));
+}
+async function criarHashPin(pin) {
+  const sal = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$${PIN_VOLTAS}$${b64(sal)}$${b64(await pbkdf2(pin, sal, PIN_VOLTAS))}`;
+}
+const iguais = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0; };
+const chaveErros = () => `mc_pin_erros_${S.loja?.id || ''}`;
+const errosPin = () => { try { return JSON.parse(LS.getItem(chaveErros()) || '{}') || {}; } catch { return {}; } };
+function pinBloqueado() { const e = errosPin(); return e.ate && Date.now() < e.ate ? Math.ceil((e.ate - Date.now()) / 60e3) : 0; }
+// true = senha certa. Mostra os avisos de senha errada e de bloqueio.
+async function conferePin(pin) {
+  const min = pinBloqueado();
+  if (min) { bip(false); toast(`Senha bloqueada por errar 5 vezes. Tente de novo em ${min} min.`, 'erro', 6000); return false; }
+  const h = String(S.loja.pinDono || ''); let ok = false;
+  if (h.startsWith('pbkdf2$')) { const [, v, sal, hash] = h.split('$'); ok = iguais(await pbkdf2(pin, deB64(sal), +v), deB64(hash)); }
+  else if (h) {
+    ok = (await sha(S.loja.id + ':' + pin)) === h;
+    if (ok && S.op?.papel === 'dono') { try { await API.salvarLoja({ pinDono: await criarHashPin(pin) }); } catch (e) { console.warn('pin: não troquei o formato', e); } }
+  }
+  if (ok) { LS.removeItem(chaveErros()); return true; }
+  const e = errosPin(), n = (e.n || 0) + 1;
+  if (n >= 5) { LS.setItem(chaveErros(), JSON.stringify({ n: 0, ate: Date.now() + 5 * 60e3 })); bip(false); toast('Senha errada 5 vezes. Bloqueada por 5 minutos.', 'erro', 6000); }
+  else { LS.setItem(chaveErros(), JSON.stringify({ n })); bip(false); toast(`Senha incorreta · ${5 - n} tentativa(s) antes de bloquear`, 'erro'); }
+  return false;
+}
 const NOME_FORMA = { dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Cartão débito', credito: 'Cartão crédito', fiado: 'Fiado' };
 
 /* ---------------- ícones ---------------- */
@@ -75,6 +107,7 @@ const IC = {
   barras: '<path d="M3 5v14M6.5 5v14M9 5v14M12.5 5v14M15 5v14M18.5 5v14M21 5v14"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   cadeado: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  baixar: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
   mais: '<path d="M12 5v14M5 12h14"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   ok: '<path d="M5 12.5 10 17l9-10"/>',
@@ -288,7 +321,7 @@ function abrirModal({ titulo, corpo, rodape = '', larg = false, fixo = false, ao
 function campoHTML(c) {
   const v = c.valor ?? '';
   const full = c.full ? ' full' : '';
-  if (c.tipo === 'check') return `<label class="chk${full}"><input type="checkbox" id="f_${c.id}" ${v ? 'checked' : ''}> ${c.label}</label>`;
+  if (c.tipo === 'check') return `<label class="chk${full}"><input type="checkbox" id="f_${c.id}" ${v ? 'checked' : ''}> <span>${c.label}</span></label>`;
   if (c.tipo === 'html') return `<div class="${full}">${c.html}</div>`;
   let input;
   if (c.tipo === 'select') input = `<select id="f_${c.id}" class="inp">${c.opcoes.map(([o, l]) => `<option value="${esc(o)}" ${String(o) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
@@ -349,8 +382,8 @@ async function autorizarDono(motivo) {
     ],
   });
   if (!r) return false;
-  if (await hashPin(r.pin) === S.loja.pinDono) { S.fiscalAte = Date.now() + 90e3; return true; }
-  bip(false); toast('Senha incorreta', 'erro'); return false;
+  if (await conferePin(r.pin)) { S.fiscalAte = Date.now() + 90e3; return true; }
+  return false;
 }
 
 /* ---------------- Pix da loja: QR com o valor certinho (padrão BR Code do Banco Central) ---------------- */
@@ -705,7 +738,7 @@ async function entrarAdmin() {
       { tipo: 'html', id: 'h', html: `<p class="suave" style="margin:0 0 12px">Relatórios, preços, cadastro de produtos e ajustes da loja.${DEMO ? ' <b>Senha do teste: 1234</b>' : ''}</p>` },
       { id: 'pin', label: 'Senha do administrador', tipo: 'pin', obrig: true, auto: true, grande: true }] });
     if (!r) return;
-    if (await hashPin(r.pin) !== S.loja.pinDono) { bip(false); return toast('Senha incorreta', 'erro'); }
+    if (!await conferePin(r.pin)) return;
     sessionStorage.setItem('mc_admin', '1');
   }
   usoAdm = Date.now(); montarShell(); toast('Modo administrador · volta pro caixa ao fechar ou 10 min parado');
@@ -1745,22 +1778,38 @@ async function editarCliente(c, pre = {}) {
       { id: 'telefone', label: 'WhatsApp / telefone', tipo: 'tel', valor: c.telefone || '', ph: '(74) 9 9999-9999' },
       { id: 'endereco', label: 'Endereço ou referência', valor: c.endereco || '' },
       { id: 'limite', label: 'Limite do fiado (R$) — deixe 0 para sem limite', tipo: 'dinheiro', valor: c.limite ?? 0 },
+      ...(c.consentimento_em ? [{ tipo: 'html', id: 'hc', html: `<p class="suave" style="margin:4px 0 0;font-size:14px">Autorizou guardar os dados em ${dataHora(c.consentimento_em)}.</p>` }]
+        : [{ id: 'consent', tipo: 'check', valor: false, label: '<b>O cliente autorizou</b> a loja guardar nome, telefone e endereço para a caderneta do fiado e para avisos de cobrança. Ele pode pedir para ver, corrigir ou apagar quando quiser.' }]),
     ],
+    validar: v => !c.consentimento_em && novo && !v.consent ? 'Pergunte ao cliente e marque que ele autorizou guardar os dados' : null,
     extraRodape: !novo && ehDono() && !(+c.saldo > 0) ? '<button class="bt perigo" type="button" id="btExcl">Excluir</button>' : '',
     montar: (el, m) => $('#btExcl', el)?.addEventListener('click', async () => {
-      if (!await confirmar(`Excluir ${esc(c.nome)} da caderneta?`, 'Excluir', true)) return;
-      await API.excluir('clientes', c.id); S.clientes = S.clientes.filter(x => x.id !== c.id); guardarCache(); m.fechar(); toast('Cliente excluído');
+      if (!await confirmar(`Excluir ${esc(c.nome)}? Nome, telefone e endereço são apagados de vez. As vendas continuam nos relatórios como “Cliente removido”.`, 'Excluir de vez', true)) return;
+      try { const n = await anonimizarCliente(c); m.fechar(); toast(`Cliente excluído · ${n} venda(s) ficaram como “Cliente removido”`); }
+      catch (e) { toast('Não consegui excluir: ' + (e.message || e), 'erro'); }
     }),
   });
   if (!r) return null;
   if (!novo && num(r.limite) !== +c.limite && !await autorizarDono('Alterar o limite do fiado')) return null;
   const row = { id: c.id, nome: r.nome, telefone: r.telefone || null, endereco: r.endereco || null, limite: r2(num(r.limite)), ativo: true };
+  if (r.consent && !c.consentimento_em) Object.assign(row, { consentimento_em: agoraISO(), consentimento_por: S.op?.nome || '' });
   if (!row.id) delete row.id;
   try {
     const s = await API.salvar('clientes', row);
     const i = S.clientes.findIndex(x => x.id === s.id); if (i >= 0) S.clientes[i] = s; else S.clientes.push(s);
     guardarCache(); toast(novo ? 'Cliente cadastrado' : 'Cliente salvo'); return s;
   } catch (e) { toast('Erro: ' + (e.message || e), 'erro'); return null; }
+}
+// LGPD: apaga os dados pessoais e mantém as vendas e o fiado (sem o nome), para os relatórios não mudarem
+async function anonimizarCliente(c) {
+  const REM = 'Cliente removido', em = agoraISO();
+  const vendas = await DB.query('vendas', { campo: 'cliente_id', eq: c.id });
+  const ops = vendas.filter(v => v.cliente_nome).map(v => ({ op: 'set', col: 'vendas', id: v.id, merge: true, data: { cliente_nome: REM } }));
+  ops.push({ op: 'set', col: 'clientes', id: c.id, merge: false, data: { id: c.id, loja_id: S.loja.id, nome: REM, telefone: null, endereco: null, limite: 0, saldo: 0, ativo: false, removido: true, removido_em: em, atualizado_em: em } });
+  ops.push({ op: 'set', col: 'registros', id: uid(), data: { acao: 'cliente_excluido_lgpd', cliente_id: c.id, vendas_anonimizadas: ops.length - 1, por: S.op?.nome || '', em } });
+  for (let i = 0; i < ops.length; i += 400) await DB.batch(ops.slice(i, i + 400));
+  S.clientes = S.clientes.filter(x => x.id !== c.id); guardarCache();
+  return ops.length - 2;
 }
 async function fichaCliente(c) {
   const m = abrirModal({
@@ -2152,6 +2201,17 @@ PG.relatorios = async () => {
       <div class="card"><h3>Vencendo em até ${cfg().validadeDias} dias</h3>${vencem.length ? vencem.map(p => { const dv = diasAte(p.validade); return `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${esc(p.nome)}</span><span class="tag ${dv < 0 ? 'verm' : 'amb'}">${dv < 0 ? 'vencido' : dv === 0 ? 'vence hoje' : `em ${dv} dia${dv > 1 ? 's' : ''}`}</span></div>`; }).join('') : '<p class="suave">Nada vencendo.</p>'}</div>
     </div></div>`;
 };
+async function baixarBackup() {
+  if (!ehDono()) return toast('Só o dono baixa a cópia de tudo', 'aviso');
+  toast('Juntando os dados…');
+  const cols = ['produtos', 'clientes', 'vendas', 'fiado_movs', 'caixas', 'caixa_movs', 'estoque_movs', 'despesas'], dados = {};
+  for (const c of cols) { try { dados[c] = await DB.query(c); } catch (e) { dados[c] = { erro: String(e.code || e.message || e) }; } }
+  const { pinDono, ...loja } = S.loja;   // a senha (mesmo embaralhada) não sai do sistema
+  const json = JSON.stringify({ sistema: 'HR Smart Mercado', versao: VERSAO, gerado_em: agoraISO(), por: S.op?.nome || '', loja, ...dados }, null, 1);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = `copia_${semAcento(S.loja.nome || 'loja').replace(/[^a-z0-9]+/g, '_')}_${hojeStr()}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast(`Cópia baixada: ${cols.reduce((n, c) => n + (Array.isArray(dados[c]) ? dados[c].length : 0), 0)} registros`);
+}
 function baixarCSV(nome, linhas) {
   const csv = '﻿' + linhas.map(l => l.map(c => { const s = String(c ?? ''); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = nome; a.click();
@@ -2216,6 +2276,10 @@ PG.ajustes = () => {
       <p class="suave" style="margin-top:0">Importe de uma planilha (CSV separado por ponto e vírgula) com as colunas: <b>codigo; nome; preco_venda; preco_custo; estoque; unidade; categoria</b>. Produtos com o mesmo código são atualizados.</p>
       <div class="barra-ferr" style="margin:0"><label class="bt">Importar planilha<input type="file" id="aImp" accept=".csv,text/csv" hidden></label><button class="bt" id="aExp">Exportar produtos</button><button class="bt" id="aModelo">Baixar modelo</button></div></div>
 
+    <div class="card"><h3>Cópia de segurança e dados dos clientes</h3>
+      <p class="suave" style="margin-top:0">Baixe tudo o que o sistema guarda da loja (produtos, clientes, vendas, fiado, caixa) para guardar no computador ou no pen drive. Faça uma vez por mês. A caderneta do fiado também sai em planilha.</p>
+      <div class="barra-ferr" style="margin:0"><button class="bt" id="aBackup">${ic('baixar')} Baixar cópia de tudo</button><button class="bt" id="aExpCli">Clientes do fiado (planilha)</button></div></div>
+
     <div class="card"><h3>Sistema</h3><p class="suave" style="margin-top:0">HR Smart Mercado · versão ${VERSAO} · ${DEMO ? 'modo demonstração (dados só neste aparelho)' : 'conectado à nuvem HR Smart (Firebase)'} · plano: ${esc(S.loja.plano || '—')}${S.loja.vence_em ? ` até ${new Date(S.loja.vence_em + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</p>
       <div class="barra-ferr" style="margin:0">${DEMO ? '<button class="bt perigo" id="aReset">Apagar e recriar a demonstração</button>' : `<button class="bt perigo" id="aSair">${ic('sair')} Sair da conta da loja</button>`}</div></div>
   </div>`;
@@ -2271,6 +2335,8 @@ PG.ajustes = () => {
   $('#aNovoAc').onclick = () => gerarAcesso();
   $('#aPin').onclick = trocarSenhaDono;
   $('#aImp').onchange = e => importarProdutos(e.target.files[0]);
+  $('#aBackup').onclick = baixarBackup;
+  $('#aExpCli').onclick = () => baixarCSV('clientes_fiado.csv', [['nome', 'telefone', 'endereco', 'limite', 'saldo', 'autorizou_dados_em', 'cadastrado_em'], ...S.clientes.map(c => [c.nome, c.telefone || '', c.endereco || '', fmtN(+c.limite || 0), fmtN(+c.saldo || 0), c.consentimento_em || '', c.criado_em || ''])]);
   $('#aExp').onclick = () => baixarCSV('produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria', 'estoque_min', 'validade', 'codigo_balanca'],
     ...S.produtos.map(p => [p.codigo || '', p.nome, fmtN(p.preco_venda), fmtN(p.preco_custo), fmtN(p.estoque, 3), p.unidade, p.categoria || '', fmtN(p.estoque_min, 3), p.validade || '', p.codigo_balanca || ''])]);
   $('#aModelo').onclick = () => baixarCSV('modelo_produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria'], ['7891234567895', 'Arroz tipo 1 5kg', '27,90', '22,50', '20', 'un', 'Mercearia'], ['', 'Pão francês', '16,90', '9,00', '0', 'kg', 'Padaria']]);
@@ -2327,7 +2393,7 @@ async function trocarSenhaDono() {
     { id: 'pin2', label: 'Repita a senha', tipo: 'pin', obrig: true, max: 6 }],
     validar: v => !/^\d{4,6}$/.test(v.pin) ? 'Use de 4 a 6 números' : v.pin !== v.pin2 ? 'As senhas não são iguais' : null });
   if (!r) return false;
-  try { const h = await hashPin(r.pin); await API.salvarLoja({ pinDono: h }); S.loja.pinDono = h; toast('Senha do dono salva'); if (S.pagina === 'ajustes') PG.ajustes(); return true; } catch (e) { toast('Erro: ' + (e.message || e), 'erro'); return false; }
+  try { const h = await criarHashPin(r.pin); await API.salvarLoja({ pinDono: h }); S.loja.pinDono = h; toast('Senha do dono salva'); if (S.pagina === 'ajustes') PG.ajustes(); return true; } catch (e) { toast('Erro: ' + (e.message || e), 'erro'); return false; }
 }
 
 async function importarProdutos(arq) {
@@ -2539,7 +2605,7 @@ async function semearDemo() {
     ['Compra de mercadoria', 'Atacadão — mercearia', 2140, 27], ['Compra de mercadoria', 'Distribuidora de bebidas', 1380, 20], ['Compra de mercadoria', 'Frios e laticínios', 690, 13], ['Compra de mercadoria', 'Atacadão — mercearia', 1960, 6],
     ['Salários', 'Ana Paula (quinzena)', 750, 10], ['Maquininha e banco', 'Taxas da maquininha', 164.8, 2], ['Embalagens e limpeza', 'Sacolas e produtos de limpeza', 58, 8], ['Gás e combustível', 'Gasolina da moto (entregas)', 120, 4], ['Manutenção', 'Conserto do freezer', 180, 16]];
   grava('despesas', desp.map(([categoria, descricao, valor, n]) => ({ id: uid(), categoria, descricao, valor, data: dm(n), forma: 'Pix', criado_em: agoraISO() })));
-  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA || DEMO_TIPO ? { logo: LOGO_DEMO() } : { logo: '' }), nome: DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria Modelo' : 'Mercadinho HR'), telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', pix: '74999990000', pix_nome: DEMO_LOJA || 'Mercadinho Bom Preço', endereco: 'Rua Principal, 100 — Centro', cnpj: '', config: { ...(DEMO_LOJA || DEMO_TIPO ? { cor: COR_DEMO } : {}), ...(DEMO_TIPO === 'padaria' ? { segmento: 'padaria' } : {}) }, pinDono: await sha(lojaId + ':1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
+  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA || DEMO_TIPO ? { logo: LOGO_DEMO() } : { logo: '' }), nome: DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria Modelo' : 'Mercadinho HR'), telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', pix: '74999990000', pix_nome: DEMO_LOJA || 'Mercadinho Bom Preço', endereco: 'Rua Principal, 100 — Centro', cnpj: '', config: { ...(DEMO_LOJA || DEMO_TIPO ? { cor: COR_DEMO } : {}), ...(DEMO_TIPO === 'padaria' ? { segmento: 'padaria' } : {}) }, pinDono: await criarHashPin('1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
   await DB.set('/acessos', DB.user.email, { bid: lojaId, papel: 'dono', nome: DB.user.nome, sistema: 'mercadinho' }, false);
   await DB.set('/acessos', 'ana.caixa@gmail.com', { bid: lojaId, papel: 'atendente', nome: 'Ana Paula', sistema: 'mercadinho' }, false);
 }

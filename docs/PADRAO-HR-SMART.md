@@ -17,6 +17,7 @@ com tudo marcado.
 - [ ] **Sem dados pessoais no repositório público** (hrsmart): nada de Gmail, CPF, endereço, telefone de cliente.
 - [ ] **Backup**: exportação dos dados da loja (CSV/JSON) disponível para o dono.
 - [ ] **HTTPS** sempre (Pages já dá); domínio próprio quando o cliente tiver.
+- [ ] **IDs sem sequência**: pedido, cliente e venda com ID aleatório; nunca dá para ver o pedido de outra pessoa trocando o número no link (`/pedido/124` → `/pedido/125`).
 
 ## 2. LGPD (Lei 13.709/2018)
 - [ ] **Política de privacidade** própria do sistema/loja: que dados coleta, para quê, quanto tempo guarda, quem é o responsável (a loja) e o operador (HR Smart), contato.
@@ -27,6 +28,8 @@ com tudo marcado.
 - [ ] **Direitos do titular**: botão/link "Meus dados" — ver, corrigir e pedir exclusão (pode ser via WhatsApp da loja), e o dono consegue apagar/anonimizar o cliente no painel.
 - [ ] **Exclusão/anonimização** que não quebra relatórios (vendas ficam, nome vira "Cliente removido").
 - [ ] **Contrato com o lojista** dizendo que a loja é a controladora e a HR Smart a operadora dos dados.
+- [ ] **Sem avaliações falsas** (só de clientes reais; com foto, só depois de o dono aprovar) e **sem promessas falsas** ("o mais barato da cidade", prazo que não cumpre).
+- [ ] **Imagens com direito de uso**: fotos próprias da loja, do fornecedor com autorização ou de banco gratuito com licença; nunca imagem tirada do Google/Instagram de outra loja.
 - [ ] **Loja online**: política de troca, devolução e prazo de arrependimento (7 dias, CDC art. 49) visível; identificação da empresa (nome, CNPJ/CPF do lojista, endereço, contato) no rodapé.
 
 ## 3. Acessibilidade e qualidade
@@ -35,6 +38,8 @@ com tudo marcado.
 - [ ] Imagens com `alt`; não depender só de cor para informar.
 - [ ] Funciona no celular (390 px) e no notebook (1366×768) sem cortar botões.
 - [ ] Erros aparecem como aviso na tela (nunca botão "que não faz nada").
+- [ ] **Estado vazio** com o próximo passo ("Nenhum cliente ainda · Cadastrar o primeiro") e **carregando** com esqueleto ou aviso, nunca tela em branco.
+- [ ] Visual próprio da marca do cliente (logo, cores, textos), não a tela genérica que a IA entrega.
 
 ## 4. Como aplicar
 - Ao mexer em um sistema, conferir os itens que a mudança toca; ao criar coleção nova, atualizar as regras do Firestore no mesmo commit.

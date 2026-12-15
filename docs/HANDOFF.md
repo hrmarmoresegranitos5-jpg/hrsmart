@@ -1,4 +1,5 @@
 # Handoff — onde paramos (15/12/2026)
+- Padrão HR Smart aplicado: mercadinho v32 (PIN PBKDF2 `criarHashPin`/`conferePin`, bloqueio LS `mc_pin_erros_<loja>`; fiado com `consentimento_em`; `anonimizarCliente` grava em `registros`; Ajustes → `baixarBackup`). Belo (repo Cear-) também — ver docs de lá.
 - Mercadinho v31: ajuda do caixa (Vender) virou uma linha compacta (`AJUDA.vender.curto`, classe `.aj-linha`); em 1366×768 os botões F9/Esc/F10 cabem sem rolar. Falta testar com produtos reais bipando.
 - Último trabalho (mercadinho v27–v30): bipe de código novo abre o cadastro; demonstração geral `?demo` com marca do Sistema HR (Mercadinho HR; a do Jacob fica em `?demo&loja=Doce%20Lar`); **Modo PDV** (frente de caixa sem painel, barra F2–F12, F12 = Fiscal com senha do dono, `pdvAtivo()`/`menuFiscal()`); **venda em espera** F3 (`porEmEspera`/`retomarEspera`, LS `mc_espera_<loja>`). Senha da demo: 1234.
 - Testado no ?demo com Playwright. Usuário tem leitor 2D USB (modo teclado) e vai testar com produtos reais.
