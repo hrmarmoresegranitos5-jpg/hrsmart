@@ -1,0 +1,50 @@
+# Padrão visual HR — aparência e acabamento (obrigatório em todo site e sistema)
+
+Complementa o `PADRAO-HR-SMART.md` (segurança + LGPD). Vale para tudo que a HR Smart entrega: lojas online, painéis,
+sistemas de caixa, barbearia, cartões NFC, páginas de venda. **Qualquer IA que mudar uma tela confere esta lista,
+manda print no celular (390 px) e no notebook (1366×768) e diz na resposta o que conferiu.**
+
+## 1. Cara própria (nada de "tela de IA")
+- [ ] Marca do cliente em tudo: logo, cores, nome e o jeito de falar da loja. Sem logo, usa a marca HR Smart, nunca um ícone genérico.
+- [ ] Tela de entrada (login) com a marca e uma frase do que o sistema faz. Nada de "Bem-vindo de volta 👋" com campos soltos.
+- [ ] Fotos reais da loja ou do fornecedor (com direito de uso). Sem foto, monograma ou ilustração própria, nunca imagem de banco "genérica de IA".
+- [ ] Um único estilo de botão, cartão e aviso em cada sistema (mesmo raio de borda, mesma sombra, mesmos espaçamentos).
+
+## 2. Cores com significado
+- [ ] **Cor da marca** = botões principais, destaques e filetes. **Nunca** usada para dizer "bom" ou "ruim".
+- [ ] **Verde** = dinheiro que entrou, pago, deu certo, meta. **Vermelho** = atraso, erro, apagar. **Amarelo/âmbar** = atenção, vence logo.
+- [ ] Se a cor da marca for vermelha (ex.: loja de celulares), os cartões de destaque usam só um filete da marca no topo, sem fundo vermelho.
+- [ ] Contraste do texto ≥ 4,5:1 (texto claro em fundo escuro e vice-versa). Texto cinza só para informação secundária.
+- [ ] Não depender só da cor: junto da cor vai uma palavra ("Atrasada 7 dias", "Pago").
+
+## 3. Tamanhos e toque
+- [ ] Letra do corpo ≥ 14 px no celular (16 px nos campos de digitar, para o celular não dar zoom).
+- [ ] Botões e itens tocáveis com pelo menos 44 px de altura e espaço entre eles.
+- [ ] Ícone sozinho só com `aria-label` (e `title` no computador).
+- [ ] Nada cortado nem escondido em 390 px e em 1366×768: o que importa cabe sem rolar (no caixa: total, finalizar e todas as teclas).
+
+## 4. Estados da tela (nunca tela em branco)
+- [ ] **Carregando**: esqueleto no formato dos cartões ou um aviso curto, nunca a tela vazia.
+- [ ] **Vazio**: diz o que é e mostra o próximo passo com botão ("Nenhum cliente ainda · Cadastrar o primeiro"; "Não achamos 'gravata' · Ver todas / Perguntar no WhatsApp").
+- [ ] **Erro**: aviso na tela em português simples, com o que fazer ("Sem internet. A venda fica guardada e sobe sozinha."). Nunca botão que não faz nada.
+- [ ] **Deu certo**: confirmação curta ("Cliente salvo", "Pedido enviado").
+- [ ] **Sem internet**: avisa e continua funcionando quando o sistema permite.
+
+## 5. Organização
+- [ ] Grade sem buracos: cartões de resumo em número par no celular (ou o último ocupando a linha toda).
+- [ ] Botões flutuantes (som, música, voltar ao topo, WhatsApp) não cobrem rodapé, botões de salvar nem links legais: somem quando o rodapé aparece.
+- [ ] Um só jeito de limpar a busca (esconder o "✕" do navegador quando a tela tem o seu).
+- [ ] Plural certo: "1 aparelho", "2 aparelhos" (nada de "aparelho(s)").
+- [ ] Datas e dinheiro no formato brasileiro: 15/12/2026, R$ 1.234,56.
+- [ ] Cada tela com um quadro de ajuda curto (some no "Entendi", volta no "?"). No caixa, a ajuda ocupa uma linha só.
+
+## 6. Movimento
+- [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.
+- [ ] Respeitar "reduzir movimento" do aparelho (`prefers-reduced-motion`).
+- [ ] Som e música começam desligados ou com botão bem visível para desligar.
+
+## 7. Como conferir
+1. Abrir no celular (390×844) e no notebook (1366×768) com dados de exemplo (`?demo`) e também vazio.
+2. Passar por: entrada, tela principal, uma lista cheia, uma lista vazia, uma busca sem resultado, um erro (sem internet) e o rodapé.
+3. Tirar prints, conferir esta lista e mandar os prints para o Hangel.
+4. Anotar em `docs/TAREFAS.md` o que ficou para depois.

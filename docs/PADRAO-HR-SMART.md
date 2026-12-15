@@ -33,6 +33,7 @@ com tudo marcado.
 - [ ] **Loja online**: política de troca, devolução e prazo de arrependimento (7 dias, CDC art. 49) visível; identificação da empresa (nome, CNPJ/CPF do lojista, endereço, contato) no rodapé.
 
 ## 3. Acessibilidade e qualidade
+Aparência e acabamento completos em **`docs/PADRAO-VISUAL-HR.md`** (cara própria, cores com significado, estados vazio/carregando/erro, botões flutuantes, plural, prints no celular e no notebook).
 - [ ] Contraste legível (texto ≥ 4,5:1), fonte ≥ 14 px no celular.
 - [ ] Tudo usável pelo teclado (Tab/Enter/Esc) e com rótulos (`aria-label`) nos botões só de ícone.
 - [ ] Imagens com `alt`; não depender só de cor para informar.

@@ -40,3 +40,7 @@ Ordem sugerida:
 3. Barbearia: revisar firestore.rules; consentimento no agendamento/WhatsApp; política de privacidade (Bia/WhatsApp guarda conversas).
 4. Painel HR Smart e demais (Ceará Planejados, Líder Encantadora, Conect Cell): mesma lista.
 5. Criar docs/legal/ com modelos (privacidade, termos, troca/devolução, contrato lojista-operador).
+
+## Padrão visual HR — ver docs/PADRAO-VISUAL-HR.md
+Feito (15/12): Belo loja (rodapé livre, degradê do rodapé, busca com um ✕, esqueleto, busca vazia com próximo passo); celulares (destaque sem vermelho, meta verde, plural); painel HR Smart (cartão "Vence em 7 dias"); mercadinho (ajuda do caixa em uma linha).
+A conferir, um sistema por vez (prints 390 px e 1366×768): barbearia, mercadinho no celular, padaria, painel da Belo, Líder Encantadora, Ceará Planejados, Conect Cell, site da HR Smart.
