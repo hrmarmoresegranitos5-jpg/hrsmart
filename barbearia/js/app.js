@@ -1,4 +1,4 @@
-import { DB, CONFIGURADO } from './db.js?v=115';
+import { DB, CONFIGURADO } from './db.js?v=167';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=115'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=167'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -955,6 +955,8 @@ ACT.fCli = el => {
   $('#fNome').value = c.nome; $('#fTel').value = telBonito(c.tel); $('#fSug').innerHTML = '';
 };
 ACT.salvarAg = async el => {
+  if (!F) return;
+  const F0 = F; // guarda o formulário: um segundo toque ou outra janela não troca o F no meio da gravação
   F.obs = $('#fObs').value.trim(); F.nome = $('#fNome').value.trim();
   if (!F.nome) return toast('Informe o nome do cliente', 'erro');
   const sv = fServicos(); if (!sv.length) return toast('Escolha pelo menos um serviço', 'erro');
@@ -962,7 +964,9 @@ ACT.salvarAg = async el => {
   if (!F.hora) return toast('Escolha o horário', 'erro');
   const dur = durServ(sv);
   const ocup = await ocupadasDe(F.data, F.b, F.id);
-  if (celulas(S.bar, F.hora, dur).some(h => ocup.has(h)) && !await pergunta('Esse horário bate com outro atendimento. Agendar mesmo assim (encaixe)?')) return;
+  let encaixe = celulas(S.bar, F.hora, dur).some(h => ocup.has(h));
+  if (encaixe && !await pergunta('Esse horário bate com outro atendimento. Agendar mesmo assim (encaixe)?')) return;
+  if (F !== F0) return;
   el.disabled = true;
   try {
     const ops = [];
@@ -985,7 +989,24 @@ ACT.salvarAg = async el => {
       ops.push({ op: 'set', col: 'agendamentos', id, data: ag, merge: true });
     } else ops.push({ op: 'set', col: 'agendamentos', id, data: { ...ag, status: 'confirmado', origem: 'balcao', criadoEm: new Date().toISOString(), criadoPor: DB.user.email } });
     slots.forEach((h, i) => ops.push({ op: 'set', col: 'slots', id: h, data: { data: F.data, hora: celulas(S.bar, F.hora, dur)[i], barbeiroId: F.b, agId: id } }));
-    await DB.batch(ops);
+    if (encaixe) await DB.batch(ops);
+    else {
+      // Confere no servidor, junto com a gravação, se outro aparelho ou o cliente pelo link marcou esse horário agora há pouco
+      // (a lista do aparelho pode estar alguns segundos atrasada). Sem internet grava como antes.
+      try {
+        await DB.batchConferido(slots.map(h => ({ col: 'slots', id: h })), docs => docs.some(d => d && d.agId && d.agId !== id) ? 'ocupado' : null, ops);
+      } catch (e) {
+        if (e.code !== 'conferencia') throw e;
+        const outroId = e.docs.find(d => d && d.agId && d.agId !== id)?.agId;
+        const ag = outroId ? await DB.get('agendamentos', outroId).catch(() => null) : null;
+        const quem = ag?.clienteNome ? `${ag.clienteNome}${ag.origem === 'online' ? ' (pelo link)' : ''}` : 'outro cliente';
+        el.disabled = false;
+        if (!await pergunta(`Esse horário acabou de ser marcado para ${quem} em outro aparelho. Agendar mesmo assim (encaixe)?`)) { if (F === F0) pintaForm(); return; }
+        if (F !== F0) return;
+        el.disabled = true;
+        await DB.batch(ops);
+      }
+    }
     fecharSheet(); toast(F.orig ? 'Agendamento atualizado' : 'Agendado!', 'ok');
     if (S.view === 'agenda' && F.data !== S.dia) { S.dia = F.data; garantirJanela(S.dia); render(); }
     F = null;
@@ -1120,11 +1141,22 @@ ACT.fecharComanda = async el => {
   r.prods.forEach(p => ops.push({ op: 'set', col: 'produtos', id: p.id, inc: { estoque: -p.qtd } }));
   if (c) {
     let selos = (c.selos || 0); if (C.fid) selos -= meta; else if (C.serv.some(contaSelo)) selos += 1;
-    ops.push({ op: 'set', col: 'clientes', id: c.id, data: { ...(novo ? { nome: c.nome, tel: c.tel, criadoEm: c.criadoEm } : {}), visitas: (c.visitas || 0) + 1, totalGasto: (c.totalGasto || 0) + r.total, ultimaVisita: a.data > (c.ultimaVisita || '') ? a.data : c.ultimaVisita, selos: Math.max(0, selos), ...fidNaVisita(c, a.data, !C.fid && C.serv.some(contaSelo)) }, merge: true });
+    // visitas e total gasto somam no servidor (increment): duas cobranças ao mesmo tempo não apagam uma à outra
+    ops.push({ op: 'set', col: 'clientes', id: c.id, data: { ...(novo ? { nome: c.nome, tel: c.tel, criadoEm: c.criadoEm } : {}), ultimaVisita: a.data > (c.ultimaVisita || '') ? a.data : c.ultimaVisita, selos: Math.max(0, selos), ...fidNaVisita(c, a.data, !C.fid && C.serv.some(contaSelo)) }, inc: { visitas: 1, totalGasto: r.total } });
     C._fid = { c, selos: Math.max(0, selos), visitas: (c.visitas || 0) + 1, ganhou: !C.fid && C.serv.some(contaSelo) };
   }
   try {
-    await DB.batch(ops); fecharSheet(); if (r.prods.length) vitrineDepois();
+    // Outro aparelho já cobrou este atendimento? (dois aparelhos cobrando a mesma comanda baixavam o estoque 2 vezes)
+    if (!C.corr && !C.novo && a.id) {
+      try { await DB.batchConferido([{ col: 'agendamentos', id: a.id }], ([d]) => d && d.status === 'concluido' && d.pagamento ? 'ja-cobrado' : null, ops); }
+      catch (e) {
+        if (e.code !== 'conferencia') throw e;
+        const p = e.docs[0].pagamento, hh = (p.em || '').slice(11, 16);
+        el.disabled = false; C._fid = null;
+        return toast(`Este atendimento já foi cobrado${hh ? ' às ' + hh : ''} em outro aparelho: ${brl(p.total)} · ${FORMA_NOME(p.forma)}. Nada foi lançado de novo.`, 'erro');
+      }
+    } else await DB.batch(ops);
+    fecharSheet(); if (r.prods.length) vitrineDepois();
     if (C._fid) fidDepoisDaVisita(C._fid).catch(e => console.warn('fidelidade', e));
     const a0 = C.a, troco = C.forma === 'dinheiro' && num(C.recebido) > r.total ? num(C.recebido) - r.total : 0;
     const pb0 = planoBalcao().barb[a0.barbeiroId], prox = pb0?.proximo, nx = prox && (prox.tipo === 'ag' ? prox.ref.clienteNome : prox.ref.nome);
@@ -3561,9 +3593,16 @@ document.addEventListener('click', e => {
   if (t.tagName === 'A') { f(t, e); return; }   // links seguem abrindo normalmente
   if (t.tagName === 'LABEL') return;              // labels com input de data
   e.preventDefault();
-  if (t.classList.contains('cp-ocupado')) return;  // já está trabalhando: um toque = uma operação
+  // Trava contra toque duplo: já marca o botão na hora do toque (o visual de "trabalhando" só aparece depois de 280 ms,
+  // e dois toques rápidos em Salvar venda/Cobrar/Pagar gravavam duas vezes e baixavam o estoque em dobro).
+  if (t.classList.contains('cp-ocupado') || t.dataset.ocupado) return;
   const r = f(t, e);
-  if (r && typeof r.then === 'function' && (t.tagName === 'BUTTON')) esperaBotao(t, r);
+  if (r && typeof r.then === 'function') {
+    t.dataset.ocupado = '1';
+    const solta = () => { delete t.dataset.ocupado; };
+    r.then(solta, solta);
+    if (t.tagName === 'BUTTON') esperaBotao(t, r);
+  }
 });
 // ref. 13 da biblioteca: o botão mostra que está trabalhando (só se demorar), não aceita o 2º toque e confirma no fim
 function esperaBotao(b, r) {

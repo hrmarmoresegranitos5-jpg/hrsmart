@@ -188,6 +188,39 @@ export const DB = {
     }
   },
 
+  // Grava `ops` só se `confere(docs)` não achar problema nos documentos `conds` lidos NO SERVIDOR, tudo numa transação:
+  // dois aparelhos cobrando a mesma comanda ou marcando o mesmo horário ao mesmo tempo -> só o primeiro grava.
+  // confere devolve um texto (motivo) para recusar ou nada para seguir. Recusa = erro com code 'conferencia' e .motivo.
+  // Sem internet não dá para conferir: grava do jeito de sempre (fila do aparelho) e devolve { semConferencia: true }.
+  async batchConferido(conds, confere, ops) {
+    const recusa = (motivo, docs) => Object.assign(new Error(motivo), { code: 'conferencia', motivo, docs });
+    if (this.modo !== 'firebase') {
+      const docs = await Promise.all(conds.map(c => this.get(c.col, c.id)));
+      const motivo = confere(docs); if (motivo) throw recusa(motivo, docs);
+      await this.batch(ops); return {};
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { this.batch(ops).catch(e => console.error(e)); return { semConferencia: true }; }
+    try {
+      await ff.runTransaction(fs, async t => {
+        const lidos = await Promise.all(conds.map(c => t.get(ff.doc(fs, this._path(c.col), c.id))));
+        const docs = lidos.map(d => d.exists() ? { id: d.id, ...d.data() } : null);
+        const motivo = confere(docs); if (motivo) throw recusa(motivo, docs);
+        for (const o of ops) {
+          const ref = ff.doc(fs, this._path(o.col), o.id);
+          if (o.op === 'del') t.delete(ref);
+          else if (o.inc) t.set(ref, { ...JSON.parse(JSON.stringify(o.data || {})), ...Object.fromEntries(Object.entries(o.inc).map(([k, v]) => [k, ff.increment(v)])) }, { merge: true });
+          else t.set(ref, JSON.parse(JSON.stringify(o.data)), { merge: !!o.merge });
+        }
+      });
+      return {};
+    } catch (e) {
+      if (e.code === 'conferencia') throw e;
+      // a transação não gravou nada (rede caiu no meio): grava pela fila do aparelho, como antes
+      if (e.code === 'unavailable' || e.code === 'deadline-exceeded') { this.batch(ops).catch(x => console.error(x)); return { semConferencia: true }; }
+      throw e;
+    }
+  },
+
   // ---------- Barbearia ----------
   async getBar(bid = this.bid) {
     if (this.modo === 'firebase') { const d = await ff.getDoc(ff.doc(fs, 'barbearias', bid)); return d.exists() ? { id: d.id, ...d.data() } : null; }
