@@ -280,6 +280,11 @@ kbd{font-family:inherit;font-size:11px;line-height:1;background:var(--sup2);bord
 .aj-t b{color:var(--tinta)}
 .aj-box ul{margin:0 0 10px;padding-left:20px;color:var(--suave);display:flex;flex-direction:column;gap:3px}
 .aj-box li b{color:var(--tinta)}
+.aj-linha{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:8px 12px}
+.aj-linha .aj-t{margin:0}
+.aj-c{color:var(--suave);font-size:14px}
+.aj-c b{color:var(--tinta)}
+.aj-linha #ajOk{margin-left:auto}
 .lic-b{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--ambar-cl);border:1px solid rgba(240,180,41,.35);border-radius:var(--raio);padding:12px 14px;margin-bottom:10px}
 .lic-b.atr{background:var(--verm-cl);border-color:rgba(255,107,107,.4)}
 .lic-b>span:nth-child(2){flex:1;display:flex;flex-direction:column}

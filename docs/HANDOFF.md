@@ -1,4 +1,5 @@
-# Handoff — onde paramos (14/12/2026, noite)
+# Handoff — onde paramos (15/12/2026)
+- Mercadinho v31: ajuda do caixa (Vender) virou uma linha compacta (`AJUDA.vender.curto`, classe `.aj-linha`); em 1366×768 os botões F9/Esc/F10 cabem sem rolar. Falta testar com produtos reais bipando.
 - Último trabalho (mercadinho v27–v30): bipe de código novo abre o cadastro; demonstração geral `?demo` com marca do Sistema HR (Mercadinho HR; a do Jacob fica em `?demo&loja=Doce%20Lar`); **Modo PDV** (frente de caixa sem painel, barra F2–F12, F12 = Fiscal com senha do dono, `pdvAtivo()`/`menuFiscal()`); **venda em espera** F3 (`porEmEspera`/`retomarEspera`, LS `mc_espera_<loja>`). Senha da demo: 1234.
 - Testado no ?demo com Playwright. Usuário tem leitor 2D USB (modo teclado) e vai testar com produtos reais.
 - Belo Cavalheiro (repo Cear-, ramo belo): domínio belo-cavalheiro-pa.com.br ligado; loja com topo compacto no celular; pendente: vitrine Novidades 'voltando ao topo' no celular dele (não reproduzido), regravar tag NFC com cartao.belo-cavalheiro-pa.com.br.
