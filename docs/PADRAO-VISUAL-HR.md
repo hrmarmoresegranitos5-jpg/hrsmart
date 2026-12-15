@@ -38,7 +38,30 @@ manda print no celular (390 px) e no notebook (1366×768) e diz na resposta o qu
 - [ ] Datas e dinheiro no formato brasileiro: 15/12/2026, R$ 1.234,56.
 - [ ] Cada tela com um quadro de ajuda curto (some no "Entendi", volta no "?"). No caixa, a ajuda ocupa uma linha só.
 
-## 6. Movimento
+## 6. Movimento — os 19 princípios (use os tempos e curvas do `kit/efeitos.css`)
+Tempos: `--hr-rapido` 120 ms (resposta ao toque), `--hr-normal` 220 ms (abrir, trocar), `--hr-lento` 320 ms (tela inteira). Curvas: `--hr-suave` (entra e sai suave), `--hr-mola` (passa um pouco do ponto e volta).
+1. **Exagero**: o que comemora (curtir, venda feita) cresce um pouco além do normal e volta.
+2. **Origem do toque**: menu, janela e foto abrem a partir de onde a pessoa tocou.
+3. **Escalonamento**: itens de lista entram um depois do outro (60–80 ms de diferença), nunca todos de uma vez.
+4. **Achatar e esticar**: botão apertado achata (scale .97) e volta, pra parecer macio.
+5. **Efeito elástico**: chave, aba e lente passam um tiquinho do ponto e voltam (`--hr-mola`).
+6. **Resposta rápida**: o toque responde em até 100 ms (cor, achatar, "salvando…"), mesmo se o resto demorar.
+7. **Antecipação**: antes de algo grande sair (enviar, apagar), um pequeno recuo ou aviso de que vai acontecer.
+8. **Lei de Fitts**: o botão mais usado é maior e fica perto do dedo (embaixo no celular, F2 no caixa).
+9. **Entrada e saída suaves**: nada começa nem para seco (`--hr-suave`), nunca `linear` em movimento.
+10. **Lei de Hick**: poucas escolhas por tela; o resto em "Mais". Quanto menos opção, mais rápido a pessoa decide.
+11. **Continuidade**: a foto do cartão cresce e vira a próxima tela; a pessoa não perde de vista o que tocou.
+12. **Movimento em curva**: o que voa de um lugar a outro (item indo pra sacola) faz um arco, não uma linha reta.
+13. **Destaque do diferente**: só o que pede atenção se mexe ou tem cor forte (o "Vence hoje", o botão principal).
+14. **Tempo certo**: nem lento nem instantâneo — entre 120 e 320 ms; tela inteira até 400 ms.
+15. **Animação interrompível**: se a pessoa tocar de novo ou desistir no meio, a animação obedece na hora (nunca trava o botão esperando acabar).
+16. **Ação secundária**: um detalhe acompanha a ação principal (o número da sacola pula quando a peça entra).
+17. **Profundidade**: ao abrir algo por cima, a tela de trás recua e escurece um pouco; a da frente sobe.
+18. **Frequência de uso**: o que se usa toda hora (bipar, vender) é instantâneo e sem enfeite; animação maior só no que é raro (primeira entrada, venda do mês batida).
+19. **Regra do pico e do fim**: toda tarefa termina numa vitória clara (✓ "Venda feita", confete na meta, "Pedido enviado"), porque é disso que a pessoa lembra.
+Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado por padrão ou com botão visível para desligar.
+
+## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.
 - [ ] Respeitar "reduzir movimento" do aparelho (`prefers-reduced-motion`).
 - [ ] Som e música começam desligados ou com botão bem visível para desligar.

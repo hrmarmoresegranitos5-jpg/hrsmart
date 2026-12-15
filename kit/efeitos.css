@@ -1,5 +1,8 @@
 /* Efeitos HR — ver kit/efeitos.js. Cor de destaque: --hre-cor (padrão laranja/âmbar HR). */
-:root{--hre-cor:#f59e0b}
+:root{--hre-cor:#f59e0b;
+  /* tempos e curvas do Padrão visual HR (19 princípios de movimento) */
+  --hr-rapido:120ms;--hr-normal:220ms;--hr-lento:320ms;
+  --hr-suave:cubic-bezier(.2,.8,.2,1);--hr-mola:cubic-bezier(.3,1.45,.5,1);--hr-sai:cubic-bezier(.4,0,1,1)}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 /* resposta ao toque e ao passar o mouse (botões e links com cara de botão) */
 .hre button,.hre .bt,.hre [role=button]{transition:transform .16s ease,box-shadow .2s ease,background-color .2s ease,filter .2s}
