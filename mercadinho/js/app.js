@@ -786,6 +786,7 @@ PG.vender = () => {
         <div class="cx"><span>Caixa de ${esc(S.caixa.operador_nome)}</span><span>desde ${hora(S.caixa.aberto_em)}</span></div></div>
       <button class="bt pri grande bloco" id="btFin">Finalizar venda <kbd>F2</kbd></button>
       <div class="atalhos">
+        <button class="atalho atalho-larga" data-a="espera" id="btEspera"><kbd>F3</kbd><span>Pôr em espera</span></button>
         <button class="atalho" data-a="qtd"><kbd>F4</kbd>Quantidade</button>
         <button class="atalho" data-a="preco"><kbd>F6</kbd>Consultar preço</button>
         <button class="atalho" data-a="avulso"><kbd>F7</kbd>Item avulso</button>
@@ -964,7 +965,51 @@ function renderCarrinho() {
   $('#ultimo').innerHTML = u
     ? `<div class="ultimo">${mini(u.foto, 'gr')}<div style="min-width:0;flex:1"><small>Último lançado</small><div class="n">${esc(u.nome)}</div></div><div class="p num">${fmtQtd(u.qtd, u.unidade)} × ${brl(u.preco)}<b>${brl(u.total)}</b></div></div>`
     : `<div class="ultimo neutro">Aguardando o próximo produto…</div>`;
-  $('#btFin').disabled = !n; pdvStatus();
+  $('#btFin').disabled = !n; pdvStatus(); pintaEspera();
+}
+/* ---------------- Venda em espera: cliente esqueceu algo ou o pagamento deu problema ---------------- */
+const esperaLer = () => { try { return JSON.parse(LS.getItem(chave('espera')) || '[]'); } catch { return []; } };
+const esperaGravar = l => LS.setItem(chave('espera'), JSON.stringify(l));
+function pintaEspera() {
+  const l = esperaLer(), n = l.length, vazio = !S.carrinho.length;
+  const b = $('#btEspera'); if (b) $('span', b).textContent = vazio ? (n ? `Retomar venda em espera (${n})` : 'Vendas em espera') : 'Pôr em espera';
+  const e = $('#pdvEsp'); if (e) { e.hidden = !n; e.textContent = `⏸ ${n} em espera`; }
+  const k = $('[data-pk="espera"]'); if (k) k.lastChild.textContent = vazio && n ? `Retomar (${n})` : 'Em espera';
+}
+async function porEmEspera() {
+  if (!S.carrinho.length) return;
+  const l = esperaLer();
+  if (l.length >= 9) return toast('Já tem 9 vendas em espera. Finalize ou cancele alguma antes.', 'aviso', 5000);
+  const r = await formulario({ titulo: 'Pôr a venda em espera', ok: 'Pôr em espera', campos: [
+    { tipo: 'html', id: 'h', html: `<p class="suave" style="margin:0 0 10px">${S.carrinho.length} ${S.carrinho.length === 1 ? 'item' : 'itens'} · <b>${brl(totalCarrinho())}</b>. O caixa fica livre para o próximo cliente.</p>` },
+    { id: 'nome', label: 'Nome ou lembrete (opcional)', valor: '', auto: true, max: 40 }] });
+  if (!r) return;
+  l.push({ id: uid(), rotulo: String(r.nome || '').trim() || `Cliente ${l.length + 1}`, itens: S.carrinho, total: totalCarrinho(), correcoes: S.correcoes || [], em: Date.now(), por: S.op?.nome || '' });
+  esperaGravar(l);
+  S.carrinho = []; S.destaque = null; S.correcoes = []; LS.removeItem(chave('correcoes')); renderCarrinho();
+  bip(true); toast('Venda em espera. Para voltar: F3 com o caixa livre.', 'ok', 4000); $('#scan')?.focus();
+}
+function retomarEspera() {
+  const l = esperaLer();
+  if (!l.length) return toast('Nenhuma venda em espera', 'aviso');
+  const m = abrirModal({ titulo: 'Vendas em espera', corpo: `<div class="fiscal-itens espera-l">${l.map(v => `<div class="esp-row"><button data-ret="${v.id}"><span><b>${esc(v.rotulo)}</b><small>${v.itens.length} ${v.itens.length === 1 ? 'item' : 'itens'} · desde ${new Date(v.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</small></span><b class="num">${brl(v.total)}</b></button><button class="esp-x" data-desc="${v.id}" title="Descartar">${ic('x')}</button></div>`).join('')}</div>` });
+  $$('[data-ret]', m.el).forEach(b => b.onclick = async () => {
+    const lista = esperaLer(), v = lista.find(x => x.id === b.dataset.ret); if (!v) return m.fechar();
+    if (S.carrinho.length) {
+      if (!await confirmar(`O caixa tem uma venda aberta (${brl(totalCarrinho())}). Ela vai para a espera e a de <b>${esc(v.rotulo)}</b> volta.`, 'Trocar')) return;
+      lista.push({ id: uid(), rotulo: `Cliente ${lista.length + 1}`, itens: S.carrinho, total: totalCarrinho(), correcoes: S.correcoes || [], em: Date.now(), por: S.op?.nome || '' });
+    }
+    esperaGravar(lista.filter(x => x.id !== v.id)); m.fechar();
+    S.carrinho = v.itens; S.correcoes = v.correcoes || []; LS.setItem(chave('correcoes'), JSON.stringify(S.correcoes)); S.destaque = v.itens.at(-1)?.k || null;
+    renderCarrinho(); bip(true); toast(`Venda de ${v.rotulo} de volta. Continue bipando ou finalize.`, 'ok', 4000); $('#scan')?.focus();
+  });
+  $$('[data-desc]', m.el).forEach(b => b.onclick = async () => {
+    const v = esperaLer().find(x => x.id === b.dataset.desc); if (!v) return;
+    if (!await confirmar(`Descartar a venda em espera de <b>${esc(v.rotulo)}</b> (${brl(v.total)})?`, 'Descartar', true)) return;
+    if (!ehDono() && !await autorizarDono('Descartar uma venda em espera')) return;
+    (v.itens || []).forEach(i => anotarCorrecao(i, 0));
+    esperaGravar(esperaLer().filter(x => x.id !== v.id)); m.fechar(); renderCarrinho(); toast('Venda descartada');
+  });
 }
 // Corrigir um item lançado há pouco (ex.: digitou errado) não pede senha. Item antigo pede a senha do dono.
 // Toda correção fica anotada na venda pra o dono conferir nos relatórios.
@@ -1006,18 +1051,18 @@ async function editarItem(k) {
 /* ---------------- Modo PDV: frente de caixa ---------------- */
 function pdvTopoHTML() {
   return `<div class="pdvt"><div class="pdvt-marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>Caixa · ${esc(S.caixa?.operador_nome || S.op?.nome || '')}</small></div></div>
-    <div class="pdvt-st" id="pdvSt"></div><div class="pdvt-hora num" id="pdvHora"></div>
+    <button class="pdvt-esp" id="pdvEsp" hidden></button><div class="pdvt-st" id="pdvSt"></div><div class="pdvt-hora num" id="pdvHora"></div>
     <button class="bt pdvt-fiscal" id="btFiscal">${ic('cadeado')} Fiscal <kbd>F12</kbd></button></div>`;
 }
 function pdvTeclasHTML() {
-  const t = [['F2', 'Finalizar', 'fin'], ['F4', 'Quantidade', 'qtd'], ['F6', 'Consultar preço', 'preco'], ['F7', 'Item avulso', 'avulso'], ['F8', 'Tirar último', 'remover'], ['F9', 'Último cupom', 'reimprimir'], ['Esc', 'Cancelar venda', 'cancelar'], ['F12', 'Fiscal', 'fiscal']];
+  const t = [['F2', 'Finalizar', 'fin'], ['F3', 'Em espera', 'espera'], ['F4', 'Quantidade', 'qtd'], ['F6', 'Consultar preço', 'preco'], ['F7', 'Item avulso', 'avulso'], ['F8', 'Tirar último', 'remover'], ['F9', 'Último cupom', 'reimprimir'], ['Esc', 'Cancelar venda', 'cancelar'], ['F12', 'Fiscal', 'fiscal']];
   return `<div class="pdvk">${t.map(([k, n, a]) => `<button data-pk="${a}"><kbd>${k}</kbd>${n}</button>`).join('')}</div>`;
 }
 let pdvRelogio = 0;
 function montarPdv() {
   const hora = () => { const h = $('#pdvHora'); if (h) h.textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
   hora(); clearInterval(pdvRelogio); pdvRelogio = setInterval(hora, 15e3);
-  $('#btFiscal').onclick = menuFiscal;
+  $('#btFiscal').onclick = menuFiscal; $('#pdvEsp').onclick = retomarEspera;
   $$('[data-pk]').forEach(b => b.onclick = () => b.dataset.pk === 'fiscal' ? menuFiscal() : acaoPdv(b.dataset.pk));
   pdvStatus();
 }
@@ -1061,6 +1106,7 @@ async function menuFiscal() {
 }
 async function acaoPdv(a) {
   if (a === 'fin') return finalizar();
+  if (a === 'espera') return S.carrinho.length ? porEmEspera() : retomarEspera();
   if (a === 'chegou') return entradaMercadoria();
   if (a === 'qtd') {
     if (!S.carrinho.length) { const r = await formulario({ titulo: 'Quantidade do próximo item', ok: 'OK', campos: [{ id: 'q', label: 'Quantidade', tipo: 'decimal', auto: true, grande: true }] }); if (r && num(r.q) > 0) { S.proxQtd = num(r.q); mostrarBadge(); } return; }
@@ -1972,6 +2018,7 @@ async function movimentoCaixa(tipo) {
   PG.caixa();
 }
 async function fecharCaixa(c, r) {
+  const esp = esperaLer().length; if (esp && !await confirmar(`Ainda tem <b>${esp} ${esp === 1 ? 'venda' : 'vendas'} em espera</b>. Se fechar o caixa agora, elas continuam guardadas neste computador. Fechar mesmo assim?`, 'Fechar mesmo assim')) return;
   const f = await formulario({
     titulo: 'Fechar caixa', ok: 'Fechar caixa',
     campos: [
@@ -2391,7 +2438,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'F12' && pdvAtivo()) { e.preventDefault(); return menuFiscal(); }
   if (e.key === 'F1') { e.preventDefault(); return ir('vender'); }
   if (S.pagina !== 'vender' || !$('#scan')) return;
-  const mapa = { F2: 'fin', F4: 'qtd', F6: 'preco', F7: 'avulso', F8: 'remover', F9: 'reimprimir', F10: 'chegou', Escape: 'cancelar' };
+  const mapa = { F2: 'fin', F3: 'espera', F4: 'qtd', F6: 'preco', F7: 'avulso', F8: 'remover', F9: 'reimprimir', F10: 'chegou', Escape: 'cancelar' };
   if (mapa[e.key]) { e.preventDefault(); return acaoPdv(mapa[e.key]); }
   const a = document.activeElement;
   if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) $('#scan').focus();

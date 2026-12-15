@@ -453,3 +453,9 @@ body.modo-pdv #btFin{min-height:84px;font-size:24px}
 .fiscal-itens{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
 .fiscal-itens button{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:10px;background:var(--sup);border:1px solid var(--borda);color:var(--tinta);font-size:16px;cursor:pointer;text-align:left}
 .fiscal-itens button:hover{border-color:#e5484d}
+.pdvt-esp{background:rgba(255,193,7,.16);color:#ffd257;border:1px solid rgba(255,193,7,.4);border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer}
+.espera-l .esp-row{display:flex;gap:6px}.espera-l .esp-row>button:first-child{flex:1}
+.espera-l .esp-row span{display:flex;flex-direction:column;gap:2px}.espera-l small{color:var(--suave)}
+.espera-l .esp-x{flex:none;width:48px;display:grid;place-items:center;border-radius:10px;background:var(--sup);border:1px solid var(--borda);color:var(--suave);cursor:pointer}
+.espera-l .esp-x:hover{color:#e5484d;border-color:#e5484d}
+.pdvk{grid-template-columns:repeat(9,1fr)}
