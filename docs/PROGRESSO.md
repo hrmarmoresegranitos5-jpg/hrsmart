@@ -25,3 +25,4 @@
 - 2026-12-14: Barbearia: botão 'Sair do administrador' na barra lateral do computador (dono, fora do modo balcão): cria a senha se não tiver e trava na tela do atendente. v128.
 - 2026-12-14: mercadinho v27: bipar um código não cadastrado fora do caixa abre o cadastro já com o código (e busca o nome); antes só mostrava aviso.
 - 2026-12-14: mercadinho v28: demonstração geral (?demo) com a cara do Sistema HR (Mercadinho HR, sem logo/nome de cliente); trocar de apresentação recomeça os dados de exemplo. A do Jacob continua em ?demo&loja=Doce%20Lar.
+- 2026-12-14: mercadinho v29: Modo PDV (frente de caixa): tela só de bipar, total gigante, barra de teclas F2–F12; F12 = Fiscal (senha do dono) com cadastrar, mudar preço, cancelar item/venda, abrir painel, desligar PDV; código não cadastrado no PDV: 'Chamar fiscal e cadastrar'. Senha da demo: 1234.

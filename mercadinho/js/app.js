@@ -142,7 +142,10 @@ function aplicarMarca() {
 const ehCelular = () => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch { return false; } };
 const balcao = () => S.op?.papel === 'dono' && !ehCelular();
 const travado = () => balcao() && sessionStorage.getItem('mc_admin') !== '1';
-const ehDono = () => S.op?.papel === 'dono' && !travado();
+// Modo PDV (frente de caixa): tela só de bipar; tudo que é sensível pede o fiscal (senha do dono)
+const pdvLigado = () => LS.getItem('mc_pdv') === '1' && !ehCelular();
+const pdvAtivo = () => pdvLigado() && sessionStorage.getItem('mc_pdv_pausa') !== '1';
+const ehDono = () => S.op?.papel === 'dono' && !travado() && !pdvAtivo();
 const ehPadaria = () => (S.loja?.config?.segmento || '') === 'padaria';
 const nomeSeg = () => ehPadaria() ? 'Padaria' : 'Mercadinho';
 const chave = n => `mc_${n}_${S.loja?.id}`;
@@ -335,7 +338,8 @@ function confirmar(msg, ok = 'Confirmar', perigo = false) {
   });
 }
 async function autorizarDono(motivo) {
-  if (ehDono()) return true;
+  if (ehDono() || Date.now() < (S.fiscalAte || 0)) return true;
+  if (pdvAtivo() && !S.loja.pinDono && S.op?.papel === 'dono') return true;   // sem senha criada ainda: não trava o caixa
   if (!S.loja.pinDono) { toast('Isso precisa do dono. Peça pra ele criar a senha do dono em Ajustes.', 'aviso', 5000); return false; }
   const r = await formulario({
     titulo: 'Senha do dono', ok: 'Autorizar',
@@ -345,7 +349,7 @@ async function autorizarDono(motivo) {
     ],
   });
   if (!r) return false;
-  if (await hashPin(r.pin) === S.loja.pinDono) return true;
+  if (await hashPin(r.pin) === S.loja.pinDono) { S.fiscalAte = Date.now() + 90e3; return true; }
   bip(false); toast('Senha incorreta', 'erro'); return false;
 }
 
@@ -719,7 +723,7 @@ function montarShell() {
     <aside class="lateral"><div class="marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>${nomeSeg()} · HR Smart</small></div></div>
       <nav class="nav">${links}</nav>
       <div class="rodape">${balcao() ? (travado() ? `<button class="bt bloco adm-bt" data-adm="entrar">${ic('cadeado')} Modo administrador</button>` : `<div class="adm-on">${ic('cadeado')} Administrador</div><button class="bt bloco adm-bt sair" data-adm="sair">Voltar para o caixa</button>`) : ''}<div class="loja-nome">${esc(travado() ? 'Caixa' : S.op.nome)}</div><div class="op-papel">${travado() ? 'Computador do mercado' : ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button></div></aside>
-    <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span><button class="bt-ic so-pc" id="btCli" title="Tela do cliente (segundo monitor)">${ic('cliente')}</button><button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
+    <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span>${pdvLigado() && !pdvAtivo() ? '<button class="bt pri so-pc" id="btPdvVolta">Voltar ao PDV</button>' : ''}<button class="bt so-pc" id="btPdv" title="Modo PDV: tela só de bipar, para o computador do caixa">${ic('barras')} Modo PDV</button><button class="bt-ic so-pc" id="btCli" title="Tela do cliente (segundo monitor)">${ic('cliente')}</button><button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
       <div id="avisos"></div><main class="conteudo" id="main"></main></div>
     <nav class="navbaixo">${links.replace(/<kbd>.*?<\/kbd>/g, '')}</nav></div>`;
   $$('[data-pag]').forEach(a => a.onclick = () => ir(a.dataset.pag));
@@ -728,6 +732,7 @@ function montarShell() {
   if (travado()) $$('[data-sairconta]').forEach(b => { b.style.display = 'none'; });   // trocar de conta só no modo administrador
   $('#btAjuda').onclick = () => { LS.removeItem(chaveAjuda()); pintarAvisos(); };
   $('#btCli').onclick = abrirTelaCliente;
+  $('#btPdv').onclick = ligarPdv; $('#btPdvVolta')?.addEventListener('click', voltarPdv);
   $('#btTela').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { toast('Aperte F11 para tela cheia', 'aviso'); } };
   if (DEMO) { const b = document.createElement('button'); b.className = 'bt tour-bt'; b.id = 'btTour'; b.innerHTML = '▶ <span>Apresentação</span>'; b.onclick = () => tour(0); $('#status')?.after(b); }
   aplicarMarca(); atualizarStatus(); ir(S.pagina);
@@ -744,6 +749,7 @@ function atualizarStatus() {
 }
 const PG = {};
 function ir(p) {
+  if (pdvAtivo()) p = 'vender';
   const def = PAGINAS.find(x => x.id === p);
   if (!def || (def.dono && !ehDono())) p = 'vender';
   S.pagina = p;
@@ -762,7 +768,8 @@ const mini = (url, cls = '') => `<span class="mini ${cls}">${url ? `<img loading
 const totalCarrinho = () => r2(soma(S.carrinho, i => i.total));
 PG.vender = () => {
   if (!S.caixa) return telaAbrirCaixa();
-  $('#main').innerHTML = `<div class="pdv">
+  document.body.classList.toggle('modo-pdv', pdvAtivo());
+  $('#main').innerHTML = `${pdvAtivo() ? pdvTopoHTML() : ''}<div class="pdv">
     <section class="pdv-esq">
       <div class="scan">${ic('barras', 'ic ic-bar')}
         <input id="scan" class="inp" placeholder="Bipe o código de barras ou digite o nome" autocomplete="off" spellcheck="false" enterkeyhint="enter">
@@ -788,7 +795,8 @@ PG.vender = () => {
         <button class="atalho atalho-larga" data-a="chegou"><kbd>F10</kbd>Chegou mercadoria</button>
       </div>
       <p class="dica-mult">Dica: digite <b>3*</b> e bipe o produto para lançar 3 unidades de uma vez.</p>
-    </aside></div>`;
+    </aside></div>${pdvAtivo() ? pdvTeclasHTML() : ''}`;
+  if (pdvAtivo()) montarPdv();
   const inp = $('#scan');
   let sel = -1, achados = [];
   const fecharSug = () => { const sg = $('#sugest'); if (sg) sg.hidden = true; sel = -1; achados = []; };
@@ -956,7 +964,7 @@ function renderCarrinho() {
   $('#ultimo').innerHTML = u
     ? `<div class="ultimo">${mini(u.foto, 'gr')}<div style="min-width:0;flex:1"><small>Último lançado</small><div class="n">${esc(u.nome)}</div></div><div class="p num">${fmtQtd(u.qtd, u.unidade)} × ${brl(u.preco)}<b>${brl(u.total)}</b></div></div>`
     : `<div class="ultimo neutro">Aguardando o próximo produto…</div>`;
-  $('#btFin').disabled = !n;
+  $('#btFin').disabled = !n; pdvStatus();
 }
 // Corrigir um item lançado há pouco (ex.: digitou errado) não pede senha. Item antigo pede a senha do dono.
 // Toda correção fica anotada na venda pra o dono conferir nos relatórios.
@@ -994,6 +1002,62 @@ async function editarItem(k) {
   if (q < it.qtd && !await podeCorrigir(it, `Diminuir a quantidade de "${it.nome}"`)) return;
   if (q < it.qtd) anotarCorrecao(it, r3(q));
   it.qtd = r3(q); it.total = r2(it.qtd * it.preco); S.destaque = k; renderCarrinho();
+}
+/* ---------------- Modo PDV: frente de caixa ---------------- */
+function pdvTopoHTML() {
+  return `<div class="pdvt"><div class="pdvt-marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>Caixa · ${esc(S.caixa?.operador_nome || S.op?.nome || '')}</small></div></div>
+    <div class="pdvt-st" id="pdvSt"></div><div class="pdvt-hora num" id="pdvHora"></div>
+    <button class="bt pdvt-fiscal" id="btFiscal">${ic('cadeado')} Fiscal <kbd>F12</kbd></button></div>`;
+}
+function pdvTeclasHTML() {
+  const t = [['F2', 'Finalizar', 'fin'], ['F4', 'Quantidade', 'qtd'], ['F6', 'Consultar preço', 'preco'], ['F7', 'Item avulso', 'avulso'], ['F8', 'Tirar último', 'remover'], ['F9', 'Último cupom', 'reimprimir'], ['Esc', 'Cancelar venda', 'cancelar'], ['F12', 'Fiscal', 'fiscal']];
+  return `<div class="pdvk">${t.map(([k, n, a]) => `<button data-pk="${a}"><kbd>${k}</kbd>${n}</button>`).join('')}</div>`;
+}
+let pdvRelogio = 0;
+function montarPdv() {
+  const hora = () => { const h = $('#pdvHora'); if (h) h.textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+  hora(); clearInterval(pdvRelogio); pdvRelogio = setInterval(hora, 15e3);
+  $('#btFiscal').onclick = menuFiscal;
+  $$('[data-pk]').forEach(b => b.onclick = () => b.dataset.pk === 'fiscal' ? menuFiscal() : acaoPdv(b.dataset.pk));
+  pdvStatus();
+}
+function pdvStatus() { const st = $('#pdvSt'); if (!st) return; const n = S.carrinho.length; st.className = 'pdvt-st ' + (n ? 'em' : 'livre'); st.textContent = n ? 'EM VENDA' : 'CAIXA LIVRE'; }
+async function ligarPdv() {
+  if (!await confirmar('Ligar o <b>Modo PDV</b> neste computador?<br><br>A tela fica só com o caixa: bipar, ver o total e finalizar. Cadastrar, cancelar item, cancelar venda e sair do PDV pedem a <b>senha do fiscal</b> (a senha do dono, tecla F12).', 'Ligar Modo PDV')) return;
+  if (!S.loja.pinDono) toast('Dica: crie a senha do dono em Ajustes para o fiscal liberar as ações.', 'aviso', 6000);
+  LS.setItem('mc_pdv', '1'); sessionStorage.removeItem('mc_pdv_pausa'); sessionStorage.removeItem('mc_admin');
+  S.pagina = 'vender'; montarShell(); try { document.documentElement.requestFullscreen?.(); } catch { }
+}
+function voltarPdv() { sessionStorage.removeItem('mc_pdv_pausa'); sessionStorage.removeItem('mc_admin'); S.pagina = 'vender'; montarShell(); }
+async function menuFiscal() {
+  if (pilha.length) return;
+  if (!await autorizarDono('Fiscal: digite a senha para liberar')) return;
+  const m = abrirModal({
+    titulo: 'Fiscal', corpo: `<div class="fiscal">
+      <button data-f="cad" autofocus>${ic('produtos')}<b>Cadastrar produto</b><small>Bipe ou digite o código</small></button>
+      <button data-f="preco">${ic('busca')}<b>Mudar preço de um produto</b><small>Busca pelo código ou nome</small></button>
+      <button data-f="item">${ic('x')}<b>Cancelar um item</b><small>Escolha o item da venda</small></button>
+      <button data-f="venda">${ic('alerta')}<b>Cancelar a venda</b><small>Limpa todos os itens</small></button>
+      <button data-f="painel">${ic('caixa')}<b>Abrir o painel</b><small>Caixa, sangria, relatórios</small></button>
+      <button data-f="sair">${ic('sair')}<b>Desligar o Modo PDV</b><small>Volta para a tela normal</small></button></div>`,
+  });
+  $$('[data-f]', m.el).forEach(b => b.onclick = async () => {
+    m.fechar(); const f = b.dataset.f;
+    if (f === 'cad') { const p = await editarProduto(null, {}); if (p) adicionar(p); }
+    if (f === 'preco') {
+      const r = await formulario({ titulo: 'Mudar preço', ok: 'Buscar', campos: [{ id: 'q', label: 'Bipe o produto ou digite o nome', auto: true, grande: true }] });
+      if (!r) return; const q = String(r.q || '').trim(); const p = S.porCodigo.get(q) || buscarProdutos(q)[0];
+      if (!p) return toast('Produto não encontrado', 'aviso'); await editarProduto(p);
+    }
+    if (f === 'item') {
+      if (!S.carrinho.length) return toast('Não há itens na venda', 'aviso');
+      const m2 = abrirModal({ titulo: 'Qual item cancelar?', corpo: `<div class="fiscal-itens">${S.carrinho.map((it, i) => `<button data-k="${it.k}"><span>${i + 1}. ${esc(it.nome)}</span><b class="num">${brl(it.total)}</b></button>`).join('')}</div>` });
+      $$('[data-k]', m2.el).forEach(x => x.onclick = () => { m2.fechar(); tirarItem(x.dataset.k); });
+    }
+    if (f === 'venda') { if (!S.carrinho.length) return; const it = S.carrinho; it.forEach(i => anotarCorrecao(i, 0)); S.carrinho = []; S.destaque = null; renderCarrinho(); toast('Venda cancelada pelo fiscal'); }
+    if (f === 'painel') { sessionStorage.setItem('mc_pdv_pausa', '1'); if (balcao()) { sessionStorage.setItem('mc_admin', '1'); usoAdm = Date.now(); } document.body.classList.remove('modo-pdv'); montarShell(); toast('Painel aberto. Para voltar, toque em "Voltar ao PDV".'); }
+    if (f === 'sair') { LS.removeItem('mc_pdv'); sessionStorage.removeItem('mc_pdv_pausa'); document.body.classList.remove('modo-pdv'); try { document.fullscreenElement && document.exitFullscreen(); } catch { } montarShell(); toast('Modo PDV desligado'); }
+  });
 }
 async function acaoPdv(a) {
   if (a === 'fin') return finalizar();
@@ -1035,11 +1099,11 @@ async function produtoNaoEncontrado(codigo, qtd) {
   const m = abrirModal({
     titulo: 'Produto não cadastrado',
     corpo: `<p style="margin:0 0 6px">Nenhum produto com o código:</p><p class="num" style="font-size:24px;font-weight:800;margin:0">${esc(codigo)}</p>`,
-    rodape: `<button class="bt" data-av>Vender agora (o dono completa depois)</button>${ehDono() ? '<button class="bt pri" data-cad autofocus>Cadastrar agora</button>' : ''}`,
+    rodape: `<button class="bt" data-av>Vender agora (o dono completa depois)</button>${ehDono() || pdvAtivo() ? `<button class="bt pri" data-cad autofocus>${pdvAtivo() ? 'Chamar fiscal e cadastrar' : 'Cadastrar agora'}</button>` : ''}`,
   });
   $('[data-av]', m.el).onclick = () => { m.fechar(); itemAvulso({ codigo, qtd: qtd ? String(qtd) : '1' }); };
   $('[data-cad]', m.el)?.addEventListener('click', async () => {
-    m.fechar(); const p = await editarProduto(null, { codigo });
+    m.fechar(); if (pdvAtivo() && !await autorizarDono(`Cadastrar o código ${codigo}`)) return; const p = await editarProduto(null, { codigo });
     if (p) adicionar(p, qtd);
   });
 }
@@ -2324,6 +2388,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && pilha.length) { const t = pilha.at(-1); if (!t.fixo) { e.preventDefault(); t.fechar(); } return; }
   if (!S.op || pilha.length) return;
+  if (e.key === 'F12' && pdvAtivo()) { e.preventDefault(); return menuFiscal(); }
   if (e.key === 'F1') { e.preventDefault(); return ir('vender'); }
   if (S.pagina !== 'vender' || !$('#scan')) return;
   const mapa = { F2: 'fin', F4: 'qtd', F6: 'preco', F7: 'avulso', F8: 'remover', F9: 'reimprimir', F10: 'chegou', Escape: 'cancelar' };
