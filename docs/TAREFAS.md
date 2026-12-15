@@ -32,3 +32,11 @@ Depois: criar o importador de clientes + carnê no painel (branch `belo-painel-f
 
 ## Mercadinho — busca por código
 - Testar a pesquisa com a chave do Gemini e o token do Cosmos em Ajustes (feito sem teste real).
+
+## Padrão HR Smart (segurança + LGPD) — ver docs/PADRAO-HR-SMART.md
+Ordem sugerida:
+1. Belo Cavalheiro (repo Cear-): regras do Firestore no repo (avisos, compras, clientes, orders, vendas, caixa, carnes); política de privacidade + termos + troca/devolução na loja; consentimento no cadastro de cliente da loja; aviso de armazenamento; "Meus dados"/exclusão no painel; rodapé com identificação da loja.
+2. Mercadinho: PIN do dono com PBKDF2+sal e bloqueio após 5 erros (hoje é sha(loja:pin)); consentimento no cadastro do fiado; exclusão/anonimização de cliente; exportar dados.
+3. Barbearia: revisar firestore.rules; consentimento no agendamento/WhatsApp; política de privacidade (Bia/WhatsApp guarda conversas).
+4. Painel HR Smart e demais (Ceará Planejados, Líder Encantadora, Conect Cell): mesma lista.
+5. Criar docs/legal/ com modelos (privacidade, termos, troca/devolução, contrato lojista-operador).

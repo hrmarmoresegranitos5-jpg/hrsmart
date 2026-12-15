@@ -1,5 +1,7 @@
 # AGENTS.md — regras para qualquer IA (Claude Code, Codex, Gemini CLI, agentes locais)
 
+**Obrigatório:** ler e cumprir `docs/PADRAO-HR-SMART.md` (segurança + LGPD) antes de alterar qualquer sistema; dizer na resposta o que foi conferido.
+
 Repositório público `hrmarmoresegranitos5-jpg/hrsmart`: os sistemas da **HR Smart** (empresa do Giliarde Hangel), publicados pelo GitHub Pages.
 Comece por `docs/HANDOFF.md` (onde paramos). Depois só o que a tarefa exige.
 

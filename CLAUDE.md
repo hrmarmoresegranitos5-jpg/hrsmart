@@ -1,5 +1,7 @@
 # CLAUDE.md
 Siga `AGENTS.md` (regras comuns a todas as IAs) e comece por `docs/HANDOFF.md`.
+**Obrigatório:** ler e cumprir `docs/PADRAO-HR-SMART.md` (segurança + LGPD) antes de alterar qualquer sistema; dizer na resposta o que foi conferido.
+
 
 Específico do Claude:
 - Esforço adaptado: texto/cor/ajuste visual = baixo; funcionalidade/integração = médio; segurança, Firestore, login, arquitetura = alto. Avise quando um modelo mais barato (Sonnet/Haiku) bastar.
