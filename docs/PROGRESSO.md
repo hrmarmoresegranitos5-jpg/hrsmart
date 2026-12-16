@@ -35,3 +35,4 @@
 - 2026-12-16: v41: programa do Windows sem impressora escolhida usa a térmica que achar e nunca imprime no 'Print to PDF' (avisa para instalar o driver).
 - 2026-12-16: v43 + programa Windows 1.0.2: mini impressora Bluetooth/USB (MPT-II) pela porta COM, sem driver (`portas-com`/`imprimir-com` no main.js, `cupomTexto` ESC/POS 32/48 colunas no app.js). Escolha em Ajustes → Impressora deste computador (valor `COM:COMx`).
 - 2026-12-16: programa 1.0.4: impressão COM via PowerShell System.IO.Ports.SerialPort (fs.open em COM Bluetooth dava UNKNOWN). Busca na internet aceita chave AQ. e testa a chave ao salvar (v47/v48). Pendente: confirmar impressão na MPT-II do Hangel e a chave do Gemini (AQ. recusada na API Gemini? ver mensagem).
+- 2026-12-16: CONFIRMADO pelo Hangel: impressão na MPT-II pelo Bluetooth (porta COM, programa 1.0.4) funcionou. Chave Gemini dele: aceita, mas sem cota (429) — pendente.
