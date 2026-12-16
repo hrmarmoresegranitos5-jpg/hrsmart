@@ -1567,15 +1567,20 @@ async function buscarEAN(cod) {
   return rs.find(Boolean) || await tempo(buscarNaWeb(cod), 20000) || null;
 }
 // Último recurso: a IA grátis do Google (Gemini) pesquisa o código na internet. Precisa da chave grátis em Ajustes.
-let erroWeb = ''; // motivo da última pesquisa na internet que falhou (mostrado no cadastro)
+let erroWeb = '';
+const chaveGoogleOk = k => /^AIza[\w-]{30,}$/.test(k) || /^AQ\.[\w.-]{20,}$/.test(k); // motivo da última pesquisa na internet que falhou (mostrado no cadastro)
 async function buscarNaWeb(cod) {
   erroWeb = '';
   const k = (LS.getItem('mc_ia_chave') || LS.getItem('bb_ia_chave') || '').trim(); if (!k) { erroWeb = 'sem-chave'; return null; }
-  if (!/^AIza[\w-]{30,}$/.test(k)) { erroWeb = 'A chave salva não é do Google Gemini (ela começa com "AIza"). Pegue em aistudio.google.com/apikey.'; return null; }
+  if (!chaveGoogleOk(k)) { erroWeb = 'A chave salva não parece do Google (começa com "AIza" ou "AQ."). Pegue em aistudio.google.com/apikey.'; return null; }
   const pede = `Pesquise na internet o produto com código de barras (GTIN/EAN) ${cod}, vendido no Brasil. Responda SÓ um JSON, sem mais nada: {"nome":"nome do produto como na embalagem, com marca e tamanho","categoria":"uma destas: ${[...new Set(CAT_TAGS.map(c => c[1]))].join(', ')}","foto":"link https direto de uma foto do produto ou vazio"}. Se não tiver certeza de qual produto é, responda {"nome":""}.`;
-  for (const modelo of ['gemini-flash-latest', 'gemini-flash-lite-latest']) {
+  // Chave "AIza…" (AI Studio) usa a API do Gemini; chave nova "AQ.…" tenta a API do Gemini e depois a do Vertex AI (modo express)
+  const tentativas = [['gemini-flash-latest', 'gl'], ['gemini-flash-lite-latest', 'gl']];
+  if (k.startsWith('AQ.')) tentativas.push(['gemini-2.5-flash', 'vx'], ['gemini-2.5-flash-lite', 'vx']);
+  for (const [modelo, api] of tentativas) {
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k },
+      const url = api === 'vx' ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${modelo}:generateContent` : `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k },
         body: JSON.stringify({ contents: [{ parts: [{ text: pede }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1 } }) });
       if (!r.ok) { const msg = await r.text().catch(() => ''); erroWeb = /API.?key|API_KEY|PERMISSION_DENIED/i.test(msg) ? 'O Google recusou a chave. Confira se copiou ela inteira.' : r.status === 429 ? 'A cota grátis do Google acabou por hoje. Amanhã volta.' : 'O Google não respondeu (' + r.status + ').'; continue; }
       const j = await r.json(); const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
@@ -2391,7 +2396,7 @@ PG.ajustes = () => {
   $('#aExp').onclick = () => baixarCSV('produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria', 'estoque_min', 'validade', 'codigo_balanca'],
     ...S.produtos.map(p => [p.codigo || '', p.nome, fmtN(p.preco_venda), fmtN(p.preco_custo), fmtN(p.estoque, 3), p.unidade, p.categoria || '', fmtN(p.estoque_min, 3), p.validade || '', p.codigo_balanca || ''])]);
   $('#aModelo').onclick = () => baixarCSV('modelo_produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria'], ['7891234567895', 'Arroz tipo 1 5kg', '27,90', '22,50', '20', 'un', 'Mercearia'], ['', 'Pão francês', '16,90', '9,00', '0', 'kg', 'Padaria']]);
-  $('#aBuscaOk')?.addEventListener('click', () => { const v = id => ($('#f_' + id)?.value || '').trim(); if (v('aIa') && !/^AIza[\w-]{30,}$/.test(v('aIa'))) toast('Essa chave não parece do Google Gemini: ela começa com "AIza". Pegue em aistudio.google.com/apikey', 'aviso', 7000); try { v('aIa') ? LS.setItem('mc_ia_chave', v('aIa')) : LS.removeItem('mc_ia_chave'); v('aCos') ? LS.setItem('mc_cosmos_token', v('aCos')) : LS.removeItem('mc_cosmos_token'); } catch { } toast('Chaves salvas neste aparelho'); });
+  $('#aBuscaOk')?.addEventListener('click', () => { const v = id => ($('#f_' + id)?.value || '').trim(); if (v('aIa') && !chaveGoogleOk(v('aIa'))) toast('Essa chave não parece do Google: ela começa com "AIza" ou "AQ.". Pegue em aistudio.google.com/apikey', 'aviso', 7000); try { v('aIa') ? LS.setItem('mc_ia_chave', v('aIa')) : LS.removeItem('mc_ia_chave'); v('aCos') ? LS.setItem('mc_cosmos_token', v('aCos')) : LS.removeItem('mc_cosmos_token'); } catch { } toast('Chaves salvas neste aparelho'); });
   $('#aReset')?.addEventListener('click', async () => { if (await confirmar('Apagar todos os dados da demonstração e começar de novo?', 'Apagar', true)) { const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('mc_') && k !== 'mc_demo_user') ks.push(k); } ks.forEach(k => LS.removeItem(k)); location.reload(); } });
   $('#aSair')?.addEventListener('click', sairConta);
 };
