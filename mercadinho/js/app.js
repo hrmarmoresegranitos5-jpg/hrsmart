@@ -97,6 +97,7 @@ const NOME_FORMA = { dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Cartão débito'
 
 /* ---------------- ícones ---------------- */
 const IC = {
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   vender: '<path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',
   produtos: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
   fiado: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
@@ -156,7 +157,8 @@ function aplicarCor(hex) {
   st.setProperty('--verde', hex);
   st.setProperty('--verde2', `rgb(${Math.round(r * .88)},${Math.round(g * .88)},${Math.round(b * .88)})`);
   st.setProperty('--verde-cl', `rgba(${r},${g},${b},.14)`);
-  st.setProperty('--verde-tx', `rgb(${mix(r, .3)},${mix(g, .3)},${mix(b, .3)})`);
+  st.setProperty('--verde-tx-d', `rgb(${mix(r, .3)},${mix(g, .3)},${mix(b, .3)})`); // texto da cor no tema escuro
+  const esc2 = c => Math.round(c * .5); st.setProperty('--verde-tx-l', `rgb(${esc2(r)},${esc2(g)},${esc2(b)})`); // no tema claro
   st.setProperty('--sobre-verde', claro ? '#0b0d0c' : '#ffffff');
 }
 function aplicarMarca() {
@@ -545,7 +547,7 @@ function telaLogin() {
     <h2>${DEMO_TIPO === 'padaria' ? 'O sistema da sua padaria' : DEMO_LOJA ? 'O sistema do seu mercadinho' : 'Caixa, estoque e fiado'}</h2>
     <p class="suave">Bipe os produtos, receba no dinheiro, Pix, cartão ou fiado e feche o caixa. No computador e no celular, tudo junto, mesmo quando a internet cai.</p>
     <button class="bt grande bloco btn-google" id="btGoogle">${GOOGLE}${DEMO ? 'Entrar e testar o sistema' : 'Entrar com Google'}</button>
-    ${DEMO ? `<p class="dica" style="margin-top:12px">${DEMO_LOJA ? `Demonstração montada para o ${esc(DEMO_LOJA)}, com produtos de exemplo. Pode mexer à vontade: venda, fiado, balança e caixa.` : 'Versão de teste com um mercadinho de exemplo. Pode mexer à vontade: os dados ficam só neste aparelho.'}</p>`
+    ${DEMO ? `<p class="dica" style="margin-top:12px">${DEMO_LOJA ? `Demonstração montada para o ${esc(DEMO_LOJA)}, com produtos de exemplo. Pode mexer à vontade: venda, fiado, balança e caixa.` : `Versão de teste com ${DEMO_TIPO === 'padaria' ? 'uma padaria' : 'um mercadinho'} de exemplo. Pode mexer à vontade: os dados ficam só neste aparelho.`}</p>`
       : `${blocoCodigo()}<a class="bt bloco" href="index.html?demo" style="margin-top:10px">Ver a demonstração</a>`}
     <p class="suave" style="margin:14px 0 0;font-size:14px;text-align:center"><a href="privacidade.html" style="color:inherit">Privacidade e termos de uso</a></p>`);
   ligarComuns();
@@ -662,7 +664,7 @@ function telaSuspensa() {
   ligarComuns();
 }
 function bannerLic() {
-  const l = S.lic; if (!l || !ehDono() || !l.lembrete || !['vence', 'hoje', 'atrasada'].includes(l.status) || l.informado) return '';
+  const l = S.lic; if (DEMO || !l || !ehDono() || !l.lembrete || !['vence', 'hoje', 'atrasada'].includes(l.status) || l.informado) return '';
   const d = diasAte(l.venc), quando = d < 0 ? `venceu dia ${dataCurta(l.venc + 'T12:00')}` : d === 0 ? 'vence hoje' : `vence dia ${dataCurta(l.venc + 'T12:00')}`;
   return `<button class="lic-b ${d < 0 ? 'atr' : ''}" id="verLic"><span class="lic-i">${ic('caixa')}</span><span><b>Mensalidade do sistema · ${quando}</b><small>${l.valor ? brl(l.valor) : ''}${l.valor && l.permuta ? ' + ' : ''}${esc(l.permuta || '')} · HR Smart</small></span><i class="bt peq pri">Pagar com Pix</i></button>`;
 }
@@ -705,8 +707,11 @@ const AJUDA = {
   ajustes: { t: 'Ajustes', l: ['Dados que saem no cupom, impressora, balança e a <b>senha do dono</b>.', '<b>Equipe</b>: gere um código para cada pessoa do caixa entrar com o Gmail dela.'] },
 };
 const chaveAjuda = () => `mc_aj_${S.pagina}_${ehDono() ? 'dono' : 'caixa'}`;
+// Os textos de ajuda falam "mercadinho"; numa padaria, troca a palavra
+const doRamo = t => !ehPadaria() ? t : String(t).replace(/do mercadinho/g, 'da padaria').replace(/o mercadinho/g, 'a padaria').replace(/um mercadinho/g, 'uma padaria').replace(/mercadinho/g, 'padaria');
 function boxAjuda() {
-  const a = AJUDA[S.pagina]; if (!a || LS.getItem(chaveAjuda()) === '1') return '';
+  const a0 = AJUDA[S.pagina]; if (!a0 || LS.getItem(chaveAjuda()) === '1') return '';
+  const a = { ...a0, t: doRamo(a0.t), l: (a0.l || []).map(doRamo), caixa: a0.caixa && a0.caixa.map(doRamo), curto: a0.curto && a0.curto.map(doRamo) };
   const l = (!ehDono() && a.caixa) || a.l;
   if (a.curto) return `<div class="aj-box aj-linha"><span class="aj-t">${ic('alerta')}<b>${a.t}:</b></span>${a.curto.map(x => `<span class="aj-c">${x}</span>`).join('')}<button class="bt peq" id="ajOk">Entendi</button></div>`;
   return `<div class="aj-box"><div class="aj-t">${ic('alerta')}<b>${a.t}</b></div><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul><button class="bt peq" id="ajOk">Entendi</button></div>`;
@@ -754,18 +759,38 @@ function sairAdmin(auto) {
 let usoAdm = Date.now();
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { usoAdm = Date.now(); }, true));
 setInterval(() => { if (S._montado && balcao() && !travado() && Date.now() - usoAdm > 10 * 60e3) sairAdmin(true); }, 30e3);
+// Celular: até 5 itens na barra de baixo; o resto vai para "Mais"
+const NAV_PRINCIPAL = () => ehPadaria() ? ['vender', 'encomendas', 'producao', 'produtos'] : ['vender', 'produtos', 'fiado', 'caixa'];
+const navDividida = pags => {
+  if (pags.length <= 5) return { baixo: pags, mais: [] };
+  const baixo = NAV_PRINCIPAL().map(id => pags.find(p => p.id === id)).filter(Boolean);
+  return { baixo, mais: pags.filter(p => !baixo.includes(p)) };
+};
+function linksBaixo(pags) {
+  const { baixo, mais } = navDividida(pags);
+  return baixo.map(p => `<a data-pag="${p.id}">${ic(p.id)}<span>${p.nome}</span></a>`).join('')
+    + (mais.length ? `<a data-mais role="button" aria-label="Mais opções">${ic('menu')}<span>Mais</span></a>` : '');
+}
+function abrirMais(pags) {
+  const { mais } = navDividida(pags);
+  const m = abrirModal({ titulo: 'Mais', corpo: `<div class="mais-lista">${mais.map(p => `<button class="bt bloco mais-it" data-ir="${p.id}">${ic(p.id)}<span>${p.titulo}</span></button>`).join('')}</div>` });
+  $$('[data-ir]', m.el).forEach(b => b.onclick = () => { m.fechar(); ir(b.dataset.ir); });
+}
 function montarShell() {
   const pags = PAGINAS.filter(p => !p.oculto && (!p.dono || ehDono()) && (!p.padaria || ehPadaria()));
   const links = pags.map(p => `<a data-pag="${p.id}">${ic(p.id)}<span>${p.nome}</span>${p.tecla ? `<kbd>${p.tecla}</kbd>` : ''}</a>`).join('');
   $('#app').innerHTML = `<div class="shell">
     <aside class="lateral"><div class="marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>${nomeSeg()} · HR Smart</small></div></div>
       <nav class="nav">${links}</nav>
-      <div class="rodape">${balcao() ? (travado() ? `<button class="bt bloco adm-bt" data-adm="entrar">${ic('cadeado')} Modo administrador</button>` : `<div class="adm-on">${ic('cadeado')} Administrador</div><button class="bt bloco adm-bt sair" data-adm="sair">Voltar para o caixa</button>`) : ''}<div class="loja-nome">${esc(travado() ? 'Caixa' : S.op.nome)}</div><div class="op-papel">${travado() ? 'Computador do mercado' : ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button></div></aside>
+      <div class="rodape">${balcao() ? (travado() ? `<button class="bt bloco adm-bt" data-adm="entrar">${ic('cadeado')} Modo administrador</button>` : `<div class="adm-on">${ic('cadeado')} Administrador</div><button class="bt bloco adm-bt sair" data-adm="sair">Voltar para o caixa</button>`) : ''}<div class="loja-nome">${esc(travado() ? 'Caixa' : S.op.nome)}</div><div class="op-papel">${travado() ? (ehPadaria() ? 'Computador da padaria' : 'Computador do mercado') : ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button></div></aside>
     <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span>${pdvLigado() && !pdvAtivo() ? '<button class="bt pri so-pc" id="btPdvVolta">Voltar ao PDV</button>' : ''}<button class="bt so-pc" id="btPdv" title="Modo PDV: tela só de bipar, para o computador do caixa">${ic('barras')} Modo PDV</button><button class="bt-ic so-pc" id="btCli" title="Tela do cliente (segundo monitor)">${ic('cliente')}</button><button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
       <div id="avisos"></div><main class="conteudo" id="main"></main></div>
-    <nav class="navbaixo">${links.replace(/<kbd>.*?<\/kbd>/g, '')}</nav></div>`;
-  if (window.HRVidro) { const nb = document.querySelector('.navbaixo'); if (nb) { HRVidro.aplicar(nb); HRVidro.lente(nb, 'a.ativo'); } }
+    <nav class="navbaixo">${linksBaixo(pags)}</nav></div>`;
+  if (window.HRVidro) { const nb = document.querySelector('.navbaixo'); if (nb) { HRVidro.aplicar(nb); HRVidro.lente(nb, 'a.ativo');
+    // vidro claro quando o celular está no tema claro (acompanha a troca na hora)
+    const mq = matchMedia('(prefers-color-scheme: light)'), tom = () => nb.classList.toggle('claro', mq.matches); tom(); mq.addEventListener?.('change', tom); } }
   $$('[data-pag]').forEach(a => a.onclick = () => ir(a.dataset.pag));
+  $('.navbaixo [data-mais]')?.addEventListener('click', () => abrirMais(pags));
   $$('[data-sairconta]').forEach(b => b.onclick = sairConta);
   $$('[data-adm]').forEach(b => b.onclick = () => b.dataset.adm === 'entrar' ? entrarAdmin() : sairAdmin());
   if (travado()) $$('[data-sairconta]').forEach(b => { b.style.display = 'none'; });   // trocar de conta só no modo administrador
@@ -793,7 +818,10 @@ function ir(p) {
   if (!def || (def.dono && !ehDono())) p = 'vender';
   S.pagina = p;
   $$('[data-pag]').forEach(a => a.classList.toggle('ativo', a.dataset.pag === p));
-  $('#titulo').textContent = PAGINAS.find(x => x.id === p).titulo;
+  const pg = PAGINAS.find(x => x.id === p);
+  $('#titulo').innerHTML = `<span class="tl-l">${esc(pg.titulo)}</span><span class="tl-c">${esc(pg.nome)}</span>`;
+  const noMais = !$(`.navbaixo [data-pag="${p}"]`);
+  $('.navbaixo [data-mais]')?.classList.toggle('ativo', noMais);
   $('#main').scrollTop = 0;
   pintarAvisos();
   PG[p]();

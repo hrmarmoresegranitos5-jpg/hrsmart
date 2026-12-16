@@ -1,4 +1,5 @@
-# Handoff — onde paramos (15/12/2026)
+# Handoff — onde paramos (16/12/2026)
+- Padaria/mercadinho v26 (css) / v37 (js, sw): tema claro + escuro, barra do celular com 5 itens + "Mais" (`navDividida`/`abrirMais`), título curto no celular (`.tl-l`/`.tl-c`), demo sem aviso de mensalidade, ajuda trocando "mercadinho"→"padaria" (`doRamo`). Prints: /tmp/pad/shots.py (Playwright, ?demo&tipo=padaria). Contraste ok nos dois temas. Cuidado: `node --check` passou com erro de aspas dentro de template; sempre abrir no navegador.
 - Kit HR em `kit/` (vidro.js/css v2, efeitos.js/css v3, demo.html). Vidro: SEM distorção SVG por padrão (cortava texto no Chrome Android). Mercadinho v35 usa abrir/fundo/pula/vitória leve.
 - Novo: `docs/PADRAO-VISUAL-HR.md` (obrigatório, ligado no AGENTS/CLAUDE e no PADRAO-HR-SMART). Lista do que falta conferir em TAREFAS → "Padrão visual HR".
 - Padrão HR Smart aplicado: mercadinho v32 (PIN PBKDF2 `criarHashPin`/`conferePin`, bloqueio LS `mc_pin_erros_<loja>`; fiado com `consentimento_em`; `anonimizarCliente` grava em `registros`; Ajustes → `baixarBackup`). Belo (repo Cear-) também — ver docs de lá.

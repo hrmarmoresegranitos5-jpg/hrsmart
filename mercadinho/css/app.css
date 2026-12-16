@@ -1,13 +1,13 @@
 :root{
   --bg:#0e0f11;--sup:#16181c;--sup2:#1c1f24;--borda:#2a2e35;--linha:#22252b;--campo:#101215;
   --tinta:#eceff2;--suave:#9ba4ae;--fraco:#6e7782;
-  --verde:#2fbf71;--verde2:#27a862;--verde-cl:rgba(47,191,113,.14);--verde-tx:#5fd696;
+  --verde:#2fbf71;--verde2:#27a862;--verde-cl:rgba(47,191,113,.14);--verde-tx:var(--verde-tx-d,#5fd696);
   --escuro:#0a0b0d;--escuro2:#12241a;
   --ambar:#f0b429;--ambar-cl:rgba(240,180,41,.14);--ambar-tx:#f5c766;
   --verm:#ff6b6b;--verm-cl:rgba(255,107,107,.13);
   --raio:12px;--sombra:0 1px 2px rgba(0,0,0,.25)
 }
-html{color-scheme:dark}
+html{color-scheme:light dark}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--tinta);font-size:15px;line-height:1.4;-webkit-tap-highlight-color:transparent}
@@ -473,3 +473,53 @@ body.modo-pdv #btFin{min-height:84px;font-size:24px}
   .conteudo{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
 }
 #tot{transform-origin:left center}
+
+/* ---- v26: título curto no celular, menu "Mais", caixa sem sobreposição ---- */
+.topo h1 .tl-c{display:none}
+.mais-lista{display:flex;flex-direction:column;gap:8px}
+.mais-it{justify-content:flex-start;min-height:52px;font-size:16px}
+@media(max-width:899px){
+  .topo h1 .tl-l{display:none}.topo h1 .tl-c{display:inline}
+  .navbaixo a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  /* total + Finalizar ficam presos em cima da barra: fundo sólido para não mostrar o que passa por trás */
+  .pdv-dir{background:var(--bg);margin:0 -12px;padding:10px 12px;box-shadow:0 -10px 18px -8px rgba(0,0,0,.35)}
+  .pdv-dir .bt:disabled{opacity:1;background:var(--sup2);border-color:var(--borda);color:var(--fraco)}
+}
+
+/* ---- v26: tema claro, segue o celular (PADRAO-VISUAL-HR §0) ---- */
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f4f5f7;--sup:#ffffff;--sup2:#eef0f3;--borda:#d9dde3;--linha:#e6e9ee;--campo:#ffffff;
+    --tinta:#16191d;--suave:#545d68;--fraco:#6b7480;
+    --verde-tx:var(--verde-tx-l,#147a43);--escuro:#ffffff;--escuro2:#e8f5ee;
+    --ambar-tx:#8a5a00;--verm:#c62828;--verm-cl:rgba(198,40,40,.10);
+    --sombra:0 1px 3px rgba(16,24,40,.08)
+  }
+  .lateral{color:var(--tinta)}
+  .marca b,.loja-nome{color:var(--tinta)}
+  .nav a{color:#3d4651}.nav a:hover{background:rgba(0,0,0,.05)}
+  .nav a kbd{border-color:rgba(0,0,0,.14)}
+  .lateral .rodape{border-top-color:var(--linha)}
+  .op-atual:hover{color:var(--tinta)}
+  .navbaixo a{color:#5b6470}
+  .status.demo{background:rgba(76,90,220,.10);color:#3440a8}
+  .dica{background:rgba(76,90,220,.08);color:#2c3699}
+  .scan .inp{border-color:#9cc9ae}
+  .ic-grande{color:#a3abb6}
+  .totbox{background:linear-gradient(150deg,var(--verde-cl),rgba(0,0,0,0)),#ffffff;color:var(--tinta)}
+  .totbox .cx{border-top-color:var(--linha)}
+  .kpi.destaque{color:var(--tinta)}
+  .bt kbd{background:rgba(0,0,0,.06);border-color:rgba(0,0,0,.12)}
+  .bt.pri kbd{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.3)}
+  .toast{background:#2a2f36;color:#fff}
+  .bom,.eq-ok{color:#147a43}
+  .pdvt{background:#ffffff}
+  .pdvt-st.livre{color:#147a43}.pdvt-st.em{color:#8a5a00;background:rgba(240,180,41,.18)}
+  .lic-b{border-color:rgba(176,120,0,.35)}
+  .pdv-dir{box-shadow:0 -10px 18px -8px rgba(16,24,40,.12)}
+  .btn-google{border-color:var(--borda)!important}
+  .op{background:var(--sup)}
+  .tour-bt{color:var(--verde-tx);border-color:var(--verde-tx)}
+  .navbaixo.hr-vidro.claro a{color:#3d4651}
+  .navbaixo.hr-vidro.claro a.ativo{color:var(--verde-tx)}
+}
