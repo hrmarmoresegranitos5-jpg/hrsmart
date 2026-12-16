@@ -2390,8 +2390,11 @@ PG.ajustes = () => {
     const sel = $('#aImpr'); if (!sel) return; const atual = LS.getItem('mc_impressora') || '';
     sel.innerHTML = '<option value="">Impressora padrão do Windows</option>' + (ps || []).map(p => `<option value="${esc(p.name)}" ${p.name === atual ? 'selected' : ''}>${esc(p.displayName || p.name)}${p.isDefault ? ' (padrão)' : ''}</option>`).join('');
     // Mini impressoras Bluetooth/USB (ex.: MPT-II) aparecem como porta COM: imprime direto, sem driver
+    const avisoCom = h => { $('#aImprCom')?.remove(); sel.insertAdjacentHTML('afterend', `<p id="aImprCom" class="suave" style="font-size:13px;margin:8px 0 0">${h}</p>`); };
+    if (!window.desktop.portasCom) avisoCom(`<b style="color:var(--ambar-tx)">Este programa é a versão ${esc(window.desktop.versao || 'antiga')}.</b> Para usar mini impressora Bluetooth (ex.: MPT-II), baixe e instale a versão nova por cima: <a href="https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/download/mercadinho-app/Padaria-HR-Smart-Demonstracao-Instalador.exe" target="_blank" rel="noopener">baixar o programa novo</a>.`);
+    else avisoCom('Procurando impressora Bluetooth/USB…');
     window.desktop.portasCom?.().then(cs => {
-      if (!cs?.length) return;
+      if (!cs?.length) return avisoCom('Nenhuma impressora Bluetooth/USB encontrada. Ligue a impressora, pareie no Bluetooth do Windows e abra esta tela de novo.');
       sel.insertAdjacentHTML('beforeend', `<optgroup label="Mini impressora Bluetooth / USB (sem driver)">${cs.map(c => `<option value="COM:${esc(c.porta)}" ${'COM:' + c.porta === atual ? 'selected' : ''}>${esc(c.porta)} · ${esc(c.nome.replace(/\s*\(COM\d+\)/i, ''))}</option>`).join('')}</optgroup>`);
       $('#aImprCom')?.remove();
       sel.insertAdjacentHTML('afterend', '<p id="aImprCom" class="suave" style="font-size:13px;margin:8px 0 0">Impressora pelo Bluetooth tem duas portas COM. Escolha uma e imprima o teste; se não sair papel em uns 20 segundos, escolha a outra.</p>');
