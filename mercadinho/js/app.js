@@ -1609,7 +1609,7 @@ async function buscarNaWeb(cod) {
   if (!chaveGoogleOk(k)) { erroWeb = 'A chave salva não parece do Google (começa com "AIza" ou "AQ."). Pegue em aistudio.google.com/apikey.'; return null; }
   const pede = `Pesquise na internet o produto com código de barras (GTIN/EAN) ${cod}, vendido no Brasil. Responda SÓ um JSON, sem mais nada: {"nome":"nome do produto como na embalagem, com marca e tamanho","categoria":"uma destas: ${[...new Set(CAT_TAGS.map(c => c[1]))].join(', ')}","foto":"link https direto de uma foto do produto ou vazio"}. Se não tiver certeza de qual produto é, responda {"nome":""}.`;
   // Chave "AIza…" (AI Studio) usa a API do Gemini; chave nova "AQ.…" tenta a API do Gemini e depois a do Vertex AI (modo express)
-  const tentativas = [['gemini-flash-latest', 'gl'], ['gemini-flash-lite-latest', 'gl']];
+  const tentativas = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'].map(m => [m, 'gl']); // cada modelo tem a sua cota grátis
   if (k.startsWith('AQ.')) tentativas.push(['gemini-2.5-flash', 'vx'], ['gemini-2.5-flash-lite', 'vx']);
   for (const [modelo, api] of tentativas) {
     try {
@@ -1617,7 +1617,7 @@ async function buscarNaWeb(cod) {
       const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k },
         body: JSON.stringify({ contents: [{ parts: [{ text: pede }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1 } }) });
       if (!r.ok) { const msg = await r.text().catch(() => ''); let det = ''; try { det = JSON.parse(msg).error.message || ''; } catch { } det = det.slice(0, 160);
-        const e1 = r.status === 429 ? 'A cota grátis do Google acabou por hoje. Amanhã volta.' : /API.?key|API_KEY|PERMISSION_DENIED|UNAUTHENTICATED/i.test(msg) ? `O Google recusou a chave${det ? ' (' + det + ')' : ''}.` : `O Google respondeu erro ${r.status}${det ? ' (' + det + ')' : ''}.`;
+        const e1 = r.status === 429 ? `O Google não liberou cota grátis para a pesquisa${det ? ' (' + det.slice(0, 120) + ')' : ''}.` : /API.?key|API_KEY|PERMISSION_DENIED|UNAUTHENTICATED/i.test(msg) ? `O Google recusou a chave${det ? ' (' + det + ')' : ''}.` : `O Google respondeu erro ${r.status}${det ? ' (' + det + ')' : ''}.`;
         if (api === 'gl' || !erroWeb) erroWeb = erroWeb && api === 'gl' ? erroWeb : e1; // o erro da API do Gemini (a principal) é o que vale mostrar
         continue; }
       const j = await r.json(); const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
