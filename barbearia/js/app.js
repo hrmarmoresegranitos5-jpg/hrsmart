@@ -3298,7 +3298,7 @@ function sugestoes(c) {
   if (/endereco|onde fica|localiza|abre|fecha|domingo|feriado|funciona/.test(t)) { const h = horarioDoDia(S.bar, hoje()); out.push(`${oi} Funcionamos de segunda a sábado, das ${HORARIO_PADRAO?.ini || '09:00'} às ${HORARIO_PADRAO?.fim || '19:00'}${h.aberto ? ` (hoje até ${h.fim})` : ''}. 📍 ${S.bar.endereco || S.bar.cidade || ''}`); }
   if (/torto|ruim|reclam|errado|nao gostei|estragou|arrumar/.test(t)) { const l = livresHoje(ativosB()[0]?.id)[0]; out.push(`${oi} Poxa, me desculpa por isso 🙏 Pode passar aqui${l ? ` hoje às ${l}` : ' amanhã'} que a gente arruma pra você, sem custo nenhum.`); }
   if (/sobrancelha|luzes|desenho|pigment|platinad/.test(t) && !out.length) out.push(`${oi} Fazemos sim! ${ativosS().filter(s => /sobrancelha|pigment|platin/i.test(s.nome)).map(s => `${s.nome} ${brl(s.preco)}`).join(' · ')}. Quer marcar?`);
-  if (/obrigad|valeu|vlw|tmj|beleza|blz|ok|show|tô indo|to indo/.test(t)) out.push(`Nós que agradecemos${nome ? `, ${nome}` : ''}! Te esperamos 💈`);
+  if (/obrigad|valeu|vlw|tmj|beleza|blz|ok|show|tô indo|to indo/.test(t)) out.push(`Nós que agradecemos${nome ? `, ${nome}` : ''}! Até breve 💈`);
   if (!out.length) out.push(`${oi} Como posso te ajudar? 💈`);
   out.push('Já te respondo, só um minuto 🙏');
   if (/horario|marcar|agendar|vaga/.test(t)) out.push(`Se preferir, marca direto por aqui: ${linkOnline()}`);
@@ -3621,7 +3621,7 @@ async function rodaAssistente(c, txt, real) {
     let r = null;
     const ha12h = Date.now() - 12 * 3600e3, primeira = !(c?.msgs || []).some(x => x.de !== 'cli' && (!x.em || new Date(x.em).getTime() > ha12h));
     const link = primeira ? await linkAgendaZap() : ''; W.jaSaudou = primeira;
-    if (iaLigada() && !n) { try { r = await zIA(t, hist, b.ia || {}); } catch (e) { console.warn('IA', e); r = null; } }
+    if (iaLigada() && (!n || b.ia)) { try { r = await zIA(t, hist, b.ia || {}); } catch (e) { console.warn('IA', e); r = null; } }
     if (!r && b.ia && !n) W.etapa = 'inicio';
     if (!r) { try { r = await zResponde(t); } catch (e) { console.error(e); r = [{ t: `Opa, tive um probleminha aqui. Vou chamar um atendente pra te ajudar 🙏` }]; W.handoff = 'Erro na assistente'; } }
     if (primeira) r = [{ t: saudacaoZap(link) }, ...r.filter(x => x.t || x.bt)];
@@ -4077,7 +4077,7 @@ async function iaContexto(rasc) {
   const P = planoBalcao(), fila = bs.map(b => { const pb = P.barb[b.id]; return `${curto(b.nome)}: ${pb.atual ? 'cortando agora' : 'livre agora'}, livre por volta de ${toHM(Math.max(pb.livre, pb.ultimaFila || 0))}`; }).join(' | ');
   const perf = S.produtos.filter(p => p.vitrine && /perfume/i.test(p.categoria || '') && (p.estoque ?? 1) > 0).map(p => `${p.nome} ${brl(p.preco)}`).slice(0, 15);
   const H = histCliente(), info = String(S.bar.assistente?.info || '').trim();
-  return `Você é ${nomeZap()}, atendente da ${S.bar.nome} (barbearia) no WhatsApp. Fale como uma recepcionista de verdade, simpática e atenciosa, em português do Brasil do dia a dia (sem formalidade exagerada, sem robô): frases curtas, no máximo 3 (a lista de horários pode ter mais linhas), chame o cliente pelo primeiro nome quando souber, varie as palavras, pode usar 1 emoji. Responda exatamente o que ele perguntou. Use *negrito* do WhatsApp para horários e valores. Nunca invente nada que não está abaixo.
+  return `Você é ${nomeZap()}, atendente da ${S.bar.nome} (barbearia) no WhatsApp. Fale como a recepcionista de uma barbearia de qualidade: cordial, educada e profissional, em português do Brasil correto e natural (sem gírias como "beleza", "show", "top", "mano", "resumindo"; sem formalidade exagerada; sem robô): frases curtas, no máximo 3 (a lista de horários pode ter mais linhas), chame o cliente pelo primeiro nome quando souber, varie as palavras, pode usar 1 emoji. Responda exatamente o que ele perguntou. Faça UMA pergunta por vez. Nunca pergunte de novo algo que já está no rascunho ou que o cliente já respondeu na conversa (nome, serviço, barbeiro, dia, hora). Nunca repita uma mensagem que você já mandou: se precisar retomar, diga com outras palavras e só o que falta. Use *negrito* do WhatsApp para horários e valores. Nunca invente nada que não está abaixo.
 Agora: ${DOW[agora.getDay()]} ${hoje()} ${hhmm()}. Hoje a barbearia ${hj.aberto ? `abre ${hj.ini}–${hj.fim}` : 'está fechada'}.
 Endereço: ${S.bar.endereco || S.bar.cidade || 'Pilão Arcado - BA'}. Tolerância de atraso: ${TOLERANCIA} min.
 Serviços (id · nome · preço · duração): ${sv.map(x => `${x.id} · ${x.nome} · ${brl(x.preco)} · ${x.duracao} min`).join(' ; ')}
@@ -4191,6 +4191,16 @@ function rascDoResumo(r, t) {
   return r;
 }
 const rascOk = r => !!(r && svDe(r.servicoId) && dataIA(r.data) && horaIA(r.hora));
+// resumo e confirmação sempre no mesmo formato, claro e profissional
+const diaZap = d => d === hoje() ? `hoje (${pad(parseYmd(d).getDate())}/${pad(parseYmd(d).getMonth() + 1)})` : d === addDays(hoje(), 1) ? `amanhã (${pad(parseYmd(d).getDate())}/${pad(parseYmd(d).getMonth() + 1)})` : `${DOW[parseYmd(d).getDay()].toLowerCase()}, ${pad(parseYmd(d).getDate())}/${pad(parseYmd(d).getMonth() + 1)}`;
+function linhasAg(s, bid, data, hora) {
+  const b = bid && bid !== 'qualquer' && barb(bid);
+  return `✂️ ${s.nome} · ${brl(s.preco)}${b ? `\n💈 Com ${curto(b.nome)}` : ''}\n📅 ${diaZap(data)[0].toUpperCase() + diaZap(data).slice(1)} às *${hora}*`;
+}
+function resumoZap(r, nome) {
+  const s = svDe(r.servicoId); if (!s) return '';
+  return `${nome ? `Perfeito, ${prim(nome)}! ` : ''}Confira seu agendamento:\n\n${linhasAg(s, barbIA(r.barbeiroId), dataIA(r.data), horaIA(r.hora))}\n\nPosso confirmar?`;
+}
 async function zIA(txt, hist, rasc0) {
   rasc0 = rasc0 || {};
   const chave = iaChave(); if (!chave) return null;
@@ -4290,7 +4300,7 @@ async function zIA(txt, hist, rasc0) {
     if (!rasc.sobrenomeOk && !W.real?.cliNome && nomeRepetido(nome)) { rasc.nomeBase = nome; rasc.pedeSobrenome = true; W.ia = rasc; zLog('Pediu o sobrenome (já tem cliente com esse nome).', 'amb'); return [{ t: `Já temos um ${prim(nome)} aqui com a gente 😄 Me fala seu sobrenome ou apelido, pra eu não confundir na agenda?` }]; }
     // segurança: só grava se na mensagem anterior já estava tudo combinado (o cliente viu o resumo e confirmou)
     if (!rascOk(rasc0)) {
-      return [{ t: `Confere, ${prim(nome)}? ✂️ *${s.nome}* · ${brl(s.preco)}${rasc.barbeiroId && barb(rasc.barbeiroId) ? ` com ${curto(barb(rasc.barbeiroId).nome)}` : ''}, ${rotDia(data).toLowerCase()} às *${hora}*. Posso confirmar?` }];
+      return [{ t: resumoZap(rasc, nome) }];
     }
     const bid = barbIA(rasc.barbeiroId) || 'qualquer';
     const ls = await livresZap(data, +s.duracao || 30, bid), ok = ls.find(x => x.h === hora);
@@ -4304,8 +4314,15 @@ async function zIA(txt, hist, rasc0) {
     const velho = rasc.remarcarId && S.ags.find(x => x.id === rasc.remarcarId);
     await zMarca(); W.ia = null; W.etapa = 'inicio'; W.d = {};
     if (velho) { await cancelaZap(velho, true); return [{ t: `Prontinho, ${prim(nome)}! ✅ Mudei seu horário pra ${rotDia(data).toLowerCase()} às *${ok.h}* com ${curto(barb(ok.b).nome)} (${s.nome}). O de ${rotDia(velho.data).toLowerCase()} às ${velho.hora} foi desmarcado.` }]; }
-    return [{ t: `Prontinho, ${prim(nome)}! ✅ *${s.nome}* com ${curto(barb(ok.b).nome)}, ${rotDia(data).toLowerCase()} às *${ok.h}*. Já está na agenda.\nTe mando um lembrete 1 hora antes. Tolerância de ${TOLERANCIA} min 😉` }];
+    const end = S.bar.endereco || '';
+    return [{ t: `✅ *Agendamento confirmado, ${prim(nome)}!*\n\n${linhasAg(s, ok.b, data, ok.h)}${end ? `\n📍 ${end}` : ''}\n\nVou te mandar um lembrete 1 hora antes. Pedimos que chegue no horário (tolerância de ${TOLERANCIA} min). Se precisar remarcar ou cancelar, é só me chamar aqui. Até lá! 💈` }];
   }
+  const nomeJa = (rasc.nome || W.real?.cliNome || '').trim();
+  if (rascOk(rasc) && nomeJa && /confirm|confere/i.test(resposta) && /\?/.test(resposta)) return [{ t: resumoZap(rasc, nomeJa) }];
+  // nunca manda de novo a mesma mensagem que acabou de mandar
+  const ultimaBot = norm([...(hist || [])].reverse().find(m => m.de !== 'cli')?.t || '').replace(/\s+/g, ' ').trim();
+  if (resposta && ultimaBot && norm(resposta).replace(/\s+/g, ' ').trim() === ultimaBot) resposta = 'Fico no aguardo 😊 Se tiver qualquer dúvida, é só me perguntar.';
+  if (!resposta && rascOk(rasc) && nomeJa) return [{ t: resumoZap(rasc, nomeJa) }];
   if (!resposta && W.jaSaudou) return [];
   const opc = Array.isArray(j.opcoes) ? j.opcoes.map(x => String(x).trim()).filter(Boolean).slice(0, 10) : [];
   if (resposta) return [{ t: resposta, ...(opc.length ? { bt: opc, titulo: 'Ver opções' } : {}) }];
