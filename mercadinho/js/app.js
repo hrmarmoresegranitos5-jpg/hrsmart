@@ -271,7 +271,11 @@ function ouvirDados() {
   const ativos = arr => arr.filter(x => x.ativo !== false);
   const pronto = k => { S.prontos.add(k); if (!S._montado && ['produtos', 'clientes', 'caixas'].every(x => S.prontos.has(x))) { S._montado = true; montarShell(); } };
   const repinta = pag => { if (S._montado && S.pagina === pag && !pilha.length && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) clearTimeout(S._rp) || (S._rp = setTimeout(() => S.pagina === pag && !pilha.length && PG[pag](), 250)); };
-  unsubs.produtos = DB.listen('produtos', arr => { S.produtos = ativos(arr); indexar(); pronto('produtos'); repinta('produtos'); });
+  unsubs.produtos = DB.listen('produtos', arr => {
+    S.produtos = ativos(arr); indexar(); pronto('produtos'); repinta('produtos');
+    // Demonstração antiga da padaria tinha o pão francês por quilo: passa para unidade (é como se vende aqui), sem apagar o resto
+    if (DEMO && DEMO_TIPO === 'padaria') { const pf = S.produtos.find(x => x.nome === 'Pão francês' && x.unidade === 'kg'); if (pf) API.salvar('produtos', { ...pf, unidade: 'un', preco_venda: 0.8, preco_custo: 0.35, estoque: 250, estoque_min: 60, plu: '' }).catch(() => { }); }
+  });
   unsubs.clientes = DB.listen('clientes', arr => { S.clientes = ativos(arr); pronto('clientes'); repinta('fiado'); });
   unsubs.encomendas = DB.listen('encomendas', arr => { S.encomendas = arr.filter(x => x.ativo !== false); repinta('encomendas'); });
   unsubs.caixas = DB.listen('caixas', arr => {
@@ -955,7 +959,27 @@ function pintarRapidos() {
   const ps = S.produtos.filter(p => p.ativo !== false && !p.codigo).sort((a, b) => (ct[b.id] || 0) - (ct[a.id] || 0) || a.nome.localeCompare(b.nome)).slice(0, 12);
   el.hidden = !ps.length;
   el.innerHTML = ps.length ? `<div class="rap-t">Sem código <small>toque para lançar${ps.some(p => p.unidade === 'kg') ? ' · pede o peso' : ''}</small></div><div class="rap-l">${ps.map(p => `<button class="rap" data-rap="${p.id}" title="${esc(p.nome)}">${mini(p.foto)}<span>${esc(p.nome)}</span><small class="num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</small></button>`).join('')}</div>` : '';
-  $$('[data-rap]', el).forEach(b => b.onclick = () => { const p = S.produtos.find(x => x.id === b.dataset.rap); if (p) adicionar(p, tirarQtd()); });
+  $$('[data-rap]', el).forEach(b => b.onclick = async () => {
+    const p = S.produtos.find(x => x.id === b.dataset.rap); if (!p) return;
+    let q = tirarQtd();
+    // Padaria: pão vendido por unidade pergunta "quantos?" na hora (o cliente pede "10 pães")
+    if (!q && ehPadaria() && p.unidade !== 'kg' && /p[aã]es|p[aã]o/i.test(semAcento(p.categoria || '') + ' ' + semAcento(p.nome || ''))) { q = await perguntarQtd(p); if (!q) return; }
+    adicionar(p, q);
+  });
+}
+function perguntarQtd(p) {
+  return new Promise(res => {
+    let feito = false;
+    const m = abrirModal({
+      titulo: `Quantos ${esc(p.nome)}?`, aoFechar: () => { if (!feito) res(null); },
+      corpo: `<div class="qtd-rap">${[1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30].map(n => `<button class="bt grande" data-q="${n}">${n}</button>`).join('')}</div>
+        <div class="campo" style="margin-top:12px"><label>Outra quantidade</label><input id="qOutra" class="inp inp-grande" inputmode="numeric" autocomplete="off" placeholder="Digite e aperte Enter"></div>
+        <p class="suave" style="margin:8px 0 0">${brl(p.preco_venda)} cada</p>`,
+    });
+    const ok = n => { n = Math.round(num(n)); if (n > 0 && n <= 9999) { feito = true; m.fechar(); res(n); } };
+    $$('[data-q]', m.el).forEach(b => b.onclick = () => ok(b.dataset.q));
+    const i = $('#qOutra', m.el); setTimeout(() => i.focus(), 50); i.onkeydown = e => { if (e.key === 'Enter') ok(i.value); };
+  });
 }
 function tirarQtd() { const q = S.proxQtd; S.proxQtd = null; mostrarBadge(); return q; }
 function mostrarBadge() { const b = $('#badgeQtd'); if (!b) return; b.hidden = !S.proxQtd; b.textContent = `× ${fmtN(S.proxQtd || 0, Number.isInteger(S.proxQtd) ? 0 : 3)}`; }
@@ -1599,13 +1623,27 @@ async function buscarEAN(cod) {
     tempo(livro()), tempo(cosmos()),
   ]);
   const achou = rs.find(Boolean); if (achou) return achou;
-  // Internet: Groq (grátis) primeiro; o Google só entra sem chave da Groq e se não falhou na última hora (sem faturamento ele só recusa)
+  // Internet: 1º o servidor da HR Smart (uma chave só, guarda cada código pesquisado); 2º chave própria da loja (Groq/Google), se tiver
+  const sv = await tempo(buscarServidor(cod), 20000); if (sv) return sv;
+  if (erroServidor === 'nao-achou') return null;
+  // Groq (grátis) primeiro; o Google só entra sem chave da Groq e se não falhou na última hora (sem faturamento ele só recusa)
   if (LS.getItem('mc_groq_chave')) return await tempo(buscarGroq(cod), 15000) || null;
   if (Date.now() - +(LS.getItem('mc_gemini_falhou') || 0) < 3600e3) return null;
   const g = await tempo(buscarNaWeb(cod), 12000); if (!g && erroWeb && erroWeb !== 'sem-chave') LS.setItem('mc_gemini_falhou', Date.now()); return g || null;
 }
 // Último recurso: a IA grátis do Google (Gemini) pesquisa o código na internet. Precisa da chave grátis em Ajustes.
 let erroWeb = '';
+const BUSCA_HR = 'https://hrsmart-busca.giliardhangel18.workers.dev';
+let erroServidor = '';
+async function buscarServidor(cod) {
+  erroServidor = '';
+  try {
+    const r = await fetch(`${BUSCA_HR}/ean?c=${encodeURIComponent(cod)}`); const j = await r.json().catch(() => ({}));
+    if (j.ok && j.nome) return { nome: String(j.nome).slice(0, 100), categoria: j.categoria || '', foto: j.foto || '', fonte: j.fonte || 'pesquisa na internet (HR Smart) · confira' };
+    erroServidor = r.status === 200 ? 'nao-achou' : (j.erro || 'servidor ' + r.status);
+  } catch { erroServidor = 'sem conexão com o servidor da HR Smart'; }
+  return null;
+}
 // Pesquisa na internet pela Groq (grátis, sem cartão): modelo GPT-OSS com a ferramenta browser_search
 let erroGroq = '';
 async function buscarGroq(cod) {
@@ -1726,7 +1764,7 @@ async function editarProduto(p, pre = {}) {
         const cod = $('#f_codigo', el).value.trim(); if (!novo || cod === ultimo || cod.length < 8) return; ultimo = cod;
         aj.innerHTML = '<span class="suave">Buscando os dados do produto… (pode ir digitando o nome, se souber)</span>';
         const d = await buscarEAN(cod); if ($('#f_codigo', el)?.value.trim() !== cod) return;
-        if (!d) { aj.innerHTML = '<span class="suave">Não achei esse código nos catálogos. Digite o nome uma vez: as próximas lojas já recebem pronto.</span>' + (erroGroq && erroGroq !== 'sem-chave' ? `<br><b style="color:var(--ambar-tx)">${esc(erroGroq)}</b>` : erroWeb === 'sem-chave' && erroGroq === 'sem-chave' ? '<span class="suave"> Para pesquisar na internet, coloque a chave grátis da Groq em Ajustes.</span>' : erroWeb && erroWeb !== 'sem-chave' ? `<br><b style="color:var(--ambar-tx)">${esc(erroWeb)}</b>` : ''); $('#f_nome', el).focus(); return; }
+        if (!d) { aj.innerHTML = '<span class="suave">Não achei esse código nos catálogos. Digite o nome uma vez: as próximas lojas já recebem pronto.</span>' + (erroServidor === 'nao-achou' ? '<br><b style="color:var(--ambar-tx)">Pesquisei na internet e não achei esse código. Digite o nome uma vez.</b>' : erroGroq && erroGroq !== 'sem-chave' ? `<br><b style="color:var(--ambar-tx)">${esc(erroGroq)}</b>` : erroWeb === 'sem-chave' && erroGroq === 'sem-chave' ? '<span class="suave"> Para pesquisar na internet, coloque a chave grátis da Groq em Ajustes.</span>' : erroWeb && erroWeb !== 'sem-chave' ? `<br><b style="color:var(--ambar-tx)">${esc(erroWeb)}</b>` : ''); $('#f_nome', el).focus(); return; }
         const n = $('#f_nome', el), c = $('#f_categoria', el);
         if (!n.value.trim()) n.value = d.nome; if (!c.value.trim() && d.categoria) c.value = d.categoria;
         if (d.foto && !foto) { foto = d.foto; pintaFoto(); }
@@ -2366,7 +2404,7 @@ PG.ajustes = () => {
         <button class="bt" type="button" id="aTesteImpr2">${ic('imprimir')} Imprimir cupom de teste</button>
         ${window.desktop ? '<span class="tag verde">Programa do Windows: o cupom sai direto, sem janela</span>' : `<span class="suave" style="font-size:13px">Para o cupom sair direto, sem a janela de impressão, instale o programa do Windows no computador do caixa:</span><a class="bt" href="https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/download/mercadinho-app/Mercadinho-HR-Smart-Instalador.exe">${ic('entrada')} Baixar o programa do Windows</a>`}</div></div></div>
 
-    <div class="card"><h3>Busca de produtos pelo código</h3><p class="suave" style="margin-top:0">Quando chega um produto novo, o sistema procura o nome e a foto pelo código de barras em vários catálogos. Para achar quase tudo (papelaria, utilidades, marcas pequenas), cole aqui as chaves grátis. Ficam salvas só neste aparelho.</p>
+    <div class="card"><h3>Busca de produtos pelo código</h3><p class="suave" style="margin-top:0">Quando chega um produto novo, o sistema procura o nome e a foto pelo código de barras em vários catálogos. Se não achar, pesquisa na internet pelo servidor da HR Smart (já vem ligado, não precisa de chave). As chaves abaixo são opcionais: servem de reserva e ficam só neste aparelho.</p>
       <div class="grade">${campoHTML({ id: 'aIa', label: 'Chave grátis do Google Gemini (pesquisa na internet)', valor: LS.getItem('mc_ia_chave') || '', ph: 'Pegue em aistudio.google.com → Get API key' })}
       ${campoHTML({ id: 'aGroq', label: 'Chave grátis da Groq (pesquisa na internet, sem cartão)', valor: LS.getItem('mc_groq_chave') || '', ph: 'Pegue em console.groq.com/keys (começa com gsk_)' })}
       <div class="full"><button class="bt pri" type="button" id="aBuscaOk">Salvar chaves</button> <span class="suave" style="font-size:13px">Sem chave, continua buscando nos catálogos grátis (comida, bebida, higiene, beleza, pet e livros).</span></div></div></div>
@@ -2670,7 +2708,7 @@ async function semearDemo() {
   const hoje = new Date();
   const dv = n => { const d = new Date(hoje); d.setDate(d.getDate() + n); return ymd(d); };
   const P = DEMO_TIPO === 'padaria' ? [
-    ['Pão francês', 16.9, 8.5, 12, 0, 'Pães', 'kg', '1'], ['Pão doce', 1.2, .45, 60, 20, 'Pães'], ['Pão de queijo', 39.9, 22, 4, 1, 'Pães', 'kg', '2'],
+    ['Pão francês', 0.8, 0.35, 250, 60, 'Pães'], ['Pão doce', 1.2, .45, 60, 20, 'Pães'], ['Pão de queijo', 39.9, 22, 4, 1, 'Pães', 'kg', '2'],
     ['Pão de forma 500g', 9.9, 6.8, 14, 5, 'Pães'], ['Rosca de coco', 12, 5.5, 8, 3, 'Doces'], ['Sonho de creme', 4.5, 1.8, 18, 6, 'Doces'],
     ['Bolo de chocolate (fatia)', 6, 2.2, 16, 4, 'Bolos'], ['Bolo de milho inteiro', 25, 11, 3, 1, 'Bolos'], ['Torta de frango (fatia)', 9, 3.8, 10, 3, 'Salgados'],
     ['Coxinha', 5, 1.9, 30, 10, 'Salgados'], ['Pastel de carne', 6, 2.3, 20, 8, 'Salgados'], ['Esfiha de carne', 5, 1.8, 18, 6, 'Salgados'],
@@ -2744,7 +2782,7 @@ async function semearDemo() {
       .map(([cliente, telefone, n, hora, itens, valor, sinal, status]) => ({ id: uid(), cliente, telefone, data: dd(n), hora, itens, valor, sinal, status, ativo: true, criado_em: agoraISO() })));
     // produção de hoje (fornadas e uma sobra) pra tela Produção
     const pp = n => produtos.find(x => x.nome === n), hoj = h => { const d = new Date(hoje); d.setHours(+h.split(':')[0], +h.split(':')[1], 0, 0); return d.toISOString(); };
-    const fm = [['Pão francês', 6, '05:30'], ['Pão de queijo', 2.5, '06:10'], ['Pão doce', 40, '06:20'], ['Coxinha', 30, '08:40'], ['Pão francês', 4, '10:30'], ['Esfiha de carne', 24, '11:00'], ['Pão francês', 5, '15:30']]
+    const fm = [['Pão francês', 150, '05:30'], ['Pão de queijo', 2.5, '06:10'], ['Pão doce', 40, '06:20'], ['Coxinha', 30, '08:40'], ['Pão francês', 100, '10:30'], ['Esfiha de carne', 24, '11:00'], ['Pão francês', 120, '15:30']]
       .filter(([n, , h]) => pp(n) && hoj(h) <= hoje.toISOString()).map(([n, q, h]) => ({ id: uid(), loja_id: lojaId, produto_id: pp(n).id, nome: n, qtd: q, tipo: 'producao', operador_nome: 'Seu Zé (forneiro)', criado_em: hoj(h) }));
     if (pp('Pão doce') && hoj('07:00') <= hoje.toISOString()) fm.push({ id: uid(), loja_id: lojaId, produto_id: pp('Pão doce').id, nome: 'Pão doce', qtd: 6, tipo: 'perda', destino: 'farinha', operador_nome: 'Ana Paula', criado_em: hoj('07:00') });
     grava('estoque_movs', fm); }

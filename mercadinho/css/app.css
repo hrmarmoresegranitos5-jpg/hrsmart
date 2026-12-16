@@ -523,3 +523,4 @@ body.modo-pdv #btFin{min-height:84px;font-size:24px}
   .navbaixo.hr-vidro.claro a{color:#3d4651}
   .navbaixo.hr-vidro.claro a.ativo{color:var(--verde-tx)}
 }
+.qtd-rap{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.qtd-rap .bt{font-size:22px;font-weight:800}
