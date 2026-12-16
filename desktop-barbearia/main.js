@@ -42,7 +42,7 @@ function janela() {
     width: 1366, height: 860, minWidth: 380, minHeight: 600, show: false,
     title: MARCA.nome, backgroundColor: '#0e0f11', autoHideMenuBar: true,
     icon: path.join(__dirname, 'build', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false, additionalArguments: ['--versao=' + app.getVersion()] },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false, additionalArguments: ['--versao=' + app.getVersion(), '--servidor=' + (process.env.HRSMART_SERVIDOR === '1' ? '1' : '0')] },
   });
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.loadURL(ENDERECO);

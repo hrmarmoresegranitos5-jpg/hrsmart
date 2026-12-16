@@ -1,0 +1,9 @@
+services:
+  barbearia:
+    build: { context: .., dockerfile: servidor-barbearia/Dockerfile }
+    container_name: barbearia
+    restart: unless-stopped
+    ports: ["6080:6080"]
+    volumes: ["./dados:/data"]
+    environment: ["VNC_SENHA=${VNC_SENHA}"]
+    shm_size: 512mb

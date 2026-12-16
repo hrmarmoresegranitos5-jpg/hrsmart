@@ -3517,11 +3517,21 @@ const ZAP = { on: !!window.desktop?.zap, st: { st: 'desligado' }, ini: false, ca
 // A assistente é ligada no começo de cada dia e se desliga sozinha à meia-noite (vale o dia em que foi ligada).
 const diaLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const assistenteLigada = () => { const a = S.bar.assistente || {}; if (a.ligada === undefined && zapGrava()) return true; // demonstração: já vem ligada
+  if (a.sempre === true) return a.ligada !== false; // ligada 24 horas, todo dia
   return a.ligada !== false && a.ligadaDia === diaLocal(); };
+// programa rodando no servidor na nuvem (24 h): ele é quem atende; o notebook não conecta o WhatsApp pra não responder em dobro
+const ehServidor = () => !!window.desktop?.servidor;
+const servidorVivo = () => { const z = S.bar.zapServidor; return !!z?.em && Date.now() - new Date(z.em).getTime() < 5 * 60e3; };
 const limpaJ = o => JSON.parse(JSON.stringify(o ?? null));
 function iniciarZap() {
-  if (!ZAP.on || ZAP.ini) return; ZAP.ini = true;
+  if (!ZAP.on || ZAP.ini) return;
+  if (!ehServidor() && servidorVivo()) { ZAP.on = false; return; } // o servidor na nuvem já atende
+  ZAP.ini = true;
   const z = window.desktop.zap;
+  if (ehServidor()) { // avisa os outros aparelhos que o servidor está no ar (a cada 2 min)
+    const bate = () => DB.saveBar({ zapServidor: { em: new Date().toISOString(), st: ZAP.st.st || '' } }).catch(() => {});
+    bate(); setInterval(bate, 2 * 60e3);
+  }
   z.aoEstado(e => { ZAP.st = e || { st: 'desligado' }; publicaZap(); pintaZapCard(); });
   z.aoMsg(m => { ZAP.cadeia = ZAP.cadeia.then(() => trataZap(m)).catch(e => console.error('zap', e)); });
   if (z.aoEu) z.aoEu(m => { ZAP.cadeia = ZAP.cadeia.then(() => trataEu(m)).catch(e => console.error('zap eu', e)); });
@@ -3737,7 +3747,7 @@ ACT.chegouFila = async el => { await DB.set('fila', el.dataset.id, { fica: true,
 function zapCard() {
   if (zapGrava() && !ZAP.on) return '';
   const e = ZAP.on ? ZAP.st : null, b = S.bar.zap || {}, num = (e?.numero || b.numero) ? telBonito(e?.numero || b.numero) : '';
-  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>${assistenteLigada() ? esc(nomeZap()) + ' ligada hoje' : 'Ligar ' + esc(nomeZap()) + ' hoje'}</b> · responde, marca horário e coloca na fila. Desliga sozinha no fim do dia. Em cada conversa dá pra desligar só para aquele cliente.</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}${ZAP.on ? blocoIA() : ''}`;
+  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>${assistenteLigada() ? esc(nomeZap()) + (S.bar.assistente?.sempre ? ' ligada 24 horas' : ' ligada hoje') : 'Ligar ' + esc(nomeZap()) + ' hoje'}</b> · responde, marca horário e coloca na fila. ${S.bar.assistente?.sempre ? 'Fica ligada todo dia, inclusive domingo.' : 'Desliga sozinha no fim do dia.'} Em cada conversa dá pra desligar só para aquele cliente.</span></label><label class="zc-sw"><input type="checkbox" data-act="zapSempre" ${S.bar.assistente?.sempre ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Atender 24 horas, todo dia</b> · ${esc(nomeZap())} não desliga no fim do dia${servidorVivo() ? ' (servidor na nuvem ligado ✅)' : ''}</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}${ZAP.on ? blocoIA() : ''}`;
   let corpo;
   if (ZAP.on) {
     if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>Deixe este programa aberto pra assistente responder na hora</small></div><button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div><div class="zc-ops">${assist}</div>`;
@@ -3755,6 +3765,7 @@ function pintaZapCard() { const el = $('#zapCard'); if (el) { const t = document
 ACT.zapLigar = async el => { el.disabled = true; ZAP.st = { st: 'abrindo' }; pintaZapCard(); try { ZAP.st = await window.desktop.zap.ligar(); } catch (e) { ZAP.st = { st: 'erro', motivo: e.message }; } pintaZapCard(); };
 ACT.zapDesligar = async () => { if (!await pergunta('Desconectar o WhatsApp deste programa? As mensagens param de chegar no sistema até conectar de novo.', 'Desconectar', 'Voltar')) return; ZAP.st = await window.desktop.zap.desligar(); publicaZap(); pintaZapCard(); };
 ACT.zapBotoes = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), botoes: el.checked } }); toast(el.checked ? 'Opções em botões ligadas' : 'Opções com números (1, 2, 3…)', 'ok'); };
+ACT.zapSempre = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), sempre: el.checked, ligada: el.checked ? true : (S.bar.assistente?.ligada ?? true), ligadaDia: diaLocal() } }); toast(el.checked ? `${nomeZap()} vai atender 24 horas, todo dia` : `${nomeZap()} volta a desligar no fim do dia`, 'ok'); };
 ACT.zapAssist = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), ligada: el.checked, ligadaDia: el.checked ? diaLocal() : '' } }); toast(el.checked ? `${nomeZap()} ligada até o fim do dia` : `${nomeZap()} desligada: a equipe responde tudo`, 'ok'); };
 
 // ---- preços (o que a barbearia paga) e, só pra HR Smart, custos e lucro

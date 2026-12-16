@@ -1,5 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 const versao = (process.argv.find(a => a.startsWith('--versao=')) || '').split('=')[1] || '';
+const servidor = process.argv.includes('--servidor=1'); // rodando no servidor na nuvem (24 h)
 // WhatsApp da barbearia (QR Code): o sistema liga, mostra o QR, recebe e envia por aqui
 const zap = {
   botoes: true, // este programa sabe mandar botões e listas
@@ -21,4 +22,4 @@ const programa = {
   atualizar: () => ipcRenderer.invoke('app:atualizar'),
   aoNovo: cb => { ipcRenderer.removeAllListeners('app:novo'); ipcRenderer.on('app:novo', (e, d) => cb(d)); },
 };
-contextBridge.exposeInMainWorld('desktop', { app: 'barbearia', versao, plataforma: process.platform, zap, programa });
+contextBridge.exposeInMainWorld('desktop', { app: 'barbearia', versao, servidor, plataforma: process.platform, zap, programa });
