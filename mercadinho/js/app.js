@@ -1214,11 +1214,12 @@ async function produtoNaoEncontrado(codigo, qtd) {
   const m = abrirModal({
     titulo: 'Produto não cadastrado',
     corpo: `<p style="margin:0 0 6px">Nenhum produto com o código:</p><p class="num" style="font-size:24px;font-weight:800;margin:0">${esc(codigo)}</p>`,
-    rodape: `<button class="bt" data-av>Vender agora (o dono completa depois)</button>${ehDono() || pdvAtivo() ? `<button class="bt pri" data-cad autofocus>${pdvAtivo() ? 'Chamar fiscal e cadastrar' : 'Cadastrar agora'}</button>` : ''}`,
+    rodape: `<button class="bt" data-av>Vender agora (o dono completa depois)</button><button class="bt pri" data-cad autofocus>${pdvAtivo() ? 'Chamar fiscal e cadastrar' : ehDono() ? 'Cadastrar agora' : 'Cadastrar agora (senha do dono)'}</button>`,
   });
   $('[data-av]', m.el).onclick = () => { m.fechar(); itemAvulso({ codigo, qtd: qtd ? String(qtd) : '1' }); };
   $('[data-cad]', m.el)?.addEventListener('click', async () => {
-    m.fechar(); if (pdvAtivo() && !await autorizarDono(`Cadastrar o código ${codigo}`)) return; const p = await editarProduto(null, { codigo });
+    m.fechar(); if ((pdvAtivo() || !ehDono()) && !await autorizarDono(`Cadastrar o código ${codigo}`)) return; // caixa chama o dono na hora
+    const p = await editarProduto(null, { codigo });
     if (p) adicionar(p, qtd);
   });
 }
