@@ -471,7 +471,8 @@ function imprimir(html) {
     setTimeout(async () => {
       const porta = LS.getItem('mc_impressora').slice(4);
       const r = await window.desktop.imprimirCom({ porta, b64: btoa(cupomTexto(el, cfg().cupom.largura >= 80 ? 48 : 32)) }).catch(er => ({ ok: false, erro: er.message }));
-      if (!r?.ok) toast(`A impressora (${porta}) não imprimiu: ${r?.erro || 'erro'}. Confira se está ligada e pareada, ou escolha a outra porta em Ajustes.`, 'erro', 9000);
+      if (r?.ok) toast(`Cupom enviado para a impressora (${porta}). Se não saiu papel, escolha a outra porta em Ajustes.`, 'ok', 6000);
+      else toast(`A impressora (${porta}) não imprimiu: ${r?.erro || 'erro'}. Confira se está ligada e pareada, ou escolha a outra porta em Ajustes.`, 'erro', 9000);
     }, 60);
     return;
   }
