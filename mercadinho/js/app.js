@@ -1598,7 +1598,11 @@ async function buscarEAN(cod) {
     ...['world.openfoodfacts.org', 'world.openbeautyfacts.org', 'world.openproductsfacts.org', 'world.openpetfoodfacts.org'].map(h => tempo(pega(h))),
     tempo(livro()), tempo(cosmos()),
   ]);
-  return rs.find(Boolean) || await tempo(buscarGroq(cod), 30000) || await tempo(buscarNaWeb(cod), 20000) || null;
+  const achou = rs.find(Boolean); if (achou) return achou;
+  // Internet: Groq (grátis) primeiro; o Google só entra sem chave da Groq e se não falhou na última hora (sem faturamento ele só recusa)
+  if (LS.getItem('mc_groq_chave')) return await tempo(buscarGroq(cod), 15000) || null;
+  if (Date.now() - +(LS.getItem('mc_gemini_falhou') || 0) < 3600e3) return null;
+  const g = await tempo(buscarNaWeb(cod), 12000); if (!g && erroWeb && erroWeb !== 'sem-chave') LS.setItem('mc_gemini_falhou', Date.now()); return g || null;
 }
 // Último recurso: a IA grátis do Google (Gemini) pesquisa o código na internet. Precisa da chave grátis em Ajustes.
 let erroWeb = '';
@@ -1637,7 +1641,7 @@ async function buscarNaWeb(cod) {
   if (!chaveGoogleOk(k)) { erroWeb = 'A chave salva não parece do Google (começa com "AIza" ou "AQ."). Pegue em aistudio.google.com/apikey.'; return null; }
   const pede = `Pesquise na internet o produto com código de barras (GTIN/EAN) ${cod}, vendido no Brasil. Responda SÓ um JSON, sem mais nada: {"nome":"nome do produto como na embalagem, com marca e tamanho","categoria":"uma destas: ${[...new Set(CAT_TAGS.map(c => c[1]))].join(', ')}","foto":"link https direto de uma foto do produto ou vazio"}. Se não tiver certeza de qual produto é, responda {"nome":""}.`;
   // Chave "AIza…" (AI Studio) usa a API do Gemini; chave nova "AQ.…" tenta a API do Gemini e depois a do Vertex AI (modo express)
-  const tentativas = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'].map(m => [m, 'gl']); // cada modelo tem a sua cota grátis
+  const tentativas = ['gemini-flash-latest', 'gemini-2.5-flash-lite'].map(m => [m, 'gl']); // cada modelo tem a sua cota grátis
   if (k.startsWith('AQ.')) tentativas.push(['gemini-2.5-flash', 'vx'], ['gemini-2.5-flash-lite', 'vx']);
   for (const [modelo, api] of tentativas) {
     try {
@@ -1720,7 +1724,7 @@ async function editarProduto(p, pre = {}) {
       const aj = $('#aj_codigo', el); let ultimo = '';
       const busca = async () => {
         const cod = $('#f_codigo', el).value.trim(); if (!novo || cod === ultimo || cod.length < 8) return; ultimo = cod;
-        aj.innerHTML = '<span class="suave">Buscando os dados do produto…</span>';
+        aj.innerHTML = '<span class="suave">Buscando os dados do produto… (pode ir digitando o nome, se souber)</span>';
         const d = await buscarEAN(cod); if ($('#f_codigo', el)?.value.trim() !== cod) return;
         if (!d) { aj.innerHTML = '<span class="suave">Não achei esse código nos catálogos. Digite o nome uma vez: as próximas lojas já recebem pronto.</span>' + (erroGroq && erroGroq !== 'sem-chave' ? `<br><b style="color:var(--ambar-tx)">${esc(erroGroq)}</b>` : erroWeb === 'sem-chave' && erroGroq === 'sem-chave' ? '<span class="suave"> Para pesquisar na internet, coloque a chave grátis da Groq em Ajustes.</span>' : erroWeb && erroWeb !== 'sem-chave' ? `<br><b style="color:var(--ambar-tx)">${esc(erroWeb)}</b>` : ''); $('#f_nome', el).focus(); return; }
         const n = $('#f_nome', el), c = $('#f_categoria', el);
@@ -2471,7 +2475,7 @@ PG.ajustes = () => {
   $('#aExp').onclick = () => baixarCSV('produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria', 'estoque_min', 'validade', 'codigo_balanca'],
     ...S.produtos.map(p => [p.codigo || '', p.nome, fmtN(p.preco_venda), fmtN(p.preco_custo), fmtN(p.estoque, 3), p.unidade, p.categoria || '', fmtN(p.estoque_min, 3), p.validade || '', p.codigo_balanca || ''])]);
   $('#aModelo').onclick = () => baixarCSV('modelo_produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria'], ['7891234567895', 'Arroz tipo 1 5kg', '27,90', '22,50', '20', 'un', 'Mercearia'], ['', 'Pão francês', '16,90', '9,00', '0', 'kg', 'Padaria']]);
-  $('#aBuscaOk')?.addEventListener('click', () => { const v = id => ($('#f_' + id)?.value || '').trim(); if (v('aIa') && !chaveGoogleOk(v('aIa'))) toast('Essa chave não parece do Google: ela começa com "AIza" ou "AQ.". Pegue em aistudio.google.com/apikey', 'aviso', 7000); try { v('aIa') ? LS.setItem('mc_ia_chave', v('aIa')) : LS.removeItem('mc_ia_chave'); v('aGroq') ? LS.setItem('mc_groq_chave', v('aGroq')) : LS.removeItem('mc_groq_chave'); } catch { } toast('Chaves salvas neste aparelho');
+  $('#aBuscaOk')?.addEventListener('click', () => { const v = id => ($('#f_' + id)?.value || '').trim(); if (v('aIa') && !chaveGoogleOk(v('aIa'))) toast('Essa chave não parece do Google: ela começa com "AIza" ou "AQ.". Pegue em aistudio.google.com/apikey', 'aviso', 7000); try { v('aIa') ? LS.setItem('mc_ia_chave', v('aIa')) : LS.removeItem('mc_ia_chave'); v('aGroq') ? LS.setItem('mc_groq_chave', v('aGroq')) : LS.removeItem('mc_groq_chave'); } catch { } LS.removeItem('mc_gemini_falhou'); toast('Chaves salvas neste aparelho');
     // Testa a chave na hora com um produto conhecido (Coca-Cola lata) e diz se funcionou ou por que não
     if (v('aGroq')) {
       const b = $('#aBuscaOk'); b.disabled = true; b.textContent = 'Testando a chave da Groq…';
