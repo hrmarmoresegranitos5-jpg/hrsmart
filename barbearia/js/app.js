@@ -4194,7 +4194,10 @@ const rascOk = r => !!(r && svDe(r.servicoId) && dataIA(r.data) && horaIA(r.hora
 async function zIA(txt, hist, rasc0) {
   rasc0 = rasc0 || {};
   const chave = iaChave(); if (!chave) return null;
-  rascDoResumo(rasc0, [...(hist || [])].reverse().find(m => m.de !== 'cli')?.t || '');
+  const ultBot = [...(hist || [])].reverse().find(m => m.de !== 'cli')?.t || '';
+  rascDoResumo(rasc0, ultBot);
+  // a própria IA perguntou o nome na mensagem anterior: guarda a resposta pra não perguntar de novo no fim
+  const iaPediuNome = !rasc0.nome && !rasc0.pedeNome && !rasc0.pedeSobrenome && /seu nome|como (voce|vc) se chama|com quem (eu )?falo/.test(norm(ultBot));
   // ela pediu o nome (ou o sobrenome) e o cliente respondeu: o sistema guarda e já marca, sem perguntar de novo
   const ehPergunta = /\?/.test(txt) || /^(qual|quais|quanto|quando|onde|como|tem|que|por ?que|pq|e o|e a|me ve|valor|preco)\b/.test(norm(txt).trim());
   const pareceNome = !ehPergunta && !/\d/.test(txt) && txt.trim().split(/\s+/).length <= 4 && !ehConfirma(txt);
@@ -4205,6 +4208,8 @@ async function zIA(txt, hist, rasc0) {
     rasc0.pedeSobrenome = false; rasc0.sobrenomeOk = true; jaMarca = rascOk(rasc0);
   } else if (rasc0.pedeNome && pareceNome) {
     rasc0.nome = capN(txt); rasc0.pedeNome = false; jaMarca = rascOk(rasc0);
+  } else if (iaPediuNome && pareceNome) {
+    rasc0.nome = capN(txt); // só guarda: o cliente ainda vai ver o resumo e confirmar
   }
   const rasc = { ...(rasc0 || {}) };
   const sistema = await iaContexto(rasc);
