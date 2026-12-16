@@ -133,6 +133,7 @@ body.qr .cli .chips{top:0}
 .nota{font-weight:800;color:var(--acc2)}
 .hero.semfoto{height:110px;background:radial-gradient(circle at 85% 20%,#f5c51855 0,#0000 40%),radial-gradient(circle at 20% 90%,#f5c51833 0,#0000 35%),linear-gradient(120deg,#17181c,#2b2206)!important}
 @media(max-width:820px){#demo .win:not(#btinst){display:none}}
+.atal{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.atal button{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;min-height:64px}.atal b{display:block;font-size:26px;color:var(--tx)}.atal button.alerta{border-color:var(--warn);background:#f59e0b22}
 #toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:20;max-width:90vw;box-shadow:0 6px 20px #0008}
 body.qr #demo{display:none}
 .hero{position:relative;height:170px;border-radius:0 0 18px 18px;background:radial-gradient(circle at 75% 30%,#ffb02e 0,#e3561c 35%,#2a1208 75%);margin:0 -12px}
@@ -176,11 +177,11 @@ body.qr #demo{display:none}
 <body>
 <nav id="demo">
   <span class="logo">Pedido Certo</span>
-  <button data-v="cliente" onclick="setView('cliente')">Cliente</button>
+  <button data-v="painel" onclick="setView('painel')">Painel do dono</button>
   <button data-v="garcom" onclick="setView('garcom')">Garçom</button>
   <button data-v="cozinha" onclick="setView('cozinha')">Cozinha</button>
   <button data-v="caixa" onclick="setView('caixa')">Caixa</button>
-  <button data-v="painel" onclick="setView('painel')">Painel do dono</button>
+  <button data-v="cliente" onclick="setView('cliente')">Cardápio do cliente</button>
   <button class="win" onclick="novaJanela()">Abrir esta tela em nova janela</button>
   <button class="win" id="btinst" onclick="instalarApp()" style="display:none">📲 Instalar app</button>
 </nav>
@@ -251,7 +252,7 @@ const nomeMesa=m=>m?(m.teste?'Mesa Teste':'Mesa '+m.n):'Mesa';
 const mn=n=>nomeMesa(mesaByN(n));
 
 const ui={
-  view:SS.getItem('pc_view')||'cliente',
+  view:SS.getItem('pc_view')||'painel',
   cli:{mesa:SS.getItem('pc_mesa')||'',cat:'',cart:[],del:+SS.getItem('pc_del')||0,tel:''},
   gar:{user:SS.getItem('pc_gar')||'',mesa:null,cart:[],lancando:false,cat:''},
   coz:{setor:'todos'},
@@ -850,10 +851,23 @@ function fechamentoDia(){
 /* ===== PAINEL DO DONO ===== */
 function vPainel(){
   if(SS.getItem('pc_dono')!=='1')return `<div class="cli"><h2>Painel do dono</h2><p class="mut">Relatórios, cardápio, mesas e dados dos clientes. Só o dono entra.</p><button class="btn acc" style="width:100%" onclick="comDono('Entrar no painel',()=>{SS.setItem('pc_dono','1');log('Dono entrou no painel');save();})">Entrar com o PIN do dono</button></div>`;
-  const t=ui.pn.tab,tabs=[['resumo','Resumo'],['cardapio','Cardápio'],['mesas','Mesas e QR'],['loja','Loja'],['clientes','Fidelidade'],['registro','Registro']];
-  const f={resumo:pnResumo,cardapio:pnCardapio,mesas:pnMesas,loja:pnLoja,clientes:pnClientes,registro:pnRegistro}[t];
-  return `<div class="wrap"><h2 style="margin:4px 0 8px">Painel do dono</h2>${ajuda('painel','Aqui você muda o cardápio e os preços, imprime os QR das mesas, vê as vendas do dia e baixa o backup.')}<div class="tabs noprint">${tabs.map(([k,n])=>`<button class="chip ${t===k?'on':''}" onclick="ui.pn.tab='${k}';render()">${n}</button>`).join('')}</div>${f()}</div>`;
+  const t=ui.pn.tab,tabs=[['resumo','Resumo'],['celular','Celulares e QR'],['cardapio','Cardápio'],['mesas','Mesas e QR'],['loja','Loja'],['clientes','Fidelidade'],['registro','Registro']];
+  const f={celular:pnCelular,resumo:pnResumo,cardapio:pnCardapio,mesas:pnMesas,loja:pnLoja,clientes:pnClientes,registro:pnRegistro}[t];
+  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0 8px">${im('logo')?`<img src="${im('logo')}" alt="" style="width:34px;height:34px;border-radius:8px;vertical-align:middle;margin-right:8px">`:''}${esc(S.loja.nome)}</h2><span class="mut small">Painel do dono · ${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</span></div>${ajuda('painel','Aqui você muda o cardápio e os preços, imprime os QR das mesas, vê as vendas do dia e baixa o backup.')}<div class="tabs noprint">${tabs.map(([k,n])=>`<button class="chip ${t===k?'on':''}" onclick="ui.pn.tab='${k}';render()">${n}</button>`).join('')}</div>${f()}</div>`;
 }
+function equipeQR(){
+  const apps=[['App do garçom','Mesas, pedidos e avisos','garcom'],['App do dono','Painel, vendas e cardápio','painel'],['Cozinha','Tablet ou TV da cozinha','cozinha'],['Caixa','Receber e fechar contas','caixa']];
+  const link=v=>PC&&PC.linkEquipe?PC.linkEquipe.replace(/v=[a-z]+/,'v='+v):base()+'#v='+v;
+  return `<div class="card noprint"><h3>Apps da equipe no celular</h3><p class="mut small">${PC?'Celular no Wi-Fi da loja: a':'A'}ponte a câmera para o QR, abra o link e toque em <b>📲 Instalar app</b> (ou ⋮ › Adicionar à tela inicial no Chrome). Cada um entra com o próprio PIN. Não mostre estes QR para clientes.</p>
+  <div class="qrs">${apps.map(([t,s,v])=>`<div class="qrc"><div class="nm" style="font-size:17px">${t}</div>${qrSVG(link(v))}<div style="font-size:12px">${s}</div></div>`).join('')}</div></div>`;}
+function pnCelular(){
+  const mt=S.mesas.find(m=>m.teste),dl=base()+'#delivery';
+  return `${PC?`<div class="aviso">Os celulares precisam estar no Wi-Fi da loja. Endereço do notebook: <b>${esc(PC.lan||'sem rede')}</b>.</div>`:''}
+  <div class="card"><h3>Para o cliente</h3><div class="qrs">
+   <div class="qrc"><div class="nm">Mesa Teste</div>${qrSVG(linkMesa(mt))}<div style="font-size:12px">Aponte a câmera e faça o pedido</div><button class="btn sm acc noprint" style="margin-top:6px" onclick="imprimirQR(S.mesas.find(m=>m.teste))">Imprimir</button></div>
+   <div class="qrc"><div class="nm" style="font-size:17px">Delivery e retirada</div>${qrSVG(dl)}<div style="font-size:12px">Link para o WhatsApp e o Instagram</div><button class="btn sm noprint" style="margin-top:6px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${dl}').then(()=>toast('Link copiado'),()=>toast('${dl}'))">Copiar link</button></div>
+  </div><p class="mut small">Os QR de todas as mesas ficam em <a href="#" onclick="ui.pn.tab='mesas';render();return false">Mesas e QR</a>.</p></div>
+  ${equipeQR()}`;}
 function pnResumo(){
   const d=diaDe(now()),vs=S.vendas.filter(v=>diaDe(v.em)===d);
   const tot=vs.reduce((a,v)=>a+v.total,0),serv=vs.reduce((a,v)=>a+(v.serv||0),0);
@@ -861,7 +875,11 @@ function pnResumo(){
   vs.forEach(v=>{v.itens.forEach(i=>prod[i.nome]=(prod[i.nome]||0)+i.qtd);if(v.garcom)gar[v.garcom]=(gar[v.garcom]||0)+v.total;const h=new Date(v.em).getHours()+'h';hora[h]=(hora[h]||0)+1;v.formas.forEach(f=>forma[f.forma]=(forma[f.forma]||0)+f.valor)});
   const bars=(o,fmt)=>{const e=Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,8);const mx=Math.max(1,...e.map(x=>x[1]));return e.length?e.map(([k,v])=>`<div style="margin:6px 0"><div class="row sp small"><span>${esc(k)}</span><span>${fmt(v)}</span></div><div class="bar" style="width:${v/mx*100}%"></div></div>`).join(''):'<p class="mut small">Sem vendas fechadas hoje ainda.</p>'};
   const abertas=S.mesas.filter(m=>m.status!=='livre').length;
-  return `<div class="kpi"><div>Vendido hoje<b>${brl(tot)}</b></div><div>Vendas fechadas<b>${vs.length}</b></div><div>Ticket médio<b>${brl(vs.length?tot/vs.length:0)}</b></div><div>Serviço (10%)<b>${brl(serv)}</b></div><div>Mesas ocupadas agora<b>${abertas}</b></div><div>Avaliação dos clientes<b>${notaMedia()?'★ '+notaMedia().m:'—'}</b>${notaMedia()?`<span class="small mut">${plural(notaMedia().q,'avaliação','avaliações')}</span>`:''}</div></div>
+  const naCoz=S.pedidos.filter(p=>!(p.fechado&&p.tipo==='mesa')).reduce((a,p)=>a+p.itens.filter(i=>i.status==='novo'||i.status==='preparo').length,0);
+  const chs=S.chamados.filter(c=>!c.ok).length,dels=S.pedidos.filter(p=>p.tipo==='delivery'&&!p.fechado).length;
+  const agora=`<div class="atal noprint"><button onclick="setView('cozinha')"><b>${naCoz}</b>${naCoz===1?'item':'itens'} na cozinha</button><button onclick="setView('garcom')"><b>${abertas}</b>${abertas===1?'mesa ocupada':'mesas ocupadas'}</button><button onclick="setView('garcom')" class="${chs?'alerta':''}"><b>${chs}</b>${chs===1?'chamado':'chamados'}</button><button onclick="setView('caixa')"><b>${dels}</b>delivery em andamento</button></div>
+  <div class="row noprint" style="margin:8px 0 12px"><button class="btn acc" onclick="ui.pn.tab='celular';render()">📱 QR do cliente e apps da equipe</button><button class="btn" onclick="setView('caixa')">Abrir caixa</button><button class="btn" onclick="setView('cozinha')">Abrir cozinha</button><button class="btn" onclick="ui.pn.tab='cardapio';render()">Editar cardápio</button></div>`;
+  return `${agora}<div class="kpi"><div>Vendido hoje<b>${brl(tot)}</b></div><div>Vendas fechadas<b>${vs.length}</b></div><div>Ticket médio<b>${brl(vs.length?tot/vs.length:0)}</b></div><div>Serviço (10%)<b>${brl(serv)}</b></div><div>Avaliação dos clientes<b>${notaMedia()?'★ '+notaMedia().m:'—'}</b>${notaMedia()?`<span class="small mut">${plural(notaMedia().q,'avaliação','avaliações')}</span>`:''}</div></div>
   <div class="cols" style="grid-template-columns:1fr 1fr"><div class="card"><h3>Mais vendidos</h3>${bars(prod,v=>v+' un')}</div><div class="card"><h3>Por forma de pagamento</h3>${bars(forma,brl)}</div>
   <div class="card"><h3>Por garçom</h3>${bars(gar,brl)}</div><div class="card"><h3>Horário de pico</h3>${bars(hora,v=>plural(v,'venda'))}</div></div>`;
 }
@@ -879,8 +897,7 @@ function pEd(i,k,v){S.produtos[i][k]=v;save();}
 function novoProd(){const n=$('#npn').value.trim(),c=$('#npc').value.trim()||'Outros',p=+$('#npp').value;if(!n||!(p>0))return toast('Nome e preço');S.produtos.push({id:'p'+uid(),nome:n,cat:c,preco:p,setor:$('#nps').value,desc:'',removiveis:[],grupos:[],esgotado:false,naoRemove:false});save();toast('Produto adicionado');}
 function pnMesas(){
   return `<div class="row sp noprint"><p class="mut small">Imprima e cole um QR em cada mesa. Se alguém fotografar e abusar, gere um código novo: o QR antigo deixa de funcionar.</p><div class="row"><button class="btn" onclick="S.mesas.push({n:S.mesas.length+1,codigo:novoCodigo(),status:'livre',abertaEm:0,garcom:'',serv:true});save()">Adicionar mesa</button><button class="btn acc" onclick="imprimirQR(S.mesas.find(m=>m.teste))">Imprimir QR da Mesa Teste</button><button class="btn" onclick="print()">Imprimir todos</button></div></div>
-  ${PC?`<div class="aviso noprint">Programa do notebook: o QR abre pelo Wi-Fi da loja, no endereço <b>${esc(PC.lan||'sem rede')}</b>. O cliente precisa estar no Wi-Fi da loja. Se o roteador trocar o endereço do notebook, imprima os QR de novo.</div>${PC.linkEquipe?`<div class="card noprint"><h3>Aplicativos no celular da equipe</h3><p class="mut small">Celular no Wi-Fi da loja: aponte a câmera para o QR, abra o link e, no Chrome, toque em <b>⋮ › Adicionar à tela inicial</b>. O ícone do app fica no celular. Não mostre estes QR para clientes.</p>
-  <div class="qrs">${[['App do garçom','Mesas, pedidos e avisos','garcom'],['App do dono','Painel, vendas, cardápio','painel'],['Cozinha (tablet/TV)','Pedidos por setor','cozinha'],['Caixa','Receber e fechar contas','caixa']].map(([t,s,v])=>`<div class="qrc"><div class="nm" style="font-size:16px">${t}</div>${qrSVG(PC.linkEquipe.replace(/v=[a-z]+/,'v='+v))}<div style="font-size:12px">${s}</div></div>`).join('')}</div></div>`:''}`:S.loja.url?'':'<div class="aviso noprint">O QR impresso só abre no celular do cliente quando o sistema estiver na internet. Enquanto isso, ele aponta para este arquivo do notebook. Coloque o endereço online em Painel › Loja.</div>'}
+  ${PC?`<div class="aviso noprint">Programa do notebook: o QR abre pelo Wi-Fi da loja, no endereço <b>${esc(PC.lan||'sem rede')}</b>. O cliente precisa estar no Wi-Fi da loja. Se o roteador trocar o endereço do notebook, imprima os QR de novo.</div>${PC&&PC.linkEquipe?equipeQR():''}`:S.loja.url?'':'<div class="aviso noprint">O QR impresso só abre no celular do cliente quando o sistema estiver na internet. Enquanto isso, ele aponta para este arquivo do notebook. Coloque o endereço online em Painel › Loja.</div>'}
   <div class="qrs">${S.mesas.map(m=>`<div class="qrc"><div class="nm">${nomeMesa(m)}</div>${qrSVG(linkMesa(m))}<div style="font-size:12px">Aponte a câmera e faça seu pedido</div><div style="font-size:11px;color:#666">${esc(S.loja.nome)} · código ${m.codigo}</div>
   <div class="row noprint" style="justify-content:center;margin-top:6px"><button class="btn sm" onclick="trocaCod(${m.n})">Novo código</button><button class="btn sm" onclick="ui.cli.mesa='${m.codigo}';SS.setItem('pc_mesa','${m.codigo}');setView('cliente')">Abrir como cliente</button></div></div>`).join('')}</div>
   <p class="mut small noprint" ${PC?'hidden':''}>Na demonstração o QR abre este arquivo. Na versão real ele abre o endereço da loja na internet, por exemplo pedidocerto.app/kombinado/m/X7K2.</p>`;
