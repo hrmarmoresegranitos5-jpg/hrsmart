@@ -9,7 +9,7 @@ for (const m of marcas) {
   const c = JSON.parse(fs.readFileSync(path.join(__dirname, m + '.json'), 'utf8'));
   console.log(`\n=== ${c.productName} ===`);
   fs.copyFileSync(path.join(__dirname, c.icone), path.join(raiz, 'build', 'icon.png'));
-  fs.writeFileSync(path.join(raiz, 'marca.json'), JSON.stringify({ nome: c.productName, marca: m, ...(c.demo ? { demo: c.demo } : {}) }));
+  fs.writeFileSync(path.join(raiz, 'marca.json'), JSON.stringify({ nome: c.productName, marca: m, instalador: c.instalador, ...(c.demo ? { demo: c.demo } : {}) }));
   const cfg = { ...pkg.build, appId: c.appId, productName: c.productName,
     extraMetadata: { name: 'hrsmart-' + m, productName: c.productName },
     win: { ...pkg.build.win, icon: 'build/icon.png', artifactName: c.instalador + '.${ext}' },

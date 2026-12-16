@@ -1,7 +1,7 @@
 // Programa para Windows do sistema de mercadinho da HR Smart (geral ou com a marca do cliente)
 // Abre o sistema online numa janela própria. Tudo que muda no sistema chega sozinho, sem reinstalar.
 // Extras do computador do caixa: imprime o cupom direto na impressora térmica e usa a logo e o nome da loja.
-const { app, BrowserWindow, shell, Menu, ipcMain, nativeImage } = require('electron');
+const { app, BrowserWindow, shell, Menu, ipcMain, nativeImage, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -142,5 +142,47 @@ app.whenReady().then(() => {
     if (!fs.existsSync(ok) && app.isPackaged) { app.setLoginItemSettings({ openAtLogin: true }); fs.writeFileSync(ok, new Date().toISOString()); }
   } catch (e) {}
   janela();
+  // Atualização automática do programa: confere ao abrir e a cada 4 horas
+  setTimeout(conferirAtualizacao, 20000); setInterval(conferirAtualizacao, 4 * 3600e3);
 });
 app.on('window-all-closed', () => app.quit());
+
+// ---------- Atualização automática ----------
+// Procura a versão nova na release fixa "mercadinho-app" do GitHub, baixa o instalador desta marca em segundo plano
+// e pergunta se instala agora; se a pessoa deixar pra depois, instala sozinho quando o programa for fechado.
+const RELEASE = 'https://api.github.com/repos/hrmarmoresegranitos5-jpg/hrsmart/releases/tags/mercadinho-app';
+let instaladorPronto = '', perguntando = false, baixando = false;
+const maior = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function conferirAtualizacao() {
+  if (!app.isPackaged || process.platform !== 'win32' || baixando || instaladorPronto || !MARCA.instalador) return;
+  try {
+    baixando = true;
+    const r = await fetch(RELEASE, { headers: { 'User-Agent': 'HR-Smart-Mercadinho', Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) return;
+    const rel = await r.json(), nova = ((rel.name || '').match(/(\d+\.\d+\.\d+)/) || [])[1];
+    if (!nova || !maior(nova, app.getVersion())) return;
+    const arqv = (rel.assets || []).find(a => a.name === MARCA.instalador + '.exe'); if (!arqv) return;
+    const destino = path.join(app.getPath('temp'), MARCA.instalador + '-' + nova + '.exe');
+    if (!fs.existsSync(destino) || fs.statSync(destino).size !== arqv.size) {
+      const d = await fetch(arqv.browser_download_url, { headers: { 'User-Agent': 'HR-Smart-Mercadinho' }, signal: AbortSignal.timeout(15 * 60e3) });
+      if (!d.ok) return;
+      const tmp = destino + '.baixando'; fs.writeFileSync(tmp, Buffer.from(await d.arrayBuffer()));
+      if (fs.statSync(tmp).size !== arqv.size) { try { fs.unlinkSync(tmp); } catch (_) {} return; }
+      fs.renameSync(tmp, destino);
+    }
+    instaladorPronto = destino;
+    perguntar(nova);
+  } catch (_) { } finally { baixando = false; }
+}
+function instalarAgora() {
+  if (!instaladorPronto) return;
+  try { require('child_process').spawn(instaladorPronto, ['/S', '--force-run'], { detached: true, stdio: 'ignore' }).unref(); } catch (_) { return; }
+  instaladorPronto = ''; app.quit();
+}
+async function perguntar(nova) {
+  if (perguntando || !win) return; perguntando = true;
+  const { response } = await dialog.showMessageBox(win, { type: 'info', title: 'Atualização do programa', message: `Versão nova do programa pronta (${nova}).`, detail: 'Leva uns 20 segundos e o programa abre de novo sozinho. Se estiver no meio de uma venda, escolha "Depois": ela é instalada quando você fechar o programa.', buttons: ['Atualizar agora', 'Depois'], defaultId: 0, cancelId: 1, noLink: true });
+  perguntando = false;
+  if (response === 0) instalarAgora();
+}
+app.on('will-quit', () => { if (instaladorPronto) { try { require('child_process').spawn(instaladorPronto, ['/S'], { detached: true, stdio: 'ignore' }).unref(); } catch (_) {} } });
