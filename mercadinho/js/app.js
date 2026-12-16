@@ -467,6 +467,14 @@ async function etiquetasPreco() {
 function imprimir(html) {
   const el = $('#impressao'); el.style.width = cfg().cupom.largura + 'mm'; el.innerHTML = html;
   // No programa do Windows imprime direto na impressora do cupom, sem abrir a janela de impressão
+  if (window.desktop?.imprimirCom && /^COM:/.test(LS.getItem('mc_impressora') || '')) {   // mini impressora Bluetooth/USB pela porta COM
+    setTimeout(async () => {
+      const porta = LS.getItem('mc_impressora').slice(4);
+      const r = await window.desktop.imprimirCom({ porta, b64: btoa(cupomTexto(el, cfg().cupom.largura >= 80 ? 48 : 32)) }).catch(er => ({ ok: false, erro: er.message }));
+      if (!r?.ok) toast(`A impressora (${porta}) não imprimiu: ${r?.erro || 'erro'}. Confira se está ligada e pareada, ou escolha a outra porta em Ajustes.`, 'erro', 9000);
+    }, 60);
+    return;
+  }
   if (window.desktop?.imprimir) {
     setTimeout(async () => {
       // Sem impressora escolhida: usa a térmica se o Windows tiver uma; nunca manda o cupom pro "Print to PDF"
@@ -477,7 +485,7 @@ function imprimir(html) {
         const term = ps.find(x => /pos|58|80|t[eé]rmic|thermal|receipt|cupom|acoma|knup|elgin|bematech|epson tm|daruma|goojprt|xprinter|mini/i.test(x.name + ' ' + (x.displayName || '')) && !virtual(x.name));
         const pad = ps.find(x => x.isDefault);
         if (term) { imp = term.name; LS.setItem('mc_impressora', imp); }
-        else if (!pad || virtual(pad.name)) { toast('Nenhuma impressora de cupom instalada no Windows. Ligue a impressora no USB, instale o driver dela e escolha em Ajustes → Impressora deste computador.', 'aviso', 9000); return; }
+        else if (!pad || virtual(pad.name)) { toast('Escolha a impressora do cupom em Ajustes → Impressora deste computador. Mini impressora Bluetooth (ex.: MPT-II) aparece como porta COM e não precisa de driver.', 'aviso', 9000); return; }
       }
       window.desktop.imprimir({ impressora: imp, largura: cfg().cupom.largura })
       .then(r => { if (r && r.ok === false) { toast('A impressão direta não funcionou. Escolha a impressora em Ajustes. Abrindo a janela de impressão…', 'aviso', 5000); window.print(); } })
@@ -490,6 +498,31 @@ function imprimir(html) {
 function cabecalhoCupom() {
   const l = S.loja;
   return `${cfg().cupom.logo && l.logo ? `<img class="cp-logo" src="${esc(l.logo)}" alt="">` : ''}<div class="cp-c"><b class="cp-loja">${esc(l.nome)}</b>${l.cnpj ? `<div>CNPJ ${esc(l.cnpj)}</div>` : ''}${l.endereco ? `<div>${esc(l.endereco)}</div>` : ''}${l.telefone ? `<div>${esc(l.telefone)}</div>` : ''}</div><div class="cp-sep"></div>`;
+}
+// Cupom em texto puro ESC/POS (mini impressoras térmicas pela porta COM): lê o cupom já montado e alinha nas colunas do papel
+function cupomTexto(el, cols) {
+  const sa = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, ' ').replace(/\s+/g, ' ').trim();
+  const quebra = t => { const out = []; t = sa(t); while (t.length > cols) { let i = t.lastIndexOf(' ', cols); if (i < cols / 2) i = cols; out.push(t.slice(0, i).trim()); t = t.slice(i).trim(); } if (t) out.push(t); return out; };
+  const centro = t => ' '.repeat(Math.max(0, Math.floor((cols - t.length) / 2))) + t;
+  const L = [], NEG = '\x1bE\x01', FIM = '\x1bE\x00';
+  const anda = no => { for (const c of no.children) {
+    const cl = c.classList, txt = sa(c.textContent);
+    if (c.matches('img,svg,canvas,style,script')) continue;
+    if (cl.contains('cp-sep')) { L.push('-'.repeat(cols)); continue; }
+    if (cl.contains('cp-ass')) { L.push('', '', '_'.repeat(cols), ...quebra(txt).map(centro)); continue; }
+    if (cl.contains('cp-l') && c.children.length >= 2) {
+      const a = sa(c.children[0].textContent), b = sa(c.children[c.children.length - 1].textContent), neg = cl.contains('cp-tot');
+      const linha = a.length + b.length + 1 <= cols ? a + ' '.repeat(cols - a.length - b.length) + b : null;
+      if (linha) L.push(neg ? NEG + linha + FIM : linha); else { L.push(...quebra(a)); L.push(' '.repeat(Math.max(0, cols - b.length)) + b); }
+      continue;
+    }
+    if ([...c.children].some(x => x.tagName === 'DIV')) { anda(c); continue; }
+    if (!txt) continue;
+    const ls = quebra(txt), negrito = c.querySelector('b') && c.textContent.trim() === c.querySelector('b').textContent.trim();
+    (cl.contains('cp-c') ? ls.map(centro) : ls).forEach(x => L.push(negrito ? NEG + x + FIM : x));
+  } };
+  anda(el);
+  return '\x1b@' + L.join('\n') + '\n\n\n\n';
 }
 function cupomHTML(v) {
   const fiado = v.pagamentos.some(p => p.forma === 'fiado');
@@ -2355,6 +2388,13 @@ PG.ajustes = () => {
   if (window.desktop?.impressoras) window.desktop.impressoras().then(ps => {
     const sel = $('#aImpr'); if (!sel) return; const atual = LS.getItem('mc_impressora') || '';
     sel.innerHTML = '<option value="">Impressora padrão do Windows</option>' + (ps || []).map(p => `<option value="${esc(p.name)}" ${p.name === atual ? 'selected' : ''}>${esc(p.displayName || p.name)}${p.isDefault ? ' (padrão)' : ''}</option>`).join('');
+    // Mini impressoras Bluetooth/USB (ex.: MPT-II) aparecem como porta COM: imprime direto, sem driver
+    window.desktop.portasCom?.().then(cs => {
+      if (!cs?.length) return;
+      sel.insertAdjacentHTML('beforeend', `<optgroup label="Mini impressora Bluetooth / USB (sem driver)">${cs.map(c => `<option value="COM:${esc(c.porta)}" ${'COM:' + c.porta === atual ? 'selected' : ''}>${esc(c.porta)} · ${esc(c.nome.replace(/\s*\(COM\d+\)/i, ''))}</option>`).join('')}</optgroup>`);
+      $('#aImprCom')?.remove();
+      sel.insertAdjacentHTML('afterend', '<p id="aImprCom" class="suave" style="font-size:13px;margin:8px 0 0">Impressora pelo Bluetooth tem duas portas COM. Escolha uma e imprima o teste; se não sair papel em uns 20 segundos, escolha a outra.</p>');
+    });
     sel.onchange = () => { LS.setItem('mc_impressora', sel.value); toast('Impressora salva neste computador'); };
     $('#aTesteImpr').onclick = () => $('#aTeste').click();
 

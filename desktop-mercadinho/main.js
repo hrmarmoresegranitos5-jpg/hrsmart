@@ -81,6 +81,23 @@ ipcMain.handle('imprimir', (e, o) => new Promise(res => {
   if (o && o.impressora) opts.deviceName = String(o.impressora);
   win.webContents.print(opts, (ok, erro) => res({ ok, erro: ok ? '' : (erro || 'impressora não respondeu') }));
 }));
+// Impressora de cupom pela porta COM (Bluetooth ou USB-serial, ex.: mini impressora MPT-II de 58 mm): manda o texto ESC/POS direto, sem driver
+ipcMain.handle('portas-com', e => new Promise(res => {
+  if (!daPagina(e) || process.platform !== 'win32') return res([]);
+  const cmd = "Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match '\\(COM\\d+\\)' } | ForEach-Object { $_.Name }";
+  require('child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { timeout: 20000, windowsHide: true }, (err, out) => {
+    res(String(out || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(nome => ({ porta: (nome.match(/\((COM\d+)\)/i) || [])[1], nome })).filter(x => x.porta));
+  });
+}));
+ipcMain.handle('imprimir-com', async (e, o) => {
+  if (!daPagina(e)) return { ok: false, erro: 'sem permissão' };
+  const porta = String(o?.porta || '').toUpperCase(); if (!/^COM\d{1,3}$/.test(porta)) return { ok: false, erro: 'porta inválida' };
+  const b64 = String(o?.b64 || ''); if (!b64 || b64.length > 400000) return { ok: false, erro: 'cupom vazio' };
+  const dados = Buffer.from(b64, 'base64');
+  const escreve = (async () => { const fh = await fs.promises.open('\\\\.\\' + porta, 'r+'); try { await fh.write(dados); } finally { await fh.close(); } return { ok: true }; })()
+    .catch(er => ({ ok: false, erro: er.code === 'ENOENT' ? 'porta não existe (impressora desligada ou longe?)' : er.code === 'EBUSY' || er.code === 'EACCES' ? 'porta ocupada (feche outro programa que usa a impressora)' : 'a impressora não respondeu (' + (er.code || er.message) + ')' }));
+  return Promise.race([escreve, new Promise(r => setTimeout(() => r({ ok: false, erro: 'a impressora não respondeu em 20 s (ligada e perto?)' }), 20000))]);
+});
 ipcMain.handle('marca', (e, m) => {
   if (!daPagina(e) || !m) return false;
   try {
