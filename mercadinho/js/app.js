@@ -1637,7 +1637,7 @@ async function editarProduto(p, pre = {}) {
         const cod = $('#f_codigo', el).value.trim(); if (!novo || cod === ultimo || cod.length < 8) return; ultimo = cod;
         aj.innerHTML = '<span class="suave">Buscando os dados do produto…</span>';
         const d = await buscarEAN(cod); if ($('#f_codigo', el)?.value.trim() !== cod) return;
-        if (!d) { aj.innerHTML = '<span class="suave">Não achei esse código nos catálogos. Digite o nome uma vez: os próximos mercadinhos já recebem pronto.</span>'; $('#f_nome', el).focus(); return; }
+        if (!d) { aj.innerHTML = '<span class="suave">Não achei esse código nos catálogos. Digite o nome uma vez: as próximas lojas já recebem pronto.</span>'; $('#f_nome', el).focus(); return; }
         const n = $('#f_nome', el), c = $('#f_categoria', el);
         if (!n.value.trim()) n.value = d.nome; if (!c.value.trim() && d.categoria) c.value = d.categoria;
         if (d.foto && !foto) { foto = d.foto; pintaFoto(); }
