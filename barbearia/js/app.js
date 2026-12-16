@@ -3624,7 +3624,7 @@ async function rodaAssistente(c, txt, real) {
     if (iaLigada() && (!n || b.ia)) { try { r = await zIA(t, hist, b.ia || {}); } catch (e) { console.warn('IA', e); r = null; } }
     if (!r && b.ia && !n) W.etapa = 'inicio';
     if (!r) { try { r = await zResponde(t); } catch (e) { console.error(e); r = [{ t: `Opa, tive um probleminha aqui. Vou chamar um atendente pra te ajudar 🙏` }]; W.handoff = 'Erro na assistente'; } }
-    if (primeira) r = [{ t: saudacaoZap(link) }, ...r.filter(x => x.t || x.bt)];
+    if (primeira) r = [{ t: saudacaoZap(link) }, ...(soSaudacao(t) ? [] : r.filter(x => x.t || x.bt))];
     const opts = ([...r].reverse().find(x => x.bt?.length)?.bt || null)?.map(opT) || null;
     const resp = r.filter(x => x.t || x.bt?.length).map(x => ({ t: x.t || 'Escolha uma opção:', bt: x.bt?.length ? x.bt : null, titulo: x.titulo || '' }));
     return { resp, handoff: W.handoff || '', bot: limpaJ({ etapa: W.etapa, d: W.d, opts, fila: W.fila?.b ? { bid: W.fila.b.id, x: W.fila.x } : null, ia: W.ia || null }) };
@@ -3652,15 +3652,32 @@ async function zapAuto(tel, nome, t0, auto, bt = null) {
   return true;
 }
 async function avisosZap() {
-  if (!ZAP.on || ZAP.st.st !== 'conectado' || !assistenteLigada()) return;
+  if (!ZAP.on || ZAP.st.st !== 'conectado') return;
+  await confirmaSiteZap(); // confirmação de quem marcou pelo link sai mesmo com a atendente desligada
+  if (!assistenteLigada()) return;
   const agora = agoraMin(), H = hoje();
   for (const a of S.ags) {
-    if (a.data !== H || a.status !== 'confirmado' || a.lembreteZap || !a.clienteTel || a.origem !== 'whatsapp') continue;
+    if (a.data !== H || a.status !== 'confirmado' || a.lembreteZap || !a.clienteTel || (a.origem !== 'whatsapp' && a.origem !== 'online')) continue;
     const falta = toMin(a.hora) - agora; if (falta > 60 || falta < 10) continue;
     await DB.set('agendamentos', a.id, { lembreteZap: new Date().toISOString() });
     await zapAuto(a.clienteTel, a.clienteNome, `Oi, ${prim(a.clienteNome)}! 👋 Lembrete: hoje às *${a.hora}* com ${curto(barb(a.barbeiroId).nome)} na *${S.bar.nome}*. Tolerância de ${TOLERANCIA} min, tá? Te esperamos 💈`, 'lembrete');
   }
   await avisosFila(agora);
+}
+// quem marcou pelo link recebe no WhatsApp: "horário marcado" (ou "recebemos, já confirmamos") com serviço, barbeiro, dia, hora e valor
+async function confirmaSiteZap() {
+  const limite = Math.max(Date.now() - 7 * 24 * 3600e3, Date.parse('2026-12-16T18:50:00Z')); // não manda pros marcados antes desta função existir
+  for (const a of S.ags) {
+    if (a.origem !== 'online' || !a.clienteTel || a.status === 'cancelado' || a.data < hoje()) continue;
+    if (!a.criadoEm || new Date(a.criadoEm).getTime() < limite) continue;
+    const s = { nome: (a.servicos || []).map(x => x.nome).join(' + ') || 'Atendimento', preco: +a.valor || 0 };
+    const nome = prim(a.clienteNome || ''), end = S.bar.endereco || '';
+    if (a.status === 'confirmado' && !a.zapConfirmou) {
+      if (await zapAuto(a.clienteTel, a.clienteNome, `✅ *Horário marcado${nome ? ', ' + nome : ''}!*\n\n${linhasAg(s, a.barbeiroId, a.data, a.hora)}${end ? `\n📍 ${end}` : ''}\n\nVou te mandar um lembrete 1 hora antes. Tolerância de ${TOLERANCIA} min. Se precisar remarcar ou cancelar, é só responder aqui 💈`, 'confirmaSite')) await DB.set('agendamentos', a.id, { zapConfirmou: new Date().toISOString() });
+    } else if (a.status === 'pendente' && !a.zapRecebeu) {
+      if (await zapAuto(a.clienteTel, a.clienteNome, `📩 *Recebemos seu pedido de horário${nome ? ', ' + nome : ''}!*\n\n${linhasAg(s, a.barbeiroId, a.data, a.hora)}\n\nJá já a barbearia confirma e eu te aviso aqui ✅`, 'recebeuSite')) await DB.set('agendamentos', a.id, { zapRecebeu: new Date().toISOString() });
+    }
+  }
 }
 // ---- FILA PELO WHATSAPP (automático, com o programa do balcão ligado e a assistente ligada no dia)
 // 1) O barbeiro começa o corte de quem está logo na frente → avisa a previsão da vez.
@@ -3794,7 +3811,7 @@ function zCliente(txt) {
     if (iaLigada()) { try { r = await zIA(txt, W.msgs.slice(0, -1).slice(-14).map(m => ({ de: m.de, t: m.t })), W.ia || {}); } catch (e) { console.warn('IA', e); } }
     if (!r) { try { r = await zResponde(txt); } catch (e) { console.error(e); r = [{ t: 'Opa, tive um probleminha aqui. Vou chamar um atendente pra te ajudar 🙏' }]; } }
     W.digitando = false; W.jaSaudou = false;
-    if (primeira) r = [{ t: saudacaoZap(link) }, ...r];
+    if (primeira) r = [{ t: saudacaoZap(link) }, ...(soSaudacao(txt) ? [] : r)];
     for (const m of r) W.msgs.push({ de: 'bot', t: m.t || '', html: m.html || esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>'), bt: m.bt, h: hhmm() });
     if (S.view === 'zapTeste') pintaZap();
   }, 650 + Math.min(txt.length * 15, 600));
@@ -3919,14 +3936,25 @@ async function zResponde(txt) {
   if (/^(e ai |eai |opa |oi |ola )?(td|tudo|ta tudo|tds|como (vai|vc ta|voce esta|voce ta|vc esta|esta)|como e que (vc|voce) (ta|esta)|beleza\?|blz\?|suave\?|de boa\?)\b/.test(t) && !/marc|agend|cort|fila|preco|valor/.test(t)) {
     return [{ t: 'Tudo ótimo por aqui, obrigada por perguntar! 😊 E com você? Me diz como posso te ajudar:', bt: MENU }];
   }
+  // não conseguiu pelo link (ou pediu pra marcar por aqui): a atendente marca
+  if (naoConseguiu(t)) {
+    W.etapa = 'servico'; W.d = { linkOfer: true };
+    return [{ t: 'Sem problema, eu marco pra você! ✂️ Qual serviço você quer?', bt: servOpcoes(), titulo: 'Ver serviços' }];
+  }
+  // quer marcar: primeiro indica o link (uma vez só na conversa); se insistir, marca aqui mesmo
+  const querMarcar = /marc|agend|horario|cort|cabel|barba|aparar|degrad|pezinho|luzes|platin/.test(t) && !/fila|agora|preco|valor|quanto|tabela/.test(t);
+  if (querMarcar && !W.d.linkOfer && !W.jaSaudou) {
+    W.d = { ...W.d, linkOfer: true };
+    return [{ t: `Pelo link é mais rápido: você escolhe o serviço, o barbeiro e o horário sozinho 👇\n👉 ${linkOnline()}\n\nAssim que marcar, te mando a confirmação aqui ✅`, bt: ['Não consegui, marca pra mim'] }];
+  }
   // já disse o serviço ("quero corta o cabelo"): pula direto pra escolher o barbeiro
   const svF = svNaFrase(t);
   if (svF && !/fila|agora|preco|valor|quanto|tabela/.test(t)) {
-    W.d = { s: svF }; W.etapa = 'barbeiro';
+    W.d = { s: svF, linkOfer: true }; W.etapa = 'barbeiro';
     return [{ t: `Ótimo! *${svF.nome}* (${brl(svF.preco)}, uns ${svF.duracao} min). Com quem você prefere?`, bt: await barbOpcoes(+svF.duracao || 30), titulo: 'Escolher barbeiro' }];
   }
   if (/marc|agend|horario|cort|cabel|barba|aparar|degrad|pezinho|luzes|platin/.test(t) && !/fila|agora/.test(t)) {
-    W.etapa = 'servico'; W.d = {};
+    W.etapa = 'servico'; W.d = { linkOfer: true };
     return [{ t: 'Bora marcar! ✂️ Qual serviço você quer?', bt: servOpcoes(), titulo: 'Ver serviços' }];
   }
   if (/coloca|entrar na fila|quero sim|me poe/.test(t)) { W.etapa = 'filaNome'; return [{ t: 'Show! Qual seu nome?' }]; }
@@ -4108,6 +4136,7 @@ Cliente: ${W.real?.cliNome ? `já é cliente, cadastrado como ${W.real.cliNome} 
 ${H.texto}
 ${info ? `Informações que o dono pediu pra você saber (siga sempre):\n${info}\n` : ''}Rascunho do agendamento até agora: ${JSON.stringify(rasc)}.
 
+Link de agendamento: ${linkOnline()}. Quando o cliente quiser marcar, indique PRIMEIRO esse link (uma vez só na conversa: veja se já foi mandado no histórico), dizendo que é mais rápido e que, se não conseguir, você marca pra ele. Se ele disser que não conseguiu, pedir pra você marcar, ou já mandou o link antes, marque você mesmo sem mandar o link de novo.
 Como agir (campo "acao"):
 - "agendar": SÓ quando o cliente já disse o serviço, o dia, o horário (um dos livres acima) e o nome é conhecido, e ele CONFIRMOU (ex.: "pode marcar", "isso", "fechado", "sim"). Preencha servicoId, barbeiroId (ou "qualquer"), data (AAAA-MM-DD), hora (HH:MM) e nome. Mais de um serviço junto (ex.: corte e barba): servicoId com os ids ligados por "+" (ex.: "s1+s2"); o tempo soma. Antes disso, pergunte o que falta e use "nenhuma", repetindo no rascunho tudo o que já sabe (servicoId, barbeiroId, data, hora, nome).
 - Ao ter tudo, resuma (serviço, barbeiro, dia e hora) e pergunte "Posso confirmar?" com acao "nenhuma".
@@ -4126,8 +4155,13 @@ Botões (campo "opcoes"): sempre que o cliente tiver que escolher algo, coloque 
 // apresentação da primeira mensagem do dia: quem é a atendente + link pra agendar sozinho
 function saudacaoZap(link) {
   const p = new Date().getHours(), sd = p < 12 ? 'Bom dia' : p < 18 ? 'Boa tarde' : 'Boa noite';
-  return `${sd}! 👋 Sou a *${nomeZap()}*, atendente da *${S.bar.nome}* 💈\n\nVocê pode marcar seu horário sozinho por aqui, rapidinho:\n${link || linkOnline()}\n\nSe preferir, eu marco pra você agora mesmo aqui pelo WhatsApp 😉`;
+  return `${sd}! 👋 Sou a *${nomeZap()}*, atendente da *${S.bar.nome}* 💈\n\n📅 *Agende seu horário pelo link:* você escolhe o serviço, o barbeiro e o horário em menos de 1 minuto.\n👉 ${link || linkOnline()}\n\nAssim que marcar, te mando a confirmação aqui no WhatsApp ✅\nSe não conseguir pelo link, é só me avisar que eu marco pra você 😉`;
 }
+// só cumprimentou ("oi", "boa tarde", "oi tudo bem?"): a apresentação com o link já basta
+const soSaudacao = t => /^(oi+e?|ola|opa|eae|e ai|salve|hey)?( ?(bom dia|boa tarde|boa noite))?( (tudo bem|td bem|tudo bom|blz|beleza))?$/.test(norm(t).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim()) && norm(t).replace(/[^a-z]/g, '').length > 0;
+// pediu pra marcar por aqui: não conseguiu pelo link ou quer que a atendente marque
+const naoConseguiu = t => /nao consegui|nao deu|nao abr|nao carreg|nao funcion|travou|deu erro|nao sei (mexer|usar|fazer)|marca (pra|pr|p) mim|marca voce|marca vc|voce marca|vc marca|marque pra mim|pode marcar pra mim/.test(norm(t));
+
 // link de agendamento: usa o endereço profissional (codigo.hrsmart.app.br) quando ele estiver no ar; senão o link normal
 const LINK_PRO = { em: 0, ok: false };
 async function linkAgendaZap() {
