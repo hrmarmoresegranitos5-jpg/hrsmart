@@ -1,4 +1,8 @@
-# Handoff — onde paramos (16/12/2026)
+# Handoff — onde paramos (16/12/2026, tarde)
+- Padaria/mercadinho app v50; programa Windows 1.0.6 (atualiza sozinho a partir desta versão). Instalador demo: release `mercadinho-app` → `Padaria-HR-Smart-Demonstracao-Instalador.exe` (marca `marcas/padaria-demo.json`, abre `?demo&tipo=padaria`).
+- Impressora mini Bluetooth (MPT-II) pela porta COM sem driver: `portas-com`/`imprimir-com` (PowerShell SerialPort) no main.js; `cupomTexto()` no app.js. CONFIRMADO funcionando.
+- Busca de produto pelo código: catálogos grátis → Groq grátis (`buscarGroq`, gpt-oss + browser_search, chave `mc_groq_chave`) → Gemini (`buscarNaWeb`, só com faturamento). Ao salvar chaves em Ajustes, testa na hora. Pendente: Hangel colar a chave da Groq e confirmar.
+- Pendente Helena: PR #50 no repo Hr (worker `?so=ouvir`) aguardando o OK do Hangel.
 - Padaria/mercadinho v26 (css) / v37 (js, sw): tema claro + escuro, barra do celular com 5 itens + "Mais" (`navDividida`/`abrirMais`), título curto no celular (`.tl-l`/`.tl-c`), demo sem aviso de mensalidade, ajuda trocando "mercadinho"→"padaria" (`doRamo`). Prints: /tmp/pad/shots.py (Playwright, ?demo&tipo=padaria). Contraste ok nos dois temas. Cuidado: `node --check` passou com erro de aspas dentro de template; sempre abrir no navegador.
 - Kit HR em `kit/` (vidro.js/css v2, efeitos.js/css v3, demo.html). Vidro: SEM distorção SVG por padrão (cortava texto no Chrome Android). Mercadinho v35 usa abrir/fundo/pula/vitória leve.
 - Novo: `docs/PADRAO-VISUAL-HR.md` (obrigatório, ligado no AGENTS/CLAUDE e no PADRAO-HR-SMART). Lista do que falta conferir em TAREFAS → "Padrão visual HR".
