@@ -3843,8 +3843,16 @@ function horaOpcoes(ls) {
   if (ls.length > mostra.length) op.push({ t: 'Outros horários', d: `Tem ${ls.length} livres no dia` });
   return op;
 }
+// acha o serviço escrito do jeito do cliente ("corta o cabelo", "quero barba", "corte e barba")
+function svNaFrase(t) {
+  const pal = t.split(/[^a-z0-9]+/).filter(x => x.length >= 4);
+  return [...ativosS()].sort((a, b) => b.nome.length - a.nome.length).find(s => {
+    const ws = norm(s.nome).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
+    return ws.length && ws.every(w => pal.some(x => x.slice(0, 4) === w.slice(0, 4)));
+  }) || null;
+}
 async function zResponde(txt) {
-  const t = norm(txt), D = W.d;
+  const t = norm(txt).replace(/(.)\1{2,}/g, '$1').trim(), D = W.d;
   // intenções que valem em qualquer etapa
   if (/atendente|humano|pessoa|breno|reclama/.test(t)) {
     W.etapa = 'humano';
@@ -3907,7 +3915,17 @@ async function zResponde(txt) {
   }
 
   // conversa livre
-  if (/marcar|agendar|agenda|horario|corte|cortar/.test(t) && !/fila|agora/.test(t)) {
+  // "tudo bem?", "como vai?": responde como gente antes de oferecer ajuda
+  if (/^(e ai |eai |opa |oi |ola )?(td|tudo|ta tudo|tds|como (vai|vc ta|voce esta|voce ta|vc esta|esta)|como e que (vc|voce) (ta|esta)|beleza\?|blz\?|suave\?|de boa\?)\b/.test(t) && !/marc|agend|cort|fila|preco|valor/.test(t)) {
+    return [{ t: 'Tudo ótimo por aqui, obrigada por perguntar! 😊 E com você? Me diz como posso te ajudar:', bt: MENU }];
+  }
+  // já disse o serviço ("quero corta o cabelo"): pula direto pra escolher o barbeiro
+  const svF = svNaFrase(t);
+  if (svF && !/fila|agora|preco|valor|quanto|tabela/.test(t)) {
+    W.d = { s: svF }; W.etapa = 'barbeiro';
+    return [{ t: `Ótimo! *${svF.nome}* (${brl(svF.preco)}, uns ${svF.duracao} min). Com quem você prefere?`, bt: await barbOpcoes(+svF.duracao || 30), titulo: 'Escolher barbeiro' }];
+  }
+  if (/marc|agend|horario|cort|cabel|barba|aparar|degrad|pezinho|luzes|platin/.test(t) && !/fila|agora/.test(t)) {
     W.etapa = 'servico'; W.d = {};
     return [{ t: 'Bora marcar! ✂️ Qual serviço você quer?', bt: servOpcoes(), titulo: 'Ver serviços' }];
   }
@@ -3941,7 +3959,7 @@ async function zResponde(txt) {
   if (W.msgs.filter(m => m.de === 'bot').length && !/^(oi|ola|bom dia|boa tarde|boa noite|eae|opa|salve)/.test(t)) {
     zLog('Não entendeu a mensagem e ofereceu o menu (se repetir, chama um atendente).', 'amb');
     if (W.real) { W.d.naoEnt = (W.d.naoEnt || 0) + 1; if (W.d.naoEnt >= 2) { W.d.naoEnt = 0; W.handoff = 'A assistente não entendeu: ' + txt; return [{ t: `Vou chamar um atendente pra te ajudar, ele te responde aqui em instantes 👍` }]; } }
-    return [{ t: 'Não entendi bem 😅 Posso te ajudar com:', bt: MENU }];
+    return [{ t: 'Desculpa, não consegui entender 😅 Pode escrever de outro jeito ou tocar numa das opções:', bt: MENU }];
   }
   const p = new Date().getHours(); const sd = p < 12 ? 'Bom dia' : p < 18 ? 'Boa tarde' : 'Boa noite';
   if (W.jaSaudou || W.msgs.some(m => m.de === 'bot')) return [{ t: W.jaSaudou ? 'Como posso te ajudar? 😊' : 'Oi de novo! 😊 Em que posso te ajudar?', bt: MENU }];
