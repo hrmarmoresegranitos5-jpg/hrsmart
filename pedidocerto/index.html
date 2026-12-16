@@ -116,6 +116,16 @@ td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left;font-size:
 @keyframes vp{from{transform:scale(.6);opacity:0}}@keyframes vf{80%{opacity:1}100%{opacity:0}}
 .aviso a,.okbox a{color:inherit;text-decoration:underline;font-weight:700}
 @media (prefers-color-scheme:dark){.sec,.boas,.mesatag{background:#26272d;box-shadow:inset 0 0 0 1px #3a3b42}}
+.lnome{font-size:22px;margin:10px 0 0;line-height:1.2}
+.lsub{margin:2px 0 10px;color:var(--mut);font-size:14px}
+.mbar{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:14px;padding:10px 12px;margin:0 0 12px;flex-wrap:wrap}
+.mbar.off{border-left-color:var(--warn)}
+.mtxt{display:flex;flex-direction:column;min-width:150px}.mtxt span{font-size:13px;color:var(--mut)}
+.mbt{display:flex;gap:6px;flex-wrap:wrap}
+.cookie{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;width:calc(100% - 24px);max-width:500px;display:flex;gap:10px;align-items:center;background:var(--tx);color:var(--bg);border-radius:12px;padding:8px 10px 8px 14px;font-size:13px;z-index:6;box-shadow:0 6px 20px #0005}
+.cookie a{color:inherit;text-decoration:underline}.cookie.sobe{bottom:76px}
+body.qr .cli .chips{top:0}
+.cli .chips{padding:8px 0;margin:0 -12px;padding-left:12px;padding-right:12px}
 #toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:20;max-width:90vw;box-shadow:0 6px 20px #0008}
 body.qr #demo{display:none}
 .hero{position:relative;height:170px;border-radius:0 0 18px 18px;background:radial-gradient(circle at 75% 30%,#ffb02e 0,#e3561c 35%,#2a1208 75%);margin:0 -12px}
@@ -257,7 +267,7 @@ function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)
 let tT;function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(tT);tT=setTimeout(()=>el.style.display='none',2600);}
 function modal(h){$('#mbox').innerHTML=`<button class="btn sm x" onclick="closeModal()">Fechar</button>`+h;$('#modal').classList.add('on');}
 function closeModal(){$('#modal').classList.remove('on');$('#mbox').innerHTML='';}
-function setView(v){ui.view=v;sessionStorage.setItem('pc_view',v);history.replaceState(null,'',location.pathname+location.search);render();scrollTo(0,0);}
+function setView(v){ui.view=v;sessionStorage.setItem('pc_view',v);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}render();scrollTo(0,0);}
 function novaJanela(){const b=location.href.split('#')[0];const h=ui.view==='cliente'&&ui.cli.mesa?(ui.cli.mesa==='delivery'?'#delivery':'#m/'+ui.cli.mesa):'#v='+ui.view;window.open(b+h,'_blank');}
 const base=()=>(S&&S.loja.url)||location.href.split('#')[0];
 const linkMesa=m=>base()+'#m/'+m.codigo;
@@ -339,7 +349,7 @@ function ajuda(k,txt){let vis=true;try{vis=localStorage.getItem('pc_aj_'+k)!=='0
   return vis?`<div class="card ajuda noprint" role="note"><div class="row sp"><span>${txt}</span><button class="btn sm" onclick="try{localStorage.setItem('pc_aj_${k}','0')}catch(x){};render()">Entendi</button></div></div>`
             :`<button class="btn sm noprint" aria-label="Mostrar ajuda desta tela" title="Ajuda" onclick="try{localStorage.removeItem('pc_aj_${k}')}catch(x){};render()" style="float:right">?</button>`;}
 function avisoArmazenamento(){let ok=false;try{ok=localStorage.getItem('pc_aviso_ok')==='1'}catch(x){}
-  return ok?'':`<div class="aviso small noprint" role="note">Este cardápio guarda seu pedido e suas preferências neste aparelho. Não usamos propaganda nem rastreio. <a href="privacidade.html">Privacidade</a> <button class="btn sm" onclick="try{localStorage.setItem('pc_aviso_ok','1')}catch(x){};render()">Entendi</button></div>`;}
+  return ok?'':`<div class="cookie noprint ${ui.cli.cart.length?'sobe':''}" role="note"><span>Guardamos seu pedido neste aparelho. Sem propaganda nem rastreio. <a href="privacidade.html">Privacidade</a></span><button class="btn sm" onclick="try{localStorage.setItem('pc_aviso_ok','1')}catch(x){};render()">Ok</button></div>`;}
 function rodapeCli(){const L=S.loja;
   return `<footer class="rod"><b>${esc(L.nome)}</b>${L.cnpj?' · CNPJ/CPF '+esc(L.cnpj):''}${L.endereco?'<br>'+esc(L.endereco):''}${L.whats?'<br>WhatsApp '+esc(L.whats):''}
   <br><a href="privacidade.html">Privacidade e termos</a> · <a href="#" onclick="meusDados();return false">Meus dados</a><br><span class="mut">Sistema Pedido Certo · HR Smart</span></footer>`;}
@@ -378,11 +388,11 @@ function vCliente(){
   const peds=aberta?pedidosMesa(m):[];
   const ct=conta(m);
   const podeM=aberta&&lojaAberta()&&m.status!=='paga';
-  return `<div class="cli">${topoCli(nomeMesa(m),podeM)}
-  ${!lojaAberta()?`<div class="aviso">Estamos fechados agora. Abrimos às ${esc(S.loja.abre)}.</div>`:''}
-  ${!aberta?`<div class="aviso">Esta mesa ainda não foi aberta. Você já pode ver o cardápio; para pedir, chame o garçom.</div>`:''}
-  ${m.status==='paga'?`<div class="okbox">Conta paga. Obrigado pela preferência!</div>`:''}
-  <div class="acoes"><button class="btn" onclick="chamar(${m.n},'garcom')">Chamar garçom</button>${aberta&&ct.total>0?`<button class="btn" onclick="contaCliente(${m.n})">Ver conta e pagar</button>`:''}</div>
+  const chamando=S.chamados.some(x=>!x.ok&&x.mesa===m.n&&x.tipo==='garcom');
+  const barra=`<div class="mbar ${!aberta||!lojaAberta()?'off':''}">
+    <div class="mtxt">${!lojaAberta()?`<b>Estamos fechados agora</b><span>Abrimos às ${esc(S.loja.abre)}</span>`:m.status==='paga'?`<b>Conta paga ✓</b><span>Obrigado pela preferência!</span>`:!aberta?`<b>Mesa ainda não aberta</b><span>Veja o cardápio; para pedir, chame o garçom</span>`:`<b>Mesa aberta</b><span>${ct.total>0?'Conta até agora: '+brl(ct.total):'Escolha e toque em Pedir'}</span>`}</div>
+    <div class="mbt"><button class="btn ${!aberta?'acc':''}" onclick="chamar(${m.n},'garcom')">${chamando?'Garçom avisado ✓':'🙋 Chamar garçom'}</button>${aberta&&ct.total>0?`<button class="btn acc" onclick="contaCliente(${m.n})">🧾 Conta</button>`:''}</div></div>`;
+  return `<div class="cli">${topoCli(nomeMesa(m),podeM,barra)}
   ${peds.length?`<div class="card"><h3>Pedidos desta mesa</h3>${peds.map(pedStatusHTML).join('')}<div class="tot big"><span>Total</span><span>${brl(ct.total)}</span></div></div>`:''}
   ${avisoArmazenamento()}<div id="lista">${listaCli(podeM)}</div>${rodapeCli()}
   ${cartBar('cli')}
@@ -450,12 +460,13 @@ function listaCli(pode){
 }
 function buscaCli(v,pode){ui.cli.q=v;$('#lista').innerHTML=listaCli(pode);}
 function vaiCat(i){const el=$('#cat'+i);if(el)scrollTo({top:el.getBoundingClientRect().top+scrollY-110,behavior:'smooth'});}
-function topoCli(sub,pode){
+function topoCli(sub,pode,barra=''){
   const ab=lojaAberta(),c=S.clientes[so(ui.cli.tel)];
   return `<div class="hero" style="${IMG.logo?'':'background:linear-gradient(120deg,#1d1d22,#3a2a05)!important'}">${IMG.logo?`<div class="cv">${['bacon_duplo','x_bacon','combo_2sand','quatro_queijos'].filter(k=>IMG[k]).map(k=>`<img src="${IMG[k]}" alt="">`).join('')}</div>`:''}${IMG.logo?'<span class="tg">Imagens ilustrativas</span>':''}<div class="lg" role="img" aria-label="${esc(S.loja.nome)}" style="${IMG.logo?`background:#000 url(${IMG.logo}) center/cover`:'font-size:30px'}">${IMG.logo?'':esc(S.loja.nome.split(' ').map(w=>w[0]).slice(0,2).join(''))}</div></div>
   <div class="inf"><span class="pill ${ab?'ok':'bad'}">${ab?'Aberto':'Fechado'}</span><span class="hr">${esc(S.loja.abre)} - ${esc(S.loja.fecha)}</span>${sub?`<span class="mesatag">${esc(sub)}</span>`:''}</div>
-  ${c?`<p style="margin:8px 0 0"><b>Você tem ${c.pontos} pts</b> 🎁</p>`:''}
-  <div class="boas">Seja bem-vindo(a) ao ${esc(S.loja.nome)}. Faça seu pedido abaixo!</div>
+  <h1 class="lnome">${esc(S.loja.nome)}</h1>
+  <p class="lsub">Peça pelo celular · vai direto para a cozinha${c?` · <b>você tem ${c.pontos} pts</b> 🎁`:''}</p>
+  ${barra}
   <input class="busca" placeholder="🔍 Digite para buscar um item" value="${esc(ui.cli.q||'')}" oninput="buscaCli(this.value,${pode?1:0})">
   <div class="chips">${catsList().map((k,i)=>`<button class="chip" onclick="vaiCat(${i})">${esc(k.toUpperCase())}</button>`).join('')}</div>`;
 }
