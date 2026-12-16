@@ -188,6 +188,17 @@ body.qr .cli .chips{top:0}
 .cli .chips .chip{transition:background-color .25s,color .25s,transform .2s}.cli .chips .chip.on{transform:scale(1.05)}
 .cli:has(.cartbar) .cookie{bottom:80px}
 .pc .ft{flex-wrap:wrap;gap:6px}.pc .pr s{display:block;font-size:12px;margin:0}
+.opcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.opc{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:52px;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--tx);font:inherit;font-size:15px;font-weight:600;cursor:pointer;text-align:left;transition:border-color .15s,background-color .15s,transform .12s}
+.opc small{font-weight:500;color:var(--ok);font-size:12.5px}.opc:active{transform:scale(.96)}
+.opc.on{border-color:var(--acc2);background:#f5c51826;box-shadow:0 0 0 3px #f5c51833;animation:opcOn .3s var(--hr-mola)}@keyframes opcOn{40%{transform:scale(1.04)}}
+.opc.on span::before{content:'✓ ';color:var(--acc2)}
+.opc.tira.on{border-color:var(--bad);background:#ef44441a;box-shadow:0 0 0 3px #ef444422}.opc.tira.on span::before{content:'✕ ';color:var(--bad)}
+.tag.tobr{background:#f5c51833;border-color:var(--acc2);color:var(--tx);font-weight:700}.tag.tok{background:#16a34a22;border-color:var(--ok);color:var(--ok);font-weight:700}
+.prog{height:6px;border-radius:9px;background:var(--card2);overflow:hidden;margin-top:6px}.prog span{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#16a34a);border-radius:9px;transition:width .4s var(--hr-mola)}
+.lnk{background:none;border:0;color:var(--acc2);font:inherit;font-weight:700;cursor:pointer;padding:8px 0;min-height:44px}
+.btn.falta{filter:saturate(.35);opacity:.85}
+.qtdrow .stp{flex:none}
 #toast{animation:none;border-radius:14px;box-shadow:0 10px 30px #0006}#toast.on{animation:tIn .32s var(--hr-mola)}@keyframes tIn{from{transform:translate(-50%,-14px);opacity:0}}
 #modal .box{will-change:transform}#modal.on{animation:mF .2s ease-out}@keyframes mF{from{background:#0000}}
 .side nav button .ic{transition:transform .2s var(--hr-mola)}.side nav button:hover .ic{transform:scale(1.2) rotate(-6deg)}
@@ -1007,27 +1018,34 @@ function abrirProd(ctx,id,pode){
 function pmUnit(){return pm.p.preco+pm.sel.reduce((a,s,gi)=>a+s.reduce((b,oi)=>b+pm.p.grupos[gi].opcoes[oi].preco,0),0);}
 function guardaObs(){const o=$('#pmobs');if(o)pm.obs=o.value;}
 const fotoSrc=p=>p.foto?(p.foto.startsWith('img:')?im(p.foto.slice(4)):p.foto):'';
-function drawProd(){
-  const p=pm.p,fs=fotoSrc(p);
+function faltaGrupo(){const p=pm.p;for(let gi=0;gi<p.grupos.length;gi++)if(pm.sel[gi].length<p.grupos[gi].min)return gi;return -1;}
+function drawProd(foco){
+  const p=pm.p,fs=fotoSrc(p),mb=$('#mbox'),st=$('#modal').classList.contains('on')?mb.scrollTop:0,fg=faltaGrupo(),nObr=p.grupos.filter(g=>g.min>0).length,feitos=p.grupos.filter((g,gi)=>g.min>0&&pm.sel[gi].length>=g.min).length;
   modal(`${fs?`<img class="pmimg" src="${esc(fs)}" alt="${esc(p.nome)}">`:''}<h3>${esc(p.nome)}</h3>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}<p class="preco">${brl(p.preco)}</p>
-  ${p.grupos.map((g,gi)=>`<div class="grp"><div class="gh"><b>${esc(g.nome)}</b><span class="tag">${g.min?'obrigatório':'opcional'}${g.max>1?' · até '+g.max:''}</span></div>${g.opcoes.map((o,oi)=>`<label class="opt"><input type="${g.max===1?'radio':'checkbox'}" name="g${gi}" ${pm.sel[gi].includes(oi)?'checked':''} onchange="togOpt(${gi},${oi})"> ${esc(o.nome)} ${o.preco?`<span class="mut">+ ${brl(o.preco)}</span>`:''}</label>`).join('')}</div>`).join('')}
-  <div class="grp"><div class="gh"><b>Retirar ingredientes</b></div>${p.naoRemove||!p.removiveis.length?`<p class="mut small">Este item é preparado junto. Não é possível retirar ingredientes.</p>`:p.removiveis.map((r,ri)=>`<label class="opt"><input type="checkbox" ${pm.tirar.includes(r)?'checked':''} onchange="togTirar(${ri})"> Sem ${esc(r)}</label>`).join('')}</div>
-  <div class="grp"><b>Observação</b><textarea id="pmobs" maxlength="120" rows="2" placeholder="Ex.: caprichar no molho">${esc(pm.obs)}</textarea></div>
-  <div class="qtdrow"><button class="btn" aria-label="Diminuir quantidade" onclick="pmQtd(-1)">−</button><b>${pm.qtd}</b><button class="btn" aria-label="Aumentar quantidade" onclick="pmQtd(1)">+</button><button class="btn acc hr-bt3d grow" onclick="addCart()">Adicionar ${brl(pmUnit()*pm.qtd)}</button></div>`);
+  ${nObr?`<div class="prog" aria-label="Escolhas feitas"><span style="width:${feitos/nObr*100}%"></span></div><p class="small mut" style="margin:4px 0 0">${feitos===nObr?'Tudo escolhido ✓':`Falta${nObr-feitos>1?'m':''} ${nObr-feitos} ${nObr-feitos>1?'escolhas':'escolha'}`}</p>`:''}
+  ${p.grupos.map((g,gi)=>{const ok=pm.sel[gi].length>=g.min&&g.min>0;return `<div class="grp" id="pg${gi}"><div class="gh"><b>${esc(g.nome)}</b><span class="tag ${ok?'tok':g.min?'tobr':''}">${ok?'✓ escolhido':g.min?'escolha '+(g.max===1?'1':'até '+g.max):(g.max>1?'opcional · até '+g.max:'opcional')}</span></div>
+   <div class="opcs">${g.opcoes.map((o,oi)=>{const on=pm.sel[gi].includes(oi);return `<button class="opc ${on?'on':''}" aria-pressed="${on}" onclick="togOpt(${gi},${oi})"><span>${esc(o.nome)}</span>${o.preco?`<small>+ ${brl(o.preco)}</small>`:''}</button>`}).join('')}</div></div>`}).join('')}
+  ${p.naoRemove||!p.removiveis.length?(p.naoRemove?`<div class="grp"><p class="mut small">Este item é preparado junto. Não dá para tirar ingredientes.</p></div>`:'')
+   :`<div class="grp"><div class="gh"><b>Tirar algum ingrediente?</b><span class="tag">opcional</span></div><div class="opcs">${p.removiveis.map((r,ri)=>{const on=pm.tirar.includes(r);return `<button class="opc tira ${on?'on':''}" aria-pressed="${on}" onclick="togTirar(${ri})"><span>Sem ${esc(r)}</span></button>`}).join('')}</div></div>`}
+  <div class="grp">${pm.verObs||pm.obs?`<b>Observação</b><textarea id="pmobs" maxlength="120" rows="2" placeholder="Ex.: caprichar no molho">${esc(pm.obs)}</textarea>`:`<button class="lnk" onclick="pm.verObs=1;drawProd();setTimeout(()=>{const t=$('#pmobs');t&&t.focus()},50)">✏️ Adicionar observação</button>`}</div>
+  <div class="qtdrow"><div class="stp"><button aria-label="Diminuir quantidade" onclick="pmQtd(-1)">−</button><b>${pm.qtd}</b><button aria-label="Aumentar quantidade" onclick="pmQtd(1)">+</button></div>
+   <button class="btn acc hr-bt3d grow ${fg>=0?'falta':''}" onclick="addCart()">${fg>=0?'Escolha: '+esc(p.grupos[fg].nome):'Adicionar · '+brl(pmUnit()*pm.qtd)}</button></div>`);
+  mb.scrollTop=st;
+  if(foco!=null){const el=$('#pg'+foco);if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),80);}
 }
 function togOpt(gi,oi){
-  guardaObs();const g=pm.p.grupos[gi],s=pm.sel[gi];
-  if(g.max===1)pm.sel[gi]=[oi];
+  guardaObs();const g=pm.p.grupos[gi],s=pm.sel[gi];let prox=null;
+  if(g.max===1){pm.sel[gi]=[oi];const f=faltaGrupo();if(f>gi)prox=f;}
   else if(s.includes(oi))pm.sel[gi]=s.filter(x=>x!==oi);
-  else if(s.length>=g.max)toast('Máximo de '+g.max+' em '+g.nome);
+  else if(s.length>=g.max){toast('Máximo de '+g.max+' em '+g.nome);try{HREfeitos.sacode($('#pg'+gi))}catch(e){}}
   else s.push(oi);
-  drawProd();
+  drawProd(prox);
 }
 function togTirar(ri){guardaObs();const r=pm.p.removiveis[ri];pm.tirar=pm.tirar.includes(r)?pm.tirar.filter(x=>x!==r):[...pm.tirar,r];drawProd();}
 function pmQtd(d){guardaObs();pm.qtd=Math.max(1,Math.min(20,pm.qtd+d));drawProd();}
 function addCart(){
   guardaObs();const p=pm.p;
-  for(let gi=0;gi<p.grupos.length;gi++){if(pm.sel[gi].length<p.grupos[gi].min)return toast('Escolha: '+p.grupos[gi].nome);}
+  {const f=faltaGrupo();if(f>=0){const el=$('#pg'+f);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});try{HREfeitos.sacode(el)}catch(e){}}return toast('Escolha: '+p.grupos[f].nome);}}
   const obs=pm.obs.trim();
   if((p.naoRemove||!p.removiveis.length)&&/(tirar|retirar|\bsem\b)/i.test(obs))return toast('Este item é preparado junto. Não dá para retirar ingredientes pela observação.');
   if(p.removiveis.length&&/(tirar|retirar|\bsem\b)/i.test(obs)){const ok=p.removiveis.some(r=>obs.toLowerCase().includes(r.toLowerCase()));if(!ok)return toast('Para retirar, use as opções "Sem ..." acima. Só elas a cozinha consegue tirar.');}
