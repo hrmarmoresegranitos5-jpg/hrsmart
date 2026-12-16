@@ -24,7 +24,7 @@ const I = {
   grid: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
   print: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/></svg>',
 };
-const SISTEMAS = ['Barbearia', 'Mercadinho', 'Ordem de serviço (assistência)', 'Loja / vitrine', 'Financeiro', 'Site', 'Outro'];
+const SISTEMAS = ['Barbearia', 'Mercadinho', 'Pedido Certo (lanchonete)', 'Ordem de serviço (assistência)', 'Loja / vitrine', 'Financeiro', 'Site', 'Outro'];
 const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', transferencia: 'Transferência', cartao: 'Cartão', permuta: 'Só permuta' };
 const S = { view: 'inicio', cfg: null, clientes: [], cobs: [], aba: 'abertas', busca: '', mes: hoje().slice(0, 7), prontos: new Set() };
 const mesNome = (m, longo) => { const [y, mm] = m.split('-').map(Number); return longo ? `${MES_LONGO[mm - 1]} de ${y}` : `${MES[mm - 1]}/${String(y).slice(2)}`; };

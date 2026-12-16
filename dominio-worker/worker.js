@@ -6,7 +6,7 @@
 // Tudo vem do GitHub Pages: qualquer melhoria publicada lá já aparece aqui.
 const PAGES = 'https://hrmarmoresegranitos5-jpg.github.io/hrsmart';
 const BARBEARIAS = { bittencourtt: 1 };            // nome no endereço = código da barbearia no sistema
-const APPS = new Set(['mercadinho', 'celulares', 'barbearia', 'painel', 'site']); // pastas servidas como estão
+const APPS = new Set(['mercadinho', 'celulares', 'barbearia', 'painel', 'site', 'pedidocerto']); // pastas servidas como estão
 const ATALHOS = {                                   // links curtos pra mandar no WhatsApp
   demo: '/site/#demos',
   'demo-mercadinho': '/mercadinho/index.html?demo&apresentar',
@@ -14,6 +14,7 @@ const ATALHOS = {                                   // links curtos pra mandar n
   'demo-vitrine': '/celulares/vitrine.html',
   'demo-barbearia': '/barbearia/index.html?demo',
   'demo-padaria': '/mercadinho/index.html?demo&tipo=padaria',
+  'demo-pedidocerto': '/pedidocerto/',
 };
 
 async function puxar(req, caminho, search) {

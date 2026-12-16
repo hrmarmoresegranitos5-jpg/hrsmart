@@ -12,6 +12,7 @@
 |---|---|
 | `barbearia/` | `js/app.js` (telas, `ACT.*`, `VIEWS`), `js/db.js`, `js/core.js`, `js/seed.js` (demo), `agendar.html` (agendamento online) |
 | `mercadinho/` | `js/app.js` (`PG.*` = telas; `buscarEAN` = busca por código), `js/db.js`, `dono/` (app do dono), `cliente.html` |
+| `pedidocerto/` | `index.html` (tudo num arquivo: `vCliente`, `vGarcom`, `vCozinha`, `vCaixa`, `vPainel`; `MARCA_*` = marca injetada), `privacidade.html`, `LEIA-ME.md` |
 | `painel/` | `js/painel.js` (`SISTEMAS`, `sincLicenca`, implantação), `js/caixa-planilhas.js` (importa .xlsx de caixa) |
 Integração de sistema novo com o painel: `INTEGRAR-NOVO-SISTEMA.md`. Detalhes de cada sistema: `*/LEIA-ME.md`.
 

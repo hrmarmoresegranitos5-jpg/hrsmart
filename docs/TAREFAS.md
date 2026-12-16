@@ -48,3 +48,10 @@ A conferir, um sistema por vez (prints 390 px e 1366×768): barbearia, painel da
 - 15/12: kit Vidro HR (Liquid Glass) nas barras do painel HR Smart, mercadinho, celulares, barbearia e loja da Belo; kit Efeitos no site da HR Smart (todos) e na vitrine da Belo (surge + inclina). Falta: painel da Belo, Líder Encantadora, Conect Cell, padaria.
 - Movimento (19 princípios, docs/PADRAO-VISUAL-HR.md §6): aplicar sistema por sistema — origem do toque nas janelas, achatar ao apertar (feito no kit), número da sacola que pula, profundidade ao abrir janela, vitória no fim (venda feita/pedido enviado).
 - 15/12 movimento: kit com abrir/fundo/pula/voa/continua/vitória/menu/chave/deslizante (kit/demo.html); aplicado na Belo e no mercadinho. Vidro v2 sem distorção (cortava texto no celular). Falta: levar ao painel HR Smart, celulares, barbearia, painel da Belo; usar hr-chave nos ajustes liga/desliga.
+
+## Pedido Certo (lanchonete) — pendências
+- [ ] Fase 2: Firebase (login Google da equipe, `/pedidocerto/{bid}`, pedidos do QR com criação controlada, licença `/licencas/{bid}`); bloco novo em `barbearia/firestore.rules` (Hangel publica).
+- [ ] Pix automático de verdade (Mercado Pago/Efí) — hoje é simulado na demonstração.
+- [ ] Convite/configurador no painel (`tipo: 'pedidocerto'`).
+- [ ] Fotos do Kombinado só com autorização por escrito antes de qualquer publicação.
+- Padrão HR Smart conferido na fase 1: PIN PBKDF2 + bloqueio 5 min, ações sensíveis com PIN do dono e registro, IDs aleatórios, consentimento (delivery e fidelidade) com data/hora, aviso de armazenamento, privacidade/termos, Meus dados, apagar/anonimizar cliente, backup JSON, tema claro/escuro, contraste (kit/contraste.js vazio), botões ≥ 44 px, ajuda por tela, vitória no fim. Falta: login Firebase, regras.
