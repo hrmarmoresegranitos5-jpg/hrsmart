@@ -84,6 +84,9 @@ Mais 7 (vídeo "19 princípios de UX e animação"):
 29. **Cegueira à mudança**: mudança quieta ninguém vê — o que mudou sozinho brilha um instante (`HREfeitos.destaca(el)`), ou voa até onde foi.
 30. **Arremesso**: janela de baixo (sacola, filtros) fecha arrastando e soltando com força pra baixo (`HREfeitos.arremesso(janela, fechar)`).
 31. **Exagero no erro**: senha errada ou campo obrigatório vazio sacode e vibra de leve (`HREfeitos.sacode(campo)`), junto com o texto do erro.
+Mais 2 (volume, 16/12/2026):
+32. **Chave com volume**: liga/desliga parece interruptor de verdade — trilho afundado com aro claro, bolinha branca com sombra, verde forte quando ligado, e a bolinha estica ao apertar e passa um tiquinho do ponto (`<input type="checkbox" class="hr-chave3d">`). Use nas configurações (pausar, esgotado, controlar estoque); nas escolhas do cliente continuam as opções em lista.
+33. **Botão com volume**: o botão principal tem uma "borda de baixo" e afunda 3 px ao apertar, como tecla (`class="hr-bt3d"`, cor em `--b3` e `--b3-borda`). Só no botão principal de cada tela (regra 13): o resto fica plano.
 Limite: toda resposta visível em menos de 400 ms (princípios 6 e 14).
 Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado por padrão ou com botão visível para desligar.
 
@@ -128,6 +131,7 @@ Regra de ouro: **quanto mais a pessoa repete a ação, menos animação** (caixa
   Vitrine de tudo funcionando: `kit/demo.html`.
 - **Onde já está:** Belo (foto cresce até a peça, sacola abre do toque, vitória com confete no pedido; a cartola voando até a sacola já era da loja); mercadinho (janelas abrem do toque com o fundo recuando fora do PDV, total pula ao bipar, selo "Venda feita").
 - **Vidro sem distorção por padrão:** a distorção em SVG cortava o texto no Chrome do celular. Ela só liga com `<html data-hr-refrata>`, e só depois de testar num celular de verdade.
+- **Volume:** `input.hr-chave3d` (chave 3D) e `.hr-bt3d` (botão que afunda), no `kit/efeitos.css`. Veja os princípios 32 e 33.
 - **Fora do padrão:** cursor próprio (atrapalha no celular e na acessibilidade) e animação que demora mais de 300 ms para liberar um botão.
 - Todos os efeitos respeitam "reduzir movimento" e, sem JavaScript, tudo aparece normal.
 

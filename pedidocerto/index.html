@@ -285,7 +285,7 @@ body.qr #demo{display:none}
   -webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 40px rgba(0,0,0,.35)}
 .hre-menu a,.hre-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;border-radius:11px;background:none;border:0;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}
 .hre-menu a:hover,.hre-menu button:hover,.hre-menu a:focus-visible,.hre-menu button:focus-visible{background:rgba(255,255,255,.1)}
-/* Chave liga/desliga de vidro: <input type="checkbox" class="hr-chave"> */
+/* Chave liga/desliga de vidro: <input type="checkbox" class="hr-chave3d" class="hr-chave"> */
 input.hr-chave{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:56px;height:32px;margin:0;border-radius:99px;cursor:pointer;vertical-align:middle;
   background:rgba(120,120,128,.32);box-shadow:inset 0 1px 3px rgba(0,0,0,.25);transition:background var(--hr-normal) var(--hr-suave)}
 input.hr-chave::before{content:"";position:absolute;top:2px;left:2px;width:40px;height:28px;border-radius:99px;
@@ -324,6 +324,33 @@ input.hr-deslize::-moz-range-thumb{width:30px;height:22px;border:0;border-radius
 }
 /* Efeito elástico no fim das listas: deixa o navegador esticar (Android) ou quicar (iPhone) */
 .hre-elastico{overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}
+
+/* ---------- Volume (3D) — Padrão visual HR §7 ---------- */
+/* Chave 3D (liga/desliga com volume, como interruptor de verdade): <input type="checkbox" class="hr-chave3d" class="hr-chave3d"> */
+input.hr-chave3d{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:60px;height:34px;margin:0;border-radius:99px;cursor:pointer;vertical-align:middle;
+  background:linear-gradient(180deg,#c3c6cd,#e3e5e9);box-shadow:inset 0 2px 5px rgba(0,0,0,.28),0 0 0 3px #fff,0 0 0 4px rgba(0,0,0,.08),0 5px 12px rgba(0,0,0,.18);transition:background .3s var(--hr-suave,ease)}
+input.hr-chave3d::before{content:"";position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:99px;
+  background:radial-gradient(circle at 35% 28%,#fff 0,#f1f2f5 55%,#d6d9df 100%);box-shadow:0 3px 7px rgba(0,0,0,.32),inset 0 -2px 3px rgba(0,0,0,.08);
+  transition:transform .38s var(--hr-mola,cubic-bezier(.3,1.45,.5,1)),width .18s ease}
+input.hr-chave3d:active::before{width:34px}
+input.hr-chave3d:checked{background:linear-gradient(180deg,#12c40c,#2be224)}
+input.hr-chave3d:checked::before{transform:translateX(26px)}
+input.hr-chave3d:checked:active::before{transform:translateX(20px)}
+input.hr-chave3d:disabled{opacity:.45;cursor:not-allowed}
+@media (prefers-color-scheme:dark){input.hr-chave3d{background:linear-gradient(180deg,#2b2c33,#3a3b43);box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 0 0 3px #3d3e46,0 0 0 4px rgba(0,0,0,.4),0 5px 12px rgba(0,0,0,.4)}}
+/* Botão com volume: tem uma "borda de baixo" e afunda ao apertar. <button class="hr-bt3d"> (cor em --b3 e --b3-borda) */
+.hr-bt3d{--b3:#f5c518;--b3-borda:#b88f00;position:relative;border:0;border-radius:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--b3) 82%,#fff),var(--b3));
+  box-shadow:0 4px 0 var(--b3-borda),0 8px 18px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.55);transform:translateY(0);transition:transform .12s var(--hr-suave,ease),box-shadow .12s,filter .2s}
+.hr-bt3d:active{transform:translateY(3px);box-shadow:0 1px 0 var(--b3-borda),0 3px 8px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.4)}
+@media (hover:hover){.hr-bt3d:hover{filter:brightness(1.05)}}
+
+/* --- aplicação no Pedido Certo --- */
+.btn.acc,.cartbar .btn.acc{--b3:#f5c518;--b3-borda:#b88f00}
+.pedir{--b3:#16a34a;--b3-borda:#0d5c2a}
+.btn.ok{--b3:#16a34a;--b3-borda:#0d5c2a;color:#fff!important}
+.btn.acc,.btn.ok,.pedir{border:0!important}
+.mais{scroll-snap-type:x mandatory}.mais>*{scroll-snap-align:start}
+.opt:has(.hr-chave3d){gap:12px;padding:8px 0}
 </style>
 </head>
 <body>
@@ -786,7 +813,7 @@ async function migrarPins(){
 }
 function pedirPin(titulo,dica,reg,ok){
   const m=travado();if(m)return toast('Muitas tentativas. Tente de novo em '+plural(m,'minuto'));
-  modal(`<h3>${esc(titulo)}</h3><p class="mut small">${esc(dica)}</p><form onsubmit="return false"><input id="pinv" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN" style="font-size:22px;letter-spacing:6px;text-align:center"><button class="btn acc" style="width:100%;margin-top:10px" id="pinok">Confirmar</button></form>`);
+  modal(`<h3>${esc(titulo)}</h3><p class="mut small">${esc(dica)}</p><form onsubmit="return false"><input id="pinv" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN" style="font-size:22px;letter-spacing:6px;text-align:center"><button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" id="pinok">Confirmar</button></form>`);
   setTimeout(()=>$('#pinv')&&$('#pinv').focus(),50);
   $('#pinok').onclick=async()=>{const v=$('#pinv').value;if(!v)return;$('#pinok').textContent='Conferindo…';
     if(await conferePin(v,reg)){limpaErros();closeModal();ok();}
@@ -830,7 +857,7 @@ function setMesa(c){ui.cli.mesa=c;ui.cli.cart=[];ui.cli.cat='';SS.setItem('pc_me
 function vCliente(){
   const c=ui.cli;
   if(!c.mesa)return `<div class="cli"><h2>Cardápio da mesa</h2><div class="card"><p>O cliente <b>não escolhe nem digita</b> o número da mesa. Ele aponta a câmera para o QR Code colado na mesa e o pedido já entra na comanda certa.</p><p class="mut small">Cada QR tem um código secreto da mesa. Se alguém trocar o endereço, o sistema recusa.</p></div>
-  <button class="btn acc" style="width:100%" onclick="setMesa('TESTE')">Simular leitura do QR da Mesa Teste</button>
+  <button class="btn acc hr-bt3d" style="width:100%" onclick="setMesa('TESTE')">Simular leitura do QR da Mesa Teste</button>
   <p><button class="btn" style="width:100%" onclick="setMesa('delivery')">Cardápio de delivery (link do WhatsApp)</button></p></div>`;
   if(c.mesa==='delivery')return vDelivery();
   const m=mesaByCod(c.mesa);
@@ -842,7 +869,7 @@ function vCliente(){
   const chamando=S.chamados.some(x=>!x.ok&&x.mesa===m.n&&x.tipo==='garcom');
   const barra=`<div class="mbar ${!aberta||!lojaAberta()?'off':''}">
     <div class="mtxt">${!lojaAberta()?`<b>Estamos fechados agora</b><span>Abrimos às ${esc(S.loja.abre)}</span>`:m.status==='paga'?`<b>Conta paga ✓</b><span>Obrigado pela preferência!</span>`:!aberta?`<b>Mesa ainda não aberta</b><span>Veja o cardápio; para pedir, chame o garçom</span>`:`<b>Mesa aberta</b><span>${ct.total>0?'Conta até agora: '+brl(ct.total):'Escolha e toque em Pedir'}</span>`}</div>
-    <div class="mbt"><button class="btn ${!aberta?'acc':''}" onclick="chamar(${m.n},'garcom')">${chamando?'Garçom avisado ✓':'🙋 Chamar garçom'}</button>${aberta&&ct.total>0?`<button class="btn acc" onclick="contaCliente(${m.n})">🧾 Conta</button>`:''}</div></div>`;
+    <div class="mbt"><button class="btn ${!aberta?'acc hr-bt3d':''}" onclick="chamar(${m.n},'garcom')">${chamando?'Garçom avisado ✓':'🙋 Chamar garçom'}</button>${aberta&&ct.total>0?`<button class="btn acc hr-bt3d" onclick="contaCliente(${m.n})">🧾 Conta</button>`:''}</div></div>`;
   return `<div class="cli">${topoCli(nomeMesa(m),podeM,barra)}
   ${peds.length?`<div class="card"><h3>Pedidos desta mesa</h3>${peds.map(pedStatusHTML).join('')}<div class="tot big"><span>Total</span><span>${brl(ct.total)}</span></div></div>`:''}
   ${avisoArmazenamento()}<div id="lista">${listaCli(podeM)}</div>${rodapeCli()}
@@ -870,7 +897,7 @@ function contaCliente(n){
   ${ct.resta>0?`<label class="f">Dividir em quantas pessoas?</label><div class="row"><input type="number" min="1" max="20" value="1" id="divn" oninput="$('#porp').textContent=brl(${ct.resta}/Math.max(1,+this.value||1))" style="width:90px"><span>Cada um: <b id="porp">${brl(ct.resta)}</b></span></div>
   <label class="f" for="fidtel">Seu WhatsApp para ganhar pontos de fidelidade (opcional)</label><input id="fidtel" inputmode="tel" placeholder="74 9 9999-9999" value="${esc(ui.cli.tel)}">
   <label class="opt small"><input type="checkbox" id="fidok"> Li e aceito a <a href="privacidade.html" target="_blank">política de privacidade</a> para guardar meu WhatsApp e meus pontos</label>
-  <div class="row" style="margin-top:12px"><button class="btn acc grow" onclick="pagarParte(${n})">Pagar minha parte com Pix</button></div>
+  <div class="row" style="margin-top:12px"><button class="btn acc hr-bt3d grow" onclick="pagarParte(${n})">Pagar minha parte com Pix</button></div>
   <div class="row" style="margin-top:8px"><button class="btn grow" onclick="closeModal();chamar(${n},'conta')">Pagar no caixa (cartão ou dinheiro)</button></div>`:`<div class="okbox">Tudo pago!</div>`}`);
 }
 function pagarParte(n){
@@ -905,7 +932,7 @@ function pagarPix(valor,ref,extra,depois){
 /* --- cardápio (cliente e garçom) --- */
 function fotoHTML(p){return `<div class="ph">${p.foto?`<img src="${p.foto.startsWith('img:')?im(p.foto.slice(4)):esc(p.foto)}" alt="${esc(p.nome)}">`:(ICO[p.cat]||'🍽️')}${p.selo?`<span class="selo">${esc(p.selo)}</span>`:''}</div>`;}
 function precoHTML(p){return `${p.precoDe>p.preco?`<s>${brl(p.precoDe)}</s>`:''}${brl(p.preco)}`;}
-function cardCli(p,pode){return `<div class="pc ${p.esgotado?'off':''}" onclick="abrirProd('cli','${p.id}',${pode?1:0})">${fotoHTML(p)}<div class="bd"><div class="nm">${esc(p.nome)}${p.esgotado?'<span class="esg">Esgotado</span>':''}</div><div class="ds">${esc(p.desc)}</div><div class="ft"><span class="pr">${precoHTML(p)}</span>${p.esgotado?'':'<button class="pedir">Pedir</button>'}</div></div></div>`;}
+function cardCli(p,pode){return `<div class="pc ${p.esgotado?'off':''}" onclick="abrirProd('cli','${p.id}',${pode?1:0})">${fotoHTML(p)}<div class="bd"><div class="nm">${esc(p.nome)}${p.esgotado?'<span class="esg">Esgotado</span>':''}</div><div class="ds">${esc(p.desc)}</div><div class="ft"><span class="pr">${precoHTML(p)}</span>${p.esgotado?'':'<button class="pedir hr-bt3d">Pedir</button>'}</div></div></div>`;}
 function listaCli(pode){
   const q=(ui.cli.q||'').toLowerCase().trim();
   const ps=S.produtos.filter(p=>!q||(p.nome+' '+p.desc+' '+p.cat).toLowerCase().includes(q));
@@ -950,7 +977,7 @@ function drawProd(){
   ${p.grupos.map((g,gi)=>`<div class="grp"><div class="gh"><b>${esc(g.nome)}</b><span class="tag">${g.min?'obrigatório':'opcional'}${g.max>1?' · até '+g.max:''}</span></div>${g.opcoes.map((o,oi)=>`<label class="opt"><input type="${g.max===1?'radio':'checkbox'}" name="g${gi}" ${pm.sel[gi].includes(oi)?'checked':''} onchange="togOpt(${gi},${oi})"> ${esc(o.nome)} ${o.preco?`<span class="mut">+ ${brl(o.preco)}</span>`:''}</label>`).join('')}</div>`).join('')}
   <div class="grp"><div class="gh"><b>Retirar ingredientes</b></div>${p.naoRemove||!p.removiveis.length?`<p class="mut small">Este item é preparado junto. Não é possível retirar ingredientes.</p>`:p.removiveis.map((r,ri)=>`<label class="opt"><input type="checkbox" ${pm.tirar.includes(r)?'checked':''} onchange="togTirar(${ri})"> Sem ${esc(r)}</label>`).join('')}</div>
   <div class="grp"><b>Observação</b><textarea id="pmobs" maxlength="120" rows="2" placeholder="Ex.: caprichar no molho">${esc(pm.obs)}</textarea></div>
-  <div class="qtdrow"><button class="btn" aria-label="Diminuir quantidade" onclick="pmQtd(-1)">−</button><b>${pm.qtd}</b><button class="btn" aria-label="Aumentar quantidade" onclick="pmQtd(1)">+</button><button class="btn acc grow" onclick="addCart()">Adicionar ${brl(pmUnit()*pm.qtd)}</button></div>`);
+  <div class="qtdrow"><button class="btn" aria-label="Diminuir quantidade" onclick="pmQtd(-1)">−</button><b>${pm.qtd}</b><button class="btn" aria-label="Aumentar quantidade" onclick="pmQtd(1)">+</button><button class="btn acc hr-bt3d grow" onclick="addCart()">Adicionar ${brl(pmUnit()*pm.qtd)}</button></div>`);
 }
 function togOpt(gi,oi){
   guardaObs();const g=pm.p.grupos[gi],s=pm.sel[gi];
@@ -976,7 +1003,7 @@ function addCart(){
 function cartBar(ctx){
   const c=ui[ctx].cart;if(!c.length)return '';
   const t=c.reduce((a,i)=>a+itemTotal(i),0),q=c.reduce((a,i)=>a+i.qtd,0);
-  return `<div class="cartbar noprint"><button class="btn acc" onclick="verCart('${ctx}')"><span>Ver pedido (${q})</span><span>${brl(t)}</span></button></div>`;
+  return `<div class="cartbar noprint"><button class="btn acc hr-bt3d" onclick="verCart('${ctx}')"><span>Ver pedido (${q})</span><span>${brl(t)}</span></button></div>`;
 }
 function itemDesc(i){
   return `${i.adics.length?`<div class="add small">${i.adics.map(a=>'+ '+esc(a.nome)+(a.preco?' ('+brl(a.preco)+')':'')).join('<br>')}</div>`:''}${i.tirar.length?`<div class="sem small">${i.tirar.map(t=>'SEM '+esc(t).toUpperCase()).join(' · ')}</div>`:''}${i.obs?`<div class="obs small">Obs: ${esc(i.obs)}</div>`:''}`;
@@ -988,7 +1015,7 @@ function verCart(ctx){
   modal(`<h3>Seu pedido</h3>${c.map((i,ix)=>`<div class="grp"><div class="row sp"><b>${esc(i.nome)}</b><span>${brl(itemTotal(i))}</span></div>${itemDesc(i)}<div class="row" style="margin-top:6px"><button class="btn sm" aria-label="Menos" onclick="qtdCart('${ctx}',${ix},-1)">−</button><b>${i.qtd}</b><button class="btn sm" aria-label="Mais" onclick="qtdCart('${ctx}',${ix},1)">+</button><button class="btn sm bad" style="margin-left:auto" onclick="rmCart('${ctx}',${ix})">Remover</button></div></div>`).join('')}
   ${sug.length?`<div class="grp"><b>Peça também</b><div class="sugs">${sug.map(p=>`<button class="sug" onclick="sugAdd('${ctx}','${p.id}')"><span>${esc(p.nome)}</span><b>+ ${brl(p.preco)}</b></button>`).join('')}</div></div>`:''}
   <div class="tot big"><span>Total</span><span>${brl(t)}</span></div>
-  <button class="btn acc" style="width:100%;margin-top:10px" onclick="enviarPedido('${ctx}')">${ctx==='cli'&&ui.cli.mesa==='delivery'?'Continuar':'Enviar para a cozinha'}</button>`);
+  <button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" onclick="enviarPedido('${ctx}')">${ctx==='cli'&&ui.cli.mesa==='delivery'?'Continuar':'Enviar para a cozinha'}</button>`);
 }
 function qtdCart(ctx,ix,d){const it=ui[ctx].cart[ix];it.qtd=Math.max(1,Math.min(20,it.qtd+d));verCart(ctx);render();}
 function sugAdd(ctx,id){const p=S.produtos.find(x=>x.id===id);if(p.grupos.some(g=>g.min>0)){closeModal();return abrirProd(ctx,id,1);}
@@ -1034,7 +1061,7 @@ function checkout(){
   <label class="f">Pagamento</label><select id="dpag"><option>Pix (confirmação automática)</option><option>Cartão na entrega</option><option>Dinheiro</option></select>
   ${!lojaAberta()?`<p class="aviso small">Loja fechada: o pedido fica agendado para ${esc(S.loja.abre)}.</p>`:''}
   <div class="tot"><span>Itens</span><span>${brl(t)}</span></div><div class="tot" id="ddesc" style="display:none;color:var(--ok)"><span>Desconto</span><span></span></div><div class="tot"><span>Entrega</span><span id="dtx"></span></div><div class="tot big"><span>Total</span><span id="dtt"></span></div>
-  <button class="btn acc" style="width:100%;margin-top:10px" onclick="confirmaDelivery()">Confirmar pedido</button>`);
+  <button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" onclick="confirmaDelivery()">Confirmar pedido</button>`);
   ckTot();
 }
 function cupom(cod,t){cod=(cod||'').trim().toUpperCase();if(!cod)return {v:0};const c=(S.cupons||[]).find(x=>x.cod===cod&&x.ativo);
@@ -1112,13 +1139,13 @@ function vGarcom(){
 }
 function painelMesaGar(m){
   if(!m)return '';
-  if(m.status==='livre')return `<div class="card"><h3>${nomeMesa(m)} — livre</h3><button class="btn acc" onclick="abrirMesa(${m.n})">Abrir mesa</button><p class="mut small">Com a mesa aberta, o cliente consegue pedir pelo QR Code.</p></div>`;
+  if(m.status==='livre')return `<div class="card"><h3>${nomeMesa(m)} — livre</h3><button class="btn acc hr-bt3d" onclick="abrirMesa(${m.n})">Abrir mesa</button><p class="mut small">Com a mesa aberta, o cliente consegue pedir pelo QR Code.</p></div>`;
   const ct=conta(m),peds=pedidosMesa(m);
   return `<div class="card"><div class="row sp"><h3>${nomeMesa(m)}</h3><span class="mut small">aberta às ${hhmm(m.abertaEm)} · ${esc(m.garcom)}</span></div>
-  <div class="acoes"><button class="btn acc" onclick="ui.gar.lancando=true;ui.gar.cart=[];render()">Lançar pedido</button>
+  <div class="acoes"><button class="btn acc hr-bt3d" onclick="ui.gar.lancando=true;ui.gar.cart=[];render()">Lançar pedido</button>
   <button class="btn" onclick="moverMesaUI(${m.n})">Transferir ou juntar</button>
   ${m.status==='aberta'?`<button class="btn" onclick="chamarContaGar(${m.n})">Fechar conta</button>`:''}
-  ${ct.resta<=0.009&&ct.total>0||ct.total===0?`<button class="btn ok" onclick="fecharMesa(${m.n})">Liberar mesa</button>`:''}</div>
+  ${ct.resta<=0.009&&ct.total>0||ct.total===0?`<button class="btn ok hr-bt3d" onclick="fecharMesa(${m.n})">Liberar mesa</button>`:''}</div>
   ${peds.length?peds.map(p=>`<div class="grp"><div class="small mut">#${p.id} · ${hhmm(p.em)} · ${esc(p.origem)}</div>${p.itens.map((i,ix)=>`<div class="row sp"><span>${i.qtd}x ${esc(i.nome)}</span><span class="st ${i.status}">${i.status}</span></div>${itemDesc(i)}`).join('')}</div>`).join(''):'<p class="mut">Nenhum pedido ainda.</p>'}
   <div class="tot"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>${ct.serv?`<div class="tot"><span>Serviço ${S.loja.taxa}%</span><span>${brl(ct.serv)}</span></div>`:''}
   ${ct.pago?`<div class="tot" style="color:var(--ok)"><span>Pago</span><span>${brl(ct.pago)}</span></div>`:''}<div class="tot big"><span>Falta</span><span>${brl(ct.resta)}</span></div>
@@ -1175,7 +1202,7 @@ function vCozinha(){
     return `<div class="kc" data-pid="${p.id}"><div class="row sp"><b style="font-size:18px">${p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'Entrega':'Retirada')+' · '+esc(p.cliente.nome)}</b><span class="t" data-t="${p.em}"></span></div>
     <div class="small mut">#${p.id} · ${esc(p.origem)}${p.agendado?' · AGENDADO':''}</div>
     ${its.map(({it})=>`<div class="ki"><div class="row sp"><b>${it.qtd}x ${esc(it.nome)}</b><span class="tag">${esc(it.setor)}</span></div>${itemDesc(it)}${it.status==='preparo'?'<span class="st preparo">preparando</span>':''}</div>`).join('')}
-    <div class="row">${!todosPrep?`<button class="btn grow" onclick="kds(${p.id},'${idx}','preparo')">Iniciar</button>`:''}<button class="btn ok grow" onclick="kds(${p.id},'${idx}','pronto')">Pronto</button><button class="btn" aria-label="Imprimir pedido" title="Imprimir" onclick="impCozinha(${p.id})">🖨</button></div></div>`}).join('')}</div>`:`<div class="card center mut">Nenhum pedido pendente${set!=='todos'?' neste setor':''}.</div>`}</div>`;
+    <div class="row">${!todosPrep?`<button class="btn grow" onclick="kds(${p.id},'${idx}','preparo')">Iniciar</button>`:''}<button class="btn ok hr-bt3d grow" onclick="kds(${p.id},'${idx}','pronto')">Pronto</button><button class="btn" aria-label="Imprimir pedido" title="Imprimir" onclick="impCozinha(${p.id})">🖨</button></div></div>`}).join('')}</div>`:`<div class="card center mut">Nenhum pedido pendente${set!=='todos'?' neste setor':''}.</div>`}</div>`;
 }
 function telaCheia(){const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen?d.requestFullscreen():Promise.reject()).catch(()=>toast('Este navegador não deixou abrir em tela cheia'));}
 function kds(pid,idx,st){const p=S.pedidos.find(x=>x.id===pid);idx.split(',').forEach(i=>{const it=p.itens[+i];if(it.status!=='cancelado')it.status=st});save();}
@@ -1199,14 +1226,14 @@ function caixaMesa(m){
   return `<div class="card"><div class="row sp"><h3>${nomeMesa(m)}</h3><span class="mut small">${esc(m.garcom)} · desde ${hhmm(m.abertaEm)}</span></div>
   ${peds.map(p=>p.itens.map((i,ix)=>`<div class="grp"><div class="row sp"><span ${i.status==='cancelado'?'style="text-decoration:line-through;opacity:.6"':''}>${i.qtd}x ${esc(i.nome)}</span><span>${brl(itemTotal(i))}</span></div>${itemDesc(i)}${i.status==='cancelado'?`<div class="small sem">Cancelado: ${esc(i.motivo)}</div>`:`<button class="btn sm bad" onclick="cancelarItem(${p.id},${ix})">Cancelar</button>`}</div>`).join('')).join('')||'<p class="mut">Sem pedidos.</p>'}
   <div class="tot"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>
-  <label class="opt"><input type="checkbox" ${m.serv!==false?'checked':''} onchange="mesaByN(${m.n}).serv=this.checked;save()"> Serviço ${S.loja.taxa}% (${brl(ct.sub*S.loja.taxa/100)})</label>
+  <label class="opt"><input type="checkbox" class="hr-chave3d" ${m.serv!==false?'checked':''} onchange="mesaByN(${m.n}).serv=this.checked;save()"> Serviço ${S.loja.taxa}% (${brl(ct.sub*S.loja.taxa/100)})</label>
   <div class="tot big"><span>Total</span><span>${brl(ct.total)}</span></div>
   ${pags.map(p=>`<div class="tot small" style="color:var(--ok)"><span>${esc(p.forma)}${p.auto?' (automático)':''} · ${hhmm(p.em)}</span><span>− ${brl(p.valor)}</span></div>`).join('')}
   <div class="tot big"><span>Falta</span><span>${brl(ct.resta)}</span></div>
   ${ct.resta>0.009?`<div class="row"><label class="small mut">Dividir por</label><input type="number" min="1" value="${ui.cx.div}" style="width:70px" onchange="ui.cx.div=Math.max(1,+this.value||1);render()"><span class="small">= ${brl(ct.resta/ui.cx.div)} cada</span></div>
   <label class="f">Valor a receber agora</label><input id="cxv" type="number" step="0.01" value="${(ui.cx.div>1?Math.ceil(ct.resta/ui.cx.div*100)/100:ct.resta).toFixed(2)}">
-  <div class="row" style="margin-top:8px"><button class="btn acc grow" onclick="cxPix('m',${m.n})">Pix na mesa</button><button class="btn grow" onclick="cxReceber('m',${m.n},'Cartão')">Cartão</button><button class="btn grow" onclick="cxReceber('m',${m.n},'Dinheiro')">Dinheiro</button></div>`:''}
-  <div class="row" style="margin-top:10px"><button class="btn grow" onclick="impConta(${m.n})">🖨 Imprimir conta</button><button class="btn ok grow" ${ct.resta>0.009?'disabled':''} onclick="fecharMesa(${m.n})">Fechar e liberar mesa</button></div></div>`;
+  <div class="row" style="margin-top:8px"><button class="btn acc hr-bt3d grow" onclick="cxPix('m',${m.n})">Pix na mesa</button><button class="btn grow" onclick="cxReceber('m',${m.n},'Cartão')">Cartão</button><button class="btn grow" onclick="cxReceber('m',${m.n},'Dinheiro')">Dinheiro</button></div>`:''}
+  <div class="row" style="margin-top:10px"><button class="btn grow" onclick="impConta(${m.n})">🖨 Imprimir conta</button><button class="btn ok hr-bt3d grow" ${ct.resta>0.009?'disabled':''} onclick="fecharMesa(${m.n})">Fechar e liberar mesa</button></div></div>`;
 }
 function caixaDel(p){
   const e=etapaDelivery(p),total=totDel(p),c=p.cliente;
@@ -1216,9 +1243,9 @@ function caixaDel(p){
   ${p.taxa?`<div class="tot"><span>Entrega</span><span>${brl(p.taxa)}</span></div>`:''}<div class="tot big"><span>Total</span><span>${brl(total)}</span></div>
   <p>${p.pago?`<span style="color:var(--ok)">Pago · ${esc(p.pag)}${p.pag==='Pix'?' (confirmado automaticamente)':''}</span>`:`A receber: ${esc(p.pag)}`}</p>
   <p class="small mut">Etapa: <b>${e}</b></p>
-  <div class="row">${p.modo==='entrega'&&e!=='saiu'&&e!=='entregue'?`<button class="btn acc grow" onclick="escolherEntregador(${p.id})">Saiu para entrega</button>`:''}
+  <div class="row">${p.modo==='entrega'&&e!=='saiu'&&e!=='entregue'?`<button class="btn acc hr-bt3d grow" onclick="escolherEntregador(${p.id})">Saiu para entrega</button>`:''}
   ${!p.pago?`<button class="btn grow" onclick="delPago(${p.id})">Marcar como pago</button>`:''}
-  <button class="btn ok grow" ${!p.pago?'disabled':''} onclick="delEtapa(${p.id},'entregue')">Entregue e finalizar</button></div>
+  <button class="btn ok hr-bt3d grow" ${!p.pago?'disabled':''} onclick="delEtapa(${p.id},'entregue')">Entregue e finalizar</button></div>
   <div class="row" style="margin-top:8px"><button class="btn grow" onclick="impDel(${p.id})">🖨 Imprimir para o motoboy</button>${p.cliente.tel?`<a class="btn grow" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${e==='saiu'?msgCliente(p,'saiu'):'https://wa.me/55'+so(p.cliente.tel)+'?text='+encodeURIComponent('Olá '+p.cliente.nome+', aqui é do '+S.loja.nome+'. Sobre o seu pedido #'+p.id+':')}">${e==='saiu'?'💬 Avisar que saiu':'WhatsApp do cliente'}</a>`:''}</div>
   ${p.entregador?`<p class="small">🛵 Entregador: <b>${esc(p.entregador)}</b>${posRecente(p.entregador)?` · <a target="_blank" rel="noopener" href="${linkPos(posRecente(p.entregador))}">📍 onde está</a>`:''}</p>`:''}${p.problema?`<p class="aviso small">⚠️ ${esc(p.problema)}</p>`:''}
   ${p.desc?`<p class="small" style="color:var(--ok)">Desconto aplicado: ${brl(p.desc)}${p.cupom?' (cupom '+esc(p.cupom)+')':''}</p>`:''}</div>`;
@@ -1235,7 +1262,7 @@ function cxReceber(t,n,forma){
   if(forma!=='Dinheiro')return grava();
   modal(`<h3>Receber em dinheiro</h3><p>Cobrar: <b>${brl(v)}</b></p><label class="f" for="dinr">Valor que o cliente entregou</label><input id="dinr" type="number" step="0.01" inputmode="decimal" value="${v.toFixed(2)}" oninput="const t=(+this.value||0)-${v};$('#troco').textContent=t>=0?'Troco: '+brl(t):'Falta '+brl(-t)">
   <p class="tot big"><span id="troco">Troco: R$ 0,00</span></p><div class="row">${[v,Math.ceil(v/10)*10,Math.ceil(v/50)*50,100].filter((x,i,a)=>x>=v&&a.indexOf(x)===i).map(x=>`<button class="btn sm" onclick="$('#dinr').value=${x.toFixed(2)};$('#dinr').oninput()">${brl(x)}</button>`).join('')}</div>
-  <button class="btn ok" style="width:100%;margin-top:10px" id="dinok">Confirmar recebimento</button>`);
+  <button class="btn ok hr-bt3d" style="width:100%;margin-top:10px" id="dinok">Confirmar recebimento</button>`);
   $('#dinok').onclick=()=>{if((+$('#dinr').value||0)<v-0.001)return toast('Valor menor que o cobrado');closeModal();grava();toast('Recebido');};
 }
 function delEtapa(id,e){
@@ -1286,9 +1313,9 @@ function vEntregador(){
     <div class="row sp"><b style="font-size:18px">#${String(p.id).slice(-4)} · ${esc(c.nome)}</b><span class="st ${min>40?'cancelado':min>25?'preparo':'pronto'}">${min} min</span></div>
     <div class="eend">📍 <b>${esc(c.rua||'')}</b><br>${esc(c.bairro||'')}${c.ref?`<br><span class="mut">${esc(c.ref)}</span>`:''}</div>
     <div class="row sp"><span>${plural(p.itens.reduce((a,i)=>a+i.qtd,0),'item','itens')} · <b>${brl(totDel(p))}</b></span>${p.pago?'<span class="st pronto">Pago ✓</span>':`<span class="st preparo">Receber: ${esc(p.pag)}</span>`}</div>
-    ${meu?`<div class="ebts"><a class="btn acc" target="_blank" rel="noopener" href="${linkRota(c)}">🗺 Rota</a><a class="btn" href="tel:${so(c.tel)}">📞 Ligar</a><a class="btn" target="_blank" rel="noopener" href="${msgCliente(p,'chegando')}">💬 Chegando</a><a class="btn" target="_blank" rel="noopener" href="${msgCliente(p,'porta')}">🚪 Na porta</a></div>
-      <button class="btn ok" style="width:100%;margin-top:8px;font-size:17px" onclick="entEntregou(${p.id})">✅ Entreguei</button><button class="btn sm" style="width:100%;margin-top:6px" onclick="entProblema(${p.id})">Problema na entrega</button>`
-     :`<button class="btn acc" style="width:100%;margin-top:8px;font-size:17px" onclick="entPegar(${p.id})">🛵 Pegar esta entrega</button>`}</div>`;};
+    ${meu?`<div class="ebts"><a class="btn acc hr-bt3d" target="_blank" rel="noopener" href="${linkRota(c)}">🗺 Rota</a><a class="btn" href="tel:${so(c.tel)}">📞 Ligar</a><a class="btn" target="_blank" rel="noopener" href="${msgCliente(p,'chegando')}">💬 Chegando</a><a class="btn" target="_blank" rel="noopener" href="${msgCliente(p,'porta')}">🚪 Na porta</a></div>
+      <button class="btn ok hr-bt3d" style="width:100%;margin-top:8px;font-size:17px" onclick="entEntregou(${p.id})">✅ Entreguei</button><button class="btn sm" style="width:100%;margin-top:6px" onclick="entProblema(${p.id})">Problema na entrega</button>`
+     :`<button class="btn acc hr-bt3d" style="width:100%;margin-top:8px;font-size:17px" onclick="entPegar(${p.id})">🛵 Pegar esta entrega</button>`}</div>`;};
   return `<div class="cli"><div class="row sp"><h2 style="margin:4px 0">🛵 ${esc(e.nome)}</h2><a href="#" class="small" onclick="ui.ent.nome='';SS.removeItem('pc_ent');render();return false">sair</a></div>
   ${ajuda('entregador','Quando um pedido fica pronto, o celular toca e vibra. Pegue a entrega, use a Rota e avise o cliente pelo WhatsApp. No fim, toque em Entreguei.')}
   <div class="kgrid" style="grid-template-columns:repeat(3,1fr)"><div class="kc2"><span>Hoje</span><b>${hj.length}</b><small class="mut">${hj.length===1?'entrega':'entregas'}</small></div><div class="kc2"><span>Taxas</span><b style="font-size:20px">${brl(soma(hj,v=>v.taxa||0))}</b></div><div class="kc2"><span>A receber</span><b style="font-size:20px">${brl(receber)}</b></div></div>
@@ -1304,7 +1331,7 @@ function entPegar(id){if(trava('pg'+id,3000))return;const p=S.pedidos.find(x=>x.
   if(p.entregador&&p.entregador!==ui.ent.nome)return toast('Outro entregador já pegou este pedido');
   const max=S.loja.maxEntregas||1,cm=comigo();if(cm.length>=max)return toast(max===1?'Termine a entrega #'+String(cm[0].id).slice(-4)+' antes de pegar outra':'Você já está com '+cm.length+' entregas (máximo '+max+')');
   p.entregador=ui.ent.nome;delEtapa(id,'saiu');log(ui.ent.nome+' saiu com o pedido #'+id);
-  modal(`<h3>Saiu para entrega ✓</h3><p>Avise o cliente que o pedido está a caminho:</p><a class="btn acc" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${msgCliente(p,'saiu')}" onclick="closeModal()">💬 Avisar ${esc(p.cliente.nome.split(' ')[0])} no WhatsApp</a><a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="${linkRota(p.cliente)}">🗺 Abrir a rota</a>`);}
+  modal(`<h3>Saiu para entrega ✓</h3><p>Avise o cliente que o pedido está a caminho:</p><a class="btn acc hr-bt3d" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${msgCliente(p,'saiu')}" onclick="closeModal()">💬 Avisar ${esc(p.cliente.nome.split(' ')[0])} no WhatsApp</a><a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="${linkRota(p.cliente)}">🗺 Abrir a rota</a>`);}
 function entFinal(id){delEtapa(id,'entregue');log(ui.ent.nome+' entregou o pedido #'+id);vitoria('Entregue!','Boa! Próxima entrega na lista',{confete:true});}
 function entEntregou(id){const p=S.pedidos.find(x=>x.id===id);if(p.pago)return entFinal(id);
   modal(`<h3>Receber ${brl(totDel(p))}</h3><p class="mut">Como o cliente pagou?</p>${['Dinheiro','Cartão','Pix'].map(f=>`<button class="btn" style="width:100%;margin:4px 0" onclick="const p=S.pedidos.find(x=>x.id===${id});p.pag='${f}';p.pago=true;closeModal();entFinal(${id})">${f}</button>`).join('')}`);}
@@ -1356,7 +1383,7 @@ function statusPed(p){
 const quemPed=p=>p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'🛵 ':'🛍 ')+esc(p.cliente.nome);
 
 function vPainel(){
-  if(SS.getItem('pc_dono')!=='1')return `<div class="cli" style="padding-top:40px"><div class="card center" style="padding:28px"><div style="font-size:46px">🔐</div><h2 style="margin:6px 0">${esc(S.loja.nome)}</h2><p class="mut">Painel do dono: vendas, pedidos, cardápio, estoque e equipe.</p><button class="btn acc" style="width:100%" onclick="comDono('Entrar no painel',()=>{SS.setItem('pc_dono','1');log('Dono entrou no painel');save();})">Entrar com o PIN do dono</button></div></div>`;
+  if(SS.getItem('pc_dono')!=='1')return `<div class="cli" style="padding-top:40px"><div class="card center" style="padding:28px"><div style="font-size:46px">🔐</div><h2 style="margin:6px 0">${esc(S.loja.nome)}</h2><p class="mut">Painel do dono: vendas, pedidos, cardápio, estoque e equipe.</p><button class="btn acc hr-bt3d" style="width:100%" onclick="comDono('Entrar no painel',()=>{SS.setItem('pc_dono','1');log('Dono entrou no painel');save();})">Entrar com o PIN do dono</button></div></div>`;
   let t=ui.pn.tab;if(t==='resumo'||!PNAV.some(x=>x[0]===t))t=ui.pn.tab='inicio';
   const f={inicio:pnInicio,pedidos:pnPedidos,relatorios:pnRelatorios,cardapio:pnCardapio,estoque:pnEstoque,mesas:pnMesas,celular:pnCelular,entregadores:pnEntregadores,clientes:pnClientes,loja:pnLoja,registro:pnRegistro}[t];
   const nav=PNAV.find(x=>x[0]===t);
@@ -1384,7 +1411,7 @@ function pnInicio(){
   const dels=S.pedidos.filter(p=>p.tipo==='delivery'&&!p.fechado).length;
   const h=new Date().getHours(),sauda=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
   return `<p class="saud">${sauda}! Aqui está o movimento de hoje.</p>
-  ${S.vendas.length<5?`<div class="card demo noprint"><b>Painel vazio?</b> Gere 30 dias de vendas de exemplo para ver os gráficos e relatórios funcionando na apresentação. Dá para apagar depois.<button class="btn acc sm" onclick="gerarDemo()">Gerar movimento de exemplo</button></div>`:''}
+  ${S.vendas.length<5?`<div class="card demo noprint"><b>Painel vazio?</b> Gere 30 dias de vendas de exemplo para ver os gráficos e relatórios funcionando na apresentação. Dá para apagar depois.<button class="btn acc hr-bt3d sm" onclick="gerarDemo()">Gerar movimento de exemplo</button></div>`:''}
   <div class="kgrid">
    <div class="kc2"><span>Faturamento hoje</span><b>${brl(fh)}</b>${seta(varPct(fh,fo))}${spark}<small class="mut">últimos 7 dias</small></div>
    <div class="kc2"><span>Pedidos fechados</span><b>${hj.length}</b>${seta(varPct(hj.length,on.length))}</div>
@@ -1448,7 +1475,7 @@ function csvVendas(){const [a,b,nome]=periodoRel();const vs=vendasEntre(a,b);con
 function pnEstoque(){
   return `<div class="card"><p class="mut small">Marque "controlar" nos produtos com estoque contado (latas, sucos, porções). A cada pedido o sistema dá baixa sozinho; quando chega a zero, o produto aparece como esgotado no cardápio.</p>
   <table class="tbl"><tr><th>Produto</th><th>Controlar</th><th>Estoque</th><th>Mínimo</th><th>Situação</th><th></th></tr>${S.produtos.map((p,i)=>{const c=p.estoque!=null,st=!c?'':p.estoque<=0?'<span class="st cancelado">Esgotado</span>':p.estoque<=(p.minimo||0)?'<span class="st preparo">Baixo</span>':'<span class="st pronto">OK</span>';
-   return `<tr><td>${esc(p.nome)}<div class="small mut">${esc(p.cat)}</div></td><td><input type="checkbox" aria-label="Controlar estoque de ${esc(p.nome)}" ${c?'checked':''} onchange="S.produtos[${i}].estoque=this.checked?20:null;S.produtos[${i}].minimo=5;save()"></td><td>${c?`<input type="number" value="${p.estoque}" style="width:80px" onchange="estAjusta(${i},+this.value)">`:'—'}</td><td>${c?`<input type="number" value="${p.minimo||0}" style="width:70px" onchange="S.produtos[${i}].minimo=+this.value;save()">`:''}</td><td>${st}</td><td>${c?`<button class="btn sm" onclick="estAjusta(${i},S.produtos[${i}].estoque+10)">+10</button>`:''}</td></tr>`}).join('')}</table></div>`;
+   return `<tr><td>${esc(p.nome)}<div class="small mut">${esc(p.cat)}</div></td><td><input type="checkbox" class="hr-chave3d" aria-label="Controlar estoque de ${esc(p.nome)}" ${c?'checked':''} onchange="S.produtos[${i}].estoque=this.checked?20:null;S.produtos[${i}].minimo=5;save()"></td><td>${c?`<input type="number" value="${p.estoque}" style="width:80px" onchange="estAjusta(${i},+this.value)">`:'—'}</td><td>${c?`<input type="number" value="${p.minimo||0}" style="width:70px" onchange="S.produtos[${i}].minimo=+this.value;save()">`:''}</td><td>${st}</td><td>${c?`<button class="btn sm" onclick="estAjusta(${i},S.produtos[${i}].estoque+10)">+10</button>`:''}</td></tr>`}).join('')}</table></div>`;
 }
 function estAjusta(i,v){const p=S.produtos[i];p.estoque=Math.max(0,v|0);p.esgotado=p.estoque<=0;log('Estoque de '+p.nome+': '+p.estoque);save();}
 function baixaEstoque(itens){itens.forEach(it=>{const p=S.produtos.find(x=>x.id===it.pid);if(p&&p.estoque!=null){p.estoque=Math.max(0,p.estoque-it.qtd);if(p.estoque<=0)p.esgotado=true;}});}
@@ -1457,7 +1484,7 @@ function pnEntregadores(){
   S.entregadores=S.entregadores||[];const hj=vendasEntre(ini(0),ini(-1));
   return `<div class="card"><p class="mut small">Cada entregador instala o <b>App do entregador</b> pelo QR em Celulares e QR. Quando um delivery fica pronto, o celular dele toca e vibra; ele pega a entrega, abre a rota, avisa o cliente pelo WhatsApp e marca "Entreguei". No caixa também dá para escolher quem leva.</p>
   ${S.entregadores.map((e,i)=>{const n=hj.filter(v=>v.entregador===e.nome);return `<div class="row grp"><input value="${esc(e.nome)}" style="flex:2" onchange="S.entregadores[${i}].nome=this.value;save()"><input value="${esc(e.tel||'')}" placeholder="WhatsApp" style="flex:1" onchange="S.entregadores[${i}].tel=this.value;save()"><span class="small mut">hoje: ${plural(n.length,'entrega')} · ${brl(soma(n,v=>v.taxa||0))}${S.pedidos.some(p=>p.entregador===e.nome&&p.etapa==='saiu'&&!p.fechado)?' · <b style="color:var(--warn)">em rota</b>':''}</span>${posRecente(e.nome)?`<a class="btn sm" target="_blank" rel="noopener" href="${linkPos(posRecente(e.nome))}">📍 Onde está</a>`:''}<button class="btn sm bad" onclick="S.entregadores.splice(${i},1);save()">Remover</button></div>`}).join('')||'<p class="mut">Nenhum entregador cadastrado.</p>'}
-  <button class="btn acc" style="margin-top:8px" onclick="(S.entregadores=S.entregadores||[]).push({nome:'Novo entregador',tel:''});save()">+ Adicionar entregador</button></div>`;
+  <button class="btn acc hr-bt3d" style="margin-top:8px" onclick="(S.entregadores=S.entregadores||[]).push({nome:'Novo entregador',tel:''});save()">+ Adicionar entregador</button></div>`;
 }
 function emRota(nome){return S.pedidos.filter(p=>p.tipo==='delivery'&&!p.fechado&&p.etapa==='saiu'&&p.entregador===nome);}
 function escolherEntregador(id){
@@ -1502,7 +1529,7 @@ function pnResumo(){
   const naCoz=S.pedidos.filter(p=>!(p.fechado&&p.tipo==='mesa')).reduce((a,p)=>a+p.itens.filter(i=>i.status==='novo'||i.status==='preparo').length,0);
   const chs=S.chamados.filter(c=>!c.ok).length,dels=S.pedidos.filter(p=>p.tipo==='delivery'&&!p.fechado).length;
   const agora=`<div class="atal noprint"><button onclick="setView('cozinha')"><b>${naCoz}</b>${naCoz===1?'item':'itens'} na cozinha</button><button onclick="setView('garcom')"><b>${abertas}</b>${abertas===1?'mesa ocupada':'mesas ocupadas'}</button><button onclick="setView('garcom')" class="${chs?'alerta':''}"><b>${chs}</b>${chs===1?'chamado':'chamados'}</button><button onclick="setView('caixa')"><b>${dels}</b>delivery em andamento</button></div>
-  <div class="row noprint" style="margin:8px 0 12px"><button class="btn acc" onclick="ui.pn.tab='celular';render()">📱 QR do cliente e apps da equipe</button><button class="btn" onclick="setView('caixa')">Abrir caixa</button><button class="btn" onclick="setView('cozinha')">Abrir cozinha</button><button class="btn" onclick="ui.pn.tab='cardapio';render()">Editar cardápio</button></div>`;
+  <div class="row noprint" style="margin:8px 0 12px"><button class="btn acc hr-bt3d" onclick="ui.pn.tab='celular';render()">📱 QR do cliente e apps da equipe</button><button class="btn" onclick="setView('caixa')">Abrir caixa</button><button class="btn" onclick="setView('cozinha')">Abrir cozinha</button><button class="btn" onclick="ui.pn.tab='cardapio';render()">Editar cardápio</button></div>`;
   return `${agora}<div class="kpi"><div>Vendido hoje<b>${brl(tot)}</b></div><div>Vendas fechadas<b>${vs.length}</b></div><div>Ticket médio<b>${brl(vs.length?tot/vs.length:0)}</b></div><div>Serviço (10%)<b>${brl(serv)}</b></div><div>Avaliação dos clientes<b>${notaMedia()?'★ '+notaMedia().m:'—'}</b>${notaMedia()?`<span class="small mut">${plural(notaMedia().q,'avaliação','avaliações')}</span>`:''}</div></div>
   <div class="cols" style="grid-template-columns:1fr 1fr"><div class="card"><h3>Mais vendidos</h3>${bars(prod,v=>v+' un')}</div><div class="card"><h3>Por forma de pagamento</h3>${bars(forma,brl)}</div>
   <div class="card"><h3>Por garçom</h3>${bars(gar,brl)}</div><div class="card"><h3>Horário de pico</h3>${bars(hora,v=>plural(v,'venda'))}</div></div>`;
@@ -1512,15 +1539,15 @@ function pnCardapio(){
   <div style="overflow-x:auto"><table><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Setor</th><th>Foto (link)</th><th>Preço antigo</th><th>Selo</th><th>Mais pedidos</th><th>Pode retirar</th><th>Não retira nada</th><th>Esgotado</th></tr>
   ${S.produtos.map((p,i)=>`<tr><td><input value="${esc(p.nome)}" onchange="pEd(${i},'nome',this.value)"></td><td><input value="${esc(p.cat)}" onchange="pEd(${i},'cat',this.value)" style="width:110px"></td><td><input type="number" step="0.5" value="${p.preco}" onchange="pEd(${i},'preco',+this.value)" style="width:80px"></td>
   <td><select onchange="pEd(${i},'setor',this.value)">${S.setores.map(s=>`<option ${p.setor===s?'selected':''}>${s}</option>`).join('')}</select></td>
-  <td><input value="${esc(p.foto||'')}" placeholder="https://..." onchange="pEd(${i},'foto',this.value.trim())"></td><td><input type="number" step="0.5" value="${p.precoDe||''}" onchange="pEd(${i},'precoDe',+this.value)" style="width:80px"></td><td><input value="${esc(p.selo||'')}" placeholder="Novidade!" onchange="pEd(${i},'selo',this.value)" style="width:100px"></td><td><input type="checkbox" ${p.destaque?'checked':''} onchange="pEd(${i},'destaque',this.checked)"></td>
+  <td><input value="${esc(p.foto||'')}" placeholder="https://..." onchange="pEd(${i},'foto',this.value.trim())"></td><td><input type="number" step="0.5" value="${p.precoDe||''}" onchange="pEd(${i},'precoDe',+this.value)" style="width:80px"></td><td><input value="${esc(p.selo||'')}" placeholder="Novidade!" onchange="pEd(${i},'selo',this.value)" style="width:100px"></td><td><input type="checkbox" class="hr-chave3d" ${p.destaque?'checked':''} onchange="pEd(${i},'destaque',this.checked)"></td>
   <td><input value="${esc(p.removiveis.join(', '))}" onchange="pEd(${i},'removiveis',this.value.split(',').map(x=>x.trim()).filter(Boolean))"></td>
-  <td><input type="checkbox" ${p.naoRemove?'checked':''} onchange="pEd(${i},'naoRemove',this.checked)"></td><td><input type="checkbox" ${p.esgotado?'checked':''} onchange="pEd(${i},'esgotado',this.checked)"></td></tr>`).join('')}</table></div>
-  <div class="row" style="margin-top:10px"><input id="npn" placeholder="Novo produto" style="flex:2"><input id="npc" placeholder="Categoria" style="flex:1"><input id="npp" type="number" placeholder="Preço" style="width:90px"><select id="nps" style="width:auto">${S.setores.map(s=>`<option>${s}</option>`).join('')}</select><button class="btn acc" onclick="novoProd()">Adicionar</button></div></div>`;
+  <td><input type="checkbox" class="hr-chave3d" ${p.naoRemove?'checked':''} onchange="pEd(${i},'naoRemove',this.checked)"></td><td><input type="checkbox" class="hr-chave3d" ${p.esgotado?'checked':''} onchange="pEd(${i},'esgotado',this.checked)"></td></tr>`).join('')}</table></div>
+  <div class="row" style="margin-top:10px"><input id="npn" placeholder="Novo produto" style="flex:2"><input id="npc" placeholder="Categoria" style="flex:1"><input id="npp" type="number" placeholder="Preço" style="width:90px"><select id="nps" style="width:auto">${S.setores.map(s=>`<option>${s}</option>`).join('')}</select><button class="btn acc hr-bt3d" onclick="novoProd()">Adicionar</button></div></div>`;
 }
 function pEd(i,k,v){S.produtos[i][k]=v;save();}
 function novoProd(){const n=$('#npn').value.trim(),c=$('#npc').value.trim()||'Outros',p=+$('#npp').value;if(!n||!(p>0))return toast('Nome e preço');S.produtos.push({id:'p'+uid(),nome:n,cat:c,preco:p,setor:$('#nps').value,desc:'',removiveis:[],grupos:[],esgotado:false,naoRemove:false});save();toast('Produto adicionado');}
 function pnMesas(){
-  return `<div class="row sp noprint"><p class="mut small">Imprima e cole um QR em cada mesa. Se alguém fotografar e abusar, gere um código novo: o QR antigo deixa de funcionar.</p><div class="row"><button class="btn" onclick="S.mesas.push({n:S.mesas.length+1,codigo:novoCodigo(),status:'livre',abertaEm:0,garcom:'',serv:true});save()">Adicionar mesa</button><button class="btn acc" onclick="imprimirQR(S.mesas.find(m=>m.teste))">Imprimir QR da Mesa Teste</button><button class="btn" onclick="print()">Imprimir todos</button></div></div>
+  return `<div class="row sp noprint"><p class="mut small">Imprima e cole um QR em cada mesa. Se alguém fotografar e abusar, gere um código novo: o QR antigo deixa de funcionar.</p><div class="row"><button class="btn" onclick="S.mesas.push({n:S.mesas.length+1,codigo:novoCodigo(),status:'livre',abertaEm:0,garcom:'',serv:true});save()">Adicionar mesa</button><button class="btn acc hr-bt3d" onclick="imprimirQR(S.mesas.find(m=>m.teste))">Imprimir QR da Mesa Teste</button><button class="btn" onclick="print()">Imprimir todos</button></div></div>
   ${PC?`<div class="aviso noprint">Programa do notebook: o QR abre pelo Wi-Fi da loja, no endereço <b>${esc(PC.lan||'sem rede')}</b>. O cliente precisa estar no Wi-Fi da loja. Se o roteador trocar o endereço do notebook, imprima os QR de novo.</div>${PC&&PC.linkEquipe?equipeQR():''}`:S.loja.url?'':'<div class="aviso noprint">O QR impresso só abre no celular do cliente quando o sistema estiver na internet. Enquanto isso, ele aponta para este arquivo do notebook. Coloque o endereço online em Painel › Loja.</div>'}
   <div class="qrs">${S.mesas.map(m=>`<div class="qrc"><div class="nm">${nomeMesa(m)}</div>${qrSVG(linkMesa(m))}<div style="font-size:12px">Aponte a câmera e faça seu pedido</div><div style="font-size:11px;color:#666">${esc(S.loja.nome)} · código ${m.codigo}</div>
   <div class="row noprint" style="justify-content:center;margin-top:6px"><button class="btn sm" onclick="trocaCod(${m.n})">Novo código</button><button class="btn sm" onclick="ui.cli.mesa='${m.codigo}';SS.setItem('pc_mesa','${m.codigo}');setView('cliente')">Abrir como cliente</button></div></div>`).join('')}</div>
@@ -1541,15 +1568,15 @@ function pnLoja(){
   <label class="f">Endereço da loja (aparece no rodapé do cardápio)</label><input value="${esc(L.endereco||'')}" onchange="S.loja.endereco=this.value;save()">
   <label class="f">Endereço online do sistema (usado nos QR Codes)</label><input value="${esc(L.url||'')}" placeholder="https://kombinado.pedidocerto.app/" onchange="S.loja.url=this.value.trim();save()">
   <div class="row"><div class="grow"><label class="f">Abre</label><input type="time" value="${L.abre}" onchange="S.loja.abre=this.value;save()"></div><div class="grow"><label class="f">Fecha</label><input type="time" value="${L.fecha}" onchange="S.loja.fecha=this.value;save()"></div><div class="grow"><label class="f">Serviço (%)</label><input type="number" value="${L.taxa}" onchange="S.loja.taxa=+this.value;save()"></div><div class="grow"><label class="f">Pontos por R$ 1</label><input type="number" step="0.05" value="${L.pontosPorReal}" onchange="S.loja.pontosPorReal=+this.value;save()"></div></div>
-  <label class="opt"><input type="checkbox" ${L.pausado?'checked':''} onchange="S.loja.pausado=this.checked;log(this.checked?'Pausou os pedidos':'Voltou a receber pedidos');save()"> <b>Pausar pedidos agora</b> (cozinha cheia: o cardápio mostra "pausado")</label>
+  <label class="opt"><input type="checkbox" class="hr-chave3d" ${L.pausado?'checked':''} onchange="S.loja.pausado=this.checked;log(this.checked?'Pausou os pedidos':'Voltou a receber pedidos');save()"> <b>Pausar pedidos agora</b> (cozinha cheia: o cardápio mostra "pausado")</label>
   <div class="row"><div class="grow"><label class="f">Pedido mínimo do delivery (R$)</label><input type="number" step="1" value="${L.minimo||0}" onchange="S.loja.minimo=+this.value;save()"></div><div class="grow"><label class="f">Pontos para trocar</label><input type="number" value="${L.resgatePts||50}" onchange="S.loja.resgatePts=+this.value;save()"></div><div class="grow"><label class="f">Vale de desconto (R$)</label><input type="number" value="${L.resgateValor||10}" onchange="S.loja.resgateValor=+this.value;save()"></div></div>
-  <label class="opt"><input type="checkbox" ${L.respeitarHorario?'checked':''} onchange="S.loja.respeitarHorario=this.checked;save()"> Respeitar horário (fora dele o cardápio avisa "fechado" e agenda o delivery)</label>
+  <label class="opt"><input type="checkbox" class="hr-chave3d" ${L.respeitarHorario?'checked':''} onchange="S.loja.respeitarHorario=this.checked;save()"> Respeitar horário (fora dele o cardápio avisa "fechado" e agenda o delivery)</label>
   <div class="row"><div class="grow"><label class="f">Tempo na mesa</label><input value="${esc(L.tempoMesa)}" onchange="S.loja.tempoMesa=this.value;save()"></div><div class="grow"><label class="f">Tempo de entrega</label><input value="${esc(L.tempoDelivery)}" onchange="S.loja.tempoDelivery=this.value;save()"></div></div></div>
   <div class="cols" style="grid-template-columns:1fr 1fr"><div class="card"><h3>Bairros e taxa de entrega</h3>${S.bairros.map((b,i)=>`<div class="row"><input value="${esc(b.nome)}" onchange="S.bairros[${i}].nome=this.value;save()" style="flex:2"><input type="number" step="0.5" value="${b.taxa}" onchange="S.bairros[${i}].taxa=+this.value;save()" style="width:80px"></div>`).join('')}<button class="btn sm" style="margin-top:6px" onclick="S.bairros.push({nome:'Novo bairro',taxa:3});save()">Adicionar bairro</button></div>
   <div class="card"><h3>Funcionários (garçons)</h3>${S.garcons.map((g,i)=>`<div class="row"><input value="${esc(g.nome)}" onchange="S.garcons[${i}].nome=this.value;save()" style="flex:2"><input type="password" inputmode="numeric" maxlength="6" aria-label="Novo PIN de ${esc(g.nome)}" placeholder="Novo PIN" style="width:110px" onchange="novoPinGarcom(${i},this.value)"></div>`).join('')}<button class="btn sm" style="margin-top:6px" onclick="S.garcons.push({nome:'Novo garçom'});save()">Adicionar</button><p class="mut small">O PIN fica guardado protegido (nem o dono consegue ver). Para trocar, digite um novo.</p></div></div>
   <div class="card"><h3>Marca da loja (logo, fotos e cardápio)</h3><p class="mut small">Importe o arquivo da loja (.json) com logo, fotos e cardápio. Fica guardado só neste sistema, não vai para a internet.</p>
-  <div class="row"><label class="btn acc" style="cursor:pointer">Importar marca<input type="file" accept=".json,application/json" hidden onchange="importarMarca(this.files[0])"></label>${S.marca?`<button class="btn bad" onclick="comDono('Voltar para a Lanchonete Demonstração',()=>{delete S.marca;const t=seed();S.produtos=t.produtos;S.loja.nome=t.loja.nome;log('Removeu a marca da loja');save();toast('Marca removida')})">Remover marca</button><span class="small mut">Marca atual: ${esc(S.loja.nome)} · ${plural(S.produtos.length,'produto')}</span>`:''}</div></div>
-  <div class="card"><h3>Cupons de desconto</h3>${(S.cupons||[]).map((c,i)=>`<div class="row"><input value="${esc(c.cod)}" style="flex:2;text-transform:uppercase" onchange="S.cupons[${i}].cod=this.value.trim().toUpperCase();save()"><select style="width:auto" onchange="S.cupons[${i}].tipo=this.value;save()"><option value="%" ${c.tipo==='%'?'selected':''}>%</option><option value="R$" ${c.tipo!=='%'?'selected':''}>R$</option></select><input type="number" value="${c.valor}" style="width:80px" onchange="S.cupons[${i}].valor=+this.value;save()"><input type="number" value="${c.min||0}" title="Pedido mínimo" aria-label="Pedido mínimo do cupom" style="width:80px" onchange="S.cupons[${i}].min=+this.value;save()"><label class="opt"><input type="checkbox" ${c.ativo?'checked':''} onchange="S.cupons[${i}].ativo=this.checked;save()"> ativo</label></div>`).join('')}
+  <div class="row"><label class="btn acc hr-bt3d" style="cursor:pointer">Importar marca<input type="file" accept=".json,application/json" hidden onchange="importarMarca(this.files[0])"></label>${S.marca?`<button class="btn bad" onclick="comDono('Voltar para a Lanchonete Demonstração',()=>{delete S.marca;const t=seed();S.produtos=t.produtos;S.loja.nome=t.loja.nome;log('Removeu a marca da loja');save();toast('Marca removida')})">Remover marca</button><span class="small mut">Marca atual: ${esc(S.loja.nome)} · ${plural(S.produtos.length,'produto')}</span>`:''}</div></div>
+  <div class="card"><h3>Cupons de desconto</h3>${(S.cupons||[]).map((c,i)=>`<div class="row"><input value="${esc(c.cod)}" style="flex:2;text-transform:uppercase" onchange="S.cupons[${i}].cod=this.value.trim().toUpperCase();save()"><select style="width:auto" onchange="S.cupons[${i}].tipo=this.value;save()"><option value="%" ${c.tipo==='%'?'selected':''}>%</option><option value="R$" ${c.tipo!=='%'?'selected':''}>R$</option></select><input type="number" value="${c.valor}" style="width:80px" onchange="S.cupons[${i}].valor=+this.value;save()"><input type="number" value="${c.min||0}" title="Pedido mínimo" aria-label="Pedido mínimo do cupom" style="width:80px" onchange="S.cupons[${i}].min=+this.value;save()"><label class="opt"><input type="checkbox" class="hr-chave3d" ${c.ativo?'checked':''} onchange="S.cupons[${i}].ativo=this.checked;save()"> ativo</label></div>`).join('')}
   <p class="mut small">Código · tipo · valor · pedido mínimo</p><button class="btn sm" onclick="(S.cupons=S.cupons||[]).push({cod:'NOVO10',tipo:'%',valor:10,min:0,ativo:false});save()">Adicionar cupom</button></div>
   <div class="card"><h3>Demonstração</h3><p class="mut small">Apaga todos os pedidos e volta ao cardápio de exemplo.</p><button class="btn bad" onclick="comDono('Zerar a demonstração',async()=>{S=seed();await migrarPins();SS.clear();ui.cli.mesa='';ui.cli.del=0;ui.gar.user='';save();toast('Demonstração zerada')})">Zerar demonstração</button></div>
   ${S.demoMov?`<div class="card"><h3>Movimento de exemplo</h3><p class="mut small">Apague as vendas de exemplo antes de começar a usar de verdade.</p><button class="btn bad" onclick="apagarDemo()">Apagar movimento de exemplo</button></div>`:''}
