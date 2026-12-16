@@ -131,6 +131,8 @@ body.qr .cli .chips{top:0}
 .sugs{display:flex;gap:8px;overflow-x:auto;padding:6px 0}.sug{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:44px;color:var(--tx);font:inherit;font-size:13px;cursor:pointer}.sug b{color:var(--ok)}
 .stars{display:flex;justify-content:center;gap:6px;margin-top:6px}.stars button{font-size:34px;background:none;border:0;color:#f5c518;cursor:pointer;min-width:44px;min-height:44px}
 .nota{font-weight:800;color:var(--acc2)}
+.hero.semfoto{height:110px;background:radial-gradient(circle at 85% 20%,#f5c51855 0,#0000 40%),radial-gradient(circle at 20% 90%,#f5c51833 0,#0000 35%),linear-gradient(120deg,#17181c,#2b2206)!important}
+@media(max-width:820px){#demo .win:not(#btinst){display:none}}
 #toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:20;max-width:90vw;box-shadow:0 6px 20px #0008}
 body.qr #demo{display:none}
 .hero{position:relative;height:170px;border-radius:0 0 18px 18px;background:radial-gradient(circle at 75% 30%,#ffb02e 0,#e3561c 35%,#2a1208 75%);margin:0 -12px}
@@ -180,6 +182,7 @@ body.qr #demo{display:none}
   <button data-v="caixa" onclick="setView('caixa')">Caixa</button>
   <button data-v="painel" onclick="setView('painel')">Painel do dono</button>
   <button class="win" onclick="novaJanela()">Abrir esta tela em nova janela</button>
+  <button class="win" id="btinst" onclick="instalarApp()" style="display:none">📲 Instalar app</button>
 </nav>
 <main id="app"></main>
 <div id="modal" onclick="if(event.target===this)closeModal()"><div class="box" id="mbox"></div></div>
@@ -203,6 +206,7 @@ const diaDe=t=>new Date(t).toLocaleDateString('pt-BR');
 const so=d=>String(d||'').replace(/\D/g,'');
 
 const IMG=window.MARCA_IMG||{};
+const im=k=>(S&&S.marca&&S.marca.img&&S.marca.img[k])||IMG[k]||'';
 function PRODS(G,P){if(window.MARCA_PRODS)return window.MARCA_PRODS(G,P);return [
  P('g1','Pastel de carne de sol','Pastéis',18,'fritura',{dest:1,selo:'+ Vendido!',desc:'Carne de sol, queijo coalho e cebola',rem:['Cebola','Queijo'],gr:[G('Tamanho',1,1,[['20cm'],['30cm',6]]),G('Pastel com salada?',1,1,[['Sim'],['Não']]),G('Turbine seu pastel',0,3,[['Purê de macaxeira',4],['Catupiry',3],['Bacon',4]])]}),
  P('g2','Pastel Mata Fome','Pastéis',22,'fritura',{desc:'Frango, calabresa, milho e queijo',rem:['Milho','Calabresa','Cebola'],gr:[G('Pastel com salada?',1,1,[['Sim'],['Não']])]}),
@@ -490,7 +494,7 @@ function pagarPix(valor,ref,extra,depois){
 }
 
 /* --- cardápio (cliente e garçom) --- */
-function fotoHTML(p){return `<div class="ph">${p.foto?`<img src="${p.foto.startsWith('img:')?(IMG[p.foto.slice(4)]||''):esc(p.foto)}" alt="${esc(p.nome)}">`:(ICO[p.cat]||'🍽️')}${p.selo?`<span class="selo">${esc(p.selo)}</span>`:''}</div>`;}
+function fotoHTML(p){return `<div class="ph">${p.foto?`<img src="${p.foto.startsWith('img:')?im(p.foto.slice(4)):esc(p.foto)}" alt="${esc(p.nome)}">`:(ICO[p.cat]||'🍽️')}${p.selo?`<span class="selo">${esc(p.selo)}</span>`:''}</div>`;}
 function precoHTML(p){return `${p.precoDe>p.preco?`<s>${brl(p.precoDe)}</s>`:''}${brl(p.preco)}`;}
 function cardCli(p,pode){return `<div class="pc ${p.esgotado?'off':''}" onclick="abrirProd('cli','${p.id}',${pode?1:0})">${fotoHTML(p)}<div class="bd"><div class="nm">${esc(p.nome)}${p.esgotado?'<span class="esg">Esgotado</span>':''}</div><div class="ds">${esc(p.desc)}</div><div class="ft"><span class="pr">${precoHTML(p)}</span>${p.esgotado?'':'<button class="pedir">Pedir</button>'}</div></div></div>`;}
 function listaCli(pode){
@@ -505,7 +509,8 @@ function buscaCli(v,pode){ui.cli.q=v;$('#lista').innerHTML=listaCli(pode);}
 function vaiCat(i){const el=$('#cat'+i);if(el)scrollTo({top:el.getBoundingClientRect().top+scrollY-110,behavior:'smooth'});}
 function topoCli(sub,pode,barra=''){
   const ab=lojaAberta(),c=S.clientes[so(ui.cli.tel)];
-  return `<div class="hero" style="${IMG.logo?'':'background:linear-gradient(120deg,#1d1d22,#3a2a05)!important'}">${IMG.logo?`<div class="cv">${['bacon_duplo','x_bacon','combo_2sand','quatro_queijos'].filter(k=>IMG[k]).map(k=>`<img src="${IMG[k]}" alt="">`).join('')}</div>`:''}${IMG.logo?'<span class="tg">Imagens ilustrativas</span>':''}<div class="lg" role="img" aria-label="${esc(S.loja.nome)}" style="${IMG.logo?`background:#000 url(${IMG.logo}) center/cover`:'font-size:30px'}">${IMG.logo?'':esc(S.loja.nome.split(' ').map(w=>w[0]).slice(0,2).join(''))}</div></div>
+  const lg=im('logo'),capa=(S.marca&&S.marca.capa||['bacon_duplo','x_bacon','combo_2sand','quatro_queijos']).map(im).filter(Boolean);
+  return `<div class="hero ${lg?'':'semfoto'}">${capa.length?`<div class="cv">${capa.slice(0,4).map(s=>`<img src="${s}" alt="">`).join('')}</div><span class="tg">Imagens ilustrativas</span>`:''}<div class="lg" role="img" aria-label="${esc(S.loja.nome)}" style="${lg?`background:#000 url(${lg}) center/cover`:'font-size:30px'}">${lg?'':esc(S.loja.nome.split(' ').map(w=>w[0]).slice(0,2).join(''))}</div></div>
   <div class="inf"><span class="pill ${ab?'ok':'bad'}">${ab?'Aberto':'Fechado'}</span><span class="hr">${S.loja.pausado?'Pausado agora':esc(S.loja.abre)+' - '+esc(S.loja.fecha)}</span>${notaMedia()?`<span class="nota">★ ${notaMedia().m}</span>`:''}${sub?`<span class="mesatag">${esc(sub)}</span>`:''}</div>
   <h1 class="lnome">${esc(S.loja.nome)}</h1>
   <p class="lsub">Peça pelo celular · vai direto para a cozinha${c?` · <b>você tem ${c.pontos} pts</b> 🎁`:''}</p>
@@ -529,7 +534,7 @@ function abrirProd(ctx,id,pode){
 }
 function pmUnit(){return pm.p.preco+pm.sel.reduce((a,s,gi)=>a+s.reduce((b,oi)=>b+pm.p.grupos[gi].opcoes[oi].preco,0),0);}
 function guardaObs(){const o=$('#pmobs');if(o)pm.obs=o.value;}
-const fotoSrc=p=>p.foto?(p.foto.startsWith('img:')?(IMG[p.foto.slice(4)]||''):p.foto):'';
+const fotoSrc=p=>p.foto?(p.foto.startsWith('img:')?im(p.foto.slice(4)):p.foto):'';
 function drawProd(){
   const p=pm.p,fs=fotoSrc(p);
   modal(`${fs?`<img class="pmimg" src="${esc(fs)}" alt="${esc(p.nome)}">`:''}<h3>${esc(p.nome)}</h3>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}<p class="preco">${brl(p.preco)}</p>
@@ -874,7 +879,8 @@ function pEd(i,k,v){S.produtos[i][k]=v;save();}
 function novoProd(){const n=$('#npn').value.trim(),c=$('#npc').value.trim()||'Outros',p=+$('#npp').value;if(!n||!(p>0))return toast('Nome e preço');S.produtos.push({id:'p'+uid(),nome:n,cat:c,preco:p,setor:$('#nps').value,desc:'',removiveis:[],grupos:[],esgotado:false,naoRemove:false});save();toast('Produto adicionado');}
 function pnMesas(){
   return `<div class="row sp noprint"><p class="mut small">Imprima e cole um QR em cada mesa. Se alguém fotografar e abusar, gere um código novo: o QR antigo deixa de funcionar.</p><div class="row"><button class="btn" onclick="S.mesas.push({n:S.mesas.length+1,codigo:novoCodigo(),status:'livre',abertaEm:0,garcom:'',serv:true});save()">Adicionar mesa</button><button class="btn acc" onclick="imprimirQR(S.mesas.find(m=>m.teste))">Imprimir QR da Mesa Teste</button><button class="btn" onclick="print()">Imprimir todos</button></div></div>
-  ${PC?`<div class="aviso noprint">Programa do notebook: o QR abre pelo Wi-Fi da loja, no endereço <b>${esc(PC.lan||'sem rede')}</b>. O cliente precisa estar no Wi-Fi da loja. Se o roteador trocar o endereço do notebook, imprima os QR de novo.</div>${PC.linkEquipe?`<div class="card noprint" style="text-align:center"><b>Celular da equipe (garçom, cozinha, caixa)</b><p class="mut small">No celular ligado ao Wi-Fi da loja, aponte a câmera para este QR. Ele fica guardado no celular. Não mostre para clientes.</p>${qrSVG(PC.linkEquipe)}</div>`:''}`:S.loja.url?'':'<div class="aviso noprint">O QR impresso só abre no celular do cliente quando o sistema estiver na internet. Enquanto isso, ele aponta para este arquivo do notebook. Coloque o endereço online em Painel › Loja.</div>'}
+  ${PC?`<div class="aviso noprint">Programa do notebook: o QR abre pelo Wi-Fi da loja, no endereço <b>${esc(PC.lan||'sem rede')}</b>. O cliente precisa estar no Wi-Fi da loja. Se o roteador trocar o endereço do notebook, imprima os QR de novo.</div>${PC.linkEquipe?`<div class="card noprint"><h3>Aplicativos no celular da equipe</h3><p class="mut small">Celular no Wi-Fi da loja: aponte a câmera para o QR, abra o link e, no Chrome, toque em <b>⋮ › Adicionar à tela inicial</b>. O ícone do app fica no celular. Não mostre estes QR para clientes.</p>
+  <div class="qrs">${[['App do garçom','Mesas, pedidos e avisos','garcom'],['App do dono','Painel, vendas, cardápio','painel'],['Cozinha (tablet/TV)','Pedidos por setor','cozinha'],['Caixa','Receber e fechar contas','caixa']].map(([t,s,v])=>`<div class="qrc"><div class="nm" style="font-size:16px">${t}</div>${qrSVG(PC.linkEquipe.replace(/v=[a-z]+/,'v='+v))}<div style="font-size:12px">${s}</div></div>`).join('')}</div></div>`:''}`:S.loja.url?'':'<div class="aviso noprint">O QR impresso só abre no celular do cliente quando o sistema estiver na internet. Enquanto isso, ele aponta para este arquivo do notebook. Coloque o endereço online em Painel › Loja.</div>'}
   <div class="qrs">${S.mesas.map(m=>`<div class="qrc"><div class="nm">${nomeMesa(m)}</div>${qrSVG(linkMesa(m))}<div style="font-size:12px">Aponte a câmera e faça seu pedido</div><div style="font-size:11px;color:#666">${esc(S.loja.nome)} · código ${m.codigo}</div>
   <div class="row noprint" style="justify-content:center;margin-top:6px"><button class="btn sm" onclick="trocaCod(${m.n})">Novo código</button><button class="btn sm" onclick="ui.cli.mesa='${m.codigo}';SS.setItem('pc_mesa','${m.codigo}');setView('cliente')">Abrir como cliente</button></div></div>`).join('')}</div>
   <p class="mut small noprint" ${PC?'hidden':''}>Na demonstração o QR abre este arquivo. Na versão real ele abre o endereço da loja na internet, por exemplo pedidocerto.app/kombinado/m/X7K2.</p>`;
@@ -898,12 +904,18 @@ function pnLoja(){
   <div class="row"><div class="grow"><label class="f">Tempo na mesa</label><input value="${esc(L.tempoMesa)}" onchange="S.loja.tempoMesa=this.value;save()"></div><div class="grow"><label class="f">Tempo de entrega</label><input value="${esc(L.tempoDelivery)}" onchange="S.loja.tempoDelivery=this.value;save()"></div></div></div>
   <div class="cols" style="grid-template-columns:1fr 1fr"><div class="card"><h3>Bairros e taxa de entrega</h3>${S.bairros.map((b,i)=>`<div class="row"><input value="${esc(b.nome)}" onchange="S.bairros[${i}].nome=this.value;save()" style="flex:2"><input type="number" step="0.5" value="${b.taxa}" onchange="S.bairros[${i}].taxa=+this.value;save()" style="width:80px"></div>`).join('')}<button class="btn sm" style="margin-top:6px" onclick="S.bairros.push({nome:'Novo bairro',taxa:3});save()">Adicionar bairro</button></div>
   <div class="card"><h3>Funcionários (garçons)</h3>${S.garcons.map((g,i)=>`<div class="row"><input value="${esc(g.nome)}" onchange="S.garcons[${i}].nome=this.value;save()" style="flex:2"><input type="password" inputmode="numeric" maxlength="6" aria-label="Novo PIN de ${esc(g.nome)}" placeholder="Novo PIN" style="width:110px" onchange="novoPinGarcom(${i},this.value)"></div>`).join('')}<button class="btn sm" style="margin-top:6px" onclick="S.garcons.push({nome:'Novo garçom'});save()">Adicionar</button><p class="mut small">O PIN fica guardado protegido (nem o dono consegue ver). Para trocar, digite um novo.</p></div></div>
+  <div class="card"><h3>Marca da loja (logo, fotos e cardápio)</h3><p class="mut small">Importe o arquivo da loja (.json) com logo, fotos e cardápio. Fica guardado só neste sistema, não vai para a internet.</p>
+  <div class="row"><label class="btn acc" style="cursor:pointer">Importar marca<input type="file" accept=".json,application/json" hidden onchange="importarMarca(this.files[0])"></label>${S.marca?`<button class="btn bad" onclick="comDono('Voltar para a Lanchonete Demonstração',()=>{delete S.marca;const t=seed();S.produtos=t.produtos;S.loja.nome=t.loja.nome;log('Removeu a marca da loja');save();toast('Marca removida')})">Remover marca</button><span class="small mut">Marca atual: ${esc(S.loja.nome)} · ${plural(S.produtos.length,'produto')}</span>`:''}</div></div>
   <div class="card"><h3>Cupons de desconto</h3>${(S.cupons||[]).map((c,i)=>`<div class="row"><input value="${esc(c.cod)}" style="flex:2;text-transform:uppercase" onchange="S.cupons[${i}].cod=this.value.trim().toUpperCase();save()"><select style="width:auto" onchange="S.cupons[${i}].tipo=this.value;save()"><option value="%" ${c.tipo==='%'?'selected':''}>%</option><option value="R$" ${c.tipo!=='%'?'selected':''}>R$</option></select><input type="number" value="${c.valor}" style="width:80px" onchange="S.cupons[${i}].valor=+this.value;save()"><input type="number" value="${c.min||0}" title="Pedido mínimo" aria-label="Pedido mínimo do cupom" style="width:80px" onchange="S.cupons[${i}].min=+this.value;save()"><label class="opt"><input type="checkbox" ${c.ativo?'checked':''} onchange="S.cupons[${i}].ativo=this.checked;save()"> ativo</label></div>`).join('')}
   <p class="mut small">Código · tipo · valor · pedido mínimo</p><button class="btn sm" onclick="(S.cupons=S.cupons||[]).push({cod:'NOVO10',tipo:'%',valor:10,min:0,ativo:false});save()">Adicionar cupom</button></div>
   <div class="card"><h3>Demonstração</h3><p class="mut small">Apaga todos os pedidos e volta ao cardápio de exemplo.</p><button class="btn bad" onclick="comDono('Zerar a demonstração',async()=>{S=seed();await migrarPins();SS.clear();ui.cli.mesa='';ui.cli.del=0;ui.gar.user='';save();toast('Demonstração zerada')})">Zerar demonstração</button></div>
   <div class="card"><h3>Backup</h3><p class="mut small">Baixe uma cópia de tudo (cardápio, vendas, clientes) para guardar.</p><button class="btn" onclick="baixarBackup()">Baixar backup</button></div>`;
 }
 async function novoPinGarcom(i,v){if(!/^\d{4,6}$/.test(v))return toast('O PIN precisa ter de 4 a 6 números');S.garcons[i].pinH=await criarHashPin(v);log('Trocou o PIN de '+S.garcons[i].nome);save();toast('PIN salvo');}
+function importarMarca(f){if(!f)return;const rd=new FileReader();rd.onload=()=>{let d;try{d=JSON.parse(rd.result)}catch(e){return toast('Arquivo inválido')}
+  if(!d||!Array.isArray(d.produtos)||!d.produtos.length||!d.loja||!d.loja.nome)return toast('Este arquivo não é uma marca do Pedido Certo');
+  comDono('Trocar cardápio e marca para '+d.loja.nome,()=>{S.marca={img:d.img||{},capa:d.capa||null};S.produtos=d.produtos;Object.assign(S.loja,{nome:d.loja.nome},d.loja.abre?{abre:d.loja.abre,fecha:d.loja.fecha}:{});
+    log('Importou a marca '+d.loja.nome);save();vitoria('Marca importada',d.loja.nome+' · '+plural(d.produtos.length,'produto'));});};rd.readAsText(f);}
 function pnClientes(){
   const e=Object.entries(S.clientes).sort((a,b)=>b[1].pontos-a[1].pontos);
   return `<div class="card"><p class="mut small">Os pontos entram sozinhos a cada pedido pago, pelo WhatsApp do cliente. Não precisa de print do Instagram. Regra atual: ${S.loja.pontosPorReal} ponto por real gasto.</p>${e.length?`<table><tr><th>WhatsApp</th><th>Pedidos</th><th>Pontos</th><th>Autorizou</th><th></th></tr>${e.map(([t,c])=>`<tr><td>${esc(c.nome==='Cliente removido'?'Cliente removido':t)}</td><td>${c.pedidos}</td><td><b>${c.pontos}</b></td><td class="small">${c.consentimento_em?diaDe(c.consentimento_em)+' '+hhmm(c.consentimento_em):'—'}</td><td>${c.nome==='Cliente removido'?'':`<button class="btn sm bad" onclick="anonimizar('${esc(t)}')">Apagar dados</button>`}</td></tr>`).join('')}</table>`:'<p class="mut">Nenhum cliente com pontos ainda.</p>'}</div>`;
@@ -911,6 +923,9 @@ function pnClientes(){
 function pnRegistro(){return `<div class="card"><p class="mut small">Tudo que foi aberto, cancelado, transferido ou recebido, com hora e quem fez.</p>${S.registro.length?S.registro.slice(0,80).map(r=>`<div class="tot small"><span>${esc(r.acao)}</span><span class="mut">${hhmm(r.em)} · ${esc(r.quem)}</span></div>`).join(''):'<p class="mut">Nada ainda.</p>'}</div>`;}
 
 render();migrarPins().then(render);
+if(matchMedia('(max-width:820px)').matches&&!matchMedia('(display-mode: standalone)').matches){const b=document.getElementById('btinst');if(b)b.style.display='';}
+let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pcInst=e;});
+function instalarApp(){if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
