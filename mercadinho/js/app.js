@@ -2437,7 +2437,15 @@ PG.ajustes = () => {
   $('#aExp').onclick = () => baixarCSV('produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria', 'estoque_min', 'validade', 'codigo_balanca'],
     ...S.produtos.map(p => [p.codigo || '', p.nome, fmtN(p.preco_venda), fmtN(p.preco_custo), fmtN(p.estoque, 3), p.unidade, p.categoria || '', fmtN(p.estoque_min, 3), p.validade || '', p.codigo_balanca || ''])]);
   $('#aModelo').onclick = () => baixarCSV('modelo_produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria'], ['7891234567895', 'Arroz tipo 1 5kg', '27,90', '22,50', '20', 'un', 'Mercearia'], ['', 'Pão francês', '16,90', '9,00', '0', 'kg', 'Padaria']]);
-  $('#aBuscaOk')?.addEventListener('click', () => { const v = id => ($('#f_' + id)?.value || '').trim(); if (v('aIa') && !chaveGoogleOk(v('aIa'))) toast('Essa chave não parece do Google: ela começa com "AIza" ou "AQ.". Pegue em aistudio.google.com/apikey', 'aviso', 7000); try { v('aIa') ? LS.setItem('mc_ia_chave', v('aIa')) : LS.removeItem('mc_ia_chave'); v('aCos') ? LS.setItem('mc_cosmos_token', v('aCos')) : LS.removeItem('mc_cosmos_token'); } catch { } toast('Chaves salvas neste aparelho'); });
+  $('#aBuscaOk')?.addEventListener('click', () => { const v = id => ($('#f_' + id)?.value || '').trim(); if (v('aIa') && !chaveGoogleOk(v('aIa'))) toast('Essa chave não parece do Google: ela começa com "AIza" ou "AQ.". Pegue em aistudio.google.com/apikey', 'aviso', 7000); try { v('aIa') ? LS.setItem('mc_ia_chave', v('aIa')) : LS.removeItem('mc_ia_chave'); v('aCos') ? LS.setItem('mc_cosmos_token', v('aCos')) : LS.removeItem('mc_cosmos_token'); } catch { } toast('Chaves salvas neste aparelho');
+    // Testa a chave na hora com um produto conhecido (Coca-Cola lata) e diz se funcionou ou por que não
+    if (v('aIa') && chaveGoogleOk(v('aIa'))) {
+      const b = $('#aBuscaOk'); b.disabled = true; b.textContent = 'Testando a chave…';
+      buscarNaWeb('7894900010015').then(d => {
+        if (d) toast('Chave funcionando ✓ Pesquisei um código de teste e achei: ' + d.nome, 'ok', 8000);
+        else toast('A chave NÃO funcionou: ' + (erroWeb && erroWeb !== 'sem-chave' ? erroWeb : 'o Google não respondeu.'), 'erro', 15000);
+      }).finally(() => { b.disabled = false; b.textContent = 'Salvar chaves'; });
+    } });
   $('#aReset')?.addEventListener('click', async () => { if (await confirmar('Apagar todos os dados da demonstração e começar de novo?', 'Apagar', true)) { const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('mc_') && k !== 'mc_demo_user') ks.push(k); } ks.forEach(k => LS.removeItem(k)); location.reload(); } });
   $('#aSair')?.addEventListener('click', sairConta);
 };
