@@ -1616,7 +1616,9 @@ async function buscarNaWeb(cod) {
       const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k },
         body: JSON.stringify({ contents: [{ parts: [{ text: pede }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1 } }) });
       if (!r.ok) { const msg = await r.text().catch(() => ''); let det = ''; try { det = JSON.parse(msg).error.message || ''; } catch { } det = det.slice(0, 160);
-        erroWeb = /API.?key|API_KEY|PERMISSION_DENIED|UNAUTHENTICATED/i.test(msg) ? `O Google recusou a chave${det ? ' (' + det + ')' : ''}. Crie uma chave nova em aistudio.google.com/apikey.` : r.status === 429 ? 'A cota grátis do Google acabou por hoje. Amanhã volta.' : 'O Google não respondeu (' + r.status + ').'; continue; }
+        const e1 = r.status === 429 ? 'A cota grátis do Google acabou por hoje. Amanhã volta.' : /API.?key|API_KEY|PERMISSION_DENIED|UNAUTHENTICATED/i.test(msg) ? `O Google recusou a chave${det ? ' (' + det + ')' : ''}.` : `O Google respondeu erro ${r.status}${det ? ' (' + det + ')' : ''}.`;
+        if (api === 'gl' || !erroWeb) erroWeb = erroWeb && api === 'gl' ? erroWeb : e1; // o erro da API do Gemini (a principal) é o que vale mostrar
+        continue; }
       const j = await r.json(); const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
       const m = txt.match(/\{[\s\S]*\}/); if (!m) continue;
       const d = JSON.parse(m[0]); if (!d?.nome || String(d.nome).length < 3) { erroWeb = 'Pesquisei na internet e não achei esse código.'; return null; }
