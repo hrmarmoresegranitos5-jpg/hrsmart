@@ -1,0 +1,103 @@
+// Pedido Certo para Windows (HR Smart): o notebook vira o servidor da loja e funciona sem internet.
+// Os celulares do garçom e o cardápio do QR da mesa ligam no notebook pelo Wi-Fi da loja.
+const { app, BrowserWindow, Menu, dialog, shell, clipboard } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { iniciar } = require('./servidor');
+
+app.setAppUserModelId('com.hrsmart.pedidocerto');
+let win = null, srv = null, sair = false;
+if (!app.requestSingleInstanceLock()) app.quit();
+else app.on('second-instance', () => { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); });
+
+const pastaDados = () => path.join(app.getPath('userData'), 'dados');
+const icone = path.join(__dirname, 'build', 'icon.png');
+const doPrograma = url => { try { const u = new URL(url); return u.hostname === 'localhost' && String(u.port) === String(srv.porta()); } catch (e) { return false; } };
+
+function prepararJanela(w) {
+  w.webContents.setWindowOpenHandler(({ url }) => {
+    if (doPrograma(url)) return { action: 'allow', overrideBrowserWindowOptions: { width: 1100, height: 800, autoHideMenuBar: true, icon: icone, backgroundColor: '#101114' } };
+    if (/^(https?|whatsapp|mailto|tel):/i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  w.webContents.on('will-navigate', (e, url) => { if (!doPrograma(url)) { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); } });
+  w.webContents.on('did-create-window', prepararJanela);
+}
+
+function ligarCelulares() {
+  const ips = srv.ipsDaRede();
+  const lan = srv.enderecoLan();
+  const msg = lan
+    ? `Ligue os celulares no MESMO Wi-Fi do notebook.\n\nEndereço do sistema na loja:\n${lan}\n\n` +
+      `Celular do garçom/cozinha: no programa, entre em Painel › Mesas e QR e aponte a câmera para o QR "Celular da equipe".\n` +
+      `Clientes: imprimem-se os QR das mesas em Painel › Mesas e QR (eles abrem por este endereço).\n\n` +
+      (ips.length > 1 ? 'Outras redes deste notebook: ' + ips.slice(1).map(i => i.ip + ' (' + i.nome + ')').join(', ') + '\n\n' : '') +
+      'Se o celular não abrir: na primeira vez o Windows pergunta se deixa o Pedido Certo usar a rede. Marque "Redes privadas" e clique em Permitir. A rede Wi-Fi do notebook precisa estar como "Rede privada".'
+    : 'O notebook não está ligado a nenhum Wi-Fi ou cabo de rede. Ligue no Wi-Fi da loja (não precisa ter internet) e abra esta janela de novo.';
+  dialog.showMessageBox(win, { type: 'info', title: 'Ligar os celulares', message: 'Ligar os celulares da loja', detail: msg, buttons: lan ? ['Fechar', 'Copiar endereço'] : ['Fechar'] })
+    .then(r => { if (r.response === 1) clipboard.writeText(lan); });
+}
+
+async function restaurar() {
+  const r = await dialog.showOpenDialog(win, { title: 'Escolha a cópia (backup) do Pedido Certo', filters: [{ name: 'Cópia do Pedido Certo', extensions: ['json'] }], properties: ['openFile'] });
+  if (r.canceled || !r.filePaths[0]) return;
+  try {
+    let d = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8'));
+    if (d && d.estado && !d.loja) d = d.estado;
+    const ok = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancelar', 'Trocar pelos dados da cópia'], defaultId: 0, cancelId: 0, title: 'Restaurar cópia', message: 'Trocar os dados atuais pelos da cópia?', detail: 'Os dados de agora ficam guardados na pasta de cópias deste dia.' });
+    if (ok.response !== 1) return;
+    const atual = srv.estado();
+    if (atual) { const c = path.join(pastaDados(), 'copias', 'antes-de-restaurar-' + Date.now() + '.json'); fs.mkdirSync(path.dirname(c), { recursive: true }); fs.writeFileSync(c, JSON.stringify(atual)); }
+    srv.restaurar(d);
+    win.reload();
+  } catch (e) { dialog.showErrorBox('Não deu para restaurar', e.message || String(e)); }
+}
+
+function menu() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: 'Pedido Certo', submenu: [
+      { label: 'Ligar os celulares…', click: ligarCelulares },
+      { label: 'Nova janela (cozinha, caixa…)', accelerator: 'Ctrl+N', click: () => { const w = new BrowserWindow({ width: 1100, height: 800, autoHideMenuBar: true, icon: icone, backgroundColor: '#101114' }); prepararJanela(w); w.loadURL(`http://localhost:${srv.porta()}/`); } },
+      { type: 'separator' },
+      { label: 'Abrir a pasta dos dados', click: () => shell.openPath(pastaDados()) },
+      { label: 'Restaurar uma cópia (backup)…', click: restaurar },
+      { label: 'Trocar a chave dos celulares da equipe', click: async () => {
+        const r = await dialog.showMessageBox(win, { type: 'question', buttons: ['Cancelar', 'Trocar'], cancelId: 0, message: 'Trocar a chave da equipe?', detail: 'Use se um celular da equipe foi perdido. Todos os celulares da equipe vão precisar ler de novo o QR "Celular da equipe".' });
+        if (r.response === 1) { srv.trocarChave(); win.reload(); }
+      } },
+      { type: 'separator' },
+      { label: 'Recarregar', accelerator: 'F5', click: () => BrowserWindow.getFocusedWindow()?.reload() },
+      { label: 'Tela cheia', accelerator: 'F11', click: () => { const w = BrowserWindow.getFocusedWindow(); if (w) w.setFullScreen(!w.isFullScreen()); } },
+      { label: 'Sair', click: () => { sair = true; app.quit(); } },
+    ] },
+  ]));
+}
+
+app.whenReady().then(async () => {
+  try {
+    srv = await iniciar({
+      pastaDados: pastaDados(),
+      pastaApp: path.join(__dirname, 'app'),
+      pastaVendor: path.join(__dirname, 'vendor'),
+      porta: 8090,
+    });
+  } catch (e) {
+    dialog.showErrorBox('Pedido Certo', 'Não deu para ligar o servidor da loja: ' + (e.message || e));
+    app.quit(); return;
+  }
+  menu();
+  win = new BrowserWindow({ width: 1366, height: 860, minWidth: 380, minHeight: 600, show: false, title: 'Pedido Certo', icon: icone, backgroundColor: '#101114' });
+  prepararJanela(win);
+  win.once('ready-to-show', () => { win.maximize(); win.show(); });
+  win.loadURL(`http://localhost:${srv.porta()}/`);
+  win.webContents.on('render-process-gone', () => setTimeout(() => { try { win.loadURL(`http://localhost:${srv.porta()}/`); } catch (e) {} }, 800));
+  // Fechar o programa desliga o sistema nos celulares: confirma antes
+  win.on('close', e => {
+    if (sair) return;
+    const r = dialog.showMessageBoxSync(win, { type: 'warning', buttons: ['Continuar aberto', 'Fechar mesmo'], defaultId: 0, cancelId: 0, title: 'Fechar o Pedido Certo?', message: 'Fechar o Pedido Certo?', detail: 'Com o programa fechado, os celulares do garçom e o QR das mesas param de funcionar. Os dados ficam guardados.' });
+    if (r === 1) { sair = true; app.quit(); } else e.preventDefault();
+  });
+});
+
+app.on('before-quit', () => { sair = true; try { srv?.fechar(); } catch (e) {} });
+app.on('window-all-closed', () => app.quit());

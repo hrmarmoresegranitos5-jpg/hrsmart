@@ -1,0 +1,118 @@
+// Junta as mudanças de vários aparelhos no mesmo estado da loja (sem perder pedido de ninguém).
+// merge3(base, meu, atual): o que o aparelho mudou desde a versão "base" é aplicado em cima do "atual" do notebook.
+// filtrar(): o que o celular do CLIENTE (QR da mesa) pode ver. aplicarCliente(): o que ele pode mudar.
+'use strict';
+const NADA = Symbol('nada');
+
+function igual(a, b) {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a), kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  for (const k of ka) if (!Object.prototype.hasOwnProperty.call(b, k) || !igual(a[k], b[k])) return false;
+  return true;
+}
+const obj = x => x && typeof x === 'object' && !Array.isArray(x);
+const chave = x => obj(x) ? (x.id != null ? 'i' + x.id : x.n != null ? 'n' + x.n : null) : null;
+const comChave = arr => arr.length > 0 && arr.every(x => chave(x) != null);
+
+function merge3(b, m, c) {
+  if (igual(m, b)) return c;
+  if (igual(c, b) || igual(m, c)) return m;
+  if (m === NADA) return igual(c, b) ? NADA : c;      // eu apaguei; o outro mexeu → fica o dele
+  if (c === NADA) return igual(m, b) ? NADA : m;
+  if (obj(b) && obj(m) && obj(c)) {
+    const r = {};
+    for (const k of new Set([...Object.keys(c), ...Object.keys(m)])) {
+      const v = merge3(k in b ? b[k] : NADA, k in m ? m[k] : NADA, k in c ? c[k] : NADA);
+      if (v !== NADA) r[k] = v;
+    }
+    return r;
+  }
+  if (Array.isArray(m) && Array.isArray(c)) {
+    const bb = Array.isArray(b) ? b : [];
+    // Listas com id (pedidos, mesas, chamados…): junta item por item
+    const tudo = [...bb, ...m, ...c];
+    if (!tudo.length) return m;
+    if (comChave(tudo)) {
+      const mb = new Map(bb.map(x => [chave(x), x])), mm = new Map(m.map(x => [chave(x), x]));
+      const r = [];
+      for (const x of c) {
+        const k = chave(x), v = merge3(mb.has(k) ? mb.get(k) : NADA, mm.has(k) ? mm.get(k) : NADA, x);
+        if (v !== NADA) r.push(v);
+      }
+      const ja = new Set(c.map(chave));
+      for (const x of m) if (!ja.has(chave(x)) && !mb.has(chave(x))) r.push(x);
+      return r;
+    }
+    const ini = (a, p) => a.length >= p.length && p.every((x, i) => igual(a[i], x));
+    if (ini(m, bb) && ini(c, bb)) { const cA = c.slice(bb.length); return c.concat(m.slice(bb.length).filter(x => !cA.some(y => igual(x, y)))); }
+    // Itens novos no começo (registro, que também corta os mais antigos)
+    const novosNoInicio = a => { for (let k = 0; k <= Math.min(30, a.length); k++) if (a.length - k <= bb.length && a.slice(k).every((x, i) => igual(x, bb[i]))) return k; return -1; };
+    const km = novosNoInicio(m), kc = novosNoInicio(c);
+    if (km >= 0 && kc >= 0) { const cP = c.slice(0, kc); return m.slice(0, km).filter(x => !cP.some(y => igual(x, y))).concat(c); }
+    // Mesmo tamanho (itens de um pedido): posição por posição
+    if (bb.length === m.length && m.length === c.length) return m.map((x, i) => { const v = merge3(bb[i], x, c[i]); return v === NADA ? x : v; });
+  }
+  return m;
+}
+
+// ---- Celular do cliente (sem a chave da equipe) ----
+const copia = x => JSON.parse(JSON.stringify(x));
+function filtrar(S) {
+  if (!S) return S;
+  const r = copia(S);
+  r.clientes = {}; r.registro = [];
+  delete r.donoH; delete r.donoPin;
+  r.garcons = (r.garcons || []).map(g => ({ nome: g.nome }));
+  r.pedidos = (r.pedidos || []).map(p => p.cliente ? { ...p, cliente: { nome: String(p.cliente.nome || '').split(' ')[0] } } : p);
+  return r;
+}
+
+const ITEM_OK = i => obj(i) && typeof i.nome === 'string' && i.nome.length < 200 && Number(i.qtd) > 0 && Number(i.qtd) <= 50;
+function aplicarCliente(fb, m, c) {
+  const r = copia(c);
+  const novos = (col, limite, ok) => {
+    const vistos = new Set((fb[col] || []).map(x => x && x.id)), tem = new Set((r[col] || []).map(x => x && x.id));
+    let n = 0;
+    for (const x of (m[col] || [])) {
+      if (!obj(x) || x.id == null || vistos.has(x.id) || tem.has(x.id) || n >= limite || !ok(x)) continue;
+      (r[col] = r[col] || []).push(x); tem.add(x.id); n++;
+    }
+  };
+  novos('pedidos', 5, p => {
+    if (!Array.isArray(p.itens) || !p.itens.length || p.itens.length > 40 || !p.itens.every(ITEM_OK)) return false;
+    p.itens.forEach(i => { i.status = 'novo'; });
+    if (p.tipo === 'mesa') { const ms = (r.mesas || []).find(x => x.n === p.mesa); p.origem = 'cliente'; return !!ms && ms.status !== 'livre'; }
+    if (p.tipo === 'delivery') { p.origem = 'cardápio online'; p.etapa = 'recebido'; return true; }
+    return false;
+  });
+  novos('chamados', 3, x => ['garcom', 'conta', 'paga'].includes(x.tipo) || typeof x.tipo === 'string' && x.tipo.length < 20);
+  novos('pagamentos', 3, x => Number(x.valor) > 0 && Number(x.valor) < 100000);
+  // Pedido marcado como pago pelo Pix do cliente
+  for (const p of (m.pedidos || [])) {
+    const antes = (fb.pedidos || []).find(x => x.id === p.id), aqui = (r.pedidos || []).find(x => x.id === p.id);
+    if (antes && aqui && !antes.pago && p.pago === true) aqui.pago = true;
+  }
+  // Mesa: só pedir a conta ou marcar como paga
+  for (const ms of (m.mesas || [])) {
+    const antes = (fb.mesas || []).find(x => x.n === ms.n), aqui = (r.mesas || []).find(x => x.n === ms.n);
+    if (antes && aqui && ms.status !== antes.status && ['conta', 'paga'].includes(ms.status) && ['aberta', 'conta'].includes(aqui.status)) aqui.status = ms.status;
+  }
+  // Fidelidade: só o consentimento e os pontos ganhos agora (o cliente não vê os dos outros)
+  r.clientes = r.clientes || {};
+  for (const [tel, v] of Object.entries(m.clientes || {})) {
+    if (!/^\d{8,13}$/.test(tel) || !obj(v)) continue;
+    const at = r.clientes[tel] || (r.clientes[tel] = { pontos: 0, pedidos: 0, nome: '' });
+    if (!at.consentimento_em && v.consentimento_em) at.consentimento_em = Date.now();
+    const dp = Math.max(0, Math.min(500, Number(v.pontos) || 0)), dn = Math.max(0, Math.min(3, Number(v.pedidos) || 0));
+    at.pontos = Math.round(((at.pontos || 0) + dp) * 10) / 10; at.pedidos = (at.pedidos || 0) + dn;
+  }
+  const reg = (m.registro || []).slice(0, 3).filter(x => obj(x) && typeof x.acao === 'string').map(x => ({ em: Date.now(), acao: x.acao.slice(0, 200), quem: 'cliente' }));
+  r.registro = reg.concat(r.registro || []);
+  if (Number(m.seq) > Number(r.seq || 0)) r.seq = Number(m.seq);
+  return r;
+}
+
+module.exports = { merge3, filtrar, aplicarCliente, igual };

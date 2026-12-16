@@ -1,0 +1,11 @@
+// Copia o Pedido Certo (pasta ../pedidocerto) e a biblioteca do QR para dentro do programa, antes de gerar o instalador.
+const fs = require('fs'), path = require('path');
+const raiz = __dirname, origem = path.join(raiz, '..', 'pedidocerto');
+const app = path.join(raiz, 'app'), vendor = path.join(raiz, 'vendor'), build = path.join(raiz, 'build');
+for (const d of [app, vendor]) fs.rmSync(d, { recursive: true, force: true });
+fs.mkdirSync(path.join(app, 'icons'), { recursive: true }); fs.mkdirSync(vendor, { recursive: true }); fs.mkdirSync(build, { recursive: true });
+for (const f of ['index.html', 'privacidade.html', 'manifest.json']) fs.copyFileSync(path.join(origem, f), path.join(app, f));
+for (const f of fs.readdirSync(path.join(origem, 'icons'))) fs.copyFileSync(path.join(origem, 'icons', f), path.join(app, 'icons', f));
+fs.copyFileSync(require.resolve('qrcode-generator/qrcode.js'), path.join(vendor, 'qrcode.min.js'));
+fs.copyFileSync(path.join(origem, 'icons', 'icon-512.png'), path.join(build, 'icon.png'));
+console.log('Pedido Certo copiado para o programa.');

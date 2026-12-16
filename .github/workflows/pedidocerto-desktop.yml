@@ -1,0 +1,55 @@
+name: Pedido Certo · instalador Windows
+
+on:
+  push:
+    paths:
+      - 'desktop-pedidocerto/**'
+      - 'pedidocerto/**'
+      - '.github/workflows/pedidocerto-desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop-pedidocerto
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Conferir o servidor da loja
+        run: node --check servidor.js && node --check mesclar.js && node --check main.js
+
+      - name: Gerar o instalador
+        run: npm run dist
+
+      # Release fixa "pedidocerto-app" (link sempre igual) e sem marcar como "latest",
+      # pra não trocar o link dos outros programas
+      - name: Publicar em Releases
+        shell: bash
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          TAG="pedidocerto-app"
+          ls dist/*.exe
+          gh release delete "$TAG" -y --cleanup-tag || true
+          gh release create "$TAG" dist/Pedido-Certo-Instalador.exe --title "Pedido Certo $VER (Windows)" --notes "Pedido Certo para Windows: o notebook é o servidor da loja e funciona sem internet. Os celulares ligam pelo Wi-Fi da loja. Se o Windows avisar, clique em Mais informações → Executar assim mesmo." --latest=false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cópia do instalador na aba Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: Instalador-Pedido-Certo
+          path: desktop-pedidocerto/dist/*.exe

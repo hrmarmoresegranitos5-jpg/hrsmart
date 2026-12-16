@@ -232,7 +232,9 @@ function seed(){
     pedidos:[],chamados:[],pagamentos:[],vendas:[],clientes:{},registro:[],seq:100
   };
 }
-let S;try{S=JSON.parse(LS.getItem(K))}catch(e){}
+// Programa do notebook (instalador Windows): os dados ficam no notebook e os celulares ligam nele pelo Wi-Fi da loja
+const PC=window.PC_LOCAL||null;
+let S;try{S=PC?PC.estado:JSON.parse(LS.getItem(K))}catch(e){}
 if(!S||!S.loja)S=seed();
 if(!S.mesas.some(m=>m.teste))S.mesas.push({n:99,codigo:'TESTE',teste:true,status:'livre',abertaEm:0,garcom:'',serv:true});
 const ICO={'Pastéis':'🥟','Lanches':'🍔','Hambúrgueres':'🍔','Porções':'🍟','Caldos':'🍲','Combos':'🍔','Hambúrgueres artesanais':'🍔','Hambúrgueres tradicionais':'🍔','Sanduíches':'🥖','Beiju recheado':'🌮','Sucos':'🧃','Pratos':'🍛','Caldos':'🍲','Porções':'🍟','Bebidas':'🥤'};
@@ -260,10 +262,12 @@ function route(){
 }
 document.addEventListener('DOMContentLoaded',()=>{});route();
 
-function save(){LS.setItem(K,JSON.stringify(S));render();}
+function save(){if(PC){pcEnviar();render();return;}LS.setItem(K,JSON.stringify(S));render();}
 addEventListener('storage',e=>{
-  if(e.key!==K||!e.newValue)return;
-  const old=S;S=JSON.parse(e.newValue);
+  if(PC||e.key!==K||!e.newValue)return;
+  const old=S;S=JSON.parse(e.newValue);chegou(old);render();
+});
+function chegou(old){
   if(ui.view==='cozinha'&&S.pedidos.length>old.pedidos.length){beep();toast('Novo pedido!');}
   if(ui.view==='garcom'){
     const a=old.chamados.filter(c=>!c.ok).length,b=S.chamados.filter(c=>!c.ok).length;
@@ -272,15 +276,38 @@ addEventListener('storage',e=>{
     if(pb>pa){beep();toast('Pedido pronto na cozinha');}
   }
   if(ui.view==='caixa'&&S.pedidos.filter(p=>p.tipo==='delivery').length>old.pedidos.filter(p=>p.tipo==='delivery').length){beep();toast('Novo delivery');}
-  render();
-});
+}
+/* Programa do notebook: manda as mudanças para o notebook e recebe as dos outros aparelhos na hora */
+let pcBase=PC?PC.ver:0,pcIndo=false,pcSujo=false,pcT=0;
+function pcAviso(on){let el=document.getElementById('pcoff');
+  if(!el){if(!on)return;el=document.createElement('div');el.id='pcoff';el.className='noprint';el.setAttribute('role','status');el.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:999;background:#b3261e;color:#fff;padding:10px 12px;border-radius:10px;font-size:15px;text-align:center';el.textContent='Sem ligação com o notebook da loja. Confira o Wi-Fi. Tentando de novo…';document.body.appendChild(el);}
+  el.style.display=on?'block':'none';}
+function pcAdota(d){pcBase=d.ver;if(!d.estado||JSON.stringify(d.estado)===JSON.stringify(S))return;const old=S;S=d.estado;try{chegou(old)}catch(e){}render();}
+async function pcEnviar(){
+  if(!PC)return;if(pcIndo){pcSujo=true;return;}
+  pcIndo=true;clearTimeout(pcT);
+  try{
+    do{
+      pcSujo=false;
+      const r=await fetch('api/estado',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({base:pcBase,estado:S})});
+      const d=await r.json();pcAviso(false);
+      if(r.status===409){pcSujo=false;if(d.estado){pcAdota(d);toast('Os dados mudaram em outro aparelho. Confira a última ação.');}break;}
+      if(!r.ok)throw new Error(d.erro||'falha');
+      if(!pcSujo)pcAdota(d);
+    }while(pcSujo);
+  }catch(e){pcAviso(true);pcSujo=true;pcT=setTimeout(()=>{pcIndo=false;pcEnviar()},3000);}
+  finally{pcIndo=false;}
+}
+if(PC&&window.EventSource){const es=new EventSource('api/eventos');
+  es.onmessage=e=>{pcAviso(false);let d;try{d=JSON.parse(e.data)}catch(x){return}if(pcIndo||pcSujo||d.ver<=pcBase)return;pcAdota(d);};
+  es.onerror=()=>pcAviso(true);}
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.frequency.value=1175},150);setTimeout(()=>{o.stop();a.close()},320)}catch(e){}}
 let tT;function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(tT);tT=setTimeout(()=>el.style.display='none',2600);}
 function modal(h){$('#mbox').innerHTML=`<button class="btn sm x" onclick="closeModal()">Fechar</button>`+h;$('#modal').classList.add('on');}
 function closeModal(){$('#modal').classList.remove('on');$('#mbox').innerHTML='';}
 function setView(v){ui.view=v;SS.setItem('pc_view',v);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}render();scrollTo(0,0);}
 function novaJanela(){const b=location.href.split('#')[0];const h=ui.view==='cliente'&&ui.cli.mesa?(ui.cli.mesa==='delivery'?'#delivery':'#m/'+ui.cli.mesa):'#v='+ui.view;window.open(b+h,'_blank');}
-const base=()=>(S&&S.loja.url)||location.href.split('#')[0];
+const base=()=>(PC&&PC.lan)||(S&&S.loja.url)||location.href.split('#')[0];
 const linkMesa=m=>base()+'#m/'+m.codigo;
 
 /* ---------- regras ---------- */
@@ -334,6 +361,8 @@ function log(acao){S.registro.unshift({em:now(),acao,quem:ui.view==='garcom'?ui.
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
 const deB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function criarHashPin(pin,sal){
+  // No celular ligado ao notebook (http do Wi-Fi) o navegador não faz PBKDF2: o notebook faz a mesma conta
+  if(PC&&!(window.crypto&&crypto.subtle)){const r=await fetch('api/pin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:String(pin),sal:sal||''})});if(!r.ok)throw new Error('pin');return r.json();}
   sal=sal?deB64(sal):crypto.getRandomValues(new Uint8Array(16));
   const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pin)),'PBKDF2',false,['deriveBits']);
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:sal,iterations:150000},k,256);
@@ -344,10 +373,11 @@ function travado(){try{const e=JSON.parse(LS.getItem('pc_pin_erros')||'{}');if(e
 function marcaErro(){let e={};try{e=JSON.parse(LS.getItem('pc_pin_erros')||'{}')}catch(x){}e.n=(e.n||0)+1;if(e.n>=5){e.ate=now()+5*60000;e.n=0;}try{LS.setItem('pc_pin_erros',JSON.stringify(e))}catch(x){}}
 function limpaErros(){try{LS.removeItem('pc_pin_erros')}catch(x){}}
 async function migrarPins(){
+  if(PC&&!PC.equipe)return;
   let mudou=false;
   for(const g of S.garcons){if(g.pin!==undefined){g.pinH=await criarHashPin(g.pin);delete g.pin;mudou=true;}}
   if(S.donoPin!==undefined||!S.donoH){S.donoH=await criarHashPin(S.donoPin||'1234');delete S.donoPin;mudou=true;}
-  if(mudou)LS.setItem(K,JSON.stringify(S));
+  if(mudou){if(PC)pcEnviar();else LS.setItem(K,JSON.stringify(S));}
 }
 function pedirPin(titulo,dica,reg,ok){
   const m=travado();if(m)return toast('Muitas tentativas. Tente de novo em '+plural(m,'minuto'));
@@ -844,10 +874,10 @@ function pEd(i,k,v){S.produtos[i][k]=v;save();}
 function novoProd(){const n=$('#npn').value.trim(),c=$('#npc').value.trim()||'Outros',p=+$('#npp').value;if(!n||!(p>0))return toast('Nome e preço');S.produtos.push({id:'p'+uid(),nome:n,cat:c,preco:p,setor:$('#nps').value,desc:'',removiveis:[],grupos:[],esgotado:false,naoRemove:false});save();toast('Produto adicionado');}
 function pnMesas(){
   return `<div class="row sp noprint"><p class="mut small">Imprima e cole um QR em cada mesa. Se alguém fotografar e abusar, gere um código novo: o QR antigo deixa de funcionar.</p><div class="row"><button class="btn" onclick="S.mesas.push({n:S.mesas.length+1,codigo:novoCodigo(),status:'livre',abertaEm:0,garcom:'',serv:true});save()">Adicionar mesa</button><button class="btn acc" onclick="imprimirQR(S.mesas.find(m=>m.teste))">Imprimir QR da Mesa Teste</button><button class="btn" onclick="print()">Imprimir todos</button></div></div>
-  ${S.loja.url?'':'<div class="aviso noprint">O QR impresso só abre no celular do cliente quando o sistema estiver na internet. Enquanto isso, ele aponta para este arquivo do notebook. Coloque o endereço online em Painel › Loja.</div>'}
+  ${PC?`<div class="aviso noprint">Programa do notebook: o QR abre pelo Wi-Fi da loja, no endereço <b>${esc(PC.lan||'sem rede')}</b>. O cliente precisa estar no Wi-Fi da loja. Se o roteador trocar o endereço do notebook, imprima os QR de novo.</div>${PC.linkEquipe?`<div class="card noprint" style="text-align:center"><b>Celular da equipe (garçom, cozinha, caixa)</b><p class="mut small">No celular ligado ao Wi-Fi da loja, aponte a câmera para este QR. Ele fica guardado no celular. Não mostre para clientes.</p>${qrSVG(PC.linkEquipe)}</div>`:''}`:S.loja.url?'':'<div class="aviso noprint">O QR impresso só abre no celular do cliente quando o sistema estiver na internet. Enquanto isso, ele aponta para este arquivo do notebook. Coloque o endereço online em Painel › Loja.</div>'}
   <div class="qrs">${S.mesas.map(m=>`<div class="qrc"><div class="nm">${nomeMesa(m)}</div>${qrSVG(linkMesa(m))}<div style="font-size:12px">Aponte a câmera e faça seu pedido</div><div style="font-size:11px;color:#666">${esc(S.loja.nome)} · código ${m.codigo}</div>
   <div class="row noprint" style="justify-content:center;margin-top:6px"><button class="btn sm" onclick="trocaCod(${m.n})">Novo código</button><button class="btn sm" onclick="ui.cli.mesa='${m.codigo}';SS.setItem('pc_mesa','${m.codigo}');setView('cliente')">Abrir como cliente</button></div></div>`).join('')}</div>
-  <p class="mut small noprint">Na demonstração o QR abre este arquivo. Na versão real ele abre o endereço da loja na internet, por exemplo pedidocerto.app/kombinado/m/X7K2.</p>`;
+  <p class="mut small noprint" ${PC?'hidden':''}>Na demonstração o QR abre este arquivo. Na versão real ele abre o endereço da loja na internet, por exemplo pedidocerto.app/kombinado/m/X7K2.</p>`;
 }
 function imprimirQR(m){
   const w=window.open('','_blank');if(!w)return toast('Libere pop-ups para imprimir');
