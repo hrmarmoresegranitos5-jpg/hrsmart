@@ -21,3 +21,6 @@ A cada mudança nesta pasta, o GitHub Actions gera e publica na release **mercad
 3. Aumente a `version` no `package.json` e envie. O instalador sai na release `mercadinho-app`.
 
 Se o Windows avisar "O Windows protegeu o computador": **Mais informações → Executar assim mesmo**.
+
+## Instalador de demonstração
+Uma marca com `"demo": "padaria"` (ex.: `marcas/padaria-demo.json`) gera um programa que abre direto `?demo&tipo=padaria`, sem login. Bom para apresentar.

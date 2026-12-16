@@ -7,7 +7,9 @@ const fs = require('fs');
 
 let MARCA = { nome: 'Mercadinho HR Smart' }; try { MARCA = { ...MARCA, ...JSON.parse(fs.readFileSync(path.join(__dirname, 'marca.json'), 'utf8')) }; } catch (e) {}
 const ORIGEM = process.env.HRSM_ORIGEM || 'https://hrmarmoresegranitos5-jpg.github.io'; // HRSM_ORIGEM: só pra testes do suporte
-const ENDERECO = ORIGEM + '/hrsmart/mercadinho/index.html' + (process.env.HRSM_DEMO ? '?demo' : '');
+// Instalador de demonstração (marca com "demo"): abre direto a demonstração daquele ramo (ex.: padaria), sem login
+const DEMO = MARCA.demo ? '?demo' + (MARCA.demo === 'geral' ? '' : '&tipo=' + encodeURIComponent(MARCA.demo)) : (process.env.HRSM_DEMO ? '?demo' : '');
+const ENDERECO = ORIGEM + '/hrsmart/mercadinho/index.html' + DEMO;
 // O login do Google recusa navegadores "embutidos": o programa se apresenta como o Chrome comum
 app.userAgentFallback = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome} Safari/537.36`;
 app.setAppUserModelId('com.hrsmart.' + (MARCA.marca === 'padrao' ? 'mercadinho' : MARCA.marca || 'mercadinho'));
