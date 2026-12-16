@@ -303,6 +303,7 @@ addEventListener('storage',e=>{
 function chegou(old){
   if(ui.view==='entregador'&&ui.ent.nome){const ids=o=>new Set(o.pedidos.filter(p=>p.tipo==='delivery'&&p.modo==='entrega'&&!p.fechado&&etapaDelivery(p)==='pronto'&&!p.entregador).map(p=>p.id));
     const a=ids(old),nv=[...ids(S)].filter(x=>!a.has(x));if(nv.length){const p=S.pedidos.find(x=>x.id===nv[0]);avisoEnt('Nova entrega pronta!',(p.cliente.bairro||'')+' · '+brl(totDel(p)));}
+    old.pedidos.filter(p=>p.entregador===ui.ent.nome&&p.etapa==='saiu'&&!p.fechado).forEach(p=>{const n=S.pedidos.find(x=>x.id===p.id);if(n&&n.entregador&&n.entregador!==ui.ent.nome)avisoEnt('Pedido #'+String(p.id).slice(-4)+' ficou com '+n.entregador,'Ele saiu da sua lista');});
     const meus=o=>o.pedidos.filter(p=>p.entregador===ui.ent.nome&&p.etapa==='saiu').length;if(meus(S)>meus(old))avisoEnt('Entrega atribuída a você','Veja a rota no app');}
   if(ui.view==='cozinha'&&S.pedidos.length>old.pedidos.length){beep();toast('Novo pedido!');}
   if(ui.view==='garcom'){
@@ -347,6 +348,7 @@ const base=()=>(PC&&PC.lan)||(S&&S.loja.url)||location.href.split('#')[0];
 const linkMesa=m=>base()+'#m/'+m.codigo;
 
 /* ---------- regras ---------- */
+const _tv={};function trava(k,ms){const t=now();if(_tv[k]&&t-_tv[k]<(ms||1500))return true;_tv[k]=t;return false;}
 const novoId=()=>{let n;do{n=100000+Math.floor(Math.random()*900000)}while(S.pedidos.some(p=>p.id===n));return n};
 const plural=(n,s,p)=>n+' '+(n===1?s:(p||s+'s'));
 const mesaByCod=c=>S.mesas.find(m=>m.codigo===c);
@@ -507,14 +509,19 @@ function pagarParte(n){
   const valor=Math.min(ct.resta,Math.ceil(ct.resta/dv*100)/100);
   pagarPix(valor,mn(n),{mesa:n,tel},()=>{const c2=conta(m);if(c2.resta<=0.009){m.status='paga';S.chamados.push({id:uid(),mesa:n,tipo:'paga',em:now(),ok:false});}});
 }
+function restaPix(extra){if(extra.mesa){const m=mesaByN(extra.mesa);return m&&m.status!=='livre'?conta(m).resta:0;}if(extra.pedido){const p=S.pedidos.find(x=>x.id===extra.pedido);return p&&!p.pago?totDel(p):0;}return Infinity;}
 function pagarPix(valor,ref,extra,depois){
-  valor=Math.round(valor*100)/100;if(valor<=0)return;
+  valor=Math.round(valor*100)/100;if(valor<=0||trava('pix'+ref,1500))return;
+  if(restaPix(extra)<=0.009)return toast('Esta conta já está paga');
   const id=uid();
   modal(`<h3>Pague com Pix</h3><p><b style="font-size:22px">${brl(valor)}</b> · ${esc(ref)}</p><div class="qr">${qrSVG('00020126PIX-DEMO-'+S.loja.nome+'-'+id+'-'+valor.toFixed(2))}</div>
   <div class="row"><input readonly value="PIX-DEMO-${id}"><button class="btn sm" onclick="toast('Código copiado')">Copiar</button></div>
   <p id="pixst" class="aviso">Aguardando o pagamento…</p>
   <p class="mut small">Na demonstração, o banco "confirma" sozinho em 4 segundos. Na versão real, a confirmação vem do banco da loja (Mercado Pago, Efí ou similar). O cliente não precisa mandar comprovante.</p>`);
   setTimeout(()=>{
+    const falta=restaPix(extra);
+    if(falta<=0.009){const el=$('#pixst');if(el){el.className='okbox';el.textContent='Esta conta já foi paga por outra pessoa. Nada foi cobrado.';}return;}
+    valor=Math.min(valor,Math.round(falta*100)/100);
     S.pagamentos.push({id,valor,forma:'Pix',auto:true,em:now(),mesa:extra.mesa,pedido:extra.pedido});
     const pts=extra.tel?addPontos(extra.tel,valor):0;
     if(depois)depois();
@@ -617,6 +624,7 @@ function sugAdd(ctx,id){const p=S.produtos.find(x=>x.id===id);if(p.grupos.some(g
   ui[ctx].cart.push({pid:p.id,nome:p.nome,preco:p.preco,setor:p.setor,qtd:1,adics:[],tirar:[],obs:''});verCart(ctx);render();toast('Adicionado');}
 function rmCart(ctx,ix){ui[ctx].cart.splice(ix,1);if(ui[ctx].cart.length)verCart(ctx);else closeModal();render();}
 function enviarPedido(ctx){
+  if(trava('env'+ctx))return;
   const st=ui[ctx];if(!st.cart.length)return;
   if(ctx==='cli'&&st.mesa==='delivery')return checkout();
   let n,origem;
@@ -671,6 +679,7 @@ function ckTot(){const d=descDelivery();const tx=$('#dtipo').value==='entrega'?S
   pts.innerHTML=d.cl&&d.cl.pontos>=d.R?`<label class="opt"><input type="checkbox" id="dusa" ${marc?'checked':''} onchange="ckTot()"> Usar ${d.R} pontos e ganhar ${brl(d.V)} de desconto (você tem ${d.cl.pontos})</label>`:(d.cl?`<span class="mut">Você tem ${d.cl.pontos} pontos. Com ${d.R} vira ${brl(d.V)} de desconto.</span>`:'');
   const dr=$('#ddesc');if(dr)dr.style.display=d.desc?'flex':'none';if(dr)dr.lastChild.textContent='− '+brl(d.desc);}
 function confirmaDelivery(){
+  if(trava('cdel'))return;
   const nome=$('#dnome').value.trim(),tel=$('#dtel').value.trim(),tipo=$('#dtipo').value;
   if(!nome||so(tel).length<10)return toast('Preencha nome e WhatsApp');
   if(!$('#dok').checked)return toast('Marque que aceita a política de privacidade para continuar');consentiu(tel);
@@ -763,6 +772,7 @@ function moverMesa(a,b){
   ui.gar.mesa=b;closeModal();save();toast('Pronto: tudo está na mesa '+b);
 }
 function fecharMesa(n){
+  if(trava('fm'+n)||mesaByN(n).status==='livre')return;
   const m=mesaByN(n),ct=conta(m);
   if(ct.resta>0.009)return toast('Ainda falta receber '+brl(ct.resta));
   const peds=pedidosMesa(m),pags=pagsMesa(m);
@@ -858,7 +868,7 @@ function cxReceber(t,n,forma){
   $('#dinok').onclick=()=>{if((+$('#dinr').value||0)<v-0.001)return toast('Valor menor que o cobrado');closeModal();grava();toast('Recebido');};
 }
 function delEtapa(id,e){
-  const p=S.pedidos.find(x=>x.id===id);p.etapa=e;
+  const p=S.pedidos.find(x=>x.id===id);if(!p||p.fechado||trava('de'+id+e))return;if(e==='entregue'&&!p.pago)return toast('Receba o pagamento antes de finalizar');p.etapa=e;
   if(e==='saiu')p.itens.forEach(i=>{if(i.status!=='cancelado')i.status='entregue'});
   if(e==='entregue'){
     p.fechado=true;if(p.pag!=='Pix')addPontos(p.cliente.tel,totDel(p));
@@ -918,7 +928,10 @@ function vEntregador(){
 }
 function entLogin(i){const x=S.entregadores[i];ui.ent.nome=x.nome;SS.setItem('pc_ent',x.nome);log(x.nome+' entrou no app do entregador');save();
   try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission();}catch(e){}}
-function entPegar(id){const p=S.pedidos.find(x=>x.id===id);if(p.entregador&&p.entregador!==ui.ent.nome)return toast('Outro entregador já pegou');
+function entPegar(id){if(trava('pg'+id,3000))return;const p=S.pedidos.find(x=>x.id===id);
+  if(!p||p.fechado||etapaDelivery(p)!=='pronto')return toast('Este pedido não está mais disponível');
+  if(p.entregador&&p.entregador!==ui.ent.nome)return toast('Outro entregador já pegou este pedido');
+  const max=S.loja.maxEntregas||1,cm=comigo();if(cm.length>=max)return toast(max===1?'Termine a entrega #'+String(cm[0].id).slice(-4)+' antes de pegar outra':'Você já está com '+cm.length+' entregas (máximo '+max+')');
   p.entregador=ui.ent.nome;delEtapa(id,'saiu');log(ui.ent.nome+' saiu com o pedido #'+id);
   modal(`<h3>Saiu para entrega ✓</h3><p>Avise o cliente que o pedido está a caminho:</p><a class="btn acc" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${msgCliente(p,'saiu')}" onclick="closeModal()">💬 Avisar ${esc(p.cliente.nome.split(' ')[0])} no WhatsApp</a><a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="${linkRota(p.cliente)}">🗺 Abrir a rota</a>`);}
 function entFinal(id){delEtapa(id,'entregue');log(ui.ent.nome+' entregou o pedido #'+id);vitoria('Entregue!','Boa! Próxima entrega na lista');}
@@ -1075,9 +1088,10 @@ function pnEntregadores(){
   ${S.entregadores.map((e,i)=>{const n=hj.filter(v=>v.entregador===e.nome);return `<div class="row grp"><input value="${esc(e.nome)}" style="flex:2" onchange="S.entregadores[${i}].nome=this.value;save()"><input value="${esc(e.tel||'')}" placeholder="WhatsApp" style="flex:1" onchange="S.entregadores[${i}].tel=this.value;save()"><span class="small mut">hoje: ${plural(n.length,'entrega')} · ${brl(soma(n,v=>v.taxa||0))}${S.pedidos.some(p=>p.entregador===e.nome&&p.etapa==='saiu'&&!p.fechado)?' · <b style="color:var(--warn)">em rota</b>':''}</span>${posRecente(e.nome)?`<a class="btn sm" target="_blank" rel="noopener" href="${linkPos(posRecente(e.nome))}">📍 Onde está</a>`:''}<button class="btn sm bad" onclick="S.entregadores.splice(${i},1);save()">Remover</button></div>`}).join('')||'<p class="mut">Nenhum entregador cadastrado.</p>'}
   <button class="btn acc" style="margin-top:8px" onclick="(S.entregadores=S.entregadores||[]).push({nome:'Novo entregador',tel:''});save()">+ Adicionar entregador</button></div>`;
 }
+function emRota(nome){return S.pedidos.filter(p=>p.tipo==='delivery'&&!p.fechado&&p.etapa==='saiu'&&p.entregador===nome);}
 function escolherEntregador(id){
-  const es=S.entregadores||[];if(!es.length)return delEtapa(id,'saiu');
-  modal(`<h3>Quem vai levar?</h3>${es.map(e=>`<button class="btn" style="width:100%;margin:4px 0" onclick="const p=S.pedidos.find(x=>x.id===${id});p.entregador='${esc(e.nome).replace(/'/g,'')}';closeModal();delEtapa(${id},'saiu')">🛵 ${esc(e.nome)}</button>`).join('')}<button class="btn" style="width:100%;margin-top:6px" onclick="closeModal();delEtapa(${id},'saiu')">Sem entregador</button>`);
+  const es=S.entregadores||[],max=S.loja.maxEntregas||1;if(!es.length)return delEtapa(id,'saiu');
+  modal(`<h3>Quem vai levar?</h3>${es.map(e=>{const r=emRota(e.nome),ocup=r.length>=max;return `<button class="btn" style="width:100%;margin:4px 0" ${ocup?'disabled':''} onclick="if(emRota('${esc(e.nome).replace(/'/g,'')}').length>=(S.loja.maxEntregas||1))return toast('Este entregador já está em rota');const p=S.pedidos.find(x=>x.id===${id});p.entregador='${esc(e.nome).replace(/'/g,'')}';closeModal();delEtapa(${id},'saiu')">🛵 ${esc(e.nome)}${ocup?` · em rota (#${String(r[0].id).slice(-4)})`:''}</button>`}).join('')}<button class="btn" style="width:100%;margin-top:6px" onclick="closeModal();delEtapa(${id},'saiu')">Sem entregador</button>`);
 }
 function gerarDemo(){
   comDono('Gerar 30 dias de vendas de exemplo',()=>{
@@ -1151,6 +1165,7 @@ function pnLoja(){
   const L=S.loja;
   return `<div class="card"><label class="f">Nome da loja</label><input value="${esc(L.nome)}" onchange="S.loja.nome=this.value;save()">
   <div class="row"><div class="grow"><label class="f">CNPJ ou CPF da loja</label><input value="${esc(L.cnpj||'')}" onchange="S.loja.cnpj=this.value;save()"></div><div class="grow"><label class="f">WhatsApp da loja</label><input value="${esc(L.whats||'')}" onchange="S.loja.whats=this.value;save()"></div></div>
+  <label class="f">Entregas por vez para cada entregador</label><select onchange="S.loja.maxEntregas=+this.value;save()">${[1,2,3].map(n=>`<option value="${n}" ${(L.maxEntregas||1)===n?'selected':''}>${n===1?'1 (só pega outra depois de entregar)':n+' entregas na mesma saída'}</option>`).join('')}</select>
   <label class="f">Cidade (para a rota do entregador)</label><input value="${esc(L.cidade||'')}" placeholder="Pilão Arcado - BA" onchange="S.loja.cidade=this.value;save()">
   <label class="f">Endereço da loja (aparece no rodapé do cardápio)</label><input value="${esc(L.endereco||'')}" onchange="S.loja.endereco=this.value;save()">
   <label class="f">Endereço online do sistema (usado nos QR Codes)</label><input value="${esc(L.url||'')}" placeholder="https://kombinado.pedidocerto.app/" onchange="S.loja.url=this.value.trim();save()">
