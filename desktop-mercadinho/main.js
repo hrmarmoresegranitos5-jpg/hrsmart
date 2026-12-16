@@ -109,6 +109,15 @@ ipcMain.handle('imprimir-com', async (e, o) => {
     res({ ok: false, erro: /semaphore|sem[aá]foro|tempo limite|timeout/i.test(m) ? 'o Windows não conseguiu conectar no Bluetooth da impressora (ligada? conectada no celular?)' : /acesso|access|denied|negado/i.test(m) ? 'porta ocupada por outro programa ou app' : m.slice(0, 200) });
   }));
 });
+// Pesquisa de produto pela Groq feita aqui dentro (o navegador pode bloquear a chamada direta por CORS)
+ipcMain.handle('groq', async (e, o) => {
+  if (!daPagina(e)) return { status: 403, texto: '' };
+  const chave = String(o?.chave || ''); if (!/^gsk_\w{20,}$/.test(chave)) return { status: 401, texto: '' };
+  try {
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + chave }, body: JSON.stringify(o?.corpo || {}), signal: AbortSignal.timeout(40000) });
+    return { status: r.status, texto: (await r.text()).slice(0, 200000) };
+  } catch (er) { return { status: 0, texto: '' }; }
+});
 ipcMain.handle('marca', (e, m) => {
   if (!daPagina(e) || !m) return false;
   try {

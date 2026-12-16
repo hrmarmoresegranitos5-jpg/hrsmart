@@ -6,5 +6,6 @@ contextBridge.exposeInMainWorld('desktop', {
   impressoras: () => ipcRenderer.invoke('impressoras'),                // lista para escolher em Ajustes
   marca: m => ipcRenderer.invoke('marca', m || {}),
   portasCom: () => ipcRenderer.invoke('portas-com'),                  // portas COM (impressora Bluetooth/USB-serial)
-  imprimirCom: o => ipcRenderer.invoke('imprimir-com', o || {}),      // cupom em texto ESC/POS direto na porta COM                    // nome, logo e cor da loja na janela do programa
+  imprimirCom: o => ipcRenderer.invoke('imprimir-com', o || {}),
+  groq: o => ipcRenderer.invoke('groq', o || {}),                      // pesquisa de produto pela Groq (sem bloqueio do navegador)      // cupom em texto ESC/POS direto na porta COM                    // nome, logo e cor da loja na janela do programa
 });
