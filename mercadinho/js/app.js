@@ -1612,10 +1612,11 @@ async function buscarNaWeb(cod) {
   if (k.startsWith('AQ.')) tentativas.push(['gemini-2.5-flash', 'vx'], ['gemini-2.5-flash-lite', 'vx']);
   for (const [modelo, api] of tentativas) {
     try {
-      const url = api === 'vx' ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${modelo}:generateContent` : `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
+      const url = api === 'vx' ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${modelo}:generateContent?key=${encodeURIComponent(k)}` : `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
       const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k },
         body: JSON.stringify({ contents: [{ parts: [{ text: pede }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1 } }) });
-      if (!r.ok) { const msg = await r.text().catch(() => ''); erroWeb = /API.?key|API_KEY|PERMISSION_DENIED/i.test(msg) ? 'O Google recusou a chave. Confira se copiou ela inteira.' : r.status === 429 ? 'A cota grátis do Google acabou por hoje. Amanhã volta.' : 'O Google não respondeu (' + r.status + ').'; continue; }
+      if (!r.ok) { const msg = await r.text().catch(() => ''); let det = ''; try { det = JSON.parse(msg).error.message || ''; } catch { } det = det.slice(0, 160);
+        erroWeb = /API.?key|API_KEY|PERMISSION_DENIED|UNAUTHENTICATED/i.test(msg) ? `O Google recusou a chave${det ? ' (' + det + ')' : ''}. Crie uma chave nova em aistudio.google.com/apikey.` : r.status === 429 ? 'A cota grátis do Google acabou por hoje. Amanhã volta.' : 'O Google não respondeu (' + r.status + ').'; continue; }
       const j = await r.json(); const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
       const m = txt.match(/\{[\s\S]*\}/); if (!m) continue;
       const d = JSON.parse(m[0]); if (!d?.nome || String(d.nome).length < 3) { erroWeb = 'Pesquisei na internet e não achei esse código.'; return null; }
