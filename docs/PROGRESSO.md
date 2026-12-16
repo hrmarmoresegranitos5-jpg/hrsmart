@@ -39,3 +39,4 @@
 - 2026-12-16: v50 + programa 1.0.5: busca na internet pela Groq grátis (openai/gpt-oss-120b + browser_search; chave mc_groq_chave 'gsk_'; fallback via ipc 'groq' no main.js por CORS). Campo do Cosmos trocado pelo da Groq (Cosmos virou pago, R$ 499/mês). Gemini continua como reserva.
 - 2026-12-16: programa 1.0.6: atualização automática (confere a release mercadinho-app ao abrir e a cada 4 h, baixa o instalador da marca (MARCA.instalador), pergunta 'Atualizar agora/Depois'; depois = instala ao fechar; NSIS /S --force-run).
 - 2026-12-16: CONFIRMADO: chave da Groq do Hangel funcionando (teste achou Coca-Cola lata). Falta ver a caneta (7908704502864).
+- 2026-12-16: servidor hrsmart-busca no ar (Cloudflare, KV 'HR Smart busca EAN', segredo GROQ_KEY colocado). App v53 usa ele depois dos catálogos. Pão francês por unidade com 'Quantos?' na padaria. Falta o Hangel confirmar a busca pelo servidor.
