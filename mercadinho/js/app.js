@@ -468,9 +468,21 @@ function imprimir(html) {
   const el = $('#impressao'); el.style.width = cfg().cupom.largura + 'mm'; el.innerHTML = html;
   // No programa do Windows imprime direto na impressora do cupom, sem abrir a janela de impressão
   if (window.desktop?.imprimir) {
-    setTimeout(() => window.desktop.imprimir({ impressora: LS.getItem('mc_impressora') || '', largura: cfg().cupom.largura })
+    setTimeout(async () => {
+      // Sem impressora escolhida: usa a térmica se o Windows tiver uma; nunca manda o cupom pro "Print to PDF"
+      let imp = LS.getItem('mc_impressora') || '';
+      if (!imp && window.desktop.impressoras) {
+        const ps = await window.desktop.impressoras().catch(() => []) || [];
+        const virtual = n => /pdf|xps|onenote|fax|writer/i.test(n || '');
+        const term = ps.find(x => /pos|58|80|t[eé]rmic|thermal|receipt|cupom|acoma|knup|elgin|bematech|epson tm|daruma|goojprt|xprinter|mini/i.test(x.name + ' ' + (x.displayName || '')) && !virtual(x.name));
+        const pad = ps.find(x => x.isDefault);
+        if (term) { imp = term.name; LS.setItem('mc_impressora', imp); }
+        else if (!pad || virtual(pad.name)) { toast('Nenhuma impressora de cupom instalada no Windows. Ligue a impressora no USB, instale o driver dela e escolha em Ajustes → Impressora deste computador.', 'aviso', 9000); return; }
+      }
+      window.desktop.imprimir({ impressora: imp, largura: cfg().cupom.largura })
       .then(r => { if (r && r.ok === false) { toast('A impressão direta não funcionou. Escolha a impressora em Ajustes. Abrindo a janela de impressão…', 'aviso', 5000); window.print(); } })
-      .catch(() => window.print()), 60);
+      .catch(() => window.print());
+    }, 60);
     return;
   }
   setTimeout(() => window.print(), 60);

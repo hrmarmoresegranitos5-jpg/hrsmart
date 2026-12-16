@@ -32,3 +32,4 @@
 - 15/12 Mercadinho v33: página de privacidade e termos (link na entrada e em Ajustes).
 - 2026-12-16: mercadinho/padaria v26/v37 (sw v37): tema claro seguindo o celular (cor da loja com texto escuro no claro: `--verde-tx-l`), vidro claro na barra; barra do celular com no máximo 5 itens (padaria: Vender, Encomendas, Produção, Produtos + Mais); título curto no celular; total/Finalizar com fundo sólido (não mostra o "Caixa livre" por trás); demonstração não mostra a mensalidade vencida; ajuda e "Computador da padaria" no ramo certo. Varredura kit/contraste.js vazia nos dois temas, 390 e 1366, sem erro no console.
 - 2026-12-16: mercadinho js v38: em "Produto não cadastrado" o caixa também vê "Cadastrar agora (senha do dono)" (antes só "Vender agora").
+- 2026-12-16: v41: programa do Windows sem impressora escolhida usa a térmica que achar e nunca imprime no 'Print to PDF' (avisa para instalar o driver).
