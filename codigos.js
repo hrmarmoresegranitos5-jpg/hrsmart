@@ -79,6 +79,19 @@ async function codigoNovo(usados = new Set()) {
   }
   throw new Error('sem código livre');
 }
+/* Código curto (EAN-8, 8 números): 2 + corpo da peça (4) + tamanho/cor (2) + dígito de conferência.
+   Todos os tamanhos/cores da mesma peça saem com o mesmo começo, e a etiqueta fica pequena. */
+const ean8Check = d7 => { let s = 0; for (let i = 0; i < 7; i++) s += (+d7[i]) * (i % 2 ? 1 : 3); return String((10 - (s % 10)) % 10); };
+const ehCurtoLoja = c => /^2\d{7}$/.test(c) && ean8Valido(c);
+const ehLongoLoja = c => /^2\d{11,12}$/.test(c); // código longo gerado pelo sistema (começa com 2)
+async function codigoCurto(usados = new Set()) {
+  const loja = new Set(D.products().flatMap(p => p.codes || []));
+  const ocupado = async c => usados.has(c) || loja.has(c) || await achaPorCodigo(c, true).then(Boolean).catch(() => false);
+  let corpo = [...usados].find(ehCurtoLoja)?.slice(1, 5);
+  for (let t = 0; t < 40 && !corpo; t++) { const c = String(Math.floor(Math.random() * 1e4)).padStart(4, '0'); if (![...loja].some(x => ehCurtoLoja(x) && x.slice(1, 5) === c)) corpo = c; }
+  if (corpo) for (let v = 1; v < 100; v++) { const d = '2' + corpo + String(v).padStart(2, '0'), cod = d + ean8Check(d); if (!(await ocupado(cod))) return cod; }
+  return codigoNovo(usados); // mais de 99 tamanhos/cores na mesma peça: usa o código longo
+}
 
 /* ---------------------------------------------------------------- */
 /* Procurar a peça pelo código                                        */
@@ -87,7 +100,7 @@ export async function achaPorCodigo(code, soServidor = false) {
   code = limpa(code); if (!code) return null;
   // a etiqueta do SMB sai com zero na frente (07250189) e o cadastro guarda sem (7250189): vale dos dois jeitos
   const sem0 = c => String(c).replace(/^0+(?=\d)/, ''), alvo = sem0(code);
-  const casa = p => { const b = p.barcodes || {}; const k = Object.keys(b).find(k => sem0(limpa(b[k])) === alvo); return k ? { p, key: k } : null; };
+  const casa = p => { const b = p.barcodes || {}; const ks = Object.keys(b).filter(k => sem0(limpa(b[k])) === alvo); return ks.length ? { p, key: ks[0], keys: ks } : null; };
   if (!soServidor) for (const p of D.products()) { const r = casa(p); if (r) return r; }
   const { getDocs, query, collection, where, limit } = D.fs;
   const tenta = [...new Set([code, alvo, '0' + alvo, '00' + alvo])].slice(0, 10);
@@ -95,6 +108,15 @@ export async function achaPorCodigo(code, soServidor = false) {
   if (snap.empty) return null;
   return casa({ id: snap.docs[0].id, ...snap.docs[0].data() });
 }
+/* Peça com o mesmo código em várias cores/tamanhos: pergunta qual foi (mostra o estoque de cada) */
+function escolheVariacao(r) {
+  if (!r || !(r.keys?.length > 1)) return Promise.resolve(r);
+  return new Promise(ok => openSheet({ title: r.p.name || 'Qual foi?', onClose: () => ok(null), build(body, { close }) {
+    body.innerHTML = `<p class="hint">Este código é o mesmo para várias cores/tamanhos. Toque no que está na mão:</p><div class="chips" style="flex-wrap:wrap">${r.keys.map(k => `<button type="button" class="chip" data-k="${esc(k)}">${esc(rotulo(k) || 'Esta peça')} <small style="opacity:.7">(${qtdDe(r.p, k)})</small></button>`).join('')}</div>`;
+    body.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; ok({ ...r, key: k, keys: [k] }); close(); });
+  } }));
+}
+export async function achaEscolhe(code) { return escolheVariacao(await achaPorCodigo(code)); }
 const qtdDe = (p, key) => key === KEY_UNICO ? (+p.stock || 0) : (+(p.variants || {})[key] || 0);
 function combosDe(p) {
   const v = p.variants && Object.keys(p.variants).length ? Object.keys(p.variants) : [];
@@ -117,17 +139,39 @@ export function renderFormCodes(combos, ler = true) {
   const box = document.getElementById('codeBox'); if (!box) return;
   if (ler) lerLinhas();
   const lista = combos.length ? combos : [{ key: KEY_UNICO, label: 'Esta peça' }];
-  box.innerHTML = `<div class="cb-h"><div><b>${icon('tag', 18)}Códigos de barra</b><small>Bipe a etiqueta que já está na peça ou toque em Gerar. Cada tamanho/cor tem o seu.</small></div></div>
+  box.innerHTML = `<div class="cb-h"><div><b>${icon('tag', 18)}Códigos de barra</b><small>Bipe a etiqueta que já está na peça ou toque em Gerar. Cada tamanho/cor tem o seu, todos com o mesmo começo e só 8 números.</small></div></div>
     <div id="codeRows" class="cb-rows">${lista.map(c => `<div class="cb-row"><span>${esc(c.label || 'Esta peça')}</span><input data-k="${esc(c.key)}" value="${esc(formCodes[c.key] || '')}" placeholder="Bipe ou toque em Gerar" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="40"><button type="button" class="ibtn" data-gerar="${esc(c.key)}" title="Gerar código">${icon('plus', 18)}</button></div>`).join('')}</div>
-    <div class="cb-acts"><button type="button" class="btn btn-soft" id="cbGerarTodos">Gerar os que faltam</button><button type="button" class="btn btn-soft" id="cbImprimir">${icon('tag', 18)}Imprimir etiquetas</button></div>`;
+    <div class="cb-acts"><button type="button" class="btn btn-soft" id="cbGerarTodos">Gerar os que faltam</button>${lista.length > 1 ? `<button type="button" class="btn btn-soft" id="cbUmSo">Mesmo código para todas as cores e tamanhos</button>` : ''}${Object.values(formCodes).some(ehLongoLoja) ? `<button type="button" class="btn btn-soft" id="cbCurtos">Trocar por códigos curtos</button>` : ''}<button type="button" class="btn btn-soft" id="cbImprimir">${icon('tag', 18)}Imprimir etiquetas</button></div>`;
   box.querySelectorAll('[data-gerar]').forEach(b => b.onclick = async () => {
     lerLinhas(); const usados = new Set(Object.values(formCodes).filter(Boolean));
-    try { formCodes[b.dataset.gerar] = await codigoNovo(usados); renderFormCodes(combos, false); } catch (e) { toast('Não consegui gerar o código. Tente de novo.', { type: 'error' }); }
+    try { formCodes[b.dataset.gerar] = await codigoCurto(usados); renderFormCodes(combos, false); } catch (e) { toast('Não consegui gerar o código. Tente de novo.', { type: 'error' }); }
   });
   box.querySelector('#cbGerarTodos').onclick = async () => {
     lerLinhas(); const usados = new Set(Object.values(formCodes).filter(Boolean)); let n = 0;
-    for (const c of lista) if (!formCodes[c.key]) { formCodes[c.key] = await codigoNovo(usados); usados.add(formCodes[c.key]); n++; }
+    for (const c of lista) if (!formCodes[c.key]) { formCodes[c.key] = await codigoCurto(usados); usados.add(formCodes[c.key]); n++; }
     renderFormCodes(combos, false); toast(n ? n + (n === 1 ? ' código gerado.' : ' códigos gerados.') + ' Salve o produto pra guardar.' : 'Todas já têm código.', { type: n ? 'success' : 'info' });
+  };
+  const um = box.querySelector('#cbUmSo');
+  if (um) um.onclick = async () => {
+    lerLinhas();
+    const ok = await confirmDialog({ title: 'Um código só para a peça?', message: 'Todas as cores e tamanhos ficam com o mesmo código de barras (8 números). Na hora de vender, o caixa pergunta qual cor/tamanho foi, pra baixar o estoque certo. Etiquetas antigas desta peça param de funcionar.', confirmText: 'Usar um código só' });
+    if (!ok) return;
+    let cod = Object.values(formCodes).find(c => ehCurtoLoja(c || ''));
+    if (!cod) { try { cod = await codigoCurto(new Set()); } catch (e) { return toast('Não consegui gerar o código. Tente de novo.', { type: 'error' }); } }
+    lista.forEach(c => { formCodes[c.key] = cod; });
+    renderFormCodes(combos, false); toast('Pronto: ' + cod + ' em todas. Salve o produto.', { type: 'success' });
+  };
+  const bc = box.querySelector('#cbCurtos');
+  if (bc) bc.onclick = async () => {
+    lerLinhas();
+    const ok = await confirmDialog({ title: 'Trocar por códigos curtos?', message: 'Os códigos gerados pelo sistema (13 números) viram códigos de 8 números, todos com o mesmo começo. Etiquetas já coladas com o código antigo param de funcionar: imprima as novas depois de salvar. Códigos de fornecedor não mudam.', confirmText: 'Trocar' });
+    if (!ok) return;
+    const longos = lista.filter(c => ehLongoLoja(formCodes[c.key] || ''));
+    longos.forEach(c => { formCodes[c.key] = ''; });
+    const usados = new Set(Object.values(formCodes).filter(Boolean)); let n = 0;
+    try { for (const c of longos) { formCodes[c.key] = await codigoCurto(usados); usados.add(formCodes[c.key]); n++; } }
+    catch (e) { toast('Não consegui gerar todos. Tente de novo.', { type: 'error' }); }
+    renderFormCodes(combos, false); toast(n + (n === 1 ? ' código trocado.' : ' códigos trocados.') + ' Salve o produto e imprima as etiquetas novas.', { type: 'success' });
   };
   box.querySelector('#cbImprimir').onclick = () => {
     lerLinhas(); const p = D.formProduct();
@@ -142,7 +186,7 @@ export function renderFormCodes(combos, ler = true) {
 export async function geraFaltantes(combos) {
   if (!document.getElementById('codeRows')) return 0;
   lerLinhas(); const lista = combos.length ? combos : [{ key: KEY_UNICO }], usados = new Set(Object.values(formCodes).filter(Boolean)); let n = 0;
-  for (const c of lista) if (!formCodes[c.key]) { try { formCodes[c.key] = await codigoNovo(usados); usados.add(formCodes[c.key]); n++; } catch (e) { /* sem internet: fica sem código, dá pra gerar depois */ } }
+  for (const c of lista) if (!formCodes[c.key]) { try { formCodes[c.key] = await codigoCurto(usados); usados.add(formCodes[c.key]); n++; } catch (e) { /* sem internet: fica sem código, dá pra gerar depois */ } }
   if (n) renderFormCodes(combos, false);
   return n;
 }
@@ -153,8 +197,7 @@ export async function confereRepetidos(id, codes) {
     const r = await achaPorCodigo(c).catch(() => null);
     if (r && r.p.id !== id) return `O código ${c} já está na peça “${r.p.name}”${r.key !== KEY_UNICO ? ' (' + rotulo(r.key) + ')' : ''}.`;
   }
-  const dup = codes.find((c, i) => codes.indexOf(c) !== i);
-  return dup ? `O código ${dup} está repetido em dois tamanhos/cores.` : '';
+  return ''; // o mesmo código em várias cores/tamanhos da mesma peça é permitido (o caixa pergunta qual foi)
 }
 
 /* ---------------------------------------------------------------- */
@@ -170,38 +213,41 @@ export function abrirImpressao(p) {
     body.innerHTML = `<p class="hint">${esc(p.name)} · ${brl(precoDe(p))}</p>
       <div class="field"><span class="lbl">Tamanho da etiqueta</span><div class="chips" id="etTam">${Object.keys(TAMANHOS).map(k => `<button type="button" class="chip${(pref.tam || '40x25') === k ? ' on' : ''}" data-t="${k}">${k === 'a4' ? 'Folha A4' : k === '58x30' ? 'Bobina 58 mm' : k.replace('x', ' × ') + ' mm'}</button>`).join('')}</div></div>
       <label class="checkline"><input type="checkbox" id="etPreco" ${pref.preco ? 'checked' : ''}> Mostrar o preço na etiqueta (deixe desligado se você escreve o preço no tag)</label>
-      <div class="et-prev">${etiquetaHtml(p, { code: p.barcodes[combos[0].key], label: combos[0].label }, false)}</div>
+      <label class="checkline"><input type="checkbox" id="etPreta" ${pref.preta ? 'checked' : ''}> Etiqueta preta (fundo preto, código num quadro branco: combina com o tag preto)</label>
+      <div class="et-prev">${etiquetaHtml(p, { code: p.barcodes[combos[0].key], label: combos[0].label }, !!pref.preco, !!pref.preta)}</div>
       <p class="sec">Quantas etiquetas de cada</p>
       <div class="vgrid">${combos.map(c => `<div class="vrow"><span>${esc(c.label || 'Esta peça')}<small style="display:block;color:var(--muted)">${esc(p.barcodes[c.key])}</small></span><div class="vstep"><button type="button" class="ibtn" data-d="-1">${icon('minus', 18)}</button><input type="number" min="0" step="1" inputmode="numeric" data-k="${esc(c.key)}" value="${Math.max(qtdDe(p, c.key), 1)}"><button type="button" class="ibtn" data-d="1">${icon('plus', 18)}</button></div></div>`).join('')}</div>
       <div class="form-actions" style="margin-top:14px"><button type="button" class="primary" id="etGo">${icon('tag', 18)}Imprimir</button></div>
       <p class="hint">Na janela da impressora, escolha a impressora de etiquetas, margens <b>Nenhuma</b> e escala <b>100%</b>.</p>`;
-    body.querySelector('#etPreco').onchange = e => { body.querySelector('.et-prev').innerHTML = etiquetaHtml(p, { code: p.barcodes[combos[0].key], label: combos[0].label }, e.target.checked); };
+    const prev = () => { body.querySelector('.et-prev').innerHTML = etiquetaHtml(p, { code: p.barcodes[combos[0].key], label: combos[0].label }, body.querySelector('#etPreco').checked, body.querySelector('#etPreta').checked); };
+    body.querySelector('#etPreco').onchange = prev; body.querySelector('#etPreta').onchange = prev;
     body.querySelector('#etTam').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; body.querySelectorAll('#etTam .chip').forEach(x => x.classList.toggle('on', x === b)); };
     body.querySelector('.vgrid').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; const i = b.parentElement.querySelector('input'); i.value = Math.max(0, (+i.value || 0) + (+b.dataset.d)); };
     body.querySelector('#etGo').onclick = () => {
-      const tam = body.querySelector('#etTam .on')?.dataset.t || '40x25', preco = body.querySelector('#etPreco').checked;
-      try { localStorage.setItem(LS_ET, JSON.stringify({ tam, preco })); } catch (e) { /* sem acesso */ }
+      const tam = body.querySelector('#etTam .on')?.dataset.t || '40x25', preco = body.querySelector('#etPreco').checked, preta = body.querySelector('#etPreta').checked;
+      try { localStorage.setItem(LS_ET, JSON.stringify({ tam, preco, preta })); } catch (e) { /* sem acesso */ }
       const itens = []; body.querySelectorAll('.vgrid input[data-k]').forEach(i => { for (let n = 0; n < (+i.value || 0); n++) itens.push({ code: p.barcodes[i.dataset.k], label: rotulo(i.dataset.k) }); });
       if (!itens.length) return toast('Escolha pelo menos uma etiqueta.', { type: 'error' });
-      imprimir(p, itens, tam, preco); close();
+      imprimir(p, itens, tam, preco, preta); close();
     };
   } });
 }
 /* Igual à etiqueta do SMB: nome da peça em maiúsculas em cima, o código de barras e os números espaçados embaixo */
-function etiquetaHtml(p, it, preco) {
+function etiquetaHtml(p, it, preco, preta = false) {
   const nome = String(p.name || '').toUpperCase() + (it.label ? ' ' + String(it.label).toUpperCase() : '');
-  return `<div class="et"><div class="p">${esc(nome)}</div><div class="bc">${barSvg(it.code, { texto: false })}</div><div class="num">${esc(String(it.code).split('').join(' '))}</div>${preco ? (ACRESC ? `<div class="v2"><span>Cartão ${brl(precoCartao(precoDe(p)))}</span><b>À vista ${brl(precoDe(p))}</b></div>` : `<div class="v">${brl(precoDe(p))}</div>`) : ''}</div>`;
+  return `<div class="et${preta ? ' preta' : ''}"><div class="p">${esc(nome)}</div><div class="bc">${barSvg(it.code, { texto: false })}</div><div class="num">${esc(String(it.code).split('').join(' '))}</div>${preco ? (ACRESC ? `<div class="v2"><span>Cartão ${brl(precoCartao(precoDe(p)))}</span><b>À vista ${brl(precoDe(p))}</b></div>` : `<div class="v">${brl(precoDe(p))}</div>`) : ''}</div>`;
 }
-function imprimir(p, itens, tam, preco) {
+function imprimir(p, itens, tam, preco, preta = false) {
   const a4 = tam === 'a4', bob = tam === '58x30', [w0, h] = TAMANHOS[a4 ? '40x25' : tam], w = bob ? 48 : w0, fs = Math.max(6, Math.round(h / 3.4));
   const css = `@page{size:${a4 ? 'A4' : (bob ? 58 : w) + 'mm ' + h + 'mm'};margin:${a4 ? '8mm' : 0}}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;color:#000;font-weight:700;-webkit-print-color-adjust:exact}
     ${a4 ? `.folha{display:grid;grid-template-columns:repeat(4,${w + 6}mm);gap:2mm 2mm}.et{border:.2mm dashed #bbb}` : '.et{page-break-after:always;break-after:page}'}
     .et{width:${a4 ? w + 6 : w}mm;height:${a4 ? h + 4 : h}mm;${bob ? 'margin:0 auto;' : ''}padding:1.2mm 2mm;display:flex;flex-direction:column;align-items:center;overflow:hidden}
     .p{font-size:${fs}px;line-height:1.12;font-weight:800;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%;margin-bottom:.6mm}
-    .bc{flex:1;min-height:0;display:flex;width:88%}.bc svg{width:100%;height:100%}
+    .bc{flex:1;min-height:0;max-height:52%;display:flex;width:60%;margin:.5mm auto}.bc svg{width:100%;height:100%}
+    .et.preta{background:#000;color:#fff}.et.preta .bc{background:#fff;padding:.6mm 1mm;border-radius:.8mm;max-height:58%}
     .num{font-size:${fs * .95}px;font-weight:600;letter-spacing:.06em;line-height:1.1;margin-top:.4mm}
     .v{font-size:${fs * 1.35}px;font-weight:800;text-align:right;line-height:1}.v2{display:flex;justify-content:space-between;align-items:baseline;gap:4px;line-height:1}.v2 span{font-size:${fs * .9}px}.v2 b{font-size:${fs * 1.1}px;font-weight:800}`;
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Etiquetas · ${esc(p.name)}</title><style>${css}</style></head><body>${a4 ? '<div class="folha">' : ''}${itens.map(it => etiquetaHtml(p, it, preco)).join('')}${a4 ? '</div>' : ''}<script>onload=()=>{setTimeout(()=>{print()},250)};onafterprint=()=>close()<\/script></body></html>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Etiquetas · ${esc(p.name)}</title><style>${css}</style></head><body>${a4 ? '<div class="folha">' : ''}${itens.map(it => etiquetaHtml(p, it, preco, preta)).join('')}${a4 ? '</div>' : ''}<script>onload=()=>{setTimeout(()=>{print()},250)};onafterprint=()=>close()<\/script></body></html>`;
   imprimeHtml(html);
 }
 
@@ -230,7 +276,7 @@ async function bipou(code) {
   if (vender) return adicionaPorCodigo(code);
   const r = await achaPorCodigo(code).catch(() => null);
   if (!r) return codigoDesconhecido(code);
-  mostraPeca(r.p, r.key);
+  mostraPeca(r.p, r.keys?.length > 1 ? null : r.key);
 }
 function mostraPeca(p, key) {
   openSheet({ title: p.name || 'Peça', build(body, { close }) {
@@ -299,7 +345,7 @@ async function adicionaPorCodigo(code) {
   code = limpa(code); if (!code) return;
   const r = await achaPorCodigo(code).catch(() => null);
   if (!r) return codigoDesconhecido(code);
-  addCarrinho(r.p, r.key);
+  const e = await escolheVariacao(r); if (e) addCarrinho(e.p, e.key);
 }
 const sinal = it => it.dev ? -1 : 1;
 const subtotal = () => V.cart.reduce((a, b) => a + precoForma(b) * b.qtd * sinal(b), 0);
@@ -352,7 +398,7 @@ function montaVender() {
     const t = scan.value.trim(); if (!t) return; scan.value = ''; sug.hidden = true;
     if (/^[\w-]{4,}$/.test(t) && /\d/.test(t)) {
       const r = await achaPorCodigo(t).catch(() => null);
-      if (r) return addCarrinho(r.p, r.key);
+      if (r) { const e = await escolheVariacao(r); if (e) addCarrinho(e.p, e.key); return; }
       if (/^\d+$/.test(t)) return codigoDesconhecido(t);
     }
     procuraNome(t);

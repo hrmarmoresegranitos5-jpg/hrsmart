@@ -3,7 +3,7 @@ import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersist
 import { terminate, clearIndexedDbPersistence, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocFromServer, getDocs, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limit, startAfter, where, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 import { toast, confirmDialog, setBusy, setInline, icon, openSheet } from './ui.js';
-import { geraFaltantes, initCodigos, onLogin as codLogin, onLogout as codLogout, renderFormCodes, setFormCodes, getFormCodes, confereRepetidos, abrirImpressao, achaPorCodigo, beep, codigoDesconhecido } from './codigos.js?v=1';
+import { geraFaltantes, initCodigos, onLogin as codLogin, onLogout as codLogout, renderFormCodes, setFormCodes, getFormCodes, confereRepetidos, abrirImpressao, achaPorCodigo, achaEscolhe, beep, codigoDesconhecido } from './codigos.js?v=1';
 import { initGestao, gestaoLogin, gestaoLogout } from './gestao.js?v=1';
 import { initAtualizar } from './atualizar.js?v=1';
 import { initImportar } from './importar.js?v=1';
@@ -1173,7 +1173,7 @@ renderProductVideo();
 }
 initAtualizar();
 initGestao({ db, fs: { doc, getDoc, getDocs, collection, query, where, limit, runTransaction, updateDoc, setDoc, onSnapshot }, C, products: () => productsCache, email: () => (auth.currentUser && auth.currentUser.email) || '',
-  achaPorCodigo: c => achaPorCodigo(c), beep: () => beep(), categorias: () => allCategories(), ligarCodigo: c => codigoDesconhecido(c) });
+  achaPorCodigo: c => achaEscolhe(c), beep: () => beep(), categorias: () => allCategories(), ligarCodigo: c => codigoDesconhecido(c) });
 initCodigos({ db, fs: { doc, getDoc, getDocs, collection, query, where, limit, runTransaction, updateDoc, onSnapshot, setDoc }, C, products: () => productsCache, edit: id => editProduct(id),
   email: () => (auth.currentUser && auth.currentUser.email) || '',
   formProduct: () => { const vm = currentVariants(); return { name: $('#productName').value.trim() || 'Peça', price: Number($('#productPrice').value) || 0, salePrice: Number($('#productSalePrice').value || 0), onSale: $('#productOnSale').checked, variants: vm || {}, stock: vm ? Object.values(vm).reduce((a, b) => a + b, 0) : Number($('#productStock').value) || 0 }; } });
