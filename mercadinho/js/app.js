@@ -973,12 +973,16 @@ function perguntarQtd(p) {
     const m = abrirModal({
       titulo: `Quantos ${esc(p.nome)}?`, aoFechar: () => { if (!feito) res(null); },
       corpo: `<div class="qtd-rap">${[1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30].map(n => `<button class="bt grande" data-q="${n}">${n}</button>`).join('')}</div>
-        <div class="campo" style="margin-top:12px"><label>Outra quantidade</label><input id="qOutra" class="inp inp-grande" inputmode="numeric" autocomplete="off" placeholder="Digite e aperte Enter"></div>
+        ${+p.preco_venda > 0 ? `<p class="suave" style="margin:14px 0 6px">Ou por valor ("10 reais de pão"):</p><div class="qtd-rap">${[2, 3, 5, 10, 15, 20].map(v => `<button class="bt grande" data-v="${v}">R$ ${v}</button>`).join('')}</div>` : ''}
+        <div class="campo" style="margin-top:12px"><label>Outra quantidade (ou R$ e o valor, ex.: R$ 7)</label><input id="qOutra" class="inp inp-grande" inputmode="numeric" autocomplete="off" placeholder="Digite e aperte Enter"></div>
         <p class="suave" style="margin:8px 0 0">${brl(p.preco_venda)} cada</p>`,
     });
     const ok = n => { n = Math.round(num(n)); if (n > 0 && n <= 9999) { feito = true; m.fechar(); res(n); } };
+    // Por valor: cobra exatamente o valor pedido (a quantidade de pães fica quebrada, ex.: R$ 10 ÷ 0,80 = 12,5)
+    const porValor = v => { v = num(v); if (v > 0 && +p.preco_venda > 0) { feito = true; m.fechar(); res(Math.round(v / +p.preco_venda * 1000) / 1000); } };
     $$('[data-q]', m.el).forEach(b => b.onclick = () => ok(b.dataset.q));
-    const i = $('#qOutra', m.el); setTimeout(() => i.focus(), 50); i.onkeydown = e => { if (e.key === 'Enter') ok(i.value); };
+    $$('[data-v]', m.el).forEach(b => b.onclick = () => porValor(b.dataset.v));
+    const i = $('#qOutra', m.el); setTimeout(() => i.focus(), 50); i.onkeydown = e => { if (e.key === 'Enter') /r\$|,/i.test(i.value) ? porValor(i.value.replace(/r\$\s*/i, '')) : ok(i.value); };
   });
 }
 function tirarQtd() { const q = S.proxQtd; S.proxQtd = null; mostrarBadge(); return q; }
