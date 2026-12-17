@@ -17,7 +17,7 @@ input.hr-chave3d.hr-estica:not(:checked)::before{animation:hrEsticaOff .42s cubi
 /* 38. Pílula que escorrega: <div data-pilula="nome"> com o filho ativo .on */
 [data-pilula]{position:relative;isolation:isolate}
 [data-pilula]>.hr-pil{position:absolute;border-radius:99px;background:var(--pil-cor,#facc15);box-shadow:0 2px 10px rgba(0,0,0,.15);z-index:-1;pointer-events:none}
-[data-pilula]>.on{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+[data-pilula]:has(>.hr-pil)>.on,[data-pilula]:has(>.hr-pil)>.ativo{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
 /* 39. Foto que carrega sem troca seca: <img class="hr-foto"> — brilho enquanto carrega, revela na direção do brilho */
 .hr-foto-box{position:relative;overflow:hidden}
 .hr-foto-box.carregando{background:linear-gradient(100deg,#e9ebf0 30%,#f7f8fa 50%,#e9ebf0 70%);background-size:300% 100%;animation:hrBrilho 1.2s linear infinite}

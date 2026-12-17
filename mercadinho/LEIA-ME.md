@@ -31,5 +31,8 @@ Pasta `desktop-mercadinho/` (veja o LEIA-ME de lá). Imprime o cupom direto na i
 ## Regras
 Os blocos do mercadinho estão no fim de `barbearia/firestore.rules` (seção MERCADINHO). Publicar à mão no Console do Firebase → Firestore → Regras → Publicar.
 
+## Visual
+`css/caprichado.css` (carregado depois do `app.css`) dá o acabamento do Padrão visual HR: vidro fosco, pílula que escorrega (`../kit/micro.js`), botões com volume, números que rolam. Só aparência: pode desligar tirando o `<link>`.
+
 ## Atualizações
 Ao mudar arquivos, aumente `CACHE` em `sw.js` e os `?v=` do `index.html` e dos imports em `js/app.js`.

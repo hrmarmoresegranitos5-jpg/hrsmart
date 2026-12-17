@@ -3,10 +3,10 @@
   var mem = {}, ligado = false;
   function pilulas(raiz) {
     (raiz || document).querySelectorAll('[data-pilula]').forEach(function (c) {
-      var on = c.querySelector(':scope>.on'); var p = c.querySelector(':scope>.hr-pil');
+      var on = c.querySelector(':scope>.on, :scope>.ativo'); var p = c.querySelector(':scope>.hr-pil');
       if (!on) { if (p) p.style.opacity = 0; return; }
       if (!p) { p = document.createElement('span'); p.className = 'hr-pil'; c.insertBefore(p, c.firstChild); }
-      var k = c.getAttribute('data-pilula'), esq = on.offsetLeft, dir = c.scrollWidth - (on.offsetLeft + on.offsetWidth), top = on.offsetTop, alt = on.offsetHeight;
+      var k = c.getAttribute('data-pilula'), esq = on.offsetLeft, dir = c.clientWidth - (on.offsetLeft + on.offsetWidth), top = on.offsetTop, alt = on.offsetHeight;
       var ant = mem[k]; p.style.opacity = 1;
       if (ant && (ant.e !== esq || ant.d !== dir || ant.t !== top)) {
         p.style.transition = 'none'; p.style.left = ant.e + 'px'; p.style.right = ant.d + 'px'; p.style.top = ant.t + 'px'; p.style.height = ant.h + 'px'; p.offsetWidth;

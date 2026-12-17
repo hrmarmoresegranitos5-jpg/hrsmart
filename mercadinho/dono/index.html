@@ -47,6 +47,13 @@ body{background:var(--bg)}
 .barras .br{grid-template-columns:118px 1fr 96px}
 @media(max-width:400px){.d-hero b{font-size:32px}.d-grade .kpi b{font-size:18px}}
 </style>
+<link rel="stylesheet" href="../../kit/micro.css?v=2">
+<link rel="stylesheet" href="../css/caprichado.css?v=5">
+<style>.d-topo{background:color-mix(in srgb,var(--bg) 60%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.d-hero{background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--verde) 34%,transparent),transparent 60%),var(--vd-a)!important;border:1px solid var(--vd-b);box-shadow:var(--vd-sombra);-webkit-backdrop-filter:var(--vd-blur);backdrop-filter:var(--vd-blur);border-radius:22px}
+#dMain>*{animation:cpSobe .45s cubic-bezier(.2,.8,.2,1) both}#dMain>*:nth-child(2){animation-delay:.05s}#dMain>*:nth-child(3){animation-delay:.1s}#dMain>*:nth-child(n+4){animation-delay:.15s}</style>
+<script src="../../kit/micro.js?v=2" defer></script>
+<script>addEventListener('DOMContentLoaded',function(){var t;new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){document.querySelectorAll('.chips').forEach(function(c,i){if(!c.hasAttribute('data-pilula'))c.setAttribute('data-pilula','d'+i);});if(window.HRMicro)HRMicro.iniciar(document);},30);}).observe(document.body,{childList:true,subtree:true});});</script>
 </head>
 <body>
 <div id="app"><div class="splash"><div class="sp-logo" id="spLogo"></div><b id="spNome">Meu mercadinho</b><small>App do dono · HR Smart</small><i class="sp-barra"></i></div></div>
@@ -58,6 +65,6 @@ body{background:var(--bg)}
 <div id="modais"></div>
 <div id="toasts"></div>
 <script src="../firebase-config.js?v=3"></script>
-<script type="module" src="js/dono.js?v=6"></script>
+<script type="module" src="js/dono.js?v=7"></script>
 </body>
 </html>

@@ -376,7 +376,11 @@ function confirmar(msg, ok = 'Confirmar', perigo = false) {
       rodape: `<button class="bt" data-n>Voltar</button><button class="bt ${perigo ? 'perigo-pri' : 'pri'}" data-s autofocus>${ok}</button>`,
     });
     $('[data-n]', m.el).onclick = () => m.fechar(false);
-    $('[data-s]', m.el).onclick = () => m.fechar(true);
+    const bs = $('[data-s]', m.el);
+    // Ação sem volta: com mouse ou dedo tem que segurar o botão (kit/micro.js, princípio 36); Enter no teclado confirma direto
+    if (perigo && window.HRMicro) { const id = uid(); bs.dataset.cfid = id; bs.__ok = () => m.fechar(true); bs.classList.add('hr-segure', 'perigo');
+      bs.setAttribute('data-segure', `document.querySelector('[data-cfid="${id}"]').__ok()`); bs.innerHTML = `<span>${ok}<span class="hr-dica">segure para confirmar</span></span>`; }
+    else bs.onclick = () => m.fechar(true);
   });
 }
 async function autorizarDono(motivo) {
@@ -831,7 +835,7 @@ function montarShell() {
   const links = pags.map(p => `<a data-pag="${p.id}">${ic(p.id)}<span>${p.nome}</span>${p.tecla ? `<kbd>${p.tecla}</kbd>` : ''}</a>`).join('');
   $('#app').innerHTML = `<div class="shell">
     <aside class="lateral"><div class="marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>${nomeSeg()} · HR Smart</small></div></div>
-      <nav class="nav">${links}</nav>
+      <nav class="nav" data-pilula="lat">${links}</nav>
       <div class="rodape">${balcao() ? (travado() ? `<button class="bt bloco adm-bt" data-adm="entrar">${ic('cadeado')} Modo administrador</button>` : `<div class="adm-on">${ic('cadeado')} Administrador</div><button class="bt bloco adm-bt sair" data-adm="sair">Voltar para o caixa</button>`) : ''}<div class="loja-nome">${esc(travado() ? 'Caixa' : S.op.nome)}</div><div class="op-papel">${travado() ? (ehPadaria() ? 'Computador da padaria' : 'Computador do mercado') : ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button></div></aside>
     <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span>${pdvLigado() && !pdvAtivo() ? '<button class="bt pri so-pc" id="btPdvVolta">Voltar ao PDV</button>' : ''}<button class="bt so-pc" id="btPdv" title="Modo PDV: tela só de bipar, para o computador do caixa">${ic('barras')} Modo PDV</button><button class="bt-ic so-pc" id="btCli" title="Tela do cliente (segundo monitor)">${ic('cliente')}</button><button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
       <div id="avisos"></div><main class="conteudo" id="main"></main></div>
@@ -875,6 +879,22 @@ function ir(p) {
   $('#main').scrollTop = 0;
   pintarAvisos();
   PG[p]();
+  caprichar(true);
+}
+// ---- Capricho visual (css/caprichado.css + kit/micro.js): pílulas, cascata de entrada e números que rolam ----
+let _cpObs = null, _cpT = 0;
+function caprichar(novaTela) {
+  const main = $('#main'); if (!main) return;
+  if (novaTela) { main.classList.remove('cp-entra'); void main.offsetWidth; main.classList.add('cp-entra'); clearTimeout(_cpT); _cpT = setTimeout(() => main.classList.remove('cp-entra'), 900);
+    setTimeout(() => { try { if (!window.HREfeitos?.rola) return; $$('.kpi b', main).forEach(el => { const t = el.textContent.trim(), m = t.match(/^(R\$\s?)?(-?[\d.]+(?:,\d+)?)(.*)$/); if (!m) return; const v = +m[2].replace(/\./g, '').replace(',', '.'); if (!isFinite(v) || !v) return; const din = !!m[1], dec = (m[2].split(',')[1] || '').length, suf = m[3];
+      HREfeitos.rola(el, v, { tempo: 700, formato: x => (din ? 'R$ ' : '') + x.toLocaleString('pt-BR', { minimumFractionDigits: din ? 2 : dec, maximumFractionDigits: din ? 2 : dec }) + suf }); }); } catch (e) { } }, 120); }
+  if (!_cpObs) { _cpObs = new MutationObserver(() => { clearTimeout(_cpObs.t); _cpObs.t = setTimeout(marcarPilulas, 30); }); _cpObs.observe($('#app'), { childList: true, subtree: true }); }
+  marcarPilulas();
+}
+function marcarPilulas() {
+  $$('#main .chips').forEach((c, i) => { if (!c.hasAttribute('data-pilula')) c.setAttribute('data-pilula', S.pagina + ':' + i); });
+  $$('.modal .chips').forEach((c, i) => { if (!c.hasAttribute('data-pilula')) c.setAttribute('data-pilula', 'modal:' + i); });
+  try { window.HRMicro?.iniciar(document); } catch (e) { }
 }
 function focarScan() { if (!pilha.length && S.pagina === 'vender') $('#scan')?.focus(); }
 
@@ -2102,9 +2122,22 @@ PG.producao = async () => {
     const p = ps.find(x => x.id === r.pid), q = r3(num(r.qtd)); if (!(q > 0)) return toast('Quantidade inválida', 'erro');
     await comFila('movProducao', { id: uid(), loja_id: S.loja.id, produto_id: p.id, nome: p.nome, qtd: q, tipo, ...(tipo === 'perda' ? { destino: r.destino } : {}), operador_nome: S.op.nome, criado_em: agoraISO() });
     toast(tipo === 'perda' ? 'Sobra lançada: estoque baixou' : `Fornada lançada: +${fmtEst(q, p.unidade)} de ${p.nome}`); PG.producao();
+    if (tipo !== 'perda') avisarFornada(p);
   };
   $('#prFornada').onclick = () => lancar('producao'); $('#prPerda').onclick = () => lancar('perda');
 };
+// Saiu fornada → oferece avisar os clientes no WhatsApp (status, grupo do bairro ou lista de transmissão). Pode desligar por hoje.
+function avisarFornada(p) {
+  const k = 'mc_avisofornada_' + hojeStr(); if (LS.getItem(k) === 'nao') return;
+  const loja = S.loja?.nome || 'padaria', cid = S.loja?.cidade ? ` (${S.loja.cidade})` : '';
+  const msg = `🥖 Saindo agora, quentinho: ${p.nome}!\nVem buscar na ${loja}${cid}.${S.loja?.telefone ? '\nEncomendas: ' + S.loja.telefone : ''}`;
+  const m = abrirModal({ titulo: '📣 Avisar os clientes?', corpo: `<p style="margin:0 0 10px">Pão quentinho vende mais quando o povo fica sabendo. Mande no <b>status</b> ou no <b>grupo</b> do WhatsApp:</p>
+    <div class="enc-i" style="white-space:pre-line">${esc(msg)}</div>
+    <label class="chk" style="margin-top:12px"><input type="checkbox" class="hr-chave3d" id="avNao"> Não perguntar mais hoje</label>`,
+    rodape: `<button class="bt" data-av="nao">Agora não</button><a class="bt pri" data-av="zap" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Mandar no WhatsApp</a>` });
+  const fim = () => { if ($('#avNao', m.el)?.checked) LS.setItem(k, 'nao'); m.fechar(); };
+  $$('[data-av]', m.el).forEach(b => b.addEventListener('click', fim));
+}
 PG.encomendas = () => {
   const hj = hojeStr(), es = (S.encomendas || []).slice();
   const ativas = es.filter(e => ['aberta', 'pronta'].includes(e.status));

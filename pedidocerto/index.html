@@ -371,7 +371,7 @@ input.hr-chave3d.hr-estica:not(:checked)::before{animation:hrEsticaOff .42s cubi
 /* 38. Pílula que escorrega: <div data-pilula="nome"> com o filho ativo .on */
 [data-pilula]{position:relative;isolation:isolate}
 [data-pilula]>.hr-pil{position:absolute;border-radius:99px;background:var(--pil-cor,#facc15);box-shadow:0 2px 10px rgba(0,0,0,.15);z-index:-1;pointer-events:none}
-[data-pilula]>.on{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+[data-pilula]:has(>.hr-pil)>.on,[data-pilula]:has(>.hr-pil)>.ativo{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
 /* 39. Foto que carrega sem troca seca: <img class="hr-foto"> — brilho enquanto carrega, revela na direção do brilho */
 .hr-foto-box{position:relative;overflow:hidden}
 .hr-foto-box.carregando{background:linear-gradient(100deg,#e9ebf0 30%,#f7f8fa 50%,#e9ebf0 70%);background-size:300% 100%;animation:hrBrilho 1.2s linear infinite}
@@ -575,10 +575,10 @@ input.hr-chave3d:disabled{opacity:.45;cursor:not-allowed}
   var mem = {}, ligado = false;
   function pilulas(raiz) {
     (raiz || document).querySelectorAll('[data-pilula]').forEach(function (c) {
-      var on = c.querySelector(':scope>.on'); var p = c.querySelector(':scope>.hr-pil');
+      var on = c.querySelector(':scope>.on, :scope>.ativo'); var p = c.querySelector(':scope>.hr-pil');
       if (!on) { if (p) p.style.opacity = 0; return; }
       if (!p) { p = document.createElement('span'); p.className = 'hr-pil'; c.insertBefore(p, c.firstChild); }
-      var k = c.getAttribute('data-pilula'), esq = on.offsetLeft, dir = c.scrollWidth - (on.offsetLeft + on.offsetWidth), top = on.offsetTop, alt = on.offsetHeight;
+      var k = c.getAttribute('data-pilula'), esq = on.offsetLeft, dir = c.clientWidth - (on.offsetLeft + on.offsetWidth), top = on.offsetTop, alt = on.offsetHeight;
       var ant = mem[k]; p.style.opacity = 1;
       if (ant && (ant.e !== esq || ant.d !== dir || ant.t !== top)) {
         p.style.transition = 'none'; p.style.left = ant.e + 'px'; p.style.right = ant.d + 'px'; p.style.top = ant.t + 'px'; p.style.height = ant.h + 'px'; p.offsetWidth;
