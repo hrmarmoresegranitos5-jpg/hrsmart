@@ -15,9 +15,85 @@ const enviados = new Set();   // ids que o próprio programa mandou (assistente/
 const marca = r => { const id = r?.key?.id; if (id) { enviados.add(id); if (enviados.size > 2000) enviados.delete(enviados.values().next().value); } return id; };
 
 const pasta = () => path.join(app.getPath('userData'), 'whatsapp');
+
+// ================= PROTEÇÃO DO NÚMERO (anti-ban) =================
+// O WhatsApp bane número que parece robô ou spam: muitas mensagens seguidas, mensagem pra quem nunca falou com a gente,
+// pra número que não tem WhatsApp, de madrugada, ou insistindo com quem não responde. Tudo que sai passa por aqui:
+// - uma mensagem por vez, com pausa de gente (e "digitando…") entre uma e outra;
+// - resposta pra quem acabou de escrever sai rápido; mensagem automática (aviso/recado) sai devagar e com limite por hora e por dia;
+// - recado de fidelidade (propaganda) é o mais vigiado: só das 9h às 20h, poucos por hora e nunca pra quem não responde;
+// - confere se o número tem WhatsApp antes de mandar a 1ª vez; para de insistir depois de 3 mensagens sem resposta;
+// - se a conta receber bloqueio/limite do WhatsApp, segura os automáticos por 6 horas.
+const LIM = {
+  minuto: 8,                       // no máximo 8 mensagens por minuto, somando tudo
+  pausaResp: [1500, 3500],         // entre respostas (ms)
+  pausaAuto: [20000, 45000],       // entre automáticas
+  aviso: { hora: 20, dia: 70, ini: 8, fim: 21 },   // confirmação, lembrete, fila (o cliente espera receber)
+  recado: { hora: 6, dia: 15, ini: 9, fim: 20 },   // fidelidade: "faz tempo que não vem", "cadeira livre"
+  semResposta: 3,                  // automáticas seguidas sem o cliente responder: para
+  conversa: 24 * 3600e3,           // o cliente escreveu nas últimas 24 h = conversa aberta
+};
+const arqAB = () => path.join(app.getPath('userData'), 'zap-protecao.json');
+let AB = null, salvarAB = null;
+function ab() {
+  if (!AB) { try { AB = JSON.parse(fs.readFileSync(arqAB(), 'utf8')); } catch (e) { AB = {}; } }
+  AB.ent ||= {}; AB.sai ||= {}; AB.auto ||= []; AB.envios ||= []; AB.temZap ||= {}; AB.segura ||= 0;
+  return AB;
+}
+function guardaAB() {
+  clearTimeout(salvarAB);
+  salvarAB = setTimeout(() => {
+    const a = ab(), agora = Date.now(), dia = 864e5;
+    a.auto = a.auto.filter(x => agora - x.em < dia); a.envios = a.envios.filter(t => agora - t < 6e4);
+    for (const o of [a.ent, a.temZap]) for (const k of Object.keys(o)) if (agora - (o[k].em || o[k]) > 30 * dia) delete o[k];
+    for (const k of Object.keys(a.sai)) if (agora - a.sai[k].em > 30 * dia) delete a.sai[k];
+    try { fs.writeFileSync(arqAB(), JSON.stringify(a)); } catch (e) {}
+  }, 1500);
+}
+const chave = j => { const n = String(j || '').split('@')[0].split(':')[0].replace(/\D/g, ''); if (!n) return String(j || ''); const d = n.length <= 11 ? '55' + n : n; return /^55\d{2}9\d{8}$/.test(d) ? d.slice(0, 4) + d.slice(5) : d; }; // com ou sem o 9
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const entre = ([a, b]) => a + Math.random() * (b - a);
+const horaBahia = () => +new Intl.DateTimeFormat('pt-BR', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Bahia' }).format(new Date());
+function chegou(...ids) { const a = ab(), em = Date.now(); for (const id of ids) if (id) { const k = chave(id); a.ent[k] = em; delete a.sai[k]; } guardaAB(); }
+function resumoAB() {
+  const a = ab(), agora = Date.now(), cont = (tipo, ms) => a.auto.filter(x => x.tipo === tipo && agora - x.em < ms).length;
+  return { avisosHoje: cont('aviso', 864e5), recadosHoje: cont('recado', 864e5), limAvisos: LIM.aviso.dia, limRecados: LIM.recado.dia, seguraAte: a.segura > agora ? a.segura : 0 };
+}
+// pode mandar? devolve '' (pode) ou o motivo de segurar
+async function confereAB(para, ks, tipo) {
+  const a = ab(), agora = Date.now(), aberta = ks.some(k => agora - (a.ent[k] || 0) < LIM.conversa);
+  if (tipo === 'equipe' || (tipo === 'resposta' && aberta)) return '';
+  if (tipo === 'resposta') tipo = 'aviso'; // "resposta" pra quem não escreveu há mais de 24 h conta como automática
+  const L = LIM[tipo] || LIM.aviso, h = horaBahia();
+  if (a.segura > agora) return 'proteção: o WhatsApp limitou o número, automáticas seguradas por algumas horas';
+  if (h < L.ini || h >= L.fim) return `proteção: automáticas só das ${L.ini}h às ${L.fim}h`;
+  const conta = ms => a.auto.filter(x => x.tipo === tipo && agora - x.em < ms).length;
+  if (conta(3600e3) >= L.hora) return 'proteção: limite de automáticas por hora';
+  if (conta(864e5) >= L.dia) return 'proteção: limite de automáticas por dia';
+  const sai = ks.map(k => a.sai[k]).find(Boolean);
+  if (!aberta && sai && sai.n >= LIM.semResposta && agora - sai.em < 7 * 864e5) return 'proteção: o cliente não respondeu as últimas mensagens';
+  if (tipo === 'recado' && sai && agora - sai.em < 864e5) return 'proteção: já recebeu mensagem automática hoje';
+  // número sem WhatsApp é um dos sinais mais fortes de spam: confere antes (guarda por 30 dias)
+  if (!aberta && para.endsWith('@s.whatsapp.net')) {
+    const k = ks[0], c = a.temZap[k];
+    if (!c || agora - c.em > 30 * 864e5) {
+      try { const [r] = await sock.onWhatsApp(para.split('@')[0]); a.temZap[k] = { ok: !!r?.exists, jid: r?.jid || '', em: agora }; guardaAB(); }
+      catch (e) { return 'proteção: não deu pra conferir se o número tem WhatsApp'; }
+    }
+    if (!a.temZap[k].ok) return 'número sem WhatsApp';
+  }
+  return '';
+}
+// uma mensagem por vez, na ordem
+let filaEnvio = Promise.resolve();
+const naVez = fn => { const p = filaEnvio.then(fn, fn); filaEnvio = p.catch(() => {}); return p; };
+// automáticas numa fila à parte, bem espaçadas: a resposta pra quem está conversando nunca espera atrás delas
+let filaAuto = Promise.resolve();
+const naVezAuto = fn => { const p = filaAuto.then(fn, fn); filaAuto = p.catch(() => {}); return p; };
+
 const temLogin = () => fs.existsSync(path.join(pasta(), 'creds.json'));
 function manda(ev, dados) { const w = janela(); if (w && !w.isDestroyed()) w.webContents.send(ev, dados); }
-function setEstado(e) { estado = { ...e, em: Date.now() }; manda('zap:estado', estado); }
+function setEstado(e) { estado = { ...e, em: Date.now() }; let r = null; try { r = resumoAB(); } catch (_) {} manda('zap:estado', { ...estado, ...(r ? { ab: r } : {}) }); }
 function entrega() { if (!pronto) return; for (const m of fila.values()) manda('zap:msg', m); }
 
 // número de telefone (DDD + número, sem o 55) a partir do jid; WhatsApp novo usa "@lid" e o número vem à parte
@@ -75,6 +151,7 @@ async function ligar() {
       }
       if (u.connection === 'close') {
         const cod = u.lastDisconnect?.error?.output?.statusCode;
+        if (cod === 403 || cod === 429 || cod === 463) { ab().segura = Date.now() + 6 * 3600e3; guardaAB(); } // o WhatsApp reclamou: segura as automáticas
         sock = null;
         if (cod === B.DisconnectReason.loggedOut) {
           try { fs.rmSync(pasta(), { recursive: true, force: true }); } catch (e) {}
@@ -107,6 +184,7 @@ async function ligar() {
           if (Date.now() - em > 12 * 3600e3) continue; // mensagem antiga (sincronização): não responde
           const t = textoDe(m.message); if (!t) continue;
           const tel = await telDe(m.key);
+          if (type === 'notify') chegou(jid, tel, m.key.remoteJidAlt);
           fila.set(m.key.id, { id: m.key.id, jid, tel, nome: m.pushName || '', t, em, novo: type === 'notify' });
         } catch (e) { console.error('zap msg', e); }
       }
@@ -141,28 +219,58 @@ function interativo(t, bt, titulo) {
 }
 const comNumeros = (t, bt) => t + '\n\n' + bt.map(op).map((o, i) => `*${i + 1}* - ${o.t}${o.d ? ` (${o.d})` : ''}`).join('\n') + '\n\n_Responda com o número_';
 
-async function enviar({ jid, tel, t, digitando, bt, titulo }) {
+function destino({ jid, tel }) {
+  let para = jid;
+  if (!para && tel) { const n = String(tel).replace(/\D/g, ''); para = (n.length <= 11 ? '55' + n : n) + '@s.whatsapp.net'; }
+  if (!para) return null;
+  return { para, ks: [...new Set([chave(para), tel && chave(tel)].filter(Boolean))] };
+}
+function enviar(dados) {
+  if (dados?.tipo !== 'aviso' && dados?.tipo !== 'recado') return naVez(() => enviarJa(dados));
+  return naVezAuto(async () => {
+    const d = destino(dados); if (!d) return { ok: false, erro: 'Sem número' };
+    if (!sock || estado.st !== 'conectado') return { ok: false, erro: 'WhatsApp desconectado' };
+    const motivo = await confereAB(d.para, d.ks, dados.tipo); if (motivo) return { ok: false, erro: motivo, segurou: true }; // segura sem esperar a vez
+    const falta = (ab().ultimoAuto || 0) + entre(LIM.pausaAuto) - Date.now(); if (falta > 0) await espera(falta);
+    const r = await naVez(() => enviarJa(dados)); if (r.ok) { ab().ultimoAuto = Date.now(); guardaAB(); }
+    return r;
+  });
+}
+async function enviarJa({ jid, tel, t, digitando, bt, titulo, tipo = 'resposta' }) {
   if (!sock || estado.st !== 'conectado') return { ok: false, erro: 'WhatsApp desconectado' };
   try {
-    let para = jid;
-    if (!para && tel) { const n = String(tel).replace(/\D/g, ''); para = (n.length <= 11 ? '55' + n : n) + '@s.whatsapp.net'; }
-    if (!para) return { ok: false, erro: 'Sem número' };
-    if (digitando) { try { await sock.sendPresenceUpdate('composing', para); await new Promise(r => setTimeout(r, Math.min(2500, 600 + t.length * 12))); await sock.sendPresenceUpdate('paused', para); } catch (e) {} }
+    const d = destino({ jid, tel }); if (!d) return { ok: false, erro: 'Sem número' };
+    let { para, ks } = d;
+    const motivo = await confereAB(para, ks, tipo);
+    if (motivo) return { ok: false, erro: motivo, segurou: true };
+    const a = ab(), c = a.temZap[ks[0]]; if (c?.jid && !jid) para = c.jid; // jid certo que o WhatsApp devolveu (com ou sem o 9)
+    // ritmo de gente: pausa desde a última mensagem e no máximo LIM.minuto por minuto
+    const agora = Date.now(), auto = tipo === 'aviso' || tipo === 'recado' || (tipo === 'resposta' && !ks.some(k => agora - (a.ent[k] || 0) < LIM.conversa));
+    const falta = (a.ultimo || 0) + entre(LIM.pausaResp) - agora; if (falta > 0) await espera(falta);
+    a.envios = a.envios.filter(x => Date.now() - x < 6e4); if (a.envios.length >= LIM.minuto) await espera(6e4 - (Date.now() - a.envios[0]) + 500);
+    if (!sock || estado.st !== 'conectado') return { ok: false, erro: 'WhatsApp desconectado' };
+    // "digitando…" sempre, com tempo parecido com o de uma pessoa
+    if (tipo !== 'equipe' || digitando) { try { await sock.sendPresenceUpdate('composing', para); await espera(Math.min(4500, 900 + t.length * (25 + Math.random() * 20))); await sock.sendPresenceUpdate('paused', para); } catch (e) {} }
+    let r, botoes = false;
     if (bt && bt.length) {
-      try { const r = await sock.sendMessage(para, interativo(t, bt, titulo)); return { ok: true, id: marca(r), botoes: true }; }
-      catch (e) { console.error('botões', e); } // não deu: manda com números
-      const r = await sock.sendMessage(para, { text: comNumeros(t, bt) }); return { ok: true, id: marca(r) };
-    }
-    const r = await sock.sendMessage(para, { text: t });
-    return { ok: true, id: marca(r) };
-  } catch (e) { return { ok: false, erro: e.message || String(e) }; }
+      try { r = await sock.sendMessage(para, interativo(t, bt, titulo)); botoes = true; }
+      catch (e) { console.error('botões', e); r = await sock.sendMessage(para, { text: comNumeros(t, bt) }); }
+    } else r = await sock.sendMessage(para, { text: t });
+    const fim = Date.now(); a.ultimo = fim; a.envios.push(fim);
+    if (auto) { a.auto.push({ tipo: tipo === 'recado' ? 'recado' : 'aviso', em: fim }); for (const k of ks) a.sai[k] = { n: (a.sai[k]?.n || 0) + 1, em: fim }; }
+    guardaAB(); manda('zap:estado', { ...estado, ab: resumoAB() });
+    return { ok: true, id: marca(r), ...(botoes ? { botoes: true } : {}) };
+  } catch (e) {
+    const cod = e?.output?.statusCode || e?.data; if (cod === 429 || cod === 403) { ab().segura = Date.now() + 6 * 3600e3; guardaAB(); }
+    return { ok: false, erro: e.message || String(e) };
+  }
 }
 
 function iniciar(getWin) {
   janela = getWin;
   ipcMain.handle('zap:ligar', () => ligar());
   ipcMain.handle('zap:desligar', () => desligar());
-  ipcMain.handle('zap:estado', () => estado);
+  ipcMain.handle('zap:estado', () => ({ ...estado, ab: resumoAB() }));
   ipcMain.handle('zap:enviar', (e, dados) => enviar(dados || {}));
   ipcMain.handle('zap:lido', async (e, { jid, id }) => { try { await sock?.readMessages([{ remoteJid: jid, id, fromMe: false }]); } catch (_) {} return true; });
   ipcMain.handle('zap:pronto', () => { pronto = true; manda('zap:estado', estado); entrega(); return estado; });

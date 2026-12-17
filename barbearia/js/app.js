@@ -3813,7 +3813,9 @@ function iniciarZap() {
   if (z.aoEu) z.aoEu(m => { ZAP.cadeia = ZAP.cadeia.then(() => trataEu(m)).catch(e => console.error('zap eu', e)); });
   z.estado().then(e => { ZAP.st = e || ZAP.st; publicaZap(); pintaZapCard(); }).catch(() => {});
   z.pronto().catch(() => {});
-  setInterval(() => { avisosZap().catch(e => console.error('avisos zap', e)); }, 60000);
+  // uma rodada por vez: com a proteção do número as automáticas saem devagar e a rodada pode passar de 1 minuto (sem isso sairia mensagem repetida)
+  let avisando = false;
+  setInterval(() => { if (avisando) return; avisando = true; avisosZap().catch(e => console.error('avisos zap', e)).finally(() => { avisando = false; }); }, 60000);
 }
 // os outros aparelhos (celular do Hugo, do Breno) veem se o WhatsApp está ligado
 function publicaZap() {
@@ -3949,7 +3951,7 @@ async function enviaPendentesZap() {
   for (const c of S.conversas || []) for (const msg of c.msgs || []) {
     if (msg.de !== 'eq' || msg.env !== 'pend') continue;
     const k = c.id + '|' + msg.em; if (ZAP.enviando.has(k)) continue; ZAP.enviando.add(k);
-    const res = await window.desktop.zap.enviar({ jid: c.jid, tel: c.tel, t: msg.t });
+    const res = await window.desktop.zap.enviar({ jid: c.jid, tel: c.tel, t: msg.t, tipo: 'equipe' });
     const atual = (S.conversas || []).find(x => x.id === c.id) || c;
     await DB.set('conversas', c.id, { msgs: (atual.msgs || []).map(x => x.de === 'eq' && x.em === msg.em ? { ...x, env: res?.ok ? 'ok' : 'erro', ...(res?.ok ? {} : { erro: res?.erro || '' }) } : x) });
   }
@@ -3959,7 +3961,7 @@ async function zapAuto(tel, nome, t0, auto, bt = null) {
   const z = window.desktop.zap, tl = telLimpo(tel); if (!tl) return false;
   if (biaPausada(convDoTel(tl))) return false; // a equipe assumiu este cliente: nada automático
   const comBt = !!bt?.length && botoesZap(), t = semEmoji(textoOpcoes(t0, bt));
-  const res = await z.enviar({ tel: tl, t: comBt ? semEmoji(t0) : t, ...(comBt ? { bt, titulo: 'Responder' } : {}) }); if (!res?.ok) return false;
+  const res = await z.enviar({ tel: tl, tipo: auto === 'fidelidade' ? 'recado' : 'aviso', t: comBt ? semEmoji(t0) : t, ...(comBt ? { bt, titulo: 'Responder' } : {}) }); if (!res?.ok) return false;
   const c = convDoTel(tl), em = new Date().toISOString();
   await DB.set('conversas', c?.id || 'wa' + tl, { nome: c?.nome || nome || 'Cliente', tel: tl, msgs: [...(c?.msgs || []), { de: 'bot', t, em, auto }].slice(-300), status: c?.status || 'bot', naoLidas: c?.naoLidas || 0, ultimaEm: em });
   return true;
@@ -3973,8 +3975,7 @@ async function avisosZap() {
   for (const a of S.ags) {
     if (a.data !== H || a.status !== 'confirmado' || a.lembreteZap || !a.clienteTel || (a.origem !== 'whatsapp' && a.origem !== 'online')) continue;
     const falta = toMin(a.hora) - agora; if (falta > 60 || falta < 10) continue;
-    await DB.set('agendamentos', a.id, { lembreteZap: new Date().toISOString() });
-    await zapAuto(a.clienteTel, a.clienteNome, `Oi, ${prim(a.clienteNome)}! Lembrete: hoje às *${a.hora}* com ${curto(barb(a.barbeiroId).nome)}. Te esperamos.`, 'lembrete');
+    if (await zapAuto(a.clienteTel, a.clienteNome, `Oi, ${prim(a.clienteNome)}! Lembrete: hoje às *${a.hora}* com ${curto(barb(a.barbeiroId).nome)}. Te esperamos.`, 'lembrete')) await DB.set('agendamentos', a.id, { lembreteZap: new Date().toISOString() });
   }
   await avisosFila(agora);
 }
@@ -4048,13 +4049,19 @@ function respFila(tel, t, c) {
 }
 ACT.chegouFila = async el => { await DB.set('fila', el.dataset.id, { fica: true, chegouEm: agoraISO(), limiteVez: null }); toast('Chegada registrada', 'ok'); };
 // cartão de conexão no topo da tela WhatsApp
+// proteção do número (anti-ban) que o programa do balcão aplica em tudo que sai
+function protecaoZap(ab) {
+  if (!ab) return '';
+  const seg = ab.seguraAte && ab.seguraAte > Date.now();
+  return `<div class="zc-prot ${seg ? 'pausa' : ''}">${seg ? '<span class="zc-ex">!</span>' : ICO.check}<div><b>${seg ? 'Proteção do número: mensagens automáticas pausadas' : 'Proteção do número ligada'}</b><small>${seg ? `O WhatsApp limitou o número. Os avisos voltam sozinhos às ${new Date(ab.seguraAte).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. As respostas continuam.` : `Mensagens com ritmo de pessoa. Hoje: ${ab.avisosHoje} de ${ab.limAvisos} avisos · ${ab.recadosHoje} de ${ab.limRecados} recados.`}</small></div></div>`;
+}
 function zapCard() {
   if (zapGrava() && !ZAP.on) return '';
   const e = ZAP.on ? ZAP.st : null, b = S.bar.zap || {}, num = (e?.numero || b.numero) ? telBonito(e?.numero || b.numero) : '';
   const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>${assistenteLigada() ? esc(nomeZap()) + (S.bar.assistente?.sempre ? ' ligada 24 horas' : ' ligada hoje') : 'Ligar ' + esc(nomeZap()) + ' hoje'}</b> · responde, marca horário e coloca na fila. ${S.bar.assistente?.sempre ? 'Fica ligada todo dia, inclusive domingo.' : 'Desliga sozinha no fim do dia.'} Em cada conversa dá pra desligar só para aquele cliente.</span></label><label class="zc-sw"><input type="checkbox" data-act="zapSempre" ${S.bar.assistente?.sempre ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Atender 24 horas, todo dia</b> · ${esc(nomeZap())} não desliga no fim do dia${servidorVivo() ? ' (servidor na nuvem ligado ✅)' : ''}</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}${ZAP.on ? blocoIA() : ''}`;
   let corpo;
   if (ZAP.on) {
-    if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>Deixe este programa aberto pra assistente responder na hora</small></div><button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div><div class="zc-ops">${assist}</div>`;
+    if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>Deixe este programa aberto pra assistente responder na hora</small></div><button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div>${protecaoZap(e.ab)}<div class="zc-ops">${assist}</div>`;
     else if (e.st === 'qr') corpo = `<div class="zc-qr"><img src="${e.qr}" alt="QR Code do WhatsApp"><div><b>Leia este código com o celular da barbearia</b><ol><li>Abra o <b>WhatsApp</b> no celular da barbearia</li><li>Toque nos <b>3 pontinhos</b> (ou Configurações no iPhone) → <b>Aparelhos conectados</b></li><li>Toque em <b>Conectar um aparelho</b> e aponte a câmera pra este código</li></ol><small>O número continua funcionando no celular normalmente.</small></div></div>`;
     else if (e.st === 'abrindo' || e.st === 'reconectando') corpo = `<div class="zc-l"><span class="zc-gira"></span><div><b>${e.st === 'abrindo' ? 'Abrindo o WhatsApp…' : 'Reconectando o WhatsApp…'}</b><small>${esc(e.motivo || 'Só um instante.')}</small></div></div>`;
     else corpo = `<div class="zc-l"><span class="zc-off">${ICO.wa}</span><div><b>Conectar o WhatsApp da barbearia</b><small>${esc(e.motivo || 'As conversas dos clientes chegam no sistema e a assistente responde. Você só precisa ler um QR Code com o celular da barbearia.')}</small></div><button class="btn primary" data-act="zapLigar">Conectar</button></div>`;
