@@ -1296,3 +1296,25 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .zc-prot.pausa { background: rgba(245, 158, 11, .1); border-color: rgba(245, 158, 11, .35); }
 .zc-ex { width: 18px; height: 18px; border-radius: 50%; background: #f59e0b; color: #111; font-weight: 800; font-size: 12px; display: grid; place-items: center; flex: none; margin-top: 2px; }
 .fd-qr-box svg { width: 100%; height: auto; display: block; aspect-ratio: 1; stroke: none; } .fd-qr-box svg path { fill: #111; stroke: none; }
+
+/* Conversa limpa (v165): cabeçalho de uma linha, ações no ⋯, quem atende + 1 sugestão + Respostas embaixo */
+.cv-h.limpo { flex-wrap: nowrap; }
+.cv-h.limpo .cv-ht { flex: 1; min-width: 0; }
+.cv-h.limpo .cv-ht b, .cv-h.limpo .cv-ht small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-h.limpo .cv-ht small { color: #8696a0; font-size: 12.5px; margin-top: 1px; }
+.cv-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: #8696a0; }
+.cv-dot.red { background: #f15c6d; } .cv-dot.amber { background: #e8b04b; } .cv-dot.gray { background: #8696a0; }
+.cv-mais { flex: none; font-size: 22px; line-height: 1; color: #e9edef; }
+.cv-pe { flex: none; background: #0b141a; border-top: 1px solid rgba(255,255,255,.06); padding-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.cv-quem { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; font-size: 13px; color: #53bdeb; }
+.cv-quem.eu { color: #e8b04b; } .cv-quem span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-quem .btn { flex: none; }
+.cv-uma { display: flex; gap: 6px; padding: 0 10px; min-width: 0; }
+.cv-uma .zbt.sug { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.cv-uma .zbt.mais { flex: none; }
+.cv-pe .zap-in { margin-top: 0; }
+.cv-resps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.cv-rt { color: var(--tx3); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; margin-top: 4px; }
+.cv-resp { text-align: left; padding: 10px 12px; border-radius: var(--canto-i, 14px); border: 1px solid var(--line); background: rgba(255,255,255,.04); display: flex; flex-direction: column; gap: 3px; }
+.cv-resp b { font-size: 14px; } .cv-resp small { color: var(--tx2); font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cv-resp:active { transform: scale(.98); }

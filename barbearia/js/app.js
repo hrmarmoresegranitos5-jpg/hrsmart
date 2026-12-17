@@ -3,7 +3,7 @@ import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS, aplicaCor, COR_PADRAO,
-} from './core.js?v=164';
+} from './core.js?v=165';
 import { qrSvg } from './qr.js?v=115';
 
 // ======================================================= ÍCONES
@@ -3650,19 +3650,45 @@ function vInbox() {
     ${zapGrava() ? '<p class="muted">Demonstração: as respostas não saem de verdade. Com o número ligado, o que for escrito aqui chega no WhatsApp do cliente.</p>' : ''}`;
 }
 function chatHtml(c) {
-  const st = ST_CONV[c.status] || ST_CONV.bot;
+  const st = ST_CONV[c.status] || ST_CONV.bot, cl = clienteDaConv(c);
   const ms = (c.msgs || []).map(m => `<div class="zm ${m.de === 'cli' ? 'in' : 'out'} ${m.de}"><div class="zb">${m.de === 'eq' ? `<i class="zq">${esc(m.por || 'Equipe')}</i>` : m.de === 'bot' || m.de === 'auto' ? `<i class="zq">Automático${m.auto ? ' · ' + esc(m.auto) : ''}</i>` : m.audio ? `<i class="zq">Áudio${m.audio > 1 ? ` · ${m.audio}s` : ''} · transcrito</i>` : ''}${esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}<span class="zh">${hmISO(m.em)}</span></div></div>`).join('');
-  return `<div class="cv-h"><button class="ib cv-voltar" data-act="fecharConv" aria-label="Voltar">${ICO.l}</button><div class="avatar">${iniciais(c.nome || '?')}</div>
-      <div class="cv-ht"><b>${esc(c.nome || '')}</b><small>${telBonito(c.tel || '')} · <span class="st ${st[1]}">${st[0]}</span></small></div>
-      <div class="cv-ac">${['resolvido', 'bot'].includes(c.status) ? `<button class="btn sm ghost" data-act="convStatus" data-s="equipe">Reabrir</button>` : `<button class="btn sm" data-act="convStatus" data-s="resolvido">${ICO.check}Resolvido</button>`}<button class="btn sm ghost" data-act="convAgendar">${ICO.agenda}Marcar horário</button><button class="btn sm ghost" data-act="convFila">${ICO.users}Pôr na fila</button></div></div>
-    ${faixaBia(c)}
+  // cabeçalho limpo: nome + uma linha de informação; as ações ficam no botão ⋯
+  const prox = cl && S.ags.filter(a => a.clienteId === cl.id && a.data >= hoje() && ['confirmado', 'pendente'].includes(a.status)).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))[0];
+  const info = cl ? [prox ? `marcado ${prox.data === hoje() ? 'hoje' : dataCurta(prox.data)} ${prox.hora}` : '', `${cl.visitas || 0} visitas`].filter(Boolean).join(' · ') : 'Contato novo';
+  const sug = sugestoes(c)[0];
+  const ass = assistenteLigada() ? biaPausada(c) : null;
+  return `<div class="cv-h limpo"><button class="ib cv-voltar" data-act="fecharConv" aria-label="Voltar">${ICO.l}</button><div class="avatar">${iniciais(c.nome || '?')}</div>
+      <div class="cv-ht"><b>${esc(cl?.nome || c.nome || telBonito(c.tel || ''))}</b><small><i class="cv-dot ${st[1]}"></i>${st[0]} · ${esc(info)}</small></div>
+      <button class="ib cv-mais" data-act="convMenu" aria-label="Mais opções">⋯</button></div>
     <div class="zap-msgs cv-msgs" id="cvMsgs">${ms}</div>
-    ${fichaConv(c)}
-    <div class="cv-sug"><small>${ICO.edit}Sugestões de resposta (toque pra usar e editar antes de enviar)</small><div>${sugestoes(c).map(r => `<button class="zbt sug" data-act="convRapida" data-t="${esc(r)}" title="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>
-    <div class="cv-rap">${rapidas(c).map(([r, t]) => `<button class="zbt" data-act="convRapida" data-t="${esc(t)}" title="${esc(t)}">${esc(r)}</button>`).join('')}<button class="zbt mais" data-act="minhasResp">＋ Minhas respostas</button></div>
-    ${assistenteLigada() ? (() => { const ass = biaPausada(c); return `<div class="cv-assumir"><span class="muted">${ass ? `Você está atendendo · ${esc(nomeZap())} parada` : `${esc(nomeZap())} está respondendo este cliente`}</span><button class="as-tg ${ass ? 'on' : ''}" role="switch" aria-checked="${ass}" data-act="convAssumirTg" data-id="${esc(c.id)}"><i></i>Assumir conversa</button></div>`; })() : ''}
-    <div class="zap-in"><textarea id="cvIn" rows="1" placeholder="Responder como ${esc(prim(travado() ? nomeAtend() : DB.user.nome))}…"></textarea><button class="zap-env" data-act="convEnviar" aria-label="Enviar">${ICO.r}</button></div>`;
+    <div class="cv-pe">
+      ${ass === null ? '' : `<div class="cv-quem ${ass ? 'eu' : ''}"><span>${ass ? `Você está atendendo · ${esc(nomeZap())} parada` : `✦ ${esc(nomeZap())} está atendendo`}</span><button class="btn sm ${ass ? 'ghost' : ''}" data-act="convAssumirTg" data-id="${esc(c.id)}">${ass ? `Devolver pra ${esc(nomeZap())}` : 'Assumir'}</button></div>`}
+      <div class="cv-uma">${sug ? `<button class="zbt sug" data-act="convRapida" data-t="${esc(sug)}" title="${esc(sug)}">${esc(sug.replace(/\s*\n+\s*/g, ' '))}</button>` : ''}<button class="zbt mais" data-act="convRespostas">Respostas</button></div>
+      <div class="zap-in"><textarea id="cvIn" rows="1" placeholder="Responder como ${esc(prim(travado() ? nomeAtend() : DB.user.nome))}…"></textarea><button class="zap-env" data-act="convEnviar" aria-label="Enviar">${ICO.r}</button></div>
+    </div>`;
 }
+// ⋯ do cabeçalho: tudo que antes ficava espalhado na tela da conversa
+ACT.convMenu = () => {
+  const c = S.conversas.find(x => x.id === S.convSel); if (!c) return; const cl = clienteDaConv(c), meta = cfgFid().meta;
+  const it = (act, ico, t, sub, extra = '') => `<button class="set-i" data-act="${act}" ${extra}>${ico}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ICO.r}</button>`;
+  sheet(`${sh(esc(cl?.nome || c.nome || 'Cliente'), `${telBonito(c.tel || '')}${cl ? ` · ${cl.visitas || 0} visitas · ${cl.selos || 0}/${meta} selos` : ' · contato novo'}`)}<div class="set">
+    ${['resolvido', 'bot'].includes(c.status) ? it('convMenuIr', ICO.wa, 'Reabrir conversa', '', 'data-a="convStatus" data-s="equipe"') : it('convMenuIr', ICO.check, 'Marcar como resolvida', 'Sai da lista de sem resposta', 'data-a="convStatus" data-s="resolvido"')}
+    ${it('convMenuIr', ICO.agenda, 'Marcar horário', '', 'data-a="convAgendar"')}
+    ${it('convMenuIr', ICO.users, 'Pôr na fila', 'Pra quem vem sem marcar', 'data-a="convFila"')}
+    ${cl ? '' : it('convMenuIr', ICO.plus, 'Salvar nos clientes', `Nome no WhatsApp: ${esc(c.nome || telBonito(c.tel))}`, 'data-a="convSalvarCli"')}
+  </div>`);
+};
+ACT.convMenuIr = el => { const a = el.dataset.a, d = { ...el.dataset }; fecharSheet(); setTimeout(() => { const b = document.createElement('button'); Object.assign(b.dataset, d); ACT[a]?.(b); }, 220); };
+// "Respostas": sugestões + respostas rápidas + as suas, numa janela só
+ACT.convRespostas = () => {
+  const c = S.conversas.find(x => x.id === S.convSel); if (!c) return;
+  const bt = (t, r) => `<button class="cv-resp" data-act="convUsar" data-t="${esc(t)}"><b>${esc(r || t.split('\n')[0])}</b>${r ? `<small>${esc(t)}</small>` : t.includes('\n') ? `<small>${esc(t.split('\n').slice(1).join(' '))}</small>` : ''}</button>`;
+  sheet(`${sh('Respostas', 'Toque pra colocar na mensagem. Dá pra mudar antes de enviar.')}
+    <div class="cv-resps"><small class="cv-rt">Sugestões pra esta conversa</small>${sugestoes(c).map(t => bt(t)).join('')}
+    <small class="cv-rt">Respostas rápidas</small>${rapidas(c).map(([r, t]) => bt(t, r)).join('')}</div>
+    <div class="sheet-foot"><button class="btn ghost" data-act="minhasResp">${ICO.edit}Minhas respostas</button><button class="btn" data-act="fechar">Fechar</button></div>`);
+};
+ACT.convUsar = el => { const t = el.dataset.t; fecharSheet(); setTimeout(() => ACT.convRapida({ dataset: { t } }), 200); };
 // ---- Sugestões de resposta: o sistema escreve, o Breno confere e envia. Nada sai sozinho.
 function livresHoje(bid, dur = 30) {
   const d = hoje(), set = new Set();

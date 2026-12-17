@@ -1,7 +1,7 @@
 // Cartão fidelidade digital do cliente (página pública, aberta pelo link que a barbearia manda no WhatsApp).
 // Lê só /barbearias/{bid}/cartoes/{token}: primeiro nome, selos, meta e prêmio. Nada de telefone ou histórico.
 import { DB } from './db.js?v=115';
-import { esc, LS, aplicaCor } from './core.js?v=164';
+import { esc, LS, aplicaCor } from './core.js?v=165';
 import { qrSvg } from './qr.js?v=115';
 
 const q = new URLSearchParams(location.search);
