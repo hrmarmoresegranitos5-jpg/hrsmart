@@ -95,7 +95,18 @@ async function atualizar(env, b, k) {
   const c = await doc(`barbearias/${b}/cartoes/${k}`); if (!c) return { ok: false, motivo: 'sem cartão' };
   const tk = await token(env), ob = objeto(env, b, k, c);
   const r = await fetch(`${API}/loyaltyObject/${ob.id}`, { method: 'PATCH', headers: { Authorization: 'Bearer ' + tk, 'content-type': 'application/json' }, body: JSON.stringify({ loyaltyPoints: ob.loyaltyPoints, secondaryLoyaltyPoints: ob.secondaryLoyaltyPoints, textModulesData: ob.textModulesData, accountName: ob.accountName }) });
-  return { ok: r.ok, naCarteira: r.status !== 404 };
+  // selo novo de agora há pouco: notificação no celular "Parabéns… só faltam X" (o Google limita a 3 por dia por cartão)
+  let avisou = false;
+  if (r.ok && c.novoSelo && Date.now() - Date.parse(c.atualizadoEm || 0) < 15 * 60e3) {
+    const meta = Math.max(2, Math.min(30, +c.meta || 10)), s = Math.max(0, +c.selos || 0), resto = s % meta, falta = meta - resto;
+    const nome = String(c.nome || '').split(' ')[0], pr = c.premio || 'prêmio';
+    const msg = { id: 'selo_' + Date.now(), messageType: 'TEXT_AND_NOTIFY',
+      header: s && !resto ? `🎉 Parabéns${nome ? ', ' + nome : ''}! Completou o cartão` : `✂️ Parabéns${nome ? ', ' + nome : ''}! +1 selo`,
+      body: s && !resto ? `Seu ${pr} tá liberado! É só avisar na próxima visita.` : `Agora são ${resto}/${meta}. Só ${falta === 1 ? 'falta 1 selo' : `faltam ${falta} selos`} pro seu ${pr}.` };
+    const m = await fetch(`${API}/loyaltyObject/${ob.id}/addMessage`, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'content-type': 'application/json' }, body: JSON.stringify({ message: msg }) });
+    avisou = m.ok;
+  }
+  return { ok: r.ok, naCarteira: r.status !== 404, avisou };
 }
 
 // ---------- Google: token de acesso e assinatura (RS256) ----------

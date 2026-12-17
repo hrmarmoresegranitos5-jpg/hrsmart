@@ -19,3 +19,6 @@ Com ela o Google mostra o cartão na tela de bloqueio quando o cliente passa per
 6. Enquanto o Google não aprova a publicação (Wallet Console → pedir acesso de produção), só as contas de teste cadastradas lá conseguem salvar.
 
 Dados enviados ao Google: primeiro nome, selos, meta e prêmio (os mesmos do cartão público). Nada de telefone.
+
+## Notificação de selo novo
+Ao cobrar o corte, `/atualizar` atualiza os selos e manda uma notificação da própria Carteira: "✂️ Parabéns, Nome! +1 selo — faltam X pro seu prêmio" (ou "Completou o cartão"). Só para selo dado nos últimos 15 min; o Google limita a 3 notificações por dia por cartão.
