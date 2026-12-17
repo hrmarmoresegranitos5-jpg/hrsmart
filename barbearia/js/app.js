@@ -3,7 +3,7 @@ import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS, aplicaCor, COR_PADRAO,
-} from './core.js?v=159';
+} from './core.js?v=160';
 import { qrSvg } from './qr.js?v=115';
 
 // ======================================================= ÍCONES
@@ -4302,7 +4302,7 @@ function svDaFrase(x) {
     const n = ok * 10 - ts.length; if (n > nota) { nota = n; melhor = s; }
   }
   if (!melhor) { const parc = ativosS().filter(s => norm(s.nome).split(/[^a-z0-9]+/).filter(w => w.length >= 3).map(raiz).some(t => ws.has(t))); if (parc.length === 1) melhor = parc[0]; else if (parc.length > 1 && parc.length <= 4) svDaFrase.opcoes = parc; }
-  if (!melhor && /\b(cabelo|cortar|corta|aparar|degrade|disfarcado|social|maquina|pezinho)\b/.test(norm(x))) melhor = ativosS().find(s => /^corte$/i.test(s.nome.trim())) || null;
+  if (!melhor && /\b(cortar|corta|cortando|degrade|disfarcado|maquina)\b/.test(norm(x)) || /\bcorte\b/.test(norm(x))) melhor = ativosS().find(s => /^corte$/i.test(s.nome.trim())) || null;
   return melhor;
 }
 const barbDaFrase = x => { x = norm(x); if (/\b(tanto faz|qualquer|o primeiro|primeiro que|quem tiver|quem estiver|qualquer um)\b/.test(x)) return 'qualquer'; const b = ativosB().find(v => new RegExp(`\\b${norm(curto(v.nome))}\\b`).test(x)); return b ? b.id : ''; };
@@ -4321,7 +4321,8 @@ function slotsDaFrase(txt) {
 // próximo passo da marcação com o que já se sabe (serviço → barbeiro → dia → horário → nome → confirmar)
 async function seguirMarcacao(D, frase = '') {
   if (!D.s) { W.etapa = 'servico'; const op = svDaFrase.opcoes; if (op) return [{ t: `${frase}Temos ${listaE(op.map(s => `*${s.nome}* (${brl(s.preco)})`))}. Qual deles?`, bt: op.map(s => ({ t: s.nome, d: brl(s.preco) })), titulo: 'Ver serviços' }];
-    return [{ t: `${frase}Qual serviço?`, bt: servOpcoes(), titulo: 'Ver serviços' }]; }
+    const ja = [D.data ? rotDia(D.data).toLowerCase() : '', D.hora ? `às ${D.hora}` : nomePer(D.per), D.b && D.b !== 'qualquer' ? `com o ${curto(barb(D.b).nome)}` : ''].filter(Boolean).join(' ');
+    return [{ t: `${frase}${ja ? `Pra ver se dá ${ja}, qual serviço?` : 'Qual serviço?'}`, bt: servOpcoes(), titulo: 'Ver serviços' }]; }
   if (!D.b && D.hora) D.b = 'qualquer'; // "encaixa 16h?": procura com quem estiver livre nessa hora
   if (!D.b) { if (ativosB().length === 1) D.b = ativosB()[0].id; else { W.etapa = 'barbeiro'; return [{ t: `${frase}*${D.s.nome}* (${brl(D.s.preco)}). Com quem você prefere?`, bt: await barbOpcoes(+D.s.duracao || 30), titulo: 'Escolher barbeiro' }]; } }
   const dur = +D.s.duracao || 30, com = D.b !== 'qualquer' ? ` com o ${curto(barb(D.b).nome)}` : '';
@@ -4436,6 +4437,12 @@ async function zResponde(txt) {
   }
 
   // ---- etapas da marcação: o que o cliente respondeu vale pra pergunta feita, mas tudo que ele disser a mais também entra
+  if (W.etapa === 'filaServ') {
+    const s = sl.s || ativosS().find(x => norm(x.nome) === t);
+    if (!s) return [{ t: svDaFrase.opcoes ? `Qual deles? ${listaE(svDaFrase.opcoes.map(x => `*${x.nome}*`))}` : 'Qual serviço?', bt: servOpcoes(), titulo: 'Ver serviços' }];
+    D.s = s; if (W.real?.cliNome) { const pos = await zFila(W.real.cliNome); W.etapa = 'inicio'; return [{ t: `Pronto, ${prim(W.real.cliNome)}! Você é o *${pos.n}º da fila* com ${curto(barb(pos.bid).nome)}. Sua vez deve ser por volta das *${toHM(pos.t)}*. Te chamo aqui 15 min antes.` }]; }
+    W.etapa = 'filaNome'; return [{ t: `*${s.nome}*. Qual seu nome?` }];
+  }
   if (W.etapa === 'filaNome') {
     const nome = txt.trim().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()), pos = await zFila(nome); W.etapa = 'inicio';
     return [{ t: `Pronto, ${prim(nome)}! Você é o *${pos.n}º da fila* com ${curto(barb(pos.bid).nome)}. Sua vez deve ser por volta das *${toHM(pos.t)}*. Te chamo aqui 15 min antes.` }];
@@ -4472,7 +4479,7 @@ async function zResponde(txt) {
 
   // ---- conversa livre
   if (/^(e ai |eai |opa |oi |ola )?(td|tudo|ta tudo|tds|como (vai|vc ta|voce esta|voce ta|vc esta|esta)|beleza\?|blz\?|suave\?|de boa\?)\b/.test(t) && !/marc|agend|cort|fila|preco|valor|horario/.test(t)) return [{ t: 'Tudo ótimo, obrigada! Como posso ajudar?' }];
-  if (/coloca|entrar na fila|me poe na fila|quero entrar|me coloca/.test(t)) { W.etapa = 'filaNome'; return [{ t: 'Certo. Qual seu nome?' }]; }
+  if (/coloca|entrar na fila|me poe na fila|quero entrar|me coloca/.test(t)) { if (sl.s) D.s = sl.s; if (!D.s) { W.etapa = 'filaServ'; return [{ t: 'Certo. Qual serviço?', bt: servOpcoes(), titulo: 'Ver serviços' }]; } W.etapa = 'filaNome'; return [{ t: 'Certo. Qual seu nome?' }]; }
   const temPedido = sl.s || svDaFrase.opcoes || sl.b || sl.data || sl.per || sl.hora;
   const querMarcar = /\b(marc|agend|horario|vaga|encaix|da pra|dá pra|tem como|consigo|quero|queria|gostaria|cortar|corta|aparar|fazer)/.test(t) || naoConseguiu(t);
   if (/\bagora\b/.test(t) && !sl.hora && !sl.data) return filaAgora();
@@ -4480,7 +4487,6 @@ async function zResponde(txt) {
     W.d = { ...D, linkOfer: true, ...(sl.s ? { s: sl.s } : {}), ...(sl.b ? { b: sl.b } : {}), ...(sl.data ? { data: sl.data } : {}), ...(sl.per ? { per: sl.per } : {}), ...(sl.hora ? { hora: sl.hora } : {}) };
     // sem nada específico e o link ainda não foi oferecido: oferece o link uma vez
     if (!temPedido && !D.linkOfer && !W.jaSaudou && !naoConseguiu(t)) return [{ t: `Marque por aqui, leva 1 minuto:\n${linkOnline()}\n\nSe preferir, me diz o dia e a hora que eu marco.` }];
-    if (!W.d.s) W.d.s = ativosS().find(s => /^corte$/i.test(s.nome.trim())) && /\b(cort|cabelo|horario|vaga|encaix|marc|agend)/.test(t) && !/\b(barba|sobrancelha|luzes|platin|pigment|hidrat|relax)/.test(t) ? ativosS().find(s => /^corte$/i.test(s.nome.trim())) : W.d.s;
     return seguirMarcacao(W.d, W.d.s && !sl.s && !D.s ? '' : '');
   }
   if (/\b(obrigad|valeu|vlw|tmj|agradeco)\b/.test(t)) return [{ t: 'Nós que agradecemos! Até mais.' }];
@@ -4637,6 +4643,7 @@ ${H.texto}
 ${info ? `Informações que o dono pediu pra você saber (siga sempre):\n${info}\n` : ''}Rascunho do agendamento até agora: ${JSON.stringify(rasc)}.
 
 Link de agendamento: ${linkOnline()}. Quando o cliente quiser marcar, indique PRIMEIRO esse link (uma vez só na conversa: veja se já foi mandado no histórico), dizendo que é mais rápido e que, se não conseguir, você marca pra ele. Se ele disser que não conseguiu, pedir pra você marcar, ou já mandou o link antes, marque você mesmo sem mandar o link de novo.
+NUNCA invente nada que o cliente não disse: serviço, barbeiro, dia, horário ou nome. Se ele não falou o serviço, PERGUNTE qual é (não suponha corte). Barbeiro só se ele escolher ou disser que tanto faz. Não invente preço, endereço, promoção ou regra que não esteja aqui.
 Como agir (campo "acao"):
 - "agendar": SÓ quando o cliente já disse o serviço, o dia, o horário (um dos livres acima) e o nome é conhecido, e ele CONFIRMOU (ex.: "pode marcar", "isso", "fechado", "sim"). Preencha servicoId, barbeiroId (ou "qualquer"), data (AAAA-MM-DD), hora (HH:MM) e nome. Mais de um serviço junto (ex.: corte e barba): servicoId com os ids ligados por "+" (ex.: "s1+s2"); o tempo soma. Antes disso, pergunte o que falta e use "nenhuma", repetindo no rascunho tudo o que já sabe (servicoId, barbeiroId, data, hora, nome).
 - Ao ter tudo, resuma (serviço, barbeiro, dia e hora) e pergunte "Posso confirmar?" com acao "nenhuma".
@@ -4856,6 +4863,7 @@ async function zIA(txt, hist, rasc0, forca = false) {
   // guarda o que já se sabe
   // o cliente disse "sim" pro resumo que viu: vale o resumo (a IA às vezes troca o dia lendo mensagens antigas)
   const disseSimResumo = rascOk(rasc0) && ehConfirma(txt) && !/^(nao|não)\b/.test(norm(txt).trim());
+  if (j.servicoId && !rasc0?.servicoId) { const falou = [txt, ...hist.filter(h => h.de === 'cli').map(h => h.t)].join(' '); if (!svDaFrase(falou) && !(svDaFrase.opcoes || []).some(x => x.id === svDe(j.servicoId)?.id)) delete j.servicoId; }
   if (!disseSimResumo) for (const k of ['servicoId', 'barbeiroId', 'data', 'hora', 'nome']) if (j[k] && !(k === 'nome' && rasc.sobrenomeOk)) {
     let v = String(j[k]).trim();
     if (k === 'data') v = dataIA(v) || ''; else if (k === 'hora') v = horaIA(v) || ''; else if (k === 'barbeiroId') v = barbIA(v) || ''; else if (k === 'servicoId') v = svDe(v)?.id || '';
@@ -4878,6 +4886,8 @@ async function zIA(txt, hist, rasc0, forca = false) {
   if (j.acao === 'perfume') { if (W.real) W.handoff = 'Pediu pra separar perfume: ' + (j.motivo || txt); zLog('<b>Pedido de perfume</b> avisado pro balcão.', 'ok'); return [{ t: resposta || 'Separei pra você! O pessoal deixa no balcão 🙌' }]; }
   if (j.acao === 'fila') {
     const nome = (rasc.nome || W.real?.cliNome || '').trim();
+    const sv = svDe(rasc.servicoId); if (!sv) return [{ t: 'Certo. Qual serviço?', bt: servOpcoes(), titulo: 'Ver serviços' }];
+    W.d = { ...(W.d || {}), s: sv };
     if (!nome) return [{ t: resposta || 'Certo. Qual seu nome pra eu te colocar na fila?' }];
     const P = planoBalcao(), res = ativosB().map(b => { const pb = P.barb[b.id]; return { b, x: Math.max(pb.livre, pb.ultimaFila || 0) }; }).sort((p, q) => p.x - q.x);
     W.fila = res[0]; const pos = await zFila(nome); W.ia = null;
@@ -5008,8 +5018,8 @@ async function cancelaZap(a, remarcou = false) {
 }
 async function zFila(nome) {
   const x = W.fila || { b: ativosB()[0], x: agoraMin() };
-  const s = ativosS()[0], n = planoBalcao().fila.filter(f => f.barbeiroId === x.b.id).length + 1;
-  if (zapGrava() || W.real) await DB.add('fila', { data: hoje(), nome, tel: W.real?.tel || '', barbeiroId: x.b.id, servicos: [{ id: s.id, nome: s.nome, preco: +s.preco || 0, duracao: +s.duracao || 30 }], duracao: +s.duracao || 30, valor: +s.preco || 0,
+  const s = W.d?.s || null, n = planoBalcao().fila.filter(f => f.barbeiroId === x.b.id).length + 1;
+  if (zapGrava() || W.real) await DB.add('fila', { data: hoje(), nome, tel: W.real?.tel || '', barbeiroId: x.b.id, servicos: s ? [{ id: s.id, nome: s.nome, preco: +s.preco || 0, duracao: +s.duracao || 30 }] : [], duracao: s ? +s.duracao || 30 : 30, valor: s ? +s.preco || 0 : 0,
     status: 'esperando', ordem: Date.now(), chegada: hhmm(), chegadaEm: agoraISO(), por: 'assistente', origem: 'whatsapp' });
   zLog(`<b>Colocou ${esc(nome)} na fila</b> do Balcão (${n}º com ${esc(curto(x.b.nome))}, ~${toHM(x.x)}). Vai chamar no WhatsApp 15 min antes.`, 'ok');
   return { n, bid: x.b.id, t: x.x };
