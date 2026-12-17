@@ -97,6 +97,10 @@ const NOME_FORMA = { dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Cartão débito'
 
 /* ---------------- ícones ---------------- */
 const IC = {
+  comandas: '<path d="M7 3h10a1 1 0 0 1 1 1v17l-3-2-3 2-3-2-3 2V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  forno: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/><rect x="7" y="12" width="10" height="5" rx="1"/>',
+  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  promo: '<path d="M20 12 12 20 4 12V4h8z"/><circle cx="8.5" cy="8.5" r="1.5"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   vender: '<path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',
   produtos: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
@@ -278,6 +282,7 @@ function ouvirDados() {
   });
   unsubs.clientes = DB.listen('clientes', arr => { S.clientes = ativos(arr); pronto('clientes'); repinta('fiado'); });
   unsubs.encomendas = DB.listen('encomendas', arr => { S.encomendas = arr.filter(x => x.ativo !== false); repinta('encomendas'); });
+  unsubs.comandas = DB.listen('comandas', arr => { S.comandas = arr; repinta('comandas'); pintarComandaAberta(); }, { campo: 'status', eq: 'aberta' });
   unsubs.caixas = DB.listen('caixas', arr => {
     const antes = S.caixa; S.caixasAbertos = arr;
     S.caixa = arr.find(c => c.id === LS.getItem(chave('caixa'))) || null;
@@ -752,6 +757,7 @@ function pintarAvisos() {
 // ---------- Ajuda de cada tela (some no "Entendi" e volta no "?") ----------
 const AJUDA = {
   producao: { t: 'Produção: quanto fazer e quanto sobrou', l: ['Cada fornada que sai, toque em <b>Saiu fornada</b>: o estoque do pão sobe sozinho.', 'No fim do dia, lance o que sobrou ou se perdeu em <b>Sobra / perda</b> (jogou fora, doou, virou farinha de rosca).', 'A coluna <b>Fazer amanhã</b> mostra quanto vendeu em média nos últimos 7 dias: produza isso e pare de jogar pão fora.'] },
+  comandas: { t: 'Comandas: a atendente anota, o caixa recebe', l: ['Cliente vai tomar café ou pegar várias coisas? Toque em <b>Nova comanda</b> e use o número do cartão que ele levou.', 'Vá lançando o que ele pega: toque no produto ou digite o nome. A comanda fica salva em todos os aparelhos.', 'No caixa, toque em <b>Puxar comanda</b>, digite o número e receba. A comanda fecha sozinha quando a venda é feita.'] },
   encomendas: { t: 'Encomendas: bolos, salgados e pedidos pra festa', l: ['Anote o pedido do cliente com o dia de entregar e o sinal que ele pagou.', 'No dia, a encomenda aparece em <b>Hoje</b>. Quando ficar pronta, toque em <b>Pronta</b> e avise o cliente no WhatsApp.', 'Na entrega, receba o que falta e marque <b>Entregue</b>.'] },
   vender: { t: 'O caixa', curto: ['Bipe ou digite o nome', '<b>3*</b> + bipe = 3 iguais', '<b>F2</b> finaliza', '<b>F7</b> item avulso', '<b>?</b> mostra a ajuda de novo'], l: ['Bipe o código de barras do produto (ou digite o nome). Ele entra na lista e o total vai somando.', 'Vai levar vários iguais? Digite <b>3*</b> e bipe: entram 3 de uma vez.', 'Terminou? <b>Finalizar venda</b> (tecla F2), escolha como o cliente pagou e pronto. O estoque baixa sozinho.', 'Produto sem cadastro? Venda como <b>item avulso</b> (F7).'] },
   produtos: { t: 'Produtos e estoque', l: ['Todos os produtos do mercadinho, com preço e quanto tem na prateleira.', '<b>Repor estoque</b> mostra o que está acabando. <b>Vencendo</b> mostra a validade perto.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite a quantidade, <b>*</b> e bipe uma unidade.'], caixa: ['Aqui você consulta preço e estoque.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite quantas chegaram, <b>*</b> e bipe uma unidade (ex.: <b>30*</b>). Produto novo é cadastrado sozinho.'] },
@@ -785,6 +791,7 @@ const PAGINAS = [
   { id: 'produtos', nome: 'Produtos', titulo: 'Produtos e estoque' },
   { id: 'fiado', nome: 'Fiado', titulo: 'Fiado — caderneta' },
   { id: 'caixa', nome: 'Caixa', titulo: 'Abertura e fechamento de caixa' },
+  { id: 'comandas', nome: 'Comandas', titulo: 'Comandas do balcão', padaria: true },
   { id: 'encomendas', nome: 'Encomendas', titulo: 'Encomendas', padaria: true },
   { id: 'producao', nome: 'Produção', titulo: 'Produção e sobras do dia', padaria: true },
   // fora do menu: no computador do mercado fica só o do dia a dia; finanças ficam no app do dono (celular)
@@ -814,7 +821,7 @@ let usoAdm = Date.now();
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { usoAdm = Date.now(); }, true));
 setInterval(() => { if (S._montado && balcao() && !travado() && Date.now() - usoAdm > 10 * 60e3) sairAdmin(true); }, 30e3);
 // Celular: até 5 itens na barra de baixo; o resto vai para "Mais"
-const NAV_PRINCIPAL = () => ehPadaria() ? ['vender', 'encomendas', 'producao', 'produtos'] : ['vender', 'produtos', 'fiado', 'caixa'];
+const NAV_PRINCIPAL = () => ehPadaria() ? ['vender', 'comandas', 'encomendas', 'producao'] : ['vender', 'produtos', 'fiado', 'caixa'];
 const navDividida = pags => {
   if (pags.length <= 5) return { baixo: pags, mais: [] };
   const baixo = NAV_PRINCIPAL().map(id => pags.find(p => p.id === id)).filter(Boolean);
@@ -931,6 +938,7 @@ PG.vender = () => {
         <button class="atalho" data-a="reimprimir"><kbd>F9</kbd>Último cupom</button>
         <button class="atalho" data-a="cancelar"><kbd>Esc</kbd>Cancelar venda</button>
         <button class="atalho atalho-larga" data-a="chegou"><kbd>F10</kbd>Chegou mercadoria</button>
+        ${ehPadaria() ? `<button class="atalho atalho-larga cmd-puxa" data-a="comanda">${ic('comandas')}<span>Puxar comanda${cmdAbertas().length ? ` <b class="cmd-bdg">${cmdAbertas().length}</b>` : ''}</span></button>` : ''}
       </div>
       <p class="dica-mult">Dica: digite <b>3*</b> e bipe o produto para lançar 3 unidades de uma vez.</p>
     </aside></div>${pdvAtivo() ? pdvTeclasHTML() : ''}`;
@@ -978,7 +986,7 @@ function pintarRapidos() {
   const ct = contRapidos();
   const ps = S.produtos.filter(p => p.ativo !== false && !p.codigo).sort((a, b) => (ct[b.id] || 0) - (ct[a.id] || 0) || a.nome.localeCompare(b.nome)).slice(0, 12);
   el.hidden = !ps.length;
-  el.innerHTML = ps.length ? `<div class="rap-t">Sem código <small>toque para lançar${ps.some(p => p.unidade === 'kg') ? ' · pede o peso' : ''}</small></div><div class="rap-l">${ps.map(p => `<button class="rap" data-rap="${p.id}" title="${esc(p.nome)}">${mini(p.foto)}<span>${esc(p.nome)}</span><small class="num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</small></button>`).join('')}</div>` : '';
+  el.innerHTML = ps.length ? `<div class="rap-t">Sem código <small>toque para lançar${ps.some(p => p.unidade === 'kg') ? ' · pede o peso' : ''}</small></div><div class="rap-l">${ps.map(p => `<button class="rap" data-rap="${p.id}" title="${esc(p.nome)}">${mini(p.foto)}<span>${esc(p.nome)}</span><small class="num">${(promoHoje(p) ? `<i class="rap-promo">-${p.promo.pct}%</i>` : '') + brl(precoHoje(p))}${p.unidade === 'kg' ? '/kg' : ''}</small></button>`).join('')}</div>` : '';
   $$('[data-rap]', el).forEach(b => b.onclick = async () => {
     const p = S.produtos.find(x => x.id === b.dataset.rap); if (!p) return;
     let q = tirarQtd();
@@ -1057,7 +1065,7 @@ async function adicionar(p, qtd) {
   const ex = p.unidade !== 'kg' && S.carrinho.find(i => i.produto_id === p.id && !i.balanca && i.unidade !== 'dz');
   if (ex) { ex.qtd = r3(ex.qtd + qtd); ex.total = r2(ex.qtd * ex.preco); ex.em = Date.now(); S.destaque = ex.k; }
   else {
-    const it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, foto: p.foto || '', unidade: p.unidade || 'un', qtd: r3(qtd), preco: +p.preco_venda, custo: +p.preco_custo || 0, total: r2(qtd * p.preco_venda) };
+    const pr = precoHoje(p), it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, foto: p.foto || '', unidade: p.unidade || 'un', qtd: r3(qtd), preco: pr, custo: +p.preco_custo || 0, total: r2(qtd * pr), ...(pr !== +p.preco_venda ? { promo: p.promo.pct } : {}) };
     it.em = Date.now(); S.carrinho.push(it); S.destaque = it.k;
   }
   bip(true); renderCarrinho();
@@ -1271,6 +1279,7 @@ async function acaoPdv(a) {
   if (a === 'fin') return finalizar();
   if (a === 'espera') return S.carrinho.length ? porEmEspera() : retomarEspera();
   if (a === 'chegou') return entradaMercadoria();
+  if (a === 'comanda') return puxarComanda();
   if (a === 'qtd') {
     if (!S.carrinho.length) { const r = await formulario({ titulo: 'Quantidade do próximo item', ok: 'OK', campos: [{ id: 'q', label: 'Quantidade', tipo: 'decimal', auto: true, grande: true }] }); if (r && num(r.q) > 0) { S.proxQtd = num(r.q); mostrarBadge(); } return; }
     return editarItem(S.destaque || S.carrinho.at(-1).k);
@@ -1447,6 +1456,8 @@ async function finalizar() {
     try { await comFila('registrarVenda', venda); }
     catch (e) { console.error(e); toast('Erro ao salvar a venda: ' + (e.message || e), 'erro', 5000); $('#btConf', el).disabled = false; return; }
     guardarCache();
+    // a comanda só fecha quando a venda com os itens dela é feita (os itens levam o id da comanda, até na venda em espera)
+    for (const id of new Set(S.carrinho.map(i => i.comanda_id).filter(Boolean))) API.salvar('comandas', { id, status: 'paga', venda_id: venda.id, paga_em: agoraISO() }).catch(e => console.warn('comanda', e));
     S.ultimaVenda = venda; S.carrinho = []; S.destaque = null; S.correcoes = []; LS.removeItem(chave('correcoes')); renderCarrinho();
     m.fechar(); window.HREfeitos?.vitoria('Venda feita', { sub: brl(venda.total ?? 0), tempo: 1400, leve: 1 }); vendaConcluida(venda);
   }
@@ -2108,7 +2119,8 @@ PG.producao = async () => {
       <div class="kpi ${pct > 8 ? 'alerta' : ''}"><small>Sobra / perda hoje</small><b class="num ${pct > 8 ? 'verm' : ''}">${pct}%</b><span>${brl(perdaR)} de custo jogado fora</span></div>
       <div class="kpi"><small>Pra amanhã</small><b>${lin.filter(l => l.sug).length}</b><span>produtos com sugestão</span></div></div>
     <div class="barra-ferr"><span class="suave">Sugestão = média vendida nos últimos 7 dias + 5%</span><span style="flex:1"></span>
-      <button class="bt" id="prPerda">${ic('alerta')} Sobra / perda</button><button class="bt pri" id="prFornada">${ic('producao')} Saiu fornada</button></div>
+      <button class="bt" id="prPromo">${ic('promo')} Promoção do fim do dia</button><button class="bt" id="prPerda">${ic('alerta')} Sobra / perda</button><button class="bt pri" id="prFornada">${ic('producao')} Saiu fornada</button></div>
+    <div class="pd-duo">${fornoHTML()}${separarHTML(lin).html}</div>
     <div class="tabela"><div class="tl cab" style="grid-template-columns:1.6fr repeat(4,1fr)"><span>Produto</span><span class="dir">Fez hoje</span><span class="dir">Vendeu hoje</span><span class="dir">Sobra / perda</span><span class="dir">Fazer amanhã</span></div>
       ${lin.map(l => `<div class="tl" style="grid-template-columns:1.6fr repeat(4,1fr);align-items:center"><span><b>${esc(l.p.nome)}</b></span><span class="num dir">${l.fez ? fmtEst(l.fez, l.p.unidade) : '—'}</span><span class="num dir">${l.vend ? fmtEst(l.vend, l.p.unidade) : '—'}</span><span class="num dir ${l.perdeu ? 'verm' : ''}">${l.perdeu ? fmtEst(l.perdeu, l.p.unidade) : '—'}</span><span class="num dir"><b class="bom">${l.sug ? fmtEst(l.sug, l.p.unidade) : '—'}</b></span></div>`).join('') || '<div class="tl"><span class="suave">Nenhuma fornada ainda hoje. Toque em <b>Saiu fornada</b>.</span></div>'}</div>
     ${ms.length ? `<h3 class="sec-t" style="margin:22px 0 10px">Lançamentos de hoje</h3><div class="tabela">${ms.map(m => { const p = S.produtos.find(x => x.id === m.produto_id); return `<div class="tl" style="grid-template-columns:70px 1.6fr 1fr 1.4fr;align-items:center"><span class="num suave">${hora(m.criado_em)}</span><span>${esc(p?.nome || m.nome || '')}</span><span class="num ${m.tipo === 'perda' ? 'verm' : 'bom'}">${m.tipo === 'perda' ? '−' : '+'}${fmtEst(m.qtd, p?.unidade)}</span><span class="suave">${m.tipo === 'perda' ? esc((DESTINO_SOBRA.find(d => d[0] === m.destino) || [, 'Sobra'])[1]) : 'Fornada'} · ${esc(m.operador_nome || '')}</span></div>`; }).join('')}</div>` : ''}`;
@@ -2125,6 +2137,7 @@ PG.producao = async () => {
     if (tipo !== 'perda') avisarFornada(p);
   };
   $('#prFornada').onclick = () => lancar('producao'); $('#prPerda').onclick = () => lancar('perda');
+  $('#prPromo').onclick = promoSobras; $('#prRec') && ($('#prRec').onclick = editarReceita); ligarForno();
 };
 // Saiu fornada → oferece avisar os clientes no WhatsApp (status, grupo do bairro ou lista de transmissão). Pode desligar por hoje.
 function avisarFornada(p) {
@@ -2138,6 +2151,241 @@ function avisarFornada(p) {
   const fim = () => { if ($('#avNao', m.el)?.checked) LS.setItem(k, 'nao'); m.fechar(); };
   $$('[data-av]', m.el).forEach(b => b.addEventListener('click', fim));
 }
+/* =====================================================================
+   PADARIA — funções do dia a dia (Biblioteca HR: uma ação principal por tela, espera/sucesso/falha, sem duplicidade)
+   1. Comandas do balcão  2. Forno com timer  3. Receitas e o que separar pra amanhã  4. Promoção das sobras  5. Contar a gaveta
+   ===================================================================== */
+// ---------- 1. Comandas: a atendente anota no número do cartão; o caixa puxa e recebe ----------
+const totalCmd = c => r2((c?.itens || []).reduce((t, i) => t + (+i.total || 0), 0));
+const cmdAbertas = () => (S.comandas || []).filter(c => c.status === 'aberta').sort((a, b) => a.numero - b.numero);
+const minDesde = iso => Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+const qtdItens = c => (c.itens || []).reduce((t, i) => t + (i.unidade === 'kg' ? 1 : +i.qtd || 0), 0);
+PG.comandas = () => {
+  const ls = cmdAbertas(), tot = ls.reduce((t, c) => t + totalCmd(c), 0);
+  $('#main').innerHTML = `<div class="kpis">
+      <div class="kpi"><small>Comandas abertas</small><b>${ls.length}</b><span>esperando o caixa</span></div>
+      <div class="kpi"><small>Em aberto</small><b class="num">${brl(tot)}</b><span>a receber no caixa</span></div></div>
+    <div class="barra-ferr"><span class="suave">A atendente anota; no caixa é só digitar o número.</span><span style="flex:1"></span>
+      <button class="bt pri" id="cmdNova">${ic('mais')} Nova comanda</button></div>
+    ${ls.length ? `<div class="cmd-l">${ls.map(c => `<button class="cmd-c" data-cmd="${c.id}"><span class="cmd-n">${c.numero}</span>
+        <span class="cmd-t"><b>${esc(c.nome || 'Comanda ' + c.numero)}</b><small>${qtdItens(c)} ${qtdItens(c) === 1 ? 'item' : 'itens'} · há ${minDesde(c.criado_em)} min</small></span>
+        <b class="num cmd-v">${brl(totalCmd(c))}</b></button>`).join('')}</div>`
+      : `<div class="card vazio"><b>Nenhuma comanda aberta</b><span class="suave">Cliente vai tomar café ou pegar várias coisas? Toque em <b>Nova comanda</b>.</span></div>`}`;
+  $('#cmdNova').onclick = novaComanda;
+  $$('[data-cmd]').forEach(b => b.onclick = () => abrirComanda(b.dataset.cmd));
+};
+async function novaComanda() {
+  const usados = new Set(cmdAbertas().map(c => +c.numero)); let livre = 1; while (usados.has(livre)) livre++;
+  const r = await formulario({ titulo: 'Nova comanda', ok: 'Abrir comanda', campos: [
+    { id: 'n', label: 'Número do cartão da comanda', tipo: 'decimal', valor: String(livre), grande: true, auto: true },
+    { id: 'nome', label: 'Nome ou mesa (opcional)', ph: 'Ex.: Seu João, mesa 3' }],
+    validar: v => { const n = Math.round(num(v.n)); return !(n > 0) ? 'Digite o número da comanda' : usados.has(n) ? `A comanda ${n} já está aberta` : null; } });
+  if (!r) return;
+  const c = { id: uid(), numero: Math.round(num(r.n)), nome: (r.nome || '').trim(), itens: [], status: 'aberta', operador_nome: S.op?.nome || '', criado_em: agoraISO() };
+  S.comandas = [...(S.comandas || []), c];
+  try { await API.salvar('comandas', c); } catch (e) { toast('Não deu pra abrir a comanda: ' + (e.message || e), 'erro'); return; }
+  abrirComanda(c.id);
+}
+let cmdAberta = null;
+function pintarComandaAberta() { if (cmdAberta) cmdAberta.pintar(); }
+function abrirComanda(id) {
+  const pega = () => (S.comandas || []).find(c => c.id === id);
+  if (!pega()) return;
+  const ct = contRapidos();
+  const rap = S.produtos.filter(p => p.ativo !== false && !p.codigo).sort((a, b) => (ct[b.id] || 0) - (ct[a.id] || 0) || a.nome.localeCompare(b.nome)).slice(0, 16);
+  const m = abrirModal({ titulo: `Comanda ${pega().numero}${pega().nome ? ' · ' + esc(pega().nome) : ''}`, larg: true,
+    corpo: `<div class="cmd-busca"><input class="inp" id="cmdB" placeholder="Digite o nome ou bipe o código" autocomplete="off"><div id="cmdS" class="sugest" hidden></div></div>
+      <div class="rap-l cmd-rap">${rap.map(p => `<button class="rap" data-cr="${p.id}">${mini(p.foto)}<span>${esc(p.nome)}</span><small class="num">${brl(precoHoje(p))}${p.unidade === 'kg' ? '/kg' : ''}</small></button>`).join('')}</div>
+      <div id="cmdI" class="cmd-itens"></div>`,
+    rodape: `<button class="bt" id="cmdX">${ic('x')} Cancelar comanda</button><span style="flex:1"></span><b class="num cmd-tot" id="cmdT"></b><button class="bt pri" id="cmdOk">Pronto</button>`,
+    aoFechar: () => { cmdAberta = null; if (S.pagina === 'comandas') PG.comandas(); } });
+  let salvando = Promise.resolve();
+  const grava = itens => { const c = pega(); if (!c) return; c.itens = itens; pintar(); salvando = salvando.then(() => API.salvar('comandas', { id, itens })).catch(e => toast('Não salvou a comanda: ' + (e.message || e), 'erro')); };
+  const pintar = () => {
+    const c = pega(); if (!c) return m.fechar();
+    $('#cmdI', m.el).innerHTML = c.itens.length ? c.itens.map(i => `<div class="cmd-i"><span><b>${esc(i.nome)}</b><small class="num">${i.unidade === 'kg' ? fmtEst(i.qtd, 'kg') : ''} ${brl(i.preco)}${i.unidade === 'kg' ? '/kg' : ''}</small></span>
+        ${i.unidade === 'kg' ? '' : `<button class="bt-ic" data-menos="${i.k}" aria-label="Tirar um">−</button><b class="num cmd-q">${i.qtd}</b><button class="bt-ic" data-mais="${i.k}" aria-label="Mais um">+</button>`}
+        <b class="num cmd-it">${brl(i.total)}</b>${i.unidade === 'kg' ? `<button class="bt-ic" data-tira="${i.k}" aria-label="Tirar">${ic('x')}</button>` : ''}</div>`).join('')
+      : '<div class="vazio suave" style="padding:14px">Toque nos produtos ou digite o nome pra lançar.</div>';
+    $('#cmdT', m.el).textContent = brl(totalCmd(c));
+    $$('[data-mais]', m.el).forEach(b => b.onclick = () => muda(b.dataset.mais, 1));
+    $$('[data-menos]', m.el).forEach(b => b.onclick = () => muda(b.dataset.menos, -1));
+    $$('[data-tira]', m.el).forEach(b => b.onclick = () => muda(b.dataset.tira, -1e9));
+  };
+  const muda = (k, d) => { const its = pega().itens.map(i => ({ ...i })), i = its.find(x => x.k === k); if (!i) return;
+    i.qtd = r3(i.qtd + d); i.total = r2(i.qtd * i.preco); grava(its.filter(x => x.qtd > 0)); };
+  const poe = async p => {
+    let q = 1;
+    if (p.unidade === 'kg') { const r = await formulario({ titulo: esc(p.nome), ok: 'Lançar', campos: [{ id: 'peso', label: `Peso — ${brl(precoHoje(p))} o kg`, tipo: 'decimal', obrig: true, auto: true, grande: true, ph: '0,350 ou 350 (gramas)' }] }); if (!r) return; q = pesoKg(r.peso); if (!(q > 0)) return; }
+    const its = pega().itens.map(i => ({ ...i })), pr = precoHoje(p), ex = p.unidade !== 'kg' && its.find(i => i.produto_id === p.id);
+    if (ex) { ex.qtd = r3(ex.qtd + q); ex.total = r2(ex.qtd * ex.preco); }
+    else its.push({ k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: p.unidade || 'un', qtd: r3(q), preco: pr, custo: +p.preco_custo || 0, total: r2(q * pr), ...(pr !== +p.preco_venda ? { promo: p.promo.pct } : {}) });
+    grava(its); window.HREfeitos?.pula?.($('#cmdT', m.el));
+  };
+  $$('[data-cr]', m.el).forEach(b => b.onclick = () => { const p = S.produtos.find(x => x.id === b.dataset.cr); if (p) poe(p); });
+  const inp = $('#cmdB', m.el), sug = $('#cmdS', m.el); let achados = [];
+  const busca = () => { const t = semAcento(inp.value.trim().toLowerCase()); if (!t) { sug.hidden = true; achados = []; return; }
+    achados = S.produtos.filter(p => p.ativo !== false && (p.codigo === inp.value.trim() || semAcento(p.nome.toLowerCase()).includes(t))).slice(0, 8);
+    sug.hidden = !achados.length; sug.innerHTML = achados.map((p, i) => `<button data-sg="${i}"><span>${esc(p.nome)}</span><b class="num">${brl(precoHoje(p))}</b></button>`).join('');
+    $$('[data-sg]', sug).forEach(b => b.onclick = () => { poe(achados[+b.dataset.sg]); inp.value = ''; busca(); inp.focus(); }); };
+  inp.addEventListener('input', busca);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (achados[0]) { poe(achados[0]); inp.value = ''; busca(); } } });
+  $('#cmdOk', m.el).onclick = () => m.fechar();
+  $('#cmdX', m.el).onclick = async () => { const c = pega(); if (c.itens.length && !await confirmar(`Cancelar a comanda ${c.numero} com ${brl(totalCmd(c))} em itens?`, 'Cancelar comanda', true)) return;
+    await salvando; await API.salvar('comandas', { id, status: 'cancelada', cancelada_em: agoraISO(), cancelada_por: S.op?.nome || '' }); S.comandas = (S.comandas || []).filter(x => x.id !== id); m.fechar(); toast('Comanda cancelada'); };
+  cmdAberta = { pintar }; pintar(); setTimeout(() => inp.focus(), 60);
+}
+// no caixa: digita o número e os itens da comanda entram na venda (a comanda só fecha quando a venda é feita)
+async function puxarComanda() {
+  const ls = cmdAbertas(); if (!ls.length) return toast('Nenhuma comanda aberta agora', 'aviso');
+  const r = await formulario({ titulo: 'Puxar comanda', ok: 'Puxar', campos: [{ tipo: 'html', id: 'h', html: `<div class="cmd-mini">${ls.map(c => `<button type="button" class="chip" data-pn="${c.numero}"><b>${c.numero}</b> ${brl(totalCmd(c))}</button>`).join('')}</div>` },
+    { id: 'n', label: 'Número da comanda', tipo: 'decimal', grande: true, auto: true }],
+    montar: el => $$('[data-pn]', el).forEach(b => b.onclick = () => { const i = $('#f_n', el); i.value = b.dataset.pn; $('[data-ok]', el)?.click(); }),
+    validar: v => ls.some(c => c.numero === Math.round(num(v.n))) ? null : 'Essa comanda não está aberta' });
+  if (!r) return;
+  const c = ls.find(x => x.numero === Math.round(num(r.n)));
+  if (S.carrinho.some(i => i.comanda_id === c.id)) return toast(`A comanda ${c.numero} já está nesta venda`, 'aviso');
+  if (!c.itens.length) return toast(`A comanda ${c.numero} está vazia`, 'aviso');
+  // sem duplicidade: se outro caixa já puxou há pouco, confirma antes
+  if (c.no_caixa_em && Date.now() - new Date(c.no_caixa_em).getTime() < 60 * 60000 && !await confirmar(`A comanda ${c.numero} já foi puxada num caixa às ${new Date(c.no_caixa_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} e ainda não foi paga. Puxar aqui mesmo assim?`, 'Puxar mesmo assim')) return;
+  for (const i of c.itens) S.carrinho.push({ ...i, k: uid(), em: Date.now(), comanda: c.numero, comanda_id: c.id });
+  API.salvar('comandas', { id: c.id, no_caixa_em: agoraISO() }).catch(() => { });
+  S.destaque = S.carrinho.at(-1)?.k; bip(true); renderCarrinho();
+  toast(`Comanda ${c.numero} no caixa: ${brl(totalCmd(c))}`);
+}
+
+// ---------- 2. Forno com timer: põe a fornada, o sistema avisa na hora de tirar e lança a produção ----------
+const fornoLer = () => { try { return JSON.parse(LS.getItem(chave('forno')) || '[]'); } catch { return []; } };
+const fornoGrava = l => { try { LS.setItem(chave('forno'), JSON.stringify(l)); } catch { } };
+const mmss = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+function fornoHTML() {
+  const l = fornoLer(), ag = Date.now();
+  return `<div class="card forno"><div class="forno-top"><b>${ic('forno')} No forno</b><span style="flex:1"></span><button class="bt pri" id="frPor">${ic('relogio')} Pôr no forno</button></div>
+    ${l.length ? `<div class="forno-l">${l.map(f => { const falta = f.ate - ag, pronto = falta <= 0, pct = Math.min(100, Math.round((1 - falta / (f.min * 60000)) * 100));
+      return `<div class="forno-i ${pronto ? 'pronto' : ''}" data-fi="${f.id}"><span class="forno-n"><b>${esc(f.nome)}</b><small>${fmtEst(f.qtd, f.un)} · ${f.min} min</small></span>
+        <span class="forno-b"><i style="width:${pct}%"></i></span><b class="num forno-t" data-ft="${f.id}">${pronto ? 'Pronto!' : mmss(falta)}</b>
+        <button class="bt ${pronto ? 'pri' : ''}" data-tirei="${f.id}">${pronto ? 'Tirei do forno' : 'Tirar'}</button></div>`; }).join('')}</div>`
+      : '<p class="suave" style="margin:6px 0 0">Nenhuma fornada no forno. Toque em <b>Pôr no forno</b> e o sistema avisa com som na hora de tirar.</p>'}</div>`;
+}
+function ligarForno() {
+  $('#frPor') && ($('#frPor').onclick = async () => {
+    const ps = prodPadaria(); if (!ps.length) return toast('Cadastre os pães e salgados em Produtos primeiro', 'aviso');
+    const r = await formulario({ titulo: 'Pôr no forno', ok: 'Começar o tempo', campos: [
+      { id: 'pid', label: 'Produto', tipo: 'select', opcoes: ps.map(p => [p.id, p.nome]) },
+      { id: 'qtd', label: 'Quantidade (unidades, ou kg nos de quilo)', obrig: true, auto: true },
+      { id: 'min', label: 'Tempo de forno (minutos)', tipo: 'decimal', valor: String(ps[0].tempo_forno || 18) }],
+      montar: el => { const sel = $('#f_pid', el), mi = $('#f_min', el); sel.addEventListener('change', () => { const p = ps.find(x => x.id === sel.value); mi.value = String(p?.tempo_forno || 18); }); } });
+    if (!r) return;
+    const p = ps.find(x => x.id === r.pid), q = r3(num(r.qtd)), min = Math.max(1, Math.round(num(r.min)));
+    if (!(q > 0)) return toast('Quantidade inválida', 'erro');
+    if (+p.tempo_forno !== min) API.salvar('produtos', { id: p.id, tempo_forno: min }).catch(() => { }); // lembra o tempo deste produto
+    fornoGrava([...fornoLer(), { id: uid(), pid: p.id, nome: p.nome, un: p.unidade || 'un', qtd: q, min, ate: Date.now() + min * 60000 }]);
+    pedirAvisoForno(); toast(`${p.nome} no forno: aviso em ${min} min`); PG.producao();
+  });
+  $$('[data-tirei]').forEach(b => b.onclick = async () => {
+    const f = fornoLer().find(x => x.id === b.dataset.tirei); if (!f) return;
+    const p = S.produtos.find(x => x.id === f.pid);
+    const r = await formulario({ titulo: `Tirou: ${esc(f.nome)}`, ok: 'Lançar fornada', campos: [{ id: 'qtd', label: 'Quanto saiu (bom pra vender)', valor: String(f.qtd), auto: true, grande: true }] });
+    if (!r) return; const q = r3(num(r.qtd));
+    fornoGrava(fornoLer().filter(x => x.id !== f.id)); pararAlarme();
+    if (q > 0 && p) { await comFila('movProducao', { id: uid(), loja_id: S.loja.id, produto_id: p.id, nome: p.nome, qtd: q, tipo: 'producao', operador_nome: S.op.nome, criado_em: agoraISO() });
+      toast(`Fornada lançada: +${fmtEst(q, p.unidade)} de ${p.nome}`); avisarFornada(p); }
+    PG.producao();
+  });
+}
+function pedirAvisoForno() { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch { } }
+let _alarme = null;
+function tocarAlarme() {
+  if (_alarme) return;
+  const bip3 = () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .25, .5].forEach(t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 988; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + .2); o.start(a.currentTime + t); o.stop(a.currentTime + t + .22); }); } catch { } try { navigator.vibrate?.([200, 100, 200]); } catch { } };
+  bip3(); _alarme = setInterval(bip3, 4000); setTimeout(pararAlarme, 90000); // toca por até 1 min e meio
+}
+function pararAlarme() { clearInterval(_alarme); _alarme = null; }
+// confere o forno a cada segundo: atualiza o relógio na tela e avisa quando dá o tempo (em qualquer tela)
+setInterval(() => {
+  const l = fornoLer(); if (!l.length) return;
+  const ag = Date.now(); let mudou = false;
+  for (const f of l) {
+    const el = document.querySelector(`[data-ft="${f.id}"]`); if (el) el.textContent = f.ate - ag <= 0 ? 'Pronto!' : mmss(f.ate - ag);
+    if (f.ate <= ag && !f.avisou) { f.avisou = true; mudou = true; tocarAlarme(); toast(`🔔 Hora de tirar do forno: ${f.nome}`, 'aviso', 8000);
+      try { if (Notification.permission === 'granted') new Notification('Hora de tirar do forno', { body: `${f.nome} · ${fmtEst(f.qtd, f.un)}`, tag: 'forno-' + f.id, requireInteraction: true }); } catch { }
+      if (S.pagina === 'producao') PG.producao(); }
+  }
+  if (mudou) fornoGrava(l);
+}, 1000);
+
+// ---------- 3. Receitas: quanto rende e o que separar pra produção de amanhã ----------
+const UN_INS = { g: ['kg', .001], kg: ['kg', 1], ml: ['l', .001], l: ['l', 1], un: ['un', 1] };
+function lerReceita(txt) { // "Farinha de trigo 1 kg" · "Ovos 6" · "Fermento 20 g"
+  return String(txt || '').split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
+    const m = l.match(/^(.*?)[\s:–-]+([\d]+(?:[.,]\d+)?)\s*(kg|g|l|ml|un|unid|unidades?)?\.?$/i);
+    if (!m) return null; const u = (m[3] || 'un').toLowerCase().replace(/^unid.*/, 'un');
+    return { nome: m[1].trim(), qtd: num(m[2]), un: u };
+  }).filter(x => x && x.nome && x.qtd > 0);
+}
+const receitaTxt = r => (r?.itens || []).map(i => `${i.nome} ${String(i.qtd).replace('.', ',')} ${i.un}`).join('\n');
+async function editarReceita() {
+  const ps = prodPadaria(); if (!ps.length) return toast('Cadastre os pães e salgados em Produtos primeiro', 'aviso');
+  const r = await formulario({ titulo: 'Receita do produto', ok: 'Salvar receita', larg: true, campos: [
+    { id: 'pid', label: 'Produto', tipo: 'select', opcoes: ps.map(p => [p.id, p.nome + (p.receita?.itens?.length ? ' ✓' : '')]) },
+    { id: 'rende', label: 'Uma receita rende (unidades, ou kg nos de quilo)', tipo: 'decimal', valor: String(ps[0].receita?.rende || '') },
+    { id: 'ing', label: 'Ingredientes, um por linha (nome, quantidade e unidade)', tipo: 'textarea', linhas: 7, valor: receitaTxt(ps[0].receita), ph: 'Farinha de trigo 5 kg\nÁgua 3 l\nSal 100 g\nFermento 150 g' }],
+    montar: el => { const sel = $('#f_pid', el); sel.addEventListener('change', () => { const p = ps.find(x => x.id === sel.value); $('#f_rende', el).value = p?.receita?.rende || ''; $('#f_ing', el).value = receitaTxt(p?.receita); }); },
+    validar: v => !(num(v.rende) > 0) ? 'Diga quanto uma receita rende' : !lerReceita(v.ing).length ? 'Escreva pelo menos um ingrediente com a quantidade (ex.: Farinha 5 kg)' : null });
+  if (!r) return;
+  await API.salvar('produtos', { id: r.pid, receita: { rende: num(r.rende), itens: lerReceita(r.ing) } });
+  toast('Receita salva'); PG.producao();
+}
+function separarHTML(lin) {
+  const tot = {}, sem = [];
+  for (const l of lin) { if (!(l.sug > 0)) continue; const rc = l.p.receita; if (!rc?.itens?.length || !(rc.rende > 0)) { sem.push(l.p.nome); continue; }
+    const f = l.sug / rc.rende; for (const i of rc.itens) { const [u, k] = UN_INS[i.un] || ['un', 1], ch = semAcento(i.nome.toLowerCase()) + '|' + u; (tot[ch] = tot[ch] || { nome: i.nome, un: u, qtd: 0 }).qtd += i.qtd * k * f; } }
+  const itens = Object.values(tot).sort((a, b) => a.nome.localeCompare(b.nome));
+  const fmt = i => i.un === 'un' ? `${Math.ceil(i.qtd)}` : i.qtd < 1 ? `${Math.ceil(i.qtd * 1000 / 5) * 5} ${i.un === 'kg' ? 'g' : 'ml'}` : `${(Math.ceil(i.qtd * 10) / 10).toLocaleString('pt-BR')} ${i.un}`; // pouco: em gramas/ml, arredondado pra cima
+  const txt = `Separar pra produção de amanhã (${S.loja?.nome || 'padaria'}):\n` + itens.map(i => `• ${i.nome}: ${fmt(i)}`).join('\n');
+  return { txt, html: `<div class="card separar"><div class="forno-top"><b>${ic('producao')} Separar pra amanhã</b><span style="flex:1"></span><button class="bt" id="prRec">Receitas</button>${itens.length ? `<a class="bt" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">${ic('whats')} Mandar</a>` : ''}</div>
+    ${itens.length ? `<div class="sep-l">${itens.map(i => `<div class="sep-i"><span>${esc(i.nome)}</span><b class="num">${fmt(i)}</b></div>`).join('')}</div>` : '<p class="suave" style="margin:6px 0 0">Cadastre a receita dos pães (toque em <b>Receitas</b>) e o sistema calcula a farinha e o resto pra produção sugerida de amanhã.</p>'}
+    ${sem.length && itens.length ? `<p class="suave" style="margin:8px 0 0;font-size:13px">Sem receita: ${esc(sem.slice(0, 6).join(', '))}${sem.length > 6 ? '…' : ''}</p>` : ''}</div>` };
+}
+
+// ---------- 4. Promoção das sobras: no fim do dia o que sobrou sai mais barato (vende mais, joga menos fora) ----------
+const promoHoje = p => p?.promo && p.promo.dia === hojeStr() && +p.promo.pct > 0;
+const precoHoje = p => promoHoje(p) ? r2(+p.preco_venda * (1 - p.promo.pct / 100)) : +p.preco_venda;
+async function promoSobras() {
+  const ps = prodPadaria().filter(p => (+p.estoque || 0) > 0 || promoHoje(p)); if (!ps.length) return toast('Nenhum pão ou salgado com estoque agora', 'aviso');
+  const m = abrirModal({ titulo: 'Promoção do fim do dia', larg: true,
+    corpo: `<p style="margin:0 0 10px">Marque o que sobrou. O desconto vale só hoje e sai sozinho amanhã.</p>
+      <div class="seg-pct" id="pcts">${[10, 20, 30, 50].map(v => `<button type="button" class="chip ${v === 30 ? 'ativo' : ''}" data-pct="${v}">${v}%</button>`).join('')}</div>
+      <div class="promo-l">${ps.map(p => `<label class="promo-i"><input type="checkbox" class="hr-chave3d" value="${p.id}" ${promoHoje(p) ? 'checked' : ''}><span><b>${esc(p.nome)}</b><small>${fmtEst(+p.estoque || 0, p.unidade)} em estoque · ${brl(p.preco_venda)}</small></span></label>`).join('')}</div>`,
+    rodape: `${ps.some(promoHoje) ? '<button class="bt" id="prTira">Tirar promoção</button>' : ''}<span style="flex:1"></span><button class="bt pri" id="prOk">Ligar promoção</button>` });
+  let pct = 30;
+  $$('[data-pct]', m.el).forEach(b => b.onclick = () => { pct = +b.dataset.pct; $$('[data-pct]', m.el).forEach(x => x.classList.toggle('ativo', x === b)); });
+  const salva = async (ids, pc) => { $('#prOk', m.el).disabled = true;
+    try { await API.salvarVarios('produtos', ps.map(p => ({ id: p.id, promo: ids.includes(p.id) && pc ? { pct: pc, dia: hojeStr() } : null }))); }
+    catch (e) { $('#prOk', m.el).disabled = false; return toast('Não salvou a promoção: ' + (e.message || e), 'erro'); }
+    m.fechar(); PG.producao(); return true; };
+  $('#prTira', m.el) && ($('#prTira', m.el).onclick = async () => { if (await salva([], 0)) toast('Promoção desligada'); });
+  $('#prOk', m.el).onclick = async () => {
+    const ids = $$('input[type=checkbox]:checked', m.el).map(i => i.value); if (!ids.length) return toast('Marque pelo menos um produto', 'aviso');
+    if (!await salva(ids, pct)) return;
+    const nomes = ps.filter(p => ids.includes(p.id)).map(p => `• ${p.nome}: de ${brl(p.preco_venda)} por ${brl(r2(p.preco_venda * (1 - pct / 100)))}`).join('\n');
+    const msg = `Fim de tarde na ${S.loja?.nome || 'padaria'}: ${pct}% de desconto até acabar!\n${nomes}`;
+    const a = abrirModal({ titulo: 'Promoção ligada', corpo: `<p style="margin:0 0 10px">O caixa já cobra o preço novo. Quer avisar os clientes no status ou no grupo do WhatsApp?</p><div class="enc-i" style="white-space:pre-line">${esc(msg)}</div>`,
+      rodape: `<button class="bt" data-pf>Agora não</button><a class="bt pri" data-pf target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Mandar no WhatsApp</a>` });
+    $$('[data-pf]', a.el).forEach(b => b.addEventListener('click', () => a.fechar()));
+  };
+}
+
+// ---------- 5. Contar a gaveta nota por nota (fechar caixa) ----------
+const NOTAS = [200, 100, 50, 20, 10, 5, 2, 1, .5, .25, .1, .05];
+const gavetaHTML = () => `<details class="gaveta"><summary>${ic('caixa')} Contar nota por nota</summary><div class="gav-l">${NOTAS.map(v => `<label class="gav-i"><span>${v >= 2 ? 'Nota' : 'Moeda'} <b>${brl(v).replace(',00', '')}</b></span><input class="inp num" inputmode="numeric" data-nota="${v}" placeholder="0"></label>`).join('')}</div><p class="gav-tot">Total contado: <b class="num" id="gavTot">${brl(0)}</b></p></details>`;
+function ligarGaveta(el, alvo) {
+  const ins = $$('[data-nota]', el); if (!ins.length) return;
+  const soma = () => { const t = r2(ins.reduce((s, i) => s + (Math.max(0, Math.floor(num(i.value))) || 0) * +i.dataset.nota, 0)); $('#gavTot', el).textContent = brl(t);
+    alvo.value = t ? t.toFixed(2).replace('.', ',') : ''; alvo.dispatchEvent(new Event('input', { bubbles: true })); };
+  ins.forEach(i => i.addEventListener('input', soma));
+}
+
 PG.encomendas = () => {
   const hj = hojeStr(), es = (S.encomendas || []).slice();
   const ativas = es.filter(e => ['aberta', 'pronta'].includes(e.status));
@@ -2272,12 +2520,12 @@ async function fecharCaixa(c, r) {
   const f = await formulario({
     titulo: 'Fechar caixa', ok: 'Fechar caixa',
     campos: [
-      { tipo: 'html', id: 'h', html: `<p style="margin:0 0 12px">Conte o dinheiro da gaveta e digite abaixo. O sistema compara com o esperado.</p>` },
+      { tipo: 'html', id: 'h', html: `<p style="margin:0 0 12px">Conte o dinheiro da gaveta e digite abaixo. O sistema compara com o esperado.</p>${gavetaHTML()}` },
       { id: 'contado', label: 'Dinheiro contado na gaveta (R$)', tipo: 'dinheiro', grande: true, auto: true, ajuda: ' ' },
       { id: 'obs', label: 'Observação (opcional)' },
     ],
     montar: el => {
-      const i = $('#f_contado', el), aj = $('#aj_contado', el);
+      const i = $('#f_contado', el), aj = $('#aj_contado', el); ligarGaveta(el, i);
       i.addEventListener('input', () => { if (!i.value.trim()) { aj.textContent = ' '; return; } const dif = r2(num(i.value) - r.esperado); aj.innerHTML = dif === 0 ? '<b class="verde-tx">Bateu certinho!</b>' : dif > 0 ? `<b class="verde-tx">Sobrando ${brl(dif)}</b>` : `<b class="verm">Faltando ${brl(-dif)}</b>`; });
     },
     validar: v => v.contado === '' ? 'Informe o valor contado' : null,

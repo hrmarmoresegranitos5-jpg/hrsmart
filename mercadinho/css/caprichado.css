@@ -139,3 +139,55 @@ body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none
 .bt.hr-segure .hr-dica{font-size:10.5px;font-weight:600;opacity:.85;line-height:1.1}
 .bt.hr-segure>span{display:flex;flex-direction:column;align-items:center}
 .bt.perigo-pri.hr-segure::after{background:rgba(0,0,0,.28)}
+
+/* =====================================================================
+   Padaria — funções do dia a dia (comandas, forno, separar pra amanhã, promoção, contar a gaveta)
+   ===================================================================== */
+/* comandas */
+.cmd-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.cmd-c{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px;border-radius:18px;text-align:left;background:var(--vd-a);border:1px solid var(--vd-b);box-shadow:var(--vd-sombra);-webkit-backdrop-filter:var(--vd-blur);backdrop-filter:var(--vd-blur);transition:transform .18s cubic-bezier(.3,1.5,.5,1),box-shadow .2s}
+.cmd-c:hover{transform:translateY(-2px)}.cmd-c:active{transform:scale(.97)}
+.cmd-n{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:22px;font-weight:800;background:linear-gradient(180deg,color-mix(in srgb,var(--verde) 80%,#fff),var(--verde));color:var(--sobre-verde,#1d1606);box-shadow:0 4px 12px color-mix(in srgb,var(--verde) 35%,transparent)}
+.cmd-t{display:grid;min-width:0}.cmd-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmd-t small{color:var(--suave)}
+.cmd-v{font-size:17px}
+.cmd-busca{position:relative;margin-bottom:12px}.cmd-busca .sugest{top:52px}
+.cmd-rap{margin-bottom:12px}
+.cmd-itens{display:grid;gap:6px}
+.cmd-i{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:var(--sup);border:1px solid var(--linha);animation:cpItem .3s cubic-bezier(.2,.9,.3,1.2) both}
+.cmd-i span{display:grid;min-width:0}.cmd-i span b{overflow-wrap:break-word}.cmd-i small{color:var(--suave)}
+.cmd-i .bt-ic{width:40px;height:40px;border-radius:12px;background:var(--sup2);border:1px solid var(--borda);font-size:20px;font-weight:700}
+.cmd-q{min-width:26px;text-align:center}.cmd-it{min-width:78px;text-align:right}
+.cmd-tot{font-size:20px;margin-right:6px}
+.cmd-mini{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.cmd-bdg{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--verde);color:var(--sobre-verde,#1d1606);font-size:12px;margin-left:6px}
+.atalho.cmd-puxa{display:flex;align-items:center;gap:8px;justify-content:center}
+/* produção: forno e separar lado a lado */
+.pd-duo{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin:0 0 16px}
+@media (max-width:900px){.pd-duo{grid-template-columns:1fr}}
+.forno-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.forno-top>b{display:flex;align-items:center;gap:8px;font-size:16px}
+.forno-l{display:grid;gap:8px;margin-top:12px}
+.forno-i{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(60px,1fr) auto auto;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--sup);border:1px solid var(--linha)}
+.forno-n{display:grid;min-width:0}.forno-n b{overflow-wrap:break-word}.forno-n small{color:var(--suave)}
+.forno-b{height:8px;border-radius:99px;background:var(--linha);overflow:hidden}.forno-b i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--ambar),#ff8a3d);transition:width 1s linear}
+.forno-t{font-size:20px;min-width:62px;text-align:right}
+.forno-i.pronto{border-color:var(--verde);background:color-mix(in srgb,var(--verde) 14%,var(--sup));animation:fornoPulsa 1.6s ease-in-out infinite}
+.forno-i.pronto .forno-b i{background:var(--verde)}.forno-i.pronto .forno-t{color:var(--verde-tx)}
+@keyframes fornoPulsa{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--verde) 25%,transparent)}}
+@media (max-width:520px){.forno-i{grid-template-columns:minmax(0,1fr) auto;}.forno-b{grid-column:1/-1;order:3}.forno-i .bt{grid-column:1/-1;order:4}}
+.sep-l{display:grid;gap:4px;margin-top:10px}
+.sep-i{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:10px;background:var(--sup)}
+.sep-i span{min-width:0;overflow-wrap:break-word}
+/* promoção do fim do dia */
+.seg-pct{display:flex;gap:8px;margin-bottom:12px}
+.promo-l{display:grid;gap:6px;max-height:50vh;overflow:auto}
+.promo-i{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--sup);border:1px solid var(--linha);cursor:pointer}
+.promo-i span{display:grid;min-width:0}.promo-i small{color:var(--suave)}
+/* contar a gaveta */
+.gaveta{margin:0 0 12px;border:1px solid var(--borda);border-radius:14px;padding:10px 12px;background:var(--sup)}
+.gaveta summary{cursor:pointer;font-weight:600;display:flex;align-items:center;gap:8px;list-style:none}
+.gaveta summary::-webkit-details-marker{display:none}
+.gav-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.gav-i{display:grid;grid-template-columns:1fr 70px;align-items:center;gap:8px;font-size:13.5px}
+.gav-i .inp{min-height:38px;text-align:center}
+.gav-tot{margin:10px 0 0;text-align:right}.gav-tot b{font-size:18px}
+.rap-promo{font-style:normal;font-weight:800;font-size:11px;padding:1px 6px;border-radius:99px;background:var(--verm);color:#fff;margin-right:4px}

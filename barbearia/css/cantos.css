@@ -1,7 +1,7 @@
 /* Cantos estilo Apple — GERADO por ferramentas/gerar-cantos.py (não editar à mão).
    3 tamanhos iguais no sistema todo, encaixados: caixas = --canto-c · botões, campos e itens dentro de caixas = --canto-i · etiquetas = --canto-p · chips/pílulas = cápsula.
    Navegador novo (Chrome 139+): curva contínua da Apple (corner-shape: squircle). */
-:root { --canto-c: 22px; --canto-i: 14px; --canto-p: 8px; --r: var(--canto-c); --r-sm: var(--canto-i); }
+:root { --canto-c: 22px; --canto-i: 14px; --canto-p: 8px; --r: var(--canto-c); --r-sm: var(--canto-i); --raio: var(--canto-i); }
 @supports (corner-shape: squircle) { :root { --canto-c: 30px; --canto-i: 19px; --canto-p: 11px; } }
 #bv,
 #fab,

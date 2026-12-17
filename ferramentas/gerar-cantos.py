@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Gera barbearia/css/cantos.css: cantos estilo Apple iguais no sistema todo.
+"""Gera <sistema>/css/cantos.css: cantos estilo Apple iguais no sistema todo (Padrão visual HR, princípio 43).
 Lê os border-radius do app.css e do caprichado.css e põe cada um num dos 3 tamanhos (caixa, dentro, etiqueta) ou cápsula.
-Rodar de novo sempre que mudar raios no CSS:  python3 ferramentas/gerar-cantos.py"""
-import re, pathlib
-B = pathlib.Path(__file__).resolve().parent.parent / 'barbearia' / 'css'
+Rodar de novo sempre que mudar raios no CSS:  python3 ferramentas/gerar-cantos.py barbearia   (ou mercadinho)"""
+import re, pathlib, sys
+SIS = sys.argv[1] if len(sys.argv) > 1 else 'barbearia'
+B = pathlib.Path(__file__).resolve().parent.parent / SIS / 'css'
 css = (B / 'app.css').read_text() + '\n' + (B / 'caprichado.css').read_text()
 css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
 regras = re.findall(r'([^{}@]+)\{([^{}]*border-radius\s*:[^{}]*)\}', css)
-RAIO = {'var(--r)': 20, 'var(--r-sm)': 10}
+RAIO = {'var(--r)': 20, 'var(--r-sm)': 10, 'var(--raio)': 12}
 def num(v):
     v = v.strip()
     if v in RAIO: return RAIO[v]
@@ -41,7 +42,7 @@ T = {'C': 'var(--canto-c)', 'I': 'var(--canto-i)', 'P': 'var(--canto-p)', 'cap':
 out = ["/* Cantos estilo Apple — GERADO por ferramentas/gerar-cantos.py (não editar à mão).",
  "   3 tamanhos iguais no sistema todo, encaixados: caixas = --canto-c · botões, campos e itens dentro de caixas = --canto-i · etiquetas = --canto-p · chips/pílulas = cápsula.",
  "   Navegador novo (Chrome 139+): curva contínua da Apple (corner-shape: squircle). */",
- ":root { --canto-c: 22px; --canto-i: 14px; --canto-p: 8px; --r: var(--canto-c); --r-sm: var(--canto-i); }",
+ ":root { --canto-c: 22px; --canto-i: 14px; --canto-p: 8px; --r: var(--canto-c); --r-sm: var(--canto-i); --raio: var(--canto-i); }",
  "@supports (corner-shape: squircle) { :root { --canto-c: 30px; --canto-i: 19px; --canto-p: 11px; } }"]
 for k in ['C', 'I', 'P']:
     if grupos[k]: out.append(',\n'.join(sorted(grupos[k])) + ' { border-radius: ' + T[k] + ' !important; }')
