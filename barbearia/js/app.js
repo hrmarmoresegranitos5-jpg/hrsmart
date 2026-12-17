@@ -411,6 +411,7 @@ function render() {
   $('#sideNav').innerHTML = vs.map(navI).join(''); $('#bottomNav').innerHTML = vs.filter(v => !v.soLado).map(navI).join(''); if (window.HRVidro && !S.vidro) { S.vidro = 1; HRVidro.aplicar($('#bottomNav')); HRVidro.lente($('#bottomNav'), '.nav-i.on'); }
   if (!S.bar.logo && /^bittencourt/.test(DB.bid || '')) S.bar.logo = 'img/logo.png'; // logo da Bittencourtt mesmo em dados antigos
   marcaDaBarbearia();
+  aplicaFundo();
   $('#brandLogo').innerHTML = S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : esc(iniciais(S.bar.nome).slice(0, 1));
   $('#brandLogo').classList.toggle('img', !!S.bar.logo);
   $('#brandNome').textContent = S.bar.nome;
@@ -433,6 +434,24 @@ function render() {
   if (S.view === 'zapTeste') pintaZap();
   marcarPilulas();
 }
+// fundo da tela escolhido pelo dono (Mais › Aparência): couro e ouro, listras de barbearia ou logo apagada
+const FUNDOS = { couro: 'Couro e ouro', listras: 'Listras de barbearia', logo: 'Logo da barbearia', liso: 'Preto liso' };
+function aplicaFundo() {
+  const f = FUNDOS[S.bar?.fundo] ? S.bar.fundo : 'couro', b = document.documentElement;
+  Object.keys(FUNDOS).forEach(k => b.classList.toggle('fd-' + k, k === f));
+  let lg = S.bar?.logo || ''; try { if (lg) lg = new URL(lg, location.href).href; } catch {} document.documentElement.style.setProperty('--cp-logo', lg ? `url("${String(lg).replace(/"/g, '')}")` : 'none'); // endereço completo: senão o CSS procura a logo dentro de css/
+}
+// escolher o fundo: toca e já vê; vale pra todos os aparelhos da barbearia
+ACT.cfgFundo = () => {
+  const at = FUNDOS[S.bar.fundo] ? S.bar.fundo : 'couro';
+  sheet(`${sh('Fundo da tela', 'Toque pra ver. Vale no notebook e nos celulares da equipe')}<div class="fdo-l">${Object.entries(FUNDOS).map(([k, n]) => `<button class="fdo-i fd-prev-${k} ${k === at ? 'on' : ''}" data-act="fundoEscolhe" data-f="${k}" aria-pressed="${k === at}"><span class="fdo-amostra"></span><b>${n}</b></button>`).join('')}</div>`);
+};
+ACT.fundoEscolhe = async el => {
+  const f = el.dataset.f; if (!FUNDOS[f]) return;
+  $$('.fdo-i').forEach(b => { b.classList.toggle('on', b === el); b.setAttribute('aria-pressed', b === el); });
+  S.bar.fundo = f; aplicaFundo();
+  await DB.saveBar({ fundo: f }); toast(`Fundo: ${FUNDOS[f]}`, 'ok');
+};
 // pílula dourada que escorrega nos chips, segmentos e abas (kit/micro.js). Também nas janelas, que abrem fora do render.
 function marcarPilulas() {
   try {
@@ -1988,6 +2007,7 @@ function vMais() {
     <button class="set-i so-mob" data-act="ir" data-v="relatorios">${ICO.rel}<span><b>Relatórios</b><small>Faturamento, lucro, equipe a pagar, perfumes vendidos</small></span>${ICO.r}</button>
     <button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Conversas com clientes, respostas e avisos automáticos</small></span>${ICO.r}</button>
     ${it('cfgBar', ICO.store, 'Barbearia e horários', `${esc(S.bar.nome)} · intervalo de ${intervalo(S.bar)} min`)}
+    ${it('cfgFundo', ICO.store, 'Fundo da tela', FUNDOS[S.bar.fundo] || FUNDOS.couro)}
     ${it('cfgServ', ICO.scissor, 'Cortes e preços', `${ativosS().length} serviços`)}
     ${it('cfgPlano', ICO.cash, 'Pró-labore e custos fixos', `${(plano().modo || 'pct') === 'fixo' ? `Pró-labore fixo ${brl(plano().prolabore)}` : `Pró-labore ${plano().pct || PRO_PCT}% do lucro`} · ${(plano().fixos || []).length} contas fixas`)}
     ${it('cfgPag', ICO.cash, 'Equipe e pagamentos', resumoEquipe())}

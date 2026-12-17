@@ -120,3 +120,45 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])
 /* sem navegador moderno: tudo continua igual ao visual de antes */
 @supports not (color: color-mix(in srgb, red, blue)) { .card, .kpi { border-color: var(--line); } }
 @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+
+/* =====================================================================
+   Fundo da tela (escolha do dono): html.fd-couro | html.fd-listras | html.fd-logo | html.fd-liso
+   O desenho fica no <html> (o <body> é transparente), parado atrás do conteúdo: não pesa ao rolar.
+   Os cartões ficam levemente translúcidos pro fundo aparecer entre eles, sem perder a leitura.
+   ===================================================================== */
+html:is(.fd-couro, .fd-listras, .fd-logo) body::before { display: none; }
+html:is(.fd-couro, .fd-listras, .fd-logo) :is(#app, main, #view) { background: transparent !important; }
+html:is(.fd-couro, .fd-listras, .fd-logo) :is(.card, .kpi, .aj-box, .bc-row, .set-i, .lst-i) { background-color: rgba(27, 29, 33, .82) !important; }
+html:is(.fd-couro, .fd-listras, .fd-logo) .side { background: rgba(14, 12, 9, .7) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+/* A · Couro e ouro: luz dourada vindo de cima, preto aquecido e granulado de couro */
+html.fd-couro { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .8 0 0 0 0 .62 0 0 0 0 .35 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+  radial-gradient(55% 38% at 12% 0%, rgba(226, 196, 138, .34), transparent 70%),
+  radial-gradient(45% 34% at 95% 8%, rgba(201, 163, 91, .22), transparent 70%),
+  radial-gradient(70% 45% at 75% 105%, rgba(160, 100, 40, .3), transparent 70%),
+  linear-gradient(180deg, #241a0e 0%, #140f09 45%, #0b0907 100%) fixed; }
+/* B · Listras de barbearia: diagonais douradas, luz no topo e cantos escurecidos */
+html.fd-listras { background:
+  radial-gradient(130% 95% at 50% 35%, transparent 50%, rgba(0, 0, 0, .6) 100%),
+  repeating-linear-gradient(135deg, rgba(201, 163, 91, .13) 0 3px, transparent 3px 30px),
+  radial-gradient(80% 50% at 50% 0%, rgba(201, 163, 91, .3), transparent 70%),
+  linear-gradient(180deg, #1d1710, #0c0b09) fixed; }
+/* C · Logo da barbearia: a marca grande e apagada atrás de tudo, com luz dourada */
+html.fd-logo { background: radial-gradient(70% 45% at 50% 0%, rgba(201, 163, 91, .28), transparent 70%), linear-gradient(180deg, #1e1810, #0c0b09) fixed; }
+html.fd-logo body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--cp-logo) center 52% / min(92vw, 640px) no-repeat; opacity: .11; filter: grayscale(1) brightness(1.6); }
+@media (min-width: 900px) { html.fd-logo body::after { background-position: calc(50% + 120px) 50%; } }
+/* título da tela fica sobre o fundo com vidro (em vez da faixa preta) */
+html:is(.fd-couro, .fd-listras, .fd-logo) .vhead { background: linear-gradient(180deg, rgba(12, 10, 7, .78), rgba(12, 10, 7, .55)) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); box-shadow: none !important; }
+/* escolher o fundo (Ajustes › Fundo da tela) */
+.fdo-l { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.fdo-i { display: grid; gap: 8px; padding: 8px; border-radius: 16px; border: 1.5px solid var(--line2); background: var(--card); text-align: left; transition: border-color .2s, transform .15s var(--cp-mola); }
+.fdo-i b { font-size: 14px; padding: 0 4px 4px; }
+.fdo-i.on { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201, 163, 91, .2); }
+.fdo-i:active { transform: scale(.97); }
+.fdo-amostra { height: 96px; border-radius: 11px; background: #0e0f11; }
+.fd-prev-couro .fdo-amostra { background: radial-gradient(60% 50% at 15% 0%, rgba(226, 196, 138, .4), transparent 70%), radial-gradient(70% 50% at 80% 110%, rgba(160, 100, 40, .4), transparent 70%), linear-gradient(180deg, #241a0e, #0b0907); }
+.fd-prev-listras .fdo-amostra { background: repeating-linear-gradient(135deg, rgba(201, 163, 91, .2) 0 2px, transparent 2px 14px), radial-gradient(80% 60% at 50% 0%, rgba(201, 163, 91, .3), transparent 70%), linear-gradient(180deg, #1d1710, #0c0b09); }
+.fd-prev-logo .fdo-amostra { background: var(--cp-logo) center / 70% no-repeat, radial-gradient(70% 50% at 50% 0%, rgba(201, 163, 91, .3), transparent 70%), linear-gradient(180deg, #1e1810, #0c0b09); background-blend-mode: luminosity, normal, normal; opacity: .9; }
+.fd-prev-liso .fdo-amostra { background: #0e0f11; border: 1px solid var(--line); }
