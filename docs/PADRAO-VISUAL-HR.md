@@ -87,6 +87,7 @@ Mais 7 (vídeo "19 princípios de UX e animação"):
 Mais 2 (volume, 16/12/2026):
 32. **Chave com volume**: liga/desliga parece interruptor de verdade — trilho afundado com aro claro, bolinha branca com sombra, verde forte quando ligado, e a bolinha estica ao apertar e passa um tiquinho do ponto (`<input type="checkbox" class="hr-chave3d">`). Use nas configurações (pausar, esgotado, controlar estoque); nas escolhas do cliente continuam as opções em lista.
 33. **Botão com volume**: o botão principal tem uma "borda de baixo" e afunda 3 px ao apertar, como tecla (`class="hr-bt3d"`, cor em `--b3` e `--b3-borda`). Só no botão principal de cada tela (regra 13): o resto fica plano.
+34. **Vidro fosco**: barras, cartões e janelas de baixo semitransparentes, com o fundo bem desfocado atrás (`class="hr-vidro"`, blur 22 px). Precisa de um fundo colorido suave atrás (manchas de cor da marca). Janela com muito texto fica mais opaca (86%) para ler bem; sem suporte a desfoque, vira cartão normal.
 Limite: toda resposta visível em menos de 400 ms (princípios 6 e 14).
 Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado por padrão ou com botão visível para desligar.
 

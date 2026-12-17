@@ -384,6 +384,28 @@ input.hr-chave3d:disabled{opacity:.45;cursor:not-allowed}
 .btn.acc,.btn.ok,.pedir{border:0!important}
 .mais{scroll-snap-type:x mandatory}.mais>*{scroll-snap-align:start}
 .opt:has(.hr-chave3d){gap:12px;padding:8px 0}
+
+/* ===== Vidro fosco (Padrão visual HR §7, princípio 34) ===== */
+.cli-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+ radial-gradient(42vmax 42vmax at 8% 12%,#ffd54a66,transparent 60%),radial-gradient(38vmax 38vmax at 92% 30%,#ff8a3d55,transparent 60%),
+ radial-gradient(40vmax 40vmax at 30% 95%,#22c55e33,transparent 60%),radial-gradient(30vmax 30vmax at 85% 90%,#f5c51844,transparent 60%),var(--bg)}
+@media (prefers-color-scheme:dark){.cli-bg{background:radial-gradient(42vmax 42vmax at 8% 12%,#f5c51833,transparent 60%),radial-gradient(38vmax 38vmax at 92% 30%,#ff6a0033,transparent 60%),radial-gradient(40vmax 40vmax at 30% 95%,#16a34a26,transparent 60%),var(--bg)}}
+.hr-vidro,.cli .pc,.cli .mc,.cli .mbar,.cli .card,.cli .busca,#mbox,#toast,.cookie,.cli .repete{background:rgba(255,255,255,.58)!important;-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 8px 30px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.8)!important}
+@media (prefers-color-scheme:dark){.hr-vidro,.cli .pc,.cli .mc,.cli .mbar,.cli .card,.cli .busca,#mbox,#toast,.cookie,.cli .repete{background:rgba(30,31,36,.55)!important;border-color:rgba(255,255,255,.12)!important;box-shadow:0 8px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)!important}}
+#toast,.cookie{color:var(--tx)!important}.cookie a{color:var(--acc2)!important}
+#demo{background:rgba(10,10,12,.62)!important;-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border-bottom:1px solid rgba(255,255,255,.08)!important}
+.cli .chips{background:rgba(255,255,255,.35)!important;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-radius:0 0 16px 16px}
+@media (prefers-color-scheme:dark){.cli .chips{background:rgba(16,17,20,.45)!important}}
+.cartbar{background:none!important}.cartbar .btn.acc{background:linear-gradient(180deg,rgba(255,214,64,.92),rgba(245,197,24,.92))!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.fab{background:rgba(17,17,17,.72)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.15)!important}.fab.ok{background:rgba(22,163,74,.85)!important}
+#modal{background:rgba(0,0,0,.25)!important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.cli .sec{background:rgba(17,17,17,.78)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.repete{display:block;width:100%;min-height:48px;margin:0 0 12px;border-radius:14px;font:inherit;font-weight:700;color:var(--tx);cursor:pointer;text-align:left;padding:10px 14px}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.cli .pc,.cli .mc,.cli .card,#mbox{background:var(--card)!important}}
+#mbox{background:rgba(255,255,255,.86)!important;-webkit-backdrop-filter:blur(34px) saturate(180%)!important;backdrop-filter:blur(34px) saturate(180%)!important}
+@media (prefers-color-scheme:dark){#mbox{background:rgba(26,27,32,.86)!important}}
+#modal{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(0,0,0,.32)!important}
+#mbox .qtdrow{background:transparent!important;box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -905,7 +927,7 @@ function vCliente(){
     <div class="mtxt">${!lojaAberta()?`<b>Estamos fechados agora</b><span>Abrimos às ${esc(S.loja.abre)}</span>`:m.status==='paga'?`<b>Conta paga ✓</b><span>Obrigado pela preferência!</span>`:!aberta?`<b>Mesa ainda não aberta</b><span>Veja o cardápio; para pedir, chame o garçom</span>`:`<b>Mesa aberta</b><span>${ct.total>0?'Conta até agora: '+brl(ct.total):'Escolha e toque em Adicionar'}</span>`}</div>
     <div class="mbt"><button class="btn ${!aberta?'acc hr-bt3d':''}" onclick="chamar(${m.n},'garcom')">${chamando?'Garçom avisado ✓':'🙋 Chamar garçom'}</button>${aberta&&ct.total>0?`<button class="btn acc hr-bt3d" onclick="contaCliente(${m.n})">🧾 Conta</button>`:''}</div></div>`;
   const fab=aberta&&m.status!=='paga'?`<button class="fab ${chamando?'ok':''}" onclick="chamar(${m.n},'garcom')" aria-label="Chamar garçom">${chamando?'✓ Garçom avisado':'🙋 Garçom'}</button>`:'';
-  return `<div class="cli">${fab}${topoCli(nomeMesa(m),podeM,barra)}
+  return `<div class="cli-bg"></div><div class="cli">${fab}${topoCli(nomeMesa(m),podeM,barra)}
   ${peds.length?`<div class="card"><h3>Pedidos desta mesa</h3>${peds.map(pedStatusHTML).join('')}<div class="tot big"><span>Total</span><span>${brl(ct.total)}</span></div></div>`:''}
   ${avisoArmazenamento()}<div id="lista" ${window._telaNova?'data-lista-viva':''}>${listaCli(podeM)}</div>${rodapeCli()}
   ${cartBar('cli')}
@@ -1003,7 +1025,7 @@ addEventListener('scroll',()=>{if(ui.view!=='cliente'||ui.cli.q)return;cancelAni
 function vaiCat(i){const el=$('#cat'+i);if(el)scrollTo({top:el.getBoundingClientRect().top+scrollY-110,behavior:'smooth'});}
 /* ===== Fácil para todos: letra grande, ouvir, repetir pedido, desfazer, guia ===== */
 function letraGrande(on){if(on===undefined)on=LS.getItem('pc_letra')==='1';else LS.setItem('pc_letra',on?'1':'0');document.documentElement.classList.toggle('letra',on);}
-letraGrande();
+LS.removeItem('pc_letra');
 function ouvir(t){try{const s=window.speechSynthesis;if(!s)return toast('Este celular não lê em voz alta');s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=.92;s.speak(u);}catch(e){}}
 function ouvirProduto(){const p=pm.p;ouvir(`${p.nome}. ${p.desc||''}. Preço: ${brl(p.preco).replace('R$','')} reais.${faltaGrupo()>=0?' Escolha: '+p.grupos[faltaGrupo()].nome+'.':''}`);}
 let _desf=null;
@@ -1027,7 +1049,7 @@ function topoCli(sub,pode,barra=''){
   <div class="inf"><span class="pill ${ab?'ok':'bad'}">${ab?'Aberto':'Fechado'}</span><span class="hr">${S.loja.pausado?'Pausado agora':esc(S.loja.abre)+' - '+esc(S.loja.fecha)}</span>${notaMedia()?`<span class="nota">★ ${notaMedia().m}</span>`:''}${sub?`<span class="mesatag">${esc(sub)}</span>`:''}</div>
   <h1 class="lnome">${esc(S.loja.nome)}</h1>
   <p class="lsub">Peça pelo celular · vai direto para a cozinha${c?` · <b>você tem ${c.pontos} pts</b> 🎁`:''}</p>
-  ${barra}${ferramentasCli()}${pode?guiaPedir():''}
+  ${barra}${(ultimoPedido()||[]).length&&pode?`<button class="repete" onclick="repetirPedido()">🔁 Pedir de novo o mesmo da última vez</button>`:''}
   <input class="busca" placeholder="🔍 Digite para buscar um item" value="${esc(ui.cli.q||'')}" oninput="buscaCli(this.value,${pode?1:0})">
   <div class="chips">${catsList().map((k,i)=>`<button class="chip" onclick="vaiCat(${i})">${esc(k.toUpperCase())}</button>`).join('')}</div>`;
 }
@@ -1051,7 +1073,7 @@ const fotoSrc=p=>p.foto?(p.foto.startsWith('img:')?im(p.foto.slice(4)):p.foto):'
 function faltaGrupo(){const p=pm.p;for(let gi=0;gi<p.grupos.length;gi++)if(pm.sel[gi].length<p.grupos[gi].min)return gi;return -1;}
 function drawProd(foco){
   const p=pm.p,fs=fotoSrc(p),mb=$('#mbox'),st=$('#modal').classList.contains('on')?mb.scrollTop:0,fg=faltaGrupo(),nObr=p.grupos.filter(g=>g.min>0).length,feitos=p.grupos.filter((g,gi)=>g.min>0&&pm.sel[gi].length>=g.min).length;
-  modal(`${fs?`<img class="pmimg" src="${esc(fs)}" alt="${esc(p.nome)}">`:''}<div class="row sp" style="align-items:flex-start"><h3 style="flex:1">${esc(p.nome)}</h3><button class="fbtn mini" onclick="ouvirProduto()" aria-label="Ouvir">🔊 Ouvir</button></div>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}<p class="preco">${brl(p.preco)}</p>
+  modal(`${fs?`<img class="pmimg" src="${esc(fs)}" alt="${esc(p.nome)}">`:''}<h3>${esc(p.nome)}</h3>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}<p class="preco">${brl(p.preco)}</p>
   ${nObr?`<div class="prog" aria-label="Escolhas feitas"><span style="width:${feitos/nObr*100}%"></span></div><p class="small mut" style="margin:4px 0 0">${feitos===nObr?'Tudo escolhido ✓':`Falta${nObr-feitos>1?'m':''} ${nObr-feitos} ${nObr-feitos>1?'escolhas':'escolha'}`}</p>`:''}
   ${p.grupos.map((g,gi)=>{const ok=pm.sel[gi].length>=g.min&&g.min>0;return `<div class="grp" id="pg${gi}"><div class="gh"><b>${esc(g.nome)}</b><span class="tag ${ok?'tok':g.min?'tobr':''}">${ok?'✓ escolhido':g.min?'escolha '+(g.max===1?'1':'até '+g.max):(g.max>1?'opcional · até '+g.max:'opcional')}</span></div>
    <div class="opcs">${g.opcoes.map((o,oi)=>{const on=pm.sel[gi].includes(oi);return `<button class="opc ${on?'on':''}" aria-pressed="${on}" onclick="togOpt(${gi},${oi})"><span>${esc(o.nome)}</span>${o.preco?`<small>+ ${brl(o.preco)}</small>`:''}</button>`}).join('')}</div></div>`}).join('')}
@@ -1134,7 +1156,7 @@ function enviarPedido(ctx){
 function vDelivery(){
   const c=ui.cli;
   if(c.del){const p=S.pedidos.find(x=>x.id===c.del);if(p)return `<div class="cli">${hdrLoja('Acompanhe seu pedido')}${trackHTML(p)}<p class="center"><button class="btn" onclick="ui.cli.del=0;SS.removeItem('pc_del');render()">Fazer outro pedido</button></p></div>`;}
-  return `<div class="cli">${topoCli('',true)}<p class="mut small">Entrega em ${esc(S.loja.tempoDelivery)}</p>
+  return `<div class="cli-bg"></div><div class="cli">${topoCli('',true)}<p class="mut small">Entrega em ${esc(S.loja.tempoDelivery)}</p>
   ${!lojaAberta()?`<div class="aviso">Estamos fechados agora. Funcionamos das ${esc(S.loja.abre)} às ${esc(S.loja.fecha)}. Você pode montar o pedido e agendar para quando abrirmos.</div>`:''}
   ${avisoArmazenamento()}<div id="lista" ${window._telaNova?'data-lista-viva':''}>${listaCli(true)}</div>${rodapeCli()}${cartBar('cli')}</div>`;
 }
