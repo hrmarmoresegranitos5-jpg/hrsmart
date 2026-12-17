@@ -55,3 +55,4 @@
 - `horaIA` entende 17.30, 17,30, 17h30, "17 de dez às 17.30" (antes virava 17:00); `dataIA` entende "17 de dez" e "dia 20".
 - Número sozinho ("9") respondendo a uma lista de horários vira 09:00. IA falhou → `zSemIA` (entende hora/dia/serviço e "pode sim" marca via `zIA(...,forca)`), em vez do menu.
 - Opções sem números (`textoOpcoes`), "não entendi" sem menu, `semEmoji` em tudo que sai (WhatsApp, avisos automáticos, simulador); prompt da IA: não usar emojis; resumo `linhasAg` com "Serviço/Barbeiro/Data".
+- v146: textos da Bia curtos (saudação 4 linhas, resumo "X, confirma?" + 3 linhas, confirmação + "Te aviso 1 hora antes"); IA no máximo 2 frases curtas; opções só com preço/"6 livres".
