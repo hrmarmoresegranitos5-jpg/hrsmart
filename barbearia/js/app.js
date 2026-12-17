@@ -3,7 +3,7 @@ import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS, aplicaCor, COR_PADRAO,
-} from './core.js?v=161';
+} from './core.js?v=162';
 import { qrSvg } from './qr.js?v=115';
 
 // ======================================================= ÍCONES
@@ -2015,7 +2015,7 @@ function vMais() {
   const it = (act, ico, t, s) => `<button class="set-i" data-act="${act}">${ico}<span><b>${t}</b><small>${s}</small></span>${ICO.r}</button>`;
   const baixo = S.produtos.filter(p => (p.estoque ?? 0) <= (p.minimo ?? 2)).length;
   return `${topo('Ajustes')}
-  ${bannerLic()}${cardPassos()}
+  ${bannerLic()}${cardFalta()}${cardPassos()}
   ${blocoLink()}
   <div class="set">
     <button class="set-i so-mob" data-act="ir" data-v="relatorios">${ICO.rel}<span><b>Relatórios</b><small>Faturamento, lucro, equipe a pagar, perfumes vendidos</small></span>${ICO.r}</button>
@@ -3143,7 +3143,7 @@ function vBalcao() {
   const proxAg = P.ags.filter(x => !x.a.chegouEm).sort((x, y) => x.a.hora.localeCompare(y.a.hora))[0];
 
   return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `${S.produtos.some(p => catDe(p) === 'Bebidas') ? `<button class="btn" data-act="vendaBalcao" data-c="Bebidas">${ICO.cold}Freezer</button>` : ''}${S.produtos.some(p => catDe(p) === 'Perfumes') ? `<button class="btn" data-act="vendaBalcao">${ICO.box}<span class="hide-m">Vender perfume</span><span class="so-m">Perfumes</span></button>` : `<button class="btn" data-act="vendaBalcao">${ICO.box}<span class="hide-m">Vender produto</span><span class="so-m">Vender</span></button>`}<button class="btn" data-act="jaCortou">${ICO.scissor}Já cortou</button><button class="btn primary hide-m" data-act="chegou">${ICO.plus}Chegou cliente sem marcar</button>`)}
-  ${bannerLic()}${cardPassos()}
+  ${bannerLic()}${cardFalta()}${cardPassos()}
   ${convPendentes().map(c => `<button class="zap-aviso" data-act="irConv" data-id="${c.id}">${ICO.wa}<span><b>${esc(c.nome || 'Cliente')} mandou mensagem no WhatsApp</b><small>${esc((c.msgs || []).filter(m => m.de === 'cli').at(-1)?.t || '')}</small></span><i class="btn sm">Responder</i></button>`).join('')}
   <div class="bresumo">
     <div><small>Esperando sem hora marcada</small><b>${naFila}</b></div>
@@ -3916,7 +3916,7 @@ function publicaZap() {
   const chave = st + '|' + (e.numero || '');
   if (chave === ZAP.publicado || (S.bar.zap?.st === st && (S.bar.zap?.numero || '') === (e.numero || '') && ZAP.publicado)) { ZAP.publicado = chave; return; }
   ZAP.publicado = chave;
-  DB.saveBar({ zap: { st, numero: e.numero || S.bar.zap?.numero || '', em: new Date().toISOString() }, zapConectado: st === 'conectado' }).catch(() => {});
+  DB.saveBar({ zap: { st, numero: e.numero || S.bar.zap?.numero || '', em: new Date().toISOString() }, zapConectado: st === 'conectado', ...(window.desktop?.versao ? { programaVer: window.desktop.versao } : {}) }).catch(() => {});
 }
 // mesmo número com ou sem o 9 da frente (o WhatsApp manda muitos celulares do Nordeste sem o 9: 55 74 8xxx-xxxx)
 function telChave(t) { const d = telLimpo(t); return /^55\d{2}9\d{8}$/.test(d) ? d.slice(0, 4) + d.slice(5) : d; }
@@ -5505,6 +5505,37 @@ ACT.instalar = async () => {
     <div class="acoes"><button class="btn primary" data-act="fecharRecibo">Entendi</button></div>`);
 };
 window.addEventListener('appinstalled', () => { window._installEvt = null; marcaPasso('instalar'); toast('Sistema instalado neste aparelho', 'ok'); });
+
+// ======================================================= FALTA AJUSTAR (cards pequenos: cada um some sozinho quando fica pronto)
+// Coisas que a Bia e o cartão precisam pra funcionar direito. Toque no card: abre o passo a passo e o botão que leva ao lugar certo.
+const verMaior = (a, b) => { const x = String(a || '0').split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return true; };
+function listaFalta() {
+  const b = S.bar || {}, info = String(b.assistente?.info || ''), usaBalcao = !!(b.zap?.em || b.zapConectado);
+  return [
+    { k: 'pag', ico: ICO.cash, t: 'Formas de pagamento', s: 'Pra Bia responder "aceita Pix?"', ok: /pix|cart[aã]o|dinheiro|d[eé]bito|cr[eé]dito/i.test(info), act: 'iaConfig', bt: 'Escrever agora',
+      p: ['Toque em <b>Escrever agora</b>.', 'No campo <b>O que a assistente precisa saber</b>, escreva por exemplo: <i>Aceitamos Pix, dinheiro e cartão de débito e crédito.</i>', 'Se quiser, coloque outras regras da casa (preço de criança, o que não fazemos).', 'Toque em <b>Salvar</b>. Não precisa da chave da IA pra isso.'] },
+    { k: 'end', ico: ICO.store, t: 'Endereço completo', s: 'Pra Bia responder "onde fica?"', ok: !!b.endereco && /\d/.test(b.endereco), act: 'cfgBar', bt: 'Colocar endereço',
+      p: ['Toque em <b>Colocar endereço</b>.', 'No campo <b>Endereço</b>, coloque rua, número e bairro.', 'Toque em <b>Salvar</b>.'] },
+    { k: 'local', ico: ICO.gift, t: 'Localização da barbearia', s: 'Aviso do cartão quando passa na frente', ok: !!b.local, act: 'faltaLocal', bt: 'Abrir o passo 4',
+      p: ['Faça isso <b>dentro da barbearia</b>, com o celular.', 'Toque em <b>Abrir o passo 4</b>.', 'No passo 4, toque em <b>Marcar agora</b> e aceite a localização.', 'Ligue o botão do <b>Google Carteira</b> e toque em <b>Salvar</b>.'] },
+    ...(usaBalcao ? [{ k: 'prog', ico: ICO.down, t: 'Atualizar o programa', s: 'Proteção contra bloqueio do WhatsApp', ok: verMaior(b.programaVer, '1.5.0'), act: '', bt: '',
+      p: ['Vá no <b>computador do balcão</b>, onde o WhatsApp da barbearia está conectado.', 'Feche o programa da barbearia por completo (se ficar no cantinho do relógio: botão direito → <b>Sair</b>).', 'Abra de novo: ele baixa a versão nova sozinho.', 'Se pedir o QR Code, leia com o celular da barbearia.'] }] : []),
+  ];
+}
+function cardFalta() {
+  if (DB.modo === 'demo' || !dono()) return '';
+  const l = listaFalta(), falta = l.filter(x => !x.ok);
+  if (!falta.length) return '';
+  return `<section class="falta"><div class="falta-h"><b>Falta ajustar</b><small>${falta.length === 1 ? 'Falta 1' : `Faltam ${falta.length}`} · toque pra ver como fazer</small></div>
+    <div class="falta-g">${falta.map(x => `<button class="falta-c" data-act="faltaVer" data-k="${x.k}">${x.ico}<b>${x.t}</b><small>${x.s}</small></button>`).join('')}</div></section>`;
+}
+ACT.faltaVer = el => {
+  const x = listaFalta().find(y => y.k === el.dataset.k); if (!x) return;
+  sheet(`${sh(x.t, x.s)}<ol class="falta-p">${x.p.map(t => `<li>${t}</li>`).join('')}</ol>
+    <div class="sheet-foot"><button class="btn ghost" data-act="fechar">Depois</button>${x.act ? `<button class="btn primary" data-act="faltaIr" data-a="${x.act}">${ICO.r}${x.bt}</button>` : '<span></span>'}</div>`);
+};
+ACT.faltaIr = el => { const a = el.dataset.a; fecharSheet(); setTimeout(() => ACT[a]?.(el), 250); };
+ACT.faltaLocal = () => { ACT.cfgFid(); setTimeout(() => { const p = [...document.querySelectorAll('.fd-passo')][3]; if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); p.classList.add('cp-sacode'); } }, 350); };
 
 // ======================================================= PRIMEIROS PASSOS (sistema real, só o administrador)
 function listaPassos() {
