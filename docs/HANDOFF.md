@@ -56,3 +56,4 @@
 - Número sozinho ("9") respondendo a uma lista de horários vira 09:00. IA falhou → `zSemIA` (entende hora/dia/serviço e "pode sim" marca via `zIA(...,forca)`), em vez do menu.
 - Opções sem números (`textoOpcoes`), "não entendi" sem menu, `semEmoji` em tudo que sai (WhatsApp, avisos automáticos, simulador); prompt da IA: não usar emojis; resumo `linhasAg` com "Serviço/Barbeiro/Data".
 - v146: textos da Bia curtos (saudação 4 linhas, resumo "X, confirma?" + 3 linhas, confirmação + "Te aviso 1 hora antes"); IA no máximo 2 frases curtas; opções só com preço/"6 livres".
+- v147 (pedido do Hugo): site de agendamento sem botão "Avisar no WhatsApp"; marcou pelo site e já confirmado → nenhuma mensagem no WhatsApp (só o lembrete 1 h antes; `confirmaSiteZap` só avisa quando era pendente). Bia só usa a conversa das últimas 4 h (`recente` em `rodaAssistente`: histórico e rascunho antigos são ignorados); "sim" ao resumo usa o resumo, não o dia que a IA chutou (`disseSimResumo`).

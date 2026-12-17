@@ -3913,7 +3913,10 @@ const botoesZap = () => !!window.desktop?.zap?.botoes && S.bar.assistente?.botoe
 // roda a mesma assistente do teste, com o estado guardado em cada conversa; opções viram números (1, 2, 3…)
 async function rodaAssistente(c, txt, real) {
   const salvo = { etapa: W.etapa, d: W.d, msgs: W.msgs, log: W.log, fila: W.fila, real: W.real, handoff: W.handoff, ia: W.ia };
-  const b = c?.bot || {};
+  // vale só a conversa de agora: mensagens de mais de 4 h atrás (outro dia, outro horário) não entram
+  const ATUAL = 4 * 3600e3, recente = x => !x.em || Date.now() - new Date(x.em).getTime() < ATUAL;
+  const antigas = (c?.msgs || []).filter(x => x.de !== 'cli' && x.em).every(x => !recente(x));
+  const b = antigas ? {} : (c?.bot || {});
   let t = String(txt || '').trim();
   const n = t.match(/^\*?(\d{1,2})\*?\s*[.)-]?$/), nOpc = !!(n && b.opts?.[+n[1] - 1]); let nHora = false;
   if (nOpc) t = b.opts[+n[1] - 1];
@@ -3925,7 +3928,7 @@ async function rodaAssistente(c, txt, real) {
   const fila = b.fila ? { b: barb(b.fila.bid), x: b.fila.x } : null;
   Object.assign(W, { etapa: !b.etapa || b.etapa === 'humano' ? 'inicio' : b.etapa, d, msgs: (c?.msgs || []).filter(x => x.de === 'bot').map(() => ({ de: 'bot' })), log: [], fila, real, handoff: '', ia: b.ia || null });
   try {
-    const hist = (c?.msgs || []).slice(-14).map(x => ({ de: x.de === 'cli' ? 'cli' : 'bot', t: x.t }));
+    const hist = (c?.msgs || []).filter(recente).slice(-14).map(x => ({ de: x.de === 'cli' ? 'cli' : 'bot', t: x.t }));
     let r = null;
     const ha12h = Date.now() - 12 * 3600e3, primeira = !(c?.msgs || []).some(x => x.de !== 'cli' && (!x.em || new Date(x.em).getTime() > ha12h));
     const link = primeira ? await linkAgendaZap() : ''; W.jaSaudou = primeira;
@@ -3982,6 +3985,7 @@ async function confirmaSiteZap() {
     if (!a.criadoEm || new Date(a.criadoEm).getTime() < limite) continue;
     const s = { nome: (a.servicos || []).map(x => x.nome).join(' + ') || 'Atendimento', preco: +a.valor || 0 };
     const nome = prim(a.clienteNome || ''), end = S.bar.endereco || '';
+    if (a.status === 'confirmado' && !a.zapConfirmou && !a.zapRecebeu) { continue; } // o site já mostrou 'Horário confirmado' (pedido do Hugo)
     if (a.status === 'confirmado' && !a.zapConfirmou) {
       if (await zapAuto(a.clienteTel, a.clienteNome, `*Horário confirmado${nome ? ', ' + nome : ''}!*
 
@@ -4684,7 +4688,9 @@ async function zIA(txt, hist, rasc0, forca = false) {
   let j; try { j = JSON.parse(bruto); } catch { throw new Error('IA respondeu fora do formato'); }
   let resposta = String(j.resposta || '').trim();
   // guarda o que já se sabe
-  for (const k of ['servicoId', 'barbeiroId', 'data', 'hora', 'nome']) if (j[k] && !(k === 'nome' && rasc.sobrenomeOk)) {
+  // o cliente disse "sim" pro resumo que viu: vale o resumo (a IA às vezes troca o dia lendo mensagens antigas)
+  const disseSimResumo = rascOk(rasc0) && ehConfirma(txt) && !/^(nao|não)\b/.test(norm(txt).trim());
+  if (!disseSimResumo) for (const k of ['servicoId', 'barbeiroId', 'data', 'hora', 'nome']) if (j[k] && !(k === 'nome' && rasc.sobrenomeOk)) {
     let v = String(j[k]).trim();
     if (k === 'data') v = dataIA(v) || ''; else if (k === 'hora') v = horaIA(v) || ''; else if (k === 'barbeiroId') v = barbIA(v) || ''; else if (k === 'servicoId') v = svDe(v)?.id || '';
     if (v) rasc[k] = v;

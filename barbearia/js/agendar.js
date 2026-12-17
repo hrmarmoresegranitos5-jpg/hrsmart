@@ -203,7 +203,7 @@ function sucesso(ag) {
   const b = P.barbeiros.find(x => x.id === ag.barbeiroId);
   const fim = toHM(toMin(ag.hora) + ag.duracao), d = ag.data.replace(/-/g, '');
   const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(ag.servicos.map(s => s.nome).join(' + ') + ' — ' + P.bar.nome)}&dates=${d}T${ag.hora.replace(':', '')}00/${d}T${fim.replace(':', '')}00&ctz=America/Bahia&details=${encodeURIComponent('Com ' + (b?.nome || ''))}&location=${encodeURIComponent([P.bar.endereco, P.bar.cidade].filter(Boolean).join(', '))}`;
-  const msg = `Olá! Acabei de agendar pelo link:\n\n👤 ${ag.clienteNome}\n💈 ${ag.servicos.map(s => s.nome).join(' + ')}\n📅 ${dataBonita(ag.data)} às ${ag.hora}\n✂️ ${b?.nome || ''}`;
+  const msg0 = `Olá! Acabei de agendar pelo link:\n\n👤 ${ag.clienteNome}\n💈 ${ag.servicos.map(s => s.nome).join(' + ')}\n📅 ${dataBonita(ag.data)} às ${ag.hora}\n✂️ ${b?.nome || ''}`;
   $('#pg').innerHTML = `<div class="ok-pg">
     <div class="ok-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h1>${ag.status === 'confirmado' ? 'Horário confirmado!' : 'Pedido enviado!'}</h1>
@@ -214,7 +214,6 @@ function sucesso(ag) {
       <div><small>Barbeiro</small><b>${esc(b?.nome || '')}</b></div>
       <div><small>Valor</small><b>${brl(ag.valor)}</b></div>
     </div>
-    ${P.bar.whatsapp ? `<a class="btn wa" href="${waLink(P.bar.whatsapp, msg)}" target="_blank" rel="noopener">Avisar no WhatsApp</a>` : ''}
     <a class="btn" href="${gcal}" target="_blank" rel="noopener">Salvar na minha agenda</a>
     <a class="btn ghost" href="${esc(location.href)}">Agendar outro horário</a>
   </div>`;
