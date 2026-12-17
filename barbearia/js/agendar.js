@@ -1,5 +1,5 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
-import { DB } from './db.js?v=115';
+import { DB } from './db.js?v=144';
 import { durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS } from './core.js?v=115';
 
 const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
@@ -8,7 +8,7 @@ const bidDominio = () => { const m = location.hostname.match(/^([a-z0-9-]+)\.hrs
 const bid = new URLSearchParams(location.search).get('b') || bidDominio() || (DB.modo === 'demo' ? 'bittencourtt' : '');
 
 async function iniciar() {
-  try { await DB.init(); } catch (e) { return erro('Sistema em manutenção. Tente novamente mais tarde.'); }
+  try { await DB.init({publico:true}); } catch (e) { return erro('Sistema em manutenção. Tente novamente mais tarde.'); }
   if (!bid) return erro('Link incompleto. Peça o link de agendamento para a barbearia.');
   DB.bid = bid;
   if (DB.modo === 'demo' && !(await DB.getBar())) {
@@ -16,13 +16,15 @@ async function iniciar() {
     DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Bittencourtt' };
     const { seedDemo } = await import('./seed.js?v=115'); await seedDemo();
   }
-  P.bar = await DB.getBar();
+  [P.bar,P.servicos,P.barbeiros] = await Promise.all([
+    DB.getBar(), DB.query('servicos'), DB.query('barbeiros')
+  ]);
   if (P.bar && !P.bar.logo && /^bittencourt/.test(bid)) P.bar.logo = 'img/logo.png';
   if (!P.bar) return erro('Barbearia não encontrada.');
   document.title = 'Agendar · ' + P.bar.nome;
   { const mk = { nome: P.bar.nome, cidade: (P.bar.cidade || '').replace(/ - /, ' · '), logo: P.bar.logo || '' }; window.introMarca?.(mk); try { localStorage.setItem('bb_marca_' + bid, JSON.stringify(mk)); } catch {} }
   if (!P.bar.online?.ativo) return erro(`A ${esc(P.bar.nome)} não está recebendo agendamentos online agora.`, true);
-  [P.servicos, P.barbeiros] = await Promise.all([DB.query('servicos'), DB.query('barbeiros')]);
+
   P.servicos = P.servicos.filter(s => s.ativo !== false).sort((a, b) => (a.ordem || 99) - (b.ordem || 99));
   P.barbeiros = P.barbeiros.filter(b => b.ativo !== false && !b.removido).sort((a, b) => (a.ordem || 99) - (b.ordem || 99));
   if (P.barbeiros.length === 1) P.b = P.barbeiros[0].id;
@@ -67,7 +69,7 @@ function render() {
     ${b.logo ? `<img class="logo" src="${esc(b.logo)}" alt="${esc(b.nome)}">` : `<div class="mono">${esc(b.nome.trim()[0] || 'B')}</div>`}
     <h1>${esc(b.nome)}</h1>
     <p>${[b.cidade, horarioTxt].filter(Boolean).map(esc).join(' · ')}</p>
-    <div class="hero-l">${b.whatsapp ? `<a href="${waLink(b.whatsapp, 'Olá!')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${b.instagram ? `<a href="https://instagram.com/${esc(b.instagram)}" target="_blank" rel="noopener">@${esc(b.instagram)}</a>` : ''}${b.endereco ? `<a href="https://maps.google.com/?q=${encodeURIComponent(b.endereco + ' ' + (b.cidade || ''))}" target="_blank" rel="noopener">Como chegar</a>` : ''}</div>
+    <div class="hero-l">${bidDominio() === bid ? '<a href="/entrada.html#cartao">Cartão fidelidade</a>' : ''}${b.whatsapp ? `<a href="${waLink(b.whatsapp, 'Olá!')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${b.instagram ? `<a href="https://instagram.com/${esc(b.instagram)}" target="_blank" rel="noopener">@${esc(b.instagram)}</a>` : ''}${b.endereco ? `<a href="https://maps.google.com/?q=${encodeURIComponent(b.endereco + ' ' + (b.cidade || ''))}" target="_blank" rel="noopener">Como chegar</a>` : ''}</div>
     ${b.online?.recado ? `<div class="recado">${esc(b.online.recado)}</div>` : ''}
   </header>
 
@@ -219,4 +221,4 @@ function sucesso(ag) {
   scrollTo(0, 0);
 }
 
-iniciar();
+iniciar().catch(()=>erro('Não foi possível abrir a agenda. <a href="">Tentar novamente</a>'));

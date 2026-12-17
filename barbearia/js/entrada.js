@@ -5,8 +5,10 @@ const host = location.hostname;
 $('#link').append(host.split('.')[0] + '.', document.createElement('br'), host.slice(host.indexOf('.') + 1));
 $('#abrir').onclick = () => {
   $('#convite').hidden = true;
+  if (!$('#nome').textContent) $('#nome').textContent = 'Fidelidade';
   $('#loja').hidden = false;
-  $('#nome').focus();
+  if (!$('#endereco').textContent && $('#programa').hidden && !aviso.textContent) aviso.textContent = 'Carregando a barbearia…';
+  $('#nome').focus({preventScroll:true});
 };
 $('#criar').onclick = () => {
   form.hidden = false;
@@ -15,10 +17,14 @@ $('#criar').onclick = () => {
 };
 async function iniciar() {
   try {
-    const r = await fetch('/api/fidelidade');
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(),9000);
+    const r = await fetch('/api/fidelidade',{signal:controller.signal}).finally(()=>clearTimeout(timer));
     if (!r.ok) throw Error();
     const b = await r.json();
+    aviso.textContent = '';
     document.title = b.nome;
+    $('#tituloCartao').textContent = b.nome.replace(/ Barbershop$/i,'');
     $('#nome').textContent = b.nome;
     $('#endereco').textContent = b.endereco;
     if (b.logo) for (const img of document.images) {
@@ -26,6 +32,15 @@ async function iniciar() {
       img.hidden = false;
     }
     if (!b.meta) return;
+    const pontos = $('#selos');
+    pontos.style.setProperty('--col', b.meta <= 5 ? b.meta : b.meta > 15 ? 6 : 5);
+    for (let n=1;n<=b.meta;n++) {
+      const selo = document.createElement('span');
+      if (n === b.meta) selo.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8 8l12 12M8 16L20 4"/></svg>';
+      else selo.textContent = n;
+      selo.style.setProperty('--i',n);
+      pontos.append(selo);
+    }
     $('#premio').textContent = b.meta + ' selos · ' + b.premio;
     $('#programa').hidden = false;
     if (!b.liberado) {
@@ -74,4 +89,5 @@ form.onsubmit = async event => {
   btn.disabled = false;
   aviso.scrollIntoView({block:'nearest'});
 };
+if (location.hash === '#cartao') $('#abrir').click();
 iniciar();

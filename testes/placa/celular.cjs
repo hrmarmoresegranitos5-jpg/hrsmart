@@ -29,17 +29,17 @@ await p.route('**/*',r=>{
  let path='barbearia'+({'/':'/entrada.html','/agendar':'/agendar.html'}[u.pathname]||u.pathname);
  return fs.existsSync(path)?r.fulfill({path}):r.abort();
 });
-const print=async name=>{await p.waitForTimeout(1100);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:'../shared/downloads/'+name+width+'.png',fullPage:true})};
+const print=async name=>{await p.waitForTimeout(1100);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const low=await p.evaluate(fs.readFileSync('kit/contraste.js','utf8'));if(low)console.log(name,low);await p.screenshot({path:'../shared/downloads/'+name+width+'.png',fullPage:true})};
 await p.route(home+'api/fidelidade',r=>r.fulfill({json:{...bar,meta:10,premio:card.premio,liberado:false,whatsapp:'74999990000'}}),{times:1});
 await p.goto(home);await p.tap('#abrir');await p.waitForSelector('#pedir');
 assert(await p.isHidden('#criar'));await print('Balcao');
 await p.goto(home);await print('Entrada');
-await p.tap('#abrir');await print('Fidelidade');await p.tap('#criar');await p.fill('[name=nome]','Teste');await p.fill('[name=tel]','74999990001');await p.check('[name=aceito]');await p.tap('form button');await p.waitForSelector('text=peça seu cartão');
+await p.tap('#abrir');await print('Fidelidade');await p.tap('#criar');await p.fill('[name=nome]','Teste');await p.fill('[name=tel]','74999990001');await p.check('[name=aceito]');await p.tap('form button');await p.waitForSelector('[role=status]:has-text("peça seu cartão")');
 await p.fill('[name=tel]','74999990000');await p.tap('form button');await p.waitForSelector('#btCarteira');await print('Cartao');
 assert.equal(await p.locator('.selo').count(),10);assert.equal(await p.locator('.qr svg').count(),1);
 assert((await p.getAttribute('#btCarteira','href')).includes('/salvar?b=bittencourtt&k='));
 await p.tap('a.pri');await p.waitForURL(home+'agendar');await p.waitForTimeout(600);assert((await p.locator('body').innerText()).includes('Corte'));
-await p.goto(home);await p.tap('#abrir');await p.tap('#voltar');await p.waitForSelector('#cartao');assert.deepEqual(errors,[]);console.log('OK',theme,width);
+await p.tap('a[href="/entrada.html#cartao"]');await p.tap('#voltar');await p.waitForSelector('#cartao');assert.deepEqual(errors,[]);console.log('OK',theme,width);
 await p.close();
 }
 }finally{await b.close()}

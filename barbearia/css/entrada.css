@@ -22,3 +22,57 @@ input{font:inherit;background:transparent;color:inherit;border-radius:10px;paddi
 [role=status]:empty{display:none}
 @media(prefers-color-scheme:light){body{background:linear-gradient(#efe3ce,#fbf7f0);color:#241b11}section{background:white;box-shadow:0 12px 30px #48321620}a.agenda,#endereco{color:#241b11;border-color:#736756}.rotulo{color:#76511a}article{border-color:#ddd}button,a:not(.agenda){background:#241b11;color:white}}
 @media(prefers-reduced-motion:reduce){section{animation:none}}
+main:has(#loja:not([hidden])){margin:auto;padding-top:18px}
+#loja{padding:0;background:none;border:0;box-shadow:none;animation:none}
+#nome{font-size:clamp(22px,6vw,28px);margin:0 0 6px;outline:none}
+#endereco{font-size:14px}
+#programa{padding:0;border:0;margin-top:20px}
+.pass{position:relative;isolation:isolate;overflow:hidden;text-align:left;color:#f7e1b6;border-radius:22px;padding:18px 20px;background:radial-gradient(ellipse at top right,#73543966,transparent 70%),linear-gradient(130deg,#302922,#100f0f 66%,#251e18);border:1px solid #cfac72;box-shadow:0 16px 28px #0003,inset 0 0 0 4px #171512,inset 0 0 0 5px #d5ae6440}
+.pass:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(ellipse at 115% -65%,transparent 0 6px,#ffdf9920 7px,transparent 8px)}
+.linha,.rodape{display:flex;align-items:center;gap:12px}
+.linha img{width:58px;height:58px;box-shadow:0 0 0 1px #c7a361}
+.pass small{letter-spacing:.16em;font-size:10px;font-weight:700}
+.linha b{display:block;color:white;font:700 clamp(18px,5vw,23px) Georgia,serif}
+.star,.rodape small{margin-left:auto}
+.star{font-size:24px}
+#selos{display:grid;grid-template-columns:repeat(var(--col),1fr);justify-items:center;gap:9px;margin:16px 0}
+#selos span{display:grid;place-items:center;border-radius:50%;border:1px dashed #d6b77d;width:min(100%,44px);aspect-ratio:1;font:bold 15px Georgia;background:#100e0bcc}
+#selos span:last-child{background:linear-gradient(145deg,#fff0c4,#c7944c);color:#241806;font-size:22px;border:0}
+.rodape{border-top:1px solid #f5da9b55;padding-top:12px;font-size:15px}
+#balcao{font-size:15px;margin:22px 10px 0}
+@media(prefers-reduced-motion:no-preference){.pass{animation:subir .32s ease-out}#selos span{animation:surgir .2s ease-out both;animation-delay:calc(var(--i)*30ms)}}
+@keyframes surgir{from{opacity:0;transform:scale(.6)}}
+
+/* Bittencourtt · superfícies de vidro do padrão HR */
+body{--ouro:#f1ce92;--fundo:#100f10;--painel:#272422;--vidro:rgba(34,31,29,.73);--borda:#ffffff40;--tinta:#faf6ee;--sutil:#ede2d2;--linha:#ffffff2b;background:var(--fundo);color:var(--tinta);isolation:isolate}
+.luz{position:fixed;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 38% at 100% 33%,#aa713caa,transparent),radial-gradient(ellipse 65% 40% at 0 59%,#b37b3d91,transparent),radial-gradient(ellipse 50% 34% at 44% 0,#6345247a,transparent)}
+main,main:has(#loja:not([hidden])){margin:auto;padding:clamp(16px,4svh,42px) 18px max(16px,env(safe-area-inset-bottom))}
+.hr-vidro,a.agenda.hr-vidro{border:1px solid var(--borda);background:linear-gradient(135deg,#ffffff10,transparent 64%),var(--painel);box-shadow:inset 0 1px 1px #ffffff26,0 16px 36px #0002;color:var(--tinta)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.hr-vidro,a.agenda.hr-vidro{background-color:var(--vidro);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+}
+#convite{border-radius:36px;padding:34px 20px 20px}
+#marca{box-shadow:0 0 0 5px #100e0c,0 0 0 6px #cca668,0 14px 36px #0005;margin:8px 0 12px}
+#link{font-size:clamp(26px,8vw,36px);letter-spacing:-.035em}
+#nome{font-size:clamp(24px,7vw,32px);letter-spacing:-.035em;text-wrap:balance}
+#endereco,#balcao{color:var(--sutil);text-wrap:balance}
+#programa{margin-top:25px}
+.pass.hr-vidro{color:#fff3dc;--painel:#28211d;--vidro:#19140fd9;border:1px solid #e8cd997a;border-radius:26px;background-image:linear-gradient(115deg,#ffffff18,transparent 43%,#ffc27112),radial-gradient(ellipse at 100% 0,#a86e3088,transparent 63%);box-shadow:inset 0 1px 1px #fff5,0 18px 34px #150e052e}
+.pass:before{background:repeating-radial-gradient(ellipse at 114% -50%,transparent 0 6px,#ffe7ba15 7px,transparent 8px);mask-image:linear-gradient(45deg,transparent 20%,black)}
+.linha b{font-size:24px;letter-spacing:-.025em}
+.linha small,.star,.rodape small{color:#ffdc9f}
+.linha img{box-shadow:0 0 0 3px #211e1b,0 0 0 4px #cfaa707d}
+#selos span{background:linear-gradient(145deg,#ffffff16,#ffffff04);box-shadow:inset 0 2px 5px #0004;color:#ffebc8}
+#selos span:last-child{color:#241806}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button,a:not(.agenda){background:linear-gradient(110deg,#ffe9bd,#e7bb76);box-shadow:inset 0 1px 1px #fff9,0 3px 0 #9e733e,0 7px 17px #0002;color:#281c0d}
+button,a,a.agenda.hr-vidro{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:50px;font-size:16px;transition:transform .12s ease}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--ouro);outline-offset:4px}
+footer{margin-top:26px;color:var(--sutil);font:700 10px system-ui;letter-spacing:.25em}
+@media(prefers-color-scheme:light){
+body{--fundo:#faf6ef;--painel:#fffaf1;--vidro:#fffdf9b8;--borda:#fff;--tinta:#241c15;--sutil:#513922;--ouro:#7a511d}
+.luz{opacity:.65}
+button,a:not(.agenda){background:linear-gradient(125deg,#42372b,#17120f);color:white;box-shadow:inset 0 1px 1px #fff5,0 3px 0 #100c07}
+}
+@media(prefers-reduced-motion:reduce){button,a,a.agenda.hr-vidro{transition:none}}

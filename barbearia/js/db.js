@@ -25,17 +25,24 @@ export const DB = {
   bid: null,
   user: null,
 
-  async init() {
+  async init({publico=false} = {}) {
     if (this.modo !== 'firebase') return;
-    const app = (await import(FB + 'firebase-app.js')).initializeApp(cfg);
-    fa = await import(FB + 'firebase-auth.js');
-    ff = await import(FB + 'firebase-firestore.js');
-    auth = fa.getAuth(app);
-    auth.languageCode = 'pt';
+    const [sdk, firestore, login] = await Promise.all([
+      import(FB + 'firebase-app.js'), import(FB + 'firebase-firestore.js'),
+      publico ? null : import(FB + 'firebase-auth.js')
+    ]);
+    const app = sdk.initializeApp(cfg);
+    ff = firestore;
+    if (login) {
+      fa = login;
+      auth = fa.getAuth(app);
+      auth.languageCode = 'pt';
+    }
     try {
       // painel da HR Smart (window.FB_SEM_CACHE) não guarda cópia no aparelho: evita o erro "INTERNAL ASSERTION FAILED" do Firebase
       fs = ff.initializeFirestore(app, { localCache: window.FB_SEM_CACHE ? ff.memoryLocalCache() : ff.persistentLocalCache({ tabManager: ff.persistentMultipleTabManager() }) });
     } catch { fs = ff.getFirestore(app); }
+    if (publico) return;
     try { await fa.getRedirectResult(auth); } catch (e) { console.warn(e); }
   },
 

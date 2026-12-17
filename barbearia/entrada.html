@@ -5,26 +5,31 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>Fidelidade · HR Smart</title>
-<link rel="stylesheet" href="/css/entrada.css?v=143">
+<link rel="stylesheet" href="/css/entrada.css?v=144">
 </head>
 <body>
+<div class="luz" aria-hidden="true"></div>
 <main>
-  <section id="convite">
+
+  <section id="convite" class="hr-vidro">
     <img id="marca" hidden alt="">
     <p class="rotulo">Cartão fidelidade</p>
     <h1 id="link"></h1>
-    <button id="abrir">Abrir</button>
+    <button id="abrir">Abrir <span aria-hidden="true">→</span></button>
   </section>
   <section id="loja" hidden>
-    <img id="logo" alt="" hidden>
+    
     <h2 id="nome" tabindex="-1"></h2>
     <p id="endereco"></p>
     <article id="programa" hidden>
-      <p class="rotulo">Fidelidade</p>
-      <strong id="premio"></strong>
+      <div class="pass hr-vidro">
+        <div class="linha"><img id="logo" alt="" hidden><div><small>FIDELIDADE</small><b id="tituloCartao">Cartão fidelidade</b></div><span class="star">✦</span></div>
+        <div id="selos" aria-hidden="true"></div>
+        <div class="rodape"><strong id="premio"></strong><small>PRÉVIA</small></div>
+      </div>
       <a id="voltar" hidden>Ver meu cartão</a>
       <button id="criar">Criar meu cartão</button>
-      <p id="balcao" hidden>Para criar ou recuperar seu cartão, fale com a equipe pelo WhatsApp ou no balcão.</p>
+      <p id="balcao" hidden>Peça seu cartão à equipe para começar a juntar selos.</p>
       <a id="pedir" hidden rel="noreferrer">Pedir cartão pelo WhatsApp</a>
       <form hidden>
         <label>Nome<input name="nome" autocomplete="name" minlength="2" maxlength="70" required></label>
@@ -35,7 +40,8 @@
     </article>
   </section>
   <p role="status" aria-live="polite"></p>
-  <a class="agenda" href="/agendar">Agendar horário</a>
+  <a class="agenda hr-vidro" href="/agendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18M8 15l3 3 5-5"/></svg>Agendar horário</a>
+  <footer>HR SMART</footer>
 </main>
-<script type="module" src="/js/entrada.js?v=143"></script>
+<script type="module" src="/js/entrada.js?v=144"></script>
 </body></html>
