@@ -3,7 +3,7 @@ import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS, aplicaCor, COR_PADRAO,
-} from './core.js?v=162';
+} from './core.js?v=163';
 import { qrSvg } from './qr.js?v=115';
 
 // ======================================================= ÍCONES
@@ -548,6 +548,16 @@ const PASSOS_BV = () => {
   P.push({ t: 'Pronto! 🎉', x: 'Toda tela tem um botão <b>?</b> lá em cima que explica de novo. Qualquer dúvida, chame a HR Smart no WhatsApp.', fim: true });
   return P;
 };
+// Terminar o cadastro: uma bolha pra cada coisa que falta (só as que faltam), com o botão que leva ao lugar certo
+const VIEW_FALTA = { pag: 'zap', end: 'mais', local: 'clientes', prog: 'balcao' };
+const PASSOS_CAD = () => {
+  const n = esc(prim(DB.user?.nome || '')), falta = listaFalta().filter(x => !x.ok);
+  return [
+    { t: `Falta pouco${n ? ', ' + n : ''}!`, x: `${falta.length === 1 ? 'Falta <b>1 coisa</b>' : `Faltam <b>${falta.length} coisas</b>`} pra Bia e o cartão fidelidade funcionarem 100%. Eu te mostro uma por uma, leva poucos minutos.` },
+    ...falta.map(f => ({ k: f.k, v: VIEW_FALTA[f.k], ...(f.k === 'local' ? { tab: 'fid' } : {}), t: f.t, x: `<small class="bv-sub">${f.s}</small><ol class="bv-ol">${f.p.map(t => `<li>${t}</li>`).join('')}</ol>`, act: f.act, bt: f.bt })),
+    { t: 'Tudo certo!', x: 'Quando terminar, os cards de <b>Falta ajustar</b> somem sozinhos. Quer ver de novo? Toque em qualquer card que ainda estiver lá.', fim: true },
+  ];
+};
 // Novidades da versão (aparece uma vez pra cada pessoa que já conhecia o sistema)
 const PASSOS_NOV = () => {
   const n = esc(prim(DB.user?.nome || '')), fidOn = !!S.bar.fidelidade?.ativo;
@@ -574,23 +584,36 @@ const PASSOS_NOV = () => {
 const chaveNov = () => 'bb_nov_fid3_' + (DB.bid || '') + '_' + papelAjuda();
 const chaveBV = () => 'bb_bv_' + (DB.bid || '') + '_' + papelAjuda();
 function boasVindas(i = 0, modo = S.bvModo || 'bv') {
-  S.bvModo = modo; const P = modo === 'nov' ? PASSOS_NOV() : PASSOS_BV(); i = Math.max(0, Math.min(P.length - 1, i)); const p = P[i]; S.bv = i;
+  S.bvModo = modo; const P = S.bvLista && modo === 'cad' ? S.bvLista : modo === 'nov' ? PASSOS_NOV() : modo === 'cad' ? (S.bvLista = PASSOS_CAD()) : PASSOS_BV(); i = Math.max(0, Math.min(P.length - 1, i)); const p = P[i]; S.bv = i;
   if (p.tab && S.cliTab !== p.tab) { S.cliTab = p.tab; if (S.view === p.v) render(); if ($('#view')) $('#view').scrollTop = 0; }
   document.querySelectorAll('.bv-alvo').forEach(e => e.classList.remove('bv-alvo'));
   if (p.v && S.view !== p.v) { S.view = p.v; render(); if ($('#view')) $('#view').scrollTop = 0; }
   let el = $('#bv'); if (!el) { el = document.createElement('div'); el.id = 'bv'; document.body.append(el); }
-  el.innerHTML = `<div class="bv-cab"><span>${modo === 'nov' ? 'Novidades' : 'Conhecendo o sistema'} · ${i + 1}/${P.length}</span><button class="ib" data-bv="x" aria-label="Fechar">✕</button></div>
-    <div class="bv-bar"><i style="width:${((i + 1) / P.length) * 100}%"></i></div><h3>${p.t}</h3><div class="bv-x">${p.x}</div>
-    <div class="bv-bts">${i ? '<button class="btn" data-bv="ant">Voltar</button>' : '<button class="btn ghost" data-bv="x">Pular</button>'}<button class="btn primary" data-bv="prox">${p.fim ? 'Começar a usar' : 'Próximo'}</button></div>`;
+  el.innerHTML = `<div class="bv-cab"><span>${modo === 'nov' ? 'Novidades' : modo === 'cad' ? 'Terminar o cadastro' : 'Conhecendo o sistema'} · ${i + 1}/${P.length}</span><button class="ib" data-bv="x" aria-label="Fechar">✕</button></div>
+    <div class="bv-bar"><i style="width:${((i + 1) / P.length) * 100}%"></i></div><h3>${p.t}</h3><div class="bv-x">${p.x}</div>${feitoCad(p) ? '<div class="bv-ok">✓ Feito! Pode ir pro próximo.</div>' : ''}
+    <div class="bv-bts">${i ? '<button class="btn" data-bv="ant">Voltar</button>' : '<button class="btn ghost" data-bv="x">Pular</button>'}${p.act && !feitoCad(p) ? `<button class="btn primary" data-bv="faz">${esc(p.bt || 'Fazer agora')}</button><button class="btn ghost" data-bv="prox">Depois</button>` : `<button class="btn primary" data-bv="prox">${p.fim ? (modo === 'cad' ? 'Fechar' : 'Começar a usar') : 'Próximo'}</button>`}</div>`;
+  el.style.display = '';
+  el.querySelector('[data-bv=faz]')?.addEventListener('click', () => fazCad(p, i));
   el.querySelectorAll('[data-bv=x]').forEach(b => b.onclick = fimBV);
   el.querySelector('[data-bv=prox]').onclick = () => p.fim ? fimBV() : boasVindas(i + 1);
   el.querySelector('[data-bv=ant]')?.addEventListener('click', () => boasVindas(i - 1));
   setTimeout(() => { const a = p.v && [...document.querySelectorAll(`#bottomNav [data-v="${p.v}"], #sideNav [data-v="${p.v}"]`)].find(e => e.offsetParent); if (a) a.classList.add('bv-alvo'); }, 80);
 }
-function fimBV() { S.bv = null; try { LS.setItem(S.bvModo === 'nov' ? chaveNov() : chaveBV(), '1'); } catch { } S.bvModo = null; $('#bv')?.remove(); document.querySelectorAll('.bv-alvo').forEach(e => e.classList.remove('bv-alvo')); }
+function fimBV() { S.bv = null; clearInterval(S._cadT); S.bvLista = null; try { LS.setItem(S.bvModo === 'nov' ? chaveNov() : S.bvModo === 'cad' ? chaveCad() : chaveBV(), '1'); } catch { } S.bvModo = null; $('#bv')?.remove(); document.querySelectorAll('.bv-alvo').forEach(e => e.classList.remove('bv-alvo')); }
 function talvezBoasVindas() { if (S._bvChk || !S.bar || !DB.user) return; S._bvChk = 1; let visto = false; try { visto = LS.getItem(chaveBV()) === '1'; } catch { } if (!visto) setTimeout(() => boasVindas(0, 'bv'), 3800); // depois da abertura animada
-  else { let nov = false; try { nov = LS.getItem(chaveNov()) === '1'; } catch { } if (!nov) setTimeout(() => boasVindas(0, 'nov'), 3800); } }
+  else { let nov = false, cad = false; try { nov = LS.getItem(chaveNov()) === '1'; cad = LS.getItem(chaveCad()) === '1'; } catch { } if (!nov) setTimeout(() => boasVindas(0, 'nov'), 3800); else if (!cad && dono() && DB.modo !== 'demo' && listaFalta().some(x => !x.ok)) setTimeout(() => ACT.terminarCad(), 3800); } }
 ACT.boasVindas = () => boasVindas(0, 'bv');
+// "Fazer agora": a bolha sai da frente, abre o lugar certo e volta quando a janela fecha (marcando feito se já ficou pronto)
+const chaveCad = () => 'bb_cad_' + (DB.bid || '') + '_' + hoje();
+const feitoCad = p => !!p.k && !!listaFalta().find(x => x.k === p.k)?.ok;
+function fazCad(p, i) {
+  const el = $('#bv'); if (el) el.style.display = 'none';
+  document.querySelectorAll('.bv-alvo').forEach(e => e.classList.remove('bv-alvo'));
+  ACT[p.act]?.(document.createElement('button'));
+  clearInterval(S._cadT); let abriu = false;
+  S._cadT = setInterval(() => { const ab = sheetAberto(); if (ab) abriu = true; if (abriu && !ab) { clearInterval(S._cadT); setTimeout(() => boasVindas(feitoCad(p) && i + 1 < (S.bvLista?.length || 0) ? i + 1 : i, 'cad'), 400); } }, 500);
+}
+ACT.terminarCad = el => { S.bvLista = null; const P = PASSOS_CAD(); S.bvLista = P; const k = el?.dataset?.k; const i = k ? Math.max(0, P.findIndex(x => x.k === k)) : 0; boasVindas(i, 'cad'); };
 ACT.novidades = () => boasVindas(0, 'nov');
 
 // ======================================================= ANIMAÇÕES (leves: só opacidade e posição, roda liso até em celular simples)
@@ -5526,8 +5549,8 @@ function cardFalta() {
   if (DB.modo === 'demo' || !dono()) return '';
   const l = listaFalta(), falta = l.filter(x => !x.ok);
   if (!falta.length) return '';
-  return `<section class="falta"><div class="falta-h"><b>Falta ajustar</b><small>${falta.length === 1 ? 'Falta 1' : `Faltam ${falta.length}`} · toque pra ver como fazer</small></div>
-    <div class="falta-g">${falta.map(x => `<button class="falta-c" data-act="faltaVer" data-k="${x.k}">${x.ico}<b>${x.t}</b><small>${x.s}</small></button>`).join('')}</div></section>`;
+  return `<section class="falta"><div class="falta-h"><b>Falta ajustar</b><button class="btn sm primary" data-act="terminarCad">Me ensina</button></div>
+    <div class="falta-g">${falta.map(x => `<button class="falta-c" data-act="terminarCad" data-k="${x.k}">${x.ico}<b>${x.t}</b><small>${x.s}</small></button>`).join('')}</div></section>`;
 }
 ACT.faltaVer = el => {
   const x = listaFalta().find(y => y.k === el.dataset.k); if (!x) return;

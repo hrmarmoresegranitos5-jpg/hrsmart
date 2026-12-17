@@ -1,5 +1,5 @@
 // Camada de dados: Firebase (login Google + Firestore) ou modo demonstração (localStorage)
-import { novoId, LS } from './core.js?v=162';
+import { novoId, LS } from './core.js?v=163';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 // Se o cache do Firebase no aparelho corromper ("INTERNAL ASSERTION FAILED"), apaga esse cache e recarrega (1x a cada 5 min)

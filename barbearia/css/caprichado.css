@@ -221,3 +221,11 @@ html.fd-couro { background:
 .falta-c small { font-size: 11.5px; color: var(--tx2); line-height: 1.3; overflow-wrap: break-word; max-width: 100%; }
 .falta-p { margin: 4px 0 16px; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; line-height: 1.5; }
 .falta-p li::marker { color: var(--gold); font-weight: 700; }
+
+/* bolhas "Terminar o cadastro" */
+#bv .bv-sub { display: block; color: var(--tx3); font-size: 13px; margin: -2px 0 8px; }
+#bv .bv-ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; font-size: 14.5px; }
+#bv .bv-ol li::marker { color: var(--gold); font-weight: 700; }
+#bv .bv-ok { margin-top: 10px; padding: 8px 12px; border-radius: var(--canto-p, 8px); background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); font-weight: 700; font-size: 14px; }
+#bv .bv-bts .btn[data-bv=faz] { flex: 1; }
+.falta-h .btn { flex: none; }
