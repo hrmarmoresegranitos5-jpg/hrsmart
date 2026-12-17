@@ -2552,7 +2552,8 @@ function pintaFid() {
       <p class="dica" style="margin:6px 0">✅ O cartão se preenche sozinho assim que o corte é pago. A Bia <b>não</b> manda mensagem logo depois do corte: só chama quem cortou há pelo menos ${RECADO_MIN_DIAS} dias, não está no salão, não tem horário marcado e não conversou nos últimos 2 dias.</p>
       <label class="sw"><input type="checkbox" data-in="fdRecado" ${f.recado ? 'checked' : ''}><i></i>Quem está sumindo: chama de volta sozinho (no ritmo de cada cliente, até ${RECADO_DIA} por dia)</label>
     </div></div>
-    <div class="fd-passo"><span class="fd-n">4</span><div><b>Aviso quando o cliente passar na frente</b><small>O cliente salva o cartão no Google Carteira (Android). Quando ele passa perto da barbearia, o próprio celular mostra o cartão na tela de bloqueio. Quem decide o momento é o Google.</small>
+    <div class="fd-passo"><span class="fd-n">4</span><div><b>Aviso quando o cliente passar na frente</b><small>O cliente salva o cartão no Google Carteira (Android). Quando ele passa perto da barbearia, o celular mostra o cartão na tela de bloqueio, <b>só pra quem já está há alguns dias sem cortar</b> (perto do dia em que costuma voltar). Quem cortou há pouco não recebe. Quem decide a distância é o Google.</small>
+      <div class="fd-loc"><span>Agora recebem o aviso: <b>${S.clientes.filter(chamarPerto).length}</b> de ${S.clientes.filter(c => c.cartao).length} clientes com cartão</span></div>
       <label class="sw"><input type="checkbox" data-in="fdCarteira" ${(S.bar.carteira ?? (DB.bid === 'bittencourtt')) ? 'checked' : ''}><i></i>Mostrar "Salvar no Google Carteira" no cartão do cliente</label>
       <div class="fd-loc"><span>${S.bar.local ? `📍 Localização marcada (${(+S.bar.local.lat).toFixed(5)}, ${(+S.bar.local.lng).toFixed(5)})` : '📍 Localização da barbearia ainda não marcada'}</span>
         <button class="btn ghost sm" data-act="fdLocal">${S.bar.local ? 'Marcar de novo' : 'Marcar agora'}</button></div>
@@ -2611,10 +2612,26 @@ function linkCartao(c) {
   const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/[^/]*$/, '') : 'https://hrsmart.app.br/barbearia/';
   return `${base}cartao.html?b=${encodeURIComponent(DB.bid)}&k=${c.cartao}${DB.modo === 'demo' ? '&demo' : ''}`;
 }
+// Google Carteira avisa "passou perto da barbearia" só pra quem já está há dias sem cortar (perto do dia em que costuma voltar).
+// Quem cortou há pouco, tem horário marcado ou pediu "parar" não recebe.
+function chamarPerto(c) {
+  const d = diasSem(c);
+  return !!(S.bar.fidelidade?.perto !== false && c?.cartao && !c.semRecado && d != null && d >= Math.max(RECADO_MIN_DIAS, ritmo(c) - 3) && d <= 180 && !temAgendaFutura(c));
+}
+// confere 1 vez por hora quem entrou ou saiu da lista do aviso e atualiza o cartão dele (e a Carteira)
+let pertoEm = 0;
+async function cartoesPerto() {
+  if (!S.bar.fidelidade?.ativo || Date.now() - pertoEm < 3600e3) return; pertoEm = Date.now();
+  for (const c of S.clientes) {
+    if (!c.cartao) continue; const p = chamarPerto(c);
+    if (!!c.cartaoPerto === p) continue;
+    await DB.set('clientes', c.id, { cartaoPerto: p }); await publicaCartao(c);
+  }
+}
 async function publicaCartao(c, novoSelo = false) {
   if (!c?.cartao || !S.bar.fidelidade?.ativo) return;
   const f = cfgFid();
-  await DB.set('cartoes', c.cartao, { nome: prim(c.nome) || 'Cliente', selos: Math.max(0, Math.min(+c.selos || 0, f.meta * 5)), meta: f.meta, premio: premioNome(), novoSelo: !!novoSelo, atualizadoEm: new Date().toISOString() }, false);
+  await DB.set('cartoes', c.cartao, { perto: chamarPerto(c), nome: prim(c.nome) || 'Cliente', selos: Math.max(0, Math.min(+c.selos || 0, f.meta * 5)), meta: f.meta, premio: premioNome(), novoSelo: !!novoSelo, atualizadoEm: new Date().toISOString() }, false);
   // quem salvou no Google Carteira vê os selos novos lá também
   if ((S.bar.carteira ?? (DB.bid === 'bittencourtt')) && DB.modo !== 'demo') fetch(CARTEIRA + '/atualizar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ b: DB.bid, k: c.cartao }) }).catch(() => {});
 }
@@ -2640,7 +2657,7 @@ function fidNaVisita(c, data) {
 }
 async function fidDepoisDaVisita({ c, selos, visitas, ganhou }) {
   if (!S.bar.fidelidade?.ativo) return;
-  const c2 = { ...c, selos, visitas }, f = cfgFid();
+  const c2 = { ...c, selos, visitas, ultimaVisita: hoje() }, f = cfgFid();
   // cortou e pagou: o cartão já fica preenchido na hora. Nada de mensagem agora (o cliente acabou de sair da cadeira).
   if (c2.cartao || c2.tel) { await garantirCartao(c2); await publicaCartao(c2, ganhou); }
   // primeira vez com cartão: mostra o QR no balcão pro cliente pegar o cartão ali mesmo (sem mandar mensagem)
@@ -3970,6 +3987,7 @@ async function avisosZap() {
   if (!ZAP.on || ZAP.st.st !== 'conectado') return;
   await confirmaSiteZap(); // confirmação de quem marcou pelo link sai mesmo com a atendente desligada
   await recadosFidelidade().catch(e => console.warn('recados fidelidade', e)); // cartão, quem sumiu, cadeira livre
+  await cartoesPerto().catch(e => console.warn('cartões perto', e)); // aviso de 'passou perto' na Google Carteira só pra quem sumiu
   if (!assistenteLigada()) return;
   const agora = agoraMin(), H = hoje();
   for (const a of S.ags) {

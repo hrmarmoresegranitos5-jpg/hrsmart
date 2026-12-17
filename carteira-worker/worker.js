@@ -2,8 +2,9 @@
 // GET  /salvar?b=<barbearia>&k=<token>  → leva o cliente para "Salvar no Google Carteira" (cartão com os selos)
 // POST /atualizar  {b, k}                → atualiza os selos do cartão que já está na Carteira
 // GET  /status                           → diz se a Carteira está configurada
-// O cartão tem a localização da barbearia (merchantLocations): quando o cliente passa perto, o próprio
-// celular mostra o cartão na tela de bloqueio (quem decide o momento é o Google).
+// Aviso de "passou perto": a localização da barbearia (merchantLocations) vai só no cartão de quem está
+// há dias sem cortar (campo `perto` do cartão, que o sistema da barbearia liga e desliga sozinho).
+// Quem cortou há pouco não recebe nada. Quem decide a distância e o texto do aviso é o Google.
 // Segredos (Cloudflare → Workers → hrsmart-carteira → Configurações → Variáveis e segredos):
 //   GW_ISSUER_ID = número do emissor no Google Pay & Wallet Console
 //   GW_CONTA     = JSON inteiro da chave da conta de serviço do Google Cloud
@@ -48,8 +49,9 @@ function valor(v) {
 const linkCartao = (b, k) => `${SITE}cartao.html?b=${b}&k=${k}`;
 const linkAgendar = b => `https://${b}.hrsmart.app.br/agendar`;
 function img(u, desc) { if (!u || !/^https:\/\//.test(u)) u = SITE + 'icons/hr-512.png'; return { sourceUri: { uri: u }, contentDescription: { defaultValue: { language: 'pt-BR', value: desc } } }; }
+const locDe = bar => bar?.local && isFinite(bar.local.lat) && isFinite(bar.local.lng) ? [{ latitude: +bar.local.lat, longitude: +bar.local.lng }] : [];
 function classe(env, b, bar) {
-  const loc = bar.local && isFinite(bar.local.lat) && isFinite(bar.local.lng) ? [{ latitude: +bar.local.lat, longitude: +bar.local.lng }] : [];
+  const loc = []; // nunca na classe (valeria pra todos): só no cartão de quem está sumido
   const logo = bar.logo && /^https:/.test(bar.logo) ? bar.logo : /^bittencourt/.test(b) ? SITE + 'img/logo.png' : '';
   return {
     id: `${env.GW_ISSUER_ID}.bb_${b}`, issuerName: (bar.nome || 'Barbearia').slice(0, 40), programName: 'Cartão fidelidade',
@@ -58,7 +60,7 @@ function classe(env, b, bar) {
     linksModuleData: { uris: [{ uri: linkAgendar(b), description: 'Agendar horário', id: 'agendar' }] },
   };
 }
-function objeto(env, b, k, c) {
+function objeto(env, b, k, c, bar) {
   const meta = Math.max(2, Math.min(30, +c.meta || 10)), s = Math.max(0, +c.selos || 0), disp = Math.floor(s / meta), resto = s - disp * meta;
   const falta = meta - resto;
   return {
@@ -69,6 +71,7 @@ function objeto(env, b, k, c) {
     barcode: { type: 'QR_CODE', value: linkCartao(b, k), alternateText: 'Mostre na barbearia' },
     textModulesData: [{ id: 'premio', header: 'Recompensa', body: disp ? `🎁 ${c.premio || 'Prêmio'} liberado! É só avisar na próxima visita.` : `Faltam ${falta} ${falta === 1 ? 'selo' : 'selos'} pro seu ${c.premio || 'prêmio'}.` }],
     linksModuleData: { uris: [{ uri: linkCartao(b, k), description: 'Ver meu cartão', id: 'cartao' }] },
+    merchantLocations: c.perto ? locDe(bar) : [],
   };
 }
 
@@ -81,7 +84,7 @@ async function salvar(env, b, k) {
   const g = await fetch(`${API}/loyaltyClass/${cl.id}`, { headers: { Authorization: 'Bearer ' + tk } });
   if (g.status === 404) { const r = await fetch(`${API}/loyaltyClass`, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'content-type': 'application/json' }, body: JSON.stringify(cl) }); if (!r.ok) throw new Error('classe ' + r.status + ' ' + await r.text()); }
   else if (g.ok) { const { reviewStatus, ...resto } = cl; await fetch(`${API}/loyaltyClass/${cl.id}`, { method: 'PATCH', headers: { Authorization: 'Bearer ' + tk, 'content-type': 'application/json' }, body: JSON.stringify(resto) }); }
-  const ob = objeto(env, b, k, c);
+  const ob = objeto(env, b, k, c, bar);
   const ex = await fetch(`${API}/loyaltyObject/${ob.id}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + tk, 'content-type': 'application/json' }, body: JSON.stringify(ob) });
   if (ex.status === 404) { const r = await fetch(`${API}/loyaltyObject`, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'content-type': 'application/json' }, body: JSON.stringify(ob) }); if (!r.ok) throw new Error('objeto ' + r.status + ' ' + await r.text()); }
   // link "Salvar no Google Carteira": JWT só com o id do objeto (já criado acima)
@@ -92,9 +95,9 @@ async function salvar(env, b, k) {
 
 async function atualizar(env, b, k) {
   if (!b || !k) return { ok: false };
-  const c = await doc(`barbearias/${b}/cartoes/${k}`); if (!c) return { ok: false, motivo: 'sem cartão' };
-  const tk = await token(env), ob = objeto(env, b, k, c);
-  const r = await fetch(`${API}/loyaltyObject/${ob.id}`, { method: 'PATCH', headers: { Authorization: 'Bearer ' + tk, 'content-type': 'application/json' }, body: JSON.stringify({ loyaltyPoints: ob.loyaltyPoints, secondaryLoyaltyPoints: ob.secondaryLoyaltyPoints, textModulesData: ob.textModulesData, accountName: ob.accountName }) });
+  const [c, bar] = await Promise.all([doc(`barbearias/${b}/cartoes/${k}`), doc(`barbearias/${b}`)]); if (!c) return { ok: false, motivo: 'sem cartão' };
+  const tk = await token(env), ob = objeto(env, b, k, c, bar);
+  const r = await fetch(`${API}/loyaltyObject/${ob.id}`, { method: 'PATCH', headers: { Authorization: 'Bearer ' + tk, 'content-type': 'application/json' }, body: JSON.stringify({ loyaltyPoints: ob.loyaltyPoints, secondaryLoyaltyPoints: ob.secondaryLoyaltyPoints, textModulesData: ob.textModulesData, accountName: ob.accountName, merchantLocations: ob.merchantLocations }) });
   // selo novo de agora há pouco: notificação no celular "Parabéns… só faltam X" (o Google limita a 3 por dia por cartão)
   let avisou = false;
   if (r.ok && c.novoSelo && Date.now() - Date.parse(c.atualizadoEm || 0) < 15 * 60e3) {
@@ -106,7 +109,7 @@ async function atualizar(env, b, k) {
     const m = await fetch(`${API}/loyaltyObject/${ob.id}/addMessage`, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'content-type': 'application/json' }, body: JSON.stringify({ message: msg }) });
     avisou = m.ok;
   }
-  return { ok: r.ok, naCarteira: r.status !== 404, avisou };
+  return { ok: r.ok, naCarteira: r.status !== 404, avisou, perto: !!ob.merchantLocations.length };
 }
 
 // ---------- Google: token de acesso e assinatura (RS256) ----------
