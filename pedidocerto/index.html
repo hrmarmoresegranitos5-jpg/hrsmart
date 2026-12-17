@@ -349,6 +349,7 @@ body.qr #demo{display:none}
 .dprev{margin:8px 0;padding:10px 12px;border-radius:12px;background:rgba(34,197,94,.12);color:var(--tx);font-size:14.5px}.dprev span{display:block;font-size:12px;color:var(--mut)}.dprev:empty{display:none}
 .klim{margin:4px 0 2px;font-weight:700;font-size:13px;color:#166534;background:#dcfce7;border-radius:8px;padding:3px 8px;display:inline-block}
 .klim.quase{background:#fef3c7;color:#92400e}.klim.atr{background:#fee2e2;color:#b91c1c;animation:gpul 1.2s infinite}
+.aviso.estq a{font-weight:700;margin-left:6px}
 </style>
 <style>/* ===== cópia de kit/efeitos.css (Padrão visual HR) — atualizar junto com o kit ===== */
 :root{--hre-cor:#f5c518}
@@ -831,6 +832,7 @@ const ui={
   coz:{setor:'todos'},
   ent:{nome:SS.getItem('pc_ent')||''},
   cx:{sel:null,div:1},
+  atd:{on:false,cart:[],cat:''},
   pn:{tab:'resumo'}
 };
 function route(){
@@ -1228,7 +1230,7 @@ function verCart(ctx){
   ${sug.length?`<div class="grp"><b>Peça também</b><div class="sugs">${sug.map(p=>`<button class="sug" onclick="sugAdd('${ctx}','${p.id}')"><span>${esc(p.nome)}</span><b>+ ${brl(p.preco)}</b></button>`).join('')}</div></div>`:''}
   ${(()=>{if(!c.length)return '';const pv=previsao(null,c,'mesa');return pv&&!(ctx==='cli'&&ui.cli.mesa==='delivery')?`<div class="dprev">⏱ <b>Fica pronto em ${pv.lo} a ${pv.hi} min</b><span>cozinha agora: ${filaAntes(now()+1).length?plural(filaAntes(now()+1).length,'pedido','pedidos')+' na frente':'livre'}</span></div>`:'';})()}
   <div class="tot big"><span>Total</span><span>${brl(t)}</span></div>
-  <button class="btn acc hr-bt3d" style="width:100%;margin-top:10px;font-size:18px;padding:16px" onclick="enviarPedido('${ctx}')">${ctx==='cli'&&ui.cli.mesa==='delivery'?'Continuar':'✓ Enviar para a cozinha'}</button>`);
+  <button class="btn acc hr-bt3d" style="width:100%;margin-top:10px;font-size:18px;padding:16px" onclick="enviarPedido('${ctx}')">${ctx==='cli'&&ui.cli.mesa==='delivery'||ctx==='atd'?'Continuar':'✓ Enviar para a cozinha'}</button>`);
   document.querySelectorAll('#mbox .arr').forEach(el=>arrastaTira(el,ctx));
 }
 function arrastaTira(el,ctx){let x0=null,dx=0;
@@ -1244,6 +1246,7 @@ function rmCart(ctx,ix){const it=ui[ctx].cart.splice(ix,1)[0];if(ui[ctx].cart.le
 function enviarPedido(ctx){
   const st=ui[ctx];if(!st.cart.length)return;
   if(ctx==='cli'&&st.mesa==='delivery')return checkout();
+  if(ctx==='atd')return atdCheckout();
   let n,origem;
   if(ctx==='cli'){
     const m=mesaByCod(st.mesa);if(!m||m.status==='livre')return toast('Mesa não aberta');
@@ -1324,6 +1327,74 @@ function barraTempo(p){const pv=previsao(p);if(!pv)return '';const ent=p.tipo===
   const hora=new Date(pv.ate).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   return `<div class="ptempo ${pv.atrasado?'atr':''}"><div class="row sp"><b>${pv.atrasado?'⏳ Só mais um pouquinho':'⏱ '+txtPrev(pv,ent)}</b><span>${pv.atrasado?'já estamos finalizando':'até '+hora}</span></div><div class="pbar"><i style="width:${pc}%"></i></div></div>`;}
 
+
+/* ===== ATENDIMENTO: pedido que chegou pelo WhatsApp ou telefone ===== */
+function atdCheckout(){
+  const c=ui.atd.cart,t=c.reduce((a,i)=>a+itemTotal(i),0);
+  modal(`<h3>Dados do cliente</h3>
+  <label class="f" for="atel">WhatsApp / telefone</label><input id="atel" inputmode="tel" placeholder="74 9 9999-9999" oninput="atdBusca()">
+  <div id="aach" class="small"></div>
+  <label class="f" for="anome">Nome</label><input id="anome" autocomplete="off">
+  <label class="f">Como vai receber?</label><div class="trocos" id="atipo">${[['entrega','🛵 Entrega'],['retirada','🏪 Vem buscar']].map(([v,t],k)=>`<button type="button" class="chip ${k?'':'on'}" data-v="${v}" onclick="atdTipo('${v}')">${t}</button>`).join('')}</div>
+  <div id="aend"><label class="f" for="abairro">Bairro</label><select id="abairro" onchange="atdTot()">${S.bairros.map((b,i)=>`<option value="${i}">${esc(b.nome)} · ${brl(b.taxa)}</option>`).join('')}</select>
+  <label class="f" for="arua">Rua e número</label><input id="arua"><label class="f" for="aref">Referência</label><input id="aref"></div>
+  <label class="f">Pagamento</label><div class="trocos" id="apag">${['Pix','Cartão','Dinheiro'].map((v,k)=>`<button type="button" class="chip ${k?'':'on'}" data-v="${v}" onclick="atdPag('${v}')">${v}</button>`).join('')}</div>
+  <div id="atrocobox" style="display:none"><label class="f" for="atroco">Troco para quanto? (vazio = não precisa)</label><input id="atroco" inputmode="decimal"></div>
+  <label class="opt small"><input type="checkbox" id="aok"> O cliente autorizou guardar telefone e endereço para os próximos pedidos (LGPD)</label>
+  <div id="aprev" class="dprev"></div>
+  <div class="tot"><span>Itens</span><span>${brl(t)}</span></div><div class="tot"><span>Entrega</span><span id="atx"></span></div><div class="tot big"><span>Total</span><span id="att"></span></div>
+  <button class="btn acc hr-bt3d" style="width:100%;margin-top:10px;font-size:17px" onclick="atdConfirma()">✓ Mandar para a cozinha</button>`);
+  atdTot();setTimeout(()=>{const e=$('#atel');if(e)e.focus();},50);
+}
+function atdSel(id){const o=document.querySelector('#'+id+' .chip.on');return o?o.dataset.v:'';}
+function atdTipo(v){document.querySelectorAll('#atipo .chip').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#aend').style.display=v==='entrega'?'':'none';atdTot();}
+function atdPag(v){document.querySelectorAll('#apag .chip').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#atrocobox').style.display=v==='Dinheiro'?'':'none';}
+function atdTot(){const ent=atdSel('atipo')==='entrega',b=S.bairros[+$('#abairro').value]||{taxa:0},tx=ent?b.taxa:0,t=ui.atd.cart.reduce((a,i)=>a+itemTotal(i),0);
+  $('#atx').textContent=brl(tx);$('#att').textContent=brl(t+tx);const pv=previsao(null,ui.atd.cart,ent?'entrega':'retirada',b.nome);
+  $('#aprev').innerHTML=pv?'⏱ <b>'+(ent?'Chega em ':'Pronto em ')+pv.lo+' a '+pv.hi+' min</b><span>pode passar esse tempo para o cliente</span>':'';}
+function atdBusca(){const tel=so($('#atel').value),c=tel.length>=10&&S.clientes[tel];$('#aach').innerHTML='';
+  if(!c||!c.end)return;$('#anome').value=c.nome||'';$('#arua').value=c.end.rua||'';$('#aref').value=c.end.ref||'';
+  const bi=S.bairros.findIndex(b=>b.nome===c.end.bairro);if(bi>=0)$('#abairro').value=bi;$('#aok').checked=true;atdTot();
+  $('#aach').innerHTML=`<span style="color:var(--ok)">✓ Cliente encontrado: ${esc(c.nome||'')} · ${plural(c.pedidos||0,'pedido','pedidos')} · ${c.pontos||0} pontos</span>`;}
+function atdConfirma(){
+  const tel=$('#atel').value.trim(),nome=$('#anome').value.trim(),tipo=atdSel('atipo'),pag=atdSel('apag'),ok=$('#aok').checked;
+  if(!nome)return toast('Digite o nome do cliente');if(so(tel).length<10)return toast('Digite o telefone com DDD');
+  if(tipo==='entrega'&&!$('#arua').value.trim())return toast('Digite a rua e o número');
+  const b=S.bairros[+$('#abairro').value]||{nome:'',taxa:0},taxa=tipo==='entrega'?b.taxa:0,t=ui.atd.cart.reduce((a,i)=>a+itemTotal(i),0);
+  const trocoPara=pag==='Dinheiro'?Math.max(0,Math.min(5000,+String($('#atroco').value||'').replace(',','.')||0)):0;
+  if(trocoPara&&trocoPara<t+taxa-0.009)return toast('O troco precisa ser para mais que o total ('+brl(t+taxa)+')');
+  const fe=faltaEstoque(ui.atd.cart);if(fe)return toast(fe);
+  if(trava('atd',1500))return;baixaEstoque(ui.atd.cart);
+  const cli={nome,tel,bairro:tipo==='entrega'?b.nome:'',rua:tipo==='entrega'?$('#arua').value.trim():'',ref:tipo==='entrega'?$('#aref').value.trim():''};
+  if(ok){cli.consentimento_em=now();consentiu(tel);const cc=S.clientes[so(tel)];if(cc){cc.nome=nome;if(tipo==='entrega')cc.end={rua:cli.rua,bairro:cli.bairro,ref:cli.ref};}}
+  const p={trocoPara,desc:0,cupom:'',id:novoId(),tipo:'delivery',modo:tipo,em:now(),origem:'WhatsApp (atendente)',agendado:!lojaAberta(),cliente:cli,taxa,pag,pago:false,etapa:'recebido',itens:ui.atd.cart.map(i=>({...i,status:'novo'}))};
+  marcaPrevisao(p);S.pedidos.push(p);log('Lançou pedido do WhatsApp #'+p.id);ui.atd={on:false,cart:[],cat:''};ui.cx.sel='d'+p.id;save();
+  const pv=previsao(p),msg=`Olá ${nome.split(' ')[0]}! Seu pedido #${String(p.id).slice(-4)} no ${S.loja.nome} foi confirmado ✅\n${p.itens.map(i=>i.qtd+'x '+i.nome).join('\n')}\nTotal: ${brl(t+taxa)} · ${pag}${trocoPara?' (troco para '+brl(trocoPara)+')':''}${pv?'\n'+(tipo==='entrega'?'Chega em ':'Pronto em ')+pv.lo+' a '+pv.hi+' min':''}`;
+  modal(`<h3>Pedido #${String(p.id).slice(-4)} enviado ✓</h3><p class="mut">A cozinha já recebeu. Mande a confirmação para o cliente:</p><a class="btn acc hr-bt3d" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/55${so(tel)}?text=${encodeURIComponent(msg)}" onclick="closeModal()">💬 Mandar confirmação no WhatsApp</a><button class="btn" style="width:100%;margin-top:8px" onclick="closeModal()">Agora não</button>`);
+}
+/* ===== Estoque acabando ===== */
+function acabando(){return S.produtos.filter(p=>p.estoque!=null&&p.estoque<=(p.minimo||0));}
+function alertaEstoque(){const a=acabando();if(!a.length)return '';return `<div class="aviso estq">📦 <b>Estoque acabando:</b> ${a.map(p=>esc(p.nome)+' ('+(p.estoque<=0?'acabou':p.estoque)+')').join(' · ')} <a href="#" onclick="setView('painel');ui.pn.tab='estoque';render();return false">repor</a></div>`;}
+/* ===== Dinheiro que está com os entregadores ===== */
+function dinheiroCom(nome){return vendasEntre(ini(0),ini(-1)).filter(v=>v.tipo==='delivery'&&v.entregador===nome&&!v.prestado).reduce((a,v)=>a+soma((v.formas||[]).filter(f=>f.forma==='Dinheiro'),f=>f.valor),0);}
+function dinheiroEntregadores(){const l=(S.entregadores||[]).map(e=>({n:e.nome,v:dinheiroCom(e.nome)})).filter(x=>x.v>0.009);if(!l.length)return '';
+  return `<div class="aviso">💵 <b>Dinheiro com entregador:</b> ${l.map(x=>`${esc(x.n)} ${brl(x.v)} <button class="btn sm" onclick="recebiEnt('${esc(x.n)}')">Recebi</button>`).join(' ')}</div>`;}
+function recebiEnt(nome){comDono('Confirmar dinheiro recebido de '+nome,()=>{const v=dinheiroCom(nome);vendasEntre(ini(0),ini(-1)).forEach(x=>{if(x.tipo==='delivery'&&x.entregador===nome)x.prestado=true;});log('Recebeu '+brl(v)+' em dinheiro de '+nome);save();toast('Anotado: '+brl(v)+' de '+nome);});}
+function fechamentoEnt(){const n=ui.ent.nome,hj=vendasEntre(ini(0),ini(-1)).filter(v=>v.tipo==='delivery'&&v.entregador===n);
+  modal(`<h3>Meu dia · ${esc(n)}</h3>${hj.length?hj.map(v=>`<div class="tot small"><span>${esc(v.ref.split(' ')[0])} · ${hhmm(v.em)} · ${esc((v.formas||[])[0]?v.formas[0].forma:'')}</span><span>${brl(v.total)}</span></div>`).join(''):'<p class="mut">Nenhuma entrega hoje ainda.</p>'}
+  <div class="tot"><span>Entregas</span><span>${hj.length}</span></div><div class="tot"><span>Taxas de entrega</span><span>${brl(soma(hj,v=>v.taxa||0))}</span></div>
+  <div class="tot big"><span>Dinheiro para entregar no caixa</span><span>${brl(dinheiroCom(n))}</span></div><p class="mut small">O caixa confirma quando receber. Pix e cartão já entram direto.</p>`);}
+/* ===== Garçom: mais uma rodada ===== */
+function rodada(n){const m=mesaByN(n),vis={};pedidosMesa(m).forEach(p=>p.itens.forEach(i=>{if(i.status==='cancelado')return;const k=i.nome+'|'+itemDescTxt(i);if(!vis[k])vis[k]={it:i,q:0};vis[k].q+=i.qtd;}));
+  const l=Object.values(vis);if(!l.length)return toast('A mesa ainda não pediu nada');ui.gar.rod=l.map(x=>({it:copiaItem(x.it),q:/bar|beb/i.test(x.it.setor)?x.q:0}));
+  desenhaRodada(n);}
+function itemDescTxt(i){return [...(i.adics||[]).map(a=>'+'+a.nome),...(i.tirar||[]).map(t=>'sem '+t),i.obs||''].filter(Boolean).join(' ');}
+function desenhaRodada(n){const r=ui.gar.rod;modal(`<h3>🔁 Mais uma rodada · ${esc(mn(n))}</h3><p class="mut small">Já deixamos marcadas as bebidas. Ajuste e mande.</p>${r.map((x,k)=>`<div class="row sp grp"><span>${esc(x.it.nome)}${itemDescTxt(x.it)?`<div class="small mut">${esc(itemDescTxt(x.it))}</div>`:''}</span><span class="row" style="gap:6px"><button class="btn sm" onclick="ui.gar.rod[${k}].q=Math.max(0,ui.gar.rod[${k}].q-1);desenhaRodada(${n})" aria-label="Menos">−</button><b style="min-width:22px;text-align:center">${x.q}</b><button class="btn sm" onclick="ui.gar.rod[${k}].q=Math.min(20,ui.gar.rod[${k}].q+1);desenhaRodada(${n})" aria-label="Mais">+</button></span></div>`).join('')}
+  <button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" onclick="rodadaOk(${n})">Mandar ${plural(r.reduce((a,x)=>a+x.q,0),'item','itens')} para a cozinha</button>`);}
+function rodadaOk(n){const its=ui.gar.rod.filter(x=>x.q>0).map(x=>({...x.it,qtd:x.q,status:'novo'}));if(!its.length)return toast('Escolha pelo menos 1 item');
+  const fe=faltaEstoque(its);if(fe)return toast(fe);if(trava('rod'+n,1500))return;baixaEstoque(its);
+  const np={id:novoId(),tipo:'mesa',mesa:n,origem:'garçom '+ui.gar.user+' (rodada)',em:now(),itens:its};marcaPrevisao(np);S.pedidos.push(np);closeModal();save();toast('Rodada enviada para a cozinha');}
+
 /* --- rascunho: o garçom vê o que o cliente está escolhendo (só nome e quantidade, nada pessoal) --- */
 const DEVC=(()=>{let d=SS.getItem('pc_dev');if(!d){d=Math.random().toString(36).slice(2,10);SS.setItem('pc_dev',d);}return d;})();
 let _rsAss=null;
@@ -1394,6 +1465,7 @@ function confirmaDelivery(){
   const p={trocoPara,desc:dd.desc,cupom:dd.cp.v?dd.cp.cod:'',id:novoId(),tipo:'delivery',modo:tipo,em:now(),origem:'cardápio online',agendado:!lojaAberta(),
     cliente:{nome,tel,consentimento_em:now(),bairro:tipo==='entrega'?b.nome:'',rua:$('#drua').value,ref:$('#dref').value},taxa,pag:pag.split(' ')[0],pago:false,etapa:'recebido',
     itens:ui.cli.cart.map(i=>({...i,status:'novo'}))};
+  {const cc=S.clientes[so(tel)];if(cc){cc.nome=nome;if(tipo==='entrega')cc.end={rua:p.cliente.rua,bairro:p.cliente.bairro,ref:p.cliente.ref};}}
   marcaPrevisao(p);guardaUltimo(ui.cli.cart);S.pedidos.push(p);ui.cli.cart=[];ui.cli.tel=tel;ui.cli.del=p.id;SS.setItem('pc_del',p.id);
   const total=totDel(p);
   if(p.pag==='Pix'){save();pagarPix(total,'Pedido #'+p.id,{pedido:p.id,tel},()=>{const q=S.pedidos.find(x=>x.id===p.id);q.pago=true;});}
@@ -1459,6 +1531,7 @@ function painelMesaGar(m){
   const nst={novo:'na fila',preparo:'preparando',pronto:'pronto',entregue:'entregue',cancelado:'cancelado'};
   return `<div class="gpn hr-entra">${fechar}<div class="gpt"><span class="gnum ${m.status}">${m.teste?'T':m.n}</span><div class="grow"><b>${esc(nomeMesa(m))}</b><div class="mut small">aberta há ${min<1?'menos de 1':min} min · ${esc(m.garcom)}</div></div><div class="gtotal"><span class="mut small">Falta</span><b>${brl(ct.resta)}</b></div></div>
   <div class="gacoes"><button class="ga acc" onclick="ui.gar.lancando=true;ui.gar.cart=[];render()"><i>📝</i>Lançar pedido</button>
+  ${peds.length?`<button class="ga" onclick="rodada(${m.n})"><i>🔁</i>Mais uma rodada</button>`:''}
   <button class="ga" onclick="moverMesaUI(${m.n})"><i>🔀</i>Trocar ou juntar</button>
   ${m.status==='aberta'?`<button class="ga" onclick="chamarContaGar(${m.n})"><i>🧾</i>Fechar conta</button>`:''}
   ${ct.resta<=0.009&&ct.total>0||ct.total===0?`<button class="ga ok" onclick="fecharMesa(${m.n})"><i>✅</i>Liberar mesa</button>`:''}</div>
@@ -1528,13 +1601,14 @@ function kds(pid,idx,st){const p=S.pedidos.find(x=>x.id===pid);if(!p)return;idx.
 
 /* ===== CAIXA ===== */
 function vCaixa(){
+  if(ui.atd.on)return `<div class="cli-bg"></div><div class="cli"><div class="glanc"><button class="btn" onclick="ui.atd.on=false;render()">← Voltar ao caixa</button><b>📞 Pedido do WhatsApp ou telefone</b></div><p class="mut small">Escolha os itens como o cliente pediu. No fim, você digita o telefone e o sistema preenche o resto se ele já pediu antes.</p>${cardapioHTML('atd',true)}${cartBar('atd')}</div>`;
   const mesas=S.mesas.filter(m=>m.status!=='livre');
   const dels=S.pedidos.filter(p=>p.tipo==='delivery'&&!p.fechado).sort((a,b)=>b.em-a.em);
   const sel=ui.cx.sel;
   let det='<div class="card mut center">Escolha uma mesa ou um delivery.</div>';
   if(sel&&sel[0]==='m'){const m=mesaByN(+sel.slice(1));if(m&&m.status!=='livre')det=caixaMesa(m);}
   if(sel&&sel[0]==='d'){const p=S.pedidos.find(x=>x.id===+sel.slice(1));if(p&&!p.fechado)det=caixaDel(p);}
-  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Caixa</h2><button class="btn sm" onclick="fechamentoDia()">Fechamento do dia</button></div>${ajuda('caixa','Escolha a mesa ou o delivery, receba (Pix confirma sozinho) e feche. Cancelar item pede o PIN do dono.')}<div class="cols"><div>
+  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Caixa</h2><span class="row"><button class="btn acc hr-bt3d" onclick="ui.atd={on:true,cart:[],cat:''};render();scrollTo(0,0)">📞 Pedido do WhatsApp</button><button class="btn sm" onclick="fechamentoDia()">Fechamento do dia</button></span></div>${alertaEstoque()}${dinheiroEntregadores()}${ajuda('caixa','Escolha a mesa ou o delivery, receba (Pix confirma sozinho) e feche. Cancelar item pede o PIN do dono.')}<div class="cols"><div>
   <div class="card"><h3>Mesas ocupadas</h3>${mesas.length?mesas.map(m=>{const ct=conta(m);return `<div class="li ${sel==='m'+m.n?'on':''}" onclick="ui.cx.sel='m${m.n}';render()"><span><b>${nomeMesa(m)}</b> <span class="mut small">${m.status==='conta'?'· pediu conta':m.status==='paga'?'· paga':''}</span></span><span>${brl(ct.resta)}</span></div>`}).join(''):'<p class="mut small">Nenhuma.</p>'}
   <div class="row" style="margin-top:6px"><select id="cxab" style="width:auto">${S.mesas.filter(m=>m.status==='livre').map(m=>`<option>${m.n}</option>`).join('')}</select><button class="btn sm" onclick="ui.gar.user='';abrirMesa(+$('#cxab').value)">Abrir mesa</button></div></div>
   <div class="card"><h3>Delivery e retirada</h3>${dels.length?dels.map(p=>`<div class="li ${sel==='d'+p.id?'on':''}" onclick="ui.cx.sel='d${p.id}';render()"><span><b>#${p.id}</b> ${esc(p.cliente.nome)}<br><span class="mut small">${etapaDelivery(p)} · ${p.pago?'pago':'a receber'}</span></span><span>${brl(totDel(p))}</span></div>`).join(''):'<p class="mut small">Nenhum.</p>'}</div>
@@ -1639,6 +1713,7 @@ function vEntregador(){
   return `<div class="cli"><div class="row sp"><h2 style="margin:4px 0">🛵 ${esc(e.nome)}</h2><a href="#" class="small" onclick="ui.ent.nome='';SS.removeItem('pc_ent');render();return false">sair</a></div>
   ${ajuda('entregador','Quando um pedido fica pronto, o celular toca e vibra. Pegue a entrega, use a Rota e avise o cliente pelo WhatsApp. No fim, toque em Entreguei.')}
   <div class="kgrid" style="grid-template-columns:repeat(3,1fr)"><div class="kc2"><span>Hoje</span><b>${hj.length}</b><small class="mut">${hj.length===1?'entrega':'entregas'}</small></div><div class="kc2"><span>Taxas</span><b style="font-size:20px">${brl(soma(hj,v=>v.taxa||0))}</b></div><div class="kc2"><span>A receber</span><b style="font-size:20px">${brl(receber)}</b></div></div>
+  ${dinheiroCom(e.nome)>0.009?`<button class="etroco" style="width:100%;border:0;text-align:left;font:inherit;cursor:pointer" onclick="fechamentoEnt()">💵 Dinheiro com você para o caixa: <b>${brl(dinheiroCom(e.nome))}</b><span>toque para ver o seu dia</span></button>`:`<button class="btn sm" style="width:100%;margin:6px 0" onclick="fechamentoEnt()">📋 Meu dia</button>`}
   <div class="card small">${gps?(me.gpsOn?`📍 Localização ligada · enviada ${me.pos?hhmm(me.pos.em):'agora'} <button class="btn sm" onclick="entGps(false)">Desligar</button>`:`<button class="btn sm acc" onclick="entGps(true)">📍 Ligar minha localização</button> <span class="mut">o dono e o cliente veem onde você está durante a entrega</span>`):'<span class="mut">📍 A localização ao vivo funciona quando o sistema está no endereço seguro (https). Na rede da loja, use a Rota e o WhatsApp.</span>'}
   ${window.Notification&&Notification.permission==='default'?` <button class="btn sm" onclick="Notification.requestPermission().then(()=>render())">🔔 Ativar notificações</button>`:''}</div>
   <h3>Comigo agora ${cm.length?`(${cm.length})`:''}</h3>${cm.length?cm.map(p=>card(p,1)).join(''):'<p class="mut">Nenhuma entrega com você.</p>'}
@@ -1716,6 +1791,7 @@ function vPainel(){
   ${f()}</section></div>`;
 }
 function pnInicio(){
+  const aEst=alertaEstoque();
   const hj=vendasEntre(ini(0),ini(-1)),on=vendasEntre(ini(1),now()-DIA); // ontem até esta mesma hora
   const fh=soma(hj,v=>v.total),fo=soma(on,v=>v.total),tk=hj.length?fh/hj.length:0,tko=on.length?fo/on.length:0;
   const nm=notaMedia();
@@ -1730,7 +1806,7 @@ function pnInicio(){
   const naCoz=S.pedidos.filter(p=>!(p.fechado&&p.tipo==='mesa')).reduce((a,p)=>a+p.itens.filter(i=>i.status==='novo'||i.status==='preparo').length,0);
   const dels=S.pedidos.filter(p=>p.tipo==='delivery'&&!p.fechado).length;
   const h=new Date().getHours(),sauda=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
-  return `<p class="saud">${sauda}! Aqui está o movimento de hoje.</p>
+  return `<p class="saud">${sauda}! Aqui está o movimento de hoje.</p>${aEst}
   ${S.vendas.length<5?`<div class="card demo noprint"><b>Painel vazio?</b> Gere 30 dias de vendas de exemplo para ver os gráficos e relatórios funcionando na apresentação. Dá para apagar depois.<button class="btn acc hr-bt3d sm" onclick="gerarDemo()">Gerar movimento de exemplo</button></div>`:''}
   <div class="kgrid">
    <div class="kc2"><span>Faturamento hoje</span><b>${brl(fh)}</b>${seta(varPct(fh,fo))}${spark}<small class="mut">últimos 7 dias</small></div>
