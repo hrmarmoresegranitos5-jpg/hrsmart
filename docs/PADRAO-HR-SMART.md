@@ -2,7 +2,7 @@
 
 Todo sistema da HR Smart (mercadinho, barbearia, painel, Belo Cavalheiro, Ceará Planejados, Líder Encantadora, etc.)
 precisa cumprir esta lista para sermos uma empresa de verdade. **Qualquer IA que for mexer num sistema lê este arquivo
-antes, confere os itens que a mudança toca, e marca na resposta o que conferiu.** Sistema novo só vai para o cliente
+antes (e a `BIBLIOTECA-PADROES.md`), confere os itens que a mudança toca, e marca na resposta o que conferiu.** Sistema novo só vai para o cliente
 com tudo marcado.
 
 ## 1. Segurança
@@ -17,6 +17,10 @@ com tudo marcado.
 - [ ] **Sem dados pessoais no repositório público** (hrsmart): nada de Gmail, CPF, endereço, telefone de cliente.
 - [ ] **Backup**: exportação dos dados da loja (CSV/JSON) disponível para o dono.
 - [ ] **HTTPS** sempre (Pages já dá); domínio próprio quando o cliente tiver.
+- [ ] **Sem duplicidade** (Biblioteca 04): pagamento, reembolso, selo de fidelidade e baixa de estoque protegidos contra repetição (mesmo pedido 2 vezes = 1 efeito); reserva de estoque atômica (duas compras da última unidade = uma venda).
+- [ ] **Sessões encerráveis** (Biblioteca 09): sair, bloquear conta ou tirar acesso derruba a sessão no servidor; o dono vê e encerra acessos ativos.
+- [ ] **Cotas e limites** (Biblioteca 04): limite de requisições e de uso de IA por loja; logs sem dados pessoais nem credenciais.
+- [ ] **Pagamento pendente nunca aparece como pago** (Biblioteca 16).
 - [ ] **IDs sem sequência**: pedido, cliente e venda com ID aleatório; nunca dá para ver o pedido de outra pessoa trocando o número no link (`/pedido/124` → `/pedido/125`).
 
 ## 2. LGPD (Lei 13.709/2018)

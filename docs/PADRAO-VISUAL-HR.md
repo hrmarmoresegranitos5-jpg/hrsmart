@@ -1,6 +1,6 @@
 # Padrão visual HR — aparência e acabamento (obrigatório em todo site e sistema)
 
-Complementa o `PADRAO-HR-SMART.md` (segurança + LGPD). Vale para tudo que a HR Smart entrega: lojas online, painéis,
+Complementa o `PADRAO-HR-SMART.md` (segurança + LGPD) e segue a `BIBLIOTECA-PADROES.md` (referências que o Hangel monta a partir de vídeos). Vale para tudo que a HR Smart entrega: lojas online, painéis,
 sistemas de caixa, barbearia, cartões NFC, páginas de venda. **Qualquer IA que mudar uma tela confere esta lista,
 manda print no celular (390 px) e no notebook (1366×768) e diz na resposta o que conferiu.**
 
@@ -99,6 +99,13 @@ Mais 2 (volume, 16/12/2026):
 Limite: toda resposta visível em menos de 400 ms (princípios 6 e 14).
 Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado por padrão ou com botão visível para desligar.
 
+### Da Biblioteca de padrões (dez/2026 — ver `docs/BIBLIOTECA-PADROES.md`)
+43. **Cantos estilo Apple, iguais em tudo**: só 3 tamanhos encaixados — caixas/cartões (`--canto-c` 22 px), botões/campos/itens dentro de caixas (`--canto-i` 14 px), etiquetas (`--canto-p` 8 px) — e cápsula em chips e pílulas. Curva contínua (`corner-shape: squircle`) onde o navegador suporta. Nunca um raio "solto" numa tela: na barbearia o `cantos.css` é gerado por `ferramentas/gerar-cantos.py`.
+44. **Texto nunca sai do balão**: botão com texto comprido quebra a linha (menos atalhos do topo e fileiras que rolam, que ficam numa linha só); nome comprido quebra dentro do cartão; número/valor que não cabe usa reticências ou a grade vira 2 colunas. Conferir em **360 px**.
+45. **Fundo com a marca + vidro fosco claro (escolha do dono)**: fundo com a logo do cliente grande e apagada no centro (ou luz da cor da marca), desenhado no `<html>` e parado; cartões em vidro fosco claro tipo iPhone (branco ~15% + desfoque 22 px, borda clara). Avisos coloridos mantêm a cor; aparelho sem vidro volta pro cartão sólido. Em sistema de trabalho só quando o dono pedir, e sempre com o "Preto liso" como opção.
+46. **Um toque = uma operação**: botão que espera o servidor trava o 2º toque, mostra que está trabalhando se passar de ~300 ms, confirma no fim (verde) e sacode no erro, sem sair do lugar (ref. 01 e 13).
+47. **Dizer o que está fazendo**: espera com mais de 1 s mostra o texto da ação ("Salvando…", "Enviando…"), não só um giro (complementa o 28).
+
 ## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.
 - [ ] Respeitar "reduzir movimento" do aparelho (`prefers-reduced-motion`).
@@ -134,7 +141,7 @@ Regra de ouro: **quanto mais a pessoa repete a ação, menos animação** (caixa
   Uso: `HRVidro.aplicar(barra)` + `HRVidro.lente(barra, '.ativo')`, ou no HTML `data-hr-vidro` (`="claro"` em tela clara) + `data-hr-lente=".ativo"`.
   **Onde:** só nas barras de navegação e nos botões flutuantes. Nunca atrás de texto longo.
 - **Efeitos de site** (`kit/efeitos.css` + `kit/efeitos.js`), cada um ligado por atributo: `data-ima` (botão magnético), `data-luz` (luz nas bordas que segue o mouse, para página escura), `data-inclina` (cartão que inclina), `data-surge` (surge ao rolar), `data-lista-viva` (vitrine: itens surgem e inclinam), `data-topo-fixo` (menu preso que vira vidro), `data-volta-topo` (no `<body>`), mais rolagem suave e resposta ao toque.
-  **Onde:** sites e lojas usam todos. Sistemas de trabalho (caixa, painel, balcão) usam só vidro nas barras e resposta ao toque, porque a equipe precisa de velocidade.
+  **Onde:** sites e lojas usam todos. Sistemas de trabalho (caixa, painel, balcão) usam só vidro nas barras e resposta ao toque, porque a equipe precisa de velocidade. Exceção: quando o dono pede (princípio 45), com Preto liso como opção.
 - **Peças de movimento** (`kit/efeitos.js`, funções de `HREfeitos`), uma para cada princípio:
   `abrir(janela)` (2, origem do toque), `fundo(true/false, raiz)` (17, profundidade), `pula(numero)` (16 e 1, ação secundária e exagero), `antecipa(botao)` (7), `voa(de, ate, foto)` (12, curva até a sacola), `continua(fotoTocada, fotoDaTela)` (11, continuidade), `vitoria('Venda feita', {sub, confete, leve})` (19, pico e fim; `leve` = selo no topo para ação repetida o dia todo), menu suspenso `data-menu`, chave de vidro `input.hr-chave` e deslizante de vidro `input.hr-deslize` (5, elástico + lente). Toda animação é interrompível: chamar de novo cancela a anterior (15).
   Vitrine de tudo funcionando: `kit/demo.html`.
