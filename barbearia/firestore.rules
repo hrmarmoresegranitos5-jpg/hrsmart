@@ -69,6 +69,8 @@ service cloud.firestore {
       match /{sub}/{id} { allow read: if hrAdmin(); } // suporte da HR Smart: só leitura
       // Resumo de hoje pro site de agendamento (primeiro nome de quem corta/espera e horários livres). A equipe atualiza.
       match /publico/{id} { allow read: if true; allow write: if membro(bid) && id == 'hoje'; }
+      // Cartão fidelidade digital: o cliente abre pelo link (token aleatório). Só primeiro nome, selos, meta e prêmio.
+      match /cartoes/{id}   { allow read: if true; allow write: if membro(bid); }
       match /servicos/{id}  { allow read: if true; allow write: if dono(bid); }
       match /barbeiros/{id} { allow read: if true; allow write: if dono(bid); }
 

@@ -1025,10 +1025,12 @@ ACT.fecharComanda = async el => {
   r.prods.forEach(p => ops.push({ op: 'set', col: 'produtos', id: p.id, inc: { estoque: -p.qtd } }));
   if (c) {
     let selos = (c.selos || 0); if (C.fid) selos -= meta; else if (C.serv.some(contaSelo)) selos += 1;
-    ops.push({ op: 'set', col: 'clientes', id: c.id, data: { ...(novo ? { nome: c.nome, tel: c.tel, criadoEm: c.criadoEm } : {}), visitas: (c.visitas || 0) + 1, totalGasto: (c.totalGasto || 0) + r.total, ultimaVisita: a.data > (c.ultimaVisita || '') ? a.data : c.ultimaVisita, selos: Math.max(0, selos) }, merge: true });
+    ops.push({ op: 'set', col: 'clientes', id: c.id, data: { ...(novo ? { nome: c.nome, tel: c.tel, criadoEm: c.criadoEm } : {}), visitas: (c.visitas || 0) + 1, totalGasto: (c.totalGasto || 0) + r.total, ultimaVisita: a.data > (c.ultimaVisita || '') ? a.data : c.ultimaVisita, selos: Math.max(0, selos), ...fidNaVisita(c, a.data, !C.fid && C.serv.some(contaSelo)) }, merge: true });
+    C._fid = { c, selos: Math.max(0, selos), visitas: (c.visitas || 0) + 1, ganhou: !C.fid && C.serv.some(contaSelo) };
   }
   try {
     await DB.batch(ops); fecharSheet(); if (r.prods.length) vitrineDepois();
+    if (C._fid) fidDepoisDaVisita(C._fid).catch(e => console.warn('fidelidade', e));
     const a0 = C.a, troco = C.forma === 'dinheiro' && num(C.recebido) > r.total ? num(C.recebido) - r.total : 0;
     const pb0 = planoBalcao().barb[a0.barbeiroId], prox = pb0?.proximo, nx = prox && (prox.tipo === 'ag' ? prox.ref.clienteNome : prox.ref.nome);
     const fila0 = (pb0?.blocos || []).filter(x => x.tipo !== 'aus' && x.ref.id !== a0.id), seg = fila0[1];
@@ -1741,12 +1743,13 @@ function vClientes() {
   else if (S.cliTab === 'fieis') arr = arr.sort((a, b) => (b.visitas || 0) - (a.visitas || 0)).slice(0, 30);
   else arr.sort((a, b) => a.nome.localeCompare(b.nome));
   if (q) arr = arr.filter(c => c.nome.toLowerCase().includes(q) || String(c.tel || '').includes(q.replace(/\D/g, '') || '§'));
-  const tabs = [['todos', `Todos ${S.clientes.length}`], ['ano', `🏆 Cliente do ano`], ['sumidos', `Sumidos ${sumidos.length}`], ['aniv', `Aniversariantes ${aniv.length}`], ['fieis', 'Mais fiéis']];
+  if (S.cliTab === 'fid' && !S.bar.fidelidade?.ativo) S.cliTab = 'todos';
+  const tabs = [['todos', `Todos ${S.clientes.length}`], ...(S.bar.fidelidade?.ativo ? [['fid', '💳 Fidelidade']] : []), ['ano', `🏆 Cliente do ano`], ['sumidos', `Sumidos ${sumidos.length}`], ['aniv', `Aniversariantes ${aniv.length}`], ['fieis', 'Mais fiéis']];
   return `${topo('Clientes', `${S.clientes.length} cadastrados`, `<button class="btn primary sm hide-m" data-act="novoCli">${ICO.plus}Cliente</button>`)}
   <label class="busca">${ICO.search}<input data-in="cliBusca" placeholder="Buscar por nome ou telefone" value="${esc(S.cliBusca)}"></label>
   <div class="chips">${tabs.map(([k, n]) => `<button class="chip ${S.cliTab === k ? 'on' : ''}" data-act="cliTab" data-t="${k}">${n}</button>`).join('')}</div>
   ${S.cliTab === 'sumidos' ? '<p class="dica">Clientes que não aparecem há mais de 30 dias. Mande uma mensagem chamando de volta 👇</p>' : ''}
-  ${S.cliTab === 'ano' ? `<div id="anoBox"><div class="vazio"><div class="spin"></div><span>Calculando o ranking do ano…</span></div></div>` : `<div class="clis" id="cliLista">${arr.map(c => {
+  ${S.cliTab === 'fid' ? vFidelidade() : S.cliTab === 'ano' ? `<div id="anoBox"><div class="vazio"><div class="spin"></div><span>Calculando o ranking do ano…</span></div></div>` : `<div class="clis" id="cliLista">${arr.map(c => {
     const dias = c.ultimaVisita ? diasEntre(c.ultimaVisita, H) : null;
     const sub = S.cliTab === 'aniv' ? `🎂 ${dataCurta(c.nasc)}` : dias == null ? 'Ainda não veio' : dias === 0 ? 'Veio hoje' : `Última vez há ${dias} dia${dias > 1 ? 's' : ''}`;
     const msg = S.cliTab === 'aniv' ? `Feliz aniversário, ${c.nome.split(' ')[0]}! 🎉 A ${S.bar.nome} te deseja tudo de bom! Quando quiser dar aquele trato no visual, é só agendar: ${linkOnline()}` : `E aí, ${c.nome.split(' ')[0]}! Tá sumido 😄 Bora dar um trato no visual? Agenda aqui rapidinho: ${linkOnline()}`;
@@ -1798,7 +1801,7 @@ ACT.caSug = el => { const i = +el.dataset.i; CA.premios[i] = el.dataset.t; const
 IN.caPr = el => { CA.premios[+el.dataset.i] = el.value; };
 IN.caData = el => { CA.entrega = el.value; };
 ACT.salvarAno = async () => { if (!CA.premios[0]?.trim()) return toast('Escolha o prêmio do 1º lugar', 'erro'); await DB.saveBar({ clienteAno: { ...CA, premios: CA.premios.map(x => (x || '').trim()) } }); fecharSheet(); toast('Cliente do ano salvo', 'ok'); render(); };
-ACT.cliTab = el => { S.cliTab = el.dataset.t; render(); };
+ACT.cliTab = async el => { S.cliTab = el.dataset.t; if (S.cliTab === 'fid') await fidDemo().catch(() => {}); render(); };
 ACT.novoCli = () => formCliente();
 ACT.perfil = async el => {
   const c = cli(el.dataset.id); if (!c) return;
@@ -1815,6 +1818,7 @@ ACT.perfil = async el => {
       <div class="kpi"><small>Total gasto</small><b>${brl(c.totalGasto)}</b></div>
       <div class="kpi"><small>Ticket médio</small><b>${brl(c.visitas ? c.totalGasto / c.visitas : 0)}</b></div>
     </div>
+    ${fidPerfilHTML(c)}
     ${S.bar.fidelidade?.ativo ? `<div class="fid"><div><b>${ICO.gift} Fidelidade</b><small>${(c.selos || 0) >= meta ? `<b class="ok">Prêmio liberado: ${esc(premioNome())}</b>` : `Faltam ${meta - (c.selos || 0)} pra ganhar ${esc(premioNome())}`}</small></div><span class="selos big">${Array.from({ length: meta }, (_, i) => `<i class="${i < (c.selos || 0) ? 'on' : ''}"></i>`).join('')}</span></div>` : ''}
     <div class="info">
       <div><small>Última visita</small><b>${c.ultimaVisita ? dataBonita(c.ultimaVisita) : '—'}</b></div>
@@ -1843,6 +1847,7 @@ ACT.salvarCli = async el => {
   const d = { nome, tel: telLimpo($('#kTel').value), nasc: $('#kNasc').value, obs: $('#kObs').value.trim() };
   if ($('#kSelos')) d.selos = Math.max(0, +$('#kSelos').value || 0);
   if (el.dataset.id) await DB.set('clientes', el.dataset.id, d); else await DB.add('clientes', { ...d, visitas: 0, totalGasto: 0, selos: 0, criadoEm: hoje() });
+  if (el.dataset.id) { const c0 = cli(el.dataset.id); if (c0?.cartao) publicaCartao({ ...c0, ...d }).catch(() => {}); }
   fecharSheet(); toast('Cliente salvo', 'ok');
 };
 ACT.delCli = async el => { if (!await pergunta('Excluir este cliente? O histórico de atendimentos continua no caixa.')) return; await DB.del('clientes', el.dataset.id); fecharSheet(); };
@@ -2464,7 +2469,7 @@ ACT.delProd = async el => { if (!await pergunta('Excluir este produto?')) return
 
 // --- Fidelidade
 // ---- Fidelidade: quantos atendimentos, o que conta selo e qual o prêmio (serviço, produto, desconto ou personalizado)
-function cfgFid() { const f = S.bar.fidelidade || {}; return { ativo: f.ativo !== false, meta: f.meta || 10, conta: f.conta || 'todos', contaIds: f.contaIds || [], premio: f.premio || { tipo: 'servico', id: (S.servicos.find(x => /^corte$/i.test(x.nome)) || ativosS()[0])?.id } }; }
+function cfgFid() { const f = S.bar.fidelidade || {}; return { aviso: f.aviso !== false, recado: !!f.recado, ativo: f.ativo !== false, meta: f.meta || 10, conta: f.conta || 'todos', contaIds: f.contaIds || [], premio: f.premio || { tipo: 'servico', id: (S.servicos.find(x => /^corte$/i.test(x.nome)) || ativosS()[0])?.id } }; }
 const fidUnid = n => (cfgFid().conta === 'todos' ? (n === 1 ? 'atendimento' : 'atendimentos') : (n === 1 ? 'corte' : 'cortes'));
 const contaSelo = sv => { const f = cfgFid(); return !sv.premio && (f.conta === 'todos' || f.contaIds.includes(sv.id)); };
 function premioNome(pr = cfgFid().premio) {
@@ -2514,7 +2519,11 @@ function pintaFid() {
       <div class="fld"><span>O que conta selo?</span><div class="seg"><button class="${f.conta === 'todos' ? 'on' : ''}" data-act="fdConta" data-c="todos">Qualquer serviço</button><button class="${f.conta !== 'todos' ? 'on' : ''}" data-act="fdConta" data-c="escolher">Só alguns</button></div>
         ${f.conta !== 'todos' ? `<div class="chips wrap" style="margin-top:8px">${ativosS().map(sv => `<button class="chip ${f.contaIds.includes(sv.id) ? 'on' : ''}" data-act="fdContaId" data-id="${sv.id}">${esc(sv.nome)}</button>`).join('')}</div>` : ''}</div>
       <label class="sw"><input type="checkbox" data-in="fdAtivo" ${f.ativo ? 'checked' : ''}><i></i>Fidelidade ligada</label>
-    </details>`;
+    </details>
+    <div class="fd-passo"><span class="fd-n">3</span><div><b>Recados automáticos no WhatsApp</b><small>Saem pelo programa do balcão (ou pelo servidor 24 h), das 9h às 20h</small>
+      <label class="sw"><input type="checkbox" data-in="fdAviso" ${f.aviso ? 'checked' : ''}><i></i>Depois de cada visita: manda o cartão com o selo novo</label>
+      <label class="sw"><input type="checkbox" data-in="fdRecado" ${f.recado ? 'checked' : ''}><i></i>Quem está sumindo: chama de volta sozinho (no ritmo de cada cliente, até ${RECADO_DIA} por dia)</label>
+    </div></div>`;
   const bt = $('[data-act=salvarFid]'); if (bt) bt.innerHTML = `${ICO.check}Salvar`;
   if (S._fdMaisAberto) $('.fd-mais').open = true;
   $('.fd-mais').addEventListener('toggle', e => { S._fdMaisAberto = e.target.open; });
@@ -2534,13 +2543,208 @@ ACT.fdContaId = el => { const id = el.dataset.id; FD.contaIds = FD.contaIds.incl
 ACT.fdTipo = el => { FD.premio = { tipo: el.dataset.t, ...(el.dataset.t === 'servico' ? { id: ativosS()[0]?.id } : el.dataset.t === 'produto' ? { id: S.produtos[0]?.id } : el.dataset.t === 'desconto' ? { valor: 20 } : { nome: '', valor: 0 }) }; pintaFid(); };
 ACT.fdPrId = el => { FD.premio.id = el.dataset.id; pintaFid(); };
 IN.fdAtivo = el => { FD.ativo = el.checked; };
+IN.fdAviso = el => { FD.aviso = el.checked; };
+IN.fdRecado = el => { FD.recado = el.checked; };
 IN.fdValor = el => { FD.premio.valor = num(el.value); const b = $('.fc-pr b'); if (b) b.textContent = premioNome(FD.premio); };
 IN.fdNome = el => { FD.premio.nome = el.value; const b = $('.fc-pr b'); if (b) b.textContent = premioNome(FD.premio); };
 ACT.salvarFid = async () => {
   const f = FD; if (f.premio.tipo === 'livre' && !f.premio.nome?.trim()) return toast('Escreva o prêmio', 'erro');
   if (f.conta !== 'todos' && !f.contaIds.length) return toast('Escolha pelo menos um serviço que conta selo', 'erro');
-  await DB.saveBar({ fidelidade: { ativo: f.ativo, meta: f.meta, conta: f.conta, contaIds: f.contaIds, premio: f.premio } }); fecharSheet(); toast('Fidelidade salva', 'ok'); render();
+  await DB.saveBar({ fidelidade: { ativo: f.ativo, meta: f.meta, conta: f.conta, contaIds: f.contaIds, premio: f.premio, aviso: !!f.aviso, recado: !!f.recado } }); fecharSheet(); toast('Fidelidade salva', 'ok'); render();
+  republicaCartoes().catch(() => {}); // meta ou prêmio mudou: os cartões dos clientes acompanham
 };
+
+// ======================================================= FIDELIDADE DIGITAL
+// Cartão do cliente (cartao.html, lê /cartoes/{token}: só primeiro nome, selos, meta e prêmio), ritmo de cada cliente,
+// recados automáticos no WhatsApp (selo novo, quem está sumindo, cadeira livre) e o painel "Fidelidade" em Clientes.
+const RECADO_DIA = 8;           // no máximo 8 recados de "sumido" por dia
+const RECADO_INTERVALO = 30;    // o mesmo cliente não recebe outro recado de "sumido" por 30 dias
+const tokCartao = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+function linkCartao(c) {
+  if (!c?.cartao) return '';
+  if (LINK_PRO.ok && DB.modo !== 'demo') return `https://${DB.bid}.hrsmart.app.br/cartao.html?k=${c.cartao}`;
+  const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/[^/]*$/, '') : 'https://hrsmart.app.br/barbearia/';
+  return `${base}cartao.html?b=${encodeURIComponent(DB.bid)}&k=${c.cartao}${DB.modo === 'demo' ? '&demo' : ''}`;
+}
+async function publicaCartao(c, novoSelo = false) {
+  if (!c?.cartao || !S.bar.fidelidade?.ativo) return;
+  const f = cfgFid();
+  await DB.set('cartoes', c.cartao, { nome: prim(c.nome) || 'Cliente', selos: Math.max(0, Math.min(+c.selos || 0, f.meta * 5)), meta: f.meta, premio: premioNome(), novoSelo: !!novoSelo, atualizadoEm: new Date().toISOString() }, false);
+}
+async function garantirCartao(c) {
+  if (!c) return '';
+  if (!c.cartao) { c.cartao = tokCartao(); await DB.set('clientes', c.id, { cartao: c.cartao }); }
+  await publicaCartao(c); return linkCartao(c);
+}
+async function republicaCartoes() { for (const c of S.clientes) if (c.cartao) await publicaCartao(c); }
+// ritmo: de quantos em quantos dias o cliente costuma voltar (média móvel das últimas visitas)
+const ritmo = c => Math.max(7, Math.min(90, Math.round(+c.intervalo || 30)));
+const diasSem = c => c.ultimaVisita ? diasEntre(c.ultimaVisita, hoje()) : null;
+const temAgendaFutura = c => S.ags.some(a => a.clienteId === c.id && a.data >= hoje() && (a.status === 'confirmado' || a.status === 'pendente'));
+const sumindo = c => { const d = diasSem(c); return d != null && d >= Math.max(ritmo(c) + 7, Math.round(ritmo(c) * 1.5)) && d <= 150; };
+const recadoRecente = (c, dias) => c.recadoEm && Date.now() - Date.parse(c.recadoEm) < dias * 864e5;
+const faltaSelos = c => { const m = cfgFid().meta, s = +c.selos || 0; return s >= m ? 0 : m - s; };
+// o que muda no cliente quando ele é atendido (vai junto na mesma gravação da comanda)
+function fidNaVisita(c, data) {
+  const o = {};
+  if (c.ultimaVisita && data > c.ultimaVisita) { const gap = diasEntre(c.ultimaVisita, data); if (gap >= 3 && gap <= 120) o.intervalo = c.intervalo ? Math.round(c.intervalo * .6 + gap * .4) : gap; }
+  if (c.recadoEm && !c.recadoVoltou && Date.now() - Date.parse(c.recadoEm) < 45 * 864e5) o.recadoVoltou = data; // voltou depois do recado
+  return o;
+}
+async function fidDepoisDaVisita({ c, selos, visitas, ganhou }) {
+  if (!S.bar.fidelidade?.ativo) return;
+  const c2 = { ...c, selos, visitas }, f = cfgFid();
+  if (c2.cartao || (f.aviso && c2.tel && !c2.semRecado)) { await garantirCartao(c2); await publicaCartao(c2, ganhou); }
+  if (f.aviso && c2.tel && !c2.semRecado) await filaRecado(c2, 'selo');
+}
+function textoRecado(c, tipo) {
+  const f = cfgFid(), n = prim(c.nome) || 'tudo bem', falta = faltaSelos(c), pr = premioNome(), bar = S.bar.nome, lk = linkCartao(c);
+  const fid = f.ativo ? (falta ? `Faltam só *${falta}* ${falta === 1 ? 'selo' : 'selos'} pro seu *${pr}* 🎁` : `Seu *${pr}* já tá liberado! 🎁`) : '';
+  if (tipo === 'selo') return `Valeu pela visita, ${n}! ✂️ ${falta ? `Seu cartão fidelidade da *${bar}* tá com *${+c.selos || 0}/${f.meta}* selos.\n${fid}` : `Seu cartão fidelidade da *${bar}* completou! 🎁 Seu *${pr}* tá liberado: é só avisar na próxima.`}${lk ? `\n\nSeu cartão: ${lk}` : ''}`;
+  if (tipo === 'livre') return `Oi, ${n}! 💈 A cadeira tá livre agora na *${bar}*. Passando por aqui? É só chegar.${f.ativo && falta ? `\nE ainda conta selo: faltam ${falta} pro seu ${pr}.` : ''}\nOu marca pelo link: ${linkOnline()}`;
+  const d = diasSem(c);
+  return `Oi, ${n}! Faz ${d} dias do seu último corte na *${bar}* 💈\n${fid}\nBora marcar? ${linkOnline()}${lk ? `\nSeu cartão: ${lk}` : ''}\n\n_Se não quiser receber esses recados, é só responder "parar"._`;
+}
+// Recado de qualquer aparelho: fica na ficha do cliente e o programa do balcão (ou o servidor 24 h) envia
+async function filaRecado(c, tipo) {
+  if (!c?.tel) return false;
+  if (tipo !== 'selo' && !c.cartao && S.bar.fidelidade?.ativo) await garantirCartao(c).catch(e => console.warn('cartão', e)); // sem cartão o recado vai assim mesmo
+  const em = new Date().toISOString();
+  if (DB.modo === 'demo') { // teste: "envia" na hora e aparece nas Conversas
+    const tl = telLimpo(c.tel), cv = convDoTel(tl), t = textoRecado(c, tipo);
+    await DB.set('conversas', cv?.id || 'wa' + tl, { nome: cv?.nome || c.nome, tel: tl, msgs: [...(cv?.msgs || []), { de: 'bot', t, em, auto: 'fidelidade' }].slice(-300), status: cv?.status || 'bot', naoLidas: cv?.naoLidas || 0, ultimaEm: em });
+    if (tipo !== 'selo') await DB.set('clientes', c.id, { recadoEm: em, recadoTipo: tipo, recadoVoltou: null, recados: (c.recados || 0) + 1 });
+    return true;
+  }
+  await DB.set('clientes', c.id, { recadoPend: { tipo, em } });
+  return true;
+}
+let _recRodando = false;
+async function recadosFidelidade() {
+  if (_recRodando || !S.bar.fidelidade?.ativo || DB.modo === 'demo') return;
+  const h = new Date().getHours(); if (h < 9 || h >= 20) return;
+  _recRodando = true;
+  try {
+    // 1) pedidos de qualquer aparelho (selo novo, cadeira livre, chamar de volta)
+    for (const c of S.clientes) {
+      const p = c.recadoPend; if (!p) continue;
+      await DB.set('clientes', c.id, { recadoPend: null }); // tira da fila antes de enviar: nunca manda duas vezes
+      if (!c.tel || c.semRecado || Date.now() - Date.parse(p.em) > 8 * 3600e3) continue;
+      const ok = await zapAuto(c.tel, c.nome, textoRecado(c, p.tipo), 'fidelidade');
+      if (ok && p.tipo !== 'selo') await DB.set('clientes', c.id, { recadoEm: new Date().toISOString(), recadoTipo: p.tipo, recadoVoltou: null, recados: (c.recados || 0) + 1 });
+    }
+    // 2) automático: quem passou do ritmo dele
+    if (!cfgFid().recado) return;
+    const H = hoje(); let n = S.bar.fidRecHoje?.data === H ? +S.bar.fidRecHoje.n || 0 : 0;
+    for (const c of candidatosSumindo()) {
+      if (n >= RECADO_DIA) break;
+      const ok = await zapAuto(c.tel, c.nome, textoRecado(c, 'sumiu'), 'fidelidade'); if (!ok) continue;
+      n++; await DB.set('clientes', c.id, { recadoEm: new Date().toISOString(), recadoTipo: 'sumiu', recadoVoltou: null, recados: (c.recados || 0) + 1 });
+      await DB.saveBar({ fidRecHoje: { data: H, n } });
+    }
+  } finally { _recRodando = false; }
+}
+const candidatosSumindo = () => S.clientes.filter(c => c.tel && !c.semRecado && sumindo(c) && !recadoRecente(c, RECADO_INTERVALO) && !temAgendaFutura(c))
+  .sort((a, b) => (b.visitas || 0) - (a.visitas || 0));
+// cliente "no ponto": já está perto do dia em que costuma voltar (bom pra "cadeira livre agora")
+const noPonto = () => S.clientes.filter(c => c.tel && !c.semRecado && diasSem(c) != null && diasSem(c) >= ritmo(c) - 3 && diasSem(c) <= 120 && !recadoRecente(c, 7) && !temAgendaFutura(c))
+  .sort((a, b) => (diasSem(b) - ritmo(b)) - (diasSem(a) - ritmo(a)));
+
+// ---- ficha do cliente
+function fidPerfilHTML(c) {
+  if (!S.bar.fidelidade?.ativo) return '';
+  const d = diasSem(c), r = ritmo(c), atras = d != null && d > r;
+  return `<div class="fdc">
+    <div class="fdc-l"><span class="fdc-ic">💳</span><div><b>Cartão digital</b><small>${c.cartao ? 'O cliente vê os selos no celular' : 'Ainda não mandado'}</small></div>
+      <div class="fdc-bts">${c.tel ? `<button class="btn primary sm" data-act="fidCartaoZap" data-id="${c.id}">${ICO.wa}Mandar</button>` : ''}<button class="btn ghost sm" data-act="fidCartaoAbrir" data-id="${c.id}">Ver</button></div></div>
+    <div class="fdc-r"><div><small>Ritmo</small><b>a cada ~${r} dias</b></div><div><small>Último corte</small><b class="${atras ? 'atr' : ''}">${d == null ? '—' : d === 0 ? 'hoje' : `há ${d} dias`}</b></div>
+      <div><small>Recados</small><b>${c.recadoEm ? `${dataCurta(c.recadoEm.slice(0, 10))}${c.recadoVoltou ? ' · voltou ✓' : ''}` : 'nenhum'}</b></div></div>
+    ${c.tel ? `<label class="sw"><input type="checkbox" data-in="fidSemRecado" data-id="${c.id}" ${c.semRecado ? '' : 'checked'}><i></i>Recados automáticos pra este cliente</label>` : ''}
+  </div>`;
+}
+ACT.fidCartaoZap = async el => {
+  const c = cli(el.dataset.id); if (!c) return; el.disabled = true;
+  try { const lk = await garantirCartao(c); const f = cfgFid(), falta = faltaSelos(c);
+    window.open(waLink(c.tel, `Oi, ${prim(c.nome)}! Esse é o seu cartão fidelidade da *${S.bar.nome}* 💈\n${falta ? `Você tem *${Math.min(+c.selos || 0, f.meta)}/${f.meta}* selos: faltam ${falta} pro seu *${premioNome()}* 🎁` : `Seu *${premioNome()}* já tá liberado! 🎁`}\n\nAbra e salve na tela inicial: ${lk}`), '_blank');
+  } catch (e) { console.warn(e); toast('Não consegui criar o cartão agora. Confira a internet e tente de novo.', 'erro'); } finally { el.disabled = false; }
+};
+ACT.fidCartaoAbrir = async el => { const c = cli(el.dataset.id); if (!c) return; try { window.open(await garantirCartao(c), '_blank'); } catch (e) { console.warn(e); toast('Não consegui abrir o cartão agora. Tente de novo.', 'erro'); } };
+IN.fidSemRecado = async el => { await DB.set('clientes', el.dataset.id, { semRecado: !el.checked }); toast(el.checked ? 'Recados ligados pra este cliente' : 'Este cliente não recebe mais recados automáticos', 'ok'); };
+ACT.fidChamar = async el => { const c = cli(el.dataset.id); if (!c) return; el.disabled = true; await filaRecado(c, 'sumiu'); toast(DB.modo === 'demo' ? `Recado enviado pra ${prim(c.nome)}` : `Recado pra ${prim(c.nome)} na fila: sai pelo programa do balcão`, 'ok'); render(); };
+
+// ---- painel Fidelidade (Clientes › 💳 Fidelidade)
+function vFidelidade() {
+  const f = cfgFid(), H = hoje(), mes = H.slice(0, 7);
+  const comSelo = S.clientes.filter(c => (c.selos || 0) > 0), liberados = S.clientes.filter(c => (c.selos || 0) >= f.meta);
+  const doMes = S.clientes.filter(c => c.recadoEm && c.recadoEm.slice(0, 7) === mes).sort((a, b) => (a.recadoVoltou ? 0 : 1) - (b.recadoVoltou ? 0 : 1) || b.recadoEm.localeCompare(a.recadoEm));
+  const voltaram = doMes.filter(c => c.recadoVoltou), sum = candidatosSumindo(), quase = S.clientes.filter(c => c.tel && faltaSelos(c) > 0 && faltaSelos(c) <= 2 && (c.selos || 0) > 0);
+  const top = S.fidTop || 'vem', base = S.clientes.filter(c => (c.visitas || 0) > 0);
+  const lista = top === 'gasta' ? [...base].sort((a, b) => (b.totalGasto || 0) - (a.totalGasto || 0)) : top === 'sumindo' ? S.clientes.filter(sumindo).sort((a, b) => (b.visitas || 0) - (a.visitas || 0)) : [...base].sort((a, b) => (b.visitas || 0) - (a.visitas || 0));
+  return `<div class="fdp">
+    <div class="fdp-hero">
+      <div class="fdp-cart"><div class="fc-top"><span>${S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : ''}</span><div><b>${esc(S.bar.nome)}</b><small>Cartão digital</small></div><em>3/${f.meta}</em></div>
+        <div class="fdp-selos">${Array.from({ length: Math.min(f.meta, 10) }, (_, i) => `<i class="${i < 3 ? 'on' : ''}" style="--d:${i}">${i < 3 ? ICO.check : ''}</i>`).join('')}</div>
+        <small>Recompensa: <b>${esc(premioNome())}</b></small></div>
+      <div class="fdp-txt"><b>O cartão vai pro celular do cliente</b><span>Ele vê os selos, salva na tela inicial e agenda de lá. ${f.aviso ? 'Depois de cada visita o cartão novo sai sozinho no WhatsApp.' : 'Ligue o envio automático depois de cada visita.'}</span>
+        <div class="fdp-sw">${dono() ? `<label class="sw"><input type="checkbox" data-in="fidAuto" data-k="aviso" ${f.aviso ? 'checked' : ''}><i></i>Mandar o cartão depois de cada visita</label>
+          <label class="sw"><input type="checkbox" data-in="fidAuto" data-k="recado" ${f.recado ? 'checked' : ''}><i></i>Chamar de volta quem está sumindo</label>` : ''}
+          <button class="btn ghost sm" data-act="cfgFid">${ICO.gift}Meta e prêmio</button></div></div>
+    </div>
+    <div class="kpis fdp-k">
+      <div class="kpi"><small>Com selos</small><b>${comSelo.length}</b><span>clientes no cartão</span></div>
+      <div class="kpi"><small>Prêmio liberado</small><b>${liberados.length}</b><span>esperando resgatar</span></div>
+      <div class="kpi"><small>Recados no mês</small><b>${doMes.length}</b><span>chamando de volta</span></div>
+      <div class="kpi ok"><small>Voltaram</small><b>${voltaram.length}</b><span>${doMes.length ? Math.round(voltaram.length / doMes.length * 100) + '% de quem recebeu' : 'depois do recado'}</span></div>
+    </div>
+    <div class="fdp-box"><div class="fdp-h"><b>Clientes que sumiram este mês</b><span class="ok">${voltaram.length} voltaram ✓</span></div>
+      ${doMes.length ? `<div class="fdp-av">${doMes.map((c, i) => `<button class="${c.recadoVoltou ? 'volt' : ''}" style="--d:${i}" data-act="perfil" data-id="${c.id}" title="${esc(c.nome)}${c.recadoVoltou ? ' · voltou' : ''}">${iniciais(c.nome)}</button>`).join('')}</div>`
+        : `<p class="dica">Ninguém recebeu recado este mês ainda.${f.recado ? '' : ' Ligue "Chamar de volta quem está sumindo" e o sistema faz sozinho.'}</p>`}</div>
+    <div class="fdp-duas">
+      <div class="fdp-box"><div class="fdp-h"><b>Passaram do ritmo</b><span>${sum.length}</span></div>
+        ${sum.slice(0, 8).map(c => `<div class="fdp-l"><button class="fdp-n" data-act="perfil" data-id="${c.id}"><i>${iniciais(c.nome)}</i><span><b>${esc(c.nome)}</b><small>corta a cada ~${ritmo(c)} dias · há ${diasSem(c)} dias</small></span></button><button class="btn sm primary" data-act="fidChamar" data-id="${c.id}">Chamar</button></div>`).join('') || '<p class="dica">Todo mundo no ritmo 👌</p>'}
+      </div>
+      <div class="fdp-box"><div class="fdp-h"><b>Quase no prêmio</b><span>${quase.length}</span></div>
+        ${quase.slice(0, 8).map(c => `<div class="fdp-l"><button class="fdp-n" data-act="perfil" data-id="${c.id}"><i>${iniciais(c.nome)}</i><span><b>${esc(c.nome)}</b><small>faltam ${faltaSelos(c)} pro ${esc(premioNome())}</small></span></button><span class="selos">${Array.from({ length: f.meta }, (_, i) => `<i class="${i < (c.selos || 0) ? 'on' : ''}"></i>`).join('')}</span></div>`).join('') || '<p class="dica">Ninguém a 1 ou 2 selos do prêmio agora.</p>'}
+      </div>
+    </div>
+    <button class="fdp-livre" data-act="fidLivre"><span>📣</span><div><b>Cadeira livre agora</b><small>Avisa no WhatsApp quem está perto do dia de cortar</small></div>${ICO.r}</button>
+    <div class="fdp-box"><div class="fdp-h"><b>Top 20 clientes</b></div>
+      <div class="seg fdp-seg">${[['vem', 'Vem mais'], ['gasta', 'Gasta mais'], ['sumindo', 'Sumindo']].map(([k, t]) => `<button class="${top === k ? 'on' : ''}" data-act="fidTop" data-k="${k}">${t}</button>`).join('')}</div>
+      ${lista.slice(0, 20).map((c, i) => `<button class="fdp-t" data-act="perfil" data-id="${c.id}"><em>${i + 1}</em><i>${iniciais(c.nome)}</i><span><b>${esc(c.nome)}</b><small>${top === 'sumindo' ? `há ${diasSem(c)} dias · corta a cada ~${ritmo(c)}` : `cliente fiel · a cada ~${ritmo(c)} dias`}</small></span><b>${top === 'gasta' ? brl(c.totalGasto) : `${c.visitas || 0} ${(c.visitas || 0) === 1 ? 'corte' : 'cortes'}`}</b></button>`).join('') || '<p class="dica">Sem clientes aqui.</p>'}
+    </div>
+  </div>`;
+}
+ACT.fidTop = el => { S.fidTop = el.dataset.k; render(); };
+IN.fidAuto = async el => {
+  const k = el.dataset.k, v = el.checked, f = { ...(S.bar.fidelidade || {}) }; f[k] = v;
+  await DB.saveBar({ fidelidade: f });
+  toast(k === 'aviso' ? (v ? 'O cartão sai sozinho no WhatsApp depois de cada visita' : 'Envio do cartão desligado') : (v ? `Ligado: chama de volta quem passou do ritmo (até ${RECADO_DIA} por dia, das 9h às 20h)` : 'Recado automático desligado'), 'ok');
+};
+let FL = null;
+ACT.fidLivre = () => {
+  const c = noPonto().slice(0, 12); FL = new Set(c.slice(0, 5).map(x => x.id));
+  if (!c.length) return toast('Ninguém perto do dia de cortar agora', 'aviso');
+  sheet(`${sh('📣 Cadeira livre agora', 'Quem está perto do dia de cortar. Marque quem avisar.')}
+    <div class="frm"><div class="fdp-pick">${c.map(x => `<label class="fdp-p"><input type="checkbox" data-in="flPick" data-id="${x.id}" ${FL.has(x.id) ? 'checked' : ''}><i>${iniciais(x.nome)}</i><span><b>${esc(x.nome)}</b><small>há ${diasSem(x)} dias · costuma vir a cada ~${ritmo(x)}</small></span></label>`).join('')}</div>
+    <p class="dica" style="margin-top:10px">Mensagem: “A cadeira tá livre agora na ${esc(S.bar.nome)}. Passando por aqui? É só chegar.”</p></div>
+    <div class="sheet-foot"><span></span><button class="btn primary" data-act="flEnviar">${ICO.wa}Avisar</button></div>`);
+};
+IN.flPick = el => { el.checked ? FL.add(el.dataset.id) : FL.delete(el.dataset.id); };
+ACT.flEnviar = async el => {
+  if (!FL?.size) return toast('Marque pelo menos um cliente', 'erro'); el.disabled = true;
+  let n = 0; for (const id of FL) { const c = cli(id); if (c && await filaRecado(c, 'livre')) n++; }
+  fecharSheet(); toast(DB.modo === 'demo' ? `Aviso enviado pra ${n} ${n === 1 ? 'cliente' : 'clientes'}` : `${n} ${n === 1 ? 'aviso' : 'avisos'} na fila: saem pelo programa do balcão agora`, 'ok'); render();
+};
+if (DB.modo === 'demo') window.__fidTeste = { fidNaVisita, fidDepoisDaVisita, textoRecado, ritmo, sumindo, candidatosSumindo, linkCartao };
+// teste: deixa o painel com cara de uso (recados do mês, alguns voltaram)
+async function fidDemo() {
+  if (DB.modo !== 'demo' || S._fidDemo || S.clientes.some(c => c.recadoEm)) return; S._fidDemo = true;
+  const H = hoje(), cs = [...S.clientes].filter(c => c.tel && !sumindo(c)).sort(() => Math.random() - .5).slice(0, 12);
+  for (const [i, c] of cs.entries()) {
+    const dia = addDays(H, -Math.min(new Date().getDate() - 1, 2 + i)), volt = i % 3 !== 2;
+    await DB.set('clientes', c.id, { recadoEm: dia + 'T10:30:00', recadoTipo: 'sumiu', recados: 1, recadoVoltou: volt ? addDays(dia, 2 + (i % 4)) : null, intervalo: 14 + (i % 4) * 7 });
+  }
+}
 
 // --- Online
 ACT.cfgOnline = () => {
@@ -3578,6 +3782,14 @@ async function trataZap(m) {
   const msgs = [...(c?.msgs || []), { de: 'cli', t: m.t, em, wid: m.id }];
   const pausa = biaPausada(c), equipe = pausa || (c?.status === 'novo' && (c?.naoLidas || 0) > 0);
   const base = { nome, tel: tel || c?.tel || '', jid: m.jid, ...(cli ? { clienteId: cli.id } : {}) };
+  // "parar": o cliente não quer mais recados automáticos (LGPD: sair é tão fácil quanto entrar)
+  if (cli && /^\s*(parar|pare|sair|stop|nao quero mais|não quero mais)[\s.!]*$/i.test(m.t || '') && (c?.msgs || []).slice(-6).some(x => x.auto === 'fidelidade')) {
+    await DB.set('clientes', cli.id, { semRecado: true, recadoPend: null });
+    const t = `Pronto, ${prim(cli.nome)}! Você não recebe mais recados automáticos da ${S.bar.nome}. Seu cartão fidelidade continua valendo 👍`;
+    const res = await z.enviar({ jid: m.jid, tel, t });
+    await DB.set('conversas', id, { ...base, msgs: [...msgs, { de: 'bot', t, em: new Date().toISOString(), auto: 'fidelidade' }].slice(-300), status: c?.status || 'bot', naoLidas: c?.naoLidas || 0, ultimaEm: em });
+    return z.ok(m.id);
+  }
   const rf = assistenteLigada() && !equipe ? respFila(tel, m.t, c) : null;
   if (rf) {
     await DB.set('fila', rf.f.id, rf.d);
@@ -3664,6 +3876,7 @@ async function zapAuto(tel, nome, t0, auto, bt = null) {
 async function avisosZap() {
   if (!ZAP.on || ZAP.st.st !== 'conectado') return;
   await confirmaSiteZap(); // confirmação de quem marcou pelo link sai mesmo com a atendente desligada
+  await recadosFidelidade().catch(e => console.warn('recados fidelidade', e)); // cartão, quem sumiu, cadeira livre
   if (!assistenteLigada()) return;
   const agora = agoraMin(), H = hoje();
   for (const a of S.ags) {

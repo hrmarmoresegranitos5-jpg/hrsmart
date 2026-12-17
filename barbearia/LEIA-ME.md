@@ -24,3 +24,7 @@ Ao mudar algum arquivo, aumente `CACHE` em `sw.js` (barbearia-v2…) e os `?v=` 
 
 ## Vários clientes (HR Smart)
 Cada barbearia é um documento separado (`barbearias/{id}`); o mesmo site e o mesmo Firebase atendem várias barbearias. O link público é `agendar.html?b=ID`.
+
+
+## Cartão fidelidade digital
+`cartao.html?b=<barbearia>&k=<token>` (ou `https://<barbearia>.hrsmart.app.br/cartao.html?k=<token>`): o cliente vê os selos, salva na tela inicial e agenda. O sistema cria o token na primeira vez que manda o cartão. Os recados automáticos (cartão depois da visita, chamar quem sumiu, cadeira livre) saem pelo programa do balcão ou pelo servidor 24 h, das 9h às 20h; o cliente que responde "parar" não recebe mais. Precisa da regra `cartoes` publicada no Firestore.
