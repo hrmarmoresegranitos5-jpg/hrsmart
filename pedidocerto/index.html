@@ -331,6 +331,13 @@ body.qr #demo{display:none}
 .gnome{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;cursor:pointer;font:inherit;color:var(--tx);text-align:left;transition:transform .15s}
 .gnome:active{transform:scale(.97)}.gnome b{flex:1;font-size:17px}
 .glanc{display:flex;align-items:center;gap:8px;margin:6px 0 10px}.glanc .mesatag{margin-left:0}
+
+.trocos{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.trocos .chip.on{background:var(--acc);color:#111;border-color:transparent}
+.etroco{margin-top:8px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#fef3c7,#fde68a);color:#78350f;font-size:15px}.etroco b{font-size:19px}.etroco span{display:block;font-size:12.5px}
+.etroco.sem{background:#dcfce7;color:#166534}
+.mais1{border:0;border-radius:999px;min-width:38px;height:30px;font:inherit;font-weight:800;background:rgba(250,204,21,.25);color:var(--tx);cursor:pointer;transition:transform .15s}.mais1:active{transform:scale(.88)}
+.gli .mais1{margin-left:6px}
+.gesp{display:inline-block;margin-top:3px;font-size:12px;font-weight:700;color:#b91c1c;background:#fee2e2;border-radius:999px;padding:1px 8px;animation:gpul 1.6s infinite}
 </style>
 <style>/* ===== cópia de kit/efeitos.css (Padrão visual HR) — atualizar junto com o kit ===== */
 :root{--hre-cor:#f5c518}
@@ -1007,14 +1014,22 @@ function vCliente(){
     <div class="mbt"><button class="btn ${!aberta?'acc hr-bt3d':''}" onclick="chamar(${m.n},'garcom')">${chamando?'Garçom avisado ✓':'🙋 Chamar garçom'}</button>${aberta&&ct.total>0?`<button class="btn acc hr-bt3d" onclick="contaCliente(${m.n})">🧾 Conta</button>`:''}</div></div>`;
   const fab=aberta&&m.status!=='paga'?`<button class="fab ${chamando?'ok':''}" onclick="chamar(${m.n},'garcom')" aria-label="Chamar garçom">${chamando?'✓ Garçom avisado':'🙋 Garçom'}</button>`:'';
   return `<div class="cli-bg"></div><div class="cli">${fab}${topoCli(nomeMesa(m),podeM,barra)}
-  ${peds.length?`<div class="card"><h3>Pedidos desta mesa</h3>${peds.map(pedStatusHTML).join('')}<div class="tot big"><span>Total</span><span>${brl(ct.total)}</span></div></div>`:''}
+  ${peds.length?`<div class="card"><h3>Pedidos desta mesa</h3>${peds.map(p=>pedStatusHTML(p,podeM)).join('')}<div class="tot big"><span>Total</span><span>${brl(ct.total)}</span></div></div>`:''}
   ${avisoArmazenamento()}<div id="lista" ${window._telaNova?'data-lista-viva':''}>${listaCli(podeM)}</div>${rodapeCli()}
   ${cartBar('cli')}
   </div>`;
 }
-function pedStatusHTML(p){
+function trocoHTML(p){if(p.pago||p.pag!=='Dinheiro')return '';return p.trocoPara?`<div class="etroco">💵 Levar troco: <b>${brl(p.trocoPara-totDel(p))}</b><span>cliente paga com ${brl(p.trocoPara)}</span></div>`:`<div class="etroco sem">💵 Cliente tem o valor certo (sem troco)</div>`;}
+function copiaItem(i){return {pid:i.pid,nome:i.nome,preco:i.preco,setor:i.setor,qtd:1,adics:(i.adics||[]).map(a=>({...a})),tirar:[...(i.tirar||[])],obs:i.obs||''};}
+function maisUmCli(pid,ix){const p=S.pedidos.find(x=>x.id===pid),i=p&&p.itens[ix];if(!i)return;ui.cli.cart.push(copiaItem(i));render();toast('Mais 1 '+i.nome+' no seu pedido. Toque em Ver meu pedido para enviar.');}
+function garMaisUm(pid,ix){const p=S.pedidos.find(x=>x.id===pid),i=p&&p.itens[ix];if(!i)return;
+  modal(`<h3>Mais 1 ${esc(i.nome)}?</h3><p class="mut">Vai direto para a cozinha, na ${esc(mn(p.mesa))}.</p>${itemDesc(i)}<div class="row" style="margin-top:12px"><button class="btn grow" onclick="closeModal()">Cancelar</button><button class="btn acc hr-bt3d grow" onclick="garMaisUmOk(${pid},${ix})">Mandar</button></div>`);}
+function garMaisUmOk(pid,ix){if(trava('m1'+pid+ix,1500))return;const p=S.pedidos.find(x=>x.id===pid),i=p&&p.itens[ix];if(!i)return;const it=copiaItem(i);
+  const fe=faltaEstoque([it]);if(fe){closeModal();return toast(fe);}baixaEstoque([it]);
+  S.pedidos.push({id:novoId(),tipo:'mesa',mesa:p.mesa,origem:'garçom '+ui.gar.user,em:now(),itens:[{...it,status:'novo'}]});closeModal();save();toast('Mais 1 '+i.nome+' foi para a cozinha');}
+function pedStatusHTML(p,mais){
   const nm={novo:'Recebido',preparo:'Preparando',pronto:'Pronto',entregue:'Entregue',cancelado:'Cancelado'};
-  return `<div class="grp"><div class="row sp small mut"><span>#${p.id} · ${hhmm(p.em)} · ${esc(p.origem)}</span></div>${p.itens.map(i=>`<div class="row sp"><span>${i.qtd}x ${esc(i.nome)}</span><span class="st ${i.status}">${nm[i.status]}</span></div>`).join('')}</div>`;
+  return `<div class="grp"><div class="row sp small mut"><span>#${p.id} · ${hhmm(p.em)} · ${esc(p.origem)}</span></div>${p.itens.map((i,ix)=>`<div class="row sp"><span>${i.qtd}x ${esc(i.nome)}</span><span class="row" style="gap:6px">${mais&&i.status!=='cancelado'?`<button class="mais1" onclick="maisUmCli(${p.id},${ix})" aria-label="Pedir mais 1">+1</button>`:''}<span class="st ${i.status}">${nm[i.status]}</span></span></div>`).join('')}</div>`;
 }
 function chamar(n,tipo){
   if(S.chamados.some(c=>!c.ok&&c.mesa===n&&c.tipo===tipo))return toast('Já avisamos. O garçom está a caminho.');
@@ -1214,7 +1229,6 @@ function sugAdd(ctx,id){const p=S.produtos.find(x=>x.id===id);if(p.grupos.some(g
   ui[ctx].cart.push({pid:p.id,nome:p.nome,preco:p.preco,setor:p.setor,qtd:1,adics:[],tirar:[],obs:''});verCart(ctx);render();toast('Adicionado');}
 function rmCart(ctx,ix){const it=ui[ctx].cart.splice(ix,1)[0];if(ui[ctx].cart.length)verCart(ctx);else closeModal();render();if(it)comDesfazer(it.nome+' saiu do pedido',()=>{ui[ctx].cart.splice(ix,0,it);render();if(ctx==='cli')verCart(ctx);});}
 function enviarPedido(ctx){
-  if(trava('env'+ctx))return;
   const st=ui[ctx];if(!st.cart.length)return;
   if(ctx==='cli'&&st.mesa==='delivery')return checkout();
   let n,origem;
@@ -1224,7 +1238,8 @@ function enviarPedido(ctx){
     if(rec>=3)return toast('Muitos pedidos seguidos. Aguarde um pouco ou chame o garçom.');
     n=m.n;origem='cliente';
   }else{n=st.mesa;origem='garçom '+st.user;}
-  const fe=faltaEstoque(st.cart);if(fe)return toast(fe);baixaEstoque(st.cart);
+  const fe=faltaEstoque(st.cart);if(fe)return toast(fe);
+  if(trava('env'+ctx))return;baixaEstoque(st.cart);
   S.pedidos.push({id:novoId(),tipo:'mesa',mesa:n,origem,em:now(),itens:st.cart.map(i=>({...i,status:'novo'}))});
   if(ctx==='cli'){guardaUltimo(st.cart);st.cart=[];publicaRascunho();}st.cart=[];closeModal();
   if(ctx==='gar')ui.gar.lancando=false;
@@ -1265,7 +1280,8 @@ function checkout(){
   <label class="opt small"><input type="checkbox" id="dok"> Li e aceito a <a href="privacidade.html" target="_blank">política de privacidade</a>. Meus dados servem só para este pedido e para os pontos de fidelidade.</label>
   <label class="f">Cupom de desconto</label><div class="row"><input id="dcup" placeholder="Ex.: BEMVINDO10" style="flex:1;text-transform:uppercase" oninput="ckTot()"></div><div id="dcupi" class="small"></div>
   <div id="dpts" class="small"></div>
-  <label class="f">Pagamento</label><select id="dpag"><option>Pix (confirmação automática)</option><option>Cartão na entrega</option><option>Dinheiro</option></select>
+  <label class="f">Pagamento</label><select id="dpag" onchange="$('#dtrocobox').style.display=this.value==='Dinheiro'?'':'none'"><option>Pix (confirmação automática)</option><option>Cartão na entrega</option><option>Dinheiro</option></select>
+  <div id="dtrocobox" style="display:none"><label class="f" for="dtroco">Precisa de troco? Para quanto?</label><div class="trocos">${[['Não preciso',0],['R$ 50',50],['R$ 100',100],['R$ 200',200]].map(([t,v])=>`<button type="button" class="chip" onclick="$('#dtroco').value=${v}||'';this.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===this))">${t}</button>`).join('')}</div><input id="dtroco" inputmode="decimal" placeholder="Outro valor (ex.: 70)"></div>
   ${!lojaAberta()?`<p class="aviso small">Loja fechada: o pedido fica agendado para ${esc(S.loja.abre)}.</p>`:''}
   <div class="tot"><span>Itens</span><span>${brl(t)}</span></div><div class="tot" id="ddesc" style="display:none;color:var(--ok)"><span>Desconto</span><span></span></div><div class="tot"><span>Entrega</span><span id="dtx"></span></div><div class="tot big"><span>Total</span><span id="dtt"></span></div>
   <button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" onclick="confirmaDelivery()">Confirmar pedido</button>`);
@@ -1284,7 +1300,6 @@ function ckTot(){const d=descDelivery();const tx=$('#dtipo').value==='entrega'?S
   pts.innerHTML=d.cl&&d.cl.pontos>=d.R?`<label class="opt"><input type="checkbox" id="dusa" ${marc?'checked':''} onchange="ckTot()"> Usar ${d.R} pontos e ganhar ${brl(d.V)} de desconto (você tem ${d.cl.pontos})</label>`:(d.cl?`<span class="mut">Você tem ${d.cl.pontos} pontos. Com ${d.R} vira ${brl(d.V)} de desconto.</span>`:'');
   const dr=$('#ddesc');if(dr)dr.style.display=d.desc?'flex':'none';if(dr)dr.lastChild.textContent='− '+brl(d.desc);}
 function confirmaDelivery(){
-  if(trava('cdel'))return;
   const nome=$('#dnome').value.trim(),tel=$('#dtel').value.trim(),tipo=$('#dtipo').value;
   if(!nome||so(tel).length<10)return toast('Preencha nome e WhatsApp');
   if(!$('#dok').checked)return toast('Marque que aceita a política de privacidade para continuar');consentiu(tel);
@@ -1292,9 +1307,12 @@ function confirmaDelivery(){
   const b=S.bairros[+$('#dbairro').value];const taxa=tipo==='entrega'?b.taxa:0;
   const pag=$('#dpag').value;const dd=descDelivery();
   if(dd.t<(S.loja.minimo||0))return toast('Pedido mínimo para delivery: '+brl(S.loja.minimo));
+  const trocoPara=pag==='Dinheiro'?Math.max(0,Math.min(5000,+String($('#dtroco').value||'').replace(',','.')||0)):0;
+  if(trocoPara&&trocoPara<dd.t+taxa-0.009)return toast('O troco precisa ser para um valor maior que o total ('+brl(dd.t+taxa)+')');
+  const fe=faltaEstoque(ui.cli.cart);if(fe)return toast(fe);
+  if(trava('cdel'))return;baixaEstoque(ui.cli.cart);
   if(dd.usa){dd.cl.pontos=Math.round((dd.cl.pontos-dd.R)*10)/10;log('Cliente trocou '+dd.R+' pontos por '+brl(dd.V));}
-  const fe=faltaEstoque(ui.cli.cart);if(fe)return toast(fe);baixaEstoque(ui.cli.cart);
-  const p={desc:dd.desc,cupom:dd.cp.v?dd.cp.cod:'',id:novoId(),tipo:'delivery',modo:tipo,em:now(),origem:'cardápio online',agendado:!lojaAberta(),
+  const p={trocoPara,desc:dd.desc,cupom:dd.cp.v?dd.cp.cod:'',id:novoId(),tipo:'delivery',modo:tipo,em:now(),origem:'cardápio online',agendado:!lojaAberta(),
     cliente:{nome,tel,consentimento_em:now(),bairro:tipo==='entrega'?b.nome:'',rua:$('#drua').value,ref:$('#dref').value},taxa,pag:pag.split(' ')[0],pago:false,etapa:'recebido',
     itens:ui.cli.cart.map(i=>({...i,status:'novo'}))};
   guardaUltimo(ui.cli.cart);S.pedidos.push(p);ui.cli.cart=[];ui.cli.tel=tel;ui.cli.del=p.id;SS.setItem('pc_del',p.id);
@@ -1366,7 +1384,7 @@ function painelMesaGar(m){
   ${m.status==='aberta'?`<button class="ga" onclick="chamarContaGar(${m.n})"><i>🧾</i>Fechar conta</button>`:''}
   ${ct.resta<=0.009&&ct.total>0||ct.total===0?`<button class="ga ok" onclick="fecharMesa(${m.n})"><i>✅</i>Liberar mesa</button>`:''}</div>
   ${rascunhosMesa(m.n).map((r,k,a)=>`<div class="rasc"><div class="row sp"><b>✏️ Cliente escolhendo${a.length>1?' · celular '+(k+1):''}</b><span class="mut small">ainda não enviou</span></div>${r.itens.map(i=>`<div class="ri"><span>${i.qtd}x</span>${esc(i.nome)}</div>`).join('')}</div>`).join('')}
-  ${peds.length?`<div class="gsec">Pedidos da mesa</div>`+peds.map(p=>`<div class="gped"><div class="small mut">#${String(p.id).slice(-4)} · ${hhmm(p.em)} · ${esc(p.origem)}</div>${p.itens.map(i=>`<div class="gli ${i.status}"><span class="q">${i.qtd}x</span><div class="grow">${esc(i.nome)}${itemDesc(i)}</div><span class="st ${i.status}">${nst[i.status]||i.status}</span></div>`).join('')}</div>`).join(''):'<div class="gvazio">🍽️<br>Nenhum pedido ainda.<br><span class="small">Toque em <b>Lançar pedido</b> ou espere o cliente pedir pelo QR.</span></div>'}
+  ${peds.length?`<div class="gsec">Pedidos da mesa</div>`+peds.map(p=>`<div class="gped"><div class="small mut">#${String(p.id).slice(-4)} · ${hhmm(p.em)} · ${esc(p.origem)}</div>${p.itens.map((i,ix)=>{const esp=['novo','preparo'].includes(i.status)?Math.floor((now()-p.em)/60000):0;return `<div class="gli ${i.status}"><span class="q">${i.qtd}x</span><div class="grow">${esc(i.nome)}${itemDesc(i)}${esp>=15?`<span class="gesp">⏱ esperando há ${esp} min</span>`:''}</div><span class="st ${i.status}">${nst[i.status]||i.status}</span>${i.status!=='cancelado'?`<button class="mais1" onclick="garMaisUm(${p.id},${ix})" aria-label="Mais 1">+1</button>`:''}</div>`}).join('')}</div>`).join(''):'<div class="gvazio">🍽️<br>Nenhum pedido ainda.<br><span class="small">Toque em <b>Lançar pedido</b> ou espere o cliente pedir pelo QR.</span></div>'}
   <div class="gcontas"><div class="tot"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>${ct.serv?`<div class="tot"><span>Serviço ${S.loja.taxa}%</span><span>${brl(ct.serv)}</span></div>`:''}
   ${ct.pago?`<div class="tot" style="color:var(--ok)"><span>Pago</span><span>${brl(ct.pago)}</span></div>`:''}<div class="tot big"><span>Falta</span><span>${brl(ct.resta)}</span></div></div>
   <p class="mut small center">Cancelar item já enviado só pelo caixa ou pelo dono.</p></div>`;
@@ -1502,7 +1520,7 @@ function imprimir(tit,corpo){const w=window.open('','_blank','width=380,height=6
 function txtItens(its){return its.filter(i=>i.status!=='cancelado').map(i=>`<div class="l b"><span>${i.qtd}x ${esc(i.nome)}</span><span>${brl(itemTotal(i))}</span></div>${i.adics.map(a=>`<div class="s">  + ${esc(a.nome)}</div>`).join('')}${i.tirar.map(t=>`<div class="s">  SEM ${esc(t).toUpperCase()}</div>`).join('')}${i.obs?`<div class="s">  OBS: ${esc(i.obs)}</div>`:''}`).join('');}
 function impCozinha(pid){const p=S.pedidos.find(x=>x.id===pid);imprimir('Cozinha',`<div class="b" style="text-align:center;font-size:20px">${p.tipo==='mesa'?mn(p.mesa).toUpperCase():(p.modo==='entrega'?'ENTREGA':'RETIRADA')+' · '+esc(p.cliente.nome)}</div><div class="s">#${p.id} · ${hhmm(p.em)} · ${esc(p.origem)}</div><hr>${txtItens(p.itens).replace(/<span>R\$[^<]*<\/span>/g,'')}`);}
 function impConta(n){const m=mesaByN(n),ct=conta(m);imprimir('Conta',`<div class="b" style="text-align:center">${nomeMesa(m).toUpperCase()} · CONTA</div><hr>${txtItens(pedidosMesa(m).flatMap(p=>p.itens))}<hr><div class="l"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>${ct.serv?`<div class="l"><span>Serviço ${S.loja.taxa}%</span><span>${brl(ct.serv)}</span></div>`:''}<div class="l b"><span>TOTAL</span><span>${brl(ct.total)}</span></div>${ct.pago?`<div class="l"><span>Pago</span><span>${brl(ct.pago)}</span></div><div class="l b"><span>FALTA</span><span>${brl(ct.resta)}</span></div>`:''}<div class="s" style="text-align:center;margin-top:6px">Não é documento fiscal</div>`);}
-function impDel(pid){const p=S.pedidos.find(x=>x.id===pid),c=p.cliente;imprimir('Entrega',`<div class="b" style="text-align:center">${p.modo==='entrega'?'ENTREGA':'RETIRADA'} #${p.id}</div><div>${esc(c.nome)} · ${esc(c.tel)}</div>${p.modo==='entrega'?`<div>${esc(c.rua)} · ${esc(c.bairro)}</div>${c.ref?`<div class="s">${esc(c.ref)}</div>`:''}`:''}<hr>${txtItens(p.itens)}<hr>${p.desc?`<div class="l"><span>Desconto</span><span>− ${brl(p.desc)}</span></div>`:''}${p.taxa?`<div class="l"><span>Entrega</span><span>${brl(p.taxa)}</span></div>`:''}<div class="l b"><span>TOTAL</span><span>${brl(totDel(p))}</span></div><div>${p.pago?'PAGO · '+esc(p.pag):'RECEBER: '+esc(p.pag)}</div>`);}
+function impDel(pid){const p=S.pedidos.find(x=>x.id===pid),c=p.cliente;imprimir('Entrega',`<div class="b" style="text-align:center">${p.modo==='entrega'?'ENTREGA':'RETIRADA'} #${p.id}</div><div>${esc(c.nome)} · ${esc(c.tel)}</div>${p.modo==='entrega'?`<div>${esc(c.rua)} · ${esc(c.bairro)}</div>${c.ref?`<div class="s">${esc(c.ref)}</div>`:''}`:''}<hr>${txtItens(p.itens)}<hr>${p.desc?`<div class="l"><span>Desconto</span><span>− ${brl(p.desc)}</span></div>`:''}${p.taxa?`<div class="l"><span>Entrega</span><span>${brl(p.taxa)}</span></div>`:''}<div class="l b"><span>TOTAL</span><span>${brl(totDel(p))}</span></div><div>${p.pago?'PAGO · '+esc(p.pag):'RECEBER: '+esc(p.pag)}</div>${!p.pago&&p.pag==='Dinheiro'?`<div class="b">${p.trocoPara?'TROCO P/ '+brl(p.trocoPara)+' = LEVAR '+brl(p.trocoPara-totDel(p)):'SEM TROCO'}</div>`:''}`);}
 function fechamentoDia(){
   const d=diaDe(now()),vs=S.vendas.filter(v=>diaDe(v.em)===d);
   const por={};vs.forEach(v=>v.formas.forEach(f=>por[f.forma]=(por[f.forma]||0)+f.valor));
@@ -1532,7 +1550,7 @@ function vEntregador(){
   const card=(p,meu)=>{const c=p.cliente,min=Math.round((now()-p.em)/6e4);return `<div class="ecard ${meu?'meu':''}">
     <div class="row sp"><b style="font-size:18px">#${String(p.id).slice(-4)} · ${esc(c.nome)}</b><span class="st ${min>40?'cancelado':min>25?'preparo':'pronto'}">${min} min</span></div>
     <div class="eend">📍 <b>${esc(c.rua||'')}</b><br>${esc(c.bairro||'')}${c.ref?`<br><span class="mut">${esc(c.ref)}</span>`:''}</div>
-    <div class="row sp"><span>${plural(p.itens.reduce((a,i)=>a+i.qtd,0),'item','itens')} · <b>${brl(totDel(p))}</b></span>${p.pago?'<span class="st pronto">Pago ✓</span>':`<span class="st preparo">Receber: ${esc(p.pag)}</span>`}</div>
+    <div class="row sp"><span>${plural(p.itens.reduce((a,i)=>a+i.qtd,0),'item','itens')} · <b>${brl(totDel(p))}</b></span>${p.pago?'<span class="st pronto">Pago ✓</span>':`<span class="st preparo">Receber: ${esc(p.pag)}</span>`}</div>${trocoHTML(p)}
     ${meu?`<div class="ebts"><a class="btn acc hr-bt3d" target="_blank" rel="noopener" href="${linkRota(c)}">🗺 Rota</a><a class="btn" href="tel:${so(c.tel)}">📞 Ligar</a><a class="btn" target="_blank" rel="noopener" href="${msgCliente(p,'chegando')}">💬 Chegando</a><a class="btn" target="_blank" rel="noopener" href="${msgCliente(p,'porta')}">🚪 Na porta</a></div>
       <button class="btn ok hr-bt3d" style="width:100%;margin-top:8px;font-size:17px" onclick="entEntregou(${p.id})">✅ Entreguei</button><button class="btn sm" style="width:100%;margin-top:6px" onclick="entProblema(${p.id})">Problema na entrega</button>`
      :`<button class="btn acc hr-bt3d" style="width:100%;margin-top:8px;font-size:17px" onclick="entPegar(${p.id})">🛵 Pegar esta entrega</button>`}</div>`;};
