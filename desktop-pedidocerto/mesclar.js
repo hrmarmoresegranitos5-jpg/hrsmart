@@ -64,7 +64,7 @@ function filtrar(S) {
   if (!S) return S;
   const r = copia(S);
   r.clientes = {}; r.registro = [];
-  delete r.donoH; delete r.donoPin;
+  delete r.donoH; delete r.donoPin; delete r.rascunhos;
   r.garcons = (r.garcons || []).map(g => ({ nome: g.nome }));
   r.pedidos = (r.pedidos || []).map(p => p.cliente ? { ...p, cliente: { nome: String(p.cliente.nome || '').split(' ')[0] } } : p);
   return r;
@@ -111,6 +111,19 @@ function aplicarCliente(fb, m, c) {
   }
   const reg = (m.registro || []).slice(0, 3).filter(x => obj(x) && typeof x.acao === 'string').map(x => ({ em: Date.now(), acao: x.acao.slice(0, 200), quem: 'cliente' }));
   r.registro = reg.concat(r.registro || []);
+  // Rascunho: o que o cliente está escolhendo (só na mesa aberta, só nome e quantidade)
+  for (const [n, devs] of Object.entries(m.rascunhos || {})) {
+    const ms = (r.mesas || []).find(x => String(x.n) === n);
+    if (!ms || ms.status === 'livre' || !obj(devs)) continue;
+    for (const [dev, v] of Object.entries(devs).slice(0, 3)) {
+      if (!/^[a-z0-9]{4,12}$/.test(dev)) continue;
+      const rs = r.rascunhos = obj(r.rascunhos) ? r.rascunhos : {}, alvo = rs[n] = obj(rs[n]) ? rs[n] : {};
+      if (!obj(v) || !Array.isArray(v.itens) || !v.itens.length) { delete alvo[dev]; continue; }
+      if (v.itens.length > 40 || !v.itens.every(ITEM_OK)) continue;
+      if (!(dev in alvo) && Object.keys(alvo).length >= 8) continue;
+      alvo[dev] = { itens: v.itens.map(i => ({ nome: i.nome, qtd: Number(i.qtd) })), em: Date.now() };
+    }
+  }
   if (Number(m.seq) > Number(r.seq || 0)) r.seq = Number(m.seq);
   return r;
 }

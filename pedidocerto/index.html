@@ -186,6 +186,10 @@ body.qr .cli .chips{top:0}
 @media(max-width:699px){#mbox .alca{display:block}#mbox{border-radius:22px 22px 0 0!important;padding-bottom:calc(16px + env(safe-area-inset-bottom))!important}#mbox .qtdrow{position:sticky;bottom:-16px;background:var(--card);padding:10px 0 4px;margin-bottom:-4px;box-shadow:0 -10px 14px -10px #0003}}
 .x{border-radius:50%!important;width:40px;min-height:40px!important;padding:0!important}
 .cli .chips .chip{transition:background-color .25s,color .25s,transform .2s}.cli .chips .chip.on{transform:scale(1.05)}
+.rasc{margin:10px 0;padding:10px 12px;border:2px dashed var(--warn);border-radius:12px;background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.rasc .small{margin-top:3px}
+.mesa{position:relative}
+.mesa .lapis{position:absolute;top:4px;right:6px;font-size:13px}
 .cli:has(.cartbar) .cookie{bottom:80px}
 .pc .ft{flex-wrap:wrap;gap:6px}.pc .pr s{display:block;font-size:12px;margin:0}
 .opcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
@@ -1147,10 +1151,25 @@ function enviarPedido(ctx){
   }else{n=st.mesa;origem='garçom '+st.user;}
   const fe=faltaEstoque(st.cart);if(fe)return toast(fe);baixaEstoque(st.cart);
   S.pedidos.push({id:novoId(),tipo:'mesa',mesa:n,origem,em:now(),itens:st.cart.map(i=>({...i,status:'novo'}))});
-  if(ctx==='cli')guardaUltimo(st.cart);st.cart=[];closeModal();
+  if(ctx==='cli'){guardaUltimo(st.cart);st.cart=[];publicaRascunho();}st.cart=[];closeModal();
   if(ctx==='gar')ui.gar.lancando=false;
   save();vitoria('Pedido enviado','A cozinha já recebeu',{confete:ctx==='cli',leve:ctx==='gar'});
 }
+
+/* --- rascunho: o garçom vê o que o cliente está escolhendo (só nome e quantidade, nada pessoal) --- */
+const DEVC=(()=>{let d=SS.getItem('pc_dev');if(!d){d=Math.random().toString(36).slice(2,10);SS.setItem('pc_dev',d);}return d;})();
+let _rsAss=null;
+function publicaRascunho(){
+  const c=ui.cli;if(ui.view!=='cliente'||!c.mesa||c.mesa==='delivery')return;
+  const m=mesaByCod(c.mesa);if(!m||m.status==='livre')return;
+  const itens=(c.cart||[]).slice(0,40).map(i=>({nome:(i.nome+(itemDesc(i)?' · '+itemDesc(i):'')).slice(0,190),qtd:Math.min(50,i.qtd)}));
+  const ass=m.n+'|'+JSON.stringify(itens);if(ass===_rsAss)return;_rsAss=ass;
+  S.rascunhos=S.rascunhos||{};const r=S.rascunhos[m.n]=S.rascunhos[m.n]||{};
+  r[DEVC]={itens,em:now()};
+  if(PC)pcEnviar();else LS.setItem(K,JSON.stringify(S));
+}
+setInterval(publicaRascunho,1500);
+function rascunhosMesa(n){const r=(S.rascunhos||{})[n]||{};return Object.values(r).filter(x=>x&&x.itens&&x.itens.length&&now()-x.em<3600000).sort((a,b)=>a.em-b.em);}
 
 /* --- delivery --- */
 function vDelivery(){
@@ -1247,7 +1266,7 @@ function vGarcom(){
     ${chs.map(c=>`<div class="row sp grp"><span><b>${mn(c.mesa)}</b> ${nomeCh[c.tipo]||c.tipo} · ${hhmm(c.em)}</span><button class="btn sm acc" onclick="atender('${c.id}')">Atendido</button></div>`).join('')}
     ${prontos.map(o=>`<div class="row sp grp"><span><b>${mn(o.p.mesa)}</b> · ${o.it.qtd}x ${esc(o.it.nome)} <span class="st pronto">pronto</span></span><button class="btn sm ok" onclick="entregar(${o.p.id},${o.ix})">Entreguei</button></div>`).join('')}</div>`:''}
   <div class="leg"><span><i style="background:var(--line)"></i>livre</span><span><i style="background:var(--ok)"></i>ocupada</span><span><i style="background:var(--warn)"></i>chamando</span><span><i style="background:var(--pur)"></i>pediu conta</span><span><i style="background:var(--blue)"></i>paga</span></div>
-  <div class="grid">${S.mesas.map(m=>{const ct=conta(m);return `<button class="mesa ${m.status} ${chamando.has(m.n)?'chama':''} ${g.mesa===m.n?'sel':''}" onclick="ui.gar.mesa=${m.n};render()"><b>${m.teste?'T':m.n}</b><span>${m.teste?'teste · ':''}${m.status==='livre'?'livre':brl(ct.total)}</span></button>`}).join('')}</div>
+  <div class="grid">${S.mesas.map(m=>{const ct=conta(m);return `<button class="mesa ${m.status} ${chamando.has(m.n)?'chama':''} ${g.mesa===m.n?'sel':''}" onclick="ui.gar.mesa=${m.n};render()">${rascunhosMesa(m.n).length?'<span class="lapis" title="Cliente escolhendo">✏️</span>':''}<b>${m.teste?'T':m.n}</b><span>${m.teste?'teste · ':''}${m.status==='livre'?'livre':brl(ct.total)}</span></button>`}).join('')}</div>
   ${g.mesa?painelMesaGar(mesaByN(g.mesa)):''}</div>`;
 }
 function painelMesaGar(m){
@@ -1262,6 +1281,7 @@ function painelMesaGar(m){
   ${peds.length?peds.map(p=>`<div class="grp"><div class="small mut">#${p.id} · ${hhmm(p.em)} · ${esc(p.origem)}</div>${p.itens.map((i,ix)=>`<div class="row sp"><span>${i.qtd}x ${esc(i.nome)}</span><span class="st ${i.status}">${i.status}</span></div>${itemDesc(i)}`).join('')}</div>`).join(''):'<p class="mut">Nenhum pedido ainda.</p>'}
   <div class="tot"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>${ct.serv?`<div class="tot"><span>Serviço ${S.loja.taxa}%</span><span>${brl(ct.serv)}</span></div>`:''}
   ${ct.pago?`<div class="tot" style="color:var(--ok)"><span>Pago</span><span>${brl(ct.pago)}</span></div>`:''}<div class="tot big"><span>Falta</span><span>${brl(ct.resta)}</span></div>
+  ${rascunhosMesa(m.n).map((r,k,a)=>`<div class="rasc"><div class="row sp"><b>✏️ Escolhendo agora${a.length>1?' · celular '+(k+1):''}</b><span class="mut small">ainda não enviou · ${hhmm(r.em)}</span></div>${r.itens.map(i=>`<div class="small">${i.qtd}x ${esc(i.nome)}</div>`).join('')}</div>`).join('')}
   <p class="mut small">Cancelar item já enviado só pelo caixa ou pelo dono.</p></div>`;
 }
 function abrirMesa(n){const m=mesaByN(n);m.status='aberta';m.abertaEm=now();m.garcom=ui.gar.user||'caixa';m.serv=true;log('Abriu mesa '+n);save();}
@@ -1292,7 +1312,7 @@ function fecharMesa(n){
     formas:pags.map(p=>({forma:p.forma,valor:p.valor}))});
   peds.forEach(p=>p.fechado=true);pags.forEach(p=>p.fechado=true);
   S.chamados.forEach(c=>{if(c.mesa===n)c.ok=true});
-  m.status='livre';m.abertaEm=0;m.garcom='';m.serv=true;
+  m.status='livre';m.abertaEm=0;m.garcom='';m.serv=true;if(S.rascunhos)delete S.rascunhos[n];
   log('Fechou mesa '+n+' '+brl(ct.total));
   if(ui.cx.sel==='m'+n)ui.cx.sel=null;
   save();toast(mn(n)+' liberada');
