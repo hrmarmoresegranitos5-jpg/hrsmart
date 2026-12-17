@@ -1295,3 +1295,4 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .zc-prot small { display: block; color: var(--muted, #9aa); font-size: 13px; margin-top: 2px; }
 .zc-prot.pausa { background: rgba(245, 158, 11, .1); border-color: rgba(245, 158, 11, .35); }
 .zc-ex { width: 18px; height: 18px; border-radius: 50%; background: #f59e0b; color: #111; font-weight: 800; font-size: 12px; display: grid; place-items: center; flex: none; margin-top: 2px; }
+.fd-qr-box svg { width: 100%; height: auto; display: block; aspect-ratio: 1; stroke: none; } .fd-qr-box svg path { fill: #111; stroke: none; }

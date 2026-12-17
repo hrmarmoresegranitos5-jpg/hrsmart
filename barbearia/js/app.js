@@ -2736,7 +2736,7 @@ function qrCartao(c, primeira) {
   const lk = linkCartao(c); if (!lk) return;
   sheet(`<div class="fd-qr" style="text-align:center"><h2>${primeira ? '💳 Cartão fidelidade de ' : 'Cartão de '}${esc(prim(c.nome) || 'cliente')}</h2>
     <p class="muted">Peça pro cliente <b>apontar a câmera do celular</b> aqui e tocar em <b>Salvar no Google Carteira</b>.</p>
-    <div style="background:#fff;border-radius:18px;padding:14px;width:min(260px,70vw);margin:14px auto">${qrSvg(lk, { margem: 1 })}</div>
+    <div class="fd-qr-box" style="background:#fff;border-radius:18px;padding:14px;width:min(260px,70vw);margin:14px auto">${qrSvg(lk, { margem: 1 })}</div>
     <p class="muted" style="font-size:.9em">Os selos se atualizam sozinhos a cada corte.</p>
     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">${c.tel ? `<button class="btn ghost" data-act="fidCartaoZap" data-id="${c.id}">${ICO.wa}Mandar no WhatsApp</button>` : ''}<button class="btn primary" data-act="fecharRecibo">Pronto</button></div></div>`);
 }
