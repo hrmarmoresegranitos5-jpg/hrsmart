@@ -2523,6 +2523,12 @@ function pintaFid() {
     <div class="fd-passo"><span class="fd-n">3</span><div><b>Recados automáticos no WhatsApp</b><small>Saem pelo programa do balcão (ou pelo servidor 24 h), das 9h às 20h</small>
       <label class="sw"><input type="checkbox" data-in="fdAviso" ${f.aviso ? 'checked' : ''}><i></i>Depois de cada visita: manda o cartão com o selo novo</label>
       <label class="sw"><input type="checkbox" data-in="fdRecado" ${f.recado ? 'checked' : ''}><i></i>Quem está sumindo: chama de volta sozinho (no ritmo de cada cliente, até ${RECADO_DIA} por dia)</label>
+    </div></div>
+    <div class="fd-passo"><span class="fd-n">4</span><div><b>Aviso quando o cliente passar na frente</b><small>O cliente salva o cartão no Google Carteira (Android). Quando ele passa perto da barbearia, o próprio celular mostra o cartão na tela de bloqueio. Quem decide o momento é o Google.</small>
+      <label class="sw"><input type="checkbox" data-in="fdCarteira" ${S.bar.carteira ? 'checked' : ''}><i></i>Mostrar "Salvar no Google Carteira" no cartão do cliente</label>
+      <div class="fd-loc"><span>${S.bar.local ? `📍 Localização marcada (${(+S.bar.local.lat).toFixed(5)}, ${(+S.bar.local.lng).toFixed(5)})` : '📍 Localização da barbearia ainda não marcada'}</span>
+        <button class="btn ghost sm" data-act="fdLocal">${S.bar.local ? 'Marcar de novo' : 'Marcar agora'}</button></div>
+      <small>Faça isso estando <b>dentro da barbearia</b>, com o celular.</small>
     </div></div>`;
   const bt = $('[data-act=salvarFid]'); if (bt) bt.innerHTML = `${ICO.check}Salvar`;
   if (S._fdMaisAberto) $('.fd-mais').open = true;
@@ -2545,6 +2551,16 @@ ACT.fdPrId = el => { FD.premio.id = el.dataset.id; pintaFid(); };
 IN.fdAtivo = el => { FD.ativo = el.checked; };
 IN.fdAviso = el => { FD.aviso = el.checked; };
 IN.fdRecado = el => { FD.recado = el.checked; };
+IN.fdCarteira = async el => { await DB.saveBar({ carteira: el.checked }); toast(el.checked ? 'O cartão do cliente agora tem "Salvar no Google Carteira"' : 'Botão do Google Carteira escondido', 'ok'); };
+ACT.fdLocal = el => {
+  if (!navigator.geolocation) return toast('Este aparelho não informa a localização', 'erro');
+  el.disabled = true; el.textContent = 'Procurando…';
+  navigator.geolocation.getCurrentPosition(async p => {
+    const { latitude: lat, longitude: lng, accuracy } = p.coords;
+    if (accuracy > 150 && !await pergunta(`A localização veio com ${Math.round(accuracy)} m de erro. Salvar assim mesmo? (perto da porta e com o GPS ligado fica mais certo)`, 'Salvar', 'Tentar de novo')) { pintaFid(); return; }
+    await DB.saveBar({ local: { lat: +lat.toFixed(6), lng: +lng.toFixed(6), em: new Date().toISOString() } }); toast('Localização da barbearia salva', 'ok'); pintaFid();
+  }, e => { toast(e.code === 1 ? 'Permita a localização para o site e tente de novo' : 'Não consegui pegar a localização agora', 'erro'); pintaFid(); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+};
 IN.fdValor = el => { FD.premio.valor = num(el.value); const b = $('.fc-pr b'); if (b) b.textContent = premioNome(FD.premio); };
 IN.fdNome = el => { FD.premio.nome = el.value; const b = $('.fc-pr b'); if (b) b.textContent = premioNome(FD.premio); };
 ACT.salvarFid = async () => {
@@ -2557,6 +2573,7 @@ ACT.salvarFid = async () => {
 // ======================================================= FIDELIDADE DIGITAL
 // Cartão do cliente (cartao.html, lê /cartoes/{token}: só primeiro nome, selos, meta e prêmio), ritmo de cada cliente,
 // recados automáticos no WhatsApp (selo novo, quem está sumindo, cadeira livre) e o painel "Fidelidade" em Clientes.
+const CARTEIRA = 'https://hrsmart-carteira.giliardhangel18.workers.dev'; // cartão no Google Carteira (carteira-worker/)
 const RECADO_DIA = 8;           // no máximo 8 recados de "sumido" por dia
 const RECADO_INTERVALO = 30;    // o mesmo cliente não recebe outro recado de "sumido" por 30 dias
 const tokCartao = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
@@ -2570,6 +2587,8 @@ async function publicaCartao(c, novoSelo = false) {
   if (!c?.cartao || !S.bar.fidelidade?.ativo) return;
   const f = cfgFid();
   await DB.set('cartoes', c.cartao, { nome: prim(c.nome) || 'Cliente', selos: Math.max(0, Math.min(+c.selos || 0, f.meta * 5)), meta: f.meta, premio: premioNome(), novoSelo: !!novoSelo, atualizadoEm: new Date().toISOString() }, false);
+  // quem salvou no Google Carteira vê os selos novos lá também
+  if (S.bar.carteira && DB.modo !== 'demo') fetch(CARTEIRA + '/atualizar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ b: DB.bid, k: c.cartao }) }).catch(() => {});
 }
 async function garantirCartao(c) {
   if (!c) return '';

@@ -1287,3 +1287,4 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .fdp-p input { width: 20px; height: 20px; accent-color: var(--gold); } .fdp-p span { flex: 1; }
 @media (max-width: 720px) { .fdp-hero { grid-template-columns: 1fr; } .fdp-cart { max-width: 300px; margin: 0 auto; } .fdp-k { grid-template-columns: 1fr 1fr; } .fdp-duas { grid-template-columns: 1fr; } .fdc-r { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .fdp-selos i.on, .fdp-av button, .fdp-hero::before { animation: none; } }
+.fd-loc { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--line); font-size: 13.5px; }
