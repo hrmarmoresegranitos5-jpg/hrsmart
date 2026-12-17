@@ -3,7 +3,7 @@ import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS, aplicaCor, COR_PADRAO,
-} from './core.js?v=158';
+} from './core.js?v=159';
 import { qrSvg } from './qr.js?v=115';
 
 // ======================================================= ÍCONES
@@ -4229,7 +4229,7 @@ function zCliente(txt) {
     if (!r && iaLigada()) { try { r = await zIA(txt, W.msgs.slice(0, -1).slice(-14).map(m => ({ de: m.de, t: m.t })), W.ia || {}); } catch (e) { console.warn('IA', e); } }
     if (!r) { try { r = await zResponde(txt); } catch (e) { console.error(e); r = [{ t: 'Opa, tive um probleminha aqui. Vou chamar um atendente pra te ajudar 🙏' }]; } }
     W.digitando = false; W.jaSaudou = false;
-    if (primeira) r = [{ t: saudacaoZap(link) }, ...(soSaudacao(txt) ? [] : r)];
+    if (primeira) { r = [{ t: saudacaoZap(link) }, ...(soSaudacao(txt) ? [] : r)]; W.d = { ...(W.d || {}), linkOfer: true }; }
     for (const m of r) { m.t = semEmoji(textoOpcoes(m.t, m.bt)); m.bt = null; } // igual ao que sai no WhatsApp
     for (const m of r) W.msgs.push({ de: 'bot', t: m.t || '', html: m.html || esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>'), bt: m.bt, h: hhmm() });
     if (S.view === 'zapTeste') pintaZap();
@@ -4312,7 +4312,7 @@ const nomePer = p => ({ manha: 'de manhã', tarde: 'à tarde', noite: 'à noite'
 function slotsDaFrase(txt) {
   let x = norm(txt).replace(/\bhj\b/g, 'hoje').replace(/\bamnh|amanha\b/g, 'amanha');
   const o = {}; const s = svDaFrase(x); if (s) o.s = s; const b = barbDaFrase(x); if (b) o.b = b;
-  const d = dataIA(x); if (d) o.data = d; const p = periodoDe(x); if (p) o.per = p;
+  const d = dataIA(x); if (d) o.data = d; const p = periodoDe(x.replace(/\b(bom dia|boa tarde|boa noite)\b/g, ' ')); if (p) o.per = p;
   const semData = x.replace(/\bdia\s+\d{1,2}\b|\d{1,2}\s*\/\s*\d{1,2}(\s*\/\s*\d{2,4})?|\d{1,2}\s*de\s*[a-z]+/g, ' ');
   if (/\d/.test(semData) && !/\d+\s*(min|minutos|reais|r\$|pessoas|anos|kg)\b/.test(semData)) { const h = horaIA(semData); if (h && toMin(h) >= 360 && toMin(h) <= 1380) o.hora = h; }
   else if (/\bmeio[ -]?dia\b/.test(x)) o.hora = '12:00';
@@ -4406,12 +4406,12 @@ async function zResponde(txt) {
   if (/\b(atras|to chegando|tou chegando|estou chegando|chego em|vou chegar|ja to indo|to indo|estou indo|a caminho)/.test(t)) {
     const a = meus.find(x => x.data === hoje()), min = (t.match(/(\d{1,2})\s*(min|minutos)/) || [])[1];
     if (W.real) W.aviso = `${min ? 'Vai atrasar ' + min + ' min' : 'Está a caminho'}${a ? ` (horário das ${a.hora})` : ''}`;
-    return [{ t: `Tudo bem, já avisei a equipe.${a ? ` Seu horário é às *${a.hora}*.` : ''} A tolerância é de ${TOLERANCIA} min${min && +min > TOLERANCIA ? ', então pode ser que outro cliente entre antes e você seja o próximo' : ''}.` }];
+    return [{ t: `Tudo bem, já avisei a equipe.${a ? ` Seu horário é às *${a.hora}*.` : ''} ${a ? ` A tolerância é de ${TOLERANCIA} min${min && +min > TOLERANCIA ? ', então se passar disso pode ser que outro cliente entre antes' : ''}.` : ''}` }];
   }
   // ---- perguntas diretas
   if (/\b(onde fica|endereco|localizacao|localiza|como chego|como chegar|qual o lugar|fica onde)\b/.test(t)) {
     const end = S.bar.endereco || S.bar.cidade || '';
-    return [{ t: end ? `Ficamos em ${end}.\nhttps://maps.google.com/?q=${encodeURIComponent(S.bar.cidade && !end.includes(S.bar.cidade) ? end + ' ' + S.bar.cidade : end)}` : 'Já peço pro atendente te mandar a localização.' }];
+    return [{ t: end ? `Ficamos em ${end}.\nhttps://maps.google.com/?q=${(S.bar.cidade && !end.includes(S.bar.cidade) ? end + ' ' + S.bar.cidade : end).replace(/[^\p{L}\p{N}]+/gu, '+').replace(/^\+|\+$/g, '')}` : 'Já peço pro atendente te mandar a localização.' }];
   }
   if (/\b(abre|abrem|fecha|fecham|aberto|aberta|funciona|funcionam|horario de funcionamento|ate que horas|que horas voces)\b/.test(t) && !/\b(marcar|agendar|vaga|encaix)/.test(t)) {
     const d = dataIA(t.replace(/\bhj\b/, 'hoje')) || hoje(), h = horarioDoDia(S.bar, d);
@@ -4473,7 +4473,7 @@ async function zResponde(txt) {
   // ---- conversa livre
   if (/^(e ai |eai |opa |oi |ola )?(td|tudo|ta tudo|tds|como (vai|vc ta|voce esta|voce ta|vc esta|esta)|beleza\?|blz\?|suave\?|de boa\?)\b/.test(t) && !/marc|agend|cort|fila|preco|valor|horario/.test(t)) return [{ t: 'Tudo ótimo, obrigada! Como posso ajudar?' }];
   if (/coloca|entrar na fila|me poe na fila|quero entrar|me coloca/.test(t)) { W.etapa = 'filaNome'; return [{ t: 'Certo. Qual seu nome?' }]; }
-  const temPedido = sl.s || sl.b || sl.data || sl.per || sl.hora;
+  const temPedido = sl.s || svDaFrase.opcoes || sl.b || sl.data || sl.per || sl.hora;
   const querMarcar = /\b(marc|agend|horario|vaga|encaix|da pra|dá pra|tem como|consigo|quero|queria|gostaria|cortar|corta|aparar|fazer)/.test(t) || naoConseguiu(t);
   if (/\bagora\b/.test(t) && !sl.hora && !sl.data) return filaAgora();
   if (temPedido || querMarcar) {
