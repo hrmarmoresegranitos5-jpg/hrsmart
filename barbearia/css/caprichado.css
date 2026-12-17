@@ -180,3 +180,19 @@ html.fd-couro { background:
 .fd-prev-logo .fdo-amostra::after { content: ""; position: absolute; inset: 0; background: var(--cp-logo) center / 62% no-repeat; opacity: .35; filter: grayscale(1) sepia(1) saturate(1.6); }
 .fd-prev-liso .fdo-amostra { background: #0e0f11; border: 1px solid var(--line); }
 :where(html.fd-couro, html.fd-logo) .aj-box { -webkit-backdrop-filter: var(--vf-blur); backdrop-filter: var(--vf-blur); background: linear-gradient(180deg, rgba(226, 196, 138, .14), rgba(255, 255, 255, .06)); }
+
+/* ---------- nada de texto saindo do balão ---------- */
+/* botão com texto comprido quebra a linha em vez de vazar (ex.: "Produto agindo (luzes, química) · atender o próximo") */
+.btn { white-space: normal; height: auto; min-height: 46px; padding-top: 8px; padding-bottom: 8px; line-height: 1.2; text-align: center; overflow-wrap: break-word; }
+/* botões de atalho no topo e em fileiras que rolam pro lado: nunca quebram nem encolhem */
+:is(.vhead, .chips, .vh-ac, .topo-ac, .acoes-topo) .btn, .vhead :is(button, a) { white-space: nowrap; flex-shrink: 0; }
+.btn.sm { min-height: 38px; padding-top: 6px; padding-bottom: 6px; }
+.btn > span { min-width: 0; }
+/* palavras e nomes compridos quebram dentro da caixa */
+:where(.card, .kpi, .bc-row, .bc-now, .bcol2, .lst, .clis, .ag, .set, .inbox, .fd-passo, .zc-prot, .banner, .dlg, .sheet, .tag, .tagc) :where(b, strong, span, small, p, div) { overflow-wrap: break-word; min-width: 0; }
+/* resumo da agenda (atendimentos · previsto · recebido) desce de linha quando não cabe */
+.ag-res { flex-wrap: wrap; white-space: normal; row-gap: 2px; column-gap: 14px; }
+/* formas de pagamento do caixa: no celular estreito vira 2 × 2 */
+.formas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.formas b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 400px) { .formas { grid-template-columns: repeat(2, minmax(0, 1fr)); } .formas div:nth-child(3) { border-left: 0; } .formas div:nth-child(n+3) { border-top: 1px solid var(--line); } }
