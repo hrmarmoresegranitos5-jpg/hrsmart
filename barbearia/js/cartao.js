@@ -29,6 +29,7 @@ async function iniciar() {
   try { LS.setItem('bb_cartao_url', location.href); } catch { }
   bar = bar || {}; if (!bar.logo && /^bittencourt/.test(bid)) bar.logo = 'img/logo.png';
   document.title = 'Cartão · ' + (bar.nome || 'Barbearia');
+  if (bar.logo) { const fl = document.getElementById('fundoLogo'); if (fl) fl.style.backgroundImage = `url("${bar.logo.replace(/"/g, '')}")`; }
   desenhar(bar, c);
 }
 
@@ -52,7 +53,7 @@ function desenhar(bar, c) {
         <div class="c-cont"><small>Selos</small><b><span id="cont">0</span>/${meta}</b></div></div>
       <div class="selos ${meta > 10 ? 'muitos' : ''}">${selos}</div>
       <div class="c-info"><div><small>Cliente</small><b>${nome}</b></div><div><small>Recompensa</small><b>${premio}</b></div><div class="dir"><small>Disponíveis</small><b class="${disp ? 'tem' : ''}">${disp}</b></div></div>
-      <div class="c-qr"><div class="qr">${qrSvg(location.href, { margem: 1, cor: '#0b0d1a', fundo: '#fff' })}</div><span>Mostre este cartão<br>na barbearia</span></div>
+      <div class="c-qr"><div class="qr">${qrSvg(location.href, { margem: 1, cor: '#111', fundo: '#fff' })}</div><span>Mostre este cartão<br>na barbearia</span></div>
     </div></section>
     <div class="recado ${disp ? 'ganhou' : ''}">${disp
       ? `<b>🎁 Você ganhou ${premio}!</b><span>É só avisar na próxima visita${disp > 1 ? ` (você tem ${disp})` : ''}.</span>`
@@ -101,7 +102,7 @@ function instalar() {
 
 function confete() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const cores = ['#e2c48a', '#c9a35b', '#fff', '#7c8cff', '#ff8a5c'];
+  const cores = ['#e2c48a', '#c9a35b', '#fff', '#f5d9a8', '#ff8a5c'];
   for (let i = 0; i < 70; i++) {
     const p = document.createElement('i'); p.className = 'conf';
     p.style.cssText = `left:${Math.random() * 100}vw;background:${cores[i % cores.length]};--x:${(Math.random() - .5) * 160}px;--r:${Math.random() * 720}deg;animation-delay:${Math.random() * .4}s;animation-duration:${1.6 + Math.random()}s`;
