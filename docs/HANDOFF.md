@@ -40,4 +40,9 @@
 - Testado no ?demo com Playwright. Não testado com nota real de fornecedor nem no Firebase.
 - Pendências abertas: ver `docs/TAREFAS.md`.
 - Antes de continuar: `git pull --rebase`, ler a seção do sistema em `docs/ARQUITETURA.md`.
-- Atenção: outra sessão de IA pode estar mexendo em `painel/` e `barbearia/`. Commits pequenos e por sistema.
+- Atenção: outra sessão de IA pode estar mexendo em `painel/` e `barbearia/`. Commits pequenos e por sistema.## 2026-12-17 — Barbearia: Bia só chama quem cortou há uns dias
+- Cortou e pagou: o cartão (e a Google Carteira) é preenchido na hora, **sem mensagem**. O recado 'selo' foi removido, e pedidos antigos de 'selo' são descartados.
+- `podeRecado(c,tipo)` vale para 'sumiu' e 'livre' e é conferida de novo na hora de enviar. A Bia só chama se o cliente tem telefone, não pediu "parar", cortou há ≥7 dias (`RECADO_MIN_DIAS`), não veio hoje, não está na fila, não tem horário marcado, não conversou nas últimas 48 h e não recebeu recado recente (30 dias para 'sumiu', 7 para 'livre').
+- Recados assinados pela Bia. Textos de config, painel e novidades atualizados (chave `bb_nov_fid2_`, Hugo vê o tour de novo). app.js v139, sw barbearia-v140.
+
+

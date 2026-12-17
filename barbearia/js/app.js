@@ -507,14 +507,14 @@ const PASSOS_BV = () => {
 const PASSOS_NOV = () => {
   const n = esc(prim(DB.user?.nome || '')), fidOn = !!S.bar.fidelidade?.ativo;
   if (ehBarbeiro()) return [
-    { t: `Novidade${n ? ', ' + n : ''}! 💳`, x: 'Agora o cliente recebe o <b>cartão fidelidade no celular</b>. Depois de cada corte, o cartão com o selo novo vai sozinho pro WhatsApp dele.' },
-    { t: 'O que muda pra você', x: 'Nada no seu dia a dia: é só cobrar normal que o selo conta sozinho. Se o cliente perguntar, diga que o cartão chega no WhatsApp e que dá pra <b>salvar na tela inicial</b>.', fim: true },
+    { t: `Novidade${n ? ', ' + n : ''}! 💳`, x: 'Agora o cliente tem o <b>cartão fidelidade no celular</b>. Cortou e pagou, o selo entra sozinho no cartão dele.' },
+    { t: 'O que muda pra você', x: 'Nada no seu dia a dia: é só cobrar normal que o selo entra sozinho no cartão do cliente. Se ele perguntar, diga que o link do cartão chega pelo WhatsApp e que dá pra <b>salvar na tela inicial</b>.', fim: true },
   ];
   const P = [
     { t: `Novidade${n ? ', ' + n : ''}! 💳`, x: 'Chegou a <b>fidelidade digital</b>: o cliente tem o cartão de selos no celular, o sistema chama de volta quem sumiu e avisa quem está perto do dia de cortar. Em 1 minuto eu mostro.' },
     { v: 'clientes', tab: 'fid', t: 'Painel Fidelidade', x: 'Em <b>Clientes</b>, toque em <b>💳 Fidelidade</b>. Aqui você vê quantos têm selos, quem já ganhou o prêmio, <b>quem sumiu e quem voltou</b> (os laranja voltaram) e o <b>Top 20</b> clientes.' },
     { v: 'clientes', tab: 'fid', t: 'Mandar o cartão pro cliente', x: 'Abra a ficha do cliente e, em <b>Cartão digital</b>, toque em <b>Mandar</b>. Vai pelo WhatsApp com o link. Ele abre, vê os selos e salva na tela inicial, igual app.' },
-    { v: 'clientes', tab: 'fid', t: 'Depois de cada visita, sozinho', x: 'Cobrou o corte, o selo conta e o <b>cartão novo vai sozinho no WhatsApp</b> do cliente (das 9h às 20h). Precisa do programa do balcão aberto ou do servidor 24 h ligado.' },
+    { v: 'clientes', tab: 'fid', t: 'Cortou e pagou: cartão preenchido', x: 'Cobrou o corte, o selo entra <b>na hora</b> no cartão do cliente. A Bia <b>não</b> manda mensagem logo depois do corte: ela só chama quem cortou há pelo menos 7 dias, não está no salão, não tem horário marcado e não conversou nos últimos 2 dias.' },
     { v: 'clientes', tab: 'fid', t: 'Chamar de volta quem sumiu', x: 'O sistema aprende de <b>quantos em quantos dias</b> cada cliente corta. Passou muito do ritmo, ele manda: "Faz 30 dias do seu último corte… faltam 2 selos pro seu corte grátis". Até 8 por dia. Quem responder <b>parar</b> não recebe mais.' + (dono() ? '<br>Ligue em <b>Chamar de volta quem está sumindo</b>, no topo do painel.' : '') },
     { v: 'clientes', tab: 'fid', t: '📣 Cadeira livre agora', x: 'Ficou um horário vago? Toque em <b>Cadeira livre agora</b>: aparece quem está perto do dia de cortar. Marque quem avisar e toque em <b>Avisar</b>.' },
   ];
@@ -523,7 +523,7 @@ const PASSOS_NOV = () => {
   P.push({ t: 'Pronto! 🎉', x: 'Pra ver de novo: <b>Ajustes → Ver as novidades</b>. Qualquer dúvida, chame a HR Smart no WhatsApp.', fim: true });
   return P;
 };
-const chaveNov = () => 'bb_nov_fid1_' + (DB.bid || '') + '_' + papelAjuda();
+const chaveNov = () => 'bb_nov_fid2_' + (DB.bid || '') + '_' + papelAjuda();
 const chaveBV = () => 'bb_bv_' + (DB.bid || '') + '_' + papelAjuda();
 function boasVindas(i = 0, modo = S.bvModo || 'bv') {
   S.bvModo = modo; const P = modo === 'nov' ? PASSOS_NOV() : PASSOS_BV(); i = Math.max(0, Math.min(P.length - 1, i)); const p = P[i]; S.bv = i;
@@ -2546,7 +2546,7 @@ function pintaFid() {
       <label class="sw"><input type="checkbox" data-in="fdAtivo" ${f.ativo ? 'checked' : ''}><i></i>Fidelidade ligada</label>
     </details>
     <div class="fd-passo"><span class="fd-n">3</span><div><b>Recados automáticos no WhatsApp</b><small>Saem pelo programa do balcão (ou pelo servidor 24 h), das 9h às 20h</small>
-      <label class="sw"><input type="checkbox" data-in="fdAviso" ${f.aviso ? 'checked' : ''}><i></i>Depois de cada visita: manda o cartão com o selo novo</label>
+      <p class="dica" style="margin:6px 0">✅ O cartão se preenche sozinho assim que o corte é pago. A Bia <b>não</b> manda mensagem logo depois do corte: só chama quem cortou há pelo menos ${RECADO_MIN_DIAS} dias, não está no salão, não tem horário marcado e não conversou nos últimos 2 dias.</p>
       <label class="sw"><input type="checkbox" data-in="fdRecado" ${f.recado ? 'checked' : ''}><i></i>Quem está sumindo: chama de volta sozinho (no ritmo de cada cliente, até ${RECADO_DIA} por dia)</label>
     </div></div>
     <div class="fd-passo"><span class="fd-n">4</span><div><b>Aviso quando o cliente passar na frente</b><small>O cliente salva o cartão no Google Carteira (Android). Quando ele passa perto da barbearia, o próprio celular mostra o cartão na tela de bloqueio. Quem decide o momento é o Google.</small>
@@ -2638,20 +2638,20 @@ function fidNaVisita(c, data) {
 async function fidDepoisDaVisita({ c, selos, visitas, ganhou }) {
   if (!S.bar.fidelidade?.ativo) return;
   const c2 = { ...c, selos, visitas }, f = cfgFid();
-  if (c2.cartao || (f.aviso && c2.tel && !c2.semRecado)) { await garantirCartao(c2); await publicaCartao(c2, ganhou); }
-  if (f.aviso && c2.tel && !c2.semRecado) await filaRecado(c2, 'selo');
+  // cortou e pagou: o cartão já fica preenchido na hora. Nada de mensagem agora (o cliente acabou de sair da cadeira).
+  if (c2.cartao || c2.tel) { await garantirCartao(c2); await publicaCartao(c2, ganhou); }
 }
 function textoRecado(c, tipo) {
   const f = cfgFid(), n = prim(c.nome) || 'tudo bem', falta = faltaSelos(c), pr = premioNome(), bar = S.bar.nome, lk = linkCartao(c);
   const fid = f.ativo ? (falta ? `Faltam só *${falta}* ${falta === 1 ? 'selo' : 'selos'} pro seu *${pr}* 🎁` : `Seu *${pr}* já tá liberado! 🎁`) : '';
   if (tipo === 'selo') return `Valeu pela visita, ${n}! ✂️ ${falta ? `Seu cartão fidelidade da *${bar}* tá com *${+c.selos || 0}/${f.meta}* selos.\n${fid}` : `Seu cartão fidelidade da *${bar}* completou! 🎁 Seu *${pr}* tá liberado: é só avisar na próxima.`}${lk ? `\n\nSeu cartão: ${lk}` : ''}`;
-  if (tipo === 'livre') return `Oi, ${n}! 💈 A cadeira tá livre agora na *${bar}*. Passando por aqui? É só chegar.${f.ativo && falta ? `\nE ainda conta selo: faltam ${falta} pro seu ${pr}.` : ''}\nOu marca pelo link: ${linkOnline()}`;
+  if (tipo === 'livre') return `Oi, ${n}! Aqui é a Bia, da *${bar}* 💈 A cadeira tá livre agora. Passando por aqui? É só chegar.${f.ativo && falta ? `\nE ainda conta selo: faltam ${falta} pro seu ${pr}.` : ''}\nOu marca pelo link: ${linkOnline()}`;
   const d = diasSem(c);
-  return `Oi, ${n}! Faz ${d} dias do seu último corte na *${bar}* 💈\n${fid}\nBora marcar? ${linkOnline()}${lk ? `\nSeu cartão: ${lk}` : ''}\n\n_Se não quiser receber esses recados, é só responder "parar"._`;
+  return `Oi, ${n}! Aqui é a Bia, da *${bar}* 💈 Faz ${d} dias do seu último corte.\n${fid}\nBora marcar? ${linkOnline()}${lk ? `\nSeu cartão: ${lk}` : ''}\n\n_Se não quiser receber esses recados, é só responder "parar"._`;
 }
 // Recado de qualquer aparelho: fica na ficha do cliente e o programa do balcão (ou o servidor 24 h) envia
 async function filaRecado(c, tipo) {
-  if (!c?.tel) return false;
+  if (!podeRecado(c, tipo)) return false;
   if (tipo !== 'selo' && !c.cartao && S.bar.fidelidade?.ativo) await garantirCartao(c).catch(e => console.warn('cartão', e)); // sem cartão o recado vai assim mesmo
   const em = new Date().toISOString();
   if (DB.modo === 'demo') { // teste: "envia" na hora e aparece nas Conversas
@@ -2673,7 +2673,7 @@ async function recadosFidelidade() {
     for (const c of S.clientes) {
       const p = c.recadoPend; if (!p) continue;
       await DB.set('clientes', c.id, { recadoPend: null }); // tira da fila antes de enviar: nunca manda duas vezes
-      if (!c.tel || c.semRecado || Date.now() - Date.parse(p.em) > 8 * 3600e3) continue;
+      if (p.tipo === 'selo' || Date.now() - Date.parse(p.em) > 8 * 3600e3 || !podeRecado(c, p.tipo)) continue; // conferido de novo agora
       const ok = await zapAuto(c.tel, c.nome, textoRecado(c, p.tipo), 'fidelidade');
       if (ok && p.tipo !== 'selo') await DB.set('clientes', c.id, { recadoEm: new Date().toISOString(), recadoTipo: p.tipo, recadoVoltou: null, recados: (c.recados || 0) + 1 });
     }
@@ -2681,17 +2681,31 @@ async function recadosFidelidade() {
     if (!cfgFid().recado) return;
     const H = hoje(); let n = S.bar.fidRecHoje?.data === H ? +S.bar.fidRecHoje.n || 0 : 0;
     for (const c of candidatosSumindo()) {
-      if (n >= RECADO_DIA) break;
+      if (n >= RECADO_DIA) break; if (!podeRecado(c, 'sumiu')) continue;
       const ok = await zapAuto(c.tel, c.nome, textoRecado(c, 'sumiu'), 'fidelidade'); if (!ok) continue;
       n++; await DB.set('clientes', c.id, { recadoEm: new Date().toISOString(), recadoTipo: 'sumiu', recadoVoltou: null, recados: (c.recados || 0) + 1 });
       await DB.saveBar({ fidRecHoje: { data: H, n } });
     }
   } finally { _recRodando = false; }
 }
-const candidatosSumindo = () => S.clientes.filter(c => c.tel && !c.semRecado && sumindo(c) && !recadoRecente(c, RECADO_INTERVALO) && !temAgendaFutura(c))
+// Quando a Bia pode chamar um cliente (vale pra 'sumiu' e 'cadeira livre'; o cartão nunca sai logo depois do corte):
+// cortou há pelo menos 7 dias, não está nem esteve no salão hoje, não tem horário marcado, não conversou nas últimas 48 h
+// e não recebeu recado recente. Tudo é conferido de novo na hora de enviar.
+const RECADO_MIN_DIAS = 7;
+const naFilaHoje = c => (S.fila || []).some(f => f.data === hoje() && (f.clienteId === c.id || (c.tel && f.tel && telLimpo(f.tel) === telLimpo(c.tel))));
+const conversouRecente = c => { const cv = c.tel && convDoTel(telLimpo(c.tel)); return !!(cv?.ultimaEm && Date.now() - Date.parse(cv.ultimaEm) < 48 * 3600e3); };
+function podeRecado(c, tipo) {
+  if (!c?.tel || c.semRecado) return false;
+  const d = diasSem(c); if (d == null || d < RECADO_MIN_DIAS) return false;            // acabou de cortar: nunca
+  if (c.ultimaVisita === hoje() || naFilaHoje(c) || temAgendaFutura(c) || conversouRecente(c)) return false;
+  if (tipo === 'sumiu') return sumindo(c) && !recadoRecente(c, RECADO_INTERVALO);
+  if (tipo === 'livre') return d >= Math.max(RECADO_MIN_DIAS, ritmo(c) - 3) && d <= 120 && !recadoRecente(c, 7);
+  return false;
+}
+const candidatosSumindo = () => S.clientes.filter(c => podeRecado(c, 'sumiu'))
   .sort((a, b) => (b.visitas || 0) - (a.visitas || 0));
 // cliente "no ponto": já está perto do dia em que costuma voltar (bom pra "cadeira livre agora")
-const noPonto = () => S.clientes.filter(c => c.tel && !c.semRecado && diasSem(c) != null && diasSem(c) >= ritmo(c) - 3 && diasSem(c) <= 120 && !recadoRecente(c, 7) && !temAgendaFutura(c))
+const noPonto = () => S.clientes.filter(c => podeRecado(c, 'livre'))
   .sort((a, b) => (diasSem(b) - ritmo(b)) - (diasSem(a) - ritmo(a)));
 
 // ---- ficha do cliente
@@ -2714,7 +2728,7 @@ ACT.fidCartaoZap = async el => {
 };
 ACT.fidCartaoAbrir = async el => { const c = cli(el.dataset.id); if (!c) return; try { window.open(await garantirCartao(c), '_blank'); } catch (e) { console.warn(e); toast('Não consegui abrir o cartão agora. Tente de novo.', 'erro'); } };
 IN.fidSemRecado = async el => { await DB.set('clientes', el.dataset.id, { semRecado: !el.checked }); toast(el.checked ? 'Recados ligados pra este cliente' : 'Este cliente não recebe mais recados automáticos', 'ok'); };
-ACT.fidChamar = async el => { const c = cli(el.dataset.id); if (!c) return; el.disabled = true; await filaRecado(c, 'sumiu'); toast(DB.modo === 'demo' ? `Recado enviado pra ${prim(c.nome)}` : `Recado pra ${prim(c.nome)} na fila: sai pelo programa do balcão`, 'ok'); render(); };
+ACT.fidChamar = async el => { const c = cli(el.dataset.id); if (!c) return; if (!podeRecado(c, 'sumiu')) return toast(`Agora não: ${prim(c.nome)} cortou há pouco, tem horário marcado ou conversou com a barbearia nos últimos 2 dias`, 'aviso'); el.disabled = true; await filaRecado(c, 'sumiu'); toast(DB.modo === 'demo' ? `Recado enviado pra ${prim(c.nome)}` : `Recado pra ${prim(c.nome)} na fila: sai pelo programa do balcão`, 'ok'); render(); };
 
 // ---- painel Fidelidade (Clientes › 💳 Fidelidade)
 function vFidelidade() {
@@ -2729,9 +2743,8 @@ function vFidelidade() {
       <div class="fdp-cart"><div class="fc-top"><span>${S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : ''}</span><div><b>${esc(S.bar.nome)}</b><small>Cartão digital</small></div><em>3/${f.meta}</em></div>
         <div class="fdp-selos">${Array.from({ length: Math.min(f.meta, 10) }, (_, i) => `<i class="${i < 3 ? 'on' : ''}" style="--d:${i}">${i < 3 ? ICO.check : ''}</i>`).join('')}</div>
         <small>Recompensa: <b>${esc(premioNome())}</b></small></div>
-      <div class="fdp-txt"><b>O cartão vai pro celular do cliente</b><span>Ele vê os selos, salva na tela inicial e agenda de lá. ${f.aviso ? 'Depois de cada visita o cartão novo sai sozinho no WhatsApp.' : 'Ligue o envio automático depois de cada visita.'}</span>
-        <div class="fdp-sw">${dono() ? `<label class="sw"><input type="checkbox" data-in="fidAuto" data-k="aviso" ${f.aviso ? 'checked' : ''}><i></i>Mandar o cartão depois de cada visita</label>
-          <label class="sw"><input type="checkbox" data-in="fidAuto" data-k="recado" ${f.recado ? 'checked' : ''}><i></i>Chamar de volta quem está sumindo</label>` : ''}
+      <div class="fdp-txt"><b>O cartão vai pro celular do cliente</b><span>Ele vê os selos, salva na tela inicial e agenda de lá. Cortou e pagou, o cartão já se preenche sozinho. A Bia só manda mensagem pra quem cortou há uns dias.</span>
+        <div class="fdp-sw">${dono() ? ` <label class="sw"><input type="checkbox" data-in="fidAuto" data-k="recado" ${f.recado ? 'checked' : ''}><i></i>Chamar de volta quem está sumindo</label>` : ''}
           <button class="btn ghost sm" data-act="cfgFid">${ICO.gift}Meta e prêmio</button></div></div>
     </div>
     <div class="kpis fdp-k">
@@ -2779,7 +2792,7 @@ ACT.flEnviar = async el => {
   let n = 0; for (const id of FL) { const c = cli(id); if (c && await filaRecado(c, 'livre')) n++; }
   fecharSheet(); toast(DB.modo === 'demo' ? `Aviso enviado pra ${n} ${n === 1 ? 'cliente' : 'clientes'}` : `${n} ${n === 1 ? 'aviso' : 'avisos'} na fila: saem pelo programa do balcão agora`, 'ok'); render();
 };
-if (DB.modo === 'demo') window.__fidTeste = { fidNaVisita, fidDepoisDaVisita, textoRecado, ritmo, sumindo, candidatosSumindo, linkCartao };
+if (DB.modo === 'demo') window.__fidTeste = { podeRecado, fidNaVisita, fidDepoisDaVisita, textoRecado, ritmo, sumindo, candidatosSumindo, linkCartao };
 // teste: deixa o painel com cara de uso (recados do mês, alguns voltaram)
 async function fidDemo() {
   if (DB.modo !== 'demo' || S._fidDemo || S.clientes.some(c => c.recadoEm)) return; S._fidDemo = true;
