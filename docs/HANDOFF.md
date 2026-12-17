@@ -48,3 +48,10 @@
 - Worker `hrsmart-carteira` /atualizar: com selo novo (≤15 min), manda `addMessage` TEXT_AND_NOTIFY ("Parabéns… faltam X") — notificação da Google Carteira, não WhatsApp (Google limita 3/dia). Publicado via API mantendo os segredos.
 
 
+
+## 2026-12-17 (tarde) — Barbearia v145: Bia mais esperta, sem números e sem emojis
+- Mensagem pronta do site ("Acabei de agendar pelo link") → `respAvisoLink` acha o horário e confirma (marca `zapConfirmou`/`zapRecebeu`, não duplica com `confirmaSiteZap`).
+- `mesmoTel`/`telChave`: mesmo número com ou sem o 9 (o WhatsApp manda 55 74 8xxx sem o 9) — usado em `convDoTel`, `agsDoCliente`, `trataZap`.
+- `horaIA` entende 17.30, 17,30, 17h30, "17 de dez às 17.30" (antes virava 17:00); `dataIA` entende "17 de dez" e "dia 20".
+- Número sozinho ("9") respondendo a uma lista de horários vira 09:00. IA falhou → `zSemIA` (entende hora/dia/serviço e "pode sim" marca via `zIA(...,forca)`), em vez do menu.
+- Opções sem números (`textoOpcoes`), "não entendi" sem menu, `semEmoji` em tudo que sai (WhatsApp, avisos automáticos, simulador); prompt da IA: não usar emojis; resumo `linhasAg` com "Serviço/Barbeiro/Data".
