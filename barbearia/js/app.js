@@ -3,7 +3,7 @@ import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
   horariosLivres, toast, LS, aplicaCor, COR_PADRAO,
-} from './core.js?v=163';
+} from './core.js?v=164';
 import { qrSvg } from './qr.js?v=115';
 
 // ======================================================= ÍCONES
@@ -3651,7 +3651,7 @@ function vInbox() {
 }
 function chatHtml(c) {
   const st = ST_CONV[c.status] || ST_CONV.bot;
-  const ms = (c.msgs || []).map(m => `<div class="zm ${m.de === 'cli' ? 'in' : 'out'} ${m.de}"><div class="zb">${m.de === 'eq' ? `<i class="zq">${esc(m.por || 'Equipe')}</i>` : m.de === 'bot' || m.de === 'auto' ? `<i class="zq">Automático${m.auto ? ' · ' + esc(m.auto) : ''}</i>` : ''}${esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}<span class="zh">${hmISO(m.em)}</span></div></div>`).join('');
+  const ms = (c.msgs || []).map(m => `<div class="zm ${m.de === 'cli' ? 'in' : 'out'} ${m.de}"><div class="zb">${m.de === 'eq' ? `<i class="zq">${esc(m.por || 'Equipe')}</i>` : m.de === 'bot' || m.de === 'auto' ? `<i class="zq">Automático${m.auto ? ' · ' + esc(m.auto) : ''}</i>` : m.audio ? `<i class="zq">Áudio${m.audio > 1 ? ` · ${m.audio}s` : ''} · transcrito</i>` : ''}${esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}<span class="zh">${hmISO(m.em)}</span></div></div>`).join('');
   return `<div class="cv-h"><button class="ib cv-voltar" data-act="fecharConv" aria-label="Voltar">${ICO.l}</button><div class="avatar">${iniciais(c.nome || '?')}</div>
       <div class="cv-ht"><b>${esc(c.nome || '')}</b><small>${telBonito(c.tel || '')} · <span class="st ${st[1]}">${st[0]}</span></small></div>
       <div class="cv-ac">${['resolvido', 'bot'].includes(c.status) ? `<button class="btn sm ghost" data-act="convStatus" data-s="equipe">Reabrir</button>` : `<button class="btn sm" data-act="convStatus" data-s="resolvido">${ICO.check}Resolvido</button>`}<button class="btn sm ghost" data-act="convAgendar">${ICO.agenda}Marcar horário</button><button class="btn sm ghost" data-act="convFila">${ICO.users}Pôr na fila</button></div></div>
@@ -3965,6 +3965,9 @@ async function trataEu(m) {
   await DB.set('conversas', c.id, { msgs: [...(c.msgs || []), { de: 'eq', t: m.t, em, por: 'Celular', wid: m.id }].slice(-300), ultimaEm: em, naoLidas: 0, status: 'equipe', ...(biaPausada(c) ? {} : { pausada: true, pausadaPor: 'Celular', pausadaEm: em }) });
 }
 async function trataZap(m) {
+  let ouvido = 0;
+  if (m.t === '[áudio]' && m.audio?.b64) { const tr = await ouvirAudio(m.audio); if (tr) { m = { ...m, t: tr }; ouvido = Math.max(1, +m.audio.seg || 1); } }
+  delete m.audio; // o áudio não fica guardado em lugar nenhum: só o texto (LGPD)
   const z = window.desktop.zap, tel = m.tel ? telLimpo(m.tel) : '';
   const c = convDoTel(tel, m.jid);
   if (c?.msgs?.some(x => x.wid === m.id)) return z.ok(m.id);
@@ -3972,7 +3975,7 @@ async function trataZap(m) {
   const cli = tel ? S.clientes.find(x => x.tel && mesmoTel(x.tel, tel)) : null;
   const nome = cli?.nome || (c?.nome && c.nome !== 'Cliente' ? c.nome : '') || m.nome || 'Cliente';
   const em = new Date(m.em || Date.now()).toISOString();
-  const msgs = [...(c?.msgs || []), { de: 'cli', t: m.t, em, wid: m.id }];
+  const msgs = [...(c?.msgs || []), { de: 'cli', t: m.t, em, wid: m.id, ...(ouvido ? { audio: ouvido } : {}) }];
   const pausa = biaPausada(c), equipe = pausa || (c?.status === 'novo' && (c?.naoLidas || 0) > 0);
   const base = { nome, tel: tel || c?.tel || '', jid: m.jid, ...(cli ? { clienteId: cli.id } : {}) };
   // "parar": o cliente não quer mais recados automáticos (LGPD: sair é tão fácil quanto entrar)
@@ -4052,7 +4055,8 @@ async function rodaAssistente(c, txt, real) {
     const ha12h = Date.now() - 12 * 3600e3, primeira = !(c?.msgs || []).some(x => x.de !== 'cli' && (!x.em || new Date(x.em).getTime() > ha12h));
     const link = primeira ? await linkAgendaZap() : ''; W.jaSaudou = primeira;
     if (ehAvisoLink(t)) r = await respAvisoLink(t);
-    if (!r && iaLigada() && (!nOpc || b.ia)) { try { r = await zIA(t, hist, b.ia || {}); } catch (e) { console.warn('IA', e); r = null; } }
+    const midia = /^\[(áudio|audio|foto|vídeo|video|figurinha|arquivo|contato|localização|localizacao)\]$/i.test(t);
+    if (!r && !midia && iaLigada() && (!nOpc || b.ia)) { try { r = await zIA(t, hist, b.ia || {}); } catch (e) { console.warn('IA', e); r = null; } }
     const passoAPasso = W.etapa && W.etapa !== 'inicio' && W.etapa !== 'humano'; // marcando pelas perguntas (serviço → barbeiro → dia → hora): segue nelas
     if (!r && !passoAPasso && (b.ia || nHora)) { r = await zSemIA(t, hist, b.ia || {}); if (!r && !nOpc) W.etapa = 'inicio'; }
     if (!r) { try { r = await zResponde(t); } catch (e) { console.error(e); r = [{ t: `Opa, tive um probleminha aqui. Vou chamar um atendente pra te ajudar 🙏` }]; W.handoff = 'Erro na assistente'; } }
@@ -4249,7 +4253,7 @@ function zCliente(txt) {
     let r = null;
     const primeira = !W.msgs.some(m => m.de === 'bot'), link = primeira ? await linkAgendaZap() : ''; W.jaSaudou = primeira;
     if (ehAvisoLink(txt)) r = await respAvisoLink(txt);
-    if (!r && iaLigada()) { try { r = await zIA(txt, W.msgs.slice(0, -1).slice(-14).map(m => ({ de: m.de, t: m.t })), W.ia || {}); } catch (e) { console.warn('IA', e); } }
+    if (!r && iaLigada() && !/^\[[^\]]+\]$/.test(txt.trim())) { try { r = await zIA(txt, W.msgs.slice(0, -1).slice(-14).map(m => ({ de: m.de, t: m.t })), W.ia || {}); } catch (e) { console.warn('IA', e); } }
     if (!r) { try { r = await zResponde(txt); } catch (e) { console.error(e); r = [{ t: 'Opa, tive um probleminha aqui. Vou chamar um atendente pra te ajudar 🙏' }]; } }
     W.digitando = false; W.jaSaudou = false;
     if (primeira) { r = [{ t: saudacaoZap(link) }, ...(soSaudacao(txt) ? [] : r)]; W.d = { ...(W.d || {}), linkOfer: true }; }
@@ -4423,7 +4427,7 @@ async function zResponde(txt) {
     return [{ t: 'Claro! Já chamei o atendente, ele te responde aqui em instantes.' }];
   }
   if (W.etapa === 'humano') return [{ t: '(A assistente está pausada nesta conversa: um atendente assumiu. Toque em Recomeçar para testar de novo.)' }];
-  if (/^\[(audio|video)\]$/.test(t)) return [{ t: 'Não consigo ouvir áudio por aqui. Pode escrever, por favor?' }];
+  if (/^\[(audio|video)\]$/.test(t)) { if (W.real) W.aviso = `Mandou um ${t.slice(1, -1) === 'audio' ? 'áudio' : 'vídeo'}: ouça e responda`; return [{ t: t === '[audio]' ? 'Não consegui ouvir seu áudio. Pode escrever, por favor? Já avisei a equipe também.' : 'Recebi seu vídeo. Já avisei a equipe. Se for pra marcar horário, me diz o dia e a hora.' }]; }
   if (/^\[(foto|figurinha|arquivo|contato|localizacao)\]$/.test(t)) { if (W.real) W.aviso = 'Mandou ' + t.slice(1, -1) + ' no WhatsApp'; return [{ t: 'Recebi. O atendente vai ver e te responde. Se for pra marcar horário, me diz o dia e a hora.' }]; }
   if (/^(cancela|cancelar|desisto|deixa pra la|esquece)\b/.test(t) && W.etapa !== 'inicio' && !D.cancelarId) { W.etapa = 'inicio'; W.d = { linkOfer: true }; return [{ t: 'Sem problema. Se precisar, é só chamar.' }]; }
 
@@ -4558,6 +4562,16 @@ async function zResponde(txt) {
 // modelos rápidos e grátis, do mais novo pro mais antigo (o Google tira modelos antigos de contas novas); guarda o que funcionou
 const IA_MODELOS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3-flash-lite', 'gemini-2.5-flash-lite', 'gemini-flash-latest'];
 const iaChave = () => { try { return LS.getItem('bb_ia_chave') || ''; } catch { return ''; } };
+// Áudio do cliente → texto (IA grátis do Google). Sem chave, sem internet ou sem entender: devolve '' e a Bia pede pra escrever e avisa a equipe.
+async function ouvirAudio(a) {
+  const k = iaChave(); if (!k || !a?.b64) return '';
+  try {
+    const t = String(await iaChama(k, 'Você transcreve áudios de clientes de uma barbearia no WhatsApp. Escreva exatamente o que a pessoa falou, em português do Brasil, sem resumir, sem comentar e sem inventar. Se não der pra entender a fala, responda só: ???',
+      [{ role: 'user', parts: [{ inlineData: { mimeType: a.mime || 'audio/ogg', data: a.b64 } }, { text: 'Transcreva este áudio.' }] }], null, 25000) || '').trim().replace(/^["“]|["”]$/g, '');
+    if (!t || /^\?{2,}/.test(t) || t.length > 1500) return '';
+    return t;
+  } catch (e) { console.warn('áudio', e); return ''; }
+}
 const iaLigada = () => !!iaChave() && S.bar.assistente?.ia !== false;
 function blocoIA() {
   const on = iaLigada();
@@ -4577,7 +4591,7 @@ ACT.iaConfig = () => {
     <label class="zc-sw"><input type="checkbox" id="iaOn" ${S.bar.assistente?.ia !== false ? 'checked' : ''}><span>Usar a IA nas respostas</span></label>
     <label class="fld"><span>O que a assistente precisa saber (vale pra todos os aparelhos)</span><textarea id="iaInfo" rows="4" placeholder="Ex.: Aceitamos Pix, dinheiro e cartão. Não fazemos química. Criança até 10 anos paga R$ 20. Domingo só com horário marcado.">${esc(S.bar.assistente?.info || '')}</textarea></label>
     <div class="ia-diag" id="iaDiag"></div>
-    <small class="muted">Fica salva só neste computador. Plano grátis do Google: até ~1.000 mensagens por dia, mais que suficiente pra barbearia. No plano grátis o Google pode usar as mensagens pra melhorar os produtos dele: não peça dados sensíveis pelo WhatsApp.</small>
+    <small class="muted">Fica salva só neste computador. Plano grátis do Google: até ~1.000 mensagens por dia, mais que suficiente pra barbearia. No plano grátis o Google pode usar as mensagens e os áudios pra melhorar os produtos dele: não peça dados sensíveis pelo WhatsApp.</small>
   </div><div class="sheet-foot">${tem ? '<button class="btn ghost" data-act="iaTirar">Tirar a chave</button>' : '<button class="btn ghost" data-act="fechar">Cancelar</button>'}<button class="btn primary" data-act="iaSalvar">${ICO.check}Salvar</button></div>`);
 };
 // cola a chave copiada (botão, Ctrl+V ou botão direito; no programa antigo só o botão funciona)
@@ -5541,7 +5555,7 @@ function listaFalta() {
       p: ['Toque em <b>Colocar endereço</b>.', 'No campo <b>Endereço</b>, coloque rua, número e bairro.', 'Toque em <b>Salvar</b>.'] },
     { k: 'local', ico: ICO.gift, t: 'Localização da barbearia', s: 'Aviso do cartão quando passa na frente', ok: !!b.local, act: 'faltaLocal', bt: 'Abrir o passo 4',
       p: ['Faça isso <b>dentro da barbearia</b>, com o celular.', 'Toque em <b>Abrir o passo 4</b>.', 'No passo 4, toque em <b>Marcar agora</b> e aceite a localização.', 'Ligue o botão do <b>Google Carteira</b> e toque em <b>Salvar</b>.'] },
-    ...(usaBalcao ? [{ k: 'prog', ico: ICO.down, t: 'Atualizar o programa', s: 'Proteção contra bloqueio do WhatsApp', ok: verMaior(b.programaVer, '1.5.0'), act: '', bt: '',
+    ...(usaBalcao ? [{ k: 'prog', ico: ICO.down, t: 'Atualizar o programa', s: 'Bia ouvir áudios e proteção do WhatsApp', ok: verMaior(b.programaVer, '1.6.0'), act: '', bt: '',
       p: ['Vá no <b>computador do balcão</b>, onde o WhatsApp da barbearia está conectado.', 'Feche o programa da barbearia por completo (se ficar no cantinho do relógio: botão direito → <b>Sair</b>).', 'Abra de novo: ele baixa a versão nova sozinho.', 'Se pedir o QR Code, leia com o celular da barbearia.'] }] : []),
   ];
 }

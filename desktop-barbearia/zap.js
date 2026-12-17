@@ -185,7 +185,18 @@ async function ligar() {
           const t = textoDe(m.message); if (!t) continue;
           const tel = await telDe(m.key);
           if (type === 'notify') chegou(jid, tel, m.key.remoteJidAlt);
-          fila.set(m.key.id, { id: m.key.id, jid, tel, nome: m.pushName || '', t, em, novo: type === 'notify' });
+          // áudio: baixa (até 3 min / 4 MB) pra o sistema transformar em texto com a IA grátis da barbearia
+          let audio = null;
+          if (t === '[áudio]') {
+            try {
+              const c = (B.normalizeMessageContent ? B.normalizeMessageContent(m.message) : m.message) || {}, am = c.audioMessage || {}, seg = Number(am.seconds) || 0;
+              if (seg <= 180) {
+                const buf = await B.downloadMediaMessage(m, 'buffer', {}, { logger: pino({ level: 'silent' }), reuploadRequest: sock.updateMediaMessage });
+                if (buf && buf.length <= 4e6) audio = { b64: Buffer.from(buf).toString('base64'), mime: String(am.mimetype || 'audio/ogg').split(';')[0].trim(), seg };
+              }
+            } catch (e) { console.error('zap áudio', e.message || e); }
+          }
+          fila.set(m.key.id, { id: m.key.id, jid, tel, nome: m.pushName || '', t, em, novo: type === 'notify', ...(audio ? { audio } : {}) });
         } catch (e) { console.error('zap msg', e); }
       }
       entrega();
