@@ -94,7 +94,7 @@ function creditoMes() { // quanto do crédito do mês já foi usado aqui na barb
   const us = S.ags.filter(a => a.pagamento?.forma === 'credito_hr' && diaPago(a).startsWith(mes)).reduce((t, a) => t + (a.pagamento.total || 0), 0);
   return { credito: +p.credito || 0, usado: us, livre: (+p.credito || 0) - us };
 }
-const linkOnline = () => LINK_PRO.ok && DB.bid ? `https://${DB.bid}.hrsmart.app.br/` : `${location.origin}${location.pathname.replace(/[^/]*$/, '')}agendar.html?b=${DB.bid}`;
+const linkOnline = () => LINK_PRO.ok && DB.bid ? `https://${DB.bid}.hrsmart.app.br/agendar` : `${location.origin}${location.pathname.replace(/[^/]*$/, '')}agendar.html?b=${DB.bid}`;
 const curto = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 && p[1].length <= 2 ? p.slice(0, 2).join(' ') : p[0]; };
 const iniciais = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
 const largo = () => window.innerWidth >= 900;
@@ -2553,7 +2553,7 @@ function pintaFid() {
       <label class="sw"><input type="checkbox" data-in="fdRecado" ${f.recado ? 'checked' : ''}><i></i>Quem está sumindo: chama de volta sozinho (no ritmo de cada cliente, até ${RECADO_DIA} por dia)</label>
     </div></div>
     <div class="fd-passo"><span class="fd-n">4</span><div><b>Aviso quando o cliente passar na frente</b><small>O cliente salva o cartão no Google Carteira (Android). Quando ele passa perto da barbearia, o próprio celular mostra o cartão na tela de bloqueio. Quem decide o momento é o Google.</small>
-      <label class="sw"><input type="checkbox" data-in="fdCarteira" ${S.bar.carteira ? 'checked' : ''}><i></i>Mostrar "Salvar no Google Carteira" no cartão do cliente</label>
+      <label class="sw"><input type="checkbox" data-in="fdCarteira" ${(S.bar.carteira ?? (DB.bid === 'bittencourtt')) ? 'checked' : ''}><i></i>Mostrar "Salvar no Google Carteira" no cartão do cliente</label>
       <div class="fd-loc"><span>${S.bar.local ? `📍 Localização marcada (${(+S.bar.local.lat).toFixed(5)}, ${(+S.bar.local.lng).toFixed(5)})` : '📍 Localização da barbearia ainda não marcada'}</span>
         <button class="btn ghost sm" data-act="fdLocal">${S.bar.local ? 'Marcar de novo' : 'Marcar agora'}</button></div>
       <small>Faça isso estando <b>dentro da barbearia</b>, com o celular.</small>
@@ -2616,7 +2616,7 @@ async function publicaCartao(c, novoSelo = false) {
   const f = cfgFid();
   await DB.set('cartoes', c.cartao, { nome: prim(c.nome) || 'Cliente', selos: Math.max(0, Math.min(+c.selos || 0, f.meta * 5)), meta: f.meta, premio: premioNome(), novoSelo: !!novoSelo, atualizadoEm: new Date().toISOString() }, false);
   // quem salvou no Google Carteira vê os selos novos lá também
-  if (S.bar.carteira && DB.modo !== 'demo') fetch(CARTEIRA + '/atualizar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ b: DB.bid, k: c.cartao }) }).catch(() => {});
+  if ((S.bar.carteira ?? (DB.bid === 'bittencourtt')) && DB.modo !== 'demo') fetch(CARTEIRA + '/atualizar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ b: DB.bid, k: c.cartao }) }).catch(() => {});
 }
 async function garantirCartao(c) {
   if (!c) return '';
@@ -4461,7 +4461,7 @@ const naoConseguiu = t => /nao consegui|nao deu|nao abr|nao carreg|nao funcion|t
 // link de agendamento: usa o endereço profissional (codigo.hrsmart.app.br) quando ele estiver no ar; senão o link normal
 const LINK_PRO = { em: 0, ok: false };
 async function linkAgendaZap() {
-  const pro = `https://${DB.bid}.hrsmart.app.br/`;
+  const pro = `https://${DB.bid}.hrsmart.app.br/agendar`;
   if (!DB.bid || DB.modo === 'demo') return linkOnline();
   if (Date.now() - LINK_PRO.em > 30 * 60e3) {
     LINK_PRO.em = Date.now();

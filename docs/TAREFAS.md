@@ -55,3 +55,6 @@ A conferir, um sistema por vez (prints 390 px e 1366×768): barbearia, painel da
 - [ ] Convite/configurador no painel (`tipo: 'pedidocerto'`).
 - [ ] Fotos do Kombinado só com autorização por escrito antes de qualquer publicação.
 - Padrão HR Smart conferido na fase 1: PIN PBKDF2 + bloqueio 5 min, ações sensíveis com PIN do dono e registro, IDs aleatórios, consentimento (delivery e fidelidade) com data/hora, aviso de armazenamento, privacidade/termos, Meus dados, apagar/anonimizar cliente, backup JSON, tema claro/escuro, contraste (kit/contraste.js vazio), botões ≥ 44 px, ajuda por tela, vitória no fim. Falta: login Firebase, regras.
+
+## Bittencourtt — placa
+- Antes de publicar, revisar permissões da conta de serviço e os bindings descritos em dominio-worker/LEIA-ME.md, conferir regras vigentes e obter autorização. Falta validar NFC físico e inclusão na Carteira do Google.

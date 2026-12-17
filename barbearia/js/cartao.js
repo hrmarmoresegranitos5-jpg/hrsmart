@@ -39,7 +39,7 @@ function desenhar(bar, c) {
   const meta = Math.max(2, Math.min(30, +c.meta || 10)), total = Math.max(0, +c.selos || 0);
   const disp = Math.floor(total / meta), resto = total - disp * meta, agora = disp && !resto ? meta : resto, falta = meta - resto;
   const nome = esc(c.nome || 'Cliente'), premio = esc(c.premio || 'Prêmio');
-  const ag = bidDominio() ? `${location.origin}/` : `agendar.html?b=${encodeURIComponent(bid)}${DB.modo === 'demo' ? '&demo' : ''}`;
+  const ag = bidDominio() ? `${location.origin}/agendar` : `agendar.html?b=${encodeURIComponent(bid)}${DB.modo === 'demo' ? '&demo' : ''}`;
   const zap = String(bar.whatsapp || '').replace(/\D/g, '');
   const selos = Array.from({ length: meta }, (_, i) => {
     const ult = i === meta - 1, on = i < agora, novo = on && i === agora - 1 && c.novoSelo;
@@ -55,14 +55,14 @@ function desenhar(bar, c) {
         <div class="c-cont"><small>Selos</small><b><span id="cont">0</span>/${meta}</b></div></div>
       <div class="selos ${meta > 10 ? 'muitos' : ''}">${selos}</div>
       <div class="c-info"><div><small>Cliente</small><b>${nome}</b></div><div><small>Recompensa</small><b>${premio}</b></div><div class="dir"><small>Disponíveis</small><b class="${disp ? 'tem' : ''}">${disp}</b></div></div>
-      <div class="c-qr"><div class="qr">${qrSvg(location.href, { margem: 1, cor: '#111', fundo: '#fff' })}</div><span>Mostre este cartão<br>na barbearia</span></div>
+      <div class="c-qr"><div class="qr">${qrSvg(location.href, { margem: 4, cor: '#111', fundo: '#fff' })}</div><span>Mostre este cartão<br>na barbearia</span></div>
     </div></section>
     <div class="recado ${disp ? 'ganhou' : ''}">${disp
       ? `<b>🎁 Você ganhou ${premio}!</b><span>É só avisar na próxima visita${disp > 1 ? ` (você tem ${disp})` : ''}.</span>`
       : `<b>Faltam ${falta} ${falta === 1 ? 'selo' : 'selos'}</b><span>pro seu ${premio}</span><div class="barra"><i style="--p:${Math.round(agora / meta * 100)}%"></i></div>`}</div>
     <div class="acoes">
       <a class="bt pri" href="${ag}">${IC.agenda}Agendar horário</a>
-      ${bar.carteira && DB.modo !== 'demo' && !/iphone|ipad|ipod/i.test(navigator.userAgent) ? `<a class="bt gw" id="btCarteira" href="${CARTEIRA}/salvar?b=${encodeURIComponent(bid)}&k=${encodeURIComponent(tok)}" hidden>${IC.carteira}Salvar no Google Carteira</a>` : ''}
+      ${(bar.carteira ?? (bid === 'bittencourtt')) && DB.modo !== 'demo' && !/iphone|ipad|ipod/i.test(navigator.userAgent) ? `<a class="bt gw" id="btCarteira" href="${CARTEIRA}/salvar?b=${encodeURIComponent(bid)}&k=${encodeURIComponent(tok)}" hidden>${IC.carteira}Salvar no Google Carteira</a>` : ''}
       <button class="bt" id="btSalvar">${IC.baixar}Salvar na tela inicial</button>
       ${zap ? `<a class="bt" target="_blank" rel="noopener" href="https://wa.me/${zap.length <= 11 ? '55' + zap : zap}">${IC.zap}Falar com a barbearia</a>` : ''}
     </div>

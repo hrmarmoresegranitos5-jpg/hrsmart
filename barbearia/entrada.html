@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Fidelidade · HR Smart</title>
+<link rel="stylesheet" href="/css/entrada.css?v=143">
+</head>
+<body>
+<main>
+  <section id="convite">
+    <img id="marca" hidden alt="">
+    <p class="rotulo">Cartão fidelidade</p>
+    <h1 id="link"></h1>
+    <button id="abrir">Abrir</button>
+  </section>
+  <section id="loja" hidden>
+    <img id="logo" alt="" hidden>
+    <h2 id="nome" tabindex="-1"></h2>
+    <p id="endereco"></p>
+    <article id="programa" hidden>
+      <p class="rotulo">Fidelidade</p>
+      <strong id="premio"></strong>
+      <a id="voltar" hidden>Ver meu cartão</a>
+      <button id="criar">Criar meu cartão</button>
+      <p id="balcao" hidden>Para criar ou recuperar seu cartão, fale com a equipe pelo WhatsApp ou no balcão.</p>
+      <a id="pedir" hidden rel="noreferrer">Pedir cartão pelo WhatsApp</a>
+      <form hidden>
+        <label>Nome<input name="nome" autocomplete="name" minlength="2" maxlength="70" required></label>
+        <label>WhatsApp com DDD<input name="tel" type="tel" autocomplete="tel" placeholder="(DDD) número" maxlength="22" required></label>
+        <label class="aceite"><input name="aceito" type="checkbox" required>Concordo com o uso do meu nome e WhatsApp pela barbearia para manter um único cartão e registrar os selos. Posso pedir a exclusão no balcão.</label>
+        <button>Confirmar e ver cartão</button>
+      </form>
+    </article>
+  </section>
+  <p role="status" aria-live="polite"></p>
+  <a class="agenda" href="/agendar">Agendar horário</a>
+</main>
+<script type="module" src="/js/entrada.js?v=143"></script>
+</body></html>

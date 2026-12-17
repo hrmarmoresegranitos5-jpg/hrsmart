@@ -41,3 +41,6 @@
 - 2026-12-16: programa 1.0.6: atualização automática (confere a release mercadinho-app ao abrir e a cada 4 h, baixa o instalador da marca (MARCA.instalador), pergunta 'Atualizar agora/Depois'; depois = instala ao fechar; NSIS /S --force-run).
 - 2026-12-16: CONFIRMADO: chave da Groq do Hangel funcionando (teste achou Coca-Cola lata). Falta ver a caneta (7908704502864).
 - 2026-12-16: servidor hrsmart-busca no ar (Cloudflare, KV 'HR Smart busca EAN', segredo GROQ_KEY colocado). App v53 usa ele depois dos catálogos. Pão francês por unidade com 'Quantos?' na padaria. Falta o Hangel confirmar a busca pelo servidor.
+
+## Placa de fidelidade v143 em preparação
+Entrada pública sem token, serviço de cadastro com criação atômica por telefone e agendamento em /agendar. Testes locais em testes/placa. Regras restritas propostas em patch separado. Ativação da emissão automática condicionada à revisão das regras e configuração dos bindings.

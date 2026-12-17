@@ -46,7 +46,7 @@ function valor(v) {
 
 // ---------- montar classe (a barbearia) e objeto (o cartão do cliente) ----------
 const linkCartao = (b, k) => `${SITE}cartao.html?b=${b}&k=${k}`;
-const linkAgendar = b => `https://${b}.hrsmart.app.br/`;
+const linkAgendar = b => `https://${b}.hrsmart.app.br/agendar`;
 function img(u, desc) { if (!u || !/^https:\/\//.test(u)) u = SITE + 'icons/hr-512.png'; return { sourceUri: { uri: u }, contentDescription: { defaultValue: { language: 'pt-BR', value: desc } } }; }
 function classe(env, b, bar) {
   const loc = bar.local && isFinite(bar.local.lat) && isFinite(bar.local.lng) ? [{ latitude: +bar.local.lat, longitude: +bar.local.lng }] : [];

@@ -1,11 +1,11 @@
 // Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=119 do index.html
-const CACHE = 'barbearia-v142';
-const ARQUIVOS = ['./', './index.html', './agendar.html', './css/app.css?v=132', './cartao.html', './css/cartao.css?v=4', './js/cartao.js?v=3', './manifest-cartao.json', './css/agendar.css?v=119', './js/app.js?v=141', './js/core.js?v=119', './js/db.js?v=119', './js/seed.js?v=119', './js/agendar.js?v=119', './js/qr.js?v=119', './css/intro.css?v=119', './js/intro.js?v=119', './manifest.json', './icons/hr-192.png', './icons/hr-512.png', './icons/badge-96.png', './img/logo.png'];
+const CACHE = 'barbearia-v143';
+const ARQUIVOS = ['./', './index.html', './agendar.html', './css/app.css?v=132', './cartao.html', './css/cartao.css?v=143', './js/cartao.js?v=143', './manifest-cartao.json', './css/agendar.css?v=119', './js/app.js?v=143', './js/core.js?v=119', './js/db.js?v=119', './js/seed.js?v=119', './js/agendar.js?v=119', './js/qr.js?v=119', './css/intro.css?v=119', './js/intro.js?v=119', './manifest.json', './icons/hr-192.png', './icons/hr-512.png', './icons/badge-96.png', './img/logo.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return; // Firebase e Google passam direto
+  if (u.pathname === '/api/fidelidade' || u.searchParams.has('k') || e.request.method !== 'GET' || u.origin !== location.origin) return; // Firebase e Google passam direto
   // Rede primeiro (sempre pega a versão nova), cache se estiver sem internet
   // páginas e o próprio sistema: sempre pergunta ao servidor (não usa cópia velha do navegador)
   const fresco = e.request.mode === 'navigate' || /\.(html|js|css)$/.test(u.pathname) ? { cache: 'no-cache' } : {};
