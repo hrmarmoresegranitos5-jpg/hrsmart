@@ -4530,6 +4530,23 @@ ${linhasAg(s, a.barbeiroId, a.data, a.hora)}
 
 Te aviso 1 hora antes. Tolerância de ${TOLERANCIA} min.` }];
 }
+// o horário pedido não está livre: diz o motivo e já oferece a melhor saída
+// (ele mesmo já tem horário ali → outro barbeiro livre na mesma hora → os horários mais perto)
+const listaE = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} e ${a.at(-1)}` : (a[0] || '');
+async function semVagaZap(r, s, data, hora, bid) {
+  const dur = +s.duracao || 30, ini = toMin(hora), nb = id => curto(barb(id)?.nome || '');
+  if (!horarioDoDia(S.bar, data).aberto) { r.hora = ''; r.data = ''; return `${rotDia(data)} a barbearia não abre. Quer outro dia?`; }
+  const meu = agsDoCliente().prox.find(a => a.data === data && a.id !== r.remarcarId && Math.abs(toMin(a.hora) - ini) < Math.max(dur, +a.duracao || 30));
+  if (meu) { r.hora = ''; r.remarcarId = meu.id; zLog('Pediu um horário em cima do que ele já tem marcado.', 'amb'); return `Você já tem horário ${diaZap(data)} às *${meu.hora}* com ${nb(meu.barbeiroId)}. Quer manter esse ou trocar?`; }
+  if (bid && bid !== 'qualquer') {
+    const outro = (await livresZap(data, dur, 'qualquer')).find(v => v.h === hora && v.b !== bid);
+    if (outro) { r.barbeiroId = outro.b; zLog(`${esc(nb(bid))} ocupado às ${hora}: ofereceu ${esc(nb(outro.b))}.`); return `Às *${hora}* o ${nb(bid)} está ocupado, mas o ${nb(outro.b)} está livre. Pode ser com ele?`; }
+  }
+  const ls = await livresZap(data, dur, bid), perto = ls.slice().sort((a, b) => Math.abs(toMin(a.h) - ini) - Math.abs(toMin(b.h) - ini)).slice(0, 3).map(v => `*${v.h}*`);
+  r.hora = '';
+  if (!perto.length) return `${rotDia(data)} está lotado${bid && bid !== 'qualquer' ? ` com o ${nb(bid)}` : ''}. Quer outro dia?`;
+  return `*${hora}* já está ocupado. ${rotDia(data)} tenho ${listaE(perto.sort())}. Qual prefere?`;
+}
 // a IA falhou (sem internet, limite do plano grátis): o sistema entende sozinho o básico pra não jogar o cliente no menu no meio da marcação
 async function zSemIA(txt, hist, rasc0) {
   const r = { ...(rasc0 || {}) }, x = norm(txt).trim(), ultBot = [...(hist || [])].reverse().find(m => m.de !== 'cli')?.t || '';
@@ -4545,11 +4562,7 @@ async function zSemIA(txt, hist, rasc0) {
   if (!rascOk(r)) { const falta = [!svDe(r.servicoId) && 'o serviço', !dataIA(r.data) && 'o dia', !horaIA(r.hora) && 'o horário'].filter(Boolean); return [{ t: `Só falta ${falta.join(' e ')}.` }]; }
   const s = svDe(r.servicoId), data = dataIA(r.data), hora = horaIA(r.hora), bid = barbIA(r.barbeiroId) || 'qualquer';
   const ls = await livresZap(data, +s.duracao || 30, bid);
-  if (!ls.some(v => v.h === hora)) {
-    const perto = ls.slice().sort((a, b) => Math.abs(toMin(a.h) - toMin(hora)) - Math.abs(toMin(b.h) - toMin(hora))).slice(0, 4).map(v => v.h).sort();
-    r.hora = '';
-    return [{ t: perto.length ? `Poxa, *${hora}* não tá disponível 😕 ${rotDia(data)} ainda tenho: ${perto.map(v => `*${v}*`).join(', ')}. Qual fica melhor?` : `${rotDia(data)} lotou 😕 Quer ver outro dia?` }];
-  }
+  if (!ls.some(v => v.h === hora)) return [{ t: await semVagaZap(r, s, data, hora, bid) }];
   const nome = (r.nome || W.real?.cliNome || '').trim();
   if (!nome) { r.pedeNome = true; return [{ t: `*${hora}* está livre. Qual seu nome?` }]; }
   return [{ t: resumoZap(r, nome) }];
@@ -4760,12 +4773,7 @@ async function zIA(txt, hist, rasc0, forca = false) {
     }
     const bid = barbIA(rasc.barbeiroId) || 'qualquer';
     const ls = await livresZap(data, +s.duracao || 30, bid), ok = ls.find(x => x.h === hora);
-    if (!ok) {
-      const perto = ls.slice().sort((a, b) => Math.abs(toMin(a.h) - toMin(hora)) - Math.abs(toMin(b.h) - toMin(hora))).slice(0, 4).map(x => x.h).sort();
-      rasc.hora = ''; W.ia = rasc;
-      if (!horarioDoDia(S.bar, data).aberto) return [{ t: `${rotDia(data)} a gente não abre 😕 Quer ver outro dia?` }];
-      return [{ t: perto.length ? `Poxa, *${hora}* não tá disponível pra ${s.nome.toLowerCase()} 😕 ${rotDia(data)} ainda tenho: ${perto.map(h => `*${h}*`).join(', ')}. Qual fica melhor?` : `${rotDia(data)} lotou 😕 Quer ver outro dia?` }];
-    }
+    if (!ok) { W.ia = rasc; return [{ t: await semVagaZap(rasc, s, data, hora, bid) }]; }
     Object.assign(W.d, { s, data, hora: ok.h, bReal: ok.b, nome, b: bid });
     const velho = rasc.remarcarId && S.ags.find(x => x.id === rasc.remarcarId);
     await zMarca(); W.ia = null; W.etapa = 'inicio'; W.d = {};
