@@ -2,52 +2,148 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tela do cliente</title>
 <style>
+/* Tela do cliente (2º monitor virado pro cliente). Caixa livre = vitrine 3D com as fotos dos produtos;
+   durante a venda = cada produto aparece grande girando pra frente; no fim = obrigado + troco.
+   Padrão visual HR: movimento com propósito, nada pisca, "reduzir movimento" respeitado. */
 :root{--c:#2fbf71}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
-body{font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;background:#0e0f11;color:#f2f3f5;display:flex;flex-direction:column;overflow:hidden}
-header{display:flex;align-items:center;gap:16px;padding:22px 32px;border-bottom:1px solid #22252b}
-header img{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#fff}
+body{font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;background:#0b0c0e;color:#f2f3f5;display:flex;flex-direction:column;overflow:hidden}
+body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;filter:blur(40px);
+  background:radial-gradient(40% 40% at 15% 10%,color-mix(in srgb,var(--c) 30%,transparent),transparent 70%),radial-gradient(40% 45% at 90% 90%,color-mix(in srgb,var(--c) 20%,transparent),transparent 70%);animation:flutua 24s ease-in-out infinite alternate}
+@keyframes flutua{to{transform:translate3d(2%,-2%,0) scale(1.05)}}
+header{display:flex;align-items:center;gap:16px;padding:20px 32px;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(10,11,13,.5);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+header img{width:60px;height:60px;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 6px 18px color-mix(in srgb,var(--c) 40%,transparent)}
 header b{font-size:28px}
-main{flex:1;display:grid;grid-template-columns:1.3fr 1fr;gap:28px;padding:28px 32px;min-height:0}
+header .hora{margin-left:auto;font-size:22px;color:#c9ced6;font-variant-numeric:tabular-nums}
+main{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:28px;padding:26px 32px;min-height:0}
+
+/* ---------- venda em andamento ---------- */
 .itens{display:flex;flex-direction:column;gap:10px;overflow:hidden}
-.it{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;background:#16181c;font-size:22px;animation:entra .25s}
-.it img{width:52px;height:52px;border-radius:10px;object-fit:contain;background:#fff;flex:none}
+.it{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);font-size:22px;animation:entra .3s cubic-bezier(.2,.9,.3,1.2)}
+.it .mi{width:54px;height:54px;border-radius:12px;object-fit:cover;background:#fff;flex:none;display:grid;place-items:center;font-size:32px}
 .it span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .it small{color:#9aa1ab;font-size:17px;margin-right:12px}
 .it b{font-variant-numeric:tabular-nums}
-.lado{display:flex;flex-direction:column;gap:18px;justify-content:center}
-.tot{padding:28px;border-radius:20px;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 22%,transparent),#16181c);border:2px solid var(--c)}
+.lado{display:flex;flex-direction:column;gap:18px;justify-content:center;perspective:1200px}
+.spot{position:relative;border-radius:26px;overflow:hidden;aspect-ratio:16/10;background:#16181c;box-shadow:0 30px 60px rgba(0,0,0,.5);transform-style:preserve-3d;animation:gira .75s cubic-bezier(.2,.9,.25,1.15) both}
+.spot .ft{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kb 9s ease-out both}
+.spot .em{position:absolute;inset:0;display:grid;place-items:center;font-size:150px;background:radial-gradient(60% 60% at 50% 45%,color-mix(in srgb,var(--c) 30%,#2a2d33),#16181c);text-shadow:0 18px 30px rgba(0,0,0,.45)}
+.spot .em i{font-style:normal;animation:boia 3s ease-in-out infinite}
+.spot .rt{position:absolute;left:0;right:0;bottom:0;padding:18px 22px;background:linear-gradient(transparent,rgba(0,0,0,.8));display:flex;align-items:end;justify-content:space-between;gap:14px}
+.spot .rt b{font-size:30px;line-height:1.1;overflow-wrap:break-word;min-width:0}.spot .rt span{font-size:30px;font-weight:800;color:#fff;white-space:nowrap}
+.spot::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.28) 50%,transparent 65%);transform:translateX(-120%);animation:brilho 1.2s .5s ease-out both}
+@keyframes gira{from{opacity:0;transform:rotateY(-70deg) translateZ(-200px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes kb{from{transform:scale(1.18)}to{transform:scale(1)}}
+@keyframes brilho{to{transform:translateX(120%)}}
+@keyframes boia{50%{transform:translateY(-10px) rotate(-3deg)}}
+.tot{padding:24px 28px;border-radius:22px;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 22%,transparent),rgba(255,255,255,.05));border:2px solid var(--c);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 .tot small{font-size:18px;letter-spacing:.1em;color:#c9ced6;font-weight:700}
-.tot div{font-size:76px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+.tot div{font-size:72px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
 .tot p{color:#9aa1ab;font-size:18px;margin-top:4px}
-.pix{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px;border-radius:20px;background:#16181c;text-align:center}
-.pix .q{width:280px;height:280px;background:#fff;border-radius:16px;padding:10px}.pix .q svg{width:100%;height:100%}
+.pix{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px;border-radius:22px;background:rgba(255,255,255,.06);text-align:center}
+.pix .q{width:260px;height:260px;background:#fff;border-radius:16px;padding:10px}.pix .q svg{width:100%;height:100%}
 .pix b{font-size:28px}.pix span{color:#c9ced6;font-size:18px}
-.vazio,.fim{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+
+/* ---------- caixa livre: vitrine 3D ---------- */
+.vit{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;min-height:0}
+.vit h1{font-size:44px;text-align:center}.vit h1 em{font-style:normal;color:var(--c)}
+.vit .sub{font-size:21px;color:#aeb4bd;text-align:center;min-height:1.3em}
+.palco{position:relative;width:100%;flex:1;max-height:520px;min-height:300px;perspective:1600px;perspective-origin:50% 40%}
+.card{position:absolute;left:50%;top:50%;width:min(340px,30vw);aspect-ratio:3/4;margin:0;border-radius:28px;overflow:hidden;background:#17191d;
+  box-shadow:0 40px 70px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);transform-style:preserve-3d;
+  transition:transform 1.1s cubic-bezier(.25,.85,.25,1),opacity 1.1s,filter 1.1s;will-change:transform}
+.card .ft{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card.frente .ft{animation:kb 7s ease-out both}
+.card .em{position:absolute;inset:0;display:grid;place-items:center;font-size:130px;background:radial-gradient(65% 55% at 50% 42%,color-mix(in srgb,var(--c) 34%,#2c2f35),#15171b)}
+.card .em i{font-style:normal;filter:drop-shadow(0 22px 22px rgba(0,0,0,.5))}
+.card.frente .em i{animation:boia 3.2s ease-in-out infinite}
+.card .pe{position:absolute;left:0;right:0;bottom:0;padding:70px 20px 18px;background:linear-gradient(transparent,rgba(0,0,0,.85));display:grid;gap:4px}
+.card .pe b{font-size:26px;line-height:1.1;overflow-wrap:break-word}
+.card .pe span{font-size:28px;font-weight:900}.card .pe s{color:#c9ced6;font-size:18px;margin-right:8px;font-weight:600}
+.card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(-130%)}
+.card.frente::after{animation:brilho 1.4s .7s ease-out both}
+.selo{position:absolute;top:16px;left:16px;padding:7px 13px;border-radius:99px;font-size:16px;font-weight:800;z-index:2}
+.selo.pr{background:#ff4d4f;color:#fff;box-shadow:0 6px 16px rgba(255,77,79,.45)}
+.selo.qt{background:linear-gradient(180deg,#ffb347,#ff7a18);color:#1d0f00;box-shadow:0 6px 16px rgba(255,122,24,.5)}
+.selo.qt+.selo.pr{top:58px}
+/* fumacinha do pão quente */
+.vapor{position:absolute;left:0;right:0;top:20%;height:40%;pointer-events:none;z-index:1}
+.vapor i{position:absolute;bottom:0;width:46px;height:120px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.55),transparent);filter:blur(10px);opacity:0;animation:sobe 3.4s ease-in infinite}
+.vapor i:nth-child(1){left:28%}.vapor i:nth-child(2){left:46%;animation-delay:1.1s}.vapor i:nth-child(3){left:62%;animation-delay:2.2s}
+@keyframes sobe{0%{opacity:0;transform:translateY(40px) scaleX(.6)}25%{opacity:.8}100%{opacity:0;transform:translateY(-110px) scaleX(1.4) rotate(8deg)}}
+.reflexo{position:absolute;left:50%;bottom:-6%;width:60%;height:40px;transform:translateX(-50%);background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 35%,transparent),transparent);filter:blur(12px)}
+.pontos{display:flex;gap:8px}.pontos i{width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.25);transition:width .4s,background .4s}.pontos i.on{width:26px;background:var(--c)}
+.vazio{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
 .vazio img{width:160px;height:160px;border-radius:50%;object-fit:cover;background:#fff}
 .vazio h1{font-size:46px}.vazio p{font-size:22px;color:#9aa1ab}
-.fim .ok{width:120px;height:120px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:70px;color:#111}
+
+/* ---------- fim ---------- */
+.fim{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.fim .ok{width:120px;height:120px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:70px;color:#111;animation:pop .6s cubic-bezier(.2,.9,.3,1.5) both}
 .fim h1{font-size:54px}.fim p{font-size:28px;color:#c9ced6}.fim .tr{font-size:64px;font-weight:900;color:var(--c)}
-@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+@keyframes entra{from{opacity:0;transform:translateY(10px) scale(.98)}}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+@media (max-width:900px){main{grid-template-columns:1fr}.card{width:min(300px,60vw)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head>
 <body><header id="h"></header><main id="m"></main>
 <script>
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let marca = {}; try { marca = JSON.parse(localStorage.getItem('mc_marca') || '{}'); } catch {}
+const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let ultimo = {}, vitIdx = 0, vitTimer = 0, vitAssin = '', spotChave = '';
 function cab(d) {
   const nome = d.loja || marca.nome || 'Mercadinho', logo = d.logo || marca.logo || '';
   document.title = nome; document.documentElement.style.setProperty('--c', d.cor || marca.cor || '#2fbf71');
-  document.getElementById('h').innerHTML = `${logo ? `<img src="${esc(logo)}" alt="">` : ''}<b>${esc(nome)}</b>`;
+  const h = document.getElementById('h');
+  if (h.dataset.n !== nome + logo) { h.dataset.n = nome + logo; h.innerHTML = `${logo ? `<img src="${esc(logo)}" alt="">` : ''}<b>${esc(nome)}</b><span class="hora" id="hora"></span>`; }
   return { nome, logo };
 }
+setInterval(() => { const e = document.getElementById('hora'); if (e) e.textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }, 1000);
+const midia = (x, cls = 'ft') => x.foto ? `<img class="${cls}" src="${esc(x.foto)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'em',innerHTML:'<i>${esc(x.emoji || '🛒')}</i>'}))">` : `<div class="em"><i>${esc(x.emoji || '🛒')}</i></div>`;
+
+// ---- caixa livre: vitrine 3D girando (cartão da frente grande; os de trás inclinados e apagados)
+function vitrine(d, nome, logo) {
+  const v = d.vitrine || [], m = document.getElementById('m');
+  if (!v.length) { clearInterval(vitTimer); vitAssin = ''; m.innerHTML = `<div class="vazio">${logo ? `<img src="${esc(logo)}" alt="">` : ''}<h1>Bem-vindo ao ${esc(nome)}</h1><p>Seus produtos aparecem aqui enquanto o caixa passa.</p></div>`; return; }
+  const assin = JSON.stringify(v);
+  if (assin !== vitAssin || !document.querySelector('.palco')) {
+    vitAssin = assin; if (vitIdx >= v.length) vitIdx = 0;
+    const tem = { q: v.some(x => x.quente), p: v.some(x => x.promo) };
+    m.innerHTML = `<div class="vit"><h1>${tem.q ? 'Saindo do forno, <em>quentinho</em>' : tem.p ? 'Promoção de <em>hoje</em>' : `Bem-vindo ao <em>${esc(nome)}</em>`}</h1>
+      <div class="palco">${v.map((x, i) => `<figure class="card" data-i="${i}">${midia(x)}${x.quente ? '<div class="vapor"><i></i><i></i><i></i></div><span class="selo qt">Saindo do forno</span>' : ''}${x.promo ? `<span class="selo pr">-${x.promo}%</span>` : ''}
+        <figcaption class="pe"><b>${esc(x.nome)}</b><span>${x.de ? `<s>${esc(x.de)}</s>` : ''}${esc(x.preco)}</span></figcaption></figure>`).join('')}<div class="reflexo"></div></div>
+      <div class="pontos">${v.map((_, i) => `<i data-p="${i}"></i>`).join('')}</div><p class="sub" id="vsub"></p></div>`;
+    clearInterval(vitTimer); posiciona(v); if (!parado) vitTimer = setInterval(() => { vitIdx = (vitIdx + 1) % v.length; posiciona(v); }, 3800);
+  }
+}
+function posiciona(v) {
+  const n = v.length;
+  document.querySelectorAll('.card').forEach(c => {
+    let k = +c.dataset.i - vitIdx; if (k > n / 2) k -= n; if (k < -n / 2) k += n; // posição relativa à frente (-2 … 2)
+    const a = Math.abs(k), vis = a <= 2;
+    c.classList.toggle('frente', k === 0);
+    c.style.transform = `translate(-50%,-50%) translateX(${k * 62}%) translateZ(${-a * 220}px) rotateY(${-k * 32}deg) scale(${k === 0 ? 1.04 : 1})`;
+    c.style.opacity = vis ? (k === 0 ? 1 : a === 1 ? .7 : .35) : 0; c.style.filter = k === 0 ? 'none' : `brightness(${a === 1 ? .7 : .45}) blur(${a === 1 ? 0 : 1.5}px)`;
+    c.style.zIndex = 10 - a; c.style.pointerEvents = 'none';
+  });
+  document.querySelectorAll('.pontos i').forEach((p, i) => p.classList.toggle('on', i === vitIdx));
+  const x = v[vitIdx], s = document.getElementById('vsub');
+  if (s && x) s.textContent = x.quente ? 'Acabou de sair do forno. Peça no caixa!' : x.promo ? `Hoje com ${x.promo}% de desconto, até acabar` : 'Peça no caixa';
+}
+
 function pinta(d = {}) {
-  const { nome, logo } = cab(d), m = document.getElementById('m');
-  if (d.fim) { m.innerHTML = `<div class="fim"><div class="ok">✓</div><h1>Obrigado pela preferência!</h1><p>Total ${esc(d.fim.total)}</p>${d.fim.troco ? `<p>Seu troco</p><div class="tr">${esc(d.fim.troco)}</div>` : ''}</div>`; return; }
-  if (!d.n) { m.innerHTML = `<div class="vazio">${logo ? `<img src="${esc(logo)}" alt="">` : ''}<h1>Bem-vindo ao ${esc(nome)}</h1><p>Seus produtos aparecem aqui enquanto o caixa passa.</p></div>`; return; }
-  m.innerHTML = `<section class="itens">${(d.itens || []).map(i => `<div class="it">${i.foto ? `<img src="${esc(i.foto)}" alt="" onerror="this.remove()">` : ''}<span>${esc(i.nome)}</span><small>${esc(i.qtd)}</small><b>${esc(i.total)}</b></div>`).join('')}</section>
-    <section class="lado"><div class="tot"><small>TOTAL</small><div>${esc(d.total)}</div><p>${d.n} ${d.n === 1 ? 'item' : 'itens'}${d.falta ? ` · falta ${esc(d.falta)}` : ''}</p></div>
+  ultimo = d; const { nome, logo } = cab(d), m = document.getElementById('m');
+  if (d.fim) { clearInterval(vitTimer); vitAssin = ''; spotChave = ''; m.innerHTML = `<div class="fim"><div class="ok">✓</div><h1>Obrigado pela preferência!</h1><p>Total ${esc(d.fim.total)}</p>${d.fim.troco ? `<p>Seu troco</p><div class="tr">${esc(d.fim.troco)}</div>` : ''}</div>`; return; }
+  if (!d.n) return vitrine(d, nome, logo);
+  clearInterval(vitTimer); vitAssin = '';
+  const its = d.itens || [], ult = its.at(-1), chave = ult ? ult.nome + '|' + d.n : '';
+  const spot = ult ? `<div class="spot" ${chave === spotChave ? 'style="animation:none"' : ''}>${midia(ult)}<div class="rt"><b>${esc(ult.nome)}</b><span>${esc(ult.total)}</span></div></div>` : '';
+  m.innerHTML = `<section class="itens">${its.map(i => `<div class="it">${i.foto ? `<img class="mi" src="${esc(i.foto)}" alt="" onerror="this.remove()">` : i.emoji ? `<span class="mi">${esc(i.emoji)}</span>` : ''}<span>${esc(i.nome)}</span><small>${esc(i.qtd)}</small><b>${esc(i.total)}</b></div>`).join('')}</section>
+    <section class="lado">${d.pix ? '' : spot}<div class="tot"><small>TOTAL</small><div>${esc(d.total)}</div><p>${d.n} ${d.n === 1 ? 'item' : 'itens'}${d.falta ? ` · falta ${esc(d.falta)}` : ''}</p></div>
     ${d.pix ? `<div class="pix"><div class="q">${d.pix}</div><b>Pague com Pix: ${esc(d.valorPix)}</b><span>Abra o app do seu banco e leia o QR</span></div>` : ''}</section>`;
+  spotChave = chave;
 }
 pinta();
 try { const c = new BroadcastChannel('mc_cliente'); c.onmessage = e => { if (e.data && typeof e.data === 'object') pinta(e.data); }; c.postMessage('oi'); } catch { }

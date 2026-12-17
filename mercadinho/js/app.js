@@ -277,6 +277,7 @@ function ouvirDados() {
   const repinta = pag => { if (S._montado && S.pagina === pag && !pilha.length && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) clearTimeout(S._rp) || (S._rp = setTimeout(() => S.pagina === pag && !pilha.length && PG[pag](), 250)); };
   unsubs.produtos = DB.listen('produtos', arr => {
     S.produtos = ativos(arr); indexar(); pronto('produtos'); repinta('produtos');
+    clearTimeout(S._vitT); S._vitT = setTimeout(() => avisarCliente(), 800); // vitrine da tela do cliente acompanha preço, foto e promoção
     // Demonstração antiga da padaria tinha o pão francês por quilo: passa para unidade (é como se vende aqui), sem apagar o resto
     if (DEMO && DEMO_TIPO === 'padaria') { const pf = S.produtos.find(x => x.nome === 'Pão francês' && x.unidade === 'kg'); if (pf) API.salvar('produtos', { ...pf, unidade: 'un', preco_venda: 0.8, preco_custo: 0.35, estoque: 250, estoque_min: 60, plu: '' }).catch(() => { }); }
   });
@@ -420,10 +421,21 @@ const pixDaLoja = () => S.loja?.pix ? { chave: S.loja.pix, nome: S.loja.pix_nome
    O caixa manda o que está na venda; a tela mostra os itens, o total, o QR do Pix e o troco. */
 let canalCli = null; try { canalCli = new BroadcastChannel('mc_cliente'); } catch { }
 let estCli = {};
+// Vitrine da tela do cliente: produtos com foto (ou o desenho), promoção de hoje e o que acabou de sair do forno
+const emojiDe = nome => ([...EMOJI_PRIMEIRO, ...EMOJI_DEMO].find(([re]) => re.test(nome)) || [, ''])[1];
+const quentes = () => { try { const q = JSON.parse(LS.getItem(chave('quentes')) || '{}'); const ag = Date.now(); for (const k in q) if (ag - q[k] > 45 * 60000) delete q[k]; return q; } catch { return {}; } };
+function marcarQuente(pid) { const q = quentes(); q[pid] = Date.now(); try { LS.setItem(chave('quentes'), JSON.stringify(q)); } catch { } avisarCliente(); }
+function vitrineCli() {
+  const q = quentes(), ct = contRapidos();
+  const ps = S.produtos.filter(p => p.ativo !== false && +p.preco_venda > 0 && (p.foto || emojiDe(p.nome)) && (!ehPadaria() || !p.codigo || p.foto))
+    .map(p => ({ p, peso: (q[p.id] ? 1000 : 0) + (promoHoje(p) ? 500 : 0) + (p.foto ? 50 : 0) + (ct[p.id] || 0) })).sort((a, b) => b.peso - a.peso).slice(0, 14);
+  return ps.map(({ p }) => ({ nome: p.nome, foto: p.foto || '', emoji: emojiDe(p.nome), preco: brl(precoHoje(p)) + (p.unidade === 'kg' ? '/kg' : ''),
+    ...(promoHoje(p) ? { de: brl(p.preco_venda), promo: p.promo.pct } : {}), ...(q[p.id] ? { quente: 1 } : {}) }));
+}
 function avisarCliente(extra = {}) {
   if (!canalCli) return;
-  estCli = { loja: S.loja?.nome || '', logo: S.loja?.logo || '', cor: cfg().cor || '', itens: S.carrinho.slice(-7).map(i => ({ nome: i.nome, qtd: fmtQtd(i.qtd, i.unidade), total: brl(i.total), foto: i.foto || '' })),
-    n: S.carrinho.length, total: brl(totalCarrinho()), ...extra };
+  estCli = { loja: S.loja?.nome || '', logo: S.loja?.logo || '', cor: cfg().cor || '', itens: S.carrinho.slice(-7).map(i => ({ nome: i.nome, qtd: fmtQtd(i.qtd, i.unidade), total: brl(i.total), foto: i.foto || '', emoji: emojiDe(i.nome) })),
+    n: S.carrinho.length, total: brl(totalCarrinho()), vitrine: vitrineCli(), ...extra };
   try { canalCli.postMessage(estCli); } catch { }
 }
 if (canalCli) canalCli.onmessage = e => { if (e.data === 'oi') { try { canalCli.postMessage(estCli); } catch { } } };
@@ -1759,7 +1771,7 @@ async function editarProduto(p, pre = {}) {
   const r = await formulario({
     titulo: novo ? 'Novo produto' : 'Editar produto', grade: true, larg: true, ok: 'Salvar produto',
     campos: [
-      { tipo: 'html', id: 'foto', full: true, html: `<div class="foto-ed"><div class="foto-box" id="fotoBox"></div><div><b>Foto do produto</b><p class="suave" style="margin:2px 0 8px;font-size:13px">Vem sozinha do catálogo quando o código é encontrado. Também dá pra escolher uma.</p><label class="bt peq">${ic('camera')} Escolher foto<input type="file" accept="image/*" id="fotoArq" hidden></label> <button type="button" class="bt peq" id="fotoBusca">Buscar pelo código</button> <button type="button" class="bt peq perigo" id="fotoTira">Tirar</button></div></div>` },
+      { tipo: 'html', id: 'foto', full: true, html: `<div class="foto-ed"><div class="foto-box" id="fotoBox"></div><div><b>Foto do produto</b><p class="suave" style="margin:2px 0 8px;font-size:13px">Vem sozinha do catálogo quando o código é encontrado. Também dá pra escolher uma.</p><label class="bt peq pri">${ic('camera')} Tirar foto<input type="file" accept="image/*" capture="environment" id="fotoCam" hidden></label> <label class="bt peq">Escolher foto<input type="file" accept="image/*" id="fotoArq" hidden></label> <button type="button" class="bt peq" id="fotoBusca">Buscar pelo código</button> <button type="button" class="bt peq perigo" id="fotoTira">Tirar</button></div></div>` },
       { id: 'codigo', label: 'Código de barras', valor: p.codigo || '', ph: 'Bipe aqui', auto: !p.codigo, tipo: 'numero', ajuda: novo ? 'Bipe e o sistema busca o nome e a foto sozinho.' : '' },
       { id: 'nome', label: 'Nome do produto', valor: p.nome || '', obrig: true, auto: !!p.codigo },
       { id: 'categoria', label: 'Categoria', valor: p.categoria || '', lista: cats, ph: 'Ex.: Mercearia, Bebidas, Limpeza' },
@@ -1784,11 +1796,22 @@ async function editarProduto(p, pre = {}) {
       const pintaFoto = () => { $('#fotoBox', el).innerHTML = foto ? `<img src="${esc(foto)}" alt="" onerror="this.remove()">` : ic('produtos'); $('#fotoTira', el).hidden = !foto; };
       pintaFoto(); el._foto = () => foto;
       $('#fotoTira', el).onclick = () => { foto = ''; pintaFoto(); };
-      $('#fotoArq', el).onchange = ev => {
-        const f = ev.target.files?.[0]; if (!f) return; const url = URL.createObjectURL(f), im = new Image();
-        im.onload = () => { const n = 320, cv = document.createElement('canvas'); cv.width = cv.height = n; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, n, n); const k = Math.min(n / im.width, n / im.height); x.drawImage(im, (n - im.width * k) / 2, (n - im.height * k) / 2, im.width * k, im.height * k); URL.revokeObjectURL(url); foto = cv.toDataURL('image/jpeg', 0.82); pintaFoto(); };
+      // Foto de vitrine: produto sem código (pão, bolo, salgado) vira foto em pé 3:4, recortada e com cor mais viva (é a que gira na tela do cliente).
+      // Produto com código (embalagem) continua inteiro no fundo branco.
+      const lerFoto = ev => {
+        const f = ev.target.files?.[0]; if (!f) return; const url = URL.createObjectURL(f), im = new Image(), vitrine = !$('#f_codigo', el)?.value.trim();
+        im.onload = () => {
+          const cv = document.createElement('canvas'), x = cv.getContext('2d');
+          if (vitrine) { const W = 600, H = 800, k = Math.max(W / im.width, H / im.height); cv.width = W; cv.height = H;
+            try { x.filter = 'saturate(1.18) contrast(1.06) brightness(1.04)'; } catch { }
+            x.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k); x.filter = 'none';
+            const g = x.createRadialGradient(W / 2, H * .45, H * .3, W / 2, H * .5, H * .75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.28)'); x.fillStyle = g; x.fillRect(0, 0, W, H); // vinheta de vitrine
+            foto = cv.toDataURL('image/jpeg', 0.8); }
+          else { const n = 320, k = Math.min(n / im.width, n / im.height); cv.width = cv.height = n; x.fillStyle = '#fff'; x.fillRect(0, 0, n, n); x.drawImage(im, (n - im.width * k) / 2, (n - im.height * k) / 2, im.width * k, im.height * k); foto = cv.toDataURL('image/jpeg', 0.82); }
+          URL.revokeObjectURL(url); pintaFoto(); };
         im.src = url;
       };
+      $('#fotoArq', el).onchange = lerFoto; $('#fotoCam', el).onchange = lerFoto;
       $('#fotoBusca', el).onclick = async ev => {
         const cod = $('#f_codigo', el).value.trim(); if (cod.length < 8) return toast('Bipe ou digite o código de barras primeiro', 'aviso');
         ev.target.disabled = true; const d = await buscarEAN(cod); ev.target.disabled = false;
@@ -2133,7 +2156,7 @@ PG.producao = async () => {
     ] }); if (!r) return;
     const p = ps.find(x => x.id === r.pid), q = r3(num(r.qtd)); if (!(q > 0)) return toast('Quantidade inválida', 'erro');
     await comFila('movProducao', { id: uid(), loja_id: S.loja.id, produto_id: p.id, nome: p.nome, qtd: q, tipo, ...(tipo === 'perda' ? { destino: r.destino } : {}), operador_nome: S.op.nome, criado_em: agoraISO() });
-    toast(tipo === 'perda' ? 'Sobra lançada: estoque baixou' : `Fornada lançada: +${fmtEst(q, p.unidade)} de ${p.nome}`); PG.producao();
+    toast(tipo === 'perda' ? 'Sobra lançada: estoque baixou' : `Fornada lançada: +${fmtEst(q, p.unidade)} de ${p.nome}`); if (tipo !== 'perda') marcarQuente(p.id); PG.producao();
     if (tipo !== 'perda') avisarFornada(p);
   };
   $('#prFornada').onclick = () => lancar('producao'); $('#prPerda').onclick = () => lancar('perda');
@@ -2289,7 +2312,7 @@ function ligarForno() {
     if (!r) return; const q = r3(num(r.qtd));
     fornoGrava(fornoLer().filter(x => x.id !== f.id)); pararAlarme();
     if (q > 0 && p) { await comFila('movProducao', { id: uid(), loja_id: S.loja.id, produto_id: p.id, nome: p.nome, qtd: q, tipo: 'producao', operador_nome: S.op.nome, criado_em: agoraISO() });
-      toast(`Fornada lançada: +${fmtEst(q, p.unidade)} de ${p.nome}`); avisarFornada(p); }
+      toast(`Fornada lançada: +${fmtEst(q, p.unidade)} de ${p.nome}`); marcarQuente(p.id); avisarFornada(p); }
     PG.producao();
   });
 }
