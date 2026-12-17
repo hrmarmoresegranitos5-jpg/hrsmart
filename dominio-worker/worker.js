@@ -1,7 +1,7 @@
 // hrsmart-dominio (Cloudflare Worker) — endereços profissionais da HR Smart em hrsmart.app.br
 //   hrsmart.app.br                → site da HR Smart (pasta site/)
 //   hrsmart.app.br/mercadinho/…   → sistemas e demonstrações (pastas do repositório: mercadinho, celulares, barbearia, painel…)
-//   bittencourtt.hrsmart.app.br   → página de agendamento da Bittencourtt (o cliente marca o horário)
+//   bittencourtt.hrsmart.app.br   → fidelidade da Bittencourtt e agendamento em /agendar
 //   hrsmart.app.br/bittencourtt   → leva pro endereço acima
 // Tudo vem do GitHub Pages: qualquer melhoria publicada lá já aparece aqui.
 const PAGES = 'https://hrmarmoresegranitos5-jpg.github.io/hrsmart';
@@ -21,12 +21,16 @@ async function puxar(req, caminho, search) {
   const r = await fetch(PAGES + caminho + search, { method: req.method === 'HEAD' ? 'HEAD' : 'GET', redirect: 'follow', cf: { cacheTtl: 60, cacheEverything: true } });
   const h = new Headers(r.headers);
   h.set('x-hrsmart', 'dominio');
-  if (/\.html$|\/$/.test(caminho) || (h.get('content-type') || '').includes('text/html')) h.set('cache-control', 'no-cache');
+  if (caminho.endsWith('/cartao.html')) {
+    h.set('referrer-policy', 'no-referrer');
+    h.set('cache-control', 'private, no-store');
+  }
+  else if (/\.html$|\/$/.test(caminho) || (h.get('content-type') || '').includes('text/html')) h.set('cache-control', 'no-cache');
   return new Response(r.body, { status: r.status, headers: h });
 }
 
 export default {
-  async fetch(req) {
+  async fetch(req, env) {
     const u = new URL(req.url), host = u.hostname.toLowerCase();
     if (host === 'www.hrsmart.app.br') return Response.redirect('https://hrsmart.app.br' + u.pathname + u.search, 301);
     const sub = host.endsWith('.hrsmart.app.br') ? host.slice(0, -'.hrsmart.app.br'.length) : '';
@@ -34,8 +38,10 @@ export default {
     // subdomínio de barbearia
     if (sub) {
       if (!BARBEARIAS[sub]) return new Response('Endereço não encontrado', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-      const c = ['/', '/index.html', '/agendar', '/agendar.html'].includes(u.pathname) ? '/agendar.html' : u.pathname;
-      return puxar(req, '/barbearia' + c, u.search);
+      if (u.pathname === '/api/fidelidade') return fidelidade(req, env, sub);
+      const raiz = ['/', '/index.html'].includes(u.pathname);
+      const c = raiz && !u.search ? '/entrada.html' : raiz || u.pathname === '/agendar' ? '/agendar.html' : u.pathname;
+      return puxar(req, '/barbearia' + c, c === '/cartao.html' ? '' : u.search);
     }
 
     const partes = u.pathname.split('/'), p1 = (partes[1] || '').toLowerCase();
@@ -49,3 +55,124 @@ export default {
     return puxar(req, '/site' + (u.pathname === '/' ? '/' : u.pathname), u.search);
   },
 };
+
+// API exclusiva do subdomínio. Não recebe slug, saldo, cliente ou token do formulário.
+const raizDB = 'projects/hr-smart-barbearia/databases/(default)/documents';
+const baseDB = 'https://firestore.googleapis.com/v1/';
+const texto = stringValue => ({stringValue});
+const numero = n => ({integerValue:String(n)});
+const resposta = (data, status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+const bytes = s => new TextEncoder().encode(s);
+const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+let acesso;
+async function credencial(env) {
+  const agora = Math.floor(Date.now()/1000);
+  if (acesso?.ate > agora + 60) return acesso.token;
+  const conta = JSON.parse(env.FID_CONTA);
+  const endpoint = 'https://oauth2.googleapis.com/token';
+  const enc = o => b64(bytes(JSON.stringify(o)));
+  const dados = enc({alg:'RS256',typ:'JWT'}) + '.' + enc({iss:conta.client_email,
+    scope:'https://www.googleapis.com/auth/datastore',aud:endpoint,iat:agora,exp:agora+3600});
+  const der = Uint8Array.from(atob(conta.private_key.replace(/-----[^-]+-----|\s/g,'')), c=>c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8',der,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['sign']);
+  const assinatura = b64(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',key,bytes(dados)));
+  const r = await fetch(endpoint,{method:'POST',body:new URLSearchParams({
+    grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:dados+'.'+assinatura
+  })});
+  if (!r.ok) throw Error('autorização');
+  const t = await r.json();
+  acesso = {token:t.access_token,ate:agora+t.expires_in};
+  return acesso.token;
+}
+async function programa(bid) {
+  const raiz = baseDB+raizDB+'/barbearias/'+bid;
+  const get = async url => {
+    const r = await fetch(url);
+    if (!r.ok) throw Error('cadastro');
+    return r.json();
+  };
+  const {fields:b} = await get(raiz);
+  const bar = {whatsapp:b.whatsapp?.stringValue,nome:b.nome.stringValue,logo:b.logo?.stringValue,
+    endereco:[b.endereco?.stringValue,b.cidade?.stringValue].filter(Boolean).join(' · ')};
+  const f = b.fidelidade?.mapValue.fields;
+  if (!f?.ativo?.booleanValue) return bar;
+  const meta = Number(f.meta?.integerValue ?? f.meta?.doubleValue);
+  if (!Number.isInteger(meta) || meta<2 || meta>30) return bar;
+  const p = f.premio?.mapValue?.fields;
+  let premio = p?.nome?.stringValue;
+  if (!p || p.tipo?.stringValue === 'servico') {
+    const docs = (await get(raiz+'/servicos?pageSize=300&mask.fieldPaths=nome&mask.fieldPaths=ativo&mask.fieldPaths=ordem')).documents || [];
+    const servico = p ? docs.find(d=>d.name.split('/').pop()===p.id?.stringValue)
+      : docs.find(d=>/^corte$/i.test(d.fields.nome?.stringValue)) ||
+        docs.filter(d=>d.fields.ativo?.booleanValue!==false).sort((a,b)=>(+a.fields.ordem?.integerValue||99)-(+b.fields.ordem?.integerValue||99))[0];
+    if (servico?.fields.nome) premio = servico.fields.nome.stringValue+' grátis';
+  } else if (p.tipo?.stringValue === 'desconto') {
+    const v = Number(p.valor?.integerValue ?? p.valor?.doubleValue);
+    if (Number.isFinite(v)) premio = v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' de desconto';
+  } else if (p.tipo?.stringValue === 'produto') {
+    // Produtos são privados. Não buscar o catálogo sob credenciais administrativas aqui.
+    if (!premio) return bar;
+    premio += ' de brinde';
+  }
+  return premio ? {...bar,meta,premio} : bar;
+}
+// Pages oferece KV. Também aceita o binding de Rate Limiting no Workers.
+async function permitir(limite,bid,ip) {
+  const key = b64(await crypto.subtle.digest('SHA-256',bytes(bid+':'+ip+':'+Math.floor(Date.now()/60000))));
+  if (limite.limit) return (await limite.limit({key})).success;
+  const n = Number(await limite.get(key) || 0);
+  if (n>=6) return false;
+  await limite.put(key,String(n+1),{expirationTtl:120});
+  return true;
+}
+async function fidelidade(req,env,bid) {
+  try {
+    const liberado = !!(env.FID_CONTA && env.FID_LIMITE && env.FID_REGRAS_OK === 'sim');
+    if (req.method==='GET') return resposta({...await programa(bid), liberado});
+    if (req.method!=='POST') return resposta({},405);
+    if (req.headers.get('Origin')!=='https://'+bid+'.hrsmart.app.br' ||
+        !/^application\/json\b/i.test(req.headers.get('Content-Type')||'')) return resposta({},403);
+    if (!liberado) return resposta({},503);
+    const ip = req.headers.get('CF-Connecting-IP');
+    if (!ip || !await permitir(env.FID_LIMITE,bid,ip)) return resposta({},429);
+    if (+req.headers.get('content-length')>1024) return resposta({},413);
+    const d = await req.json().catch(()=>null);
+    const nome = typeof d?.nome==='string' ? d.nome.trim().replace(/\s+/gu,' ') : '';
+    if (d?.aceito!==true || !/^[\p{L}][\p{L}\p{M} .’'-]{1,69}$/u.test(nome) ||
+        typeof d.tel!=='string' || !/^[+()0-9 .-]{10,22}$/.test(d.tel)) return resposta({},400);
+    const local = d.tel.replace(/\D/g,'').replace(/^55(?=\d{11}$)/,'');
+    if (!/^[1-9]\d9\d{8}$/.test(local)) return resposta({},400);
+    const bar = await programa(bid);
+    if (!bar.meta) return resposta({},403);
+    return await cadastrar(bid,nome,local,bar,await credencial(env));
+  } catch { return resposta({},503); }
+}
+async function cadastrar(bid,nome,local,bar,token) {
+  const parent = raizDB+'/barbearias/'+bid;
+  const post = (path,body)=>fetch(baseDB+path,{method:'POST',headers:{
+    Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const tel='55'+local;
+  const ddd=local.slice(0,2), numeroLocal=local.slice(2,7)+'-'+local.slice(7);
+  const formatos=[tel,local,'+'+tel,'('+ddd+') '+numeroLocal,ddd+' '+numeroLocal,'+55 ('+ddd+') '+numeroLocal];
+  // O balcão salva telLimpo. Não entregar o cartão de outra pessoa só porque alguém sabe o número.
+  const r = await post(parent+':runQuery',{structuredQuery:{
+    from:[{collectionId:'clientes'}],select:{fields:[{fieldPath:'__name__'}]},
+    where:{fieldFilter:{field:{fieldPath:'tel'},op:'IN',value:{arrayValue:{values:formatos.map(texto)}}}},limit:1}});
+  if (!r.ok) throw Error('consulta');
+  if ((await r.json()).some(row=>row.document)) return resposta({},409);
+  // A mesma barbearia e o mesmo telefone sempre disputam o mesmo documento.
+  // Uma única operação atômica impede que duas requisições criem cartões simultaneamente.
+  const id = 'fid_'+b64(await crypto.subtle.digest('SHA-256',bytes(bid+':'+tel)));
+  const k = Array.from(crypto.getRandomValues(new Uint8Array(18)),v=>'abcdefghijkmnpqrstuvwxyz23456789'[v%32]).join('');
+  const agora = new Date().toISOString();
+  const criar = (path,fields)=>({update:{name:parent+'/'+path,fields},currentDocument:{exists:false}});
+  const commit = await post(raizDB+':commit',{writes:[
+    criar('clientes/'+id,{nome:texto(nome),tel:texto(tel),cartao:texto(k),selos:numero(0),visitas:numero(0),
+      totalGasto:numero(0),criadoEm:texto(new Date(Date.now()-10800000).toISOString().slice(0,10)),consentimentoEm:texto(agora)}),
+    criar('cartoes/'+k,{nome:texto(nome.split(' ')[0]),selos:numero(0),meta:numero(bar.meta),
+      premio:texto(bar.premio),novoSelo:{booleanValue:false},atualizadoEm:texto(agora)})
+  ]});
+  if (commit.status===409) return resposta({},409);
+  if (!commit.ok) throw Error('gravação');
+  return resposta({k},201);
+}
