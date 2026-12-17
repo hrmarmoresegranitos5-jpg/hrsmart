@@ -431,7 +431,19 @@ function render() {
   if (S.view === 'clientes' && S.cliTab === 'ano') carregarAno();
   if (S.view === 'zap') { pintaZap(); pintaChat(); ajustaInbox(); }
   if (S.view === 'zapTeste') pintaZap();
+  marcarPilulas();
 }
+// pílula dourada que escorrega nos chips, segmentos e abas (kit/micro.js). Também nas janelas, que abrem fora do render.
+function marcarPilulas() {
+  try {
+    // só onde se escolhe UMA opção (filtros e segmentos); listas em que dá pra marcar várias (.wrap, serviços) ficam como estão
+    const umSo = c => !c.matches('.wrap, .multi') && c.querySelectorAll(':scope > .on').length <= 1;
+    $$('#view .chips, #view .seg').filter(umSo).forEach((c, i) => { if (!c.hasAttribute('data-pilula')) c.setAttribute('data-pilula', S.view + ':' + (S.cxModo || '') + ':' + i); });
+    $$('.sheet .seg').filter(umSo).forEach((c, i) => { if (!c.hasAttribute('data-pilula')) c.setAttribute('data-pilula', 'janela:' + i); });
+    window.HRMicro?.iniciar(document);
+  } catch (e) {}
+}
+{ let t = 0; new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches?.('.sheet-bg, .sheet') || n.querySelector?.('.sheet .chips, .sheet .seg'))))) { clearTimeout(t); t = setTimeout(marcarPilulas, 40); } }).observe(document.body, { childList: true, subtree: true }); }
 // A caixa do WhatsApp ocupa o resto da tela (notebook pequeno não fica com a conversa cortada nem com duas rolagens)
 function ajustaInbox() {
   const ib = $('.inbox'), v = $('#view'); if (!ib || !v || innerWidth < 900) { if (ib) ib.style.height = ''; return; }
@@ -3430,12 +3442,30 @@ ACT.passarAg = async el => {
 };
 
 // Janelinhas próprias (o navegador pode bloquear confirm/alert dentro de outros sites)
+// apagar, excluir, cancelar, tirar, remover, desconectar: o "Sim" vira "segure para confirmar" (ref. 01 da biblioteca)
+const ehPerigo = msg => /^(apagar|excluir|cancelar|tirar|remover|desconectar|zerar)\b/i.test(String(msg).trim());
 function pergunta(msg, sim = 'Sim', nao = 'Voltar') {
   return new Promise(res => {
+    const perigo = ehPerigo(msg) && !semAnim();
     const bg = document.createElement('div'); bg.className = 'dlg-bg';
-    bg.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true"><p>${esc(msg)}</p><div class="dlg-b"><button class="btn ghost" data-r="0">${nao}</button><button class="btn primary" data-r="1">${sim}</button></div></div>`;
+    bg.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true"><p>${esc(msg)}</p><div class="dlg-b"><button class="btn ghost" data-r="0">${nao}</button>${perigo
+      ? `<button class="btn cp-segure perigo" data-r="1" aria-label="${esc(sim)} (segure para confirmar)"><span>${sim}</span><small>segure para confirmar</small></button>`
+      : `<button class="btn primary" data-r="1">${sim}</button>`}</div></div>`;
     document.body.appendChild(bg);
-    bg.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b && e.target !== bg) return; e.stopPropagation(); e.preventDefault(); bg.remove(); res(b?.dataset.r === '1'); });
+    const fim = v => { bg.remove(); res(v); };
+    if (perigo) {
+      const b = bg.querySelector('.cp-segure'); let tm = 0;
+      const solta = () => { clearTimeout(tm); b.classList.remove('segurando'); };
+      b.addEventListener('pointerdown', () => { b.classList.add('segurando'); try { navigator.vibrate?.(8); } catch {} tm = setTimeout(() => { try { navigator.vibrate?.([20, 40, 30]); } catch {} fim(true); }, 900); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, solta));
+      b.addEventListener('contextmenu', e => e.preventDefault());
+      setTimeout(() => b.focus({ preventScroll: true }), 60);
+    }
+    bg.addEventListener('click', e => {
+      const b = e.target.closest('[data-r]'); if (!b && e.target !== bg) return; e.stopPropagation(); e.preventDefault();
+      if (b?.classList.contains('cp-segure')) { if (e.detail === 0) fim(true); else { const d = b.querySelector('small'); if (d) d.textContent = 'segure até encher'; b.classList.remove('cp-sacode'); void b.offsetWidth; b.classList.add('cp-sacode'); } return; }
+      fim(b?.dataset.r === '1');
+    });
   });
 }
 function abrirLink(url, titulo, rotulo, texto = '') {
@@ -3473,8 +3503,20 @@ document.addEventListener('click', e => {
   const f = ACT[t.dataset.act]; if (!f) return;
   if (t.tagName === 'A') { f(t, e); return; }   // links seguem abrindo normalmente
   if (t.tagName === 'LABEL') return;              // labels com input de data
-  e.preventDefault(); f(t, e);
+  e.preventDefault();
+  if (t.classList.contains('cp-ocupado')) return;  // já está trabalhando: um toque = uma operação
+  const r = f(t, e);
+  if (r && typeof r.then === 'function' && (t.tagName === 'BUTTON')) esperaBotao(t, r);
 });
+// ref. 13 da biblioteca: o botão mostra que está trabalhando (só se demorar), não aceita o 2º toque e confirma no fim
+function esperaBotao(b, r) {
+  let ocupado = false;
+  let perguntou = false; // abriu a confirmação ("Apagar…?"): o botão não gira por baixo e não mostra visto se a pessoa voltar
+  const tm = setTimeout(() => { if (!b.isConnected) return; if (document.querySelector('.dlg-bg')) { perguntou = true; return; } ocupado = true; b.classList.add('cp-ocupado'); b.setAttribute('aria-busy', 'true'); }, 280);
+  r.then(() => { clearTimeout(tm); if (!b.isConnected) return; b.classList.remove('cp-ocupado'); b.removeAttribute('aria-busy');
+      if (ocupado && !perguntou && b.classList.contains('btn')) { b.classList.remove('cp-feito'); void b.offsetWidth; b.classList.add('cp-feito'); setTimeout(() => b.classList.remove('cp-feito'), 750); } },
+    () => { clearTimeout(tm); if (!b.isConnected) return; b.classList.remove('cp-ocupado'); b.removeAttribute('aria-busy'); b.classList.remove('cp-sacode'); void b.offsetWidth; b.classList.add('cp-sacode'); });
+}
 document.addEventListener('input', e => { const t = e.target.closest('[data-in]'); if (t && IN[t.dataset.in] && t.type !== 'date') IN[t.dataset.in](t, e); });
 document.addEventListener('change', e => { const t = e.target.closest('[data-in]'); if (t && IN[t.dataset.in] && (t.type === 'date' || t.type === 'checkbox' || t.type === 'time')) IN[t.dataset.in](t, e); });
 

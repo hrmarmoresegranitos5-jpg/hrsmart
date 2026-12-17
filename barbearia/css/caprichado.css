@@ -1,0 +1,122 @@
+/* =====================================================================
+   Caprichado — camada visual da barbearia (Padrão visual HR + Biblioteca de padrões HR Smart)
+   Só aparência: nenhuma regra de negócio aqui. Vale pra todas as telas.
+   Referências da biblioteca: 01 movimento que explica a ação, 13 botões que respondem ao toque,
+   15 alinhamento óptico, 18 vidro só em camada curta, 19 listas e indicadores, 21 controles de estado.
+   ===================================================================== */
+:root {
+  --cp-relevo: inset 0 1px 0 rgba(255, 255, 255, .06), 0 1px 0 rgba(0, 0, 0, .35), 0 10px 26px rgba(0, 0, 0, .28);
+  --cp-ouro-luz: color-mix(in srgb, var(--gold2) 70%, #fff);
+  --cp-ouro-fundo: color-mix(in srgb, var(--gold) 72%, #000);
+  --cp-mola: cubic-bezier(.3, 1.5, .5, 1);
+  --cp-suave: cubic-bezier(.2, .8, .2, 1);
+}
+
+/* ---------- fundo vivo: manchas douradas bem desfocadas atrás de tudo (não rola, não pesa) ---------- */
+html { background: var(--bg); }
+body { background: transparent; }
+body::before { content: ""; position: fixed; inset: -12%; z-index: -1; pointer-events: none;
+  background: radial-gradient(36% 40% at 10% 6%, rgba(201, 163, 91, .16), transparent 70%),
+              radial-gradient(30% 36% at 94% 20%, rgba(226, 196, 138, .09), transparent 70%),
+              radial-gradient(40% 44% at 80% 98%, rgba(201, 163, 91, .11), transparent 70%);
+  filter: blur(30px); animation: cpFlutua 28s ease-in-out infinite alternate; }
+@keyframes cpFlutua { to { transform: translate3d(2%, -2%, 0) scale(1.06); } }
+
+/* ---------- cartões e indicadores com volume (fundo opaco: legível e leve no celular) ---------- */
+.card, .kpi, .set-i, .lst-i, .bc-row, .fd-passo, .zc-prot, .inbox {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, 0) 60%); }
+.card, .kpi { border-color: color-mix(in srgb, var(--line) 80%, var(--gold) 20%); box-shadow: var(--cp-relevo); }
+.card { border-radius: 18px; }
+.kpi { border-radius: 16px; position: relative; overflow: hidden; }
+.kpi::after { content: ""; position: absolute; width: 110px; height: 110px; right: -42px; top: -52px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(201, 163, 91, .22), transparent 70%); pointer-events: none; }
+.kpi b { font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
+.kpi.big b { letter-spacing: -.6px; }
+@media (hover: hover) { .kpi { transition: transform .2s var(--cp-suave), box-shadow .2s; } .kpi:hover { transform: translateY(-2px); box-shadow: var(--cp-relevo), 0 16px 34px rgba(0, 0, 0, .3); } }
+.card h3 { letter-spacing: .8px; }
+
+/* ---------- botões ---------- */
+.btn { border-radius: 13px; font-weight: 600; letter-spacing: .1px; position: relative; isolation: isolate;
+  transition: transform .14s var(--cp-suave), box-shadow .2s, background-color .18s, border-color .18s, color .18s; }
+/* 15. alinhamento óptico: ícone + texto ficam centrados pelo peso visual */
+.btn > svg:first-child { margin-left: -3px; }
+.btn > svg:first-child:last-child { margin: 0; }
+/* principal: dourado com relevo, afunda ao tocar */
+.btn.primary { background: linear-gradient(180deg, var(--cp-ouro-luz), var(--gold) 55%, color-mix(in srgb, var(--gold) 88%, #000));
+  border-color: transparent; color: #17130b;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 3px 0 var(--cp-ouro-fundo), 0 8px 18px rgba(201, 163, 91, .28); }
+.btn.primary:hover { background: linear-gradient(180deg, #fff3d6, var(--gold2) 55%, var(--gold)); }
+.btn.primary:not(:disabled):active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 0 var(--cp-ouro-fundo), 0 3px 8px rgba(201, 163, 91, .2); }
+.btn.primary:disabled { box-shadow: none; }
+/* comuns: superfície com leve vidro (camada curta, ref. 18) */
+.btn:not(.primary):not(.wa):not(.ghost):not(.cp-segure) { background: linear-gradient(180deg, color-mix(in srgb, var(--card2) 92%, #fff), var(--card2)); border-color: var(--line2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 2px 0 rgba(0, 0, 0, .35); }
+.btn:not(.primary):not(.wa):not(.ghost):not(.cp-segure):not(:disabled):active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03); }
+.btn.ghost:hover { background: rgba(255, 255, 255, .04); }
+.btn.wa { background: linear-gradient(180deg, #2a8f58, #1f6f43); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 3px 0 #134a2c; }
+.btn.wa:not(:disabled):active { transform: translateY(2px); box-shadow: 0 1px 0 #134a2c; }
+.btn.red { border-color: color-mix(in srgb, var(--red) 40%, var(--line2)); }
+/* foco visível pelo teclado (Tab) */
+:is(.btn, .chip, .seg button, .nav-i, .ib, .set-i, .lst-i, input, select, textarea):focus-visible { outline: 2px solid var(--gold2); outline-offset: 2px; }
+
+/* 13. botão que espera o sistema: mantém o lugar, mostra que está trabalhando e trava o toque duplo */
+.btn.cp-ocupado, .ib.cp-ocupado { pointer-events: none; color: transparent !important; }
+.btn.cp-ocupado > *, .ib.cp-ocupado > * { opacity: 0; }
+.btn.cp-ocupado::after, .ib.cp-ocupado::after { content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; border-radius: 50%;
+  border: 2.5px solid currentColor; border-color: rgba(23, 19, 11, .25); border-top-color: #17130b; animation: gira .7s linear infinite; }
+.btn:not(.primary).cp-ocupado::after, .ib.cp-ocupado::after { border-color: rgba(255, 255, 255, .18); border-top-color: var(--gold2); }
+.btn.cp-feito::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; background: color-mix(in srgb, var(--green) 30%, transparent); animation: cpFeito .7s ease-out both; }
+@keyframes cpFeito { from { opacity: 1; } to { opacity: 0; } }
+@keyframes cpSacode { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.cp-sacode { animation: cpSacode .35s; }
+
+/* 01/36. segurar para confirmar (apagar, excluir, cancelar) */
+.btn.cp-segure { overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-touch-callout: none; flex-direction: column; gap: 0; line-height: 1.15; }
+.dlg .btn.cp-segure.perigo, .btn.cp-segure.perigo { background: linear-gradient(180deg, #f07c79, var(--red)); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 3px 0 #8f2f2d; }
+.btn.cp-segure::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(0, 0, 0, .28); transform: scaleX(0); transform-origin: left; transition: transform .3s ease-out; pointer-events: none; }
+.btn.cp-segure.segurando::after { transform: scaleX(1); transition: transform .9s linear; }
+.btn.cp-segure small { font-size: 11px; font-weight: 600; opacity: .85; }
+
+/* ---------- chips, segmentos e abas: pílula dourada que escorrega (kit/micro.js) ---------- */
+.chips[data-pilula], .seg[data-pilula], .cx-abas[data-pilula] { --pil-cor: linear-gradient(180deg, var(--cp-ouro-luz), var(--gold)); }
+[data-pilula] > .hr-pil { background: var(--pil-cor) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 4px 14px rgba(201, 163, 91, .3) !important; }
+.chips[data-pilula] > .hr-pil { border-radius: 99px !important; }
+.seg[data-pilula] > .hr-pil, .cx-abas[data-pilula] > .hr-pil { border-radius: 9px !important; }
+.chips[data-pilula]:has(> .hr-pil) > .chip.on { color: #17130b !important; }
+.chips[data-pilula]:has(> .hr-pil) > .chip.on em { color: rgba(23, 19, 11, .7) !important; }
+.seg[data-pilula]:has(> .hr-pil) > button.on, .cx-abas[data-pilula]:has(> .hr-pil) > button.on { color: #17130b !important; }
+.chip, .seg button, .cx-abas button { transition: color .25s, border-color .2s, transform .14s var(--cp-mola); }
+
+/* ---------- 21. chaves de ligar/desligar: a bolinha estica no caminho ---------- */
+.sw i { box-shadow: inset 0 1px 3px rgba(0, 0, 0, .35); }
+.sw i::after { box-shadow: 0 2px 5px rgba(0, 0, 0, .35); transition: left .32s var(--cp-mola), width .2s; }
+.sw:active i::after { width: 24px; }
+.sw input:checked + i { background: linear-gradient(180deg, var(--gold2), var(--gold)); }
+.sw input:checked:active + i::after, .sw:active input:checked + i::after { left: 13px; }
+/* caixinhas das configurações do WhatsApp viram chave (mesmo funcionamento, só a aparência) */
+.zc-sw input[type=checkbox], .sw-nat { -webkit-appearance: none; appearance: none; width: 42px !important; height: 24px !important; flex: none; margin: 0;
+  border-radius: 99px; background: var(--line2); position: relative; cursor: pointer; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .35); transition: background .2s; }
+.zc-sw input[type=checkbox]::before, .sw-nat::before { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .35); transition: left .32s var(--cp-mola), width .2s; }
+.zc-sw input[type=checkbox]:checked, .sw-nat:checked { background: linear-gradient(180deg, #3ee07f, #25d366); }
+.zc-sw input[type=checkbox]:checked::before, .sw-nat:checked::before { left: 21px; }
+.zc-sw input[type=checkbox]:active::before { width: 24px; }
+.zc-sw input[type=checkbox]:disabled { opacity: .5; cursor: default; }
+
+/* ---------- janelas e confirmações: vidro só na camada de cima (ref. 18) ---------- */
+.sheet { background: color-mix(in srgb, var(--bg2) 92%, transparent); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
+  border-color: color-mix(in srgb, var(--line) 70%, var(--gold) 30%); box-shadow: 0 -20px 60px rgba(0, 0, 0, .45); }
+.dlg { border-radius: 20px !important; border: 1px solid color-mix(in srgb, var(--line) 70%, var(--gold) 30%) !important; box-shadow: 0 30px 80px rgba(0, 0, 0, .55) !important; animation: cpDlg .28s var(--cp-mola); }
+@keyframes cpDlg { from { opacity: 0; transform: scale(.92) translateY(8px); } }
+.dlg-bg { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+
+/* ---------- campos ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea { transition: border-color .18s, box-shadow .18s; }
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):focus, select:focus, textarea:focus { border-color: var(--gold) !important; box-shadow: 0 0 0 3px rgba(201, 163, 91, .18); outline: none; }
+
+/* ---------- 19. números que mudam e listas ---------- */
+.cp-rola { font-variant-numeric: tabular-nums; }
+
+/* sem navegador moderno: tudo continua igual ao visual de antes */
+@supports not (color: color-mix(in srgb, red, blue)) { .card, .kpi { border-color: var(--line); } }
+@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
