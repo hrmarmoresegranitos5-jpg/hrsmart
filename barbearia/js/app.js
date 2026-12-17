@@ -2640,6 +2640,8 @@ async function fidDepoisDaVisita({ c, selos, visitas, ganhou }) {
   const c2 = { ...c, selos, visitas }, f = cfgFid();
   // cortou e pagou: o cartão já fica preenchido na hora. Nada de mensagem agora (o cliente acabou de sair da cadeira).
   if (c2.cartao || c2.tel) { await garantirCartao(c2); await publicaCartao(c2, ganhou); }
+  // primeira vez com cartão: mostra o QR no balcão pro cliente pegar o cartão ali mesmo (sem mandar mensagem)
+  if (c2.cartao && !c2.cartaoQR) { await DB.set('clientes', c2.id, { cartaoQR: new Date().toISOString() }); qrCartao(c2, true); }
 }
 function textoRecado(c, tipo) {
   const f = cfgFid(), n = prim(c.nome) || 'tudo bem', falta = faltaSelos(c), pr = premioNome(), bar = S.bar.nome, lk = linkCartao(c);
@@ -2714,7 +2716,7 @@ function fidPerfilHTML(c) {
   const d = diasSem(c), r = ritmo(c), atras = d != null && d > r;
   return `<div class="fdc">
     <div class="fdc-l"><span class="fdc-ic">💳</span><div><b>Cartão digital</b><small>${c.cartao ? 'O cliente vê os selos no celular' : 'Ainda não mandado'}</small></div>
-      <div class="fdc-bts">${c.tel ? `<button class="btn primary sm" data-act="fidCartaoZap" data-id="${c.id}">${ICO.wa}Mandar</button>` : ''}<button class="btn ghost sm" data-act="fidCartaoAbrir" data-id="${c.id}">Ver</button></div></div>
+      <div class="fdc-bts">${c.tel ? `<button class="btn primary sm" data-act="fidCartaoZap" data-id="${c.id}">${ICO.wa}Mandar</button>` : ''}<button class="btn ghost sm" data-act="fidCartaoQR" data-id="${c.id}">QR</button><button class="btn ghost sm" data-act="fidCartaoAbrir" data-id="${c.id}">Ver</button></div></div>
     <div class="fdc-r"><div><small>Ritmo</small><b>a cada ~${r} dias</b></div><div><small>Último corte</small><b class="${atras ? 'atr' : ''}">${d == null ? '—' : d === 0 ? 'hoje' : `há ${d} dias`}</b></div>
       <div><small>Recados</small><b>${c.recadoEm ? `${dataCurta(c.recadoEm.slice(0, 10))}${c.recadoVoltou ? ' · voltou ✓' : ''}` : 'nenhum'}</b></div></div>
     ${c.tel ? `<label class="sw"><input type="checkbox" data-in="fidSemRecado" data-id="${c.id}" ${c.semRecado ? '' : 'checked'}><i></i>Recados automáticos pra este cliente</label>` : ''}
@@ -2726,6 +2728,16 @@ ACT.fidCartaoZap = async el => {
     window.open(waLink(c.tel, `Oi, ${prim(c.nome)}! Esse é o seu cartão fidelidade da *${S.bar.nome}* 💈\n${falta ? `Você tem *${Math.min(+c.selos || 0, f.meta)}/${f.meta}* selos: faltam ${falta} pro seu *${premioNome()}* 🎁` : `Seu *${premioNome()}* já tá liberado! 🎁`}\n\nAbra e salve na tela inicial: ${lk}`), '_blank');
   } catch (e) { console.warn(e); toast('Não consegui criar o cartão agora. Confira a internet e tente de novo.', 'erro'); } finally { el.disabled = false; }
 };
+// QR do cartão na tela: o cliente aponta a câmera, abre o cartão e salva no Google Carteira (ou na tela inicial, no iPhone)
+function qrCartao(c, primeira) {
+  const lk = linkCartao(c); if (!lk) return;
+  sheet(`<div class="fd-qr" style="text-align:center"><h2>${primeira ? '💳 Cartão fidelidade de ' : 'Cartão de '}${esc(prim(c.nome) || 'cliente')}</h2>
+    <p class="muted">Peça pro cliente <b>apontar a câmera do celular</b> aqui e tocar em <b>Salvar no Google Carteira</b>.</p>
+    <div style="background:#fff;border-radius:18px;padding:14px;width:min(260px,70vw);margin:14px auto">${qrSvg(lk, { margem: 1 })}</div>
+    <p class="muted" style="font-size:.9em">Os selos se atualizam sozinhos a cada corte.</p>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">${c.tel ? `<button class="btn ghost" data-act="fidCartaoZap" data-id="${c.id}">${ICO.wa}Mandar no WhatsApp</button>` : ''}<button class="btn primary" data-act="fecharRecibo">Pronto</button></div></div>`);
+}
+ACT.fidCartaoQR = async el => { const c = cli(el.dataset.id); if (!c) return; try { await garantirCartao(c); qrCartao(c, false); } catch (e) { console.warn(e); toast('Não consegui criar o cartão agora. Tente de novo.', 'erro'); } };
 ACT.fidCartaoAbrir = async el => { const c = cli(el.dataset.id); if (!c) return; try { window.open(await garantirCartao(c), '_blank'); } catch (e) { console.warn(e); toast('Não consegui abrir o cartão agora. Tente de novo.', 'erro'); } };
 IN.fidSemRecado = async el => { await DB.set('clientes', el.dataset.id, { semRecado: !el.checked }); toast(el.checked ? 'Recados ligados pra este cliente' : 'Este cliente não recebe mais recados automáticos', 'ok'); };
 ACT.fidChamar = async el => { const c = cli(el.dataset.id); if (!c) return; if (!podeRecado(c, 'sumiu')) return toast(`Agora não: ${prim(c.nome)} cortou há pouco, tem horário marcado ou conversou com a barbearia nos últimos 2 dias`, 'aviso'); el.disabled = true; await filaRecado(c, 'sumiu'); toast(DB.modo === 'demo' ? `Recado enviado pra ${prim(c.nome)}` : `Recado pra ${prim(c.nome)} na fila: sai pelo programa do balcão`, 'ok'); render(); };

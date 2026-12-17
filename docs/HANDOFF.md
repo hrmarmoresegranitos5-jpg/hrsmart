@@ -44,6 +44,7 @@
 - Cortou e pagou: o cartão (e a Google Carteira) é preenchido na hora, **sem mensagem**. O recado 'selo' foi removido, e pedidos antigos de 'selo' são descartados.
 - `podeRecado(c,tipo)` vale para 'sumiu' e 'livre' e é conferida de novo na hora de enviar. A Bia só chama se o cliente tem telefone, não pediu "parar", cortou há ≥7 dias (`RECADO_MIN_DIAS`), não veio hoje, não está na fila, não tem horário marcado, não conversou nas últimas 48 h e não recebeu recado recente (30 dias para 'sumiu', 7 para 'livre').
 - Recados assinados pela Bia. Textos de config, painel e novidades atualizados (chave `bb_nov_fid2_`, Hugo vê o tour de novo). app.js v139, sw barbearia-v140.
+- QR do cartão: na 1ª cobrança com cartão (`cliente.cartaoQR` vazio) abre `qrCartao()` no balcão pro cliente escanear e salvar na Carteira; botão "QR" no perfil (Fidelidade). app.js v140, sw v141.
 - Worker `hrsmart-carteira` /atualizar: com selo novo (≤15 min), manda `addMessage` TEXT_AND_NOTIFY ("Parabéns… faltam X") — notificação da Google Carteira, não WhatsApp (Google limita 3/dia). Publicado via API mantendo os segredos.
 
 
