@@ -77,6 +77,7 @@
 .cat-top input,
 .chegbox,
 .cod-in,
+.cor-i,
 .cv-i,
 .day,
 .desc-p,
@@ -178,6 +179,7 @@ input, select, textarea { border-radius: var(--canto-i) !important; }
 .btn.cp-ocupado::after, .ib.cp-ocupado::after,
 .chip,
 .chips[data-pilula] > .hr-pil,
+.cor-i i,
 .cores i,
 .cv-bia-i,
 .dot,
@@ -218,4 +220,4 @@ input, select, textarea { border-radius: var(--canto-i) !important; }
 .pd { border-radius: var(--canto-c) var(--canto-c) 0 0 !important; }
 .bm i { border-radius: var(--canto-p) var(--canto-p) 0 0 !important; }
 .bp-c i { border-radius: var(--canto-p) var(--canto-p) 0 0 !important; }
-@supports (corner-shape: squircle) { #bv,#bv .bv-bar,#fab,.ag,.aj-box,.alerta,.ano-top,.ausbox,.av-n,.av-n img,.av-prev,.aviso-acesso,.aviso-demo,.banner,.barra div,.barra i,.bc-agindo,.bc-aus,.bc-avisado,.bc-now,.bc-row,.bc-vazio,.bcol2,.bdg,.bottom.hr-vidro,.bottom.hr-vidro .nav-i,.bp,.bresumo,.btn,.btn-google,.btn.sm,.busca,.bv-alvo,.bx,.bx-aus,.bx-now, .bx-prox,.card,.cat-top input,.chegbox,.clis,.cod-in,.cv-chat,.cv-i,.cxb .oq span,.day,.desc-p,.div-av,.div-bar,.div-st,.dlg,.dlg.pin input,.dq,.ent-qr,.env-drop,.env-seg,.etq,.fatia,.fd-loc,.fd-op,.fd-p,.fdc,.fdc-ic,.fdc-r > div,.fdo-amostra,.fdo-i,.fdp-box,.fdp-cart,.fdp-cart .fc-top span,.fdp-hero,.fdp-livre,.fdp-p,.feitos,.fi,.fi-n.hr,.fid,.fid-box,.fid-cartao,.formas,.foto-prev,.grade,.grip,.hbar i,.hist,.hr,.ia-diag,.ia-ic,.ia-l,.ib,.ib.big,.imp-arq,.imp-col textarea,.imp-tb th select,.info,.ja-cad,.kpi,.leg-per i,.legenda-ag i,.lf-qr,.lic-b,.lic-f,.lic-i,.linkbox,.linkbox code,.login-card.left,.lst,.lucro-in input,.lucro-res > div,.meu-sai,.movs,.nowline span,.p-auto,.parc-box,.pay,.pc,.pc .qty,.pc-i,.pc-q,.pd-pr,.ped-b,.pend,.pilha,.planos .plano,.previsao,.prod,.ps-bar,.ps-bar i,.pthumb,.pthumb.sm,.qd,.rc-prox,.rc-um,.resumo,.scan-mira,.seg,.seg button,.seg[data-pilula] > .hr-pil, .cx-abas[data-pilula] > .hr-pil,.set,.sheet,.side .nav-i,.su-adm,.sug-i,.tag,.tag-conv,.tg,.toast,.upd,.var,.vazio.pq,.zap-aviso,.zap-fone,.zap-in input,.zap-in textarea,.zb,.zbt,.zbt.sug,.zc-prot,.zc-qr img,.zl,.zpop,.zpop-in,input, select, textarea,.sheet,.pd,.bm i,.bp-c i { corner-shape: squircle; } }
+@supports (corner-shape: squircle) { #bv,#bv .bv-bar,#fab,.ag,.aj-box,.alerta,.ano-top,.ausbox,.av-n,.av-n img,.av-prev,.aviso-acesso,.aviso-demo,.banner,.barra div,.barra i,.bc-agindo,.bc-aus,.bc-avisado,.bc-now,.bc-row,.bc-vazio,.bcol2,.bdg,.bottom.hr-vidro,.bottom.hr-vidro .nav-i,.bp,.bresumo,.btn,.btn-google,.btn.sm,.busca,.bv-alvo,.bx,.bx-aus,.bx-now, .bx-prox,.card,.cat-top input,.chegbox,.clis,.cod-in,.cor-i,.cv-chat,.cv-i,.cxb .oq span,.day,.desc-p,.div-av,.div-bar,.div-st,.dlg,.dlg.pin input,.dq,.ent-qr,.env-drop,.env-seg,.etq,.fatia,.fd-loc,.fd-op,.fd-p,.fdc,.fdc-ic,.fdc-r > div,.fdo-amostra,.fdo-i,.fdp-box,.fdp-cart,.fdp-cart .fc-top span,.fdp-hero,.fdp-livre,.fdp-p,.feitos,.fi,.fi-n.hr,.fid,.fid-box,.fid-cartao,.formas,.foto-prev,.grade,.grip,.hbar i,.hist,.hr,.ia-diag,.ia-ic,.ia-l,.ib,.ib.big,.imp-arq,.imp-col textarea,.imp-tb th select,.info,.ja-cad,.kpi,.leg-per i,.legenda-ag i,.lf-qr,.lic-b,.lic-f,.lic-i,.linkbox,.linkbox code,.login-card.left,.lst,.lucro-in input,.lucro-res > div,.meu-sai,.movs,.nowline span,.p-auto,.parc-box,.pay,.pc,.pc .qty,.pc-i,.pc-q,.pd-pr,.ped-b,.pend,.pilha,.planos .plano,.previsao,.prod,.ps-bar,.ps-bar i,.pthumb,.pthumb.sm,.qd,.rc-prox,.rc-um,.resumo,.scan-mira,.seg,.seg button,.seg[data-pilula] > .hr-pil, .cx-abas[data-pilula] > .hr-pil,.set,.sheet,.side .nav-i,.su-adm,.sug-i,.tag,.tag-conv,.tg,.toast,.upd,.var,.vazio.pq,.zap-aviso,.zap-fone,.zap-in input,.zap-in textarea,.zb,.zbt,.zbt.sug,.zc-prot,.zc-qr img,.zl,.zpop,.zpop-in,input, select, textarea,.sheet,.pd,.bm i,.bp-c i { corner-shape: squircle; } }

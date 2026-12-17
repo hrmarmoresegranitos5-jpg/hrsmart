@@ -1,6 +1,6 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
 import { DB } from './db.js?v=144';
-import { durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS } from './core.js?v=115';
+import { durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS, aplicaCor } from './core.js?v=157';
 
 const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
 // endereço profissional: bittencourtt.hrsmart.app.br (a barbearia vem do nome antes do domínio)
@@ -21,6 +21,7 @@ async function iniciar() {
   ]);
   if (P.bar && !P.bar.logo && /^bittencourt/.test(bid)) P.bar.logo = 'img/logo.png';
   if (!P.bar) return erro('Barbearia não encontrada.');
+  aplicaCor(P.bar.cor);
   document.title = 'Agendar · ' + P.bar.nome;
   { const mk = { nome: P.bar.nome, cidade: (P.bar.cidade || '').replace(/ - /, ' · '), logo: P.bar.logo || '' }; window.introMarca?.(mk); try { localStorage.setItem('bb_marca_' + bid, JSON.stringify(mk)); } catch {} }
   if (!P.bar.online?.ativo) return erro(`A ${esc(P.bar.nome)} não está recebendo agendamentos online agora.`, true);

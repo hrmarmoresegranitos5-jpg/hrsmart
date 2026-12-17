@@ -2,8 +2,8 @@ import { DB, CONFIGURADO } from './db.js?v=115';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
-  horariosLivres, toast, LS,
-} from './core.js?v=115';
+  horariosLivres, toast, LS, aplicaCor, COR_PADRAO,
+} from './core.js?v=157';
 import { qrSvg } from './qr.js?v=115';
 
 // ======================================================= ÍCONES
@@ -437,15 +437,29 @@ function render() {
 // fundo da tela escolhido pelo dono (Ajustes › Fundo da tela): logo da barbearia (padrão), couro e ouro ou preto liso
 const FUNDOS = { logo: 'Logo da barbearia', couro: 'Couro e ouro', liso: 'Preto liso' };
 function aplicaFundo() {
+  aplicaCor(S.bar?.cor);
   const f = FUNDOS[S.bar?.fundo] ? S.bar.fundo : 'logo', b = document.documentElement; // padrão (e quem tinha 'listras'): logo
   ['logo', 'couro', 'liso', 'listras'].forEach(k => b.classList.toggle('fd-' + k, k === f));
   let lg = S.bar?.logo || ''; try { if (lg) lg = new URL(lg, location.href).href; } catch {} document.documentElement.style.setProperty('--cp-logo', lg ? `url("${String(lg).replace(/"/g, '')}")` : 'none'); // endereço completo: senão o CSS procura a logo dentro de css/
 }
 // escolher o fundo: toca e já vê; vale pra todos os aparelhos da barbearia
+const CORES_MARCA = [['Dourado', '#c9a35b'], ['Prata', '#b8bec7'], ['Azul', '#4f8fe0'], ['Vermelho', '#d9534f'], ['Verde', '#3fbf7f'], ['Roxo', '#9b7be0'], ['Laranja', '#e08a3c'], ['Rosa', '#e07aa8']];
 ACT.cfgFundo = () => {
-  const at = FUNDOS[S.bar.fundo] ? S.bar.fundo : 'logo';
-  sheet(`${sh('Fundo da tela', 'Toque pra ver. Vale no notebook e nos celulares da equipe')}<div class="fdo-l">${Object.entries(FUNDOS).map(([k, n]) => `<button class="fdo-i fd-prev-${k} ${k === at ? 'on' : ''}" data-act="fundoEscolhe" data-f="${k}" aria-pressed="${k === at}"><span class="fdo-amostra"></span><b>${n}</b></button>`).join('')}</div>`);
+  const at = FUNDOS[S.bar.fundo] ? S.bar.fundo : 'logo', cor = S.bar.cor || COR_PADRAO, propria = !CORES_MARCA.some(c => c[1] === cor);
+  sheet(`${sh('Aparência', 'A cor e o fundo da barbearia. Vale no sistema, no site de agendar e no cartão fidelidade')}
+    <h4 class="sec">Cor da marca</h4>
+    <div class="cor-l">${CORES_MARCA.map(([n, c]) => `<button class="cor-i ${c === cor ? 'on' : ''}" data-act="corEscolhe" data-c="${c}" aria-pressed="${c === cor}" aria-label="${n}"><i style="background:${c}"></i><span>${n}</span></button>`).join('')}
+      <label class="cor-i ${propria ? 'on' : ''}"><i class="cor-mais" style="${propria ? `background:${cor}` : ''}"><input type="color" data-in="corPropria" value="${cor}" aria-label="Escolher outra cor"></i><span>Outra</span></label></div>
+    <h4 class="sec">Fundo da tela</h4>
+    <div class="fdo-l">${Object.entries(FUNDOS).map(([k, n]) => `<button class="fdo-i fd-prev-${k} ${k === at ? 'on' : ''}" data-act="fundoEscolhe" data-f="${k}" aria-pressed="${k === at}"><span class="fdo-amostra"></span><b>${n}</b></button>`).join('')}</div>`);
 };
+async function salvaCor(c) {
+  S.bar.cor = c; aplicaCor(c); render();
+  $$('.cor-i').forEach(b => { const on = b.dataset.c === c || (!b.dataset.c && !CORES_MARCA.some(x => x[1] === c)); b.classList.toggle('on', on); });
+  await DB.saveBar({ cor: c }); toast('Cor da marca salva', 'ok');
+}
+ACT.corEscolhe = el => salvaCor(el.dataset.c);
+{ let t = 0; IN.corPropria = el => { aplicaCor(el.value); const i = el.closest('.cor-mais'); if (i) i.style.background = el.value; clearTimeout(t); t = setTimeout(() => salvaCor(el.value.toLowerCase()), 500); }; }
 ACT.fundoEscolhe = async el => {
   const f = el.dataset.f; if (!FUNDOS[f]) return;
   $$('.fdo-i').forEach(b => { b.classList.toggle('on', b === el); b.setAttribute('aria-pressed', b === el); });
@@ -2007,7 +2021,7 @@ function vMais() {
     <button class="set-i so-mob" data-act="ir" data-v="relatorios">${ICO.rel}<span><b>Relatórios</b><small>Faturamento, lucro, equipe a pagar, perfumes vendidos</small></span>${ICO.r}</button>
     <button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Conversas com clientes, respostas e avisos automáticos</small></span>${ICO.r}</button>
     ${it('cfgBar', ICO.store, 'Barbearia e horários', `${esc(S.bar.nome)} · intervalo de ${intervalo(S.bar)} min`)}
-    ${it('cfgFundo', ICO.store, 'Fundo da tela', FUNDOS[S.bar.fundo] || FUNDOS.logo)}
+    ${it('cfgFundo', ICO.store, 'Aparência: cor e fundo', `${(CORES_MARCA.find(c => c[1] === (S.bar.cor || COR_PADRAO)) || ['Cor própria'])[0]} · ${FUNDOS[S.bar.fundo] || FUNDOS.logo}`)}
     ${it('cfgServ', ICO.scissor, 'Cortes e preços', `${ativosS().length} serviços`)}
     ${it('cfgPlano', ICO.cash, 'Pró-labore e custos fixos', `${(plano().modo || 'pct') === 'fixo' ? `Pró-labore fixo ${brl(plano().prolabore)}` : `Pró-labore ${plano().pct || PRO_PCT}% do lucro`} · ${(plano().fixos || []).length} contas fixas`)}
     ${it('cfgPag', ICO.cash, 'Equipe e pagamentos', resumoEquipe())}

@@ -1,7 +1,7 @@
 // Cartão fidelidade digital do cliente (página pública, aberta pelo link que a barbearia manda no WhatsApp).
 // Lê só /barbearias/{bid}/cartoes/{token}: primeiro nome, selos, meta e prêmio. Nada de telefone ou histórico.
 import { DB } from './db.js?v=115';
-import { esc, LS } from './core.js?v=115';
+import { esc, LS, aplicaCor } from './core.js?v=157';
 import { qrSvg } from './qr.js?v=115';
 
 const q = new URLSearchParams(location.search);
@@ -29,7 +29,7 @@ async function iniciar() {
   try { [bar, c] = await Promise.all([DB.getBar(), DB.get('cartoes', tok)]); } catch (e) { console.warn(e); }
   if (!c) return erro('Cartão não encontrado. Peça o link atualizado na barbearia.');
   try { LS.setItem('bb_cartao_url', location.href); } catch { }
-  bar = bar || {}; if (!bar.logo && /^bittencourt/.test(bid)) bar.logo = 'img/logo.png';
+  bar = bar || {}; aplicaCor(bar.cor); if (!bar.logo && /^bittencourt/.test(bid)) bar.logo = 'img/logo.png';
   document.title = 'Cartão · ' + (bar.nome || 'Barbearia');
   if (bar.logo) { const fl = document.getElementById('fundoLogo'); if (fl) fl.style.backgroundImage = `url("${bar.logo.replace(/"/g, '')}")`; }
   desenhar(bar, c);

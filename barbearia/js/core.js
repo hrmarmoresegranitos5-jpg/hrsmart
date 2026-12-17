@@ -110,3 +110,19 @@ export function durBase(servicos) {
   return null;
 }
 export const durServ = servicos => durBase(servicos) || (servicos || []).reduce((a, s) => a + (+s.duracao || 30), 0) || 30;
+
+// Cor da marca de cada barbearia (o dono escolhe em Ajustes › Aparência). Padrão: dourado.
+// Gera o tom claro e a cor do texto em cima do botão (escuro em cor clara, branco em cor escura).
+export const COR_PADRAO = '#c9a35b';
+export function aplicaCor(cor, raiz = document.documentElement) {
+  const c = /^#[0-9a-f]{6}$/i.test(cor || '') ? cor.toLowerCase() : COR_PADRAO;
+  const n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const lin = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+  const L = .2126 * lin(r) + .7152 * lin(g) + .0722 * lin(b);
+  const claro = '#' + [r, g, b].map(v => Math.round(v + (255 - v) * .35).toString(16).padStart(2, '0')).join('');
+  const s = raiz.style;
+  s.setProperty('--gold', c); s.setProperty('--gold2', claro); s.setProperty('--ouro2', c); s.setProperty('--ouro', claro);
+  s.setProperty('--sobre-cor', L > .28 ? '#17130b' : '#ffffff');
+  try { document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#0e0f11'); } catch {}
+  return c;
+}

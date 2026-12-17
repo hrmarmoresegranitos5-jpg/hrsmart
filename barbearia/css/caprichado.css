@@ -16,9 +16,9 @@
 html { background: var(--bg); }
 body { background: transparent; }
 body::before { content: ""; position: fixed; inset: -12%; z-index: -1; pointer-events: none;
-  background: radial-gradient(36% 40% at 10% 6%, rgba(201, 163, 91, .16), transparent 70%),
-              radial-gradient(30% 36% at 94% 20%, rgba(226, 196, 138, .09), transparent 70%),
-              radial-gradient(40% 44% at 80% 98%, rgba(201, 163, 91, .11), transparent 70%);
+  background: radial-gradient(36% 40% at 10% 6%, color-mix(in srgb, var(--gold) 16%, transparent), transparent 70%),
+              radial-gradient(30% 36% at 94% 20%, color-mix(in srgb, var(--gold2) 9%, transparent), transparent 70%),
+              radial-gradient(40% 44% at 80% 98%, color-mix(in srgb, var(--gold) 11%, transparent), transparent 70%);
   filter: blur(30px); animation: cpFlutua 28s ease-in-out infinite alternate; }
 @keyframes cpFlutua { to { transform: translate3d(2%, -2%, 0) scale(1.06); } }
 
@@ -29,7 +29,7 @@ body::before { content: ""; position: fixed; inset: -12%; z-index: -1; pointer-e
 .card { border-radius: 18px; }
 .kpi { border-radius: 16px; position: relative; overflow: hidden; }
 .kpi::after { content: ""; position: absolute; width: 110px; height: 110px; right: -42px; top: -52px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(201, 163, 91, .22), transparent 70%); pointer-events: none; }
+  background: radial-gradient(circle, color-mix(in srgb, var(--gold) 22%, transparent), transparent 70%); pointer-events: none; }
 .kpi b { font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
 .kpi.big b { letter-spacing: -.6px; }
 @media (hover: hover) { .kpi { transition: transform .2s var(--cp-suave), box-shadow .2s; } .kpi:hover { transform: translateY(-2px); box-shadow: var(--cp-relevo), 0 16px 34px rgba(0, 0, 0, .3); } }
@@ -43,10 +43,10 @@ body::before { content: ""; position: fixed; inset: -12%; z-index: -1; pointer-e
 .btn > svg:first-child:last-child { margin: 0; }
 /* principal: dourado com relevo, afunda ao tocar */
 .btn.primary { background: linear-gradient(180deg, var(--cp-ouro-luz), var(--gold) 55%, color-mix(in srgb, var(--gold) 88%, #000));
-  border-color: transparent; color: #17130b;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 3px 0 var(--cp-ouro-fundo), 0 8px 18px rgba(201, 163, 91, .28); }
+  border-color: transparent; color: var(--sobre-cor);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 3px 0 var(--cp-ouro-fundo), 0 8px 18px color-mix(in srgb, var(--gold) 28%, transparent); }
 .btn.primary:hover { background: linear-gradient(180deg, #fff3d6, var(--gold2) 55%, var(--gold)); }
-.btn.primary:not(:disabled):active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 0 var(--cp-ouro-fundo), 0 3px 8px rgba(201, 163, 91, .2); }
+.btn.primary:not(:disabled):active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 0 var(--cp-ouro-fundo), 0 3px 8px color-mix(in srgb, var(--gold) 20%, transparent); }
 .btn.primary:disabled { box-shadow: none; }
 /* comuns: superfície com leve vidro (camada curta, ref. 18) */
 .btn:not(.primary):not(.wa):not(.ghost):not(.cp-segure) { background: linear-gradient(180deg, color-mix(in srgb, var(--card2) 92%, #fff), var(--card2)); border-color: var(--line2);
@@ -63,7 +63,7 @@ body::before { content: ""; position: fixed; inset: -12%; z-index: -1; pointer-e
 .btn.cp-ocupado, .ib.cp-ocupado { pointer-events: none; color: transparent !important; }
 .btn.cp-ocupado > *, .ib.cp-ocupado > * { opacity: 0; }
 .btn.cp-ocupado::after, .ib.cp-ocupado::after { content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; border-radius: 50%;
-  border: 2.5px solid currentColor; border-color: rgba(23, 19, 11, .25); border-top-color: #17130b; animation: gira .7s linear infinite; }
+  border: 2.5px solid currentColor; border-color: rgba(23, 19, 11, .25); border-top-color: var(--sobre-cor); animation: gira .7s linear infinite; }
 .btn:not(.primary).cp-ocupado::after, .ib.cp-ocupado::after { border-color: rgba(255, 255, 255, .18); border-top-color: var(--gold2); }
 .btn.cp-feito::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; background: color-mix(in srgb, var(--green) 30%, transparent); animation: cpFeito .7s ease-out both; }
 @keyframes cpFeito { from { opacity: 1; } to { opacity: 0; } }
@@ -79,12 +79,12 @@ body::before { content: ""; position: fixed; inset: -12%; z-index: -1; pointer-e
 
 /* ---------- chips, segmentos e abas: pílula dourada que escorrega (kit/micro.js) ---------- */
 .chips[data-pilula], .seg[data-pilula], .cx-abas[data-pilula] { --pil-cor: linear-gradient(180deg, var(--cp-ouro-luz), var(--gold)); }
-[data-pilula] > .hr-pil { background: var(--pil-cor) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 4px 14px rgba(201, 163, 91, .3) !important; }
+[data-pilula] > .hr-pil { background: var(--pil-cor) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 4px 14px color-mix(in srgb, var(--gold) 30%, transparent) !important; }
 .chips[data-pilula] > .hr-pil { border-radius: 99px !important; }
 .seg[data-pilula] > .hr-pil, .cx-abas[data-pilula] > .hr-pil { border-radius: 9px !important; }
-.chips[data-pilula]:has(> .hr-pil) > .chip.on { color: #17130b !important; }
+.chips[data-pilula]:has(> .hr-pil) > .chip.on { color: var(--sobre-cor) !important; }
 .chips[data-pilula]:has(> .hr-pil) > .chip.on em { color: rgba(23, 19, 11, .7) !important; }
-.seg[data-pilula]:has(> .hr-pil) > button.on, .cx-abas[data-pilula]:has(> .hr-pil) > button.on { color: #17130b !important; }
+.seg[data-pilula]:has(> .hr-pil) > button.on, .cx-abas[data-pilula]:has(> .hr-pil) > button.on { color: var(--sobre-cor) !important; }
 .chip, .seg button, .cx-abas button { transition: color .25s, border-color .2s, transform .14s var(--cp-mola); }
 
 /* ---------- 21. chaves de ligar/desligar: a bolinha estica no caminho ---------- */
@@ -112,7 +112,7 @@ body::before { content: ""; position: fixed; inset: -12%; z-index: -1; pointer-e
 
 /* ---------- campos ---------- */
 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea { transition: border-color .18s, box-shadow .18s; }
-input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):focus, select:focus, textarea:focus { border-color: var(--gold) !important; box-shadow: 0 0 0 3px rgba(201, 163, 91, .18); outline: none; }
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):focus, select:focus, textarea:focus { border-color: var(--gold) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 18%, transparent); outline: none; }
 
 /* ---------- 19. números que mudam e listas ---------- */
 .cp-rola { font-variant-numeric: tabular-nums; }
@@ -138,7 +138,7 @@ html:is(.fd-couro, .fd-logo) {
 :where(html.fd-couro, html.fd-logo) :is(.card, .kpi, .bc-row, .set, .lst, .inbox, .fd-passo, .mov, .clis, .resumo, .ag, .info > div, .formas, .movs, .fid, .hist, .bx, .bresumo, .bcol, .bcol2, .day, .pend, .pay, .busca, .vazio.pq, .cv-i, .pc, .fd-p, .fd-op, .pd, .gcol-h) {
   background-color: var(--vf); background-image: none; border-color: var(--vf-borda);
   -webkit-backdrop-filter: var(--vf-blur); backdrop-filter: var(--vf-blur); box-shadow: var(--vf-sombra); }
-html:is(.fd-couro, .fd-logo) .kpi.big { background: linear-gradient(140deg, rgba(226, 196, 138, .2), rgba(255, 255, 255, .07) 65%) !important; border-color: rgba(226, 196, 138, .35) !important; }
+html:is(.fd-couro, .fd-logo) .kpi.big { background: linear-gradient(140deg, color-mix(in srgb, var(--gold2) 20%, transparent), rgba(255, 255, 255, .07) 65%) !important; border-color: color-mix(in srgb, var(--gold2) 35%, transparent) !important; }
 html:is(.fd-couro, .fd-logo) :is(.chip, .seg, .btn:not(.primary):not(.wa):not(.ghost):not(.cp-segure)) {
   background: var(--vf-forte) !important; border-color: var(--vf-borda) !important; -webkit-backdrop-filter: var(--vf-blur); backdrop-filter: var(--vf-blur); }
 html:is(.fd-couro, .fd-logo) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) { background-color: rgba(255, 255, 255, .07) !important; border-color: var(--vf-borda) !important; }
@@ -154,32 +154,32 @@ html:is(.fd-couro, .fd-logo) .vhead { background: linear-gradient(180deg, rgba(1
 /* Logo da barbearia (padrão): a marca no centro, em dourado bem suave, com luz e cantos escurecidos */
 html.fd-logo { background:
   radial-gradient(130% 90% at 50% 45%, transparent 45%, rgba(0, 0, 0, .55) 100%),
-  radial-gradient(60% 40% at 50% 0%, rgba(201, 163, 91, .26), transparent 70%),
-  radial-gradient(50% 35% at 50% 100%, rgba(150, 100, 45, .18), transparent 70%),
-  linear-gradient(180deg, #1a150e, #0c0b09) fixed; }
+  radial-gradient(60% 40% at 50% 0%, color-mix(in srgb, var(--gold) 26%, transparent), transparent 70%),
+  radial-gradient(50% 35% at 50% 100%, color-mix(in srgb, var(--gold) 14%, transparent), transparent 70%),
+  linear-gradient(180deg, color-mix(in srgb, var(--gold) 14%, #0c0b09), #0c0b09) fixed; }
 html.fd-logo body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: var(--cp-logo) center 48% / min(86vw, 560px) no-repeat;
-  opacity: .3; filter: grayscale(1) sepia(1) saturate(1.8) hue-rotate(-8deg) brightness(1.15) drop-shadow(0 0 40px rgba(201, 163, 91, .5)); }
+  opacity: .3; filter: grayscale(1) sepia(1) saturate(1.8) hue-rotate(-8deg) brightness(1.15) drop-shadow(0 0 40px color-mix(in srgb, var(--gold) 50%, transparent)); }
 @media (min-width: 900px) { html.fd-logo body::after { background-position: calc(50% + 120px) 50%; background-size: min(46vw, 620px); } }
 /* Couro e ouro: luz dourada vindo de cima e preto aquecido (sem textura) */
 html.fd-couro { background:
-  radial-gradient(55% 38% at 12% 0%, rgba(226, 196, 138, .34), transparent 70%),
-  radial-gradient(45% 34% at 95% 8%, rgba(201, 163, 91, .22), transparent 70%),
-  radial-gradient(70% 45% at 75% 105%, rgba(160, 100, 40, .3), transparent 70%),
-  linear-gradient(180deg, #241a0e 0%, #140f09 45%, #0b0907 100%) fixed; }
+  radial-gradient(55% 38% at 12% 0%, color-mix(in srgb, var(--gold2) 34%, transparent), transparent 70%),
+  radial-gradient(45% 34% at 95% 8%, color-mix(in srgb, var(--gold) 22%, transparent), transparent 70%),
+  radial-gradient(70% 45% at 75% 105%, color-mix(in srgb, var(--gold) 22%, transparent), transparent 70%),
+  linear-gradient(180deg, color-mix(in srgb, var(--gold) 20%, #0b0a08) 0%, color-mix(in srgb, var(--gold) 9%, #0b0a08) 45%, #0a0a09 100%) fixed; }
 
 /* escolher o fundo (Ajustes › Fundo da tela) */
 .fdo-l { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .fdo-i { display: grid; gap: 8px; padding: 8px; border-radius: 16px; border: 1.5px solid var(--line2); background: var(--card); text-align: left; transition: border-color .2s, transform .15s var(--cp-mola); }
 .fdo-i b { font-size: 14px; padding: 0 4px 4px; }
-.fdo-i.on { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201, 163, 91, .2); }
+.fdo-i.on { border-color: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 20%, transparent); }
 .fdo-i:active { transform: scale(.97); }
 .fdo-amostra { height: 96px; border-radius: 11px; background: #0e0f11; }
-.fd-prev-couro .fdo-amostra { background: radial-gradient(60% 50% at 15% 0%, rgba(226, 196, 138, .4), transparent 70%), radial-gradient(70% 50% at 80% 110%, rgba(160, 100, 40, .4), transparent 70%), linear-gradient(180deg, #241a0e, #0b0907); }
-.fd-prev-logo .fdo-amostra { position: relative; background: radial-gradient(70% 50% at 50% 0%, rgba(201, 163, 91, .3), transparent 70%), linear-gradient(180deg, #1a150e, #0c0b09); }
+.fd-prev-couro .fdo-amostra { background: radial-gradient(60% 50% at 15% 0%, color-mix(in srgb, var(--gold2) 40%, transparent), transparent 70%), radial-gradient(70% 50% at 80% 110%, color-mix(in srgb, var(--gold) 30%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--gold) 20%, #0b0a08), #0a0a09); }
+.fd-prev-logo .fdo-amostra { position: relative; background: radial-gradient(70% 50% at 50% 0%, color-mix(in srgb, var(--gold) 30%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--gold) 14%, #0c0b09), #0c0b09); }
 .fd-prev-logo .fdo-amostra::after { content: ""; position: absolute; inset: 0; background: var(--cp-logo) center / 62% no-repeat; opacity: .35; filter: grayscale(1) sepia(1) saturate(1.6); }
 .fd-prev-liso .fdo-amostra { background: #0e0f11; border: 1px solid var(--line); }
-:where(html.fd-couro, html.fd-logo) .aj-box { -webkit-backdrop-filter: var(--vf-blur); backdrop-filter: var(--vf-blur); background: linear-gradient(180deg, rgba(226, 196, 138, .14), rgba(255, 255, 255, .06)); }
+:where(html.fd-couro, html.fd-logo) .aj-box { -webkit-backdrop-filter: var(--vf-blur); backdrop-filter: var(--vf-blur); background: linear-gradient(180deg, color-mix(in srgb, var(--gold2) 14%, transparent), rgba(255, 255, 255, .06)); }
 
 /* ---------- nada de texto saindo do balão ---------- */
 /* botão com texto comprido quebra a linha em vez de vazar (ex.: "Produto agindo (luzes, química) · atender o próximo") */
@@ -196,3 +196,11 @@ html.fd-couro { background:
 .formas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .formas b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 400px) { .formas { grid-template-columns: repeat(2, minmax(0, 1fr)); } .formas div:nth-child(3) { border-left: 0; } .formas div:nth-child(n+3) { border-top: 1px solid var(--line); } }
+/* cor da marca (Ajustes › Aparência) */
+.cor-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.cor-i { display: grid; justify-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 14px; border: 1.5px solid var(--line2); background: var(--card); cursor: pointer; font-size: 12.5px; color: var(--tx2); transition: border-color .2s, transform .15s var(--cp-mola); }
+.cor-i i { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 3px 10px rgba(0, 0, 0, .4); position: relative; overflow: hidden; }
+.cor-i.on { border-color: var(--gold); color: var(--tx); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 25%, transparent); }
+.cor-i:active { transform: scale(.95); }
+.cor-mais { background: conic-gradient(#d9534f, #e08a3c, #c9a35b, #3fbf7f, #4f8fe0, #9b7be0, #e07aa8, #d9534f); }
+.cor-mais input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
