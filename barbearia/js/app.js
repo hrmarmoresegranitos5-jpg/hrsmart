@@ -508,12 +508,15 @@ const PASSOS_NOV = () => {
   const n = esc(prim(DB.user?.nome || '')), fidOn = !!S.bar.fidelidade?.ativo;
   if (ehBarbeiro()) return [
     { t: `Novidade${n ? ', ' + n : ''}! 💳`, x: 'Agora o cliente tem o <b>cartão fidelidade no celular</b>. Cortou e pagou, o selo entra sozinho no cartão dele.' },
-    { t: 'O que muda pra você', x: 'Nada no seu dia a dia: é só cobrar normal que o selo entra sozinho no cartão do cliente. Se ele perguntar, diga que o link do cartão chega pelo WhatsApp e que dá pra <b>salvar na tela inicial</b>.', fim: true },
+    { t: 'QR na hora de cobrar', x: 'Na <b>primeira vez</b> que o cliente paga, aparece um <b>QR</b> na tela. Mostre pra ele: aponta a câmera do celular e toca em <b>Salvar no Google Carteira</b>. Depois toque em <b>Pronto</b>. Nas próximas vezes não aparece mais.' },
+    { t: 'O que muda pra você', x: 'É só cobrar normal: o selo entra sozinho e quem salvou na Carteira recebe <b>"Parabéns! +1 selo, faltam X"</b> no celular. Cliente sem o cartão? Abra a ficha dele → <b>QR</b>.', fim: true },
   ];
   const P = [
     { t: `Novidade${n ? ', ' + n : ''}! 💳`, x: 'Chegou a <b>fidelidade digital</b>: o cliente tem o cartão de selos no celular, o sistema chama de volta quem sumiu e avisa quem está perto do dia de cortar. Em 1 minuto eu mostro.' },
     { v: 'clientes', tab: 'fid', t: 'Painel Fidelidade', x: 'Em <b>Clientes</b>, toque em <b>💳 Fidelidade</b>. Aqui você vê quantos têm selos, quem já ganhou o prêmio, <b>quem sumiu e quem voltou</b> (os laranja voltaram) e o <b>Top 20</b> clientes.' },
-    { v: 'clientes', tab: 'fid', t: 'Mandar o cartão pro cliente', x: 'Abra a ficha do cliente e, em <b>Cartão digital</b>, toque em <b>Mandar</b>. Vai pelo WhatsApp com o link. Ele abre, vê os selos e salva na tela inicial, igual app.' },
+    { v: 'clientes', tab: 'fid', t: 'QR na hora de cobrar', x: 'Na <b>primeira vez</b> que o cliente paga, aparece um <b>QR do cartão dele</b> na tela (cada cliente tem o seu). Vire a tela pro cliente: ele aponta a câmera, abre o cartão e toca em <b>Salvar no Google Carteira</b> (no iPhone: salvar na tela inicial). Toque em <b>Pronto</b>. Nas próximas vezes o QR não aparece mais.' },
+    { v: 'clientes', tab: 'fid', t: 'Cliente sem o cartão?', x: 'Não salvou na hora ou trocou de celular? Abra a ficha do cliente e, em <b>Cartão digital</b>: <b>QR</b> mostra o QR de novo, <b>Mandar</b> envia o link pelo WhatsApp e <b>Ver</b> abre o cartão.' },
+    { v: 'clientes', tab: 'fid', t: '🎉 Parabéns no celular', x: 'Quem salvou na <b>Google Carteira</b> recebe uma notificação a cada selo: <b>"Parabéns! +1 selo. Faltam 3 pro seu corte grátis"</b>, e quando completa, <b>"Completou o cartão!"</b>. Não é WhatsApp, é o próprio celular que avisa.' },
     { v: 'clientes', tab: 'fid', t: 'Cortou e pagou: cartão preenchido', x: 'Cobrou o corte, o selo entra <b>na hora</b> no cartão do cliente. A Bia <b>não</b> manda mensagem logo depois do corte: ela só chama quem cortou há pelo menos 7 dias, não está no salão, não tem horário marcado e não conversou nos últimos 2 dias.' },
     { v: 'clientes', tab: 'fid', t: 'Chamar de volta quem sumiu', x: 'O sistema aprende de <b>quantos em quantos dias</b> cada cliente corta. Passou muito do ritmo, ele manda: "Faz 30 dias do seu último corte… faltam 2 selos pro seu corte grátis". Até 8 por dia. Quem responder <b>parar</b> não recebe mais.' + (dono() ? '<br>Ligue em <b>Chamar de volta quem está sumindo</b>, no topo do painel.' : '') },
     { v: 'clientes', tab: 'fid', t: '📣 Cadeira livre agora', x: 'Ficou um horário vago? Toque em <b>Cadeira livre agora</b>: aparece quem está perto do dia de cortar. Marque quem avisar e toque em <b>Avisar</b>.' },
@@ -523,7 +526,7 @@ const PASSOS_NOV = () => {
   P.push({ t: 'Pronto! 🎉', x: 'Pra ver de novo: <b>Ajustes → Ver as novidades</b>. Qualquer dúvida, chame a HR Smart no WhatsApp.', fim: true });
   return P;
 };
-const chaveNov = () => 'bb_nov_fid2_' + (DB.bid || '') + '_' + papelAjuda();
+const chaveNov = () => 'bb_nov_fid3_' + (DB.bid || '') + '_' + papelAjuda();
 const chaveBV = () => 'bb_bv_' + (DB.bid || '') + '_' + papelAjuda();
 function boasVindas(i = 0, modo = S.bvModo || 'bv') {
   S.bvModo = modo; const P = modo === 'nov' ? PASSOS_NOV() : PASSOS_BV(); i = Math.max(0, Math.min(P.length - 1, i)); const p = P[i]; S.bv = i;
