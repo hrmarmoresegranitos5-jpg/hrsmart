@@ -503,13 +503,35 @@ const PASSOS_BV = () => {
   P.push({ t: 'Pronto! 🎉', x: 'Toda tela tem um botão <b>?</b> lá em cima que explica de novo. Qualquer dúvida, chame a HR Smart no WhatsApp.', fim: true });
   return P;
 };
+// Novidades da versão (aparece uma vez pra cada pessoa que já conhecia o sistema)
+const PASSOS_NOV = () => {
+  const n = esc(prim(DB.user?.nome || '')), fidOn = !!S.bar.fidelidade?.ativo;
+  if (ehBarbeiro()) return [
+    { t: `Novidade${n ? ', ' + n : ''}! 💳`, x: 'Agora o cliente recebe o <b>cartão fidelidade no celular</b>. Depois de cada corte, o cartão com o selo novo vai sozinho pro WhatsApp dele.' },
+    { t: 'O que muda pra você', x: 'Nada no seu dia a dia: é só cobrar normal que o selo conta sozinho. Se o cliente perguntar, diga que o cartão chega no WhatsApp e que dá pra <b>salvar na tela inicial</b>.', fim: true },
+  ];
+  const P = [
+    { t: `Novidade${n ? ', ' + n : ''}! 💳`, x: 'Chegou a <b>fidelidade digital</b>: o cliente tem o cartão de selos no celular, o sistema chama de volta quem sumiu e avisa quem está perto do dia de cortar. Em 1 minuto eu mostro.' },
+    { v: 'clientes', tab: 'fid', t: 'Painel Fidelidade', x: 'Em <b>Clientes</b>, toque em <b>💳 Fidelidade</b>. Aqui você vê quantos têm selos, quem já ganhou o prêmio, <b>quem sumiu e quem voltou</b> (os laranja voltaram) e o <b>Top 20</b> clientes.' },
+    { v: 'clientes', tab: 'fid', t: 'Mandar o cartão pro cliente', x: 'Abra a ficha do cliente e, em <b>Cartão digital</b>, toque em <b>Mandar</b>. Vai pelo WhatsApp com o link. Ele abre, vê os selos e salva na tela inicial, igual app.' },
+    { v: 'clientes', tab: 'fid', t: 'Depois de cada visita, sozinho', x: 'Cobrou o corte, o selo conta e o <b>cartão novo vai sozinho no WhatsApp</b> do cliente (das 9h às 20h). Precisa do programa do balcão aberto ou do servidor 24 h ligado.' },
+    { v: 'clientes', tab: 'fid', t: 'Chamar de volta quem sumiu', x: 'O sistema aprende de <b>quantos em quantos dias</b> cada cliente corta. Passou muito do ritmo, ele manda: "Faz 30 dias do seu último corte… faltam 2 selos pro seu corte grátis". Até 8 por dia. Quem responder <b>parar</b> não recebe mais.' + (dono() ? '<br>Ligue em <b>Chamar de volta quem está sumindo</b>, no topo do painel.' : '') },
+    { v: 'clientes', tab: 'fid', t: '📣 Cadeira livre agora', x: 'Ficou um horário vago? Toque em <b>Cadeira livre agora</b>: aparece quem está perto do dia de cortar. Marque quem avisar e toque em <b>Avisar</b>.' },
+  ];
+  if (dono()) P.push({ v: 'clientes', tab: 'fid', t: 'Aviso quando passar na frente', x: 'Cliente com Android pode salvar o cartão no <b>Google Carteira</b>: quando ele passa perto da barbearia, o próprio celular mostra o cartão.<br>Pra ligar: <b>Meta e prêmio</b> → passo 4 → <b>Marcar agora</b> (estando <b>dentro da barbearia</b>) e ligue o botão do Google Carteira.' });
+  if (!fidOn && dono()) P.push({ v: 'clientes', t: 'Primeiro: ligar a fidelidade', x: 'A fidelidade está desligada. Em <b>Clientes</b>, abra um cliente e toque em <b>Fidelidade</b> → escolha a meta e o prêmio → ligue <b>Fidelidade ligada</b>.' });
+  P.push({ t: 'Pronto! 🎉', x: 'Pra ver de novo: <b>Ajustes → Ver as novidades</b>. Qualquer dúvida, chame a HR Smart no WhatsApp.', fim: true });
+  return P;
+};
+const chaveNov = () => 'bb_nov_fid1_' + (DB.bid || '') + '_' + papelAjuda();
 const chaveBV = () => 'bb_bv_' + (DB.bid || '') + '_' + papelAjuda();
-function boasVindas(i = 0) {
-  const P = PASSOS_BV(); i = Math.max(0, Math.min(P.length - 1, i)); const p = P[i]; S.bv = i;
+function boasVindas(i = 0, modo = S.bvModo || 'bv') {
+  S.bvModo = modo; const P = modo === 'nov' ? PASSOS_NOV() : PASSOS_BV(); i = Math.max(0, Math.min(P.length - 1, i)); const p = P[i]; S.bv = i;
+  if (p.tab && S.cliTab !== p.tab) { S.cliTab = p.tab; if (S.view === p.v) render(); if ($('#view')) $('#view').scrollTop = 0; }
   document.querySelectorAll('.bv-alvo').forEach(e => e.classList.remove('bv-alvo'));
-  if (p.v && S.view !== p.v) { S.view = p.v; render(); }
+  if (p.v && S.view !== p.v) { S.view = p.v; render(); if ($('#view')) $('#view').scrollTop = 0; }
   let el = $('#bv'); if (!el) { el = document.createElement('div'); el.id = 'bv'; document.body.append(el); }
-  el.innerHTML = `<div class="bv-cab"><span>Conhecendo o sistema · ${i + 1}/${P.length}</span><button class="ib" data-bv="x" aria-label="Fechar">✕</button></div>
+  el.innerHTML = `<div class="bv-cab"><span>${modo === 'nov' ? 'Novidades' : 'Conhecendo o sistema'} · ${i + 1}/${P.length}</span><button class="ib" data-bv="x" aria-label="Fechar">✕</button></div>
     <div class="bv-bar"><i style="width:${((i + 1) / P.length) * 100}%"></i></div><h3>${p.t}</h3><div class="bv-x">${p.x}</div>
     <div class="bv-bts">${i ? '<button class="btn" data-bv="ant">Voltar</button>' : '<button class="btn ghost" data-bv="x">Pular</button>'}<button class="btn primary" data-bv="prox">${p.fim ? 'Começar a usar' : 'Próximo'}</button></div>`;
   el.querySelectorAll('[data-bv=x]').forEach(b => b.onclick = fimBV);
@@ -517,9 +539,11 @@ function boasVindas(i = 0) {
   el.querySelector('[data-bv=ant]')?.addEventListener('click', () => boasVindas(i - 1));
   setTimeout(() => { const a = p.v && [...document.querySelectorAll(`#bottomNav [data-v="${p.v}"], #sideNav [data-v="${p.v}"]`)].find(e => e.offsetParent); if (a) a.classList.add('bv-alvo'); }, 80);
 }
-function fimBV() { S.bv = null; try { LS.setItem(chaveBV(), '1'); } catch { } $('#bv')?.remove(); document.querySelectorAll('.bv-alvo').forEach(e => e.classList.remove('bv-alvo')); }
-function talvezBoasVindas() { if (S._bvChk || !S.bar || !DB.user) return; S._bvChk = 1; let visto = false; try { visto = LS.getItem(chaveBV()) === '1'; } catch { } if (!visto) setTimeout(() => boasVindas(0), 3800); } // depois da abertura animada
-ACT.boasVindas = () => boasVindas(0);
+function fimBV() { S.bv = null; try { LS.setItem(S.bvModo === 'nov' ? chaveNov() : chaveBV(), '1'); } catch { } S.bvModo = null; $('#bv')?.remove(); document.querySelectorAll('.bv-alvo').forEach(e => e.classList.remove('bv-alvo')); }
+function talvezBoasVindas() { if (S._bvChk || !S.bar || !DB.user) return; S._bvChk = 1; let visto = false; try { visto = LS.getItem(chaveBV()) === '1'; } catch { } if (!visto) setTimeout(() => boasVindas(0, 'bv'), 3800); // depois da abertura animada
+  else { let nov = false; try { nov = LS.getItem(chaveNov()) === '1'; } catch { } if (!nov) setTimeout(() => boasVindas(0, 'nov'), 3800); } }
+ACT.boasVindas = () => boasVindas(0, 'bv');
+ACT.novidades = () => boasVindas(0, 'nov');
 
 // ======================================================= ANIMAÇÕES (leves: só opacidade e posição, roda liso até em celular simples)
 const semAnim = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
@@ -2034,6 +2058,7 @@ function blocoConta() {
     ${DB.modo !== 'demo' && dono() && S.bar?.passos?.oculto ? `<button class="set-i" data-act="passoMostrar">${ICO.check}<span><b>Primeiros passos</b><small>Mostrar de novo a lista pra deixar o sistema pronto</small></span>${ICO.r}</button>` : ''}
     ${'Notification' in window && Notification.permission === 'default' ? `<button class="set-i" data-act="notif">${ICO.bell}<span><b>Avisar novos agendamentos</b><small>Notificação quando um cliente marcar pelo link</small></span>${ICO.r}</button>` : ''}
     ${DB.modo === 'demo' ? `<button class="set-i" data-act="resetDemo">${ICO.trash}<span><b>Recomeçar o teste</b><small>Apaga o que você mexeu. Atualizar a página também recomeça, com os horários de agora</small></span></button>` : ''}
+    <button class="set-i" data-act="novidades">${ICO.gift}<span><b>Ver as novidades</b><small>Fidelidade digital: cartão no celular, recados e Google Carteira</small></span></button>
     <button class="set-i" data-act="boasVindas">${ICO.info || ICO.bell}<span><b>Ver a apresentação de novo</b><small>Mostra como usar o sistema, passo a passo</small></span></button>
     <button class="set-i" data-act="logout">${ICO.out}<span><b>Sair</b><small>${DB.user.anonimo ? 'Aparelho conectado pelo link (sem Gmail)' : esc(DB.user.email)}${DB.modo === 'demo' ? ' · modo demonstração' : ''}</small></span></button>
   </div><p class="ver">HR Smart · Barbearia v1.0</p>`;
