@@ -199,6 +199,16 @@ body.qr .cli .chips{top:0}
 .lnk{background:none;border:0;color:var(--acc2);font:inherit;font-weight:700;cursor:pointer;padding:8px 0;min-height:44px}
 .btn.falta{filter:saturate(.35);opacity:.85}
 .qtdrow .stp{flex:none}
+.ferr{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
+.fbtn{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.fbtn .fi{font-size:18px;font-weight:900}.fbtn[aria-pressed=true]{border-color:var(--acc2);background:#f5c51826}.fbtn.mini{min-height:40px;padding:6px 12px;font-size:14px}
+.guia{border:2px solid var(--acc2);background:#f5c51814}.guia ol{list-style:none;padding:0;margin:10px 0}.guia li{display:flex;gap:12px;align-items:center;padding:7px 0;font-size:16px}
+.guia li span{flex:none;width:34px;height:34px;border-radius:50%;background:var(--acc);color:#111;display:grid;place-items:center;font-weight:900;font-size:17px}
+.fab{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:7;min-height:56px;padding:0 20px;border-radius:99px;border:0;background:#111;color:var(--acc);font:inherit;font-size:16px;font-weight:800;box-shadow:0 10px 26px #0005;cursor:pointer;animation:sobe .4s var(--hr-mola) both}
+.fab.ok{background:#16a34a;color:#fff}.cli:has(.cartbar) .fab{bottom:calc(86px + env(safe-area-inset-bottom))}.cli:has(.cookie) .fab{bottom:120px}.cli:has(.cartbar):has(.cookie) .fab{bottom:178px}
+.desf{background:var(--acc);border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer;min-height:40px;margin-left:10px}#toast{align-items:center;gap:6px}
+.arr{touch-action:pan-y;background:var(--card)}
+html.letra{font-size:118%}html.letra body{font-size:18px}html.letra .pc .nm{font-size:19px}html.letra .pc .ds{font-size:15.5px}html.letra .opc{font-size:17px;min-height:60px}html.letra .btn{font-size:17px}html.letra .chip{font-size:16px}html.letra .pr{font-size:18px}html.letra .mtxt span{font-size:15px}
 #toast{animation:none;border-radius:14px;box-shadow:0 10px 30px #0006}#toast.on{animation:tIn .32s var(--hr-mola)}@keyframes tIn{from{transform:translate(-50%,-14px);opacity:0}}
 #modal .box{will-change:transform}#modal.on{animation:mF .2s ease-out}@keyframes mF{from{background:#0000}}
 .side nav button .ic{transition:transform .2s var(--hr-mola)}.side nav button:hover .ic{transform:scale(1.2) rotate(-6deg)}
@@ -892,9 +902,10 @@ function vCliente(){
   const podeM=aberta&&lojaAberta()&&m.status!=='paga';
   const chamando=S.chamados.some(x=>!x.ok&&x.mesa===m.n&&x.tipo==='garcom');
   const barra=`<div class="mbar ${!aberta||!lojaAberta()?'off':''}">
-    <div class="mtxt">${!lojaAberta()?`<b>Estamos fechados agora</b><span>Abrimos às ${esc(S.loja.abre)}</span>`:m.status==='paga'?`<b>Conta paga ✓</b><span>Obrigado pela preferência!</span>`:!aberta?`<b>Mesa ainda não aberta</b><span>Veja o cardápio; para pedir, chame o garçom</span>`:`<b>Mesa aberta</b><span>${ct.total>0?'Conta até agora: '+brl(ct.total):'Escolha e toque em Pedir'}</span>`}</div>
+    <div class="mtxt">${!lojaAberta()?`<b>Estamos fechados agora</b><span>Abrimos às ${esc(S.loja.abre)}</span>`:m.status==='paga'?`<b>Conta paga ✓</b><span>Obrigado pela preferência!</span>`:!aberta?`<b>Mesa ainda não aberta</b><span>Veja o cardápio; para pedir, chame o garçom</span>`:`<b>Mesa aberta</b><span>${ct.total>0?'Conta até agora: '+brl(ct.total):'Escolha e toque em Adicionar'}</span>`}</div>
     <div class="mbt"><button class="btn ${!aberta?'acc hr-bt3d':''}" onclick="chamar(${m.n},'garcom')">${chamando?'Garçom avisado ✓':'🙋 Chamar garçom'}</button>${aberta&&ct.total>0?`<button class="btn acc hr-bt3d" onclick="contaCliente(${m.n})">🧾 Conta</button>`:''}</div></div>`;
-  return `<div class="cli">${topoCli(nomeMesa(m),podeM,barra)}
+  const fab=aberta&&m.status!=='paga'?`<button class="fab ${chamando?'ok':''}" onclick="chamar(${m.n},'garcom')" aria-label="Chamar garçom">${chamando?'✓ Garçom avisado':'🙋 Garçom'}</button>`:'';
+  return `<div class="cli">${fab}${topoCli(nomeMesa(m),podeM,barra)}
   ${peds.length?`<div class="card"><h3>Pedidos desta mesa</h3>${peds.map(pedStatusHTML).join('')}<div class="tot big"><span>Total</span><span>${brl(ct.total)}</span></div></div>`:''}
   ${avisoArmazenamento()}<div id="lista" ${window._telaNova?'data-lista-viva':''}>${listaCli(podeM)}</div>${rodapeCli()}
   ${cartBar('cli')}
@@ -970,7 +981,7 @@ function maisRapido(id,el,pode){if(pode===0)return abrirProd('cli',id,0);const p
   try{const alvo=$('.cartbar .btn');if(foto&&alvo)HREfeitos.voa(foto,alvo,fotoSrc(p)||null);const n=$('.cartbar .qn');if(n)HREfeitos.pula(n,1);}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 function menosRapido(id){const ix=ui.cli.cart.findIndex(i=>i.pid===id&&!i.adics.length&&!i.tirar.length&&!i.obs);if(ix<0)return;
-  const it=ui.cli.cart[ix];if(--it.qtd<=0)ui.cli.cart.splice(ix,1);atualizaCli(id);}
+  const it=ui.cli.cart[ix];if(--it.qtd<=0){ui.cli.cart.splice(ix,1);comDesfazer(it.nome+' saiu do pedido',()=>{it.qtd=1;ui.cli.cart.splice(ix,0,it);atualizaCli(id);});}atualizaCli(id);}
 function atualizaCli(id){
   const p=S.produtos.find(x=>x.id===id),m=ui.cli.mesa!=='delivery'&&mesaByCod(ui.cli.mesa),pode=ui.cli.mesa==='delivery'||(m&&m.status!=='livre'&&m.status!=='paga'&&lojaAberta());
   document.querySelectorAll(`[data-stp="${id}"],[data-add="${id}"]`).forEach(el=>{const t=document.createElement('div');t.innerHTML=botaoAdd(p,pode);const novo=t.firstElementChild;
@@ -990,6 +1001,25 @@ addEventListener('scroll',()=>{if(ui.view!=='cliente'||ui.cli.q)return;cancelAni
   const secs=[...document.querySelectorAll('.sec[id^="cat"]')];let at=-1;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<150)at=i;});
   document.querySelectorAll('.cli .chips .chip').forEach((c,i)=>{const on=i===at;if(c.classList.contains('on')!==on){c.classList.toggle('on',on);if(on)c.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});}});});},{passive:true});
 function vaiCat(i){const el=$('#cat'+i);if(el)scrollTo({top:el.getBoundingClientRect().top+scrollY-110,behavior:'smooth'});}
+/* ===== Fácil para todos: letra grande, ouvir, repetir pedido, desfazer, guia ===== */
+function letraGrande(on){if(on===undefined)on=LS.getItem('pc_letra')==='1';else LS.setItem('pc_letra',on?'1':'0');document.documentElement.classList.toggle('letra',on);}
+letraGrande();
+function ouvir(t){try{const s=window.speechSynthesis;if(!s)return toast('Este celular não lê em voz alta');s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=.92;s.speak(u);}catch(e){}}
+function ouvirProduto(){const p=pm.p;ouvir(`${p.nome}. ${p.desc||''}. Preço: ${brl(p.preco).replace('R$','')} reais.${faltaGrupo()>=0?' Escolha: '+p.grupos[faltaGrupo()].nome+'.':''}`);}
+let _desf=null;
+function comDesfazer(txt,volta){_desf=volta;const el=$('#toast');el.innerHTML=`<span>${esc(txt)}</span> <button class="desf" onclick="if(_desf){_desf();_desf=null;}$('#toast').style.display='none'">Desfazer</button>`;el.style.display='flex';el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>{el.style.display='none';_desf=null;},5000);}
+function ultimoPedido(){try{return JSON.parse(LS.getItem('pc_ultimo')||'null')}catch(e){return null}}
+function guardaUltimo(cart){try{LS.setItem('pc_ultimo',JSON.stringify(cart.map(i=>({pid:i.pid,qtd:i.qtd,adics:i.adics,tirar:i.tirar,obs:i.obs}))))}catch(e){}}
+function repetirPedido(){const u=ultimoPedido();if(!u)return;let n=0;
+  u.forEach(i=>{const p=S.produtos.find(x=>x.id===i.pid);if(!p||p.esgotado)return;const adics=i.adics.filter(a=>p.grupos.some(g=>g.opcoes.some(o=>o.nome===a.nome)));
+    ui.cli.cart.push({pid:p.id,nome:p.nome,preco:p.preco,setor:p.setor,qtd:i.qtd,adics:adics.map(a=>{const o=p.grupos.flatMap(g=>g.opcoes).find(o=>o.nome===a.nome);return {...a,preco:o?o.preco:a.preco}}),tirar:i.tirar.filter(t=>p.removiveis.includes(t)),obs:i.obs||''});n++;});
+  if(!n)return toast('Os itens do último pedido não estão disponíveis hoje');render();verCart('cli');}
+function guiaPedir(){let vis=true;try{vis=LS.getItem('pc_guia')!=='0'}catch(e){}if(!vis)return '';
+  return `<div class="guia card" role="note"><b>Como pedir</b><ol><li><span>1</span><div>Toque no lanche que você quer</div></li><li><span>2</span><div>Toque em <b>Adicionar</b></div></li><li><span>3</span><div>Toque em <b>Ver meu pedido</b> e depois em <b>Enviar</b></div></li></ol><button class="btn acc hr-bt3d" onclick="try{LS.setItem('pc_guia','0')}catch(e){};render()">Entendi</button></div>`;}
+function ferramentasCli(){const u=ultimoPedido(),grande=document.documentElement.classList.contains('letra');
+  return `<div class="ferr"><button class="fbtn" aria-pressed="${grande}" onclick="letraGrande(${!grande});render()"><span class="fi">${grande?'A−':'A+'}</span>${grande?'Letra normal':'Letra grande'}</button>
+  ${u&&u.length?`<button class="fbtn" onclick="repetirPedido()"><span class="fi">🔁</span>Pedir de novo</button>`:''}
+  <button class="fbtn" onclick="ouvir('Para pedir: toque no lanche que você quer. Depois toque em Adicionar. Quando terminar, toque em Ver meu pedido, embaixo, e depois em Enviar.')"><span class="fi">🔊</span>Ouvir ajuda</button></div>`;}
 function topoCli(sub,pode,barra=''){
   const ab=lojaAberta(),c=S.clientes[so(ui.cli.tel)];
   const lg=im('logo'),capa=(S.marca&&S.marca.capa||['bacon_duplo','x_bacon','combo_2sand','quatro_queijos']).map(im).filter(Boolean);
@@ -997,7 +1027,7 @@ function topoCli(sub,pode,barra=''){
   <div class="inf"><span class="pill ${ab?'ok':'bad'}">${ab?'Aberto':'Fechado'}</span><span class="hr">${S.loja.pausado?'Pausado agora':esc(S.loja.abre)+' - '+esc(S.loja.fecha)}</span>${notaMedia()?`<span class="nota">★ ${notaMedia().m}</span>`:''}${sub?`<span class="mesatag">${esc(sub)}</span>`:''}</div>
   <h1 class="lnome">${esc(S.loja.nome)}</h1>
   <p class="lsub">Peça pelo celular · vai direto para a cozinha${c?` · <b>você tem ${c.pontos} pts</b> 🎁`:''}</p>
-  ${barra}
+  ${barra}${ferramentasCli()}${pode?guiaPedir():''}
   <input class="busca" placeholder="🔍 Digite para buscar um item" value="${esc(ui.cli.q||'')}" oninput="buscaCli(this.value,${pode?1:0})">
   <div class="chips">${catsList().map((k,i)=>`<button class="chip" onclick="vaiCat(${i})">${esc(k.toUpperCase())}</button>`).join('')}</div>`;
 }
@@ -1021,7 +1051,7 @@ const fotoSrc=p=>p.foto?(p.foto.startsWith('img:')?im(p.foto.slice(4)):p.foto):'
 function faltaGrupo(){const p=pm.p;for(let gi=0;gi<p.grupos.length;gi++)if(pm.sel[gi].length<p.grupos[gi].min)return gi;return -1;}
 function drawProd(foco){
   const p=pm.p,fs=fotoSrc(p),mb=$('#mbox'),st=$('#modal').classList.contains('on')?mb.scrollTop:0,fg=faltaGrupo(),nObr=p.grupos.filter(g=>g.min>0).length,feitos=p.grupos.filter((g,gi)=>g.min>0&&pm.sel[gi].length>=g.min).length;
-  modal(`${fs?`<img class="pmimg" src="${esc(fs)}" alt="${esc(p.nome)}">`:''}<h3>${esc(p.nome)}</h3>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}<p class="preco">${brl(p.preco)}</p>
+  modal(`${fs?`<img class="pmimg" src="${esc(fs)}" alt="${esc(p.nome)}">`:''}<div class="row sp" style="align-items:flex-start"><h3 style="flex:1">${esc(p.nome)}</h3><button class="fbtn mini" onclick="ouvirProduto()" aria-label="Ouvir">🔊 Ouvir</button></div>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}<p class="preco">${brl(p.preco)}</p>
   ${nObr?`<div class="prog" aria-label="Escolhas feitas"><span style="width:${feitos/nObr*100}%"></span></div><p class="small mut" style="margin:4px 0 0">${feitos===nObr?'Tudo escolhido ✓':`Falta${nObr-feitos>1?'m':''} ${nObr-feitos} ${nObr-feitos>1?'escolhas':'escolha'}`}</p>`:''}
   ${p.grupos.map((g,gi)=>{const ok=pm.sel[gi].length>=g.min&&g.min>0;return `<div class="grp" id="pg${gi}"><div class="gh"><b>${esc(g.nome)}</b><span class="tag ${ok?'tok':g.min?'tobr':''}">${ok?'✓ escolhido':g.min?'escolha '+(g.max===1?'1':'até '+g.max):(g.max>1?'opcional · até '+g.max:'opcional')}</span></div>
    <div class="opcs">${g.opcoes.map((o,oi)=>{const on=pm.sel[gi].includes(oi);return `<button class="opc ${on?'on':''}" aria-pressed="${on}" onclick="togOpt(${gi},${oi})"><span>${esc(o.nome)}</span>${o.preco?`<small>+ ${brl(o.preco)}</small>`:''}</button>`}).join('')}</div></div>`}).join('')}
@@ -1057,7 +1087,7 @@ function addCart(){
 function cartBar(ctx){
   const c=ui[ctx].cart;if(!c.length)return '';
   const t=c.reduce((a,i)=>a+itemTotal(i),0),q=c.reduce((a,i)=>a+i.qtd,0);
-  return `<div class="cartbar noprint"><button class="btn acc hr-bt3d" onclick="verCart('${ctx}')"><span class="row" style="gap:10px"><span class="qn">${q}</span>Ver ${ctx==='cli'?'sacola':'pedido'}</span><span>${brl(t)}</span></button></div>`;
+  return `<div class="cartbar noprint"><button class="btn acc hr-bt3d" onclick="verCart('${ctx}')"><span class="row" style="gap:10px"><span class="qn">${q}</span>Ver meu pedido</span><span>${brl(t)}</span></button></div>`;
 }
 function itemDesc(i){
   return `${i.adics.length?`<div class="add small">${i.adics.map(a=>'+ '+esc(a.nome)+(a.preco?' ('+brl(a.preco)+')':'')).join('<br>')}</div>`:''}${i.tirar.length?`<div class="sem small">${i.tirar.map(t=>'SEM '+esc(t).toUpperCase()).join(' · ')}</div>`:''}${i.obs?`<div class="obs small">Obs: ${esc(i.obs)}</div>`:''}`;
@@ -1066,15 +1096,22 @@ function verCart(ctx){
   const c=ui[ctx].cart,t=c.reduce((a,i)=>a+itemTotal(i),0);
   const tem=new Set(c.map(i=>i.pid));
   const sug=S.produtos.filter(p=>!p.esgotado&&!tem.has(p.id)&&/bebida|suco|refri|porç/i.test(p.cat+' '+p.nome)).slice(0,3);
-  modal(`<h3>Seu pedido</h3>${c.map((i,ix)=>`<div class="grp"><div class="row sp"><b>${esc(i.nome)}</b><span>${brl(itemTotal(i))}</span></div>${itemDesc(i)}<div class="row" style="margin-top:6px"><button class="btn sm" aria-label="Menos" onclick="qtdCart('${ctx}',${ix},-1)">−</button><b>${i.qtd}</b><button class="btn sm" aria-label="Mais" onclick="qtdCart('${ctx}',${ix},1)">+</button><button class="btn sm bad" style="margin-left:auto" onclick="rmCart('${ctx}',${ix})">Remover</button></div></div>`).join('')}
+  modal(`<h3>Seu pedido</h3><p class="small mut" style="margin:0 0 6px">Para tirar um item, arraste para o lado ou toque em Remover.</p>${c.map((i,ix)=>`<div class="grp arr" data-ix="${ix}"><div class="row sp"><b>${esc(i.nome)}</b><span>${brl(itemTotal(i))}</span></div>${itemDesc(i)}<div class="row" style="margin-top:6px"><button class="btn sm" aria-label="Menos" onclick="qtdCart('${ctx}',${ix},-1)">−</button><b>${i.qtd}</b><button class="btn sm" aria-label="Mais" onclick="qtdCart('${ctx}',${ix},1)">+</button><button class="btn sm bad" style="margin-left:auto" onclick="rmCart('${ctx}',${ix})">Remover</button></div></div>`).join('')}
   ${sug.length?`<div class="grp"><b>Peça também</b><div class="sugs">${sug.map(p=>`<button class="sug" onclick="sugAdd('${ctx}','${p.id}')"><span>${esc(p.nome)}</span><b>+ ${brl(p.preco)}</b></button>`).join('')}</div></div>`:''}
   <div class="tot big"><span>Total</span><span>${brl(t)}</span></div>
-  <button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" onclick="enviarPedido('${ctx}')">${ctx==='cli'&&ui.cli.mesa==='delivery'?'Continuar':'Enviar para a cozinha'}</button>`);
+  <button class="btn acc hr-bt3d" style="width:100%;margin-top:10px;font-size:18px;padding:16px" onclick="enviarPedido('${ctx}')">${ctx==='cli'&&ui.cli.mesa==='delivery'?'Continuar':'✓ Enviar para a cozinha'}</button>`);
+  document.querySelectorAll('#mbox .arr').forEach(el=>arrastaTira(el,ctx));
 }
+function arrastaTira(el,ctx){let x0=null,dx=0;
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;x0=e.clientX;dx=0;el.style.transition='none';},{passive:true});
+  el.addEventListener('pointermove',e=>{if(x0===null)return;dx=e.clientX-x0;if(Math.abs(dx)>8){el.style.transform=`translateX(${dx}px)`;el.style.opacity=1-Math.min(.7,Math.abs(dx)/300);}},{passive:true});
+  const fim=()=>{if(x0===null)return;x0=null;el.style.transition='transform .25s,opacity .25s';
+    if(Math.abs(dx)>110){el.style.transform=`translateX(${dx>0?'110%':'-110%'})`;el.style.opacity=0;setTimeout(()=>rmCart(ctx,+el.dataset.ix),200);}else{el.style.transform='';el.style.opacity='';}};
+  el.addEventListener('pointerup',fim);el.addEventListener('pointercancel',fim);}
 function qtdCart(ctx,ix,d){const it=ui[ctx].cart[ix];it.qtd=Math.max(1,Math.min(20,it.qtd+d));verCart(ctx);render();}
 function sugAdd(ctx,id){const p=S.produtos.find(x=>x.id===id);if(p.grupos.some(g=>g.min>0)){closeModal();return abrirProd(ctx,id,1);}
   ui[ctx].cart.push({pid:p.id,nome:p.nome,preco:p.preco,setor:p.setor,qtd:1,adics:[],tirar:[],obs:''});verCart(ctx);render();toast('Adicionado');}
-function rmCart(ctx,ix){ui[ctx].cart.splice(ix,1);if(ui[ctx].cart.length)verCart(ctx);else closeModal();render();}
+function rmCart(ctx,ix){const it=ui[ctx].cart.splice(ix,1)[0];if(ui[ctx].cart.length)verCart(ctx);else closeModal();render();if(it)comDesfazer(it.nome+' saiu do pedido',()=>{ui[ctx].cart.splice(ix,0,it);render();if(ctx==='cli')verCart(ctx);});}
 function enviarPedido(ctx){
   if(trava('env'+ctx))return;
   const st=ui[ctx];if(!st.cart.length)return;
@@ -1088,7 +1125,7 @@ function enviarPedido(ctx){
   }else{n=st.mesa;origem='garçom '+st.user;}
   const fe=faltaEstoque(st.cart);if(fe)return toast(fe);baixaEstoque(st.cart);
   S.pedidos.push({id:novoId(),tipo:'mesa',mesa:n,origem,em:now(),itens:st.cart.map(i=>({...i,status:'novo'}))});
-  st.cart=[];closeModal();
+  if(ctx==='cli')guardaUltimo(st.cart);st.cart=[];closeModal();
   if(ctx==='gar')ui.gar.lancando=false;
   save();vitoria('Pedido enviado','A cozinha já recebeu',{confete:ctx==='cli',leve:ctx==='gar'});
 }
@@ -1144,7 +1181,7 @@ function confirmaDelivery(){
   const p={desc:dd.desc,cupom:dd.cp.v?dd.cp.cod:'',id:novoId(),tipo:'delivery',modo:tipo,em:now(),origem:'cardápio online',agendado:!lojaAberta(),
     cliente:{nome,tel,consentimento_em:now(),bairro:tipo==='entrega'?b.nome:'',rua:$('#drua').value,ref:$('#dref').value},taxa,pag:pag.split(' ')[0],pago:false,etapa:'recebido',
     itens:ui.cli.cart.map(i=>({...i,status:'novo'}))};
-  S.pedidos.push(p);ui.cli.cart=[];ui.cli.tel=tel;ui.cli.del=p.id;SS.setItem('pc_del',p.id);
+  guardaUltimo(ui.cli.cart);S.pedidos.push(p);ui.cli.cart=[];ui.cli.tel=tel;ui.cli.del=p.id;SS.setItem('pc_del',p.id);
   const total=totDel(p);
   if(p.pag==='Pix'){save();pagarPix(total,'Pedido #'+p.id,{pedido:p.id,tel},()=>{const q=S.pedidos.find(x=>x.id===p.id);q.pago=true;});}
   else{save();closeModal();vitoria('Pedido enviado','Acompanhe o status aqui');}
