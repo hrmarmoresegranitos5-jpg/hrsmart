@@ -256,6 +256,81 @@ body.qr #demo{display:none}
 .esg{background:#6b7280;color:#fff;font-size:12px;padding:2px 8px;border-radius:6px;margin-left:6px}
 
 @media print{#demo,.noprint{display:none!important}body{background:#fff;color:#111}.qrc{break-inside:avoid;border:1px solid #ccc}}
+
+/* ===== App do garçom (vidro HR) ===== */
+.gw{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:10px 12px 90px}
+.gw .ghead,.gw .gkpi .k,.gw .gav-it,.gw .gm,.gw .gpn,.glogin,.gnome{background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,.8);box-shadow:0 8px 28px rgba(0,0,0,.07),inset 0 1px 0 rgba(255,255,255,.9)}
+@media (prefers-color-scheme:dark){.gw .ghead,.gw .gkpi .k,.gw .gav-it,.gw .gm,.gw .gpn,.glogin,.gnome{background:rgba(30,31,36,.6);border-color:rgba(255,255,255,.1);box-shadow:0 8px 28px rgba(0,0,0,.35)}}
+.ghead{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;margin:4px 0 10px}
+.gav{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:20px;color:#111;background:linear-gradient(135deg,var(--acc),#f59e0b);box-shadow:0 4px 12px rgba(245,158,11,.4);flex:none}
+.ghead b{font-size:17px}
+.gsair{border:0;background:rgba(0,0,0,.06);color:var(--tx);border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.gkpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.gkpi .k{border-radius:16px;padding:10px 4px;text-align:center;transition:transform .2s}
+.gkpi .k b{display:block;font-size:24px;line-height:1.1}.gkpi .k span{font-size:11.5px;color:var(--mut);font-weight:600}
+.gkpi .k.ok b{color:var(--ok)}.gkpi .k.warn.on{background:linear-gradient(135deg,#fde68a,#fbbf24)!important;animation:gpul 1.4s infinite}.gkpi .k.warn.on b,.gkpi .k.warn.on span,.gkpi .k.pr.on b,.gkpi .k.pr.on span{color:#111}
+.gkpi .k.pr.on{background:linear-gradient(135deg,#bbf7d0,#4ade80)!important}
+@keyframes gpul{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.gsec{font-weight:800;font-size:15px;margin:16px 4px 8px;display:flex;align-items:center;gap:8px}
+.gleg{margin-left:auto;font-weight:500;font-size:11.5px;color:var(--mut);display:flex;align-items:center;gap:4px}
+.gleg i{width:10px;height:10px;border-radius:50%;display:inline-block;margin-left:6px}.gleg .l{background:#cbd5e1}.gleg .o{background:var(--ok)}.gleg .c{background:var(--pur)}
+.gavisos{display:grid;gap:8px}
+.gav-it{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;border-left:6px solid var(--warn)!important;animation:gin .4s both}
+.gav-it.pronto{border-left-color:var(--ok)!important}.gav-it.conta{border-left-color:var(--pur)!important}.gav-it.paga{border-left-color:var(--blue)!important}
+.gav-it .gi{font-size:26px;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:rgba(251,191,36,.18);flex:none}
+.gav-it.garcom .gi{animation:gsino 1.2s infinite}.gav-it.pronto .gi{background:rgba(34,197,94,.16)}.gav-it.conta .gi{background:rgba(139,92,246,.15)}
+.gav-it b{font-size:16px}.gav-it .btn{padding:12px 16px;font-weight:800}
+@keyframes gsino{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(-14deg)}20%,40%{transform:rotate(14deg)}}
+@keyframes gin{from{opacity:0;transform:translateY(8px)}}
+.gmesas{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.gm{position:relative;border-radius:20px;padding:26px 6px 10px;min-height:112px;text-align:center;cursor:pointer;color:var(--tx);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden;transition:transform .18s cubic-bezier(.3,1.6,.5,1),box-shadow .2s}
+.gm:active{transform:scale(.94)}
+.gm::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;background:#cbd5e1}
+.gm.aberta::before{background:var(--ok)}.gm.conta::before{background:var(--pur)}.gm.paga::before{background:var(--blue)}
+.gm.aberta{background:linear-gradient(160deg,rgba(34,197,94,.16),rgba(255,255,255,.55))!important}
+.gm.conta{background:linear-gradient(160deg,rgba(139,92,246,.18),rgba(255,255,255,.55))!important}
+.gm.paga{background:linear-gradient(160deg,rgba(59,130,246,.18),rgba(255,255,255,.55))!important}
+@media (prefers-color-scheme:dark){.gm.aberta{background:linear-gradient(160deg,rgba(34,197,94,.22),rgba(30,31,36,.6))!important}.gm.conta{background:linear-gradient(160deg,rgba(139,92,246,.25),rgba(30,31,36,.6))!important}.gm.paga{background:linear-gradient(160deg,rgba(59,130,246,.25),rgba(30,31,36,.6))!important}}
+.gm b{font-size:30px;line-height:1;font-weight:800}
+.gm .gtot{font-weight:700;font-size:13.5px}
+.gm .gst{font-size:11.5px;color:var(--mut);font-weight:600}
+.gm.livre b{color:var(--mut)}
+.gm.chama{animation:gchama 1s infinite;border-color:var(--warn)!important}
+@keyframes gchama{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.7)}50%{box-shadow:0 0 0 8px rgba(251,191,36,0)}}
+.gm.sel{outline:3px solid var(--acc);outline-offset:2px;transform:translateY(-2px)}
+.gbad{position:absolute;top:9px;left:0;right:0;justify-content:center;display:flex;gap:3px}
+.gbad .b{font-style:normal;font-size:11px;padding:2px 5px;border-radius:999px;background:rgba(255,255,255,.9);box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:800;color:#111}
+.gbad .w{background:#fbbf24;animation:gsino 1.2s infinite}.gbad .p{background:#bbf7d0}.gbad .r{background:#fef3c7}
+.gpn{position:relative;border-radius:24px;padding:16px;margin-top:16px;scroll-margin-top:70px}
+.gx{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.07);color:var(--tx);font-size:15px;cursor:pointer}
+.gpt{display:flex;align-items:center;gap:12px;padding-right:40px;margin-bottom:14px}
+.gpt b{font-size:18px}
+.gnum{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:26px;font-weight:800;background:#e2e8f0;color:#334155;flex:none}
+.gnum.aberta{background:linear-gradient(135deg,#4ade80,#16a34a);color:#fff}.gnum.conta{background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff}.gnum.paga{background:linear-gradient(135deg,#60a5fa,#2563eb);color:#fff}
+.gtotal{text-align:right}.gtotal b{display:block;font-size:20px}
+.gacoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.ga{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.7);color:var(--tx);font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.08);transition:transform .15s,box-shadow .15s}
+.ga i{font-style:normal;font-size:24px}
+.ga:active{transform:translateY(3px);box-shadow:none}
+.ga.acc{background:linear-gradient(180deg,#fde047,var(--acc));border-color:transparent;color:#111;box-shadow:0 4px 0 #ca8a04}
+.ga.ok{background:linear-gradient(180deg,#4ade80,#16a34a);border-color:transparent;color:#fff;box-shadow:0 4px 0 #15803d}
+@media (prefers-color-scheme:dark){.ga{background:rgba(255,255,255,.06)}.gsair,.gx{background:rgba(255,255,255,.1)}.gnum{background:#334155;color:#e2e8f0}}
+.gbig{width:100%;padding:16px;font-size:17px;margin:4px 0 8px}
+.gped{border-top:1px solid var(--line);padding:10px 0}
+.gli{display:flex;align-items:flex-start;gap:10px;padding:6px 0}
+.gli .q{font-weight:800;min-width:30px;color:var(--mut)}
+.gli.cancelado .grow{text-decoration:line-through;opacity:.55}
+.gvazio{text-align:center;padding:22px 10px;color:var(--mut);font-size:28px;line-height:1.5}.gvazio br+*{font-size:13px}
+.gvazio{font-size:15px}.gvazio::first-line{font-size:30px}
+.gcontas{border-top:1px dashed var(--line);margin-top:6px;padding-top:6px}
+.rasc .ri{display:flex;gap:8px;font-size:14px;margin-top:4px}.rasc .ri span{font-weight:800;min-width:28px}
+.glogin{max-width:420px;margin:30px auto;border-radius:26px;padding:24px 18px;text-align:center}
+.glogin .gico{font-size:46px;animation:gin .5s both}
+.glogin h2{margin:6px 0 2px}
+.gnomes{display:grid;gap:10px;margin-top:16px}
+.gnome{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;cursor:pointer;font:inherit;color:var(--tx);text-align:left;transition:transform .15s}
+.gnome:active{transform:scale(.97)}.gnome b{flex:1;font-size:17px}
+.glanc{display:flex;align-items:center;gap:8px;margin:6px 0 10px}.glanc .mesatag{margin-left:0}
 </style>
 <style>/* ===== cópia de kit/efeitos.css (Padrão visual HR) — atualizar junto com o kit ===== */
 :root{--hre-cor:#f5c518}
@@ -1162,7 +1237,7 @@ let _rsAss=null;
 function publicaRascunho(){
   const c=ui.cli;if(ui.view!=='cliente'||!c.mesa||c.mesa==='delivery')return;
   const m=mesaByCod(c.mesa);if(!m||m.status==='livre')return;
-  const itens=(c.cart||[]).slice(0,40).map(i=>({nome:(i.nome+(itemDesc(i)?' · '+itemDesc(i):'')).slice(0,190),qtd:Math.min(50,i.qtd)}));
+  const itens=(c.cart||[]).slice(0,40).map(i=>({nome:[i.nome,...(i.adics||[]).map(a=>'+'+a.nome),...(i.tirar||[]).map(t=>'sem '+t),i.obs?'obs: '+i.obs:''].filter(Boolean).join(' · ').slice(0,190),qtd:Math.min(50,i.qtd)}));
   const ass=m.n+'|'+JSON.stringify(itens);if(ass===_rsAss)return;_rsAss=ass;
   S.rascunhos=S.rascunhos||{};const r=S.rascunhos[m.n]=S.rascunhos[m.n]||{};
   r[DEVC]={itens,em:now()};
@@ -1255,34 +1330,46 @@ function garLogin(i){
 }
 function vGarcom(){
   const g=ui.gar;
-  if(!g.user)return `<div class="cli"><h2>App do garçom</h2><p class="mut">Cada garçom entra com o próprio PIN.</p>${S.garcons.map((x,i)=>`<button class="btn" style="width:100%;margin:6px 0" onclick="garLogin(${i})">${esc(x.nome)}</button>`).join('')}</div>`;
-  if(g.lancando){const m=mesaByN(g.mesa);return `<div class="cli"><div class="row sp"><button class="btn" onclick="ui.gar.lancando=false;ui.gar.cart=[];render()">← Voltar</button><b>Lançando na mesa ${m.n}</b></div>${cardapioHTML('gar',true)}${cartBar('gar')}</div>`;}
+  if(!g.user)return `<div class="cli-bg"></div><div class="gw"><div class="glogin hr-entra"><div class="gico">🧑‍🍳</div><h2>App do garçom</h2><p class="mut">Toque no seu nome e digite o seu PIN.</p>
+    <div class="gnomes">${S.garcons.map((x,i)=>`<button class="gnome" onclick="garLogin(${i})"><span class="gav">${esc(x.nome.slice(0,1))}</span><b>${esc(x.nome)}</b><span class="mut small">entrar ›</span></button>`).join('')}</div></div></div>`;
+  if(g.lancando){const m=mesaByN(g.mesa);return `<div class="cli-bg"></div><div class="cli"><div class="glanc"><button class="btn" onclick="ui.gar.lancando=false;ui.gar.cart=[];render()">← Voltar</button><span>Lançando na</span><b class="mesatag">${esc(nomeMesa(m))}</b></div>${cardapioHTML('gar',true)}${cartBar('gar')}</div>`;}
   const chs=S.chamados.filter(c=>!c.ok).sort((a,b)=>a.em-b.em);
   const prontos=prontosNaoEntregues(S);
   const chamando=new Set(chs.map(c=>c.mesa));
-  const nomeCh={garcom:'chamando o garçom',conta:'pediu a conta',paga:'pagou tudo pelo Pix'};
-  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Mesas</h2><span class="mut small">${esc(g.user)} · <a href="#" onclick="ui.gar.user='';SS.removeItem('pc_gar');render();return false">sair</a></span></div>${ajuda('garcom','Toque numa mesa para abrir, lançar pedido ou fechar a conta. Laranja piscando = mesa chamando.')}
-  ${chs.length||prontos.length?`<div class="card"><h3>Avisos</h3>
-    ${chs.map(c=>`<div class="row sp grp"><span><b>${mn(c.mesa)}</b> ${nomeCh[c.tipo]||c.tipo} · ${hhmm(c.em)}</span><button class="btn sm acc" onclick="atender('${c.id}')">Atendido</button></div>`).join('')}
-    ${prontos.map(o=>`<div class="row sp grp"><span><b>${mn(o.p.mesa)}</b> · ${o.it.qtd}x ${esc(o.it.nome)} <span class="st pronto">pronto</span></span><button class="btn sm ok" onclick="entregar(${o.p.id},${o.ix})">Entreguei</button></div>`).join('')}</div>`:''}
-  <div class="leg"><span><i style="background:var(--line)"></i>livre</span><span><i style="background:var(--ok)"></i>ocupada</span><span><i style="background:var(--warn)"></i>chamando</span><span><i style="background:var(--pur)"></i>pediu conta</span><span><i style="background:var(--blue)"></i>paga</span></div>
-  <div class="grid">${S.mesas.map(m=>{const ct=conta(m);return `<button class="mesa ${m.status} ${chamando.has(m.n)?'chama':''} ${g.mesa===m.n?'sel':''}" onclick="ui.gar.mesa=${m.n};render()">${rascunhosMesa(m.n).length?'<span class="lapis" title="Cliente escolhendo">✏️</span>':''}<b>${m.teste?'T':m.n}</b><span>${m.teste?'teste · ':''}${m.status==='livre'?'livre':brl(ct.total)}</span></button>`}).join('')}</div>
-  ${g.mesa?painelMesaGar(mesaByN(g.mesa)):''}</div>`;
+  const ocup=S.mesas.filter(m=>m.status!=='livre').length,livres=S.mesas.length-ocup;
+  const ico={garcom:'🙋',conta:'🧾',paga:'✅'},nomeCh={garcom:'está chamando você',conta:'pediu a conta',paga:'pagou tudo pelo Pix'};
+  const hora=new Date().getHours(),oi=hora<12?'Bom dia':hora<18?'Boa tarde':'Boa noite';
+  return `<div class="cli-bg"></div><div class="gw">
+  <div class="ghead"><span class="gav">${esc(g.user.slice(0,1))}</span><div class="grow"><b>${oi}, ${esc(g.user)}</b><div class="mut small">${chs.length+prontos.length?`Você tem ${chs.length+prontos.length} ${chs.length+prontos.length>1?'coisas':'coisa'} para fazer`:'Tudo em dia por aqui 👌'}</div></div><button class="gsair" onclick="ui.gar.user='';SS.removeItem('pc_gar');render()">Sair</button></div>
+  <div class="gkpi"><div class="k ok"><b>${ocup}</b><span>ocupadas</span></div><div class="k"><b>${livres}</b><span>livres</span></div><div class="k warn ${chs.length?'on':''}"><b>${chs.length}</b><span>chamando</span></div><div class="k pr ${prontos.length?'on':''}"><b>${prontos.length}</b><span>prontos</span></div></div>
+  ${chs.length||prontos.length?`<div class="gsec">Fazer agora</div><div class="gavisos">
+    ${chs.map(c=>`<div class="gav-it ${c.tipo}"><span class="gi">${ico[c.tipo]||'🔔'}</span><div class="grow"><b>${esc(mn(c.mesa))}</b><div class="small">${nomeCh[c.tipo]||esc(c.tipo)} · há <span data-t="${c.em}"></span></div></div><button class="btn acc hr-bt3d" onclick="atender('${c.id}')">Fui lá</button></div>`).join('')}
+    ${prontos.map(o=>`<div class="gav-it pronto"><span class="gi">🍽️</span><div class="grow"><b>${esc(mn(o.p.mesa))}</b><div class="small">${o.it.qtd}x ${esc(o.it.nome)} está pronto</div></div><button class="btn ok hr-bt3d" onclick="entregar(${o.p.id},${o.ix})">Entreguei</button></div>`).join('')}</div>`:''}
+  <div class="gsec">Mesas <span class="gleg"><i class="l"></i>livre <i class="o"></i>ocupada <i class="c"></i>conta</span></div>
+  <div class="gmesas">${S.mesas.map(m=>{const ct=conta(m),rs=rascunhosMesa(m.n).length,pr=prontos.filter(o=>o.p.mesa===m.n).length,min=m.abertaEm?Math.floor((now()-m.abertaEm)/60000):0;
+    return `<button class="gm ${m.status} ${chamando.has(m.n)?'chama':''} ${g.mesa===m.n?'sel':''}" onclick="selMesaGar(${m.n})">
+      <span class="gbad">${chamando.has(m.n)?'<i class="b w">🔔</i>':''}${pr?`<i class="b p">🍽️${pr}</i>`:''}${rs?'<i class="b r" title="Cliente escolhendo">✏️</i>':''}</span>
+      <b>${m.teste?'T':m.n}</b>${m.status==='livre'?'<span class="gst">livre</span>':`<span class="gtot">${brl(ct.total)}</span><span class="gst">${m.status==='conta'?'pediu conta':m.status==='paga'?'paga':min<1?'agora':min+' min'}</span>`}</button>`}).join('')}</div>
+  <div id="gpainel">${g.mesa?painelMesaGar(mesaByN(g.mesa)):''}</div></div>`;
 }
+function selMesaGar(n){ui.gar.mesa=ui.gar.mesa===n?null:n;render();if(ui.gar.mesa)setTimeout(()=>{const p=document.querySelector('#gpainel .gpn');if(p)p.scrollIntoView({behavior:'smooth',block:'start'});},60);}
 function painelMesaGar(m){
   if(!m)return '';
-  if(m.status==='livre')return `<div class="card"><h3>${nomeMesa(m)} — livre</h3><button class="btn acc hr-bt3d" onclick="abrirMesa(${m.n})">Abrir mesa</button><p class="mut small">Com a mesa aberta, o cliente consegue pedir pelo QR Code.</p></div>`;
-  const ct=conta(m),peds=pedidosMesa(m);
-  return `<div class="card"><div class="row sp"><h3>${nomeMesa(m)}</h3><span class="mut small">aberta às ${hhmm(m.abertaEm)} · ${esc(m.garcom)}</span></div>
-  <div class="acoes"><button class="btn acc hr-bt3d" onclick="ui.gar.lancando=true;ui.gar.cart=[];render()">Lançar pedido</button>
-  <button class="btn" onclick="moverMesaUI(${m.n})">Transferir ou juntar</button>
-  ${m.status==='aberta'?`<button class="btn" onclick="chamarContaGar(${m.n})">Fechar conta</button>`:''}
-  ${ct.resta<=0.009&&ct.total>0||ct.total===0?`<button class="btn ok hr-bt3d" onclick="fecharMesa(${m.n})">Liberar mesa</button>`:''}</div>
-  ${peds.length?peds.map(p=>`<div class="grp"><div class="small mut">#${p.id} · ${hhmm(p.em)} · ${esc(p.origem)}</div>${p.itens.map((i,ix)=>`<div class="row sp"><span>${i.qtd}x ${esc(i.nome)}</span><span class="st ${i.status}">${i.status}</span></div>${itemDesc(i)}`).join('')}</div>`).join(''):'<p class="mut">Nenhum pedido ainda.</p>'}
-  <div class="tot"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>${ct.serv?`<div class="tot"><span>Serviço ${S.loja.taxa}%</span><span>${brl(ct.serv)}</span></div>`:''}
-  ${ct.pago?`<div class="tot" style="color:var(--ok)"><span>Pago</span><span>${brl(ct.pago)}</span></div>`:''}<div class="tot big"><span>Falta</span><span>${brl(ct.resta)}</span></div>
-  ${rascunhosMesa(m.n).map((r,k,a)=>`<div class="rasc"><div class="row sp"><b>✏️ Escolhendo agora${a.length>1?' · celular '+(k+1):''}</b><span class="mut small">ainda não enviou · ${hhmm(r.em)}</span></div>${r.itens.map(i=>`<div class="small">${i.qtd}x ${esc(i.nome)}</div>`).join('')}</div>`).join('')}
-  <p class="mut small">Cancelar item já enviado só pelo caixa ou pelo dono.</p></div>`;
+  const fechar=`<button class="gx" onclick="ui.gar.mesa=null;render()" aria-label="Fechar">✕</button>`;
+  if(m.status==='livre')return `<div class="gpn hr-entra">${fechar}<div class="gpt"><span class="gnum">${m.teste?'T':m.n}</span><div><b>${esc(nomeMesa(m))}</b><div class="mut small">Mesa livre</div></div></div>
+    <button class="btn acc hr-bt3d gbig" onclick="abrirMesa(${m.n})">🪑 Abrir mesa</button><p class="mut small center">Com a mesa aberta, o cliente já pode pedir pelo QR Code.</p></div>`;
+  const ct=conta(m),peds=pedidosMesa(m),min=Math.floor((now()-m.abertaEm)/60000);
+  const nst={novo:'na fila',preparo:'preparando',pronto:'pronto',entregue:'entregue',cancelado:'cancelado'};
+  return `<div class="gpn hr-entra">${fechar}<div class="gpt"><span class="gnum ${m.status}">${m.teste?'T':m.n}</span><div class="grow"><b>${esc(nomeMesa(m))}</b><div class="mut small">aberta há ${min<1?'menos de 1':min} min · ${esc(m.garcom)}</div></div><div class="gtotal"><span class="mut small">Falta</span><b>${brl(ct.resta)}</b></div></div>
+  <div class="gacoes"><button class="ga acc" onclick="ui.gar.lancando=true;ui.gar.cart=[];render()"><i>📝</i>Lançar pedido</button>
+  <button class="ga" onclick="moverMesaUI(${m.n})"><i>🔀</i>Trocar ou juntar</button>
+  ${m.status==='aberta'?`<button class="ga" onclick="chamarContaGar(${m.n})"><i>🧾</i>Fechar conta</button>`:''}
+  ${ct.resta<=0.009&&ct.total>0||ct.total===0?`<button class="ga ok" onclick="fecharMesa(${m.n})"><i>✅</i>Liberar mesa</button>`:''}</div>
+  ${rascunhosMesa(m.n).map((r,k,a)=>`<div class="rasc"><div class="row sp"><b>✏️ Cliente escolhendo${a.length>1?' · celular '+(k+1):''}</b><span class="mut small">ainda não enviou</span></div>${r.itens.map(i=>`<div class="ri"><span>${i.qtd}x</span>${esc(i.nome)}</div>`).join('')}</div>`).join('')}
+  ${peds.length?`<div class="gsec">Pedidos da mesa</div>`+peds.map(p=>`<div class="gped"><div class="small mut">#${String(p.id).slice(-4)} · ${hhmm(p.em)} · ${esc(p.origem)}</div>${p.itens.map(i=>`<div class="gli ${i.status}"><span class="q">${i.qtd}x</span><div class="grow">${esc(i.nome)}${itemDesc(i)}</div><span class="st ${i.status}">${nst[i.status]||i.status}</span></div>`).join('')}</div>`).join(''):'<div class="gvazio">🍽️<br>Nenhum pedido ainda.<br><span class="small">Toque em <b>Lançar pedido</b> ou espere o cliente pedir pelo QR.</span></div>'}
+  <div class="gcontas"><div class="tot"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>${ct.serv?`<div class="tot"><span>Serviço ${S.loja.taxa}%</span><span>${brl(ct.serv)}</span></div>`:''}
+  ${ct.pago?`<div class="tot" style="color:var(--ok)"><span>Pago</span><span>${brl(ct.pago)}</span></div>`:''}<div class="tot big"><span>Falta</span><span>${brl(ct.resta)}</span></div></div>
+  <p class="mut small center">Cancelar item já enviado só pelo caixa ou pelo dono.</p></div>`;
 }
 function abrirMesa(n){const m=mesaByN(n);m.status='aberta';m.abertaEm=now();m.garcom=ui.gar.user||'caixa';m.serv=true;log('Abriu mesa '+n);save();}
 function chamarContaGar(n){const m=mesaByN(n);m.status='conta';log('Pediu conta mesa '+n);save();toast(mn(n)+' em fechamento. O caixa já vê a conta.');}
