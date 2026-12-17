@@ -3934,7 +3934,8 @@ async function rodaAssistente(c, txt, real) {
     const link = primeira ? await linkAgendaZap() : ''; W.jaSaudou = primeira;
     if (ehAvisoLink(t)) r = await respAvisoLink(t);
     if (!r && iaLigada() && (!nOpc || b.ia)) { try { r = await zIA(t, hist, b.ia || {}); } catch (e) { console.warn('IA', e); r = null; } }
-    if (!r && (b.ia || nHora)) { r = await zSemIA(t, hist, b.ia || {}); if (!r && !nOpc) W.etapa = 'inicio'; }
+    const passoAPasso = W.etapa && W.etapa !== 'inicio' && W.etapa !== 'humano'; // marcando pelas perguntas (serviço → barbeiro → dia → hora): segue nelas
+    if (!r && !passoAPasso && (b.ia || nHora)) { r = await zSemIA(t, hist, b.ia || {}); if (!r && !nOpc) W.etapa = 'inicio'; }
     if (!r) { try { r = await zResponde(t); } catch (e) { console.error(e); r = [{ t: `Opa, tive um probleminha aqui. Vou chamar um atendente pra te ajudar 🙏` }]; W.handoff = 'Erro na assistente'; } }
     if (primeira) r = [{ t: saudacaoZap(link) }, ...(soSaudacao(t) ? [] : r.filter(x => x.t || x.bt))];
     const opts = ([...r].reverse().find(x => x.bt?.length)?.bt || null)?.map(opT) || null;
@@ -3985,19 +3986,10 @@ async function confirmaSiteZap() {
     if (!a.criadoEm || new Date(a.criadoEm).getTime() < limite) continue;
     const s = { nome: (a.servicos || []).map(x => x.nome).join(' + ') || 'Atendimento', preco: +a.valor || 0 };
     const nome = prim(a.clienteNome || ''), end = S.bar.endereco || '';
-    if (a.status === 'confirmado' && !a.zapConfirmou && !a.zapRecebeu) { continue; } // o site já mostrou 'Horário confirmado' (pedido do Hugo)
     if (a.status === 'confirmado' && !a.zapConfirmou) {
-      if (await zapAuto(a.clienteTel, a.clienteNome, `*Horário confirmado${nome ? ', ' + nome : ''}!*
-
-${linhasAg(s, a.barbeiroId, a.data, a.hora)}
-
-Te aviso 1 hora antes. Tolerância de ${TOLERANCIA} min.`, 'confirmaSite')) await DB.set('agendamentos', a.id, { zapConfirmou: new Date().toISOString() });
+      if (await zapAuto(a.clienteTel, a.clienteNome, `${nome ? nome + ', seu' : 'Seu'} horário foi marcado pelo site.\n\n${linhasAg(s, a.barbeiroId, a.data, a.hora)}\n\nJá está na nossa agenda. Te aviso 1 hora antes. Tolerância de ${TOLERANCIA} min.`, 'confirmaSite')) await DB.set('agendamentos', a.id, { zapConfirmou: new Date().toISOString() });
     } else if (a.status === 'pendente' && !a.zapRecebeu) {
-      if (await zapAuto(a.clienteTel, a.clienteNome, `Recebi seu pedido${nome ? ', ' + nome : ''}.
-
-${linhasAg(s, a.barbeiroId, a.data, a.hora)}
-
-Te aviso aqui quando confirmarem.`, 'recebeuSite')) await DB.set('agendamentos', a.id, { zapRecebeu: new Date().toISOString() });
+      if (await zapAuto(a.clienteTel, a.clienteNome, `Recebi seu pedido${nome ? ', ' + nome : ''}.\n\n${linhasAg(s, a.barbeiroId, a.data, a.hora)}\n\nTe aviso aqui quando confirmarem.`, 'recebeuSite')) await DB.set('agendamentos', a.id, { zapRecebeu: new Date().toISOString() });
     }
   }
 }
@@ -4233,29 +4225,21 @@ async function zResponde(txt) {
     if (/mais tarde|outros hor/.test(t)) { const r0 = D.ls.filter(x => toMin(x.h) > toMin(D.ultH || '00:00')); return [{ t: 'Mais horários 👇', bt: horaOpcoes(r0.length ? r0 : D.ls), titulo: 'Ver horários' }]; }
     if (!ok) return [{ t: 'Esse horário não está livre. Escolhe um destes:', bt: horaOpcoes(D.ls), titulo: 'Ver horários' }];
     D.hora = ok.h; D.bReal = ok.b;
-    if (W.real?.cliNome) { D.nome = W.real.cliNome; W.etapa = 'confirma'; return [{ t: `${prim(D.nome)}, confirma?
-
-${linhasAg(D.s, D.bReal, D.data, D.hora)}` }]; }
+    if (W.real?.cliNome) { D.nome = W.real.cliNome; W.etapa = 'confirma'; return [{ t: `${prim(D.nome)}, confirma?\n\n${linhasAg(D.s, D.bReal, D.data, D.hora)}` }]; }
     W.etapa = 'nome';
     return [{ t: `*${D.hora}* com ${curto(barb(D.bReal).nome)}. Qual seu nome?` }];
   }
   if (W.etapa === 'nome') {
     D.nome = txt.trim().replace(/^(meu nome e|sou o|sou a|e o|e a)\s+/i, '').replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
     W.etapa = 'confirma';
-    return [{ t: `${prim(D.nome)}, confirma?
-
-${linhasAg(D.s, D.bReal, D.data, D.hora)}` }];
+    return [{ t: `${prim(D.nome)}, confirma?\n\n${linhasAg(D.s, D.bReal, D.data, D.hora)}` }];
   }
   if (W.etapa === 'confirma') {
     if (/mudar|outro/.test(t)) { W.etapa = 'dia'; return [{ t: 'Beleza, pra qual dia?', bt: diasZap().map(rotDia) }]; }
     if (!/confirm|sim|isso|pode|ok/.test(t)) return [{ t: 'Posso confirmar?', bt: ['Confirmar', 'Cancelar'] }];
     await zMarca();
     W.etapa = 'inicio'; const d = { ...D }; W.d = {};
-    return [{ t: `*Confirmado, ${prim(d.nome)}!*
-
-${linhasAg(d.s, d.bReal, d.data, d.hora)}
-
-Te aviso 1 hora antes. Tolerância de ${TOLERANCIA} min.` }];
+    return [{ t: `*Confirmado, ${prim(d.nome)}!*\n\n${linhasAg(d.s, d.bReal, d.data, d.hora)}\n\nTe aviso 1 hora antes. Tolerância de ${TOLERANCIA} min.` }];
   }
   if (W.etapa === 'filaNome') {
     const nome = txt.trim().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
@@ -4278,8 +4262,7 @@ Te aviso 1 hora antes. Tolerância de ${TOLERANCIA} min.` }];
   const querMarcar = /marc|agend|horario|cort|cabel|barba|aparar|degrad|pezinho|luzes|platin/.test(t) && !/fila|agora|preco|valor|quanto|tabela/.test(t);
   if (querMarcar && !W.d.linkOfer && !W.jaSaudou) {
     W.d = { ...W.d, linkOfer: true };
-    return [{ t: `Marque por aqui, leva 1 minuto:
-${linkOnline()}`, bt: ['Não consegui, marca pra mim'] }];
+    return [{ t: `Marque por aqui, leva 1 minuto:\n${linkOnline()}`, bt: ['Não consegui, marca pra mim'] }];
   }
   // já disse o serviço ("quero corta o cabelo"): pula direto pra escolher o barbeiro
   const svF = svNaFrase(t);
@@ -4489,10 +4472,7 @@ Botões (campo "opcoes"): sempre que o cliente tiver que escolher algo, coloque 
 // apresentação da primeira mensagem do dia: quem é a atendente + link pra agendar sozinho
 function saudacaoZap(link) {
   const p = new Date().getHours(), sd = p < 12 ? 'Bom dia' : p < 18 ? 'Boa tarde' : 'Boa noite';
-  return `${sd}! Sou a ${nomeZap()}, da *${S.bar.nome}*.
-Marque seu horário aqui:
-${link || linkOnline()}
-Se preferir, eu marco pra você.`;
+  return `${sd}! Sou a ${nomeZap()}, da *${S.bar.nome}*.\nMarque seu horário aqui:\n${link || linkOnline()}\nSe preferir, eu marco pra você.`;
 }
 // só cumprimentou ("oi", "boa tarde", "oi tudo bem?"): a apresentação com o link já basta
 const soSaudacao = t => /^(oi+e?|ola|opa|eae|e ai|salve|hey)?( ?(bom dia|boa tarde|boa noite))?( (tudo bem|td bem|tudo bom|blz|beleza))?$/.test(norm(t).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim()) && norm(t).replace(/[^a-z]/g, '').length > 0;
@@ -4516,19 +4496,11 @@ async function respAvisoLink(txt) {
   zLog(`Confirmou o horário marcado pelo link: <b>${esc(rotDia(a.data))} às ${esc(a.hora)}</b>.`, 'ok');
   if (a.status === 'pendente') {
     if (!a.zapRecebeu && W.real) { a.zapRecebeu = new Date().toISOString(); await DB.set('agendamentos', a.id, { zapRecebeu: a.zapRecebeu }); }
-    return [{ t: `Recebi seu pedido${nome ? ', ' + nome : ''}.
-
-${linhasAg(s, a.barbeiroId, a.data, a.hora)}
-
-Te aviso aqui quando confirmarem.` }];
+    return [{ t: `Recebi seu pedido${nome ? ', ' + nome : ''}.\n\n${linhasAg(s, a.barbeiroId, a.data, a.hora)}\n\nTe aviso aqui quando confirmarem.` }];
   }
   if (a.zapConfirmou) return [{ t: `Tudo certo${nome ? ', ' + nome : ''}! ${diaZap(a.data)[0].toUpperCase() + diaZap(a.data).slice(1)} às *${a.hora}* com ${curto(barb(a.barbeiroId)?.nome || '')}.` }];
   if (W.real) { a.zapConfirmou = new Date().toISOString(); await DB.set('agendamentos', a.id, { zapConfirmou: a.zapConfirmou }); }
-  return [{ t: `*Horário confirmado${nome ? ', ' + nome : ''}!*
-
-${linhasAg(s, a.barbeiroId, a.data, a.hora)}
-
-Te aviso 1 hora antes. Tolerância de ${TOLERANCIA} min.` }];
+  return [{ t: `*Horário confirmado${nome ? ', ' + nome : ''}!*\n\n${linhasAg(s, a.barbeiroId, a.data, a.hora)}\n\nTe aviso 1 hora antes. Tolerância de ${TOLERANCIA} min.` }];
 }
 // o horário pedido não está livre: diz o motivo e já oferece a melhor saída
 // (ele mesmo já tem horário ali → outro barbeiro livre na mesma hora → os horários mais perto)
@@ -4664,9 +4636,7 @@ function linhasAg(s, bid, data, hora) {
 }
 function resumoZap(r, nome) {
   const s = svDe(r.servicoId); if (!s) return '';
-  return `${nome ? prim(nome) + ', confirma?' : 'Confirma?'}
-
-${linhasAg(s, barbIA(r.barbeiroId), dataIA(r.data), horaIA(r.hora))}`;
+  return `${nome ? prim(nome) + ', confirma?' : 'Confirma?'}\n\n${linhasAg(s, barbIA(r.barbeiroId), dataIA(r.data), horaIA(r.hora))}`;
 }
 async function zIA(txt, hist, rasc0, forca = false) {
   rasc0 = rasc0 || {};
@@ -4779,11 +4749,7 @@ async function zIA(txt, hist, rasc0, forca = false) {
     await zMarca(); W.ia = null; W.etapa = 'inicio'; W.d = {};
     if (velho) { await cancelaZap(velho, true); return [{ t: `Prontinho, ${prim(nome)}! ✅ Mudei seu horário pra ${rotDia(data).toLowerCase()} às *${ok.h}* com ${curto(barb(ok.b).nome)} (${s.nome}). O de ${rotDia(velho.data).toLowerCase()} às ${velho.hora} foi desmarcado.` }]; }
     const end = S.bar.endereco || '';
-    return [{ t: `*Confirmado, ${prim(nome)}!*
-
-${linhasAg(s, ok.b, data, ok.h)}
-
-Te aviso 1 hora antes. Tolerância de ${TOLERANCIA} min.` }];
+    return [{ t: `*Confirmado, ${prim(nome)}!*\n\n${linhasAg(s, ok.b, data, ok.h)}\n\nTe aviso 1 hora antes. Tolerância de ${TOLERANCIA} min.` }];
   }
   const nomeJa = (rasc.nome || W.real?.cliNome || '').trim();
   if (rascOk(rasc) && nomeJa && /confirm|confere/i.test(resposta) && /\?/.test(resposta)) return [{ t: resumoZap(rasc, nomeJa) }];
