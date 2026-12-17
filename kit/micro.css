@@ -1,0 +1,43 @@
+/* ===== Microinterações HR (kit/micro.css + kit/micro.js) — princípios 35 a 42 do PADRAO-VISUAL-HR ===== */
+/* 35. Chave que estica: a bolinha da .hr-chave3d estica no meio do caminho e chega redonda */
+@keyframes hrEsticaOn{0%{left:3px;width:28px}45%{left:3px;width:42px}100%{left:29px;width:28px}}
+@keyframes hrEsticaOff{0%{left:29px;width:28px}45%{left:15px;width:42px}100%{left:3px;width:28px}}
+input.hr-chave3d.hr-estica:checked::before{animation:hrEsticaOn .42s cubic-bezier(.3,.7,.2,1)}
+input.hr-chave3d.hr-estica:not(:checked)::before{animation:hrEsticaOff .42s cubic-bezier(.3,.7,.2,1)}
+/* 36. Segurar para confirmar: <button class="hr-segure" data-segure="acao()"><span>Segure para apagar</span></button> */
+.hr-segure{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
+.hr-segure::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.18);transform:scaleX(0);transform-origin:left;transition:transform .35s ease-out;pointer-events:none}
+.hr-segure.perigo::after{background:#ef4444}
+.hr-segure.segurando::after{transform:scaleX(1);transition:transform 1.1s linear}
+.hr-segure.feito::after{transform:scaleX(1)}
+.hr-segure>*{position:relative;z-index:1}
+.hr-segure .hr-dica{display:block;font-size:11px;font-weight:600;opacity:.75}
+/* 37. Botão ímã (só com mouse): class="hr-ima" */
+.hr-ima{transition:transform .6s cubic-bezier(.2,.9,.3,1.4)}.hr-ima.perto{transition:transform .15s ease-out}
+/* 38. Pílula que escorrega: <div data-pilula="nome"> com o filho ativo .on */
+[data-pilula]{position:relative;isolation:isolate}
+[data-pilula]>.hr-pil{position:absolute;border-radius:99px;background:var(--pil-cor,#facc15);box-shadow:0 2px 10px rgba(0,0,0,.15);z-index:-1;pointer-events:none}
+[data-pilula]>.on{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+/* 39. Foto que carrega sem troca seca: <img class="hr-foto"> — brilho enquanto carrega, revela na direção do brilho */
+.hr-foto-box{position:relative;overflow:hidden}
+.hr-foto-box.carregando{background:linear-gradient(100deg,#e9ebf0 30%,#f7f8fa 50%,#e9ebf0 70%);background-size:300% 100%;animation:hrBrilho 1.2s linear infinite}
+.hr-foto-box.carregando img{opacity:0}
+.hr-foto-box.revela img{-webkit-mask-image:linear-gradient(100deg,#000 40%,transparent 60%);mask-image:linear-gradient(100deg,#000 40%,transparent 60%);-webkit-mask-size:300% 100%;mask-size:300% 100%;animation:hrRevela .7s ease-out forwards}
+@keyframes hrBrilho{from{background-position:100% 0}to{background-position:-50% 0}}
+@keyframes hrRevela{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+@media (prefers-color-scheme:dark){.hr-foto-box.carregando{background-image:linear-gradient(100deg,#26282e 30%,#34363d 50%,#26282e 70%)}}
+/* 40. Botão que vira barra de progresso: HRMicro.barra(botao, promessa) */
+.hr-vira-barra{position:relative;overflow:hidden;transition:width .45s cubic-bezier(.6,0,.2,1),height .45s cubic-bezier(.6,0,.2,1),padding .45s,background .3s}
+.hr-vira-barra .hr-enche{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--hr-barra,#22c55e)}
+.hr-vira-barra.barra{height:10px!important;padding:0!important;color:transparent!important;background:#e3e6ee!important}
+/* 41. Menu que nasce do botão: HRMicro.origem(menu, botao) antes de abrir */
+.hr-nasce{opacity:0;transform:scale(.4);transition:opacity .15s,transform .28s cubic-bezier(.2,.9,.3,1.15);pointer-events:none}
+.hr-nasce.aberto{opacity:1;transform:scale(1);pointer-events:auto}
+/* 42. Busca que abre: <div class="hr-busca"><svg>lupa</svg><input></div> */
+.hr-busca{position:relative;width:48px;height:48px;border-radius:99px;overflow:hidden;cursor:pointer;transition:width .55s cubic-bezier(.6,0,.2,1)}
+.hr-busca.aberta{width:100%;cursor:text}
+.hr-busca svg{position:absolute;top:14px;left:50%;width:20px;height:20px;transform:translateX(-50%);transition:left .55s cubic-bezier(.6,0,.2,1),transform .55s cubic-bezier(.6,0,.2,1)}
+.hr-busca.aberta svg{left:26px;transform:translateX(-50%) rotate(-360deg)}
+.hr-busca input{position:absolute;left:48px;right:14px;top:0;bottom:0;border:0;outline:0;background:none;opacity:0;transition:opacity .15s}
+.hr-busca.aberta input{opacity:1;transition:opacity .3s .3s}
+@media (prefers-reduced-motion:reduce){input.hr-chave3d.hr-estica::before,.hr-foto-box.revela img,.hr-foto-box.carregando{animation:none!important}.hr-segure.segurando::after{transition-duration:1.1s}}

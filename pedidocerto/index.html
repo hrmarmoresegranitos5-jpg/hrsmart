@@ -350,6 +350,54 @@ body.qr #demo{display:none}
 .klim{margin:4px 0 2px;font-weight:700;font-size:13px;color:#166534;background:#dcfce7;border-radius:8px;padding:3px 8px;display:inline-block}
 .klim.quase{background:#fef3c7;color:#92400e}.klim.atr{background:#fee2e2;color:#b91c1c;animation:gpul 1.2s infinite}
 .aviso.estq a{font-weight:700;margin-left:6px}
+
+/* ===== cópia de kit/micro.css — atualizar junto com o kit ===== */
+/* ===== Microinterações HR (kit/micro.css + kit/micro.js) — princípios 35 a 42 do PADRAO-VISUAL-HR ===== */
+/* 35. Chave que estica: a bolinha da .hr-chave3d estica no meio do caminho e chega redonda */
+@keyframes hrEsticaOn{0%{left:3px;width:28px}45%{left:3px;width:42px}100%{left:29px;width:28px}}
+@keyframes hrEsticaOff{0%{left:29px;width:28px}45%{left:15px;width:42px}100%{left:3px;width:28px}}
+input.hr-chave3d.hr-estica:checked::before{animation:hrEsticaOn .42s cubic-bezier(.3,.7,.2,1)}
+input.hr-chave3d.hr-estica:not(:checked)::before{animation:hrEsticaOff .42s cubic-bezier(.3,.7,.2,1)}
+/* 36. Segurar para confirmar: <button class="hr-segure" data-segure="acao()"><span>Segure para apagar</span></button> */
+.hr-segure{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
+.hr-segure::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.18);transform:scaleX(0);transform-origin:left;transition:transform .35s ease-out;pointer-events:none}
+.hr-segure.perigo::after{background:#ef4444}
+.hr-segure.segurando::after{transform:scaleX(1);transition:transform 1.1s linear}
+.hr-segure.feito::after{transform:scaleX(1)}
+.hr-segure>*{position:relative;z-index:1}
+.hr-segure .hr-dica{display:block;font-size:11px;font-weight:600;opacity:.75}
+/* 37. Botão ímã (só com mouse): class="hr-ima" */
+.hr-ima{transition:transform .6s cubic-bezier(.2,.9,.3,1.4)}.hr-ima.perto{transition:transform .15s ease-out}
+/* 38. Pílula que escorrega: <div data-pilula="nome"> com o filho ativo .on */
+[data-pilula]{position:relative;isolation:isolate}
+[data-pilula]>.hr-pil{position:absolute;border-radius:99px;background:var(--pil-cor,#facc15);box-shadow:0 2px 10px rgba(0,0,0,.15);z-index:-1;pointer-events:none}
+[data-pilula]>.on{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+/* 39. Foto que carrega sem troca seca: <img class="hr-foto"> — brilho enquanto carrega, revela na direção do brilho */
+.hr-foto-box{position:relative;overflow:hidden}
+.hr-foto-box.carregando{background:linear-gradient(100deg,#e9ebf0 30%,#f7f8fa 50%,#e9ebf0 70%);background-size:300% 100%;animation:hrBrilho 1.2s linear infinite}
+.hr-foto-box.carregando img{opacity:0}
+.hr-foto-box.revela img{-webkit-mask-image:linear-gradient(100deg,#000 40%,transparent 60%);mask-image:linear-gradient(100deg,#000 40%,transparent 60%);-webkit-mask-size:300% 100%;mask-size:300% 100%;animation:hrRevela .7s ease-out forwards}
+@keyframes hrBrilho{from{background-position:100% 0}to{background-position:-50% 0}}
+@keyframes hrRevela{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+@media (prefers-color-scheme:dark){.hr-foto-box.carregando{background-image:linear-gradient(100deg,#26282e 30%,#34363d 50%,#26282e 70%)}}
+/* 40. Botão que vira barra de progresso: HRMicro.barra(botao, promessa) */
+.hr-vira-barra{position:relative;overflow:hidden;transition:width .45s cubic-bezier(.6,0,.2,1),height .45s cubic-bezier(.6,0,.2,1),padding .45s,background .3s}
+.hr-vira-barra .hr-enche{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--hr-barra,#22c55e)}
+.hr-vira-barra.barra{height:10px!important;padding:0!important;color:transparent!important;background:#e3e6ee!important}
+/* 41. Menu que nasce do botão: HRMicro.origem(menu, botao) antes de abrir */
+.hr-nasce{opacity:0;transform:scale(.4);transition:opacity .15s,transform .28s cubic-bezier(.2,.9,.3,1.15);pointer-events:none}
+.hr-nasce.aberto{opacity:1;transform:scale(1);pointer-events:auto}
+/* 42. Busca que abre: <div class="hr-busca"><svg>lupa</svg><input></div> */
+.hr-busca{position:relative;width:48px;height:48px;border-radius:99px;overflow:hidden;cursor:pointer;transition:width .55s cubic-bezier(.6,0,.2,1)}
+.hr-busca.aberta{width:100%;cursor:text}
+.hr-busca svg{position:absolute;top:14px;left:50%;width:20px;height:20px;transform:translateX(-50%);transition:left .55s cubic-bezier(.6,0,.2,1),transform .55s cubic-bezier(.6,0,.2,1)}
+.hr-busca.aberta svg{left:26px;transform:translateX(-50%) rotate(-360deg)}
+.hr-busca input{position:absolute;left:48px;right:14px;top:0;bottom:0;border:0;outline:0;background:none;opacity:0;transition:opacity .15s}
+.hr-busca.aberta input{opacity:1;transition:opacity .3s .3s}
+@media (prefers-reduced-motion:reduce){input.hr-chave3d.hr-estica::before,.hr-foto-box.revela img,.hr-foto-box.carregando{animation:none!important}.hr-segure.segurando::after{transition-duration:1.1s}}
+
+#demo[data-pilula]{--pil-cor:var(--acc)}.tabs[data-pilula]{--pil-cor:var(--tx)}.cli .chips[data-pilula]{--pil-cor:#111}.cli .chips[data-pilula]>.chip.on{transform:none}
+.tabs[data-pilula]>.chip.on,.cli .chips[data-pilula]>.chip.on,#demo[data-pilula]>button.on{transition:color .25s}
 </style>
 <style>/* ===== cópia de kit/efeitos.css (Padrão visual HR) — atualizar junto com o kit ===== */
 :root{--hre-cor:#f5c518}
@@ -507,7 +555,7 @@ input.hr-chave3d:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
 <body>
-<nav id="demo">
+<nav id="demo" data-pilula="nav">
   <span class="logo">Pedido Certo</span>
   <button data-v="painel" onclick="setView('painel')">Painel do dono</button>
   <button data-v="garcom" onclick="setView('garcom')">Garçom</button>
@@ -521,6 +569,78 @@ input.hr-chave3d:disabled{opacity:.45;cursor:not-allowed}
 <div id="modal" onclick="if(event.target===this)closeModal()"><div class="box" id="mbox"></div></div>
 <div id="toast"></div>
 
+<script>/* ===== cópia de kit/micro.js — atualizar junto com o kit ===== */
+/* Microinterações HR — kit/micro.js (princípios 35 a 42). Sem dependências. HRMicro.iniciar(raiz) depois de cada desenho da tela. */
+(function () {
+  var mem = {}, ligado = false;
+  function pilulas(raiz) {
+    (raiz || document).querySelectorAll('[data-pilula]').forEach(function (c) {
+      var on = c.querySelector(':scope>.on'); var p = c.querySelector(':scope>.hr-pil');
+      if (!on) { if (p) p.style.opacity = 0; return; }
+      if (!p) { p = document.createElement('span'); p.className = 'hr-pil'; c.insertBefore(p, c.firstChild); }
+      var k = c.getAttribute('data-pilula'), esq = on.offsetLeft, dir = c.scrollWidth - (on.offsetLeft + on.offsetWidth), top = on.offsetTop, alt = on.offsetHeight;
+      var ant = mem[k]; p.style.opacity = 1;
+      if (ant && (ant.e !== esq || ant.d !== dir || ant.t !== top)) {
+        p.style.transition = 'none'; p.style.left = ant.e + 'px'; p.style.right = ant.d + 'px'; p.style.top = ant.t + 'px'; p.style.height = ant.h + 'px'; p.offsetWidth;
+        var r = '.28s cubic-bezier(.3,.7,.2,1)', a = '.28s cubic-bezier(.3,.7,.2,1) .09s'; // a frente vai primeiro, a de trás alcança
+        p.style.transition = (esq > ant.e ? 'right ' + r + ', left ' + a : 'left ' + r + ', right ' + a) + ', top ' + r + ', height ' + r;
+      } else p.style.transition = 'none';
+      p.style.left = esq + 'px'; p.style.right = dir + 'px'; p.style.top = top + 'px'; p.style.height = alt + 'px'; mem[k] = { e: esq, d: dir, t: top, h: alt };
+    });
+  }
+  function fotos(raiz) {
+    (raiz || document).querySelectorAll('img.hr-foto').forEach(function (im) {
+      var box = im.parentElement; if (!box || im.dataset.hrf) return; im.dataset.hrf = 1; box.classList.add('hr-foto-box');
+      if (im.complete && im.naturalWidth) return;
+      box.classList.add('carregando');
+      var fim = function () { box.classList.remove('carregando'); box.classList.add('revela'); setTimeout(function () { box.classList.remove('revela'); }, 800); };
+      im.addEventListener('load', fim, { once: true }); im.addEventListener('error', function () { box.classList.remove('carregando'); }, { once: true });
+    });
+  }
+  function ligar() {
+    if (ligado) return; ligado = true;
+    document.addEventListener('change', function (e) { var t = e.target; if (t.matches && t.matches('input.hr-chave3d')) { t.classList.remove('hr-estica'); t.offsetWidth; t.classList.add('hr-estica'); setTimeout(function () { t.classList.remove('hr-estica'); }, 460); } }, true);
+    // segurar para confirmar
+    var alvo = null, tm = null;
+    function soltar() { if (alvo) alvo.classList.remove('segurando'); clearTimeout(tm); alvo = null; }
+    document.addEventListener('pointerdown', function (e) {
+      var b = e.target.closest && e.target.closest('[data-segure]'); if (!b || b.disabled) return;
+      alvo = b; b.classList.add('segurando'); if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
+      tm = setTimeout(function () { if (alvo !== b) return; b.classList.replace('segurando', 'feito'); if (navigator.vibrate) try { navigator.vibrate([20, 40, 30]); } catch (x) {}
+        alvo = null; var cod = b.getAttribute('data-segure'); setTimeout(function () { b.classList.remove('feito'); try { (new Function(cod))(); } catch (x) { console.error(x); } }, 120); }, 1100);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (ev !== 'pointerleave' || e.target === alvo) soltar(); }, true); });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-segure]'); if (!b) return;
+      if (e.detail === 0) { try { (new Function(b.getAttribute('data-segure')))(); } catch (x) { console.error(x); } return; } // teclado: Enter/Espaço confirma
+      if (!b.classList.contains('feito')) { var d = b.querySelector('.hr-dica'); if (d) { d.textContent = 'Segure até encher'; } if (window.HREfeitos && HREfeitos.sacode) try { HREfeitos.sacode(b); } catch (x) {} }
+    });
+    document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('[data-segure]')) e.preventDefault(); });
+    // ímã: só com mouse
+    if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+      document.addEventListener('pointermove', function (e) {
+        document.querySelectorAll('.hr-ima').forEach(function (b) { var r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy;
+          if (Math.abs(dx) < r.width / 2 + 40 && Math.abs(dy) < r.height / 2 + 40) { b.classList.add('perto'); b.style.transform = 'translate(' + dx * .2 + 'px,' + dy * .25 + 'px)'; }
+          else if (b.classList.contains('perto')) { b.classList.remove('perto'); b.style.transform = ''; } });
+      }, { passive: true });
+    }
+    document.addEventListener('click', function (e) { var bs = e.target.closest && e.target.closest('.hr-busca'); document.querySelectorAll('.hr-busca.aberta').forEach(function (x) { var i = x.querySelector('input'); if (x !== bs && i && !i.value) x.classList.remove('aberta'); });
+      if (bs && !bs.classList.contains('aberta')) { bs.classList.add('aberta'); var i = bs.querySelector('input'); setTimeout(function () { if (i) i.focus({ preventScroll: true }); }, 350); } });
+    addEventListener('resize', function () { pilulas(document); });
+  }
+  function origem(menu, botao) { var r = botao.getBoundingClientRect(), m = menu.getBoundingClientRect(); menu.style.transformOrigin = (r.left + r.width / 2 - m.left) + 'px ' + (r.top + r.height / 2 - m.top) + 'px'; }
+  function barra(b, promessa) {
+    if (b.dataset.ocupado) return Promise.resolve(); b.dataset.ocupado = 1; b.classList.add('hr-vira-barra', 'barra');
+    var en = document.createElement('span'); en.className = 'hr-enche'; b.appendChild(en);
+    var an = en.animate([{ width: '0%' }, { width: '70%', offset: .6 }, { width: '92%' }], { duration: 2500, easing: 'ease-out', fill: 'forwards' });
+    return Promise.resolve(promessa).then(function (v) { an.cancel(); en.style.width = '100%'; return v; }).finally(function () {
+      setTimeout(function () { en.remove(); b.classList.remove('barra'); delete b.dataset.ocupado; }, 250); });
+  }
+  function iniciar(raiz) { ligar(); pilulas(raiz); fotos(raiz); }
+  window.HRMicro = { iniciar: iniciar, pilulas: pilulas, origem: origem, barra: barra };
+  if (document.readyState !== 'loading') iniciar(document); else document.addEventListener('DOMContentLoaded', function () { iniciar(document); });
+})();
+</script>
 <script>/* ===== cópia de kit/efeitos.js (Padrão visual HR) — atualizar junto com o kit ===== */
 /* Efeitos HR — detalhes de "site caro" (Padrão visual HR). Cada um liga com um atributo:
    data-ima .............. botão magnético: puxa um pouco na direção do mouse (só computador)
@@ -996,6 +1116,7 @@ function render(){
   const chave=ui.view+'|'+(ui.pn.tab||'')+'|'+(ui.cli.mesa||'');const nova=chave!==window._ultTela;window._ultTela=chave;window._telaNova=nova;
   const app=$('#app');app.innerHTML=f();
   if(nova){app.classList.remove('entra');void app.offsetWidth;app.classList.add('entra');clearTimeout(window._entT);window._entT=setTimeout(()=>app.classList.remove('entra'),900);}
+  try{if(window.HRMicro)HRMicro.iniciar(document);}catch(e){}
   try{if(window.HREfeitos){HREfeitos.iniciar(app);if(nova)app.querySelectorAll('.kc2 b,.atal b').forEach(el=>{const t=el.textContent,m=t.replace(/[^\d,]/g,'');if(!m||/★/.test(t))return;const v=+m.replace(/\./g,'').replace(',','.');if(!isFinite(v))return;const din=/R\$/.test(t);HREfeitos.rola(el,v,{formato:din?brl:(x=>Math.round(x).toLocaleString('pt-BR')),tempo:650});});}}catch(e){}
   tick();
 }
@@ -1095,7 +1216,7 @@ function pagarPix(valor,ref,extra,depois){
 }
 
 /* --- cardápio (cliente e garçom) --- */
-function fotoHTML(p){return `<div class="ph">${p.foto?`<img src="${p.foto.startsWith('img:')?im(p.foto.slice(4)):esc(p.foto)}" alt="${esc(p.nome)}">`:(ICO[p.cat]||'🍽️')}${p.selo?`<span class="selo">${esc(p.selo)}</span>`:''}</div>`;}
+function fotoHTML(p){return `<div class="ph">${p.foto?`<img class="hr-foto" loading="lazy" src="${p.foto.startsWith('img:')?im(p.foto.slice(4)):esc(p.foto)}" alt="${esc(p.nome)}">`:(ICO[p.cat]||'🍽️')}${p.selo?`<span class="selo">${esc(p.selo)}</span>`:''}</div>`;}
 function precoHTML(p){return `${p.precoDe>p.preco?`<s>${brl(p.precoDe)}</s>`:''}${brl(p.preco)}`;}
 function cardCli(p,pode){return `<div class="pc ${p.esgotado?'off':''}" onclick="abrirProd('cli','${p.id}',${pode?1:0})">${fotoHTML(p)}<div class="bd"><div class="nm">${esc(p.nome)}${p.esgotado?'<span class="esg">Esgotado</span>':''}</div><div class="ds">${esc(p.desc)}</div><div class="ft"><span class="pr">${precoHTML(p)}</span>${p.esgotado?'':botaoAdd(p,pode)}</div></div></div>`;}
 const simples=p=>!p.grupos.some(g=>g.min>0);
@@ -1129,7 +1250,7 @@ function listaCli(pode){
 function buscaCli(v,pode){ui.cli.q=v;$('#lista').innerHTML=listaCli(pode);}
 addEventListener('scroll',()=>{if(ui.view!=='cliente'||ui.cli.q)return;cancelAnimationFrame(window._spy);window._spy=requestAnimationFrame(()=>{
   const secs=[...document.querySelectorAll('.sec[id^="cat"]')];let at=-1;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<150)at=i;});
-  document.querySelectorAll('.cli .chips .chip').forEach((c,i)=>{const on=i===at;if(c.classList.contains('on')!==on){c.classList.toggle('on',on);if(on)c.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});}});});},{passive:true});
+  document.querySelectorAll('.cli .chips .chip').forEach((c,i)=>{const on=i===at;if(c.classList.contains('on')!==on){c.classList.toggle('on',on);if(on&&window.HRMicro)HRMicro.pilulas(c.parentNode.parentNode);if(on)c.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});}});});},{passive:true});
 function vaiCat(i){const el=$('#cat'+i);if(el)scrollTo({top:el.getBoundingClientRect().top+scrollY-110,behavior:'smooth'});}
 /* ===== Fácil para todos: letra grande, ouvir, repetir pedido, desfazer, guia ===== */
 function letraGrande(on){if(on===undefined)on=LS.getItem('pc_letra')==='1';else LS.setItem('pc_letra',on?'1':'0');document.documentElement.classList.toggle('letra',on);}
@@ -1159,7 +1280,7 @@ function topoCli(sub,pode,barra=''){
   <p class="lsub">Peça pelo celular · vai direto para a cozinha${c?` · <b>você tem ${c.pontos} pts</b> 🎁`:''}</p>
   ${barra}${(ultimoPedido()||[]).length&&pode?`<button class="repete" onclick="repetirPedido()">🔁 Pedir de novo o mesmo da última vez</button>`:''}
   <input class="busca" placeholder="🔍 Digite para buscar um item" value="${esc(ui.cli.q||'')}" oninput="buscaCli(this.value,${pode?1:0})">
-  <div class="chips">${catsList().map((k,i)=>`<button class="chip" onclick="vaiCat(${i})">${esc(k.toUpperCase())}</button>`).join('')}</div>`;
+  <div class="chips" data-pilula="cats">${catsList().map((k,i)=>`<button class="chip" onclick="vaiCat(${i})">${esc(k.toUpperCase())}</button>`).join('')}</div>`;
 }
 function catsList(){return [...new Set(S.produtos.map(p=>p.cat))];}
 function setCat(ctx,i){ui[ctx].cat=i<0?'':catsList()[i];render();}
@@ -1181,7 +1302,7 @@ const fotoSrc=p=>p.foto?(p.foto.startsWith('img:')?im(p.foto.slice(4)):p.foto):'
 function faltaGrupo(){const p=pm.p;for(let gi=0;gi<p.grupos.length;gi++)if(pm.sel[gi].length<p.grupos[gi].min)return gi;return -1;}
 function drawProd(foco){
   const p=pm.p,fs=fotoSrc(p),mb=$('#mbox'),st=$('#modal').classList.contains('on')?mb.scrollTop:0,fg=faltaGrupo(),nObr=p.grupos.filter(g=>g.min>0).length,feitos=p.grupos.filter((g,gi)=>g.min>0&&pm.sel[gi].length>=g.min).length;
-  modal(`${fs?`<img class="pmimg" src="${esc(fs)}" alt="${esc(p.nome)}">`:''}<h3>${esc(p.nome)}</h3>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}<p class="preco">${brl(p.preco)}</p>
+  modal(`${fs?`<img class="pmimg hr-foto" src="${esc(fs)}" alt="${esc(p.nome)}">`:''}<h3>${esc(p.nome)}</h3>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}<p class="preco">${brl(p.preco)}</p>
   ${nObr?`<div class="prog" aria-label="Escolhas feitas"><span style="width:${feitos/nObr*100}%"></span></div><p class="small mut" style="margin:4px 0 0">${feitos===nObr?'Tudo escolhido ✓':`Falta${nObr-feitos>1?'m':''} ${nObr-feitos} ${nObr-feitos>1?'escolhas':'escolha'}`}</p>`:''}
   ${p.grupos.map((g,gi)=>{const ok=pm.sel[gi].length>=g.min&&g.min>0;return `<div class="grp" id="pg${gi}"><div class="gh"><b>${esc(g.nome)}</b><span class="tag ${ok?'tok':g.min?'tobr':''}">${ok?'✓ escolhido':g.min?'escolha '+(g.max===1?'1':'até '+g.max):(g.max>1?'opcional · até '+g.max:'opcional')}</span></div>
    <div class="opcs">${g.opcoes.map((o,oi)=>{const on=pm.sel[gi].includes(oi);return `<button class="opc ${on?'on':''}" aria-pressed="${on}" onclick="togOpt(${gi},${oi})"><span>${esc(o.nome)}</span>${o.preco?`<small>+ ${brl(o.preco)}</small>`:''}</button>`}).join('')}</div></div>`}).join('')}
@@ -1534,7 +1655,7 @@ function painelMesaGar(m){
   ${peds.length?`<button class="ga" onclick="rodada(${m.n})"><i>🔁</i>Mais uma rodada</button>`:''}
   <button class="ga" onclick="moverMesaUI(${m.n})"><i>🔀</i>Trocar ou juntar</button>
   ${m.status==='aberta'?`<button class="ga" onclick="chamarContaGar(${m.n})"><i>🧾</i>Fechar conta</button>`:''}
-  ${ct.resta<=0.009&&ct.total>0||ct.total===0?`<button class="ga ok" onclick="fecharMesa(${m.n})"><i>✅</i>Liberar mesa</button>`:''}</div>
+  ${ct.resta<=0.009&&ct.total>0||ct.total===0?`<button class="ga ok hr-segure" data-segure="fecharMesa(${m.n})"><i>✅</i><span>Liberar mesa<span class="hr-dica">segure</span></span></button>`:''}</div>
   ${rascunhosMesa(m.n).map((r,k,a)=>`<div class="rasc"><div class="row sp"><b>✏️ Cliente escolhendo${a.length>1?' · celular '+(k+1):''}</b><span class="mut small">ainda não enviou</span></div>${r.itens.map(i=>`<div class="ri"><span>${i.qtd}x</span>${esc(i.nome)}</div>`).join('')}</div>`).join('')}
   ${peds.length?`<div class="gsec">Pedidos da mesa</div>`+peds.map(p=>`<div class="gped"><div class="small mut">#${String(p.id).slice(-4)} · ${hhmm(p.em)} · ${esc(p.origem)}</div>${barraTempo(p)}${p.itens.map((i,ix)=>{const esp=['novo','preparo'].includes(i.status)?Math.floor((now()-p.em)/60000):0;return `<div class="gli ${i.status}"><span class="q">${i.qtd}x</span><div class="grow">${esc(i.nome)}${itemDesc(i)}${esp>=15?`<span class="gesp">⏱ esperando há ${esp} min</span>`:''}</div><span class="st ${i.status}">${nst[i.status]||i.status}</span>${i.status!=='cancelado'?`<button class="mais1" onclick="garMaisUm(${p.id},${ix})" aria-label="Mais 1">+1</button>`:''}</div>`}).join('')}</div>`).join(''):'<div class="gvazio">🍽️<br>Nenhum pedido ainda.<br><span class="small">Toque em <b>Lançar pedido</b> ou espere o cliente pedir pelo QR.</span></div>'}
   <div class="gcontas"><div class="tot"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>${ct.serv?`<div class="tot"><span>Serviço ${S.loja.taxa}%</span><span>${brl(ct.serv)}</span></div>`:''}
@@ -1587,7 +1708,7 @@ function vCozinha(){
   });
   cards.sort((a,b)=>a.p.em-b.p.em);
   return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Cozinha</h2><span class="row"><span class="mut small">Mais antigo primeiro · amarelo 10 min · vermelho 20 min</span><button class="btn sm" onclick="telaCheia()">Tela cheia (TV)</button></span></div>${ajuda('cozinha','Cada cartão é um pedido. Toque em Iniciar quando começar e em Pronto quando sair. O garçom é avisado na hora.')}
-  <div class="tabs">${['todos',...S.setores].map(s=>`<button class="chip ${set===s?'on':''}" onclick="ui.coz.setor='${s}';render()">${s[0].toUpperCase()+s.slice(1)} (${cont[s]||0})</button>`).join('')}</div>
+  <div class="tabs" data-pilula="coz">${['todos',...S.setores].map(s=>`<button class="chip ${set===s?'on':''}" onclick="ui.coz.setor='${s}';render()">${s[0].toUpperCase()+s.slice(1)} (${cont[s]||0})</button>`).join('')}</div>
   ${cards.length?`<div class="kds">${cards.map(({p,its})=>{const todosPrep=its.every(o=>o.it.status==='preparo');const idx=its.map(o=>o.ix).join(',');
     return `<div class="kc" data-pid="${p.id}"><div class="row sp"><b style="font-size:18px">${p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'Entrega':'Retirada')+' · '+esc(p.cliente.nome)}</b><span class="t" data-t="${p.em}"></span></div>
     <div class="small mut">#${p.id} · ${esc(p.origem)}${p.agendado?' · AGENDADO':''}</div>${limiteCoz(p)}
@@ -1836,7 +1957,7 @@ function pnPedidos(){
   const ls=S.pedidos.filter(p=>p.em>=de&&p.em<ate&&(T==='todos'||p.tipo===T)&&(!q||(String(p.id)+' '+(p.cliente?p.cliente.nome:'')+' '+mn(p.mesa)).toLowerCase().includes(q))).sort((a,b)=>b.em-a.em);
   const tot=soma(ls,p=>p.tipo==='delivery'?totDel(p):pedTotal(p));
   const ch=(k,v,n)=>`<button class="chip ${ui.pn[k]===v||(!ui.pn[k]&&(v==='hoje'||v==='todos'))?'on':''}" onclick="ui.pn.${k}='${v}';render()">${n}</button>`;
-  return `<div class="card"><div class="row sp"><div class="tabs" style="margin:0">${ch('per','hoje','Hoje')}${ch('per','ontem','Ontem')}${ch('per','7','7 dias')}${ch('per','30','30 dias')}</div><div class="tabs" style="margin:0">${ch('tipo','todos','Todos')}${ch('tipo','mesa','Mesa')}${ch('tipo','delivery','Delivery')}</div></div>
+  return `<div class="card"><div class="row sp"><div class="tabs" data-pilula="rel" style="margin:0">${ch('per','hoje','Hoje')}${ch('per','ontem','Ontem')}${ch('per','7','7 dias')}${ch('per','30','30 dias')}</div><div class="tabs" style="margin:0">${ch('tipo','todos','Todos')}${ch('tipo','mesa','Mesa')}${ch('tipo','delivery','Delivery')}</div></div>
   <input class="busca" style="margin-top:10px" placeholder="🔍 Buscar por número, cliente ou mesa" value="${esc(ui.pn.q||'')}" onchange="ui.pn.q=this.value;render()">
   <p class="small mut">${plural(ls.length,'pedido')} · ${brl(tot)}</p>
   ${ls.length?`<table class="tbl"><tr><th>Nº</th><th>Hora</th><th>Mesa / cliente</th><th>Itens</th><th>Total</th><th>Status</th></tr>${ls.slice(0,200).map(p=>{const s=statusPed(p);return `<tr onclick="verPedido(${p.id})" style="cursor:pointer"><td>#${p.id}</td><td class="mut">${P==='hoje'?'':diaDe(p.em).slice(0,5)+' '}${hhmm(p.em)}</td><td>${quemPed(p)}</td><td class="mut">${p.itens.reduce((a,i)=>a+i.qtd,0)}</td><td>${brl(p.tipo==='delivery'?totDel(p):pedTotal(p))}</td><td><span class="st ${s[0]}">${s[1]}</span></td></tr>`}).join('')}</table>`:'<p class="mut center" style="padding:24px">Nenhum pedido neste filtro.</p>'}</div>`;
@@ -1854,7 +1975,7 @@ function pnRelatorios(){
   const canc=S.pedidos.filter(p=>p.em>=a&&p.em<b).flatMap(p=>p.itens.filter(i=>i.status==='cancelado').map(i=>({...i,em:p.em,id:p.id})));
   const ch=(v,n)=>`<button class="chip ${(ui.pn.rp||'7')===v?'on':''}" onclick="ui.pn.rp='${v}';render()">${n}</button>`;
   const tProd=Object.keys(prod).sort((x,y)=>prodV[y]-prodV[x]);
-  return `<div class="row sp noprint"><div class="tabs" style="margin:0">${ch('hoje','Hoje')}${ch('ontem','Ontem')}${ch('7','7 dias')}${ch('30','30 dias')}${ch('mes','Este mês')}</div><div class="row"><button class="btn sm" onclick="csvVendas()">⬇ Planilha (CSV)</button><button class="btn sm" onclick="print()">🖨 Imprimir</button></div></div>
+  return `<div class="row sp noprint"><div class="tabs" data-pilula="per" style="margin:0">${ch('hoje','Hoje')}${ch('ontem','Ontem')}${ch('7','7 dias')}${ch('30','30 dias')}${ch('mes','Este mês')}</div><div class="row"><button class="btn sm" onclick="csvVendas()">⬇ Planilha (CSV)</button><button class="btn sm" onclick="print()">🖨 Imprimir</button></div></div>
   <h3 style="margin:12px 0 6px">${nome}</h3>
   <div class="kgrid"><div class="kc2"><span>Faturamento</span><b>${brl(fat)}</b></div><div class="kc2"><span>Vendas</span><b>${vs.length}</b><small class="mut">ticket ${brl(vs.length?fat/vs.length:0)}</small></div><div class="kc2"><span>Serviço (10%)</span><b>${brl(serv)}</b></div><div class="kc2"><span>Taxas de entrega</span><b>${brl(tx)}</b><small class="mut">descontos ${brl(desc)}</small></div></div>
   <div class="card"><h3>${dias>1?'Faturamento por dia':'Faturamento por hora'}</h3>${grafBarras(porDia,brl,210)}</div>
@@ -1979,7 +2100,7 @@ function pnLoja(){
   <div class="card"><h3>Cupons de desconto</h3>${(S.cupons||[]).map((c,i)=>`<div class="row"><input value="${esc(c.cod)}" style="flex:2;text-transform:uppercase" onchange="S.cupons[${i}].cod=this.value.trim().toUpperCase();save()"><select style="width:auto" onchange="S.cupons[${i}].tipo=this.value;save()"><option value="%" ${c.tipo==='%'?'selected':''}>%</option><option value="R$" ${c.tipo!=='%'?'selected':''}>R$</option></select><input type="number" value="${c.valor}" style="width:80px" onchange="S.cupons[${i}].valor=+this.value;save()"><input type="number" value="${c.min||0}" title="Pedido mínimo" aria-label="Pedido mínimo do cupom" style="width:80px" onchange="S.cupons[${i}].min=+this.value;save()"><label class="opt"><input type="checkbox" class="hr-chave3d" ${c.ativo?'checked':''} onchange="S.cupons[${i}].ativo=this.checked;save()"> ativo</label></div>`).join('')}
   <p class="mut small">Código · tipo · valor · pedido mínimo</p><button class="btn sm" onclick="(S.cupons=S.cupons||[]).push({cod:'NOVO10',tipo:'%',valor:10,min:0,ativo:false});save()">Adicionar cupom</button></div>
   <div class="card"><h3>Demonstração</h3><p class="mut small">Apaga todos os pedidos e volta ao cardápio de exemplo.</p><button class="btn bad" onclick="comDono('Zerar a demonstração',async()=>{S=seed();await migrarPins();SS.clear();ui.cli.mesa='';ui.cli.del=0;ui.gar.user='';save();toast('Demonstração zerada')})">Zerar demonstração</button></div>
-  ${S.demoMov?`<div class="card"><h3>Movimento de exemplo</h3><p class="mut small">Apague as vendas de exemplo antes de começar a usar de verdade.</p><button class="btn bad" onclick="apagarDemo()">Apagar movimento de exemplo</button></div>`:''}
+  ${S.demoMov?`<div class="card"><h3>Movimento de exemplo</h3><p class="mut small">Apague as vendas de exemplo antes de começar a usar de verdade.</p><button class="btn bad hr-segure perigo" data-segure="apagarDemo()"><span>Apagar movimento de exemplo<span class="hr-dica">segure para apagar</span></span></button></div>`:''}
   <div class="card"><h3>Backup</h3><p class="mut small">Baixe uma cópia de tudo (cardápio, vendas, clientes) para guardar.</p><button class="btn" onclick="baixarBackup()">Baixar backup</button></div>`;
 }
 async function novoPinGarcom(i,v){if(!/^\d{4,6}$/.test(v))return toast('O PIN precisa ter de 4 a 6 números');S.garcons[i].pinH=await criarHashPin(v);log('Trocou o PIN de '+S.garcons[i].nome);save();toast('PIN salvo');}

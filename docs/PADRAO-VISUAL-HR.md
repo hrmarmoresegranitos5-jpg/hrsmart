@@ -88,6 +88,14 @@ Mais 2 (volume, 16/12/2026):
 32. **Chave com volume**: liga/desliga parece interruptor de verdade — trilho afundado com aro claro, bolinha branca com sombra, verde forte quando ligado, e a bolinha estica ao apertar e passa um tiquinho do ponto (`<input type="checkbox" class="hr-chave3d">`). Use nas configurações (pausar, esgotado, controlar estoque); nas escolhas do cliente continuam as opções em lista.
 33. **Botão com volume**: o botão principal tem uma "borda de baixo" e afunda 3 px ao apertar, como tecla (`class="hr-bt3d"`, cor em `--b3` e `--b3-borda`). Só no botão principal de cada tela (regra 13): o resto fica plano.
 34. **Vidro fosco**: barras, cartões e janelas de baixo semitransparentes, com o fundo bem desfocado atrás (`class="hr-vidro"`, blur 22 px). Precisa de um fundo colorido suave atrás (manchas de cor da marca). Janela com muito texto fica mais opaca (86%) para ler bem; sem suporte a desfoque, vira cartão normal.
+35. **Chave que estica**: a bolinha da `.hr-chave3d` estica no meio do caminho e chega redonda do outro lado (automático com `kit/micro.js`).
+36. **Segurar para confirmar**: ação que não tem volta (liberar mesa, apagar dados) usa `class="hr-segure" data-segure="acao()"` — enche em 1,1 s enquanto segura; soltou antes, esvazia. Toque rápido só balança e mostra "Segure até encher". Teclado (Enter) confirma direto, para acessibilidade. `perigo` deixa vermelho.
+37. **Botão ímã** (`.hr-ima`): puxa na direção do mouse; só em computador, nunca no celular.
+38. **Pílula que escorrega** (`data-pilula="nome"` no grupo de abas/chips): o fundo do item ativo desliza — a borda da frente vai primeiro, a de trás alcança 90 ms depois. Lembra a posição entre um desenho e outro da tela.
+39. **Foto sem troca seca** (`img.hr-foto`): brilho de carregando no lugar da foto e revelação na mesma direção do brilho.
+40. **Botão que vira barra** (`HRMicro.barra(botao, promessa)`): só para espera real (envio, upload); nunca inventar espera.
+41. **Menu que nasce do botão** (`.hr-nasce` + `HRMicro.origem(menu, botao)`): cresce a partir do botão que abriu.
+42. **Busca que abre** (`.hr-busca`): a lupa rola até virar o campo; fecha sozinha se ficar vazia.
 Limite: toda resposta visível em menos de 400 ms (princípios 6 e 14).
 Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado por padrão ou com botão visível para desligar.
 
