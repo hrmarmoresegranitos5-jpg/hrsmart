@@ -1,0 +1,29 @@
+# Baixa as fotos de banco livre listadas em midia/fotos-*.txt (para vídeos e demonstrações) e salva no ramo "midia-fotos".
+name: Baixar fotos de banco livre
+on:
+  push:
+    branches: [main]
+    paths: ['midia/fotos-*.txt']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fotos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar
+        run: |
+          mkdir -p /tmp/f
+          for lista in midia/fotos-*.txt; do
+            nome=$(basename "$lista" .txt); mkdir -p "/tmp/f/$nome"
+            grep -v '^#' "$lista" | while read k url; do
+              [ -z "$k" ] && continue
+              curl -sfL --max-time 60 "$url?w=1200&q=85&fm=jpg&fit=crop" -o "/tmp/f/$nome/$k.jpg" || echo "falhou $k"
+            done
+          done
+          ls -la /tmp/f/*
+      - name: Salvar no ramo midia-fotos
+        run: |
+          git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
+          git checkout --orphan midia-fotos && git rm -rqf . && cp -r /tmp/f/* . && git add . && git commit -qm "Fotos de banco livre" && git push -f origin midia-fotos
