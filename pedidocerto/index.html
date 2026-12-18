@@ -647,6 +647,8 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 
 
 /* Cardápio: toque de 44 px (Padrão HR 3) */
+.avdemo{display:grid;gap:2px;margin:10px 0;padding:12px 14px;border-radius:var(--canto-i);background:color-mix(in srgb,#3b82f6 14%,transparent);border:1px solid color-mix(in srgb,#3b82f6 45%,transparent)}.avdemo b{font-size:15px}.avdemo span{font-size:14px;line-height:1.4}
+.acomp{margin:4px 0 10px;padding:10px 12px;border-radius:var(--canto-i);background:color-mix(in srgb,var(--acc) 10%,transparent)}.acomp b{font-size:14px}.acomp ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}.acomp li{font-size:14px;padding:4px 10px;border-radius:999px;background:var(--card,rgba(255,255,255,.06));border:1px solid var(--line)}.acomp li::before{content:'✓ ';color:var(--ok,#22c55e);font-weight:700}
 .calc-ch{display:flex;flex-wrap:wrap;gap:8px}.calc-ch .btn{min-width:48px;min-height:44px;font-weight:700}
 .mesatag{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin:8px 0;border-radius:var(--canto-i);background:color-mix(in srgb,var(--acc) 16%,transparent);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent)}.mesatag b{font-size:20px;color:var(--acc)}.mesatag span{font-size:14px}
 .garc{text-align:center}.garc .gm{font-size:44px;font-weight:900;color:var(--acc);line-height:1;margin:4px 0 10px}.garc ul{list-style:none;padding:0;margin:0 0 10px;text-align:left}.garc li{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:19px}.garc li b{min-width:38px;color:var(--acc)}.garc li small{display:block;font-size:14px;opacity:.75}
@@ -1084,7 +1086,7 @@ function seedChurr(s){
 }
 function seedBase(){
   const G=(nome,min,max,ops)=>({nome,min,max,opcoes:ops.map(([n,p])=>({nome:n,preco:p||0}))});
-  const P=(id,nome,cat,preco,setor,o={})=>({id,nome,cat,preco,setor,desc:o.desc||'',removiveis:o.rem||[],grupos:o.gr||[],esgotado:!!o.esg,naoRemove:!!o.nr,foto:o.img?'img:'+o.img:'',precoDe:o.de||0,selo:o.selo||'',destaque:!!o.dest});
+  const P=(id,nome,cat,preco,setor,o={})=>({id,nome,cat,preco,setor,desc:o.desc||'',removiveis:o.rem||[],grupos:o.gr||[],esgotado:!!o.esg,naoRemove:!!o.nr,foto:o.img?'img:'+o.img:'',precoDe:o.de||0,selo:o.selo||'',destaque:!!o.dest,curto:o.curto||'',acomp:o.acomp||[]});
   const codes=new Set();const mk=()=>{let c;do{c=novoCodigo()}while(codes.has(c));codes.add(c);return c};
   return {
     loja:{nome:window.MARCA_LOJA||'Lanchonete Demonstração',cnpj:'',endereco:'',whats:'',taxa:10,abre:'18:00',fecha:'23:59',respeitarHorario:false,pontosPorReal:0.1,tempoMesa:'15 a 20 min',tempoDelivery:'30 a 50 min'},
@@ -1414,7 +1416,9 @@ function pagarPix(valor,ref,extra,depois){
 /* --- cardápio (cliente e garçom) --- */
 function fotoHTML(p){return `<div class="ph">${p.foto?`<img class="hr-foto" loading="lazy" decoding="async" src="${p.foto.startsWith('img:')?im(p.foto.slice(4)):esc(p.foto)}" alt="${esc(p.nome)}">`:(p.ico||ICO[p.cat]||'🍽️')}${p.selo?`<span class="selo">${esc(p.selo)}</span>`:''}</div>`;}
 function precoHTML(p){return `${p.precoDe>p.preco?`<s>${brl(p.precoDe)}</s>`:''}${brl(p.preco)}`;}
-function cardCli(p,pode){return `<div class="pc ${p.esgotado?'off':''}" onclick="abrirProd('cli','${p.id}',${pode?1:0})">${fotoHTML(p)}<div class="bd"><div class="nm">${esc(p.nome)}${p.esgotado?'<span class="esg">Esgotado</span>':''}</div><div class="ds">${esc(p.desc)}</div><div class="ft"><span class="pr">${precoHTML(p)}</span>${p.esgotado?'':botaoAdd(p,pode)}</div></div></div>`;}
+/* Texto do cartão: frase curta da loja, senão a descrição, senão as opções ("Coca-Cola, Guaraná ou Fanta") */
+function opsTxt(p){const g=(p.grupos||[]).find(g=>g.min>0&&g.opcoes.length<=6);if(!g)return '';const l=g.opcoes.map(o=>o.nome.replace(/\s*\(.*\)$/,''));return l.length>1?l.slice(0,-1).join(', ')+' ou '+l[l.length-1]:l[0];}
+function cardCli(p,pode){return `<div class="pc ${p.esgotado?'off':''}" onclick="abrirProd('cli','${p.id}',${pode?1:0})">${fotoHTML(p)}<div class="bd"><div class="nm">${esc(p.nome)}${p.esgotado?'<span class="esg">Esgotado</span>':''}</div><div class="ds">${esc(p.curto||p.desc||opsTxt(p))}</div><div class="ft"><span class="pr">${precoHTML(p)}</span>${p.esgotado?'':botaoAdd(p,pode)}</div></div></div>`;}
 const simples=p=>!p.grupos.some(g=>g.min>0);
 const qtdSimples=id=>ui.cli.cart.filter(i=>i.pid===id&&!i.adics.length&&!i.tirar.length&&!i.obs).reduce((a,i)=>a+i.qtd,0);
 function botaoAdd(p,pode){const q=qtdSimples(p.id);
@@ -1467,7 +1471,9 @@ function ferramentasCli(){const u=ultimoPedido(),grande=document.documentElement
   return `<div class="ferr"><button class="fbtn" aria-pressed="${grande}" onclick="letraGrande(${!grande});render()"><span class="fi">${grande?'A−':'A+'}</span>${grande?'Letra normal':'Letra grande'}</button>
   ${u&&u.length?`<button class="fbtn" onclick="repetirPedido()"><span class="fi">🔁</span>Pedir de novo</button>`:''}
   <button class="fbtn" onclick="ouvir('Para pedir: toque no lanche que você quer. Depois toque em Adicionar. Quando terminar, toque em Ver meu pedido, embaixo, e depois em Enviar.')"><span class="fi">🔊</span>Ouvir ajuda</button></div>`;}
-function topoCli(sub,pode,barra=''){
+/* Aviso de demonstração da loja (window.MARCA_AVISO): fica no topo até a loja aprovar os preços e as fotos */
+function avisoMarca(){return window.MARCA_AVISO?`<div class="avdemo" role="note"><b>🧪 Cardápio de exemplo</b><span>${esc(window.MARCA_AVISO)}</span></div>`:'';}
+function topoCli(sub,pode,barra=''){barra=avisoMarca()+barra;
   const ab=lojaAberta(),c=S.clientes[so(ui.cli.tel)];
   const lg=im('logo'),capa=CHURR()&&!(S.marca&&S.marca.capa)?['c1','c5','c24','c2'].map(k=>FOTOS_CHURR[k]).filter(Boolean):(S.marca&&S.marca.capa||['bacon_duplo','x_bacon','combo_2sand','quatro_queijos']).map(im).filter(Boolean);
   return `<div class="hero ${lg?'':'semfoto'}">${capa.length?`<div class="cv">${capa.slice(0,4).map(s=>`<img src="${s}" alt="">`).join('')}</div><span class="tg">Imagens ilustrativas</span>`:''}<div class="lg" role="img" aria-label="${esc(S.loja.nome)}" style="${lg?`background:#000 url(${lg}) center/cover`:'font-size:30px'}">${lg?'':esc(S.loja.nome.split(' ').map(w=>w[0]).slice(0,2).join(''))}</div></div>
@@ -1499,7 +1505,7 @@ const fotoSrc=p=>p.foto?(p.foto.startsWith('img:')?im(p.foto.slice(4)):p.foto):'
 function faltaGrupo(){const p=pm.p;for(let gi=0;gi<p.grupos.length;gi++)if(pm.sel[gi].length<p.grupos[gi].min)return gi;return -1;}
 function drawProd(foco){
   const p=pm.p,fs=fotoSrc(p),mb=$('#mbox'),st=$('#modal').classList.contains('on')?mb.scrollTop:0,fg=faltaGrupo(),nObr=p.grupos.filter(g=>g.min>0).length,feitos=p.grupos.filter((g,gi)=>g.min>0&&pm.sel[gi].length>=g.min).length;
-  modal(`${fs?`<img class="pmimg hr-foto${p.cat==='Bebidas'?' inteira':''}" src="${esc(fs)}" alt="${esc(p.nome)}">`:''}<h3>${esc(p.nome)}</h3>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}<p class="preco">${brl(p.preco)}</p>
+  modal(`${fs?`<img class="pmimg hr-foto${p.cat==='Bebidas'?' inteira':''}" src="${esc(fs)}" alt="${esc(p.nome)}">`:''}<h3>${esc(p.nome)}</h3>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}${p.acomp&&p.acomp.length?`<div class="acomp"><b>Acompanha</b><ul>${p.acomp.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div>`:''}<p class="preco">${brl(p.preco)}</p>
   ${nObr?`<div class="prog" aria-label="Escolhas feitas"><span style="width:${feitos/nObr*100}%"></span></div><p class="small mut" style="margin:4px 0 0">${feitos===nObr?'Tudo escolhido ✓':`Falta${nObr-feitos>1?'m':''} ${nObr-feitos} ${nObr-feitos>1?'escolhas':'escolha'}`}</p>`:''}
   ${p.grupos.map((g,gi)=>{const ok=pm.sel[gi].length>=g.min&&g.min>0;return `<div class="grp" id="pg${gi}"><div class="gh"><b>${esc(g.nome)}</b><span class="tag ${ok?'tok':g.min?'tobr':''}">${ok?'✓ escolhido':g.min?'escolha '+(g.max===1?'1':'até '+g.max):(g.max>1?'opcional · até '+g.max:'opcional')}</span></div>
    <div class="opcs">${g.opcoes.map((o,oi)=>{const on=pm.sel[gi].includes(oi);return `<button class="opc ${on?'on':''}" aria-pressed="${on}" onclick="togOpt(${gi},${oi})"><span>${esc(o.nome)}</span>${o.preco?`<small>+ ${brl(o.preco)}</small>`:''}</button>`}).join('')}</div></div>`}).join('')}
@@ -2368,7 +2374,7 @@ function salvarFixos(){const f=(S.loja.fixos||[]).map((x,i)=>[x[0],pdec($('#fx'+
 
 /* ===== CHURRASCARIA 3: mais pratos, "Saiu da brasa", calculadora do churrasco, aniversário na reserva ===== */
 function G_(nome,min,max,ops){return {nome,min,max,opcoes:ops.map(([n,p])=>({nome:n,preco:p||0}))};}
-function P_(id,nome,cat,preco,setor,o={}){return {id,nome,cat,preco,setor,desc:o.desc||'',removiveis:o.rem||[],grupos:o.gr||[],esgotado:false,naoRemove:!!o.nr,foto:'',precoDe:o.de||0,selo:o.selo||'',destaque:!!o.dest};}
+function P_(id,nome,cat,preco,setor,o={}){return {id,nome,cat,preco,setor,desc:o.desc||'',removiveis:o.rem||[],grupos:o.gr||[],esgotado:false,naoRemove:!!o.nr,foto:'',precoDe:o.de||0,selo:o.selo||'',destaque:!!o.dest,curto:o.curto||'',acomp:o.acomp||[]};}
 function PRODS_CHURR2(G,P){const C=(c,o)=>Object.assign(o,{custo:c});const ponto=G('Ponto da carne',1,1,[['Mal passada'],['Ao ponto'],['Bem passada']]);return [
  C(52,P('c24','Monte sua tábua (3 carnes)','Na tábua',119.9,'churrasqueira',{dest:1,selo:'Novidade!',desc:'Você escolhe 3 carnes. Vem com arroz, farofa, vinagrete, mandioca e pão de alho',gr:[G('Escolha 3 carnes',3,3,[['Picanha',12],['Fraldinha'],['Maminha'],['Cupim'],['Costela'],['Linguiça'],['Frango'],['Coração']]),ponto]})),
  C(70,P('c25','Tábua família (4 pessoas)','Na tábua',159.9,'churrasqueira',{desc:'Picanha, fraldinha, linguiça, frango e coração, com todos os acompanhamentos da casa',gr:[ponto]})),
