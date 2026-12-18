@@ -1,5 +1,5 @@
 // Loja de celulares · funciona sem internet depois da primeira vez
-const CACHE = 'celulares-v6';
+const CACHE = 'celulares-v7';
 const ARQ = ['./', './index.html', './vitrine.html', './css/cel.css?v=4', './css/vitrine.css?v=3', './js/cel.js?v=6', './js/base.js?v=4', './js/vitrine.js?v=3', '../mercadinho/css/app.css?v=25', '../mercadinho/js/qr.js?v=2', './icon.png', './manifest.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQ)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('celulares-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
