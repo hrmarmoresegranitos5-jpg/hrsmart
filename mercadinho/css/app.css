@@ -588,3 +588,28 @@ body.modo-pdv #btFin{min-height:84px;font-size:24px}
 .mod-pedir:hover{background:color-mix(in srgb,var(--verde) 7%,transparent)}.mod-pedir:active{transform:scale(.985)}
 .mod-pedir>span:first-child{font-size:22px}.mod-pedir>span:nth-child(2){flex:1;min-width:0}.mod-pedir b{display:block;font-size:14.5px}.mod-pedir small{display:block;color:var(--suave);font-size:13px;margin-top:2px}
 .mod-pedir svg{width:18px;height:18px;opacity:.7}
+/* card de novidade / "Tá resolvido" (HR Smart nunca te deixa na mão) */
+.nov-fundo{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,0);backdrop-filter:blur(0);transition:background .26s,backdrop-filter .26s}
+.nov-fundo.on{background:rgba(0,0,0,.55);backdrop-filter:blur(6px)}
+.nov{position:relative;width:min(420px,100%);max-height:calc(100vh - 32px);overflow:auto;text-align:center;padding:26px 22px 18px;border-radius:24px;background:var(--sup);border:1px solid color-mix(in srgb,var(--verde) 45%,var(--linha));box-shadow:0 24px 70px rgba(0,0,0,.55);transform:translateY(24px) scale(.96);opacity:0;transition:transform .42s cubic-bezier(.34,1.56,.64,1),opacity .26s}
+.nov-fundo.on .nov{transform:none;opacity:1}
+.nov-selo{position:relative;width:74px;height:74px;margin:0 auto 10px}
+.nov-selo svg{width:100%;height:100%;fill:none;stroke:var(--verde);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.nov-selo circle{stroke-dasharray:151;stroke-dashoffset:151;animation:novTraco .7s .15s ease-out forwards;fill:color-mix(in srgb,var(--verde) 12%,transparent)}
+.nov-selo path{stroke-dasharray:40;stroke-dashoffset:40;animation:novTraco .45s .7s ease-out forwards}
+.nov-selo i{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:2px;background:var(--verde);opacity:0;animation:novConfete .9s .75s ease-out forwards}
+.nov-selo i:nth-child(odd){background:#ffd166}.nov-selo i:nth-child(3n){background:#ff6b6b;border-radius:50%}
+.nov-selo i:nth-child(2){--x:-58px;--y:-30px}.nov-selo i:nth-child(3){--x:56px;--y:-34px}.nov-selo i:nth-child(4){--x:-46px;--y:30px}.nov-selo i:nth-child(5){--x:50px;--y:34px}.nov-selo i:nth-child(6){--x:0;--y:-58px}
+.nov-selo i:nth-child(7){--x:-70px;--y:0}.nov-selo i:nth-child(8){--x:70px;--y:4px}.nov-selo i:nth-child(9){--x:-26px;--y:-52px}.nov-selo i:nth-child(10){--x:28px;--y:54px}.nov-selo i:nth-child(11){--x:30px;--y:-56px}
+.nov-marca{display:block;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);font-weight:700}
+.nov h2{margin:6px 0 4px;font-size:22px}.nov-sub{margin:0 0 12px;color:var(--verde);font-weight:700;font-size:14.5px}
+.nov blockquote{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:var(--linha);color:var(--suave);font-size:13.5px;text-align:left}
+.nov-x{margin:0 0 6px;font-size:15px;line-height:1.45;text-align:left}
+.nov-l{list-style:none;margin:4px 0 6px;padding:0;text-align:left;display:grid;gap:8px}
+.nov-l li{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--verde) 7%,transparent);opacity:0;transform:translateY(8px);animation:novItem .4s calc(.5s + var(--i) * .12s) ease-out forwards}
+.nov-l span{font-size:22px}.nov-l b{display:block;font-size:14.5px}.nov-l small{display:block;color:var(--suave);font-size:13px;line-height:1.35}
+.nov-bts{display:flex;gap:8px;justify-content:center;margin-top:14px}.nov-bts .bt{min-width:120px}
+@keyframes novTraco{to{stroke-dashoffset:0}}
+@keyframes novConfete{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}100%{opacity:0;transform:translate(calc(-50% + var(--x,0)),calc(-50% + var(--y,0))) rotate(160deg) scale(1)}}
+@keyframes novItem{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.nov,.nov-fundo{transition:none}.nov-selo circle,.nov-selo path{animation:none;stroke-dashoffset:0}.nov-selo i{display:none}.nov-l li{animation:none;opacity:1;transform:none}}

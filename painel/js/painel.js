@@ -381,7 +381,22 @@ const ACT = {}, IN = {};
 ACT.entrar = async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
 ACT.sair = () => DB.modo === 'demo' ? (location.href = './') : DB.logout();
 ACT.ir = el => { S.view = el.dataset.v; fechar(); render(); scrollTo(0, 0); $('#view').scrollTop = 0; };
-ACT.pedOk = async el => { try { await DB.set('/hrsm_pedidos', el.dataset.id, { status: 'resolvido', resolvidoEm: new Date().toISOString() }, true); toast('Marcado como resolvido', 'ok'); } catch (e) { toast('Não salvou: ' + (e.message || e), 'erro'); } };
+// Resolvido: escreve o que mudou; o cliente vê um card "Tá resolvido" dentro do sistema dele
+ACT.pedOk = el => {
+  const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return;
+  const sug = x.tipo === 'desligar' ? 'Pronto! Agora você liga e desliga isso em Ajustes › Funções do sistema.' : x.tipo === 'funcao' ? 'Pronto! A função nova já está no seu sistema.' : 'Pronto! Ajustamos do jeito que você pediu.';
+  sheet(`${shTop('Resolver pedido', esc(x.loja || x.bid))}<div class="form"><p class="mut" style="margin:0 0 10px">"${esc(x.texto || '')}"</p>
+    <label><span>Título do aviso</span><input id="rTit" maxlength="60" value="Tá resolvido ✅"></label>
+    <label><span>O que mudou e onde achar (aparece pro cliente)</span><textarea id="rTxt" rows="4" maxlength="400">${esc(sug)}</textarea></label>
+    <label><span>Abrir qual tela no botão "Ver agora"</span><select id="rIr"><option value="">Nenhuma</option><option value="ajustes" ${x.tipo === 'desligar' ? 'selected' : ''}>Ajustes › Funções do sistema</option><option value="vender">Caixa / Vender</option><option value="relatorios">Relatórios</option><option value="produtos">Produtos</option></select></label>
+    <button class="btn pri full" data-act="pedResolver" data-id="${x.id}">Enviar pro cliente</button></div>`);
+};
+ACT.pedResolver = async el => {
+  const tit = $('#rTit').value.trim() || 'Tá resolvido ✅', txt = $('#rTxt').value.trim(), ir = $('#rIr').value;
+  if (txt.length < 3) return toast('Escreva o que mudou', 'erro');
+  try { await DB.set('/hrsm_pedidos', el.dataset.id, { status: 'resolvido', resolvidoEm: new Date().toISOString(), resposta: txt.slice(0, 400), respostaTitulo: tit.slice(0, 60), ir }, true); fechar(); toast('Enviado: o cliente vai ver o aviso no sistema', 'ok'); }
+  catch (e) { toast('Não salvou: ' + (e.message || e), 'erro'); }
+};
 ACT.notifOn = async () => { try { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Notificação ligada' : 'Notificação não liberada', r === 'granted' ? 'ok' : 'erro'); render(); } catch { } };
 ACT.fechar = fechar;
 ACT.aba = el => { S.aba = el.dataset.a; render(); };

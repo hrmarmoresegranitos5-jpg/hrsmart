@@ -912,7 +912,7 @@ function montarShell() {
   $('#btPdv').onclick = ligarPdv; $('#btPdvVolta')?.addEventListener('click', voltarPdv);
   $('#btTela').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { toast('Aperte F11 para tela cheia', 'aviso'); } };
   if (DEMO) { const b = document.createElement('button'); b.className = 'bt tour-bt'; b.id = 'btTour'; b.innerHTML = '▶ <span>Apresentação</span>'; b.onclick = () => tour(0); $('#status')?.after(b); }
-  aplicarMarca(); atualizarStatus(); ir(S.pagina); montarVivo();
+  aplicarMarca(); atualizarStatus(); ir(S.pagina); montarVivo(); ouvirResolvidos(); verNovidades();
   if (DEMO && S.tour != null) setTimeout(() => tour(S.tour), 50);
   else if (DEMO && !S._tourAuto && new URLSearchParams(location.search).has('apresentar')) { S._tourAuto = true; setTimeout(() => tour(0), 600); }
 }
@@ -2739,6 +2739,53 @@ function baixarCSV(nome, linhas) {
 /* =====================================================================
    AJUSTES (só dono)
    ===================================================================== */
+/* ---------- Card de novidade (Padrão HR 49/51): "Tá resolvido" e "Novidades da atualização" ----------
+   Aparece uma vez, com animação de check, e diz o que mudou e onde achar. */
+const NOVIDADES = [   // a mais nova primeiro; o dono vê uma vez depois que o sistema atualiza
+  { id: 'v71', t: 'Novidades no seu sistema', itens: [['🎛️', 'Funções do sistema', 'Em Ajustes você liga só o que usa. O resto fica escondido.'], ['💬', 'Pedir à HR Smart', 'Não gostou de algo? Mande pelo sistema que a gente resolve.'], ['📺', 'TV do salão', 'Vitrine com fotos e cardápio com preços pra quem está sentado.']], ir: 'ajustes' },
+];
+function cardNovidade({ titulo, sub, pedido, texto, itens, ir: irPara, aoFechar }) {
+  document.querySelector('.nov-fundo')?.remove();
+  const el = document.createElement('div'); el.className = 'nov-fundo';
+  el.innerHTML = `<div class="nov" role="dialog" aria-modal="true" aria-labelledby="novT">
+    <div class="nov-selo"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>${'<i></i>'.repeat(10)}</div>
+    <small class="nov-marca">HR Smart · suporte</small>
+    <h2 id="novT">${titulo}</h2><p class="nov-sub">${sub}</p>
+    ${pedido ? `<blockquote>Você pediu: “${esc(pedido)}”</blockquote>` : ''}${texto ? `<p class="nov-x">${esc(texto)}</p>` : ''}
+    ${itens ? `<ul class="nov-l">${itens.map(([e, t, x], i) => `<li style="--i:${i}"><span>${e}</span><div><b>${t}</b><small>${x}</small></div></li>`).join('')}</ul>` : ''}
+    <div class="nov-bts">${irPara ? '<button class="bt" data-nv="ir">Ver agora</button>' : ''}<button class="bt pri" data-nv="ok">Entendi</button></div></div>`;
+  document.body.append(el); requestAnimationFrame(() => el.classList.add('on'));
+  const fecha = destino => { el.classList.remove('on'); setTimeout(() => el.remove(), 260); aoFechar?.(); if (destino) { if (PAGINAS.find(x => x.id === destino)?.dono && !ehDono()) return; ir(destino); } };
+  el.querySelector('[data-nv=ok]').onclick = () => fecha(); el.querySelector('[data-nv=ir]')?.addEventListener('click', () => fecha(irPara));
+  el.querySelector('[data-nv=ok]').focus();
+}
+// pedidos que a HR Smart resolveu: o dono vê o card uma vez
+let filaRes = [], mostrandoRes = false;
+function mostrarResolvidos(arr) {
+  const vistos = new Set(JSON.parse(LS.getItem('mc_res_vistos') || '[]'));
+  filaRes = arr.filter(x => x.status === 'resolvido' && !x.visto && !vistos.has(x.id)).sort((a, b) => (a.resolvidoEm || '').localeCompare(b.resolvidoEm || ''));
+  proximoRes();
+}
+function proximoRes() {
+  if (mostrandoRes || !filaRes.length || pilha.length || S.tour != null) return;
+  const x = filaRes.shift(); mostrandoRes = true;
+  cardNovidade({ titulo: esc(x.respostaTitulo || 'Tá resolvido ✅'), sub: 'A HR Smart nunca te deixa na mão.', pedido: x.texto, texto: x.resposta, ir: x.ir || '',
+    aoFechar: () => { mostrandoRes = false; const v = new Set(JSON.parse(LS.getItem('mc_res_vistos') || '[]')); v.add(x.id); LS.setItem('mc_res_vistos', JSON.stringify([...v].slice(-50)));
+      if (!DEMO) DB.set('/hrsm_pedidos', x.id, { visto: true, vistoEm: agoraISO() }, true).catch(() => { }); setTimeout(proximoRes, 600); } });
+}
+function verNovidades() {
+  if (DEMO || !ehDono() || !S.loja?.id) return;
+  const n = NOVIDADES[0], k = 'mc_novidade_' + S.loja.id;
+  if (!n) return;
+  const visto = LS.getItem(k); if (visto === n.id) return;
+  if (!visto) { LS.setItem(k, n.id); return; }   // primeira vez neste aparelho: não mostra novidade velha
+  setTimeout(() => { if (pilha.length || S.tour != null) return; cardNovidade({ titulo: n.t, sub: 'O sistema atualizou sozinho. Veja o que tem de novo:', itens: n.itens, ir: n.ir, aoFechar: () => LS.setItem(k, n.id) }); }, 1500);
+}
+function ouvirResolvidos() {
+  if (S._ouvRes || !S.loja?.id || !ehDono()) return; S._ouvRes = true;
+  if (DEMO) return;
+  try { unsubs.res = DB.listen('/hrsm_pedidos', arr => mostrarResolvidos(arr), { campo: 'bid', eq: S.loja.id }); } catch (e) { console.warn(e); }
+}
 // Pedido do dono pra HR Smart: cai no painel da HR Smart com notificação (coleção /hrsm_pedidos, só a HR Smart lê)
 async function pedirHR() {
   const r = await formulario({ titulo: 'Pedir à HR Smart', ok: 'Enviar', campos: [
@@ -2751,7 +2798,8 @@ async function pedirHR() {
   try { await DB.set('/hrsm_pedidos', id, ped, false); }
   catch (e) { console.warn(e); return toast('Não foi possível enviar agora. Tente de novo em instantes.', 'erro', 4500); }
   window.HREfeitos?.vitoria('Pedido enviado', { sub: 'A HR Smart vai falar com você', tempo: 1600, leve: 1 });
-  toast(DEMO ? 'Na demonstração o pedido não sai daqui. No sistema de verdade ele chega na hora pra HR Smart.' : 'Pedido enviado pra HR Smart ✅', 'ok', 4500);
+  toast(DEMO ? 'Na demonstração a HR Smart "responde" em alguns segundos, pra você ver como fica.' : 'Pedido enviado pra HR Smart ✅', 'ok', 4500);
+  if (DEMO) setTimeout(() => { filaRes.push({ ...ped, id, status: 'resolvido', respostaTitulo: 'Tá resolvido ✅', resposta: r.tipo === 'desligar' ? 'Pronto! Agora você liga e desliga isso em Ajustes › Funções do sistema.' : 'Pronto! Ajustamos do jeito que você pediu.', ir: r.tipo === 'desligar' ? 'ajustes' : '' }); proximoRes(); }, 9000);
 }
 PG.ajustes = () => {
   const c = cfg(), l = S.loja;

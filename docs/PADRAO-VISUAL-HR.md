@@ -121,6 +121,10 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
    · Desligar **só esconde** (menu, botões, atalhos, forma de pagamento, passos da apresentação, robô da demo); nunca apaga dados. Se tiver dinheiro pendente (ex.: fiado a receber), confirmar antes.
    · Só o dono/administrador liga e desliga; salva na nuvem da loja e vale em todos os aparelhos.
    · Testar: ligar/desligar cada função e conferir que o menu e os botões somem/voltam sem recarregar; movimento reduzido sem animação.
+51. **Pedido do cliente e aviso de "Tá resolvido" / novidades** (decisão do Hangel 18/12/2026 — `pedirHR`, `cardNovidade`, `NOVIDADES` em `mercadinho/js/app.js`; card de pedidos no `painel/`): em Ajustes › Funções do sistema o dono tem **"Não gostou de algo ou sentiu falta de um botão?"** → o pedido cai no **painel HR Smart com notificação**. Quando a HR Smart marca **Resolvido** (escrevendo o que mudou e onde achar), o dono vê **uma vez** um card de novidade.
+   · Card de novidade: selo com check desenhado (traço animado) e confete curto, "HR Smart · suporte", título ("Tá resolvido ✅"), frase fixa **"A HR Smart nunca te deixa na mão."**, o que o cliente pediu entre aspas, o que mudou e onde achar, botões **Ver agora** (abre a tela) e **Entendi**. Largura máx. 420 px; fundo desfocado; mola na entrada.
+   · Atualização do sistema: mesma carta com "Novidades no seu sistema" e 2–4 itens (ícone + nome + 1 frase), só para o dono, uma vez por versão; não mostra novidade antiga para quem acabou de instalar; nunca durante a apresentação ou com outra janela aberta.
+   · Segurança: só o dono da loja cria pedido e lê/marca como visto os da loja dele; só a HR Smart lê todos. Texto até 600 letras.
 
 ## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.

@@ -140,6 +140,9 @@ service cloud.firestore {
     // Pedidos que o dono manda de dentro do sistema (Ajustes › "Pedir à HR Smart") — só a HR Smart lê
     match /hrsm_pedidos/{id} {
       allow read, update, delete: if hrAdmin();
+      // o dono lê os pedidos da loja dele (pra ver o aviso "Tá resolvido") e só marca como visto
+      allow read: if logado() && dono(resource.data.bid);
+      allow update: if logado() && dono(resource.data.bid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visto', 'vistoEm']);
       allow create: if logado() && dono(request.resource.data.bid)
         && request.resource.data.keys().hasOnly(['bid', 'loja', 'sistema', 'tipo', 'texto', 'nome', 'email', 'whatsapp', 'status', 'em'])
         && request.resource.data.status == 'novo' && request.resource.data.email == meuEmail()
