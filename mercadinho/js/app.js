@@ -2191,21 +2191,27 @@ PG.comandas = () => {
       <div class="kpi"><small>Em aberto</small><b class="num">${brl(tot)}</b><span>a receber no caixa</span></div></div>
     <div class="barra-ferr"><span class="suave">A atendente anota; no caixa é só digitar o número.</span><span style="flex:1"></span>
       <button class="bt pri" id="cmdNova">${ic('mais')} Nova comanda</button></div>
+    ${(() => { const fila = ls.filter(c => c.preparo && c.preparo !== 'entregue').sort((a, b) => a.criado_em.localeCompare(b.criado_em)); return fila.length ? `<div class="card fila-ped"><h3>Pedidos esperando na cadeira</h3>${fila.map(c => `<div class="fp-l ${c.preparo}">
+        <span class="fp-n">${esc(c.nome || 'Comanda ' + c.numero)}</span><span class="fp-i">${c.itens.slice(0, 3).map(i => `${i.unidade === 'kg' ? '' : i.qtd + ' '}${esc(i.nome)}`).join(', ')}${c.itens.length > 3 ? '…' : ''}</span>
+        <span class="fp-s">${c.preparo === 'pronto' ? '✅ Pronto' : '🔥 Preparando'} · ${minDesde(c.criado_em)} min</span>
+        <button class="bt peq ${c.preparo === 'pronto' ? 'pri' : ''}" data-prep="${c.id}">${c.preparo === 'pronto' ? 'Entregue' : 'Ficou pronto'}</button></div>`).join('')}</div>` : ''; })()}
     ${ls.length ? `<div class="cmd-l">${ls.map(c => `<button class="cmd-c" data-cmd="${c.id}"><span class="cmd-n">${c.numero}</span>
-        <span class="cmd-t"><b>${esc(c.nome || 'Comanda ' + c.numero)}</b><small>${qtdItens(c)} ${qtdItens(c) === 1 ? 'item' : 'itens'} · há ${minDesde(c.criado_em)} min</small></span>
+        <span class="cmd-t"><b>${esc(c.nome || 'Comanda ' + c.numero)}</b><small>${qtdItens(c)} ${qtdItens(c) === 1 ? 'item' : 'itens'} · há ${minDesde(c.criado_em)} min${c.preparo === 'pronto' ? ' · ✅ pronto' : c.preparo === 'preparando' ? ' · 🔥 preparando' : ''}</small></span>
         <b class="num cmd-v">${brl(totalCmd(c))}</b></button>`).join('')}</div>`
       : `<div class="card vazio"><b>Nenhuma comanda aberta</b><span class="suave">Cliente vai tomar café ou pegar várias coisas? Toque em <b>Nova comanda</b>.</span></div>`}`;
   $('#cmdNova').onclick = novaComanda;
   $$('[data-cmd]').forEach(b => b.onclick = () => abrirComanda(b.dataset.cmd));
+  $$('[data-prep]').forEach(b => b.onclick = async () => { const c = (S.comandas || []).find(x => x.id === b.dataset.prep); if (!c) return;
+    c.preparo = c.preparo === 'pronto' ? 'entregue' : 'pronto'; PG.comandas(); await API.salvar('comandas', { id: c.id, preparo: c.preparo }).catch(() => { }); });
 };
 async function novaComanda() {
   const usados = new Set(cmdAbertas().map(c => +c.numero)); let livre = 1; while (usados.has(livre)) livre++;
   const r = await formulario({ titulo: 'Nova comanda', ok: 'Abrir comanda', campos: [
     { id: 'n', label: 'Número do cartão da comanda', tipo: 'decimal', valor: String(livre), grande: true, auto: true },
-    { id: 'nome', label: 'Nome ou mesa (opcional)', ph: 'Ex.: Seu João, mesa 3' }],
+    { id: 'nome', label: 'Nome, mesa ou cadeira (opcional)', ph: 'Ex.: Seu João, cadeira 3' }],
     validar: v => { const n = Math.round(num(v.n)); return !(n > 0) ? 'Digite o número da comanda' : usados.has(n) ? `A comanda ${n} já está aberta` : null; } });
   if (!r) return;
-  const c = { id: uid(), numero: Math.round(num(r.n)), nome: (r.nome || '').trim(), itens: [], status: 'aberta', operador_nome: S.op?.nome || '', criado_em: agoraISO() };
+  const c = { id: uid(), numero: Math.round(num(r.n)), nome: (r.nome || '').trim(), itens: [], status: 'aberta', preparo: 'preparando', operador_nome: S.op?.nome || '', criado_em: agoraISO() };
   S.comandas = [...(S.comandas || []), c];
   try { await API.salvar('comandas', c); } catch (e) { toast('Não deu pra abrir a comanda: ' + (e.message || e), 'erro'); return; }
   abrirComanda(c.id);
@@ -3204,14 +3210,27 @@ async function vivoForno() {
 // comanda: cliente pega a comanda no balcão, consome e paga depois
 async function vivoComanda() {
   if (!ehPadaria()) return false;
-  const abertas = cmdAbertas().filter(c => c.demo_vivo), velha = abertas.find(c => Date.now() - new Date(c.criado_em) > 45000);
+  const abertas = cmdAbertas().filter(c => c.demo_vivo), idade = c => Date.now() - new Date(c.criado_em);
+  // o pedido de quem está sentado esperando: preparando → pronto (leva na cadeira) → entregue → paga na saída
+  const prep = abertas.find(c => c.preparo === 'preparando' && idade(c) > 18000);
+  if (prep) { prep.preparo = 'pronto'; await API.salvar('comandas', { id: prep.id, preparo: 'pronto' }); toast(`✅ Pedido pronto: ${esc(prep.nome)} — levar na cadeira`, 'ok', 2800); return true; }
+  const pronto = abertas.find(c => c.preparo === 'pronto' && idade(c) > 30000);
+  if (pronto) { pronto.preparo = 'entregue'; await API.salvar('comandas', { id: pronto.id, preparo: 'entregue' }); return true; }
+  const velha = abertas.find(c => c.preparo === 'entregue' && idade(c) > 70000);
   if (velha?.itens?.length) { await vivoVenda(velha.itens.map(i => ({ ...i, comanda_id: velha.id })), velha.id); toast(`Comanda ${velha.numero} paga no caixa · ${brl(totalCmd(velha))}`, 'ok', 2600); return true; }
-  if (abertas.length >= 3 || Math.random() > .5) return false;
+  if (abertas.length >= 6) return false;
   const usados = new Set(cmdAbertas().map(c => +c.numero)); let num = 1 + Math.floor(Math.random() * 30); while (usados.has(num)) num++;
-  const nomes = ['Seu João', 'Mesa 2', 'Dona Rita', 'Mesa 4', 'Pedro (obra)', 'Mesa 1', 'Carla'];
-  const its = montarCompra().map(({ p, q }) => itemDe(p, q)); if (!its.length) return false;
-  const c = { id: uid(), numero: num, nome: nomes[Math.floor(Math.random() * nomes.length)], itens: its, status: 'aberta', operador_nome: 'Ana Paula', criado_em: agoraISO(), demo_vivo: true };
+  const ocup = new Set(abertas.map(c => c.cadeira)); let cad = 1 + Math.floor(Math.random() * 12); while (ocup.has(cad)) cad = cad % 12 + 1;
+  const nomes = ['Seu João', 'Dona Rita', 'Pedro', 'Carla', 'Seu Zé', 'Mariana', 'Toinho', 'Lúcia', ''];
+  const nm = nomes[Math.floor(Math.random() * nomes.length)];
+  // quem senta pede de comer e beber: café/suco + salgado/bolo
+  const ps = S.produtos.filter(p => p.ativo !== false && +p.preco_venda > 0), acha = re => { const l = ps.filter(p => re.test(semAcento(p.nome).toLowerCase())); return l[Math.floor(Math.random() * l.length)]; };
+  const h = new Date().getHours(), beb = acha(h >= 10 && h < 15 ? /suco|refrigerante|cafe/ : /cafe|suco/), com = acha(Math.random() < .7 ? /coxinha|pastel|esfiha|torta|pao de queijo/ : /bolo|sonho|pao de queijo/);
+  const its = [beb && itemDe(beb, 1), com && itemDe(com, com.unidade === 'kg' ? .15 : Math.random() < .3 ? 2 : 1), Math.random() < .25 && acha(/cafe|suco/) && itemDe(acha(/cafe|suco/), 1)].filter(Boolean);
+  if (!its.length) return false;
+  const c = { id: uid(), numero: num, cadeira: cad, nome: `Cadeira ${cad}${nm ? ' · ' + nm : ''}`, itens: its, status: 'aberta', preparo: 'preparando', operador_nome: 'Ana Paula', criado_em: agoraISO(), demo_vivo: true };
   S.comandas = [...(S.comandas || []), c]; await API.salvar('comandas', c);
+  toast(`📝 Pedido no balcão: ${esc(c.nome)} — ${its.map(i => esc(i.nome)).join(', ')}`, 'ok', 2600);
   return true;
 }
 async function vivoEncomenda() {
@@ -3228,8 +3247,8 @@ async function vivoTique() {
   try {
     const r = Math.random();
     if (await vivoForno()) { }
-    else if (r < .12 && await vivoComanda()) { }
-    else if (r < .15 && await vivoEncomenda()) { }
+    else if (r < .4 && await vivoComanda()) { }
+    else if (r < .43 && await vivoEncomenda()) { }
     else if (S.pagina === 'vender' && vivoQuieto() && !S.carrinho.length) await vivoVendaNaTela();
     else { const its = montarCompra().map(({ p, q }) => itemDe(p, q)); await vivoVenda(its); }
     pintarVivo();
