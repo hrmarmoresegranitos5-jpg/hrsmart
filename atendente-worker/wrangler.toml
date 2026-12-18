@@ -1,0 +1,19 @@
+name = "atendente-lanchonetes"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Banco das conversas e lojas (criar com: wrangler d1 create atendente) — trocar o id abaixo pelo que o comando mostrar
+[[d1_databases]]
+binding = "DB"
+database_name = "atendente"
+database_id = "TROCAR-PELO-ID-DO-D1"
+
+# Vigia: a cada minuto retoma mensagens paradas, avisa o Hangel e limpa dados velhos (LGPD)
+[triggers]
+crons = ["* * * * *"]
+
+[observability]
+enabled = true
+
+# Segredos (wrangler secret put NOME), nunca neste arquivo:
+# APP_SECRET, VERIFY_TOKEN, CHAVE_TOKENS (32 bytes em base64), ADMIN_TOKEN, GEMINI_KEY, GROQ_KEY, ALERTA_URL, ALERTA_TOKEN
