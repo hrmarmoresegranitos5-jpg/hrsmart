@@ -25,6 +25,7 @@ CENAS = [
     dict(id='delivery', falas=['delivery'], clips=[('delivery', 0, 12.8)], ap='cel', n='5', tit='DELIVERY COM PIX'),
     dict(id='entregador', falas=['entregador'], clips=[('entregador', 0, None)], ap='cel', n='6', tit='O ENTREGADOR AVISA', tipo='ent'),
     dict(id='dono', falas=['dono'], clips=[('dono', 0, None)], ap='cel', n='7', tit='O DONO VÊ TUDO'),
+    dict(id='marca', falas=['marca'], tipo='marca', n='8', tit='COM A CARA DA SUA LANCHONETE'),
     dict(id='fim', falas=['fim'], tipo='fim'),
 ]
 t0 = 0.0
@@ -461,11 +462,109 @@ def cena_fim(c):
         p.stdin.write(img.tobytes())
     p.stdin.close(); p.wait(); return p.returncode, tmp
 SELO = None
+
+# ---------- com a cara da lanchonete: genérico → marca, ícone no celular, marca HR Smart discreta
+def tela_img(path):
+    return cv2.resize(cv2.imread(path), (AP['cel']['sw'], AP['cel']['sh']), interpolation=cv2.INTER_AREA)
+def home_tela(pop):
+    sw, sh = AP['cel']['sw'], AP['cel']['sh']
+    yy = np.linspace(0, 1, sh)[:, None]
+    bg = (np.array([60, 30, 40]) * (1 - yy) + np.array([30, 60, 120]) * yy)[:, None, :].repeat(sw, 1).astype(np.uint8)
+    im = Image.fromarray(bg[..., ::-1].copy()); d = ImageDraw.Draw(im)
+    d.text((40, 30), '21:40', font=F(FI + 'Inter-Bold.otf', 30), fill=(255, 255, 255))
+    cores = [(80, 160, 255), (255, 170, 60), (90, 200, 120), (230, 80, 90), (150, 110, 230), (60, 190, 200), (240, 200, 70), (120, 130, 150)]
+    nomes = ['Câmera', 'Fotos', 'Mapas', 'Agenda', 'Música', 'Banco', 'Clima', 'Notas', 'Relógio', 'Contatos', 'Loja', 'Ajustes']
+    fs = F(FI + 'Inter-Medium.otf', 22); s_ = 112; gx = (sw - 4 * s_) / 5
+    pos = []
+    for i in range(16):
+        r, c_ = divmod(i, 4); x = int(gx + c_ * (s_ + gx)); y = 160 + r * 190
+        pos.append((x, y))
+        if i == 9: continue  # lugar do app da lanchonete
+        if i >= 12: break
+        k = i if i < 9 else i - 1
+        d.rounded_rectangle((x, y, x + s_, y + s_), 28, fill=cores[k % 8])
+        g = [lambda: d.ellipse((x + 34, y + 34, x + 78, y + 78), outline=(255, 255, 255), width=8),
+             lambda: d.rectangle((x + 34, y + 34, x + 78, y + 78), outline=(255, 255, 255), width=8),
+             lambda: d.polygon([(x + 56, y + 30), (x + 82, y + 80), (x + 30, y + 80)], outline=(255, 255, 255), width=8)][k % 3]; g()
+        centro(d, nomes[k], fs, y + s_ + 10, (255, 255, 255), x + s_ // 2)
+    x, y = pos[9]
+    return im, (x, y, s_)
+def icone_app(s_):
+    im = Image.new('RGBA', (s_, s_), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, s_ - 1, s_ - 1), int(s_ * 0.25), fill=(22, 16, 14, 255))
+    lg = LOGO_BR.resize((int(s_ * 0.92), int(s_ * 0.92)), Image.LANCZOS); im.paste(lg, (int(s_ * 0.04), int(s_ * 0.04)), lg)
+    return im
+def rodape_tela():
+    base = tela_img(f'{PV}/m-brasa-rodape.jpg')
+    sw, sh = AP['cel']['sw'], AP['cel']['sh']; im = Image.fromarray(base[..., ::-1].copy()); d = ImageDraw.Draw(im)
+    d.rectangle((0, sh - 220, sw, sh), fill=(18, 19, 24))
+    centro(d, 'Privacidade e termos · Meus dados', F(FI + 'Inter-Medium.otf', 22), sh - 170, (150, 150, 160), sw // 2)
+    centro(d, 'Sistema Pedido Certo · HR Smart', F(FI + 'Inter-Medium.otf', 22), sh - 135, (110, 110, 120), sw // 2)
+    return cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR), (sw // 2, sh - 122)
+def chip_rgba(txt):
+    fp = F(FI + 'Inter-ExtraBold.otf', 40)
+    w = int(ImageDraw.Draw(Image.new('RGB', (1, 1))).textlength(txt, font=fp)) + 80; h = 84
+    def des(d, im):
+        d.rounded_rectangle((0, 0, w - 1, h - 1), 42, fill=LARANJA + (255,)); d.text((40, 16), txt, font=fp, fill=(24, 14, 8, 255))
+    return camada(des, h, w)
+def cena_marca(c):
+    tit = titulo_rgba(c['n'], c['tit'])
+    GEN, BRA = tela_img(f'{PV}/m-gen-topo.jpg'), tela_img(f'{PV}/m-brasa-topo.jpg')
+    HOME, (ix, iy, isz) = home_tela(0); ICO_ = icone_app(isz); ROD, (rx, ry) = rodape_tela()
+    t_logo = momento(c, 'logo', 2.5) - 0.3; t_ico = momento(c, 'ícone', 4.8) - 0.4; t_card = momento(c, 'cardápio', 7.0) - 0.3
+    t_hr = momento(c, 'marca', 9.0) - 0.2
+    chips = [(chip_rgba('Sua logo'), t_logo, -1, 520), (chip_rgba('Seu nome'), momento(c, 'nome', 3.4) - 0.2, 1, 700)]
+    p, tmp = enc(c['id']); n = int(round(c['dur'] * FPS))
+    for i in range(n):
+        t = i / FPS; img = fundo(c['ini'] + t); e = ease(t / 0.45)
+        if t < t_ico:  # cortina: genérico vira a marca
+            u = easeio((t - t_logo) / 0.9); cut = int(AP['cel']['sh'] * u)
+            scr = GEN.copy()
+            if cut > 0:
+                scr[:cut] = BRA[:cut]
+                if cut < AP['cel']['sh'] - 6: scr[max(0, cut - 6):cut + 6] = (60, 170, 255)
+        elif t < t_card:  # tela inicial do celular com o ícone da lanchonete
+            h = HOME.copy(); u = (t - t_ico - 0.4) / 0.5
+            if u > 0:
+                es = ease(u) + 0.12 * math.sin(min(1, u) * math.pi); s_ = max(2, int(isz * es))
+                ic = ICO_.resize((s_, s_), Image.LANCZOS); h.paste(ic, (ix + (isz - s_) // 2, iy + (isz - s_) // 2), ic)
+                if u > 0.6: centro(ImageDraw.Draw(h), 'Brasa', F(FI + 'Inter-Bold.otf', 22), iy + isz + 10, (255, 255, 255), ix + isz // 2)
+            scr = cv2.cvtColor(np.asarray(h), cv2.COLOR_RGB2BGR)
+        elif t < t_hr:
+            scr = BRA if t < t_card + 1.2 else ROD
+        else:
+            scr = ROD
+        aparelho(img, scr, 'cel', AP['cel']['cx'], AP['cel']['cy'] + int((1 - e) * 90), alpha=e)
+        for ch, tc, lado, y in chips:  # etiquetas apontando
+            if t_logo - 0.1 < t < t_ico and t > tc:
+                u = ease((t - tc) / 0.35); cola_c(img, ch, W / 2 + lado * (300 + 60 * (1 - u)), y, u * (1 - ease((t - t_ico + 0.3) / 0.3)))
+        if t_card < t < t_hr:
+            u = ease((t - t_card) / 0.35); cola_c(img, chip_rgba('Seu cardápio e fotos') if 'CC' not in globals() else CC, W / 2, 1640, u)
+        if t > t_hr:  # lupa na marca HR Smart, pequenininha no rodapé
+            u = ease((t - t_hr) / 0.5)
+            a = AP['cel']; sx = int(a['cx'] - a['sw'] / 2 + rx); sy = int(a['cy'] - a['sh'] / 2 + ry)
+            src = img[sy - 26:sy + 26, sx - 210:sx + 210].copy()
+            lw, lh = 880, 150; z = cv2.resize(src, (lw - 40, int(52 * (lw - 40) / 420)), interpolation=cv2.INTER_CUBIC)
+            lens = np.zeros((lh, lw, 3), np.uint8); lens[:] = (18, 19, 24)
+            zh = min(lh, z.shape[0]); y0 = (lh - zh) // 2; lens[y0:y0 + zh, 20:lw - 20] = z[(z.shape[0] - zh) // 2:(z.shape[0] - zh) // 2 + zh]
+            m = ret_arred(lw, lh, 40).astype(np.float32) / 255
+            esc = 0.6 + 0.4 * u; lens_s = cv2.resize(lens, (int(lw * esc), int(lh * esc))); m_s = cv2.resize(m, (int(lw * esc), int(lh * esc)))
+            cxl, cyl = W // 2, sy - 330
+            blend(img, lens_s, m_s * u, cxl - lens_s.shape[1] // 2, cyl - lens_s.shape[0] // 2)
+            cv2.rectangle(img, (cxl - lens_s.shape[1] // 2, cyl - lens_s.shape[0] // 2), (cxl + lens_s.shape[1] // 2, cyl + lens_s.shape[0] // 2), (31, 138, 255), 0)
+            if u > 0.3:
+                cv2.line(img, (cxl, cyl + lens_s.shape[0] // 2), (sx, sy - 22), (31, 138, 255), 5, cv2.LINE_AA)
+                cv2.ellipse(img, (sx, sy), (215, 30), 0, 0, 360, (31, 138, 255), 4, cv2.LINE_AA)
+        cola(img, tit, 0, alpha=ease(t / 0.35))
+        legenda(img, c, t)
+        p.stdin.write(img.tobytes())
+    p.stdin.close(); p.wait(); return p.returncode, tmp
+
 def roda(c):
     global SELO
     if SELO is None: SELO = selo_rgba()
     tp = c.get('tipo')
-    return cena_abre(c) if tp == 'abre' else cena_fim(c) if tp == 'fim' else cena_placa(c) if tp == 'placa' else cena_app(c)
+    return cena_abre(c) if tp == 'abre' else cena_fim(c) if tp == 'fim' else cena_placa(c) if tp == 'placa' else cena_marca(c) if tp == 'marca' else cena_app(c)
 if __name__ == '__main__':
     so = sys.argv[1:]
     for c in CENAS:
