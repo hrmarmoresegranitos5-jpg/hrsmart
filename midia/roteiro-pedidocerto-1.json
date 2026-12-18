@@ -1,0 +1,11 @@
+{"voz": "pt-BR-FranciscaNeural", "taxa": "+6%",
+ "falas": [
+  ["capa", "Olha como está ficando o Pedido Certo, o sistema de pedidos para lanchonete que eu estou criando aqui em Pilão Arcado."],
+  ["cardapio", "O cliente abre o cardápio pelo link, vê a foto de cada lanche, monta do jeito dele, com o ponto da carne e os adicionais, e vê o total na hora."],
+  ["pix", "Ele paga no Pix e a confirmação chega sozinha, sem ninguém pedir print de comprovante."],
+  ["cozinha", "No mesmo segundo, o pedido cai na tela da cozinha, separado por setor, com o horário certo para ficar pronto."],
+  ["entrega", "Ficou pronto? O celular do entregador toca. Ele pega a entrega, abre a rota e avisa o cliente pelo WhatsApp com um toque."],
+  ["mesa", "Na mesa, o cliente pede pelo celular, lendo o código da mesa. O garçom acompanha tudo, e a cozinha recebe direto, mesmo se a internet cair."],
+  ["dono", "E o dono vê o faturamento do dia, os mais vendidos e as formas de pagamento, tudo num painel só."],
+  ["fim", "O Pedido Certo ainda está em desenvolvimento e vai ser lançado em janeiro. Você pode ser o primeiro a usar, do seu jeito. Agá Érre Smart: feito aqui, por gente daqui."]
+ ]}
