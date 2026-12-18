@@ -1,24 +1,13 @@
-# chave|busca — Wikimedia Commons, só licenças livres (autor registrado em creditos.txt)
-pao-frances|pão francês
-pao-doce|sweet bun
-pao-de-queijo|pão de queijo
-pao-de-forma|sliced bread loaf
-rosca-de-coco|coconut bread
-sonho|sonho padaria
-bolo-chocolate|chocolate cake slice
-bolo-milho|bolo de milho
-torta-frango|chicken pie
-coxinha|coxinha
-pastel|pastel frito
-esfiha|esfiha
-cafe-expresso|espresso cup
-cafe-com-leite|coffee milk cup
-suco-laranja|orange juice glass
-leite|milk glass bottle
-manteiga|butter
-requeijao|requeijão
-refrigerante|soda can
-mortadela|mortadella
-mussarela|mozzarella slices
-biscoito|cookies
-padaria|bakery display bread
+# chave|busca — Wikimedia Commons, só licenças livres (autor registrado em creditos.txt) — 2ª rodada
+pao-frances|pão de sal
+pao-frances2|bread rolls basket
+bolo-chocolate|chocolate cake
+torta-frango|empadão
+torta-frango2|chicken pot pie
+esfiha|sfiha
+esfiha2|esfirra
+requeijao|requeijão cremoso
+mussarela|mozzarella cheese
+sonho|Berliner doughnut
+sonho2|bola de berlim
+refrigerante|soft drink glass ice
