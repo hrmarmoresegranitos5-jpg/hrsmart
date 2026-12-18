@@ -346,6 +346,17 @@ function avisarOnline(arr) {
   S.vistosOnline = new Set(pend.map(a => a.id));
 }
 
+/* ---------- Funções que ligam e desligam (Padrão HR princípio 50) ----------
+   Básico sempre ligado: balcão, agenda, caixa, clientes, relatórios. O resto o dono liga em Ajustes.
+   Barbearia antiga (sem "modulos" salvo) continua com tudo como estava. Fidelidade e agendamento online usam o liga/desliga que já existia. */
+const MODULOS_B = [
+  { id: 'zap', ic: '💬', nome: 'WhatsApp da barbearia', x: 'Conversas com clientes, respostas e avisos automáticos.' },
+  { id: 'produtos', ic: '🧴', nome: 'Perfumes, bebidas e produtos', x: 'Vender produto no balcão e junto do corte, com estoque.' },
+  { id: 'fidelidade', ic: '💳', nome: 'Cartão fidelidade', x: 'Selo a cada corte e prêmio no fim, no celular do cliente.', campo: 'fidelidade' },
+  { id: 'online', ic: '📅', nome: 'Agendamento online', x: 'O cliente marca horário pelo link, sem precisar ligar.', campo: 'online' },
+];
+const BASICO_B = ['Balcão', 'Agenda', 'Caixa', 'Clientes', 'Relatórios'];
+const modOn = id => { const m = MODULOS_B.find(x => x.id === id); if (m?.campo) return !!S.bar?.[m.campo]?.ativo; const md = S.bar?.modulos; return md ? !!md[id] : true; };
 // O barbeiro só vê o que é dele: o início (cadeira, fila e dinheiro dele), a agenda dele e o Mais
 const VIEWS = () => ehBarbeiro() ? [
   { id: 'meu', nome: 'Início', ico: ICO.scissor },
@@ -357,7 +368,7 @@ const VIEWS = () => ehBarbeiro() ? [
   { id: 'agenda', nome: 'Agenda', ico: ICO.agenda },
   ...(podeCaixa() ? [{ id: 'caixa', nome: 'Caixa', ico: ICO.caixa }] : []),
   { id: 'clientes', nome: 'Clientes', ico: ICO.clientes },
-  { id: 'zap', nome: 'WhatsApp', ico: ICO.wa },
+  ...(modOn('zap') ? [{ id: 'zap', nome: 'WhatsApp', ico: ICO.wa }] : []),
   ...(dono() ? [{ id: 'relatorios', nome: 'Relatórios', ico: ICO.rel, soLado: true }] : []),
   { id: 'mais', nome: dono() ? 'Ajustes' : 'Mais', ico: ICO.mais },
 ];
@@ -401,6 +412,7 @@ setInterval(() => { if (document.visibilityState === 'visible') publicaAgora(); 
 function render() {
   garantirParceiro();
   if (!S.bar) return;
+  ouvirResolvidos();
   publicaAgora();
   if (dono() && !S._envChk && DB.modo === 'firebase') { S._envChk = 1; setTimeout(avisarEnviosApagados, 3000); }
   if (dono() && !S.bar.donoNome && DB.user?.nome && !S._donoNomeOk) { S._donoNomeOk = 1; DB.saveBar({ donoNome: DB.user.nome }).catch(() => {}); }
@@ -1011,7 +1023,7 @@ function abrirComanda(a, novo = null, corr = null) {
       ${a.semNome ? `<label class="fld"><span>Nome do cliente</span><input id="cNome" data-in="cNome" autocomplete="off" placeholder="Nome do cliente"></label><div id="cSug" class="sug"></div>
       <label class="fld"><span>WhatsApp (opcional, pra mandar o recibo)</span><input id="cTel" inputmode="tel" placeholder="(74) 9 9999-9999"></label>` : ''}
       <div class="fld"><span>Serviços realizados</span><div class="chips wrap" id="cServ"></div></div>
-      ${S.produtos.length ? `<div class="fld"><span>Pegou bebida no freezer ou levou algum produto?</span><div id="cProd" class="prods"></div></div>` : ''}
+      ${S.produtos.length && modOn('produtos') ? `<div class="fld"><span>Pegou bebida no freezer ou levou algum produto?</span><div id="cProd" class="prods"></div></div>` : ''}
       ${C.podeFid ? `<label class="fid-box"><input type="checkbox" data-in="cFid"> ${ICO.gift}<span><b>Prêmio liberado: ${esc(premioNome())}</b><small>${esc(c.nome.split(' ')[0])} completou ${meta} ${fidUnid(meta)}. Usar agora?</small></span></label>` : ''}
       <label class="fld"><span>Desconto (R$)</span><input id="cDesc" data-in="cDesc" inputmode="decimal" placeholder="0,00" value="${C.desc && !C.fid ? String(C.desc).replace('.', ',') : ''}"></label>
       <div id="cDescP"></div>
@@ -1251,7 +1263,7 @@ function vCaixa() {
   <div class="formas">${porF.map(([f, v]) => `<div><small>${FORMAS[f]}</small><b>${brl(v)}</b></div>`).join('')}${sai.some(m => m.forma === 'dinheiro') ? `<div class="gav"><small>Na gaveta (dinheiro)</small><b>${brl(gaveta(mv))}</b></div>` : ''}</div>
   ${quadroBarbeiros(d)}
   <div class="row-btns">
-    <button class="btn" data-act="venda">${ICO.box}Vender perfume / bebida / produto</button>
+    ${modOn('produtos') ? `<button class="btn" data-act="venda">${ICO.box}Vender perfume / bebida / produto</button>` : ''}
     ${dono() ? `<button class="btn" data-act="despesa">${ICO.minus}Lançar despesa</button>` : ''}
     ${podeCaixa() ? `<button class="btn" data-act="retirada">${ICO.out}Retirada / vale</button>` : ''}
     ${dono() ? '' : '<!--'}<button class="btn ghost" data-act="enviarFech">${ICO.wa}Fechamento</button>${dono() ? '' : '-->'}
@@ -2040,23 +2052,28 @@ function vMais() {
   return `${topo('Ajustes')}
   ${bannerLic()}${cardFalta()}${cardPassos()}
   ${blocoLink()}
+  <section class="fn-card"><h3>Funções do sistema</h3><p class="muted">Ligue só o que a barbearia usa. Desligar só esconde, nada é apagado.</p>
+    <div class="fn-bas"><span>Sempre ligado</span>${BASICO_B.map(b => `<i>${b}</i>`).join('')}</div>
+    ${MODULOS_B.map(m => `<label class="fn ${modOn(m.id) ? 'on' : ''}"><span class="fn-ic">${m.ic}</span><span class="fn-t"><b>${m.nome}</b><small>${m.x}</small></span>
+      <input type="checkbox" class="fn-in" data-in="fnMod" data-m="${m.id}" ${modOn(m.id) ? 'checked' : ''} aria-label="${esc(m.nome)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>`).join('')}
+    <button class="fn-pedir" data-act="pedirHR"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande pra HR Smart: a gente cria o botão pra você.</small></span>${ICO.r}</button></section>
   <div class="set">
     <button class="set-i so-mob" data-act="ir" data-v="relatorios">${ICO.rel}<span><b>Relatórios</b><small>Faturamento, lucro, equipe a pagar, perfumes vendidos</small></span>${ICO.r}</button>
-    <button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Conversas com clientes, respostas e avisos automáticos</small></span>${ICO.r}</button>
+    ${modOn('zap') ? `<button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Conversas com clientes, respostas e avisos automáticos</small></span>${ICO.r}</button>` : ''}
     ${it('cfgBar', ICO.store, 'Barbearia e horários', `${esc(S.bar.nome)} · intervalo de ${intervalo(S.bar)} min`)}
     ${it('cfgFundo', ICO.store, 'Aparência: cor e fundo', `${(CORES_MARCA.find(c => c[1] === (S.bar.cor || COR_PADRAO)) || ['Cor própria'])[0]} · ${FUNDOS[S.bar.fundo] || FUNDOS.logo}`)}
     ${it('cfgServ', ICO.scissor, 'Cortes e preços', `${ativosS().length} serviços`)}
     ${it('cfgPlano', ICO.cash, 'Pró-labore e custos fixos', `${(plano().modo || 'pct') === 'fixo' ? `Pró-labore fixo ${brl(plano().prolabore)}` : `Pró-labore ${plano().pct || PRO_PCT}% do lucro`} · ${(plano().fixos || []).length} contas fixas`)}
     ${it('cfgPag', ICO.cash, 'Equipe e pagamentos', resumoEquipe())}
     ${it('cfgBarb', ICO.users, 'Barbeiros e acessos', `${ativosB().length} barbeiros · login pelo Gmail`)}
-    ${it('cfgProd', ICO.box, 'Perfumes, bebidas e produtos', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`)}
+    ${modOn('produtos') ? it('cfgProd', ICO.box, 'Perfumes, bebidas e produtos', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`) : ''}
     ${it('enviarHR', ICO.up || ICO.down, 'Enviar arquivos pra HR Smart', 'Planilhas, fotos e documentos que a HR Smart precisa pra configurar o sistema')}
     ${it('importar', ICO.down, 'Importar planilhas', 'Clientes, produtos, serviços e o histórico do caixa')}
     ${it('tirarPlanilhas', ICO.trash, 'Tirar o histórico das planilhas', 'Apaga só o que veio das planilhas do caixa. O que foi lançado no sistema fica')}
-    ${it('cfgFid', ICO.gift, 'Cartão fidelidade', S.bar.fidelidade?.ativo ? `${S.bar.fidelidade.meta} ${fidUnid(S.bar.fidelidade.meta)} = ${premioNome()}` : 'Desligado')}
+    ${!modOn('fidelidade') ? '' : it('cfgFid', ICO.gift, 'Cartão fidelidade', S.bar.fidelidade?.ativo ? `${S.bar.fidelidade.meta} ${fidUnid(S.bar.fidelidade.meta)} = ${premioNome()}` : 'Desligado')}
     ${it('cfgAvisos', ICO.bell, 'Avisos no celular', 'Cliente novo pra você apita no celular, mesmo com o app fechado')}
     ${ehCelular() ? '' : it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
-    ${it('cfgOnline', ICO.link, 'Agendamento online', S.bar.online?.ativo ? (S.bar.online.autoConfirmar ? 'Ligado · confirma sozinho' : 'Ligado · você confirma') : 'Desligado')}
+    ${!modOn('online') ? '' : it('cfgOnline', ICO.link, 'Agendamento online', S.bar.online?.ativo ? (S.bar.online.autoConfirmar ? 'Ligado · confirma sozinho' : 'Ligado · você confirma') : 'Desligado')}
   </div>
   ${blocoConta()}`;
 }
@@ -3165,7 +3182,7 @@ function vBalcao() {
   const cortaram = S.ags.filter(a => a.data === H && a.status === 'concluido').map(a => ({ hora: a.pagamento?.em ? toHM(minDeISO(a.pagamento.em)) : a.hora, a })).sort((x, y) => y.hora.localeCompare(x.hora));
   const proxAg = P.ags.filter(x => !x.a.chegouEm).sort((x, y) => x.a.hora.localeCompare(y.a.hora))[0];
 
-  return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `${S.produtos.some(p => catDe(p) === 'Bebidas') ? `<button class="btn" data-act="vendaBalcao" data-c="Bebidas">${ICO.cold}Freezer</button>` : ''}${S.produtos.some(p => catDe(p) === 'Perfumes') ? `<button class="btn" data-act="vendaBalcao">${ICO.box}<span class="hide-m">Vender perfume</span><span class="so-m">Perfumes</span></button>` : `<button class="btn" data-act="vendaBalcao">${ICO.box}<span class="hide-m">Vender produto</span><span class="so-m">Vender</span></button>`}<button class="btn" data-act="jaCortou">${ICO.scissor}Já cortou</button><button class="btn primary hide-m" data-act="chegou">${ICO.plus}Chegou cliente sem marcar</button>`)}
+  return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `${modOn('produtos') && S.produtos.some(p => catDe(p) === 'Bebidas') ? `<button class="btn" data-act="vendaBalcao" data-c="Bebidas">${ICO.cold}Freezer</button>` : ''}${modOn('produtos') && S.produtos.some(p => catDe(p) === 'Perfumes') ? `<button class="btn" data-act="vendaBalcao">${ICO.box}<span class="hide-m">Vender perfume</span><span class="so-m">Perfumes</span></button>` : `<button class="btn" data-act="vendaBalcao">${ICO.box}<span class="hide-m">Vender produto</span><span class="so-m">Vender</span></button>`}<button class="btn" data-act="jaCortou">${ICO.scissor}Já cortou</button><button class="btn primary hide-m" data-act="chegou">${ICO.plus}Chegou cliente sem marcar</button>`)}
   ${bannerLic()}${cardFalta()}${cardPassos()}
   ${convPendentes().map(c => `<button class="zap-aviso" data-act="irConv" data-id="${c.id}">${ICO.wa}<span><b>${esc(c.nome || 'Cliente')} mandou mensagem no WhatsApp</b><small>${esc((c.msgs || []).filter(m => m.de === 'cli').at(-1)?.t || '')}</small></span><i class="btn sm">Responder</i></button>`).join('')}
   <div class="bresumo">
@@ -5757,3 +5774,65 @@ boot();
 
 // confere de vez em quando se o endereço profissional já está no ar (o link de agendamento passa a usar ele sozinho)
 setTimeout(() => linkAgendaZap().catch(() => {}), 6000); setInterval(() => linkAgendaZap().catch(() => {}), 31 * 60e3);
+
+// ======================================================= FUNÇÕES, PEDIDO À HR SMART E "TÁ RESOLVIDO" (Padrão HR 50 e 51)
+IN.fnMod = async el => {
+  const id = el.dataset.m, liga = el.checked, m = MODULOS_B.find(x => x.id === id), lab = el.closest('.fn');
+  lab.classList.toggle('on', liga); lab.classList.remove('liga'); void lab.offsetWidth; if (liga) lab.classList.add('liga');
+  try {
+    if (m.campo === 'fidelidade') { await DB.saveBar({ fidelidade: { ...(S.bar.fidelidade || {}), ...cfgFid(), ativo: liga } }); republicaCartoes().catch(() => { }); }
+    else if (m.campo === 'online') await DB.saveBar({ online: { ...(S.bar.online || {}), ativo: liga } });
+    else { const atual = Object.fromEntries(MODULOS_B.filter(x => !x.campo).map(x => [x.id, modOn(x.id)])); atual[id] = liga; await DB.saveBar({ modulos: atual }); }
+  } catch (e) { el.checked = !liga; lab.classList.toggle('on', !liga); return toast('Não salvou: ' + (e.message || e), 'erro'); }
+  toast(liga ? `${m.ic} ${m.nome}: ligado` : `${m.nome}: desligado`, 'ok');
+  if (liga && m.campo === 'fidelidade' && !S.bar.fidelidade?.premio) setTimeout(() => ACT.cfgFid(), 700);   // primeira vez: escolhe o prêmio
+  clearTimeout(S._fnT); S._fnT = setTimeout(() => { const y = $('#view')?.scrollTop || 0; render(); requestAnimationFrame(() => { const v = $('#view'); if (v) v.scrollTop = y; }); }, 900);
+};
+const TIPOS_PED = [['desligar', 'Poder desligar algo que não uso'], ['funcao', 'Uma função nova'], ['naoGostou', 'Não gostei de algo'], ['outro', 'Outra coisa']];
+ACT.pedirHR = () => {
+  sheet(`${sh('Pedir à HR Smart', 'Conte o que quer mudar. Chega na hora pra HR Smart.')}<div class="frm">
+    <label class="fld"><span>O que você quer?</span><select id="phTipo">${TIPOS_PED.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
+    <label class="fld"><span>Conte rapidinho</span><textarea id="phTxt" rows="4" maxlength="600" placeholder="Ex.: quero esconder o WhatsApp, a gente não usa."></textarea></label></div>
+    <div class="sheet-foot"><span></span><button class="btn primary" data-act="pedirHREnviar">${ICO.check}Enviar</button></div>`);
+};
+ACT.pedirHREnviar = async () => {
+  const tipo = $('#phTipo').value, texto = $('#phTxt').value.trim().slice(0, 600);
+  if (texto.length < 3) return toast('Escreva o que você quer', 'erro');
+  const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const ped = { bid: DB.bid, loja: S.bar.nome || '', sistema: 'barbearia', tipo, texto, nome: DB.user?.nome || '', email: (DB.user?.email || '').toLowerCase(), whatsapp: S.bar.whatsapp || '', status: 'novo', em: agoraISO() };
+  try { await DB.set('/hrsm_pedidos', id, ped, false); } catch (e) { console.warn(e); return toast('Não foi possível enviar agora. Tente de novo em instantes.', 'erro'); }
+  fecharSheet();
+  const demo = DB.modo !== 'firebase';
+  toast(demo ? 'Na demonstração a HR Smart "responde" em alguns segundos, pra você ver como fica.' : 'Pedido enviado pra HR Smart ✅', 'ok');
+  if (demo) setTimeout(() => { FILA_RES.push({ ...ped, id, status: 'resolvido', respostaTitulo: 'Tá resolvido ✅', resposta: tipo === 'desligar' ? 'Pronto! Agora você liga e desliga isso em Ajustes › Funções do sistema.' : 'Pronto! Ajustamos do jeito que você pediu.', ir: tipo === 'desligar' ? 'mais' : '' }); proxRes(); }, 9000);
+};
+function cardNovidade({ titulo, sub, pedido, texto, itens, ir, aoFechar }) {
+  document.querySelector('.nov-fundo')?.remove();
+  const el = document.createElement('div'); el.className = 'nov-fundo';
+  el.innerHTML = `<div class="nov" role="dialog" aria-modal="true" aria-labelledby="novT">
+    <div class="nov-selo"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>${'<i></i>'.repeat(10)}</div>
+    <small class="nov-marca">HR Smart · suporte</small><h2 id="novT">${titulo}</h2><p class="nov-sub">${sub}</p>
+    ${pedido ? `<blockquote>Você pediu: “${esc(pedido)}”</blockquote>` : ''}${texto ? `<p class="nov-x">${esc(texto)}</p>` : ''}
+    ${itens ? `<ul class="nov-l">${itens.map(([e, t, x], i) => `<li style="--i:${i}"><span>${e}</span><div><b>${t}</b><small>${x}</small></div></li>`).join('')}</ul>` : ''}
+    <div class="nov-bts">${ir ? '<button class="btn" data-nv="ir">Ver agora</button>' : ''}<button class="btn primary" data-nv="ok">Entendi</button></div></div>`;
+  document.body.append(el); requestAnimationFrame(() => el.classList.add('on'));
+  const fecha = destino => { el.classList.remove('on'); setTimeout(() => el.remove(), 260); aoFechar?.(); if (destino && VIEWS().some(v => v.id === destino)) { S.view = destino; render(); } };
+  el.querySelector('[data-nv=ok]').onclick = () => fecha(); el.querySelector('[data-nv=ir]')?.addEventListener('click', () => fecha(ir));
+}
+let FILA_RES = [], MOSTRA_RES = false;
+function proxRes() {
+  if (MOSTRA_RES || !FILA_RES.length || sheetAberto()) return;
+  const x = FILA_RES.shift(); MOSTRA_RES = true;
+  cardNovidade({ titulo: esc(x.respostaTitulo || 'Tá resolvido ✅'), sub: 'A HR Smart nunca te deixa na mão.', pedido: x.texto, texto: x.resposta, ir: x.ir === 'ajustes' ? 'mais' : (x.ir || ''),
+    aoFechar: () => { MOSTRA_RES = false; const v = new Set(JSON.parse(localStorage.getItem('bb_res_vistos') || '[]')); v.add(x.id); localStorage.setItem('bb_res_vistos', JSON.stringify([...v].slice(-50)));
+      if (DB.modo === 'firebase') DB.set('/hrsm_pedidos', x.id, { visto: true, vistoEm: agoraISO() }, true).catch(() => { }); setTimeout(proxRes, 600); } });
+}
+const NOVIDADES_B = [{ id: 'b-fn1', t: 'Novidades no seu sistema', itens: [['🎛️', 'Funções do sistema', 'Em Ajustes você liga só o que usa: WhatsApp, produtos, fidelidade, agendamento online.'], ['💬', 'Pedir à HR Smart', 'Não gostou de algo? Mande pelo sistema que a gente resolve.']], ir: 'mais' }];
+function ouvirResolvidos() {
+  if (S._ouvRes || !dono() || !DB.bid) return; S._ouvRes = true;
+  if (DB.modo === 'firebase') try { DB.listen('/hrsm_pedidos', arr => { const vistos = new Set(JSON.parse(localStorage.getItem('bb_res_vistos') || '[]')); FILA_RES = arr.filter(x => x.status === 'resolvido' && !x.visto && !vistos.has(x.id)); proxRes(); }, { campo: 'bid', eq: DB.bid }); } catch (e) { console.warn(e); }
+  const n = NOVIDADES_B[0], k = 'bb_novidade_' + DB.bid, visto = localStorage.getItem(k);
+  if (DB.modo !== 'firebase' || visto === n.id) return;
+  if (!visto) return localStorage.setItem(k, n.id);
+  setTimeout(() => { if (sheetAberto()) return; cardNovidade({ titulo: n.t, sub: 'O sistema atualizou sozinho. Veja o que tem de novo:', itens: n.itens, ir: n.ir, aoFechar: () => localStorage.setItem(k, n.id) }); }, 2500);
+}
