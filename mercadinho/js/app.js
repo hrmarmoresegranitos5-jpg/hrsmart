@@ -283,7 +283,7 @@ function ouvirDados() {
   });
   unsubs.clientes = DB.listen('clientes', arr => { S.clientes = ativos(arr); pronto('clientes'); repinta('fiado'); });
   unsubs.encomendas = DB.listen('encomendas', arr => { S.encomendas = arr.filter(x => x.ativo !== false); repinta('encomendas'); });
-  unsubs.comandas = DB.listen('comandas', arr => { S.comandas = arr; repinta('comandas'); pintarComandaAberta(); }, { campo: 'status', eq: 'aberta' });
+  unsubs.comandas = DB.listen('comandas', arr => { S.comandas = arr; repinta('comandas'); pintarComandaAberta(); avisarTv(); }, { campo: 'status', eq: 'aberta' });
   unsubs.caixas = DB.listen('caixas', arr => {
     const antes = S.caixa; S.caixasAbertos = arr;
     S.caixa = arr.find(c => c.id === LS.getItem(chave('caixa'))) || null;
@@ -424,7 +424,7 @@ let estCli = {};
 // Vitrine da tela do cliente: produtos com foto (ou o desenho), promoção de hoje e o que acabou de sair do forno
 const emojiDe = nome => ([...EMOJI_PRIMEIRO, ...EMOJI_DEMO].find(([re]) => re.test(nome)) || [, ''])[1];
 const quentes = () => { try { const q = JSON.parse(LS.getItem(chave('quentes')) || '{}'); const ag = Date.now(); for (const k in q) if (ag - q[k] > 45 * 60000) delete q[k]; return q; } catch { return {}; } };
-function marcarQuente(pid) { const q = quentes(); q[pid] = Date.now(); try { LS.setItem(chave('quentes'), JSON.stringify(q)); } catch { } avisarCliente(); }
+function marcarQuente(pid) { const q = quentes(); q[pid] = Date.now(); try { LS.setItem(chave('quentes'), JSON.stringify(q)); } catch { } avisarCliente(); const p = S.produtos.find(x => x.id === pid); if (p) avisarTv({ forno: { nome: p.nome, foto: p.foto || '', em: Date.now() } }); }
 function vitrineCli() {
   const q = quentes(), ct = contRapidos();
   const ps = S.produtos.filter(p => p.ativo !== false && +p.preco_venda > 0 && (p.foto || emojiDe(p.nome)) && (!ehPadaria() || !p.codigo || p.foto))
@@ -439,6 +439,24 @@ function avisarCliente(extra = {}) {
   try { canalCli.postMessage(estCli); } catch { }
 }
 if (canalCli) canalCli.onmessage = e => { if (e.data === 'oi') { try { canalCli.postMessage(estCli); } catch { } } };
+// ---------- TV do salão (padaria): pedidos das cadeiras, fornada saindo e vitrine com foto ----------
+// Mesmo jeito da tela do cliente: tv.html escuta o canal "mc_tv" no mesmo navegador (TV no HDMI do caixa ou TV box com o sistema aberto).
+let canalTv = null, estTv = null; try { canalTv = new BroadcastChannel('mc_tv'); } catch { }
+function avisarTv(extra = {}) {
+  if (!canalTv || !S.loja) return;
+  const pnome = n => String(n || '').replace(/^(Cadeira \d+)\s*·\s*((?:Dona|Seu|Sr\.?|Sra\.?|Dr\.?|Dra\.?)\s+\S+|\S+).*$/i, '$1 · $2');   // só a cadeira e o primeiro nome (LGPD)
+  const peds = cmdAbertas().filter(c => c.preparo && c.preparo !== 'entregue').sort((a, b) => a.criado_em.localeCompare(b.criado_em)).slice(0, 12)
+    .map(c => ({ id: c.id, nome: pnome(c.nome) || 'Comanda ' + c.numero, cad: c.cadeira || null, st: c.preparo, itens: (c.itens || []).slice(0, 3).map(i => i.nome) }));
+  estTv = { loja: S.loja.nome || '', logo: S.loja.logo || '', cor: cfg().cor || '', peds, vitrine: vitrineCli(), ...(estTv?.forno && Date.now() - estTv.forno.em < 15 * 60000 ? { forno: estTv.forno } : {}), ...extra };
+  try { canalTv.postMessage(estTv); } catch { }
+}
+if (canalTv) canalTv.onmessage = e => { if (e.data === 'oi') avisarTv(); };
+function abrirTv() {
+  const w = window.open('tv.html', 'mc_tv', 'popup,width=1280,height=720');
+  if (!w) return toast('O navegador bloqueou a janela. Permita pop-ups pra este site.', 'aviso', 5000);
+  toast('Arraste pra TV e aperte F11 (tela cheia). Na TV box, deixe o sistema aberto em outra aba.', 'ok', 6000); setTimeout(() => avisarTv(), 900);
+}
+setInterval(() => avisarTv(), 20000);
 function abrirTelaCliente() {
   const w = window.open('cliente.html', 'mc_tela_cliente', 'popup,width=1024,height=700');
   if (!w) return toast('O navegador bloqueou a janela. Permita pop-ups pra este site.', 'aviso', 5000);
@@ -2195,7 +2213,7 @@ PG.comandas = () => {
       <div class="kpi"><small>Comandas abertas</small><b>${ls.length}</b><span>esperando o caixa</span></div>
       <div class="kpi"><small>Em aberto</small><b class="num">${brl(tot)}</b><span>a receber no caixa</span></div></div>
     <div class="barra-ferr"><span class="suave">A atendente anota; no caixa é só digitar o número.</span><span style="flex:1"></span>
-      <button class="bt pri" id="cmdNova">${ic('mais')} Nova comanda</button></div>
+      <button class="bt" id="cmdTv" title="Abrir a TV do salão">📺 TV do salão</button><button class="bt pri" id="cmdNova">${ic('mais')} Nova comanda</button></div>
     ${(() => { const fila = ls.filter(c => c.preparo && c.preparo !== 'entregue').sort((a, b) => a.criado_em.localeCompare(b.criado_em)); return fila.length ? `<div class="card fila-ped"><h3>Pedidos esperando na cadeira</h3>${fila.map(c => `<div class="fp-l ${c.preparo}">
         <span class="fp-n">${esc(c.nome || 'Comanda ' + c.numero)}</span><span class="fp-i">${c.itens.slice(0, 3).map(i => `${i.unidade === 'kg' ? '' : i.qtd + ' '}${esc(i.nome)}`).join(', ')}${c.itens.length > 3 ? '…' : ''}</span>
         <span class="fp-s">${c.preparo === 'pronto' ? '✅ Pronto' : '🔥 Preparando'} · ${minDesde(c.criado_em)} min</span>
@@ -2204,10 +2222,10 @@ PG.comandas = () => {
         <span class="cmd-t"><b>${esc(c.nome || 'Comanda ' + c.numero)}</b><small>${qtdItens(c)} ${qtdItens(c) === 1 ? 'item' : 'itens'} · há ${minDesde(c.criado_em)} min${c.preparo === 'pronto' ? ' · ✅ pronto' : c.preparo === 'preparando' ? ' · 🔥 preparando' : ''}</small></span>
         <b class="num cmd-v">${brl(totalCmd(c))}</b></button>`).join('')}</div>`
       : `<div class="card vazio"><b>Nenhuma comanda aberta</b><span class="suave">Cliente vai tomar café ou pegar várias coisas? Toque em <b>Nova comanda</b>.</span></div>`}`;
-  $('#cmdNova').onclick = novaComanda;
+  $('#cmdNova').onclick = novaComanda; $('#cmdTv').onclick = abrirTv;
   $$('[data-cmd]').forEach(b => b.onclick = () => abrirComanda(b.dataset.cmd));
   $$('[data-prep]').forEach(b => b.onclick = async () => { const c = (S.comandas || []).find(x => x.id === b.dataset.prep); if (!c) return;
-    c.preparo = c.preparo === 'pronto' ? 'entregue' : 'pronto'; PG.comandas(); await API.salvar('comandas', { id: c.id, preparo: c.preparo }).catch(() => { }); });
+    c.preparo = c.preparo === 'pronto' ? 'entregue' : 'pronto'; PG.comandas(); avisarTv(); await API.salvar('comandas', { id: c.id, preparo: c.preparo }).catch(() => { }); });
 };
 async function novaComanda() {
   const usados = new Set(cmdAbertas().map(c => +c.numero)); let livre = 1; while (usados.has(livre)) livre++;
@@ -3209,7 +3227,7 @@ async function vivoForno() {
   if (f[2] >= 0) { feitas.push(FORNADAS.indexOf(f)); LS.setItem('mc_vivo_fornos_' + hoje, JSON.stringify(feitas)); }
   VIVO.ultForno = Date.now();
   await comFila('movProducao', { id: uid(), loja_id: S.loja.id, produto_id: p.id, nome: p.nome, qtd: f[1], tipo: 'producao', operador_nome: 'Seu Zé (forneiro)', criado_em: agoraISO() });
-  toast(`🔥 Saiu fornada: ${p.unidade === 'kg' ? fmtEst(f[1], 'kg') : f[1]} ${esc(p.nome)}`, 'ok', 3200);
+  marcarQuente(p.id); toast(`🔥 Saiu fornada: ${p.unidade === 'kg' ? fmtEst(f[1], 'kg') : f[1]} ${esc(p.nome)}`, 'ok', 3200);
   return true;
 }
 // comanda: cliente pega a comanda no balcão, consome e paga depois
@@ -3218,9 +3236,9 @@ async function vivoComanda() {
   const abertas = cmdAbertas().filter(c => c.demo_vivo), idade = c => Date.now() - new Date(c.criado_em);
   // o pedido de quem está sentado esperando: preparando → pronto (leva na cadeira) → entregue → paga na saída
   const prep = abertas.find(c => c.preparo === 'preparando' && idade(c) > 18000);
-  if (prep) { prep.preparo = 'pronto'; await API.salvar('comandas', { id: prep.id, preparo: 'pronto' }); toast(`✅ Pedido pronto: ${esc(prep.nome)} — levar na cadeira`, 'ok', 2800); return true; }
+  if (prep) { prep.preparo = 'pronto'; await API.salvar('comandas', { id: prep.id, preparo: 'pronto' }); avisarTv(); toast(`✅ Pedido pronto: ${esc(prep.nome)} — levar na cadeira`, 'ok', 2800); return true; }
   const pronto = abertas.find(c => c.preparo === 'pronto' && idade(c) > 30000);
-  if (pronto) { pronto.preparo = 'entregue'; await API.salvar('comandas', { id: pronto.id, preparo: 'entregue' }); return true; }
+  if (pronto) { pronto.preparo = 'entregue'; await API.salvar('comandas', { id: pronto.id, preparo: 'entregue' }); avisarTv(); return true; }
   const velha = abertas.find(c => c.preparo === 'entregue' && idade(c) > 70000);
   if (velha?.itens?.length) { await vivoVenda(velha.itens.map(i => ({ ...i, comanda_id: velha.id })), velha.id); toast(`Comanda ${velha.numero} paga no caixa · ${brl(totalCmd(velha))}`, 'ok', 2600); return true; }
   if (abertas.length >= 6) return false;
@@ -3234,7 +3252,7 @@ async function vivoComanda() {
   const its = [beb && itemDe(beb, 1), com && itemDe(com, com.unidade === 'kg' ? .15 : Math.random() < .3 ? 2 : 1), Math.random() < .25 && acha(/cafe|suco/) && itemDe(acha(/cafe|suco/), 1)].filter(Boolean);
   if (!its.length) return false;
   const c = { id: uid(), numero: num, cadeira: cad, nome: `Cadeira ${cad}${nm ? ' · ' + nm : ''}`, itens: its, status: 'aberta', preparo: 'preparando', operador_nome: 'Ana Paula', criado_em: agoraISO(), demo_vivo: true };
-  S.comandas = [...(S.comandas || []), c]; await API.salvar('comandas', c);
+  S.comandas = [...(S.comandas || []), c]; await API.salvar('comandas', c); avisarTv();
   toast(`📝 Pedido no balcão: ${esc(c.nome)} — ${its.map(i => esc(i.nome)).join(', ')}`, 'ok', 2600);
   return true;
 }
@@ -3320,6 +3338,7 @@ const PASSOS_PADARIA = () => [
   { pg: 'vender', alvo: '#btFin', t: 'Pix com QR na hora', x: '<kbd>F2</kbd> fecha a venda: dinheiro (calcula o troco), cartão, Pix com QR do valor ou fiado.' },
   { pg: 'vender', alvo: '#btCli', t: 'Tela do cliente', x: 'Numa TV ou monitor virado pro balcão: cada produto com foto, o total e o QR do Pix.', fazTxt: 'Abrir', faz: async () => abrirTelaCliente() },
   { pg: 'comandas', alvo: '.fila-ped, #cmdNova', t: 'Pediu no balcão, espera sentado', x: 'Cada pedido fica com a cadeira. <b>Ficou pronto</b> → leva na cadeira → paga no caixa na saída.' },
+  { pg: 'comandas', alvo: '#cmdTv', t: 'TV do salão', x: 'Na TV, quem está sentado vê o pedido ficar <b>pronto</b> (com som), o pão saindo do forno e a vitrine com fotos e preços.', fazTxt: 'Abrir a TV', faz: async () => abrirTv() },
   { pg: 'encomendas', alvo: '#encNova', t: 'Encomendas e bolos', x: 'Bolo de aniversário, cento de salgado: dia, hora e sinal pago. No dia aparece em <b>Hoje</b>.' },
   { pg: 'producao', alvo: '#prFornada', t: 'Fornada e sobras', x: '<b>Saiu fornada</b> soma no estoque. No fim do dia lança a sobra e o sistema diz quanto fazer amanhã.' },
   { pg: 'producao', alvo: '#frPor', t: 'Timer do forno', x: '<b>Pôr no forno</b>: o sistema apita na hora de tirar. Nada de pão queimado.' },

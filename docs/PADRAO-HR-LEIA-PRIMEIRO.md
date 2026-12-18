@@ -8,6 +8,7 @@ Os outros repositórios (Hr, Cear-, Novo-app, lider…) e os chats seguem ESTES 
 | `PADRAO-HR-SMART.md` | segurança e LGPD (obrigatório) |
 | `PADRAO-VISUAL-HR.md` | aparência, tema claro/escuro, movimento, princípios 1–49 (obrigatório) |
 | `BIBLIOTECA-PADROES.md` | as referências que o Hangel monta a partir de vídeos (obrigatório) |
+| `AUDITORIA-ATENDIMENTO.md` | modelo da auditoria de atendimento que a HR Smart faz em cada cliente (roteiro, checklist, equipamentos com preço) |
 
 Endereços pra ler de fora do repositório (chat, outro projeto):
 - https://raw.githubusercontent.com/hrmarmoresegranitos5-jpg/hrsmart/main/docs/PADRAO-HR-SMART.md
