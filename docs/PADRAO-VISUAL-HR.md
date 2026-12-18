@@ -106,6 +106,14 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
 46. **Um toque = uma operação**: botão que espera o servidor trava o 2º toque, mostra que está trabalhando se passar de ~300 ms, confirma no fim (verde) e sacode no erro, sem sair do lugar (ref. 01 e 13).
 47. **Dizer o que está fazendo**: espera com mais de 1 s mostra o texto da ação ("Salvando…", "Enviando…"), não só um giro (complementa o 28).
 48. **Entrada por NFC/QR vai direto ao destino** (Biblioteca 107–109, decisão do Hangel 17/12/2026): placa com uma finalidade abre a tela final (cardápio, agenda, cartão) sem página intermediária, "Continuar" ou novo "Abrir"; placa com vários serviços abre a página da loja com botões de largura total (1º visível sem rolar em 360×640); abrir o link nunca grava nada (ponto, carimbo, estoque, Pix); etiqueta sem dado pessoal e só com rotas da própria empresa; QR impresso leva ao mesmo lugar.
+49. **Cards inteligentes de ajuda e apresentação** (decisão do Hangel 18/12/2026, feito na padaria v65 — `mercadinho/js/app.js` `boxAjuda`/`tour`/`posTour`, `css/app.css` `.aj-smart`/`#tour`): ensinar sem cobrir a tela.
+   · **Ajuda de cada tela = 1 linha**: "💡 título · como funciona"; toca e abre a explicação (lista curta, 1 frase por item); "Entendi, não mostrar mais" some de vez e o **?** traz de volta. No computador a ajuda curta pode ficar numa faixa de 1 linha com atalhos.
+   · **Apresentação (tour)**: textos de 1–2 linhas (≈ 140 caracteres), título curto; no celular o card ocupa **no máximo 42% da altura** e tem fonte 13–15,5 px; barra de progresso "Apresentação · 3/15".
+   · **Não cobre o que explica**: o alvo ganha contorno na cor da marca e rola pra vista; se o alvo está na metade de baixo, o card sobe pro topo (abaixo da barra).
+   · **Minimiza**: botão ▾ vira uma pílula pequena (passo + Próximo); toca e abre de novo. Fechar (×) sempre visível; seta ← → no teclado.
+   · **Cada passo abre a tela certa sozinho** e o tour é escrito pro ramo do cliente (ex.: padaria tem passos próprios: cadeira, fornada, timer do forno, promoção do fim do dia); botão "▶ fazer" opcional pra mostrar a ação acontecendo.
+   · Com tour aberto, a ajuda da tela some (não empilhar card sobre card); respeitar movimento reduzido; contraste 4,5:1 nos dois temas.
+   · Testar: 390×844 e 1366×768, todos os passos sem o card tapar o botão destacado.
 
 ## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.

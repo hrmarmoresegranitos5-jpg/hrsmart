@@ -123,5 +123,5 @@ Formato: **o que é** · **na HR Smart** · **como testar** · *onde já está*.
 | Sistema | Referências aplicadas | Falta |
 |---|---|---|
 | Barbearia (v156) | 01, 02, 03, 13, 15, 18, 21, cantos e texto (princípios 43–47) | 05, 19 (arrastar a fila), tema claro (Padrão visual item 0) |
-| Padaria/mercadinho | 01, 13, 21 (`caprichado.css`) | princípios 43–47 |
+| Padaria/mercadinho | 01, 13, 21 (`caprichado.css`), princípio 49 (cards inteligentes, v65) | princípios 43–47 |
 | Pedido Certo | 07, 08, 10, 16 | princípios 43–48, 107 (conferir placa da mesa e QR), 108 |
