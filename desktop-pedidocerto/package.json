@@ -1,7 +1,7 @@
 {
   "name": "hrsmart-pedidocerto",
   "productName": "Pedido Certo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Pedido Certo da HR Smart para Windows: o notebook é o servidor da loja e funciona sem internet",
   "main": "main.js",
   "author": "HR Smart",

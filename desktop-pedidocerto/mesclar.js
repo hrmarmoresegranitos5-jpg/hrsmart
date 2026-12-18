@@ -65,6 +65,7 @@ function filtrar(S) {
   const r = copia(S);
   r.clientes = {}; r.registro = [];
   delete r.donoH; delete r.donoPin; delete r.rascunhos;
+  if (r.loja) { r.loja = { ...r.loja }; delete r.loja.hrChave; delete r.loja.hrPedidos; }   // código HR Smart não vai pro celular do cliente
   r.garcons = (r.garcons || []).map(g => ({ nome: g.nome }));
   r.pedidos = (r.pedidos || []).map(p => p.cliente ? { ...p, cliente: { nome: String(p.cliente.nome || '').split(' ')[0] } } : p);
   return r;

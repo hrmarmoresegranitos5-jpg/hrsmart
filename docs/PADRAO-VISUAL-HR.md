@@ -125,6 +125,8 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
    · Card de novidade: selo com check desenhado (traço animado) e confete curto, "HR Smart · suporte", título ("Tá resolvido ✅"), frase fixa **"A HR Smart nunca te deixa na mão."**, o que o cliente pediu entre aspas, o que mudou e onde achar, botões **Ver agora** (abre a tela) e **Entendi**. Largura máx. 420 px; fundo desfocado; mola na entrada.
    · Atualização do sistema: mesma carta com "Novidades no seu sistema" e 2–4 itens (ícone + nome + 1 frase), só para o dono, uma vez por versão; não mostra novidade antiga para quem acabou de instalar; nunca durante a apresentação ou com outra janela aberta.
    · Segurança: só o dono da loja cria pedido e lê/marca como visto os da loja dele; só a HR Smart lê todos. Texto até 600 letras.
+   · Sistema sem login (Pedido Certo): o painel gera **código da loja + chave** (`/hrsm_chaves`); o sistema grava pela API REST do Firestore e as regras conferem a chave; a chave nunca vai pro celular do cliente final.
+   · Feito em: padaria/mercadinho, barbearia (`MODULOS_B`, `.fn`) e Pedido Certo (`MODS_PC`, aba Configurações).
 
 ## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.

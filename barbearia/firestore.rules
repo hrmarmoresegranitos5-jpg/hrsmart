@@ -138,6 +138,18 @@ service cloud.firestore {
     match /hrsm_clientes/{id}  { allow read, write: if hrAdmin(); }
     match /hrsm_cobrancas/{id} { allow read, write: if hrAdmin(); }
     // Pedidos que o dono manda de dentro do sistema (Ajustes › "Pedir à HR Smart") — só a HR Smart lê
+    // Códigos do Pedido Certo (não tem login): só a HR Smart cria e lê
+    match /hrsm_chaves/{id} { allow read, write: if hrAdmin(); }
+    function chaveOk(d) { return d.chave is string && d.chave.size() >= 24 && exists(/databases/$(database)/documents/hrsm_chaves/$(d.chave)) && get(/databases/$(database)/documents/hrsm_chaves/$(d.chave)).data.bid == d.bid; }
+    match /hrsm_pedidos/{id} {
+      // Pedido Certo: cria com o código da loja; quem tem o id (aleatório) lê e marca como visto
+      allow create: if request.resource.data.get('sistema', '') == 'pedidocerto' && chaveOk(request.resource.data)
+        && request.resource.data.keys().hasOnly(['bid', 'loja', 'sistema', 'tipo', 'texto', 'nome', 'email', 'whatsapp', 'status', 'em', 'chave'])
+        && request.resource.data.status == 'novo' && request.resource.data.tipo in ['desligar', 'funcao', 'naoGostou', 'outro']
+        && request.resource.data.texto is string && request.resource.data.texto.size() > 2 && request.resource.data.texto.size() <= 600;
+      allow get: if resource.data.get('sistema', '') == 'pedidocerto';
+      allow update: if resource.data.get('sistema', '') == 'pedidocerto' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visto', 'vistoEm']);
+    }
     match /hrsm_pedidos/{id} {
       allow read, update, delete: if hrAdmin();
       // o dono lê os pedidos da loja dele (pra ver o aviso "Tá resolvido") e só marca como visto

@@ -313,6 +313,7 @@ function abrirCli(id) {
       ${cli.implantacao ? `<div class="fi">${I.check}<span><small>Implantação</small><b>${cli.implantacao}</b></span></div>` : ''}
       ${cli.bid ? `<div class="fi">${I.bell}<span><small>Lembrete no app</small><b>Ligado (${esc(cli.bid)})</b></span></div>` : ''}
     </div>
+    ${/Pedido Certo/i.test(cli.sistema || '') ? `<button class="btn full ghost" data-act="chavePC" data-id="${cli.id}">${I.bell}Código HR Smart pro Pedido Certo (pedidos e avisos)</button>` : ''}
     ${cli.obs ? `<p class="obs">${esc(cli.obs)}</p>` : ''}
     ${(cli.links || []).length ? `<h4>Sites e apps</h4><div class="lk-l">${cli.links.map(l => linkBtn(l)).join('')}</div>` : ''}
     <h4>Mensalidades</h4><div class="lista">${cs.map(c => `<button class="lc-i" data-act="abrirCob" data-id="${c.id}"><span><b>${mesNome(c.mes, 1)}</b><small>vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}` : ''}${credito(c) ? ` · usou ${brl(usado(c))} de ${brl(credito(c))}` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}</div>
@@ -398,6 +399,16 @@ ACT.pedResolver = async el => {
   catch (e) { toast('Não salvou: ' + (e.message || e), 'erro'); }
 };
 ACT.notifOn = async () => { try { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Notificação ligada' : 'Notificação não liberada', r === 'granted' ? 'ok' : 'erro'); render(); } catch { } };
+// Pedido Certo não tem login: o código (código da loja + chave) deixa ele mandar pedido pro painel e ver o "Tá resolvido"
+ACT.chavePC = async el => {
+  const cli = S.clientes.find(x => x.id === el.dataset.id); if (!cli) return;
+  const bid = cli.bid || cli.id, chave = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join('');
+  try { await DB.set('/hrsm_chaves', chave, { bid, loja: cli.empresa || '', criadoEm: new Date().toISOString() }, false); }
+  catch (e) { return toast('Não salvou: ' + (e.message || e), 'erro'); }
+  sheet(`${shTop('Código HR Smart', esc(cli.empresa || ''))}<div class="form"><p class="mut">No Pedido Certo da loja: <b>Configurações › Funções do sistema › Código HR Smart da loja</b>. Digite os dois:</p>
+    <label><span>Código da loja</span><input readonly value="${esc(bid)}" onclick="this.select()"></label><label><span>Chave</span><input readonly value="${chave}" onclick="this.select()"></label>
+    <p class="mut sm-t">Com isso o dono manda pedidos pra você e vê o aviso "Tá resolvido". Não mande a chave por grupo nem poste em lugar público.</p></div>`);
+};
 ACT.fechar = fechar;
 ACT.aba = el => { S.aba = el.dataset.a; render(); };
 IN.busca = el => { S.busca = el.value; const p = el.selectionStart; render(); const n = $('.busca'); n.focus(); n.setSelectionRange(p, p); };
