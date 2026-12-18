@@ -584,3 +584,7 @@ body.modo-pdv #btFin{min-height:84px;font-size:24px}
 @keyframes modBrilho{to{box-shadow:0 0 0 10px transparent}}
 @keyframes modAnel{to{box-shadow:0 0 0 12px transparent}}
 @media (prefers-reduced-motion:reduce){.sw,.sw i,.mod,.mod-ic{transition:none}.mod.liga .mod-ic,.mod.liga::after,.mod.liga .sw::after{animation:none}}
+.mod-pedir{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:12px 14px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--verde) 50%,var(--linha));background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .25s,transform .15s}
+.mod-pedir:hover{background:color-mix(in srgb,var(--verde) 7%,transparent)}.mod-pedir:active{transform:scale(.985)}
+.mod-pedir>span:first-child{font-size:22px}.mod-pedir>span:nth-child(2){flex:1;min-width:0}.mod-pedir b{display:block;font-size:14.5px}.mod-pedir small{display:block;color:var(--suave);font-size:13px;margin-top:2px}
+.mod-pedir svg{width:18px;height:18px;opacity:.7}

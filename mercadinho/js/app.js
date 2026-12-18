@@ -2739,13 +2739,28 @@ function baixarCSV(nome, linhas) {
 /* =====================================================================
    AJUSTES (só dono)
    ===================================================================== */
+// Pedido do dono pra HR Smart: cai no painel da HR Smart com notificação (coleção /hrsm_pedidos, só a HR Smart lê)
+async function pedirHR() {
+  const r = await formulario({ titulo: 'Pedir à HR Smart', ok: 'Enviar', campos: [
+    { id: 'tipo', label: 'O que você quer?', tipo: 'select', valor: 'desligar', opcoes: [['desligar', 'Poder desligar algo que não uso'], ['funcao', 'Uma função nova'], ['naoGostou', 'Não gostei de algo'], ['outro', 'Outra coisa']] },
+    { id: 'texto', label: 'Conte rapidinho', tipo: 'textarea', linhas: 4, obrig: true, ph: 'Ex.: quero esconder o botão de fiado, aqui ninguém compra fiado.' }],
+    validar: v => v.texto.trim().length < 3 ? 'Escreva o que você quer' : v.texto.length > 600 ? 'Escreva até 600 letras' : null });
+  if (!r) return;
+  const id = uid(), ped = { bid: S.loja.id, loja: S.loja.nome || '', sistema: ehPadaria() ? 'padaria' : 'mercadinho', tipo: r.tipo, texto: r.texto.trim().slice(0, 600),
+    nome: DB.user?.nome || S.op?.nome || '', email: (DB.user?.email || '').toLowerCase(), whatsapp: S.loja.whatsapp || '', status: 'novo', em: agoraISO() };
+  try { await DB.set('/hrsm_pedidos', id, ped, false); }
+  catch (e) { console.warn(e); return toast('Não foi possível enviar agora. Tente de novo em instantes.', 'erro', 4500); }
+  window.HREfeitos?.vitoria('Pedido enviado', { sub: 'A HR Smart vai falar com você', tempo: 1600, leve: 1 });
+  toast(DEMO ? 'Na demonstração o pedido não sai daqui. No sistema de verdade ele chega na hora pra HR Smart.' : 'Pedido enviado pra HR Smart ✅', 'ok', 4500);
+}
 PG.ajustes = () => {
   const c = cfg(), l = S.loja;
   $('#main').innerHTML = `<div class="pilha" style="max-width:900px">
     <div class="card mods"><h3>Funções do sistema</h3><p class="suave" style="margin-top:0">Ligue só o que ${doRamo('o mercadinho')} usa. Pode ligar e desligar quando quiser: desligar só esconde, nada é apagado.</p>
       <div class="mod-basico"><span>Sempre ligado</span>${BASICO.map(b => `<i>${b}</i>`).join('')}</div>
       <div class="mod-l">${modulosDaLoja().map(m => `<label class="mod ${modOn(m.id) ? 'on' : ''}"><span class="mod-ic">${m.ic}</span><span class="mod-t"><b>${m.nome}</b><small>${m.x}</small></span>
-        <input type="checkbox" class="sw-in" data-mod="${m.id}" ${modOn(m.id) ? 'checked' : ''} aria-label="${esc(m.nome)}"><span class="sw" aria-hidden="true"><i></i></span></label>`).join('')}</div></div>
+        <input type="checkbox" class="sw-in" data-mod="${m.id}" ${modOn(m.id) ? 'checked' : ''} aria-label="${esc(m.nome)}"><span class="sw" aria-hidden="true"><i></i></span></label>`).join('')}</div>
+      <button class="mod-pedir" id="aPedir"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande pra HR Smart: a gente cria o botão pra você.</small></span>${ic('seta')}</button></div>
     <div class="card"><h3>${doRamo('Marca do mercadinho')}</h3><p class="suave" style="margin-top:0">A logo e a cor aparecem no sistema, no programa do computador, no app do dono e no cupom.</p>
       <div class="marca-ed"><div class="marca-logo">${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<span>${esc(iniciais(l.nome))}</span>`}</div>
         <div><label class="bt">${ic('mais')} ${l.logo ? 'Trocar a logo' : 'Colocar a logo'}<input type="file" id="aLogo" accept="image/*" hidden></label>${l.logo ? ' <button class="bt" id="aSemLogo">Tirar</button>' : ''}
@@ -2816,6 +2831,7 @@ PG.ajustes = () => {
     im.src = url;
   };
   $('#aSemLogo')?.addEventListener('click', async () => { await API.salvarLoja({ logo: '' }); aplicarMarca(); montarShell(); });
+  $('#aPedir').onclick = pedirHR;
   $$('[data-mod]').forEach(inp => inp.onchange = async () => {
     const id = inp.dataset.mod, liga = inp.checked, m = MODULOS.find(x => x.id === id), lab = inp.closest('.mod');
     if (!liga && id === 'fiado') { const dev = S.clientes.reduce((t, c) => t + (+c.saldo > 0 ? +c.saldo : 0), 0);

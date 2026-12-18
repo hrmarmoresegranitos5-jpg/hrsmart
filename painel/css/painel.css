@@ -295,3 +295,13 @@ button:active, .ccard:active, .cm:active, .lc-i:active { transform: scale(.985);
   #nav.hr-vidro button.on { color: #fff; }
   #view { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 }
+/* pedidos dos clientes (vindos de Ajustes dos sistemas) */
+.ped-cli { border-color: color-mix(in srgb, var(--acc2) 50%, transparent); animation: pedEntra .5s cubic-bezier(.2,.8,.2,1); }
+.ped-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.ped-cab h2 { display: flex; align-items: center; gap: 8px; }
+.ped-n { font-style: normal; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--acc2); color: #111; }
+.ped-i { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--line, rgba(255,255,255,.08)); }
+.ped-i p { margin: 6px 0 4px; line-height: 1.4; } .ped-b { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+@keyframes pedEntra { from { opacity: 0; transform: translateY(8px) } }
+@media (max-width: 600px) { .ped-i { flex-direction: column } .ped-b { justify-content: flex-start } }
+@media (prefers-reduced-motion: reduce) { .ped-cli { animation: none } }

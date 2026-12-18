@@ -137,6 +137,15 @@ service cloud.firestore {
     }
     match /hrsm_clientes/{id}  { allow read, write: if hrAdmin(); }
     match /hrsm_cobrancas/{id} { allow read, write: if hrAdmin(); }
+    // Pedidos que o dono manda de dentro do sistema (Ajustes › "Pedir à HR Smart") — só a HR Smart lê
+    match /hrsm_pedidos/{id} {
+      allow read, update, delete: if hrAdmin();
+      allow create: if logado() && dono(request.resource.data.bid)
+        && request.resource.data.keys().hasOnly(['bid', 'loja', 'sistema', 'tipo', 'texto', 'nome', 'email', 'whatsapp', 'status', 'em'])
+        && request.resource.data.status == 'novo' && request.resource.data.email == meuEmail()
+        && request.resource.data.tipo in ['desligar', 'funcao', 'naoGostou', 'outro']
+        && request.resource.data.texto is string && request.resource.data.texto.size() > 2 && request.resource.data.texto.size() <= 600;
+    }
     // Mensalidade que aparece dentro do sistema do cliente (o administrador de lá só pode avisar que pagou)
     // Links de acesso: quem tem o código lê e usa uma vez; só a HR Smart cria e lista
     match /convites/{id} {

@@ -153,6 +153,24 @@ function telaLogin() {
   l.innerHTML = `<div class="login-card"><div class="intro anim">${logoHR('l')}</div><div class="marca big">HR<span>Smart</span></div><h1>Clientes e cobranças</h1><p class="mut">Quem são seus clientes, quanto entra por mês, quem está devendo e a cobrança por Pix pronta pra mandar.</p>
     <button class="btn pri full" data-act="entrar">Entrar com Google</button><a class="btn full ghost" href="?demo">Ver com dados de exemplo</a>${instalado() ? '' : '<button class="btn full ghost" data-act="instalar">Instalar no celular / computador</button>'}</div>`;
 }
+// ---------- Notificação de pedido de cliente ----------
+const TIPO_PED = { desligar: 'Quer poder desligar', funcao: 'Quer uma função nova', naoGostou: 'Não gostou', outro: 'Pedido' };
+function avisarPedido(x) {
+  const t = `${TIPO_PED[x.tipo] || 'Pedido'} · ${x.loja || x.bid}`;
+  toast('🔔 ' + t, 'ok');
+  try { const c = new (window.AudioContext || window.webkitAudioContext)(); [784, 1047].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; o.connect(g); g.connect(c.destination); const t0 = c.currentTime + i * .18; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.25, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .4); o.start(t0); o.stop(t0 + .45); }); } catch { }
+  try { if ('Notification' in window && Notification.permission === 'granted') navigator.serviceWorker?.getRegistration().then(r => r ? r.showNotification('HR Smart · pedido de cliente', { body: t + '\n' + (x.texto || ''), tag: 'ped-' + x.id, icon: 'icons/icon-192.png' }) : new Notification('HR Smart · pedido de cliente', { body: t })); } catch { }
+  try { navigator.vibrate?.([80, 60, 80]); } catch { }
+}
+function blocoPedidos() {
+  const l = (S.peds || []).filter(x => x.status === 'novo').sort((a, b) => (b.em || '').localeCompare(a.em || ''));
+  if (!l.length) return '';
+  const perm = 'Notification' in window && Notification.permission === 'default';
+  return `<section class="card ped-cli"><div class="ped-cab"><h2>🔔 Pedidos dos clientes <i class="ped-n">${l.length}</i></h2>${perm ? '<button class="btn sm" data-act="notifOn">Ativar notificação</button>' : ''}</div>
+    ${l.map(x => `<div class="ped-i"><div><b>${esc(x.loja || x.bid)}</b> <small class="mut">${esc(x.sistema || '')} · ${esc(x.em ? dataCurta(x.em.slice(0, 10)) : '')} ${esc((x.em || '').slice(11, 16))}</small>
+      <p><i class="chip">${esc(TIPO_PED[x.tipo] || 'Pedido')}</i> ${esc(x.texto || '')}</p><small class="mut">${esc(x.nome || '')}${x.email ? ' · ' + esc(x.email) : ''}</small></div>
+      <div class="ped-b">${x.whatsapp ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.whatsapp, `Oi! Aqui é da HR Smart. Recebi seu pedido no sistema: "${x.texto || ''}". `)}">${I.wa}Responder</a>` : ''}<button class="btn sm ok" data-act="pedOk" data-id="${x.id}">Resolvido</button></div></div>`).join('')}</section>`;
+}
 function iniciar() {
   tirarBoot(); $('#login').hidden = true; $('#app').hidden = false; setTimeout(() => entrada($('#app')), 60);
   const L = (col, k) => DB.listen(col, arr => { S[k] = arr; S.prontos.add(k); if (S.prontos.size >= 3) { if (!S._gerou) { S._gerou = 1; autoLojasProprias().catch(e => console.warn(e)); gerarCobrancas().then(() => setTimeout(() => { carregarUsosApp(); if (DB.modo !== 'demo') S.clientes.filter(c => c.bid).forEach(sincLicenca); }, 800)); } render(); } });
@@ -163,6 +181,13 @@ function iniciar() {
   DB.listen('/convites', arr => { S.convites = arr; render(); });
   DB.listen('/mercadinhos', arr => { S.mercs = arr; render(); });
   DB.listen('/envios', arr => { S.envios = arr; render(); });
+  // Pedidos que os clientes mandam de dentro dos sistemas (Ajustes › "Pedir à HR Smart"): cai aqui com notificação
+  DB.listen('/hrsm_pedidos', arr => {
+    const novos = arr.filter(x => x.status === 'novo'), antes = S.peds ? new Set(S.peds.map(x => x.id)) : null;
+    S.peds = arr;
+    if (antes) novos.filter(x => !antes.has(x.id)).forEach(avisarPedido);
+    render();
+  });
   addEventListener('resize', () => render());
   setInterval(() => !sheetAberto() && render(), 60000);
 }
@@ -173,7 +198,7 @@ function render() {
   if (location.hash.startsWith('#novo=') && !S._novo) { S._novo = 1; setTimeout(abrirNovo, 300); }
   const nav = [['inicio', I.home, 'Início'], ['vendas', I.bell, 'Vendas'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
   const atras = S.cobs.filter(c => status(c).k === 'atrasada').length;
-  const it = ([k, ic, t]) => `<button class="${S.view === k ? 'on' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span>${k === 'cobrancas' && atras ? `<i class="bdg">${atras}</i>` : ''}</button>`;
+  const it = ([k, ic, t]) => `<button class="${S.view === k ? 'on' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span>${k === 'cobrancas' && atras ? `<i class="bdg">${atras}</i>` : ''}${k === 'inicio' && (S.peds || []).some(x => x.status === 'novo') ? `<i class="bdg">${S.peds.filter(x => x.status === 'novo').length}</i>` : ''}</button>`;
   $('#lado').innerHTML = `<div class="marca">${logoHR('s')}HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}</div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
   $('#nav').innerHTML = nav.map(it).join('');
   if (window.HRVidro && !S.vidro) { S.vidro = 1; HRVidro.aplicar($('#nav')); HRVidro.lente($('#nav'), 'button.on'); }
@@ -197,7 +222,7 @@ function vInicio() {
   const sem7 = addDays(hoje(), 7), logo = abertas.filter(c => status(c).k !== 'atrasada' && c.venc <= sem7), logoV = logo.reduce((t, c) => t + aReceberDe(c), 0);
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
-  ${blocoInst()}
+  ${blocoPedidos()}${blocoInst()}
   <div class="kpis">
     <div class="kpi hero"><small>Entra por mês</small><b>${brl(mrr)}</b><span>${perm ? `+ ${brl(perm)} em permuta · ` : ''}${ativos.length} cliente${ativos.length === 1 ? '' : 's'} ativo${ativos.length === 1 ? '' : 's'}</span></div>
     <div class="kpi"><small>Recebido em ${MES[+atual.slice(5) - 1]}</small><b class="ok">${brl(receb)}</b><span>${doMes.filter(c => status(c).k === 'paga').length} de ${doMes.length} mensalidades</span></div>
@@ -356,6 +381,8 @@ const ACT = {}, IN = {};
 ACT.entrar = async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
 ACT.sair = () => DB.modo === 'demo' ? (location.href = './') : DB.logout();
 ACT.ir = el => { S.view = el.dataset.v; fechar(); render(); scrollTo(0, 0); $('#view').scrollTop = 0; };
+ACT.pedOk = async el => { try { await DB.set('/hrsm_pedidos', el.dataset.id, { status: 'resolvido', resolvidoEm: new Date().toISOString() }, true); toast('Marcado como resolvido', 'ok'); } catch (e) { toast('Não salvou: ' + (e.message || e), 'erro'); } };
+ACT.notifOn = async () => { try { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Notificação ligada' : 'Notificação não liberada', r === 'granted' ? 'ok' : 'erro'); render(); } catch { } };
 ACT.fechar = fechar;
 ACT.aba = el => { S.aba = el.dataset.a; render(); };
 IN.busca = el => { S.busca = el.value; const p = el.selectionStart; render(); const n = $('.busca'); n.focus(); n.setSelectionRange(p, p); };
@@ -976,6 +1003,7 @@ async function demo() {
   [['bittencourtt', 'Bittencourtt Barbershop', 'Pilão Arcado - BA', 'img/logo.png', addDays(H, -9)], ['barbearia-do-ze', 'Barbearia do Zé', 'Remanso - BA', '', addDays(H, -40)], ['studio-ana', 'Studio Ana Nails', 'Pilão Arcado - BA', '', addDays(H, -150)]]
     .forEach(([id, nome, cidade, logo, cri]) => o.push({ op: 'set', col: '/barbearias', id, data: { nome, cidade, logo, criadoEm: cri + 'T10:00:00.000Z' } }));
   o.push({ op: 'set', col: '/hrsm_clientes', id: 'studio', data: { bid: 'studio-ana' }, merge: true });
+  o.push({ op: 'set', col: '/hrsm_pedidos', id: 'ped_exemplo', data: { bid: 'bittencourtt', loja: 'Bittencourtt Barbershop', sistema: 'barbearia', tipo: 'desligar', texto: 'Quero esconder o fiado, aqui ninguém compra fiado.', nome: 'Dono', whatsapp: '5574999887766', status: 'novo', em: new Date().toISOString() } });
   o.push({ op: 'set', col: '/licencas', id: 'barbearia-do-ze', data: { bloqueado: true, motivo: 'Mensalidade em atraso. Fale com a HR Smart pra liberar o sistema.' } });
   o.push({ op: 'set', col: '/convites', id: 'k7p2m9xq', data: { sistema: 'barbearia', empresa: 'Barbearia Navalha de Ouro', whatsapp: '5574999887766', bid: 'navalha-de-ouro', validoAte: addDays(H, 5), usado: false, criadoEm: ag, modelo: { ...modeloPadrao('Barbearia Navalha de Ouro'), barbeiros: [{ nome: 'Rafael Souza', comissao: 0, dono: true }, { nome: 'Diego Alves', comissao: 40 }], atendente: 'Larissa' } } });
   o.push({ op: 'set', col: '/convites', id: 'b3tt8c2a', data: { sistema: 'barbearia', empresa: 'Bittencourtt Barbershop', bid: 'bittencourtt', validoAte: addDays(H, -2), usado: true, usadoPor: 'hugo@gmail.com', usadoEm: addDays(H, -9) + 'T10:00:00.000Z', criadoEm: addDays(H, -10) + 'T10:00:00.000Z' } });
