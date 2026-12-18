@@ -22,7 +22,7 @@ const MARCAS_DEMO = [[/doce\s*l[aá]r?/i, { logo: 'demo/doce-lar.png', cor: '#ff
 const MARCA_DEMO = (DEMO_LOJA && (MARCAS_DEMO.find(([re]) => re.test(DEMO_LOJA)) || [])[1]) || null;
 const COR_DEMO = MARCA_DEMO?.cor || (DEMO_TIPO === 'padaria' ? '#d4a843' : '#ff8a3d');
 // trocou de apresentação (ex.: da loja de um cliente para a geral do Sistema HR)? começa a demonstração do zero
-try { if (DEMO) { const qual = DEMO_LOJA || DEMO_TIPO || 'hr', antes = LS.getItem('mc_demo_qual'); if (antes !== qual) { for (let i = LS.length - 1; i >= 0; i--) { const k = LS.key(i); if (k && (k.startsWith('mc_root') || k.startsWith('mc_mercadinho-bom-preco') || (k === 'mc_demo_user' && window.top === window) || k === 'mc_merc_mercadinho-bom-preco')) LS.removeItem(k); } LS.setItem('mc_demo_qual', qual); } } } catch { }
+try { if (DEMO) { const qual = (DEMO_LOJA || DEMO_TIPO || 'hr') + '@' + new Date().toLocaleDateString('sv'), antes = LS.getItem('mc_demo_qual'); if (antes !== qual) { for (let i = LS.length - 1; i >= 0; i--) { const k = LS.key(i); if (k && (k.startsWith('mc_root') || k.startsWith('mc_mercadinho-bom-preco') || (k === 'mc_demo_user' && window.top === window) || k === 'mc_merc_mercadinho-bom-preco')) LS.removeItem(k); } LS.setItem('mc_demo_qual', qual); } } } catch { }
 try { if (DEMO) { if (MARCA_DEMO?.dono) LS.setItem('mc_demo_dono', MARCA_DEMO.dono); else LS.removeItem('mc_demo_dono'); } } catch { }
 const logoPadaria = cor => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="${cor}"/><text x="50" y="56" font-size="56" text-anchor="middle" dominant-baseline="middle">🥐</text></svg>`);
 const LOGO_DEMO = () => MARCA_DEMO?.logo ? new URL(MARCA_DEMO.logo, location.href).href : DEMO_TIPO === 'padaria' ? logoPadaria(COR_DEMO) : logoDemo(COR_DEMO);
@@ -873,7 +873,7 @@ function montarShell() {
   $('#btPdv').onclick = ligarPdv; $('#btPdvVolta')?.addEventListener('click', voltarPdv);
   $('#btTela').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { toast('Aperte F11 para tela cheia', 'aviso'); } };
   if (DEMO) { const b = document.createElement('button'); b.className = 'bt tour-bt'; b.id = 'btTour'; b.innerHTML = '▶ <span>Apresentação</span>'; b.onclick = () => tour(0); $('#status')?.after(b); }
-  aplicarMarca(); atualizarStatus(); ir(S.pagina);
+  aplicarMarca(); atualizarStatus(); ir(S.pagina); montarVivo();
   if (DEMO && S.tour != null) setTimeout(() => tour(S.tour), 50);
   else if (DEMO && !S._tourAuto && new URLSearchParams(location.search).has('apresentar')) { S._tourAuto = true; setTimeout(() => tour(0), 600); }
 }
@@ -3106,6 +3106,155 @@ async function semearDemo() {
   await DB.set('/acessos', 'ana.caixa@gmail.com', { bid: lojaId, papel: 'atendente', nome: 'Ana Paula', sistema: 'mercadinho' }, false);
 }
 
+
+/* =====================================================================
+   DEMONSTRAÇÃO AO VIVO — "dia agitado": a Ana Paula atende sozinha no caixa
+   Só na demonstração. Clientes chegam o tempo todo (mais no pico), o que sai muda com a hora
+   (manhã: pão e café; almoço: salgado e refri; tarde: bolo e café; noite: pão, leite e frios),
+   fornadas saem pelo relógio, comandas abrem e fecham, encomenda chega, fiado anda — e
+   relatórios, caixa, produção e tela do cliente vão se atualizando sozinhos.
+   Se a pessoa mexer, o robô espera 20 s parado pra não atrapalhar.
+   ===================================================================== */
+const VIVO = { on: false, t: 0, mexeu: 0, ocupado: false, n: 0, total: 0, ultForno: 0, ultRepinta: 0 };
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, e => { if (e.isTrusted && !e.target?.closest?.('#vivoChip')) VIVO.mexeu = Date.now(); }, { passive: true, capture: true }));
+const vivoQuieto = () => { const a = document.activeElement; return Date.now() - VIVO.mexeu > 20000 && !pilha.length && S.tour == null && !document.hidden && !(a && a.id !== 'scan' && /INPUT|TEXTAREA|SELECT/.test(a.tagName)); };
+const sorteio = arr => { const s = arr.reduce((a, x) => a + x[1], 0); let r = Math.random() * s; for (const x of arr) if ((r -= x[1]) <= 0) return x[0]; return arr[0][0]; };
+// o que mais sai em cada hora do dia
+function pesoHora(p, h) {
+  const n = semAcento(p.nome || '').toLowerCase(), pad = ehPadaria();
+  const manha = h < 10, almoco = h >= 10 && h < 14, tarde = h >= 14 && h < 18, noite = h >= 18;
+  if (/pao frances/.test(n)) return manha ? 14 : noite ? 12 : tarde ? 7 : 4;
+  if (/cafe/.test(n)) return manha ? 9 : tarde ? 7 : 2;
+  if (/pao de queijo|pao doce/.test(n)) return manha ? 6 : tarde ? 5 : 2;
+  if (/coxinha|pastel|esfiha|torta|salgad/.test(n)) return almoco ? 9 : tarde ? 6 : noite ? 3 : 1;
+  if (/refrigerante|suco|cerveja/.test(n)) return almoco ? 7 : noite ? 6 : 3;
+  if (/bolo|sonho|rosca|biscoito/.test(n)) return tarde ? 7 : manha ? 3 : 4;
+  if (/leite|manteiga|requeij|mortadela|mussarela|queijo|presunto/.test(n)) return manha || noite ? 5 : 2;
+  return pad ? 1.5 : 3;
+}
+const qtdPadrao = p => { const n = semAcento(p.nome || '').toLowerCase();
+  if (p.unidade === 'kg') return r3(/pao de queijo|biscoito/.test(n) ? .2 + Math.random() * .4 : .15 + Math.random() * .35);
+  if (/pao frances/.test(n)) return sorteio([[4, 3], [5, 3], [6, 4], [8, 2], [10, 3], [12, 1], [20, 1]]);
+  if (/pao doce|coxinha|pastel|esfiha|sonho/.test(n)) return sorteio([[1, 5], [2, 4], [3, 2], [6, 1]]);
+  return Math.random() < .8 ? 1 : 2; };
+function montarCompra() {
+  const h = new Date().getHours(), ps = S.produtos.filter(p => p.ativo !== false && +p.preco_venda > 0);
+  if (!ps.length) return [];
+  const pesos = ps.map(p => [p, pesoHora(p, h)]), its = [], n = sorteio([[1, 3], [2, 4], [3, 3], [4, 1.5], [6, .5]]);
+  for (let i = 0; i < n; i++) {
+    const p = sorteio(pesos); if (its.some(x => x.p.id === p.id)) continue;
+    const q = qtdPadrao(p);
+    if (p.unidade !== 'kg' && (+p.estoque || 0) - q < 2 && !/pao frances/i.test(semAcento(p.nome))) continue;   // sem estoque o robô não vende
+    its.push({ p, q });
+  }
+  return its;
+}
+const itemDe = (p, q) => { const pr = precoHoje(p); return { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, foto: p.foto || '', unidade: p.unidade || 'un', qtd: q, preco: pr, custo: +p.preco_custo || 0, total: r2(q * pr) }; };
+function pagamentoDe(total) {
+  const f = sorteio([['pix', 42], ['dinheiro', 30], ['debito', 16], ['credito', 7], ['fiado', ehPadaria() ? 5 : 6]]);
+  if (f === 'fiado') { const c = S.clientes.filter(c => +c.limite > 0 && (+c.saldo || 0) + total <= +c.limite); if (c.length) return { forma: 'fiado', cli: c[Math.floor(Math.random() * c.length)] }; return { forma: 'pix' }; }
+  return { forma: f };
+}
+async function vivoVenda(itens, comandaId) {
+  if (!itens.length || !S.caixa) return;
+  const total = r2(soma(itens, i => i.total)), pg = pagamentoDe(total);
+  const pago = pg.forma === 'dinheiro' ? (Math.random() < .4 ? total : Math.ceil(total / (total > 40 ? 50 : total > 15 ? 20 : 10)) * (total > 40 ? 50 : total > 15 ? 20 : 10)) : total;
+  const v = { id: uid(), loja_id: S.loja.id, caixa_id: S.caixa.id, operador_nome: 'Ana Paula', cliente_id: pg.cli?.id || null, cliente_nome: pg.cli?.nome || null,
+    itens: itens.map(({ k, em, ...r }) => r), subtotal: total, desconto: 0, total, pagamentos: [{ forma: pg.forma, valor: pago }], troco: r2(pago - total), status: 'ok', criado_em: agoraISO(), demo_vivo: true };
+  await comFila('registrarVenda', v);
+  if (comandaId) API.salvar('comandas', { id: comandaId, status: 'paga', venda_id: v.id, paga_em: agoraISO() }).catch(() => { });
+  VIVO.n++; VIVO.total = r2(VIVO.total + total); try { LS.setItem('mc_vivo_n_' + ymd(new Date()), VIVO.n); } catch { }
+  return v;
+}
+// venda que o cliente da demonstração VÊ: os itens entram no caixa um a um, depois paga
+async function vivoVendaNaTela() {
+  const compra = montarCompra(); if (!compra.length) return;
+  for (const { p, q } of compra) { if (!vivoQuieto() || S.pagina !== 'vender') break; await adicionar(p, q); await espera(650 + Math.random() * 500); }
+  if (!S.carrinho.length) return;
+  if (!vivoQuieto() || S.pagina !== 'vender') return;   // a pessoa começou a mexer: deixa o carrinho com ela
+  await espera(700);
+  const v = await vivoVenda(S.carrinho.map(i => ({ ...i })));
+  S.carrinho = []; S.destaque = null; renderCarrinho();
+  if (v) { window.HREfeitos?.vitoria(NOME_FORMA[v.pagamentos[0].forma], { sub: brl(v.total), tempo: 1100, leve: 1 }); avisarCliente({ fim: { total: brl(v.total), troco: v.troco > 0 ? brl(v.troco) : '' } }); setTimeout(() => { if (!S.carrinho.length) avisarCliente(); }, 4000); }
+}
+// fornadas: no horário de cada uma (e quando o pão francês está acabando)
+const FORNADAS = [['Pão francês', 150, 5.5], ['Pão de queijo', 2.5, 6.2], ['Pão doce', 40, 6.3], ['Coxinha', 30, 8.7], ['Pão francês', 100, 10.5], ['Esfiha de carne', 24, 11], ['Pastel de carne', 20, 11.5], ['Bolo de chocolate (fatia)', 16, 14], ['Pão francês', 120, 15.5], ['Sonho de creme', 18, 16], ['Pão francês', 100, 17.5]];
+async function vivoForno() {
+  if (!ehPadaria()) return false;
+  const hoje = ymd(new Date()), agora = new Date(), hh = agora.getHours() + agora.getMinutes() / 60;
+  // as fornadas que já passaram da hora vieram prontas na demonstração: conta só as próximas
+  const feitas = JSON.parse(LS.getItem('mc_vivo_fornos_' + hoje) || 'null') ?? FORNADAS.map((x, i) => x[2] <= hh ? i : -1).filter(i => i >= 0);
+  let f = FORNADAS.find((x, i) => x[2] <= hh && !feitas.includes(i));
+  const pf = S.produtos.find(p => /p[aã]o franc/i.test(p.nome));
+  if (!f && pf && (+pf.estoque || 0) < 40 && Date.now() - VIVO.ultForno > 60000) f = ['Pão francês', 120, -1];
+  if (!f) return false;
+  const p = S.produtos.find(x => x.nome === f[0]); if (!p) { feitas.push(FORNADAS.indexOf(f)); LS.setItem('mc_vivo_fornos_' + hoje, JSON.stringify(feitas)); return false; }
+  if (f[2] >= 0) { feitas.push(FORNADAS.indexOf(f)); LS.setItem('mc_vivo_fornos_' + hoje, JSON.stringify(feitas)); }
+  VIVO.ultForno = Date.now();
+  await comFila('movProducao', { id: uid(), loja_id: S.loja.id, produto_id: p.id, nome: p.nome, qtd: f[1], tipo: 'producao', operador_nome: 'Seu Zé (forneiro)', criado_em: agoraISO() });
+  toast(`🔥 Saiu fornada: ${p.unidade === 'kg' ? fmtEst(f[1], 'kg') : f[1]} ${esc(p.nome)}`, 'ok', 3200);
+  return true;
+}
+// comanda: cliente pega a comanda no balcão, consome e paga depois
+async function vivoComanda() {
+  if (!ehPadaria()) return false;
+  const abertas = cmdAbertas().filter(c => c.demo_vivo), velha = abertas.find(c => Date.now() - new Date(c.criado_em) > 45000);
+  if (velha?.itens?.length) { await vivoVenda(velha.itens.map(i => ({ ...i, comanda_id: velha.id })), velha.id); toast(`Comanda ${velha.numero} paga no caixa · ${brl(totalCmd(velha))}`, 'ok', 2600); return true; }
+  if (abertas.length >= 3 || Math.random() > .5) return false;
+  const usados = new Set(cmdAbertas().map(c => +c.numero)); let num = 1 + Math.floor(Math.random() * 30); while (usados.has(num)) num++;
+  const nomes = ['Seu João', 'Mesa 2', 'Dona Rita', 'Mesa 4', 'Pedro (obra)', 'Mesa 1', 'Carla'];
+  const its = montarCompra().map(({ p, q }) => itemDe(p, q)); if (!its.length) return false;
+  const c = { id: uid(), numero: num, nome: nomes[Math.floor(Math.random() * nomes.length)], itens: its, status: 'aberta', operador_nome: 'Ana Paula', criado_em: agoraISO(), demo_vivo: true };
+  S.comandas = [...(S.comandas || []), c]; await API.salvar('comandas', c);
+  return true;
+}
+async function vivoEncomenda() {
+  if (!ehPadaria() || Math.random() > .25) return false;
+  const E = [['Lúcia', 'Bolo de milho inteiro pra amanhã cedo', 25, 1, '08:00'], ['Escola Pequeno Príncipe', '50 pães de queijo pro lanche', 35, 1, '09:30'], ['Seu Valdir', '30 salgados sortidos fritos', 45, 0, '17:30'], ['Marta', 'Bolo de chocolate 1 kg', 60, 2, '15:00'], ['Igreja', '100 pães franceses', 80, 0, '18:00']];
+  const e = E[Math.floor(Math.random() * E.length)], d = new Date(); d.setDate(d.getDate() + e[3]);
+  await API.salvar('encomendas', { id: uid(), cliente: e[0], telefone: '', data: ymd(d), hora: e[4], itens: e[1], valor: e[2], sinal: Math.random() < .5 ? r2(e[2] / 2) : 0, status: 'aberta', criado_em: agoraISO() });
+  toast(`📋 Nova encomenda: ${esc(e[0])}`, 'ok', 2600);
+  return true;
+}
+async function vivoTique() {
+  if (!VIVO.on || VIVO.ocupado || !S._montado || !S.caixa || pdvAtivo()) return;
+  VIVO.ocupado = true;
+  try {
+    const r = Math.random();
+    if (await vivoForno()) { }
+    else if (r < .12 && await vivoComanda()) { }
+    else if (r < .15 && await vivoEncomenda()) { }
+    else if (S.pagina === 'vender' && vivoQuieto() && !S.carrinho.length) await vivoVendaNaTela();
+    else { const its = montarCompra().map(({ p, q }) => itemDe(p, q)); await vivoVenda(its); }
+    pintarVivo();
+    // as outras telas acompanham (relatórios e gráficos a cada ~10 s pra não piscar)
+    const pg = S.pagina, lenta = pg === 'relatorios';
+    if (pg !== 'vender' && vivoQuieto() && PG[pg] && (!lenta || Date.now() - VIVO.ultRepinta > 10000)) { VIVO.ultRepinta = Date.now(); const y = $('#main')?.scrollTop || 0; await PG[pg](); requestAnimationFrame(() => { const m = $('#main'); if (m) m.scrollTop = y; }); }
+  } catch (e) { console.warn('demo ao vivo', e); }
+  finally { VIVO.ocupado = false; }
+}
+function agendarVivo() {
+  clearTimeout(VIVO.t); if (!VIVO.on) return;
+  const h = new Date().getHours(), pico = (h >= 6 && h < 9) || (h >= 11 && h < 13) || (h >= 16 && h < 19);
+  VIVO.t = setTimeout(async () => { await vivoTique(); agendarVivo(); }, (pico ? 2200 : 3200) + Math.random() * 2200);
+}
+function pintarVivo() {
+  const b = $('#vivoChip'); if (!b) return;
+  b.classList.toggle('pausado', !VIVO.on);
+  b.innerHTML = VIVO.on ? `<i class="vivo-p"></i><span>Ao vivo</span><small class="num">${VIVO.n} atendidos</small>` : `<i class="vivo-p"></i><span>Pausado</span><small>tocar pra ligar</small>`;
+  b.title = VIVO.on ? 'Dia agitado simulado: a Ana Paula está atendendo no caixa. Toque para pausar.' : 'Toque para o caixa voltar a atender sozinho';
+}
+function ligarVivo(on) {
+  VIVO.on = on; try { LS.setItem('mc_vivo', on ? '1' : '0'); } catch { }
+  pintarVivo(); agendarVivo();
+  if (on) toast('Dia agitado ligado: o caixa atende sozinho. Se você mexer, ele espera.', 'ok', 3500);
+}
+function montarVivo() {
+  if (!DEMO || window.top !== window) return;   // no app do dono (iframe) não roda
+  if (!$('#vivoChip')) { const b = document.createElement('button'); b.id = 'vivoChip'; b.className = 'vivo-chip'; b.onclick = () => ligarVivo(!VIVO.on); ($('#btTour') || $('#status'))?.after(b); }
+  if (!VIVO._ini) { VIVO._ini = true; VIVO.on = LS.getItem('mc_vivo') !== '0'; VIVO.n = +LS.getItem('mc_vivo_n_' + ymd(new Date())) || 0; VIVO.mexeu = Date.now() - 12000; agendarVivo(); }
+  pintarVivo();
+}
 
 /* =====================================================================
    MODO APRESENTAÇÃO (só na demonstração) — passo a passo guiado pro dono

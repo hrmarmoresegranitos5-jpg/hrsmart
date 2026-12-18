@@ -1,22 +1,22 @@
-# chave|busca — fotos CC0/domínio público (Openverse, API pública oficial): uso comercial liberado, sem atribuição
-pao-frances|bread rolls
+# chave|busca — Wikimedia Commons, só licenças livres (autor registrado em creditos.txt)
+pao-frances|pão francês
 pao-doce|sweet bun
-pao-de-queijo|cheese bread balls
+pao-de-queijo|pão de queijo
 pao-de-forma|sliced bread loaf
 rosca-de-coco|coconut bread
-sonho|cream donut
+sonho padaria
 bolo-chocolate|chocolate cake slice
-bolo-milho|corn cake
+bolo de milho
 torta-frango|chicken pie
 coxinha|coxinha
-pastel|pastel fried pastry
-esfiha|esfiha
+pastel frito
+esfiha
 cafe-expresso|espresso cup
 cafe-com-leite|coffee milk cup
 suco-laranja|orange juice glass
 leite|milk glass bottle
 manteiga|butter
-requeijao|cream cheese
+requeijão
 refrigerante|soda can
 mortadela|mortadella
 mussarela|mozzarella slices

@@ -524,3 +524,11 @@ body.modo-pdv #btFin{min-height:84px;font-size:24px}
   .navbaixo.hr-vidro.claro a.ativo{color:var(--verde-tx)}
 }
 .qtd-rap{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.qtd-rap .bt{font-size:22px;font-weight:800}
+/* demonstração ao vivo (dia agitado) */
+.vivo-chip{display:inline-flex;align-items:center;gap:7px;margin-left:8px;padding:7px 12px;border-radius:999px;border:1px solid color-mix(in srgb,#ff4d4f 45%,transparent);background:color-mix(in srgb,#ff4d4f 12%,transparent);color:var(--txt,#fff);font:600 13px/1 inherit;cursor:pointer;white-space:nowrap}
+.vivo-chip small{opacity:.75;font-weight:500}
+.vivo-chip .vivo-p{width:9px;height:9px;border-radius:50%;background:#ff4d4f;box-shadow:0 0 0 0 rgba(255,77,79,.6);animation:vivoPulso 1.6s infinite}
+.vivo-chip.pausado{border-color:var(--borda,#333);background:transparent}.vivo-chip.pausado .vivo-p{background:#888;animation:none}
+@keyframes vivoPulso{70%{box-shadow:0 0 0 8px rgba(255,77,79,0)}100%{box-shadow:0 0 0 0 rgba(255,77,79,0)}}
+@media (max-width:760px){.vivo-chip small{display:none}.vivo-chip{padding:7px 10px}}
+@media (prefers-reduced-motion:reduce){.vivo-chip .vivo-p{animation:none}}
