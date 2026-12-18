@@ -128,4 +128,25 @@ function aplicarCliente(fb, m, c) {
   return r;
 }
 
-module.exports = { merge3, filtrar, aplicarCliente, igual };
+// ---- Aviso só com o que mudou (antes ia o estado inteiro para cada celular a cada mudança) ----
+// { mud: { chave: { v: valorNovo } | { set: [itens novos/alterados], del: [chaves], ordem?: [chaves] } }, fora: [chaves apagadas] }
+function diffEstado(a, b) {
+  const mud = {}, fora = [];
+  a = a || {}; b = b || {};
+  for (const k of Object.keys(a)) if (!(k in b)) fora.push(k);
+  for (const k of Object.keys(b)) {
+    const va = a[k], vb = b[k];
+    if (k in a && igual(va, vb)) continue;
+    if (Array.isArray(va) && Array.isArray(vb) && comChave(vb) && (va.length === 0 || comChave(va))) {
+      const ma = new Map(va.map(x => [chave(x), x])), set = [], kb = vb.map(chave), sb = new Set(kb);
+      for (const x of vb) { const ant = ma.get(chave(x)); if (!ant || !igual(ant, x)) set.push(x); }
+      const del = [...ma.keys()].filter(c => !sb.has(c));
+      // ordem só vai quando não é "os antigos na mesma ordem + novos no fim"
+      const restantes = va.map(chave).filter(c => sb.has(c)), ok = restantes.every((c, i) => kb[i] === c);
+      mud[k] = ok ? { set, del } : { set, del, ordem: kb };
+    } else mud[k] = { v: vb };
+  }
+  return { mud, fora };
+}
+
+module.exports = { merge3, filtrar, aplicarCliente, igual, diffEstado };

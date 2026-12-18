@@ -993,28 +993,39 @@ function chegou(old){
   if(ui.view==='caixa'&&S.pedidos.filter(p=>p.tipo==='delivery').length>old.pedidos.filter(p=>p.tipo==='delivery').length){beep();toast('Novo delivery');}
 }
 /* Programa do notebook: manda as mudanças para o notebook e recebe as dos outros aparelhos na hora */
-let pcBase=PC?PC.ver:0,pcIndo=false,pcSujo=false,pcT=0;
+let pcBase=PC?PC.ver:0,pcIndo=false,pcSujo=false,pcT=0,pcBaseMsg=PC&&PC.estado?JSON.stringify({ver:PC.ver,estado:PC.estado}):null,pcMandaBase=false;
 function pcAviso(on){let el=document.getElementById('pcoff');
   if(!el){if(!on)return;el=document.createElement('div');el.id='pcoff';el.className='noprint';el.setAttribute('role','status');el.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:999;background:#b3261e;color:#fff;padding:10px 12px;border-radius:10px;font-size:15px;text-align:center';el.textContent='Sem ligação com o notebook da loja. Confira o Wi-Fi. Tentando de novo…';document.body.appendChild(el);}
   el.style.display=on?'block':'none';}
-function pcAdota(d){pcBase=d.ver;if(!d.estado||JSON.stringify(d.estado)===JSON.stringify(S))return;const old=S;S=d.estado;try{chegou(old)}catch(e){}render();}
+function pcAdota(d,txt){pcBase=d.ver;if(d.estado)pcBaseMsg=txt||JSON.stringify(d);if(!d.estado||JSON.stringify(d.estado)===JSON.stringify(S))return;const old=S;S=d.estado;try{chegou(old)}catch(e){}render();}
 async function pcEnviar(){
   if(!PC)return;if(pcIndo){pcSujo=true;return;}
   pcIndo=true;clearTimeout(pcT);
   try{
     do{
       pcSujo=false;
-      const r=await fetch('api/estado',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({base:pcBase,estado:S})});
-      const d=await r.json();pcAviso(false);
-      if(r.status===409){pcSujo=false;if(d.estado){pcAdota(d);toast('Os dados mudaram em outro aparelho. Confira a última ação.');}break;}
+      let base=null;if(pcMandaBase&&pcBaseMsg){try{base=JSON.parse(pcBaseMsg).estado}catch(e){}}
+      const r=await fetch('api/estado',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(base?{base:pcBase,estado:S,baseEstado:base}:{base:pcBase,estado:S})});
+      const txt=await r.text(),d=JSON.parse(txt);pcAviso(false);
+      // aparelho muito atrasado: manda a base que tinha e a ação entra por cima (antes ela se perdia)
+      if(r.status===409&&!pcMandaBase&&pcBaseMsg&&PC.equipe){pcMandaBase=true;pcSujo=true;continue;}
+      pcMandaBase=false;
+      if(r.status===409){pcSujo=false;if(d.estado){pcAdota(d,txt);toast('Os dados mudaram em outro aparelho. Confira a última ação.');}break;}
       if(!r.ok)throw new Error(d.erro||'falha');
-      if(!pcSujo)pcAdota(d);
+      if(!pcSujo){pcAdota(d,txt);pcConfere();}
     }while(pcSujo);
   }catch(e){pcAviso(true);pcSujo=true;pcT=setTimeout(()=>{pcIndo=false;pcEnviar()},3000);}
   finally{pcIndo=false;}
 }
+/* o notebook manda só o que mudou: aplica em cima do que o aparelho tem; se perdeu algum aviso, pede tudo */
+const pcCh=x=>x&&typeof x==='object'&&!Array.isArray(x)?(x.id!=null?'i'+x.id:x.n!=null?'n'+x.n:null):null;
+function pcAplica(b,d){const r={...b};for(const k of d.fora||[])delete r[k];for(const [k,m] of Object.entries(d.mud||{})){if('v' in m){r[k]=m.v;continue;}const out=(Array.isArray(r[k])?r[k]:[]).slice(),idx=new Map(out.map((x,i)=>[pcCh(x),i]));for(const x of m.set||[]){const i=idx.get(pcCh(x));if(i!=null)out[i]=x;else{idx.set(pcCh(x),out.length);out.push(x);}}const del=new Set(m.del||[]);let fin=out.filter(x=>!del.has(pcCh(x)));if(m.ordem){const mp=new Map(fin.map(x=>[pcCh(x),x]));fin=m.ordem.map(c=>mp.get(c)).filter(Boolean);}r[k]=fin;}return r;}
+/* pedido do cliente que o notebook recusou (ex.: a mesa foi fechada no meio): avisa, em vez de sumir calado */
+const pcPend=new Set();
+function pcConfere(){for(const id of [...pcPend]){pcPend.delete(id);if(!S.pedidos.some(p=>p.id===id))modal(`<h3>Seu pedido não entrou</h3><p>A mesa foi fechada ou mudou enquanto você pedia. Chame o garçom para fazer o pedido.</p><button class="btn acc" style="width:100%" onclick="closeModal()">Entendi</button>`);}}
+let pcPuxando=false;function pcPuxar(){if(pcPuxando)return;pcPuxando=true;fetch('api/estado').then(r=>r.text()).then(t=>{const d=JSON.parse(t);if(!pcIndo&&!pcSujo&&d.ver>pcBase)pcAdota(d,t);}).catch(()=>{}).finally(()=>{pcPuxando=false;});}
 if(PC&&window.EventSource){const es=new EventSource('api/eventos');
-  es.onmessage=e=>{pcAviso(false);let d;try{d=JSON.parse(e.data)}catch(x){return}if(pcIndo||pcSujo||d.ver<=pcBase)return;pcAdota(d);};
+  es.onmessage=e=>{pcAviso(false);let d;try{d=JSON.parse(e.data)}catch(x){return}if(pcIndo||pcSujo||d.ver<=pcBase)return;if(d.estado){pcAdota(d,e.data);return;}if(d.de===pcBase)pcAdota({ver:d.ver,estado:pcAplica(S,d)});else pcPuxar();};
   es.onerror=()=>pcAviso(true);}
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.frequency.value=1175},150);setTimeout(()=>{o.stop();a.close()},320)}catch(e){}}
 let tT;function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.style.display='none',2600);}
@@ -1388,7 +1399,7 @@ function enviarPedido(ctx){
   }else{n=st.mesa;origem='garçom '+st.user;}
   const fe=faltaEstoque(st.cart);if(fe)return toast(fe);
   if(trava('env'+ctx))return;baixaEstoque(st.cart);
-  const np={id:novoId(),tipo:'mesa',mesa:n,origem,em:now(),itens:st.cart.map(i=>({...i,status:'novo'}))};marcaPrevisao(np);S.pedidos.push(np);
+  const np={id:novoId(),tipo:'mesa',mesa:n,origem,em:now(),itens:st.cart.map(i=>({...i,status:'novo'}))};marcaPrevisao(np);S.pedidos.push(np);if(PC&&!PC.equipe)pcPend.add(np.id);
   if(ctx==='cli'){guardaUltimo(st.cart);st.cart=[];publicaRascunho();}st.cart=[];closeModal();
   if(ctx==='gar')ui.gar.lancando=false;
   save();vitoria('Pedido enviado','A cozinha já recebeu',{confete:ctx==='cli',leve:ctx==='gar'});
@@ -1598,7 +1609,7 @@ function confirmaDelivery(){
     cliente:{nome,tel,consentimento_em:now(),bairro:tipo==='entrega'?b.nome:'',rua:$('#drua').value,ref:$('#dref').value},taxa,pag:pag.split(' ')[0],pago:false,etapa:'recebido',
     itens:ui.cli.cart.map(i=>({...i,status:'novo'}))};
   {const cc=S.clientes[so(tel)];if(cc){cc.nome=nome;if(tipo==='entrega')cc.end={rua:p.cliente.rua,bairro:p.cliente.bairro,ref:p.cliente.ref};}}
-  marcaPrevisao(p);guardaUltimo(ui.cli.cart);S.pedidos.push(p);ui.cli.cart=[];ui.cli.tel=tel;ui.cli.del=p.id;SS.setItem('pc_del',p.id);
+  marcaPrevisao(p);guardaUltimo(ui.cli.cart);S.pedidos.push(p);if(PC&&!PC.equipe)pcPend.add(p.id);ui.cli.cart=[];ui.cli.tel=tel;ui.cli.del=p.id;SS.setItem('pc_del',p.id);
   const total=totDel(p);
   if(p.pag==='Pix'){save();pagarPix(total,'Pedido #'+p.id,{pedido:p.id,tel},()=>{const q=S.pedidos.find(x=>x.id===p.id);q.pago=true;});}
   else{save();closeModal();vitoria('Pedido enviado','Acompanhe o status aqui');}

@@ -4,7 +4,7 @@
 // A equipe (notebook e celulares ligados pelo QR "celular da equipe") vê e muda tudo.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
-const { merge3, filtrar, aplicarCliente, igual } = require('./mesclar');
+const { merge3, filtrar, aplicarCliente, igual, diffEstado } = require('./mesclar');
 
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css' };
 const LIMITE_CORPO = 8 * 1024 * 1024;
@@ -24,7 +24,22 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090 }) {
   fs.mkdirSync(pastaDados, { recursive: true });
   const arq = path.join(pastaDados, 'estado.json'), arqChave = path.join(pastaDados, 'chave-equipe.txt');
   let ver = 0, S = null;
-  try { const d = JSON.parse(fs.readFileSync(arq, 'utf8')); ver = d.ver || 1; S = d.estado || null; } catch (e) {}
+  // Fotos (logo, capa, produtos) ficam em arquivos e o estado guarda só o endereço: antes cada mudança mandava
+  // as fotos inteiras para todos os celulares (1 MB+ por aviso) e a loja travava em noite cheia.
+  const pastaFotos = path.join(pastaDados, 'mimg'); fs.mkdirSync(pastaFotos, { recursive: true });
+  const tirarFotos = o => {
+    if (typeof o === 'string') {
+      const m = o.length > 1500 && /^data:image\/(png|jpe?g|webp|gif);base64,/.exec(o);
+      if (!m) return o;
+      const nome = crypto.createHash('sha1').update(o).digest('hex').slice(0, 24) + '.' + (m[1] === 'jpeg' ? 'jpg' : m[1]), arqF = path.join(pastaFotos, nome);
+      if (!fs.existsSync(arqF)) fs.writeFileSync(arqF, Buffer.from(o.slice(m[0].length), 'base64'));
+      return '/mimg/' + nome;
+    }
+    if (Array.isArray(o)) { let r = null; o.forEach((v, i) => { const n = tirarFotos(v); if (n !== v) { r = r || o.slice(); r[i] = n; } }); return r || o; }
+    if (o && typeof o === 'object') { let r = null; for (const k of Object.keys(o)) { const v = o[k], n = tirarFotos(v); if (n !== v) { r = r || { ...o }; r[k] = n; } } return r || o; }
+    return o;
+  };
+  try { const d = JSON.parse(fs.readFileSync(arq, 'utf8')); ver = d.ver || 1; S = d.estado ? tirarFotos(d.estado) : null; } catch (e) {}
   let chave = ''; try { chave = fs.readFileSync(arqChave, 'utf8').trim(); } catch (e) {}
   if (!/^[a-f0-9]{32}$/.test(chave)) { chave = crypto.randomBytes(16).toString('hex'); fs.writeFileSync(arqChave, chave); }
   const historico = new Map(); if (S) historico.set(ver, S);
@@ -47,14 +62,24 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090 }) {
         velhas.slice(0, Math.max(0, velhas.length - 30)).forEach(f => { try { fs.unlinkSync(path.join(path.dirname(copiaDia), f)); } catch (e) {} });
       } catch (e) { console.error('Falha ao gravar', e); }
   }
+  let filtradoAnt = null; // última versão vista pelos celulares dos clientes
   function mudar(novo) {
     if (igual(novo, S)) return;
+    const velho = S, de = ver;
     S = novo; ver++; historico.set(ver, S);
     for (const k of historico.keys()) if (k < ver - 150) historico.delete(k);
     gravar();
-    for (const c of conexoes) enviarEvento(c);
+    // cada aviso é montado UMA vez e vai só com o que mudou; quem estava atrasado pede o estado inteiro
+    let eq = null, cli = null;
+    for (const c of conexoes) {
+      if (c.equipe) { if (!eq) eq = velho ? 'data: ' + JSON.stringify({ ver, de, ...diffEstado(velho, S) }) + '\n\n' : msgCheia(true); escrever(c, eq); }
+      else { if (!cli) { const f = filtrar(S); cli = filtradoAnt ? 'data: ' + JSON.stringify({ ver, de, ...diffEstado(filtradoAnt, f) }) + '\n\n' : 'data: ' + JSON.stringify({ ver, estado: f }) + '\n\n'; filtradoAnt = f; } escrever(c, cli); }
+    }
+    if (!cli) filtradoAnt = null;
   }
-  function enviarEvento(c) { try { c.res.write('data: ' + JSON.stringify({ ver, estado: c.equipe ? S : filtrar(S) }) + '\n\n'); } catch (e) {} }
+  const msgCheia = equipe => 'data: ' + JSON.stringify({ ver, estado: equipe ? S : filtrar(S) }) + '\n\n';
+  function escrever(c, msg) { try { c.res.write(msg); } catch (e) {} }
+  function enviarEvento(c) { escrever(c, msgCheia(c.equipe)); }
 
   const local = req => { const a = req.socket.remoteAddress || ''; return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1'; };
   const cookie = req => Object.fromEntries((req.headers.cookie || '').split(';').map(x => x.trim().split('=')).filter(x => x[0]));
@@ -84,12 +109,12 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090 }) {
     res.writeHead(200, { 'Content-Type': TIPOS['.html'], 'Cache-Control': 'no-store' }); res.end(html);
   }
 
-  function arquivo(res, raiz, rel) {
+  function arquivo(res, raiz, rel, cache) {
     const p = path.normalize(path.join(raiz, rel));
     if (!p.startsWith(path.normalize(raiz + path.sep))) { res.writeHead(403); return res.end(); }
     fs.readFile(p, (e, d) => {
       if (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Não encontrado'); }
-      res.writeHead(200, { 'Content-Type': TIPOS[path.extname(p).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); res.end(d);
+      res.writeHead(200, { 'Content-Type': TIPOS[path.extname(p).toLowerCase()] || 'application/octet-stream', 'Cache-Control': cache || 'no-cache' }); res.end(d);
     });
   }
 
@@ -108,9 +133,14 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090 }) {
       if (rota === '/api/estado' && req.method === 'PUT') {
         const d = await corpo(req), eq = daEquipe(req);
         if (!d || typeof d.estado !== 'object' || !d.estado) return json(res, 400, { erro: 'dados' });
+        if (eq) d.estado = tirarFotos(d.estado);
         if (!S) { if (!eq) return json(res, 409, { erro: 'sem dados', ver, estado: null }); mudar(d.estado); return json(res, 200, { ver, estado: S }); }
-        const base = historico.get(Number(d.base));
-        if (!base) return json(res, 409, { erro: 'versão antiga', ver, estado: eq ? S : filtrar(S) });
+        let base = historico.get(Number(d.base));
+        // Aparelho que ficou muito para trás (celular na gaveta, Wi-Fi fraco): antes a última ação dele era descartada.
+        // Equipe: manda junto a base que tinha e a mudança entra por cima. Cliente da mesa: o pedido novo entra normalmente.
+        if (!base && eq && d.baseEstado && typeof d.baseEstado === 'object') base = tirarFotos(d.baseEstado);
+        if (!base && !eq) base = S;
+        if (!base) return json(res, 409, { erro: 'versão antiga', ver, estado: S });
         mudar(eq ? merge3(base, d.estado, S) : aplicarCliente(filtrar(base), d.estado, S));
         return json(res, 200, { ver, estado: eq ? S : filtrar(S) });
       }
@@ -131,6 +161,7 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090 }) {
         return json(res, 200, { sal: sal.toString('base64'), hash: hash.toString('base64') });
       }
       if (rota === '/marca.js') return arquivo(res, pastaDados, 'marca.js');
+      if (rota.startsWith('/mimg/') && /^\/mimg\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/.test(rota)) return arquivo(res, pastaFotos, rota.slice(6), 'public, max-age=31536000, immutable');
       if (rota.startsWith('/vendor/')) return arquivo(res, pastaVendor, rota.slice(8));
       if (rota === '/sw.js') { res.writeHead(404); return res.end(); }
       return arquivo(res, pastaApp, rota.slice(1));
@@ -147,7 +178,7 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090 }) {
       linkEquipe,
       trocarChave() { chave = crypto.randomBytes(16).toString('hex'); fs.writeFileSync(arqChave, chave); for (const c of conexoes) if (c.equipe) { try { c.res.end(); } catch (e) {} } },
       estado: () => S,
-      restaurar(novo) { if (!novo || typeof novo !== 'object' || !novo.loja || !Array.isArray(novo.pedidos)) throw new Error('Este arquivo não é uma cópia do Pedido Certo'); mudar(novo); },
+      restaurar(novo) { if (!novo || typeof novo !== 'object' || !novo.loja || !Array.isArray(novo.pedidos)) throw new Error('Este arquivo não é uma cópia do Pedido Certo'); mudar(tirarFotos(novo)); },
       fechar() { clearTimeout(gravarT); if (S) gravarAgora(); servidor.close(); },
     }));
   });

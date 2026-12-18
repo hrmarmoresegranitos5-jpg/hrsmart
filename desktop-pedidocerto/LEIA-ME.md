@@ -24,3 +24,10 @@ https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/download/pedidocert
 
 ## Testar no computador
 `npm install && npm start`
+
+## Noite cheia (18/12/2026)
+- **Fotos fora do estado**: logo/capa/fotos em `data:` viram arquivos em `<pasta>/mimg/` e o estado guarda só `/mimg/<hash>.jpg` (antes cada mudança mandava 1 MB+ de fotos para cada celular).
+- **Aviso só com o que mudou**: `/api/eventos` manda `{ver, de, mud, fora}` (diffEstado em `mesclar.js`); o aparelho aplica em cima do que tem (`pcAplica`) e, se perdeu algum aviso, pede o estado inteiro. Cada aviso é montado uma vez para todos.
+- **Aparelho muito atrasado não perde a ação**: equipe recebe 409 → reenvia com `baseEstado` e a mudança entra por cima; cliente da mesa com base velha usa o estado atual como base.
+- **Pedido recusado avisa o cliente** ("Seu pedido não entrou", ex.: mesa fechada no meio).
+- Teste: `node teste/carga-loja.js 180 1200` (com `REBASE=1` simula o index.html novo). Resultado: 675 pedidos em 3 min, 0 perdidos pela equipe, 0 duplicados, 9/9 aparelhos iguais ao notebook no fim, avisos de 1,25 GB → 19 MB/min.
