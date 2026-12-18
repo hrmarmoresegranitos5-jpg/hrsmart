@@ -1,0 +1,61 @@
+name: Microsoft Store · pacote MSIX
+
+# Gera o pacote para enviar na Microsoft Store (a Store assina de graça: some o aviso "editor desconhecido").
+# Antes de rodar: em Settings › Secrets and variables › Actions › Variables, criar (valores da página
+# "Identidade do produto" no Partner Center):
+#   STORE_PUBLISHER        ex.: CN=1A2B3C4D-....
+#   STORE_PUBLISHER_NAME   ex.: Giliarde ...
+#   STORE_PC_IDENTITY      ex.: 12345Giliarde.PedidoCerto
+on:
+  workflow_dispatch:
+    inputs:
+      programa:
+        description: 'Programa'
+        type: choice
+        options: [pedidocerto]
+        default: pedidocerto
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop-pedidocerto
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Conferir os dados da Store
+        shell: bash
+        run: |
+          for v in STORE_PUBLISHER STORE_PUBLISHER_NAME STORE_PC_IDENTITY; do
+            if [ -z "${!v}" ]; then echo "::error::Falta a variável $v (Partner Center › Identidade do produto)"; exit 1; fi
+          done
+        env:
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME }}
+          STORE_PC_IDENTITY: ${{ vars.STORE_PC_IDENTITY }}
+      - run: npm install
+      - run: node preparar.js
+      - name: Gerar o pacote MSIX
+        shell: bash
+        run: |
+          npx electron-builder --win appx --publish never \
+            -c.appx.identityName="$STORE_PC_IDENTITY" \
+            -c.appx.publisher="$STORE_PUBLISHER" \
+            -c.appx.publisherDisplayName="$STORE_PUBLISHER_NAME" \
+            -c.appx.applicationId=PedidoCerto \
+            -c.appx.displayName="Pedido Certo" \
+            -c.appx.backgroundColor="#101114" \
+            -c.appx.languages=pt-BR \
+            -c.appx.artifactName='Pedido-Certo-Store.${ext}'
+          ls dist
+        env:
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME }}
+          STORE_PC_IDENTITY: ${{ vars.STORE_PC_IDENTITY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pedido-Certo-Microsoft-Store
+          path: desktop-pedidocerto/dist/*.appx

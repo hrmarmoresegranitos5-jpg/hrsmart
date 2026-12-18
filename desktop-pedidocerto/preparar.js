@@ -8,4 +8,7 @@ for (const f of ['index.html', 'privacidade.html', 'manifest.json']) fs.copyFile
 for (const f of fs.readdirSync(path.join(origem, 'icons'))) fs.copyFileSync(path.join(origem, 'icons', f), path.join(app, 'icons', f));
 fs.copyFileSync(require.resolve('qrcode-generator/qrcode.js'), path.join(vendor, 'qrcode.min.js'));
 fs.copyFileSync(path.join(origem, 'icons', 'icon-512.png'), path.join(build, 'icon.png'));
+// imagens do pacote da Microsoft Store (MSIX)
+fs.mkdirSync(path.join(build, 'appx'), { recursive: true });
+for (const f of fs.readdirSync(path.join(raiz, 'loja', 'appx'))) fs.copyFileSync(path.join(raiz, 'loja', 'appx', f), path.join(build, 'appx', f));
 console.log('Pedido Certo copiado para o programa.');
