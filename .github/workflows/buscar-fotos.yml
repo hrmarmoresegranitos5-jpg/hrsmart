@@ -1,0 +1,48 @@
+# Opções de fotos para demonstrações: para cada linha de midia/busca-*.txt busca na API pública oficial do Openverse
+# só imagens CC0 / domínio público (uso comercial liberado, sem atribuição) e salva até 6 opções no ramo "midia-busca".
+name: Buscar fotos (opções CC0)
+on:
+  push:
+    branches: [main]
+    paths: ['midia/busca-*.txt']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buscar
+        run: |
+          pip install -q pillow
+          python3 - <<'PY'
+          import json, os, glob, time, urllib.request, urllib.parse, io
+          from PIL import Image
+          UA = {'User-Agent': 'HRSmart-demo/1.0 (hrsmart.sistemas@gmail.com)'}
+          for lista in glob.glob('midia/busca-*.txt'):
+              nome = os.path.basename(lista)[:-4]; d = f'/tmp/b/{nome}'; os.makedirs(d, exist_ok=True)
+              cred = open(f'{d}/creditos.txt', 'w')
+              for ln in open(lista, encoding='utf-8'):
+                  if ln.startswith('#') or '|' not in ln: continue
+                  k, q = [x.strip() for x in ln.split('|', 1)]
+                  url = 'https://api.openverse.org/v1/images/?' + urllib.parse.urlencode({'q': q, 'license': 'cc0,pdm', 'page_size': 12, 'mature': 'false'})
+                  try: r = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30))['results']
+                  except Exception as e: print('busca falhou', k, e); continue
+                  n = 0
+                  for x in r:
+                      if n >= 6: break
+                      try:
+                          b = urllib.request.urlopen(urllib.request.Request(x['url'], headers=UA), timeout=30).read()
+                          im = Image.open(io.BytesIO(b)).convert('RGB')
+                          if min(im.size) < 400: continue
+                          s = min(im.size); l = (im.width - s) // 2; t = (im.height - s) // 2
+                          im.crop((l, t, l + s, t + s)).resize((640, 640)).save(f'{d}/{k}_{n}.jpg', quality=84)
+                          cred.write(f"{k}_{n}.jpg | {x.get('license')} | {x.get('creator')} | {x.get('foreign_landing_url')}\n"); n += 1
+                      except Exception as e: print('foto falhou', k, e)
+                  print(k, n); time.sleep(1)
+          PY
+      - name: Salvar no ramo midia-busca
+        run: |
+          git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
+          git checkout --orphan midia-busca && git rm -rqf . && cp -r /tmp/b/* . && git add . && git commit -qm "Opções de fotos CC0" && git push -f origin midia-busca
