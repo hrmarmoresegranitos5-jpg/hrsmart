@@ -1187,8 +1187,9 @@ function vCliente(){
   const c=ui.cli;
   if(!c.mesa)return `<div class="cli"><h2>Cardápio da mesa</h2><div class="card"><p>O cliente <b>não escolhe nem digita</b> o número da mesa. Ele aponta a câmera para o QR Code colado na mesa e o pedido já entra na comanda certa.</p><p class="mut small">Cada QR tem um código secreto da mesa. Se alguém trocar o endereço, o sistema recusa.</p></div>
   <button class="btn acc hr-bt3d" style="width:100%" onclick="setMesa('TESTE')">Simular leitura do QR da Mesa Teste</button>
-  <p><button class="btn" style="width:100%" onclick="setMesa('delivery')">Cardápio de delivery (link do WhatsApp)</button></p></div>`;
+  <p><button class="btn" style="width:100%" onclick="setMesa('delivery')">${modOn('entregadores')?'Cardápio de delivery (link do WhatsApp)':'Cardápio pra pedir e retirar (link do WhatsApp)'}</button></p></div>`;
   if(c.mesa==='delivery')return vDelivery();
+  if(!modOn('qrmesa')&&c.mesa!=='TESTE')return `<div class="cli" style="padding-top:40px"><div class="card center" style="padding:28px"><div style="font-size:46px">🙋</div><h2 style="margin:6px 0">${esc(S.loja.nome)}</h2><p class="mut">Chame o garçom pra fazer o seu pedido. 😊</p></div></div>`;
   const m=mesaByCod(c.mesa);
   if(!m)return `<div class="cli"><h2>QR Code inválido</h2><p>Este código de mesa foi trocado pela loja. Peça ajuda ao garçom.</p><button class="btn" onclick="setMesa('')">Voltar</button></div>`;
   const aberta=m.status!=='livre';
@@ -1510,8 +1511,8 @@ function atdCheckout(){
   <label class="f" for="atel">WhatsApp / telefone</label><input id="atel" inputmode="tel" placeholder="74 9 9999-9999" oninput="atdBusca()">
   <div id="aach" class="small"></div>
   <label class="f" for="anome">Nome</label><input id="anome" autocomplete="off">
-  <label class="f">Como vai receber?</label><div class="trocos" id="atipo">${[['entrega','🛵 Entrega'],['retirada','🏪 Vem buscar']].map(([v,t],k)=>`<button type="button" class="chip ${k?'':'on'}" data-v="${v}" onclick="atdTipo('${v}')">${t}</button>`).join('')}</div>
-  <div id="aend"><label class="f" for="abairro">Bairro</label><select id="abairro" onchange="atdTot()">${S.bairros.map((b,i)=>`<option value="${i}">${esc(b.nome)} · ${brl(b.taxa)}</option>`).join('')}</select>
+  <label class="f">Como vai receber?</label><div class="trocos" id="atipo">${[['entrega','🛵 Entrega'],['retirada','🏪 Vem buscar']].filter(x=>x[0]!=='entrega'||modOn('entregadores')).map(([v,t],k)=>`<button type="button" class="chip ${k?'':'on'}" data-v="${v}" onclick="atdTipo('${v}')">${t}</button>`).join('')}</div>
+  <div id="aend" ${modOn('entregadores')?'':'style="display:none"'}><label class="f" for="abairro">Bairro</label><select id="abairro" onchange="atdTot()">${S.bairros.map((b,i)=>`<option value="${i}">${esc(b.nome)} · ${brl(b.taxa)}</option>`).join('')}</select>
   <label class="f" for="arua">Rua e número</label><input id="arua"><label class="f" for="aref">Referência</label><input id="aref"></div>
   <label class="f">Pagamento</label><div class="trocos" id="apag">${['Pix','Cartão','Dinheiro'].map((v,k)=>`<button type="button" class="chip ${k?'':'on'}" data-v="${v}" onclick="atdPag('${v}')">${v}</button>`).join('')}</div>
   <div id="atrocobox" style="display:none"><label class="f" for="atroco">Troco para quanto? (vazio = não precisa)</label><input id="atroco" inputmode="decimal"></div>
@@ -1598,8 +1599,8 @@ function checkout(){
   modal(`<h3>Finalizar pedido</h3>
   <label class="f">Nome</label><input id="dnome">
   <label class="f">WhatsApp</label><input id="dtel" inputmode="tel" value="${esc(ui.cli.tel)}" placeholder="74 9 9999-9999" oninput="ckTot()">
-  <label class="f">Como quer receber?</label><select id="dtipo" onchange="$('#dend').style.display=this.value==='entrega'?'block':'none';ckTot()"><option value="entrega">Entrega</option><option value="retirada">Retirar na loja</option></select>
-  <div id="dend"><label class="f">Bairro</label><select id="dbairro" onchange="ckTot()">${S.bairros.map((b,i)=>`<option value="${i}">${esc(b.nome)} · ${brl(b.taxa)}</option>`).join('')}</select>
+  <label class="f">Como quer receber?</label><select id="dtipo" onchange="$('#dend').style.display=this.value==='entrega'?'block':'none';ckTot()">${modOn('entregadores')?'<option value="entrega">Entrega</option>':''}<option value="retirada">Retirar na loja</option></select>
+  <div id="dend" ${modOn('entregadores')?'':'style="display:none"'}><label class="f">Bairro</label><select id="dbairro" onchange="ckTot()">${S.bairros.map((b,i)=>`<option value="${i}">${esc(b.nome)} · ${brl(b.taxa)}</option>`).join('')}</select>
   <label class="f">Endereço</label><input id="drua" placeholder="Rua e número"><label class="f">Ponto de referência</label><input id="dref"></div>
   <label class="opt small"><input type="checkbox" id="dok"> Li e aceito a <a href="privacidade.html" target="_blank">política de privacidade</a>. Meus dados servem só para este pedido e para os pontos de fidelidade.</label>
   <label class="opt small"><input type="checkbox" id="dofertas"> Quero receber promoções da loja pelo WhatsApp (opcional, dá para sair a qualquer momento)</label>
@@ -1919,9 +1920,9 @@ const linkPos=p=>`https://www.google.com/maps?q=${p.lat},${p.lng}`;
 const PNAV=[['inicio','🏠','Início'],['pedidos','🧾','Pedidos'],['relatorios','📊','Relatórios'],['cardapio','🍔','Cardápio'],['estoque','📦','Estoque'],['mesas','🪑','Mesas e QR'],['celular','📱','Celulares e QR'],['entregadores','🛵','Entregadores'],['clientes','⭐','Clientes'],['loja','⚙️','Configurações'],['registro','🕑','Registro']];
 /* Funções que ligam e desligam (Padrão HR princípio 50): básico = Início, Pedidos, Relatórios, Cardápio, Celulares, Configurações e Registro.
    Loja antiga (sem S.loja.modulos) continua com tudo ligado. */
-const MODS_PC=[['mesas','🪑','Mesas e QR na mesa','O cliente pede pelo QR da mesa e a cozinha recebe na hora.'],['entregadores','🛵','Delivery e entregadores','Pedido pra entregar, rota e quanto cada entregador levou.'],['estoque','📦','Estoque','Avisa quando um produto está acabando.'],['clientes','⭐','Clientes e campanhas','Ficha dos clientes e ofertas pelo WhatsApp do dono.']];
+const MODS_PC=[['qrmesa','📲','Cliente pede pelo QR da mesa','O cliente aponta a câmera no QR da mesa e pede sozinho; a cozinha recebe na hora.'],['entregadores','🛵','Delivery e entregadores','Pedido pra entregar, rota e quanto cada entregador levou.'],['estoque','📦','Estoque','Avisa quando um produto está acabando.'],['clientes','⭐','Clientes e campanhas','Ficha dos clientes e ofertas pelo WhatsApp do dono.']];
 const modOn=id=>{const m=S.loja.modulos;return m?!!m[id]:true;};
-const PNAVv=()=>PNAV.filter(x=>!MODS_PC.some(m=>m[0]===x[0])||modOn(x[0]));
+const PNAVv=()=>PNAV.filter(x=>!MODS_PC.some(m=>m[0]===x[0])||modOn(x[0]));   // 'qrmesa' não é aba: Mesas e QR continua (garçom é básico)
 function trocaMod(el,id){const liga=el.checked,lab=el.closest('.fn');lab.classList.toggle('on',liga);lab.classList.remove('liga');void lab.offsetWidth;if(liga)lab.classList.add('liga');
   const m=Object.fromEntries(MODS_PC.map(x=>[x[0],modOn(x[0])]));m[id]=liga;S.loja.modulos=m;const nm=MODS_PC.find(x=>x[0]===id);toast(liga?`${nm[1]} ${nm[2]}: ligado`:`${nm[2]}: desligado`);
   clearTimeout(window._fnT);window._fnT=setTimeout(()=>{const y=scrollY;save();requestAnimationFrame(()=>scrollTo(0,y));},850);}
@@ -2139,7 +2140,7 @@ function pnCelular(){
   return `${PC?`<div class="aviso">Os celulares precisam estar no Wi-Fi da loja. Endereço do notebook: <b>${esc(PC.lan||'sem rede')}</b>.</div>`:''}
   <div class="card"><h3>Para o cliente</h3><div class="qrs">
    <div class="qrc"><div class="nm">Mesa Teste</div>${qrSVG(linkMesa(mt))}<div style="font-size:12px">Aponte a câmera e faça o pedido</div><button class="btn sm acc noprint" style="margin-top:6px" onclick="imprimirQR(S.mesas.find(m=>m.teste))">Imprimir</button></div>
-   <div class="qrc"><div class="nm" style="font-size:17px">Delivery e retirada</div>${qrSVG(dl)}<div style="font-size:12px">Link para o WhatsApp e o Instagram</div><button class="btn sm noprint" style="margin-top:6px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${dl}').then(()=>toast('Link copiado'),()=>toast('${dl}'))">Copiar link</button></div>
+   <div class="qrc"><div class="nm" style="font-size:17px">${modOn('entregadores')?'Delivery e retirada':'Pedir e retirar'}</div>${qrSVG(dl)}<div style="font-size:12px">Link para o WhatsApp e o Instagram</div><button class="btn sm noprint" style="margin-top:6px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${dl}').then(()=>toast('Link copiado'),()=>toast('${dl}'))">Copiar link</button></div>
   </div><p class="mut small">Os QR de todas as mesas ficam em <a href="#" onclick="ui.pn.tab='mesas';render();return false">Mesas e QR</a>.</p></div>
   ${equipeQR()}`;}
 function pnResumo(){
@@ -2171,6 +2172,7 @@ function pnCardapio(){
 function pEd(i,k,v){S.produtos[i][k]=v;save();}
 function novoProd(){const n=$('#npn').value.trim(),c=$('#npc').value.trim()||'Outros',p=+$('#npp').value;if(!n||!(p>0))return toast('Nome e preço');S.produtos.push({id:'p'+uid(),nome:n,cat:c,preco:p,setor:$('#nps').value,desc:'',removiveis:[],grupos:[],esgotado:false,naoRemove:false});save();toast('Produto adicionado');}
 function pnMesas(){
+  if(!modOn('qrmesa'))return `<div class="card"><p>📲 O <b>pedido pelo QR da mesa</b> está desligado: o garçom faz os pedidos pelo app dele.</p><p class="mut small">Pra ligar: Configurações › Funções do sistema › Cliente pede pelo QR da mesa.</p><button class="btn" onclick="ui.pn.tab='loja';render();scrollTo(0,0)">Ir pra Configurações</button></div>`;
   return `<div class="row sp noprint"><p class="mut small">Imprima e cole um QR em cada mesa. Se alguém fotografar e abusar, gere um código novo: o QR antigo deixa de funcionar.</p><div class="row"><button class="btn" onclick="S.mesas.push({n:S.mesas.length+1,codigo:novoCodigo(),status:'livre',abertaEm:0,garcom:'',serv:true});save()">Adicionar mesa</button><button class="btn acc hr-bt3d" onclick="imprimirQR(S.mesas.find(m=>m.teste))">Imprimir QR da Mesa Teste</button><button class="btn" onclick="print()">Imprimir todos</button></div></div>
   ${PC?`<div class="aviso noprint">Programa do notebook: o QR abre pelo Wi-Fi da loja, no endereço <b>${esc(PC.lan||'sem rede')}</b>. O cliente precisa estar no Wi-Fi da loja. Se o roteador trocar o endereço do notebook, imprima os QR de novo.</div>${PC&&PC.linkEquipe?equipeQR():''}`:S.loja.url?'':'<div class="aviso noprint">O QR impresso só abre no celular do cliente quando o sistema estiver na internet. Enquanto isso, ele aponta para este arquivo do notebook. Coloque o endereço online em Painel › Loja.</div>'}
   <div class="qrs">${S.mesas.map(m=>`<div class="qrc"><div class="nm">${nomeMesa(m)}</div>${qrSVG(linkMesa(m))}<div style="font-size:12px"><b>Ver o cardápio e pedir</b><br>Aproxime o celular ou aponte a câmera</div><div style="font-size:11px;color:#666">${esc(S.loja.nome)} · código ${m.codigo}</div>
@@ -2186,7 +2188,7 @@ function trocaCod(n){comDono('Novo código da mesa '+n+': o QR impresso antigo p
 function pnLoja(){
   const L=S.loja;
   return `<div class="card fn-card"><h3>Funções do sistema</h3><p class="mut small" style="margin-top:0">Ligue só o que a loja usa. Desligar só esconde, nada é apagado.</p>
-  <div class="fn-bas"><span>Sempre ligado</span>${['Pedidos','Cozinha','Caixa','Cardápio','Relatórios'].map(b=>`<i>${b}</i>`).join('')}</div>
+  <div class="fn-bas"><span>Sempre ligado</span>${['Pedidos','Cozinha','Caixa','Garçom e mesas','Cardápio','Relatórios'].map(b=>`<i>${b}</i>`).join('')}</div>
   ${MODS_PC.map(([id,ic,nm,x])=>`<label class="fn ${modOn(id)?'on':''}"><span class="fn-ic">${ic}</span><span class="fn-t"><b>${nm}</b><small>${x}</small></span><input type="checkbox" class="fn-in" ${modOn(id)?'checked':''} onchange="trocaMod(this,'${id}')" aria-label="${esc(nm)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>`).join('')}
   <button class="fn-pedir" onclick="pedirHR()"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande pra HR Smart: a gente cria o botão pra você.</small></span><span>›</span></button>
   ${DEMO_PC?'':`<details class="small" style="margin-top:10px"><summary class="mut">Código HR Smart da loja</summary><div class="row"><div class="grow"><label class="f">Código da loja</label><input value="${esc(L.hrBid||'')}" onchange="S.loja.hrBid=this.value.trim();save()"></div><div class="grow"><label class="f">Chave</label><input value="${esc(L.hrChave||'')}" autocomplete="off" onchange="S.loja.hrChave=this.value.trim();save()"></div></div><p class="mut small">A HR Smart passa esses dois na implantação. É o que faz o pedido chegar pra ela.</p></details>`}</div>
