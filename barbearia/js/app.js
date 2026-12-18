@@ -5801,6 +5801,7 @@ ACT.pedirHREnviar = async () => {
   const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const ped = { bid: DB.bid, loja: S.bar.nome || '', sistema: 'barbearia', tipo, texto, nome: DB.user?.nome || '', email: (DB.user?.email || '').toLowerCase(), whatsapp: S.bar.whatsapp || '', status: 'novo', em: agoraISO() };
   try { await DB.set('/hrsm_pedidos', id, ped, false); } catch (e) { console.warn(e); return toast('Não foi possível enviar agora. Tente de novo em instantes.', 'erro'); }
+  if (DB.modo === 'firebase') DB.token().then(t => fetch(AVISOS_URL + '/hr/pedido', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, idToken: t }) })).catch(() => { });   // avisa o celular da HR Smart
   fecharSheet();
   const demo = DB.modo !== 'firebase';
   toast(demo ? 'Na demonstração a HR Smart "responde" em alguns segundos, pra você ver como fica.' : 'Pedido enviado pra HR Smart ✅', 'ok');

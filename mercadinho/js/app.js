@@ -2797,6 +2797,7 @@ async function pedirHR() {
     nome: DB.user?.nome || S.op?.nome || '', email: (DB.user?.email || '').toLowerCase(), whatsapp: S.loja.whatsapp || '', status: 'novo', em: agoraISO() };
   try { await DB.set('/hrsm_pedidos', id, ped, false); }
   catch (e) { console.warn(e); return toast('Não foi possível enviar agora. Tente de novo em instantes.', 'erro', 4500); }
+  if (!DEMO) DB.token().then(t => fetch('https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev/hr/pedido', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, idToken: t }) })).catch(() => { });   // avisa o celular da HR Smart
   window.HREfeitos?.vitoria('Pedido enviado', { sub: 'A HR Smart vai falar com você', tempo: 1600, leve: 1 });
   toast(DEMO ? 'Na demonstração a HR Smart "responde" em alguns segundos, pra você ver como fica.' : 'Pedido enviado pra HR Smart ✅', 'ok', 4500);
   if (DEMO) setTimeout(() => { filaRes.push({ ...ped, id, status: 'resolvido', respostaTitulo: 'Tá resolvido ✅', resposta: r.tipo === 'desligar' ? 'Pronto! Agora você liga e desliga isso em Ajustes › Funções do sistema.' : 'Pronto! Ajustamos do jeito que você pediu.', ir: r.tipo === 'desligar' ? 'ajustes' : '' }); proximoRes(); }, 9000);

@@ -1,5 +1,6 @@
 // HR Smart · Avisos no celular (Web Push) — barbearia e próximos sistemas
 // Rotas:  GET /chave · POST /inscrever · POST /sair · POST /avisar · POST /teste
+//         HR Smart: POST /hr/inscrever (painel, só admin) · POST /hr/teste · POST /hr/pedido (sistemas avisam que mandaram pedido)
 // Precisa: KV com o nome AVISOS e o segredo VAPID_D (chave privada). Nada de cliente fica guardado aqui além da inscrição do aparelho.
 const PROJETO = 'hr-smart-barbearia';
 const API_KEY = 'AIzaSyAIqfm-0E_aEMCpSFMURfrhifI1XFhqK1E'; // chave pública do Firebase (a mesma do site)
@@ -71,6 +72,22 @@ async function aparelhos(env, bid) {
   do { const l = await env.AVISOS.list({ prefix: `s:${bid}:`, cursor }); l.keys.forEach(k => k.metadata && out.push({ chave: k.name, ...k.metadata })); cursor = l.list_complete ? null : l.cursor; } while (cursor);
   return out;
 }
+// ---------- Painel da HR Smart: avisos de pedido de cliente ----------
+const FS = `https://firestore.googleapis.com/v1/projects/${PROJETO}/databases/(default)/documents`;
+async function emailDe(idToken) {
+  if (!idToken) throw [401, 'sem login'];
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) });
+  const email = (await r.json()).users?.[0]?.email?.toLowerCase(); if (!email) throw [401, 'login inválido']; return email;
+}
+async function adminHR(idToken) {   // só quem está em hrsm/config.admins (as regras do Firestore só deixam o admin ler)
+  const email = await emailDe(idToken);
+  const d = await fetch(`${FS}/hrsm/config`, { headers: { Authorization: 'Bearer ' + idToken } });
+  if (!d.ok) throw [403, 'não é da HR Smart'];
+  const ads = ((await d.json()).fields?.admins?.arrayValue?.values || []).map(v => String(v.stringValue || '').toLowerCase());
+  if (!ads.includes(email)) throw [403, 'não é da HR Smart'];
+  return email;
+}
+async function aparelhosHR(env) { const out = []; let cursor; do { const l = await env.AVISOS.list({ prefix: 'hr:', cursor }); l.keys.forEach(k => k.metadata && out.push({ chave: k.name, ...k.metadata })); cursor = l.list_complete ? null : l.cursor; } while (cursor); return out; }
 async function mandarPara(env, lista, dados) {
   let ok = 0;
   await Promise.all(lista.map(async a => {
@@ -81,7 +98,7 @@ async function mandarPara(env, lista, dados) {
 
 export default {
   async fetch(req, env) {
-    const org = req.headers.get('Origin') || '', cors = { 'Access-Control-Allow-Origin': ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type', 'Vary': 'Origin' };
+    const org = req.headers.get('Origin') || '', livre = new URL(req.url).pathname === '/hr/pedido', cors = { 'Access-Control-Allow-Origin': livre ? '*' : ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type', 'Vary': 'Origin' };
     const res = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...cors, 'content-type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     const rota = new URL(req.url).pathname;
@@ -89,6 +106,26 @@ export default {
       if (rota === '/chave') return res({ chave: VAPID.pub });
       if (req.method !== 'POST') return res({ ok: true, servico: 'HR Smart · avisos' });
       const b = await req.json();
+      // O sistema avisa que mandou um pedido: o worker lê o pedido no Firestore (com o login do dono, ou sem login no Pedido Certo) e avisa o painel
+      if (rota === '/hr/pedido') {
+        const id = String(b.id || ''); if (!/^p[a-z0-9]{8,30}$/.test(id)) return res({ erro: 'id' }, 400);
+        if (await env.AVISOS.get('hp:' + id)) return res({ ok: true, repetido: true });
+        const d = await fetch(`${FS}/hrsm_pedidos/${id}`, { headers: b.idToken ? { Authorization: 'Bearer ' + b.idToken } : {} });
+        if (!d.ok) return res({ erro: 'pedido não encontrado' }, 404);
+        const f = (await d.json()).fields || {}, v = k => f[k]?.stringValue || '';
+        if (v('status') !== 'novo' || Date.now() - Date.parse(v('em')) > 15 * 60000) return res({ ok: true, velho: true });
+        await env.AVISOS.put('hp:' + id, '1', { expirationTtl: 7 * 86400 });
+        const TIPO = { desligar: 'Quer poder desligar', funcao: 'Quer uma função nova', naoGostou: 'Não gostou', outro: 'Pedido' };
+        const n = await mandarPara(env, await aparelhosHR(env), { titulo: `🔔 ${v('loja') || 'Cliente'} · ${TIPO[v('tipo')] || 'Pedido'}`, texto: v('texto').slice(0, 200), tag: 'ped-' + id, url: './' });
+        return res({ ok: true, enviados: n });
+      }
+      if (rota === '/hr/inscrever' || rota === '/hr/teste') {
+        const email = await adminHR(b.idToken);
+        if (rota === '/hr/teste') { const n = await mandarPara(env, (await aparelhosHR(env)).filter(a => a.email === email), { titulo: '🔔 Avisos do painel ligados', texto: 'Pedido de cliente vai chegar assim, mesmo com o painel fechado.', tag: 'hr-teste', url: './' }); return res({ ok: true, enviados: n }); }
+        const s = b.sub; if (!s?.endpoint || !s.keys?.p256dh || !s.keys?.auth) return res({ erro: 'inscrição inválida' }, 400);
+        await env.AVISOS.put(`hr:${await hash(s.endpoint)}`, '1', { metadata: { sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, email } });
+        return res({ ok: true });
+      }
       const eu = await quem(b.idToken);
       if (rota === '/inscrever') {
         const s = b.sub; if (!s?.endpoint || !s.keys?.p256dh || !s.keys?.auth) return res({ erro: 'inscrição inválida' }, 400);

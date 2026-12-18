@@ -165,7 +165,7 @@ function avisarPedido(x) {
 function blocoPedidos() {
   const l = (S.peds || []).filter(x => x.status === 'novo').sort((a, b) => (b.em || '').localeCompare(a.em || ''));
   if (!l.length) return '';
-  const perm = 'Notification' in window && Notification.permission === 'default';
+  const perm = 'Notification' in window && (Notification.permission === 'default' || (Notification.permission === 'granted' && !localStorage.getItem('hr_push')));
   return `<section class="card ped-cli"><div class="ped-cab"><h2>🔔 Pedidos dos clientes <i class="ped-n">${l.length}</i></h2>${perm ? '<button class="btn sm" data-act="notifOn">Ativar notificação</button>' : ''}</div>
     ${l.map(x => `<div class="ped-i"><div><b>${esc(x.loja || x.bid)}</b> <small class="mut">${esc(x.sistema || '')} · ${esc(x.em ? dataCurta(x.em.slice(0, 10)) : '')} ${esc((x.em || '').slice(11, 16))}</small>
       <p><i class="chip">${esc(TIPO_PED[x.tipo] || 'Pedido')}</i> ${esc(x.texto || '')}</p><small class="mut">${esc(x.nome || '')}${x.email ? ' · ' + esc(x.email) : ''}</small></div>
@@ -398,7 +398,22 @@ ACT.pedResolver = async el => {
   try { await DB.set('/hrsm_pedidos', el.dataset.id, { status: 'resolvido', resolvidoEm: new Date().toISOString(), resposta: txt.slice(0, 400), respostaTitulo: tit.slice(0, 60), ir }, true); fechar(); toast('Enviado: o cliente vai ver o aviso no sistema', 'ok'); }
   catch (e) { toast('Não salvou: ' + (e.message || e), 'erro'); }
 };
-ACT.notifOn = async () => { try { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Notificação ligada' : 'Notificação não liberada', r === 'granted' ? 'ok' : 'erro'); render(); } catch { } };
+// Notificação mesmo com o painel fechado: inscreve este aparelho no serviço de avisos da HR Smart (só admin)
+const AVISOS_HR = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
+ACT.notifOn = async () => {
+  try {
+    const r = await Notification.requestPermission(); if (r !== 'granted') { toast('Notificação não liberada', 'erro'); return render(); }
+    const reg = await navigator.serviceWorker?.ready; if (!reg?.pushManager || DB.modo !== 'firebase') { toast('Notificação ligada (com o painel aberto)', 'ok'); return render(); }
+    const { chave } = await (await fetch(AVISOS_HR + '/chave')).json();
+    const u8 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(chave) });
+    const res = await fetch(AVISOS_HR + '/hr/inscrever', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: await DB.token(), sub: sub.toJSON() }) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).erro || 'HTTP ' + res.status);
+    localStorage.setItem('hr_push', '1'); toast('Pronto: pedido de cliente avisa no celular mesmo com o painel fechado', 'ok');
+    fetch(AVISOS_HR + '/hr/teste', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: await DB.token() }) }).catch(() => { });
+  } catch (e) { console.warn(e); toast('Notificação só com o painel aberto (o serviço de avisos não respondeu)', 'erro'); }
+  render();
+};
 // Pedido Certo não tem login: o código (código da loja + chave) deixa ele mandar pedido pro painel e ver o "Tá resolvido"
 ACT.chavePC = async el => {
   const cli = S.clientes.find(x => x.id === el.dataset.id); if (!cli) return;

@@ -1945,6 +1945,7 @@ async function pedirHREnviar(){
   if(!S.loja.hrChave||!S.loja.hrBid)return toast('Falta o código HR Smart da loja (em Configurações). Peça pra HR Smart.');
   try{const r=await fetch(`${FS_URL}?documentId=${id}&key=${FS_KEY}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(fsCampos(ped))});if(!r.ok)throw new Error('HTTP '+r.status);}
   catch(e){console.warn(e);return toast('Não foi possível enviar agora (sem internet?). Tente de novo.');}
+  fetch('https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev/hr/pedido',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id})}).catch(()=>{});   // avisa o celular da HR Smart
   S.loja.hrPedidos=[...(S.loja.hrPedidos||[]),id].slice(-30);save();closeModal();toast('Pedido enviado pra HR Smart ✅');
 }
 async function verResolvidos(){
