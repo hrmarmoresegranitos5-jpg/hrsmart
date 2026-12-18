@@ -544,3 +544,15 @@ body.modo-pdv #btFin{min-height:84px;font-size:24px}
   #tour .tour-bar{margin:6px 0 8px;height:3px}#tour .tour-cab{font-size:11px}#tour .tour-bts{margin-top:9px;gap:6px}#tour .tour-bts .bt{padding:7px 12px;font-size:13.5px;min-height:0}
   .aj-box{padding:10px 12px!important;font-size:13px}.aj-box h3,.aj-box b{font-size:13.5px}.aj-box ul{margin:4px 0;padding-left:16px}.aj-box li{margin:1px 0;font-size:12.5px;line-height:1.35}.aj-box .bt{padding:5px 10px;font-size:12.5px;min-height:0}
 }
+/* cards inteligentes: ajuda da tela numa linha, abre ao tocar */
+.aj-smart{padding:0!important;overflow:hidden}
+.aj-smart .aj-cab{display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.aj-smart .aj-cab b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.aj-smart .aj-ic{font-size:15px}.aj-smart .aj-ver{font-size:12.5px;color:var(--verde);font-weight:700;white-space:nowrap}
+.aj-smart ul{margin:0 12px 6px;padding-left:18px}.aj-smart li{margin:3px 0;font-size:13.5px;line-height:1.4}
+.aj-smart .aj-pe{display:flex;justify-content:flex-end;padding:0 12px 10px}
+.aj-smart.aberto{animation:aparece .18s}
+/* apresentação: sobe quando o que ela mostra está embaixo; minimizada vira uma pílula */
+#tour.em-cima{bottom:auto;top:76px}
+@media (max-width:760px){#tour.em-cima{top:calc(64px + env(safe-area-inset-top))}#tour{max-height:42vh;overflow:auto}.tour-qr svg{max-width:150px;height:auto}}
+#tour.compacto [data-t=min]{order:-1}

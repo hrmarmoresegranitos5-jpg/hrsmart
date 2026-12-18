@@ -764,12 +764,13 @@ function pintarAvisos() {
   el.innerHTML = bannerLic() + (S.tour != null ? '' : boxAjuda());
   $('#verLic')?.addEventListener('click', verLic);
   $('#ajOk')?.addEventListener('click', () => { LS.setItem(chaveAjuda(), '1'); pintarAvisos(); });
+  $('#ajTog')?.addEventListener('click', () => { S._ajAberta = S._ajAberta === S.pagina ? null : S.pagina; pintarAvisos(); });
 }
 
 // ---------- Ajuda de cada tela (some no "Entendi" e volta no "?") ----------
 const AJUDA = {
   producao: { t: 'Produção: quanto fazer e quanto sobrou', l: ['Cada fornada que sai, toque em <b>Saiu fornada</b>: o estoque do pão sobe sozinho.', 'No fim do dia, lance o que sobrou ou se perdeu em <b>Sobra / perda</b> (jogou fora, doou, virou farinha de rosca).', 'A coluna <b>Fazer amanhã</b> mostra quanto vendeu em média nos últimos 7 dias: produza isso e pare de jogar pão fora.'] },
-  comandas: { t: 'Comandas: a atendente anota, o caixa recebe', l: ['Cliente vai tomar café ou pegar várias coisas? Toque em <b>Nova comanda</b> e use o número do cartão que ele levou.', 'Vá lançando o que ele pega: toque no produto ou digite o nome. A comanda fica salva em todos os aparelhos.', 'No caixa, toque em <b>Puxar comanda</b>, digite o número e receba. A comanda fecha sozinha quando a venda é feita.'] },
+  comandas: { t: 'Comandas: a atendente anota, o caixa recebe', l: ['Cliente pediu no balcão e vai esperar sentado? Toque em <b>Nova comanda</b> e escreva a cadeira (ex.: <b>Cadeira 3</b>).', 'O pedido aparece em <b>Pedidos esperando na cadeira</b>: toque em <b>Ficou pronto</b> e depois <b>Entregue</b> quando levar.', 'Vá lançando o que ele pega: toque no produto ou digite o nome. A comanda fica salva em todos os aparelhos.', 'No caixa, toque em <b>Puxar comanda</b>, digite o número e receba. A comanda fecha sozinha quando a venda é feita.'] },
   encomendas: { t: 'Encomendas: bolos, salgados e pedidos pra festa', l: ['Anote o pedido do cliente com o dia de entregar e o sinal que ele pagou.', 'No dia, a encomenda aparece em <b>Hoje</b>. Quando ficar pronta, toque em <b>Pronta</b> e avise o cliente no WhatsApp.', 'Na entrega, receba o que falta e marque <b>Entregue</b>.'] },
   vender: { t: 'O caixa', curto: ['Bipe ou digite o nome', '<b>3*</b> + bipe = 3 iguais', '<b>F2</b> finaliza', '<b>F7</b> item avulso', '<b>?</b> mostra a ajuda de novo'], l: ['Bipe o código de barras do produto (ou digite o nome). Ele entra na lista e o total vai somando.', 'Vai levar vários iguais? Digite <b>3*</b> e bipe: entram 3 de uma vez.', 'Terminou? <b>Finalizar venda</b> (tecla F2), escolha como o cliente pagou e pronto. O estoque baixa sozinho.', 'Produto sem cadastro? Venda como <b>item avulso</b> (F7).'] },
   produtos: { t: 'Produtos e estoque', l: ['Todos os produtos do mercadinho, com preço e quanto tem na prateleira.', '<b>Repor estoque</b> mostra o que está acabando. <b>Vencendo</b> mostra a validade perto.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite a quantidade, <b>*</b> e bipe uma unidade.'], caixa: ['Aqui você consulta preço e estoque.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite quantas chegaram, <b>*</b> e bipe uma unidade (ex.: <b>30*</b>). Produto novo é cadastrado sozinho.'] },
@@ -785,8 +786,12 @@ function boxAjuda() {
   const a0 = AJUDA[S.pagina]; if (!a0 || LS.getItem(chaveAjuda()) === '1') return '';
   const a = { ...a0, t: doRamo(a0.t), l: (a0.l || []).map(doRamo), caixa: a0.caixa && a0.caixa.map(doRamo), curto: a0.curto && a0.curto.map(doRamo) };
   const l = (!ehDono() && a.caixa) || a.l;
-  if (a.curto) return `<div class="aj-box aj-linha"><span class="aj-t">${ic('alerta')}<b>${a.t}:</b></span>${a.curto.map(x => `<span class="aj-c">${x}</span>`).join('')}<button class="bt peq" id="ajOk">Entendi</button></div>`;
-  return `<div class="aj-box"><div class="aj-t">${ic('alerta')}<b>${a.t}</b></div><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul><button class="bt peq" id="ajOk">Entendi</button></div>`;
+  // no computador a ajuda curta do caixa cabe numa linha; no celular vira card que abre ao tocar
+  if (a.curto && !matchMedia('(max-width:760px)').matches) return `<div class="aj-box aj-linha"><span class="aj-t">${ic('alerta')}<b>${a.t}:</b></span>${a.curto.map(x => `<span class="aj-c">${x}</span>`).join('')}<button class="bt peq" id="ajOk">Entendi</button></div>`;
+  // card inteligente: fechado mostra só o título (1 linha); toca e abre a explicação, "Entendi" some
+  const aberto = S._ajAberta === S.pagina;
+  return `<div class="aj-box aj-smart ${aberto ? 'aberto' : ''}"><button class="aj-cab" id="ajTog" aria-expanded="${aberto}"><span class="aj-ic">💡</span><b>${a.t}</b><span class="aj-ver">${aberto ? 'fechar' : 'como funciona'}</span></button>
+    ${aberto ? `<ul>${(a.curto && !a.l?.length ? a.curto : l).map(x => `<li>${x}</li>`).join('')}</ul><div class="aj-pe"><button class="bt peq" id="ajOk">Entendi, não mostrar mais</button></div>` : ''}</div>`;
 }
 function fecharTudo() { while (pilha.length) pilha.at(-1).fechar(); }
 async function sairConta() {
@@ -3294,7 +3299,7 @@ async function digitarScan(txt) {
   await espera(220); i.value = ''; await processarCodigo(txt);
 }
 const linkDonoDemo = () => linkDono() + '?demo' + (DEMO_LOJA ? '&loja=' + encodeURIComponent(DEMO_LOJA) : '') + (DEMO_TIPO ? '&tipo=' + DEMO_TIPO : '');
-const PASSOS_TOUR = () => [
+const PASSOS_TOUR = () => ehPadaria() ? PASSOS_PADARIA() : [
   { pg: 'vender', t: `Olá${MARCA_DEMO?.dono ? ', ' + esc(MARCA_DEMO.dono.split(' ')[0]) : ''}! 👋`, x: `Este é o caixa do <b>${esc(S.loja.nome)}</b>. Em 2 minutos eu mostro como fica o dia a dia. Use <b>Próximo</b> ou a seta <kbd>→</kbd> do teclado.` },
   { pg: 'vender', alvo: '.scan', t: 'Bipou, entrou', x: 'O atendente só bipa o código de barras. O produto entra com o preço certo e o total vai somando — sem digitar nada.', fazTxt: 'Bipar 2 produtos', faz: async () => { for (const p of prodCod().slice(0, 2)) await digitarScan(p.codigo); } },
   { pg: 'vender', alvo: '.scan', t: 'Vários iguais? Digita 6* e bipa', x: 'Cliente levou 6 refrigerantes? Digita <b>6*</b> e bipa um só: entram os 6 de uma vez.', fazTxt: 'Lançar 6 de uma vez', faz: async () => { const p = prodCod()[2]; if (p) await digitarScan('6*' + p.codigo); } },
@@ -3308,6 +3313,32 @@ const PASSOS_TOUR = () => [
   { pg: 'relatorios', t: 'No seu celular: o app do dono', x: `De casa você acompanha tudo: vendido hoje, lucro, gastos, estoque baixo e fiado. Aponte a câmera do celular:<div class="tour-qr">${qrSvg(linkDonoDemo(), { margem: 2 })}</div>` },
   { sairAdm: true, pg: 'vender', t: 'Funciona até sem internet', x: 'Se a internet cair, o caixa continua vendendo e manda tudo quando ela voltar. Pronto! Agora é só testar: bipe qualquer produto. 🙂', fim: true },
 ];
+const PASSOS_PADARIA = () => [
+  { pg: 'vender', t: `Olá${MARCA_DEMO?.dono ? ', ' + esc(MARCA_DEMO.dono.split(' ')[0]) : ''}! 👋`, x: `Este é o sistema da <b>${esc(S.loja.nome)}</b>. Em 2 minutos eu mostro o dia a dia da padaria.` },
+  { pg: 'vender', alvo: '#vivoChip', t: 'Um dia agitado, ao vivo', x: 'A Ana Paula está atendendo sozinha agora: veja as vendas entrando. Toque em <b>Ao vivo</b> pra pausar.' },
+  { pg: 'vender', alvo: '#rapidos', t: 'Toca e vende', x: 'Pão, salgado e café ficam em botões, os mais vendidos primeiro. O pão pergunta <b>quantos</b>; o de quilo pede o peso.' },
+  { pg: 'vender', alvo: '#btFin', t: 'Pix com QR na hora', x: '<kbd>F2</kbd> fecha a venda: dinheiro (calcula o troco), cartão, Pix com QR do valor ou fiado.' },
+  { pg: 'vender', alvo: '#btCli', t: 'Tela do cliente', x: 'Numa TV ou monitor virado pro balcão: cada produto com foto, o total e o QR do Pix.', fazTxt: 'Abrir', faz: async () => abrirTelaCliente() },
+  { pg: 'comandas', alvo: '.fila-ped, #cmdNova', t: 'Pediu no balcão, espera sentado', x: 'Cada pedido fica com a cadeira. <b>Ficou pronto</b> → leva na cadeira → paga no caixa na saída.' },
+  { pg: 'encomendas', alvo: '#encNova', t: 'Encomendas e bolos', x: 'Bolo de aniversário, cento de salgado: dia, hora e sinal pago. No dia aparece em <b>Hoje</b>.' },
+  { pg: 'producao', alvo: '#prFornada', t: 'Fornada e sobras', x: '<b>Saiu fornada</b> soma no estoque. No fim do dia lança a sobra e o sistema diz quanto fazer amanhã.' },
+  { pg: 'producao', alvo: '#frPor', t: 'Timer do forno', x: '<b>Pôr no forno</b>: o sistema apita na hora de tirar. Nada de pão queimado.' },
+  { pg: 'producao', alvo: '#prPromo', t: 'Promoção do fim do dia', x: 'Sobrou pão às 18h? Liga um desconto e ele aparece na tela do cliente. Vende em vez de jogar fora.' },
+  { pg: 'fiado', alvo: '#main', t: 'Fiado sem caderninho', x: 'Quanto cada um deve e o limite. Cobra pelo WhatsApp com um toque.' },
+  { pg: 'caixa', alvo: '#main', t: 'Caixa que fecha certinho', x: 'O sistema sabe quanto tem que ter na gaveta. No fechamento aparece se sobrou ou faltou.' },
+  { adm: true, pg: 'relatorios', alvo: '#main', t: 'Só o dono vê: relatórios', x: 'Faturamento, lucro, o que mais vende e o horário de pico, com senha do dono.' },
+  { pg: 'relatorios', t: 'No seu celular: app do dono', x: `De casa você acompanha tudo. Aponte a câmera:<div class="tour-qr">${qrSvg(linkDonoDemo(), { margem: 2 })}</div>` },
+  { sairAdm: true, pg: 'vender', t: 'Funciona até sem internet', x: 'Se a internet cair, o caixa continua vendendo e manda tudo quando voltar. Pronto! 🙂', fim: true },
+];
+// card da apresentação: pequeno, fica longe do que está mostrando e minimiza num toque
+function posTour() {
+  const el = $('#tour'); if (!el || el.classList.contains('compacto')) return;
+  const a = $('.tour-alvo'); el.classList.remove('em-cima');
+  if (!a) return;
+  const r = a.getBoundingClientRect(), h = innerHeight;
+  if (r.top + r.height / 2 > h * .5 && r.height < h * .7) el.classList.add('em-cima');   // o alvo está embaixo: o card sobe
+}
+addEventListener('resize', () => posTour()); addEventListener('scroll', () => posTour(), true);
 function tour(i = 0) {
   const P = PASSOS_TOUR(); i = Math.max(0, Math.min(P.length - 1, i));
   const p = P[i]; S.tour = i;
@@ -3317,15 +3348,16 @@ function tour(i = 0) {
   if (p.sairAdm && balcao() && !travado()) { sessionStorage.removeItem('mc_admin'); S.pagina = p.pg; montarShell(); }
   if (p.pg && S.pagina !== p.pg && (!PAGINAS.find(x => x.id === p.pg)?.dono || ehDono())) { fecharTudo(); ir(p.pg); }
   let el = $('#tour'); if (!el) { el = document.createElement('div'); el.id = 'tour'; document.body.append(el); }
-  el.className = ''; el.innerHTML = `<div class="tour-cab"><span>Apresentação · ${i + 1}/${P.length}</span><button class="bt-ic" data-t="x" title="Fechar">${ic('x')}</button></div>
+  el.className = S._tourMin ? 'compacto' : ''; el.innerHTML = `<div class="tour-cab"><span>Apresentação · ${i + 1}/${P.length}</span><button class="bt-ic" data-t="min" title="${S._tourMin ? 'Abrir' : 'Minimizar'}">${S._tourMin ? '▴' : '▾'}</button><button class="bt-ic" data-t="x" title="Fechar">${ic('x')}</button></div>
     <div class="tour-bar"><i style="width:${((i + 1) / P.length) * 100}%"></i></div>
     <h3>${p.t}</h3><div class="tour-x">${p.x}</div>
     <div class="tour-bts">${i ? '<button class="bt" data-t="ant">Voltar</button>' : '<span></span>'}${p.faz ? `<button class="bt" data-t="faz">▶ ${p.fazTxt}</button>` : ''}<button class="bt pri" data-t="prox">${p.fim ? 'Terminar' : 'Próximo'}</button></div>`;
   el.querySelector('[data-t=x]').onclick = fimTour;
+  el.querySelector('[data-t=min]').onclick = () => { S._tourMin = !S._tourMin; tour(i); };
   el.querySelector('[data-t=prox]').onclick = () => p.fim ? fimTour() : (fecharTudo(), tour(i + 1));
   el.querySelector('[data-t=ant]')?.addEventListener('click', () => { fecharTudo(); tour(i - 1); });
   el.querySelector('[data-t=faz]')?.addEventListener('click', async e => { e.currentTarget.disabled = true; try { await p.faz(); } catch (er) { console.warn(er); } if (pilha.length) el.classList.add('compacto'); e.currentTarget && (e.currentTarget.disabled = false); });
-  setTimeout(() => { const a = p.alvo && $(p.alvo); if (a) { a.classList.add('tour-alvo'); a.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, 120);
+  setTimeout(() => { const a = p.alvo && $(p.alvo); if (a) { a.classList.add('tour-alvo'); a.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } posTour(); setTimeout(posTour, 450); }, 120);
 }
 function fimTour() { S.tour = null; $('#tour')?.remove(); $$('.tour-alvo').forEach(e => e.classList.remove('tour-alvo')); pintarAvisos(); focarScan(); }
 addEventListener('keydown', e => {
