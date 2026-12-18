@@ -106,6 +106,7 @@ function aplicarCliente(fb, m, c) {
     if (!/^\d{8,13}$/.test(tel) || !obj(v)) continue;
     const at = r.clientes[tel] || (r.clientes[tel] = { pontos: 0, pedidos: 0, nome: '' });
     if (!at.consentimento_em && v.consentimento_em) at.consentimento_em = Date.now();
+    if (!at.ofertas_em && !at.sem_ofertas && v.ofertas_em) at.ofertas_em = Date.now(); // aceite de promoções (opcional, separado)
     const dp = Math.max(0, Math.min(500, Number(v.pontos) || 0)), dn = Math.max(0, Math.min(3, Number(v.pedidos) || 0));
     at.pontos = Math.round(((at.pontos || 0) + dp) * 10) / 10; at.pedidos = (at.pedidos || 0) + dn;
   }

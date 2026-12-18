@@ -1570,6 +1570,7 @@ function checkout(){
   <div id="dend"><label class="f">Bairro</label><select id="dbairro" onchange="ckTot()">${S.bairros.map((b,i)=>`<option value="${i}">${esc(b.nome)} · ${brl(b.taxa)}</option>`).join('')}</select>
   <label class="f">Endereço</label><input id="drua" placeholder="Rua e número"><label class="f">Ponto de referência</label><input id="dref"></div>
   <label class="opt small"><input type="checkbox" id="dok"> Li e aceito a <a href="privacidade.html" target="_blank">política de privacidade</a>. Meus dados servem só para este pedido e para os pontos de fidelidade.</label>
+  <label class="opt small"><input type="checkbox" id="dofertas"> Quero receber promoções da loja pelo WhatsApp (opcional, dá para sair a qualquer momento)</label>
   <label class="f">Cupom de desconto</label><div class="row"><input id="dcup" placeholder="Ex.: BEMVINDO10" style="flex:1;text-transform:uppercase" oninput="ckTot()"></div><div id="dcupi" class="small"></div>
   <div id="dpts" class="small"></div>
   <label class="f">Pagamento</label><select id="dpag" onchange="$('#dtrocobox').style.display=this.value==='Dinheiro'?'':'none'"><option>Pix (confirmação automática)</option><option>Cartão na entrega</option><option>Dinheiro</option></select>
@@ -1595,7 +1596,7 @@ function ckTot(){const d=descDelivery();const ent=$('#dtipo').value==='entrega',
 function confirmaDelivery(){
   const nome=$('#dnome').value.trim(),tel=$('#dtel').value.trim(),tipo=$('#dtipo').value;
   if(!nome||so(tel).length<10)return toast('Preencha nome e WhatsApp');
-  if(!$('#dok').checked)return toast('Marque que aceita a política de privacidade para continuar');consentiu(tel);
+  if(!$('#dok').checked)return toast('Marque que aceita a política de privacidade para continuar');consentiu(tel);if($('#dofertas')&&$('#dofertas').checked){const oc=S.clientes[so(tel)];if(oc&&!oc.ofertas_em&&!oc.sem_ofertas)oc.ofertas_em=now();}
   if(tipo==='entrega'&&!$('#drua').value.trim())return toast('Preencha o endereço');
   const b=S.bairros[+$('#dbairro').value];const taxa=tipo==='entrega'?b.taxa:0;
   const pag=$('#dpag').value;const dd=descDelivery();
@@ -2104,6 +2105,7 @@ function pnLoja(){
   return `<div class="card"><label class="f">Nome da loja</label><input value="${esc(L.nome)}" onchange="S.loja.nome=this.value;save()">
   <div class="row"><div class="grow"><label class="f">CNPJ ou CPF da loja</label><input value="${esc(L.cnpj||'')}" onchange="S.loja.cnpj=this.value;save()"></div><div class="grow"><label class="f">WhatsApp da loja</label><input value="${esc(L.whats||'')}" onchange="S.loja.whats=this.value;save()"></div></div>
   <label class="f">Entregas por vez para cada entregador</label><select onchange="S.loja.maxEntregas=+this.value;save()">${[1,2,3].map(n=>`<option value="${n}" ${(L.maxEntregas||1)===n?'selected':''}>${n===1?'1 (só pega outra depois de entregar)':n+' entregas na mesma saída'}</option>`).join('')}</select>
+  <label class="f">Link do cardápio online (vai nas campanhas)</label><input value="${esc(L.link||'')}" placeholder="https://..." inputmode="url" onchange="const v=this.value.trim();if(v&&!/^https:\/\//.test(v)){toast('O link precisa começar com https://');return;}S.loja.link=v;save()">
   <label class="f">Cidade (para a rota do entregador)</label><input value="${esc(L.cidade||'')}" placeholder="Pilão Arcado - BA" onchange="S.loja.cidade=this.value;save()">
   <label class="f">Endereço da loja (aparece no rodapé do cardápio)</label><input value="${esc(L.endereco||'')}" onchange="S.loja.endereco=this.value;save()">
   <label class="f">Endereço online do sistema (usado nos QR Codes)</label><input value="${esc(L.url||'')}" placeholder="https://kombinado.pedidocerto.app/" onchange="S.loja.url=this.value.trim();save()">
@@ -2130,10 +2132,78 @@ function importarMarca(f){if(!f)return;const rd=new FileReader();rd.onload=()=>{
   if(!d||!Array.isArray(d.produtos)||!d.produtos.length||!d.loja||!d.loja.nome)return toast('Este arquivo não é uma marca do Pedido Certo');
   comDono('Trocar cardápio e marca para '+d.loja.nome,()=>{S.marca={img:d.img||{},capa:d.capa||null};S.produtos=d.produtos;Object.assign(S.loja,{nome:d.loja.nome},d.loja.abre?{abre:d.loja.abre,fecha:d.loja.fecha}:{});
     log('Importou a marca '+d.loja.nome);save();vitoria('Marca importada',d.loja.nome+' · '+plural(d.produtos.length,'produto'));});};rd.readAsText(f);}
-function pnClientes(){
-  const e=Object.entries(S.clientes).sort((a,b)=>b[1].pontos-a[1].pontos);
-  return `<div class="card"><p class="mut small">Os pontos entram sozinhos a cada pedido pago, pelo WhatsApp do cliente. Não precisa de print do Instagram. Regra atual: ${S.loja.pontosPorReal} ponto por real gasto.</p>${e.length?`<table><tr><th>WhatsApp</th><th>Pedidos</th><th>Pontos</th><th>Autorizou</th><th></th></tr>${e.map(([t,c])=>`<tr><td>${esc(c.nome==='Cliente removido'?'Cliente removido':t)}</td><td>${c.pedidos}</td><td><b>${c.pontos}</b></td><td class="small">${c.consentimento_em?diaDe(c.consentimento_em)+' '+hhmm(c.consentimento_em):'—'}</td><td>${c.nome==='Cliente removido'?'':`<button class="btn sm bad" onclick="anonimizar('${esc(t)}')">Apagar dados</button>`}</td></tr>`).join('')}</table>`:'<p class="mut">Nenhum cliente com pontos ainda.</p>'}</div>`;
+/* ===== Clientes e campanhas (o dono manda pelo WhatsApp do celular dele, sem custo) =====
+   Só entra em campanha quem marcou "Quero receber promoções" (LGPD: separado do pedido, desmarcado por padrão)
+   ou quem o dono registrou que aceitou. "Não quer mais" tira da lista para sempre. */
+let cliFiltro='todos',cliSel=null;
+function cliLista(){
+  const m=new Map(),dia=864e5,ag=now();
+  for(const p of S.pedidos){if(p.tipo!=='delivery'||!p.cliente||p.etapa==='cancelado')continue;const t=so(p.cliente.tel);if(t.length<10)continue;
+    const c=m.get(t)||{tel:t,nome:p.cliente.nome||'',pedidos:0,gasto:0,ult:0,prim:Infinity};c.pedidos++;c.gasto+=totDel(p);if(p.em>c.ult){c.ult=p.em;c.nome=p.cliente.nome||c.nome;}c.prim=Math.min(c.prim,p.em);m.set(t,c);}
+  for(const [t,v] of Object.entries(S.clientes||{})){if(!/^\d{10,13}$/.test(t))continue;const c=m.get(t)||{tel:t,nome:v.nome||'',pedidos:v.pedidos||0,gasto:0,ult:v.ultimo||0,prim:v.ultimo||Infinity};
+    c.pedidos=Math.max(c.pedidos,v.pedidos||0);if(!c.nome)c.nome=v.nome||'';c.pontos=v.pontos||0;c.ofertas=!!v.ofertas_em&&!v.sem_ofertas;c.semOfertas=!!v.sem_ofertas;c.camp=v.campanha_em||0;m.set(t,c);}
+  return [...m.values()].map(c=>({...c,dias:c.ult?Math.floor((ag-c.ult)/dia):null}));
 }
+function pnClientes(){
+  const L=cliLista(),D=S.loja.diasSumido||15;
+  const grupos={todos:L,sumidos:L.filter(c=>c.dias!=null&&c.dias>=D),fieis:L.filter(c=>c.pedidos>=5),novos:L.filter(c=>c.pedidos<=1&&c.dias!=null&&c.dias<=7)};
+  const v=(grupos[cliFiltro]||L).slice().sort((a,b)=>cliFiltro==='sumidos'?b.dias-a.dias:cliFiltro==='fieis'?b.pedidos-a.pedidos:(b.ult||0)-(a.ult||0));
+  const aceita=v.filter(c=>c.ofertas);
+  const nomes={todos:'Todos',sumidos:'Sumidos',fieis:'Fiéis',novos:'Novos'};
+  const ajuda={todos:'Todos que já pediram delivery.',sumidos:`Pediram antes e estão há ${D} dias ou mais sem pedir.`,fieis:'5 pedidos ou mais.',novos:'Fizeram o primeiro pedido nesta semana.'};
+  return `<div class="card"><div class="row sp"><h3 style="margin:0">Clientes</h3><button class="btn sm" onclick="cliDias()">Sumido = ${D} dias</button></div>
+  <div class="chips" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 6px">${Object.keys(grupos).map(k=>`<button class="chip${cliFiltro===k?' on':''}" onclick="cliFiltro='${k}';render()">${nomes[k]} · ${grupos[k].length}</button>`).join('')}</div>
+  <p class="mut small" style="margin:0 0 12px">${ajuda[cliFiltro]}</p>
+  ${v.length?`<button class="btn acc hr-bt3d" style="width:100%;min-height:52px" onclick="cliCampanha()" ${aceita.length?'':'disabled'}>📣 Mandar campanha para ${aceita.length} ${aceita.length===1?'cliente':'clientes'}</button>
+  ${aceita.length<v.length?`<p class="mut small" style="margin:8px 0 0">${v.length-aceita.length} não ${v.length-aceita.length===1?'autorizou':'autorizaram'} receber promoções e ${v.length-aceita.length===1?'fica':'ficam'} de fora.</p>`:''}`:''}
+  </div>
+  ${v.length?v.map(c=>`<div class="card" style="padding:14px 16px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="flex:1;min-width:0"><b style="overflow-wrap:anywhere">${esc(c.nome||'Sem nome')}</b>
+    <div class="mut small">${c.pedidos} ${c.pedidos===1?'pedido':'pedidos'}${c.gasto?' · '+brl(c.gasto):''}${c.dias!=null?' · último '+(c.dias===0?'hoje':c.dias===1?'ontem':'há '+c.dias+' dias'):''}${c.pontos?' · '+c.pontos+' pts':''}</div>
+    <div class="small" style="margin-top:4px">${c.semOfertas?'<span class="mut">Não quer receber promoções</span>':c.ofertas?'<span style="color:var(--ok)">✓ Aceita promoções</span>'+(c.camp?` <span class="mut">· campanha ${diaDe(c.camp)}</span>`:''):'<span class="mut">Não autorizou promoções</span>'}</div></div>
+    <button class="btn sm" onclick="cliAbrir('${c.tel}')" aria-label="Opções de ${esc(c.nome||'cliente')}">⋯</button></div></div>`).join(''):`<div class="card"><p class="mut">${cliFiltro==='todos'?'Nenhum cliente ainda. Eles aparecem aqui quando fizerem o primeiro pedido de delivery.':'Nenhum cliente neste grupo agora.'}</p></div>`}`;
+}
+function cliDias(){const n=prompt('Cliente "sumido" depois de quantos dias sem pedir?',String(S.loja.diasSumido||15));if(n==null)return;const d=Math.max(3,Math.min(180,parseInt(n)||15));S.loja.diasSumido=d;save();}
+function cliAbrir(tel){const c=cliLista().find(x=>x.tel===tel);if(!c)return;const sc=S.clientes[tel];
+  modal(`<h3 style="overflow-wrap:anywhere">${esc(c.nome||'Cliente')}</h3><p class="mut small">WhatsApp ${esc(tel)} · ${c.pedidos} ${c.pedidos===1?'pedido':'pedidos'}</p>
+  <a class="btn acc" style="width:100%;display:block;text-align:center;margin:8px 0" href="https://wa.me/55${tel.replace(/^55/,'')}" target="_blank" rel="noopener">💬 Abrir conversa</a>
+  ${c.semOfertas?`<button class="btn" style="width:100%" onclick="cliOfertas('${tel}',true)">Cliente pediu para voltar a receber</button>`:c.ofertas?`<button class="btn" style="width:100%" onclick="cliOfertas('${tel}',false)">Não quer mais receber promoções</button>`:`<button class="btn" style="width:100%" onclick="cliOfertas('${tel}',true)">Cliente me disse que aceita receber promoções</button>`}
+  ${sc&&sc.nome!=='Cliente removido'?`<button class="btn bad" style="width:100%;margin-top:8px" onclick="closeModal();anonimizar('${tel}')">Apagar dados do cliente</button>`:''}`);}
+function cliOfertas(tel,sim){const c=S.clientes[tel]||(S.clientes[tel]={pontos:0,pedidos:0,nome:''});
+  if(sim){c.ofertas_em=now();c.ofertas_por=c.ofertas_por||'dono';delete c.sem_ofertas;log('Cliente '+tel.slice(-4)+' aceitou promoções (registrado pelo dono)');}
+  else{c.sem_ofertas=now();log('Cliente '+tel.slice(-4)+' não quer mais promoções');}
+  closeModal();save();}
+const CAMP_MODELOS=[
+  ['Sentimos sua falta','Oi, {nome}! Faz um tempo que você não pede no {loja}. Hoje tem {oferta}. Peça pelo link: {link}'],
+  ['Promoção do dia','Oi, {nome}! Promoção de hoje no {loja}: {oferta}. Peça pelo link: {link}'],
+  ['Novidade no cardápio','Oi, {nome}! Chegou novidade no cardápio do {loja}: {oferta}. Veja aqui: {link}']];
+function cliCampanha(){
+  const D=S.loja.diasSumido||15,L=cliLista();
+  const g={todos:L,sumidos:L.filter(c=>c.dias!=null&&c.dias>=D),fieis:L.filter(c=>c.pedidos>=5),novos:L.filter(c=>c.pedidos<=1&&c.dias!=null&&c.dias<=7)}[cliFiltro]||L;
+  cliSel={lista:g.filter(c=>c.ofertas).map(c=>c.tel),msg:CAMP_MODELOS[cliFiltro==='sumidos'?0:1][1],oferta:'',enviados:{}};
+  cliCampTela();}
+const cliLink=()=>S.loja.link||(location.protocol==='https:'?location.origin+location.pathname+'#delivery':'');
+function cliCampTexto(c){const link=cliLink();let m=cliSel.msg||'';
+  if(!link)m=m.replace(/[^.!?\n]*\{link\}[.!?]?/g,'').trim()+' Para pedir, é só responder esta mensagem.';
+  return m.replace(/\{nome\}/g,(c.nome||'').split(' ')[0]||'tudo bem').replace(/\{loja\}/g,S.loja.nome).replace(/\{oferta\}/g,cliSel.oferta||'novidade').replace(/\{link\}/g,link)+'\n\nSe não quiser mais receber, é só responder SAIR.';}
+function cliCampTela(){const L=cliLista(),sel=cliSel.lista.map(t=>L.find(c=>c.tel===t)).filter(Boolean);const ex=sel[0];
+  modal(`<h3>Campanha · ${sel.length} ${sel.length===1?'cliente':'clientes'}</h3>
+  ${cliLink()?'':'<p class="small" style="color:var(--warn)">Sem link do cardápio online: a mensagem pede para o cliente responder no WhatsApp. Cadastre o link em Configurações.</p>'}
+  <p class="mut small">Você manda do seu WhatsApp, um por um: toque em <b>Enviar</b>, o WhatsApp abre com a mensagem pronta, envie e volte aqui. Não tem custo.</p>
+  <div class="chips" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${CAMP_MODELOS.map((m,i)=>`<button class="chip${cliSel.msg===m[1]?' on':''}" onclick="cliSel.msg=CAMP_MODELOS[${i}][1];cliCampTela()">${m[0]}</button>`).join('')}</div>
+  <label class="small">O que você está oferecendo<input id="campOf" value="${esc(cliSel.oferta)}" placeholder="ex.: pastel de carne + refri por R$ 15" oninput="cliSel.oferta=this.value;cliPrev()" style="width:100%;min-height:44px"></label>
+  <label class="small" style="display:block;margin-top:8px">Mensagem<textarea id="campMsg" rows="3" style="width:100%" oninput="cliSel.msg=this.value;cliPrev()">${esc(cliSel.msg)}</textarea></label>
+  <p class="mut small" style="margin:4px 0">{nome} = primeiro nome · {oferta} = o que você escreveu acima · {link} = cardápio</p>
+  <div class="card" style="white-space:pre-wrap;font-size:14px;margin:8px 0" id="campPrev">${ex?esc(cliCampTexto(ex)):''}</div>
+  <div id="campLista">${cliCampLinhas(sel)}</div>`);}
+function cliPrev(){const L=cliLista(),ex=L.find(c=>c.tel===cliSel.lista[0]);const el=document.getElementById('campPrev');if(el&&ex)el.textContent=cliCampTexto(ex);}
+function cliCampLinhas(sel){const sem=7*864e5;return sel.map(c=>{const ja=cliSel.enviados[c.tel],rec=!ja&&c.camp&&now()-c.camp<sem;
+  return `<div class="row sp" style="gap:10px;padding:10px 0;border-top:1px solid var(--line)"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(c.nome||'Cliente')}</b>${rec?`<div class="mut small">Já recebeu campanha em ${diaDe(c.camp)}</div>`:''}</div>
+  ${ja?'<span class="small" style="color:var(--ok);white-space:nowrap">✓ Enviado</span>':`<button class="btn acc sm" style="min-height:44px;white-space:nowrap" onclick="cliEnviar('${c.tel}')">Enviar</button>`}</div>`;}).join('');}
+function cliEnviar(tel){const c=cliLista().find(x=>x.tel===tel);if(!c)return;
+  const url='https://wa.me/55'+tel.replace(/^55/,'')+'?text='+encodeURIComponent(cliCampTexto(c));
+  window.open(url,'_blank','noopener');
+  cliSel.enviados[tel]=1;const sc=S.clientes[tel]||(S.clientes[tel]={pontos:0,pedidos:0,nome:''});sc.campanha_em=now();save();
+  const L=cliLista();const el=document.getElementById('campLista');if(el)el.innerHTML=cliCampLinhas(cliSel.lista.map(t=>L.find(x=>x.tel===t)).filter(Boolean));}
 function pnRegistro(){return `<div class="card"><p class="mut small">Tudo que foi aberto, cancelado, transferido ou recebido, com hora e quem fez.</p>${S.registro.length?S.registro.slice(0,80).map(r=>`<div class="tot small"><span>${esc(r.acao)}</span><span class="mut">${hhmm(r.em)} · ${esc(r.quem)}</span></div>`).join(''):'<p class="mut">Nada ainda.</p>'}</div>`;}
 
 render();migrarPins().then(render);
