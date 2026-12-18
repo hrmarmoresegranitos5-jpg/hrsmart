@@ -552,6 +552,16 @@ input.hr-chave3d:disabled{opacity:.45;cursor:not-allowed}
 @media (prefers-color-scheme:dark){#mbox{background:rgba(26,27,32,.86)!important}}
 #modal{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(0,0,0,.32)!important}
 #mbox .qtdrow{background:transparent!important;box-shadow:none!important}
+
+/* Garçom: cardápio em vitrine com fotos (no tablet ele mostra pro cliente e lança ali mesmo) */
+.gvit{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0 90px}
+@media (min-width:700px){.gvit{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}}
+.gvt{display:flex;flex-direction:column;text-align:left;padding:0;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:18px;overflow:hidden;background:var(--card);color:inherit;cursor:pointer;transition:transform .18s cubic-bezier(.2,.9,.3,1.2)}
+.gvt:active{transform:scale(.96)}.gvt.off{opacity:.45}
+.gvf{position:relative;display:block;aspect-ratio:1/1;background:#1a1a1f}
+.gvf img{width:100%;height:100%;object-fit:cover;display:block}.gvf i{display:grid;place-items:center;height:100%;font-size:46px;font-style:normal}
+.gvf em{position:absolute;left:8px;top:8px;font-style:normal;font-size:11px;font-weight:800;background:var(--acc,#ffcc00);color:#111;padding:3px 8px;border-radius:999px}
+.gvn{display:flex;flex-direction:column;gap:2px;padding:10px 12px 12px}.gvn b{font-size:15px;line-height:1.2}.gvn span{font-weight:800;color:var(--acc,#ffcc00)}
 </style>
 </head>
 <body>
@@ -1288,7 +1298,8 @@ function cardapioHTML(ctx,pode){
   const st=ui[ctx],cats=catsList(),cat=st.cat;
   const prods=S.produtos.filter(p=>!cat||p.cat===cat);
   return `<div class="chips"><button class="chip ${!cat?'on':''}" onclick="setCat('${ctx}',-1)">Tudo</button>${cats.map((k,i)=>`<button class="chip ${cat===k?'on':''}" onclick="setCat('${ctx}',${i})">${esc(k)}</button>`).join('')}</div>
-  ${prods.map(p=>`<div class="prod ${p.esgotado?'off':''}" onclick="abrirProd('${ctx}','${p.id}',${pode?1:0})"><div><b>${esc(p.nome)}</b>${p.desc?`<div class="mut small">${esc(p.desc)}</div>`:''}<div class="mut small">${esc(p.cat)}</div></div><div class="preco">${p.esgotado?'Esgotado':brl(p.preco)}</div></div>`).join('')}`;
+  ${ctx==='gar'?`<div class="gvit">${prods.map(p=>{const f=fotoSrc(p);return `<button class="gvt ${p.esgotado?'off':''}" onclick="abrirProd('gar','${p.id}',${pode?1:0})"><span class="gvf">${f?`<img src="${f}" alt="" loading="lazy">`:`<i>${ICO[p.cat]||'🍽️'}</i>`}${p.selo?`<em>${esc(p.selo)}</em>`:''}</span><span class="gvn"><b>${esc(p.nome)}</b><span>${p.esgotado?'Esgotado':brl(p.preco)}</span></span></button>`}).join('')}</div>`:
+  prods.map(p=>`<div class="prod ${p.esgotado?'off':''}" onclick="abrirProd('${ctx}','${p.id}',${pode?1:0})"><div><b>${esc(p.nome)}</b>${p.desc?`<div class="mut small">${esc(p.desc)}</div>`:''}<div class="mut small">${esc(p.cat)}</div></div><div class="preco">${p.esgotado?'Esgotado':brl(p.preco)}</div></div>`).join('')}`;
 }
 let pm=null;
 function abrirProd(ctx,id,pode){
