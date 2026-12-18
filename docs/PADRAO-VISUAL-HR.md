@@ -114,6 +114,13 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
    · **Cada passo abre a tela certa sozinho** e o tour é escrito pro ramo do cliente (ex.: padaria tem passos próprios: cadeira, fornada, timer do forno, promoção do fim do dia); botão "▶ fazer" opcional pra mostrar a ação acontecendo.
    · Com tour aberto, a ajuda da tela some (não empilhar card sobre card); respeitar movimento reduzido; contraste 4,5:1 nos dois temas.
    · Testar: 390×844 e 1366×768, todos os passos sem o card tapar o botão destacado.
+50. **Funções que ligam e desligam** (decisão do Hangel 18/12/2026, feito na padaria/mercadinho — `MODULOS`/`modOn` em `mercadinho/js/app.js`, `.mod`/`.sw` em `css/app.css`): todo sistema tem **o básico sempre ligado** e o resto em **Ajustes › Funções do sistema**, com botão liga/desliga bonito e animado.
+   · Básico = o que todo cliente daquele ramo usa (ex.: padaria/mercadinho: vender, produtos, caixa, relatórios, app do dono; barbearia: agenda, clientes, caixa; lanchonete: pedido, cozinha, caixa). Mostrar como chips "Sempre ligado".
+   · Cada função: ícone, nome, 1 frase do que faz e o botão (pílula 54×32, bolinha com mola ~0,42 s; ao ligar o ícone pula, o card brilha e sai um anel do botão; desligado = ícone cinza). Toque no card inteiro também liga.
+   · **Loja nova começa só com o básico**; loja antiga (sem a lista salva) continua com tudo como estava. Na demonstração tudo vem ligado pra mostrar.
+   · Desligar **só esconde** (menu, botões, atalhos, forma de pagamento, passos da apresentação, robô da demo); nunca apaga dados. Se tiver dinheiro pendente (ex.: fiado a receber), confirmar antes.
+   · Só o dono/administrador liga e desliga; salva na nuvem da loja e vale em todos os aparelhos.
+   · Testar: ligar/desligar cada função e conferir que o menu e os botões somem/voltam sem recarregar; movimento reduzido sem animação.
 
 ## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.

@@ -718,7 +718,7 @@ async function telaCriar() {
       await DB.criarMercadinho(bid, {
         nome, logo: m.logo || '', whatsapp: zap, telefone: telBonito(zap), cidade: $('#f_cCidade').value.trim() || cv.cidade || '',
         endereco: $('#f_cEnd').value.trim(), cnpj: m.cnpj || '', equipePrevista: (m.equipe || []).filter(Boolean),
-        config: { cupom: { largura: +m.largura || 58, auto: !!m.cupomAuto, msg: m.msgCupom || CFG_PADRAO.cupom.msg }, balanca: { ...CFG_PADRAO.balanca, ativa: m.balanca !== false }, descontoCaixaPct: m.descontoCaixaPct ?? 5, validadeDias: 15 },
+        config: { modulos: {}, cupom: { largura: +m.largura || 58, auto: !!m.cupomAuto, msg: m.msgCupom || CFG_PADRAO.cupom.msg }, balanca: { ...CFG_PADRAO.balanca, ativa: m.balanca !== false }, descontoCaixaPct: m.descontoCaixaPct ?? 5, validadeDias: 15 },
       }, cv.id || CONVITE);
       SS.set('mc_convite', null); location.href = location.pathname;
     } catch (e) { console.error(e); bt.disabled = false; toast('Erro ao criar: ' + (e.code || e.message), 'erro', 6000); }
@@ -822,14 +822,29 @@ async function sairConta() {
 /* =====================================================================
    ESTRUTURA (menu)
    ===================================================================== */
+/* ---------- Funções que ligam e desligam (Padrão HR princípio 50) ----------
+   O básico (vender, produtos, caixa, relatórios, ajustes, app do dono) fica sempre ligado.
+   O resto o dono liga em Ajustes › Funções do sistema. Loja nova começa só com o básico;
+   loja antiga (sem "modulos" salvo) continua com tudo como estava. */
+const MODULOS = [
+  { id: 'fiado', ic: '📒', nome: 'Fiado (caderneta)', x: 'Ficha de cada cliente, limite e cobrança pelo WhatsApp.' },
+  { id: 'comandas', ic: '🪑', nome: 'Comandas e pedido na cadeira', x: 'Cliente pede no balcão, senta, a atendente leva e ele paga na saída.', so: 'padaria' },
+  { id: 'encomendas', ic: '🎂', nome: 'Encomendas', x: 'Bolos e salgados pra festa, com dia, hora e sinal pago.', so: 'padaria' },
+  { id: 'producao', ic: '🔥', nome: 'Produção e fornadas', x: 'Saiu fornada, timer do forno, sobras e promoção do fim do dia.', so: 'padaria' },
+  { id: 'telaCliente', ic: '🖥️', nome: 'Tela do cliente', x: 'Monitor virado pro balcão: produtos, total e QR do Pix.' },
+  { id: 'tv', ic: '📺', nome: 'TV do salão', x: 'Vitrine com fotos, cardápio com preços e aviso de pão saindo.', so: 'padaria' },
+];
+const BASICO = ['Vender', 'Produtos', 'Caixa', 'Relatórios', 'App do dono'];
+const modulosDaLoja = () => MODULOS.filter(m => !m.so || (m.so === 'padaria') === ehPadaria());
+const modOn = id => { const md = S.loja?.config?.modulos; if (!md) return true; return !!md[id]; };   // sem "modulos" salvo = loja antiga: tudo ligado
 const PAGINAS = [
   { id: 'vender', nome: 'Vender', titulo: 'Caixa — Vender', tecla: 'F1' },
   { id: 'produtos', nome: 'Produtos', titulo: 'Produtos e estoque' },
-  { id: 'fiado', nome: 'Fiado', titulo: 'Fiado — caderneta' },
+  { id: 'fiado', nome: 'Fiado', titulo: 'Fiado — caderneta' , mod: 'fiado' },
   { id: 'caixa', nome: 'Caixa', titulo: 'Abertura e fechamento de caixa' },
-  { id: 'comandas', nome: 'Comandas', titulo: 'Comandas do balcão', padaria: true },
-  { id: 'encomendas', nome: 'Encomendas', titulo: 'Encomendas', padaria: true },
-  { id: 'producao', nome: 'Produção', titulo: 'Produção e sobras do dia', padaria: true },
+  { id: 'comandas', nome: 'Comandas', titulo: 'Comandas do balcão', padaria: true, mod: 'comandas' },
+  { id: 'encomendas', nome: 'Encomendas', titulo: 'Encomendas', padaria: true, mod: 'encomendas' },
+  { id: 'producao', nome: 'Produção', titulo: 'Produção e sobras do dia', padaria: true, mod: 'producao' },
   // fora do menu: no computador do mercado fica só o do dia a dia; finanças ficam no app do dono (celular)
   { id: 'relatorios', nome: 'Relatórios', titulo: 'Relatórios', dono: true },
   { id: 'ajustes', nome: 'Ajustes', titulo: 'Ajustes da loja', dono: true, oculto: true },
@@ -875,13 +890,13 @@ function abrirMais(pags) {
 }
 function montarShell() {
   try { const sg = ehPadaria() ? 'padaria' : 'mercadinho'; if (localStorage.getItem('mc_segmento') !== sg) { localStorage.setItem('mc_segmento', sg); if (sg === 'padaria') { const m = document.querySelector('link[rel="manifest"]'); if (m) m.setAttribute('href', 'manifest-padaria.json'); const t = document.querySelector('link[rel="apple-touch-icon"]'); if (t) t.setAttribute('href', 'icons/padaria-192.png'); } } } catch { } // nome/ícone certos na hora de instalar
-  const pags = PAGINAS.filter(p => !p.oculto && (!p.dono || ehDono()) && (!p.padaria || ehPadaria()));
+  const pags = PAGINAS.filter(p => !p.oculto && (!p.dono || ehDono()) && (!p.padaria || ehPadaria()) && (!p.mod || modOn(p.mod)));
   const links = pags.map(p => `<a data-pag="${p.id}">${ic(p.id)}<span>${p.nome}</span>${p.tecla ? `<kbd>${p.tecla}</kbd>` : ''}</a>`).join('');
   $('#app').innerHTML = `<div class="shell">
     <aside class="lateral"><div class="marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>${nomeSeg()} · HR Smart</small></div></div>
       <nav class="nav" data-pilula="lat">${links}</nav>
       <div class="rodape">${balcao() ? (travado() ? `<button class="bt bloco adm-bt" data-adm="entrar">${ic('cadeado')} Modo administrador</button>` : `<div class="adm-on">${ic('cadeado')} Administrador</div><button class="bt bloco adm-bt sair" data-adm="sair">Voltar para o caixa</button>`) : ''}<div class="loja-nome">${esc(travado() ? 'Caixa' : S.op.nome)}</div><div class="op-papel">${travado() ? (ehPadaria() ? 'Computador da padaria' : 'Computador do mercado') : ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button></div></aside>
-    <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span>${pdvLigado() && !pdvAtivo() ? '<button class="bt pri so-pc" id="btPdvVolta">Voltar ao PDV</button>' : ''}<button class="bt so-pc" id="btPdv" title="Modo PDV: tela só de bipar, para o computador do caixa">${ic('barras')} Modo PDV</button><button class="bt-ic so-pc" id="btCli" title="Tela do cliente (segundo monitor)">${ic('cliente')}</button><button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
+    <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span>${pdvLigado() && !pdvAtivo() ? '<button class="bt pri so-pc" id="btPdvVolta">Voltar ao PDV</button>' : ''}<button class="bt so-pc" id="btPdv" title="Modo PDV: tela só de bipar, para o computador do caixa">${ic('barras')} Modo PDV</button>${modOn('telaCliente') ? `<button class="bt-ic so-pc" id="btCli" title="Tela do cliente (segundo monitor)">${ic('cliente')}</button>` : ''}<button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
       <div id="avisos"></div><main class="conteudo" id="main"></main></div>
     <nav class="navbaixo">${linksBaixo(pags)}</nav></div>`;
   if (window.HRVidro) { const nb = document.querySelector('.navbaixo'); if (nb) { HRVidro.aplicar(nb); HRVidro.lente(nb, 'a.ativo');
@@ -893,7 +908,7 @@ function montarShell() {
   $$('[data-adm]').forEach(b => b.onclick = () => b.dataset.adm === 'entrar' ? entrarAdmin() : sairAdmin());
   if (travado()) $$('[data-sairconta]').forEach(b => { b.style.display = 'none'; });   // trocar de conta só no modo administrador
   $('#btAjuda').onclick = () => { LS.removeItem(chaveAjuda()); pintarAvisos(); };
-  $('#btCli').onclick = abrirTelaCliente;
+  $('#btCli')?.addEventListener('click', abrirTelaCliente);
   $('#btPdv').onclick = ligarPdv; $('#btPdvVolta')?.addEventListener('click', voltarPdv);
   $('#btTela').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { toast('Aperte F11 para tela cheia', 'aviso'); } };
   if (DEMO) { const b = document.createElement('button'); b.className = 'bt tour-bt'; b.id = 'btTour'; b.innerHTML = '▶ <span>Apresentação</span>'; b.onclick = () => tour(0); $('#status')?.after(b); }
@@ -913,7 +928,7 @@ const PG = {};
 function ir(p) {
   if (pdvAtivo()) p = 'vender';
   const def = PAGINAS.find(x => x.id === p);
-  if (!def || (def.dono && !ehDono())) p = 'vender';
+  if (!def || (def.dono && !ehDono()) || (def.mod && !modOn(def.mod))) p = 'vender';
   S.pagina = p;
   $$('[data-pag]').forEach(a => a.classList.toggle('ativo', a.dataset.pag === p));
   const pg = PAGINAS.find(x => x.id === p);
@@ -975,7 +990,7 @@ PG.vender = () => {
         <button class="atalho" data-a="reimprimir"><kbd>F9</kbd>Último cupom</button>
         <button class="atalho" data-a="cancelar"><kbd>Esc</kbd>Cancelar venda</button>
         <button class="atalho atalho-larga" data-a="chegou"><kbd>F10</kbd>Chegou mercadoria</button>
-        ${ehPadaria() ? `<button class="atalho atalho-larga cmd-puxa" data-a="comanda">${ic('comandas')}<span>Puxar comanda${cmdAbertas().length ? ` <b class="cmd-bdg">${cmdAbertas().length}</b>` : ''}</span></button>` : ''}
+        ${ehPadaria() && modOn('comandas') ? `<button class="atalho atalho-larga cmd-puxa" data-a="comanda">${ic('comandas')}<span>Puxar comanda${cmdAbertas().length ? ` <b class="cmd-bdg">${cmdAbertas().length}</b>` : ''}</span></button>` : ''}
       </div>
       <p class="dica-mult">Dica: digite <b>3*</b> e bipe o produto para lançar 3 unidades de uma vez.</p>
     </aside></div>${pdvAtivo() ? pdvTeclasHTML() : ''}`;
@@ -1386,7 +1401,7 @@ async function finalizar() {
   if (!S.carrinho.length || pilha.length) return;
   const sub = totalCarrinho();
   const st = { desconto: 0, pags: [], forma: 'dinheiro', cliente: null };
-  const FORMAS = [['dinheiro', 'Dinheiro', 'D'], ['pix', 'Pix', 'P'], ['debito', 'Débito', 'B'], ['credito', 'Crédito', 'C'], ['fiado', 'Fiado', 'F']];
+  const FORMAS = [['dinheiro', 'Dinheiro', 'D'], ['pix', 'Pix', 'P'], ['debito', 'Débito', 'B'], ['credito', 'Crédito', 'C'], ['fiado', 'Fiado', 'F']].filter(f => f[0] !== 'fiado' || modOn('fiado'));
   const m = abrirModal({
     titulo: 'Pagamento', larg: true, fixo: true,
     corpo: `<div class="pag"><div>
@@ -2215,7 +2230,7 @@ PG.comandas = () => {
       <div class="kpi"><small>Comandas abertas</small><b>${ls.length}</b><span>esperando o caixa</span></div>
       <div class="kpi"><small>Em aberto</small><b class="num">${brl(tot)}</b><span>a receber no caixa</span></div></div>
     <div class="barra-ferr"><span class="suave">A atendente anota; no caixa é só digitar o número.</span><span style="flex:1"></span>
-      <button class="bt" id="cmdTv" title="Abrir a TV do salão">📺 TV do salão</button><button class="bt pri" id="cmdNova">${ic('mais')} Nova comanda</button></div>
+      ${modOn('tv') ? '<button class="bt" id="cmdTv" title="Abrir a TV do salão">📺 TV do salão</button>' : ''}<button class="bt pri" id="cmdNova">${ic('mais')} Nova comanda</button></div>
     ${(() => { const fila = ls.filter(c => c.preparo && c.preparo !== 'entregue').sort((a, b) => a.criado_em.localeCompare(b.criado_em)); return fila.length ? `<div class="card fila-ped"><h3>Levar na cadeira</h3>${fila.map(c => `<div class="fp-l ${c.preparo}">
         <span class="fp-n">${esc(c.nome || 'Comanda ' + c.numero)}</span><span class="fp-i">${c.itens.slice(0, 4).map(i => `${i.unidade === 'kg' ? '' : i.qtd + ' '}${esc(i.nome)}${ESQUENTA.test(i.nome) ? ' <i class="fp-q">🔥 esquentar</i>' : ''}`).join(', ')}${c.itens.length > 4 ? '…' : ''}</span>
         <span class="fp-s">há ${minDesde(c.criado_em)} min</span>
@@ -2224,7 +2239,7 @@ PG.comandas = () => {
         <span class="cmd-t"><b>${esc(c.nome || 'Comanda ' + c.numero)}</b><small>${qtdItens(c)} ${qtdItens(c) === 1 ? 'item' : 'itens'} · há ${minDesde(c.criado_em)} min${c.preparo && c.preparo !== 'entregue' ? ' · 🛎️ levar na cadeira' : ''}</small></span>
         <b class="num cmd-v">${brl(totalCmd(c))}</b></button>`).join('')}</div>`
       : `<div class="card vazio"><b>Nenhuma comanda aberta</b><span class="suave">Cliente vai tomar café ou pegar várias coisas? Toque em <b>Nova comanda</b>.</span></div>`}`;
-  $('#cmdNova').onclick = novaComanda; $('#cmdTv').onclick = abrirTv;
+  $('#cmdNova').onclick = novaComanda; $('#cmdTv')?.addEventListener('click', abrirTv);
   $$('[data-cmd]').forEach(b => b.onclick = () => abrirComanda(b.dataset.cmd));
   $$('[data-prep]').forEach(b => b.onclick = async () => { const c = (S.comandas || []).find(x => x.id === b.dataset.prep); if (!c) return;
     c.preparo = 'entregue'; PG.comandas(); await API.salvar('comandas', { id: c.id, preparo: c.preparo }).catch(() => { }); });
@@ -2727,6 +2742,10 @@ function baixarCSV(nome, linhas) {
 PG.ajustes = () => {
   const c = cfg(), l = S.loja;
   $('#main').innerHTML = `<div class="pilha" style="max-width:900px">
+    <div class="card mods"><h3>Funções do sistema</h3><p class="suave" style="margin-top:0">Ligue só o que ${doRamo('o mercadinho')} usa. Pode ligar e desligar quando quiser: desligar só esconde, nada é apagado.</p>
+      <div class="mod-basico"><span>Sempre ligado</span>${BASICO.map(b => `<i>${b}</i>`).join('')}</div>
+      <div class="mod-l">${modulosDaLoja().map(m => `<label class="mod ${modOn(m.id) ? 'on' : ''}"><span class="mod-ic">${m.ic}</span><span class="mod-t"><b>${m.nome}</b><small>${m.x}</small></span>
+        <input type="checkbox" class="sw-in" data-mod="${m.id}" ${modOn(m.id) ? 'checked' : ''} aria-label="${esc(m.nome)}"><span class="sw" aria-hidden="true"><i></i></span></label>`).join('')}</div></div>
     <div class="card"><h3>${doRamo('Marca do mercadinho')}</h3><p class="suave" style="margin-top:0">A logo e a cor aparecem no sistema, no programa do computador, no app do dono e no cupom.</p>
       <div class="marca-ed"><div class="marca-logo">${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<span>${esc(iniciais(l.nome))}</span>`}</div>
         <div><label class="bt">${ic('mais')} ${l.logo ? 'Trocar a logo' : 'Colocar a logo'}<input type="file" id="aLogo" accept="image/*" hidden></label>${l.logo ? ' <button class="bt" id="aSemLogo">Tirar</button>' : ''}
@@ -2797,6 +2816,17 @@ PG.ajustes = () => {
     im.src = url;
   };
   $('#aSemLogo')?.addEventListener('click', async () => { await API.salvarLoja({ logo: '' }); aplicarMarca(); montarShell(); });
+  $$('[data-mod]').forEach(inp => inp.onchange = async () => {
+    const id = inp.dataset.mod, liga = inp.checked, m = MODULOS.find(x => x.id === id), lab = inp.closest('.mod');
+    if (!liga && id === 'fiado') { const dev = S.clientes.reduce((t, c) => t + (+c.saldo > 0 ? +c.saldo : 0), 0);
+      if (dev > 0 && !await confirmar(`Ainda tem <b>${brl(dev)}</b> de fiado a receber.<br><br>Desligar só esconde o Fiado; as fichas continuam guardadas.`, 'Desligar mesmo')) { inp.checked = true; return; } }
+    lab.classList.toggle('on', liga); lab.classList.remove('liga'); void lab.offsetWidth; if (liga) lab.classList.add('liga');
+    const atual = Object.fromEntries(modulosDaLoja().map(x => [x.id, modOn(x.id)])); atual[id] = liga;
+    try { await API.salvarLoja({ config: mesclar(S.loja.config || {}, { modulos: atual }) }); }
+    catch (e) { inp.checked = !liga; lab.classList.toggle('on', !liga); return toast('Não salvou: ' + (e.message || e), 'erro'); }
+    toast(liga ? `${m.ic} ${m.nome}: ligado` : `${m.nome}: desligado`, 'ok', 2200);
+    clearTimeout(S._modT); S._modT = setTimeout(() => { const y = $('#main')?.scrollTop || 0; montarShell(); requestAnimationFrame(() => { const mm = $('#main'); if (mm) mm.scrollTop = y; }); }, 900);
+  });
   $$('[data-cor]').forEach(b => b.onclick = async () => { await API.salvarLoja({ config: mesclar(S.loja.config || {}, { cor: b.dataset.cor }) }); aplicarMarca(); PG.ajustes(); });
   $('#aCopDono').onclick = async () => { try { await navigator.clipboard.writeText(linkDono()); toast('Link copiado'); } catch { prompt('Copie o link:', linkDono()); } };
   if (window.desktop?.impressoras) window.desktop.impressoras().then(ps => {
@@ -3188,7 +3218,7 @@ function montarCompra() {
 }
 const itemDe = (p, q) => { const pr = precoHoje(p); return { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, foto: p.foto || '', unidade: p.unidade || 'un', qtd: q, preco: pr, custo: +p.preco_custo || 0, total: r2(q * pr) }; };
 function pagamentoDe(total) {
-  const f = sorteio([['pix', 42], ['dinheiro', 30], ['debito', 16], ['credito', 7], ['fiado', ehPadaria() ? 5 : 6]]);
+  const f = sorteio([['pix', 42], ['dinheiro', 30], ['debito', 16], ['credito', 7], ['fiado', modOn('fiado') ? (ehPadaria() ? 5 : 6) : 0]]);
   if (f === 'fiado') { const c = S.clientes.filter(c => +c.limite > 0 && (+c.saldo || 0) + total <= +c.limite); if (c.length) return { forma: 'fiado', cli: c[Math.floor(Math.random() * c.length)] }; return { forma: 'pix' }; }
   return { forma: f };
 }
@@ -3270,9 +3300,9 @@ async function vivoTique() {
   VIVO.ocupado = true;
   try {
     const r = Math.random();
-    if (await vivoForno()) { }
-    else if (r < .4 && await vivoComanda()) { }
-    else if (r < .43 && await vivoEncomenda()) { }
+    if (modOn('producao') && await vivoForno()) { }
+    else if (r < .4 && modOn('comandas') && await vivoComanda()) { }
+    else if (r < .43 && modOn('encomendas') && await vivoEncomenda()) { }
     else if (S.pagina === 'vender' && vivoQuieto() && !S.carrinho.length) await vivoVendaNaTela();
     else { const its = montarCompra().map(({ p, q }) => itemDe(p, q)); await vivoVenda(its); }
     pintarVivo();
@@ -3318,7 +3348,8 @@ async function digitarScan(txt) {
   await espera(220); i.value = ''; await processarCodigo(txt);
 }
 const linkDonoDemo = () => linkDono() + '?demo' + (DEMO_LOJA ? '&loja=' + encodeURIComponent(DEMO_LOJA) : '') + (DEMO_TIPO ? '&tipo=' + DEMO_TIPO : '');
-const PASSOS_TOUR = () => ehPadaria() ? PASSOS_PADARIA() : [
+const PASSOS_TOUR = () => (ehPadaria() ? PASSOS_PADARIA() : PASSOS_MERC()).filter(p => { const pg = PAGINAS.find(x => x.id === p.pg); return (!pg?.mod || modOn(pg.mod)) && !(p.alvo === '#btCli' && !modOn('telaCliente')) && !(p.alvo === '#cmdTv' && !modOn('tv')) && !(/forno|fornada|Promoção/i.test(p.t) && !modOn('producao')); });
+const PASSOS_MERC = () => [
   { pg: 'vender', t: `Olá${MARCA_DEMO?.dono ? ', ' + esc(MARCA_DEMO.dono.split(' ')[0]) : ''}! 👋`, x: `Este é o caixa do <b>${esc(S.loja.nome)}</b>. Em 2 minutos eu mostro como fica o dia a dia. Use <b>Próximo</b> ou a seta <kbd>→</kbd> do teclado.` },
   { pg: 'vender', alvo: '.scan', t: 'Bipou, entrou', x: 'O atendente só bipa o código de barras. O produto entra com o preço certo e o total vai somando — sem digitar nada.', fazTxt: 'Bipar 2 produtos', faz: async () => { for (const p of prodCod().slice(0, 2)) await digitarScan(p.codigo); } },
   { pg: 'vender', alvo: '.scan', t: 'Vários iguais? Digita 6* e bipa', x: 'Cliente levou 6 refrigerantes? Digita <b>6*</b> e bipa um só: entram os 6 de uma vez.', fazTxt: 'Lançar 6 de uma vez', faz: async () => { const p = prodCod()[2]; if (p) await digitarScan('6*' + p.codigo); } },
