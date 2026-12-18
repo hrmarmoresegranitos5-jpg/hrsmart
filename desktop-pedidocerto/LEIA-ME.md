@@ -31,3 +31,9 @@ https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/download/pedidocert
 - **Aparelho muito atrasado não perde a ação**: equipe recebe 409 → reenvia com `baseEstado` e a mudança entra por cima; cliente da mesa com base velha usa o estado atual como base.
 - **Pedido recusado avisa o cliente** ("Seu pedido não entrou", ex.: mesa fechada no meio).
 - Teste: `node teste/carga-loja.js 180 1200` (com `REBASE=1` simula o index.html novo). Resultado: 675 pedidos em 3 min, 0 perdidos pela equipe, 0 duplicados, 9/9 aparelhos iguais ao notebook no fim, avisos de 1,25 GB → 19 MB/min.
+
+## Importar cardápio do Anota AI (18/12/2026)
+- Menu › **Importar cardápio do Anota AI (copie o link antes)**: o dono copia o link do cardápio (app.anota.ai/m/… ou pedido.anota.ai/loja/…), o programa abre a página escondida, lê categorias, produtos, descrição, preço, preço riscado, destaques e fotos, abre cada produto e lê os grupos ("Escolha 1 item", "Escolha até N", "Escolha entre A a B") com o preço de cada opção.
+- Tamanho com preço: o menor vira o preço do produto e os outros viram acréscimo. Sim/Não vira escolha única. "Escolha o tamanho" vira "Tamanho".
+- Mostra o resumo (produtos, categorias, fotos, avisos), guarda o arquivo em `dados/importacoes/` e, se o dono quiser, troca o cardápio (cópia de antes em `copias/antes-de-importar-*.json`; pedidos, clientes e vendas ficam).
+- Lê pela estrutura da página (títulos, listas e textos), não por classes; conferido com o cardápio real do MC Pastéis pelo navegador e testado com `teste/anota-mock.html`. Primeiro teste real é no notebook (aqui o site do Anota AI não abre).

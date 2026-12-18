@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Mock Anota</title></head><body><main id="m"></main>
+<script>
+// Página de teste com a mesma estrutura vista no cardápio do Anota AI (títulos, listas, "Escolha…"), sem dados reais
+const CATS=[['Pastéis',[['CARNE SECA','Carne seca desfiada',null,null,'p1'],['QUEIJO','Queijo muçarela',null,null,'p2'],['CAMARÃO','Camarão e cream cheese',36.9,null,'p3']]],
+['Burgers',[['SMASH ESPECIAL','Pão brioche, blend 80g',22.9,null,'b1']]],['COMBO',[['COMBO 1','Dois pastéis e batata',49.9,66.7,'c1']]]];
+const OPS={p1:[['Escolha o tamanho','Escolha 1 item',[['20cm',16.9],['27cm',26.9]]],['Pastel com salada?','Escolha entre 1 a 10 itens',[['Sim',0],['Não',0]]],['Turbine seu pastel','Escolha até 5 itens',[['BACON',5],['MILHO',2]]]],
+p2:[['Escolha o tamanho','Escolha 1 item',[['20cm',14.9],['27cm',22.9]]]],p3:[],b1:[['MOLHOS 30ML','Escolha até 6 itens',[['BARBECUE',3]]]],c1:[]};
+const br=v=>'R$ '+v.toFixed(2).replace('.',',');
+function lista(){m.innerHTML=`<div><img alt="Imagem do estabelecimento MOCK" src="https://exemplo.test/logo.jpg"><h1>MOCK LANCHES</h1><button>Loja fechada, abre hoje às 18h30</button></div>
+<div><h2>Destaques</h2><div><div><img src="https://exemplo.test/c1.jpg"><h3>COMBO 1</h3><p>${br(49.9)}</p></div></div></div>
+${CATS.map(([c,its])=>`<div><h2>${c}</h2><div>${its.map(([n,d,p,pd,id])=>`<div class="card" data-id="${id}" style="cursor:pointer"><div><h3>${n}</h3><p>${d}</p>${p?`<div><p>${br(p)}</p>${pd?`<div><p>${br(pd)}</p><span>25%</span></div>`:'<span>3% cashback</span>'}</div>`:''}</div><img src="https://exemplo.test/${id}.jpg"></div>`).join('')}</div></div>`).join('')}`;
+m.querySelectorAll('.card').forEach(c=>c.onclick=()=>{history.pushState({},'','/product/'+c.dataset.id);produto(c.dataset.id)});}
+function produto(id){const it=CATS.flatMap(c=>c[1]).find(x=>x[4]===id);m.innerHTML=`<div><h2>${it[0]}</h2><p>${it[1]}</p></div><input placeholder="Pesquise pelo nome">
+${OPS[id].map(([t,r,ops])=>`<div><div><div><p>${t}</p><p>${r}</p></div></div><ul>${ops.map(([n,p])=>`<li><div><img src="x"><div><h2>${n}</h2><p></p>${p?`<span>${br(p)}</span>`:''}</div></div></li>`).join('')}</ul></div>`).join('')}
+<div><p>Observações</p><textarea placeholder="Ex.: Tirar cebola"></textarea></div>`;}
+addEventListener('popstate',lista);lista();
+</script></body></html>

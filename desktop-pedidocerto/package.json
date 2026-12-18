@@ -24,6 +24,7 @@
       "main.js",
       "servidor.js",
       "mesclar.js",
+      "importar-anota.js",
       "app/**",
       "vendor/**",
       "build/icon.png"

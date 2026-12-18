@@ -53,6 +53,34 @@ async function restaurar() {
   } catch (e) { dialog.showErrorBox('Não deu para restaurar', e.message || String(e)); }
 }
 
+// Importar o cardápio do Anota AI: o dono copia o link do cardápio e escolhe no menu
+async function importarDoAnota() {
+  const link = (clipboard.readText() || '').trim().split(/\s+/).find(t => /^https:\/\/(app|pedido)\.anota\.ai\//i.test(t));
+  if (!link) return dialog.showMessageBox(win, { type: 'info', title: 'Importar do Anota AI', message: 'Copie o link do cardápio primeiro', detail: 'É o link que a lanchonete manda para os clientes pedirem (começa com https://app.anota.ai/ ou https://pedido.anota.ai/).\n\nNo WhatsApp: segure em cima do link › Copiar. Depois volte aqui e escolha de novo "Importar cardápio do Anota AI".' });
+  if (!srv.estado()) return dialog.showMessageBox(win, { type: 'info', message: 'Abra o sistema uma vez antes de importar.' });
+  const ok = await dialog.showMessageBox(win, { type: 'question', buttons: ['Cancelar', 'Ler o cardápio'], defaultId: 1, cancelId: 0, title: 'Importar do Anota AI', message: 'Ler o cardápio deste link?', detail: link + '\n\nLeva de 1 a 3 minutos (abre cada produto para pegar tamanhos e adicionais). Precisa de internet.' });
+  if (ok.response !== 1) return;
+  const titulo = win.getTitle();
+  let r;
+  try {
+    win.setProgressBar(2);
+    r = await require('./importar-anota').importarAnota(link, t => { try { win.setTitle('Pedido Certo · ' + t); } catch (e) {} });
+  } catch (e) { return dialog.showErrorBox('Não deu para importar', e.message || String(e)); }
+  finally { try { win.setProgressBar(-1); win.setTitle(titulo); } catch (e) {} }
+  const { marca, avisos } = r, cats = new Set(marca.produtos.map(p => p.cat)).size, comFoto = marca.produtos.filter(p => p.foto).length, comOp = marca.produtos.filter(p => p.grupos.length).length;
+  const pasta = path.join(pastaDados(), 'importacoes'); fs.mkdirSync(pasta, { recursive: true });
+  const arq = path.join(pasta, 'anota-' + (marca.loja.nome || 'loja').replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '-' + new Date().toISOString().slice(0, 10) + '.json');
+  fs.writeFileSync(arq, JSON.stringify(marca));
+  const esc = await dialog.showMessageBox(win, { type: 'question', buttons: ['Só guardar o arquivo', 'Trocar o cardápio agora'], defaultId: 1, cancelId: 0, title: 'Cardápio lido',
+    message: `${marca.loja.nome}: ${marca.produtos.length} produtos em ${cats} categorias`,
+    detail: `${comFoto} com foto · ${comOp} com tamanhos/adicionais${avisos.length ? '\n\nConferir depois:\n• ' + avisos.slice(0, 8).join('\n• ') + (avisos.length > 8 ? `\n… e mais ${avisos.length - 8}` : '') : ''}\n\nTrocar o cardápio atual por este? Pedidos, clientes e vendas continuam como estão.\nO arquivo fica guardado em: ${arq}` });
+  if (esc.response !== 1) return;
+  const atual = srv.estado();
+  const c = path.join(pastaDados(), 'copias', 'antes-de-importar-' + Date.now() + '.json'); fs.mkdirSync(path.dirname(c), { recursive: true }); fs.writeFileSync(c, JSON.stringify(atual));
+  srv.restaurar({ ...atual, produtos: marca.produtos, marca: { img: marca.img, capa: marca.capa }, loja: { ...atual.loja, nome: marca.loja.nome, ...(marca.loja.abre ? { abre: marca.loja.abre } : {}) } });
+  win.reload();
+}
+
 function menu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Pedido Certo', submenu: [
@@ -61,6 +89,7 @@ function menu() {
       { type: 'separator' },
       { label: 'Abrir a pasta dos dados', click: () => shell.openPath(pastaDados()) },
       { label: 'Restaurar uma cópia (backup)…', click: restaurar },
+      { label: 'Importar cardápio do Anota AI (copie o link antes)…', click: importarDoAnota },
       { label: 'Trocar a chave dos celulares da equipe', click: async () => {
         const r = await dialog.showMessageBox(win, { type: 'question', buttons: ['Cancelar', 'Trocar'], cancelId: 0, message: 'Trocar a chave da equipe?', detail: 'Use se um celular da equipe foi perdido. Todos os celulares da equipe vão precisar ler de novo o QR "Celular da equipe".' });
         if (r.response === 1) { srv.trocarChave(); win.reload(); }
