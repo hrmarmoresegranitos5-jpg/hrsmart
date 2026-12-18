@@ -3,10 +3,12 @@
 //   hrsmart.app.br/mercadinho/…   → sistemas e demonstrações (pastas do repositório: mercadinho, celulares, barbearia, painel…)
 //   bittencourtt.hrsmart.app.br   → fidelidade da Bittencourtt e agendamento em /agendar
 //   hrsmart.app.br/bittencourtt   → leva pro endereço acima
+//   hrsmart.app.br/gomes/         → cardápio da Churrascaria Gomes (Pedido Certo com a marca da loja)
 // Tudo vem do GitHub Pages: qualquer melhoria publicada lá já aparece aqui.
 const PAGES = 'https://hrmarmoresegranitos5-jpg.github.io/hrsmart';
 const BARBEARIAS = { bittencourtt: 1 };            // nome no endereço = código da barbearia no sistema
 const APPS = new Set(['mercadinho', 'celulares', 'barbearia', 'painel', 'site', 'pedidocerto']); // pastas servidas como estão
+const LOJAS_PC = { gomes: 1 };                    // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)
 const ATALHOS = {                                   // links curtos pra mandar no WhatsApp
   demo: '/site/#demos',
   'demo-mercadinho': '/mercadinho/index.html?demo&apresentar',
@@ -47,6 +49,10 @@ export default {
     const partes = u.pathname.split('/'), p1 = (partes[1] || '').toLowerCase();
     if (BARBEARIAS[p1]) return Response.redirect(`https://${p1}.hrsmart.app.br/`, 301);
     if (ATALHOS[p1] && partes.length <= 3) return Response.redirect('https://hrsmart.app.br' + ATALHOS[p1], 302);
+    if (LOJAS_PC[p1]) {                              // /gomes → /gomes/ ; /gomes/… vem de /pedidocerto/…
+      if (partes.length === 2) return Response.redirect(`https://hrsmart.app.br/${p1}/${u.search}`, 301);
+      return puxar(req, '/pedidocerto/' + partes.slice(2).join('/'), u.search);
+    }
     if (APPS.has(p1)) {
       if (partes.length === 2) return Response.redirect(`https://hrsmart.app.br/${p1}/${u.search}`, 301); // /mercadinho → /mercadinho/
       return puxar(req, u.pathname, u.search);
