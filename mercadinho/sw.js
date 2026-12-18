@@ -1,6 +1,6 @@
 // Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=2 do index.html e dos imports
-const CACHE = 'mercadinho-v63';
-const ARQUIVOS = ['./', './index.html', './css/app.css?v=28', './js/app.js?v=62', './css/caprichado.css?v=6', './js/db.js?v=4', './js/qr.js?v=2', './firebase-config.js?v=5', './manifest.json', './cliente.html', './demo/doce-lar.png', './icons/icon-192.png', './icons/icon-512.png', './manifest-padaria.json', './icons/padaria-192.png', './icons/padaria-512.png', './js/segmento.js?v=1'];
+const CACHE = 'mercadinho-v64';
+const ARQUIVOS = ['./', './index.html', './css/app.css?v=28', './js/app.js?v=63', './css/caprichado.css?v=6', './js/db.js?v=4', './js/qr.js?v=2', './firebase-config.js?v=5', './manifest.json', './cliente.html', './demo/doce-lar.png', './icons/icon-192.png', './icons/icon-512.png', './manifest-padaria.json', './icons/padaria-192.png', './icons/padaria-512.png', './js/segmento.js?v=1'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mercadinho-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

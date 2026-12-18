@@ -3010,6 +3010,12 @@ document.addEventListener('keydown', e => {
 /* =====================================================================
    DEMONSTRAÇÃO: dados de exemplo
    ===================================================================== */
+// fotos reais (Wikimedia Commons, licença livre — autores em demo/padaria/CREDITOS.txt)
+const FOTOS_REAIS = [[/p[aã]o franc/i, 'pao-frances'], [/p[aã]o doce/i, 'pao-doce'], [/p[aã]o de queijo/i, 'pao-de-queijo'], [/p[aã]o de forma/i, 'pao-de-forma'], [/rosca/i, 'rosca-de-coco'],
+  [/sonho/i, 'sonho'], [/bolo de chocolate/i, 'bolo-chocolate'], [/bolo de milho/i, 'bolo-milho'], [/torta/i, 'torta-frango'], [/coxinha/i, 'coxinha'], [/pastel/i, 'pastel'], [/esfiha/i, 'esfiha'],
+  [/caf[eé] expresso/i, 'cafe-expresso'], [/caf[eé] com leite/i, 'cafe-com-leite'], [/suco de laranja/i, 'suco-laranja'], [/^leite/i, 'leite'], [/manteiga/i, 'manteiga'], [/requeij/i, 'requeijao'],
+  [/refrigerante/i, 'refrigerante'], [/mortadela/i, 'mortadela'], [/mussarela|mu[cç]arela/i, 'mussarela'], [/biscoito caseiro/i, 'biscoito']];
+const fotoReal = nome => { const f = FOTOS_REAIS.find(([re]) => re.test(nome)); return f ? new URL(`demo/padaria/${f[1]}.jpg`, location.href.replace(/[?#].*$/, '')).href : ''; };
 async function semearDemo() {
   const lojaId = 'mercadinho-bom-preco';
   DB.bid = lojaId; S.loja = { id: lojaId };
@@ -3041,7 +3047,7 @@ async function semearDemo() {
   const produtos = P.map((x, i) => ({
     id: uid(), loja_id: lojaId, codigo: x[6] === 'kg' || (DEMO_TIPO === 'padaria' && !/Laticínios|Bebidas/.test(x[5]) && !/forma/i.test(x[0])) ? null : ean('789' + String(100000000 + i * 7919 + 4321).slice(-9)), nome: x[0],
     preco_venda: x[1], preco_custo: x[2], estoque: x[3], estoque_min: x[4], categoria: x[5], unidade: x[6] || 'un', codigo_balanca: x[7] ? String(x[7]).padStart(5, '0') : null,
-    validade: x[8] != null ? dv(x[8]) : null, ativo: true, criado_em: agoraISO(), foto: fotoDemo(x[0], i),
+    validade: x[8] != null ? dv(x[8]) : null, ativo: true, criado_em: agoraISO(), foto: fotoReal(x[0]) || fotoDemo(x[0], i),
     ...(x[0] === 'Ovos brancos' ? { preco_dz: 9.9 } : x[0] === 'Banana prata' ? { preco_dz: 5, kg_dz: 1.4 } : {}),
   }));
   const C = [['Maria do Carmo', '(74) 99812-3344', 'Rua da Igreja, 45', 300, 86.4], ['João da Oficina', '(74) 99901-2211', 'Av. Beira Rio', 250, 241.1], ['Antônia Ribeiro', '(74) 99777-5566', '', 150, 0], ['Raimundo Nonato', '(74) 98855-0101', 'Povoado Brejo', 0, 37.8], ['Francisca Lima', '(74) 99620-7788', '', 200, 152.35]];
@@ -3229,7 +3235,7 @@ async function vivoTique() {
     pintarVivo();
     // as outras telas acompanham (relatórios e gráficos a cada ~10 s pra não piscar)
     const pg = S.pagina, lenta = pg === 'relatorios';
-    if (pg !== 'vender' && vivoQuieto() && PG[pg] && (!lenta || Date.now() - VIVO.ultRepinta > 10000)) { VIVO.ultRepinta = Date.now(); const y = $('#main')?.scrollTop || 0; await PG[pg](); requestAnimationFrame(() => { const m = $('#main'); if (m) m.scrollTop = y; }); }
+    if (pg !== 'vender' && vivoQuieto() && PG[pg] && Date.now() - VIVO.ultRepinta > (lenta ? 10000 : 8000)) { VIVO.ultRepinta = Date.now(); const y = $('#main')?.scrollTop || 0; await PG[pg](); requestAnimationFrame(() => { const m = $('#main'); if (m) m.scrollTop = y; }); }
   } catch (e) { console.warn('demo ao vivo', e); }
   finally { VIVO.ocupado = false; }
 }
