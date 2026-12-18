@@ -1,12 +1,13 @@
 name: Microsoft Store · pacote MSIX
 
 # Gera o pacote para enviar na Microsoft Store (a Store assina de graça: some o aviso "editor desconhecido").
-# Antes de rodar: em Settings › Secrets and variables › Actions › Variables, criar (valores da página
-# "Identidade do produto" no Partner Center):
-#   STORE_PUBLISHER        ex.: CN=1A2B3C4D-....
-#   STORE_PUBLISHER_NAME   ex.: Giliarde ...
-#   STORE_PC_IDENTITY      ex.: 12345Giliarde.PedidoCerto
+# Identidade do produto (Partner Center › Pedido Certo HR Smart › View product identity). Não é segredo:
+# vai dentro de todo pacote publicado. Conferido: o CN gera o final x3f2320m4ta5t do Package Family Name.
+# Roda sozinho quando este arquivo muda (ou pelo botão Run workflow na aba Actions).
 on:
+  push:
+    paths:
+      - '.github/workflows/loja-microsoft.yml'
   workflow_dispatch:
     inputs:
       programa:
@@ -14,6 +15,7 @@ on:
         type: choice
         options: [pedidocerto]
         default: pedidocerto
+# versão do pacote da Store: 1.0.1
 
 jobs:
   msix:
