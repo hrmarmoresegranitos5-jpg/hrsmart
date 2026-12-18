@@ -76,3 +76,10 @@ body{--fundo:#faf6ef;--painel:#fffaf1;--vidro:#fffdf9b8;--borda:#fff;--tinta:#24
 button,a:not(.agenda){background:linear-gradient(125deg,#42372b,#17120f);color:white;box-shadow:inset 0 1px 1px #fff5,0 3px 0 #100c07}
 }
 @media(prefers-reduced-motion:reduce){button,a,a.agenda.hr-vidro{transition:none}}
+
+/* v145 · Biblioteca 107/108: entrada direta, logo no topo, ação secundária com contorno, botões de 56 px */
+#loja #marca{width:88px;height:88px;margin:0 auto 10px;display:block}
+button,a,a.agenda.hr-vidro{min-height:56px}
+#loja{animation:none}
+button.sec{background:transparent;color:var(--tinta);border:1px solid var(--borda);box-shadow:none}
+a.agenda.hr-vidro{margin-top:14px}

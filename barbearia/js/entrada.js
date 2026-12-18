@@ -1,15 +1,6 @@
 const $ = s => document.querySelector(s);
 const aviso = $('[role=status]');
 const form = $('form');
-const host = location.hostname;
-$('#link').append(host.split('.')[0] + '.', document.createElement('br'), host.slice(host.indexOf('.') + 1));
-$('#abrir').onclick = () => {
-  $('#convite').hidden = true;
-  if (!$('#nome').textContent) $('#nome').textContent = 'Fidelidade';
-  $('#loja').hidden = false;
-  if (!$('#endereco').textContent && $('#programa').hidden && !aviso.textContent) aviso.textContent = 'Carregando a barbearia…';
-  $('#nome').focus({preventScroll:true});
-};
 $('#criar').onclick = () => {
   form.hidden = false;
   $('#criar').hidden = true;
@@ -59,6 +50,7 @@ async function iniciar() {
         $('#voltar').href = url.href;
         $('#voltar').hidden = false;
         $('#criar').textContent = 'Criar cartão para outra pessoa';
+        $('#criar').classList.add('sec'); // 109: quem já tem cartão vê o próprio cartão como ação principal
       }
     } catch {}
   } catch {
@@ -89,5 +81,4 @@ form.onsubmit = async event => {
   btn.disabled = false;
   aviso.scrollIntoView({block:'nearest'});
 };
-if (location.hash === '#cartao') $('#abrir').click();
 iniciar();
