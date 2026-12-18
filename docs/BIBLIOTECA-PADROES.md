@@ -98,9 +98,30 @@ Formato: **o que é** · **na HR Smart** · **como testar** · *onde já está*.
 **21 · Interface — Oito controles para alternar estados.** Chave com rótulo fixo (som); grade/lista mostrando as duas opções; bloqueio confirmado no servidor antes de dizer que deu certo.
 · Toque, teclado, movimento reduzido, estado visível sem cor, preferência que volta ao reabrir; falha ao gravar restaura o valor anterior.
 
+*O catálogo do Hangel já passa da 100; as referências 22–106 ainda não foram enviadas para este arquivo. As que chegam entram com o número dele.*
+
+**107 · NFC e navegação — NFC direto (padrão obrigatório de entrada, ed. 2.7).** Aproximou o celular → cai **direto** no que a placa promete.
+· Placa com uma finalidade ("Ver cardápio", "Agendar corte", "Cartão fidelidade"): a etiqueta tem **um só** endereço HTTPS estável, com uma rota por finalidade (ex.: `/loja/{slug}/cardapio`), e a 1ª tela depois do aviso do celular já é o destino. **Proibido**: página inicial com link pequeno, "Continuar", "Clique aqui", "Abrir" de novo, pedir instalação ou nova aproximação.
+· O aviso do celular é do sistema (iPhone e Android 17 mostram aviso para abrir; pode pedir desbloqueio): não prometer abertura automática nem tamanho do aviso. O cartão grande nativo do vídeo é App Clip (iOS nativo); PWA não faz isso.
+· Placa: a finalidade numa frase, marca de onde encostar, QR com o mesmo destino e a legenda "Se aparecer um aviso, toque para abrir. Ou use a câmera no QR.". Carregando = nome da loja + "Abrindo cardápio…", sem botão.
+· Segurança: a etiqueta é pública e copiável; só rotas da própria empresa (sem redirecionamento livre); **abrir o link nunca dá ponto, baixa estoque, cobra ou confirma Pix**; nada de CPF, telefone, senha ou token na etiqueta. Pix abre só a conferência do recebedor e do valor.
+· Testar: placa no material definitivo (metal incluso), iPhone e Android com e sem o app instalado; NFC desligado → o QR leva ao mesmo lugar; URL copiada e dois celulares não geram nenhum efeito; sem internet = aviso honesto e "Tentar novamente". Reprovado se o cliente precisar achar link pequeno ou tocar "Abrir" de novo.
+
+**108 · NFC e navegação — Página da loja com botões de largura total.** Placa com vários serviços abre esta página (é ela o destino).
+· Capa de 120–160 px, logo de 64 px sobre a borda, nome 22 px; **1ª ação de largura total com 64 px de altura visível sem rolar em 360×640**, as outras com 56 px, ícone em disco de 36 px, texto 16 px peso 600; a linha inteira é o link; rótulo quebra linha, nunca corta.
+· Só opções úteis daquela loja (tirar jogo, item sem destino). Ex. loja de roupas: "Ver vitrine", "Meu cartão fidelidade", "Falar com a loja", "Instagram". Com um destino só, pula a lista (107).
+· Foto falhou → nome e botões continuam; ao voltar, foco e posição mantidos; nada de abrir conversa, envio ou pagamento sozinho; rede social só pelo toque da pessoa; sem senha do Wi-Fi da loja no site.
+· Testar: 200% de zoom, tema claro e escuro (contraste 4,5:1 até nos subtítulos), cada linha chega ao serviço certo.
+
+**109 · Fidelidade — Adesão em painel que sobe.** Toque em "Cartão fidelidade" abre painel com o benefício, nome e e-mail.
+· Já tem cartão e está identificado → abre o cartão, não pede cadastro de novo. Aniversário só aparece se a loja der benefício e é opcional (se preencher um, pede o outro; 29/02 válido). "Quero receber ofertas" **desmarcado** e separado da adesão; recusar não impede o cartão.
+· Painel: 200 ms abrindo, 160 ms fechando (sem animação com movimento reduzido), foco preso no painel e devolvido ao fechar, "Fechar" visível, rótulos fixos, campos ≥ 48 px, teclado de e-mail.
+· Enviar: trava no 1º toque, "Salvando…", servidor valida loja, programa e duplicidade sem revelar cartão de outra pessoa; **cadastro e leitura da placa não dão carimbo**. Guardar o aceite de ofertas com data, finalidade e versão do aviso.
+· Testar: duplo toque = 1 cadastro; falha de rede preserva o digitado e confere antes de repetir.
+
 ## Onde cada sistema está
 | Sistema | Referências aplicadas | Falta |
 |---|---|---|
 | Barbearia (v156) | 01, 02, 03, 13, 15, 18, 21, cantos e texto (princípios 43–47) | 05, 19 (arrastar a fila), tema claro (Padrão visual item 0) |
 | Padaria/mercadinho | 01, 13, 21 (`caprichado.css`) | princípios 43–47 |
-| Pedido Certo | 07, 08, 10, 16 | princípios 43–47 |
+| Pedido Certo | 07, 08, 10, 16 | princípios 43–48, 107 (conferir placa da mesa e QR), 108 |

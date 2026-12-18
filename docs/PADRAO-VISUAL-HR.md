@@ -105,6 +105,7 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
 45. **Fundo com a marca + vidro fosco claro (escolha do dono)**: fundo com a logo do cliente grande e apagada no centro (ou luz da cor da marca), desenhado no `<html>` e parado; cartões em vidro fosco claro tipo iPhone (branco ~15% + desfoque 22 px, borda clara). Avisos coloridos mantêm a cor; aparelho sem vidro volta pro cartão sólido. Em sistema de trabalho só quando o dono pedir, e sempre com o "Preto liso" como opção.
 46. **Um toque = uma operação**: botão que espera o servidor trava o 2º toque, mostra que está trabalhando se passar de ~300 ms, confirma no fim (verde) e sacode no erro, sem sair do lugar (ref. 01 e 13).
 47. **Dizer o que está fazendo**: espera com mais de 1 s mostra o texto da ação ("Salvando…", "Enviando…"), não só um giro (complementa o 28).
+48. **Entrada por NFC/QR vai direto ao destino** (Biblioteca 107–109, decisão do Hangel 17/12/2026): placa com uma finalidade abre a tela final (cardápio, agenda, cartão) sem página intermediária, "Continuar" ou novo "Abrir"; placa com vários serviços abre a página da loja com botões de largura total (1º visível sem rolar em 360×640); abrir o link nunca grava nada (ponto, carimbo, estoque, Pix); etiqueta sem dado pessoal e só com rotas da própria empresa; QR impresso leva ao mesmo lugar.
 
 ## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.
