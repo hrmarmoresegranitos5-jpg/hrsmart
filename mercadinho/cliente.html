@@ -76,7 +76,7 @@ main{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:28px;padding:26px 
 .pontos{display:flex;gap:8px}.pontos i{width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.25);transition:width .4s,background .4s}.pontos i.on{width:26px;background:var(--c)}
 .vazio{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
 .vazio img{width:160px;height:160px;border-radius:50%;object-fit:cover;background:#fff}
-.vazio h1{font-size:46px}.vazio p{font-size:22px;color:#9aa1ab}
+.vazio h1{font-size:46px}.vazio .bv{font-size:26px;color:#e9ecef;margin:-4px 0 6px}.vazio p{font-size:22px;color:#9aa1ab}
 
 /* ---------- fim ---------- */
 .fim{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
@@ -94,7 +94,7 @@ let marca = {}; try { marca = JSON.parse(localStorage.getItem('mc_marca') || '{}
 const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let ultimo = {}, vitIdx = 0, vitTimer = 0, vitAssin = '', spotChave = '';
 function cab(d) {
-  const nome = d.loja || marca.nome || 'Mercadinho', logo = d.logo || marca.logo || '';
+  const nome = d.loja || marca.nome || (/[?&]tipo=padaria\b/.test(location.search) || localStorage.getItem('mc_segmento') === 'padaria' ? 'Padaria' : 'Mercadinho'), logo = d.logo || marca.logo || '';
   document.title = nome; document.documentElement.style.setProperty('--c', d.cor || marca.cor || '#2fbf71');
   const h = document.getElementById('h');
   if (h.dataset.n !== nome + logo) { h.dataset.n = nome + logo; h.innerHTML = `${logo ? `<img src="${esc(logo)}" alt="">` : ''}<b>${esc(nome)}</b><span class="hora" id="hora"></span>`; }
@@ -106,7 +106,7 @@ const midia = (x, cls = 'ft') => x.foto ? `<img class="${cls}" src="${esc(x.foto
 // ---- caixa livre: vitrine 3D girando (cartão da frente grande; os de trás inclinados e apagados)
 function vitrine(d, nome, logo) {
   const v = d.vitrine || [], m = document.getElementById('m');
-  if (!v.length) { clearInterval(vitTimer); vitAssin = ''; m.innerHTML = `<div class="vazio">${logo ? `<img src="${esc(logo)}" alt="">` : ''}<h1>Bem-vindo ao ${esc(nome)}</h1><p>Seus produtos aparecem aqui enquanto o caixa passa.</p></div>`; return; }
+  if (!v.length) { clearInterval(vitTimer); vitAssin = ''; m.innerHTML = `<div class="vazio">${logo ? `<img src="${esc(logo)}" alt="">` : ''}<h1>${esc(nome)}</h1><p class="bv">Bem-vindo!</p><p>Seus produtos aparecem aqui enquanto o caixa passa.</p></div>`; return; }
   const assin = JSON.stringify(v);
   if (assin !== vitAssin || !document.querySelector('.palco')) {
     vitAssin = assin; if (vitIdx >= v.length) vitIdx = 0;

@@ -91,19 +91,21 @@ const tela = html => { $('#app').innerHTML = `<div class="tela-cheia"><div class
 
 /* ---------------- entrada ---------------- */
 function telaLogin() {
-  tela(`<div class="marca"><img src="../icons/icon-192.png" alt=""><div><b>App do dono</b><small>Mercadinho · HR Smart</small></div></div>
-    <h2>Seu mercadinho no bolso</h2><p class="suave">Quanto vendeu, quanto lucrou, os gastos, o estoque e quem está devendo. Entre com o mesmo Gmail de dono do sistema.</p>
+  const pad = PADARIA();
+  tela(`<div class="marca"><img src="../icons/${pad ? 'padaria' : 'icon'}-192.png" alt=""><div><b>App do dono</b><small>${pad ? 'Padaria' : 'Mercadinho'} · HR Smart</small></div></div>
+    <h2>${pad ? 'Sua padaria no bolso' : 'Seu mercadinho no bolso'}</h2><p class="suave">Quanto vendeu, quanto lucrou, os gastos, o estoque e quem está devendo. Entre com o mesmo Gmail de dono do sistema.</p>
     <button class="bt grande bloco btn-google" id="btG">${GOOGLE}${DEMO ? 'Ver com dados de exemplo' : 'Entrar com Google'}</button>
-    ${DEMO ? '' : '<a class="bt bloco" href="index.html?demo" style="margin-top:10px">Ver a demonstração</a>'}`);
+    ${DEMO ? '' : `<a class="bt bloco" href="index.html?demo${pad ? '&tipo=padaria' : ''}" style="margin-top:10px">Ver a demonstração</a>`}`);
   $('#btG').onclick = async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
 }
+const PADARIA = () => /[?&](tipo|app)=padaria\b/.test(location.search) || LS.getItem('mc_segmento') === 'padaria';
 // Demonstração direto no celular: monta o mercadinho de exemplo (o mesmo do sistema do caixa) e entra
 function prepararDemo() {
-  tela('<h2>Preparando o exemplo…</h2><p class="suave">Montando um mercadinho de exemplo neste aparelho.</p><i class="sp-barra"></i>');
-  const f = document.createElement('iframe'); f.src = '../index.html' + (location.search || '?demo'); f.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;border:0;left:-9px'; document.body.append(f);
+  tela(`<h2>Preparando o exemplo…</h2><p class="suave">Montando ${PADARIA() ? 'uma padaria' : 'um mercadinho'} de exemplo neste aparelho.</p><i class="sp-barra"></i>`);
+  const f = document.createElement('iframe'); f.src = '../index.html' + (location.search.includes('demo') ? location.search : '?demo' + (PADARIA() ? '&tipo=padaria' : '')); f.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;border:0;left:-9px'; document.body.append(f);
   const ini = Date.now(), t = setInterval(() => {
     if (LS.getItem('mc_root_acessos')?.includes(DB.user.email)) { clearInterval(t); location.reload(); }
-    else if (Date.now() - ini > 15000) { clearInterval(t); tela('<h2>Demonstração</h2><p class="suave">Não deu pra montar o exemplo. Abra o sistema de exemplo e volte aqui.</p><a class="bt pri bloco" href="../index.html?demo">Abrir o sistema de exemplo</a>'); }
+    else if (Date.now() - ini > 15000) { clearInterval(t); tela(`<h2>Demonstração</h2><p class="suave">Não deu pra montar o exemplo. Abra o sistema de exemplo e volte aqui.</p><a class="bt pri bloco" href="../index.html?demo${PADARIA() ? '&tipo=padaria' : ''}">Abrir o sistema de exemplo</a>`); }
   }, 400);
 }
 async function boot() {
@@ -116,6 +118,7 @@ async function boot() {
     if (ac.papel !== 'dono') return tela(`<h2>Só para o dono</h2><p class="suave">Este app mostra lucro e gastos, por isso só o dono entra. Para vender, use o sistema do caixa.</p><a class="bt pri bloco" href="../">Abrir o caixa</a><button class="bt bloco" data-sair style="margin-top:10px">Usar outro Gmail</button>`);
     DB.bid = ac.bid; S.acesso = ac;
     try { S.merc = await DB.getMerc(ac.bid); } catch { S.merc = JSON.parse(LS.getItem('mc_merc_' + ac.bid) || 'null'); }
+    try { const sg = S.merc?.config?.segmento === 'padaria' ? 'padaria' : 'mercadinho'; if (LS.getItem('mc_segmento') !== sg) { LS.setItem('mc_segmento', sg); if (sg === 'padaria') { const m = document.querySelector('link[rel="manifest"]'); if (m) m.setAttribute('href', 'manifest-padaria.json'); } } } catch { }
     if (!S.merc) return tela(`<h2>Gmail de outro sistema</h2><p class="suave">Este Gmail está ligado a outro sistema da HR Smart.</p><button class="bt pri bloco" data-sair>Usar outro Gmail</button>`);
     let lic = null; try { lic = DEMO ? null : await DB.get('/licencas', ac.bid); } catch { }
     if (lic?.bloqueado) return tela(`<h2>Sistema suspenso</h2><p class="suave">${esc(lic.motivo || 'O acesso está suspenso no momento.')}</p>${lic.contato ? `<a class="bt pri bloco" target="_blank" rel="noopener" href="${waLink(lic.contato, 'Oi! O sistema do ' + S.merc.nome + ' está suspenso.')}">Falar com a HR Smart</a>` : ''}`);

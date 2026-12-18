@@ -22,7 +22,7 @@ const MARCAS_DEMO = [[/doce\s*l[aá]r?/i, { logo: 'demo/doce-lar.png', cor: '#ff
 const MARCA_DEMO = (DEMO_LOJA && (MARCAS_DEMO.find(([re]) => re.test(DEMO_LOJA)) || [])[1]) || null;
 const COR_DEMO = MARCA_DEMO?.cor || (DEMO_TIPO === 'padaria' ? '#d4a843' : '#ff8a3d');
 // trocou de apresentação (ex.: da loja de um cliente para a geral do Sistema HR)? começa a demonstração do zero
-try { if (DEMO) { const qual = DEMO_LOJA || DEMO_TIPO || 'hr', antes = LS.getItem('mc_demo_qual'); if (antes !== qual) { for (let i = LS.length - 1; i >= 0; i--) { const k = LS.key(i); if (k && (k.startsWith('mc_root') || k.startsWith('mc_mercadinho-bom-preco') || k === 'mc_demo_user' || k === 'mc_merc_mercadinho-bom-preco')) LS.removeItem(k); } LS.setItem('mc_demo_qual', qual); } } } catch { }
+try { if (DEMO) { const qual = DEMO_LOJA || DEMO_TIPO || 'hr', antes = LS.getItem('mc_demo_qual'); if (antes !== qual) { for (let i = LS.length - 1; i >= 0; i--) { const k = LS.key(i); if (k && (k.startsWith('mc_root') || k.startsWith('mc_mercadinho-bom-preco') || (k === 'mc_demo_user' && window.top === window) || k === 'mc_merc_mercadinho-bom-preco')) LS.removeItem(k); } LS.setItem('mc_demo_qual', qual); } } } catch { }
 try { if (DEMO) { if (MARCA_DEMO?.dono) LS.setItem('mc_demo_dono', MARCA_DEMO.dono); else LS.removeItem('mc_demo_dono'); } } catch { }
 const logoPadaria = cor => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="${cor}"/><text x="50" y="56" font-size="56" text-anchor="middle" dominant-baseline="middle">🥐</text></svg>`);
 const LOGO_DEMO = () => MARCA_DEMO?.logo ? new URL(MARCA_DEMO.logo, location.href).href : DEMO_TIPO === 'padaria' ? logoPadaria(COR_DEMO) : logoDemo(COR_DEMO);
@@ -599,7 +599,7 @@ const telBonito = t => { const d = String(t || '').replace(/\D/g, '').replace(/^
 const waLink = (tel, msg) => `https://wa.me/${telLimpo(tel)}?text=${encodeURIComponent(msg)}`;
 const prim = n => String(n || '').trim().split(/\s+/)[0] || '';
 const LOGO_HR = '<img src="icons/icon-192.png" alt="">';
-const linkDono = () => new URL('dono/', location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '')).href;
+const linkDono = () => new URL('dono/', location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '')).href + (ehPadaria() ? '?app=padaria' : ''); // padaria instala como "Minha padaria"
 const logoMerc = () => S.loja?.logo ? `<img src="${esc(S.loja.logo)}" alt="">` : LOGO_HR;
 const GOOGLE = '<svg viewBox="0 0 48 48" class="ic"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 function telaCheia(html) { $('#app').innerHTML = `<div class="tela-cheia"><div class="caixa-login">${html}</div></div>`; }
@@ -614,7 +614,7 @@ function ligarComuns() {
   $$('[data-sair]').forEach(b => b.onclick = () => DB.logout());
 }
 function telaLogin() {
-  telaCheia(`<div class="marca">${MARCA_DEMO ? `<img src="${esc(LOGO_DEMO())}" alt="" style="width:44px;height:44px;border-radius:50%">` : LOGO_HR}<div><b>${esc(DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria' : 'Mercadinho'))}</b><small>Sistema HR Smart</small></div></div>
+  telaCheia(`<div class="marca">${MARCA_DEMO || DEMO_TIPO === 'padaria' ? `<img src="${esc(LOGO_DEMO())}" alt="" style="width:44px;height:44px;border-radius:50%">` : LOGO_HR}<div><b>${esc(DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria' : 'Mercadinho'))}</b><small>Sistema HR Smart</small></div></div>
     <h2>${DEMO_TIPO === 'padaria' ? 'O sistema da sua padaria' : DEMO_LOJA ? 'O sistema do seu mercadinho' : 'Caixa, estoque e fiado'}</h2>
     <p class="suave">Bipe os produtos, receba no dinheiro, Pix, cartão ou fiado e feche o caixa. No computador e no celular, tudo junto, mesmo quando a internet cai.</p>
     <button class="bt grande bloco btn-google" id="btGoogle">${GOOGLE}${DEMO ? 'Entrar e testar o sistema' : 'Entrar com Google'}</button>
@@ -850,6 +850,7 @@ function abrirMais(pags) {
   $$('[data-ir]', m.el).forEach(b => b.onclick = () => { m.fechar(); ir(b.dataset.ir); });
 }
 function montarShell() {
+  try { const sg = ehPadaria() ? 'padaria' : 'mercadinho'; if (localStorage.getItem('mc_segmento') !== sg) { localStorage.setItem('mc_segmento', sg); if (sg === 'padaria') { const m = document.querySelector('link[rel="manifest"]'); if (m) m.setAttribute('href', 'manifest-padaria.json'); const t = document.querySelector('link[rel="apple-touch-icon"]'); if (t) t.setAttribute('href', 'icons/padaria-192.png'); } } } catch { } // nome/ícone certos na hora de instalar
   const pags = PAGINAS.filter(p => !p.oculto && (!p.dono || ehDono()) && (!p.padaria || ehPadaria()));
   const links = pags.map(p => `<a data-pag="${p.id}">${ic(p.id)}<span>${p.nome}</span>${p.tecla ? `<kbd>${p.tecla}</kbd>` : ''}</a>`).join('');
   $('#app').innerHTML = `<div class="shell">
@@ -2695,7 +2696,7 @@ function baixarCSV(nome, linhas) {
 PG.ajustes = () => {
   const c = cfg(), l = S.loja;
   $('#main').innerHTML = `<div class="pilha" style="max-width:900px">
-    <div class="card"><h3>Marca do mercadinho</h3><p class="suave" style="margin-top:0">A logo e a cor aparecem no sistema, no programa do computador, no app do dono e no cupom.</p>
+    <div class="card"><h3>${doRamo('Marca do mercadinho')}</h3><p class="suave" style="margin-top:0">A logo e a cor aparecem no sistema, no programa do computador, no app do dono e no cupom.</p>
       <div class="marca-ed"><div class="marca-logo">${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<span>${esc(iniciais(l.nome))}</span>`}</div>
         <div><label class="bt">${ic('mais')} ${l.logo ? 'Trocar a logo' : 'Colocar a logo'}<input type="file" id="aLogo" accept="image/*" hidden></label>${l.logo ? ' <button class="bt" id="aSemLogo">Tirar</button>' : ''}
         <p class="suave" style="margin:10px 0 6px;font-size:13px">Cor do sistema</p><div class="cores">${CORES.map(([h, n]) => `<button class="cor ${(c.cor || '#2fbf71') === h ? 'sel' : ''}" data-cor="${h}" title="${n}" style="--c:${h}"></button>`).join('')}</div></div></div></div>
