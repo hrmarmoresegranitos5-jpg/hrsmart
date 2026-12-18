@@ -556,3 +556,4 @@ body.modo-pdv #btFin{min-height:84px;font-size:24px}
 #tour.em-cima{bottom:auto;top:76px}
 @media (max-width:760px){#tour.em-cima{top:calc(64px + env(safe-area-inset-top))}#tour{max-height:42vh;overflow:auto}.tour-qr svg{max-width:150px;height:auto}}
 #tour.compacto [data-t=min]{order:-1}
+.fp-q{font-style:normal;font-size:12px;color:#ff8a3d;font-weight:700;white-space:nowrap}

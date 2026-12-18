@@ -283,7 +283,7 @@ function ouvirDados() {
   });
   unsubs.clientes = DB.listen('clientes', arr => { S.clientes = ativos(arr); pronto('clientes'); repinta('fiado'); });
   unsubs.encomendas = DB.listen('encomendas', arr => { S.encomendas = arr.filter(x => x.ativo !== false); repinta('encomendas'); });
-  unsubs.comandas = DB.listen('comandas', arr => { S.comandas = arr; repinta('comandas'); pintarComandaAberta(); avisarTv(); }, { campo: 'status', eq: 'aberta' });
+  unsubs.comandas = DB.listen('comandas', arr => { S.comandas = arr; repinta('comandas'); pintarComandaAberta(); }, { campo: 'status', eq: 'aberta' });
   unsubs.caixas = DB.listen('caixas', arr => {
     const antes = S.caixa; S.caixasAbertos = arr;
     S.caixa = arr.find(c => c.id === LS.getItem(chave('caixa'))) || null;
@@ -444,10 +444,11 @@ if (canalCli) canalCli.onmessage = e => { if (e.data === 'oi') { try { canalCli.
 let canalTv = null, estTv = null; try { canalTv = new BroadcastChannel('mc_tv'); } catch { }
 function avisarTv(extra = {}) {
   if (!canalTv || !S.loja) return;
-  const pnome = n => String(n || '').replace(/^(Cadeira \d+)\s*·\s*((?:Dona|Seu|Sr\.?|Sra\.?|Dr\.?|Dra\.?)\s+\S+|\S+).*$/i, '$1 · $2');   // só a cadeira e o primeiro nome (LGPD)
-  const peds = cmdAbertas().filter(c => c.preparo && c.preparo !== 'entregue').sort((a, b) => a.criado_em.localeCompare(b.criado_em)).slice(0, 12)
-    .map(c => ({ id: c.id, nome: pnome(c.nome) || 'Comanda ' + c.numero, cad: c.cadeira || null, st: c.preparo, itens: (c.itens || []).slice(0, 3).map(i => i.nome) }));
-  estTv = { loja: S.loja.nome || '', logo: S.loja.logo || '', cor: cfg().cor || '', peds, vitrine: vitrineCli(), ...(estTv?.forno && Date.now() - estTv.forno.em < 15 * 60000 ? { forno: estTv.forno } : {}), ...extra };
+  // cardápio do balcão (o que se consome sentado): bebidas, salgados e doces com preço
+  const grupos = [['☕ Bebidas', /caf[eé]|suco|refrigerante|leite com|ch[aá]|vitamina/i], ['🥟 Salgados', /coxinha|pastel|esfiha|torta|empada|kibe|quibe|enroladinho|p[aã]o de queijo|misto|sandu/i], ['🍰 Doces e bolos', /bolo|sonho|rosca|biscoito|torta doce|pudim/i]];
+  const cardapio = grupos.map(([t, re]) => ({ t, itens: S.produtos.filter(p => p.ativo !== false && +p.preco_venda > 0 && re.test(p.nome) && !/1l|lata|500g|200g/i.test(p.nome)).slice(0, 7)
+    .map(p => ({ nome: p.nome.replace(/\s*\((fatia)\)/i, ' (fatia)'), preco: brl(precoHoje(p)) + (p.unidade === 'kg' ? '/kg' : ''), ...(promoHoje(p) ? { de: brl(p.preco_venda) } : {}) })) })).filter(g => g.itens.length);
+  estTv = { loja: S.loja.nome || '', logo: S.loja.logo || '', cor: cfg().cor || '', cardapio, vitrine: vitrineCli(), ...(estTv?.forno && Date.now() - estTv.forno.em < 15 * 60000 ? { forno: estTv.forno } : {}), ...extra };
   try { canalTv.postMessage(estTv); } catch { }
 }
 if (canalTv) canalTv.onmessage = e => { if (e.data === 'oi') avisarTv(); };
@@ -788,7 +789,7 @@ function pintarAvisos() {
 // ---------- Ajuda de cada tela (some no "Entendi" e volta no "?") ----------
 const AJUDA = {
   producao: { t: 'Produção: quanto fazer e quanto sobrou', l: ['Cada fornada que sai, toque em <b>Saiu fornada</b>: o estoque do pão sobe sozinho.', 'No fim do dia, lance o que sobrou ou se perdeu em <b>Sobra / perda</b> (jogou fora, doou, virou farinha de rosca).', 'A coluna <b>Fazer amanhã</b> mostra quanto vendeu em média nos últimos 7 dias: produza isso e pare de jogar pão fora.'] },
-  comandas: { t: 'Comandas: a atendente anota, o caixa recebe', l: ['Cliente pediu no balcão e vai esperar sentado? Toque em <b>Nova comanda</b> e escreva a cadeira (ex.: <b>Cadeira 3</b>).', 'O pedido aparece em <b>Pedidos esperando na cadeira</b>: toque em <b>Ficou pronto</b> e depois <b>Entregue</b> quando levar.', 'Vá lançando o que ele pega: toque no produto ou digite o nome. A comanda fica salva em todos os aparelhos.', 'No caixa, toque em <b>Puxar comanda</b>, digite o número e receba. A comanda fecha sozinha quando a venda é feita.'] },
+  comandas: { t: 'Comandas: a atendente anota, o caixa recebe', l: ['Cliente pediu no balcão e vai esperar sentado? Toque em <b>Nova comanda</b> e escreva a cadeira (ex.: <b>Cadeira 3</b>).', 'O pedido aparece em <b>Levar na cadeira</b> (com 🔥 no que precisa esquentar): pegue na vitrine, leve e toque em <b>Entreguei</b>.', 'Vá lançando o que ele pega: toque no produto ou digite o nome. A comanda fica salva em todos os aparelhos.', 'No caixa, toque em <b>Puxar comanda</b>, digite o número e receba. A comanda fecha sozinha quando a venda é feita.'] },
   encomendas: { t: 'Encomendas: bolos, salgados e pedidos pra festa', l: ['Anote o pedido do cliente com o dia de entregar e o sinal que ele pagou.', 'No dia, a encomenda aparece em <b>Hoje</b>. Quando ficar pronta, toque em <b>Pronta</b> e avise o cliente no WhatsApp.', 'Na entrega, receba o que falta e marque <b>Entregue</b>.'] },
   vender: { t: 'O caixa', curto: ['Bipe ou digite o nome', '<b>3*</b> + bipe = 3 iguais', '<b>F2</b> finaliza', '<b>F7</b> item avulso', '<b>?</b> mostra a ajuda de novo'], l: ['Bipe o código de barras do produto (ou digite o nome). Ele entra na lista e o total vai somando.', 'Vai levar vários iguais? Digite <b>3*</b> e bipe: entram 3 de uma vez.', 'Terminou? <b>Finalizar venda</b> (tecla F2), escolha como o cliente pagou e pronto. O estoque baixa sozinho.', 'Produto sem cadastro? Venda como <b>item avulso</b> (F7).'] },
   produtos: { t: 'Produtos e estoque', l: ['Todos os produtos do mercadinho, com preço e quanto tem na prateleira.', '<b>Repor estoque</b> mostra o que está acabando. <b>Vencendo</b> mostra a validade perto.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite a quantidade, <b>*</b> e bipe uma unidade.'], caixa: ['Aqui você consulta preço e estoque.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite quantas chegaram, <b>*</b> e bipe uma unidade (ex.: <b>30*</b>). Produto novo é cadastrado sozinho.'] },
@@ -2207,6 +2208,7 @@ const totalCmd = c => r2((c?.itens || []).reduce((t, i) => t + (+i.total || 0), 
 const cmdAbertas = () => (S.comandas || []).filter(c => c.status === 'aberta').sort((a, b) => a.numero - b.numero);
 const minDesde = iso => Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
 const qtdItens = c => (c.itens || []).reduce((t, i) => t + (i.unidade === 'kg' ? 1 : +i.qtd || 0), 0);
+const ESQUENTA = /coxinha|pastel|esfiha|torta|empada|kibe|quibe|enroladinho|p[aã]o de queijo|misto/i;   // a atendente pega na vitrine e esquenta
 PG.comandas = () => {
   const ls = cmdAbertas(), tot = ls.reduce((t, c) => t + totalCmd(c), 0);
   $('#main').innerHTML = `<div class="kpis">
@@ -2214,18 +2216,18 @@ PG.comandas = () => {
       <div class="kpi"><small>Em aberto</small><b class="num">${brl(tot)}</b><span>a receber no caixa</span></div></div>
     <div class="barra-ferr"><span class="suave">A atendente anota; no caixa é só digitar o número.</span><span style="flex:1"></span>
       <button class="bt" id="cmdTv" title="Abrir a TV do salão">📺 TV do salão</button><button class="bt pri" id="cmdNova">${ic('mais')} Nova comanda</button></div>
-    ${(() => { const fila = ls.filter(c => c.preparo && c.preparo !== 'entregue').sort((a, b) => a.criado_em.localeCompare(b.criado_em)); return fila.length ? `<div class="card fila-ped"><h3>Pedidos esperando na cadeira</h3>${fila.map(c => `<div class="fp-l ${c.preparo}">
-        <span class="fp-n">${esc(c.nome || 'Comanda ' + c.numero)}</span><span class="fp-i">${c.itens.slice(0, 3).map(i => `${i.unidade === 'kg' ? '' : i.qtd + ' '}${esc(i.nome)}`).join(', ')}${c.itens.length > 3 ? '…' : ''}</span>
-        <span class="fp-s">${c.preparo === 'pronto' ? '✅ Pronto' : '🔥 Preparando'} · ${minDesde(c.criado_em)} min</span>
-        <button class="bt peq ${c.preparo === 'pronto' ? 'pri' : ''}" data-prep="${c.id}">${c.preparo === 'pronto' ? 'Entregue' : 'Ficou pronto'}</button></div>`).join('')}</div>` : ''; })()}
+    ${(() => { const fila = ls.filter(c => c.preparo && c.preparo !== 'entregue').sort((a, b) => a.criado_em.localeCompare(b.criado_em)); return fila.length ? `<div class="card fila-ped"><h3>Levar na cadeira</h3>${fila.map(c => `<div class="fp-l ${c.preparo}">
+        <span class="fp-n">${esc(c.nome || 'Comanda ' + c.numero)}</span><span class="fp-i">${c.itens.slice(0, 4).map(i => `${i.unidade === 'kg' ? '' : i.qtd + ' '}${esc(i.nome)}${ESQUENTA.test(i.nome) ? ' <i class="fp-q">🔥 esquentar</i>' : ''}`).join(', ')}${c.itens.length > 4 ? '…' : ''}</span>
+        <span class="fp-s">há ${minDesde(c.criado_em)} min</span>
+        <button class="bt peq pri" data-prep="${c.id}">${ic('ok')} Entreguei</button></div>`).join('')}</div>` : ''; })()}
     ${ls.length ? `<div class="cmd-l">${ls.map(c => `<button class="cmd-c" data-cmd="${c.id}"><span class="cmd-n">${c.numero}</span>
-        <span class="cmd-t"><b>${esc(c.nome || 'Comanda ' + c.numero)}</b><small>${qtdItens(c)} ${qtdItens(c) === 1 ? 'item' : 'itens'} · há ${minDesde(c.criado_em)} min${c.preparo === 'pronto' ? ' · ✅ pronto' : c.preparo === 'preparando' ? ' · 🔥 preparando' : ''}</small></span>
+        <span class="cmd-t"><b>${esc(c.nome || 'Comanda ' + c.numero)}</b><small>${qtdItens(c)} ${qtdItens(c) === 1 ? 'item' : 'itens'} · há ${minDesde(c.criado_em)} min${c.preparo && c.preparo !== 'entregue' ? ' · 🛎️ levar na cadeira' : ''}</small></span>
         <b class="num cmd-v">${brl(totalCmd(c))}</b></button>`).join('')}</div>`
       : `<div class="card vazio"><b>Nenhuma comanda aberta</b><span class="suave">Cliente vai tomar café ou pegar várias coisas? Toque em <b>Nova comanda</b>.</span></div>`}`;
   $('#cmdNova').onclick = novaComanda; $('#cmdTv').onclick = abrirTv;
   $$('[data-cmd]').forEach(b => b.onclick = () => abrirComanda(b.dataset.cmd));
   $$('[data-prep]').forEach(b => b.onclick = async () => { const c = (S.comandas || []).find(x => x.id === b.dataset.prep); if (!c) return;
-    c.preparo = c.preparo === 'pronto' ? 'entregue' : 'pronto'; PG.comandas(); avisarTv(); await API.salvar('comandas', { id: c.id, preparo: c.preparo }).catch(() => { }); });
+    c.preparo = 'entregue'; PG.comandas(); await API.salvar('comandas', { id: c.id, preparo: c.preparo }).catch(() => { }); });
 };
 async function novaComanda() {
   const usados = new Set(cmdAbertas().map(c => +c.numero)); let livre = 1; while (usados.has(livre)) livre++;
@@ -2234,7 +2236,7 @@ async function novaComanda() {
     { id: 'nome', label: 'Nome, mesa ou cadeira (opcional)', ph: 'Ex.: Seu João, cadeira 3' }],
     validar: v => { const n = Math.round(num(v.n)); return !(n > 0) ? 'Digite o número da comanda' : usados.has(n) ? `A comanda ${n} já está aberta` : null; } });
   if (!r) return;
-  const c = { id: uid(), numero: Math.round(num(r.n)), nome: (r.nome || '').trim(), itens: [], status: 'aberta', preparo: 'preparando', operador_nome: S.op?.nome || '', criado_em: agoraISO() };
+  const c = { id: uid(), numero: Math.round(num(r.n)), nome: (r.nome || '').trim(), itens: [], status: 'aberta', preparo: 'levar', operador_nome: S.op?.nome || '', criado_em: agoraISO() };
   S.comandas = [...(S.comandas || []), c];
   try { await API.salvar('comandas', c); } catch (e) { toast('Não deu pra abrir a comanda: ' + (e.message || e), 'erro'); return; }
   abrirComanda(c.id);
@@ -3234,11 +3236,10 @@ async function vivoForno() {
 async function vivoComanda() {
   if (!ehPadaria()) return false;
   const abertas = cmdAbertas().filter(c => c.demo_vivo), idade = c => Date.now() - new Date(c.criado_em);
-  // o pedido de quem está sentado esperando: preparando → pronto (leva na cadeira) → entregue → paga na saída
-  const prep = abertas.find(c => c.preparo === 'preparando' && idade(c) > 18000);
-  if (prep) { prep.preparo = 'pronto'; await API.salvar('comandas', { id: prep.id, preparo: 'pronto' }); avisarTv(); toast(`✅ Pedido pronto: ${esc(prep.nome)} — levar na cadeira`, 'ok', 2800); return true; }
-  const pronto = abertas.find(c => c.preparo === 'pronto' && idade(c) > 30000);
-  if (pronto) { pronto.preparo = 'entregue'; await API.salvar('comandas', { id: pronto.id, preparo: 'entregue' }); avisarTv(); return true; }
+  // quem senta: pede no balcão → a atendente leva na cadeira (entregue) → paga na saída
+  // a atendente pega na vitrine, esquenta o salgado e leva na cadeira (rápido)
+  const levar = abertas.find(c => c.preparo && c.preparo !== 'entregue' && idade(c) > 12000);
+  if (levar) { levar.preparo = 'entregue'; await API.salvar('comandas', { id: levar.id, preparo: 'entregue' }); toast(`🛎️ Entregue na ${esc(String(levar.nome).split(' · ')[0])}`, 'ok', 2400); return true; }
   const velha = abertas.find(c => c.preparo === 'entregue' && idade(c) > 70000);
   if (velha?.itens?.length) { await vivoVenda(velha.itens.map(i => ({ ...i, comanda_id: velha.id })), velha.id); toast(`Comanda ${velha.numero} paga no caixa · ${brl(totalCmd(velha))}`, 'ok', 2600); return true; }
   if (abertas.length >= 6) return false;
@@ -3251,8 +3252,8 @@ async function vivoComanda() {
   const h = new Date().getHours(), beb = acha(h >= 10 && h < 15 ? /suco|refrigerante|cafe/ : /cafe|suco/), com = acha(Math.random() < .7 ? /coxinha|pastel|esfiha|torta|pao de queijo/ : /bolo|sonho|pao de queijo/);
   const its = [beb && itemDe(beb, 1), com && itemDe(com, com.unidade === 'kg' ? .15 : Math.random() < .3 ? 2 : 1), Math.random() < .25 && acha(/cafe|suco/) && itemDe(acha(/cafe|suco/), 1)].filter(Boolean);
   if (!its.length) return false;
-  const c = { id: uid(), numero: num, cadeira: cad, nome: `Cadeira ${cad}${nm ? ' · ' + nm : ''}`, itens: its, status: 'aberta', preparo: 'preparando', operador_nome: 'Ana Paula', criado_em: agoraISO(), demo_vivo: true };
-  S.comandas = [...(S.comandas || []), c]; await API.salvar('comandas', c); avisarTv();
+  const c = { id: uid(), numero: num, cadeira: cad, nome: `Cadeira ${cad}${nm ? ' · ' + nm : ''}`, itens: its, status: 'aberta', preparo: 'levar', operador_nome: 'Ana Paula', criado_em: agoraISO(), demo_vivo: true };
+  S.comandas = [...(S.comandas || []), c]; await API.salvar('comandas', c);
   toast(`📝 Pedido no balcão: ${esc(c.nome)} — ${its.map(i => esc(i.nome)).join(', ')}`, 'ok', 2600);
   return true;
 }
@@ -3337,8 +3338,8 @@ const PASSOS_PADARIA = () => [
   { pg: 'vender', alvo: '#rapidos', t: 'Toca e vende', x: 'Pão, salgado e café ficam em botões, os mais vendidos primeiro. O pão pergunta <b>quantos</b>; o de quilo pede o peso.' },
   { pg: 'vender', alvo: '#btFin', t: 'Pix com QR na hora', x: '<kbd>F2</kbd> fecha a venda: dinheiro (calcula o troco), cartão, Pix com QR do valor ou fiado.' },
   { pg: 'vender', alvo: '#btCli', t: 'Tela do cliente', x: 'Numa TV ou monitor virado pro balcão: cada produto com foto, o total e o QR do Pix.', fazTxt: 'Abrir', faz: async () => abrirTelaCliente() },
-  { pg: 'comandas', alvo: '.fila-ped, #cmdNova', t: 'Pediu no balcão, espera sentado', x: 'Cada pedido fica com a cadeira. <b>Ficou pronto</b> → leva na cadeira → paga no caixa na saída.' },
-  { pg: 'comandas', alvo: '#cmdTv', t: 'TV do salão', x: 'Na TV, quem está sentado vê o pedido ficar <b>pronto</b> (com som), o pão saindo do forno e a vitrine com fotos e preços.', fazTxt: 'Abrir a TV', faz: async () => abrirTv() },
+  { pg: 'comandas', alvo: '.fila-ped, #cmdNova', t: 'Pediu no balcão, senta e recebe', x: 'O pedido fica com a cadeira e mostra o que esquentar. A atendente leva, toca em <b>Entreguei</b> e o cliente paga na saída.' },
+  { pg: 'comandas', alvo: '#cmdTv', t: 'TV do salão', x: 'Quem está sentado vê o cardápio com preços, a vitrine com fotos e o aviso quando sai pão do forno. Vende mais um café.', fazTxt: 'Abrir a TV', faz: async () => abrirTv() },
   { pg: 'encomendas', alvo: '#encNova', t: 'Encomendas e bolos', x: 'Bolo de aniversário, cento de salgado: dia, hora e sinal pago. No dia aparece em <b>Hoje</b>.' },
   { pg: 'producao', alvo: '#prFornada', t: 'Fornada e sobras', x: '<b>Saiu fornada</b> soma no estoque. No fim do dia lança a sobra e o sistema diz quanto fazer amanhã.' },
   { pg: 'producao', alvo: '#frPor', t: 'Timer do forno', x: '<b>Pôr no forno</b>: o sistema apita na hora de tirar. Nada de pão queimado.' },

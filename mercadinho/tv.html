@@ -16,8 +16,15 @@ header{display:flex;align-items:center;gap:1.4vw;padding:2vh 3vw}
 header img{width:5.2vh;height:5.2vh;border-radius:50%;object-fit:cover}
 header b{font-size:3.4vh;font-weight:800;letter-spacing:-.01em}
 header .hora{margin-left:auto;font-size:3.4vh;font-weight:700;font-variant-numeric:tabular-nums;color:var(--suave)}
-main{display:grid;grid-template-columns:38% 1fr;gap:2.4vw;padding:0 3vw 2vh;min-height:0}
-/* pedidos */
+main{display:grid;grid-template-columns:1fr 36%;gap:2.4vw;padding:0 3vw 2vh;min-height:0}
+/* cardápio do balcão */
+.card{background:var(--sup);border:1px solid var(--linha);border-radius:3vh;padding:2.6vh 2vw;display:flex;flex-direction:column;gap:1.6vh;min-height:0;overflow:hidden}
+.card h2{font-size:3.2vh;font-weight:800}.card .sub{color:var(--suave);font-size:2vh;margin-top:-1vh}
+.grp h3{font-size:2.3vh;font-weight:800;color:var(--c);margin-bottom:.6vh}
+.it{display:flex;align-items:baseline;gap:.8vw;font-size:2.5vh;padding:.55vh 0}
+.it span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.it i{flex:1;border-bottom:.25vh dotted #3a3f47;transform:translateY(-.6vh);min-width:2vw}
+.it b{font-variant-numeric:tabular-nums;white-space:nowrap}.it s{color:var(--suave);font-size:1.9vh;font-weight:500;margin-right:.4vw}
+/* (antigo painel de pedidos) */
 .peds{background:var(--sup);border:1px solid var(--linha);border-radius:3vh;padding:2.6vh 2vw;display:flex;flex-direction:column;min-height:0}
 .peds h2{font-size:3vh;font-weight:800;margin-bottom:.4vh}.peds .sub{color:var(--suave);font-size:2vh;margin-bottom:2vh}
 .col{display:flex;flex-direction:column;gap:1.2vh;min-height:0}
@@ -64,8 +71,8 @@ footer .msg{flex:1;animation:entra .6s}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = s => document.querySelector(s);
 const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let d = null, idx = 0, vitAss = '', prontos = new Set(), somOk = false, ctx = null, fornoVisto = 0;
-const MSGS = ['Peça no balcão e aguarde na sua cadeira: quando ficar pronto, seu nome aparece aqui ✅', 'Aceitamos Pix, cartão e dinheiro', 'Encomende seu bolo de aniversário e salgados pra festa 🎂', 'Pão quentinho várias vezes ao dia 🥖'];
+let d = null, idx = 0, vitAss = '', somOk = false, ctx = null, fornoVisto = 0;
+const MSGS = ['Peça no balcão e sente: a gente leva na sua cadeira ☕', 'Aceitamos Pix, cartão e dinheiro', 'Encomende seu bolo de aniversário e salgados pra festa 🎂', 'Pão quentinho várias vezes ao dia 🥖'];
 let mi = 0;
 setInterval(() => { const e = $('#hora'); if (e) e.textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }, 1000);
 function bip() { if (!somOk) return; try { ctx = ctx || new AudioContext(); [660, 880].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; o.connect(g); g.connect(ctx.destination); const t = ctx.currentTime + i * .22; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .5); o.start(t); o.stop(t + .55); }); } catch { } }
@@ -75,15 +82,9 @@ function cab() {
   $('#h').innerHTML = `${d.logo ? `<img src="${esc(d.logo)}" alt="">` : ''}<b>${esc(d.loja || 'Padaria')}</b><span class="hora" id="hora">${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>`;
   document.title = 'TV · ' + (d.loja || 'Padaria');
 }
-const pedHtml = p => `<div class="ped ${p.st}${p.st === 'pronto' && !prontos.has(p.id) ? ' novo-pronto' : ''}"><span class="n">${p.cad ?? '•'}</span><span class="t"><b>${esc(p.nome)}</b><small>${p.st === 'pronto' ? 'Pronto! Já vai na sua cadeira' : esc(p.itens.join(', '))}</small></span></div>`;
-function pedidos() {
-  const prep = d.peds.filter(p => p.st === 'preparando'), pr = d.peds.filter(p => p.st === 'pronto');
-  if (pr.some(p => !prontos.has(p.id))) bip();
-  const html = `<section class="peds"><h2>Seu pedido</h2><p class="sub">Peça no balcão e aguarde na cadeira</p>
-    <div class="col"><h3>✅ Pronto</h3>${pr.length ? pr.slice(0, 4).map(pedHtml).join('') : '<p class="vazio">—</p>'}
-    <h3>🔥 Preparando</h3>${prep.length ? prep.slice(0, 5).map(pedHtml).join('') : '<p class="vazio">Nenhum pedido agora</p>'}</div></section>`;
-  pr.forEach(p => prontos.add(p.id));
-  return html;
+function cardapio() {
+  const g = d.cardapio || [];
+  return `<section class="card"><h2>Peça no balcão</h2><p class="sub">e sente: a gente leva na sua cadeira</p>${g.map(x => `<div class="grp"><h3>${esc(x.t)}</h3>${x.itens.map(i => `<div class="it"><span>${esc(i.nome)}</span><i></i><b>${i.de ? `<s>${esc(i.de)}</s>` : ''}${esc(i.preco)}</b></div>`).join('')}</div>`).join('')}</section>`;
 }
 function vitrine() {
   const v = d.vitrine || [], ass = JSON.stringify(v.map(x => x.nome + x.preco + (x.promo || '') + (x.quente || '')));
@@ -96,9 +97,9 @@ function vitrine() {
 }
 function pinta(novo) {
   d = novo; $('#ag')?.remove(); cab();
-  const m = $('#m'), v = vitrine(), ps = pedidos();
-  if (v != null || !m.children.length) m.innerHTML = ps + (v ?? $('.vit')?.outerHTML ?? '');
-  else m.querySelector('.peds').outerHTML = ps;
+  const m = $('#m'), v = vitrine(), cd = cardapio();
+  if (v != null || !m.children.length) m.innerHTML = (v ?? $('.vit')?.outerHTML ?? '') + cd;
+  else m.querySelector('.card').outerHTML = cd;
   if (d.forno && d.forno.em !== fornoVisto && Date.now() - d.forno.em < 10 * 60000) {
     fornoVisto = d.forno.em; const f = $('#forno');
     f.innerHTML = `${d.forno.foto ? `<img src="${esc(d.forno.foto)}" alt="">` : '🔥'}<span>Acabou de sair do forno: ${esc(d.forno.nome)} quentinho!</span>`;
