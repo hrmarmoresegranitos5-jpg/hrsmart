@@ -381,28 +381,89 @@ def foto_card(k, s=220):
     f = cv2.imread(f'{FOT}/{k}.jpg'); h, w = f.shape[:2]; q = min(h, w); f = f[(h - q) // 2:(h - q) // 2 + q, (w - q) // 2:(w - q) // 2 + q]
     return np.dstack([cv2.resize(f, (s, s))[..., ::-1], ret_arred(s, s, 34)]).astype(np.float32)
 CARDS = [foto_card(k) for k in ('b5', 'b8', 'f1', 'd3')]
-def fim_rgba():
+def momento(c, palavra, padrao):
+    """Hora (na cena) em que a narração fala a palavra, pra sincronizar a animação."""
+    k, ini = c['vozes'][0]
+    for a, b, w in TEMPOS[k]:
+        if w.lower().strip('.,:') == palavra: return ini + a
+    return padrao
+def fim_lanc():
     def des(d, im):
-        centro(d, 'LANÇAMENTO', F(BEBAS, 170), 760, CREME + (255,)); centro(d, 'EM JANEIRO', F(BEBAS, 170), 920, LARANJA + (255,))
-        centro(d, 'Você pode ser o primeiro a usar,', F(FI + 'Inter-SemiBold.otf', 48), 1075, (255, 255, 255, 235))
-        centro(d, 'do jeito da sua lanchonete.', F(FI + 'Inter-SemiBold.otf', 48), 1137, (255, 255, 255, 235))
-        centro(d, 'HR Smart · feito aqui, por gente daqui', F(FI + 'Inter-Bold.otf', 36), 1470, (255, 230, 205, 230))
-        centro(d, '@hrsmart.sistemas', F(FI + 'Inter-Medium.otf', 34), 1525, (255, 255, 255, 170))
+        centro(d, 'LANÇAMENTO', F(BEBAS, 170), 700, CREME + (255,)); centro(d, 'EM JANEIRO', F(BEBAS, 170), 860, LARANJA + (255,))
+    return camada(des)
+def oferta_topo():
+    def des(d, im):
+        fp = F(FI + 'Inter-ExtraBold.otf', 34); t = 'CONDIÇÃO DO PRIMEIRO CLIENTE'; pw = d.textlength(t, font=fp) + 70
+        d.rounded_rectangle((W / 2 - pw / 2, 520, W / 2 + pw / 2, 590), 35, fill=LARANJA + (255,))
+        centro(d, t, fp, 535, (24, 14, 8, 255))
+        centro(d, 'Feito do jeito da sua lanchonete', F(FI + 'Inter-SemiBold.otf', 42), 650, (255, 255, 255, 235))
+    return camada(des)
+def oferta_card(grande, peq, destaque):
+    w, h = 920, 250
+    def des(d, im):
+        d.rounded_rectangle((0, 0, w - 1, h - 1), 40, fill=(30, 24, 22, 235), outline=LARANJA + (230,), width=4)
+        d.text((44, 36), peq, font=F(FI + 'Inter-Bold.otf', 38), fill=(255, 225, 200, 255))
+        d.text((44, 92), grande, font=F(BEBAS, 128), fill=(LARANJA if destaque else CREME) + (255,))
+    return camada(des, h, w)
+def selo_rgba():
+    s = 230
+    def des(d, im):
+        d.ellipse((0, 0, s - 1, s - 1), fill=(46, 204, 113, 255))
+        d.line((62, 120, 102, 160), fill=(255, 255, 255, 255), width=22); d.line((98, 160, 170, 78), fill=(255, 255, 255, 255), width=22)
+    return camada(des, s, s)
+def passo_rgba(n, txt):
+    w, h = 860, 120
+    def des(d, im):
+        d.rounded_rectangle((0, 0, w - 1, h - 1), 60, fill=(255, 255, 255, 22), outline=(255, 255, 255, 70), width=2)
+        d.ellipse((20, 20, 100, 100), fill=LARANJA + (255,)); centro(d, n, F(BEBAS, 64), 28, (24, 14, 8, 255), 60)
+        d.text((128, 34), txt, font=F(FI + 'Inter-Bold.otf', 44), fill=(255, 247, 235, 255))
+    return camada(des, h, w)
+def fim_rodape():
+    def des(d, im):
+        centro(d, 'HR Smart · feito aqui, por gente daqui', F(FI + 'Inter-Bold.otf', 40), 1520, (255, 230, 205, 235))
+        centro(d, '@hrsmart.sistemas', F(FI + 'Inter-Medium.otf', 34), 1578, (255, 255, 255, 170))
     return camada(des)
 def cena_fim(c):
-    txt = fim_rgba(); p, tmp = enc(c['id']); n = int(round(c['dur'] * FPS))
+    L1, TOP, ROD = fim_lanc(), oferta_topo(), fim_rodape()
+    C1 = oferta_card('GRÁTIS', 'Instalação e treinamento', True); C2 = oferta_card('50% OFF', 'Na assinatura', True)
+    t_of = momento(c, 'primeiro', 3.0) - 0.2; t_c1 = momento(c, 'instalação', 9.0) - 0.15; t_c2 = momento(c, 'assinatura', 11.5) - 0.15
+    t_rod = momento(c, 'smart', c['dur'] - 3.2) - 0.6
+    PASSOS = [(passo_rgba('1', 'Estuda o seu sistema atual'), momento(c, 'estuda', 5.0) - 0.1),
+              (passo_rgba('2', 'Escuta o que você precisa'), momento(c, 'escuta', 6.5) - 0.1),
+              (passo_rgba('3', 'Coloca tudo no Pedido Certo'), momento(c, 'coloca', 8.0) - 0.1)]
+    p, tmp = enc(c['id']); n = int(round(c['dur'] * FPS))
     for i in range(n):
         t = i / FPS; img = fundo(c['ini'] + t)
         cola_c(img, LOGO_HR, W / 2, 330, ease(t / 0.5), 0.42)
-        cola(img, txt, 0, alpha=ease((t - 0.2) / 0.6))
-        for j, cd in enumerate(CARDS):
-            cola_c(img, cd, (W / 2 - 1.5 * 260) + j * 260 + 30 * math.sin(t * 0.8 + j), 1335 + 10 * math.sin(t * 1.6 + j * 1.3), ease((t - 0.6 - 0.15 * j) / 0.4))
+        # 1) lançamento em janeiro, com fotos reais
+        a1 = ease((t - 0.2) / 0.6) * (1 - ease((t - t_of) / 0.4))
+        if a1 > 0.01:
+            cola(img, L1, 0, a1)
+            for j, cd in enumerate(CARDS):
+                cola_c(img, cd, (W / 2 - 1.5 * 260) + j * 260 + 30 * math.sin(t * 0.8 + j), 1210 + 10 * math.sin(t * 1.6 + j * 1.3), a1 * ease((t - 0.6 - 0.15 * j) / 0.4))
+        # 2) oferta do primeiro cliente
+        if t > t_of:
+            cola(img, TOP, int(40 * (1 - ease((t - t_of) / 0.5))), ease((t - t_of) / 0.5))
+            sai = 1 - ease((t - t_c1 + 0.1) / 0.35)
+            for j, (pr, tp) in enumerate(PASSOS):
+                if t > tp and sai > 0.01:
+                    u = ease((t - tp) / 0.4); cola_c(img, pr, W / 2 + 60 * (1 - u), 900 + j * 160, u * sai)
+            for k_, (cd, tt, y) in enumerate(((C1, t_c1, 870), (C2, t_c2, 1160))):
+                if t > tt:
+                    u = (t - tt) / 0.45; esc = 0.7 + 0.3 * ease(u) + 0.05 * math.sin(min(1, u) * math.pi)
+                    cola_c(img, cd, W / 2, y + 125, ease(u), esc)
+                    if t > tt + 0.3:
+                        v = (t - tt - 0.3) / 0.35
+                        cola_c(img, SELO, W / 2 + 330, y + 125, ease(v), 0.45 * (0.6 + 0.4 * ease(v)) + 0.06 * math.sin(min(1, v) * math.pi))
+        if t > t_rod: cola(img, ROD, 0, ease((t - t_rod) / 0.5))
         legenda(img, c, t)
         if t > c['dur'] - 0.5: img = (img * max(0, (c['dur'] - t) / 0.5)).astype(np.uint8)
         p.stdin.write(img.tobytes())
     p.stdin.close(); p.wait(); return p.returncode, tmp
-
+SELO = None
 def roda(c):
+    global SELO
+    if SELO is None: SELO = selo_rgba()
     tp = c.get('tipo')
     return cena_abre(c) if tp == 'abre' else cena_fim(c) if tp == 'fim' else cena_placa(c) if tp == 'placa' else cena_app(c)
 if __name__ == '__main__':
