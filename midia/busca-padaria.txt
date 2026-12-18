@@ -4,19 +4,19 @@ pao-doce|sweet bun
 pao-de-queijo|pão de queijo
 pao-de-forma|sliced bread loaf
 rosca-de-coco|coconut bread
-sonho padaria
+sonho|sonho padaria
 bolo-chocolate|chocolate cake slice
-bolo de milho
+bolo-milho|bolo de milho
 torta-frango|chicken pie
 coxinha|coxinha
-pastel frito
-esfiha
+pastel|pastel frito
+esfiha|esfiha
 cafe-expresso|espresso cup
 cafe-com-leite|coffee milk cup
 suco-laranja|orange juice glass
 leite|milk glass bottle
 manteiga|butter
-requeijão
+requeijao|requeijão
 refrigerante|soda can
 mortadela|mortadella
 mussarela|mozzarella slices
