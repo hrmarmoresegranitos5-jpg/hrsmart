@@ -33,9 +33,9 @@ jobs:
             if [ -z "${!v}" ]; then echo "::error::Falta a variável $v (Partner Center › Identidade do produto)"; exit 1; fi
           done
         env:
-          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
-          STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME }}
-          STORE_PC_IDENTITY: ${{ vars.STORE_PC_IDENTITY }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER || 'CN=3C2680B6-59A7-42EB-ABD0-0F579D964885' }}
+          STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME || 'HR Smart' }}
+          STORE_PC_IDENTITY: ${{ vars.STORE_PC_IDENTITY || 'HRSmart.PedidoCertoHRSmart' }}
       - run: npm install
       - run: node preparar.js
       - name: Gerar o pacote MSIX
@@ -46,15 +46,15 @@ jobs:
             -c.appx.publisher="$STORE_PUBLISHER" \
             -c.appx.publisherDisplayName="$STORE_PUBLISHER_NAME" \
             -c.appx.applicationId=PedidoCerto \
-            -c.appx.displayName="Pedido Certo" \
+            -c.appx.displayName="Pedido Certo HR Smart" \
             -c.appx.backgroundColor="#101114" \
             -c.appx.languages=pt-BR \
             -c.appx.artifactName='Pedido-Certo-Store.${ext}'
           ls dist
         env:
-          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
-          STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME }}
-          STORE_PC_IDENTITY: ${{ vars.STORE_PC_IDENTITY }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER || 'CN=3C2680B6-59A7-42EB-ABD0-0F579D964885' }}
+          STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME || 'HR Smart' }}
+          STORE_PC_IDENTITY: ${{ vars.STORE_PC_IDENTITY || 'HRSmart.PedidoCertoHRSmart' }}
       - uses: actions/upload-artifact@v4
         with:
           name: Pedido-Certo-Microsoft-Store

@@ -1,6 +1,6 @@
 # Pedido Certo na Microsoft Store (textos para o Partner Center)
 
-**Nome:** Pedido Certo
+**Nome:** Pedido Certo HR Smart (nome reservado na Store; "Pedido Certo" já era de outro app)
 **Categoria:** Negócios (Business)
 **Preço:** Gratuito (o cliente paga a implantação e a mensalidade direto para a HR Smart)
 **Política de privacidade:** https://hrsmart.app.br/privacidade-pedido-certo.html
