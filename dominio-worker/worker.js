@@ -4,10 +4,11 @@
 //   bittencourtt.hrsmart.app.br   → fidelidade da Bittencourtt e agendamento em /agendar
 //   hrsmart.app.br/bittencourtt   → leva pro endereço acima
 //   hrsmart.app.br/gomes/         → cardápio da Churrascaria Gomes (Pedido Certo com a marca da loja)
+//   hrsmart.app.br/italo/         → site do Arquiteto Ítalo Lopes (demo: site + painel + área do cliente; pasta italo/)
 // Tudo vem do GitHub Pages: qualquer melhoria publicada lá já aparece aqui.
 const PAGES = 'https://hrmarmoresegranitos5-jpg.github.io/hrsmart';
 const BARBEARIAS = { bittencourtt: 1 };            // nome no endereço = código da barbearia no sistema
-const APPS = new Set(['mercadinho', 'celulares', 'barbearia', 'painel', 'site', 'pedidocerto']); // pastas servidas como estão
+const APPS = new Set(['mercadinho', 'celulares', 'barbearia', 'painel', 'site', 'pedidocerto', 'italo']); // pastas servidas como estão
 const LOJAS_PC = {                                  // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)
   gomes: { titulo: 'Cardápio · Churrascaria Gomes', desc: 'Churrasco inteiro e meio, porções, marmitas e bebidas. Veja o cardápio e peça pelo celular.' },
 };                    // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)

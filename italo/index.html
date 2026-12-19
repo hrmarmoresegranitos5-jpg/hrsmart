@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ítalo Lopes · Arquitetura e Construção</title>
+<meta name="description" content="Projeto de casas e interiores com imagens 3D, prefeitura e obra em Pilão Arcado e região. Veja os projetos e peça seu orçamento pelo WhatsApp.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Ítalo Lopes · Arquitetura e Construção"><meta property="og:title" content="Ítalo Lopes · Arquitetura e Construção"><meta property="og:description" content="Sua casa, do primeiro traço até a chave na mão. Veja os projetos e peça seu orçamento."><meta property="og:url" content="https://hrsmart.app.br/italo/"><meta property="og:image" content="https://hrsmart.app.br/italo/img/previa.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icone.png">
+<meta name="claude:search" content="Site e sistema de demonstração para um escritório de arquitetura e construção: abertura com desenho que vira imagem 3D, portfólio com filtros e página de cada projeto, comparação esboço e 3D, simulador de orçamento e contato pelo WhatsApp. Inclui painel do arquiteto com funil de pedidos, propostas, etapas, parcelas e diário de obra, e área do cliente para aprovar imagens. Visual em areia e terracota, claro e escuro.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F4EFE8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#F4EFE8; --sup:#FFFFFF; --sup2:#EAE3D9; --linha:#DDD3C6;
+  --txt:#1F1C19; --txt2:#5C5349; --marca:#B4532A; --marca-txt:#FFFFFF; --marca-suave:#F3E1D6;
+  --verde:#1E7B45; --verde-suave:#DDF2E4; --verm:#B42318; --verm-suave:#FBE3E0; --ambar:#8A5200; --ambar-suave:#FCEFD6;
+  --r-caixa:22px; --r-botao:14px; --r-etq:8px;
+  --hr-suave:cubic-bezier(.2,.8,.2,1); --hr-mola:cubic-bezier(.34,1.56,.64,1);
+  --sombra:0 1px 2px rgba(40,30,20,.06),0 8px 24px rgba(40,30,20,.08);
+  --vidro:rgba(255,255,255,.74); --escuro:#1C1916;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme=light]){
+    --bg:#141311; --sup:#1F1D1A; --sup2:#2A2724; --linha:#3A3632;
+    --txt:#F1ECE6; --txt2:#B9AFA4; --marca:#E2875C; --marca-txt:#1A120D; --marca-suave:#3A2A21;
+    --verde:#5BD08A; --verde-suave:#173323; --verm:#FF8A7D; --verm-suave:#3B1D1A; --ambar:#F2B84B; --ambar-suave:#3A2E16;
+    --sombra:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.35);
+    --vidro:rgba(31,29,26,.8); --escuro:#0F0E0C;
+  }
+}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141311;--sup:#1F1D1A;--sup2:#2A2724;--linha:#3A3632;--txt:#F1ECE6;--txt2:#B9AFA4;--marca:#E2875C;--marca-txt:#1A120D;--marca-suave:#3A2A21;--verde:#5BD08A;--verde-suave:#173323;--verm:#FF8A7D;--verm-suave:#3B1D1A;--ambar:#F2B84B;--ambar-suave:#3A2E16;--sombra:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.35);--vidro:rgba(31,29,26,.8);--escuro:#0F0E0C}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{scroll-padding-top:76px}
+html,body{background:var(--bg);color:var(--txt);font:16px/1.55 Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px}
+img{display:block;max-width:100%}
+a{color:inherit}
+.oculto{display:none!important}
+.canto{border-radius:var(--r-caixa);corner-shape:squircle}
+.bt{min-height:44px;padding:0 18px;border:0;border-radius:var(--r-botao);corner-shape:squircle;background:var(--sup2);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform 120ms var(--hr-suave),opacity 120ms,background 220ms}
+.bt:active{transform:scale(.97)}
+.bt:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--marca);outline-offset:2px}
+.bt.pri{background:var(--marca);color:var(--marca-txt)}
+.bt.contorno{background:transparent;border:1.5px solid var(--linha)}
+.bt.wpp{background:#1F8F4E;color:#fff}
+.bt[disabled]{opacity:.6;pointer-events:none}
+.etq{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.etq.verde{background:var(--verde-suave);color:var(--verde)}
+.etq.verm{background:var(--verm-suave);color:var(--verm)}
+.etq.ambar{background:var(--ambar-suave);color:var(--ambar)}
+.etq.marca{background:var(--marca-suave);color:var(--marca)}
+.mud{color:var(--txt2)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<!-- Barra da demonstração -->
+<style>
+.demo{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px;background:var(--escuro);color:#EDE6DD}
+.demo .rot{font-size:12px;font-weight:700;opacity:.75;white-space:nowrap}
+.seg{position:relative;display:flex;background:rgba(255,255,255,.1);border-radius:999px;padding:3px;max-width:470px;width:100%}
+.seg button{position:relative;z-index:1;flex:1;min-height:36px;border:0;background:none;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;color:rgba(237,230,221,.75);transition:color 220ms}
+.seg button.on{color:#1C1916}
+.seg .lente{position:absolute;top:3px;bottom:3px;border-radius:999px;background:#F4EFE8;transition:left 320ms var(--hr-mola),width 320ms var(--hr-mola)}
+@media(max-width:480px){.demo .rot{display:none}}
+</style>
+<div class="demo"><span class="rot">Demonstração HR Smart</span>
+  <div class="seg" id="seg"><span class="lente" id="lente"></span>
+    <button data-v="site" class="on">Site</button><button data-v="painel">Painel do Ítalo</button><button data-v="cliente">Área do cliente</button>
+  </div>
+</div>
+
+<!-- ================= SITE ================= -->
+<div id="v-site">
+<style>
+.nav{position:sticky;top:0;z-index:40;background:var(--vidro);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border-bottom:1px solid transparent;transition:border-color 220ms}
+.nav.rolou{border-bottom-color:var(--linha)}
+.nav .in{max-width:1180px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.06em;font-size:15px;text-decoration:none}
+.logo .sel{width:40px;height:40px;border-radius:12px;background:var(--marca);color:var(--marca-txt);display:grid;place-items:center;font-size:14px;letter-spacing:0}
+.logo small{display:block;font-weight:600;letter-spacing:0;font-size:12px;color:var(--txt2)}
+.nav .links{display:none;gap:4px;margin-left:auto}
+.nav .links a{padding:10px 12px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14.5px;color:var(--txt2)}
+.nav .links a:hover{color:var(--txt);background:var(--sup2)}
+.nav .cta{margin-left:auto}
+@media(min-width:900px){.nav .links{display:flex}.nav .cta{margin-left:8px}}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+</style>
+<header class="nav" id="nav"><div class="in">
+  <a class="logo" href="#topo"><span class="sel">IL</span><span>ÍTALO LOPES<small>Arquitetura e Construção</small></span></a>
+  <nav class="links" aria-label="Seções"><a href="#portfolio">Projetos</a><a href="#servicos">Serviços</a><a href="#simulador">Orçamento</a><a href="#sobre">Sobre</a><a href="#contato">Contato</a></nav>
+  <button class="bt pri cta" onclick="abrirChat()">Orçamento</button>
+</div></header>
+
+<!-- Abertura: o traço que vira projeto -->
+<style>
+.hero{padding-block:22px 40px}
+.hero .grid{display:grid;gap:26px}
+.hero h1{font-size:clamp(34px,7.2vw,58px);line-height:1.04;letter-spacing:-.025em;font-weight:800}
+.hero p.lead{font-size:17px;color:var(--txt2);max-width:520px;margin-top:14px}
+.hero .acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.hero .fatos{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;font-size:14px;font-weight:600;color:var(--txt2)}
+.hero .fatos span{display:flex;align-items:center;gap:6px}
+.hero .fatos svg{color:var(--marca)}
+.palco{position:relative;aspect-ratio:5/4;overflow:hidden;background:#EFE7DC;box-shadow:0 30px 60px -20px rgba(60,30,10,.35)}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .palco{background:#221F1B}}
+.palco img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06);transition:opacity 1.1s var(--hr-suave),transform 2.2s var(--hr-suave)}
+.palco.pronto img{opacity:1;transform:none}
+.palco svg.traco{position:absolute;inset:0;width:100%;height:100%;transition:opacity .9s}
+.palco.pronto svg.traco{opacity:0}
+.traco path,.traco line,.traco rect{fill:none;stroke:var(--marca);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:var(--l);stroke-dashoffset:var(--l)}
+.palco.desenha .traco *{animation:risca 1.6s var(--hr-suave) forwards;animation-delay:calc(var(--i)*90ms)}
+@keyframes risca{to{stroke-dashoffset:0}}
+.palco .grade-papel{position:absolute;inset:0;background-image:linear-gradient(var(--linha) 1px,transparent 1px),linear-gradient(90deg,var(--linha) 1px,transparent 1px);background-size:28px 28px;opacity:.55;transition:opacity .9s}
+.palco.pronto .grade-papel{opacity:0}
+.palco .selo{position:absolute;left:14px;bottom:14px;z-index:2;background:var(--vidro);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:9px 14px;border-radius:var(--r-botao);font-size:13px;font-weight:700;transition:all 320ms}
+.palco .rever{position:absolute;right:12px;top:12px;z-index:2;min-height:40px;border-radius:999px;background:var(--vidro);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:13px}
+@media(min-width:900px){.hero{padding-block:44px 70px}.hero .grid{grid-template-columns:1.02fr 1fr;align-items:center;gap:48px}}
+</style>
+<section class="hero wrap" id="topo">
+  <div class="grid">
+    <div>
+      <span class="etq marca">Pilão Arcado e região</span>
+      <h1 style="margin-top:14px">Sua casa, do primeiro traço até a chave na mão.</h1>
+      <p class="lead">Projeto de casas e interiores com imagens 3D realistas, aprovação na prefeitura e acompanhamento da obra. Um só responsável do começo ao fim.</p>
+      <div class="acoes">
+        <button class="bt pri" onclick="abrirChat()"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg>Pedir orçamento</button>
+        <a class="bt contorno" href="#portfolio">Ver projetos</a>
+      </div>
+      <div class="fatos"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Imagens 3D antes da obra</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Acompanhe pelo celular</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Aceita Pix</span></div>
+    </div>
+    <div class="palco canto" id="palco">
+      <div class="grade-papel"></div>
+      <svg class="traco" viewBox="0 0 500 400" aria-hidden="true">
+        <line x1="20" y1="330" x2="480" y2="330"/>
+        <rect x="60" y="210" width="380" height="120"/>
+        <rect x="150" y="120" width="250" height="90"/>
+        <line x1="130" y1="120" x2="420" y2="120"/>
+        <rect x="90" y="240" width="110" height="64"/>
+        <line x1="90" y1="252" x2="200" y2="252"/><line x1="90" y1="266" x2="200" y2="266"/><line x1="90" y1="280" x2="200" y2="280"/><line x1="90" y1="294" x2="200" y2="294"/>
+        <rect x="240" y="236" width="34" height="94"/>
+        <rect x="300" y="240" width="110" height="60"/>
+        <rect x="180" y="140" width="80" height="50"/><rect x="290" y="140" width="80" height="50"/>
+        <path d="M430 330V170c0-30-30-50-30-50M430 170c0-30 40-45 40-45M430 175c-10-25-45-30-45-30"/>
+        <path d="M38 330V200c0-22-18-36-18-36M38 205c4-20 30-30 30-30"/>
+      </svg>
+      <img id="heroImg" src="img/fachada.jpg" alt="Imagem 3D de residência contemporânea com volumes brancos, pedra e palmeiras">
+      <span class="selo" id="seloHero">Desenhando o projeto…</span>
+      <button class="bt rever" onclick="animarHero()" aria-label="Ver a animação de novo">↻ Ver de novo</button>
+    </div>
+  </div>
+</section>
+
+<!-- Portfólio -->
+<style>
+.sec{padding-block:46px}
+.sec h2{font-size:clamp(26px,4.6vw,38px);line-height:1.1;letter-spacing:-.02em;font-weight:800}
+.sec .sub{color:var(--txt2);margin-top:8px;max-width:620px}
+.filtros{display:flex;gap:8px;overflow-x:auto;padding:4px 0 6px;margin:18px 0 14px;scrollbar-width:none}
+.filtros::-webkit-scrollbar{display:none}
+.filtros button{flex:none;min-height:42px;padding:0 16px;border-radius:999px;border:1.5px solid var(--linha);background:none;font-weight:700;font-size:14px;cursor:pointer;color:var(--txt2);transition:all 220ms}
+.filtros button.on{background:var(--txt);color:var(--bg);border-color:var(--txt)}
+.mosaico{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:900px){.mosaico{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+.proj{position:relative;border:0;padding:0;cursor:pointer;overflow:hidden;background:var(--sup2);text-align:left;aspect-ratio:4/5;color:#fff;transition:transform 220ms var(--hr-suave),opacity 320ms}
+.proj.grande{grid-column:span 2;aspect-ratio:16/10}
+@media(min-width:900px){.proj.grande{grid-column:span 2;grid-row:span 1}}
+.proj img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 600ms var(--hr-suave)}
+.proj:hover img{transform:scale(1.05)}
+.proj:active{transform:scale(.98)}
+.proj::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(15,10,6,.82))}
+.proj .info{position:absolute;left:14px;right:14px;bottom:12px;z-index:1}
+.proj .info b{display:block;font-size:16px;line-height:1.2}
+.proj .info span{font-size:13px;opacity:.88;font-weight:600}
+.proj .tipo{position:absolute;top:12px;left:12px;z-index:1;background:rgba(255,255,255,.9);color:#1F1C19;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px}
+.proj.sai{opacity:0;transform:scale(.96)}
+.ilus{position:absolute;inset:0;display:grid;place-items:center;background:var(--marca-suave)}
+.ilus svg{width:70%;height:70%;color:var(--marca)}
+.amostra{font-size:12.5px;color:var(--txt2);margin-top:12px}
+</style>
+<section class="sec wrap" id="portfolio">
+  <h2>Projetos</h2>
+  <p class="sub">Escolha o tipo de projeto e toque para ver os detalhes.</p>
+  <div class="filtros" id="filtrosPort" role="tablist" aria-label="Filtrar projetos"></div>
+  <div class="mosaico" id="mosaico"></div>
+  <p class="amostra">Projetos e textos de exemplo para a demonstração. As imagens são do catálogo do Ítalo.</p>
+</section>
+
+<!-- Esboço x 3D -->
+<style>
+.compara{position:relative;aspect-ratio:16/10;overflow:hidden;user-select:none;touch-action:pan-y;background:var(--sup2)}
+.compara img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.compara .esboco{filter:grayscale(1) contrast(1.9) brightness(1.18);mix-blend-mode:normal}
+.compara .camada{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--p,50%)) 0 0)}
+.compara .camada::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(30,60,120,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(30,60,120,.18) 1px,transparent 1px);background-size:22px 22px}
+.compara .divisor{position:absolute;top:0;bottom:0;left:var(--p,50%);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.4)}
+.compara .alca{position:absolute;top:50%;left:var(--p,50%);width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:999px;background:#fff;color:#1F1C19;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.35);font-weight:800}
+.compara .r{position:absolute;top:12px;z-index:2;background:rgba(20,15,10,.7);color:#fff;font-size:12.5px;font-weight:800;padding:5px 11px;border-radius:999px}
+.compara input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.lado{display:grid;gap:22px;align-items:center}
+@media(min-width:900px){.lado{grid-template-columns:.8fr 1.2fr;gap:44px}}
+</style>
+<section class="sec wrap">
+  <div class="lado">
+    <div>
+      <h2>Veja antes de construir</h2>
+      <p class="sub">Arraste a barra. Do esboço à imagem 3D realista: você aprova cada detalhe, cor e material antes de gastar com a obra.</p>
+      <button class="bt pri" style="margin-top:18px" onclick="abrirChat('Imagens 3D')">Quero ver minha casa em 3D</button>
+    </div>
+    <div class="compara canto" id="compara" style="--p:50%">
+      <img src="img/fachada.jpg" alt="Imagem 3D colorida da fachada">
+      <div class="camada"><img class="esboco" src="img/fachada.jpg" alt="Mesma fachada em estilo esboço"></div>
+      <span class="r" style="left:12px">Esboço</span><span class="r" style="right:12px">Imagem 3D</span>
+      <span class="divisor"></span><span class="alca" aria-hidden="true">⇆</span>
+      <input type="range" min="0" max="100" value="50" id="comparaIn" aria-label="Comparar esboço e imagem 3D">
+    </div>
+  </div>
+</section>
+
+<!-- Serviços -->
+<style>
+.servs{display:grid;gap:12px;margin-top:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:620px){.servs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1000px){.servs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.serv{background:var(--sup);padding:20px;box-shadow:var(--sombra);display:flex;flex-direction:column;gap:6px;border:0;text-align:left;cursor:pointer;transition:transform 220ms var(--hr-suave)}
+.serv:hover{transform:translateY(-3px)}
+.serv .ico{width:46px;height:46px;border-radius:var(--r-botao);background:var(--marca-suave);color:var(--marca);display:grid;place-items:center;margin-bottom:6px}
+.serv h3{font-size:17px}
+.serv p{font-size:14.5px;color:var(--txt2)}
+.serv .ir{margin-top:auto;padding-top:8px;font-weight:700;font-size:14px;color:var(--marca)}
+</style>
+<section class="sec wrap" id="servicos">
+  <h2>O que eu faço</h2>
+  <p class="sub">Escolha só uma parte ou deixe tudo comigo, do projeto à obra pronta.</p>
+  <div class="servs" id="servs"></div>
+</section>
+
+<!-- Simulador -->
+<style>
+.sim{display:grid;gap:18px;background:var(--sup);padding:20px;box-shadow:var(--sombra);margin-top:22px}
+@media(min-width:900px){.sim{grid-template-columns:1.1fr .9fr;padding:28px;gap:30px}}
+.sim h3{font-size:14px;color:var(--txt2);font-weight:700;margin:14px 0 8px}
+.sim h3:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--linha);background:none;font-weight:700;cursor:pointer;transition:all 220ms}
+.chips button.on{background:var(--marca);border-color:var(--marca);color:var(--marca-txt)}
+.passo-num{display:flex;align-items:center;gap:10px}
+.passo-num button{width:44px;height:44px;border-radius:var(--r-botao);border:0;background:var(--sup2);font-size:22px;font-weight:700;cursor:pointer}
+.passo-num output{min-width:110px;text-align:center;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.sim input[type=range]{width:100%;accent-color:var(--marca);height:32px}
+.resultado{background:var(--bg);border-radius:var(--r-caixa);padding:20px;display:flex;flex-direction:column;gap:6px}
+.resultado .faixa{font-size:clamp(26px,5vw,34px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.resultado .linhas{display:grid;gap:6px;margin:10px 0 14px;font-size:14.5px}
+.resultado .linhas div{display:flex;justify-content:space-between;gap:10px}
+.resultado .linhas b{font-variant-numeric:tabular-nums}
+</style>
+<section class="sec wrap" id="simulador">
+  <h2>Quanto custa meu projeto?</h2>
+  <p class="sub">Uma estimativa rápida para você se planejar. O valor certo vem depois da conversa com o Ítalo.</p>
+  <div class="sim canto">
+    <div>
+      <h3>O que você precisa</h3><div class="chips" id="simServ"></div>
+      <div id="simAreaBox"><h3 id="simAreaRot">Tamanho da casa</h3>
+        <div class="passo-num"><button type="button" onclick="simArea(-10)" aria-label="Diminuir">−</button><output id="simAreaOut">120 m²</output><button type="button" onclick="simArea(10)" aria-label="Aumentar">+</button></div>
+        <input type="range" id="simAreaIn" min="20" max="500" step="5" value="120" aria-label="Área em metros quadrados"></div>
+      <h3>Inclui imagens 3D?</h3><div class="chips" id="sim3d"><button type="button" class="on" data-v="1">Sim</button><button type="button" data-v="0">Não</button></div>
+    </div>
+    <div class="resultado" aria-live="polite">
+      <span class="mud" style="font-weight:700;font-size:14px">Estimativa</span>
+      <span class="faixa" id="simFaixa">—</span>
+      <div class="linhas" id="simLinhas"></div>
+      <button class="bt wpp" onclick="enviarSimulacao()"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg>Mandar para o Ítalo</button>
+      <span class="mud" style="font-size:12.5px">Valores de exemplo. O Ítalo ajusta os preços no painel dele.</span>
+    </div>
+  </div>
+</section>
+
+<!-- Como funciona -->
+<style>
+.linha-tempo{display:grid;gap:12px;margin-top:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.linha-tempo{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.lt{background:var(--sup);padding:18px;box-shadow:var(--sombra);position:relative}
+.lt .n{width:36px;height:36px;border-radius:999px;background:var(--marca);color:var(--marca-txt);display:grid;place-items:center;font-weight:800;margin-bottom:10px}
+.lt b{display:block;font-size:16px}
+.lt p{font-size:14px;color:var(--txt2);margin-top:4px}
+.revela{opacity:0;transform:translateY(16px);transition:opacity 600ms var(--hr-suave),transform 600ms var(--hr-suave)}
+.revela.ve{opacity:1;transform:none}
+</style>
+<section class="sec wrap" id="como">
+  <h2>Como funciona</h2>
+  <p class="sub">Cinco passos. Você acompanha tudo pelo celular, com um link só seu.</p>
+  <div class="linha-tempo" id="linhaTempo"></div>
+</section>
+
+<!-- Sobre -->
+<style>
+.sobre{display:grid;gap:22px;align-items:center;background:var(--escuro);color:#F1ECE6;padding:26px}
+.sobre .foto{width:150px;height:150px;border-radius:999px;overflow:hidden;border:4px solid var(--marca)}
+.sobre .foto img{width:100%;height:100%;object-fit:cover;transform:scale(1.04)}
+.sobre p{color:#CFC6BB;margin-top:10px}
+.sobre ul{list-style:none;display:grid;gap:8px;margin-top:16px}
+.sobre li{display:flex;gap:10px;align-items:flex-start}
+.sobre li svg{flex:none;color:#E2875C;margin-top:3px}
+@media(min-width:900px){.sobre{grid-template-columns:auto 1fr;padding:40px;gap:40px}.sobre .foto{width:220px;height:220px}}
+</style>
+<section class="sec wrap" id="sobre">
+  <div class="sobre canto">
+    <div class="foto"><img src="img/italo.jpg" alt="Arquiteto Ítalo Lopes"></div>
+    <div>
+      <span class="etq" style="background:rgba(226,135,92,.18);color:#F0A57F">Sobre</span>
+      <h2 style="margin-top:10px;color:#F7F2EC">Ítalo Lopes</h2>
+      <p>Arquiteto. Projeto e acompanho cada obra de perto, do primeiro esboço até a entrega das chaves. Atendo Pilão Arcado e cidades da região.</p>
+      <ul>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Você fala direto com o arquiteto, sem intermediário.</li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Projeto pensado para o clima e o terreno daqui.</li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>Imagens 3D para aprovar antes de começar.</li>
+      </ul>
+      <p style="font-size:12.5px;margin-top:14px;opacity:.8">Texto de exemplo. O Ítalo revisa com as palavras dele.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Perguntas -->
+<style>
+.faq{display:grid;gap:10px;margin-top:22px;max-width:820px}
+.faq details{background:var(--sup);border-radius:var(--r-botao);box-shadow:var(--sombra);overflow:hidden}
+.faq summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:700;display:flex;justify-content:space-between;gap:12px;min-height:56px;align-items:center}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:22px;color:var(--marca);transition:transform 220ms var(--hr-suave)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{padding:0 18px 16px;color:var(--txt2)}
+</style>
+<section class="sec wrap" id="perguntas">
+  <h2>Perguntas comuns</h2>
+  <div class="faq" id="faq"></div>
+</section>
+
+<!-- Contato -->
+<style>
+.contato{display:grid;gap:16px;background:var(--marca);color:var(--marca-txt);padding:26px;position:relative;overflow:hidden}
+.contato h2{color:inherit}
+.contato p{opacity:.9;margin-top:6px}
+.contato .acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.contato .bt.claro{background:var(--marca-txt);color:var(--marca)}
+.contato .bt.borda{background:transparent;border:1.5px solid currentColor;color:inherit}
+.contato .dados{display:grid;gap:10px;font-weight:600}
+.contato .dados div{display:flex;gap:10px;align-items:center}
+@media(min-width:900px){.contato{grid-template-columns:1.2fr .8fr;padding:40px;align-items:center}}
+footer.rod{padding:26px 0 120px;color:var(--txt2);font-size:13.5px;display:grid;gap:6px}
+.flutua{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:39;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.28);min-height:56px;padding:0 20px;transition:transform 320ms var(--hr-mola),opacity 220ms}
+.flutua.esconde{transform:translateY(120px);opacity:0}
+</style>
+<section class="sec wrap" id="contato">
+  <div class="contato canto">
+    <div>
+      <h2>Vamos tirar sua ideia do papel?</h2>
+      <p>Mande uma mensagem contando o que você quer. A resposta vem com os próximos passos e uma estimativa.</p>
+      <div class="acoes">
+        <button class="bt claro" onclick="abrirChat()">Falar no WhatsApp</button>
+        <a class="bt borda" href="tel:+5574996111117">Ligar</a>
+      </div>
+    </div>
+    <div class="dados">
+      <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>(74) 99961-1117</div>
+      <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Seg a sex, 8h às 18h</div>
+      <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Pilão Arcado · BA e região</div>
+      <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Aceita Pix · Estacionamento na rua</div>
+    </div>
+  </div>
+  <footer class="rod">
+    <div class="logo"><span class="sel">IL</span><span>ÍTALO LOPES<small>Arquitetura e Construção</small></span></div>
+    <span>Seus dados são usados só para responder ao seu pedido. <a href="#" onclick="verPrivacidade();return false" style="color:var(--marca);font-weight:700">Política de privacidade</a></span>
+    <span>Site e sistema por HR Smart</span>
+  </footer>
+</section>
+<button class="bt wpp flutua" id="flutua" onclick="abrirChat()"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg>Falar com o Ítalo</button>
+</div>
+
+<!-- ================= PAINEL ================= -->
+<style>
+.painel{display:flex;min-height:100vh}
+.lateral{display:none}
+.conteudo{flex:1;min-width:0;padding:18px 16px 130px;max-width:1080px;margin:0 auto}
+@media(min-width:900px){
+  .lateral{display:flex;flex-direction:column;gap:6px;width:232px;flex:none;padding:18px 12px;border-right:1px solid var(--linha);position:sticky;top:0;height:100vh;background:var(--sup)}
+  .lateral .item{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border:0;background:none;border-radius:var(--r-botao);font-weight:700;color:var(--txt2);cursor:pointer;text-align:left}
+  .lateral .item.on{background:var(--marca-suave);color:var(--marca)}
+  .lateral .item .cont{margin-left:auto}
+  .conteudo{padding:26px 32px 60px}
+  .pilula-menu{display:none!important}
+}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.cab h1{font-size:24px;letter-spacing:-.01em}
+.cab .ola{font-size:13.5px;color:var(--txt2)}
+.ajuda{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:10px 14px;background:var(--marca-suave);color:var(--txt);border:0;border-radius:var(--r-botao);cursor:pointer;text-align:left;margin-bottom:14px;font-size:14px}
+.ajuda b{color:var(--marca)}
+.ajuda-corpo{background:var(--sup);border-radius:var(--r-botao);padding:14px;margin:-6px 0 14px;box-shadow:var(--sombra);font-size:14px}
+.ajuda-corpo ul{padding-left:18px;margin:6px 0 12px;color:var(--txt2)}
+.ajuda-corpo .acoes{display:flex;gap:8px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px}
+@media(min-width:900px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{background:var(--sup);padding:14px 16px;box-shadow:var(--sombra)}
+.kpi .rot{font-size:12.5px;color:var(--txt2);font-weight:700}
+.kpi .val{font-size:21px;font-weight:800;letter-spacing:-.01em;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .val.verde{color:var(--verde)}
+.bloco{background:var(--sup);padding:16px;box-shadow:var(--sombra);margin-bottom:14px}
+.bloco h2{font-size:16px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lista{display:grid;gap:8px}
+.linha{display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg);border-radius:var(--r-botao);border:0;width:100%;text-align:left;cursor:pointer;min-height:56px;transition:transform 120ms}
+.linha:active{transform:scale(.99)}
+.linha .av{flex:none;width:40px;height:40px;border-radius:12px;background:var(--marca-suave);color:var(--marca);display:grid;place-items:center;font-weight:800;font-size:14px}
+.linha .meio{flex:1;min-width:0}
+.linha .meio b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.linha .meio span{display:block;font-size:13px;color:var(--txt2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.barra{height:6px;background:var(--sup2);border-radius:999px;overflow:hidden;margin-top:6px}
+.barra i{display:block;height:100%;background:var(--marca);border-radius:999px}
+.vazio{text-align:center;padding:26px 16px;color:var(--txt2)}
+.vazio .bt{margin-top:12px}
+.funil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.funil button{border:0;background:var(--sup);box-shadow:var(--sombra);border-radius:var(--r-botao);padding:12px;text-align:left;cursor:pointer;border:2px solid transparent}
+.funil button.on{border-color:var(--marca)}
+.funil b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.funil span{font-size:12.5px;font-weight:700;color:var(--txt2)}
+.etapas{display:grid;margin-top:6px}
+.etapa{display:flex;gap:12px;position:relative;padding-bottom:16px}
+.etapa:last-child{padding-bottom:0}
+.etapa .pt{flex:none;width:26px;height:26px;border-radius:999px;border:2px solid var(--linha);background:var(--sup);display:grid;place-items:center;z-index:1;font-size:12px;font-weight:800}
+.etapa:not(:last-child)::before{content:"";position:absolute;left:12px;top:26px;bottom:0;width:2px;background:var(--linha)}
+.etapa.feita .pt{background:var(--verde);border-color:var(--verde);color:var(--sup)}
+.etapa.feita:not(:last-child)::before{background:var(--verde)}
+.etapa.atual .pt{border-color:var(--marca);background:var(--marca);color:var(--marca-txt);box-shadow:0 0 0 5px var(--marca-suave)}
+.etapa .tx b{display:block;font-size:14.5px}
+.etapa .tx span{font-size:13px;color:var(--txt2)}
+.chave-linha{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--linha)}
+.chave-linha:last-child{border-bottom:0}
+.chave-linha .ic{flex:none;width:42px;height:42px;border-radius:12px;background:var(--sup2);display:grid;place-items:center;transition:transform 320ms var(--hr-mola),background 220ms,color 220ms}
+.chave-linha.ligado .ic{background:var(--marca-suave);color:var(--marca)}
+.chave-linha.pula .ic{transform:translateY(-5px) scale(1.08)}
+.chave-linha .tx{flex:1;min-width:0}
+.chave-linha .tx b{display:block}
+.chave-linha .tx span{font-size:13px;color:var(--txt2)}
+.chave{flex:none;position:relative;width:54px;height:32px;border-radius:999px;border:0;background:var(--sup2);box-shadow:inset 0 2px 4px rgba(0,0,0,.18);cursor:pointer;transition:background 220ms}
+.chave::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:999px;background:#FAFAF7;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform 420ms var(--hr-mola)}
+.chave[aria-checked="true"]{background:#1E7B45}
+.chave[aria-checked="true"]::after{transform:translateX(22px)}
+.chave .anel{position:absolute;inset:-4px;border-radius:999px;border:2px solid var(--verde);opacity:0;pointer-events:none}
+.chave.anelou .anel{animation:anel 520ms var(--hr-suave)}
+@keyframes anel{from{opacity:.8;transform:scale(.9)}to{opacity:0;transform:scale(1.3)}}
+.preco-linha{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--linha);flex-wrap:wrap}
+.preco-linha:last-child{border-bottom:0}
+.preco-linha .tx{flex:1;min-width:150px}
+.preco-linha .tx span{display:block;font-size:12.5px;color:var(--txt2)}
+.mini-num{display:flex;align-items:center;gap:6px}
+.mini-num button{width:44px;height:44px;border-radius:var(--r-botao);border:0;background:var(--sup2);font-size:20px;font-weight:800;cursor:pointer}
+.mini-num output{min-width:96px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+.pilula-menu{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;display:flex;gap:2px;padding:6px;border-radius:999px;background:var(--vidro);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 10px 30px rgba(0,0,0,.22);border:1px solid var(--linha);transition:padding 320ms var(--hr-suave)}
+.pilula-menu button{position:relative;z-index:1;border:0;background:none;min-width:62px;min-height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;font-weight:800;color:var(--txt2);cursor:pointer;transition:color 220ms,min-height 320ms var(--hr-suave),min-width 320ms}
+.pilula-menu button.on{color:var(--marca-txt)}
+.pilula-menu button svg{transition:transform 320ms var(--hr-mola)}
+.pilula-menu button.bate svg{transform:scale(1.22) rotate(-8deg)}
+.pilula-menu .marcador{position:absolute;top:6px;bottom:6px;border-radius:999px;background:var(--marca);transition:left 320ms var(--hr-mola),width 320ms var(--hr-mola)}
+.pilula-menu .bolinha{position:absolute;top:6px;right:12px;width:9px;height:9px;border-radius:9px;background:var(--verm);border:2px solid var(--sup)}
+.pilula-menu.encolhida{padding:4px}
+.pilula-menu.encolhida button{min-height:40px;min-width:48px}
+.pilula-menu.encolhida button span{display:none}
+.pilula-menu.encolhida .marcador{top:4px;bottom:4px}
+.diario{display:grid;gap:10px}
+.diario .d{display:flex;gap:12px;background:var(--bg);border-radius:var(--r-botao);padding:10px}
+.diario .d img{width:72px;height:72px;border-radius:10px;object-fit:cover;flex:none}
+.diario .d b{display:block;font-size:14px}
+.diario .d span{font-size:12.5px;color:var(--txt2)}
+</style>
+<div id="v-painel" class="painel oculto">
+  <nav class="lateral" id="lateral" aria-label="Menu do painel"></nav>
+  <main class="conteudo" id="conteudo"></main>
+  <nav class="pilula-menu" id="pilula" aria-label="Menu do painel"><span class="marcador" id="marcador"></span></nav>
+</div>
+
+<!-- ================= CLIENTE ================= -->
+<style>
+.cli{max-width:620px;margin:0 auto;padding:18px 16px 120px}
+.cli-topo{background:linear-gradient(135deg,#B4532A,#6E2F14);color:#FFF8F2;padding:22px;margin-bottom:14px}
+.cli-topo .mini{font-size:12.5px;opacity:.9;font-weight:800;letter-spacing:.04em}
+.cli-topo h1{font-size:24px;margin:4px 0 2px}
+.cli-topo .prog{margin-top:16px;height:8px;background:rgba(255,255,255,.25);border-radius:999px;overflow:hidden}
+.cli-topo .prog i{display:block;height:100%;background:#FFF8F2;border-radius:999px;transition:width 900ms var(--hr-suave)}
+.aprova{display:grid;gap:10px}
+.aprova .img{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:var(--r-botao)}
+.aprova .img img{width:100%;height:100%;object-fit:cover}
+.aprova .img .etq{position:absolute;top:10px;left:10px}
+.aprova .acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.troca-cli{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}
+.troca-cli button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--linha);background:none;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--txt2)}
+.troca-cli button.on{background:var(--txt);color:var(--bg);border-color:var(--txt)}
+</style>
+<main id="v-cliente" class="cli oculto"></main>
+
+<!-- Folha, chat, aviso, apresentação -->
+<style>
+.fundo{position:fixed;inset:0;z-index:60;background:rgba(10,8,6,.5);opacity:0;pointer-events:none;transition:opacity 220ms}
+.fundo.on{opacity:1;pointer-events:auto}
+.folha{position:fixed;z-index:61;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--bg);border-radius:var(--r-caixa) var(--r-caixa) 0 0;padding:10px 16px calc(24px + env(safe-area-inset-bottom));transform:translateY(104%);transition:transform 320ms var(--hr-suave)}
+.folha.on{transform:none}
+.folha .puxador{width:42px;height:5px;border-radius:999px;background:var(--linha);margin:0 auto 12px}
+@media(min-width:900px){.folha{left:50%;right:auto;bottom:auto;top:50%;width:600px;max-height:88vh;border-radius:var(--r-caixa);transform:translate(-50%,-46%) scale(.98);opacity:0;pointer-events:none;transition:transform 220ms var(--hr-suave),opacity 220ms;padding:20px 22px 24px}.folha.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}.folha .puxador{display:none}}
+.folha h2{font-size:21px;margin-bottom:2px;letter-spacing:-.01em}
+.folha .fechar{position:sticky;top:0;float:right;z-index:3;width:40px;height:40px;border-radius:999px;border:0;background:var(--sup2);cursor:pointer;font-size:16px}
+.campo{display:grid;gap:6px;margin-top:12px}
+.campo label{font-size:13px;font-weight:700;color:var(--txt2)}
+.campo input,.campo select,.campo textarea{min-height:46px;padding:10px 14px;border-radius:var(--r-botao);border:1.5px solid var(--linha);background:var(--sup);width:100%}
+.campo input:focus,.campo select:focus,.campo textarea:focus{outline:none;border-color:var(--marca)}
+.parcelas{display:grid;gap:8px;margin-top:8px}
+.parc{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:var(--r-botao);background:var(--sup);flex-wrap:wrap}
+.parc .v{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
+.carrossel{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:var(--r-caixa);scrollbar-width:none}
+.carrossel::-webkit-scrollbar{display:none}
+.carrossel img{flex:0 0 100%;aspect-ratio:4/3;object-fit:cover;scroll-snap-align:center;border-radius:var(--r-caixa)}
+.car-nav{display:flex;justify-content:center;gap:8px;margin-top:10px;align-items:center}
+.car-nav button.pt{width:8px;height:8px;border-radius:9px;border:0;background:var(--linha);padding:0;cursor:pointer;transition:width 220ms}
+.car-nav button.pt.on{width:22px;background:var(--marca)}
+.car-nav .seta{width:40px;height:40px;border-radius:999px;border:0;background:var(--sup2);cursor:pointer;font-weight:800}
+.caso{display:grid;gap:10px;margin-top:14px}
+.caso div{background:var(--sup);border-radius:var(--r-botao);padding:12px 14px}
+.caso b{display:block;font-size:13px;color:var(--marca);margin-bottom:2px}
+.chat{display:flex;flex-direction:column;height:min(78vh,640px)}
+.chat-cab{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--linha)}
+.chat-cab .av{width:42px;height:42px;border-radius:999px;overflow:hidden;flex:none}
+.chat-cab .av img{width:100%;height:100%;object-fit:cover}
+.msgs{flex:1;overflow:auto;padding:14px 2px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:84%;padding:10px 13px;border-radius:16px;font-size:14.5px;line-height:1.42;white-space:pre-line;animation:entra 220ms var(--hr-suave)}
+.msg.ela{background:var(--sup);align-self:flex-start;border-bottom-left-radius:6px;box-shadow:var(--sombra)}
+.msg.eu{background:var(--marca);color:var(--marca-txt);align-self:flex-end;border-bottom-right-radius:6px}
+.msg.dig{color:var(--txt2)}
+.msg.dig i{display:inline-block;width:6px;height:6px;border-radius:9px;background:currentColor;margin:0 2px;animation:pisca 1s infinite}
+.msg.dig i:nth-child(2){animation-delay:.15s}.msg.dig i:nth-child(3){animation-delay:.3s}
+@keyframes pisca{50%{opacity:.25}}
+@keyframes entra{from{opacity:0;transform:translateY(6px)}}
+.opcoes{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0}
+.opcoes button{min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--marca);background:none;color:var(--marca);font-weight:700;cursor:pointer}
+.enviar{display:flex;gap:8px;padding-top:8px}
+.enviar input{flex:1;min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid var(--linha);background:var(--sup)}
+.enviar input:focus{outline:none;border-color:var(--marca)}
+.toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-20px);z-index:90;background:var(--txt);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:all 220ms var(--hr-suave);max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.tour{position:fixed;z-index:80;left:12px;right:12px;bottom:96px;max-width:420px;margin:0 auto;background:var(--sup);border-radius:var(--r-caixa);box-shadow:0 18px 50px rgba(0,0,0,.3);padding:14px 16px;max-height:42vh;overflow:auto}
+.tour.topo{bottom:auto;top:16px}
+.tour .t1{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:800;color:var(--txt2)}
+.tour .pg{height:4px;background:var(--sup2);border-radius:999px;margin:8px 0 10px;overflow:hidden}
+.tour .pg i{display:block;height:100%;background:var(--marca);transition:width 320ms var(--hr-suave)}
+.tour p{font-size:14.5px}
+.tour .acoes{display:flex;gap:8px;margin-top:12px}
+.tour .acoes .bt{flex:1;min-height:42px}
+.tour .x{border:0;background:var(--sup2);width:32px;height:32px;border-radius:999px;cursor:pointer}
+.alvo{position:relative;z-index:2;outline:3px solid var(--marca);outline-offset:4px;animation:pulsa 1.4s infinite}
+@keyframes pulsa{50%{outline-color:transparent}}
+.tour-pilula{position:fixed;z-index:80;right:16px;bottom:96px;border:0;border-radius:999px;background:var(--marca);color:var(--marca-txt);min-height:44px;padding:0 16px;font-weight:800;box-shadow:var(--sombra);cursor:pointer}
+</style>
+<div class="fundo" id="fundo"></div>
+<section class="folha" id="folha" role="dialog" aria-modal="true"></section>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const IMG={fachada:"img/fachada.jpg",fachada2:"img/fachada2.jpg",cozinha:"img/cozinha.jpg",cozinha2:"img/cozinha2.jpg",cozinha3:"img/cozinha3.jpg",italo:"img/italo.jpg"};
+const WPP='5574996111117';
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const brl0=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const hoje=new Date(2026,11,19);
+const dt=s=>{const[d,m,a]=s.split('/');return new Date(+a,+m-1,+d)};
+const plural=(n,s,p)=>n+' '+(n===1?s:p);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduz=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const ZAP='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg>';
+
+const ETAPAS=['Levantamento','Estudo preliminar','Imagens 3D','Projeto executivo','Prefeitura','Obra','Entregue'];
+const ETAPA_TXT={'Levantamento':'Medidas do terreno e conversa sobre o que você quer.','Estudo preliminar':'Primeira planta com a divisão dos ambientes.','Imagens 3D':'Imagens realistas para você aprovar o visual.','Projeto executivo':'Detalhes técnicos para a obra.','Prefeitura':'Documentos e aprovação do alvará.','Obra':'Construção acompanhada com fotos.','Entregue':'Tudo pronto.'};
+const SERVICOS=[
+ {id:'casa',n:'Projeto de casa',d:'Planta, fachada e projeto completo para obra, pensado para o seu terreno e o seu bolso.',ic:'<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'},
+ {id:'interiores',n:'Interiores',d:'Cozinhas, salas e quartos com móveis planejados, revestimentos e iluminação.',ic:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>'},
+ {id:'3d',n:'Imagens 3D',d:'Veja sua casa pronta, por dentro e por fora, antes de comprar o primeiro tijolo.',ic:'<path d="M12 2 2 7l10 5 10-5z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>'},
+ {id:'prefeitura',n:'Prefeitura',d:'Alvará, regularização de casa já construída e documentação.',ic:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/>'},
+ {id:'obra',n:'Projeto + obra',d:'Do projeto à construção, com acompanhamento e fotos no seu celular.',ic:'<path d="M2 20h20M5 20V10l7-6 7 6v10"/><path d="M10 20v-5h4v5"/>'},
+ {id:'reforma',n:'Reforma',d:'Nova cara para a sua casa ou loja, aproveitando o que já existe.',ic:'<path d="m14.7 6.3 3 3L8 19H5v-3z"/><path d="m16 5 3 3"/>'}
+];
+const SNOME=Object.fromEntries(SERVICOS.map(s=>[s.id,s.n]));
+
+/* ---------- dados de exemplo ---------- */
+const BASE={
+ config:{areaCliente:true,atendente:true,obra:true,prefeitura:true,simulador:true},
+ precos:{casa:45,interiores:1800,'3d':350,prefeitura:1200,obra:120,reforma:35},
+ projetos:[
+  {id:1,cliente:'Mariana Souza',tel:'(74) 99812-0000',tipo:'Casa térrea 3/4',servico:'casa',cidade:'Pilão Arcado',etapa:3,prazo:'30/01/2027',valor:9800,img:'fachada',
+   parcelas:[{v:2940,d:'05/10/2026',pago:true},{v:2450,d:'05/11/2026',pago:true},{v:2205,d:'05/12/2026',pago:false},{v:2205,d:'05/01/2027',pago:false}],
+   novidades:[{d:'17/12/2026',t:'Imagens 3D da fachada enviadas para aprovação.'},{d:'12/12/2026',t:'Ajuste na varanda conforme seu pedido.'}],
+   aprovacoes:[{img:'fachada',t:'Fachada · versão 2',st:'pendente'},{img:'fachada2',t:'Lateral com pedra',st:'aprovada'}],diario:[]},
+  {id:2,cliente:'Rafael e Joana',tel:'(74) 99733-0000',tipo:'Cozinha planejada',servico:'interiores',cidade:'Remanso',etapa:2,prazo:'10/01/2027',valor:4200,img:'cozinha',
+   parcelas:[{v:2100,d:'01/12/2026',pago:true},{v:2100,d:'10/01/2027',pago:false}],
+   novidades:[{d:'18/12/2026',t:'Primeira versão das imagens enviada.'}],
+   aprovacoes:[{img:'cozinha',t:'Cozinha · visão geral',st:'pendente'},{img:'cozinha3',t:'Ilha em mármore',st:'pendente'}],diario:[]},
+  {id:3,cliente:'Carlos Menezes',tel:'(74) 99650-0000',tipo:'Sobrado comercial',servico:'obra',cidade:'Pilão Arcado',etapa:5,prazo:'30/06/2027',valor:32000,img:'fachada2',
+   parcelas:[{v:8000,d:'01/09/2026',pago:true},{v:8000,d:'01/11/2026',pago:true},{v:8000,d:'01/01/2027',pago:false},{v:8000,d:'01/03/2027',pago:false}],
+   novidades:[{d:'16/12/2026',t:'Fundação concluída.'}],aprovacoes:[],
+   diario:[{d:'16/12/2026',t:'Fundação concluída e conferida.',f:'fachada2'},{d:'09/12/2026',t:'Marcação da obra e escavação.',f:null}]},
+  {id:4,cliente:'Patrícia Lima',tel:'(74) 99544-0000',tipo:'Regularização de casa',servico:'prefeitura',cidade:'Campo Alegre de Lourdes',etapa:4,prazo:'20/12/2026',valor:1800,img:null,
+   parcelas:[{v:900,d:'20/11/2026',pago:true},{v:900,d:'10/12/2026',pago:false}],
+   novidades:[{d:'15/12/2026',t:'Documentos protocolados na prefeitura.'}],aprovacoes:[],diario:[]}
+ ],
+ leads:[
+  {id:1,nome:'Lucas Ferreira',tel:'(74) 99111-0000',servico:'casa',detalhe:'Terreno 10x25, casa 3/4 com garagem',cidade:'Pilão Arcado',quando:'hoje, 08:42',origem:'WhatsApp',status:'novo'},
+  {id:2,nome:'Ana Beatriz',tel:'(74) 99222-0000',servico:'interiores',detalhe:'Cozinha e sala integradas',cidade:'Remanso',quando:'ontem, 19:15',origem:'Simulador do site',status:'novo',estimativa:'R$ 3.400 a R$ 4.600'},
+  {id:3,nome:'Sr. Antônio',tel:'(74) 99333-0000',servico:'prefeitura',detalhe:'Regularizar casa já construída',cidade:'Pilão Arcado',quando:'16/12/2026',origem:'WhatsApp',status:'proposta',proposta:{valor:1500,parc:2,data:'17/12/2026'}},
+  {id:4,nome:'Débora Alves',tel:'(74) 99421-0000',servico:'casa',detalhe:'Casa de 2 pavimentos',cidade:'Pilão Arcado',quando:'10/12/2026',origem:'Indicação',status:'proposta',proposta:{valor:12500,parc:3,data:'12/12/2026'}}
+ ]
+};
+let DB=JSON.parse(JSON.stringify(BASE));
+try{const s=ls.get('italo-demo-v2');if(s){const o=JSON.parse(s);if(o&&o.projetos&&o.leads)DB=Object.assign(DB,o)}}catch(e){}
+const salvar=()=>ls.set('italo-demo-v2',JSON.stringify(DB));
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+window.toast=toast;
+
+/* ---------- vistas (com #painel e #cliente no link) ---------- */
+function moverLente(){const b=$('#seg button.on'),l=$('#lente');if(!b)return;l.style.left=b.offsetLeft+'px';l.style.width=b.offsetWidth+'px'}
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>irVista(b.dataset.v));
+function irVista(v,semHash){
+  document.querySelectorAll('#seg button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));moverLente();
+  ['site','painel','cliente'].forEach(k=>$('#v-'+k).classList.toggle('oculto',k!==v));
+  if(v==='painel')renderPainel();if(v==='cliente')renderCliente();
+  if(!semHash){try{history.replaceState(null,'',v==='site'?location.pathname+location.search:'#'+v)}catch(e){}}
+  window.scrollTo({top:0});
+}
+window.irVista=irVista;
+addEventListener('resize',()=>{moverLente();posMarcador()});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['painel','cliente'].includes(h))irVista(h,true)});
+
+/* ---------- SITE ---------- */
+function animarHero(){
+  const p=$('#palco');p.classList.remove('pronto','desenha');
+  p.querySelectorAll('.traco *').forEach((el,i)=>{let l=300;try{l=Math.ceil(el.getTotalLength())}catch(e){}el.style.setProperty('--l',l);el.style.setProperty('--i',i)});
+  $('#seloHero').textContent='Desenhando o projeto…';
+  if(reduz){p.classList.add('pronto');$('#seloHero').textContent='Residência contemporânea · imagem 3D';return}
+  void p.offsetWidth;p.classList.add('desenha');
+  clearTimeout(p._t);p._t=setTimeout(()=>{p.classList.add('pronto');$('#seloHero').textContent='Residência contemporânea · imagem 3D'},2900);
+}
+window.animarHero=animarHero;
+
+const PORT=[
+ {id:'p1',cat:'casas',t:'Residência contemporânea',s:'Pilão Arcado · casa térrea',img:['fachada','fachada2'],grande:true,
+  pedido:'Casa térrea com fachada marcante, garagem coberta e muro baixo.',sol:'Volumes brancos com pedra natural, iluminação de destaque e palmeiras para dar sombra.',res:'Cliente aprovou a fachada nas imagens 3D antes de começar a obra.'},
+ {id:'p2',cat:'interiores',t:'Cozinha em madeira e mármore',s:'Interiores · cozinha planejada',img:['cozinha','cozinha2','cozinha3'],
+  pedido:'Cozinha integrada com espaço para a família comer junta.',sol:'Ilha revestida, armários do piso ao teto e fita de LED embaixo dos armários.',res:'Mais bancada e mais armário no mesmo espaço.'},
+ {id:'p3',cat:'interiores',t:'Ilha com mesa integrada',s:'Interiores · detalhe',img:['cozinha3','cozinha'],
+  pedido:'Lugar para refeições rápidas sem perder espaço.',sol:'Mesa encaixada na ilha, no mesmo mármore da bancada.',res:'Cozinha que vira sala de jantar no dia a dia.'},
+ {id:'p4',cat:'casas',t:'Fachada com pedra natural',s:'Projeto de casa · detalhe',img:['fachada2','fachada'],
+  pedido:'Fachada que valorizasse a casa à noite.',sol:'Pedra natural na coluna com luz de baixo para cima.',res:'Casa que chama atenção na rua.'},
+ {id:'p5',cat:'prefeitura',t:'Regularização de casa',s:'Prefeitura · documentação',img:[],ilus:'doc',
+  pedido:'Casa pronta sem documento na prefeitura.',sol:'Levantamento, desenho do que existe e entrada no processo.',res:'Casa regularizada e pronta para vender ou financiar.'},
+ {id:'p6',cat:'casas',t:'Planta de casa 3/4',s:'Estudo preliminar',img:[],ilus:'planta',
+  pedido:'Casa de três quartos num terreno de 10 por 25.',sol:'Sala e cozinha integradas, suíte nos fundos e área gourmet.',res:'Planta aprovada na primeira reunião.'}
+];
+const CATS=[['todos','Todos'],['casas','Casas'],['interiores','Interiores'],['prefeitura','Prefeitura']];
+const ILUS={
+ planta:'<svg viewBox="0 0 200 160" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="10" y="10" width="180" height="140"/><path d="M10 70h70V10M80 70v80M80 105h110M130 10v60h60M130 40h-20"/><path d="M40 70a20 20 0 0 1 20-20" stroke-width="2"/><path d="M80 120a16 16 0 0 1 16 16" stroke-width="2"/><text x="28" y="45" font-size="12" fill="currentColor" stroke="none" font-family="Manrope" font-weight="700">Sala</text><text x="140" y="95" font-size="12" fill="currentColor" stroke="none" font-family="Manrope" font-weight="700">Suíte</text><text x="96" y="140" font-size="12" fill="currentColor" stroke="none" font-family="Manrope" font-weight="700">Quarto</text></svg>',
+ doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/><circle cx="17" cy="18" r="3"/><path d="m16 18 .8.8 1.6-1.6"/></svg>'
+};
+let catOn='todos';
+function renderFiltros(){$('#filtrosPort').innerHTML=CATS.map(([k,t])=>`<button role="tab" aria-selected="${catOn===k}" class="${catOn===k?'on':''}" data-k="${k}">${t}</button>`).join('');
+ $('#filtrosPort').querySelectorAll('button').forEach(b=>b.onclick=()=>{catOn=b.dataset.k;renderFiltros();filtrarPort()})}
+function renderPort(){
+ $('#mosaico').innerHTML=PORT.map(p=>`<button class="proj canto ${p.grande?'grande':''}" data-cat="${p.cat}" data-id="${p.id}" aria-label="${esc(p.t)}">
+  ${p.img.length?`<img loading="lazy" src="${IMG[p.img[0]]}" alt="">`:`<div class="ilus">${ILUS[p.ilus]}</div>`}
+  <span class="tipo">${CATS.find(c=>c[0]===p.cat)[1]}</span><span class="info"><b>${esc(p.t)}</b><span>${esc(p.s)}</span></span></button>`).join('');
+ $('#mosaico').querySelectorAll('.proj').forEach(b=>b.onclick=()=>verPort(b.dataset.id));
+}
+function filtrarPort(){
+ const els=[...$('#mosaico').children];
+ els.forEach(e=>{const ok=catOn==='todos'||e.dataset.cat===catOn;if(ok){e.classList.remove('oculto');requestAnimationFrame(()=>e.classList.remove('sai'))}else{e.classList.add('sai');setTimeout(()=>{if(e.classList.contains('sai'))e.classList.add('oculto')},reduz?0:300)}});
+ els.forEach(e=>e.classList.toggle('grande',catOn==='todos'&&PORT.find(p=>p.id===e.dataset.id).grande));
+}
+function verPort(id){
+ const p=PORT.find(x=>x.id===id);const imgs=p.img;
+ abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div>
+ ${imgs.length?`<div class="carrossel" id="car">${imgs.map((k,i)=>`<img src="${IMG[k]}" alt="${esc(p.t)}, foto ${i+1}">`).join('')}</div>
+ ${imgs.length>1?`<div class="car-nav"><button class="seta" onclick="carIr(-1)" aria-label="Anterior">‹</button>${imgs.map((_,i)=>`<button class="pt ${i?'':'on'}" onclick="carIr(${i},1)" aria-label="Foto ${i+1}"></button>`).join('')}<button class="seta" onclick="carIr(1)" aria-label="Próxima">›</button></div>`:''}`
+ :`<div class="canto" style="aspect-ratio:4/3;position:relative;overflow:hidden"><div class="ilus">${ILUS[p.ilus]}</div></div>`}
+ <span class="etq marca" style="margin-top:14px">${CATS.find(c=>c[0]===p.cat)[1]}</span>
+ <h2 style="margin-top:8px">${esc(p.t)}</h2><p class="mud">${esc(p.s)}</p>
+ <div class="caso"><div><b>O pedido</b>${esc(p.pedido)}</div><div><b>A solução</b>${esc(p.sol)}</div><div><b>O resultado</b>${esc(p.res)}</div></div>
+ <button class="bt pri" style="width:100%;margin-top:16px" onclick="fecharFolha();setTimeout(()=>abrirChat('${p.cat==='interiores'?'interiores':p.cat==='prefeitura'?'prefeitura':'casa'}'),260)">Quero um projeto assim</button>`);
+ const car=$('#car');if(car&&imgs.length>1){car.onscroll=()=>{const i=Math.round(car.scrollLeft/car.clientWidth);document.querySelectorAll('.car-nav .pt').forEach((b,j)=>b.classList.toggle('on',i===j))};car.tabIndex=0;car.onkeydown=e=>{if(e.key==='ArrowRight')carIr(1);if(e.key==='ArrowLeft')carIr(-1)}}
+}
+window.carIr=(n,abs)=>{const c=$('#car');if(!c)return;const i=Math.round(c.scrollLeft/c.clientWidth);const t=abs?n:Math.max(0,Math.min(c.children.length-1,i+n));c.scrollTo({left:t*c.clientWidth,behavior:reduz?'auto':'smooth'})};
+
+/* comparador esboço x 3D */
+$('#comparaIn').oninput=e=>$('#compara').style.setProperty('--p',e.target.value+'%');
+
+/* serviços */
+$('#servs').innerHTML=SERVICOS.map(s=>`<button class="serv canto" data-s="${s.id}"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${s.ic}</svg></span><h3>${s.n}</h3><p>${s.d}</p><span class="ir">Pedir orçamento →</span></button>`).join('');
+$('#servs').querySelectorAll('.serv').forEach(b=>b.onclick=()=>abrirChat(b.dataset.s));
+
+/* simulador */
+let sim={serv:'casa',area:120,tres:1};
+const SIMCFG={casa:{rot:'Tamanho da casa',un:'m²',min:40,max:500,passo:10,ini:120},interiores:{rot:'Quantos ambientes',un:'ambiente',min:1,max:10,passo:1,ini:2},'3d':{rot:'Quantas imagens',un:'imagem',min:1,max:20,passo:1,ini:4},prefeitura:{rot:'Tamanho da casa',un:'m²',min:40,max:500,passo:10,ini:100},obra:{rot:'Tamanho da obra',un:'m²',min:40,max:800,passo:10,ini:150},reforma:{rot:'Área da reforma',un:'m²',min:10,max:400,passo:5,ini:60}};
+function unid(n,u){return u==='m²'?n+' m²':plural(n,u,u==='imagem'?'imagens':u+'s')}
+function renderSim(){
+ const c=SIMCFG[sim.serv];$('#simServ').innerHTML=SERVICOS.map(s=>`<button type="button" class="${sim.serv===s.id?'on':''}" data-s="${s.id}">${s.n}</button>`).join('');
+ $('#simServ').querySelectorAll('button').forEach(b=>b.onclick=()=>{sim.serv=b.dataset.s;sim.area=SIMCFG[sim.serv].ini;renderSim()});
+ $('#simAreaRot').textContent=c.rot;const r=$('#simAreaIn');r.min=c.min;r.max=c.max;r.step=c.passo;r.value=sim.area;$('#simAreaOut').textContent=unid(sim.area,c.un);
+ $('#sim3d').closest('div').previousElementSibling.style.display=$('#sim3d').style.display=sim.serv==='3d'||sim.serv==='prefeitura'?'none':'';
+ const P=DB.precos;let base,linhas=[];
+ if(sim.serv==='casa'){base=sim.area*P.casa;linhas.push(['Projeto completo',brl0(base)])}
+ else if(sim.serv==='interiores'){base=sim.area*P.interiores;linhas.push([unid(sim.area,'ambiente'),brl0(base)])}
+ else if(sim.serv==='3d'){base=sim.area*P['3d'];linhas.push([unid(sim.area,'imagem'),brl0(base)])}
+ else if(sim.serv==='prefeitura'){base=P.prefeitura+Math.max(0,sim.area-100)*6;linhas.push(['Documentação e desenho',brl0(base)])}
+ else if(sim.serv==='obra'){const pr=sim.area*P.casa;const ac=sim.area*P.obra;base=pr+ac;linhas.push(['Projeto',brl0(pr)],['Acompanhamento da obra',brl0(ac)])}
+ else {base=sim.area*P.reforma;linhas.push(['Projeto de reforma',brl0(base)])}
+ if(sim.tres&&!['3d','prefeitura'].includes(sim.serv)){const t=(sim.serv==='interiores'?sim.area*2:4)*P['3d'];base+=t;linhas.push(['Imagens 3D',brl0(t)])}
+ const lo=Math.round(base*.88/50)*50,hi=Math.round(base*1.12/50)*50;sim.faixa=`${brl0(lo)} a ${brl0(hi)}`;
+ rolaTexto($('#simFaixa'),lo,hi);
+ $('#simLinhas').innerHTML=linhas.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')+`<div><span>Parcelamento</span><b>em até 4x no Pix</b></div>`;
+}
+function rolaTexto(el,lo,hi){if(reduz){el.textContent=`${brl0(lo)} a ${brl0(hi)}`;return}const a0=el._lo||lo,b0=el._hi||hi,t0=performance.now();el._lo=lo;el._hi=hi;cancelAnimationFrame(el._r);const f=t=>{const k=Math.min(1,(t-t0)/450),e=1-Math.pow(1-k,3);el.textContent=`${brl0(Math.round(a0+(lo-a0)*e))} a ${brl0(Math.round(b0+(hi-b0)*e))}`;if(k<1)el._r=requestAnimationFrame(f)};el._r=requestAnimationFrame(f)}
+window.simArea=d=>{const c=SIMCFG[sim.serv];sim.area=Math.max(c.min,Math.min(c.max,sim.area+(c.un==='m²'?d:Math.sign(d))));renderSim()};
+$('#simAreaIn').oninput=e=>{sim.area=+e.target.value;renderSim()};
+$('#sim3d').querySelectorAll('button').forEach(b=>b.onclick=()=>{sim.tres=+b.dataset.v;$('#sim3d').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderSim()});
+window.enviarSimulacao=()=>{const c=SIMCFG[sim.serv];abrirChat(sim.serv,`${SNOME[sim.serv]} · ${unid(sim.area,c.un)}${sim.tres&&!['3d','prefeitura'].includes(sim.serv)?' · com imagens 3D':''} · estimativa ${sim.faixa}`)};
+
+/* linha do tempo, FAQ */
+const PASSOS=[['Conversa','Você conta o que quer e quanto pode investir.'],['Visita','Medição do terreno ou do ambiente.'],['Projeto e 3D','Planta e imagens 3D. Ajustamos até ficar do seu jeito.'],['Prefeitura','Projeto final e aprovação do alvará.'],['Obra','Acompanhamento com fotos no seu link.']];
+$('#linhaTempo').innerHTML=PASSOS.map(([t,d],i)=>`<div class="lt canto revela" style="transition-delay:${i*80}ms"><span class="n">${i+1}</span><b>${t}</b><p>${d}</p></div>`).join('');
+const FAQ=[['Quanto tempo leva um projeto de casa?','Depende do tamanho, mas um projeto de casa térrea costuma levar algumas semanas entre a primeira conversa e o projeto final. O prazo certo vai na proposta.'],['Preciso ter o terreno?','Não. Dá para começar com o terreno em vista. O Ítalo ajuda a ver se ele serve para o que você quer.'],['Posso pagar parcelado?','Sim. O valor é dividido pelas etapas do projeto, no Pix.'],['O projeto serve para financiamento?','Sim. O projeto é feito com o que a prefeitura e o banco pedem.'],['Vocês atendem fora de Pilão Arcado?','Sim, Pilão Arcado e cidades da região. Pergunte pela sua cidade no WhatsApp.']];
+$('#faq').innerHTML=FAQ.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('');
+window.verPrivacidade=()=>abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div><h2>Política de privacidade</h2><p class="mud" style="margin-top:8px">Modelo da HR Smart para a demonstração.</p><p style="margin-top:12px">Usamos seu nome, telefone e o que você contar sobre o projeto só para responder ao seu pedido e acompanhar seu projeto. Não vendemos nem passamos seus dados para ninguém. Você pode pedir para ver ou apagar seus dados a qualquer momento pelo WhatsApp.</p>`);
+
+/* rolagem do site */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('ve');io.unobserve(e.target)}}),{threshold:.15});
+document.querySelectorAll('.revela').forEach(e=>io.observe(e));
+let ultYs=0;addEventListener('scroll',()=>{if($('#v-site').classList.contains('oculto'))return;const y=scrollY;$('#nav').classList.toggle('rolou',y>10);const ct=$('#contato').getBoundingClientRect().top;$('#flutua').classList.toggle('esconde',(y>ultYs&&y>600)||ct<innerHeight*.7);ultYs=y},{passive:true});
+
+/* ---------- folha ---------- */
+let chatT;
+function abrirFolha(html){const f=$('#folha');f.innerHTML=html;$('#fundo').classList.add('on');f.classList.add('on');f.scrollTop=0;document.body.style.overflow='hidden'}
+function fecharFolha(){$('#fundo').classList.remove('on');$('#folha').classList.remove('on');clearTimeout(chatT);document.body.style.overflow=''}
+window.abrirFolha=abrirFolha;window.fecharFolha=fecharFolha;
+$('#fundo').onclick=fecharFolha;
+addEventListener('keydown',e=>{if(e.key==='Escape')fecharFolha()});
+
+/* ---------- atendente (simulação do WhatsApp) ---------- */
+let lead,passo;
+function abrirChat(servPre,resumo){
+  if(!DB.config.atendente){abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><h2>Falar com o Ítalo</h2><p class="mud" style="margin-top:6px">WhatsApp: (74) 99961-1117</p><a class="bt wpp" style="width:100%;margin-top:14px" href="https://wa.me/${WPP}" target="_blank" rel="noopener">${ZAP}Abrir o WhatsApp</a>`);return}
+  lead={nome:'',servico:typeof servPre==='string'&&SNOME[servPre]?servPre:'',detalhe:resumo||'',cidade:''};passo=0;
+  abrirFolha(`<div class="puxador"></div><div class="chat"><div class="chat-cab"><span class="av"><img src="${IMG.italo}" alt=""></span><div><b>Ítalo Lopes</b><div class="mud" style="font-size:12.5px">Arquitetura e Construção · online</div></div><button class="fechar" style="margin-left:auto;float:none;position:static" onclick="fecharFolha()" aria-label="Fechar">✕</button></div><div class="msgs" id="msgs" aria-live="polite"></div><div id="opc" class="opcoes"></div><form class="enviar" id="envForm"><input id="envIn" placeholder="Escreva aqui" autocomplete="off" aria-label="Mensagem"><button class="bt pri" style="border-radius:999px">Enviar</button></form><p class="mud" style="font-size:12px;text-align:center;margin-top:6px">Simulação da atendente que vai no WhatsApp do Ítalo</p></div>`);
+  $('#envForm').onsubmit=e=>{e.preventDefault();const v=$('#envIn').value.trim();if(!v)return;$('#envIn').value='';responder(v)};
+  const ab=['Olá! Aqui é do escritório do Ítalo Lopes, Arquitetura e Construção.'];
+  if(resumo)ab.push('Vi sua simulação: '+resumo+'. Vou passar para o Ítalo já com isso.');
+  ab.push('Qual é o seu nome?');falar(ab);
+}
+window.abrirChat=abrirChat;
+function addMsg(t,quem){const m=document.createElement('div');m.className='msg '+quem;m.textContent=t;$('#msgs').appendChild(m);$('#msgs').scrollTop=1e6;return m}
+function falar(lista,opcoes){
+  $('#opc').innerHTML='';let i=0;
+  const prox=()=>{if(!$('#msgs'))return;if(i>=lista.length){if(opcoes){$('#opc').innerHTML=opcoes.map(o=>`<button type="button">${esc(o)}</button>`).join('');$('#opc').querySelectorAll('button').forEach(b=>b.onclick=()=>responder(b.textContent))}return}
+    const d=addMsg('','ela dig');d.innerHTML='<i></i><i></i><i></i>';
+    chatT=setTimeout(()=>{d.className='msg ela';d.textContent=lista[i++];$('#msgs').scrollTop=1e6;chatT=setTimeout(prox,reduz?0:220)},reduz?0:650)};
+  prox();
+}
+const PERG={casa:'Me conta o tamanho do terreno e o que a casa precisa ter. Por exemplo: 10 por 25, três quartos e garagem.',interiores:'Qual ambiente você quer fazer? Cozinha, sala, quarto?','3d':'Você já tem o projeto pronto ou precisa fazer do zero?',prefeitura:'A casa já está construída ou vai começar agora?',obra:'Me conta o tamanho do terreno e o que você quer construir.',reforma:'O que você quer mudar na sua casa ou loja?'};
+function responder(v){
+  if(!$('#msgs'))return;addMsg(v,'eu');$('#opc').innerHTML='';
+  if(passo===0){lead.nome=v.replace(/^(meu nome é|sou o|sou a|me chamo)\s*/i,'').trim();const pn=lead.nome.split(' ')[0];
+    if(lead.servico&&lead.detalhe){passo=3;falar([`Prazer, ${pn}. Em qual cidade fica?`],['Pilão Arcado','Remanso','Campo Alegre de Lourdes'])}
+    else if(lead.servico){passo=2;falar([`Prazer, ${pn}. ${PERG[lead.servico]}`])}
+    else{passo=1;falar([`Prazer, ${pn}. Qual serviço você procura?`],SERVICOS.map(s=>s.n))}}
+  else if(passo===1){const s=SERVICOS.find(x=>x.n===v);lead.servico=s?s.id:'casa';if(!s)lead.detalhe=v;passo=s?2:3;falar([s?PERG[s.id]:'Anotado. Em qual cidade fica?'],s?null:['Pilão Arcado','Remanso','Campo Alegre de Lourdes'])}
+  else if(passo===2){lead.detalhe=v;passo=3;falar(['Anotado. Em qual cidade fica?'],['Pilão Arcado','Remanso','Campo Alegre de Lourdes'])}
+  else if(passo===3){lead.cidade=v;passo=4;falar(['Confere se está certo:',`${lead.nome} · ${SNOME[lead.servico]}\n${lead.detalhe}\n${lead.cidade}`,'Posso passar para o Ítalo?'],['Pode passar','Quero corrigir'])}
+  else if(passo===4){
+    if(/corrig/i.test(v)){passo=0;lead={nome:'',servico:'',detalhe:'',cidade:''};falar(['Sem problema. Vamos de novo: qual é o seu nome?']);return}
+    passo=5;DB.leads.unshift({id:Date.now(),nome:lead.nome,tel:'(74) 9xxxx-xxxx',servico:lead.servico,detalhe:lead.detalhe,cidade:lead.cidade,quando:'agora',origem:'WhatsApp',status:'novo'});salvar();
+    falar(['Pronto, seu pedido foi para o Ítalo.','Ele responde de segunda a sexta, das 8h às 18h. Se quiser, já pode mandar fotos do terreno ou do ambiente por aqui.']);
+    setTimeout(()=>toast('Novo pedido no painel do Ítalo'),2400);
+  } else falar(['Recebido. O Ítalo vê junto com seu pedido.']);
+}
+
+/* ---------- PAINEL ---------- */
+let aba='inicio',funil='novo';
+const ICON={inicio:'<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',pedidos:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',projetos:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>',financeiro:'<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',ajustes:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'};
+const ABAS=[['inicio','Início'],['pedidos','Pedidos'],['projetos','Projetos'],['financeiro','Financeiro'],['ajustes','Ajustes']];
+const svg=k=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+const novos=()=>DB.leads.filter(l=>l.status==='novo').length;
+const pendAprov=()=>DB.projetos.flatMap(p=>p.aprovacoes||[]).filter(a=>a.st==='ajuste').length;
+function renderMenus(){
+  const n=novos();
+  $('#lateral').innerHTML=`<div class="logo" style="padding:4px 8px 16px"><span class="sel">IL</span><span style="font-size:14px">ÍTALO LOPES<small>Painel</small></span></div>`+ABAS.map(([k,t])=>`<button class="item ${aba===k?'on':''}" onclick="irAba('${k}')">${svg(k)}${t}${k==='pedidos'&&n?`<span class="etq marca cont">${n}</span>`:''}</button>`).join('')+`<button class="item" style="margin-top:auto" onclick="irVista('site')">${svg('inicio')}Ver o site</button>`;
+  const p=$('#pilula');p.querySelectorAll('button').forEach(b=>b.remove());
+  ABAS.forEach(([k,t])=>{const b=document.createElement('button');b.className=aba===k?'on':'';b.innerHTML=svg(k)+`<span>${t}</span>`+(k==='pedidos'&&n?'<i class="bolinha"></i>':'');b.onclick=()=>{b.classList.add('bate');setTimeout(()=>b.classList.remove('bate'),320);irAba(k)};p.appendChild(b)});
+  requestAnimationFrame(posMarcador);
+}
+function posMarcador(){const b=$('#pilula button.on'),m=$('#marcador');if(!b||!m)return;m.style.left=b.offsetLeft+'px';m.style.width=b.offsetWidth+'px'}
+$('#pilula').addEventListener('transitionend',e=>{if(e.target.tagName==='BUTTON')posMarcador()});
+let ultY=0;addEventListener('scroll',()=>{if($('#v-painel').classList.contains('oculto'))return;const y=scrollY;$('#pilula').classList.toggle('encolhida',y>ultY&&y>80);ultY=y;requestAnimationFrame(posMarcador)},{passive:true});
+window.irAba=k=>{aba=k;renderPainel();window.scrollTo({top:0})};
+
+const pago=p=>p.parcelas.filter(x=>x.pago).reduce((s,x)=>s+x.v,0);
+const status=x=>x.pago?'pago':(dt(x.d)<hoje?'atrasado':'aberto');
+const etqParc=x=>{const s=status(x);return s==='pago'?'<span class="etq verde">Pago</span>':s==='atrasado'?'<span class="etq verm">Atrasado</span>':'<span class="etq ambar">A receber</span>'};
+const ini=n=>String(n).split(' ').filter(Boolean).map(x=>x[0]).slice(0,2).join('').toUpperCase();
+
+function blocoAjuda(){
+  if(ls.get('italo-ajuda-ok'))return '';
+  return `<button class="ajuda" id="ajudaBt">💡 <span><b>Seu painel</b> · pedidos, propostas, projetos e parcelas num lugar só</span><span style="margin-left:auto">›</span></button>
+  <div class="ajuda-corpo oculto" id="ajudaCorpo"><ul><li>Pedidos do WhatsApp e do site chegam prontos.</li><li>Proposta aceita vira projeto com as parcelas.</li><li>O cliente aprova as imagens pelo link dele.</li></ul>
+  <div class="acoes"><button class="bt pri" id="mostrarBt">▶ Me mostrar</button><button class="bt" id="entendiBt">Entendi, não mostrar mais</button></div></div>`;
+}
+function renderPainel(){
+  renderMenus();const c=$('#conteudo');
+  const ativos=DB.projetos.filter(p=>p.etapa<6);
+  const receber=DB.projetos.flatMap(p=>p.parcelas.filter(x=>!x.pago)).reduce((s,x)=>s+x.v,0);
+  const recebido=DB.projetos.flatMap(p=>p.parcelas.filter(x=>x.pago&&dt(x.d).getMonth()===11)).reduce((s,x)=>s+x.v,0);
+  const atras=DB.projetos.flatMap(p=>p.parcelas.map((x,i)=>({...x,i,p}))).filter(x=>status(x)==='atrasado');
+  const ajustes=DB.projetos.flatMap(p=>(p.aprovacoes||[]).filter(a=>a.st==='ajuste').map(a=>({...a,p})));
+  if(aba==='inicio'){
+    const ok=!!ls.get('italo-ajuda-ok');
+    c.innerHTML=`<div class="cab"><div><div class="ola">Sábado, 19/12/2026</div><h1>Olá, Ítalo</h1></div>${ok?`<button class="bt contorno" style="min-height:40px;width:40px;padding:0" aria-label="Mostrar ajuda" onclick="ls_del();renderPainel()">?</button>`:''}</div>
+    ${blocoAjuda()}
+    <div class="kpis" id="kpis">
+      <div class="kpi canto"><div class="rot">Projetos ativos</div><div class="val" data-n="${ativos.length}">0</div></div>
+      <div class="kpi canto"><div class="rot">Pedidos novos</div><div class="val" data-n="${novos()}">0</div></div>
+      <div class="kpi canto"><div class="rot">A receber</div><div class="val" data-n="${receber}" data-m="1">R$ 0</div></div>
+      <div class="kpi canto"><div class="rot">Em atraso</div><div class="val" style="color:${atras.length?'var(--verm)':'var(--verde)'}" data-n="${atras.reduce((s,x)=>s+x.v,0)}" data-m="1">R$ 0</div></div>
+    </div>
+    ${ajustes.length?`<div class="bloco canto" style="border:2px solid var(--ambar)"><h2>Clientes pediram ajuste</h2><div class="lista">${ajustes.map(a=>`<button class="linha" onclick="verProjeto(${a.p.id})"><img src="${IMG[a.img]}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover"><span class="meio"><b>${esc(a.p.cliente)} · ${esc(a.t)}</b><span>"${esc(a.nota||'Pediu ajuste')}"</span></span></button>`).join('')}</div></div>`:''}
+    <div class="bloco canto" id="blocoPed"><h2>Pedidos que chegaram <button class="bt" style="min-height:36px;font-size:13px" onclick="irAba('pedidos')">Ver todos</button></h2><div class="lista">${DB.leads.filter(l=>l.status==='novo').slice(0,3).map(linhaLead).join('')||'<div class="vazio">Nenhum pedido novo. Quando alguém pedir orçamento, aparece aqui.</div>'}</div></div>
+    ${atras.length?`<div class="bloco canto"><h2>Cobrar hoje</h2><div class="lista">${atras.map(x=>`<div class="linha" style="cursor:default"><span class="av" style="background:var(--verm-suave);color:var(--verm)">${ini(x.p.cliente)}</span><span class="meio"><b>${esc(x.p.cliente)}</b><span>${brl(x.v)} · venceu ${x.d}</span></span><button class="bt wpp" style="min-height:40px;font-size:13px;padding:0 12px" onclick="cobrar(${x.p.id},${x.i})">Cobrar</button></div>`).join('')}</div></div>`:''}
+    <div class="bloco canto" id="blocoProj"><h2>Projetos em andamento <button class="bt" style="min-height:36px;font-size:13px" onclick="irAba('projetos')">Ver todos</button></h2><div class="lista">${ativos.slice(0,4).map(linhaProj).join('')}</div></div>`;
+    if(!ok){$('#ajudaBt').onclick=()=>$('#ajudaCorpo').classList.toggle('oculto');$('#mostrarBt').onclick=iniciarTour;$('#entendiBt').onclick=()=>{ls.set('italo-ajuda-ok','1');renderPainel()}}
+    contar();
+  }
+  if(aba==='pedidos'){
+    const cont=k=>DB.leads.filter(l=>l.status===k).length;
+    const lista=DB.leads.filter(l=>l.status===funil);
+    c.innerHTML=`<div class="cab"><h1>Pedidos</h1></div>
+    <div class="funil">${[['novo','Novos'],['proposta','Proposta enviada'],['fechado','Fechados']].map(([k,t])=>`<button class="${funil===k?'on':''}" onclick="funilIr('${k}')"><b>${cont(k)}</b><span>${t}</span></button>`).join('')}</div>
+    <div class="lista">${lista.map(linhaLead).join('')||`<div class="vazio bloco canto">${funil==='novo'?'Nenhum pedido novo agora.':funil==='proposta'?'Nenhuma proposta esperando resposta.':'Nenhum pedido fechado ainda.'}</div>`}</div>
+    <p class="mud" style="font-size:13px;margin-top:12px">Pedido → proposta → fechado. Quando o cliente aceita, vira projeto com as parcelas.</p>`;
+  }
+  if(aba==='projetos'){
+    c.innerHTML=`<div class="cab"><h1>Projetos</h1><button class="bt pri" onclick="novoProjeto()">+ Novo</button></div>
+    <div class="lista">${DB.projetos.map(linhaProj).join('')||'<div class="vazio bloco canto">Nenhum projeto ainda.</div>'}</div>`;
+  }
+  if(aba==='financeiro'){
+    const todas=DB.projetos.flatMap(p=>p.parcelas.map((x,i)=>({...x,i,p}))).sort((a,b)=>dt(a.d)-dt(b.d));
+    c.innerHTML=`<div class="cab"><h1>Financeiro</h1></div>
+    <div class="kpis"><div class="kpi canto"><div class="rot">Recebido em dezembro</div><div class="val verde" data-n="${recebido}" data-m="1">R$ 0</div></div><div class="kpi canto"><div class="rot">A receber</div><div class="val" data-n="${receber}" data-m="1">R$ 0</div></div></div>
+    <div class="bloco canto"><h2>Parcelas</h2><div class="lista">${todas.map(x=>`<div class="linha" style="cursor:default"><span class="meio"><b>${esc(x.p.cliente)}</b><span>${x.d} · ${esc(x.p.tipo)}</span></span><span style="text-align:right"><b style="display:block;font-variant-numeric:tabular-nums">${brl(x.v)}</b>${etqParc(x)}</span></div>`).join('')}</div></div>
+    <p class="mud" style="font-size:13px">Pix só aparece como pago depois de confirmado.</p>`;
+    contar();
+  }
+  if(aba==='ajustes'){
+    const CH=[['areaCliente','Área do cliente','O cliente acompanha e aprova imagens por um link.','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'],['atendente','Atendente no WhatsApp','Anota o pedido e passa pronto para você.','<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],['simulador','Simulador de orçamento no site','O cliente vê uma estimativa e manda para você.','<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2"/>'],['obra','Diário de obra','Fotos e andamento da obra para o cliente.','<path d="M2 20h20M5 20V10l7-6 7 6v10"/>'],['prefeitura','Prefeitura e documentos','Controle de alvará e regularização.','<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>']];
+    const PR=[['casa','Projeto de casa','por m²',5],['interiores','Interiores','por ambiente',100],['3d','Imagem 3D','por imagem',25],['prefeitura','Prefeitura','valor base',100],['obra','Acompanhamento de obra','por m²',5],['reforma','Reforma','por m²',5]];
+    c.innerHTML=`<div class="cab"><h1>Ajustes</h1></div><div class="bloco canto">${CH.map(([k,t,d,ic])=>`<div class="chave-linha ${DB.config[k]?'ligado':''}" id="cl-${k}"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span><span class="tx"><b>${t}</b><span>${d}</span></span><button class="chave" role="switch" aria-label="${t}" aria-checked="${DB.config[k]}" onclick="alternar('${k}',this)"><span class="anel"></span></button></div>`).join('')}</div>
+    <p class="mud" style="font-size:13px;margin:-4px 0 18px">Desligar só esconde a função. Nenhum dado é apagado.</p>
+    <div class="bloco canto"><h2>Preços do simulador</h2><p class="mud" style="font-size:13.5px;margin-top:-4px">O site mostra uma faixa de 12% para menos e para mais.</p>${PR.map(([k,t,u,p])=>`<div class="preco-linha"><span class="tx"><b>${t}</b><span>${u}</span></span><span class="mini-num"><button onclick="ajPreco('${k}',-${p})" aria-label="Diminuir">−</button><output id="pr-${k}">${brl0(DB.precos[k])}</output><button onclick="ajPreco('${k}',${p})" aria-label="Aumentar">+</button></span></div>`).join('')}</div>
+    <button class="bt contorno" style="width:100%" onclick="restaurar(this)">Voltar a demonstração ao início</button>`;
+  }
+}
+window.ls_del=()=>ls.del('italo-ajuda-ok');
+window.funilIr=k=>{funil=k;renderPainel()};
+window.ajPreco=(k,d)=>{DB.precos[k]=Math.max(0,DB.precos[k]+d);salvar();$('#pr-'+k).textContent=brl0(DB.precos[k]);renderSim()};
+window.restaurar=b=>{b.disabled=true;b.textContent='Restaurando…';setTimeout(()=>{DB=JSON.parse(JSON.stringify(BASE));salvar();renderPainel();renderSim();toast('Demonstração restaurada')},400)};
+window.alternar=(k,b)=>{DB.config[k]=!DB.config[k];salvar();b.setAttribute('aria-checked',DB.config[k]);const l=$('#cl-'+k);l.classList.toggle('ligado',DB.config[k]);if(DB.config[k]){b.classList.remove('anelou');void b.offsetWidth;b.classList.add('anelou');l.classList.add('pula');setTimeout(()=>l.classList.remove('pula'),320)}aplicarConfig()};
+function aplicarConfig(){$('#simulador').classList.toggle('oculto',!DB.config.simulador);document.querySelectorAll('.nav .links a[href="#simulador"]').forEach(a=>a.classList.toggle('oculto',!DB.config.simulador))}
+function contar(){document.querySelectorAll('#conteudo [data-n]').forEach(e=>{const alvo=+e.dataset.n,m=e.dataset.m;if(reduz){e.textContent=m?brl(alvo):alvo;return}const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/700),v=alvo*(1-Math.pow(1-k,3));e.textContent=m?brl(Math.round(v)):Math.round(v);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
+function linhaProj(p){const pct=Math.round(p.etapa/6*100);const aj=(p.aprovacoes||[]).some(a=>a.st==='ajuste');return `<button class="linha" onclick="verProjeto(${p.id})"><span class="av">${ini(p.cliente)}</span><span class="meio"><b>${esc(p.cliente)} · ${esc(p.tipo)}</b><span>${ETAPAS[p.etapa]} · prazo ${p.prazo}</span><span class="barra"><i style="width:${pct}%"></i></span></span>${aj?'<span class="etq ambar">Ajuste</span>':`<span class="mud" style="font-size:13px;font-weight:800">${pct}%</span>`}</button>`}
+function linhaLead(l){const e={novo:'<span class="etq marca">Novo</span>',proposta:'<span class="etq ambar">Proposta</span>',fechado:'<span class="etq verde">Fechado</span>'}[l.status]||'';return `<button class="linha" onclick="verLead(${l.id})"><span class="av">${ini(l.nome)}</span><span class="meio"><b>${esc(l.nome)}</b><span>${esc(SNOME[l.servico]||l.servico)} · ${esc(l.cidade)} · ${esc(l.origem)}</span></span>${e}</button>`}
+window.cobrar=(id,i)=>{const p=DB.projetos.find(x=>x.id===id),x=p.parcelas[i];const txt=`Olá, ${p.cliente.split(' ')[0]}! Tudo bem? Passando para lembrar da parcela de ${brl(x.v)} do seu projeto, que venceu em ${x.d}. Segue o Pix para facilitar. Qualquer dúvida, estou à disposição. Ítalo Lopes`;
+  abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div><h2>Cobrar ${esc(p.cliente)}</h2><p class="mud">Mensagem educada, pronta para enviar.</p><div class="msg eu" style="max-width:100%;margin-top:14px">${esc(txt)}</div><button class="bt wpp" style="width:100%;margin-top:14px" onclick="this.disabled=true;this.textContent='Abrindo…';setTimeout(()=>{fecharFolha();toast('Na versão real, abre o WhatsApp do cliente com esta mensagem')},500)">${ZAP}Enviar no WhatsApp</button>`)};
+
+window.verLead=id=>{const l=DB.leads.find(x=>x.id===id);
+  abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div><span class="etq marca">${esc(l.origem)} · ${esc(l.quando)}</span><h2 style="margin-top:8px">${esc(l.nome)}</h2><p class="mud">${esc(l.tel)}</p>
+  <div class="bloco canto" style="margin-top:14px"><b>${esc(SNOME[l.servico]||l.servico)}</b><p style="margin-top:4px">${esc(l.detalhe)}</p><p class="mud" style="margin-top:4px">${esc(l.cidade)}</p>${l.estimativa?`<p style="margin-top:6px"><span class="etq ambar">Viu no simulador: ${esc(l.estimativa)}</span></p>`:''}</div>
+  ${l.proposta?`<div class="bloco canto"><h2>Proposta enviada <span class="mud" style="font-size:13px">${l.proposta.data}</span></h2><div class="parc" style="background:var(--bg)"><span>${l.proposta.parc}x de ${brl(l.proposta.valor/l.proposta.parc)}</span><span class="v">${brl(l.proposta.valor)}</span></div></div>`:''}
+  <div style="display:grid;gap:8px">
+   ${l.status==='novo'?`<button class="bt pri" onclick="montarProposta(${l.id})">Montar proposta</button><button class="bt wpp" onclick="this.disabled=true;this.textContent='Abrindo…';setTimeout(()=>{fecharFolha();toast('Na versão real, abre a conversa no WhatsApp')},500)">${ZAP}Responder no WhatsApp</button>`:''}
+   ${l.status==='proposta'?`<button class="bt pri" onclick="fecharFolha();virarProjeto(${l.id})">Cliente aceitou · virar projeto</button><button class="bt" onclick="this.disabled=true;this.textContent='Abrindo…';setTimeout(()=>{fecharFolha();toast('Na versão real, manda um lembrete da proposta no WhatsApp')},500)">Lembrar o cliente</button>`:''}
+  </div>`)};
+window.montarProposta=id=>{const l=DB.leads.find(x=>x.id===id);let n=3;
+  abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div><h2>Proposta para ${esc(l.nome)}</h2><p class="mud">${esc(SNOME[l.servico])} · ${esc(l.detalhe)}</p>
+  <form id="fprop"><div class="campo"><label for="ppv">Valor total (R$)</label><input id="ppv" inputmode="decimal" required placeholder="Ex.: 9800"></div>
+  <div class="campo"><label>Dividir em</label><div class="chips" id="ppn">${[1,2,3,4].map(k=>`<button type="button" class="${k===3?'on':''}" data-n="${k}">${k}x</button>`).join('')}</div></div>
+  <div id="ppprev" class="parcelas"></div>
+  <p class="mud" style="font-size:13px;margin-top:10px">O cliente recebe a proposta no WhatsApp com as etapas do projeto e as parcelas.</p>
+  <button class="bt pri" style="width:100%;margin-top:14px" id="ppbt">Enviar proposta</button></form>`);
+  const val=()=>parseFloat(($('#ppv').value||'0').replace(/\./g,'').replace(',','.'))||0;
+  const prev=()=>{const v=val();$('#ppprev').innerHTML=v?Array.from({length:n},(_,i)=>`<div class="parc"><span>${i+1}ª parcela</span><span class="v">${brl(Math.round(v/n*100)/100)}</span></div>`).join(''):''};
+  $('#ppv').oninput=prev;$('#ppn').querySelectorAll('button').forEach(b=>b.onclick=()=>{n=+b.dataset.n;$('#ppn').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));prev()});
+  $('#fprop').onsubmit=e=>{e.preventDefault();const b=$('#ppbt');if(b.disabled)return;const v=val();if(!v){toast('Digite o valor da proposta');return}b.disabled=true;b.textContent='Enviando…';setTimeout(()=>{l.status='proposta';l.proposta={valor:v,parc:n,data:hoje.toLocaleDateString('pt-BR')};salvar();fecharFolha();funil='proposta';aba='pedidos';renderPainel();toast('Proposta enviada (na versão real, vai no WhatsApp)')},500)}};
+window.virarProjeto=id=>{const l=DB.leads.find(x=>x.id===id);const v=l.proposta?.valor||0,n=l.proposta?.parc||3;
+  const parc=Array.from({length:n},(_,i)=>({v:Math.round(v/n*100)/100,d:new Date(2026,11+i,28).toLocaleDateString('pt-BR'),pago:false}));
+  DB.projetos.unshift({id:Date.now(),cliente:l.nome,tel:l.tel,tipo:l.detalhe,servico:l.servico,cidade:l.cidade,etapa:0,prazo:'a definir',valor:v,img:null,parcelas:parc,novidades:[{d:hoje.toLocaleDateString('pt-BR'),t:'Projeto iniciado. Bem-vindo!'}],aprovacoes:[],diario:[]});
+  l.status='fechado';salvar();aba='projetos';renderPainel();toast('Virou projeto, com '+plural(n,'parcela','parcelas'))};
+window.novoProjeto=()=>{abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div><h2>Novo projeto</h2><p class="mud">Dica: pedidos que viram proposta entram aqui sozinhos.</p>
+  <form id="fp"><div class="campo"><label for="pc">Cliente</label><input id="pc" required></div><div class="campo"><label for="pt">O que é</label><input id="pt" required placeholder="Ex.: Casa térrea 3/4"></div>
+  <div class="campo"><label for="ps">Serviço</label><select id="ps">${SERVICOS.map(s=>`<option value="${s.id}">${s.n}</option>`).join('')}</select></div>
+  <div class="campo"><label for="pv">Valor total (R$)</label><input id="pv" inputmode="decimal" required placeholder="Ex.: 9800"></div>
+  <button class="bt pri" style="width:100%;margin-top:16px" id="psalvar">Criar projeto</button></form>`);
+  $('#fp').onsubmit=e=>{e.preventDefault();const b=$('#psalvar');if(b.disabled)return;b.disabled=true;b.textContent='Salvando…';const v=parseFloat(($('#pv').value||'0').replace(/\./g,'').replace(',','.'))||0;
+   setTimeout(()=>{DB.projetos.unshift({id:Date.now(),cliente:$('#pc').value.trim(),tel:'',tipo:$('#pt').value.trim(),servico:$('#ps').value,cidade:'Pilão Arcado',etapa:0,prazo:'a definir',valor:v,img:null,parcelas:[1,2,3].map(i=>({v:Math.round(v/3*100)/100,d:new Date(2026,11+i,10).toLocaleDateString('pt-BR'),pago:false})),novidades:[],aprovacoes:[],diario:[]});salvar();fecharFolha();renderPainel();toast('Projeto criado')},500)}};
+
+window.verProjeto=id=>{
+  const p=DB.projetos.find(x=>x.id===id);const falta=p.valor-pago(p);const ap=p.aprovacoes||[];
+  abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div><span class="etq marca">${esc(SNOME[p.servico]||p.servico)}</span><h2 style="margin-top:8px">${esc(p.cliente)}</h2><p class="mud">${esc(p.tipo)} · ${esc(p.cidade)}</p>
+  <div class="bloco canto" style="margin-top:14px"><h2>Etapa</h2><div class="etapas">${ETAPAS.slice(0,6).map((e,i)=>`<div class="etapa ${i<p.etapa?'feita':i===p.etapa?'atual':''}"><span class="pt">${i<p.etapa?'✓':i+1}</span><span class="tx"><b>${e}</b><span>${i===p.etapa?'Agora':''}</span></span></div>`).join('')}</div>
+  ${p.etapa<6?`<button class="bt pri" style="width:100%;margin-top:14px" onclick="avancar(${p.id},this)">Concluir "${ETAPAS[p.etapa]}"</button>`:''}</div>
+  ${ap.length?`<div class="bloco canto"><h2>Imagens para o cliente aprovar</h2><div class="lista">${ap.map(a=>`<div class="linha" style="cursor:default"><img src="${IMG[a.img]}" alt="" style="width:52px;height:52px;border-radius:10px;object-fit:cover"><span class="meio"><b>${esc(a.t)}</b><span>${a.st==='ajuste'?'"'+esc(a.nota||'')+'"':a.st==='aprovada'?'Aprovada pelo cliente':'Esperando o cliente'}</span></span>${a.st==='aprovada'?'<span class="etq verde">Aprovada</span>':a.st==='ajuste'?'<span class="etq ambar">Ajuste</span>':'<span class="etq marca">Enviada</span>'}</div>`).join('')}</div></div>`:''}
+  ${DB.config.obra&&p.etapa>=5?`<div class="bloco canto"><h2>Diário de obra</h2><form id="fdia" style="display:flex;gap:8px;margin-bottom:10px"><input id="diaIn" placeholder="O que foi feito hoje?" aria-label="Registro do dia" style="flex:1;min-height:44px;padding:0 14px;border-radius:var(--r-botao);border:1.5px solid var(--linha);background:var(--bg)"><button class="bt pri">Salvar</button></form><div class="diario">${(p.diario||[]).map(d=>`<div class="d">${d.f?`<img src="${IMG[d.f]}" alt="">`:''}<div><span>${d.d}</span><b>${esc(d.t)}</b></div></div>`).join('')}</div></div>`:''}
+  <div class="bloco canto"><h2>Pagamento <span class="mud" style="font-size:13px">${brl(pago(p))} de ${brl(p.valor)}</span></h2><div class="lista">${p.parcelas.map((x,i)=>`<div class="linha" style="cursor:default"><span class="meio"><b>${i+1}ª · ${brl(x.v)}</b><span>Vence ${x.d}</span></span>${x.pago?etqParc(x):`<button class="bt" style="min-height:38px;font-size:13px" onclick="baixar(${p.id},${i},this)">Marcar pago</button>`}</div>`).join('')}</div>
+  ${falta>0?`<p class="mud" style="margin-top:10px;font-size:13.5px">Falta receber ${brl(falta)}</p>`:'<p style="margin-top:10px;color:var(--verde);font-weight:800">Tudo pago</p>'}</div>
+  ${DB.config.areaCliente?`<button class="bt" style="width:100%" onclick="fecharFolha();clienteId=${p.id};irVista('cliente')">Ver como o cliente vê</button>`:''}`);
+  const f=$('#fdia');if(f)f.onsubmit=e=>{e.preventDefault();const t=$('#diaIn').value.trim();if(!t)return;p.diario.unshift({d:hoje.toLocaleDateString('pt-BR'),t,f:null});p.novidades.unshift({d:hoje.toLocaleDateString('pt-BR'),t:'Obra: '+t});salvar();verProjeto(id);toast('Registrado. O cliente vê no link dele')};
+};
+window.avancar=(id,b)=>{if(b.disabled)return;b.disabled=true;b.textContent='Salvando…';setTimeout(()=>{const p=DB.projetos.find(x=>x.id===id);p.novidades.unshift({d:hoje.toLocaleDateString('pt-BR'),t:`Etapa "${ETAPAS[p.etapa]}" concluída.`});p.etapa=Math.min(6,p.etapa+1);salvar();verProjeto(id);renderPainel();toast('Cliente avisado no WhatsApp (na versão real)')},500)};
+window.baixar=(id,i,b)=>{if(b.disabled)return;b.disabled=true;b.textContent='Salvando…';setTimeout(()=>{const p=DB.projetos.find(x=>x.id===id);p.parcelas[i].pago=true;salvar();verProjeto(id);renderPainel();toast('Pagamento registrado')},500)};
+
+/* ---------- ÁREA DO CLIENTE ---------- */
+let clienteId=1;
+Object.defineProperty(window,'clienteId',{get:()=>clienteId,set:v=>{clienteId=v}});
+function renderCliente(){
+  const c=$('#v-cliente');
+  if(!DB.config.areaCliente){c.innerHTML=`<div class="vazio bloco canto">A área do cliente está desligada no painel.<br><button class="bt pri" onclick="aba='ajustes';irVista('painel')">Ligar em Ajustes</button></div>`;return}
+  const p=DB.projetos.find(x=>x.id===clienteId)||DB.projetos[0];const pct=Math.round(p.etapa/6*100);const prox=p.parcelas.find(x=>!x.pago);const ap=p.aprovacoes||[];
+  c.innerHTML=`<div class="troca-cli" aria-label="Escolher cliente da demonstração">${DB.projetos.slice(0,4).map(x=>`<button class="${x.id===p.id?'on':''}" data-id="${x.id}">${esc(x.cliente.split(' ')[0])}</button>`).join('')}</div>
+  <div class="cli-topo canto"><div class="mini">SEU PROJETO COM ÍTALO LOPES</div><h1>Olá, ${esc(p.cliente.split(' ')[0])}</h1><div style="opacity:.92">${esc(p.tipo)} · ${esc(p.cidade)}</div><div class="prog"><i id="cliProg" style="width:0"></i></div><div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13.5px;font-weight:700"><span>Agora: ${ETAPAS[p.etapa]}</span><span>${pct}%</span></div></div>
+  ${ap.length?`<div class="bloco canto"><h2>Imagens para você aprovar</h2><div class="aprova">${ap.map((a,i)=>`<div><div class="img"><img src="${IMG[a.img]}" alt="${esc(a.t)}"><span class="etq ${a.st==='aprovada'?'verde':a.st==='ajuste'?'ambar':'marca'}">${a.st==='aprovada'?'Aprovada':a.st==='ajuste'?'Ajuste pedido':'Nova'}</span></div><b style="display:block;margin:8px 0">${esc(a.t)}</b>${a.st==='pendente'?`<div class="acoes"><button class="bt pri" onclick="aprovar(${p.id},${i},this)">Aprovar</button><button class="bt" onclick="pedirAjuste(${p.id},${i})">Pedir ajuste</button></div>`:a.st==='ajuste'?`<p class="mud" style="font-size:13.5px">Você pediu: "${esc(a.nota)}". O Ítalo já recebeu.</p>`:''}</div>`).join('')}</div></div>`:''}
+  <div class="bloco canto"><h2>Etapas</h2><div class="etapas">${ETAPAS.slice(0,6).map((e,i)=>`<div class="etapa ${i<p.etapa?'feita':i===p.etapa?'atual':''}"><span class="pt">${i<p.etapa?'✓':i+1}</span><span class="tx"><b>${e}</b><span>${i===p.etapa?ETAPA_TXT[e]:i<p.etapa?'Concluída':''}</span></span></div>`).join('')}</div></div>
+  ${DB.config.obra&&(p.diario||[]).length?`<div class="bloco canto"><h2>Diário da obra</h2><div class="diario">${p.diario.map(d=>`<div class="d">${d.f?`<img src="${IMG[d.f]}" alt="">`:''}<div><span>${d.d}</span><b>${esc(d.t)}</b></div></div>`).join('')}</div></div>`:''}
+  <div class="bloco canto"><h2>Novidades</h2>${p.novidades.length?`<div class="lista">${p.novidades.map(n=>`<div class="linha" style="cursor:default;min-height:0"><span class="meio"><span>${n.d}</span><b style="white-space:normal;font-weight:700">${esc(n.t)}</b></span></div>`).join('')}</div>`:'<p class="mud">Assim que o Ítalo avançar, aparece aqui.</p>'}</div>
+  <div class="bloco canto"><h2>Pagamento</h2><div class="parcelas" style="margin-top:0">${p.parcelas.map((x,i)=>`<div class="parc" style="background:var(--bg)"><span>${i+1}ª · ${x.d}</span><span class="v">${brl(x.v)}</span>${etqParc(x)}</div>`).join('')}</div>
+  ${prox?`<button class="bt pri" style="width:100%;margin-top:12px" onclick="toast('Na versão real, gera o Pix desta parcela')">Pagar ${brl(prox.v)} com Pix</button>`:''}</div>
+  <button class="bt wpp" style="width:100%" onclick="toast('Abre o WhatsApp do Ítalo')">${ZAP}Falar com o Ítalo</button>
+  <p class="mud" style="font-size:12.5px;text-align:center;margin-top:14px">Link pessoal do cliente, sem senha · dados de exemplo</p>`;
+  c.querySelectorAll('.troca-cli button').forEach(b=>b.onclick=()=>{clienteId=+b.dataset.id;renderCliente()});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const e=$('#cliProg');if(e)e.style.width=pct+'%'}));
+}
+window.aprovar=(id,i,b)=>{b.disabled=true;b.textContent='Salvando…';setTimeout(()=>{const p=DB.projetos.find(x=>x.id===id);p.aprovacoes[i].st='aprovada';p.novidades.unshift({d:hoje.toLocaleDateString('pt-BR'),t:`Você aprovou "${p.aprovacoes[i].t}".`});salvar();renderCliente();toast('Aprovada! O Ítalo foi avisado')},450)};
+window.pedirAjuste=(id,i)=>{const p=DB.projetos.find(x=>x.id===id);const a=p.aprovacoes[i];
+  abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div><h2>O que você quer mudar?</h2><p class="mud">${esc(a.t)}</p><form id="faj"><div class="campo"><label for="ajIn">Seu pedido</label><textarea id="ajIn" rows="3" required placeholder="Ex.: queria a pedra mais escura e o portão preto"></textarea></div><button class="bt pri" style="width:100%;margin-top:14px" id="ajBt">Mandar para o Ítalo</button></form>`);
+  $('#faj').onsubmit=e=>{e.preventDefault();const b=$('#ajBt');if(b.disabled)return;b.disabled=true;b.textContent='Enviando…';setTimeout(()=>{a.st='ajuste';a.nota=$('#ajIn').value.trim();salvar();fecharFolha();renderCliente();toast('Pedido de ajuste enviado')},450)}};
+
+/* ---------- apresentação (Padrão HR 49) ---------- */
+const TOUR=[['#kpis','Resumo do dia: projetos, pedidos novos, quanto falta receber e o que está atrasado.'],['#blocoPed','Pedidos do WhatsApp e do simulador do site chegam aqui, já organizados.'],['#blocoProj','Cada projeto mostra a etapa. Toque para avançar, ver aprovações e marcar pagamento.']];
+let tp=0;
+function iniciarTour(){tp=0;$('#ajudaCorpo')?.classList.add('oculto');mostrarTour()}
+function limparAlvo(){document.querySelectorAll('.alvo').forEach(e=>e.classList.remove('alvo'))}
+function mostrarTour(){
+  limparAlvo();document.querySelector('.tour')?.remove();document.querySelector('.tour-pilula')?.remove();
+  const [sel,txt]=TOUR[tp];const alvo=$(sel);if(alvo){alvo.classList.add('alvo');alvo.scrollIntoView({block:'center',behavior:reduz?'auto':'smooth'})}
+  const t=document.createElement('div');t.className='tour';t.setAttribute('role','dialog');
+  t.innerHTML=`<div class="t1"><span>Apresentação · ${tp+1}/${TOUR.length}</span><span style="display:flex;gap:6px"><button class="x" aria-label="Minimizar" id="tMin">–</button><button class="x" aria-label="Fechar" id="tX">✕</button></span></div><div class="pg"><i style="width:${(tp+1)/TOUR.length*100}%"></i></div><p>${txt}</p><div class="acoes"><button class="bt" id="tV" ${tp?'':'disabled'}>Voltar</button><button class="bt pri" id="tP">${tp<TOUR.length-1?'Próximo':'Concluir'}</button></div>`;
+  document.body.appendChild(t);
+  $('#tMin').onclick=minTour;$('#tX').onclick=fecharTour;$('#tV').onclick=()=>{tp--;mostrarTour()};$('#tP').onclick=()=>{if(tp<TOUR.length-1){tp++;mostrarTour()}else fecharTour()};
+  setTimeout(()=>{if(alvo){const r=alvo.getBoundingClientRect();t.classList.toggle('topo',r.top+r.height/2>innerHeight/2)}},reduz?0:380);
+}
+function minTour(){document.querySelector('.tour')?.remove();const b=document.createElement('button');b.className='tour-pilula';b.textContent=`Apresentação ${tp+1}/${TOUR.length}`;b.onclick=mostrarTour;document.body.appendChild(b)}
+function fecharTour(){limparAlvo();document.querySelector('.tour')?.remove();document.querySelector('.tour-pilula')?.remove()}
+
+/* ---------- início ---------- */
+renderFiltros();renderPort();renderSim();aplicarConfig();requestAnimationFrame(moverLente);
+const hv=location.hash.slice(1);if(['painel','cliente'].includes(hv))irVista(hv,true);
+setTimeout(animarHero,250);
+}
+</script>
+</body>
+</html>
