@@ -7,7 +7,7 @@ android {
         applicationId 'app.hrsmart.sexta'
         minSdk 26
         targetSdk 34
-        versionCode (System.getenv('VERSAO_CODIGO') ?: '1') as int
+        versionCode Integer.parseInt(System.getenv('VERSAO_CODIGO') ?: '1')
         versionName '1.0.' + (System.getenv('VERSAO_CODIGO') ?: '1')
     }
     signingConfigs {
