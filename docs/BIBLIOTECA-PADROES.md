@@ -119,6 +119,20 @@ Formato: **o que é** · **na HR Smart** · **como testar** · *onde já está*.
 · Enviar: trava no 1º toque, "Salvando…", servidor valida loja, programa e duplicidade sem revelar cartão de outra pessoa; **cadastro e leitura da placa não dão carimbo**. Guardar o aceite de ofertas com data, finalidade e versão do aviso.
 · Testar: duplo toque = 1 cadastro; falha de rede preserva o digitado e confere antes de repetir.
 
+**110 · Navegação — Dez barras de menu que não parecem feitas por IA** (vídeo enviado pelo Hangel em 19/12/2026). A barra genérica (5 ícones iguais, fundo branco, roxo) é o que mais denuncia "cara de IA". Escolher 2 a 4 destas por sistema, nunca todas:
+· **1. Encolhe ao rolar**: rolando pra baixo a barra some ou afina; subindo um pouco, volta inteira.
+· **2. Pílula flutuante**: barra solta da borda, cantos de cápsula, e um marcador que **desliza** até a aba tocada (é a "lente" do Vidro HR).
+· **3. Botão do meio que cresce e vira menu**: o + do centro abre um painel com as 4 ações principais (ex.: Nova venda, Foto, Relatório, Cliente) e vira ✕ para fechar.
+· **4. Deslizar pro lado troca de aba**: arrastar a tela para a esquerda/direita passa para a aba vizinha, com o marcador acompanhando o dedo.
+· **5. Ícone que anima ao tocar**: a aba tocada pula, enche de cor ou desenha o traço (casa, coração, sino), sem demorar mais que ~300 ms.
+· **6. Busca embaixo, no alcance do dedão**: campo de busca no rodapé; ao tocar sobe com sugestões e buscas recentes acima do teclado.
+· **7. Menu lateral que empurra a tela**: o menu entra pela esquerda e a tela atual recua/escala para o lado (não só cobre).
+· **8. Segurar a aba abre atalhos**: toque longo numa aba abre um mini-menu com 3 atalhos (ex.: Nova venda, Buscar cliente, Últimos pedidos).
+· **9. Título grande que encolhe ao rolar**: título grande no topo vira título pequeno centralizado na barra quando a lista rola.
+· **10. Deslizar pra voltar de qualquer parte**: arrastar da borda (ou da tela) para a direita volta à tela anterior, com a tela de trás aparecendo por baixo.
+· Regras: um toque = uma ação; alvo ≥ 44 px; rótulo sempre visível ou no toque longo; atalhos 4, 8 e 10 sempre têm também um caminho por botão (acessibilidade); respeitar "reduzir movimento" (sem deslizes, só troca); no notebook o menu fica na lateral esquerda (Padrão HR), estas barras são para o celular.
+· Testar: 390×844 rolando uma lista longa, trocar de aba por toque e por deslize, abrir e fechar o menu do meio, voltar por deslize, teclado (Tab) e movimento reduzido.
+
 ## Onde cada sistema está
 | Sistema | Referências aplicadas | Falta |
 |---|---|---|

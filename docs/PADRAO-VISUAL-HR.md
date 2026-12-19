@@ -137,6 +137,8 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
    · Dado só do dono (taxa, lucro, quanto cai na conta) fica dito "o cliente não vê" e nunca vai para cupom ou tela do cliente.
    · Testar: 1366×768 e 390 px; no celular o − + desce para baixo do nome se não couber; texto nunca sai do botão.
 
+53. **Barra de menu que não parece de IA** (decisão do Hangel 19/12/2026, Biblioteca 110): todo app novo da HR Smart no celular usa pelo menos 2 dos 10 jeitos da referência 110 (o padrão mínimo é **pílula flutuante com marcador que desliza** + **encolhe ao rolar** + **ícone que anima ao tocar**); sistemas de balcão podem somar o **botão do meio que vira menu** com as 4 ações do dia. Nunca a barra genérica de 5 ícones iguais em fundo branco. No notebook continua o menu na lateral esquerda.
+
 ## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.
 - [ ] Respeitar "reduzir movimento" do aparelho (`prefers-reduced-motion`).
