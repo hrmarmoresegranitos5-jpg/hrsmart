@@ -329,6 +329,8 @@ a{color:inherit}
   </div>
 </section>
 
+<!-- Depoimentos (só avaliações reais que o Ítalo publicou) -->
+<section class="sec wrap oculto" id="depo"><div class="eti">Avaliações</div><h2 class="serif">O que dizem os clientes</h2><div class="depo fileira" id="depoLista"></div></section>
 <!-- Perguntas -->
 <style>
 .faq{display:grid;gap:10px;margin-top:26px;max-width:860px}
@@ -595,6 +597,43 @@ footer.rod img{height:62px;width:auto}
 @keyframes cai{to{transform:translate(var(--x),105vh) rotate(var(--r))}}
 .lateral .item.bate svg,.pilula-menu button.bate svg{transform:scale(1.25) rotate(-10deg)}
 </style>
+<style>
+.lupa{min-height:40px;width:40px;padding:0}
+.gm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end;height:190px;padding-top:6px}
+.gm-c{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
+.gm-v{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gm-b{flex:1;width:100%;max-width:64px;display:flex;align-items:flex-end;background:var(--sup2);border-radius:12px;overflow:hidden}
+.gm-b i{display:block;width:100%;background:color-mix(in srgb,var(--verde) 55%,transparent);border-radius:12px;transition:height 900ms var(--hr-mola)}
+.gm-b i.atual{background:var(--verde)}
+.gm-n{font-size:12.5px;font-weight:800;color:var(--txt2)}
+.recibo{background:#fff;color:#12142E;border-radius:var(--r-caixa);padding:22px;border-top:6px solid #16188A;box-shadow:var(--sombra)}
+.recibo .rc-logo{width:44px;height:44px;background:#16188A;border-radius:12px;padding:7px}
+.recibo .rc-t{display:block;margin-top:10px;font-weight:800;letter-spacing:.18em;font-size:12px;color:#4A4F6E}
+.recibo .rc-v{display:block;font-size:32px;font-weight:800;margin:4px 0 8px}
+.recibo p{color:#2A2E4E}
+.rc-l{display:flex;justify-content:space-between;border-bottom:1px dashed #DCDFEC;padding:8px 0;font-size:14px}
+.rc-ass{margin-top:18px;border-top:1px solid #12142E;padding-top:8px;font-family:"Bodoni Moda",Georgia,serif;font-size:17px}
+.rc-ass small{font-family:Manrope,sans-serif;font-size:12px;color:#4A4F6E}
+.prop-topo{display:flex;align-items:center;gap:12px;background:linear-gradient(150deg,#1B1F9A,#0B0C3E);color:#fff;padding:16px;border-radius:var(--r-caixa)}
+.prop-topo img{width:46px;height:46px;flex:none}
+.prop-topo small{display:block;font-size:11px;letter-spacing:.18em;font-weight:800;opacity:.75}
+.prop-topo b{display:block;font-size:19px}
+.prop-topo span{font-size:13px;opacity:.85}
+.prop h3{font-size:14px;color:var(--txt2);margin:14px 0 8px}
+.prop-et{padding-left:20px;display:grid;gap:6px;font-weight:600}
+.prop-val{background:var(--sup);border:1.5px solid var(--marca);border-radius:var(--r-botao);padding:14px 16px}
+.prop-val b{display:block;font-size:28px;font-variant-numeric:tabular-nums}
+.prop-val span{color:var(--txt2);font-size:14px;font-weight:700}
+.estrelas{display:flex;gap:6px}
+.estrelas button{width:48px;height:48px;border:0;background:var(--sup2);border-radius:var(--r-botao);font-size:24px;color:var(--txt2);cursor:pointer;transition:all 220ms var(--hr-mola)}
+.estrelas button.on{background:#F2B84B;color:#3A2A00}
+.estrelas button.pop{transform:scale(1.25)}
+.estrelas-m{color:#E0A72A;letter-spacing:2px}
+.depo{display:grid;gap:12px;margin-top:22px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.depo-c{margin:0;background:var(--sup);border:1px solid var(--linha);border-radius:var(--r-caixa);padding:20px;box-shadow:var(--sombra)}
+.depo-c blockquote{font-family:"Bodoni Moda",Georgia,serif;font-style:italic;font-size:19px;margin:8px 0}
+.depo-c figcaption{font-weight:800;color:var(--txt2);font-size:13.5px}
+</style>
 <!-- ================= CLIENTE ================= -->
 <style>
 .cli{max-width:620px;margin:0 auto;padding:18px 16px 120px}
@@ -707,7 +746,8 @@ const SNOME=Object.fromEntries(SERVICOS.map(s=>[s.id,s.n]));
 
 /* ---------- dados de exemplo ---------- */
 const BASE={
- config:{areaCliente:true,atendente:true,obra:true,prefeitura:true,simulador:true,agenda:true,cronograma:true,docs:true},
+ avaliacoes:[],
+ config:{avaliacoes:true,areaCliente:true,atendente:true,obra:true,prefeitura:true,simulador:true,agenda:true,cronograma:true,docs:true},
  meta:15000,
  agenda:[
   {id:1,dia:'19/12/2026',hora:'15:00',cliente:'Lucas Ferreira',tipo:'Visita técnica',local:'Terreno · Pilão Arcado',feito:false},
@@ -746,7 +786,7 @@ try{const s=ls.get('italo-demo-v3');if(s){const o=JSON.parse(s);if(o&&o.projetos
 const salvar=()=>ls.set('italo-demo-v3',JSON.stringify(DB));
 const DOCS_PADRAO={casa:['RRT do projeto','Alvará de construção','Habite-se'],interiores:['RRT do projeto','Memorial de acabamentos'],'3d':['Aprovação das imagens'],prefeitura:['RRT','Levantamento da casa','Protocolo na prefeitura'],obra:['RRT de execução','Alvará de construção','Habite-se'],reforma:['RRT','Alvará de reforma']};
 const DUR=[7,14,10,21,30,90];
-DB.agenda=DB.agenda||JSON.parse(JSON.stringify(BASE.agenda));DB.meta=DB.meta||BASE.meta;DB.config=Object.assign({},BASE.config,DB.config);
+DB.avaliacoes=DB.avaliacoes||[];DB.agenda=DB.agenda||JSON.parse(JSON.stringify(BASE.agenda));DB.meta=DB.meta||BASE.meta;DB.config=Object.assign({},BASE.config,DB.config);
 DB.projetos.forEach((p,i)=>{p.inicio=p.inicio||['01/10/2026','15/11/2026','01/09/2026','10/11/2026'][i%4];p.docs=p.docs||(DOCS_PADRAO[p.servico]||['RRT']).map((n,j)=>({n,st:j<Math.min(p.etapa,2)?'aprovado':j===Math.min(p.etapa,2)?'enviado':'pendente'}))});
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
@@ -967,7 +1007,7 @@ function renderPainel(){
   const ajustes=DB.projetos.flatMap(p=>(p.aprovacoes||[]).filter(a=>a.st==='ajuste').map(a=>({...a,p})));
   if(aba==='inicio'){
     const ok=!!ls.get('italo-ajuda-ok');
-    c.innerHTML=`<div class="cab"><div><div class="ola">Sábado, 19/12/2026</div><h1>Olá, Ítalo</h1></div>${ok?`<button class="bt contorno" style="min-height:40px;width:40px;padding:0" aria-label="Mostrar ajuda" onclick="ls_del();renderPainel()">?</button>`:''}</div>
+    c.innerHTML=`<div class="cab"><div><div class="ola">Sábado, 19/12/2026</div><h1>Olá, Ítalo</h1></div><span style="display:flex;gap:8px"><button class="bt contorno lupa" onclick="abrirBusca()" aria-label="Buscar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>${ok?`<button class="bt contorno" style="min-height:40px;width:40px;padding:0" aria-label="Mostrar ajuda" onclick="ls_del();renderPainel()">?</button>`:''}</span></div>
     ${blocoAjuda()}
     <div class="kpis" id="kpis">
       <div class="kpi canto"><div class="rot">Projetos ativos</div><div class="val" data-n="${ativos.length}">0</div></div>
@@ -983,6 +1023,7 @@ function renderPainel(){
      ${DB.config.agenda?`<div class="bloco canto" id="blocoHoje"><h2>Hoje na agenda <button class="bt" style="min-height:36px;font-size:13px" onclick="irAba('agenda')">Agenda</button></h2><div class="lista">${DB.agenda.filter(e=>e.dia===hoje.toLocaleDateString('pt-BR')).sort((a,b)=>a.hora.localeCompare(b.hora)).map(linhaEvento).join('')||'<div class="vazio">Nada marcado para hoje.</div>'}</div></div>`:''}
     </div>
     ${ajustes.length?`<div class="bloco canto" style="border:2px solid var(--ambar)"><h2>Clientes pediram ajuste</h2><div class="lista">${ajustes.map(a=>`<button class="linha" onclick="verProjeto(${a.p.id})"><img src="${IMG[a.img]}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover"><span class="meio"><b>${esc(a.p.cliente)} · ${esc(a.t)}</b><span>"${esc(a.nota||'Pediu ajuste')}"</span></span></button>`).join('')}</div></div>`:''}
+    ${DB.config.avaliacoes&&DB.avaliacoes.length?`<div class="bloco canto"><h2>Avaliações dos clientes <span class="estrelas-m">${'★'.repeat(Math.round(DB.avaliacoes.reduce((s,a)=>s+a.n,0)/DB.avaliacoes.length))}</span></h2><div class="lista">${DB.avaliacoes.map((a,i)=>`<div class="linha" style="cursor:default"><span class="meio"><b>${esc(a.nome)} · ${'★'.repeat(a.n)}</b><span style="white-space:normal">“${esc(a.texto)}”</span></span><button class="bt ${a.site?'pri':''}" style="min-height:40px;font-size:12.5px;padding:0 10px;flex:none" onclick="pubAval(${i})">${a.site?'✓ No site':'Mostrar no site'}</button></div>`).join('')}</div></div>`:''}
     <div class="bloco canto" id="blocoPed"><h2>Pedidos que chegaram <button class="bt" style="min-height:36px;font-size:13px" onclick="irAba('pedidos')">Ver todos</button></h2><div class="lista">${DB.leads.filter(l=>l.status==='novo').slice(0,3).map(linhaLead).join('')||'<div class="vazio">Nenhum pedido novo. Quando alguém pedir orçamento, aparece aqui.</div>'}</div></div>
     ${atras.length?`<div class="bloco canto"><h2>Cobrar hoje</h2><div class="lista">${atras.map(x=>`<div class="linha" style="cursor:default"><span class="av" style="background:var(--verm-suave);color:var(--verm)">${ini(x.p.cliente)}</span><span class="meio"><b>${esc(x.p.cliente)}</b><span>${brl(x.v)} · venceu ${x.d}</span></span><button class="bt wpp" style="min-height:40px;font-size:13px;padding:0 12px" onclick="cobrar(${x.p.id},${x.i})">Cobrar</button></div>`).join('')}</div></div>`:''}
     <div class="bloco canto" id="blocoProj"><h2>Projetos em andamento <button class="bt" style="min-height:36px;font-size:13px" onclick="irAba('projetos')">Ver todos</button></h2><div class="lista">${ativos.slice(0,4).map(linhaProj).join('')}</div></div>`;
@@ -1002,25 +1043,26 @@ function renderPainel(){
   if(aba==='pedidos'){
     const cont=k=>DB.leads.filter(l=>l.status===k).length;
     const lista=DB.leads.filter(l=>l.status===funil);
-    c.innerHTML=`<div class="cab"><h1>Pedidos</h1></div>
+    c.innerHTML=`<div class="cab"><h1>Pedidos</h1><button class="bt contorno lupa" onclick="abrirBusca()" aria-label="Buscar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
     <div class="funil">${[['novo','Novos'],['proposta','Proposta enviada'],['fechado','Fechados']].map(([k,t])=>`<button class="${funil===k?'on':''}" onclick="funilIr('${k}')"><b>${cont(k)}</b><span>${t}</span></button>`).join('')}</div>
     <div class="lista">${lista.map(linhaLead).join('')||`<div class="vazio bloco canto">${funil==='novo'?'Nenhum pedido novo agora.':funil==='proposta'?'Nenhuma proposta esperando resposta.':'Nenhum pedido fechado ainda.'}</div>`}</div>
     <p class="mud" style="font-size:13px;margin-top:12px">Pedido → proposta → fechado. Quando o cliente aceita, vira projeto com as parcelas.</p>`;
   }
   if(aba==='projetos'){
-    c.innerHTML=`<div class="cab"><h1>Projetos</h1><button class="bt pri" onclick="novoProjeto()">+ Novo</button></div>
+    c.innerHTML=`<div class="cab"><h1>Projetos</h1><span style="display:flex;gap:8px"><button class="bt contorno lupa" onclick="abrirBusca()" aria-label="Buscar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button class="bt pri" onclick="novoProjeto()">+ Novo</button></span></div>
     <div class="lista">${DB.projetos.map(linhaProj).join('')||'<div class="vazio bloco canto">Nenhum projeto ainda.</div>'}</div>`;
   }
   if(aba==='financeiro'){
     const todas=DB.projetos.flatMap(p=>p.parcelas.map((x,i)=>({...x,i,p}))).sort((a,b)=>dt(a.d)-dt(b.d));
     c.innerHTML=`<div class="cab"><h1>Financeiro</h1></div>
     <div class="kpis"><div class="kpi canto"><div class="rot">Recebido em dezembro</div><div class="val verde" data-n="${recebido}" data-m="1">R$ 0</div></div><div class="kpi canto"><div class="rot">A receber</div><div class="val" data-n="${receber}" data-m="1">R$ 0</div></div></div>
-    <div class="bloco canto"><h2>Parcelas</h2><div class="lista">${todas.map(x=>`<div class="linha" style="cursor:default"><span class="meio"><b>${esc(x.p.cliente)}</b><span>${x.d} · ${esc(x.p.tipo)}</span></span><span style="text-align:right"><b style="display:block;font-variant-numeric:tabular-nums">${brl(x.v)}</b>${etqParc(x)}</span></div>`).join('')}</div></div>
+    <div class="bloco canto"><h2>Recebido por mês</h2>${graficoMeses()}</div>
+    <div class="bloco canto"><h2>Parcelas</h2><div class="lista">${todas.map(x=>`<div class="linha" style="cursor:default"><span class="meio"><b>${esc(x.p.cliente)}</b><span>${x.d} · ${esc(x.p.tipo)}</span></span>${x.pago?`<button class="bt" style="min-height:38px;font-size:12.5px;padding:0 10px;flex:none" onclick="recibo(${x.p.id},${x.i})">Recibo</button>`:''}<span style="text-align:right"><b style="display:block;font-variant-numeric:tabular-nums">${brl(x.v)}</b>${etqParc(x)}</span></div>`).join('')}</div></div>
     <p class="mud" style="font-size:13px">Pix só aparece como pago depois de confirmado.</p>`;
-    contar();
+    contar();requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.gm-b i').forEach(b=>b.style.height=b.dataset.h)));
   }
   if(aba==='ajustes'){
-    const CH=[['areaCliente','Área do cliente','O cliente acompanha e aprova imagens por um link.','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'],['atendente','Atendente no WhatsApp','Anota o pedido e passa pronto para você.','<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],['agenda','Agenda de visitas','Visitas, reuniões e lembrete para o cliente.','<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>'],['cronograma','Cronograma da obra','Linha do tempo de cada projeto, com prazos.','<path d="M3 6h10M3 12h16M3 18h7"/>'],['docs','Documentos e prazos','RRT, alvará e habite-se de cada projeto.','<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/>'],['simulador','Simulador de orçamento no site','O cliente vê uma estimativa e manda para você.','<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2"/>'],['obra','Diário de obra','Fotos e andamento da obra para o cliente.','<path d="M2 20h20M5 20V10l7-6 7 6v10"/>'],['prefeitura','Prefeitura e documentos','Controle de alvará e regularização.','<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>']];
+    const CH=[['areaCliente','Área do cliente','O cliente acompanha e aprova imagens por um link.','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'],['atendente','Atendente no WhatsApp','Anota o pedido e passa pronto para você.','<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],['avaliacoes','Avaliações dos clientes','O cliente dá nota e você escolhe o que vai pro site.','<path d="m12 2 3 7 7 .6-5.3 4.7 1.6 7.1L12 17.8 5.7 21.4l1.6-7.1L2 9.6 9 9z"/>'],['agenda','Agenda de visitas','Visitas, reuniões e lembrete para o cliente.','<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>'],['cronograma','Cronograma da obra','Linha do tempo de cada projeto, com prazos.','<path d="M3 6h10M3 12h16M3 18h7"/>'],['docs','Documentos e prazos','RRT, alvará e habite-se de cada projeto.','<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/>'],['simulador','Simulador de orçamento no site','O cliente vê uma estimativa e manda para você.','<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2"/>'],['obra','Diário de obra','Fotos e andamento da obra para o cliente.','<path d="M2 20h20M5 20V10l7-6 7 6v10"/>'],['prefeitura','Prefeitura e documentos','Controle de alvará e regularização.','<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>']];
     const PR=[['casa','Projeto de casa','por m²',5],['interiores','Interiores','por ambiente',100],['3d','Imagem 3D','por imagem',25],['prefeitura','Prefeitura','valor base',100],['obra','Acompanhamento de obra','por m²',5],['reforma','Reforma','por m²',5]];
     c.innerHTML=`<div class="cab"><h1>Ajustes</h1></div><div class="bloco canto">${CH.map(([k,t,d,ic])=>`<div class="chave-linha ${DB.config[k]?'ligado':''}" id="cl-${k}"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span><span class="tx"><b>${t}</b><span>${d}</span></span><button class="chave" role="switch" aria-label="${t}" aria-checked="${DB.config[k]}" onclick="alternar('${k}',this)"><span class="anel"></span></button></div>`).join('')}</div>
     <p class="mud" style="font-size:13px;margin:-4px 0 18px">Desligar só esconde a função. Nenhum dado é apagado.</p>
@@ -1047,7 +1089,7 @@ window.verLead=id=>{const l=DB.leads.find(x=>x.id===id);
   ${l.proposta?`<div class="bloco canto"><h2>Proposta enviada <span class="mud" style="font-size:13px">${l.proposta.data}</span></h2><div class="parc" style="background:var(--bg)"><span>${l.proposta.parc}x de ${brl(l.proposta.valor/l.proposta.parc)}</span><span class="v">${brl(l.proposta.valor)}</span></div></div>`:''}
   <div style="display:grid;gap:8px">
    ${l.status==='novo'?`<button class="bt pri" onclick="montarProposta(${l.id})">Montar proposta</button><button class="bt wpp" onclick="this.disabled=true;this.textContent='Abrindo…';setTimeout(()=>{fecharFolha();toast('Na versão real, abre a conversa no WhatsApp')},500)">${ZAP}Responder no WhatsApp</button>`:''}
-   ${l.status==='proposta'?`<button class="bt pri" onclick="fecharFolha();virarProjeto(${l.id})">Cliente aceitou · virar projeto</button><button class="bt" onclick="this.disabled=true;this.textContent='Abrindo…';setTimeout(()=>{fecharFolha();toast('Na versão real, manda um lembrete da proposta no WhatsApp')},500)">Lembrar o cliente</button>`:''}
+   ${l.status==='proposta'?`<button class="bt pri" onclick="verProposta(${l.id})">Ver a proposta como o cliente vê</button><button class="bt" onclick="fecharFolha();virarProjeto(${l.id})">Cliente aceitou · virar projeto</button><button class="bt" onclick="this.disabled=true;this.textContent='Abrindo…';setTimeout(()=>{fecharFolha();toast('Na versão real, manda um lembrete da proposta no WhatsApp')},500)">Lembrar o cliente</button>`:''}
   </div>`)};
 window.montarProposta=id=>{const l=DB.leads.find(x=>x.id===id);let n=3;
   abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div><h2>Proposta para ${esc(l.nome)}</h2><p class="mud">${esc(SNOME[l.servico])} · ${esc(l.detalhe)}</p>
@@ -1123,6 +1165,37 @@ function sacode(el){el.classList.remove('sacode');void el.offsetWidth;el.classLi
 function vitoria(t,s){document.querySelector('.vitoria')?.remove();const v=document.createElement('div');v.className='vitoria';v.setAttribute('role','status');v.innerHTML=`<svg viewBox="0 0 52 52" width="58" height="58"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="3" class="vc"/><path d="M15 27l7 7 15-16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="vk"/></svg><b>${esc(t)}</b><span>${esc(s||'')}</span>`;document.body.appendChild(v);setTimeout(()=>v.classList.add('sai'),1900);setTimeout(()=>v.remove(),2400)}
 function confete(){if(reduz)return;const cores=['#16188A','#9AA2FF','#1E7B45','#F2B84B','#FFFFFF','#E2875C'];const box=document.createElement('div');box.className='confete';for(let i=0;i<70;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.background=cores[i%cores.length];s.style.animationDelay=Math.random()*.35+'s';s.style.animationDuration=1.3+Math.random()*1.1+'s';s.style.setProperty('--x',(Math.random()*160-80)+'px');s.style.setProperty('--r',(Math.random()*720-360)+'deg');box.appendChild(s)}document.body.appendChild(box);setTimeout(()=>box.remove(),2800)}
 window.vitoria=vitoria;window.confete=confete;
+/* busca rápida */
+window.abrirBusca=()=>{abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div><h2>Buscar</h2><div class="campo"><input id="buscaIn" type="search" placeholder="Cliente, projeto, cidade…" aria-label="Buscar" autocomplete="off"></div><div class="lista" id="buscaRes" style="margin-top:12px"></div>`);
+ const inp=$('#buscaIn'),res=$('#buscaRes');const sem=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const roda=()=>{const q=sem(inp.value.trim());if(!q){res.innerHTML='<div class="vazio">Digite o nome do cliente, o tipo de projeto ou a cidade.</div>';return}
+  const P=DB.projetos.filter(p=>sem(p.cliente+' '+p.tipo+' '+p.cidade).includes(q)).map(p=>`<button class="linha" onclick="fecharFolha();setTimeout(()=>verProjeto(${p.id}),260)"><span class="av">${ini(p.cliente)}</span><span class="meio"><b>${esc(p.cliente)} · ${esc(p.tipo)}</b><span>Projeto · ${ETAPAS[p.etapa]}</span></span></button>`);
+  const L=DB.leads.filter(l=>sem(l.nome+' '+l.detalhe+' '+l.cidade).includes(q)).map(l=>`<button class="linha" onclick="fecharFolha();setTimeout(()=>verLead(${l.id}),260)"><span class="av">${ini(l.nome)}</span><span class="meio"><b>${esc(l.nome)}</b><span>Pedido · ${esc(l.detalhe)}</span></span></button>`);
+  const A=DB.agenda.filter(e=>sem(e.cliente+' '+e.tipo+' '+(e.local||'')).includes(q)).map(e=>`<button class="linha" onclick="fecharFolha();diaSel='${e.dia}';irAba('agenda')"><span class="hora" style="background:var(--marca-suave);color:var(--marca);border-radius:10px;padding:8px;font-weight:800">${e.dia.slice(0,5)}</span><span class="meio"><b>${esc(e.tipo)} · ${esc(e.cliente)}</b><span>Agenda · ${e.hora}</span></span></button>`);
+  const tudo=[...P,...L,...A];res.innerHTML=tudo.join('')||`<div class="vazio">Não achei "${esc(inp.value)}".<br><button class="bt" onclick="$('#buscaIn').value='';$('#buscaIn').dispatchEvent(new Event('input'))">Limpar busca</button></div>`};
+ inp.oninput=roda;roda();setTimeout(()=>inp.focus(),300)};
+/* gráfico de meses e recibo */
+function graficoMeses(){const ms=[[8,'Set'],[9,'Out'],[10,'Nov'],[11,'Dez']];const v=ms.map(([m])=>DB.projetos.flatMap(p=>p.parcelas).filter(x=>x.pago&&dt(x.d).getMonth()===m&&dt(x.d).getFullYear()===2026).reduce((s,x)=>s+x.v,0));const mx=Math.max(...v,1);
+ return `<div class="gm">${ms.map(([m,n],i)=>`<div class="gm-c"><span class="gm-v">${v[i]?brl0(v[i]):'—'}</span><span class="gm-b"><i style="height:0" data-h="${Math.max(3,v[i]/mx*100)}%" class="${m===11?'atual':''}"></i></span><span class="gm-n">${n}</span></div>`).join('')}</div>`}
+window.recibo=(id,i)=>{const p=DB.projetos.find(x=>x.id===id),x=p.parcelas[i];const txt=`RECIBO\n\nRecebi de ${p.cliente} o valor de ${brl(x.v)}, referente à ${i+1}ª parcela do ${p.tipo} (${SNOME[p.servico]||''}).\n\nData: ${x.d}\n\nÍtalo Lopes · Arquiteto e Urbanista · CAU A153576-5`;
+ abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div><div class="recibo"><img src="${IMG.icone}" alt="" class="rc-logo"><span class="rc-t">RECIBO</span><b class="rc-v">${brl(x.v)}</b><p>Recebi de <b>${esc(p.cliente)}</b> o valor acima, referente à ${i+1}ª parcela do ${esc(p.tipo)}.</p><div class="rc-l"><span>Data</span><b>${x.d}</b></div><div class="rc-l"><span>Forma</span><b>Pix</b></div><div class="rc-ass">Ítalo Lopes<br><small>Arquiteto e Urbanista · CAU A153576-5</small></div></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button class="bt" id="rcCop">Copiar texto</button><button class="bt wpp" onclick="this.textContent='Abrindo…';setTimeout(()=>{fecharFolha();toast('Na versão real, vai no WhatsApp do cliente')},400)">${ZAP}Enviar</button></div>`);
+ $('#rcCop').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(txt);b.textContent='✓ Copiado';b.classList.add('pulsa-ok')}catch(er){b.textContent='Não deu para copiar';sacode(b)}setTimeout(()=>{b.textContent='Copiar texto';b.classList.remove('pulsa-ok')},1800)}};
+/* proposta que o cliente vê e aceita */
+window.verProposta=id=>{const l=DB.leads.find(x=>x.id===id),pr=l.proposta;const et=(l.servico==='interiores'?['Levantamento do ambiente','Estudo e imagens 3D','Detalhamento dos móveis']:l.servico==='prefeitura'?['Levantamento','Desenho da casa','Protocolo e aprovação']:['Levantamento','Estudo preliminar','Imagens 3D','Projeto executivo','Aprovação na prefeitura']);
+ abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div><div class="prop">
+ <div class="prop-topo"><img src="${IMG.icone}" alt=""><div><small>PROPOSTA</small><b>${esc(l.nome)}</b><span>${esc(SNOME[l.servico])} · ${esc(l.cidade)}</span></div></div>
+ <p class="mud" style="margin:14px 0 8px">${esc(l.detalhe)}</p>
+ <h3>O que está incluído</h3><ol class="prop-et">${et.map(e=>`<li>${e}</li>`).join('')}</ol>
+ <h3>Investimento</h3><div class="prop-val"><b>${brl(pr.valor)}</b><span>em ${pr.parc}x de ${brl(pr.valor/pr.parc)} no Pix, pago por etapa</span></div>
+ <p class="mud" style="font-size:13px;margin-top:10px">Proposta válida por 10 dias a partir de ${pr.data}. Ítalo Lopes · CAU A153576-5.</p>
+ <div style="display:grid;gap:8px;margin-top:16px"><button class="bt pri" style="min-height:52px" onclick="fecharFolha();setTimeout(()=>virarProjeto(${l.id}),260)">Aceitar proposta</button><button class="bt" onclick="fecharFolha();toast('Na versão real, abre o WhatsApp do Ítalo com a dúvida')">Tenho uma dúvida</button></div>
+ <p class="mud" style="font-size:12px;text-align:center;margin-top:10px">É assim que o cliente vê a proposta no link dele</p></div>`)};
+/* avaliações */
+window.avaliar=id=>{const n=window._nota||0,b=$('#avBt');if(!n){sacode($('#estrelas'));toast('Escolha de 1 a 5 estrelas');return}b.disabled=true;b.textContent='Enviando…';setTimeout(()=>{const p=DB.projetos.find(x=>x.id===id);DB.avaliacoes.unshift({pid:id,nome:p.cliente.split(' ')[0]+' · '+p.cidade,n,texto:($('#avTx').value.trim()||'Atendimento excelente.').slice(0,240),site:false});salvar();renderCliente();vitoria('Obrigado!','Sua avaliação foi para o Ítalo')},450)};
+window.pubAval=i=>{const a=DB.avaliacoes[i];a.site=!a.site;salvar();renderPainel();renderDepo();toast(a.site?'Agora aparece no site':'Saiu do site')};
+function renderDepo(){const pub=DB.avaliacoes.filter(a=>a.site&&DB.config.avaliacoes);const s=$('#depo');if(!s)return;s.classList.toggle('oculto',!pub.length);$('#depoLista').innerHTML=pub.map(a=>`<figure class="depo-c"><span class="estrelas-m">${'★'.repeat(a.n)}</span><blockquote>“${esc(a.texto)}”</blockquote><figcaption>${esc(a.nome)}</figcaption></figure>`).join('')}
+
 /* demonstração ao vivo: um pedido chega sozinho */
 function pedidoAoVivo(){if(window._aoVivo||$('#v-painel').classList.contains('oculto'))return;window._aoVivo=1;const l={id:Date.now(),nome:'Carla Nunes',tel:'(74) 99888-0000',servico:'reforma',detalhe:'Reformar a fachada da loja',cidade:'Remanso',quando:'agora',origem:'WhatsApp',status:'novo'};DB.leads.unshift(l);salvar();if(aba==='inicio'||aba==='pedidos')renderPainel();toast('🔔 Novo pedido: Carla Nunes · Reforma');setTimeout(()=>{const b=document.querySelector('#pilula button:nth-child(4)')||document.querySelector('.lateral .item:nth-of-type(3)');b&&b.classList.add('bate');setTimeout(()=>b&&b.classList.remove('bate'),400)},100)}
 
@@ -1141,8 +1214,10 @@ function renderCliente(){
   <div class="bloco canto"><h2>Novidades</h2>${p.novidades.length?`<div class="lista">${p.novidades.map(n=>`<div class="linha" style="cursor:default;min-height:0"><span class="meio"><span>${n.d}</span><b style="white-space:normal;font-weight:700">${esc(n.t)}</b></span></div>`).join('')}</div>`:'<p class="mud">Assim que o Ítalo avançar, aparece aqui.</p>'}</div>
   <div class="bloco canto"><h2>Pagamento</h2><div class="parcelas" style="margin-top:0">${p.parcelas.map((x,i)=>`<div class="parc" style="background:var(--bg)"><span>${i+1}ª · ${x.d}</span><span class="v">${brl(x.v)}</span>${etqParc(x)}</div>`).join('')}</div>
   ${prox?`<button class="bt pri" style="width:100%;margin-top:12px" onclick="toast('Na versão real, gera o Pix desta parcela')">Pagar ${brl(prox.v)} com Pix</button>`:''}</div>
+  ${DB.config.avaliacoes?(()=>{const a=DB.avaliacoes.find(x=>x.pid===p.id);return a?`<div class="bloco canto"><h2>Sua avaliação</h2><p class="estrelas-m" style="font-size:22px">${'★'.repeat(a.n)}</p><p class="mud">“${esc(a.texto)}”. Obrigado!</p></div>`:`<div class="bloco canto" id="blocoAval"><h2>Como está sendo o atendimento?</h2><div class="estrelas" id="estrelas" role="radiogroup" aria-label="Nota">${[1,2,3,4,5].map(n=>`<button type="button" role="radio" aria-label="${n} de 5" data-n="${n}">★</button>`).join('')}</div><textarea id="avTx" rows="2" placeholder="Conte em poucas palavras (opcional)" style="width:100%;margin-top:10px;padding:12px 14px;border-radius:var(--r-botao);border:1.5px solid var(--linha);background:var(--bg);min-height:46px"></textarea><button class="bt pri" style="width:100%;margin-top:10px" id="avBt" onclick="avaliar(${p.id})">Enviar avaliação</button></div>`})():''}
   <button class="bt wpp" style="width:100%" onclick="toast('Abre o WhatsApp do Ítalo')">${ZAP}Falar com o Ítalo</button>
   <p class="mud" style="font-size:12.5px;text-align:center;margin-top:14px">Link pessoal do cliente, sem senha · dados de exemplo</p>`;
+  let nota=0;c.querySelectorAll('#estrelas button').forEach(b=>b.onclick=()=>{nota=+b.dataset.n;window._nota=nota;c.querySelectorAll('#estrelas button').forEach(x=>{x.classList.toggle('on',+x.dataset.n<=nota);x.setAttribute('aria-checked',+x.dataset.n===nota)});b.classList.add('pop');setTimeout(()=>b.classList.remove('pop'),300)});window._nota=0;
   c.querySelectorAll('.troca-cli button').forEach(b=>b.onclick=()=>{clienteId=+b.dataset.id;renderCliente()});
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const e=$('#cliProg');if(e)e.style.width=pct+'%'}));
 }
@@ -1169,7 +1244,7 @@ function minTour(){document.querySelector('.tour')?.remove();const b=document.cr
 function fecharTour(){limparAlvo();document.querySelector('.tour')?.remove();document.querySelector('.tour-pilula')?.remove()}
 
 /* ---------- início ---------- */
-renderFiltros();renderPort();renderSim();aplicarConfig();requestAnimationFrame(moverLente);
+renderFiltros();renderPort();renderSim();aplicarConfig();renderDepo();requestAnimationFrame(moverLente);
 const hv=location.hash.slice(1);if(['painel','cliente'].includes(hv))irVista(hv,true);
 observarSurge();
 }
