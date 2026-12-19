@@ -190,6 +190,7 @@ public class MainActivity extends Activity {
                     js("window.sextaVozProgresso&&sextaVozProgresso(" + p + ")");
                 }
                 if (pct >= 100f) {
+                    try { pr.flush(); } catch (Exception ignored) { }
                     EagleProfile perfil = pr.export();
                     Acoes.prefs(this).edit().putString("perfil", Base64.encodeToString(perfil.getBytes(), Base64.NO_WRAP)).putBoolean("soMinha", true).apply();
                     perfil.delete();

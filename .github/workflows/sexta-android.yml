@@ -62,7 +62,7 @@ jobs:
       - name: Mostrar o erro (se falhar)
         if: failure()
         run: |
-          grep -nE "^e: |error:|What went wrong|Could not|Caused by|status code|> |Exception|at org.gradle.groovy|build.gradle" build.log | head -50 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}' > erro.txt
+          grep -nE "^e: |error:|symbol:|location:|What went wrong|Could not|Caused by|status code|> |Exception|at org.gradle.groovy|build.gradle" build.log | head -50 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}' > erro.txt
           echo "::error::$(cat erro.txt)"
 
       - name: Publicar em Releases
