@@ -184,7 +184,7 @@ a{color:inherit}
   <h2 class="serif">Projetos que saíram do papel</h2>
   <p class="sub">Toque numa foto para ver em tela cheia, do jeitinho que foi feita.</p>
   <div class="chips-f" id="filtrosPort" role="tablist" aria-label="Filtrar projetos"><span class="pil" id="pilF"></span></div>
-  <div class="mural foco" id="mural"></div>
+  <div class="mural foco" id="mural"></div><div class="mais-port"><button class="bt contorno" id="maisPort" onclick="verMaisPort()"></button></div>
   <p class="fonte"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>Imagens do Instagram @arquitetoitalolopes</p>
 </section>
 
@@ -206,7 +206,7 @@ a{color:inherit}
   <div class="eti">Do traço à obra</div>
   <h2 class="serif">O que você vê no 3D é o que fica pronto</h2>
   <p class="sub">Projeto "Navegando nas ondas da leitura", em Remanso: do rascunho no caderno à imagem 3D e à obra montada.</p>
-  <div class="trilha">
+  <div class="trilha fileira">
     <div class="etp surge"><img src="img/esboco-caderno.jpg" alt="Rascunho do projeto num caderno"><div class="tx"><span class="n">1</span><b>A ideia</b><p>Tudo começa no papel, conversando sobre o que o espaço precisa.</p></div></div>
     <div class="etp surge" style="transition-delay:80ms"><img src="img/portal-remanso.jpg" alt="Imagem 3D do portal Navegando nas ondas da leitura"><div class="tx"><span class="n">2</span><b>Imagem 3D</b><p>Você vê cores, materiais e luz antes de gastar com a obra.</p></div></div>
     <div class="etp surge" style="transition-delay:160ms"><img src="img/portal-real.jpg" alt="Portal pronto, montado em Remanso"><div class="tx"><span class="n">3</span><b>Pronto</b><p>A obra fica igual ao projeto aprovado.</p></div></div>
@@ -231,7 +231,7 @@ a{color:inherit}
   <div class="eti">Serviços</div>
   <h2 class="serif">Do projeto à chave na mão</h2>
   <p class="sub">Escolha só uma parte ou deixe tudo com o Ítalo.</p>
-  <div class="servs" id="servs"></div>
+  <div class="servs fileira" id="servs"></div><span class="dica-desliza">Deslize para o lado →</span>
 </section>
 
 <!-- Simulador -->
@@ -291,7 +291,7 @@ a{color:inherit}
   <div class="eti">Como funciona</div>
   <h2 class="serif">Cinco passos, sem dor de cabeça</h2>
   <p class="sub">Você acompanha tudo pelo celular, com um link só seu.</p>
-  <div class="linha-tempo" id="linhaTempo"></div>
+  <div class="linha-tempo fileira" id="linhaTempo"></div><span class="dica-desliza">Deslize para o lado →</span>
 </section>
 
 <!-- Sobre -->
@@ -390,6 +390,30 @@ footer.rod img{height:62px;width:auto}
 <button class="demo-chip esconde" id="demoChip" onclick="abrirDemo()">HR Smart · ver o sistema</button>
 </div>
 
+<style>
+/* Site mais curto (19/12): menos rolagem no celular */
+.dica-desliza{display:none;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--txt2);margin-top:6px}
+.sec{padding-block:44px}
+@media(min-width:960px){.sec{padding-block:64px}}
+.mural .obra.extra{display:none}
+.mural.aberto .obra.extra{display:block}
+.mais-port{display:flex;justify-content:center;margin-top:16px}
+.mais-port .bt{min-height:48px;padding:0 22px}
+@media(max-width:759px){
+ .fileira{display:flex!important;grid-template-columns:none!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin-inline:-20px;padding:4px 20px 10px;scrollbar-width:none}
+ .fileira::-webkit-scrollbar{display:none}
+ .fileira>*{flex:0 0 78%;scroll-snap-align:start;min-width:0}
+ .linha-tempo.fileira>*{flex-basis:62%}
+ .servs.fileira>*{flex-basis:72%}
+ .etp:not(:last-child)::after{display:none}
+ .sobre .fotos{max-width:300px}
+ .sobre{padding:22px;gap:20px}
+ .hero{padding:84px 0 40px}
+ .hero .fatos{margin-top:22px}
+ .leque{max-width:420px}
+ .dica-desliza{display:flex}
+}
+</style>
 <!-- Tela cheia das fotos -->
 <style>
 .luz{position:fixed;inset:0;z-index:70;background:rgba(5,5,22,.96);display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity 220ms}
@@ -711,14 +735,15 @@ let catOn='todos',luzLista=[],luzServ='casa';
 function moverPil(){const b=$('#filtrosPort button.on'),p=$('#pilF');if(!b||!p)return;p.style.left=b.offsetLeft+'px';p.style.width=b.offsetWidth+'px'}
 function renderFiltros(){
  const box=$('#filtrosPort');box.querySelectorAll('button').forEach(b=>b.remove());
- CATS.forEach(([k,t])=>{const b=document.createElement('button');b.role='tab';b.textContent=t;b.className=catOn===k?'on':'';b.setAttribute('aria-selected',catOn===k);b.onclick=()=>{catOn=k;box.querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b)});moverPil();filtrarPort()};box.appendChild(b)});
+ CATS.forEach(([k,t])=>{const b=document.createElement('button');b.role='tab';b.textContent=t;b.className=catOn===k?'on':'';b.setAttribute('aria-selected',catOn===k);b.onclick=()=>{catOn=k;box.querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b)});moverPil();$('#mural').classList.remove('aberto');filtrarPort()};box.appendChild(b)});
  requestAnimationFrame(moverPil);
 }
 function renderPort(){
  $('#mural').innerHTML=OBRAS.map((o,i)=>`<button class="obra revela-m" data-c="${o.c}" data-i="${i}" aria-label="${esc(o.t)}, ver em tela cheia">${o.v?`<video src="${IMG[o.k]}" poster="${IMG[o.k+'-capa']}" muted autoplay loop playsinline preload="metadata" aria-label="${esc(o.t)}"></video><span class="play">▶ Vídeo</span>`:`<img src="${IMG[o.k]}" width="${LARG[o.k]||780}" height="${ALT[o.k]||1040}" alt="${esc(o.t)}">`}<span class="leg"><b>${esc(o.t)}</b><span>${esc(o.s)}</span></span></button>`).join('');
- $('#mural').querySelectorAll('.obra').forEach(b=>{b.onclick=()=>abrirLuz(+b.dataset.i);});revelarMural();
+ $('#mural').querySelectorAll('.obra').forEach(b=>{b.onclick=()=>abrirLuz(+b.dataset.i);});filtrarPort();
 }
-function filtrarPort(){$('#mural').querySelectorAll('.obra').forEach(e=>{const ok=catOn==='todos'||e.dataset.c===catOn;e.classList.toggle('some',!ok);if(ok){e.classList.remove('ve')}});requestAnimationFrame(()=>requestAnimationFrame(revelarMural))}
+function filtrarPort(){const lim=innerWidth<760?6:8;let n=0;$('#mural').querySelectorAll('.obra').forEach(e=>{const ok=catOn==='todos'||e.dataset.c===catOn;e.classList.toggle('some',!ok);if(ok){n++;e.classList.toggle('extra',n>lim);e.classList.remove('ve')}});const ab=$('#mural').classList.contains('aberto'),b=$('#maisPort');b.parentElement.style.display=n>lim?'':'none';b.textContent=ab?'Mostrar menos':`Ver todos os projetos (${n})`;requestAnimationFrame(()=>requestAnimationFrame(revelarMural))}
+window.verMaisPort=()=>{const m=$('#mural'),ab=m.classList.toggle('aberto');filtrarPort();if(!ab)$('#portfolio').scrollIntoView({behavior:reduz?'auto':'smooth'})};
 function abrirLuz(i){
  luzLista=OBRAS.map((o,j)=>j).filter(j=>catOn==='todos'||OBRAS[j].c===catOn);const pos=Math.max(0,luzLista.indexOf(i));
  $('#luzTrilho').innerHTML=luzLista.map(j=>`<div class="quadro">${OBRAS[j].v?`<video src="${IMG[OBRAS[j].k]}" muted autoplay loop playsinline controls></video>`:`<img src="${IMG[OBRAS[j].k]}" alt="${esc(OBRAS[j].t)}">`}</div>`).join('');
@@ -738,7 +763,7 @@ $('#luzTrilho').addEventListener('touchend',e=>{if(toqueY!==null&&e.changedTouch
 function revelarMural(){$('#mural').querySelectorAll('.obra:not(.ve)').forEach(b=>{const r=b.getBoundingClientRect();if(r.top<innerHeight*.95&&r.bottom>0)b.classList.add('ve')})}
 let _rm=0;addEventListener('scroll',()=>{cancelAnimationFrame(_rm);_rm=requestAnimationFrame(revelarMural)},{passive:true});
 const ioRev=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('ve');ioRev.unobserve(e.target)}}),{threshold:.12});
-function observarSurge(){document.querySelectorAll('.surge:not(.ve)').forEach(e=>ioRev.observe(e))}
+function observarSurge(){document.querySelectorAll('.surge:not(.ve)').forEach(e=>{if(innerWidth<760&&e.closest('.fileira'))e.classList.add('ve');else ioRev.observe(e)})}
 
 /* serviços com luz que segue o mouse */
 $('#servs').innerHTML=SERVICOS.map((s,i)=>`<button class="serv surge" style="transition-delay:${i*70}ms" data-s="${s.id}"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${s.ic}</svg></span><h3>${s.n}</h3><p>${s.d}</p><span class="ir">Pedir orçamento →</span></button>`).join('');
