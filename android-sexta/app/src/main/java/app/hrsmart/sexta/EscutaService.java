@@ -191,11 +191,11 @@ public class EscutaService extends Service {
     private static float nota(Eagle eagle, EagleProfile perfil, short[] pcm) {
         try {
             eagle.reset();
-            int pedaco = Math.max(eagle.getMinProcessSamples(), 512);
             float soma = 0; int k = 0;
-            for (int i = 0; i + pedaco <= pcm.length; i += pedaco) {
-                short[] c = new short[pedaco];
-                System.arraycopy(pcm, i, c, 0, pedaco);
+            // pedaços de 1 s: a nota final é a média dos pedaços com voz
+            for (int i = 0; i + 16000 <= pcm.length || (i == 0 && pcm.length > 0); i += 16000) {
+                short[] c = new short[Math.min(16000, pcm.length - i)];
+                System.arraycopy(pcm, i, c, 0, c.length);
                 float[] r = eagle.process(c, new EagleProfile[]{perfil});
                 if (r != null && r.length > 0) { soma += r[0]; k++; }
             }
