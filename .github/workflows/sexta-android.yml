@@ -55,14 +55,14 @@ jobs:
       - name: Gerar o APK
         run: |
           export KS_ARQUIVO=~/.sexta-assinatura/sexta.jks KS_SENHA="$(cat ~/.sexta-assinatura/senha)" VERSAO_CODIGO=${{ github.run_number }}
-          gradle assembleRelease --no-daemon --console=plain 2>&1 | tee build.log
+          gradle assembleRelease --no-daemon --console=plain --stacktrace 2>&1 | tee build.log
           test -f app/build/outputs/apk/release/app-release.apk
           cp app/build/outputs/apk/release/app-release.apk Sexta-feira.apk
 
       - name: Mostrar o erro (se falhar)
         if: failure()
         run: |
-          grep -nE "^e: |error:|What went wrong|Could not|Caused by|status code|> " build.log | head -60 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}' > erro.txt
+          grep -nE "^e: |error:|What went wrong|Could not|Caused by|status code|> |Exception|at org.gradle.groovy|build.gradle" build.log | head -50 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}' > erro.txt
           echo "::error::$(cat erro.txt)"
 
       - name: Publicar em Releases
