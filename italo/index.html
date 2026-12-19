@@ -206,6 +206,19 @@ a{color:inherit}
   <div class="eti">Do traço à obra</div>
   <h2 class="serif">O que você vê no 3D é o que fica pronto</h2>
   <p class="sub">Projeto "Navegando nas ondas da leitura", em Remanso: do rascunho no caderno à imagem 3D e à obra montada.</p>
+<div class="cena" id="cena" hidden>
+  <div class="palco" id="palcoC">
+   <div class="cena-copy" id="cenaCopy"><span class="cena-n" id="cenaN">01 / 04</span><h3 class="serif" id="cenaT">Tudo começa no papel</h3><p id="cenaS">Rascunho do projeto “Navegando nas ondas da leitura”, em Remanso.</p></div>
+   <div class="cena-quadro" id="cenaQ" aria-hidden="true">
+    <img class="cq c1" src="img/esboco-caderno.jpg" alt="">
+    <svg class="cq-linha" viewBox="0 0 100 100" preserveAspectRatio="none"><path id="cenaLinha" d="M18 82 L18 46 L50 22 L82 46 L82 82 Z M42 82 L42 62 L58 62 L58 82" pathLength="1"/></svg>
+    <img class="cq c2" src="img/portal-remanso.jpg" alt="">
+    <img class="cq c3" src="img/portal-real.jpg" alt="">
+    <span class="cq-etq" id="cenaE">Rascunho</span>
+   </div>
+   <div class="cena-pe"><span class="cena-barra"><i id="cenaBar"></i></span><button class="bt contorno" id="cenaPlay" type="button">▶ Assistir</button><button class="bt pri" type="button" onclick="abrirChat()">Pedir orçamento</button></div>
+  </div>
+ </div>
   <div class="trilha fileira">
     <div class="etp surge"><img src="img/esboco-caderno.jpg" alt="Rascunho do projeto num caderno"><div class="tx"><span class="n">1</span><b>A ideia</b><p>Tudo começa no papel, conversando sobre o que o espaço precisa.</p></div></div>
     <div class="etp surge" style="transition-delay:80ms"><img src="img/portal-remanso.jpg" alt="Imagem 3D do portal Navegando nas ondas da leitura"><div class="tx"><span class="n">2</span><b>Imagem 3D</b><p>Você vê cores, materiais e luz antes de gastar com a obra.</p></div></div>
@@ -393,6 +406,40 @@ footer.rod img{height:62px;width:auto}
 </div>
 
 <style>
+
+/* Cena de rolagem (Padrão HR 54 / manual 3.1) */
+.cena{position:relative;height:340vh;margin-top:22px}
+.cena[hidden]{display:none}
+.cena-on .trilha,.cena-on .traco-sec .dica-desliza{display:none!important}
+.palco{position:sticky;top:0;height:100vh;height:100svh;display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:72px 0 16px}
+.cena-copy{will-change:transform}
+.cena-n{font-size:12.5px;font-weight:800;letter-spacing:.14em;color:var(--marca)}
+.cena-copy h3{font-size:clamp(26px,4.6vw,42px);line-height:1.08;margin-top:6px}
+.cena-copy p{color:var(--txt2);margin-top:6px;max-width:460px}
+.cena-quadro{position:relative;min-height:0;justify-self:center;height:100%;aspect-ratio:3/4;max-width:100%;border-radius:var(--r-caixa);overflow:hidden;background:var(--sup2);box-shadow:0 30px 60px -20px rgba(10,12,60,.45)}
+.cq{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform,opacity}
+.cq-linha{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cq-linha path{fill:none;stroke:#1B1F9A;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1 1;stroke-dashoffset:1;filter:drop-shadow(0 0 2px rgba(255,255,255,.9))}
+.cq-etq{position:absolute;left:12px;bottom:12px;background:rgba(6,6,30,.72);color:#fff;font-size:12.5px;font-weight:800;padding:6px 12px;border-radius:999px}
+.cena-pe{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cena-pe .bt{min-height:48px}
+.cena-pe .bt.pri{min-height:56px;padding:0 22px}
+.cena-barra{flex:1 1 120px;height:4px;background:var(--sup2);border-radius:999px;overflow:hidden}
+.cena-barra i{display:block;height:100%;background:var(--marca);transform-origin:left;transform:scaleX(.02)}
+@media(min-width:900px){
+ .palco{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-rows:1fr auto;column-gap:48px;align-items:center;padding:96px 0 24px}
+ .cena-copy{grid-column:1;grid-row:1}
+ .cena-quadro{grid-column:2;grid-row:1/3;height:calc(100svh - 140px)}
+ .cena-pe{grid-column:1;grid-row:2;align-self:end}
+}
+/* manual 3.1: alvos de toque de 48 px no site, ação principal 56 px */
+#v-site .bt{min-height:48px}
+.chips-f button{min-height:48px}
+.contato .dados a{min-height:48px}
+.nav .marca-l{min-height:48px}
+.rod a{display:inline-flex;align-items:center;min-height:44px}
+#v-site .hero .bt.claro,#v-site .contato .bt.pri{min-height:56px}
+
 /* Site mais curto (19/12): menos rolagem no celular */
 .dica-desliza{display:none;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--txt2);margin-top:6px}
 .sec{padding-block:44px}
@@ -798,7 +845,7 @@ document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>irVista(b.data
 function irVista(v,semHash){
   document.querySelectorAll('#seg button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));moverLente();
   ['site','painel','cliente'].forEach(k=>$('#v-'+k).classList.toggle('oculto',k!==v));document.querySelector('.demo').classList.toggle('oculto',v==='site');requestAnimationFrame(moverLente);
-  if(v==='painel'){renderPainel();clearTimeout(window._tv);window._tv=setTimeout(pedidoAoVivo,9000)}if(v==='cliente')renderCliente();
+  if(v==='site'&&window._medeCena)setTimeout(window._medeCena,60);if(v==='painel'){renderPainel();clearTimeout(window._tv);window._tv=setTimeout(pedidoAoVivo,9000)}if(v==='cliente')renderCliente();
   if(!semHash){try{history.replaceState(null,'',v==='site'?location.pathname+location.search:'#'+v)}catch(e){}}
   window.scrollTo({top:0});
 }
@@ -848,8 +895,8 @@ function renderPort(){
  $('#mural').innerHTML=OBRAS.map((o,i)=>`<button class="obra revela-m" data-c="${o.c}" data-i="${i}" aria-label="${esc(o.t)}, ver em tela cheia">${o.v?`<video src="${IMG[o.k]}" poster="${IMG[o.k+'-capa']}" muted autoplay loop playsinline preload="metadata" aria-label="${esc(o.t)}"></video><span class="play">▶ Vídeo</span>`:`<img src="${IMG[o.k]}" width="${LARG[o.k]||780}" height="${ALT[o.k]||1040}" alt="${esc(o.t)}">`}<span class="leg"><b>${esc(o.t)}</b><span>${esc(o.s)}</span></span></button>`).join('');
  $('#mural').querySelectorAll('.obra').forEach(b=>{b.onclick=()=>abrirLuz(+b.dataset.i);});filtrarPort();
 }
-function filtrarPort(){const lim=innerWidth<760?6:8;let n=0;$('#mural').querySelectorAll('.obra').forEach(e=>{const ok=catOn==='todos'||e.dataset.c===catOn;e.classList.toggle('some',!ok);if(ok){n++;e.classList.toggle('extra',n>lim);e.classList.remove('ve')}});const ab=$('#mural').classList.contains('aberto'),b=$('#maisPort');b.parentElement.style.display=n>lim?'':'none';b.textContent=ab?'Mostrar menos':`Ver todos os projetos (${n})`;requestAnimationFrame(()=>requestAnimationFrame(revelarMural))}
-window.verMaisPort=()=>{const m=$('#mural'),ab=m.classList.toggle('aberto');filtrarPort();if(!ab)$('#portfolio').scrollIntoView({behavior:reduz?'auto':'smooth'})};
+function filtrarPort(){const lim=innerWidth<760?6:8;let n=0;$('#mural').querySelectorAll('.obra').forEach(e=>{const ok=catOn==='todos'||e.dataset.c===catOn;e.classList.toggle('some',!ok);if(ok){n++;e.classList.toggle('extra',n>lim);e.classList.remove('ve')}});const ab=$('#mural').classList.contains('aberto'),b=$('#maisPort');b.parentElement.style.display=n>lim?'':'none';b.textContent=ab?'Mostrar menos':`Ver todos os projetos (${n})`;requestAnimationFrame(()=>requestAnimationFrame(revelarMural));window._medeCena&&setTimeout(window._medeCena,60)}
+window.verMaisPort=()=>{const m=$('#mural'),ab=m.classList.toggle('aberto');filtrarPort();window._medeCena&&setTimeout(window._medeCena,50);if(!ab)$('#portfolio').scrollIntoView({behavior:reduz?'auto':'smooth'})};
 function abrirLuz(i){
  luzLista=OBRAS.map((o,j)=>j).filter(j=>catOn==='todos'||OBRAS[j].c===catOn);const pos=Math.max(0,luzLista.indexOf(i));
  $('#luzTrilho').innerHTML=luzLista.map(j=>`<div class="quadro">${OBRAS[j].v?`<video src="${IMG[OBRAS[j].k]}" muted autoplay loop playsinline controls></video>`:`<img src="${IMG[OBRAS[j].k]}" alt="${esc(OBRAS[j].t)}">`}</div>`).join('');
@@ -921,6 +968,49 @@ window.abrirDemo=()=>abrirFolha(`<button class="fechar" onclick="fecharFolha()" 
 let ultYs=0;addEventListener('scroll',()=>{if($('#v-site').classList.contains('oculto'))return;const y=scrollY;$('#nav').classList.toggle('vidro',y>40);const ct=$('#contato').getBoundingClientRect().top;const esc2=y<innerHeight*.6||(y>ultYs&&y>900)||ct<innerHeight*.75;$('#flutua').classList.toggle('esconde',esc2);$('#demoChip').classList.toggle('esconde',esc2);ultYs=y},{passive:true});
 addEventListener('resize',()=>moverPil());
 
+
+
+/* ---------- cena de rolagem: rascunho → 3D → obra pronta (receita Brasa) ---------- */
+(function(){
+ const cena=$('#cena'),palco=$('#palcoC'),play=$('#cenaPlay');if(!cena)return;
+ if(reduz||innerHeight<540||innerWidth<320)return; // sem movimento: fica a trilha estática
+ const POSES=[['01 / 04','Tudo começa no papel','Rascunho do projeto “Navegando nas ondas da leitura”, em Remanso.','Rascunho'],
+  ['02 / 04','Vira imagem 3D','Cores, materiais e luz aprovados antes de gastar com a obra.','Imagem 3D'],
+  ['03 / 04','E fica igual na obra','O portal montado em Remanso, do jeito que foi aprovado.','Obra pronta'],
+  ['04 / 04','Do traço à chave na mão','Conte o que você quer. O Ítalo responde com os próximos passos.','Remanso · BA']];
+ const cl=x=>Math.max(0,Math.min(1,x)),sm=t=>{t=cl(t);return t*t*(3-2*t)};
+ const c1=cena.querySelector('.c1'),c2=cena.querySelector('.c2'),c3=cena.querySelector('.c3'),linha=$('#cenaLinha'),copy=$('#cenaCopy');
+ let atual=-1,topo=0,span=1,quadro=0,relogio=null;const DUR=9000;
+ function desenha(p){ // p de 0 a 3
+  const passo=Math.min(3,Math.round(p));
+  if(passo!==atual){atual=passo;const [n,ti,s,e]=POSES[passo];$('#cenaN').textContent=n;$('#cenaT').textContent=ti;$('#cenaS').textContent=s;$('#cenaE').textContent=e}
+  copy.style.transform=`translateY(${(passo-p)*20}px)`;
+  $('#cenaBar').style.transform=`scaleX(${.02+.98*p/3})`;
+  const a=sm(p),b=sm(p-1),c=sm((p-2)/.6);
+  linha.style.strokeDashoffset=1-cl(p*2.2);
+  c1.style.transform=`scale(${.94+.06*cl(p)}) rotate(${-3+3*cl(p)}deg)`;
+  c2.style.opacity=sm((p-.32)/.36);c2.style.transform=`scale(${1.06-.06*sm((p-.32)/.36)})`;
+  c3.style.opacity=sm((p-1.32)/.36);c3.style.transform=`translateY(${24*(1-sm((p-1.32)/.36))}px) scale(${1+.03*c})`;
+  linha.parentNode.style.opacity=1-sm((p-.3)/.3);
+ }
+ function pede(){if(!quadro)quadro=requestAnimationFrame(atualiza)}
+ function para(){relogio=null;play.textContent=atual===3?'↻ Rever':'▶ Assistir'}
+ function atualiza(agora){quadro=0;if(!cena.offsetHeight||$('#v-site').classList.contains('oculto'))return;
+  let pr=cl((scrollY-topo)/span);
+  if(relogio!==null){pr=cl((agora-relogio)/DUR);scrollTo(0,topo+pr*span)}
+  desenha(pr*3);if(relogio!==null&&pr<1)pede();else if(relogio!==null)para();}
+ function mede(){cena.hidden=false;document.querySelector('.traco-sec').classList.add('cena-on');
+  topo=cena.getBoundingClientRect().top+scrollY;span=Math.max(1,cena.offsetHeight-palco.offsetHeight);
+  const precisa=$('#cenaCopy').offsetHeight+180+cena.querySelector('.cena-pe').offsetHeight+72;
+  if(precisa>palco.offsetHeight){cena.hidden=true;document.querySelector('.traco-sec').classList.remove('cena-on');para();return}
+  pede()}
+ play.onclick=()=>{if(relogio!==null){para();return}const pr=cl((scrollY-topo)/span);relogio=performance.now()-(pr>.99?0:pr*DUR);if(pr>.99||pr<=0)scrollTo(0,topo);play.textContent='Ⅱ Pausar';pede()};
+ addEventListener('scroll',pede,{passive:true});addEventListener('resize',mede);
+ for(const ev of['wheel','touchstart','keydown','pointerdown'])addEventListener(ev,e=>{if(e.target!==play&&relogio!==null)para()},{passive:true});
+ document.addEventListener('visibilitychange',para);
+ desenha(0);mede();if(document.fonts)document.fonts.ready.then(mede);setTimeout(mede,800);
+ window._medeCena=mede;
+})();
 
 /* ---------- folha ---------- */
 let chatT;

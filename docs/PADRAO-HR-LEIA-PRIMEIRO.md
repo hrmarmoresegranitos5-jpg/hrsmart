@@ -8,6 +8,7 @@ Os outros repositórios (Hr, Cear-, Novo-app, lider…) e os chats seguem ESTES 
 | `PADRAO-HR-SMART.md` | segurança, pagamentos e LGPD (obrigatório) |
 | `PADRAO-VISUAL-HR.md` | aparência, tema claro/escuro, movimento, princípios 1–51 (obrigatório) |
 | `BIBLIOTECA-PADROES.md` | as referências que o Hangel monta a partir de vídeos (obrigatório) |
+| `HR-SMART-COMO-COMBINAR.md` | **manual 3.1 (19/12/2026)**: como escolher e combinar funções por sistema e etapa, tema, e a direção de animação para sites (cena de rolagem com começo, transformação e destino). Receita executável em `receitas/HR-Smart-Brasa.html` (obrigatório) |
 | `AUDITORIA-ATENDIMENTO.md` | modelo da auditoria de atendimento que a HR Smart faz em cada cliente (roteiro, checklist, equipamentos com preço) |
 
 Endereços pra ler de fora do repositório (chat, outro projeto):
