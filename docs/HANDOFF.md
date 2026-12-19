@@ -111,3 +111,4 @@
 - 19/12: Padrão HR Smart — seção 1b "Pagamentos" (formas padrão, troco, Pix só pago confirmado, crédito parcelado com juros/total visível, taxas só do dono, carnê, uma venda = um registro), pedido do Hangel.
 - 19/12: Padrão HR 1b — crédito parcelado passa a usar a tabela da maquininha (sem juros até N: loja paga; acima: cliente paga a taxa + margem opcional), decisão do Hangel.
 - 19/12: Padrão HR — Biblioteca 110 (10 barras de menu que não parecem de IA, vídeo do Hangel) e princípio visual 53 (mínimo: pílula flutuante + encolhe ao rolar + ícone que anima).
+- 19/12: Padrão HR 49 — "fazer cards" = sempre card de 1 linha + Apresentação (modelo Belo v45), pedido do Hangel.
