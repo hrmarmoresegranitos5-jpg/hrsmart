@@ -8,7 +8,9 @@
 const PAGES = 'https://hrmarmoresegranitos5-jpg.github.io/hrsmart';
 const BARBEARIAS = { bittencourtt: 1 };            // nome no endereço = código da barbearia no sistema
 const APPS = new Set(['mercadinho', 'celulares', 'barbearia', 'painel', 'site', 'pedidocerto']); // pastas servidas como estão
-const LOJAS_PC = { gomes: 1 };                    // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)
+const LOJAS_PC = {                                  // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)
+  gomes: { titulo: 'Cardápio · Churrascaria Gomes', desc: 'Churrasco inteiro e meio, porções, marmitas e bebidas. Veja o cardápio e peça pelo celular.' },
+};                    // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)
 const ATALHOS = {                                   // links curtos pra mandar no WhatsApp
   demo: '/site/#demos',
   'demo-mercadinho': '/mercadinho/index.html?demo&apresentar',
@@ -31,6 +33,18 @@ async function puxar(req, caminho, search) {
   return new Response(r.body, { status: r.status, headers: h });
 }
 
+// Prévia do link no WhatsApp/Instagram: título, texto e imagem da loja (o robô do WhatsApp não roda JavaScript)
+function previaLoja(r, cod, l) {
+  const url = `https://hrsmart.app.br/${cod}/`, img = `https://hrsmart.app.br/${cod}/lojas/${cod}-previa.jpg`;
+  const tags = [['og:type', 'website'], ['og:site_name', 'HR Smart'], ['og:title', l.titulo], ['og:description', l.desc], ['og:url', url], ['og:image', img], ['og:image:width', '1200'], ['og:image:height', '630'], ['og:locale', 'pt_BR']]
+    .map(([k, v]) => `<meta property="${k}" content="${v}">`).join('') + `<meta name="twitter:card" content="summary_large_image">`;
+  return new HTMLRewriter()
+    .on('title', { element(e) { e.setInnerContent(l.titulo); } })
+    .on('meta[name="description"]', { element(e) { e.setAttribute('content', l.desc); } })
+    .on('head', { element(e) { e.prepend(tags, { html: true }); } })   // no começo: o WhatsApp só lê o início da página
+    .transform(r);
+}
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url), host = u.hostname.toLowerCase();
@@ -51,7 +65,8 @@ export default {
     if (ATALHOS[p1] && partes.length <= 3) return Response.redirect('https://hrsmart.app.br' + ATALHOS[p1], 302);
     if (LOJAS_PC[p1]) {                              // /gomes → /gomes/ ; /gomes/… vem de /pedidocerto/…
       if (partes.length === 2) return Response.redirect(`https://hrsmart.app.br/${p1}/${u.search}`, 301);
-      return puxar(req, '/pedidocerto/' + partes.slice(2).join('/'), u.search);
+      const resto = partes.slice(2).join('/'), r = await puxar(req, '/pedidocerto/' + resto, u.search);
+      return resto === '' || resto === 'index.html' ? previaLoja(r, p1, LOJAS_PC[p1]) : r;
     }
     if (APPS.has(p1)) {
       if (partes.length === 2) return Response.redirect(`https://hrsmart.app.br/${p1}/${u.search}`, 301); // /mercadinho → /mercadinho/
