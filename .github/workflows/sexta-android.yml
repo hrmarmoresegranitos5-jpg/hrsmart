@@ -61,7 +61,8 @@ jobs:
 
       - name: Mostrar o erro (se falhar)
         if: failure()
-        run: grep -E "^e: |error:|FAILURE|What went wrong|Could not" -A3 build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+        run: |
+          grep -E "^e: |error:|FAILURE|What went wrong|Could not" -A3 build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
 
       - name: Publicar em Releases
         run: |
