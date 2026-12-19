@@ -117,13 +117,13 @@ a{color:inherit}
 .leque{position:relative;height:430px;perspective:1200px}
 .leque figure{position:absolute;margin:0;border-radius:var(--r-caixa);overflow:hidden;box-shadow:0 30px 60px -18px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.14);transition:transform 600ms var(--hr-suave)}
 .leque img{width:100%;height:auto;display:block}
-.leque .f1{width:56%;left:22%;top:0;z-index:3}
-.leque .f2{width:40%;left:0;top:70px;transform:rotate(-6deg);z-index:2}
-.leque .f3{width:40%;right:0;top:90px;transform:rotate(6deg);z-index:1}
+.leque .f1{width:80%;left:10%;top:22%;z-index:3}
+.leque .f2{width:56%;left:0;top:0;transform:rotate(-5deg);z-index:2}
+.leque .f3{width:56%;right:0;bottom:0;transform:rotate(5deg);z-index:1}
 .leque figcaption{position:absolute;left:10px;bottom:10px;background:rgba(10,10,40,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px}
 .leque:hover .f2{transform:rotate(-9deg) translateX(-10px)}.leque:hover .f3{transform:rotate(9deg) translateX(10px)}
-@media(min-width:960px){.hero{padding:130px 0 90px}.hero .grid{grid-template-columns:1.05fr 1fr;align-items:center;gap:40px}.leque{height:560px}}
-@media(max-width:959px){.leque{height:auto;aspect-ratio:1/1.05;max-width:520px;margin:0 auto;width:100%}}
+@media(min-width:960px){.hero{padding:130px 0 90px}.hero .grid{grid-template-columns:1fr 1.05fr;align-items:center;gap:40px}.leque{height:auto;aspect-ratio:1/.82}}
+@media(max-width:959px){.leque{height:auto;aspect-ratio:1/.86;max-width:560px;margin:0 auto;width:100%}}
 .entra{opacity:0;transform:translateY(18px);animation:entra2 800ms var(--hr-suave) forwards}
 @keyframes entra2{to{opacity:1;transform:none}}
 </style>
@@ -141,9 +141,9 @@ a{color:inherit}
       <div class="fatos entra" style="animation-delay:320ms"><div><b>Projeto</b>casas e interiores</div><div><b>3D</b>antes da obra</div><div><b>Obra</b>do início à chave</div></div>
     </div>
     <div class="leque" id="leque" aria-label="Projetos em destaque">
-      <figure class="f2"><img src="img/gourmet-ladrilho.jpg" alt="Área gourmet com ladrilho geométrico e madeira"></figure>
-      <figure class="f3"><img src="img/quarto-casal.jpg" alt="Quarto de casal com painel de madeira e iluminação"></figure>
-      <figure class="f1"><img src="img/fachada-garagem-carros.jpg" alt="Fachada moderna com ripado de madeira e garagem"><figcaption>Fachada contemporânea</figcaption></figure>
+      <figure class="f2"><img src="img/cozinha-u.jpg" alt="Cozinha em U com bancada escura e madeira"></figure>
+      <figure class="f3"><img src="img/quarto-quadros.jpg" alt="Suíte com painel de madeira e quadros"></figure>
+      <figure class="f1"><img src="img/gourmet-piscina.jpg" alt="Área gourmet com piscina e parede de pedra"><figcaption>Área gourmet com piscina</figcaption></figure>
     </div>
   </div>
 </section>
@@ -164,7 +164,8 @@ a{color:inherit}
 @media(min-width:1100px){.mural{columns:4}}
 .obra{break-inside:avoid;margin:0 0 12px;display:block;width:100%;border:0;padding:0;background:var(--sup2);border-radius:var(--r-caixa);overflow:hidden;cursor:zoom-in;position:relative;text-align:left;transition:transform 220ms var(--hr-suave),opacity 220ms,filter 220ms}
 @media(min-width:760px){.obra{margin-bottom:16px}}
-.obra img{width:100%;height:auto;display:block;transition:transform 700ms var(--hr-suave)}
+.obra img,.obra video{width:100%;height:auto;display:block;transition:transform 700ms var(--hr-suave)}
+.obra .play{position:absolute;top:10px;left:10px;background:rgba(6,6,30,.7);color:#fff;font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px}
 .obra:hover img{transform:scale(1.04)}
 .obra:active{transform:scale(.98)}
 .obra .leg{position:absolute;inset:auto 0 0 0;padding:34px 12px 11px;background:linear-gradient(transparent,rgba(6,6,30,.82));color:#fff;opacity:0;transform:translateY(8px);transition:all 320ms var(--hr-suave)}
@@ -399,6 +400,7 @@ footer.rod img{height:62px;width:auto}
 .luz .trilho{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .luz .trilho::-webkit-scrollbar{display:none}
 .luz .quadro{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center;padding:0 12px}
+.luz .quadro video{max-width:100%;max-height:calc(100vh - 170px);border-radius:14px}
 .luz .quadro img{max-width:100%;max-height:calc(100vh - 170px);width:auto;height:auto;object-fit:contain;border-radius:14px}
 .luz .rodape{padding:12px 16px calc(16px + env(safe-area-inset-bottom));color:#fff;display:flex;align-items:center;gap:12px}
 .luz .rodape b{display:block;font-size:16px}
@@ -600,7 +602,7 @@ footer.rod img{height:62px;width:auto}
 
 <script>
 {
-const IMG={"fachada-garagem-carros":"img/fachada-garagem-carros.jpg","entrada-pedra":"img/entrada-pedra.jpg","fachada-ripado-jardim":"img/fachada-ripado-jardim.jpg","casa-arvores":"img/casa-arvores.jpg","fachada-ripado":"img/fachada-ripado.jpg","fachada-escura":"img/fachada-escura.jpg","varanda-pergolado":"img/varanda-pergolado.jpg","gourmet-ladrilho":"img/gourmet-ladrilho.jpg","quarto-casal":"img/quarto-casal.jpg","lounge-luz":"img/lounge-luz.jpg","cozinha-preta":"img/cozinha-preta.jpg","sala-jantar-ripado":"img/sala-jantar-ripado.jpg","quarto-madeira":"img/quarto-madeira.jpg","parede-quadros":"img/parede-quadros.jpg","jantar-janela":"img/jantar-janela.jpg","predio-branco":"img/predio-branco.jpg","portal-remanso":"img/portal-remanso.jpg","portal-colmeia":"img/portal-colmeia.jpg","vestiario":"img/vestiario.jpg","mesa-plantas":"img/mesa-plantas.jpg","esboco-caderno":"img/esboco-caderno.jpg","portal-real":"img/portal-real.jpg","italo-perfil":"img/italo-perfil.jpg",fachada:"img/fachada-ripado.jpg",fachada2:"img/entrada-pedra.jpg",cozinha:"img/cozinha-preta.jpg",cozinha2:"img/lounge-luz.jpg",cozinha3:"img/sala-jantar-ripado.jpg",italo:"img/italo-perfil.jpg",icone:"img/icone-branco.png"};
+const IMG={"casa-arvores":"img/casa-arvores.jpg","closet-espelho":"img/closet-espelho.jpg","closet-penteadeira":"img/closet-penteadeira.jpg","closet-tv":"img/closet-tv.jpg","cozinha-geladeira":"img/cozinha-geladeira.jpg","cozinha-preta":"img/cozinha-preta.jpg","cozinha-u":"img/cozinha-u.jpg","entrada-pedra":"img/entrada-pedra.jpg","esboco-caderno":"img/esboco-caderno.jpg","fachada-escura":"img/fachada-escura.jpg","fachada-garagem-carros":"img/fachada-garagem-carros.jpg","fachada-garagem-preta":"img/fachada-garagem-preta.jpg","fachada-ripado":"img/fachada-ripado.jpg","fachada-ripado-jardim":"img/fachada-ripado-jardim.jpg","gourmet-ladrilho":"img/gourmet-ladrilho.jpg","gourmet-piscina":"img/gourmet-piscina.jpg","italo-espaco":"img/italo-espaco.jpg","italo-perfil":"img/italo-perfil.jpg","jantar-janela":"img/jantar-janela.jpg","lounge-luz":"img/lounge-luz.jpg","mesa-plantas":"img/mesa-plantas.jpg","obra-cozinha-italo":"img/obra-cozinha-italo.jpg","parede-quadros":"img/parede-quadros.jpg","portal-colmeia":"img/portal-colmeia.jpg","portal-real":"img/portal-real.jpg","portal-remanso":"img/portal-remanso.jpg","predio-branco":"img/predio-branco.jpg","quarto-casal":"img/quarto-casal.jpg","quarto-madeira":"img/quarto-madeira.jpg","quarto-quadros":"img/quarto-quadros.jpg","quarto-quadros-lado":"img/quarto-quadros-lado.jpg","ripado-jardim":"img/ripado-jardim.jpg","ripado-passeio":"img/ripado-passeio.jpg","sala-jantar":"img/sala-jantar.jpg","sala-jantar-ripado":"img/sala-jantar-ripado.jpg","varanda-pergolado":"img/varanda-pergolado.jpg","vestiario":"img/vestiario.jpg","video-varanda-capa":"img/video-varanda-capa.jpg","video-varanda":"img/video-varanda.mp4",fachada:"img/ripado-jardim.jpg",fachada2:"img/entrada-pedra.jpg",cozinha:"img/cozinha-u.jpg",cozinha2:"img/lounge-luz.jpg",cozinha3:"img/sala-jantar.jpg",italo:"img/italo-perfil.jpg",icone:"img/icone-branco.png"};
 const WPP='5574996111117';
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const brl0=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
@@ -676,27 +678,35 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['painel','
 
 /* ---------- SITE ---------- */
 const OBRAS=[
+ {k:'video-varanda',v:1,c:'obras',t:'Varanda entregue · vídeo',s:'Obra real · iluminação embutida',sv:'interiores'},
+ {k:'fachada-garagem-preta',c:'fachadas',t:'Fachada com garagem e pedra clara',s:'Pilão Arcado · projeto 3D',sv:'casa'},
+ {k:'quarto-quadros',c:'interiores',t:'Suíte com painel de madeira',s:'Interiores · 3D',sv:'interiores'},
+ {k:'ripado-jardim',c:'fachadas',t:'Fachada com ripado e jardim',s:'Projeto residencial · 3D',sv:'casa'},
+ {k:'cozinha-u',c:'interiores',t:'Cozinha em U com bancada',s:'Interiores · 3D',sv:'interiores'},
+ {k:'gourmet-piscina',c:'fachadas',t:'Área gourmet com piscina',s:'Pilão Arcado · projeto 3D',sv:'casa'},
+ {k:'closet-espelho',c:'interiores',t:'Closet com penteadeira iluminada',s:'Interiores · 3D',sv:'interiores'},
+ {k:'obra-cozinha-italo',c:'obras',t:'Ítalo conferindo a cozinha',s:'Obra real · bancada em granito',sv:'obra'},
+ {k:'ripado-passeio',c:'fachadas',t:'Detalhes que fazem a fachada',s:'Projeto residencial · 3D',sv:'casa'},
+ {k:'sala-jantar',c:'interiores',t:'Sala de jantar com ripado',s:'Interiores · 3D',sv:'interiores'},
+ {k:'lounge-luz',c:'obras',t:'Varanda com luz embutida',s:'Obra real',sv:'interiores'},
+ {k:'closet-penteadeira',c:'interiores',t:'Closet planejado',s:'Interiores · 3D',sv:'interiores'},
  {k:'fachada-garagem-carros',c:'fachadas',t:'Fachada com ripado e garagem',s:'Projeto residencial · 3D',sv:'casa'},
- {k:'quarto-casal',c:'interiores',t:'Suíte de casal',s:'Interiores · painel em madeira',sv:'interiores'},
+ {k:'cozinha-geladeira',c:'interiores',t:'Cozinha com torre quente',s:'Interiores · 3D',sv:'interiores'},
+ {k:'cozinha-preta',c:'obras',t:'Cozinha com bancada em ilha',s:'Obra real',sv:'interiores'},
  {k:'entrada-pedra',c:'fachadas',t:'Entrada com pedra natural',s:'Projeto residencial · 3D',sv:'casa'},
- {k:'gourmet-ladrilho',c:'interiores',t:'Área gourmet com ladrilho',s:'Interiores · 3D',sv:'interiores'},
- {k:'cozinha-preta',c:'interiores',t:'Cozinha com bancada em ilha',s:'Interiores · obra',sv:'interiores'},
- {k:'fachada-ripado',c:'fachadas',t:'Fachada com ripado e jardim',s:'Projeto residencial · 3D',sv:'casa'},
- {k:'lounge-luz',c:'interiores',t:'Varanda com luz embutida',s:'Interiores · obra',sv:'interiores'},
- {k:'predio-branco',c:'publicas',t:'Prédio institucional',s:'Projeto público · 3D',sv:'obra'},
- {k:'sala-jantar-ripado',c:'interiores',t:'Sala de jantar com ripado',s:'Interiores · 3D',sv:'interiores'},
+ {k:'quarto-quadros-lado',c:'interiores',t:'Suíte · outro ângulo',s:'Interiores · 3D',sv:'interiores'},
+ {k:'quarto-casal',c:'obras',t:'Suíte de casal pronta',s:'Obra real',sv:'interiores'},
  {k:'varanda-pergolado',c:'fachadas',t:'Casa com pergolado de madeira',s:'Projeto residencial · 3D',sv:'casa'},
+ {k:'closet-tv',c:'interiores',t:'Closet integrado ao quarto',s:'Interiores · 3D',sv:'interiores'},
+ {k:'portal-colmeia',c:'obras',t:'Portal colmeia',s:'Evento · obra entregue',sv:'obra'},
  {k:'fachada-escura',c:'fachadas',t:'Fachada contemporânea',s:'Projeto residencial · 3D',sv:'casa'},
- {k:'quarto-madeira',c:'interiores',t:'Quarto em tons de madeira',s:'Interiores · 3D',sv:'interiores'},
- {k:'casa-arvores',c:'fachadas',t:'Casa térrea com garagem aberta',s:'Projeto residencial · 3D',sv:'casa'},
- {k:'portal-colmeia',c:'publicas',t:'Portal colmeia',s:'Evento · obra entregue',sv:'obra'},
- {k:'jantar-janela',c:'interiores',t:'Jantar na varanda',s:'Interiores · 3D',sv:'interiores'},
- {k:'vestiario',c:'publicas',t:'Vestiário do campo',s:'Obra pública · entregue',sv:'obra'},
- {k:'parede-quadros',c:'interiores',t:'Recepção com painel de madeira',s:'Interiores · 3D',sv:'interiores'},
- {k:'fachada-ripado-jardim',c:'fachadas',t:'Fachada com jardim frontal',s:'Projeto residencial · 3D',sv:'casa'}
+ {k:'gourmet-ladrilho',c:'interiores',t:'Área gourmet com ladrilho',s:'Interiores · 3D',sv:'interiores'},
+ {k:'vestiario',c:'obras',t:'Vestiário do campo',s:'Obra pública · entregue',sv:'obra'},
+ {k:'predio-branco',c:'fachadas',t:'Prédio institucional',s:'Projeto público · 3D',sv:'obra'},
+ {k:'casa-arvores',c:'fachadas',t:'Casa térrea com garagem aberta',s:'Projeto residencial · 3D',sv:'casa'}
 ];
-const ALT={"italo-perfil": 780, "cozinha-preta": 871, "sala-jantar-ripado": 874, "vestiario": 874, "portal-real": 871, "italo-espaco": 874, "predio-branco": 874, "quarto-casal": 1041, "gourmet-ladrilho": 874, "quarto-madeira": 874, "lounge-luz": 874, "portal-colmeia": 872, "mesa-plantas": 871, "fachada-ripado": 874, "varanda-pergolado": 714, "jantar-janela": 684, "esboco-caderno": 872, "fachada-escura": 872, "parede-quadros": 762, "entrada-pedra": 871, "fachada-ripado-jardim": 768, "casa-arvores": 609, "fachada-garagem-carros": 874, "portal-remanso": 874};
-const CATS=[['todos','Todos'],['fachadas','Casas e fachadas'],['interiores','Interiores'],['publicas','Obras públicas']];
+const ALT={"italo-perfil": 420, "cozinha-preta": 871, "quarto-quadros": 714, "sala-jantar-ripado": 874, "quarto-quadros-lado": 714, "closet-tv": 716, "vestiario": 874, "portal-real": 871, "cozinha-u": 716, "italo-espaco": 874, "predio-branco": 874, "quarto-casal": 1041, "ripado-passeio": 1183, "gourmet-ladrilho": 874, "closet-espelho": 716, "quarto-madeira": 874, "lounge-luz": 874, "portal-colmeia": 872, "ripado-jardim": 1183, "mesa-plantas": 871, "fachada-ripado": 874, "varanda-pergolado": 714, "jantar-janela": 684, "gourmet-piscina": 495, "esboco-caderno": 872, "cozinha-geladeira": 716, "fachada-escura": 872, "fachada-garagem-preta": 495, "parede-quadros": 762, "closet-penteadeira": 716, "sala-jantar": 716, "video-varanda-capa": 960, "entrada-pedra": 871, "fachada-ripado-jardim": 768, "casa-arvores": 609, "fachada-garagem-carros": 874, "portal-remanso": 874, "obra-cozinha-italo": 1227},LARG={"italo-perfil": 420, "cozinha-preta": 780, "quarto-quadros": 1080, "sala-jantar-ripado": 780, "quarto-quadros-lado": 1080, "closet-tv": 1080, "vestiario": 780, "portal-real": 780, "cozinha-u": 1080, "italo-espaco": 780, "predio-branco": 780, "quarto-casal": 780, "ripado-passeio": 904, "gourmet-ladrilho": 780, "closet-espelho": 1080, "quarto-madeira": 780, "lounge-luz": 780, "portal-colmeia": 780, "ripado-jardim": 909, "mesa-plantas": 780, "fachada-ripado": 780, "varanda-pergolado": 780, "jantar-janela": 780, "gourmet-piscina": 1080, "esboco-caderno": 780, "cozinha-geladeira": 1080, "fachada-escura": 780, "fachada-garagem-preta": 1080, "parede-quadros": 780, "closet-penteadeira": 1080, "sala-jantar": 1080, "video-varanda-capa": 540, "entrada-pedra": 780, "fachada-ripado-jardim": 780, "casa-arvores": 780, "fachada-garagem-carros": 780, "portal-remanso": 780, "obra-cozinha-italo": 1080};
+const CATS=[['todos','Todos'],['fachadas','Casas e fachadas'],['interiores','Interiores'],['obras','Obras reais']];
 let catOn='todos',luzLista=[],luzServ='casa';
 function moverPil(){const b=$('#filtrosPort button.on'),p=$('#pilF');if(!b||!p)return;p.style.left=b.offsetLeft+'px';p.style.width=b.offsetWidth+'px'}
 function renderFiltros(){
@@ -705,13 +715,13 @@ function renderFiltros(){
  requestAnimationFrame(moverPil);
 }
 function renderPort(){
- $('#mural').innerHTML=OBRAS.map((o,i)=>`<button class="obra revela-m" data-c="${o.c}" data-i="${i}" aria-label="${esc(o.t)}, ver em tela cheia"><img src="${IMG[o.k]}" width="780" height="${ALT[o.k]||1040}" alt="${esc(o.t)}"><span class="leg"><b>${esc(o.t)}</b><span>${esc(o.s)}</span></span></button>`).join('');
+ $('#mural').innerHTML=OBRAS.map((o,i)=>`<button class="obra revela-m" data-c="${o.c}" data-i="${i}" aria-label="${esc(o.t)}, ver em tela cheia">${o.v?`<video src="${IMG[o.k]}" poster="${IMG[o.k+'-capa']}" muted autoplay loop playsinline preload="metadata" aria-label="${esc(o.t)}"></video><span class="play">▶ Vídeo</span>`:`<img src="${IMG[o.k]}" width="${LARG[o.k]||780}" height="${ALT[o.k]||1040}" alt="${esc(o.t)}">`}<span class="leg"><b>${esc(o.t)}</b><span>${esc(o.s)}</span></span></button>`).join('');
  $('#mural').querySelectorAll('.obra').forEach(b=>{b.onclick=()=>abrirLuz(+b.dataset.i);});revelarMural();
 }
 function filtrarPort(){$('#mural').querySelectorAll('.obra').forEach(e=>{const ok=catOn==='todos'||e.dataset.c===catOn;e.classList.toggle('some',!ok);if(ok){e.classList.remove('ve')}});requestAnimationFrame(()=>requestAnimationFrame(revelarMural))}
 function abrirLuz(i){
  luzLista=OBRAS.map((o,j)=>j).filter(j=>catOn==='todos'||OBRAS[j].c===catOn);const pos=Math.max(0,luzLista.indexOf(i));
- $('#luzTrilho').innerHTML=luzLista.map(j=>`<div class="quadro"><img src="${IMG[OBRAS[j].k]}" alt="${esc(OBRAS[j].t)}"></div>`).join('');
+ $('#luzTrilho').innerHTML=luzLista.map(j=>`<div class="quadro">${OBRAS[j].v?`<video src="${IMG[OBRAS[j].k]}" muted autoplay loop playsinline controls></video>`:`<img src="${IMG[OBRAS[j].k]}" alt="${esc(OBRAS[j].t)}">`}</div>`).join('');
  $('#luz').classList.add('on');document.body.style.overflow='hidden';
  const tr=$('#luzTrilho');requestAnimationFrame(()=>{tr.scrollLeft=pos*tr.clientWidth;luzInfo()});tr.focus({preventScroll:true});
 }
