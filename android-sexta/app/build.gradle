@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'app.hrsmart.sexta'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'app.hrsmart.sexta'
+        minSdk 26
+        targetSdk 34
+        versionCode (System.getenv('VERSAO_CODIGO') ?: '1') as int
+        versionName '1.0.' + (System.getenv('VERSAO_CODIGO') ?: '1')
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KS_ARQUIVO') ?: 'sexta.jks')
+            storePassword System.getenv('KS_SENHA') ?: ''
+            keyAlias 'sexta'
+            keyPassword System.getenv('KS_SENHA') ?: ''
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.release }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation 'ai.picovoice:porcupine-android:4.0.2'
+    implementation 'ai.picovoice:eagle-android:3.0.2'
+}

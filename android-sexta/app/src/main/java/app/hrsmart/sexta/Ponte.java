@@ -1,0 +1,66 @@
+package app.hrsmart.sexta;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.webkit.JavascriptInterface;
+
+import org.json.JSONObject;
+
+import java.io.File;
+
+/** window.SextaNativo: o que a página da Sexta-feira pode pedir ao celular. */
+final class Ponte {
+    private final Context c;
+    private final boolean servico;
+
+    Ponte(Context c, boolean servico) { this.c = c.getApplicationContext(); this.servico = servico; }
+
+    @JavascriptInterface public void falar(String t) {
+        EscutaService s = EscutaService.inst;
+        if (s != null) s.ocupado();
+        Fala.falar(c, t, () -> {
+            if (!servico) MainActivity.js("window.sextaFalou&&sextaFalou()");
+            EscutaService e = EscutaService.inst;
+            if (e != null) e.livre();
+        });
+    }
+
+    /** Depois da próxima fala, grava a resposta sem precisar dizer "Sexta-feira" (sim/não da confirmação). */
+    @JavascriptInterface public void ouvirResposta() { EscutaService s = EscutaService.inst; if (s != null) s.ouvirDepoisDeFalar = true; }
+
+    /** Avisa que terminou sem falar nada (libera o microfone). */
+    @JavascriptInterface public void pronto() { EscutaService s = EscutaService.inst; if (s != null && !Fala.falando()) s.livre(); }
+
+    @JavascriptInterface public boolean abrir(String url) { return Acoes.abrir(c, url, null); }
+
+    @JavascriptInterface public String abrirApp(String nome) { return Acoes.abrirApp(c, nome); }
+
+    @JavascriptInterface public String status() {
+        SharedPreferences p = Acoes.prefs(c);
+        try {
+            return new JSONObject()
+                    .put("ouvindo", EscutaService.inst != null)
+                    .put("querOuvir", p.getBoolean("ouvir", false))
+                    .put("chave", !p.getString("pico", "").isEmpty())
+                    .put("palavra", new File(c.getFilesDir(), "sexta.ppn").exists())
+                    .put("voz", !p.getString("perfil", "").isEmpty())
+                    .put("soMinhaVoz", p.getBoolean("soMinha", true))
+                    .put("erro", p.getString("erro", ""))
+                    .put("versao", BuildConfig.VERSION_NAME)
+                    .toString();
+        } catch (Exception e) { return "{}"; }
+    }
+
+    // ---------- só na tela do app ----------
+    @JavascriptInterface public void escuta(boolean ligar) { if (!servico) MainActivity.acao(a -> a.escuta(ligar)); }
+    @JavascriptInterface public void salvarChavePico(String k) {
+        Acoes.prefs(c).edit().putString("pico", k == null ? "" : k.trim()).remove("erro").apply();
+        if (!servico) MainActivity.acao(MainActivity::reiniciarEscuta);
+    }
+    @JavascriptInterface public void escolherPalavra() { if (!servico) MainActivity.acao(MainActivity::escolherPalavra); }
+    @JavascriptInterface public void cadastrarVoz() { if (!servico) MainActivity.acao(MainActivity::cadastrarVoz); }
+    @JavascriptInterface public void cancelarVoz() { MainActivity.cancelarCadastro = true; }
+    @JavascriptInterface public void apagarVoz() { Acoes.prefs(c).edit().remove("perfil").apply(); if (!servico) MainActivity.acao(MainActivity::reiniciarEscuta); }
+    @JavascriptInterface public void soMinhaVoz(boolean s) { Acoes.prefs(c).edit().putBoolean("soMinha", s).apply(); if (!servico) MainActivity.acao(MainActivity::reiniciarEscuta); }
+    @JavascriptInterface public void bateria() { if (!servico) MainActivity.acao(MainActivity::pedirBateria); }
+}

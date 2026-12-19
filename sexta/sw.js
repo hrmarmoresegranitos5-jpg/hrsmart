@@ -1,0 +1,10 @@
+// Sexta-feira · guarda a tela pra abrir rápido; dados e IA sempre pela internet
+const CACHE = 'sexta-v2';
+const BASE = ['./', './index.html', './css/sexta.css?v=2', './js/sexta.js?v=2', './manifest.json', './icons/sexta-192.png'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).catch(() => {})); self.skipWaiting(); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sexta-') && k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.includes('/sexta/')) return;
+  e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(k => k.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
+});

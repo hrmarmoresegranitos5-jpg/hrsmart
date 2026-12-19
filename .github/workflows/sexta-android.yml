@@ -1,0 +1,78 @@
+name: Sexta-feira · app Android
+
+on:
+  push:
+    paths:
+      - 'android-sexta/**'
+      - '.github/workflows/sexta-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-sexta
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      # modelo em português da palavra de chamada (arquivo público da Picovoice)
+      - name: Modelo em português (Porcupine)
+        run: mkdir -p app/src/main/assets && curl -fsSL -o app/src/main/assets/porcupine_params_pt.pv https://raw.githubusercontent.com/Picovoice/porcupine/v4.0/lib/common/porcupine_params_pt.pv || curl -fsSL -o app/src/main/assets/porcupine_params_pt.pv https://raw.githubusercontent.com/Picovoice/porcupine/master/lib/common/porcupine_params_pt.pv
+
+      # a chave de assinatura fica guardada no cache do GitHub (nunca no repositório):
+      # assim cada versão nova instala por cima da antiga
+      - name: Chave de assinatura (cache)
+        uses: actions/cache@v4
+        with:
+          path: ~/.sexta-assinatura
+          key: sexta-assinatura-v1
+
+      - name: Criar a chave de assinatura (só na primeira vez)
+        run: |
+          D=~/.sexta-assinatura; mkdir -p $D
+          if [ ! -f $D/sexta.jks ]; then
+            openssl rand -hex 16 > $D/senha
+            keytool -genkeypair -keystore $D/sexta.jks -alias sexta -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$(cat $D/senha)" -keypass "$(cat $D/senha)" -dname "CN=HR Smart, O=HR Smart, L=Pilao Arcado, ST=BA, C=BR"
+          fi
+
+      - name: Gerar o APK
+        run: |
+          export KS_ARQUIVO=~/.sexta-assinatura/sexta.jks KS_SENHA="$(cat ~/.sexta-assinatura/senha)" VERSAO_CODIGO=${{ github.run_number }}
+          gradle assembleRelease --no-daemon --console=plain 2>&1 | tee build.log
+          test -f app/build/outputs/apk/release/app-release.apk
+          cp app/build/outputs/apk/release/app-release.apk Sexta-feira.apk
+
+      - name: Mostrar o erro (se falhar)
+        if: failure()
+        run: grep -E "^e: |error:|FAILURE|What went wrong|Could not" -A3 build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+
+      - name: Publicar em Releases
+        run: |
+          TAG="sexta-android"
+          gh release delete "$TAG" -y --cleanup-tag || true
+          gh release create "$TAG" Sexta-feira.apk --title "Sexta-feira para Android (v1.0.${{ github.run_number }})" --notes "Assistente de voz da HR Smart. Baixe no celular e instale (se o Android avisar, permita instalar deste app)." --latest=false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cópia do APK na aba Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sexta-feira-Android
+          path: android-sexta/Sexta-feira.apk
