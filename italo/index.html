@@ -519,7 +519,7 @@ footer.rod img{height:62px;width:auto}
 .mini-num button{width:44px;height:44px;border-radius:var(--r-botao);border:0;background:var(--sup2);font-size:20px;font-weight:800;cursor:pointer}
 .mini-num output{min-width:96px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
 .pilula-menu{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;display:flex;gap:2px;padding:6px;border-radius:999px;background:var(--vidro);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 10px 30px rgba(0,0,0,.22);border:1px solid var(--linha);transition:padding 320ms var(--hr-suave)}
-.pilula-menu button{position:relative;z-index:1;border:0;background:none;min-width:62px;min-height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;font-weight:800;color:var(--txt2);cursor:pointer;transition:color 220ms,min-height 320ms var(--hr-suave),min-width 320ms}
+.pilula-menu button{position:relative;z-index:1;border:0;background:none;min-width:54px;min-height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;font-weight:800;color:var(--txt2);cursor:pointer;transition:color 220ms,min-height 320ms var(--hr-suave),min-width 320ms}
 .pilula-menu button.on{color:var(--marca-txt)}
 .pilula-menu button svg{transition:transform 320ms var(--hr-mola)}
 .pilula-menu button.bate svg{transform:scale(1.22) rotate(-8deg)}
@@ -541,6 +541,60 @@ footer.rod img{height:62px;width:auto}
   <nav class="pilula-menu" id="pilula" aria-label="Menu do painel"><span class="marcador" id="marcador"></span></nav>
 </div>
 
+<style>
+.duo{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.duo{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}.duo>.bloco{margin-bottom:14px}}
+.meta{display:flex;align-items:center;gap:18px}
+.anel-m{width:112px;height:112px;flex:none;transform:rotate(-90deg)}
+.trilho-m{fill:none;stroke:var(--sup2);stroke-width:12}
+.prog-m{fill:none;stroke:var(--marca);stroke-width:12;stroke-linecap:round;stroke-dasharray:314;transition:stroke-dashoffset 1s var(--hr-suave)}
+.meta-tx b{display:block;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.meta-tx span{font-size:13.5px;color:var(--txt2);font-weight:700}
+.dias{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin-bottom:6px;scrollbar-width:none}
+.dias::-webkit-scrollbar{display:none}
+.dia{position:relative;flex:0 0 64px;scroll-snap-align:center;min-height:72px;border:1.5px solid var(--linha);background:var(--sup);border-radius:var(--r-botao);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all 220ms var(--hr-mola)}
+.dia span{font-size:12px;font-weight:800;color:var(--txt2);text-transform:capitalize}
+.dia b{font-size:22px}
+.dia i{position:absolute;top:-7px;right:-7px;border:2px solid var(--bg);min-width:18px;height:18px;border-radius:9px;background:var(--marca);color:var(--marca-txt);font-size:11px;font-style:normal;font-weight:800;display:grid;place-items:center}
+.dia.on{background:var(--marca);border-color:var(--marca);transform:translateY(-3px)}
+.dia.on span,.dia.on b{color:var(--marca-txt)}
+.dia.on i{background:var(--marca-txt);color:var(--marca)}
+.evento .hora{flex:none;font-weight:800;font-variant-numeric:tabular-nums;background:var(--marca-suave);color:var(--marca);border-radius:10px;padding:8px 9px;font-size:14px}
+.evento .ok-ev{flex:none;width:36px;height:36px;border-radius:999px;border:2px solid var(--linha);background:none;color:#fff;font-weight:800;cursor:pointer;transition:all 220ms var(--hr-mola)}
+.evento.feito .ok-ev{background:var(--verde);border-color:var(--verde);transform:scale(1.08)}
+.evento.feito .meio b{text-decoration:line-through;opacity:.6}
+.gantt{position:relative;--gn:118px;display:grid;gap:9px;padding-top:4px}
+.g-l{display:grid;grid-template-columns:var(--gn) 1fr;align-items:center;gap:8px}
+.g-n{font-size:12.5px;font-weight:700;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{position:relative;height:14px;background:var(--sup2);border-radius:999px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--linha)}
+.bar i{position:absolute;top:0;bottom:0;border-radius:999px;background:color-mix(in srgb,var(--marca) 28%,transparent);transition:width 900ms var(--hr-suave)}
+.bar i.feita{background:var(--verde)}
+.bar i.atual{background:repeating-linear-gradient(-45deg,var(--marca) 0 8px,color-mix(in srgb,var(--marca) 70%,#fff) 8px 16px);background-size:22px 22px;animation:listra 1s linear infinite}
+@keyframes listra{to{background-position:22px 0}}
+.hoje-l{position:absolute;top:0;bottom:-6px;width:2px;background:var(--verm);border-radius:2px}
+.hoje-l em{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);font-size:10.5px;font-style:normal;font-weight:800;color:var(--verm)}
+.lista>*{animation:entraL 380ms var(--hr-suave) both}
+.lista>*:nth-child(2){animation-delay:60ms}.lista>*:nth-child(3){animation-delay:120ms}.lista>*:nth-child(4){animation-delay:180ms}.lista>*:nth-child(5){animation-delay:240ms}.lista>*:nth-child(n+6){animation-delay:300ms}
+@keyframes entraL{from{opacity:0;transform:translateY(10px)}}
+.pulsa-ok{animation:pulsaOk 900ms var(--hr-suave)}
+@keyframes pulsaOk{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--verde) 60%,transparent)}40%{box-shadow:0 0 0 8px color-mix(in srgb,var(--verde) 25%,transparent);transform:scale(1.02)}100%{box-shadow:0 0 0 0 transparent}}
+.etapa.atual.pulsa-ok .pt{animation:pula 700ms var(--hr-mola)}
+@keyframes pula{40%{transform:scale(1.35)}}
+.sacode{animation:sac 400ms}
+@keyframes sac{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.vitoria{position:fixed;left:50%;top:42%;z-index:95;transform:translate(-50%,-50%) scale(.6);opacity:0;background:var(--sup);color:var(--verde);border-radius:var(--r-caixa);box-shadow:0 30px 70px rgba(0,0,0,.35);padding:22px 30px;display:flex;flex-direction:column;align-items:center;gap:6px;animation:vit 520ms var(--hr-mola) forwards;text-align:center;min-width:240px}
+.vitoria b{color:var(--txt);font-size:21px}
+.vitoria span{color:var(--txt2);font-size:14px;font-weight:700}
+.vitoria .vc{stroke-dasharray:151;stroke-dashoffset:151;animation:traco 600ms var(--hr-suave) 150ms forwards}
+.vitoria .vk{stroke-dasharray:40;stroke-dashoffset:40;animation:traco 400ms var(--hr-suave) 550ms forwards}
+.vitoria.sai{transition:all 400ms var(--hr-suave);opacity:0!important;transform:translate(-50%,-60%) scale(.9)!important}
+@keyframes vit{to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes traco{to{stroke-dashoffset:0}}
+.confete{position:fixed;inset:0;pointer-events:none;z-index:94;overflow:hidden}
+.confete i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:cai linear forwards}
+@keyframes cai{to{transform:translate(var(--x),105vh) rotate(var(--r))}}
+.lateral .item.bate svg,.pilula-menu button.bate svg{transform:scale(1.25) rotate(-10deg)}
+</style>
 <!-- ================= CLIENTE ================= -->
 <style>
 .cli{max-width:620px;margin:0 auto;padding:18px 16px 120px}
@@ -653,7 +707,15 @@ const SNOME=Object.fromEntries(SERVICOS.map(s=>[s.id,s.n]));
 
 /* ---------- dados de exemplo ---------- */
 const BASE={
- config:{areaCliente:true,atendente:true,obra:true,prefeitura:true,simulador:true},
+ config:{areaCliente:true,atendente:true,obra:true,prefeitura:true,simulador:true,agenda:true,cronograma:true,docs:true},
+ meta:15000,
+ agenda:[
+  {id:1,dia:'19/12/2026',hora:'15:00',cliente:'Lucas Ferreira',tipo:'Visita técnica',local:'Terreno · Pilão Arcado',feito:false},
+  {id:2,dia:'19/12/2026',hora:'17:30',cliente:'Mariana Souza',tipo:'Apresentação 3D',local:'Escritório',feito:false},
+  {id:3,dia:'21/12/2026',hora:'08:30',cliente:'Carlos Menezes',tipo:'Vistoria na obra',local:'Sobrado · Pilão Arcado',feito:false},
+  {id:4,dia:'22/12/2026',hora:'10:00',cliente:'Rafael e Joana',tipo:'Reunião',local:'Remanso',feito:false},
+  {id:5,dia:'23/12/2026',hora:'14:00',cliente:'Patrícia Lima',tipo:'Prefeitura',local:'Campo Alegre de Lourdes',feito:false}
+ ],
  precos:{casa:45,interiores:1800,'3d':350,prefeitura:1200,obra:120,reforma:35},
  projetos:[
   {id:1,cliente:'Mariana Souza',tel:'(74) 99812-0000',tipo:'Casa térrea 3/4',servico:'casa',cidade:'Pilão Arcado',etapa:3,prazo:'30/01/2027',valor:9800,img:'fachada',
@@ -680,8 +742,12 @@ const BASE={
  ]
 };
 let DB=JSON.parse(JSON.stringify(BASE));
-try{const s=ls.get('italo-demo-v2');if(s){const o=JSON.parse(s);if(o&&o.projetos&&o.leads)DB=Object.assign(DB,o)}}catch(e){}
-const salvar=()=>ls.set('italo-demo-v2',JSON.stringify(DB));
+try{const s=ls.get('italo-demo-v3');if(s){const o=JSON.parse(s);if(o&&o.projetos&&o.leads)DB=Object.assign(DB,o)}}catch(e){}
+const salvar=()=>ls.set('italo-demo-v3',JSON.stringify(DB));
+const DOCS_PADRAO={casa:['RRT do projeto','Alvará de construção','Habite-se'],interiores:['RRT do projeto','Memorial de acabamentos'],'3d':['Aprovação das imagens'],prefeitura:['RRT','Levantamento da casa','Protocolo na prefeitura'],obra:['RRT de execução','Alvará de construção','Habite-se'],reforma:['RRT','Alvará de reforma']};
+const DUR=[7,14,10,21,30,90];
+DB.agenda=DB.agenda||JSON.parse(JSON.stringify(BASE.agenda));DB.meta=DB.meta||BASE.meta;DB.config=Object.assign({},BASE.config,DB.config);
+DB.projetos.forEach((p,i)=>{p.inicio=p.inicio||['01/10/2026','15/11/2026','01/09/2026','10/11/2026'][i%4];p.docs=p.docs||(DOCS_PADRAO[p.servico]||['RRT']).map((n,j)=>({n,st:j<Math.min(p.etapa,2)?'aprovado':j===Math.min(p.etapa,2)?'enviado':'pendente'}))});
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 window.toast=toast;
@@ -692,7 +758,7 @@ document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>irVista(b.data
 function irVista(v,semHash){
   document.querySelectorAll('#seg button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));moverLente();
   ['site','painel','cliente'].forEach(k=>$('#v-'+k).classList.toggle('oculto',k!==v));document.querySelector('.demo').classList.toggle('oculto',v==='site');requestAnimationFrame(moverLente);
-  if(v==='painel')renderPainel();if(v==='cliente')renderCliente();
+  if(v==='painel'){renderPainel();clearTimeout(window._tv);window._tv=setTimeout(pedidoAoVivo,9000)}if(v==='cliente')renderCliente();
   if(!semHash){try{history.replaceState(null,'',v==='site'?location.pathname+location.search:'#'+v)}catch(e){}}
   window.scrollTo({top:0});
 }
@@ -864,16 +930,16 @@ function responder(v){
 
 /* ---------- PAINEL ---------- */
 let aba='inicio',funil='novo';
-const ICON={inicio:'<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',pedidos:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',projetos:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>',financeiro:'<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',ajustes:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'};
-const ABAS=[['inicio','Início'],['pedidos','Pedidos'],['projetos','Projetos'],['financeiro','Financeiro'],['ajustes','Ajustes']];
+const ICON={agenda:'<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',inicio:'<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',pedidos:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',projetos:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>',financeiro:'<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',ajustes:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'};
+const ABAS=[['inicio','Início'],['agenda','Agenda'],['pedidos','Pedidos'],['projetos','Projetos'],['financeiro','Financeiro'],['ajustes','Ajustes']];
 const svg=k=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
 const novos=()=>DB.leads.filter(l=>l.status==='novo').length;
 const pendAprov=()=>DB.projetos.flatMap(p=>p.aprovacoes||[]).filter(a=>a.st==='ajuste').length;
 function renderMenus(){
   const n=novos();
-  $('#lateral').innerHTML=`<div class="lg-p"><span class="chip"><img src="${IMG.icone}" alt=""></span><span>ÍTALO LOPES<small>Painel</small></span></div>`+ABAS.map(([k,t])=>`<button class="item ${aba===k?'on':''}" onclick="irAba('${k}')">${svg(k)}${t}${k==='pedidos'&&n?`<span class="etq marca cont">${n}</span>`:''}</button>`).join('')+`<button class="item" style="margin-top:auto" onclick="irVista('site')">${svg('inicio')}Ver o site</button>`;
+  $('#lateral').innerHTML=`<div class="lg-p"><span class="chip"><img src="${IMG.icone}" alt=""></span><span>ÍTALO LOPES<small>Painel</small></span></div>`+ABAS.filter(([k])=>k!=='agenda'||DB.config.agenda).map(([k,t])=>`<button class="item ${aba===k?'on':''}" onclick="irAba('${k}')">${svg(k)}${t}${k==='pedidos'&&n?`<span class="etq marca cont">${n}</span>`:''}</button>`).join('')+`<button class="item" style="margin-top:auto" onclick="irVista('site')">${svg('inicio')}Ver o site</button>`;
   const p=$('#pilula');p.querySelectorAll('button').forEach(b=>b.remove());
-  ABAS.forEach(([k,t])=>{const b=document.createElement('button');b.className=aba===k?'on':'';b.innerHTML=svg(k)+`<span>${t}</span>`+(k==='pedidos'&&n?'<i class="bolinha"></i>':'');b.onclick=()=>{b.classList.add('bate');setTimeout(()=>b.classList.remove('bate'),320);irAba(k)};p.appendChild(b)});
+  ABAS.filter(([k])=>k!=='agenda'||DB.config.agenda).forEach(([k,t])=>{const b=document.createElement('button');b.className=aba===k?'on':'';b.innerHTML=svg(k)+`<span>${t}</span>`+(k==='pedidos'&&n?'<i class="bolinha"></i>':'');b.onclick=()=>{b.classList.add('bate');setTimeout(()=>b.classList.remove('bate'),320);irAba(k)};p.appendChild(b)});
   requestAnimationFrame(posMarcador);
 }
 function posMarcador(){const b=$('#pilula button.on'),m=$('#marcador');if(!b||!m)return;m.style.left=b.offsetLeft+'px';m.style.width=b.offsetWidth+'px'}
@@ -909,12 +975,29 @@ function renderPainel(){
       <div class="kpi canto"><div class="rot">A receber</div><div class="val" data-n="${receber}" data-m="1">R$ 0</div></div>
       <div class="kpi canto"><div class="rot">Em atraso</div><div class="val" style="color:${atras.length?'var(--verm)':'var(--verde)'}" data-n="${atras.reduce((s,x)=>s+x.v,0)}" data-m="1">R$ 0</div></div>
     </div>
+    <div class="duo">
+     <div class="bloco canto meta-box" id="blocoMeta"><h2>Meta de dezembro <button class="bt" style="min-height:36px;font-size:13px" onclick="irAba('ajustes')">Mudar</button></h2>
+      <div class="meta"><svg viewBox="0 0 120 120" class="anel-m"><circle cx="60" cy="60" r="50" class="trilho-m"/><circle cx="60" cy="60" r="50" class="prog-m" id="progMeta" style="stroke-dashoffset:314"/></svg>
+      <div class="meta-tx"><b id="metaPct">0%</b><span>${brl0(recebido)} de ${brl0(DB.meta)}</span></div></div>
+      <p class="mud" style="font-size:13px;margin-top:8px">${recebido>=DB.meta?'Meta batida! Parabéns.':`Faltam ${brl0(DB.meta-recebido)} para a meta.`}</p></div>
+     ${DB.config.agenda?`<div class="bloco canto" id="blocoHoje"><h2>Hoje na agenda <button class="bt" style="min-height:36px;font-size:13px" onclick="irAba('agenda')">Agenda</button></h2><div class="lista">${DB.agenda.filter(e=>e.dia===hoje.toLocaleDateString('pt-BR')).sort((a,b)=>a.hora.localeCompare(b.hora)).map(linhaEvento).join('')||'<div class="vazio">Nada marcado para hoje.</div>'}</div></div>`:''}
+    </div>
     ${ajustes.length?`<div class="bloco canto" style="border:2px solid var(--ambar)"><h2>Clientes pediram ajuste</h2><div class="lista">${ajustes.map(a=>`<button class="linha" onclick="verProjeto(${a.p.id})"><img src="${IMG[a.img]}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover"><span class="meio"><b>${esc(a.p.cliente)} · ${esc(a.t)}</b><span>"${esc(a.nota||'Pediu ajuste')}"</span></span></button>`).join('')}</div></div>`:''}
     <div class="bloco canto" id="blocoPed"><h2>Pedidos que chegaram <button class="bt" style="min-height:36px;font-size:13px" onclick="irAba('pedidos')">Ver todos</button></h2><div class="lista">${DB.leads.filter(l=>l.status==='novo').slice(0,3).map(linhaLead).join('')||'<div class="vazio">Nenhum pedido novo. Quando alguém pedir orçamento, aparece aqui.</div>'}</div></div>
     ${atras.length?`<div class="bloco canto"><h2>Cobrar hoje</h2><div class="lista">${atras.map(x=>`<div class="linha" style="cursor:default"><span class="av" style="background:var(--verm-suave);color:var(--verm)">${ini(x.p.cliente)}</span><span class="meio"><b>${esc(x.p.cliente)}</b><span>${brl(x.v)} · venceu ${x.d}</span></span><button class="bt wpp" style="min-height:40px;font-size:13px;padding:0 12px" onclick="cobrar(${x.p.id},${x.i})">Cobrar</button></div>`).join('')}</div></div>`:''}
     <div class="bloco canto" id="blocoProj"><h2>Projetos em andamento <button class="bt" style="min-height:36px;font-size:13px" onclick="irAba('projetos')">Ver todos</button></h2><div class="lista">${ativos.slice(0,4).map(linhaProj).join('')}</div></div>`;
+    animarMeta(recebido);
     if(!ok){$('#ajudaBt').onclick=()=>$('#ajudaCorpo').classList.toggle('oculto');$('#mostrarBt').onclick=iniciarTour;$('#entendiBt').onclick=()=>{ls.set('italo-ajuda-ok','1');renderPainel()}}
     contar();
+  }
+  if(aba==='agenda'){
+    const dias=Array.from({length:7},(_,i)=>{const d=new Date(hoje);d.setDate(d.getDate()+i);return d});
+    const sel=diaSel||hoje.toLocaleDateString('pt-BR');const evs=DB.agenda.filter(e=>e.dia===sel).sort((a,b)=>a.hora.localeCompare(b.hora));
+    c.innerHTML=`<div class="cab"><h1>Agenda</h1><button class="bt pri" onclick="novoEvento()">+ Marcar</button></div>
+    <div class="dias">${dias.map(d=>{const k=d.toLocaleDateString('pt-BR'),n=DB.agenda.filter(e=>e.dia===k).length;return `<button class="dia ${k===sel?'on':''}" onclick="diaSel='${k}';renderPainel()"><span>${d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}</span><b>${d.getDate()}</b>${n?`<i>${n}</i>`:''}</button>`}).join('')}</div>
+    <div class="lista">${evs.map(linhaEvento).join('')||`<div class="vazio bloco canto">Nada marcado neste dia.<br><button class="bt pri" onclick="novoEvento('${sel}')">Marcar visita ou reunião</button></div>`}</div>
+    <p class="mud" style="font-size:13px;margin-top:12px">Na versão real o cliente recebe um lembrete no WhatsApp um dia antes.</p>`;
+    requestAnimationFrame(()=>document.querySelector('.dia.on')?.scrollIntoView({inline:'center',block:'nearest'}));
   }
   if(aba==='pedidos'){
     const cont=k=>DB.leads.filter(l=>l.status===k).length;
@@ -937,10 +1020,11 @@ function renderPainel(){
     contar();
   }
   if(aba==='ajustes'){
-    const CH=[['areaCliente','Área do cliente','O cliente acompanha e aprova imagens por um link.','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'],['atendente','Atendente no WhatsApp','Anota o pedido e passa pronto para você.','<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],['simulador','Simulador de orçamento no site','O cliente vê uma estimativa e manda para você.','<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2"/>'],['obra','Diário de obra','Fotos e andamento da obra para o cliente.','<path d="M2 20h20M5 20V10l7-6 7 6v10"/>'],['prefeitura','Prefeitura e documentos','Controle de alvará e regularização.','<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>']];
+    const CH=[['areaCliente','Área do cliente','O cliente acompanha e aprova imagens por um link.','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'],['atendente','Atendente no WhatsApp','Anota o pedido e passa pronto para você.','<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],['agenda','Agenda de visitas','Visitas, reuniões e lembrete para o cliente.','<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>'],['cronograma','Cronograma da obra','Linha do tempo de cada projeto, com prazos.','<path d="M3 6h10M3 12h16M3 18h7"/>'],['docs','Documentos e prazos','RRT, alvará e habite-se de cada projeto.','<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/>'],['simulador','Simulador de orçamento no site','O cliente vê uma estimativa e manda para você.','<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2"/>'],['obra','Diário de obra','Fotos e andamento da obra para o cliente.','<path d="M2 20h20M5 20V10l7-6 7 6v10"/>'],['prefeitura','Prefeitura e documentos','Controle de alvará e regularização.','<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>']];
     const PR=[['casa','Projeto de casa','por m²',5],['interiores','Interiores','por ambiente',100],['3d','Imagem 3D','por imagem',25],['prefeitura','Prefeitura','valor base',100],['obra','Acompanhamento de obra','por m²',5],['reforma','Reforma','por m²',5]];
     c.innerHTML=`<div class="cab"><h1>Ajustes</h1></div><div class="bloco canto">${CH.map(([k,t,d,ic])=>`<div class="chave-linha ${DB.config[k]?'ligado':''}" id="cl-${k}"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span><span class="tx"><b>${t}</b><span>${d}</span></span><button class="chave" role="switch" aria-label="${t}" aria-checked="${DB.config[k]}" onclick="alternar('${k}',this)"><span class="anel"></span></button></div>`).join('')}</div>
     <p class="mud" style="font-size:13px;margin:-4px 0 18px">Desligar só esconde a função. Nenhum dado é apagado.</p>
+    <div class="bloco canto"><h2>Meta do mês</h2><div class="preco-linha"><span class="tx"><b>Quanto quer receber</b><span>aparece no Início com o anel de progresso</span></span><span class="mini-num"><button onclick="ajMeta(-1000)" aria-label="Diminuir">−</button><output id="metaOut">${brl0(DB.meta)}</output><button onclick="ajMeta(1000)" aria-label="Aumentar">+</button></span></div></div>
     <div class="bloco canto"><h2>Preços do simulador</h2><p class="mud" style="font-size:13.5px;margin-top:-4px">O site mostra uma faixa de 12% para menos e para mais.</p>${PR.map(([k,t,u,p])=>`<div class="preco-linha"><span class="tx"><b>${t}</b><span>${u}</span></span><span class="mini-num"><button onclick="ajPreco('${k}',-${p})" aria-label="Diminuir">−</button><output id="pr-${k}">${brl0(DB.precos[k])}</output><button onclick="ajPreco('${k}',${p})" aria-label="Aumentar">+</button></span></div>`).join('')}</div>
     <button class="bt contorno" style="width:100%" onclick="restaurar(this)">Voltar a demonstração ao início</button>`;
   }
@@ -979,7 +1063,7 @@ window.montarProposta=id=>{const l=DB.leads.find(x=>x.id===id);let n=3;
 window.virarProjeto=id=>{const l=DB.leads.find(x=>x.id===id);const v=l.proposta?.valor||0,n=l.proposta?.parc||3;
   const parc=Array.from({length:n},(_,i)=>({v:Math.round(v/n*100)/100,d:new Date(2026,11+i,28).toLocaleDateString('pt-BR'),pago:false}));
   DB.projetos.unshift({id:Date.now(),cliente:l.nome,tel:l.tel,tipo:l.detalhe,servico:l.servico,cidade:l.cidade,etapa:0,prazo:'a definir',valor:v,img:null,parcelas:parc,novidades:[{d:hoje.toLocaleDateString('pt-BR'),t:'Projeto iniciado. Bem-vindo!'}],aprovacoes:[],diario:[]});
-  l.status='fechado';salvar();aba='projetos';renderPainel();toast('Virou projeto, com '+plural(n,'parcela','parcelas'))};
+  l.status='fechado';salvar();aba='projetos';renderPainel();vitoria('Projeto fechado!',`${l.nome} · ${plural(n,'parcela','parcelas')}`);confete()};
 window.novoProjeto=()=>{abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div><h2>Novo projeto</h2><p class="mud">Dica: pedidos que viram proposta entram aqui sozinhos.</p>
   <form id="fp"><div class="campo"><label for="pc">Cliente</label><input id="pc" required></div><div class="campo"><label for="pt">O que é</label><input id="pt" required placeholder="Ex.: Casa térrea 3/4"></div>
   <div class="campo"><label for="ps">Serviço</label><select id="ps">${SERVICOS.map(s=>`<option value="${s.id}">${s.n}</option>`).join('')}</select></div>
@@ -993,15 +1077,54 @@ window.verProjeto=id=>{
   abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div><span class="etq marca">${esc(SNOME[p.servico]||p.servico)}</span><h2 style="margin-top:8px">${esc(p.cliente)}</h2><p class="mud">${esc(p.tipo)} · ${esc(p.cidade)}</p>
   <div class="bloco canto" style="margin-top:14px"><h2>Etapa</h2><div class="etapas">${ETAPAS.slice(0,6).map((e,i)=>`<div class="etapa ${i<p.etapa?'feita':i===p.etapa?'atual':''}"><span class="pt">${i<p.etapa?'✓':i+1}</span><span class="tx"><b>${e}</b><span>${i===p.etapa?'Agora':''}</span></span></div>`).join('')}</div>
   ${p.etapa<6?`<button class="bt pri" style="width:100%;margin-top:14px" onclick="avancar(${p.id},this)">Concluir "${ETAPAS[p.etapa]}"</button>`:''}</div>
+  ${DB.config.cronograma?cronograma(p):''}
+  ${DB.config.docs?`<div class="bloco canto"><h2>Documentos <span class="mud" style="font-size:13px">toque para mudar</span></h2><div class="lista">${(p.docs||[]).map((d,i)=>`<button class="linha doc" onclick="docSt(${p.id},${i})"><span class="av" style="width:36px;height:36px">${d.st==='aprovado'?'✓':'📄'}</span><span class="meio"><b>${esc(d.n)}</b><span>${d.st==='aprovado'?'Aprovado':d.st==='enviado'?'Enviado, esperando resposta':'Falta fazer'}</span></span><span class="etq ${d.st==='aprovado'?'verde':d.st==='enviado'?'ambar':'marca'}">${d.st==='aprovado'?'Aprovado':d.st==='enviado'?'Enviado':'Pendente'}</span></button>`).join('')}</div></div>`:''}
   ${ap.length?`<div class="bloco canto"><h2>Imagens para o cliente aprovar</h2><div class="lista">${ap.map(a=>`<div class="linha" style="cursor:default"><img src="${IMG[a.img]}" alt="" style="width:52px;height:52px;border-radius:10px;object-fit:cover"><span class="meio"><b>${esc(a.t)}</b><span>${a.st==='ajuste'?'"'+esc(a.nota||'')+'"':a.st==='aprovada'?'Aprovada pelo cliente':'Esperando o cliente'}</span></span>${a.st==='aprovada'?'<span class="etq verde">Aprovada</span>':a.st==='ajuste'?'<span class="etq ambar">Ajuste</span>':'<span class="etq marca">Enviada</span>'}</div>`).join('')}</div></div>`:''}
   ${DB.config.obra&&p.etapa>=5?`<div class="bloco canto"><h2>Diário de obra</h2><form id="fdia" style="display:flex;gap:8px;margin-bottom:10px"><input id="diaIn" placeholder="O que foi feito hoje?" aria-label="Registro do dia" style="flex:1;min-height:44px;padding:0 14px;border-radius:var(--r-botao);border:1.5px solid var(--linha);background:var(--bg)"><button class="bt pri">Salvar</button></form><div class="diario">${(p.diario||[]).map(d=>`<div class="d">${d.f?`<img src="${IMG[d.f]}" alt="">`:''}<div><span>${d.d}</span><b>${esc(d.t)}</b></div></div>`).join('')}</div></div>`:''}
-  <div class="bloco canto"><h2>Pagamento <span class="mud" style="font-size:13px">${brl(pago(p))} de ${brl(p.valor)}</span></h2><div class="lista">${p.parcelas.map((x,i)=>`<div class="linha" style="cursor:default"><span class="meio"><b>${i+1}ª · ${brl(x.v)}</b><span>Vence ${x.d}</span></span>${x.pago?etqParc(x):`<button class="bt" style="min-height:38px;font-size:13px" onclick="baixar(${p.id},${i},this)">Marcar pago</button>`}</div>`).join('')}</div>
+  <div class="bloco canto"><h2>Pagamento <span class="mud" style="font-size:13px">${brl(pago(p))} de ${brl(p.valor)}</span></h2><div class="lista">${p.parcelas.map((x,i)=>`<div class="linha" id="parc-${i}" style="cursor:default"><span class="meio"><b>${i+1}ª · ${brl(x.v)}</b><span>Vence ${x.d}</span></span>${x.pago?etqParc(x):`<button class="bt" style="min-height:38px;font-size:13px" onclick="baixar(${p.id},${i},this)">Marcar pago</button>`}</div>`).join('')}</div>
   ${falta>0?`<p class="mud" style="margin-top:10px;font-size:13.5px">Falta receber ${brl(falta)}</p>`:'<p style="margin-top:10px;color:var(--verde);font-weight:800">Tudo pago</p>'}</div>
   ${DB.config.areaCliente?`<button class="bt" style="width:100%" onclick="fecharFolha();clienteId=${p.id};irVista('cliente')">Ver como o cliente vê</button>`:''}`);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.gantt .bar i').forEach(b=>b.style.width=b.dataset.w)));
+  if(window._pulsa){const e=document.querySelector(window._pulsa);if(e)e.classList.add('pulsa-ok');window._pulsa=null}
   const f=$('#fdia');if(f)f.onsubmit=e=>{e.preventDefault();const t=$('#diaIn').value.trim();if(!t)return;p.diario.unshift({d:hoje.toLocaleDateString('pt-BR'),t,f:null});p.novidades.unshift({d:hoje.toLocaleDateString('pt-BR'),t:'Obra: '+t});salvar();verProjeto(id);toast('Registrado. O cliente vê no link dele')};
 };
-window.avancar=(id,b)=>{if(b.disabled)return;b.disabled=true;b.textContent='Salvando…';setTimeout(()=>{const p=DB.projetos.find(x=>x.id===id);p.novidades.unshift({d:hoje.toLocaleDateString('pt-BR'),t:`Etapa "${ETAPAS[p.etapa]}" concluída.`});p.etapa=Math.min(6,p.etapa+1);salvar();verProjeto(id);renderPainel();toast('Cliente avisado no WhatsApp (na versão real)')},500)};
-window.baixar=(id,i,b)=>{if(b.disabled)return;b.disabled=true;b.textContent='Salvando…';setTimeout(()=>{const p=DB.projetos.find(x=>x.id===id);p.parcelas[i].pago=true;salvar();verProjeto(id);renderPainel();toast('Pagamento registrado')},500)};
+window.avancar=(id,b)=>{if(b.disabled)return;b.disabled=true;b.textContent='Salvando…';setTimeout(()=>{const p=DB.projetos.find(x=>x.id===id);p.novidades.unshift({d:hoje.toLocaleDateString('pt-BR'),t:`Etapa "${ETAPAS[p.etapa]}" concluída.`});p.etapa=Math.min(6,p.etapa+1);salvar();window._pulsa='.etapa.atual';verProjeto(id);renderPainel();if(p.etapa>=6){vitoria('Obra entregue!',p.cliente);confete()}else toast('Cliente avisado no WhatsApp (na versão real)')},500)};
+window.baixar=(id,i,b)=>{if(b.disabled)return;b.disabled=true;b.textContent='Salvando…';setTimeout(()=>{const p=DB.projetos.find(x=>x.id===id);p.parcelas[i].pago=true;salvar();window._pulsa='#parc-'+i;verProjeto(id);renderPainel();if(p.parcelas.every(x=>x.pago)){vitoria('Projeto quitado!',`${p.cliente} pagou tudo`);confete()}else toast('Pagamento registrado')},500)};
+
+/* ---------- agenda, meta, cronograma, documentos, vitória ---------- */
+let diaSel=null;Object.defineProperty(window,'diaSel',{get:()=>diaSel,set:v=>{diaSel=v}});
+const TIPOS=['Visita técnica','Reunião','Apresentação 3D','Vistoria na obra','Prefeitura','Entrega'];
+function linhaEvento(e){return `<div class="linha evento ${e.feito?'feito':''}" id="ev-${e.id}" style="cursor:default"><span class="hora">${e.hora}</span><span class="meio"><b>${esc(e.tipo)} · ${esc(e.cliente)}</b><span>${esc(e.local||'')}${e.dia!==hoje.toLocaleDateString('pt-BR')?' · '+e.dia:''}</span></span><button class="ok-ev" aria-label="${e.feito?'Desmarcar':'Marcar como feito'}" onclick="feitoEv(${e.id})">${e.feito?'✓':''}</button></div>`}
+window.feitoEv=id=>{const e=DB.agenda.find(x=>x.id===id);e.feito=!e.feito;salvar();const el=$('#ev-'+id);if(el){el.classList.toggle('feito',e.feito);el.querySelector('.ok-ev').textContent=e.feito?'✓':'';if(e.feito)el.classList.add('pulsa-ok')}};
+window.novoEvento=(dia)=>{let tipo=TIPOS[0];const dias=Array.from({length:7},(_,i)=>{const d=new Date(hoje);d.setDate(d.getDate()+i);return d.toLocaleDateString('pt-BR')});let d0=dia||diaSel||dias[0];
+  const nomes=[...new Set([...DB.projetos.map(p=>p.cliente),...DB.leads.map(l=>l.nome)])];
+  abrirFolha(`<button class="fechar" onclick="fecharFolha()" aria-label="Fechar">✕</button><div class="puxador"></div><h2>Marcar na agenda</h2><p class="mud">O cliente recebe a confirmação no WhatsApp.</p>
+  <form id="fev"><div class="campo"><label for="evCli">Cliente</label><input id="evCli" list="evNomes" required placeholder="Nome do cliente"><datalist id="evNomes">${nomes.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+  <div class="campo"><label>O que é</label><div class="chips" id="evTipo">${TIPOS.map((x,i)=>`<button type="button" class="${i?'':'on'}">${x}</button>`).join('')}</div></div>
+  <div class="campo"><label>Dia</label><div class="chips" id="evDia">${dias.map(x=>`<button type="button" data-d="${x}" class="${x===d0?'on':''}">${x.slice(0,5)}</button>`).join('')}</div></div>
+  <div class="campo"><label for="evHora">Hora</label><input id="evHora" type="time" value="09:00" required></div>
+  <div class="campo"><label for="evLocal">Onde</label><input id="evLocal" placeholder="Ex.: Terreno do cliente"></div>
+  <button class="bt pri" style="width:100%;margin-top:16px" id="evBt">Marcar</button></form>`);
+  $('#evTipo').querySelectorAll('button').forEach(b=>b.onclick=()=>{tipo=b.textContent;$('#evTipo').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+  $('#evDia').querySelectorAll('button').forEach(b=>b.onclick=()=>{d0=b.dataset.d;$('#evDia').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+  $('#fev').onsubmit=e=>{e.preventDefault();const b=$('#evBt');if(b.disabled)return;const cli=$('#evCli').value.trim();if(!cli){sacode($('#evCli'));return}b.disabled=true;b.textContent='Marcando…';
+   setTimeout(()=>{const id=Date.now();DB.agenda.push({id,dia:d0,hora:$('#evHora').value,cliente:cli,tipo,local:$('#evLocal').value.trim(),feito:false});salvar();fecharFolha();diaSel=d0;aba='agenda';renderPainel();setTimeout(()=>{const el=$('#ev-'+id);if(el){el.classList.add('pulsa-ok');el.scrollIntoView({block:'center',behavior:reduz?'auto':'smooth'})}},60);toast('Marcado. Confirmação vai no WhatsApp (versão real)')},450)};
+};
+window.ajMeta=d=>{DB.meta=Math.max(1000,DB.meta+d);salvar();$('#metaOut').textContent=brl0(DB.meta)};
+function animarMeta(rec){const pct=Math.min(100,Math.round(rec/DB.meta*100)),c=$('#progMeta'),t=$('#metaPct');if(!c)return;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.strokeDashoffset=314-314*pct/100}));
+  if(reduz){t.textContent=pct+'%';return}const t0=performance.now();const f=x=>{const k=Math.min(1,(x-t0)/900);t.textContent=Math.round(pct*(1-Math.pow(1-k,3)))+'%';if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f);
+  if(pct>=100&&!window._metaFesta){window._metaFesta=1;setTimeout(()=>{vitoria('Meta batida!','Dezembro fechado no verde');confete()},900)}}
+function cronograma(p){const ini=dt(p.inicio);let cur=new Date(ini);const et=ETAPAS.slice(0,6).map((e,i)=>{const a=new Date(cur);cur=new Date(cur);cur.setDate(cur.getDate()+DUR[i]);return{e,a,b:new Date(cur),i}});
+  const t0=ini.getTime(),t1=cur.getTime(),pos=d=>Math.max(0,Math.min(100,(d-t0)/(t1-t0)*100));const hj=pos(hoje.getTime());
+  return `<div class="bloco canto"><h2>Cronograma <span class="mud" style="font-size:13px">entrega prevista ${cur.toLocaleDateString('pt-BR')}</span></h2><div class="gantt">${et.map(x=>`<div class="g-l"><span class="g-n">${x.e}</span><span class="bar"><i class="${x.i<p.etapa?'feita':x.i===p.etapa?'atual':''}" style="left:${pos(x.a)}%;width:0" data-w="${Math.max(4,pos(x.b)-pos(x.a))}%"></i></span></div>`).join('')}<span class="hoje-l" style="left:calc(var(--gn) + (100% - var(--gn)) * ${hj/100})"><em>hoje</em></span></div></div>`}
+window.docSt=(id,i)=>{const p=DB.projetos.find(x=>x.id===id),d=p.docs[i];d.st=d.st==='pendente'?'enviado':d.st==='enviado'?'aprovado':'pendente';salvar();window._pulsa=null;const y=$('#folha').scrollTop;verProjeto(id);$('#folha').scrollTop=y;if(d.st==='aprovado'){const el=document.querySelectorAll('.doc')[i];el&&el.classList.add('pulsa-ok');toast(d.n+' aprovado')}};
+function sacode(el){el.classList.remove('sacode');void el.offsetWidth;el.classList.add('sacode');if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}}
+function vitoria(t,s){document.querySelector('.vitoria')?.remove();const v=document.createElement('div');v.className='vitoria';v.setAttribute('role','status');v.innerHTML=`<svg viewBox="0 0 52 52" width="58" height="58"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="3" class="vc"/><path d="M15 27l7 7 15-16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="vk"/></svg><b>${esc(t)}</b><span>${esc(s||'')}</span>`;document.body.appendChild(v);setTimeout(()=>v.classList.add('sai'),1900);setTimeout(()=>v.remove(),2400)}
+function confete(){if(reduz)return;const cores=['#16188A','#9AA2FF','#1E7B45','#F2B84B','#FFFFFF','#E2875C'];const box=document.createElement('div');box.className='confete';for(let i=0;i<70;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.background=cores[i%cores.length];s.style.animationDelay=Math.random()*.35+'s';s.style.animationDuration=1.3+Math.random()*1.1+'s';s.style.setProperty('--x',(Math.random()*160-80)+'px');s.style.setProperty('--r',(Math.random()*720-360)+'deg');box.appendChild(s)}document.body.appendChild(box);setTimeout(()=>box.remove(),2800)}
+window.vitoria=vitoria;window.confete=confete;
+/* demonstração ao vivo: um pedido chega sozinho */
+function pedidoAoVivo(){if(window._aoVivo||$('#v-painel').classList.contains('oculto'))return;window._aoVivo=1;const l={id:Date.now(),nome:'Carla Nunes',tel:'(74) 99888-0000',servico:'reforma',detalhe:'Reformar a fachada da loja',cidade:'Remanso',quando:'agora',origem:'WhatsApp',status:'novo'};DB.leads.unshift(l);salvar();if(aba==='inicio'||aba==='pedidos')renderPainel();toast('🔔 Novo pedido: Carla Nunes · Reforma');setTimeout(()=>{const b=document.querySelector('#pilula button:nth-child(4)')||document.querySelector('.lateral .item:nth-of-type(3)');b&&b.classList.add('bate');setTimeout(()=>b&&b.classList.remove('bate'),400)},100)}
 
 /* ---------- ÁREA DO CLIENTE ---------- */
 let clienteId=1;
@@ -1029,7 +1152,7 @@ window.pedirAjuste=(id,i)=>{const p=DB.projetos.find(x=>x.id===id);const a=p.apr
   $('#faj').onsubmit=e=>{e.preventDefault();const b=$('#ajBt');if(b.disabled)return;b.disabled=true;b.textContent='Enviando…';setTimeout(()=>{a.st='ajuste';a.nota=$('#ajIn').value.trim();salvar();fecharFolha();renderCliente();toast('Pedido de ajuste enviado')},450)}};
 
 /* ---------- apresentação (Padrão HR 49) ---------- */
-const TOUR=[['#kpis','Resumo do dia: projetos, pedidos novos, quanto falta receber e o que está atrasado.'],['#blocoPed','Pedidos do WhatsApp e do simulador do site chegam aqui, já organizados.'],['#blocoProj','Cada projeto mostra a etapa. Toque para avançar, ver aprovações e marcar pagamento.']];
+const TOUR=[['#kpis','Resumo do dia: projetos, pedidos novos, quanto falta receber e o que está atrasado.'],['#blocoMeta','Meta do mês: o anel enche conforme os pagamentos entram.'],['#blocoHoje','Agenda de hoje: visitas e reuniões. Toque no círculo quando terminar.'],['#blocoPed','Pedidos do WhatsApp e do simulador do site chegam aqui, já organizados.'],['#blocoProj','Cada projeto mostra a etapa. Toque para avançar, ver aprovações e marcar pagamento.']];
 let tp=0;
 function iniciarTour(){tp=0;$('#ajudaCorpo')?.classList.add('oculto');mostrarTour()}
 function limparAlvo(){document.querySelectorAll('.alvo').forEach(e=>e.classList.remove('alvo'))}
