@@ -23,6 +23,23 @@ com tudo marcado.
 - [ ] **Pagamento pendente nunca aparece como pago** (Biblioteca 16).
 - [ ] **IDs sem sequência**: pedido, cliente e venda com ID aleatório; nunca dá para ver o pedido de outra pessoa trocando o número no link (`/pedido/124` → `/pedido/125`).
 
+## 1b. Pagamentos (toda tela que recebe dinheiro: caixa, balcão, delivery, carnê/fiado)
+Decisão do Hangel (19/12/2026). Modelo pronto: Vender do painel do Belo v44 (repo Cear-, ramo belo: `condCartao`, `pintaCartao`, `condicoesCartao`, `imprimeCupom`). Visual no princípio 52 do `PADRAO-VISUAL-HR.md`.
+- [ ] **Formas padrão**: Pix, Dinheiro, Cartão de débito, Cartão de crédito (com parcelas) e Carnê/Fiado. As que o ramo não usa ficam desligadas pelo botão liga/desliga (princípio 50), nunca apagadas do código.
+- [ ] **Dinheiro**: campo "Recebido" e troco calculado na hora; recebido menor que o total não finaliza; troco sai no cupom.
+- [ ] **Pix**: só vira "pago" quando confirmado (pelo banco/Mercado Pago ou pela pessoa do caixa, registrando quem confirmou); pendente fica pendente.
+- [ ] **Crédito parcelado**:
+      · o dono configura: parcelar em até (1–12x), sem juros até, juros % ao mês acima disso (0 = a loja absorve);
+      · conta pela tabela Price, parcela arredondada para cima no centavo; total = parcela × vezes;
+      · antes de finalizar mostra: número de parcelas, valor de cada uma, total a pagar e o valor dos juros (CDC art. 52: informar preço à vista, juros, número de parcelas e total);
+      · a venda grava `parcelasCartao`, `valorParcela`, `jurosCartao` e o total cobrado; o cupom mostra "6x de R$ … com/sem juros".
+- [ ] **Taxas da maquininha** (débito, crédito 1x, 2–6x, 7–12x): só o dono vê ("cai na sua conta"); nunca vão para cupom, tela do cliente ou vitrine. A venda guarda `taxaMaquina` e `liquidoMaquina` para os relatórios.
+- [ ] **Preço diferente por forma** (à vista no Pix/dinheiro ou acréscimo no cartão) só se a loja informar ao cliente de forma clara (etiqueta/cupom/vitrine) — permitido pela Lei 13.455/2017.
+- [ ] **Carnê/Fiado**: cliente obrigatório (com telefone), entrada opcional, número de parcelas e 1º vencimento; recibo de cada parcela; atrasadas em destaque; cobrança pelo WhatsApp com texto educado; consentimento do cliente gravado (LGPD).
+- [ ] **Uma venda = um registro**: botão trava o 2º toque e mostra "Finalizando…"; baixa de estoque e venda na mesma transação; cancelar estorna o estoque e fica registrado (quem, quando).
+- [ ] **Resumo do dia por forma** (Pix, dinheiro, débito, crédito por parcelas, carnê) e fechamento de caixa impresso.
+- [ ] **Testar**: venda em cada forma, crédito 1x / sem juros / com juros (conferir a parcela na mão), dinheiro com troco, carnê com cliente, cancelamento; em 1366×768 e 390 px.
+
 ## 2. LGPD (Lei 13.709/2018)
 - [ ] **Política de privacidade** própria do sistema/loja: que dados coleta, para quê, quanto tempo guarda, quem é o responsável (a loja) e o operador (HR Smart), contato.
 - [ ] **Termos de uso** (sistema para o lojista; site para o cliente final).

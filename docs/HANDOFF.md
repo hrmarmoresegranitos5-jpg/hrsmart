@@ -108,3 +108,4 @@
 - 18/12 (sw v40): `window.MARCA_AVISO` mostra o quadro "🧪 Cardápio de exemplo" no topo (Gomes: preços, fotos e produtos de exemplo; pedidos não chegam à loja). Tirar do gomes.js quando a loja aprovar.
 - 18/12: prévia do link (bolha do WhatsApp) das lojas do Pedido Certo: o worker coloca título, texto e imagem (og:*) em hrsmart.app.br/<loja>/ via HTMLRewriter; imagem 1200×630 em pedidocerto/lojas/<loja>-previa.jpg (Gomes pronta).
 - 19/12: Padrão HR visual — princípio 52 "Números e parcelas fáceis de ler" (do cartão parcelado do Belo v44), pedido do Hangel.
+- 19/12: Padrão HR Smart — seção 1b "Pagamentos" (formas padrão, troco, Pix só pago confirmado, crédito parcelado com juros/total visível, taxas só do dono, carnê, uma venda = um registro), pedido do Hangel.

@@ -5,7 +5,7 @@ Os outros repositórios (Hr, Cear-, Novo-app, lider…) e os chats seguem ESTES 
 
 | Arquivo | O que tem |
 |---|---|
-| `PADRAO-HR-SMART.md` | segurança e LGPD (obrigatório) |
+| `PADRAO-HR-SMART.md` | segurança, pagamentos e LGPD (obrigatório) |
 | `PADRAO-VISUAL-HR.md` | aparência, tema claro/escuro, movimento, princípios 1–51 (obrigatório) |
 | `BIBLIOTECA-PADROES.md` | as referências que o Hangel monta a partir de vídeos (obrigatório) |
 | `AUDITORIA-ATENDIMENTO.md` | modelo da auditoria de atendimento que a HR Smart faz em cada cliente (roteiro, checklist, equipamentos com preço) |
