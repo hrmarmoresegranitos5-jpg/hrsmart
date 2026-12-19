@@ -578,7 +578,7 @@ function cupomHTML(v) {
   <div class="cp-sep"></div><div class="cp-l"><span>Subtotal</span><span>${fmtN(v.subtotal)}</span></div>
   ${+v.desconto ? `<div class="cp-l"><span>Desconto</span><span>-${fmtN(v.desconto)}</span></div>` : ''}
   <div class="cp-l cp-tot"><span>TOTAL</span><span>${brl(v.total)}</span></div>
-  ${v.pagamentos.map(p => `<div class="cp-l"><span>${NOME_FORMA[p.forma]}</span><span>${fmtN(p.valor)}</span></div>`).join('')}
+  ${v.pagamentos.map(p => `<div class="cp-l"><span>${NOME_FORMA[p.forma]}${p.parcelas > 1 ? ` ${p.parcelas}x de ${fmtN(p.parcela)}${p.juros > 0 ? ' c/ juros' : ' s/ juros'}` : ''}</span><span>${fmtN(p.valor)}</span></div>`).join('')}
   ${+v.troco ? `<div class="cp-l"><span>Troco</span><span>${fmtN(v.troco)}</span></div>` : ''}
   ${v.cliente_nome ? `<div class="cp-sep"></div><div>Cliente: ${esc(v.cliente_nome)}</div>${fiado ? '<div>Valor lançado na caderneta (fiado)</div><div class="cp-ass">Assinatura do cliente</div>' : ''}` : ''}
   <div class="cp-sep"></div><div class="cp-c">${esc(cfg().cupom.msg)}</div><div class="cp-c cp-mini">Sistema HR Smart</div>`;
@@ -1396,17 +1396,42 @@ function consultarPreco() {
   });
 }
 
+/* ---------------- cartão parcelado (Padrão HR 1b · tabela da maquininha, igual ao painel do Belo v44) ----------------
+   S.loja.config.cartao = { max, semJuros, margem, taxas: { debito, '1'..'12' } }. Até o "sem juros" a loja paga a taxa;
+   acima, o cliente paga a taxa daquela parcela: total = valor × (1 + margem) ÷ (1 − taxa). Taxas só o dono vê. */
+const TAXAS0 = { debito: 0, ...Object.fromEntries(Array.from({ length: 12 }, (_, k) => [String(k + 1), 0])) };
+const credCfg = () => { const c = (S.loja && S.loja.config && S.loja.config.cartao) || {}; return { max: Math.max(1, Math.min(12, +c.max || 3)), semJuros: Math.max(1, Math.min(12, +c.semJuros || 3)), margem: +c.margem || 0, taxas: { ...TAXAS0, ...(c.taxas || {}) } }; };
+function condCartao(base, n, C = credCfg()) {
+  n = Math.max(1, Math.min(C.max, n | 0)); const tx = +C.taxas[String(n)] || 0, comJ = n > C.semJuros;
+  const cob = comJ ? Math.round(Math.ceil(base * (1 + C.margem / 100) / (1 - Math.min(tx, 90) / 100) / n * 100) / 100 * n * 100) / 100 : base;
+  return { n, parcela: Math.round(cob / n * 100) / 100, cobrado: cob, juros: Math.round((cob - base) * 100) / 100, comJuros: comJ && cob > base, taxa: tx };
+}
+async function condicoesCartao(depois) {
+  const C = credCfg();
+  const step = (k, l, d, v, mi, ma, st, un) => `<div class="cc-row"><div class="cc-tx"><b>${l}</b><small>${d}</small></div><div class="cc-step" data-min="${mi}" data-max="${ma}" data-st="${st}"><button type="button" class="cc-b" data-d="-1" aria-label="Diminuir">−</button><label class="cc-v"><input data-k="${k}" inputmode="decimal" value="${String(v).replace('.', ',')}" aria-label="${l}"><span>${un}</span></label><button type="button" class="cc-b" data-d="1" aria-label="Aumentar">+</button></div></div>`;
+  const m = abrirModal({ titulo: 'Condições do cartão', corpo: `<div class="cc">
+    <section class="cc-card"><h4>💳 Parcelamento no crédito</h4>${step('max', 'Parcelar em até', 'Máximo de vezes no crédito', C.max, 1, 12, 1, 'x')}${step('sem', 'Sem juros até', 'Até aqui a loja paga a taxa', C.semJuros, 1, 12, 1, 'x')}${step('mar', 'Sua margem acima', 'A mais em cima da taxa, só nas vezes com juros', C.margem, 0, 20, 0.5, '%')}</section>
+    <section class="cc-card"><h4>🏦 Tabela da maquininha</h4><p class="cc-sub">Copie do app da maquininha. O cliente não vê.</p>${step('debito', 'Débito', 'Taxa no débito', C.taxas.debito, 0, 40, 0.01, '%')}${Array.from({ length: 12 }, (_, k) => step(String(k + 1), k ? `Crédito ${k + 1}x` : 'Crédito à vista (1x)', '', C.taxas[String(k + 1)], 0, 40, 0.01, '%')).join('')}</section>
+    <button class="bt pri bloco" id="ccOk">Salvar condições do cartão</button></div>` });
+  const el = m.el, num2 = k => +String($(`[data-k="${k}"]`, el).value).replace(',', '.') || 0;
+  $$('.cc-step', el).forEach(st => st.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; const i = $('input', st); i.value = String(Math.round(Math.max(+st.dataset.min, Math.min(+st.dataset.max, (+String(i.value).replace(',', '.') || 0) + +st.dataset.st * +b.dataset.d)) * 100) / 100).replace('.', ','); }));
+  $('#ccOk', el).onclick = async e => { const b = e.target; const max = Math.round(Math.min(12, Math.max(1, num2('max'))));
+    const novo = { max, semJuros: Math.min(max, Math.round(Math.max(1, num2('sem')))), margem: Math.min(20, num2('mar')), taxas: Object.fromEntries(Object.keys(TAXAS0).map(k => [k, Math.min(40, num2(k))])) };
+    b.disabled = true; b.textContent = 'Salvando…';
+    try { await API.salvarLoja({ config: mesclar(S.loja.config || {}, { cartao: novo }) }); toast(`Crédito em até ${novo.max}x, sem juros até ${novo.semJuros}x`); m.fechar(); depois?.(); }
+    catch (err) { b.disabled = false; b.textContent = 'Salvar condições do cartão'; toast('Não consegui salvar: ' + err.message, 'erro'); } };
+}
 /* ---------------- pagamento ---------------- */
 async function finalizar() {
   if (!S.carrinho.length || pilha.length) return;
   const sub = totalCarrinho();
-  const st = { desconto: 0, pags: [], forma: 'dinheiro', cliente: null };
+  const st = { desconto: 0, pags: [], forma: 'dinheiro', cliente: null, parc: 1 };
   const FORMAS = [['dinheiro', 'Dinheiro', 'D'], ['pix', 'Pix', 'P'], ['debito', 'Débito', 'B'], ['credito', 'Crédito', 'C'], ['fiado', 'Fiado', 'F']].filter(f => f[0] !== 'fiado' || modOn('fiado'));
   const m = abrirModal({
     titulo: 'Pagamento', larg: true, fixo: true,
     corpo: `<div class="pag"><div>
       <div class="formas">${FORMAS.map(f => `<button class="forma" data-f="${f[0]}">${f[1]}<kbd>${f[2]}</kbd></button>`).join('')}</div>
-      <div id="cliBox"></div>
+      <div id="cliBox"></div><div id="credBox" class="cred-box" hidden></div>
       <div class="campo"><label id="lbValor">Valor recebido</label><input id="pgValor" class="inp inp-grande num" inputmode="decimal" autocomplete="off"></div>
       <div id="notas" class="notas"></div><div id="pixBox"></div>
       <button class="bt bloco" id="btAddPg">Lançar pagamento <kbd>Enter</kbd></button>
@@ -1422,7 +1447,8 @@ async function finalizar() {
       </div></div>`,
   });
   const el = m.el, inp = $('#pgValor', el);
-  const total = () => r2(sub - st.desconto);
+  const juros = () => r2(soma(st.pags, p => p.juros || 0));
+  const total = () => r2(sub - st.desconto + juros());
   const pago = () => r2(soma(st.pags, p => p.valor));
   const falta = () => r2(total() - pago());
   const render = () => {
@@ -1434,8 +1460,16 @@ async function finalizar() {
     else if (f === 0) { rf.className = 'res-falta troco'; rf.innerHTML = 'Tudo pago<big>Sem troco</big>'; }
     else { rf.className = 'res-falta troco'; rf.innerHTML = `Troco<big class="num">${brl(-f)}</big>`; }
     $('#btConf', el).disabled = f > 0;
+    // crédito: em quantas vezes (só aparece no crédito)
+    const cbx = $('#credBox', el), C = credCfg(), base = Math.min(num(inp.value) > 0 ? num(inp.value) : f, f);
+    cbx.hidden = !(st.forma === 'credito' && f > 0 && C.max > 1);
+    if (!cbx.hidden) { st.parc = Math.min(st.parc, C.max); const c = condCartao(base, st.parc, C);
+      cbx.innerHTML = `<div class="cred-t"><b>Em quantas vezes?</b>${ehDono() ? '<button class="link" id="credCfg">Condições</button>' : ''}</div><div class="cred-l">${Array.from({ length: C.max }, (_, k) => { const x = condCartao(base, k + 1, C); return `<button class="cred-p${x.n === st.parc ? ' on' : ''}${x.comJuros ? ' cj' : ''}" data-parc="${x.n}" aria-pressed="${x.n === st.parc}"><b>${x.n}x</b><span class="num">${brl(x.parcela)}</span></button>`; }).join('')}</div>
+        <div class="cred-r"><span class="cred-tag ${c.comJuros ? 'j' : 's'}">${c.n === 1 ? 'À vista' : c.comJuros ? 'Com juros' : 'Sem juros'}</span><div class="cred-big">${c.n}x de <b class="num">${brl(c.parcela)}</b></div>${c.comJuros ? `<div class="res-l"><span>Cliente paga no cartão</span><b class="num">${brl(c.cobrado)}</b></div>` : ''}${ehDono() && c.taxa ? `<div class="res-l ok"><span>Cai na sua conta ≈</span><b class="num">${brl(c.cobrado * (1 - c.taxa / 100))}</b></div>` : ''}</div>`;
+      $$('[data-parc]', cbx).forEach(b => b.onclick = () => { st.parc = +b.dataset.parc; render(); });
+      const cc = $('#credCfg', cbx); if (cc) cc.onclick = () => condicoesCartao(render); }
     $('#lbValor', el).textContent = st.forma === 'dinheiro' ? 'Valor recebido em dinheiro' : `Valor no ${NOME_FORMA[st.forma].toLowerCase()}`;
-    $('#listaPg', el).innerHTML = st.pags.map((p, i) => `<div class="pg"><span>${NOME_FORMA[p.forma]}${p.forma === 'fiado' && st.cliente ? ` — ${esc(st.cliente.nome)}` : ''}</span><span class="num">${brl(p.valor)} <button class="bt-ic" data-rmp="${i}">${ic('x')}</button></span></div>`).join('');
+    $('#listaPg', el).innerHTML = st.pags.map((p, i) => `<div class="pg"><span>${NOME_FORMA[p.forma]}${p.parcelas > 1 ? ` ${p.parcelas}x de ${brl(p.parcela)}` : ''}${p.forma === 'fiado' && st.cliente ? ` — ${esc(st.cliente.nome)}` : ''}</span><span class="num">${brl(p.valor)} <button class="bt-ic" data-rmp="${i}">${ic('x')}</button></span></div>`).join('');
     $$('[data-rmp]', el).forEach(b => b.onclick = () => { st.pags.splice(+b.dataset.rmp, 1); render(); sugerir(); });
     const cb = $('#cliBox', el);
     if (st.forma === 'fiado' || st.pags.some(p => p.forma === 'fiado')) {
@@ -1481,13 +1515,14 @@ async function finalizar() {
     if (v <= 0) { if (f <= 0) return concluir(); return; }
     if (f <= 0) return concluir();
     if (st.forma !== 'dinheiro') v = Math.min(v, f);
+    if (st.forma === 'credito' && st.parc > 1) { const c = condCartao(v, st.parc); st.pags.push({ forma: 'credito', valor: c.cobrado, juros: c.juros, parcelas: c.n, parcela: c.parcela }); st.parc = 1; render(); if (falta() > 0) sugerir(); else { inp.value = ''; $('#btConf', el).focus(); } return; }
     if (st.forma === 'fiado') {
       if (!st.cliente) return escolherCli();
       const ja = soma(st.pags.filter(p => p.forma === 'fiado'), p => p.valor);
       const c = st.cliente;
       if (+c.limite > 0 && r2(+c.saldo + ja + v) > +c.limite && !await autorizarDono(`${c.nome} vai passar do limite do fiado (${brl(c.limite)}).`)) return;
     }
-    const igual = st.pags.find(p => p.forma === st.forma);
+    const igual = st.pags.find(p => p.forma === st.forma && !p.parcelas);
     if (igual) igual.valor = r2(igual.valor + v); else st.pags.push({ forma: st.forma, valor: v });
     render();
     if (falta() > 0) sugerir(); else { inp.value = ''; $('#btConf', el).focus(); }
@@ -1502,7 +1537,7 @@ async function finalizar() {
       id: uid(), loja_id: S.loja.id, caixa_id: S.caixa.id, operador_nome: S.op.nome,
       cliente_id: st.cliente && temFiado ? st.cliente.id : null, cliente_nome: st.cliente && temFiado ? st.cliente.nome : null,
       itens: S.carrinho.map(({ k, ...r }) => r), subtotal: sub, desconto: st.desconto, total: total(),
-      pagamentos: st.pags.map(p => ({ forma: p.forma, valor: r2(p.valor) })), troco, criado_em: agoraISO(), status: 'ok', ...(S.correcoes?.length ? { correcoes: S.correcoes } : {}),
+      pagamentos: st.pags.map(p => ({ forma: p.forma, valor: r2(p.valor), ...(p.parcelas ? { parcelas: p.parcelas, parcela: p.parcela, juros: p.juros } : {}) })), troco, criado_em: agoraISO(), status: 'ok', ...(S.correcoes?.length ? { correcoes: S.correcoes } : {}),
     };
     $('#btConf', el).disabled = true;
     try { await comFila('registrarVenda', venda); }
@@ -3349,7 +3384,7 @@ async function vivoComanda() {
   if (!its.length) return false;
   const c = { id: uid(), numero: num, cadeira: cad, nome: `Cadeira ${cad}${nm ? ' · ' + nm : ''}`, itens: its, status: 'aberta', preparo: 'levar', operador_nome: 'Ana Paula', criado_em: agoraISO(), demo_vivo: true };
   S.comandas = [...(S.comandas || []), c]; await API.salvar('comandas', c);
-  toast(`📝 Pedido no balcão: ${esc(c.nome)} — ${its.map(i => esc(i.nome)).join(', ')}`, 'ok', 2600);
+  if (!pilha.length) toast(`📝 Pedido no balcão: ${esc(c.nome)} — ${its.map(i => esc(i.nome)).join(', ')}`, 'ok', 2600); // não cobre o pagamento nem outra janela aberta
   return true;
 }
 async function vivoEncomenda() {
