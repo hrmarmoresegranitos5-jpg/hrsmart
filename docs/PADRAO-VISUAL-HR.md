@@ -128,6 +128,15 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
    · Sistema sem login (Pedido Certo): o painel gera **código da loja + chave** (`/hrsm_chaves`); o sistema grava pela API REST do Firestore e as regras conferem a chave; a chave nunca vai pro celular do cliente final.
    · Feito em: padaria/mercadinho, barbearia (`MODULOS_B`, `.fn`) e Pedido Certo (`MODS_PC`, aba Configurações).
 
+52. **Números e parcelas fáceis de ler** (decisão do Hangel 19/12/2026, feito no painel do Belo v44 — cartão parcelado no Vender, `pintaCartao`/`condicoesCartao` em `painel/codigos.js`, `.vd-pc`/`.cc-*` em `painel/codigos.css` do repo Cear-, ramo belo):
+   · **Escolha de número em botões grandes**: grade de 3 colunas, cada botão com ≥ 56 px de altura, o número em destaque ("6x") e o valor **inteiro com R$** embaixo, sem abreviar. O escolhido fica na cor escura da marca com texto branco.
+   · **Cor com significado**: verde = bom para o cliente (sem juros, cai na conta); laranja = custo extra (com juros). Nada de pontinho sozinho ou texto minúsculo para dizer isso.
+   · **Resumo em linhas alinhadas**: etiqueta-pílula ("Sem juros"/"Com juros"), a frase principal grande ("6x de R$ 59,02") e depois linhas nome à esquerda / valor à direita ("Cliente paga no total", "Juros", "Cai na sua conta"). Uma nota curta cinza no fim, nunca parágrafo.
+   · **Configurar número = − valor +**: botões de 44×44 dos dois lados e uma caixa grande com a unidade junto ("10 x", "2,99 %"); também aceita digitar, com vírgula. Cada campo tem nome em negrito + 1 frase do que é.
+   · **Agrupar em cartões com título e ícone** ("💳 Parcelamento", "🏦 Taxas da maquininha"); e mostrar **como o cliente vai ver** ("até 10x, sem juros até 3x, depois 2,99% ao mês") atualizando na hora.
+   · Dado só do dono (taxa, lucro, quanto cai na conta) fica dito "o cliente não vê" e nunca vai para cupom ou tela do cliente.
+   · Testar: 1366×768 e 390 px; no celular o − + desce para baixo do nome se não couber; texto nunca sai do botão.
+
 ## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.
 - [ ] Respeitar "reduzir movimento" do aparelho (`prefers-reduced-motion`).

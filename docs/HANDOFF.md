@@ -107,3 +107,4 @@
 - 18/12 (sw v39): cartão do produto aceita `curto` (frase do cartão) e `acomp` (lista "Acompanha" com ✓ no detalhe); sem descrição, o cartão mostra as opções obrigatórias ("Coca-Cola, Guaraná ou Fanta"). Gomes: marmitas também escolhem a carne; chave `pc_gomes_v4`.
 - 18/12 (sw v40): `window.MARCA_AVISO` mostra o quadro "🧪 Cardápio de exemplo" no topo (Gomes: preços, fotos e produtos de exemplo; pedidos não chegam à loja). Tirar do gomes.js quando a loja aprovar.
 - 18/12: prévia do link (bolha do WhatsApp) das lojas do Pedido Certo: o worker coloca título, texto e imagem (og:*) em hrsmart.app.br/<loja>/ via HTMLRewriter; imagem 1200×630 em pedidocerto/lojas/<loja>-previa.jpg (Gomes pronta).
+- 19/12: Padrão HR visual — princípio 52 "Números e parcelas fáceis de ler" (do cartão parcelado do Belo v44), pedido do Hangel.
