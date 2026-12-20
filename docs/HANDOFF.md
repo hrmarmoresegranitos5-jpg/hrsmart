@@ -124,3 +124,4 @@
 - 19/12: **Sexta-feira v2 + app Android** (`android-sexta/`, workflow `sexta-android.yml`): ouve "Sexta-feira" com a tela apagada (Porcupine), só obedece à voz do Hangel (Eagle), estilo F.R.I.D.A.Y. ("chefe", briefing no bom dia), HUD na orbe. Detalhes em `sexta/LEIA-ME.md`.
 - 20/12/2026 (Claude): Biblioteca 111 — 20 animações de app (vídeo do Hangel), marcando o que o kit já tem (10) e o que falta (10).
 - 20/12/2026 (Claude): Biblioteca 112 — dashboard em blocos (bento) do vídeo do painel de viagens.
+- 20/12/2026 (Claude): kit/hr-acabamento.css (acabamento uniforme do painel da Belo) + linha no PADRAO-VISUAL §7.

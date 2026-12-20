@@ -173,6 +173,7 @@ Legenda: ● usar sempre · ○ usar se couber · — não usar.
 Regra de ouro: **quanto mais a pessoa repete a ação, menos animação** (caixa e balcão = rápido e seco); quanto mais é vitrine e primeira impressão, mais detalhe.
 
 ## 7. Kit HR de efeitos (pasta `kit/` do repo hrsmart; a Belo tem cópia em `loja/`)
+- **`kit/hr-acabamento.css`** (20/12/2026): carregar por último em todo painel/sistema. Deixa iguais cantos (22/14/8 + cápsula), botões (46 px, principal 52), campos (46 px, letra 16), chaves liga/desliga (cápsula na cor da marca), títulos de seção, esqueleto `.hr-esq` e estado vazio com próximo passo. Conferir com o inventário de cantos (só 22, 14, 8 e cápsula).
 - **Vidro HR** (`kit/vidro.css` + `kit/vidro.js`), o efeito "Liquid Glass" da Apple: barra de baixo flutuando em vidro, com a lente que desliza até o item ativo. No Chrome, Edge e Android o vidro também entorta o que passa por baixo; no iPhone fica um vidro fosco.
   Uso: `HRVidro.aplicar(barra)` + `HRVidro.lente(barra, '.ativo')`, ou no HTML `data-hr-vidro` (`="claro"` em tela clara) + `data-hr-lente=".ativo"`.
   **Onde:** só nas barras de navegação e nos botões flutuantes. Nunca atrás de texto longo.
