@@ -175,3 +175,26 @@ Formato: **o que é** · **na HR Smart** · **como testar** · *onde já está*.
 | Barbearia (v156) | 01, 02, 03, 13, 15, 18, 21, cantos e texto (princípios 43–47) | 05, 19 (arrastar a fila), tema claro (Padrão visual item 0) |
 | Padaria/mercadinho | 01, 13, 21 (`caprichado.css`), princípio 49 (cards inteligentes, v65) | princípios 43–47 |
 | Pedido Certo | 07, 08, 10, 16 | princípios 43–48, 107 (conferir placa da mesa e QR), 108 |
+
+**113 · Menus — 20 animações de menu** (vídeo enviado pelo Hangel em 20/12/2026). Cada menu mostra onde a pessoa está e para onde vai, com movimento curto (0,2–0,4 s) e mola leve. ✅ = já está no painel da Belo (v61), ⚪ = falta.
+1. ⚪ Hambúrguer que vira X (o ícone de 3 linhas gira e vira fechar).
+2. ✅ Barra de abas com bolha que desliza até a aba tocada (pílula do celular, princípio 53).
+3. ⚪ Lateral que recolhe só nos ícones (notebook, ganha espaço na tela).
+4. ⚪ Menu radial (botão do meio abre ações em leque — balcão).
+5. ⚪ Lista que desce em cascata (submenu no notebook).
+6. ⚪ Caminho (Início / … / Tela) que abre os níveis escondidos.
+7. ✅ Folha que sobe de baixo com as ações (o "Mais" e as fichas).
+8. ⚪ Menu que gira em 3D ao abrir.
+9. ⚪ Menu de contexto (segurar ou botão direito → Abrir, Renomear, Compartilhar, Apagar em vermelho).
+10. ✅ Paleta de comandos "Ir para" (Ctrl+K ou /; no celular dentro do "Mais"): procura telas e ações pelo nome.
+11. ⚪ Aba que estica e mostra o nome só quando ativa.
+12. ✅ Barra que some/encolhe ao rolar para baixo e volta ao subir.
+13. ⚪ Dock que aumenta o ícone sob o mouse (notebook).
+14. ⚪ Menu em níveis com "‹ Voltar" (configurações longas).
+15. ⚪ Pontinhos de página que esticam como minhoca (carrossel, apresentação guiada).
+16. ✅ Ícone que pula ao tocar.
+17. ✅ Marcador dourado que desliza na lateral do notebook.
+18. ⚪ Botão ⋯ que abre ações com estouro suave.
+19. ⚪ Abas que trocam arrastando o dedo para o lado (com sublinhado que acompanha).
+20. ✅ Chips que rolam sozinhos até o escolhido.
+Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 17. Respeitar "reduzir movimento".
