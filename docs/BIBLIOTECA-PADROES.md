@@ -133,6 +133,30 @@ Formato: **o que é** · **na HR Smart** · **como testar** · *onde já está*.
 · Regras: um toque = uma ação; alvo ≥ 44 px; rótulo sempre visível ou no toque longo; atalhos 4, 8 e 10 sempre têm também um caminho por botão (acessibilidade); respeitar "reduzir movimento" (sem deslizes, só troca); no notebook o menu fica na lateral esquerda (Padrão HR), estas barras são para o celular.
 · Testar: 390×844 rolando uma lista longa, trocar de aba por toque e por deslize, abrir e fechar o menu do meio, voltar por deslize, teclado (Tab) e movimento reduzido.
 
+**111 · Movimento — 20 animações de app que não parecem feitas por IA** (vídeo enviado pelo Hangel em 20/12/2026). Cada uma tem ~1 s, cores quentes (laranja, creme, carvão) e só aparece quando ajuda a entender o que aconteceu. ✅ = já existe no kit HR (`kit/efeitos.js`/`vidro.js`), ⚪ = falta fazer.
+· ⚪ **1. Cartão que vira em 3D** — frente/verso (ex.: cartão fidelidade, verso com regras). Usar em vitrine e cartão NFC.
+· ✅ **2. Chuva de confete ao confirmar** — `HREfeitos.vitoria({confete})`. Só em conquista real (pedido feito), nunca em pendência.
+· ✅ **3. Skeleton que vira conteúdo** — esqueleto no formato do cartão e troca suave pelo conteúdo (loja Belo).
+· ✅ **4. Preço que conta até o valor** — `HREfeitos.rola`. Totais e resumo do dia.
+· ✅ **5. Aba que desliza com mola** — lente do Vidro HR (`HRVidro.lente`), marcador que corre até a aba.
+· ⚪ **6. Barra de progresso que enche com onda** — metas, envio de fotos, "faltam 2 compras pro brinde".
+· ⚪ **7. Toast que entra quicando** — aviso entra de cima com leve quique e sai sozinho; erro não quica (treme).
+· ✅ **8. Botão que pulsa pra confirmar** — `HREfeitos.confirma` (Pix copiado, salvo).
+· ⚪ **9. Texto que entra letra por letra** — só em título de vitrine/site, nunca em sistema de trabalho.
+· ⚪ **10. Mapa que dá zoom no ponto** — página "Como chegar" da loja; pino cai e o mapa aproxima.
+· ⚪ **11. Botão líquido que estica** — o botão principal estica como gota ao tocar (o `data-ima` é parecido, sem a gota).
+· ✅ **12. Campo com erro que treme** — `HREfeitos.sacode` + borda vermelha + frase do que corrigir.
+· ✅ **13. Menu que nasce do botão** — `HREfeitos.metamorfose` (a janela sai do botão tocado).
+· ✅ **14. Foto que dá zoom suave** — `HREfeitos.continua` / `revela` (foto cresce até a tela da peça).
+· ⚪ **15. Ícone que desenha sozinho** — traço do ícone se desenha (casa, ✓ de "salvo"). Usar no ✓ de sucesso.
+· ✅ **16. Card que expande sem trocar de tela** — `HREfeitos.continua` (cartão vira a tela de detalhe).
+· ⚪ **17. Fundo que muda de cor com a rolagem** — site de apresentação (manhã → tarde → noite); não em sistema.
+· ⚪ **18. Galeria que gira em carrossel 3D** — vitrine de coleção/lookbook; no caixa nunca.
+· ⚪ **19. Sino que balança com notificação** — pedido novo no painel: sino balança 1 vez e a bolinha conta.
+· ⚪ **20. Logo que se monta peça por peça** — abertura de site/cartão NFC, só na primeira visita.
+· Regras: respeitar "reduzir movimento" (aparece direto, sem animar); no caixa/balcão só as rápidas (4, 7, 8, 12, 19); vitrine e site podem usar as de efeito (1, 9, 17, 18, 20) com moderação, uma por tela.
+· Testar: 390×844 e 1366×768, claro e escuro, movimento reduzido, e que nenhuma atrase um toque (o botão responde na hora; a animação vem junto).
+
 ## Onde cada sistema está
 | Sistema | Referências aplicadas | Falta |
 |---|---|---|
