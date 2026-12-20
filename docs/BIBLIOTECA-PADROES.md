@@ -157,6 +157,18 @@ Formato: **o que é** · **na HR Smart** · **como testar** · *onde já está*.
 · Regras: respeitar "reduzir movimento" (aparece direto, sem animar); no caixa/balcão só as rápidas (4, 7, 8, 12, 19); vitrine e site podem usar as de efeito (1, 9, 17, 18, 20) com moderação, uma por tela.
 · Testar: 390×844 e 1366×768, claro e escuro, movimento reduzido, e que nenhuma atrase um toque (o botão responde na hora; a animação vem junto).
 
+**112 · Painel — Dashboard em blocos ("bento")** (vídeo enviado pelo Hangel em 20/12/2026, painel de viagens). A tela inicial de um sistema mostra tudo de uma vez em cartões de tamanhos diferentes, encaixados como uma marmita japonesa, em vez de uma lista comprida.
+· **Grade de blocos**: 1 bloco grande (o assunto principal, com foto ou número grande), 2–3 médios e vários pequenos; cantos iguais (princípio 43), espaço igual entre todos, fundo claro com um degradê bem leve.
+· **Gráfico de barras em pílula**: barras arredondadas cinza-claro, o mês atual em pílula **escura** com o valor em cima ("+R$ 850" em selo verde). Sem eixo, sem grade, só os números que importam.
+· **Um bloco escuro de destaque** por tela (no vídeo, "próximo voo"): o que vem a seguir — ex.: próxima parcela a vencer, próximo agendamento, meta do dia.
+· **Lista com selo de situação**: cada linha com ícone, nome e data, e à direita um selo ("Pago" escuro / "Cobrar" claro) — o selo é o botão.
+· **Cartões de foto com botão redondo ↗** no canto: tocar abre a peça/serviço; a foto **cresce até a tela inteira** (continuidade, princípio 14) e volta ao mesmo lugar.
+· **Calendário compacto** com os dias marcados em pílula escura contínua (período reservado).
+· **Esqueleto ao carregar**: os blocos aparecem como cartões cinza no formato final e o conteúdo surge por cima (Biblioteca 111 item 3).
+· **Menu de ícones na lateral** no notebook (Padrão HR) e saudação com foto no topo ("Bom dia, Janiel").
+· Onde usar: tela inicial do painel (Belo: Resultados/Loja; barbearia: agenda do dia; mercadinho: resumo do caixa). Não usar no caixa/PDV, que precisa de uma ação só.
+· Testar: 1366×768 cabe sem rolar o essencial; 390 px vira uma coluna na ordem de importância; claro e escuro; reduzir movimento.
+
 ## Onde cada sistema está
 | Sistema | Referências aplicadas | Falta |
 |---|---|---|
