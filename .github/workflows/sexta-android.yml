@@ -100,7 +100,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            pip install -q websocket-client && adb install -r Sexta-feira.apk && adb shell pm grant app.hrsmart.sexta android.permission.RECORD_AUDIO && adb shell pm grant app.hrsmart.sexta android.permission.POST_NOTIFICATIONS && adb logcat -c && adb shell am start -n app.hrsmart.sexta/.MainActivity && sleep 25 && python3 android-sexta/teste/roteiro.py
+            (pip install -q --break-system-packages websocket-client || pip install -q websocket-client) && adb install -r Sexta-feira.apk && adb shell pm grant app.hrsmart.sexta android.permission.RECORD_AUDIO && adb shell pm grant app.hrsmart.sexta android.permission.POST_NOTIFICATIONS && adb logcat -c && adb shell am start -n app.hrsmart.sexta/.MainActivity && sleep 25 && python3 android-sexta/teste/roteiro.py
       - name: Publicar prints do teste
         if: always()
         run: |
