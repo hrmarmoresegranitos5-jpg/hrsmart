@@ -48,6 +48,7 @@ Decisão do Hangel (19/12/2026). Modelo pronto: painel do Belo v44 (repo Cear-, 
   - Sem duplicidade: `externalReference` por parcela e busca antes de criar. Pago **só** com CONFIRMED/RECEIVED/RECEIVED_IN_CASH do Asaas; recebimento entra no caixa com forma própria (não na gaveta).
   - Recebeu no balcão → avisa o Asaas (para de cobrar); parcela já paga no Asaas não pode ser recebida de novo; venda cancelada → cancela os boletos abertos.
   - Cobrança ao cliente (WhatsApp/e-mail/SMS) é configurada no próprio Asaas; o painel traz o passo a passo e o guia do dono.
+  - **Taxas**: a taxa do boleto/Pix e dos avisos é da loja e **nunca** vira cobrança à parte para o consumidor (CDC art. 39, V e 51, IV): fica embutida no preço a prazo. O painel guarda as taxas configuráveis (padrão 1,99 por recebimento, 0,55 por aviso de WhatsApp), mostra o custo estimado na venda, a taxa real (valor − líquido do Asaas) no caixa e desconta taxas de maquininha + Asaas no lucro dos Resultados.
 
 ## 2. LGPD (Lei 13.709/2018)
 - [ ] **Política de privacidade** própria do sistema/loja: que dados coleta, para quê, quanto tempo guarda, quem é o responsável (a loja) e o operador (HR Smart), contato.
