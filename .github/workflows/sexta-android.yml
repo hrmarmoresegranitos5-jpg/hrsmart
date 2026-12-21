@@ -78,3 +78,33 @@ jobs:
         with:
           name: Sexta-feira-Android
           path: android-sexta/Sexta-feira.apk
+
+  # abre o app num Android de teste, toca nos botões e publica prints + erros (release "sexta-teste")
+  teste:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sexta-feira-Android
+      - name: Liberar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Android de teste
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r Sexta-feira.apk && adb shell pm grant app.hrsmart.sexta android.permission.RECORD_AUDIO && adb shell pm grant app.hrsmart.sexta android.permission.POST_NOTIFICATIONS && adb logcat -c && adb shell am start -n app.hrsmart.sexta/.MainActivity && sleep 25 && python3 android-sexta/teste/roteiro.py
+      - name: Publicar prints do teste
+        if: always()
+        run: |
+          gh release delete sexta-teste -y --cleanup-tag || true
+          gh release create sexta-teste resultado/* --title "Sexta-feira · teste automático" --notes "Prints e erros do teste no Android" --prerelease --latest=false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

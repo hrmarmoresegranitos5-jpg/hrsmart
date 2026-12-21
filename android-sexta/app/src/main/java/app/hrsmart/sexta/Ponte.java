@@ -31,6 +31,16 @@ final class Ponte {
     /** Avisa que terminou sem falar nada (libera o microfone). */
     @JavascriptInterface public void pronto() { EscutaService s = EscutaService.inst; if (s != null && !Fala.falando()) s.livre(); }
 
+    /** Lê a área de transferência (o navegador do app não deixa a página ler sozinha). */
+    @JavascriptInterface public String colar() {
+        try {
+            android.content.ClipboardManager cm = c.getSystemService(android.content.ClipboardManager.class);
+            if (cm == null || !cm.hasPrimaryClip() || cm.getPrimaryClip().getItemCount() == 0) return "";
+            CharSequence t = cm.getPrimaryClip().getItemAt(0).coerceToText(c);
+            return t == null ? "" : t.toString();
+        } catch (Exception e) { return ""; }
+    }
+
     @JavascriptInterface public boolean abrir(String url) { return Acoes.abrir(c, url, null); }
 
     @JavascriptInterface public String abrirApp(String nome) { return Acoes.abrirApp(c, nome); }

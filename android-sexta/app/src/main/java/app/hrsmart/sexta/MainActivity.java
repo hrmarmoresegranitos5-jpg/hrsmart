@@ -71,7 +71,13 @@ public class MainActivity extends Activity {
         w.setBackgroundColor(0xFF07080D);
         w.addJavascriptInterface(new Ponte(c, servico), "SextaNativo");
         w.addJavascriptInterface(new Externo(c), "desktop");
-        w.setWebChromeClient(new WebChromeClient());
+        WebView.setWebContentsDebuggingEnabled(true);
+        w.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
+                android.util.Log.i("SextaWeb", (servico ? "[servico] " : "") + m.messageLevel() + " " + m.message() + " @" + m.sourceId() + ":" + m.lineNumber());
+                return true;
+            }
+        });
         w.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();

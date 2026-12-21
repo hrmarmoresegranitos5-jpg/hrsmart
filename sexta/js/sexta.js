@@ -460,7 +460,7 @@ const ACT = {
   copiarPost: async el => { const p = lsJ(K.posts, []).find(x => x.id === el.dataset.id); if (!p) return; try { await navigator.clipboard.writeText(`${p.legenda}\n\n${p.hashtags || ''}`.trim()); toast('Legenda copiada', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } },
   abrirIG: () => { const w = window.open('https://www.instagram.com/', '_blank'); if (w) try { w.opener = null; } catch { } },
   dicaOk: el => { ls.set(K.ajuda + el.dataset.id, '1'); el.closest('.dica')?.remove(); },
-  colarChave: async () => { try { $('#chave').value = (await navigator.clipboard.readText()).trim(); toast('Chave colada. Agora toque em Salvar', 'ok'); } catch { toast('Cole com Ctrl+V', 'erro'); } },
+  colarChave: async () => { try { $('#chave').value = (NATIVO?.colar ? NATIVO.colar() : await navigator.clipboard.readText()).trim(); if (!$('#chave').value) throw 0; toast('Chave colada. Agora toque em Salvar', 'ok'); } catch { toast(NATIVO ? 'Copie a chave primeiro, ou segure no campo e escolha Colar' : 'Cole com Ctrl+V', 'erro'); } },
   salvarChave: async el => {
     const k = $('#chave').value.trim(); if (!k) return toast('Cole a chave primeiro', 'erro');
     el.disabled = true; el.textContent = 'Testando…';
