@@ -494,6 +494,7 @@ const ACT = {
   vozCancelar: () => NATIVO.cancelarVoz(),
   vozApagar: () => { if (!confirm('Apagar sua voz? Ela vai obedecer qualquer pessoa até você cadastrar de novo.')) return; NATIVO.apagarVoz(); setTimeout(render, 300); },
   bateria: () => NATIVO.bateria(),
+  permitirAtu: () => NATIVO.permitirAtualizar?.(),
   entrar: async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } },
   sair: () => DB.logout(),
 };
@@ -522,11 +523,16 @@ function cardCelular() {
     <h3>3. Sua voz</h3>
     ${cad ? `<div class="cad"><p>Fale à vontade, normal, perto do celular (conte seu dia, leia uma mensagem)…</p><div class="barra-p"><i style="width:${S.cad}%"></i></div><b id="cadPct">${S.cad}%</b><button class="btn sm ghost" data-act="vozCancelar">Cancelar</button></div>`
       : `<div class="linha"><button class="btn ${n.voz ? '' : 'pri'}" data-act="vozCadastrar" ${n.chave ? '' : 'disabled'}>${n.voz ? 'Cadastrar de novo' : 'Cadastrar minha voz'}</button>${n.voz ? '<button class="btn ghost" data-act="vozApagar">Apagar</button>' : ''}</div>`}
+    <h3>Atualização automática</h3>${n.podeAtualizar ? '<p class="ok-n">✓ Ligada: versão nova do app instala sozinha</p>' : '<p class="mut">Libere uma vez e as versões novas instalam sozinhas.</p><div class="linha"><button class="btn pri" data-act="permitirAtu">Liberar atualização automática</button></div>'}
     <h3>4. Não deixar o Android desligar</h3><div class="linha"><button class="btn" data-act="bateria">Liberar bateria</button></div>
     <small class="mut">App ${esc(n.versao || '')}</small></section>`;
 }
 window.sextaNativoMudou = () => { if (!NATIVO) return; quer = !!nst().ouvindo; if (S.view === 'ajustes' && S.cad == null) render(); else { const l = $('#lado .lado-pe'); if (l) l.innerHTML = chips(); estado(S.estado); } };
 window.sextaAviso = t => toast(t, 'ok');
+window.sextaAtualizar = e => {
+  if (e === 'baixando') return toast('Baixando a versão nova do app…', 'ok');
+  if (e === 'permissao' && !S.avisouAtu) { S.avisouAtu = 1; addMsg({ quem: 'sx', html: `<div class="conf"><b>Tem versão nova do app</b><p class="mut">Libere uma vez a atualização automática e eu instalo sozinha daqui pra frente.</p><div class="conf-b"><button class="btn pri" data-act="permitirAtu">Liberar</button></div></div>` }); }
+};
 window.sextaFalou = () => estado(S.pend && quer ? 'ouve' : 'dorme');
 window.sextaVozProgresso = p => { S.cad = p; const b = $('.barra-p i'), t = $('#cadPct'); if (b) b.style.width = p + '%'; if (t) t.textContent = p + '%'; };
 window.sextaVozFim = (ok, erro) => { S.cad = null; toast(ok ? 'Voz cadastrada ✓ Agora ela só obedece a você' : erro || 'Não deu certo', ok ? 'ok' : 'erro'); if (ok) falar('Pronto, chefe. Agora eu reconheço a sua voz.'); render(); };

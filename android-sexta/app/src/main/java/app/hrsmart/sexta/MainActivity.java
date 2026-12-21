@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
         if (Acoes.prefs(this).getBoolean("ouvir", false) && temMic()) iniciarServico();
     }
 
-    @Override protected void onResume() { super.onResume(); visivel = true; js("window.sextaNativoMudou&&sextaNativoMudou()"); }
+    @Override protected void onResume() { super.onResume(); visivel = true; js("window.sextaNativoMudou&&sextaNativoMudou()"); Atualizador.conferir(this, 30); }
     @Override protected void onPause() { visivel = false; super.onPause(); }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
 
@@ -135,6 +135,12 @@ public class MainActivity extends Activity {
         if (temMic() && ligarDepoisDaPermissao) iniciarServico();
         else if (!temMic()) js("window.sextaAviso&&sextaAviso('Sem o microfone eu não consigo te ouvir. Libere nas permissões do app.')");
         ligarDepoisDaPermissao = false;
+    }
+
+    void permitirAtualizar() {
+        try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); }
+        catch (Exception e) { startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS)); }
+        Acoes.prefs(this).edit().putLong("atu_ult", 0).apply();
     }
 
     @SuppressLint("BatteryLife")

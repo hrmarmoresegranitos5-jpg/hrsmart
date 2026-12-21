@@ -68,8 +68,9 @@ jobs:
       - name: Publicar em Releases
         run: |
           TAG="sexta-android"
+          echo "{\"versao\": ${{ github.run_number }}}" > versao.json
           gh release delete "$TAG" -y --cleanup-tag || true
-          gh release create "$TAG" Sexta-feira.apk --title "Sexta-feira para Android (v1.0.${{ github.run_number }})" --notes "Assistente de voz da HR Smart. Baixe no celular e instale (se o Android avisar, permita instalar deste app)." --latest=false
+          gh release create "$TAG" Sexta-feira.apk versao.json --title "Sexta-feira para Android (v1.0.${{ github.run_number }})" --notes "Assistente de voz da HR Smart. Baixe no celular e instale (se o Android avisar, permita instalar deste app)." --latest=false
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

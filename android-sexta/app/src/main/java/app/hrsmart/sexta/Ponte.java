@@ -64,6 +64,7 @@ final class Ponte {
                     .put("soMinhaVoz", p.getBoolean("soMinha", true))
                     .put("erro", p.getString("erro", ""))
                     .put("versao", BuildConfig.VERSION_NAME)
+                    .put("podeAtualizar", c.getPackageManager().canRequestPackageInstalls())
                     .toString();
         } catch (Exception e) { return "{}"; }
     }
@@ -79,5 +80,6 @@ final class Ponte {
     @JavascriptInterface public void cancelarVoz() { MainActivity.cancelarCadastro = true; }
     @JavascriptInterface public void apagarVoz() { Acoes.prefs(c).edit().remove("perfil").apply(); if (!servico) MainActivity.acao(MainActivity::reiniciarEscuta); }
     @JavascriptInterface public void soMinhaVoz(boolean s) { Acoes.prefs(c).edit().putBoolean("soMinha", s).apply(); if (!servico) MainActivity.acao(MainActivity::reiniciarEscuta); }
+    @JavascriptInterface public void permitirAtualizar() { if (!servico) MainActivity.acao(MainActivity::permitirAtualizar); }
     @JavascriptInterface public void bateria() { if (!servico) MainActivity.acao(MainActivity::pedirBateria); }
 }

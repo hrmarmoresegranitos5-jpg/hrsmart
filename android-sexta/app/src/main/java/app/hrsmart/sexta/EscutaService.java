@@ -64,6 +64,7 @@ public class EscutaService extends Service {
         cerebro = MainActivity.criarWeb(this, true);
         cerebro.loadUrl(Acoes.SITE + "?app=android&servico=1");
         rodando = true;
+        main.post(new Runnable() { @Override public void run() { if (!rodando) return; if (modo == ESPERA) Atualizador.conferir(EscutaService.this, 360); main.postDelayed(this, 60 * 60_000L); } });
         laco = new Thread(this::ouvir, "sexta-escuta");
         laco.start();
     }
