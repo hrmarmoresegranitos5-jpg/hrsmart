@@ -126,3 +126,4 @@
 - 20/12/2026 (Claude): Biblioteca 112 — dashboard em blocos (bento) do vídeo do painel de viagens.
 - 20/12/2026 (Claude): kit/hr-acabamento.css (acabamento uniforme do painel da Belo) + linha no PADRAO-VISUAL §7.
 - 20/12/2026 (Claude): Biblioteca 113 — 20 animações de menu, com status no painel da Belo e mínimo obrigatório.
+- 20/12/2026 (Claude): princípio visual 55 (abertura do app), Biblioteca 114 e kit/abertura/ (do painel da Belo v63).

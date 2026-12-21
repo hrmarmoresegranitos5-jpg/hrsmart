@@ -19,7 +19,7 @@ Endereços pra ler de fora do repositório (chat, outro projeto):
 ## Como editar (qualquer Claude pode)
 1. Só o Hangel decide o que entra. Mudar quando ele pedir, ou quando ele aprovar uma sugestão.
 2. Abrir o repositório `hrsmart` (no Claude Code: adicionar o repositório), `git pull --rebase`, editar o arquivo certo.
-3. **Não renumerar** princípios nem referências: o novo vai no fim (o próximo princípio visual é o 54).
+3. **Não renumerar** princípios nem referências: o novo vai no fim (o próximo princípio visual é o 56).
 4. Anotar em uma linha no `docs/HANDOFF.md` o que mudou e por quê; commit "Padrão HR: …"; `git pull --rebase` e push.
 5. Se a habilidade **padrao-hr** do Claude ficar desatualizada (resumo diferente destes arquivos), propor a atualização dela ao Hangel.
 6. Nada de dados de cliente, senhas ou vídeos aqui: o repositório é público.

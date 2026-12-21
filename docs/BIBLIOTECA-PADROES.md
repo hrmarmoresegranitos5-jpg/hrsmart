@@ -198,3 +198,5 @@ Formato: **o que é** · **na HR Smart** · **como testar** · *onde já está*.
 19. ⚪ Abas que trocam arrastando o dedo para o lado (com sublinhado que acompanha).
 20. ✅ Chips que rolam sozinhos até o escolhido.
 Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 17. Respeitar "reduzir movimento".
+
+**114 · Entrada — abertura do app que vira a tela de login** (vídeo enviado pelo Hangel em 20/12/2026, app "Duet"). Sequência: (1) tela cheia na cor da marca; (2) as duas metades da logo chegam girando e se encaixam; (3) o nome aparece deslizando ao lado; (4) ondas em camadas sobem de baixo e a tela da marca encolhe até virar o topo da entrada, com a logo no canto e "Bem-vindo de volta"; (5) o formulário sobe por baixo; (6) "Criar conta" troca o título e as ondas mudam de forma. No Padrão HR virou o princípio 55 (ver `kit/abertura/`). Regra de ouro: nunca atrasar quem já está logado.
