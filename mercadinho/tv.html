@@ -7,25 +7,26 @@
 <title>TV do salão</title>
 <link rel="icon" href="icons/padaria-192.png">
 <style>
+@font-face{font-family:Archivo;src:url(../kit/fontes/archivo.woff2) format('woff2');font-weight:100 900;font-display:swap}
 /* TV do salão — HR Smart. Recebe os dados do caixa pelo canal "mc_tv" (mesmo navegador). Sempre escura (TV). */
-:root{--c:#d4a843;--f:#0b0c0e;--sup:#15171b;--linha:#262a31;--txt:#f4f5f7;--suave:#9aa1ab;--ok:#2fbf71}
+:root{--c:#d4a843;--f:#121212;--sup:#1b1b1b;--linha:#383838;--txt:#f5f5f3;--suave:#b0b0ad;--ok:#2fbf71}
 *{box-sizing:border-box;margin:0}
-html,body{height:100%;background:var(--f);color:var(--txt);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;cursor:none}
-body{display:grid;grid-template-rows:auto 1fr auto;height:100vh;background:radial-gradient(1200px 600px at 75% 10%,color-mix(in srgb,var(--c) 14%,transparent),transparent 60%),var(--f)}
+html,body{height:100%;background:var(--f);color:var(--txt);font-family:Archivo,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;cursor:none}
+body{display:grid;grid-template-rows:auto 1fr auto;height:100vh;background:var(--f)}
 header{display:flex;align-items:center;gap:1.4vw;padding:2vh 3vw}
 header img{width:5.2vh;height:5.2vh;border-radius:50%;object-fit:cover}
 header b{font-size:3.4vh;font-weight:800;letter-spacing:-.01em}
 header .hora{margin-left:auto;font-size:3.4vh;font-weight:700;font-variant-numeric:tabular-nums;color:var(--suave)}
 main{display:grid;grid-template-columns:1fr 36%;gap:2.4vw;padding:0 3vw 2vh;min-height:0}
 /* cardápio do balcão */
-.card{background:var(--sup);border:1px solid var(--linha);border-radius:3vh;padding:2.6vh 2vw;display:flex;flex-direction:column;gap:1.6vh;min-height:0;overflow:hidden}
+.card{background:var(--sup);border:1px solid var(--linha);border-radius:1.8vh;padding:2.6vh 2vw;display:flex;flex-direction:column;gap:1.6vh;min-height:0;overflow:hidden}
 .card h2{font-size:3.2vh;font-weight:800}.card .sub{color:var(--suave);font-size:2vh;margin-top:-1vh}
-.grp h3{font-size:2.3vh;font-weight:800;color:var(--c);margin-bottom:.6vh}
+.grp h3{font-size:2.3vh;font-weight:800;color:var(--txt);margin-bottom:.6vh}
 .it{display:flex;align-items:baseline;gap:.8vw;font-size:2.5vh;padding:.55vh 0}
 .it span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.it i{flex:1;border-bottom:.25vh dotted #3a3f47;transform:translateY(-.6vh);min-width:2vw}
 .it b{font-variant-numeric:tabular-nums;white-space:nowrap}.it s{color:var(--suave);font-size:1.9vh;font-weight:500;margin-right:.4vw}
 /* (antigo painel de pedidos) */
-.peds{background:var(--sup);border:1px solid var(--linha);border-radius:3vh;padding:2.6vh 2vw;display:flex;flex-direction:column;min-height:0}
+.peds{background:var(--sup);border:1px solid var(--linha);border-radius:1.8vh;padding:2.6vh 2vw;display:flex;flex-direction:column;min-height:0}
 .peds h2{font-size:3vh;font-weight:800;margin-bottom:.4vh}.peds .sub{color:var(--suave);font-size:2vh;margin-bottom:2vh}
 .col{display:flex;flex-direction:column;gap:1.2vh;min-height:0}
 .col h3{font-size:2.1vh;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);margin:1.2vh 0 .4vh}
@@ -37,20 +38,20 @@ main{display:grid;grid-template-columns:1fr 36%;gap:2.4vw;padding:0 3vw 2vh;min-
 .ped.novo-pronto{animation:pisca 1s ease-in-out 4}
 .vazio{color:var(--suave);font-size:2.2vh;padding:1vh 0}
 /* vitrine */
-.vit{position:relative;border-radius:3vh;overflow:hidden;background:var(--sup);border:1px solid var(--linha);min-height:0}
+.vit{position:relative;border-radius:1.8vh;overflow:hidden;background:var(--sup);border:1px solid var(--linha);min-height:0}
 .slide{position:absolute;inset:0;opacity:0;transition:opacity .9s ease}.slide.on{opacity:1}
 .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04);transition:transform 7s linear}.slide.on img{transform:scale(1.12)}
 .slide .em{position:absolute;inset:0;display:grid;place-items:center;font-size:30vh}
 .slide .info{position:absolute;left:0;right:0;bottom:0;padding:6vh 3vw 3.4vh;background:linear-gradient(transparent,rgba(0,0,0,.85))}
 .slide .info b{display:block;font-size:6vh;font-weight:800;letter-spacing:-.02em;text-shadow:0 2px 12px rgba(0,0,0,.5)}
-.slide .preco{display:inline-flex;align-items:baseline;gap:1vw;margin-top:.8vh;font-size:5vh;font-weight:800;color:var(--c)}
+.slide .preco{display:inline-flex;align-items:baseline;gap:1vw;margin-top:.8vh;font-size:5vh;font-weight:800;color:#fff}
 .slide .preco s{font-size:2.8vh;color:#cfd3d8;font-weight:600}
-.selo{position:absolute;top:2.6vh;left:2vw;padding:1vh 1.4vw;border-radius:99px;font-size:2.4vh;font-weight:800;background:var(--c);color:#1a1405}
-.selo.quente{background:#ff6b35;color:#fff}
+.selo{position:absolute;top:2.6vh;left:2vw;padding:1vh 1.4vw;border-radius:99px;font-size:2.4vh;font-weight:800;background:#fff;color:#141414}
+.selo.quente{background:#b3261e;color:#fff}
 /* rodapé */
 footer{display:flex;align-items:center;gap:2vw;padding:1.6vh 3vw 2.4vh;font-size:2.6vh;font-weight:700;min-height:8vh}
 footer .msg{flex:1;animation:entra .6s}
-.forno{position:fixed;left:3vw;right:3vw;bottom:2.4vh;display:flex;align-items:center;gap:2vw;padding:2vh 2.4vw;border-radius:3vh;background:linear-gradient(90deg,#ff6b35,var(--c));color:#160b03;font-size:4vh;font-weight:800;box-shadow:0 2vh 6vh rgba(0,0,0,.5);transform:translateY(160%);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.forno{position:fixed;left:3vw;right:3vw;bottom:2.4vh;display:flex;align-items:center;gap:2vw;padding:2vh 2.4vw;border-radius:1.8vh;background:#fff;color:#141414;font-size:4vh;font-weight:800;box-shadow:0 2vh 6vh rgba(0,0,0,.5);transform:translateY(160%);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
 .forno.on{transform:none}.forno img{width:9vh;height:9vh;border-radius:2vh;object-fit:cover}
 .som{position:fixed;right:2vw;bottom:2.2vh;cursor:pointer;padding:1vh 1.4vw;border-radius:99px;border:1px solid var(--linha);background:var(--sup);color:var(--txt);font:600 1.8vh inherit}
 .aguarda{position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:var(--suave);font-size:2.6vh;padding:4vw}
@@ -65,14 +66,14 @@ footer .msg{flex:1;animation:entra .6s}
 <main id="m"></main>
 <footer><span class="msg" id="msg"></span></footer>
 <div class="forno" id="forno"></div>
-<button class="som" id="som">🔔 Ligar o som</button>
-<div class="aguarda" id="ag">Abra o sistema do caixa neste aparelho e toque em <b>&nbsp;📺 TV do salão&nbsp;</b> (em Comandas).</div>
+<button class="som" id="som"> Ligar o som</button>
+<div class="aguarda" id="ag">Abra o sistema do caixa neste aparelho e toque em <b>TV do salão</b> (em Comandas).</div>
 <script>
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = s => document.querySelector(s);
 const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let d = null, idx = 0, vitAss = '', somOk = false, ctx = null, fornoVisto = 0;
-const MSGS = ['Peça no balcão e sente: a gente leva na sua cadeira ☕', 'Aceitamos Pix, cartão e dinheiro', 'Encomende seu bolo de aniversário e salgados pra festa 🎂', 'Pão quentinho várias vezes ao dia 🥖'];
+const MSGS = ['Peça no balcão e sente: a gente leva na sua cadeira', 'Aceitamos Pix, cartão e dinheiro', 'Encomende seu bolo de aniversário e salgados pra festa', 'Pão quentinho várias vezes ao dia'];
 let mi = 0;
 setInterval(() => { const e = $('#hora'); if (e) e.textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }, 1000);
 function bip() { if (!somOk) return; try { ctx = ctx || new AudioContext(); [660, 880].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; o.connect(g); g.connect(ctx.destination); const t = ctx.currentTime + i * .22; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .5); o.start(t); o.stop(t + .55); }); } catch { } }
@@ -91,8 +92,8 @@ function vitrine() {
   if (ass === vitAss && $('.vit')) return null;
   vitAss = ass;
   return `<section class="vit">${v.map((x, i) => `<div class="slide${i === idx % Math.max(v.length, 1) ? ' on' : ''}">
-    ${x.foto ? `<img src="${esc(x.foto)}" alt="">` : `<div class="em">${esc(x.emoji || '🥖')}</div>`}
-    ${x.quente ? '<span class="selo quente">🔥 Quentinho, saiu agora</span>' : x.promo ? `<span class="selo">-${x.promo}% hoje</span>` : ''}
+    ${x.foto ? `<img src="${esc(x.foto)}" alt="">` : `<div class="em">${esc(String(x.nome || '').trim().slice(0, 1).toUpperCase())}</div>`}
+    ${x.quente ? '<span class="selo quente">Quentinho, saiu agora</span>' : x.promo ? `<span class="selo">-${x.promo}% hoje</span>` : ''}
     <div class="info"><b>${esc(x.nome)}</b><span class="preco">${x.de ? `<s>${esc(x.de)}</s>` : ''}${esc(x.preco)}</span></div></div>`).join('')}</section>`;
 }
 function pinta(novo) {
@@ -102,7 +103,7 @@ function pinta(novo) {
   else m.querySelector('.card').outerHTML = cd;
   if (d.forno && d.forno.em !== fornoVisto && Date.now() - d.forno.em < 10 * 60000) {
     fornoVisto = d.forno.em; const f = $('#forno');
-    f.innerHTML = `${d.forno.foto ? `<img src="${esc(d.forno.foto)}" alt="">` : '🔥'}<span>Acabou de sair do forno: ${esc(d.forno.nome)} quentinho!</span>`;
+    f.innerHTML = `${d.forno.foto ? `<img src="${esc(d.forno.foto)}" alt="">` : ''}<span>Acabou de sair do forno: ${esc(d.forno.nome)} quentinho!</span>`;
     f.classList.add('on'); bip(); setTimeout(() => f.classList.remove('on'), 20000);
   }
 }

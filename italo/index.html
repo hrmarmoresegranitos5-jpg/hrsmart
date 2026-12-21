@@ -763,6 +763,8 @@ footer.rod img{height:62px;width:auto}
 <div class="fundo" id="fundo"></div>
 <section class="folha" id="folha" role="dialog" aria-modal="true"></section>
 <div class="toast" id="toast" role="status"></div>
+<link rel="stylesheet" href="../kit/apresentacao/apresentacao.css?v=1"><style>.hrv{--hrt-cor:var(--marca);--hrt-cor-tx:var(--txt);--hrt-suave:var(--txt2);--hrt-linha:var(--linha)}</style>
+<script src="../kit/apresentacao/apresentacao.js?v=1"></script>
 
 <script>
 {
@@ -1317,21 +1319,32 @@ window.pedirAjuste=(id,i)=>{const p=DB.projetos.find(x=>x.id===id);const a=p.apr
   $('#faj').onsubmit=e=>{e.preventDefault();const b=$('#ajBt');if(b.disabled)return;b.disabled=true;b.textContent='Enviando…';setTimeout(()=>{a.st='ajuste';a.nota=$('#ajIn').value.trim();salvar();fecharFolha();renderCliente();toast('Pedido de ajuste enviado')},450)}};
 
 /* ---------- apresentação (Padrão HR 49) ---------- */
-const TOUR=[['#kpis','Resumo do dia: projetos, pedidos novos, quanto falta receber e o que está atrasado.'],['#blocoMeta','Meta do mês: o anel enche conforme os pagamentos entram.'],['#blocoHoje','Agenda de hoje: visitas e reuniões. Toque no círculo quando terminar.'],['#blocoPed','Pedidos do WhatsApp e do simulador do site chegam aqui, já organizados.'],['#blocoProj','Cada projeto mostra a etapa. Toque para avançar, ver aprovações e marcar pagamento.']];
+const TOUR=[
+  {t:'Olá, Ítalo! 👋',x:'Em 2 minutos eu mostro o sistema do escritório: do pedido até a chave na mão.',voz:'Olá, Ítalo! Em dois minutinhos eu te mostro o sistema do seu escritório, do pedido até a chave na mão. Vamos lá?'},
+  {a:'#kpis',t:'O escritório num olhar',x:'Projetos, pedidos novos, quanto falta receber e o que está atrasado.'},
+  {a:'#blocoMeta',t:'Meta do mês',x:'O anel enche conforme os pagamentos entram.'},
+  {a:'#blocoHoje',t:'Agenda de hoje',x:'Visitas e reuniões. Toque no círculo quando terminar.'},
+  {a:'#blocoPed',t:'Pedidos já organizados',x:'O que vem do WhatsApp e do simulador do site chega aqui pronto para responder.'},
+  {a:'#blocoProj',t:'Cada projeto na sua etapa',x:'Toque para avançar, ver as aprovações e marcar o pagamento.'},
+  {v:'cliente',a:'.cli-topo',t:'O que o cliente vê',x:'Ele abre um link, sem senha, e acompanha em que etapa está o projeto.'},
+  {v:'cliente',a:'.aprova',t:'Aprovar pelo celular',x:'O cliente aprova a imagem ou pede ajuste ali mesmo. Fica tudo registrado.'},
+  {t:'Pronto! 🏡',x:'Agora é com você: toque em qualquer botão e teste à vontade.'}];
+if(window.HRVoz)HRVoz.padrao=true;
 let tp=0;
 function iniciarTour(){tp=0;$('#ajudaCorpo')?.classList.add('oculto');mostrarTour()}
 function limparAlvo(){document.querySelectorAll('.alvo').forEach(e=>e.classList.remove('alvo'))}
 function mostrarTour(){
   limparAlvo();document.querySelector('.tour')?.remove();document.querySelector('.tour-pilula')?.remove();
-  const [sel,txt]=TOUR[tp];const alvo=$(sel);if(alvo){alvo.classList.add('alvo');alvo.scrollIntoView({block:'center',behavior:reduz?'auto':'smooth'})}
+  const p=TOUR[tp];irVista(p.v||'painel',true);const alvo=p.a&&$(p.a);if(alvo){alvo.classList.add('alvo');alvo.scrollIntoView({block:'center',behavior:reduz?'auto':'smooth'})}
   const t=document.createElement('div');t.className='tour';t.setAttribute('role','dialog');
-  t.innerHTML=`<div class="t1"><span>Apresentação · ${tp+1}/${TOUR.length}</span><span style="display:flex;gap:6px"><button class="x" aria-label="Minimizar" id="tMin">–</button><button class="x" aria-label="Fechar" id="tX">✕</button></span></div><div class="pg"><i style="width:${(tp+1)/TOUR.length*100}%"></i></div><p>${txt}</p><div class="acoes"><button class="bt" id="tV" ${tp?'':'disabled'}>Voltar</button><button class="bt pri" id="tP">${tp<TOUR.length-1?'Próximo':'Concluir'}</button></div>`;
+  t.innerHTML=`<div class="t1"><span>Apresentação · ${tp+1}/${TOUR.length}</span><span style="display:flex;gap:6px;align-items:center">${window.HRVoz?HRVoz.botao():''}<button class="x" aria-label="Minimizar" id="tMin">–</button><button class="x" aria-label="Fechar" id="tX">✕</button></span></div><div class="pg"><i style="width:${(tp+1)/TOUR.length*100}%"></i></div><h3 style="margin:0 0 4px;font-size:17px">${p.t}</h3><p>${p.x}</p><div class="acoes"><button class="bt" id="tV" ${tp?'':'disabled'}>Voltar</button><button class="bt pri" id="tP">${tp<TOUR.length-1?'Próximo':'Concluir'}</button></div>`;
   document.body.appendChild(t);
+  if(window._tpFalou!==tp){window._tpFalou=tp;window.HRVoz?.dizer(p.voz||p.t+'. '+p.x)}
   $('#tMin').onclick=minTour;$('#tX').onclick=fecharTour;$('#tV').onclick=()=>{tp--;mostrarTour()};$('#tP').onclick=()=>{if(tp<TOUR.length-1){tp++;mostrarTour()}else fecharTour()};
   setTimeout(()=>{if(alvo){const r=alvo.getBoundingClientRect();t.classList.toggle('topo',r.top+r.height/2>innerHeight/2)}},reduz?0:380);
 }
 function minTour(){document.querySelector('.tour')?.remove();const b=document.createElement('button');b.className='tour-pilula';b.textContent=`Apresentação ${tp+1}/${TOUR.length}`;b.onclick=mostrarTour;document.body.appendChild(b)}
-function fecharTour(){limparAlvo();document.querySelector('.tour')?.remove();document.querySelector('.tour-pilula')?.remove()}
+function fecharTour(){window._tpFalou=null;window.HRVoz?.parar();irVista('painel',true);limparAlvo();document.querySelector('.tour')?.remove();document.querySelector('.tour-pilula')?.remove()}
 
 /* ---------- início ---------- */
 renderFiltros();renderPort();renderSim();aplicarConfig();renderDepo();requestAnimationFrame(moverLente);

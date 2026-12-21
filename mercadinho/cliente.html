@@ -2,13 +2,14 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tela do cliente</title>
 <style>
+@font-face{font-family:Archivo;src:url(../kit/fontes/archivo.woff2) format('woff2');font-weight:100 900;font-display:swap}
 /* Tela do cliente (2º monitor virado pro cliente). Caixa livre = vitrine 3D com as fotos dos produtos;
    durante a venda = cada produto aparece grande girando pra frente; no fim = obrigado + troco.
    Padrão visual HR: movimento com propósito, nada pisca, "reduzir movimento" respeitado. */
 :root{--c:#2fbf71}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
-body{font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;background:#0b0c0e;color:#f2f3f5;display:flex;flex-direction:column;overflow:hidden}
+body{font-family:Archivo,"Segoe UI",system-ui,Arial,sans-serif;background:#121212;color:#f5f5f3;display:flex;flex-direction:column;overflow:hidden}
 body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;filter:blur(40px);
   background:radial-gradient(40% 40% at 15% 10%,color-mix(in srgb,var(--c) 30%,transparent),transparent 70%),radial-gradient(40% 45% at 90% 90%,color-mix(in srgb,var(--c) 20%,transparent),transparent 70%);animation:flutua 24s ease-in-out infinite alternate}
 @keyframes flutua{to{transform:translate3d(2%,-2%,0) scale(1.05)}}
@@ -86,6 +87,12 @@ main{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:28px;padding:26px 
 @keyframes pop{from{transform:scale(.3);opacity:0}}
 @media (max-width:900px){main{grid-template-columns:1fr}.card{width:min(300px,60vw)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Princípio 57: fundo liso, linha fina, sem brilho nem degradê */
+body,body::before,body::after{background:#121212!important}body::before,body::after{display:none!important}
+header img,.tot,.card,.spot,.it,.itens{box-shadow:none!important}
+.tot{background:#000!important;border:1px solid #383838!important;border-radius:14px}
+.spot .em,.card .em{background:#262626!important}.reflexo{display:none!important}
+.vit h1 em{color:#fff}.fim .ok{background:#1f7f49;color:#fff}.fim .tr{color:#fff}
 </style></head>
 <body><header id="h"></header><main id="m"></main>
 <script>
@@ -101,7 +108,7 @@ function cab(d) {
   return { nome, logo };
 }
 setInterval(() => { const e = document.getElementById('hora'); if (e) e.textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }, 1000);
-const midia = (x, cls = 'ft') => x.foto ? `<img class="${cls}" src="${esc(x.foto)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'em',innerHTML:'<i>${esc(x.emoji || '🛒')}</i>'}))">` : `<div class="em"><i>${esc(x.emoji || '🛒')}</i></div>`;
+const midia = (x, cls = 'ft') => x.foto ? `<img class="${cls}" src="${esc(x.foto)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'em',innerHTML:'<i>${esc(String(x.nome || '').trim().slice(0, 1).toUpperCase())}</i>'}))">` : `<div class="em"><i>${esc(String(x.nome || '').trim().slice(0, 1).toUpperCase())}</i></div>`;
 
 // ---- caixa livre: vitrine 3D girando (cartão da frente grande; os de trás inclinados e apagados)
 function vitrine(d, nome, logo) {
@@ -111,7 +118,7 @@ function vitrine(d, nome, logo) {
   if (assin !== vitAssin || !document.querySelector('.palco')) {
     vitAssin = assin; if (vitIdx >= v.length) vitIdx = 0;
     const tem = { q: v.some(x => x.quente), p: v.some(x => x.promo) };
-    m.innerHTML = `<div class="vit"><h1>${tem.q ? 'Saindo do forno, <em>quentinho</em>' : tem.p ? 'Promoção de <em>hoje</em>' : `Bem-vindo ao <em>${esc(nome)}</em>`}</h1>
+    m.innerHTML = `<div class="vit"><h1>${tem.q ? 'Saindo do forno, <em>quentinho</em>' : tem.p ? 'Promoção de <em>hoje</em>' : `Seja bem-vindo · <em>${esc(nome)}</em>`}</h1>
       <div class="palco">${v.map((x, i) => `<figure class="card" data-i="${i}">${midia(x)}${x.quente ? '<div class="vapor"><i></i><i></i><i></i></div><span class="selo qt">Saindo do forno</span>' : ''}${x.promo ? `<span class="selo pr">-${x.promo}%</span>` : ''}
         <figcaption class="pe"><b>${esc(x.nome)}</b><span>${x.de ? `<s>${esc(x.de)}</s>` : ''}${esc(x.preco)}</span></figcaption></figure>`).join('')}<div class="reflexo"></div></div>
       <div class="pontos">${v.map((_, i) => `<i data-p="${i}"></i>`).join('')}</div><p class="sub" id="vsub"></p></div>`;

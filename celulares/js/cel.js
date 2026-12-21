@@ -2,6 +2,7 @@
 // Estoque por IMEI, venda com entrada + 18x, troca com avaliação, acessórios, orçamento pro WhatsApp,
 // vitrine online, lista de espera, reservas, envios pra todo o Brasil, clientes, assistência e relatórios.
 import { $, $$, esc, brl, brl0, num, r2, fmtN, uid, ymd, hoje, addMes, addDia, dias, dataBr, dataCurta, zap, prim, LS, imeiOk, MARCA, aplicarCor, logoSvg, CORES_AP, MARCAS_AP, marcaDe, nomeAp, COND, fig, figF, reduzirFoto, chaveFoto, fotoDe, parcela, BASE_TROCA, DESC_TROCA, avaliar, CH, carregar, salvarD } from './base.js?v=4';
+import { ligarApresentacao } from './apresentacao-demo.js?v=1';
 import { qrSvg } from '../../mercadinho/js/qr.js?v=2';
 const pl = (n, p) => `${n} ${p}${n === 1 ? '' : 's'}`;   // 1 aparelho · 2 aparelhos
 
@@ -67,24 +68,27 @@ const preco18 = v => parcela(D, v, D.cfg.maxParc).cada;
 // ---------- casca ----------
 const PAGS = [['inicio', 'Início'], ['estoque', 'Estoque'], ['vender', 'Vender'], ['orcamento', 'Orçamento'], ['espera', 'Espera e reservas'], ['envios', 'Envios'], ['clientes', 'Clientes'], ['os', 'Assistência'], ['relatorios', 'Relatórios'], ['ajustes', 'Ajustes']];
 const TIT = { inicio: 'Painel do dia', estoque: 'Estoque', vender: 'Nova venda', orcamento: 'Orçamento rápido', espera: 'Lista de espera e reservas', envios: 'Envios para todo o Brasil', clientes: 'Clientes', os: 'Assistência técnica', relatorios: 'Relatórios', ajustes: 'Ajustes da loja' };
+let APRES = null;
 let pag = (location.hash || '').slice(1) || 'inicio'; if (!TIT[pag]) pag = 'inicio';
 function shell() {
   const cont = { espera: esperaComMatch().length, envios: D.vendas.filter(v => v.entrega?.tipo === 'envio' && v.entrega.status === 'separando').length, os: D.os.filter(o => o.status === 'pronto').length };
   const link = ([k, n]) => `<a data-pag="${k}">${ic(k)}<span>${n}</span>${cont[k] ? `<i class="bolinha">${cont[k]}</i>` : ''}</a>`;
   $('#app').innerHTML = `<div class="shell"><aside class="lateral"><div class="marca">${logoSvg(D.cfg.cor)}<div><b>${esc(D.cfg.loja)}</b><small>Sistema da loja · HR Smart</small></div></div>
     <nav class="nav">${PAGS.map(link).join('')}</nav><div class="rodape"><a class="bt bloco vit-bt" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')} Ver vitrine online</a><div class="loja-nome" style="margin-top:10px">${esc(D.cfg.dono)}</div><div class="op-papel">Dono · demonstração</div></div></aside>
-    <div class="principal"><header class="topo"><h1 id="titulo"></h1><span class="status demo"><i></i>Demonstração</span><button class="bt pri so-pc" id="tVender">${ic('vender')} Vender</button></header><main class="conteudo" id="main"></main></div>
+    <div class="principal"><header class="topo"><h1 id="titulo"></h1><span class="status demo"><i></i>Demonstração</span>${APRES ? APRES.botao() : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela" aria-label="Como usar esta tela">?</button><button class="bt pri so-pc" id="tVender">${ic('vender')} Vender</button></header><div id="avisos"></div><main class="conteudo" id="main"></main></div>
     <nav class="navbaixo">${PAGS.slice(0, 4).map(link).join('')}<a data-mais>${ic('menu')}<span>Mais</span>${cont.espera + cont.envios + cont.os ? '<i class="bolinha">•</i>' : ''}</a></nav></div>`;
   if (window.HRVidro) { const nb = document.querySelector('.navbaixo'); if (nb) { HRVidro.aplicar(nb); HRVidro.lente(nb, 'a.ativo'); } }
   $$('[data-pag]').forEach(a => a.onclick = () => ir(a.dataset.pag));
-  $('#tVender').onclick = () => ir('vender');
+  $('#tVender').onclick = () => ir('vender'); $('#btAjuda').onclick = () => APRES?.ajuda(pag);
   $('[data-mais]').onclick = () => { const m = modal({ titulo: 'Menu', corpo: `<div class="menu-g">${PAGS.slice(4).map(([k, n]) => `<button class="menu-i" data-m="${k}">${ic(k)}<span>${n}</span>${cont[k] ? `<i class="bolinha">${cont[k]}</i>` : ''}</button>`).join('')}<a class="menu-i" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')}<span>Vitrine online</span></a></div>` }); $$('[data-m]', m.el).forEach(b => b.onclick = () => { m.fechar(); ir(b.dataset.m); }); };
   ir(pag);
 }
 function ir(p) {
   pag = p; history.replaceState(null, '', location.pathname + location.search + '#' + p);
-  $$('[data-pag]').forEach(a => a.classList.toggle('ativo', a.dataset.pag === p)); $('#titulo').textContent = TIT[p]; $('#main').scrollTop = 0; window.scrollTo(0, 0); PG[p]();
+  $$('[data-pag]').forEach(a => a.classList.toggle('ativo', a.dataset.pag === p)); $('#titulo').textContent = TIT[p]; $('#main').scrollTop = 0; window.scrollTo(0, 0); PG[p](); pintaCard();
 }
+// cards e apresentação com voz (Padrão HR 49 e 56)
+function pintaCard() { const a = $('#avisos'); if (a) a.innerHTML = APRES ? APRES.card(pag) : ''; }
 const repinta = () => { const p = pag; shell(); if (p !== pag) ir(p); };
 const PG = {};
 
@@ -604,6 +608,8 @@ PG.ajustes = () => {
   $('#ajR').onclick = () => { if (confirm('Apagar tudo e começar de novo?')) { LS.removeItem(CH); location.reload(); } };
 };
 
+APRES = ligarApresentacao({ ir: p => { pilha.slice().forEach(m => m.fechar()); if (p !== pag) ir(p); }, redesenha: pintaCard, nome: esc(D.cfg.loja) });
 shell();
+if (window.top === window) setTimeout(() => APRES?.convite(), 900);
 addEventListener('hashchange', () => { const p = location.hash.slice(1); if (TIT[p] && p !== pag) { pilha.slice().forEach(m => m.fechar()); ir(p); } });
 if (new URLSearchParams(location.search).has('demo')) window.__D = D;

@@ -4,7 +4,7 @@ async def main(arq):
     R = json.load(open(arq)); nome = os.path.splitext(os.path.basename(arq))[0]; out = f'midia/voz/{nome}'; os.makedirs(out, exist_ok=True)
     tempos = {}
     for k, t in R['falas']:
-        com = edge_tts.Communicate(t, R.get('voz', 'pt-BR-FranciscaNeural'), rate=R.get('taxa', '+0%'), boundary='WordBoundary')
+        com = edge_tts.Communicate(t, R.get('voz', 'pt-BR-FranciscaNeural'), rate=R.get('taxa', '+0%'), pitch=R.get('tom', '+0Hz'), boundary='WordBoundary')
         pal = []
         with open(f'{out}/{k}.mp3', 'wb') as f:
             async for c in com.stream():

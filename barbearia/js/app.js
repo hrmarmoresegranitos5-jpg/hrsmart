@@ -412,6 +412,7 @@ setInterval(() => { if (document.visibilityState === 'visible') publicaAgora(); 
 function render() {
   garantirParceiro();
   if (!S.bar) return;
+  if (DB.modo === 'demo' && !S._apres) { S._apres = 1; carregarApres(); }
   ouvirResolvidos();
   publicaAgora();
   if (dono() && !S._envChk && DB.modo === 'firebase') { S._envChk = 1; setTimeout(avisarEnviosApagados, 3000); }
@@ -523,7 +524,16 @@ const AJUDA = {
 function chaveAjuda() { return S.view === 'caixa' ? 'caixa_' + (['mes', '6m', 'ano'].includes(S.cxModo) ? 'mes' : S.cxModo || 'dia') : S.view; }
 function papelAjuda() { return ehBarbeiro() ? 'barb' : dono() ? 'dono' : 'at'; }
 function textoAjuda() { const a = AJUDA[chaveAjuda()]; if (!a) return null; const l = a[papelAjuda()] || a.at || a.dono || a.barb; return l ? { t: a.t + (chaveAjuda() === 'meu' ? prim(barb(meuBarbeiro()).nome) : ''), l } : null; }
+// Demonstração: cards de 1 linha, apresentação e voz (Padrão HR 49 e 56) no lugar da lista aberta e das boas-vindas
+let APRES = null;
+function comAjudaDemo(html) {
+  if (!APRES) return html;
+  html = html.replace('<div class="vhead-r">', `<div class="vhead-r">${APRES.botao()}<button class="ib aj-b" data-act="ajuda" aria-label="Como usar esta tela" title="Como usar esta tela">?</button>`);
+  const c = APRES.card(S.view), i = html.indexOf('</header>');
+  return i < 0 ? c + html : html.slice(0, i + 9) + c + html.slice(i + 9);
+}
 function comAjuda(html) {
+  if (APRES && !ehBarbeiro()) return comAjudaDemo(html);
   const a = textoAjuda(); if (!a) return html;
   const k = 'bb_aj_' + chaveAjuda() + '_' + papelAjuda(); let visto = false; try { visto = LS.getItem(k) === '1'; } catch {}
   html = html.replace('<div class="vhead-r">', `<div class="vhead-r"><button class="ib aj-b" data-act="ajuda" aria-label="Como usar esta tela" title="Como usar esta tela">?</button>`);
@@ -533,7 +543,16 @@ function comAjuda(html) {
   return i < 0 ? box + html : html.slice(0, i + 9) + box + html.slice(i + 9);
 }
 ACT.ajudaOk = el => { try { LS.setItem(el.dataset.k, '1'); } catch {} render(); };
-ACT.ajuda = () => { try { LS.removeItem('bb_aj_' + chaveAjuda() + '_' + papelAjuda()); } catch {} render(); $('#view').scrollTop = 0; };
+ACT.ajuda = () => { if (APRES && !ehBarbeiro()) { APRES.ajuda(S.view); $('#view').scrollTop = 0; return; } try { LS.removeItem('bb_aj_' + chaveAjuda() + '_' + papelAjuda()); } catch {} render(); $('#view').scrollTop = 0; };
+async function carregarApres() {
+  try {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../kit/apresentacao/apresentacao.css?v=1'; document.head.append(css);
+    await new Promise((ok, no) => { const j = document.createElement('script'); j.src = '../kit/apresentacao/apresentacao.js?v=1'; j.onload = ok; j.onerror = no; document.head.append(j); });
+    const { ligarApresentacao } = await import('./apresentacao-demo.js?v=1');
+    APRES = ligarApresentacao({ ir: v => { if (S.view !== v) { S.view = v; if (v === 'caixa') S.caixaDia = hoje(); render(); $('#view').scrollTop = 0; } }, redesenha: () => render(), nome: esc(S.bar.nome) });
+    S._bvChk = 0; render();
+  } catch (e) { console.warn('apresentação', e); }
+}
 // ======================================================= BOAS-VINDAS (apresentação guiada na 1ª vez de cada pessoa neste aparelho)
 const PASSOS_BV = () => {
   const n = esc(prim(DB.user?.nome || '')), b = esc(S.bar?.nome || 'sua barbearia');
@@ -612,9 +631,9 @@ function boasVindas(i = 0, modo = S.bvModo || 'bv') {
   setTimeout(() => { const a = p.v && [...document.querySelectorAll(`#bottomNav [data-v="${p.v}"], #sideNav [data-v="${p.v}"]`)].find(e => e.offsetParent); if (a) a.classList.add('bv-alvo'); }, 80);
 }
 function fimBV() { S.bv = null; clearInterval(S._cadT); S.bvLista = null; try { LS.setItem(S.bvModo === 'nov' ? chaveNov() : S.bvModo === 'cad' ? chaveCad() : chaveBV(), '1'); } catch { } S.bvModo = null; $('#bv')?.remove(); document.querySelectorAll('.bv-alvo').forEach(e => e.classList.remove('bv-alvo')); }
-function talvezBoasVindas() { if (S._bvChk || !S.bar || !DB.user) return; S._bvChk = 1; let visto = false; try { visto = LS.getItem(chaveBV()) === '1'; } catch { } if (!visto) setTimeout(() => boasVindas(0, 'bv'), 3800); // depois da abertura animada
+function talvezBoasVindas() { if (DB.modo === 'demo' && !APRES && !ehBarbeiro()) return; if (S._bvChk || !S.bar || !DB.user) return; S._bvChk = 1; if (APRES && !ehBarbeiro()) { setTimeout(APRES.convite, 3800); return; } let visto = false; try { visto = LS.getItem(chaveBV()) === '1'; } catch { } if (!visto) setTimeout(() => boasVindas(0, 'bv'), 3800); // depois da abertura animada
   else { let nov = false, cad = false; try { nov = LS.getItem(chaveNov()) === '1'; cad = LS.getItem(chaveCad()) === '1'; } catch { } if (!nov) setTimeout(() => boasVindas(0, 'nov'), 3800); else if (!cad && dono() && DB.modo !== 'demo' && listaFalta().some(x => !x.ok)) setTimeout(() => ACT.terminarCad(), 3800); } }
-ACT.boasVindas = () => boasVindas(0, 'bv');
+ACT.boasVindas = () => APRES && !ehBarbeiro() ? window.HRTour.iniciar(window.HRTour.geral(), window.HRTour.op) : boasVindas(0, 'bv');
 // "Fazer agora": a bolha sai da frente, abre o lugar certo e volta quando a janela fecha (marcando feito se já ficou pronto)
 const chaveCad = () => 'bb_cad_' + (DB.bid || '') + '_' + hoje();
 const feitoCad = p => !!p.k && !!listaFalta().find(x => x.k === p.k)?.ok;

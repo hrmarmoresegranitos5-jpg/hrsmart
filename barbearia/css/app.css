@@ -1367,3 +1367,7 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 @keyframes novConfete{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}100%{opacity:0;transform:translate(calc(-50% + var(--x,0)),calc(-50% + var(--y,0))) rotate(160deg) scale(1)}}
 @keyframes novItem{to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.fn-sw,.fn-sw i,.fn,.fn-ic,.nov,.nov-fundo{transition:none}.fn.liga .fn-ic,.fn.liga::after,.fn.liga .fn-sw::after{animation:none}.nov-selo circle,.nov-selo path{animation:none;stroke-dashoffset:0}.nov-selo i{display:none}.nov-l li{animation:none;opacity:1;transform:none}}
+/* apresentação da demonstração (kit/apresentacao) com as cores da barbearia */
+#hrt,.hrt-card,.hrv,.hrt-bt{--hrt-bg:var(--card);--hrt-tx:var(--tx);--hrt-suave:var(--tx2);--hrt-linha:var(--line2);--hrt-cor:var(--gold);--hrt-cor-tx:var(--gold2);--hrt-sobre:var(--sobre-cor)}
+.hrt-alvo{--hrt-cor:var(--gold)}
+@media (max-width:760px){.vhead-r .hrt-bt span{display:none}}

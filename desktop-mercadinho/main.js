@@ -58,13 +58,13 @@ function janela() {
     e.preventDefault(); shell.openExternal(url);
   });
 
-  // Atalhos do programa: F5 atualiza · F11 tela cheia · Ctrl + e Ctrl - zoom · F12 suporte (F1 a F9 ficam pro caixa)
+  // Atalhos do programa: F5 atualiza · F11 tela cheia · Ctrl + e Ctrl - zoom · Ctrl+Shift+F12 suporte (F1 a F10 e F12 ficam pro caixa)
   win.webContents.on('before-input-event', (e, k) => {
     if (k.type !== 'keyDown') return;
     const wc = win.webContents, c = k.control || k.meta;
     if (k.key === 'F5' || (c && k.key.toLowerCase() === 'r')) { e.preventDefault(); wc.getURL().startsWith('file:') ? win.loadURL(ENDERECO) : wc.reloadIgnoringCache(); }
     else if (k.key === 'F11') { e.preventDefault(); win.setFullScreen(!win.isFullScreen()); }
-    else if (k.key === 'F12') { e.preventDefault(); wc.toggleDevTools(); }
+    else if (k.key === 'F12' && c && k.shift) { e.preventDefault(); wc.toggleDevTools(); }
     else if (c && (k.key === '=' || k.key === '+')) { e.preventDefault(); wc.setZoomLevel(Math.min(wc.getZoomLevel() + 0.5, 3)); }
     else if (c && k.key === '-') { e.preventDefault(); wc.setZoomLevel(Math.max(wc.getZoomLevel() - 0.5, -3)); }
     else if (c && k.key === '0') { e.preventDefault(); wc.setZoomLevel(0); }

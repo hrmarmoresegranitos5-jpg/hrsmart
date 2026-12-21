@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e0f11">
+<meta name="theme-color" content="#121212">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,8 +13,6 @@
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
 <script src="../js/segmento.js?v=1"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/app.css?v=19">
 <style>
 body{background:var(--bg)}
@@ -55,6 +53,8 @@ body{background:var(--bg)}
 #dMain>*{animation:cpSobe .45s cubic-bezier(.2,.8,.2,1) both}#dMain>*:nth-child(2){animation-delay:.05s}#dMain>*:nth-child(3){animation-delay:.1s}#dMain>*:nth-child(n+4){animation-delay:.15s}</style>
 <script src="../../kit/micro.js?v=2" defer></script>
 <script>addEventListener('DOMContentLoaded',function(){var t;new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){document.querySelectorAll('.chips').forEach(function(c,i){if(!c.hasAttribute('data-pilula'))c.setAttribute('data-pilula','d'+i);});if(window.HRMicro)HRMicro.iniciar(document);},30);}).observe(document.body,{childList:true,subtree:true});});</script>
+<style>.ct-r{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}.ct-r>div{padding:10px;border-radius:12px;background:var(--sup2);min-width:0}.ct-r small{display:block;color:var(--suave);font-size:12px}.ct-r b{font-size:15px;white-space:nowrap}.ct-r .verm b,.ct-verm{color:var(--verm-tx,var(--verm))}.ct-amb{color:var(--ambar-tx)}.ct-n{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:6px 0;min-height:44px;cursor:pointer}.ct-pg{min-height:44px;padding:0 14px}.d-alerta+.d-alerta{margin-top:10px}</style>
+<link rel="stylesheet" href="../css/acabamento.css?v=1">
 </head>
 <body>
 <div id="app"><div class="splash"><div class="sp-logo" id="spLogo"></div><b id="spNome">Meu mercadinho</b><small>App do dono · HR Smart</small><i class="sp-barra"></i></div></div>
@@ -66,6 +66,6 @@ body{background:var(--bg)}
 <div id="modais"></div>
 <div id="toasts"></div>
 <script src="../firebase-config.js?v=3"></script>
-<script type="module" src="js/dono.js?v=9"></script>
+<script type="module" src="js/dono.js?v=10"></script>
 </body>
 </html>

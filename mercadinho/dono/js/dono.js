@@ -46,7 +46,7 @@ const ICO = {
 const GOOGLE = '<svg viewBox="0 0 48 48" class="ic"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 
 /* ---------------- estado ---------------- */
-const S = { merc: null, aba: 'resumo', per: 'hoje', produtos: [], clientes: [], caixas: [], dados: null, busca: '' };
+const S = { merc: null, aba: 'resumo', per: 'hoje', produtos: [], clientes: [], caixas: [], contas: [], dados: null, busca: '' };
 const PERIODOS = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['7', '7 dias'], ['mes', 'Este mês'], ['mesant', 'Mês passado']];
 function intervalo(p = S.per) {
   const d = new Date(); d.setHours(0, 0, 0, 0);
@@ -129,6 +129,7 @@ async function boot() {
     DB.listen('produtos', a => { S.produtos = ativos(a); if (['estoque', 'resumo'].includes(S.aba)) pintar(); });
     DB.listen('clientes', a => { S.clientes = ativos(a); if (['fiado', 'resumo'].includes(S.aba)) pintar(); });
     DB.listen('caixas', a => { S.caixas = a; if (S.aba === 'resumo') carregar(); }, { campo: 'status', eq: 'aberto' });
+    DB.listen('despesas', a => { S.contas = a.filter(x => !x.apagado).sort((x, y) => x.venc.localeCompare(y.venc)); if (['gastos', 'resumo'].includes(S.aba) && $('#dMain')) pintar(); }, { campo: 'aberta', eq: true });
     DB.listenMerc(m => { if (m) { S.merc = m; aplicarCor(m.config?.cor); } });
     carregar();
     setInterval(() => { if (document.visibilityState === 'visible' && !$('.fundo')) carregar(); }, 5 * 60e3);
@@ -208,6 +209,7 @@ function vResumo() {
     <div class="kpi destaque"><small>Sobrou (lucro líquido)</small><b class="num">${brlK(c.liquido)}</b><span>lucro das vendas menos gastos</span></div>
     <div class="kpi" data-ir="fiado"><small>Fiado pra receber</small><b class="num verm">${brlK(receber)}</b><span>${S.clientes.filter(x => +x.saldo > 0.004).length} clientes devendo</span></div>
   </div>
+  ${urgentes().length ? `<button class="d-alerta" data-ir="gastos">${ICO.alerta}<span><b>${urgentes().length} conta${urgentes().length > 1 ? 's' : ''} pra pagar</b> · ${brl(soma(urgentes(), c => c.valor))} vencida${urgentes().length > 1 ? 's' : ''} ou até 3 dias</span><i>ver</i></button>` : ''}
   ${repor || vence ? `<button class="d-alerta" data-ir="estoque">${ICO.alerta}<span>${repor ? `<b>${repor} produto${repor > 1 ? 's' : ''} pra repor</b>` : ''}${repor && vence ? ' · ' : ''}${vence ? `<b>${vence} vencendo</b> em até 15 dias` : ''}</span><i>ver</i></button>` : ''}
   <section class="card"><h3>${ICO.caixa} Agora ${S.merc?.config?.segmento === 'padaria' ? 'na padaria' : 'no mercadinho'}</h3>${S.caixas.length ? S.caixas.map(cx => { const vs = (d.cx[cx.id] || []).filter(v => v.status !== 'cancelada');
     return `<div class="d-cx"><span class="av">${esc(iniciais(cx.operador_nome))}</span><div><b>Caixa aberto · ${esc(cx.operador_nome)}</b><small>desde ${hora(cx.aberto_em)} · ${vs.length} vendas</small></div><b class="num">${brl(soma(vs, v => v.total))}</b></div>`; }).join('') : '<p class="suave" style="margin:0">Nenhum caixa aberto agora.</p>'}</section>
@@ -218,12 +220,73 @@ function vResumo() {
 }
 
 /* ---------------- GASTOS ---------------- */
+/* ---------------- CONTAS A PAGAR ----------------
+   Ficam na coleção despesas com aberta: true e venc, SEM o campo data: por isso não entram nos gastos nem no lucro até pagar.
+   Ao pagar, o mesmo registro ganha data e forma (não duplica) e, se repete, nasce a próxima com código fixo série_vencimento. */
+const contasOn = () => { const md = S.merc?.config?.modulos; return !md || !!md.contas; };
+const REPETE = [['', 'Não repete'], ['sem', 'Toda semana'], ['mes', 'Todo mês']];
+const prazo = c => { const n = diasAte(c.venc); return n < 0 ? ['verm', n === -1 ? 'venceu ontem' : `venceu há ${-n} dias`] : n === 0 ? ['verm', 'vence hoje'] : n === 1 ? ['amb', 'vence amanhã'] : n <= 7 ? ['amb', `em ${n} dias`] : ['', dataBr(c.venc)]; };
+const urgentes = () => contasOn() ? S.contas.filter(c => diasAte(c.venc) <= 3) : [];
+function proximoVenc(c) {
+  const [a, m, d] = c.venc.split('-').map(Number);
+  if (c.repete === 'sem') return ymd(new Date(a, m - 1, d + 7));
+  const ult = new Date(a, m + 1, 0).getDate(); return ymd(new Date(a, m, Math.min(c.dia || d, ult)));   // dia 31 em mês curto vira o último dia, e volta pro 31 depois
+}
+function vContas() {
+  const cs = S.contas, atr = cs.filter(c => diasAte(c.venc) < 0), sem = cs.filter(c => { const n = diasAte(c.venc); return n >= 0 && n <= 7; });
+  return `<section class="card ct"><h3>Contas a pagar</h3>
+    ${cs.length ? `<div class="ct-r"><div class="${atr.length ? 'verm' : ''}"><small>Atrasadas</small><b class="num">${brl(soma(atr, c => c.valor))}</b></div><div><small>Até 7 dias</small><b class="num">${brl(soma(sem, c => c.valor))}</b></div><div><small>Total</small><b class="num">${brl(soma(cs, c => c.valor))}</b></div></div>
+    ${cs.map(c => { const [k, t] = prazo(c); return `<div class="d-l"><button class="d-n ct-n" data-ced="${esc(c.id)}">${esc(c.descricao || c.categoria)}<small><b class="ct-${k || 'ok'}">${t}</b>${c.repete ? ' · ' + (c.repete === 'mes' ? 'todo mês' : 'toda semana') : ''}</small></button><b class="num">${brl(c.valor)}</b><button class="bt ct-pg" data-cpg="${esc(c.id)}">Paguei</button></div>`; }).join('')}`
+      : '<p class="suave" style="margin:0 0 4px">Nenhuma conta em aberto. Anote luz, gás, farinha e aluguel: o aviso aparece aqui antes de vencer.</p>'}
+    <button class="bt pri grande bloco" id="cNova" style="margin-top:12px">${ICO.mais} Nova conta a pagar</button></section>`;
+}
+const umaVez = b => { if (b.disabled) return false; b.disabled = true; b.textContent = 'Salvando…'; return true; };
+function editarConta(c) {
+  const j = janela(c ? 'Conta a pagar' : 'Nova conta a pagar', `<form id="cF">
+    <div class="campo"><label>O que é</label><input id="cD" class="inp" placeholder="Ex.: conta de luz, farinha" value="${esc(c?.descricao || '')}" autocomplete="off"></div>
+    <div class="grade"><div class="campo"><label>Valor (R$)</label><input id="cV" class="inp num" inputmode="decimal" placeholder="0,00" value="${c ? fmtN(c.valor) : ''}"></div>
+      <div class="campo"><label>Vence em</label><input id="cVe" class="inp" type="date" value="${c?.venc || hojeStr()}"></div></div>
+    <div class="grade"><div class="campo"><label>Tipo</label><select id="cC" class="inp">${CATS.map(x => `<option ${x === (c?.categoria || 'Energia') ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div class="campo"><label>Repete?</label><select id="cR" class="inp">${REPETE.map(([k, t]) => `<option value="${k}" ${k === (c?.repete || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+    <button hidden></button></form>`, `${c ? '<button class="bt perigo" data-ap>Apagar</button>' : '<button class="bt" data-c>Cancelar</button>'}<button class="bt pri" data-ok>Salvar conta</button>`);
+  if (!c) setTimeout(() => $('#cD', j.el)?.focus(), 50);
+  const salvar = async () => {
+    const valor = r2(num($('#cV', j.el).value)), venc = $('#cVe', j.el).value, descricao = $('#cD', j.el).value.trim();
+    if (!descricao) return toast('Diga o que é a conta', 'erro'); if (valor <= 0) return toast('Informe o valor', 'erro'); if (!venc) return toast('Informe o vencimento', 'erro');
+    if (!umaVez($('[data-ok]', j.el))) return;
+    const serie = c?.serie || uid(), n = { ...(c || { criado_em: new Date().toISOString(), lancado_por: DB.user.email }), id: c?.id || serie + '_' + venc, serie, valor, venc, descricao, categoria: $('#cC', j.el).value, repete: $('#cR', j.el).value, aberta: true };
+    n.dia = c && c.venc === venc ? c.dia || +venc.slice(8) : +venc.slice(8);
+    await DB.set('despesas', n.id, n, false); j.fechar(); toast('Conta salva');
+  };
+  $('#cF', j.el).onsubmit = e => { e.preventDefault(); salvar(); }; $('[data-ok]', j.el).onclick = salvar;
+  $('[data-c]', j.el)?.addEventListener('click', j.fechar);
+  $('[data-ap]', j.el)?.addEventListener('click', async () => { if (!confirm(c.repete ? 'Apagar esta conta? Ela também para de repetir.' : 'Apagar esta conta?')) return; await DB.del('despesas', c.id); j.fechar(); toast('Conta apagada'); });
+}
+function pagarConta(c) {
+  const px = c.repete && proximoVenc(c);
+  const j = janela('Paguei esta conta', `<form id="pF"><p style="margin:0 0 12px"><b>${esc(c.descricao || c.categoria)}</b><br><span class="suave">vencimento ${dataBr(c.venc)}</span></p>
+    <div class="campo"><label>Quanto pagou (R$)</label><input id="pV" class="inp inp-grande num" inputmode="decimal" value="${fmtN(c.valor)}"></div>
+    <div class="grade"><div class="campo"><label>Pagou com</label><select id="pFo" class="inp">${['Pix', 'Boleto', 'Dinheiro do caixa', 'Cartão', 'Transferência'].map(x => `<option>${x}</option>`).join('')}</select></div>
+      <div class="campo"><label>Data</label><input id="pD" class="inp" type="date" value="${hojeStr()}" max="${hojeStr()}"></div></div>
+    ${px ? `<p class="suave" style="margin:0">A próxima já fica anotada para ${dataBr(px)}.</p>` : ''}<button hidden></button></form>`, `<button class="bt" data-c>Cancelar</button><button class="bt pri" data-ok>Confirmar pagamento</button>`);
+  const pagar = async () => {
+    const valor = r2(num($('#pV', j.el).value)); if (valor <= 0) return toast('Informe o valor', 'erro');
+    if (!umaVez($('[data-ok]', j.el))) return;
+    const { aberta, ...resto } = c, g = { ...resto, valor, data: $('#pD', j.el).value || hojeStr(), forma: $('#pFo', j.el).value, pago_em: new Date().toISOString() };
+    const ops = [{ op: 'set', col: 'despesas', id: c.id, data: g }];
+    if (px) ops.push({ op: 'set', col: 'despesas', id: c.serie + '_' + px, data: { id: c.serie + '_' + px, serie: c.serie, categoria: c.categoria, descricao: c.descricao, valor: c.valor, venc: px, dia: c.dia || +c.venc.slice(8), repete: c.repete, aberta: true, lancado_por: DB.user.email, criado_em: new Date().toISOString() } });
+    await DB.batch(ops);
+    if (S.dados && g.data >= ymd(S.dados.ini) && g.data < ymd(S.dados.fim)) S.dados.gastos.push(g);
+    j.fechar(); toast(px ? `Pago. A próxima vence ${dataBr(px)}` : 'Pago e lançado nos gastos'); pintar();
+  };
+  $('#pF', j.el).onsubmit = e => { e.preventDefault(); pagar(); }; $('[data-ok]', j.el).onclick = pagar; $('[data-c]', j.el).onclick = j.fechar;
+}
 function vGastos() {
   const d = S.dados; if (!d) return carregando();
   const gs = [...d.gastos].sort((a, b) => (b.data + (b.criado_em || '')).localeCompare(a.data + (a.criado_em || '')));
   const porCat = {}; for (const g of gs) porCat[g.categoria] = (porCat[g.categoria] || 0) + +g.valor;
   const max = Math.max(1, ...Object.values(porCat)), tot = soma(gs, g => g.valor);
-  return `<button class="bt pri grande bloco" id="gNovo">${ICO.mais} Lançar um gasto</button>
+  return `${contasOn() ? vContas() : ''}<button class="bt ${contasOn() ? '' : 'pri '}grande bloco" id="gNovo">${ICO.mais} Lançar um gasto</button>
   <div class="d-grade" style="margin-top:12px"><div class="kpi destaque"><small>Total de gastos</small><b class="num">${brlK(tot)}</b><span>${gs.length} lançamento${gs.length === 1 ? '' : 's'}</span></div>
     <div class="kpi"><small>Sem as compras de mercadoria</small><b class="num">${brlK(soma(gs.filter(g => g.categoria !== 'Compra de mercadoria'), g => g.valor))}</b><span>é o que entra no lucro líquido</span></div></div>
   ${Object.keys(porCat).length ? `<section class="card barras"><h3>Por tipo</h3>${Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([k, x]) => `<div class="br"><span>${esc(k)}</span><div class="trilho"><i style="width:${x / max * 100}%"></i></div><b class="dir num">${brl(x)}</b></div>`).join('')}</section>` : ''}
@@ -271,14 +334,18 @@ function vFiado() {
   const acima = dev.filter(c => +c.limite > 0 && +c.saldo > +c.limite).length;
   return `<div class="d-grade"><div class="kpi destaque"><small>Total pra receber</small><b class="num">${brlK(soma(dev, c => c.saldo))}</b><span>${dev.length} clientes devendo</span></div>
     <div class="kpi"><small>Acima do limite</small><b class="num ${acima ? 'verm' : ''}">${acima}</b><span>clientes</span></div></div>
-  <section class="card"><h3>Quem está devendo</h3>${dev.map(c => `<div class="d-l"><span class="d-n">${esc(c.nome)}<small>${+c.limite > 0 ? 'limite ' + brl(c.limite) : 'sem limite'}${c.telefone ? ' · ' + esc(c.telefone) : ''}</small></span><b class="num verm">${brl(c.saldo)}</b>${c.telefone ? `<a class="bt-ic" target="_blank" rel="noopener" title="Cobrar no WhatsApp" href="${waLink(c.telefone, `Olá, ${prim(c.nome)}! Aqui é do ${S.merc.nome}. Passando pra lembrar que o seu saldo na caderneta está em ${brl(c.saldo)}. Quando puder, passe aqui pra acertar. Obrigado!`)}">${ICO.whats}</a>` : ''}</div>`).join('') || '<p class="suave" style="margin:0">Ninguém devendo. 🎉</p>'}</section>`;
+  <section class="card"><h3>Quem está devendo</h3>${dev.map(c => `<div class="d-l"><span class="d-n">${esc(c.nome)}<small>${+c.limite > 0 ? 'limite ' + brl(c.limite) : 'sem limite'}${c.telefone ? ' · ' + esc(c.telefone) : ''}</small></span><b class="num verm">${brl(c.saldo)}</b>${c.telefone ? `<a class="bt-ic" target="_blank" rel="noopener" title="Cobrar no WhatsApp" href="${waLink(c.telefone, `Olá, ${prim(c.nome)}! Aqui é do ${S.merc.nome}. Passando pra lembrar que o seu saldo na caderneta está em ${brl(c.saldo)}. Quando puder, passe aqui pra acertar. Obrigado!`)}">${ICO.whats}</a>` : ''}</div>`).join('') || '<p class="suave" style="margin:0">Ninguém devendo.</p>'}</section>`;
 }
 
 /* ---------------- ações de cada aba ---------------- */
 const ligar = {
   resumo() { $$('[data-ir]').forEach(b => b.onclick = () => { S.aba = b.dataset.ir; window.scrollTo(0, 0); pintar(); }); $('#dAtu')?.addEventListener('click', carregar); },
   gastos() {
+    if (!$('#gNovo')) return;
     $('#gNovo').onclick = lancarGasto;
+    if ($('#cNova')) $('#cNova').onclick = () => editarConta();
+    const conta = id => S.contas.find(c => c.id === id);
+    $$('[data-ced]').forEach(b => b.onclick = () => editarConta(conta(b.dataset.ced))); $$('[data-cpg]').forEach(b => b.onclick = () => pagarConta(conta(b.dataset.cpg)));
     $$('[data-apaga]').forEach(b => b.onclick = async () => {
       if (!confirm('Apagar este gasto?')) return;
       await DB.del('despesas', b.dataset.apaga); S.dados.gastos = S.dados.gastos.filter(g => g.id !== b.dataset.apaga); pintar(); toast('Gasto apagado');
@@ -288,7 +355,7 @@ const ligar = {
     const i = $('#eBusca'); i.oninput = () => { S.busca = i.value; const p = i.selectionStart; pintar(); const n = $('#eBusca'); n.focus(); n.setSelectionRange(p, p); };
     $('#eLista')?.addEventListener('click', () => {
       const rp = S.produtos.filter(p => (+p.estoque || 0) <= 0 || (+p.estoque_min > 0 && +p.estoque <= +p.estoque_min));
-      const msg = `🛒 Lista de compras · ${S.merc.nome}\n\n` + rp.map(p => `• ${p.nome} (tem ${fmtEst(p.estoque, p.unidade)})`).join('\n');
+      const msg = `Lista de compras · ${S.merc.nome}\n\n` + rp.map(p => `• ${p.nome} (tem ${fmtEst(p.estoque, p.unidade)})`).join('\n');
       window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
     });
   },

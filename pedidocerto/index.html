@@ -638,6 +638,7 @@ input.hr-chave3d:disabled{opacity:.45;cursor:not-allowed}
 #tour h3{margin:0 0 4px;font-size:18px}#tour .tour-x{line-height:1.5;font-size:14.5px}
 #tour .tour-bts{display:flex;gap:8px;justify-content:space-between;margin-top:12px;flex-wrap:wrap}#tour .tour-bts [data-tr=prox]{margin-left:auto}
 #tour.em-cima{bottom:auto;top:76px}
+#btTour.tour-bt{color:#fff!important}.hrv{--hrt-cor:var(--acc);--hrt-cor-tx:var(--acc2);--hrt-suave:var(--mut);--hrt-linha:var(--line)}#tour .tour-cab>span:first-child{flex:1}#tour.compacto .hrv span{display:none}
 body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:none}
 #tour.compacto{bottom:auto;top:62px;width:auto;padding:8px 10px}#tour.compacto h3,#tour.compacto .tour-x,#tour.compacto .tour-bar,#tour.compacto [data-tr=faz],#tour.compacto [data-tr=ant]{display:none}#tour.compacto .tour-bts{margin:6px 0 0}
 .tour-alvo{outline:3px solid var(--acc)!important;outline-offset:3px;animation:tourPulso 1.4s ease-in-out infinite;position:relative;z-index:5}
@@ -2100,7 +2101,9 @@ const FS_URL='https://firestore.googleapis.com/v1/projects/hr-smart-barbearia/da
 const fsCampos=o=>({fields:Object.fromEntries(Object.entries(o).map(([k,v])=>[k,typeof v==='boolean'?{booleanValue:v}:{stringValue:String(v)}]))});
 const fsLer=d=>Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,v.stringValue??v.booleanValue??null]));
 const DEMO_PC=!PC;
-if(DEMO_PC){const b=document.getElementById('btTour');if(b)b.hidden=false;}
+if(DEMO_PC){const b=document.getElementById('btTour');if(b)b.hidden=false;
+  /* voz da apresentação (kit/apresentacao): só na demonstração; sem internet a apresentação segue sem voz */
+  if(location.protocol!=='file:'){const i=location.pathname.indexOf('/pedidocerto'),k=(i<0?'/':location.pathname.slice(0,i+1))+'kit/apresentacao/apresentacao',c=document.createElement('link'),j=document.createElement('script');c.rel='stylesheet';c.href=k+'.css?v=1';j.src=k+'.js?v=1';document.head.append(c,j);}}
 const TIPOS_PED=[['desligar','Poder desligar algo que não uso'],['funcao','Uma função nova'],['naoGostou','Não gostei de algo'],['outro','Outra coisa']];
 function pedirHR(){
   modal(`<h3>Pedir à HR Smart</h3><p class="mut small">Conte o que quer mudar. Chega na hora pra HR Smart.</p><label class="f">O que você quer?</label><select id="phTipo">${TIPOS_PED.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>
@@ -2416,7 +2419,7 @@ function calcAdd(b){const l=calcSug(ui.calcN||0);if(!l.length)return;const ctx='
 /* ===== Apresentação guiada (Padrão HR 49) — só na demonstração; passos escritos para o ramo ===== */
 const TOUR_DONO=()=>{SS.setItem('pc_dono','1');};
 const PASSOS_CHURR=()=>[
-  {v:'cliente',t:'Olá! 👋',x:`Este é o sistema da <b>${esc(S.loja.nome)}</b>. Em 2 minutos eu mostro o dia a dia da churrascaria. Use <b>Próximo</b> ou a seta → do teclado.`},
+  {v:'cliente',t:'Olá! 👋',x:`Este é o sistema da <b>${esc(S.loja.nome)}</b>. Em 2 minutos eu mostro o dia a dia da churrascaria. Use <b>Próximo</b> ou a seta → do teclado.`,voz:'Olá! Este é o sistema da sua churrascaria. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?'},
   {v:'cliente',mesa:'TESTE',t:'Cardápio pelo QR da mesa',x:'O cliente aponta a câmera para o QR da mesa e já vê o cardápio com fotos e ponto da carne. O pedido cai direto na churrasqueira.'},
   {v:'garcom',gar:1,alvo:'.gres',t:'App do garçom',x:'O garçom vê as mesas, quem chamou e as reservas de hoje. Cada um entra com o próprio PIN.'},
   {v:'cozinha',t:'Churrasqueira, cozinha e bar',x:'Cada setor vê só o que é dele, do mais antigo pro mais novo. Fica amarelo com 10 min e vermelho com 20.'},
@@ -2431,7 +2434,7 @@ const PASSOS_CHURR=()=>[
   {v:'entregador',t:'App do entregador',x:'O entregador vê o que pegar, abre o endereço no mapa e a loja acompanha cada entrega.'},
   {v:'painel',tab:'loja',t:'Do seu jeito',x:'Em Configurações o dono liga só o que usa e pede melhorias direto pra HR Smart. Pronto! 🙂',fim:1}];
 const PASSOS_LANCH=()=>[
-  {v:'cliente',t:'Olá! 👋',x:`Este é o sistema da <b>${esc(S.loja.nome)}</b>. Em 2 minutos eu mostro o dia a dia. Use <b>Próximo</b> ou a seta →.`},
+  {v:'cliente',t:'Olá! 👋',x:`Este é o sistema da <b>${esc(S.loja.nome)}</b>. Em 2 minutos eu mostro o dia a dia. Use <b>Próximo</b> ou a seta →.`,voz:'Olá! Este é o sistema da sua lanchonete. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?'},
   {v:'cliente',mesa:'TESTE',t:'Cardápio pelo QR da mesa',x:'O cliente aponta a câmera para o QR da mesa, escolhe e o pedido vai direto pra cozinha.'},
   {v:'garcom',gar:1,t:'App do garçom',x:'Mesas, chamados e pedidos prontos na palma da mão. Cada garçom entra com o PIN dele.'},
   {v:'cozinha',t:'Cozinha sem papel',x:'Cada setor vê só o que é dele. Fica amarelo com 10 min e vermelho com 20.'},
@@ -2445,7 +2448,7 @@ function tourAlvo(){document.querySelectorAll('.tour-alvo').forEach(e=>e.classLi
 function posTour(){const el=$('#tour');if(!el||el.classList.contains('compacto'))return;el.classList.remove('em-cima');const a=$('.tour-alvo');if(!a)return;const r=a.getBoundingClientRect();if(r.top+r.height/2>innerHeight*.5&&r.height<innerHeight*.7)el.classList.add('em-cima');}
 addEventListener('resize',()=>posTour());addEventListener('scroll',()=>posTour(),true);
 function tour(i=0){
-  if(!DEMO_PC)return;const P=PASSOS_PC();i=Math.max(0,Math.min(P.length-1,i));const p=P[i];ui.tour=i;window._tourOn=true;closeModal();
+  if(!DEMO_PC||SO_CARDAPIO)return;const P=PASSOS_PC();i=Math.max(0,Math.min(P.length-1,i));const p=P[i];ui.tour=i;window._tourOn=true;closeModal();
   if(p.gar){ui.gar.user=S.garcons[0].nome;SS.setItem('pc_gar',ui.gar.user);}
   if(p.cx){SS.setItem('pc_cxu',S.garcons[0].nome);}
   if(p.v==='caixa'&&CHURR()){if(p.self){if(!(ui.self&&ui.self.on))abrirSelf();}else if(ui.self)ui.self.on=false;}
@@ -2454,15 +2457,16 @@ function tour(i=0){
   if(p.mesa&&typeof setMesa==='function'){ui.view='cliente';setMesa(p.mesa);}else setView(p.v);
   let el=$('#tour');if(!el){el=document.createElement('div');el.id='tour';el.setAttribute('role','dialog');el.setAttribute('aria-label','Apresentação');document.body.append(el);}
   el.className=ui._tourMin?'compacto':'';
-  el.innerHTML=`<div class="tour-cab"><span>Apresentação · ${i+1}/${P.length}</span><span class="row"><button class="btn sm" data-tr="min" aria-label="${ui._tourMin?'Abrir':'Minimizar'}">${ui._tourMin?'▴':'▾'}</button><button class="btn sm" data-tr="x" aria-label="Fechar a apresentação">×</button></span></div>
+  el.innerHTML=`<div class="tour-cab"><span>Apresentação · ${i+1}/${P.length}</span><span class="row">${window.HRVoz?HRVoz.botao():''}<button class="btn sm" data-tr="min" aria-label="${ui._tourMin?'Abrir':'Minimizar'}">${ui._tourMin?'▴':'▾'}</button><button class="btn sm" data-tr="x" aria-label="Fechar a apresentação">×</button></span></div>
   <div class="tour-bar"><i style="width:${(i+1)/P.length*100}%"></i></div><h3>${p.t}</h3><div class="tour-x">${p.x}</div>
   <div class="tour-bts">${i?'<button class="btn" data-tr="ant">Voltar</button>':'<span></span>'}${p.faz?`<button class="btn" data-tr="faz">▶ ${p.fazTxt}</button>`:''}<button class="btn acc hr-bt3d" data-tr="prox">${p.fim?'Terminar':'Próximo'}</button></div>`;
+  if(ui._tourFalou!==i+p.t){ui._tourFalou=i+p.t;window.HRVoz?.dizer(p.voz||p.t+'. '+p.x);}
   el.querySelector('[data-tr=x]').onclick=fimTour;el.querySelector('[data-tr=min]').onclick=()=>{ui._tourMin=!ui._tourMin;tour(i);};
   el.querySelector('[data-tr=prox]').onclick=()=>p.fim?fimTour():tour(i+1);el.querySelector('[data-tr=ant]')?.addEventListener('click',()=>tour(i-1));
   el.querySelector('[data-tr=faz]')?.addEventListener('click',e=>{try{p.faz()}catch(er){console.warn(er)}});
   setTimeout(tourAlvo,140);
 }
-function fimTour(){ui.tour=null;window._tourOn=false;$('#tour')?.remove();document.querySelectorAll('.tour-alvo').forEach(e=>e.classList.remove('tour-alvo'));render();toast('Pronto! Agora é só testar à vontade.');}
+function fimTour(){ui.tour=null;ui._tourFalou=null;window.HRVoz?.parar();window._tourOn=false;$('#tour')?.remove();document.querySelectorAll('.tour-alvo').forEach(e=>e.classList.remove('tour-alvo'));render();toast('Pronto! Agora é só testar à vontade.');}
 addEventListener('keydown',e=>{if(ui.tour==null||$('#modal')?.classList.contains('on')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;
   if(e.key==='ArrowRight'){e.preventDefault();$('#tour [data-tr=prox]')?.click();}if(e.key==='ArrowLeft'){e.preventDefault();$('#tour [data-tr=ant]')?.click();}if(e.key==='Escape')fimTour();});
 /* ===== Novidades da versão (Padrão HR 51): o dono vê uma vez; quem acabou de instalar não vê ===== */
