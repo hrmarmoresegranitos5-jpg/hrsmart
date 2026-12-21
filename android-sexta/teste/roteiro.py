@@ -27,8 +27,8 @@ def toca(*textos, espera=3):
             time.sleep(0.4)
             r = js("(()=>{const q=" + q + ";const els=[...document.querySelectorAll('button,a,[data-act],summary,label,input')].filter(e=>e.offsetParent!==null);const e=els.find(e=>((e.getAttribute('aria-label')||'')+' '+e.textContent+' '+(e.placeholder||'')).toLowerCase().includes(q));const b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]})()") or r
             x, y = r
-            cdp('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
-            cdp('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            for tp in ('mousePressed', 'mouseReleased'):
+                cdp('Input.dispatchMouseEvent', {'type': tp, 'x': x, 'y': y, 'button': 'left', 'clickCount': 1})
             log('  tocou', repr(t)); time.sleep(espera); return True
     log('  NAO ACHOU NA PAGINA', textos); return False
 def campo(tipo='text'):
@@ -78,5 +78,5 @@ toca('Resumo', espera=3); estado('11-resumo')
 sh('adb shell am force-stop app.hrsmart.sexta'); sh('adb shell pm clear app.hrsmart.sexta'); sh('adb shell pm grant app.hrsmart.sexta android.permission.RECORD_AUDIO')
 volta_app(); time.sleep(12); estado('12-inicio-limpo')
 toca('Entrar com Google', espera=15); foto('13-login'); log('[13] tela do login aberta (foto)')
-sh(f'adb logcat -d -s SextaWeb:V Sexta:V AndroidRuntime:E > {OUT}/log.txt')
+sh(f'adb logcat -d > {OUT}/logcompleto.txt; grep -E "SextaWeb|Sexta |AndroidRuntime|chromium" {OUT}/logcompleto.txt | tail -300 > {OUT}/log.txt; rm {OUT}/logcompleto.txt')
 REL.close()
