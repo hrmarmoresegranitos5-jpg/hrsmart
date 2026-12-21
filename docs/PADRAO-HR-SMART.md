@@ -41,6 +41,13 @@ Decisão do Hangel (19/12/2026). Modelo pronto: painel do Belo v44 (repo Cear-, 
 - [ ] **Uma venda = um registro**: botão trava o 2º toque e mostra "Finalizando…"; baixa de estoque e venda na mesma transação; cancelar estorna o estoque e fica registrado (quem, quando).
 - [ ] **Resumo do dia por forma** (Pix, dinheiro, débito, crédito por parcelas, carnê) e fechamento de caixa impresso.
 - [ ] **Testar**: venda em cada forma, crédito 1x / sem juros / com juros (conferir a parcela na mão), dinheiro com troco, carnê com cliente, cancelamento; em 1366×768 e 390 px.
+- **Boleto e cobrança automática (Asaas)** — opcional, ligável, vem desligado. Modelo: painel do Belo v70 (`painel-api/functions/api/asaas` + `painel/asaas.js`, doc `docs/ASAAS.md` no repo do cliente).
+  - A chave do Asaas do cliente é colada no painel e vai **só para o servidor** (Cloudflare Pages Functions no mesmo domínio): conferida no Asaas, guardada **cifrada** (AES-GCM, senha `ASAAS_MESTRA` só no Cloudflare, criada aleatória pelo workflow). O navegador nunca recebe a chave de volta.
+  - Toda rota confere o login do Firebase (assinatura, projeto, validade, e-mail confirmado) e lê a configuração **com o login da pessoa**, para as regras do Firestore decidirem quem é dono. Valores, CPF e nome são lidos do banco no servidor, nunca do navegador.
+  - A chave liga/desliga só libera depois de: conta conectada + regras (multa ≤ 2%, juros ≤ 1% a.m.) + **teste aprovado** (conta real: cria e cancela um boleto de R$ 5; conta de teste: cria, simula o pagamento e confere). Trocar teste → real desliga e pede o teste de novo.
+  - Sem duplicidade: `externalReference` por parcela e busca antes de criar. Pago **só** com CONFIRMED/RECEIVED/RECEIVED_IN_CASH do Asaas; recebimento entra no caixa com forma própria (não na gaveta).
+  - Recebeu no balcão → avisa o Asaas (para de cobrar); parcela já paga no Asaas não pode ser recebida de novo; venda cancelada → cancela os boletos abertos.
+  - Cobrança ao cliente (WhatsApp/e-mail/SMS) é configurada no próprio Asaas; o painel traz o passo a passo e o guia do dono.
 
 ## 2. LGPD (Lei 13.709/2018)
 - [ ] **Política de privacidade** própria do sistema/loja: que dados coleta, para quê, quanto tempo guarda, quem é o responsável (a loja) e o operador (HR Smart), contato.

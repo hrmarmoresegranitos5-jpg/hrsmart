@@ -128,3 +128,4 @@
 - 20/12/2026 (Claude): Biblioteca 113 — 20 animações de menu, com status no painel da Belo e mínimo obrigatório.
 - 20/12/2026 (Claude): princípio visual 55 (abertura do app), Biblioteca 114 e kit/abertura/ (do painel da Belo v63).
 - 21/12: Sexta-feira Android corrigida: app abre pelo github.io (hrsmart.app.br não está nos domínios autorizados do Firebase Auth), `sexta/login-desktop.html` próprio, colar pela área de transferência do Android. Teste automático num Android (emulador) a cada build: prints e relatório no Release `sexta-teste` (`android-sexta/teste/roteiro.py`, cliques via DevTools).
+- 21/12/2026 (Claude): PADRAO-HR-SMART §1b — boleto e cobrança automática (Asaas): chave cifrada no servidor, liga só após teste, pago só com o Asaas (modelo painel do Belo v70).
