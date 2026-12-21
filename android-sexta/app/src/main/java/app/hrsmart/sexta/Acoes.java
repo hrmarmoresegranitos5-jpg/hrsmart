@@ -16,7 +16,8 @@ import java.util.List;
 
 /** O que a Sexta-feira faz no celular: abrir links e apps (com a tela apagada vira um aviso pra tocar). */
 final class Acoes {
-    static final String SITE = "https://hrsmart.app.br/sexta/";
+    // github.io: domínio autorizado no login do Google (Firebase)
+    static final String SITE = "https://hrmarmoresegranitos5-jpg.github.io/hrsmart/sexta/";
     static final String CANAL_ESCUTA = "escuta", CANAL_AVISO = "avisos";
     private static int idAviso = 100;
 
@@ -59,8 +60,9 @@ final class Acoes {
     }
 
     private static boolean lancar(Context c, Intent i, String titulo) {
+        android.util.Log.i("Sexta", "abrir " + i.getData() + " visivel=" + MainActivity.visivel);
         if (MainActivity.visivel) {
-            try { c.startActivity(i); return true; } catch (Exception e) { return false; }
+            try { c.startActivity(i); return true; } catch (Exception e) { android.util.Log.e("Sexta", "abrir", e); return false; }
         }
         PendingIntent pi = PendingIntent.getActivity(c, idAviso, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n = new Notification.Builder(c, CANAL_AVISO)

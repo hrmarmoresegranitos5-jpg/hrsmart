@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 String h = String.valueOf(u.getHost());
-                if (h.equals("hrsmart.app.br") || h.equals("www.hrsmart.app.br")) return false;
+                if (h.equals("hrmarmoresegranitos5-jpg.github.io") || h.equals("hrsmart.app.br") || h.equals("www.hrsmart.app.br")) return false;
                 Acoes.abrir(c, u.toString(), "Toque para abrir");
                 return true;
             }

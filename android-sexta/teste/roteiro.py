@@ -13,17 +13,21 @@ def toca(*textos, espera=3):
                 a, b, c, d = map(int, m.groups()[1:]); sh(f'adb shell input tap {(a+c)//2} {(b+d)//2}'); print('tocou', t); time.sleep(espera); return True
     print('NAO ACHOU', textos); return False
 def escreve(t): sh("adb shell input text '" + t.replace(' ', '%s') + "'"); sh('adb shell input keyevent 66'); time.sleep(4)
+def campo():
+    m = re.search(r'class="android.widget.EditText"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', arvore())
+    if m: a, b, c, d = map(int, m.groups()); sh(f'adb shell input tap {(a+c)//2} {(b+d)//2}'); time.sleep(1); return True
+    print('SEM CAMPO'); return False
+def volta_app(): sh('adb shell am start -n app.hrsmart.sexta/.MainActivity'); time.sleep(4)
 foto('01-abriu')
 toca('Ver com dados de exemplo', espera=12); foto('02-exemplo')
-toca('Ligar microfone', 'microfone', espera=4); foto('03-orbe')
-toca('Ou escreva', espera=2); escreve('quem esta devendo'); foto('04-devendo')
-toca('Cobrar', espera=4); foto('05-cobrar')
-sh('adb shell input keyevent 4'); time.sleep(2)
+toca('Ligar microfone', espera=4); foto('03-orbe')
+campo(); escreve('quem esta devendo'); foto('04-devendo')
+toca('Cobrar', espera=6); foto('05-cobrar'); volta_app()
 toca('Ajustes', espera=3); foto('06-ajustes')
-toca('Salvar', espera=3); foto('07-salvar')
-toca('Escolher o arquivo', 'Trocar arquivo', espera=3); foto('08-ppn'); sh('adb shell input keyevent 4'); time.sleep(2)
-toca('Liberar bateria', espera=3); foto('09-bateria'); sh('adb shell input keyevent 4'); time.sleep(2)
-sh('adb shell am force-stop app.hrsmart.sexta'); sh('adb shell am start -n app.hrsmart.sexta/.MainActivity'); time.sleep(15)
-toca('Entrar com Google', espera=12); foto('10-login')
-sh(f'adb logcat -d -s SextaWeb:V Sexta:V AndroidRuntime:E chromium:E > {OUT}/log.txt')
+campo(); sh("adb shell input text 'chave-de-teste'"); toca('Salvar', espera=4); foto('07-salvar')
+toca('Liberar bateria', espera=4); foto('08-bateria'); volta_app()
+toca('Sexta-feira', espera=2); toca('Resumo', espera=3); foto('09-resumo')
+sh('adb shell am force-stop app.hrsmart.sexta'); sh('adb shell pm clear app.hrsmart.sexta'); sh('adb shell pm grant app.hrsmart.sexta android.permission.RECORD_AUDIO'); volta_app(); time.sleep(12); foto('10-inicio-limpo')
+toca('Entrar com Google', espera=15); foto('11-login')
+sh(f'adb logcat -d -s SextaWeb:V Sexta:V AndroidRuntime:E ActivityTaskManager:I > {OUT}/log.txt')
 print(open(f'{OUT}/log.txt').read()[-6000:])
