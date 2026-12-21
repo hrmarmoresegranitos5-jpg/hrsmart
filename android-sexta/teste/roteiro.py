@@ -8,18 +8,35 @@ def log(*a): s = ' '.join(str(x) for x in a); print(s); REL.write(s + '\n'); REL
 def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True).stdout
 def foto(n): sh(f'adb exec-out screencap -p > {OUT}/{n}.png')
 def arvore(): sh('adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1'); return sh('adb shell cat /sdcard/ui.xml')
+def cdp(method, params=None):
+    p = pagina()
+    if not p: return None
+    try:
+        w = websocket.create_connection(p['webSocketDebuggerUrl'], timeout=10, suppress_origin=True)
+        w.send(json.dumps({'id': 7, 'method': method, 'params': params or {}}))
+        while True:
+            r = json.loads(w.recv())
+            if r.get('id') == 7: w.close(); return r
+    except Exception as e: log('  cdp erro:', e); return None
 def toca(*textos, espera=3):
-    x = arvore()
+    # acha o botão pelo texto/rotulo na página e toca com um "dedo" de verdade (evento de toque)
     for t in textos:
-        for m in re.finditer(r'<node [^>]*?(?:text|content-desc)="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x):
-            if t.lower() in m.group(1).lower():
-                a, b, c, d = map(int, m.groups()[1:]); sh(f'adb shell input tap {(a+c)//2} {(b+d)//2}'); log('  tocou', repr(t), 'em', (a+c)//2, (b+d)//2); time.sleep(espera); return True
-    log('  NAO ACHOU NA TELA', textos); return False
-def campo():
-    m = re.search(r'class="android.widget.EditText"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', arvore())
-    if m: a, b, c, d = map(int, m.groups()); sh(f'adb shell input tap {(a+c)//2} {(b+d)//2}'); time.sleep(1); return True
-    log('  SEM CAMPO DE TEXTO'); return False
-def escreve(t): sh("adb shell input text '" + t.replace(' ', '%s') + "'"); sh('adb shell input keyevent 66'); time.sleep(5)
+        q = json.dumps(t.lower())
+        r = js("(()=>{const q=" + q + ";const els=[...document.querySelectorAll('button,a,[data-act],summary,label,input')].filter(e=>e.offsetParent!==null);const e=els.find(e=>((e.getAttribute('aria-label')||'')+' '+e.textContent+' '+(e.placeholder||'')).toLowerCase().includes(q));if(!e)return null;e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]})()")
+        if r:
+            time.sleep(0.4)
+            r = js("(()=>{const q=" + q + ";const els=[...document.querySelectorAll('button,a,[data-act],summary,label,input')].filter(e=>e.offsetParent!==null);const e=els.find(e=>((e.getAttribute('aria-label')||'')+' '+e.textContent+' '+(e.placeholder||'')).toLowerCase().includes(q));const b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]})()") or r
+            x, y = r
+            cdp('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+            cdp('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            log('  tocou', repr(t)); time.sleep(espera); return True
+    log('  NAO ACHOU NA PAGINA', textos); return False
+def campo(tipo='text'):
+    return toca('ou escreva', 'cole a chave', espera=1)
+def escreve(t, enter=True):
+    cdp('Input.insertText', {'text': t})
+    if enter: js("(()=>{const f=document.activeElement&&document.activeElement.form;if(f)f.requestSubmit();return 1})()")
+    time.sleep(5)
 _ws = {}
 def pagina():
     pid = sh('adb shell pidof app.hrsmart.sexta').split()
@@ -54,7 +71,7 @@ campo(); escreve('quem esta devendo'); estado('04-devendo')
 toca('Cobrar', espera=6); estado('05-cobrar'); volta_app()
 toca('Ajustes', espera=3); estado('06-ajustes')
 toca('Colar', espera=2); estado('07-colar')
-campo(); sh("adb shell input text 'chave-de-teste'"); toca('Salvar', espera=5); estado('08-salvar')
+campo(); escreve('chave-de-teste', enter=False); toca('Salvar', espera=5); estado('08-salvar')
 toca('Liberar bateria', espera=4); foto('09-bateria'); volta_app()
 toca('Escolher o arquivo', 'Trocar arquivo', espera=4); foto('10-ppn'); volta_app()
 toca('Resumo', espera=3); estado('11-resumo')
