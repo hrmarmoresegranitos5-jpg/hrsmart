@@ -104,7 +104,9 @@ jobs:
       - name: Publicar prints do teste
         if: always()
         run: |
+          mkdir -p resultado; ls resultado | head -30
           gh release delete sexta-teste -y --cleanup-tag || true
-          gh release create sexta-teste resultado/* --title "Sexta-feira · teste automático" --notes "Prints e erros do teste no Android" --prerelease --latest=false
+          sleep 5
+          if ! gh release create sexta-teste resultado/* --title "Sexta-feira · teste automático" --notes "Prints e erros do teste no Android" --prerelease --latest=false > pub.log 2>&1; then echo "::error::$(tail -5 pub.log | tr '\n' ' ')"; exit 1; fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
