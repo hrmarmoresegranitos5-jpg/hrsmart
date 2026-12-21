@@ -110,8 +110,8 @@ public class EscutaService extends Service {
         SharedPreferences p = Acoes.prefs(this);
         String chave = p.getString("pico", "");
         File palavra = new File(getFilesDir(), "sexta.ppn");
-        if (chave.isEmpty()) { erro("Falta a chave da Picovoice (abra o app)"); return; }
-        if (!palavra.exists()) { erro("Falta o arquivo da palavra “Sexta-feira” (abra o app)"); return; }
+        if (chave.isEmpty()) { erro("Falta a chave da Picovoice (passo 1 abaixo)"); return; }
+        if (!palavra.exists()) { erro("Falta o arquivo da palavra “Sexta-feira” (passo 2 abaixo)"); return; }
         Porcupine porc = null; Eagle eagle = null; EagleProfile perfil = null; AudioRecord ar = null;
         try {
             porc = new Porcupine.Builder().setAccessKey(chave).setKeywordPath(palavra.getAbsolutePath())

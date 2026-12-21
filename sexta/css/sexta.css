@@ -128,6 +128,7 @@ small { display: block; font-size: 12.5px; }
 .linha { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; } .linha.fim { justify-content: flex-end; }
 .linha input, .fld select { flex: 1; min-width: 0; min-height: 44px; background: var(--card2); border: 1px solid var(--line2); border-radius: var(--r1); padding: 0 12px; outline: 0; }
 .linha input:focus, .fld select:focus { border-color: var(--acc); }
+.linha input.ok { border-color: var(--green); }
 .fld { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 0; } .fld > span { font-weight: 700; font-size: 13.5px; color: var(--tx2); } .fld select { width: 100%; }
 .passo { display: flex; align-items: center; gap: 10px; } .passo b { min-width: 60px; text-align: center; font-variant-numeric: tabular-nums; }
 .sw { display: flex; gap: 12px; align-items: center; cursor: pointer; min-height: 44px; }

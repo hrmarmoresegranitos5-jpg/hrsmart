@@ -33,12 +33,19 @@ final class Ponte {
 
     /** Lê a área de transferência (o navegador do app não deixa a página ler sozinha). */
     @JavascriptInterface public String colar() {
-        try {
-            android.content.ClipboardManager cm = c.getSystemService(android.content.ClipboardManager.class);
-            if (cm == null || !cm.hasPrimaryClip() || cm.getPrimaryClip().getItemCount() == 0) return "";
-            CharSequence t = cm.getPrimaryClip().getItemAt(0).coerceToText(c);
-            return t == null ? "" : t.toString();
-        } catch (Exception e) { return ""; }
+        // lê na linha principal da tela (alguns celulares, como Xiaomi, só deixam assim)
+        final String[] r = {""};
+        final java.util.concurrent.CountDownLatch ok = new java.util.concurrent.CountDownLatch(1);
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            try {
+                android.content.ClipboardManager cm = c.getSystemService(android.content.ClipboardManager.class);
+                android.content.ClipData d = cm == null ? null : cm.getPrimaryClip();
+                if (d != null && d.getItemCount() > 0) { CharSequence t = d.getItemAt(0).coerceToText(c); r[0] = t == null ? "" : t.toString(); }
+            } catch (Exception ignored) { }
+            ok.countDown();
+        });
+        try { ok.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (InterruptedException ignored) { }
+        return r[0];
     }
 
     @JavascriptInterface public boolean abrir(String url) { return Acoes.abrir(c, url, null); }

@@ -424,7 +424,7 @@ function telaAjustes() {
   return `<header class="topo"><div><h1>Ajustes</h1><p class="mut">Ficam salvos só neste aparelho</p></div></header>
   <section class="card"><h2>✦ Inteligência (IA grátis do Google)</h2><p class="mut">Com a IA ela entende qualquer pedido. Sem ela, só os principais.</p>
     <ol class="passos"><li>Abra <b>aistudio.google.com/apikey</b> com qualquer Gmail</li><li>Toque em <b>Criar chave de API</b> e copie</li><li>Cole aqui e toque em <b>Salvar</b></li></ol>
-    <div class="linha"><input id="chave" type="password" autocomplete="off" placeholder="${tem ? '•••••••• (já tem uma salva)' : 'Cole a chave aqui'}"><button class="btn" data-act="colarChave">Colar</button></div>
+    <div class="linha"><input id="chave" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" placeholder="${tem ? 'Já tem uma salva (cole outra pra trocar)' : 'Cole a chave aqui'}"><button class="btn" data-act="colarChave">Colar</button></div>
     <div class="linha fim">${tem ? '<button class="btn ghost" data-act="tirarChave">Tirar a chave</button>' : '<a class="btn ghost" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Abrir a página da chave</a>'}<button class="btn pri" data-act="salvarChave">Salvar</button></div>
     <small class="mut">No plano grátis o Google pode usar o que você fala pra melhorar a IA. Não dite CPF, senha ou dados de cartão.</small></section>
   ${NATIVO ? cardCelular() : `<section class="card"><h2>🎙️ Voz</h2>
@@ -444,6 +444,15 @@ function listarVozes() {
 }
 
 // ======================================================= AÇÕES
+async function colarEm(sel) {
+  const el = $(sel); if (!el) return;
+  let t = '';
+  try { t = NATIVO?.colar ? NATIVO.colar() : await navigator.clipboard.readText(); } catch { }
+  t = String(t || '').trim();
+  if (t) { el.value = t; el.classList.add('ok'); toast('Colado ✓ Agora toque em Salvar', 'ok'); return; }
+  el.focus(); el.select?.();
+  toast(NATIVO ? 'O celular não deixou colar sozinho: segure no campo e toque em Colar (ou use o Colar do teclado)' : 'Cole com Ctrl+V', 'erro');
+}
 const ACT = {
   ir: el => { S.view = el.dataset.v; render(); scrollTo(0, 0); },
   mic: () => quer ? ouvirDesligar() : ouvirLigar(),
@@ -460,7 +469,8 @@ const ACT = {
   copiarPost: async el => { const p = lsJ(K.posts, []).find(x => x.id === el.dataset.id); if (!p) return; try { await navigator.clipboard.writeText(`${p.legenda}\n\n${p.hashtags || ''}`.trim()); toast('Legenda copiada', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } },
   abrirIG: () => { const w = window.open('https://www.instagram.com/', '_blank'); if (w) try { w.opener = null; } catch { } },
   dicaOk: el => { ls.set(K.ajuda + el.dataset.id, '1'); el.closest('.dica')?.remove(); },
-  colarChave: async () => { try { $('#chave').value = (NATIVO?.colar ? NATIVO.colar() : await navigator.clipboard.readText()).trim(); if (!$('#chave').value) throw 0; toast('Chave colada. Agora toque em Salvar', 'ok'); } catch { toast(NATIVO ? 'Copie a chave primeiro, ou segure no campo e escolha Colar' : 'Cole com Ctrl+V', 'erro'); } },
+  colarChave: () => colarEm('#chave'),
+  colarPico: () => colarEm('#pico'),
   salvarChave: async el => {
     const k = $('#chave').value.trim(); if (!k) return toast('Cole a chave primeiro', 'erro');
     el.disabled = true; el.textContent = 'Testando…';
@@ -501,12 +511,12 @@ function cardCelular() {
   const n = nst(), cad = S.cad != null;
   const passo = (ok, t) => `<li class="${ok ? 'feito' : ''}">${ok ? '✓' : '○'} ${t}</li>`;
   return `<section class="card"><h2>📱 Ouvir com a tela apagada</h2><p class="mut">Como o OK Google: diga “Sexta-feira” com o celular bloqueado. Só obedece à sua voz.</p>
-    <ul class="checklist">${passo(n.chave, 'Chave da Picovoice')}${passo(n.palavra, 'Palavra “Sexta-feira” (.ppn)')}${passo(n.voz, 'Sua voz cadastrada')}${passo(n.ouvindo, 'Ouvindo')}</ul>
+    <ul class="checklist">${passo(n.chave, 'Chave da Picovoice')}${passo(n.palavra, 'Palavra “Sexta-feira” (.ppn)')}${passo(n.voz, 'Sua voz cadastrada')}${passo(n.ouvindo && !n.erro, 'Ouvindo')}</ul>
     ${n.erro ? `<p class="erro-n">⚠ ${esc(n.erro)}</p>` : ''}
-    <label class="sw"><input type="checkbox" data-in="ouvir" ${n.ouvindo ? 'checked' : ''}><i></i><span><b>Ficar ouvindo “Sexta-feira”</b><small class="mut">Aparece um aviso fixo enquanto ela ouve (regra do Android)</small></span></label>
+    <label class="sw"><input type="checkbox" data-in="ouvir" ${n.ouvindo || n.querOuvir ? 'checked' : ''}><i></i><span><b>Ficar ouvindo “Sexta-feira”</b><small class="mut">Aparece um aviso fixo enquanto ela ouve (regra do Android)</small></span></label>
     <label class="sw"><input type="checkbox" data-in="soMinha" ${n.soMinhaVoz ? 'checked' : ''} ${n.voz ? '' : 'disabled'}><i></i><span><b>Só obedecer à minha voz</b><small class="mut">${n.voz ? 'Outra pessoa dizendo “Sexta-feira” é ignorada' : 'Cadastre sua voz primeiro'}</small></span></label>
     <h3>1. Chave da Picovoice</h3><ol class="passos"><li>Entre em <b>console.picovoice.ai</b> (conta grátis)</li><li>Copie a <b>AccessKey</b> e cole aqui</li></ol>
-    <div class="linha"><input id="pico" type="password" autocomplete="off" placeholder="${n.chave ? '•••••••• (já tem uma)' : 'AccessKey'}"><button class="btn pri" data-act="picoSalvar">Salvar</button></div>
+    <div class="linha"><input id="pico" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${n.chave ? 'Já tem uma (cole outra pra trocar)' : 'Cole a AccessKey aqui'}"><button class="btn" data-act="colarPico">Colar</button></div><div class="linha fim"><button class="btn pri" data-act="picoSalvar">Salvar</button></div>
     <h3>2. Palavra “Sexta-feira”</h3><ol class="passos"><li>No site, abra <b>Porcupine</b>, idioma <b>Portuguese</b>, escreva <b>Sexta-feira</b></li><li>Treine e baixe para <b>Android</b> (.zip); tire o .ppn de dentro</li></ol>
     <div class="linha"><button class="btn ${n.palavra ? '' : 'pri'}" data-act="picoPalavra">${n.palavra ? 'Trocar arquivo .ppn' : 'Escolher o arquivo .ppn'}</button></div>
     <h3>3. Sua voz</h3>
