@@ -162,6 +162,10 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
    · **Leitura vem primeiro:** contraste de pelo menos 4,5:1 medido **na tela pronta** (print sem o texto, cor de trás de cada texto), nos dois temas e em 30, 50 e 70%.
    · **Continua valendo do 57:** nada de cor inventada, creme/dourado/manteiga, degradê em botão ou número, emoji como ícone, travessão nos textos; botão preto no claro e branco no escuro; chave verde (58); letra Archivo.
    · **Sistemas que já estão com o cliente** não mudam sozinhos: só quando o Hangel pedir.
+60. **Todo link com foto** (decisão do Hangel 22/12/2026: "todos os nossos links têm que ter fotos"): toda página que pode ser mandada no WhatsApp/Instagram tem prévia própria.
+   · Tags `og:title`, `og:description` e `og:image` logo depois do `<meta charset>`, no HTML (o robô do WhatsApp não roda JavaScript nem lê `?parâmetro`: variação precisa de página própria, ex. `mercadinho/padaria.html`).
+   · Imagem JPG 1200×630, menos de 300 KB, em `kit/previas/`, com endereço completo `https://hrsmart.app.br/kit/previas/…`: tela real do sistema ou foto real do cliente, a marca dele e a HR Smart pequena. Imagem trocada = nome de arquivo novo (o WhatsApp guarda a antiga).
+   · Página de um cliente usa a marca do cliente, nunca a de outro.
 
 ## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.

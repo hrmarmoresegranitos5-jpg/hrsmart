@@ -101,7 +101,7 @@ const LUGARES = [
   ['firebase', 'Firebase', 'https://console.firebase.google.com/', 'firebase'],
   ['demo-barbearia', 'Demonstração da barbearia', '../barbearia/index.html?demo', 'barbearia'],
   ['demo-mercadinho', 'Demonstração do mercadinho', '../mercadinho/index.html?demo', 'mercadinho|mercado'],
-  ['demo-padaria', 'Demonstração da padaria', '../mercadinho/index.html?demo&tipo=padaria', 'padaria'],
+  ['demo-padaria', 'Demonstração da padaria', '../mercadinho/padaria.html', 'padaria'],
   ['demo-celulares', 'Demonstração da loja de celulares', '../celulares/index.html?demo', 'celular|iphone|maya'],
   ['demo-lanchonete', 'Cardápio da Churrascaria Gomes (Pedido Certo)', '../pedidocerto/?loja=gomes', 'gomes|churrascaria|pedido certo|lanchonete'],
   ['italo', 'Site do Arquiteto Ítalo', '../italo/', 'italo|arquiteto'],

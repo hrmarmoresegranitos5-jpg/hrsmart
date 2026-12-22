@@ -18,7 +18,7 @@ const ATALHOS = {                                   // links curtos pra mandar n
   'demo-celulares': '/celulares/index.html?demo',
   'demo-vitrine': '/celulares/vitrine.html',
   'demo-barbearia': '/barbearia/index.html?demo',
-  'demo-padaria': '/mercadinho/index.html?demo&tipo=padaria',
+  'demo-padaria': '/mercadinho/padaria.html',
   'demo-pedidocerto': '/pedidocerto/',
   'demo-unhas': '/unhas/index.html?demo',
   'ellen-nails': '/unhas/agendar.html?b=ellen-nails',   // link curto da bio da Ellen

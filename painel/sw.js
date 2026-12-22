@@ -1,5 +1,5 @@
 // HR Smart · painel — sempre busca a versão nova (sem cache do navegador); sem internet, usa a última guardada
-const CACHE = 'hrsmart-painel-v65';
+const CACHE = 'hrsmart-painel-v66';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
@@ -12,7 +12,7 @@ self.addEventListener('fetch', e => {
 // Avisos de pedido de cliente (push do hrsmart-avisos), mesmo com o painel fechado
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch { d = { titulo: 'HR Smart', texto: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.titulo || 'HR Smart', { body: d.texto || '', icon: 'icons/hr-192.png', tag: d.tag || undefined, renotify: true, vibrate: [200, 80, 200], data: { url: d.url || './' } }));
+  e.waitUntil(self.registration.showNotification(d.titulo || 'HR Smart', { body: d.texto || '', icon: 'icons/logo-hr-192.png', tag: d.tag || undefined, renotify: true, vibrate: [200, 80, 200], data: { url: d.url || './' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

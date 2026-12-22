@@ -1105,7 +1105,7 @@ addEventListener('dragstart', e => { if (e.target.tagName === 'IMG') e.preventDe
 // Fica em /hrsm/config.prospects (mesma permissão do resto do painel, sem regra nova no Firestore).
 const SEGMENTOS = {
   mercadinho: { nome: 'Mercadinho / mercearia', demo: n => `../mercadinho/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema do mercadinho' },
-  padaria: { nome: 'Padaria', demo: n => `../mercadinho/index.html?demo&tipo=padaria&loja=${encodeURIComponent(n)}`, sistema: 'Sistema da padaria' },
+  padaria: { nome: 'Padaria', demo: n => `../mercadinho/padaria.html?loja=${encodeURIComponent(n)}`, sistema: 'Sistema da padaria' },
   celulares: { nome: 'Loja de celular / iPhone', demo: n => `../celulares/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema da loja de celulares' },
   barbearia: { nome: 'Barbearia / salão', demo: () => '../barbearia/index.html?demo', sistema: 'Sistema da barbearia' },
   construcao: { nome: 'Material de construção', demo: n => `../mercadinho/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema de caixa e estoque' },
@@ -1149,7 +1149,7 @@ const textoProspect = p => `Olá! Aqui é o Hangel, da *HR Smart* 👋\n\nMontei
 const telZap = t => { t = String(t || '').replace(/\D/g, ''); if (!t) return ''; if (t.length <= 11) t = '55' + t; return t.length >= 12 ? t : ''; };
 const DEMOS_TODAS = [
   ['Mercadinho', '../mercadinho/index.html?demo', 'Caixa com leitor e balança, fiado, estoque e app do dono'],
-  ['Padaria', '../mercadinho/index.html?demo&tipo=padaria&loja=Padaria%20Modelo', 'Pães por peso, salgados, bolos e encomendas'],
+  ['Padaria', '../mercadinho/padaria.html?loja=Padaria%20Modelo', 'Pães por peso, salgados, bolos e encomendas'],
   ['Loja de celulares / iPhone', '../celulares/index.html?demo&loja=Maya%20Cell', 'Estoque por IMEI, entrada + 18x, troca avaliada, orçamento pro WhatsApp, vitrine online, lista de espera e envios'],
   ['Barbearia', '../barbearia/index.html?demo', 'Agenda, fila, caixa, comissões e assistente no WhatsApp'],
   ['Agendamento online (barbearia)', '../barbearia/agendar.html?demo', 'O link que o cliente da barbearia usa pra marcar'],
