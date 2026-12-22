@@ -4247,15 +4247,12 @@ async function zapAuto(tel, nome, t0, auto, bt = null) {
   await DB.set('conversas', c?.id || 'wa' + tl, { nome: c?.nome || nome || 'Cliente', tel: tl, msgs: [...(c?.msgs || []), { de: 'bot', t, em, auto }].slice(-300), status: c?.status || 'bot', naoLidas: c?.naoLidas || 0, ultimaEm: em });
   return true;
 }
-// Terminou e pagou (Receber): a Bia agradece uma vez, com o resumo do atendimento. Liga e desliga em WhatsApp › Agradecer depois do corte.
+// Terminou e pagou (Receber): a Bia agradece uma vez. Liga e desliga em WhatsApp › Agradecer depois do corte.
 const agradeceOn = () => S.bar.assistente?.agradece !== false;
+// 22/12/2026, Hugo: só o obrigada, sem serviço, valor nem cartão fidelidade.
 function msgObrigada(a, c) {
-  const P = a.pagamento || {}, n = prim(a.clienteNome || c?.nome || ''), sv = (a.servicos || []).map(x => x.nome).join(' + '), pd = (P.produtos || []).map(x => `${x.qtd > 1 ? x.qtd + 'x ' : ''}${x.nome}`).join(', ');
-  const L = [`${n ? n + ', muito' : 'Muito'} obrigada pela visita!`, '', ...(sv ? [`*Serviço:* ${sv}`] : []), `*Barbeiro:* ${curto(barb(a.barbeiroId).nome)}`, ...(pd ? [`*Produtos:* ${pd}`] : []), `*Total:* ${brl(P.total || 0)}${P.forma && P.forma !== 'nao_informado' ? ` (${FORMA_NOME(P.forma)})` : ''}`];
-  const f = cfgFid(), meta = +f.meta || 10, selos = +c?.selos || 0;
-  if (modOn('fidelidade') && f.ativo && c && selos > 0) L.push('', selos >= meta ? `Você completou o cartão fidelidade e ganhou: *${premioNome()}*. É só pedir na próxima visita.` : `*Cartão fidelidade:* ${selos} de ${meta}. ${meta - selos === 1 ? 'Falta só 1' : `Faltam ${meta - selos}`} para o seu prêmio: ${premioNome()}.`);
-  L.push('', 'Foi um prazer receber você. Quando quiser marcar de novo, é só me chamar aqui.');
-  return L.join('\n');
+  const n = prim(a.clienteNome || c?.nome || '');
+  return `${n ? n + ', muito' : 'Muito'} obrigada pela sua visita!`;
 }
 async function agradecimentosZap() {
   if (!agradeceOn() || !assistenteLigada()) return;
@@ -4362,7 +4359,7 @@ function protecaoZap(ab) {
 function zapCard() {
   if (zapGrava() && !ZAP.on) return '';
   const e = ZAP.on ? ZAP.st : null, b = S.bar.zap || {}, num = (e?.numero || b.numero) ? telBonito(e?.numero || b.numero) : '';
-  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>${assistenteLigada() ? esc(nomeZap()) + (S.bar.assistente?.sempre ? ' ligada 24 horas' : ' ligada hoje') : 'Ligar ' + esc(nomeZap()) + ' hoje'}</b> · responde, marca horário e coloca na fila. ${S.bar.assistente?.sempre ? 'Fica ligada todo dia, inclusive domingo.' : 'Desliga sozinha no fim do dia.'} Em cada conversa dá pra desligar só para aquele cliente.</span></label><label class="zc-sw"><input type="checkbox" data-act="zapSempre" ${S.bar.assistente?.sempre ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Atender 24 horas, todo dia</b> · ${esc(nomeZap())} não desliga no fim do dia${servidorVivo() ? ' (servidor na nuvem ligado ✅)' : ''}</span></label><label class="zc-sw"><input type="checkbox" data-act="zapAgradece" ${agradeceOn() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Agradecer depois do corte</b> · quando o corte é finalizado e recebido, ${esc(nomeZap())} manda um obrigada com o serviço, o valor e o cartão fidelidade</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}${ZAP.on ? blocoIA() : ''}`;
+  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>${assistenteLigada() ? esc(nomeZap()) + (S.bar.assistente?.sempre ? ' ligada 24 horas' : ' ligada hoje') : 'Ligar ' + esc(nomeZap()) + ' hoje'}</b> · responde, marca horário e coloca na fila. ${S.bar.assistente?.sempre ? 'Fica ligada todo dia, inclusive domingo.' : 'Desliga sozinha no fim do dia.'} Em cada conversa dá pra desligar só para aquele cliente.</span></label><label class="zc-sw"><input type="checkbox" data-act="zapSempre" ${S.bar.assistente?.sempre ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Atender 24 horas, todo dia</b> · ${esc(nomeZap())} não desliga no fim do dia${servidorVivo() ? ' (servidor na nuvem ligado ✅)' : ''}</span></label><label class="zc-sw"><input type="checkbox" data-act="zapAgradece" ${agradeceOn() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Agradecer depois do corte</b> · quando o corte é finalizado e recebido, ${esc(nomeZap())} manda "muito obrigada pela sua visita"</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}${ZAP.on ? blocoIA() : ''}`;
   let corpo;
   if (ZAP.on) {
     if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>Deixe este programa aberto pra assistente responder na hora</small></div><button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div>${protecaoZap(e.ab)}<div class="zc-ops">${assist}</div>`;
