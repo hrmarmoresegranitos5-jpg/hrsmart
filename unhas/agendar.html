@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Agendar horário</title><meta name="description" content="Escolha o serviço, veja o preço e marque seu horário."><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark">
-<link rel="icon" href="icons/icon-192.png"><link rel="stylesheet" href="css/base.css?v=4"><link rel="stylesheet" href="css/agendar.css?v=4"><link rel="stylesheet" href="css/vidro.css?v=4"><script>try{if(localStorage.unhas_fundo!=="liso")document.documentElement.classList.add("vidro")}catch(e){document.documentElement.classList.add("vidro")}</script></head>
+<link rel="icon" href="icons/icon-192.png"><link rel="stylesheet" href="css/base.css?v=5"><link rel="stylesheet" href="css/agendar.css?v=5"><link rel="stylesheet" href="css/vidro.css?v=5"><script>try{if(localStorage.unhas_fundo!=="liso")document.documentElement.classList.add("vidro")}catch(e){document.documentElement.classList.add("vidro")}</script></head>
 <body class="pub"><div id="raiz"></div><script src="firebase-config.js"></script>
 <script type="module">
-import { DB } from './js/db.js?v=4'; import { abrir } from './js/agendar.js?v=4';
+import { DB } from './js/db.js?v=5'; import { abrir } from './js/agendar.js?v=5';
 const q = new URLSearchParams(location.search); DB.bid = (q.get('b') || (DB.demo ? 'demo' : '')).replace(/[^a-z0-9-]/g, '');
 const raiz = document.getElementById('raiz');
 if (!DB.bid) raiz.innerHTML = '<div class="cl-aviso"><h1>Link incompleto</h1><p>Peça de novo o link de agendamento.</p></div>';
-else try { await DB.init(true); if (DB.demo && DB.vazio()) await (await import('./js/exemplo.js?v=4')).semear(); await abrir(raiz, { pedido: (q.get('p') || '').replace(/[^a-z0-9]/g, ''), servico: (q.get('s') || '').replace(/[^a-z0-9]/g, '') }); }
+else try { await DB.init(true); if (DB.demo && DB.vazio()) await (await import('./js/exemplo.js?v=5')).semear(); await abrir(raiz, { pedido: (q.get('p') || '').replace(/[^a-z0-9]/g, ''), servico: (q.get('s') || '').replace(/[^a-z0-9]/g, '') }); }
 catch (e) { console.error(e); raiz.innerHTML = '<div class="cl-aviso"><h1>Sem conexão</h1><p>Confira a internet e abra o link de novo.</p></div>'; }
 </script></body></html>

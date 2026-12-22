@@ -1,7 +1,7 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=4';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=4';
-import { qrSvg } from './qr.js?v=4';
+import { DB } from './db.js?v=5';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=5';
+import { qrSvg } from './qr.js?v=5';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 let R, L, SV = [], G = [], P, soltar = [];
@@ -12,8 +12,8 @@ export async function abrir(raiz, { pedido = '', servico = '' } = {}) {
   if (!R._liga) { R._liga = 1; R.addEventListener('click', clique); R.addEventListener('input', digita); R.addEventListener('submit', envia); }
   try {
     [L, SV, G] = await Promise.all([DB.get('publico', 'loja'), DB.lista('servicos'), DB.lista('galeria')]);
-  } catch (e) { console.error(e); return aviso('Sem conexão', 'Não consegui abrir a agenda. Confira a internet e tente de novo.', '<button class="b pri" data-c="recarrega">Tentar de novo</button>'); }
-  if (!L) return aviso('Link incompleto', 'Peça de novo o link de agendamento.');
+  } catch (e) { console.error(e); if (e.code === 'permission-denied') return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.'); return aviso('Sem conexão', 'Não consegui abrir a agenda. Confira a internet e tente de novo.', '<button class="b pri" data-c="recarrega">Tentar de novo</button>'); }
+  if (!L) return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.');
   aplicaVisual(L); if (!document.getElementById('app')) document.title = 'Agendar · ' + L.nome;
   SV = SV.filter(s => s.online && s.preco > 0).sort((a, b) => a.ordem - b.ordem); G.sort((a, b) => a.ordem - b.ordem);
   if (pedido) return acompanha();

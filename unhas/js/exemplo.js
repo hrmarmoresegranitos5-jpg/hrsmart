@@ -1,7 +1,7 @@
 // Dados de demonstração: clientes, valores e movimentos inventados. Só entram com ?demo e ficam neste aparelho.
-import { DB } from './db.js?v=4';
-import { hoje, soma, HORARIO_PADRAO, slotsDe, calcula, deYmd, cartao } from './core.js?v=4';
-import { publica } from './loja.js?v=4';
+import { DB } from './db.js?v=5';
+import { hoje, soma, HORARIO_PADRAO, slotsDe, calcula, deYmd, cartao } from './core.js?v=5';
+import { publica } from './loja.js?v=5';
 
 export const SERVICOS = [ // nome, grupo, minutos, volta em (dias), descrição, preço de exemplo
   ['along', 'Alongamento em gel', 'Alongamento', 180, 21, 'Molde e gel, com acabamento natural.', 150],
