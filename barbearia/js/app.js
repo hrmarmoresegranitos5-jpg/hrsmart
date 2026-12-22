@@ -605,7 +605,7 @@ const PASSOS_NOV = () => {
     { v: 'clientes', tab: 'fid', t: 'QR na hora de cobrar', x: 'Na <b>primeira vez</b> que o cliente paga, aparece um <b>QR do cartão dele</b> na tela (cada cliente tem o seu). Vire a tela pro cliente: ele aponta a câmera, abre o cartão e toca em <b>Salvar no Google Carteira</b> (no iPhone: salvar na tela inicial). Toque em <b>Pronto</b>. Nas próximas vezes o QR não aparece mais.' },
     { v: 'clientes', tab: 'fid', t: 'Cliente sem o cartão?', x: 'Não salvou na hora ou trocou de celular? Abra a ficha do cliente e, em <b>Cartão digital</b>: <b>QR</b> mostra o QR de novo, <b>Mandar</b> envia o link pelo WhatsApp e <b>Ver</b> abre o cartão.' },
     { v: 'clientes', tab: 'fid', t: '🎉 Parabéns no celular', x: 'Quem salvou na <b>Google Carteira</b> recebe uma notificação a cada selo: <b>"Parabéns! +1 selo. Faltam 3 pro seu corte grátis"</b>, e quando completa, <b>"Completou o cartão!"</b>. Não é WhatsApp, é o próprio celular que avisa.' },
-    { v: 'clientes', tab: 'fid', t: 'Cortou e pagou: cartão preenchido', x: 'Cobrou o corte, o selo entra <b>na hora</b> no cartão do cliente. A Bia <b>não</b> manda mensagem logo depois do corte: ela só chama quem cortou há pelo menos 7 dias, não está no salão, não tem horário marcado e não conversou nos últimos 2 dias.' },
+    { v: 'clientes', tab: 'fid', t: 'Cortou e pagou: cartão preenchido', x: 'Cobrou o corte, o selo entra <b>na hora</b> no cartão do cliente. Logo depois, a Bia manda só um <b>obrigada</b>. Pra convidar a voltar, ela só chama quem cortou há pelo menos 7 dias, não está no salão, não tem horário marcado e não conversou nos últimos 2 dias.' },
     { v: 'clientes', tab: 'fid', t: 'Chamar de volta quem sumiu', x: 'O sistema aprende de <b>quantos em quantos dias</b> cada cliente corta. Passou muito do ritmo, ele manda: "Faz 30 dias do seu último corte… faltam 2 selos pro seu corte grátis". Até 8 por dia. Quem responder <b>parar</b> não recebe mais.' + (dono() ? '<br>Ligue em <b>Chamar de volta quem está sumindo</b>, no topo do painel.' : '') },
     { v: 'clientes', tab: 'fid', t: '📣 Cadeira livre agora', x: 'Ficou um horário vago? Toque em <b>Cadeira livre agora</b>: aparece quem está perto do dia de cortar. Marque quem avisar e toque em <b>Avisar</b>.' },
   ];
@@ -2749,7 +2749,7 @@ function pintaFid() {
       <label class="sw"><input type="checkbox" data-in="fdAtivo" ${f.ativo ? 'checked' : ''}><i></i>Fidelidade ligada</label>
     </details>
     <div class="fd-passo"><span class="fd-n">3</span><div><b>Recados automáticos no WhatsApp</b><small>Saem pelo programa do balcão (ou pelo servidor 24 h), das 9h às 20h</small>
-      <p class="dica" style="margin:6px 0">✅ O cartão se preenche sozinho assim que o corte é pago. A Bia <b>não</b> manda mensagem logo depois do corte: só chama quem cortou há pelo menos ${RECADO_MIN_DIAS} dias, não está no salão, não tem horário marcado e não conversou nos últimos 2 dias.</p>
+      <p class="dica" style="margin:6px 0">✅ O cartão se preenche sozinho assim que o corte é pago. Logo depois do corte a Bia só agradece (dá pra desligar em WhatsApp). Pra convidar a voltar, ela só chama quem cortou há pelo menos ${RECADO_MIN_DIAS} dias, não está no salão, não tem horário marcado e não conversou nos últimos 2 dias.</p>
       <label class="sw"><input type="checkbox" data-in="fdRecado" ${f.recado ? 'checked' : ''}><i></i>Quem está sumindo: chama de volta sozinho (no ritmo de cada cliente, até ${RECADO_DIA} por dia)</label>
     </div></div>
     <div class="fd-passo"><span class="fd-n">4</span><div><b>Aviso quando o cliente passar na frente</b><small>O cliente salva o cartão no Google Carteira (Android). Quando ele passa perto da barbearia, o celular mostra o cartão na tela de bloqueio, <b>só pra quem já está há alguns dias sem cortar</b> (perto do dia em que costuma voltar). Quem cortou há pouco não recebe. Quem decide a distância é o Google.</small>
@@ -4137,7 +4137,7 @@ async function trataZap(m) {
   const pausa = biaPausada(c), equipe = pausa || (c?.status === 'novo' && (c?.naoLidas || 0) > 0);
   const base = { nome, tel: tel || c?.tel || '', jid: m.jid, ...(cli ? { clienteId: cli.id } : {}) };
   // "parar": o cliente não quer mais recados automáticos (LGPD: sair é tão fácil quanto entrar)
-  if (cli && /^\s*(parar|pare|sair|stop|nao quero mais|não quero mais)[\s.!]*$/i.test(m.t || '') && (c?.msgs || []).slice(-6).some(x => x.auto === 'fidelidade')) {
+  if (cli && /^\s*(parar|pare|sair|stop|nao quero mais|não quero mais)[\s.!]*$/i.test(m.t || '') && (c?.msgs || []).slice(-6).some(x => x.auto === 'fidelidade' || x.auto === 'obrigada')) {
     await DB.set('clientes', cli.id, { semRecado: true, recadoPend: null });
     const t = `Pronto, ${prim(cli.nome)}! Você não recebe mais recados automáticos da ${S.bar.nome}. Seu cartão fidelidade continua valendo 👍`;
     const res = await z.enviar({ jid: m.jid, tel, t });
@@ -4215,10 +4215,12 @@ async function rodaAssistente(c, txt, real) {
     if (ehAvisoLink(t)) r = await respAvisoLink(t);
     const midia = /^\[(áudio|audio|foto|vídeo|video|figurinha|arquivo|contato|localização|localizacao)\]$/i.test(t);
     if (!r && !midia && iaLigada() && (!nOpc || b.ia)) { try { r = await zIA(t, hist, b.ia || {}); } catch (e) { console.warn('IA', e); r = null; } }
+    if (!r && soObrigado(t)) r = [{ t: 'Eu que agradeço! Qualquer coisa, é só me chamar.' }];
     const passoAPasso = W.etapa && W.etapa !== 'inicio' && W.etapa !== 'humano'; // marcando pelas perguntas (serviço → barbeiro → dia → hora): segue nelas
     if (!r && !passoAPasso && (b.ia || nHora)) { r = await zSemIA(t, hist, b.ia || {}); if (!r && !nOpc) W.etapa = 'inicio'; }
     if (!r) { try { r = await zResponde(t); } catch (e) { console.error(e); r = [{ t: `Opa, tive um probleminha aqui. Vou chamar um atendente pra te ajudar 🙏` }]; W.handoff = 'Erro na assistente'; } }
     if (primeira) { r = [{ t: saudacaoZap(link) }, ...(soSaudacao(t) ? [] : r.filter(x => x.t || x.bt))]; W.d = { ...(W.d || {}), linkOfer: true }; }
+    else if (!midia) r = comEducacao(t, r, real?.cliNome || W.ia?.nome || '');
     const opts = ([...r].reverse().find(x => x.bt?.length)?.bt || null)?.map(opT) || null;
     const resp = r.filter(x => x.t || x.bt?.length).map(x => ({ t: x.t || 'Escolha uma opção:', bt: x.bt?.length ? x.bt : null, titulo: x.titulo || '' }));
     return { resp, handoff: W.handoff || '', aviso: W.aviso || '', bot: limpaJ({ etapa: W.etapa, d: W.d, opts, fila: W.fila?.b ? { bid: W.fila.b.id, x: W.fila.x } : null, ia: W.ia || null }) };
@@ -4245,9 +4247,31 @@ async function zapAuto(tel, nome, t0, auto, bt = null) {
   await DB.set('conversas', c?.id || 'wa' + tl, { nome: c?.nome || nome || 'Cliente', tel: tl, msgs: [...(c?.msgs || []), { de: 'bot', t, em, auto }].slice(-300), status: c?.status || 'bot', naoLidas: c?.naoLidas || 0, ultimaEm: em });
   return true;
 }
+// Terminou e pagou (Receber): a Bia agradece uma vez, com o resumo do atendimento. Liga e desliga em WhatsApp › Agradecer depois do corte.
+const agradeceOn = () => S.bar.assistente?.agradece !== false;
+function msgObrigada(a, c) {
+  const P = a.pagamento || {}, n = prim(a.clienteNome || c?.nome || ''), sv = (a.servicos || []).map(x => x.nome).join(' + '), pd = (P.produtos || []).map(x => `${x.qtd > 1 ? x.qtd + 'x ' : ''}${x.nome}`).join(', ');
+  const L = [`${n ? n + ', muito' : 'Muito'} obrigada pela visita!`, '', ...(sv ? [`*Serviço:* ${sv}`] : []), `*Barbeiro:* ${curto(barb(a.barbeiroId).nome)}`, ...(pd ? [`*Produtos:* ${pd}`] : []), `*Total:* ${brl(P.total || 0)}${P.forma && P.forma !== 'nao_informado' ? ` (${FORMA_NOME(P.forma)})` : ''}`];
+  const f = cfgFid(), meta = +f.meta || 10, selos = +c?.selos || 0;
+  if (modOn('fidelidade') && f.ativo && c && selos > 0) L.push('', selos >= meta ? `Você completou o cartão fidelidade e ganhou: *${premioNome()}*. É só pedir na próxima visita.` : `*Cartão fidelidade:* ${selos} de ${meta}. ${meta - selos === 1 ? 'Falta só 1' : `Faltam ${meta - selos}`} para o seu prêmio: ${premioNome()}.`);
+  L.push('', 'Foi um prazer receber você. Quando quiser marcar de novo, é só me chamar aqui.');
+  return L.join('\n');
+}
+async function agradecimentosZap() {
+  if (!agradeceOn() || !assistenteLigada()) return;
+  const ag = Date.now(), H = hoje();
+  for (const a of S.ags) {
+    if (a.data !== H || a.status !== 'concluido' || !a.pagamento || a.agradeceuZap || a.importado) continue;
+    const em = Date.parse(a.pagamento.em || ''), min = (ag - em) / 6e4; if (!(min >= 1 && min <= 45)) continue; // dá 1 min pra corrigir a comanda; passou de 45, não manda mais
+    const c = cli(a.clienteId), tel = a.clienteTel || c?.tel || ''; if (!tel || c?.semRecado) continue;
+    if (S.ags.some(o => o.id !== a.id && o.data === H && o.agradeceuZap && mesmoTel(telLimpo(o.clienteTel || cli(o.clienteId)?.tel || ''), telLimpo(tel)))) continue; // uma por dia pra cada cliente
+    if (await zapAuto(tel, a.clienteNome, msgObrigada(a, c), 'obrigada')) await DB.set('agendamentos', a.id, { agradeceuZap: new Date().toISOString() });
+  }
+}
 async function avisosZap() {
   if (!ZAP.on || ZAP.st.st !== 'conectado') return;
   await confirmaSiteZap(); // confirmação de quem marcou pelo link sai mesmo com a atendente desligada
+  await agradecimentosZap().catch(e => console.warn('agradecimento', e));
   await recadosFidelidade().catch(e => console.warn('recados fidelidade', e)); // cartão, quem sumiu, cadeira livre
   await cartoesPerto().catch(e => console.warn('cartões perto', e)); // aviso de 'passou perto' na Google Carteira só pra quem sumiu
   if (!assistenteLigada()) return;
@@ -4338,7 +4362,7 @@ function protecaoZap(ab) {
 function zapCard() {
   if (zapGrava() && !ZAP.on) return '';
   const e = ZAP.on ? ZAP.st : null, b = S.bar.zap || {}, num = (e?.numero || b.numero) ? telBonito(e?.numero || b.numero) : '';
-  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>${assistenteLigada() ? esc(nomeZap()) + (S.bar.assistente?.sempre ? ' ligada 24 horas' : ' ligada hoje') : 'Ligar ' + esc(nomeZap()) + ' hoje'}</b> · responde, marca horário e coloca na fila. ${S.bar.assistente?.sempre ? 'Fica ligada todo dia, inclusive domingo.' : 'Desliga sozinha no fim do dia.'} Em cada conversa dá pra desligar só para aquele cliente.</span></label><label class="zc-sw"><input type="checkbox" data-act="zapSempre" ${S.bar.assistente?.sempre ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Atender 24 horas, todo dia</b> · ${esc(nomeZap())} não desliga no fim do dia${servidorVivo() ? ' (servidor na nuvem ligado ✅)' : ''}</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}${ZAP.on ? blocoIA() : ''}`;
+  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>${assistenteLigada() ? esc(nomeZap()) + (S.bar.assistente?.sempre ? ' ligada 24 horas' : ' ligada hoje') : 'Ligar ' + esc(nomeZap()) + ' hoje'}</b> · responde, marca horário e coloca na fila. ${S.bar.assistente?.sempre ? 'Fica ligada todo dia, inclusive domingo.' : 'Desliga sozinha no fim do dia.'} Em cada conversa dá pra desligar só para aquele cliente.</span></label><label class="zc-sw"><input type="checkbox" data-act="zapSempre" ${S.bar.assistente?.sempre ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Atender 24 horas, todo dia</b> · ${esc(nomeZap())} não desliga no fim do dia${servidorVivo() ? ' (servidor na nuvem ligado ✅)' : ''}</span></label><label class="zc-sw"><input type="checkbox" data-act="zapAgradece" ${agradeceOn() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Agradecer depois do corte</b> · quando o corte é finalizado e recebido, ${esc(nomeZap())} manda um obrigada com o serviço, o valor e o cartão fidelidade</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}${ZAP.on ? blocoIA() : ''}`;
   let corpo;
   if (ZAP.on) {
     if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>Deixe este programa aberto pra assistente responder na hora</small></div><button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div>${protecaoZap(e.ab)}<div class="zc-ops">${assist}</div>`;
@@ -4356,6 +4380,7 @@ function pintaZapCard() { const el = $('#zapCard'); if (el) { const t = document
 ACT.zapLigar = async el => { el.disabled = true; ZAP.st = { st: 'abrindo' }; pintaZapCard(); try { ZAP.st = await window.desktop.zap.ligar(); } catch (e) { ZAP.st = { st: 'erro', motivo: e.message }; } pintaZapCard(); };
 ACT.zapDesligar = async () => { if (!await pergunta('Desconectar o WhatsApp deste programa? As mensagens param de chegar no sistema até conectar de novo.', 'Desconectar', 'Voltar')) return; ZAP.st = await window.desktop.zap.desligar(); publicaZap(); pintaZapCard(); };
 ACT.zapBotoes = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), botoes: el.checked } }); toast(el.checked ? 'Opções em botões ligadas' : 'Opções com números (1, 2, 3…)', 'ok'); };
+ACT.zapAgradece = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), agradece: el.checked } }); toast(el.checked ? `${nomeZap()} vai agradecer depois de cada corte` : 'Agradecimento desligado', 'ok'); };
 ACT.zapSempre = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), sempre: el.checked, ligada: el.checked ? true : (S.bar.assistente?.ligada ?? true), ligadaDia: diaLocal() } }); toast(el.checked ? `${nomeZap()} vai atender 24 horas, todo dia` : `${nomeZap()} volta a desligar no fim do dia`, 'ok'); };
 ACT.zapAssist = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), ligada: el.checked, ligadaDia: el.checked ? diaLocal() : '' } }); toast(el.checked ? `${nomeZap()} ligada até o fim do dia` : `${nomeZap()} desligada: a equipe responde tudo`, 'ok'); };
 
@@ -4415,6 +4440,7 @@ function zCliente(txt) {
     if (!r) { try { r = await zResponde(txt); } catch (e) { console.error(e); r = [{ t: 'Opa, tive um probleminha aqui. Vou chamar um atendente pra te ajudar 🙏' }]; } }
     W.digitando = false; W.jaSaudou = false;
     if (primeira) { r = [{ t: saudacaoZap(link) }, ...(soSaudacao(txt) ? [] : r)]; W.d = { ...(W.d || {}), linkOfer: true }; }
+    else r = comEducacao(txt, r, W.ia?.nome || '');
     for (const m of r) { m.t = semEmoji(textoOpcoes(m.t, m.bt)); m.bt = null; } // igual ao que sai no WhatsApp
     for (const m of r) W.msgs.push({ de: 'bot', t: m.t || '', html: m.html || esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>'), bt: m.bt, h: hhmm() });
     if (S.view === 'zapTeste') pintaZap();
@@ -4702,7 +4728,7 @@ async function zResponde(txt) {
     if (!temPedido && !D.linkOfer && !W.jaSaudou && !naoConseguiu(t)) return [{ t: `Marque por aqui, leva 1 minuto:\n${linkOnline()}\n\nSe preferir, me diz o dia e a hora que eu marco.` }];
     return seguirMarcacao(W.d, W.d.s && !sl.s && !D.s ? '' : '');
   }
-  if (/\b(obrigad|valeu|vlw|tmj|agradeco)\b/.test(t)) return [{ t: 'Nós que agradecemos! Até mais.' }];
+  if (/\b(obrigad[oa]|brigad[oa]|valeu|vlw|tmj|agradeco)\b/.test(t)) return [{ t: 'Eu que agradeço! Qualquer coisa, é só me chamar.' }];
   if (/^(ok|okay|blz|beleza|certo|ta bom|tá bom|show|top|joia|fechou|👍)$/.test(t) || /^(👍|👌|🙏)/.test(String(txt).trim())) return [{ t: 'Combinado! Qualquer coisa é só chamar.' }];
   if (W.msgs.filter(m => m.de === 'bot').length && !/^(oi|ola|bom dia|boa tarde|boa noite|eae|opa|salve)/.test(t)) {
     zLog('Não entendeu a mensagem (se repetir, chama um atendente).', 'amb');
@@ -4875,7 +4901,7 @@ async function iaContexto(rasc) {
   const P = planoBalcao(), fila = bs.map(b => { const pb = P.barb[b.id]; return `${curto(b.nome)}: ${pb.atual ? 'cortando agora' : 'livre agora'}, livre por volta de ${toHM(Math.max(pb.livre, pb.ultimaFila || 0))}`; }).join(' | ');
   const perf = S.produtos.filter(p => p.vitrine && /perfume/i.test(p.categoria || '') && (p.estoque ?? 1) > 0).map(p => `${p.nome} ${brl(p.preco)}`).slice(0, 15);
   const H = histCliente(), info = String(S.bar.assistente?.info || '').trim();
-  return `Você é ${nomeZap()}, atendente da ${S.bar.nome} (barbearia) no WhatsApp. Fale como a recepcionista de uma barbearia de qualidade: cordial, educada e profissional, em português do Brasil correto e natural (sem gírias como "beleza", "show", "top", "mano", "resumindo"; sem formalidade exagerada; sem robô): no máximo 2 frases curtas e simples, linguagem fácil de ler (a lista de horários pode ter mais linhas), chame o cliente pelo primeiro nome quando souber, varie as palavras, não use emojis. Responda exatamente o que ele perguntou. Faça UMA pergunta por vez. Nunca pergunte de novo algo que já está no rascunho ou que o cliente já respondeu na conversa (nome, serviço, barbeiro, dia, hora). Nunca repita uma mensagem que você já mandou: se precisar retomar, diga com outras palavras e só o que falta. Use *negrito* do WhatsApp para horários e valores. Nunca invente nada que não está abaixo.
+  return `Você é a ${nomeZap()}, uma mulher, atendente da ${S.bar.nome} (barbearia) no WhatsApp. Fale de si SEMPRE no feminino ("obrigada", "eu mesma", "fico atenta"). Seja gentil e acolhedora: se o cliente cumprimentar, cumprimente de volta antes de responder; se perguntar como você está, responda com simpatia; use "por favor", "claro", "com prazer" quando couber, sem exagero; se ele agradecer, agradeça também. Fale como a recepcionista de uma barbearia de qualidade: cordial, educada e profissional, em português do Brasil correto e natural (sem gírias como "beleza", "show", "top", "mano", "resumindo"; sem formalidade exagerada; sem robô): no máximo 2 frases curtas e simples, linguagem fácil de ler (a lista de horários pode ter mais linhas), chame o cliente pelo primeiro nome quando souber, varie as palavras, não use emojis. Responda exatamente o que ele perguntou. Faça UMA pergunta por vez. Nunca pergunte de novo algo que já está no rascunho ou que o cliente já respondeu na conversa (nome, serviço, barbeiro, dia, hora). Nunca repita uma mensagem que você já mandou: se precisar retomar, diga com outras palavras e só o que falta. Use *negrito* do WhatsApp para horários e valores. Nunca invente nada que não está abaixo.
 Agora: ${DOW[agora.getDay()]} ${hoje()} ${hhmm()}. Hoje a barbearia ${hj.aberto ? `abre ${hj.ini}–${hj.fim}` : 'está fechada'}.
 Endereço: ${S.bar.endereco || S.bar.cidade || 'Pilão Arcado - BA'}.${mapaLink(S.bar, DB.bid) ? ` Link do mapa (mande este, exatamente assim, quando perguntarem onde fica): ${mapaLink(S.bar, DB.bid)}` : ''} Tolerância de atraso: ${TOLERANCIA} min.
 Serviços (id · nome · preço · duração): ${sv.map(x => `${x.id} · ${x.nome} · ${brl(x.preco)} · ${x.duracao} min`).join(' ; ')}
@@ -4888,7 +4914,7 @@ Cliente: ${W.real?.cliNome ? `já é cliente, cadastrado como ${W.real.cliNome} 
 ${H.texto}
 ${info ? `Informações que o dono pediu pra você saber (siga sempre):\n${info}\n` : ''}Rascunho do agendamento até agora: ${JSON.stringify(rasc)}.
 
-Link de agendamento: ${linkOnline()}. Quando o cliente quiser marcar, indique PRIMEIRO esse link (uma vez só na conversa: veja se já foi mandado no histórico), dizendo que é mais rápido e que, se não conseguir, você marca pra ele. Se ele disser que não conseguiu, pedir pra você marcar, ou já mandou o link antes, marque você mesmo sem mandar o link de novo.
+Link de agendamento: ${linkOnline()}. Quando o cliente quiser marcar, indique PRIMEIRO esse link (uma vez só na conversa: veja se já foi mandado no histórico), dizendo que é mais rápido e que, se não conseguir, você marca pra ele. Se ele disser que não conseguiu, pedir pra você marcar, ou já mandou o link antes, marque você mesma sem mandar o link de novo.
 NUNCA invente nada que o cliente não disse: serviço, barbeiro, dia, horário ou nome. Se ele não falou o serviço, PERGUNTE qual é (não suponha corte). Barbeiro só se ele escolher ou disser que tanto faz. Não invente preço, endereço, formas de pagamento, promoção ou regra que não esteja aqui: se não souber, diga que vai confirmar com a equipe. Não prometa avisos com hora certa (ex.: "te chamo 15 min antes"); diga só que avisa quando estiver perto. Se o cliente tem mais de um horário marcado e não disse qual, pergunte qual.
 Como agir (campo "acao"):
 - "agendar": SÓ quando o cliente já disse o serviço, o dia, o horário (um dos livres acima) e o nome é conhecido, e ele CONFIRMOU (ex.: "pode marcar", "isso", "fechado", "sim"). Preencha servicoId, barbeiroId (ou "qualquer"), data (AAAA-MM-DD), hora (HH:MM) e nome. Mais de um serviço junto (ex.: corte e barba): servicoId com os ids ligados por "+" (ex.: "s1+s2"); o tempo soma. Antes disso, pergunte o que falta e use "nenhuma", repetindo no rascunho tudo o que já sabe (servicoId, barbeiroId, data, hora, nome).
@@ -4908,7 +4934,18 @@ Botões (campo "opcoes"): sempre que o cliente tiver que escolher algo, coloque 
 // apresentação da primeira mensagem do dia: quem é a atendente + link pra agendar sozinho
 function saudacaoZap(link) {
   const p = new Date().getHours(), sd = p < 12 ? 'Bom dia' : p < 18 ? 'Boa tarde' : 'Boa noite';
-  return `${sd}! Sou a ${nomeZap()}, da *${S.bar.nome}*.\nMarque seu horário aqui:\n${link || linkOnline()}\nSe preferir, eu marco pra você.`;
+  return `${sd}! Tudo bem? Sou a ${nomeZap()}, da *${S.bar.nome}*.\nMarque seu horário aqui:\n${link || linkOnline()}\nSe preferir, eu marco pra você.`;
+}
+// o cliente cumprimentou no meio da conversa ("boa tarde, quero marcar amanhã"): ela sempre devolve o cumprimento antes de responder
+const cumprimentou = t => /^\W*(oi+e?|ola|opa|eae|e ai|salve)\b/.test(norm(t).trim()) || /\b(bom dia|boa tarde|boa noite)\b/.test(norm(t).slice(0, 60));
+const soObrigado = t => /^(ok |ta |certo |beleza |blz )?(muito |mt )?(obrigad[oa]|brigad[oa]|obg|valeu|vlw|agradeco)( (bia|viu|moca|querida|demais|mesmo))?$/.test(norm(t).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim());
+const cumprimento = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
+function comEducacao(txt, r, nome = '') {
+  if (!cumprimentou(txt)) return r;
+  const i = r.findIndex(x => x.t), pn = nome ? prim(nome) : '', oi = `${cumprimento()}${pn ? ', ' + pn : ''}!${/\b(tudo bem|td bem|tudo bom|como (voce|vc) (ta|esta)|como vai)\b/.test(norm(txt)) ? ' Tudo bem, obrigada.' : ''}`;
+  if (i < 0) return [{ t: `${oi} Como posso ajudar?` }, ...r];
+  if (/^\W*(bom dia|boa tarde|boa noite|oi|ola)\b/.test(norm(r[i].t))) return r;
+  return r.map((x, k) => k === i ? { ...x, t: `${oi} ${x.t}` } : x);
 }
 // só cumprimentou ("oi", "boa tarde", "oi tudo bem?"): a apresentação com o link já basta
 const soSaudacao = t => /^(oi+e?|ola|opa|eae|e ai|salve|hey)?( ?(bom dia|boa tarde|boa noite))?( (tudo bem|td bem|tudo bom|blz|beleza))?$/.test(norm(t).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim()) && norm(t).replace(/[^a-z]/g, '').length > 0;
