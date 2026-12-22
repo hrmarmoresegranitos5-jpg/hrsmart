@@ -1,0 +1,50 @@
+/* acabamento-hr.css — Padrão HR 57: sem cor de IA (manteiga/champanhe/dourado). Carregar por ÚLTIMO.
+   Cores do cliente = as da logo da Belo: preto, branco e o vermelho da gravata (só em aviso/ponto de atenção).
+   Botão principal: preto no claro, branco no escuro. Chaves: verde HR (princípio 58). */
+:root{--bc-ouro:#111;--bc-ouro2:#111;--bc-ouro-cl:#f2f2f2;--hr-tinta:#111;--hr-papel:#fff;--hr-linha:rgba(0,0,0,.12);--hr-suave:#ececec;--hr-cinza:#6f6f6f;--hr-marca:#c62828}
+@media (prefers-color-scheme:dark){:root{--bc-ouro:#f2f2f2;--bc-ouro2:#f2f2f2;--bc-ouro-cl:#f2f2f2;--hr-tinta:#f2f2f2;--hr-papel:#111;--hr-linha:rgba(255,255,255,.14);--hr-suave:#262626;--hr-cinza:#9a9a9a}}
+
+/* botões principais */
+html body .settings-shell button.primary,html body .settings-shell .primary,html body .sheet button.primary,html body .sheet-layer button.primary,
+html body #vdFim,html body #save,html body #btnAtualizar,html body #btnAtualizar.up-btn.tem,html body .up-btn,html body .up-go{
+  background:var(--hr-tinta)!important;background-image:none!important;color:var(--hr-papel)!important;border:1px solid var(--hr-tinta)!important;box-shadow:none!important;text-shadow:none!important}
+html body .settings-shell button.primary svg,html body .sheet-layer button.primary svg{color:inherit!important;stroke:currentColor!important}
+html body .settings-shell button.primary:disabled{opacity:.5}
+
+/* botões suaves (Adicionar, Procurar, Devolução e afins) */
+html body .vd-sbt .btn,html body #vdAdd,html body #vdProc,html body #vdDev,html body .settings-shell .btn-soft{
+  background:var(--hr-suave)!important;background-image:none!important;color:var(--hr-tinta)!important;border:1px solid var(--hr-linha)!important;box-shadow:none!important}
+html body .vd-sbt .vd-devbtn.on{background:var(--hr-marca)!important;color:#fff!important;border-color:var(--hr-marca)!important}
+
+/* chips e filtros escolhidos, forma de pagamento escolhida */
+html body #tab-vender .chip.on,html body #tab-clientes .chip.on,html body #tab-produtos .chip.on,html body .chip.on,html body .vd-pag .on,html body .vd-fp .on,html body [aria-pressed="true"].chip,html body .seg .on,html body .cx-seg .on{
+  background:var(--hr-tinta)!important;background-image:none!important;color:var(--hr-papel)!important;border-color:var(--hr-tinta)!important;box-shadow:none!important}
+
+/* textos que estavam dourados */
+html body .eyebrow,html body .settings-shell .eyebrow{color:var(--hr-cinza)!important}
+html body .tab.active,html body .tab-mais.active,html body .tab.active span{color:var(--hr-tinta)!important}
+html body .restock .more,html body .more,html body .lj-seta,html body .ec-av,html body .vip,html body .imp-linha,html body .vd-scan,html body .vd-scan svg,html body .vd-sbt svg,html body #tab-vender code,html body .pg-cli,html body #tab-produtos summary{color:var(--hr-tinta)!important}
+html body .settings-shell b,html body .settings-shell small{color:inherit}
+html body #vdScan{border-color:var(--hr-linha)!important;box-shadow:none!important}
+html body #vdScan:focus{border-color:var(--hr-tinta)!important}
+
+/* cartões e faixas sem creme/dourado */
+html body .install-card,html body .restock{border-color:var(--hr-linha)!important;background:transparent!important;background-image:none!important;box-shadow:none!important}
+html body .restock h3,html body .restock b:first-child{color:var(--hr-tinta)}
+html body .up-dot{background:var(--hr-marca)!important}
+html body .tabbadge{background:var(--hr-marca)!important;color:#fff!important}
+
+/* chaves liga/desliga: verde HR (princípio 58) */
+html body .settings-shell .checkline input[type=checkbox],html body .settings-shell input[type=checkbox].vf-sw,html body .vf-sw{
+  background:#c9ccd1!important;background-image:none!important;border:2.5px solid #fff!important;box-shadow:0 1px 2px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.08),inset 0 2px 4px rgba(0,0,0,.22)!important}
+@media (prefers-color-scheme:dark){html body .settings-shell .checkline input[type=checkbox],html body .vf-sw{background:#4a4d52!important;border-color:#e9e9e9!important}}
+html body .settings-shell .checkline input[type=checkbox]:checked,html body input:checked+.vf-sw,html body .vf-sw.on,html body .on>.vf-sw{background:#18c90f!important}
+html body .up-btn svg,html body #btnAtualizar svg{color:inherit!important}
+html body .restock .more,html body .restock button{border-color:var(--hr-linha)!important}html body .restock b,html body .restock h3{color:var(--hr-tinta)!important}
+/* fundo liso neutro (sem creme) */
+html body{background:#f3f3f2!important;background-image:none!important}
+@media (prefers-color-scheme:dark){html body{background:#121212!important}}
+/* lateral do notebook é escura: aba ativa em branco */
+@media (min-width:700px){html body .tab.active,html body .tab.active span,html body .tab-mais.active{color:#fff!important}}
+html body .vd-op svg,html body .chip svg,html body .btn svg,html body .lj-ic svg,html body .vf-ic svg,html body .vd-vazio svg,html body .aj-ic svg{color:inherit!important}
+html body .admin-tabs .tab[data-f]::after{color:#8f8f8f!important}html body .admin-tabs .mn-abre{border-color:rgba(255,255,255,.18)!important}
