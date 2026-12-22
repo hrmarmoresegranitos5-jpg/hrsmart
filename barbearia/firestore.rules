@@ -341,10 +341,11 @@ service cloud.firestore {
       match /fichas/{id} {
         allow read, write: if dono(bid);
         allow create: if exists(estDoc(bid, 'acompanhar', id))
-          && request.resource.data.keys().hasOnly(['alergia', 'pele', 'diabetes', 'gestante', 'remedio', 'alergiaQual', 'aceite', 'aceiteEm'])
+          && request.resource.data.keys().hasOnly(['alergia', 'pele', 'diabetes', 'gestante', 'remedio', 'olhos', 'lentes', 'alergiaQual', 'aceite', 'aceiteEm'])
           && request.resource.data.aceite == true && txt(request.resource.data, 'alergiaQual', 300) && txt(request.resource.data, 'aceiteEm', 40)
-          && request.resource.data.alergia in ['sim', 'nao', ''] && request.resource.data.pele in ['sim', 'nao', ''] && request.resource.data.diabetes in ['sim', 'nao', '']
-          && request.resource.data.gestante in ['sim', 'nao', ''] && request.resource.data.remedio in ['sim', 'nao', ''];
+          && request.resource.data.get('alergia', '') in ['sim', 'nao', ''] && request.resource.data.get('pele', '') in ['sim', 'nao', ''] && request.resource.data.get('diabetes', '') in ['sim', 'nao', '']
+          && request.resource.data.get('gestante', '') in ['sim', 'nao', ''] && request.resource.data.get('remedio', '') in ['sim', 'nao', '']
+          && request.resource.data.get('olhos', '') in ['sim', 'nao', ''] && request.resource.data.get('lentes', '') in ['sim', 'nao', ''];
       }
       match /clientes/{id}   { allow read, write: if dono(bid); }
       match /fotos/{id}      { allow read, write: if dono(bid); }
