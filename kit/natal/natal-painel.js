@@ -4,7 +4,7 @@
 import { toast } from './ui.js';
 
 let D = null, estado = { natal: false, natalPerguntado: false };
-const OPC = () => ({ logo: D.logo || './icon-192.png', nome: D.nome || '', onde: 'painel' });
+const OPC = () => ({ logo: D.logo || './icon-192.png', nome: D.nome || '', onde: 'painel', ...(D.extra || {}) });
 
 const CSS = `.hr-chave{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:52px;height:30px;margin:0;padding:0;border-radius:999px;cursor:pointer;
   background:#c9ccd1;border:2.5px solid #fff;
@@ -61,7 +61,7 @@ function pinta() {
   c.className = '';
   c.innerHTML = `<label class="hr-chave-l natal-linha"><span>🎄 Tema de Natal<small>Luzinhas e "Feliz aniversário, Jesus!" no site e no painel · <button type="button" class="natal-ver" data-natal-ver>ver como fica</button></small></span><input type="checkbox" class="hr-chave" data-natal-sw aria-label="Tema de Natal" ${estado.natal ? 'checked' : ''}></label>`;
   c.onclick = e => {
-    if (e.target.closest('[data-natal-ver]')) { e.preventDefault(); window.hrNatal.preview({ logo: OPC().logo, nome: OPC().nome }); if (!estado.natal) setTimeout(() => { if (!estado.natal) document.getElementById('hrnLuzes')?.remove(); }, 9000); }
+    if (e.target.closest('[data-natal-ver]')) { e.preventDefault(); window.hrNatal.preview({ ...OPC(), onde: 'site' }); if (!estado.natal) setTimeout(() => { if (!estado.natal) document.getElementById('hrnLuzes')?.remove(); }, 9000); }
   };
   const sw = c.querySelector('[data-natal-sw]');
   sw.onchange = async () => { sw.disabled = true; try { await grava(sw.checked); } catch (err) { console.error(err); sw.checked = !sw.checked; sw.disabled = false; toast('Não consegui salvar. Confira a internet.', { type: 'error' }); } };

@@ -3,7 +3,8 @@
    Uso:  hrNatal.aplica(ligado, { logo: './icon-192.png', nome: 'Belo Cavalheiro', onde: 'site' | 'painel' })
    - site: luzes + cartão com a logo (1 vez por dia; fecha com um toque)
    - painel: só as luzes (o recado aparece no próprio cartão de configuração)
-   Respeita "reduzir movimento" (luzes paradas, sem animação). */
+   Opções extras (pequenos detalhes): neve: true (nevasca fraquinha), gorro: ['seletor', ...] (gorrinho de Natal em cima da logo/mascote).
+   Respeita "reduzir movimento" (luzes paradas, sem neve, sem animação). */
 (function () {
   if (window.hrNatal) return;
   var CORES = ['#ffcf5a', '#e8443a', '#3fbf6b', '#fff3d6', '#5aa9ff'];
@@ -30,7 +31,11 @@
     '.hrn-cartao button{grid-column:1/-1;justify-self:stretch;min-height:44px;border-radius:999px;border:0;font:inherit;font-weight:700;' +
     'background:linear-gradient(180deg,#ffd978,#e7b43f);color:#241a0c;cursor:pointer}' +
     '.hrn-cartao button:focus-visible{outline:3px solid #fff;outline-offset:2px}' +
-    '@media (prefers-reduced-motion:reduce){.hrn-b,.hrn-logo::before{animation:none}.hrn-cartao{transition:none}}';
+    '.hrn-neve{position:fixed;inset:0;z-index:890;pointer-events:none}' +
+    '.hrn-gorro{position:absolute;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));transform-origin:30% 90%}' +
+    '.hrn-logo .hrn-gorro{width:20px;left:22px;top:-2px;transform:rotate(-12deg)}' +
+    '@media (prefers-reduced-motion:reduce){.hrn-b,.hrn-logo::before{animation:none}.hrn-cartao{transition:none}.hrn-neve{display:none}}';
+  var GORRO = '<svg class="hrn-gorro" viewBox="0 0 64 54" aria-hidden="true"><path d="M9 41C13 22 25 9 42 8c9 0 15 6 14 16l-4 2c-1-6-5-9-10-7-6 3-7 13-3 22z" fill="#c8212b"/><path d="M42 8c9 0 15 6 14 16l-4 2c-1-6-5-9-10-7-3 1-5 4-6 8-2-9 1-17 6-19z" fill="#9e1520" opacity=".55"/><rect x="3" y="37" width="50" height="13" rx="6.5" fill="#fbfbfb"/><rect x="3" y="37" width="50" height="5" rx="2.5" fill="#fff" opacity=".9"/><circle cx="55" cy="27" r="7" fill="#fbfbfb"/><circle cx="53" cy="25" r="2.5" fill="#fff"/></svg>';
 
   function poeCss() {
     if (document.getElementById('hrnCss')) return;
@@ -48,7 +53,9 @@
   }
   var redim = null;
   function tiraTudo() {
-    ['hrnLuzes', 'hrnCartao'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
+    ['hrnLuzes', 'hrnCartao', 'hrnNeve'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
+    document.querySelectorAll('.hrn-gorro-alvo').forEach(function (e) { var g = e.querySelector(':scope > .hrn-gorro'); if (g) g.remove(); e.classList.remove('hrn-gorro-alvo'); });
+    if (neveParar) { neveParar(); neveParar = null; }
     document.documentElement.classList.remove('hr-natal');
     if (redim) { window.removeEventListener('resize', redim); redim = null; }
   }
@@ -58,13 +65,58 @@
     var nome = String(o.nome || '').replace(/[<>&"]/g, '');
     var el = document.createElement('div');
     el.id = 'hrnCartao'; el.className = 'hrn-cartao'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Feliz Natal');
-    el.innerHTML = '<span class="hrn-logo"><img alt="" src="' + String(o.logo || '').replace(/"/g, '') + '"><span class="hrn-estrela">✦</span></span>' +
+    el.innerHTML = '<span class="hrn-logo"><img alt="" src="' + String(o.logo || '').replace(/"/g, '') + '">' + (o.gorro ? GORRO : '<span class="hrn-estrela">✦</span>') + '</span>' +
       '<div><h3>Feliz aniversário, Jesus!</h3><p>O Natal é dele. ' + (nome ? 'Toda a família ' + nome + ' deseja' : 'Desejamos') + ' a você um Natal cheio de paz.</p></div>' +
       '<button type="button">Feliz Natal! ✨</button>';
     document.body.appendChild(el);
     var fecha = function () { el.classList.remove('on'); try { localStorage.setItem(k, hoje); } catch (e) { /* */ } setTimeout(function () { el.remove(); }, 450); };
     el.querySelector('button').onclick = fecha;
     setTimeout(function () { el.classList.add('on'); }, 1200);
+  }
+  /* nevasca fraquinha: poucos flocos, devagar; para quando a aba está escondida */
+  var neveParar = null;
+  function neve() {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var c = document.createElement('canvas'); c.id = 'hrnNeve'; c.className = 'hrn-neve'; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c);
+    var x = c.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1), W, H, fl = [], vivo = true, raf = 0;
+    var escuro = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+    function tam() { W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px'; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    tam();
+    var n = W < 700 ? 18 : 34;
+    for (var i = 0; i < n; i++) fl.push({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 1.8, v: .25 + Math.random() * .5, f: Math.random() * 6.28, a: .45 + Math.random() * .45 });
+    function passo() {
+      if (!vivo) return;
+      x.clearRect(0, 0, W, H);
+      for (var i = 0; i < fl.length; i++) {
+        var p = fl[i]; p.y += p.v; p.f += .012; p.x += Math.sin(p.f) * .35;
+        if (p.y > H + 4) { p.y = -4; p.x = Math.random() * W; }
+        x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283);
+        x.fillStyle = escuro ? 'rgba(255,255,255,' + p.a + ')' : 'rgba(150,175,205,' + p.a + ')'; x.fill();
+      }
+      raf = requestAnimationFrame(passo);
+    }
+    function vis() { cancelAnimationFrame(raf); if (!document.hidden && vivo) raf = requestAnimationFrame(passo); }
+    window.addEventListener('resize', tam); document.addEventListener('visibilitychange', vis);
+    raf = requestAnimationFrame(passo);
+    neveParar = function () { vivo = false; cancelAnimationFrame(raf); window.removeEventListener('resize', tam); document.removeEventListener('visibilitychange', vis); c.remove(); };
+  }
+  /* gorrinho bem pequeno em cima da cartola da logo/mascote (o alvo pode aparecer depois: tenta por alguns segundos) */
+  function gorros(sel) {
+    var tent = 0;
+    (function poe() {
+      var falta = false;
+      sel.forEach(function (q) {
+        var e = document.querySelector(q); if (!e) { falta = true; return; }
+        var pai = e.parentElement; if (!pai || pai.querySelector(':scope > .hrn-gorro')) return;
+        if (getComputedStyle(pai).position === 'static') pai.style.position = 'relative';
+        pai.classList.add('hrn-gorro-alvo');
+        var r = e.getBoundingClientRect(), rp = pai.getBoundingClientRect(), w = r.width || 30, t = document.createElement('span'); t.innerHTML = GORRO;
+        var g = t.firstChild, larg = Math.max(10, Math.min(24, w * .36));
+        g.style.width = larg + 'px'; g.style.left = (r.left - rp.left + w * .5 - larg * .5) + 'px'; g.style.top = (r.top - rp.top - larg * .5) + 'px'; g.style.transform = 'rotate(-12deg)';
+        pai.appendChild(g);
+      });
+      if (falta && ++tent < 12 && document.documentElement.classList.contains('hr-natal')) setTimeout(poe, 500);
+    })();
   }
   function aplica(ligado, o) {
     o = o || {};
@@ -76,6 +128,8 @@
     document.body.appendChild(l);
     var t = null; redim = function () { clearTimeout(t); t = setTimeout(function () { var e = document.getElementById('hrnLuzes'); if (e) e.innerHTML = luzes(); }, 200); };
     window.addEventListener('resize', redim);
+    if (o.neve) neve();
+    if (o.gorro && o.gorro.length) gorros(o.gorro);
     if (o.onde === 'site') cartao(o);
   }
   /* pergunta só em dezembro e até 6 de janeiro (Dia de Reis) */
