@@ -1,9 +1,9 @@
 // Painel do estúdio de unhas (HR Smart). Telas em V.*, toques em A.* (data-a), formulários em F.* (data-f), "segurar" em H.* (data-h)
-import { DB } from './db.js?v=5';
-import * as C from './core.js?v=5';
-import { publica } from './loja.js?v=5';
-import * as T from './atendente.js?v=5';
-import { camposFicha, lerFicha, PERGUNTAS, linkPedido } from './agendar.js?v=5';
+import { DB } from './db.js?v=6';
+import * as C from './core.js?v=6';
+import { publica } from './loja.js?v=6';
+import * as T from './atendente.js?v=6';
+import { camposFicha, lerFicha, PERGUNTAS, linkPedido } from './agendar.js?v=6';
 const { $, $$, esc, brl, num, cent, plural, novoId, hoje, soma, dias, deYmd, dBr, dCurta, dLonga, DS, MES, MESL, min, hm, dur, telLimpo, telOk, telBr, I, FORMAS, STATUS, MODULOS, toast } = C;
 const S = { v: 'hoje', loja: {}, servicos: [], ags: [], clientes: [], caixa: [], areceber: [], materiais: [], galeria: [], bloqueios: [], fichas: [], acomp: [], data: hoje(), mes: hoje().slice(0, 7), busca: '', cli: '' };
 const V = {}, A = {}, F = {}, H = {}, COLS = ['servicos', 'clientes', 'areceber', 'materiais', 'galeria', 'bloqueios', 'fichas'];
@@ -23,7 +23,7 @@ async function comecar() {
   try { await DB.init(); } catch (e) { console.error(e); return telaMsg('Sem conexão', 'Confira a internet e abra de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button>'); }
   if (DB.demo) {
     DB.bid = 'demo'; DB.user = { email: 'demonstracao', nome: 'Ellen' };
-    if (DB.vazio()) await (await import('./exemplo.js?v=5')).semear();
+    if (DB.vazio()) await (await import('./exemplo.js?v=6')).semear();
     return ligar();
   }
   if (window.HRVoz) HRVoz.padrao = false;
@@ -49,11 +49,11 @@ async function telaCriar(cod, u) {
   if (c.email && c.email !== u.email) return telaMsg('Entre com o Gmail certo', 'Este link foi feito para outro Gmail.', '<button class="b" data-a="sair">Trocar de conta</button>');
   S.conv = { ...c, id: cod }; telaMsg(`Olá, ${esc(pri(u.nome) || 'tudo bem')}`, `O estúdio <b>${esc(c.empresa)}</b> vai ser criado neste Gmail.`, '<label class="ace"><input type="checkbox" id="aceTermos"><span>Li e aceito a <a href="privacidade.html" target="_blank">privacidade e os termos de uso</a></span></label><button class="b pri" data-a="criar">Criar meu estúdio</button>');
 }
-A.entrar = async b => { b.disabled = true; try { await DB.entrar(); } catch (e) { console.error(e); toast('Não consegui abrir o Google. Tente de novo.', 'erro'); } b.disabled = false; };
+A.entrar = async b => { b.disabled = true; try { await DB.entrar(); } catch (e) { console.error(e); toast(/network/.test(e.code) ? 'Sem internet para abrir o Google. Tente de novo.' : 'Não consegui abrir o Google. Abra este link no Chrome e tente de novo.', 'erro'); } b.disabled = false; };
 A.sair = () => DB.demo ? toast('Na demonstração não há conta para sair') : DB.sair(); A.recarrega = () => location.reload();
 A.criar = async b => {
   if (!$('#aceTermos').checked) return toast('Marque que leu os termos', 'erro'); const c = S.conv; b.disabled = true; b.textContent = 'Criando…';
-  const { LOJA_BASE, SERVICOS, servico } = await import('./exemplo.js?v=5'); const loja = { ...LOJA_BASE, nome: c.empresa, whatsapp: telLimpo(c.whatsapp), cidade: c.cidade || '', ...(c.modelo || {}), convite: c.id, donoUid: DB.user.uid, donoEmail: DB.user.email, criadoEm: agora(), termosEm: agora() };
+  const { LOJA_BASE, SERVICOS, servico } = await import('./exemplo.js?v=6'); const loja = { ...LOJA_BASE, nome: c.empresa, whatsapp: telLimpo(c.whatsapp), cidade: c.cidade || '', ...(c.modelo || {}), convite: c.id, donoUid: DB.user.uid, donoEmail: DB.user.email, criadoEm: agora(), termosEm: agora() };
   DB.bid = c.bid;
   try {
     await DB.grava([['set', '/acessos', DB.user.email, { bid: c.bid, papel: 'dono', nome: DB.user.nome }], ['set', '/estudios', c.bid, loja], ['junta', '/convites', c.id, { usado: true, usadoPor: DB.user.email, usadoEm: agora(), bid: c.bid }]]);
@@ -71,7 +71,7 @@ function ligar() {
   DB.ouve('caixa', l => chegou('caixa', 'caixa', l), ['data', '>=', de], falha); DB.ouve('acompanhar', l => chegou('acomp', 'acompanhar', l), ['data', '>=', soma(hoje(), -7)], falha);
   if (!DB.demo) DB.ouveDoc('/licencas', DB.bid, l => { S.susp = l?.bloqueado; pede(); });
   if (location.hash === '#atendente') { S.v = 'atendente'; history.replaceState(null, '', location.pathname + location.search); }
-  if (DB.demo) import('./apresentacao-demo.js?v=5').then(m => { m.ligar({ ir, S }); pede(); });
+  if (DB.demo) import('./apresentacao-demo.js?v=6').then(m => { m.ligar({ ir, S }); pede(); });
 }
 function marca() { const l = S.loja; $('#marca').innerHTML = `${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<i>${ini(l.nome)}</i>`}<span><b>${esc(l.nome)}</b><small>${esc(l.sub || 'Nail designer')}</small></span>`; }
 
@@ -437,9 +437,9 @@ F.cartao = async (d, f) => { const cc = S.loja.cartao || {}, tx = { ...cc.taxas,
 F.textos = async d => { await salvaLoja({ textos: Object.fromEntries([...d]) }); toast('Mensagens salvas', 'ok'); };
 A.link = () => { const u = DB.demo ? 'O link de verdade aparece aqui quando o sistema for ligado.' : linkPedido(); folha('Meu link', `<p>Coloque na bio do Instagram e mande para as clientes.</p><div class="link">${esc(u)}</div>${S.loja.online?.ativo ? '' : '<p class="cl-ok">A agenda online está desligada. Ligue em Ajustes antes de divulgar.</p>'}`, `<button class="b" data-a="verCliente">Ver a página</button>${DB.demo ? '' : `<button class="b pri" data-a="copia" data-t="${esc(u)}">${I.copia}Copiar</button>`}`); };
 A.copia = async b => { try { await navigator.clipboard.writeText(b.dataset.t); b.innerHTML = I.ok + 'Copiado'; b.classList.add('feito'); } catch { toast('Segure o dedo no texto para copiar'); } };
-A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=5'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
-A.fechaCliente = async () => { (await import('./agendar.js?v=5')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
-A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=5')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
+A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=6'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
+A.fechaCliente = async () => { (await import('./agendar.js?v=6')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
+A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=6')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
 A.backup = async b => { b.disabled = true; try { const o = { sistema: 'HR Smart unhas', em: agora(), estudio: S.loja }; for (const c of [...COLS, 'agendamentos', 'caixa', 'fotos']) o[c] = await DB.lista(c); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })); a.download = `copia-${DB.bid}-${hoje()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(DB.demo ? 'No sistema de verdade o arquivo é baixado aqui' : 'Cópia baixada. Guarde em lugar seguro.', 'ok'); } catch (e) { falhou(e); } b.disabled = false; };
 let inst = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; });
 A.instalar = () => inst ? inst.prompt() : folha('Instalar no celular', '<p><b>Android:</b> no Chrome, toque nos três pontinhos e em Instalar app.</p><p><b>iPhone:</b> no Safari, toque em Compartilhar e em Adicionar à Tela de Início.</p>');

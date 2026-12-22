@@ -1,6 +1,7 @@
 // Dados: Firebase (login Google + Firestore) ou demonstração (guardada só neste aparelho)
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/', cfg = window.FIREBASE_CONFIG || {};
 const demo = window.UNHAS_DEMO === true || /[?&]demo\b/.test(location.search);
+const RESERVA = 'https://hrmarmoresegranitos5-jpg.github.io';
 const copia = o => JSON.parse(JSON.stringify(o));
 let ff, fa, fs, auth, mem = {}; const subs = new Set(), K = 'unhas_demo_v1';
 const salva = () => { try { localStorage.setItem(K, JSON.stringify(mem)); } catch { } subs.forEach(f => f()); };
@@ -17,7 +18,12 @@ export const DB = {
   onAuth(cb) { return fa.onAuthStateChanged(auth, u => { this.user = u ? { uid: u.uid, email: (u.email || '').toLowerCase(), nome: u.displayName || '' } : null; cb(this.user); }); },
   async entrar() {
     const p = new fa.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
-    try { await fa.signInWithPopup(auth, p); } catch (e) { if (e.code === 'auth/popup-blocked') return fa.signInWithRedirect(auth, p); if (!/popup-closed|cancelled/.test(e.code)) throw e; }
+    try { await fa.signInWithPopup(auth, p); } catch (e) {
+      // endereço ainda fora dos "domínios autorizados" do Firebase: entra pelo endereço reserva (mesmo sistema, mesmos dados)
+      if (e.code === 'auth/unauthorized-domain' && location.origin !== RESERVA) { location.href = RESERVA + '/hrsmart/unhas/index.html' + location.search; return new Promise(() => { }); }
+      if (/popup-blocked|operation-not-supported/.test(e.code)) return fa.signInWithRedirect(auth, p);
+      if (!/popup-closed|cancelled/.test(e.code)) throw e;
+    }
   },
   async sair() { await fa.signOut(auth); try { await ff.terminate(fs); await ff.clearIndexedDbPersistence(fs); } catch { } location.reload(); },   // apaga a cópia dos dados deste aparelho
   token: () => auth?.currentUser?.getIdToken(),

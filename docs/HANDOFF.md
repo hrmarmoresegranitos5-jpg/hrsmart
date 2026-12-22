@@ -148,3 +148,4 @@
 - 21/12/2026 (Claude): Padrão HR 57 reforçado — cor manteiga (champanhe/creme/dourado) é cor de IA; usar só as cores da logo do cliente. Modelo: kit/sem-ia/acabamento-hr.css (aplicado no painel da Belo v82).
 
 - 21/12 Gomes sistema (hrsmart.app.br/gomes/?sistema): acabamento-pc.css (princ. 53/55/57/58 nas telas da equipe), menu pílula com ícones, abertura com a logo, "Tirar do freezer hoje" (média 4 semanas +10%), cartão débito/crédito parcelado no caixa (1b), demo já com vendas de hoje e entregadores. pedidocerto sw v45.
+- 22/12/2026 (Claude): unhas — "Entrar com o Google" falhava em hrsmart.app.br (domínio fora dos autorizados do Firebase Auth); agora cai no github.io sozinho nesse caso. Pendente: autorizar hrsmart.app.br em Authentication › Settings › Authorized domains e publicar as regras. Entrada sem a faixa reta e título abaixo das ondas.
