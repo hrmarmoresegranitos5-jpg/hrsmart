@@ -5909,7 +5909,7 @@ if (window.desktop?.programa) {
   window.desktop.programa.novo().then(avisa).catch(() => {});
 } else if (window.desktop) { // programa anterior à 1.2.2 não sabe se atualizar: mostra o botão de baixar (uma vez só; dali em diante ele avisa sozinho)
   const velho = () => { if (!S.bar || document.getElementById('updP') || S._updDepois) return;
-    document.body.insertAdjacentHTML('beforeend', `<div id="updP" class="upd"><span>${ICO.down}<b>Programa antigo (${esc(window.desktop.versao || '')}): ${esc(nomeZap())} não ouve áudio</b></span><button class="btn primary sm" id="updPBt">Baixar o novo</button><button class="ib" id="updPX" aria-label="Depois">${ICO.x}</button></div>`);
+    document.body.insertAdjacentHTML('beforeend', `<div id="updP" class="upd"><span>${ICO.down}<b>Atualize o programa para ${esc(nomeZap())} ouvir áudios</b></span><button class="btn primary sm" id="updPBt">Baixar atualização</button><button class="ib" id="updPX" aria-label="Depois">${ICO.x}</button></div>`);
     document.getElementById('updPX').onclick = () => { S._updDepois = 1; document.getElementById('updP')?.remove(); };
     document.getElementById('updPBt').onclick = () => { window.open(exeUrl(), '_blank'); toast('Baixando no navegador. Quando terminar, feche este programa e abra o instalador', 'ok', 9000); }; };
   setTimeout(velho, 8000); setInterval(velho, 30 * 60e3);
