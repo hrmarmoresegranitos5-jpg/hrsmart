@@ -1,6 +1,7 @@
 /* natal.js — Tema de Natal HR Smart (Padrão HR). Simples: luzinhas no alto, a logo da loja e
    "Feliz aniversário, Jesus!". Sem Papai Noel. Funciona em qualquer sistema (script comum, sem dependências).
-   Uso:  hrNatal.aplica(ligado, { logo: './icon-192.png', nome: 'Belo Cavalheiro', onde: 'site' | 'painel' })
+   Uso:  hrNatal.aplica(ligado, { logo: './icon-192.png', nome: 'Belo Cavalheiro', cor: '#b99a62', onde: 'site' | 'painel' })
+   Cores: só a cor do cliente (cor), chapada; sem amarelo, degradê ou brilho (princípio 57).
    - site: luzes + cartão com a logo (1 vez por dia; fecha com um toque)
    - painel: só as luzes (o recado aparece no próprio cartão de configuração)
    Opções extras (pequenos detalhes): neve: true (nevasca fraquinha), gorro: ['seletor', ...] (gorrinho de Natal em cima da logo/mascote).
@@ -17,24 +18,22 @@
     '.hrn-b .g{opacity:.55;filter:blur(3px)}' +
     '@keyframes hrnPisca{0%,100%{opacity:1}50%{opacity:.35}}' +
     '.hrn-cartao{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:9500;width:min(380px,calc(100vw - 28px));' +
-    'transform:translate(-50%,20px);opacity:0;transition:transform .5s cubic-bezier(.2,.9,.25,1.1),opacity .4s;' +
-    'background:linear-gradient(160deg,#1b1712,#2a1f14);color:#fff7e6;border:1px solid rgba(255,207,90,.35);border-radius:22px;' +
-    'box-shadow:0 18px 50px rgba(0,0,0,.45);padding:18px 18px 16px;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;font-family:inherit}' +
+    'transform:translate(-50%,20px);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .35s;' +
+    'background:#151515;color:#f2f2f2;border:1px solid rgba(255,255,255,.14);border-radius:22px;' +
+    'box-shadow:0 12px 32px rgba(0,0,0,.35);padding:18px 18px 16px;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;font-family:inherit}' +
     '.hrn-cartao.on{transform:translate(-50%,0);opacity:1}' +
     '.hrn-logo{position:relative;width:64px;height:64px;border-radius:50%;display:grid;place-items:center}' +
-    '.hrn-logo::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(circle,rgba(255,207,90,.55),rgba(255,207,90,0) 70%);animation:hrnHalo 3s ease-in-out infinite}' +
-    '.hrn-logo img{position:relative;width:64px;height:64px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid rgba(255,207,90,.7)}' +
-    '.hrn-estrela{position:absolute;top:-10px;left:50%;transform:translateX(-50%);color:#ffcf5a;font-size:16px;line-height:1;text-shadow:0 0 8px #ffcf5a}' +
-    '@keyframes hrnHalo{0%,100%{opacity:.6;transform:scale(.95)}50%{opacity:1;transform:scale(1.06)}}' +
-    '.hrn-cartao h3{margin:0 0 4px;font-size:19px;line-height:1.2;font-weight:700;color:#ffdf8a;letter-spacing:.2px}' +
-    '.hrn-cartao p{margin:0;font-size:14px;line-height:1.4;color:#f3e6cc}' +
-    '.hrn-cartao button{grid-column:1/-1;justify-self:stretch;min-height:44px;border-radius:999px;border:0;font:inherit;font-weight:700;' +
-    'background:linear-gradient(180deg,#ffd978,#e7b43f);color:#241a0c;cursor:pointer}' +
+    '.hrn-logo img{position:relative;width:64px;height:64px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid var(--hrn-cor,#c9a96b)}' +
+    '.hrn-estrela{position:absolute;top:-9px;left:50%;transform:translateX(-50%);color:var(--hrn-cor,#c9a96b);font-size:15px;line-height:1}' +
+    '.hrn-cartao h3{margin:0 0 4px;font-size:19px;line-height:1.2;font-weight:700;color:#fff;letter-spacing:.1px}' +
+    '.hrn-cartao p{margin:0;font-size:14px;line-height:1.4;color:#cfcfcf}' +
+    '.hrn-cartao button{grid-column:1/-1;justify-self:stretch;min-height:46px;border-radius:999px;border:0;font:inherit;font-weight:700;' +
+    'background:var(--hrn-cor,#c9a96b);color:var(--hrn-txt,#111);cursor:pointer}' +
     '.hrn-cartao button:focus-visible{outline:3px solid #fff;outline-offset:2px}' +
     '.hrn-neve{position:fixed;inset:0;z-index:890;pointer-events:none}' +
     '.hrn-gorro{position:absolute;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));transform-origin:30% 90%}' +
     '.hrn-logo .hrn-gorro{width:20px;left:22px;top:-2px;transform:rotate(-12deg)}' +
-    '@media (prefers-reduced-motion:reduce){.hrn-b,.hrn-logo::before{animation:none}.hrn-cartao{transition:none}.hrn-neve{display:none}}';
+    '@media (prefers-reduced-motion:reduce){.hrn-b{animation:none}.hrn-cartao{transition:none}.hrn-neve{display:none}}';
   var GORRO = '<svg class="hrn-gorro" viewBox="0 0 64 54" aria-hidden="true"><path d="M9 41C13 22 25 9 42 8c9 0 15 6 14 16l-4 2c-1-6-5-9-10-7-6 3-7 13-3 22z" fill="#c8212b"/><path d="M42 8c9 0 15 6 14 16l-4 2c-1-6-5-9-10-7-3 1-5 4-6 8-2-9 1-17 6-19z" fill="#9e1520" opacity=".55"/><rect x="3" y="37" width="50" height="13" rx="6.5" fill="#fbfbfb"/><rect x="3" y="37" width="50" height="5" rx="2.5" fill="#fff" opacity=".9"/><circle cx="55" cy="27" r="7" fill="#fbfbfb"/><circle cx="53" cy="25" r="2.5" fill="#fff"/></svg>';
 
   function poeCss() {
@@ -59,15 +58,19 @@
     document.documentElement.classList.remove('hr-natal');
     if (redim) { window.removeEventListener('resize', redim); redim = null; }
   }
+  /* cor do cliente: texto escuro em cor clara, branco em cor escura */
+  function claro(h) { var r = parseInt(h.substr(1, 2), 16), g = parseInt(h.substr(3, 2), 16), b = parseInt(h.substr(5, 2), 16); return (0.299 * r + 0.587 * g + 0.114 * b) > 150; }
   function cartao(o) {
     var hoje = new Date().toISOString().slice(0, 10), k = 'hrNatalVisto';
     try { if (localStorage.getItem(k) === hoje) return; } catch (e) { /* sem armazenamento: mostra */ }
     var nome = String(o.nome || '').replace(/[<>&"]/g, '');
     var el = document.createElement('div');
-    el.id = 'hrnCartao'; el.className = 'hrn-cartao'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Feliz Natal');
+    el.id = 'hrnCartao'; el.className = 'hrn-cartao';
+    var cor = /^#[0-9a-f]{6}$/i.test(o.cor || '') ? o.cor : '#c9a96b';
+    el.style.setProperty('--hrn-cor', cor); el.style.setProperty('--hrn-txt', claro(cor) ? '#111' : '#fff'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Feliz Natal');
     el.innerHTML = '<span class="hrn-logo"><img alt="" src="' + String(o.logo || '').replace(/"/g, '') + '">' + (o.gorro ? GORRO : '<span class="hrn-estrela">✦</span>') + '</span>' +
       '<div><h3>Feliz aniversário, Jesus!</h3><p>O Natal é dele. ' + (nome ? 'Toda a família ' + nome + ' deseja' : 'Desejamos') + ' a você um Natal cheio de paz.</p></div>' +
-      '<button type="button">Feliz Natal! ✨</button>';
+      '<button type="button">Feliz Natal!</button>';
     document.body.appendChild(el);
     var fecha = function () { el.classList.remove('on'); try { localStorage.setItem(k, hoje); } catch (e) { /* */ } setTimeout(function () { el.remove(); }, 450); };
     el.querySelector('button').onclick = fecha;

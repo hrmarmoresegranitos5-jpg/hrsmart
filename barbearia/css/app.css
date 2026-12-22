@@ -1372,7 +1372,7 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .hrt-alvo{--hrt-cor:var(--gold)}
 @media (max-width:760px){.vhead-r .hrt-bt span{display:none}}
 /* Tema de Natal (kit/natal): linha discreta no início com a chave HR (kit/chave) */
-.natal-l{border:1px solid rgba(214,166,60,.35);border-radius:14px;padding:8px 14px;margin:0 0 14px;background:rgba(255,207,90,.06)}
+.natal-l{border:1px solid rgba(127,127,127,.3);border-radius:14px;padding:8px 14px;margin:0 0 14px}
 .natal-l>span{flex:1;min-width:0}.natal-l b{font-size:15px}.natal-l small{display:block;opacity:.75;font-size:12.5px;margin-top:2px}
 .natal-q-v{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;padding:0;cursor:pointer}
 input.hr-chave{width:52px!important;min-width:52px;height:30px!important;min-height:0!important;padding:0!important;margin:0!important;border:2.5px solid #fff!important;border-radius:999px!important;box-shadow:0 1px 2px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.08),inset 0 2px 4px rgba(0,0,0,.22)!important}

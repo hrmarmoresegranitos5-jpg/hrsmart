@@ -5802,7 +5802,7 @@ setTimeout(() => linkAgendaZap().catch(() => {}), 6000); setInterval(() => linkA
 function aplicaNatal() {
   const on = S.bar.natal === true, k = on + '|' + (S.bar.logo || '');
   if (!window.hrNatal || S._natalK === k) return;
-  S._natalK = k; hrNatal.aplica(on, { logo: S.bar.logo || 'icons/icon-192.png', nome: S.bar.nome, onde: 'painel' });
+  S._natalK = k; hrNatal.aplica(on, { logo: S.bar.logo || 'icons/icon-192.png', nome: S.bar.nome, cor: S.bar.cor || COR_PADRAO, onde: 'painel' });
 }
 function natalPergunta() {
   if (!dono() || S.bar.natalPerguntado || !window.hrNatal || !hrNatal.epoca()) return '';
@@ -5815,7 +5815,7 @@ async function salvaNatal(liga) {
 }
 ACT.natalSim = () => salvaNatal(true);
 ACT.natalNao = () => salvaNatal(false);
-ACT.natalVer = () => { hrNatal.preview({ logo: S.bar.logo || 'icons/icon-192.png', nome: S.bar.nome }); if (S.bar.natal !== true) setTimeout(() => { if (S.bar.natal !== true) $('#hrnLuzes')?.remove(); S._natalK = null; }, 9000); };
+ACT.natalVer = () => { hrNatal.preview({ logo: S.bar.logo || 'icons/icon-192.png', nome: S.bar.nome, cor: S.bar.cor || COR_PADRAO }); if (S.bar.natal !== true) setTimeout(() => { if (S.bar.natal !== true) $('#hrnLuzes')?.remove(); S._natalK = null; }, 9000); };
 IN.natalSw = el => salvaNatal(el.checked);
 IN.fnMod = async el => {
   const id = el.dataset.m, liga = el.checked, m = MODULOS_B.find(x => x.id === id), lab = el.closest('.fn');
