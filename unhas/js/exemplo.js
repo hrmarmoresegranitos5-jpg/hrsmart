@@ -1,7 +1,7 @@
 // Dados de demonstração: clientes, valores e movimentos inventados. Só entram com ?demo e ficam neste aparelho.
-import { DB } from './db.js?v=6';
-import { hoje, soma, HORARIO_PADRAO, slotsDe, calcula, deYmd, cartao } from './core.js?v=6';
-import { publica } from './loja.js?v=6';
+import { DB } from './db.js?v=7';
+import { hoje, soma, HORARIO_PADRAO, slotsDe, calcula, deYmd, cartao } from './core.js?v=7';
+import { publica } from './loja.js?v=7';
 
 export const SERVICOS = [ // nome, grupo, minutos, volta em (dias), descrição, preço de exemplo
   ['along', 'Alongamento em gel', 'Alongamento', 180, 21, 'Molde e gel, com acabamento natural.', 150],
@@ -18,7 +18,7 @@ export const SERVICOS = [ // nome, grupo, minutos, volta em (dias), descrição,
 export const servico = ([id, nome, grupo, min, retorno, desc, preco], i, comPreco) => ({ id, nome, grupo, min, retorno, desc, preco: comPreco ? preco : 0, online: comPreco, ordem: i });
 export const LOJA_BASE = {
   nome: 'Ellen Nails', sub: 'Nail designer', cidade: '', endereco: '', enderecoDepois: true, whatsapp: '', instagram: '', logo: '', cor: '#a978c4', horarios: HORARIO_PADRAO,
-  online: { ativo: false, antecedenciaH: 3, diasMax: 30, sinal: 'pct', sinalValor: 30, horasSinal: 3, pixChave: '', pixTipo: 'celular', pixNome: '', recado: '' },
+  online: { ativo: false, antecedenciaH: 3, diasMax: 60, sinal: 'pct', sinalValor: 30, horasSinal: 3, pixChave: '', pixTipo: 'celular', pixNome: '', recado: '' },
   politica: 'Para remarcar ou cancelar, avise com pelo menos 24 horas. Avisando a tempo, o sinal vale para a nova data. Tolerância de atraso de 15 minutos.',
   arte: { preco: 0, min: 5 }, cartao: { ate: 3, semJuros: 1, margem: 0, taxas: {} }, fidelidade: { meta: 10, premio: 'Uma esmaltação em gel' }, textos: {},
   modulos: { sinal: true, ficha: true, fotos: true, retorno: true, atendente: true },

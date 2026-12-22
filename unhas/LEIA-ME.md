@@ -19,6 +19,13 @@ A Ellen usa o **WhatsApp pessoal** por enquanto: robô em número pessoal é con
 - Aviso de manhã: painel manda só dias e quantidades para `/unhas/dias`; o cron do `avisos-worker` avisa a dona.
 - Quando ela tiver WhatsApp Business: dá para passar ao envio automático pela conexão oficial da Meta, usando a mesma `fila()`.
 
+## Dia a dia (22/12, v4) · `js/extras.js`
+- **Divulgar horários:** conta as vagas que cabem de verdade para o serviço escolhido e monta a imagem 1080×1920 (foto da capa, logo e cor dela) para Story e status, ou só o texto. A imagem é feita no aparelho.
+- **Trazer clientes:** agenda do celular (Chrome no Android) ou lista colada; não repete telefone já cadastrado; mostra antes de salvar.
+- **Férias:** Fechar horário tem "Até o dia" (até 60). Dia com cliente continua aberto e é listado. Dá para reabrir um dia ou todos.
+- **Feriados nacionais:** pergunta em Hoje se vai atender (`loja.feriadosOk` guarda o sim). Feriado sem resposta não entra na imagem.
+- Agenda online aberta por 60 dias (padrão), até 90.
+
 ## Aparência (22/12, v3)
 Vidro jateado (Padrão HR 59): `css/vidro.css`, liga com `html.vidro`. Em Ajustes › Aparência a dona escolhe Vidro jateado (padrão), Vidro com a logo ou Liso. Transparência 30, 50 (padrão, escolha do Hangel) ou 70%. Cor tirada da logo; grão em SVG; desfoque de verdade só em barras, janelas e na foto.
 
