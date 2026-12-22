@@ -96,3 +96,5 @@ body.pc-sis #btRamo{display:none}body.pc-sis #btRamo:not([hidden]){display:flex}
 .limpo body[data-view=cliente] .hero .lg{border-color:var(--lc)!important;color:#fff!important;background:#111}.limpo body[data-view=cliente] .ph{background:#e9e9e6!important}@media (prefers-color-scheme:dark){.limpo body[data-view=cliente] .ph{background:#262626!important}}
 .limpo body[data-view=cliente] :is(.selo,.qn){background:#111!important;color:#fff!important;box-shadow:none!important}.limpo body[data-view=cliente] #mbox{background:var(--lc)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .limpo body[data-view=cliente] .steps div.on{color:var(--lt)}.limpo body[data-view=cliente] .chips{background:var(--lf)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#pcoff{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:999;background:#111;color:#fff;border:1px solid rgba(255,255,255,.25);padding:12px 14px;border-radius:14px;font-size:15px;line-height:1.4;text-align:center}
+.limpo body[data-view=cliente] .hero.semfoto{background:var(--lc)!important}

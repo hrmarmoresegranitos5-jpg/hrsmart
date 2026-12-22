@@ -1,0 +1,26 @@
+# Publica o Pedido Certo pela internet (pedidocerto-worker). SÓ manual: Actions > este fluxo > Run workflow.
+# Segredos: CF_TOKEN_GILIARD (precisa de "Workers Scripts: Edit") e PEDIDOCERTO_ADMIN (senha longa que cria lojas, 24 letras ou mais).
+name: Publicar Pedido Certo na internet (manual)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Conferir regras e publicar
+        working-directory: pedidocerto-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN_GILIARD }}
+          CLOUDFLARE_ACCOUNT_ID: 41a5fbfd2f683328199958e5745033b7
+          ADMIN: ${{ secrets.PEDIDOCERTO_ADMIN }}
+        run: |
+          if [ ${#ADMIN} -lt 24 ]; then echo "::error::Falta o segredo PEDIDOCERTO_ADMIN (24 letras ou mais)"; exit 1; fi
+          npm ci --no-audit --no-fund
+          npm run teste
+          npx wrangler deploy
+          printf '%s' "$ADMIN" | npx wrangler secret put ADMIN_TOKEN

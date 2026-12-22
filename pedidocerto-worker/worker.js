@@ -1,0 +1,264 @@
+// Pedido Certo pela internet. Cada loja = um Durable Object com banco próprio (SQLite).
+//   /<loja>/            cardápio do cliente          /<loja>/m/<código>   QR da mesa
+//   /<loja>/equipe/<chave>  liga um aparelho da equipe    /admin/...       só a HR Smart (ADMIN_TOKEN)
+import { DurableObject } from 'cloudflare:workers';
+import mesclar from '../desktop-pedidocerto/mesclar.js';
+import nuvem from '../pedidocerto/nuvem.js';
+import { visao, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom } from './regras.js';
+const { merge3 } = mesclar, { dif, aplica, vazio, igual, comCh, ch, obj } = nuvem;
+
+const SEG = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': 'max-age=31536000' };
+const J = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SEG, ...h } });
+const HTML = (t, corpo, s = 200, h = {}) => new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><title>${t}</title><style>body{font:17px/1.5 system-ui,sans-serif;max-width:420px;margin:0 auto;padding:48px 20px;background:#fff;color:#111}h1{font-size:26px;line-height:1.2;margin:0 0 8px}p{color:#555;margin:0 0 20px}label{display:block;font-weight:600;margin-bottom:6px}input,button{box-sizing:border-box;width:100%;min-height:52px;font:inherit;border-radius:14px;padding:0 16px}input{border:1px solid #bbb;background:#fff;color:#111;margin-bottom:14px}button{border:0;background:#111;color:#fff;font-weight:650}@media(prefers-color-scheme:dark){body{background:#121212;color:#f2f2f2}p{color:#aaa}input{background:#1b1b1b;color:#f2f2f2;border-color:#555}button{background:#f2f2f2;color:#111}}</style>${corpo}</html>`, { status: s, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SEG, ...h } });
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const sorteia = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+const resumo = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const cookies = r => Object.fromEntries((r.headers.get('Cookie') || '').split(';').map(x => { const i = x.indexOf('='); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }));
+const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/, RESERVADO = new Set(['admin', 'api', 'www', 'app', 'loja', 'lojas']);
+class Grande extends Error { }
+async function corpo(req, max) {
+  if (Number(req.headers.get('Content-Length')) > max) throw new Grande();
+  const l = req.body && req.body.getReader(); if (!l) return {}; const p = []; let n = 0;
+  for (; ;) { const { done, value } = await l.read(); if (done) break; n += value.length; if (n > max) { l.cancel(); throw new Grande(); } p.push(value); }
+  const b = new Uint8Array(n); let o = 0; for (const x of p) { b.set(x, o); o += x.length; } return JSON.parse(new TextDecoder().decode(b) || '{}');
+}
+
+export default {
+  async fetch(req, env) {
+    const u = new URL(req.url), [, loja = '', ...resto] = u.pathname.split('/'), sub = resto.join('/');
+    try {
+      if (loja === 'admin') return await admin(req, env, u, resto);
+      if (!loja) return HTML('Pedido Certo', '<h1>Pedido Certo</h1><p>Abra pelo link ou pelo QR da loja.</p>');
+      if (!SLUG.test(loja) || RESERVADO.has(loja)) return HTML('Não encontrado', '<h1>Página não encontrada</h1><p>Confira o link da loja.</p>', 404);
+      if (!u.pathname.slice(1).includes('/')) return Response.redirect(`${u.origin}/${loja}/${u.search}`, 302);
+      const dinamico = sub === '' || sub === 'index.html' || sub === 'manifest.json' || /^(api|mimg|m|equipe)\//.test(sub);
+      if (!dinamico) {
+        if (sub.startsWith('lojas/')) return new Response('', { headers: { 'Content-Type': 'text/javascript', ...SEG } }); // marcas da demonstração não existem aqui
+        if (sub === 'sw.js') return new Response('', { status: 404 }); // a página muda por loja: nada de cópia guardada no aparelho
+        const r = await env.TELAS.fetch(new Request(`${u.origin}/${sub}${u.search}`, { headers: req.headers })), h = new Headers(r.headers);
+        for (const k in SEG) h.set(k, SEG[k]); if (r.ok && /^(fotos|icons)\//.test(sub)) h.set('Cache-Control', 'public, max-age=604800');
+        return new Response(r.body, { status: r.status, headers: h });
+      }
+      if (!['GET', 'HEAD'].includes(req.method) || req.headers.get('Upgrade')) { const o = req.headers.get('Origin'); if (o && o !== u.origin) return J({ erro: 'origem' }, 403); }
+      const h = new Headers(req.headers); h.set('x-loja', loja);
+      const r = await env.LOJA.get(env.LOJA.idFromName(loja)).fetch(new Request(req, { headers: h }));
+      if (r.headers.get('x-tela')) return await tela(r, env, u, req);
+      return r;
+    } catch (e) {
+      if (e instanceof Grande) return J({ erro: 'Muita coisa de uma vez. Tente com uma foto menor.' }, 413);
+      if (e instanceof SyntaxError) return J({ erro: 'dados' }, 400);
+      console.error(e && e.stack || e); return J({ erro: 'falha' }, 500);
+    }
+  },
+};
+
+// A página é a mesma do Pedido Certo; os dados da loja entram nela já filtrados para quem abriu
+async function tela(r, env, u, req) {
+  const d = await r.json(); let html = await (await env.TELAS.fetch(new Request(`${u.origin}/`, { headers: { Accept: 'text/html' } }))).text();
+  const inj = `<script>window.PC_LOCAL=${JSON.stringify(d.pc).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ')};</script>`;
+  const m = '<script src="nuvem.js'; if (!html.includes(m)) throw new Error('tela sem nuvem.js');
+  html = html.replace(m, () => inj + m).replace(/<title>[^<]*<\/title>/, () => `<title>${esc(d.nome)}</title>`);
+  const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SEG }); for (const c of r.headers.getSetCookie()) h.append('Set-Cookie', c);
+  return new Response(req.method === 'HEAD' ? null : html, { headers: h });
+}
+
+/* ---------- HR Smart: criar, pausar e apagar loja ---------- */
+async function admin(req, env, u, [oque, slug, acao]) {
+  if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 24) return J({ erro: 'ADMIN_TOKEN não configurado' }, 503);
+  const t = (req.headers.get('Authorization') || '').replace(/^Bearer /, ''); if (await resumo(t) !== await resumo(env.ADMIN_TOKEN)) return J({ erro: 'não autorizado' }, 401);
+  if (oque !== 'lojas') return J({ erro: 'rota' }, 404);
+  const livro = env.LOJA.get(env.LOJA.idFromName('_livro')); if (!slug && req.method === 'GET') return J({ lojas: await livro.livro() });
+  if (req.method !== 'POST') return J({ erro: 'método' }, 405);
+  const d = await corpo(req, 1e4);
+  if (!slug) {
+    const s = String(d.loja || ''), nome = String(d.nome || '').trim().slice(0, 60); if (!SLUG.test(s) || RESERVADO.has(s) || !nome) return J({ erro: 'Informe loja (letras minúsculas, números e hífen) e nome' }, 400);
+    const r = await env.LOJA.get(env.LOJA.idFromName(s)).criar({ loja: s, nome, ramo: String(d.ramo || 'lanchonete') }); if (r.erro) return J(r, 409);
+    await livro.livro({ loja: s, nome, em: Date.now() });
+    return J({ cardapio: `${u.origin}/${s}/`, linkDono: `${u.origin}/${s}/equipe/${r.dono}`, pinDono: r.pin }, 201);
+  }
+  if (!SLUG.test(slug)) return J({ erro: 'loja' }, 400); const o = env.LOJA.get(env.LOJA.idFromName(slug));
+  if (acao === 'pausar' || acao === 'ativar') return J(await o.situacao(acao === 'pausar'));
+  if (acao === 'linkdono') { const r = await o.trocarDono(); return r.erro ? J(r, 404) : J({ linkDono: `${u.origin}/${slug}/equipe/${r.dono}` }); }
+  if (acao === 'apagar') { if (d.confirma !== slug) return J({ erro: 'Repita o nome da loja em "confirma"' }, 400); await o.apagarTudo(); await livro.livro({ loja: slug, sai: 1 }); return J({ ok: true }); }
+  return J({ erro: 'ação' }, 404);
+}
+
+const PARTE = 500000; // letras por linha (o banco aceita até 2 MB por linha)
+export class Loja extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); this.sql = ctx.storage.sql; this.hist = new Map(); this.freio = new Map(); this.S = null; this.ver = 0;
+    this.existe = this.sql.exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'").toArray().length > 0;
+    if (this.existe) this.carrega();
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+  }
+  tabelas() {
+    for (const t of ['meta(k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID', 'tipo(k TEXT PRIMARY KEY, t TEXT) WITHOUT ROWID', 'dado(k TEXT, i TEXT, o INTEGER, v TEXT, PRIMARY KEY(k,i)) WITHOUT ROWID', 'sessao(h TEXT PRIMARY KEY, id TEXT, nome TEXT, papel TEXT, em INTEGER, visto INTEGER)', 'foto(nome TEXT PRIMARY KEY, tipo TEXT, em INTEGER, b BLOB)', 'velho(k TEXT, i TEXT, em INTEGER, v TEXT, PRIMARY KEY(k,i))']) this.sql.exec('CREATE TABLE IF NOT EXISTS ' + t);
+    this.existe = true;
+  }
+  meta(k, v) { if (v === undefined) { const r = this.sql.exec('SELECT v FROM meta WHERE k=?', k).toArray()[0]; return r ? JSON.parse(r.v) : null; } if (v === null) this.sql.exec('DELETE FROM meta WHERE k=?', k); else this.sql.exec('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, JSON.stringify(v)); return v; }
+
+  /* --- guardar só o que mudou --- */
+  carrega() {
+    this.ver = this.meta('ver') || 0; const S = {}, tipos = this.sql.exec('SELECT k,t FROM tipo').toArray(); if (!tipos.length) return;
+    for (const { k, t } of tipos) {
+      const l = this.sql.exec('SELECT i,v FROM dado WHERE k=? ORDER BY o', k).toArray();
+      S[k] = t === 'v' ? JSON.parse(l.map(x => x.v).join('')) : t === 'a' ? l.map(x => JSON.parse(x.v)) : Object.fromEntries(l.map(x => [x.i, JSON.parse(x.v)]));
+    }
+    this.S = S; this.hist.set(this.ver, S);
+  }
+  grava(velho, novo, d) {
+    const poe = (k, i, o, v) => this.sql.exec('INSERT INTO dado(k,i,o,v) VALUES(?,?,?,?) ON CONFLICT(k,i) DO UPDATE SET v=excluded.v', k, i, o, v), zera = k => this.sql.exec('DELETE FROM dado WHERE k=?', k);
+    const tipoDe = v => Array.isArray(v) && (!v.length || comCh(v)) ? 'a' : obj(v) ? 'o' : 'v', inteiro = (k, v) => {
+      zera(k); const t = tipoDe(v); this.sql.exec('INSERT INTO tipo(k,t) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET t=excluded.t', k, t);
+      if (t === 'a') v.forEach((x, n) => poe(k, ch(x), n, JSON.stringify(x))); else if (t === 'o') Object.entries(v).forEach(([c, x], n) => poe(k, c, n, JSON.stringify(x)));
+      else { const s = JSON.stringify(v); for (let n = 0; n * PARTE < s.length; n++) poe(k, '#' + n, n, s.slice(n * PARTE, (n + 1) * PARTE)); }
+    };
+    this.ctx.storage.transactionSync(() => {
+      for (const k of d.f) { zera(k); this.sql.exec('DELETE FROM tipo WHERE k=?', k); }
+      const tipos = new Map(this.sql.exec('SELECT k,t FROM tipo').toArray().map(x => [x.k, x.t]));
+      for (const [k, x] of Object.entries(d.m)) {
+        const t = tipoDe(novo[k]); if (x.v !== undefined || x.o || t !== tipos.get(k) || t === 'v') { inteiro(k, novo[k]); continue; }
+        for (const c of x.d || x.od || []) this.sql.exec('DELETE FROM dado WHERE k=? AND i=?', k, c);
+        let o = ((this.sql.exec('SELECT MAX(o) m FROM dado WHERE k=?', k).toArray()[0] || {}).m ?? -1) + 1;
+        if (x.s) for (const i of x.s) poe(k, ch(i), o++, JSON.stringify(i)); else for (const c in x.os) poe(k, c, o++, JSON.stringify(x.os[c]));
+      }
+      this.meta('ver', this.ver);
+    });
+  }
+  mudar(novo) {
+    if (novo === this.S) return; const velho = this.S, d = dif(velho, novo); if (velho && vazio(d)) return;
+    const de = this.ver; this.ver++;
+    try { this.grava(velho, novo, d); } catch (e) { this.ver = de; throw e; }
+    this.S = novo; this.hist.set(this.ver, novo); for (const k of this.hist.keys()) if (k < this.ver - 80) this.hist.delete(k);
+    const prontas = new Map();
+    for (const ws of this.ctx.getWebSockets()) {
+      const c = ws.deserializeAttachment() || {}, k = c.eq ? 'eq' : c.cli + '|' + (c.mesa || ''); let msg = prontas.get(k);
+      if (!msg) { const x = c.eq ? d : dif(visao(velho, c), visao(novo, c)); prontas.set(k, msg = JSON.stringify(vazio(x) ? { ver: this.ver, de } : { ver: this.ver, de, dif: x })); }
+      try { ws.send(msg); } catch (e) { }
+    }
+  }
+
+  /* --- quem está falando --- */
+  async quem(req) {
+    const c = cookies(req), r = { cli: /^[a-f0-9]{32}$/.test(c.pc_cli || '') ? c.pc_cli : '', mesa: /^[A-Z0-9]{2,8}$/.test(c.pc_mesa || '') ? c.pc_mesa : '' };
+    if (r.cli) r.cli = (await resumo('cli' + r.cli)).slice(0, 24); // o pedido guarda só o resumo: ver o pedido não dá o acesso
+    if (/^[a-f0-9]{64}$/.test(c.pc_eq || '')) { const s = this.sql.exec('SELECT id,papel,visto FROM sessao WHERE h=?', await resumo(c.pc_eq)).toArray()[0]; if (s) { r.eq = true; r.papel = s.papel; r.sid = s.id; if (Date.now() - s.visto > 36e5) this.sql.exec('UPDATE sessao SET visto=? WHERE id=?', Date.now(), s.id); } else r.caiu = true; }
+    return r;
+  }
+  segura(k, max, ms) { const t = Date.now(), l = (this.freio.get(k) || []).filter(x => t - x < ms); if (l.length >= max) return true; l.push(t); this.freio.set(k, l); if (this.freio.size > 3000) for (const [c, v] of this.freio) if (t - v[v.length - 1] > 6e5) this.freio.delete(c); return false; }
+  biscoito(nome, v, loja, seg) { return `${nome}=${v}; Path=/${loja}/; Max-Age=${seg}; HttpOnly; Secure; SameSite=Lax`; }
+
+  async fetch(req) {
+    const u = new URL(req.url), loja = req.headers.get('x-loja'), rota = u.pathname.split('/').slice(2).join('/'), ip = req.headers.get('CF-Connecting-IP') || '';
+    if (!this.existe) return HTML('Não encontrado', '<h1>Loja não encontrada</h1><p>Confira o link com a loja.</p>', 404);
+    try { return await this.atende(req, u, loja, rota, ip); } catch (e) {
+      if (e instanceof Grande) return J({ erro: 'Muita coisa de uma vez. Tente com uma foto menor.' }, 413); if (e instanceof SyntaxError) return J({ erro: 'dados' }, 400); throw e;
+    }
+  }
+  async atende(req, u, loja, rota, ip) {
+    const base = `${u.origin}/${loja}/`, pausada = this.meta('pausada');
+    if (rota.startsWith('mimg/')) {
+      const f = this.sql.exec('SELECT tipo,b FROM foto WHERE nome=?', rota.slice(5)).toArray()[0]; if (!f) return new Response('', { status: 404 });
+      return new Response(f.b, { headers: { 'Content-Type': 'image/' + f.tipo, 'Cache-Control': 'public, max-age=31536000, immutable', ...SEG } });
+    }
+    if (rota === 'manifest.json') { const n = this.S ? this.S.loja.nome : 'Pedido Certo'; return J({ name: n, short_name: n.slice(0, 14), start_url: './', scope: './', display: 'standalone', background_color: '#111111', theme_color: '#111111', icons: [192, 512].map(t => ({ src: `icons/icon-${t}.png`, sizes: `${t}x${t}`, type: 'image/png' })) }, 200, { 'Content-Type': 'application/manifest+json' }); }
+    if (rota.startsWith('m/')) { // QR da mesa
+      const cod = decodeURIComponent(rota.slice(2)).toUpperCase(); if (this.segura('m' + ip, 40, 6e5)) return HTML('Aguarde', '<h1>Muitas tentativas</h1><p>Espere alguns minutos e leia o QR de novo.</p>', 429);
+      const ok = this.S && this.S.mesas.some(m => m.codigo === cod); return new Response(null, { status: 302, headers: { Location: base + '#m/' + (ok ? cod : 'x'), 'Cache-Control': 'no-store', ...(ok ? { 'Set-Cookie': this.biscoito('pc_mesa', cod, loja, 21600) } : {}) } });
+    }
+    if (rota.startsWith('equipe/')) return this.entrar(req, u, loja, rota.slice(7), ip, base);
+    const c = await this.quem(req);
+    if (rota === '' || rota === 'index.html') {
+      if (pausada && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está fora do ar no momento. Fale com a loja.</p>`, 503);
+      if (!this.S && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está sendo preparado. Volte em breve.</p>`);
+      const h = { 'x-tela': '1' }; if (!c.cli && !c.eq) { const n = sorteia(16); c.cli = (await resumo('cli' + n)).slice(0, 24); h['Set-Cookie'] = this.biscoito('pc_cli', n, loja, 15552000); }
+      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ver: this.ver, estado: c.eq ? this.S : visao(this.S, c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: this.meta('inicio') } : {}), ...(pausada ? { pausada: 1 } : {}) };
+      return J({ pc, nome: this.S ? this.S.loja.nome : this.meta('nome') }, 200, h);
+    }
+    if (c.caiu) return J({ erro: 'desconectado' }, 401, { 'Set-Cookie': this.biscoito('pc_eq', '', loja, 0) });
+    if (pausada && !c.eq) return J({ erro: 'fora do ar' }, 503);
+    if (rota === 'api/ws') {
+      if (req.headers.get('Upgrade') !== 'websocket') return J({ erro: 'ws' }, 426); if (!this.S) return J({ erro: 'vazia' }, 409);
+      if (!c.eq && (!c.cli || this.ctx.getWebSockets().length > 1500 || this.segura('w' + ip, 120, 6e5))) return J({ erro: 'cheio' }, 429);
+      const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); b.serializeAttachment({ eq: c.eq, sid: c.sid, cli: c.cli, mesa: c.mesa });
+      if (Number(u.searchParams.get('v')) !== this.ver) b.send(JSON.stringify({ ver: this.ver, de: -1 })); return new Response(null, { status: 101, webSocket: a });
+    }
+    if (rota === 'api/estado' && req.method === 'GET') return J({ ver: this.ver, estado: c.eq ? this.S : visao(this.S, c) });
+    if (rota === 'api/estado' && req.method === 'PUT') return c.eq ? this.daEquipe(await corpo(req, 12e6), c, req) : this.doCliente(await corpo(req, 2e5), c, ip);
+    if (rota === 'api/cupom') { if (this.segura('c' + ip, 15, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429); return J({ cupom: this.S ? achaCupom(this.S, u.searchParams.get('c')) : null }); }
+    if (rota === 'api/equipe') {
+      if (c.papel !== 'dono') return J({ erro: 'só o dono' }, 403);
+      if (req.method === 'POST') {
+        const d = await corpo(req, 1e3); if (d.trocar) { const k = this.meta('chaveEquipe', sorteia(20)); return J({ linkEquipe: base + 'equipe/' + k + '?v=garcom' }); }
+        if (d.tira && d.tira !== c.sid) { this.sql.exec('DELETE FROM sessao WHERE id=?', String(d.tira)); this.derruba(String(d.tira)); } return J({ ok: true });
+      }
+      return J({ sessoes: this.sql.exec('SELECT id,nome,papel,visto FROM sessao ORDER BY visto DESC').toArray().map(s => ({ ...s, este: s.id === c.sid })) });
+    }
+    return J({ erro: 'rota' }, 404);
+  }
+  derruba(sid) { for (const ws of this.ctx.getWebSockets()) { const a = ws.deserializeAttachment() || {}; if (!sid || a.sid === sid) { try { ws.send('{"fim":1}'); ws.close(4001, 'fim'); } catch (e) { } } } }
+
+  async entrar(req, u, loja, chave, ip, base) {
+    const v = /^[a-z]{3,12}$/.test(u.searchParams.get('v') || '') ? u.searchParams.get('v') : 'painel';
+    if (this.segura('e' + ip, 30, 6e5)) return HTML('Aguarde', '<h1>Muitas tentativas</h1><p>Espere alguns minutos.</p>', 429);
+    const papel = /^[a-f0-9]{40}$/.test(chave) ? chave === this.meta('chaveEquipe') ? 'equipe' : await resumo(chave) === this.meta('chaveDono') ? 'dono' : '' : '';
+    if (!papel) return HTML('Link vencido', '<h1>Este link não vale mais</h1><p>Peça um link novo ao dono da loja.</p>', 403);
+    if (req.method !== 'POST') { const c = await this.quem(req); if (c.eq && (c.papel === 'dono' || papel === 'equipe')) return new Response(null, { status: 302, headers: { Location: base + '#v=' + v } }); // já ligado
+      return HTML('Ligar aparelho', `<h1>Ligar este aparelho</h1><p>${esc(this.meta('nome'))} · ${papel === 'dono' ? 'acesso do dono' : 'acesso da equipe'}. O dono pode desconectar quando quiser.</p><form method="post"><label for="n">Nome do aparelho</label><input id="n" name="n" maxlength="30" required placeholder="Ex.: celular da Ana" autocomplete="off"><button>Ligar</button></form>`); }
+    const f = await req.formData(), nome = String(f.get('n') || '').trim().slice(0, 30) || 'Aparelho', t = sorteia(32), id = sorteia(6);
+    if (this.sql.exec('SELECT COUNT(*) n FROM sessao').one().n >= 60) return HTML('Limite', '<h1>Aparelhos demais</h1><p>Desconecte os antigos em QR e apps da equipe.</p>', 403);
+    this.sql.exec('INSERT INTO sessao(h,id,nome,papel,em,visto) VALUES(?,?,?,?,?,?)', await resumo(t), id, nome, papel, Date.now(), Date.now());
+    if (papel === 'dono') this.meta('chaveDono', null); // o link do dono liga um aparelho só
+    return new Response(null, { status: 303, headers: { Location: base + '#v=' + v, 'Set-Cookie': this.biscoito('pc_eq', t, loja, 31536000), 'Cache-Control': 'no-store' } });
+  }
+
+  // fotos grandes saem do estado e viram arquivo: o aparelho recebe só o endereço
+  async tiraFotos(o) {
+    if (typeof o === 'string') {
+      const m = o.length > 1500 && /^data:image\/(png|jpe?g|webp|gif);base64,/.exec(o); if (!m) return o; if (o.length > 2.4e6) throw new Grande();
+      let b; try { b = Uint8Array.from(atob(o.slice(m[0].length)), x => x.charCodeAt(0)); } catch (e) { return ''; }
+      const tipo = m[1] === 'jpg' ? 'jpeg' : m[1], nome = (await resumo(o)).slice(0, 24) + '.' + (tipo === 'jpeg' ? 'jpg' : tipo); this.sql.exec('INSERT INTO foto(nome,tipo,em,b) VALUES(?,?,?,?) ON CONFLICT(nome) DO UPDATE SET em=excluded.em', nome, tipo, Date.now(), b); return 'mimg/' + nome;
+    }
+    if (o && typeof o === 'object') for (const k of Object.keys(o)) { const v = o[k]; if (v && (typeof v === 'object' || typeof v === 'string' && v.length > 1500)) o[k] = await this.tiraFotos(v); }
+    return o;
+  }
+  async daEquipe(d, c) {
+    if (this.segura('q' + c.sid, 400, 6e4)) return J({ erro: 'Aguarde um pouco' }, 429);
+    if (d.dif) await this.tiraFotos(d.dif); else { await this.tiraFotos(d.estado); await this.tiraFotos(d.baseEstado); }
+    // daqui para baixo não há espera: dois aparelhos nunca se misturam no meio
+    const vale = s => obj(s) && obj(s.loja) && ['produtos', 'mesas', 'pedidos', 'vendas'].every(k => Array.isArray(s[k]));
+    if (!this.S) { if (!vale(d.estado) || c.papel !== 'dono') return J({ erro: 'Abra primeiro no aparelho do dono' }, 409); this.mudar(d.estado); this.meta('inicio', null); this.ctx.storage.setAlarm(Date.now() + 864e5); return J({ ver: this.ver, estado: this.S }); }
+    const b = d.dif ? this.hist.get(Number(d.base)) : obj(d.baseEstado) ? d.baseEstado : null; if (!b) return J({ semBase: true, erro: 'versão antiga', ver: this.ver }, 409);
+    const meu = d.dif ? aplica(b, d.dif) : d.estado; if (!vale(meu)) return J({ erro: 'dados' }, 400);
+    this.mudar(protege(this.S, merge3(b, meu, this.S), c.papel));
+    return J({ ver: this.ver, dif: dif(meu, this.S) });
+  }
+  doCliente(d, c, ip) {
+    if (!c.cli) return J({ erro: 'Recarregue a página e tente de novo.' }, 403); if (!this.S) return J({ erro: 'vazia' }, 409);
+    if (this.segura('p' + ip, 240, 6e5)) return J({ erro: 'Muitas ações seguidas. Aguarde um pouco.' }, 429);
+    const b = d.dif ? this.hist.get(Number(d.base)) : null, dd = d.dif ? d.dif : obj(d.estado) ? dif(obj(d.baseEstado) ? d.baseEstado : {}, d.estado) : null; if (!obj(dd)) return J({ erro: 'dados' }, 400);
+    const n = pedidosNovos(this.S, dd); if (n && (this.segura('n' + c.cli, 6, 6e5) || this.segura('i' + ip, c.mesa ? 60 : 15, 6e5))) return J({ erro: 'Muitos pedidos seguidos. Aguarde alguns minutos ou fale com a loja.' }, 429);
+    const { estado, recusas } = aplicaCliente(this.S, dd, c); this.mudar(estado); const v = visao(this.S, c);
+    return J({ ver: this.ver, ...(b ? { dif: dif(aplica(visao(b, c), dd), v) } : { estado: v }), ...(recusas.length ? { recusas } : {}) });
+  }
+  webSocketMessage() { } webSocketClose(ws) { try { ws.close(); } catch (e) { } } webSocketError() { }
+
+  /* --- limpeza diária --- */
+  async alarm() {
+    if (!this.S) return; const t = Date.now(), r = separaVelhos(this.S, t);
+    if (r) { for (const [k, x] of r.fora) this.sql.exec('INSERT OR REPLACE INTO velho(k,i,em,v) VALUES(?,?,?,?)', k, String(x.id), x.em || t, JSON.stringify(x)); this.mudar(r.estado); }
+    this.sql.exec('DELETE FROM velho WHERE em<?', t - 5 * 365 * 864e5); this.sql.exec('DELETE FROM sessao WHERE visto<?', t - 180 * 864e5);
+    const usa = JSON.stringify([this.S.marca, this.S.produtos, this.S.loja]); for (const { nome } of this.sql.exec('SELECT nome FROM foto WHERE em<?', t - 7 * 864e5).toArray()) if (!usa.includes(nome)) this.sql.exec('DELETE FROM foto WHERE nome=?', nome);
+    this.ctx.storage.setAlarm(t + 864e5);
+  }
+
+  /* --- chamados só pelo admin (não têm rota pública) --- */
+  async criar({ loja, nome, ramo }) {
+    if (this.existe) return { erro: 'Essa loja já existe' }; const dono = sorteia(20), n = crypto.getRandomValues(new Uint32Array(1))[0], pin = String(100000 + n % 900000), hd = await resumo(dono);
+    this.tabelas(); this.meta('loja', loja); this.meta('nome', nome); this.meta('chaveDono', hd); this.meta('chaveEquipe', sorteia(20)); this.meta('inicio', { nome, ramo, pin }); return { dono, pin };
+  }
+  async trocarDono() { if (!this.existe) return { erro: 'Loja não existe' }; const dono = sorteia(20); this.meta('chaveDono', await resumo(dono)); return { dono }; }
+  async situacao(p) { if (!this.existe) return { erro: 'Loja não existe' }; this.meta('pausada', p ? 1 : null); this.derruba(); return { pausada: p }; }
+  async apagarTudo() { this.derruba(); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); this.S = null; this.ver = 0; this.hist.clear(); this.existe = false; }
+  async livro(x) { if (!this.existe) this.tabelas(); const l = this.meta('lojas') || {}; if (x) { if (x.sai) delete l[x.loja]; else l[x.loja] = { nome: x.nome, em: x.em }; this.meta('lojas', l); } return l; }
+}

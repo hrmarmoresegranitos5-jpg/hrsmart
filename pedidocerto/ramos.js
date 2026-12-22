@@ -25,6 +25,9 @@
       { nome: 'Com salada?', min: 1, max: 1, opcoes: [{ nome: 'Sem salada', preco: 0 }, { nome: 'Salada à parte', preco: 0 }] }] });
   const POTE = () => exemplo('m3').map(p => ({ ...p, cat: 'Açaí', destaque: true }));
 
+  /* fotos de exemplo da lanchonete: só em produto do exemplo que ainda está sem foto */
+  const FL = { 'Pastel de carne de sol': f('em2'), 'Pastel Mata Fome': f('em4'), 'X-Salada': f('hb3'), 'Hambúrguer artesanal': f('hb6'), 'Sanduíche de carne de sol': f('br3'), 'Batata frita G': f('ff1'), 'Suco de goiaba 500ml': c('c18'), 'Suco da fruta 400ml': c('c18'), 'Refrigerante lata': c('c16') };
+  const fotosLanch = l => { l.forEach(p => { if (/^g\d+$/.test(p.id) && !p.foto && FL[p.nome]) p.foto = FL[p.nome]; }); return l; };
   const R = {
     lanchonete: { nome: 'Lanchonete', loja: 'Lanchonete Demonstração' },
     hamburgueria: { nome: 'Hamburgueria', loja: 'Hamburgueria Demonstração', abre: '18:00', fecha: '23:59', setores: ['chapa', 'fritura', 'bar'], ajuda: 'Lanche montado camada por camada, combo e milkshake.', dest: 'Montar um hambúrguer', montar: ['pilha', ['alface', 'tomate', 'queijo', 'bacon', 'molho']],
@@ -59,6 +62,7 @@
   };
   const ICO = { lanchonete: 'hb7', hamburgueria: 'hb6', pizzaria: 'pz4', pastelaria: 'em4', padaria: 'pq3', adega: 'wi1', acaiteria: '', churrascaria: '' };
   window.PCRamos = { R, foto: id => id === 'churrascaria' ? c('c1') : id === 'acaiteria' ? 'fotos/monte/capa-tigela.webp' : f(ICO[id]), valido: id => !!R[id],
+    fotosLanch,
     /* aplica o ramo numa loja nova: produtos, setores, horário e quais funções vêm ligadas */
     aplica(s, id) { const r = R[id]; if (!r) return s; if (r.produtos) s.produtos = r.produtos(); if (r.setores) s.setores = [...r.setores]; s.loja.ramo = id; if (r.abre) { s.loja.abre = r.abre; s.loja.fecha = r.fecha; } s.loja.modulos = { ...(s.loja.modulos || {}), quente: !!r.quente, calc: !!r.calc, encomendas: s.produtos.some(p => p.enc), maior18: true }; if (id === 'adega') s.loja.modulos.qrmesa = false; s.ramoV = 1; return s; } };
 })();

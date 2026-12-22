@@ -1020,7 +1020,8 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 
 </script>
 <script src="monte.js?v=3"></script>
-<script src="ramos.js?v=1"></script>
+<script src="ramos.js?v=2"></script>
+<script src="nuvem.js?v=1"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1028,7 +1029,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 function mkSt(n){try{const s=window[n];s.setItem('__t','1');s.removeItem('__t');return s}catch(e){const m={};return{getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]},clear:()=>{for(const k in m)delete m[k]}}}}
 const LS=mkSt('localStorage'),SS=mkSt('sessionStorage');
 /* Ramo churrascaria: ?ramo=churrascaria (demo) ou window.PC_RAMO (marca da loja). Guarda separado da lanchonete. */
-const RAMO_Q=String(window.PC_RAMO||new URLSearchParams(location.search).get('ramo')||'').toLowerCase();
+const RAMO_Q=String(window.PC_RAMO||(window.PC_LOCAL&&PC_LOCAL.inicio&&PC_LOCAL.inicio.ramo)||new URLSearchParams(location.search).get('ramo')||'').toLowerCase();
 const RAMO_N=RAMO_Q&&RAMO_Q!=='churrascaria'&&RAMO_Q!=='lanchonete'&&window.PCRamos&&PCRamos.valido(RAMO_Q)?RAMO_Q:'';
 const K=window.PC_CHAVE||(RAMO_Q==='churrascaria'?'pc_churr_v1':RAMO_N?'pc_'+RAMO_N+'_v1':'pc_demo_v1');
 const $=s=>document.querySelector(s);
@@ -1112,9 +1113,9 @@ function seedBase(){
   };
 }
 // Programa do notebook (instalador Windows): os dados ficam no notebook e os celulares ligam nele pelo Wi-Fi da loja
-const PC=window.PC_LOCAL||null;
+const PC=window.PC_LOCAL||null,NUV=!!(PC&&PC.nuvem&&window.PCNuvem);   // NUV: loja pela internet (pedidocerto-worker)
 let S;try{S=PC?PC.estado:JSON.parse(LS.getItem(K))}catch(e){}
-if(!S||!S.loja)S=seed();
+if(!S||!S.loja){S=seed();if(NUV)PCNuvem.comeca(S);}else if(NUV)S=JSON.parse(JSON.stringify(S));
 if(!S.mesas.some(m=>m.teste))S.mesas.push({n:99,codigo:'TESTE',teste:true,status:'livre',abertaEm:0,garcom:'',serv:true});
 const CHURR=()=>S.loja.ramo==='churrascaria';
 const RM=()=>window.PCRamos&&!CHURR()&&PCRamos.R[S.loja.ramo]||null;   // dados do ramo (ramos.js)
@@ -1129,6 +1130,7 @@ const EXTRA={p1:{selo:'+ Vendido!',destaque:true},p4:{selo:'Novidade!',destaque:
 if(!S.cupons)S.cupons=[{cod:'BEMVINDO10',tipo:'%',valor:10,min:20,ativo:true},{cod:'FRETEGRATIS',tipo:'R$',valor:4,min:30,ativo:true}];
 if(S.loja.minimo===undefined){S.loja.minimo=15;S.loja.resgatePts=50;S.loja.resgateValor=10;}
 if(!S.v3&&!S.ramoV){const t=seed();S.produtos=t.produtos;S.v3=1;S.v2=1;S.loja.abre='18:00';S.loja.fecha='23:59';}
+if(!PC&&!CHURR()&&!window.MARCA_PRODS&&window.PCRamos)PCRamos.fotosLanch(S.produtos);
 /* Monte o seu (Biblioteca 301): exemplo entra uma vez, só na demonstração da lanchonete, nunca em cardápio de loja */
 if(!PC&&!CHURR()&&!window.MARCA_PRODS&&!S.monteV&&window.PCMonte&&S.produtos.some(p=>p.id==='g1'&&p.nome==='Pastel de carne de sol')){S.produtos=[...PCMonte.exemplos(),...S.produtos.filter(p=>!/^m[123]$/.test(p.id))];S.monteV=1;}
 if(!S.v2){S.produtos.forEach(p=>Object.assign(p,{foto:p.foto||'',precoDe:p.precoDe||0,selo:p.selo||'',destaque:!!p.destaque},EXTRA[p.id]||{}));S.v2=1;}
@@ -1146,13 +1148,13 @@ const ui={
   pn:{tab:'resumo'}
 };
 /* Link só do cardápio (para mandar ao cliente/dono): #cardapio ou window.PC_SO_CARDAPIO. Sem barra de demonstração e sem as outras telas. */
-const SO_CARDAPIO=!!window.PC_SO_CARDAPIO||/^#cardapio/.test(location.hash||'');
+const SO_CARDAPIO=!!window.PC_SO_CARDAPIO||(NUV&&!PC.equipe)||/^#cardapio/.test(location.hash||'');
 /* Cardápio da mesa (QR colado na mesa): ?mesa=5. Sem sistema ligado, o cliente monta o pedido e mostra a tela ao garçom. */
 const MESA_N=SO_CARDAPIO&&(()=>{const n=parseInt(new URLSearchParams(location.search).get('mesa'),10);return n>=1&&n<=99?n:0;})();
 function route(){
   const h=decodeURIComponent(location.hash||'');
   if(SO_CARDAPIO){ui.view='cliente';if(!h.startsWith('#m/'))ui.cli.mesa='delivery';document.body.classList.add('qr','so-cardapio');}
-  if(h.startsWith('#m/')){ui.view='cliente';ui.cli.mesa=h.slice(3);document.body.classList.add('qr');}
+  if(h.startsWith('#m/')){if(NUV&&h!=='#m/x'&&!S.mesas.some(m=>m.codigo===h.slice(3))&&!PC.equipe&&SS.getItem('pc_lendo')!==h){SS.setItem('pc_lendo',h);location.replace('m/'+h.slice(3));return;}ui.view='cliente';ui.cli.mesa=h.slice(3);document.body.classList.add('qr');}
   else if(h==='#delivery'){ui.view='cliente';ui.cli.mesa='delivery';}
   else if(h.startsWith('#v=')){ui.view=h.slice(3);}
 }
@@ -1185,7 +1187,7 @@ function pcAviso(on){let el=document.getElementById('pcoff');
   el.style.display=on?'block':'none';}
 function pcAdota(d,txt){pcBase=d.ver;if(d.estado)pcBaseMsg=txt||JSON.stringify(d);if(!d.estado||JSON.stringify(d.estado)===JSON.stringify(S))return;const old=S;S=d.estado;try{chegou(old)}catch(e){}render();}
 async function pcEnviar(){
-  if(!PC)return;if(pcIndo){pcSujo=true;return;}
+  if(!PC)return;if(NUV)return PCNuvem.enviar();if(pcIndo){pcSujo=true;return;}
   pcIndo=true;clearTimeout(pcT);
   try{
     do{
@@ -1210,7 +1212,8 @@ function pcAplica(b,d){const r={...b};for(const k of d.fora||[])delete r[k];for(
 const pcPend=new Set();
 function pcConfere(){for(const id of [...pcPend]){pcPend.delete(id);if(!S.pedidos.some(p=>p.id===id))modal(`<h3>Seu pedido não entrou</h3><p>A mesa foi fechada ou mudou enquanto você pedia. Chame o garçom para fazer o pedido.</p><button class="btn acc" style="width:100%" onclick="closeModal()">Entendi</button>`);}}
 let pcPuxando=false;function pcPuxar(){if(pcPuxando)return;pcPuxando=true;fetch('api/estado').then(r=>r.text()).then(t=>{const d=JSON.parse(t);if(!pcIndo&&!pcSujo&&d.ver>pcBase)pcAdota(d,t);}).catch(()=>{}).finally(()=>{pcPuxando=false;});}
-if(PC&&window.EventSource){const es=new EventSource('api/eventos');
+if(NUV)setTimeout(PCNuvem.inicia,0);
+if(PC&&!NUV&&window.EventSource){const es=new EventSource('api/eventos');
   es.onmessage=e=>{pcAviso(false);let d;try{d=JSON.parse(e.data)}catch(x){return}if(pcIndo||pcSujo||d.ver<=pcBase)return;if(d.estado){pcAdota(d,e.data);return;}if(d.de===pcBase)pcAdota({ver:d.ver,estado:pcAplica(S,d)});else pcPuxar();};
   es.onerror=()=>pcAviso(true);}
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.frequency.value=1175},150);setTimeout(()=>{o.stop();a.close()},320)}catch(e){}}
@@ -1221,7 +1224,7 @@ function closeModal(){$('#modal').classList.remove('on');$('#mbox').innerHTML=''
 function setView(v){if(SO_CARDAPIO&&v!=='cliente')return;ui.view=v;SS.setItem('pc_view',v);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}render();scrollTo(0,0);}
 function novaJanela(){const b=location.href.split('#')[0];const h=ui.view==='cliente'&&ui.cli.mesa?(ui.cli.mesa==='delivery'?'#delivery':'#m/'+ui.cli.mesa):'#v='+ui.view;window.open(b+h,'_blank');}
 const base=()=>(PC&&PC.lan)||(S&&S.loja.url)||location.href.split('#')[0];
-const linkMesa=m=>base()+'#m/'+m.codigo;
+const linkMesa=m=>base()+(NUV?'m/':'#m/')+m.codigo;
 
 /* ---------- regras ---------- */
 const _tv={};function trava(k,ms){const t=now();if(_tv[k]&&t-_tv[k]<(ms||1500))return true;_tv[k]=t;return false;}
@@ -1304,7 +1307,7 @@ function pedirPin(titulo,dica,reg,ok){
     if(await conferePin(v,reg)){limpaErros();closeModal();ok();}
     else{marcaErro();const el=$('#pinv');if(el){el.value='';try{HREfeitos.sacode(el)}catch(x){}}$('#pinok').textContent='Confirmar';toast(travado()?'PIN bloqueado por 5 minutos':'PIN incorreto');}};
 }
-function comDono(acao,fn){pedirPin('PIN do dono',acao+' (demonstração: 1234)',S.donoH,()=>{fn();});}
+function comDono(acao,fn){pedirPin('PIN do dono',acao+(DEMO_PC?' (demonstração: 1234)':''),S.donoH,()=>{fn();});}
 function ajuda(k,txt){let vis=true;try{vis=LS.getItem('pc_aj_'+k)!=='0'}catch(x){}
   if(window._tourOn)return '';
   if(!vis)return `<button class="btn sm noprint ajq" aria-label="Mostrar ajuda desta tela" title="Ajuda" onclick="try{LS.removeItem('pc_aj_${k}')}catch(x){};ui._aj='${k}';render()">?</button>`;
@@ -1318,7 +1321,7 @@ function rodapeCli(){const L=S.loja;
   return `<footer class="rod"><b>${esc(L.nome)}</b>${L.cnpj?' · CNPJ/CPF '+esc(L.cnpj):''}${L.endereco?'<br>'+esc(L.endereco):''}${L.whats?'<br>WhatsApp '+esc(L.whats):''}
   <br><a href="privacidade.html">Privacidade e termos</a> · <a href="#" onclick="meusDados();return false">Meus dados</a>${modOn('maior18')&&S.produtos.some(p=>p.alc)?'<br><b>Venda de bebida alcoólica proibida para menores de 18 anos.</b>':''}<br><span class="mut">Sistema Pedido Certo · HR Smart</span></footer>`;}
 function meusDados(){const L=S.loja;modal(`<h3>Meus dados</h3><p>A loja guarda só o necessário para o seu pedido: nome, WhatsApp e endereço (só na entrega), e os pontos de fidelidade se você autorizar.</p><p>Para ver, corrigir ou apagar seus dados, fale com a loja${L.whats?` pelo WhatsApp <b>${esc(L.whats)}</b>`:''}. O pedido é atendido em até 15 dias.</p><p><a href="privacidade.html">Ler a política de privacidade</a></p>`);}
-function vitoria(t,sub,op){try{if(window.HREfeitos)return HREfeitos.vitoria(t,Object.assign({sub},op||{}));}catch(e){}const d=document.createElement('div');d.className='vit';d.setAttribute('role','status');d.innerHTML=`<div><b>✓</b>${esc(t)}${sub?`<small>${esc(sub)}</small>`:''}</div>`;document.body.appendChild(d);setTimeout(()=>d.remove(),1600);}
+function vitoria(t,sub,op){if(NUV&&!PC.equipe&&t==='Pedido enviado'&&!(op&&op.ok)&&PCNuvem.espera()){toast('Enviando seu pedido…');PCNuvem.depois(()=>vitoria(t,sub,{...op,ok:1}));return;}try{if(window.HREfeitos)return HREfeitos.vitoria(t,Object.assign({sub},op||{}));}catch(e){}const d=document.createElement('div');d.className='vit';d.setAttribute('role','status');d.innerHTML=`<div><b>✓</b>${esc(t)}${sub?`<small>${esc(sub)}</small>`:''}</div>`;document.body.appendChild(d);setTimeout(()=>d.remove(),1600);}
 function baixarBackup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='pedido-certo-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();log('Baixou o backup');save();}
 function anonimizar(tel){comDono('Anonimizar este cliente',()=>{const c=S.clientes[tel];if(!c)return;const novo='removido-'+uid();S.clientes[novo]={...c,nome:'Cliente removido'};delete S.clientes[tel];
   S.pedidos.forEach(p=>{if(p.cliente&&so(p.cliente.tel)===tel)p.cliente={nome:'Cliente removido',tel:'',bairro:'',rua:'',ref:''}});log('Anonimizou um cliente da fidelidade');save();toast('Dados do cliente removidos');});}
@@ -1381,7 +1384,7 @@ function garMaisUmOk(pid,ix){if(trava('m1'+pid+ix,1500))return;const p=S.pedidos
 /* Depois de enviar (Biblioteca 301): número grande, etapas e cancelar grátis só até a cozinha começar.
    No programa do notebook quem cancela é a equipe (o servidor não aceita isso do celular do cliente). */
 const nPed=p=>String(p.id).slice(-4),canceladoTodo=p=>p.itens.length>0&&p.itens.every(i=>i.status==='cancelado');
-const podeCancelar=p=>!PC&&ui.view==='cliente'&&!p.pago&&!p.fechado&&(p.origem==='cliente'||p.origem==='cardápio online')&&p.itens.every(i=>i.status==='novo');
+const podeCancelar=p=>(!PC||NUV)&&ui.view==='cliente'&&!p.pago&&!p.fechado&&(p.origem==='cliente'||p.origem==='cardápio online')&&p.itens.every(i=>i.status==='novo');
 function cabPed(p,mesa){if(canceladoTodo(p))return `<div class="npd canc"><span>Pedido</span><b>${nPed(p)}</b><span>Cancelado. Nada será cobrado.</span></div>`;
   const e=etapaDelivery(p),ent=p.itens.every(i=>i.status==='entregue'||i.status==='cancelado'),ix=ent?3:e==='pronto'?2:e==='producao'?1:0;
   return `<div class="npd"><span>Seu pedido</span><b>${nPed(p)}</b>${mesa?`<div class="npe" aria-label="Situação do pedido">${['Enviado','Preparando','Pronto'].map((t,i)=>`<span class="${i<=ix?'on':''}"${i===Math.min(ix,2)?' aria-current="step"':''}>${t}</span>`).join('')}</div>`:'<span>Diga este número na loja</span>'}</div>${podeCancelar(p)?`<div class="npc"><span>Dá para cancelar até a cozinha começar.</span><button class="btn" onclick="cliCancelar(${p.id})">Cancelar pedido</button></div>`:''}`;}
@@ -1425,7 +1428,7 @@ function pagarParte(n){
 }
 function restaPix(extra){if(extra.mesa){const m=mesaByN(extra.mesa);return m&&m.status!=='livre'?conta(m).resta:0;}if(extra.pedido){const p=S.pedidos.find(x=>x.id===extra.pedido);return p&&!p.pago?totDel(p):0;}return Infinity;}
 function pagarPix(valor,ref,extra,depois){
-  valor=Math.round(valor*100)/100;if(valor<=0||trava('pix'+ref,1500))return;
+  valor=Math.round(valor*100)/100;if(valor<=0||trava('pix'+ref,1500))return;if(NUV)return PCNuvem.pix(valor,ref);
   if(restaPix(extra)<=0.009)return toast('Esta conta já está paga');
   const id=uid();
   modal(`<h3>Pague com Pix</h3><p><b style="font-size:22px">${brl(valor)}</b> · ${esc(ref)}</p><div class="qr">${qrSVG('00020126PIX-DEMO-'+S.loja.nome+'-'+id+'-'+valor.toFixed(2))}</div>
@@ -1512,7 +1515,7 @@ function ferramentasCli(){const u=ultimoPedido(),grande=document.documentElement
 function avisoMarca(){return window.MARCA_AVISO?`<div class="avdemo" role="note"><b>🧪 Cardápio de exemplo</b><span>${esc(window.MARCA_AVISO)}</span></div>`:'';}
 function topoCli(sub,pode,barra=''){barra=avisoMarca()+barra;
   const ab=lojaAberta(),c=S.clientes[so(ui.cli.tel)];
-  const lg=im('logo'),capa=RM()&&RM().produtos&&!(S.marca&&S.marca.capa)?S.produtos.flatMap(p=>p.sabores?p.grupos[1].opcoes.map(o=>o.foto):[p.foto]).filter(f=>f&&!f.startsWith('img:')).filter((f,i,a)=>a.indexOf(f)===i).slice(0,4):CHURR()&&!(S.marca&&S.marca.capa)?['c1','c5','c24','c2'].map(k=>FOTOS_CHURR[k]).filter(Boolean):(S.marca&&S.marca.capa||['bacon_duplo','x_bacon','combo_2sand','quatro_queijos']).map(im).filter(Boolean);
+  const lg=im('logo'),capa=RM()&&RM().produtos&&!(S.marca&&S.marca.capa)?S.produtos.flatMap(p=>p.sabores?p.grupos[1].opcoes.map(o=>o.foto):[p.foto]).filter(f=>f&&!f.startsWith('img:')).filter((f,i,a)=>a.indexOf(f)===i).slice(0,4):CHURR()&&!(S.marca&&S.marca.capa)?['c1','c5','c24','c2'].map(k=>FOTOS_CHURR[k]).filter(Boolean):(l=>l.length||CHURR()||window.MARCA_PRODS?l:S.produtos.map(p=>p.foto).filter((f,i,a)=>f&&!f.startsWith('img:')&&a.indexOf(f)===i).slice(0,4))((S.marca&&S.marca.capa||['bacon_duplo','x_bacon','combo_2sand','quatro_queijos']).map(im).filter(Boolean));
   return `<div class="hero ${lg?'':'semfoto'}">${capa.length?`<div class="cv">${capa.slice(0,4).map(s=>`<img src="${s}" alt="">`).join('')}</div><span class="tg">Imagens ilustrativas</span>`:''}<div class="lg" role="img" aria-label="${esc(S.loja.nome)}" style="${lg?`background:#000 url(${lg}) center/cover`:'font-size:30px'}">${lg?'':esc(S.loja.nome.split(' ').map(w=>w[0]).slice(0,2).join(''))}</div></div>
   <div class="inf"><span class="pill ${ab?'ok':'bad'}">${ab?'Aberto':'Fechado'}</span><span class="hr">${S.loja.pausado?'Pausado agora':!ab&&S.loja.respeitarHorario?'Abre '+esc(proxAbertura()):esc(S.loja.abre)+' às '+esc(S.loja.fecha)}</span>${notaMedia()?`<span class="nota">★ ${notaMedia().m}</span>`:''}${sub?`<span class="mesatag">${esc(sub)}</span>`:''}</div>
   <h1 class="lnome">${esc(S.loja.nome)}</h1>
@@ -1823,14 +1826,14 @@ function checkout(){
   <label class="opt small"><input type="checkbox" id="dofertas"> Quero receber promoções da loja pelo WhatsApp (opcional, dá para sair a qualquer momento)</label>
   <label class="f">Cupom de desconto</label><div class="row"><input id="dcup" placeholder="Ex.: BEMVINDO10" style="flex:1;text-transform:uppercase" oninput="ckTot()"></div><div id="dcupi" class="small"></div>
   <div id="dpts" class="small"></div>
-  <label class="f">Pagamento</label><select id="dpag" onchange="$('#dtrocobox').style.display=this.value==='Dinheiro'?'':'none'"><option>Pix (confirmação automática)</option><option>Cartão na entrega</option><option>Dinheiro</option></select>
+  <label class="f">Pagamento</label><select id="dpag" onchange="$('#dtrocobox').style.display=this.value==='Dinheiro'?'':'none'">${NUV?(S.loja.pixChave?'<option>Pix</option>':''):'<option>Pix (confirmação automática)</option>'}<option>Cartão na entrega</option><option>Dinheiro</option></select>
   <div id="dtrocobox" style="display:none"><label class="f" for="dtroco">Precisa de troco? Para quanto?</label><div class="trocos">${[['Não preciso',0],['R$ 50',50],['R$ 100',100],['R$ 200',200]].map(([t,v])=>`<button type="button" class="chip" onclick="$('#dtroco').value=${v}||'';this.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===this))">${t}</button>`).join('')}</div><input id="dtroco" inputmode="decimal" placeholder="Outro valor (ex.: 70)"></div>
   ${ckExtra(ui.cli.cart)}${!lojaAberta()&&!encHoras(ui.cli.cart)?`<p class="aviso small">Estamos fechados agora: o pedido fica agendado e sai ${esc(proxAbertura())}.</p>`:''}
   <div id="dprev" class="dprev"></div><div class="tot"><span>Itens</span><span>${brl(t)}</span></div><div class="tot" id="ddesc" style="display:none;color:var(--ok)"><span>Desconto</span><span></span></div><div class="tot"><span>Entrega</span><span id="dtx"></span></div><div class="tot big"><span>Total</span><span id="dtt"></span></div>
   <button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" onclick="confirmaDelivery()">Confirmar pedido</button>`);
   ckTot();
 }
-function cupom(cod,t){cod=(cod||'').trim().toUpperCase();if(!cod)return {v:0};const c=(S.cupons||[]).find(x=>x.cod===cod&&x.ativo);
+function cupom(cod,t){cod=(cod||'').trim().toUpperCase();if(!cod)return {v:0};if(NUV)PCNuvem.cupom(cod);const c=(S.cupons||[]).find(x=>x.cod===cod&&x.ativo);
   if(!c)return {v:0,msg:'Cupom não encontrado'};if(t<(c.min||0))return {v:0,msg:'Cupom vale a partir de '+brl(c.min)};
   return {v:Math.round((c.tipo==='%'?t*c.valor/100:Math.min(c.valor,t))*100)/100,cod,msg:'Cupom aplicado ✓'};}
 function descDelivery(){const t=ui.cli.cart.reduce((a,i)=>a+itemTotal(i),0);const cp=cupom($('#dcup')&&$('#dcup').value,t);
@@ -1869,7 +1872,7 @@ function confirmaDelivery(){
   else{save();closeModal();vitoria('Pedido enviado','Acompanhe o status aqui');}
 }
 function avaliar(id,n){const p=S.pedidos.find(x=>x.id===id);p.nota=n;const v=S.vendas.find(v=>v.ref&&v.ref.startsWith('#'+id));if(v)v.nota=n;save();vitoria('Obrigado!','Sua avaliação ajuda a loja');}
-function notaMedia(){const n=S.vendas.filter(v=>v.nota).map(v=>v.nota).concat(S.pedidos.filter(p=>p.nota&&!S.vendas.some(v=>v.nota&&v.ref&&v.ref.startsWith('#'+p.id))).map(p=>p.nota));return n.length?{m:(n.reduce((a,b)=>a+b,0)/n.length).toFixed(1).replace('.',','),q:n.length}:null;}
+function notaMedia(){if(S.notaM)return S.notaM;const n=S.vendas.filter(v=>v.nota).map(v=>v.nota).concat(S.pedidos.filter(p=>p.nota&&!S.vendas.some(v=>v.nota&&v.ref&&v.ref.startsWith('#'+p.id))).map(p=>p.nota));return n.length?{m:(n.reduce((a,b)=>a+b,0)/n.length).toFixed(1).replace('.',','),q:n.length}:null;}
 function trackHTML(p){
   const e=etapaDelivery(p),ent=p.modo==='entrega';
   const passos=[['recebido','Recebido'],['producao','Em produção'],['pronto',ent?'Pronto':'Pode vir buscar!'],...(ent?[['saiu','Saiu para entrega']]:[]),['entregue','Entregue']];
@@ -2076,7 +2079,7 @@ function delEtapa(id,e){
   if(e==='entregue'&&p.saiuEm&&p.cliente&&p.cliente.bairro){const m=(now()-p.saiuEm)/MIN;if(m>=1&&m<=120){const T=tempos();(T.rota[p.cliente.bairro]=T.rota[p.cliente.bairro]||[]).push(Math.round(m));T.rota[p.cliente.bairro]=T.rota[p.cliente.bairro].slice(-15);}}
   if(e==='saiu')p.itens.forEach(i=>{if(i.status!=='cancelado')i.status='entregue'});
   if(e==='entregue'){
-    p.fechado=true;if(p.pag!=='Pix')addPontos(p.cliente.tel,totDel(p));
+    p.fechado=true;if(p.pag!=='Pix'||NUV)addPontos(p.cliente.tel,totDel(p));
     S.vendas.push({id:uid(),tipo:'delivery',ref:'#'+p.id+' '+p.cliente.nome,em:now(),sub:pedTotal(p),serv:0,taxa:p.taxa,total:totDel(p),garcom:'',desc:p.desc||0,cupom:p.cupom||'',entregador:p.entregador||'',nota:p.nota||0,
       itens:p.itens.filter(i=>i.status!=='cancelado').map(i=>({nome:i.nome,qtd:i.qtd,valor:itemTotal(i),opc:juntaAd(i.adics).map(a=>a.nome).join(', ')})),formas:[{forma:p.pag,valor:totDel(p)}]});
     ui.cx.sel=null;
@@ -2663,16 +2666,16 @@ function apagarDemo(){comDono('Apagar o movimento de exemplo',()=>{S.vendas=S.ve
 function equipeQR(){
   const apps=[['App do garçom','Mesas, pedidos e avisos','garcom'],['App do dono','Painel, vendas e cardápio','painel'],['Cozinha','Tablet ou TV da cozinha','cozinha'],['Caixa','Receber e fechar contas','caixa'],['App do entregador','Entregas, rota e WhatsApp','entregador']];
   const link=v=>PC&&PC.linkEquipe?PC.linkEquipe.replace(/v=[a-z]+/,'v='+v):base()+'#v='+v;
-  return `<div class="card noprint"><h3>Apps da equipe no celular</h3><p class="mut small">${PC?'Celular no Wi-Fi da loja: a':'A'}ponte a câmera para o QR, abra o link e toque em <b>📲 Instalar app</b> (ou ⋮ › Adicionar à tela inicial no Chrome). Cada um entra com o próprio PIN. Não mostre estes QR para clientes.</p>
+  return `<div class="card noprint"><h3>Apps da equipe no celular</h3><p class="mut small">${PC&&!NUV?'Celular no Wi-Fi da loja: a':'A'}ponte a câmera para o QR, abra o link e toque em <b>📲 Instalar app</b> (ou ⋮ › Adicionar à tela inicial no Chrome). Cada um entra com o próprio PIN. Não mostre estes QR para clientes.</p>
   <div class="qrs">${apps.map(([t,s,v])=>`<div class="qrc"><div class="nm" style="font-size:17px">${t}</div>${qrSVG(link(v))}<div style="font-size:12px">${s}</div></div>`).join('')}</div></div>`;}
 function pnCelular(){
-  const mt=S.mesas.find(m=>m.teste),dl=base()+'#delivery';
-  return `${PC?`<div class="aviso">Os celulares precisam estar no Wi-Fi da loja. Endereço do notebook: <b>${esc(PC.lan||'sem rede')}</b>.</div>`:''}
+  const mt=S.mesas.find(m=>m.teste),dl=base()+(NUV?'':'#delivery');
+  return `${NUV?`<div class="card"><h3>Endereço da loja na internet</h3><p style="overflow-wrap:anywhere"><b>${esc(PC.lan)}</b></p><p class="mut small">Funciona em qualquer internet, dentro e fora da loja.</p>${PC.papel==='dono'?'<button class="btn" onclick="PCNuvem.aparelhos()">Ver aparelhos ligados</button>':''}</div>`:PC?`<div class="aviso">Os celulares precisam estar no Wi-Fi da loja. Endereço do notebook: <b>${esc(PC.lan||'sem rede')}</b>.</div>`:''}
   <div class="card"><h3>Para o cliente</h3><div class="qrs">
    <div class="qrc"><div class="nm">Mesa Teste</div>${qrSVG(linkMesa(mt))}<div style="font-size:12px">Aponte a câmera e faça o pedido</div><button class="btn sm acc noprint" style="margin-top:6px" onclick="imprimirQR(S.mesas.find(m=>m.teste))">Imprimir</button></div>
    <div class="qrc"><div class="nm" style="font-size:17px">${modOn('entregadores')?'Delivery e retirada':'Pedir e retirar'}</div>${qrSVG(dl)}<div style="font-size:12px">Link para o WhatsApp e o Instagram</div><button class="btn sm noprint" style="margin-top:6px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${dl}').then(()=>toast('Link copiado'),()=>toast('${dl}'))">Copiar link</button></div>
   </div><p class="mut small">Os QR de todas as mesas ficam em <a href="#" onclick="ui.pn.tab='mesas';render();return false">Mesas e QR</a>.</p></div>
-  ${equipeQR()}`;}
+  ${NUV&&PC.papel!=='dono'?'<div class="card"><p class="mut">Os links da equipe aparecem só no aparelho do dono.</p></div>':equipeQR()}`;}
 function pnResumo(){
   const d=diaDe(now()),vs=S.vendas.filter(v=>diaDe(v.em)===d);
   const tot=vs.reduce((a,v)=>a+v.total,0),serv=vs.reduce((a,v)=>a+(v.serv||0),0);
@@ -2704,7 +2707,7 @@ function novoProd(){const n=$('#npn').value.trim(),c=$('#npc').value.trim()||'Ou
 function pnMesas(){
   if(!modOn('qrmesa'))return `<div class="card"><p>📲 O <b>pedido pelo QR da mesa</b> está desligado: o garçom faz os pedidos pelo app dele.</p><p class="mut small">Pra ligar: Configurações › Funções do sistema › Cliente pede pelo QR da mesa.</p><button class="btn" onclick="ui.pn.tab='loja';render();scrollTo(0,0)">Ir pra Configurações</button></div>`;
   return `<div class="row sp noprint"><p class="mut small">Imprima e cole um QR em cada mesa. Se alguém fotografar e abusar, gere um código novo: o QR antigo deixa de funcionar.</p><div class="row"><button class="btn" onclick="S.mesas.push({n:S.mesas.length+1,codigo:novoCodigo(),status:'livre',abertaEm:0,garcom:'',serv:true});save()">Adicionar mesa</button><button class="btn acc hr-bt3d" onclick="imprimirQR(S.mesas.find(m=>m.teste))">Imprimir QR da Mesa Teste</button><button class="btn" onclick="print()">Imprimir todos</button></div></div>
-  ${PC?`<div class="aviso noprint">Programa do notebook: o QR abre pelo Wi-Fi da loja, no endereço <b>${esc(PC.lan||'sem rede')}</b>. O cliente precisa estar no Wi-Fi da loja. Se o roteador trocar o endereço do notebook, imprima os QR de novo.</div>${PC&&PC.linkEquipe?equipeQR():''}`:S.loja.url?'':'<div class="aviso noprint">O QR impresso só abre no celular do cliente quando o sistema estiver na internet. Enquanto isso, ele aponta para este arquivo do notebook. Coloque o endereço online em Painel › Loja.</div>'}
+  ${NUV?'':PC?`<div class="aviso noprint">Programa do notebook: o QR abre pelo Wi-Fi da loja, no endereço <b>${esc(PC.lan||'sem rede')}</b>. O cliente precisa estar no Wi-Fi da loja. Se o roteador trocar o endereço do notebook, imprima os QR de novo.</div>${PC&&PC.linkEquipe?equipeQR():''}`:S.loja.url?'':'<div class="aviso noprint">O QR impresso só abre no celular do cliente quando o sistema estiver na internet. Enquanto isso, ele aponta para este arquivo do notebook. Coloque o endereço online em Painel › Loja.</div>'}
   <div class="qrs">${S.mesas.map(m=>`<div class="qrc"><div class="nm">${nomeMesa(m)}</div>${qrSVG(linkMesa(m))}<div style="font-size:12px"><b>Ver o cardápio e pedir</b><br>Aproxime o celular ou aponte a câmera</div><div style="font-size:11px;color:#666">${esc(S.loja.nome)} · código ${m.codigo}</div>
   <div class="row noprint" style="justify-content:center;margin-top:6px"><button class="btn sm" onclick="trocaCod(${m.n})">Novo código</button><button class="btn sm" onclick="ui.cli.mesa='${m.codigo}';SS.setItem('pc_mesa','${m.codigo}');setView('cliente')">Abrir como cliente</button></div></div>`).join('')}</div>
   <p class="mut small noprint" ${PC?'hidden':''}>Na demonstração o QR abre este arquivo. Na versão real ele abre o endereço da loja na internet, por exemplo pedidocerto.app/kombinado/m/X7K2.</p>`;
@@ -2722,6 +2725,9 @@ function verRamo(id){const u=new URL(location.href);if(id==='lanchonete')u.searc
 function trocaRamo(id){if(id===(S.loja.ramo||'lanchonete'))return closeModal();if(id==='churrascaria'||id==='lanchonete')return toast('Para este tipo, fale com a HR Smart na instalação');
   if(S.pedidos.some(p=>!p.fechado))return toast('Feche os pedidos abertos antes de trocar o cardápio');
   comDono('Trocar o cardápio pelo exemplo de '+PCRamos.R[id].nome,()=>{modal(`<h3>Trocar para ${esc(PCRamos.R[id].nome)}?</h3><p>O cardápio de agora (${plural(S.produtos.length,'produto')}) sai e entra o exemplo de ${esc(PCRamos.R[id].nome.toLowerCase())}. Vendas, clientes e mesas continuam.</p><button class="btn" style="width:100%;min-height:52px" onclick="baixarBackup()">Baixar cópia antes</button><button class="btn bad" style="width:100%;min-height:52px;margin-top:8px" onclick="trocaRamoOk('${id}')">Trocar o cardápio</button>`);});}
+/* chave Pix no formato do banco: celular ganha +55, CPF/CNPJ fica só número */
+function pixArruma(v){v=String(v||'').trim();if(!v||v.includes('@')||/^[0-9a-f-]{36}$/i.test(v))return v.toLowerCase();const n=so(v);if(v.startsWith('+'))return '+'+n;if(n.length===14)return n;if(n.length===11&&/[()]/.test(v)||n.length===11&&n[2]==='9'&&!cpfOk(n))return '+55'+n;return n;}
+function cpfOk(c){if(/^(\d)\1+$/.test(c))return false;for(let t=9;t<11;t++){let s=0;for(let i=0;i<t;i++)s+=+c[i]*(t+1-i);if((s*10%11)%10!==+c[t])return false;}return true;}
 function trocaRamoOk(id){PCRamos.aplica(S,id);S.v3=1;S.v2=1;S.monteV=1;log('Tipo de loja: '+PCRamos.R[id].nome);closeModal();save();vitoria('Cardápio trocado',PCRamos.R[id].nome);setTimeout(()=>location.reload(),PC?2500:1300);}
 function pnLoja(){
   const L=S.loja;
@@ -2729,6 +2735,7 @@ function pnLoja(){
   <div class="fn-bas"><span>Sempre ligado</span>${['Pedidos','Cozinha','Caixa','Garçom e mesas','Cardápio','Relatórios',...(CHURR()?['Self-service']:[])].map(b=>`<i>${b}</i>`).join('')}</div>
   ${MODS_PC.map(([id,ic,nm,x])=>`<label class="fn ${modOn(id)?'on':''}"><span class="fn-ic">${ic}</span><span class="fn-t"><b>${nm}</b><small>${x}</small></span><input type="checkbox" class="fn-in" ${modOn(id)?'checked':''} onchange="trocaMod(this,'${id}')" aria-label="${esc(nm)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>`).join('')}
   <button class="fn-pedir" onclick="pedirHR()"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande pra HR Smart: a gente cria o botão pra você.</small></span><span>›</span></button>
+  ${NUV?`<h3 style="margin-top:18px">Pix da loja</h3>${PC.papel==='dono'?`<p class="mut small">O cliente vê o QR e o copia e cola com o valor certo, direto para a sua conta. Você confirma quando o dinheiro cair. Sem chave, o Pix não aparece no cardápio.</p><label class="f">Chave Pix</label><input value="${esc(L.pixChave||'')}" autocomplete="off" placeholder="CNPJ, e-mail, +55 celular ou chave aleatória" onchange="S.loja.pixChave=pixArruma(this.value);save()"><div class="row"><div class="grow"><label class="f">Nome que aparece no banco</label><input value="${esc(L.pixNome||'')}" maxlength="25" onchange="S.loja.pixNome=this.value.trim();save()"></div><div class="grow"><label class="f">Cidade</label><input value="${esc(L.pixCidade||'')}" maxlength="15" onchange="S.loja.pixCidade=this.value.trim();save()"></div></div>`:'<p class="mut small">Só o aparelho do dono muda a chave Pix.</p>'}`:''}
   ${DEMO_PC?'':`<details class="small" style="margin-top:10px"><summary class="mut">Código HR Smart da loja</summary><div class="row"><div class="grow"><label class="f">Código da loja</label><input value="${esc(L.hrBid||'')}" onchange="S.loja.hrBid=this.value.trim();save()"></div><div class="grow"><label class="f">Chave</label><input value="${esc(L.hrChave||'')}" autocomplete="off" onchange="S.loja.hrChave=this.value.trim();save()"></div></div><p class="mut small">A HR Smart passa esses dois na implantação. É o que faz o pedido chegar pra ela.</p></details>`}</div>
   <div class="card"><label class="f">Nome da loja</label><input value="${esc(L.nome)}" onchange="S.loja.nome=this.value;save()">
   <div class="row"><div class="grow"><label class="f">CNPJ ou CPF da loja</label><input value="${esc(L.cnpj||'')}" onchange="S.loja.cnpj=this.value;save()"></div><div class="grow"><label class="f">WhatsApp da loja</label><input value="${esc(L.whats||'')}" onchange="S.loja.whats=this.value;save()"></div></div>
@@ -2842,8 +2849,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 </script>
 <script>/* ===== Sistema no Padrão HR (21/12): menu das pessoas com ícones (53), abertura da marca (55), sem cara de IA (57), demonstração pronta ===== */
 (function(){
+  const l=document.createElement('link');l.rel='stylesheet';l.href='acabamento-pc.css?v=2';document.head.append(l);
   if(SO_CARDAPIO)return;
-  const l=document.createElement('link');l.rel='stylesheet';l.href='acabamento-pc.css?v=1';document.head.append(l);
   document.body.classList.add('pc-sis');
   const nome=window.MARCA_LOJA||(S.loja&&S.loja.nome)||'Pedido Certo';const lg=document.getElementById('demoLogo');if(lg)lg.textContent=nome;
   const SV=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;

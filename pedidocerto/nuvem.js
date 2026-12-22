@@ -1,0 +1,175 @@
+/* Pedido Certo pela internet: envia só o que mudou, recebe na hora por uma ligação aberta e guarda o que ficou sem enviar.
+   dif/aplica são usados também pelo servidor (pedidocerto-worker). Só age quando a página vem do servidor (PC_LOCAL.nuvem). */
+(function () {
+  'use strict';
+  const obj = x => x && typeof x === 'object' && !Array.isArray(x);
+  const ch = x => obj(x) ? (x.id != null ? 'i' + x.id : x.n != null ? 'n' + x.n : null) : null;
+  const comCh = a => { if (!a.length) return false; const v = new Set(); for (const x of a) { const c = ch(x); if (c == null || v.has(c)) return false; v.add(c); } return true; };
+  const PERIGO = new Set(['__proto__', 'constructor', 'prototype']);
+  function igual(a, b) {
+    if (a === b) return true;
+    if (typeof a !== 'object' || typeof b !== 'object' || !a || !b || Array.isArray(a) !== Array.isArray(b)) return false;
+    const ka = Object.keys(a); if (ka.length !== Object.keys(b).length) return false;
+    for (const k of ka) if (!Object.prototype.hasOwnProperty.call(b, k) || !igual(a[k], b[k])) return false;
+    return true;
+  }
+  /* { m: { chave: {v} | {s:[itens],d:[chaves],o?:[ordem]} | {os:{},od:[]} }, f:[chaves apagadas] } */
+  function dif(a, b) {
+    const m = {}, f = []; a = a || {}; b = b || {};
+    for (const k of Object.keys(a)) if (!(k in b)) f.push(k);
+    for (const k of Object.keys(b)) {
+      const x = a[k], y = b[k]; if (k in a && igual(x, y)) continue;
+      if (Array.isArray(x) && Array.isArray(y) && comCh(y) && (!x.length || comCh(x))) {
+        const mx = new Map(x.map(i => [ch(i), i])), ky = y.map(ch), sy = new Set(ky), s = y.filter(i => !mx.has(ch(i)) || !igual(mx.get(ch(i)), i)), d = [...mx.keys()].filter(c => !sy.has(c));
+        const mantem = x.map(ch).filter(c => sy.has(c)); m[k] = mantem.every((c, i) => ky[i] === c) ? { s, d } : { s, d, o: ky };
+      } else if (obj(x) && obj(y)) {
+        const os = {}, od = Object.keys(x).filter(c => !(c in y)); for (const c of Object.keys(y)) if (!(c in x) || !igual(x[c], y[c])) os[c] = y[c]; m[k] = { os, od };
+      } else m[k] = { v: y };
+    }
+    return { m, f };
+  }
+  const vazio = d => !Object.keys(d.m || {}).length && !(d.f || []).length;
+  function aplica(b, d) {
+    const r = { ...(b || {}) };
+    for (const k of (d && d.f) || []) delete r[k];
+    for (const [k, x] of Object.entries((d && d.m) || {})) {
+      if (PERIGO.has(k) || !x) continue;
+      if ('v' in x) r[k] = x.v;
+      else if (x.os) { const o = { ...(obj(r[k]) ? r[k] : {}) }; for (const c of x.od || []) delete o[c]; for (const c of Object.keys(x.os)) if (!PERIGO.has(c)) o[c] = x.os[c]; r[k] = o; }
+      else {
+        const l = (Array.isArray(r[k]) ? r[k] : []).slice(), ix = new Map(l.map((i, n) => [ch(i), n]));
+        for (const i of x.s || []) { const c = ch(i), n = ix.get(c); if (n != null) l[n] = i; else { ix.set(c, l.length); l.push(i); } }
+        const fora = new Set(x.d || []); let fim = l.filter(i => !fora.has(ch(i)));
+        if (x.o) { const mp = new Map(fim.map(i => [ch(i), i])), na = new Set(x.o); fim = x.o.map(c => mp.get(c)).filter(Boolean).concat(fim.filter(i => !na.has(ch(i)))); }
+        r[k] = fim;
+      }
+    }
+    return r;
+  }
+  if (typeof module === 'object' && module.exports) { module.exports = { dif, aplica, vazio, igual, ch, comCh, obj }; return; }
+  const PCL = window.PC_LOCAL; if (!PCL || !PCL.nuvem) return;
+
+  /* ---------- no aparelho ---------- */
+  const eq = !!PCL.equipe, GUARDA = 'pcn_' + PCL.loja + (eq ? '_eq' : '_cli');
+  let ver = PCL.ver, base = PCL.estado ? JSON.stringify(PCL.estado) : null, indo = false, sujo = false, tentaT = 0, falhas = 0, ws = null, wsT = 0, ultimoSinal = 0, inteiro = false, visto = 0;
+  const depois = [];   // o que só pode acontecer quando o servidor aceitar o pedido
+  const copia = x => JSON.parse(JSON.stringify(x));
+  const guarda = () => { try { localStorage.setItem(GUARDA, JSON.stringify({ base, S, em: Date.now() })); } catch (e) { } };
+  const limpa = () => { try { localStorage.removeItem(GUARDA); } catch (e) { } };
+  function adota(novo) { base = JSON.stringify(novo); if (igual(novo, S)) return; const old = S; S = copia(novo); try { chegou(old); } catch (e) { } render(); }
+  function recusa(l) {
+    const r = l[0]; depois.length = 0;
+    if (!S.pedidos.some(p => p.id === ui.cli.del)) { ui.cli.del = 0; try { sessionStorage.removeItem('pc_del'); } catch (e) { } }
+    render();
+    modal(`<h3>Seu pedido não entrou</h3><p>${esc(r.motivo)}</p><p class="mut small">Nada foi cobrado.</p>${r.refaz ? `<button class="btn acc" style="width:100%;min-height:52px" onclick="closeModal();repetirPedido()">Conferir e pedir de novo</button>` : `<button class="btn acc" style="width:100%;min-height:52px" onclick="closeModal()">Entendi</button>`}`);
+  }
+  async function enviar() {
+    if (indo) { sujo = true; return; }
+    indo = true; clearTimeout(tentaT);
+    try {
+      do {
+        sujo = false;
+        const meu = copia(S), b = base ? JSON.parse(base) : null, d = b ? dif(b, meu) : null;
+        if (d && vazio(d)) break;
+        const cheio = !b || inteiro, corpo = cheio ? { estado: meu, baseEstado: b } : { base: ver, dif: d };
+        const r = await fetch('api/estado', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+        if (r.status === 401) { aviso('Este aparelho foi desconectado da loja. Peça um novo link ao dono.'); return; }
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 409 && j.semBase && !inteiro) { inteiro = true; sujo = true; continue; }
+        inteiro = false;
+        if (r.status === 429 || r.status === 400 || r.status === 413 || r.status === 403) { aviso(''); limpa(); const e = j.erro || 'Não foi possível salvar'; if (eq) toast(e); falhas = 0; await puxar(true); if (!eq) recusa([{ motivo: e }]); return; }
+        if (!r.ok) throw new Error(j.erro || 'falha');
+        falhas = 0; aviso(''); ver = j.ver;
+        const novo = j.estado || aplica(meu, j.dif);
+        if (!sujo) { limpa(); adota(novo); } else { base = JSON.stringify(j.estado || novo); /* o que mudou enquanto enviava entra na próxima volta */ S = aplica(copia(novo), dif(meu, S)); }
+        if (j.recusas && j.recusas.length) recusa(j.recusas); else { const l = depois.splice(0); l.forEach(f => { try { f(); } catch (e) { console.warn(e); } }); }
+      } while (sujo);
+    } catch (e) {
+      falhas++; guarda();
+      aviso(eq ? 'Sem internet. O que você fizer fica guardado e vai sozinho quando voltar.' : 'Sem internet. Seu pedido ainda não chegou na loja. Vai sozinho quando voltar.');
+      tentaT = setTimeout(enviar, Math.min(20000, 1500 * falhas));
+    } finally { indo = false; if (!falhas && !sujo && visto > ver) puxar(); }
+  }
+  async function puxar(forca) {
+    try { const r = await fetch('api/estado'); if (!r.ok) return; const j = await r.json(); if (!j.estado || (!forca && (indo || sujo || falhas))) return; /* nunca baixa por cima do que ainda não foi enviado */ if (forca || j.ver > ver) { ver = j.ver; adota(j.estado); } } catch (e) { }
+  }
+  function liga() {
+    clearTimeout(wsT); if (ws && ws.readyState < 2) return;
+    try { ws = new WebSocket(new URL('api/ws?v=' + ver, location.href.split('#')[0]).href.replace(/^http/, 'ws')); } catch (e) { return religa(); }
+    const w = ws;
+    w.onopen = () => { ultimoSinal = Date.now(); if (falhas) enviar(); };
+    w.onmessage = e => {
+      ultimoSinal = Date.now(); if (e.data === 'pong') return;
+      let d; try { d = JSON.parse(e.data); } catch (x) { return; }
+      if (d.fim) { location.reload(); return; }
+      if (indo || sujo || falhas) { visto = Math.max(visto, d.ver); return; } /* ocupado: confere quando terminar */ if (d.ver <= ver) return;
+      if (d.de === ver && base) { ver = d.ver; if (d.dif) adota(aplica(JSON.parse(base), d.dif)); } else puxar();
+    };
+    w.onclose = () => { if (ws === w) religa(); };
+  }
+  let vezes = 0;
+  const religa = () => { clearTimeout(wsT); wsT = setTimeout(() => { liga(); puxar(); }, Math.min(15000, 800 * ++vezes) + Math.random() * 500); };
+  setInterval(() => { if (!ws || ws.readyState !== 1) return; if (Date.now() - ultimoSinal > 75000) { try { ws.close(); } catch (e) { } ws = null; vezes = 0; religa(); return; } vezes = 0; try { ws.send('ping'); } catch (e) { } }, 30000);
+  addEventListener('online', () => { vezes = 0; liga(); if (falhas || sujo) enviar(); else puxar(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { vezes = 0; liga(); if (falhas) enviar(); else puxar(); } });
+  function aviso(t) {
+    let el = document.getElementById('pcoff'); if (!t) { if (el) el.style.display = 'none'; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'pcoff'; el.className = 'noprint'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.textContent = t; el.style.display = 'block';
+  }
+
+  /* ---------- Pix da própria loja (copia e cola com o valor); quem confirma é a loja ---------- */
+  const limpaTx = (t, n) => String(t || '').normalize('NFD').replace(/[^\x20-\x7e]/g, '').replace(/[^A-Za-z0-9 .-]/g, '').trim().slice(0, n);
+  const campo = (id, v) => id + String(v.length).padStart(2, '0') + v;
+  function crc(s) { let c = 0xFFFF; for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, '0'); }
+  function brcode(L, valor, ref) {
+    const t = campo('00', '01') + campo('26', campo('00', 'br.gov.bcb.pix') + campo('01', String(L.pixChave).trim())) + campo('52', '0000') + campo('53', '986') + campo('54', valor.toFixed(2)) + campo('58', 'BR') + campo('59', limpaTx(L.pixNome || L.nome, 25) || 'LOJA') + campo('60', limpaTx(L.pixCidade || 'BRASIL', 15)) + campo('62', campo('05', String(ref).replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***')) + '6304';
+    return t + crc(t);
+  }
+  function pix(valor, ref) {
+    const abre = () => {
+      const L = S.loja; if (!L.pixChave) return modal('<h3>Pagamento</h3><p>Combine o pagamento com a loja. Seu pedido já entrou.</p><button class="btn acc" style="width:100%" onclick="closeModal()">Entendi</button>');
+      const cod = brcode(L, valor, 'PC' + String(ref).replace(/\D/g, ''));
+      modal(`<h3>Pague com Pix</h3><p><b style="font-size:24px">${brl(valor)}</b><br><span class="mut small">${esc(ref)} · ${esc(L.pixNome || L.nome)}</span></p><button class="btn acc" id="pixcp" style="width:100%;min-height:52px">Copiar código Pix</button><div class="qr" style="margin:14px 0">${qrSVG(cod)}</div><p class="aviso" id="pixst">A loja confirma quando o Pix cair. O pedido só aparece como pago depois disso.</p>`);
+      const bt = document.getElementById('pixcp'); bt.onclick = () => { const ok = () => { bt.textContent = 'Código copiado. Abra o app do banco'; }; navigator.clipboard ? navigator.clipboard.writeText(cod).then(ok, () => prompt('Copie o código', cod)) : prompt('Copie o código', cod); };
+    };
+    if (indo || sujo || falhas) depois.push(abre); else abre();
+  }
+
+  /* cupom: quem confere é o servidor; aqui só entra o cupom que a pessoa digitou */
+  let cupT = 0; const vistos = new Set();
+  function cupom(cod) {
+    if (eq || !cod || cod.length < 3 || vistos.has(cod)) return; clearTimeout(cupT);
+    cupT = setTimeout(async () => { vistos.add(cod); try { const r = await fetch('api/cupom?c=' + encodeURIComponent(cod)), j = await r.json(); if (j.cupom) { S.cupons = [...(S.cupons || []).filter(c => c.cod !== cod), j.cupom]; } if (document.getElementById('dcup')) ckTot(); } catch (e) { vistos.delete(cod); } }, 450);
+  }
+
+  /* loja nova: começa com o cardápio de exemplo do ramo, sem gente nem senha de demonstração */
+  function comeca(s) {
+    const i = PCL.inicio; if (!i) return s;
+    if (i.ramo === 'churrascaria') s.churrV = 2; else if (i.ramo && window.PCRamos && PCRamos.valido(i.ramo)) PCRamos.aplica(s, i.ramo);
+    if (window.PCRamos && (!i.ramo || i.ramo === 'lanchonete')) { PCRamos.fotosLanch(s.produtos); if (window.PCMonte) s.produtos = [...PCMonte.exemplos(), ...s.produtos]; }
+    Object.assign(s.loja, { nome: i.nome, respeitarHorario: true }); s.garcons = []; s.entregadores = []; s.cupons = []; s.reservas = []; s.assin = []; s.vendas = []; s.pedidos = []; s.clientes = {}; s.registro = []; s.donoPin = i.pin; delete s.donoH; delete s.demoMov; s.v2 = s.v3 = s.monteV = 1;
+    return s;
+  }
+
+  /* aparelhos ligados (só no aparelho do dono) */
+  const QDO = t => { const m = Math.round((Date.now() - t) / 60000); return m < 2 ? 'agora' : m < 60 ? 'há ' + m + ' min' : m < 1440 ? 'há ' + Math.round(m / 60) + ' h' : new Date(t).toLocaleDateString('pt-BR'); };
+  async function aparelhos() {
+    const r = await fetch('api/equipe'); if (!r.ok) return toast('Abra no aparelho do dono'); const j = await r.json();
+    modal(`<h3>Aparelhos ligados</h3><p class="mut small">Perdeu um celular ou alguém saiu da equipe? Desconecte aqui.</p>${j.sessoes.map(s => `<div class="row sp" style="padding:10px 0;border-bottom:1px solid var(--line,rgba(128,128,128,.25))"><span><b>${esc(s.nome)}</b><br><small class="mut">${s.papel === 'dono' ? 'Dono' : 'Equipe'} · usado ${QDO(s.visto)}</small></span>${s.este ? '<span class="mut small">este aparelho</span>' : `<button class="btn" data-tira="${s.id}">Desconectar</button>`}</div>`).join('')}<button class="btn" id="novaCh" style="width:100%;margin-top:14px">Trocar os links da equipe</button><p class="mut small">Os links e QR antigos param de ligar aparelhos novos. Quem já está ligado continua.</p>`);
+    document.querySelectorAll('[data-tira]').forEach(b => b.onclick = async () => { b.disabled = true; await fetch('api/equipe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tira: b.dataset.tira }) }); aparelhos(); });
+    document.getElementById('novaCh').onclick = async () => { const x = await (await fetch('api/equipe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"trocar":1}' })).json(); PCL.linkEquipe = x.linkEquipe; closeModal(); render(); toast('Links trocados'); };
+  }
+
+  function inicia() {
+    liga();
+    if (!PCL.estado) { if (eq) enviar(); return; }
+    // ficou algo sem enviar da última vez (sem internet e a página fechou)
+    try {
+      const g = JSON.parse(localStorage.getItem(GUARDA) || 'null');
+      if (g && g.base && Date.now() - g.em < (eq ? 12 : 1) * 36e5) { const d = dif(JSON.parse(g.base), g.S); if (!vazio(d)) { S = aplica(copia(S), d); render(); enviar(); } }
+      else if (g) limpa();
+    } catch (e) { limpa(); }
+  }
+  window.PCNuvem = { enviar, inicia, pix, cupom, comeca, aparelhos, brcode, depois: f => { if (indo || sujo || falhas) depois.push(f); else f(); }, espera: () => indo || sujo || falhas > 0 };
+})();

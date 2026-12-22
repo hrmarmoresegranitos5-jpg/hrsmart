@@ -1,0 +1,23 @@
+name = "pedidocerto"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Telas do Pedido Certo (montar.js copia de ../pedidocerto)
+[assets]
+directory = "./publico"
+binding = "TELAS"
+run_worker_first = true
+
+# Cada loja é um objeto separado, com banco próprio: uma loja nunca enxerga a outra
+[[durable_objects.bindings]]
+name = "LOJA"
+class_name = "Loja"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Loja"]
+
+[observability]
+enabled = true
+
+# Segredo (wrangler secret put ADMIN_TOKEN), nunca neste arquivo. Sem ele ninguém cria loja.

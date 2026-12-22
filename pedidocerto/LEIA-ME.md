@@ -1,6 +1,6 @@
 # Pedido Certo (HR Smart)
 
-Sistema para lanchonete, pastelaria e hamburgueria: cardápio na mesa por QR Code, app do garçom, tela da cozinha, caixa e painel do dono.
+Sistema para lanchonete, hamburgueria, pizzaria, pastelaria, padaria, adega, açaiteria e churrascaria (`ramos.js`): cardápio na mesa por QR Code, app do garçom, tela da cozinha, caixa e painel do dono.
 
 - Endereço: `hrsmart.app.br/pedidocerto/` (demonstração genérica). QR de teste: `hrsmart.app.br/pedidocerto/#m/TESTE`.
 - Um arquivo só (`index.html`, vanilla JS, sem build). Dados hoje no `localStorage` do aparelho (`pc_demo_v1`); várias janelas do mesmo navegador se atualizam juntas.
@@ -9,8 +9,8 @@ Sistema para lanchonete, pastelaria e hamburgueria: cardápio na mesa por QR Cod
 
 - **Programa para Windows sem internet**: `desktop-pedidocerto/` (o notebook serve o sistema no Wi-Fi da loja). Com `window.PC_LOCAL` o `index.html` guarda tudo no notebook em vez do `localStorage`.
 
-## Próxima fase (para o QR funcionar entre celular e notebook)
-Firebase (`hr-smart-barbearia`): `/pedidocerto/{bid}` com cardápio público, `mesas/{codigo}` só por `get`, `pedidos` com criação controlada (mesa aberta), equipe por `/acessos/{email}`; login Google; licença em `/licencas/{bid}`. Regras novas: só acrescentar bloco em `barbearia/firestore.rules` (o Hangel publica no Console).
+## Pela internet
+`pedidocerto-worker/` + `nuvem.js` (22/12, v49). Substitui o plano antigo de Firebase. Ver `pedidocerto-worker/LEIA-ME.md`.
 
 ## Ramo churrascaria (18/12)
 - Demonstração: `hrsmart.app.br/pedidocerto/?ramo=churrascaria` (guarda em `pc_churr_v1`, separado da lanchonete). Marca de loja: `window.PC_RAMO='churrascaria'` + `MARCA_*` (a versão da Churrascaria Gomes fica fora do repo).
