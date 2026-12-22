@@ -546,8 +546,8 @@ ACT.ajudaOk = el => { try { LS.setItem(el.dataset.k, '1'); } catch {} render(); 
 ACT.ajuda = () => { if (APRES && !ehBarbeiro()) { APRES.ajuda(S.view); $('#view').scrollTop = 0; return; } try { LS.removeItem('bb_aj_' + chaveAjuda() + '_' + papelAjuda()); } catch {} render(); $('#view').scrollTop = 0; };
 async function carregarApres() {
   try {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../kit/apresentacao/apresentacao.css?v=1'; document.head.append(css);
-    await new Promise((ok, no) => { const j = document.createElement('script'); j.src = '../kit/apresentacao/apresentacao.js?v=1'; j.onload = ok; j.onerror = no; document.head.append(j); });
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../kit/apresentacao/apresentacao.css?v=2'; document.head.append(css);
+    await new Promise((ok, no) => { const j = document.createElement('script'); j.src = '../kit/apresentacao/apresentacao.js?v=2'; j.onload = ok; j.onerror = no; document.head.append(j); });
     const { ligarApresentacao } = await import('./apresentacao-demo.js?v=1');
     APRES = ligarApresentacao({ ir: v => { if (S.view !== v) { S.view = v; if (v === 'caixa') S.caixaDia = hoje(); render(); $('#view').scrollTop = 0; } }, redesenha: () => render(), nome: esc(S.bar.nome) });
     S._bvChk = 0; render();

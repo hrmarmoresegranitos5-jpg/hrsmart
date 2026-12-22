@@ -2103,7 +2103,7 @@ const fsLer=d=>Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,v
 const DEMO_PC=!PC;
 if(DEMO_PC){const b=document.getElementById('btTour');if(b)b.hidden=false;
   /* voz da apresentação (kit/apresentacao): só na demonstração; sem internet a apresentação segue sem voz */
-  if(location.protocol!=='file:'){const i=location.pathname.indexOf('/pedidocerto'),k=(i<0?'/':location.pathname.slice(0,i+1))+'kit/apresentacao/apresentacao',c=document.createElement('link'),j=document.createElement('script');c.rel='stylesheet';c.href=k+'.css?v=1';j.src=k+'.js?v=1';document.head.append(c,j);}}
+  if(location.protocol!=='file:'){const i=location.pathname.indexOf('/pedidocerto'),k=(i<0?'/':location.pathname.slice(0,i+1))+'kit/apresentacao/apresentacao',c=document.createElement('link'),j=document.createElement('script');c.rel='stylesheet';c.href=k+'.css?v=2';j.src=k+'.js?v=2';document.head.append(c,j);}}
 const TIPOS_PED=[['desligar','Poder desligar algo que não uso'],['funcao','Uma função nova'],['naoGostou','Não gostei de algo'],['outro','Outra coisa']];
 function pedirHR(){
   modal(`<h3>Pedir à HR Smart</h3><p class="mut small">Conte o que quer mudar. Chega na hora pra HR Smart.</p><label class="f">O que você quer?</label><select id="phTipo">${TIPOS_PED.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>

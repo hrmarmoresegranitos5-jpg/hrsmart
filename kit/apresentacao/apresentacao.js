@@ -85,7 +85,7 @@
     fechar() { if (!P) return; P = null; clearInterval(t0); limpa(); HRVoz.parar(); document.getElementById('hrt')?.remove(); const f = ao.fechou; ao = {}; f?.(); },
     // uma vez por visita, a demonstração abre convidando
     convite(passos, op) { try { if (sessionStorage.getItem('hrt_convite')) return; sessionStorage.setItem('hrt_convite', '1'); } catch { } if (!P) HRTour.iniciar(passos, { ...op, convite: true }); },
-    botao: () => '<button type="button" class="hrt-bt" data-hrt-ap>${PLAY}<span>Apresentação</span></button>',
+    botao: () => '<button type="button" class="hrt-bt" data-hrt-ap>' + PLAY + '<span>Apresentação</span></button>',
     geral: null,   // o app informa: () => passos
     // card de 1 linha: {t, l:[frases], passos:[...]}
     card(id, c, redesenha) {
