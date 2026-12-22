@@ -212,7 +212,7 @@ Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 
 · Depois de enviar: **número grande do pedido** ("mostre no balcão"), etapas Enviado → Preparando → Pronto, "Me avise quando ficar pronto" e cancelar grátis só até a cozinha começar.
 · Regras: preço, limite de ingredientes e estoque conferidos no servidor; fotos reais do cliente; a animação nunca segura o toque; o pagamento segue a seção 1b.
 · Testar: tocar rápido em vários ingredientes, tirar e pôr de novo, trocar o tamanho com ingredientes escolhidos, duplo toque em "Fazer pedido" = 1 pedido, cancelar depois que a cozinha começou, 360 px e movimento reduzido.
-*Onde usar: Pedido Certo. Ainda não feito.*
+*Feito no Pedido Certo v46 (`pedidocerto/monte.js`): hambúrguer, pizza e açaí. Falta o botão "Me avise" com notificação; hoje a tela aberta toca e avisa.*
 
 **302 · Desempenho — 21 ajustes para o site abrir rápido.** Lista prática que completa a 17 (medir antes e depois continua valendo).
 · **Imagens:** 1 converter para WebP; 2 declarar largura e altura; 3 carregar sob demanda o que está fora da primeira tela; 4 mandar o tamanho certo para cada tela; 5 dar prioridade à imagem do topo (essa nunca com lazy load).

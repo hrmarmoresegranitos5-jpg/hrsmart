@@ -82,3 +82,4 @@ body.pc-sis:not([data-view=cliente]) #mbox .grp .opt:has(input:checked){border-c
 @media (max-width:899px){body.pc-sis:has(#modal.on) #demo{transform:translateY(calc(100% + 24px));opacity:0;pointer-events:none}}
 body.pc-sis:not([data-view=cliente]) #mbox{background:var(--sis-card)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body.pc-sis .gico svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+body.pc-sis input[type=checkbox].hr-chave3d::before{content:none!important}
