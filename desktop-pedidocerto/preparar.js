@@ -6,6 +6,7 @@ for (const d of [app, vendor]) fs.rmSync(d, { recursive: true, force: true });
 fs.mkdirSync(path.join(app, 'icons'), { recursive: true }); fs.mkdirSync(vendor, { recursive: true }); fs.mkdirSync(build, { recursive: true });
 for (const f of ['index.html', 'privacidade.html', 'manifest.json', 'monte.js']) fs.copyFileSync(path.join(origem, f), path.join(app, f));
 for (const f of fs.readdirSync(path.join(origem, 'icons'))) fs.copyFileSync(path.join(origem, 'icons', f), path.join(app, 'icons', f));
+fs.cpSync(path.join(origem, 'fotos', 'monte'), path.join(app, 'fotos', 'monte'), { recursive: true });
 fs.copyFileSync(require.resolve('qrcode-generator/qrcode.js'), path.join(vendor, 'qrcode.min.js'));
 fs.copyFileSync(path.join(origem, 'icons', 'icon-512.png'), path.join(build, 'icon.png'));
 // imagens do pacote da Microsoft Store (MSIX)
