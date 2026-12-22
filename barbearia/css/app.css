@@ -347,7 +347,16 @@ input[type=checkbox], input[type=radio] { width: auto; }
 .lst-i.off { opacity: .5; }
 .hor { display: flex; flex-direction: column; gap: 8px; }
 .hor-l { display: grid; grid-template-columns: 1fr 92px auto 92px; align-items: center; gap: 8px; font-size: 14px; }
-.hor-l input[type=time] { padding: 9px 8px; font-size: 15px; }
+.hor-l input[type=time] { padding: 9px 8px; font-size: 15px; -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; box-sizing: border-box; text-align: center; }
+.iv-n { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; gap: 8px; }
+.iv-n .ib { width: 52px; height: 52px; font-size: 24px; }
+.iv-n b { text-align: center; font-size: 24px; font-variant-numeric: tabular-nums; }
+.iv-g { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 10px 0 8px; }
+html body #sheets .iv-f .iv-g button.chip.on[data-act], html body #sheets .iv-f .iv-g button.chip.on[data-act]:hover { background: var(--gold) !important; color: var(--sobre-cor, #17130b) !important; border-color: var(--gold) !important; font-weight: 700; }
+#ivEx { display: block; margin-top: 6px; }
+.hor-l > span { white-space: nowrap; }
+@media (max-width: 380px) { .hor-l { grid-template-columns: 1fr 76px auto 76px; gap: 6px; } .hor-l input[type=time]::-webkit-calendar-picker-indicator { display: none; } .hor-l input[type=time] { padding: 9px 4px; } }
+.iv-g .chip { min-height: 48px; justify-content: center; padding: 0; font-variant-numeric: tabular-nums; }
 .hor-l > span { color: var(--tx3); font-size: 13px; }
 .cores { display: flex; gap: 10px; flex-wrap: wrap; }
 .cores input { display: none; }

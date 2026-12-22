@@ -53,13 +53,15 @@ export function horarioDoDia(bar, data) {
   return { aberto: !!h.aberto && !fech, ini: h.ini || '09:00', fim: h.fim || '19:00' };
 }
 
-export const intervalo = bar => Number(bar.intervalo) || 30;
+// De quanto em quanto tempo o cliente pode marcar: o dono escolhe de 5 em 5 min (5 min a 2 h)
+export const intervalo = bar => Math.max(5, Math.min(120, Math.round((Number(bar.intervalo) || 30) / 5) * 5));
+// A trava do horário é sempre de 5 em 5 min, não depende do intervalo: o dono muda o intervalo e quem já marcou continua protegido
+export const TRAVA = 5;
 
-// Células da grade que um atendimento ocupa
+// Travas (de 5 em 5 min) que um atendimento ocupa
 export function celulas(bar, hora, duracao) {
-  const iv = intervalo(bar), out = [];
-  const ini = toMin(hora), fim = ini + Math.max(Number(duracao) || iv, 1);
-  for (let m = ini; m < fim; m += iv) out.push(toHM(m));
+  const out = [], ini = toMin(hora), fim = ini + Math.max(Number(duracao) || intervalo(bar), 1);
+  for (let m = Math.floor(ini / TRAVA) * TRAVA; m < fim; m += TRAVA) out.push(toHM(m));
   return out;
 }
 export const slotId = (barbeiroId, data, hora) => `${barbeiroId}_${data}_${hora.replace(':', '')}`;
@@ -74,13 +76,13 @@ export function horariosLivres(bar, data, duracao, ocupadas, { antecedenciaMin =
   const iv = intervalo(bar), ini = toMin(h.ini), fim = toMin(h.fim);
   const pIni = bar.pausa?.ativo ? toMin(bar.pausa.ini) : null, pFim = bar.pausa?.ativo ? toMin(bar.pausa.fim) : null;
   const ehHoje = data === hoje(); const agora = agoraMin() + antecedenciaMin;
-  const dur = Math.max(Number(duracao) || iv, iv);
+  const dur = Math.max(Number(duracao) || iv, 1);
   const livres = [];
   for (let m = ini; m + dur <= fim; m += iv) {
     if (ehHoje && m < agora) continue;
     if (pIni != null && m < pFim && m + dur > pIni) continue;
     let ok = true;
-    for (let c = m; c < m + dur; c += iv) if (ocupadas.has(toHM(c))) { ok = false; break; }
+    for (let c = Math.floor(m / TRAVA) * TRAVA; c < m + dur; c += TRAVA) if (ocupadas.has(toHM(c))) { ok = false; break; }
     if (ok) livres.push(toHM(m));
   }
   return livres;

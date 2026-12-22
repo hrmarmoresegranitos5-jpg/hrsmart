@@ -1,9 +1,9 @@
 import { DB, CONFIGURADO } from './db.js?v=115';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
-  diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, celulas, slotId,
+  diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, TRAVA, celulas, slotId,
   horariosLivres, toast, LS, aplicaCor, COR_PADRAO,
-} from './core.js?v=165';
+} from './core.js?v=175';
 import { qrSvg } from './qr.js?v=115';
 
 // ======================================================= ÍCONES
@@ -766,11 +766,14 @@ function listaAg(lista) {
 }
 ACT.verFeitos = () => { S.verFeitos = !S.verFeitos; render(); };
 
-function grade(d, h, barbs, iv) {
+function grade(d, h, barbs, ivC) {
+  const iv = ivC * Math.ceil(15 / ivC); // intervalo de 5 ou 10 min: uma linha a cada 15 ou 20, senão a agenda fica comprida demais
   const lista = agsDoDia(d).filter(a => barbs.some(b => b.id === a.barbeiroId));
   let ini = toMin(h.ini), fim = toMin(h.fim);
   lista.forEach(a => { ini = Math.min(ini, toMin(a.hora)); fim = Math.max(fim, toMin(a.hora) + (a.duracao || iv)); });
-  ini = Math.floor(ini / 60) * 60; fim = Math.ceil(fim / 60) * 60;
+  const certo = 60 % iv === 0 && toMin(h.ini) % iv === 0; // as linhas batem com a hora cheia; senão seguem os horários que o cliente vê
+  if (certo) { ini = Math.floor(ini / 60) * 60; fim = Math.ceil(fim / 60) * 60; }
+  else { const b0 = toMin(h.ini); ini = b0 - Math.ceil((b0 - ini) / iv) * iv; fim = ini + Math.ceil((fim - ini) / iv) * iv; }
   const linhas = (fim - ini) / iv, alt = linhas * RH;
   const horas = []; for (let m = ini; m < fim; m += iv) horas.push(m);
   const pausa = S.bar.pausa?.ativo ? [toMin(S.bar.pausa.ini), toMin(S.bar.pausa.fim)] : null;
@@ -803,7 +806,7 @@ function grade(d, h, barbs, iv) {
     }).join('');
     return `<div class="gcol"><div class="gcol-h"><i class="dot" style="--c:${b.cor}"></i>${esc(b.nome)}</div><div class="gcol-b" style="height:${alt}px">${cells}${cards}</div></div>`;
   }).join('');
-  const regua = horas.map(m => `<div class="rh" style="height:${RH}px">${m % 60 === 0 ? toHM(m) : ''}</div>`).join('');
+  const regua = horas.map(m => `<div class="rh" style="height:${RH}px">${!certo || m % 60 === 0 ? toHM(m) : ''}</div>`).join('');
   const linhaAgora = ehHoje && agora >= ini && agora <= fim ? `<div class="nowline" id="agoraMark" style="top:${(agora - ini) / iv * RH + 38}px"><span>${toHM(agora)}</span></div>` : '';
   const leg = `<div class="legenda-ag"><span><i class="lg-m"></i>Hora marcada</span><span><i class="lg-p"></i>Online, falta confirmar</span>${ehHoje ? '<span><i class="lg-c"></i>Chegou sem marcar (previsão)</span>' : ''}<span><i class="lg-a"></i>Barbeiro fora</span><span><i class="lg-l"></i>Livre: toque pra marcar</span>${d <= hoje() ? '<span><i class="lg-f"></i>Já passou: toque pra lançar corte feito</span>' : ''}</div>`;
   return `<div class="grade" style="--cols:${barbs.length}"><div class="regua"><div class="gcol-h"></div>${regua}</div><div class="gcols">${cols}</div>${linhaAgora}</div>`;
@@ -2193,9 +2196,13 @@ ACT.cfgBar = () => {
     <div class="fld"><span>Horário de funcionamento</span>
       <div class="hor">${[1, 2, 3, 4, 5, 6, 0].map(d => `<div class="hor-l"><label class="sw"><input type="checkbox" id="hA${d}" ${hs[d]?.aberto ? 'checked' : ''}><i></i>${DOW_LONGO[d]}</label><input type="time" id="hI${d}" value="${hs[d]?.ini || '09:00'}"><span>às</span><input type="time" id="hF${d}" value="${hs[d]?.fim || '19:00'}"></div>`).join('')}</div></div>
     <div class="fld"><span>Pausa (almoço)</span><div class="hor-l"><label class="sw"><input type="checkbox" id="pA" ${b.pausa?.ativo ? 'checked' : ''}><i></i>Ativa</label><input type="time" id="pI" value="${b.pausa?.ini || '12:00'}"><span>às</span><input type="time" id="pF" value="${b.pausa?.fim || '13:00'}"></div></div>
-    <label class="fld"><span>Intervalo da agenda</span><select id="bIv">${[15, 20, 30, 40, 45, 60].map(n => `<option value="${n}" ${intervalo(b) === n ? 'selected' : ''}>${n} minutos</option>`).join('')}</select></label>
+    <div class="fld iv-f"><span>Intervalo entre os horários</span><input type="hidden" id="bIv" value="${intervalo(b)}">
+      <div class="iv-n"><button type="button" class="ib" data-act="ivMv" data-n="-5" aria-label="Menos 5 minutos">−</button><b id="ivV"></b><button type="button" class="ib" data-act="ivMv" data-n="5" aria-label="Mais 5 minutos">+</button></div>
+      <small class="muted" id="ivEx" aria-live="polite"></small>
+      <div class="iv-g">${[5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 90].map(n => `<button type="button" class="chip" data-act="ivPoe" data-n="${n}">${n}</button>`).join('')}</div></div>
     <div class="fld"><span>Dias fechados (feriado, folga)</span><div class="chips wrap" id="folgas">${(b.folgas || []).filter(f => f >= hoje()).sort().map(f => `<button class="chip on" data-act="rmFolga" data-d="${f}">${dataCurta(f)} ${ICO.x}</button>`).join('')}<label class="chip">${ICO.plus}Adicionar<input type="date" class="hid-date" data-in="addFolga"></label></div></div>
   </div><div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarBar">${ICO.check}Salvar</button></div>`);
+  pintaIv();
 };
 IN.addFolga = async el => { if (!el.value) return; await DB.saveBar({ folgas: [...new Set([...(S.bar.folgas || []), el.value])] }); fecharSheet(); ACT.cfgBar(); };
 ACT.rmFolga = async el => { await DB.saveBar({ folgas: (S.bar.folgas || []).filter(f => f !== el.dataset.d) }); fecharSheet(); ACT.cfgBar(); };
@@ -2211,7 +2218,52 @@ IN.logoArq = el => {
   img.src = url;
 };
 ACT.tirarLogo = async () => { await DB.saveBar({ logo: '' }); fecharSheet(); ACT.cfgBar(); };
+// intervalo: botões prontos ou de 5 em 5, com a prévia do que o cliente vai ver
+const ivTxt = n => n < 60 ? `${n} min` : n % 60 ? `${Math.floor(n / 60)}h${pad(n % 60)}` : `${n / 60} h`;
+function pintaIv() {
+  const n = +$('#bIv')?.value; if (!n) return;
+  $('#ivV').textContent = ivTxt(n); $$('.iv-g .chip').forEach(x => { const on = +x.dataset.n === n; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  const d = [1, 2, 3, 4, 5, 6, 0].find(x => $('#hA' + x).checked); if (d === undefined) { $('#ivEx').textContent = 'Nenhum dia aberto.'; return; }
+  const dia = Array.from({ length: 7 }, (_, i) => addDays(hoje(), i + 1)).find(x => parseYmd(x).getDay() === d);
+  const l = horariosLivres({ intervalo: n, horarios: { [d]: { aberto: true, ini: $('#hI' + d).value || '09:00', fim: $('#hF' + d).value || '19:00' } }, pausa: { ativo: $('#pA').checked, ini: $('#pI').value || '12:00', fim: $('#pF').value || '13:00' } }, dia, 30, new Set());
+  $('#ivEx').textContent = l.length ? `O cliente vê: ${l.slice(0, 5).join(', ')}${l.length > 5 ? '…' : ''} · ${l.length} opções na ${DOW_LONGO[d].toLowerCase()} pra serviço de 30 min` : 'Com esse horário não sobra nenhuma opção.';
+}
+ACT.ivMv = el => { const i = $('#bIv'); i.value = Math.max(5, Math.min(120, +i.value + +el.dataset.n)); pintaIv(); };
+ACT.ivPoe = el => { $('#bIv').value = el.dataset.n; pintaIv(); };
+document.addEventListener('change', e => { if (/^(h[AIF]\d|p[AIF])$/.test(e.target.id || '')) pintaIv(); });
+// Quem marcou antes tinha a trava no intervalo antigo: completa as travas de 5 em 5 min pra ninguém marcar em cima
+async function completaTravas(lista) {
+  const fut = lista.filter(a => a.data >= hoje() && OCUPA.includes(a.status) && a.barbeiroId && a.hora), donoDe = {}, ops = [];
+  fut.forEach(a => (a.slots || []).forEach(s => { donoDe[s] = a.id; }));
+  for (const a of fut) {
+    const cel = celulas(S.bar, a.hora, a.duracao), falta = cel.filter(h => !donoDe[slotId(a.barbeiroId, a.data, h)]); if (!falta.length) continue;
+    const g = falta.map(h => { const id = slotId(a.barbeiroId, a.data, h); donoDe[id] = a.id; ops.push({ op: 'set', col: 'slots', id, data: { data: a.data, hora: h, barbeiroId: a.barbeiroId, agId: a.id } }); return id; });
+    ops.push({ op: 'set', col: 'agendamentos', id: a.id, data: { slots: [...(a.slots || []), ...g] }, merge: true });
+  }
+  for (const x of S.ausencias.filter(x => x.data === hoje() && !x.cancelada && (!x.pedido || x.status === 'aprovado'))) {
+    const falta = celulasAus(x).filter(h => !donoDe[slotId(x.barbeiroId, x.data, h)] && !(x.slots || []).includes(slotId(x.barbeiroId, x.data, h))); if (!falta.length) continue;
+    const g = falta.map(h => { const id = slotId(x.barbeiroId, x.data, h); ops.push({ op: 'set', col: 'slots', id, data: { data: x.data, hora: h, barbeiroId: x.barbeiroId, agId: 'pausa-' + x.id } }); return id; });
+    ops.push({ op: 'set', col: 'ausencias', id: x.id, data: { slots: [...(x.slots || []), ...g] }, merge: true });
+  }
+  for (let i = 0; i < ops.length; i += 400) await DB.batch(ops.slice(i, i + 400));
+  return ops.length;
+}
+// O programa do balcão fica aberto dias: quando sai versão nova do sistema, recarrega sozinho num momento parado (ninguém mexendo, nenhuma janela aberta).
+// O WhatsApp não cai: a conexão fica no programa, e mensagem não confirmada é entregue de novo.
+let ultToque = Date.now(); ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => { ultToque = Date.now(); }, { passive: true, capture: true }));
+async function versaoNova() {
+  if (!window.desktop || DB.modo !== 'firebase' || Date.now() - ultToque < 3 * 60e3 || sheetAberto() || $('#cvIn')?.value || $('.zpop-in')?.value) return;
+  const minha = +new URL(import.meta.url).searchParams.get('v') || 0;
+  try { const t = await (await fetch('./index.html?t=' + Date.now(), { cache: 'no-store' })).text(), nova = +(t.match(/js\/app\.js\?v=(\d+)/) || [])[1] || 0; if (nova > minha && Date.now() - ultToque > 3 * 60e3) { await ZAP.cadeia; location.reload(); } } catch {}
+}
+setInterval(versaoNova, 10 * 60e3);
+const travasAgora = () => { if (S.prontos?.has('ags') && (dono() || travado())) completaTravas(S.ags).catch(e => console.warn('travas', e)); };
+setTimeout(travasAgora, 12000); setInterval(travasAgora, 10 * 60e3);
 ACT.salvarBar = async () => {
+  if (+$('#bIv').value !== intervalo(S.bar)) { // antes de abrir horários novos, protege todos os que já estão marcados
+    try { await completaTravas(await DB.query('agendamentos', { campo: 'data', de: hoje(), ate: addDays(hoje(), 365) })); }
+    catch (e) { console.warn('travas', e); return toast('Não salvou: confira a internet e tente de novo', 'erro'); }
+  }
   const horarios = {}; for (let d = 0; d < 7; d++) horarios[d] = { aberto: $('#hA' + d).checked, ini: $('#hI' + d).value || '09:00', fim: $('#hF' + d).value || '19:00' };
   await DB.saveBar({ nome: $('#bNome').value.trim() || S.bar.nome, whatsapp: telLimpo($('#bZap').value), endereco: $('#bEnd').value.trim(), cidade: $('#bCid').value.trim(), instagram: $('#bInsta').value.trim().replace(/^@/, ''), horarios, pausa: { ativo: $('#pA').checked, ini: $('#pI').value, fim: $('#pF').value }, intervalo: +$('#bIv').value });
   fecharSheet(); toast('Salvo', 'ok');
@@ -3388,8 +3440,8 @@ ACT.faltouBalcao = async el => { if (!await pergunta('Marcar que o cliente falto
 // ======================================================= PAUSAS / SAÍDAS DO BARBEIRO
 const ausDe = (bid, data) => S.ausencias.filter(x => x.barbeiroId === bid && x.data === data && !x.cancelada && (!x.pedido || x.status === 'aprovado'));
 function celulasAus(x) {
-  const iv = intervalo(S.bar), out = [];
-  for (let m = Math.floor(toMin(x.ini) / iv) * iv; m < toMin(x.fim); m += iv) out.push(toHM(m));
+  const out = [];
+  for (let m = Math.floor(toMin(x.ini) / TRAVA) * TRAVA; m < toMin(x.fim); m += TRAVA) out.push(toHM(m));
   return out;
 }
 // outro barbeiro livre no horário do agendamento (sem cliente e sem pausa)
@@ -4762,6 +4814,12 @@ const IA_SCHEMA = { type: 'OBJECT', properties: {
   required: ['resposta', 'acao'] };
 
 // o que a IA precisa saber da barbearia agora (dados reais do sistema)
+// intervalo curto dá dezenas de horários: em vez de cortar a lista (a tarde sumia), vira faixa
+function faixasIA(ls) {
+  if (ls.length <= 16) return ls.join(', ');
+  const iv = intervalo(S.bar), g = []; for (const h of ls) { const u = g[g.length - 1]; if (u && toMin(h) - toMin(u[u.length - 1]) === iv) u.push(h); else g.push([h]); }
+  return g.map(x => x.length > 3 ? `das ${x[0]} às ${x[x.length - 1]} de ${iv} em ${iv} min` : x.join(', ')).join('; ');
+}
 async function iaContexto(rasc) {
   const dias = diasZap(), sv = ativosS(), bs = ativosB();
   const agora = new Date(), hj = horarioDoDia(S.bar, hoje());
@@ -4769,7 +4827,7 @@ async function iaContexto(rasc) {
   for (const d of dias) {
     const dur = svDe(rasc.servicoId)?.duracao || +meuProx?.duracao || +sv[0]?.duracao || 30;
     const porB = [];
-    for (const b of bs) { const ls = (await livresZap(d, dur, b.id)).map(x => x.h); porB.push(`${curto(b.nome)} (id ${b.id}): ${ls.length ? ls.slice(0, 16).join(', ') + (ls.length > 16 ? ` … (+${ls.length - 16})` : '') : 'lotado'}`); }
+    for (const b of bs) { const ls = (await livresZap(d, dur, b.id)).map(x => x.h); porB.push(`${curto(b.nome)} (id ${b.id}): ${ls.length ? faixasIA(ls) : 'lotado'}`); }
     const hd = horarioDoDia(S.bar, d);
     linhasDias.push(`- ${rotDia(d)} ${d} (${hd.ini}–${hd.fim}): ${porB.join(' | ')}`);
   }
@@ -5639,7 +5697,7 @@ function listaFalta() {
     { k: 'local', ico: ICO.gift, t: 'Localização da barbearia', s: 'Aviso do cartão quando passa na frente', ok: !!b.local, act: 'faltaLocal', bt: 'Abrir o passo 4',
       p: ['Faça isso <b>dentro da barbearia</b>, com o celular.', 'Toque em <b>Abrir o passo 4</b>.', 'No passo 4, toque em <b>Marcar agora</b> e aceite a localização.', 'Ligue o botão do <b>Google Carteira</b> e toque em <b>Salvar</b>.'] },
     ...(usaBalcao ? [{ k: 'prog', ico: ICO.down, t: 'Atualizar o programa', s: 'Bia ouvir áudios e proteção do WhatsApp', ok: verMaior(b.programaVer, '1.6.0'), act: '', bt: '',
-      p: ['Vá no <b>computador do balcão</b>, onde o WhatsApp da barbearia está conectado.', 'Feche o programa da barbearia por completo (se ficar no cantinho do relógio: botão direito → <b>Sair</b>).', 'Abra de novo: ele baixa a versão nova sozinho.', 'Se pedir o QR Code, leia com o celular da barbearia.'] }] : []),
+      p: verMaior(b.programaVer, '1.2.2') ? ['Vá no <b>computador do balcão</b>, onde o WhatsApp da barbearia está conectado.', 'Feche o programa da barbearia por completo (se ficar no cantinho do relógio: botão direito → <b>Sair</b>).', 'Abra de novo: ele baixa a versão nova sozinho.', 'Se pedir o QR Code, leia com o celular da barbearia.'] : ['Vá no <b>computador do balcão</b>. O programa de lá é antigo e não se atualiza sozinho.', `Abra no navegador: <b>${exeUrl()}</b>`, 'Feche o programa da barbearia por completo e abra o arquivo baixado.', 'Se pedir o QR Code, leia com o celular da barbearia.'] }] : []),
   ];
 }
 function cardFalta() {
@@ -5808,6 +5866,12 @@ if (window.desktop?.programa) {
   };
   window.desktop.programa.aoNovo(avisa);
   window.desktop.programa.novo().then(avisa).catch(() => {});
+} else if (window.desktop) { // programa anterior à 1.2.2 não sabe se atualizar: mostra o botão de baixar (uma vez só; dali em diante ele avisa sozinho)
+  const velho = () => { if (!S.bar || document.getElementById('updP') || S._updDepois) return;
+    document.body.insertAdjacentHTML('beforeend', `<div id="updP" class="upd"><span>${ICO.down}<b>Programa antigo (${esc(window.desktop.versao || '')}): ${esc(nomeZap())} não ouve áudio</b></span><button class="btn primary sm" id="updPBt">Baixar o novo</button><button class="ib" id="updPX" aria-label="Depois">${ICO.x}</button></div>`);
+    document.getElementById('updPX').onclick = () => { S._updDepois = 1; document.getElementById('updP')?.remove(); };
+    document.getElementById('updPBt').onclick = () => { window.open(exeUrl(), '_blank'); toast('Baixando no navegador. Quando terminar, feche este programa e abra o instalador', 'ok', 9000); }; };
+  setTimeout(velho, 8000); setInterval(velho, 30 * 60e3);
 }
 
 boot();
