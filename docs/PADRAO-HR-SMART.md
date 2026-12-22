@@ -21,6 +21,7 @@ com tudo marcado.
 - [ ] **Sessões encerráveis** (Biblioteca 09): sair, bloquear conta ou tirar acesso derruba a sessão no servidor; o dono vê e encerra acessos ativos.
 - [ ] **Cotas e limites** (Biblioteca 04): limite de requisições e de uso de IA por loja; logs sem dados pessoais nem credenciais.
 - [ ] **Pagamento pendente nunca aparece como pago** (Biblioteca 16).
+- [ ] **Banco SQL sem texto colado** (Biblioteca 303; D1, Supabase etc.): valor digitado vai sempre separado do comando (`prepare("… = ?").bind(valor)`), nunca concatenado; nome de tabela, coluna e ordenação só de lista fixa no código; validar o campo não substitui isso.
 - [ ] **IDs sem sequência**: pedido, cliente e venda com ID aleatório; nunca dá para ver o pedido de outra pessoa trocando o número no link (`/pedido/124` → `/pedido/125`).
 
 ## 1b. Pagamentos (toda tela que recebe dinheiro: caixa, balcão, delivery, carnê/fiado)

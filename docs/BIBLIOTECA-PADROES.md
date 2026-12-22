@@ -200,3 +200,46 @@ Formato: **o que é** · **na HR Smart** · **como testar** · *onde já está*.
 Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 17. Respeitar "reduzir movimento".
 
 **114 · Entrada — abertura do app que vira a tela de login** (vídeo enviado pelo Hangel em 20/12/2026, app "Duet"). Sequência: (1) tela cheia na cor da marca; (2) as duas metades da logo chegam girando e se encaixam; (3) o nome aparece deslizando ao lado; (4) ondas em camadas sobem de baixo e a tela da marca encolhe até virar o topo da entrada, com a logo no canto e "Bem-vindo de volta"; (5) o formulário sobe por baixo; (6) "Criar conta" troca o título e as ondas mudam de forma. No Padrão HR virou o princípio 55 (ver `kit/abertura/`). Regra de ouro: nunca atrasar quem já está logado.
+
+---
+**Numeração a partir daqui (22/12/2026):** o Manual 3.1 já usa números do catálogo do Hangel até o 268, e alguns (ex.: 114) não são os mesmos desta Biblioteca. Para não misturar, as referências novas começam no **301**. As de 301 a 306 vêm de vídeos enviados pelo Hangel em 22/12/2026, analisados pela imagem (sem o áudio).
+
+**301 · Comércio — Monte o seu (pizza, lanche, açaí, marmita).** O cliente toca no ingrediente, ele cai em cima do prato e o preço muda no próprio botão.
+· Tela única: tamanho no topo (P/M/G), prato grande no meio, ingredientes em círculos com foto e nome, botão fixo embaixo com o total e o acréscimo do último toque ("+R$ 2,60").
+· Ingrediente escolhido: contorno, ✓ ou "×2" e um "−" para tirar. O botão começa apagado e ganha cor quando há escolha.
+· Adicionar: o prato "assa" por um instante, o botão fica verde ("✓ Adicionado") e depois vira "Ver pedido" com quantidade e total.
+· Pedido: item com a lista de ingredientes e − 1 +, escolha entre retirar, comer no local ou entrega, dados e "Fazer pedido".
+· Depois de enviar: **número grande do pedido** ("mostre no balcão"), etapas Enviado → Preparando → Pronto, "Me avise quando ficar pronto" e cancelar grátis só até a cozinha começar.
+· Regras: preço, limite de ingredientes e estoque conferidos no servidor; fotos reais do cliente; a animação nunca segura o toque; o pagamento segue a seção 1b.
+· Testar: tocar rápido em vários ingredientes, tirar e pôr de novo, trocar o tamanho com ingredientes escolhidos, duplo toque em "Fazer pedido" = 1 pedido, cancelar depois que a cozinha começou, 360 px e movimento reduzido.
+*Onde usar: Pedido Certo. Ainda não feito.*
+
+**302 · Desempenho — 21 ajustes para o site abrir rápido.** Lista prática que completa a 17 (medir antes e depois continua valendo).
+· **Imagens:** 1 converter para WebP; 2 declarar largura e altura; 3 carregar sob demanda o que está fora da primeira tela; 4 mandar o tamanho certo para cada tela; 5 dar prioridade à imagem do topo (essa nunca com lazy load).
+· **Letras e código:** 6 só os pesos de fonte usados (normal e negrito bastam); 7 tirar JavaScript sem uso; 8 deixar pixel, chat e analytics para depois do conteúdo.
+· **Servidor:** 9 compressão (Brotli); 10 cache no navegador; 11 páginas que não mudam já prontas; 12 arquivos em CDN.
+· **Banco e envio:** 13 índice nas buscas; 14 acabar com consulta repetida por item (N+1); 15 e-mail do formulário em fila, sem fazer o cliente esperar.
+· **Tela:** 16 vídeo só carrega no clique; 17 uma imagem forte no lugar do slider; 18 link simples no lugar do widget de WhatsApp; 19 sem popup na entrada.
+· **Medição e hospedagem:** 20 testar no celular, não só no notebook; 21 hospedagem que aguenta o movimento.
+· Na HR Smart: com cache no PWA, trocar a versão do `sw.js` a cada publicação, senão o cliente fica com a tela antiga.
+
+**303 · Segurança — O que a pessoa digita nunca vira comando (SQL injection).** Texto colado dentro da consulta pode ler, alterar ou apagar dados.
+· Vale para D1, Supabase e qualquer banco SQL: o comando vai primeiro, com `?` no lugar do valor, e o valor vai separado (no D1, `prepare("… WHERE nome = ?").bind(nome)`).
+· Três pegadinhas: montar o texto antes e "preparar" depois não protege; nome de tabela, coluna e ordenação não aceitam `?`, então vêm de lista fixa no código; validar o campo ajuda, mas não substitui o parâmetro.
+· Testar em ambiente de teste, nunca com dados de cliente: digitar aspas, ponto e vírgula e trechos de comando na busca e no cadastro; o sistema trata tudo como texto comum.
+*Virou regra na seção 1 do `PADRAO-HR-SMART.md`.*
+
+**304 · Interface — 10 microinterações.** Oito já são princípios do Padrão visual: chave que estica (35), segurar para confirmar (36), botão ímã (37), pílula que escorrega (38), esqueleto sem troca seca (39), botão que vira barra (40), menu que nasce do botão (41) e busca que abre (42). As duas novas:
+· **Balão de valor que balança**: ao arrastar um controle deslizante, o balão com o número inclina conforme a velocidade e volta ao centro ao parar. Usar em desconto, margem e filtro de preço, sempre com − e + ao lado (52).
+· **Coração que enche como líquido**: ao favoritar, a cor sobe com uma ondinha e assenta. Usar em favorito de vitrine; não usar no caixa.
+· Testar: teclado, toque, movimento reduzido (só troca a cor e o número) e falha ao salvar o favorito (o coração volta).
+
+**305 · Vídeo — Efeitos sonoros no quadro certo.** Três ferramentas em sequência: **Openverse** (busca de áudios com licença aberta), **Earshot** (escuta e classifica qual som combina com a descrição, em vez de confiar no nome do arquivo; o vídeo diz que roda sem placa de vídeo) e **Real SFX** (encaixa o efeito no quadro exato e equilibra com a voz).
+· Repositórios citados no vídeo: `WordPress/openverse`, `Leonxlnx/earshot`, `Clipwing/skills`. São de terceiros: ler o código antes de instalar.
+· Regras: conferir a **licença de cada som** antes de publicar (preferir CC0; se pedir crédito, dar o crédito; não usar as que proíbem uso comercial); guardar nome, autor, link e licença; o efeito fica mais baixo que a voz.
+· Onde usar: editor de vídeos da HR e vídeos da HR Smart. Em sistema, vale a regra de som desligado por padrão. *Ainda não testado.*
+
+**306 · Site — Hambúrguer que se abre em camadas com legenda.** Completa a linha "Hamburgueria" do Manual 3.1 e segue o princípio 54.
+· Sequência: as camadas caem e montam o lanche → o molho desce por cima → o lanche se abre e **cada camada mostra o nome** (pão, molho da casa, carne, picles) → fecha → termina na fileira de lanches com "Ver cardápio".
+· Regras: "Peça agora" visível o tempo todo; os nomes são os ingredientes de verdade do lanche do cliente; no movimento reduzido mostra só o lanche aberto com as legendas.
+· Testar: legendas sem cortar em 360 px e a mesma pose rolando para baixo e para cima.
