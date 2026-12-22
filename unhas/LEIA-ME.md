@@ -1,5 +1,5 @@
-# Estúdio de unhas (HR Smart)
-Primeira cliente: Ellen Nails. Vanilla JS, sem build. Dados em `/estudios/{bid}` no Firebase `hr-smart-barbearia`.
+# Estúdios de beleza (HR Smart)
+Ramos: unhas (primeira cliente: Ellen Nails) e sobrancelhas e cílios. Vanilla JS, sem build. Dados em `/estudios/{bid}` no Firebase `hr-smart-barbearia`.
 
 | Endereço | O que é |
 |---|---|
@@ -7,6 +7,12 @@ Primeira cliente: Ellen Nails. Vanilla JS, sem build. Dados em `/estudios/{bid}`
 | `index.html?demo` | demonstração com apresentação e voz; dados inventados, só no aparelho |
 | `agendar.html?b=<código>` | página da cliente (link da bio) |
 | `agendar.html?b=<código>&p=<pedido>` | acompanhar, pagar o sinal, ficha de saúde, remarcar |
+
+## Ramos (22/12, v8) · `js/ramos.js`
+Um sistema só; o ramo fica em `loja.ramo` (`unhas` ou `olhar`) e muda serviços iniciais, ficha de saúde, preferências da cliente, textos da atendente e exemplo. **Ramo novo** = mais um bloco em `RAMOS`, um exemplo e a opção no painel (Apps › Novo estúdio › O que ela faz).
+- Teste: `olhar.html?loja=Nome&cor=a0655a` (com `&cliente` abre a página de agendamento). As imagens do exemplo são desenhos nossos.
+- Página da cliente: `agendar.html` tem a prévia da Ellen; os outros estúdios usam `agenda.html`, com prévia geral (`paginaDe`).
+- Abertura e ícone: marca guardada no aparelho; no primeiro acesso aparece a HR Smart. Ícone próprio só para a Ellen (`manifest.json`); os outros instalam com `manifest-estudio.json`.
 
 ## Arquivos
 `js/core.js` datas, horários, preço, cartão, Pix, cor da logo · `js/db.js` Firebase ou demonstração · `js/loja.js` o que é público · `js/app.js` painel (`V` telas, `A` toques, `F` formulários, `H` segurar) · `js/agendar.js` página da cliente · `js/exemplo.js` serviços iniciais (sem preço) e demonstração.

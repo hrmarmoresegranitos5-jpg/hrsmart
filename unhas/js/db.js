@@ -3,7 +3,7 @@ const FB = 'https://www.gstatic.com/firebasejs/10.12.2/', cfg = window.FIREBASE_
 const demo = window.UNHAS_DEMO === true || /[?&]demo\b/.test(location.search);
 const RESERVA = 'https://hrmarmoresegranitos5-jpg.github.io';
 const copia = o => JSON.parse(JSON.stringify(o));
-let ff, fa, fs, auth, mem = {}; const subs = new Set(), K = 'unhas_demo_v1';
+let ff, fa, fs, auth, mem = {}; const subs = new Set(), PQ = new URLSearchParams(location.search), K = 'unhas_demo_v1' + (PQ.get('ramo') ? '_' + PQ.get('ramo') + (PQ.get('loja') || '') : '');
 const salva = () => { try { localStorage.setItem(K, JSON.stringify(mem)); } catch { } subs.forEach(f => f()); };
 
 export const DB = {

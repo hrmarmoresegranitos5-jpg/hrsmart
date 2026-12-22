@@ -1,20 +1,10 @@
 // Dados de demonstração: clientes, valores e movimentos inventados. Só entram com ?demo e ficam neste aparelho.
-import { DB } from './db.js?v=7';
-import { hoje, soma, HORARIO_PADRAO, slotsDe, calcula, deYmd, cartao } from './core.js?v=7';
-import { publica } from './loja.js?v=7';
+import { DB } from './db.js?v=8';
+import { hoje, soma, HORARIO_PADRAO, slotsDe, calcula, deYmd, cartao } from './core.js?v=8';
+import { RM, usaRamo, ramoDemo } from './ramos.js?v=8';
+import { publica } from './loja.js?v=8';
 
-export const SERVICOS = [ // nome, grupo, minutos, volta em (dias), descrição, preço de exemplo
-  ['along', 'Alongamento em gel', 'Alongamento', 180, 21, 'Molde e gel, com acabamento natural.', 150],
-  ['fibra', 'Alongamento em fibra de vidro', 'Alongamento', 180, 21, 'Fino, leve e resistente.', 170],
-  ['manut', 'Manutenção (até 30 dias)', 'Alongamento', 120, 21, 'Preenche o crescimento e refaz o acabamento.', 90],
-  ['manutd', 'Manutenção (depois de 30 dias)', 'Alongamento', 150, 21, 'Leva mais tempo porque a unha cresceu mais.', 110],
-  ['banho', 'Banho de gel', 'Unha natural', 90, 21, 'Camada fina de gel que protege a sua unha.', 80],
-  ['esgel', 'Esmaltação em gel', 'Unha natural', 60, 15, 'Cor com brilho que não descasca fácil.', 50],
-  ['mao', 'Manicure tradicional', 'Unha natural', 60, 0, 'Cutícula, lixa e esmalte comum.', 30],
-  ['pe', 'Pedicure tradicional', 'Pés', 60, 0, 'Cutícula, lixa e esmalte comum.', 35],
-  ['remo', 'Remoção de alongamento', 'Cuidados', 60, 0, 'Retira com cuidado, sem ferir a unha.', 40],
-  ['repo', 'Reposição de uma unha', 'Cuidados', 30, 0, 'Quebrou uma? A gente refaz.', 15],
-];
+export const servicosDe = () => RM.servicos;
 export const servico = ([id, nome, grupo, min, retorno, desc, preco], i, comPreco) => ({ id, nome, grupo, min, retorno, desc, preco: comPreco ? preco : 0, online: comPreco, ordem: i });
 export const LOJA_BASE = {
   nome: 'Ellen Nails', sub: 'Nail designer', cidade: '', endereco: '', enderecoDepois: true, whatsapp: '', instagram: '', logo: '', cor: '#a978c4', horarios: HORARIO_PADRAO,
@@ -24,10 +14,11 @@ export const LOJA_BASE = {
   modulos: { sinal: true, ficha: true, fotos: true, retorno: true, atendente: true },
   atendente: { antes: 2, retorno: true, lembrete: true, cuidados: false, sumida: false, jeito: '' },
 };
-const foto = u => fetch(u).then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }));
+export const foto = u => fetch(u).then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }));
 
 export async function semear() {
-  const h = hoje(), S = SERVICOS.map((s, i) => servico(s, i, true)), base = new URL('../exemplo/', import.meta.url).href;
+  if (ramoDemo() !== 'unhas') return (await import('./exemplo-olhar.js?v=8')).semear();
+  const h = hoje(), S = RM.servicos.map((s, i) => servico(s, i, true)), base = new URL('../exemplo/', import.meta.url).href;
   const [logo, ...fotos] = await Promise.all(['logo.png', 'trab1.jpg', 'trab2.jpg', 'trab3.jpg', 'trab4.jpg', 'trab5.jpg'].map(n => foto(base + n)));
   const loja = { ...LOJA_BASE, logo, instagram: 'ellen_nail_designers', whatsapp: '74900000000', endereco: 'Rua do Exemplo, 10', cidade: 'Pilão Arcado', arte: { preco: 5, min: 5 },
     online: { ...LOJA_BASE.online, ativo: true, pixChave: 'exemplo@demonstracao.com', pixTipo: 'email', pixNome: 'Demonstracao' },

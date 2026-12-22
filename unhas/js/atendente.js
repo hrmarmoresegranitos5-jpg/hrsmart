@@ -1,7 +1,8 @@
 // Atendente: escreve as mensagens. Quem envia é a dona, com um toque, pelo WhatsApp dela (número pessoal não pode ter robô).
 // A IA (Gemini, chave só neste aparelho) nunca recebe nome, telefone nem ficha de saúde: o texto volta com {nome} e {link} e é preenchido aqui.
-import { DB } from './db.js?v=7';
-import { brl } from './core.js?v=7';
+import { DB } from './db.js?v=8';
+import { brl } from './core.js?v=8';
+import { RM } from './ramos.js?v=8';
 const K = 'unhas_ia_chave', KM = 'unhas_ia_modelo', API = 'https://generativelanguage.googleapis.com/v1beta/models', ler = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 export const temIA = () => !DB.demo && !!ler(K);
 export const tiraIA = () => { try { localStorage.removeItem(K); localStorage.removeItem(KM); } catch { } };
@@ -16,22 +17,22 @@ async function gera(chave, modelo, sistema, texto) {
   const r = await pede(`${API}/${modelo}:generateContent`, chave, { systemInstruction: { parts: [{ text: sistema }] }, contents: [{ role: 'user', parts: [{ text: texto }] }], generationConfig: { temperature: .8, maxOutputTokens: 1200 } });
   return (r.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim().replace(/^["“]|["”]$/g, '');
 }
-const REGRAS = jeito => `Você ajuda uma nail designer brasileira a escrever mensagens de WhatsApp para as clientes dela. Escreva em primeira pessoa, como ela, no feminino, em português do Brasil simples e carinhoso, sem exagero.
+const REGRAS = jeito => `Você ajuda uma ${RM.ia.quem} brasileira a escrever mensagens de WhatsApp para as clientes dela. Escreva em primeira pessoa, como ela, no feminino, em português do Brasil simples e carinhoso, sem exagero.
 Regras: no máximo 3 frases curtas. Sem emoji, sem hashtag, sem travessão, sem asterisco, sem lista. Nunca invente preço, desconto, data, horário, promoção ou informação de saúde. Não pressione. Devolva só o texto da mensagem.${jeito ? `\nJeito dela de falar (imite só o tom): ${jeito.slice(0, 400)}` : ''}`;
 const EMOJI = /[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{FE0F}\u{200D}]/gu, limpa = t => t.replace(EMOJI, '').replace(/\s*[—–]\s*/g, ', ').replace(/\*/g, '').replace(/[ \t]{2,}/g, ' ').trim();
 
 const TEXTOS = {
-  retorno: ['Oi, {nome}! Já faz {dias} dias que fizemos {servico}. Está na hora da manutenção para suas unhas continuarem firmes e bonitas. Escolha seu horário aqui: {link}', 'Oi, {nome}, tudo bem? Passando para lembrar da manutenção das unhas, já são {dias} dias. Meus horários livres estão aqui: {link}', '{nome}, como estão as unhas? Com {dias} dias já dá para cuidar do crescimento e refazer o acabamento. Se quiser marcar: {link}', 'Oi, {nome}! Lembrei de você: está no tempo certo da manutenção. Quer que eu separe um horário ou prefere escolher por aqui? {link}'],
+  get retorno() { return RM.ia.retorno; },
   retorno2: ['Oi, {nome}! Só para não passar do tempo: sua manutenção ainda não está marcada. Se quiser, é só escolher um horário: {link}', '{nome}, ainda dá tempo de fazer a manutenção com calma. Quer que eu veja um horário para você? {link}'],
   lembrete: ['Oi, {nome}! Passando para lembrar do seu horário {dia} às {hora}. Está confirmado?', '{nome}, te espero {dia} às {hora}, combinado? Se precisar mudar, me avise por aqui.'],
-  cuidados: ['Oi, {nome}! Gostou do resultado? Para durar mais, use luva na limpeza e passe óleo de cutícula todo dia. Se algo incomodar, me chame.', '{nome}, foi muito bom te atender! Cuide bem delas: luva na limpeza e nada de usar a unha como ferramenta. Qualquer coisa, estou aqui.'],
-  sumida: ['Oi, {nome}, tudo bem? Faz um tempinho que você não vem e lembrei de você. Quando quiser cuidar das unhas de novo, meus horários estão aqui: {link}. Se preferir não receber lembretes, é só me dizer.', '{nome}, saudade de você por aqui! Se quiser voltar, escolha o melhor dia: {link}. Se não quiser mais lembretes, me avise, sem problema.'],
+  get cuidados() { return RM.ia.depois; },
+  get sumida() { return [`Oi, {nome}, tudo bem? Faz um tempinho que você não vem e lembrei de você. Quando quiser ${RM.ia.sumida} de novo, meus horários estão aqui: {link}. Se preferir não receber lembretes, é só me dizer.`, '{nome}, saudade de você por aqui! Se quiser voltar, escolha o melhor dia: {link}. Se não quiser mais lembretes, me avise, sem problema.']; },
 };
 const PEDIDO = {
   retorno: c => `Convide para marcar a manutenção. Serviço da última visita: ${c.servico}. Faz ${c.dias} dias.${c.gosto ? ` Gosto dela: ${c.gosto}.` : ''} Use {nome} no lugar do nome e termine com {link}.`,
   retorno2: c => `Segundo e último lembrete, bem leve, da manutenção de ${c.servico} (${c.dias} dias). Use {nome} e {link}.`,
   lembrete: () => 'Lembre do horário marcado e peça para confirmar. Use {nome}, {dia} e {hora} exatamente assim.',
-  cuidados: c => `Agradeça a visita (${c.servico}) e dê até 2 cuidados simples: luva na limpeza, óleo de cutícula, não usar a unha como ferramenta. Peça para avisar se algo incomodar. Use {nome}.`,
+  cuidados: c => `Agradeça a visita (${c.servico}) e dê até 2 cuidados simples: ${RM.ia.cuidados}. Peça para avisar se algo incomodar. Use {nome}.`,
   sumida: c => `Ela não vem há ${c.dias} dias. Convide sem cobrar e diga que pode avisar se não quiser mais lembretes. Use {nome} e {link}.`,
 };
 const PRECISA = { retorno: ['nome', 'link'], retorno2: ['nome', 'link'], lembrete: ['nome', 'dia', 'hora'], cuidados: ['nome'], sumida: ['nome', 'link'] };
@@ -57,7 +58,7 @@ export async function responde(msg, { nome, servico, preco, livres, jeito }) {
     if (t.length > 5 && t.length < 600 && horas.every(ok) && valores.every(v => v === +preco) && !/https?:|desconto|gr[aá]tis/i.test(t)) return { t: preenche(t, { nome }), ia: true };
   } catch (e) { console.warn('atendente', e.status || e.name); }
   const o = t => ({ t, ia: false });
-  if (/\b(dor|doend|inflam|alerg|coç|sangr|machuc|infec|pus)/.test(m)) return o(`Oi, ${nome}! Me manda uma foto, por favor, e evita mexer na unha. Se estiver doendo ou inflamado, procure um profissional de saúde, tá bom?`);
+  if (/\b(dor|doend|ardend|ardor|inflam|alerg|coç|sangr|machuc|infec|pus|inch|vermelh[oa]s?\b.*olho|olho.*vermelh)/.test(m)) return o(`Oi, ${nome}! Me manda uma foto, por favor, e ${RM.ia.mexer}. Se estiver doendo ou inflamado, procure um profissional de saúde, tá bom?`);
   if (/quanto|valor|pre[cç]o|custa/.test(m)) return o(preco ? `${servico} fica ${brl(preco)}.${lista ? ` Tenho livre ${lista}. Quer que eu separe?` : ''}` : 'Vou ver o valor certinho e já te respondo.');
   if (/n[aã]o (quero|posso|vou|d[aá])|agora n[aã]o|depois|m[eê]s que vem|outra hora/.test(m)) return o(`Sem problema, ${nome}! Quando quiser, é só me chamar.`);
   if (/remarc|mudar|trocar|desmarc|cancel/.test(m)) return o(lista ? `Claro, ${nome}! Tenho livre ${lista}. Qual fica melhor?` : `Claro, ${nome}! Vou ver outro horário e já te respondo.`);

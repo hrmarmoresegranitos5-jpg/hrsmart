@@ -1,0 +1,40 @@
+// Demonstração do ramo sobrancelhas e cílios (?demo&ramo=olhar&loja=Nome&cor=a0655a). Tudo inventado; as fotos são desenhos.
+import { DB } from './db.js?v=8';
+import { hoje, soma, slotsDe, calcula, deYmd, cartao } from './core.js?v=8';
+import { publica } from './loja.js?v=8';
+import { usaRamo } from './ramos.js?v=8';
+import { LOJA_BASE, servico, foto } from './exemplo.js?v=8';
+
+export async function semear() {
+  const R = usaRamo('olhar'), q = new URLSearchParams(location.search), h = hoje(), S = R.servicos.map((s, i) => servico(s, i, true)), base = new URL('../exemplo-olhar/', import.meta.url).href;
+  const fotos = await Promise.all([1, 2, 3, 4].map(n => foto(`${base}foto${n}.jpg`))), cor = /^[0-9a-f]{6}$/i.test(q.get('cor') || '') ? '#' + q.get('cor') : R.cor;
+  const loja = { ...LOJA_BASE, ramo: 'olhar', nome: (q.get('loja') || 'Estúdio Olhar').slice(0, 40), sub: R.sub, cor, cores: [cor], logo: '', instagram: '', whatsapp: '74900000000', endereco: 'Rua do Exemplo, 10', cidade: 'Pilão Arcado',
+    online: { ...LOJA_BASE.online, ativo: true, pixChave: 'exemplo@demonstracao.com', pixTipo: 'email', pixNome: 'Demonstracao' }, atendente: { antes: 2, retorno: true, lembrete: true, cuidados: true, sumida: true, jeito: '' },
+    cartao: { ate: 3, semJuros: 1, margem: 0, taxas: { debito: 1.99, 1: 4.2, 2: 6.1, 3: 7 } }, fidelidade: { meta: 10, premio: R.dica.premio },
+    modulos: { sinal: true, arte: false, ficha: true, fotos: true, retorno: true, atendente: true, fidelidade: true, parcelado: true, fiado: true, materiais: true } };
+  const m = { [`estudios/${DB.bid}`]: {}, estudios: { [DB.bid]: loja } }, P = c => m[`estudios/${DB.bid}/${c}`] = m[`estudios/${DB.bid}/${c}`] || {};
+  P('publico').loja = publica(loja); S.forEach(s => P('servicos')[s.id] = s);
+  const nomes = ['Aline Castro', 'Renata Lopes', 'Júlia Barros', 'Carla Mendes', 'Patrícia Lima', 'Fernanda Reis', 'Larissa Pinto', 'Bianca Moura', 'Simone Prado', 'Eduarda Farias'];
+  const gosto = [['Natural', 'C', '8 a 11 mm, sobrancelha arqueada'], ['Boneca', 'CC', '9 a 12 mm no centro'], ['Gatinho', 'D', '8 a 13 mm no canto'], ['Natural', '', 'Sobrancelha reta, henna castanho médio']];
+  nomes.forEach((nome, i) => P('clientes')['c' + i] = { nome, tel: '749000000' + String(i + 1).padStart(2, '0'), criadoEm: soma(h, -90), formato: gosto[i % 4][0], tamanho: gosto[i % 4][1], cores: gosto[i % 4][2], obs: i === 2 ? 'Prefere o primeiro horário.' : '', fotosOk: i < 3, resgates: 0 });
+  const util = (n, p) => { let d = soma(h, n); while (deYmd(d).getDay() === 0) d = soma(d, p); return d; }; let k = 0;
+  const marca = (c, data, hora, ids, status, x = {}) => {
+    const id = 'demo' + String(++k).padStart(28, '0'), t = calcula(ids, 0, S, loja), cli = P('clientes')['c' + c] || {}, slots = slotsDe(data, hora, t.min), nome = x.nome || cli.nome; if (slots.some(s => P('slots')[s])) return;
+    slots.forEach(s => P('slots')[s] = { data, hora: s.slice(11), agId: id }); const sinal = status === 'atendido' ? 0 : Math.round(t.valor * .3 * 100) / 100, em = new Date().toISOString();
+    P('agendamentos')[id] = { data, hora, servicos: ids, ...t, clienteNome: nome, clienteTel: x.tel || cli.tel, clienteId: x.nome ? '' : 'c' + c, obs: x.obs || '', status, origem: x.origem || 'painel', slots, sinal, sinalPago: status === 'confirmado' && k % 3 === 0, criadoEm: em };
+    P('acompanhar')[id] = { nome: nome.split(' ')[0], data, hora, min: t.min, itens: t.itens.map(i => i.nome), arte: 0, valor: t.valor, sinal, sinalPago: false, status, ...(x.pedido ? { pedido: x.pedido, pedidoEm: em } : {}) };
+    if (status === 'atendido') { const f = ['pix', 'credito', 'dinheiro', 'pix', 'debito'][k % 5], cc = f === 'credito' ? cartao(t.valor, 2, loja.cartao) : null, v = cc ? cc.total : t.valor; P('caixa')['ag_' + id] = { tipo: 'entrada', data, valor: v, liquido: cc ? cc.liquido : f === 'debito' ? Math.round(v * 98.01) / 100 : v, forma: f, parcelas: cc ? 2 : 1, desc: t.itens.map(i => i.nome).join(' + '), nome, agId: id, em: data + 'T18:00:00' }; }
+  };
+  const ids = [['fio'], ['design'], ['manutc'], ['henna'], ['brasil'], ['design', 'buco'], ['manutc'], ['lash']];
+  for (let w = 13; w >= 1; w--) for (let j = 0; j < 4; j++) { const d = util(-w * 6 - j, -1), quem = (w * 3 + j) % 10; if (d < h && !([3, 8, 9].includes(quem) && w < 5)) marca(quem, d, ['08:00', '14:00', '09:00', '15:00'][j], ids[(w + j * 2) % 8], 'atendido'); }
+  marca(3, util(-20, -1), '16:30', ['henna'], 'atendido'); marca(8, util(-23, -1), '16:00', ['brasil'], 'atendido'); marca(9, util(-34, -1), '16:00', ['fio'], 'atendido');
+  Object.assign(P('clientes').c9, { chamadaEm: soma(h, -9), chamadaN: 1, chamadaDe: util(-34, -1) });
+  const hj = deYmd(h).getDay() === 0 ? soma(h, 1) : h, am = util(1, 1), d2 = util(2, 1);
+  marca(0, hj, '08:00', ['manutc'], 'confirmado'); marca(1, hj, '10:00', ['design'], 'confirmado'); marca(4, hj, '14:00', ['brasil'], 'confirmado'); marca(6, hj, '16:30', ['henna'], 'confirmado');
+  marca(2, am, '08:00', ['russo'], 'confirmado'); marca(5, am, '14:00', ['design', 'buco'], 'confirmado'); marca(7, d2, '09:00', ['manutc'], 'confirmado', { origem: 'online', pedido: 'remarcar' }); marca(0, d2, '14:00', ['fio'], 'pendente', { origem: 'online', nome: 'Débora Lima', tel: '74900000020', obs: 'É a primeira vez, queria bem natural.' });
+  [['Cola e fios', 148, 6], ['Escovinhas e micropore', 42, 12], ['Energia do espaço', 85, 9], ['Henna e pinças', 74, 33]].forEach(([desc, valor, n], i) => P('caixa')['g' + i] = { tipo: 'saida', data: soma(h, -n), valor, liquido: valor, forma: 'pix', desc, em: soma(h, -n) + 'T09:00:00' });
+  [['Cola para extensão', 1, 1, 'frasco'], ['Fios 0.07 curvatura C', 4, 2, 'caixa'], ['Micropore', 6, 3, 'rolo'], ['Henna castanho médio', 1, 1, 'pote'], ['Escovinha descartável', 60, 30, 'un']].forEach(([nome, qtd, min, un], i) => P('materiais')['m' + i] = { nome, qtd, min, un });
+  P('areceber').r1 = { nome: nomes[3], clienteId: 'c3', valor: 50, venc: soma(h, -2), desc: 'Design com henna', em: h }; P('fichas').c1 = { alergia: 'sim', alergiaQual: 'Esparadrapo comum irrita, usar micropore', lentes: 'sim', aceiteEm: soma(h, -60) };
+  ['Volume brasileiro', 'Design com henna', 'Fio a fio, efeito natural', 'Lash lifting'].forEach((l, i) => P('galeria')['f' + i] = { img: fotos[i], legenda: l, ordem: i });
+  P('fotos').p1 = { clienteId: 'c0', img: fotos[0], quando: 'depois', data: soma(h, -21) }; DB.poe(m);
+}

@@ -1,7 +1,8 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=7';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=7';
-import { qrSvg } from './qr.js?v=7';
+import { DB } from './db.js?v=8';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=8';
+import { RM, usaRamo, paginaDe } from './ramos.js?v=8';
+import { qrSvg } from './qr.js?v=8';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 let R, L, SV = [], G = [], P, soltar = [];
@@ -14,7 +15,7 @@ export async function abrir(raiz, { pedido = '', servico = '' } = {}) {
     [L, SV, G] = await Promise.all([DB.get('publico', 'loja'), DB.lista('servicos'), DB.lista('galeria')]);
   } catch (e) { console.error(e); if (e.code === 'permission-denied') return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.'); return aviso('Sem conexão', 'Não consegui abrir a agenda. Confira a internet e tente de novo.', '<button class="b pri" data-c="recarrega">Tentar de novo</button>'); }
   if (!L) return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.');
-  aplicaVisual(L); if (!document.getElementById('app')) document.title = 'Agendar · ' + L.nome;
+  usaRamo(L.ramo); aplicaVisual(L); if (!document.getElementById('app')) document.title = 'Agendar · ' + L.nome;
   SV = SV.filter(s => s.online && s.preco > 0).sort((a, b) => a.ordem - b.ordem); G.sort((a, b) => a.ordem - b.ordem);
   if (pedido) return acompanha();
   if (!L.online?.ativo || !SV.length) return aviso('Agenda online fechada', `${L.nome} não está marcando pela internet agora.`, zapBt('Chamar no WhatsApp', 'Oi! Queria marcar um horário.'));
@@ -47,7 +48,7 @@ function vServicos() {
   ${(meus => meus.length ? `<button class="cl-meu" data-c="meu" data-id="${meus[0].id}">${I.agenda}<span><b>Você já tem horário marcado</b><small>${esc(dCurta(meus[0].data))} às ${meus[0].hora}</small></span>${I.dir}</button>` : '')(le('unhas_meus_' + DB.bid, []).filter(m => m.data >= hoje()))}
   <main class="cl-corpo"><section>${grupos.map(g => `<h2>${esc(g)}</h2><div class="cl-svs">${SV.filter(s => (s.grupo || 'Serviços') === g).map(s => { const on = P.ids.includes(s.id); return `<button class="cl-sv ${on ? 'on' : ''}" data-c="sv" data-id="${s.id}" aria-pressed="${on}"><i>${I.ok}</i><span><b>${esc(s.nome)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ''}<em>${dur(s.min)}</em></span><strong>${brl(s.preco)}</strong></button>`; }).join('')}</div>`).join('')}
   ${L.modulos.arte && L.arte?.preco > 0 ? `<h2>Nail art</h2><div class="cl-arte"><span><b>Em quantas unhas?</b><small>${brl(L.arte.preco)} por unha${L.arte.min ? `, mais ${L.arte.min} min cada` : ''}</small></span><div class="passo"><button data-c="arte" data-n="-1" aria-label="Menos uma" ${P.arte ? '' : 'disabled'}>−</button><output>${P.arte}</output><button data-c="arte" data-n="1" aria-label="Mais uma" ${P.arte < 10 ? '' : 'disabled'}>+</button></div></div>` : ''}</section>
-  ${G.length > 1 ? `<aside><h2>Trabalhos</h2><div class="cl-gal">${G.slice(1).map(f => `<figure><img loading="lazy" src="${esc(f.img)}" alt="${esc(f.legenda || 'Unhas feitas por ' + L.nome)}">${f.legenda ? `<figcaption>${esc(f.legenda)}</figcaption>` : ''}</figure>`).join('')}</div></aside>` : ''}</main>
+  ${G.length > 1 ? `<aside><h2>Trabalhos</h2><div class="cl-gal">${G.slice(1).map(f => `<figure><img loading="lazy" src="${esc(f.img)}" alt="${esc(f.legenda || RM.foto + ' ' + L.nome)}">${f.legenda ? `<figcaption>${esc(f.legenda)}</figcaption>` : ''}</figure>`).join('')}</div></aside>` : ''}</main>
   <footer class="cl-pe">${L.instagram ? `<a href="https://instagram.com/${esc(L.instagram)}" target="_blank" rel="noopener">@${esc(L.instagram)}</a>` : ''}${zapBt('WhatsApp', 'Oi! Tenho uma dúvida.', 'lk')}<button class="lk" data-c="priv">Privacidade</button></footer>`;
 }
 function vHora() {
@@ -72,7 +73,7 @@ async function pintaHoras() {
 function vDados() {
   const q = conta(), s = sinalDe(L, q.valor);
   return cab('Seus dados', 'hora') + `<main class="cl-corpo um"><div class="cl-resumo"><b>${esc(q.itens.map(i => i.nome).join(' + '))}</b>${q.arte ? `<span>Nail art em ${plural(q.arte, 'unha', 'unhas')}</span>` : ''}<span>${esc(dLonga(P.data))}, às ${P.hora} (até ${hm(min(P.hora) + q.min)})</span><dl><dt>Total</dt><dd>${brl(q.valor)}</dd>${s ? `<dt>Sinal no Pix para garantir</dt><dd>${brl(s)}</dd><dt>No dia</dt><dd>${brl(q.valor - s)}</dd>` : ''}</dl></div>
-  <form id="clDados" novalidate><label>Seu nome<input name="nome" autocomplete="name" maxlength="70" required value="${esc(P.nome)}"></label><label>Seu WhatsApp, com DDD<input name="tel" inputmode="tel" autocomplete="tel" maxlength="20" required value="${esc(telBr(P.tel))}" placeholder="(74) 9 0000-0000"></label><label>Quer contar alguma coisa? <small>opcional</small><textarea name="obs" rows="2" maxlength="300" placeholder="Formato, cor ou ideia de desenho">${esc(P.obs)}</textarea></label>
+  <form id="clDados" novalidate><label>Seu nome<input name="nome" autocomplete="name" maxlength="70" required value="${esc(P.nome)}"></label><label>Seu WhatsApp, com DDD<input name="tel" inputmode="tel" autocomplete="tel" maxlength="20" required value="${esc(telBr(P.tel))}" placeholder="(74) 9 0000-0000"></label><label>Quer contar alguma coisa? <small>opcional</small><textarea name="obs" rows="2" maxlength="300" placeholder="${RM.dica.obs}">${esc(P.obs)}</textarea></label>
   ${L.politica ? `<div class="cl-pol"><b>Combinados</b><p>${esc(L.politica)}</p></div>` : ''}<label class="cl-ace"><input type="checkbox" name="aceite"><span>Li os combinados e aceito a <button type="button" class="lk" data-c="priv">política de privacidade</button></span></label></form></main>`;
 }
 
@@ -123,7 +124,7 @@ async function envia(e) {
   poe('unhas_eu', { nome, tel }); poe('unhas_meus_' + DB.bid, [{ id, data: P.data, hora: P.hora }, ...le('unhas_meus_' + DB.bid, []).filter(m => m.data >= hoje())].slice(0, 5)); avisa(id, 'novo');
   P.id = id; P.passo = 'ver'; P.novo = 1; if (!DB.demo) history.replaceState(null, '', linkPedido(id)); acompanha(); scrollTo(0, 0); R.parentElement?.scrollTo?.(0, 0);
 }
-export const linkPedido = (id, sv) => { const u = new URL('agendar.html', location.href.split('?')[0]); u.searchParams.set('b', DB.bid); if (id) u.searchParams.set('p', id); if (sv) u.searchParams.set('s', sv); return u.href; };
+export const linkPedido = (id, sv) => { const u = new URL(paginaDe(DB.bid), location.href.split('?')[0]); u.searchParams.set('b', DB.bid); if (id) u.searchParams.set('p', id); if (sv) u.searchParams.set('s', sv); return u.href; };
 
 function acompanha() { fechar(); soltar.push(DB.ouveDoc('acompanhar', P.id, a => { if (P.passo === 'ficha') return; a ? vAcomp(a) : aviso('Horário não encontrado', 'Confira o link ou marque um novo horário.', '<button class="b pri" data-c="novo">Marcar horário</button>'); }, () => aviso('Sem conexão', 'Confira a internet e abra de novo.'))); }
 function vAcomp(a) {
@@ -135,16 +136,15 @@ function vAcomp(a) {
   <div class="cl-resumo"><b>${esc(a.itens.join(' + '))}</b>${a.arte ? `<span>Nail art em ${plural(a.arte, 'unha', 'unhas')}</span>` : ''}<span>${esc(dLonga(a.data))}, às ${a.hora}</span>${lugar && a.status === 'confirmado' ? `<span>${esc(lugar)}${L.cidade ? ', ' + esc(L.cidade) : ''}</span>` : L.enderecoDepois && a.status === 'pendente' ? '<span>O endereço aparece aqui depois da confirmação.</span>' : ''}<dl><dt>Total</dt><dd>${brl(a.valor)}</dd>${a.sinal && a.status !== 'atendido' ? `<dt>Sinal${a.sinalPago ? ' pago' : ''}</dt><dd>${brl(a.sinal)}</dd>` : ''}</dl></div>
   ${cod ? `<section class="cl-pix"><h2>Pague ${brl(a.sinal)} no Pix</h2><div class="qr">${qrSvg(cod, { margem: 3, cor: '#111', fundo: '#fff' })}</div><code>${esc(cod)}</code><button class="b pri" data-c="copia" data-t="${esc(cod)}">${I.copia}Copiar código do Pix</button>${a.pedido === 'paguei' ? '<p class="cl-ok">Você avisou que pagou. Falta conferir.</p>' : '<button class="b" data-c="paguei">Já paguei</button>'}${DB.demo ? '<p class="cl-peq">Demonstração: este código não recebe pagamento.</p>' : ''}</section>` : ''}
   ${a.pedido === 'cancelar' || a.pedido === 'remarcar' ? `<p class="cl-ok">Seu pedido para ${a.pedido} foi enviado. A resposta chega pelo WhatsApp.</p>` : ''}
-  <div class="cl-acoes">${a.status === 'confirmado' && !venc && !DB.demo ? `<a class="b" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Unhas · ' + L.nome)}&dates=${ini}/${fim}&ctz=America/Bahia">${I.agenda}Pôr na minha agenda</a>` : ''}
+  <div class="cl-acoes">${a.status === 'confirmado' && !venc && !DB.demo ? `<a class="b" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(RM.evento + ' · ' + L.nome)}&dates=${ini}/${fim}&ctz=America/Bahia">${I.agenda}Pôr na minha agenda</a>` : ''}
   ${L.modulos.ficha && ['pendente', 'confirmado'].includes(a.status) ? `<button class="b" data-c="ficha">${I.clientes}Ficha de saúde <small>opcional, 1 minuto</small></button>` : ''}
   ${zapBt('Falar no WhatsApp', `Oi! Sobre meu horário de ${dCurta(a.data)} às ${a.hora}.`)}
   ${['pendente', 'confirmado'].includes(a.status) && !venc && !['cancelar', 'remarcar'].includes(a.pedido) ? '<button class="b" data-c="remarcar">Pedir para remarcar</button><button class="lk" data-c="cancelar">Cancelar horário</button>' : ''}
   ${['atendido', 'cancelado', 'faltou'].includes(a.status) || venc ? '<button class="b pri" data-c="novo">Marcar outro horário</button>' : ''}</div>
   ${!DB.demo && P.novo ? '<p class="cl-peq">Guarde este link: é por ele que você acompanha seu horário.</p>' : ''}</main>`;
 }
-export const PERGUNTAS = [['alergia', 'Tem alergia a esmalte, gel, acetona ou outro produto?'], ['pele', 'Está com micose, ferida ou inflamação nas unhas ou na pele?'], ['diabetes', 'Tem diabetes ou problema de cicatrização?'], ['gestante', 'Está grávida ou amamentando?'], ['remedio', 'Usa remédio que afina o sangue ou faz tratamento de saúde?']];
-export const camposFicha = (f = {}) => PERGUNTAS.map(([k, t]) => `<fieldset class="sn"><legend>${t}</legend><div>${['nao', 'sim'].map(v => `<label><input type="radio" name="${k}" value="${v}" ${f[k] === v ? 'checked' : ''}><span>${v === 'sim' ? 'Sim' : 'Não'}</span></label>`).join('')}</div></fieldset>`).join('') + `<label>Se respondeu sim, conte um pouco<textarea name="alergiaQual" rows="2" maxlength="300">${esc(f.alergiaQual || '')}</textarea></label>`;
-export const lerFicha = fd => ({ ...Object.fromEntries(PERGUNTAS.map(([k]) => [k, fd.get(k) || ''])), alergiaQual: String(fd.get('alergiaQual') || '').trim().slice(0, 300) });
+export const camposFicha = (f = {}) => RM.ficha.map(([k, t]) => `<fieldset class="sn"><legend>${t}</legend><div>${['nao', 'sim'].map(v => `<label><input type="radio" name="${k}" value="${v}" ${f[k] === v ? 'checked' : ''}><span>${v === 'sim' ? 'Sim' : 'Não'}</span></label>`).join('')}</div></fieldset>`).join('') + `<label>Se respondeu sim, conte um pouco<textarea name="alergiaQual" rows="2" maxlength="300">${esc(f.alergiaQual || '')}</textarea></label>`;
+export const lerFicha = fd => ({ ...Object.fromEntries(RM.ficha.map(([k]) => [k, fd.get(k) || ''])), alergiaQual: String(fd.get('alergiaQual') || '').trim().slice(0, 300) });
 function vFicha() {
   R.innerHTML = `<header class="cl-cab"><button class="ic" data-c="ver" aria-label="Voltar">${I.esq}</button><h1>Ficha de saúde</h1></header><main class="cl-corpo um"><p>Serve para escolher os produtos certos e cuidar de você com segurança. Responda só o que quiser. Só ${esc(L.nome)} lê.</p><form id="clFicha">${camposFicha()}<label class="cl-ace"><input type="checkbox" name="aceite"><span>Autorizo ${esc(L.nome)} a guardar estes dados de saúde só para o meu atendimento. Posso pedir para apagar quando quiser.</span></label><button class="b pri">Enviar ficha</button></form></main>`; R.parentElement?.scrollTo?.(0, 0); scrollTo(0, 0);
 }
