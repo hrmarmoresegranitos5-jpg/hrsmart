@@ -519,7 +519,7 @@ const AJUDA = {
   caixa_mes: { t: 'Finanças do mês, montadas sozinhas', dono: ['Tudo vem dos cortes cobrados, das vendas e das despesas. Não precisa digitar nada.', 'Use as setas pra ver outros meses e as abas 6 meses e Ano pra comparar.'] },
   clientes: { t: 'Todos os clientes da barbearia', at: ['Busque pelo nome ou pelo telefone.', 'Toque no cliente pra ver quando veio, quanto gastou, os selos de fidelidade e falar com ele no WhatsApp.', 'Cliente novo entra sozinho quando é atendido ou marca pelo link.'] },
   zap: { t: 'WhatsApp da barbearia', at: ['Aqui chegam as mensagens dos clientes. Responda daqui mesmo: sai pelo número da barbearia.', 'Com a assistente ligada, ela responde preço, fila e horário vago e marca sozinha. Em cada conversa tem a chave <b>liga/desliga da assistente</b>: toque nela para escolher quem a assistente responde. Desligada, ela não manda nada pra aquele cliente. Quando o cliente pede uma pessoa, ou quando você responde, ela se desliga sozinha naquela conversa.', 'Pelo <b>celular da barbearia</b>, direto no WhatsApp: mande <b>#assumir</b> na conversa do cliente pra desligar a assistente só pra ele, e <b>#bia</b> pra ligar de novo. O comando some da conversa. Se você responder o cliente pelo celular, ela também se desliga sozinha nele.', 'Pra conectar o número: no programa do notebook, toque em Conectar e leia o QR Code com o celular da barbearia.'] },
-  meu: { t: 'Sua tela, ' , barb: ['<b>Seu dinheiro</b>: a comissão do mês e quanto vai receber no dia do pagamento, já tirando os vales.', '<b>Sua fila</b>: quem está na sua cadeira e quem vem depois, com a hora prevista.', 'Precisa de dinheiro antes? <b>Pedir adiantamento</b>. Precisa sair? <b>Pedir pra sair</b>. O dono libera pelo celular.'] },
+  meu: { t: 'Sua tela, ' , barb: ['<b>Seu dinheiro</b>: a comissão do mês e quanto vai receber no dia do pagamento, já tirando os vales.', '<b>Na sua cadeira</b>: toque em <b>Começar</b> e em <b>Terminei</b> pra marcar o tempo certo do corte. O balcão recebe o pagamento normalmente.', '<b>Tempo dos seus cortes</b>: quanto você levou em cada um, sua média por serviço e quanto ganha por hora de corte.', '<b>Sua fila</b>: quem vem depois, com a hora prevista e a que horas você termina.', 'Precisa de dinheiro antes? <b>Pedir adiantamento</b>. Precisa sair? <b>Pedir pra sair</b>. O dono libera pelo celular.'] },
   mais: { t: 'Ajustes', dono: ['Aqui ficam a equipe, os serviços e preços, os horários, o pró-labore e as contas, e os links de acesso.', 'O que você muda aqui vale pra todo mundo, no celular e no notebook.'], at: ['Seus dados, instalar o app, as notificações e o botão de sair.'] },
   relatorios: { t: 'Relatórios', dono: ['Faturamento por dia, a divisão do dinheiro, a equipe e os clientes. Tudo é calculado sozinho.'] },
 };
@@ -561,6 +561,7 @@ const PASSOS_BV = () => {
   if (ehBarbeiro()) return [
     { t: `Bem-vindo${n ? ', ' + n : ''}! 👋`, x: `Este é o sistema da <b>${b}</b>. Em 1 minuto eu mostro o que você usa no dia a dia.` },
     { v: 'meu', t: 'Sua tela', x: 'Aqui aparecem <b>seu dinheiro</b> do mês (comissão menos vales) e <b>sua fila</b>: quem está na cadeira e quem vem depois.' },
+    { v: 'meu', t: 'Tempo de cada corte', x: 'Toque em <b>Começar</b> e em <b>Terminei</b>. O sistema mostra quanto você levou em cada corte e a sua média.' },
     { v: 'agenda', t: 'Sua agenda', x: 'Os horários marcados com você, inclusive os que o cliente marcou sozinho pelo link.' },
     { v: 'mais', t: 'Pedidos ao dono', x: 'Precisa de adiantamento ou sair mais cedo? Peça pelo sistema e o dono libera.', fim: true },
   ];
@@ -3067,7 +3068,7 @@ let _tRef = null, _t = null;
 function temposAprendidos() {
   if (_tRef === S.ags && _t) return _t; _tRef = S.ags;
   // corte que ficou aberto esquecido (começou e só cobrou bem depois) não entra na média
-  const am = S.ags.filter(a => a.status === 'concluido' && a.inicioReal && a.fimReal && !a.lancadoDepois).map(a => ({ b: a.barbeiroId, c: comboDe(a.servicos), d: (new Date(a.fimReal) - new Date(a.inicioReal)) / 6e4, em: a.fimReal, base: durServ(a.servicos || []) }))
+  const am = S.ags.filter(a => a.status === 'concluido' && a.inicioReal && a.fimReal && !a.lancadoDepois).map(a => ({ b: a.barbeiroId, c: comboDe(a.servicos), d: (new Date(a.terminouEm || a.fimReal) - new Date(a.inicioReal)) / 6e4, em: a.fimReal, base: durServ(a.servicos || []) }))
     .filter(x => x.d >= Math.max(4, x.base * 0.4) && x.d <= Math.min(240, Math.max(x.base * 2.2, x.base + 30))).sort((x, y) => y.em.localeCompare(x.em));
   const med = l => { const v = l.slice(0, 20).map(x => x.d).sort((a, b) => a - b), m = v.length >> 1; return Math.round(v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2); };
   const grp = f => { const o = {}; am.forEach(x => (o[f(x)] = o[f(x)] || []).push(x)); for (const k in o) o[k] = { n: o[k].length, med: med(o[k]) }; return o; };
@@ -3088,7 +3089,7 @@ function planoBalcao() {
     let livre = agora, termina = null;
     if (atual) {
       const ini = atual.inicioReal ? minDeISO(atual.inicioReal) : toMin(atual.hora);
-      termina = ini + duracaoPrevista(b.id, atual.servicos, atual.duracao || 30); livre = Math.max(agora, termina);
+      termina = atual.terminouEm ? minDeISO(atual.terminouEm) : ini + duracaoPrevista(b.id, atual.servicos, atual.duracao || 30); livre = Math.max(agora, termina);
     }
     // pausas (almoço, saída) do barbeiro hoje
     const aus = ausDe(b.id, H).map(x => ({ ini: toMin(x.ini), fim: toMin(x.fim), tipo: 'aus', ref: x })).filter(x => x.fim > agora);
@@ -3196,6 +3197,47 @@ ACT.mgMv = el => { const n = +el.dataset.n, H = hoje(), per = S.mgPer || 'mes';
   else if (per === 'mes') { const m = mesAdd(S.mgMes || H.slice(0, 7), n); S.mgMes = m > H.slice(0, 7) ? H.slice(0, 7) : m; }
   else S.mgAno = Math.min(+H.slice(0, 4), (S.mgAno || +H.slice(0, 4)) + n);
   render(); };
+// Tempo de cada corte: do "Começar" até o "Terminei" (ou até receber, se ele não marcar). Só os cortes do próprio barbeiro.
+function tempoCorte(a) {
+  if (a.lancadoDepois || !a.inicioReal || !(a.terminouEm || a.fimReal)) return null; // lançado depois não tem tempo de verdade
+  const d = Math.round((new Date(a.terminouEm || a.fimReal) - new Date(a.inicioReal)) / 6e4), base = durServ(a.servicos || []) || a.duracao || 30;
+  if (a.voltouEm || a.agindoEm) return { d, base, por: 'teve produto agindo' };
+  if (d < Math.max(4, base * 0.4)) return { d, base, por: 'curto demais, fora da média' };
+  if (d > Math.min(240, Math.max(base * 2.2, base + 30))) return { d, base, por: 'ficou aberto, fora da média' };
+  return { d, base, ok: 1 };
+}
+const minTxt = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${pad(m % 60)}`;
+const difTxt = (d, base) => { const x = d - base; return Math.abs(x) < 2 ? '<i class="tc-d">no tempo</i>' : x < 0 ? `<i class="tc-d ok">${-x} min a menos</i>` : `<i class="tc-d mais">${x} min a mais</i>`; };
+function meusTempos(conc, fixo) {
+  const per = S.tcPer || 'dia', H = hoje(), de = per === 'dia' ? H : per === 'sem' ? addDays(H, -6) : H.slice(0, 7) + '-01';
+  const com = l => l.map(a => ({ a, t: tempoCorte(a) })).filter(x => x.t), media = l => l.length ? Math.round(l.reduce((t, x) => t + x.t.d, 0) / l.length) : 0;
+  const todos = com(conc.filter(a => a.data >= de && a.data <= H)).sort((x, y) => y.a.inicioReal.localeCompare(x.a.inicioReal)), bons = todos.filter(x => x.t.ok);
+  const mesOk = com(conc.filter(a => a.data.slice(0, 7) === H.slice(0, 7))).filter(x => x.t.ok), md = media(bons), mm = media(mesOk);
+  const min = bons.reduce((t, x) => t + x.t.d, 0), ganho = bons.reduce((t, x) => t + (+x.a.pagamento.comissao || 0), 0), rap = bons.length ? bons.reduce((p, x) => x.t.d < p.t.d ? x : p) : null;
+  const sv = {}; bons.forEach(x => { const k = (x.a.servicos || []).map(s => s.nome).join(' + ') || 'Corte'; (sv[k] = sv[k] || []).push(x); });
+  const lim = S.tcTudo ? todos.length : 6;
+  return `<div class="card tc"><h3>${ICO.clock} Tempo dos seus cortes</h3>
+    <div class="seg mg-seg">${[['dia', 'Hoje'], ['sem', '7 dias'], ['mes', 'Mês']].map(([k, t]) => `<button class="${per === k ? 'on' : ''}" data-act="tcPer" data-p="${k}">${t}</button>`).join('')}</div>
+    ${bons.length ? `<div class="tc-k"><div><small>Tempo médio</small><b>${minTxt(md)}</b></div><div><small>Mais rápido</small><b>${minTxt(rap.t.d)}</b></div><div><small>${fixo ? 'Cortes' : 'Ganho por hora'}</small><b>${fixo ? bons.length : brl(ganho / min * 60)}</b></div></div>
+    ${per === 'dia' && mesOk.length > bons.length ? `<p class="muted tc-n">Sua média do mês é ${minTxt(mm)}.</p>` : ''}
+    <h4>Por serviço</h4>${Object.entries(sv).sort((a, b) => b[1].length - a[1].length).map(([n, l]) => `<div class="dre"><span>${esc(n)}<small> · ${l.length} vez${l.length === 1 ? '' : 'es'}</small></span><b>${minTxt(media(l))}</b></div>`).join('')}` : `<p class="muted">${todos.length ? 'Ainda não há corte com tempo certo pra fazer a média.' : per === 'dia' ? 'Nenhum corte com tempo marcado hoje.' : 'Nenhum corte com tempo marcado nesse período.'}</p>`}
+    ${todos.length ? `<h4>Cada corte</h4>${todos.slice(0, lim).map(({ a, t }) => `<div class="tc-l"><span><b>${esc(a.clienteNome || 'Cliente')}</b><small>${per === 'dia' ? '' : dataCurta(a.data) + ' · '}${toHM(minDeISO(a.inicioReal))} às ${toHM(minDeISO(a.terminouEm || a.fimReal))} · ${esc((a.servicos || []).map(s => s.nome).join(' + ') || 'Corte')}</small></span><span class="tc-t"><b>${minTxt(t.d)}</b>${t.ok ? difTxt(t.d, t.base) : `<i class="tc-d">${t.por}</i>`}</span></div>`).join('')}
+    ${todos.length > 6 ? `<button class="btn full tc-v" data-act="tcTudo">${S.tcTudo ? 'Mostrar menos' : `Ver todos (${todos.length})`}</button>` : ''}` : ''}</div>`;
+}
+ACT.tcPer = el => { S.tcPer = el.dataset.p; S.tcTudo = 0; render(); };
+ACT.tcTudo = () => { S.tcTudo = !S.tcTudo; render(); };
+ACT.terminei = async el => { el.disabled = true; try { await DB.set('agendamentos', el.dataset.id, { terminouEm: agoraISO() }); toast('Tempo marcado. Agora é só o balcão receber', 'ok'); } catch (e) { el.disabled = false; toast('Não salvou. Tente de novo', 'erro'); } };
+ACT.naoTerminei = async el => { el.disabled = true; try { await DB.set('agendamentos', el.dataset.id, { terminouEm: null }); toast('Voltou a contar o tempo'); } catch (e) { el.disabled = false; toast('Não salvou. Tente de novo', 'erro'); } };
+function minhaCadeira(atual, pb, prox, me, agora, fora) {
+  if (atual) {
+    const ini = atual.inicioReal ? minDeISO(atual.inicioReal) : toMin(atual.hora), prev = duracaoPrevista(me, atual.servicos, atual.duracao || 30), fim = atual.terminouEm ? minDeISO(atual.terminouEm) : agora, m = Math.max(0, fim - ini);
+    return `<div class="tc-ag"><div class="tc-c"><b>${minTxt(m)}</b><small>${atual.terminouEm ? 'foi o tempo' : `de uns ${prev}`}</small></div><span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + ') || 'Corte')} · começou às ${toHM(ini)}</small></span></div>
+      <div class="tc-b" role="progressbar" aria-valuemin="0" aria-valuemax="${prev}" aria-valuenow="${Math.min(m, prev)}" aria-label="Tempo do corte"><i class="${m > prev ? 'mais' : ''}" style="width:${Math.min(100, Math.round(m / prev * 100))}%"></i></div>
+      ${atual.terminouEm ? `<p class="muted tc-n">Terminou às ${toHM(fim)}. Falta o balcão receber.</p><button class="btn full" data-act="naoTerminei" data-id="${atual.id}">Ainda não terminei</button>` : `<button class="btn primary full tc-go" data-act="terminei" data-id="${atual.id}">${ICO.check}Terminei</button>`}`;
+  }
+  const p = fora ? null : prox[0], aqui = p && (p.tipo === 'ag' ? p.ref.chegouEm : naBarbearia(p.ref, 'fila'));
+  return `<p class="muted">Ninguém cortando com você agora.</p>${aqui ? `<button class="btn primary full tc-go" data-act="${p.tipo === 'ag' ? 'iniciar' : 'iniciarFila'}" data-id="${p.ref.id}" data-b="${me}">${ICO.play}Começar ${esc(prim(p.tipo === 'ag' ? p.ref.clienteNome : p.ref.nome))}</button>` : ''}`;
+}
 function vMeu() {
   const me = meuBarbeiro(), b = barb(me), H = hoje(), mes = H.slice(0, 7), agora = agoraMin();
   const conc = S.ags.filter(a => a.barbeiroId === me && a.status === 'concluido' && a.pagamento);
@@ -3224,6 +3266,8 @@ function vMeu() {
       <div class="card meu-c big"><small>${fixo ? 'Cortes no mês' : `Comissão a receber · ${MES_LONGO[+mes.slice(5) - 1]}`}</small><b>${fixo ? cMes.length : brl(soma(cMes))}</b><span>${cMes.length} corte${cMes.length === 1 ? '' : 's'} no mês${fixo ? '' : ` · ${b.comissao}% do serviço`}</span></div>
       <div class="card meu-c"><small>Hoje</small><b>${fixo ? cHoje.length : brl(soma(cHoje))}</b><span>${cHoje.length} corte${cHoje.length === 1 ? '' : 's'}</span></div>
     </div>
+    <div class="card"><h3>${ICO.scissor} Na sua cadeira</h3>${minhaCadeira(atual, pb, prox, me, agora, fora)}</div>
+    ${meusTempos(conc, fixo)}
     ${(() => { const c = contaBarbeiro(me); return `<div class="card"><h3>${ICO.cash} Seu dinheiro do mês</h3>
       <div class="dre"><span>Comissão feita</span><b>${brl(c.com)}</b></div>
       ${c.lista.map(r => `<div class="dre neg"><span>Vale ${dataCurta(r.data)}<small> · ${r.forma === 'pix' ? 'Pix' : 'dinheiro'}</small></span><b>−${brl(r.valor)}</b></div>`).join('')}
@@ -3231,8 +3275,7 @@ function vMeu() {
       ${c.pedido ? `<div class="meu-sai esp">${ICO.clock}<span><b>Pedido de ${brl(c.pedido.valor)} enviado</b><small>Esperando ${esc(donoP())} liberar</small></span><button class="btn sm ghost" data-act="cancelarVale" data-id="${c.pedido.id}">Cancelar</button></div>`
         : `<button class="btn full meu-pede" data-act="pedirVale" ${c.livre <= 0 ? 'disabled' : ''}>${ICO.cash}Pedir adiantamento${c.livre > 0 ? ` (até ${brl(c.livre)})` : ''}</button>`}</div>`; })()}
     ${meusGanhos(me, conc, fixo)}
-    <div class="card"><h3>${ICO.scissor} Na sua cadeira</h3>${atual ? `<div class="meu-l"><b class="meu-h">agora</b><span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + ') || 'Corte')}${pb.termina ? ` · termina ~${toHM(pb.termina)}` : ''}</small></span></div>` : '<p class="muted">Ninguém cortando com você agora.</p>'}</div>
-    <div class="card"><h3>${ICO.users} Sua fila <span class="muted">· ${prox.length}</span></h3>${prox.length ? prox.map(linha).join('') : '<p class="muted">Ninguém esperando por você. 😎</p>'}
+    <div class="card"><h3>${ICO.users} Sua fila <span class="muted">· ${prox.length}</span></h3>${prox.length ? `<p class="muted tc-n">Você termina por volta das <b>${toHM(Math.max(...prox.map(x => x.fim)))}</b>, se ninguém mais chegar.</p>` + prox.map(linha).join('') : '<p class="muted">Ninguém esperando por você.</p>'}
       ${filaGeral.length ? `<p class="muted meu-ger">Na fila geral (o balcão escolhe o barbeiro): ${filaGeral.map(x => esc(prim(x.f.nome))).join(', ')}</p>` : ''}</div>
     <div class="card"><h3>${ICO.out} Sair do salão</h3>${saida}</div>
   </div>`;
@@ -3250,7 +3293,7 @@ function vBalcao() {
     let status;
     const agHtml = (agindo || []).map(a => `<div class="bc-agindo"><button class="bc-now-i" data-act="abrirAg" data-id="${a.id}"><span class="tagc aus">${ICO.clock}Produto agindo</span><b>${esc(a.clienteNome)}</b><small>${esc((a.servicos || []).map(s => s.nome).join(' + '))} · desde ${toHM(minDeISO(a.agindoEm))} (${Math.max(0, agora - minDeISO(a.agindoEm))} min)</small></button><div class="bc-fim-b"><button class="btn sm" data-act="voltarAgindo" data-id="${a.id}">${ICO.scissor}Voltou pra ${esc(prim(a.clienteNome))}</button><button class="btn sm" data-act="comanda" data-id="${a.id}">${ICO.cash}Cobrar</button></div></div>`).join('');
     const px = proximo && proximo.tipo !== 'aus' ? proximo.ref : null, pxNome = px && prim(px.clienteNome || px.nome), pxAqui = px && naBarbearia(px, proximo.tipo), pxAvis = px && (pxAqui ? (px.chamadoEm || (proximo.tipo === 'ag' && px.avisadoEm)) : px.avisadoEm);
-    if (atual) status = `<div class="bc-now cut"><button class="bc-now-i" data-act="abrirAg" data-id="${atual.id}"><span class="tagc cut">${atual.voltouEm ? 'Terminando' : 'Cortando'}</span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + '))} · termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}</small></button><div class="bc-fim-b">${px && !pxAqui ? (pxAvis ? `<span class="bc-avisado">${ICO.check}${esc(pxNome)} ${pxAqui ? 'chamado' : 'avisado'} às ${toHM(minDeISO(pxAvis))}</span>` : `<button class="btn bc-avisa" data-act="avisarProx" data-b="${b.id}">${ICO.bell}Tá terminando · ${pxAqui ? `chamar ${esc(pxNome)} (está aqui)` : `avisar ${esc(pxNome)}`}</button>`) : ''}<button class="btn bc-agir" data-act="agindoProx" data-id="${atual.id}" data-b="${b.id}">${ICO.clock}Produto agindo (luzes, química) · atender o próximo</button><button class="btn primary bc-fim" data-act="comanda" data-id="${atual.id}">${ICO.cash}Terminou · cobrar</button></div></div>`;
+    if (atual) status = `<div class="bc-now cut"><button class="bc-now-i" data-act="abrirAg" data-id="${atual.id}"><span class="tagc ${atual.terminouEm ? 'ok' : 'cut'}">${atual.terminouEm ? 'Terminou, falta cobrar' : atual.voltouEm ? 'Terminando' : 'Cortando'}</span><b>${esc(atual.clienteNome)}</b><small>${esc((atual.servicos || []).map(s => s.nome).join(' + '))} · ${atual.terminouEm ? `terminou às ${toHM(termina)}` : `termina ~${toHM(termina)}${termina < agora ? ' · <i class="neg">passou do tempo</i>' : ''}`}</small></button><div class="bc-fim-b">${px && !pxAqui ? (pxAvis ? `<span class="bc-avisado">${ICO.check}${esc(pxNome)} ${pxAqui ? 'chamado' : 'avisado'} às ${toHM(minDeISO(pxAvis))}</span>` : `<button class="btn bc-avisa" data-act="avisarProx" data-b="${b.id}">${ICO.bell}Tá terminando · ${pxAqui ? `chamar ${esc(pxNome)} (está aqui)` : `avisar ${esc(pxNome)}`}</button>`) : ''}<button class="btn bc-agir" data-act="agindoProx" data-id="${atual.id}" data-b="${b.id}">${ICO.clock}Produto agindo (luzes, química) · atender o próximo</button><button class="btn primary bc-fim" data-act="comanda" data-id="${atual.id}">${ICO.cash}Terminou · cobrar</button></div></div>`;
     else if (fora) status = `<div class="bc-now fora"><span class="tagc aus">Fora</span><b>${esc(fora.motivo || 'Saiu')} · volta ${fora.fim}</b><button class="btn sm" data-act="voltou" data-id="${fora.id}">${ICO.check}Já voltou</button></div>`;
     else status = `<div class="bc-now livre"><span class="tagc ok">Livre</span><b>Pode atender agora</b></div>`;
     status = agHtml + status;

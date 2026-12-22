@@ -934,10 +934,19 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 /* início do barbeiro */
 .meu { display: grid; gap: 14px; }
 .meu-k { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; }
-.meu-c { display: grid; gap: 4px; } .meu-c small { color: var(--muted, #8a8f98); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; } .meu-c b { font-size: 26px; } .meu-c.big b { color: var(--gold2); font-size: 30px; } .meu-c span { color: var(--muted, #8a8f98); font-size: 13px; }
+.meu-c { display: grid; gap: 4px; } .meu-c small { color: var(--muted, #8a8f98); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; } .meu-c { min-width: 0; } .meu-c b { font-size: clamp(18px, 5vw, 26px); white-space: nowrap; font-variant-numeric: tabular-nums; } .meu-c.big b { color: var(--gold2); font-size: clamp(24px, 7vw, 30px); } .meu-c span { color: var(--muted, #8a8f98); font-size: 13px; }
 .meu-l { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } .meu-l:first-of-type { border-top: 0; }
 .meu-l > span { flex: 1; display: grid; min-width: 0; } .meu-l small { color: var(--muted, #8a8f98); } .meu-h { font-variant-numeric: tabular-nums; min-width: 48px; color: var(--gold2); }
 .meu-sai { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: var(--bg2); } .meu-sai > span { flex: 1; display: grid; } .meu-sai small { color: var(--muted, #8a8f98); } .meu-sai svg { width: 22px; height: 22px; color: var(--gold); }
+.tc h4 { margin: 16px 0 4px; font-size: 14px; } .tc-n { margin: 8px 0 0; font-size: 14px; }
+.tc-k { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; } .tc-k > div { display: grid; gap: 4px; align-content: space-between; padding: 12px 10px; border-radius: 12px; background: var(--bg2); min-width: 0; }
+.tc-k small { color: var(--tx2); font-size: 12.5px; line-height: 1.25; } .tc-k b { font-size: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tc-l { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } .tc-l > span { display: grid; min-width: 0; } .tc-l small { color: var(--tx2); font-size: 13px; }
+.tc-t { text-align: right; justify-items: end; flex: none; max-width: 45%; } .tc-t b { font-variant-numeric: tabular-nums; } .tc-d { font-style: normal; font-size: 12.5px; color: var(--tx2); } .tc-d.ok { color: var(--green); } .tc-d.mais { color: #e8a15c; }
+.tc-v { justify-content: center; min-height: 48px; margin-top: 8px; } .tc-go { justify-content: center; min-height: 56px; margin-top: 12px; font-size: 17px; }
+.tc-ag { display: flex; align-items: center; gap: 16px; } .tc-ag > span { display: grid; min-width: 0; } .tc-ag small { color: var(--tx2); font-size: 13px; } .tc-c { display: grid; flex: none; } .tc-c b { font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tc-b { height: 8px; border-radius: 8px; background: var(--bg2); overflow: hidden; margin-top: 12px; } .tc-b i { display: block; height: 100%; border-radius: 8px; background: var(--green); } .tc-b i.mais { background: #e8a15c; }
+.tc-ag ~ .btn.full { min-height: 56px; justify-content: center; margin-top: 12px; }
 .meu-sai.ok svg { color: var(--green); } .meu-pede { justify-content: center; } .meu-ger { margin: 8px 0 0; font-size: 13px; } .meu-neg { margin: 0 0 8px; }
 /* divisão do dinheiro: pró-labore e custos */
 .div-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .div-h h3 { margin: 0; }
