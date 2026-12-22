@@ -1,6 +1,6 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
 import { DB } from './db.js?v=144';
-import { durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS, aplicaCor } from './core.js?v=175';
+import { mapaLink, intervalo, durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS, aplicaCor } from './core.js?v=176';
 
 const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
 // endereço profissional: bittencourtt.hrsmart.app.br (a barbearia vem do nome antes do domínio)
@@ -71,7 +71,7 @@ function render() {
     ${b.logo ? `<img class="logo" src="${esc(b.logo)}" alt="${esc(b.nome)}">` : `<div class="mono">${esc(b.nome.trim()[0] || 'B')}</div>`}
     <h1>${esc(b.nome)}</h1>
     <p>${[b.cidade, horarioTxt].filter(Boolean).map(esc).join(' · ')}</p>
-    <div class="hero-l">${bidDominio() === bid ? '<a href="/entrada.html#cartao">Cartão fidelidade</a>' : ''}${b.whatsapp ? `<a href="${waLink(b.whatsapp, 'Olá!')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${b.instagram ? `<a href="https://instagram.com/${esc(b.instagram)}" target="_blank" rel="noopener">@${esc(b.instagram)}</a>` : ''}${b.endereco ? `<a href="https://maps.google.com/?q=${encodeURIComponent(b.endereco + ' ' + (b.cidade || ''))}" target="_blank" rel="noopener">Como chegar</a>` : ''}</div>
+    <div class="hero-l">${bidDominio() === bid ? '<a href="/entrada.html#cartao">Cartão fidelidade</a>' : ''}${b.whatsapp ? `<a href="${waLink(b.whatsapp, 'Olá!')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${b.instagram ? `<a href="https://instagram.com/${esc(b.instagram)}" target="_blank" rel="noopener">@${esc(b.instagram)}</a>` : ''}${mapaLink(b, bid) ? `<a href="${mapaLink(b, bid)}" target="_blank" rel="noopener">Como chegar</a>` : ''}</div>
     ${b.online?.recado ? `<div class="recado">${esc(b.online.recado)}</div>` : ''}
   </header>
 
@@ -112,7 +112,7 @@ async function carregarAgora() {
 const dentroDe = (h, dur, faixas) => { const m = toMin(h); return faixas.some(([a, b]) => m >= toMin(a) && m + dur <= toMin(b)); };
 function faixasDe(lista, dur) { // junta horários seguidos: "08:00 às 12:00"
   if (!lista.length) return [];
-  const ms = lista.map(toMin), passo = Math.min(...ms.slice(1).map((m, i) => m - ms[i]).filter(x => x > 0), 30), out = [];
+  const ms = lista.map(toMin), passo = intervalo(P.bar), out = [];
   let ini = ms[0], ult = ms[0];
   for (const m of ms.slice(1)) { if (m - ult > passo) { out.push([ini, ult + Math.max(passo, 15)]); ini = m; } ult = m; }
   out.push([ini, ult + Math.max(passo, 15)]); return out.map(([a, b]) => `${toHM(a)} às ${toHM(b)}`);

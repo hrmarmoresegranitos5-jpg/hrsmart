@@ -352,7 +352,15 @@ input[type=checkbox], input[type=radio] { width: auto; }
 .iv-n .ib { width: 52px; height: 52px; font-size: 24px; }
 .iv-n b { text-align: center; font-size: 24px; font-variant-numeric: tabular-nums; }
 .iv-g { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 10px 0 8px; }
-html body #sheets .iv-f .iv-g button.chip.on[data-act], html body #sheets .iv-f .iv-g button.chip.on[data-act]:hover { background: var(--gold) !important; color: var(--sobre-cor, #17130b) !important; border-color: var(--gold) !important; font-weight: 700; }
+html body #sheets .frm :is(.iv-g, .hv-d) button.chip.on[data-act], html body #sheets .frm :is(.iv-g, .hv-d) button.chip.on[data-act]:hover { background: var(--gold) !important; color: var(--sobre-cor, #17130b) !important; border-color: var(--gold) !important; font-weight: 700; }
+.hv-l { display: grid; gap: 8px; margin: 10px 0; }
+.hv-i { display: grid; grid-template-columns: auto 1fr 48px; align-items: center; gap: 12px; padding-left: 14px; background: var(--bg2); border-radius: 14px; }
+.hv-i b { font-size: 18px; font-variant-numeric: tabular-nums; } .hv-i span { color: var(--tx2, var(--tx)); font-size: 14px; } .hv-i .ib { width: 48px; height: 48px; }
+.hv-v { margin: 0; }
+.hv-n { display: grid; grid-template-columns: 1fr auto; gap: 8px; } .hv-n input { min-width: 0; min-height: 48px; box-sizing: border-box; -webkit-appearance: none; appearance: none; } .hv-n .btn { min-height: 48px; }
+.hv-d { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px; } .hv-d .chip { min-height: 48px; padding: 0; justify-content: center; font-size: 13px; }
+.loc-l { display: grid; grid-template-columns: 1fr auto; gap: 8px; } .loc-l input { min-width: 0; } .loc-l .btn { min-height: 48px; } .loc-f small { display: block; margin-top: 6px; } .loc-f a { color: var(--gold2); }
+.cell.avulso { box-shadow: inset 3px 0 0 var(--gold); }
 #ivEx { display: block; margin-top: 6px; }
 .hor-l > span { white-space: nowrap; }
 @media (max-width: 380px) { .hor-l { grid-template-columns: 1fr 76px auto 76px; gap: 6px; } .hor-l input[type=time]::-webkit-calendar-picker-indicator { display: none; } .hor-l input[type=time] { padding: 9px 4px; } }

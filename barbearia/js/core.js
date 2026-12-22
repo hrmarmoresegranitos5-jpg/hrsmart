@@ -66,6 +66,34 @@ export function celulas(bar, hora, duracao) {
 }
 export const slotId = (barbeiroId, data, hora) => `${barbeiroId}_${data}_${hora.replace(':', '')}`;
 
+// Localização no mapa: o ponto exato (bar.local) vale mais que o endereço escrito, que sem número cai no meio da rua.
+// Ponto que o Hangel mandou pelo Google Maps em 22/12/2026; se o dono marcar outro depois, vale o do dono.
+const LOCAL_CERTO = { bittencourtt: { lat: -10.0021196, lng: -42.4838341, em: '2026-12-22T20:52:00.000Z' } };
+const localOk = l => !!l && Number.isFinite(+l.lat) && Number.isFinite(+l.lng) && Math.abs(+l.lat) <= 90 && Math.abs(+l.lng) <= 180 && (+l.lat !== 0 || +l.lng !== 0);
+export function localDe(bar, bid) {
+  const c = LOCAL_CERTO[bid], l = localOk(bar?.local) ? bar.local : null;
+  return c && (!l || String(l.em || '') < c.em) ? c : l;
+}
+export function mapaLink(bar, bid) {
+  const l = localDe(bar, bid); if (l) return `https://maps.google.com/?q=${+l.lat},${+l.lng}`;
+  const end = bar?.endereco || '', cid = bar?.cidade || ''; if (!end) return '';
+  return `https://maps.google.com/?q=${(cid && !end.includes(cid) ? end + ' ' + cid : end).replace(/[^\p{L}\p{N}]+/gu, '+').replace(/^\+|\+$/g, '')}`;
+}
+// aceita "-10,0021196, -42,4838341" (como o Maps mostra no celular), "-10.00, -42.48" ou o link comprido do Maps
+export function lerLocal(t) {
+  t = String(t || '').trim(); try { t = decodeURIComponent(t); } catch {}
+  const m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || t.match(/(-?\d{1,2}[.,]\d{3,})\s*[,;\s]\s*(-?\d{1,3}[.,]\d{3,})/);
+  if (!m) return null; const l = { lat: +m[1].replace(',', '.'), lng: +m[2].replace(',', '.') }; return localOk(l) ? l : null;
+}
+
+// Horários avulsos: hora que o dono abre à parte, mesmo na pausa ou depois de fechar. Só nos dias em que a barbearia abre.
+// bar.avulsos = [{ h: '12:15', dias: [1, 2, 3, 4, 5, 6] }]
+export function avulsosDoDia(bar, data) {
+  if (!horarioDoDia(bar, data).aberto) return [];
+  const dow = parseYmd(data).getDay();
+  return [...new Set((Array.isArray(bar.avulsos) ? bar.avulsos : []).filter(x => /^\d{2}:\d{2}$/.test(x?.h || '') && (x.dias || []).includes(dow)).map(x => x.h))].sort();
+}
+
 /**
  * Horários livres para um barbeiro num dia.
  * ocupadas: Set de "HH:MM" já ocupadas daquele barbeiro naquele dia.
@@ -85,7 +113,8 @@ export function horariosLivres(bar, data, duracao, ocupadas, { antecedenciaMin =
     for (let c = Math.floor(m / TRAVA) * TRAVA; c < m + dur; c += TRAVA) if (ocupadas.has(toHM(c))) { ok = false; break; }
     if (ok) livres.push(toHM(m));
   }
-  return livres;
+  const av = avulsosDoDia(bar, data).filter(x => !livres.includes(x) && !(ehHoje && toMin(x) < agora) && !celulas(bar, x, dur).some(c => ocupadas.has(c)));
+  return av.length ? [...livres, ...av].sort() : livres;
 }
 
 export function toast(msg, tipo = '') {

@@ -1,9 +1,9 @@
 import { DB, CONFIGURADO } from './db.js?v=115';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
-  diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, TRAVA, celulas, slotId,
+  diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, TRAVA, avulsosDoDia, localDe, mapaLink, lerLocal, celulas, slotId,
   horariosLivres, toast, LS, aplicaCor, COR_PADRAO,
-} from './core.js?v=175';
+} from './core.js?v=176';
 import { qrSvg } from './qr.js?v=115';
 
 // ======================================================= ÍCONES
@@ -377,6 +377,7 @@ const VIEWS = () => ehBarbeiro() ? [
 // Só o primeiro nome do cliente. Só grava quando muda.
 function resumoPublico() {
   const P = planoBalcao(), agora = P.agora, fimD = P.fimDia, barbs = {};
+  const ultAv = toMin(avulsosDoDia(S.bar, hoje()).at(-1) || '00:00'), fimAv = ultAv ? Math.max(fimD, Math.min(1439, ultAv + 180)) : fimD; // avulso depois de fechar também aparece no site
   for (const id in P.barb) {
     const pb = P.barb[id], ocup = [];
     if (pb.atual) ocup.push({ ini: agora, fim: Math.max(agora + 5, pb.termina || agora) });
@@ -388,7 +389,7 @@ function resumoPublico() {
     // faixas livres até o fechamento
     const livres = []; let t = agora;
     for (const o of ocup) { if (o.ini - t >= 15) livres.push([toHM(t), toHM(o.ini)]); t = Math.max(t, o.fim); }
-    if (fimD - t >= 15) livres.push([toHM(t), toHM(fimD)]);
+    if (fimAv - t >= 15) livres.push([toHM(t), toHM(fimAv)]);
     barbs[id] = { nome: prim(pb.b.nome), cor: pb.b.cor || '', atual: pb.atual ? prim(pb.atual.clienteNome || 'Cliente') : '', ate: pb.atual && pb.termina ? toHM(pb.termina) : '', espera: espera.slice(0, 6), livreAs: cur < fimD ? toHM(cur) : '', livres, pausa: pb.fora ? toHM(toMin(pb.fora.fim)) : '' };
   }
   return { data: hoje(), barbs };
@@ -768,8 +769,9 @@ ACT.verFeitos = () => { S.verFeitos = !S.verFeitos; render(); };
 
 function grade(d, h, barbs, ivC) {
   const iv = ivC * Math.ceil(15 / ivC); // intervalo de 5 ou 10 min: uma linha a cada 15 ou 20, senão a agenda fica comprida demais
-  const lista = agsDoDia(d).filter(a => barbs.some(b => b.id === a.barbeiroId));
+  const lista = agsDoDia(d).filter(a => barbs.some(b => b.id === a.barbeiroId)), avs = avulsosDoDia(S.bar, d).map(toMin);
   let ini = toMin(h.ini), fim = toMin(h.fim);
+  avs.forEach(m => { ini = Math.min(ini, m); fim = Math.max(fim, m + 30); });
   lista.forEach(a => { ini = Math.min(ini, toMin(a.hora)); fim = Math.max(fim, toMin(a.hora) + (a.duracao || iv)); });
   const certo = 60 % iv === 0 && toMin(h.ini) % iv === 0; // as linhas batem com a hora cheia; senão seguem os horários que o cliente vê
   if (certo) { ini = Math.floor(ini / 60) * 60; fim = Math.ceil(fim / 60) * 60; }
@@ -780,7 +782,8 @@ function grade(d, h, barbs, ivC) {
   const ehHoje = d === hoje(), agora = agoraMin(), plano = ehHoje ? planoBalcao() : null;
   const cols = barbs.map(b => {
     const cells = horas.map(m => {
-      const fora = m < toMin(h.ini) || m >= toMin(h.fim) || !h.aberto || (pausa && m >= pausa[0] && m < pausa[1]);
+      const semAv = m < toMin(h.ini) || m >= toMin(h.fim) || !h.aberto || (pausa && m >= pausa[0] && m < pausa[1]), av = semAv ? avs.find(x => x >= m && x < m + iv) : undefined, fora = semAv && av === undefined;
+      if (av !== undefined && !(d < hoje() || (ehHoje && m + iv <= agora))) return `<div class="cell avulso" data-act="novoAg" data-b="${b.id}" data-h="${toHM(av)}"><span>${toHM(av)} · avulso</span></div>`;
       const passado = d < hoje() || (ehHoje && m + iv <= agora);
       if (passado) return `<div class="cell passou ${fora ? 'fora' : ''}" data-act="jaCortou" data-b="${b.id}" data-h="${toHM(m)}" data-d="${d}"><span>${toHM(m)} · lançar corte feito</span></div>`;
       return `<div class="cell ${fora ? 'fora' : ''}" ${fora ? '' : `data-act="novoAg" data-b="${b.id}" data-h="${toHM(m)}"`}><span>${toHM(m)}</span></div>`;
@@ -2092,9 +2095,6 @@ function vMais() {
     ${it('cfgPag', ICO.cash, 'Equipe e pagamentos', resumoEquipe())}
     ${it('cfgBarb', ICO.users, 'Barbeiros e acessos', `${ativosB().length} barbeiros · login pelo Gmail`)}
     ${modOn('produtos') ? it('cfgProd', ICO.box, 'Perfumes, bebidas e produtos', `${S.produtos.length} produtos${baixo ? ` · <b class="neg">${baixo} com estoque baixo</b>` : ''}`) : ''}
-    ${it('enviarHR', ICO.up || ICO.down, 'Enviar arquivos pra HR Smart', 'Planilhas, fotos e documentos que a HR Smart precisa pra configurar o sistema')}
-    ${it('importar', ICO.down, 'Importar planilhas', 'Clientes, produtos, serviços e o histórico do caixa')}
-    ${it('tirarPlanilhas', ICO.trash, 'Tirar o histórico das planilhas', 'Apaga só o que veio das planilhas do caixa. O que foi lançado no sistema fica')}
     ${!modOn('fidelidade') ? '' : it('cfgFid', ICO.gift, 'Cartão fidelidade', S.bar.fidelidade?.ativo ? `${S.bar.fidelidade.meta} ${fidUnid(S.bar.fidelidade.meta)} = ${premioNome()}` : 'Desligado')}
     ${it('cfgAvisos', ICO.bell, 'Avisos no celular', 'Cliente novo pra você apita no celular, mesmo com o app fechado')}
     ${ehCelular() ? '' : it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
@@ -2102,7 +2102,7 @@ function vMais() {
   </div>
   ${blocoConta()}`;
 }
-// ======================================================= ENVIAR ARQUIVOS PRA HR SMART
+// ======================================================= ENVIAR ARQUIVOS PRA HR SMART (22/12/2026, Hangel: saiu do menu do cliente)
 // O dono manda planilhas e fotos direto do sistema; chegam no painel da HR Smart. Ficam no Firestore em pedaços (sem servidor de arquivos).
 const PEDACO = 600000, MAX_ARQ = 15 * 1024 * 1024;
 const tamTxt = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
@@ -2185,12 +2185,14 @@ ACT.notif = async () => { await Notification.requestPermission(); render(); };
 
 // --- Barbearia e horários
 ACT.cfgBar = () => {
-  const b = S.bar, hs = b.horarios || HORARIO_PADRAO;
+  const b = S.bar, hs = b.horarios || HORARIO_PADRAO; AVS = (b.avulsos || []).map(x => ({ h: x.h, dias: [...(x.dias || [])] }));
   sheet(`${sh('Barbearia e horários')}<div class="frm">
     <div class="fld"><span>Logo</span><div class="logo-up">${b.logo ? `<img src="${esc(b.logo)}" alt="">` : '<i>sem logo</i>'}<label class="btn sm">${ICO.down}Escolher imagem<input type="file" accept="image/*" data-in="logoArq" hidden></label>${b.logo ? '<button class="btn sm ghost red" data-act="tirarLogo">Tirar</button>' : ''}</div></div>
     <label class="fld"><span>Nome</span><input id="bNome" value="${esc(b.nome)}"></label>
     <label class="fld"><span>WhatsApp</span><input id="bZap" inputmode="tel" value="${esc(telBonito(b.whatsapp))}"></label>
     <label class="fld"><span>Endereço</span><input id="bEnd" value="${esc(b.endereco || '')}" placeholder="Rua, número, bairro"></label>
+    <div class="fld loc-f"><span>Localização no mapa</span><div class="loc-l"><input id="bLoc" value="${localDe(b, DB.bid) ? `${localDe(b, DB.bid).lat}, ${localDe(b, DB.bid).lng}` : ''}" placeholder="Cole aqui a localização do Google Maps" autocomplete="off" aria-label="Localização no mapa"><button type="button" class="btn" data-act="locAqui">Estou aqui</button></div>
+      <small class="muted">É para esse ponto que o cliente vai. No Google Maps, segure o dedo na barbearia e copie os números. <a href="#" data-act="locVer">Ver no mapa</a></small></div>
     <label class="fld"><span>Cidade</span><input id="bCid" value="${esc(b.cidade || '')}"></label>
     <label class="fld"><span>Instagram</span><input id="bInsta" value="${esc(b.instagram || '')}" placeholder="sem @"></label>
     <div class="fld"><span>Horário de funcionamento</span>
@@ -2200,9 +2202,13 @@ ACT.cfgBar = () => {
       <div class="iv-n"><button type="button" class="ib" data-act="ivMv" data-n="-5" aria-label="Menos 5 minutos">−</button><b id="ivV"></b><button type="button" class="ib" data-act="ivMv" data-n="5" aria-label="Mais 5 minutos">+</button></div>
       <small class="muted" id="ivEx" aria-live="polite"></small>
       <div class="iv-g">${[5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 90].map(n => `<button type="button" class="chip" data-act="ivPoe" data-n="${n}">${n}</button>`).join('')}</div></div>
+    <div class="fld hv-f"><span>Horários avulsos</span><small class="muted">Hora extra que o cliente pode marcar, mesmo na pausa ou depois de fechar. Só vale nos dias em que a barbearia abre.</small>
+      <div id="avL" class="hv-l"></div>
+      <div class="hv-n"><input type="time" id="avH" step="300" aria-label="Hora do horário avulso"><button type="button" class="btn" data-act="avMais">${ICO.plus}Adicionar</button></div>
+      <div class="hv-d" role="group" aria-label="Dias do horário avulso">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="chip ${hs[d]?.aberto ? 'on' : ''}" data-act="avDia" data-d="${d}" aria-pressed="${!!hs[d]?.aberto}" aria-label="${DOW_LONGO[d]}">${DOW_LONGO[d].slice(0, 3)}</button>`).join('')}</div></div>
     <div class="fld"><span>Dias fechados (feriado, folga)</span><div class="chips wrap" id="folgas">${(b.folgas || []).filter(f => f >= hoje()).sort().map(f => `<button class="chip on" data-act="rmFolga" data-d="${f}">${dataCurta(f)} ${ICO.x}</button>`).join('')}<label class="chip">${ICO.plus}Adicionar<input type="date" class="hid-date" data-in="addFolga"></label></div></div>
   </div><div class="sheet-foot"><span></span><button class="btn primary" data-act="salvarBar">${ICO.check}Salvar</button></div>`);
-  pintaIv();
+  pintaIv(); pintaAv();
 };
 IN.addFolga = async el => { if (!el.value) return; await DB.saveBar({ folgas: [...new Set([...(S.bar.folgas || []), el.value])] }); fecharSheet(); ACT.cfgBar(); };
 ACT.rmFolga = async el => { await DB.saveBar({ folgas: (S.bar.folgas || []).filter(f => f !== el.dataset.d) }); fecharSheet(); ACT.cfgBar(); };
@@ -2228,6 +2234,27 @@ function pintaIv() {
   const l = horariosLivres({ intervalo: n, horarios: { [d]: { aberto: true, ini: $('#hI' + d).value || '09:00', fim: $('#hF' + d).value || '19:00' } }, pausa: { ativo: $('#pA').checked, ini: $('#pI').value || '12:00', fim: $('#pF').value || '13:00' } }, dia, 30, new Set());
   $('#ivEx').textContent = l.length ? `O cliente vê: ${l.slice(0, 5).join(', ')}${l.length > 5 ? '…' : ''} · ${l.length} opções na ${DOW_LONGO[d].toLowerCase()} pra serviço de 30 min` : 'Com esse horário não sobra nenhuma opção.';
 }
+// horários avulsos: ficam na lista e só valem depois de Salvar
+let AVS = [];
+const ORD = [1, 2, 3, 4, 5, 6, 0];
+function diasTxt(ds) {
+  const i = ORD.map((d, k) => ds.includes(d) ? k : -1).filter(k => k >= 0); if (i.length === 7) return 'Todo dia';
+  const n = k => DOW_LONGO[ORD[k]].slice(0, 3); return i.length > 2 && i.at(-1) - i[0] === i.length - 1 ? `${n(i[0])} a ${n(i.at(-1))}` : i.map(n).join(', ');
+}
+function pintaAv() {
+  const l = $('#avL'); if (!l) return; AVS.sort((a, b) => a.h.localeCompare(b.h));
+  l.innerHTML = AVS.length ? AVS.map((x, i) => `<div class="hv-i"><b>${esc(x.h)}</b><span>${diasTxt(x.dias)}</span><button type="button" class="ib" data-act="avTira" data-i="${i}" aria-label="Tirar ${esc(x.h)}">${ICO.x}</button></div>`).join('') : '<p class="muted hv-v">Nenhum horário avulso.</p>';
+}
+function avPoe() {
+  const h = $('#avH').value, dias = $$('.hv-d .chip.on').map(x => +x.dataset.d);
+  if (!/^\d{2}:\d{2}$/.test(h)) return 'Escolha a hora'; if (!dias.length) return 'Escolha pelo menos um dia';
+  const ja = AVS.find(x => x.h === h); if (!ja && AVS.length >= 40) return 'O limite é de 40 horários avulsos';
+  if (ja) ja.dias = [...new Set([...ja.dias, ...dias])]; else AVS.push({ h, dias });
+  $('#avH').value = ''; pintaAv(); return '';
+}
+ACT.avMais = () => { const e = avPoe(); if (e) toast(e, 'erro'); };
+ACT.avTira = el => { AVS.splice(+el.dataset.i, 1); pintaAv(); };
+ACT.avDia = el => { const on = el.classList.toggle('on'); el.setAttribute('aria-pressed', on); };
 ACT.ivMv = el => { const i = $('#bIv'); i.value = Math.max(5, Math.min(120, +i.value + +el.dataset.n)); pintaIv(); };
 ACT.ivPoe = el => { $('#bIv').value = el.dataset.n; pintaIv(); };
 document.addEventListener('change', e => { if (/^(h[AIF]\d|p[AIF])$/.test(e.target.id || '')) pintaIv(); });
@@ -2259,13 +2286,26 @@ async function versaoNova() {
 setInterval(versaoNova, 10 * 60e3);
 const travasAgora = () => { if (S.prontos?.has('ags') && (dono() || travado())) completaTravas(S.ags).catch(e => console.warn('travas', e)); };
 setTimeout(travasAgora, 12000); setInterval(travasAgora, 10 * 60e3);
+ACT.locVer = () => { const l = lerLocal($('#bLoc').value); if (!l) return toast('Cole a localização primeiro', 'erro'); window.open(`https://maps.google.com/?q=${l.lat},${l.lng}`, '_blank', 'noopener'); };
+ACT.locAqui = el => {
+  if (!navigator.geolocation) return toast('Este aparelho não informa a localização', 'erro');
+  const volta = () => { el.disabled = false; el.textContent = 'Estou aqui'; }; el.disabled = true; el.textContent = 'Procurando…';
+  navigator.geolocation.getCurrentPosition(p => { volta(); if (!$('#bLoc')) return; $('#bLoc').value = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`; const e = Math.round(p.coords.accuracy); toast(e > 60 ? `O GPS está com ${e} m de erro. Chegue na porta e tente de novo` : 'Peguei o ponto. Confira no mapa e toque em Salvar', e > 60 ? 'aviso' : 'ok'); },
+    e => { volta(); toast(e.code === 1 ? 'Permita a localização para o sistema e tente de novo' : 'Não consegui pegar a localização agora', 'erro'); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+};
+// ponto certo que a HR Smart recebeu: grava no cadastro, que é de onde o cartão do Google Carteira lê
+setTimeout(() => { if (DB.modo !== 'firebase' || !dono() || !S.bar) return; const l = localDe(S.bar, DB.bid); if (l && l !== S.bar.local) DB.saveBar({ local: { ...l } }).catch(e => console.warn('local', e)); }, 9000);
 ACT.salvarBar = async () => {
+  const tl = $('#bLoc').value.trim(), loc = lerLocal(tl), at = localDe(S.bar, DB.bid);
+  if (tl && !loc) return toast(/goo\.gl|maps\.app/.test(tl) ? 'O link curto não serve. No Maps, segure o dedo no lugar e copie os números' : 'Não entendi a localização. Exemplo: -10.002119, -42.483834', 'erro');
+  const mudouLoc = loc ? !at || +at.lat !== loc.lat || +at.lng !== loc.lng : !!S.bar.local;
+  if ($('#avH').value) { const e = avPoe(); if (e) return toast(e, 'erro'); } // escolheu a hora e esqueceu de tocar em Adicionar
   if (+$('#bIv').value !== intervalo(S.bar)) { // antes de abrir horários novos, protege todos os que já estão marcados
     try { await completaTravas(await DB.query('agendamentos', { campo: 'data', de: hoje(), ate: addDays(hoje(), 365) })); }
     catch (e) { console.warn('travas', e); return toast('Não salvou: confira a internet e tente de novo', 'erro'); }
   }
   const horarios = {}; for (let d = 0; d < 7; d++) horarios[d] = { aberto: $('#hA' + d).checked, ini: $('#hI' + d).value || '09:00', fim: $('#hF' + d).value || '19:00' };
-  await DB.saveBar({ nome: $('#bNome').value.trim() || S.bar.nome, whatsapp: telLimpo($('#bZap').value), endereco: $('#bEnd').value.trim(), cidade: $('#bCid').value.trim(), instagram: $('#bInsta').value.trim().replace(/^@/, ''), horarios, pausa: { ativo: $('#pA').checked, ini: $('#pI').value, fim: $('#pF').value }, intervalo: +$('#bIv').value });
+  await DB.saveBar({ nome: $('#bNome').value.trim() || S.bar.nome, whatsapp: telLimpo($('#bZap').value), endereco: $('#bEnd').value.trim(), cidade: $('#bCid').value.trim(), instagram: $('#bInsta').value.trim().replace(/^@/, ''), horarios, pausa: { ativo: $('#pA').checked, ini: $('#pI').value, fim: $('#pF').value }, intervalo: +$('#bIv').value, avulsos: AVS, ...(mudouLoc ? { local: loc ? { ...loc, em: new Date().toISOString() } : null } : {}) });
   fecharSheet(); toast('Salvo', 'ok');
 };
 
@@ -4583,7 +4623,8 @@ async function zResponde(txt) {
   if (/\b(onde fica|endereco|localizacao|localiza|como chego|como chegar|qual o lugar|fica onde)\b/.test(t)) {
     const end = S.bar.endereco || S.bar.cidade || '';
     if (!S.bar.endereco && W.real) W.aviso = 'Pediu a localização (endereço não está cadastrado nos Ajustes)';
-    return [{ t: end ? `Ficamos em ${end}.\nhttps://maps.google.com/?q=${(S.bar.cidade && !end.includes(S.bar.cidade) ? end + ' ' + S.bar.cidade : end).replace(/[^\p{L}\p{N}]+/gu, '+').replace(/^\+|\+$/g, '')}` : 'Já peço pro atendente te mandar a localização.' }];
+    const mapa = mapaLink(S.bar, DB.bid);
+    return [{ t: end || mapa ? `${end ? `Ficamos em ${end}.` : 'Ficamos aqui:'}${mapa ? '\n' + mapa : ''}` : 'Já peço pro atendente te mandar a localização.' }];
   }
   if (/\b(abre|abrem|fecha|fecham|aberto|aberta|funciona|funcionam|horario de funcionamento|ate que horas|que horas voces)\b/.test(t) && !/\b(marcar|agendar|vaga|encaix)/.test(t)) {
     const d = dataIA(t.replace(/\bhj\b/, 'hoje')) || hoje(), h = horarioDoDia(S.bar, d);
@@ -4829,14 +4870,14 @@ async function iaContexto(rasc) {
     const porB = [];
     for (const b of bs) { const ls = (await livresZap(d, dur, b.id)).map(x => x.h); porB.push(`${curto(b.nome)} (id ${b.id}): ${ls.length ? faixasIA(ls) : 'lotado'}`); }
     const hd = horarioDoDia(S.bar, d);
-    linhasDias.push(`- ${rotDia(d)} ${d} (${hd.ini}–${hd.fim}): ${porB.join(' | ')}`);
+    linhasDias.push(`- ${rotDia(d)} ${d} (${hd.ini}–${hd.fim}${avulsosDoDia(S.bar, d).length ? `, e também às ${avulsosDoDia(S.bar, d).join(', ')} se estiver na lista` : ''}): ${porB.join(' | ')}`);
   }
   const P = planoBalcao(), fila = bs.map(b => { const pb = P.barb[b.id]; return `${curto(b.nome)}: ${pb.atual ? 'cortando agora' : 'livre agora'}, livre por volta de ${toHM(Math.max(pb.livre, pb.ultimaFila || 0))}`; }).join(' | ');
   const perf = S.produtos.filter(p => p.vitrine && /perfume/i.test(p.categoria || '') && (p.estoque ?? 1) > 0).map(p => `${p.nome} ${brl(p.preco)}`).slice(0, 15);
   const H = histCliente(), info = String(S.bar.assistente?.info || '').trim();
   return `Você é ${nomeZap()}, atendente da ${S.bar.nome} (barbearia) no WhatsApp. Fale como a recepcionista de uma barbearia de qualidade: cordial, educada e profissional, em português do Brasil correto e natural (sem gírias como "beleza", "show", "top", "mano", "resumindo"; sem formalidade exagerada; sem robô): no máximo 2 frases curtas e simples, linguagem fácil de ler (a lista de horários pode ter mais linhas), chame o cliente pelo primeiro nome quando souber, varie as palavras, não use emojis. Responda exatamente o que ele perguntou. Faça UMA pergunta por vez. Nunca pergunte de novo algo que já está no rascunho ou que o cliente já respondeu na conversa (nome, serviço, barbeiro, dia, hora). Nunca repita uma mensagem que você já mandou: se precisar retomar, diga com outras palavras e só o que falta. Use *negrito* do WhatsApp para horários e valores. Nunca invente nada que não está abaixo.
 Agora: ${DOW[agora.getDay()]} ${hoje()} ${hhmm()}. Hoje a barbearia ${hj.aberto ? `abre ${hj.ini}–${hj.fim}` : 'está fechada'}.
-Endereço: ${S.bar.endereco || S.bar.cidade || 'Pilão Arcado - BA'}. Tolerância de atraso: ${TOLERANCIA} min.
+Endereço: ${S.bar.endereco || S.bar.cidade || 'Pilão Arcado - BA'}.${mapaLink(S.bar, DB.bid) ? ` Link do mapa (mande este, exatamente assim, quando perguntarem onde fica): ${mapaLink(S.bar, DB.bid)}` : ''} Tolerância de atraso: ${TOLERANCIA} min.
 Serviços (id · nome · preço · duração): ${sv.map(x => `${x.id} · ${x.nome} · ${brl(x.preco)} · ${x.duracao} min`).join(' ; ')}
 Barbeiros (id · nome): ${bs.map(b => `${b.id} · ${b.nome}`).join(' ; ')}
 Horários LIVRES pra marcar (início do atendimento):
@@ -5230,6 +5271,7 @@ async function zFila(nome) {
   return { n, bid: x.b.id, t: x.x };
 }
 
+// (22/12/2026, Hangel: saiu do menu do cliente. Continua aqui só para o que a HR Smart manda pronto pelo painel, em checaImplantacao)
 // ======================================================= IMPORTAR PLANILHAS (Excel, Google Planilhas, CSV ou colar)
 const CAMPOS_IMP = {
   clientes: { nome: ['nome', 'cliente'], tel: ['tel', 'fone', 'whats', 'celular', 'contato', 'numero'], nasc: ['nasc', 'aniver'], visitas: ['visita', 'cortes', 'vezes', 'qtd'], obs: ['obs', 'anota'] },
@@ -5583,7 +5625,7 @@ ACT.cfgAvisos = async () => {
   const sub = await minhaInscricao(), on = !!sub && Notification.permission === 'granted' && (DB.modo === 'demo' || LS.getItem('bb_av') === '1'), ex = exemploAviso();
   const bloq = 'Notification' in window && Notification.permission === 'denied';
   sheet(`${sh('Avisos no celular', 'Quando entrar cliente novo pra você, o celular apita na hora, mesmo com o app fechado')}
-    <div class="av-prev"><div class="av-n"><img src="icons/hr-192.png" alt=""><div><small>${esc(S.bar?.nome || 'Barbearia')} · agora</small><b>${esc(ex.t)}</b><span>${esc(ex.c)}</span></div></div><p class="muted">É assim que o aviso chega no celular</p></div>
+    <div class="av-prev"><div class="hv-n"><img src="icons/hr-192.png" alt=""><div><small>${esc(S.bar?.nome || 'Barbearia')} · agora</small><b>${esc(ex.t)}</b><span>${esc(ex.c)}</span></div></div><p class="muted">É assim que o aviso chega no celular</p></div>
     <div class="set">
       <div class="set-i st"><i class="av-dot ${on ? 'on' : ''}"></i><span><b>${on ? 'Ligado neste aparelho' : 'Desligado neste aparelho'}</b><small>${on ? nomeAparelho() + ' recebe os avisos de cliente novo e da fila' : 'Ligue em cada celular que deve receber (o seu e o do outro barbeiro)'}</small></span></div>
     </div>
@@ -5722,7 +5764,6 @@ function listaPassos() {
     ['equipe', 'Cadastrar o Gmail de cada um', 'Barbeiros e atendente entram com o próprio Gmail', 'cfgBarb', S.acessos.filter(a => a.papel !== 'dono' || a.id !== DB.user?.email).length >= 2 || f.equipe],
     ['precos', 'Conferir os cortes e os preços', 'Corte, barba, platinado… e quanto tempo leva', 'cfgServ', f.precos],
     ['pag', 'Dizer como cada um recebe', 'Porcentagem dos cortes, salário fixo ou os dois', 'cfgPag', f.pag],
-    ['planilha', 'Passar as planilhas pro sistema', 'Clientes e produtos (perfumes, freezer)', 'importar', S.clientes.length > 0 || S.produtos.length > 0 || f.planilha],
     ['balcao', 'Ligar o notebook do balcão e criar a senha', 'Faça isso no notebook do balcão', 'cfgBalcao', f.balcao || LS.getItem('bb_balcao') === '1'],
     ['instalar', 'Instalar no computador', 'Ícone na área de trabalho, abre como programa', 'instalar', f.instalar || instalado()],
     ['link', 'Link de agendamento no Instagram', 'Copie e cole na bio do Instagram', 'copiarLink', f.link],
