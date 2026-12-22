@@ -1,5 +1,7 @@
 /* Marca da Churrascaria Gomes (Pilão Arcado) — abre em hrsmart.app.br/gomes. Só cardápio por enquanto. Preços a confirmar com o dono. */
-window.PC_RAMO='churrascaria';window.PC_SO_CARDAPIO=true;window.PC_CHAVE='pc_gomes_v4';
+/* ?sistema = demonstração do sistema completo (dono, caixa, garçom, cozinha, entregador); sem ele = só o cardápio */
+var PC_SIS=/[?&]sistema(=|&|$)/.test(location.search);
+window.PC_RAMO='churrascaria';window.PC_SO_CARDAPIO=!PC_SIS;window.PC_CHAVE=PC_SIS?'pc_gomes_sis_v1':'pc_gomes_v4';
 window.MARCA_LOJA='Churrascaria Gomes';
 window.MARCA_PRODS=function(G,P){
   const CARNE=()=>G('Qual carne?',1,1,[['Boi'],['Porco'],['Linguiça'],['Carneiro'],['Misto (um pouco de cada)']]);

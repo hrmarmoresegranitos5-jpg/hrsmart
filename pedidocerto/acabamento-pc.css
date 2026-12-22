@@ -1,0 +1,84 @@
+/* acabamento-pc.css — Pedido Certo no sistema (dono, garçom, cozinha, caixa, entregador): Padrão HR 53, 55, 57, 58.
+   Só fora do cardápio do cliente (body.pc-sis:not([data-view=cliente])). Cor da marca só na logo; botão preto no claro e branco no escuro;
+   verde só no botão que fecha a venda; fundo liso; sem vidro, brilho, degradê, sombra colorida ou emoji como ícone. */
+body.pc-sis{--sis-bg:#f3f3f2;--sis-card:#fff;--sis-line:rgba(0,0,0,.12);--sis-tx:#111;--sis-mut:#5d5d5d;--sis-bt:#111;--sis-bttx:#fff;--sis-ok:#15803d}
+@media (prefers-color-scheme:dark){body.pc-sis{--sis-bg:#121212;--sis-card:#1b1b1b;--sis-line:rgba(255,255,255,.12);--sis-tx:#f2f2f2;--sis-mut:#a3a3a3;--sis-bt:#f2f2f2;--sis-bttx:#111;--sis-ok:#22c55e}}
+body.pc-sis:not([data-view=cliente]){background:var(--sis-bg)!important;color:var(--sis-tx)}
+body.pc-sis:not([data-view=cliente]) .cli-bg,body.pc-sis:not([data-view=cliente]) .faiscas{display:none!important}
+body.pc-sis:not([data-view=cliente]) .card,body.pc-sis:not([data-view=cliente]) .glogin,body.pc-sis:not([data-view=cliente]) .kpi,body.pc-sis:not([data-view=cliente]) .gw .glogin{background:var(--sis-card)!important;background-image:none!important;border:1px solid var(--sis-line)!important;box-shadow:none!important}
+body.pc-sis:not([data-view=cliente]) .btn{box-shadow:none!important;background-image:none!important;text-shadow:none!important;animation:none!important}
+body.pc-sis:not([data-view=cliente]) .btn.acc,body.pc-sis:not([data-view=cliente]) .btn.hr-bt3d.acc{background:var(--sis-bt)!important;color:var(--sis-bttx)!important;border-color:var(--sis-bt)!important}
+body.pc-sis:not([data-view=cliente]) .btn.ok{background:var(--sis-ok)!important;color:#fff!important;border-color:var(--sis-ok)!important}
+body.pc-sis:not([data-view=cliente]) .chip.on,body.pc-sis:not([data-view=cliente]) .chips .chip.on,body.pc-sis:not([data-view=cliente]) .btn.on{background:var(--sis-bt)!important;color:var(--sis-bttx)!important;border-color:var(--sis-bt)!important}
+body.pc-sis:not([data-view=cliente]) .gico{font-size:0!important;width:56px;height:56px;margin:0 auto 6px;display:grid;place-items:center;border-radius:16px;border:1px solid var(--sis-line);color:var(--sis-tx)}
+body.pc-sis:not([data-view=cliente]) .gico svg{width:28px;height:28px}
+body.pc-sis:not([data-view=cliente]) .ajuda,body.pc-sis:not([data-view=cliente]) .aj{background:var(--sis-card)!important;border-color:var(--sis-line)!important;box-shadow:none!important}
+body.pc-sis:not([data-view=cliente]) .gnome .av,body.pc-sis:not([data-view=cliente]) .av{background:var(--sis-bt)!important;color:var(--sis-bttx)!important;box-shadow:none!important}
+/* chave liga/desliga HR (58) */
+body.pc-sis input[type=checkbox].hr-chave3d,body.pc-sis .mods input[type=checkbox]{appearance:none;-webkit-appearance:none;width:52px!important;height:30px!important;flex:none;border-radius:999px!important;background:#c9ccd1!important;position:relative;cursor:pointer;border:0!important;box-shadow:none!important;transition:background .2s;margin:0}
+@media (prefers-color-scheme:dark){body.pc-sis input[type=checkbox].hr-chave3d,body.pc-sis .mods input[type=checkbox]{background:#4a4d52!important}}
+body.pc-sis input[type=checkbox].hr-chave3d::after,body.pc-sis .mods input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
+body.pc-sis input[type=checkbox].hr-chave3d:checked,body.pc-sis .mods input[type=checkbox]:checked{background:#18c90f!important}
+body.pc-sis input[type=checkbox].hr-chave3d:checked::after,body.pc-sis .mods input[type=checkbox]:checked::after{transform:translateX(22px)}
+/* menu das pessoas: pílula flutuante embaixo no celular, lateral no notebook (53) */
+body.pc-sis #demo{background:var(--sis-card)!important;border:1px solid var(--sis-line)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.pc-sis #demo .logo{color:var(--sis-tx)!important;font-weight:800;background:none!important;-webkit-text-fill-color:currentColor}
+body.pc-sis #demo button[data-v]{display:flex;align-items:center;gap:8px;color:var(--sis-tx)!important;background:none!important;border:0!important;box-shadow:none!important;font-weight:600}
+body.pc-sis #demo button[data-v] svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.pc-sis #demo button[data-v].on{background:var(--sis-bt)!important;color:var(--sis-bttx)!important}
+body.pc-sis #demo .win{display:none!important}
+@media (max-width:899px){
+  body.pc-sis #demo{position:fixed!important;left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;top:auto!important;z-index:60;display:flex!important;justify-content:space-between;gap:0!important;padding:6px!important;border-radius:24px!important;overflow:visible!important;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}
+  body.pc-sis #demo.encolhe{transform:translateY(calc(100% + 24px));opacity:0;pointer-events:none}
+  body.pc-sis #demo .logo{display:none}
+  body.pc-sis #demo button[data-v]{flex:1 1 0;min-width:0;min-height:52px;flex-direction:column;justify-content:center;gap:3px;padding:4px 0!important;border-radius:18px!important;font-size:10.5px!important;white-space:nowrap}
+  body.pc-sis #demo #btTour{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:10px;z-index:61;min-height:40px;padding:0 14px!important;border-radius:999px!important;background:var(--sis-card)!important;color:var(--sis-tx)!important;border:1px solid var(--sis-line)!important;font-size:13px!important;box-shadow:none!important}
+  body.pc-sis main#app{padding-bottom:96px}
+  body.pc-sis #demo button[data-v].pula svg{animation:pcPula .34s cubic-bezier(.3,1.6,.5,1)}
+}
+@media (min-width:900px){
+  body.pc-sis #demo{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:210px!important;height:auto!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:4px!important;padding:16px 12px!important;border-radius:0!important;border-width:0 1px 0 0!important;overflow:auto!important;z-index:60;display:flex!important}
+  body.pc-sis #demo .logo{font-size:17px;padding:4px 8px 14px;white-space:normal}
+  body.pc-sis #demo button[data-v]{min-height:44px;padding:0 12px!important;border-radius:12px!important;font-size:14.5px!important;justify-content:flex-start}
+  body.pc-sis #demo #btTour{order:9;margin-top:auto;min-height:44px;border-radius:12px!important;background:none!important;color:var(--sis-tx)!important;border:1px solid var(--sis-line)!important;box-shadow:none!important}
+  body.pc-sis main#app,body.pc-sis #tour{margin-left:210px}
+}
+@keyframes pcPula{0%{transform:scale(1)}35%{transform:scale(.78) translateY(2px)}70%{transform:scale(1.16) translateY(-3px)}100%{transform:none}}
+/* abertura da marca (55) */
+#pcAb{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--sis-bg,#121212);transition:opacity .25s}
+#pcAb.sai{opacity:0;pointer-events:none}
+#pcAb .ab-c{display:grid;justify-items:center;gap:14px}
+#pcAb .ab-l{position:relative;width:120px;height:120px}
+#pcAb .ab-l img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#pcAb .ab-l svg{position:absolute;inset:-10px;width:140px;height:140px;transform:rotate(-90deg)}
+#pcAb .ab-l circle{fill:none;stroke:var(--marca,#c2410c);stroke-width:3;stroke-dasharray:420;stroke-dashoffset:420;animation:pcAnel .9s .1s cubic-bezier(.4,0,.2,1) forwards}
+#pcAb b{font-size:22px;color:var(--sis-tx,#f2f2f2);opacity:0;transform:translateY(10px);animation:pcNome .4s .55s ease forwards}
+@keyframes pcAnel{to{stroke-dashoffset:0}}@keyframes pcNome{to{opacity:1;transform:none}}
+/* cartão: débito / crédito parcelado (52) */
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}.seg2 .btn{min-height:48px}
+.parc-l{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.parc{display:grid;gap:2px;justify-items:center;min-height:56px;padding:6px 4px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--tx);cursor:pointer;font:inherit}
+.parc b{font-size:17px}.parc span{font-size:13px;font-weight:700;color:var(--ok)}.parc.cj span{color:#b26a00}.parc.on{background:var(--tx);border-color:var(--tx);color:var(--bg)}.parc.on span{color:var(--bg)}
+.parc-r{display:grid;gap:4px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.parc-big{font-size:17px}.parc-big b{font-size:20px}
+.parc-r .tag{justify-self:start;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}.parc-r .tag.s{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.parc-r .tag.j{background:#fdf0dc;color:#8a5200}
+/* tirar do freezer */
+.carne-card .cc-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.carne-card .cc-cab b{font-size:16px}
+.carne-l{display:grid;grid-template-columns:1fr 1fr;column-gap:18px;margin-top:10px;border-top:1px solid var(--line)}
+.carne-l div{display:flex;justify-content:space-between;gap:8px;padding:9px 2px;border-bottom:1px solid var(--line)}.carne-l b{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){body.pc-sis #demo{transition:none}#pcAb .ab-l circle,#pcAb b{animation:none;stroke-dashoffset:0;opacity:1;transform:none}}
+body.pc-sis:not([data-view=cliente]) .gav{background:var(--sis-bt)!important;background-image:none!important;color:var(--sis-bttx)!important;box-shadow:none!important}
+body.pc-sis:not([data-view=cliente]) .pn nav button.on,body.pc-sis:not([data-view=cliente]) .side nav button.on{background:var(--sis-bt)!important;background-image:none!important;color:var(--sis-bttx)!important;box-shadow:none!important}
+body.pc-sis:not([data-view=cliente]) .pn nav .ic{display:none}
+body.pc-sis:not([data-view=cliente]) a.como,body.pc-sis:not([data-view=cliente]) .ajuda .como,body.pc-sis:not([data-view=cliente]) [class*=ajuda] b+span{color:var(--sis-mut)!important}
+body.pc-sis:not([data-view=cliente]) .aj-ver{color:var(--sis-mut)!important}body.pc-sis:not([data-view=cliente]) .aj-ic{font-size:0!important;width:8px;height:8px;border-radius:50%;background:var(--sis-tx);flex:none}
+@media (min-width:700px){.carne-l{grid-template-columns:repeat(4,1fr)}}
+body.pc-sis:not([data-view=cliente]) .side{background:var(--sis-card)!important;color:var(--sis-tx)!important;border-right:1px solid var(--sis-line)!important}
+@media (min-width:900px){body.pc-sis:not([data-view=cliente]) .side{top:0!important;height:100vh!important}}
+body.pc-sis:not([data-view=cliente]) .side *{color:inherit}
+body.pc-sis:not([data-view=cliente]) .side nav button{color:var(--sis-tx)!important;background:none!important}
+body.pc-sis:not([data-view=cliente]) .side .mut,body.pc-sis:not([data-view=cliente]) .side small{color:var(--sis-mut)!important}
+body.pc-sis:not([data-view=cliente]) polyline{stroke:var(--sis-tx)!important}
+body.pc-sis:not([data-view=cliente]) #mbox .grp .opt:has(input:checked){border-color:var(--sis-tx)!important;background:transparent!important}
+@media (max-width:899px){body.pc-sis:has(#modal.on) #demo{transform:translateY(calc(100% + 24px));opacity:0;pointer-events:none}}
+body.pc-sis:not([data-view=cliente]) #mbox{background:var(--sis-card)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.pc-sis .gico svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}

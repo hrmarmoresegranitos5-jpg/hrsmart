@@ -683,13 +683,14 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 </head>
 <body>
 <nav id="demo" data-pilula="nav">
-  <span class="logo">Pedido Certo</span>
+  <span class="logo" id="demoLogo">Pedido Certo</span>
   <button data-v="painel" onclick="setView('painel')">Painel do dono</button>
   <button id="btTour" class="tour-bt" onclick="tour(0)" hidden>▶ Apresentação</button>
   <button data-v="garcom" onclick="setView('garcom')">Garçom</button>
   <button data-v="cozinha" onclick="setView('cozinha')">Cozinha</button>
   <button data-v="caixa" onclick="setView('caixa')">Caixa</button>
   <button data-v="cliente" onclick="setView('cliente')">Cardápio do cliente</button>
+  <button data-v="entregador" onclick="setView('entregador')" hidden>Entregador</button>
   <button class="win" onclick="novaJanela()">Abrir esta tela em nova janela</button>
   <button class="win" id="btinst" onclick="instalarApp()" style="display:none">📲 Instalar app</button>
 </nav>
@@ -1308,6 +1309,7 @@ function anonimizar(tel){comDono('Anonimizar este cliente',()=>{const c=S.client
 
 /* ---------- render ---------- */
 function render(){
+  document.body.dataset.view=ui.view;
   document.querySelectorAll('#demo button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.view));
   const f={cliente:vCliente,garcom:vGarcom,cozinha:vCozinha,caixa:vCaixa,painel:vPainel,entregador:vEntregador}[ui.view]||vPainel;
   const chave=ui.view+'|'+(ui.pn.tab||'')+'|'+(ui.cli.mesa||'');const nova=chave!==window._ultTela;window._ultTela=chave;window._telaNova=nova;
@@ -1908,7 +1910,7 @@ function fecharMesa(n){
   if(ct.resta>0.009)return toast('Ainda falta receber '+brl(ct.resta));
   const peds=pedidosMesa(m),pags=pagsMesa(m);
   if(ct.total>0)S.vendas.push({id:uid(),tipo:'mesa',ref:mn(n),em:now(),sub:ct.sub,serv:ct.serv,total:ct.total,garcom:m.garcom,
-    itens:peds.flatMap(p=>p.itens.filter(i=>i.status!=='cancelado').map(i=>({nome:i.nome,qtd:i.qtd,valor:itemTotal(i)}))),
+    itens:peds.flatMap(p=>p.itens.filter(i=>i.status!=='cancelado').map(i=>({nome:i.nome,qtd:i.qtd,valor:itemTotal(i),opc:(i.adics||[]).map(a=>a.nome).join(', ')}))),
     formas:pags.map(p=>({forma:p.forma,valor:p.valor}))});
   peds.forEach(p=>p.fechado=true);pags.forEach(p=>p.fechado=true);
   S.chamados.forEach(c=>{if(c.mesa===n)c.ok=true});
@@ -1966,7 +1968,7 @@ function caixaMesa(m){
   <div class="tot"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>
   ${S.loja.taxa>0?`<label class="opt"><input type="checkbox" class="hr-chave3d" ${m.serv!==false?'checked':''} onchange="mesaByN(${m.n}).serv=this.checked;save()"> Serviço ${S.loja.taxa}% (${brl(ct.sub*S.loja.taxa/100)})</label>`:''}
   <div class="tot big"><span>Total</span><span>${brl(ct.total)}</span></div>
-  ${pags.map(p=>`<div class="tot small" style="color:var(--ok)"><span>${esc(p.forma)}${p.auto?' (automático)':''} · ${hhmm(p.em)}</span><span>− ${brl(p.valor)}</span></div>`).join('')}
+  ${pags.map(p=>`<div class="tot small" style="color:var(--ok)"><span>${esc(p.tipo?(p.parcelas>1?`Crédito ${p.parcelas}x de ${brl(p.parcela)}`:p.tipo):p.forma)}${p.auto?' (automático)':''} · ${hhmm(p.em)}</span><span>− ${brl(p.valor)}</span></div>`).join('')}
   <div class="tot big"><span>Falta</span><span>${brl(ct.resta)}</span></div>
   ${ct.resta>0.009?`<div class="row"><label class="small mut">Dividir por</label><input type="number" min="1" value="${ui.cx.div}" style="width:70px" onchange="ui.cx.div=Math.max(1,+this.value||1);render()"><span class="small">= ${brl(ct.resta/ui.cx.div)} cada</span></div>
   <label class="f">Valor a receber agora</label><input id="cxv" type="number" step="0.01" value="${(ui.cx.div>1?Math.ceil(ct.resta/ui.cx.div*100)/100:ct.resta).toFixed(2)}">
@@ -1994,9 +1996,22 @@ function cancelarItem(pid,ix){
     $('#cancok').onclick=()=>{const m=$('#motv').value;it.status='cancelado';it.motivo=m;log('Cancelou '+it.qtd+'x '+it.nome+' (#'+pid+'): '+m);closeModal();save();toast('Item cancelado');};});
 }
 function cxPix(t,n){const v=+$('#cxv').value;const m=mesaByN(n);if(!(v>0))return;pagarPix(Math.min(v,conta(m).resta),mn(n),{mesa:n},()=>{if(conta(m).resta<=0.009)m.status='paga'});}
-function cxReceber(t,n,forma){
+/* ===== Cartão: débito ou crédito parcelado pela tabela da maquininha (Padrão HR 1b / 52) =====
+   S.loja.cartao = { max, semJuros, margem, taxas:{debito,'1'..'12'} }. Até o sem juros a loja paga a taxa; acima o cliente paga. */
+const credCfg=()=>{const c=S.loja.cartao||{};return {max:Math.max(1,Math.min(12,+c.max||3)),semJuros:Math.max(1,Math.min(12,+c.semJuros||3)),margem:+c.margem||0,taxas:{debito:0,...(c.taxas||{})}};};
+function condCartao(base,n,C=credCfg()){n=Math.max(1,Math.min(C.max,n|0));const tx=+C.taxas[String(n)]||0,cj=n>C.semJuros;const cob=cj?Math.round(Math.ceil(base*(1+C.margem/100)/(1-Math.min(tx,90)/100)/n*100)/100*n*100)/100:base;return {n,parcela:Math.round(cob/n*100)/100,cobrado:cob,juros:Math.round((cob-base)*100)/100,comJuros:cj&&cob>base,taxa:tx};}
+function cartaoEscolha(v,feito){let tipo='Crédito',parc=1;const C=credCfg();
+  const pinta=()=>{const c=condCartao(v,parc,C);$('#mbox').innerHTML=`<h3>Cartão · ${brl(v)}</h3><div class="seg2">${['Débito','Crédito'].map(t=>`<button class="btn ${t===tipo?'on':''}" data-ct="${t}">${t}</button>`).join('')}</div>
+    ${tipo==='Crédito'&&C.max>1?`<label class="f">Em quantas vezes?</label><div class="parc-l">${Array.from({length:C.max},(_,k)=>{const x=condCartao(v,k+1,C);return `<button class="parc${x.n===parc?' on':''}${x.comJuros?' cj':''}" data-pc="${x.n}"><b>${x.n}x</b><span>${brl(x.parcela)}</span></button>`;}).join('')}</div>
+    <div class="parc-r"><span class="tag ${c.comJuros?'j':'s'}">${c.n===1?'À vista':c.comJuros?'Com juros':'Sem juros'}</span><div class="parc-big">${c.n}x de <b>${brl(c.parcela)}</b></div>${c.comJuros?`<div class="tot small"><span>Cliente paga no cartão</span><span>${brl(c.cobrado)}</span></div>`:''}</div>`:''}
+    <button class="btn ok" style="width:100%;margin-top:12px" id="ctok">Recebi no cartão</button>`;
+    document.querySelectorAll('#mbox [data-ct]').forEach(b=>b.onclick=()=>{tipo=b.dataset.ct;parc=1;pinta();});document.querySelectorAll('#mbox [data-pc]').forEach(b=>b.onclick=()=>{parc=+b.dataset.pc;pinta();});
+    $('#ctok').onclick=e=>{e.target.disabled=true;const c=condCartao(v,tipo==='Crédito'?parc:1,C);closeModal();feito({tipo,parcelas:tipo==='Crédito'?c.n:0,parcela:c.parcela,juros:tipo==='Crédito'?c.juros:0});};};
+  modal('<div></div>');pinta();}
+function cxReceber(t,n,forma,extra){
   const m=mesaByN(n),ct=conta(m);let v=Math.min(+$('#cxv').value,ct.resta);if(!(v>0))return;
-  const grava=()=>{S.pagamentos.push({id:uid(),mesa:n,valor:v,forma,em:now()});if(conta(m).resta<=0.009)m.status='paga';log('Recebeu '+forma+' '+brl(v)+' '+mn(n));save();};
+  if(forma==='Cartão'&&!extra)return cartaoEscolha(v,x=>cxReceber(t,n,forma,x));
+  const grava=()=>{S.pagamentos.push({id:uid(),mesa:n,valor:v,forma,...(extra||{}),em:now()});if(conta(m).resta<=0.009)m.status='paga';log('Recebeu '+forma+' '+brl(v)+' '+mn(n));save();};
   if(forma!=='Dinheiro')return grava();
   modal(`<h3>Receber em dinheiro</h3><p>Cobrar: <b>${brl(v)}</b></p><label class="f" for="dinr">Valor que o cliente entregou</label><input id="dinr" type="number" step="0.01" inputmode="decimal" value="${v.toFixed(2)}" oninput="const t=(+this.value||0)-${v};$('#troco').textContent=t>=0?'Troco: '+brl(t):'Falta '+brl(-t)">
   <p class="tot big"><span id="troco">Troco: R$ 0,00</span></p><div class="row">${[v,Math.ceil(v/10)*10,Math.ceil(v/50)*50,100].filter((x,i,a)=>x>=v&&a.indexOf(x)===i).map(x=>`<button class="btn sm" onclick="$('#dinr').value=${x.toFixed(2)};$('#dinr').oninput()">${brl(x)}</button>`).join('')}</div>
@@ -2010,7 +2025,7 @@ function delEtapa(id,e){
   if(e==='entregue'){
     p.fechado=true;if(p.pag!=='Pix')addPontos(p.cliente.tel,totDel(p));
     S.vendas.push({id:uid(),tipo:'delivery',ref:'#'+p.id+' '+p.cliente.nome,em:now(),sub:pedTotal(p),serv:0,taxa:p.taxa,total:totDel(p),garcom:'',desc:p.desc||0,cupom:p.cupom||'',entregador:p.entregador||'',nota:p.nota||0,
-      itens:p.itens.filter(i=>i.status!=='cancelado').map(i=>({nome:i.nome,qtd:i.qtd,valor:itemTotal(i)})),formas:[{forma:p.pag,valor:totDel(p)}]});
+      itens:p.itens.filter(i=>i.status!=='cancelado').map(i=>({nome:i.nome,qtd:i.qtd,valor:itemTotal(i),opc:(i.adics||[]).map(a=>a.nome).join(', ')})),formas:[{forma:p.pag,valor:totDel(p)}]});
     ui.cx.sel=null;
   }
   save();
@@ -2044,7 +2059,7 @@ function msgCliente(p,tipo){const c=p.cliente,n=(c.nome||'').split(' ')[0];
   return 'https://wa.me/55'+so(c.tel)+'?text='+encodeURIComponent(t);}
 function vEntregador(){
   const e=ui.ent;S.entregadores=S.entregadores||[];
-  if(!e.nome)return `<div class="cli"><div class="card center" style="padding:24px"><div style="font-size:46px">🛵</div><h2 style="margin:6px 0">App do entregador</h2><p class="mut">Toque no seu nome.</p>${S.entregadores.length?S.entregadores.map((x,i)=>`<button class="btn" style="width:100%;margin:5px 0;font-size:17px" onclick="entLogin(${i})">${esc(x.nome)}</button>`).join(''):'<p class="aviso">Nenhum entregador cadastrado. O dono cadastra em Painel › Entregadores.</p>'}</div></div>`;
+  if(!e.nome)return `<div class="cli"><div class="card center" style="padding:24px"><div class="gico" style="font-size:46px">🛵</div><h2 style="margin:6px 0">App do entregador</h2><p class="mut">Toque no seu nome.</p>${S.entregadores.length?S.entregadores.map((x,i)=>`<button class="btn" style="width:100%;margin:5px 0;font-size:17px" onclick="entLogin(${i})">${esc(x.nome)}</button>`).join(''):'<p class="aviso">Nenhum entregador cadastrado. O dono cadastra em Painel › Entregadores.</p>'}</div></div>`;
   const lv=paraLevar(),cm=comigo(),me=S.entregadores.find(x=>x.nome===e.nome)||{};
   const hj=vendasEntre(ini(0),ini(-1)).filter(v=>v.entregador===e.nome),receber=soma(cm.filter(p=>!p.pago),p=>totDel(p));
   const gps=window.isSecureContext&&navigator.geolocation;
@@ -2089,8 +2104,8 @@ const PNAV=[['inicio','🏠','Início'],['pedidos','🧾','Pedidos'],['relatorio
 /* Funções que ligam e desligam (Padrão HR princípio 50): básico = Início, Pedidos, Relatórios, Cardápio, Celulares, Configurações e Registro.
    Loja antiga (sem S.loja.modulos) continua com tudo ligado. */
 const MODS_PC=[['qrmesa','📲','Cliente pede pelo QR da mesa','O cliente aponta a câmera no QR da mesa e pede sozinho; a cozinha recebe na hora.'],['entregadores','🛵','Delivery e entregadores','Pedido pra entregar, rota e quanto cada entregador levou.'],['estoque','📦','Estoque','Avisa quando um produto está acabando.'],['clientes','⭐','Clientes e campanhas','Ficha dos clientes e ofertas pelo WhatsApp do dono.'],
-  ...(S.loja.ramo==='churrascaria'?[['marmitas','🍱','Plano de marmitas','Cliente paga o mês e recebe a marmita todo dia.'],['reservas','📅','Reservas','Mesa reservada por dia e hora, com confirmação no WhatsApp.'],['lucro','📈','Estudo de lucro','Margem de cada produto, dia em que começa o lucro e simulador.'],['brasa','🔥','Saiu da brasa','A churrasqueira avisa e o cardápio mostra o que acabou de sair.'],['calc','🧮','Calculadora do churrasco','O cliente diz quantas pessoas e o pedido se monta sozinho.']]:[])];
-const modOn=id=>{const m=S.loja.modulos;return m?!!m[id]:true;};
+  ...(S.loja.ramo==='churrascaria'?[['marmitas','🍱','Plano de marmitas','Cliente paga o mês e recebe a marmita todo dia.'],['freezer','🥩','Quanto tirar do freezer','Diz no painel quantos kg de cada carne descongelar para o dia seguinte, pela média das vendas.'],['reservas','📅','Reservas','Mesa reservada por dia e hora, com confirmação no WhatsApp.'],['lucro','📈','Estudo de lucro','Margem de cada produto, dia em que começa o lucro e simulador.'],['brasa','🔥','Saiu da brasa','A churrasqueira avisa e o cardápio mostra o que acabou de sair.'],['calc','🧮','Calculadora do churrasco','O cliente diz quantas pessoas e o pedido se monta sozinho.']]:[])];
+const modOn=id=>{const m=S.loja.modulos;return m&&id in m?!!m[id]:true;}; // módulo novo (ainda não salvo) vem ligado
 const PNAVv=()=>PNAV.filter(x=>(!['marmitas','reservas','lucro'].includes(x[0])||CHURR())&&(!MODS_PC.some(m=>m[0]===x[0])||modOn(x[0])));   // 'qrmesa' não é aba: Mesas e QR continua (garçom é básico)
 function trocaMod(el,id){const liga=el.checked,lab=el.closest('.fn');lab.classList.toggle('on',liga);lab.classList.remove('liga');void lab.offsetWidth;if(liga)lab.classList.add('liga');
   const m=Object.fromEntries(MODS_PC.map(x=>[x[0],modOn(x[0])]));m[id]=liga;S.loja.modulos=m;const nm=MODS_PC.find(x=>x[0]===id);toast(liga?`${nm[1]} ${nm[2]}: ligado`:`${nm[2]}: desligado`);
@@ -2191,6 +2206,23 @@ function vPainel(){
   <section class="pnm"><header class="pnh"><div><h2>${nav[1]} ${nav[2]}</h2><span class="mut small">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</span></div><div class="row"><span class="live"><i class="dot ok"></i>ao vivo</span>${chs?`<button class="btn sm" style="border-color:var(--warn)" onclick="setView('garcom')">🙋 ${plural(chs,'chamado')}</button>`:''}<button class="btn sm ${S.loja.pausado?'acc':''}" onclick="S.loja.pausado=!S.loja.pausado;log(S.loja.pausado?'Pausou os pedidos':'Voltou a receber pedidos');save()">${S.loja.pausado?'▶ Voltar a receber':'⏸ Pausar pedidos'}</button></div></header>
   ${f()}</section></div>`;
 }
+/* ===== Quanto tirar do freezer hoje (churrascaria, 21/12) =====
+   Média do mesmo dia da semana nas últimas 4 semanas, por tipo de carne, + 10% de folga.
+   kg por item: p.kgCarne (a loja ajusta no cadastro) ou padrão: churrasco inteiro 1 kg, meio 0,5 kg, marmita 0,2 kg. Misto = ¼ de cada. */
+const CARNES=['Boi','Porco','Linguiça','Carneiro'];
+const semAc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function kgDoItem(i){const p=S.produtos.find(x=>x.nome===i.nome);if(p&&+p.kgCarne>0)return +p.kgCarne;const n=semAc(i.nome).toLowerCase();return /meio|metade/.test(n)?0.5:/churrasco|tabua|tábua/.test(n)?1:/marmita/.test(n)?(/\bg\b|grande/.test(n)?0.25:0.15):0;}
+function previsaoCarne(diasAFrente=1){
+  const alvo=new Date(ini(-diasAFrente)).getDay(),kg={},dias=new Set();
+  S.vendas.forEach(v=>{const d=new Date(v.em);if(d.getDay()!==alvo||now()-v.em>29*DIA)return;dias.add(d.toDateString());
+    (v.itens||[]).forEach(i=>{const k=kgDoItem(i)*(+i.qtd||1);if(!k)return;const o=i.opc||'';const c=CARNES.find(c=>new RegExp(semAc(c),'i').test(semAc(o)))||(/misto/i.test(o)||!o?'Misto':null);if(!c)return;
+      if(c==='Misto')CARNES.forEach(x=>kg[x]=(kg[x]||0)+k/4);else kg[c]=(kg[c]||0)+k;});});
+  const n=Math.max(1,dias.size);return {dia:['domingo','segunda','terça','quarta','quinta','sexta','sábado'][alvo],semanas:dias.size,l:CARNES.map(c=>[c,Math.ceil((kg[c]||0)/n*1.1*2)/2]).filter(x=>x[1]>0)};
+}
+function cardCarne(){if(!CHURR()||!modOn('freezer'))return '';const pr=previsaoCarne(1);if(!pr.l.length)return '';const tot=soma(pr.l,x=>x[1]);
+  return `<div class="card carne-card"><div class="cc-cab"><b>Tirar do freezer hoje</b><span class="mut small">para ${pr.dia}${S.loja.folga!=null&&new Date(ini(-1)).getDay()===+S.loja.folga?' (folga: confira)':''}</span></div>
+  <div class="carne-l">${pr.l.map(([c,k])=>`<div><span>${c}</span><b>${String(k).replace('.',',')} kg</b></div>`).join('')}</div>
+  <p class="mut small" style="margin:8px 0 0">Total ${String(tot).replace('.',',')} kg. Média de ${plural(pr.semanas||1,'semana')} no mesmo dia, com 10% de folga.</p></div>`;}
 function pnInicio(){
   const aEst=alertaEstoque();
   const hj=vendasEntre(ini(0),ini(-1)),on=vendasEntre(ini(1),now()-DIA); // ontem até esta mesma hora
@@ -2207,7 +2239,7 @@ function pnInicio(){
   const naCoz=S.pedidos.filter(p=>!(p.fechado&&p.tipo==='mesa')).reduce((a,p)=>a+p.itens.filter(i=>i.status==='novo'||i.status==='preparo').length,0);
   const dels=S.pedidos.filter(p=>p.tipo==='delivery'&&!p.fechado).length;
   const h=new Date().getHours(),sauda=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
-  return `<p class="saud">${sauda}! Aqui está o movimento de hoje.</p>${aEst}
+  return `<p class="saud">${sauda}! Aqui está o movimento de hoje.</p>${aEst}${cardCarne()}
   ${S.vendas.length<5?`<div class="card demo noprint"><b>Painel vazio?</b> Gere 30 dias de vendas de exemplo para ver os gráficos e relatórios funcionando na apresentação. Dá para apagar depois.<button class="btn acc hr-bt3d sm" onclick="gerarDemo()">Gerar movimento de exemplo</button></div>`:''}
   <div class="kgrid">
    <div class="kc2"><span>Faturamento hoje</span><b>${brl(fh)}</b>${seta(varPct(fh,fo))}${spark}<small class="mut">últimos 7 dias</small></div>
@@ -2542,8 +2574,8 @@ function escolherEntregador(id){
   const es=S.entregadores||[],max=S.loja.maxEntregas||1;if(!es.length)return delEtapa(id,'saiu');
   modal(`<h3>Quem vai levar?</h3>${es.map(e=>{const r=emRota(e.nome),ocup=r.length>=max;return `<button class="btn" style="width:100%;margin:4px 0" ${ocup?'disabled':''} onclick="if(emRota('${esc(e.nome).replace(/'/g,'')}').length>=(S.loja.maxEntregas||1))return toast('Este entregador já está em rota');const p=S.pedidos.find(x=>x.id===${id});p.entregador='${esc(e.nome).replace(/'/g,'')}';closeModal();delEtapa(${id},'saiu')">🛵 ${esc(e.nome)}${ocup?` · em rota (#${String(r[0].id).slice(-4)})`:''}</button>`}).join('')}<button class="btn" style="width:100%;margin-top:6px" onclick="closeModal();delEtapa(${id},'saiu')">Sem entregador</button>`);
 }
-function gerarDemo(){
-  comDono('Gerar 30 dias de vendas de exemplo',()=>{
+function gerarDemo(){comDono('Gerar 30 dias de vendas de exemplo',()=>gerarDemoJa());}
+function gerarDemoJa(silencio){[0].forEach(()=>{
     const ps=S.produtos.filter(p=>!p.esgotado),gs=S.garcons.map(g=>g.nome),fs=['Pix','Pix','Pix','Cartão','Cartão','Dinheiro'],ent=(S.entregadores&&S.entregadores.length)?S.entregadores.map(e=>e.nome):['Carlos','Zé'];
     if(!S.entregadores||!S.entregadores.length)S.entregadores=ent.map(n=>({nome:n,tel:''}));
     const rnd=n=>Math.floor(Math.random()*n);
@@ -2553,10 +2585,10 @@ function gerarDemo(){
         if(CHURR()&&Math.random()<.55){const sf=S.loja.self,np=1+rnd(3);let it=[],c=0;for(let j=0;j<np;j++){const g=.35+Math.random()*.4;it.push({nome:'Self-service (quilo)',qtd:1,valor:Math.round(g*sf.kg*100)/100});c+=g*sf.kgc;}
           if(Math.random()<.6){const b=ps.filter(p=>p.cat==='Bebidas');const pb=b[rnd(b.length)];if(pb){it.push({nome:pb.nome,qtd:1,valor:pb.preco});c+=pb.custo||0;}}
           const total=Math.round(soma(it,i=>i.valor)*100)/100;S.vendas.push({id:uid(),demo:1,tipo:'self',ref:'Self-service',em,sub:total,serv:0,taxa:0,total,garcom:'',entregador:'',nota:0,itens:it,custo:c,formas:[{forma:fs[rnd(fs.length)],valor:total}]});continue;}
-        const its=[...Array(1+rnd(3))].map(()=>{const p=ps[rnd(ps.length)],q=1+(Math.random()<.25?1:0);return {nome:p.nome,qtd:q,valor:p.preco*q};});
+        const its=[...Array(1+rnd(3))].map(()=>{const p=ps[rnd(ps.length)],q=1+(Math.random()<.25?1:0),g=(p.grupos||[]).find(g=>/carne/i.test(g.nome||g.t||'')),o=g&&g.opcoes&&g.opcoes.length?g.opcoes[[0,0,0,1,1,2,2,3,4][rnd(9)]%g.opcoes.length]:null;return {nome:p.nome,qtd:q,valor:p.preco*q,opc:o?o.nome:''};});
         const sub=soma(its,i=>i.valor),del=Math.random()<.45,serv=del?0:Math.round(sub*S.loja.taxa)/100,taxa=del?3+rnd(2):0,total=Math.round((sub+serv+taxa)*100)/100;
         S.vendas.push({id:uid(),demo:1,tipo:del?'delivery':'mesa',ref:del?'#'+(100000+rnd(899999))+' Cliente':'Mesa '+(1+rnd(12)),em,sub,serv,taxa,total,garcom:del?'':gs[rnd(gs.length)],entregador:del?ent[rnd(ent.length)]:'',nota:Math.random()<.3?(Math.random()<.8?5:4):0,itens:its,formas:[{forma:fs[rnd(fs.length)],valor:total}]});}}
-    S.vendas.sort((a,b)=>a.em-b.em);S.demoMov=1;log('Gerou movimento de exemplo');save();vitoria('Movimento gerado','30 dias de vendas de exemplo');});
+    S.vendas.sort((a,b)=>a.em-b.em);S.demoMov=1;log('Gerou movimento de exemplo');save();if(!silencio)vitoria('Movimento gerado','30 dias de vendas de exemplo');});
 }
 function apagarDemo(){comDono('Apagar o movimento de exemplo',()=>{S.vendas=S.vendas.filter(v=>!v.demo);delete S.demoMov;log('Apagou o movimento de exemplo');save();toast('Exemplo apagado');});}
 
@@ -2732,6 +2764,40 @@ if(matchMedia('(max-width:820px)').matches&&!matchMedia('(display-mode: standalo
 let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pcInst=e;});
 function instalarApp(){if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script>/* ===== Sistema no Padrão HR (21/12): menu das pessoas com ícones (53), abertura da marca (55), sem cara de IA (57), demonstração pronta ===== */
+(function(){
+  if(SO_CARDAPIO)return;
+  const l=document.createElement('link');l.rel='stylesheet';l.href='acabamento-pc.css?v=1';document.head.append(l);
+  document.body.classList.add('pc-sis');
+  const nome=window.MARCA_LOJA||(S.loja&&S.loja.nome)||'Pedido Certo';const lg=document.getElementById('demoLogo');if(lg)lg.textContent=nome;
+  const SV=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const IC={painel:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 17h6M17 14v6"/>',
+    garcom:'<path d="M4 18h16"/><path d="M6 18a6 6 0 0 1 12 0"/><path d="M12 9V7"/><circle cx="12" cy="6" r="1"/>',
+    cozinha:'<path d="M7 21V12M17 21V12"/><path d="M5 12h14"/><path d="M8 12V9a4 4 0 0 1 8 0v3"/><path d="M9 5c0-1 1-1.5 1-2.5M14 5c0-1 1-1.5 1-2.5"/>',
+    caixa:'<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9V5h10v4"/><path d="M7 14h4M15 14h2"/>',
+    cliente:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    entregador:'<circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="M9 17.5h6l2-6h-4l-2 4"/><path d="M13 7h3l1 4.5"/>'};
+  const CURTO={painel:'Dono',garcom:'Garçom',cozinha:'Cozinha',caixa:'Caixa',cliente:'Cardápio',entregador:'Entrega'};
+  const GICO={garcom:IC.garcom,caixa:IC.caixa,painel:'<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',entregador:IC.entregador};
+  document.querySelectorAll('#demo button[data-v]').forEach(b=>{const k=b.dataset.v;if(k==='entregador'&&modOn('entregadores'))b.hidden=false;if(IC[k])b.innerHTML=SV(IC[k])+`<span>${CURTO[k]}</span>`;b.title=CURTO[k];});
+  const tb=document.getElementById('btTour');if(tb)tb.textContent='Apresentação';
+  // ícones desenhados no lugar dos emojis das telas de entrada
+  new MutationObserver(()=>{document.querySelectorAll('.gico').forEach(g=>{if(g.dataset.ok)return;g.dataset.ok=1;const k=ui.view;g.innerHTML=SV(GICO[k]||GICO.painel);});}).observe(document.getElementById('app'),{childList:true,subtree:true});
+  // pílula encolhe ao rolar e ícone pula
+  const nav=document.getElementById('demo'),cel=matchMedia('(max-width:899px)');let ult=scrollY,ac=0;
+  addEventListener('scroll',()=>{if(!cel.matches)return;const y=scrollY,d=y-ult;ult=y;if(y<80||y+innerHeight>=document.documentElement.scrollHeight-30){ac=0;nav.classList.remove('encolhe');return;}ac=(d>0)===(ac>0)?ac+d:d;if(ac>24)nav.classList.add('encolhe');else if(ac<-14)nav.classList.remove('encolhe');},{passive:true});
+  nav.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-v]');if(!b||matchMedia('(prefers-reduced-motion: reduce)').matches)return;b.classList.remove('pula');void b.offsetWidth;b.classList.add('pula');});
+  // demonstração pronta: entregadores e 30 dias de movimento
+  if(DEMO_PC){let mud=0;if(!S.entregadores||!S.entregadores.length){S.entregadores=[{nome:'Carlos',tel:''},{nome:'Zé Moto',tel:''}];mud=1;}
+    if(S.vendas.length<5){gerarDemoJa(true);mud=0;
+      // movimento de hoje já aparece mesmo de manhã cedo: 12 vendas de ontem viram vendas das últimas horas
+      const h0=ini(0),agora=now();if(!S.vendas.some(v=>v.em>=h0)){S.vendas.filter(v=>v.demo&&v.em>=ini(1)&&v.em<h0).slice(0,12).forEach(v=>{v.em=Math.max(h0+6e4,agora-Math.floor(Math.random()*Math.min(6*36e5,agora-h0)));});S.vendas.sort((a,b)=>a.em-b.em);save();}}if(mud)save();render();}
+  // abertura com a logo (55): até 1,6 s, toque pula, "reduzir movimento" sem animação
+  const logo=typeof im==='function'?im('logo'):'';if(logo&&!sessionStorage.getItem('pc_ab')){sessionStorage.setItem('pc_ab','1');
+    const ab=document.createElement('div');ab.id='pcAb';ab.innerHTML=`<div class="ab-c"><div class="ab-l"><img src="${logo}" alt=""><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="66"/></svg></div><b>${esc(nome)}</b></div>`;
+    document.body.append(ab);const fora=()=>{ab.classList.add('sai');setTimeout(()=>ab.remove(),260);};ab.onclick=fora;setTimeout(fora,matchMedia('(prefers-reduced-motion: reduce)').matches?300:1400);}
+})();
 </script>
 </body>
 </html>
