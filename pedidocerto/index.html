@@ -1021,7 +1021,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 </script>
 <script src="monte.js?v=3"></script>
 <script src="ramos.js?v=2"></script>
-<script src="nuvem.js?v=1"></script>
+<script src="nuvem.js?v=2"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1156,7 +1156,7 @@ function route(){
   if(SO_CARDAPIO){ui.view='cliente';if(!h.startsWith('#m/'))ui.cli.mesa='delivery';document.body.classList.add('qr','so-cardapio');}
   if(h.startsWith('#m/')){if(NUV&&h!=='#m/x'&&!S.mesas.some(m=>m.codigo===h.slice(3))&&!PC.equipe&&SS.getItem('pc_lendo')!==h){SS.setItem('pc_lendo',h);location.replace('m/'+h.slice(3));return;}ui.view='cliente';ui.cli.mesa=h.slice(3);document.body.classList.add('qr');}
   else if(h==='#delivery'){ui.view='cliente';ui.cli.mesa='delivery';}
-  else if(h.startsWith('#v=')){ui.view=h.slice(3);}
+  else if(h.startsWith('#v=')&&!SO_CARDAPIO){ui.view=h.slice(3);}
 }
 document.addEventListener('DOMContentLoaded',()=>{});route();
 
@@ -1337,7 +1337,7 @@ function render(){
   try{if(window.HRMicro)HRMicro.iniciar(document);}catch(e){}
   if(window._tourOn)setTimeout(tourAlvo,60);else setTimeout(novidadesPC,400);
   try{if(window.HREfeitos){HREfeitos.iniciar(app);if(nova)app.querySelectorAll('.kc2 b,.atal b').forEach(el=>{const t=el.textContent,m=t.replace(/[^\d,]/g,'');if(!m||/★/.test(t))return;const v=+m.replace(/\./g,'').replace(',','.');if(!isFinite(v))return;const din=/R\$/.test(t);HREfeitos.rola(el,v,{formato:din?brl:(x=>Math.round(x).toLocaleString('pt-BR')),tempo:650});});}}catch(e){}
-  tick();
+  tick();impVe();
 }
 function tick(){document.querySelectorAll('[data-t]').forEach(el=>{const s=Math.floor((now()-+el.dataset.t)/1000);el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');const k=el.closest('.kc');if(k){k.classList.toggle('w',s>=600&&s<1200);k.classList.toggle('l',s>=1200);}})}
 setInterval(tick,1000);
@@ -1879,7 +1879,7 @@ function trackHTML(p){
   const ix=passos.findIndex(x=>x[0]===e);
   const total=totDel(p);
   if(canceladoTodo(p))return `<div class="card">${cabPed(p)}</div>`;
-  return `<div class="card">${cabPed(p)}<div class="row sp"><b>Andamento</b><span class="mut small">${hhmm(p.em)}</span></div>
+  return `<div class="card">${cabPed(p)}${NUV&&!PC.equipe&&!p.fechado?PCNuvem.botaoAviso(ent?'Avisar quando sair':'Avisar quando ficar pronto'):''}<div class="row sp"><b>Andamento</b><span class="mut small">${hhmm(p.em)}</span></div>
   ${p.para?`<div class="aviso"><b>Encomenda para ${esc(paraTxt(p))}</b></div>`:''}${p.agendado?`<div class="aviso small">Agendado: sai quando a loja abrir, ${esc(proxAbertura())}.</div>`:''}
   <div class="steps">${passos.map((x,i)=>`<div class="${i<=ix?'on':''}">${x[1]}</div>`).join('')}</div>${e==='pronto'&&!ent?'':barraTempo(p)}
   ${e==='saiu'?`<div class="okbox">Seu pedido saiu para entrega${p.entregador?' com <b>'+esc(p.entregador)+'</b>':''}! 🛵 Já está a caminho.${posRecente(p.entregador)?`<br><a target="_blank" rel="noopener" href="${linkPos(posRecente(p.entregador))}">📍 Ver onde o entregador está</a>`:''}</div>`:''}
@@ -1987,7 +1987,7 @@ function vCozinha(){
     if(its.length)cards.push({p,its});
   });
   cards.sort((a,b)=>(a.p.para||a.p.em)-(b.p.para||b.p.em));
-  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Cozinha</h2><span class="row"><span class="mut small">Mais antigo primeiro · amarelo 10 min · vermelho 20 min</span><button class="btn sm" onclick="telaCheia()">Tela cheia (TV)</button></span></div>${ajuda('cozinha','Cada cartão é um pedido. Toque em Iniciar quando começar e em Pronto quando sair. O garçom é avisado na hora.')}${brasaBarra()}
+  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Cozinha</h2><span class="row"><span class="mut small">Mais antigo primeiro · amarelo 10 min · vermelho 20 min</span><button class="btn sm" onclick="telaCheia()">Tela cheia (TV)</button><button class="btn sm" aria-pressed="${impAuto()}" onclick="impConf()">${impAuto()?'Impressão automática ligada':'Imprimir sozinho'}</button>${NUV?PCNuvem.botaoAviso():''}</span></div>${ajuda('cozinha','Cada cartão é um pedido. Toque em Iniciar quando começar e em Pronto quando sair. O garçom é avisado na hora.')}${brasaBarra()}
   <div class="tabs" data-pilula="coz">${['todos',...S.setores].map(s=>`<button class="chip ${set===s?'on':''}" onclick="ui.coz.setor='${s}';render()">${s[0].toUpperCase()+s.slice(1)} (${cont[s]||0})</button>`).join('')}</div>
   ${cards.length?`<div class="kds">${cards.map(({p,its})=>{const todosPrep=its.every(o=>o.it.status==='preparo');const idx=its.map(o=>o.ix).join(',');
     return `<div class="kc" data-pid="${p.id}"><div class="row sp"><b style="font-size:18px">${p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'Entrega':'Retirada')+' · '+esc(p.cliente.nome)}</b>${p.para?'':`<span class="t" data-t="${p.em}"></span>`}</div>
@@ -2088,9 +2088,21 @@ function delEtapa(id,e){
 }
 function delPago(id){const p=S.pedidos.find(x=>x.id===id);p.pago=true;log('Recebeu delivery #'+id+' '+p.pag);save();}
 function imprimir(tit,corpo){const w=window.open('','_blank','width=380,height=600');if(!w)return toast('Libere pop-ups para imprimir');
-  w.document.write(`<html><head><title>${esc(tit)}</title><style>body{font:13px/1.35 monospace;width:72mm;margin:0 auto;padding:6px;color:#000}h2{font-size:16px;text-align:center;margin:4px 0}.l{display:flex;justify-content:space-between}hr{border:0;border-top:1px dashed #000}.b{font-weight:bold;font-size:15px}.s{font-size:12px}</style></head><body><h2>${esc(S.loja.nome)}</h2>${corpo}<hr><div class="s" style="text-align:center">${new Date().toLocaleString('pt-BR')} · Pedido Certo</div><script>setTimeout(()=>{print()},300)<\/script></body></html>`);w.document.close();}
+  w.document.write(impHTML(tit,corpo).replace('</body>','<script>setTimeout(()=>{print()},300)<\/script></body>'));w.document.close();}
+function impHTML(tit,corpo){return `<html><head><title>${esc(tit)}</title><style>body{font:13px/1.35 monospace;width:72mm;margin:0 auto;padding:6px;color:#000}h2{font-size:16px;text-align:center;margin:4px 0}.l{display:flex;justify-content:space-between}hr{border:0;border-top:1px dashed #000}.b{font-weight:bold;font-size:15px}.s{font-size:12px}</style></head><body><h2>${esc(S.loja.nome)}</h2>${corpo}<hr><div class="s" style="text-align:center">${new Date().toLocaleString('pt-BR')} · Pedido Certo</div></body></html>`;}
 function txtItens(its){return its.filter(i=>i.status!=='cancelado').map(i=>`<div class="l b"><span>${i.qtd}x ${esc(i.nome)}</span><span>${brl(itemTotal(i))}</span></div>${juntaAd(i.adics).map(a=>`<div class="s">  + ${esc(a.nome)}</div>`).join('')}${i.tirar.map(t=>`<div class="s">  SEM ${esc(t).toUpperCase()}</div>`).join('')}${i.obs?`<div class="s">  OBS: ${esc(i.obs)}</div>`:''}`).join('');}
-function impCozinha(pid){const p=S.pedidos.find(x=>x.id===pid);imprimir('Cozinha',`<div class="b" style="text-align:center;font-size:20px">${p.tipo==='mesa'?mn(p.mesa).toUpperCase():(p.modo==='entrega'?'ENTREGA':'RETIRADA')+' · '+esc(p.cliente.nome)}</div><div class="s">#${p.id} · ${hhmm(p.em)} · ${esc(p.origem)}</div><hr>${txtItens(p.itens).replace(/<span>R\$[^<]*<\/span>/g,'')}`);}
+const impCozHTML=p=>`<div class="b" style="text-align:center;font-size:20px">${p.tipo==='mesa'?mn(p.mesa).toUpperCase():(p.modo==='entrega'?'ENTREGA':'RETIRADA')+' · '+esc(p.cliente.nome)}</div><div class="s">#${p.id} · ${hhmm(p.em)} · ${esc(p.origem)}</div><hr>${p.para?`<div class="b" style="text-align:center">ENCOMENDA ${esc(paraTxt(p)).toUpperCase()}</div><hr>`:p.agendado?'<div class="b" style="text-align:center">AGENDADO</div><hr>':''}${txtItens(p.itens).replace(/<span>R\$[^<]*<\/span>/g,'')}`;
+function impCozinha(pid){const p=S.pedidos.find(x=>x.id===pid);imprimir('Cozinha',impCozHTML(p));}
+/* Impressão automática: escolha deste aparelho. Imprime uma vez cada pedido novo da cozinha, na ordem. */
+const IMP='pc_imp_'+(NUV?PC.loja:K),impLe=()=>{try{return JSON.parse(LS.getItem(IMP)||'null')}catch(e){return null}},impAuto=()=>{const x=impLe();return !!(x&&x.on)};
+let impFila=[],impIndo=false;
+function impConf(){const on=impAuto();modal(`<h3>Impressão automática</h3><p>Cada pedido novo sai na impressora deste aparelho, uma vez só. Ligue em um aparelho só, para não sair repetido.</p><button class="btn acc" style="width:100%;min-height:52px" onclick="impLiga(${!on})">${on?'Desligar':'Ligar neste aparelho'}</button><p class="mut small" style="margin-top:14px"><b>Para sair sem perguntar:</b> no notebook, deixe a impressora térmica como padrão do Windows e abra o Chrome por um atalho com <b>--kiosk-printing</b> no fim do destino. Sem isso, o Chrome pede confirmação em cada pedido.</p>`);}
+function impLiga(on){LS.setItem(IMP,JSON.stringify({on,ja:S.pedidos.map(p=>p.id).slice(-400)}));closeModal();render();toast(on?'Impressão automática ligada':'Impressão automática desligada');}
+function impVe(){if(SO_CARDAPIO||NUV&&!PC.equipe)return;const x=impLe();if(!x||!x.on)return;const ja=new Set(x.ja),nv=S.pedidos.filter(p=>!ja.has(p.id)&&!p.fechado&&p.itens.some(i=>i.status==='novo'));if(!nv.length)return;
+  x.ja=[...x.ja,...nv.map(p=>p.id)].slice(-400);LS.setItem(IMP,JSON.stringify(x));impFila.push(...nv.map(p=>p.id));impAnda();}
+function impAnda(){if(impIndo||!impFila.length)return;const id=impFila.shift(),p=S.pedidos.find(x=>x.id===id);if(!p)return impAnda();impIndo=true;
+  const f=document.createElement('iframe');f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';let fim=false;const acaba=()=>{if(fim)return;fim=true;impIndo=false;setTimeout(()=>f.remove(),500);setTimeout(impAnda,400);};
+  f.onload=()=>{f.onload=null;try{const w=f.contentWindow;w.onafterprint=acaba;w.focus();w.print();}catch(e){console.warn(e);}setTimeout(acaba,15000);};f.srcdoc=impHTML('Cozinha',impCozHTML(p));document.body.appendChild(f);}
 function impConta(n){const m=mesaByN(n),ct=conta(m);imprimir('Conta',`<div class="b" style="text-align:center">${nomeMesa(m).toUpperCase()} · CONTA</div><hr>${txtItens(pedidosMesa(m).flatMap(p=>p.itens))}<hr><div class="l"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>${ct.serv?`<div class="l"><span>Serviço ${S.loja.taxa}%</span><span>${brl(ct.serv)}</span></div>`:''}<div class="l b"><span>TOTAL</span><span>${brl(ct.total)}</span></div>${ct.pago?`<div class="l"><span>Pago</span><span>${brl(ct.pago)}</span></div><div class="l b"><span>FALTA</span><span>${brl(ct.resta)}</span></div>`:''}<div class="s" style="text-align:center;margin-top:6px">Não é documento fiscal</div>`);}
 function impDel(pid){const p=S.pedidos.find(x=>x.id===pid),c=p.cliente;imprimir('Entrega',`<div class="b" style="text-align:center">${p.modo==='entrega'?'ENTREGA':'RETIRADA'} #${p.id}</div><div>${esc(c.nome)} · ${esc(c.tel)}</div>${p.modo==='entrega'?`<div>${esc(c.rua)} · ${esc(c.bairro)}</div>${c.ref?`<div class="s">${esc(c.ref)}</div>`:''}`:''}<hr>${txtItens(p.itens)}<hr>${p.desc?`<div class="l"><span>Desconto</span><span>− ${brl(p.desc)}</span></div>`:''}${p.taxa?`<div class="l"><span>Entrega</span><span>${brl(p.taxa)}</span></div>`:''}<div class="l b"><span>TOTAL</span><span>${brl(totDel(p))}</span></div><div>${p.pago?'PAGO · '+esc(p.pag):'RECEBER: '+esc(p.pag)}</div>${!p.pago&&p.pag==='Dinheiro'?`<div class="b">${p.trocoPara?'TROCO P/ '+brl(p.trocoPara)+' = LEVAR '+brl(p.trocoPara-totDel(p)):'SEM TROCO'}</div>`:''}`);}
 function fechamentoDia(){
@@ -2670,7 +2682,7 @@ function equipeQR(){
   <div class="qrs">${apps.map(([t,s,v])=>`<div class="qrc"><div class="nm" style="font-size:17px">${t}</div>${qrSVG(link(v))}<div style="font-size:12px">${s}</div></div>`).join('')}</div></div>`;}
 function pnCelular(){
   const mt=S.mesas.find(m=>m.teste),dl=base()+(NUV?'':'#delivery');
-  return `${NUV?`<div class="card"><h3>Endereço da loja na internet</h3><p style="overflow-wrap:anywhere"><b>${esc(PC.lan)}</b></p><p class="mut small">Funciona em qualquer internet, dentro e fora da loja.</p>${PC.papel==='dono'?'<button class="btn" onclick="PCNuvem.aparelhos()">Ver aparelhos ligados</button>':''}</div>`:PC?`<div class="aviso">Os celulares precisam estar no Wi-Fi da loja. Endereço do notebook: <b>${esc(PC.lan||'sem rede')}</b>.</div>`:''}
+  return `${NUV?`<div class="card"><h3>Endereço da loja na internet</h3><p style="overflow-wrap:anywhere"><b>${esc(PC.lan)}</b></p><p class="mut small">Funciona em qualquer internet, dentro e fora da loja.</p>${PC.papel==='dono'?'<button class="btn" onclick="PCNuvem.aparelhos()">Ver aparelhos ligados</button>':''} ${PCNuvem.botaoAviso()}</div>`:PC?`<div class="aviso">Os celulares precisam estar no Wi-Fi da loja. Endereço do notebook: <b>${esc(PC.lan||'sem rede')}</b>.</div>`:''}
   <div class="card"><h3>Para o cliente</h3><div class="qrs">
    <div class="qrc"><div class="nm">Mesa Teste</div>${qrSVG(linkMesa(mt))}<div style="font-size:12px">Aponte a câmera e faça o pedido</div><button class="btn sm acc noprint" style="margin-top:6px" onclick="imprimirQR(S.mesas.find(m=>m.teste))">Imprimir</button></div>
    <div class="qrc"><div class="nm" style="font-size:17px">${modOn('entregadores')?'Delivery e retirada':'Pedir e retirar'}</div>${qrSVG(dl)}<div style="font-size:12px">Link para o WhatsApp e o Instagram</div><button class="btn sm noprint" style="margin-top:6px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${dl}').then(()=>toast('Link copiado'),()=>toast('${dl}'))">Copiar link</button></div>
@@ -2849,7 +2861,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 </script>
 <script>/* ===== Sistema no Padrão HR (21/12): menu das pessoas com ícones (53), abertura da marca (55), sem cara de IA (57), demonstração pronta ===== */
 (function(){
-  const l=document.createElement('link');l.rel='stylesheet';l.href='acabamento-pc.css?v=2';document.head.append(l);
+  const l=document.createElement('link');l.rel='stylesheet';l.href='acabamento-pc.css?v=3';document.head.append(l);
   if(SO_CARDAPIO)return;
   document.body.classList.add('pc-sis');
   const nome=window.MARCA_LOJA||(S.loja&&S.loja.nome)||'Pedido Certo';const lg=document.getElementById('demoLogo');if(lg)lg.textContent=nome;

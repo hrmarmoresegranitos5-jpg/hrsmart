@@ -4,6 +4,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import mesclar from '../desktop-pedidocerto/mesclar.js';
 import nuvem from '../pedidocerto/nuvem.js';
+import painelAdmin from './painel-admin.html';
+import { novaChave, valeInscricao, mandar, novidades } from './avisos.js';
+import { CONFIG, chavesGoogle, conferirToken } from './login.js';
 import { visao, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom } from './regras.js';
 const { merge3 } = mesclar, { dif, aplica, vazio, igual, comCh, ch, obj } = nuvem;
 
@@ -31,7 +34,7 @@ export default {
       if (!loja) return HTML('Pedido Certo', '<h1>Pedido Certo</h1><p>Abra pelo link ou pelo QR da loja.</p>');
       if (!SLUG.test(loja) || RESERVADO.has(loja)) return HTML('Não encontrado', '<h1>Página não encontrada</h1><p>Confira o link da loja.</p>', 404);
       if (!u.pathname.slice(1).includes('/')) return Response.redirect(`${u.origin}/${loja}/${u.search}`, 302);
-      const dinamico = sub === '' || sub === 'index.html' || sub === 'manifest.json' || /^(api|mimg|m|equipe)\//.test(sub);
+      const dinamico = sub === '' || sub === 'index.html' || sub === 'manifest.json' || sub === 'dono' || /^(api|mimg|m|equipe)\//.test(sub);
       if (!dinamico) {
         if (sub.startsWith('lojas/')) return new Response('', { headers: { 'Content-Type': 'text/javascript', ...SEG } }); // marcas da demonstração não existem aqui
         if (sub === 'sw.js') return new Response('', { status: 404 }); // a página muda por loja: nada de cópia guardada no aparelho
@@ -64,6 +67,7 @@ async function tela(r, env, u, req) {
 
 /* ---------- HR Smart: criar, pausar e apagar loja ---------- */
 async function admin(req, env, u, [oque, slug, acao]) {
+  if (!oque && req.method === 'GET') return new Response(painelAdmin, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SEG } });
   if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 24) return J({ erro: 'ADMIN_TOKEN não configurado' }, 503);
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer /, ''); if (await resumo(t) !== await resumo(env.ADMIN_TOKEN)) return J({ erro: 'não autorizado' }, 401);
   if (oque !== 'lojas') return J({ erro: 'rota' }, 404);
@@ -71,18 +75,21 @@ async function admin(req, env, u, [oque, slug, acao]) {
   if (req.method !== 'POST') return J({ erro: 'método' }, 405);
   const d = await corpo(req, 1e4);
   if (!slug) {
-    const s = String(d.loja || ''), nome = String(d.nome || '').trim().slice(0, 60); if (!SLUG.test(s) || RESERVADO.has(s) || !nome) return J({ erro: 'Informe loja (letras minúsculas, números e hífen) e nome' }, 400);
-    const r = await env.LOJA.get(env.LOJA.idFromName(s)).criar({ loja: s, nome, ramo: String(d.ramo || 'lanchonete') }); if (r.erro) return J(r, 409);
+    const s = String(d.loja || ''), nome = String(d.nome || '').trim().slice(0, 60); if (!SLUG.test(s) || RESERVADO.has(s) || !nome) return J({ erro: 'Confira o nome e o endereço da loja' }, 400);
+    const email = String(d.email || '').trim().toLowerCase(); if (email && !MAIL.test(email)) return J({ erro: 'Confira o Gmail do dono' }, 400);
+    const r = await env.LOJA.get(env.LOJA.idFromName(s)).criar({ loja: s, nome, ramo: String(d.ramo || 'lanchonete'), email }); if (r.erro) return J(r, 409);
     await livro.livro({ loja: s, nome, em: Date.now() });
-    return J({ cardapio: `${u.origin}/${s}/`, linkDono: `${u.origin}/${s}/equipe/${r.dono}`, pinDono: r.pin }, 201);
+    return J({ cardapio: `${u.origin}/${s}/`, linkDono: email ? `${u.origin}/${s}/dono` : `${u.origin}/${s}/equipe/${r.dono}`, pinDono: r.pin }, 201);
   }
   if (!SLUG.test(slug)) return J({ erro: 'loja' }, 400); const o = env.LOJA.get(env.LOJA.idFromName(slug));
-  if (acao === 'pausar' || acao === 'ativar') return J(await o.situacao(acao === 'pausar'));
+  if (acao === 'pausar' || acao === 'ativar') { const r = await o.situacao(acao === 'pausar'); if (r.erro) return J(r, 404); await livro.livro({ loja: slug, pausada: acao === 'pausar' }); return J(r); }
+  if (acao === 'email') { const e = String(d.email || '').trim().toLowerCase(); if (!MAIL.test(e)) return J({ erro: 'Confira o Gmail' }, 400); const r = await o.trocarEmail(e); return J(r, r.erro ? 404 : 200); }
   if (acao === 'linkdono') { const r = await o.trocarDono(); return r.erro ? J(r, 404) : J({ linkDono: `${u.origin}/${slug}/equipe/${r.dono}` }); }
   if (acao === 'apagar') { if (d.confirma !== slug) return J({ erro: 'Repita o nome da loja em "confirma"' }, 400); await o.apagarTudo(); await livro.livro({ loja: slug, sai: 1 }); return J({ ok: true }); }
   return J({ erro: 'ação' }, 404);
 }
 
+const MAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,100}\.[a-z]{2,}$/;
 const PARTE = 500000; // letras por linha (o banco aceita até 2 MB por linha)
 export class Loja extends DurableObject {
   constructor(ctx, env) {
@@ -92,7 +99,7 @@ export class Loja extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   tabelas() {
-    for (const t of ['meta(k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID', 'tipo(k TEXT PRIMARY KEY, t TEXT) WITHOUT ROWID', 'dado(k TEXT, i TEXT, o INTEGER, v TEXT, PRIMARY KEY(k,i)) WITHOUT ROWID', 'sessao(h TEXT PRIMARY KEY, id TEXT, nome TEXT, papel TEXT, em INTEGER, visto INTEGER)', 'foto(nome TEXT PRIMARY KEY, tipo TEXT, em INTEGER, b BLOB)', 'velho(k TEXT, i TEXT, em INTEGER, v TEXT, PRIMARY KEY(k,i))']) this.sql.exec('CREATE TABLE IF NOT EXISTS ' + t);
+    for (const t of ['meta(k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID', 'tipo(k TEXT PRIMARY KEY, t TEXT) WITHOUT ROWID', 'dado(k TEXT, i TEXT, o INTEGER, v TEXT, PRIMARY KEY(k,i)) WITHOUT ROWID', 'sessao(h TEXT PRIMARY KEY, id TEXT, nome TEXT, papel TEXT, em INTEGER, visto INTEGER)', 'foto(nome TEXT PRIMARY KEY, tipo TEXT, em INTEGER, b BLOB)', 'velho(k TEXT, i TEXT, em INTEGER, v TEXT, PRIMARY KEY(k,i))', 'aviso(ep TEXT PRIMARY KEY, sid TEXT, cli TEXT, sub TEXT, em INTEGER)']) this.sql.exec('CREATE TABLE IF NOT EXISTS ' + t);
     this.existe = true;
   }
   meta(k, v) { if (v === undefined) { const r = this.sql.exec('SELECT v FROM meta WHERE k=?', k).toArray()[0]; return r ? JSON.parse(r.v) : null; } if (v === null) this.sql.exec('DELETE FROM meta WHERE k=?', k); else this.sql.exec('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, JSON.stringify(v)); return v; }
@@ -130,11 +137,20 @@ export class Loja extends DurableObject {
     const de = this.ver; this.ver++;
     try { this.grava(velho, novo, d); } catch (e) { this.ver = de; throw e; }
     this.S = novo; this.hist.set(this.ver, novo); for (const k of this.hist.keys()) if (k < this.ver - 80) this.hist.delete(k);
+    if (velho) { const l = novidades(velho, novo); if (l.length) this.ctx.waitUntil(this.avisar(l).catch(e => console.warn('aviso', e))); }
     const prontas = new Map();
     for (const ws of this.ctx.getWebSockets()) {
       const c = ws.deserializeAttachment() || {}, k = c.eq ? 'eq' : c.cli + '|' + (c.mesa || ''); let msg = prontas.get(k);
       if (!msg) { const x = c.eq ? d : dif(visao(velho, c), visao(novo, c)); prontas.set(k, msg = JSON.stringify(vazio(x) ? { ver: this.ver, de } : { ver: this.ver, de, dif: x })); }
       try { ws.send(msg); } catch (e) { }
+    }
+  }
+
+  async avisar(l) {
+    const ch = this.meta('avisoChave'); if (!ch) return;
+    for (const { para, ...d } of l) {
+      const q = para === 'equipe' ? this.sql.exec("SELECT ep,sub FROM aviso WHERE sid<>'' LIMIT 60").toArray() : this.sql.exec("SELECT ep,sub FROM aviso WHERE cli=? AND sid='' LIMIT 4", para).toArray();
+      await Promise.all(q.map(async x => { try { const s = await mandar(JSON.parse(x.sub), d, ch); if (s === 404 || s === 410) this.sql.exec('DELETE FROM aviso WHERE ep=?', x.ep); } catch (e) { } }));
     }
   }
 
@@ -166,6 +182,8 @@ export class Loja extends DurableObject {
       const cod = decodeURIComponent(rota.slice(2)).toUpperCase(); if (this.segura('m' + ip, 40, 6e5)) return HTML('Aguarde', '<h1>Muitas tentativas</h1><p>Espere alguns minutos e leia o QR de novo.</p>', 429);
       const ok = this.S && this.S.mesas.some(m => m.codigo === cod); return new Response(null, { status: 302, headers: { Location: base + '#m/' + (ok ? cod : 'x'), 'Cache-Control': 'no-store', ...(ok ? { 'Set-Cookie': this.biscoito('pc_mesa', cod, loja, 21600) } : {}) } });
     }
+    if (rota === 'dono') return this.telaDono(u, loja, ip, base);
+    if (rota === 'api/dono' && req.method === 'POST') return this.entrarDono(await corpo(req, 1e4), loja, ip);
     if (rota.startsWith('equipe/')) return this.entrar(req, u, loja, rota.slice(7), ip, base);
     const c = await this.quem(req);
     if (rota === '' || rota === 'index.html') {
@@ -185,18 +203,43 @@ export class Loja extends DurableObject {
     }
     if (rota === 'api/estado' && req.method === 'GET') return J({ ver: this.ver, estado: c.eq ? this.S : visao(this.S, c) });
     if (rota === 'api/estado' && req.method === 'PUT') return c.eq ? this.daEquipe(await corpo(req, 12e6), c, req) : this.doCliente(await corpo(req, 2e5), c, ip);
+    if (rota === 'api/aviso') {
+      if (!c.eq && !c.cli) return J({ erro: 'recarregue' }, 403); if (this.segura('a' + ip, 40, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429);
+      if (req.method === 'GET') { let k = this.meta('avisoChave'); if (!k) { const n = await novaChave(); k = this.meta('avisoChave') || this.meta('avisoChave', n); } return J({ chave: k.pub }); }
+      const d = await corpo(req, 4e3); if (d.sair) { this.sql.exec('DELETE FROM aviso WHERE ep=? AND sid=? AND cli=?', String(d.sair), c.sid || '', c.eq ? '' : c.cli); return J({ ok: true }); }
+      if (!valeInscricao(d.sub || {}, this.env.AVISO_HOST_TESTE)) return J({ erro: 'Este navegador não recebe avisos' }, 400);
+      if (this.sql.exec('SELECT COUNT(*) n FROM aviso').one().n > 5000) return J({ erro: 'cheio' }, 429);
+      this.sql.exec('INSERT INTO aviso(ep,sid,cli,sub,em) VALUES(?,?,?,?,?) ON CONFLICT(ep) DO UPDATE SET sid=excluded.sid,cli=excluded.cli,sub=excluded.sub,em=excluded.em', d.sub.endpoint, c.eq ? c.sid : '', c.eq ? '' : c.cli, JSON.stringify({ endpoint: d.sub.endpoint, keys: { p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth } }), Date.now()); return J({ ok: true });
+    }
     if (rota === 'api/cupom') { if (this.segura('c' + ip, 15, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429); return J({ cupom: this.S ? achaCupom(this.S, u.searchParams.get('c')) : null }); }
     if (rota === 'api/equipe') {
       if (c.papel !== 'dono') return J({ erro: 'só o dono' }, 403);
       if (req.method === 'POST') {
         const d = await corpo(req, 1e3); if (d.trocar) { const k = this.meta('chaveEquipe', sorteia(20)); return J({ linkEquipe: base + 'equipe/' + k + '?v=garcom' }); }
-        if (d.tira && d.tira !== c.sid) { this.sql.exec('DELETE FROM sessao WHERE id=?', String(d.tira)); this.derruba(String(d.tira)); } return J({ ok: true });
+        if (d.tira && d.tira !== c.sid) { this.tiraSessao(String(d.tira)); this.derruba(String(d.tira)); } return J({ ok: true });
       }
       return J({ sessoes: this.sql.exec('SELECT id,nome,papel,visto FROM sessao ORDER BY visto DESC').toArray().map(s => ({ ...s, este: s.id === c.sid })) });
     }
     return J({ erro: 'rota' }, 404);
   }
   derruba(sid) { for (const ws of this.ctx.getWebSockets()) { const a = ws.deserializeAttachment() || {}; if (!sid || a.sid === sid) { try { ws.send('{"fim":1}'); ws.close(4001, 'fim'); } catch (e) { } } } }
+
+  tiraSessao(id) { this.sql.exec('DELETE FROM sessao WHERE id=?', id); this.sql.exec('DELETE FROM aviso WHERE sid=?', id); }
+  async novaSessao(nome, papel) { const t = sorteia(32), id = sorteia(6), h = await resumo(t); this.sql.exec('INSERT INTO sessao(h,id,nome,papel,em,visto) VALUES(?,?,?,?,?,?)', h, id, nome, papel, Date.now(), Date.now()); return t; }
+  cheia() { return this.sql.exec('SELECT COUNT(*) n FROM sessao').one().n >= 60; }
+  telaDono(u, loja, ip, base) {
+    return HTML('Entrar', `<h1>Entrar como dono</h1><p>${esc(this.meta('nome'))}. Use o Gmail combinado com a HR Smart.</p><button id="g">Entrar com o Google</button><p id="r" role="status" style="margin-top:16px"></p><script type="module">
+const b=document.getElementById('g'),r=document.getElementById('r');b.disabled=true;r.textContent='Carregando…';
+try{const F='https://www.gstatic.com/firebasejs/10.12.2/',[{initializeApp},A]=await Promise.all([import(F+'firebase-app.js'),import(F+'firebase-auth.js')]),a=A.getAuth(initializeApp(${JSON.stringify(CONFIG)}));await A.setPersistence(a,A.inMemoryPersistence);b.disabled=false;r.textContent='';
+b.onclick=async()=>{b.disabled=true;r.textContent='Entrando…';try{const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});const x=await A.signInWithPopup(a,p),q=await fetch('api/dono',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:await x.user.getIdToken()})}),j=await q.json();if(!q.ok)throw Error(j.erro);location.replace('./#v=painel')}catch(e){r.textContent=/popup-closed|cancelled/.test(e.code||'')?'':e.code==='auth/unauthorized-domain'?'Este endereço ainda não foi liberado no Firebase. Avise a HR Smart.':e.code?'Não deu para entrar. Tente de novo.':e.message;b.disabled=false}}}catch(e){r.textContent='Sem ligação com o Google. Recarregue a página.'}</script>`);
+  }
+  async entrarDono(d, loja, ip) {
+    if (this.segura('d' + ip, 10, 6e5)) return J({ erro: 'Muitas tentativas. Aguarde alguns minutos.' }, 429);
+    const email = await conferirToken(String(d.token || ''), this.env.CHAVES_LOGIN_TESTE ? JSON.parse(this.env.CHAVES_LOGIN_TESTE) : await chavesGoogle());
+    if (!email || email !== this.meta('emailDono')) return J({ erro: 'Este Gmail não tem acesso a esta loja.' }, 403);
+    if (this.cheia()) return J({ erro: 'Aparelhos demais. Desconecte os antigos.' }, 403);
+    return J({ ok: true }, 200, { 'Set-Cookie': this.biscoito('pc_eq', await this.novaSessao('Dono', 'dono'), loja, 31536000) });
+  }
 
   async entrar(req, u, loja, chave, ip, base) {
     const v = /^[a-z]{3,12}$/.test(u.searchParams.get('v') || '') ? u.searchParams.get('v') : 'painel';
@@ -205,9 +248,9 @@ export class Loja extends DurableObject {
     if (!papel) return HTML('Link vencido', '<h1>Este link não vale mais</h1><p>Peça um link novo ao dono da loja.</p>', 403);
     if (req.method !== 'POST') { const c = await this.quem(req); if (c.eq && (c.papel === 'dono' || papel === 'equipe')) return new Response(null, { status: 302, headers: { Location: base + '#v=' + v } }); // já ligado
       return HTML('Ligar aparelho', `<h1>Ligar este aparelho</h1><p>${esc(this.meta('nome'))} · ${papel === 'dono' ? 'acesso do dono' : 'acesso da equipe'}. O dono pode desconectar quando quiser.</p><form method="post"><label for="n">Nome do aparelho</label><input id="n" name="n" maxlength="30" required placeholder="Ex.: celular da Ana" autocomplete="off"><button>Ligar</button></form>`); }
-    const f = await req.formData(), nome = String(f.get('n') || '').trim().slice(0, 30) || 'Aparelho', t = sorteia(32), id = sorteia(6);
-    if (this.sql.exec('SELECT COUNT(*) n FROM sessao').one().n >= 60) return HTML('Limite', '<h1>Aparelhos demais</h1><p>Desconecte os antigos em QR e apps da equipe.</p>', 403);
-    this.sql.exec('INSERT INTO sessao(h,id,nome,papel,em,visto) VALUES(?,?,?,?,?,?)', await resumo(t), id, nome, papel, Date.now(), Date.now());
+    const f = await req.formData(), nome = String(f.get('n') || '').trim().slice(0, 30) || 'Aparelho';
+    if (this.cheia()) return HTML('Limite', '<h1>Aparelhos demais</h1><p>Desconecte os antigos em QR e apps da equipe.</p>', 403);
+    const t = await this.novaSessao(nome, papel);
     if (papel === 'dono') this.meta('chaveDono', null); // o link do dono liga um aparelho só
     return new Response(null, { status: 303, headers: { Location: base + '#v=' + v, 'Set-Cookie': this.biscoito('pc_eq', t, loja, 31536000), 'Cache-Control': 'no-store' } });
   }
@@ -247,18 +290,20 @@ export class Loja extends DurableObject {
   async alarm() {
     if (!this.S) return; const t = Date.now(), r = separaVelhos(this.S, t);
     if (r) { for (const [k, x] of r.fora) this.sql.exec('INSERT OR REPLACE INTO velho(k,i,em,v) VALUES(?,?,?,?)', k, String(x.id), x.em || t, JSON.stringify(x)); this.mudar(r.estado); }
-    this.sql.exec('DELETE FROM velho WHERE em<?', t - 5 * 365 * 864e5); this.sql.exec('DELETE FROM sessao WHERE visto<?', t - 180 * 864e5);
+    this.sql.exec('DELETE FROM velho WHERE em<?', t - 5 * 365 * 864e5); for (const x of this.sql.exec('SELECT id FROM sessao WHERE visto<?', t - 180 * 864e5).toArray()) this.tiraSessao(x.id); this.sql.exec("DELETE FROM aviso WHERE sid='' AND em<?", t - 30 * 864e5);
     const usa = JSON.stringify([this.S.marca, this.S.produtos, this.S.loja]); for (const { nome } of this.sql.exec('SELECT nome FROM foto WHERE em<?', t - 7 * 864e5).toArray()) if (!usa.includes(nome)) this.sql.exec('DELETE FROM foto WHERE nome=?', nome);
     this.ctx.storage.setAlarm(t + 864e5);
   }
 
   /* --- chamados só pelo admin (não têm rota pública) --- */
-  async criar({ loja, nome, ramo }) {
+  async criar({ loja, nome, ramo, email }) {
     if (this.existe) return { erro: 'Essa loja já existe' }; const dono = sorteia(20), n = crypto.getRandomValues(new Uint32Array(1))[0], pin = String(100000 + n % 900000), hd = await resumo(dono);
-    this.tabelas(); this.meta('loja', loja); this.meta('nome', nome); this.meta('chaveDono', hd); this.meta('chaveEquipe', sorteia(20)); this.meta('inicio', { nome, ramo, pin }); return { dono, pin };
+    this.tabelas(); this.meta('loja', loja); this.meta('nome', nome); if (email) this.meta('emailDono', email); else this.meta('chaveDono', hd); this.meta('chaveEquipe', sorteia(20)); this.meta('inicio', { nome, ramo, pin }); return { dono, pin };
   }
+  // troca o Gmail e desconecta os aparelhos do dono anterior
+  async trocarEmail(e) { if (!this.existe) return { erro: 'Loja não existe' }; if (this.meta('emailDono') !== e) { this.meta('emailDono', e); this.meta('chaveDono', null); for (const x of this.sql.exec("SELECT id FROM sessao WHERE papel='dono'").toArray()) { this.tiraSessao(x.id); this.derruba(x.id); } } return { ok: true }; }
   async trocarDono() { if (!this.existe) return { erro: 'Loja não existe' }; const dono = sorteia(20); this.meta('chaveDono', await resumo(dono)); return { dono }; }
   async situacao(p) { if (!this.existe) return { erro: 'Loja não existe' }; this.meta('pausada', p ? 1 : null); this.derruba(); return { pausada: p }; }
   async apagarTudo() { this.derruba(); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); this.S = null; this.ver = 0; this.hist.clear(); this.existe = false; }
-  async livro(x) { if (!this.existe) this.tabelas(); const l = this.meta('lojas') || {}; if (x) { if (x.sai) delete l[x.loja]; else l[x.loja] = { nome: x.nome, em: x.em }; this.meta('lojas', l); } return l; }
+  async livro(x) { if (!this.existe) this.tabelas(); const l = this.meta('lojas') || {}; if (x) { if (x.sai) delete l[x.loja]; else if ('pausada' in x) { if (l[x.loja]) l[x.loja].pausada = x.pausada; } else l[x.loja] = { nome: x.nome, em: x.em }; this.meta('lojas', l); } return l; }
 }

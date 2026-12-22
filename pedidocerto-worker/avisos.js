@@ -1,0 +1,34 @@
+// Aviso com a tela fechada (Web Push, RFC 8291 e 8292). Cada loja cria e guarda a própria chave.
+const enc = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const dec = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const T = s => new TextEncoder().encode(s), junta = (...p) => { const o = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of p) { o.set(x, i); i += x.length; } return o; };
+const EC = { name: 'ECDH', namedCurve: 'P-256' }, SIG = { name: 'ECDSA', namedCurve: 'P-256' };
+export async function novaChave() { const k = await crypto.subtle.generateKey(SIG, true, ['sign', 'verify']); return { jwk: await crypto.subtle.exportKey('jwk', k.privateKey), pub: enc(await crypto.subtle.exportKey('raw', k.publicKey)) }; }
+const hkdf = async (salt, ikm, info, n) => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), n * 8));
+export async function cifrar(sub, texto) {
+  const ua = dec(sub.keys.p256dh), e = await crypto.subtle.generateKey(EC, true, ['deriveBits']), as = new Uint8Array(await crypto.subtle.exportKey('raw', e.publicKey));
+  const seg = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', ua, EC, false, []) }, e.privateKey, 256));
+  const ikm = await hkdf(dec(sub.keys.auth), seg, junta(T('WebPush: info\0'), ua, as), 32), sal = crypto.getRandomValues(new Uint8Array(16));
+  const k = await crypto.subtle.importKey('raw', await hkdf(sal, ikm, T('Content-Encoding: aes128gcm\0'), 16), 'AES-GCM', false, ['encrypt']);
+  const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: await hkdf(sal, ikm, T('Content-Encoding: nonce\0'), 12) }, k, junta(T(texto), new Uint8Array([2])));
+  return junta(sal, new Uint8Array([0, 0, 16, 0, as.length]), as, new Uint8Array(c));
+}
+// só os serviços de aviso dos navegadores: o servidor nunca chama endereço inventado
+export function valeInscricao(s, extra) {
+  try { const u = new URL(s.endpoint), h = u.hostname; if (extra && u.host === extra) return true; return u.protocol === 'https:' && !u.port && s.endpoint.length < 1000 && (h === 'fcm.googleapis.com' || /\.(push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/.test(h)) && dec(s.keys.p256dh).length === 65 && dec(s.keys.auth).length === 16; } catch (e) { return false; }
+}
+export async function mandar(sub, dados, chave) {
+  const k = await crypto.subtle.importKey('jwk', chave.jwk, SIG, false, ['sign']), c = enc(T('{"typ":"JWT","alg":"ES256"}')) + '.' + enc(T(JSON.stringify({ aud: new URL(sub.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 36000, sub: 'mailto:hrsmart.sistemas@gmail.com' })));
+  const t = c + '.' + enc(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k, T(c)));
+  return (await fetch(sub.endpoint, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(8000), body: await cifrar(sub, JSON.stringify(dados)), headers: { 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '1800', Urgency: 'high', Authorization: `vapid t=${t}, k=${chave.pub}` } })).status;
+}
+// o que avisar quando a loja muda (sem nome, telefone nem endereço na mensagem)
+export function novidades(a, b) {
+  const l = [], n4 = p => String(p.id).slice(-4), et = p => p.etapa === 'saiu' || p.etapa === 'entregue' || p.etapa === 'cancelado' ? p.etapa : p.itens.filter(i => i.status !== 'cancelado').every(i => i.status === 'pronto' || i.status === 'entregue') ? 'pronto' : 'antes';
+  if (a.pedidos !== b.pedidos) { const m = new Map(a.pedidos.map(p => [p.id, p])); for (const p of b.pedidos) { const v = m.get(p.id); if (v === p) continue;
+    if (!v) { if (p.cli) l.push({ para: 'equipe', titulo: 'Novo pedido ' + n4(p), texto: p.tipo === 'mesa' ? 'Mesa ' + p.mesa : p.para ? 'Encomenda' : p.modo === 'entrega' ? 'Para entrega' : 'Para retirar', tag: 'p' + p.id, v: 'cozinha' }); continue; }
+    const x = et(v), y = et(p); if (p.cli && x !== y && (y === 'pronto' && p.modo !== 'entrega' || y === 'saiu')) l.push({ para: p.cli, titulo: y === 'saiu' ? 'Seu pedido saiu para entrega' : 'Seu pedido está pronto', texto: 'Pedido ' + n4(p), tag: 'p' + p.id });
+    if (p.cli && y === 'cancelado' && x !== y) l.push({ para: 'equipe', titulo: 'Pedido ' + n4(p) + ' cancelado', texto: 'Não preparar', tag: 'p' + p.id, v: 'cozinha' }); } }
+  if (a.chamados !== b.chamados) { const m = new Set(a.chamados.map(c => c.id)); for (const c of b.chamados) if (!m.has(c.id) && !c.ok) l.push({ para: 'equipe', titulo: 'Mesa ' + c.mesa + (c.tipo === 'conta' ? ' pediu a conta' : ' está chamando'), texto: 'Toque para abrir', tag: 'm' + c.mesa, v: 'garcom' }); }
+  return l.slice(0, 5);
+}

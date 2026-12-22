@@ -17,6 +17,11 @@ class_name = "Loja"
 tag = "v1"
 new_sqlite_classes = ["Loja"]
 
+[[rules]]
+type = "Text"
+globs = ["painel-admin.html"]
+fallthrough = true
+
 [observability]
 enabled = true
 

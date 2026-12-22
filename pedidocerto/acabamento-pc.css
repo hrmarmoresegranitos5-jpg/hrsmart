@@ -98,3 +98,4 @@ body.pc-sis #btRamo{display:none}body.pc-sis #btRamo:not([hidden]){display:flex}
 .limpo body[data-view=cliente] .steps div.on{color:var(--lt)}.limpo body[data-view=cliente] .chips{background:var(--lf)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #pcoff{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:999;background:#111;color:#fff;border:1px solid rgba(255,255,255,.25);padding:12px 14px;border-radius:14px;font-size:15px;line-height:1.4;text-align:center}
 .limpo body[data-view=cliente] .hero.semfoto{background:var(--lc)!important}
+.av-bt{min-height:44px}.cli .av-bt{width:100%;min-height:48px;margin:0 0 12px}

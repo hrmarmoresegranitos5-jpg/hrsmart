@@ -9,12 +9,13 @@ O mesmo `pedidocerto/index.html`, com os dados num servidor da Cloudflare: o cli
 
 ## Endereços
 `/<loja>/` cardápio · `/<loja>/m/<código>` QR da mesa · `/<loja>/equipe/<chave>` liga um aparelho.
-O link do dono liga **um** aparelho e vence. O da equipe vale até o dono trocar (Celulares e QR › Ver aparelhos ligados). Cada aparelho tem acesso próprio e pode ser desconectado. Só o aparelho do dono muda chave Pix, cupons, bairros, planos e PIN do dono.
+O dono entra em `/<loja>/dono` com o Gmail cadastrado (Firebase Auth, projeto `hr-smart-barbearia`; o endereço do servidor precisa estar em Authentication › Settings › Authorized domains). Loja criada sem Gmail recebe um link que liga **um** aparelho e vence. O da equipe vale até o dono trocar (Celulares e QR › Ver aparelhos ligados). Cada aparelho tem acesso próprio e pode ser desconectado. Só o aparelho do dono muda chave Pix, cupons, bairros, planos e PIN do dono.
 
 ## Publicar
 Actions › "Publicar Pedido Certo na internet (manual)". Precisa dos segredos `CF_TOKEN_GILIARD` com "Workers Scripts: Edit" e `PEDIDOCERTO_ADMIN` (senha longa, guardar fora do repositório).
 
 ## Criar loja (só HR Smart)
+Pelo celular: abrir `/admin/`, digitar a senha e preencher. Dá para pausar, trocar o Gmail do dono, gerar link e apagar. Pela linha de comando:
 ```
 curl -X POST https://ENDERECO/admin/lojas -H "Authorization: Bearer SENHA" -d '{"loja":"pizzaria-x","nome":"Pizzaria X","ramo":"pizzaria"}'
 ```
@@ -26,8 +27,9 @@ Outras ações (POST): `/admin/lojas/<loja>/pausar`, `/ativar`, `/linkdono`, `/a
 
 ## Limites de hoje
 - Pix: a loja confere no banco e confirma. Confirmação automática precisa de Mercado Pago, Efí ou Asaas de cada loja.
-- Dono entra por link de aparelho + PIN. Falta o login pelo Firebase Auth que o PADRAO-HR-SMART pede.
 - O PIN separa funções na tela; um aparelho da equipe ligado lê todos os dados da loja.
 - Pontos de fidelidade somam, mas o cliente ainda não troca sozinho (precisa confirmar que o telefone é dele).
 - Pedidos fechados há mais de 120 dias e vendas com mais de 400 dias saem da tela e ficam guardados até 5 anos.
-- Sem aviso com a tela fechada (push) e sem impressão automática.
+- Aviso com a tela fechada (`avisos.js`, `aviso-sw.js`): cada aparelho liga o seu; a chave nasce em cada loja. No iPhone só com o app na tela de início. Falta testar em celular de verdade.
+- Impressão automática: por aparelho, na tela Cozinha. Sem perguntar só no Chrome com `--kiosk-printing`. No programa do Windows ainda abre a janela de impressão.
+- `CHAVES_LOGIN_TESTE` e `AVISO_HOST_TESTE` existem só para teste local: nunca criar na Cloudflare.

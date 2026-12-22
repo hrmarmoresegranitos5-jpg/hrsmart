@@ -1,8 +1,7 @@
-# Com o servidor local ligado (npm run dev) e .dev.vars criado: python3 teste/aparelhos.py. Cria uma loja e usa dono, cozinha, garçom e clientes.
 import asyncio,json,urllib.request
 from playwright.async_api import async_playwright as P
 B='http://localhost:8787'
-T=open('.dev.vars').read().split('=')[1].strip()
+T=open('.dev.vars').read().split('ADMIN_TOKEN=')[1].split('\n')[0].strip()
 def adm(p,d,t=T):
   r=urllib.request.Request(B+'/admin/'+p,json.dumps(d).encode(),{'Authorization':'Bearer '+t,'Content-Type':'application/json'})
   try: return json.load(urllib.request.urlopen(r))

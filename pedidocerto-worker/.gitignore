@@ -2,3 +2,4 @@ node_modules/
 publico/
 .wrangler/
 .dev.vars
+.chaves-teste.json
