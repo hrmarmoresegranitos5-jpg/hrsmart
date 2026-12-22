@@ -132,3 +132,4 @@
 - 21/12/2026 (Claude): §1b Asaas — regra das taxas (loja paga, nada de taxa de boleto à parte; custo na venda, caixa e lucro).
 - 21/12/2026 (Claude): princípio visual 56 — apresentação com voz em toda demonstração (`kit/apresentacao/`): padaria/mercadinho, Pedido Certo, celulares, barbearia (só `?demo`) e Ítalo. Cards com "Me mostrar"; no Modo PDV da demonstração aparecem também. F12 no PDV é do Fiscal.
 - 21/12/2026 (Claude): princípio visual 57 — tirar a cara de IA. Padaria/mercadinho com `css/acabamento.css` (carregado por último). Novas funções: Dividir a conta (caixa) e Contas a pagar (app do dono, na coleção despesas com `aberta: true` e sem `data` até pagar).
+- 21/12/2026 (Claude): publicado. Voz gravada (159 falas) em `kit/apresentacao/voz/`. Instaladores do mercadinho/padaria 1.0.8 e do Pedido Certo refeitos. Falta: tirar a cara de IA (princípio 57) de barbearia, celulares, Pedido Certo e Ítalo.
