@@ -1,8 +1,8 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=8';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=8';
-import { RM, usaRamo, paginaDe } from './ramos.js?v=8';
-import { qrSvg } from './qr.js?v=8';
+import { DB } from './db.js?v=9';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=9';
+import { RM, usaRamo, paginaDe } from './ramos.js?v=9';
+import { qrSvg } from './qr.js?v=9';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 let R, L, SV = [], G = [], P, soltar = [];
@@ -27,10 +27,12 @@ const aviso = (t, x, b = '') => { R.innerHTML = `<div class="cl-aviso">${L?.logo
 const zapBt = (t, msg, cl = 'b') => telOk(L?.whatsapp) ? DB.demo ? `<button class="${cl}" data-c="zapdemo">${I.zap}${t}</button>` : `<a class="${cl}" target="_blank" rel="noopener" href="${esc(wa(L.whatsapp, msg))}">${I.zap}${t}</a>` : '';
 const conta = () => calcula(P.ids, L.modulos.arte && L.arte?.preco > 0 ? P.arte : 0, SV, L);
 
+let olhoJa = false; // abre uma vez por visita; voltando de uma etapa, já aparece aberto
+function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=9').then(m => { if (c.isConnected) { m.capaOlho(c, { cor: L.cor, amb: L.amb || L.cor, aberto: olhoJa }); olhoJa = true; } }).catch(console.error); }
 function tela(topo) {
   const q = conta();
   R.innerHTML = { servicos: vServicos, hora: vHora, dados: vDados }[P.passo]() + barra(q);
-  if (P.passo === 'hora') pintaHoras();
+  if (P.passo === 'hora') pintaHoras(); else ligaOlho();
   if (topo) scrollTo(0, 0), R.scrollTo?.(0, 0), R.parentElement?.scrollTo?.(0, 0);
 }
 function barra(q) {
@@ -40,15 +42,15 @@ function barra(q) {
 function cab(t, volta) { return `<header class="cl-cab"><button class="ic" data-c="volta" data-p="${volta}" aria-label="Voltar">${I.esq}</button><h1>${t}</h1><span>${{ hora: 'Passo 2 de 3', dados: 'Passo 3 de 3' }[P.passo] || ''}</span></header>`; }
 
 function vServicos() {
-  const grupos = [...new Set(SV.map(s => s.grupo || 'Serviços'))], capa = G[0];
-  return `<header class="cl-hero ${capa ? '' : 'sem'}">${capa ? `<img class="capa" src="${esc(capa.img)}" alt="${esc(capa.legenda || 'Trabalho de ' + L.nome)}">` : ''}
+  const grupos = [...new Set(SV.map(s => s.grupo || 'Serviços'))], olho = L.capaOlho && L.ramo === 'olhar', capa = !olho && G[0];
+  return `<header class="cl-hero ${capa || olho ? '' : 'sem'}">${olho ? '<canvas class="capa" id="clOlho" role="img" aria-label="Desenho de um olho com cílios e sobrancelha se abrindo"></canvas>' : capa ? `<img class="capa" src="${esc(capa.img)}" alt="${esc(capa.legenda || 'Trabalho de ' + L.nome)}">` : ''}
     <div class="cl-placa"><div class="cl-marca">${L.logo ? `<img src="${esc(L.logo)}" alt="Logo ${esc(L.nome)}">` : `<i>${esc(L.nome[0] || 'U')}</i>`}<div><h1>${esc(L.nome)}</h1><p>${esc([L.sub, L.cidade].filter(Boolean).join(' · '))}</p></div></div>
-    <p class="cl-frase">Escolha o serviço, veja o preço e marque seu horário em menos de um minuto.</p></div></header>
+    <p class="cl-frase">${esc(L.frase || 'Escolha o serviço, veja o preço e marque seu horário em menos de um minuto.')}</p></div></header>
   ${L.online.recado ? `<p class="cl-recado">${esc(L.online.recado)}</p>` : ''}
   ${(meus => meus.length ? `<button class="cl-meu" data-c="meu" data-id="${meus[0].id}">${I.agenda}<span><b>Você já tem horário marcado</b><small>${esc(dCurta(meus[0].data))} às ${meus[0].hora}</small></span>${I.dir}</button>` : '')(le('unhas_meus_' + DB.bid, []).filter(m => m.data >= hoje()))}
   <main class="cl-corpo"><section>${grupos.map(g => `<h2>${esc(g)}</h2><div class="cl-svs">${SV.filter(s => (s.grupo || 'Serviços') === g).map(s => { const on = P.ids.includes(s.id); return `<button class="cl-sv ${on ? 'on' : ''}" data-c="sv" data-id="${s.id}" aria-pressed="${on}"><i>${I.ok}</i><span><b>${esc(s.nome)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ''}<em>${dur(s.min)}</em></span><strong>${brl(s.preco)}</strong></button>`; }).join('')}</div>`).join('')}
   ${L.modulos.arte && L.arte?.preco > 0 ? `<h2>Nail art</h2><div class="cl-arte"><span><b>Em quantas unhas?</b><small>${brl(L.arte.preco)} por unha${L.arte.min ? `, mais ${L.arte.min} min cada` : ''}</small></span><div class="passo"><button data-c="arte" data-n="-1" aria-label="Menos uma" ${P.arte ? '' : 'disabled'}>−</button><output>${P.arte}</output><button data-c="arte" data-n="1" aria-label="Mais uma" ${P.arte < 10 ? '' : 'disabled'}>+</button></div></div>` : ''}</section>
-  ${G.length > 1 ? `<aside><h2>Trabalhos</h2><div class="cl-gal">${G.slice(1).map(f => `<figure><img loading="lazy" src="${esc(f.img)}" alt="${esc(f.legenda || RM.foto + ' ' + L.nome)}">${f.legenda ? `<figcaption>${esc(f.legenda)}</figcaption>` : ''}</figure>`).join('')}</div></aside>` : ''}</main>
+  ${G.length > (olho ? 0 : 1) ? `<aside><h2>Trabalhos</h2><div class="cl-gal">${G.slice(olho ? 0 : 1).map(f => `<figure><img loading="lazy" src="${esc(f.img)}" alt="${esc(f.legenda || RM.foto + ' ' + L.nome)}">${f.legenda ? `<figcaption>${esc(f.legenda)}</figcaption>` : ''}</figure>`).join('')}</div></aside>` : ''}</main>
   <footer class="cl-pe">${L.instagram ? `<a href="https://instagram.com/${esc(L.instagram)}" target="_blank" rel="noopener">@${esc(L.instagram)}</a>` : ''}${zapBt('WhatsApp', 'Oi! Tenho uma dúvida.', 'lk')}<button class="lk" data-c="priv">Privacidade</button></footer>`;
 }
 function vHora() {

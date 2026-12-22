@@ -1,5 +1,7 @@
 /* Base comum do painel e da página da cliente. Fundo liso, linha fina, cor da logo só no que é da marca (Padrão HR 57) */
 @font-face{font-family:Archivo;src:url(../../kit/fontes/archivo.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Bodoni Moda';src:url(../../kit/fontes/bodoni-moda.woff2) format('woff2');font-weight:400 900;font-display:swap}
+.nome-classico :is(.cl-marca h1,#marca b),.letras .classica b{font-family:'Bodoni Moda',Georgia,serif;font-weight:600;letter-spacing:0}.nome-classico .cl-marca h1{font-size:clamp(24px,6.6vw,30px);line-height:1.12}
 :root{color-scheme:light dark;--fundo:#f3f3f2;--papel:#fff;--tinta:#1a1a1b;--suave:#5f5f63;--linha:#dededd;--leve:#ebebea;--bt:#161617;--bt-tx:#fff;--bom:#16703a;--ruim:#b3261e;--at:#8a4b00;--at-f:#fdeed9;--bom-f:#e2f3e8;--ruim-f:#fbe5e3;--marca:var(--marca-claro,#6f4a8c);--marca-tx:#fff;--marca-f:color-mix(in srgb,var(--marca) 11%,var(--papel));--c1:22px;--c2:14px;--c3:8px;--suv:cubic-bezier(.3,.7,.2,1);--mola:cubic-bezier(.3,1.4,.5,1);
 --hrt-bg:var(--papel);--hrt-tx:var(--tinta);--hrt-suave:var(--suave);--hrt-linha:var(--linha);--hrt-cor:var(--marca);--hrt-cor-tx:var(--marca);--hrt-sobre:var(--marca-tx);--pil-cor:var(--tinta)}
 @media (prefers-color-scheme:dark){:root{--fundo:#121212;--papel:#1b1b1c;--tinta:#ececec;--suave:#a5a5a9;--linha:#323234;--leve:#272729;--bt:#f0f0f0;--bt-tx:#141414;--bom:#62cf8c;--ruim:#ff9087;--at:#f0b46a;--at-f:#35291a;--bom-f:#1a2e22;--ruim-f:#38201e;--marca:var(--marca-escuro,#c79be0);--marca-tx:#17121a}}

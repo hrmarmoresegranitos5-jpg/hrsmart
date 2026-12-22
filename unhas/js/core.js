@@ -88,13 +88,13 @@ const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const hex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 const luz = c => { const f = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
 export const contraste = (a, b) => { const [x, y] = [luz(rgb(a)), luz(rgb(b))].sort((m, n) => n - m); return (x + .05) / (y + .05); };
-const ate = (cor, fundo, alvo, k) => { let c = rgb(cor), i = 0; while (contraste(hex(c), fundo) < alvo && i++ < 60) c = k < 0 ? c.map(v => v * .95) : c.map(v => v + (255 - v) * .06); return hex(c); };
-export function aplicaCor(cor) {
+const ate = (cor, fundo, alvo, k) => { let c = rgb(cor), i = 0; while (contraste(hex(c), fundo) < alvo && i++ < 60) c = k < 0 ? (c[0] >= c[1] && c[1] > c[2] ? [c[0] * .965, c[1] * .945, c[2] * .92] : c.map(v => v * .95)) /* dourado escurece para bronze, não para oliva */ : c.map(v => v + (255 - v) * .06); return hex(c); };
+export function aplicaCor(cor, amb) { // cor = destaque (cartões e botões da marca) · amb = ambiente (fundo); sem amb, a mesma cor nos dois
   const c = /^#[0-9a-f]{6}$/i.test(cor || '') ? cor : '#a978c4', r = document.documentElement.style;
-  r.setProperty('--marca-original', c); r.setProperty('--marca-claro', ate(c, '#ffffff', 6, -1)); r.setProperty('--marca-escuro', ate(c, '#1b1b1c', 6.5, 1));
+  r.setProperty('--marca-original', /^#[0-9a-f]{6}$/i.test(amb || '') ? amb : c); r.setProperty('--marca-claro', ate(c, '#ffffff', 6, -1)); r.setProperty('--marca-escuro', ate(c, '#1b1b1c', 7.2, 1));
 }
 // fundo: 'vidro' (padrão), 'logo' (vidro com a logo atrás) ou 'liso'
-export function aplicaVisual(l) { aplicaCor(l.cor); const h = document.documentElement, f = l.fundo || 'vidro'; h.classList.toggle('vidro', f !== 'liso'); h.style.setProperty('--op', 100 - ([30, 50, 70].includes(+l.transp) ? +l.transp : 50) + '%'); h.classList.toggle('vd-logo', f === 'logo' && !!l.logo); h.style.setProperty('--vd-logo', /^data:image\/|^https:/.test(l.logo || '') ? `url("${l.logo.replace(/["\\\n]/g, '')}")` : 'none'); try { localStorage.setItem('unhas_fundo', f); } catch { } }
+export function aplicaVisual(l) { aplicaCor(l.cor, l.amb); const h = document.documentElement; h.classList.toggle('nome-classico', l.letra === 'classica'); const f = l.fundo || 'vidro'; h.classList.toggle('vidro', f !== 'liso'); h.style.setProperty('--op', 100 - ([30, 50, 70].includes(+l.transp) ? +l.transp : 50) + '%'); h.classList.toggle('vd-logo', f === 'logo' && !!l.logo); h.style.setProperty('--vd-logo', /^data:image\/|^https:/.test(l.logo || '') ? `url("${l.logo.replace(/["\\\n]/g, '')}")` : 'none'); try { localStorage.setItem('unhas_fundo', f); } catch { } }
 // tira da logo até 5 cores que servem de cor da marca (ignora branco, preto e cinza)
 export async function coresDaLogo(src) {
   const im = new Image(); im.src = src; await im.decode();
@@ -108,6 +108,24 @@ export async function coresDaLogo(src) {
   const l = Object.values(g).sort((a, b) => b.n - a.n).map(q => hex([q.r / q.n, q.v / q.n, q.b / q.n])), out = [];
   for (const h of l) { if (out.every(o => rgb(o).reduce((t, v, i) => t + Math.abs(v - rgb(h)[i]), 0) > 60)) out.push(h); if (out.length === 5) break; }
   return out;
+}
+// paletas prontas tiradas da logo: destaque + ambiente. O contraste dos textos é garantido depois, em aplicaCor
+export async function paletasDaLogo(src) {
+  const im = new Image(); im.src = src; await im.decode();
+  const n = 96, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, n, n);
+  const d = x.getImageData(0, 0, n, n).data, g = {}; let tot = 0;
+  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 200) continue; tot++; const k = [0, 1, 2].map(j => d[i + j] >> 5).join(), q = g[k] = g[k] || { n: 0, s: [0, 0, 0] }; q.n++; [0, 1, 2].forEach(j => q.s[j] += d[i + j]); }
+  const l = Object.values(g).filter(q => q.n > tot * .003).map(q => { const v = q.s.map(t => t / q.n), mx = Math.max(...v), mn = Math.min(...v); return { v, n: q.n, h: hex(v), sat: mx ? (mx - mn) / mx : 0, mx, cr: mx - mn }; }).sort((a, b) => b.n - a.n);
+  if (!l.length) return [];
+  const vivas = l.filter(q => q.cr > 38 && q.mx > 60); // dourado, roxo, vermelho... o que tem cor de verdade
+  const viva = [...vivas].sort((a, b) => b.cr * Math.sqrt(b.n) * (b.mx > 235 ? .5 : 1) - a.cr * Math.sqrt(a.n) * (a.mx > 235 ? .5 : 1))[0];
+  const fundo = l[0].mx > 40 && !(l[0].mx > 228 && l[0].sat < .08) ? l[0] : null, dest = viva || fundo; if (!dest) return [];
+  const mistura = (a, b, p) => hex(a.map((v, i) => v * p + b[i] * (1 - p))), funda = [...vivas].sort((a, b) => a.mx - b.mx)[0] || dest, out = [];
+  const poe = (nome, cor, amb) => { const df = (a, b) => rgb(a).reduce((t, v, i) => t + Math.abs(v - rgb(b)[i]), 0); if (out.every(o => df(o.cor, cor) + df(o.amb, amb) > 46)) out.push({ nome, cor, amb }); };
+  const amb = (fundo || dest).h;
+  poe('Igual à logo', dest.h, amb); poe('Mais escura', mistura(funda.v, [20, 14, 10], .8), amb); poe('Mais viva', dest.h, dest.h);
+  poe('Discreta', mistura(rgb(amb), [38, 38, 40], .3), mistura(rgb(amb), [205, 205, 205], .55)); poe('Clara', dest.h, mistura(rgb(amb), [250, 246, 240], .38));
+  return out.slice(0, 5);
 }
 export function reduzFoto(arq, lado = 900, q = .8, quadrado = false, png = false) {
   return new Promise((ok, no) => {

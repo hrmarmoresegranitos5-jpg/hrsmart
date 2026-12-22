@@ -14,6 +14,12 @@ Um sistema só; o ramo fica em `loja.ramo` (`unhas` ou `olhar`) e muda serviços
 - Página da cliente: `agendar.html` tem a prévia da Ellen; os outros estúdios usam `agenda.html`, com prévia geral (`paginaDe`).
 - Abertura e ícone: marca guardada no aparelho; no primeiro acesso aparece a HR Smart. Ícone próprio só para a Ellen (`manifest.json`); os outros instalam com `manifest-estudio.json`.
 
+## Marca (22/12, v9)
+- **Paletas da logo** (`paletasDaLogo` em `core.js`): até 5 opções com nome, cada uma = destaque (`loja.cor`) + ambiente (`loja.amb`). A escolha aparece na hora em Ajustes › Estúdio e marca e só vale ao salvar. O contraste é garantido em `aplicaCor` (dourado escurece para bronze, não para oliva).
+- **Letra do nome:** simples ou clássica (Bodoni Moda, `kit/fontes/`, licença OFL). Só no nome do estúdio.
+- **Olho que abre na capa** (`js/olho.js`, ramo olhar, `loja.capaOlho`): desenho em canvas nas cores da marca, sem vídeo; abre uma vez, pisca a cada 5 s na tela e fica parado com "reduzir movimento".
+- **Demonstração com a marca do cliente:** cadastrar em `js/marcas-demo.js` e criar a página com prévia própria (modelo: `suellen-parlandim.html`, noindex, sem telefone).
+
 ## Arquivos
 `js/core.js` datas, horários, preço, cartão, Pix, cor da logo · `js/db.js` Firebase ou demonstração · `js/loja.js` o que é público · `js/app.js` painel (`V` telas, `A` toques, `F` formulários, `H` segurar) · `js/agendar.js` página da cliente · `js/exemplo.js` serviços iniciais (sem preço) e demonstração.
 
