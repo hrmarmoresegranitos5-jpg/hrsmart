@@ -1371,9 +1371,9 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 #hrt,.hrt-card,.hrv,.hrt-bt{--hrt-bg:var(--card);--hrt-tx:var(--tx);--hrt-suave:var(--tx2);--hrt-linha:var(--line2);--hrt-cor:var(--gold);--hrt-cor-tx:var(--gold2);--hrt-sobre:var(--sobre-cor)}
 .hrt-alvo{--hrt-cor:var(--gold)}
 @media (max-width:760px){.vhead-r .hrt-bt span{display:none}}
-/* Tema de Natal (kit/natal): pergunta no início */
-.natal-q{border:1.5px solid rgba(214,166,60,.55);border-radius:22px;padding:16px;margin:0 0 16px;background:linear-gradient(160deg,rgba(255,207,90,.12),rgba(232,68,58,.06));display:grid;gap:12px}
-.natal-q-t{display:flex;gap:12px;align-items:center}.natal-q-t b{display:block;font-size:17px}.natal-q-t small{display:block;opacity:.78;font-size:13.5px;line-height:1.4;margin-top:3px}
-.natal-q-l{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:26px;overflow:hidden;background:#fff;box-shadow:0 0 0 2px rgba(214,166,60,.7),0 0 18px rgba(255,207,90,.45)}.natal-q-l img{width:100%;height:100%;object-fit:cover}
-.natal-q-b{display:grid;grid-template-columns:1fr 1fr;gap:8px}.natal-q-b .btn{min-height:48px;justify-content:center}
-.natal-q-v{background:none;border:0;color:inherit;opacity:.85;text-decoration:underline;font:inherit;font-size:14px;padding:6px 2px;justify-self:start;cursor:pointer}
+/* Tema de Natal (kit/natal): linha discreta no início com a chave HR (kit/chave) */
+.natal-l{border:1px solid rgba(214,166,60,.35);border-radius:14px;padding:8px 14px;margin:0 0 14px;background:rgba(255,207,90,.06)}
+.natal-l>span{flex:1;min-width:0}.natal-l b{font-size:15px}.natal-l small{display:block;opacity:.75;font-size:12.5px;margin-top:2px}
+.natal-q-v{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;padding:0;cursor:pointer}
+input.hr-chave{width:52px!important;min-width:52px;height:30px!important;min-height:0!important;padding:0!important;margin:0!important;border:2.5px solid #fff!important;border-radius:999px!important;box-shadow:0 1px 2px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.08),inset 0 2px 4px rgba(0,0,0,.22)!important}
+input.hr-chave:checked{background:#18c90f!important}input.hr-chave:not(:checked){background:#4a4d52!important}

@@ -5806,9 +5806,7 @@ function aplicaNatal() {
 }
 function natalPergunta() {
   if (!dono() || S.bar.natalPerguntado || !window.hrNatal || !hrNatal.epoca()) return '';
-  return `<section class="natal-q"><div class="natal-q-t"><span class="natal-q-l">${S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : '🎄'}</span><div><b>🎄 Tema de Natal</b><small>Luzinhas e a logo da ${esc(S.bar.nome)} desejando <i>"Feliz aniversário, Jesus!"</i> no sistema, no agendamento e no cartão. Sem Papai Noel.</small></div></div>
-    <div class="natal-q-b"><button class="btn primary" data-act="natalSim">Ligar o Natal</button><button class="btn" data-act="natalNao">Deixar desligado</button></div>
-    <button class="natal-q-v" data-act="natalVer">Ver como fica para o cliente</button><small class="muted">Dá pra mudar depois em Ajustes › Funções do sistema.</small></section>`;
+  return `<label class="hr-chave-l natal-l"><span>🎄 <b>Tema de Natal</b><small>Luzinhas e "Feliz aniversário, Jesus!" · <button type="button" class="natal-q-v" data-act="natalVer">ver como fica</button> · <button type="button" class="natal-q-v" data-act="natalNao">agora não</button></small></span><input type="checkbox" class="hr-chave" data-in="natalSw" aria-label="Tema de Natal"></label>`;
 }
 async function salvaNatal(liga) {
   try { await DB.saveBar({ natal: liga, natalPerguntado: true }); } catch (e) { return toast('Não salvou: ' + (e.message || e), 'erro'); }
