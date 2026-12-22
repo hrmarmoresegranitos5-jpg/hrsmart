@@ -1,5 +1,6 @@
 // HR Smart · Avisos no celular (Web Push) — barbearia e próximos sistemas
 // Rotas:  GET /chave · POST /inscrever · POST /sair · POST /avisar · POST /teste
+//         POST /ouvir (áudio do cliente → texto, Whisper na Cloudflare; o áudio não é guardado). Precisa do vínculo AI.
 //         HR Smart: POST /hr/inscrever (painel, só admin) · POST /hr/teste · POST /hr/pedido (sistemas avisam que mandaram pedido)
 // Precisa: KV com o nome AVISOS e o segredo VAPID_D (chave privada). Nada de cliente fica guardado aqui além da inscrição do aparelho.
 const PROJETO = 'hr-smart-barbearia';
@@ -59,7 +60,7 @@ async function enviar(sub, dados, env) {
 async function quem(idToken) {
   if (!idToken) throw [401, 'sem login'];
   const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) });
-  const email = (await r.json()).users?.[0]?.email?.toLowerCase();
+  const us = (await r.json()).users?.[0], email = us?.email?.toLowerCase() || (us?.localId ? 'anon_' + us.localId : ''); // balcão que entrou pelo link, sem Gmail
   if (!email) throw [401, 'login inválido'];
   const d = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJETO}/databases/(default)/documents/acessos/${encodeURIComponent(email)}`, { headers: { Authorization: 'Bearer ' + idToken } });
   if (!d.ok) throw [403, 'sem acesso a nenhuma barbearia'];
@@ -72,6 +73,9 @@ async function aparelhos(env, bid) {
   do { const l = await env.AVISOS.list({ prefix: `s:${bid}:`, cursor }); l.keys.forEach(k => k.metadata && out.push({ chave: k.name, ...k.metadata })); cursor = l.list_complete ? null : l.cursor; } while (cursor);
   return out;
 }
+// Whisper inventa frases de legenda quando só tem barulho: isso não é fala do cliente
+const OUVIR_DIA = 200;
+const limpaFala = t => { t = String(t || '').replace(/\s+/g, ' ').trim(); return !/[a-zà-ú0-9]/i.test(t) || /amara\.org|legendas? (pela|por|e )|legendado por|inscreva-se no canal|obrigad[oa] por assistir/i.test(t) || /[\u0400-\u04FF\u0590-\u06FF\u3040-\u30FF\u4E00-\u9FFF]/.test(t) ? '' : t.slice(0, 1500); };
 // ---------- Painel da HR Smart: avisos de pedido de cliente ----------
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJETO}/databases/(default)/documents`;
 async function emailDe(idToken) {
@@ -152,6 +156,16 @@ export default {
         return res({ ok: true, enviados: n });
       }
       const eu = await quem(b.idToken);
+      if (rota === '/ouvir') {
+        if (!eu.bid) return res({ erro: 'sem acesso' }, 403);
+        if (!env.AI) return res({ erro: 'transcrição desligada no servidor' }, 503);
+        const a = String(b.audio || ''); if (a.length < 100 || a.length > 5.6e6 || !/^[A-Za-z0-9+/]+=*$/.test(a.slice(0, 200))) return res({ erro: 'áudio inválido' }, 400);
+        const dia = `ov:${eu.bid}:${new Date().toISOString().slice(0, 10)}`, n = +(await env.AVISOS.get(dia)) || 0;
+        if (n >= OUVIR_DIA) return res({ erro: 'limite de áudios do dia' }, 429);
+        await env.AVISOS.put(dia, String(n + 1), { expirationTtl: 2 * 86400 });
+        const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: a, language: 'pt', task: 'transcribe', vad_filter: true });
+        return res({ ok: true, texto: limpaFala(r?.text) });
+      }
       if (rota === '/inscrever') {
         const s = b.sub; if (!s?.endpoint || !s.keys?.p256dh || !s.keys?.auth) return res({ erro: 'inscrição inválida' }, 400);
         const meta = { sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, email: eu.email, barbeiroId: eu.barbeiroId, papel: eu.papel, aparelho: String(b.aparelho || '').slice(0, 40) };

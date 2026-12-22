@@ -3690,7 +3690,7 @@ function vInbox() {
 }
 function chatHtml(c) {
   const st = ST_CONV[c.status] || ST_CONV.bot, cl = clienteDaConv(c);
-  const ms = (c.msgs || []).map(m => `<div class="zm ${m.de === 'cli' ? 'in' : 'out'} ${m.de}"><div class="zb">${m.de === 'eq' ? `<i class="zq">${esc(m.por || 'Equipe')}</i>` : m.de === 'bot' || m.de === 'auto' ? `<i class="zq">Automático${m.auto ? ' · ' + esc(m.auto) : ''}</i>` : m.audio ? `<i class="zq">Áudio${m.audio > 1 ? ` · ${m.audio}s` : ''} · transcrito</i>` : ''}${esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}<span class="zh">${hmISO(m.em)}</span></div></div>`).join('');
+  const ms = (c.msgs || []).map(m => `<div class="zm ${m.de === 'cli' ? 'in' : 'out'} ${m.de}"><div class="zb">${m.de === 'eq' ? `<i class="zq">${esc(m.por || 'Equipe')}</i>` : m.de === 'bot' || m.de === 'auto' ? `<i class="zq">Automático${m.auto ? ' · ' + esc(m.auto) : ''}</i>` : m.audio ? `<i class="zq">Áudio${m.audio > 1 ? ` · ${m.audio}s` : ''} · transcrito</i>` : m.audioErro ? `<i class="zq">Áudio não transcrito · ${esc(m.audioErro)}</i>` : ''}${esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}<span class="zh">${hmISO(m.em)}</span></div></div>`).join('');
   // cabeçalho limpo: nome + uma linha de informação; as ações ficam no botão ⋯
   const prox = cl && S.ags.filter(a => a.clienteId === cl.id && a.data >= hoje() && ['confirmado', 'pendente'].includes(a.status)).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))[0];
   const info = cl ? [prox ? `marcado ${prox.data === hoje() ? 'hoje' : dataCurta(prox.data)} ${prox.hora}` : '', `${cl.visitas || 0} visitas`].filter(Boolean).join(' · ') : 'Contato novo';
@@ -4030,8 +4030,9 @@ async function trataEu(m) {
   await DB.set('conversas', c.id, { msgs: [...(c.msgs || []), { de: 'eq', t: m.t, em, por: 'Celular', wid: m.id }].slice(-300), ultimaEm: em, naoLidas: 0, status: 'equipe', ...(biaPausada(c) ? {} : { pausada: true, pausadaPor: 'Celular', pausadaEm: em }) });
 }
 async function trataZap(m) {
-  let ouvido = 0;
-  if (m.t === '[áudio]' && m.audio?.b64) { const tr = await ouvirAudio(m.audio); if (tr) { m = { ...m, t: tr }; ouvido = Math.max(1, +m.audio.seg || 1); } }
+  if (convDoTel(m.tel ? telLimpo(m.tel) : '', m.jid)?.msgs?.some(x => x.wid === m.id)) return window.desktop.zap.ok(m.id); // já tratada: não transcreve de novo
+  let ouvido = 0, naoOuviu = '';
+  if (m.t === '[áudio]') { const o = await ouvirAudio(m.audio); if (o.t) { ouvido = Math.max(1, +m.audio.seg || 1); m = { ...m, t: o.t }; } else naoOuviu = o.erro; }
   delete m.audio; // o áudio não fica guardado em lugar nenhum: só o texto (LGPD)
   const z = window.desktop.zap, tel = m.tel ? telLimpo(m.tel) : '';
   const c = convDoTel(tel, m.jid);
@@ -4040,7 +4041,7 @@ async function trataZap(m) {
   const cli = tel ? S.clientes.find(x => x.tel && mesmoTel(x.tel, tel)) : null;
   const nome = cli?.nome || (c?.nome && c.nome !== 'Cliente' ? c.nome : '') || m.nome || 'Cliente';
   const em = new Date(m.em || Date.now()).toISOString();
-  const msgs = [...(c?.msgs || []), { de: 'cli', t: m.t, em, wid: m.id, ...(ouvido ? { audio: ouvido } : {}) }];
+  const msgs = [...(c?.msgs || []), { de: 'cli', t: m.t, em, wid: m.id, ...(ouvido ? { audio: ouvido } : {}), ...(naoOuviu ? { audioErro: naoOuviu } : {}) }];
   const pausa = biaPausada(c), equipe = pausa || (c?.status === 'novo' && (c?.naoLidas || 0) > 0);
   const base = { nome, tel: tel || c?.tel || '', jid: m.jid, ...(cli ? { clienteId: cli.id } : {}) };
   // "parar": o cliente não quer mais recados automáticos (LGPD: sair é tão fácil quanto entrar)
@@ -4627,15 +4628,32 @@ async function zResponde(txt) {
 // modelos rápidos e grátis, do mais novo pro mais antigo (o Google tira modelos antigos de contas novas); guarda o que funcionou
 const IA_MODELOS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3-flash-lite', 'gemini-2.5-flash-lite', 'gemini-flash-latest'];
 const iaChave = () => { try { return LS.getItem('bb_ia_chave') || ''; } catch { return ''; } };
-// Áudio do cliente → texto (IA grátis do Google). Sem chave, sem internet ou sem entender: devolve '' e a Bia pede pra escrever e avisa a equipe.
+// hora falada por extenso vira número ("às três e meia da tarde" → "às 3:30 da tarde"): é assim que a Bia entende sem a IA. Só mexe quando é hora mesmo ("dois cortes" fica igual).
+const NUM_H = { uma: 1, duas: 2, 'três': 3, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20 };
+const MIN_H = { meia: '30', trinta: '30', quinze: '15', quarenta: '40', 'quarenta e cinco': '45', vinte: '20', dez: '10' };
+function horaFalada(t) {
+  const n = Object.keys(NUM_H).sort((a, b) => b.length - a.length).join('|'), m = Object.keys(MIN_H).sort((a, b) => b.length - a.length).join('|');
+  return String(t || '').replace(new RegExp(`(^|[\\s,.;:!?])((?:às|à|pras|pelas)\\s+)?(${n}|\\d{1,2})(\\s+horas?)?(?:\\s+e\\s+(${m}))?(\\s+horas?)?(\\s+da\\s+(?:manhã|tarde|noite))?(?=$|[\\s,.;:!?])`, 'gi'), (tudo, ini, pre, h, h1, min, h2, per) => {
+    if (!(pre || h1 || h2 || per) || +h && !min) return tudo;
+    return `${ini}${pre || ''}${NUM_H[h.toLowerCase()] || h}${min ? ':' + MIN_H[min.toLowerCase()] : h1 || h2 || ''}${per || ''}`;
+  });
+}
+// Áudio do cliente → texto. Primeiro o servidor da HR Smart (Whisper, não depende de chave neste computador); se falhar, a IA do Google, se tiver chave.
+// Devolve { t } ou { t: '', erro } (o motivo aparece na conversa, só pra equipe). Sem texto, a Bia pede pra escrever e avisa a equipe.
 async function ouvirAudio(a) {
-  const k = iaChave(); if (!k || !a?.b64) return '';
+  if (!a?.b64) return { t: '', erro: !verMaior(window.desktop?.versao, '1.6.0') ? 'atualize o programa do balcão' : 'áudio longo (mais de 3 min) ou não baixou' };
+  let erro = 'não deu pra entender a fala';
+  if (DB.modo === 'firebase') {
+    try { const r = await Promise.race([avApi('/ouvir', { audio: a.b64 }), new Promise((_, nao) => setTimeout(() => nao(new Error('demorou')), 25000))]); if (r.texto) return { t: horaFalada(r.texto) }; }
+    catch (e) { console.warn('áudio (servidor)', e); erro = navigator.onLine ? 'servidor não respondeu' : 'sem internet'; }
+  }
+  const k = iaChave(); if (!k) return { t: '', erro };
   try {
     const t = String(await iaChama(k, 'Você transcreve áudios de clientes de uma barbearia no WhatsApp. Escreva exatamente o que a pessoa falou, em português do Brasil, sem resumir, sem comentar e sem inventar. Se não der pra entender a fala, responda só: ???',
       [{ role: 'user', parts: [{ inlineData: { mimeType: a.mime || 'audio/ogg', data: a.b64 } }, { text: 'Transcreva este áudio.' }] }], null, 25000) || '').trim().replace(/^["“]|["”]$/g, '');
-    if (!t || /^\?{2,}/.test(t) || t.length > 1500) return '';
-    return t;
-  } catch (e) { console.warn('áudio', e); return ''; }
+    if (!t || /^\?{2,}/.test(t) || t.length > 1500) return { t: '', erro: 'não deu pra entender a fala' };
+    return { t: horaFalada(t) };
+  } catch (e) { console.warn('áudio (Google)', e); return { t: '', erro }; }
 }
 const iaLigada = () => !!iaChave() && S.bar.assistente?.ia !== false;
 function blocoIA() {
@@ -4656,7 +4674,7 @@ ACT.iaConfig = () => {
     <label class="zc-sw"><input type="checkbox" id="iaOn" ${S.bar.assistente?.ia !== false ? 'checked' : ''}><span>Usar a IA nas respostas</span></label>
     <label class="fld"><span>O que a assistente precisa saber (vale pra todos os aparelhos)</span><textarea id="iaInfo" rows="4" placeholder="Ex.: Aceitamos Pix, dinheiro e cartão. Não fazemos química. Criança até 10 anos paga R$ 20. Domingo só com horário marcado.">${esc(S.bar.assistente?.info || '')}</textarea></label>
     <div class="ia-diag" id="iaDiag"></div>
-    <small class="muted">Fica salva só neste computador. Plano grátis do Google: até ~1.000 mensagens por dia, mais que suficiente pra barbearia. No plano grátis o Google pode usar as mensagens e os áudios pra melhorar os produtos dele: não peça dados sensíveis pelo WhatsApp.</small>
+    <small class="muted">Fica salva só neste computador. Plano grátis do Google: até ~1.000 mensagens por dia, mais que suficiente pra barbearia. Os áudios dos clientes viram texto no servidor da HR Smart (Cloudflare), sem precisar da chave, e o som não é guardado; o Google só entra se ele falhar. No plano grátis o Google pode usar as mensagens e os áudios pra melhorar os produtos dele: não peça dados sensíveis pelo WhatsApp.</small>
   </div><div class="sheet-foot">${tem ? '<button class="btn ghost" data-act="iaTirar">Tirar a chave</button>' : '<button class="btn ghost" data-act="fechar">Cancelar</button>'}<button class="btn primary" data-act="iaSalvar">${ICO.check}Salvar</button></div>`);
 };
 // cola a chave copiada (botão, Ctrl+V ou botão direito; no programa antigo só o botão funciona)
