@@ -48,6 +48,10 @@
    "Quem está na cadeira. Mostra o cliente, o corte e quanto falta para acabar."
   ],
   [
+   "125c4f36",
+   "Bolo e salgado por encomenda. O cliente escolhe o dia e a hora. A cozinha só vê a encomenda no dia certo, e o dono vê a lista toda."
+  ],
+  [
    "1317e467",
    "Monte o seu. O cliente toca nos ingredientes, vê o lanche crescer e o preço mudar na hora. Serve para hambúrguer, pizza e açaí."
   ],
@@ -92,6 +96,10 @@
    "Paga na saída. No caixa, Puxar comanda e o número: a conta entra pronta. Ninguém soma papelzinho."
   ],
   [
+   "22fd6608",
+   "Olá! Este é o sistema da sua adega. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?"
+  ],
+  [
    "237b34fb",
    "Chegou sem marcar. Um toque e o cliente entra na fila do barbeiro, com a hora prevista."
   ],
@@ -120,6 +128,10 @@
    "Só o dono: o painel. Com o pin do dono: vendas de hoje, comparação com ontem, horário de pico e quem atendeu."
   ],
   [
+   "2c5c43af",
+   "Saiu do forno. Um toque na cozinha e o cardápio dos clientes mostra que acabou de sair. Vende na hora."
+  ],
+  [
    "2f1f281d",
    "Comece pelo aparelho. Bipe o IMEI ou digite o modelo."
   ],
@@ -144,12 +156,24 @@
    "App do entregador. O entregador vê o que pegar, abre o endereço no mapa e a loja acompanha cada entrega."
   ],
   [
+   "3815ca39",
+   "Vai ter festa? A gente calcula. O cliente diz quantas pessoas vão e o pedido se monta sozinho."
+  ],
+  [
+   "39671828",
+   "Olá! Este é o sistema da sua padaria. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?"
+  ],
+  [
    "3a170459",
    "Despachar. Imprima a etiqueta, marque como despachado e avise o cliente."
   ],
   [
    "3aefb1c1",
    "Olá! Este é o sistema do seu mercadinho. Em dois minutinhos eu te mostro como fica o dia a dia. Vamos lá?"
+  ],
+  [
+   "3b60e0c1",
+   "Só para maiores de 18. O cliente confirma a idade e o entregador é lembrado de conferir o documento."
   ],
   [
    "3c7eaeea",
@@ -170,6 +194,10 @@
   [
    "479d4862",
    "TV do salão. Quem está sentado vê o cardápio com preços, a vitrine com fotos e o aviso quando sai pão do forno. Vende mais um café."
+  ],
+  [
+   "4aaedefc",
+   "Olá! Este é o sistema da sua pizzaria. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?"
   ],
   [
    "4eca7931",
@@ -212,12 +240,20 @@
    "O dia num olhar. Tudo que foi cobrado já está aqui: entradas, saídas e saldo. Ninguém digita nada."
   ],
   [
+   "59100304",
+   "Olá! Este é o sistema da sua hamburgueria. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?"
+  ],
+  [
    "59498a65",
    "Meta do mês. O anel enche conforme os pagamentos entram."
   ],
   [
    "5a896e2d",
    "Pix com QR na hora. F 2 fecha a venda: dinheiro (calcula o troco), cartão, Pix com QR do valor ou fiado."
+  ],
+  [
+   "5ecd59fa",
+   "Olá! Este é o sistema da sua açaiteria. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?"
   ],
   [
    "5f29adf0",
@@ -282,6 +318,10 @@
   [
    "71d1ef89",
    "Tela do cliente. Numa TV ou monitor virado pro balcão: cada produto com foto, o total e o QR do Pix."
+  ],
+  [
+   "7313e546",
+   "Frito agora. Um toque na cozinha e o cardápio dos clientes mostra que acabou de sair. Vende na hora."
   ],
   [
    "776d5996",
@@ -364,8 +404,16 @@
    "Escolha o período. Hoje, a semana, o mês ou as datas que quiser."
   ],
   [
+   "9957b3bc",
+   "Monte o seu. O cliente escolhe o recheio, a massa fecha e frita na tela. O preço muda na hora."
+  ],
+  [
    "99b1a6dd",
    "Do recebido ao entregue. Cada conserto mostra em que pé está. Ficou pronto? Avise e receba."
+  ],
+  [
+   "9a73078a",
+   "Não sabe quantas pizzas pedir? O cliente diz quantas pessoas vão e o pedido se monta sozinho."
   ],
   [
    "9bc4d064",
@@ -508,6 +556,10 @@
    "Marcar em segundos. Cliente, serviço e barbeiro. O sistema sabe quanto tempo cada corte leva."
   ],
   [
+   "ceeabdb3",
+   "Monte o seu. O cliente toca nos ingredientes, vê o lanche crescer e o preço mudar na hora."
+  ],
+  [
    "cf9794ba",
    "Sem código: um toque. Pão, fruta e o que é por quilo ficam em botões. O de quilo pede o peso."
   ],
@@ -604,6 +656,10 @@
    "Pediu e sentou. Abra a comanda, escreva a cadeira e toque nos produtos. Fica salva em todos os aparelhos."
   ],
   [
+   "edf2cdaa",
+   "Olá! Este é o sistema da sua pastelaria. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?"
+  ],
+  [
    "ee559ac2",
    "Proposta pronta. À vista e parcelado, com entrada e troca. É só mandar no WhatsApp."
   ],
@@ -620,6 +676,10 @@
    "Modo P D V. Pro computador fixo do caixa: a tela fica só com a venda, em letras grandes."
   ],
   [
+   "f82b7e69",
+   "Pizza meio a meio. O cliente mistura até 3 sabores, escolhe a borda e vê a pizza pronta. O preço sai certo sozinho."
+  ],
+  [
    "f97eef5d",
    "Nada passa do dia. Aqui você vê o que é pra hoje e o que ainda vem."
   ],
@@ -634,6 +694,10 @@
   [
    "fd68742d",
    "Caixa. Fecha mesa e delivery com Pix, dinheiro (calcula o troco) ou cartão. Cancelar item pede o pin do dono."
+  ],
+  [
+   "fdf9de36",
+   "Monte o seu. O cliente toca na fruta e no leite condensado e vê o açaí pronto. O preço muda na hora."
   ],
   [
    "fe18d07a",

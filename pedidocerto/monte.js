@@ -19,14 +19,15 @@
     tomate: ['tomate', 660, 216, 44, 62], cebola: ['cebola', 650, 97, 16, 46], picles: ['picles', 610, 77, 10, 38], molho: [null, 640, 640, 262, 8]
   };
   /* ingrediente que cobre o prato inteiro (cai como chuva) e o que cai em pedaços: [fotos, quantos, tamanho %] */
-  const COBRE = { mussarela: ['#f7e6a4', '#fdf3c8', '#ecd388'], leiteempo: ['#fffdf6', '#f6f1e2'], pacoca: ['#d4aa70', '#be915a'], confete: ['#e13c3c', '#2878be', '#f0be3c', '#3caa5a', '#eb6eb4', '#f5f0f0'] };
+  const COBRE = { mussarela: ['#f7e6a4', '#fdf3c8', '#ecd388'], leiteempo: ['#fffdf6', '#f6f1e2'], pacoca: ['#d4aa70', '#be915a'], chocolate: ['#4a2a16', '#6b3f22'], granulado: ['#3a2114', '#5c3824'], confete: ['#e13c3c', '#2878be', '#f0be3c', '#3caa5a', '#eb6eb4', '#f5f0f0'] };
   const PEDACOS = {
     calabresa: [['calabresa0', 'calabresa2', 'calabresa4', 'calabresa5'], 10, 17], carnedesol: [['carnedesol0', 'carnedesol1'], 11, 14], catupiry: [['catupiry0', 'catupiry1', 'catupiry2'], 9, 13],
+    frango: [['frango0', 'frango1'], 12, 14], baconbit: [['baconbit0', 'baconbit1'], 13, 10], milho: [['milho0', 'milho1'], 14, 9], ovopizza: [['ovoicone'], 5, 19],
     cebola: [['anel0', 'anel1', 'anel2'], 9, 17], tomate: [['tomatec'], 7, 19], azeitona: [['azeitona0', 'azeitona1', 'azeitona2'], 12, 8], manjericao: [['manjericao0', 'manjericao3', 'manjericao4', 'manjericao0'], 7, 15],
     banana: [['banana0'], 9, 18], morango: [['morango0', 'morango1', 'morango0'], 9, 16], uva: [['uva0'], 9, 13], granola: [['granola1', 'granola2', 'granola3', 'granola4', 'granola6', 'granola7'], 26, 9]
   };
-  const ICONE = { queijo: 'queijo', bacon: 'bacon', alface: 'alface', picles: 'picles', mussarela: 'mussarela', pacoca: 'pacoca', leiteempo: 'leiteempo', confete: 'confete', ovo: '=ovoicone', tomate: '=tomatec', cebola: '=anel2', calabresa: '=calabresa2', carnedesol: '=carnedesol0', catupiry: '=catupiry1', azeitona: '=azeitona1', manjericao: '=manjericao3', banana: '=banana0', morango: '=morango0', uva: '=uva0', granola: '=granola3' };
-  const CREMES = { molho: [240, 160, 104], condensado: [255, 240, 206] };
+  const ICONE = { queijo: 'queijo', bacon: 'bacon', alface: 'alface', picles: 'picles', mussarela: 'mussarela', pacoca: 'pacoca', leiteempo: 'leiteempo', confete: 'confete', ovo: '=ovoicone', tomate: '=tomatec', cebola: '=anel2', calabresa: '=calabresa2', carnedesol: '=carnedesol0', catupiry: '=catupiry1', azeitona: '=azeitona1', manjericao: '=manjericao3', banana: '=banana0', morango: '=morango0', uva: '=uva0', granola: '=granola3', frango: '=frango0', baconbit: '=baconbit0', milho: '=milho0', ovopizza: '=ovoicone', chocolate: 'chocolate', granulado: 'granulado' };
+  const CREMES = { molho: [240, 160, 104], condensado: [255, 240, 206], docedeleite: [196, 122, 58], fiochoc: [98, 54, 30], catupirycreme: [255, 246, 222], cheddar: [250, 170, 42] };
 
   /* ---------- molho de verdade: superfície com relevo, luz e brilho calculados ponto a ponto ---------- */
   function sombreia(ctx, h, w, a, cor, brilho) {
@@ -57,11 +58,13 @@
     amacia(h, w, a); sombreia(cv.getContext('2d'), h, w, a, CREMES.molho, .55);
   }
   /* leite condensado em fio, desenhado por cima do açaí */
-  function fio(cv, u, vira) {
+  function fio(cv, u, vira, cor) {
     const w = cv.width, h = cv._h || (cv._h = new Float32Array(w * w)), N = 1500, de = cv._n || 0, ate = Math.floor(N * u), ang = vira ? 1.25 : -.35, R = w * .37, c = Math.cos(ang), s = Math.sin(ang);
     for (let k = de; k <= ate; k++) { const p = k / N, yy = (p * 2 - 1) * .92 + .05 * Math.sin(p * 23), larg = Math.sqrt(Math.max(0, 1 - yy * yy)), xx = (Math.sin(p * Math.PI * 9.5) + .12 * Math.sin(p * 41)) * larg * .97, r = w * (.0165 + .005 * Math.sin(k * .031) + .006 * Math.abs(xx)) * suave(0, .015, p) * (1 - .5 * suave(.985, 1, p)); bola(h, w, w, w / 2 + (xx * c - yy * s) * R, w / 2 + (xx * s + yy * c) * R, Math.max(2, r), .6); }
-    cv._n = ate; const g = Float32Array.from(h); amacia(g, w, w); sombreia(cv.getContext('2d'), g, w, w, CREMES.condensado, .55);
+    cv._n = ate; const g = Float32Array.from(h); amacia(g, w, w); sombreia(cv.getContext('2d'), g, w, w, CREMES[cor] || CREMES.condensado, .55);
   }
+  /* borda recheada: cordão de creme em volta da pizza */
+  function cordao(cv, cor) { const w = cv.width, h = new Float32Array(w * w); for (let k = 0; k < 900; k++) { const a = k / 900 * 6.2832; bola(h, w, w, w / 2 + Math.cos(a) * w * .437, w / 2 + Math.sin(a) * w * .437, w * (.021 + .004 * Math.sin(a * 36) + .003 * Math.sin(a * 11)), .8); } amacia(h, w, w); sombreia(cv.getContext('2d'), h, w, w, cor, .45); }
   const icCreme = {};
   function creme(k) { if (icCreme[k]) return icCreme[k]; const c = document.createElement('canvas'), w = c.width = c.height = 120, h = new Float32Array(w * w); for (let i = 0; i < 260; i++) { const a = i * .062, r = 5 + i * .145; bola(h, w, w, 60 + Math.cos(a) * r, 60 + Math.sin(a) * r, 11 - i * .012, .8); } amacia(h, w, w); sombreia(c.getContext('2d'), h, w, w, CREMES[k], .7); return icCreme[k] = c.toDataURL(); }
   const ic = k => { const i = ICONE[k]; return CREMES[k] ? `<img src="${creme(k)}" alt="">` : i ? `<img src="${foto(i.replace('=', ''))}" alt="" class="${i[0] === '=' ? '' : 'cheio'}">` : svg(40, 40, '<circle cx="20" cy="20" r="14" fill="#b9b9b5"/><path d="M20 13v14M13 20h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'); };
@@ -71,31 +74,38 @@
   const gTam = p => p.grupos.findIndex(g => g.max === 1 && !g.opcoes.some(o => o.ing));
   const gIng = p => p.grupos.findIndex(g => g.opcoes.some(o => o.ing));
   const conta = i => m.seq.filter(x => x === i).length;
-  const preco = () => { const p = m.p, t = gTam(p); return p.preco + (t >= 0 ? p.grupos[t].opcoes[m.tam].preco : 0) + m.seq.reduce((a, i) => a + p.grupos[gIng(p)].opcoes[i].preco, 0); };
-  /* menor preço que dá para pagar de verdade (base + ingrediente obrigatório mais barato) */
-  function aPartir(p) { const g = p.grupos[gIng(p)], t = gTam(p), min = l => Math.min(...l.map(o => o.preco)); return p.preco + (t >= 0 ? min(p.grupos[t].opcoes) : 0) + (g && g.min ? min(g.opcoes) * g.min : 0); }
+  /* pizza por sabores: cada tamanho aceita `sab` sabores; a loja escolhe cobrar pela média ou pelo sabor mais caro */
+  const maxSab = () => m.p.grupos[gTam(m.p)] ? m.p.grupos[gTam(m.p)].opcoes[m.tam].sab || 2 : 2;
+  const regra = l => !l.length ? 0 : S.loja.regraSabor === 'maior' ? Math.max(...l) : Math.round(l.reduce((a, b) => a + b, 0) / l.length * 100) / 100;
+  const outros = p => p.grupos.map((g, i) => [g, i]).filter(([, i]) => i !== gTam(p) && i !== gIng(p));
+  const precoExtra = () => outros(m.p).reduce((a, [g, i]) => a + (m.extra[i] || []).reduce((b, o) => b + g.opcoes[o].preco, 0), 0);
+  const preco = () => { const p = m.p, t = gTam(p), l = m.seq.map(i => p.grupos[gIng(p)].opcoes[i].preco); return p.preco + (t >= 0 ? p.grupos[t].opcoes[m.tam].preco : 0) + (p.sabores ? regra(l) : l.reduce((a, b) => a + b, 0)) + precoExtra(); };
+  /* menor preço que dá para pagar de verdade (base + o obrigatório mais barato de cada grupo) */
+  function aPartir(p) { const min = l => Math.min(...l.map(o => o.preco)); return p.preco + p.grupos.reduce((a, g) => a + (g.min ? min(g.opcoes) * (p.sabores ? 1 : g.min) : 0), 0); }
 
   const seta = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', vv = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
 
-  function abrir(p) {
+  function abrir(p, ctx = 'cli') {
     fechar(true);
     if (!p || gIng(p) < 0) return false;
-    m = { p, tam: 0, seq: [], abertas: false, estado: 'montando', ultimo: 0 };
+    m = { p, ctx, extra: {}, tam: 0, seq: [], abertas: false, estado: 'montando', ultimo: 0 };
+    outros(p).forEach(([g, i]) => { m.extra[i] = g.min && g.max === 1 ? [Math.max(0, g.opcoes.findIndex(o => !o.esg))] : []; });
     volta = document.activeElement;
     caixa = document.createElement('div'); caixa.className = 'mt'; caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-modal', 'true'); caixa.setAttribute('aria-label', p.nome);
     const t = gTam(p), g = p.grupos[gIng(p)];
     caixa.innerHTML = `<header class="mt-cab"><button class="mt-v" data-mt="voltar" aria-label="Voltar ao cardápio">${seta}</button><h2 tabindex="-1">${esc(p.nome)}</h2></header>
       <div class="mt-meio"><section class="mt-palco-c">${t >= 0 ? `<div class="mt-tam" role="group" aria-label="${esc(p.grupos[t].nome)}">${p.grupos[t].opcoes.map((o, i) => `<button data-tam="${i}" aria-pressed="${!i}">${esc(o.nome)}</button>`).join('')}</div>` : ''}
         <div class="mt-palco ${p.monte}" aria-hidden="true"></div>
-        <div class="mt-dica"><span role="status" aria-live="polite">Toque num ingrediente para colocar</span>${p.monte === 'pilha' ? '<button data-mt="camadas" aria-pressed="false">Ver camadas</button>' : ''}</div></section>
-      <section class="mt-ings" aria-label="${esc(g.nome)}"><div class="mt-gt"><b>${esc(g.nome)}</b><span class="mt-cont"></span></div><div class="mt-grade">${g.opcoes.map((o, i) => `<div class="mt-i ${o.esg ? 'esg' : ''}" data-i="${i}"><button class="mt-p" data-mais="${i}" ${o.esg ? 'disabled' : ''}><span class="mt-d">${ic(o.ing)}</span><span class="mt-n">${esc(o.nome)}</span><span class="mt-r">${o.esg ? 'em falta' : o.preco ? '+ ' + brl(o.preco) : 'incluso'}</span></button><span class="mt-q" aria-hidden="true"></span><button class="mt-t" data-menos="${i}" aria-label="Tirar ${esc(o.nome)}" hidden>−</button></div>`).join('')}</div>
+        <div class="mt-dica"><span role="status" aria-live="polite">${p.sabores ? 'Escolha o sabor. Dá para misturar' : 'Toque num ingrediente para colocar'}</span>${p.monte === 'pilha' ? '<button data-mt="camadas" aria-pressed="false">Ver camadas</button>' : ''}</div></section>
+      <section class="mt-ings" aria-label="${esc(g.nome)}"><div class="mt-gt"><b>${esc(g.nome)}</b><span class="mt-cont"></span></div><div class="mt-grade">${g.opcoes.map((o, i) => `<div class="mt-i ${o.esg ? 'esg' : ''}" data-i="${i}"><button class="mt-p" data-mais="${i}" ${o.esg ? 'disabled' : ''}><span class="mt-d">${o.foto ? `<img src="${esc(o.foto)}" alt="" class="cheio">` : ic(o.ing)}</span><span class="mt-n">${esc(o.nome)}</span><span class="mt-r">${o.esg ? 'em falta' : o.preco ? '+ ' + brl(o.preco) : 'incluso'}</span></button><span class="mt-q" aria-hidden="true"></span><button class="mt-t" data-menos="${i}" aria-label="Tirar ${esc(o.nome)}" hidden>−</button></div>`).join('')}</div>
+        ${outros(p).map(([x, k]) => `<div class="mt-ex" role="group" aria-label="${esc(x.nome)}"><b>${esc(x.nome)}</b><div>${x.opcoes.map((o, q) => `<button data-ex="${k},${q}" aria-pressed="false" ${o.esg ? 'disabled' : ''}>${esc(o.nome)}${o.esg ? '<small>em falta</small>' : o.preco ? `<small>+ ${brl(o.preco)}</small>` : ''}</button>`).join('')}</div></div>`).join('')}
         <p class="mt-ilu">Imagem ilustrativa.</p></section></div>
       <footer class="mt-pe"></footer>`;
     document.body.append(caixa); document.body.classList.add('com-mt');
     ['app', 'demo'].forEach(i => { const e = document.getElementById(i); if (e) e.inert = true; });
     caixa.addEventListener('click', clique); addEventListener('keydown', tecla); addEventListener('popstate', saiuVoltando); addEventListener('resize', arruma);
     try { history.pushState({ mt: 1 }, ''); } catch (e) { }
-    g.opcoes.forEach(o => (PEDACOS[o.ing] ? PEDACOS[o.ing][0] : COBRE[o.ing] ? [o.ing] : L[o.ing] && L[o.ing][0] ? [L[o.ing][0]] : []).forEach(n => { new Image().src = foto(n); }));
+    (p.sabores ? [...new Set(g.opcoes.flatMap(o => o.rec))].map(ing => ({ ing })) : g.opcoes).forEach(o => (PEDACOS[o.ing] ? PEDACOS[o.ing][0] : COBRE[o.ing] ? [o.ing] : L[o.ing] && L[o.ing][0] ? [L[o.ing][0]] : []).forEach(n => { new Image().src = foto(n); }));
     base(); pinta();
     if (!calmo()) caixa.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
     caixa.querySelector('h2').focus({ preventScroll: true });
@@ -118,11 +128,12 @@
   function clique(e) {
     const b = e.target.closest('button'); if (!b || !m) return; const d = b.dataset;
     if (d.mt === 'voltar') return fechar();
-    if (d.mt === 'ver') { fechar(true); return verCart('cli'); }
-    if (d.mt === 'outro') { const p = produto(); return p ? abrir(p) : fechar(); }
+    if (d.mt === 'ver') { const cx = m.ctx; fechar(true); return verCart(cx); }
+    if (d.mt === 'outro') { const p = produto(); return p ? abrir(p, m.ctx) : fechar(); }
     if (d.mt === 'camadas') { m.abertas = !m.abertas; return pinta(); }
     if (m.estado !== 'montando') return;
-    if (d.tam != null) { m.tam = +d.tam; base(); return pinta(m.p.grupos[gTam(m.p)].nome + ': ' + b.textContent); }
+    if (d.ex) { const [k, q] = d.ex.split(',').map(Number), x = m.p.grupos[k], l = m.extra[k], tem = l.includes(q); if (x.max === 1) m.extra[k] = tem && !x.min ? [] : [q]; else if (tem) m.extra[k] = l.filter(v => v !== q); else if (l.length >= x.max) return diz(`${x.nome}: até ${x.max}`); else l.push(q); m.ultimo = 0; borda(); return pinta(x.nome + ': ' + (m.extra[k].map(v => x.opcoes[v].nome).join(', ') || 'sem')); }
+    if (d.tam != null) { m.tam = +d.tam; if (m.p.sabores && m.seq.length > maxSab()) { m.seq.length = maxSab(); fatias(-1); } m.ultimo = 0; base(); return pinta(m.p.grupos[gTam(m.p)].nome + ': ' + b.textContent); }
     if (d.mais != null) return mais(+d.mais);
     if (d.menos != null) return menos(+d.menos);
     if (d.mt === 'por') return por();
@@ -132,6 +143,11 @@
   function mais(i) {
     const g = m.p.grupos[gIng(m.p)], o = g.opcoes[i], n = conta(i);
     if (o.esg) return;
+    if (m.p.sabores) {
+      if (n) return menos(i); const mx = maxSab(); let t;
+      if (mx === 1 && m.seq.length) { m.seq = [i]; t = o.nome; } else if (m.seq.length >= mx) { treme(i); return diz(`Neste tamanho cabem ${mx} sabores. Tire um para trocar`); } else { m.seq.push(i); const q = m.seq.length; t = q < 2 ? o.nome + (mx > 1 ? '. Quer outro sabor? Toque nele' : '') : q === 2 ? 'Meio a meio: ' + m.seq.map(x => g.opcoes[x].nome).join(' e ') : q + ' sabores'; }
+      m.ultimo = 0; fatias(m.seq.length - 1); vibra(); return pinta(t);
+    }
     if (n >= MAX_IGUAL) { treme(i); return diz(`${o.nome}: no máximo ${MAX_IGUAL} porções`); }
     if (m.seq.length >= g.max) { treme(i); return diz(`Cabem até ${g.max} porções`); }
     m.seq.push(i); m.ultimo = o.preco; poe(i, n); pinta(n ? o.nome + ' em dobro' : o.nome + ' no ponto');
@@ -140,6 +156,7 @@
   function menos(i) {
     const ix = m.seq.lastIndexOf(i); if (ix < 0) return;
     const o = m.p.grupos[gIng(m.p)].opcoes[i], n = conta(i) - 1; m.seq.splice(ix, 1); m.ultimo = 0;
+    if (m.p.sabores) { fatias(-1); return pinta(o.nome + ' saiu'); }
     const els = [...caixa.querySelectorAll(`.mt-palco [data-ing="${i}"][data-n="${n}"]`)];
     els.forEach((el, k) => { el.removeAttribute('data-ing'); if (el._c) return tira(el); el.classList.add('saiu'); if (calmo()) return el.remove(); el.style.opacity = 0; setTimeout(() => el.remove(), 260); });
     pinta(o.nome + (n ? ': uma porção' : ' saiu'));
@@ -163,7 +180,7 @@
       if (m.tam && carnes.length < 2) { const el = camada('carne', 'Carne'); carnes[0].after(el); solta(el); } else if (!m.tam && carnes.length > 1) tira(carnes[1]);
       arruma();
     } else {
-      if (!pal.firstChild) { const z = p.monte === 'pizza'; pal.innerHTML = `<div class="mt-prato"><img class="mt-b" src="${foto(z ? 'massa' : 'acai')}" alt="">${z ? `<img class="mt-b mt-molho" src="${foto('molhotomate')}" alt="">` : ''}<div class="mt-cobre"></div><div class="mt-ped"></div></div>`; }
+      if (!pal.firstChild) { const z = p.monte === 'pizza'; pal.innerHTML = `<div class="mt-prato"><img class="mt-b" src="${foto(z ? 'massa' : p.monte === 'pastel' ? 'massapastel' : 'acai')}" alt="">${z ? `<img class="mt-b mt-molho" src="${foto('molhotomate')}" alt="">` : ''}<div class="mt-cobre"></div><div class="mt-ped"></div></div>`; }
       const n = p.grupos[gTam(p)] ? p.grupos[gTam(p)].opcoes.length : 1; pal.firstChild.style.setProperty('--tam', n > 1 ? .84 + .16 * m.tam / (n - 1) : 1);
     }
   }
@@ -215,25 +232,45 @@
       arruma(); if (o.ing === 'molho') { el._c.y = el._c.alvo; if (quieto) derrama(el.firstElementChild, 5, n); } return;
     }
     const lado = pal.querySelector('.mt-prato').offsetWidth || 260, onde = pal.querySelector('.mt-ped');
-    if (o.ing === 'condensado') {
-      const cv = document.createElement('canvas'); cv.width = cv.height = 420; cv.className = 'mt-c'; cv.dataset.ing = i; cv.dataset.n = n; onde.append(cv); if (quieto) return fio(cv, 1, n);
-      const t0 = performance.now(), vai = t => { if (!cv.isConnected) return; const u = Math.min(1, Math.max(0, (t - t0) / 1900)); fio(cv, u, n); if (u < 1) requestAnimationFrame(vai); }; return requestAnimationFrame(vai);
+    if (['condensado', 'docedeleite', 'fiochoc'].includes(o.ing)) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 420; cv.className = 'mt-c'; cv.dataset.ing = i; cv.dataset.n = n; onde.append(cv); if (quieto) return fio(cv, 1, n, o.ing);
+      const t0 = performance.now(), vai = t => { if (!cv.isConnected) return; const u = Math.min(1, Math.max(0, (t - t0) / 1900)); fio(cv, u, n, o.ing); if (u < 1) requestAnimationFrame(vai); }; return requestAnimationFrame(vai);
     }
-    if (COBRE[o.ing]) {
-      const el = document.createElement('img'); el.src = foto(o.ing); el.alt = ''; el.className = 'mt-c'; el.dataset.ing = i; el.dataset.n = n; if (n) el.style.rotate = '74deg'; (o.ing === 'mussarela' ? pal.querySelector('.mt-cobre') : onde).append(el); if (quieto) return;
-      el.animate([{ opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: 1 }], { duration: 1150, easing: 'ease-in-out' }); el.classList.add('abre');
-      const ch = document.createElement('div'); ch.className = 'mt-chuva'; pal.querySelector('.mt-prato').append(ch); const pal_ = COBRE[o.ing], fino = o.ing === 'leiteempo';
-      for (let k = 0; k < (fino ? 70 : 54); k++) { const s = document.createElement('b'), a = Math.random() * 6.283, d = 38 * Math.sqrt(Math.random()), t = lado / 300, w = (fino ? 2.5 : o.ing === 'mussarela' ? 13 : 6) * t, h = (fino ? 2.5 : o.ing === 'pacoca' ? 5 : 3) * t, g = Math.random() * 360; s.style.cssText = `left:${50 + Math.cos(a) * d}%;top:${50 + Math.sin(a) * d}%;width:${w}px;height:${h}px;background:${pal_[k % pal_.length]}`; ch.append(s);
-        s.animate([{ transform: `translate(${(Math.random() - .5) * 50}px,${-lado * .75}px) scale(1.9) rotate(${g}deg)`, opacity: 0 }, { opacity: 1, offset: .15 }, { transform: `translate(0,0) scale(1) rotate(${g + 200}deg)`, opacity: 1, offset: .92 }, { transform: `scale(1) rotate(${g + 200}deg)`, opacity: 0 }], { duration: 430 + Math.random() * 170, delay: Math.random() * 720, easing: 'cubic-bezier(.5,.05,.9,.65)', fill: 'both' }); }
-      setTimeout(() => ch.remove(), 1500); return;
-    }
-    const [fs, q, tam] = PEDACOS[o.ing] || [['catupiry0'], 7, 13];
+    if (COBRE[o.ing]) return cobre(o.ing, i, n, !quieto, 0, 6.2832, p.monte === 'pizza' && o.ing === 'mussarela' ? pal.querySelector('.mt-cobre') : onde);
+    pedacos(o.ing, i, n, !quieto, 0, 6.2832, onde, lado);
+  }
+  const setor = (a0, a1) => { if (a1 - a0 > 6.2) return ''; const l = ['50% 50%']; for (let k = 0; k <= 24; k++) { const a = a0 + (a1 - a0) * k / 24; l.push(`${(50 + Math.cos(a) * 75).toFixed(2)}% ${(50 + Math.sin(a) * 75).toFixed(2)}%`); } return `polygon(${l.join(',')})`; };
+  function cobre(ing, i, n, anima, a0, a1, onde) {
+    const el = document.createElement('img'), prato = caixa.querySelector('.mt-prato'), lado = prato.offsetWidth || 260; el.src = foto(ing); el.alt = ''; el.className = 'mt-c'; el.dataset.ing = i; el.dataset.n = n;
+    const cl = setor(a0, a1); if (cl) { const cx = document.createElement('div'); cx.className = 'mt-c'; cx.style.cssText = `filter:none;clip-path:${cl}`; cx.append(el); onde.append(cx); } else { if (n) el.style.rotate = '74deg'; onde.append(el); } if (!anima) return;
+    el.animate([{ opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: 1 }], { duration: 1150, easing: 'ease-in-out' });
+    const ch = document.createElement('div'); ch.className = 'mt-chuva'; prato.append(ch); const cor = COBRE[ing], fino = ing === 'leiteempo', q = (fino ? 70 : 54) * Math.max(.4, (a1 - a0) / 6.2832) | 0;
+    for (let k = 0; k < q; k++) { const s = document.createElement('b'), a = a0 + Math.random() * (a1 - a0), d = 38 * Math.sqrt(Math.random()), t = lado / 300, w = (fino ? 2.5 : ing === 'mussarela' ? 13 : 6) * t, h = (fino ? 2.5 : ing === 'pacoca' ? 5 : 3) * t, g = Math.random() * 360; s.style.cssText = `left:${50 + Math.cos(a) * d}%;top:${50 + Math.sin(a) * d}%;width:${w}px;height:${h}px;background:${cor[k % cor.length]}`; ch.append(s);
+      s.animate([{ transform: `translate(${(Math.random() - .5) * 50}px,${-lado * .75}px) scale(1.9) rotate(${g}deg)`, opacity: 0 }, { opacity: 1, offset: .15 }, { transform: `translate(0,0) scale(1) rotate(${g + 200}deg)`, opacity: 1, offset: .92 }, { transform: `scale(1) rotate(${g + 200}deg)`, opacity: 0 }], { duration: 430 + Math.random() * 170, delay: Math.random() * 720, easing: 'cubic-bezier(.5,.05,.9,.65)', fill: 'both' }); }
+    setTimeout(() => ch.remove(), 1500);
+  }
+  function pedacos(ing, i, n, anima, a0, a1, onde, lado, atraso = 0) {
+    const [fs, q0, tam] = PEDACOS[ing] || [['catupiry0'], 7, 13], parte = (a1 - a0) / 6.2832, q = parte > .99 ? q0 : Math.max(2, Math.round(q0 * parte * 1.1));
     for (let k = 0; k < q; k++) {
-      const a = k * 2.39996 + i * 1.13 + n * 1.9, dd = 35.5 * Math.sqrt((k + .5) / q), gira = (k * 67 + i * 41 + n * 30) % 360, el = document.createElement('img'), t = tam * (.92 + (k * 7 % 5) * .04); el.src = foto(fs[k % fs.length]); el.alt = '';
+      const dd = parte > .99 ? 35.5 * Math.sqrt((k + .5) / q) : 9 + 27 * Math.sqrt((k + .4) / q), folga = parte > .99 ? 0 : Math.min((a1 - a0) * .42, tam * .42 / dd), a = parte > .99 ? k * 2.39996 + i * 1.13 + n * 1.9 : a0 + folga + (a1 - a0 - 2 * folga) * ((k * .618 + i * .37) % 1), gira = (k * 67 + i * 41 + n * 30) % 360, el = document.createElement('img'), t = tam * (.92 + (k * 7 % 5) * .04); el.src = foto(fs[k % fs.length]); el.alt = '';
       el.className = 'mt-s'; el.dataset.ing = i; el.dataset.n = n; el.style.cssText = `left:${50 + Math.cos(a) * dd}%;top:${50 + Math.sin(a) * dd}%;width:${t}%;transform:translate(-50%,-50%) rotate(${gira}deg)`; onde.append(el);
-      if (!quieto) { const T = 'translate(-50%,-50%) ', r = `rotate(${gira}deg)`, dx = (Math.random() - .5) * 40;
-        el.animate([{ transform: `${T}translate(${dx}px,${-lado * .8}px) scale(1.75) rotate(${gira - 130 + Math.random() * 80}deg)`, opacity: 0, easing: 'cubic-bezier(.45,.05,.85,.6)' }, { opacity: 1, offset: .16 }, { transform: `${T}scale(1) ${r}`, opacity: 1, offset: .66, easing: 'ease-out' }, { transform: `${T}scale(1.05,.95) ${r}`, offset: .74, easing: 'ease-in-out' }, { transform: `${T}translate(0,-3px) scale(1.02) ${r}`, offset: .84, easing: 'ease-in-out' }, { transform: T + r }], { duration: 640, delay: k * (q > 15 ? 26 : 62) + Math.random() * 40, fill: 'backwards' }); }
+      if (anima) { const T = 'translate(-50%,-50%) ', r = `rotate(${gira}deg)`, dx = (Math.random() - .5) * 40;
+        el.animate([{ transform: `${T}translate(${dx}px,${-lado * .8}px) scale(1.75) rotate(${gira - 130 + Math.random() * 80}deg)`, opacity: 0, easing: 'cubic-bezier(.45,.05,.85,.6)' }, { opacity: 1, offset: .16 }, { transform: `${T}scale(1) ${r}`, opacity: 1, offset: .66, easing: 'ease-out' }, { transform: `${T}scale(1.05,.95) ${r}`, offset: .74, easing: 'ease-in-out' }, { transform: `${T}translate(0,-3px) scale(1.02) ${r}`, offset: .84, easing: 'ease-in-out' }, { transform: T + r }], { duration: 640, delay: atraso + k * (q > 15 ? 26 : 62) + Math.random() * 40, fill: 'backwards' }); }
     }
+  }
+  /* pizza dividida: redesenha as fatias; só a nova cai */
+  function fatias(nova) {
+    const pal = caixa.querySelector('.mt-palco'), cb = pal.querySelector('.mt-cobre'), pd = pal.querySelector('.mt-ped'), lado = pal.querySelector('.mt-prato').offsetWidth || 260, n = m.seq.length, ops = m.p.grupos[gIng(m.p)].opcoes; cb.innerHTML = pd.innerHTML = ''; pal.querySelectorAll('.mt-chuva').forEach(e => e.remove());
+    m.seq.forEach((i, k) => { const a0 = -1.5708 + 6.2832 * k / n, a1 = a0 + 6.2832 / n, an = k === nova && !calmo(); let at = 0; ops[i].rec.forEach((ing, z) => { if (COBRE[ing]) cobre(ing, i + z, 0, an, a0, a1, cb); else pedacos(ing, i + z * 3, 0, an, a0, a1, pd, lado, at); at += 420; }); });
+    if (n > 1) { const l = document.createElement('div'); l.className = 'mt-corte'; l.innerHTML = m.seq.map((_, k) => `<b style="rotate:${360 * k / n}deg"></b>`).join(''); pd.append(l); }
+  }
+  function borda() { const pr = caixa.querySelector('.mt-prato'); if (!pr) return; pr.querySelector('.mt-borda')?.remove(); for (const [g, i] of outros(m.p)) { const o = g.opcoes[(m.extra[i] || [])[0]]; if (o && o.cor && CREMES[o.cor]) { const cv = document.createElement('canvas'); cv.width = cv.height = 420; cv.className = 'mt-c mt-borda'; cordao(cv, CREMES[o.cor]); pr.append(cv); if (!calmo()) cv.animate([{ clipPath: 'circle(38% at 50% 50%)', opacity: 0 }, { clipPath: 'circle(75% at 50% 50%)', opacity: 1 }], { duration: 600, easing: 'ease-out' }); } } }
+  /* pastel: a massa dobra, sela e vira pastel frito */
+  function dobra(pal) {
+    const pr = pal.querySelector('.mt-prato'), frito = document.createElement('img'); frito.src = foto('pastel'); frito.alt = ''; frito.className = 'mt-frito'; pal.append(frito); if (calmo()) { pr.style.opacity = 0; return; }
+    const tampa = document.createElement('img'); tampa.src = foto('massapastel'); tampa.alt = ''; tampa.className = 'mt-tampa'; const cima = pr.cloneNode(true); cima.className = 'mt-dobra'; pr.append(cima, tampa); [...pr.children].forEach(e => { if (e !== cima && e !== tampa) e.style.clipPath = 'inset(49.5% 0 0 0)'; });
+    cima.animate([{ transform: 'rotateX(0)' }, { transform: 'rotateX(-90deg)' }], { duration: 380, easing: 'ease-in', fill: 'forwards' }); tampa.animate([{ transform: 'rotateX(90deg)', opacity: 1 }, { transform: 'rotateX(0)', opacity: 1 }], { duration: 380, delay: 380, easing: 'ease-out', fill: 'both' });
+    pr.animate([{ opacity: 1, filter: 'none' }, { opacity: 1, filter: 'sepia(.7) saturate(2.2) brightness(.86)', offset: .7 }, { opacity: 0, filter: 'sepia(1) saturate(2.6) brightness(.8)' }], { duration: 900, delay: 820, fill: 'forwards' }); frito.animate([{ opacity: 0, transform: 'translate(-50%,-18%) scale(.93)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.04)', offset: .7 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 760, delay: 1250, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'backwards' });
   }
   function vapor(pal) { if (calmo()) return; const v = document.createElement('div'); v.className = 'mt-vapor'; v.innerHTML = '<b></b><b></b><b></b><b></b>'; pal.append(v); setTimeout(() => v.remove(), 4200); }
 
@@ -242,54 +279,62 @@
     if (txt) diz(txt.replace(/ no ponto$/, ' colocado').replace(/^(.*) colocado$/, 'Colocou: $1'));
     caixa.querySelectorAll('[data-tam]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.tam === m.tam));
     caixa.querySelectorAll('.mt-i').forEach(el => { const i = +el.dataset.i, n = conta(i), o = g.opcoes[i]; el.classList.toggle('on', n > 0); el.querySelector('.mt-q').innerHTML = n > 1 ? '×' + n : n ? vv : ''; el.querySelector('.mt-t').hidden = !n || m.estado !== 'montando'; el.querySelector('.mt-p').setAttribute('aria-label', `${o.nome}, ${o.esg ? 'em falta' : o.preco ? 'mais ' + brl(o.preco) : 'incluso'}${n ? `, ${n} no pedido` : ''}`); });
-    caixa.querySelector('.mt-cont').textContent = `${m.seq.length} de ${g.max}`;
+    caixa.querySelector('.mt-cont').textContent = p.sabores ? (maxSab() > 1 ? `até ${maxSab()} sabores` : '1 sabor') : `${m.seq.length} de ${g.max}`;
+    if (p.sabores) { const base_ = p.preco + p.grupos[gTam(p)].opcoes[m.tam].preco; caixa.querySelectorAll('.mt-i').forEach(el => { const o = g.opcoes[+el.dataset.i]; if (!o.esg) el.querySelector('.mt-r').textContent = brl(base_ + o.preco); const k = m.seq.indexOf(+el.dataset.i); if (k >= 0 && m.seq.length > 1) el.querySelector('.mt-q').textContent = '1/' + m.seq.length; }); }
+    caixa.querySelectorAll('[data-ex]').forEach(b => { const [k, q] = b.dataset.ex.split(',').map(Number); b.setAttribute('aria-pressed', (m.extra[k] || []).includes(q)); });
     const bc = caixa.querySelector('[data-mt=camadas]'); if (bc) { bc.setAttribute('aria-pressed', m.abertas); bc.textContent = m.abertas ? 'Fechar o lanche' : 'Ver camadas'; }
     caixa.classList.toggle('feito', m.estado !== 'montando');
     const pe = caixa.querySelector('.mt-pe');
-    if (m.estado === 'montando') pe.innerHTML = `<button class="mt-bt ${ok ? '' : 'vazio'}" data-mt="por"><span>${ok ? 'Adicionar' : 'Escolha os ingredientes'}</span><span class="mt-val">${m.ultimo ? `<small>+ ${brl(m.ultimo)}</small>` : ''}<b>${brl(preco())}</b></span></button>`;
+    if (m.estado === 'montando') pe.innerHTML = `<button class="mt-bt ${ok ? '' : 'vazio'}" data-mt="por"><span>${ok ? 'Adicionar' : p.sabores ? 'Escolha o sabor' : 'Escolha os ingredientes'}</span><span class="mt-val">${m.ultimo ? `<small>+ ${brl(m.ultimo)}</small>` : ''}<b>${brl(preco())}</b></span></button>`;
     else if (m.estado === 'pondo') pe.innerHTML = `<button class="mt-bt ok" disabled><span class="mt-ok">${vv} Adicionado</span><b>${brl(m.valor)}</b></button>`;
-    else { const c = ui.cli.cart, t = c.reduce((a, i) => a + itemTotal(i), 0); pe.innerHTML = `<button class="mt-bt mt-sec" data-mt="outro">Montar outro</button><button class="mt-bt" data-mt="ver"><span class="mt-nq">Ver pedido</span><b>${brl(t)}</b></button>`; pe.lastElementChild.focus({ preventScroll: true }); }
+    else { const c = ui[m.ctx].cart, t = c.reduce((a, i) => a + itemTotal(i), 0); pe.innerHTML = `<button class="mt-bt mt-sec" data-mt="outro">Montar outro</button><button class="mt-bt" data-mt="ver"><span class="mt-nq">Ver pedido</span><b>${brl(t)}</b></button>`; pe.lastElementChild.focus({ preventScroll: true }); }
     arruma();
   }
 
   function por() {
-    const g0 = m.p.grupos[gIng(m.p)];
-    if (m.seq.length < (g0.min || 0)) { diz('Escolha pelo menos ' + (g0.min > 1 ? g0.min + ' ingredientes' : '1 ingrediente')); if (!calmo()) caixa.querySelector('.mt-grade').animate([{ transform: 'none' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); return; }
+    const p0 = m.p, g0 = p0.grupos[gIng(p0)];
+    if (m.seq.length < (g0.min || 0)) { diz('Escolha pelo menos ' + (g0.min > 1 ? g0.min + ' ingredientes' : p0.sabores ? '1 sabor' : '1 ingrediente')); if (!calmo()) caixa.querySelector('.mt-grade').animate([{ transform: 'none' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); return; }
     /* confere de novo com o cardápio de agora: a loja pode ter mudado preço ou marcado em falta com a tela aberta */
     const p = produto(); if (!p || gIng(p) < 0) { fechar(true); return toast('Este item acabou de sair do cardápio'); }
     const gi = gIng(p), ti = gTam(p), antes = preco(), adics = [];
     if (ti >= 0) { const o = p.grupos[ti].opcoes[m.tam]; if (o) adics.push({ grupo: p.grupos[ti].nome, nome: o.nome, preco: o.preco }); }
     let falta = '';
-    m.seq.forEach(i => { const nome = m.p.grupos[gIng(m.p)].opcoes[i].nome, o = p.grupos[gi].opcoes.find(x => x.nome === nome); if (!o || o.esg) falta = nome; else adics.push({ grupo: p.grupos[gi].nome, nome: o.nome, preco: o.preco }); });
-    const item = { pid: p.id, nome: p.nomePed || p.nome, preco: p.preco, setor: p.setor, qtd: 1, adics, tirar: [], obs: '' };
-    if (falta || Math.abs(itemTotal(item) - antes) > .009) { abrir(p); return diz(falta ? falta + ' acabou agora. Monte de novo, por favor.' : 'A loja mudou o preço agora. Confira antes de adicionar.'); }
-    const fe = faltaEstoque([...ui.cli.cart, item]); if (fe) return diz(fe);
-    m.estado = 'pondo'; m.abertas = false; m.valor = itemTotal(item); ui.cli.cart.push(item); render(); pinta('Pronto, foi para o seu pedido');
+    m.seq.forEach(i => { const nome = m.p.grupos[gIng(m.p)].opcoes[i].nome, o = p.grupos[gi].opcoes.find(x => x.nome === nome); if (!o || o.esg) falta = nome; else adics.push(p.sabores ? { grupo: p.grupos[gi].nome, nome: (m.seq.length > 1 ? `1/${m.seq.length} ` : '') + o.nome, preco: 0, op: o.nome, v: o.preco } : { grupo: p.grupos[gi].nome, nome: o.nome, preco: o.preco }); });
+    outros(p).forEach(([g, k]) => (m.extra[k] || []).forEach(q => { const nome = m.p.grupos[k].opcoes[q].nome, o = g.opcoes.find(x => x.nome === nome); if (!o || o.esg) falta = nome; else if (o.preco || !/^(tradicional|sem )/i.test(o.nome)) adics.push({ grupo: g.nome, nome: g.nome === 'Borda' ? 'Borda ' + o.nome.toLowerCase() : o.nome, op: o.nome, preco: o.preco }); }));
+    const item = { pid: p.id, nome: p.nomePed || p.nome, preco: p.preco + (p.sabores ? regra(adics.filter(a => a.v != null).map(a => a.v)) : 0), setor: p.setor, qtd: 1, adics, tirar: [], obs: '' };
+    if (falta || Math.abs(itemTotal(item) - antes) > .009) { abrir(p, m.ctx); return diz(falta ? falta + ' acabou agora. Monte de novo, por favor.' : 'A loja mudou o preço agora. Confira antes de adicionar.'); }
+    const fe = faltaEstoque([...ui[m.ctx].cart, item]); if (fe) return diz(fe);
+    m.estado = 'pondo'; m.abertas = false; m.valor = itemTotal(item); ui[m.ctx].cart.push(item); render(); pinta('Pronto, foi para o seu pedido');
     const pal = caixa.querySelector('.mt-palco'); pal.classList.add('pronto');
-    if (!calmo()) { if (p.monte === 'pilha') { m.fis.vsq += 1.5; arruma(); } else pal.firstChild.animate([{ scale: 1 }, { scale: 1.03, offset: .4 }, { scale: 1 }], { duration: 700, easing: 'ease-in-out' }); if (p.monte !== 'tigela') vapor(pal); }
+    if (!calmo()) { if (p.monte === 'pilha') { m.fis.vsq += 1.5; arruma(); } else if (p.monte === 'pastel') dobra(pal); else pal.firstChild.animate([{ scale: 1 }, { scale: 1.03, offset: .4 }, { scale: 1 }], { duration: 700, easing: 'ease-in-out' }); if (p.monte !== 'tigela') setTimeout(() => caixa && vapor(pal), p.monte === 'pastel' ? 1700 : 0); } else if (p.monte === 'pastel') dobra(pal);
     try { navigator.vibrate && navigator.vibrate([14, 40, 14]); } catch (e) { }
-    const eu = m; tDemo.push(setTimeout(() => { if (m === eu) { m.estado = 'feito'; pinta('Foi para o seu pedido'); } }, calmo() ? 350 : 950));
+    const eu = m; tDemo.push(setTimeout(() => { if (m === eu) { m.estado = 'feito'; pinta('Foi para o seu pedido'); } }, calmo() ? 350 : p.monte === 'pastel' ? 2100 : 950));
   }
 
   /* apresentação: monta sozinho, sem colocar no pedido */
-  function mostrar(p, nomes) {
-    if (!abrir(p)) return; const ops = p.grupos[gIng(p)].opcoes;
-    nomes.forEach((n, k) => tDemo.push(setTimeout(() => { const i = ops.findIndex(o => o.ing === n); if (m && i >= 0) mais(i); }, 500 + k * 850)));
+  function mostrar(p, nomes, tam) {
+    if (!abrir(p)) return; if (tam) { m.tam = tam; base(); pinta(); } const ops = p.grupos[gIng(p)].opcoes;
+    nomes.forEach((n, k) => tDemo.push(setTimeout(() => { const i = ops.findIndex(o => o.ing === n || o.nome === n); if (m && i >= 0) mais(i); }, 500 + k * 850)));
     if (p.monte === 'pilha') tDemo.push(setTimeout(() => { if (m) { m.abertas = true; pinta('Cada camada com o nome'); } }, 1500 + nomes.length * 850));
   }
   /* foto do cartão no cardápio */
-  const capa = p => `<img class="mt-capa" src="${foto('capa-' + (p.monte === 'pilha' || p.monte === 'pizza' ? p.monte : 'tigela'))}" alt="${esc(p.nome)}" loading="lazy" decoding="async">`;
+  const capa = p => `<img class="mt-capa" src="${foto(p.monte === 'pastel' ? 'pastel' : 'capa-' + (p.monte === 'pilha' || p.monte === 'pizza' ? p.monte : 'tigela'))}" alt="${esc(p.nome)}" loading="lazy" decoding="async">`;
+
+  /* pedir de novo: pizza por sabores com o preço de hoje; null se algum sabor saiu */
+  function refaz(p, i) { const g = p.grupos[gIng(p)], t = p.grupos[gTam(p)], vs = [], ad = []; for (const a of i.adics) { const gr = p.grupos.find(x => x.nome === a.grupo), o = gr && gr.opcoes.find(x => x.nome === (a.op || a.nome)); if (!o || o.esg) return null; if (gr === g) { vs.push(o.preco); ad.push({ ...a, preco: 0, v: o.preco }); } else ad.push({ ...a, preco: o.preco }); } return vs.length && t ? { pid: p.id, nome: p.nomePed || p.nome, preco: p.preco + regra(vs), setor: p.setor, qtd: i.qtd, adics: ad, tirar: [], obs: i.obs || '' } : null; }
 
   /* ---------- painel do dono: preço e "em falta" de cada ingrediente ---------- */
   function painel() {
     const l = S.produtos.map((p, i) => [p, i]).filter(([p]) => p.monte && gIng(p) >= 0); if (!l.length) return '';
     return `<div class="card mt-dono"><h3>Monte o seu: ingredientes</h3><p class="mut small">Mude o preço ou desligue o que acabou. O cliente vê na hora. O preço base e o esgotado do produto ficam na tabela acima.</p>${l.map(([p, i]) => { const gi = gIng(p), ti = gTam(p); return `<details><summary><b>${esc(p.nome)}</b><span class="mut small">a partir de ${brl(aPartir(p))}</span></summary>
-      ${ti >= 0 ? `<div class="mt-ln cab"><span>${esc(p.grupos[ti].nome)}</span><span>Acréscimo</span></div>${p.grupos[ti].opcoes.map((o, k) => `<div class="mt-ln"><span>${esc(o.nome)}</span><input type="number" inputmode="decimal" min="0" step="0.5" value="${o.preco}" aria-label="Acréscimo do tamanho ${esc(o.nome)}" onchange="PCMonte.preco(${i},${ti},${k},this.value)"></div>`).join('')}` : ''}
-      <div class="mt-ln cab"><span>Ingrediente</span><span>Preço</span><span>Tem hoje</span></div>${p.grupos[gi].opcoes.map((o, k) => `<div class="mt-ln"><span>${esc(o.nome)}</span><input type="number" inputmode="decimal" min="0" step="0.5" value="${o.preco}" aria-label="Preço de ${esc(o.nome)}" onchange="PCMonte.preco(${i},${gi},${k},this.value)"><input type="checkbox" class="hr-chave3d" ${o.esg ? '' : 'checked'} aria-label="${esc(o.nome)} tem hoje" onchange="PCMonte.tem(${i},${gi},${k},this.checked)"></div>`).join('')}</details>`; }).join('')}</div>`;
+      ${p.sabores ? `<div class="mt-regra"><span>Pizza com mais de um sabor cobra</span><div class="mt-seg"><button aria-pressed="${S.loja.regraSabor !== 'maior'}" onclick="PCMonte.regraSabor('media')">pela média</button><button aria-pressed="${S.loja.regraSabor === 'maior'}" onclick="PCMonte.regraSabor('maior')">pelo mais caro</button></div></div>` : ''}${p.grupos.map((g, x) => [g, x]).filter(([, x]) => x !== gi).map(([g, x]) => `<div class="mt-ln cab"><span>${esc(g.nome)}</span><span>${p.sabores && x === ti ? 'Soma ao sabor' : 'Acréscimo'}</span><span>${x === ti ? '' : 'Tem hoje'}</span></div>${g.opcoes.map((o, k) => `<div class="mt-ln"><span>${esc(o.nome)}${o.sab ? ` <small class="mut">até ${o.sab} sabor${o.sab > 1 ? 'es' : ''}</small>` : ''}</span><input type="number" inputmode="decimal" min="0" step="0.5" value="${o.preco}" aria-label="Preço de ${esc(o.nome)}" onchange="PCMonte.preco(${i},${x},${k},this.value)">${x === ti ? '' : `<input type="checkbox" class="hr-chave3d" ${o.esg ? '' : 'checked'} aria-label="${esc(o.nome)} tem hoje" onchange="PCMonte.tem(${i},${x},${k},this.checked)">`}</div>`).join('')}`).join('')}
+      <div class="mt-ln cab"><span>${p.sabores ? 'Sabor' : 'Ingrediente'}</span><span>Preço</span><span>Tem hoje</span></div>${p.grupos[gi].opcoes.map((o, k) => `<div class="mt-ln"><span>${esc(o.nome)}</span><input type="number" inputmode="decimal" min="0" step="0.5" value="${o.preco}" aria-label="Preço de ${esc(o.nome)}" onchange="PCMonte.preco(${i},${gi},${k},this.value)"><input type="checkbox" class="hr-chave3d" ${o.esg ? '' : 'checked'} aria-label="${esc(o.nome)} tem hoje" onchange="PCMonte.tem(${i},${gi},${k},this.checked)"></div>`).join('')}</details>`; }).join('')}</div>`;
   }
   function salvaDono(f) { const y = scrollY, ab = [...document.querySelectorAll('.mt-dono details')].map(d => d.open); f(); save(); document.querySelectorAll('.mt-dono details').forEach((d, i) => { d.open = !!ab[i]; }); scrollTo(0, y); }
   const mudaPreco = (i, g, k, v) => salvaDono(() => { const o = S.produtos[i].grupos[g].opcoes[k]; o.preco = Math.max(0, Math.min(500, Math.round((+String(v).replace(',', '.') || 0) * 100) / 100)); log(`Monte o seu: ${o.nome} ${brl(o.preco)}`); });
   const mudaTem = (i, g, k, on) => salvaDono(() => { const o = S.produtos[i].grupos[g].opcoes[k]; o.esg = !on; log(`Monte o seu: ${o.nome} ${on ? 'tem hoje' : 'em falta'}`); });
+
+  const mudaRegra = r => salvaDono(() => { S.loja.regraSabor = r; log('Pizza com mais de um sabor: ' + (r === 'maior' ? 'cobra o mais caro' : 'cobra a média')); });
 
   /* ---------- produtos de exemplo (só na demonstração) ---------- */
   function exemplos() {
@@ -342,6 +387,11 @@
 .mt-i.esg .mt-d{opacity:.4;filter:grayscale(1)}.mt-i.esg .mt-n{color:var(--s)}.mt .mt-i.esg .mt-p{cursor:default}
 .mt-q{position:absolute;left:calc(50% + 12px);top:-3px;min-width:24px;height:24px;border-radius:999px;background:var(--bt);color:var(--btt);font-size:13px;font-weight:700;display:grid;place-items:center;pointer-events:none}.mt-q:empty{display:none}.mt-q svg{width:15px;height:15px;stroke-width:3}
 .mt-t{position:absolute;left:calc(50% - 46px);top:-10px;width:44px;height:44px;border:0;background:none;padding:0;font-size:0!important}.mt-t[hidden]{display:none}.mt-t::before{content:"";position:absolute;left:8px;top:8px;width:26px;height:26px;border-radius:50%;background:var(--c);border:1.5px solid var(--bt);box-sizing:border-box}.mt-t::after{content:"";position:absolute;left:15px;top:20px;width:12px;height:2px;background:var(--bt)}
+.mt-ex{margin-top:12px;padding:0 4px}.mt-ex>b{display:block;font-size:15px;margin-bottom:6px}.mt-ex>div{display:flex;flex-wrap:wrap;gap:8px}.mt-ex button{min-height:44px;border:1px solid var(--l);background:none;border-radius:12px;padding:4px 14px;font-weight:600;font-size:14px;display:grid;align-content:center;justify-items:center;line-height:1.2}.mt-ex small{font-weight:500;color:var(--s)}.mt-ex button[aria-pressed=true]{background:var(--bt);color:var(--btt);border-color:var(--bt)}.mt-ex button[aria-pressed=true] small{color:inherit}.mt-ex button:disabled{opacity:.45}
+.mt-corte{position:absolute;inset:0}.mt-corte b{position:absolute;left:50%;top:6%;height:44%;width:2px;margin-left:-1px;transform-origin:50% 100%;background:linear-gradient(rgba(60,20,0,.55),rgba(60,20,0,.15))}
+.mt-frito{position:absolute;left:50%;top:50%;width:min(92cqw,150cqh);max-width:560px;transform:translate(-50%,-50%);filter:drop-shadow(0 12px 12px rgba(0,0,0,.4))}
+.mt-dobra,.mt-tampa{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%;backface-visibility:hidden}.mt-dobra{clip-path:inset(0 0 50% 0)}.mt-tampa{clip-path:inset(50% 0 0 0)}.pastel .mt-prato{perspective:900px}
+.mt-seg{display:flex;border:1px solid var(--line);border-radius:12px;padding:3px}.mt-seg button{flex:1;min-height:44px;border:0;background:none;border-radius:9px;padding:0 14px;font:inherit;font-weight:600;color:inherit;cursor:pointer}.mt-seg button[aria-pressed=true]{background:var(--tx);color:var(--bg)}.mt-regra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 0}
 .mt-ilu{margin:6px 4px 0;font-size:12px;color:var(--s)}
 .mt-pe{display:flex;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--c)}
 .mt .mt-bt{flex:1;min-width:0;min-height:56px;border-radius:14px;border:1px solid var(--bt);background:var(--bt);color:var(--btt);font-weight:700;font-size:17px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:background .25s,color .25s}
@@ -359,5 +409,5 @@
 .mt-ln{display:grid;grid-template-columns:1fr 96px 68px;gap:10px;align-items:center;min-height:52px}.mt-ln input[type=number]{width:96px;min-height:44px}.mt-ln .hr-chave3d{justify-self:end}.mt-ln.cab{min-height:32px;font-size:13px;color:var(--mut)}.mt-ln.cab span:last-child:nth-child(3){text-align:right}
 `; document.head.append(css);
 
-  window.PCMonte = { abrir, fechar, mostrar, capa, aPartir, painel, preco: mudaPreco, tem: mudaTem, exemplos, aberto: () => !!caixa };
+  window.PCMonte = { abrir, fechar, mostrar, capa, aPartir, painel, preco: mudaPreco, tem: mudaTem, regraSabor: mudaRegra, refaz, exemplos, aberto: () => !!caixa };
 })();
