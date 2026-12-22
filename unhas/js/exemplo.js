@@ -1,0 +1,70 @@
+// Dados de demonstração: clientes, valores e movimentos inventados. Só entram com ?demo e ficam neste aparelho.
+import { DB } from './db.js?v=4';
+import { hoje, soma, HORARIO_PADRAO, slotsDe, calcula, deYmd, cartao } from './core.js?v=4';
+import { publica } from './loja.js?v=4';
+
+export const SERVICOS = [ // nome, grupo, minutos, volta em (dias), descrição, preço de exemplo
+  ['along', 'Alongamento em gel', 'Alongamento', 180, 21, 'Molde e gel, com acabamento natural.', 150],
+  ['fibra', 'Alongamento em fibra de vidro', 'Alongamento', 180, 21, 'Fino, leve e resistente.', 170],
+  ['manut', 'Manutenção (até 30 dias)', 'Alongamento', 120, 21, 'Preenche o crescimento e refaz o acabamento.', 90],
+  ['manutd', 'Manutenção (depois de 30 dias)', 'Alongamento', 150, 21, 'Leva mais tempo porque a unha cresceu mais.', 110],
+  ['banho', 'Banho de gel', 'Unha natural', 90, 21, 'Camada fina de gel que protege a sua unha.', 80],
+  ['esgel', 'Esmaltação em gel', 'Unha natural', 60, 15, 'Cor com brilho que não descasca fácil.', 50],
+  ['mao', 'Manicure tradicional', 'Unha natural', 60, 0, 'Cutícula, lixa e esmalte comum.', 30],
+  ['pe', 'Pedicure tradicional', 'Pés', 60, 0, 'Cutícula, lixa e esmalte comum.', 35],
+  ['remo', 'Remoção de alongamento', 'Cuidados', 60, 0, 'Retira com cuidado, sem ferir a unha.', 40],
+  ['repo', 'Reposição de uma unha', 'Cuidados', 30, 0, 'Quebrou uma? A gente refaz.', 15],
+];
+export const servico = ([id, nome, grupo, min, retorno, desc, preco], i, comPreco) => ({ id, nome, grupo, min, retorno, desc, preco: comPreco ? preco : 0, online: comPreco, ordem: i });
+export const LOJA_BASE = {
+  nome: 'Ellen Nails', sub: 'Nail designer', cidade: '', endereco: '', enderecoDepois: true, whatsapp: '', instagram: '', logo: '', cor: '#a978c4', horarios: HORARIO_PADRAO,
+  online: { ativo: false, antecedenciaH: 3, diasMax: 30, sinal: 'pct', sinalValor: 30, horasSinal: 3, pixChave: '', pixTipo: 'celular', pixNome: '', recado: '' },
+  politica: 'Para remarcar ou cancelar, avise com pelo menos 24 horas. Avisando a tempo, o sinal vale para a nova data. Tolerância de atraso de 15 minutos.',
+  arte: { preco: 0, min: 5 }, cartao: { ate: 3, semJuros: 1, margem: 0, taxas: {} }, fidelidade: { meta: 10, premio: 'Uma esmaltação em gel' }, textos: {},
+  modulos: { sinal: true, ficha: true, fotos: true, retorno: true, atendente: true },
+  atendente: { antes: 2, retorno: true, lembrete: true, cuidados: false, sumida: false, jeito: '' },
+};
+const foto = u => fetch(u).then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }));
+
+export async function semear() {
+  const h = hoje(), S = SERVICOS.map((s, i) => servico(s, i, true)), base = new URL('../exemplo/', import.meta.url).href;
+  const [logo, ...fotos] = await Promise.all(['logo.png', 'trab1.jpg', 'trab2.jpg', 'trab3.jpg', 'trab4.jpg', 'trab5.jpg'].map(n => foto(base + n)));
+  const loja = { ...LOJA_BASE, logo, instagram: 'ellen_nail_designers', whatsapp: '74900000000', endereco: 'Rua do Exemplo, 10', cidade: 'Pilão Arcado', arte: { preco: 5, min: 5 },
+    online: { ...LOJA_BASE.online, ativo: true, pixChave: 'exemplo@demonstracao.com', pixTipo: 'email', pixNome: 'Demonstracao' },
+    atendente: { antes: 2, retorno: true, lembrete: true, cuidados: true, sumida: true, jeito: '' }, cartao: { ate: 3, semJuros: 1, margem: 0, taxas: { debito: 1.99, 1: 4.2, 2: 6.1, 3: 7 } },
+    modulos: { sinal: true, arte: true, ficha: true, fotos: true, retorno: true, atendente: true, fidelidade: true, parcelado: true, fiado: true, materiais: true } };
+  const nomes = ['Marina Alves', 'Jéssica Rocha', 'Tainá Souza', 'Bruna Carvalho', 'Luana Ribeiro', 'Priscila Dias', 'Rafaela Nunes', 'Camila Torres', 'Sandra Melo', 'Vitória Gomes'];
+  const m = { [`estudios/${DB.bid}`]: {}, estudios: { [DB.bid]: loja } }, P = c => m[`estudios/${DB.bid}/${c}`] = m[`estudios/${DB.bid}/${c}`] || {};
+  P('publico').loja = publica(loja); S.forEach(s => P('servicos')[s.id] = s);
+  const gosto = [['Amendoada', 'Médio', 'Nude e francesinha'], ['Quadrada', 'Curto', 'Vermelho'], ['Bailarina', 'Longo', 'Brilho e pedraria'], ['Oval', 'Curto', 'Clarinhos']];
+  nomes.forEach((nome, i) => P('clientes')['c' + i] = { nome, tel: '749000000' + String(i + 1).padStart(2, '0'), criadoEm: soma(h, -90), formato: gosto[i % 4][0], tamanho: gosto[i % 4][1], cores: gosto[i % 4][2], obs: i === 2 ? 'Gosta de atendimento cedo.' : '', fotosOk: i < 3, resgates: 0 });
+  const util = (n, passo) => { let d = soma(h, n); while (deYmd(d).getDay() === 0) d = soma(d, passo); return d; };
+  let k = 0;
+  const marca = (c, data, hora, ids, arte, status, x = {}) => {
+    const id = 'demo' + String(++k).padStart(28, '0'), q = calcula(ids, arte, S, loja), cli = P('clientes')['c' + c] || {}, slots = slotsDe(data, hora, q.min), nome = x.nome || cli.nome;
+    if (slots.some(s => P('slots')[s])) return;
+    slots.forEach(s => P('slots')[s] = { data, hora: s.slice(11), agId: id });
+    const sinal = status === 'atendido' ? 0 : Math.round(q.valor * .3 * 100) / 100;
+    P('agendamentos')[id] = { data, hora, servicos: ids, ...q, clienteNome: nome, clienteTel: x.tel || cli.tel, clienteId: x.nome ? '' : 'c' + c, obs: x.obs || '', status, origem: x.origem || 'painel', slots, sinal, sinalPago: status === 'confirmado' && k % 3 === 0, criadoEm: new Date().toISOString() };
+    P('acompanhar')[id] = { nome: nome.split(' ')[0], data, hora, min: q.min, itens: q.itens.map(i => i.nome), arte, valor: q.valor, sinal, sinalPago: false, status, ...(x.pedido ? { pedido: x.pedido, pedidoEm: new Date().toISOString() } : {}) };
+    if (status === 'atendido') { const formas = ['pix', 'credito', 'dinheiro', 'pix', 'debito'], f = formas[k % 5], cc = f === 'credito' ? cartao(q.valor, 2, loja.cartao) : null, v = cc ? cc.total : q.valor;
+      P('caixa')['ag_' + id] = { tipo: 'entrada', data, valor: v, liquido: cc ? cc.liquido : f === 'debito' ? Math.round(v * 98.01) / 100 : v, forma: f, parcelas: cc ? 2 : 1, desc: q.itens.map(i => i.nome).join(' + '), nome, agId: id, em: data + 'T18:00:00' }; }
+    return id;
+  };
+  const ids = [['along'], ['esgel'], ['manut'], ['banho'], ['fibra'], ['mao', 'pe'], ['manut'], ['esgel']];
+  for (let w = 13; w >= 1; w--) for (let j = 0; j < 4; j++) { const d = util(-w * 6 - j, -1), quem = (w * 3 + j) % 10; if (d < h && !([3, 8, 9].includes(quem) && w < 5)) marca(quem, d, ['08:00', '14:00', '08:30', '15:00'][j], ids[(w + j * 2) % 8], j === 1 ? 2 : 0, 'atendido'); }
+  marca(3, util(-20, -1), '16:30', ['esgel'], 0, 'atendido'); marca(8, util(-23, -1), '16:00', ['along'], 0, 'atendido'); marca(9, util(-34, -1), '16:00', ['fibra'], 0, 'atendido');
+  P('clientes').c9.chamadaEm = soma(h, -9); P('clientes').c9.chamadaN = 1; P('clientes').c9.chamadaDe = util(-34, -1);
+  const hj = deYmd(h).getDay() === 0 ? soma(h, 1) : h;
+  marca(0, hj, '08:00', ['manut'], 2, 'confirmado'); marca(1, hj, '10:30', ['esgel'], 0, 'confirmado'); marca(4, hj, '14:00', ['banho'], 4, 'confirmado'); marca(6, hj, '16:30', ['esgel'], 0, 'confirmado');
+  const am = util(1, 1), d2 = util(2, 1); marca(2, am, '08:00', ['fibra'], 2, 'confirmado'); marca(5, am, '14:00', ['mao', 'pe'], 0, 'confirmado'); marca(7, d2, '09:00', ['manut'], 0, 'confirmado', { origem: 'online', pedido: 'remarcar' });
+  marca(0, d2, '14:00', ['along'], 3, 'pendente', { origem: 'online', nome: 'Débora Lima', tel: '74900000020', obs: 'Queria francesinha com brilho em duas unhas.' });
+  [['Gel construtor e base', 148, 6], ['Lixas e brocas', 62, 12], ['Energia do espaço', 85, 9], ['Esmaltes novos', 74, 33], ['Gel e cola', 132, 40]].forEach(([desc, valor, n], i) => P('caixa')['g' + i] = { tipo: 'saida', data: soma(h, -n), valor, liquido: valor, forma: 'pix', desc, cat: 'Material', em: soma(h, -n) + 'T09:00:00' });
+  [['Gel construtor nude', 1, 2, 'pote'], ['Fibra de vidro', 6, 2, 'rolo'], ['Lixa 100/180', 14, 10, 'un'], ['Óleo de cutícula', 1, 1, 'frasco'], ['Luva descartável', 40, 20, 'par']].forEach(([nome, qtd, min, un], i) => P('materiais')['m' + i] = { nome, qtd, min, un });
+  P('areceber').r1 = { nome: 'Bruna Carvalho', clienteId: 'c3', valor: 50, venc: soma(h, -2), desc: 'Esmaltação em gel', em: h };
+  P('fichas').c1 = { alergia: 'sim', alergiaQual: 'Acetona forte resseca muito', obs: '', aceiteEm: soma(h, -60) };
+  const leg = ['Vermelho com nail art marmorizada', 'Nude com brilho', 'Francesinha clássica', 'Filete dourado e pedraria', 'Natural com brilho na cutícula'];
+  [2, 0, 3, 1, 4].forEach((n, i) => P('galeria')['f' + i] = { img: fotos[n], legenda: leg[n], ordem: i });
+  P('fotos').p1 = { clienteId: 'c0', img: fotos[2], quando: 'depois', data: soma(h, -21) };
+  DB.poe(m);
+}

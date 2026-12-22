@@ -24,7 +24,7 @@ const I = {
   grid: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
   print: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/></svg>',
 };
-const SISTEMAS = ['Barbearia', 'Mercadinho', 'Pedido Certo (lanchonete)', 'Ordem de serviço (assistência)', 'Loja / vitrine', 'Financeiro', 'Site', 'Outro'];
+const SISTEMAS = ['Barbearia', 'Mercadinho', 'Estúdio de unhas', 'Pedido Certo (lanchonete)', 'Ordem de serviço (assistência)', 'Loja / vitrine', 'Financeiro', 'Site', 'Outro'];
 const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', transferencia: 'Transferência', cartao: 'Cartão', permuta: 'Só permuta' };
 const S = { view: 'inicio', cfg: null, clientes: [], cobs: [], aba: 'abertas', busca: '', mes: hoje().slice(0, 7), prontos: new Set() };
 const mesNome = (m, longo) => { const [y, mm] = m.split('-').map(Number); return longo ? `${MES_LONGO[mm - 1]} de ${y}` : `${MES[mm - 1]}/${String(y).slice(2)}`; };
@@ -180,6 +180,7 @@ function iniciar() {
   DB.listen('/barbearias', arr => { S.bars = arr; render(); });
   DB.listen('/convites', arr => { S.convites = arr; render(); });
   DB.listen('/mercadinhos', arr => { S.mercs = arr; render(); });
+  DB.listen('/estudios', arr => { S.ests = arr; render(); });
   DB.listen('/envios', arr => { S.envios = arr; render(); });
   // Pedidos que os clientes mandam de dentro dos sistemas (Ajustes › "Pedir à HR Smart"): cai aqui com notificação
   DB.listen('/hrsm_pedidos', arr => {
@@ -552,7 +553,7 @@ ACT.apagarEnviosDe = async el => {
   for (const e of l) await apagarDeVez(e); toast(`${l.length} arquivos apagados`, 'ok'); render();
 };
 // ======================================================= APLICATIVOS E LINKS DE ACESSO
-const linkConvite = (id, tipo) => new URL(((tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'mercadinho' ? '../mercadinho/' : '../barbearia/') + 'index.html?convite=' + id, location.href).href;
+const linkConvite = (id, tipo) => new URL(((tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'mercadinho' ? '../mercadinho/' : (tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'unhas' ? '../unhas/' : '../barbearia/') + 'index.html?convite=' + id, location.href).href;
 const slugB = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
 function stConv(c) { if (c.usado) return { k: 'paga', t: 'Usado' }; if (c.cancelado) return { k: 'cancelada', t: 'Cancelado' }; if (c.validoAte && c.validoAte < hoje()) return { k: 'atrasada', t: 'Venceu' }; return { k: 'vence', t: `Aguardando · até ${dataCurta(c.validoAte)}` }; }
 const licDe = bid => (S.lics || []).find(l => l.id === bid);
@@ -572,6 +573,7 @@ const telHR = () => { let t = String(S.cfg?.whatsapp || '').replace(/\D/g, ''); 
 const DEMOS = {
   barbearia: { nome: 'Sistema da barbearia', url: '../barbearia/index.html?demo', extra: [['Link de agendamento', '../barbearia/agendar.html?demo']] },
   mercadinho: { nome: 'Sistema do mercadinho', url: '../mercadinho/index.html?demo' },
+  unhas: { nome: 'Sistema do estúdio de unhas', url: '../unhas/index.html?demo', extra: [['Página da cliente', '../unhas/agendar.html?demo']] },
   site: { nome: 'Site da HR Smart', url: '../site/' },
 };
 const urlDemo = (k, u) => { const x = new URL(u || DEMOS[k].url, location.href); if (k === 'site' && telHR()) x.searchParams.set('w', telHR()); return x.href; };
@@ -625,6 +627,7 @@ function vApps() {
   </section>
   ${cardEnvios(false)}
   ${secaoMercs()}
+  ${secaoUnhas()}
   <section class="card"><h3>${I.bell} Links de acesso</h3><p class="mut sm-t">Só entra barbearia nova com um link gerado aqui. Cada link vale pra uma barbearia e vence no prazo que você escolher.</p>
     ${conv.map(c => { const s = stConv(c); return `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${c.usado ? `Entrou ${esc(c.usadoPor || '')} em ${dataCurta((c.usadoEm || '').slice(0, 10))}` : `${c.email ? esc(c.email) + ' · ' : ''}Criado ${dataCurta((c.criadoEm || '').slice(0, 10))} · ${c.tipo === 'mercadinho' ? 'Mercadinho' : c.modelo ? `${(c.modelo.barbeiros || []).length} barbeiro(s), ${(c.modelo.servicos || []).length} serviços${c.modelo.logo ? ', com logo' : ''}` : 'sem configuração'}`}</small></span><i class="chip ${s.k}">${s.t}</i></div>
       ${s.k === 'vence' ? `<div class="lc-b"><button class="btn sm" data-act="editarLink" data-id="${c.id}">${I.edit}Configurar</button><button class="btn sm" data-act="copiarLink" data-id="${c.id}">${I.copy}Copiar</button>${c.whatsapp ? `<button class="btn sm wa" data-act="enviarLink" data-id="${c.id}">${I.wa}Mandar</button>` : ''}<button class="btn sm ghost" data-act="cancelarLink" data-id="${c.id}">Cancelar</button></div>` : ''}</div>`; }).join('') || '<p class="mut">Nenhum link gerado ainda.</p>'}
@@ -757,7 +760,7 @@ async function abrirNovo() {
   if (n.intervalo) m.intervalo = +n.intervalo;
   CF._bidMexeu = true; pintaConf(); toast('Cadastro pronto: confira e toque em "Gerar link pronto"', 'ok');
 }
-ACT.editarLink = el => (S.convites || []).find(c => c.id === el.dataset.id)?.tipo === 'mercadinho' ? ACT.novoLinkMerc({ dataset: { conv: el.dataset.id } }) : ACT.novoLink({ dataset: { conv: el.dataset.id } });
+ACT.editarLink = el => (S.convites || []).find(c => c.id === el.dataset.id)?.tipo === 'unhas' ? ACT.novoLinkUnhas({ dataset: { conv: el.dataset.id } }) : (S.convites || []).find(c => c.id === el.dataset.id)?.tipo === 'mercadinho' ? ACT.novoLinkMerc({ dataset: { conv: el.dataset.id } }) : ACT.novoLink({ dataset: { conv: el.dataset.id } });
 function pintaConf() {
   const m = CF.m, inp = (k, v, ph = '', t = 'text', ex = '') => `<input data-in="cf" data-k="${k}" type="${t}" value="${esc(v ?? '')}" placeholder="${esc(ph)}" ${ex}>`;
   const sc = $('#sheet .sh')?.scrollTop || 0, jaAberto = !$('#sheet').hidden && $('#sheet').classList.contains('cf');
@@ -853,7 +856,7 @@ function linkPronto(id, d) {
     <ol class="passos"><li>Mande o link pro dono da barbearia</li><li>Ele abre e entra com o Gmail dele</li><li>Toca em <b>Criar minha barbearia</b>: o sistema já abre com a logo, a equipe, os cortes e os horários que você configurou. Aparece aqui em Apps</li></ol>
     <div class="sh-foot col">${d.whatsapp ? `<button class="btn wa" data-act="enviarLink" data-id="${id}">${I.wa}Mandar no WhatsApp</button>` : ''}<button class="btn ghost" data-act="ir" data-v="apps">Ok</button></div>`);
 }
-const msgLink = c => c.tipo === 'mercadinho' ? `Oi! 👋 Aqui é o Hangel, da *HR Smart*.\n\nSeu acesso ao sistema do *${c.empresa}* está pronto 🛒\n\n1. Abra este link: ${linkConvite(c.id, 'mercadinho')}\n2. Entre com o Gmail ${c.email ? '*' + c.email + '*' : 'que vai ser o administrador'}\n3. Toque em *Criar meu mercadinho*\n\nO link vale até ${dataCurta(c.validoAte)} e é só pra você. Qualquer dúvida, me chama!` : `Oi! 👋 Aqui é o Hangel, da *HR Smart*.\n\nSeu acesso ao sistema da *${c.empresa}* está pronto 💈\n\n1. Abra este link: ${linkConvite(c.id)}\n2. Entre com o Gmail ${c.email ? '*' + c.email + '*' : 'que vai ser o administrador'}\n3. Toque em *Criar minha barbearia*\n\nO link vale até ${dataCurta(c.validoAte)} e é só pra você. Qualquer dúvida, me chama!`;
+const msgLink = c => c.tipo === 'unhas' ? `Oi! Aqui é o Hangel, da *HR Smart*.\n\nSeu acesso ao sistema do *${c.empresa}* está pronto.\n\n1. Abra este link: ${linkConvite(c.id, 'unhas')}\n2. Entre com o Gmail ${c.email ? '*' + c.email + '*' : 'que vai ser o da dona'}\n3. Toque em *Criar meu estúdio*\n\nO link vale até ${dataCurta(c.validoAte)}.` : c.tipo === 'mercadinho' ? `Oi! 👋 Aqui é o Hangel, da *HR Smart*.\n\nSeu acesso ao sistema do *${c.empresa}* está pronto 🛒\n\n1. Abra este link: ${linkConvite(c.id, 'mercadinho')}\n2. Entre com o Gmail ${c.email ? '*' + c.email + '*' : 'que vai ser o administrador'}\n3. Toque em *Criar meu mercadinho*\n\nO link vale até ${dataCurta(c.validoAte)} e é só pra você. Qualquer dúvida, me chama!` : `Oi! 👋 Aqui é o Hangel, da *HR Smart*.\n\nSeu acesso ao sistema da *${c.empresa}* está pronto 💈\n\n1. Abra este link: ${linkConvite(c.id)}\n2. Entre com o Gmail ${c.email ? '*' + c.email + '*' : 'que vai ser o administrador'}\n3. Toque em *Criar minha barbearia*\n\nO link vale até ${dataCurta(c.validoAte)} e é só pra você. Qualquer dúvida, me chama!`;
 ACT.copiarLink = async el => { try { await navigator.clipboard.writeText(linkConvite(el.dataset.id, el.dataset.t)); toast('Link copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 ACT.enviarLink = el => { const c = { id: el.dataset.id, ...(S.convites || []).find(x => x.id === el.dataset.id) }; open(waLink(c.whatsapp, msgLink(c)), '_blank'); };
 ACT.cancelarLink = async el => { if (!confirm('Cancelar este link? Quem tiver ele não consegue mais criar a barbearia.')) return; await DB.set('/convites', el.dataset.id, { cancelado: true }, true); toast('Link cancelado'); };
@@ -975,7 +978,7 @@ ACT.criarLinkMerc = async el => {
   if (!m.nome) return toast('Informe o nome do mercadinho', 'erro');
   m.equipe = m.equipe.map(n => n.trim()).filter(Boolean);
   const bid = slugB(CM.bid || m.nome); if (!bid) return toast('Informe o código do sistema', 'erro');
-  if ([...(S.bars || []), ...(S.mercs || [])].some(b => b.id === bid)) return toast('Já existe um sistema com esse código. Troque o código.', 'erro');
+  if ([...(S.bars || []), ...(S.mercs || []), ...(S.ests || [])].some(b => b.id === bid)) return toast('Já existe um sistema com esse código. Troque o código.', 'erro');
   if ((S.convites || []).some(c => c.bid === bid && c.id !== CM.convId && stConv(c).k === 'vence')) return toast('Já tem um link aguardando com esse código', 'erro');
   if (CM.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(CM.email)) return toast('Gmail do dono inválido', 'erro');
   if (el) el.disabled = true;
@@ -1012,6 +1015,40 @@ ACT.instalar = async () => {
     <div class="sh-foot"><button class="btn pri" data-act="fechar">Entendi</button></div>`);
 };
 ACT.copiarPainel = async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname); toast('Link copiado', 'ok'); } catch {} };
+
+// ======================================================= ESTÚDIO DE UNHAS (sistema unhas/ · mesmo Firebase). Dados das clientes não aparecem aqui.
+function secaoUnhas() {
+  const es = [...(S.ests || [])].sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+  return `<section class="card"><h3>${I.users} Estúdio de unhas · na nuvem</h3>${demoBar('unhas')}
+    ${es.map(m => { const l = licDe(m.id), cli = S.clientes.find(c => c.bid === m.id);
+      return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${m.logo ? `<img class="av lg" src="${esc(m.logo)}" alt="">` : `<i class="av lg" style="--c:${corDe(m.nome || m.id)}">${esc(iniciais(m.nome || m.id))}</i>`}<span><b>${esc(m.nome || m.id)}</b><small>${esc(m.cidade || '')} · código <code>${esc(m.id)}</code></small></span>${l?.bloqueado ? '<i class="chip atrasada">Suspenso</i>' : '<i class="chip paga">No ar</i>'}</div>
+        <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${m.id}">${I.check}Reativar</button>` : `<button class="btn sm" data-act="suspender" data-b="${m.id}">${I.alert}Suspender</button>`}${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${m.id}">${I.users}Ligar a um cliente</button>`}<a class="btn sm ghost" target="_blank" rel="noopener" href="../unhas/agendar.html?b=${encodeURIComponent(m.id)}">Página da cliente</a></div></div>`; }).join('') || `<div class="vazio">${I.users}<b>Nenhum estúdio ainda</b><span>Gere um link de acesso e mande para a dona entrar com o Gmail dela.</span></div>`}
+    <div class="app-b"><button class="btn pri" data-act="novoLinkUnhas">${I.plus}Novo estúdio de unhas</button></div></section>`;
+}
+let CU = null;
+ACT.novoLinkUnhas = el => {
+  const c = (S.convites || []).find(x => x.id === el?.dataset?.conv);
+  CU = c ? { id: c.id, empresa: c.empresa, email: c.email || '', whatsapp: c.whatsapp || '', cidade: c.cidade || '', bid: c.bid, dias: 7 } : { empresa: '', email: '', whatsapp: '', cidade: 'Pilão Arcado', bid: '', dias: 7 };
+  const inp = (k, v, ph = '', t = 'text') => `<input data-in="cu" data-k="${k}" type="${t}" value="${esc(v ?? '')}" placeholder="${esc(ph)}">`;
+  sheet(`${shTop(c ? 'Editar o estúdio' : 'Novo estúdio de unhas', 'Os serviços já vêm cadastrados. A dona só coloca os preços.')}<div class="form">
+    <label><span>Nome do estúdio</span>${inp('empresa', CU.empresa, 'Ex.: Ellen Nails')}</label><label><span>Gmail da dona (só esse Gmail usa o link)</span>${inp('email', CU.email, 'dona@gmail.com', 'email')}</label>
+    <div class="row2"><label><span>WhatsApp</span>${inp('whatsapp', telBonito(CU.whatsapp), '(74) 9 9999-9999', 'tel')}</label><label><span>Cidade</span>${inp('cidade', CU.cidade)}</label></div>
+    <div class="row2"><label><span>Código (vai no link)</span>${inp('bid', CU.bid, 'ellen-nails')}</label><label><span>Link vale por (dias)</span>${inp('dias', CU.dias, '7', 'number')}</label></div></div>
+    <div class="sh-foot"><button class="btn ghost" data-act="fechar">Cancelar</button><button class="btn pri" data-act="criarLinkUnhas">${I.check}${c ? 'Salvar' : 'Gerar link pronto'}</button></div>`);
+};
+IN.cu = el => { const k = el.dataset.k; let v = el.value; if (k === 'bid') { v = slugB(v); CU._b = 1; } if (k === 'whatsapp') v = telLimpo(v); if (k === 'email') v = v.trim().toLowerCase(); CU[k] = v; if (k === 'empresa' && !CU._b && !CU.id) { CU.bid = slugB(v); const b = $('[data-in=cu][data-k=bid]'); if (b) b.value = CU.bid; } };
+ACT.criarLinkUnhas = async el => {
+  const empresa = (CU.empresa || '').trim(), bid = slugB(CU.bid || empresa); if (!empresa || !bid) return toast('Informe o nome do estúdio', 'erro');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(CU.email)) return toast('Informe o Gmail da dona', 'erro');
+  if ([...(S.bars || []), ...(S.mercs || []), ...(S.ests || [])].some(b => b.id === bid)) return toast('Já existe um sistema com esse código. Troque o código.', 'erro');
+  if ((S.convites || []).some(c => c.bid === bid && c.id !== CU.id && stConv(c).k === 'vence')) return toast('Já tem um link aguardando com esse código', 'erro');
+  if (el) el.disabled = true;
+  const id = CU.id || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+  const d = { tipo: 'unhas', sistema: 'unhas', empresa, email: CU.email, whatsapp: CU.whatsapp || '', cidade: (CU.cidade || '').trim(), bid, validoAte: addDays(hoje(), Math.max(1, +CU.dias || 7)), usado: false, modelo: {}, ...(CU.id ? { editadoEm: new Date().toISOString() } : { criadoEm: new Date().toISOString() }) };
+  try { await DB.set('/convites', id, d, !!CU.id); if (CU.id) { fechar(); return toast('Salvo', 'ok'); }
+    const url = linkConvite(id, 'unhas'); sheet(`${shTop('Link pronto', `${esc(empresa)} · vale até ${dataCurta(d.validoAte)}`)}<div class="link-box"><code>${esc(url)}</code><button class="btn sm" data-act="copiarLink" data-id="${id}" data-t="unhas">${I.copy}Copiar</button></div><ol class="passos"><li>Mande o link para a dona</li><li>Ela entra com o Gmail ${esc(CU.email)}</li><li>Toca em <b>Criar meu estúdio</b> e coloca os preços</li></ol><div class="sh-foot"><button class="btn pri" data-act="fechar">Pronto</button></div>`);
+  } catch (e) { toast('Erro: ' + (e.code || e.message), 'erro'); if (el) el.disabled = false; }
+};
 
 // ======================================================= EXEMPLO (?demo)
 async function demo() {

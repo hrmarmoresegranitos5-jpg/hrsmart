@@ -7,6 +7,7 @@ Este repositório guarda todos os sistemas da HR Smart publicados no GitHub Page
 | `painel/` | Painel interno da HR Smart (clientes, cobranças, links de acesso, bloqueio) | `/hrsmart/painel/` |
 | `barbearia/` | Sistema da barbearia (modelo de referência) | `/hrsmart/barbearia/` |
 | `mercadinho/` | Sistema do mercadinho (caixa, estoque, fiado) — `/mercadinhos/{bid}` | `/hrsmart/mercadinho/` |
+| `unhas/` | Sistema do estúdio de unhas (agenda online, clientes, caixa) — `/estudios/{bid}` | `/hrsmart/unhas/` |
 | `desktop-barbearia/` | Programa do Windows (Electron) gerado pelo GitHub Actions | release `barbearia-v1.1.0` |
 | `avisos-worker/` | Cloudflare Worker de notificações push (`hrsmart-avisos`) | workers.dev |
 | `site/` | Site público da HR Smart com os botões de teste (?demo) de cada sistema | `/hrsmart/site/` |

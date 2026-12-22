@@ -96,7 +96,22 @@ async function mandarPara(env, lista, dados) {
   return ok;
 }
 
+// Todo dia de manhã (gatilho cron "0 12 * * *" = 9h na Bahia): avisa a dona que há mensagens de manutenção prontas. Nada é mandado para as clientes.
+async function avisosManutencao(env, agora = Date.now()) {
+  const dia = new Date(agora - 3 * 3600e3).toISOString().slice(0, 10); let cursor;
+  do {
+    const l = await env.AVISOS.list({ prefix: 'ud:', cursor });
+    for (const k of l.keys) try {
+      const bid = k.name.slice(3), n = (JSON.parse(await env.AVISOS.get(k.name) || '{}'))[dia], marca = `udm:${bid}:${dia}`; if (!n || await env.AVISOS.get(marca)) continue;
+      await env.AVISOS.put(marca, '1', { expirationTtl: 2 * 86400 });
+      await mandarPara(env, (await aparelhos(env, bid)).filter(a => a.papel === 'dono'), { titulo: n === 1 ? 'Uma cliente na hora da manutenção' : `${n} clientes na hora da manutenção`, texto: 'As mensagens já estão prontas. Toque para conferir e enviar.', tag: 'manut-' + dia, url: './#atendente' });
+    } catch (e) { console.log('manutencao', e); }
+    cursor = l.list_complete ? null : l.cursor;
+  } while (cursor);
+}
+
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(avisosManutencao(env, ev.scheduledTime)); },
   async fetch(req, env) {
     const org = req.headers.get('Origin') || '', livre = new URL(req.url).pathname === '/hr/pedido', cors = { 'Access-Control-Allow-Origin': livre ? '*' : ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type', 'Vary': 'Origin' };
     const res = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...cors, 'content-type': 'application/json' } });
@@ -126,12 +141,28 @@ export default {
         await env.AVISOS.put(`hr:${await hash(s.endpoint)}`, '1', { metadata: { sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, email } });
         return res({ ok: true });
       }
+      // Estúdio de unhas: a página da cliente avisa que marcou. Sem login, por isso o worker confere o pedido no Firestore e o texto é montado aqui.
+      if (rota === '/unhas/novo') {
+        const bid = String(b.bid || ''), id = String(b.id || ''), tipo = String(b.tipo || ''); if (!/^[a-z0-9-]{2,40}$/.test(bid) || !/^[0-9a-f]{32}$/.test(id) || !['novo', 'paguei', 'cancelar', 'remarcar'].includes(tipo)) return res({ erro: 'pedido' }, 400);
+        const marca = `un:${bid}:${id}:${tipo}`; if (await env.AVISOS.get(marca)) return res({ ok: true, repetido: true });
+        const d = await fetch(`${FS}/estudios/${bid}/acompanhar/${id}`); if (!d.ok) return res({ erro: 'pedido não encontrado' }, 404);
+        const f = (await d.json()).fields || {}, v = k => f[k]?.stringValue || ''; if (tipo === 'novo' ? v('status') !== 'pendente' : v('pedido') !== tipo) return res({ erro: 'pedido' }, 409);
+        await env.AVISOS.put(marca, '1', { expirationTtl: 7 * 86400 });
+        const n = await mandarPara(env, (await aparelhos(env, bid)).filter(a => a.papel === 'dono'), { titulo: { novo: 'Pedido de horário novo', paguei: 'Cliente avisou que pagou o sinal', cancelar: 'Cliente pediu para cancelar', remarcar: 'Cliente pediu para remarcar' }[tipo], texto: `${v('nome').slice(0, 30)}, ${v('data').split('-').reverse().slice(0, 2).join('/')} às ${v('hora')}`, tag: marca.slice(0, 80), url: './' });
+        return res({ ok: true, enviados: n });
+      }
       const eu = await quem(b.idToken);
       if (rota === '/inscrever') {
         const s = b.sub; if (!s?.endpoint || !s.keys?.p256dh || !s.keys?.auth) return res({ erro: 'inscrição inválida' }, 400);
         const meta = { sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, email: eu.email, barbeiroId: eu.barbeiroId, papel: eu.papel, aparelho: String(b.aparelho || '').slice(0, 40) };
         await env.AVISOS.put(`s:${eu.bid}:${eu.email}:${await hash(s.endpoint)}`, '1', { metadata: meta });
         return res({ ok: true });
+      }
+      // Estúdio de unhas: em que dias há cliente na hora da manutenção (só dia e quantidade, sem nome). O aviso sai de manhã, no scheduled.
+      if (rota === '/unhas/dias') {
+        if (eu.papel !== 'dono') return res({ erro: 'só a dona' }, 403);
+        const d = Object.fromEntries(Object.entries(b.dias || {}).filter(([k, v]) => /^20\d{2}-\d{2}-\d{2}$/.test(k) && v > 0).slice(0, 70).map(([k, v]) => [k, Math.min(99, Math.round(+v))]));
+        await env.AVISOS.put('ud:' + eu.bid, JSON.stringify(d), { expirationTtl: 70 * 86400 }); return res({ ok: true });
       }
       if (rota === '/sair') { await env.AVISOS.delete(`s:${eu.bid}:${eu.email}:${await hash(String(b.endpoint || ''))}`); return res({ ok: true }); }
       if (rota === '/teste') {

@@ -8,7 +8,7 @@
 // Tudo vem do GitHub Pages: qualquer melhoria publicada lá já aparece aqui.
 const PAGES = 'https://hrmarmoresegranitos5-jpg.github.io/hrsmart';
 const BARBEARIAS = { bittencourtt: 1 };            // nome no endereço = código da barbearia no sistema
-const APPS = new Set(['mercadinho', 'celulares', 'barbearia', 'painel', 'site', 'pedidocerto', 'italo', 'sexta', 'kit']); // pastas servidas como estão
+const APPS = new Set(['mercadinho', 'celulares', 'barbearia', 'painel', 'site', 'pedidocerto', 'italo', 'sexta', 'kit', 'unhas']); // pastas servidas como estão
 const LOJAS_PC = {                                  // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)
   gomes: { titulo: 'Cardápio · Churrascaria Gomes', desc: 'Churrasco inteiro e meio, porções, marmitas e bebidas. Veja o cardápio e peça pelo celular.' },
 };                    // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)
@@ -20,6 +20,8 @@ const ATALHOS = {                                   // links curtos pra mandar n
   'demo-barbearia': '/barbearia/index.html?demo',
   'demo-padaria': '/mercadinho/index.html?demo&tipo=padaria',
   'demo-pedidocerto': '/pedidocerto/',
+  'demo-unhas': '/unhas/index.html?demo',
+  'ellen-nails': '/unhas/agendar.html?b=ellen-nails',   // link curto da bio da Ellen
 };
 
 async function puxar(req, caminho, search) {

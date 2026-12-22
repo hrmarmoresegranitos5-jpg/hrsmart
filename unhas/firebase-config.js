@@ -1,0 +1,10 @@
+// Configuração do projeto Firebase "HR Smart Barbearia" (é pública por natureza; a segurança fica nas regras do Firestore).
+// Para abrir em modo demonstração, use o endereço com ?demo
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAIqfm-0E_aEMCpSFMURfrhifI1XFhqK1E",
+  authDomain: "hr-smart-barbearia.firebaseapp.com",
+  projectId: "hr-smart-barbearia",
+  storageBucket: "hr-smart-barbearia.firebasestorage.app",
+  messagingSenderId: "136256032033",
+  appId: "1:136256032033:web:14cc71f58d5bcfb95b4260"
+};

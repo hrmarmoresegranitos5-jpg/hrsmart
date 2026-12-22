@@ -251,5 +251,107 @@ service cloud.firestore {
         allow create, delete: if hrAdmin();
       }
     }
+
+    // ===== ESTÚDIO DE UNHAS (unhas/) — só blocos novos; os de cima continuam valendo
+    function estPath(bid) { return /databases/$(database)/documents/estudios/$(bid); }
+    function estDoc(bid, col, id) { return /databases/$(database)/documents/estudios/$(bid)/$(col)/$(id); }
+    function estOnline(bid) { return get(estDoc(bid, 'publico', 'loja')).data.online.ativo == true; }
+    function convUnhas(c) { return get(convPath(c)).data; }
+    function txt(d, k, n) { return d.get(k, '') is string && d.get(k, '').size() <= n; }
+
+    // O acesso da dona nasce junto com o estúdio (mesma operação)
+    match /acessos/{em} {
+      allow create: if logado() && em == meuEmail() && request.resource.data.papel == 'dono'
+        && !exists(estPath(request.resource.data.bid)) && existsAfter(estPath(request.resource.data.bid));
+    }
+    match /convites/{id} {
+      allow update: if logado() && resource.data.get('tipo', '') == 'unhas'
+        && resource.data.usado == false && resource.data.get('cancelado', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usado', 'usadoPor', 'usadoEm', 'bid'])
+        && request.resource.data.usado == true && request.resource.data.usadoPor == meuEmail()
+        && (resource.data.get('email', '') == '' || resource.data.email == meuEmail())
+        && request.resource.data.bid == resource.data.bid
+        && existsAfter(estPath(request.resource.data.bid));
+    }
+    match /estudios/{bid} {
+      allow get: if membro(bid) || hrAdmin();
+      allow list: if hrAdmin();
+      allow create: if logado()
+        && getAfter(acessoPath()).data.bid == bid && getAfter(acessoPath()).data.papel == 'dono'
+        && request.resource.data.convite is string
+        && convUnhas(request.resource.data.convite).get('tipo', '') == 'unhas'
+        && convUnhas(request.resource.data.convite).usado == false
+        && convUnhas(request.resource.data.convite).get('cancelado', false) == false
+        && getAfter(convPath(request.resource.data.convite)).data.usado == true
+        && getAfter(convPath(request.resource.data.convite)).data.bid == bid
+        && !exists(/databases/$(database)/documents/barbearias/$(bid)) && !exists(mercPath(bid));
+      allow update: if dono(bid);
+
+      // O que a página da cliente mostra
+      match /publico/{id}  { allow read: if true; allow write: if dono(bid) && id == 'loja'; }
+      match /servicos/{id} { allow read: if true; allow write: if dono(bid); }
+      match /galeria/{id}  { allow read: if true; allow write: if dono(bid); }
+
+      // Horários ocupados, sem nome. Pela internet só cria, nunca sobrescreve: duas pessoas no mesmo horário = uma reserva
+      match /slots/{id} {
+        allow read: if true;
+        allow write: if dono(bid);
+        allow create: if estOnline(bid)
+          && request.resource.data.keys().hasOnly(['data', 'hora', 'agId'])
+          && request.resource.data.agId is string && request.resource.data.agId.matches('^[0-9a-f]{32}$')
+          && id == request.resource.data.data + '_' + request.resource.data.hora
+          && !exists(estDoc(bid, 'agendamentos', request.resource.data.agId))
+          && getAfter(estDoc(bid, 'agendamentos', request.resource.data.agId)).data.data == request.resource.data.data
+          && id in getAfter(estDoc(bid, 'agendamentos', request.resource.data.agId)).data.slots;
+      }
+      // Pedido da cliente: entra sempre como pendente, sem preço nem pagamento (o painel calcula pela tabela de serviços)
+      match /agendamentos/{id} {
+        allow read, write: if dono(bid);
+        allow create: if estOnline(bid) && id.matches('^[0-9a-f]{32}$')
+          && request.resource.data.keys().hasOnly(['data', 'hora', 'servicos', 'arte', 'min', 'clienteNome', 'clienteTel', 'obs', 'status', 'origem', 'slots', 'criadoEm', 'aceiteEm'])
+          && request.resource.data.status == 'pendente' && request.resource.data.origem == 'online'
+          && request.resource.data.data.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$') && request.resource.data.hora.matches('^[0-2][0-9]:[03]0$')
+          && request.resource.data.clienteNome is string && request.resource.data.clienteNome.size() >= 3 && request.resource.data.clienteNome.size() <= 70
+          && request.resource.data.clienteTel.matches('^[0-9]{10,11}$') && txt(request.resource.data, 'obs', 300)
+          && request.resource.data.servicos is list && request.resource.data.servicos.size() >= 1 && request.resource.data.servicos.size() <= 10
+          && request.resource.data.arte is int && request.resource.data.arte >= 0 && request.resource.data.arte <= 10
+          && request.resource.data.min is number && request.resource.data.min <= 720
+          && request.resource.data.slots is list && request.resource.data.slots.size() >= 1 && request.resource.data.slots.size() <= 18
+          && request.resource.data.slots[0] == request.resource.data.data + '_' + request.resource.data.hora
+          && existsAfter(estDoc(bid, 'slots', request.resource.data.slots[0]))
+          && getAfter(estDoc(bid, 'slots', request.resource.data.slots[0])).data.agId == id
+          && existsAfter(estDoc(bid, 'acompanhar', id))
+          && txt(request.resource.data, 'criadoEm', 40) && txt(request.resource.data, 'aceiteEm', 40) && request.resource.data.aceiteEm.size() > 10;
+      }
+      // Página "seu horário": quem tem o link (código aleatório de 32 letras) lê; só o primeiro nome aparece
+      match /acompanhar/{id} {
+        allow get: if true;
+        allow list, write: if dono(bid);
+        allow create: if estOnline(bid) && !exists(estDoc(bid, 'agendamentos', id)) && existsAfter(estDoc(bid, 'agendamentos', id))
+          && request.resource.data.keys().hasOnly(['nome', 'data', 'hora', 'min', 'itens', 'arte', 'valor', 'sinal', 'sinalPago', 'status'])
+          && request.resource.data.status == 'pendente' && request.resource.data.sinalPago == false
+          && txt(request.resource.data, 'nome', 30) && request.resource.data.itens is list && request.resource.data.itens.size() <= 10
+          && request.resource.data.valor is number && request.resource.data.sinal is number
+          && request.resource.data.data == getAfter(estDoc(bid, 'agendamentos', id)).data.data;
+        allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pedido', 'pedidoEm'])
+          && request.resource.data.pedido in ['paguei', 'cancelar', 'remarcar'] && txt(request.resource.data, 'pedidoEm', 40)
+          && resource.data.status in ['pendente', 'confirmado'];
+      }
+      // Ficha de saúde (dado sensível): a cliente envia uma vez, com autorização; só a dona lê. A HR Smart não lê.
+      match /fichas/{id} {
+        allow read, write: if dono(bid);
+        allow create: if exists(estDoc(bid, 'acompanhar', id))
+          && request.resource.data.keys().hasOnly(['alergia', 'pele', 'diabetes', 'gestante', 'remedio', 'alergiaQual', 'aceite', 'aceiteEm'])
+          && request.resource.data.aceite == true && txt(request.resource.data, 'alergiaQual', 300) && txt(request.resource.data, 'aceiteEm', 40)
+          && request.resource.data.alergia in ['sim', 'nao', ''] && request.resource.data.pele in ['sim', 'nao', ''] && request.resource.data.diabetes in ['sim', 'nao', '']
+          && request.resource.data.gestante in ['sim', 'nao', ''] && request.resource.data.remedio in ['sim', 'nao', ''];
+      }
+      match /clientes/{id}   { allow read, write: if dono(bid); }
+      match /fotos/{id}      { allow read, write: if dono(bid); }
+      match /caixa/{id}      { allow read, write: if dono(bid); }
+      match /areceber/{id}   { allow read, write: if dono(bid); }
+      match /materiais/{id}  { allow read, write: if dono(bid); }
+      match /bloqueios/{id}  { allow read, write: if dono(bid); }
+    }
   }
 }

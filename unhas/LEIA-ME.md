@@ -1,0 +1,39 @@
+# Estúdio de unhas (HR Smart)
+Primeira cliente: Ellen Nails. Vanilla JS, sem build. Dados em `/estudios/{bid}` no Firebase `hr-smart-barbearia`.
+
+| Endereço | O que é |
+|---|---|
+| `index.html` | painel da dona (login Google) |
+| `index.html?demo` | demonstração com apresentação e voz; dados inventados, só no aparelho |
+| `agendar.html?b=<código>` | página da cliente (link da bio) |
+| `agendar.html?b=<código>&p=<pedido>` | acompanhar, pagar o sinal, ficha de saúde, remarcar |
+
+## Arquivos
+`js/core.js` datas, horários, preço, cartão, Pix, cor da logo · `js/db.js` Firebase ou demonstração · `js/loja.js` o que é público · `js/app.js` painel (`V` telas, `A` toques, `F` formulários, `H` segurar) · `js/agendar.js` página da cliente · `js/exemplo.js` serviços iniciais (sem preço) e demonstração.
+
+## Atendente (22/12, v2)
+A Ellen usa o **WhatsApp pessoal** por enquanto: robô em número pessoal é contra as regras do WhatsApp e pode bloquear o número. Por isso a atendente **prepara** (`js/atendente.js`) e ela **envia** com um toque; só conta como enviada depois de "Enviei".
+- Fila: manutenção (no prazo e mais uma vez após 7 dias), horário de amanhã, cuidados, sumidas. Cliente pode sair dos lembretes (`semRecado`).
+- IA: Gemini, chave só no aparelho dela. Não recebe nome, telefone nem ficha de saúde. Texto com preço, desconto, link ou horário inventado é jogado fora e entra o modelo pronto.
+- "Ela respondeu?": sugestão só com horário livre e preço do sistema.
+- Aviso de manhã: painel manda só dias e quantidades para `/unhas/dias`; o cron do `avisos-worker` avisa a dona.
+- Quando ela tiver WhatsApp Business: dá para passar ao envio automático pela conexão oficial da Meta, usando a mesma `fila()`.
+
+## Aparência (22/12, v3)
+Vidro jateado (Padrão HR 59): `css/vidro.css`, liga com `html.vidro`. Em Ajustes › Aparência a dona escolhe Vidro jateado (padrão), Vidro com a logo ou Liso. Transparência 30, 50 (padrão, escolha do Hangel) ou 70%. Cor tirada da logo; grão em SVG; desfoque de verdade só em barras, janelas e na foto.
+
+## Decisões
+- Preço, tempo e sinal de pedido da internet são recalculados no painel pela tabela de serviços.
+- Horário é reservado em espaços de 30 min numa transação: duas pessoas no mesmo horário = uma reserva.
+- Lançamento do caixa tem código fixo por atendimento (`ag_`, `sinal_`, `dev_`): tocar duas vezes não duplica.
+- Pix nunca é confirmado sozinho: a dona confere no banco.
+- Fidelidade é contada pelas visitas, não por carimbo.
+- Ficha de saúde: opcional, com autorização; a HR Smart não lê.
+
+## Ligar de verdade
+1. Publicar `barbearia/firestore.rules` no Console do Firebase. 2. Publicar o `avisos-worker` e criar nele o gatilho cron `0 12 * * *` (9h na Bahia). 3. Painel HR Smart › Apps › Novo estúdio de unhas › gerar o link com o Gmail da dona. 4. Ela entra, põe preços, Pix, WhatsApp e horários, e liga a agenda online.
+
+## Ainda não tem
+Mais de uma profissional; card de "Tá resolvido" (princípio 51); voz gravada das falas novas (usa a do aparelho); envio automático de WhatsApp.
+
+Ao mudar arquivo: subir os `?v=` e o `CACHE` do `sw.js`.

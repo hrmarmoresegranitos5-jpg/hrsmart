@@ -1,0 +1,64 @@
+// Dados: Firebase (login Google + Firestore) ou demonstração (guardada só neste aparelho)
+const FB = 'https://www.gstatic.com/firebasejs/10.12.2/', cfg = window.FIREBASE_CONFIG || {};
+const demo = window.UNHAS_DEMO === true || /[?&]demo\b/.test(location.search);
+const copia = o => JSON.parse(JSON.stringify(o));
+let ff, fa, fs, auth, mem = {}; const subs = new Set(), K = 'unhas_demo_v1';
+const salva = () => { try { localStorage.setItem(K, JSON.stringify(mem)); } catch { } subs.forEach(f => f()); };
+
+export const DB = {
+  demo, bid: '', user: null,
+  async init(publico) {
+    if (demo) { try { mem = JSON.parse(localStorage.getItem(K) || '{}'); } catch { mem = {}; } return; }
+    const [a, f, l] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-firestore.js'), publico ? null : import(FB + 'firebase-auth.js')]);
+    const app = a.initializeApp(cfg); ff = f; fa = l;
+    try { fs = ff.initializeFirestore(app, publico ? {} : { localCache: ff.persistentLocalCache({ tabManager: ff.persistentMultipleTabManager() }) }); } catch { fs = ff.getFirestore(app); }
+    if (l) { auth = l.getAuth(app); auth.languageCode = 'pt'; }
+  },
+  onAuth(cb) { return fa.onAuthStateChanged(auth, u => { this.user = u ? { uid: u.uid, email: (u.email || '').toLowerCase(), nome: u.displayName || '' } : null; cb(this.user); }); },
+  async entrar() {
+    const p = new fa.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+    try { await fa.signInWithPopup(auth, p); } catch (e) { if (e.code === 'auth/popup-blocked') return fa.signInWithRedirect(auth, p); if (!/popup-closed|cancelled/.test(e.code)) throw e; }
+  },
+  async sair() { await fa.signOut(auth); try { await ff.terminate(fs); await ff.clearIndexedDbPersistence(fs); } catch { } location.reload(); },   // apaga a cópia dos dados deste aparelho
+  token: () => auth?.currentUser?.getIdToken(),
+
+  c(col) { return col[0] === '/' ? col.slice(1) : `estudios/${this.bid}/${col}`; },
+  ref(col, id) { return ff.doc(fs, this.c(col), id); },
+  async get(col, id) {
+    if (demo) { const v = mem[this.c(col)]?.[id]; return v ? { id, ...copia(v) } : null; }
+    const d = await ff.getDoc(this.ref(col, id)); return d.exists() ? { id: d.id, ...d.data() } : null;
+  },
+  _q(col, f) { const r = ff.collection(fs, this.c(col)); return f ? ff.query(r, ff.where(f[0], f[1], f[2])) : r; },
+  _l(col, f) { return Object.entries(mem[this.c(col)] || {}).map(([id, v]) => ({ id, ...copia(v) })).filter(x => !f || (f[1] === '==' ? x[f[0]] === f[2] : x[f[0]] >= f[2])); },
+  async lista(col, f) { if (demo) return this._l(col, f); return (await ff.getDocs(this._q(col, f))).docs.map(d => ({ id: d.id, ...d.data() })); },
+  ouve(col, cb, f, erro) {
+    if (demo) { const r = () => cb(this._l(col, f)); subs.add(r); r(); return () => subs.delete(r); }
+    return ff.onSnapshot(this._q(col, f), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), e => { console.error(col, e.code); erro?.(e); });
+  },
+  ouveDoc(col, id, cb, erro) {
+    if (demo) { const r = () => { const v = mem[this.c(col)]?.[id]; cb(v ? { id, ...copia(v) } : null); }; subs.add(r); r(); return () => subs.delete(r); }
+    return ff.onSnapshot(this.ref(col, id), d => cb(d.exists() ? { id: d.id, ...d.data() } : null), e => { console.error(col, e.code); erro?.(e); });
+  },
+  // ops: ['set'|'junta'|'del', coleção, id, dados] numa operação só (ou grava tudo, ou nada)
+  async grava(ops) {
+    if (demo) { for (const [o, col, id, d] of ops) { const k = this.c(col), t = mem[k] = mem[k] || {}; if (o === 'del') delete t[id]; else t[id] = o === 'junta' ? { ...t[id], ...copia(d) } : copia(d); } return salva(); }
+    const b = ff.writeBatch(fs); for (const [o, col, id, d] of ops) o === 'del' ? b.delete(this.ref(col, id)) : b.set(this.ref(col, id), copia(d), { merge: o === 'junta' });
+    const p = b.commit(); if (navigator.onLine) await p; else p.catch(console.error);   // sem internet: fica guardado no aparelho e sobe depois
+  },
+  // Reserva horários: lê os espaços e só grava se todos estiverem livres (ou já forem deste atendimento). Duas pessoas no mesmo horário = uma reserva.
+  async reserva(agId, slots, antigos, ops) {
+    const ocupado = () => Object.assign(new Error('ocupado'), { code: 'ocupado' }), novo = s => ({ data: s.slice(0, 10), hora: s.slice(11), agId }), tira = antigos.filter(s => !slots.includes(s));
+    if (demo) {
+      const t = mem[this.c('slots')] || {}; if (slots.some(s => t[s] && t[s].agId !== agId)) throw ocupado();
+      return this.grava([...tira.map(s => ['del', 'slots', s]), ...slots.map(s => ['set', 'slots', s, novo(s)]), ...ops]);
+    }
+    return ff.runTransaction(fs, async tx => {
+      const l = await Promise.all(slots.map(s => tx.get(this.ref('slots', s))));
+      if (l.some(d => d.exists() && d.data().agId !== agId)) throw ocupado();
+      tira.forEach(s => tx.delete(this.ref('slots', s)));
+      slots.forEach((s, i) => { if (!l[i].exists()) tx.set(this.ref('slots', s), novo(s)); });
+      for (const [o, col, id, d] of ops) o === 'del' ? tx.delete(this.ref(col, id)) : tx.set(this.ref(col, id), copia(d), { merge: o === 'junta' });
+    });
+  },
+  vazio: () => !Object.keys(mem).length, zera() { mem = {}; salva(); }, poe(m) { mem = m; salva(); },
+};
