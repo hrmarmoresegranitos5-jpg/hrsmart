@@ -75,6 +75,7 @@ Aparência e acabamento completos em **`docs/PADRAO-VISUAL-HR.md`** (cara própr
 - [ ] Visual próprio da marca do cliente (logo, cores, textos), não a tela genérica que a IA entrega.
 
 ## 4. Como aplicar
+- Sistema com caixa, estoque, papel impresso ou equipe: cumprir também o **`PADRAO-LOJA-HR.md`** (o que a loja exige no dia a dia).
 - Ao mexer em um sistema, conferir os itens que a mudança toca; ao criar coleção nova, atualizar as regras do Firestore no mesmo commit.
 - Registrar o andamento em `docs/TAREFAS.md` (seção "Padrão HR Smart") e no `docs/PROGRESSO.md`.
 - Textos legais: modelos em `docs/legal/` (a criar), adaptados por loja. Não são aconselhamento jurídico: o lojista deve revisar com um contador/advogado.

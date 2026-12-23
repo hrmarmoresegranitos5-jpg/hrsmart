@@ -1,6 +1,6 @@
 # CLAUDE.md
 Siga `AGENTS.md` (regras comuns a todas as IAs) e comece por `docs/HANDOFF.md`.
-**Obrigatório:** ler e cumprir `docs/PADRAO-HR-SMART.md`, `docs/PADRAO-VISUAL-HR.md` e `docs/BIBLIOTECA-PADROES.md` — índice e como editar em `docs/PADRAO-HR-LEIA-PRIMEIRO.md` (segurança, LGPD, visual e a biblioteca de referências do Hangel) antes de alterar qualquer sistema; dizer na resposta o que foi conferido.
+**Obrigatório:** ler e cumprir `docs/PADRAO-HR-SMART.md`, `docs/PADRAO-VISUAL-HR.md`, `docs/PADRAO-LOJA-HR.md` (caixa, estoque, impressão) e `docs/BIBLIOTECA-PADROES.md` — índice e como editar em `docs/PADRAO-HR-LEIA-PRIMEIRO.md` (segurança, LGPD, visual e a biblioteca de referências do Hangel) antes de alterar qualquer sistema; dizer na resposta o que foi conferido.
 
 
 Específico do Claude:

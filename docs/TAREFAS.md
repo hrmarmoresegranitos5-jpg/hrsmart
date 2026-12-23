@@ -1,5 +1,11 @@
 # Tarefas (por prioridade dentro de cada sistema)
 
+## Levar o PADRAO-LOJA-HR para os sistemas (23/12/2026)
+1. Não perder cadastro, configuração não lida e internet ruim (regras 1 a 3): mercadinho, barbearia, estúdio, Pedido Certo, celulares.
+2. Teclado do celular e números do resumo que abrem a lista (regra 10).
+3. Só desativar (regra 9) e atualização sozinha quando parado (regra 11).
+4. Orçamento (regra 5): mercadinho e estúdio, se o cliente quiser.
+
 ## Belo Cavalheiro (repositório privado próprio) — virada do SMB concluída em 12/12; ver HANDOFF
 <!-- histórico -->
 Já importado: 235 peças (código, nome, categoria, estoque e preço de venda — relatórios REL_ESTOQUE e Rel_ProdPreco de 11/12).
