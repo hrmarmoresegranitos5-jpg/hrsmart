@@ -62,3 +62,8 @@ html:is(.fd-couro, .fd-logo) .dlg { background: var(--vj-grao), rgba(30, 29, 32,
 @media (prefers-reduced-transparency: reduce) { html:is(.fd-couro, .fd-logo) { --vj-cor-c: #1c1b1e; --vj-cor-b: #27262a; --vj-grao: none; } }
 /* agenda: a linha da hora passa por trás do cartão, não risca o nome do cliente */
 .nowline { z-index: 1; } .nowline span { background: #c23f3d; color: #fff; }
+
+/* o que a Bia pergunta ao dono */
+.zc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .zc-chips .ia-chip { margin: 0; min-height: 44px; text-align: left; white-space: normal; }
+.bs-t { display: block; margin-top: 8px; } .bs-i { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; } .bs-i b { overflow-wrap: anywhere; } .bs-i textarea { width: 100%; }
+.bs-b { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; } .bs-b .btn { min-height: 44px; }
