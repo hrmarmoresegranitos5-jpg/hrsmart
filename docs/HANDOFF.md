@@ -163,4 +163,4 @@
 - 22/12/2026 (Claude): unhas v9 — paletas profissionais tiradas da logo (destaque + ambiente), letra clássica do nome, capa com olho que abre (`unhas/js/olho.js`) e demonstração com a marca da Suellen Parlandim Beauty (`unhas/suellen-parlandim.html`). Candidato a levar para os outros sistemas: `paletasDaLogo`.
 - 22/12/2026 (Claude): unhas v10 — o olho da capa deixou de ser desenho e virou olho realista em 3D (`unhas/olho/*.webp`, fonte em `kit/olho-3d`); prévia da Suellen refeita (`suellen-parlandim-2.jpg`).
 - 22/12/2026 (Claude): unhas v11 — capa do ramo olhar mostra o antes e o depois (`unhas/olho/antes.webp`, `kit/olho-3d/antes.py`).
-- 22/12/2026 (Claude): unhas v12 — o olho 3D da capa foi trocado por filmagem real (Pexels 5944680), com antes e depois e aviso "Imagem ilustrativa"; receita em `kit/olho-real` (o 3D saiu do repositório).
+- 22/12/2026 (Claude): unhas v12–13 — o olho 3D da capa foi trocado por filmagem real (Pexels 5944680), com antes e depois e aviso "Imagem ilustrativa"; receita em `kit/olho-real` (o 3D saiu do repositório).
