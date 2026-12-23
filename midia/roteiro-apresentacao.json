@@ -48,6 +48,10 @@
    "Quem está na cadeira. Mostra o cliente, o corte e quanto falta para acabar."
   ],
   [
+   "109fa185",
+   "Agenda sem confusão. Cada serviço ocupa o tempo certo. Duas clientes nunca pegam o mesmo horário."
+  ],
+  [
    "125c4f36",
    "Bolo e salgado por encomenda. O cliente escolhe o dia e a hora. A cozinha só vê a encomenda no dia certo, e o dono vê a lista toda."
   ],
@@ -104,8 +108,16 @@
    "Chegou sem marcar. Um toque e o cliente entra na fila do barbeiro, com a hora prevista."
   ],
   [
+   "248a6375",
+   "O dinheiro se organiza sozinho. O que você recebe entra aqui. Anote os gastos e veja quanto sobrou."
+  ],
+  [
    "24c636cb",
    "Pagamento: Pix com QR na hora. Aperta F 2 e escolhe Dinheiro (calcula o troco), Cartão, Pix ou Fiado. No Pix o QR Code já sai com o valor, o cliente só aponta o celular."
+  ],
+  [
+   "26e3b1fa",
+   "Marcou pela internet? O pedido chega aqui com preço, tempo e sinal calculados. Você só confirma."
   ],
   [
    "28186268",
@@ -126,6 +138,10 @@
   [
    "2bdd1d63",
    "Só o dono: o painel. Com o pin do dono: vendas de hoje, comparação com ontem, horário de pico e quem atendeu."
+  ],
+  [
+   "2bf9098d",
+   "Caixa. O que você recebe no atendimento entra sozinho."
   ],
   [
    "2c5c43af",
@@ -296,6 +312,10 @@
    "Aprovar pelo celular. O cliente aprova a imagem ou pede ajuste ali mesmo. Fica tudo registrado."
   ],
   [
+   "650b2dda",
+   "Nada fica para trás. A sua rotina para abrir e fechar o dia, do seu jeito. Recomeça sozinha toda manhã."
+  ],
+  [
    "65b7f5ab",
    "Avise o próximo. O corte está acabando? Um toque chama o próximo pelo WhatsApp."
   ],
@@ -312,6 +332,10 @@
    "Puxar comanda. Quem comeu sentado paga na saída: digite o número e a conta entra pronta no caixa."
   ],
   [
+   "7025c7b8",
+   "A atendente lembra por você. Chegou a hora da manutenção, a mensagem já está escrita. Você confere e envia pelo seu WhatsApp."
+  ],
+  [
    "70573914",
    "Ache qualquer aparelho. Digite o modelo, a cor ou bipe o código do IMEI."
   ],
@@ -322,6 +346,14 @@
   [
    "7313e546",
    "Frito agora. Um toque na cozinha e o cardápio dos clientes mostra que acabou de sair. Vende na hora."
+  ],
+  [
+   "74f21f30",
+   "Atendente. Toque em Enviar: abre o seu WhatsApp com o texto. Você só aperta enviar."
+  ],
+  [
+   "74f2aa02",
+   "Clientes. Cada cliente guarda histórico, gosto, ficha de saúde e fotos."
   ],
   [
    "776d5996",
@@ -368,6 +400,10 @@
    "App do entregador. O entregador vê o que pegar e abre o endereço no mapa."
   ],
   [
+   "8b735b56",
+   "Atendente. Aqui aparece quem já está na hora da manutenção, com a mensagem pronta."
+  ],
+  [
    "8c6f43ee",
    "O que resolver agora. Cliente esperando aparelho que já chegou, envio para despachar, conserto pronto. Tudo com um botão."
   ],
@@ -402,6 +438,10 @@
   [
    "952622f9",
    "Escolha o período. Hoje, a semana, o mês ou as datas que quiser."
+  ],
+  [
+   "968c175c",
+   "Hoje. Pedido novo da internet espera você confirmar."
   ],
   [
    "9957b3bc",
@@ -496,12 +536,20 @@
    "No seu celular: o app do dono. De casa você acompanha tudo: vendido hoje, lucro, gastos, estoque baixo e fiado. Aponte a câmera do celular:"
   ],
   [
+   "b8f2dcfe",
+   "Hoje. Ela chegou? Toque em Começar: conta o tempo e abre a ficha técnica. No fim, Receber e o dinheiro entra no caixa."
+  ],
+  [
    "b8f32ce4",
    "Cardápio pelo QR da mesa. O cliente aponta a câmera para o QR da mesa e já vê o cardápio com fotos e ponto da carne. O pedido cai direto na churrasqueira."
   ],
   [
    "b991819e",
    "Funciona até sem internet. Se a internet cair, o caixa continua vendendo e manda tudo quando voltar. Pronto!"
+  ],
+  [
+   "bc1a582f",
+   "Agenda. Toque numa cliente para receber, remarcar ou avisar."
   ],
   [
    "bd111472",
@@ -518,6 +566,10 @@
   [
    "bee9275d",
    "Caixa que fecha certinho. O sistema sabe quanto tem que ter na gaveta. No fechamento aparece se sobrou ou faltou."
+  ],
+  [
+   "c0589d82",
+   "Cada cliente com a sua ficha. O que você usou em cada visita, alergias, fotos e tudo que ela já fez."
   ],
   [
    "c059db55",
@@ -544,12 +596,24 @@
    "O dia num olhar. O que entrou, o que saiu, as comissões e o saldo."
   ],
   [
+   "c836aa10",
+   "Uma página só sua. Ligue a agenda online, coloque o link na bio do Instagram e as clientes marcam sozinhas."
+  ],
+  [
    "c877daf4",
    "Vendeu quanto? Lucrou quanto? Tudo sai das vendas, sem você somar nada."
   ],
   [
    "c9ac93e7",
    "Cartão fidelidade no celular. Cortou e pagou, ganhou o selo. O cliente vê no próprio celular quanto falta para o prêmio."
+  ],
+  [
+   "cb379d5c",
+   "Seu dia num olhar. Quem é a próxima, que horas e o que vai fazer. Toque em Começar: conta o tempo e abre a ficha técnica dela."
+  ],
+  [
+   "cce39242",
+   "Serviços. Preço e tempo daqui valem para a agenda da internet."
   ],
   [
    "ce0a149b",
@@ -572,12 +636,24 @@
    "No seu celular: app do dono. De casa você acompanha tudo. Aponte a câmera:"
   ],
   [
+   "d167286c",
+   "A cliente respondeu? Cole a mensagem dela e receba uma resposta com os seus horários livres."
+  ],
+  [
    "d30dc12c",
    "Comissão calculada. Quanto cada barbeiro cortou e quanto tem a receber. Sem conta no papel."
   ],
   [
    "d33c6d1b",
    "Bipou, entrou. Leite, refrigerante, biscoito: o leitor lança com o preço certo. Digitar o começo do nome também acha."
+  ],
+  [
+   "d3eba1ee",
+   "Caixa. Anote aqui os gastos para saber quanto sobrou."
+  ],
+  [
+   "d4cc6734",
+   "Serviços. Serviço sem preço não aparece para a cliente."
   ],
   [
    "d571f879",
@@ -632,6 +708,10 @@
    "Estoque sempre em dia. Cada venda baixa sozinha. O que está acabando ou perto de vencer aparece separado."
   ],
   [
+   "e0d83499",
+   "Agenda. Toque num horário vazio para marcar."
+  ],
+  [
    "e252c02f",
    "Olá! Este é o sistema da sua padaria. Em três minutinhos eu te mostro o dia a dia. Vamos lá?"
   ],
@@ -668,6 +748,10 @@
    "Bipou, entrou. O atendente só bipa o código de barras. O produto entra com o preço certo e o total vai somando, sem digitar nada."
   ],
   [
+   "f31dde87",
+   "Atendente. A cliente respondeu? Cole a mensagem dela e receba uma sugestão."
+  ],
+  [
    "f44ad190",
    "O que o cliente vê. Ele abre um link, sem senha, e acompanha em que etapa está o projeto."
   ],
@@ -702,6 +786,10 @@
   [
    "fe18d07a",
    "A fila não para. Cliente voltou pra pegar o leite? F 3 guarda a venda e você atende o próximo."
+  ],
+  [
+   "ff165e1f",
+   "Clientes. Quem marca pela internet entra aqui sozinha quando você confirma."
   ],
   [
    "ffd40bad",
