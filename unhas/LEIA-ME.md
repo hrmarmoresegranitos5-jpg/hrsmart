@@ -48,6 +48,13 @@ Para quem atende sozinha. Dois botões em Ajustes › Funções: **Ficha técnic
 - A demonstração recomeça sozinha todo dia (`db.js`).
 - Não precisou mudar as regras do banco: só a dona lê e escreve esses campos.
 
+## Crescer (23/12, v17) · `js/crescer.js`
+- **Encaixe e lista de espera** (`clientes.espera`): calcula o tempo livre seguido e mostra quem cabe, nesta ordem: lista de espera, quem está na hora de voltar, quem pode adiantar. Cancelou um horário, a lista abre sozinha (sem quem desmarcou). Marcar tira da espera.
+- **Antes e depois**: imagem 1080×1350 ou 1080×1920 com a marca, feita no aparelho; só monta com `fotosOk`. Na demonstração sai carimbada "Imagem de exemplo".
+- **Termo assinado** (`fichas/termo_<cliente>`) e **teste de alergia** (`fichas/teste_<cliente>`): só a dona lê; saem quando a cliente é apagada. O texto é modelo inicial (`RAMOS[..].termo`), editável em Ajustes; precisa de revisão da dona e, de preferência, de advogado. Reação vira alerta nos atendimentos.
+- **Meta do mês** e **lucro por hora** (`estudios.meta`, `estudios.custos`): `servicos` e `publico` são de leitura pública, então custo e meta **nunca** vão para lá.
+- Sem mudança nas regras do banco.
+
 ## Aparência (22/12, v3)
 Vidro jateado (Padrão HR 59): `css/vidro.css`, liga com `html.vidro`. Em Ajustes › Aparência a dona escolhe Vidro jateado (padrão), Vidro com a logo ou Liso. Transparência 30, 50 (padrão, escolha do Hangel) ou 70%. Cor tirada da logo; grão em SVG; desfoque de verdade só em barras, janelas e na foto.
 

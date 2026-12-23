@@ -1,6 +1,6 @@
 // Divulgar horários livres (imagem para Story e status), trazer clientes do celular e contar vagas
-import * as C from './core.js?v=16';
-import { RM } from './ramos.js?v=16';
+import * as C from './core.js?v=17';
+import { RM } from './ramos.js?v=17';
 const { $, esc, hoje, soma, deYmd, min, dur, telOk, telLimpo, telBr, plural, toast, I } = C;
 
 // feriados nacionais (os da cidade ela fecha em Fechar horário)
@@ -65,11 +65,12 @@ export function ligar({ S, A, F, DB, folha, fecha, ocupados, erro, falhou, novoI
     const t = e.target; if (t.form?.id === 'fDv') { D.id = t.form.dvSv.value; D.n = +t.form.dvN.value; calculaD(); const n = t.name; telaDiv(); return $('#fDv')[n].focus(); }
     if (t.dataset?.dv) { if (t.checked && escolhidos().length >= 6) { t.checked = false; return toast('Cabem 6 dias na imagem. Tire um antes.'); } t.checked ? D.fora.delete(t.dataset.dv) : D.fora.add(t.dataset.dv); pinta(); }
   });
-  A.dvManda = async () => {
-    if (!blob) return; const arq = new File([blob], `horarios-livres-${hoje()}.jpg`, { type: 'image/jpeg' });
+  async function compartilha(b, nome) {
+    const arq = new File([b], nome, { type: 'image/jpeg' });
     if (navigator.canShare?.({ files: [arq] })) { try { await navigator.share({ files: [arq] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = arq.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Imagem baixada', 'ok');
-  };
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Imagem baixada', 'ok');
+  }
+  A.dvManda = () => blob && compartilha(blob, `horarios-livres-${hoje()}.jpg`);
   A.dvTexto = async b => { try { await navigator.clipboard.writeText(textoVagas()); const v = b.innerHTML; b.classList.add('feito'); b.innerHTML = I.ok + 'Copiado'; setTimeout(() => { if (b.isConnected) { b.classList.remove('feito'); b.innerHTML = v; } }, 1800); } catch { toast('Não consegui copiar', 'erro'); } };
   const cartao = () => { const s = svPadrao(); if (!s) return ''; const n = vagas(s.min, 7).reduce((t, v) => t + (feriado(v.d) && !okF(v.d) ? 0 : v.h.length), 0); return n ? `<section class="cx"><h2>Encher a agenda</h2><p class="mut">Cabem mais ${plural(n, 'cliente', 'clientes')} nos próximos 7 dias, contando ${dur(s.min)} para cada uma.</p><button class="b cheio" data-a="divulgar">${I.galeria}Divulgar horários livres</button></section>` : ''; };
 
@@ -90,5 +91,5 @@ export function ligar({ S, A, F, DB, folha, fecha, ocupados, erro, falhou, novoI
     folha(T.length ? plural(T.length, 'cliente nova', 'clientes novas') : 'Nenhuma cliente nova', `${av ? `<p class="cl-ok">${av}.</p>` : ''}<div class="lista">${T.slice(0, 200).map(c => `<div class="li"><span><b>${esc(c.nome)}</b><small>${telBr(c.tel)}</small></span></div>`).join('')}</div>`, `<button class="b" data-a="trazer">Voltar</button>${T.length ? '<button class="b pri" data-a="trazOk">Cadastrar</button>' : ''}`);
   }
   A.trazOk = async b => { b.disabled = true; b.textContent = 'Salvando…'; const l = T, ops = l.map(c => ['set', 'clientes', novoId(), { ...c, criadoEm: hoje(), resgates: 0 }]); try { for (let i = 0; i < ops.length; i += 400) await DB.grava(ops.slice(i, i + 400)); T = []; fecha(); toast(plural(l.length, 'cliente cadastrada', 'clientes cadastradas'), 'ok'); } catch (e) { b.disabled = false; b.textContent = 'Cadastrar'; falhou(e); } };
-  return { cartao, cartaoFeriado, naoOferece: d => !!feriado(d) && !okF(d) };
+  return { im, cobre, caixa, compartilha, cartao, cartaoFeriado, naoOferece: d => !!feriado(d) && !okF(d) };
 }

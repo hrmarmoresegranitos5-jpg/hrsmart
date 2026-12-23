@@ -1,7 +1,7 @@
 // Bancada de quem atende sozinha: modo atendimento (tempo, atraso), ficha técnica por visita (mapping), rotina do dia, resumo do dia e validade do material.
 // Guarda em: agendamentos.{comecouEm,tecnica} · estudios.{rotina,rotinaFeita} · materiais.{abertoEm,dura}
-import * as C from './core.js?v=16';
-import { RM } from './ramos.js?v=16';
+import * as C from './core.js?v=17';
+import { RM } from './ramos.js?v=17';
 const { $, $$, esc, hoje, soma, dias, min, hm, dur, dBr, plural, toast, I } = C, ZONAS = ['Dentro', '', 'Meio', '', 'Fora'];
 
 // ---------- mapping desenhado: olho fechado visto de frente, cílio de cada zona com o comprimento anotado ----------
@@ -86,10 +86,15 @@ export function ligar({ S, A, F, H, DB, mod, folha, fecha, desenha, erro, falhou
   const vencendo = () => S.materiais.filter(m => vence(m) && dias(hoje(), vence(m)) <= 3);
 
   // ---------- tempo real de cada serviço ----------
-  function tempos() {
+  function amostras() {
     const o = {}; for (const a of S.ags) if (a.status === 'atendido' && a.comecouEm && a.terminouEm && a.servicos?.length === 1) { const m = (Date.parse(a.terminouEm) - Date.parse(a.comecouEm)) / 6e4; if (m >= 5 && m < 480) (o[a.servicos[0]] = o[a.servicos[0]] || []).push(m); }
+    return o;
+  }
+  const mediana = v => Math.round([...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] / 5) * 5, medias = () => Object.fromEntries(Object.entries(amostras()).filter(x => x[1].length >= 3).map(([k, v]) => [k, mediana(v)]));
+  function tempos() {
+    const o = amostras();
     const l = Object.entries(o).filter(x => x[1].length >= 3).map(([id, v]) => { const s = S.servicos.find(x => x.id === id), md = [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)]; return s && { s, md: Math.round(md / 5) * 5, n: v.length }; }).filter(Boolean).sort((a, b) => b.n - a.n).slice(0, 6);
     return l.length ? `<section class="cx"><h2>Quanto tempo você leva</h2><p class="mut">Pelo botão Começar, nas últimas visitas.</p>${l.map(({ s, md }) => { const d = md - s.min; return `<button class="li" data-a="sv" data-id="${s.id}"><span><b>${esc(s.nome)}</b><small>Na agenda: ${dur(s.min)}</small></span><strong class="${d > 10 ? 'ruim' : 'bom'}">${dur(md)}</strong></button>`; }).join('')}</section>` : '';
   }
-  return { rotina, resumoDia, vence, venceTx, vencendo, tempos, verTec, temTec, ultTec, aoFechar };
+  return { rotina, resumoDia, vence, venceTx, vencendo, tempos, medias, verTec, temTec, ultTec, aoFechar };
 }

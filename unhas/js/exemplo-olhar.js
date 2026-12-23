@@ -1,9 +1,9 @@
 // Demonstração do ramo sobrancelhas e cílios (?demo&ramo=olhar&loja=Nome&cor=a0655a). Tudo inventado; as fotos são desenhos.
-import { DB } from './db.js?v=16';
-import { hoje, soma, slotsDe, calcula, deYmd, cartao, paletasDaLogo, reduzFoto } from './core.js?v=16';
-import { publica } from './loja.js?v=16';
-import { usaRamo } from './ramos.js?v=16';
-import { LOJA_BASE, servico, foto } from './exemplo.js?v=16';
+import { DB } from './db.js?v=17';
+import { hoje, soma, slotsDe, calcula, deYmd, cartao, paletasDaLogo, reduzFoto } from './core.js?v=17';
+import { publica } from './loja.js?v=17';
+import { usaRamo } from './ramos.js?v=17';
+import { LOJA_BASE, servico, foto } from './exemplo.js?v=17';
 
 export async function semear() {
   const R = usaRamo('olhar'), q = new URLSearchParams(location.search), h = hoje(), S = R.servicos.map((s, i) => servico(s, i, true)), base = new URL('../exemplo-olhar/', import.meta.url).href;
@@ -12,7 +12,7 @@ export async function semear() {
   const loja = { ...LOJA_BASE, ramo: 'olhar', capaOlho: true, nome: (q.get('loja') || 'Estúdio Olhar').slice(0, 40), sub: R.sub, cor, cores: [cor], logo, instagram: '', whatsapp: '74900000000', endereco: 'Rua do Exemplo, 10', cidade: 'Pilão Arcado', ...(M ? { nome: M.nome, sub: M.sub, frase: M.frase, cidade: M.cidade, endereco: M.endereco, cor: M.cor, amb: M.amb, letra: M.letra, paletas: await paletasDaLogo(logo).then(p => p.map((x, i) => i ? x : { ...x, cor: M.cor, amb: M.amb })) } : {}),
     online: { ...LOJA_BASE.online, ativo: true, pixChave: 'exemplo@demonstracao.com', pixTipo: 'email', pixNome: 'Demonstracao' }, atendente: { antes: 2, retorno: true, lembrete: true, cuidados: true, sumida: true, jeito: '' },
     cartao: { ate: 3, semJuros: 1, margem: 0, taxas: { debito: 1.99, 1: 4.2, 2: 6.1, 3: 7 } }, fidelidade: { meta: 10, premio: R.dica.premio },
-    modulos: { sinal: true, arte: false, ficha: true, fotos: true, retorno: true, atendente: true, fidelidade: true, parcelado: true, fiado: true, materiais: true, tecnica: true, rotina: true }, rotinaFeita: { d: h, a: R.rotina.a.slice(0, 2), f: [] } };
+    modulos: { sinal: true, arte: false, ficha: true, fotos: true, retorno: true, atendente: true, fidelidade: true, parcelado: true, fiado: true, materiais: true, tecnica: true, rotina: true, encaixe: true, termo: true, metas: true }, meta: 3000, custos: { design: 3, henna: 6, brow: 22, fio: 18, brasil: 20, russo: 24, manutc: 12, lash: 20, buco: 2 }, rotinaFeita: { d: h, a: R.rotina.a.slice(0, 2), f: [] } };
   const m = { [`estudios/${DB.bid}`]: {}, estudios: { [DB.bid]: loja } }, P = c => m[`estudios/${DB.bid}/${c}`] = m[`estudios/${DB.bid}/${c}`] || {};
   P('publico').loja = publica(loja); S.forEach(s => P('servicos')[s.id] = s);
   const nomes = ['Aline Castro', 'Renata Lopes', 'Júlia Barros', 'Carla Mendes', 'Patrícia Lima', 'Fernanda Reis', 'Larissa Pinto', 'Bianca Moura', 'Simone Prado', 'Eduarda Farias'];
@@ -40,5 +40,6 @@ export async function semear() {
   [['Cola para extensão', 1, 1, 'frasco'], ['Fios 0.07 curvatura C', 4, 2, 'caixa'], ['Micropore', 6, 3, 'rolo'], ['Henna castanho médio', 1, 1, 'pote'], ['Escovinha descartável', 60, 30, 'un']].forEach(([nome, qtd, min, un], i) => P('materiais')['m' + i] = { nome, qtd, min, un }); Object.assign(P('materiais').m0, { abertoEm: soma(h, -28), dura: 30 });
   P('areceber').r1 = { nome: nomes[3], clienteId: 'c3', valor: 50, venc: soma(h, -2), desc: 'Design com henna', em: h }; P('fichas').c1 = { alergia: 'sim', alergiaQual: 'Esparadrapo comum irrita, usar micropore', lentes: 'sim', aceiteEm: soma(h, -60) };
   ['Volume brasileiro', 'Design com henna', 'Fio a fio, efeito natural', 'Lash lifting'].forEach((l, i) => P('galeria')['f' + i] = { img: fotos[i], legenda: l, ordem: i });
-  P('fotos').p1 = { clienteId: 'c0', img: fotos[0], quando: 'depois', data: soma(h, -21) }; DB.poe(m);
+  const [fa, fd] = await Promise.all(['antes', 'depois'].map(n => foto(`${base}${n}.jpg`))); P('fotos').p1 = { clienteId: 'c0', img: fd, quando: 'depois', data: soma(h, -21) }; P('fotos').p0 = { clienteId: 'c0', img: fa, quando: 'antes', data: soma(h, -21) };
+  Object.assign(P('clientes').c3, { espera: { sv: 'design', turno: 'q', em: soma(h, -2) } }); Object.assign(P('clientes').c8, { espera: { sv: 'manutc', turno: 'm', em: soma(h, -1) } }); P('fichas').teste_c7 = { produto: 'Cola de extensão', data: soma(h, -2), espera: 2, resultado: '' }; DB.poe(m);
 }
