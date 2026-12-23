@@ -49,7 +49,9 @@ export function livres(loja, data, minutos, ocupados, { antecedenciaH = 0, agora
     if (celulas(hm(t), minutos).some(h => ocupados.has(h)) || (folga && (ocupados.has(hm(t - PASSO)) || ocupados.has(hm(t + Math.ceil(minutos / PASSO) * PASSO))))) continue;
     out.push(hm(t));
   }
-  return out;
+  // horário avulso: fora do expediente ou na pausa, só em dia aberto
+  for (const x of loja.avulsos || []) { const t = min(x.h), q = deYmd(data); if (!x.dias?.includes(q.getDay()) || out.includes(x.h) || t + minutos > 1440) continue; q.setHours(0, t, 0, 0); if (q.getTime() >= limite && !celulas(x.h, minutos).some(h => ocupados.has(h))) out.push(x.h); }
+  return out.sort();
 }
 
 // ---------- preço e tempo: sempre calculados pela tabela de serviços, nunca pelo que veio da internet ----------
@@ -59,9 +61,11 @@ export function calcula(ids, arte, servicos, loja) {
   return { itens, arte: n, valor: cent(itens.reduce((t, i) => t + i.preco, 0) + n * (+a.preco || 0)), min: itens.reduce((t, i) => t + i.min, 0) + n * (+a.min || 0) };
 }
 // Catálogo: cada foto com preço vira um "modelo" que pode ser marcado. O tempo e a volta vêm do serviço ligado a ela (g.sv). Código: cat_<foto>
-export function doCatalogo(gal, servicos) {
+// Promoção da foto: g.promo (preço menor) até g.promoAte. 'dia' é o dia do pedido, para o preço prometido valer mesmo se ela confirmar depois
+export const emPromo = (g, dia = hoje()) => +g.promo > 0 && +g.promo < +g.preco && (!g.promoAte || g.promoAte >= dia);
+export function doCatalogo(gal, servicos, dia = hoje()) {
   const at = servicos.filter(s => s.ativo !== false).sort((a, b) => a.ordem - b.ordem);
-  return gal.filter(g => +g.preco > 0).sort((a, b) => a.ordem - b.ordem).map(g => { const s = at.find(x => x.id === g.sv) || (g.sv ? null : at[0]); return s && { id: 'cat_' + g.id, nome: g.legenda || s.nome, preco: +g.preco, min: s.min, retorno: s.retorno, grupo: s.grupo, ordem: g.ordem, sv: s.id, img: g.img, online: s.online !== false || !(s.preco > 0) }; }).filter(Boolean);
+  return gal.filter(g => +g.preco > 0).sort((a, b) => a.ordem - b.ordem).map(g => { const s = at.find(x => x.id === g.sv) || (g.sv ? null : at[0]); return s && { id: 'cat_' + g.id, nome: g.legenda || s.nome, preco: emPromo(g, dia) ? +g.promo : +g.preco, ...(emPromo(g, dia) ? { de: +g.preco, ate: g.promoAte || '' } : {}), min: s.min, retorno: s.retorno, grupo: s.grupo, ordem: g.ordem, sv: s.id, img: g.img, online: s.online !== false || !(s.preco > 0) }; }).filter(Boolean);
 }
 // Escolher um modelo troca o serviço comum (e outro modelo) do mesmo tipo, para não somar duas vezes
 export const escolhe = (ids, id, todos) => { const b = x => { const s = todos.find(y => y.id === x); return s?.sv || x; }; return ids.includes(id) ? ids.filter(x => x !== id) : [...ids.filter(x => b(x) !== b(id)), id]; };
@@ -160,6 +164,7 @@ export const TEXTOS = {
   retorno: 'Oi, {nome}! Já faz {dias} dias que você fez {servico}. Está na hora da manutenção para as unhas continuarem bonitas e firmes. Quer marcar? {link}',
   sinal: 'Oi, {nome}! Recebi seu pedido de {servico} para {dia} às {hora}. Para garantir o horário falta só o sinal de {sinal} no Pix. Acompanhe por aqui: {acompanhar}',
   cuidados: 'Oi, {nome}! Obrigada pela visita. Para suas unhas durarem: use luva na limpeza, passe óleo de cutícula todo dia e não use a unha como ferramenta. Se descolar ou incomodar, me chame.',
+  niver: 'Oi, {nome}! Feliz aniversário! Que seu dia seja lindo e cheio de alegria. {link}',
   receber: 'Oi, {nome}! Tudo bem? Passando para lembrar do valor de {valor} que ficou combinado para {dia}. Se já pagou, pode desconsiderar.',
 };
 export const texto = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '').replace(/ {2,}/g, ' ').trim();
@@ -178,6 +183,7 @@ export const MODULOS = {
   metas: ['Meta e lucro por hora', 'Quanto falta no mês e qual serviço rende mais'],
   retorno: ['Hora de voltar', 'Avisa quem já está no prazo da manutenção'],
   atendente: ['Atendente', 'Prepara as mensagens da manutenção e ajuda a responder'],
+  niver: ['Aniversários', 'Mostra quem faz aniversário na semana e prepara os parabéns'],
   fidelidade: ['Cartão fidelidade', 'A cada tantas visitas, um prêmio'],
   parcelado: ['Crédito parcelado', 'Calcula parcelas com a tabela da maquininha'],
   fiado: ['A receber', 'Anota quem ficou devendo e quando vai pagar'],

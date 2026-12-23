@@ -95,7 +95,7 @@ Completa o `PADRAO-HR-SMART.md` (segurança, pagamentos, LGPD) e o `PADRAO-VISUA
 | Regra | Mercadinho e padaria | Barbearia | Estúdio | Pedido Certo | Celulares |
 |---|---|---|---|---|---|
 | 3. Firebase guardado para abrir sem internet | ● | ● | ● | — | — |
-| 4. Pagamento dividido | ● | ● | ○ | ● | ● |
+| 4. Pagamento dividido | ● | ● | ● | ● | ● |
 | 4. Número da venda em sequência | ? | ? | ○ | ? | ? |
 | 5. Orçamento | ○ | — | ○ | — | ● |
 | 7. Impressão direta pelo programa | ● | ● | — | ? | — |
