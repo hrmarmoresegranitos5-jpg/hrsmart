@@ -1,0 +1,64 @@
+/* Vidro jateado HR 50% (Padrão visual, princípio 59; valores do tema escuro de kit/vidro-jateado/).
+   Pedido do Hangel em 23/12/2026: tinha botão e cartão claros demais, com a logo do fundo atravessando o texto.
+   Carregar por último. Vale com o fundo da logo ou o couro; no fundo liso o cartão continua sólido. */
+html:is(.fd-couro, .fd-logo) {
+  --vj-op: 50%;
+  --vj-grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.12'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)' opacity='.13'/%3E%3C/svg%3E");
+  --vj-luz2: linear-gradient(rgba(255, 255, 255, .05), rgba(255, 255, 255, .05));
+  --vj-cor-c: color-mix(in srgb, #19181b var(--vj-op), transparent);
+  --vj-cor-b: color-mix(in srgb, #232226 62%, transparent); /* botão e campo: um tom acima do cartão */
+  --vf: var(--vj-cor-c); --vf-forte: var(--vj-cor-b); --vf-borda: rgba(255, 255, 255, .15);
+  --vf-blur: blur(16px) saturate(150%);
+  --vf-sombra: inset 0 1px 0 rgba(255, 255, 255, .17), 0 8px 24px rgba(0, 0, 0, .3);
+  --tx2: #cbc7c0; --tx3: #aeaaa3; --muted: #aeaaa3; --violet: #c3aaf2; --blue: #92b9f0; --red: #f28b8b; }
+/* a logo do fundo fica de marca-d'água, não disputa com o texto */
+html.fd-logo body::after { opacity: .11; }
+
+/* cartões e listas */
+html:is(.fd-couro, .fd-logo) :is(.card, .kpi, .bc-row, .set, .lst, .inbox, .fd-passo, .mov, .clis, .resumo, .ag, .info > div, .formas, .movs, .fid, .hist, .bx, .bresumo, .bcol, .bcol2, .day, .pend, .pay, .busca, .vazio.pq, .cv-i, .pc, .fd-p, .fd-op, .pd, .gcol-h, .fn-card, .fn, .tc-fx, .atl button, .bc-vazio, .fdc, .fdo-i) {
+  background-color: var(--vj-cor-c); background-image: var(--vj-grao), var(--vj-luz2); }
+/* cartões com cor de aviso: a cor vira um véu por cima do vidro, nunca no lugar dele */
+html:is(.fd-couro, .fd-logo) :is(.banner, .bc-now, .bc-aus, .bx-aus, .ausbox, .chegbox, .zap-aviso, .aj-box, .bc-row.prim, .kpi.big, .div-st, .div-av, .previsao) {
+  background: var(--vj-grao), linear-gradient(var(--tom, transparent), var(--tom, transparent)), var(--vj-cor-c) !important;
+  -webkit-backdrop-filter: var(--vf-blur); backdrop-filter: var(--vf-blur); }
+html:is(.fd-couro, .fd-logo) :is(.banner, .bc-aus, .bx-aus, .ausbox, .bc-now.fora) { --tom: rgba(224, 169, 74, .1); }
+html:is(.fd-couro, .fd-logo) .bc-now { --tom: rgba(160, 123, 224, .13); }
+html:is(.fd-couro, .fd-logo) :is(.bc-now.livre, .zap-aviso, .div-st.ok) { --tom: rgba(79, 191, 131, .12); }
+html:is(.fd-couro, .fd-logo) .div-st.neg { --tom: rgba(224, 100, 100, .13); }
+html:is(.fd-couro, .fd-logo) :is(.chegbox, .aj-box, .bc-row.prim, .kpi.big, .div-av, .previsao) { --tom: color-mix(in srgb, var(--gold) 13%, transparent); }
+
+/* botões, filtros e campos */
+html:is(.fd-couro, .fd-logo) :is(.chip:not(.on), .seg, .btn:not(.primary):not(.wa):not(.cp-segure), .ib) {
+  background: var(--vj-grao), var(--vj-luz2), var(--vj-cor-b) !important; border-color: rgba(255, 255, 255, .2) !important; color: var(--tx); }
+html:is(.fd-couro, .fd-logo) .btn.red { color: var(--red); }
+html:is(.fd-couro, .fd-logo) .bc-avisa { color: var(--gold2); }
+html:is(.fd-couro, .fd-logo) .seg button:not(.on) { color: var(--tx2); }
+html:is(.fd-couro, .fd-logo) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea) { background-color: var(--vj-cor-b) !important; }
+html:is(.fd-couro, .fd-logo) option { background: #232226; color: #ececec; }
+
+/* escolhido: cor da marca cheia, letra escura */
+html:is(.fd-couro, .fd-logo) :is(.chip.on, .day.on, #_) { background: var(--gold) !important; border-color: var(--gold) !important; color: var(--sobre-cor, #17130b) !important; }
+html:is(.fd-couro, .fd-logo) :is(.chip.on em, .day.on b, .day.on small, .day.on i) { color: var(--sobre-cor, #17130b) !important; }
+/* a pílula dourada fica atrás do botão escolhido: sem desfoque nele, senão ela apaga */
+html:is(.fd-couro, .fd-logo) :is(.chip.on, #_) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:is(.fd-couro, .fd-logo) .day.closed:not(.on) { opacity: .8; }
+/* etiquetas: letra clara e sem piscar o texto */
+html:is(.fd-couro, .fd-logo) :is(.tagc.cut, .st.violet) { background: rgba(160, 123, 224, .3); color: #e6dcff; animation: none; opacity: 1; }
+html:is(.fd-couro, .fd-logo) :is(.tagc.aqui, .tagc.um) { color: #7fe0ab; animation: none; opacity: 1; }
+html:is(.fd-couro, .fd-logo) .st.red { color: #ffa9a7; }
+html:is(.fd-couro, .fd-logo) .ag.st-faltou { opacity: .85; }
+html:is(.fd-couro, .fd-logo) .fc-selos i:not(.on):not(.ult) { color: var(--tx2); }
+.bdg { color: #03200f; }
+
+/* o que passa por cima do conteúdo é mais fechado, pra ler bem */
+html:is(.fd-couro, .fd-logo) .vhead { background: linear-gradient(180deg, rgba(20, 18, 15, .82), rgba(20, 18, 15, .68)) !important; }
+html:is(.fd-couro, .fd-logo) .side { background: var(--vj-grao), color-mix(in srgb, #17161a 68%, transparent) !important; }
+html:is(.fd-couro, .fd-logo) .bottom.hr-vidro { --hrv-cor: rgba(24, 23, 26, .86); }
+html:is(.fd-couro, .fd-logo) .bottom.hr-vidro .nav-i:not(.on) { color: #d5d1ca; }
+html:is(.fd-couro, .fd-logo) .sheet { background: var(--vj-grao), rgba(26, 25, 28, .88) !important; }
+html:is(.fd-couro, .fd-logo) .dlg { background: var(--vj-grao), rgba(30, 29, 32, .92) !important; }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { html:is(.fd-couro, .fd-logo) { --vj-cor-c: #1c1b1e; --vj-cor-b: #27262a; } }
+@media (prefers-reduced-transparency: reduce) { html:is(.fd-couro, .fd-logo) { --vj-cor-c: #1c1b1e; --vj-cor-b: #27262a; --vj-grao: none; } }
+/* agenda: a linha da hora passa por trás do cartão, não risca o nome do cliente */
+.nowline { z-index: 1; } .nowline span { background: #c23f3d; color: #fff; }
