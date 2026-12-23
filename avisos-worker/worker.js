@@ -7,7 +7,7 @@ const PROJETO = 'hr-smart-barbearia';
 const API_KEY = 'AIzaSyAIqfm-0E_aEMCpSFMURfrhifI1XFhqK1E'; // chave pública do Firebase (a mesma do site)
 const VAPID = { x: 'x7vLYEvVelH_3SQQaUHd05MpzRw3uzfKi7C3ao7GjGM', y: 'kXcKhLn_44sHU3-HADHaUeWeXQLn-aI3-m1dPkNhGQE', pub: 'BMe7y2BL1XpR_90kEGlB3dOTKc0cN7s3youwt2qOxoxjkXcKhLn_44sHU3-HADHaUeWeXQLn-aI3-m1dPkNhGQE' };
 const CONTATO = 'mailto:hrmarmoresegranitos5@gmail.com';
-const ORIGENS = ['https://hrmarmoresegranitos5-jpg.github.io', 'http://localhost:8765'];
+const ORIGENS = ['https://hrmarmoresegranitos5-jpg.github.io', 'https://hrsmart.app.br', 'http://localhost:8765'];
 
 const b64u = {
   enc: b => { let s = ''; const u = new Uint8Array(b); for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },

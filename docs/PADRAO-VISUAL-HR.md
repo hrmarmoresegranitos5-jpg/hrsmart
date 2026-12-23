@@ -166,6 +166,7 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
    · Tags `og:title`, `og:description` e `og:image` logo depois do `<meta charset>`, no HTML (o robô do WhatsApp não roda JavaScript nem lê `?parâmetro`: variação precisa de página própria, ex. `mercadinho/padaria.html`).
    · Imagem JPG 1200×630, menos de 300 KB, em `kit/previas/`, com endereço completo `https://hrsmart.app.br/kit/previas/…`: tela real do sistema ou foto real do cliente, a marca dele e a HR Smart pequena. Imagem trocada = nome de arquivo novo (o WhatsApp guarda a antiga).
    · Página de um cliente usa a marca do cliente, nunca a de outro.
+61. **Aviso flutuante** (decisão do Hangel 23/12/2026, `kit/aviso/`): notificação de vidro jateado no alto da tela (no notebook, no canto direito), uma por vez, com título, 1 frase e até 2 botões. Some sozinha (7 a 15 s) ou fica até fechar quando a pessoa precisa ver ("Atendemos seu pedido", fim do teste). Arrasta para cima para fechar; nunca aparece por cima de abertura, apresentação ou janela aberta. Mensagem rápida de "Salvo" continua no toast. Texto do cliente entra como texto, nunca como HTML.
 
 ## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.

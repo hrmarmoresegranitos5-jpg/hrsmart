@@ -78,3 +78,7 @@ Ao mudar arquivo: subir os `?v=` e o `CACHE` do `sw.js`.
 - A conta só nasce por convite do painel (Apps › Novo estúdio). O convite cria um estúdio e deixa de valer: quem garante são as regras do banco (`convites/{id}.usado`), não a tela.
 - E-mail e senha: a senha vai direto ao Firebase, digitada duas vezes no cadastro. Sem confirmar o e-mail a conta não lê nem grava nada (`email_verified` nas regras).
 - Apple: ligar o provedor no Firebase (Services ID e chave da conta de desenvolvedor da Apple) e pôr `ENTRADA_APPLE = true`.
+
+## Pedir mudança e teste grátis (`js/suporte.js`)
+- A dona manda até 6 fotos com legenda e um círculo no lugar exato. No painel: "Mandar pro Claude" (imagens com a legenda embaixo e o texto pronto), "Estou fazendo" e "Resolvido". Ao resolver, as fotos são apagadas.
+- Teste: `licencas/{código}.plano = 'teste'`. No fim, a tela pausa mas mostra as clientes já marcadas e deixa baixar os dados. `gratis` e `mensal` não mostram nada.
