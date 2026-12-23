@@ -138,7 +138,7 @@ const ic = (n, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" fill="non
 
 /* ---------------- estado e configuração ---------------- */
 const S = {
-  loja: null, op: null, produtos: [], clientes: [], operadores: [],
+  loja: null, op: null, produtos: [], inativos: [], clientes: [], operadores: [],
   porCodigo: new Map(), porBalanca: new Map(),
   caixa: null, caixasAbertos: [], carrinho: [], destaque: null, proxQtd: null,
   pagina: 'vender', fila: [], ultimaVenda: null, prontos: new Set(), acesso: null, lic: null,
@@ -275,6 +275,7 @@ aoMudarPendentes(() => atualizarStatus());
 /* ---------------- carregamento (tempo real: o estoque muda em todos os caixas na hora) ---------------- */
 function indexar() {
   S.porCodigo = new Map(S.produtos.filter(p => p.codigo).map(p => [String(p.codigo), p]));
+  S.porCodigoOff = new Map((S.inativos || []).filter(p => p.codigo).map(p => [String(p.codigo), p]));
   S.porBalanca = new Map(S.produtos.filter(p => p.codigo_balanca).map(p => [String(+p.codigo_balanca), p]));
 }
 function ouvirDados() {
@@ -283,7 +284,7 @@ function ouvirDados() {
   const pronto = k => { S.prontos.add(k); if (!S._montado && ['produtos', 'clientes', 'caixas'].every(x => S.prontos.has(x))) { S._montado = true; montarShell(); } };
   const repinta = pag => { if (S._montado && S.pagina === pag && !pilha.length && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) clearTimeout(S._rp) || (S._rp = setTimeout(() => S.pagina === pag && !pilha.length && PG[pag](), 250)); };
   unsubs.produtos = DB.listen('produtos', arr => {
-    S.produtos = ativos(arr); indexar(); pronto('produtos'); repinta('produtos');
+    const at = ativos(arr); S.produtos = at.filter(p => !p.desativado); S.inativos = at.filter(p => p.desativado); indexar(); pronto('produtos'); repinta('produtos'); // desativado: fora da venda, da busca e da vitrine
     clearTimeout(S._vitT); S._vitT = setTimeout(() => avisarCliente(), 800); // vitrine da tela do cliente acompanha preço, foto e promoção
     // Demonstração antiga da padaria tinha o pão francês por quilo: passa para unidade (é como se vende aqui), sem apagar o resto
     if (DEMO && DEMO_TIPO === 'padaria') { const pf = S.produtos.find(x => x.nome === 'Pão francês' && x.unidade === 'kg'); if (pf) API.salvar('produtos', { ...pf, unidade: 'un', preco_venda: 0.8, preco_custo: 0.35, estoque: 250, estoque_min: 60, plu: '' }).catch(() => { }); }
@@ -1121,10 +1122,18 @@ async function processarCodigo(txt) {
   if (p) return adicionar(p, qtd);
   const bal = lerBalanca(txt);
   if (bal) return adicionarBalanca(bal);
+  const off = S.porCodigoOff?.get(txt); if (off) { bip(false); const v = await reativar(off, true); return v && adicionar(v, qtd); }
   if (/^\d{3,}$/.test(txt)) { bip(false); return produtoNaoEncontrado(txt, qtd); }
   const achados = buscarProdutos(txt);
   if (achados.length === 1) return adicionar(achados[0], qtd);
   bip(false); toast(achados.length ? 'Vários produtos com esse nome, escolha na lista' : 'Nenhum produto encontrado', 'erro');
+}
+// Só desativar (PADRAO-LOJA-HR, regra 9): sai da venda, volta com um toque. Bipou um desativado: oferece voltar, sem cadastrar outro igual
+async function reativar(p, perguntar) {
+  if (perguntar && !await confirmar(`<b>${esc(p.nome)}</b> está desativado. Reativar e vender?`, 'Reativar')) return null;
+  if (!ehDono() && !await autorizarDono(`Reativar ${p.nome}`)) return null;
+  await API.salvar('produtos', { id: p.id, desativado: false });
+  const v = { ...p, desativado: false }; S.inativos = S.inativos.filter(x => x.id !== p.id); if (!S.produtos.some(x => x.id === p.id)) S.produtos.push(v); indexar(); toast('Voltou para a venda'); return S.produtos.find(x => x.id === p.id);
 }
 async function adicionar(p, qtd) {
   if (!(+p.preco_venda > 0)) {
@@ -1712,23 +1721,24 @@ function situacaoProd(p) {
 }
 PG.produtos = () => {
   const ps = S.produtos, sit = ps.map(p => [p, situacaoProd(p)]);
-  const cont = { todos: ps.length, baixo: sit.filter(([, s]) => s.baixo || s.semEst).length, vence: sit.filter(([, s]) => s.vence).length, semcod: ps.filter(p => !p.codigo && !p.codigo_balanca).length, sempreco: ps.filter(p => !(+p.preco_venda > 0)).length, completar: ps.filter(p => p.a_completar).length };
+  const cont = { todos: ps.length, baixo: sit.filter(([, s]) => s.baixo || s.semEst).length, vence: sit.filter(([, s]) => s.vence).length, semcod: ps.filter(p => !p.codigo && !p.codigo_balanca).length, sempreco: ps.filter(p => !(+p.preco_venda > 0)).length, completar: ps.filter(p => p.a_completar).length, off: (S.inativos || []).length };
+  if (prodFiltro.f === 'off' && !cont.off) prodFiltro.f = 'todos';
   $('#main').innerHTML = `<div class="barra-ferr">
       <div class="busca">${ic('busca')}<input id="pB" class="inp" placeholder="Buscar por nome, categoria ou bipar o código" value="${esc(prodFiltro.t)}" autocomplete="off"></div>
       ${ehDono() && S.produtos.some(p => p.codigo && !p.foto && !p.foto_buscada) ? `<button class="bt" id="pFotos">${ic('camera')} Buscar fotos</button>` : ''}
       <button class="bt ${ehDono() ? '' : 'pri'}" id="pEnt">${ic('entrada')} Chegou mercadoria</button>${ehDono() ? `<label class="bt" title="O XML que o fornecedor manda por e-mail ou WhatsApp">${ic('entrada')} Importar nota (XML)<input type="file" id="pNfe" accept=".xml,text/xml,application/xml" hidden></label><button class="bt" id="pEtq">${ic('imprimir')} Etiquetas de preço</button><button class="bt pri" id="pNovo">${ic('mais')} Novo produto</button>` : ''}
     </div>
     <div class="chips" style="margin-bottom:14px">
-      ${[['todos', 'Todos'], ...(cont.completar ? [['completar', 'Para completar']] : []), ...(cont.sempreco ? [['sempreco', 'Sem preço']] : []), ['baixo', 'Repor estoque'], ['vence', 'Vencendo'], ['semcod', 'Sem código']].map(([k, l]) => `<button class="chip ${prodFiltro.f === k ? 'ativo' : ''}" data-f="${k}">${l}<b>${cont[k]}</b></button>`).join('')}
+      ${[['todos', 'Todos'], ...(cont.completar ? [['completar', 'Para completar']] : []), ...(cont.sempreco ? [['sempreco', 'Sem preço']] : []), ['baixo', 'Repor estoque'], ['vence', 'Vencendo'], ['semcod', 'Sem código'], ...(cont.off ? [['off', 'Desativados']] : [])].map(([k, l]) => `<button class="chip ${prodFiltro.f === k ? 'ativo' : ''}" data-f="${k}">${l}<b>${cont[k]}</b></button>`).join('')}
     </div><div id="pLista"></div>`;
   const lista = () => {
-    let r = sit;
+    let r = prodFiltro.f === 'off' ? S.inativos.map(p => [p, situacaoProd(p)]) : sit;
     if (prodFiltro.f === 'baixo') r = r.filter(([, s]) => s.baixo || s.semEst);
     if (prodFiltro.f === 'vence') r = r.filter(([, s]) => s.vence).sort((a, b) => a[1].dv - b[1].dv);
     if (prodFiltro.f === 'semcod') r = r.filter(([p]) => !p.codigo && !p.codigo_balanca);
     if (prodFiltro.f === 'sempreco') r = r.filter(([p]) => !(+p.preco_venda > 0));
     if (prodFiltro.f === 'completar') r = r.filter(([p]) => p.a_completar);
-    if (prodFiltro.t) { const ids = new Set(buscarProdutos(prodFiltro.t).map(p => p.id)); r = r.filter(([p]) => ids.has(p.id)); }
+    if (prodFiltro.t) { const ids = new Set(buscarProdutos(prodFiltro.t).map(p => p.id)); r = prodFiltro.f === 'off' ? r.filter(([p]) => semAcento(p.nome + ' ' + (p.codigo || '')).includes(semAcento(prodFiltro.t))) : r.filter(([p]) => ids.has(p.id)); }
     if (prodFiltro.f !== 'vence') r = [...r].sort((a, b) => a[0].nome.localeCompare(b[0].nome));
     const tot = r.length; r = r.slice(0, 300);
     $('#pLista').innerHTML = !tot ? `<div class="card vazio">${ic('produtos', 'ic-grande')}<b>Nenhum produto aqui</b>${ehDono() && !S.produtos.length ? '<span>Cadastre um por um ou importe sua planilha em Ajustes.</span>' : ''}</div>` :
@@ -1740,7 +1750,7 @@ PG.produtos = () => {
         <span class="dir num so-pc">${s.semEst ? '<span class="tag verm">' : s.baixo ? '<span class="tag amb">' : '<span>'}${fmtEst(p.estoque, p.unidade)}</span></span>
         <span class="so-pc">${p.validade ? `<span class="tag ${s.vencido ? 'verm' : s.vence ? 'amb' : ''}">${new Date(p.validade + 'T12:00').toLocaleDateString('pt-BR')}</span>` : ''}</span></div>`).join('')}
       ${tot > 300 ? `<div class="mais-linhas">Mostrando 300 de ${tot}. Refine a busca.</div>` : ''}</div>`;
-    $$('[data-id]', $('#pLista')).forEach(el => el.onclick = () => verProduto(S.produtos.find(p => p.id === el.dataset.id)));
+    $$('[data-id]', $('#pLista')).forEach(el => el.onclick = () => verProduto(S.produtos.find(p => p.id === el.dataset.id) || S.inativos.find(p => p.id === el.dataset.id)));
   };
   $('#pB').oninput = e => { prodFiltro.t = e.target.value.trim(); lista(); };
   $('#pB').onkeydown = e => {
@@ -1928,8 +1938,9 @@ async function editarProduto(p, pre = {}) {
       { id: 'validade', label: 'Validade (lote atual)', tipo: 'data', valor: p.validade || '' },
       { id: 'codigo_balanca', label: 'Código na balança (PLU)', tipo: 'numero', valor: p.codigo_balanca || '', ajuda: 'Só para produtos com etiqueta da balança.' },
     ],
-    extraRodape: novo ? '' : '<button class="bt perigo" type="button" id="btExcl">Excluir</button>',
+    extraRodape: novo ? '' : p.desativado ? '<button class="bt" type="button" id="btVolta">Reativar</button>' : '<button class="bt perigo" type="button" id="btExcl">Excluir</button>',
     montar: (el, m) => {
+      $('#btVolta', el)?.addEventListener('click', async () => { if (await reativar(p)) m.fechar(false); });
       const atual = () => {
         const c = num($('#f_preco_custo', el).value), v = num($('#f_preco_venda', el).value);
         $('#aj_preco_venda', el).textContent = c > 0 && v > 0 ? `Margem ${fmtN((v - c) / v * 100, 1)}% · lucro ${brl(v - c)} por ${$('#f_unidade', el).value === 'kg' ? 'kg' : 'unidade'}` : ' ';
@@ -1977,13 +1988,20 @@ async function editarProduto(p, pre = {}) {
       $('#f_codigo', el).addEventListener('change', busca);
       if (novo && p.codigo) busca();
       $('#btExcl', el)?.addEventListener('click', async () => {
-        if (!await confirmar(`Excluir "${esc(p.nome)}"? As vendas antigas continuam nos relatórios.`, 'Excluir', true)) return;
-        await API.excluir('produtos', p.id); S.produtos = S.produtos.filter(x => x.id !== p.id); indexar(); guardarCache(); m.fechar(false); toast('Produto excluído');
+        const q = await new Promise(res => {
+          const d = abrirModal({ titulo: `Tirar ${esc(p.nome)}?`, aoFechar: r => res(r || ''), corpo: '<p style="margin:0">Desativado some da venda, da busca e da vitrine, e volta com um toque. As vendas antigas continuam nos relatórios dos dois jeitos.</p>', rodape: '<button class="bt perigo" data-q="del">Excluir de vez</button><button class="bt pri" data-q="off">Só desativar</button>' });
+          $$('[data-q]', d.el).forEach(b => b.onclick = () => d.fechar(b.dataset.q));
+        });
+        if (!q) return;
+        if (q === 'off') { await API.salvar('produtos', { id: p.id, desativado: true }); if (!S.inativos.some(x => x.id === p.id)) S.inativos.push({ ...p, desativado: true }); }
+        else { if (!await confirmar(`Excluir "${esc(p.nome)}" de vez?`, 'Excluir', true)) return; await API.excluir('produtos', p.id); }
+        S.produtos = S.produtos.filter(x => x.id !== p.id); indexar(); guardarCache(); m.fechar(false); toast(q === 'off' ? 'Desativado. Para voltar: Produtos, Desativados' : 'Produto excluído');
       });
     },
     validar: (v, el) => {
       v.foto = el._foto ? el._foto() : '';
       const dup = v.codigo && S.porCodigo.get(v.codigo); if (dup && dup.id !== p.id) return `Esse código já é do produto "${dup.nome}"`;
+      const off = v.codigo && S.porCodigoOff?.get(v.codigo); if (off && off.id !== p.id) return `Esse código é de "${off.nome}", que está desativado. Reative em Produtos, Desativados.`;
       if (num(v.preco_venda) <= 0) return 'Informe o preço de venda';
       if (v.codigo_balanca) { const db = S.porBalanca.get(String(+v.codigo_balanca)); if (db && db.id !== p.id) return `Esse código de balança já é de "${db.nome}"`; }
       return null;
@@ -2002,7 +2020,7 @@ async function editarProduto(p, pre = {}) {
   try {
     const salvo = await API.salvar('produtos', row);
     if (row.codigo && (novo || row.nome !== p.nome || row.foto !== p.foto)) guardarNoCatalogo(salvo);
-    const i = S.produtos.findIndex(x => x.id === salvo.id); if (i >= 0) S.produtos[i] = salvo; else S.produtos.push(salvo);
+    const i = S.produtos.findIndex(x => x.id === salvo.id); if (i >= 0) S.produtos[i] = salvo; else if (!p.desativado) S.produtos.push(salvo);
     indexar(); guardarCache(); toast(novo ? 'Produto cadastrado' : 'Produto salvo'); return salvo;
   } catch (e) { toast('Erro ao salvar: ' + (e.message || e), 'erro', 5000); return null; }
 }
@@ -2089,7 +2107,8 @@ function entradaMercadoria() {
     let t = inp.value.trim(); inp.value = ''; if (!t) return;
     const mm = t.match(/^(\d+(?:[.,]\d+)?)\s*[*xX]\s*(.+)$/); if (mm) { prox = num(mm[1]); t = mm[2].trim(); }
     const qtd = prox; prox = null; qtdBadge();
-    const p = S.porCodigo.get(t) || (!/^\d+$/.test(t) && buscarProdutos(t)[0]);
+    let p = S.porCodigo.get(t) || (!/^\d+$/.test(t) && buscarProdutos(t)[0]);
+    if (!p && S.porCodigoOff?.get(t)) p = await reativar(S.porCodigoOff.get(t)); // chegou de novo: volta para a venda
     try {
       if (p) { if (qtd != null && qtd > 0) await lancar(p, qtd); else { bip(true); await detalhar(p); } }
       else if (/^\d{6,}$/.test(t)) await cadastrar(t, qtd);
@@ -2107,19 +2126,19 @@ PG.fiado = () => {
   const devendo = cs.filter(c => +c.saldo > 0.004);
   const acima = cs.filter(c => +c.limite > 0 && +c.saldo > +c.limite);
   $('#main').innerHTML = `<div class="kpis" style="margin-bottom:16px">
-      <div class="kpi destaque"><small>Total a receber</small><b class="num">${brl(soma(devendo, c => c.saldo))}</b><span>${devendo.length} clientes devendo</span></div>
-      <div class="kpi"><small>Clientes na caderneta</small><b class="num">${cs.length}</b></div>
-      <div class="kpi"><small>Acima do limite</small><b class="num ${acima.length ? 'verm' : ''}">${acima.length}</b></div>
+      <button class="kpi destaque" data-kpi="devendo"><small>Total a receber</small><b class="num">${brl(soma(devendo, c => c.saldo))}</b><span>${devendo.length} clientes devendo</span></button>
+      <button class="kpi" data-kpi="todos"><small>Clientes na caderneta</small><b class="num">${cs.length}</b></button>
+      <button class="kpi" data-kpi="acima"><small>Acima do limite</small><b class="num ${acima.length ? 'verm' : ''}">${acima.length}</b></button>
     </div>
     <div class="barra-ferr"><div class="busca">${ic('busca')}<input id="cB" class="inp" placeholder="Buscar cliente pelo nome ou telefone" value="${esc(cliFiltro.t)}"></div>
       <button class="bt pri" id="cNovo">${ic('mais')} Novo cliente</button></div>
-    <div class="chips" style="margin-bottom:14px">${[['devendo', 'Devendo'], ['todos', 'Todos']].map(([k, l]) => `<button class="chip ${cliFiltro.f === k ? 'ativo' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
+    <div class="chips" style="margin-bottom:14px">${[['devendo', 'Devendo'], ['todos', 'Todos'], ...(acima.length || cliFiltro.f === 'acima' ? [['acima', 'Acima do limite']] : [])].map(([k, l]) => `<button class="chip ${cliFiltro.f === k ? 'ativo' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
     <div id="cLista"></div>`;
   const lista = () => {
-    let r = cliFiltro.f === 'devendo' ? devendo : cs;
+    let r = cliFiltro.f === 'devendo' ? devendo : cliFiltro.f === 'acima' ? acima : cs;
     if (cliFiltro.t) { const t = semAcento(cliFiltro.t); r = r.filter(c => semAcento(c.nome + ' ' + (c.telefone || '')).includes(t)); }
     r = [...r].sort((a, b) => cliFiltro.f === 'devendo' ? b.saldo - a.saldo : a.nome.localeCompare(b.nome));
-    $('#cLista').innerHTML = !r.length ? `<div class="card vazio">${ic('fiado', 'ic-grande')}<b>${cliFiltro.f === 'devendo' ? 'Ninguém devendo' : 'Nenhum cliente'}</b></div>` :
+    $('#cLista').innerHTML = !r.length ? `<div class="card vazio">${ic('fiado', 'ic-grande')}<b>${cliFiltro.f === 'devendo' ? 'Ninguém devendo' : cliFiltro.f === 'acima' ? 'Ninguém passou do limite' : 'Nenhum cliente'}</b></div>` :
       `<div class="tabela"><div class="tl tl-cli cab"><span>Cliente</span><span>Telefone</span><span>Limite</span><span class="dir">Deve</span></div>
       ${r.map(c => { const pct = +c.limite > 0 ? Math.min(100, c.saldo / c.limite * 100) : 0; return `<div class="tl tl-cli clic" data-id="${c.id}">
         <div><div class="t1">${esc(c.nome)}</div>${c.endereco ? `<div class="t2">${esc(c.endereco)}</div>` : ''}</div>
@@ -2130,6 +2149,7 @@ PG.fiado = () => {
   };
   $('#cB').oninput = e => { cliFiltro.t = e.target.value.trim(); lista(); };
   $$('[data-f]').forEach(b => b.onclick = () => { cliFiltro.f = b.dataset.f; PG.fiado(); });
+  ligarKpis(k => { cliFiltro.f = k; PG.fiado(); $('#cLista')?.scrollIntoView({ block: 'nearest' }); });
   $('#cNovo').onclick = () => editarCliente(null).then(c => c && PG.fiado());
   lista();
 };
@@ -2280,10 +2300,10 @@ PG.producao = async () => {
   const fezTot = lin.reduce((t, l) => t + l.fez * (+l.p.preco_venda || 0), 0), perdaVenda = lin.reduce((t, l) => t + l.perdeu * (+l.p.preco_venda || 0), 0);
   const pct = fezTot ? Math.round(perdaVenda / fezTot * 100) : 0;
   $('#main').innerHTML = `<div class="kpis">
-      <div class="kpi"><small>Fornadas hoje</small><b>${fornadas}</b><span>${(n => n + (n === 1 ? ' produto' : ' produtos'))(lin.filter(l => l.fez).length)}</span></div>
-      <div class="kpi"><small>Produção em vendas</small><b class="num">${brl(fezTot)}</b><span>se vender tudo</span></div>
-      <div class="kpi ${pct > 8 ? 'alerta' : ''}"><small>Sobra / perda hoje</small><b class="num ${pct > 8 ? 'verm' : ''}">${pct}%</b><span>${brl(perdaR)} de custo jogado fora</span></div>
-      <div class="kpi"><small>Pra amanhã</small><b>${lin.filter(l => l.sug).length}</b><span>produtos com sugestão</span></div></div>
+      <button class="kpi" data-kpi="fez"><small>Fornadas hoje</small><b>${fornadas}</b><span>${(n => n + (n === 1 ? ' produto' : ' produtos'))(lin.filter(l => l.fez).length)}</span></button>
+      <button class="kpi" data-kpi="fez"><small>Produção em vendas</small><b class="num">${brl(fezTot)}</b><span>se vender tudo</span></button>
+      <button data-kpi="perda" class="kpi ${pct > 8 ? 'alerta' : ''}"><small>Sobra / perda hoje</small><b class="num ${pct > 8 ? 'verm' : ''}">${pct}%</b><span>${brl(perdaR)} de custo jogado fora</span></button>
+      <button class="kpi" data-kpi="sug"><small>Pra amanhã</small><b>${lin.filter(l => l.sug).length}</b><span>produtos com sugestão</span></button></div>
     <div class="barra-ferr"><span class="suave">Sugestão = média vendida nos últimos 7 dias + 5%</span><span style="flex:1"></span>
       <button class="bt" id="prPromo">${ic('promo')} Promoção do fim do dia</button><button class="bt" id="prPerda">${ic('alerta')} Sobra / perda</button><button class="bt pri" id="prFornada">${ic('producao')} Saiu fornada</button></div>
     <div class="pd-duo">${fornoHTML()}${separarHTML(lin).html}</div>
@@ -2304,6 +2324,9 @@ PG.producao = async () => {
   };
   $('#prFornada').onclick = () => lancar('producao'); $('#prPerda').onclick = () => lancar('perda');
   $('#prPromo').onclick = promoSobras; $('#prRec') && ($('#prRec').onclick = editarReceita); ligarForno();
+  ligarKpis(k => k === 'fez' ? listaNum('Fornadas de hoje', lin.filter(l => l.fez).map(l => [l.p.nome, `vendeu ${fmtEst(l.vend, l.p.unidade)}`, fmtEst(l.fez, l.p.unidade)]), ['Se vender tudo', brl(fezTot)], 'Nenhuma fornada lançada hoje.')
+    : k === 'perda' ? listaNum('Sobra e perda de hoje', lin.filter(l => l.perdeu).map(l => [l.p.nome, `custo ${brl(l.perdeu * (+l.p.preco_custo || 0))}`, fmtEst(l.perdeu, l.p.unidade)]), ['Custo jogado fora', brl(perdaR)], 'Nenhuma sobra lançada hoje.')
+      : listaNum('O que fazer amanhã', lin.filter(l => l.sug).map(l => [l.p.nome, 'média dos últimos 7 dias mais 5%', fmtEst(l.sug, l.p.unidade)]), null, 'Ainda não tem vendas para sugerir.'));
 };
 // Saiu fornada → oferece avisar os clientes no WhatsApp (status, grupo do bairro ou lista de transmissão). Pode desligar por hoje.
 function avisarFornada(p) {
@@ -2622,11 +2645,11 @@ PG.caixa = async () => {
     <div class="barra-ferr" style="margin:0"><div style="flex:1"><b style="font-size:17px">Caixa aberto por ${esc(c.operador_nome)}</b><div class="suave">desde ${dataHora(c.aberto_em)}</div></div>
       <button class="bt" id="bSang">Sangria (retirada)</button><button class="bt" id="bSup">Suprimento (reforço)</button><button class="bt pri" id="bFech">Fechar caixa</button></div>
     <div class="kpis">
-      <div class="kpi destaque"><small>Vendido neste caixa</small><b class="num">${brl(r.total)}</b><span>${r.n} vendas${r.canceladas ? ` · ${r.canceladas} canceladas` : ''}</span></div>
-      <div class="kpi"><small>Dinheiro na gaveta (esperado)</small><b class="num">${brl(r.esperado)}</b></div>
-      <div class="kpi"><small>Pix</small><b class="num">${brl(r.por.pix + r.rec.pix)}</b></div>
-      <div class="kpi"><small>Cartões</small><b class="num">${brl(r.por.debito + r.por.credito + r.rec.debito + r.rec.credito)}</b><span>débito ${brl(r.por.debito + r.rec.debito)} · crédito ${brl(r.por.credito + r.rec.credito)}</span></div>
-      <div class="kpi"><small>Vendido no fiado</small><b class="num">${brl(r.por.fiado)}</b><span>recebido de fiado: ${brl(soma(Object.values(r.rec), x => x))}</span></div>
+      <button class="kpi destaque" data-kpi="todas"><small>Vendido neste caixa</small><b class="num">${brl(r.total)}</b><span>${r.n} vendas${r.canceladas ? ` · ${r.canceladas} canceladas` : ''}</span></button>
+      <button class="kpi" data-kpi="dinheiro"><small>Dinheiro na gaveta (esperado)</small><b class="num">${brl(r.esperado)}</b></button>
+      <button class="kpi" data-kpi="pix"><small>Pix</small><b class="num">${brl(r.por.pix + r.rec.pix)}</b></button>
+      <button class="kpi" data-kpi="cartao"><small>Cartões</small><b class="num">${brl(r.por.debito + r.por.credito + r.rec.debito + r.rec.credito)}</b><span>débito ${brl(r.por.debito + r.rec.debito)} · crédito ${brl(r.por.credito + r.rec.credito)}</span></button>
+      <button class="kpi" data-kpi="fiado"><small>Vendido no fiado</small><b class="num">${brl(r.por.fiado)}</b><span>recebido de fiado: ${brl(soma(Object.values(r.rec), x => x))}</span></button>
     </div>
     <div class="duas">
       <div class="card dinheiro-conta"><h3>Conta do dinheiro</h3>
@@ -2640,7 +2663,7 @@ PG.caixa = async () => {
     </div>
     <div><h3 style="font-size:16px;margin-bottom:10px">Vendas deste caixa</h3>${tabelaVendas(d.vendas)}</div>
     ${ehDono() ? '<div id="hist"></div>' : ''}</div>`;
-  ligarTabelaVendas(d.vendas);
+  ligarTabelaVendas(d.vendas); ligarKpis(k => { const rf = k === 'cartao' ? r.rec.debito + r.rec.credito : r.rec[k] || 0; numVendas(k, d.vendas, k === 'dinheiro' ? 'O troco inicial, os reforços, as retiradas e o fiado recebido estão em Conta do dinheiro.' : k !== 'fiado' && rf > 0 ? `Mais ${brl(rf)} de fiado recebido.` : ''); });
   $('#bSang').onclick = () => movimentoCaixa('sangria');
   $('#bSup').onclick = () => movimentoCaixa('suprimento');
   $('#bFech').onclick = () => fecharCaixa(c, r);
@@ -2656,6 +2679,18 @@ function tabelaVendas(vs) {
       <b class="dir num">${v.status === 'cancelada' ? '<span class="tag verm">Cancelada</span>' : brl(v.total)}</b><span class="so-pc dir t2">ver</span></div>`).join('')}</div>`;
 }
 function ligarTabelaVendas(vs) { $$('[data-v]').forEach(el => el.onclick = () => verVenda(vs.find(v => v.id === el.dataset.v))); }
+// Todo número do resumo abre a lista do que ele soma (PADRAO-LOJA-HR, regra 10)
+const ligarKpis = f => $$('#main [data-kpi]').forEach(b => b.onclick = () => f(b.dataset.kpi));
+function numVendas(k, vs, nota = '') {
+  vs = [...vs].sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)));
+  const ok = vs.filter(v => v.status !== 'cancelada'), F = { pix: ['pix'], dinheiro: ['dinheiro'], cartao: ['debito', 'credito'], fiado: ['fiado'], debito: ['debito'], credito: ['credito'] }[k];
+  const T = { todas: 'Vendas', maior: 'Vendas, da maior para a menor', desc: 'Vendas com desconto', pix: 'Vendas no Pix', dinheiro: 'Vendas em dinheiro', cartao: 'Vendas no cartão', fiado: 'Vendas no fiado', debito: 'Vendas no débito', credito: 'Vendas no crédito' }[k];
+  const l = F ? ok.filter(v => v.pagamentos.some(p => F.includes(p.forma))) : k === 'desc' ? ok.filter(v => +v.desconto > 0) : k === 'maior' ? [...ok].sort((a, b) => b.total - a.total) : vs;
+  const val = v => F ? soma(v.pagamentos.filter(p => F.includes(p.forma)), p => +p.valor) - (k === 'dinheiro' ? +v.troco || 0 : 0) : k === 'desc' ? +v.desconto : v.status === 'cancelada' ? 0 : +v.total, tot = r2(soma(l, val));
+  const m = abrirModal({ titulo: T, larg: true, corpo: `${nota ? `<p class="suave" style="margin:0 0 10px">${nota}</p>` : ''}${l.length ? `<div class="res" style="margin-bottom:12px"><div class="res-l tot"><span>${k === 'maior' ? 'Média por venda' : k === 'desc' ? 'Total de desconto' : `${l.length} ${l.length === 1 ? 'venda' : 'vendas'}`}</span><b class="num">${brl(k === 'maior' ? tot / l.length : tot)}</b></div></div>` : ''}${tabelaVendas(l)}${l.length > 200 ? `<div class="mais-linhas">Mostrando 200 de ${l.length}.</div>` : ''}` });
+  $$('[data-v]', m.el).forEach(el => el.onclick = () => verVenda(vs.find(v => v.id === el.dataset.v)));
+}
+const listaNum = (t, ls, tot, vazio) => abrirModal({ titulo: t, larg: true, corpo: ls.length ? `<div class="tabela">${ls.map(([a, b, v]) => `<div class="tl" style="grid-template-columns:1fr auto"><div><div class="t1">${esc(a)}</div>${b ? `<div class="t2">${esc(b)}</div>` : ''}</div><b class="num">${v}</b></div>`).join('')}</div>${tot ? `<div class="res" style="margin-top:12px"><div class="res-l tot"><span>${tot[0]}</span><b class="num">${tot[1]}</b></div></div>` : ''}` : `<div class="card vazio"><span>${vazio}</span></div>` });
 function verVenda(v) {
   const m = abrirModal({
     titulo: `Venda das ${hora(v.criado_em)}`,
@@ -2783,7 +2818,7 @@ PG.relatorios = async () => {
     const k = i.produto_id || 'av:' + i.nome; const t = top.get(k) || { nome: i.nome, unidade: i.unidade, qtd: 0, valor: 0, lucro: 0 };
     t.qtd += i.qtd; t.valor += i.total; t.lucro += i.total - (+i.custo || 0) * i.qtd; top.set(k, t);
   }
-  const tops = [...top.values()].sort((a, b) => b.valor - a.valor).slice(0, 15);
+  const todosP = [...top.values()].sort((a, b) => b.valor - a.valor), tops = todosP.slice(0, 15);
   const dias = Math.round((fim - ini) / 864e5);
   let colunas;
   if (dias <= 1) {
@@ -2801,26 +2836,35 @@ PG.relatorios = async () => {
   const receber = soma(S.clientes, c => Math.max(0, c.saldo));
   $('#rel').innerHTML = `<div class="pilha">
     <div class="kpis">
-      <div class="kpi destaque"><small>Faturamento</small><b class="num">${brl(fat)}</b><span>${ok.length} vendas${vs.length - ok.length ? ` · ${vs.length - ok.length} canceladas` : ''}</span></div>
-      <div class="kpi"><small>Lucro bruto</small><b class="num bom">${brl(lucro)}</b><span>margem ${fat ? fmtN(lucro / fat * 100, 1) : '0'}%${semCusto ? ' · há itens sem custo' : ''}</span></div>
-      <div class="kpi"><small>Ticket médio</small><b class="num">${brl(ok.length ? fat / ok.length : 0)}</b><span>por venda</span></div>
-      <div class="kpi"><small>Gastos do período</small><b class="num">${brl(gastoTotal)}</b><span>${gastos.length} lançamentos · sem compras de mercadoria</span></div>
-      <div class="kpi"><small>Lucro líquido</small><b class="num ${lucro - gastoTotal < 0 ? 'verm' : 'bom'}">${brl(lucro - gastoTotal)}</b><span>lucro bruto menos gastos</span></div>
-      <div class="kpi"><small>Descontos dados</small><b class="num">${brl(desc)}</b></div>
-      <div class="kpi"><small>Fiado a receber (hoje)</small><b class="num verm">${brl(receber)}</b><span>${S.clientes.filter(c => c.saldo > 0).length} clientes</span></div>
+      <button class="kpi destaque" data-kpi="todas"><small>Faturamento</small><b class="num">${brl(fat)}</b><span>${ok.length} vendas${vs.length - ok.length ? ` · ${vs.length - ok.length} canceladas` : ''}</span></button>
+      <button class="kpi" data-kpi="lucro"><small>Lucro bruto</small><b class="num bom">${brl(lucro)}</b><span>margem ${fat ? fmtN(lucro / fat * 100, 1) : '0'}%${semCusto ? ' · há itens sem custo' : ''}</span></button>
+      <button class="kpi" data-kpi="maior"><small>Ticket médio</small><b class="num">${brl(ok.length ? fat / ok.length : 0)}</b><span>por venda</span></button>
+      <button class="kpi" data-kpi="gastos"><small>Gastos do período</small><b class="num">${brl(gastoTotal)}</b><span>${gastos.length} lançamentos · sem compras de mercadoria</span></button>
+      <button class="kpi" data-kpi="liq"><small>Lucro líquido</small><b class="num ${lucro - gastoTotal < 0 ? 'verm' : 'bom'}">${brl(lucro - gastoTotal)}</b><span>lucro bruto menos gastos</span></button>
+      <button class="kpi" data-kpi="desc"><small>Descontos dados</small><b class="num">${brl(desc)}</b></button>
+      <button class="kpi" data-kpi="fiadoHoje"><small>Fiado a receber (hoje)</small><b class="num verm">${brl(receber)}</b><span>${S.clientes.filter(c => c.saldo > 0).length} clientes</span></button>
     </div>
     <div class="duas">
       <div class="card"><h3>${dias <= 1 ? 'Vendas por hora' : 'Vendas por dia'}</h3><div class="colunas">${colunas.map(([l, x]) => `<div class="cl" title="${l}: ${brl(x)}"><i style="height:${x / maxC * 100}%"></i><span>${l}</span></div>`).join('')}</div></div>
-      <div class="card barras"><h3>Formas de pagamento</h3>${Object.entries(por).map(([f, x]) => `<div class="br"><span>${{ dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Débito', credito: 'Crédito', fiado: 'Fiado' }[f]}</span><div class="trilho"><i style="width:${Math.max(0, x) / maxF * 100}%"></i></div><b class="dir num">${brl(x)}</b></div>`).join('')}
+      <div class="card barras"><h3>Formas de pagamento</h3>${Object.entries(por).map(([f, x]) => `<div class="br" role="button" tabindex="0" data-kpi="${f}" style="cursor:pointer"><span>${{ dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Débito', credito: 'Crédito', fiado: 'Fiado' }[f]}</span><div class="trilho"><i style="width:${Math.max(0, x) / maxF * 100}%"></i></div><b class="dir num">${brl(x)}</b></div>`).join('')}
         <p class="suave" style="font-size:12px;margin:6px 0 0">Dinheiro já descontado o troco.</p></div>
     </div>
     <div class="card"><h3>Mais vendidos</h3>${tops.length ? `<div class="tabela" style="box-shadow:none"><div class="tl cab" style="grid-template-columns:30px 1fr 110px 120px 120px"><span>#</span><span>Produto</span><span class="dir">Qtd</span><span class="dir">Vendido</span><span class="dir">Lucro</span></div>
       ${tops.map((t, i) => `<div class="tl" style="grid-template-columns:30px 1fr 110px 120px 120px"><span class="suave">${i + 1}</span><span class="t1">${esc(t.nome)}</span><span class="dir num">${fmtEst(r3(t.qtd), t.unidade)}</span><b class="dir num">${brl(t.valor)}</b><span class="dir num bom">${brl(t.lucro)}</span></div>`).join('')}</div>` : '<p class="suave">Sem vendas no período.</p>'}</div>
     ${(() => { const cs = ok.flatMap(v => (v.correcoes || []).map(c => ({ ...c, n: v.id.slice(0, 6).toUpperCase() }))); return cs.length ? `<div class="card"><h3>Itens tirados ou diminuídos no caixa <small class="suave">${cs.length} · ${brl(cs.reduce((t, c) => t + (+c.valor || 0), 0))}</small></h3><p class="suave" style="margin:0 0 8px;font-size:13px">Correções feitas antes de fechar a venda. Normal quando é erro de digitação; fique de olho se for muito.</p>${cs.slice(0, 40).map(c => `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${dataHora(c.em)} · <b>${esc(c.nome)}</b> ${fmtQtd(c.de, c.unidade)} → ${c.para ? fmtQtd(c.para, c.unidade) : 'tirado'} <small class="suave">· ${esc(c.por)} · venda ${c.n}</small></span><b class="num">${brl(c.valor)}</b></div>`).join('')}</div>` : ''; })()}
     <div class="duas">
-      <div class="card"><h3>Repor estoque</h3>${baixos.length ? baixos.map(p => `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${esc(p.nome)}</span><span class="tag ${+p.estoque <= 0 ? 'verm' : 'amb'}">${fmtEst(p.estoque, p.unidade)}${+p.estoque_min ? ` / mín. ${fmtEst(p.estoque_min, p.unidade)}` : ''}</span></div>`).join('') : '<p class="suave">Tudo abastecido.</p>'}</div>
-      <div class="card"><h3>Vencendo em até ${cfg().validadeDias} dias</h3>${vencem.length ? vencem.map(p => { const dv = diasAte(p.validade); return `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${esc(p.nome)}</span><span class="tag ${dv < 0 ? 'verm' : 'amb'}">${dv < 0 ? 'vencido' : dv === 0 ? 'vence hoje' : `em ${dv} dia${dv > 1 ? 's' : ''}`}</span></div>`; }).join('') : '<p class="suave">Nada vencendo.</p>'}</div>
+      <div class="card"><h3>Repor estoque <button class="link" data-kpi="repor">ver todos</button></h3>${baixos.length ? baixos.map(p => `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${esc(p.nome)}</span><span class="tag ${+p.estoque <= 0 ? 'verm' : 'amb'}">${fmtEst(p.estoque, p.unidade)}${+p.estoque_min ? ` / mín. ${fmtEst(p.estoque_min, p.unidade)}` : ''}</span></div>`).join('') : '<p class="suave">Tudo abastecido.</p>'}</div>
+      <div class="card"><h3>Vencendo em até ${cfg().validadeDias} dias <button class="link" data-kpi="vence">ver todos</button></h3>${vencem.length ? vencem.map(p => { const dv = diasAte(p.validade); return `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${esc(p.nome)}</span><span class="tag ${dv < 0 ? 'verm' : 'amb'}">${dv < 0 ? 'vencido' : dv === 0 ? 'vence hoje' : `em ${dv} dia${dv > 1 ? 's' : ''}`}</span></div>`; }).join('') : '<p class="suave">Nada vencendo.</p>'}</div>
     </div></div>`;
+  $$('#rel .br[role=button]').forEach(b => b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } });
+  ligarKpis(k => {
+    if (k === 'repor' || k === 'vence') { prodFiltro.f = k === 'repor' ? 'baixo' : 'vence'; prodFiltro.t = ''; return ir('produtos'); }
+    if (k === 'fiadoHoje') { cliFiltro.f = 'devendo'; cliFiltro.t = ''; return ir('fiado'); }
+    if (k === 'lucro') return listaNum('Lucro por produto', [...todosP].sort((a, b) => b.lucro - a.lucro).slice(0, 300).map(t => [t.nome, `${fmtEst(r3(t.qtd), t.unidade)} · vendeu ${brl(t.valor)}`, brl(t.lucro)]), ['Descontos dados', '− ' + brl(desc)], 'Sem vendas no período.');
+    if (k === 'gastos') return listaNum('Gastos do período', [...gastos].sort((a, b) => (b.data || '').localeCompare(a.data || '')).map(g => [g.descricao || g.desc || g.categoria || 'Gasto', `${(g.data || '').split('-').reverse().slice(0, 2).join('/')} · ${g.categoria || 'Outros'}`, brl(g.valor)]), ['Sem contar compra de mercadoria', brl(gastoTotal)], 'Nenhum gasto anotado no período.');
+    if (k === 'liq') return listaNum('Como chega no lucro líquido', [['Vendas', `${ok.length} vendas`, brl(fat)], ['Custo dos produtos', '', '− ' + brl(custo)], ['Gastos do período', '', '− ' + brl(gastoTotal)]], ['Lucro líquido', brl(lucro - gastoTotal)], '');
+    numVendas(k, vs);
+  });
 };
 async function baixarBackup() {
   if (!ehDono()) return toast('Só o dono baixa a cópia de tudo', 'aviso');
@@ -3163,7 +3207,7 @@ async function importarNFe(arq) {
     const codigo = gtinOk(eT) ? eT : gtinOk(e) ? e : null;
     const qtd = fl(tg(p, 'qTrib')) || fl(tg(p, 'qCom')), uT = tg(p, 'uTrib') || tg(p, 'uCom');
     const custo = qtd > 0 ? r2(fl(tg(p, 'vProd')) / qtd) : 0, ref = cnpj + ':' + tg(p, 'cProd');
-    const ex = (codigo && (S.porCodigo.get(codigo) || S.porCodigo.get(codigo.replace(/^0+/, '')))) || S.produtos.find(x => x.ref_fornecedor === ref);
+    const ex = (codigo && (S.porCodigo.get(codigo) || S.porCodigo.get(codigo.replace(/^0+/, '')) || S.porCodigoOff?.get(codigo))) || [...S.produtos, ...(S.inativos || [])].find(x => x.ref_fornecedor === ref);
     const nome = tg(p, 'xProd').replace(/\s+/g, ' ');
     return { codigo, nome, qtd: r3(qtd), unidade: /^k/i.test(uT) ? 'kg' : 'un', custo, ref, ex, pv: ex && +ex.preco_venda > 0 ? +ex.preco_venda : precoSugerido(custo, mg), mexeu: false };
   }).filter(i => i.nome && i.qtd > 0);
@@ -3188,6 +3232,7 @@ async function importarNFe(arq) {
           p = await API.salvar('produtos', { codigo: i.codigo, nome: i.nome, unidade: i.unidade, preco_venda: i.pv > 0 ? i.pv : 0, preco_custo: i.custo, estoque: 0, estoque_min: 0, foto: '', ref_fornecedor: i.ref, ...(i.pv > 0 ? {} : { preco_pendente: true }), ativo: true });
           if (!S.produtos.some(x => x.id === p.id)) S.produtos.push(p); indexar(); if (p.codigo) guardarNoCatalogo(p);
         } else if (i.mexeu && i.pv > 0 && i.pv !== +p.preco_venda) await API.salvar('produtos', { id: p.id, preco_venda: i.pv, preco_pendente: false });
+        if (p.desativado) await API.salvar('produtos', { id: p.id, desativado: false });
         await comFila('entradaEstoque', { id: uid(), loja_id: S.loja.id, produto_id: p.id, qtd: i.qtd, custo: i.custo > 0 ? i.custo : null, obs: `Nota ${nNF} · ${forn}`, nfe: chNF || null, operador_nome: S.op.nome, criado_em: agoraISO() });
       }
       if (chNF) try { LS.setItem(chave('nfes'), JSON.stringify([...feitas, chNF].slice(-300))); } catch { }
@@ -3709,4 +3754,6 @@ if (DEMO) window.__S = S; // só na demonstração, pra testes
 addEventListener('online', atualizarStatus);
 addEventListener('offline', atualizarStatus);
 try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch { }
+// versão nova entra sozinha com o caixa parado; com venda no carrinho, janela aberta ou gravação na fila, só avisa
+if (!DEMO) window.HRLoja?.atualiza({ ver: (import.meta.url.match(/[?&]v=(\d+)/) || [])[1], cache: 'mercadinho-', ocupado: () => !!(pilha.length || S.carrinho?.length || pendentes()) });
 boot();

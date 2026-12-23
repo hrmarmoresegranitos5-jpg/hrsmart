@@ -9,3 +9,11 @@ html.teclado .fl>footer{padding-top:8px;padding-bottom:8px}
 html.teclado .fl>footer .b{min-height:48px}
 /* enquanto os dados não chegam, ninguém lança nada */
 html.lendo #fab{display:none!important}
+/* Número do resumo é botão: toca e abre a lista (regra 10) */
+button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-appearance:none;appearance:none;width:100%;touch-action:manipulation}
+button.kpi small::after{content:"";display:inline-block;width:.42em;height:.42em;margin-left:.5em;border:solid currentColor;border-width:1.6px 1.6px 0 0;transform:rotate(45deg) translateY(-.08em);opacity:.7}
+button.kpi:active,.numeros button:active,button.dre:active{opacity:.72}
+button.kpi:focus-visible,.numeros button:focus-visible,button.dre:focus-visible{outline:3px solid #7c9cff;outline-offset:-3px}
+button.dre{width:100%;font:inherit;color:inherit;text-align:left;background:none;border-width:1px 0 0;border-radius:0;cursor:pointer;font-size:14.5px;min-height:44px;align-items:center}
+.formas .abre{cursor:pointer}.formas .abre:active{opacity:.72}.formas .abre:focus-visible{outline:3px solid #7c9cff;outline-offset:-3px}
+.numeros button{position:relative}.numeros button .dt{padding-right:12px}.numeros button::after{content:"";position:absolute;right:11px;top:19px;width:6px;height:6px;border:solid currentColor;border-width:1.6px 1.6px 0 0;transform:rotate(45deg);opacity:.5}

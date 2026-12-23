@@ -12,7 +12,7 @@
       if (on && !ja) setTimeout(function () { var a = document.activeElement; if (campo()) a.scrollIntoView({ block: 'center' }); }, 80); };
     vv.addEventListener('resize', ve); vv.addEventListener('scroll', ve); addEventListener('focusin', function () { setTimeout(ve, 60); }); addEventListener('focusout', function () { setTimeout(ve, 60); });
   }
-  var css = '#hrlj,.hrlj-f{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9300;width:max-content;max-width:min(92vw,430px);display:flex;gap:12px;align-items:center;padding:14px 18px;border-radius:14px;background:#1d1e22;color:#f3f3f4;border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 40px rgba(0,0,0,.35);font:500 15px/1.4 inherit;font-family:inherit}#hrlj b,.hrlj-f b{display:block;font-weight:700}#hrlj i{flex:none;width:20px;height:20px;border-radius:50%;border:2.5px solid rgba(255,255,255,.25);border-top-color:#fff;animation:hrlj 1s linear infinite}@keyframes hrlj{to{transform:rotate(1turn)}}' +
+  var css = '#hrlj,.hrlj-f{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9300;width:max-content;max-width:min(92vw,430px);display:flex;gap:12px;align-items:center;padding:14px 18px;border-radius:14px;background:#1d1e22;color:#f3f3f4;border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 40px rgba(0,0,0,.35);font:500 15px/1.4 inherit;font-family:inherit}#hrlj b,.hrlj-f b{display:block;font-weight:700}.hrlj-f button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:11px;background:#f1f1f2;color:#131417;font:700 14.5px/1.2 inherit;font-family:inherit;cursor:pointer}.hrlj-f .x{padding:0;width:36px;background:none;color:inherit;font-size:22px}.hrlj-f button:focus-visible{outline:3px solid #7c9cff;outline-offset:2px}#hrlj i{flex:none;width:20px;height:20px;border-radius:50%;border:2.5px solid rgba(255,255,255,.25);border-top-color:#fff;animation:hrlj 1s linear infinite}@keyframes hrlj{to{transform:rotate(1turn)}}' +
     '#hrsc{position:fixed;inset:0;z-index:9200;display:grid;place-items:center;padding:24px;background:#121316;color:#f1f1f2;font-family:inherit;text-align:center}#hrsc div{max-width:400px}#hrsc h1{margin:0 0 10px;font-size:25px;line-height:1.2;font-weight:700;color:inherit}#hrsc p{margin:0 0 20px;font-size:16px;line-height:1.5;color:#b9bac0}#hrsc button{width:100%;min-height:54px;border:0;border-radius:14px;background:#f1f1f2;color:#131417;font:700 16px/1.2 inherit;font-family:inherit;cursor:pointer}#hrsc button:focus-visible{outline:3px solid #7c9cff;outline-offset:3px}@media (prefers-reduced-motion:reduce){#hrlj i{animation:none}}';
   var estilo = function () { if (document.getElementById('hrlj-css')) return; var s = document.createElement('style'); s.id = 'hrlj-css'; s.textContent = css; document.head.append(s); };
   function lendo(pronto, seg) {
@@ -30,5 +30,34 @@
   var ult = 0;
   addEventListener('hr-depois', function () { if (Date.now() - ult < 45000) return; ult = Date.now(); faixa('hrlj-d', 'Guardado neste aparelho', 'A internet está lenta. Vai para a nuvem sozinho quando ela voltar.', 5000); });
   addEventListener('hr-recusou', function () { faixa('hrlj-r', 'Uma alteração não foi salva', 'A nuvem recusou a última gravação feita sem internet. Confira o que você lançou.', 12000); });
-  window.HRLoja = { lendo: lendo, semConexao: semConexao };
+  /* 5) Atualiza sozinho quando ninguém está mexendo (regra 11). o = { ver, cache:'mercadinho-', ocupado(), antes() }
+     Parado 3 min (ou com o app em segundo plano) e nada aberto: entra na versão nova. Senão mostra um aviso com "Atualizar agora". */
+  function atualiza(o) {
+    if (!o.ver || location.protocol === 'file:') return; var mexeu = Date.now(), nova = 0, visto = 0, adiou = 0, chave = 'hr_at_' + o.cache;
+    ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { mexeu = Date.now(); }, { passive: true, capture: true }); });
+    var livre = function () { var a = document.activeElement; return !(o.ocupado && o.ocupado()) && !(a && a.matches('input,textarea,select') && a.value); };
+    function vai() {
+      try { sessionStorage.setItem(chave, nova); if (o.antes) o.antes(); } catch (e) { }
+      var fim = function () { location.reload(); }, sw = navigator.serviceWorker;
+      Promise.resolve(sw && sw.getRegistration()).then(function (r) { return r && r.update(); }).catch(function () { }).then(function () { return window.caches ? caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x.indexOf(o.cache) === 0; }).map(function (x) { return caches.delete(x); })); }) : 0; }).catch(function () { }).then(fim);
+    }
+    function aviso() {
+      if (document.getElementById('hrlj-n') || Date.now() < adiou) return; estilo(); var e = document.createElement('div'); e.id = 'hrlj-n'; e.className = 'hrlj-f'; e.setAttribute('role', 'status');
+      e.innerHTML = '<span><b>Versão nova pronta</b>Entra sozinha quando você parar de mexer.</span><button type="button">Atualizar agora</button><button type="button" class="x" aria-label="Depois">×</button>';
+      var b = e.querySelectorAll('button'); b[0].onclick = function () { b[0].disabled = true; b[0].textContent = 'Atualizando…'; vai(); }; b[1].onclick = function () { adiou = Date.now() + 6e5; e.remove(); }; document.body.append(e);
+    }
+    function tenta() {
+      if (!nova || !navigator.onLine) return; var ja = 0; try { ja = +sessionStorage.getItem(chave) || 0; } catch (e) { }
+      if (ja !== nova && livre() && (Date.now() - mexeu > 18e4 || document.visibilityState !== 'visible')) return vai();   // uma tentativa por versão: nunca fica recarregando em círculo
+      if (document.visibilityState === 'visible') aviso();
+    }
+    function confere() {
+      if (!navigator.onLine || Date.now() - visto < 6e4) return tenta(); visto = Date.now();
+      fetch('index.html?nc=' + visto, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { var m = t.match(/js\/app\.js\?v=(\d+)/); if (m && +m[1] > +o.ver) nova = +m[1]; tenta(); }).catch(function () { });
+    }
+    setTimeout(confere, 6000); setInterval(confere, 9e4); document.addEventListener('visibilitychange', confere);
+    try { var k = 'hr_ver_' + o.cache, v = +localStorage.getItem(k) || 0; if (v && +o.ver > v) setTimeout(function () { faixa('hrlj-v', 'Sistema atualizado', 'Você já está na versão ' + o.ver + '.', 4000); }, 2500); localStorage.setItem(k, o.ver); } catch (e) { }
+    window.HRLoja._conf = function () { visto = 0; confere(); }; window.HRLoja._par = function () { mexeu = 0; };
+  }
+  window.HRLoja = { lendo: lendo, semConexao: semConexao, atualiza: atualiza };
 })();

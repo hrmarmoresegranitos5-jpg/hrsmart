@@ -125,7 +125,7 @@ async function boot() {
     aplicarCor(S.merc.config?.cor); document.title = 'Dono · ' + S.merc.nome;
     try { LS.setItem('mc_marca', JSON.stringify({ nome: S.merc.nome, logo: S.merc.logo || '', cor: S.merc.config?.cor || '' })); } catch { }
     montar();
-    const ativos = a => a.filter(x => x.ativo !== false);
+    const ativos = a => a.filter(x => x.ativo !== false && !x.desativado);
     DB.listen('produtos', a => { S.produtos = ativos(a); if (['estoque', 'resumo'].includes(S.aba)) pintar(); });
     DB.listen('clientes', a => { S.clientes = ativos(a); if (['fiado', 'resumo'].includes(S.aba)) pintar(); });
     DB.listen('caixas', a => { S.caixas = a; if (S.aba === 'resumo') carregar(); }, { campo: 'status', eq: 'aberto' });

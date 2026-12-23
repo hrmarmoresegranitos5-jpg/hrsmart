@@ -1,4 +1,4 @@
-import { DB, CONFIGURADO } from './db.js?v=194';
+import { DB, CONFIGURADO } from './db.js?v=195';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, TRAVA, avulsosDoDia, localDe, mapaLink, lerLocal, celulas, slotId,
@@ -46,7 +46,7 @@ const ICO = {
 
 // ======================================================= ESTADO
 const S = {
-  bar: null, acesso: null, barbeiros: [], servicos: [], clientes: [], produtos: [], acessos: [],
+  bar: null, acesso: null, barbeiros: [], servicos: [], clientes: [], produtos: [], prodTodos: [], acessos: [],
   ags: [], vendas: [], despesas: [], retiradas: [], fila: [], ausencias: [], folha: [], conversas: null, janela: null,
   view: 'agenda', dia: hoje(), filtroB: 'todos', caixaDia: hoje(), relMes: hoje().slice(0, 7),
   cliTab: 'todos', cliBusca: '', prontos: new Set(), vistosOnline: null,
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac; try { ac = await DB.le('/acessos', u.email); } catch (e) { console.error(e); $('#boot').hidden = true; return HRLoja.semConexao(); } // falha de internet nunca vira "não tem conta"
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=194'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=195'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -301,7 +301,8 @@ function iniciarApp() {
   carregarLicenca(); setInterval(carregarLicenca, 30 * 60e3);
   if (DB.modo === 'firebase') window.HRLoja?.lendo(() => NECESSARIOS.every(x => S.prontos.has(x)));
   const L = (col, key, f) => { unsubs[key] = DB.listen(col, arr => { S[key] = arr; pronto(key); }, f); };
-  L('barbeiros', 'barbeiros'); L('servicos', 'servicos'); L('clientes', 'clientes'); L('produtos', 'produtos');
+  L('barbeiros', 'barbeiros'); L('servicos', 'servicos'); L('clientes', 'clientes');
+  unsubs.produtos = DB.listen('produtos', arr => { S.prodTodos = arr; S.produtos = arr.filter(p => p.ativo !== false); pronto('produtos'); }); // S.produtos = só os que estão à venda
   if (S.acesso?.papel === 'dono') { L('/acessos', 'acessos', { campo: 'bid', eq: DB.bid }); L('folha', 'folha'); } // folha = salários/comissões (só o dono)
   unsubs.conversas = DB.listen('conversas', arr0 => { const arr = tiraSaber(arr0), antes = S.conversas; S.conversas = arr; avisarZap(antes, arr); piscaTitulo(); if (S.prontos.has('bar')) atualizaZap(); enviaPendentesZap(); });
   garantirJanela(S.dia);
@@ -914,7 +915,7 @@ ACT.estornar = async el => {
   const a = S.ags.find(x => x.id === el.dataset.id); if (!a?.pagamento) return;
   if (!await pergunta(`Estornar ${brl(a.pagamento.total)}? O atendimento volta para "Confirmado" e o estoque/fidelidade são devolvidos.`)) return;
   const ops = [{ op: 'set', col: 'agendamentos', id: a.id, data: { ...a, id: undefined, status: 'confirmado', pagamento: null }, merge: false }];
-  (a.pagamento.produtos || []).forEach(p => { const pr = S.produtos.find(x => x.id === p.id); if (pr) ops.push({ op: 'set', col: 'produtos', id: pr.id, inc: { estoque: p.qtd } }); });
+  (a.pagamento.produtos || []).forEach(p => { const pr = S.prodTodos.find(x => x.id === p.id); if (pr) ops.push({ op: 'set', col: 'produtos', id: pr.id, inc: { estoque: p.qtd } }); });
   const c = cli(a.clienteId);
   if (c) ops.push({ op: 'set', col: 'clientes', id: c.id, data: { visitas: Math.max(0, (c.visitas || 1) - 1), totalGasto: Math.max(0, (c.totalGasto || 0) - a.pagamento.total), selos: a.pagamento.fidelidade ? (c.selos || 0) + (S.bar.fidelidade?.meta || 10) : Math.max(0, (c.selos || 1) - 1) }, merge: true });
   await DB.batch(ops); fecharSheet(); toast('Pagamento estornado');
@@ -1084,7 +1085,7 @@ ACT.salvarCorrecao = async el => {
   const ops = [{ op: 'set', col: 'agendamentos', id: a0.id, merge: true, data: { servicos: C.serv, valor: r.servTot, barbeiroId: a.barbeiroId, pagamento, ...(dur ? { duracao: dur } : {}) } }];
   // estoque: só a diferença do que mudou nos produtos
   const antes = Object.fromEntries((P0.produtos || []).map(p => [p.id, p.qtd]));
-  for (const id of new Set([...Object.keys(antes), ...r.prods.map(p => p.id)])) { const dif = (r.prods.find(p => p.id === id)?.qtd || 0) - (antes[id] || 0); if (dif && S.produtos.some(p => p.id === id)) ops.push({ op: 'set', col: 'produtos', id, inc: { estoque: -dif } }); }
+  for (const id of new Set([...Object.keys(antes), ...r.prods.map(p => p.id)])) { const dif = (r.prods.find(p => p.id === id)?.qtd || 0) - (antes[id] || 0); if (dif && S.prodTodos.some(p => p.id === id)) ops.push({ op: 'set', col: 'produtos', id, inc: { estoque: -dif } }); }
   const c = cli(a0.clienteId); if (c && r.total !== P0.total) ops.push({ op: 'set', col: 'clientes', id: c.id, merge: true, data: { totalGasto: Math.max(0, Math.round(((c.totalGasto || 0) + r.total - P0.total) * 100) / 100) } });
   // resumo de pagamentos guardado daquele mês (se for mês fechado) é refeito
   if (dono() && a0.data.slice(0, 7) < hoje().slice(0, 7) && S.folha.some(x => x.id === 'r_' + a0.data.slice(0, 7))) ops.push({ op: 'del', col: 'folha', id: 'r_' + a0.data.slice(0, 7) });
@@ -1094,7 +1095,7 @@ ACT.salvarCorrecao = async el => {
 const num = v => Number(String(v || '').replace(/\./g, '').replace(',', '.')) || 0;
 function calcComanda() {
   const servTot = C.serv.reduce((a, s) => a + (+s.preco || 0), 0);
-  const prods = Object.entries(C.prods).filter(([, q]) => q > 0).map(([id, qtd]) => { const p = S.produtos.find(x => x.id === id); return { id, nome: p.nome, preco: +p.preco || 0, custo: +p.custo || 0, qtd }; });
+  const prods = Object.entries(C.prods).filter(([, q]) => q > 0).map(([id, qtd]) => { const p = S.prodTodos.find(x => x.id === id) || C.a.pagamento?.produtos?.find(x => x.id === id) || {}; return { id, nome: p.nome || 'Produto', preco: +p.preco || 0, custo: +p.custo || 0, qtd }; });
   const prodTot = prods.reduce((a, p) => a + p.preco * p.qtd, 0);
   const fidDesc = C.fid ? valorPremio(prods) : 0;
   const desconto = Math.min(servTot + prodTot, C.desc + fidDesc);
@@ -1275,6 +1276,28 @@ function movCaixa(d) {
   const rt = S.retiradas.filter(x => x.data === d && (x.tipo !== 'vale' || x.status === 'pago')).map(x => ({ tipo: 'rt', hora: x.hora || '', nome: x.tipo === 'vale' ? `Vale · ${prim(x.nome || barb(x.barbeiroId).nome)}` : x.tipo === 'pag' ? `Pagamento · ${prim(x.nome || '')}` : `Retirada · ${prim(x.para || donoNome())}`, det: `${x.tipo === 'vale' ? 'adiantamento da comissão' : x.tipo === 'pag' ? `referente a ${mesNome(x.mes, 1).toLowerCase()}` : 'pró-labore'} · lançado por ${prim(x.porNome || '')}`, forma: x.forma || '', valor: -x.valor, id: x.id }));
   return [...at, ...vd, ...dp, ...rt].sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
 }
+// Todo número do resumo abre a lista do que ele soma (PADRAO-LOJA-HR, regra 10)
+ACT.verNum = el => {
+  const k = el.dataset.k, soma = l => l.reduce((t, x) => t + x.v, 0);
+  if (k === 'rLu') return $('#relRes')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  const at = (a, v) => ({ q: a.pagamento ? diaPago(a) : a.data, h: a.hora, n: a.clienteNome || 'Cliente', d: [(a.servicos || []).map(s => s.nome).join(' + '), curto(barb(a.barbeiroId).nome), a.pagamento ? FORMA_NOME(a.pagamento.forma) : ''].filter(Boolean).join(' · '), v: v ? v(a) : a.pagamento?.total, act: S.ags.some(x => x.id === a.id) ? 'abrirAg' : '', id: a.id });
+  let t = '', l = [], sub = '', dia = false;
+  if (k[0] === 'f') { t = { fSe: 'Clientes com selos', fLi: 'Prêmio liberado', fRe: 'Recados no mês', fVo: 'Voltaram depois do recado' }[k]; l = (S._fid?.[k] || []).map(c => ({ n: c.nome, d: `${c.selos || 0} selos · ${c.visitas || 0} visitas${k === 'fRe' ? (c.recadoVoltou ? ' · voltou' : ' · ainda não voltou') : ''}`, act: 'perfil', id: c.id })); }
+  else if (k[0] === 'r' && S._rel) {
+    const R = S._rel; t = { rFat: 'Faturamento do mês', rAt: 'Atendimentos do mês', rTk: 'Do maior para o menor', rOn: 'Agendamentos online', rFa: 'Faltas do mês' }[k];
+    l = k === 'rOn' ? R.ags.filter(a => a.origem === 'online' && a.status !== 'cancelado').map(a => at(a, x => x.pagamento?.total ?? x.valor ?? 0)) : k === 'rFa' ? R.ags.filter(a => a.status === 'faltou').map(a => at(a, x => x.valor || 0)) : R.conc.map(a => at(a));
+    if (k === 'rFat') l.push(...R.vendas.map(v => ({ q: v.data, h: v.hora || '', n: 'Venda de produto', d: (v.itens || []).map(i => `${i.qtd}× ${i.nome}`).join(', '), v: v.total })));
+    if (k === 'rTk') l.sort((a, b) => b.v - a.v); else l.sort((a, b) => (b.q + b.h).localeCompare(a.q + a.h));
+  } else if (k[0] === 'm') { const mes = hoje().slice(0, 7); t = { mAt: 'Meus atendimentos no mês', mFa: 'Quanto eu faturei', mCo: 'Minha comissão' }[k]; l = S.ags.filter(a => a.barbeiroId === meuBarbeiro() && a.status === 'concluido' && a.pagamento && a.data.startsWith(mes)).map(a => at(a, k === 'mCo' ? x => x.pagamento.comissao || 0 : null)).sort((a, b) => (b.q + b.h).localeCompare(a.q + a.h)); }
+  else {
+    dia = true; const mv = movCaixa(S.caixaDia), F = k.startsWith('x:') ? k.slice(2) : ''; t = { ent: 'Entradas do dia', sai: 'Saídas do dia', com: 'Comissões do dia', sal: 'De onde vem o saldo' }[k] || `Recebido: ${FORMAS[F]}`; sub = dataBonita(S.caixaDia);
+    l = mv.filter(m => k === 'ent' ? m.valor > 0 : k === 'sai' ? m.valor < 0 : k === 'com' ? m.comissao > 0 : F ? m.valor > 0 && m.forma === F : true).map(m => ({ h: m.hora, n: m.nome, d: [m.det, k === 'com' ? curto(barb(m.barbeiroId).nome) : m.forma ? FORMA_NOME(m.forma) : ''].filter(Boolean).join(' · '), v: k === 'com' ? m.comissao : m.valor, act: m.tipo === 'at' ? 'abrirAg' : '', id: m.id }));
+  }
+  const vals = l.filter(x => x.v != null), corta = l.slice(0, 300);
+  sheet(`${sh(t, [sub, l.length ? `${l.length} ${l.length > 1 ? 'itens' : 'item'}` : ''].filter(Boolean).join(' · '))}
+    <div class="movs">${corta.map(x => { const g = x.act ? `button class="mov at" data-act="${x.act}" data-id="${x.id}"` : 'div class="mov"'; return `<${g}>${k[0] === 'f' ? '' : `<span class="mov-h">${dia ? x.h || '—' : dataCurta(x.q)}</span>`}<span class="mov-n"><b>${esc(x.n)}</b><small>${esc(x.d)}</small></span>${x.v == null ? '' : `<b class="mov-v">${x.v < 0 ? '−' + brl(-x.v) : brl(x.v)}</b>`}</${x.act ? 'button' : 'div'}>`; }).join('') || `<div class="vazio"><b>Nada aqui ainda</b><span>Quando tiver lançamento, aparece nesta lista.</span></div>`}</div>
+    ${l.length > 300 ? `<p class="muted">Mostrando 300 de ${l.length}.</p>` : ''}${vals.length && k !== 'rFa' ? `<div class="dre tot"><span>${k === 'rTk' ? 'Média' : 'Total'}</span><b>${brl(k === 'rTk' ? soma(vals) / vals.length : soma(vals))}</b></div>` : ''}`);
+};
 function vCaixa() {
   if (!finVisivel() && S.cxModo && S.cxModo !== 'dia') S.cxModo = 'dia';
   if (S.cxModo === 'pagar') return vCaixaPagar();
@@ -1287,12 +1310,12 @@ function vCaixa() {
   const comiss = ent.reduce((s, m) => s + (m.comissao || 0), 0);
   return `${topo('Caixa', dataBonita(d), `<button class="ib" data-act="cxMv" data-n="-1">${ICO.l}</button>${d !== hoje() ? `<button class="btn sm" data-act="cxHoje">Hoje</button>` : ''}<button class="ib" data-act="cxMv" data-n="1">${ICO.r}</button>`)}
   ${abasCx()}<div class="kpis">
-    <div class="kpi big"><small>Entradas do dia</small><b>${brl(totE)}</b><span>${ent.filter(m => m.tipo === 'at').length} atendimentos${ent.some(m => m.tipo === 'vd') ? ` · ${ent.filter(m => m.tipo === 'vd').length} vendas` : ''}</span></div>
-    <div class="kpi"><small>Saídas</small><b class="neg">${brl(totS)}</b></div>
-    <div class="kpi"><small>Comissões do dia</small><b>${brl(comiss)}</b></div>
-    <div class="kpi"><small>Saldo</small><b class="${totE - totS >= 0 ? 'ok' : 'neg'}">${brl(totE - totS)}</b></div>
+    <button class="kpi big" data-act="verNum" data-k="ent"><small>Entradas do dia</small><b>${brl(totE)}</b><span>${ent.filter(m => m.tipo === 'at').length} atendimentos${ent.some(m => m.tipo === 'vd') ? ` · ${ent.filter(m => m.tipo === 'vd').length} vendas` : ''}</span></button>
+    <button class="kpi" data-act="verNum" data-k="sai"><small>Saídas</small><b class="neg">${brl(totS)}</b></button>
+    <button class="kpi" data-act="verNum" data-k="com"><small>Comissões do dia</small><b>${brl(comiss)}</b></button>
+    <button class="kpi" data-act="verNum" data-k="sal"><small>Saldo</small><b class="${totE - totS >= 0 ? 'ok' : 'neg'}">${brl(totE - totS)}</b></button>
   </div>
-  <div class="formas">${porF.map(([f, v]) => `<div><small>${FORMAS[f]}</small><b>${brl(v)}</b></div>`).join('')}${sai.some(m => m.forma === 'dinheiro') ? `<div class="gav"><small>Na gaveta (dinheiro)</small><b>${brl(gaveta(mv))}</b></div>` : ''}</div>
+  <div class="formas">${porF.map(([f, v]) => `<div class="abre" role="button" tabindex="0" data-act="verNum" data-k="x:${f}"><small>${FORMAS[f]}</small><b>${brl(v)}</b></div>`).join('')}${sai.some(m => m.forma === 'dinheiro') ? `<div class="gav"><small>Na gaveta (dinheiro)</small><b>${brl(gaveta(mv))}</b></div>` : ''}</div>
   ${quadroBarbeiros(d)}
   <div class="row-btns">
     ${modOn('produtos') ? `<button class="btn" data-act="venda">${ICO.box}Vender perfume / bebida / produto</button>` : ''}
@@ -1640,7 +1663,7 @@ ACT.apagarVenda = async el => {
   const v = S.vendas.find(x => x.id === el.dataset.id);
   if (!await pergunta(`Excluir esta venda de ${brl(v.total)}? O estoque volta.`)) return;
   const ops = [{ op: 'del', col: 'vendas', id: v.id }];
-  (v.itens || []).forEach(i => { const p = S.produtos.find(x => x.id === i.id); if (p) ops.push({ op: 'set', col: 'produtos', id: p.id, inc: { estoque: i.qtd } }); });
+  (v.itens || []).forEach(i => { const p = S.prodTodos.find(x => x.id === i.id); if (p) ops.push({ op: 'set', col: 'produtos', id: p.id, inc: { estoque: i.qtd } }); });
   await DB.batch(ops);
 };
 const CATS = ['Aluguel', 'Energia', 'Água', 'Internet', 'Produtos', 'Comissão / vale', 'Manutenção', 'Pró-labore', 'Outros'];
@@ -2032,12 +2055,13 @@ async function carregarRel() {
   const pv = {}; [...conc.flatMap(a => a.pagamento.produtos || []), ...vendas.flatMap(v => v.itens || [])].forEach(i => { pv[i.nome] = pv[i.nome] || { q: 0, v: 0, l: 0 }; pv[i.nome].q += i.qtd; pv[i.nome].v += i.preco * i.qtd; pv[i.nome].l += (i.preco - (i.custo || 0)) * i.qtd; });
   const topProd = Object.entries(pv).sort((a, b) => b[1].v - a[1].v).slice(0, 8);
 
+  S._rel = { conc, vendas, ags, mes };
   $('#relBody').innerHTML = `
   <div class="kpis">
-    <div class="kpi big"><small>Faturamento</small><b>${brl(fat)}</b><span>serviços ${brl(servFat)} · produtos ${brl(prodFat)}</span></div>
-    <div class="kpi"><small>Atendimentos</small><b>${conc.length}</b></div>
-    <div class="kpi"><small>Ticket médio</small><b>${brl(ticket)}</b></div>
-    <div class="kpi"><small>Lucro estimado</small><b class="${lucro >= 0 ? 'ok' : 'neg'}">${brl(lucro)}</b></div>
+    <button class="kpi big" data-act="verNum" data-k="rFat"><small>Faturamento</small><b>${brl(fat)}</b><span>serviços ${brl(servFat)} · produtos ${brl(prodFat)}</span></button>
+    <button class="kpi" data-act="verNum" data-k="rAt"><small>Atendimentos</small><b>${conc.length}</b></button>
+    <button class="kpi" data-act="verNum" data-k="rTk"><small>Ticket médio</small><b>${brl(ticket)}</b></button>
+    <button class="kpi" data-act="verNum" data-k="rLu"><small>Lucro estimado</small><b class="${lucro >= 0 ? 'ok' : 'neg'}">${brl(lucro)}</b></button>
   </div>
   ${cardDivisao(D)}
   <div class="card"><h3>Faturamento por dia</h3>${chart}</div>
@@ -2047,7 +2071,7 @@ async function carregarRel() {
     <div class="card"><h3>Serviços mais feitos</h3>${top.map(([n, v]) => `<div class="barra"><span>${esc(n)}</span><div><i style="width:${v.n / topMax * 100}%"></i></div><b>${v.n}</b></div>`).join('') || '<p class="muted">Sem dados</p>'}</div>
   </div>
   <div class="cols2">
-    <div class="card"><h3>Resultado do mês</h3>
+    <div class="card" id="relRes"><h3>Resultado do mês</h3>
       <div class="dre"><span>Faturamento</span><b>${brl(fat)}</b></div>
       <div class="dre neg"><span>Equipe (comissões e salários)</span><b>−${brl(totEq)}</b></div>
       <div class="dre neg"><span>Custo dos produtos vendidos</span><b>−${brl(custoProd)}</b></div>
@@ -2059,14 +2083,14 @@ async function carregarRel() {
     <div class="card"><h3>Números do mês</h3>
       <div class="dre"><span>Formas de pagamento</span><b></b></div>
       ${formas.map(([f, v]) => `<div class="dre sub"><span>${FORMAS[f]}</span><b>${brl(v)}</b></div>`).join('')}
-      <div class="dre"><span>Agendamentos online</span><b>${online}</b></div>
-      <div class="dre"><span>Faltas</span><b>${faltas}${ags.length ? ` <small>(${Math.round(faltas / ags.filter(a => a.status !== 'cancelado').length * 100) || 0}%)</small>` : ''}</b></div>
+      <button class="dre" data-act="verNum" data-k="rOn"><span>Agendamentos online</span><b>${online}</b></button>
+      <button class="dre" data-act="verNum" data-k="rFa"><span>Faltas</span><b>${faltas}${ags.length ? ` <small>(${Math.round(faltas / ags.filter(a => a.status !== 'cancelado').length * 100) || 0}%)</small>` : ''}</b></button>
       <div class="dre"><span>Clientes novos</span><b>${novos}</b></div>
     </div>
   </div>
   <div class="card"><h3>${ICO.cash} Equipe: quanto pagar neste mês</h3>${eq.length ? `<table class="tb"><tr><th>Pessoa</th><th>Comissão</th><th>Total</th><th>Vales</th><th>Falta pagar</th></tr>${eq.map(r => { const vl = retiradas.filter(x => x.tipo === 'vale' && x.status === 'pago' && (r.tipo === 'barbeiro' ? x.barbeiroId === r.ref : x.pessoa === 'a_' + slug(r.nome))).reduce((t, x) => t + (+x.valor || 0), 0); r.vl = vl; return `<tr><td>${esc(r.nome)}<small>${r.papel} · ${esc(r.como)}</small></td><td>${r.var ? brl(r.var) : '—'}</td><td>${brl(r.total)}</td><td>${vl ? '−' + brl(vl) : '—'}</td><td><b>${brl(r.total - vl)}</b></td></tr>`; }).join('')}<tr class="tot"><td colspan="4">Falta pagar à equipe (dia ${diaPagEquipe()})</td><td><b>${brl(eq.reduce((t, r) => t + r.total - (r.vl || 0), 0))}</b></td></tr></table>` : '<p class="muted">Configure em Ajustes → Equipe e pagamentos.</p>'}<button class="btn sm ghost" data-act="cfgPag">Alterar pagamentos</button></div>
   <div class="card"><h3>${ICO.box} Perfumes e produtos vendidos</h3>${topProd.length ? `<table class="tb"><tr><th>Produto</th><th>Qtd.</th><th>Vendeu</th><th>Lucro</th></tr>${topProd.map(([n, x]) => `<tr><td>${esc(n)}</td><td>${x.q}</td><td>${brl(x.v)}</td><td><b class="ok">${brl(x.l)}</b></td></tr>`).join('')}</table>` : '<p class="muted">Nenhuma venda de produto neste mês.</p>'}</div>
-  ${baixo.length ? `<div class="card estbaixo"><h3>${ICO.box} Estoque baixo</h3>${baixo.map(p => `<div class="dre"><span>${esc(p.nome)}</span><b>${p.estoque ?? 0} un.</b></div>`).join('')}</div>` : ''}`;
+  ${baixo.length ? `<div class="card estbaixo"><h3>${ICO.box} Estoque baixo</h3>${baixo.map(p => `<button class="dre" data-act="editProd" data-id="${p.id}"><span>${esc(p.nome)}</span><b>${p.estoque ?? 0} un.</b></button>`).join('')}</div>` : ''}`;
 }
 
 // ======================================================= AJUSTES / MAIS
@@ -2075,7 +2099,7 @@ function vMais() {
   if (!dono()) {
     const mes = hoje().slice(0, 7), meus = S.ags.filter(a => a.barbeiroId === meuBarbeiro() && a.status === 'concluido' && a.data.startsWith(mes) && a.pagamento);
     return `${topo('Mais')}
-    <div class="kpis k3"><div class="kpi"><small>Meus atendimentos no mês</small><b>${meus.length}</b></div><div class="kpi"><small>Faturei</small><b>${brl(meus.reduce((s, a) => s + a.pagamento.total, 0))}</b></div><div class="kpi"><small>Minha comissão</small><b class="ok">${brl(meus.reduce((s, a) => s + (a.pagamento.comissao || 0), 0))}</b></div></div>
+    <div class="kpis k3"><button class="kpi" data-act="verNum" data-k="mAt"><small>Meus atendimentos no mês</small><b>${meus.length}</b></button><button class="kpi" data-act="verNum" data-k="mFa"><small>Faturei</small><b>${brl(meus.reduce((s, a) => s + a.pagamento.total, 0))}</b></button><button class="kpi" data-act="verNum" data-k="mCo"><small>Minha comissão</small><b class="ok">${brl(meus.reduce((s, a) => s + (a.pagamento.comissao || 0), 0))}</b></button></div>
     <div class="set"><button class="set-i destaque" data-act="cfgAvisos">${ICO.bell}<span><b>Avisos no celular</b><small>Cliente novo pra você apita na hora, mesmo com o app fechado</small></span>${ICO.r}</button></div>
     ${blocoLink()}${blocoConta()}`;
   }
@@ -2348,7 +2372,7 @@ ACT.salvarServ = async el => {
   await DB.set('servicos', el.dataset.id || null, { nome, preco: num($('#sPreco').value), duracao: +$('#sDur').value, ordem: +$('#sOrd').value || 99, ativo: $('#sAt').checked });
   fecharSheet(); ACT.cfgServ();
 };
-ACT.delServ = async el => { if (!await pergunta('Excluir este serviço? (Dica: desativar mantém o histórico mais organizado)')) return; await DB.del('servicos', el.dataset.id); fecharSheet(); ACT.cfgServ(); };
+ACT.delServ = el => { const id = el.dataset.id, x = S.servicos.find(s => s.id === id); if (x) apagaOuEsconde('servicos', x, S.ags.filter(a => (a.servicos || []).some(s => s.id === id)).length); };
 
 // --- Barbeiros
 const CORES = ['#c9a35b', '#5b8dc9', '#c95b6e', '#5bc98a', '#9b6bd1', '#d18a4a', '#4ab8c9', '#c9c35b'];
@@ -2601,7 +2625,7 @@ ACT.scanFechar = () => scanFim();
 IN.pEan = debounce(el => { const c = el.value.replace(/\D/g, ''); if (c.length >= 8) buscarProduto(c); }, 700);
 async function buscarProduto(cod) {
   const st = $('#pAuto'); if (!st) return;
-  const ja = S.produtos.find(x => x.ean === cod && x.id !== S._pEdit);
+  const ja = S.prodTodos.find(x => x.ean === cod && x.id !== S._pEdit);
   if (ja) { st.className = 'p-auto'; st.innerHTML = `Esse produto já está cadastrado: <b>${esc(ja.nome)}</b> (${brl(ja.preco)}, ${ja.estoque ?? 0} em estoque). <button class="btn sm" data-act="editProd" data-id="${ja.id}">Abrir ele</button>`; return; }
   st.className = 'p-auto lendo'; st.innerHTML = `${ICO.clock}Buscando o produto ${esc(cod)}…`;
   const campos = 'product_name,product_name_pt,brands,quantity,image_front_small_url,categories_tags';
@@ -2653,6 +2677,7 @@ ACT.tirarFoto = () => { PF = ''; $('#pFotoPrev').innerHTML = fotoProd({ id: 'nov
 ACT.cfgProd = () => {
   const grupos = CATS_PROD.map(c => [c, S.produtos.filter(p => catDe(p) === c).sort((a, b) => a.nome.localeCompare(b.nome))]).filter(([, l]) => l.length);
   sheet(`${sh('Perfumes, bebidas e produtos', 'Catálogo da barbearia: foto, nome, preço e estoque')}${grupos.map(([c, l]) => `<h3 class="sec">${c}</h3><div class="lst">${l.map(p => `<button class="lst-i" data-act="editProd" data-id="${p.id}"><span class="pthumb">${fotoProd(p)}</span><span><b>${esc(p.nome)}${p.vitrine ? ' <i class="tagc che">no link</i>' : ''}</b><small class="${(p.estoque ?? 0) <= (p.minimo ?? 2) ? 'neg' : ''}">${p.desc ? esc(p.desc) + ' · ' : ''}${p.estoque ?? 0} em estoque${(p.estoque ?? 0) <= (p.minimo ?? 2) ? ' · repor' : ''}</small></span><b>${brl(p.preco)}</b></button>`).join('')}</div>`).join('') || '<p class="muted pad">Nenhum produto. Cadastre perfumes, pomadas, óleos…</p>'}
+    ${(l => l.length ? `<h3 class="sec">Desativados</h3><div class="lst">${l.map(p => `<div class="lst-i off"><span><b>${esc(p.nome)}</b><small>fora da venda e do link</small></span><button class="btn sm" data-act="voltaItem" data-c="produtos" data-id="${p.id}">Reativar</button></div>`).join('')}</div>` : '')(S.prodTodos.filter(p => p.ativo === false).sort((a, b) => a.nome.localeCompare(b.nome)))}
     <div class="sheet-foot">${S.produtos.some(p => (p.estoque ?? 0) <= (p.minimo ?? 2)) ? `<button class="btn" data-act="listaCompras">${ICO.box}Lista de compras</button>` : '<span></span>'}<button class="btn primary" data-act="editProd">${ICO.plus}Novo produto</button></div>`);
 };
 // Lista de compras: o que está acabando, quanto comprar (completa até o dobro do mínimo) e o custo
@@ -2670,7 +2695,7 @@ ACT.listaCompras = () => {
 };
 ACT.editProd = el => {
   S._pfUser = null; S._pfPro = null;
-  const p = S.produtos.find(x => x.id === el.dataset.id); fecharSheet(); S._pEdit = p?.id || null; S._pModo = p?.margem != null && p.custo ? 'margem' : 'venda'; setTimeout(pintaPreco, 30);
+  const p = S.prodTodos.find(x => x.id === el.dataset.id); fecharSheet(); S._pEdit = p?.id || null; S._pModo = p?.margem != null && p.custo ? 'margem' : 'venda'; setTimeout(pintaPreco, 30);
   const cat = p ? catDe(p) : 'Perfumes';
   PF = null;
   sheet(`${sh(p ? 'Editar produto' : 'Novo produto')}<div class="frm">
@@ -2705,7 +2730,17 @@ ACT.salvarProd = async el => {
   await DB.set('produtos', el.dataset.id || null, d, dono() ? undefined : !!el.dataset.id); PF = null; // atendente: junta com o que existe (não apaga o custo)
   fecharSheet(); ACT.cfgProd(); vitrineDepois();
 };
-ACT.delProd = async el => { if (!await pergunta('Excluir este produto?')) return; await DB.del('produtos', el.dataset.id); fecharSheet(); ACT.cfgProd(); vitrineDepois(); };
+// Apagar oferece "Só desativar" (PADRAO-LOJA-HR, regra 9): sai da venda e do link, o histórico fica e volta quando quiser
+function apagaOuEsconde(col, x, usos) {
+  sheet(`${sh(`Tirar ${esc(x.nome)}?`, usos ? `Aparece em ${usos} ${usos > 1 ? 'lançamentos recentes' : 'lançamento recente'}.` : '')}
+    <p class="muted">Desativado some da venda e do link do cliente, e volta com um toque. O que já foi vendido continua nos relatórios dos dois jeitos.</p>
+    <div class="acoes col"><button class="btn primary full" data-act="escondeItem" data-c="${col}" data-id="${x.id}">Só desativar</button><button class="btn ghost red full" data-act="apagaItem" data-c="${col}" data-id="${x.id}">${ICO.trash}Excluir de vez</button></div>`);
+}
+const voltaLista = c => { if (c === 'produtos') { ACT.cfgProd(); vitrineDepois(); } else ACT.cfgServ(); };
+ACT.escondeItem = async el => { const c = el.dataset.c; await DB.set(c, el.dataset.id, { ativo: false }); fecharSheet(); fecharSheet(); voltaLista(c); toast('Desativado. Para voltar, toque em Reativar', 'ok'); };
+ACT.voltaItem = async el => { const c = el.dataset.c; await DB.set(c, el.dataset.id, { ativo: true }); fecharSheet(); voltaLista(c); toast('Voltou para a venda', 'ok'); };
+ACT.apagaItem = async el => { const c = el.dataset.c; if (!await pergunta('Excluir de vez?')) return; await DB.del(c, el.dataset.id); fecharSheet(); fecharSheet(); voltaLista(c); toast('Excluído', 'ok'); };
+ACT.delProd = el => { const id = el.dataset.id, x = S.prodTodos.find(p => p.id === id); if (x) apagaOuEsconde('produtos', x, S.vendas.filter(v => (v.itens || []).some(i => i.id === id)).length + S.ags.filter(a => (a.pagamento?.produtos || []).some(i => i.id === id)).length); };
 
 // --- Fidelidade
 // ---- Fidelidade: quantos atendimentos, o que conta selo e qual o prêmio (serviço, produto, desconto ou personalizado)
@@ -2714,7 +2749,7 @@ const fidUnid = n => (cfgFid().conta === 'todos' ? (n === 1 ? 'atendimento' : 'a
 const contaSelo = sv => { const f = cfgFid(); return !sv.premio && (f.conta === 'todos' || f.contaIds.includes(sv.id)); };
 function premioNome(pr = cfgFid().premio) {
   if (pr.tipo === 'servico') return `${S.servicos.find(x => x.id === pr.id)?.nome || 'Corte'} grátis`;
-  if (pr.tipo === 'produto') return `${S.produtos.find(x => x.id === pr.id)?.nome || 'Produto'} de brinde`;
+  if (pr.tipo === 'produto') return `${S.prodTodos.find(x => x.id === pr.id)?.nome || 'Produto'} de brinde`;
   if (pr.tipo === 'desconto') return `${brl(+pr.valor || 0)} de desconto`;
   return pr.nome || 'Prêmio';
 }
@@ -2980,6 +3015,7 @@ function vFidelidade() {
   const comSelo = S.clientes.filter(c => (c.selos || 0) > 0), liberados = S.clientes.filter(c => (c.selos || 0) >= f.meta);
   const doMes = S.clientes.filter(c => c.recadoEm && c.recadoEm.slice(0, 7) === mes).sort((a, b) => (a.recadoVoltou ? 0 : 1) - (b.recadoVoltou ? 0 : 1) || b.recadoEm.localeCompare(a.recadoEm));
   const voltaram = doMes.filter(c => c.recadoVoltou), sum = candidatosSumindo(), quase = S.clientes.filter(c => c.tel && faltaSelos(c) > 0 && faltaSelos(c) <= 2 && (c.selos || 0) > 0);
+  S._fid = { fSe: comSelo, fLi: liberados, fRe: doMes, fVo: voltaram };
   const top = S.fidTop || 'vem', base = S.clientes.filter(c => (c.visitas || 0) > 0);
   const lista = top === 'gasta' ? [...base].sort((a, b) => (b.totalGasto || 0) - (a.totalGasto || 0)) : top === 'sumindo' ? S.clientes.filter(sumindo).sort((a, b) => (b.visitas || 0) - (a.visitas || 0)) : [...base].sort((a, b) => (b.visitas || 0) - (a.visitas || 0));
   return `<div class="fdp">
@@ -2992,10 +3028,10 @@ function vFidelidade() {
           <button class="btn ghost sm" data-act="cfgFid">${ICO.gift}Meta e prêmio</button></div></div>
     </div>
     <div class="kpis fdp-k">
-      <div class="kpi"><small>Com selos</small><b>${comSelo.length}</b><span>clientes no cartão</span></div>
-      <div class="kpi"><small>Prêmio liberado</small><b>${liberados.length}</b><span>esperando resgatar</span></div>
-      <div class="kpi"><small>Recados no mês</small><b>${doMes.length}</b><span>chamando de volta</span></div>
-      <div class="kpi ok"><small>Voltaram</small><b>${voltaram.length}</b><span>${doMes.length ? Math.round(voltaram.length / doMes.length * 100) + '% de quem recebeu' : 'depois do recado'}</span></div>
+      <button class="kpi" data-act="verNum" data-k="fSe"><small>Com selos</small><b>${comSelo.length}</b><span>clientes no cartão</span></button>
+      <button class="kpi" data-act="verNum" data-k="fLi"><small>Prêmio liberado</small><b>${liberados.length}</b><span>esperando resgatar</span></button>
+      <button class="kpi" data-act="verNum" data-k="fRe"><small>Recados no mês</small><b>${doMes.length}</b><span>chamando de volta</span></button>
+      <button class="kpi ok" data-act="verNum" data-k="fVo"><small>Voltaram</small><b>${voltaram.length}</b><span>${doMes.length ? Math.round(voltaram.length / doMes.length * 100) + '% de quem recebeu' : 'depois do recado'}</span></button>
     </div>
     <div class="fdp-box"><div class="fdp-h"><b>Clientes que sumiram este mês</b><span class="ok">${voltaram.length} voltaram ✓</span></div>
       ${doMes.length ? `<div class="fdp-av">${doMes.map((c, i) => `<button class="${c.recadoVoltou ? 'volt' : ''}" style="--d:${i}" data-act="perfil" data-id="${c.id}" title="${esc(c.nome)}${c.recadoVoltou ? ' · voltou' : ''}">${iniciais(c.nome)}</button>`).join('')}</div>`
@@ -3760,7 +3796,7 @@ const sheetAberto = () => !!$('#sheets .sheet-bg:not(.saindo)');
 // Botão "voltar" do Android fecha a janela aberta em vez de sair do app
 window.addEventListener('popstate', () => { if (sheetAberto()) { fecharSheet(); if (sheetAberto()) try { history.pushState({ sheet: true }, ''); } catch {} } });
 ACT.fechar = () => fecharSheet();
-document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharSheet(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.formas .abre')) { e.preventDefault(); e.target.click(); } });
 
 // ======================================================= EVENTOS
 document.addEventListener('click', e => {
@@ -6421,7 +6457,8 @@ async function checaVersao(forcar) {
     if (v && +v > +VER_ATUAL) {
       _verNova = v; mostraAtualizacao();
       const parado = Date.now() - _mexeu > 5 * 60e3 && !sheetAberto() && !document.querySelector('input:focus, textarea:focus');
-      if (parado || document.visibilityState !== 'visible') atualizarAgora();
+      const livre = !sheetAberto() && ![...document.querySelectorAll('input:focus, textarea:focus')].some(x => x.value) && !document.querySelector('.dlg-bg');
+      if (parado || (livre && document.visibilityState !== 'visible')) atualizarAgora(); // trocou de aplicativo no meio de um cadastro: espera terminar
     }
   } catch {}
 }

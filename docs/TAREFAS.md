@@ -2,6 +2,7 @@
 
 ## Levar o PADRAO-LOJA-HR para os sistemas (23/12/2026)
 - [x] Regras 1 a 3 e teclado do celular: barbearia v193, mercadinho v77, estúdio v31 (`kit/loja/`). Falta Pedido Certo e Celulares.
+- [x] Regras 9 (só desativar), 10 (números) e 11 (atualização sozinha) nos três. Falta: números de Mês/6 meses/Ano da barbearia.
 1. Não perder cadastro, configuração não lida e internet ruim (regras 1 a 3): mercadinho, barbearia, estúdio, Pedido Certo, celulares.
 2. Teclado do celular e números do resumo que abrem a lista (regra 10).
 3. Só desativar (regra 9) e atualização sozinha quando parado (regra 11).

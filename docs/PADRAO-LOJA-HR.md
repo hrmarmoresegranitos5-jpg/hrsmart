@@ -97,13 +97,15 @@ Completa o `PADRAO-HR-SMART.md` (segurança, pagamentos, LGPD) e o `PADRAO-VISUA
 | 4. Número da venda em sequência | ? | ? | ○ | ? | ? |
 | 5. Orçamento | ○ | — | ○ | — | ● |
 | 7. Impressão direta pelo programa | ● | ● | — | ? | — |
-| 9. Só desativar em vez de apagar | ○ | ? | ○ | ○ | ○ |
+| 9. Só desativar em vez de apagar | ● | ● | ● | ○ | ○ |
 | 10. Teclado do celular não cobre o campo | ● | ● | ● | ○ | ○ |
-| 10. Números do resumo abrem a lista | ? | ○ | ○ | ? | ? |
-| 11. Atualiza sozinho quando está parado | ○ | ○ | ○ | ○ | ○ |
+| 10. Números do resumo abrem a lista | ● | ● | ● | ? | ? |
+| 11. Atualiza sozinho quando está parado | ● | ● | ● | ○ | ○ |
 
 As regras 1 e 2 só dá para confirmar testando com cadastro de verdade: entram na primeira mexida em cada sistema.
 
 **Já pronto (23/12), copiar daqui:** `kit/loja/loja.js|css` (teclado, "Lendo os dados", "Sem conexão"), `DB.le` e a espera da nuvem em `DB.listen`/`DB.ouve` (`db.js` da barbearia, mercadinho e estúdio), `_segue` (gravação que não trava com internet lenta) e o Firebase guardado à parte no `sw.js` (`hr-firebase-…`). Ao salvar cadastro, quantidade só vai para a nuvem se a pessoa mexeu nela.
+
+**Também pronto (23/12):** `HRLoja.atualiza({ ver, cache, ocupado })` no kit; número do resumo como botão (`ACT.verNum` na barbearia, `ligarKpis`/`numVendas` no mercadinho, `A.verNum` no estúdio); só desativar (`ativo: false` na barbearia e no estúdio, `desativado: true` no mercadinho, onde `ativo: false` já quer dizer excluído). Item desativado continua valendo para devolver estoque e abrir registro antigo (`S.prodTodos`, `S.svTodos`, `S.inativos`).
 
 **Ordem sugerida:** (1) regras 1, 2 e 3 em todos, porque evitam perda de dados e venda parada; (2) teclado do celular e números que abrem a lista; (3) só desativar e atualização sozinha; (4) orçamento, onde fizer sentido.

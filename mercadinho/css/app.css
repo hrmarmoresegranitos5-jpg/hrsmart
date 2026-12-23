@@ -651,3 +651,5 @@ body.modo-pdv #tour{left:auto;right:16px;bottom:100px}body.modo-pdv #tour.em-cim
 .res-falta small{display:block;font-weight:600}
 .cred-box[hidden]{display:none!important}
 .div-tr{margin-bottom:10px;padding:10px 12px;border-radius:12px;background:var(--verde-cl);font-weight:600}.div-tr b{font-size:20px}
+
+@media (max-width:899px){.tl.tl-vnd{grid-template-columns:46px minmax(0,1fr) auto!important;column-gap:10px;align-items:center}.tl.tl-vnd>.so-pc,.tl.tl-vnd.cab>:nth-child(3),.tl.tl-vnd.cab>:nth-child(5){display:none!important}}
