@@ -48,3 +48,6 @@
 @media (prefers-reduced-motion:reduce){.cl-cat,.cl-zoom{animation:none}}
 body.com-folha{overflow:hidden}
 .z-f{overflow:hidden}.z-f img{position:absolute;inset:0}
+
+.z-t{gap:10px}.z-t>span{flex:1}.z-s{min-height:44px;display:inline-flex;align-items:center;gap:7px;padding:0 12px;color:#fff;font-weight:550;font-size:15px}.z-s svg{width:19px}.z-b strong+span{margin-top:2px}
+@media (max-width:640px){.z-b{display:grid;gap:14px;padding-top:14px}.z-b .b{width:100%;min-height:56px}.z-b>p{text-align:center;margin-top:-6px}}

@@ -98,3 +98,6 @@ main{padding:14px 16px calc(116px + env(safe-area-inset-bottom));max-width:1180p
 
 .ide{margin-top:26px}.ide .b{margin-top:10px}.ide+.b{width:100%;margin-top:14px}.idg button[aria-pressed=false] img{filter:grayscale(1);opacity:.35}.idg small::before{content:"Aparece"}.idg button[aria-pressed=false] small::before{content:"Escondida"}
 #poeRef{order:1}
+
+.vend{margin-bottom:18px}.vend summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}.vend details{margin:4px 0 14px}.hrsv{list-style:none;margin:0 0 12px;padding:0}.hrsv li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:8px 0;border-top:1px solid var(--linha)}.hrsv b{font-weight:600}.hrsv b::first-letter{text-transform:uppercase}.hrsv span{color:var(--suave)}
+.vend p.mut{margin-bottom:12px}

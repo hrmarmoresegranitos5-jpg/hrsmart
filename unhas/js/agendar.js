@@ -1,15 +1,15 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=37';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=37';
-import { RM, usaRamo, paginaDe } from './ramos.js?v=37';
-import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=37';
-import { reduzFoto } from './core.js?v=37';
-import { qrSvg } from './qr.js?v=37';
+import { DB } from './db.js?v=38';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=38';
+import { RM, usaRamo, paginaDe } from './ramos.js?v=38';
+import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=38';
+import { reduzFoto } from './core.js?v=38';
+import { qrSvg } from './qr.js?v=38';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
-let R, L, SV = [], MD = [], G = [], IDE = [], P, soltar = [];
+let R, L, SV = [], MD = [], G = [], IDE = [], BS = null, P, soltar = [];
 
-export async function abrir(raiz, { pedido = '', servico = '' } = {}) {
+export async function abrir(raiz, { pedido = '', servico = '', modelo = '' } = {}) {
   R = raiz; fechar(); P = { passo: pedido ? 'ver' : 'servicos', ids: [], ref: null, aba: '', tipo: '', tudo: 0, fora: 0, arte: 0, data: '', hora: '', nome: '', tel: '', obs: '', id: pedido }; const g = le('unhas_eu', {}); P.nome = g.nome || ''; P.tel = g.tel || '';
   R.className = 'cl'; R.innerHTML = '<div class="cl-carga" role="status"><i></i><i></i><i></i><span>Abrindo a agenda…</span></div>';
   if (!R._liga) { R._liga = 1; R.addEventListener('click', clique); R.addEventListener('input', digita); R.addEventListener('submit', envia); R.addEventListener('change', trocaFoto); R.addEventListener('error', e => e.target.closest?.('.cl-md')?.remove(), true); }
@@ -18,20 +18,25 @@ export async function abrir(raiz, { pedido = '', servico = '' } = {}) {
   } catch (e) { console.error(e); if (e.code === 'permission-denied') return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.'); return aviso('Sem conexão', 'Não consegui abrir a agenda. Confira a internet e tente de novo.', '<button class="b pri" data-c="recarrega">Tentar de novo</button>'); }
   if (!L) return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.');
   usaRamo(L.ramo); aplicaVisual(L); if (!document.getElementById('app')) document.title = [L.nome, L.sub, L.cidade].filter(Boolean).join(' · ');
-  MD = doCatalogo(G, SV).filter(m => m.online); SV = SV.filter(s => s.online && s.preco > 0).sort((a, b) => a.ordem - b.ordem); G.sort((a, b) => a.ordem - b.ordem);
+  BS = SV.filter(s => s.ativo !== false).sort((a, b) => a.ordem - b.ordem)[0]; MD = doCatalogo(G, SV).filter(m => m.online); SV = SV.filter(s => s.online && s.preco > 0).sort((a, b) => a.ordem - b.ordem); G.sort((a, b) => a.ordem - b.ordem);
   if (pedido) return acompanha();
   IDE = ideiasDe(L); P.aba = G.length ? 'dela' : IDE.length ? 'ideias' : 'foto'; P.fora = !L.online?.ativo || !SV.length && !MD.length; // agenda fechada: o site continua no ar, só não marca
   if (P.fora && !G.length && !IDE.length) return aviso('Agenda online fechada', `${L.nome} não está marcando pela internet agora.`, zapBt('Chamar no WhatsApp', 'Oi! Queria marcar um horário.'));
   if (P.fora) P.ids = []; else if (servico && todos().some(s => s.id === servico)) P.ids = [servico]; else if (SV.length === 1) P.ids = [SV[0].id];   // um serviço só já vem marcado; link da manutenção já vem com o serviço marcado
+  if (modelo) { const [t, ...r] = modelo.split('-'), id = r.join('-'); if (t === 'web' && IDE.some(i => i.id === id)) { P.aba = 'ideias'; P.tudo = 1; } else if (G.some(g => g.id === id)) { P.aba = 'dela'; P.tudo = 1; } }
   tela();
+  if (modelo) { const id = modelo.replace(/^(web|gal|cat)-/, ''), i = LZ.findIndex(x => x.id.replace(/^cat_/, '') === id); if (i >= 0) zoom(i); } // link de um modelo só: já abre na foto
 }
 export function fechar() { soltar.forEach(f => f()); soltar = []; }
 const aviso = (t, x, b = '') => { R.innerHTML = `<div class="cl-aviso">${L?.logo ? `<img src="${esc(L.logo)}" alt="">` : ''}<h1>${esc(t)}</h1><p>${esc(x)}</p>${b}</div>`; };
 const zapBt = (t, msg, cl = 'b') => telOk(L?.whatsapp) ? DB.demo ? `<button class="${cl}" data-c="zapdemo">${I.zap}${t}</button>` : `<a class="${cl}" target="_blank" rel="noopener" href="${esc(wa(L.whatsapp, msg))}">${I.zap}${t}</a>` : '';
-const conta = () => calcula(P.ids, L.modulos.arte && L.arte?.preco > 0 ? P.arte : 0, todos(), L), todos = () => [...SV, ...MD];
+const conta = () => calcula(P.ids, L.modulos.arte && L.arte?.preco > 0 ? P.arte : 0, todos(), L), todos = () => [...SV, ...MD, ...(BS && !SV.length ? [{ ...BS, preco: 0 }] : [])]; // sem preço no serviço, a ideia pode ser marcada e o valor fica a combinar
+const valTx = v => v > 0 ? brl(v) : 'A combinar', aPartir = () => { const l = (SV.length ? SV : MD).map(s => s.preco); return l.length ? Math.min(...l) : 0; };
+const instaBt = (t, cl = 'b') => L?.instagram ? `<button class="${cl}" data-c="insta">${t}</button>` : '', noInsta = msg => { navigator.clipboard?.writeText(msg).catch(() => { }); open('https://ig.me/m/' + encodeURIComponent(L.instagram), '_blank', 'noopener'); toast('Mensagem copiada. É só colar na conversa.', 'ok'); };
+const linkMod = x => { const u = new URL(linkPedido()); u.searchParams.set('m', `${x.t}-${x.id.replace(/^cat_/, '')}`); return u.href; };
 
 let olhoJa = false; // abre uma vez por visita; voltando de uma etapa, já aparece aberto
-function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=37').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
+function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=38').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
 function tela(topo) {
   const q = conta();
   R.innerHTML = { servicos: vServicos, hora: vHora, dados: vDados }[P.passo]() + barra(q);
@@ -40,16 +45,17 @@ function tela(topo) {
 }
 function barra(q) {
   const n = P.ids.length, ok = P.passo === 'servicos' ? n : P.passo === 'hora' ? P.hora : true;
-  return `<div class="cl-barra ${n && !P.fora ? 'ver' : ''}">${(f => f ? `<img src="${esc(f)}" alt="Modelo escolhido">` : '')(fotoRef())}<div><b>${brl(q.valor)}</b><span>${dur(q.min)}${P.hora && P.passo !== 'servicos' ? ` · ${dCurta(P.data)} às ${P.hora}` : ''}</span></div>${P.passo === 'dados' ? '<button class="b pri" form="clDados" type="submit" id="clOk">Marcar horário</button>' : `<button class="b pri" data-c="segue" ${ok ? '' : 'disabled'}>${P.passo === 'servicos' ? 'Escolher horário' : 'Continuar'}</button>`}</div>`;
+  return `<div class="cl-barra ${n && !P.fora ? 'ver' : ''}">${(f => f ? `<img src="${esc(f)}" alt="Modelo escolhido">` : '')(fotoRef())}<div><b>${valTx(q.valor)}</b><span>${dur(q.min)}${P.hora && P.passo !== 'servicos' ? ` · ${dCurta(P.data)} às ${P.hora}` : ''}</span></div>${P.passo === 'dados' ? '<button class="b pri" form="clDados" type="submit" id="clOk">Marcar horário</button>' : `<button class="b pri" data-c="segue" ${ok ? '' : 'disabled'}>${P.passo === 'servicos' ? 'Escolher horário' : 'Continuar'}</button>`}</div>`;
 }
 function cab(t, volta) { return `<header class="cl-cab"><button class="ic" data-c="volta" data-p="${volta}" aria-label="Voltar">${I.esq}</button><h1>${t}</h1><span>${{ hora: 'Passo 2 de 3', dados: 'Passo 3 de 3' }[P.passo] || ''}</span></header>`; }
 
 // ---------- o site: modelos dela, ideias da internet ou uma foto da cliente ----------
+const unicoSv = () => SV.length === 1 ? SV[0].id : !SV.length && BS ? BS.id : '';
 let LZ = []; // o que está na tela agora, na ordem, para passar de uma foto para outra
 const fotoRef = (w = 420) => P.ref ? P.ref.t === 'web' ? fotoIdeia(P.ref.id, w) : P.ref.img : MD.find(m => P.ids.includes(m.id))?.img || '';
 const escolhida = x => x.t === 'cat' ? P.ids.includes(x.id) : P.ref?.t === x.t && P.ref.id === x.id;
 function marca() { R.querySelectorAll('[data-c=sv]').forEach(x => { const on = P.ids.includes(x.dataset.id); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); R.querySelectorAll('[data-c=zoom]').forEach(x => x.classList.toggle('on', escolhida(LZ[+x.dataset.i]))); trocaBarra(); }
-const cartao = (x, i) => `<button class="cl-md ${escolhida(x) ? 'on' : ''}" data-c="zoom" data-i="${i}"><span><img loading="lazy" src="${esc(x.t === 'web' ? fotoIdeia(x.id) : x.img)}" alt="${esc(x.nome || 'Trabalho de ' + L.nome)}"><i>${I.ok}</i></span>${x.nome ? `<b>${esc(x.nome)}</b>` : ''}${x.preco ? `<strong>${brl(x.preco)}</strong>` : ''}</button>`;
+const cartao = (x, i) => `<button class="cl-md ${escolhida(x) ? 'on' : ''}" data-c="zoom" data-i="${i}"><span><img loading="lazy" src="${esc(x.t === 'web' ? fotoIdeia(x.id) : x.img)}" alt="${esc(x.nome || 'Trabalho de ' + L.nome)}"><i>${I.ok}</i></span>${x.nome ? `<b>${esc(x.nome)}</b>` : ''}${x.preco ? `<strong>${brl(x.preco)}</strong>` : aPartir() ? `<small>A partir de ${brl(aPartir())}</small>` : ''}</button>`;
 function vModelos() {
   const abas = [G.length && ['dela', 'Feitas aqui'], IDE.length && ['ideias', 'Ideias'], !P.fora && ['foto', 'Minha foto']].filter(Boolean); LZ = [];
   const topo = abas.length > 1 ? `<div class="cl-abas" role="group" aria-label="De onde vem o modelo">${abas.map(([k, t]) => `<button data-c="aba" data-k="${k}" aria-pressed="${k === P.aba}" class="${k === P.aba ? 'on' : ''}">${t}</button>`).join('')}</div>` : '';
@@ -62,22 +68,22 @@ function pintaMod() { const c = R.querySelector('#clMod'); if (c) c.innerHTML = 
 function zoom(i) {
   const x = LZ[i]; if (!x) return; let v = R.querySelector('.cl-zoom'); const novo = !v, foco = document.activeElement;
   if (novo) { v = document.createElement('div'); v.className = 'cl-zoom'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Foto do modelo'); R.append(v); document.body.classList.contains('pub') && document.body.classList.add('com-folha'); }
-  const base = P.ids.length && !P.ids.some(k => k.startsWith('cat_')) ? conta().valor : SV.length === 1 ? SV[0].preco : 0, on = escolhida(x), semSv = x.t !== 'cat' && !SV.length, zap = P.fora || semSv;
-  const preco = x.preco ? `<strong>${brl(x.preco)}</strong>` : x.t !== 'cat' && base && !P.fora ? `<span>A partir de ${brl(base)}. ${esc(L.nome)} confirma o valor pelo desenho.</span>` : '';
-  const msg = `Oi! Vi no seu site e gostei deste modelo: ${x.nome || 'uma foto do catálogo'}${x.t === 'web' ? ` https://www.pexels.com/photo/${x.id}/` : ''}. Queria marcar um horário.`;
-  v.innerHTML = `<div class="z-t"><span>${i + 1} de ${LZ.length}</span><button class="ic" data-z="x" aria-label="Fechar">${I.x}</button></div><div class="z-f"><img src="${esc(x.t === 'web' ? fotoIdeia(x.id, 1000) : x.img)}" alt="${esc(x.nome || 'Trabalho de ' + L.nome)}">${i ? `<button class="z-a" data-z="-1" aria-label="Foto anterior">${I.esq}</button>` : ''}${i < LZ.length - 1 ? `<button class="z-p" data-z="1" aria-label="Próxima foto">${I.dir}</button>` : ''}</div><div class="z-b"><div><b>${esc(x.nome || 'Feita por ' + L.nome)}</b>${preco}${x.t === 'web' ? `<a href="https://www.pexels.com/photo/${x.id}/" target="_blank" rel="noopener">Foto: ${esc(x.autor)}, Pexels</a>` : ''}</div>${zap ? telOk(L.whatsapp) ? zapBt('Quero esta', msg, 'b pri') : '<p>As marcações pela internet abrem em breve.</p>' : `<button class="b pri" data-z="ok">${on ? `${I.ok}Escolhida` : 'Quero esta'}</button>`}</div>`;
+  const base = P.ids.length && !P.ids.some(k => k.startsWith('cat_')) && conta().valor || aPartir(), on = escolhida(x);
+  const preco = x.preco ? `<strong>${brl(x.preco)}</strong>` : base ? `<strong>A partir de ${brl(base)}</strong><span>${esc(L.nome)} confirma o valor pelo desenho.</span>` : `<span>Valor a combinar com ${esc(L.nome)}.</span>`;
+  const msg = `Oi! Vi no seu site e gostei deste modelo: ${x.nome || 'uma foto do catálogo'}. ${linkMod(x)} Queria marcar um horário.`;
+  v.innerHTML = `<div class="z-t"><span>${i + 1} de ${LZ.length}</span><button class="z-s" data-z="env">${I.copia}Compartilhar</button><button class="ic" data-z="x" aria-label="Fechar">${I.x}</button></div><div class="z-f"><img src="${esc(x.t === 'web' ? fotoIdeia(x.id, 1000) : x.img)}" alt="${esc(x.nome || 'Trabalho de ' + L.nome)}">${i ? `<button class="z-a" data-z="-1" aria-label="Foto anterior">${I.esq}</button>` : ''}${i < LZ.length - 1 ? `<button class="z-p" data-z="1" aria-label="Próxima foto">${I.dir}</button>` : ''}</div><div class="z-b"><div><b>${esc(x.nome || 'Feita por ' + L.nome)}</b>${preco}${x.t === 'web' ? `<a href="https://www.pexels.com/photo/${x.id}/" target="_blank" rel="noopener">Foto: ${esc(x.autor)}, Pexels</a>` : ''}</div>${P.fora ? telOk(L.whatsapp) ? zapBt('Quero esta', msg, 'b pri') : L.instagram ? '<button class="b pri" data-z="insta">Quero esta</button><p>Abre a conversa no Instagram com a mensagem já copiada.</p>' : '<button class="b pri" data-z="env">Quero esta</button>' : `<button class="b pri" data-z="ok">${on ? `${I.ok}Escolhida` : 'Quero esta'}</button>`}</div>`;
   const fecha = volta => { v.remove(); if (pub) document.body.classList.remove('com-folha'); removeEventListener('keydown', tec); removeEventListener('popstate', pop); foco?.isConnected && foco.focus({ preventScroll: true }); if (!volta && pub && history.state?.z) history.back(); }, pub = document.body.classList.contains('pub');
   const pop = () => fecha(1), anda = n => { if (LZ[i + n]) { removeEventListener('keydown', tec); removeEventListener('popstate', pop); zoom(i + n); } }, tec = e => { if (e.key === 'Escape') { e.stopPropagation(); fecha(); } if (e.key === 'ArrowRight') anda(1); if (e.key === 'ArrowLeft') anda(-1); };
   addEventListener('keydown', tec); if (pub) { if (novo) history.pushState({ z: 1 }, ''); addEventListener('popstate', pop); }
-  v.onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; const z = b.dataset.z; if (z === 'x') return fecha(); if (z !== 'ok') return anda(+z);
-    if (x.t === 'cat') { P.ref = null; if (!P.ids.includes(x.id)) P.ids = escolhe(P.ids, x.id, todos()); } else { P.ref = { t: x.t, id: x.id, nome: x.nome || 'Foto do catálogo', img: x.img }; P.ids = P.ids.filter(k => !k.startsWith('cat_')); if (!P.ids.length && SV.length === 1) P.ids = [SV[0].id]; }
+  v.onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; const z = b.dataset.z; if (z === 'x') return fecha(); if (z === 'insta') return noInsta(msg); if (z === 'env') { const u = linkMod(x), d = { title: x.nome || L.nome, text: P.fora && b.classList.contains('pri') ? msg : `${x.nome || 'Olha esta unha'}, ${L.nome}`, url: u }; return navigator.share ? navigator.share(d).catch(() => { }) : navigator.clipboard.writeText(u).then(() => toast('Link copiado', 'ok')).catch(() => { }); } if (z !== 'ok') return anda(+z);
+    if (x.t === 'cat') { P.ref = null; if (!P.ids.includes(x.id)) P.ids = escolhe(P.ids, x.id, todos()); } else { P.ref = { t: x.t, id: x.id, nome: x.nome || 'Foto do catálogo', img: x.img }; P.ids = P.ids.filter(k => !k.startsWith('cat_')); if (!P.ids.length && unicoSv()) P.ids = [unicoSv()]; }
     P.hora = ''; fecha(); marca(); if (!P.ids.length) { toast('Modelo escolhido. Agora toque no serviço.', 'ok'); setTimeout(() => R.querySelector('#clSv')?.scrollIntoView({ behavior: 'smooth' }), 60); } else toast('Modelo escolhido', 'ok'); };
   let x0 = null; v.ontouchstart = e => x0 = e.touches.length === 1 ? e.touches[0].clientX : null; v.ontouchend = e => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 55) anda(d < 0 ? 1 : -1); };
   [LZ[i + 1], LZ[i - 1]].forEach(y => { if (y?.t === 'web') new Image().src = fotoIdeia(y.id, 1000); }); v.querySelector('[data-z=x]').focus({ preventScroll: true });
 }
 async function trocaFoto(e) {
   const t = e.target, a = t.matches?.('[data-foto]') && t.files?.[0]; if (!a) return; toast('Preparando a foto…');
-  try { P.ref = { t: 'foto', id: '', nome: 'Sua foto', img: await reduzFoto(a, 1000, .8) }; P.ids = P.ids.filter(k => !k.startsWith('cat_')); if (!P.ids.length && SV.length === 1) P.ids = [SV[0].id]; pintaMod(); marca(); toast(P.ids.length ? 'Foto escolhida' : 'Foto escolhida. Agora toque no serviço.', 'ok'); } catch { toast('Não consegui abrir essa foto. Tente outra.', 'erro'); }
+  try { P.ref = { t: 'foto', id: '', nome: 'Sua foto', img: await reduzFoto(a, 1000, .8) }; P.ids = P.ids.filter(k => !k.startsWith('cat_')); if (!P.ids.length && unicoSv()) P.ids = [unicoSv()]; pintaMod(); marca(); toast(P.ids.length ? 'Foto escolhida' : 'Foto escolhida. Agora toque no serviço.', 'ok'); } catch { toast('Não consegui abrir essa foto. Tente outra.', 'erro'); }
 }
 async function mandaFoto(b) { // sem lugar no banco (ou sem permissão), a foto vai pelo WhatsApp da cliente
   const tx = `Oi! Este é o modelo que eu quero no meu horário (${dCurta(P.data)} às ${P.hora}).`;
@@ -91,8 +97,8 @@ function vServicos() {
   <header class="cl-hero ${capa || olho ? '' : 'sem'}">${olho ? '<canvas class="capa" id="clOlho" role="img" aria-label="Sobrancelha sendo preenchida, cílios sendo alongados e o olho se abrindo"></canvas>' : capa ? `<img class="capa" src="${esc(capa.img)}" alt="${esc(capa.legenda || 'Trabalho de ' + L.nome)}">` : ''}
     <div class="cl-placa">${olho ? '<span class="cl-fase" aria-hidden="true"></span>' : ''}<div class="cl-marca">${L.logo ? `<img src="${esc(L.logo)}" alt="Logo ${esc(L.nome)}">` : `<i>${esc(L.nome[0] || 'U')}</i>`}<div><h1>${esc(L.nome)}</h1><p>${esc([L.sub, L.cidade].filter(Boolean).join(' · '))}</p></div></div>
     <p class="cl-frase">${esc(L.frase || (temMod ? 'Escolha o modelo, veja o preço e marque seu horário por aqui.' : 'Escolha o serviço, veja o preço e marque seu horário em menos de um minuto.'))}</p>
-    <div class="cl-ctas"><button class="b pri" data-c="vai" data-k="${temMod ? '#clModelos' : '#clSv'}">${temMod ? 'Ver modelos' : 'Ver serviços'}</button>${zapBt('WhatsApp', 'Oi! Vim pelo seu site.')}</div></div></header>
-  ${P.fora ? '<p class="cl-recado">As marcações pela internet abrem em breve. Enquanto isso, escolha seu modelo.</p>' : ''}${L.online?.recado ? `<p class="cl-recado">${esc(L.online.recado)}</p>` : ''}
+    <div class="cl-ctas"><button class="b pri" data-c="vai" data-k="${temMod ? '#clModelos' : '#clSv'}">${temMod ? 'Ver modelos' : 'Ver serviços'}</button>${zapBt('WhatsApp', 'Oi! Vim pelo seu site.') || instaBt('Instagram')}</div></div></header>
+  ${P.fora ? '<p class="cl-recado">Toque no modelo e em “Quero esta” para combinar o dia e o horário.</p>' : ''}${L.online?.recado ? `<p class="cl-recado">${esc(L.online.recado)}</p>` : ''}
   ${(meus => meus.length ? `<button class="cl-meu" data-c="meu" data-id="${meus[0].id}">${I.agenda}<span><b>Você já tem horário marcado</b><small>${esc(dCurta(meus[0].data))} às ${meus[0].hora}</small></span>${I.dir}</button>` : '')(le('unhas_meus_' + DB.bid, []).filter(m => m.data >= hoje()))}
   <main class="cl-corpo site">${temMod ? `<section id="clModelos"><h2>Escolha seu modelo</h2><div id="clMod">${vModelos()}</div></section>` : ''}
   ${SV.length ? `<section id="clSv">${grupos.map(g => `<h2>${esc(grupos.length === 1 ? 'Serviços e preços' : g)}</h2><div class="cl-svs">${SV.filter(s => (s.grupo || 'Serviços') === g).map(s => { const on = P.ids.includes(s.id), d = `<span><b>${esc(s.nome)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ''}<em>${dur(s.min)}</em></span><strong>${brl(s.preco)}</strong>`; return P.fora ? `<div class="cl-sv">${d}</div>` : `<button class="cl-sv ${on ? 'on' : ''}" data-c="sv" data-id="${s.id}" aria-pressed="${on}"><i>${I.ok}</i>${d}</button>`; }).join('')}</div>`).join('')}
@@ -121,7 +127,7 @@ async function pintaHoras() {
 }
 function vDados() {
   const q = conta(), s = sinalDe(L, q.valor);
-  return cab('Seus dados', 'hora') + `<main class="cl-corpo um"><div class="cl-resumo">${(f => f ? `<img class="mdl" src="${esc(f)}" alt="Modelo escolhido">` : '')(fotoRef(900))}<b>${esc(q.itens.map(i => i.nome).join(' + '))}</b>${q.arte ? `<span>Nail art em ${plural(q.arte, 'unha', 'unhas')}</span>` : ''}<span>${esc(dLonga(P.data))}, às ${P.hora} (até ${hm(min(P.hora) + q.min)})</span>${P.ref ? `<span>Modelo: ${esc(P.ref.nome)}</span>` : ''}<dl><dt>${P.ref ? 'A partir de' : 'Total'}</dt><dd>${brl(q.valor)}</dd>${s ? `<dt>Sinal no Pix para garantir</dt><dd>${brl(s)}</dd><dt>No dia</dt><dd>${brl(q.valor - s)}</dd>` : ''}</dl>${P.ref ? `<p class="cl-nota">O valor pode mudar conforme o desenho. ${esc(L.nome)} confirma com você.</p>` : ''}</div>
+  return cab('Seus dados', 'hora') + `<main class="cl-corpo um"><div class="cl-resumo">${(f => f ? `<img class="mdl" src="${esc(f)}" alt="Modelo escolhido">` : '')(fotoRef(900))}<b>${esc(q.itens.map(i => i.nome).join(' + '))}</b>${q.arte ? `<span>Nail art em ${plural(q.arte, 'unha', 'unhas')}</span>` : ''}<span>${esc(dLonga(P.data))}, às ${P.hora} (até ${hm(min(P.hora) + q.min)})</span>${P.ref ? `<span>Modelo: ${esc(P.ref.nome)}</span>` : ''}<dl><dt>${P.ref && q.valor ? 'A partir de' : 'Total'}</dt><dd>${valTx(q.valor)}</dd>${s ? `<dt>Sinal no Pix para garantir</dt><dd>${brl(s)}</dd><dt>No dia</dt><dd>${brl(q.valor - s)}</dd>` : ''}</dl>${P.ref ? `<p class="cl-nota">O valor pode mudar conforme o desenho. ${esc(L.nome)} confirma com você.</p>` : ''}</div>
   <form id="clDados" novalidate><label>Seu nome<input name="nome" autocomplete="name" maxlength="70" required value="${esc(P.nome)}"></label><label>Seu WhatsApp, com DDD<input name="tel" inputmode="tel" autocomplete="tel" maxlength="20" required value="${esc(telBr(P.tel))}" placeholder="(74) 9 0000-0000"></label><label>Quer contar alguma coisa? <small>opcional</small><textarea name="obs" rows="2" maxlength="300" placeholder="${RM.dica.obs}">${esc(P.obs)}</textarea></label>
   ${L.politica ? `<div class="cl-pol"><b>Combinados</b><p>${esc(L.politica)}</p></div>` : ''}<label class="cl-ace"><input type="checkbox" name="aceite"><span>Li os combinados e aceito a <button type="button" class="lk" data-c="priv">política de privacidade</button></span></label></form></main>`;
 }
@@ -132,7 +138,7 @@ async function clique(e) {
   if (a === 'sv') { const id = b.dataset.id; if (id.startsWith('cat_')) P.ref = null; P.ids = escolhe(P.ids, id, todos()); if (!P.ids.length && SV.length === 1) P.ids = [SV[0].id]; P.hora = ''; marca(); }
   if (a === 'aba') { P.aba = b.dataset.k; P.tudo = 0; pintaMod(); } if (a === 'tipo') { P.tipo = b.dataset.k; P.tudo = 0; pintaMod(); } if (a === 'maisCat') { P.tudo = 1; pintaMod(); }
   if (a === 'vai') R.querySelector(b.dataset.k)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-  if (a === 'zoom') zoom(+b.dataset.i); if (a === 'semFoto') { P.ref = null; pintaMod(); marca(); } if (a === 'mandaFoto') mandaFoto(b);
+  if (a === 'insta') noInsta('Oi! Vim pelo seu site e queria marcar um horário.'); if (a === 'zoom') zoom(+b.dataset.i); if (a === 'semFoto') { P.ref = null; pintaMod(); marca(); } if (a === 'mandaFoto') mandaFoto(b);
   if (a === 'arte') { P.arte = Math.max(0, Math.min(10, P.arte + +b.dataset.n)); P.hora = ''; const c = b.parentElement; c.children[1].textContent = P.arte; c.children[0].disabled = !P.arte; c.children[2].disabled = P.arte > 9; trocaBarra(); }
   if (a === 'segue') { P.passo = P.passo === 'servicos' ? 'hora' : 'dados'; tela(1); }
   if (a === 'volta') { P.passo = b.dataset.p; tela(1); }
@@ -199,7 +205,7 @@ function vAcomp(a) {
   const [t, x, cl] = { pendente: falta ? ['Falta o sinal', 'O horário está separado para você. Ele fica garantido depois do Pix conferido.', 'esp'] : ['Pedido enviado', 'Agora é só aguardar a confirmação.', 'esp'], confirmado: ['Horário confirmado', 'Está tudo certo. Te espero!', 'ok'], atendido: ['Atendimento feito', 'Obrigada pela visita.', 'ok'], cancelado: ['Horário cancelado', 'Se quiser, marque outro dia.', 'nao'], faltou: ['Horário não aproveitado', 'Marque outro dia quando quiser.', 'nao'] }[a.status] || ['Seu horário', '', 'esp'];
   ultimo = a; const lugar = a.endereco || L.endereco, vem = a.status === 'confirmado' && !venc, ini = a.data.replace(/-/g, '') + 'T' + a.hora.replace(':', '') + '00', fim = a.data.replace(/-/g, '') + 'T' + hm(min(a.hora) + a.min).replace(':', '') + '00';
   R.innerHTML = `<header class="cl-st ${cl}"><i>${cl === 'ok' ? I.ok : cl === 'nao' ? I.x : I.receber}</i><h1>${t}</h1><p>${esc(a.nome)}, ${x.charAt(0).toLowerCase() + x.slice(1)}</p>${vem ? `<b class="cl-qto">${quanto(a.data)}, às ${a.hora}</b>` : ''}</header><main class="cl-corpo um">
-  <div class="cl-resumo"><b>${esc(a.itens.join(' + '))}</b>${a.arte ? `<span>Nail art em ${plural(a.arte, 'unha', 'unhas')}</span>` : ''}<span>${esc(dLonga(a.data))}, às ${a.hora}</span>${lugar && a.status === 'confirmado' ? `<span>${esc(lugar)}${L.cidade ? ', ' + esc(L.cidade) : ''}</span>` : L.enderecoDepois && a.status === 'pendente' ? '<span>O endereço aparece aqui depois da confirmação.</span>' : ''}<dl><dt>Total</dt><dd>${brl(a.valor)}</dd>${a.sinal && a.status !== 'atendido' ? `<dt>Sinal${a.sinalPago ? ' pago' : ''}</dt><dd>${brl(a.sinal)}</dd>` : ''}</dl></div>
+  <div class="cl-resumo"><b>${esc(a.itens.join(' + '))}</b>${a.arte ? `<span>Nail art em ${plural(a.arte, 'unha', 'unhas')}</span>` : ''}<span>${esc(dLonga(a.data))}, às ${a.hora}</span>${lugar && a.status === 'confirmado' ? `<span>${esc(lugar)}${L.cidade ? ', ' + esc(L.cidade) : ''}</span>` : L.enderecoDepois && a.status === 'pendente' ? '<span>O endereço aparece aqui depois da confirmação.</span>' : ''}<dl><dt>Total</dt><dd>${valTx(a.valor)}</dd>${a.sinal && a.status !== 'atendido' ? `<dt>Sinal${a.sinalPago ? ' pago' : ''}</dt><dd>${brl(a.sinal)}</dd>` : ''}</dl></div>
   ${cod ? `<section class="cl-pix"><h2>Pague ${brl(a.sinal)} no Pix</h2><div class="qr">${qrSvg(cod, { margem: 3, cor: '#111', fundo: '#fff' })}</div><code>${esc(cod)}</code><button class="b pri" data-c="copia" data-t="${esc(cod)}">${I.copia}Copiar código do Pix</button>${a.pedido === 'paguei' ? '<p class="cl-ok">Você avisou que pagou. Falta conferir.</p>' : '<button class="b" data-c="paguei">Já paguei</button>'}${DB.demo ? '<p class="cl-peq">Demonstração: este código não recebe pagamento.</p>' : ''}</section>` : ''}
   ${P.falta && a.status !== 'cancelado' ? `<section class="cl-falta"><img src="${esc(P.falta)}" alt=""><div><b>Falta mandar a foto do modelo</b><p>Escolha a conversa com ${esc(L.nome)} no WhatsApp.</p><button class="b pri" data-c="mandaFoto">${I.zap}Mandar a foto</button></div></section>` : ''}
   ${a.pedido === 'cancelar' || a.pedido === 'remarcar' ? `<p class="cl-ok">Seu pedido para ${a.pedido} foi enviado. A resposta chega pelo WhatsApp.</p>` : ''}

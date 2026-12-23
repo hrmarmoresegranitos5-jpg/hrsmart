@@ -1,8 +1,8 @@
 // Atendente: escreve as mensagens. Quem envia é a dona, com um toque, pelo WhatsApp dela (número pessoal não pode ter robô).
 // A IA (Gemini, chave só neste aparelho) nunca recebe nome, telefone nem ficha de saúde: o texto volta com {nome} e {link} e é preenchido aqui.
-import { DB } from './db.js?v=37';
-import { brl } from './core.js?v=37';
-import { RM } from './ramos.js?v=37';
+import { DB } from './db.js?v=38';
+import { brl } from './core.js?v=38';
+import { RM } from './ramos.js?v=38';
 const K = 'unhas_ia_chave', KM = 'unhas_ia_modelo', API = 'https://generativelanguage.googleapis.com/v1beta/models', ler = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 export const temIA = () => !DB.demo && !!ler(K);
 export const tiraIA = () => { try { localStorage.removeItem(K); localStorage.removeItem(KM); } catch { } };
