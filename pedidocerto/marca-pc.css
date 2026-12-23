@@ -1,0 +1,85 @@
+/* marca-pc.css — Pedido Certo com as cores do cliente e o vidro jateado HR (Padrão 57 e 59).
+   Fundo: luz suave na cor da logo (kit/vidro-jateado). Cartões a 50% com grão e aro de luz; menu, janela e topo desfocam de verdade.
+   Botão preto no claro e branco no escuro; verde só no que fecha a venda; cor da marca na logo, no cartão da marca e nos selos.
+   Sem html.vj (o dono escolheu "Liso") vale só a troca de amarelo pela cor da marca. */
+
+/* 1. Sem amarelo de IA em lugar nenhum: o "acento" do sistema vira preto/branco e a cor viva é a da marca */
+html.pc-marca{--acc:#141414;--acc2:var(--tx);--hre-cor:var(--marca,#8a8a90)}
+@media (prefers-color-scheme:dark){html.pc-marca{--acc:#f2f2f2}}
+html.pc-marca .btn.acc,html.pc-marca .pedir{background:var(--acc)!important;background-image:none!important;border-color:var(--acc)!important;color:#fff!important;box-shadow:none!important;text-shadow:none!important}
+@media (prefers-color-scheme:dark){html.pc-marca .btn.acc,html.pc-marca .pedir{color:#111!important}}
+html.pc-marca .cartbar .btn,html.pc-marca .cartbar .btn.acc,html.pc-marca .btn.ok{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important}
+@media (prefers-color-scheme:dark){html.pc-marca .cartbar .btn,html.pc-marca .cartbar .btn.acc,html.pc-marca .btn.ok{background:#15803d!important;border-color:#15803d!important}}
+html.pc-marca .chip.on,html.pc-marca .opc.on{border-color:var(--tx)!important;box-shadow:inset 0 0 0 1px var(--tx)!important;background:transparent!important;color:var(--tx)!important}
+html.pc-marca .chip{text-transform:none;letter-spacing:0}
+html.pc-marca .cli-bg,html.pc-marca .faiscas{display:none!important}
+
+/* cor da marca: logo, monograma, selo e o cartão da marca */
+html.pc-marca .lg{border-color:var(--marca)!important;box-shadow:none!important}
+html.pc-marca .sbrand .mono,html.pc-marca .gav,html.pc-marca .av{background:var(--marca)!important;background-image:none!important;color:var(--marca-tinta)!important;box-shadow:none!important}
+html.pc-marca .selo{background:var(--marca)!important;color:var(--marca-tinta)!important;border:0}
+html.pc-marca .pc-marca-card{background:var(--marca)!important;background-image:none!important;color:var(--marca-tinta)!important;border-color:transparent!important}
+html.pc-marca .pc-marca-card .mut,html.pc-marca .pc-marca-card small{color:inherit!important;opacity:.82}
+html.pc-marca #pcAb .ab-l circle{stroke:var(--marca)}
+html.pc-marca .lnk,html.pc-marca a{color:var(--tx)}
+
+/* 2. Vidro jateado (padrão). Os sistemas antigos pintavam fundo e cartões sólidos com !important: aqui o vidro manda */
+html.vj{--bg:transparent;--card:var(--vj-cartao);--card2:color-mix(in srgb,var(--vj-tinta) 6%,transparent);--line:var(--vj-linha);--tx:var(--vj-tinta);--mut:var(--vj-suave)}
+html.vj body,html.vj body.pc-sis,html.vj body.pc-sis:not([data-view=cliente]),html.vj body.pc-hr[data-view=cliente]{background:transparent!important;--sis-bg:transparent;--sis-card:var(--vj-cartao);--sis-line:var(--vj-linha);--sis-tx:var(--vj-tinta);--sis-mut:var(--vj-suave)}
+html.vj :is(.card,.pc,.fn,.glogin,.avdemo,.cookie,.kpi,.aviso,.tl,.calc,.prev-card,.carne-card,.ramo-atual,.fn-pedir,.sug,.faltou){background:var(--vj-grao),var(--vj-cartao)!important;border:1px solid var(--vj-linha)!important;box-shadow:inset 0 1px 0 var(--vj-aro),var(--vj-sombra)!important}
+html.vj :is(.card,.pc,.fn) :is(.card,.pc,.tl){background:none!important;box-shadow:none!important}
+html.vj :is(input,select,textarea,.busca){background-color:var(--vj-campo)!important;border-color:var(--vj-linha)!important}
+html.vj.vj-logo :is(.card,.pc,.fn){-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%)}
+/* o que passa por cima do conteúdo desfoca de verdade */
+html.vj #demo,html.vj .side,html.vj .pn nav{background:var(--vj-grao),var(--vj-barra)!important;-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border-color:var(--vj-linha)!important;box-shadow:inset 0 1px 0 var(--vj-aro)!important}
+@media (max-width:899px){html.vj body.pc-sis #demo{background:var(--vj-grao),color-mix(in srgb,var(--vj-janela) 92%,var(--vj-base))!important;box-shadow:inset 0 1px 0 var(--vj-aro),0 10px 30px rgba(0,0,0,.24)!important}}
+html.vj #mbox{background:var(--vj-grao),var(--vj-janela)!important;-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);box-shadow:inset 0 1px 0 var(--vj-aro),0 -10px 40px rgba(0,0,0,.22)!important}
+html.vj .cartbar{background:none!important}
+html.vj .ph{background:color-mix(in srgb,var(--vj-tinta) 7%,transparent)!important}
+html.vj .sec{border-bottom-color:var(--vj-linha)!important}
+html.vj #pcAb{background:var(--vj-base)}
+/* o cartão da marca é sólido mesmo no vidro (59: "mais fechado de propósito") */
+html.vj .pc-marca-card{background:var(--marca)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)!important}
+
+/* 3. Ajustes › Aparência e marca */
+.mc-logo{display:flex;align-items:center;gap:14px;margin:4px 0 12px}
+.mc-logo .mc-im{flex:none;width:64px;height:64px;border-radius:var(--canto-i,14px);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;background:var(--card2);font-weight:800}
+.mc-logo .mc-im img{width:100%;height:100%;object-fit:cover}
+.mc-logo .grow{min-width:0}
+.mc-up{position:relative;overflow:hidden}
+.mc-up input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.mc-pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:6px 0 14px}
+.mc-pal{display:grid;justify-items:center;gap:6px;padding:10px 6px;border-radius:var(--canto-i,14px);border:1px solid var(--line);background:transparent;color:var(--tx);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;min-height:44px;transition:transform .15s}
+.mc-pal:active{transform:scale(.96)}
+.mc-pal i{display:block;width:44px;height:28px;border-radius:999px;background:linear-gradient(90deg,var(--a) 0 50%,var(--c) 50% 100%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.mc-pal.on{border-color:var(--tx);box-shadow:inset 0 0 0 1px var(--tx)}
+.mc-pal.on i{animation:mcPal .35s cubic-bezier(.34,1.56,.64,1)}
+@keyframes mcPal{from{transform:scale(.7)}}
+.mc-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:6px 0 12px}
+.mc-seg button{min-height:46px;border-radius:var(--canto-i,14px);border:1px solid var(--line);background:transparent;color:var(--tx);font:inherit;font-weight:600;font-size:14px;cursor:pointer;padding:4px 6px;line-height:1.2}
+.mc-seg button small{display:block;font-weight:500;font-size:11.5px;color:var(--mut)}
+.mc-seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.mc-seg button.on small{color:inherit;opacity:.8}
+@media (prefers-color-scheme:dark){.mc-seg button.on{color:#111}}
+.mc-l{font-size:13px;font-weight:700;color:var(--mut);margin:8px 0 0}
+.mc-prev{display:flex;gap:8px;align-items:center;margin:10px 0 0;padding:12px;border-radius:var(--canto-i,14px);font-weight:700}
+@media (prefers-reduced-motion:reduce){.mc-pal.on i{animation:none}.mc-pal{transition:none}}
+
+/* 4. Títulos das seções e abas do cardápio: texto simples, sem faixa amarela nem maiúsculas espaçadas (57) */
+html.pc-marca .sec{background:none!important;background-image:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;color:var(--tx)!important;-webkit-text-fill-color:currentColor!important;text-transform:none!important;letter-spacing:0!important;text-align:left!important;font-size:21px!important;font-weight:800!important;padding:18px 2px 8px!important;text-shadow:none!important}
+html.pc-marca .sec *{color:inherit!important;-webkit-text-fill-color:currentColor!important;background:none!important}
+html.pc-marca .chip{background:var(--card)!important;background-image:none!important;color:var(--tx)!important;border:1px solid var(--line)!important;box-shadow:none!important;font-weight:600}
+html.pc-marca .chip.on{background:var(--acc)!important;color:#fff!important;border-color:var(--acc)!important}
+@media (prefers-color-scheme:dark){html.pc-marca .chip.on{color:#111!important}}
+html.pc-marca .avdemo b,html.pc-marca .calc b{color:var(--tx)!important}
+html.pc-marca .calc .btn{background:transparent!important;color:var(--tx)!important;border:1px solid var(--line)!important;box-shadow:none!important}
+html.pc-marca .calc .btn.on{background:var(--acc)!important;color:#fff!important}
+html.pc-marca .gico{font-size:0!important;width:56px;height:56px;margin:0 auto 6px;display:grid;place-items:center;border-radius:16px;border:1px solid var(--line);color:var(--tx)}
+html.pc-marca .gico svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* no celular o "Tipo de loja" ficava por cima do nome da loja: aparece só no cardápio (no painel ele está em Configurações) */
+@media (max-width:899px){body.pc-sis:not([data-view=cliente]) #btRamo{display:none!important}}
+/* no notebook só a lateral é vidro; a lista dentro dela não ganha outra camada (ficava branca) */
+html.vj .side nav{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border:0!important}
+/* produto sem foto: ícone de traço no lugar do emoji */
+.ph .ph-ic{width:42%;height:42%;max-width:54px;max-height:54px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;opacity:.6;color:var(--tx)}
+.ph:has(> .ph-ic){display:grid;place-items:center}

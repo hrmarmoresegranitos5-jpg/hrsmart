@@ -158,6 +158,7 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
    · **Material:** cartão com **50% de transparência**, grão fino por cima (o jateado), aro de luz de 1 px em cima e linha fina em volta. Fundo com luz suave **só na cor da logo do cliente**, parada, no claro e no escuro.
    · **Desfoque de verdade** só no que passa por cima de conteúdo: topo, menu, janela e placa sobre foto. Cartão comum não desfoca, para a rolagem ficar leve no celular.
    · **Mais fechado de propósito:** menu de baixo, janela com texto (88%) e o cartão principal da marca (sólido, na cor da logo).
+   · **Cor tirada da logo:** `kit/cores/cores.js` (`HRCores.paletasDaLogo`, `HRCores.aplica`) dá até 5 paletas prontas da logo (Igual à logo, Mais escura, Mais viva, Discreta, Clara) com contraste acertado; ao pôr a logo o sistema já aplica a primeira e mostra as outras para o dono trocar. Primeiro uso fora das unhas: Pedido Certo (`pedidocerto/marca-pc.js`).
    · **O dono da loja escolhe** em Ajustes › Aparência: Vidro jateado (padrão), Vidro com a logo ou Liso; transparência 30, 50 (padrão) ou 70%.
    · **Leitura vem primeiro:** contraste de pelo menos 4,5:1 medido **na tela pronta** (print sem o texto, cor de trás de cada texto), nos dois temas e em 30, 50 e 70%.
    · **Continua valendo do 57:** nada de cor inventada, creme/dourado/manteiga, degradê em botão ou número, emoji como ícone, travessão nos textos; botão preto no claro e branco no escuro; chave verde (58); letra Archivo.

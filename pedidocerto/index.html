@@ -10,6 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <!-- Marca de uma loja: ?loja=codigo ou hrsmart.app.br/codigo/ carrega lojas/codigo.js antes do sistema (só letras, números e hífen) -->
 <script>(function(){var l=new URLSearchParams(location.search).get('loja'),m=location.pathname.match(/^\/([a-z0-9-]+)\//);if(!l&&m&&!/^(pedidocerto|hrsmart)$/.test(m[1]))l=m[1];if(l&&/^[a-z0-9-]{2,30}$/.test(l))document.write('<script src="lojas/'+l+'.js"><\/script>');})();</script>
+<link rel="stylesheet" href="marca-pc.css?v=4">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pedido Certo">
@@ -2263,7 +2264,7 @@ function statusPed(p){
 const quemPed=p=>p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'🛵 ':'🛍 ')+esc(p.cliente.nome);
 
 function vPainel(){
-  if(SS.getItem('pc_dono')!=='1')return `<div class="cli" style="padding-top:40px"><div class="card center" style="padding:28px"><div style="font-size:46px">🔐</div><h2 style="margin:6px 0">${esc(S.loja.nome)}</h2><p class="mut">Painel do dono: vendas, pedidos, cardápio, estoque e equipe.</p><button class="btn acc hr-bt3d" style="width:100%" onclick="comDono('Entrar no painel',()=>{SS.setItem('pc_dono','1');log('Dono entrou no painel');save();})">Entrar com o PIN do dono</button></div></div>`;
+  if(SS.getItem('pc_dono')!=='1')return `<div class="cli" style="padding-top:40px"><div class="card center" style="padding:28px"><div class="gico" style="font-size:46px">🔐</div><h2 style="margin:6px 0">${esc(S.loja.nome)}</h2><p class="mut">Painel do dono: vendas, pedidos, cardápio, estoque e equipe.</p><button class="btn acc hr-bt3d" style="width:100%" onclick="comDono('Entrar no painel',()=>{SS.setItem('pc_dono','1');log('Dono entrou no painel');save();})">Entrar com o PIN do dono</button></div></div>`;
   let t=ui.pn.tab;if(t==='resumo'||!PNAVv().some(x=>x[0]===t))t=ui.pn.tab='inicio';
   const f={inicio:pnInicio,pedidos:pnPedidos,relatorios:pnRelatorios,cardapio:pnCardapio,estoque:pnEstoque,mesas:pnMesas,celular:pnCelular,entregadores:pnEntregadores,clientes:pnClientes,loja:pnLoja,registro:pnRegistro,marmitas:pnMarmitas,reservas:pnReservas,lucro:pnLucro}[t];
   const nav=PNAVv().find(x=>x[0]===t);
@@ -2744,7 +2745,7 @@ function cpfOk(c){if(/^(\d)\1+$/.test(c))return false;for(let t=9;t<11;t++){let 
 function trocaRamoOk(id){PCRamos.aplica(S,id);S.v3=1;S.v2=1;S.monteV=1;log('Tipo de loja: '+PCRamos.R[id].nome);closeModal();save();vitoria('Cardápio trocado',PCRamos.R[id].nome);setTimeout(()=>location.reload(),PC?2500:1300);}
 function pnLoja(){
   const L=S.loja;
-  return `${window.PCRamos&&!window.PC_RAMO&&!window.MARCA_PRODS?`<div class="card"><div class="row sp"><div><h3 style="margin:0">Tipo de loja</h3><p class="mut small" style="margin:2px 0 0">${esc((PCRamos.R[L.ramo||'lanchonete']||{}).nome||'')}${RM()&&RM().ajuda?'. '+esc(RM().ajuda):''}</p></div><button class="btn" onclick="${DEMO_PC?'escolheRamo()':`modal('<h3>Tipo de loja</h3>'+gradeRamos('trocaRamo'))`}">Trocar</button></div></div>`:''}${CHURR()?selfConf():''}<div class="card fn-card"><h3>Funções do sistema</h3><p class="mut small" style="margin-top:0">Ligue só o que a loja usa. Desligar só esconde, nada é apagado.</p>
+  return `${typeof cardMarca==='function'?cardMarca():''}${window.PCRamos&&!window.PC_RAMO&&!window.MARCA_PRODS?`<div class="card"><div class="row sp"><div><h3 style="margin:0">Tipo de loja</h3><p class="mut small" style="margin:2px 0 0">${esc((PCRamos.R[L.ramo||'lanchonete']||{}).nome||'')}${RM()&&RM().ajuda?'. '+esc(RM().ajuda):''}</p></div><button class="btn" onclick="${DEMO_PC?'escolheRamo()':`modal('<h3>Tipo de loja</h3>'+gradeRamos('trocaRamo'))`}">Trocar</button></div></div>`:''}${CHURR()?selfConf():''}<div class="card fn-card"><h3>Funções do sistema</h3><p class="mut small" style="margin-top:0">Ligue só o que a loja usa. Desligar só esconde, nada é apagado.</p>
   <div class="fn-bas"><span>Sempre ligado</span>${['Pedidos','Cozinha','Caixa','Garçom e mesas','Cardápio','Relatórios',...(CHURR()?['Self-service']:[])].map(b=>`<i>${b}</i>`).join('')}</div>
   ${MODS_PC.map(([id,ic,nm,x])=>`<label class="fn ${modOn(id)?'on':''}"><span class="fn-ic">${ic}</span><span class="fn-t"><b>${nm}</b><small>${x}</small></span><input type="checkbox" class="fn-in" ${modOn(id)?'checked':''} onchange="trocaMod(this,'${id}')" aria-label="${esc(nm)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>`).join('')}
   <button class="fn-pedir" onclick="pedirHR()"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande pra HR Smart: a gente cria o botão pra você.</small></span><span>›</span></button>
@@ -2860,6 +2861,7 @@ let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pc
 function instalarApp(){if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
+<script src="marca-pc.js?v=3"></script>
 <script>/* ===== Sistema no Padrão HR (21/12): menu das pessoas com ícones (53), abertura da marca (55), sem cara de IA (57), demonstração pronta ===== */
 (function(){
   const l=document.createElement('link');l.rel='stylesheet';l.href='acabamento-pc.css?v=3';document.head.append(l);
