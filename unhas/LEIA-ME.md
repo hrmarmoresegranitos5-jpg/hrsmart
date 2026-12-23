@@ -21,7 +21,7 @@ Um sistema só; o ramo fica em `loja.ramo` (`unhas` ou `olhar`) e muda serviços
 - **Demonstração com a marca do cliente:** cadastrar em `js/marcas-demo.js` e criar a página com prévia própria (modelo: `suellen-parlandim.html`, noindex, sem telefone).
 
 ## Arquivos
-`js/core.js` datas, horários, preço, cartão, Pix, cor da logo · `js/db.js` Firebase ou demonstração · `js/loja.js` o que é público · `js/app.js` painel (`V` telas, `A` toques, `F` formulários, `H` segurar) · `js/agendar.js` página da cliente · `js/exemplo.js` serviços iniciais (sem preço) e demonstração.
+`js/core.js` datas, horários, preço, cartão, Pix, cor da logo · `js/db.js` Firebase ou demonstração · `js/loja.js` o que é público · `js/app.js` painel (`V` telas, `A` toques, `F` formulários, `H` segurar) · `js/agendar.js` página da cliente · `js/exemplo.js` demonstração (serviços iniciais em `servicosDe`, `js/ramos.js`).
 
 ## Atendente (22/12, v2)
 A Ellen usa o **WhatsApp pessoal** por enquanto: robô em número pessoal é contra as regras do WhatsApp e pode bloquear o número. Por isso a atendente **prepara** (`js/atendente.js`) e ela **envia** com um toque; só conta como enviada depois de "Enviei".

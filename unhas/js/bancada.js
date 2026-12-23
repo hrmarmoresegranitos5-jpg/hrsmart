@@ -1,7 +1,7 @@
 // Bancada de quem atende sozinha: modo atendimento (tempo, atraso), ficha técnica por visita (mapping), rotina do dia, resumo do dia e validade do material.
 // Guarda em: agendamentos.{comecouEm,tecnica} · estudios.{rotina,rotinaFeita} · materiais.{abertoEm,dura}
-import * as C from './core.js?v=18';
-import { RM } from './ramos.js?v=18';
+import * as C from './core.js?v=19';
+import { RM } from './ramos.js?v=19';
 const { $, $$, esc, hoje, soma, dias, min, hm, dur, dBr, plural, toast, I } = C, ZONAS = ['Dentro', '', 'Meio', '', 'Fora'];
 
 // ---------- mapping desenhado: olho fechado visto de frente, cílio de cada zona com o comprimento anotado ----------

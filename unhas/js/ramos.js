@@ -1,5 +1,5 @@
 // O mesmo sistema para ramos diferentes. Cada ramo muda serviços, ficha de saúde, preferências, textos e exemplo. Guardado em loja.ramo ('unhas' quando vazio).
-import { TEXTOS, MODULOS, $ } from './core.js?v=18';
+import { TEXTOS, MODULOS, $ } from './core.js?v=19';
 
 export const RAMOS = {
   unhas: {
@@ -13,7 +13,7 @@ export const RAMOS = {
     ficha: [['alergia', 'Tem alergia a esmalte, gel, acetona ou outro produto?', 'Alergia'], ['pele', 'Está com micose, ferida ou inflamação nas unhas ou na pele?', 'Micose ou ferida'], ['diabetes', 'Tem diabetes ou problema de cicatrização?', 'Diabetes ou cicatrização'], ['gestante', 'Está grávida ou amamentando?', 'Gestante ou amamentando'], ['remedio', 'Usa remédio que afina o sangue ou faz tratamento de saúde?', 'Remédio ou tratamento']],
     gosto: { formato: ['Formato', ['Quadrada', 'Oval', 'Amendoada', 'Bailarina', 'Stiletto', 'Redonda']], tamanho: ['Tamanho', ['Curto', 'Médio', 'Longo']], cores: ['Cores e estilo', 'Cores'], vazio: 'Anote formato, tamanho e cores para não precisar perguntar de novo.' },
     dica: { obs: 'Formato, cor ou ideia de desenho', gasto: 'Ex.: gel, energia, curso', entrada: 'Ex.: venda de óleo de cutícula', material: 'Estoque de gel, lixa, esmalte e aviso de que está acabando', premio: 'Uma esmaltação em gel', tec: 'Ex.: descolou o anelar, unha fina', teste: 'Ex.: gel construtor' },
-    tecnica: [{ k: 'unh', t: 'Unhas', ids: [], grupos: ['Alongamento', 'Unha natural'], campos: [{ k: 'formato', t: 'Formato', op: ['Quadrada', 'Oval', 'Amendoada', 'Bailarina', 'Stiletto', 'Redonda'] }, { k: 'tamanho', t: 'Tamanho', op: ['Curto', 'Médio', 'Longo'] }, { k: 'molde', t: 'Molde ou tip, do polegar ao mindinho', ex: 'Ex.: 1, 5, 4, 5, 8' }, { k: 'produto', t: 'Gel ou base que usou', ex: 'Ex.: gel construtor nude' }, { k: 'cor', t: 'Cor e desenho', ex: 'Ex.: vermelho 32, francesinha' }] }],
+    tecnica: [{ k: 'unh', t: 'Unhas', ids: [], grupos: ['Unhas', 'Alongamento', 'Unha natural'], campos: [{ k: 'formato', t: 'Formato', op: ['Quadrada', 'Oval', 'Amendoada', 'Bailarina', 'Stiletto', 'Redonda'] }, { k: 'tamanho', t: 'Tamanho', op: ['Curto', 'Médio', 'Longo'] }, { k: 'molde', t: 'Molde ou tip, do polegar ao mindinho', ex: 'Ex.: 1, 5, 4, 5, 8' }, { k: 'produto', t: 'Gel ou base que usou', ex: 'Ex.: gel construtor nude' }, { k: 'cor', t: 'Cor e desenho', ex: 'Ex.: vermelho 32, francesinha' }] }],
     gostoDe: t => t.unh ? Object.fromEntries(Object.entries({ formato: t.unh.formato, tamanho: t.unh.tamanho, cores: t.unh.cor }).filter(x => x[1])) : {},
     termo: 'Fui informada sobre como o procedimento é feito, quanto tempo dura e como cuidar depois.\nContei à profissional sobre alergias, doenças de pele ou de unha, gravidez, remédios e tratamentos que faço.\nSei que gel, esmalte, cola, acetona e outros produtos podem causar irritação ou alergia, mesmo em quem nunca teve.\nSe eu sentir ardor, coceira, dor ou inchaço, aviso a profissional na hora e procuro um médico se precisar.\nSei que o resultado e a duração mudam de pessoa para pessoa e dependem dos meus cuidados em casa.\nAutorizo a realização do procedimento e o registro destes dados para o meu atendimento.',
     rotina: { a: ['Esterilizar alicates e espátulas', 'Limpar a mesa e trocar a toalha', 'Testar a cabine', 'Conferir a agenda de hoje'], f: ['Lavar e esterilizar os materiais', 'Tirar o pó e limpar a mesa', 'Repor lixas e algodão', 'Conferir o caixa', 'Ver a agenda de amanhã'] },
@@ -54,5 +54,8 @@ export let RM = RAMOS.unhas;
 export function usaRamo(k) { RM = RAMOS[k] || RAMOS.unhas; Object.assign(TEXTOS, RM.textos); MODULOS.materiais[1] = RM.dica.material; return RM; }
 // na demonstração o ramo vem do endereço: ?demo&ramo=olhar
 export const ramoDemo = () => { const r = new URLSearchParams(location.search).get('ramo'); return RAMOS[r] ? r : 'unhas'; };
+// a Ellen só faz postiça realista: a lista dela (e a da demonstração, que leva a marca dela) começa só com esse serviço. Os outros estúdios recebem a lista completa do ramo.
+export const POSTICA = [['postica', 'Postiça realista', 'Unhas', 120, 15, 'Unhas postiças com acabamento bem natural.', 80]];
+export const servicosDe = bid => bid === 'ellen-nails' || (bid === 'demo' && RM.k === 'unhas') ? POSTICA : RM.servicos;
 // páginas da cliente: a da Ellen tem prévia própria no WhatsApp; as outras usam a prévia geral
 export const paginaDe = bid => bid === 'ellen-nails' || bid === 'demo' ? 'agendar.html' : 'agenda.html';

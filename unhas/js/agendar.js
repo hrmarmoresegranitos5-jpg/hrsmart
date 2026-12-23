@@ -1,8 +1,8 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=18';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=18';
-import { RM, usaRamo, paginaDe } from './ramos.js?v=18';
-import { qrSvg } from './qr.js?v=18';
+import { DB } from './db.js?v=19';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=19';
+import { RM, usaRamo, paginaDe } from './ramos.js?v=19';
+import { qrSvg } from './qr.js?v=19';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 let R, L, SV = [], G = [], P, soltar = [];
@@ -19,7 +19,7 @@ export async function abrir(raiz, { pedido = '', servico = '' } = {}) {
   SV = SV.filter(s => s.online && s.preco > 0).sort((a, b) => a.ordem - b.ordem); G.sort((a, b) => a.ordem - b.ordem);
   if (pedido) return acompanha();
   if (!L.online?.ativo || !SV.length) return aviso('Agenda online fechada', `${L.nome} não está marcando pela internet agora.`, zapBt('Chamar no WhatsApp', 'Oi! Queria marcar um horário.'));
-  if (servico && SV.some(s => s.id === servico)) P.ids = [servico];   // link da manutenção já vem com o serviço marcado
+  if (servico && SV.some(s => s.id === servico)) P.ids = [servico]; else if (SV.length === 1) P.ids = [SV[0].id];   // um serviço só já vem marcado; link da manutenção já vem com o serviço marcado
   tela();
 }
 export function fechar() { soltar.forEach(f => f()); soltar = []; }
@@ -28,7 +28,7 @@ const zapBt = (t, msg, cl = 'b') => telOk(L?.whatsapp) ? DB.demo ? `<button clas
 const conta = () => calcula(P.ids, L.modulos.arte && L.arte?.preco > 0 ? P.arte : 0, SV, L);
 
 let olhoJa = false; // abre uma vez por visita; voltando de uma etapa, já aparece aberto
-function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=18').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
+function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=19').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
 function tela(topo) {
   const q = conta();
   R.innerHTML = { servicos: vServicos, hora: vHora, dados: vDados }[P.passo]() + barra(q);
@@ -82,7 +82,7 @@ function vDados() {
 function digita(e) { const n = e.target.name; if (n in P) P[n] = e.target.value; }
 async function clique(e) {
   const b = e.target.closest('[data-c]'); if (!b) return; const a = b.dataset.c;
-  if (a === 'sv') { const id = b.dataset.id; P.ids = P.ids.includes(id) ? P.ids.filter(x => x !== id) : [...P.ids, id]; P.hora = ''; const on = P.ids.includes(id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); trocaBarra(); }
+  if (a === 'sv') { const id = b.dataset.id; P.ids = SV.length === 1 ? [id] : P.ids.includes(id) ? P.ids.filter(x => x !== id) : [...P.ids, id]; P.hora = ''; const on = P.ids.includes(id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); trocaBarra(); }
   if (a === 'arte') { P.arte = Math.max(0, Math.min(10, P.arte + +b.dataset.n)); P.hora = ''; const c = b.parentElement; c.children[1].textContent = P.arte; c.children[0].disabled = !P.arte; c.children[2].disabled = P.arte > 9; trocaBarra(); }
   if (a === 'segue') { P.passo = P.passo === 'servicos' ? 'hora' : 'dados'; tela(1); }
   if (a === 'volta') { P.passo = b.dataset.p; tela(1); }
