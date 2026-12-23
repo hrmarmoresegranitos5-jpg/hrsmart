@@ -1,8 +1,8 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=11';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=11';
-import { RM, usaRamo, paginaDe } from './ramos.js?v=11';
-import { qrSvg } from './qr.js?v=11';
+import { DB } from './db.js?v=12';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=12';
+import { RM, usaRamo, paginaDe } from './ramos.js?v=12';
+import { qrSvg } from './qr.js?v=12';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 let R, L, SV = [], G = [], P, soltar = [];
@@ -28,7 +28,7 @@ const zapBt = (t, msg, cl = 'b') => telOk(L?.whatsapp) ? DB.demo ? `<button clas
 const conta = () => calcula(P.ids, L.modulos.arte && L.arte?.preco > 0 ? P.arte : 0, SV, L);
 
 let olhoJa = false; // abre uma vez por visita; voltando de uma etapa, já aparece aberto
-function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=11').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
+function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=12').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
 function tela(topo) {
   const q = conta();
   R.innerHTML = { servicos: vServicos, hora: vHora, dados: vDados }[P.passo]() + barra(q);
