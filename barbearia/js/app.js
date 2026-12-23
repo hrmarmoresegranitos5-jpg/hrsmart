@@ -620,6 +620,7 @@ const PASSOS_NOV = () => {
 const chaveNov = () => 'bb_nov_fid3_' + (DB.bid || '') + '_' + papelAjuda();
 const chaveBV = () => 'bb_bv_' + (DB.bid || '') + '_' + papelAjuda();
 function boasVindas(i = 0, modo = S.bvModo || 'bv') {
+  if (S.lic?.bloqueado) return;
   S.bvModo = modo; const P = S.bvLista && modo === 'cad' ? S.bvLista : modo === 'nov' ? PASSOS_NOV() : modo === 'cad' ? (S.bvLista = PASSOS_CAD()) : PASSOS_BV(); i = Math.max(0, Math.min(P.length - 1, i)); const p = P[i]; S.bv = i;
   if (p.tab && S.cliTab !== p.tab) { S.cliTab = p.tab; if (S.view === p.v) render(); if ($('#view')) $('#view').scrollTop = 0; }
   document.querySelectorAll('.bv-alvo').forEach(e => e.classList.remove('bv-alvo'));
@@ -2093,7 +2094,7 @@ function vMais() {
       <input type="checkbox" class="fn-in" data-in="fnMod" data-m="${m.id}" ${modOn(m.id) ? 'checked' : ''} aria-label="${esc(m.nome)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>`).join('')}
     <label class="fn ${S.bar.natal === true ? 'on' : ''}"><span class="fn-ic">🎄</span><span class="fn-t"><b>Tema de Natal</b><small>Luzinhas e a logo desejando "Feliz aniversário, Jesus!" no sistema, no agendamento e no cartão</small></span>
       <input type="checkbox" class="fn-in" data-in="natalSw" ${S.bar.natal === true ? 'checked' : ''} aria-label="Tema de Natal"><span class="fn-sw" aria-hidden="true"><i></i></span></label>
-    <button class="fn-pedir" data-act="pedirHR"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande pra HR Smart: a gente cria o botão pra você.</small></span>${ICO.r}</button></section>
+    <button class="fn-pedir" data-act="pedirHR"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande a foto da tela com a legenda: a gente ajusta pra você.</small></span>${ICO.r}</button></section>
   <div class="set">
     <button class="set-i so-mob" data-act="ir" data-v="relatorios">${ICO.rel}<span><b>Relatórios</b><small>Faturamento, lucro, equipe a pagar, perfumes vendidos</small></span>${ICO.r}</button>
     ${modOn('zap') ? `<button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Conversas com clientes, respostas e avisos automáticos</small></span>${ICO.r}</button>` : ''}
@@ -5989,7 +5990,8 @@ async function carregarLicenca() {
     if (DB.modo === 'demo') { const h = hoje(); S.lic = { empresa: 'HR Smart', mes: h.slice(0, 7), venc: h.slice(0, 8) + '10', valor: 20, permuta: '2 cortes', status: h.slice(8) > '10' ? 'atrasada' : h.slice(8) >= '05' ? 'vence' : 'aberta', lembrete: true, pix: '', contato: '', parceiro: { nome: 'Giliard Hangel', tel: '5574999990000', credito: 80, valorUso: 40, desc: 'Corte, barba e sobrancelha' } }; }
     else S.lic = await DB.get('/licencas', DB.bid);
   } catch { S.lic = null; }
-  if (S.lic?.bloqueado) return telaSuspensa();
+  const te = window.HRPedido?.teste(S.lic, S.bar?.criadoEm); if (te && te.falta < 1 && !S.lic.bloqueado) Object.assign(S.lic, { bloqueado: true, motivo: 'Para continuar usando, fale com a HR Smart.' }); // acabou o teste grátis
+  if (S.lic?.bloqueado) return telaSuspensa(); if (te && dono() && !travado() && DB.modo === 'firebase') HRPedido.avisaTeste(te, cfgPedido());
   if (S.prontos?.has?.('bar')) render();
 }
 function bannerLic() {
@@ -5998,11 +6000,12 @@ function bannerLic() {
   return `<button class="lic-b ${d < 0 ? 'atr' : ''}" data-act="verLic"><span class="lic-i">${ICO.cash}</span><span><b>Mensalidade do sistema · ${quando}</b><small>${l.valor ? brl(l.valor) : ''}${l.valor && l.permuta ? ' + ' : ''}${esc(l.permuta || '')} · HR Smart</small></span><i class="btn sm">Pagar com Pix</i></button>`;
 }
 function telaSuspensa() {
+  $('#bv')?.remove();
   Object.values(unsubs).forEach(u => { try { u?.(); } catch {} });
   $('#app').hidden = true; $('#boot').hidden = true; const l = $('#login'); l.hidden = false;
-  l.innerHTML = `<div class="login-card">${S.bar?.logo ? `<img class="login-logo" src="${esc(S.bar.logo)}" alt="">` : ''}<h2>Sistema suspenso</h2>
+  l.innerHTML = `<div class="login-card">${S.bar?.logo ? `<img class="login-logo" src="${esc(S.bar.logo)}" alt="">` : ''}<h2>${S.lic.plano === 'teste' ? 'Seu teste grátis terminou' : 'Sistema suspenso'}</h2>
     <p class="muted">${esc(S.lic.motivo || 'O acesso a este sistema está suspenso no momento.')}</p><p class="muted">Seus dados estão guardados e voltam assim que for liberado.</p>
-    ${S.lic.contato ? `<a class="btn primary full" target="_blank" rel="noopener" href="${waLink(S.lic.contato, 'Oi! O sistema da ' + (S.bar?.nome || 'barbearia') + ' está suspenso. Pode me ajudar?')}">${ICO.wa}Falar com a HR Smart</a>` : ''}
+    ${S.lic.contato ? `<a class="btn primary full" target="_blank" rel="noopener" href="${waLink(S.lic.contato, 'Oi! O sistema da ' + (S.bar?.nome || 'barbearia') + ' ' + (S.lic.plano === 'teste' ? 'terminou o teste grátis e quero continuar.' : 'está suspenso. Pode me ajudar?'))}">${ICO.wa}Falar com a HR Smart</a>` : ''}
     <button class="btn ghost full" data-act="logout">Sair</button></div>`;
 }
 ACT.verLic = async () => {
@@ -6372,25 +6375,13 @@ IN.fnMod = async el => {
   if (liga && m.campo === 'fidelidade' && !S.bar.fidelidade?.premio) setTimeout(() => ACT.cfgFid(), 700);   // primeira vez: escolhe o prêmio
   clearTimeout(S._fnT); S._fnT = setTimeout(() => { const y = $('#view')?.scrollTop || 0; render(); requestAnimationFrame(() => { const v = $('#view'); if (v) v.scrollTop = y; }); }, 900);
 };
-const TIPOS_PED = [['desligar', 'Poder desligar algo que não uso'], ['funcao', 'Uma função nova'], ['naoGostou', 'Não gostei de algo'], ['outro', 'Outra coisa']];
-ACT.pedirHR = () => {
-  sheet(`${sh('Pedir à HR Smart', 'Conte o que quer mudar. Chega na hora pra HR Smart.')}<div class="frm">
-    <label class="fld"><span>O que você quer?</span><select id="phTipo">${TIPOS_PED.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
-    <label class="fld"><span>Conte rapidinho</span><textarea id="phTxt" rows="4" maxlength="600" placeholder="Ex.: quero esconder o WhatsApp, a gente não usa."></textarea></label></div>
-    <div class="sheet-foot"><span></span><button class="btn primary" data-act="pedirHREnviar">${ICO.check}Enviar</button></div>`);
-};
-ACT.pedirHREnviar = async () => {
-  const tipo = $('#phTipo').value, texto = $('#phTxt').value.trim().slice(0, 600);
-  if (texto.length < 3) return toast('Escreva o que você quer', 'erro');
-  const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const ped = { bid: DB.bid, loja: S.bar.nome || '', sistema: 'barbearia', tipo, texto, nome: DB.user?.nome || '', email: (DB.user?.email || '').toLowerCase(), whatsapp: S.bar.whatsapp || '', status: 'novo', em: agoraISO() };
-  try { await DB.set('/hrsm_pedidos', id, ped, false); } catch (e) { console.warn(e); return toast('Não foi possível enviar agora. Tente de novo em instantes.', 'erro'); }
-  if (DB.modo === 'firebase') DB.token().then(t => fetch(AVISOS_URL + '/hr/pedido', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, idToken: t }) })).catch(() => { });   // avisa o celular da HR Smart
-  fecharSheet();
-  const demo = DB.modo !== 'firebase';
-  toast(demo ? 'Na demonstração a HR Smart "responde" em alguns segundos, pra você ver como fica.' : 'Pedido enviado pra HR Smart ✅', 'ok');
-  if (demo) setTimeout(() => { FILA_RES.push({ ...ped, id, status: 'resolvido', respostaTitulo: 'Tá resolvido ✅', resposta: tipo === 'desligar' ? 'Pronto! Agora você liga e desliga isso em Ajustes › Funções do sistema.' : 'Pronto! Ajustamos do jeito que você pediu.', ir: tipo === 'desligar' ? 'mais' : '' }); proxRes(); }, 9000);
-};
+// Pedido com fotos e legendas: kit/pedido (igual em todos os sistemas da HR Smart)
+const cfgPedido = () => ({ bid: DB.bid, loja: S.bar?.nome || '', sistema: 'barbearia', nome: DB.user?.nome || '', email: DB.user?.email || '', whatsapp: S.bar?.whatsapp || '', demo: DB.modo !== 'firebase', escuro: true,
+  grava: (col, id, d, junta) => DB.set(col, id, d, junta), token: () => DB.token(),
+  enviado: (ped, id) => { if (DB.modo !== 'firebase') setTimeout(() => { FILA_RES.push({ ...ped, id, status: 'resolvido', resposta: ped.tipo === 'desligar' ? 'Pronto! Agora você liga e desliga isso em Ajustes › Funções do sistema.' : 'Pronto! Ajustamos do jeito que você pediu.', ir: ped.tipo === 'desligar' ? 'mais' : '' }); proxRes(); }, 9000); } });
+ACT.pedirHR = () => { fecharSheet(); window.HRPedido ? HRPedido.abrir(cfgPedido()) : toast('Confira a internet e abra de novo', 'erro'); };
+document.documentElement.classList.add('hr-escuro');   // avisos e janelas do kit no escuro, como o sistema
+if (window.HRAviso) HRAviso.espera = () => sheetAberto() || !!$('#bv') || window.HRPedido?.aberto() || !!document.querySelector('.nov-fundo');
 function cardNovidade({ titulo, sub, pedido, texto, itens, ir, aoFechar }) {
   document.querySelector('.nov-fundo')?.remove();
   const el = document.createElement('div'); el.className = 'nov-fundo';
@@ -6408,14 +6399,14 @@ let FILA_RES = [], MOSTRA_RES = false;
 function proxRes() {
   if (MOSTRA_RES || !FILA_RES.length || sheetAberto()) return;
   const x = FILA_RES.shift(); MOSTRA_RES = true;
-  cardNovidade({ titulo: esc(x.respostaTitulo || 'Tá resolvido ✅'), sub: 'A HR Smart nunca te deixa na mão.', pedido: x.texto, texto: x.resposta, ir: x.ir === 'ajustes' ? 'mais' : (x.ir || ''),
-    aoFechar: () => { MOSTRA_RES = false; const v = new Set(JSON.parse(localStorage.getItem('bb_res_vistos') || '[]')); v.add(x.id); localStorage.setItem('bb_res_vistos', JSON.stringify([...v].slice(-50)));
-      if (DB.modo === 'firebase') DB.set('/hrsm_pedidos', x.id, { visto: true, vistoEm: agoraISO() }, true).catch(() => { }); setTimeout(proxRes, 600); } });
+  const visto = () => { MOSTRA_RES = false; const v = new Set(JSON.parse(localStorage.getItem('bb_res_vistos') || '[]')); v.add(x.id); localStorage.setItem('bb_res_vistos', JSON.stringify([...v].slice(-50)));
+      if (DB.modo === 'firebase') DB.set('/hrsm_pedidos', x.id, { visto: true, vistoEm: agoraISO() }, true).catch(() => { }); setTimeout(proxRes, 600); }, tela = x.ir === 'ajustes' ? 'mais' : (x.ir || ''), ver = tela && VIEWS().some(v => v.id === tela) ? () => { S.view = tela; render(); } : null;
+  window.HRPedido && window.HRAviso ? HRPedido.atendeu(x, ver, visto) : cardNovidade({ titulo: esc(x.respostaTitulo || 'Atendemos seu pedido'), sub: 'A HR Smart nunca te deixa na mão.', pedido: x.texto, texto: x.resposta, ir: tela, aoFechar: visto });
 }
 const NOVIDADES_B = [{ id: 'b-fn1', t: 'Novidades no seu sistema', itens: [['🎛️', 'Funções do sistema', 'Em Ajustes você liga só o que usa: WhatsApp, produtos, fidelidade, agendamento online.'], ['💬', 'Pedir à HR Smart', 'Não gostou de algo? Mande pelo sistema que a gente resolve.']], ir: 'mais' }];
 function ouvirResolvidos() {
   if (S._ouvRes || !dono() || !DB.bid) return; S._ouvRes = true;
-  if (DB.modo === 'firebase') try { DB.listen('/hrsm_pedidos', arr => { const vistos = new Set(JSON.parse(localStorage.getItem('bb_res_vistos') || '[]')); FILA_RES = arr.filter(x => x.status === 'resolvido' && !x.visto && !vistos.has(x.id)); proxRes(); }, { campo: 'bid', eq: DB.bid }); } catch (e) { console.warn(e); }
+  if (DB.modo === 'firebase') try { DB.listen('/hrsm_pedidos', arr => { const vistos = new Set(JSON.parse(localStorage.getItem('bb_res_vistos') || '[]')); FILA_RES = arr.filter(x => x.status === 'resolvido' && !x.visto && !vistos.has(x.id)); proxRes(); window.HRPedido?.fazendo(arr, DB.bid); }, { campo: 'bid', eq: DB.bid }); } catch (e) { console.warn(e); }
   const n = NOVIDADES_B[0], k = 'bb_novidade_' + DB.bid, visto = localStorage.getItem(k);
   if (DB.modo !== 'firebase' || visto === n.id) return;
   if (!visto) return localStorage.setItem(k, n.id);

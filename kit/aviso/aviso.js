@@ -7,7 +7,7 @@
   function caixa() { var c = document.getElementById('hrav'); if (!c) { c = no('div'); c.id = 'hrav'; c.setAttribute('aria-live', 'polite'); document.body.append(c); } return c; }
   function roda() {
     if (atual || !fila.length) return; if (window.HRAviso.espera && window.HRAviso.espera()) { clearTimeout(t); t = setTimeout(roda, 500); return; }
-    var o = fila.shift(), e = no('div', 'hrav ' + (o.tipo || 'info')); atual = { o: o, e: e }; e.setAttribute('role', o.tempo === 0 ? 'alertdialog' : 'status'); e.setAttribute('aria-label', o.titulo);
+    var o = fila.shift(), e = no('div', 'hrav av-' + (o.tipo || 'info')); atual = { o: o, e: e }; e.setAttribute('role', o.tempo === 0 ? 'alertdialog' : 'status'); e.setAttribute('aria-label', o.titulo);
     var i = no('span', 'hrav-i'); i.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (IC[o.tipo] || IC.info) + '</svg>'; e.append(i);
     var x = no('div', 'hrav-t'); if (o.marca !== '') x.append(no('small', '', o.marca || 'HR Smart')); x.append(no('b', '', o.titulo)); if (o.texto) x.append(no('p', '', o.texto)); if (o.cita) x.append(no('q', '', o.cita)); e.append(x);
     var f = no('button', 'hrav-x'); f.type = 'button'; f.setAttribute('aria-label', 'Fechar aviso'); f.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>'; f.onclick = function () { fecha(); }; e.append(f);

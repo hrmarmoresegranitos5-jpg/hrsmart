@@ -747,16 +747,17 @@ async function carregarLicenca() {
     else if (DEMO) { const h = hojeStr(); S.lic = { empresa: 'HR Smart', mes: h.slice(0, 7), venc: h.slice(0, 8) + '10', valor: 49.9, status: h.slice(8) > '10' ? 'atrasada' : h.slice(8) >= '05' ? 'vence' : 'aberta', lembrete: true, pix: '', contato: '' }; }
     else S.lic = await DB.get('/licencas', DB.bid);
   } catch { S.lic = null; }
-  if (S.lic?.bloqueado) return telaSuspensa();
+  const te = window.HRPedido?.teste(S.lic, S.loja?.criadoEm); if (te && te.falta < 1 && !S.lic.bloqueado) Object.assign(S.lic, { bloqueado: true, motivo: 'Para continuar usando, fale com a HR Smart.' }); // acabou o teste grátis
+  if (S.lic?.bloqueado) return telaSuspensa(); if (te && !DEMO && S.op?.papel === 'dono' && !travado()) HRPedido.avisaTeste(te, cfgPedido());
   pintarAvisos();
 }
 function telaSuspensa() {
   Object.values(unsubs).forEach(u => { try { u?.(); } catch { } }); S._montado = false; fecharTudo();
   telaCheia(`<div class="marca">${logoMerc()}<div><b>${esc(S.loja?.nome || 'Mercadinho')}</b><small>Sistema HR Smart</small></div></div>
-    <h2>Sistema suspenso</h2>
+    <h2>${S.lic.plano === 'teste' ? 'Seu teste grátis terminou' : 'Sistema suspenso'}</h2>
     <p class="suave">${esc(S.lic.motivo || 'O acesso a este sistema está suspenso no momento.')}</p>
     <p class="suave">Seus dados estão guardados e voltam assim que for liberado.</p>
-    ${S.lic.contato ? `<a class="bt pri grande bloco" target="_blank" rel="noopener" href="${waLink(S.lic.contato, 'Oi! O sistema do ' + (S.loja?.nome || 'mercadinho') + ' está suspenso. Pode me ajudar?')}">${ic('whats')} Falar com a HR Smart</a>` : ''}
+    ${S.lic.contato ? `<a style="text-decoration:none" class="bt pri grande bloco" target="_blank" rel="noopener" href="${waLink(S.lic.contato, 'Oi! O sistema do ' + (S.loja?.nome || 'mercadinho') + ' ' + (S.lic.plano === 'teste' ? 'terminou o teste grátis e quero continuar.' : 'está suspenso. Pode me ajudar?'))}">${ic('whats')} Falar com a HR Smart</a>` : ''}
     <button class="bt bloco" data-sair style="margin-top:10px">Sair</button>`);
   ligarComuns();
 }
@@ -2866,14 +2867,14 @@ let filaRes = [], mostrandoRes = false;
 function mostrarResolvidos(arr) {
   const vistos = new Set(JSON.parse(LS.getItem('mc_res_vistos') || '[]'));
   filaRes = arr.filter(x => x.status === 'resolvido' && !x.visto && !vistos.has(x.id)).sort((a, b) => (a.resolvidoEm || '').localeCompare(b.resolvidoEm || ''));
-  proximoRes();
+  proximoRes(); window.HRPedido?.fazendo(arr, S.loja?.id);
 }
 function proximoRes() {
   if (mostrandoRes || !filaRes.length || pilha.length || S.tour != null) return;
   const x = filaRes.shift(); mostrandoRes = true;
-  cardNovidade({ titulo: esc(x.respostaTitulo || 'Tá resolvido'), sub: 'A HR Smart nunca te deixa na mão.', pedido: x.texto, texto: x.resposta, ir: x.ir || '',
-    aoFechar: () => { mostrandoRes = false; const v = new Set(JSON.parse(LS.getItem('mc_res_vistos') || '[]')); v.add(x.id); LS.setItem('mc_res_vistos', JSON.stringify([...v].slice(-50)));
-      if (!DEMO) DB.set('/hrsm_pedidos', x.id, { visto: true, vistoEm: agoraISO() }, true).catch(() => { }); setTimeout(proximoRes, 600); } });
+  const visto = () => { mostrandoRes = false; const v = new Set(JSON.parse(LS.getItem('mc_res_vistos') || '[]')); v.add(x.id); LS.setItem('mc_res_vistos', JSON.stringify([...v].slice(-50)));
+      if (!DEMO) DB.set('/hrsm_pedidos', x.id, { visto: true, vistoEm: agoraISO() }, true).catch(() => { }); setTimeout(proximoRes, 600); }, ver = x.ir && PAGINAS.some(p => p.id === x.ir) ? () => { if (PAGINAS.find(p => p.id === x.ir)?.dono && !ehDono()) return; ir(x.ir); } : null;
+  window.HRPedido && window.HRAviso ? HRPedido.atendeu(x, ver, visto) : cardNovidade({ titulo: esc(x.respostaTitulo || 'Atendemos seu pedido'), sub: 'A HR Smart nunca te deixa na mão.', pedido: x.texto, texto: x.resposta, ir: x.ir || '', aoFechar: visto });
 }
 function verNovidades() {
   if (DEMO || !ehDono() || !S.loja?.id) return;
@@ -2888,22 +2889,12 @@ function ouvirResolvidos() {
   if (DEMO) return;
   try { unsubs.res = DB.listen('/hrsm_pedidos', arr => mostrarResolvidos(arr), { campo: 'bid', eq: S.loja.id }); } catch (e) { console.warn(e); }
 }
-// Pedido do dono pra HR Smart: cai no painel da HR Smart com notificação (coleção /hrsm_pedidos, só a HR Smart lê)
-async function pedirHR() {
-  const r = await formulario({ titulo: 'Pedir à HR Smart', ok: 'Enviar', campos: [
-    { id: 'tipo', label: 'O que você quer?', tipo: 'select', valor: 'desligar', opcoes: [['desligar', 'Poder desligar algo que não uso'], ['funcao', 'Uma função nova'], ['naoGostou', 'Não gostei de algo'], ['outro', 'Outra coisa']] },
-    { id: 'texto', label: 'Conte rapidinho', tipo: 'textarea', linhas: 4, obrig: true, ph: 'Ex.: quero esconder o botão de fiado, aqui ninguém compra fiado.' }],
-    validar: v => v.texto.trim().length < 3 ? 'Escreva o que você quer' : v.texto.length > 600 ? 'Escreva até 600 letras' : null });
-  if (!r) return;
-  const id = uid(), ped = { bid: S.loja.id, loja: S.loja.nome || '', sistema: ehPadaria() ? 'padaria' : 'mercadinho', tipo: r.tipo, texto: r.texto.trim().slice(0, 600),
-    nome: DB.user?.nome || S.op?.nome || '', email: (DB.user?.email || '').toLowerCase(), whatsapp: S.loja.whatsapp || '', status: 'novo', em: agoraISO() };
-  try { await DB.set('/hrsm_pedidos', id, ped, false); }
-  catch (e) { console.warn(e); return toast('Não foi possível enviar agora. Tente de novo em instantes.', 'erro', 4500); }
-  if (!DEMO) DB.token().then(t => fetch('https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev/hr/pedido', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, idToken: t }) })).catch(() => { });   // avisa o celular da HR Smart
-  window.HREfeitos?.vitoria('Pedido enviado', { sub: 'A HR Smart vai falar com você', tempo: 1600, leve: 1 });
-  toast(DEMO ? 'Na demonstração a HR Smart "responde" em alguns segundos, pra você ver como fica.' : 'Pedido enviado pra HR Smart', 'ok', 4500);
-  if (DEMO) setTimeout(() => { filaRes.push({ ...ped, id, status: 'resolvido', respostaTitulo: 'Tá resolvido', resposta: r.tipo === 'desligar' ? 'Pronto! Agora você liga e desliga isso em Ajustes › Funções do sistema.' : 'Pronto! Ajustamos do jeito que você pediu.', ir: r.tipo === 'desligar' ? 'ajustes' : '' }); proximoRes(); }, 9000);
-}
+// Pedido com fotos e legendas: kit/pedido (igual em todos os sistemas da HR Smart)
+const cfgPedido = () => ({ bid: S.loja.id, loja: S.loja.nome || '', sistema: ehPadaria() ? 'padaria' : 'mercadinho', nome: DB.user?.nome || S.op?.nome || '', email: DB.user?.email || '', whatsapp: S.loja.whatsapp || '', demo: DEMO,
+  grava: (col, id, d, junta) => DB.set(col, id, d, junta, { esperar: true }), token: () => DB.token(),
+  enviado: (ped, id) => { if (DEMO) setTimeout(() => { filaRes.push({ ...ped, id, status: 'resolvido', resposta: ped.tipo === 'desligar' ? 'Pronto! Agora você liga e desliga isso em Ajustes › Funções do sistema.' : 'Pronto! Ajustamos do jeito que você pediu.', ir: ped.tipo === 'desligar' ? 'ajustes' : '' }); proximoRes(); }, 9000); } });
+const pedirHR = () => window.HRPedido ? HRPedido.abrir(cfgPedido()) : toast('Confira a internet e abra de novo', 'erro');
+if (window.HRAviso) HRAviso.espera = () => pilha.length || S.tour != null || pdvAtivo() || window.HRPedido?.aberto() || !!document.querySelector('.nov-fundo');
 PG.ajustes = () => {
   const c = cfg(), l = S.loja;
   $('#main').innerHTML = `<div class="pilha" style="max-width:900px">
@@ -2911,7 +2902,7 @@ PG.ajustes = () => {
       <div class="mod-basico"><span>Sempre ligado</span>${BASICO.map(b => `<i>${b}</i>`).join('')}</div>
       <div class="mod-l">${modulosDaLoja().map(m => `<label class="mod ${modOn(m.id) ? 'on' : ''}"><span class="mod-ic">${ic(m.ic)}</span><span class="mod-t"><b>${m.nome}</b><small>${m.x}</small></span>
         <input type="checkbox" class="sw-in" data-mod="${m.id}" ${modOn(m.id) ? 'checked' : ''} aria-label="${esc(m.nome)}"><span class="sw" aria-hidden="true"><i></i></span></label>`).join('')}</div>
-      <button class="mod-pedir" id="aPedir"><span>${ic('balao')}</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande pra HR Smart: a gente cria o botão pra você.</small></span>${ic('seta')}</button></div>
+      <button class="mod-pedir" id="aPedir"><span>${ic('balao')}</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande a foto da tela com a legenda: a gente ajusta pra você.</small></span>${ic('seta')}</button></div>
     <div class="card"><h3>${doRamo('Marca do mercadinho')}</h3><p class="suave" style="margin-top:0">A logo e a cor aparecem no sistema, no programa do computador, no app do dono e no cupom.</p>
       <div class="marca-ed"><div class="marca-logo">${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<span>${esc(iniciais(l.nome))}</span>`}</div>
         <div><label class="bt">${ic('mais')} ${l.logo ? 'Trocar a logo' : 'Colocar a logo'}<input type="file" id="aLogo" accept="image/*" hidden></label>${l.logo ? ' <button class="bt" id="aSemLogo">Tirar</button>' : ''}
