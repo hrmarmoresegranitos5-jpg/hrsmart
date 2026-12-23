@@ -5,14 +5,19 @@ service cloud.firestore {
     function logado() { return request.auth != null && request.auth.token.email_verified == true; }
     function meuEmail() { return request.auth.token.email.lower(); }
     function acessoPath() { return /databases/$(database)/documents/acessos/$(meuEmail()); }
-    function temAcesso() { return logado() && exists(acessoPath()); }
+    // Entrou por convite da HR Smart sem confirmar o e-mail: só vale para a conta (uid) que criou o próprio acesso com aquele convite de uso único.
+    // Quem cria conta com o e-mail de outra pessoa não passa: o acesso dela não tem o uid dele, e um acesso que já existe não pode ser criado de novo.
+    function porConvite() { return request.auth != null && request.auth.token.email is string && exists(acessoPath())
+      && get(acessoPath()).data.get('uid', '') == request.auth.uid && get(acessoPath()).data.get('convite', '') != ''; }
+    function temAcesso() { return (logado() && exists(acessoPath())) || porConvite(); }
     function membro(bid) { return temAcesso() && get(acessoPath()).data.bid == bid; }
     function dono(bid) { return membro(bid) && get(acessoPath()).data.papel == 'dono'; }
     function onlineAtivo(bid) { return get(/databases/$(database)/documents/barbearias/$(bid)).data.online.ativo == true; }
 
     // Quem pode entrar em qual barbearia (id do documento = Gmail em minúsculas)
     match /acessos/{em} {
-      allow read: if logado() && (em == meuEmail() || hrAdmin() || (temAcesso() && resource.data.bid == get(acessoPath()).data.bid));
+      allow get: if request.auth != null && request.auth.token.email is string && em == meuEmail() && (resource == null || resource.data.get('uid', '') == request.auth.uid);
+      allow read: if (logado() || porConvite()) && (em == meuEmail() || hrAdmin() || (temAcesso() && resource.data.bid == get(acessoPath()).data.bid));
       allow create: if logado() && (
         (em == meuEmail() && request.resource.data.papel == 'dono'
           && !exists(/databases/$(database)/documents/barbearias/$(request.resource.data.bid))
@@ -119,13 +124,13 @@ service cloud.firestore {
     // Arquivos que o dono manda pra HR Smart pelo sistema (planilhas, fotos). Ficam em pedaços em /partes.
     function envioPath(id) { return /databases/$(database)/documents/envios/$(id); }
     match /envios/{id} {
-      allow read: if hrAdmin() || (logado() && dono(resource.data.bid));
-      allow create: if logado() && dono(request.resource.data.bid) && request.resource.data.status == 'enviando';
-      allow update: if hrAdmin() || (logado() && dono(resource.data.bid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'avisado']));
+      allow read: if hrAdmin() || (dono(resource.data.bid));
+      allow create: if dono(request.resource.data.bid) && request.resource.data.status == 'enviando';
+      allow update: if hrAdmin() || (dono(resource.data.bid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'avisado']));
       allow delete: if hrAdmin();
       match /partes/{p} {
-        allow read: if hrAdmin() || (logado() && dono(get(envioPath(id)).data.bid));
-        allow create: if logado() && dono(get(envioPath(id)).data.bid) && get(envioPath(id)).data.status == 'enviando' && request.resource.data.d.size() <= 700000;
+        allow read: if hrAdmin() || (dono(get(envioPath(id)).data.bid));
+        allow create: if dono(get(envioPath(id)).data.bid) && get(envioPath(id)).data.status == 'enviando' && request.resource.data.d.size() <= 700000;
         allow delete: if hrAdmin();
       }
     }
@@ -153,9 +158,9 @@ service cloud.firestore {
     match /hrsm_pedidos/{id} {
       allow read, update, delete: if hrAdmin();
       // o dono lê os pedidos da loja dele (pra ver o aviso "Tá resolvido") e só marca como visto
-      allow read: if logado() && dono(resource.data.bid);
-      allow update: if logado() && dono(resource.data.bid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visto', 'vistoEm']);
-      allow create: if logado() && dono(request.resource.data.bid)
+      allow read: if dono(resource.data.bid);
+      allow update: if dono(resource.data.bid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visto', 'vistoEm']);
+      allow create: if dono(request.resource.data.bid)
         && request.resource.data.keys().hasOnly(['bid', 'loja', 'sistema', 'tipo', 'texto', 'nome', 'email', 'whatsapp', 'status', 'em'])
         && request.resource.data.status == 'novo' && request.resource.data.email == meuEmail()
         && request.resource.data.tipo in ['desligar', 'funcao', 'naoGostou', 'outro']
@@ -164,7 +169,7 @@ service cloud.firestore {
     // Mensalidade que aparece dentro do sistema do cliente (o administrador de lá só pode avisar que pagou)
     // Links de acesso: quem tem o código lê e usa uma vez; só a HR Smart cria e lista
     match /convites/{id} {
-      allow get: if logado();
+      allow get: if logado() || (request.auth != null && resource.data.get('tipo', '') == 'unhas'); // o código é aleatório: quem tem o link pode ler
       allow list, create, delete: if hrAdmin();
       allow update: if hrAdmin() || (logado() && resource.data.usado == false && resource.data.get('cancelado', false) == false
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usado', 'usadoPor', 'usadoEm', 'bid'])
@@ -243,11 +248,11 @@ service cloud.firestore {
     // ===== IMPLANTAÇÃO: a HR Smart manda a planilha pronta; o dono da barbearia lê e importa no sistema dele
     function implPath(id) { return /databases/$(database)/documents/implantacoes/$(id); }
     match /implantacoes/{id} {
-      allow read: if hrAdmin() || (logado() && dono(resource.data.bid));
+      allow read: if hrAdmin() || (dono(resource.data.bid));
       allow create, delete: if hrAdmin();
-      allow update: if hrAdmin() || (logado() && dono(resource.data.bid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'importadoEm', 'resultado']));
+      allow update: if hrAdmin() || (dono(resource.data.bid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'importadoEm', 'resultado']));
       match /partes/{p} {
-        allow read: if hrAdmin() || (logado() && dono(get(implPath(id)).data.bid));
+        allow read: if hrAdmin() || (dono(get(implPath(id)).data.bid));
         allow create, delete: if hrAdmin();
       }
     }
@@ -259,13 +264,19 @@ service cloud.firestore {
     function convUnhas(c) { return get(convPath(c)).data; }
     function txt(d, k, n) { return d.get(k, '') is string && d.get(k, '').size() <= n; }
 
+    // Conta criada agora, no mesmo pacote que usa o convite (c) e cria o estúdio
+    function chegou(c) { return request.auth != null && request.auth.token.email is string
+      && getAfter(acessoPath()).data.get('uid', '') == request.auth.uid && getAfter(acessoPath()).data.get('convite', '') == c; }
+
     // O acesso da dona nasce junto com o estúdio (mesma operação)
     match /acessos/{em} {
-      allow create: if logado() && em == meuEmail() && request.resource.data.papel == 'dono'
+      allow create: if (logado() || (chegou(request.resource.data.get('convite', '')) && convUnhas(request.resource.data.convite).usado == false
+          && getAfter(convPath(request.resource.data.convite)).data.usadoPor == meuEmail() && getAfter(convPath(request.resource.data.convite)).data.bid == request.resource.data.bid))
+        && em == meuEmail() && request.resource.data.papel == 'dono'
         && !exists(estPath(request.resource.data.bid)) && existsAfter(estPath(request.resource.data.bid));
     }
     match /convites/{id} {
-      allow update: if logado() && resource.data.get('tipo', '') == 'unhas'
+      allow update: if (logado() || chegou(id)) && resource.data.get('tipo', '') == 'unhas'
         && resource.data.usado == false && resource.data.get('cancelado', false) == false
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usado', 'usadoPor', 'usadoEm', 'bid'])
         && request.resource.data.usado == true && request.resource.data.usadoPor == meuEmail()
@@ -276,7 +287,7 @@ service cloud.firestore {
     match /estudios/{bid} {
       allow get: if membro(bid) || hrAdmin();
       allow list: if hrAdmin();
-      allow create: if logado()
+      allow create: if (logado() || chegou(request.resource.data.convite))
         && getAfter(acessoPath()).data.bid == bid && getAfter(acessoPath()).data.papel == 'dono'
         && request.resource.data.convite is string
         && convUnhas(request.resource.data.convite).get('tipo', '') == 'unhas'

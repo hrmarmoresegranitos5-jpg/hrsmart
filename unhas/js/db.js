@@ -20,7 +20,7 @@ export const DB = {
   },
   onAuth(cb) { return fa.onAuthStateChanged(auth, u => { this.user = u ? { uid: u.uid, email: (u.email || '').toLowerCase(), nome: u.displayName || '', confirmado: u.emailVerified !== false } : null; cb(this.user); }); },
   // e-mail e senha: a senha só passa por aqui a caminho do Firebase. Conta nova só enxerga o banco depois de confirmar o e-mail (regras: email_verified)
-  async criarConta(e, s) { await fa.createUserWithEmailAndPassword(auth, e, s); await this.mandaConfirmacao().catch(console.error); },
+  async criarConta(e, s) { await fa.createUserWithEmailAndPassword(auth, e, s); },
   entrarSenha: (e, s) => fa.signInWithEmailAndPassword(auth, e, s),
   esqueci: e => fa.sendPasswordResetEmail(auth, e),
   temSenha: () => !!auth?.currentUser?.providerData?.some(p => p.providerId === 'password'),
@@ -29,7 +29,7 @@ export const DB = {
     const c = fa.EmailAuthProvider.credential(auth.currentUser.email, s), liga = () => fa.linkWithCredential(auth.currentUser, c);
     try { await liga(); } catch (e) { if (e.code !== 'auth/requires-recent-login') throw e; await fa.reauthenticateWithPopup(auth.currentUser, new fa.GoogleAuthProvider()); await liga(); }
   },
-  mandaConfirmacao: () => fa.sendEmailVerification(auth.currentUser),
+  mandou: false, async mandaConfirmacao() { await fa.sendEmailVerification(auth.currentUser); this.mandou = true; },
   async confere() { const u = auth?.currentUser; if (!u) return false; await fa.reload(u); if (!u.emailVerified) return false; await u.getIdToken(true); this.user.confirmado = true; return true; },
   async entrar(qual) {
     const p = qual === 'apple' ? new fa.OAuthProvider('apple.com') : new fa.GoogleAuthProvider(); if (qual === 'apple') { p.addScope('email'); p.addScope('name'); } else p.setCustomParameters({ prompt: 'select_account' });

@@ -91,7 +91,13 @@ export const contraste = (a, b) => { const [x, y] = [luz(rgb(a)), luz(rgb(b))].s
 const ate = (cor, fundo, alvo, k) => { let c = rgb(cor), i = 0; while (contraste(hex(c), fundo) < alvo && i++ < 60) c = k < 0 ? (c[0] >= c[1] && c[1] > c[2] ? [c[0] * .965, c[1] * .945, c[2] * .92] : c.map(v => v * .95)) /* dourado escurece para bronze, não para oliva */ : c.map(v => v + (255 - v) * .06); return hex(c); };
 export function aplicaCor(cor, amb) { // cor = destaque (cartões e botões da marca) · amb = ambiente (fundo); sem amb, a mesma cor nos dois
   const c = /^#[0-9a-f]{6}$/i.test(cor || '') ? cor : '#a978c4', r = document.documentElement.style;
-  r.setProperty('--marca-original', /^#[0-9a-f]{6}$/i.test(amb || '') ? amb : c); r.setProperty('--marca-claro', ate(c, '#ffffff', 6, -1)); r.setProperty('--marca-escuro', ate(c, '#1b1b1c', 7.2, 1));
+  r.setProperty('--marca-original', /^#[0-9a-f]{6}$/i.test(amb || '') ? amb : c); r.setProperty('--marca-claro', ate(c, '#ffffff', 6, -1)); r.setProperty('--marca-escuro', ate(c, '#1b1b1c', 7.2, 1)); barra();
+}
+// a barra do celular (hora e bateria) fica da cor do alto da tela, no claro e no escuro
+let vigiaTema = 0;
+export function barra() {
+  if (!document.body) return; clearTimeout(barra.t); barra.t = setTimeout(() => { const e = document.createElement('i'); e.style.cssText = 'position:fixed;visibility:hidden;background:var(--base,var(--fundo))'; document.body.append(e); const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(e).backgroundColor; c.fillRect(0, 0, 1, 1); e.remove(); const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data; if (a > 200) document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = `rgb(${r},${g},${b})`); }, 60);
+  if (!vigiaTema) { vigiaTema = 1; matchMedia('(prefers-color-scheme: dark)').addEventListener('change', barra); }
 }
 // fundo: 'vidro' (padrão), 'logo' (vidro com a logo atrás) ou 'liso'
 export function aplicaVisual(l) { aplicaCor(l.cor, l.amb); const h = document.documentElement; h.classList.toggle('nome-classico', l.letra === 'classica'); const f = l.fundo || 'vidro'; h.classList.toggle('vidro', f !== 'liso'); h.style.setProperty('--op', 100 - ([30, 50, 70].includes(+l.transp) ? +l.transp : 50) + '%'); h.classList.toggle('vd-logo', f === 'logo' && !!l.logo); h.style.setProperty('--vd-logo', /^data:image\/|^https:/.test(l.logo || '') ? `url("${l.logo.replace(/["\\\n]/g, '')}")` : 'none'); try { localStorage.setItem('unhas_fundo', f); } catch { } }
