@@ -1,6 +1,6 @@
 // Divulgar horários livres (imagem para Story e status), trazer clientes do celular e contar vagas
-import * as C from './core.js?v=13';
-import { RM } from './ramos.js?v=13';
+import * as C from './core.js?v=14';
+import { RM } from './ramos.js?v=14';
 const { $, esc, hoje, soma, deYmd, min, dur, telOk, telLimpo, telBr, plural, toast, I } = C;
 
 // feriados nacionais (os da cidade ela fecha em Fechar horário)
@@ -12,7 +12,7 @@ export function feriado(d) {
 
 export function ligar({ S, A, F, DB, folha, fecha, ocupados, erro, falhou, novoId, linkPedido, salvaLoja }) {
   // ---------- vagas: horários que cabem de verdade, sem um por cima do outro ----------
-  const vagasDia = (d, m) => { const out = []; let fim = -1; for (const h of C.livres(S.loja, d, m, ocupados(d), { antecedenciaH: Math.max(1, +S.loja.online?.antecedenciaH || 0) })) if (min(h) >= fim) { out.push(h); fim = min(h) + m; } return out; };
+  const vagasDia = (d, m) => { const out = []; let fim = -1; for (const h of C.livres(S.loja, d, m, ocupados(d), { antecedenciaH: Math.max(1, +S.loja.online?.antecedenciaH || 0) })) if (min(h) >= fim) { out.push(h); fim = min(h) + m + (+S.loja.online?.intervalo || 0); } return out; };
   const svPadrao = () => { const l = S.servicos.filter(s => s.preco > 0 || DB.demo).sort((a, b) => a.ordem - b.ordem); return l.find(s => s.id === RM.m1) || l[0] || S.servicos[0]; };
   const vagas = (m, n) => Array.from({ length: n }, (_, i) => soma(hoje(), i)).map(d => ({ d, h: vagasDia(d, m) })).filter(x => x.h.length);
   let D = null, blob = null, vez = 0;

@@ -42,11 +42,11 @@ export const diaCfg = (loja, data) => (loja.horarios || HORARIO_PADRAO)[deYmd(da
 // ocupados: Set com as horas ('HH:MM') já tomadas nesse dia
 export function livres(loja, data, minutos, ocupados, { antecedenciaH = 0, agora = new Date() } = {}) {
   const c = diaCfg(loja, data); if (!c.aberto || !minutos) return [];
-  const limite = agora.getTime() + antecedenciaH * 36e5, out = [];
+  const limite = agora.getTime() + antecedenciaH * 36e5, out = [], folga = +loja.online?.intervalo || 0; // folga: tempo para limpar e preparar entre uma cliente e outra
   for (let t = min(c.ini); t + minutos <= min(c.fim); t += PASSO) {
     if (c.pausa && t < min(c.pFim) && t + minutos > min(c.pIni)) continue;
     const quando = deYmd(data); quando.setHours(0, t, 0, 0); if (quando.getTime() < limite) continue;
-    if (celulas(hm(t), minutos).some(h => ocupados.has(h))) continue;
+    if (celulas(hm(t), minutos).some(h => ocupados.has(h)) || (folga && (ocupados.has(hm(t - PASSO)) || ocupados.has(hm(t + Math.ceil(minutos / PASSO) * PASSO))))) continue;
     out.push(hm(t));
   }
   return out;
@@ -158,6 +158,8 @@ export const MODULOS = {
   arte: ['Nail art por unha', 'Ela escolhe em quantas unhas quer desenho e o preço soma sozinho'],
   ficha: ['Ficha de saúde', 'Alergias e cuidados, preenchida por você ou pela cliente'],
   fotos: ['Fotos das clientes', 'Antes e depois guardados na ficha de cada uma'],
+  tecnica: ['Ficha técnica e tempo', 'Botão Começar, o que você usou em cada visita e aviso de atraso'],
+  rotina: ['Rotina do dia', 'Lista do que fazer antes de abrir e para fechar'],
   retorno: ['Hora de voltar', 'Avisa quem já está no prazo da manutenção'],
   atendente: ['Atendente', 'Prepara as mensagens da manutenção e ajuda a responder'],
   fidelidade: ['Cartão fidelidade', 'A cada tantas visitas, um prêmio'],

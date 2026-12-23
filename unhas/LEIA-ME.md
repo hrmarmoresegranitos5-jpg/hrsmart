@@ -38,6 +38,15 @@ A Ellen usa o **WhatsApp pessoal** por enquanto: robô em número pessoal é con
 - **Feriados nacionais:** pergunta em Hoje se vai atender (`loja.feriadosOk` guarda o sim). Feriado sem resposta não entra na imagem.
 - Agenda online aberta por 60 dias (padrão), até 90.
 
+## Bancada (22/12, v14) · `js/bancada.js`
+Para quem atende sozinha. Dois botões em Ajustes › Funções: **Ficha técnica e tempo** e **Rotina do dia**.
+- **Começar** (cartão da próxima cliente): conta o tempo, mostra alerta de saúde e "Da última vez" com **Repetir igual**, avisa quando vai atrasar a próxima (mensagem pronta) e copia "estou atendendo". Fechar a janela não perde o que foi anotado. **Terminou, receber** guarda e abre o recebimento.
+- **Ficha técnica por visita** (`agendamentos.tecnica`): campos por ramo em `RAMOS[..].tecnica`. Cílios têm o mapping desenhado em 5 zonas; o efeito já sugere os milímetros (sugestão nossa, ela ajusta). Atualiza sozinha o "Do jeito dela". Sai junto quando a cliente é apagada.
+- **Rotina** (`estudios.rotina`, `rotinaFeita`): lista para abrir e para fechar, editável, recomeça todo dia.
+- **Intervalo entre clientes** (`online.intervalo`, 0 ou 30 min): vale no painel, na página da cliente e na imagem de divulgar. Desligado por padrão.
+- **Validade depois de aberto** nos materiais, com aviso 3 dias antes. **Quanto tempo você leva** em Números (a partir de 3 visitas do mesmo serviço).
+- Não precisou mudar as regras do banco: só a dona lê e escreve esses campos.
+
 ## Aparência (22/12, v3)
 Vidro jateado (Padrão HR 59): `css/vidro.css`, liga com `html.vidro`. Em Ajustes › Aparência a dona escolhe Vidro jateado (padrão), Vidro com a logo ou Liso. Transparência 30, 50 (padrão, escolha do Hangel) ou 70%. Cor tirada da logo; grão em SVG; desfoque de verdade só em barras, janelas e na foto.
 
