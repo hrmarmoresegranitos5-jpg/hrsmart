@@ -4741,23 +4741,25 @@ function slotsDaFrase(txt) {
   else if (/\bmeio[ -]?dia\b/.test(x)) o.hora = '12:00';
   return o;
 }
-// horários do dia em linhas por período, espalhados: dá pra escolher sem receber 60 horários
+// horários seguidos viram faixa ("das 09:00 às 12:30"); hora solta fica sozinha (Hangel, 23/12)
+function faixasHoras(ls) {
+  const iv = intervalo(S.bar), g = []; for (const { h } of ls) { const u = g.at(-1); if (u && toMin(h) - toMin(u.at(-1)) <= iv) u.push(h); else g.push([h]); }
+  return g.flatMap(x => x.length > 2 ? [`das *${x[0]}* às *${x.at(-1)}*`] : x.map(h => `*${h}*`));
+}
 function textoHoras(ls, D) {
-  const com = D.b && D.b !== 'qualquer' ? ` com o ${curto(barb(D.b).nome)}` : '', G = [['Manhã', 'manha'], ['Tarde', 'tarde'], ['Noite', 'noite']].map(([n, p]) => [n, ls.filter(x => noPeriodo(x.h, p))]).filter(g => g[1].length), max = G.length > 1 ? 6 : 10;
-  let cortou = false;
-  const linhas = G.map(([n, l]) => { const passo = Math.ceil(l.length / max), m = l.filter((_, i) => i % passo === 0).slice(0, max); if (m.length < l.length) cortou = true; return `${n}: ${m.map(x => `*${x.h}*`).join(', ')}`; });
-  return `${rotDia(D.data)}${com} tenho:\n\n${linhas.join('\n')}\n\nQual prefere?${cortou ? ' Se quiser outro horário, é só me dizer.' : ''}`;
+  const com = D.b && D.b !== 'qualquer' ? ` com o ${curto(barb(D.b).nome)}` : '', f = faixasHoras(ls), fx = f.filter(x => x.startsWith('das')), so = f.filter(x => !x.startsWith('das'));
+  const linhas = [...fx.map(x => x[0].toUpperCase() + x.slice(1)), ...(so.length ? [`${fx.length ? 'E também às ' : 'Às '}${listaE(so)}`] : [])];
+  return `${rotDia(D.data)}${D.per ? ' ' + nomePer(D.per) : ''}${com} está livre:\n\n${linhas.join('\n')}\n\nQue horas fica melhor pra você?`;
 }
 // sobrou pouco horário: diz por quê e já oferece o outro barbeiro no mesmo dia e o próximo dia com vaga
 const POUCO = 3, tempoTxt = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} hora${m >= 120 ? 's' : ''}${m % 60 ? ` e ${m % 60} min` : ''}`;
-const espalha = (l, n) => l.length <= n ? l : Array.from({ length: n }, (_, i) => l[Math.round(i * (l.length - 1) / (n - 1))]);
 async function listaHoras(ls, D) {
   D.alt = null; if (ls.length > POUCO) return textoHoras(ls, D);
-  const dur = +D.s?.duracao || 30, hs = l => listaE(l.map(x => `*${x.h}*`)), um = D.b && D.b !== 'qualquer', com = um ? ` com o ${curto(barb(D.b).nome)}` : '', per = D.per ? ` ${nomePer(D.per)}` : '';
+  const dur = +D.s?.duracao || 30, hs = l => listaE(l.map(x => `*${x.h}*`)), fx = l => listaE(faixasHoras(l)), um = D.b && D.b !== 'qualquer', com = um ? ` com o ${curto(barb(D.b).nome)}` : '', per = D.per ? ` ${nomePer(D.per)}` : '';
   const tudo = D.per ? (await livresZap(D.data, dur, D.b)).filter(x => !noPeriodo(x.h, D.per)) : [], out = [];
-  if (tudo.length) out.push(`Nos outros períodos: ${hs(espalha(tudo, 5))}`);
-  if (um) for (const b of ativosB().filter(x => x.id !== D.b)) { const l = (await livresZap(D.data, dur, b.id)).filter(x => noPeriodo(x.h, D.per)); if (l.length) { D.alt ||= { data: D.data, b: b.id, hs: l.map(x => x.h) }; out.push(`${rotDia(D.data)} com o ${curto(b.nome)}: ${hs(espalha(l, 6))}`); } }
-  let n = 0; for (const d of diasZap().filter(x => x > D.data)) { const l = (await livresZap(d, dur, D.b)).filter(x => noPeriodo(x.h, D.per)); if (l.length > 1) { out.push(`${rotDia(d)}${com}: ${hs(espalha(l, 6))}`); if (++n >= 1) break; } }
+  if (tudo.length) out.push(`Nos outros períodos: ${fx(tudo)}`);
+  if (um) for (const b of ativosB().filter(x => x.id !== D.b)) { const l = (await livresZap(D.data, dur, b.id)).filter(x => noPeriodo(x.h, D.per)); if (l.length) { D.alt ||= { data: D.data, b: b.id, hs: l.map(x => x.h) }; out.push(`${rotDia(D.data)} com o ${curto(b.nome)}: ${fx(l)}`); } }
+  let n = 0; for (const d of diasZap().filter(x => x > D.data)) { const l = (await livresZap(d, dur, D.b)).filter(x => noPeriodo(x.h, D.per)); if (l.length > 1) { out.push(`${rotDia(d)}${com}: ${fx(l)}`); if (++n >= 1) break; } }
   const pq = dur >= 60 ? `${D.s.nome} leva ${tempoTxt(dur)}, então ` : '', so = ls.length === 1 ? `só tenho *${ls[0].h}*` : `só tenho ${hs(ls)}`;
   const ini = `${pq}${pq ? rotDia(D.data).toLowerCase() : rotDia(D.data)}${per}${com} ${so}.`;
   return `${ini}${out.length ? `\n\nTambém tem:\n${out.join('\n')}` : ''}\n\n${out.length ? 'Qual fica melhor pra você?' : 'Pode ser?'}`;
@@ -4811,7 +4813,7 @@ async function outrasHoras(D, t) {
   const ls = (await livresZap(D.data, +D.s?.duracao || 30, D.b)), ref = D.ultPed && toMin(D.ultPed);
   let l = ls.filter(x => noPeriodo(x.h, D.per));
   if (/mais tarde|depois/.test(t)) l = ls.filter(x => ref ? toMin(x.h) > ref : toMin(x.h) >= 900); else if (/mais cedo|antes/.test(t)) l = ls.filter(x => ref ? toMin(x.h) < ref : toMin(x.h) < 720);
-  else if (/outr|mais/.test(t)) { D.per = ''; D.pula = (D.pula || 0) + 1; const k = ls.filter((_, i) => i % 2 === D.pula % 2); l = k.length > 5 ? k : ls; }
+  else if (/outr|mais/.test(t)) { D.per = ''; l = ls; }
   if (!l.length) { l = ls; if (!l.length) return seguirMarcacao({ ...D, hora: '' }); D.ls = l; return [{ t: `${/cedo|antes/.test(t) ? 'Mais cedo' : 'Mais tarde'} não tenho nesse dia. ${await listaHoras(l, D)}` }]; }
   D.ls = l; W.etapa = 'hora'; return [{ t: await listaHoras(l, D) }];
 }
@@ -5270,6 +5272,8 @@ async function semVagaZap(r, s, data, hora, bid) {
   const ls = await livresZap(data, dur, bid), perto = ls.slice().sort((a, b) => Math.abs(toMin(a.h) - ini) - Math.abs(toMin(b.h) - ini)).slice(0, 3).map(v => `*${v.h}*`);
   r.hora = '';
   const hd = horarioDoDia(S.bar, data), fora = ini < toMin(hd.ini) || ini >= toMin(hd.fim), passou = data === hoje() && ini <= agoraMin();
+  const antes = ls.filter(v => toMin(v.h) < ini).at(-1), depois = ls.find(v => toMin(v.h) > ini);
+  if (antes && depois && ini % intervalo(S.bar) && toMin(depois.h) - toMin(antes.h) <= intervalo(S.bar)) return `Perto de *${hora}* tenho *${antes.h}* e *${depois.h}*. Qual prefere?`;
   if (perto.length && (fora || passou)) return `${fora ? `${rotDia(data)} atendemos das *${hd.ini}* às *${hd.fim}*.` : `Hoje às *${hora}* não dá mais.`} Mais perto disso tenho ${listaE(perto.sort())}. Qual prefere?`;
   if (!perto.length) return `${rotDia(data)} está lotado${bid && bid !== 'qualquer' ? ` com o ${nb(bid)}` : ''}. Quer outro dia?`;
   return `*${hora}* já está ocupado${bid && bid !== 'qualquer' ? ` com o ${nb(bid)}` : ''}. ${rotDia(data)} tenho ${listaE(perto.sort())}. Qual prefere?`;
