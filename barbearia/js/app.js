@@ -4830,7 +4830,7 @@ async function vagas(D) {
     for (const d of achou ? [] : diasZap().filter(x => !dia || x > dia)) { const g2 = await doDia(d, ''); if (g2.some(x => x.l.length)) { if (d0) antes = `${rotDia(d0)} já lotou. `; dia = d; g = g2; per = ''; achou = true; break; } }
     if (!achou) return null;
   }
-  D.data = dia; D.per = per; D.viu = { data: dia, dur, b: D.b || '', per };
+  D.data = dia; D.per = per; D.viu = { data: dia, dur, b: D.b || '', per: per || '' };
   const linhas = g.map(x => `*${curto(x.b.nome)}*: ${x.l.length ? listaE(faixasHoras(x.l)) : 'lotado'}`);
   return `${antes}${antes ? rotDia(dia) + ' tem' : `${rotDia(dia)}${per ? ' ' + nomePer(per) : ''} tem horário`}${D.s ? ` pra ${D.s.nome} (${brl(D.s.preco)})` : ''}:\n\n${linhas.join('\n')}`;
 }
