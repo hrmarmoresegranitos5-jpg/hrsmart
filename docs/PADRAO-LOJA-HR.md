@@ -76,6 +76,7 @@ Completa o `PADRAO-HR-SMART.md` (segurança, pagamentos, LGPD) e o `PADRAO-VISUA
 
 ## 11. Programa instalado e atualização (P e L)
 - [ ] O programa se atualiza sozinho **quando está parado**. No meio de venda ou cadastro, só avisa. A versão aparece na tela.
+- [ ] No celular, instalar é uma tela só (`kit/instalar`): botão no Android, passos desenhados no iPhone. Convite instala primeiro; a conta nasce dentro do aplicativo.
 - [ ] Um sistema só por computador. Se ficaram dois ícones, o programa ensina a tirar o antigo, depois de conferir que os dados estão no novo.
 - [ ] O Google não aceita login dentro de programa. Abrir o navegador de verdade e voltar com o acesso (modelo: `entrar.html`), ou usar e-mail e senha.
 - [ ] Computador novo: antes de vender, conferir configurações, impressoras e o número da próxima venda.

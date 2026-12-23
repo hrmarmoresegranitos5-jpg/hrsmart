@@ -136,7 +136,7 @@ function telaLogin() {
       ${DB.modo === 'demo' ? 'Entrar e testar o sistema' : 'Entrar com Google'}
     </button>
     ${DB.modo === 'firebase' ? blocoCodigo() : ''}
-    ${DB.modo === 'firebase' && !instalado() ? `<button class="btn ghost full" data-act="instalar">${ICO.down}Instalar no computador</button>` : ''}
+    ${DB.modo === 'firebase' && !instalado() ? `<button class="btn ghost full" data-act="instalar">${ICO.down}Instalar ${window.HRInstalar?.celular ? 'o aplicativo' : 'no computador'}</button>` : ''}
     ${DB.modo === 'firebase' ? '<a class="btn ghost full" href="index.html?demo">Ver demonstração com clientes de exemplo</a>' : ''}
     ${DB.modo === 'demo' ? '<p class="aviso-demo">Versão de teste com dados de exemplo no horário de agora. Pode mexer à vontade: ao atualizar a página, tudo recomeça.</p><a class="btn ghost full" href="agendar.html?b=bittencourtt">Ver a página onde o cliente agenda</a>' : ''}
   </div>`;
@@ -6297,6 +6297,7 @@ const instalado = () => { if (window.desktop) return true; try { return matchMed
 const blocoTela = () => `<div class="tela-bt"><button class="btn" data-act="telaAtualizar">${ICO.refresh || '⟳'}Atualizar</button><button class="btn" data-act="telaCheia">⛶ Tela cheia</button><button class="btn" data-act="telaZoom" data-d="-1">A−</button><span class="tela-z">${Math.round(zoomTela() * 100)}%</span><button class="btn" data-act="telaZoom" data-d="1">A+</button></div>`;
 const blocoInstalar = () => window.desktop ? `<div class="set-i st">${ICO.check}<span><b>Programa para Windows</b><small>Versão ${esc(window.desktop.versao || '')} · use os botões abaixo pra atualizar, tela cheia e tamanho da letra</small></span></div>${blocoTela()}` : !ehCelular() ? blocoTela() + (instalado() ? '' : `<button class="set-i destaque" data-act="instalar">${ICO.down}<span><b>Instalar no computador</b><small>Vira um programa: ícone na área de trabalho</small></span></button>`) : instalado() ? '' : `<button class="set-i destaque" data-act="instalar">${ICO.down}<span><b>Instalar no computador</b><small>Vira um programa: ícone na área de trabalho e janela própria. Também serve pro celular</small></span>${ICO.r}</button>`;
 ACT.instalar = async () => {
+  if (window.HRInstalar?.celular) return HRInstalar.abre({ nome: S.bar?.nome || 'Barbearia', sub: 'Aplicativo da equipe', depois: HRInstalar.iphone ? 'Depois, abra pelo ícone novo e entre de novo. É só na primeira vez.' : 'Depois, é só abrir pelo ícone.' });
   const e = window._installEvt;
   if (e && !/windows/i.test(navigator.userAgent)) { e.prompt(); const r = await e.userChoice.catch(() => ({})); window._installEvt = null; if (r.outcome === 'accepted') { toast('Instalado! O ícone fica na área de trabalho e no menu Iniciar', 'ok'); marcaPasso('instalar'); } render(); return; }
   const ua = navigator.userAgent, ios = /iphone|ipad/i.test(ua), and = /android/i.test(ua), win = /windows/i.test(ua);

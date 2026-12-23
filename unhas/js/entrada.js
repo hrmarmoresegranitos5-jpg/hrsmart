@@ -1,7 +1,7 @@
 // Entrada do estúdio: convite de uso único da HR Smart, e-mail com senha (duas vezes no cadastro), Google e, quando configurada, Apple.
 // A senha vai direto para o Firebase Auth; o sistema nunca guarda nem registra. As regras do banco só aceitam e-mail confirmado.
-import { DB } from './db.js?v=32';
-import { esc, $, toast } from './core.js?v=32';
+import { DB } from './db.js?v=33';
+import { esc, $, toast } from './core.js?v=33';
 const G = '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.600-.1-3.100-.4-4.500H24v8.500h11.800a10 10 0 0 1-4.400 6.600v5.500h7.100c4.200-3.800 6.600-9.500 6.600-16.100z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.500-5.300l-7.100-5.500a13.400 13.400 0 0 1-20-7H4.100v5.700A22 22 0 0 0 24 46z"/><path fill="#FBBC05" d="M11.400 28.200a13.200 13.200 0 0 1 0-8.400v-5.700H4.100a22 22 0 0 0 0 19.800z"/><path fill="#EA4335" d="M24 10.800c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300A22 22 0 0 0 4.100 14.100l7.300 5.700A13.100 13.100 0 0 1 24 10.800z"/></svg>';
 const OLHO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M4 4l16 16"/></svg>';
 const apple = () => window.ENTRADA_APPLE === true;   // só aparece depois de configurada no Firebase
@@ -42,6 +42,14 @@ async function confere(quieto) {
 }
 const forca = f => { const a = f.senha.value, b = f.senha2.value; return { n: a.length >= 8, m: /\p{L}/u.test(a) && /\d/.test(a), i: !!a && a === b }; };
 
+// Convite aberto no celular: primeiro instala, depois cria a conta dentro do aplicativo. Assim ela entra uma vez só (no iPhone, Safari e aplicativo não dividem o login)
+let ofereceu = false;
+function baixar() {
+  const I = window.HRInstalar, c = conv(); if (!c || !I?.precisa() || ofereceu) return; ofereceu = true;
+  const e = new URLSearchParams(location.search).get('e') || ''; try { localStorage.setItem('unhas_conv', JSON.stringify({ c, e, em: Date.now() })); } catch { }
+  const m = window.MARCA_INI || {}, t0 = Date.now(), t = setInterval(() => { if (Date.now() - t0 < 5000 && $('#abertura') && !document.body.classList.contains('ab-login')) return; clearInterval(t); I.abre({ nome: m.nome || 'Seu estúdio', sub: 'Seu aplicativo está pronto', cor: m.cor, depois: 'Depois, abra pelo ícone novo e crie seu acesso. É uma vez só.', pular: 'Continuar sem instalar' }); }, 150);
+}
+
 export function ligarEntrada(o) {
   ({ cartao, seguir } = o);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && vigia && confere(true));
@@ -76,5 +84,5 @@ export function ligarEntrada(o) {
     } catch (x) { console.error(x.code || x); erra(diz(x, 'Não deu certo. Tente de novo.')); }
     b.disabled = false; b.textContent = tx;
   });
-  return { colar: () => abre('colar'), inicio: () => abre(conv() ? 'criar' : 'entrar'), confirma: u => { email = u.email; if ($('#loginCard').dataset.t !== 'confirma' || !vigia) abre('confirma'); } };
+  return { baixar, colar: () => abre('colar'), inicio: () => { let ja = ''; try { ja = localStorage.getItem('unhas_usado'); } catch { } abre(conv() && ja !== conv() ? 'criar' : 'entrar'); baixar(); }, confirma: u => { email = u.email; if ($('#loginCard').dataset.t !== 'confirma' || !vigia) abre('confirma'); } };
 }

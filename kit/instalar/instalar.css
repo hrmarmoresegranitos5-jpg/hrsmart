@@ -1,0 +1,31 @@
+/* Tela de instalar o aplicativo (kit/instalar). Passos em cima: a folha do celular cobre a parte de baixo e eles continuam à vista. */
+#hrin{--in-f:#f2f2f4;--in-p:#fff;--in-1:#17181b;--in-2:#5a5c64;--in-b:#dcdde2;--in-cor:#17181b;--in-tx:#fff;position:fixed;inset:0;z-index:9100;overflow:auto;background:var(--in-f);color:var(--in-1);font-family:inherit;line-height:1.4;outline:0;-webkit-text-size-adjust:100%}
+@media (prefers-color-scheme:dark){#hrin{--in-f:#111215;--in-p:#1d1e23;--in-1:#f3f3f5;--in-2:#b0b2bb;--in-b:#33353d;--in-cor:#f3f3f5;--in-tx:#16171a}}
+html.in-on,html.in-on body{overflow:hidden}
+#hrin *{box-sizing:border-box}
+.in-q{max-width:460px;min-height:100%;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 20px calc(84px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:20px}
+.in-q header{display:flex;align-items:center;gap:15px}.in-q header img{border-radius:16px;box-shadow:0 5px 16px #0003;object-fit:cover;flex:none}
+#hrin h1{margin:0;font-size:22px;line-height:1.2;font-weight:700;color:inherit;letter-spacing:-.01em}#hrin header p{margin:3px 0 0;font-size:15px;color:var(--in-2)}
+#hrin h2{margin:0 0 12px;font-size:20px;line-height:1.25;font-weight:700;color:inherit}#hrin .in-c>p{margin:0 0 16px;font-size:16px;color:var(--in-2)}
+.in-p{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.in-p li{display:flex;gap:13px;padding:13px 14px;border-radius:16px;background:var(--in-p);border:1px solid var(--in-b);animation:inE .42s calc(var(--i)*90ms) cubic-bezier(.2,.8,.2,1) both}
+.in-p b{flex:none;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:var(--in-cor);color:var(--in-tx);font-size:14.5px;font-weight:700}
+.in-p li>div{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 11px}.in-d{font-size:16.5px;font-weight:600}.in-p small{flex-basis:100%;font-size:14px;color:var(--in-2)}
+#hrin svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#hrin svg.ch{fill:currentColor;stroke:none}
+.in-l{flex:1 1 200px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;border-radius:11px;background:var(--in-f);border:1px solid var(--in-b);font-size:15.5px}
+.in-b{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:var(--in-f);border:1px solid var(--in-b)}
+.in-t{padding:7px 15px;border-radius:99px;background:#0a7aff;color:#fff;font-size:15px;font-weight:600}
+#hrin .in-c>.in-f{margin:14px 2px 0;font-size:15.5px;color:var(--in-1)}#hrin .in-c>.in-m{margin:12px 0 0;font-size:14.5px;text-align:center}
+.in-g{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;padding:0 18px;border:0;border-radius:16px;background:var(--in-cor);color:var(--in-tx)!important;font-family:inherit;font-weight:700;font-size:17.5px;line-height:1.2;text-decoration:none;cursor:pointer}.in-g:disabled{opacity:.65}.in-g:active{transform:scale(.985)}
+.in-s{width:100%;text-align:center;min-height:52px;margin-top:10px;border:1px solid var(--in-b);border-radius:16px;background:none;color:inherit;font-family:inherit;font-weight:600;font-size:16px;line-height:1.2;cursor:pointer}
+.in-x{align-self:center;min-height:48px;padding:0 18px;border:0;background:none;color:var(--in-2);font-family:inherit;font-weight:600;font-size:15.5px;line-height:1.2;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+#hrin button:focus-visible,#hrin a:focus-visible{outline:3px solid #7c9cff;outline-offset:3px}
+.in-ok{display:grid;place-items:center;width:66px;height:66px;margin:6px 0 16px;border-radius:50%;background:#16733a;color:#fff;animation:inE .4s both}#hrin .in-ok svg{width:36px;height:36px;stroke-width:2.6}
+/* seta para o botão de verdade do navegador */
+.in-seta{display:none;position:fixed;z-index:2;width:46px;height:46px;border-radius:50%;background:#0a7aff;color:#fff;place-items:center;box-shadow:0 6px 18px #0004;animation:inS 1.1s ease-in-out infinite alternate}
+#hrin[data-s=dir] .in-seta{display:grid;right:12px;bottom:12px}#hrin[data-s=meio] .in-seta{display:grid;left:calc(50% - 23px);bottom:12px}#hrin[data-s=cima] .in-seta{display:grid;right:12px;top:10px;--g:180deg}
+#hrin[data-s=cima] .in-q{padding-top:calc(66px + env(safe-area-inset-top))}
+@keyframes inE{from{opacity:0;transform:translateY(12px)}}@keyframes inS{from{transform:translateY(-5px) rotate(var(--g,0deg))}to{transform:translateY(4px) rotate(var(--g,0deg))}}
+@media (prefers-reduced-motion:reduce){#hrin *{animation:none!important}.in-seta{transform:rotate(var(--g,0deg))}}
+/* sem lista de passos (Android, abrir fora, instalado): ícone grande no meio, como numa loja de aplicativos */
+#hrin.so .in-q{justify-content:center;text-align:center;gap:26px;padding-bottom:calc(40px + env(safe-area-inset-bottom))}#hrin.so header{flex-direction:column;gap:18px}#hrin.so header img{width:112px;height:112px;border-radius:26px}#hrin.so h1{font-size:27px}#hrin.so header p{font-size:16.5px}#hrin.so .in-ok{margin-inline:auto}#hrin.so .in-c{width:100%}
