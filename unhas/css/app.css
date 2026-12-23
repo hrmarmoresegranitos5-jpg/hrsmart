@@ -72,6 +72,8 @@ main{padding:14px 16px calc(116px + env(safe-area-inset-bottom));max-width:1180p
 @media (max-width:899px){.ab-suave.ab-2{height:270px}.ab-suave.ab-2 .ab-logo{width:88px;height:88px}body.ab-login #loginCard{margin-top:248px!important}}
 @media (min-width:900px){.ab-suave.ab-2{height:250px}.ab-suave.ab-2 .ab-logo{width:88px;height:88px}body.ab-login #loginCard{margin-top:226px!important}}
 .li>.tag{flex:none}
+/* entrada: a marca fica solta sobre o fundo da página, sem bloco de cor nem faixa */
+.ab-suave.ab-2{background:none!important;color:var(--tinta)!important;-webkit-mask:none;mask:none}.vidro body.ab-login::before{background:var(--luz),var(--base)}.ab-hr .ab-logo{border-radius:24%!important}
 /* pedir mudança, fotos com legenda e teste grátis */
 .sup-h{margin:22px 0 10px;font-size:18px}.sup .cheio{margin-top:14px;min-height:54px}.sup-fs{display:grid;gap:14px}.sup-fs:empty{display:none}.sup-f{position:relative;display:grid;gap:10px;padding:10px;border:1px solid var(--linha);border-radius:var(--c1);background:var(--papel)}
 .sup-i{position:relative;justify-self:center;border-radius:var(--c2);overflow:hidden;cursor:crosshair;touch-action:manipulation}.sup-i img{display:block;max-height:46vh;width:auto;max-width:100%}.sup-i i{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border:4px solid #e0261b;border-radius:50%;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff;pointer-events:none;animation:pula .3s var(--mola)}.sup-i em{position:absolute;left:8px;top:8px;min-width:28px;height:28px;padding:0 8px;display:grid;place-items:center;border-radius:99px;background:#161617;color:#fff;font:700 14px Archivo,sans-serif}

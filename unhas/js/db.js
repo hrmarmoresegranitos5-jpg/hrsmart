@@ -21,6 +21,12 @@ export const DB = {
   async criarConta(e, s) { await fa.createUserWithEmailAndPassword(auth, e, s); await this.mandaConfirmacao().catch(console.error); },
   entrarSenha: (e, s) => fa.signInWithEmailAndPassword(auth, e, s),
   esqueci: e => fa.sendPasswordResetEmail(auth, e),
+  temSenha: () => !!auth?.currentUser?.providerData?.some(p => p.providerId === 'password'),
+  // põe uma senha na conta que nasceu pelo Google (o aplicativo do iPhone não divide o login com o Safari)
+  async poeSenha(s) {
+    const c = fa.EmailAuthProvider.credential(auth.currentUser.email, s), liga = () => fa.linkWithCredential(auth.currentUser, c);
+    try { await liga(); } catch (e) { if (e.code !== 'auth/requires-recent-login') throw e; await fa.reauthenticateWithPopup(auth.currentUser, new fa.GoogleAuthProvider()); await liga(); }
+  },
   mandaConfirmacao: () => fa.sendEmailVerification(auth.currentUser),
   async confere() { const u = auth?.currentUser; if (!u) return false; await fa.reload(u); if (!u.emailVerified) return false; await u.getIdToken(true); this.user.confirmado = true; return true; },
   async entrar(qual) {

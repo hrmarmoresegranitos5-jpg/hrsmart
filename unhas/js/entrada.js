@@ -1,14 +1,15 @@
 // Entrada do estúdio: convite de uso único da HR Smart, e-mail com senha (duas vezes no cadastro), Google e, quando configurada, Apple.
 // A senha vai direto para o Firebase Auth; o sistema nunca guarda nem registra. As regras do banco só aceitam e-mail confirmado.
-import { DB } from './db.js?v=25';
-import { esc, $, toast } from './core.js?v=25';
+import { DB } from './db.js?v=26';
+import { esc, $, toast } from './core.js?v=26';
 const G = '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.600-.1-3.100-.4-4.500H24v8.500h11.800a10 10 0 0 1-4.400 6.600v5.500h7.100c4.200-3.800 6.600-9.500 6.600-16.100z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.500-5.300l-7.100-5.500a13.400 13.400 0 0 1-20-7H4.100v5.700A22 22 0 0 0 24 46z"/><path fill="#FBBC05" d="M11.400 28.200a13.200 13.200 0 0 1 0-8.400v-5.700H4.100a22 22 0 0 0 0 19.800z"/><path fill="#EA4335" d="M24 10.800c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300A22 22 0 0 0 4.100 14.100l7.300 5.700A13.100 13.100 0 0 1 24 10.800z"/></svg>';
 const OLHO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M4 4l16 16"/></svg>';
 const apple = () => window.ENTRADA_APPLE === true;   // só aparece depois de configurada no Firebase
 const conv = () => new URLSearchParams(location.search).get('convite');
+const appIphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);   // separado do Safari: outro login, sem a conta Google do aparelho
 let cartao, seguir, vigia = 0, email = '';
 
-const outros = v => `<div class="ou"><span>ou</span></div><div class="en-out"><button type="button" class="b" data-en="google">${G}${v} com o Google</button>${apple() ? `<button type="button" class="b" data-en="apple">${v} com a Apple</button>` : ''}</div>`;
+const outros = v => appIphone() ? v === 'Continuar' ? '' : `<div class="ou"><span>ou</span></div><div class="en-out"><button type="button" class="b" data-en="ir" data-t="semSenha">${G}Minha conta é do Google</button></div>` : `<div class="ou"><span>ou</span></div><div class="en-out"><button type="button" class="b" data-en="google">${G}${v} com o Google</button>${apple() ? `<button type="button" class="b" data-en="apple">${v} com a Apple</button>` : ''}</div>`;
 const campo = (n, t, ac, x = '') => `<label>${t}<span class="en-s"><input name="${n}" type="password" autocomplete="${ac}" maxlength="128" autocapitalize="off" spellcheck="false" ${x}><button type="button" data-en="olho" aria-label="Mostrar a senha" aria-pressed="false">${OLHO}</button></span></label>`;
 const mail = () => `<label>E-mail<input name="email" type="email" inputmode="email" autocomplete="username" maxlength="120" autocapitalize="off" spellcheck="false" placeholder="seunome@gmail.com" value="${esc(email)}"></label>`;
 const PE = '<p class="peq en-pe"><a href="privacidade.html">Privacidade e termos de uso</a></p>';
@@ -16,9 +17,11 @@ const PE = '<p class="peq en-pe"><a href="privacidade.html">Privacidade e termos
 const telas = {
   criar: () => `<h1>Crie seu acesso</h1><p>Este convite é só seu e vale uma vez. Escolha como você quer entrar no sistema.</p>
     <form data-en-f="criar" novalidate>${mail()}${campo('senha', 'Crie uma senha', 'new-password')}<ul class="en-r" aria-live="polite"><li data-r="n">8 caracteres ou mais</li><li data-r="m">Letra e número</li><li data-r="i">As duas senhas iguais</li></ul>${campo('senha2', 'Repita a senha', 'new-password')}<p class="en-e" role="alert" hidden></p><button class="b pri">Criar meu acesso</button></form>${outros('Continuar')}<button type="button" class="lk" data-en="ir" data-t="entrar">Já criei minha conta</button>${PE}`,
-  entrar: () => `<h1>Entre no seu estúdio</h1><p>Agenda, clientes e dinheiro num lugar só.</p>
-    <form data-en-f="entrar" novalidate>${mail()}${campo('senha', 'Senha', 'current-password')}<p class="en-e" role="alert" hidden></p><button class="b pri">Entrar</button><button type="button" class="lk" data-en="ir" data-t="esqueci">Esqueci minha senha</button></form>${outros('Entrar')}${conv() ? '<button type="button" class="lk" data-en="ir" data-t="criar">Primeiro acesso: criar minha conta</button>' : '<p class="peq en-pe">Ainda não tem acesso? A conta nasce pelo convite que a HR Smart manda.</p>'}${PE}`,
+  entrar: () => `<h1>Entre no seu estúdio</h1><p>${appIphone() ? 'Só na primeira vez. Depois o aplicativo abre direto.' : 'Agenda, clientes e dinheiro num lugar só.'}</p>
+    <form data-en-f="entrar" novalidate>${mail()}${campo('senha', 'Senha', 'current-password')}<p class="en-e" role="alert" hidden></p><button class="b pri">Entrar</button><button type="button" class="lk" data-en="ir" data-t="esqueci">Esqueci minha senha</button></form>${outros('Entrar')}${conv() ? '<button type="button" class="lk" data-en="ir" data-t="criar">Primeiro acesso: criar minha conta</button>' : '<button type="button" class="lk" data-en="ir" data-t="colar">Primeiro acesso: tenho um convite</button>'}${PE}`,
   esqueci: () => `<h1>Criar outra senha</h1><p>Escreva seu e-mail. Mandamos um link para você escolher uma senha nova.</p><form data-en-f="esqueci" novalidate>${mail()}<p class="en-e" role="alert" hidden></p><button class="b pri">Mandar o link</button></form><button type="button" class="lk" data-en="ir" data-t="entrar">Voltar</button>`,
+  semSenha: () => `<h1>Crie uma senha</h1><p>No iPhone, o aplicativo não usa o login do Safari. Mandamos um link para o e-mail do Google que você usou, você escolhe uma senha e entra com ela.</p><form data-en-f="esqueci" novalidate>${mail()}<p class="en-e" role="alert" hidden></p><button class="b pri">Mandar o link</button></form><button type="button" class="lk" data-en="google">Entrar com o Google mesmo assim</button><button type="button" class="lk" data-en="ir" data-t="entrar">Voltar</button>`,
+  colar: () => `<h1>Abra seu convite</h1><p>Copie o link que a HR Smart mandou no WhatsApp e cole aqui.</p><form data-en-f="colar" novalidate><label>Link do convite<input name="link" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="https://hrsmart.app.br/…"></label><p class="en-e" role="alert" hidden></p><button class="b pri">Continuar</button></form><p class="peq">Ainda não recebeu? Peça para a HR Smart.</p><button type="button" class="lk" data-en="ir" data-t="entrar">Já tenho conta</button>`,
   mandado: () => `<h1>Veja seu e-mail</h1><p>Se <b>${esc(email)}</b> tiver conta aqui, o link chega em instantes. Olhe também no spam.</p><button class="b pri" data-en="ir" data-t="entrar">Voltar para entrar</button>`,
   confirma: () => `<h1>Confirme seu e-mail</h1><p>Mandamos um link para <b>${esc(email)}</b>. Abra o e-mail, toque no link e volte aqui: a tela segue sozinha.</p><p class="peq">Não chegou? Olhe no spam ou na aba Promoções.</p><p class="en-e" role="alert" hidden></p><button class="b pri" data-en="conferi">Já confirmei</button><button class="b" data-en="reenvia">Mandar de novo</button><button type="button" class="lk" data-en="sair">Usar outro e-mail</button>`,
 };
@@ -48,7 +51,7 @@ export function ligarEntrada(o) {
     const b = e.target.closest('[data-en]'); if (!b) return; const a = b.dataset.en;
     if (a === 'ir') return abre(b.dataset.t);
     if (a === 'olho') { const i = b.previousElementSibling, v = i.type === 'password'; i.type = v ? 'text' : 'password'; b.setAttribute('aria-pressed', v); b.setAttribute('aria-label', v ? 'Esconder a senha' : 'Mostrar a senha'); return; }
-    b.disabled = true;
+    b.disabled = true; if (a === 'google' || a === 'apple') setTimeout(() => b.disabled = false, 4000);   // fechou a janela do Google: dá para tentar de novo sem esperar
     try {
       if (a === 'google' || a === 'apple') await DB.entrar(a);
       if (a === 'conferi') await confere();
@@ -58,7 +61,9 @@ export function ligarEntrada(o) {
     b.disabled = false;
   });
   c.addEventListener('submit', async e => {
-    const f = e.target, t = f.dataset.enF; if (!t) return; e.preventDefault(); email = f.email.value.trim().toLowerCase();
+    const f = e.target, t = f.dataset.enF; if (!t) return; e.preventDefault();
+    if (t === 'colar') { const x = f.link.value.trim(), k = x.match(/convite=([\w-]{3,80})/)?.[1] || x.match(/^[\w-]{3,80}$/)?.[0]; if (!k) return erra('Este não parece o link do convite. Copie a mensagem inteira e cole de novo.', f.link); location.href = location.pathname + '?convite=' + encodeURIComponent(k); return; }
+    email = f.email.value.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return erra('Confira o e-mail.', f.email);
     if (t === 'criar') { const q = forca(f); if (!q.n) return erra('A senha precisa de 8 caracteres ou mais.', f.senha); if (!q.m) return erra('Use pelo menos uma letra e um número.', f.senha); if (!q.i) return erra('As duas senhas não estão iguais.', f.senha2); }
     if (t === 'entrar' && !f.senha.value) return erra('Escreva sua senha.', f.senha);
@@ -71,5 +76,5 @@ export function ligarEntrada(o) {
     } catch (x) { console.error(x.code || x); erra(diz(x, 'Não deu certo. Tente de novo.')); }
     b.disabled = false; b.textContent = tx;
   });
-  return { inicio: () => abre(conv() ? 'criar' : 'entrar'), confirma: u => { email = u.email; if ($('#loginCard').dataset.t !== 'confirma' || !vigia) abre('confirma'); } };
+  return { colar: () => abre('colar'), inicio: () => abre(conv() ? 'criar' : 'entrar'), confirma: u => { email = u.email; if ($('#loginCard').dataset.t !== 'confirma' || !vigia) abre('confirma'); } };
 }
