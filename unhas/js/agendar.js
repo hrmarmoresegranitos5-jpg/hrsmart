@@ -1,25 +1,28 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=36';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=36';
-import { RM, usaRamo, paginaDe } from './ramos.js?v=36';
-import { qrSvg } from './qr.js?v=36';
+import { DB } from './db.js?v=37';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=37';
+import { RM, usaRamo, paginaDe } from './ramos.js?v=37';
+import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=37';
+import { reduzFoto } from './core.js?v=37';
+import { qrSvg } from './qr.js?v=37';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
-let R, L, SV = [], MD = [], G = [], P, soltar = [];
+let R, L, SV = [], MD = [], G = [], IDE = [], P, soltar = [];
 
 export async function abrir(raiz, { pedido = '', servico = '' } = {}) {
-  R = raiz; fechar(); P = { passo: pedido ? 'ver' : 'servicos', ids: [], arte: 0, data: '', hora: '', nome: '', tel: '', obs: '', id: pedido }; const g = le('unhas_eu', {}); P.nome = g.nome || ''; P.tel = g.tel || '';
+  R = raiz; fechar(); P = { passo: pedido ? 'ver' : 'servicos', ids: [], ref: null, aba: '', tipo: '', tudo: 0, fora: 0, arte: 0, data: '', hora: '', nome: '', tel: '', obs: '', id: pedido }; const g = le('unhas_eu', {}); P.nome = g.nome || ''; P.tel = g.tel || '';
   R.className = 'cl'; R.innerHTML = '<div class="cl-carga" role="status"><i></i><i></i><i></i><span>Abrindo a agenda…</span></div>';
-  if (!R._liga) { R._liga = 1; R.addEventListener('click', clique); R.addEventListener('input', digita); R.addEventListener('submit', envia); }
+  if (!R._liga) { R._liga = 1; R.addEventListener('click', clique); R.addEventListener('input', digita); R.addEventListener('submit', envia); R.addEventListener('change', trocaFoto); R.addEventListener('error', e => e.target.closest?.('.cl-md')?.remove(), true); }
   try {
     [L, SV, G] = await Promise.all([DB.get('publico', 'loja'), DB.lista('servicos'), DB.lista('galeria')]);
   } catch (e) { console.error(e); if (e.code === 'permission-denied') return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.'); return aviso('Sem conexão', 'Não consegui abrir a agenda. Confira a internet e tente de novo.', '<button class="b pri" data-c="recarrega">Tentar de novo</button>'); }
   if (!L) return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.');
-  usaRamo(L.ramo); aplicaVisual(L); if (!document.getElementById('app')) document.title = 'Agendar · ' + L.nome;
+  usaRamo(L.ramo); aplicaVisual(L); if (!document.getElementById('app')) document.title = [L.nome, L.sub, L.cidade].filter(Boolean).join(' · ');
   MD = doCatalogo(G, SV).filter(m => m.online); SV = SV.filter(s => s.online && s.preco > 0).sort((a, b) => a.ordem - b.ordem); G.sort((a, b) => a.ordem - b.ordem);
   if (pedido) return acompanha();
-  if (!L.online?.ativo || !SV.length && !MD.length) return aviso('Agenda online fechada', `${L.nome} não está marcando pela internet agora.`, zapBt('Chamar no WhatsApp', 'Oi! Queria marcar um horário.'));
-  if (servico && todos().some(s => s.id === servico)) P.ids = [servico]; else if (SV.length === 1) P.ids = [SV[0].id];   // um serviço só já vem marcado; link da manutenção já vem com o serviço marcado
+  IDE = ideiasDe(L); P.aba = G.length ? 'dela' : IDE.length ? 'ideias' : 'foto'; P.fora = !L.online?.ativo || !SV.length && !MD.length; // agenda fechada: o site continua no ar, só não marca
+  if (P.fora && !G.length && !IDE.length) return aviso('Agenda online fechada', `${L.nome} não está marcando pela internet agora.`, zapBt('Chamar no WhatsApp', 'Oi! Queria marcar um horário.'));
+  if (P.fora) P.ids = []; else if (servico && todos().some(s => s.id === servico)) P.ids = [servico]; else if (SV.length === 1) P.ids = [SV[0].id];   // um serviço só já vem marcado; link da manutenção já vem com o serviço marcado
   tela();
 }
 export function fechar() { soltar.forEach(f => f()); soltar = []; }
@@ -28,7 +31,7 @@ const zapBt = (t, msg, cl = 'b') => telOk(L?.whatsapp) ? DB.demo ? `<button clas
 const conta = () => calcula(P.ids, L.modulos.arte && L.arte?.preco > 0 ? P.arte : 0, todos(), L), todos = () => [...SV, ...MD];
 
 let olhoJa = false; // abre uma vez por visita; voltando de uma etapa, já aparece aberto
-function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=36').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
+function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=37').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
 function tela(topo) {
   const q = conta();
   R.innerHTML = { servicos: vServicos, hora: vHora, dados: vDados }[P.passo]() + barra(q);
@@ -37,21 +40,64 @@ function tela(topo) {
 }
 function barra(q) {
   const n = P.ids.length, ok = P.passo === 'servicos' ? n : P.passo === 'hora' ? P.hora : true;
-  return `<div class="cl-barra ${n ? 'ver' : ''}"><div><b>${brl(q.valor)}</b><span>${dur(q.min)}${P.hora && P.passo !== 'servicos' ? ` · ${dCurta(P.data)} às ${P.hora}` : ''}</span></div>${P.passo === 'dados' ? '<button class="b pri" form="clDados" type="submit" id="clOk">Marcar horário</button>' : `<button class="b pri" data-c="segue" ${ok ? '' : 'disabled'}>${P.passo === 'servicos' ? 'Escolher horário' : 'Continuar'}</button>`}</div>`;
+  return `<div class="cl-barra ${n && !P.fora ? 'ver' : ''}">${(f => f ? `<img src="${esc(f)}" alt="Modelo escolhido">` : '')(fotoRef())}<div><b>${brl(q.valor)}</b><span>${dur(q.min)}${P.hora && P.passo !== 'servicos' ? ` · ${dCurta(P.data)} às ${P.hora}` : ''}</span></div>${P.passo === 'dados' ? '<button class="b pri" form="clDados" type="submit" id="clOk">Marcar horário</button>' : `<button class="b pri" data-c="segue" ${ok ? '' : 'disabled'}>${P.passo === 'servicos' ? 'Escolher horário' : 'Continuar'}</button>`}</div>`;
 }
 function cab(t, volta) { return `<header class="cl-cab"><button class="ic" data-c="volta" data-p="${volta}" aria-label="Voltar">${I.esq}</button><h1>${t}</h1><span>${{ hora: 'Passo 2 de 3', dados: 'Passo 3 de 3' }[P.passo] || ''}</span></header>`; }
 
+// ---------- o site: modelos dela, ideias da internet ou uma foto da cliente ----------
+let LZ = []; // o que está na tela agora, na ordem, para passar de uma foto para outra
+const fotoRef = (w = 420) => P.ref ? P.ref.t === 'web' ? fotoIdeia(P.ref.id, w) : P.ref.img : MD.find(m => P.ids.includes(m.id))?.img || '';
+const escolhida = x => x.t === 'cat' ? P.ids.includes(x.id) : P.ref?.t === x.t && P.ref.id === x.id;
+function marca() { R.querySelectorAll('[data-c=sv]').forEach(x => { const on = P.ids.includes(x.dataset.id); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); R.querySelectorAll('[data-c=zoom]').forEach(x => x.classList.toggle('on', escolhida(LZ[+x.dataset.i]))); trocaBarra(); }
+const cartao = (x, i) => `<button class="cl-md ${escolhida(x) ? 'on' : ''}" data-c="zoom" data-i="${i}"><span><img loading="lazy" src="${esc(x.t === 'web' ? fotoIdeia(x.id) : x.img)}" alt="${esc(x.nome || 'Trabalho de ' + L.nome)}"><i>${I.ok}</i></span>${x.nome ? `<b>${esc(x.nome)}</b>` : ''}${x.preco ? `<strong>${brl(x.preco)}</strong>` : ''}</button>`;
+function vModelos() {
+  const abas = [G.length && ['dela', 'Feitas aqui'], IDE.length && ['ideias', 'Ideias'], !P.fora && ['foto', 'Minha foto']].filter(Boolean); LZ = [];
+  const topo = abas.length > 1 ? `<div class="cl-abas" role="group" aria-label="De onde vem o modelo">${abas.map(([k, t]) => `<button data-c="aba" data-k="${k}" aria-pressed="${k === P.aba}" class="${k === P.aba ? 'on' : ''}">${t}</button>`).join('')}</div>` : '';
+  if (P.aba === 'foto') return topo + (P.ref?.t === 'foto' ? `<div class="cl-minha"><img src="${esc(P.ref.img)}" alt="Sua foto"><div><b>Esse é o modelo que você quer</b><p>Quando você marcar, ela vai para ${esc(L.nome)}.</p><label class="b">Trocar a foto<input type="file" accept="image/*" data-foto hidden></label><button class="lk" data-c="semFoto">Tirar</button></div></div>` : `<label class="cl-solta">${I.galeria}<b>Escolher foto do celular</b><span>Viu uma unha bonita no Instagram ou salvou uma foto? Mande aqui.</span><input type="file" accept="image/*" data-foto hidden></label>`);
+  const gs = P.aba === 'dela' ? G.map(g => { const m = MD.find(x => x.id === 'cat_' + g.id); return m ? { t: 'cat', id: m.id, nome: m.nome, preco: m.preco, img: m.img } : { t: 'gal', id: g.id, nome: g.legenda || '', img: g.img }; }) : IDE.filter(i => !P.tipo || i.t.includes(P.tipo)).map(i => ({ t: 'web', id: i.id, nome: i.nome, autor: i.autor }));
+  LZ = gs; const max = P.tudo ? 999 : 8, tp = P.aba === 'ideias' ? `<div class="cl-tipos">${[['', 'Todas'], ...TIPOS.filter(([k]) => IDE.some(i => i.t.includes(k)))].map(([k, t]) => `<button data-c="tipo" data-k="${k}" aria-pressed="${k === P.tipo}" class="${k === P.tipo ? 'on' : ''}">${t}</button>`).join('')}</div>` : '';
+  return topo + tp + `<div class="cl-cat">${gs.slice(0, max).map(cartao).join('')}</div>${gs.length > max ? `<button class="b cl-mais" data-c="maisCat">Ver mais ${gs.length - max}</button>` : ''}${P.aba === 'ideias' ? `<p class="cl-cred">Fotos do banco gratuito Pexels, para servir de ideia. Não são trabalhos de ${esc(L.nome)}.</p>` : ''}`;
+}
+function pintaMod() { const c = R.querySelector('#clMod'); if (c) c.innerHTML = vModelos(); }
+function zoom(i) {
+  const x = LZ[i]; if (!x) return; let v = R.querySelector('.cl-zoom'); const novo = !v, foco = document.activeElement;
+  if (novo) { v = document.createElement('div'); v.className = 'cl-zoom'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Foto do modelo'); R.append(v); document.body.classList.contains('pub') && document.body.classList.add('com-folha'); }
+  const base = P.ids.length && !P.ids.some(k => k.startsWith('cat_')) ? conta().valor : SV.length === 1 ? SV[0].preco : 0, on = escolhida(x), semSv = x.t !== 'cat' && !SV.length, zap = P.fora || semSv;
+  const preco = x.preco ? `<strong>${brl(x.preco)}</strong>` : x.t !== 'cat' && base && !P.fora ? `<span>A partir de ${brl(base)}. ${esc(L.nome)} confirma o valor pelo desenho.</span>` : '';
+  const msg = `Oi! Vi no seu site e gostei deste modelo: ${x.nome || 'uma foto do catálogo'}${x.t === 'web' ? ` https://www.pexels.com/photo/${x.id}/` : ''}. Queria marcar um horário.`;
+  v.innerHTML = `<div class="z-t"><span>${i + 1} de ${LZ.length}</span><button class="ic" data-z="x" aria-label="Fechar">${I.x}</button></div><div class="z-f"><img src="${esc(x.t === 'web' ? fotoIdeia(x.id, 1000) : x.img)}" alt="${esc(x.nome || 'Trabalho de ' + L.nome)}">${i ? `<button class="z-a" data-z="-1" aria-label="Foto anterior">${I.esq}</button>` : ''}${i < LZ.length - 1 ? `<button class="z-p" data-z="1" aria-label="Próxima foto">${I.dir}</button>` : ''}</div><div class="z-b"><div><b>${esc(x.nome || 'Feita por ' + L.nome)}</b>${preco}${x.t === 'web' ? `<a href="https://www.pexels.com/photo/${x.id}/" target="_blank" rel="noopener">Foto: ${esc(x.autor)}, Pexels</a>` : ''}</div>${zap ? telOk(L.whatsapp) ? zapBt('Quero esta', msg, 'b pri') : '<p>As marcações pela internet abrem em breve.</p>' : `<button class="b pri" data-z="ok">${on ? `${I.ok}Escolhida` : 'Quero esta'}</button>`}</div>`;
+  const fecha = volta => { v.remove(); if (pub) document.body.classList.remove('com-folha'); removeEventListener('keydown', tec); removeEventListener('popstate', pop); foco?.isConnected && foco.focus({ preventScroll: true }); if (!volta && pub && history.state?.z) history.back(); }, pub = document.body.classList.contains('pub');
+  const pop = () => fecha(1), anda = n => { if (LZ[i + n]) { removeEventListener('keydown', tec); removeEventListener('popstate', pop); zoom(i + n); } }, tec = e => { if (e.key === 'Escape') { e.stopPropagation(); fecha(); } if (e.key === 'ArrowRight') anda(1); if (e.key === 'ArrowLeft') anda(-1); };
+  addEventListener('keydown', tec); if (pub) { if (novo) history.pushState({ z: 1 }, ''); addEventListener('popstate', pop); }
+  v.onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; const z = b.dataset.z; if (z === 'x') return fecha(); if (z !== 'ok') return anda(+z);
+    if (x.t === 'cat') { P.ref = null; if (!P.ids.includes(x.id)) P.ids = escolhe(P.ids, x.id, todos()); } else { P.ref = { t: x.t, id: x.id, nome: x.nome || 'Foto do catálogo', img: x.img }; P.ids = P.ids.filter(k => !k.startsWith('cat_')); if (!P.ids.length && SV.length === 1) P.ids = [SV[0].id]; }
+    P.hora = ''; fecha(); marca(); if (!P.ids.length) { toast('Modelo escolhido. Agora toque no serviço.', 'ok'); setTimeout(() => R.querySelector('#clSv')?.scrollIntoView({ behavior: 'smooth' }), 60); } else toast('Modelo escolhido', 'ok'); };
+  let x0 = null; v.ontouchstart = e => x0 = e.touches.length === 1 ? e.touches[0].clientX : null; v.ontouchend = e => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 55) anda(d < 0 ? 1 : -1); };
+  [LZ[i + 1], LZ[i - 1]].forEach(y => { if (y?.t === 'web') new Image().src = fotoIdeia(y.id, 1000); }); v.querySelector('[data-z=x]').focus({ preventScroll: true });
+}
+async function trocaFoto(e) {
+  const t = e.target, a = t.matches?.('[data-foto]') && t.files?.[0]; if (!a) return; toast('Preparando a foto…');
+  try { P.ref = { t: 'foto', id: '', nome: 'Sua foto', img: await reduzFoto(a, 1000, .8) }; P.ids = P.ids.filter(k => !k.startsWith('cat_')); if (!P.ids.length && SV.length === 1) P.ids = [SV[0].id]; pintaMod(); marca(); toast(P.ids.length ? 'Foto escolhida' : 'Foto escolhida. Agora toque no serviço.', 'ok'); } catch { toast('Não consegui abrir essa foto. Tente outra.', 'erro'); }
+}
+async function mandaFoto(b) { // sem lugar no banco (ou sem permissão), a foto vai pelo WhatsApp da cliente
+  const tx = `Oi! Este é o modelo que eu quero no meu horário (${dCurta(P.data)} às ${P.hora}).`;
+  try { const f = new File([await (await fetch(P.falta)).blob()], 'modelo.jpg', { type: 'image/jpeg' }); if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], text: tx }); P.falta = ''; b.closest('.cl-falta').innerHTML = '<p class="cl-ok">Foto enviada pelo WhatsApp.</p>'; return; } } catch (e) { if (e.name === 'AbortError') return; }
+  if (telOk(L.whatsapp) && !DB.demo) open(wa(L.whatsapp, tx + ' Vou mandar a foto aqui.'), '_blank'); else toast('Mande a foto pelo WhatsApp dela', 'erro');
+}
+
 function vServicos() {
-  const grupos = [...new Set(SV.map(s => s.grupo || 'Serviços'))], olho = L.capaOlho && L.ramo === 'olhar', capa = !olho && G[0], resto = G.slice(olho ? 0 : 1).filter(g => !MD.some(m => m.id === 'cat_' + g.id));
-  return `<header class="cl-hero ${capa || olho ? '' : 'sem'}">${olho ? '<canvas class="capa" id="clOlho" role="img" aria-label="Sobrancelha sendo preenchida, cílios sendo alongados e o olho se abrindo"></canvas>' : capa ? `<img class="capa" src="${esc(capa.img)}" alt="${esc(capa.legenda || 'Trabalho de ' + L.nome)}">` : ''}
+  const grupos = [...new Set(SV.map(s => s.grupo || 'Serviços'))], olho = L.capaOlho && L.ramo === 'olhar', capa = !olho && G[0], temMod = G.length || IDE.length;
+  return `<nav class="cl-nav"><b>${esc(L.nome)}</b>${temMod ? '<button data-c="vai" data-k="#clModelos">Modelos</button>' : ''}${SV.length ? '<button data-c="vai" data-k="#clSv">Serviços e preços</button>' : ''}${horarios() ? '<button data-c="vai" data-k="#clInfo">Horários</button>' : ''}${L.instagram ? `<a href="https://instagram.com/${esc(L.instagram)}" target="_blank" rel="noopener">Instagram</a>` : ''}</nav>
+  <header class="cl-hero ${capa || olho ? '' : 'sem'}">${olho ? '<canvas class="capa" id="clOlho" role="img" aria-label="Sobrancelha sendo preenchida, cílios sendo alongados e o olho se abrindo"></canvas>' : capa ? `<img class="capa" src="${esc(capa.img)}" alt="${esc(capa.legenda || 'Trabalho de ' + L.nome)}">` : ''}
     <div class="cl-placa">${olho ? '<span class="cl-fase" aria-hidden="true"></span>' : ''}<div class="cl-marca">${L.logo ? `<img src="${esc(L.logo)}" alt="Logo ${esc(L.nome)}">` : `<i>${esc(L.nome[0] || 'U')}</i>`}<div><h1>${esc(L.nome)}</h1><p>${esc([L.sub, L.cidade].filter(Boolean).join(' · '))}</p></div></div>
-    <p class="cl-frase">${esc(L.frase || 'Escolha o serviço, veja o preço e marque seu horário em menos de um minuto.')}</p></div></header>
-  ${L.online.recado ? `<p class="cl-recado">${esc(L.online.recado)}</p>` : ''}
+    <p class="cl-frase">${esc(L.frase || (temMod ? 'Escolha o modelo, veja o preço e marque seu horário por aqui.' : 'Escolha o serviço, veja o preço e marque seu horário em menos de um minuto.'))}</p>
+    <div class="cl-ctas"><button class="b pri" data-c="vai" data-k="${temMod ? '#clModelos' : '#clSv'}">${temMod ? 'Ver modelos' : 'Ver serviços'}</button>${zapBt('WhatsApp', 'Oi! Vim pelo seu site.')}</div></div></header>
+  ${P.fora ? '<p class="cl-recado">As marcações pela internet abrem em breve. Enquanto isso, escolha seu modelo.</p>' : ''}${L.online?.recado ? `<p class="cl-recado">${esc(L.online.recado)}</p>` : ''}
   ${(meus => meus.length ? `<button class="cl-meu" data-c="meu" data-id="${meus[0].id}">${I.agenda}<span><b>Você já tem horário marcado</b><small>${esc(dCurta(meus[0].data))} às ${meus[0].hora}</small></span>${I.dir}</button>` : '')(le('unhas_meus_' + DB.bid, []).filter(m => m.data >= hoje()))}
-  <main class="cl-corpo"><section>${MD.length ? `<h2>Catálogo</h2><p class="cl-dica">Gostou de uma? Toque e marque igual.</p><div class="cl-cat">${MD.map(m => { const on = P.ids.includes(m.id); return `<button class="cl-md ${on ? 'on' : ''}" data-c="sv" data-id="${m.id}" aria-pressed="${on}"><span><img loading="lazy" src="${esc(m.img)}" alt=""><i>${I.ok}</i></span><b>${esc(m.nome)}</b><small>${dur(m.min)}</small><strong>${brl(m.preco)}</strong></button>`; }).join('')}</div>${MD.length > 6 ? `<button class="b" data-c="maisCat">Ver as ${MD.length} fotos</button>` : ''}` : ''}${grupos.map(g => `<h2>${esc(g)}</h2><div class="cl-svs">${SV.filter(s => (s.grupo || 'Serviços') === g).map(s => { const on = P.ids.includes(s.id); return `<button class="cl-sv ${on ? 'on' : ''}" data-c="sv" data-id="${s.id}" aria-pressed="${on}"><i>${I.ok}</i><span><b>${esc(s.nome)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ''}<em>${dur(s.min)}</em></span><strong>${brl(s.preco)}</strong></button>`; }).join('')}</div>`).join('')}
-  ${L.modulos.arte && L.arte?.preco > 0 ? `<h2>Nail art</h2><div class="cl-arte"><span><b>Em quantas unhas?</b><small>${brl(L.arte.preco)} por unha${L.arte.min ? `, mais ${L.arte.min} min cada` : ''}</small></span><div class="passo"><button data-c="arte" data-n="-1" aria-label="Menos uma" ${P.arte ? '' : 'disabled'}>−</button><output>${P.arte}</output><button data-c="arte" data-n="1" aria-label="Mais uma" ${P.arte < 10 ? '' : 'disabled'}>+</button></div></div>` : ''}</section>
-  ${resto.length ? `<aside><h2>${MD.length ? 'Mais trabalhos' : 'Trabalhos'}</h2><div class="cl-gal">${resto.map(f => `<figure><img loading="lazy" src="${esc(f.img)}" alt="${esc(f.legenda || RM.foto + ' ' + L.nome)}">${f.legenda ? `<figcaption>${esc(f.legenda)}</figcaption>` : ''}</figure>`).join('')}</div></aside>` : ''}</main>
-  ${horarios() ? `<section class="cl-info"><h2>Quando atendo</h2><dl>${horarios()}</dl>${L.endereco ? `<a class="b" target="_blank" rel="noopener" href="${esc(mapa(L.endereco))}">${I.dir}${esc(L.endereco)}</a>` : L.enderecoDepois ? '<p>O endereço aparece quando o horário é confirmado.</p>' : ''}</section>` : ''}
+  <main class="cl-corpo site">${temMod ? `<section id="clModelos"><h2>Escolha seu modelo</h2><div id="clMod">${vModelos()}</div></section>` : ''}
+  ${SV.length ? `<section id="clSv">${grupos.map(g => `<h2>${esc(grupos.length === 1 ? 'Serviços e preços' : g)}</h2><div class="cl-svs">${SV.filter(s => (s.grupo || 'Serviços') === g).map(s => { const on = P.ids.includes(s.id), d = `<span><b>${esc(s.nome)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ''}<em>${dur(s.min)}</em></span><strong>${brl(s.preco)}</strong>`; return P.fora ? `<div class="cl-sv">${d}</div>` : `<button class="cl-sv ${on ? 'on' : ''}" data-c="sv" data-id="${s.id}" aria-pressed="${on}"><i>${I.ok}</i>${d}</button>`; }).join('')}</div>`).join('')}
+  ${!P.fora && L.modulos.arte && L.arte?.preco > 0 ? `<h2>Nail art</h2><div class="cl-arte"><span><b>Em quantas unhas?</b><small>${brl(L.arte.preco)} por unha${L.arte.min ? `, mais ${L.arte.min} min cada` : ''}</small></span><div class="passo"><button data-c="arte" data-n="-1" aria-label="Menos uma" ${P.arte ? '' : 'disabled'}>−</button><output>${P.arte}</output><button data-c="arte" data-n="1" aria-label="Mais uma" ${P.arte < 10 ? '' : 'disabled'}>+</button></div></div>` : ''}</section>` : ''}</main>
+  ${horarios() ? `<section class="cl-info" id="clInfo"><h2>Quando atendo</h2><dl>${horarios()}</dl>${L.endereco ? `<a class="b" target="_blank" rel="noopener" href="${esc(mapa(L.endereco))}">${I.dir}${esc(L.endereco)}</a>` : L.enderecoDepois ? '<p>O endereço aparece quando o horário é confirmado.</p>' : ''}</section>` : ''}
   <footer class="cl-pe">${L.instagram ? `<a href="https://instagram.com/${esc(L.instagram)}" target="_blank" rel="noopener">@${esc(L.instagram)}</a>` : ''}${zapBt('WhatsApp', 'Oi! Tenho uma dúvida.', 'lk')}<button class="lk" data-c="priv">Privacidade</button></footer>`;
 }
 function vHora() {
@@ -75,7 +121,7 @@ async function pintaHoras() {
 }
 function vDados() {
   const q = conta(), s = sinalDe(L, q.valor);
-  return cab('Seus dados', 'hora') + `<main class="cl-corpo um"><div class="cl-resumo">${MD.filter(m => P.ids.includes(m.id)).map(m => `<img class="mdl" src="${esc(m.img)}" alt="Modelo escolhido">`).join('')}<b>${esc(q.itens.map(i => i.nome).join(' + '))}</b>${q.arte ? `<span>Nail art em ${plural(q.arte, 'unha', 'unhas')}</span>` : ''}<span>${esc(dLonga(P.data))}, às ${P.hora} (até ${hm(min(P.hora) + q.min)})</span><dl><dt>Total</dt><dd>${brl(q.valor)}</dd>${s ? `<dt>Sinal no Pix para garantir</dt><dd>${brl(s)}</dd><dt>No dia</dt><dd>${brl(q.valor - s)}</dd>` : ''}</dl></div>
+  return cab('Seus dados', 'hora') + `<main class="cl-corpo um"><div class="cl-resumo">${(f => f ? `<img class="mdl" src="${esc(f)}" alt="Modelo escolhido">` : '')(fotoRef(900))}<b>${esc(q.itens.map(i => i.nome).join(' + '))}</b>${q.arte ? `<span>Nail art em ${plural(q.arte, 'unha', 'unhas')}</span>` : ''}<span>${esc(dLonga(P.data))}, às ${P.hora} (até ${hm(min(P.hora) + q.min)})</span>${P.ref ? `<span>Modelo: ${esc(P.ref.nome)}</span>` : ''}<dl><dt>${P.ref ? 'A partir de' : 'Total'}</dt><dd>${brl(q.valor)}</dd>${s ? `<dt>Sinal no Pix para garantir</dt><dd>${brl(s)}</dd><dt>No dia</dt><dd>${brl(q.valor - s)}</dd>` : ''}</dl>${P.ref ? `<p class="cl-nota">O valor pode mudar conforme o desenho. ${esc(L.nome)} confirma com você.</p>` : ''}</div>
   <form id="clDados" novalidate><label>Seu nome<input name="nome" autocomplete="name" maxlength="70" required value="${esc(P.nome)}"></label><label>Seu WhatsApp, com DDD<input name="tel" inputmode="tel" autocomplete="tel" maxlength="20" required value="${esc(telBr(P.tel))}" placeholder="(74) 9 0000-0000"></label><label>Quer contar alguma coisa? <small>opcional</small><textarea name="obs" rows="2" maxlength="300" placeholder="${RM.dica.obs}">${esc(P.obs)}</textarea></label>
   ${L.politica ? `<div class="cl-pol"><b>Combinados</b><p>${esc(L.politica)}</p></div>` : ''}<label class="cl-ace"><input type="checkbox" name="aceite"><span>Li os combinados e aceito a <button type="button" class="lk" data-c="priv">política de privacidade</button></span></label></form></main>`;
 }
@@ -83,8 +129,10 @@ function vDados() {
 function digita(e) { const n = e.target.name; if (n in P) P[n] = e.target.value; }
 async function clique(e) {
   const b = e.target.closest('[data-c]'); if (!b) return; const a = b.dataset.c;
-  if (a === 'sv') { const id = b.dataset.id; P.ids = escolhe(P.ids, id, todos()); if (!P.ids.length && SV.length === 1) P.ids = [SV[0].id]; P.hora = ''; R.querySelectorAll('[data-c=sv]').forEach(x => { const on = P.ids.includes(x.dataset.id); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); trocaBarra(); }
-  if (a === 'maisCat') { b.previousElementSibling.classList.add('tudo'); b.remove(); }
+  if (a === 'sv') { const id = b.dataset.id; if (id.startsWith('cat_')) P.ref = null; P.ids = escolhe(P.ids, id, todos()); if (!P.ids.length && SV.length === 1) P.ids = [SV[0].id]; P.hora = ''; marca(); }
+  if (a === 'aba') { P.aba = b.dataset.k; P.tudo = 0; pintaMod(); } if (a === 'tipo') { P.tipo = b.dataset.k; P.tudo = 0; pintaMod(); } if (a === 'maisCat') { P.tudo = 1; pintaMod(); }
+  if (a === 'vai') R.querySelector(b.dataset.k)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  if (a === 'zoom') zoom(+b.dataset.i); if (a === 'semFoto') { P.ref = null; pintaMod(); marca(); } if (a === 'mandaFoto') mandaFoto(b);
   if (a === 'arte') { P.arte = Math.max(0, Math.min(10, P.arte + +b.dataset.n)); P.hora = ''; const c = b.parentElement; c.children[1].textContent = P.arte; c.children[0].disabled = !P.arte; c.children[2].disabled = P.arte > 9; trocaBarra(); }
   if (a === 'segue') { P.passo = P.passo === 'servicos' ? 'hora' : 'dados'; tela(1); }
   if (a === 'volta') { P.passo = b.dataset.p; tela(1); }
@@ -118,7 +166,7 @@ async function envia(e) {
   const q = conta(), id = novoId(), slots = slotsDe(P.data, P.hora, q.min), agora = new Date().toISOString(), sinal = sinalDe(L, q.valor);
   try {
     await DB.reserva(id, slots, [], [
-      ['set', 'agendamentos', id, { data: P.data, hora: P.hora, servicos: P.ids, arte: q.arte, min: q.min, clienteNome: nome, clienteTel: tel, obs: P.obs.trim().slice(0, 300), status: 'pendente', origem: 'online', slots, criadoEm: agora, aceiteEm: agora }],
+      ['set', 'agendamentos', id, { data: P.data, hora: P.hora, servicos: P.ids, arte: q.arte, min: q.min, clienteNome: nome, clienteTel: tel, obs: [escreveRef(P.ref), P.obs.trim()].filter(Boolean).join(' ').slice(0, 300), status: 'pendente', origem: 'online', slots, criadoEm: agora, aceiteEm: agora }],
       ['set', 'acompanhar', id, { nome: nome.split(' ')[0].slice(0, 30), data: P.data, hora: P.hora, min: q.min, itens: q.itens.map(i => i.nome), arte: q.arte, valor: q.valor, sinal, sinalPago: false, status: 'pendente' }],
     ]);
   } catch (x) {
@@ -127,6 +175,7 @@ async function envia(e) {
     return toast('Sem conexão. Seu horário ainda não foi marcado, tente de novo.', 'erro');
   }
   poe('unhas_eu', { nome, tel }); poe('unhas_meus_' + DB.bid, [{ id, data: P.data, hora: P.hora }, ...le('unhas_meus_' + DB.bid, []).filter(m => m.data >= hoje())].slice(0, 5)); avisa(id, 'novo');
+  if (P.ref?.t === 'foto') { try { await DB.grava([['set', 'referencias', id, { img: P.ref.img, em: agora }]]); } catch (x) { console.warn('foto fica para o WhatsApp', x.code); P.falta = P.ref.img; } }
   P.id = id; P.passo = 'ver'; P.novo = 1; if (!DB.demo) history.replaceState(null, '', linkPedido(id)); acompanha(); scrollTo(0, 0); R.parentElement?.scrollTo?.(0, 0);
 }
 // ---------- informações úteis ----------
@@ -152,6 +201,7 @@ function vAcomp(a) {
   R.innerHTML = `<header class="cl-st ${cl}"><i>${cl === 'ok' ? I.ok : cl === 'nao' ? I.x : I.receber}</i><h1>${t}</h1><p>${esc(a.nome)}, ${x.charAt(0).toLowerCase() + x.slice(1)}</p>${vem ? `<b class="cl-qto">${quanto(a.data)}, às ${a.hora}</b>` : ''}</header><main class="cl-corpo um">
   <div class="cl-resumo"><b>${esc(a.itens.join(' + '))}</b>${a.arte ? `<span>Nail art em ${plural(a.arte, 'unha', 'unhas')}</span>` : ''}<span>${esc(dLonga(a.data))}, às ${a.hora}</span>${lugar && a.status === 'confirmado' ? `<span>${esc(lugar)}${L.cidade ? ', ' + esc(L.cidade) : ''}</span>` : L.enderecoDepois && a.status === 'pendente' ? '<span>O endereço aparece aqui depois da confirmação.</span>' : ''}<dl><dt>Total</dt><dd>${brl(a.valor)}</dd>${a.sinal && a.status !== 'atendido' ? `<dt>Sinal${a.sinalPago ? ' pago' : ''}</dt><dd>${brl(a.sinal)}</dd>` : ''}</dl></div>
   ${cod ? `<section class="cl-pix"><h2>Pague ${brl(a.sinal)} no Pix</h2><div class="qr">${qrSvg(cod, { margem: 3, cor: '#111', fundo: '#fff' })}</div><code>${esc(cod)}</code><button class="b pri" data-c="copia" data-t="${esc(cod)}">${I.copia}Copiar código do Pix</button>${a.pedido === 'paguei' ? '<p class="cl-ok">Você avisou que pagou. Falta conferir.</p>' : '<button class="b" data-c="paguei">Já paguei</button>'}${DB.demo ? '<p class="cl-peq">Demonstração: este código não recebe pagamento.</p>' : ''}</section>` : ''}
+  ${P.falta && a.status !== 'cancelado' ? `<section class="cl-falta"><img src="${esc(P.falta)}" alt=""><div><b>Falta mandar a foto do modelo</b><p>Escolha a conversa com ${esc(L.nome)} no WhatsApp.</p><button class="b pri" data-c="mandaFoto">${I.zap}Mandar a foto</button></div></section>` : ''}
   ${a.pedido === 'cancelar' || a.pedido === 'remarcar' ? `<p class="cl-ok">Seu pedido para ${a.pedido} foi enviado. A resposta chega pelo WhatsApp.</p>` : ''}
   ${vem ? orienta('Antes de vir', linhas(L.antes, RM.antes)) : a.status === 'atendido' ? orienta('Para durar mais', linhas(L.depois, RM.depois)) : ''}
   <div class="cl-acoes">${vem && lugar ? `<a class="b pri" target="_blank" rel="noopener" href="${esc(mapa(lugar))}">${I.dir}Como chegar</a>` : ''}${vem && IOS && !DB.demo ? `<a class="b" href="${agendaIphone(a, lugar)}" download="meu-horario.ics">${I.agenda}Pôr na minha agenda</a>` : a.status === 'confirmado' && !venc && !DB.demo ? `<a class="b" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(RM.evento + ' · ' + L.nome)}&dates=${ini}/${fim}&ctz=America/Bahia">${I.agenda}Pôr na minha agenda</a>` : ''}
@@ -173,5 +223,5 @@ async function enviaFicha(f) {
   P.passo = 'ver'; acompanha();
 }
 function priv() {
-  const d = document.createElement('div'); d.className = 'cl-folha'; d.innerHTML = `<div role="dialog" aria-label="Privacidade"><h2>Privacidade</h2><p><b>O que guardamos:</b> seu nome, WhatsApp, os horários marcados e o que você escrever no pedido. A ficha de saúde é opcional e só é guardada se você autorizar.</p><p><b>Para quê:</b> marcar, confirmar e lembrar seu horário, receber o pagamento e atender com segurança.</p><p><b>Quem vê:</b> ${esc(L.nome)}, responsável pelos dados. O sistema é da HR Smart, que cuida da parte técnica e não usa seus dados. Eles ficam em servidores do Google. Um assistente de escrita por inteligência artificial pode ajudar a redigir mensagens, sem receber seu nome, telefone ou ficha de saúde.</p><p><b>Por quanto tempo:</b> enquanto você for cliente, ou até pedir para apagar. Registros de pagamento podem ficar sem o seu nome.</p><p><b>Seus direitos:</b> ver, corrigir ou apagar seus dados. Peça pelo WhatsApp${L.whatsapp && !DB.demo ? ' ' + esc(telBr(L.whatsapp)) : ''} ou no atendimento.</p><p><b>Neste aparelho:</b> guardamos seu nome, telefone e o link do horário para não digitar de novo. Não usamos anúncios nem rastreadores.</p><button class="b pri" data-c="fechaPriv">Fechar</button></div>`; R.append(d);
+  const d = document.createElement('div'); d.className = 'cl-folha'; d.innerHTML = `<div role="dialog" aria-label="Privacidade"><h2>Privacidade</h2><p><b>O que guardamos:</b> seu nome, WhatsApp, os horários marcados, o que você escrever no pedido e a foto de modelo que você quiser mandar. A ficha de saúde é opcional e só é guardada se você autorizar.</p><p><b>Para quê:</b> marcar, confirmar e lembrar seu horário, receber o pagamento e atender com segurança.</p><p><b>Quem vê:</b> ${esc(L.nome)}, responsável pelos dados. O sistema é da HR Smart, que cuida da parte técnica e não usa seus dados. Eles ficam em servidores do Google. Um assistente de escrita por inteligência artificial pode ajudar a redigir mensagens, sem receber seu nome, telefone ou ficha de saúde.</p><p><b>Por quanto tempo:</b> enquanto você for cliente, ou até pedir para apagar. Registros de pagamento podem ficar sem o seu nome.</p><p><b>Seus direitos:</b> ver, corrigir ou apagar seus dados. Peça pelo WhatsApp${L.whatsapp && !DB.demo ? ' ' + esc(telBr(L.whatsapp)) : ''} ou no atendimento.</p><p><b>Ideias da internet:</b> são fotos do banco gratuito Pexels. Quando você abre essa parte, seu aparelho busca as fotos no site deles.</p><p><b>Neste aparelho:</b> guardamos seu nome, telefone e o link do horário para não digitar de novo. Não usamos anúncios nem rastreadores.</p><button class="b pri" data-c="fechaPriv">Fechar</button></div>`; R.append(d);
 }
