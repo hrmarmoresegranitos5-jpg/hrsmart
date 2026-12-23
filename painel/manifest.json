@@ -10,8 +10,27 @@
   "theme_color": "#0b0d12",
   "lang": "pt-BR",
   "icons": [
-    { "src": "../kit/marca/hr-icone-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "../kit/marca/hr-icone-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "../kit/marca/hr-icone-m-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "../kit/marca/hr-icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../kit/marca/hr-icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "../kit/marca/hr-icone-m-332.png",
+      "sizes": "332x332",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "../kit/marca/abertura-0b0d12.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
