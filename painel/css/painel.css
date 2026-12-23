@@ -71,7 +71,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .lc-i { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 4px 0; }
 .lc-i span { flex: 1; min-width: 0; display: flex; flex-direction: column; } .lc-i small { color: var(--tx3); font-size: 12.5px; }
 .lc-v { font-style: normal; font-weight: 800; white-space: nowrap; }
-.lc-b { display: flex; gap: 8px; padding-left: 50px; margin-top: 6px; }
+.lc-b { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 50px; margin-top: 6px; }
 .lc.atrasada .lc-i b { color: #ffd2d2; }
 .lista .lc-i { border-top: 1px solid var(--line); padding: 11px 0; } .lista .lc-i:first-child { border-top: 0; }
 .card.lista .lc-i { border: 0; }
@@ -312,3 +312,7 @@ button:active, .ccard:active, .cm:active, .lc-i:active { transform: scale(.985);
 .pl { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; } .pl legend { font-weight: 700; margin-bottom: 8px; padding: 0; } .pl > label:not(.pl-v) { position: relative; display: block; cursor: pointer; } .pl input[type=radio] { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; } .pl input[type=radio] + span { display: block; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--card2); } .pl input:checked + span { border-color: var(--acc2); box-shadow: inset 0 0 0 1px var(--acc2); background: rgba(108, 123, 255, .12); } .pl input:focus-visible + span { outline: 3px solid var(--acc2); outline-offset: 2px; } .pl b, .pl span small { display: block; } .pl span small { color: var(--tx2); font-weight: 500; font-size: 13px; }
 .form label.chk { flex-direction: row !important; text-align: left; } .form label.chk input { width: 22px; height: 22px; flex: none; margin: 0; }
 body #hrav { --av-bg: rgba(30, 34, 45, .82); --av-tx: #eef1f7; --av-su: #b4bccb; --av-li: rgba(255, 255, 255, .14); --av-aro: rgba(255, 255, 255, .18); --av-bt: #6c7bff; --av-btx: #fff; --av-ok: #3dd68c; --av-at: #f2b24c; }
+
+.app-l.nova + .app-l.nova { margin-top: 10px; }
+/* demonstração recolhida: o acesso de verdade vem primeiro */
+.so-demo{margin-top:14px;border-top:1px solid var(--line,rgba(140,140,160,.25));padding-top:6px}.so-demo summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:14.5px}.so-demo summary::after{content:'';width:8px;height:8px;margin-left:auto;margin-right:6px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);transition:transform .2s}.so-demo[open] summary::after{transform:rotate(225deg)}

@@ -16,5 +16,5 @@ export function ligar({ ir, S }) {
     v('ajustes', '.on-l', 'Uma página só sua', 'Ligue a agenda online, coloque o link na bio do Instagram e as clientes marcam sozinhas.'),
   ];
   document.getElementById('apBt').innerHTML = T.botao(); document.querySelector('#apBt button').setAttribute('aria-label', 'Abrir a apresentação');
-  const vai = () => document.getElementById('abertura') ? setTimeout(vai, 150) : setTimeout(() => S.v === 'hoje' && T.convite(T.geral()), 700); vai(); // só depois que a abertura terminou
+  const vai = () => document.getElementById('abertura') ? setTimeout(vai, 150) : setTimeout(() => S.v === 'hoje' && document.getElementById('folha').hidden && T.convite(T.geral()), 700); vai(); // só depois que a abertura terminou
 }
