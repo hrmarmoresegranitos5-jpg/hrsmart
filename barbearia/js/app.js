@@ -3857,7 +3857,7 @@ function vInbox() {
 }
 function chatHtml(c) {
   const st = ST_CONV[c.status] || ST_CONV.bot, cl = clienteDaConv(c);
-  const ms = (c.msgs || []).map(m => `<div class="zm ${m.de === 'cli' ? 'in' : 'out'} ${m.de}"><div class="zb">${m.de === 'eq' ? `<i class="zq">${esc(m.por || 'Equipe')}</i>` : m.de === 'bot' || m.de === 'auto' ? `<i class="zq">Automático${m.auto ? ' · ' + esc(m.auto) : ''}</i>` : m.audio ? `<i class="zq">Áudio${m.audio > 1 ? ` · ${m.audio}s` : ''} · transcrito</i>` : m.audioErro ? `<i class="zq">Áudio não transcrito · ${esc(m.audioErro)}</i>` : ''}${esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}<span class="zh">${hmISO(m.em)}</span></div></div>`).join('');
+  const ms = (c.msgs || []).map(m => `<div class="zm ${m.de === 'cli' ? 'in' : 'out'} ${m.de}"><div class="zb">${m.de === 'eq' ? `<i class="zq">${esc(m.por || 'Equipe')}</i>` : m.de === 'bot' || m.de === 'auto' ? `<i class="zq">Automático${m.auto ? ' · ' + esc(m.auto) : ''}</i>` : m.audio ? `<i class="zq">Áudio${m.audio > 1 ? ` · ${m.audio}s` : ''} · transcrito</i>` : m.audioErro ? `<i class="zq">Áudio não transcrito · ${esc(m.audioErro)}</i>` : ''}${m.cita ? `<span class="zcita">${esc(m.cita.audio ? 'Áudio: ' + m.cita.t : m.cita.t)}</span>` : ''}${esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}<span class="zh">${hmISO(m.em)}</span></div></div>`).join('');
   // cabeçalho limpo: nome + uma linha de informação; as ações ficam no botão ⋯
   const prox = cl && S.ags.filter(a => a.clienteId === cl.id && a.data >= hoje() && ['confirmado', 'pendente'].includes(a.status)).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))[0];
   const info = cl ? [prox ? `marcado ${prox.data === hoje() ? 'hoje' : dataCurta(prox.data)} ${prox.hora}` : '', `${cl.visitas || 0} visitas`].filter(Boolean).join(' · ') : 'Contato novo';
@@ -4229,10 +4229,10 @@ function perguntaAoDono(txt, falta = '') {
   zLog('Não sabe responder: <b>vai perguntar ao dono</b> e guardar a resposta.', 'amb');
   return [{ t: VAI_VER + (falta ? `\n\n${falta}` : '') }];
 }
-async function guardaDuvida(conv, nome, p) {
+async function guardaDuvida(conv, nome, p, cita = null) {
   const ds = BS.duvidas.slice(), igual = ds.find(d => (d.st === 'pend' || d.st === 'perg') && (norm(d.p) === norm(p) || (chaves(d.p).length && chaves(d.p).join() === chaves(p).join())));
-  if (igual) { if (igual.cli.some(x => x.c === conv)) return; igual.cli = [...igual.cli, { c: conv, n: nome }]; }
-  else ds.push({ id: novoId(), p, st: 'pend', em: new Date().toISOString(), cli: [{ c: conv, n: nome }] });
+  if (igual) { if (igual.cli.some(x => x.c === conv)) return; igual.cli = [...igual.cli, { c: conv, n: nome, ...(cita ? { cita } : {}) }]; }
+  else ds.push({ id: novoId(), p, st: 'pend', em: new Date().toISOString(), cli: [{ c: conv, n: nome, ...(cita ? { cita } : {}) }] });
   await salvaSaber({ duvidas: ds.slice(-60) });
   avisaCelZap(conv + '-duvida', nome, p, `${nomeZap()} não soube responder`);
   enviaDuvida().catch(e => console.warn('duvida', e));
@@ -4260,13 +4260,14 @@ async function respondeDuvida(d, resp) {
   let n = 0;
   for (const k of d.cli || []) {
     const c = (S.conversas || []).find(x => x.id === k.c); if (!c || biaPausada(c)) continue; // a equipe assumiu: ela não se mete
-    const curta = r.split(/\s+/).length <= 3, t = curta ? `Confirmei aqui sobre "${semEmoji(d.p)}": ${r.charAt(0).toLowerCase() + r.slice(1)}${/[.!?]$/.test(r) ? '' : '.'}` : `Confirmei aqui: ${r}`;
+    const cita = k.cita?.id ? k.cita : null, marca = cita && ZAP.on && verMaior(window.desktop?.versao, '1.7.0'); // marca a mensagem em que o cliente perguntou (programa 1.7+)
+    const curta = !marca && r.split(/\s+/).length <= 3, t = curta ? `Confirmei aqui sobre "${semEmoji(d.p)}": ${r.charAt(0).toLowerCase() + r.slice(1)}${/[.!?]$/.test(r) ? '' : '.'}` : `Confirmei aqui: ${r}`;
     const em = new Date().toISOString();
     if (ZAP.on && ZAP.st.st === 'conectado') {
-      const res = await window.desktop.zap.enviar({ jid: c.jid, tel: c.tel, t, digitando: true }); if (res?.ok) n++;
+      const res = await window.desktop.zap.enviar({ jid: c.jid, tel: c.tel, t, digitando: true, ...(cita ? { cita } : {}) }); if (res?.ok) n++;
       const at = (S.conversas || []).find(x => x.id === c.id) || c;
-      await DB.set('conversas', c.id, { msgs: [...(at.msgs || []), { de: 'bot', t, em, ...(res?.ok ? {} : { erro: res?.erro || 'não saiu' }) }].slice(-300), ultimaEm: em });
-    } else { await DB.set('conversas', c.id, { msgs: [...(c.msgs || []), { de: 'eq', t, em, por: nomeZap(), env: 'pend' }].slice(-300), ultimaEm: em }); n++; } // outro aparelho: sai pelo programa do balcão
+      await DB.set('conversas', c.id, { msgs: [...(at.msgs || []), { de: 'bot', t, em, ...(marca ? { cita } : {}), ...(res?.ok ? {} : { erro: res?.erro || 'não saiu' }) }].slice(-300), ultimaEm: em });
+    } else { await DB.set('conversas', c.id, { msgs: [...(c.msgs || []), { de: 'eq', t, em, por: nomeZap(), env: 'pend', ...(cita ? { cita } : {}) }].slice(-300), ultimaEm: em }); n++; } // outro aparelho: sai pelo programa do balcão
   }
   return n;
 }
@@ -4361,7 +4362,7 @@ async function trataZap(m) {
     msgs.push({ de: 'bot', t: semEmoji(textoOpcoes(x.t, bt)), em: new Date().toISOString(), ...(res?.botoes ? { botoes: 1 } : {}), ...(res?.ok ? {} : { erro: res?.erro || 'não saiu' }) });
   }
   await DB.set('conversas', id, { ...base, msgs: msgs.slice(-300), status: r.handoff ? 'humano' : 'bot', naoLidas: r.handoff ? (c?.naoLidas || 0) + 1 : 0, motivo: r.handoff || '', bot: r.bot, ultimaEm: new Date().toISOString(), ...(r.handoff ? { pausada: true, pausadaPor: nomeZap(), pausadaEm: new Date().toISOString() } : {}) });
-  if (r.duvida && !r.handoff) await guardaDuvida(id, nome, r.duvida);
+  if (r.duvida && !r.handoff) await guardaDuvida(id, nome, r.duvida, m.id ? { id: m.id, t: String(m.t || '').slice(0, 500), ...(ouvido ? { audio: ouvido } : {}) } : null);
   if (r.handoff) avisaCelZap(id, nome, m.t, r.handoff);
   else if (r.aviso) { ZAP_CEL[id] = 0; avisaCelZap(id, nome, m.t, r.aviso); }
   z.lido({ jid: m.jid, id: m.id }).catch(() => {});
@@ -4434,7 +4435,7 @@ async function enviaPendentesZap() {
   for (const c of S.conversas || []) for (const msg of c.msgs || []) {
     if (msg.de !== 'eq' || msg.env !== 'pend') continue;
     const k = c.id + '|' + msg.em; if (ZAP.enviando.has(k)) continue; ZAP.enviando.add(k);
-    const res = await window.desktop.zap.enviar({ jid: c.jid, tel: c.tel, t: msg.t, tipo: 'equipe' });
+    const res = await window.desktop.zap.enviar({ jid: c.jid, tel: c.tel, t: msg.t, tipo: 'equipe', ...(msg.cita ? { cita: msg.cita } : {}) });
     const atual = (S.conversas || []).find(x => x.id === c.id) || c;
     await DB.set('conversas', c.id, { msgs: (atual.msgs || []).map(x => x.de === 'eq' && x.em === msg.em ? { ...x, env: res?.ok ? 'ok' : 'erro', ...(res?.ok ? {} : { erro: res?.erro || '' }) } : x) });
   }

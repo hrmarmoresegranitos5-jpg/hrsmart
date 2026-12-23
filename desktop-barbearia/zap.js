@@ -247,7 +247,13 @@ function enviar(dados) {
     return r;
   });
 }
-async function enviarJa({ jid, tel, t, digitando, bt, titulo, tipo = 'resposta' }) {
+// responder marcando a mensagem do cliente (o WhatsApp mostra a pergunta dele em cima da resposta)
+function citada(cita, para) {
+  if (!cita?.id) return undefined;
+  const message = cita.audio ? { audioMessage: { seconds: Number(cita.audio) || 1, ptt: true, mimetype: 'audio/ogg; codecs=opus' } } : { conversation: String(cita.t || '').slice(0, 1000) || ' ' };
+  return { quoted: { key: { remoteJid: para, id: String(cita.id), fromMe: false }, message } };
+}
+async function enviarJa({ jid, tel, t, digitando, bt, titulo, cita, tipo = 'resposta' }) {
   if (!sock || estado.st !== 'conectado') return { ok: false, erro: 'WhatsApp desconectado' };
   try {
     const d = destino({ jid, tel }); if (!d) return { ok: false, erro: 'Sem número' };
@@ -266,7 +272,7 @@ async function enviarJa({ jid, tel, t, digitando, bt, titulo, tipo = 'resposta' 
     if (bt && bt.length) {
       try { r = await sock.sendMessage(para, interativo(t, bt, titulo)); botoes = true; }
       catch (e) { console.error('botões', e); r = await sock.sendMessage(para, { text: comNumeros(t, bt) }); }
-    } else r = await sock.sendMessage(para, { text: t });
+    } else r = await sock.sendMessage(para, { text: t }, citada(cita, para));
     const fim = Date.now(); a.ultimo = fim; a.envios.push(fim);
     if (auto) { a.auto.push({ tipo: tipo === 'recado' ? 'recado' : 'aviso', em: fim }); for (const k of ks) a.sai[k] = { n: (a.sai[k]?.n || 0) + 1, em: fim }; }
     guardaAB(); manda('zap:estado', { ...estado, ab: resumoAB() });
@@ -294,4 +300,4 @@ function iniciar(getWin) {
 // a página recarregou: espera ela avisar que está pronta de novo
 function paginaSaiu() { pronto = false; }
 
-module.exports = { iniciar, paginaSaiu };
+module.exports = { iniciar, paginaSaiu, citada };

@@ -67,3 +67,4 @@ html:is(.fd-couro, .fd-logo) .dlg { background: var(--vj-grao), rgba(30, 29, 32,
 .zc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .zc-chips .ia-chip { margin: 0; min-height: 44px; text-align: left; white-space: normal; }
 .bs-t { display: block; margin-top: 8px; } .bs-i { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; } .bs-i b { overflow-wrap: anywhere; } .bs-i textarea { width: 100%; }
 .bs-b { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; } .bs-b .btn { min-height: 44px; }
+.zcita { display: block; margin: 4px 0 6px; padding: 6px 10px; border-left: 3px solid #e2bd72; border-radius: 6px; background: rgba(0,0,0,.28); font-size: 13px; overflow-wrap: anywhere; }
