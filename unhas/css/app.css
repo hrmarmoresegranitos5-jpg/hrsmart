@@ -71,3 +71,4 @@ main{padding:14px 16px calc(116px + env(safe-area-inset-bottom));max-width:1180p
 /* a marca ocupa menos na entrada, para o formulário aparecer inteiro */
 @media (max-width:899px){.ab-suave.ab-2{height:270px}.ab-suave.ab-2 .ab-logo{width:88px;height:88px}body.ab-login #loginCard{margin-top:248px!important}}
 @media (min-width:900px){.ab-suave.ab-2{height:250px}.ab-suave.ab-2 .ab-logo{width:88px;height:88px}body.ab-login #loginCard{margin-top:226px!important}}
+.li>.tag{flex:none}

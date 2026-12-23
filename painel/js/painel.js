@@ -553,7 +553,7 @@ ACT.apagarEnviosDe = async el => {
   for (const e of l) await apagarDeVez(e); toast(`${l.length} arquivos apagados`, 'ok'); render();
 };
 // ======================================================= APLICATIVOS E LINKS DE ACESSO
-const linkConvite = (id, tipo) => new URL(((tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'mercadinho' ? '../mercadinho/' : (tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'unhas' ? '../unhas/' : '../barbearia/') + 'index.html?convite=' + id, location.href).href;
+const linkConvite = (id, tipo) => new URL(((tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'mercadinho' ? '../mercadinho/index.html' : (tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'unhas' ? '../unhas/convite.html' : '../barbearia/index.html') + '?convite=' + id, location.href).href;
 const slugB = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
 function stConv(c) { if (c.usado) return { k: 'paga', t: 'Usado' }; if (c.cancelado) return { k: 'cancelada', t: 'Cancelado' }; if (c.validoAte && c.validoAte < hoje()) return { k: 'atrasada', t: 'Venceu' }; return { k: 'vence', t: `Aguardando · até ${dataCurta(c.validoAte)}` }; }
 const licDe = bid => (S.lics || []).find(l => l.id === bid);
