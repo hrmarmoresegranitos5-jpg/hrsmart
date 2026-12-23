@@ -8,7 +8,7 @@
   const base = new URL('./', document.currentScript.src).href, K = 'hr_voz';
   const ler = () => { try { return localStorage.getItem(K); } catch { return null; } };
   let gravadas = new Set(), audio = null, ultimo = '', vez = 0;
-  const pronta = fetch(base + 'voz/lista.json').then(r => r.ok ? r.json() : []).then(l => { gravadas = new Set(l); }).catch(() => { });
+  const pronta = fetch(base + 'voz/lista.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).then(l => { gravadas = new Set(l); }).catch(() => { });
 
   // tira o que não se lê (QR, emoji, HTML) e escreve por extenso o que a voz erraria
   function limpar(html) {
