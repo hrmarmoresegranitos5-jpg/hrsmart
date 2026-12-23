@@ -14,7 +14,7 @@ async function iniciar() {
   if (DB.modo === 'demo' && !(await DB.getBar())) {
     // demonstração: cria os dados de exemplo se ainda não existirem neste aparelho
     DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Bittencourtt' };
-    const { seedDemo } = await import('./seed.js?v=115'); await seedDemo();
+    const { seedDemo } = await import('./seed.js?v=194'); await seedDemo();
   }
   [P.bar,P.servicos,P.barbeiros] = await Promise.all([
     DB.getBar(), DB.query('servicos'), DB.query('barbeiros')

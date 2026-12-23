@@ -1,4 +1,4 @@
-import { DB, CONFIGURADO } from './db.js?v=115';
+import { DB, CONFIGURADO } from './db.js?v=194';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, TRAVA, avulsosDoDia, localDe, mapaLink, lerLocal, celulas, slotId,
@@ -111,7 +111,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac; try { ac = await DB.le('/acessos', u.email); } catch (e) { console.error(e); $('#boot').hidden = true; return HRLoja.semConexao(); } // falha de internet nunca vira "não tem conta"
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=115'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=194'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -3770,8 +3770,10 @@ document.addEventListener('click', e => {
   if (t.tagName === 'A') { f(t, e); return; }   // links seguem abrindo normalmente
   if (t.tagName === 'LABEL') return;              // labels com input de data
   e.preventDefault();
-  if (t.classList.contains('cp-ocupado')) return;  // já está trabalhando: um toque = uma operação
+  if (t._indo || t.classList.contains('cp-ocupado')) return;  // já está trabalhando: um toque = uma operação
   const r = f(t, e);
+  // salvar e vender travam já no primeiro toque (dois toques rápidos lançavam a venda duas vezes)
+  if (r && typeof r.then === 'function' && /^salvar/.test(t.dataset.act)) { t._indo = 1; const solta = () => { t._indo = 0; }; r.then(solta, solta); }
   if (r && typeof r.then === 'function' && (t.tagName === 'BUTTON')) esperaBotao(t, r);
 });
 // ref. 13 da biblioteca: o botão mostra que está trabalhando (só se demorar), não aceita o 2º toque e confirma no fim
