@@ -559,7 +559,8 @@ ACT.apagarEnviosDe = async el => {
   for (const e of l) await apagarDeVez(e); toast(`${l.length} arquivos apagados`, 'ok'); render();
 };
 // ======================================================= APLICATIVOS E LINKS DE ACESSO
-const linkConvite = (id, tipo) => new URL(((tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'mercadinho' ? '../mercadinho/index.html' : (tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'unhas' ? '../unhas/convite.html' : '../barbearia/index.html') + '?convite=' + id, location.href).href;
+const BASE = () => /github\.io$/.test(location.hostname) ? 'https://hrsmart.app.br/painel/' : location.href; // link para cliente sai sempre no endereço definitivo
+const linkConvite = (id, tipo) => new URL(((tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'mercadinho' ? '../mercadinho/index.html' : (tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'unhas' ? '../unhas/convite.html' : '../barbearia/index.html') + '?convite=' + id, BASE()).href;
 const slugB = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
 function stConv(c) { if (c.usado) return { k: 'paga', t: 'Usado' }; if (c.cancelado) return { k: 'cancelada', t: 'Cancelado' }; if (c.validoAte && c.validoAte < hoje()) return { k: 'atrasada', t: 'Venceu' }; return { k: 'vence', t: `Aguardando · até ${dataCurta(c.validoAte)}` }; }
 const licDe = bid => (S.lics || []).find(l => l.id === bid);
@@ -583,7 +584,7 @@ const DEMOS = {
   olhar: { nome: 'Sistema de sobrancelhas e cílios', url: '../unhas/olhar.html', extra: [['Página da cliente', '../unhas/olhar.html?cliente']] },
   site: { nome: 'Site da HR Smart', url: '../site/' },
 };
-const urlDemo = (k, u) => { const x = new URL(u || DEMOS[k].url, location.href); if (k === 'site' && telHR()) x.searchParams.set('w', telHR()); return x.href; };
+const urlDemo = (k, u) => { const x = new URL(u || DEMOS[k].url, BASE()); if (k === 'site' && telHR()) x.searchParams.set('w', telHR()); return x.href; };
 function demoBar(k, txt) {
   const d = DEMOS[k];
   return `<div class="demo-b"><span>${txt || 'Teste com dados de exemplo: mostre pro cliente antes de vender'}</span><div class="app-b">
@@ -1028,7 +1029,7 @@ ACT.copiarPainel = async () => { try { await navigator.clipboard.writeText(locat
 const EST_PRONTOS = [{ empresa: 'Ellen Nails', bid: 'ellen-nails', ramo: 'unhas', plano: 'gratis' }, { empresa: 'Suellen Parlandim Beauty', bid: 'suellen-parlandim', ramo: 'olhar', plano: 'teste' }];
 const semAcesso = () => { const tem = b => (S.ests || []).some(e => e.id === b) || (S.convites || []).some(c => c.bid === b && stConv(c).k === 'vence');
   return [...EST_PRONTOS, ...S.clientes.filter(c => ['Estúdio de unhas', 'Sobrancelhas e cílios'].includes(c.sistema) && !c.bid && !EST_PRONTOS.some(p => slugB(c.empresa || '').startsWith(p.bid.split('-')[0]))).map(c => ({ empresa: c.empresa, bid: slugB(c.empresa || ''), ramo: c.sistema === 'Estúdio de unhas' ? 'unhas' : 'olhar', plano: 'teste', whatsapp: c.whatsapp || '', cidade: c.cidade || '' }))].filter(p => p.bid && !tem(p.bid)); };
-const linkReal = bid => new URL('../unhas/index.html?e=' + encodeURIComponent(bid), location.href).href;
+const linkReal = bid => new URL('../unhas/index.html?e=' + encodeURIComponent(bid), BASE()).href;
 ACT.copiarReal = async el => { try { await navigator.clipboard.writeText(linkReal(el.dataset.b)); toast('Link do sistema dela copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 ACT.acessoReal = el => ACT.novoLinkUnhas({ dataset: {} }, semAcesso().find(p => p.bid === el.dataset.b));
 function secaoUnhas() {
