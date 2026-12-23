@@ -26,7 +26,7 @@
 .ab-viva .ab-nome small::before{transition-delay:calc(1.2s*var(--v))}
 /* logo da HR: desenho e movimento em kit/marca/logo-viva.js; o nome espera a barrinha encaixar */
 .av-hr{display:none;width:226px;margin:0 0 -28px;filter:drop-shadow(0 10px 34px rgba(90,130,255,.45));transition:width .7s,margin .7s}.ab-hr .av-hr{display:block}.ab-hr>.ab-marca>.ab-logo,.ab-hr .av-aro,.ab-hr .av-brilho{display:none}
-.ab-viva.ab-hr.ab-1 .ab-nome b span{animation-delay:calc((1.12s + var(--i)*.036s)*var(--v))}.ab-viva.ab-hr .ab-nome small{transition-delay:calc(1.6s*var(--v))}.ab-viva.ab-hr .ab-nome small::before{transition-delay:calc(1.55s*var(--v))}
+.ab-viva.ab-hr.ab-1 .ab-nome b span{animation-delay:calc((1.22s + var(--i)*.036s)*var(--v))}.ab-viva.ab-hr .ab-nome small{transition-delay:calc(1.7s*var(--v))}.ab-viva.ab-hr .ab-nome small::before{transition-delay:calc(1.65s*var(--v))}
 /* vira o topo da entrada */
 .ab-viva.ab-2::before,.ab-viva.ab-2::after{opacity:0}.ab-viva.ab-2 .av-aro,.ab-viva.ab-2 .av-brilho{opacity:0;transform:rotate(-90deg) scale(.6)}.ab-viva.ab-2 canvas{opacity:0;transition:opacity .4s}
 .ab-viva.ab-2 .av-hr{width:136px;margin:-8px 0 -18px;filter:none}.ab-viva.ab-2 .ab-nome{margin-top:12px!important}.ab-viva.ab-2 .ab-nome b{font-size:22px}

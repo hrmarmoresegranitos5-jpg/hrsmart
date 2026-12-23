@@ -1,7 +1,7 @@
 // Encaixe e lista de espera, antes e depois pronto para postar, termo assinado e teste de alergia, meta do mês e lucro por hora.
 // Guarda em: clientes.espera · fichas/termo_<cliente> e fichas/teste_<cliente> (só a dona lê) · estudios.{meta,custos,termo} (nunca na parte pública)
-import * as C from './core.js?v=28';
-import { RM } from './ramos.js?v=28';
+import * as C from './core.js?v=30';
+import { RM } from './ramos.js?v=30';
 const { $, esc, brl, num, cent, hoje, soma, dias, deYmd, min, hm, dur, dBr, dCurta, dLonga, plural, telOk, toast, I } = C;
 const TURNO = { q: 'Qualquer hora', m: 'De manhã', t: 'À tarde' };
 
