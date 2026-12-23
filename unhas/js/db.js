@@ -16,9 +16,15 @@ export const DB = {
     try { fs = ff.initializeFirestore(app, publico ? {} : { localCache: ff.persistentLocalCache({ tabManager: ff.persistentMultipleTabManager() }) }); } catch { fs = ff.getFirestore(app); }
     if (l) { auth = l.getAuth(app); auth.languageCode = 'pt'; }
   },
-  onAuth(cb) { return fa.onAuthStateChanged(auth, u => { this.user = u ? { uid: u.uid, email: (u.email || '').toLowerCase(), nome: u.displayName || '' } : null; cb(this.user); }); },
-  async entrar() {
-    const p = new fa.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+  onAuth(cb) { return fa.onAuthStateChanged(auth, u => { this.user = u ? { uid: u.uid, email: (u.email || '').toLowerCase(), nome: u.displayName || '', confirmado: u.emailVerified !== false } : null; cb(this.user); }); },
+  // e-mail e senha: a senha só passa por aqui a caminho do Firebase. Conta nova só enxerga o banco depois de confirmar o e-mail (regras: email_verified)
+  async criarConta(e, s) { await fa.createUserWithEmailAndPassword(auth, e, s); await this.mandaConfirmacao().catch(console.error); },
+  entrarSenha: (e, s) => fa.signInWithEmailAndPassword(auth, e, s),
+  esqueci: e => fa.sendPasswordResetEmail(auth, e),
+  mandaConfirmacao: () => fa.sendEmailVerification(auth.currentUser),
+  async confere() { const u = auth?.currentUser; if (!u) return false; await fa.reload(u); if (!u.emailVerified) return false; await u.getIdToken(true); this.user.confirmado = true; return true; },
+  async entrar(qual) {
+    const p = qual === 'apple' ? new fa.OAuthProvider('apple.com') : new fa.GoogleAuthProvider(); if (qual === 'apple') { p.addScope('email'); p.addScope('name'); } else p.setCustomParameters({ prompt: 'select_account' });
     try { await fa.signInWithPopup(auth, p); } catch (e) {
       // endereço ainda fora dos "domínios autorizados" do Firebase: entra pelo endereço reserva (mesmo sistema, mesmos dados)
       if (e.code === 'auth/unauthorized-domain' && location.origin !== RESERVA) { location.href = RESERVA + '/hrsmart/unhas/index.html' + location.search; return new Promise(() => { }); }

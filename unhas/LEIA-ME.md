@@ -73,3 +73,8 @@ Vidro jateado (Padrão HR 59): `css/vidro.css`, liga com `html.vidro`. Em Ajuste
 Mais de uma profissional; card de "Tá resolvido" (princípio 51); voz gravada das falas novas (usa a do aparelho); envio automático de WhatsApp.
 
 Ao mudar arquivo: subir os `?v=` e o `CACHE` do `sw.js`.
+
+## Entrada e convite
+- A conta só nasce por convite do painel (Apps › Novo estúdio). O convite cria um estúdio e deixa de valer: quem garante são as regras do banco (`convites/{id}.usado`), não a tela.
+- E-mail e senha: a senha vai direto ao Firebase, digitada duas vezes no cadastro. Sem confirmar o e-mail a conta não lê nem grava nada (`email_verified` nas regras).
+- Apple: ligar o provedor no Firebase (Services ID e chave da conta de desenvolvedor da Apple) e pôr `ENTRADA_APPLE = true`.

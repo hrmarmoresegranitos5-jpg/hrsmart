@@ -1,5 +1,6 @@
 // Configuração do projeto Firebase "HR Smart Barbearia" (é pública por natureza; a segurança fica nas regras do Firestore).
 // Para abrir em modo demonstração, use o endereço com ?demo
+window.ENTRADA_APPLE = false; // vira true só depois de ligar a Apple no Firebase (precisa da conta de desenvolvedor da Apple)
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyAIqfm-0E_aEMCpSFMURfrhifI1XFhqK1E",
   authDomain: "hr-smart-barbearia.firebaseapp.com",
