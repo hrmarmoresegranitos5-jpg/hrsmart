@@ -16,3 +16,8 @@ for i in range(29):
     r=q*m+base[y:y+h,x:x+w]*(1-m);r=np.clip(r+.5,0,255).astype('uint8');S[i//5*h:i//5*h+h,i%5*w:i%5*w+w]=r
     if i==0: base[y:y+h,x:x+w]=r
 cv2.imwrite(D+'pele.webp',base.astype('uint8'),[cv2.IMWRITE_WEBP_QUALITY,84]);cv2.imwrite(D+'abre.webp',S,[cv2.IMWRITE_WEBP_QUALITY,76])
+# antes do trabalho (olho fechado)
+x,y,w,h=96,96,772,552
+q=K.cor(cv2.imread('q/antes.png'))[y:y+h,x:x+w].astype('f4')
+m=(f(h,16,60)[:,None]*f(w,24,24)[None,:]).astype('f4');m=(m*m*(3-2*m))[...,None]
+cv2.imwrite(D+'antes.webp',(q*m+base[y:y+h,x:x+w]*(1-m)+.5).astype('uint8'),[cv2.IMWRITE_WEBP_QUALITY,84])
