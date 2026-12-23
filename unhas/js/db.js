@@ -1,5 +1,6 @@
 // Dados: Firebase (login Google + Firestore) ou demonstração (guardada só neste aparelho)
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/', cfg = window.FIREBASE_CONFIG || {};
+let publica = false;
 const demo = window.UNHAS_DEMO === true || /[?&]demo\b/.test(location.search);
 const RESERVA = 'https://hrmarmoresegranitos5-jpg.github.io';
 const copia = o => JSON.parse(JSON.stringify(o));
@@ -10,6 +11,7 @@ const salva = () => { try { localStorage.setItem(K, JSON.stringify(mem)); } catc
 export const DB = {
   demo, bid: '', user: null,
   async init(publico) {
+    publica = !!publico;
     if (demo) { try { mem = JSON.parse(localStorage.getItem(K) || '{}'); } catch { mem = {}; } return; }
     const [a, f, l] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-firestore.js'), publico ? null : import(FB + 'firebase-auth.js')]);
     const app = a.initializeApp(cfg); ff = f; fa = l;
@@ -47,12 +49,28 @@ export const DB = {
     if (demo) { const v = mem[this.c(col)]?.[id]; return v ? { id, ...copia(v) } : null; }
     const d = await ff.getDoc(this.ref(col, id)); return d.exists() ? { id: d.id, ...d.data() } : null;
   },
+  // Leitura que não confunde "não existe" com "não consegui ler" (PADRAO-LOJA-HR, regras 2 e 3)
+  async le(col, id, vezes = 5) {
+    if (demo) return this.get(col, id);
+    for (let n = 1; ; n++) {
+      try { const d = await ff.getDoc(this.ref(col, id)); if (d.exists()) return { id: d.id, ...d.data() }; if (!d.metadata.fromCache) return null; }
+      catch (e) { if (e.code === 'permission-denied') return null; console.warn('leitura', col, n, e.code || e); }
+      if (n >= vezes || !navigator.onLine) throw Object.assign(new Error('sem leitura'), { code: 'sem-leitura' });
+      await new Promise(k => setTimeout(k, 500 * n));
+    }
+  },
   _q(col, f) { const r = ff.collection(fs, this.c(col)); return f ? ff.query(r, ff.where(f[0], f[1], f[2])) : r; },
   _l(col, f) { return Object.entries(mem[this.c(col)] || {}).map(([id, v]) => ({ id, ...copia(v) })).filter(x => !f || (f[1] === '==' ? x[f[0]] === f[2] : x[f[0]] >= f[2])); },
   async lista(col, f) { if (demo) return this._l(col, f); return (await ff.getDocs(this._q(col, f))).docs.map(d => ({ id: d.id, ...d.data() })); },
   ouve(col, cb, f, erro) {
     if (demo) { const r = () => cb(this._l(col, f)); subs.add(r); r(); return () => subs.delete(r); }
-    return ff.onSnapshot(this._q(col, f), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), e => { console.error(col, e.code); erro?.(e); });
+    // lista vazia da cópia do aparelho só vale se ele já leu esta lista na nuvem alguma vez
+    const k = `hr_leu_u_${this.bid}_${col}`; let passou = false;
+    return ff.onSnapshot(this._q(col, f), { includeMetadataChanges: true }, s => {
+      const nuvem = !s.metadata.fromCache; if (nuvem) try { if (!localStorage.getItem(k)) localStorage.setItem(k, '1'); } catch { }
+      if (!passou) { if (!nuvem && s.empty) { let leu = false; try { leu = !!localStorage.getItem(k); } catch { } if (!leu) return; } passou = true; } else if (!s.docChanges().length) return;
+      cb(s.docs.map(d => ({ id: d.id, ...d.data() })));
+    }, e => { console.error(col, e.code); erro?.(e); });
   },
   ouveDoc(col, id, cb, erro) {
     if (demo) { const r = () => { const v = mem[this.c(col)]?.[id]; cb(v ? { id, ...copia(v) } : null); }; subs.add(r); r(); return () => subs.delete(r); }
@@ -62,7 +80,10 @@ export const DB = {
   async grava(ops) {
     if (demo) { for (const [o, col, id, d] of ops) { const k = this.c(col), t = mem[k] = mem[k] || {}; if (o === 'del') delete t[id]; else t[id] = o === 'junta' ? { ...t[id], ...copia(d) } : copia(d); } return salva(); }
     const b = ff.writeBatch(fs); for (const [o, col, id, d] of ops) o === 'del' ? b.delete(this.ref(col, id)) : b.set(this.ref(col, id), copia(d), { merge: o === 'junta' });
-    const p = b.commit(); if (navigator.onLine) await p; else p.catch(console.error);   // sem internet: fica guardado no aparelho e sobe depois
+    const p = b.commit(); if (publica || ops.some(o => o[1].startsWith('/') && o[1] !== '/estudios')) return void await p;   // cliente, acesso e convite: só com a confirmação
+    // sem resposta em 4 s (ou sem internet): fica guardado no aparelho e sobe sozinho
+    let foi = false; await Promise.race([p.catch(e => { if (foi) { console.error(e); dispatchEvent(new CustomEvent('hr-recusou')); } else throw e; }), new Promise(k => setTimeout(() => { foi = true; k(); }, navigator.onLine ? 4000 : 150))]);
+    if (foi) dispatchEvent(new CustomEvent('hr-depois'));
   },
   // Reserva horários: lê os espaços e só grava se todos estiverem livres (ou já forem deste atendimento). Duas pessoas no mesmo horário = uma reserva.
   async reserva(agId, slots, antigos, ops) {

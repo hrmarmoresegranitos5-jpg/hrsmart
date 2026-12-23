@@ -1,7 +1,7 @@
 // HR Smart · Mercadinho — caixa (PDV) com leitor de código de barras, produtos e estoque, fiado, caixa e relatórios.
 // Mesmo Firebase e mesmo padrão da barbearia: login Google, /acessos/{email}, convite do painel, licença (/licencas/{bid}).
 // Dados de cada mercadinho em /mercadinhos/{bid}/...
-import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=4';
+import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=5';
 import { qrSvg } from './qr.js?v=2';
 const DEMO = DB.modo === 'demo';
 // Demonstração com o nome do mercadinho do cliente: index.html?demo&loja=Mercadinho%20Doce%20Lar (fica guardado neste aparelho)
@@ -746,7 +746,7 @@ async function carregarLicenca() {
     if (DEMO && DEMO_LOJA) S.lic = null;   // apresentação pro cliente: sem aviso de mensalidade
     else if (DEMO) { const h = hojeStr(); S.lic = { empresa: 'HR Smart', mes: h.slice(0, 7), venc: h.slice(0, 8) + '10', valor: 49.9, status: h.slice(8) > '10' ? 'atrasada' : h.slice(8) >= '05' ? 'vence' : 'aberta', lembrete: true, pix: '', contato: '' }; }
     else S.lic = await DB.get('/licencas', DB.bid);
-  } catch { S.lic = null; }
+  } catch { S.lic = S.lic || null; } // não leu agora: vale a última resposta
   const te = window.HRPedido?.teste(S.lic, S.loja?.criadoEm); if (te && te.falta < 1 && !S.lic.bloqueado) Object.assign(S.lic, { bloqueado: true, motivo: 'Para continuar usando, fale com a HR Smart.' }); // acabou o teste grátis
   if (S.lic?.bloqueado) return telaSuspensa(); if (te && !DEMO && S.op?.papel === 'dono' && !travado()) HRPedido.avisaTeste(te, cfgPedido());
   pintarAvisos();
@@ -3681,7 +3681,7 @@ async function boot() {
   try { await DB.init(); } catch (e) { console.error(e); return telaErro('Não foi possível iniciar o sistema. Confira a internet e tente de novo.'); }
   DB.onAuth(async u => {
     if (!u) return telaLogin();
-    let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
+    let ac; try { ac = await DB.le('/acessos', u.email); } catch (e) { console.error(e); return HRLoja.semConexao(); } // falha de internet nunca vira "não tem conta"
     if (!ac && DEMO) { await semearDemo(); ac = await DB.get('/acessos', u.email); }
     if (DEMO && ac && ac.papel === 'dono' && MARCA_DEMO?.dono) ac = { ...ac, nome: MARCA_DEMO.dono };
     if (DEMO && ac && /[?&]como=caixa/.test(location.search)) ac = { ...ac, papel: 'atendente', nome: 'Ana Paula (caixa)' };
@@ -3689,7 +3689,7 @@ async function boot() {
     if (!ac) return telaCriar();
     DB.bid = ac.bid;
     let merc = null;
-    try { merc = await DB.getMerc(ac.bid); } catch (e) { console.warn(e); merc = JSON.parse(LS.getItem('mc_merc_' + ac.bid) || 'null'); }
+    try { merc = await DB.le('/mercadinhos', ac.bid); } catch (e) { console.warn(e); merc = JSON.parse(LS.getItem('mc_merc_' + ac.bid) || 'null'); if (!merc) return HRLoja.semConexao(); }
     if (!merc) return telaOutroSistema();
     if (DEMO && DEMO_LOJA && (merc.nome !== DEMO_LOJA || (MARCA_DEMO && (merc.logo !== LOGO_DEMO() || (merc.config || {}).cor !== COR_DEMO)))) { merc = { ...merc, pix: merc.pix || '74999990000', pix_nome: DEMO_LOJA, nome: DEMO_LOJA, logo: MARCA_DEMO ? LOGO_DEMO() : (merc.logo || LOGO_DEMO()), config: { ...(merc.config || {}), cor: MARCA_DEMO ? COR_DEMO : ((merc.config || {}).cor || COR_DEMO) } }; try { await DB.set('/mercadinhos', ac.bid, merc, false); } catch (e) { console.warn(e); } }
     // demonstração geral (?demo sem loja): sempre com a cara do Sistema HR, nunca de um cliente
@@ -3701,7 +3701,7 @@ async function boot() {
     try { S.correcoes = JSON.parse(LS.getItem(chave('correcoes')) || '[]'); } catch { S.correcoes = []; }
     S.destaque = S.carrinho.at(-1)?.k || null;
     await carregarLicenca(); if (S.lic?.bloqueado) return;
-    ouvirDados();
+    ouvirDados(); if (!DEMO) window.HRLoja?.lendo(() => S._montado);
     setInterval(carregarLicenca, 30 * 60e3);
   });
 }

@@ -119,7 +119,13 @@ export const DB = {
   // ---------- Leitura ----------
   listen(col, cb, filtro) {
     if (this.modo === 'firebase') {
-      return ff.onSnapshot(this._q(col, filtro), s => cb(s.docs.map(d => ({ ...d.data(), id: d.id }))), e => console.error(col, e));
+      // Lista vazia vinda só da cópia do aparelho não é "não tem nada": espera a nuvem confirmar, se este aparelho nunca leu esta lista (PADRAO-LOJA-HR, regra 2)
+      const k = `hr_leu_m_${this.bid || ''}_${col}`; let passou = false;
+      return ff.onSnapshot(this._q(col, filtro), { includeMetadataChanges: true }, s => {
+        const nuvem = !s.metadata.fromCache; if (nuvem) try { if (!localStorage.getItem(k)) localStorage.setItem(k, '1'); } catch { }
+        if (!passou) { if (!nuvem && s.empty) { let leu = false; try { leu = !!localStorage.getItem(k); } catch { } if (!leu) return; } passou = true; } else if (!s.docChanges().length) return;
+        cb(s.docs.map(d => ({ ...d.data(), id: d.id })));
+      }, e => console.error(col, e));
     }
     const k = this._key(col);
     const run = () => cb(this._filtra(Object.entries(this._lread(col)).map(([id, v]) => ({ ...v, id })), filtro));
@@ -129,6 +135,16 @@ export const DB = {
   async query(col, filtro) {
     if (this.modo === 'firebase') { const s = await ff.getDocs(this._q(col, filtro)); return s.docs.map(d => ({ ...d.data(), id: d.id })); }
     return this._filtra(Object.entries(this._lread(col)).map(([id, v]) => ({ ...v, id })), filtro);
+  },
+  // Leitura que não confunde "não existe" com "não consegui ler": insiste e, se não der, avisa com o código 'sem-leitura'
+  async le(col, id, vezes = 5) {
+    if (this.modo !== 'firebase') return this.get(col, id);
+    for (let n = 1; ; n++) {
+      try { const d = await ff.getDoc(ff.doc(fs, this._path(col), id)); if (d.exists()) { const x = d.data(); return { ...x, id: d.id }; } if (!d.metadata.fromCache) return null; }
+      catch (e) { if (e.code === 'permission-denied') return null; console.warn('leitura', col, n, e.code || e); }
+      if (n >= vezes || !navigator.onLine) throw Object.assign(new Error('sem leitura'), { code: 'sem-leitura' });
+      await new Promise(k => setTimeout(k, 500 * n));
+    }
   },
   async get(col, id) {
     if (this.modo === 'firebase') { const d = await ff.getDoc(ff.doc(fs, this._path(col), id)); return d.exists() ? { ...d.data(), id: d.id } : null; }

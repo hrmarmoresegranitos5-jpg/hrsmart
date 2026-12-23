@@ -1,7 +1,7 @@
 // HR Smart · painel — sempre busca a versão nova (sem cache do navegador); sem internet, usa a última guardada
-const CACHE = 'hrsmart-painel-v78';
+const CACHE = 'hrsmart-painel-v79';
 self.addEventListener('install', e => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('hrsmart-painel') || k.startsWith('painel')) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;

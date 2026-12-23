@@ -110,7 +110,7 @@ async function boot() {
   try { await DB.init(); } catch (e) { console.error(e); return telaErro('Não foi possível iniciar o Firebase. Confira o arquivo firebase-config.js.'); }
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
-    let ac = await DB.get('/acessos', u.email).catch(e => { console.error(e); return null; });
+    let ac; try { ac = await DB.le('/acessos', u.email); } catch (e) { console.error(e); $('#boot').hidden = true; return HRLoja.semConexao(); } // falha de internet nunca vira "não tem conta"
     if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=115'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
     if (entradaCod() && await telaEntrada(ac)) return;
@@ -299,6 +299,7 @@ function iniciarApp() {
   { const ir = new URLSearchParams(location.search).get('ir'); if (['balcao', 'agenda', 'caixa', 'clientes', 'zap', ...(ehBarbeiro() ? ['meu'] : [])].includes(ir)) S.view = ir; }
   unsubs.bar = DB.listenBar(b => { if (!b) return; S.bar = b; pronto('bar'); });
   carregarLicenca(); setInterval(carregarLicenca, 30 * 60e3);
+  if (DB.modo === 'firebase') window.HRLoja?.lendo(() => NECESSARIOS.every(x => S.prontos.has(x)));
   const L = (col, key, f) => { unsubs[key] = DB.listen(col, arr => { S[key] = arr; pronto(key); }, f); };
   L('barbeiros', 'barbeiros'); L('servicos', 'servicos'); L('clientes', 'clientes'); L('produtos', 'produtos');
   if (S.acesso?.papel === 'dono') { L('/acessos', 'acessos', { campo: 'bid', eq: DB.bid }); L('folha', 'folha'); } // folha = salários/comissões (só o dono)
@@ -1977,13 +1978,13 @@ function formCliente(c) {
     <label class="fld"><span>WhatsApp</span><input id="kTel" inputmode="tel" value="${esc(telBonito(c?.tel || ''))}" placeholder="(74) 9 9999-9999"></label>
     <label class="fld"><span>Aniversário</span><input type="date" id="kNasc" value="${esc(c?.nasc || '')}"></label>
     <label class="fld"><span>Anotações (estilo de corte, preferências)</span><textarea id="kObs" rows="3" placeholder="Ex.: degradê navalhado, risquinho do lado esquerdo">${esc(c?.obs || '')}</textarea></label>
-    ${c && S.bar.fidelidade?.ativo && dono() ? `<label class="fld"><span>Selos de fidelidade</span><input type="number" id="kSelos" min="0" value="${c.selos || 0}"></label>` : ''}
+    ${c && S.bar.fidelidade?.ativo && dono() ? `<label class="fld"><span>Selos de fidelidade</span><input type="number" id="kSelos" min="0" data-era="${c.selos || 0}" value="${c.selos || 0}"></label>` : ''}
   </div><div class="sheet-foot">${c && dono() ? `<button class="btn ghost red" data-act="delCli" data-id="${c.id}">${ICO.trash}</button>` : '<span></span>'}<button class="btn primary" data-act="salvarCli" data-id="${c?.id || ''}">${ICO.check}Salvar</button></div>`);
 }
 ACT.salvarCli = async el => {
   const nome = $('#kNome').value.trim(); if (!nome) return toast('Informe o nome', 'erro');
   const d = { nome, tel: telLimpo($('#kTel').value), nasc: $('#kNasc').value, obs: $('#kObs').value.trim() };
-  if ($('#kSelos')) d.selos = Math.max(0, +$('#kSelos').value || 0);
+  if ($('#kSelos') && $('#kSelos').value !== $('#kSelos').dataset.era) d.selos = Math.max(0, +$('#kSelos').value || 0);
   if (el.dataset.id) await DB.set('clientes', el.dataset.id, d); else await DB.add('clientes', { ...d, visitas: 0, totalGasto: 0, selos: 0, criadoEm: hoje() });
   if (el.dataset.id) { const c0 = cli(el.dataset.id); if (c0?.cartao) publicaCartao({ ...c0, ...d }).catch(() => {}); }
   fecharSheet(); toast('Cliente salvo', 'ok');
@@ -2688,7 +2689,7 @@ ACT.editProd = el => {
     <label class="fld" id="pPctBox" hidden><span>Margem em cima do custo</span><div class="pl-pct"><input id="pPct" type="number" min="0" step="5" data-in="pPreco" value="${p?.margem ?? 50}"><b>%</b></div></label></div>` : ''}
     <label class="fld"><span>Preço de venda</span><input id="pPreco" inputmode="decimal" data-in="pPreco" value="${p ? String(p.preco).replace('.', ',') : ''}"></label>
     <small class="muted" id="pLucro"></small>
-    <div class="fld2"><label class="fld"><span>Estoque</span><input type="number" id="pEst" value="${p?.estoque ?? 0}"></label>
+    <div class="fld2"><label class="fld"><span>Estoque</span><input type="number" id="pEst" data-era="${p?.estoque ?? 0}" value="${p?.estoque ?? 0}"></label>
     <label class="fld"><span>Avisar quando chegar em</span><input type="number" id="pMin" value="${p?.minimo ?? 2}"></label></div>
     <label class="sw"><input type="checkbox" id="pVit" ${p ? (p.vitrine ? 'checked' : '') : 'checked'}><i></i>Mostrar no link de agendamento (vitrine)</label>
   </div><div class="sheet-foot">${p && dono() ? `<button class="btn ghost red" data-act="delProd" data-id="${p.id}">${ICO.trash}</button>` : '<span></span>'}<button class="btn primary" data-act="salvarProd" data-id="${p?.id || ''}">${ICO.check}Salvar</button></div>`);
@@ -2697,6 +2698,7 @@ ACT.salvarProd = async el => {
   const nome = $('#pNome').value.trim(); if (!nome) return toast('Informe o nome', 'erro');
   if (!num($('#pPreco').value)) return toast('Coloque o preço de venda (ou o custo e a margem)', 'erro');
   const d = { nome, marca: $('#pMarca').value.trim(), ean: $('#pEan').value.replace(/\D/g, ''), categoria: $('#pCat').value, desc: $('#pDesc').value.trim(), preco: num($('#pPreco').value), estoque: +$('#pEst').value || 0, minimo: +$('#pMin').value || 0, vitrine: $('#pVit').checked };
+  if (el.dataset.id && String(d.estoque) === String(+$('#pEst').dataset.era || 0)) delete d.estoque; // não mexeu na quantidade: não apaga a venda feita em outro aparelho
   if (dono()) { d.margem = S._pModo === 'margem' ? num($('#pPct').value) : null; d.custo = num($('#pCusto').value); } // o custo só o dono vê e muda
   else { const ant = S.produtos.find(x => x.id === el.dataset.id); d.margem = null; }
   if (PF !== null) { d.foto = PF; d.mini = await miniFoto(PF); } // '' = sem foto
@@ -6114,7 +6116,7 @@ async function carregarLicenca() {
   try {
     if (DB.modo === 'demo') { const h = hoje(); S.lic = { empresa: 'HR Smart', mes: h.slice(0, 7), venc: h.slice(0, 8) + '10', valor: 20, permuta: '2 cortes', status: h.slice(8) > '10' ? 'atrasada' : h.slice(8) >= '05' ? 'vence' : 'aberta', lembrete: true, pix: '', contato: '', parceiro: { nome: 'Giliard Hangel', tel: '5574999990000', credito: 80, valorUso: 40, desc: 'Corte, barba e sobrancelha' } }; }
     else S.lic = await DB.get('/licencas', DB.bid);
-  } catch { S.lic = null; }
+  } catch { S.lic = S.lic || null; } // não leu agora: vale a última resposta
   const te = window.HRPedido?.teste(S.lic, S.bar?.criadoEm); if (te && te.falta < 1 && !S.lic.bloqueado) Object.assign(S.lic, { bloqueado: true, motivo: 'Para continuar usando, fale com a HR Smart.' }); // acabou o teste grátis
   if (S.lic?.bloqueado) return telaSuspensa(); if (te && dono() && !travado() && DB.modo === 'firebase') HRPedido.avisaTeste(te, cfgPedido());
   if (S.prontos?.has?.('bar')) render();

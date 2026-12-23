@@ -1,0 +1,11 @@
+/* Teclado do celular aberto (classe e --teclado vêm de loja.js): menu some e as barras fixas saem de cima do campo. PADRAO-LOJA-HR, regra 10 */
+html.teclado :is(.bottom,#fab,#bv,.navbaixo,#pilula,#zapPops){display:none!important}
+html.teclado :is(.sheet-foot,.modal>footer,.pdv-dir){position:static!important}
+html.teclado :is(.sheet-bg,#folha,.cl-folha){padding-bottom:var(--teclado,0px)}
+html.teclado :is(.sheet,.fl,.cl-folha>div){max-height:calc(100dvh - var(--teclado,0px) - 16px)!important}
+html.teclado .fundo{align-items:flex-start;padding:8px 8px calc(8px + var(--teclado,0px))}
+html.teclado .fundo .modal{max-height:calc(100dvh - var(--teclado,0px) - 16px)}
+html.teclado .fl>footer{padding-top:8px;padding-bottom:8px}
+html.teclado .fl>footer .b{min-height:48px}
+/* enquanto os dados não chegam, ninguém lança nada */
+html.lendo #fab{display:none!important}

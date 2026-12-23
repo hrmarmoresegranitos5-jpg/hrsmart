@@ -25,7 +25,16 @@ export const DB = {
   bid: null,
   user: null,
 
+  // Sem resposta da nuvem em 4 s (ou sem internet), segue a vida: o Firebase guardou no aparelho e envia sozinho.
+  // Acessos, convites e a página do cliente esperam a confirmação de verdade.
+  _segue(p, cols) {
+    if (this._publico || window.FB_SEM_CACHE) return p;
+    if (cols.some(c => c.startsWith('/'))) return navigator.onLine ? p : Promise.race([p, new Promise((_, n) => setTimeout(() => n(Object.assign(new Error('sem internet'), { code: 'sem internet' })), 1500))]);
+    let foi = false;
+    return Promise.race([p.catch(e => { if (foi) { console.error(e); dispatchEvent(new CustomEvent('hr-recusou')); } else throw e; }), new Promise(k => setTimeout(() => { foi = true; k(); }, navigator.onLine ? 4000 : 150))]).then(r => { if (foi) dispatchEvent(new CustomEvent('hr-depois')); return r; });
+  },
   async init({publico=false} = {}) {
+    this._publico = publico;
     if (this.modo !== 'firebase') return;
     const [sdk, firestore, login] = await Promise.all([
       import(FB + 'firebase-app.js'), import(FB + 'firebase-firestore.js'),
@@ -137,7 +146,13 @@ export const DB = {
   // ---------- Leitura ----------
   listen(col, cb, filtro) {
     if (this.modo === 'firebase') {
-      return ff.onSnapshot(this._q(col, filtro), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.error(col, e));
+      // Lista vazia vinda só da cópia do aparelho não é "não tem nada": espera a nuvem confirmar, se este aparelho nunca leu esta lista (PADRAO-LOJA-HR, regra 2)
+      const k = `hr_leu_b_${this.bid || ''}_${col}`; let passou = false;
+      return ff.onSnapshot(this._q(col, filtro), { includeMetadataChanges: true }, s => {
+        const nuvem = !s.metadata.fromCache; if (nuvem) try { if (!localStorage.getItem(k)) localStorage.setItem(k, '1'); } catch { }
+        if (!passou) { if (!nuvem && s.empty) { let leu = false; try { leu = !!localStorage.getItem(k); } catch { } if (!leu) return; } passou = true; } else if (!s.docChanges().length) return;
+        cb(s.docs.map(d => ({ id: d.id, ...d.data() })));
+      }, e => console.error(col, e));
     }
     const k = this._key(col);
     const run = () => cb(this._filtra(Object.entries(this._lread(col)).map(([id, v]) => ({ id, ...v })), filtro));
@@ -148,6 +163,16 @@ export const DB = {
     if (this.modo === 'firebase') { const s = await ff.getDocs(this._q(col, filtro)); return s.docs.map(d => ({ id: d.id, ...d.data() })); }
     return this._filtra(Object.entries(this._lread(col)).map(([id, v]) => ({ id, ...v })), filtro);
   },
+  // Leitura que não confunde "não existe" com "não consegui ler": insiste e, se não der, avisa com o código 'sem-leitura'
+  async le(col, id, vezes = 5) {
+    if (this.modo !== 'firebase') return this.get(col, id);
+    for (let n = 1; ; n++) {
+      try { const d = await ff.getDoc(ff.doc(fs, this._path(col), id)); if (d.exists()) { const x = d.data(); return { ...x, id: d.id }; } if (!d.metadata.fromCache) return null; }
+      catch (e) { if (e.code === 'permission-denied') return null; console.warn('leitura', col, n, e.code || e); }
+      if (n >= vezes || !navigator.onLine) throw Object.assign(new Error('sem leitura'), { code: 'sem-leitura' });
+      await new Promise(k => setTimeout(k, 500 * n));
+    }
+  },
   async get(col, id) {
     if (this.modo === 'firebase') { const d = await ff.getDoc(ff.doc(fs, this._path(col), id)); return d.exists() ? { id: d.id, ...d.data() } : null; }
     const v = this._lread(col)[id]; return v ? { id, ...v } : null;
@@ -157,12 +182,12 @@ export const DB = {
   async set(col, id, data, merge = true) {
     id = id || novoId();
     const limpo = JSON.parse(JSON.stringify(data));
-    if (this.modo === 'firebase') { await ff.setDoc(ff.doc(fs, this._path(col), id), limpo, { merge }); return id; }
+    if (this.modo === 'firebase') { await this._segue(ff.setDoc(ff.doc(fs, this._path(col), id), limpo, { merge }), [col]); return id; }
     const o = this._lread(col); o[id] = merge ? { ...(o[id] || {}), ...limpo } : limpo; this._lwrite(col, o); return id;
   },
   add(col, data) { return this.set(col, null, data, false); },
   async del(col, id) {
-    if (this.modo === 'firebase') return ff.deleteDoc(ff.doc(fs, this._path(col), id));
+    if (this.modo === 'firebase') return this._segue(ff.deleteDoc(ff.doc(fs, this._path(col), id)), [col]);
     const o = this._lread(col); delete o[id]; this._lwrite(col, o);
   },
   // ops: [{op:'set'|'del', col, id, data, merge}]
@@ -175,7 +200,7 @@ export const DB = {
         else if (o.inc) b.set(ref, { ...JSON.parse(JSON.stringify(o.data || {})), ...Object.fromEntries(Object.entries(o.inc).map(([k, v]) => [k, ff.increment(v)])) }, { merge: true }); // soma no servidor: dois aparelhos vendendo juntos não se atropelam
         else b.set(ref, JSON.parse(JSON.stringify(o.data)), { merge: !!o.merge });
       }
-      return b.commit();
+      return this._segue(b.commit(), ops.map(o => o.col));
     }
     // demo: simula a regra "slot já existe" para evitar horário duplicado no agendamento online
     for (const o of ops) if (o.op === 'set' && o.col === 'slots' && o.publico && this._lread('slots')[o.id]) throw Object.assign(new Error('ocupado'), { code: 'permission-denied' });
@@ -201,7 +226,7 @@ export const DB = {
     return () => { subsLocal[k] = subsLocal[k].filter(f => f !== run); };
   },
   async saveBar(data) {
-    if (this.modo === 'firebase') return ff.setDoc(ff.doc(fs, 'barbearias', this.bid), JSON.parse(JSON.stringify(data)), { merge: true });
+    if (this.modo === 'firebase') return this._segue(ff.setDoc(ff.doc(fs, 'barbearias', this.bid), JSON.parse(JSON.stringify(data)), { merge: true }), ['barbearia']);
     const k = 'bb_root_barbearias', o = JSON.parse(LS.getItem(k) || '{}');
     o[this.bid] = { ...(o[this.bid] || {}), ...JSON.parse(JSON.stringify(data)) };
     LS.setItem(k, JSON.stringify(o)); (subsLocal[k] || []).forEach(f => f());
