@@ -25,6 +25,8 @@ const I = {
   print: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/></svg>',
 };
 const SISTEMAS = ['Barbearia', 'Mercadinho', 'Estúdio de unhas', 'Sobrancelhas e cílios', 'Pedido Certo (lanchonete)', 'Ordem de serviço (assistência)', 'Loja / vitrine', 'Financeiro', 'Site', 'Outro'];
+// Mensalidade sugerida por sistema (pesquisa de dez/2026 em docs/PRECOS-SUGERIDOS.md). É só o ponto de partida: o valor combinado é digitado em cada cliente.
+const SUG = { Barbearia: 99.9, Mercadinho: 99.9, 'Estúdio de unhas': 39.9, 'Sobrancelhas e cílios': 39.9, 'Pedido Certo (lanchonete)': 89.9, 'Ordem de serviço (assistência)': 49.9, 'Loja / vitrine': 59.9 };
 const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', transferencia: 'Transferência', cartao: 'Cartão', permuta: 'Só permuta' };
 const S = { view: 'inicio', cfg: null, clientes: [], cobs: [], aba: 'abertas', busca: '', mes: hoje().slice(0, 7), prontos: new Set() };
 const mesNome = (m, longo) => { const [y, mm] = m.split('-').map(Number); return longo ? `${MES_LONGO[mm - 1]} de ${y}` : `${MES[mm - 1]}/${String(y).slice(2)}`; };
@@ -121,7 +123,7 @@ async function sincLicenca(cli) {
     : { empresa: 'HR Smart', cliente: cli.id, status: 'em_dia', lembrete: false, abertas: 0, atualizado: new Date().toISOString() };
   const cm = S.cobs.find(c => c.cliente === cli.id && c.mes === hoje().slice(0, 7)) || S.cobs.filter(c => c.cliente === cli.id).sort((a, b) => b.mes.localeCompare(a.mes))[0];
   if (+cli.plano?.permutaValor) d.parceiro = { nome: S.cfg?.nome || DB.user?.nome || 'HR Smart', tel: S.cfg?.whatsapp || '', credito: +cli.plano.permutaValor, valorUso: +cli.plano.permutaUnit || 0, desc: cli.plano.permuta || '', mes: cm?.mes || hoje().slice(0, 7) };
-  const ant = (S.lics || []).find(l => l.id === cli.bid); if (ant?.bloqueado) Object.assign(d, { bloqueado: true, motivo: ant.motivo || '', bloqueadoEm: ant.bloqueadoEm || '' });
+  const ant = (S.lics || []).find(l => l.id === cli.bid); ['plano', 'testeDe', 'testeDias', 'valorMes'].forEach(k => { if (ant?.[k] != null) d[k] = ant[k]; }); if (ant?.bloqueado) Object.assign(d, { bloqueado: true, motivo: ant.motivo || '', bloqueadoEm: ant.bloqueadoEm || '' });
   if (!d.contato) d.contato = S.cfg?.whatsapp || '';
   try { await DB.set('/licencas', cli.bid, d, false); } catch (e) { console.warn('licença', e); }
 }
@@ -157,7 +159,8 @@ function telaLogin() {
 const TIPO_PED = { desligar: 'Quer poder desligar', funcao: 'Quer uma função nova', naoGostou: 'Não gostou', outro: 'Pedido' };
 function avisarPedido(x) {
   const t = `${TIPO_PED[x.tipo] || 'Pedido'} · ${x.loja || x.bid}`;
-  toast('🔔 ' + t, 'ok');
+  const nf = fotosPed(x.id).length;
+  if (window.HRAviso) HRAviso.mostra({ id: 'ped' + x.id, tipo: 'info', marca: x.loja || x.bid, titulo: TIPO_PED[x.tipo] || 'Pedido', texto: (x.texto || '').slice(0, 160), tempo: 15000, acoes: [{ t: nf ? `Ver pedido e ${nf} foto${nf > 1 ? 's' : ''}` : 'Ver pedido', pri: 1, faz: () => ACT.pedAbrir({ dataset: { id: x.id } }) }] }); else toast('🔔 ' + t, 'ok');
   try { const c = new (window.AudioContext || window.webkitAudioContext)(); [784, 1047].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; o.connect(g); g.connect(c.destination); const t0 = c.currentTime + i * .18; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.25, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .4); o.start(t0); o.stop(t0 + .45); }); } catch { }
   try { if ('Notification' in window && Notification.permission === 'granted') navigator.serviceWorker?.getRegistration().then(r => r ? r.showNotification('HR Smart · pedido de cliente', { body: t + '\n' + (x.texto || ''), tag: 'ped-' + x.id, icon: 'icons/icon-192.png' }) : new Notification('HR Smart · pedido de cliente', { body: t })); } catch { }
   try { navigator.vibrate?.([80, 60, 80]); } catch { }
@@ -168,15 +171,15 @@ function blocoPedidos() {
   const perm = 'Notification' in window && (Notification.permission === 'default' || (Notification.permission === 'granted' && !localStorage.getItem('hr_push')));
   return `<section class="card ped-cli"><div class="ped-cab"><h2>🔔 Pedidos dos clientes <i class="ped-n">${l.length}</i></h2>${perm ? '<button class="btn sm" data-act="notifOn">Ativar notificação</button>' : ''}</div>
     ${l.map(x => `<div class="ped-i"><div><b>${esc(x.loja || x.bid)}</b> <small class="mut">${esc(x.sistema || '')} · ${esc(x.em ? dataCurta(x.em.slice(0, 10)) : '')} ${esc((x.em || '').slice(11, 16))}</small>
-      <p><i class="chip">${esc(TIPO_PED[x.tipo] || 'Pedido')}</i> ${esc(x.texto || '')}</p><small class="mut">${esc(x.nome || '')}${x.email ? ' · ' + esc(x.email) : ''}</small></div>
-      <div class="ped-b">${x.whatsapp ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.whatsapp, `Oi! Aqui é da HR Smart. Recebi seu pedido no sistema: "${x.texto || ''}". `)}">${I.wa}Responder</a>` : ''}<button class="btn sm ok" data-act="pedOk" data-id="${x.id}">Resolvido</button></div></div>`).join('')}</section>`;
+      <p><i class="chip">${esc(TIPO_PED[x.tipo] || 'Pedido')}</i> ${esc(x.texto || '')}</p><small class="mut">${esc(x.nome || '')}${x.email ? ' · ' + esc(x.email) : ''}</small>${tiraPed(x.id)}</div>
+      <div class="ped-b"><button class="btn sm pri" data-act="pedClaude" data-id="${x.id}">${I.copy}Mandar pro Claude</button>${x.fazendo ? '<i class="chip hoje">Fazendo</i>' : `<button class="btn sm" data-act="pedFaz" data-id="${x.id}">Estou fazendo</button>`}${x.whatsapp ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.whatsapp, `Oi! Aqui é da HR Smart. Recebi seu pedido no sistema: "${x.texto || ''}". `)}">${I.wa}Responder</a>` : ''}<button class="btn sm ok" data-act="pedOk" data-id="${x.id}">Resolvido</button></div></div>`).join('')}</section>`;
 }
 function iniciar() {
   tirarBoot(); $('#login').hidden = true; $('#app').hidden = false; setTimeout(() => entrada($('#app')), 60);
   const L = (col, k) => DB.listen(col, arr => { S[k] = arr; S.prontos.add(k); if (S.prontos.size >= 3) { if (!S._gerou) { S._gerou = 1; autoLojasProprias().catch(e => console.warn(e)); gerarCobrancas().then(() => setTimeout(() => { carregarUsosApp(); if (DB.modo !== 'demo') S.clientes.filter(c => c.bid).forEach(sincLicenca); }, 800)); } render(); } });
   DB.listen('/hrsm', arr => { S.cfg = arr.find(x => x.id === 'config') || {}; S.prontos.add('cfg'); render(); });
   L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs');
-  DB.listen('/licencas', arr => { S.lics = arr; render(); });
+  DB.listen('/licencas', arr => { S.lics = arr; render(); setTimeout(checaTestes, 1500); });
   DB.listen('/barbearias', arr => { S.bars = arr; render(); });
   DB.listen('/convites', arr => { S.convites = arr; render(); });
   DB.listen('/mercadinhos', arr => { S.mercs = arr; render(); });
@@ -223,7 +226,7 @@ function vInicio() {
   const sem7 = addDays(hoje(), 7), logo = abertas.filter(c => status(c).k !== 'atrasada' && c.venc <= sem7), logoV = logo.reduce((t, c) => t + aReceberDe(c), 0);
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
-  ${blocoPedidos()}${blocoInst()}
+  ${blocoPedidos()}${blocoTestes()}${blocoInst()}
   <div class="kpis">
     <div class="kpi hero"><small>Entra por mês</small><b>${brl(mrr)}</b><span>${perm ? `+ ${brl(perm)} em permuta · ` : ''}${ativos.length} cliente${ativos.length === 1 ? '' : 's'} ativo${ativos.length === 1 ? '' : 's'}</span></div>
     <div class="kpi"><small>Recebido em ${MES[+atual.slice(5) - 1]}</small><b class="ok">${brl(receb)}</b><span>${doMes.filter(c => status(c).k === 'paga').length} de ${doMes.length} mensalidades</span></div>
@@ -327,8 +330,8 @@ function formCli(cli) {
     <div class="form">
       <div class="row2"><label><span>Empresa</span><input id="fEmp" value="${esc(cli?.empresa || '')}" placeholder="Ex.: Bittencourtt Barbershop"></label><label><span>Responsável</span><input id="fNome" value="${esc(cli?.nome || '')}" placeholder="Ex.: Hugo Bittencourtt"></label></div>
       <div class="row2"><label><span>WhatsApp</span><input id="fZap" inputmode="tel" value="${esc(telBonito(cli?.whatsapp || ''))}" placeholder="(74) 9 9999-9999"></label><label><span>Cidade</span><input id="fCid" value="${esc(cli?.cidade || 'Pilão Arcado')}"></label></div>
-      <div class="row2"><label><span>Sistema</span><select id="fSis">${SISTEMAS.map(s => `<option ${cli?.sistema === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label><label><span>Situação</span><select id="fSt">${[['ativo', 'Ativo'], ['pausado', 'Pausado'], ['cancelado', 'Cancelado']].map(([k, t]) => `<option value="${k}" ${(cli?.status || 'ativo') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
-      <h4>Mensalidade</h4>
+      <div class="row2"><label><span>Sistema</span><select id="fSis" data-in="sugere">${SISTEMAS.map(s => `<option ${cli?.sistema === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label><label><span>Situação</span><select id="fSt">${[['ativo', 'Ativo'], ['pausado', 'Pausado'], ['cancelado', 'Cancelado']].map(([k, t]) => `<option value="${k}" ${(cli?.status || 'ativo') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <h4>Mensalidade <small class="mut" id="fSug">${sugTxt(cli?.sistema || SISTEMAS[0])}</small></h4>
       <div class="row3"><label><span>Valor em dinheiro (R$)</span><input id="fVal" type="number" step="0.01" min="0" value="${p.valor ?? ''}" placeholder="99"></label><label><span>Vence todo dia</span><input id="fDia" type="number" min="1" max="31" value="${p.dia || 10}"></label><label><span>Cliente desde</span><input id="fIni" type="month" value="${cli?.inicio || hoje().slice(0, 7)}"></label></div>
       <h4>Crédito em serviços (permuta) · opcional</h4><p class="mut sm-t">Ex.: R$ 80 por mês em cortes na barbearia. Se você usar menos, ele te paga a diferença no fim do mês; se usar mais, você paga pra ele.</p>
       <div class="row3"><label><span>Crédito por mês (R$)</span><input id="fPermV" type="number" step="0.01" min="0" value="${p.permutaValor ?? ''}" placeholder="80"></label><label><span>Cada uso vale (R$)</span><input id="fPermU" type="number" step="0.01" min="0" value="${p.permutaUnit ?? ''}" placeholder="40"></label><label><span>O que é</span><input id="fPerm" value="${esc(p.permuta || '')}" placeholder="Corte, barba e sobrancelha"></label></div>
@@ -388,15 +391,18 @@ ACT.pedOk = el => {
   const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return;
   const sug = x.tipo === 'desligar' ? 'Pronto! Agora você liga e desliga isso em Ajustes › Funções do sistema.' : x.tipo === 'funcao' ? 'Pronto! A função nova já está no seu sistema.' : 'Pronto! Ajustamos do jeito que você pediu.';
   sheet(`${shTop('Resolver pedido', esc(x.loja || x.bid))}<div class="form"><p class="mut" style="margin:0 0 10px">"${esc(x.texto || '')}"</p>
-    <label><span>Título do aviso</span><input id="rTit" maxlength="60" value="Tá resolvido ✅"></label>
+    <label><span>Título do aviso</span><input id="rTit" maxlength="60" value="Atendemos seu pedido"></label>
     <label><span>O que mudou e onde achar (aparece pro cliente)</span><textarea id="rTxt" rows="4" maxlength="400">${esc(sug)}</textarea></label>
-    <label><span>Abrir qual tela no botão "Ver agora"</span><select id="rIr"><option value="">Nenhuma</option><option value="ajustes" ${x.tipo === 'desligar' ? 'selected' : ''}>Ajustes › Funções do sistema</option><option value="vender">Caixa / Vender</option><option value="relatorios">Relatórios</option><option value="produtos">Produtos</option></select></label>
+    <label><span>Abrir qual tela no botão "Ver agora"</span><select id="rIr"><option value="">Nenhuma</option><option value="ajustes" ${x.tipo === 'desligar' ? 'selected' : ''}>Ajustes › Funções do sistema</option><option value="vender">Caixa / Vender</option><option value="relatorios">Relatórios</option><option value="produtos">Produtos</option>${x.sistema === 'unhas' ? [['hoje', 'Hoje'], ['agenda', 'Agenda'], ['clientes', 'Clientes'], ['caixa', 'Caixa'], ['servicos', 'Serviços'], ['galeria', 'Minhas fotos'], ['atendente', 'Atendente'], ['numeros', 'Números']].map(([k, t]) => `<option value="${k}">${t}</option>`).join('') : ''}</select></label>
+    ${fotosPed(x.id).length ? '<label class="chk" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="rApaga" checked><span>Apagar as fotos do pedido depois de enviar</span></label>' : ''}
     <button class="btn pri full" data-act="pedResolver" data-id="${x.id}">Enviar pro cliente</button></div>`);
 };
 ACT.pedResolver = async el => {
-  const tit = $('#rTit').value.trim() || 'Tá resolvido ✅', txt = $('#rTxt').value.trim(), ir = $('#rIr').value;
+  const apaga = $('#rApaga')?.checked, tit = $('#rTit').value.trim() || 'Atendemos seu pedido', txt = $('#rTxt').value.trim(), ir = $('#rIr').value;
   if (txt.length < 3) return toast('Escreva o que mudou', 'erro');
-  try { await DB.set('/hrsm_pedidos', el.dataset.id, { status: 'resolvido', resolvidoEm: new Date().toISOString(), resposta: txt.slice(0, 400), respostaTitulo: tit.slice(0, 60), ir }, true); fechar(); toast('Enviado: o cliente vai ver o aviso no sistema', 'ok'); }
+  try { await DB.set('/hrsm_pedidos', el.dataset.id, { status: 'resolvido', resolvidoEm: new Date().toISOString(), resposta: txt.slice(0, 400), respostaTitulo: tit.slice(0, 60), ir }, true); fechar(); toast('Enviado: o cliente vai ver o aviso no sistema', 'ok');
+    if (DB.modo === 'firebase') DB.token().then(t => fetch(AVISOS_HR + '/hr/resposta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: el.dataset.id, idToken: t }) })).catch(() => { });
+    if (apaga) for (const e of fotosPed(el.dataset.id)) await apagarDeVez(e); }
   catch (e) { toast('Não salvou: ' + (e.message || e), 'erro'); }
 };
 // Notificação mesmo com o painel fechado: inscreve este aparelho no serviço de avisos da HR Smart (só admin)
@@ -517,7 +523,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && sheetAberto()) fech
 // ======================================================= ARQUIVOS QUE OS CLIENTES MANDARAM (pelo sistema deles)
 const tamTxt = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 function cardEnvios(soNovos) {
-  const l = (S.envios || []).filter(e => e.status !== 'enviando' && !e.apagado && (!soNovos || !e.visto)).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
+  const l = (S.envios || []).filter(e => !e.pedido && e.status !== 'enviando' && !e.apagado && (!soNovos || !e.visto)).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
   if (soNovos && !l.length) return '';
   return `<section class="card"><h3>${I.copy} Arquivos que os clientes mandaram${l.filter(e => !e.visto).length ? ` <i class="chip hoje">${l.filter(e => !e.visto).length} novo${l.filter(e => !e.visto).length > 1 ? 's' : ''}</i>` : ''}</h3>
     <p class="mut sm-t">Planilhas, fotos e documentos enviados pelo próprio sistema do cliente (Ajustes → Enviar arquivos pra HR Smart). <b>Por segurança, apague assim que configurar</b>: o cliente é avisado no sistema dele que os arquivos foram apagados.</p>
@@ -617,9 +623,9 @@ function vApps() {
     ${bars.map(b => { const l = licDe(b.id), st = S.stats?.[b.id], cli = S.clientes.find(c => c.bid === b.id);
       return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${b.logo ? `<img class="av lg" src="${esc(srcLogo(b.logo))}" alt="" ${/bittencourt/i.test(b.nome || '') ? ` onerror="this.onerror=null;this.src='../barbearia/img/logo.png'"` : ''}>` : `<i class="av lg" style="--c:${corDe(b.nome)}">${esc(iniciais(b.nome))}</i>`}
         <span><b>${esc(b.nome || b.id)}</b><small>${esc(b.cidade || '')}${b.criadoEm ? ` · desde ${dataCurta(b.criadoEm.slice(0, 10))}/${b.criadoEm.slice(2, 4)}` : ''} · código <code>${esc(b.id)}</code></small></span>
-        ${l?.bloqueado ? '<i class="chip atrasada">Suspenso</i>' : '<i class="chip paga">No ar</i>'}</div>
+        ${chipPlano(l)}${l?.bloqueado ? '<i class="chip atrasada">Suspenso</i>' : '<i class="chip paga">No ar</i>'}</div>
         <div class="app-k"><span><small>Atendimentos (7 dias)</small><b>${st ? (st.erro ? '—' : st.semana) : '…'}</b></span><span><small>Pessoas com acesso</small><b>${st ? (st.erro ? '—' : st.equipe) : '…'}</b></span><span><small>Último uso</small><b>${st?.ult ? quandoUso(st.ult) : '—'}</b></span><span><small>Cliente / cobrança</small><b>${cli ? esc(cli.empresa) : '<span class="neg">sem vínculo</span>'}</b></span></div>
-        <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${b.id}">${I.check}Reativar</button>` : `<button class="btn sm" data-act="suspender" data-b="${b.id}">${I.alert}Suspender</button>`}
+        <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${b.id}">${I.check}Reativar</button>` : `<button class="btn sm" data-act="suspender" data-b="${b.id}">${I.alert}Suspender</button>`}<button class="btn sm" data-act="combinado" data-b="${b.id}">${I.cash}Teste, mensalidade ou grátis</button>
           ${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${b.id}">${I.users}Ligar a um cliente</button>`}
           <a class="btn sm ghost" target="_blank" href="../barbearia/agendar.html?b=${esc(b.id)}">Página de agendamento</a>
           <button class="btn sm ghost" data-act="copiarExe" data-b="${b.id}">${I.copy}Link do programa Windows</button>
@@ -862,7 +868,7 @@ ACT.copiarLink = async el => { try { await navigator.clipboard.writeText(linkCon
 ACT.enviarLink = el => { const c = { id: el.dataset.id, ...(S.convites || []).find(x => x.id === el.dataset.id) }; open(waLink(c.whatsapp, msgLink(c)), '_blank'); };
 ACT.cancelarLink = async el => { if (!confirm('Cancelar este link? Quem tiver ele não consegue mais criar a barbearia.')) return; await DB.set('/convites', el.dataset.id, { cancelado: true }, true); toast('Link cancelado'); };
 ACT.suspender = el => {
-  const b = [...(S.bars || []), ...(S.mercs || [])].find(x => x.id === el.dataset.b);
+  const b = [...(S.bars || []), ...(S.mercs || []), ...(S.ests || [])].find(x => x.id === el.dataset.b);
   sheet(`${shTop('Suspender o sistema', esc(b?.nome || ''))}
     <p class="mut">Ao suspender, todo mundo do sistema (dono e equipe) vê uma tela de "Sistema suspenso" com um botão pra falar com você. Os dados ficam guardados e voltam quando você reativar.</p>
     <div class="form"><label><span>Mensagem que eles vão ver</span><textarea id="sMot" rows="2">Mensalidade em atraso. Fale com a HR Smart pra liberar o sistema.</textarea></label></div>
@@ -899,9 +905,9 @@ function secaoMercs() {
     ${ms.map(m => { const l = licDe(m.id), st = S.statsM?.[m.id], cli = S.clientes.find(c => c.bid === m.id);
       return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${m.logo ? `<img class="av lg" src="${esc(m.logo)}" alt="">` : `<i class="av lg" style="--c:${corDe(m.nome || m.id)}">${esc(iniciais(m.nome || m.id))}</i>`}
         <span><b>${esc(m.nome || m.id)}</b><small>${esc(m.cidade || '')}${m.criadoEm ? ` · desde ${dataCurta(m.criadoEm.slice(0, 10))}/${m.criadoEm.slice(2, 4)}` : ''} · código <code>${esc(m.id)}</code></small></span>
-        ${l?.bloqueado ? '<i class="chip atrasada">Suspenso</i>' : '<i class="chip paga">No ar</i>'}</div>
+        ${chipPlano(l)}${l?.bloqueado ? '<i class="chip atrasada">Suspenso</i>' : '<i class="chip paga">No ar</i>'}</div>
         <div class="app-k"><span><small>Vendas (7 dias)</small><b>${st ? (st.erro ? '—' : st.vendas) : '…'}</b></span><span><small>Faturado (7 dias)</small><b>${st && !st.erro ? brl(st.total) : '—'}</b></span><span><small>Pessoas com acesso</small><b>${st ? (st.erro ? '—' : st.equipe) : '…'}</b></span><span><small>Cliente / cobrança</small><b>${cli ? esc(cli.empresa) : '<span class="neg">sem vínculo</span>'}</b></span></div>
-        <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${m.id}">${I.check}Reativar</button>` : `<button class="btn sm" data-act="suspender" data-b="${m.id}">${I.alert}Suspender</button>`}
+        <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${m.id}">${I.check}Reativar</button>` : `<button class="btn sm" data-act="suspender" data-b="${m.id}">${I.alert}Suspender</button>`}<button class="btn sm" data-act="combinado" data-b="${m.id}">${I.cash}Teste, mensalidade ou grátis</button>
           ${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${m.id}">${I.users}Ligar a um cliente</button>`}
           <a class="btn sm ghost" target="_blank" href="../mercadinho/">Abrir o sistema</a>
           <button class="btn sm ghost" data-act="copiarExeMerc" data-b="${m.id}">${I.copy}Link do programa Windows</button>
@@ -1022,8 +1028,8 @@ function secaoUnhas() {
   const es = [...(S.ests || [])].sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
   return `<section class="card"><h3>${I.users} Estúdios de beleza · na nuvem</h3>${demoBar('unhas', 'Unhas, com dados de exemplo')}${demoBar('olhar', 'Sobrancelhas e cílios, com dados de exemplo')}
     ${es.map(m => { const l = licDe(m.id), cli = S.clientes.find(c => c.bid === m.id);
-      return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${m.logo ? `<img class="av lg" src="${esc(m.logo)}" alt="">` : `<i class="av lg" style="--c:${corDe(m.nome || m.id)}">${esc(iniciais(m.nome || m.id))}</i>`}<span><b>${esc(m.nome || m.id)}</b><small>${esc(m.cidade || '')} · código <code>${esc(m.id)}</code></small></span>${l?.bloqueado ? '<i class="chip atrasada">Suspenso</i>' : '<i class="chip paga">No ar</i>'}</div>
-        <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${m.id}">${I.check}Reativar</button>` : `<button class="btn sm" data-act="suspender" data-b="${m.id}">${I.alert}Suspender</button>`}${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${m.id}">${I.users}Ligar a um cliente</button>`}<a class="btn sm ghost" target="_blank" rel="noopener" href="../unhas/${m.id === 'ellen-nails' ? 'agendar' : 'agenda'}.html?b=${encodeURIComponent(m.id)}">Página da cliente</a></div></div>`; }).join('') || `<div class="vazio">${I.users}<b>Nenhum estúdio ainda</b><span>Gere um link de acesso e mande para a dona criar a senha dela.</span></div>`}
+      return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${m.logo ? `<img class="av lg" src="${esc(m.logo)}" alt="">` : `<i class="av lg" style="--c:${corDe(m.nome || m.id)}">${esc(iniciais(m.nome || m.id))}</i>`}<span><b>${esc(m.nome || m.id)}</b><small>${esc(m.cidade || '')} · código <code>${esc(m.id)}</code></small></span>${chipPlano(l)}${l?.bloqueado ? '<i class="chip atrasada">Suspenso</i>' : '<i class="chip paga">No ar</i>'}</div>
+        <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${m.id}">${I.check}Reativar</button>` : `<button class="btn sm" data-act="suspender" data-b="${m.id}">${I.alert}Suspender</button>`}<button class="btn sm" data-act="combinado" data-b="${m.id}">${I.cash}Teste, mensalidade ou grátis</button>${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${m.id}">${I.users}Ligar a um cliente</button>`}<a class="btn sm ghost" target="_blank" rel="noopener" href="../unhas/${m.id === 'ellen-nails' ? 'agendar' : 'agenda'}.html?b=${encodeURIComponent(m.id)}">Página da cliente</a></div></div>`; }).join('') || `<div class="vazio">${I.users}<b>Nenhum estúdio ainda</b><span>Gere um link de acesso e mande para a dona criar a senha dela.</span></div>`}
     <div class="app-b"><button class="btn pri" data-act="novoLinkUnhas">${I.plus}Novo estúdio</button></div></section>`;
 }
 let CU = null;
@@ -1035,7 +1041,7 @@ ACT.novoLinkUnhas = el => {
     <label><span>O que ela faz</span><select data-in="cu" data-k="ramo">${[['unhas', 'Unhas'], ['olhar', 'Sobrancelhas e cílios']].map(([k, t]) => `<option value="${k}" ${CU.ramo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label><span>Nome do estúdio</span>${inp('empresa', CU.empresa, 'Ex.: Ellen Nails')}</label><label><span>E-mail da dona (pode deixar vazio)</span>${inp('email', CU.email, 'dona@gmail.com', 'email')}<small class="mut">Preenchido: só esse e-mail usa o convite. Vazio: vale para a primeira pessoa que abrir, então mande só para ela.</small></label>
     <div class="row2"><label><span>WhatsApp</span>${inp('whatsapp', telBonito(CU.whatsapp), '(74) 9 9999-9999', 'tel')}</label><label><span>Cidade</span>${inp('cidade', CU.cidade)}</label></div>
-    <div class="row2"><label><span>Código (vai no link)</span>${inp('bid', CU.bid, 'ellen-nails')}</label><label><span>Link vale por (dias)</span>${inp('dias', CU.dias, '7', 'number')}</label></div></div>
+    <div class="row2"><label><span>Código (vai no link)</span>${inp('bid', CU.bid, 'ellen-nails')}</label><label><span>Link vale por (dias)</span>${inp('dias', CU.dias, '7', 'number')}</label></div>${CU.id ? '' : campoPlano({ plano: 'teste' }, 'Estúdio de unhas')}</div>
     <div class="sh-foot"><button class="btn ghost" data-act="fechar">Cancelar</button><button class="btn pri" data-act="criarLinkUnhas">${I.check}${c ? 'Salvar' : 'Gerar link pronto'}</button></div>`);
 };
 IN.cu = el => { const k = el.dataset.k; let v = el.value; if (k === 'bid') { v = slugB(v); CU._b = 1; } if (k === 'whatsapp') v = telLimpo(v); if (k === 'email') v = v.trim().toLowerCase(); CU[k] = v; if (k === 'empresa' && !CU._b && !CU.id) { CU.bid = slugB(v); const b = $('[data-in=cu][data-k=bid]'); if (b) b.value = CU.bid; } };
@@ -1046,11 +1052,79 @@ ACT.criarLinkUnhas = async el => {
   if ((S.convites || []).some(c => c.bid === bid && c.id !== CU.id && stConv(c).k === 'vence')) return toast('Já tem um link aguardando com esse código', 'erro');
   if (el) el.disabled = true;
   const id = CU.id || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
-  const d = { tipo: 'unhas', sistema: 'unhas', empresa, email: CU.email, whatsapp: CU.whatsapp || '', cidade: (CU.cidade || '').trim(), bid, validoAte: addDays(hoje(), Math.max(1, +CU.dias || 7)), usado: false, modelo: { ramo: CU.ramo || 'unhas' }, ...(CU.id ? { editadoEm: new Date().toISOString() } : { criadoEm: new Date().toISOString() }) };
-  try { await DB.set('/convites', id, d, !!CU.id); if (CU.id) { fechar(); return toast('Salvo', 'ok'); }
+  const pl = CU.id ? null : lePlano(); const d = { tipo: 'unhas', sistema: 'unhas', empresa, email: CU.email, whatsapp: CU.whatsapp || '', cidade: (CU.cidade || '').trim(), bid, validoAte: addDays(hoje(), Math.max(1, +CU.dias || 7)), usado: false, modelo: { ramo: CU.ramo || 'unhas' }, ...(CU.id ? { editadoEm: new Date().toISOString() } : { criadoEm: new Date().toISOString() }) };
+  try { if (pl) await DB.set('/licencas', bid, { ...pl, contato: S.cfg?.whatsapp || '' }, true); await DB.set('/convites', id, d, !!CU.id); if (CU.id) { fechar(); return toast('Salvo', 'ok'); }
     const url = linkConvite(id, 'unhas'); sheet(`${shTop('Link pronto', `${esc(empresa)} · vale até ${dataCurta(d.validoAte)}`)}<div class="link-box"><code>${esc(url)}</code><button class="btn sm" data-act="copiarLink" data-id="${id}" data-t="unhas">${I.copy}Copiar</button></div><ol class="passos"><li>Mande o convite para a dona. Ele funciona uma vez só</li><li>Ela cria a senha ou continua com o Google${CU.email ? `, com ${esc(CU.email)}` : ''}</li><li>Toca em <b>Criar meu estúdio</b> e baixa o aplicativo</li></ol><div class="sh-foot">${d.whatsapp ? `<button class="btn wa" data-act="enviarLink" data-id="${id}">${I.wa}Mandar no WhatsApp</button>` : ''}<button class="btn pri" data-act="fechar">Pronto</button></div>`);
   } catch (e) { toast('Erro: ' + (e.code || e.message), 'erro'); if (el) el.disabled = false; }
 };
+
+
+// ======================================================= PEDIDOS COM FOTOS (o cliente manda de dentro do sistema; as fotos vêm em /envios com `pedido`)
+const fotosPed = id => (S.envios || []).filter(e => e.pedido === id && e.status !== 'enviando' && !e.apagado).sort((a, b) => a.ordem - b.ordem);
+const FT = {};
+async function fotoPed(e) { return FT[e.id] = FT[e.id] || DB.query(`/envios/${e.id}/partes`).then(p => 'data:image/jpeg;base64,' + p.sort((a, b) => +a.id - +b.id).map(x => x.d).join('')).catch(x => { delete FT[e.id]; throw x; }); }
+const pintaFotos = () => document.querySelectorAll('img[data-ft]:not([src])').forEach(i => { const e = (S.envios || []).find(x => x.id === i.dataset.ft); if (e) fotoPed(e).then(u => { i.src = u; }).catch(() => { i.alt = 'Não abriu'; }); });
+const tiraPed = id => { const l = fotosPed(id); if (!l.length) return ''; setTimeout(pintaFotos, 30); return `<div class="ped-ft">${l.map((e, i) => `<button data-act="pedAbrir" data-id="${id}"><img data-ft="${e.id}" alt="Foto ${i + 1}"><small>${esc(e.desc || 'Sem legenda')}</small></button>`).join('')}</div>`; };
+ACT.pedAbrir = el => {
+  const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return; const l = fotosPed(x.id);
+  sheet(`${shTop(esc(x.loja || x.bid), `${TIPO_PED[x.tipo] || 'Pedido'} · ${dataCurta(x.em.slice(0, 10))} ${new Date(x.em).toTimeString().slice(0, 5)}`)}<p class="ped-tx">${esc(x.texto || '')}</p>${l.map((e, i) => `<figure class="ped-g"><img data-ft="${e.id}" alt="Foto ${i + 1}"><figcaption><b>${i + 1}</b> ${esc(e.desc || 'Sem legenda')}</figcaption></figure>`).join('')}
+    <div class="sh-foot col"><button class="btn pri" data-act="pedClaude" data-id="${x.id}">${I.copy}Mandar pro Claude</button><button class="btn ok" data-act="pedOk" data-id="${x.id}">Já fiz: avisar o cliente</button></div>`); pintaFotos();
+};
+ACT.pedFaz = async el => { el.disabled = true; try { await DB.set('/hrsm_pedidos', el.dataset.id, { fazendo: new Date().toISOString() }, true); toast('O cliente vai ver que você está fazendo', 'ok'); } catch (e) { toast('Não salvou: ' + (e.code || e.message), 'erro'); } };
+// Tudo pronto pra mandar: cada foto vira uma imagem com a legenda embaixo, e o texto do pedido vai junto
+const PASTA = { unhas: 'unhas/', barbearia: 'barbearia/', mercadinho: 'mercadinho/', padaria: 'mercadinho/', pedidocerto: 'pedidocerto/', celulares: 'celulares/' };
+function textoPed(x, l) { return [`Pedido de um cliente da HR Smart para você ajustar no sistema.`, `Cliente: ${x.loja || x.bid} (código ${x.bid})`, `Sistema: ${x.sistema || ''}${PASTA[x.sistema] ? `, pasta ${PASTA[x.sistema]} do repositório hrsmart` : ''}`, `Tipo: ${TIPO_PED[x.tipo] || 'Pedido'}`, '', ...(l.length && /^Foto \d: /.test(x.texto || '') ? ['O pedido está nas legendas das fotos.'] : ['O que ele pediu:', x.texto || '']), ...(l.length ? ['', 'Fotos (o círculo vermelho mostra o lugar):', ...l.map((e, i) => `${i + 1}. ${e.desc || 'sem legenda'}`)] : []), '', 'Quando terminar, me diga em uma frase o que mudou e onde achar, para eu responder o cliente.'].join('\n'); }
+async function cartaz(x, e, i, n) {
+  const im = new Image(); im.src = await fotoPed(e); await im.decode(); const W = 1080, k = Math.min(W / im.width, 1500 / im.height), w = im.width * k, h = im.height * k, c = document.createElement('canvas'), g = c.getContext('2d'), F = '"Manrope",system-ui,sans-serif';
+  g.font = `600 38px ${F}`; const li = []; let a = ''; (e.desc || 'Sem legenda').split(/\s+/).forEach(p => { if (g.measureText(a + ' ' + p).width > W - 190) { li.push(a); a = p; } else a = a ? a + ' ' + p : p; }); li.push(a);
+  c.width = W; c.height = Math.round(h + 110 + li.length * 50); g.fillStyle = '#fff'; g.fillRect(0, 0, W, c.height); g.fillStyle = '#ececec'; g.fillRect(0, 0, W, h); g.drawImage(im, (W - w) / 2, 0, w, h);
+  g.fillStyle = '#161617'; g.beginPath(); g.arc(80, h + 66, 36, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `800 36px ${F}`; g.textAlign = 'center'; g.fillText(i + 1, 80, h + 79); g.textAlign = 'left'; g.fillStyle = '#161617'; g.font = `600 38px ${F}`; li.forEach((t, j) => g.fillText(t, 140, h + 79 + j * 50));
+  g.fillStyle = '#666'; g.font = `500 26px ${F}`; g.fillText(`${x.loja || x.bid} · foto ${i + 1} de ${n}`, 140, c.height - 22);
+  return new File([await new Promise(r => c.toBlob(r, 'image/jpeg', .9))], `pedido-${x.bid}-${i + 1}.jpg`, { type: 'image/jpeg' });
+}
+ACT.pedClaude = async el => {
+  const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return; const l = fotosPed(x.id), txt = textoPed(x, l); el.disabled = true; const t = el.innerHTML; el.textContent = 'Preparando…';
+  let copiou = false; try { await navigator.clipboard.writeText(txt); copiou = true; } catch { }
+  try {
+    const fs = []; for (const [i, e] of l.entries()) fs.push(await cartaz(x, e, i, l.length));
+    const d = { text: txt, ...(fs.length ? { files: fs } : {}) };
+    if (navigator.canShare?.(d)) { try { await navigator.share(d); } catch (e) { if (e.name !== 'AbortError') throw e; } }
+    else { fs.forEach(f => { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }); }
+    toast(`${copiou ? 'Texto copiado: cole no Claude' : 'Abra o Claude'}${fs.length && !navigator.canShare?.(d) ? ' e anexe as fotos baixadas' : ''}`, 'ok');
+  } catch (e) { console.error(e); toast(copiou ? 'O texto foi copiado, mas as fotos não abriram' : 'Não deu pra preparar', 'erro'); }
+  el.disabled = false; el.innerHTML = t;
+};
+
+// ======================================================= COMBINADO COM CADA CLIENTE: teste grátis, mensalidade ou de graça (fica em /licencas/{código})
+const PLANOS = { teste: ['Teste grátis de 7 dias', 'Depois disso o sistema pausa e guarda tudo'], mensal: ['Mensalidade', 'Cliente pagando'], gratis: ['De graça', 'Sem prazo e sem cobrança'] };
+const sistemaDe = bid => (S.bars || []).some(b => b.id === bid) ? 'Barbearia' : (S.mercs || []).some(b => b.id === bid) ? 'Mercadinho' : (S.ests || []).find(b => b.id === bid)?.ramo === 'olhar' ? 'Sobrancelhas e cílios' : 'Estúdio de unhas';
+const lojaDe = bid => [...(S.bars || []), ...(S.mercs || []), ...(S.ests || [])].find(b => b.id === bid);
+const sugTxt = s => SUG[s] ? `sugestão para ${s}: ${brl(SUG[s])}` : '';
+function sobraTeste(l) { if (l?.plano !== 'teste') return null; const de = (l.testeDe || lojaDe(l.id)?.criadoEm || '').slice(0, 10); return de ? (+l.testeDias || 7) - Math.max(0, diasEntre(de, hoje())) : null; }
+function chipPlano(l) { if (!l?.plano) return ''; const f = sobraTeste(l); return l.plano === 'teste' ? `<i class="chip ${f > 2 || f == null ? 'aberta' : f > 0 ? 'hoje' : 'atrasada'}">${f == null ? 'Teste: ainda não entrou' : f > 0 ? `Teste: ${f === 1 ? 'último dia' : `faltam ${f} dias`}` : 'Teste terminou'}</i>` : l.plano === 'gratis' ? '<i class="chip credito">De graça</i>' : `<i class="chip aberta">${l.valorMes ? brl(l.valorMes) + '/mês' : 'Mensalidade'}</i>`; }
+const campoPlano = (l, sis) => `<fieldset class="pl"><legend>O que ficou combinado</legend>${Object.entries(PLANOS).map(([k, [t, x]]) => `<label><input type="radio" name="plano" value="${k}" ${(l.plano || 'mensal') === k ? 'checked' : ''}><span><b>${t}</b><small>${x}</small></span></label>`).join('')}<label class="pl-v"><span>Mensalidade (R$)</span><input id="plV" type="number" step="0.01" min="0" inputmode="decimal" value="${l.valorMes ?? SUG[sis] ?? ''}"><small class="mut">${sugTxt(sis)}. No teste, o cliente vê este valor. Deixe vazio para não mostrar.</small></label></fieldset>`;
+const lePlano = () => { const k = $('[name=plano]:checked')?.value || 'mensal'; return { plano: k, valorMes: k === 'gratis' ? 0 : Math.max(0, +$('#plV').value || 0), ...(k === 'teste' ? { testeDias: 7 } : {}) }; };
+IN.sugere = el => { const s = $('#fSug'); if (s) s.textContent = sugTxt(el.value); if ($('#fVal') && !$('#fVal').value && SUG[el.value]) $('#fVal').placeholder = SUG[el.value]; };
+ACT.combinado = el => { const b = el.dataset.b, l = licDe(b) || {}, x = lojaDe(b); sheet(`${shTop('Teste, mensalidade ou grátis', esc(x?.nome || b))}<div class="form">${campoPlano(l, sistemaDe(b))}</div><div class="sh-foot"><button class="btn ghost" data-act="fechar">Cancelar</button><button class="btn pri" data-act="combinar" data-b="${esc(b)}">${I.check}Salvar</button></div>`); };
+ACT.combinar = async el => {
+  const b = el.dataset.b, l = licDe(b) || {}, p = lePlano(), eraFim = l.bloqueado && l.motivoTeste;
+  if (p.plano === 'teste' && l.plano !== 'teste') p.testeDe = hoje();   // quem já usa começa a contar hoje; estúdio novo conta do dia em que criou
+  el.disabled = true; try { await DB.set('/licencas', b, { ...p, contato: l.contato || S.cfg?.whatsapp || '', ...(eraFim && p.plano !== 'teste' ? { bloqueado: false, motivo: '', motivoTeste: false } : {}) }, true); fechar();
+    toast(PLANOS[p.plano][0] + ': salvo', 'ok'); if (p.plano === 'mensal' && !S.clientes.some(c => c.bid === b)) setTimeout(() => { const x = lojaDe(b) || {}; S._cliLogo = null; formCli({ empresa: x.nome || '', whatsapp: x.whatsapp || '', cidade: x.cidade || '', sistema: sistemaDe(b), bid: b, plano: { valor: p.valorMes || '', dia: new Date().getDate() } }); }, 260); }
+  catch (e) { el.disabled = false; toast('Não salvou: ' + (e.code || e.message), 'erro'); }
+};
+ACT.maisTeste = async el => { const l = licDe(el.dataset.b), f = sobraTeste(l); el.disabled = true; await DB.set('/licencas', l.id, { testeDias: (+l.testeDias || 7) + 7 - Math.min(0, f || 0), ...(l.motivoTeste ? { bloqueado: false, motivo: '', motivoTeste: false } : {}) }, true); toast('Mais 7 dias de teste', 'ok'); };
+function blocoTestes() {
+  const l = (S.lics || []).filter(x => x.plano === 'teste' && lojaDe(x.id)).map(x => ({ ...x, f: sobraTeste(x) })).sort((a, b) => a.f - b.f); if (!l.length) return '';
+  return `<section class="card"><h3>${I.bell} Testes grátis</h3>${l.map(x => `<div class="ped-i"><div><b>${esc(lojaDe(x.id).nome || x.id)}</b> ${chipPlano(x)}<br><small class="mut">${sistemaDe(x.id)}${x.valorMes ? ` · depois, ${brl(x.valorMes)} por mês` : ''}</small></div><div class="ped-b"><button class="btn sm" data-act="maisTeste" data-b="${esc(x.id)}">Mais 7 dias</button><button class="btn sm pri" data-act="combinado" data-b="${esc(x.id)}">Combinar</button></div></div>`).join('')}</section>`;
+}
+// Os estúdios pausam sozinhos no fim do teste. Nos outros sistemas quem pausa é o painel, com a mesma tela de "sistema suspenso" que eles já têm.
+async function checaTestes() {
+  for (const l of S.lics || []) { const f = sobraTeste(l), x = lojaDe(l.id); if (!x || f == null || f > 0 || l.fimAvisado === l.testeDias) continue;
+    const est = (S.ests || []).some(e => e.id === l.id); try { await DB.set('/licencas', l.id, { fimAvisado: +l.testeDias || 7, ...(est ? {} : { bloqueado: true, motivoTeste: true, motivo: 'Seu teste grátis terminou. Seus dados estão guardados: fale com a HR Smart para continuar.', bloqueadoEm: new Date().toISOString(), contato: l.contato || S.cfg?.whatsapp || '' }) }, true); } catch { continue; }
+    window.HRAviso?.mostra({ id: 'fim' + l.id, tipo: 'alerta', titulo: `O teste terminou: ${x.nome || l.id}`, texto: 'O sistema pausou e os dados estão guardados.', tempo: 0, acoes: [{ t: 'Combinar', pri: 1, faz: () => ACT.combinado({ dataset: { b: l.id } }) }, { t: 'Depois' }] }); }
+}
+if (window.HRAviso) HRAviso.espera = () => sheetAberto() || $('#app').hidden;
 
 // ======================================================= EXEMPLO (?demo)
 async function demo() {

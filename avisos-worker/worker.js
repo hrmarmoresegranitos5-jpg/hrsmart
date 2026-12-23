@@ -146,6 +146,14 @@ export default {
         return res({ ok: true });
       }
       // Estúdio de unhas: a página da cliente avisa que marcou. Sem login, por isso o worker confere o pedido no Firestore e o texto é montado aqui.
+      // O painel respondeu um pedido: avisa o celular do dono, mesmo com o app fechado (só a HR Smart chama; o texto vem do banco)
+      if (rota === '/hr/resposta') {
+        await adminHR(b.idToken); const id = String(b.id || ''); if (!/^p[a-z0-9]{8,30}$/.test(id)) return res({ erro: 'id' }, 400);
+        const d = await fetch(`${FS}/hrsm_pedidos/${id}`, { headers: { Authorization: 'Bearer ' + b.idToken } }); if (!d.ok) return res({ erro: 'pedido não encontrado' }, 404);
+        const f = (await d.json()).fields || {}, v = k => f[k]?.stringValue || ''; if (v('status') !== 'resolvido' || !v('bid')) return res({ erro: 'ainda não foi resolvido' }, 409);
+        const n = await mandarPara(env, (await aparelhos(env, v('bid'))).filter(a => a.papel === 'dono'), { titulo: v('respostaTitulo') || 'Atendemos seu pedido', texto: v('resposta').slice(0, 200), tag: 'ped-' + id, url: './' });
+        return res({ ok: true, enviados: n });
+      }
       if (rota === '/unhas/novo') {
         const bid = String(b.bid || ''), id = String(b.id || ''), tipo = String(b.tipo || ''); if (!/^[a-z0-9-]{2,40}$/.test(bid) || !/^[0-9a-f]{32}$/.test(id) || !['novo', 'paguei', 'cancelar', 'remarcar'].includes(tipo)) return res({ erro: 'pedido' }, 400);
         const marca = `un:${bid}:${id}:${tipo}`; if (await env.AVISOS.get(marca)) return res({ ok: true, repetido: true });
