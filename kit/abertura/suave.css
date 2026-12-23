@@ -1,0 +1,23 @@
+/* Abertura suave (princípio 55, variação aprovada para estúdios de beleza): fundo na cor da própria logo, sem anel nem ondas.
+   Uso: carregar depois de abertura.css e pôr class="ab ab-suave" data-saida="520". Cores: --ab-cor (fundo da logo) e --ab-tx (tinta). */
+.ab-suave{background:radial-gradient(70vmax 70vmax at 50% 44%,var(--ab-cor) 0 42%,color-mix(in srgb,var(--ab-cor) 84%,#000) 100%)!important;color:var(--ab-tx)!important;transition:opacity .5s ease,transform .5s cubic-bezier(.4,0,.2,1),height .7s cubic-bezier(.65,0,.25,1)}
+.ab-suave .ab-ondas,.ab-suave .ab-txt,.ab-suave .ab-anel i{display:none}
+.ab-suave .ab-marca{top:46%;gap:0;width:92vw;transition:top .7s cubic-bezier(.65,0,.25,1),transform .7s cubic-bezier(.65,0,.25,1)}
+.ab-suave .ab-logo{width:156px;height:156px;border-radius:50%!important;object-fit:cover;opacity:0;transform:scale(.9);filter:blur(8px);transition:opacity .6s ease,transform .95s cubic-bezier(.2,.7,.2,1),filter .6s ease,width .7s,height .7s}
+.ab-suave.ab-1 .ab-logo{opacity:1;transform:none;filter:none}
+/* um brilho de luz passa uma vez pela logo */
+.ab-suave .ab-anel{z-index:2;top:0;width:156px;height:156px;margin-left:-78px;border-radius:50%;overflow:hidden;-webkit-mask:radial-gradient(closest-side,#000 55%,transparent);mask:radial-gradient(closest-side,#000 55%,transparent);pointer-events:none}
+.ab-suave .ab-anel::before{content:"";position:absolute;inset:-20%;background:linear-gradient(105deg,transparent 40%,rgba(255,250,235,.55) 50%,transparent 60%);transform:translateX(-90%)}
+.ab-suave.ab-1 .ab-anel::before{transform:translateX(90%);transition:transform .9s cubic-bezier(.4,0,.3,1) .35s}
+.ab-suave .ab-nome{clip-path:none!important;gap:0;margin-top:14px;text-align:center;opacity:0;transform:translateY(10px);transition:opacity .5s ease .3s,transform .7s cubic-bezier(.2,.7,.2,1) .3s}
+.ab-suave.ab-1 .ab-nome{opacity:1;transform:none}
+.ab-suave .ab-nome b{font-size:27px;line-height:1.2;letter-spacing:0}.ab-suave .ab-nome small{color:inherit!important;font-size:15px;font-weight:500;line-height:1.4;letter-spacing:0;margin-top:13px;position:relative}
+.ab-suave .ab-nome small::before{content:"";position:absolute;left:50%;top:-7px;width:56px;height:1px;margin-left:-28px;background:currentColor;opacity:.55;transform:scaleX(0);transition:transform .6s cubic-bezier(.2,.7,.2,1) .55s}.ab-suave.ab-1 .ab-nome small::before{transform:none}
+.ab-suave .ab-nome b,.ab-suave .ab-nome small{white-space:normal;max-width:84vw}
+/* precisa entrar: a marca sobe e o fundo se desmancha na tela */
+.ab-suave.ab-2{height:min(46vh,380px);-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}
+.ab-suave.ab-2 .ab-marca{left:50%;top:44%;transform:translate(-50%,-50%);flex-direction:column}
+.ab-suave.ab-2 .ab-logo{width:112px;height:112px}.ab-suave.ab-2 .ab-nome{align-items:center;margin-top:8px}.ab-suave.ab-2 .ab-nome b{font-size:22px}.ab-suave.ab-2 .ab-nome small{font-size:14px}
+.ab-suave.ab-sai{opacity:0;transform:scale(1.03)}
+.ab-suave.ab-sai~#app{animation:ab-chega .6s cubic-bezier(.2,.7,.2,1) both}@keyframes ab-chega{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ab-suave.ab-sai~#app{animation:none}.ab-suave .ab-anel{display:none}}

@@ -1,12 +1,12 @@
 // Painel do estúdio de unhas (HR Smart). Telas em V.*, toques em A.* (data-a), formulários em F.* (data-f), "segurar" em H.* (data-h)
-import { DB } from './db.js?v=15';
-import * as C from './core.js?v=15';
-import { publica } from './loja.js?v=15';
-import * as T from './atendente.js?v=15';
-import { ligar as extras } from './extras.js?v=15';
-import { ligar as bancada } from './bancada.js?v=15';
-import { RM, usaRamo } from './ramos.js?v=15';
-import { camposFicha, lerFicha, linkPedido } from './agendar.js?v=15';
+import { DB } from './db.js?v=16';
+import * as C from './core.js?v=16';
+import { publica } from './loja.js?v=16';
+import * as T from './atendente.js?v=16';
+import { ligar as extras } from './extras.js?v=16';
+import { ligar as bancada } from './bancada.js?v=16';
+import { RM, usaRamo } from './ramos.js?v=16';
+import { camposFicha, lerFicha, linkPedido } from './agendar.js?v=16';
 const { $, $$, esc, brl, num, cent, plural, novoId, hoje, soma, dias, deYmd, dBr, dCurta, dLonga, DS, MES, MESL, min, hm, dur, telLimpo, telOk, telBr, I, FORMAS, STATUS, MODULOS, toast } = C;
 const S = { v: 'hoje', loja: {}, servicos: [], ags: [], clientes: [], caixa: [], areceber: [], materiais: [], galeria: [], bloqueios: [], fichas: [], acomp: [], data: hoje(), mes: hoje().slice(0, 7), busca: '', cli: '' };
 const V = {}, A = {}, F = {}, H = {}, COLS = ['servicos', 'clientes', 'areceber', 'materiais', 'galeria', 'bloqueios', 'fichas'];
@@ -23,10 +23,11 @@ const chave = (nome, on, t, x) => `<label class="hr-chave-l"><span>${t}${x ? `<s
 // ---------- entrada ----------
 const pronto = () => { document.body.classList.remove('auth-wait'); document.body.classList.add('auth-ok'); };
 async function comecar() {
+  if (!DB.demo) { let m = null; try { m = JSON.parse(localStorage.getItem('unhas_marca')); } catch { } C.aplicaCor(m?.cor || '#5a63c9', m?.amb || ''); } // a entrada já abre com as cores do estúdio (ou da HR Smart no primeiro acesso)
   try { await DB.init(); } catch (e) { console.error(e); return telaMsg('Sem conexão', 'Confira a internet e abra de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button>'); }
   if (DB.demo) {
     DB.bid = 'demo'; DB.user = { email: 'demonstracao', nome: 'Ellen' };
-    if (DB.vazio()) await (await import('./exemplo.js?v=15')).semear();
+    if (DB.vazio()) await (await import('./exemplo.js?v=16')).semear();
     return ligar();
   }
   if (window.HRVoz) HRVoz.padrao = false;
@@ -56,7 +57,7 @@ A.entrar = async b => { b.disabled = true; try { await DB.entrar(); } catch (e) 
 A.sair = () => DB.demo ? toast('Na demonstração não há conta para sair') : DB.sair(); A.recarrega = () => location.reload();
 A.criar = async b => {
   if (!$('#aceTermos').checked) return toast('Marque que leu os termos', 'erro'); const c = S.conv; b.disabled = true; b.textContent = 'Criando…';
-  const { LOJA_BASE, servico } = await import('./exemplo.js?v=15'); usaRamo(c.modelo?.ramo); const loja = { ...LOJA_BASE, ramo: RM.k, capaOlho: RM.k === 'olhar', sub: RM.sub, cor: RM.cor, modulos: { ...LOJA_BASE.modulos, rotina: RM.k === 'olhar' }, fidelidade: { meta: 10, premio: RM.dica.premio }, nome: c.empresa, whatsapp: telLimpo(c.whatsapp), cidade: c.cidade || '', ...(c.modelo || {}), convite: c.id, donoUid: DB.user.uid, donoEmail: DB.user.email, criadoEm: agora(), termosEm: agora() };
+  const { LOJA_BASE, servico } = await import('./exemplo.js?v=16'); usaRamo(c.modelo?.ramo); const loja = { ...LOJA_BASE, ramo: RM.k, capaOlho: RM.k === 'olhar', sub: RM.sub, cor: RM.cor, modulos: { ...LOJA_BASE.modulos, rotina: RM.k === 'olhar' }, fidelidade: { meta: 10, premio: RM.dica.premio }, nome: c.empresa, whatsapp: telLimpo(c.whatsapp), cidade: c.cidade || '', ...(c.modelo || {}), convite: c.id, donoUid: DB.user.uid, donoEmail: DB.user.email, criadoEm: agora(), termosEm: agora() };
   DB.bid = c.bid;
   try {
     await DB.grava([['set', '/acessos', DB.user.email, { bid: c.bid, papel: 'dono', nome: DB.user.nome }], ['set', '/estudios', c.bid, loja], ['junta', '/convites', c.id, { usado: true, usadoPor: DB.user.email, usadoEm: agora(), bid: c.bid }]]);
@@ -74,13 +75,13 @@ function ligar() {
   DB.ouve('caixa', l => chegou('caixa', 'caixa', l), ['data', '>=', de], falha); DB.ouve('acompanhar', l => chegou('acomp', 'acompanhar', l), ['data', '>=', soma(hoje(), -7)], falha);
   if (!DB.demo) DB.ouveDoc('/licencas', DB.bid, l => { S.susp = l?.bloqueado; pede(); });
   if (location.hash === '#atendente') { S.v = 'atendente'; history.replaceState(null, '', location.pathname + location.search); }
-  if (DB.demo) import('./apresentacao-demo.js?v=15').then(m => { m.ligar({ ir, S }); pede(); });
+  if (DB.demo) import('./apresentacao-demo.js?v=16').then(m => { m.ligar({ ir, S }); pede(); });
 }
 // paletas prontas da logo: cada opção já é destaque + ambiente, com o contraste conferido
 const paletas = l => { const ps = [...(l.paletas?.length ? l.paletas : (l.cores || []).map((c, i) => ({ nome: i ? 'Opção ' + (i + 1) : 'Da logo', cor: c, amb: c })))], at_ = (l.cor || '') + '|' + (l.amb || l.cor || ''); if (l.cor && !ps.some(p => p.cor + '|' + p.amb === at_)) ps.unshift({ nome: 'Em uso', cor: l.cor, amb: l.amb || l.cor });
   return `<fieldset class="pals"><legend>Cores <small>tiradas da sua logo</small></legend>${ps.map(p => `<label style="--c:${esc(p.cor)};--a:${esc(p.amb)}"><input type="radio" name="pal" value="${esc(p.cor + '|' + p.amb)}" ${p.cor + '|' + p.amb === at_ ? 'checked' : ''}><i><u></u><u></u></i><b>${esc(p.nome)}</b></label>`).join('')}${l.logo && !l.paletas?.length ? '<button type="button" class="b peq" data-a="cores">Montar paletas da logo</button>' : ''}</fieldset>`; };
 document.addEventListener('change', e => { const t = e.target; if (t.name === 'pal') { const [c, a] = t.value.split('|'); C.aplicaCor(c, a); } if (t.name === 'letra') document.documentElement.classList.toggle('nome-classico', t.value === 'classica'); }); // mostra na hora; só vale depois de Salvar
-function marca() { const l = S.loja; if (!DB.demo) { try { localStorage.setItem('unhas_marca', JSON.stringify({ bid: DB.bid, nome: l.nome, sub: l.sub || RM.sub, logo: l.logo || '', cor: l.cor || '', letra: l.letra || '' })); } catch { } $('link[rel=manifest]').href = DB.bid === 'ellen-nails' ? 'manifest.json' : 'manifest-estudio.json'; } $('#marca').innerHTML = `${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<i>${ini(l.nome)}</i>`}<span><b>${esc(l.nome)}</b><small>${esc(l.sub || RM.sub)}</small></span>`; }
+function marca() { const l = S.loja; if (!DB.demo) { try { localStorage.setItem('unhas_marca', JSON.stringify({ bid: DB.bid, nome: l.nome, sub: l.sub || RM.sub, logo: l.logo || '', cor: l.cor || '', amb: l.amb || '', letra: l.letra || '' })); } catch { } $('link[rel=manifest]').href = DB.bid === 'ellen-nails' ? 'manifest.json' : 'manifest-estudio.json'; } $('#marca').innerHTML = `${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<i>${ini(l.nome)}</i>`}<span><b>${esc(l.nome)}</b><small>${esc(l.sub || RM.sub)}</small></span>`; }
 
 // ---------- desenho ----------
 let marcado = 0; const pede = () => { if (!marcado) marcado = requestAnimationFrame(() => { marcado = 0; desenha(); }); };
@@ -458,9 +459,9 @@ F.cartao = async (d, f) => { const cc = S.loja.cartao || {}, tx = { ...cc.taxas,
 F.textos = async d => { await salvaLoja({ textos: Object.fromEntries([...d]) }); toast('Mensagens salvas', 'ok'); };
 A.link = () => { const u = DB.demo ? 'O link de verdade aparece aqui quando o sistema for ligado.' : linkPedido(); folha('Meu link', `<p>Coloque na bio do Instagram e mande para as clientes.</p><div class="link">${esc(u)}</div>${S.loja.online?.ativo ? '' : '<p class="cl-ok">A agenda online está desligada. Ligue em Ajustes antes de divulgar.</p>'}`, `<button class="b" data-a="verCliente">Ver a página</button>${DB.demo ? '' : `<button class="b pri" data-a="copia" data-t="${esc(u)}">${I.copia}Copiar</button>`}`); };
 A.copia = async b => { try { await navigator.clipboard.writeText(b.dataset.t); b.innerHTML = I.ok + 'Copiado'; b.classList.add('feito'); } catch { toast('Segure o dedo no texto para copiar'); } };
-A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=15'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
-A.fechaCliente = async () => { (await import('./agendar.js?v=15')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
-A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=15')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
+A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=16'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
+A.fechaCliente = async () => { (await import('./agendar.js?v=16')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
+A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=16')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
 A.backup = async b => { b.disabled = true; try { const o = { sistema: 'HR Smart unhas', em: agora(), estudio: S.loja }; for (const c of [...COLS, 'agendamentos', 'caixa', 'fotos']) o[c] = await DB.lista(c); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })); a.download = `copia-${DB.bid}-${hoje()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(DB.demo ? 'No sistema de verdade o arquivo é baixado aqui' : 'Cópia baixada. Guarde em lugar seguro.', 'ok'); } catch (e) { falhou(e); } b.disabled = false; };
 let inst = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; });
 A.instalar = () => inst ? inst.prompt() : folha('Instalar no celular', '<p><b>Android:</b> no Chrome, toque nos três pontinhos e em Instalar app.</p><p><b>iPhone:</b> no Safari, toque em Compartilhar e em Adicionar à Tela de Início.</p>');

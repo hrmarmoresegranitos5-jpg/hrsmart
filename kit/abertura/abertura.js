@@ -6,7 +6,7 @@
 (function () {
   var ab = document.getElementById('abertura'); if (!ab) return;
   var b = document.body, reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var t0 = Date.now(), MIN = reduz ? 0 : 1150, feito = false;
+  var SAI = +ab.dataset.saida || 260, t0 = Date.now(), MIN = reduz ? 0 : +ab.dataset.min || 1150, feito = false;
   if (reduz) ab.classList.add('ab-reduz');
   requestAnimationFrame(function () { ab.classList.add('ab-1'); });
   function loginVisivel() { var c = document.getElementById('loginCard'); return c && !c.hidden; }
@@ -19,7 +19,7 @@
         setTimeout(function () { ab.classList.add('ab-fim'); }, reduz ? 0 : 900);
         olhaLogin();
       } else {
-        ab.classList.add('ab-sai'); setTimeout(function () { ab.remove(); }, reduz ? 0 : 260);
+        ab.classList.add('ab-sai'); setTimeout(function () { ab.remove(); }, reduz ? 0 : SAI);
       }
     }, espera);
   }
@@ -30,7 +30,7 @@
     var c = document.getElementById('loginCard'), pw2 = document.getElementById('pw2Label');
     var h = ab.querySelector('.ab-txt h2'), p = ab.querySelector('.ab-txt p');
     new MutationObserver(function () {
-      if (c.hidden) { b.classList.remove('ab-login'); ab.classList.add('ab-sai'); setTimeout(function () { ab.remove(); }, 260); return; }
+      if (c.hidden) { b.classList.remove('ab-login'); ab.classList.add('ab-sai'); setTimeout(function () { ab.remove(); }, SAI); return; }
       var novo = pw2 && !pw2.hidden;
       if (ab.classList.contains('ab-nova') === novo) return;
       ab.classList.add('ab-troca');
@@ -42,7 +42,7 @@
       }, reduz ? 0 : 180);
     }).observe(c, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
     var s = document.getElementById('settingsCard');
-    if (s) new MutationObserver(function () { if (!s.hidden && ab.isConnected) { b.classList.remove('ab-login'); ab.classList.add('ab-sai'); setTimeout(function () { ab.remove(); }, 260); } }).observe(s, { attributes: true, attributeFilter: ['hidden'] });
+    if (s) new MutationObserver(function () { if (!s.hidden && ab.isConnected) { b.classList.remove('ab-login'); ab.classList.add('ab-sai'); setTimeout(function () { ab.remove(); }, SAI); } }).observe(s, { attributes: true, attributeFilter: ['hidden'] });
   }
   setTimeout(fim, 4000);
 })();

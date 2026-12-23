@@ -1,6 +1,6 @@
 /* Apresentação guiada com voz — Padrão HR 49 e 56 (docs/PADRAO-VISUAL-HR.md).
    HRVoz: narra cada passo. Usa a voz gravada (voz/<código>.mp3, gerada pelo GitHub a partir de midia/roteiro-apresentacao.json)
-          e, se a fala ainda não foi gravada, a voz do próprio aparelho.
+          e, se a fala ainda não foi gravada, uma voz natural do aparelho; não havendo, fica em silêncio (Hangel, 22/12: nada de voz robótica).
    HRTour: cartão de apresentação + card de 1 linha "como funciona", para sistemas que ainda não têm os seus.
    Uso: <link apresentacao.css> + <script src="../kit/apresentacao/apresentacao.js"> */
 (function () {
@@ -43,7 +43,7 @@
   function aparelho(t, eu) {
     if (!('speechSynthesis' in window)) return;
     const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; u.rate = 1.05; u.pitch = 1.08;
-    const vs = speechSynthesis.getVoices().filter(v => /^pt[-_]BR/i.test(v.lang)), v = vs.find(v => /natural|online/i.test(v.name)) || vs.find(v => /google/i.test(v.name)) || vs[0]; if (v) u.voice = v;
+    const vs = speechSynthesis.getVoices().filter(v => /^pt[-_]BR/i.test(v.lang)), v = vs.find(v => /natural|online|neural|premium|enhanced|aprimorad/i.test(v.name)); if (!v) return; u.voice = v; // só voz natural: sem ela fica o texto na tela, nunca a voz robótica do aparelho
     u.onstart = () => eu === vez && falando(true); u.onend = u.onerror = () => eu === vez && falando(false);
     speechSynthesis.speak(u);
   }

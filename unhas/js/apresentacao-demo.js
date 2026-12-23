@@ -8,10 +8,10 @@ export function ligar({ ir, S }) {
     v('atendente', '.rec-a', 'A atendente lembra por você', 'Chegou a hora da manutenção, a mensagem já está escrita. Você confere e envia pelo seu WhatsApp.'),
     v('atendente', '#fResp', 'A cliente respondeu?', 'Cole a mensagem dela e receba uma resposta com os seus horários livres.'),
     v('agenda', '.semana', 'Agenda sem confusão', 'Cada serviço ocupa o tempo certo. Duas clientes nunca pegam o mesmo horário.'),
-    v('clientes', '.lista', 'Cada cliente com a sua ficha', 'Formato, cores, alergias, fotos e tudo que ela já fez.'),
+    v('clientes', '.lista', 'Cada cliente com a sua ficha', 'O que você usou em cada visita, alergias, fotos e tudo que ela já fez.'),
     v('caixa', '.numeros', 'O dinheiro se organiza sozinho', 'O que você recebe entra aqui. Anote os gastos e veja quanto sobrou.'),
     v('ajustes', '.on-l', 'Uma página só sua', 'Ligue a agenda online, coloque o link na bio do Instagram e as clientes marcam sozinhas.'),
   ];
   document.getElementById('apBt').innerHTML = T.botao(); document.querySelector('#apBt button').setAttribute('aria-label', 'Abrir a apresentação');
-  T.convite(T.geral());
+  const vai = () => document.getElementById('abertura') ? setTimeout(vai, 150) : setTimeout(() => S.v === 'hoje' && T.convite(T.geral()), 700); vai(); // só depois que a abertura terminou
 }
