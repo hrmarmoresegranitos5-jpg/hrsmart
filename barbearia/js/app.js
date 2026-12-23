@@ -4157,7 +4157,7 @@ function iniciarZap() {
     bate(); setInterval(bate, 2 * 60e3);
   }
   z.aoEstado(e => { ZAP.st = e || { st: 'desligado' }; publicaZap(); pintaZapCard(); });
-  z.aoMsg(m => { ZAP.cadeia = ZAP.cadeia.then(() => trataZap(m)).catch(e => console.error('zap', e)); });
+  z.aoMsg(m => { ZAP.cadeia = ZAP.cadeia.then(() => trataZap(m)).catch(e => { console.error('zap', e); if (ZAP_RESP.has(m.id)) z.ok(m.id); else ZAP_VISTAS.delete(m.id); }); }); // falhou antes de responder: tenta de novo; já respondeu: não repete
   if (z.aoEu) z.aoEu(m => { ZAP.cadeia = ZAP.cadeia.then(() => trataEu(m)).catch(e => console.error('zap eu', e)); });
   z.estado().then(e => { ZAP.st = e || ZAP.st; publicaZap(); pintaZapCard(); }).catch(() => {});
   z.pronto().catch(() => {});
@@ -4196,7 +4196,10 @@ async function trataEu(m) {
   if (!c || c.msgs?.some(x => x.wid === m.id)) return;
   await DB.set('conversas', c.id, { msgs: [...(c.msgs || []), { de: 'eq', t: m.t, em, por: 'Celular', wid: m.id }].slice(-300), ultimaEm: em, naoLidas: 0, status: 'equipe', ...(biaPausada(c) ? {} : { pausada: true, pausadaPor: 'Celular', pausadaEm: em }) });
 }
+// a mesma mensagem pode ser entregue de novo pelo programa enquanto a primeira ainda está sendo respondida: só a primeira vale
+const ZAP_VISTAS = new Set(), ZAP_RESP = new Set();
 async function trataZap(m) {
+  if (m.id) { if (ZAP_VISTAS.has(m.id)) return; ZAP_VISTAS.add(m.id); if (ZAP_VISTAS.size > 800) ZAP_VISTAS.delete(ZAP_VISTAS.values().next().value); }
   if (convDoTel(m.tel ? telLimpo(m.tel) : '', m.jid)?.msgs?.some(x => x.wid === m.id)) return window.desktop.zap.ok(m.id); // já tratada: não transcreve de novo
   let ouvido = 0, naoOuviu = '';
   if (m.t === '[áudio]') { const o = await ouvirAudio(m.audio); if (o.t) { ouvido = Math.max(1, +m.audio.seg || 1); m = { ...m, t: o.t }; } else naoOuviu = o.erro; }
@@ -4237,7 +4240,7 @@ async function trataZap(m) {
   }
   const r = await rodaAssistente(c, m.t, { tel, nome: m.nome || nome, cliNome: cli?.nome || '', jid: m.jid });
   for (const x of r.resp) {
-    const bt = x.bt?.map(o => ({ t: opT(o), d: opD(o) })) || null, comBt = !!bt && botoesZap();
+    const bt = x.bt?.map(o => ({ t: opT(o), d: opD(o) })) || null, comBt = !!bt && botoesZap(); ZAP_RESP.add(m.id);
     const res = await z.enviar({ jid: m.jid, tel, t: semEmoji(comBt ? x.t : textoOpcoes(x.t, bt)), digitando: true, ...(comBt ? { bt, titulo: x.titulo || 'Ver opções' } : {}) });
     msgs.push({ de: 'bot', t: semEmoji(textoOpcoes(x.t, bt)), em: new Date().toISOString(), ...(res?.botoes ? { botoes: 1 } : {}), ...(res?.ok ? {} : { erro: res?.erro || 'não saiu' }) });
   }
@@ -4288,6 +4291,12 @@ async function rodaAssistente(c, txt, real) {
     const ha12h = Date.now() - 12 * 3600e3, primeira = !(c?.msgs || []).some(x => x.de !== 'cli' && (!x.em || new Date(x.em).getTime() > ha12h));
     const link = primeira ? await linkAgendaZap() : ''; W.jaSaudou = primeira;
     if (ehAvisoLink(t)) r = await respAvisoLink(t);
+    // assunto encerrado: "certo" e "ok" ficam sem resposta (Hugo, 23/12: "só confirmar uma vez"); "obrigado" recebe só o agradecimento
+    const ultFala = [...(c?.msgs || [])].reverse().find(x => x.de !== 'cli' && recente(x))?.t || '';
+    if (!r && !nOpc && jaFechou(ultFala)) {
+      if (soCerto(t)) { W.ia = null; W.etapa = 'inicio'; W.d = { linkOfer: true }; return { resp: [], handoff: '', aviso: '', bot: limpaJ({ etapa: 'inicio', d: W.d, opts: null, fila: null, ia: null }) }; }
+      if (soObrigado(t)) r = /^eu que agradeco/.test(norm(ultFala)) ? [] : [{ t: 'Eu que agradeço! Qualquer coisa, é só me chamar.' }];
+    }
     const midia = /^\[(áudio|audio|foto|vídeo|video|figurinha|arquivo|contato|localização|localizacao)\]$/i.test(t);
     if (!r && !midia && iaLigada() && (!nOpc || b.ia)) { try { r = await zIA(t, hist, b.ia || {}); } catch (e) { console.warn('IA', e); r = null; } }
     if (!r && soObrigado(t)) r = [{ t: 'Eu que agradeço! Qualquer coisa, é só me chamar.' }];
@@ -5010,6 +5019,11 @@ function saudacaoZap(link) {
 }
 // o cliente cumprimentou no meio da conversa ("boa tarde, quero marcar amanhã"): ela sempre devolve o cumprimento antes de responder
 const cumprimentou = t => /^\W*(oi+e?|ola|opa|eae|e ai|salve)\b/.test(norm(t).trim()) || /\b(bom dia|boa tarde|boa noite)\b/.test(norm(t).slice(0, 60));
+// a última coisa que ela disse já encerrou o assunto (confirmou, mudou, desmarcou, lembrou, agradeceu): não espera resposta
+const FECHOU = /^(confirmado\b|horario confirmado|pronto, .*(mudei|desmarquei)|prontinho, .*mudei|pronto, desmarquei|tudo certo\b|.*horario foi marcado pelo site|seu horario ja esta marcado|oi, .*lembrete:|eu que agradeco|.*obrigada pela sua visita|sem problema\b|certo, seu horario continua marcado|combinado! qualquer coisa)/;
+const jaFechou = t => FECHOU.test(norm(String(t || '')).replace(/[*_]/g, '').replace(/\s+/g, ' ').trim());
+// o cliente só disse "certo", "ok", "sim", "👍" (sem pedir nada)
+const soCerto = t => { const x = norm(t).replace(/[^a-z0-9?\[\] ]/g, ' ').replace(/\s+/g, ' ').trim(); return !x ? /[\p{Extended_Pictographic}]/u.test(String(t)) : /^((sim|s|ok|okay|oks|certo|certinho|ta|ta certo|ta bom|ta ok|tudo certo|tudo bem|beleza|blz|bele|isso|isso mesmo|perfeito|combinado|fechado|fechou|show|top|massa|otimo|ta otimo|confirmado|confirmo|confirma|pode ser|pode|entendi|joia|bom|bia|amem|ate mais|ate la|ate|estarei ai|vou sim)( |$))+$/.test(x); };
 const soObrigado = t => /^(ok |ta |certo |beleza |blz )?(muito |mt )?(obrigad[oa]|brigad[oa]|obg|valeu|vlw|agradeco)( (bia|viu|moca|querida|demais|mesmo))?$/.test(norm(t).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim());
 const cumprimento = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
 function comEducacao(txt, r, nome = '') {
@@ -5050,10 +5064,12 @@ async function respAvisoLink(txt) {
 // o horário pedido não está livre: diz o motivo e já oferece a melhor saída
 // (ele mesmo já tem horário ali → outro barbeiro livre na mesma hora → os horários mais perto)
 const listaE = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} e ${a.at(-1)}` : (a[0] || '');
+const jaMarcadoTxt = a => `Seu horário já está marcado: ${diaZap(a.data)} às *${a.hora}* com ${curto(barb(a.barbeiroId)?.nome || '')}.`;
 async function semVagaZap(r, s, data, hora, bid) {
   const dur = +s.duracao || 30, ini = toMin(hora), nb = id => curto(barb(id)?.nome || '');
   if (!horarioDoDia(S.bar, data).aberto) { r.hora = ''; r.data = ''; return `${rotDia(data)} a barbearia não abre. Quer outro dia?`; }
   const meu = agsDoCliente().prox.find(a => a.data === data && a.id !== r.remarcarId && Math.abs(toMin(a.hora) - ini) < Math.max(dur, +a.duracao || 30));
+  if (meu && meu.hora === hora && (!bid || bid === 'qualquer' || bid === meu.barbeiroId)) { W.ia = null; zLog('Esse horário já é dele: não marcou de novo.', 'ok'); return jaMarcadoTxt(meu); }
   if (meu) { r.hora = ''; r.remarcarId = meu.id; zLog('Pediu um horário em cima do que ele já tem marcado.', 'amb'); return `Você já tem horário ${diaZap(data)} às *${meu.hora}* com ${nb(meu.barbeiroId)}. Quer manter esse ou trocar?`; }
   if (bid && bid !== 'qualquer') {
     const outro = (await livresZap(data, dur, 'qualquer')).find(v => v.h === hora && v.b !== bid);
@@ -5164,7 +5180,7 @@ function nomeRepetido(nome) {
 const ehConfirma = t => { const x = norm(t).trim(); return /^(sim|s|nao|não|pode|pode sim|pode marcar|confirm\w*|isso|fechado|fechou|ok|okay|beleza|blz|bora|pode ser|marca|marque|quero|perfeito|certo|ta certo|ta bom|tá bom|show|combinado|massa|top|demorou|agendar?|marcar?|isso mesmo|ta otimo)\b/.test(x) || /^(👍|✅|👌|🤝|🙏)/.test(String(t).trim()); };
 // completa o rascunho com o que a própria assistente escreveu no último resumo ("Corte com o Hugo hoje às 18:30. Posso confirmar?")
 function rascDoResumo(r, t) {
-  if (!t || !/confirm|confere|certo\?|pode ser\?|fechado/i.test(t)) return r;
+  if (!t || jaFechou(t) || /já tem horário/i.test(t) || !/confirm|confere|certo\?|pode ser\?|fechado/i.test(t)) return r;
   const x = norm(t);
   if (!svDe(r.servicoId)) { const s = [...ativosS()].sort((a, b) => b.nome.length - a.nome.length).find(v => x.includes(norm(v.nome))); if (s) r.servicoId = s.id; }
   if (!r.barbeiroId) { const b = ativosB().find(v => new RegExp(`\\b${norm(curto(v.nome))}\\b`).test(x)); if (b) r.barbeiroId = b.id; }
@@ -5276,6 +5292,10 @@ async function zIA(txt, hist, rasc0, forca = false) {
   if (j.acao !== 'agendar' && rascCompleto && (confirmou || dizMarcou.test(resposta))) j.acao = 'agendar';
   if (j.acao !== 'agendar' && dizMarcou.test(resposta) && !meus.length) { // nunca diz que marcou sem ter marcado
     return [{ t: rascCompleto ? 'Posso confirmar esse horário pra você?' : 'Só me fala o serviço, o dia e o horário que eu marco pra você 😊' }];
+  }
+  if (j.acao === 'agendar' && !rasc.remarcarId) { // a IA quis marcar de novo o que acabou de marcar
+    const dt = dataIA(rasc.data), hr = horaIA(rasc.hora), bi = barbIA(rasc.barbeiroId), mesmo = meus.find(a => a.data === dt && a.hora === hr && (!bi || bi === 'qualquer' || bi === a.barbeiroId));
+    if (mesmo) { W.ia = null; return [{ t: jaMarcadoTxt(mesmo) }]; }
   }
   if (j.acao === 'agendar') {
     // o sistema confere tudo antes de gravar
