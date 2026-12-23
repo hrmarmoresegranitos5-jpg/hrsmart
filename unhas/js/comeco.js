@@ -1,13 +1,13 @@
 // Montar meu estúdio: do convite até a agenda no ar em 5 passos, numa janela só. Cada passo salva na hora; dá para parar e continuar depois.
-import { DB } from './db.js?v=35';
-import { $, $$, esc, I, brl, num, cent, dur, min, hm, telOk, telBr, telLimpo, HORARIO_PADRAO, DL, toast } from './core.js?v=35';
+import { DB } from './db.js?v=36';
+import { $, $$, esc, I, brl, num, cent, dur, min, hm, telOk, telBr, telLimpo, HORARIO_PADRAO, DL, toast } from './core.js?v=36';
 const NOMES = ['Seu contato', 'Seus horários', 'Seus preços', 'Sinal no Pix', 'Colocar no ar'];
 const TP = { celular: 'Celular', cpf: 'CPF', cnpj: 'CNPJ', email: 'E-mail', aleatoria: 'Aleatória' };
 export const pixOk = (k, t) => { const n = k.replace(/\D/g, ''); return !!({ celular: telOk(k), cpf: n.length === 11, cnpj: n.length === 14, email: /^\S+@\S+\.\S+$/.test(k), aleatoria: /^[0-9a-f-]{36}$/i.test(k) })[t]; };
 const adivinha = k => { const n = k.replace(/\D/g, ''); return /@/.test(k) ? 'email' : /^[0-9a-f-]{36}$/i.test(k.trim()) ? 'aleatoria' : n.length === 14 ? 'cnpj' : n.length === 11 && n[2] !== '9' ? 'cpf' : 'celular'; };
 
 export function ligar({ S, A, F, folha, fecha, erro, salvaLoja, mod, linkPedido }) {
-  const feito = () => { const l = S.loja, c = l.comeco || {}; return [telOk(l.whatsapp), !!c.horas, S.servicos.some(s => s.preco > 0), !!c.sinal || (l.online?.sinal !== 'nao' && !!l.online?.pixChave), !!l.online?.ativo]; };
+  const feito = () => { const l = S.loja, c = l.comeco || {}; return [telOk(l.whatsapp), !!c.horas, (S.servicos.some(s => s.preco > 0) || S.galeria.some(g => g.preco > 0)), !!c.sinal || (l.online?.sinal !== 'nao' && !!l.online?.pixChave), !!l.online?.ativo]; };
   const falta = () => S.loja.online?.ativo ? -1 : feito().findIndex(x => !x);
   const horas = (n, v, r) => `<select name="${n}" aria-label="${r}">${Array.from({ length: 37 }, (_, i) => hm(300 + i * 30)).map(h => `<option ${h === v ? 'selected' : ''}>${h}</option>`).join('')}</select>`;
   const chave = (n, on, t, x) => `<label class="hr-chave-l"><span>${t}${x ? `<small>${x}</small>` : ''}</span><input type="checkbox" class="hr-chave" name="${n}" ${on ? 'checked' : ''}></label>`;

@@ -58,6 +58,13 @@ export function calcula(ids, arte, servicos, loja) {
   const n = Math.max(0, Math.min(10, +arte || 0)), a = loja.arte || {};
   return { itens, arte: n, valor: cent(itens.reduce((t, i) => t + i.preco, 0) + n * (+a.preco || 0)), min: itens.reduce((t, i) => t + i.min, 0) + n * (+a.min || 0) };
 }
+// Catálogo: cada foto com preço vira um "modelo" que pode ser marcado. O tempo e a volta vêm do serviço ligado a ela (g.sv). Código: cat_<foto>
+export function doCatalogo(gal, servicos) {
+  const at = servicos.filter(s => s.ativo !== false).sort((a, b) => a.ordem - b.ordem);
+  return gal.filter(g => +g.preco > 0).sort((a, b) => a.ordem - b.ordem).map(g => { const s = at.find(x => x.id === g.sv) || (g.sv ? null : at[0]); return s && { id: 'cat_' + g.id, nome: g.legenda || s.nome, preco: +g.preco, min: s.min, retorno: s.retorno, grupo: s.grupo, ordem: g.ordem, sv: s.id, img: g.img, online: s.online !== false || !(s.preco > 0) }; }).filter(Boolean);
+}
+// Escolher um modelo troca o serviço comum (e outro modelo) do mesmo tipo, para não somar duas vezes
+export const escolhe = (ids, id, todos) => { const b = x => { const s = todos.find(y => y.id === x); return s?.sv || x; }; return ids.includes(id) ? ids.filter(x => x !== id) : [...ids.filter(x => b(x) !== b(id)), id]; };
 export function sinalDe(loja, valor) {
   const o = loja.online || {}; if (!o.sinal || o.sinal === 'nao' || !(+o.sinalValor > 0)) return 0;
   return cent(Math.min(valor, o.sinal === 'pct' ? valor * o.sinalValor / 100 : +o.sinalValor));
@@ -96,7 +103,7 @@ export function aplicaCor(cor, amb) { // cor = destaque (cartões e botões da m
 // a barra do celular (hora e bateria) fica da cor do alto da tela, no claro e no escuro
 let vigiaTema = 0;
 export function barra() {
-  if (!document.body) return; clearTimeout(barra.t); barra.t = setTimeout(() => { const e = document.createElement('i'); e.style.cssText = 'position:fixed;visibility:hidden;background:var(--base,var(--fundo))'; document.body.append(e); const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(e).backgroundColor; c.fillRect(0, 0, 1, 1); e.remove(); const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data; if (a > 200) document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = `rgb(${r},${g},${b})`); }, 60);
+  if (!document.body) return; clearTimeout(barra.t); barra.t = setTimeout(() => { const e = document.createElement('i'); e.style.cssText = 'position:fixed;visibility:hidden;background:var(--base,var(--fundo))'; document.body.append(e); const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(e).backgroundColor; c.fillRect(0, 0, 1, 1); const f = document.getElementById('folha'); if (f && !f.hidden) { c.fillStyle = getComputedStyle(f).backgroundColor; c.fillRect(0, 0, 1, 1); } e.remove(); const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data; if (a > 200) document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = `rgb(${r},${g},${b})`); }, 60);
   if (!vigiaTema) { vigiaTema = 1; matchMedia('(prefers-color-scheme: dark)').addEventListener('change', barra); }
 }
 // fundo: 'vidro' (padrão), 'logo' (vidro com a logo atrás) ou 'liso'

@@ -1,12 +1,12 @@
 // Encaixe e lista de espera, antes e depois pronto para postar, termo assinado e teste de alergia, meta do mês e lucro por hora.
 // Guarda em: clientes.espera · fichas/termo_<cliente> e fichas/teste_<cliente> (só a dona lê) · estudios.{meta,custos,termo} (nunca na parte pública)
-import * as C from './core.js?v=35';
-import { RM } from './ramos.js?v=35';
+import * as C from './core.js?v=36';
+import { RM } from './ramos.js?v=36';
 const { $, esc, brl, num, cent, hoje, soma, dias, deYmd, min, hm, dur, dBr, dCurta, dLonga, plural, telOk, toast, I } = C;
 const TURNO = { q: 'Qualquer hora', m: 'De manhã', t: 'À tarde' };
 
 export function ligar({ S, A, F, H, DB, mod, folha, fecha, desenha, erro, falhou, certo, nomeSv, cliDe, pri, vivos, visitas, ultimas, volSv, ocupados, folhaMsg, agora, segura, din, sel, chave, abreAg, resumo, noMes, EX, BC }) {
-  const doc = (t, c) => S.fichas.find(f => f.id === `${t}_${c}`), svDe = id => S.svTodos.find(s => s.id === id);
+  const doc = (t, c) => S.fichas.find(f => f.id === `${t}_${c}`), svDe = id => S.svTodos.find(s => s.id === (String(id).startsWith('cat_') ? S.galeria.find(g => 'cat_' + g.id === id)?.sv : id));
 
   // ---------- encaixe ----------
   // quanto tempo livre seguido existe a partir de um horário

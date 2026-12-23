@@ -1,11 +1,11 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=35';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=35';
-import { RM, usaRamo, paginaDe } from './ramos.js?v=35';
-import { qrSvg } from './qr.js?v=35';
+import { DB } from './db.js?v=36';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=36';
+import { RM, usaRamo, paginaDe } from './ramos.js?v=36';
+import { qrSvg } from './qr.js?v=36';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
-let R, L, SV = [], G = [], P, soltar = [];
+let R, L, SV = [], MD = [], G = [], P, soltar = [];
 
 export async function abrir(raiz, { pedido = '', servico = '' } = {}) {
   R = raiz; fechar(); P = { passo: pedido ? 'ver' : 'servicos', ids: [], arte: 0, data: '', hora: '', nome: '', tel: '', obs: '', id: pedido }; const g = le('unhas_eu', {}); P.nome = g.nome || ''; P.tel = g.tel || '';
@@ -16,19 +16,19 @@ export async function abrir(raiz, { pedido = '', servico = '' } = {}) {
   } catch (e) { console.error(e); if (e.code === 'permission-denied') return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.'); return aviso('Sem conexão', 'Não consegui abrir a agenda. Confira a internet e tente de novo.', '<button class="b pri" data-c="recarrega">Tentar de novo</button>'); }
   if (!L) return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.');
   usaRamo(L.ramo); aplicaVisual(L); if (!document.getElementById('app')) document.title = 'Agendar · ' + L.nome;
-  SV = SV.filter(s => s.online && s.preco > 0).sort((a, b) => a.ordem - b.ordem); G.sort((a, b) => a.ordem - b.ordem);
+  MD = doCatalogo(G, SV).filter(m => m.online); SV = SV.filter(s => s.online && s.preco > 0).sort((a, b) => a.ordem - b.ordem); G.sort((a, b) => a.ordem - b.ordem);
   if (pedido) return acompanha();
-  if (!L.online?.ativo || !SV.length) return aviso('Agenda online fechada', `${L.nome} não está marcando pela internet agora.`, zapBt('Chamar no WhatsApp', 'Oi! Queria marcar um horário.'));
-  if (servico && SV.some(s => s.id === servico)) P.ids = [servico]; else if (SV.length === 1) P.ids = [SV[0].id];   // um serviço só já vem marcado; link da manutenção já vem com o serviço marcado
+  if (!L.online?.ativo || !SV.length && !MD.length) return aviso('Agenda online fechada', `${L.nome} não está marcando pela internet agora.`, zapBt('Chamar no WhatsApp', 'Oi! Queria marcar um horário.'));
+  if (servico && todos().some(s => s.id === servico)) P.ids = [servico]; else if (SV.length === 1) P.ids = [SV[0].id];   // um serviço só já vem marcado; link da manutenção já vem com o serviço marcado
   tela();
 }
 export function fechar() { soltar.forEach(f => f()); soltar = []; }
 const aviso = (t, x, b = '') => { R.innerHTML = `<div class="cl-aviso">${L?.logo ? `<img src="${esc(L.logo)}" alt="">` : ''}<h1>${esc(t)}</h1><p>${esc(x)}</p>${b}</div>`; };
 const zapBt = (t, msg, cl = 'b') => telOk(L?.whatsapp) ? DB.demo ? `<button class="${cl}" data-c="zapdemo">${I.zap}${t}</button>` : `<a class="${cl}" target="_blank" rel="noopener" href="${esc(wa(L.whatsapp, msg))}">${I.zap}${t}</a>` : '';
-const conta = () => calcula(P.ids, L.modulos.arte && L.arte?.preco > 0 ? P.arte : 0, SV, L);
+const conta = () => calcula(P.ids, L.modulos.arte && L.arte?.preco > 0 ? P.arte : 0, todos(), L), todos = () => [...SV, ...MD];
 
 let olhoJa = false; // abre uma vez por visita; voltando de uma etapa, já aparece aberto
-function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=35').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
+function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=36').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
 function tela(topo) {
   const q = conta();
   R.innerHTML = { servicos: vServicos, hora: vHora, dados: vDados }[P.passo]() + barra(q);
@@ -42,15 +42,15 @@ function barra(q) {
 function cab(t, volta) { return `<header class="cl-cab"><button class="ic" data-c="volta" data-p="${volta}" aria-label="Voltar">${I.esq}</button><h1>${t}</h1><span>${{ hora: 'Passo 2 de 3', dados: 'Passo 3 de 3' }[P.passo] || ''}</span></header>`; }
 
 function vServicos() {
-  const grupos = [...new Set(SV.map(s => s.grupo || 'Serviços'))], olho = L.capaOlho && L.ramo === 'olhar', capa = !olho && G[0];
+  const grupos = [...new Set(SV.map(s => s.grupo || 'Serviços'))], olho = L.capaOlho && L.ramo === 'olhar', capa = !olho && G[0], resto = G.slice(olho ? 0 : 1).filter(g => !MD.some(m => m.id === 'cat_' + g.id));
   return `<header class="cl-hero ${capa || olho ? '' : 'sem'}">${olho ? '<canvas class="capa" id="clOlho" role="img" aria-label="Sobrancelha sendo preenchida, cílios sendo alongados e o olho se abrindo"></canvas>' : capa ? `<img class="capa" src="${esc(capa.img)}" alt="${esc(capa.legenda || 'Trabalho de ' + L.nome)}">` : ''}
     <div class="cl-placa">${olho ? '<span class="cl-fase" aria-hidden="true"></span>' : ''}<div class="cl-marca">${L.logo ? `<img src="${esc(L.logo)}" alt="Logo ${esc(L.nome)}">` : `<i>${esc(L.nome[0] || 'U')}</i>`}<div><h1>${esc(L.nome)}</h1><p>${esc([L.sub, L.cidade].filter(Boolean).join(' · '))}</p></div></div>
     <p class="cl-frase">${esc(L.frase || 'Escolha o serviço, veja o preço e marque seu horário em menos de um minuto.')}</p></div></header>
   ${L.online.recado ? `<p class="cl-recado">${esc(L.online.recado)}</p>` : ''}
   ${(meus => meus.length ? `<button class="cl-meu" data-c="meu" data-id="${meus[0].id}">${I.agenda}<span><b>Você já tem horário marcado</b><small>${esc(dCurta(meus[0].data))} às ${meus[0].hora}</small></span>${I.dir}</button>` : '')(le('unhas_meus_' + DB.bid, []).filter(m => m.data >= hoje()))}
-  <main class="cl-corpo"><section>${grupos.map(g => `<h2>${esc(g)}</h2><div class="cl-svs">${SV.filter(s => (s.grupo || 'Serviços') === g).map(s => { const on = P.ids.includes(s.id); return `<button class="cl-sv ${on ? 'on' : ''}" data-c="sv" data-id="${s.id}" aria-pressed="${on}"><i>${I.ok}</i><span><b>${esc(s.nome)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ''}<em>${dur(s.min)}</em></span><strong>${brl(s.preco)}</strong></button>`; }).join('')}</div>`).join('')}
+  <main class="cl-corpo"><section>${MD.length ? `<h2>Catálogo</h2><p class="cl-dica">Gostou de uma? Toque e marque igual.</p><div class="cl-cat">${MD.map(m => { const on = P.ids.includes(m.id); return `<button class="cl-md ${on ? 'on' : ''}" data-c="sv" data-id="${m.id}" aria-pressed="${on}"><span><img loading="lazy" src="${esc(m.img)}" alt=""><i>${I.ok}</i></span><b>${esc(m.nome)}</b><small>${dur(m.min)}</small><strong>${brl(m.preco)}</strong></button>`; }).join('')}</div>${MD.length > 6 ? `<button class="b" data-c="maisCat">Ver as ${MD.length} fotos</button>` : ''}` : ''}${grupos.map(g => `<h2>${esc(g)}</h2><div class="cl-svs">${SV.filter(s => (s.grupo || 'Serviços') === g).map(s => { const on = P.ids.includes(s.id); return `<button class="cl-sv ${on ? 'on' : ''}" data-c="sv" data-id="${s.id}" aria-pressed="${on}"><i>${I.ok}</i><span><b>${esc(s.nome)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ''}<em>${dur(s.min)}</em></span><strong>${brl(s.preco)}</strong></button>`; }).join('')}</div>`).join('')}
   ${L.modulos.arte && L.arte?.preco > 0 ? `<h2>Nail art</h2><div class="cl-arte"><span><b>Em quantas unhas?</b><small>${brl(L.arte.preco)} por unha${L.arte.min ? `, mais ${L.arte.min} min cada` : ''}</small></span><div class="passo"><button data-c="arte" data-n="-1" aria-label="Menos uma" ${P.arte ? '' : 'disabled'}>−</button><output>${P.arte}</output><button data-c="arte" data-n="1" aria-label="Mais uma" ${P.arte < 10 ? '' : 'disabled'}>+</button></div></div>` : ''}</section>
-  ${G.length > (olho ? 0 : 1) ? `<aside><h2>Trabalhos</h2><div class="cl-gal">${G.slice(olho ? 0 : 1).map(f => `<figure><img loading="lazy" src="${esc(f.img)}" alt="${esc(f.legenda || RM.foto + ' ' + L.nome)}">${f.legenda ? `<figcaption>${esc(f.legenda)}</figcaption>` : ''}</figure>`).join('')}</div></aside>` : ''}</main>
+  ${resto.length ? `<aside><h2>${MD.length ? 'Mais trabalhos' : 'Trabalhos'}</h2><div class="cl-gal">${resto.map(f => `<figure><img loading="lazy" src="${esc(f.img)}" alt="${esc(f.legenda || RM.foto + ' ' + L.nome)}">${f.legenda ? `<figcaption>${esc(f.legenda)}</figcaption>` : ''}</figure>`).join('')}</div></aside>` : ''}</main>
   ${horarios() ? `<section class="cl-info"><h2>Quando atendo</h2><dl>${horarios()}</dl>${L.endereco ? `<a class="b" target="_blank" rel="noopener" href="${esc(mapa(L.endereco))}">${I.dir}${esc(L.endereco)}</a>` : L.enderecoDepois ? '<p>O endereço aparece quando o horário é confirmado.</p>' : ''}</section>` : ''}
   <footer class="cl-pe">${L.instagram ? `<a href="https://instagram.com/${esc(L.instagram)}" target="_blank" rel="noopener">@${esc(L.instagram)}</a>` : ''}${zapBt('WhatsApp', 'Oi! Tenho uma dúvida.', 'lk')}<button class="lk" data-c="priv">Privacidade</button></footer>`;
 }
@@ -75,7 +75,7 @@ async function pintaHoras() {
 }
 function vDados() {
   const q = conta(), s = sinalDe(L, q.valor);
-  return cab('Seus dados', 'hora') + `<main class="cl-corpo um"><div class="cl-resumo"><b>${esc(q.itens.map(i => i.nome).join(' + '))}</b>${q.arte ? `<span>Nail art em ${plural(q.arte, 'unha', 'unhas')}</span>` : ''}<span>${esc(dLonga(P.data))}, às ${P.hora} (até ${hm(min(P.hora) + q.min)})</span><dl><dt>Total</dt><dd>${brl(q.valor)}</dd>${s ? `<dt>Sinal no Pix para garantir</dt><dd>${brl(s)}</dd><dt>No dia</dt><dd>${brl(q.valor - s)}</dd>` : ''}</dl></div>
+  return cab('Seus dados', 'hora') + `<main class="cl-corpo um"><div class="cl-resumo">${MD.filter(m => P.ids.includes(m.id)).map(m => `<img class="mdl" src="${esc(m.img)}" alt="Modelo escolhido">`).join('')}<b>${esc(q.itens.map(i => i.nome).join(' + '))}</b>${q.arte ? `<span>Nail art em ${plural(q.arte, 'unha', 'unhas')}</span>` : ''}<span>${esc(dLonga(P.data))}, às ${P.hora} (até ${hm(min(P.hora) + q.min)})</span><dl><dt>Total</dt><dd>${brl(q.valor)}</dd>${s ? `<dt>Sinal no Pix para garantir</dt><dd>${brl(s)}</dd><dt>No dia</dt><dd>${brl(q.valor - s)}</dd>` : ''}</dl></div>
   <form id="clDados" novalidate><label>Seu nome<input name="nome" autocomplete="name" maxlength="70" required value="${esc(P.nome)}"></label><label>Seu WhatsApp, com DDD<input name="tel" inputmode="tel" autocomplete="tel" maxlength="20" required value="${esc(telBr(P.tel))}" placeholder="(74) 9 0000-0000"></label><label>Quer contar alguma coisa? <small>opcional</small><textarea name="obs" rows="2" maxlength="300" placeholder="${RM.dica.obs}">${esc(P.obs)}</textarea></label>
   ${L.politica ? `<div class="cl-pol"><b>Combinados</b><p>${esc(L.politica)}</p></div>` : ''}<label class="cl-ace"><input type="checkbox" name="aceite"><span>Li os combinados e aceito a <button type="button" class="lk" data-c="priv">política de privacidade</button></span></label></form></main>`;
 }
@@ -83,7 +83,8 @@ function vDados() {
 function digita(e) { const n = e.target.name; if (n in P) P[n] = e.target.value; }
 async function clique(e) {
   const b = e.target.closest('[data-c]'); if (!b) return; const a = b.dataset.c;
-  if (a === 'sv') { const id = b.dataset.id; P.ids = SV.length === 1 ? [id] : P.ids.includes(id) ? P.ids.filter(x => x !== id) : [...P.ids, id]; P.hora = ''; const on = P.ids.includes(id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); trocaBarra(); }
+  if (a === 'sv') { const id = b.dataset.id; P.ids = escolhe(P.ids, id, todos()); if (!P.ids.length && SV.length === 1) P.ids = [SV[0].id]; P.hora = ''; R.querySelectorAll('[data-c=sv]').forEach(x => { const on = P.ids.includes(x.dataset.id); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); trocaBarra(); }
+  if (a === 'maisCat') { b.previousElementSibling.classList.add('tudo'); b.remove(); }
   if (a === 'arte') { P.arte = Math.max(0, Math.min(10, P.arte + +b.dataset.n)); P.hora = ''; const c = b.parentElement; c.children[1].textContent = P.arte; c.children[0].disabled = !P.arte; c.children[2].disabled = P.arte > 9; trocaBarra(); }
   if (a === 'segue') { P.passo = P.passo === 'servicos' ? 'hora' : 'dados'; tela(1); }
   if (a === 'volta') { P.passo = b.dataset.p; tela(1); }
@@ -94,7 +95,7 @@ async function clique(e) {
   if (a === 'zapdemo') toast('Na demonstração o WhatsApp não abre');
   if (a === 'meu') { P.id = b.dataset.id; P.passo = 'ver'; acompanha(); scrollTo(0, 0); R.parentElement?.scrollTo?.(0, 0); }
   if (a === 'novo') abrir(R);
-  if (a === 'denovo') abrir(R, { servico: SV.find(s => ultimo?.itens?.includes(s.nome))?.id || '' });   // já vem com o que ela fez da última vez
+  if (a === 'denovo') abrir(R, { servico: todos().find(s => ultimo?.itens?.includes(s.nome))?.id || '' });   // já vem com o que ela fez da última vez
   if (a === 'copia') { try { await navigator.clipboard.writeText(b.dataset.t); const v = b.innerHTML; b.classList.add('feito'); b.innerHTML = I.ok + 'Copiado'; setTimeout(() => { b.classList.remove('feito'); b.innerHTML = v; }, 1800); } catch { toast('Segure o dedo no código para copiar'); } }
   if (a === 'paguei' || a === 'cancelar' || a === 'remarcar') {
     if (a === 'cancelar' && !b.dataset.certo) { b.dataset.certo = 1; b.textContent = 'Toque de novo para pedir o cancelamento'; return; }
