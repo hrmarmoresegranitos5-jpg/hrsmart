@@ -1,0 +1,29 @@
+/* Logo da HR Smart animada: a barrinha nasce no ponto do H, balança como uma alavanca, encaixa no R e a batida acende a letra. Depois um pulso de luz fica indo e voltando pela barra.
+   HRLogo.monta(elemento, { v: velocidade (1 = 1,6 s), pulso: true, bateu: fn(x, y) }) → { fim, para }. Tudo por atributo do SVG (o Safari não repinta máscara animada por CSS). Movimento reduzido: logo pronta e parada. */
+(function () {
+  var N = 0, AX = 46, AY = 108, BX = 162, BY = 47, ANG = Math.atan2(BY - AY, BX - AX), LEN = Math.hypot(BX - AX, BY - AY);
+  var lim = function (t, a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))); }, sai = function (x) { return 1 - Math.pow(1 - x, 3); }, mola = function (x) { return x >= 1 ? 1 : 1 - Math.pow(2, -9 * x) * Math.cos(x * 10.5); }, volta = function (x) { var c = 1.9; return x <= 0 ? 0 : 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  var R = 'M88 0H174A47 47 0 0 1 174 94H126V146Q126 150 122 150H88Q84 150 84 146V4Q84 0 88 0Z M162 26A21 21 0 1 0 162.01 26Z', P = 'M146 94H188L236 150H192Z';
+  function monta(el, o) {
+    o = o || {}; var i = 'hrl' + (++N), v = o.v || 1, calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.innerHTML = '<svg viewBox="-34 -34 304 218" aria-hidden="true" style="stroke:none;stroke-width:0;fill:#000;display:block;width:100%;height:auto;overflow:visible"><defs><linearGradient id="' + i + 'g" x1="0" y1="0" x2="236" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6C7BFF"/><stop offset=".4" stop-color="#6C7BFF"/><stop offset=".6" stop-color="#4FC3A1"/><stop offset="1" stop-color="#4FC3A1"/></linearGradient><radialGradient id="' + i + 'b"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#cfe0ff" stop-opacity=".9"/><stop offset="1" stop-color="#8fa8ff" stop-opacity="0"/></radialGradient>' +
+      '<mask id="' + i + 'm" maskUnits="userSpaceOnUse" x="-90" y="-90" width="420" height="330"><rect x="-90" y="-90" width="420" height="330" fill="#fff"/><path data-k="mb" stroke="#000" stroke-width="22" stroke-linecap="round"/><circle data-k="ma" cx="46" cy="108" r="18"/><circle data-k="mc" r="19.500"/></mask><clipPath id="' + i + 'h"><circle data-k="ch" cx="46" cy="108"/></clipPath><clipPath id="' + i + 'r"><circle data-k="cr" cx="162" cy="47"/></clipPath></defs>' +
+      '<g mask="url(#' + i + 'm)"><g data-k="gh"><rect data-k="oh" x="1" y="1" width="40" height="148" rx="4" fill="none" stroke="#6C7BFF" stroke-width="2"/><g clip-path="url(#' + i + 'h)"><rect width="42" height="150" rx="4" fill="url(#' + i + 'g)"/></g></g><g data-k="gr"><g data-k="or" fill="none" stroke="#4FC3A1" stroke-width="2"><path d="' + R + '"/><path d="' + P + '"/></g><g clip-path="url(#' + i + 'r)" fill="url(#' + i + 'g)"><path fill-rule="evenodd" d="' + R + '"/><path d="' + P + '"/></g></g></g>' +
+      '<path data-k="b" stroke="url(#' + i + 'g)" stroke-width="11" stroke-linecap="round"/><circle data-k="a" cx="46" cy="108" fill="#6C7BFF"/><circle data-k="c" fill="none" stroke="#4FC3A1" stroke-width="8"/><circle data-k="s1" cx="162" cy="47" fill="none" stroke="#a9ffe4"/><circle data-k="s2" cx="162" cy="47" fill="none" stroke="#8f9bff"/><circle data-k="p" fill="url(#' + i + 'b)"/></svg>';
+    var k = {}; el.querySelectorAll('[data-k]').forEach(function (e) { k[e.dataset.k] = e; }); var S = function (n, a) { for (var x in a) k[n].setAttribute(x, a[x]); };
+    function pose(t) { // t em ms na velocidade 1
+      var na = volta(lim(t, 0, 320)), cresce = sai(lim(t, 200, 560)), gira = lim(t, 420, 900), g = (1 - gira * gira * (3 - 2 * gira)) * 1.45, trem = t > 900 ? Math.sin((t - 900) / 46) * .075 * Math.exp(-(t - 900) / 130) : 0;
+      var a = ANG + g + trem, L = LEN * cresce, x = AX + Math.cos(a) * L, y = AY + Math.sin(a) * L, bate = lim(t, 880, 1300), puxa = mola(lim(t, 880, 1500)), d = cresce > .01 ? 'M' + AX + ' ' + AY + 'L' + x.toFixed(2) + ' ' + y.toFixed(2) : 'M0 0', nc = volta(lim(t, 330, 640));
+      S('b', { d: d }); S('mb', { d: d }); S('a', { r: Math.max(0, 12.5 * na) }); S('ma', { r: Math.max(0, 18 * na) }); S('c', { cx: x, cy: y, r: Math.max(0, 11.5 * nc), 'stroke-width': Math.max(0, 8 * nc) }); S('mc', { cx: x, cy: y, r: Math.max(0, 19.5 * nc) });
+      S('ch', { r: 190 * sai(lim(t, 260, 820)) }); S('cr', { r: 215 * sai(bate) }); S('oh', { opacity: .55 * lim(t, 60, 260) * (1 - lim(t, 500, 800)) }); S('or', { opacity: .5 * lim(t, 380, 700) * (1 - lim(t, 1000, 1280)) });
+      S('gh', { transform: 'translate(' + (-12 * (1 - puxa)).toFixed(2) + ' 0)' }); S('gr', { transform: 'translate(' + (30 * (1 - puxa)).toFixed(2) + ' 0)' });
+      var o1 = lim(t, 890, 1500), o2 = lim(t, 990, 1700); S('s1', { r: 16 + 78 * sai(o1), 'stroke-width': 5 * (1 - o1), opacity: o1 > 0 && o1 < 1 ? 1 - o1 : 0 }); S('s2', { r: 14 + 112 * sai(o2), 'stroke-width': 3 * (1 - o2), opacity: o2 > 0 && o2 < 1 ? .8 * (1 - o2) : 0 });
+      var q = t < 1350 ? -1 : ((t - 1350) % 2400) / 1100; if (q < 0 || q > 2 || o.pulso === false) S('p', { r: 0, opacity: 0 }); else { var u = q < 1 ? q : 2 - q, e = u * u * (3 - 2 * u); S('p', { cx: AX + (BX - AX) * e, cy: AY + (BY - AY) * e, r: 15, opacity: Math.sin(Math.min(1, q / 2) * Math.PI) }); }
+    }
+    var vivo = true, t0 = null, bateu = false, api = { pose: pose, fim: function () { vivo = false; pose(1e4 * 2.4 + 1350 + 2300); }, para: function () { vivo = false; } };
+    if (calmo) { api.fim(); return api; } pose(0);
+    requestAnimationFrame(function q(n) { if (!vivo || !el.isConnected) return; if (t0 == null) t0 = n; var t = (n - t0) / v; pose(t); if (!bateu && t > 890) { bateu = true; if (o.bateu) { var c = k.s1.ownerSVGElement.getBoundingClientRect(), z = c.width / 304; o.bateu(c.left + (162 + 34) * z, c.top + (47 + 34) * z); } } if (o.pulso === false && t > 1800) return; requestAnimationFrame(q); });
+    return api;
+  }
+  window.HRLogo = { monta: monta };
+})();

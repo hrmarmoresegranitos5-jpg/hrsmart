@@ -317,3 +317,6 @@ body #hrav { --av-bg: rgba(30, 34, 45, .82); --av-tx: #eef1f7; --av-su: #b4bccb;
 /* demonstração recolhida: o acesso de verdade vem primeiro */
 .so-demo{margin-top:14px;border-top:1px solid var(--line,rgba(140,140,160,.25));padding-top:6px}.so-demo summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:14.5px}.so-demo summary::after{content:'';width:8px;height:8px;margin-left:auto;margin-right:6px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);transition:transform .2s}.so-demo[open] summary::after{transform:rotate(225deg)}
 .pl:has([value=gratis]:checked) .pl-v { display: none; }
+/* logo com a barrinha em movimento (kit/marca/logo-viva.js) */
+.hrl { width: 200px; margin: 0 auto -22px; filter: drop-shadow(0 10px 30px rgba(108,123,255,.35)); } .login-card .hrl { width: 170px; margin: -10px auto -20px; }
+#boot .intro.anim > .marca { animation: lgTexto .5s .95s ease-out both; } #boot .intro.anim > .intro-sub { animation-delay: 1.1s; }

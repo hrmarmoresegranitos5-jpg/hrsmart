@@ -15,14 +15,15 @@
 <link rel="apple-touch-icon" href="../kit/marca/hr-marca-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/painel.css?v=58">
+<link rel="stylesheet" href="css/painel.css?v=59">
 <link rel="stylesheet" href="../kit/vidro.css?v=2">
 <link rel="stylesheet" href="../kit/aviso/aviso.css?v=25"><script src="../kit/aviso/aviso.js?v=25"></script>
 <script src="../kit/vidro.js?v=2" defer></script>
 <script src="../barbearia/firebase-config.js"></script>
 </head>
 <body>
-<div id="boot"><div class="intro anim"><svg class="hrlogo" viewBox="-4 -4 244 158" aria-label="HR Smart"><defs><linearGradient id="gb" x1="0" y1="0" x2="236" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6C7BFF"/><stop offset=".4" stop-color="#6C7BFF"/><stop offset=".6" stop-color="#4FC3A1"/><stop offset="1" stop-color="#4FC3A1"/></linearGradient><mask id="mb" maskUnits="userSpaceOnUse" x="-4" y="-4" width="244" height="158"><rect x="-4" y="-4" width="244" height="158" fill="#fff"/><path d="M46 108L162 47" stroke="#000" stroke-width="22" stroke-linecap="round"/><circle cx="46" cy="108" r="18" fill="#000"/><circle cx="162" cy="47" r="19.5" fill="#000"/></mask></defs><g fill="url(#gb)" mask="url(#mb)"><rect class="lg-i" x="0" y="0" width="42" height="150" rx="4"/><path class="lg-r" fill-rule="evenodd" d="M88 0H174A47 47 0 0 1 174 94H126V146Q126 150 122 150H88Q84 150 84 146V4Q84 0 88 0Z M162 26A21 21 0 1 0 162.01 26Z"/><path class="lg-p" d="M146 94H188L236 150H192Z"/></g><path class="lg-l" pathLength="1" d="M46 108L162 47" stroke="url(#gb)" stroke-width="11" stroke-linecap="round" fill="none"/><circle class="lg-c1" cx="46" cy="108" r="12.5" fill="#6C7BFF"/><circle class="lg-c2" cx="162" cy="47" r="11.5" fill="none" stroke="#4FC3A1" stroke-width="8"/></svg><div class="marca big">HR<span>Smart</span></div><small class="intro-sub">Sistemas e automações</small></div></div>
+<div id="boot"><div class="intro anim"><div class="hrl" id="bootLogo" role="img" aria-label="HR Smart"></div><div class="marca big">HR<span>Smart</span></div><small class="intro-sub">Sistemas e automações</small></div></div>
+<script src="../kit/marca/logo-viva.js?v=1"></script><script>HRLogo.monta(document.getElementById("bootLogo"), { v: .85 });</script>
 <div id="login" hidden></div>
 <div id="app" hidden>
   <aside id="lado"></aside>
@@ -30,6 +31,6 @@
   <nav id="nav"></nav>
 </div>
 <div id="sheet" hidden></div>
-<script>window.FB_SEM_CACHE = 1;</script><script type="module" src="js/painel.js?v=71"></script>
+<script>window.FB_SEM_CACHE = 1;</script><script type="module" src="js/painel.js?v=72"></script>
 </body>
 </html>

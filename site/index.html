@@ -20,6 +20,7 @@ a { color: inherit; text-decoration: none; }
 header { position: sticky; top: 0; z-index: 5; background: rgba(13,15,20,.86); backdrop-filter: blur(12px); border-bottom: 1px solid var(--ln); }
 header .w { display: flex; align-items: center; justify-content: space-between; height: 64px; }
 .marca { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -.01em; }
+.hrl { width: 210px; aspect-ratio: 304/218; margin: 0 auto 24px; cursor: pointer; filter: drop-shadow(0 12px 36px rgba(108,123,255,.35)); }
 .marca img { width: 34px; height: 34px; border-radius: 9px; }
 nav { display: flex; gap: 22px; font-size: 14px; color: var(--mut); }
 nav a:hover { color: var(--tx); }
@@ -86,6 +87,7 @@ header .w { transition: height .25s; }
 </div></header>
 
 <section class="hero"><div class="w" data-surge="filhos">
+  <div class="hrl" id="heroLogo" role="img" aria-label="HR Smart"></div>
   <span class="tag">Feito em Pilão Arcado · BA</span>
   <h1>Sistemas simples que <span>organizam o seu negócio</span></h1>
   <p>Agenda, fila, caixa, estoque e WhatsApp num lugar só. No computador e no celular, fácil para quem não é de tecnologia. Teste agora, sem cadastro, com dados de exemplo.</p>
@@ -163,5 +165,6 @@ header .w { transition: height .25s; }
   });
 })();
 </script>
+<script src="../kit/marca/logo-viva.js?v=1"></script><script>{ const l = document.getElementById("heroLogo"); setTimeout(() => HRLogo.monta(l, { v: 1.15 }), 250); l.onclick = () => HRLogo.monta(l, { v: 1.15 }); }</script>
 </body>
 </html>
