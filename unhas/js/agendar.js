@@ -1,10 +1,10 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=39';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=39';
-import { RM, usaRamo, paginaDe } from './ramos.js?v=39';
-import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=39';
-import { reduzFoto } from './core.js?v=39';
-import { qrSvg } from './qr.js?v=39';
+import { DB } from './db.js?v=40';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=40';
+import { RM, usaRamo, paginaDe, CURTO } from './ramos.js?v=40';
+import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=40';
+import { reduzFoto } from './core.js?v=40';
+import { qrSvg } from './qr.js?v=40';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 let R, L, SV = [], MD = [], G = [], IDE = [], BS = null, P, soltar = [];
@@ -36,7 +36,7 @@ const instaBt = (t, cl = 'b') => L?.instagram ? `<button class="${cl}" data-c="i
 const linkMod = x => { const u = new URL(linkPedido()); u.searchParams.set('m', `${x.t}-${x.id.replace(/^cat_/, '')}`); return u.href; };
 
 let olhoJa = false; // abre uma vez por visita; voltando de uma etapa, já aparece aberto
-function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=39').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
+function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=40').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
 function tela(topo) {
   const q = conta();
   R.innerHTML = { servicos: vServicos, hora: vHora, dados: vDados }[P.passo]() + barra(q);
@@ -196,6 +196,7 @@ const mapa = e => `https://www.google.com/maps/search/?api=1&query=${encodeURICo
 const quanto = d => { const n = Math.round((deYmd(d) - deYmd(hoje())) / 864e5); return n < 0 ? '' : n === 0 ? 'É hoje' : n === 1 ? 'É amanhã' : `Faltam ${n} dias`; };
 function agendaIphone(a, lugar) { const z = s => s.replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, ' '), t = (h) => a.data.replace(/-/g, '') + 'T' + h.replace(':', '') + '00', f = hm(min(a.hora) + a.min), c = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//HR Smart//Agenda//PT', 'BEGIN:VEVENT', 'UID:' + P.id + '@hrsmart.app.br', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''), `DTSTART;TZID=America/Bahia:${t(a.hora)}`, `DTEND;TZID=America/Bahia:${t(f)}`, 'SUMMARY:' + z(RM.evento + ' · ' + L.nome), ...(lugar ? ['LOCATION:' + z([lugar, L.cidade].filter(Boolean).join(', '))] : []), 'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:' + z('Seu horário com ' + L.nome), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); return URL.createObjectURL(new Blob([c], { type: 'text/calendar;charset=utf-8' })); }
 const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent); let ultimo = null;
+export const linkSite = () => !DB.demo && CURTO[DB.bid] || linkPedido();
 export const linkPedido = (id, sv) => { const u = new URL(paginaDe(DB.bid), location.href.split('?')[0]); u.searchParams.set('b', DB.bid); if (id) u.searchParams.set('p', id); if (sv) u.searchParams.set('s', sv); return u.href; };
 
 function acompanha() { fechar(); soltar.push(DB.ouveDoc('acompanhar', P.id, a => { if (P.passo === 'ficha') return; a ? vAcomp(a) : aviso('Horário não encontrado', 'Confira o link ou marque um novo horário.', '<button class="b pri" data-c="novo">Marcar horário</button>'); }, () => aviso('Sem conexão', 'Confira a internet e abra de novo.'))); }

@@ -1,17 +1,17 @@
 // Painel do estúdio de unhas (HR Smart). Telas em V.*, toques em A.* (data-a), formulários em F.* (data-f), "segurar" em H.* (data-h)
-import * as ID from './ideias.js?v=39';
-import { DB } from './db.js?v=39';
-import * as C from './core.js?v=39';
-import { publica } from './loja.js?v=39';
-import * as T from './atendente.js?v=39';
-import { ligar as extras } from './extras.js?v=39';
-import { ligar as crescer } from './crescer.js?v=39';
-import { ligar as bancada } from './bancada.js?v=39';
-import { ligar as suporte } from './suporte.js?v=39';
-import { ligar as comeco } from './comeco.js?v=39';
-import { ligar as janelas } from './janelas.js?v=39';
-import { RM, usaRamo, servicosDe } from './ramos.js?v=39';
-import { camposFicha, lerFicha, linkPedido } from './agendar.js?v=39';
+import * as ID from './ideias.js?v=40';
+import { DB } from './db.js?v=40';
+import * as C from './core.js?v=40';
+import { publica } from './loja.js?v=40';
+import * as T from './atendente.js?v=40';
+import { ligar as extras } from './extras.js?v=40';
+import { ligar as crescer } from './crescer.js?v=40';
+import { ligar as bancada } from './bancada.js?v=40';
+import { ligar as suporte } from './suporte.js?v=40';
+import { ligar as comeco } from './comeco.js?v=40';
+import { ligar as janelas } from './janelas.js?v=40';
+import { RM, usaRamo, servicosDe } from './ramos.js?v=40';
+import { camposFicha, lerFicha, linkPedido, linkSite } from './agendar.js?v=40';
 const { $, $$, esc, brl, num, cent, plural, novoId, hoje, soma, dias, deYmd, dBr, dCurta, dLonga, DS, MES, MESL, min, hm, dur, telLimpo, telOk, telBr, I, FORMAS, STATUS, MODULOS, toast } = C;
 const S = { v: 'hoje', loja: {}, servicos: [], svTodos: [], ags: [], clientes: [], caixa: [], areceber: [], materiais: [], galeria: [], bloqueios: [], fichas: [], acomp: [], data: hoje(), mes: hoje().slice(0, 7), busca: '', cli: '' };
 const QDO = { antes: 'Antes', depois: 'Depois', modelo: 'Modelo' }, V = {}, A = {}, F = {}, H = {}, COLS = ['servicos', 'clientes', 'areceber', 'materiais', 'galeria', 'bloqueios', 'fichas'];
@@ -35,11 +35,11 @@ async function comecar() {
   try { await DB.init(); } catch (e) { console.error(e); return telaMsg('Sem conexão', 'Confira a internet e abra de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button>'); }
   if (DB.demo) {
     DB.bid = 'demo'; DB.user = { email: 'demonstracao', nome: 'Ellen' };
-    if (DB.vazio()) await (await import('./exemplo.js?v=39')).semear();
+    if (DB.vazio()) await (await import('./exemplo.js?v=40')).semear();
     return ligar();
   }
   if (window.HRVoz) HRVoz.padrao = false;
-  const { ligarEntrada } = await import('./entrada.js?v=39'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
+  const { ligarEntrada } = await import('./entrada.js?v=40'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
   async function seguir(u) {
     if (!u) return EN.inicio();
     try {
@@ -74,7 +74,7 @@ async function telaCriar(cod, u) {
 A.sair = () => DB.demo ? toast('Na demonstração não há conta para sair') : DB.sair(); A.recarrega = () => location.reload(); A.semConvite = async () => { history.replaceState(null, '', location.pathname); await DB.sair(); };
 A.criar = async b => {
   if (!$('#aceTermos').checked) return toast('Marque que leu os termos', 'erro'); const c = S.conv; b.disabled = true; b.textContent = 'Criando…';
-  const { LOJA_BASE, servico, foto, FOTOS_ELLEN } = await import('./exemplo.js?v=39'); usaRamo(c.modelo?.ramo); const ellen = c.bid === 'ellen-nails', img = n => foto(new URL('../exemplo/' + n, import.meta.url).href).catch(() => ''), mk = RM.k === 'olhar' && /^suellen/.test(c.bid) ? window.MARCAS_DEMO?.suellen : null;
+  const { LOJA_BASE, servico, foto, FOTOS_ELLEN } = await import('./exemplo.js?v=40'); usaRamo(c.modelo?.ramo); const ellen = c.bid === 'ellen-nails', img = n => foto(new URL('../exemplo/' + n, import.meta.url).href).catch(() => ''), mk = RM.k === 'olhar' && /^suellen/.test(c.bid) ? window.MARCAS_DEMO?.suellen : null;
   // Suellen: a marca já está preparada, a conta nasce com a logo e as cores dela
   const loja = { ...LOJA_BASE, ramo: RM.k, capaOlho: RM.k === 'olhar', sub: RM.sub, cor: RM.cor, modulos: { ...LOJA_BASE.modulos, rotina: RM.k === 'olhar', termo: RM.k === 'olhar' }, fidelidade: { meta: 10, premio: RM.dica.premio }, nome: c.empresa, whatsapp: telLimpo(c.whatsapp), cidade: c.cidade || '', ...(ellen ? { logo: await img('logo.png'), instagram: 'ellen_nail_designers', fidelidade: LOJA_BASE.fidelidade } : {}), ...(mk ? { logo: await foto(new URL('../' + mk.logo, import.meta.url).href).catch(() => ''), sub: mk.sub, frase: mk.frase, cor: mk.cor, amb: mk.amb, letra: mk.letra } : {}), ...(c.modelo || {}), convite: c.id, donoUid: DB.user.uid, donoEmail: DB.user.email, criadoEm: agora(), termosEm: agora() };
   DB.bid = c.bid;
@@ -97,7 +97,7 @@ function ligar() {
   if (!DB.demo) window.HRLoja?.lendo(() => !S.falta.size);
   if (!DB.demo) DB.ouveDoc('/licencas', DB.bid, l => { S.lic = l; S.susp = l?.bloqueado; pede(); if (S.loja.nome) SU.lembra(); });
   if (location.hash === '#atendente') { S.v = 'atendente'; history.replaceState(null, '', location.pathname + location.search); }
-  if (DB.demo) import('./apresentacao-demo.js?v=39').then(m => { m.ligar({ ir, S }); pede(); });
+  if (DB.demo) import('./apresentacao-demo.js?v=40').then(m => { m.ligar({ ir, S }); pede(); });
 }
 // paletas prontas da logo: cada opção já é destaque + ambiente, com o contraste conferido
 const paletas = l => { const ps = [...(l.paletas?.length ? l.paletas : (l.cores || []).map((c, i) => ({ nome: i ? 'Opção ' + (i + 1) : 'Da logo', cor: c, amb: c })))], at_ = (l.cor || '') + '|' + (l.amb || l.cor || ''); if (l.cor && !ps.some(p => p.cor + '|' + p.amb === at_)) ps.unshift({ nome: 'Em uso', cor: l.cor, amb: l.amb || l.cor });
@@ -470,7 +470,7 @@ H.removeCli = async id => { try { // LGPD: apaga os dados pessoais e mantém só
 A.ficha = b => { const c = cliDe(b.dataset.id), f = fichasDe(c.id)[0]; folha('Ficha de saúde', `<form data-f="ficha" id="fF" data-id="${c.id}">${camposFicha(f)}<label class="cl-ace"><input type="checkbox" name="aceite" ${f ? 'checked' : ''}><span>${esc(pri(c.nome))} autorizou guardar estes dados de saúde para o atendimento</span></label></form>${f ? segura('apagaFicha', c.id, 'Apagar ficha') : ''}`, '<button class="b pri" form="fF">Salvar ficha</button>'); };
 F.ficha = async (d, f) => { if (!d.has('aceite')) erro(f.aceite, 'Peça a autorização dela e marque'); await DB.grava([['set', 'fichas', f.dataset.id, { ...lerFicha(d), aceite: true, aceiteEm: agora() }]]); fecha(); toast('Ficha salva', 'ok'); };
 H.apagaFicha = async id => { await DB.grava(fichasDe(id).map(f => ['del', 'fichas', f.id])); fecha(); toast('Ficha apagada'); };
-A.novoSv = () => formSv({ min: 60, online: true }); A.sv = b => formSv(S.servicos.find(s => s.id === b.dataset.id));
+A.novoSv = () => formSv({ min: 60, online: true }); A.sv = b => { const id = b.dataset.id, s = S.svTodos.find(s => s.id === id), g = id?.startsWith('cat_') && S.galeria.find(g => 'cat_' + g.id === id); s ? formSv(s) : g ? A.gal({ dataset: { id: g.id } }) : toast('Esse item foi apagado. O histórico continua guardado.'); };
 // Só desativar (PADRAO-LOJA-HR, regra 9): some de marcar e da página da cliente, o histórico fica
 A.desSv = async b => { const s = S.svTodos.find(x => x.id === b.dataset.id); await DB.grava([['junta', 'servicos', s.id, { ativo: false, online: false, onlineAntes: !!s.online }]]); fecha(); toast('Desativado. Para voltar, toque em Reativar', 'ok'); };
 A.volSv = async b => { const s = S.svTodos.find(x => x.id === b.dataset.id); b.disabled = true; await DB.grava([['junta', 'servicos', s.id, { ativo: true, online: !!s.onlineAntes }]]); toast(`${s.nome} voltou`, 'ok'); };
@@ -507,7 +507,7 @@ document.addEventListener('change', async e => {
   try {
     if (q === 'logo') { const logo = await C.reduzFoto(arq, 320, .9, true, true), ps = await C.paletasDaLogo(logo); S.aberto = 'dados'; await salvaLoja({ logo, paletas: ps, ...(ps[0] ? { cor: ps[0].cor, amb: ps[0].amb } : {}) }); return toast(ps[0] ? 'Logo salva e cores ajustadas' : 'Logo salva', 'ok'); }
     if (q === 'modelo') { const a = agDe(t.dataset.ag), img = await C.reduzFoto(arq, 1000, .8); await DB.grava([['set', 'fotos', novoId(), { clienteId: a.clienteId || '', agId: a.id, img, quando: 'modelo', data: hoje(), em: agora() }]]); toast('Modelo guardado neste horário', 'ok'); return buscaRef(a); }
-    if (q === 'galeria') { const l = [...t.files].slice(0, 20); let n = Math.max(-1, ...S.galeria.map(g => g.ordem)), ruim = 0; const novas = []; for (const [i, a] of l.entries()) { if (l.length > 1) toast(`Salvando foto ${i + 1} de ${l.length}…`); let img; try { img = await C.reduzFoto(a, 1000, .8); } catch { ruim++; continue; } const id = novoId(); await DB.grava([['set', 'galeria', id, { img, legenda: '', ordem: ++n }]]); novas.push(id); } const ok = l.length - ruim; if (ok) setTimeout(() => { if ($('#folha').hidden) { filaG = novas; totG = novas.length; proxG(); } }, 350); return toast(ruim ? `${plural(ok, 'foto salva', 'fotos salvas')}, ${ruim} não abriu` : ok > 1 ? `${ok} fotos no catálogo` : 'Foto no catálogo', ruim ? 'erro' : 'ok'); }
+    if (q === 'galeria') { const l = [...t.files].slice(0, 20); let n = Math.max(-1, ...S.galeria.map(g => g.ordem)), ruim = 0; const novas = []; for (const [i, a] of l.entries()) { if (l.length > 1) toast(`Salvando foto ${i + 1} de ${l.length}…`); let img; try { img = await C.reduzFoto(a, 900, .74); } catch { ruim++; continue; } /* mais leve: a página da cliente baixa todas */ const id = novoId(); await DB.grava([['set', 'galeria', id, { img, legenda: '', ordem: ++n }]]); novas.push(id); } const ok = l.length - ruim; if (ok) setTimeout(() => { if ($('#folha').hidden) { filaG = novas; totG = novas.length; proxG(); } }, 350); return toast(ruim ? `${plural(ok, 'foto salva', 'fotos salvas')}, ${ruim} não abriu` : ok > 1 ? `${ok} fotos no catálogo` : 'Foto no catálogo', ruim ? 'erro' : 'ok'); }
     const img = await C.reduzFoto(arq, 1000, .8); { const id = novoId(), p = { clienteId: S.cli, img, quando: q, data: hoje() }; await DB.grava([['set', 'fotos', id, p]]); S.fotos = [{ id, ...p }, ...(S.fotos || [])]; desenha(); } toast('Foto salva', 'ok');
   } catch (x) { console.error(x); toast('Não consegui usar essa foto. Tente outra.', 'erro'); }
 });
@@ -552,11 +552,11 @@ F.regras = async (d, f) => { const o = { ...S.loja.online, antecedenciaH: +d.get
 F.extras = async d => { await salvaLoja({ ...(d.has('artePreco') ? { arte: { preco: num(d.get('artePreco')), min: num(d.get('arteMin')) } } : {}), ...(d.has('meta') ? { fidelidade: { meta: Math.min(30, Math.max(2, Math.round(num(d.get('meta'))))), premio: d.get('premio').trim() } } : {}) }); toast('Salvo', 'ok'); };
 F.cartao = async (d, f) => { const cc = S.loja.cartao || {}, tx = { ...cc.taxas, debito: num(d.get('debito')) }; for (let i = 1; i <= 12; i++) if (d.has('t' + i)) tx[i] = num(d.get('t' + i)); if (Object.values(tx).some(v => v < 0 || v >= 50)) erro(null, 'Alguma taxa está fora do normal. Confira.'); const ate = +(d.get('ate') || cc.ate || 1); if (d.has('ate')) for (let i = +d.get('semJuros') + 1; i <= ate; i++) if (!tx[i]) erro(f['t' + i], `Coloque a taxa de ${i}x`); await salvaLoja({ cartao: { taxas: tx, ate, semJuros: Math.min(ate, +(d.get('semJuros') || cc.semJuros || 1)), margem: d.has('margem') ? num(d.get('margem')) : cc.margem || 0 } }); toast('Taxas salvas', 'ok'); };
 F.textos = async d => { const l = [...d]; await salvaLoja({ textos: Object.fromEntries(l.filter(([k]) => !k.startsWith('p_'))), antes: d.get('p_antes').trim(), depois: d.get('p_depois').trim() }); toast('Mensagens salvas', 'ok'); };
-A.link = () => { const u = DB.demo ? 'O link de verdade aparece aqui quando o sistema for ligado.' : linkPedido(); folha('Meu link', `<p>Coloque na bio do Instagram e mande para as clientes.</p><div class="link">${esc(u)}</div>${S.loja.online?.ativo ? '' : '<p class="cl-ok">A agenda online está desligada. Ligue em Ajustes antes de divulgar.</p>'}`, `<button class="b" data-a="verCliente">Ver a página</button>${DB.demo ? '' : `<button class="b pri" data-a="copia" data-t="${esc(u)}">${I.copia}Copiar</button>`}`); };
+A.link = () => { const u = DB.demo ? 'O link de verdade aparece aqui quando o sistema for ligado.' : linkSite(); folha('Meu link', `<p>Coloque na bio do Instagram e mande para as clientes.</p><div class="link">${esc(u)}</div>${S.loja.online?.ativo ? '' : '<p class="cl-ok">A agenda online está desligada. Ligue em Ajustes antes de divulgar.</p>'}`, `<button class="b" data-a="verCliente">Ver a página</button>${DB.demo ? '' : `<button class="b pri" data-a="copia" data-t="${esc(u)}">${I.copia}Copiar</button>`}`); };
 A.copia = async b => { try { await navigator.clipboard.writeText(b.dataset.t); b.innerHTML = I.ok + 'Copiado'; b.classList.add('feito'); } catch { toast('Segure o dedo no texto para copiar'); } };
-A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=39'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
-A.fechaCliente = async () => { (await import('./agendar.js?v=39')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
-A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=39')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
+A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=40'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
+A.fechaCliente = async () => { (await import('./agendar.js?v=40')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
+A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=40')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
 A.backup = async b => { if (!DB.demo && !navigator.onLine) return toast('Sem internet a cópia sai incompleta. Tente quando ela voltar.', 'erro'); b.disabled = true; try { const o = { sistema: 'HR Smart unhas', em: agora(), estudio: S.loja }; for (const c of [...COLS, 'agendamentos', 'caixa', 'fotos']) o[c] = await DB.lista(c); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })); a.download = `copia-${DB.bid}-${hoje()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(DB.demo ? 'No sistema de verdade o arquivo é baixado aqui' : 'Cópia baixada. Guarde em lugar seguro.', 'ok'); } catch (e) { falhou(e); } b.disabled = false; };
 let inst = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; });   // computador; no celular quem cuida é o kit/instalar
 const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -594,10 +594,10 @@ setInterval(() => { if (S.v === 'agenda' && $('#folha').hidden) desenha(); }, 60
 // versão nova entra sozinha com o sistema parado; com janela aberta ou atendimento em andamento na tela, só avisa
 if (!DB.demo) window.HRLoja?.atualiza({ ver: (import.meta.url.match(/[?&]v=(\d+)/) || [])[1], cache: 'unhas-', ocupado: () => !$('#folha').hidden || !$('#cliente').hidden || $('#app').hidden });
 if (!DB.demo && 'serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => { }); navigator.serviceWorker.addEventListener('message', e => { if (e.data?.ir === 'atendente' && ligado) ir('atendente'); }); }
-JN = janelas({ S, A, F, DB, mod, folha, fecha, erro, falhou, salvaLoja, linkPedido, folhaMsg, cliDe, desenha, selH });
+JN = janelas({ S, A, F, DB, mod, folha, fecha, erro, falhou, salvaLoja, linkPedido: linkSite, folhaMsg, cliDe, desenha, selH });
 EX = extras({ S, A, F, DB, folha, fecha, ocupados, erro, falhou, novoId, linkPedido, salvaLoja });
 BC = bancada({ S, A, F, H, DB, mod, folha, fecha, desenha, erro, falhou, certo, nomeSv, agDe, cliDe, pri, vivos, doDia, visitas, alertaSaude, folhaMsg, linkPedido, agora, segura });
 CR = crescer({ S, A, F, H, DB, mod, folha, fecha, desenha, erro, falhou, certo, nomeSv, cliDe, pri, vivos, visitas, ultimas, volSv, ocupados, folhaMsg, agora, segura, din, sel, chave, abreAg: x => { N = { id: '', arte: 0, obs: '', ...x }; formAg('Marcar horário'); }, resumo, noMes, EX, BC });
 S.telas = () => telas().map(x => x[0]); SU = suporte({ S, A, folha, fecha, ir, pede });
-CM = comeco({ S, A, F, folha, fecha, erro, salvaLoja, mod, linkPedido });
+CM = comeco({ S, A, F, folha, fecha, erro, salvaLoja, mod, linkPedido: linkSite });
 comecar();
