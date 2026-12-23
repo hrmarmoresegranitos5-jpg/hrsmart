@@ -1,8 +1,8 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=23';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=23';
-import { RM, usaRamo, paginaDe } from './ramos.js?v=23';
-import { qrSvg } from './qr.js?v=23';
+import { DB } from './db.js?v=24';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=24';
+import { RM, usaRamo, paginaDe } from './ramos.js?v=24';
+import { qrSvg } from './qr.js?v=24';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 let R, L, SV = [], G = [], P, soltar = [];
@@ -28,7 +28,7 @@ const zapBt = (t, msg, cl = 'b') => telOk(L?.whatsapp) ? DB.demo ? `<button clas
 const conta = () => calcula(P.ids, L.modulos.arte && L.arte?.preco > 0 ? P.arte : 0, SV, L);
 
 let olhoJa = false; // abre uma vez por visita; voltando de uma etapa, já aparece aberto
-function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=23').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
+function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=24').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
 function tela(topo) {
   const q = conta();
   R.innerHTML = { servicos: vServicos, hora: vHora, dados: vDados }[P.passo]() + barra(q);
@@ -51,6 +51,7 @@ function vServicos() {
   <main class="cl-corpo"><section>${grupos.map(g => `<h2>${esc(g)}</h2><div class="cl-svs">${SV.filter(s => (s.grupo || 'Serviços') === g).map(s => { const on = P.ids.includes(s.id); return `<button class="cl-sv ${on ? 'on' : ''}" data-c="sv" data-id="${s.id}" aria-pressed="${on}"><i>${I.ok}</i><span><b>${esc(s.nome)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ''}<em>${dur(s.min)}</em></span><strong>${brl(s.preco)}</strong></button>`; }).join('')}</div>`).join('')}
   ${L.modulos.arte && L.arte?.preco > 0 ? `<h2>Nail art</h2><div class="cl-arte"><span><b>Em quantas unhas?</b><small>${brl(L.arte.preco)} por unha${L.arte.min ? `, mais ${L.arte.min} min cada` : ''}</small></span><div class="passo"><button data-c="arte" data-n="-1" aria-label="Menos uma" ${P.arte ? '' : 'disabled'}>−</button><output>${P.arte}</output><button data-c="arte" data-n="1" aria-label="Mais uma" ${P.arte < 10 ? '' : 'disabled'}>+</button></div></div>` : ''}</section>
   ${G.length > (olho ? 0 : 1) ? `<aside><h2>Trabalhos</h2><div class="cl-gal">${G.slice(olho ? 0 : 1).map(f => `<figure><img loading="lazy" src="${esc(f.img)}" alt="${esc(f.legenda || RM.foto + ' ' + L.nome)}">${f.legenda ? `<figcaption>${esc(f.legenda)}</figcaption>` : ''}</figure>`).join('')}</div></aside>` : ''}</main>
+  ${horarios() ? `<section class="cl-info"><h2>Quando atendo</h2><dl>${horarios()}</dl>${L.endereco ? `<a class="b" target="_blank" rel="noopener" href="${esc(mapa(L.endereco))}">${I.dir}${esc(L.endereco)}</a>` : L.enderecoDepois ? '<p>O endereço aparece quando o horário é confirmado.</p>' : ''}</section>` : ''}
   <footer class="cl-pe">${L.instagram ? `<a href="https://instagram.com/${esc(L.instagram)}" target="_blank" rel="noopener">@${esc(L.instagram)}</a>` : ''}${zapBt('WhatsApp', 'Oi! Tenho uma dúvida.', 'lk')}<button class="lk" data-c="priv">Privacidade</button></footer>`;
 }
 function vHora() {
@@ -70,7 +71,7 @@ async function pintaHoras() {
   if (P.hora && !l.includes(P.hora)) P.hora = '';
   if (P.auto && !l.length) { P.auto = 0; try { if (await proximo() && P.passo === 'hora') return tela(); } catch { } if (P.passo !== 'hora' || d !== P.data) return; } P.auto = 0; // abre no primeiro dia com vaga
   const bloco = (t, a) => a.length ? `<h3>${t}</h3><div>${a.map(h => `<button data-c="hora" data-h="${h}" class="${h === P.hora ? 'on' : ''}">${h}</button>`).join('')}</div>` : '';
-  cx.innerHTML = l.length ? bloco('Manhã', l.filter(h => h < '12:00')) + bloco('Tarde', l.filter(h => h >= '12:00' && h < '18:00')) + bloco('Noite', l.filter(h => h >= '18:00')) : `<p>Nenhum horário livre de ${dur(q.min)} neste dia.</p><button class="b" data-c="prox">Procurar o próximo dia livre</button>`;
+  cx.innerHTML = l.length ? bloco('Manhã', l.filter(h => h < '12:00')) + bloco('Tarde', l.filter(h => h >= '12:00' && h < '18:00')) + bloco('Noite', l.filter(h => h >= '18:00')) : `<p>Nenhum horário livre de ${dur(q.min)} neste dia.</p><button class="b" data-c="prox">Procurar o próximo dia livre</button>${zapBt('Me avise se abrir uma vaga', `Oi! Queria ${q.itens.map(i => i.nome).join(' + ')} em ${dCurta(d)}, mas não tem horário. Pode me avisar se abrir uma vaga?`)}`;
 }
 function vDados() {
   const q = conta(), s = sinalDe(L, q.valor);
@@ -93,6 +94,7 @@ async function clique(e) {
   if (a === 'zapdemo') toast('Na demonstração o WhatsApp não abre');
   if (a === 'meu') { P.id = b.dataset.id; P.passo = 'ver'; acompanha(); scrollTo(0, 0); R.parentElement?.scrollTo?.(0, 0); }
   if (a === 'novo') abrir(R);
+  if (a === 'denovo') abrir(R, { servico: SV.find(s => ultimo?.itens?.includes(s.nome))?.id || '' });   // já vem com o que ela fez da última vez
   if (a === 'copia') { try { await navigator.clipboard.writeText(b.dataset.t); const v = b.innerHTML; b.classList.add('feito'); b.innerHTML = I.ok + 'Copiado'; setTimeout(() => { b.classList.remove('feito'); b.innerHTML = v; }, 1800); } catch { toast('Segure o dedo no código para copiar'); } }
   if (a === 'paguei' || a === 'cancelar' || a === 'remarcar') {
     if (a === 'cancelar' && !b.dataset.certo) { b.dataset.certo = 1; b.textContent = 'Toque de novo para pedir o cancelamento'; return; }
@@ -126,6 +128,18 @@ async function envia(e) {
   poe('unhas_eu', { nome, tel }); poe('unhas_meus_' + DB.bid, [{ id, data: P.data, hora: P.hora }, ...le('unhas_meus_' + DB.bid, []).filter(m => m.data >= hoje())].slice(0, 5)); avisa(id, 'novo');
   P.id = id; P.passo = 'ver'; P.novo = 1; if (!DB.demo) history.replaceState(null, '', linkPedido(id)); acompanha(); scrollTo(0, 0); R.parentElement?.scrollTo?.(0, 0);
 }
+// ---------- informações úteis ----------
+const h12 = h => h.replace(/^0/, '').replace(':00', 'h').replace(':', 'h'), DN = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+function horarios() { // junta dias seguidos com o mesmo horário: "Segunda a sexta, das 8h às 12h e das 14h às 18h"
+  const g = []; for (const d of [1, 2, 3, 4, 5, 6, 0]) { const x = L.horarios?.[d]; if (!x?.aberto) continue; const t = x.pausa && x.pIni ? `das ${h12(x.ini)} às ${h12(x.pIni)} e das ${h12(x.pFim)} às ${h12(x.fim)}` : `das ${h12(x.ini)} às ${h12(x.fim)}`, u = g.at(-1); if (u && u.t === t && u.f + 1 === (d || 7)) u.f = d || 7; else g.push({ i: d || 7, f: d || 7, t }); }
+  return g.map(x => `<div><dt>${DN[x.i % 7]}${x.f > x.i ? (x.f === x.i + 1 ? ' e ' : ' a ') + DN[x.f % 7].toLowerCase() : ''}</dt><dd>${x.t}</dd></div>`).join('');
+}
+const linhas = (v, padrao) => (v == null ? padrao : String(v).split('\n')).map(x => x.trim()).filter(Boolean);
+const orienta = (t, l) => l.length ? `<section class="cl-ori"><h2>${t}</h2><ul>${l.map(x => `<li>${I.ok}<span>${esc(x)}</span></li>`).join('')}</ul></section>` : '';
+const mapa = e => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([e, L.cidade].filter(Boolean).join(', '))}`;
+const quanto = d => { const n = Math.round((deYmd(d) - deYmd(hoje())) / 864e5); return n < 0 ? '' : n === 0 ? 'É hoje' : n === 1 ? 'É amanhã' : `Faltam ${n} dias`; };
+function agendaIphone(a, lugar) { const z = s => s.replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, ' '), t = (h) => a.data.replace(/-/g, '') + 'T' + h.replace(':', '') + '00', f = hm(min(a.hora) + a.min), c = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//HR Smart//Agenda//PT', 'BEGIN:VEVENT', 'UID:' + P.id + '@hrsmart.app.br', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''), `DTSTART;TZID=America/Bahia:${t(a.hora)}`, `DTEND;TZID=America/Bahia:${t(f)}`, 'SUMMARY:' + z(RM.evento + ' · ' + L.nome), ...(lugar ? ['LOCATION:' + z([lugar, L.cidade].filter(Boolean).join(', '))] : []), 'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:' + z('Seu horário com ' + L.nome), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); return URL.createObjectURL(new Blob([c], { type: 'text/calendar;charset=utf-8' })); }
+const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent); let ultimo = null;
 export const linkPedido = (id, sv) => { const u = new URL(paginaDe(DB.bid), location.href.split('?')[0]); u.searchParams.set('b', DB.bid); if (id) u.searchParams.set('p', id); if (sv) u.searchParams.set('s', sv); return u.href; };
 
 function acompanha() { fechar(); soltar.push(DB.ouveDoc('acompanhar', P.id, a => { if (P.passo === 'ficha') return; a ? vAcomp(a) : aviso('Horário não encontrado', 'Confira o link ou marque um novo horário.', '<button class="b pri" data-c="novo">Marcar horário</button>'); }, () => aviso('Sem conexão', 'Confira a internet e abra de novo.'))); }
@@ -133,16 +147,17 @@ function vAcomp(a) {
   const o = L.online, falta = a.status === 'pendente' && a.sinal > 0 && !a.sinalPago, venc = a.data < hoje();
   const cod = falta && o.pixChave ? pix({ chave: o.pixChave, tipo: o.pixTipo, nome: o.pixNome || L.nome, cidade: L.cidade, valor: a.sinal, txid: 'U' + P.id.slice(0, 20) }) : '';
   const [t, x, cl] = { pendente: falta ? ['Falta o sinal', 'O horário está separado para você. Ele fica garantido depois do Pix conferido.', 'esp'] : ['Pedido enviado', 'Agora é só aguardar a confirmação.', 'esp'], confirmado: ['Horário confirmado', 'Está tudo certo. Te espero!', 'ok'], atendido: ['Atendimento feito', 'Obrigada pela visita.', 'ok'], cancelado: ['Horário cancelado', 'Se quiser, marque outro dia.', 'nao'], faltou: ['Horário não aproveitado', 'Marque outro dia quando quiser.', 'nao'] }[a.status] || ['Seu horário', '', 'esp'];
-  const lugar = a.endereco || L.endereco, ini = a.data.replace(/-/g, '') + 'T' + a.hora.replace(':', '') + '00', fim = a.data.replace(/-/g, '') + 'T' + hm(min(a.hora) + a.min).replace(':', '') + '00';
-  R.innerHTML = `<header class="cl-st ${cl}"><i>${cl === 'ok' ? I.ok : cl === 'nao' ? I.x : I.receber}</i><h1>${t}</h1><p>${esc(a.nome)}, ${x.charAt(0).toLowerCase() + x.slice(1)}</p></header><main class="cl-corpo um">
+  ultimo = a; const lugar = a.endereco || L.endereco, vem = a.status === 'confirmado' && !venc, ini = a.data.replace(/-/g, '') + 'T' + a.hora.replace(':', '') + '00', fim = a.data.replace(/-/g, '') + 'T' + hm(min(a.hora) + a.min).replace(':', '') + '00';
+  R.innerHTML = `<header class="cl-st ${cl}"><i>${cl === 'ok' ? I.ok : cl === 'nao' ? I.x : I.receber}</i><h1>${t}</h1><p>${esc(a.nome)}, ${x.charAt(0).toLowerCase() + x.slice(1)}</p>${vem ? `<b class="cl-qto">${quanto(a.data)}, às ${a.hora}</b>` : ''}</header><main class="cl-corpo um">
   <div class="cl-resumo"><b>${esc(a.itens.join(' + '))}</b>${a.arte ? `<span>Nail art em ${plural(a.arte, 'unha', 'unhas')}</span>` : ''}<span>${esc(dLonga(a.data))}, às ${a.hora}</span>${lugar && a.status === 'confirmado' ? `<span>${esc(lugar)}${L.cidade ? ', ' + esc(L.cidade) : ''}</span>` : L.enderecoDepois && a.status === 'pendente' ? '<span>O endereço aparece aqui depois da confirmação.</span>' : ''}<dl><dt>Total</dt><dd>${brl(a.valor)}</dd>${a.sinal && a.status !== 'atendido' ? `<dt>Sinal${a.sinalPago ? ' pago' : ''}</dt><dd>${brl(a.sinal)}</dd>` : ''}</dl></div>
   ${cod ? `<section class="cl-pix"><h2>Pague ${brl(a.sinal)} no Pix</h2><div class="qr">${qrSvg(cod, { margem: 3, cor: '#111', fundo: '#fff' })}</div><code>${esc(cod)}</code><button class="b pri" data-c="copia" data-t="${esc(cod)}">${I.copia}Copiar código do Pix</button>${a.pedido === 'paguei' ? '<p class="cl-ok">Você avisou que pagou. Falta conferir.</p>' : '<button class="b" data-c="paguei">Já paguei</button>'}${DB.demo ? '<p class="cl-peq">Demonstração: este código não recebe pagamento.</p>' : ''}</section>` : ''}
   ${a.pedido === 'cancelar' || a.pedido === 'remarcar' ? `<p class="cl-ok">Seu pedido para ${a.pedido} foi enviado. A resposta chega pelo WhatsApp.</p>` : ''}
-  <div class="cl-acoes">${a.status === 'confirmado' && !venc && !DB.demo ? `<a class="b" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(RM.evento + ' · ' + L.nome)}&dates=${ini}/${fim}&ctz=America/Bahia">${I.agenda}Pôr na minha agenda</a>` : ''}
+  ${vem ? orienta('Antes de vir', linhas(L.antes, RM.antes)) : a.status === 'atendido' ? orienta('Para durar mais', linhas(L.depois, RM.depois)) : ''}
+  <div class="cl-acoes">${vem && lugar ? `<a class="b pri" target="_blank" rel="noopener" href="${esc(mapa(lugar))}">${I.dir}Como chegar</a>` : ''}${vem && IOS && !DB.demo ? `<a class="b" href="${agendaIphone(a, lugar)}" download="meu-horario.ics">${I.agenda}Pôr na minha agenda</a>` : a.status === 'confirmado' && !venc && !DB.demo ? `<a class="b" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(RM.evento + ' · ' + L.nome)}&dates=${ini}/${fim}&ctz=America/Bahia">${I.agenda}Pôr na minha agenda</a>` : ''}
   ${L.modulos.ficha && ['pendente', 'confirmado'].includes(a.status) ? `<button class="b" data-c="ficha">${I.clientes}Ficha de saúde <small>opcional, 1 minuto</small></button>` : ''}
   ${zapBt('Falar no WhatsApp', `Oi! Sobre meu horário de ${dCurta(a.data)} às ${a.hora}.`)}
   ${['pendente', 'confirmado'].includes(a.status) && !venc && !['cancelar', 'remarcar'].includes(a.pedido) ? '<button class="b" data-c="remarcar">Pedir para remarcar</button><button class="lk" data-c="cancelar">Cancelar horário</button>' : ''}
-  ${['atendido', 'cancelado', 'faltou'].includes(a.status) || venc ? '<button class="b pri" data-c="novo">Marcar outro horário</button>' : ''}</div>
+  ${['atendido', 'cancelado', 'faltou'].includes(a.status) || venc ? `<button class="b pri" data-c="${a.status === 'atendido' || venc ? 'denovo' : 'novo'}">${a.status === 'atendido' || venc ? 'Marcar de novo' : 'Marcar outro horário'}</button>` : ''}</div>
   ${!DB.demo && P.novo ? '<p class="cl-peq">Guarde este link: é por ele que você acompanha seu horário.</p>' : ''}</main>`;
 }
 export const camposFicha = (f = {}) => RM.ficha.map(([k, t]) => `<fieldset class="sn"><legend>${t}</legend><div>${['nao', 'sim'].map(v => `<label><input type="radio" name="${k}" value="${v}" ${f[k] === v ? 'checked' : ''}><span>${v === 'sim' ? 'Sim' : 'Não'}</span></label>`).join('')}</div></fieldset>`).join('') + `<label>Se respondeu sim, conte um pouco<textarea name="alergiaQual" rows="2" maxlength="300">${esc(f.alergiaQual || '')}</textarea></label>`;

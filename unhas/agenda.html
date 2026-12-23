@@ -2,14 +2,14 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta property="og:type" content="website"><meta property="og:site_name" content="HR Smart"><meta property="og:title" content="Agende seu horário"><meta property="og:description" content="Escolha o serviço, veja o preço e marque em menos de um minuto."><meta property="og:image" content="https://hrsmart.app.br/kit/previas/agendar-estudio.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Agendar horário</title><meta name="description" content="Escolha o serviço, veja o preço e marque seu horário."><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark">
-<link rel="icon" href="../barbearia/icons/hr-192.png"><link rel="stylesheet" href="css/base.css?v=23"><link rel="stylesheet" href="css/agendar.css?v=23"><link rel="stylesheet" href="css/vidro.css?v=23"><script>try{if(localStorage.unhas_fundo!=="liso")document.documentElement.classList.add("vidro")}catch(e){document.documentElement.classList.add("vidro")}</script></head>
+<link rel="icon" href="../barbearia/icons/hr-192.png"><link rel="stylesheet" href="css/base.css?v=24"><link rel="stylesheet" href="css/agendar.css?v=24"><link rel="stylesheet" href="css/vidro.css?v=24"><script>try{if(localStorage.unhas_fundo!=="liso")document.documentElement.classList.add("vidro")}catch(e){document.documentElement.classList.add("vidro")}</script></head>
 <!-- igual a agendar.html, com a prévia geral: usada pelos estúdios que não são a Ellen (js/ramos.js, paginaDe) -->
-<body class="pub"><div id="raiz"></div><script src="firebase-config.js"></script><script src="js/marcas-demo.js?v=23"></script>
+<body class="pub"><div id="raiz"></div><script src="firebase-config.js"></script><script src="js/marcas-demo.js?v=24"></script>
 <script type="module">
-import { DB } from './js/db.js?v=23'; import { abrir } from './js/agendar.js?v=23';
+import { DB } from './js/db.js?v=24'; import { abrir } from './js/agendar.js?v=24';
 const q = new URLSearchParams(location.search); DB.bid = (q.get('b') || (DB.demo ? 'demo' : '')).replace(/[^a-z0-9-]/g, '');
 const raiz = document.getElementById('raiz');
 if (!DB.bid) raiz.innerHTML = '<div class="cl-aviso"><h1>Link incompleto</h1><p>Peça de novo o link de agendamento.</p></div>';
-else try { await DB.init(true); if (DB.demo && DB.vazio()) await (await import('./js/exemplo.js?v=23')).semear(); await abrir(raiz, { pedido: (q.get('p') || '').replace(/[^a-z0-9]/g, ''), servico: (q.get('s') || '').replace(/[^a-z0-9]/g, '') }); }
+else try { await DB.init(true); if (DB.demo && DB.vazio()) await (await import('./js/exemplo.js?v=24')).semear(); await abrir(raiz, { pedido: (q.get('p') || '').replace(/[^a-z0-9]/g, ''), servico: (q.get('s') || '').replace(/[^a-z0-9]/g, '') }); }
 catch (e) { console.error(e); raiz.innerHTML = '<div class="cl-aviso"><h1>Sem conexão</h1><p>Confira a internet e abra o link de novo.</p></div>'; }
 </script></body></html>

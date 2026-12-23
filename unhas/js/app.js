@@ -1,14 +1,15 @@
 // Painel do estúdio de unhas (HR Smart). Telas em V.*, toques em A.* (data-a), formulários em F.* (data-f), "segurar" em H.* (data-h)
-import { DB } from './db.js?v=23';
-import * as C from './core.js?v=23';
-import { publica } from './loja.js?v=23';
-import * as T from './atendente.js?v=23';
-import { ligar as extras } from './extras.js?v=23';
-import { ligar as crescer } from './crescer.js?v=23';
-import { ligar as bancada } from './bancada.js?v=23';
-import { ligar as suporte } from './suporte.js?v=23';
-import { RM, usaRamo, servicosDe } from './ramos.js?v=23';
-import { camposFicha, lerFicha, linkPedido } from './agendar.js?v=23';
+import { DB } from './db.js?v=24';
+import * as C from './core.js?v=24';
+import { publica } from './loja.js?v=24';
+import * as T from './atendente.js?v=24';
+import { ligar as extras } from './extras.js?v=24';
+import { ligar as crescer } from './crescer.js?v=24';
+import { ligar as bancada } from './bancada.js?v=24';
+import { ligar as suporte } from './suporte.js?v=24';
+import { ligar as comeco } from './comeco.js?v=24';
+import { RM, usaRamo, servicosDe } from './ramos.js?v=24';
+import { camposFicha, lerFicha, linkPedido } from './agendar.js?v=24';
 const { $, $$, esc, brl, num, cent, plural, novoId, hoje, soma, dias, deYmd, dBr, dCurta, dLonga, DS, MES, MESL, min, hm, dur, telLimpo, telOk, telBr, I, FORMAS, STATUS, MODULOS, toast } = C;
 const S = { v: 'hoje', loja: {}, servicos: [], ags: [], clientes: [], caixa: [], areceber: [], materiais: [], galeria: [], bloqueios: [], fichas: [], acomp: [], data: hoje(), mes: hoje().slice(0, 7), busca: '', cli: '' };
 const V = {}, A = {}, F = {}, H = {}, COLS = ['servicos', 'clientes', 'areceber', 'materiais', 'galeria', 'bloqueios', 'fichas'];
@@ -29,11 +30,11 @@ async function comecar() {
   try { await DB.init(); } catch (e) { console.error(e); return telaMsg('Sem conexão', 'Confira a internet e abra de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button>'); }
   if (DB.demo) {
     DB.bid = 'demo'; DB.user = { email: 'demonstracao', nome: 'Ellen' };
-    if (DB.vazio()) await (await import('./exemplo.js?v=23')).semear();
+    if (DB.vazio()) await (await import('./exemplo.js?v=24')).semear();
     return ligar();
   }
   if (window.HRVoz) HRVoz.padrao = false;
-  const { ligarEntrada } = await import('./entrada.js?v=23'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
+  const { ligarEntrada } = await import('./entrada.js?v=24'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
   async function seguir(u) {
     if (!u) return EN.inicio(); if (!u.confirmado) return EN.confirma(u);
     try {
@@ -60,7 +61,7 @@ async function telaCriar(cod, u) {
 A.sair = () => DB.demo ? toast('Na demonstração não há conta para sair') : DB.sair(); A.recarrega = () => location.reload(); A.semConvite = async () => { history.replaceState(null, '', location.pathname); await DB.sair(); };
 A.criar = async b => {
   if (!$('#aceTermos').checked) return toast('Marque que leu os termos', 'erro'); const c = S.conv; b.disabled = true; b.textContent = 'Criando…';
-  const { LOJA_BASE, servico, foto, FOTOS_ELLEN } = await import('./exemplo.js?v=23'); usaRamo(c.modelo?.ramo); const ellen = c.bid === 'ellen-nails', img = n => foto(new URL('../exemplo/' + n, import.meta.url).href).catch(() => ''), mk = RM.k === 'olhar' && /^suellen/.test(c.bid) ? window.MARCAS_DEMO?.suellen : null;
+  const { LOJA_BASE, servico, foto, FOTOS_ELLEN } = await import('./exemplo.js?v=24'); usaRamo(c.modelo?.ramo); const ellen = c.bid === 'ellen-nails', img = n => foto(new URL('../exemplo/' + n, import.meta.url).href).catch(() => ''), mk = RM.k === 'olhar' && /^suellen/.test(c.bid) ? window.MARCAS_DEMO?.suellen : null;
   // Suellen: a marca já está preparada, a conta nasce com a logo e as cores dela
   const loja = { ...LOJA_BASE, ramo: RM.k, capaOlho: RM.k === 'olhar', sub: RM.sub, cor: RM.cor, modulos: { ...LOJA_BASE.modulos, rotina: RM.k === 'olhar', termo: RM.k === 'olhar' }, fidelidade: { meta: 10, premio: RM.dica.premio }, nome: c.empresa, whatsapp: telLimpo(c.whatsapp), cidade: c.cidade || '', ...(ellen ? { logo: await img('logo.png'), instagram: 'ellen_nail_designers', fidelidade: LOJA_BASE.fidelidade } : {}), ...(mk ? { logo: await foto(new URL('../' + mk.logo, import.meta.url).href).catch(() => ''), sub: mk.sub, frase: mk.frase, cor: mk.cor, amb: mk.amb, letra: mk.letra } : {}), ...(c.modelo || {}), convite: c.id, donoUid: DB.user.uid, donoEmail: DB.user.email, criadoEm: agora(), termosEm: agora() };
   DB.bid = c.bid;
@@ -72,7 +73,7 @@ A.criar = async b => {
     location.replace(location.pathname);   // reabre sem o convite no endereço e já com a marca dela no aplicativo
   } catch (e) { console.error(e); b.disabled = false; b.textContent = 'Criar meu estúdio'; toast('Não consegui criar. Avise a HR Smart: ' + (e.code || 'erro'), 'erro'); }
 };
-let EX, BC, CR, SU; let ligado = false;
+let EX, BC, CR, SU, CM; let ligado = false;
 function ligar() {
   if (ligado) return; ligado = true; const de = soma(hoje(), -400), falha = () => toast('Alguns dados não carregaram. Confira a internet.', 'erro');
   DB.ouveDoc('/estudios', DB.bid, l => { if (!l) return; S.loja = l; usaRamo(l.ramo); C.aplicaVisual(l); marca(); if (!DB.demo) document.title = l.nome; pronto(); $('#loginCard').hidden = true; $('#app').hidden = false; pede(); if (!DB.demo) setTimeout(boasVindas, 900); }, falha);
@@ -82,7 +83,7 @@ function ligar() {
   DB.ouve('caixa', l => chegou('caixa', 'caixa', l), ['data', '>=', de], falha); DB.ouve('acompanhar', l => chegou('acomp', 'acompanhar', l), ['data', '>=', soma(hoje(), -7)], falha);
   if (!DB.demo) DB.ouveDoc('/licencas', DB.bid, l => { S.lic = l; S.susp = l?.bloqueado; pede(); if (S.loja.nome) SU.lembra(); });
   if (location.hash === '#atendente') { S.v = 'atendente'; history.replaceState(null, '', location.pathname + location.search); }
-  if (DB.demo) import('./apresentacao-demo.js?v=23').then(m => { m.ligar({ ir, S }); pede(); });
+  if (DB.demo) import('./apresentacao-demo.js?v=24').then(m => { m.ligar({ ir, S }); pede(); });
 }
 // paletas prontas da logo: cada opção já é destaque + ambiente, com o contraste conferido
 const paletas = l => { const ps = [...(l.paletas?.length ? l.paletas : (l.cores || []).map((c, i) => ({ nome: i ? 'Opção ' + (i + 1) : 'Da logo', cor: c, amb: c })))], at_ = (l.cor || '') + '|' + (l.amb || l.cor || ''); if (l.cor && !ps.some(p => p.cor + '|' + p.amb === at_)) ps.unshift({ nome: 'Em uso', cor: l.cor, amb: l.amb || l.cor });
@@ -133,7 +134,7 @@ V.hoje = () => {
   const rec = S.caixa.filter(c => c.tipo === 'entrada' && c.data === h).reduce((t, c) => t + c.valor, 0), prev = l.reduce((t, a) => t + certo(a).valor, 0), mes = S.caixa.filter(c => c.tipo === 'entrada' && c.data.startsWith(h.slice(0, 7))).reduce((t, c) => t + c.valor, 0);
   const am = doDia(soma(h, 1)).filter(a => a.status === 'confirmado' && !a.lembreteEm), vt = voltas(), mt = mod('materiais') ? [...new Set([...(BC?.vencendo() || []), ...S.materiais.filter(m => m.qtd <= m.min)])] : [], f = DB.demo ? [] : faltando();
   return ajuda('hoje') + `<p class="data">${esc(dLonga(h).replace('hoje, ', ''))}</p>${BC?.resumoDia() || ''}
-  ${SU?.cartao() || ''}${BC?.rotina() || ''}${f.length ? `<section class="cx"><h2>Para começar</h2>${f.map(([t, v]) => `<button class="li" data-a="ir" data-v="${v}"><span><b>${t}</b></span>${I.dir}</button>`).join('')}</section>` : ''}
+  ${SU?.cartao() || ''}${BC?.rotina() || ''}${DB.demo ? '' : CM?.cartao() || ''}${f.length && CM?.falta() < 0 ? `<section class="cx"><h2>Para completar</h2>${f.map(([t, v]) => `<button class="li" data-a="ir" data-v="${v}"><span><b>${t}</b></span>${I.dir}</button>`).join('')}</section>` : ''}
   <div class="duas"><div>${px ? (c => `<section class="prox"><p>Próxima cliente${px.data !== h ? ', ' + dCurta(px.data) : ''}</p><div><time>${px.hora}</time><span><b>${esc(px.clienteNome)}</b><small>${esc(nomeSv(px))}${c.arte ? `, arte em ${plural(c.arte, 'unha', 'unhas')}` : ''}</small><small>${dur(c.min)}, até ${hm(min(px.hora) + c.min)} · ${brl(c.valor)}</small></span></div>${alertaSaude(px)}<footer>${mod('tecnica') && px.data === h ? `<button class="b" data-a="comecar" data-id="${px.id}">${px.comecouEm ? 'Continuar' : 'Começar'}</button><button class="b fan" data-a="receber" data-id="${px.id}">Receber</button>` : `<button class="b" data-a="receber" data-id="${px.id}">Receber</button>`}<button class="b fan" data-a="ag" data-id="${px.id}">Detalhes</button></footer></section>`)(certo(px)) : `<section class="prox"><p>Próxima cliente</p><b class="livre">Agenda livre</b><footer><button class="b" data-a="novoAg">Marcar horário</button><button class="b fan" data-a="link">Mandar meu link</button></footer></section>`}
   <dl class="numeros"><div><dt>Hoje, previsto</dt><dd>${brl(prev)}</dd></div><div><dt>Recebido hoje</dt><dd>${brl(rec)}</dd></div><div><dt>Recebido em ${MESL[+h.slice(5, 7) - 1]}</dt><dd>${brl(mes)}</dd></div></dl>
   <section><h2>Clientes de hoje <small>${l.length || ''}</small></h2><div class="lista">${l.map(linhaAg).join('') || vazio('Nenhuma cliente hoje', 'Mande seu link no Instagram ou marque alguém.', '<button class="b" data-a="link">Mandar meu link</button>')}</div></section></div>
@@ -219,7 +220,7 @@ V.ajustes = () => {
   ${bloco('mods', 'Funções do sistema', 'Ligue só o que usa', `<p class="mut">Sempre ligado: agenda, clientes, serviços, caixa e galeria.</p>${Object.entries(MODULOS).filter(([k]) => k !== 'arte' || RM.arte).map(([k, [t, x]]) => chave(`data-ch="mod" data-k="${k}"`, mod(k), t, x)).join('')}`)}
   ${mod('arte') || mod('fidelidade') ? bloco('extras', mod('arte') ? 'Nail art e fidelidade' : 'Fidelidade', mod('arte') ? 'Preço por unha e prêmio' : 'Visitas e prêmio', `<form data-f="extras">${mod('arte') ? `<div class="par2">${din('artePreco', 'Preço por unha', l.arte?.preco)}${inp('arteMin', 'Minutos por unha', l.arte?.min, 'inputmode="numeric"')}</div>` : ''}${mod('fidelidade') ? `<div class="par2">${inp('meta', 'Visitas para ganhar', l.fidelidade?.meta, 'inputmode="numeric"')}${inp('premio', 'Prêmio', l.fidelidade?.premio)}</div>` : ''}<button class="b pri">Salvar</button></form>`) : ''}
   ${bloco('cartao', 'Maquininha', 'Taxas, só você vê', `<form data-f="cartao"><p class="mut">Copie do aplicativo da sua maquininha.</p><div class="par2">${inp('debito', 'Débito %', pct(cc.taxas?.debito), 'inputmode="decimal"')}${inp('t1', 'Crédito 1x %', pct(cc.taxas?.[1]), 'inputmode="decimal"')}</div>${mod('parcelado') ? `<div class="par2">${sel('ate', 'Parcelar em até', cc.ate, Array.from({ length: 12 }, (_, i) => [i + 1, `${i + 1}x`]))}${sel('semJuros', 'Sem juros até', cc.semJuros, Array.from({ length: 12 }, (_, i) => [i + 1, `${i + 1}x`]))}</div><div class="tx">${Array.from({ length: 11 }, (_, i) => `<div data-px="${i + 2}" ${i + 2 > (+cc.ate || 1) ? 'hidden' : ''}>${inp('t' + (i + 2), `${i + 2}x %`, pct(cc.taxas?.[i + 2]), 'inputmode="decimal"')}</div>`).join('')}</div>${inp('margem', 'A mais em cima da taxa, %', pct(cc.margem), 'inputmode="decimal"')}` : ''}<button class="b pri">Salvar taxas</button></form>`)}
-  ${bloco('textos', 'Mensagens do WhatsApp', 'Do seu jeito de falar', `<form data-f="textos"><p class="mut">As palavras entre chaves são trocadas sozinhas: {nome}, {dia}, {hora}, {servico}.</p>${[['confirma', 'Horário confirmado'], ['lembrete', 'Lembrete'], ['sinal', 'Pedir o sinal'], ['retorno', 'Hora de voltar'], ['cuidados', 'Cuidados depois'], ['receber', 'Lembrar pagamento']].map(([k, t]) => `<label>${t}<textarea name="${k}" rows="3" maxlength="500">${esc(l.textos?.[k] || C.TEXTOS[k])}</textarea></label>`).join('')}<button class="b pri">Salvar mensagens</button></form>`)}
+  ${bloco('textos', 'Mensagens do WhatsApp', 'Do seu jeito de falar', `<form data-f="textos"><p class="mut">As palavras entre chaves são trocadas sozinhas: {nome}, {dia}, {hora}, {servico}.</p>${[['confirma', 'Horário confirmado'], ['lembrete', 'Lembrete'], ['sinal', 'Pedir o sinal'], ['retorno', 'Hora de voltar'], ['cuidados', 'Cuidados depois'], ['receber', 'Lembrar pagamento']].map(([k, t]) => `<label>${t}<textarea name="${k}" rows="3" maxlength="500">${esc(l.textos?.[k] || C.TEXTOS[k])}</textarea></label>`).join('')}<h3>Na página da cliente</h3><p class="mut">Uma orientação por linha. Aparece no link do horário dela.</p>${[['p_antes', 'Antes de vir', l.antes ?? RM.antes.join('\n')], ['p_depois', 'Cuidados depois', l.depois ?? RM.depois.join('\n')]].map(([k, t, v]) => `<label>${t}<textarea name="${k}" rows="4" maxlength="500">${esc(v)}</textarea></label>`).join('')}<button class="b pri">Salvar mensagens</button></form>`)}
   ${mod('termo') ? bloco('termo', 'Termo de atendimento', 'O texto que a cliente assina', '<p class="mut">Modelo pronto para começar. Leia e ajuste ao que você faz.</p><button class="b" data-a="edTermo">Ver e mudar o texto</button>') : ''}
   ${bloco('conta', 'Conta, avisos e dados', 'Cópia de segurança e privacidade', `<button class="li" data-a="avisos"><span><b>Avisos neste celular</b><small>Chega aviso quando alguém marcar, mesmo com o app fechado</small></span>${I.dir}</button><button class="li" data-a="instalar"><span><b>Instalar no celular</b><small>Abre como aplicativo</small></span>${I.dir}</button><button class="li" data-a="backup"><span><b>Baixar cópia dos meus dados</b><small>Tudo num arquivo, inclusive fichas e fotos</small></span>${I.dir}</button><a class="li" href="privacidade.html" target="_blank"><span><b>Privacidade e termos</b></span>${I.dir}</a><button class="li" data-a="sair"><span><b>Sair desta conta</b><small>${esc(DB.user?.email || '')}</small></span>${I.dir}</button>${DB.demo ? '<button class="li" data-a="zera"><span><b>Recomeçar a demonstração</b></span></button>' : ''}`)}`;
 };
@@ -470,16 +471,16 @@ F.horas = async (d, f) => { const h = {}; for (let i = 0; i < 7; i++) { const x 
 F.regras = async (d, f) => { const o = { ...S.loja.online, antecedenciaH: +d.get('antecedenciaH'), diasMax: +d.get('diasMax'), intervalo: +d.get('intervalo'), recado: d.get('recado').trim() }; if (mod('sinal')) { Object.assign(o, { sinal: d.get('sinal'), sinalValor: num(d.get('sinalValor')), pixTipo: d.get('pixTipo'), pixChave: d.get('pixChave').trim(), pixNome: d.get('pixNome').trim(), horasSinal: +d.get('horasSinal') }); if (o.sinal === 'pct' && o.sinalValor > 100) erro(f.sinalValor, 'A porcentagem vai até 100'); const n = o.pixChave.replace(/\D/g, ''); if (o.pixChave && !({ celular: telOk(o.pixChave), cpf: n.length === 11, cnpj: n.length === 14, email: /^\S+@\S+\.\S+$/.test(o.pixChave), aleatoria: /^[0-9a-f-]{36}$/i.test(o.pixChave) })[o.pixTipo]) erro(f.pixChave, 'Essa chave não combina com o tipo escolhido'); if (o.ativo && o.sinal !== 'nao' && !o.pixChave) erro(f.pixChave, 'Coloque a chave Pix'); } await salvaLoja({ online: o, politica: d.get('politica').trim() }); toast('Regras salvas', 'ok'); };
 F.extras = async d => { await salvaLoja({ ...(d.has('artePreco') ? { arte: { preco: num(d.get('artePreco')), min: num(d.get('arteMin')) } } : {}), ...(d.has('meta') ? { fidelidade: { meta: Math.min(30, Math.max(2, Math.round(num(d.get('meta'))))), premio: d.get('premio').trim() } } : {}) }); toast('Salvo', 'ok'); };
 F.cartao = async (d, f) => { const cc = S.loja.cartao || {}, tx = { ...cc.taxas, debito: num(d.get('debito')) }; for (let i = 1; i <= 12; i++) if (d.has('t' + i)) tx[i] = num(d.get('t' + i)); if (Object.values(tx).some(v => v < 0 || v >= 50)) erro(null, 'Alguma taxa está fora do normal. Confira.'); const ate = +(d.get('ate') || cc.ate || 1); if (d.has('ate')) for (let i = +d.get('semJuros') + 1; i <= ate; i++) if (!tx[i]) erro(f['t' + i], `Coloque a taxa de ${i}x`); await salvaLoja({ cartao: { taxas: tx, ate, semJuros: Math.min(ate, +(d.get('semJuros') || cc.semJuros || 1)), margem: d.has('margem') ? num(d.get('margem')) : cc.margem || 0 } }); toast('Taxas salvas', 'ok'); };
-F.textos = async d => { await salvaLoja({ textos: Object.fromEntries([...d]) }); toast('Mensagens salvas', 'ok'); };
+F.textos = async d => { const l = [...d]; await salvaLoja({ textos: Object.fromEntries(l.filter(([k]) => !k.startsWith('p_'))), antes: d.get('p_antes').trim(), depois: d.get('p_depois').trim() }); toast('Mensagens salvas', 'ok'); };
 A.link = () => { const u = DB.demo ? 'O link de verdade aparece aqui quando o sistema for ligado.' : linkPedido(); folha('Meu link', `<p>Coloque na bio do Instagram e mande para as clientes.</p><div class="link">${esc(u)}</div>${S.loja.online?.ativo ? '' : '<p class="cl-ok">A agenda online está desligada. Ligue em Ajustes antes de divulgar.</p>'}`, `<button class="b" data-a="verCliente">Ver a página</button>${DB.demo ? '' : `<button class="b pri" data-a="copia" data-t="${esc(u)}">${I.copia}Copiar</button>`}`); };
 A.copia = async b => { try { await navigator.clipboard.writeText(b.dataset.t); b.innerHTML = I.ok + 'Copiado'; b.classList.add('feito'); } catch { toast('Segure o dedo no texto para copiar'); } };
-A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=23'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
-A.fechaCliente = async () => { (await import('./agendar.js?v=23')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
-A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=23')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
+A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=24'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
+A.fechaCliente = async () => { (await import('./agendar.js?v=24')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
+A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=24')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
 A.backup = async b => { b.disabled = true; try { const o = { sistema: 'HR Smart unhas', em: agora(), estudio: S.loja }; for (const c of [...COLS, 'agendamentos', 'caixa', 'fotos']) o[c] = await DB.lista(c); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })); a.download = `copia-${DB.bid}-${hoje()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(DB.demo ? 'No sistema de verdade o arquivo é baixado aqui' : 'Cópia baixada. Guarde em lugar seguro.', 'ok'); } catch (e) { falhou(e); } b.disabled = false; };
 let inst = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; });
 const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-function boasVindas() { try { if (!sessionStorage.getItem('unhas_novo') || instalado()) return; sessionStorage.removeItem('unhas_novo'); } catch { return; } folha('Seu estúdio está pronto', `<p>Baixe o aplicativo para abrir direto da tela do celular, sem precisar do link.</p>${ios ? '<p class="mut">No iPhone, o aplicativo pede para entrar mais uma vez, com o mesmo e-mail.</p>' : ''}<p class="mut">Depois é só colocar o preço, o seu WhatsApp e o horário de trabalho. A tela Hoje mostra o que falta.</p>`, '<button class="b" data-a="fecha">Agora não</button><button class="b pri" data-a="instalar">Baixar o aplicativo</button>'); }
+function boasVindas() { try { if (!sessionStorage.getItem('unhas_novo') || instalado()) return; sessionStorage.removeItem('unhas_novo'); } catch { return; } folha('Seu estúdio está pronto', `<p>Baixe o aplicativo para abrir direto da tela do celular, sem precisar do link.</p>${ios ? '<p class="mut">No iPhone, o aplicativo pede para entrar mais uma vez, com o mesmo e-mail.</p>' : ''}<p class="mut">Depois, em 5 passos, você coloca horários e preços e a agenda já fica no ar.</p>`, '<button class="b" data-a="comeco">Montar meu estúdio</button><button class="b pri" data-a="instalar">Baixar o aplicativo</button>'); }
 A.instalar = () => inst ? inst.prompt() : folha('Instalar no celular', '<p><b>Android:</b> no Chrome, toque nos três pontinhos e em Instalar app.</p><p><b>iPhone:</b> no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Na primeira vez ele pede para entrar de novo.</p>');
 const AV = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev', VP = 'BMe7y2BL1XpR_90kEGlB3dOTKc0cN7s3youwt2qOxoxjkXcKhLn_44sHU3-HADHaUeWeXQLn-aI3-m1dPkNhGQE';
 A.avisos = async () => { if (DB.demo) return toast('Os avisos funcionam no sistema de verdade'); if (!('PushManager' in window)) return folha('Instale primeiro', '<p>Neste aparelho os avisos só funcionam com o app instalado na tela de início.</p>', '<button class="b pri" data-a="instalar">Como instalar</button>');
@@ -511,4 +512,5 @@ EX = extras({ S, A, F, DB, folha, fecha, ocupados, erro, falhou, novoId, linkPed
 BC = bancada({ S, A, F, H, DB, mod, folha, fecha, desenha, erro, falhou, certo, nomeSv, agDe, cliDe, pri, vivos, doDia, visitas, alertaSaude, folhaMsg, linkPedido, agora, segura });
 CR = crescer({ S, A, F, H, DB, mod, folha, fecha, desenha, erro, falhou, certo, nomeSv, cliDe, pri, vivos, visitas, ultimas, volSv, ocupados, folhaMsg, agora, segura, din, sel, chave, abreAg: x => { N = { id: '', arte: 0, obs: '', ...x }; formAg('Marcar horário'); }, resumo, noMes, EX, BC });
 S.telas = () => telas().map(x => x[0]); SU = suporte({ S, A, folha, fecha, ir, pede });
+CM = comeco({ S, A, F, folha, fecha, erro, salvaLoja, mod, linkPedido });
 comecar();

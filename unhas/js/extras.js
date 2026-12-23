@@ -1,6 +1,6 @@
 // Divulgar horários livres (imagem para Story e status), trazer clientes do celular e contar vagas
-import * as C from './core.js?v=23';
-import { RM } from './ramos.js?v=23';
+import * as C from './core.js?v=24';
+import { RM } from './ramos.js?v=24';
 const { $, esc, hoje, soma, deYmd, min, dur, telOk, telLimpo, telBr, plural, toast, I } = C;
 
 // feriados nacionais (os da cidade ela fecha em Fechar horário)

@@ -1,5 +1,5 @@
 // O mesmo sistema para ramos diferentes. Cada ramo muda serviços, ficha de saúde, preferências, textos e exemplo. Guardado em loja.ramo ('unhas' quando vazio).
-import { TEXTOS, MODULOS, $ } from './core.js?v=23';
+import { TEXTOS, MODULOS, $ } from './core.js?v=24';
 
 export const RAMOS = {
   unhas: {
@@ -17,6 +17,8 @@ export const RAMOS = {
     gostoDe: t => t.unh ? Object.fromEntries(Object.entries({ formato: t.unh.formato, tamanho: t.unh.tamanho, cores: t.unh.cor }).filter(x => x[1])) : {},
     termo: 'Fui informada sobre como o procedimento é feito, quanto tempo dura e como cuidar depois.\nContei à profissional sobre alergias, doenças de pele ou de unha, gravidez, remédios e tratamentos que faço.\nSei que gel, esmalte, cola, acetona e outros produtos podem causar irritação ou alergia, mesmo em quem nunca teve.\nSe eu sentir ardor, coceira, dor ou inchaço, aviso a profissional na hora e procuro um médico se precisar.\nSei que o resultado e a duração mudam de pessoa para pessoa e dependem dos meus cuidados em casa.\nAutorizo a realização do procedimento e o registro destes dados para o meu atendimento.',
     rotina: { a: ['Esterilizar alicates e espátulas', 'Limpar a mesa e trocar a toalha', 'Testar a cabine', 'Conferir a agenda de hoje'], f: ['Lavar e esterilizar os materiais', 'Tirar o pó e limpar a mesa', 'Repor lixas e algodão', 'Conferir o caixa', 'Ver a agenda de amanhã'] },
+    antes: ['Venha sem esmalte, se puder.', 'Separe a foto do modelo que você quer.', 'Avise antes se alguma unha estiver machucada.'],
+    depois: ['Use luva na limpeza.', 'Passe óleo de cutícula todo dia.', 'Não use a unha como ferramenta.', 'Se descolar ou incomodar, fale comigo.'],
     textos: { retorno: TEXTOS.retorno, cuidados: TEXTOS.cuidados },
     ia: {
       quem: 'nail designer', cuidados: 'luva na limpeza, óleo de cutícula, não usar a unha como ferramenta', mexer: 'evita mexer na unha',
@@ -41,6 +43,8 @@ export const RAMOS = {
     gostoDe: t => ({ ...(t.cil?.efeito ? { formato: t.cil.efeito } : {}), ...(t.cil?.curva ? { tamanho: t.cil.curva } : {}), ...(t.cil?.z || t.sob?.formato ? { cores: [t.cil?.z && `${t.cil.z.join('-')} mm${t.cil.fio ? `, fio ${t.cil.fio}` : ''}`, t.sob?.formato && `sobrancelha ${t.sob.formato.toLowerCase()}${t.sob.cor && t.sob.cor !== 'Sem cor' ? `, ${t.sob.cor.toLowerCase()}` : ''}`].filter(Boolean).join('; ').slice(0, 80) } : {}) }),
     termo: 'Fui informada sobre como o procedimento é feito, quanto tempo dura e como cuidar depois.\nContei à profissional sobre alergias, problemas nos olhos ou na pele, uso de lente, gravidez, remédios e tratamentos que faço.\nSei que cola, henna, tinta, ativos e fitas podem causar irritação ou alergia, mesmo em quem nunca teve, e que o teste de alergia ajuda, mas não elimina o risco.\nVou ficar de olhos fechados quando a profissional pedir e aviso na hora se sentir ardor, coceira ou incômodo.\nSe tiver vermelhidão, inchaço, dor ou mudança na visão, procuro atendimento médico e aviso a profissional.\nSei que o resultado e a duração mudam de pessoa para pessoa e dependem dos meus cuidados em casa.\nAutorizo a realização do procedimento e o registro destes dados para o meu atendimento.',
     rotina: { a: ['Esterilizar pinças e tesouras', 'Trocar o lençol da maca e a touca', 'Agitar e testar a cola', 'Separar fios e descartáveis', 'Conferir a agenda de hoje'], f: ['Lavar e esterilizar as pinças', 'Fechar bem a cola e guardar', 'Repor micropore e escovinhas', 'Conferir o caixa', 'Ver a agenda de amanhã'] },
+    antes: ['Venha sem maquiagem nos olhos e nas sobrancelhas.', 'Se usa lente de contato, traga o estojo para guardar.', 'Avise antes se os olhos ou a pele estiverem irritados.'],
+    depois: ['Não molhe nas primeiras 24 horas.', 'Não esfregue os olhos.', 'Evite produto com óleo na região.', 'Se arder, coçar ou incomodar, fale comigo.'],
     textos: { retorno: 'Oi, {nome}! Já faz {dias} dias que você fez {servico}. Está na hora de cuidar de novo para o olhar continuar bonito. Quer marcar? {link}', cuidados: 'Oi, {nome}! Obrigada pela visita. Para durar mais: não molhe nas primeiras 24 horas, não esfregue os olhos e evite produto com óleo na região. Se arder, coçar ou incomodar, me chame.' },
     ia: {
       quem: 'especialista em sobrancelhas e cílios', cuidados: 'não molhar nas primeiras 24 horas, não esfregar os olhos, evitar produto com óleo na região', mexer: 'evita esfregar ou puxar os fios',
