@@ -305,7 +305,7 @@ function iniciarApp() {
   unsubs.conversas = DB.listen('conversas', arr => { const antes = S.conversas; S.conversas = arr; avisarZap(antes, arr); piscaTitulo(); if (S.prontos.has('bar')) atualizaZap(); enviaPendentesZap(); });
   garantirJanela(S.dia);
   window.addEventListener('resize', debounce(() => S.view === 'agenda' && render(), 200));
-  setInterval(() => { if (((S.view === 'agenda' && S.dia === hoje()) || S.view === 'balcao' || S.view === 'meu') && !sheetAberto()) render(); }, 30000);
+  setInterval(() => { if (((S.view === 'agenda' && S.dia === hoje()) || S.view === 'balcao' || S.view === 'meu' || S.view === 'tempos') && !sheetAberto()) render(); }, 30000);
 }
 const NECESSARIOS = ['bar', 'barbeiros', 'servicos', 'clientes', 'produtos', 'ags', 'vendas', 'despesas', 'retiradas', 'fila', 'ausencias'];
 function pronto(k) { S.prontos.add(k); if (NECESSARIOS.every(x => S.prontos.has(x))) { render(); iniciarZap(); checaImplantacao(); } }
@@ -369,6 +369,7 @@ const VIEWS = () => ehBarbeiro() ? [
   ...(podeCaixa() ? [{ id: 'caixa', nome: 'Caixa', ico: ICO.caixa }] : []),
   { id: 'clientes', nome: 'Clientes', ico: ICO.clientes },
   ...(modOn('zap') ? [{ id: 'zap', nome: 'WhatsApp', ico: ICO.wa }] : []),
+  ...(dono() ? [{ id: 'tempos', nome: 'Tempo dos cortes', ico: ICO.clock, soLado: true }] : []),
   ...(dono() ? [{ id: 'relatorios', nome: 'Relatórios', ico: ICO.rel, soLado: true }] : []),
   { id: 'mais', nome: dono() ? 'Ajustes' : 'Mais', ico: ICO.mais },
 ];
@@ -434,7 +435,8 @@ function render() {
   $('#sideUser').innerHTML = `<div class="su-l"><div class="avatar">${fotoU ? `<img src="${esc(fotoU)}" alt="">` : iniciais(nomeU)}</div><div class="su-t"><b>${esc(nomeU)}</b><small>${dono() ? 'Administrador' : atendente() ? 'Atendente' : 'Barbeiro'}</small></div></div>
     ${ehBalcao() ? (travado() ? `<button class="su-adm" data-act="entrarAdmin">${ICO.lock}Entrar como administrador</button>` : `<button class="su-adm sair" data-act="sairAdmin">${ICO.lock}Voltar pro ${esc(prim(nomeAtend()))}</button>`) : (dono() && !ehCelular() && DB.modo === 'firebase' ? `<button class="su-adm sair" data-act="travarBalcao">${ICO.lock}Sair do administrador</button>` : '')}`;
   if (ehBarbeiro() && !['meu', 'agenda', 'mais'].includes(S.view)) S.view = 'meu';
-  const fn = { meu: vMeu, balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, clientes: vClientes, relatorios: vRel, mais: vMais, zap: vZap, zapTeste: vZapTeste }[S.view] || vAgenda;
+  if (S.view === 'tempos' && !dono()) S.view = 'balcao';
+  const fn = { meu: vMeu, balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, tempos: vTempos, clientes: vClientes, relatorios: vRel, mais: vMais, zap: vZap, zapTeste: vZapTeste }[S.view] || vAgenda;
   const scrollY = $('#view').scrollTop;
   $('#view').innerHTML = (['balcao', 'agenda', 'caixa', 'mais'].includes(S.view) ? natalPergunta() : '') + (['balcao', 'agenda', 'caixa'].includes(S.view) ? bannerPedidos() : '') + comAjuda(fn());
   talvezBoasVindas();
@@ -721,6 +723,7 @@ function vAgenda() {
      ${d <= hoje() ? `<button class="btn sm" data-act="jaCortou" data-d="${d}">${ICO.scissor}Já cortou</button>` : ''}
      <button class="btn primary sm hide-m" data-act="novoAg">${ICO.plus}Agendar</button>`)}
   <div class="days">${strip}</div>
+  ${d === hoje() ? faixaTempos() : ''}
   ${pend.length ? `<button class="banner" data-act="verPendentes">${ICO.bell}<span><b>${pend.length} agendamento${pend.length > 1 ? 's' : ''} online</b> aguardando confirmação</span>${ICO.r}</button>` : ''}
   <div class="ag-barra">${chips || '<span></span>'}<div class="ag-res"><span><b>${validos.length}</b> atendimento${validos.length === 1 ? '' : 's'}</span><span>Previsto <b>${brl(previsto)}</b></span><span>Recebido <b class="ok">${brl(recebido)}</b></span></div></div>
   ${corpo}`;
@@ -2078,6 +2081,11 @@ function vMais() {
   const baixo = S.produtos.filter(p => (p.estoque ?? 0) <= (p.minimo ?? 2)).length;
   return `${topo('Ajustes')}
   ${bannerLic()}${cardFalta()}${cardPassos()}
+  <div class="atl" role="group" aria-label="Mais usados">
+    <button data-act="cfgBar">${ICO.agenda}<b>Horários e intervalo</b></button>
+    <button data-act="ir" data-v="tempos">${ICO.clock}<b>Tempo dos cortes</b></button>
+    <button data-act="cfgServ">${ICO.scissor}<b>Serviços e preços</b></button>
+    <button data-act="ir" data-v="relatorios">${ICO.rel}<b>Relatórios</b></button></div>
   ${blocoLink()}
   <section class="fn-card"><h3>Funções do sistema</h3><p class="muted">Ligue só o que a barbearia usa. Desligar só esconde, nada é apagado.</p>
     <div class="fn-bas"><span>Sempre ligado</span>${BASICO_B.map(b => `<i>${b}</i>`).join('')}</div>
@@ -3208,22 +3216,45 @@ function tempoCorte(a) {
 }
 const minTxt = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${pad(m % 60)}`;
 const difTxt = (d, base) => { const x = d - base; return Math.abs(x) < 2 ? '<i class="tc-d">no tempo</i>' : x < 0 ? `<i class="tc-d ok">${-x} min a menos</i>` : `<i class="tc-d mais">${x} min a mais</i>`; };
-function meusTempos(conc, fixo) {
+function meusTempos(conc, fixo, op = {}) { // op.dono: visão do administrador (faturamento por hora no lugar da comissão)
   const per = S.tcPer || 'dia', H = hoje(), de = per === 'dia' ? H : per === 'sem' ? addDays(H, -6) : H.slice(0, 7) + '-01';
   const com = l => l.map(a => ({ a, t: tempoCorte(a) })).filter(x => x.t), media = l => l.length ? Math.round(l.reduce((t, x) => t + x.t.d, 0) / l.length) : 0;
   const todos = com(conc.filter(a => a.data >= de && a.data <= H)).sort((x, y) => y.a.inicioReal.localeCompare(x.a.inicioReal)), bons = todos.filter(x => x.t.ok);
   const mesOk = com(conc.filter(a => a.data.slice(0, 7) === H.slice(0, 7))).filter(x => x.t.ok), md = media(bons), mm = media(mesOk);
-  const min = bons.reduce((t, x) => t + x.t.d, 0), ganho = bons.reduce((t, x) => t + (+x.a.pagamento.comissao || 0), 0), rap = bons.length ? bons.reduce((p, x) => x.t.d < p.t.d ? x : p) : null;
+  const min = bons.reduce((t, x) => t + x.t.d, 0), ganho = bons.reduce((t, x) => t + (op.dono ? +(x.a.pagamento.servicosTotal ?? x.a.pagamento.total) || 0 : +x.a.pagamento.comissao || 0), 0), rap = bons.length ? bons.reduce((p, x) => x.t.d < p.t.d ? x : p) : null;
   const sv = {}; bons.forEach(x => { const k = (x.a.servicos || []).map(s => s.nome).join(' + ') || 'Corte'; (sv[k] = sv[k] || []).push(x); });
   const lim = S.tcTudo ? todos.length : 6;
-  return `<div class="card tc"><h3>${ICO.clock} Tempo dos seus cortes</h3>
-    <div class="seg mg-seg">${[['dia', 'Hoje'], ['sem', '7 dias'], ['mes', 'Mês']].map(([k, t]) => `<button class="${per === k ? 'on' : ''}" data-act="tcPer" data-p="${k}">${t}</button>`).join('')}</div>
-    ${bons.length ? `<div class="tc-k"><div><small>Tempo médio</small><b>${minTxt(md)}</b></div><div><small>Mais rápido</small><b>${minTxt(rap.t.d)}</b></div><div><small>${fixo ? 'Cortes' : 'Ganho por hora'}</small><b>${fixo ? bons.length : brl(ganho / min * 60)}</b></div></div>
-    ${per === 'dia' && mesOk.length > bons.length ? `<p class="muted tc-n">Sua média do mês é ${minTxt(mm)}.</p>` : ''}
+  return `<div class="card tc"><h3>${ICO.clock} ${op.dono ? `Cortes de ${esc(op.nome)}` : 'Tempo dos seus cortes'}</h3>
+    ${op.dono ? '' : tcSeg(per)}
+    ${bons.length ? `<div class="tc-k"><div><small>Tempo médio</small><b>${minTxt(md)}</b></div><div><small>Mais rápido</small><b>${minTxt(rap.t.d)}</b></div><div><small>${op.dono ? 'Fatura por hora' : fixo ? 'Cortes' : 'Ganho por hora'}</small><b>${fixo ? bons.length : brl(ganho / min * 60)}</b></div></div>
+    ${per === 'dia' && mesOk.length > bons.length ? `<p class="muted tc-n">${op.dono ? 'A' : 'Sua'} média do mês é ${minTxt(mm)}.</p>` : ''}
     <h4>Por serviço</h4>${Object.entries(sv).sort((a, b) => b[1].length - a[1].length).map(([n, l]) => `<div class="dre"><span>${esc(n)}<small> · ${l.length} vez${l.length === 1 ? '' : 'es'}</small></span><b>${minTxt(media(l))}</b></div>`).join('')}` : `<p class="muted">${todos.length ? 'Ainda não há corte com tempo certo pra fazer a média.' : per === 'dia' ? 'Nenhum corte com tempo marcado hoje.' : 'Nenhum corte com tempo marcado nesse período.'}</p>`}
     ${todos.length ? `<h4>Cada corte</h4>${todos.slice(0, lim).map(({ a, t }) => `<div class="tc-l"><span><b>${esc(a.clienteNome || 'Cliente')}</b><small>${per === 'dia' ? '' : dataCurta(a.data) + ' · '}${toHM(minDeISO(a.inicioReal))} às ${toHM(minDeISO(a.terminouEm || a.fimReal))} · ${esc((a.servicos || []).map(s => s.nome).join(' + ') || 'Corte')}</small></span><span class="tc-t"><b>${minTxt(t.d)}</b>${t.ok ? difTxt(t.d, t.base) : `<i class="tc-d">${t.por}</i>`}</span></div>`).join('')}
     ${todos.length > 6 ? `<button class="btn full tc-v" data-act="tcTudo">${S.tcTudo ? 'Mostrar menos' : `Ver todos (${todos.length})`}</button>` : ''}` : ''}</div>`;
 }
+const tcSeg = per => `<div class="seg mg-seg">${[['dia', 'Hoje'], ['sem', '7 dias'], ['mes', 'Mês']].map(([k, t]) => `<button class="${per === k ? 'on' : ''}" data-act="tcPer" data-p="${k}">${t}</button>`).join('')}</div>`;
+// Administrador: o tempo de cada barbeiro. Entra pela faixa no topo do Balcão e da Agenda, pelo menu do lado e pelos atalhos em Ajustes.
+const concDe = bid => S.ags.filter(a => a.barbeiroId === bid && a.status === 'concluido' && a.pagamento);
+function tcResumo(bid, per) {
+  const H = hoje(), de = per === 'dia' ? H : per === 'sem' ? addDays(H, -6) : H.slice(0, 7) + '-01';
+  const l = concDe(bid).filter(a => a.data >= de && a.data <= H).map(tempoCorte).filter(t => t?.ok);
+  return { n: l.length, med: l.length ? Math.round(l.reduce((t, x) => t + x.d, 0) / l.length) : 0, rap: l.length ? Math.min(...l.map(x => x.d)) : 0 };
+}
+function faixaTempos() {
+  if (!dono()) return '';
+  const l = ativosB().map(b => ({ b, r: tcResumo(b.id, 'dia') })).filter(x => x.r.n);
+  return `<button class="tc-fx" data-act="ir" data-v="tempos">${ICO.clock}<span><b>Tempo dos cortes</b><small>${l.length ? 'Média de hoje: ' + l.map(x => `${esc(curto(x.b.nome))} ${minTxt(x.r.med)}`).join(' · ') : 'Veja quanto cada barbeiro leva em cada corte'}</small></span>${ICO.r}</button>`;
+}
+function vTempos() {
+  const per = S.tcPer || 'dia', bs = ativosB(), sel = bs.find(b => b.id === S.tcB), ag = agoraMin(), P = planoBalcao();
+  const ativo = sel || bs.find(x => tcResumo(x.id, per).n) || bs[0];
+  const linha = b => { const r = tcResumo(b.id, per), at = P.barb[b.id]?.atual, m = at ? Math.max(0, (at.terminouEm ? minDeISO(at.terminouEm) : ag) - (at.inicioReal ? minDeISO(at.inicioReal) : toMin(at.hora))) : 0;
+    return `<button class="tc-bb ${ativo?.id === b.id ? 'on' : ''}" data-act="tcB" data-b="${b.id}" aria-pressed="${ativo?.id === b.id}"><span><b>${esc(curto(b.nome))}</b><small>${r.n ? `${r.n} corte${r.n === 1 ? '' : 's'} · mais rápido ${minTxt(r.rap)}` : 'Sem corte com tempo marcado'}${at ? `<br>${at.terminouEm ? 'Terminou' : 'Cortando'} ${esc(prim(at.clienteNome))} · ${minTxt(m)}` : ''}</small></span><span class="tc-bm"><b>${r.n ? minTxt(r.med) : '–'}</b><small>média</small></span></button>`; };
+  return `${topo('Tempo dos cortes', 'Quanto cada barbeiro leva em cada corte')}
+  <div class="meu tc-dono"><div class="card tc">${tcSeg(per)}<div class="tc-bs">${bs.map(linha).join('')}</div><p class="muted tc-n">Toque no nome pra ver corte por corte.</p></div>
+  ${ativo ? meusTempos(concDe(ativo.id), false, { dono: 1, nome: curto(ativo.nome) }) : ''}</div>`;
+}
+ACT.tcB = el => { S.tcB = el.dataset.b; S.tcTudo = 0; render(); };
 ACT.tcPer = el => { S.tcPer = el.dataset.p; S.tcTudo = 0; render(); };
 ACT.tcTudo = () => { S.tcTudo = !S.tcTudo; render(); };
 ACT.terminei = async el => { el.disabled = true; try { await DB.set('agendamentos', el.dataset.id, { terminouEm: agoraISO() }); toast('Tempo marcado. Agora é só o balcão receber', 'ok'); } catch (e) { el.disabled = false; toast('Não salvou. Tente de novo', 'erro'); } };
@@ -3341,6 +3372,7 @@ function vBalcao() {
 
   return `${topo('Balcão', `${dataBonita(H)} · agora ${toHM(agora)}`, `${modOn('produtos') && S.produtos.some(p => catDe(p) === 'Bebidas') ? `<button class="btn" data-act="vendaBalcao" data-c="Bebidas">${ICO.cold}Freezer</button>` : ''}${modOn('produtos') && S.produtos.some(p => catDe(p) === 'Perfumes') ? `<button class="btn" data-act="vendaBalcao">${ICO.box}<span class="hide-m">Vender perfume</span><span class="so-m">Perfumes</span></button>` : `<button class="btn" data-act="vendaBalcao">${ICO.box}<span class="hide-m">Vender produto</span><span class="so-m">Vender</span></button>`}<button class="btn" data-act="jaCortou">${ICO.scissor}Já cortou</button><button class="btn primary hide-m" data-act="chegou">${ICO.plus}Chegou cliente sem marcar</button>`)}
   ${bannerLic()}${cardFalta()}${cardPassos()}
+  ${faixaTempos()}
   ${convPendentes().map(c => `<button class="zap-aviso" data-act="irConv" data-id="${c.id}">${ICO.wa}<span><b>${esc(c.nome || 'Cliente')} mandou mensagem no WhatsApp</b><small>${esc((c.msgs || []).filter(m => m.de === 'cli').at(-1)?.t || '')}</small></span><i class="btn sm">Responder</i></button>`).join('')}
   <div class="bresumo">
     <div><small>Esperando sem hora marcada</small><b>${naFila}</b></div>
