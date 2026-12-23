@@ -166,4 +166,4 @@
 - 22/12/2026 (Claude): unhas v12–13 — o olho 3D da capa foi trocado por filmagem real (Pexels 5944680), com antes e depois e aviso "Imagem ilustrativa"; receita em `kit/olho-real` (o 3D saiu do repositório).
 - 22/12/2026 (Claude): unhas v14–15 — bancada de quem atende sozinha (`unhas/js/bancada.js`): Começar com tempo e aviso de atraso, ficha técnica com mapping, rotina do dia, intervalo entre clientes, validade de material e tempo real por serviço. Sem mudança nas regras do Firestore.
 - 22/12/2026 (Claude): unhas v16 — 22 falas gravadas (voz Thalita), voz robótica do aparelho proibida no `kit/apresentacao` (vale para todas as demonstrações), abertura suave (`kit/abertura/suave.css`), botão da entrada legível no tema escuro.
-- 23/12/2026 (Claude): unhas v17 — `unhas/js/crescer.js`: encaixe e lista de espera, antes e depois com a marca, termo assinado e teste de alergia, meta do mês e lucro por hora. Sem mudança nas regras do Firestore.
+- 23/12/2026 (Claude): unhas v17–18 — `unhas/js/crescer.js`: encaixe e lista de espera, antes e depois com a marca, termo assinado e teste de alergia, meta do mês e lucro por hora. Sem mudança nas regras do Firestore.

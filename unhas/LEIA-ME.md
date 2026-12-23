@@ -45,7 +45,7 @@ Para quem atende sozinha. Dois botões em Ajustes › Funções: **Ficha técnic
 - **Rotina** (`estudios.rotina`, `rotinaFeita`): lista para abrir e para fechar, editável, recomeça todo dia.
 - **Intervalo entre clientes** (`online.intervalo`, 0 ou 30 min): vale no painel, na página da cliente e na imagem de divulgar. Desligado por padrão.
 - **Validade depois de aberto** nos materiais, com aviso 3 dias antes. **Quanto tempo você leva** em Números (a partir de 3 visitas do mesmo serviço).
-- A demonstração recomeça sozinha todo dia (`db.js`).
+- A demonstração recomeça sozinha todo dia e a cada versão (`db.js`).
 - Não precisou mudar as regras do banco: só a dona lê e escreve esses campos.
 
 ## Crescer (23/12, v17) · `js/crescer.js`
