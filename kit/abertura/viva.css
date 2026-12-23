@@ -1,0 +1,40 @@
+/* Abertura viva (princípio 55): luz da marca se junta em volta da logo, o aro se desenha, a logo ganha foco e o nome entra letra por letra; ao entrar, o fundo se fecha num círculo.
+   Carregar depois de suave.css, com viva.js depois de abertura.js. --v = velocidade (1 na primeira abertura do dia, .55 nas outras). */
+.ab-viva{--v:1;--aro1:#fff;--aro2:rgba(255,255,255,.35)}
+.ab-viva{background:none!important}.av-fundo{position:absolute;inset:0;background:radial-gradient(70vmax 70vmax at 50% 44%,var(--ab-cor) 0 42%,color-mix(in srgb,var(--ab-cor) 84%,#000) 100%);transition:opacity .55s ease}.ab-2 .av-fundo{opacity:0}
+.ab-viva::before,.ab-viva::after{content:"";position:absolute;width:95vmax;height:95vmax;left:50%;top:44%;border-radius:50%;pointer-events:none;opacity:0;transition:opacity calc(.7s*var(--v))}
+.ab-viva::before{background:radial-gradient(closest-side,color-mix(in srgb,var(--ab-cor) 45%,#fff 55%),transparent);margin:-68vmax 0 0 -72vmax;animation:av-luz 5s ease-in-out infinite alternate}
+.ab-viva::after{background:radial-gradient(closest-side,color-mix(in srgb,var(--ab-luz,var(--ab-cor)) 70%,#000 0%),transparent);margin:-24vmax 0 0 -22vmax;animation:av-luz 6s ease-in-out infinite alternate-reverse}
+.ab-viva.ab-1::before{opacity:.38}.ab-viva.ab-1::after{opacity:.55}
+@keyframes av-luz{from{transform:translate(-5%,-4%) scale(.94)}to{transform:translate(6%,6%) scale(1.08)}}
+.ab-viva canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ab-viva .ab-marca{z-index:2}
+.ab-viva .ab-anel{display:none}
+.ab-viva .ab-logo{transform:scale(.55) rotate(-12deg);filter:blur(14px);transition:opacity calc(.45s*var(--v)) ease calc(.42s*var(--v)),transform calc(.95s*var(--v)) cubic-bezier(.2,1.35,.35,1) calc(.4s*var(--v)),filter calc(.6s*var(--v)) ease calc(.42s*var(--v)),width .7s,height .7s}
+.ab-viva.ab-1 .ab-logo{transform:none;filter:none}
+.ab-viva:not(.ab-hr) .ab-logo{box-shadow:0 18px 60px rgba(0,0,0,.28)}
+.av-aro{position:absolute;top:-24px;left:50%;width:204px;height:204px;margin-left:-102px;transform:rotate(-90deg);fill:none;overflow:visible;transition:opacity .35s,transform .9s cubic-bezier(.2,.7,.2,1)}
+.av-aro circle{stroke:var(--aro1);stroke-width:2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}.av-aro circle+circle{stroke:var(--aro2);stroke-width:1}
+.ab-1 .av-aro circle{animation:av-aro calc(1.1s*var(--v)) cubic-bezier(.6,0,.2,1) forwards}.ab-1 .av-aro circle+circle{animation-delay:calc(.18s*var(--v))}@keyframes av-aro{to{stroke-dashoffset:0}}
+/* reflexo que cruza a logo */
+.av-brilho{position:absolute;top:0;left:50%;width:156px;height:156px;margin-left:-78px;border-radius:50%;overflow:hidden;pointer-events:none;transition:opacity .2s}.av-brilho::before{content:"";position:absolute;inset:-30%;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.75) 50%,transparent 58%);transform:translateX(-90%)}
+.ab-1 .av-brilho::before{animation:av-br calc(.85s*var(--v)) cubic-bezier(.4,0,.3,1) calc(.95s*var(--v)) forwards}@keyframes av-br{to{transform:translateX(90%)}}
+/* nome letra por letra */
+.ab-viva .ab-nome{opacity:1!important;transform:none!important;margin-top:34px;transition:margin .7s}.ab-viva .ab-nome b{font-size:30px;font-weight:750;letter-spacing:-.01em}.ab-viva .ab-nome b span{display:inline-block;white-space:pre;opacity:0;transform:translateY(.7em) rotate(6deg);filter:blur(6px)}
+.ab-viva.ab-1 .ab-nome b span{animation:av-letra calc(.6s*var(--v)) cubic-bezier(.2,.9,.25,1.1) calc((.72s + var(--i)*.036s)*var(--v)) forwards}@keyframes av-letra{to{opacity:1;transform:none;filter:none}}
+.ab-viva .ab-nome small{opacity:0;transition:opacity calc(.5s*var(--v)) ease calc(1.25s*var(--v))}.ab-viva.ab-1 .ab-nome small{opacity:.92}
+.ab-viva .ab-nome small::before{transition-delay:calc(1.2s*var(--v))}
+/* logo da HR desenhada: barras sobem, o R se abre, a ligação percorre os dois e os pontos acendem */
+.av-hr{display:none;width:178px;height:auto;overflow:visible;filter:drop-shadow(0 10px 34px rgba(90,130,255,.5));transition:width .7s,filter .7s}.ab-hr .av-hr{display:block}.ab-hr>.ab-marca>.ab-logo,.ab-hr .av-aro,.ab-hr .av-brilho{display:none}
+.av-hr .h,.av-hr .r,.av-hr .p{transform-box:fill-box;opacity:0}.av-hr .h{transform-origin:50% 100%;transform:scaleY(.05)}.av-hr .r{transform-origin:0 50%;transform:translateX(-26px) scaleX(.3)}.av-hr .p{transform-origin:0 0;transform:scale(.2)}
+.ab-1 .av-hr .h{animation:av-h calc(.6s*var(--v)) cubic-bezier(.2,1.2,.3,1) calc(.12s*var(--v)) forwards}.ab-1 .av-hr .r{animation:av-h calc(.6s*var(--v)) cubic-bezier(.2,1.15,.3,1) calc(.3s*var(--v)) forwards}.ab-1 .av-hr .p{animation:av-h calc(.5s*var(--v)) cubic-bezier(.2,1.2,.3,1) calc(.52s*var(--v)) forwards}@keyframes av-h{to{opacity:1;transform:none}}
+.av-hr .l{stroke-dasharray:1;stroke-dashoffset:1}.ab-1 .av-hr .l{animation:av-aro calc(.55s*var(--v)) cubic-bezier(.6,0,.2,1) calc(.78s*var(--v)) forwards}
+.av-hr .n{transform-box:fill-box;transform-origin:center;transform:scale(0)}.ab-1 .av-hr .n{animation:av-n calc(.45s*var(--v)) cubic-bezier(.2,1.8,.4,1) calc(.7s*var(--v)) forwards}.ab-1 .av-hr .n2{animation-delay:calc(1.22s*var(--v))}@keyframes av-n{to{transform:none}}
+.av-hr .o{fill:none;stroke:#7ff0cd;stroke-width:3;opacity:0;transform-box:fill-box;transform-origin:center}.ab-1 .av-hr .o{animation:av-o calc(.8s*var(--v)) ease-out calc(1.3s*var(--v)) forwards}@keyframes av-o{0%{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(3.4)}}
+/* vira o topo da entrada */
+.ab-viva.ab-2::before,.ab-viva.ab-2::after{opacity:0}.ab-viva.ab-2 .av-aro,.ab-viva.ab-2 .av-brilho{opacity:0;transform:rotate(-90deg) scale(.6)}.ab-viva.ab-2 canvas{opacity:0;transition:opacity .4s}
+.ab-viva.ab-2 .av-hr{width:104px;filter:none}.ab-viva.ab-2 .ab-nome{margin-top:12px!important}.ab-viva.ab-2 .ab-nome b{font-size:22px}
+/* já está logada: o fundo se fecha na logo e o sistema aparece por trás */
+.ab-viva.ab-sai{opacity:1;transform:none;clip-path:circle(0 at 50% 44%);transition:clip-path .62s cubic-bezier(.6,0,.2,1)}.ab-viva:not(.ab-2){clip-path:circle(150% at 50% 44%)}.ab-viva.ab-sai:not(.ab-2){clip-path:circle(0 at 50% 44%)}.ab-viva.ab-sai .ab-marca{transform:translate(-50%,-50%) scale(.7);opacity:0;transition:transform .4s,opacity .3s}
+.ab-viva.ab-2.ab-sai{clip-path:none;opacity:0;transition:opacity .4s}
+@media (prefers-reduced-motion:reduce){.ab-viva *,.ab-viva::before,.ab-viva::after{animation:none!important;transition:none!important}.ab-viva .ab-nome b span,.ab-viva .ab-nome small,.av-hr .h,.av-hr .r,.av-hr .p,.av-hr .n{opacity:1;transform:none;filter:none}.av-aro circle,.av-hr .l{stroke-dashoffset:0}.ab-viva canvas,.av-hr .o{display:none}}

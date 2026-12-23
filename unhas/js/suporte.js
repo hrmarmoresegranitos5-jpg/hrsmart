@@ -1,8 +1,8 @@
 // Pedir mudança à HR Smart (fotos com legenda, acompanhamento e aviso de "atendemos") e teste grátis.
 // Fotos: /envios (com `pedido` e `ordem`) + /partes; pedido: /hrsm_pedidos. Só a dona e a HR Smart leem (regras do banco). O painel apaga as fotos quando resolve.
-import { DB } from './db.js?v=27';
-import { $, esc, I, brl, dias, soma, hoje, dBr, toast, plural, novoId, reduzFoto, wa, telOk } from './core.js?v=27';
-import { RM } from './ramos.js?v=27';
+import { DB } from './db.js?v=28';
+import { $, esc, I, brl, dias, soma, hoje, dBr, toast, plural, novoId, reduzFoto, wa, telOk } from './core.js?v=28';
+import { RM } from './ramos.js?v=28';
 I.suporte = I.hoje.replace(/>.*</s, '><path d="M4 6.500A1.500 1.500 0 0 1 5.500 5h13A1.500 1.500 0 0 1 20 6.500v8a1.500 1.500 0 0 1-1.500 1.500H12l-4.500 3.500V16h-2A1.500 1.500 0 0 1 4 14.500z"/><path d="M12 8v5M9.500 10.500h5"/><');
 const AV = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev', MAX = 6;
 const TIPOS = [['funcao', 'Quero uma função nova'], ['naoGostou', 'Não gostei de algo'], ['desligar', 'Esconder o que não uso'], ['outro', 'Outra coisa']];
@@ -71,7 +71,7 @@ export function ligar({ S, A, folha, fecha, ir, pede }) {
       if (p.status === 'resolvido') {
         if (p.visto || v.includes(p.id)) return; const tl = S.telas().includes(p.ir), feito = () => { marca(p.id); DB.grava([['junta', '/hrsm_pedidos', p.id, { visto: true, vistoEm: agora() }]]).catch(() => { }); };
         aviso({ id: p.id, tipo: 'ok', titulo: (p.respostaTitulo || 'Atendemos seu pedido').replace(/\s*\p{Extended_Pictographic}\uFE0F?/gu, ''), texto: p.resposta || '', cita: p.texto, tempo: 0, aoFechar: feito, acoes: [...(tl ? [{ t: 'Ver agora', pri: 1, faz: () => ir(p.ir) }] : []), { t: 'Entendi', pri: !tl }] });
-        HRAviso?.celular('Atendemos seu pedido', p.resposta, p.id, '../barbearia/icons/hr-192.png');
+        HRAviso?.celular('Atendemos seu pedido', p.resposta, p.id, '../kit/marca/hr-marca-192.png');
       } else if (p.fazendo && !v.includes(p.id + '_f')) { marca(p.id + '_f'); aviso({ id: p.id + '_f', tipo: 'info', titulo: 'Estamos fazendo o que você pediu', cita: p.texto, tempo: 8000 }); }
     });
   }
