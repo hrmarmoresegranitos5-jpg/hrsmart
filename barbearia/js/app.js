@@ -4748,6 +4748,20 @@ function textoHoras(ls, D) {
   const linhas = G.map(([n, l]) => { const passo = Math.ceil(l.length / max), m = l.filter((_, i) => i % passo === 0).slice(0, max); if (m.length < l.length) cortou = true; return `${n}: ${m.map(x => `*${x.h}*`).join(', ')}`; });
   return `${rotDia(D.data)}${com} tenho:\n\n${linhas.join('\n')}\n\nQual prefere?${cortou ? ' Se quiser outro horário, é só me dizer.' : ''}`;
 }
+// sobrou pouco horário: diz por quê e já oferece o outro barbeiro no mesmo dia e o próximo dia com vaga
+const POUCO = 3, tempoTxt = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} hora${m >= 120 ? 's' : ''}${m % 60 ? ` e ${m % 60} min` : ''}`;
+const espalha = (l, n) => l.length <= n ? l : Array.from({ length: n }, (_, i) => l[Math.round(i * (l.length - 1) / (n - 1))]);
+async function listaHoras(ls, D) {
+  D.alt = null; if (ls.length > POUCO) return textoHoras(ls, D);
+  const dur = +D.s?.duracao || 30, hs = l => listaE(l.map(x => `*${x.h}*`)), um = D.b && D.b !== 'qualquer', com = um ? ` com o ${curto(barb(D.b).nome)}` : '', per = D.per ? ` ${nomePer(D.per)}` : '';
+  const tudo = D.per ? (await livresZap(D.data, dur, D.b)).filter(x => !noPeriodo(x.h, D.per)) : [], out = [];
+  if (tudo.length) out.push(`Nos outros períodos: ${hs(espalha(tudo, 5))}`);
+  if (um) for (const b of ativosB().filter(x => x.id !== D.b)) { const l = (await livresZap(D.data, dur, b.id)).filter(x => noPeriodo(x.h, D.per)); if (l.length) { D.alt ||= { data: D.data, b: b.id, hs: l.map(x => x.h) }; out.push(`${rotDia(D.data)} com o ${curto(b.nome)}: ${hs(espalha(l, 6))}`); } }
+  let n = 0; for (const d of diasZap().filter(x => x > D.data)) { const l = (await livresZap(d, dur, D.b)).filter(x => noPeriodo(x.h, D.per)); if (l.length > 1) { out.push(`${rotDia(d)}${com}: ${hs(espalha(l, 6))}`); if (++n >= 1) break; } }
+  const pq = dur >= 60 ? `${D.s.nome} leva ${tempoTxt(dur)}, então ` : '', so = ls.length === 1 ? `só tenho *${ls[0].h}*` : `só tenho ${hs(ls)}`;
+  const ini = `${pq}${pq ? rotDia(D.data).toLowerCase() : rotDia(D.data)}${per}${com} ${so}.`;
+  return `${ini}${out.length ? `\n\nTambém tem:\n${out.join('\n')}` : ''}\n\n${out.length ? 'Qual fica melhor pra você?' : 'Pode ser?'}`;
+}
 // próximo passo da marcação com o que já se sabe (serviço → barbeiro → dia → horário → nome → confirmar)
 async function seguirMarcacao(D, frase = '') {
   if (!D.s) { W.etapa = 'servico'; const op = svDaFrase.opcoes; if (op) return [{ t: `${frase}Temos ${listaE(op.map(s => `*${s.nome}* (${brl(s.preco)})`))}. Qual deles?`, bt: op.map(s => ({ t: s.nome, d: brl(s.preco) })), titulo: 'Ver serviços' }];
@@ -4760,6 +4774,7 @@ async function seguirMarcacao(D, frase = '') {
   if (!horarioDoDia(S.bar, D.data).aberto) { const d0 = D.data; D.data = ''; W.etapa = 'dia'; return [{ t: `${rotDia(d0)} a barbearia não abre. Quer outro dia?`, bt: await diaOpcoes(), titulo: 'Escolher dia' }]; }
   let ls = (await livresZap(D.data, dur, D.b)).filter(x => noPeriodo(x.h, D.per));
   if (D.hora) {
+    if (D.alt && D.alt.data === D.data && D.alt.b !== D.b && D.alt.hs.includes(D.hora) && !(await livresZap(D.data, dur, D.b)).some(x => x.h === D.hora)) { D.b = D.alt.b; ls = await livresZap(D.data, dur, D.b); } // escolheu a hora do outro barbeiro que ela ofereceu
     const ok = ls.find(x => x.h === D.hora) || (await livresZap(D.data, dur, D.b)).find(x => x.h === D.hora);
     if (ok) { D.hora = ok.h; D.bReal = ok.b; return pedeNomeOuConfirma(D); }
     D.ultPed = D.hora; const r = { servicoId: D.s.id, barbeiroId: D.b, data: D.data, hora: D.hora, ...(D.remarcarId ? { remarcarId: D.remarcarId } : {}) }, msg = await semVagaZap(r, D.s, D.data, D.hora, D.b);
@@ -4775,7 +4790,7 @@ async function seguirMarcacao(D, frase = '') {
   }
   D.ls = ls; W.etapa = 'hora';
   zLog(`Consultou a agenda: <b>${ls.length} horários livres</b> ${rotDia(D.data).toLowerCase()}${esc(com)}.`);
-  return [{ t: frase + textoHoras(ls, D) }];
+  return [{ t: frase + await listaHoras(ls, D) }];
 }
 // nome do perfil do WhatsApp, só quando é nome de gente ("Breno", "João Silva"); empresa, apelido e emoji não valem
 function nomePerfil() {
@@ -4797,8 +4812,8 @@ async function outrasHoras(D, t) {
   let l = ls.filter(x => noPeriodo(x.h, D.per));
   if (/mais tarde|depois/.test(t)) l = ls.filter(x => ref ? toMin(x.h) > ref : toMin(x.h) >= 900); else if (/mais cedo|antes/.test(t)) l = ls.filter(x => ref ? toMin(x.h) < ref : toMin(x.h) < 720);
   else if (/outr|mais/.test(t)) { D.per = ''; D.pula = (D.pula || 0) + 1; const k = ls.filter((_, i) => i % 2 === D.pula % 2); l = k.length > 5 ? k : ls; }
-  if (!l.length) { l = ls; if (!l.length) return seguirMarcacao({ ...D, hora: '' }); D.ls = l; return [{ t: `${/cedo|antes/.test(t) ? 'Mais cedo' : 'Mais tarde'} não tenho nesse dia. ${textoHoras(l, D)}` }]; }
-  D.ls = l; W.etapa = 'hora'; return [{ t: textoHoras(l, D) }];
+  if (!l.length) { l = ls; if (!l.length) return seguirMarcacao({ ...D, hora: '' }); D.ls = l; return [{ t: `${/cedo|antes/.test(t) ? 'Mais cedo' : 'Mais tarde'} não tenho nesse dia. ${await listaHoras(l, D)}` }]; }
+  D.ls = l; W.etapa = 'hora'; return [{ t: await listaHoras(l, D) }];
 }
 function pedeNomeOuConfirma(D) {
   if (!D.nome) D.nome = nomeCli();
@@ -4969,7 +4984,7 @@ async function zResponde(txt) {
     Object.assign(D, sl.s ? { s: sl.s } : {}, sl.b ? { b: sl.b } : {}, sl.data ? { data: sl.data } : {}, sl.per ? { per: sl.per } : {}, sl.hora ? { hora: sl.hora } : {});
     if (sl.s || sl.b || sl.data || sl.per || sl.hora) return seguirMarcacao(D);
     // não entendeu a resposta: repete a pergunta da etapa (sem cair no menu)
-    if (W.etapa === 'hora' && D.ls?.length) return [{ t: textoHoras(D.ls, D) }];
+    if (W.etapa === 'hora' && D.ls?.length) return [{ t: await listaHoras(D.ls, D) }];
     return seguirMarcacao(D);
   }
 
