@@ -1,8 +1,8 @@
 // Dados de demonstração: clientes, valores e movimentos inventados. Só entram com ?demo e ficam neste aparelho.
-import { DB } from './db.js?v=9';
-import { hoje, soma, HORARIO_PADRAO, slotsDe, calcula, deYmd, cartao } from './core.js?v=9';
-import { RM, usaRamo, ramoDemo } from './ramos.js?v=9';
-import { publica } from './loja.js?v=9';
+import { DB } from './db.js?v=10';
+import { hoje, soma, HORARIO_PADRAO, slotsDe, calcula, deYmd, cartao } from './core.js?v=10';
+import { RM, usaRamo, ramoDemo } from './ramos.js?v=10';
+import { publica } from './loja.js?v=10';
 
 export const servicosDe = () => RM.servicos;
 export const servico = ([id, nome, grupo, min, retorno, desc, preco], i, comPreco) => ({ id, nome, grupo, min, retorno, desc, preco: comPreco ? preco : 0, online: comPreco, ordem: i });
@@ -17,7 +17,7 @@ export const LOJA_BASE = {
 export const foto = u => fetch(u).then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }));
 
 export async function semear() {
-  if (ramoDemo() !== 'unhas') return (await import('./exemplo-olhar.js?v=9')).semear();
+  if (ramoDemo() !== 'unhas') return (await import('./exemplo-olhar.js?v=10')).semear();
   const h = hoje(), S = RM.servicos.map((s, i) => servico(s, i, true)), base = new URL('../exemplo/', import.meta.url).href;
   const [logo, ...fotos] = await Promise.all(['logo.png', 'trab1.jpg', 'trab2.jpg', 'trab3.jpg', 'trab4.jpg', 'trab5.jpg'].map(n => foto(base + n)));
   const loja = { ...LOJA_BASE, logo, instagram: 'ellen_nail_designers', whatsapp: '74900000000', endereco: 'Rua do Exemplo, 10', cidade: 'Pilão Arcado', arte: { preco: 5, min: 5 },

@@ -17,7 +17,7 @@ Um sistema só; o ramo fica em `loja.ramo` (`unhas` ou `olhar`) e muda serviços
 ## Marca (22/12, v9)
 - **Paletas da logo** (`paletasDaLogo` em `core.js`): até 5 opções com nome, cada uma = destaque (`loja.cor`) + ambiente (`loja.amb`). A escolha aparece na hora em Ajustes › Estúdio e marca e só vale ao salvar. O contraste é garantido em `aplicaCor` (dourado escurece para bronze, não para oliva).
 - **Letra do nome:** simples ou clássica (Bodoni Moda, `kit/fontes/`, licença OFL). Só no nome do estúdio.
-- **Olho que abre na capa** (`js/olho.js`, ramo olhar, `loja.capaOlho`): desenho em canvas nas cores da marca, sem vídeo; abre uma vez, pisca a cada 5 s na tela e fica parado com "reduzir movimento".
+- **Olho realista que abre na capa** (`js/olho.js` + `olho/*.webp`, ramo olhar, `loja.capaOlho`): olho feito em 3D (fonte em `kit/olho-3d`), 29 quadros, ~360 KB; abre uma vez, pisca de vez em quando, toque = pisca e fica aberto e parado com "reduzir movimento". Sem internet boa, fica o olho fechado.
 - **Demonstração com a marca do cliente:** cadastrar em `js/marcas-demo.js` e criar a página com prévia própria (modelo: `suellen-parlandim.html`, noindex, sem telefone).
 
 ## Arquivos
