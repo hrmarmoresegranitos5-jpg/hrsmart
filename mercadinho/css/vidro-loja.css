@@ -1,0 +1,53 @@
+/* Vidro jateado HR na padaria e no mercadinho (princípio 59). Carregado por último; só vale com html.vj (Ajustes > Aparência).
+   No modo Liso nada daqui se aplica e fica o acabamento.css. Material: kit/vidro-jateado. */
+html.vj body{--tinta:var(--vj-tinta);--suave:var(--vj-suave);--fraco:var(--vj-suave);--borda:var(--vj-linha);--linha:var(--vj-linha);--sup2:color-mix(in srgb,var(--vj-tinta) 8%,transparent);--campo:var(--vj-campo);background:transparent!important}
+html.vj body::before{display:block!important;filter:none!important;animation:none!important;opacity:1!important;transform:none!important}
+html.vj :is(#app,#main,.main,.conteudo,.tela-cheia){background:transparent!important}
+html.vj :is(.card,.tabela,.itens,.enc,.cmd-c,.atalho,.rap,.ultimo,.aj-box,.caixa-login,.kpis,.d-grade,.mod,.op){background:var(--vj-grao),var(--vj-cartao)!important;border:1px solid var(--vj-linha)!important;box-shadow:inset 0 1px 0 var(--vj-aro),var(--vj-sombra)!important}
+html.vj :is(.rap,.mod,.op,.cmd-c,.atalho){box-shadow:inset 0 1px 0 var(--vj-aro)!important}
+/* cartão dentro de cartão não soma vidro */
+html.vj :is(.card,.modal,.caixa-login,.enc) :is(.card,.tabela,.itens,.enc,.atalho,.mod,.op,.rap){background:color-mix(in srgb,var(--vj-tinta) 4%,transparent)!important;box-shadow:none!important}
+html.vj .kpi,html.vj .kpi.destaque{background:none!important;border:0!important;box-shadow:1px 1px 0 0 var(--vj-linha)!important}
+html.vj :is(.kpis,.d-grade){gap:0!important}
+/* passa por cima do conteúdo: desfoca de verdade */
+html.vj :is(.topo,.d-topo,.lateral){background:var(--vj-grao),var(--vj-barra)!important;border-color:var(--vj-linha)!important;-webkit-backdrop-filter:blur(22px) saturate(160%)!important;backdrop-filter:blur(22px) saturate(160%)!important}
+html.vj :is(.navbaixo,.d-nav){background:var(--vj-grao),color-mix(in srgb,var(--vj-janela) 92%,var(--vj-base))!important;border-color:var(--vj-linha)!important;box-shadow:inset 0 1px 0 var(--vj-aro),0 10px 30px rgba(0,0,0,.2)!important;-webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important}
+html.vj :is(.modal,#tour,.toast){background:var(--vj-grao),var(--vj-janela)!important;color:var(--vj-tinta);border-color:var(--vj-linha)!important;-webkit-backdrop-filter:blur(28px) saturate(160%)!important;backdrop-filter:blur(28px) saturate(160%)!important}
+html.vj :is(.modal>header,.modal>footer){background:transparent!important}
+/* botões e campos */
+html.vj .bt:not(.pri):not(.perigo-pri):not(.btn-google){background:var(--vj-campo);border-color:var(--vj-linha)}
+html.vj .chip:not(.ativo):not(.on),html.vj .rap-cats button:not(.ativo):not(.on){background:var(--vj-campo);border-color:var(--vj-linha);color:var(--vj-tinta)}
+html.vj :is(.inp,select.inp,textarea.inp){background-color:var(--vj-campo);border-color:var(--vj-linha);color:var(--vj-tinta)}
+html.vj .bt.pri:disabled{color:var(--vj-suave);background:var(--vj-campo);border-color:var(--vj-linha)}
+html.vj .tabela .tl:not(.cab):hover{background:color-mix(in srgb,var(--vj-tinta) 5%,transparent)}
+html.vj .forma{background:var(--vj-campo);border-color:var(--vj-linha)}
+/* o total continua letreiro escuro, para ler de longe */
+html.vj .totbox{background:#161617!important;border-color:rgba(255,255,255,.14)!important}
+html.vj .rap .rap-f,html.vj .rap img{border-radius:var(--r3)}
+
+/* Ajustes > Aparência */
+.apa-l{margin:16px 0 8px;font-size:14px;font-weight:600}
+.apa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.apa button{min-height:48px;padding:10px 8px;border:1px solid var(--borda);border-radius:var(--r2);background:none;color:var(--tinta);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.apa button[aria-checked=true]{background:var(--acao);border-color:var(--acao);color:var(--acao-tx)}
+.apa button:disabled{opacity:.5;cursor:default}
+
+/* leitura sobre o vidro: vermelho, verde e âmbar um pouco mais fortes no claro */
+@media (prefers-color-scheme:light){
+  html.vj body{--verm:#b01c1c;--ambar-tx:#744900}
+  html.vj .num.bom{color:#0f5f34!important}html.vj .tag{color:var(--vj-tinta)}html.vj .tag:is(.ambar,.amb){color:var(--ambar-tx)}
+  html.vj .fp-q{color:#8a4300!important}
+}
+html.vj #btFin kbd{color:#fff;background:rgba(0,0,0,.28);border-color:rgba(255,255,255,.35)}
+@media (max-width:899px){html.vj .pdv-dir{background:color-mix(in srgb,var(--vj-janela) 96%,var(--vj-base))!important}}
+
+/* Localizar venda */
+.lv-f{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:6px}.lv-f [hidden]{display:none}.lv-c{min-height:44px;margin:0}.lv-n{margin:8px 2px}
+.lv-l{grid-template-columns:52px minmax(0,1fr) auto!important;width:100%;gap:10px;min-height:56px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.lv-i{min-width:0}.lv-i b,.lv-i small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lv-i small{color:var(--suave);font-size:13px}
+.lv-dia{padding:10px 14px 6px;font-size:13px;font-weight:600;color:var(--suave)}.lv-dia::first-letter{text-transform:uppercase}.lv-v{padding:34px 12px}
+@media (max-width:699px){.lv-f{grid-template-columns:1fr 1fr}.lv-f #lvT{grid-column:1/-1}}
+/* Ir para */
+.irp-bt{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0 0 8px;padding:0 12px;border:1px solid var(--borda);border-radius:var(--r2);background:var(--campo,transparent);color:var(--suave);font:inherit;font-size:14px;cursor:pointer}.irp-bt span{flex:1;text-align:left}.irp-bt .ic{width:18px;height:18px}.irp-bt:hover{color:var(--tinta)}.irp-bt kbd{font:inherit;font-size:11.5px;opacity:.9}
+/* Alterações não salvas */
+.aj-bar{position:sticky;bottom:10px;z-index:20;display:flex;align-items:center;gap:8px;max-width:900px;margin-top:14px;padding:10px 10px 10px 16px;border:1px solid var(--borda);border-radius:var(--r1);background:var(--vj-janela,var(--sup));box-shadow:0 10px 30px rgba(0,0,0,.22);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}.aj-bar b{flex:1;font-size:14.5px}
+@media (max-width:899px){.aj-bar{bottom:calc(84px + env(safe-area-inset-bottom))}.teclado .aj-bar{bottom:6px}}

@@ -1,7 +1,7 @@
 // HR Smart · Mercadinho — caixa (PDV) com leitor de código de barras, produtos e estoque, fiado, caixa e relatórios.
 // Mesmo Firebase e mesmo padrão da barbearia: login Google, /acessos/{email}, convite do painel, licença (/licencas/{bid}).
 // Dados de cada mercadinho em /mercadinhos/{bid}/...
-import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=5';
+import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=6';
 import { qrSvg } from './qr.js?v=2';
 const DEMO = DB.modo === 'demo';
 // Demonstração com o nome do mercadinho do cliente: index.html?demo&loja=Mercadinho%20Doce%20Lar (fica guardado neste aparelho)
@@ -158,7 +158,9 @@ function mesclar(a, b) {
   return r;
 }
 const cfg = () => mesclar(CFG_PADRAO, S.loja?.config || {});
-const CORES = [['#2fbf71', 'Verde'], ['#4c8dff', 'Azul'], ['#ff5a5f', 'Vermelho'], ['#ff8a3d', 'Laranja'], ['#d4a843', 'Dourado'], ['#9b7bff', 'Roxo'], ['#22c3c3', 'Turquesa'], ['#ff5fa2', 'Rosa']];
+// Fundo do vidro jateado (princípio 59): sem cor escolhida, grafite neutro. Não depende da logo.
+const corFundo = () => cfg().corFundo || '#7d8796';
+const CORES = [['#7d8796', 'Grafite'], ['#8a5a3c', 'Café'], ['#2fbf71', 'Verde'], ['#4c8dff', 'Azul'], ['#ff5a5f', 'Vermelho'], ['#ff8a3d', 'Laranja'], ['#d4a843', 'Dourado'], ['#9b7bff', 'Roxo'], ['#22c3c3', 'Turquesa'], ['#ff5fa2', 'Rosa']];
 function aplicarCor(hex) {
   if (!/^#[0-9a-f]{6}$/i.test(hex || '')) hex = '#2fbf71';
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
@@ -175,9 +177,10 @@ function aplicarCor(hex) {
 function aplicarMarca() {
   const l = S.loja; if (!l) return;
   aplicarCor(cfg().cor);
+  window.HRVidroJateado?.aplicar({ cor: corFundo(), transp: cfg().transp || 50, modo: cfg().fundo || 'vidro', logo: l.logo });
   document.title = l.nome || 'Mercadinho';
   const ico = document.querySelector('link[rel=icon]'); if (ico && l.logo) ico.href = l.logo;
-  const marca = { nome: l.nome || '', logo: l.logo || '', cor: cfg().cor || '' };
+  const marca = { nome: l.nome || '', logo: l.logo || '', cor: cfg().cor || '', corFundo: corFundo(), fundo: cfg().fundo || 'vidro', transp: cfg().transp || 50 };
   const txt = JSON.stringify(marca);
   if (LS.getItem('mc_marca') !== txt) LS.setItem('mc_marca', txt);
   if (window.desktop?.marca && S._marcaDesk !== txt) { S._marcaDesk = txt; try { window.desktop.marca(marca); } catch { } }
@@ -205,6 +208,21 @@ const unsubs = {};
 const somaPorProduto = (itens, sinal) => {
   const m = {}; for (const it of itens) if (it.produto_id) m[it.produto_id] = r3((m[it.produto_id] || 0) + sinal * it.qtd * (+it.fator || 1)); return m;
 };
+/* Número da venda em sequência (PADRAO-LOJA-HR, regra 4). Cada computador tem a sua série, para não repetir número
+   nem vendendo sem internet: o 1º mostra 000123, o 2º mostra 2-000045. O contador sobe junto com a venda. */
+const numVenda = v => +v?.numero > 0 ? (+v.serie > 1 ? v.serie + '-' : '') + String(v.numero).padStart(6, '0') : '';
+let _serie = null;
+const prepararSerie = () => _serie = _serie || pegarSerie().finally(() => { _serie = null; });
+async function pegarSerie() {
+  if (!DB.bid || LS.getItem(chave('serie'))) return;
+  if (DB.modo === 'firebase' && !navigator.onLine) return;
+  try { const n = await DB.proximo('contadores', 'geral', 'series'); if (!LS.getItem(chave('serie'))) LS.setItem(chave('serie'), n); } catch (e) { console.warn('serie', e); }
+}
+function numerar(v) {
+  const serie = +LS.getItem(chave('serie')); if (!serie || v.numero) { if (!serie) prepararSerie(); return []; }   // sem série ainda (1ª vez sem internet): a venda segue sem número, nunca trava
+  v.serie = serie; v.numero = (+LS.getItem(chave('seq')) || 0) + 1; LS.setItem(chave('seq'), v.numero);
+  return [{ op: 'set', col: 'contadores', id: 'serie-' + serie, merge: true, data: { ultimo: v.numero, em: agoraISO() } }];
+}
 const API = {
   async salvar(t, row) {
     const id = row.id || uid(), antes = (S[t] || []).find(x => x.id === id);
@@ -221,7 +239,7 @@ const API = {
   async salvarLoja(l) { await DB.saveMerc(l); S.loja = { ...S.loja, ...l }; },
   // venda + baixa do estoque + fiado, tudo junto (se uma parte falhar, nada é gravado)
   registrarVenda(v) {
-    const ops = [{ op: 'set', col: 'vendas', id: v.id, data: v }];
+    const ops = numerar(v); ops.unshift({ op: 'set', col: 'vendas', id: v.id, data: v });
     for (const [pid, q] of Object.entries(somaPorProduto(v.itens, -1))) ops.push({ op: 'set', col: 'produtos', id: pid, data: { atualizado_em: agoraISO() }, inc: { estoque: q } });
     for (const pg of v.pagamentos) if (pg.forma === 'fiado') {
       const id = uid();
@@ -279,6 +297,7 @@ function indexar() {
   S.porBalanca = new Map(S.produtos.filter(p => p.codigo_balanca).map(p => [String(+p.codigo_balanca), p]));
 }
 function ouvirDados() {
+  prepararSerie();
   Object.values(unsubs).forEach(u => { try { u?.(); } catch { } });
   const ativos = arr => arr.filter(x => x.ativo !== false);
   const pronto = k => { S.prontos.add(k); if (!S._montado && ['produtos', 'clientes', 'caixas'].every(x => S.prontos.has(x))) { S._montado = true; montarShell(); } };
@@ -580,7 +599,7 @@ function cupomTexto(el, cols) {
 function cupomHTML(v) {
   const fiado = v.pagamentos.some(p => p.forma === 'fiado');
   return `${cabecalhoCupom()}<div class="cp-c"><b>CUPOM NÃO FISCAL</b></div>
-  <div class="cp-l"><span>${dataHora(v.criado_em)}</span><span>Nº ${v.id.slice(0, 6).toUpperCase()}</span></div><div>Operador: ${esc(v.operador_nome)}</div>
+  <div class="cp-l"><span>${dataHora(v.criado_em)}</span><span>Nº ${numVenda(v) || v.id.slice(0, 6).toUpperCase()}</span></div><div>Operador: ${esc(v.operador_nome)}</div>
   ${v.status === 'cancelada' ? '<div class="cp-c"><b>*** VENDA CANCELADA ***</b></div>' : ''}<div class="cp-sep"></div>
   ${v.itens.map(i => `<div>${esc(i.nome)}</div><div class="cp-l"><span>${fmtQtd(i.qtd, i.unidade)} x ${fmtN(i.preco)}</span><span>${fmtN(i.total)}</span></div>`).join('')}
   <div class="cp-sep"></div><div class="cp-l"><span>Subtotal</span><span>${fmtN(v.subtotal)}</span></div>
@@ -878,7 +897,7 @@ async function entrarAdmin() {
   usoAdm = Date.now(); montarShell(); toast('Modo administrador · volta pro caixa ao fechar ou 10 min parado');
 }
 function sairAdmin(auto) {
-  sessionStorage.removeItem('mc_admin'); fecharTudo(); montarShell();
+  AJ.d = {}; sessionStorage.removeItem('mc_admin'); fecharTudo(); montarShell();
   toast(auto ? 'Ficou 10 minutos parado: voltou pro caixa' : 'Voltou para a tela do caixa');
 }
 let usoAdm = Date.now();
@@ -899,8 +918,10 @@ function linksBaixo(pags) {
 }
 function abrirMais(pags) {
   const { mais } = navDividida(pags);
-  const m = abrirModal({ titulo: 'Mais', corpo: `<div class="mais-lista">${mais.map(p => `<button class="bt bloco mais-it" data-ir="${p.id}">${nic(p.id)}<span>${p.titulo}</span></button>`).join('')}<button class="bt bloco mais-it" data-sairconta>${ic('sair')}<span>Sair deste aparelho</span></button></div>` });
+  const m = abrirModal({ titulo: 'Mais', corpo: `<div class="mais-lista"><button class="bt bloco mais-it" data-irp>${ic('busca')}<span>Procurar tela ou ação</span></button><button class="bt bloco mais-it" data-loc>${ic('caixa')}<span>Localizar venda</span></button>${mais.map(p => `<button class="bt bloco mais-it" data-ir="${p.id}">${nic(p.id)}<span>${p.titulo}</span></button>`).join('')}<button class="bt bloco mais-it" data-sairconta>${ic('sair')}<span>Sair deste aparelho</span></button></div>` });
   $('[data-sairconta]', m.el).onclick = () => { m.fechar(); sairConta(); };
+  $('[data-irp]', m.el).onclick = () => { m.fechar(); setTimeout(() => window.HRIrPara?.abrir({ itens: itensIrPara() }), 40); };
+  $('[data-loc]', m.el).onclick = () => { m.fechar(); localizarVenda(); };
   $$('[data-ir]', m.el).forEach(b => b.onclick = () => { m.fechar(); ir(b.dataset.ir); });
   $$(".mais-it", m.el).forEach(b => GS?.toca(b));
 }
@@ -910,7 +931,7 @@ function montarShell() {
   const links = pags.map(p => `<a data-pag="${p.id}">${nic(p.id)}<span>${p.nome}</span>${p.tecla ? `<kbd>${p.tecla}</kbd>` : ''}</a>`).join('');
   $('#app').innerHTML = `<div class="shell">
     <aside class="lateral"><div class="marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>${nomeSeg()} · HR Smart</small></div></div>
-      <nav class="nav" data-pilula="lat">${links}</nav>
+      ${window.HRIrPara ? `<button class="irp-bt" id="btIr">${ic('busca')}<span>Ir para</span><kbd>Ctrl K</kbd></button>` : ''}<nav class="nav" data-pilula="lat">${links}</nav>
       <div class="rodape">${balcao() ? (travado() ? `<button class="bt bloco adm-bt" data-adm="entrar">${ic('cadeado')} Modo administrador</button>` : `<div class="adm-on">${ic('cadeado')} Administrador</div><button class="bt bloco adm-bt sair" data-adm="sair">Voltar para o caixa</button>`) : ''}<div class="loja-nome">${esc(travado() ? 'Caixa' : S.op.nome)}</div><div class="op-papel">${travado() ? (ehPadaria() ? 'Computador da padaria' : 'Computador do mercado') : ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button></div></aside>
     <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span>${pdvLigado() && !pdvAtivo() ? '<button class="bt pri so-pc" id="btPdvVolta">Voltar ao PDV</button>' : ''}<button class="bt so-pc" id="btPdv" title="Modo PDV: tela só de bipar, para o computador do caixa">${ic('barras')} Modo PDV</button>${modOn('telaCliente') ? `<button class="bt-ic so-pc" id="btCli" title="Tela do cliente (segundo monitor)">${ic('cliente')}</button>` : ''}<button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
       <div id="avisos"></div><main class="conteudo" id="main"></main></div>
@@ -923,6 +944,7 @@ function montarShell() {
   $$('[data-sairconta]').forEach(b => b.onclick = sairConta);
   $$('[data-adm]').forEach(b => b.onclick = () => b.dataset.adm === 'entrar' ? entrarAdmin() : sairAdmin());
   if (travado()) $$('[data-sairconta]').forEach(b => { b.style.display = 'none'; });   // trocar de conta só no modo administrador
+  $('#btIr')?.addEventListener('click', () => podeIrPara() && HRIrPara.abrir({ itens: itensIrPara() }));
   $('#btAjuda').onclick = () => { LS.removeItem(chaveAjuda()); pintarAvisos(); };
   $('#btCli')?.addEventListener('click', abrirTelaCliente);
   $('#btPdv').onclick = ligarPdv; $('#btPdvVolta')?.addEventListener('click', voltarPdv);
@@ -973,7 +995,37 @@ function atalhosDe(p) {
   return l;
 }
 addEventListener('hr-segurou', e => { const b = e.target, l = GS && !pilha.length ? atalhosDe(b.dataset.pag) : []; if (l.length) GS.atalhos(b, l); });
+/* Ajustes: guarda o que foi digitado e não foi salvo. A barra fica fixa e trocar de tela pergunta antes (PADRAO-LOJA-HR, regra 10) */
+const AJ = { d: {} }, ajSujo = () => Object.values(AJ.d).some(x => Object.keys(x).length);
+const ajVal = e => e.type === 'checkbox' ? e.checked : e.value, ajPoe = (e, v) => { if (e.type === 'checkbox') e.checked = v; else e.value = v; };
+function ajLiga() {
+  const base = {};
+  for (const id of ['aLoja', 'aCfg']) { const f = $('#' + id); if (!f) continue; base[id] = {};
+    $$('input,select,textarea', f).forEach(e => { if (!e.id) return; base[id][e.id] = ajVal(e); if (AJ.d[id] && e.id in AJ.d[id]) ajPoe(e, AJ.d[id][e.id]); });
+    f.oninput = f.onchange = ev => { const e = ev.target; if (!e.id) return; const d = AJ.d[id] = AJ.d[id] || {}; if (ajVal(e) === base[id][e.id]) delete d[e.id]; else d[e.id] = ajVal(e); ajBarra(); }; }
+  ajBarra();
+}
+function ajBarra() {
+  let b = $('#ajBar'); if (!ajSujo() || S.pagina !== 'ajustes') return b?.remove(); if (b) return;
+  $('#main').insertAdjacentHTML('beforeend', '<div class="aj-bar" id="ajBar" role="status"><b>Alterações não salvas</b><button class="bt" id="ajDesc">Descartar</button><button class="bt pri" id="ajSalva">Salvar</button></div>');
+  $('#ajDesc').onclick = () => { AJ.d = {}; const m = $('#main'), y = m.scrollTop; PG.ajustes(); m.scrollTop = y; };
+  $('#ajSalva').onclick = ajSalvar;
+}
+async function ajSalvar() {
+  const bt = $('#ajSalva'); if (bt) { bt.disabled = true; bt.textContent = 'Salvando…'; }
+  for (const id of ['aLoja', 'aCfg']) if (Object.keys(AJ.d[id] || {}).length) await $('#' + id)?.onsubmit(new Event('submit', { cancelable: true }));
+  const b2 = $('#ajSalva'); if (b2) { b2.disabled = false; b2.textContent = 'Salvar'; }
+  return !ajSujo();
+}
+addEventListener('beforeunload', e => { if (ajSujo()) e.preventDefault(); });
 function ir(p) {
+  if (S.pagina === 'ajustes' && p !== 'ajustes' && ajSujo() && $('#aLoja')) {
+    if (pilha.length) return;
+    const m = abrirModal({ titulo: 'Alterações não salvas', corpo: '<p style="margin:0">Você mudou os Ajustes e ainda não salvou.</p>', rodape: '<button class="bt" data-sem>Sair sem salvar</button><button class="bt pri" data-com autofocus>Salvar e sair</button>' });
+    $('[data-sem]', m.el).onclick = () => { AJ.d = {}; m.fechar(); ir(p); };
+    $('[data-com]', m.el).onclick = async () => { m.fechar(); if (await ajSalvar()) ir(p); };
+    return;
+  }
   if (pdvAtivo()) p = 'vender';
   if (S.tour != null && S.tourTela && p !== (S.tourTela === 'pdv' ? 'vender' : S.tourTela)) fimTour();   // saiu da tela: fecha a explicação dela
   const def = PAGINAS.find(x => x.id === p);
@@ -1040,6 +1092,7 @@ PG.vender = () => {
         <button class="atalho" data-a="reimprimir"><kbd>F9</kbd>Último cupom</button>
         <button class="atalho" data-a="cancelar"><kbd>Esc</kbd>Cancelar venda</button>
         <button class="atalho atalho-larga" data-a="chegou"><kbd>F10</kbd>Chegou mercadoria</button>
+        <button class="atalho atalho-larga" data-a="localizar"><kbd>Ctrl F</kbd>Localizar venda</button>
         ${ehPadaria() && modOn('comandas') ? `<button class="atalho atalho-larga cmd-puxa" data-a="comanda">${ic('comandas')}<span>Puxar comanda${cmdAbertas().length ? ` <b class="cmd-bdg">${cmdAbertas().length}</b>` : ''}</span></button>` : ''}
       </div>
       <p class="dica-mult">Dica: digite <b>3*</b> e bipe o produto para lançar 3 unidades de uma vez.</p>
@@ -1418,6 +1471,7 @@ async function acaoPdv(a) {
   if (a === 'preco') return consultarPreco();
   if (a === 'avulso') return itemAvulso();
   if (a === 'remover') { if (S.carrinho.length) tirarItem(S.carrinho.at(-1).k); return; }
+  if (a === 'localizar') return localizarVenda();
   if (a === 'reimprimir') { if (S.ultimaVenda) imprimir(cupomHTML(S.ultimaVenda)); else toast('Nenhuma venda feita ainda neste aparelho', 'aviso'); return; }
   if (a === 'cancelar') {
     if (!S.carrinho.length) return;
@@ -1711,7 +1765,7 @@ function vendaConcluida(v) {
     titulo: 'Venda concluída',
     corpo: `<div class="fim-venda"><div class="ok">${ic('ok', 'ic-grande')}</div>
       ${+v.troco > 0 ? `<div class="suave" style="font-weight:700">TROCO</div><div class="troco-gr num">${brl(v.troco)}</div>` : `<div style="font-size:28px;font-weight:800" class="num">${brl(v.total)}</div>`}
-      <p class="suave">${v.pagamentos.map(p => `${NOME_FORMA[p.forma]} ${brl(p.valor)}`).join(' · ')}${v.cliente_nome ? ` · ${esc(v.cliente_nome)}` : ''}</p>
+      <p class="suave">${numVenda(v) ? `Venda ${numVenda(v)} · ` : ''}${v.pagamentos.map(p => `${NOME_FORMA[p.forma]} ${brl(p.valor)}`).join(' · ')}${v.cliente_nome ? ` · ${esc(v.cliente_nome)}` : ''}</p>
       ${cfg().cupom.auto ? '<p class="suave">Cupom impresso.</p>' : '<div class="imp-perg">Imprimir o cupom?</div>'}</div>`,
     rodape: cfg().cupom.auto ? `<button class="bt pri grande bloco" data-nao autofocus>Nova venda <kbd>Enter</kbd></button>`
       : `<div class="imp-bts"><button class="bt grande" data-nao>Não imprimir <kbd>N</kbd> <kbd>Enter</kbd></button><button class="bt pri grande" data-imp>${ic('imprimir')} Imprimir <kbd>S</kbd></button></div>`,
@@ -2683,7 +2737,7 @@ PG.caixa = async () => {
   if (S.pagina !== 'caixa') return;
   main.innerHTML = `<div class="pilha">
     <div class="barra-ferr" style="margin:0"><div style="flex:1"><b style="font-size:17px">Caixa aberto por ${esc(c.operador_nome)}</b><div class="suave">desde ${dataHora(c.aberto_em)}</div></div>
-      <button class="bt" id="bSang">Sangria (retirada)</button><button class="bt" id="bSup">Suprimento (reforço)</button><button class="bt pri" id="bFech">Fechar caixa</button></div>
+      <button class="bt" id="bLoc">${ic('busca')} Localizar venda</button><button class="bt" id="bSang">Sangria (retirada)</button><button class="bt" id="bSup">Suprimento (reforço)</button><button class="bt pri" id="bFech">Fechar caixa</button></div>
     <div class="kpis">
       <button class="kpi destaque" data-kpi="todas"><small>Vendido neste caixa</small><b class="num">${brl(r.total)}</b><span>${r.n} vendas${r.canceladas ? ` · ${r.canceladas} canceladas` : ''}</span></button>
       <button class="kpi" data-kpi="dinheiro"><small>Dinheiro na gaveta (esperado)</small><b class="num">${brl(r.esperado)}</b></button>
@@ -2704,6 +2758,7 @@ PG.caixa = async () => {
     <div><h3 style="font-size:16px;margin-bottom:10px">Vendas deste caixa</h3>${tabelaVendas(d.vendas)}</div>
     ${ehDono() ? '<div id="hist"></div>' : ''}</div>`;
   ligarTabelaVendas(d.vendas); ligarKpis(k => { const rf = k === 'cartao' ? r.rec.debito + r.rec.credito : r.rec[k] || 0; numVendas(k, d.vendas, k === 'dinheiro' ? 'O troco inicial, os reforços, as retiradas e o fiado recebido estão em Conta do dinheiro.' : k !== 'fiado' && rf > 0 ? `Mais ${brl(rf)} de fiado recebido.` : ''); });
+  $('#bLoc').onclick = localizarVenda;
   $('#bSang').onclick = () => movimentoCaixa('sangria');
   $('#bSup').onclick = () => movimentoCaixa('suprimento');
   $('#bFech').onclick = () => fecharCaixa(c, r);
@@ -2723,11 +2778,56 @@ function tabelaVendas(vs) {
   return `<div class="tabela"><div class="tl tl-vnd cab"><span>Hora</span><span>Itens</span><span>Pagamento</span><span class="dir">Total</span><span></span></div>
     ${vs.slice(0, 200).map(v => `<div class="tl tl-vnd clic" data-v="${v.id}" style="${v.status === 'cancelada' ? 'opacity:.55' : ''}">
       <span class="t2 num">${hora(v.criado_em)}</span>
-      <div style="min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v.itens.map(i => i.nome).join(', '))}</div><div class="t2">${v.itens.length} ${v.itens.length === 1 ? 'item' : 'itens'} · ${esc(v.operador_nome || '')}${v.cliente_nome ? ` · ${esc(v.cliente_nome)}` : ''}</div></div>
+      <div style="min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v.itens.map(i => i.nome).join(', '))}</div><div class="t2">${v.itens.length} ${v.itens.length === 1 ? 'item' : 'itens'}${numVenda(v) ? ' · nº ' + numVenda(v) : ''} · ${esc(v.operador_nome || '')}${v.cliente_nome ? ` · ${esc(v.cliente_nome)}` : ''}</div></div>
       <span class="t2 so-pc">${v.pagamentos.map(p => NOME_FORMA[p.forma]).join(' + ')}</span>
       <b class="dir num">${v.status === 'cancelada' ? '<span class="tag verm">Cancelada</span>' : brl(v.total)}</b><span class="so-pc dir t2">ver</span></div>`).join('')}</div>`;
 }
 function ligarTabelaVendas(vs) { $$('[data-v]').forEach(el => el.onclick = () => verVenda(vs.find(v => v.id === el.dataset.v))); }
+/* Localizar venda (modelo: painel do Belo): período, número, cliente, produto, forma e só canceladas.
+   No caixa mostra até 7 dias e sem o total vendido, que é número do dono. */
+async function localizarVenda() {
+  if (pilha.length) return;
+  if (pdvAtivo() && !await autorizarDono('Localizar uma venda')) return;
+  const dono = ehDono(), dia0 = n => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d; }; let vs = [], vez = 0;
+  const m = abrirModal({ titulo: 'Localizar venda', larg: true, corpo: `<div class="lv-f"><input id="lvT" class="inp" type="search" placeholder="Número, cliente, produto ou código" autocomplete="off" autofocus aria-label="O que procurar">
+      <select id="lvP" class="inp" aria-label="Período"><option value="0">Hoje</option><option value="6" selected>Últimos 7 dias</option>${dono ? '<option value="29">Últimos 30 dias</option><option value="89">Últimos 90 dias</option><option value="d">Escolher o dia</option>' : ''}</select>
+      <select id="lvF" class="inp" aria-label="Forma de pagamento"><option value="">Todas as formas</option>${['dinheiro', 'pix', 'debito', 'credito', 'fiado'].map(f => `<option value="${f}">${NOME_FORMA[f]}</option>`).join('')}</select>
+      <input id="lvD" class="inp" type="date" value="${ymd(new Date())}" max="${ymd(new Date())}" hidden aria-label="Dia">
+      <label class="chk lv-c"><input type="checkbox" id="lvC"> <span>Só canceladas</span></label></div><div id="lvR" aria-live="polite"></div>` });
+  const q = s => $(s, m.el), res = q('#lvR');
+  const pinta = () => {
+    const t = semAcento(q('#lvT').value.trim()), ps = t.split(/\s+/).filter(Boolean), nro = t.match(/^(?:(\d+)-)?0*(\d+)$/), f = q('#lvF').value, c = q('#lvC').checked;
+    const l = vs.filter(v => (!f || v.pagamentos.some(p => p.forma === f)) && (!c || v.status === 'cancelada') && (!t || (nro && +v.numero === +nro[2] && (!nro[1] || +v.serie === +nro[1])) || v.id.slice(0, 6).toLowerCase() === t
+      || (a => ps.every(p => a.includes(p)))(semAcento([v.cliente_nome, v.operador_nome, ...v.itens.map(i => i.nome + ' ' + (i.codigo || S.produtos.find(p => p.id === i.produto_id)?.codigo || ''))].join(' ')))));
+    const ok = l.filter(v => v.status !== 'cancelada');
+    res.innerHTML = l.length ? `<p class="suave lv-n">${l.length} ${l.length === 1 ? 'venda' : 'vendas'}${dono && !c ? ` · ${brl(soma(ok, v => +v.total))}` : ''}${l.length > 200 ? ' · mostrando as 200 mais novas' : ''}</p>${lvTabela(l)}` : `<div class="vazio lv-v">${ic('busca', 'ic-grande')}<b>Nenhuma venda encontrada</b><span>${vs.length ? 'Mude o que está procurando ou a forma de pagamento.' : 'Não houve venda nesse período.'}</span></div>`;
+    $$('[data-v]', res).forEach(e => e.onclick = () => verVenda(vs.find(v => v.id === e.dataset.v), pinta));
+  };
+  const busca = async () => {
+    const p = q('#lvP').value, n = ++vez; q('#lvD').hidden = p !== 'd'; let a, b = new Date(); b.setHours(24, 0, 0, 0);
+    if (p === 'd') { if (!q('#lvD').value) return; a = new Date(q('#lvD').value + 'T00:00:00'); b = new Date(a); b.setDate(b.getDate() + 1); } else a = dia0(+p);
+    res.innerHTML = '<div class="vazio lv-v"><span>Procurando…</span></div>';
+    try { const r = await API.vendasPeriodo(a.toISOString(), b.toISOString()); if (n !== vez) return; vs = r.sort((x, y) => String(y.criado_em).localeCompare(String(x.criado_em))); pinta(); }
+    catch (e) { if (n !== vez) return; console.error(e); res.innerHTML = '<div class="vazio lv-v"><b>Não consegui carregar as vendas</b><span>Confira a internet e tente de novo.</span><button class="bt" id="lvDeNovo">Tentar de novo</button></div>'; q('#lvDeNovo').onclick = busca; }
+  };
+  q('#lvP').onchange = busca; q('#lvD').onchange = busca; q('#lvT').oninput = pinta; q('#lvF').onchange = pinta; q('#lvC').onchange = pinta;
+  busca();
+}
+const lvTabela = l => { let dia = ''; return `<div class="tabela">${l.slice(0, 200).map(v => { const d = ymd(new Date(v.criado_em)), cab = d !== dia ? `<div class="lv-dia">${d === ymd(new Date()) ? 'Hoje' : new Date(v.criado_em).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}</div>` : ''; dia = d;
+  return `${cab}<button type="button" class="tl clic lv-l" data-v="${v.id}"><span class="num">${hora(v.criado_em)}</span><span class="lv-i"><b>${esc(v.itens.map(i => i.nome).join(', '))}</b><small>${[numVenda(v) && 'nº ' + numVenda(v), v.pagamentos.map(p => NOME_FORMA[p.forma]).join(' + '), v.cliente_nome].filter(Boolean).map(esc).join(' · ')}</small></span>${v.status === 'cancelada' ? '<span class="tag verm">Cancelada</span>' : `<b class="num">${brl(v.total)}</b>`}</button>`; }).join('')}</div>`; };
+addEventListener('online', () => { if (S.loja) prepararSerie(); });
+// ---- "Ir para" (Ctrl+K, kit/irpara): telas e ações que a pessoa pode usar agora ----
+function itensIrPara() {
+  const T = { ...Object.fromEntries(PAGINAS.map(p => [p.id, p.tecla])) }, telas = PAGINAS.filter(p => (!p.dono || ehDono()) && (!p.padaria || ehPadaria()) && (!p.mod || modOn(p.mod))).map(p => ({ g: 'Telas', t: p.titulo, p: p.nome, ic: ic(p.id), tk: T[p.id], f: () => ir(p.id) }));
+  const A = (t, p, i, f, tk) => ({ g: 'Ações', t, p, ic: ic(i), f, tk }), pdv = a => () => { ir('vender'); acaoPdv(a); };
+  return [A('Localizar venda', 'procurar venda numero cancelar reimprimir cupom', 'busca', localizarVenda, 'Ctrl F'), A('Consultar preço', 'quanto custa valor', 'busca', pdv('preco'), 'F6'), A('Último cupom', 'reimprimir imprimir', 'imprimir', pdv('reimprimir'), 'F9'),
+    A('Chegou mercadoria', 'entrada estoque repor nota', 'entrada', GA.atChegou, 'F10'), ...(ehDono() ? [A('Novo produto', 'cadastrar item preco', 'mais', GA.atNovoProd), A('Produtos acabando', 'estoque baixo repor falta', 'alerta', GA.atAcabando)] : []),
+    ...(modOn('fiado') ? [A('Novo cliente do fiado', 'cadastrar caderneta', 'mais', GA.atNovoCli), A('Quem está devendo', 'fiado cobrar receber', 'fiado', GA.atDevendo)] : []),
+    ...(S.caixa ? [A('Sangria', 'retirar dinheiro gaveta', 'caixa', GA.atSangria)] : []), ...(balcao() && travado() ? [A('Modo administrador', 'senha dono ajustes relatorios', 'cadeado', entrarAdmin)] : []), ...telas];
+}
+const podeIrPara = () => !!(S.op && S._montado && !pilha.length && !pdvAtivo() && S.tour == null);
+window.HRIrPara?.liga(itensIrPara, { pode: podeIrPara });
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f' && S.op && S._montado && !pilha.length && !window.HRIrPara?.aberto()) { e.preventDefault(); localizarVenda(); } });
 // Todo número do resumo abre a lista do que ele soma (PADRAO-LOJA-HR, regra 10)
 const ligarKpis = f => $$('#main [data-kpi]').forEach(b => b.onclick = () => f(b.dataset.kpi));
 function numVendas(k, vs, nota = '') {
@@ -2740,9 +2840,9 @@ function numVendas(k, vs, nota = '') {
   $$('[data-v]', m.el).forEach(el => el.onclick = () => verVenda(vs.find(v => v.id === el.dataset.v)));
 }
 const listaNum = (t, ls, tot, vazio) => abrirModal({ titulo: t, larg: true, corpo: ls.length ? `<div class="tabela">${ls.map(([a, b, v]) => `<div class="tl" style="grid-template-columns:1fr auto"><div><div class="t1">${esc(a)}</div>${b ? `<div class="t2">${esc(b)}</div>` : ''}</div><b class="num">${v}</b></div>`).join('')}</div>${tot ? `<div class="res" style="margin-top:12px"><div class="res-l tot"><span>${tot[0]}</span><b class="num">${tot[1]}</b></div></div>` : ''}` : `<div class="card vazio"><span>${vazio}</span></div>` });
-function verVenda(v) {
+function verVenda(v, aoCancelar) {
   const m = abrirModal({
-    titulo: `Venda das ${hora(v.criado_em)}`,
+    titulo: `Venda ${numVenda(v) ? numVenda(v) + ' · ' : 'das '}${ymd(new Date(v.criado_em)) === ymd(new Date()) ? '' : new Date(v.criado_em).toLocaleDateString('pt-BR') + ' '}${hora(v.criado_em)}`,
     corpo: `<div class="tabela" style="margin-bottom:12px">${v.itens.map(i => `<div class="tl" style="grid-template-columns:1fr auto"><div><div class="t1">${esc(i.nome)}</div><div class="t2">${fmtQtd(i.qtd, i.unidade)} × ${brl(i.preco)}</div></div><b class="num">${brl(i.total)}</b></div>`).join('')}</div>
       <div class="res">${+v.desconto ? `<div class="res-l"><span>Desconto</span><b class="num">− ${brl(v.desconto)}</b></div>` : ''}<div class="res-l tot"><span>Total</span><b class="num">${brl(v.total)}</b></div>
       ${v.pagamentos.map(p => `<div class="res-l"><span>${NOME_FORMA[p.forma]}</span><span class="num">${brl(p.valor)}</span></div>`).join('')}${+v.troco ? `<div class="res-l"><span>Troco</span><span class="num">${brl(v.troco)}</span></div>` : ''}
@@ -2755,7 +2855,7 @@ function verVenda(v) {
     if (!await autorizarDono('Cancelar uma venda já concluída')) return;
     if (!await confirmar(`Cancelar esta venda de ${brl(v.total)}? Os produtos voltam para o estoque${v.cliente_nome ? ' e o fiado é estornado' : ''}.`, 'Cancelar venda', true)) return;
     try { await comFila('cancelarVenda', { id: v.id, operador: S.op.nome }); } catch (e) { return toast('Erro: ' + (e.message || e), 'erro'); }
-    v.status = 'cancelada'; guardarCache(); m.fechar(); toast('Venda cancelada'); PG[S.pagina]();
+    v.status = 'cancelada'; guardarCache(); m.fechar(); toast('Venda cancelada'); if (aoCancelar) aoCancelar(); PG[S.pagina]();
   });
 }
 async function movimentoCaixa(tipo) {
@@ -2999,7 +3099,9 @@ PG.ajustes = () => {
     <div class="card"><h3>${doRamo('Marca do mercadinho')}</h3><p class="suave" style="margin-top:0">A logo e a cor aparecem no sistema, no programa do computador, no app do dono e no cupom.</p>
       <div class="marca-ed"><div class="marca-logo">${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<span>${esc(iniciais(l.nome))}</span>`}</div>
         <div><label class="bt">${ic('mais')} ${l.logo ? 'Trocar a logo' : 'Colocar a logo'}<input type="file" id="aLogo" accept="image/*" hidden></label>${l.logo ? ' <button class="bt" id="aSemLogo">Tirar</button>' : ''}
-        <p class="suave" style="margin:10px 0 6px;font-size:13px">Cor do sistema</p><div class="cores">${CORES.map(([h, n]) => `<button class="cor ${(c.cor || '#2fbf71') === h ? 'sel' : ''}" data-cor="${h}" title="${n}" style="--c:${h}"></button>`).join('')}</div></div></div></div>
+        <p class="suave" style="margin:10px 0 6px;font-size:13px">Cor do fundo</p><div class="cores">${CORES.map(([h, n]) => `<button class="cor ${corFundo() === h ? 'sel' : ''}" data-cor="${h}" title="${n}" style="--c:${h}"></button>`).join('')}</div></div></div>
+      <p class="apa-l">Fundo</p><div class="apa" role="radiogroup" aria-label="Fundo">${[['vidro', 'Vidro jateado'], ['logo', 'Com a logo'], ['liso', 'Liso']].map(([v, n]) => `<button role="radio" data-fundo="${v}" aria-checked="${(c.fundo || 'vidro') === v}" ${v === 'logo' && !l.logo ? 'disabled title="Coloque a logo primeiro"' : ''}>${n}</button>`).join('')}</div>
+      ${(c.fundo || 'vidro') === 'liso' ? '' : `<p class="apa-l">Transparência</p><div class="apa" role="radiogroup" aria-label="Transparência">${[30, 50, 70].map(v => `<button role="radio" data-transp="${v}" aria-checked="${(c.transp || 50) === v}">${v}%</button>`).join('')}</div>`}</div>
 
     <div class="card"><h3>App do dono no celular</h3><p class="suave" style="margin-top:0">Um app simples só pra você: quanto vendeu, lucro, gastos, estoque e fiado, de qualquer lugar. Abra no celular e toque em <b>Instalar</b> (ou "Adicionar à tela inicial").</p>
       <div class="ent"><div class="ent-qr">${qrSvg(linkDono(), { margem: 2 })}</div><div><code class="link-dono">${esc(linkDono())}</code><div class="barra-ferr" style="margin-top:10px"><button class="bt" id="aCopDono">${ic('copiar')} Copiar link</button><a class="bt pri" target="_blank" rel="noopener" href="${waLink(S.loja.whatsapp || '', 'App do dono do ' + l.nome + ': ' + linkDono())}">${ic('whats')} Mandar pro meu WhatsApp</a></div></div></div></div>
@@ -3078,7 +3180,10 @@ PG.ajustes = () => {
     toast(liga ? `${m.nome}: ligado` : `${m.nome}: desligado`, 'ok', 2200);
     clearTimeout(S._modT); S._modT = setTimeout(() => { const y = $('#main')?.scrollTop || 0; montarShell(); requestAnimationFrame(() => { const mm = $('#main'); if (mm) mm.scrollTop = y; }); }, 900);
   });
-  $$('[data-cor]').forEach(b => b.onclick = async () => { await API.salvarLoja({ config: mesclar(S.loja.config || {}, { cor: b.dataset.cor }) }); aplicarMarca(); PG.ajustes(); });
+  const aparencia = async p => { const y = $('#main')?.scrollTop || 0; try { await API.salvarLoja({ config: mesclar(S.loja.config || {}, p) }); } catch (e) { return toast('Não salvou: ' + (e.message || e), 'erro'); } aplicarMarca(); await PG.ajustes(); const mm = $('#main'); if (mm) mm.scrollTop = y; };
+  $$('[data-cor]').forEach(b => b.onclick = () => aparencia({ cor: b.dataset.cor, corFundo: b.dataset.cor }));
+  $$('[data-fundo]').forEach(b => b.onclick = () => aparencia({ fundo: b.dataset.fundo }));
+  $$('[data-transp]').forEach(b => b.onclick = () => aparencia({ transp: +b.dataset.transp }));
   $('#aCopDono').onclick = async () => { try { await navigator.clipboard.writeText(linkDono()); toast('Link copiado'); } catch { prompt('Copie o link:', linkDono()); } };
   if (window.desktop?.impressoras) window.desktop.impressoras().then(ps => {
     const sel = $('#aImpr'); if (!sel) return; const atual = LS.getItem('mc_impressora') || '';
@@ -3100,7 +3205,7 @@ PG.ajustes = () => {
   $('#aLoja').onsubmit = async e => {
     e.preventDefault(); const g = id => $('#f_' + id).value.trim();
     if (!g('nome')) return toast('Informe o nome', 'erro');
-    try { await API.salvarLoja({ nome: g('nome'), cnpj: g('cnpj') || null, telefone: g('telefone') || null, endereco: g('endereco') || null, cidade: g('cidade') || null, pix: g('pix') || null, pix_nome: g('pix_nome') || null }); toast('Dados salvos'); montarShell(); }
+    try { await API.salvarLoja({ nome: g('nome'), cnpj: g('cnpj') || null, telefone: g('telefone') || null, endereco: g('endereco') || null, cidade: g('cidade') || null, pix: g('pix') || null, pix_nome: g('pix_nome') || null }); delete AJ.d.aLoja; toast('Dados salvos'); montarShell(); }
     catch (err) { toast('Erro: ' + err.message, 'erro'); }
   };
   $('#aCfg').onsubmit = async e => {
@@ -3110,8 +3215,9 @@ PG.ajustes = () => {
       balanca: { ativa: $('#f_bal').checked, prefixo: '2', digitos: +$('#f_bdig').value, tipo: $('#f_btipo').value },
       descontoCaixaPct: num($('#f_desc').value), validadeDias: Math.max(1, parseInt($('#f_vdias').value) || 15), segmento: $('#f_seg').value,
     });
-    try { await API.salvarLoja({ config: nc }); toast('Ajustes salvos'); montarShell(); } catch (err) { toast('Erro: ' + err.message, 'erro'); }
+    try { await API.salvarLoja({ config: nc }); delete AJ.d.aCfg; toast('Ajustes salvos'); montarShell(); } catch (err) { toast('Erro: ' + err.message, 'erro'); }
   };
+  ajLiga();
   $('#aTesteImpr2').onclick = () => $('#aTeste').click();
   { // teste do leitor: mostra o que leu, se foi rápido (leitor) e se mandou o Enter
     const li = $('#aLeitor'), lr = $('#aLeitorR'); let t0 = 0, n = 0;

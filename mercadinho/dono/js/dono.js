@@ -1,6 +1,6 @@
 // HR Smart · Mercadinho — App do dono (celular): vendas, lucro, gastos, estoque e fiado, de qualquer lugar.
 // Mesmo Firebase e mesmos dados do sistema do caixa (/mercadinhos/{bid}). Só entra quem é dono.
-import { DB, LS } from '../../js/db.js?v=3';
+import { DB, LS } from '../../js/db.js?v=6';
 // v2: demonstração abre direto no celular
 
 const DEMO = DB.modo === 'demo';
@@ -80,6 +80,8 @@ function janela(titulo, corpo, rodape = '') {
   $('[data-fx]', f).onclick = fechar;
   return { el: f, fechar };
 }
+// mesmo vidro jateado escolhido no sistema da loja (princípio 59)
+const aplicarVidro = m => { const c = m?.config || {}; window.HRVidroJateado?.aplicar({ cor: c.corFundo || '#7d8796', transp: c.transp || 50, modo: c.fundo || 'vidro', logo: m?.logo }); };
 function aplicarCor(hex) {
   if (!/^#[0-9a-f]{6}$/i.test(hex || '')) hex = '#2fbf71';
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), mix = (c, t) => Math.round(c + (255 - c) * t), st = document.documentElement.style;
@@ -122,7 +124,7 @@ async function boot() {
     if (!S.merc) return tela(`<h2>Gmail de outro sistema</h2><p class="suave">Este Gmail está ligado a outro sistema da HR Smart.</p><button class="bt pri bloco" data-sair>Usar outro Gmail</button>`);
     let lic = null; try { lic = DEMO ? null : await DB.get('/licencas', ac.bid); } catch { }
     if (lic?.bloqueado) return tela(`<h2>Sistema suspenso</h2><p class="suave">${esc(lic.motivo || 'O acesso está suspenso no momento.')}</p>${lic.contato ? `<a class="bt pri bloco" target="_blank" rel="noopener" href="${waLink(lic.contato, 'Oi! O sistema do ' + S.merc.nome + ' está suspenso.')}">Falar com a HR Smart</a>` : ''}`);
-    aplicarCor(S.merc.config?.cor); document.title = 'Dono · ' + S.merc.nome;
+    aplicarCor(S.merc.config?.cor); aplicarVidro(S.merc); document.title = 'Dono · ' + S.merc.nome;
     try { LS.setItem('mc_marca', JSON.stringify({ nome: S.merc.nome, logo: S.merc.logo || '', cor: S.merc.config?.cor || '' })); } catch { }
     montar();
     const ativos = a => a.filter(x => x.ativo !== false && !x.desativado);
@@ -130,7 +132,7 @@ async function boot() {
     DB.listen('clientes', a => { S.clientes = ativos(a); if (['fiado', 'resumo'].includes(S.aba)) pintar(); });
     DB.listen('caixas', a => { S.caixas = a; if (S.aba === 'resumo') carregar(); }, { campo: 'status', eq: 'aberto' });
     DB.listen('despesas', a => { S.contas = a.filter(x => !x.apagado).sort((x, y) => x.venc.localeCompare(y.venc)); if (['gastos', 'resumo'].includes(S.aba) && $('#dMain')) pintar(); }, { campo: 'aberta', eq: true });
-    DB.listenMerc(m => { if (m) { S.merc = m; aplicarCor(m.config?.cor); } });
+    DB.listenMerc(m => { if (m) { S.merc = m; aplicarCor(m.config?.cor); aplicarVidro(m); } });
     carregar();
     setInterval(() => { if (document.visibilityState === 'visible' && !$('.fundo')) carregar(); }, 5 * 60e3);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - (S._em || 0) > 60e3) carregar(); });

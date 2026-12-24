@@ -196,6 +196,13 @@ export const DB = {
     return Promise.resolve();
   },
 
+  // Soma 1 num contador e devolve o novo valor, numa transação (dois aparelhos ao mesmo tempo nunca recebem o mesmo). Precisa de internet.
+  async proximo(col, id, campo) {
+    if (this.modo !== 'firebase') { const o = this._lread(col), n = (+(o[id] || {})[campo] || 0) + 1; o[id] = { ...(o[id] || {}), [campo]: n }; this._lwrite(col, o); return n; }
+    const ref = ff.doc(fs, this._path(col), id);
+    return ff.runTransaction(fs, async tx => { const d = await tx.get(ref), n = (d.exists() ? +d.data()[campo] || 0 : 0) + 1; tx.set(ref, { [campo]: n }, { merge: true }); return n; });
+  },
+
   // ---------- Mercadinho (documento da empresa) ----------
   async getMerc(bid = this.bid) {
     if (this.modo === 'firebase') { const d = await ff.getDoc(ff.doc(fs, 'mercadinhos', bid)); return d.exists() ? { ...d.data(), id: d.id } : null; }
