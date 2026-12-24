@@ -21,7 +21,8 @@
   }
   // logo sem cor salva: tira as cores sozinho na primeira vez (a loja não precisa fazer nada)
   async function corSozinha() {
-    const L = S.loja, logo = im('logo');
+    const L = S.loja, logo = im('logo'), P = window.PC_LOCAL;
+    if (P && P.nuvem && P.papel !== 'dono') return; // pela internet só o dono grava a cor
     if (L.cor || !logo || !window.HRCores) return;
     try { const ps = await HRCores.paletasDaLogo(logo); if (!ps.length) return; L.paletas = ps; if (!window.PC_MARCA_COR) { L.cor = ps[0].cor; L.amb = ps[0].amb; } else L.cor = window.PC_MARCA_COR, L.amb = ps[0].amb; save(); aplicar(); } catch (e) { }
   }

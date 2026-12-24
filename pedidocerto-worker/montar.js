@@ -2,5 +2,10 @@
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const raiz = path.dirname(fileURLToPath(import.meta.url)), de = path.join(raiz, '..', 'pedidocerto'), para = path.join(raiz, 'publico');
 fs.rmSync(para, { recursive: true, force: true }); fs.mkdirSync(para, { recursive: true });
-for (const f of ['index.html', 'privacidade.html', 'manifest.json', 'monte.js', 'ramos.js', 'nuvem.js', 'aviso-sw.js', 'acabamento-pc.css', 'icons', 'fotos']) fs.cpSync(path.join(de, f), path.join(para, f), { recursive: true });
+for (const f of ['index.html', 'privacidade.html', 'manifest.json', 'monte.js', 'ramos.js', 'nuvem.js', 'aviso-sw.js', 'acabamento-pc.css', 'marca-pc.css', 'marca-pc.js', 'icons', 'fotos']) fs.cpSync(path.join(de, f), path.join(para, f), { recursive: true });
+// kit comum que o marca-pc.js carrega (vidro jateado e cores da logo)
+for (const f of ['vidro-jateado/vidro-jateado.css', 'vidro-jateado/vidro-jateado.js', 'cores/cores.js']) fs.cpSync(path.join(raiz, '..', 'kit', f), path.join(para, 'kit', f), { recursive: true });
+// trava: arquivo que a tela pede e não foi copiado impede a publicação
+const falta = [...fs.readFileSync(path.join(para, 'index.html'), 'utf8').matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="([^"$':]+?)(?:\?[^"]*)?"/g)].map(m => m[1]).filter(f => !f.startsWith('/') && !fs.existsSync(path.join(para, f)));
+if (falta.length) { console.error('Faltou copiar: ' + falta.join(', ')); process.exit(1); }
 console.log('Telas copiadas para publico/');

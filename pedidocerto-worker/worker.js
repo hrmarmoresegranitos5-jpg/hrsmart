@@ -17,7 +17,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const sorteia = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 const resumo = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const cookies = r => Object.fromEntries((r.headers.get('Cookie') || '').split(';').map(x => { const i = x.indexOf('='); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }));
-const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/, RESERVADO = new Set(['admin', 'api', 'www', 'app', 'loja', 'lojas']);
+const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/, RESERVADO = new Set(['admin', 'api', 'www', 'app', 'loja', 'lojas', 'kit']);
 class Grande extends Error { }
 async function corpo(req, max) {
   if (Number(req.headers.get('Content-Length')) > max) throw new Grande();
@@ -32,6 +32,7 @@ export default {
     try {
       if (loja === 'admin') return await admin(req, env, u, resto);
       if (!loja) return HTML('Pedido Certo', '<h1>Pedido Certo</h1><p>Abra pelo link ou pelo QR da loja.</p>');
+      if (loja === 'kit' && ['GET', 'HEAD'].includes(req.method)) { const r = await env.TELAS.fetch(req), h = new Headers(r.headers); for (const k in SEG) h.set(k, SEG[k]); return new Response(r.body, { status: r.status, headers: h }); }
       if (!SLUG.test(loja) || RESERVADO.has(loja)) return HTML('Não encontrado', '<h1>Página não encontrada</h1><p>Confira o link da loja.</p>', 404);
       if (!u.pathname.slice(1).includes('/')) return Response.redirect(`${u.origin}/${loja}/${u.search}`, 302);
       const dinamico = sub === '' || sub === 'index.html' || sub === 'manifest.json' || sub === 'dono' || /^(api|mimg|m|equipe)\//.test(sub);
