@@ -107,3 +107,5 @@ main{padding:14px 16px calc(116px + env(safe-area-inset-bottom));max-width:1180p
 .placa{display:grid;justify-items:center;margin-top:12px}.placa img,.placa .osso{width:min(100%,300px);aspect-ratio:1240/1748;border-radius:var(--c3);box-shadow:0 6px 24px rgba(0,0,0,.18)}
 
 .arte img,.arte .osso{width:min(100%,250px);aspect-ratio:1080/1920}.arte.feed img,.arte.feed .osso{aspect-ratio:1080/1350}.ar{grid-template-columns:1fr 1fr!important;margin-bottom:8px}.fgal+.b{margin-top:12px}
+
+.en-goo i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff}.en-goo{min-height:58px;font-size:17.5px;gap:12px}
