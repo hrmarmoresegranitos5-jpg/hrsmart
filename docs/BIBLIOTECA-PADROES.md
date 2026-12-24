@@ -263,3 +263,8 @@ Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 
 · Barbearia: lista de quem sumiu há mais de 30 dias com quanto isso representa, e ranking de quem mais vem. · Restaurante: QR na mesa abre o cardápio, o pedido cai na cozinha, dá para dividir a conta e avaliar no fim (Pedido Certo). · Fidelidade: cadastro curto e cartão pronto na hora.
 · Segurança e LGPD: preço e cupom conferidos fora do aparelho do cliente; pagamento só vale quando o banco confirma; sair encerra a sessão; registro do aceite e resposta a pedido de dados no prazo.
 
+**311 · Site — Três vídeos do Hangel de 24/12/2026 (ainda não aplicados).**
+· Painel montado em peças: cada caixa da tela é uma peça com nome, a mesma peça serve no claro e no escuro, e as telas são montadas só com essas peças. É o que o `kit/` já busca; serve de conferência ao criar tela nova.
+· Site de barbearia que conta uma história ao rolar: a cadeira, a máquina e a tesoura entram em cena uma de cada vez, com um título curto e o botão de agendar sempre à vista. Encaixa no princípio 54 (uma cena de rolagem, com produto real).
+· Site de imóveis: busca já na primeira tela, números que contam ao aparecer, vitrine em grade, depoimentos e uma chamada grande no fim. Depoimento só entra se for real (manual 3.1).
+
