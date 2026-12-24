@@ -397,3 +397,11 @@ body[data-estilo=classico] .serv span b { overflow-wrap: normal; word-break: kee
 body[data-estilo=classico] .barb { padding-bottom: 34px; padding-top: 30px; } body[data-estilo=classico] .barb b, body[data-estilo=classico] .barb small { overflow-wrap: normal; word-break: keep-all; } body[data-estilo=classico] .barb small { font-size: 9px; }
 @media (max-width: 380px) { body[data-estilo=classico] .barbs { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); } }
 body[data-estilo=classico] .hero.rico:not(.pos) { padding-bottom: 196px; } body[data-estilo=classico] .hero.rico:not(.pos) .e-cid { height: 160px; }
+
+/* ---- ?estilo=antigo: a página como era antes de 24/12, para o dono comparar ---- */
+body[data-estilo=antigo] .topo, body[data-estilo=antigo] .h-aro > i, body[data-estilo=antigo] .st, body[data-estilo=antigo] .h-tag, body[data-estilo=antigo] .h-cta, body[data-estilo=antigo] .nums, body[data-estilo=antigo] .orn, body[data-estilo=antigo] .s-ic, body[data-estilo=antigo] .s-l, body[data-estilo=antigo] .sobre, body[data-estilo=antigo] .fim { display: none !important; }
+body[data-estilo=antigo] #pg *, body[data-estilo=antigo] #pg *::before, body[data-estilo=antigo] #pg *::after { animation: none !important; }
+body[data-estilo=antigo] .hero.rico { padding-top: calc(34px + env(safe-area-inset-top)); margin: 0; padding-left: 0; padding-right: 0; overflow: visible; } body[data-estilo=antigo] .hero.rico::before, body[data-estilo=antigo] .hero.rico::after { display: none; }
+body[data-estilo=antigo] .h-aro { width: auto; height: auto; border: 0; box-shadow: none; margin: 0; display: block; } body[data-estilo=antigo] .h-aro .logo { width: 112px; height: 112px; margin: 0 auto 14px; display: block; box-shadow: 0 0 0 2px var(--gold), 0 0 0 8px var(--gold-bg); } body[data-estilo=antigo] .h-aro .mono { margin: 0 auto 14px; border: 1.500px solid var(--gold); box-shadow: 0 0 0 7px var(--gold-bg); }
+body[data-estilo=antigo] .hero.rico h1 { font: 700 30px/1.15 var(--serif); } body[data-estilo=antigo] .passo h2 { font: 600 17px var(--sans); letter-spacing: 0; } body[data-estilo=antigo] .passo h2.sub { font-size: 13px; }
+body[data-estilo=antigo] .dias, body[data-estilo=antigo] .hg-hs { -webkit-mask-image: none; mask-image: none; }

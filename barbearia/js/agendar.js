@@ -5,6 +5,7 @@ import { mapaLink, intervalo, durServ, $, $$, esc, brl, parseYmd, addDays, hoje,
 const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
 // endereço profissional: bittencourtt.hrsmart.app.br (a barbearia vem do nome antes do domínio)
 const bidDominio = () => { const m = location.hostname.match(/^([a-z0-9-]+)\.hrsmart\.app\.br$/); return m && m[1] !== 'www' ? m[1] : ''; };
+const ANTIGO = new URLSearchParams(location.search).get('estilo') === 'antigo';   // ?estilo=antigo mostra a página como era, para comparar
 const bid = new URLSearchParams(location.search).get('b') || bidDominio() || (DB.modo === 'demo' ? 'bittencourtt' : '');
 
 async function iniciar() {
@@ -34,7 +35,7 @@ async function iniciar() {
   P.nome = salvo.nome || ''; P.tel = salvo.tel || '';
   P.data = proximosDias().find(d => horarioDoDia(P.bar, d).aberto) || hoje();
   // Cena de abertura (Padrão HR 54): só na primeira visita, em tela alta e com movimento ligado. Quem já veio cai direto nos serviços
-  try { P.cena = !LS.getItem('bb_cena_' + bid) && !P.nome && innerHeight >= 560 && !matchMedia('(prefers-reduced-motion:reduce)').matches; LS.setItem('bb_cena_' + bid, '1'); } catch { P.cena = false; }
+  try { P.cena = !ANTIGO && !LS.getItem('bb_cena_' + bid) && !P.nome && innerHeight >= 560 && !matchMedia('(prefers-reduced-motion:reduce)').matches; LS.setItem('bb_cena_' + bid, '1'); } catch { P.cena = false; }
   render();
 }
 
@@ -230,8 +231,8 @@ function render() {
   <div class="espaco"></div>
   <footer class="rodape" id="rodape"></footer>`;
   // estilo da casa: a Bittencourtt usa o clássico inglês dos anos 1920 (letreiro, tabela de preços, risca de giz)
-  document.body.dataset.estilo = b.estilo || (/^bittencourt/.test(bid) ? 'classico' : '');
-  if (!P.entrou && !matchMedia('(prefers-reduced-motion:reduce)').matches) {   // abertura: um risco dourado corta a tela e as duas metades se afastam; tocar pula
+  document.body.dataset.estilo = ANTIGO ? 'antigo' : b.estilo || (/^bittencourt/.test(bid) ? 'classico' : '');
+  if (!P.entrou && !ANTIGO && !matchMedia('(prefers-reduced-motion:reduce)').matches) {   // abertura: um risco dourado corta a tela e as duas metades se afastam; tocar pula
     const a = document.createElement('div'); a.className = 'abre'; a.setAttribute('aria-hidden', 'true'); a.innerHTML = '<i></i><i></i><b></b>';
     document.body.append(a); a.onclick = () => a.remove(); setTimeout(() => a.remove(), 1500);
   }
