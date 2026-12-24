@@ -3,6 +3,8 @@ import { DB } from '../../barbearia/js/db.js?v=72';
 import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=72';
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
+import { vender } from './vender.js?v=1';
+const VERSAO = 76;
 
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -53,6 +55,12 @@ const usado = c => usosDe(c).reduce((t, u) => t + (+u.valor || 0), 0);
 const saldoCred = c => Math.round((credito(c) - usado(c)) * 100) / 100;
 const fechado = c => c.mes < hoje().slice(0, 7) || !!c.credFechado;
 const acertoPend = c => credito(c) > 0 && fechado(c) && Math.abs(saldoCred(c)) > 0.009 && !c.acertoEm;
+// Cobrança avulsa (implantação, serviço extra): não é mensalidade, não entra no aviso do sistema do cliente nem muda com o plano
+const nomeCob = (c, longo) => c.avulsa ? c.desc || 'Cobrança avulsa' : `Mensalidade ${longo ? 'de ' : ''}${mesNome(c.mes, longo)}`;
+const avulsas = (cliente, desc, total, venc, parc = 1) => { const t = Math.round(total * 100), n = Math.max(1, parc), b = Math.floor(t / n), cod = novoId(); return !t ? [] : Array.from({ length: n }, (_, i) => { const m = mesAdd(venc.slice(0, 7), i), v = vencDe({ plano: { dia: +venc.slice(8) } }, m); return { op: 'set', col: '/hrsm_cobrancas', id: `${cliente}_x${cod}_${i + 1}`, data: { cliente, avulsa: true, desc: desc + (n > 1 ? ` (${i + 1} de ${n})` : ''), mes: m, venc: v, valor: (i ? b : t - b * (n - 1)) / 100, usos: [], status: 'aberta', txid: ('AV' + cod.toUpperCase().replace(/[^A-Z0-9]/g, '') + (i + 1)).slice(0, 25), criadaEm: new Date().toISOString() } }; }); };
+// Cada pagamento entra no mês em que caiu, também quando o cliente paga só uma parte
+const recebs = c => { const l = (c.pagamentos || []).filter(p => +p.v), t = l.reduce((a, p) => a + +p.v, 0), falta = Math.round(((c.pagoEm ? c.valorPago ?? c.valor : c.valorPago || 0) - t) * 100) / 100; return falta > 0.009 ? [...l, { v: falta, em: c.pagoEm || c.venc, forma: c.forma }] : l; };
+const recebidoEm = m => S.cobs.reduce((t, c) => t + recebs(c).filter(p => (p.em || '').startsWith(m)).reduce((a, p) => a + +p.v, 0) + (c.acertoEm?.startsWith(m) && c.acertoValor > 0 ? c.acertoValor : 0), 0);
 const faltaDin = c => c.valor > 0 && !c.pagoEm ? Math.max(0, c.valor - (c.valorPago || 0)) : 0;
 const aReceberDe = c => faltaDin(c) + (acertoPend(c) && saldoCred(c) > 0 ? saldoCred(c) : 0);
 function status(c) { // de uma cobrança
@@ -68,7 +76,7 @@ function status(c) { // de uma cobrança
   if (d <= (S.cfg?.diasAviso ?? 5)) return { k: 'vence', t: `Vence em ${d} dia${d === 1 ? '' : 's'}`, d };
   return { k: 'aberta', t: `Vence ${dataCurta(c.venc)}`, d };
 }
-const avisou = c => { const cli = cliDe(c); return !!(cli?.bid && (S.lics || []).find(l => l.id === cli.bid && l.mes === c.mes && l.informado)); };
+const avisou = c => { const cli = cliDe(c); return !c.avulsa && !!(cli?.bid && (S.lics || []).find(l => l.id === cli.bid && l.mes === c.mes && l.informado)); };
 const aberta = c => ['atrasada', 'hoje', 'vence', 'aberta', 'credor'].includes(status(c).k);
 const cliDe = c => S.clientes.find(x => x.id === c.cliente);
 const vencDe = (cli, mes) => { const nd = new Date(+mes.slice(0, 4), +mes.slice(5), 0).getDate(); return `${mes}-${pad(Math.min(cli.plano?.dia || 10, nd))}`; };
@@ -76,7 +84,7 @@ const txidDe = (cli, mes) => (String(cli.empresa || cli.nome).normalize('NFD').r
 function pixDe(c) {
   const p = S.cfg?.pix, v = aReceberDe(c); if (!p?.chave || !(v > 0)) return '';
   const cli = cliDe(c);
-  return pixCopiaCola({ chave: p.chave, tipo: p.tipo, nome: p.nome, cidade: p.cidade, valor: v, txid: c.txid || txidDe(cli || {}, c.mes), descricao: `HR Smart ${mesNome(c.mes)}` });
+  return pixCopiaCola({ chave: p.chave, tipo: p.tipo, nome: p.nome, cidade: p.cidade, valor: v, txid: c.txid || txidDe(cli || {}, c.mes), descricao: c.avulsa ? 'HR Smart ' + String(c.desc || '').normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').slice(0, 20) : `HR Smart ${mesNome(c.mes)}` });
 }
 // Gera a mensalidade do mês pra cada cliente ativo (e as que faltarem desde o início)
 async function corrigirDuplo() {
@@ -85,7 +93,7 @@ async function corrigirDuplo() {
     const pl = cli.plano || {};
     if (!(+pl.permutaValor > 0 && +pl.valor === +pl.permutaValor)) continue;
     ops.push({ op: 'set', col: '/hrsm_clientes', id: cli.id, data: { plano: { ...pl, valor: 0 } }, merge: true });
-    S.cobs.filter(c => c.cliente === cli.id && !c.pagoEm && !c.valorPago && +c.valor === +pl.permutaValor).forEach(c => ops.push({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { valor: 0 }, merge: true }));
+    S.cobs.filter(c => c.cliente === cli.id && !c.avulsa && !c.pagoEm && !c.valorPago && +c.valor === +pl.permutaValor).forEach(c => ops.push({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { valor: 0 }, merge: true }));
   }
   if (ops.length) await DB.batch(ops);
 }
@@ -95,7 +103,7 @@ async function gerarCobrancas() {
   for (const cli of S.clientes.filter(x => x.status === 'ativo' && x.plano)) {
     let m = cli.inicio || atual; const lim = mesAdd(atual, diasEntre(hoje(), vencDe(cli, mesAdd(atual, 1))) <= (S.cfg?.diasAviso ?? 5) ? 1 : 0);
     for (let n = 0; m <= lim && n < 36; m = mesAdd(m, 1), n++) {
-      const id = `${cli.id}_${m}`; if (S.cobs.some(c => c.id === id)) continue;
+      const id = `${cli.id}_${m}`; if (S.cobs.some(c => c.id === id) || (cli.pausas || []).some(p => m > p.de && m < p.ate)) continue;
       ops.push({ op: 'set', col: '/hrsm_cobrancas', id, data: { cliente: cli.id, mes: m, venc: vencDe(cli, m), valor: +cli.plano.valor || 0, permuta: cli.plano.permuta || '', permutaValor: +cli.plano.permutaValor || 0, permutaUnit: +cli.plano.permutaUnit || 0, usos: [], status: 'aberta', txid: txidDe(cli, m), lembreteApp: true, criadaEm: new Date().toISOString() } });
     }
   }
@@ -118,12 +126,16 @@ async function carregarUsosApp(forcar) {
 }
 async function sincLicenca(cli) {
   if (!cli?.bid) return;
-  const abertas = S.cobs.filter(c => c.cliente === cli.id && aberta(c)).sort((a, b) => a.venc.localeCompare(b.venc)), c = abertas[0];
+  // Lê a licença na hora: com a lista ainda carregando, gravar por cima apagava o bloqueio, o plano e o "avisou que pagou"
+  let ant; try { ant = await DB.get('/licencas', cli.bid); } catch (e) { return console.warn('licença não lida, nada foi mudado', e); }
+  const abertas = S.cobs.filter(c => c.cliente === cli.id && !c.avulsa && aberta(c)).sort((a, b) => a.venc.localeCompare(b.venc)), c = abertas[0];
   const d = c ? { empresa: 'HR Smart', cliente: cli.id, mes: c.mes, venc: c.venc, valor: aReceberDe(c), permuta: credito(c) ? `crédito ${brl(Math.max(0, saldoCred(c)))} de ${brl(credito(c))}` : '', pix: pixDe(c), status: status(c).k, lembrete: c.lembreteApp !== false, abertas: abertas.length, contato: S.cfg?.whatsapp || '', atualizado: new Date().toISOString() }
     : { empresa: 'HR Smart', cliente: cli.id, status: 'em_dia', lembrete: false, abertas: 0, atualizado: new Date().toISOString() };
-  const cm = S.cobs.find(c => c.cliente === cli.id && c.mes === hoje().slice(0, 7)) || S.cobs.filter(c => c.cliente === cli.id).sort((a, b) => b.mes.localeCompare(a.mes))[0];
+  const cm = S.cobs.find(c => c.cliente === cli.id && !c.avulsa && c.mes === hoje().slice(0, 7)) || S.cobs.filter(c => c.cliente === cli.id && !c.avulsa).sort((a, b) => b.mes.localeCompare(a.mes))[0];
   if (+cli.plano?.permutaValor) d.parceiro = { nome: S.cfg?.nome || DB.user?.nome || 'HR Smart', tel: S.cfg?.whatsapp || '', credito: +cli.plano.permutaValor, valorUso: +cli.plano.permutaUnit || 0, desc: cli.plano.permuta || '', mes: cm?.mes || hoje().slice(0, 7) };
-  const ant = (S.lics || []).find(l => l.id === cli.bid); ['plano', 'testeDe', 'testeDias', 'valorMes'].forEach(k => { if (ant?.[k] != null) d[k] = ant[k]; }); if (ant?.bloqueado) Object.assign(d, { bloqueado: true, motivo: ant.motivo || '', bloqueadoEm: ant.bloqueadoEm || '' });
+  ['plano', 'testeDe', 'testeDias', 'valorMes', 'fimAvisado'].forEach(k => { if (ant?.[k] != null) d[k] = ant[k]; });
+  if (ant?.bloqueado) Object.assign(d, { bloqueado: true, motivo: ant.motivo || '', bloqueadoEm: ant.bloqueadoEm || '', ...(ant.motivoTeste ? { motivoTeste: true } : {}) });
+  if (c && ant?.informado && ant.mes === c.mes) Object.assign(d, { informado: true, informadoEm: ant.informadoEm || '', informadoPor: ant.informadoPor || '' });
   if (!d.contato) d.contato = S.cfg?.whatsapp || '';
   try { await DB.set('/licencas', cli.bid, d, false); } catch (e) { console.warn('licença', e); }
 }
@@ -180,7 +192,7 @@ function iniciar() {
   const L = (col, k) => DB.listen(col, arr => { S[k] = arr; S.prontos.add(k); if (S.prontos.size >= 3) { if (!S._gerou) { S._gerou = 1; autoLojasProprias().catch(e => console.warn(e)); gerarCobrancas().then(() => setTimeout(() => { carregarUsosApp(); if (DB.modo !== 'demo') S.clientes.filter(c => c.bid).forEach(sincLicenca); }, 800)); } render(); } });
   DB.listen('/hrsm', arr => { S.cfg = arr.find(x => x.id === 'config') || {}; S.prontos.add('cfg'); render(); });
   L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs');
-  DB.listen('/licencas', arr => { S.lics = arr; render(); setTimeout(checaTestes, 1500); });
+  DB.listen('/licencas', arr => { S.lics = arr; render(); S.licsOk = 1; setTimeout(checaTestes, 1500); });
   DB.listen('/barbearias', arr => { S.bars = arr; render(); });
   DB.listen('/convites', arr => { S.convites = arr; render(); });
   DB.listen('/mercadinhos', arr => { S.mercs = arr; render(); });
@@ -201,7 +213,7 @@ function iniciar() {
 function render() {
   if (S.prontos.size < 3 || !S.cfg) return;
   if (location.hash.startsWith('#novo=') && !S._novo) { S._novo = 1; setTimeout(abrirNovo, 300); }
-  const nav = [['inicio', I.home, 'Início'], ['vendas', I.bell, 'Vendas'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
+  const nav = [['inicio', I.home, 'Início'], ['vendas', I.bell, 'Vender'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
   const atras = S.cobs.filter(c => status(c).k === 'atrasada').length;
   const it = ([k, ic, t]) => `<button class="${S.view === k ? 'on' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span>${k === 'cobrancas' && atras ? `<i class="bdg">${atras}</i>` : ''}${k === 'inicio' && (S.peds || []).some(x => x.status === 'novo') ? `<i class="bdg">${S.peds.filter(x => x.status === 'novo').length}</i>` : ''}</button>`;
   $('#lado').innerHTML = `<div class="marca">${logoHR('s')}HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}</div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
@@ -216,18 +228,18 @@ function valorTxt(c) { const cr = +c.permutaValor || 0; return `${c.valor > 0 ? 
 function vInicio() {
   const atual = hoje().slice(0, 7), ativos = S.clientes.filter(c => c.status === 'ativo');
   const mrr = ativos.reduce((t, c) => t + (+c.plano?.valor || 0), 0), perm = ativos.reduce((t, c) => t + (+c.plano?.permutaValor || 0), 0);
-  const doMes = S.cobs.filter(c => c.mes === atual && c.status !== 'cancelada');
-  const receb = S.cobs.filter(c => c.pagoEm?.startsWith(atual)).reduce((t, c) => t + (c.valorPago ?? c.valor), 0) + S.cobs.filter(c => c.acertoEm?.startsWith(atual) && c.acertoValor > 0).reduce((t, c) => t + c.acertoValor, 0);
+  const doMes = S.cobs.filter(c => !c.avulsa && c.mes === atual && c.status !== 'cancelada');
+  const receb = recebidoEm(atual);
   const abertas = S.cobs.filter(aberta), atras = abertas.filter(c => status(c).k === 'atrasada');
   const aReceber = abertas.reduce((t, c) => t + aReceberDe(c), 0), devendo = atras.reduce((t, c) => t + aReceberDe(c), 0);
-  const meses = Array.from({ length: 6 }, (_, i) => mesAdd(atual, i - 5)), porMes = meses.map(m => ({ m, v: S.cobs.filter(c => c.pagoEm?.startsWith(m)).reduce((t, c) => t + (c.valorPago ?? c.valor), 0), p: S.cobs.filter(c => c.mes === m && c.status !== 'cancelada').reduce((t, c) => t + c.valor, 0) }));
+  const meses = Array.from({ length: 6 }, (_, i) => mesAdd(atual, i - 5)), porMes = meses.map(m => ({ m, v: recebidoEm(m), p: S.cobs.filter(c => c.mes === m && c.status !== 'cancelada').reduce((t, c) => t + c.valor, 0) }));
   const mx = Math.max(1, ...porMes.map(x => Math.max(x.v, x.p)));
   const atencao = abertas.filter(c => ['atrasada', 'hoje', 'vence'].includes(status(c).k)).sort((a, b) => a.venc.localeCompare(b.venc));
   const devedores = [...new Set(atras.map(c => c.cliente))].length;
   const sem7 = addDays(hoje(), 7), logo = abertas.filter(c => status(c).k !== 'atrasada' && c.venc <= sem7), logoV = logo.reduce((t, c) => t + aReceberDe(c), 0);
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
-  ${blocoPedidos()}${blocoTestes()}${blocoInst()}
+  ${blocoPedidos()}${blocoTestes()}${blocoVender()}${blocoInst()}
   <div class="kpis">
     <div class="kpi hero"><small>Entra por mês</small><b>${brl(mrr)}</b><span>${perm ? `+ ${brl(perm)} em permuta · ` : ''}${ativos.length} cliente${ativos.length === 1 ? '' : 's'} ativo${ativos.length === 1 ? '' : 's'}</span></div>
     <div class="kpi"><small>Recebido em ${MES[+atual.slice(5) - 1]}</small><b class="ok">${brl(receb)}</b><span>${doMes.filter(c => status(c).k === 'paga').length} de ${doMes.length} mensalidades</span></div>
@@ -247,10 +259,11 @@ function vInicio() {
   </div>
   <section class="card"><h3>${I.users} Clientes</h3><div class="cli-mini">${ativos.map(cli => { const ab = S.cobs.filter(c => c.cliente === cli.id && aberta(c)), pior = ab.sort((a, b) => a.venc.localeCompare(b.venc))[0]; return `<button class="cm" data-act="abrirCli" data-id="${cli.id}">${avCli(cli, '')}<span><b>${esc(cli.empresa)}</b><small>${esc(cli.sistema || '')}</small></span>${pior ? chip(pior) : '<i class="chip paga">Em dia</i>'}</button>`; }).join('') || '<p class="mut">Nenhum cliente ainda.</p>'}</div></section>`;
 }
+function blocoVender() { const { l, feitos } = VD.fila(); if (!l.length) return ''; return `<button class="card vd-ch" data-act="ir" data-v="vendas"><span><b>${l.length} loja${l.length > 1 ? 's' : ''} para chamar hoje</b><small>${esc(l.slice(0, 3).map(p => p.nome).join(', '))}${l.length > 3 ? '…' : ''}${feitos ? ` · já falou com ${feitos}` : ''}</small></span>${I.r}</button>`; }
 const brlK = v => v >= 1000 ? 'R$ ' + (v / 1000).toFixed(1).replace('.', ',') + 'k' : 'R$ ' + Math.round(v);
 function linhaCob(c) {
   const cli = cliDe(c) || {}, s = status(c);
-  return `<div class="lc ${s.k}"><button class="lc-i" data-act="abrirCob" data-id="${c.id}">${avCli(cli, '')}<span><b>${esc(cli.empresa || '—')}</b><small>${mesNome(c.mes)} · ${valorTxt(c)}${avisou(c) ? ' · <b class="ok">avisou que pagou</b>' : ''}</small></span>${chip(c)}</button>
+  return `<div class="lc ${s.k}"><button class="lc-i" data-act="abrirCob" data-id="${c.id}">${avCli(cli, '')}<span><b>${esc(cli.empresa || '—')}</b><small>${c.avulsa ? esc(nomeCob(c)) : mesNome(c.mes)} · ${valorTxt(c)}${avisou(c) ? ' · <b class="ok">avisou que pagou</b>' : ''}</small></span>${chip(c)}</button>
     <div class="lc-b">${aReceberDe(c) > 0 ? `<button class="btn sm" data-act="cobrar" data-id="${c.id}">${I.wa}Cobrar</button>` : ''}<button class="btn sm ok" data-act="receber" data-id="${c.id}">${I.check}Recebi</button></div></div>`;
 }
 
@@ -259,7 +272,7 @@ function vClientes() {
   return `${topo('Clientes', `${S.clientes.filter(c => c.status === 'ativo').length} ativos · ${S.clientes.length} no total`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
   <input class="busca" data-in="busca" value="${esc(S.busca)}" placeholder="Buscar empresa, dono, sistema…">
   <div class="grade">${l.map(cli => {
-    const cs = S.cobs.filter(c => c.cliente === cli.id), ab = cs.filter(aberta).sort((a, b) => a.venc.localeCompare(b.venc)), pago = cs.reduce((t, c) => t + (c.pagoEm ? (c.valorPago ?? c.valor) : 0), 0), dev = ab.filter(c => status(c).k === 'atrasada').reduce((t, c) => t + c.valor - (c.valorPago || 0), 0);
+    const cs = S.cobs.filter(c => c.cliente === cli.id), ab = cs.filter(aberta).sort((a, b) => a.venc.localeCompare(b.venc)), pago = cs.reduce((t, c) => t + recebs(c).reduce((a, p) => a + +p.v, 0), 0), dev = ab.filter(c => status(c).k === 'atrasada').reduce((t, c) => t + aReceberDe(c), 0);
     return `<button class="ccard ${cli.status}" data-act="abrirCli" data-id="${cli.id}">
       <div class="cc-t">${avCli(cli, 'lg')}<span><b>${esc(cli.empresa)}</b><small>${esc(cli.nome || '')}${cli.cidade ? ' · ' + esc(cli.cidade) : ''}</small></span>${cli.status !== 'ativo' ? `<i class="chip cancelada">${cli.status === 'pausado' ? 'Pausado' : 'Cancelado'}</i>` : ab[0] ? chip(ab[0]) : '<i class="chip paga">Em dia</i>'}</div>
       <div class="cc-p"><span><small>Sistema</small><b>${esc(cli.sistema || '—')}</b></span><span><small>Mensalidade</small><b>${cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta, permutaValor: cli.plano.permutaValor }) : '—'}</b></span><span><small>${dev ? 'Devendo' : 'Já pagou'}</small><b class="${dev ? 'neg' : 'ok'}">${brl(dev || pago)}</b></span></div>
@@ -273,15 +286,15 @@ function vCobrancas() {
   if (S.aba === 'abertas') l = l.filter(aberta); else if (S.aba === 'atrasadas') l = l.filter(c => status(c).k === 'atrasada'); else if (S.aba === 'pagas') l = l.filter(c => status(c).k === 'paga' && c.mes.startsWith(S.mes.slice(0, 4)));
   l.sort((a, b) => S.aba === 'pagas' ? (b.pagoEm || '').localeCompare(a.pagoEm || '') : a.venc.localeCompare(b.venc));
   const tot = l.reduce((t, c) => t + (S.aba === 'pagas' ? (c.valorPago ?? c.valor) : aReceberDe(c)), 0);
-  return `${topo('Cobranças', `${l.length} ${S.aba === 'pagas' ? 'pagas' : 'cobranças'} · ${brl(tot)}`)}
+  return `${topo('Cobranças', `${l.length} ${S.aba === 'pagas' ? `paga${l.length === 1 ? '' : 's'} em ${S.mes.slice(0, 4)}` : l.length === 1 ? 'cobrança' : 'cobranças'} · ${brl(tot)}`, `<button class="btn" data-act="baixarCobs">${I.copy}<span class="hm">Baixar planilha</span></button><button class="btn pri" data-act="novaCob">${I.plus}<span class="hm">Cobrança avulsa</span></button>`)}
   <div class="seg">${abas.map(([k, t]) => `<button class="${S.aba === k ? 'on' : ''}" data-act="aba" data-a="${k}">${t}${k === 'atrasadas' ? ` <i class="n">${S.cobs.filter(c => status(c).k === 'atrasada').length}</i>` : ''}</button>`).join('')}</div>
-  <div class="card lista">${l.map(c => { const cli = cliDe(c) || {}; return `<div class="lc ${status(c).k}"><button class="lc-i" data-act="abrirCob" data-id="${c.id}">${avCli(cli, '')}<span><b>${esc(cli.empresa || '—')}</b><small>Mensalidade ${mesNome(c.mes)} · vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} (${FORMAS[c.forma] || ''})` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>
+  <div class="card lista">${l.map(c => { const cli = cliDe(c) || {}; return `<div class="lc ${status(c).k}"><button class="lc-i" data-act="abrirCob" data-id="${c.id}">${avCli(cli, '')}<span><b>${esc(cli.empresa || '—')}</b><small>${esc(nomeCob(c))} · vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} (${FORMAS[c.forma] || ''})` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>
     ${aberta(c) ? `<div class="lc-b">${aReceberDe(c) > 0 ? `<button class="btn sm" data-act="cobrar" data-id="${c.id}">${I.wa}Cobrar</button>` : ''}<button class="btn sm ok" data-act="receber" data-id="${c.id}">${I.check}Recebi</button></div>` : ''}</div>`; }).join('') || `<div class="vazio">${I.check}<b>${S.aba === 'atrasadas' ? 'Ninguém atrasado' : 'Nada por aqui'}</b></div>`}</div>`;
 }
 
 function vAjustes() {
   const p = S.cfg.pix || {};
-  return `${topo('Ajustes', 'Seus dados de cobrança · versão 43')}
+  return `${topo('Ajustes', `Seus dados de cobrança · versão ${VERSAO}`)}
   <section class="card form"><h3>${I.pix} Sua chave Pix</h3><p class="mut">Vai em toda cobrança: o cliente paga pelo QR Code ou pelo "copia e cola", já com o valor certo.</p>
     <div class="row2"><label><span>Tipo da chave</span><select id="pxTipo">${[['cpf', 'CPF'], ['cnpj', 'CNPJ'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Chave aleatória']].map(([k, t]) => `<option value="${k}" ${p.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label><span>Chave Pix</span><input id="pxChave" value="${esc(p.chave || '')}" placeholder="Sua chave"></label></div>
@@ -295,7 +308,8 @@ function vAjustes() {
   </section>
   <section class="card"><h3>${I.bell} Lembrete dentro do sistema do cliente</h3><p class="mut">Nos clientes ligados a um sistema da HR Smart (ex.: a barbearia), quando a mensalidade estiver perto de vencer ou atrasada, o administrador de lá vê um aviso dentro do próprio sistema, com o QR Code do Pix e o botão "Já paguei". O atendente não vê.</p></section>
   ${instalado() ? '' : `<section class="card"><h3>${I.home} Aplicativo</h3><p class="mut">Instale no celular e no computador pra abrir o HR Smart como aplicativo.</p><button class="btn pri" data-act="instalar">Instalar o HR Smart</button></section>`}
-  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel versão 43</p></section>`;
+  <section class="card"><h3>${I.copy} Cópia de segurança</h3><p class="mut">Baixa clientes, cobranças, lojas da lista e licenças num arquivo só. ${localStorage.getItem('hr_copia') ? `Última neste aparelho: ${dataCurta(localStorage.getItem('hr_copia'))}.` : 'Ainda não baixou neste aparelho.'} Tem dados de clientes: não mande para ninguém.</p><button class="btn" data-act="backup">Baixar cópia agora</button></section>
+  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel versão ${VERSAO}</p></section>`;
 }
 
 // ======================================================= FICHAS
@@ -307,7 +321,7 @@ const shTop = (t, s = '') => `<div class="sh-top"><div><h2>${t}</h2>${s ? `<p>${
 function abrirCli(id) {
   const cli = S.clientes.find(x => x.id === id); if (!cli) return;
   const cs = S.cobs.filter(c => c.cliente === id && c.status !== 'cancelada').sort((a, b) => b.mes.localeCompare(a.mes));
-  const pago = cs.reduce((t, c) => t + (c.pagoEm ? (c.valorPago ?? c.valor) : 0), 0), dev = cs.filter(c => status(c).k === 'atrasada').reduce((t, c) => t + aReceberDe(c), 0);
+  const pago = cs.reduce((t, c) => t + recebs(c).reduce((a, p) => a + +p.v, 0), 0), dev = cs.filter(c => status(c).k === 'atrasada').reduce((t, c) => t + aReceberDe(c), 0);
   const cAtual = cs.find(c => credito(c) && !fechado(c));
   sheet(`${shTop(esc(cli.empresa), `${esc(cli.sistema || '')} · ${esc(cli.nome || '')}`)}
     <div class="fc-top">${avCli(cli, 'xl')}<div class="fc-k"><span><small>Mensalidade</small><b>${cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta, permutaValor: cli.plano.permutaValor }) : '—'}</b></span><span><small>Já pagou</small><b class="ok">${brl(pago)}</b></span><span><small>Devendo</small><b class="${dev ? 'neg' : ''}">${brl(dev)}</b></span>${cAtual ? `<span><small>Crédito livre (${MES[+cAtual.mes.slice(5) - 1]})</small><b class="${saldoCred(cAtual) < 0 ? 'neg' : ''}">${brl(saldoCred(cAtual))}</b></span>` : ''}</div></div>
@@ -321,8 +335,8 @@ function abrirCli(id) {
     ${/Pedido Certo/i.test(cli.sistema || '') ? `<button class="btn full ghost" data-act="chavePC" data-id="${cli.id}">${I.bell}Código HR Smart pro Pedido Certo (pedidos e avisos)</button>` : ''}
     ${cli.obs ? `<p class="obs">${esc(cli.obs)}</p>` : ''}
     ${(cli.links || []).length ? `<h4>Sites e apps</h4><div class="lk-l">${cli.links.map(l => linkBtn(l)).join('')}</div>` : ''}
-    <h4>Mensalidades</h4><div class="lista">${cs.map(c => `<button class="lc-i" data-act="abrirCob" data-id="${c.id}"><span><b>${mesNome(c.mes, 1)}</b><small>vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}` : ''}${credito(c) ? ` · usou ${brl(usado(c))} de ${brl(credito(c))}` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}</div>
-    <div class="sh-foot"><button class="btn" data-act="editCli" data-id="${id}">${I.edit}Editar</button>${cs.find(aberta) ? `<button class="btn pri" data-act="abrirCob" data-id="${cs.filter(aberta).sort((a, b) => a.venc.localeCompare(b.venc))[0].id}">${I.pix}Cobrar</button>` : ''}</div>`, 'larga');
+    <h4>Cobranças</h4><div class="lista">${cs.map(c => `<button class="lc-i" data-act="abrirCob" data-id="${c.id}"><span><b>${c.avulsa ? esc(nomeCob(c)) : mesNome(c.mes, 1)}</b><small>vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}` : ''}${credito(c) ? ` · usou ${brl(usado(c))} de ${brl(credito(c))}` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}</div>
+    <div class="sh-foot"><button class="btn" data-act="editCli" data-id="${id}">${I.edit}Editar</button><button class="btn" data-act="novaCob" data-cli="${id}">${I.plus}Cobrança avulsa</button>${cs.find(aberta) ? `<button class="btn pri" data-act="abrirCob" data-id="${cs.filter(aberta).sort((a, b) => a.venc.localeCompare(b.venc))[0].id}">${I.pix}Cobrar</button>` : ''}</div>`, 'larga');
 }
 
 function formCli(cli) {
@@ -357,27 +371,29 @@ function abrirCob(id) {
       <p class="cr-res ${sd > 0 ? '' : sd < 0 ? 'neg' : 'ok'}">${c.acertoEm ? `Acerto feito em ${dataCurta(c.acertoEm)}${sd ? ` (${brl(Math.abs(sd))})` : ''}` : sd > 0 ? `${fechado(c) ? 'Fechou o mês: ' : 'Se o mês fechar assim, '}<b>${esc((cli.nome || cli.empresa).split(' ')[0])} te paga ${brl(sd)}</b> do crédito que sobrou` : sd < 0 ? `Passou do crédito: <b>você paga ${brl(-sd)}</b> pra ${esc((cli.nome || cli.empresa).split(' ')[0])}` : 'Usou o crédito certinho: nada a acertar'}</p>
       ${!fechado(c) ? `<button class="btn sm ghost" data-act="fecharMes" data-id="${c.id}">Fechar o crédito do mês agora</button>` : ''}
     </div>` : '';
-  sheet(`${shTop(`Mensalidade de ${mesNome(c.mes, 1)}`, esc(cli.empresa))}
+  sheet(`${shTop(esc(nomeCob(c, 1)), esc(cli.empresa))}
     <div class="fatura">
       <div class="ft-top"><div class="marca">HR<span>Smart</span></div><div class="ft-st">${chip(c)}</div></div>
       <div class="ft-l"><span>Cliente</span><b>${esc(cli.empresa)}</b></div>
-      <div class="ft-l"><span>Referente a</span><b>Sistema ${esc((cli.sistema || '').toLowerCase())} · ${mesNome(c.mes, 1)}</b></div>
+      <div class="ft-l"><span>Referente a</span><b>${c.avulsa ? esc(nomeCob(c)) : `Sistema ${esc((cli.sistema || '').toLowerCase())} · ${mesNome(c.mes, 1)}`}</b></div>
       <div class="ft-l"><span>Vencimento</span><b>${parseYmd(c.venc).toLocaleDateString('pt-BR')}</b></div>
-      <div class="ft-l"><span>Mensalidade em dinheiro</span><b>${brl(c.valor)} ${c.valor > 0 ? (c.pagoEm ? '<i class="chip paga">paga</i>' : '') : ''}</b></div>
+      <div class="ft-l"><span>${c.avulsa ? 'Valor' : 'Mensalidade em dinheiro'}</span><b>${brl(c.valor)} ${c.valor > 0 ? (c.pagoEm ? '<i class="chip paga">paga</i>' : '') : ''}</b></div>
       ${cr ? `<div class="ft-l"><span>Crédito em serviços</span><b>${brl(cr)} por mês</b></div>` : ''}
       ${ac && sd > 0 ? `<div class="ft-l"><span>Crédito que sobrou (acerto)</span><b>${brl(sd)}</b></div>` : ''}
       <div class="ft-v"><span>${fd + (ac && sd > 0 ? sd : 0) > 0 ? 'Valor a pagar' : 'Pago'}</span><b>${brl(fd + (ac && sd > 0 ? sd : 0) || pagoTotal)}</b></div>
       ${aReceberDe(c) > 0 ? (px ? `<div class="ft-pix"><div class="qr">${qrSvg(px)}</div><div><b>Pague com Pix</b><p>Abra o app do banco, escolha Pix → Ler QR Code, ou use o "copia e cola":</p><code>${esc(px)}</code><button class="btn sm" data-act="copiarPix" data-id="${c.id}">${I.copy}Copiar Pix copia e cola</button></div></div>` : `<p class="aviso">Cadastre sua chave Pix em Ajustes pra cobrança sair com QR Code.</p>`) : ''}
-      ${c.pagoEm ? `<p class="mut">Mensalidade recebida em ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}</p>` : ''}
+      ${c.pagoEm ? `<p class="mut">Recebido em ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}</p>` : ''}
     </div>
     ${cred}
-    ${cli.bid ? `<label class="tg-l"><input type="checkbox" data-in="lembrete" data-id="${c.id}" ${c.lembreteApp !== false ? 'checked' : ''}><span><b>Lembrete dentro do sistema dele</b><small>O administrador vê a mensalidade e o Pix no próprio sistema${avisou(c) ? ' · <b class="ok">ele avisou pelo sistema que já pagou: confira no banco</b>' : ''}</small></span></label>` : ''}
+    ${avisou(c) && fd ? `<button class="btn sm" data-act="naoCaiu" data-id="${c.id}">Conferi e o pagamento não caiu: lembrar de novo</button>` : ''}
+    ${cli.bid && !c.avulsa ? `<label class="tg-l"><input type="checkbox" data-in="lembrete" data-id="${c.id}" ${c.lembreteApp !== false ? 'checked' : ''}><span><b>Lembrete dentro do sistema dele</b><small>O administrador vê a mensalidade e o Pix no próprio sistema${avisou(c) ? ' · <b class="ok">ele avisou pelo sistema que já pagou: confira no banco</b>' : ''}</small></span></label>` : ''}
     <div class="sh-foot col">
       ${aReceberDe(c) > 0 ? `<button class="btn wa" data-act="cobrar" data-id="${c.id}">${I.wa}Mandar cobrança no WhatsApp</button>` : ''}
-      ${fd ? `<button class="btn ok" data-act="receber" data-id="${c.id}">${I.check}Recebi a mensalidade</button>` : ''}
+      ${fd ? `<button class="btn ok" data-act="receber" data-id="${c.id}">${I.check}Recebi</button>` : ''}
       ${ac ? (sd > 0 ? `<button class="btn ok" data-act="acerto" data-id="${c.id}">${I.check}Recebi o acerto de ${brl(sd)}</button>` : `<button class="btn" data-act="acerto" data-id="${c.id}">${I.check}Paguei a diferença de ${brl(-sd)}</button>`) : ''}
       ${!aberta(c) && c.pagoEm && cli.whatsapp ? `<button class="btn wa" data-act="recibo" data-id="${c.id}">${I.wa}Mandar recibo no WhatsApp</button>` : ''}
       ${c.pagoEm || c.acertoEm ? `<button class="btn ghost" data-act="desfazer" data-id="${c.id}">Desfazer pagamento</button>` : ''}
+      ${!c.pagoEm && !c.valorPago && !c.acertoEm ? `<button class="btn ghost" data-act="mudarCob" data-id="${c.id}">${I.edit}Mudar valor, vencimento ou cancelar</button>` : ''}
       <button class="btn ghost sm" data-act="imprimir">${I.print}Imprimir / salvar PDF</button>
     </div>`, 'larga cob');
 }
@@ -450,16 +466,18 @@ ACT.salvarCli = async el => {
   const d = { empresa: emp, nome: $('#fNome').value.trim(), whatsapp: telLimpo($('#fZap').value), cidade: $('#fCid').value.trim(), sistema: $('#fSis').value, status: $('#fSt').value, inicio: $('#fIni').value || hoje().slice(0, 7),
     plano: { valor: +$('#fVal').value || 0, dia: Math.min(31, Math.max(1, +$('#fDia').value || 10)), permuta: $('#fPerm').value.trim(), permutaValor: +$('#fPermV').value || 0, permutaUnit: +$('#fPermU').value || 0 },
     ...(S._cliLogo ? { logo: S._cliLogo } : {}), implantacao: $('#fImp').value.trim(), bid: $('#fBid').value.trim().toLowerCase(), obs: $('#fObs').value.trim(), links: lerLinks($('#fLinks')?.value || ''), ...(velho ? {} : { criadoEm: new Date().toISOString() }) };
+  // voltou depois de pausado ou cancelado: os meses parados não viram dívida
+  if (velho && velho.status !== 'ativo' && d.status === 'ativo') { const ult = S.cobs.filter(c => c.cliente === id && !c.avulsa).map(c => c.mes).sort().pop(); if (ult) d.pausas = [...(velho.pausas || []), { de: ult, ate: hoje().slice(0, 7) }]; }
   await DB.set('/hrsm_clientes', id, d, true);
   // ajusta as cobranças em aberto que ainda não foram pagas com o valor novo
-  if (velho) { const ops = S.cobs.filter(c => c.cliente === id && aberta(c) && !c.pagoEm && !c.valorPago).map(c => ({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { valor: d.plano.valor, permuta: d.plano.permuta, permutaValor: d.plano.permutaValor, permutaUnit: d.plano.permutaUnit, venc: vencDe(d, c.mes) }, merge: true })); if (ops.length) await DB.batch(ops); }
+  if (velho) { const ops = S.cobs.filter(c => c.cliente === id && !c.avulsa && !c.mudada && aberta(c) && !c.pagoEm && !c.valorPago).map(c => ({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { valor: d.plano.valor, permuta: d.plano.permuta, permutaValor: d.plano.permutaValor, permutaUnit: d.plano.permutaUnit, venc: vencDe(d, c.mes) }, merge: true })); if (ops.length) await DB.batch(ops); }
   await gerarCobrancas(); toast('Cliente salvo', 'ok');
   setTimeout(() => { sincLicenca({ ...d, id }); abrirCli(id); }, 150);
 };
 function msgCobranca(c) {
   const cli = cliDe(c) || {}, falta = aReceberDe(c), s = status(c), px = pixDe(c), pn = (cli.nome || '').split(' ')[0], sd = saldoCred(c);
   if (!faltaDin(c) && acertoPend(c) && sd > 0) return `Oi, ${pn || 'tudo bem'}! 👋 Aqui é o Hangel, da *HR Smart*.\n\nFechando o crédito de *${mesNome(c.mes, 1)}* na barbearia: eram ${brl(credito(c))} e usei ${brl(usado(c))}${usosDe(c).length ? ` (${usosDe(c).map(u => dataCurta(u.em)).join(', ')})` : ''}.\n\n💰 *Sobrou ${brl(sd)}*, que fica pra acertar comigo.${px ? `\n\nPix copia e cola:\n\n${px}` : ''}\n\nObrigado pela parceria! 🤝`;
-  return `Oi, ${pn || 'tudo bem'}! 👋 Aqui é o Hangel, da *HR Smart*.\n\n${s.k === 'atrasada' ? `A mensalidade do sistema de *${mesNome(c.mes, 1)}* venceu dia ${dataCurta(c.venc)} e ainda está em aberto.` : `Passando pra lembrar da mensalidade do sistema de *${mesNome(c.mes, 1)}*, que vence ${s.k === 'hoje' ? '*hoje*' : `dia *${dataCurta(c.venc)}*`}.`}\n\n💰 *Valor: ${brl(falta)}*${credito(c) ? `\n✂️ Crédito na barbearia: ${brl(credito(c))} por mês` : ''}\n\n${px ? `Pra pagar é só copiar o Pix abaixo e colar no app do banco (Pix → Copia e Cola):\n\n${px}` : ''}\n\nQualquer dúvida é só chamar. Obrigado pela parceria! 🤝`;
+  return `Oi, ${pn || 'tudo bem'}! 👋 Aqui é o Hangel, da *HR Smart*.\n\n${s.k === 'atrasada' ? `${c.avulsa ? `O pagamento de *${c.desc}*` : `A mensalidade do sistema de *${mesNome(c.mes, 1)}*`} venceu dia ${dataCurta(c.venc)} e ainda está em aberto.` : `Passando pra lembrar ${c.avulsa ? `do pagamento de *${c.desc}*` : `da mensalidade do sistema de *${mesNome(c.mes, 1)}*`}, que vence ${s.k === 'hoje' ? '*hoje*' : `dia *${dataCurta(c.venc)}*`}.`}\n\n💰 *Valor: ${brl(falta)}*${credito(c) ? `\n✂️ Crédito na barbearia: ${brl(credito(c))} por mês` : ''}\n\n${px ? `Pra pagar é só copiar o Pix abaixo e colar no app do banco (Pix → Copia e Cola):\n\n${px}` : ''}\n\nQualquer dúvida é só chamar. Obrigado pela parceria! 🤝`;
 }
 ACT.cobrar = async el => {
   const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c); if (!cli?.whatsapp) return toast('Cadastre o WhatsApp do cliente', 'erro');
@@ -469,7 +487,7 @@ ACT.cobrar = async el => {
 ACT.copiarPix = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); try { await navigator.clipboard.writeText(pixDe(c)); toast('Pix copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 ACT.receber = el => {
   const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c) || {}, falta = faltaDin(c);
-  sheet(`${shTop('Recebi o pagamento', `${esc(cli.empresa)} · ${mesNome(c.mes, 1)}`)}
+  sheet(`${shTop('Recebi o pagamento', `${esc(cli.empresa)} · ${esc(nomeCob(c))}`)}
     ${credito(c) ? `<div class="rec-cred"><p>Foi pago com <b>perfume, corte ou outro produto</b> da loja dele? Lance no crédito:</p><button class="btn pri" data-act="usoAdd" data-id="${c.id}">${I.plus}Usei o crédito</button></div><p class="mut rec-ou">ou, se recebeu em dinheiro:</p>` : ''}
     <div class="form"><div class="row2"><label><span>Valor recebido (R$)</span><input id="rVal" type="number" step="0.01" value="${falta.toFixed(2)}"></label><label><span>Data</span><input id="rData" type="date" value="${hoje()}"></label></div>
     <label><span>Forma</span></label><div class="pays">${Object.entries(FORMAS).filter(([k]) => k !== 'permuta').map(([k, t], i) => `<button class="${i === 0 ? 'on' : ''}" data-act="forma" data-f="${k}">${t}</button>`).join('')}</div>
@@ -501,10 +519,22 @@ ACT.acerto = async el => { const c = S.cobs.find(x => x.id === el.dataset.id), s
 ACT.desfazer = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); if (!confirm('Desfazer o pagamento desta mensalidade?')) return; await DB.set('/hrsm_cobrancas', c.id, { pagoEm: null, valorPago: 0, forma: null, acertoEm: null, acertoValor: 0, pagamentos: [] }, true); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
 ACT.recibo = el => {
   const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c);
-  open(waLink(cli.whatsapp, `✅ *Recibo HR Smart*\n\nRecebemos ${brl(c.valorPago ?? c.valor)} de *${cli.empresa}*, referente à mensalidade do sistema de ${mesNome(c.mes, 1)}.\nPago em ${parseYmd(c.pagoEm).toLocaleDateString('pt-BR')} · ${FORMAS[c.forma] || ''}${credito(c) ? `\nCrédito na barbearia: usado ${brl(usado(c))} de ${brl(credito(c))}` : ''}\n\nObrigado pela parceria! 🤝`), '_blank');
+  open(waLink(cli.whatsapp, `✅ *Recibo HR Smart*\n\nRecebemos ${brl(c.valorPago ?? c.valor)} de *${cli.empresa}*, referente a ${c.avulsa ? c.desc : `mensalidade do sistema de ${mesNome(c.mes, 1)}`}.\nPago em ${parseYmd(c.pagoEm).toLocaleDateString('pt-BR')} · ${FORMAS[c.forma] || ''}${credito(c) ? `\nCrédito na barbearia: usado ${brl(usado(c))} de ${brl(credito(c))}` : ''}\n\nObrigado pela parceria! 🤝`), '_blank');
 };
 IN.lembrete = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); await DB.set('/hrsm_cobrancas', c.id, { lembreteApp: el.checked }, true); c.lembreteApp = el.checked; sincLicenca(cliDe(c)); toast(el.checked ? 'Lembrete ligado no sistema dele' : 'Lembrete desligado', 'ok'); };
 ACT.imprimir = () => print();
+ACT.naoCaiu = async el => { const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c); await DB.set('/licencas', cli.bid, { informado: false }, true); fechar(); toast('O lembrete volta a aparecer no sistema dele', 'ok'); };
+ACT.novaCob = el => sheet(`${shTop('Cobrança avulsa', 'Implantação, equipamento ou serviço fora da mensalidade')}<div class="form"><label><span>Cliente</span><select id="nvC">${S.clientes.filter(c => c.status === 'ativo' || c.id === el.dataset.cli).sort((a, b) => a.empresa.localeCompare(b.empresa)).map(c => `<option value="${c.id}" ${c.id === el.dataset.cli ? 'selected' : ''}>${esc(c.empresa)}</option>`).join('')}</select></label>
+  <label><span>O que é</span><input id="nvD" value="Implantação" maxlength="60"></label><div class="row3"><label><span>Valor total (R$)</span><input id="nvV" type="number" step="0.01" min="0" inputmode="decimal"></label><label><span>1º vencimento</span><input id="nvE" type="date" value="${addDays(hoje(), 7)}"></label><label><span>Em quantas vezes</span><select id="nvP">${[1, 2, 3, 4, 5, 6, 10, 12].map(n => `<option>${n}</option>`).join('')}</select></label></div></div><div class="sh-foot"><button class="btn pri" data-act="novaCobOk">${I.check}Criar cobrança</button></div>`);
+ACT.novaCobOk = async el => { const v = +$('#nvV').value || 0, cli = $('#nvC').value, d = $('#nvD').value.trim(); if (!cli) return toast('Escolha o cliente', 'erro'); if (!d) return toast('Escreva o que é', 'erro'); if (v <= 0) return toast('Coloque o valor', 'erro'); if (el.disabled) return; el.disabled = true; try { await DB.batch(avulsas(cli, d, v, $('#nvE').value || hoje(), +$('#nvP').value)); fechar(); toast('Cobrança criada', 'ok'); } catch (e) { el.disabled = false; toast('Não salvou: ' + (e.code || e.message), 'erro'); } };
+ACT.mudarCob = el => { const c = S.cobs.find(x => x.id === el.dataset.id); sheet(`${shTop('Mudar só esta cobrança', `${esc((cliDe(c) || {}).empresa || '')} · ${esc(nomeCob(c))}`)}<div class="form"><div class="row2"><label><span>Valor (R$)</span><input id="mcV" type="number" step="0.01" min="0" inputmode="decimal" value="${c.valor}"></label><label><span>Vencimento</span><input id="mcE" type="date" value="${c.venc}"></label></div><p class="mut sm-t">Vale só para esta. Para mudar todos os meses, edite o cliente.</p></div><div class="sh-foot"><button class="btn ghost neg" data-act="cancelarCob" data-id="${c.id}">Cancelar esta cobrança</button><button class="btn pri" data-act="mudarCobOk" data-id="${c.id}">${I.check}Salvar</button></div>`); };
+ACT.mudarCobOk = async el => { const id = el.dataset.id; await DB.set('/hrsm_cobrancas', id, { valor: Math.max(0, +$('#mcV').value || 0), venc: $('#mcE').value || hoje(), mudada: true }, true); toast('Cobrança mudada', 'ok'); setTimeout(() => { const c = S.cobs.find(x => x.id === id); sincLicenca(cliDe(c)); abrirCob(id); }, 150); };
+ACT.cancelarCob = async el => { const id = el.dataset.id; if (!confirm('Cancelar esta cobrança? Ela sai da lista e o cliente não precisa pagar.')) return; await DB.set('/hrsm_cobrancas', id, { status: 'cancelada', canceladaEm: hoje() }, true); fechar(); toast('Cobrança cancelada', 'ok'); setTimeout(() => sincLicenca(cliDe(S.cobs.find(x => x.id === id))), 150); };
+const baixa = (nome, txt, tipo) => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([txt], { type: tipo })); a.href = u; a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+ACT.baixarCobs = () => { const q = v => { v = String(v ?? ''); return '"' + (/^[=+@\-\t]/.test(v) ? "'" : '') + v.replace(/"/g, '""') + '"'; }, n = v => (+v || 0).toFixed(2).replace('.', ',');
+  const l = [...S.cobs].sort((a, b) => a.venc.localeCompare(b.venc)).map(c => [q((cliDe(c) || {}).empresa), q(nomeCob(c)), c.venc.split('-').reverse().join('/'), n(c.valor), n(recebs(c).reduce((t, p) => t + +p.v, 0)), c.pagoEm ? c.pagoEm.split('-').reverse().join('/') : '', q(FORMAS[c.forma] || ''), q(status(c).t)].join(';'));
+  baixa(`cobrancas-hr-smart-${hoje()}.csv`, '\ufeffCliente;Cobrança;Vencimento;Valor;Recebido;Pago em;Forma;Situação\n' + l.join('\n'), 'text/csv;charset=utf-8'); toast('Planilha baixada', 'ok'); };
+ACT.backup = () => { baixa(`copia-hr-smart-${hoje()}.json`, JSON.stringify({ em: new Date().toISOString(), config: S.cfg, clientes: S.clientes, cobrancas: S.cobs, licencas: S.lics || [], convites: S.convites || [], pedidos: S.peds || [] }, null, 1), 'application/json'); localStorage.setItem('hr_copia', hoje()); toast('Cópia baixada. Guarde no Drive', 'ok'); render(); };
 ACT.salvarCfg = async () => {
   const pix = { tipo: $('#pxTipo').value, chave: $('#pxChave').value.trim(), nome: $('#pxNome').value.trim(), cidade: $('#pxCid').value.trim() };
   await DB.set('/hrsm', 'config', { pix, nome: $('#cfNome').value.trim(), whatsapp: telLimpo($('#cfZap').value), diasAviso: Math.min(15, Math.max(1, +$('#cfDias').value || 5)) }, true);
@@ -611,42 +641,49 @@ ACT.copiarRegras = async () => {
   catch { prompt('Copie tudo daqui (segure o dedo → Selecionar tudo → Copiar):', t); }
   window.open(url, '_blank');
 };
+// Todos os sistemas numa lista só: busca, filtro, situação e as outras ações no botão "Mais"
+const FAM = { bars: { n: 'Barbearia', pag: b => [['Página de agendamento', '../barbearia/agendar.html?b=' + encodeURIComponent(b)]], win: 'copiarExe' }, mercs: { n: 'Mercadinho', pag: () => [['Abrir o sistema', '../mercadinho/']], win: 'copiarExeMerc' }, ests: { n: 'Estúdio', pag: b => [['Página da cliente', `../unhas/${b === 'ellen-nails' ? 'agendar' : 'agenda'}.html?b=` + encodeURIComponent(b)]] } };
+function todosApps() {
+  return Object.keys(FAM).flatMap(f => (S[f] || []).map(b => { const l = licDe(b.id), cli = S.clientes.find(c => c.bid === b.id), ab = cli ? S.cobs.filter(c => c.cliente === cli.id && aberta(c)).sort((a, z) => a.venc.localeCompare(z.venc))[0] : null, st = f === 'bars' ? S.stats?.[b.id] : f === 'mercs' ? S.statsM?.[b.id] : null, t = sobraTeste(l);
+    const parado = f === 'bars' && st && !st.erro && st.ult && diasEntre(st.ult.slice(0, 10), hoje()) >= 7, atraso = ab && status(ab).k === 'atrasada';
+    const alerta = l?.bloqueado ? '' : t != null && t <= 2 ? (t > 0 ? 'Teste acabando' : 'Teste terminou') : atraso ? status(ab).t : parado ? 'Sem uso ' + quandoUso(st.ult) : !cli && l?.plano !== 'gratis' && l?.plano !== 'teste' ? 'Sem cobrança ligada' : '';
+    return { f, b, l, cli, ab, st, alerta }; })).sort((x, y) => !!y.alerta - !!x.alerta || (x.b.nome || '').localeCompare(y.b.nome || ''));
+}
+function cardApp({ f, b, l, cli, st, alerta }) {
+  const uso = f === 'bars' ? (st ? st.erro ? 'uso não carregou' : `${st.semana} atendimento${st.semana === 1 ? '' : 's'} em 7 dias${st.ult ? ' · último uso ' + quandoUso(st.ult) : ''}` : 'vendo o uso…') : f === 'mercs' ? (st ? st.erro ? 'uso não carregou' : `${st.vendas} venda${st.vendas === 1 ? '' : 's'} em 7 dias` : 'vendo o uso…') : '';
+  return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${b.logo ? `<img class="av lg" src="${esc(f === 'bars' ? srcLogo(b.logo) : b.logo)}" alt="">` : `<i class="av lg" style="--c:${corDe(b.nome || b.id)}">${esc(iniciais(b.nome || b.id))}</i>`}
+    <span><b>${esc(b.nome || b.id)}</b><small>${esc(sistemaDe(b.id))}${b.cidade ? ' · ' + esc(b.cidade) : ''}</small>${uso ? `<small>${uso}</small>` : ''}</span></div>
+    <div class="app-s">${l?.bloqueado ? '<i class="chip atrasada">Suspenso</i>' : '<i class="chip paga">No ar</i>'}${chipPlano(l)}${alerta && !/^Teste/.test(alerta) ? `<i class="chip vence">${esc(alerta)}</i>` : ''}</div>
+    ${l?.bloqueado && l.motivo ? `<p class="mut sm-t">Eles veem: “${esc(l.motivo)}”</p>` : ''}
+    <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${b.id}">${I.check}Reativar</button>` : ''}${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cliente e cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${b.id}">${I.users}Ligar a um cliente</button>`}<button class="btn sm" data-act="combinado" data-b="${b.id}">Combinado</button><button class="btn sm ghost" data-act="maisApp" data-f="${f}" data-b="${b.id}">Mais</button></div></div>`;
+}
+ACT.maisApp = el => { const { f, b } = el.dataset, F = FAM[f], l = licDe(b), x = lojaDe(b), a = (act, t, ic = '') => `<button class="btn full" data-act="${act}" data-b="${esc(b)}">${ic}${t}</button>`;
+  sheet(`${shTop(esc(x?.nome || b), `${esc(sistemaDe(b))} · código <code>${esc(b)}</code>${x?.criadoEm ? ` · desde ${dataCurta(x.criadoEm.slice(0, 10))}` : ''}`)}<div class="mais-l">${F.pag(b).map(([t, u]) => `<a class="btn full" target="_blank" rel="noopener" href="${esc(u)}">${t}</a>`).join('')}
+    ${f === 'ests' ? a('copiarReal', 'Copiar link do sistema dela', I.copy) : ''}${F.win ? a(F.win, 'Copiar link do programa Windows', I.copy) : ''}${f === 'mercs' ? a('copiarDonoMerc', 'Copiar link do app do dono', I.copy) : ''}${f === 'bars' ? a('implantar', 'Implantação: mandar planilha', I.plus) : ''}
+    ${l?.bloqueado ? a('reativar', 'Reativar o sistema', I.check) : a('suspender', 'Suspender o sistema', I.alert).replace('btn full', 'btn full neg')}</div>`); };
+ACT.filtroApp = el => { S.appF = el.dataset.f; render(); };
+IN.buscaApp = el => { S.appB = el.value; const p = el.selectionStart; render(); const n = $('[data-in=buscaApp]'); n.focus(); n.setSelectionRange(p, p); };
+ACT.novoSistema = () => sheet(`${shTop('Novo sistema para cliente', 'Gera o link de acesso. Quem entra por ele já é uso de verdade')}<div class="mais-l"><button class="btn full" data-act="novoLink">${I.cut}Barbearia</button><button class="btn full" data-act="novoLinkUnhas">${I.users}Unhas, sobrancelhas e cílios</button><button class="btn full" data-act="novoLinkMerc">${I.cart}Mercadinho</button></div>`);
 function vApps() {
-  carregarStats();
-  const bars = [...(S.bars || [])].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')), conv = [...(S.convites || [])].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
-  const susp = bars.filter(b => licDe(b.id)?.bloqueado).length, agu = conv.filter(c => stConv(c).k === 'vence').length;
-  const proprios = S.clientes.filter(c => (c.links || []).length && c.sistema !== 'Barbearia' && c.sistema !== 'Mercadinho');
-  const outros = S.clientes.filter(c => c.sistema !== 'Barbearia' && c.sistema !== 'Mercadinho' && !(c.links || []).length && !chaveProprio(c));
+  carregarStats(); carregarStatsMerc();
+  const todos = todosApps(), conv = [...(S.convites || [])].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')), agu = conv.filter(c => stConv(c).k === 'vence'), velhos = conv.filter(c => stConv(c).k !== 'vence');
+  const susp = todos.filter(x => x.l?.bloqueado).length, ale = todos.filter(x => x.alerta).length, f = S.appF || 'todos', q = (S.appB || '').toLowerCase();
+  const l = todos.filter(x => (f === 'todos' || (f === 'alerta' ? x.alerta : f === 'susp' ? x.l?.bloqueado : x.f === f)) && (!q || `${x.b.nome} ${x.b.id} ${x.b.cidade || ''} ${x.cli?.empresa || ''}`.toLowerCase().includes(q)));
+  const proprios = S.clientes.filter(c => (c.links || []).length && c.sistema !== 'Barbearia' && c.sistema !== 'Mercadinho'), outros = S.clientes.filter(c => c.status === 'ativo' && !c.bid && !(c.links || []).length && !chaveProprio(c) && !/^(Barbearia|Mercadinho|Estúdio|Sobrancelhas)/.test(c.sistema || ''));
   checarLinks(proprios);
-  return `${topo('Aplicativos', 'Quem usa cada sistema, links de acesso e bloqueio', `<button class="btn pri" data-act="novoLink">${I.plus}<span class="hm">Novo sistema pra cliente</span></button>`)}
-  <div class="kpis k3"><div class="kpi"><small>Barbearias no ar</small><b>${bars.length - susp}</b><span>${susp ? `${susp} suspensa${susp > 1 ? 's' : ''}` : 'nenhuma suspensa'}</span></div>
-    <div class="kpi"><small>Links aguardando</small><b>${agu}</b><span>esperando o dono entrar</span></div>
-    <div class="kpi"><small>Outros apps</small><b>${outros.length}</b><span>no computador do cliente</span></div></div>
-  <section class="card"><h3>${I.grid} Site da HR Smart</h3>${demoBar('site', 'Página com todos os sistemas e os botões de teste. Boa pra mandar a quem quer conhecer')}</section>
-  <section class="card"><h3>${I.cut} Sistema da barbearia · na nuvem</h3>${demoBar('barbearia')}
-    ${bars.map(b => { const l = licDe(b.id), st = S.stats?.[b.id], cli = S.clientes.find(c => c.bid === b.id);
-      return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${b.logo ? `<img class="av lg" src="${esc(srcLogo(b.logo))}" alt="" ${/bittencourt/i.test(b.nome || '') ? ` onerror="this.onerror=null;this.src='../barbearia/img/logo.png'"` : ''}>` : `<i class="av lg" style="--c:${corDe(b.nome)}">${esc(iniciais(b.nome))}</i>`}
-        <span><b>${esc(b.nome || b.id)}</b><small>${esc(b.cidade || '')}${b.criadoEm ? ` · desde ${dataCurta(b.criadoEm.slice(0, 10))}/${b.criadoEm.slice(2, 4)}` : ''} · código <code>${esc(b.id)}</code></small></span>
-        ${chipPlano(l)}${l?.bloqueado ? '<i class="chip atrasada">Suspenso</i>' : '<i class="chip paga">No ar</i>'}</div>
-        <div class="app-k"><span><small>Atendimentos (7 dias)</small><b>${st ? (st.erro ? '—' : st.semana) : '…'}</b></span><span><small>Pessoas com acesso</small><b>${st ? (st.erro ? '—' : st.equipe) : '…'}</b></span><span><small>Último uso</small><b>${st?.ult ? quandoUso(st.ult) : '—'}</b></span><span><small>Cliente / cobrança</small><b>${cli ? esc(cli.empresa) : '<span class="neg">sem vínculo</span>'}</b></span></div>
-        <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${b.id}">${I.check}Reativar</button>` : `<button class="btn sm" data-act="suspender" data-b="${b.id}">${I.alert}Suspender</button>`}<button class="btn sm" data-act="combinado" data-b="${b.id}">${I.cash}Teste, mensalidade ou grátis</button>
-          ${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${b.id}">${I.users}Ligar a um cliente</button>`}
-          <a class="btn sm ghost" target="_blank" href="../barbearia/agendar.html?b=${esc(b.id)}">Página de agendamento</a>
-          <button class="btn sm ghost" data-act="copiarExe" data-b="${b.id}">${I.copy}Link do programa Windows</button>
-          <button class="btn sm" data-act="implantar" data-b="${b.id}">${I.plus}Implantação: mandar planilha</button></div>
-        ${l?.bloqueado && l.motivo ? `<p class="mut sm-t">Motivo mostrado pra eles: “${esc(l.motivo)}”</p>` : ''}</div>`; }).join('') || `<div class="vazio">${I.cut}<b>Nenhuma barbearia ainda</b><span>Gere um link de acesso e mande pro dono: ele entra com o Gmail e a barbearia nasce já ligada a você.</span>${semLink().map(c => `<button class="btn pri" data-act="novoLink" data-cli="${c.id}">${I.plus}Gerar link da ${esc(c.empresa)}</button>`).join('')}</div>`}
-  </section>
-  ${cardEnvios(false)}
-  ${secaoMercs()}
-  ${secaoUnhas()}
-  <section class="card"><h3>${I.bell} Links de acesso</h3><p class="mut sm-t">Só entra barbearia nova com um link gerado aqui. Cada link vale pra uma barbearia e vence no prazo que você escolher.</p>
-    ${conv.map(c => { const s = stConv(c); return `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${c.usado ? `Entrou ${esc(c.usadoPor || '')} em ${dataCurta((c.usadoEm || '').slice(0, 10))}` : `${c.email ? esc(c.email) + ' · ' : ''}Criado ${dataCurta((c.criadoEm || '').slice(0, 10))} · ${c.tipo === 'mercadinho' ? 'Mercadinho' : c.modelo ? `${(c.modelo.barbeiros || []).length} barbeiro(s), ${(c.modelo.servicos || []).length} serviços${c.modelo.logo ? ', com logo' : ''}` : 'sem configuração'}`}</small></span><i class="chip ${s.k}">${s.t}</i></div>
-      ${s.k === 'vence' ? `<div class="lc-b"><button class="btn sm" data-act="editarLink" data-id="${c.id}">${I.edit}Configurar</button><button class="btn sm" data-act="copiarLink" data-id="${c.id}">${I.copy}Copiar</button>${c.whatsapp ? `<button class="btn sm wa" data-act="enviarLink" data-id="${c.id}">${I.wa}Mandar</button>` : ''}<button class="btn sm ghost" data-act="cancelarLink" data-id="${c.id}">Cancelar</button></div>` : ''}</div>`; }).join('') || '<p class="mut">Nenhum link gerado ainda.</p>'}
-  </section>
+  const linhaConv = c => { const s = stConv(c); return `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${c.usado ? `Entrou ${esc(c.usadoPor || '')} em ${dataCurta((c.usadoEm || '').slice(0, 10))}` : `Criado ${dataCurta((c.criadoEm || '').slice(0, 10))} · ${{ mercadinho: 'Mercadinho', unhas: 'Estúdio' }[c.tipo] || 'Barbearia'}`}</small></span><i class="chip ${s.k}">${s.t}</i></div>
+      ${s.k === 'vence' ? `<div class="lc-b">${c.whatsapp ? `<button class="btn sm wa" data-act="enviarLink" data-id="${c.id}">${I.wa}Mandar</button>` : ''}<button class="btn sm" data-act="copiarLink" data-id="${c.id}">${I.copy}Copiar</button><button class="btn sm" data-act="editarLink" data-id="${c.id}">${I.edit}Configurar</button><button class="btn sm ghost" data-act="cancelarLink" data-id="${c.id}">Cancelar</button></div>` : ''}</div>`; };
+  return `${topo('Aplicativos', 'Todos os sistemas dos clientes num lugar só', `<button class="btn pri" data-act="novoSistema">${I.plus}<span class="hm">Novo sistema</span></button>`)}
+  <div class="kpis k3"><div class="kpi"><small>No ar</small><b>${todos.length - susp}</b><span>${susp ? `${susp} suspenso${susp > 1 ? 's' : ''}` : 'nenhum suspenso'}</span></div><button class="kpi ${ale ? 'alerta' : ''}" data-act="filtroApp" data-f="alerta"><small>Pedem atenção</small><b>${ale}</b><span>${ale ? 'toque para ver' : 'tudo certo'}</span></button><div class="kpi"><small>Links esperando</small><b>${agu.length}</b><span>dono ainda não entrou</span></div></div>
+  ${agu.length || semAcesso().length || semLink().length ? `<section class="card"><h3>${I.bell} Falta entrar</h3>${agu.map(linhaConv).join('')}
+    ${[...semAcesso().map(p => [p.empresa, `data-act="acessoReal" data-b="${esc(p.bid)}"`]), ...semLink().map(c => [c.empresa, `data-act="novoLink" data-cli="${c.id}"`])].map(([n, a]) => `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(n)}">${esc(iniciais(n))}</i><span><b>${esc(n)}</b><small>Ainda sem o acesso de verdade</small></span></div><div class="lc-b"><button class="btn sm" ${a}>${I.plus}Gerar o acesso</button></div></div>`).join('')}</section>` : ''}
+  <div class="v-fil"><div class="seg-f">${[['todos', 'Todos', todos.length], ['alerta', 'Atenção', ale], ['bars', 'Barbearias', (S.bars || []).length], ['ests', 'Estúdios', (S.ests || []).length], ['mercs', 'Mercadinhos', (S.mercs || []).length], ['susp', 'Suspensos', susp]].filter(x => x[2] || x[0] === 'todos' || x[0] === f).map(([k, t, n]) => `<button class="${f === k ? 'on' : ''}" data-act="filtroApp" data-f="${k}">${t} <i>${n}</i></button>`).join('')}</div>${todos.length > 4 || q ? `<input data-in="buscaApp" placeholder="Buscar sistema" value="${esc(S.appB || '')}">` : ''}</div>
+  <section class="card">${l.map(cardApp).join('') || `<div class="vazio">${I.grid}<b>${todos.length ? 'Nada com esse filtro' : 'Nenhum sistema ainda'}</b><span>${todos.length ? 'Escolha outro filtro.' : 'Toque em Novo sistema e mande o link para o cliente.'}</span></div>`}</section>
   ${secaoProprios(proprios)}
-  ${outros.length ? `<section class="card"><h3>${I.gear} Outros aplicativos</h3>${outros.map(c => { const ab = S.cobs.filter(x => x.cliente === c.id && aberta(x)).sort((a, b) => a.venc.localeCompare(b.venc))[0];
-    return `<button class="lc-i" data-act="abrirCli" data-id="${c.id}"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${esc(c.sistema)} · instalado no aparelho do cliente</small></span>${ab ? chip(ab) : '<i class="chip paga">Em dia</i>'}</button>`; }).join('')}
-    <p class="mut sm-t">Esses sistemas guardam os dados no aparelho do cliente, então daqui dá pra controlar a cobrança. O bloqueio pelo painel passa a valer quando cada um for pra nuvem, como a barbearia.</p></section>` : ''}`;
+  ${outros.length ? `<section class="card"><h3>${I.gear} Instalados no aparelho do cliente</h3>${outros.map(c => { const ab = S.cobs.filter(x => x.cliente === c.id && aberta(x)).sort((a, b) => a.venc.localeCompare(b.venc))[0]; return `<button class="lc-i" data-act="abrirCli" data-id="${c.id}"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${esc(c.sistema)}</small></span>${ab ? chip(ab) : '<i class="chip paga">Em dia</i>'}</button>`; }).join('')}<p class="mut sm-t">Os dados ficam no aparelho do cliente: daqui você controla a cobrança, mas não suspende.</p></section>` : ''}
+  ${cardEnvios(false)}
+  ${velhos.length ? `<details class="card so-demo dm-d"><summary>Links já usados ou vencidos (${velhos.length})</summary>${velhos.map(linhaConv).join('')}</details>` : ''}
+  <section class="card"><h3>${I.grid} Site da HR Smart</h3>${demoBar('site', 'Página com todos os sistemas. As demonstrações ficam em Vender.')}</section>`;
 }
 // ---------- Lojas e sites com sistema próprio (Líder Encantadora, Belo Cavalheiro…): só acompanha, não mexe neles ----------
 const MODELOS_PROPRIOS = {
@@ -902,24 +939,6 @@ async function carregarStatsMerc() {
   }));
   S.statsM = st; if (S.view === 'apps') render();
 }
-function secaoMercs() {
-  carregarStatsMerc();
-  const ms = [...(S.mercs || [])].sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
-  return `<section class="card"><h3>${I.cart} Sistema do mercadinho · na nuvem</h3>${demoBar('mercadinho')}
-    ${ms.map(m => { const l = licDe(m.id), st = S.statsM?.[m.id], cli = S.clientes.find(c => c.bid === m.id);
-      return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${m.logo ? `<img class="av lg" src="${esc(m.logo)}" alt="">` : `<i class="av lg" style="--c:${corDe(m.nome || m.id)}">${esc(iniciais(m.nome || m.id))}</i>`}
-        <span><b>${esc(m.nome || m.id)}</b><small>${esc(m.cidade || '')}${m.criadoEm ? ` · desde ${dataCurta(m.criadoEm.slice(0, 10))}/${m.criadoEm.slice(2, 4)}` : ''} · código <code>${esc(m.id)}</code></small></span>
-        ${chipPlano(l)}${l?.bloqueado ? '<i class="chip atrasada">Suspenso</i>' : '<i class="chip paga">No ar</i>'}</div>
-        <div class="app-k"><span><small>Vendas (7 dias)</small><b>${st ? (st.erro ? '—' : st.vendas) : '…'}</b></span><span><small>Faturado (7 dias)</small><b>${st && !st.erro ? brl(st.total) : '—'}</b></span><span><small>Pessoas com acesso</small><b>${st ? (st.erro ? '—' : st.equipe) : '…'}</b></span><span><small>Cliente / cobrança</small><b>${cli ? esc(cli.empresa) : '<span class="neg">sem vínculo</span>'}</b></span></div>
-        <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${m.id}">${I.check}Reativar</button>` : `<button class="btn sm" data-act="suspender" data-b="${m.id}">${I.alert}Suspender</button>`}<button class="btn sm" data-act="combinado" data-b="${m.id}">${I.cash}Teste, mensalidade ou grátis</button>
-          ${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${m.id}">${I.users}Ligar a um cliente</button>`}
-          <a class="btn sm ghost" target="_blank" href="../mercadinho/">Abrir o sistema</a>
-          <button class="btn sm ghost" data-act="copiarExeMerc" data-b="${m.id}">${I.copy}Link do programa Windows</button>
-          <button class="btn sm ghost" data-act="copiarDonoMerc">${I.copy}Link do app do dono</button></div>
-        ${l?.bloqueado && l.motivo ? `<p class="mut sm-t">Motivo mostrado pra eles: “${esc(l.motivo)}”</p>` : ''}</div>`; }).join('') || `<div class="vazio">${I.cart}<b>Nenhum mercadinho ainda</b><span>Gere um link de acesso e mande pro dono: ele entra com o Gmail e o mercadinho nasce já ligado a você.</span></div>`}
-    <div class="app-b"><button class="btn pri" data-act="novoLinkMerc">${I.plus}Novo mercadinho</button></div>
-  </section>`;
-}
 const EXES_M = {}; // instaladores com a marca do cliente (desktop-mercadinho/marcas): { 'codigo': 'Nome-Instalador.exe' }
 const exeMerc = bid => 'https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/download/mercadinho-app/' + (EXES_M[bid] || 'Mercadinho-HR-Smart-Instalador.exe');
 ACT.copiarExeMerc = async el => { try { await navigator.clipboard.writeText(exeMerc(el.dataset.b)); toast(EXES_M[el.dataset.b] ? 'Link do programa com a marca deles copiado' : 'Link do programa copiado (abre com a logo deles depois do primeiro acesso)', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
@@ -1036,15 +1055,6 @@ const semAcesso = () => { const tem = b => (S.ests || []).some(e => e.id === b) 
 const linkReal = bid => new URL('../unhas/index.html?e=' + encodeURIComponent(bid), BASE()).href;
 ACT.copiarReal = async el => { try { await navigator.clipboard.writeText(linkReal(el.dataset.b)); toast('Link do sistema dela copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 ACT.acessoReal = el => ACT.novoLinkUnhas({ dataset: {} }, semAcesso().find(p => p.bid === el.dataset.b));
-function secaoUnhas() {
-  const es = [...(S.ests || [])].sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
-  return `<section class="card"><h3>${I.users} Estúdios de beleza · na nuvem</h3>${semAcesso().map(p => `<div class="app-l nova"><div class="app-t"><i class="av lg" style="--c:${corDe(p.empresa)}">${esc(iniciais(p.empresa))}</i><span><b>${esc(p.empresa)}</b><small>Ainda sem o acesso de verdade. O link de teste não cria a conta dela.</small></span></div><div class="app-b"><button class="btn sm pri" data-act="acessoReal" data-b="${esc(p.bid)}">${I.plus}Gerar o acesso de verdade</button></div></div>`).join('')}
-    ${es.map(m => { const l = licDe(m.id), cli = S.clientes.find(c => c.bid === m.id);
-      return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${m.logo ? `<img class="av lg" src="${esc(m.logo)}" alt="">` : `<i class="av lg" style="--c:${corDe(m.nome || m.id)}">${esc(iniciais(m.nome || m.id))}</i>`}<span><b>${esc(m.nome || m.id)}</b><small>${esc(m.cidade || '')} · código <code>${esc(m.id)}</code></small></span>${chipPlano(l)}${l?.bloqueado ? '<i class="chip atrasada">Suspenso</i>' : '<i class="chip paga">No ar</i>'}</div>
-        <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${m.id}">${I.check}Reativar</button>` : `<button class="btn sm" data-act="suspender" data-b="${m.id}">${I.alert}Suspender</button>`}<button class="btn sm" data-act="combinado" data-b="${m.id}">${I.cash}Teste, mensalidade ou grátis</button>${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${m.id}">${I.users}Ligar a um cliente</button>`}<a class="btn sm ghost" target="_blank" rel="noopener" href="../unhas/${m.id === 'ellen-nails' ? 'agendar' : 'agenda'}.html?b=${encodeURIComponent(m.id)}">Página da cliente</a><button class="btn sm ghost" data-act="copiarReal" data-b="${m.id}">${I.copy}Link do sistema dela</button></div></div>`; }).join('') || (semAcesso().length ? '' : `<div class="vazio">${I.users}<b>Nenhum estúdio ainda</b><span>Gere um link de acesso e mande para a dona criar a senha dela.</span></div>`)}
-    <div class="app-b"><button class="btn pri" data-act="novoLinkUnhas">${I.plus}Novo estúdio</button></div>
-    <details class="so-demo"><summary>Demonstração, só para mostrar antes de vender</summary><p class="mut sm-t">Os dados são de exemplo e recomeçam todo dia. Para a cliente usar de verdade, gere o acesso acima.</p>${demoBar('unhas', 'Unhas, com dados de exemplo')}${demoBar('olhar', 'Sobrancelhas e cílios, com dados de exemplo')}${demoBar('completo', 'Unhas, sobrancelhas e cílios juntos')}</details></section>`;
-}
 let CU = null;
 ACT.novoLinkUnhas = (el, pr) => {
   const c = (S.convites || []).find(x => x.id === el?.dataset?.conv);
@@ -1237,8 +1247,7 @@ const PESQUISA_PA = [
 ];
 const prospects = () => S.cfg?.prospects || [];
 const salvaProspects = async lista => { S.cfg.prospects = lista; await DB.set('/hrsm', 'config', { prospects: lista }, true); };
-const urlProspect = p => new URL((SEGMENTOS[p.seg] || SEGMENTOS.outro).demo(p.nome), location.href).href;
-const textoProspect = p => `Olá! Aqui é o Hangel, da *HR Smart* 👋\n\nMontei uma demonstração do ${(SEGMENTOS[p.seg] || SEGMENTOS.outro).sistema.toLowerCase()} já com o nome da *${p.nome}*. Pode abrir e mexer à vontade, com produtos de exemplo:\n${urlProspect(p)}\n\nSe gostar, eu passo aí e mostro funcionando no seu computador.`;
+const urlProspect = p => new URL((SEGMENTOS[p.seg] || SEGMENTOS.outro).demo(p.nome), BASE()).href;
 const telZap = t => { t = String(t || '').replace(/\D/g, ''); if (!t) return ''; if (t.length <= 11) t = '55' + t; return t.length >= 12 ? t : ''; };
 const DEMOS_TODAS = [
   ['Mercadinho', '../mercadinho/index.html?demo', 'Caixa com leitor e balança, fiado, estoque e app do dono'],
@@ -1252,32 +1261,14 @@ const DEMOS_TODAS = [
   ['Site da HR Smart', '../site/', 'Vitrine com todos os sistemas'],
 ];
 function vVendas() {
-  const ps = prospects(), f = S.vFiltro || 'todos', t = (S.vBusca || '').toLowerCase();
-  const cont = k => ps.filter(p => p.etapa === k).length;
-  let lista = ps.filter(p => (f === 'todos' ? !['fechado', 'perdido'].includes(p.etapa) : p.etapa === f) && (!t || (p.nome + ' ' + (p.end || '') + ' ' + (SEGMENTOS[p.seg]?.nome || '')).toLowerCase().includes(t)));
-  lista = lista.sort((a, b) => ETAPAS.findIndex(e => e[0] === b.etapa) - ETAPAS.findIndex(e => e[0] === a.etapa) || (a.prox || '9').localeCompare(b.prox || '9') || a.nome.localeCompare(b.nome));
-  const hojeS = hoje();
-  return `${topo('Vendas', 'Lojas pra oferecer os sistemas e as demonstrações', `<button class="btn pri" data-act="vNovo">${I.plus}<span class="hm">Nova loja</span></button>`)}
-  <div class="kpis k3 kv">
-    <div class="kpi"><small>Pra contatar</small><b>${cont('novo')}</b><span>lojas na lista</span></div>
-    <div class="kpi"><small>Demo enviada</small><b>${cont('demo') + cont('contato')}</b><span>${cont('negocia')} negociando</span></div>
-    <div class="kpi"><small>Fecharam</small><b class="ok">${cont('fechado')}</b><span>${ps.length ? Math.round(cont('fechado') / ps.length * 100) : 0}% da lista</span></div>
-  </div>
-  <section class="card"><h3>${I.grid} Demonstrações de todos os sistemas</h3><p class="mut sm-t">Abra pra mostrar ou mande o link. Com o nome da loja, use o botão <b>Demo</b> de cada loja abaixo.</p>
-    <div class="dm-l">${DEMOS_TODAS.map(([n, u, d], i) => `<div class="dm"><div><b>${esc(n)}</b><span>${esc(d)}</span></div><div class="app-b"><a class="btn sm pri" target="_blank" rel="noopener" href="${esc(new URL(u, location.href).href)}">Abrir</a><button class="btn sm" data-act="vCopDemo" data-i="${i}">${I.copy}Copiar</button></div></div>`).join('')}</div></section>
-  ${!ps.length ? `<section class="card vz-pesq"><h3>${I.users} Lojas de Pilão Arcado</h3><p class="mut sm-t">Pesquisei ${PESQUISA_PA.length} lojas da cidade com potencial: padarias, lojas de celular, material de construção, farmácias, roupas e bar. Coloque na sua lista com um toque.</p><button class="btn pri" data-act="vImportar">${I.plus}Colocar as ${PESQUISA_PA.length} lojas na lista</button></section>` : ''}
-  <div class="v-fil"><div class="seg-f">${[['todos', 'Em aberto'], ...ETAPAS].map(([k, n]) => `<button class="${f === k ? 'on' : ''}" data-act="vFiltro" data-f="${k}">${n}${k !== 'todos' ? ` <i>${cont(k)}</i>` : ''}</button>`).join('')}</div>
-    <input id="vBusca" placeholder="Buscar loja" value="${esc(S.vBusca || '')}"></div>
-  <div class="v-l">${lista.map(p => { const sg = SEGMENTOS[p.seg] || SEGMENTOS.outro, z = telZap(p.zap), atr = p.prox && p.prox < hojeS && !['fechado', 'perdido'].includes(p.etapa);
-    return `<article class="v-c et-${p.etapa}"><div class="v-h"><div><b>${esc(p.nome)}</b><span>${esc(sg.nome)}${p.end ? ' · ' + esc(p.end) : ''}</span></div><button class="chip et" data-act="vEtapa" data-id="${p.id}">${etapaNome(p.etapa)} ▾</button></div>
-      ${p.obs ? `<p class="v-o">${esc(p.obs)}</p>` : ''}${p.prox ? `<p class="v-p ${atr ? 'neg' : ''}">${I.bell} ${atr ? 'Atrasado: ' : 'Próximo passo: '}${dataCurta(p.prox)}${p.passo ? ' · ' + esc(p.passo) : ''}</p>` : ''}
-      <div class="app-b"><a class="btn sm pri" target="_blank" rel="noopener" href="${esc(urlProspect(p))}">Demo</a>
-      ${z ? `<button class="btn sm wa" data-act="vZap" data-id="${p.id}">${I.wa}Mandar demo</button>` : `<button class="btn sm" data-act="vCop" data-id="${p.id}">${I.copy}Copiar mensagem</button>`}
-      ${p.insta ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://instagram.com/${esc(p.insta.replace('@', ''))}">Instagram</a>` : ''}
-      <button class="btn sm ghost" data-act="vEdit" data-id="${p.id}">${I.edit}Editar</button></div></article>`; }).join('') || `<div class="vazio">${I.check}<b>Nada aqui</b><span>${ps.length ? 'Troque o filtro ou a busca.' : 'Coloque as lojas da pesquisa ou cadastre uma nova.'}</span></div>`}</div>`;
+  const ps = prospects();
+  return VD.tela({
+    pesquisa: !ps.length ? `<section class="card vz-pesq"><h3>${I.users} Lojas de Pilão Arcado</h3><p class="mut sm-t">Pesquisei ${PESQUISA_PA.length} lojas da cidade. Coloque na sua lista com um toque.</p><button class="btn" data-act="vImportar">${I.plus}Colocar as ${PESQUISA_PA.length} lojas na lista</button></section>` : '',
+    demos: `<details class="card so-demo dm-d"><summary>Demonstrações de todos os sistemas</summary><div class="dm-l">${DEMOS_TODAS.map(([n, u, d], i) => `<div class="dm"><div><b>${esc(n)}</b><span>${esc(d)}</span></div><div class="app-b"><a class="btn sm" target="_blank" rel="noopener" href="${esc(new URL(u, BASE()).href)}">Abrir</a><button class="btn sm" data-act="vCopDemo" data-i="${i}">${I.copy}Copiar</button></div></div>`).join('')}</div></details>`,
+  });
 }
 ACT.vFiltro = el => { S.vFiltro = el.dataset.f; render(); };
-ACT.vCopDemo = async el => { const [n, u] = DEMOS_TODAS[+el.dataset.i]; try { await navigator.clipboard.writeText(`Teste o ${n.toLowerCase().startsWith('site') ? '' : 'sistema de '}${n} da HR Smart, com dados de exemplo: ${new URL(u, location.href).href}`); toast('Link copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
+ACT.vCopDemo = async el => { const [n, u] = DEMOS_TODAS[+el.dataset.i]; try { await navigator.clipboard.writeText(`Teste o ${n.toLowerCase().startsWith('site') ? '' : 'sistema de '}${n} da HR Smart, com dados de exemplo: ${new URL(u, BASE()).href}`); toast('Link copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 ACT.vImportar = async () => {
   const ag = new Date().toISOString(), ja = new Set(prospects().map(p => p.nome.toLowerCase()));
   const novos = PESQUISA_PA.filter(([n]) => !ja.has(n.toLowerCase())).map(([nome, seg, end, contato, obs]) => ({ id: novoId(), nome, seg, end, zap: /^\d+$/.test(contato) ? contato : '', insta: contato.startsWith('@') ? contato : '', obs, etapa: nome === 'Mercadinho Doce Lar' ? 'demo' : 'novo', criadoEm: ag, fonte: 'pesquisa' }));
@@ -1285,13 +1276,12 @@ ACT.vImportar = async () => {
 };
 const achaP = id => prospects().find(p => p.id === id);
 const marcaP = async (id, d) => { const l = prospects().map(p => p.id === id ? { ...p, ...d, atualizadoEm: new Date().toISOString() } : p); await salvaProspects(l); };
-ACT.vZap = async el => { const p = achaP(el.dataset.id); window.open(`https://wa.me/${telZap(p.zap)}?text=${encodeURIComponent(textoProspect(p))}`, '_blank'); if (['novo', 'contato'].includes(p.etapa)) { await marcaP(p.id, { etapa: 'demo', demoEm: hoje() }); render(); } };
-ACT.vCop = async el => { const p = achaP(el.dataset.id); try { await navigator.clipboard.writeText(textoProspect(p)); toast('Mensagem com o link copiada', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 ACT.vEtapa = el => { const p = achaP(el.dataset.id);
   sheet(`${shTop(esc(p.nome), 'Em que pé está a conversa?')}<div class="v-et">${ETAPAS.map(([k, n]) => `<button class="btn ${p.etapa === k ? 'pri' : ''}" data-act="vSetEt" data-id="${p.id}" data-e="${k}">${n}</button>`).join('')}</div>`); };
 ACT.vSetEt = async el => { await marcaP(el.dataset.id, { etapa: el.dataset.e }); fechar(); render(); toast('Atualizado', 'ok'); };
 ACT.vNovo = () => formP(null);
 ACT.vEdit = el => formP(achaP(el.dataset.id));
+const VD = vender({ S, $, esc, brl, I, DB, ACT, IN, sheet, shTop, fechar, toast, render, topo, hoje, addDays, dataCurta, novoId, mesAdd, mesNome, slugB, SEG: SEGMENTOS, ETAPAS, etapaNome, SUG, SISTEMAS, prospects, salva: salvaProspects, urlDe: urlProspect, telZap, waLink, gerar: gerarCobrancas, abrirCli, telLimpo, avulsas });
 function formP(p) {
   p = p || { etapa: 'novo', seg: 'mercadinho' };
   sheet(`${shTop(p.id ? 'Editar loja' : 'Nova loja', 'Loja pra oferecer um sistema')}<div class="form">
