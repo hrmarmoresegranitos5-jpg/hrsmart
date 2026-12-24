@@ -905,7 +905,6 @@ function abrirLuz(i){
  $('#luz').classList.add('on');document.body.style.overflow='hidden';
  const tr=$('#luzTrilho');requestAnimationFrame(()=>{tr.scrollLeft=pos*tr.clientWidth;luzInfo()});tr.focus({preventScroll:true});
 }
-let luzServ=null; // serviço da foto aberta
 function luzAtual(){const tr=$('#luzTrilho');return Math.round(tr.scrollLeft/Math.max(1,tr.clientWidth))}
 function luzInfo(){const i=luzAtual(),o=OBRAS[luzLista[i]];if(!o)return;$('#luzCont').textContent=`${i+1} de ${luzLista.length}`;$('#luzTit').textContent=o.t;$('#luzSub').textContent=o.s;luzServ=o.sv}
 window.luzIr=n=>{const tr=$('#luzTrilho');const i=Math.max(0,Math.min(luzLista.length-1,luzAtual()+n));tr.scrollTo({left:i*tr.clientWidth,behavior:reduz?'auto':'smooth'})};
