@@ -73,7 +73,7 @@ function toast(msg, tipo = 'ok', ms = 2800) {
 }
 function janela(titulo, corpo, rodape = '') {
   const f = document.createElement('div'); f.className = 'fundo';
-  f.innerHTML = `<div class="modal"><header><h2>${titulo}</h2><button class="bt-ic" data-fx>${ICO.x}</button></header><div class="corpo">${corpo}</div>${rodape ? `<footer>${rodape}</footer>` : ''}</div>`;
+  f.innerHTML = `<div class="modal"><header><h2>${titulo}</h2><button class="bt-ic" data-fx data-fechar>${ICO.x}</button></header><div class="corpo">${corpo}</div>${rodape ? `<footer>${rodape}</footer>` : ''}</div>`;
   $('#modais').append(f);
   const fechar = () => f.remove();
   f.addEventListener('mousedown', e => { if (e.target === f) fechar(); });
@@ -138,6 +138,23 @@ async function boot() {
 }
 
 /* ---------------- estrutura ---------------- */
+// ---- Gestos (kit/gestos, Padrão HR 62) ----
+const GS = window.HRGestos, GI = { resumo: 'numeros', gastos: 'caixa', estoque: 'produtos', fiado: 'fiado' };
+const nic = k => GS?.icones[GI[k]]?.replace('class="gi ', 'class="ic gi ') || ICO[k];
+const puxa = (d, e) => GS && (d || e) ? ` data-puxa="${esc(JSON.stringify({ ...(d ? { d } : {}), ...(e ? { e } : {}) }))}"` : '';
+const GA = {
+  pxCobrar: d => { const c = S.clientes.find(x => x.id === d.id); if (c) window.open(waLink(c.telefone, `Olá, ${prim(c.nome)}! Aqui é do ${S.merc.nome}. Passando pra lembrar que o seu saldo na caderneta está em ${brl(c.saldo)}. Quando puder, passe aqui pra acertar. Obrigado!`), '_blank'); },
+  pxPagar: d => { const c = S.contas.find(x => x.id === d.id); if (c) pagarConta(c); },
+  pxEditar: d => { const c = S.contas.find(x => x.id === d.id); if (c) editarConta(c); },
+  atGasto: () => { S.aba = 'gastos'; pintar(); lancarGasto(); },
+  atConta: () => { S.aba = 'gastos'; pintar(); editarConta(); },
+  atLista: () => { S.aba = 'estoque'; pintar(); $('#eLista')?.click(); },
+};
+addEventListener('click', e => { const b = e.target.closest?.('[data-act]'), f = b && GA[b.dataset.act]; if (f) f(b.dataset); });
+addEventListener('hr-segurou', e => { if (!GS || $('#modais .fundo')) return; const I = GS.icones, k = e.target.dataset.aba, l = [];
+  if (k === 'gastos') { l.push([I.caixa, 'Lançar gasto', 'atGasto']); if (S.contas) l.push([I.agenda, 'Nova conta a pagar', 'atConta']); }
+  if (k === 'estoque' && S.produtos.some(p => (+p.estoque || 0) <= 0 || (+p.estoque_min > 0 && +p.estoque <= +p.estoque_min))) l.push([I.atendente, 'Lista de compras no WhatsApp', 'atLista']);
+  if (l.length) GS.atalhos(e.target, l); });
 const ABAS = [['resumo', 'Resumo'], ['gastos', 'Gastos'], ['estoque', 'Estoque'], ['fiado', 'Fiado']];
 function montar() {
   const m = S.merc;
@@ -146,8 +163,8 @@ function montar() {
       <div class="d-tit"><b>${esc(m.nome)}</b><small>Olá, ${esc(prim(DB.user.nome))}${DEMO ? ' · demonstração' : ''}</small></div>
       <button class="bt-ic" id="dSair" title="Sair">${ICO.sair}</button></header>
     <main id="dMain"></main>
-    <nav class="d-nav">${ABAS.map(([k, t]) => `<a data-aba="${k}">${ICO[k]}<span>${t}</span></a>`).join('')}</nav></div>`;
-  $$('[data-aba]').forEach(a => a.onclick = () => { S.aba = a.dataset.aba; window.scrollTo(0, 0); pintar(); });
+    <nav class="d-nav">${ABAS.map(([k, t]) => `<a data-aba="${k}"${k === 'gastos' || k === 'estoque' ? ' data-segura' : ''}>${nic(k)}<span>${t}</span></a>`).join('')}</nav></div>`;
+  $$('[data-aba]').forEach(a => a.onclick = () => { S.aba = a.dataset.aba; window.scrollTo(0, 0); pintar(); GS?.toca(a); });
   $('#dSair').onclick = () => { if (confirm('Sair do app neste celular?')) DB.logout(); };
   pintar();
 }
@@ -236,7 +253,7 @@ function vContas() {
   const cs = S.contas, atr = cs.filter(c => diasAte(c.venc) < 0), sem = cs.filter(c => { const n = diasAte(c.venc); return n >= 0 && n <= 7; });
   return `<section class="card ct"><h3>Contas a pagar</h3>
     ${cs.length ? `<div class="ct-r"><div class="${atr.length ? 'verm' : ''}"><small>Atrasadas</small><b class="num">${brl(soma(atr, c => c.valor))}</b></div><div><small>Até 7 dias</small><b class="num">${brl(soma(sem, c => c.valor))}</b></div><div><small>Total</small><b class="num">${brl(soma(cs, c => c.valor))}</b></div></div>
-    ${cs.map(c => { const [k, t] = prazo(c); return `<div class="d-l"><button class="d-n ct-n" data-ced="${esc(c.id)}">${esc(c.descricao || c.categoria)}<small><b class="ct-${k || 'ok'}">${t}</b>${c.repete ? ' · ' + (c.repete === 'mes' ? 'todo mês' : 'toda semana') : ''}</small></button><b class="num">${brl(c.valor)}</b><button class="bt ct-pg" data-cpg="${esc(c.id)}">Paguei</button></div>`; }).join('')}`
+    ${cs.map(c => { const [k, t] = prazo(c); return `<div class="d-l"${puxa(['Pagar', 'pxPagar', { id: c.id }], ['Editar', 'pxEditar', { id: c.id }])}><button class="d-n ct-n" data-ced="${esc(c.id)}">${esc(c.descricao || c.categoria)}<small><b class="ct-${k || 'ok'}">${t}</b>${c.repete ? ' · ' + (c.repete === 'mes' ? 'todo mês' : 'toda semana') : ''}</small></button><b class="num">${brl(c.valor)}</b><button class="bt ct-pg" data-cpg="${esc(c.id)}">Paguei</button></div>`; }).join('')}`
       : '<p class="suave" style="margin:0 0 4px">Nenhuma conta em aberto. Anote luz, gás, farinha e aluguel: o aviso aparece aqui antes de vencer.</p>'}
     <button class="bt pri grande bloco" id="cNova" style="margin-top:12px">${ICO.mais} Nova conta a pagar</button></section>`;
 }
@@ -334,7 +351,7 @@ function vFiado() {
   const acima = dev.filter(c => +c.limite > 0 && +c.saldo > +c.limite).length;
   return `<div class="d-grade"><div class="kpi destaque"><small>Total pra receber</small><b class="num">${brlK(soma(dev, c => c.saldo))}</b><span>${dev.length} clientes devendo</span></div>
     <div class="kpi"><small>Acima do limite</small><b class="num ${acima ? 'verm' : ''}">${acima}</b><span>clientes</span></div></div>
-  <section class="card"><h3>Quem está devendo</h3>${dev.map(c => `<div class="d-l"><span class="d-n">${esc(c.nome)}<small>${+c.limite > 0 ? 'limite ' + brl(c.limite) : 'sem limite'}${c.telefone ? ' · ' + esc(c.telefone) : ''}</small></span><b class="num verm">${brl(c.saldo)}</b>${c.telefone ? `<a class="bt-ic" target="_blank" rel="noopener" title="Cobrar no WhatsApp" href="${waLink(c.telefone, `Olá, ${prim(c.nome)}! Aqui é do ${S.merc.nome}. Passando pra lembrar que o seu saldo na caderneta está em ${brl(c.saldo)}. Quando puder, passe aqui pra acertar. Obrigado!`)}">${ICO.whats}</a>` : ''}</div>`).join('') || '<p class="suave" style="margin:0">Ninguém devendo.</p>'}</section>`;
+  <section class="card"><h3>Quem está devendo</h3>${dev.map(c => `<div class="d-l"${puxa(null, c.telefone ? ['Cobrar', 'pxCobrar', { id: c.id }] : null)}><span class="d-n">${esc(c.nome)}<small>${+c.limite > 0 ? 'limite ' + brl(c.limite) : 'sem limite'}${c.telefone ? ' · ' + esc(c.telefone) : ''}</small></span><b class="num verm">${brl(c.saldo)}</b>${c.telefone ? `<a class="bt-ic" target="_blank" rel="noopener" title="Cobrar no WhatsApp" href="${waLink(c.telefone, `Olá, ${prim(c.nome)}! Aqui é do ${S.merc.nome}. Passando pra lembrar que o seu saldo na caderneta está em ${brl(c.saldo)}. Quando puder, passe aqui pra acertar. Obrigado!`)}">${ICO.whats}</a>` : ''}</div>`).join('') || '<p class="suave" style="margin:0">Ninguém devendo.</p>'}</section>`;
 }
 
 /* ---------------- ações de cada aba ---------------- */

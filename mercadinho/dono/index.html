@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-gestos="act">
 <head>
 <meta charset="utf-8">
 <meta property="og:type" content="website"><meta property="og:site_name" content="HR Smart"><meta property="og:title" content="App do dono · Mercadinho HR Smart"><meta property="og:description" content="Vendas, lucro, gastos e fiado no celular."><meta property="og:image" content="https://hrsmart.app.br/kit/previas/mercadinho-dono.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image">
@@ -67,6 +67,8 @@ body{background:var(--bg)}
 <div id="modais"></div>
 <div id="toasts"></div>
 <script src="../firebase-config.js?v=3"></script>
-<script type="module" src="js/dono.js?v=11"></script>
+<link rel="stylesheet" href="../../kit/gestos/gestos.css?v=5"><script src="../../kit/gestos/gestos.js?v=5"></script>
+<style>:root{--atl-fundo:var(--sup);--atl-linha:var(--borda);--atl-toque:var(--sup2)}.card{position:relative}.d-l[data-puxa]{position:relative;z-index:2;background:var(--sup)}#dMain{overflow-x:clip}.modal>header{touch-action:none}</style>
+<script type="module" src="js/dono.js?v=12"></script>
 </body>
 </html>
