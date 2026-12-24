@@ -158,10 +158,10 @@ function render() {
     ${b.online?.recado ? `<div class="recado">${esc(b.online.recado)}</div>` : ''}
   </header>
   <div class="nums sobe">${numeros(b).map(([n, t, pre]) => `<div><b>${pre || ''}<span data-n="${n}">${n}</span></b><small>${t}</small></div>`).join('')}</div>
-  <div class="orn" aria-hidden="true"><i></i></div>
+  <div class="orn" aria-hidden="true"><i></i><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M5 14.500C6 7 13 3 21 3.500c6 .4 10.500 3.500 12 8"/><path d="M5 14.500c5-2.200 12-2.400 18-.6 4.500 1.300 9 1.500 13 .3-.4-1.200-1.500-2.200-3-2.700"/><path d="M21 3.500c.6.3 1 .8 1 1.400"/></svg></div>
 
   <section class="passo"><h2><i>1</i>Escolha o serviço</h2>
-    <div class="servs">${P.servicos.map(s => `<button class="serv ${P.sel.includes(s.id) ? 'on' : ''}" data-s="${s.id}"><i class="s-ic">${icServ(s.nome)}</i><span><b>${esc(s.nome)}</b><small>${s.duracao} min</small></span><b>${brl(s.preco)}</b><i class="ck"></i></button>`).join('')}</div>
+    <div class="servs">${P.servicos.map(s => `<button class="serv ${P.sel.includes(s.id) ? 'on' : ''}${P.novo === s.id ? ' novo' : ''}" data-s="${s.id}" aria-pressed="${P.sel.includes(s.id)}"><i class="s-ic">${icServ(s.nome)}</i><span><b>${esc(s.nome)}</b><small>${s.duracao} min</small></span><i class="s-l" aria-hidden="true"></i><b>${brl(s.preco)}</b><i class="ck"></i></button>`).join('')}</div>
   </section>
 
   ${P.barbeiros.length > 1 ? `<section class="passo ${P.sel.length ? '' : 'off'}"><h2><i>2</i>Com quem?</h2>
@@ -182,7 +182,7 @@ function render() {
   ${(b.vitrine || []).length ? `<section class="passo vit"><h2><i>✦</i>Perfumes à venda na barbearia</h2>
     <div class="vits">${b.vitrine.map(p => `<div class="vi ${p.tem ? '' : 'off'}">${p.foto ? `<img class="vi-f" src="${esc(p.foto)}" alt="" loading="lazy">` : ''}<div><b>${esc(p.nome)}</b>${p.marca ? `<small class="vi-m">${esc(p.marca)}</small>` : ''}${p.desc ? `<small>${esc(p.desc)}</small>` : ''}</div><div class="vi-r"><b>${brl(p.preco)}</b>${p.tem ? (b.whatsapp ? `<a class="btn sm" href="${waLink(b.whatsapp, `Olá! Tenho interesse no perfume ${p.nome} (${brl(p.preco)}). Ainda tem?`)}" target="_blank" rel="noopener">Quero</a>` : '') : '<span class="esg">esgotado</span>'}</div></div>`).join('')}</div>
     <p class="muted mini">Dá pra comprar no dia do corte ou reservar pelo WhatsApp.</p></section>` : ''}
-  <div class="orn" aria-hidden="true"><i></i></div>
+  <div class="orn" aria-hidden="true"><i></i><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M5 14.500C6 7 13 3 21 3.500c6 .4 10.500 3.500 12 8"/><path d="M5 14.500c5-2.200 12-2.400 18-.6 4.500 1.300 9 1.500 13 .3-.4-1.200-1.500-2.200-3-2.700"/><path d="M21 3.500c.6.3 1 .8 1 1.400"/></svg></div>
   <section class="sobre"><p class="over">A barbearia</p><h2>Onde e quando</h2>
     <div class="sb-g">
       <div class="sb-c sobe"><h3>Horário de funcionamento</h3>${[1, 2, 3, 4, 5, 6, 0].map(d => { const x = (b.horarios || {})[d]; return `<div class="sb-h ${d === new Date().getDay() ? 'hoje' : ''}"><span>${DIAS[d]}${d === new Date().getDay() ? ' <small>hoje</small>' : ''}</span><b>${x?.aberto ? `${x.ini} às ${x.fim}` : 'Fechado'}</b></div>`; }).join('')}</div>
@@ -195,6 +195,13 @@ function render() {
   ${DB.modo === 'demo' ? '<p class="volta"><a href="index.html">← Voltar ao sistema da barbearia (teste)</a></p>' : ''}
   <div class="espaco"></div>
   <footer class="rodape" id="rodape"></footer>`;
+  // estilo da casa: a Bittencourtt usa o clássico inglês dos anos 1920 (letreiro, tabela de preços, risca de giz)
+  document.body.dataset.estilo = b.estilo || (/^bittencourt/.test(bid) ? 'classico' : '');
+  if (!P.entrou && !matchMedia('(prefers-reduced-motion:reduce)').matches) {   // abertura: um risco dourado corta a tela e as duas metades se afastam; tocar pula
+    const a = document.createElement('div'); a.className = 'abre'; a.setAttribute('aria-hidden', 'true'); a.innerHTML = '<i></i><i></i><b></b>';
+    document.body.append(a); a.onclick = () => a.remove(); setTimeout(() => a.remove(), 1500);
+  }
+  $('#pg').classList.toggle('entra', !P.entrou); P.entrou = true; P.novo = null;   // a entrada toca uma vez, não a cada toque
   pintaHoras(); pintaRodape(); if (P.cena) cenaLiga(); siteLiga();
   const ativo = $('.dia.on'), dias = $('.dias'); if (ativo && dias) dias.scrollLeft = ativo.offsetLeft - dias.clientWidth / 2 + ativo.clientWidth / 2; // só rola a faixa de dias, não a página
 }
@@ -257,7 +264,7 @@ function pintaRodape() {
 
 document.addEventListener('click', async e => {
   const s = e.target.closest('[data-s]'), bb = e.target.closest('[data-b]'), d = e.target.closest('[data-d]'), h = e.target.closest('[data-h]');
-  if (s) { const id = s.dataset.s; P.sel = P.sel.includes(id) ? P.sel.filter(x => x !== id) : [...P.sel, id]; P.hora = null; P.hb = null; render(); }
+  if (s) { const id = s.dataset.s; P.sel = P.sel.includes(id) ? P.sel.filter(x => x !== id) : [...P.sel, id]; P.novo = P.sel.includes(id) ? id : null; P.hora = null; P.hb = null; render(); }
   else if (bb) { P.b = bb.dataset.b; P.hora = null; P.hb = null; render(); }
   else if (d) { P.data = d.dataset.d; P.hora = null; P.hb = null; render(); }
   else if (h) { P.hora = h.dataset.h; P.hb = h.dataset.hb || null; $$('#horas .hr').forEach(x => x.classList.toggle('on', x === h)); $('#pDados').classList.remove('off'); pintaRodape(); setTimeout(() => $('#pDados').scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); if (!$('#nome').value) setTimeout(() => $('#nome').focus(), 400); }

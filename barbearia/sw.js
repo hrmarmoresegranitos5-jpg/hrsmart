@@ -1,5 +1,5 @@
 // Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=119 do index.html
-const CACHE = 'barbearia-v205';
+const CACHE = 'barbearia-v206';
 const ARQUIVOS = ['./', './index.html', './agendar.html', './css/app.css?v=182', './css/caprichado.css?v=6', './css/cantos.css?v=2', './css/vidro-hr.css?v=8', './cartao.html', './css/cartao.css?v=143', './js/cartao.js?v=176', './manifest-cartao.json', './css/agendar.css?v=119', '../kit/gestos/gestos.css?v=7', '../kit/gestos/gestos.js?v=7', '../kit/instalar/instalar.css?v=1', '../kit/instalar/instalar.js?v=1', '../kit/loja/loja.css?v=2', '../kit/loja/loja.js?v=2', './js/app.js?v=198', '../kit/aviso/aviso.css?v=25', '../kit/aviso/aviso.js?v=25', '../kit/pedido/pedido.css?v=25', '../kit/pedido/pedido.js?v=25', './js/core.js?v=176', './js/db.js?v=119', './js/db.js?v=144', './js/db.js?v=195', './js/seed.js?v=195', './js/agendar.js?v=176', './js/qr.js?v=119', './css/intro.css?v=119', './js/intro.js?v=119', './manifest.json', './icons/hr-192.png', './icons/hr-512.png', './icons/badge-96.png', './img/logo.png'];
 // Firebase guardado à parte (não some quando a versão muda): o sistema abre mesmo sem internet
 const FB = 'hr-firebase-10.12.2', FBS = ['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}.js`);
