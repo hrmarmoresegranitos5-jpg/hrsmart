@@ -40,7 +40,7 @@ const linkVitrine = () => new URL('vitrine.html', location.href.replace(/[?#].*$
 const pilha = [];
 function modal({ titulo, corpo, rodape = '', larg = false, aoFechar }) {
   const f = document.createElement('div'); f.className = 'fundo';
-  f.innerHTML = `<div class="modal ${larg ? 'larg' : ''}"><header><h2>${titulo}</h2><button class="bt-ic" data-x>${ic('x')}</button></header><div class="corpo">${corpo}</div>${rodape ? `<footer>${rodape}</footer>` : ''}</div>`;
+  f.innerHTML = `<div class="modal ${larg ? 'larg' : ''}"><header><h2>${titulo}</h2><button class="bt-ic" data-x data-fechar>${ic('x')}</button></header><div class="corpo">${corpo}</div>${rodape ? `<footer>${rodape}</footer>` : ''}</div>`;
   $('#modais').append(f); const m = { el: f, fechar() { f.remove(); const i = pilha.indexOf(m); if (i >= 0) pilha.splice(i, 1); aoFechar?.(); } }; pilha.push(m);
   f.addEventListener('mousedown', e => { if (e.target === f) m.fechar(); }); $('[data-x]', f).onclick = () => m.fechar();
   setTimeout(() => $('input:not([type=checkbox]),select,textarea', f)?.focus(), 40); return m;
@@ -70,22 +70,40 @@ const PAGS = [['inicio', 'Início'], ['estoque', 'Estoque'], ['vender', 'Vender'
 const TIT = { inicio: 'Painel do dia', estoque: 'Estoque', vender: 'Nova venda', orcamento: 'Orçamento rápido', espera: 'Lista de espera e reservas', envios: 'Envios para todo o Brasil', clientes: 'Clientes', os: 'Assistência técnica', relatorios: 'Relatórios', ajustes: 'Ajustes da loja' };
 let APRES = null;
 let pag = (location.hash || '').slice(1) || 'inicio'; if (!TIT[pag]) pag = 'inicio';
+// ---- Gestos (kit/gestos, Padrão HR 62): ícones com gesto, puxar a linha e atalhos ao segurar o menu ----
+const GS = window.HRGestos;
+const GI = { inicio: 'hoje', estoque: 'celular', vender: 'sacola', orcamento: 'cardapio', espera: 'receber', envios: 'entregador', clientes: 'clientes', os: 'ferramenta', relatorios: 'numeros', ajustes: 'ajustes', menu: 'mais' };
+const nic = k => GS?.icones[GI[k]]?.replace('class="gi ', 'class="ic gi ') || ic(k);
+const puxa = (d, e) => GS && (d || e) ? ` data-puxa="${esc(JSON.stringify({ ...(d ? { d } : {}), ...(e ? { e } : {}) }))}"` : '';
+const apDe = id => D.aps.find(a => a.id === id);
+const GA = {
+  pxVender: d => { venda = novaVenda(); venda.apId = d.id; ir('vender'); },
+  pxReservar: d => reservar(apDe(d.id)),
+  pxAvisar: d => { const e = D.espera.find(x => x.id === d.id), a = e && D.aps.find(x => combina(e, x)); if (a) window.open(waLink(e.tel, `Oi, ${prim(e.cliente)}! Aqui é da ${D.cfg.loja} 😊 Chegou o ${nomeAp(a)} ${a.cor} que você estava esperando! À vista ${brl(a.preco)} ou ${D.cfg.maxParc}x de ${brl(preco18(a.preco))}. Separo pra você?`), '_blank'); },
+  pxResolvido: d => { D.espera.find(e => e.id === d.id).status = 'atendido'; salvar(); toast('Resolvido'); repinta(); },
+  pxZap: d => { const c = D.clientes.find(x => x.id === d.id); if (c) window.open(waLink(c.tel, `Oi, ${prim(c.nome)}! Aqui é da ${D.cfg.loja}.`), '_blank'); },
+  pxVenderCli: d => { const c = D.clientes.find(x => x.id === d.id); venda = novaVenda(); if (c) venda.cli = { nome: c.nome, tel: c.tel, cpf: c.cpf || '', cidade: c.cidade || D.cfg.cidade }; ir('vender'); },
+  atNovoAp: () => formAp(), atAcess: () => { estAba = 'acess'; ir('estoque'); },
+  atEspera: () => formEspera(), atOs: () => ir('os'), atOrc: () => ir('orcamento'), atEnvios: () => ir('envios'),
+};
+addEventListener('click', e => { const b = e.target.closest?.('[data-act]'), f = b && GA[b.dataset.act]; if (f) f(b.dataset); });
+addEventListener('hr-segurou', e => { if (!GS || pilha.length) return; const I = GS.icones, l = { inicio: [[I.receber, 'Cliente esperando', 'atEspera'], [I.ferramenta, 'Assistência', 'atOs']], estoque: [[I.celular, 'Novo aparelho', 'atNovoAp'], [I.sacola, 'Acessórios', 'atAcess']], vender: [[I.cardapio, 'Orçamento rápido', 'atOrc'], [I.entregador, 'Envios', 'atEnvios']] }[e.target.dataset.pag]; if (l) GS.atalhos(e.target, l); });
 function shell() {
   const cont = { espera: esperaComMatch().length, envios: D.vendas.filter(v => v.entrega?.tipo === 'envio' && v.entrega.status === 'separando').length, os: D.os.filter(o => o.status === 'pronto').length };
-  const link = ([k, n]) => `<a data-pag="${k}">${ic(k)}<span>${n}</span>${cont[k] ? `<i class="bolinha">${cont[k]}</i>` : ''}</a>`;
+  const link = ([k, n]) => `<a data-pag="${k}"${['inicio', 'estoque', 'vender'].includes(k) ? ' data-segura' : ''}>${nic(k)}<span>${n}</span>${cont[k] ? `<i class="bolinha">${cont[k]}</i>` : ''}</a>`;
   $('#app').innerHTML = `<div class="shell"><aside class="lateral"><div class="marca">${logoSvg(D.cfg.cor)}<div><b>${esc(D.cfg.loja)}</b><small>Sistema da loja · HR Smart</small></div></div>
     <nav class="nav">${PAGS.map(link).join('')}</nav><div class="rodape"><a class="bt bloco vit-bt" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')} Ver vitrine online</a><div class="loja-nome" style="margin-top:10px">${esc(D.cfg.dono)}</div><div class="op-papel">Dono · demonstração</div></div></aside>
     <div class="principal"><header class="topo"><h1 id="titulo"></h1><span class="status demo"><i></i>Demonstração</span>${APRES ? APRES.botao() : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela" aria-label="Como usar esta tela">?</button><button class="bt pri so-pc" id="tVender">${ic('vender')} Vender</button></header><div id="avisos"></div><main class="conteudo" id="main"></main></div>
-    <nav class="navbaixo">${PAGS.slice(0, 4).map(link).join('')}<a data-mais>${ic('menu')}<span>Mais</span>${cont.espera + cont.envios + cont.os ? '<i class="bolinha">•</i>' : ''}</a></nav></div>`;
+    <nav class="navbaixo">${PAGS.slice(0, 4).map(link).join('')}<a data-mais>${nic('menu')}<span>Mais</span>${cont.espera + cont.envios + cont.os ? '<i class="bolinha">•</i>' : ''}</a></nav></div>`;
   if (window.HRVidro) { const nb = document.querySelector('.navbaixo'); if (nb) { HRVidro.aplicar(nb); HRVidro.lente(nb, 'a.ativo'); } }
   $$('[data-pag]').forEach(a => a.onclick = () => ir(a.dataset.pag));
   $('#tVender').onclick = () => ir('vender'); $('#btAjuda').onclick = () => APRES?.ajuda(pag);
-  $('[data-mais]').onclick = () => { const m = modal({ titulo: 'Menu', corpo: `<div class="menu-g">${PAGS.slice(4).map(([k, n]) => `<button class="menu-i" data-m="${k}">${ic(k)}<span>${n}</span>${cont[k] ? `<i class="bolinha">${cont[k]}</i>` : ''}</button>`).join('')}<a class="menu-i" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')}<span>Vitrine online</span></a></div>` }); $$('[data-m]', m.el).forEach(b => b.onclick = () => { m.fechar(); ir(b.dataset.m); }); };
+  $('[data-mais]').onclick = () => { const m = modal({ titulo: 'Menu', corpo: `<div class="menu-g">${PAGS.slice(4).map(([k, n]) => `<button class="menu-i" data-m="${k}">${nic(k)}<span>${n}</span>${cont[k] ? `<i class="bolinha">${cont[k]}</i>` : ''}</button>`).join('')}<a class="menu-i" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')}<span>Vitrine online</span></a></div>` }); $$('[data-m]', m.el).forEach(b => { GS?.toca(b); b.onclick = () => { m.fechar(); ir(b.dataset.m); }; }); };
   ir(pag);
 }
 function ir(p) {
   pag = p; history.replaceState(null, '', location.pathname + location.search + '#' + p);
-  $$('[data-pag]').forEach(a => a.classList.toggle('ativo', a.dataset.pag === p)); $('#titulo').textContent = TIT[p]; $('#main').scrollTop = 0; window.scrollTo(0, 0); PG[p](); pintaCard();
+  $$('[data-pag]').forEach(a => a.classList.toggle('ativo', a.dataset.pag === p)); $('#titulo').textContent = TIT[p]; $('#main').scrollTop = 0; window.scrollTo(0, 0); $$('a[data-pag].ativo').forEach(a => GS?.toca(a)); PG[p](); pintaCard();
 }
 // cards e apresentação com voz (Padrão HR 49 e 56)
 function pintaCard() { const a = $('#avisos'); if (a) a.innerHTML = APRES ? APRES.card(pag) : ''; }
@@ -176,7 +194,7 @@ function abaAps() {
 const filtraAps = base => { const t = fBusca.toLowerCase().trim(); return base.filter(a => (!fMarca || a.marca === fMarca) && (!fCond || a.cond === fCond) && (!t || `${a.modelo} ${a.gb} ${a.cor} ${a.imei}`.toLowerCase().includes(t))).sort((a, b) => b.preco - a.preco); };
 function cardAp(a) {
   const d = dias(a.entrada), [cn, cc] = COND[a.cond] || COND.seminovo;
-  return `<div class="ap ${a.status}"><div class="ap-top"><span class="ap-img ${a.status !== 'vendido' ? 'clic' : ''}" ${a.status !== 'vendido' ? `data-fo="${a.id}" title="Colocar foto"` : ''}>${figF(a)}${a.status !== 'vendido' && !(a.fotos || []).length ? `<i class="add-foto">${ic('camera')}</i>` : ''}</span><div style="min-width:0"><b>${esc(nomeAp(a))}</b><small>${esc(a.cor)} · ${esc(a.marca)}</small>
+  return `<div class="ap ${a.status}"${a.status === 'vendido' ? '' : puxa(['Vender', 'pxVender', { id: a.id }], [a.status === 'reservado' ? 'Reserva' : 'Reservar', 'pxReservar', { id: a.id }])}><div class="ap-top"><span class="ap-img ${a.status !== 'vendido' ? 'clic' : ''}" ${a.status !== 'vendido' ? `data-fo="${a.id}" title="Colocar foto"` : ''}>${figF(a)}${a.status !== 'vendido' && !(a.fotos || []).length ? `<i class="add-foto">${ic('camera')}</i>` : ''}</span><div style="min-width:0"><b>${esc(nomeAp(a))}</b><small>${esc(a.cor)} · ${esc(a.marca)}</small>
       <div class="ap-tags"><span class="tag ${cc}">${cn}</span>${a.cond !== 'novo' ? `<span class="tag ${a.bat < 85 ? 'amb' : ''}">🔋 ${a.bat}%</span>` : ''}${a.status === 'reservado' ? '<span class="tag azul">Reservado</span>' : ''}${a.status === 'estoque' && d >= 30 ? `<span class="tag verm">${d} dias parado</span>` : ''}${a.daTroca ? '<span class="tag">Veio na troca</span>' : ''}</div></div></div>
     <div class="imei">IMEI ${esc(a.imei || '—')}${a.status === 'reservado' ? ` · reservado p/ ${esc(prim(a.reserva.cliente))} até ${dataCurta(a.reserva.ate)}` : ` · entrou ${dataCurta(a.entrada)}`}</div>
     <div class="ap-p"><div><small>À vista</small><div class="v num">${brl(a.preco)}</div></div><div class="par">${D.cfg.maxParc}x de <b>${brl(preco18(a.preco))}</b><br>custo ${brl(a.custo)} · lucro <b class="bom">${brl(a.preco - a.custo)}</b></div></div>
@@ -474,7 +492,7 @@ PG.espera = () => {
   const ag = D.espera.filter(e => e.status === 'aguardando'), res = D.aps.filter(a => a.status === 'reservado');
   $('#main').innerHTML = `<div class="barra-ferr"><p class="suave" style="margin:0;flex:1">Cliente pediu um modelo que não tem? Anote aqui. Quando o aparelho chegar, o sistema avisa e você manda o WhatsApp com um toque.</p><button class="bt pri" id="eNovo">${ic('mais')} Cliente esperando</button></div>
     <div class="card" style="margin-top:12px"><h3>Esperando modelo <b class="suave">${ag.length}</b></h3><div class="lista-v">${ag.map(e => { const tem = D.aps.filter(a => combina(e, a));
-      return `<div class="lv ${tem.length ? 'tem' : ''}"><span><b>${esc(e.cliente)}</b> quer <b>${esc(e.modelo)}${e.gb ? ' ' + e.gb + ' GB' : ''}</b>${e.cor && !/qualquer/i.test(e.cor) ? ' ' + esc(e.cor) : ''}<small>desde ${dataCurta(e.em)}${e.ate ? ' · paga até ' + brl0(e.ate) : ''}${e.troca ? ' · troca: ' + esc(e.troca) : ''}</small></span>
+      return `<div class="lv ${tem.length ? 'tem' : ''}"${puxa(tem.length ? ['Avisar', 'pxAvisar', { id: e.id }] : null, ['Resolvido', 'pxResolvido', { id: e.id }])}><span><b>${esc(e.cliente)}</b> quer <b>${esc(e.modelo)}${e.gb ? ' ' + e.gb + ' GB' : ''}</b>${e.cor && !/qualquer/i.test(e.cor) ? ' ' + esc(e.cor) : ''}<small>desde ${dataCurta(e.em)}${e.ate ? ' · paga até ' + brl0(e.ate) : ''}${e.troca ? ' · troca: ' + esc(e.troca) : ''}</small></span>
         ${tem.length ? `<span class="tag verde">Tem no estoque!</span><a class="bt pri" target="_blank" rel="noopener" href="${waLink(e.tel, `Oi, ${prim(e.cliente)}! Aqui é da ${D.cfg.loja} 😊 Chegou o ${nomeAp(tem[0])} ${tem[0].cor} que você estava esperando! À vista ${brl(tem[0].preco)} ou ${D.cfg.maxParc}x de ${brl(preco18(tem[0].preco))}. Separo pra você?`)}">${ic('zap')} Avisar</a>` : `<span class="tag">Aguardando</span>`}<button class="bt-ic" data-ex="${e.id}" title="Já resolvido">${ic('ok')}</button></div>`; }).join('') || '<p class="suave">Ninguém esperando.</p>'}</div></div>
     <div class="card" style="margin-top:16px"><h3>Aparelhos reservados <b class="suave">${res.length}</b></h3><div class="lista-v">${res.map(a => `<div class="lv"><span class="ap-img">${figF(a)}</span><span><b>${esc(nomeAp(a))} ${esc(a.cor)}</b><small>${esc(a.reserva.cliente)} · sinal ${brl(a.reserva.sinal)} · até ${dataBr(a.reserva.ate)}${a.reserva.ate < hoje() ? ' · <b class="ruim">venceu</b>' : ''}</small></span><button class="bt" data-rv="${a.id}">Abrir</button></div>`).join('') || '<p class="suave">Nenhuma reserva. Reserve pelo estoque (ícone do relógio).</p>'}</div></div>`;
   $('#eNovo').onclick = () => formEspera();
@@ -519,7 +537,7 @@ PG.clientes = () => {
   const t = cliB.toLowerCase(), l = dados.filter(f[cliF]).filter(x => !t || `${x.c.nome} ${x.c.tel} ${x.c.cidade}`.toLowerCase().includes(t)).sort((a, b) => b.ult.localeCompare(a.ult));
   $('#main').innerHTML = `<div class="barra-ferr"><div class="busca">${ic('busca')}<input id="cB" class="inp" placeholder="Nome, telefone ou cidade" value="${esc(cliB)}"></div></div>
     <div class="chips" style="margin:12px 0">${[['todos', 'Todos'], ['vip', 'Compraram 2+ vezes'], ['aniv', '1 ano de compra (oferecer troca)'], ['fora', 'De outras cidades'], ['video', 'Autorizaram vídeo']].map(([k, n]) => `<button class="chip ${cliF === k ? 'ativo' : ''}" data-cf="${k}">${n}<b>${dados.filter(f[k]).length}</b></button>`).join('')}</div>
-    <div class="tabela"><div class="tl cab cl-l"><span>Cliente</span><span>Cidade</span><span>Compras</span><span>Total</span><span>Última</span></div>${l.map(x => `<div class="tl cl-l" data-cl="${x.c.id}"><span><b>${esc(x.c.nome)}</b>${x.c.video ? ' <span title="Autorizou vídeo">🎬</span>' : ''}${aniv.has(x.c.id) ? ' <span class="tag azul">1 ano</span>' : ''}<small class="suave">${esc(x.c.tel)}</small></span><span>${esc(x.c.cidade || '')}</span><span>${x.vs.length}</span><span class="num">${brl(x.tot)}</span><span>${x.ult ? dataBr(x.ult) : '—'}</span></div>`).join('')}</div>`;
+    <div class="tabela"><div class="tl cab cl-l"><span>Cliente</span><span>Cidade</span><span>Compras</span><span>Total</span><span>Última</span></div>${l.map(x => `<div class="tl cl-l" data-cl="${x.c.id}"${puxa(['Vender', 'pxVenderCli', { id: x.c.id }], x.c.tel ? ['WhatsApp', 'pxZap', { id: x.c.id }] : null)}><span><b>${esc(x.c.nome)}</b>${x.c.video ? ' <span title="Autorizou vídeo">🎬</span>' : ''}${aniv.has(x.c.id) ? ' <span class="tag azul">1 ano</span>' : ''}<small class="suave">${esc(x.c.tel)}</small></span><span>${esc(x.c.cidade || '')}</span><span>${x.vs.length}</span><span class="num">${brl(x.tot)}</span><span>${x.ult ? dataBr(x.ult) : '—'}</span></div>`).join('')}</div>`;
   $('#cB').oninput = e => { cliB = e.target.value; PG.clientes(); $('#cB').focus(); $('#cB').setSelectionRange(cliB.length, cliB.length); };
   $$('[data-cf]').forEach(b => b.onclick = () => { cliF = b.dataset.cf; PG.clientes(); });
   $$('[data-cl]').forEach(r => r.onclick = () => fichaCli(D.clientes.find(c => c.id === r.dataset.cl)));

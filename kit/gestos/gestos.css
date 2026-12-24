@@ -32,6 +32,8 @@
 .gesto .gi-garcom .a{transform-origin:12px 18.500px;animation-name:g-balanca}
 .gesto .gi-cozinha .a{animation-name:g-sol;animation-duration:.8s}
 .gesto .gi-entregador .a{animation-name:g-anda}@keyframes g-anda{0%{transform:translateX(-6px);opacity:0}60%{transform:translateX(1.200px)}}
+.gesto .gi-celular .a{transform-origin:12px 21px;animation-name:g-balanca}
+.gesto .gi-ferramenta .a{transform-origin:9px 18.500px;animation-name:g-aperta}@keyframes g-aperta{30%{transform:rotate(-24deg)}65%{transform:rotate(8deg)}}
 /* atalhos ao segurar: cores vêm do sistema por --atl-fundo, --atl-linha e --atl-toque */
 .hr-atl{position:fixed;inset:0;z-index:9000;animation:hr-atl-f .16s}.hr-atl>div{position:absolute;display:grid;min-width:212px;padding:6px;border-radius:22px;background:var(--atl-fundo,#1c1a20);border:1px solid var(--atl-linha,#ffffff26);box-shadow:0 14px 44px #0006;animation:hr-atl-a .3s cubic-bezier(.25,1.35,.5,1)}.hr-atl button{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border:0;border-radius:16px;background:none;color:inherit;font:600 15.5px/1.2 inherit;font-family:inherit;text-align:left;animation:hr-atl-b .26s ease-out calc(60ms + var(--i)*45ms) backwards}.hr-atl button:active{background:var(--atl-toque,#ffffff1f)}.hr-atl svg{flex:none;width:24px;height:24px}@keyframes hr-atl-f{from{opacity:0}}@keyframes hr-atl-a{from{opacity:0;transform:scale(.4)}}@keyframes hr-atl-b{from{opacity:0;transform:translateY(10px)}}
 /* folha que desce ao fechar */

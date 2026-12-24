@@ -40,6 +40,9 @@
   icones.cozinha = S('cozinha', '<path d="M5 11h14v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM3 11h18"/><path class="a" d="M9 8c-1.200-1.300 1.200-2.700 0-4.500M14.500 8c-1.200-1.300 1.200-2.700 0-4.500"/>');
   icones.cardapio = S('cardapio', '<rect x="5" y="3" width="14" height="18" rx="2.500"/><path class="t" pathLength="1" d="M9 8h6M9 12h6M9 16h3"/>');
   icones.entregador = S('entregador', '<g class="a"><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="17.500" cy="17.500" r="2.500"/><path d="M9 17.500h6l2-6h-4l-2 4M13 7h3l1 4.500"/></g>');
+  // loja de celulares
+  icones.celular = S('celular', '<g class="a"><rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M10.500 5.500h3"/></g><path class="t" pathLength="1" d="M9.500 12.500l1.800 1.800 3.400-3.600"/>');
+  icones.ferramenta = S('ferramenta', '<path class="a" d="M14.500 6.500a3.800 3.800 0 0 0 4.800 4.800l-8.600 8.600a2 2 0 0 1-2.800-2.800l8.600-8.600a3.800 3.800 0 0 0-2-2z"/>');
   // o sistema diz qual atributo dispara as ações: <html data-gestos="act"> usa data-act; sem nada, data-a
   var ATR = document.documentElement.dataset.gestos || 'a';
   var calmo = function () { return matchMedia('(prefers-reduced-motion:reduce)').matches; };

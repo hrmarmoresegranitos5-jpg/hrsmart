@@ -96,3 +96,9 @@
 /* Padrão visual HR: cor da marca não é cor de alerta. Destaque só com o filete da marca; meta sempre verde */
 .kpi.destaque{background:var(--sup)!important;border-color:var(--borda)!important;border-top:3px solid var(--verde)!important}
 .kpi .meta i{background:#22c55e!important}
+
+/* gestos (kit/gestos) */
+:root{--atl-fundo:var(--sup);--atl-linha:var(--borda);--atl-toque:var(--sup2)}
+.lista-v,.tabela,.ap-g,.aps,#apL{position:relative}.ap[data-puxa],.lv[data-puxa],.tl[data-puxa]{position:relative;z-index:2}.tl[data-puxa]{background:var(--sup)}.hr-puxa{border-radius:12px}
+#main{overflow-x:clip}
+@media (max-width:760px){.modal>header{touch-action:none}}
