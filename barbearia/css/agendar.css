@@ -366,3 +366,34 @@ body[data-estilo=classico] .sobre h2 { font: 800 30px/1.02 var(--serif); text-tr
 } }
 body[data-estilo=classico] .barbs { align-items: stretch; } body[data-estilo=classico] .barb { aspect-ratio: auto; min-height: 168px; }
 body[data-estilo=classico] .barb b { font-size: 14px; letter-spacing: .06em; line-height: 1.15; } body[data-estilo=classico] .barb small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.500px; letter-spacing: .06em; }
+
+/* ---- Nada corta letra nem linha (pedido do Hangel, 24/12): sem recorte ao rolar, sem reticências, sem cartão por cima de cartão ---- */
+@supports ((animation-timeline: view()) and (animation-range: 0% 100%)) { @media (prefers-reduced-motion: no-preference) {
+  .passo h2, .sobre h2, .over, body[data-estilo=classico] .jornal { animation: titulo2 linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; } @keyframes titulo2 { from { opacity: 0; transform: translateX(-16px); filter: blur(5px); } }
+  .barb, .sb-h { animation: linha2 linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; } @keyframes linha2 { from { opacity: 0; transform: translateX(-14px); } }
+  body[data-estilo=classico] .barb { animation: carta linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  .hero.rico:not(.pos) .h-aro, .hero.rico:not(.pos) h1 { animation: none; }
+  .entra .hero.rico:not(.pos) .h-aro { animation: e-aro 1.05s .7s var(--sai) both; } .entra .hero.rico:not(.pos) h1 { animation: e-brilho 1.5s 1.5s ease-out both; }
+  .e-cid .c1, .e-cid .c2 { animation: none; }
+} }
+.pl { overflow: visible; padding: 0; margin: 0; } .entra .pl { overflow: hidden; padding: .22em .04em .1em; margin: -.22em -.04em -.1em; }
+.sb-c:first-child { position: relative; top: auto; } .sb-c:last-child { box-shadow: none; } body[data-estilo=classico] .sb-c:last-child { box-shadow: inset 0 0 0 4px #12110e, inset 0 0 0 5px var(--line); }
+.topo b { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.12; } body[data-estilo=classico] .topo b { font-size: 12.500px; letter-spacing: .06em; }
+body[data-estilo=classico] .barb small { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; letter-spacing: .02em; } body[data-estilo=classico] .barb b { overflow-wrap: anywhere; }
+body[data-estilo=classico] .barb { padding-left: 4px; padding-right: 4px; }
+.serv.novo .ck { animation-name: selo2; } @keyframes selo2 { from { transform: scale(1.35) rotate(-18deg); opacity: 0; } }
+/* pontilhado até o preço: só aparece quando cabe um trecho de verdade, para não parecer reticências */
+body[data-estilo=classico] .s-l { border-bottom: 0; min-width: 0; flex: 1 1 0; } body[data-estilo=classico] .s-l::before { content: ""; display: block; width: clamp(0px, calc((100% - 30px) * 999), 100%); border-bottom: 2px dotted var(--line2); } body[data-estilo=classico] .serv.on .s-l::before { border-color: var(--gold); }
+body[data-estilo=classico] .serv span { flex: 0 1 auto; } body[data-estilo=classico] .serv span b { overflow-wrap: anywhere; }
+@media (min-width: 700px) { .hero.rico { -webkit-mask-image: none; mask-image: none; } }
+body[data-estilo=classico] .jornal { grid-template-columns: 1fr; text-align: center; } body[data-estilo=classico] .jornal span:last-child { text-align: center; }
+.nums small, .hero-l a, .st { overflow-wrap: anywhere; } .rodape b, .rodape small { overflow-wrap: anywhere; }
+.dias, .hg-hs { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 34px), transparent); }
+/* nome do serviço nunca quebra no meio da palavra: a letra diminui antes */
+body[data-estilo=classico] .serv { gap: 9px; padding-left: 10px; padding-right: 10px; } body[data-estilo=classico] .serv span { min-width: min-content; }
+body[data-estilo=classico] .serv span b { overflow-wrap: normal; word-break: keep-all; hyphens: none; font-size: 15px; letter-spacing: .05em; } body[data-estilo=classico] .serv small { white-space: nowrap; }
+@media (max-width: 380px) { body[data-estilo=classico] .serv span b { font-size: 13.500px; letter-spacing: .03em; } body[data-estilo=classico] .serv > b { font-size: 16px; } body[data-estilo=classico] .s-ic { width: 34px; height: 34px; } body[data-estilo=classico] .ck { width: 22px; height: 22px; } }
+@media (max-width: 335px) { body[data-estilo=classico] .serv span b { font-size: 12.500px; letter-spacing: .01em; } body[data-estilo=classico] .serv > b { font-size: 15px; } body[data-estilo=classico] .serv { gap: 7px; } }
+body[data-estilo=classico] .barb { padding-bottom: 34px; padding-top: 30px; } body[data-estilo=classico] .barb b, body[data-estilo=classico] .barb small { overflow-wrap: normal; word-break: keep-all; } body[data-estilo=classico] .barb small { font-size: 9px; }
+@media (max-width: 380px) { body[data-estilo=classico] .barbs { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); } }
+body[data-estilo=classico] .hero.rico:not(.pos) { padding-bottom: 196px; } body[data-estilo=classico] .hero.rico:not(.pos) .e-cid { height: 160px; }
