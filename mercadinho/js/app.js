@@ -891,21 +891,23 @@ const navDividida = pags => {
   const baixo = NAV_PRINCIPAL().map(id => pags.find(p => p.id === id)).filter(Boolean);
   return { baixo, mais: pags.filter(p => !baixo.includes(p)) };
 };
+const segura = id => ['vender', 'produtos', 'fiado', 'caixa'].includes(id) ? ' data-segura' : '';
 function linksBaixo(pags) {
   const { baixo, mais } = navDividida(pags);
-  return baixo.map(p => `<a data-pag="${p.id}">${ic(p.id)}<span>${p.nome}</span></a>`).join('')
-    + (mais.length ? `<a data-mais role="button" aria-label="Mais opções">${ic('menu')}<span>Mais</span></a>` : '');
+  return baixo.map(p => `<a data-pag="${p.id}"${segura(p.id)}>${nic(p.id)}<span>${p.nome}</span></a>`).join('')
+    + (mais.length ? `<a data-mais role="button" aria-label="Mais opções">${nic('menu')}<span>Mais</span></a>` : '');
 }
 function abrirMais(pags) {
   const { mais } = navDividida(pags);
-  const m = abrirModal({ titulo: 'Mais', corpo: `<div class="mais-lista">${mais.map(p => `<button class="bt bloco mais-it" data-ir="${p.id}">${ic(p.id)}<span>${p.titulo}</span></button>`).join('')}<button class="bt bloco mais-it" data-sairconta>${ic('sair')}<span>Sair deste aparelho</span></button></div>` });
+  const m = abrirModal({ titulo: 'Mais', corpo: `<div class="mais-lista">${mais.map(p => `<button class="bt bloco mais-it" data-ir="${p.id}">${nic(p.id)}<span>${p.titulo}</span></button>`).join('')}<button class="bt bloco mais-it" data-sairconta>${ic('sair')}<span>Sair deste aparelho</span></button></div>` });
   $('[data-sairconta]', m.el).onclick = () => { m.fechar(); sairConta(); };
   $$('[data-ir]', m.el).forEach(b => b.onclick = () => { m.fechar(); ir(b.dataset.ir); });
+  $$(".mais-it", m.el).forEach(b => GS?.toca(b));
 }
 function montarShell() {
   try { const sg = ehPadaria() ? 'padaria' : 'mercadinho'; if (localStorage.getItem('mc_segmento') !== sg) { localStorage.setItem('mc_segmento', sg); if (sg === 'padaria') { const m = document.querySelector('link[rel="manifest"]'); if (m) m.setAttribute('href', 'manifest-padaria.json'); const t = document.querySelector('link[rel="apple-touch-icon"]'); if (t) t.setAttribute('href', 'icons/padaria-192.png'); } } } catch { } // nome/ícone certos na hora de instalar
   const pags = PAGINAS.filter(p => !p.oculto && (!p.dono || ehDono()) && (!p.padaria || ehPadaria()) && (!p.mod || modOn(p.mod)));
-  const links = pags.map(p => `<a data-pag="${p.id}">${ic(p.id)}<span>${p.nome}</span>${p.tecla ? `<kbd>${p.tecla}</kbd>` : ''}</a>`).join('');
+  const links = pags.map(p => `<a data-pag="${p.id}">${nic(p.id)}<span>${p.nome}</span>${p.tecla ? `<kbd>${p.tecla}</kbd>` : ''}</a>`).join('');
   $('#app').innerHTML = `<div class="shell">
     <aside class="lateral"><div class="marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>${nomeSeg()} · HR Smart</small></div></div>
       <nav class="nav" data-pilula="lat">${links}</nav>
@@ -939,6 +941,38 @@ function atualizarStatus() {
   else { el.className = 'status'; el.innerHTML = '<i></i>Online'; }
 }
 const PG = {};
+// ---- Gestos (kit/gestos, Padrão HR 62): ícones com gesto, puxar a linha e atalhos ao segurar o menu ----
+const GS = window.HRGestos;
+const GI = { vender: 'vender', produtos: 'produtos', fiado: 'fiado', caixa: 'caixa', comandas: 'comandas', encomendas: 'encomendas', producao: 'producao', relatorios: 'numeros', ajustes: 'ajustes', menu: 'mais' };
+const nic = id => GS?.icones[GI[id]]?.replace('class="gi ', 'class="ic gi ') || ic(id);
+const puxa = (d, e) => ` data-puxa="${esc(JSON.stringify({ ...(d ? { d } : {}), ...(e ? { e } : {}) }))}"`;
+const prodDe = id => S.produtos.find(x => x.id === id);
+const GA = {
+  pxReceber: d => { const c = S.clientes.find(x => x.id === d.id); if (c) receberFiado(c); },
+  pxCobrar: d => { const c = S.clientes.find(x => x.id === d.id); if (c) cobrarWA(c); },
+  pxChegou: d => entradaMercadoria(prodDe(d.id)),
+  pxVer: d => { const p = prodDe(d.id); if (p) verProduto(p); },
+  atPreco: () => { ir('vender'); acaoPdv('preco'); },
+  atAvulso: () => { ir('vender'); acaoPdv('avulso'); },
+  atEspera: () => { ir('vender'); retomarEspera(); },
+  atChegou: () => entradaMercadoria(),
+  atNovoProd: () => editarProduto(null).then(p => p && S.pagina === 'produtos' && PG.produtos()),
+  atAcabando: () => { prodFiltro.f = 'baixo'; prodFiltro.t = ''; ir('produtos'); },
+  atNovoCli: () => editarCliente(null).then(c => c && S.pagina === 'fiado' && PG.fiado()),
+  atDevendo: () => { cliFiltro.f = 'devendo'; cliFiltro.t = ''; ir('fiado'); },
+  atSangria: () => { ir('caixa'); movimentoCaixa('sangria'); },
+  atSuprimento: () => { ir('caixa'); movimentoCaixa('suprimento'); },
+};
+addEventListener('click', e => { const b = e.target.closest?.('[data-act]'), f = b && GA[b.dataset.act]; if (f) f(b.dataset); });
+function atalhosDe(p) {
+  const I = GS.icones, l = [];
+  if (p === 'vender') l.push([I.vender, 'Consultar preço', 'atPreco'], [I.sacola, 'Item avulso', 'atAvulso'], [I.receber, 'Vendas em espera', 'atEspera']);
+  if (p === 'produtos') { l.push([I.produtos, 'Chegou mercadoria', 'atChegou']); if (ehDono()) l.push([I.mais, 'Novo produto', 'atNovoProd']); l.push([I.receber, 'O que está acabando', 'atAcabando']); }
+  if (p === 'fiado') l.push([I.clientes, 'Novo cliente', 'atNovoCli'], [I.fiado, 'Quem está devendo', 'atDevendo']);
+  if (p === 'caixa' && S.caixa) l.push([I.caixa, 'Sangria (retirada)', 'atSangria'], [I.mais, 'Suprimento (reforço)', 'atSuprimento']);
+  return l;
+}
+addEventListener('hr-segurou', e => { const b = e.target, l = GS && !pilha.length ? atalhosDe(b.dataset.pag) : []; if (l.length) GS.atalhos(b, l); });
 function ir(p) {
   if (pdvAtivo()) p = 'vender';
   if (S.tour != null && S.tourTela && p !== (S.tourTela === 'pdv' ? 'vender' : S.tourTela)) fimTour();   // saiu da tela: fecha a explicação dela
@@ -951,6 +985,7 @@ function ir(p) {
   const noMais = !$(`.navbaixo [data-pag="${p}"]`);
   $('.navbaixo [data-mais]')?.classList.toggle('ativo', noMais);
   $('#main').scrollTop = 0;
+  $$('a[data-pag].ativo').forEach(a => GS?.toca(a));
   pintarAvisos();
   PG[p]();
   caprichar(true);
@@ -960,7 +995,7 @@ let _cpObs = null, _cpT = 0;
 function caprichar(novaTela) {
   const main = $('#main'); if (!main) return;
   if (novaTela) { main.classList.remove('cp-entra'); void main.offsetWidth; main.classList.add('cp-entra'); clearTimeout(_cpT); _cpT = setTimeout(() => main.classList.remove('cp-entra'), 900);
-    setTimeout(() => { try { if (!window.HREfeitos?.rola) return; $$('.kpi b', main).forEach(el => { const t = el.textContent.trim(), m = t.match(/^(R\$\s?)?(-?[\d.]+(?:,\d+)?)(.*)$/); if (!m) return; const v = +m[2].replace(/\./g, '').replace(',', '.'); if (!isFinite(v) || !v) return; const din = !!m[1], dec = (m[2].split(',')[1] || '').length, suf = m[3];
+    setTimeout(() => { try { if (!window.HREfeitos?.rola) return; if (S.pagina !== 'caixa') $$('.kpi b', main).forEach(el => { const t = el.textContent.trim(), m = t.match(/^(R\$\s?)?(-?[\d.]+(?:,\d+)?)(.*)$/); if (!m) return; const v = +m[2].replace(/\./g, '').replace(',', '.'); if (!isFinite(v) || !v) return; const din = !!m[1], dec = (m[2].split(',')[1] || '').length, suf = m[3];
       HREfeitos.rola(el, v, { tempo: 700, formato: x => (din ? 'R$ ' : '') + x.toLocaleString('pt-BR', { minimumFractionDigits: din ? 2 : dec, maximumFractionDigits: din ? 2 : dec }) + suf }); }); } catch (e) { } }, 120); }
   if (!_cpObs) { _cpObs = new MutationObserver(() => { clearTimeout(_cpObs.t); _cpObs.t = setTimeout(marcarPilulas, 30); }); _cpObs.observe($('#app'), { childList: true, subtree: true }); }
   marcarPilulas();
@@ -1743,7 +1778,7 @@ PG.produtos = () => {
     const tot = r.length; r = r.slice(0, 300);
     $('#pLista').innerHTML = !tot ? `<div class="card vazio">${ic('produtos', 'ic-grande')}<b>Nenhum produto aqui</b>${ehDono() && !S.produtos.length ? '<span>Cadastre um por um ou importe sua planilha em Ajustes.</span>' : ''}</div>` :
       `<div class="tabela"><div class="tl tl-prod cab"><span>Código</span><span>Produto</span><span class="dir">Preço</span><span class="dir">Estoque</span><span>Validade</span></div>
-      ${r.map(([p, s]) => `<div class="tl tl-prod clic" data-id="${p.id}">
+      ${r.map(([p, s]) => `<div class="tl tl-prod clic" data-id="${p.id}"${prodFiltro.f === 'off' ? '' : puxa(['Chegou', 'pxChegou', { id: p.id }], ehDono() ? ['Editar', 'pxVer', { id: p.id }] : null)}>
         <span class="t2 num so-pc">${esc(p.codigo || (p.codigo_balanca ? 'Balança ' + p.codigo_balanca : '—'))}</span>
         <div class="it-n">${mini(p.foto)}<div style="min-width:0"><div class="t1">${esc(p.nome)}</div><div class="t2">${esc(p.categoria || '')}${ehDono() && +p.preco_custo ? ` · custo ${brl(p.preco_custo)} · margem ${fmtN(margem(p), 0)}%` : ''}</div></div></div>
         <b class="dir num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small class="suave">/kg</small>' : ''}${+p.preco_dz > 0 ? `<small class="suave"> · dz ${brl(p.preco_dz)}</small>` : ''}</b>
@@ -2027,7 +2062,7 @@ async function editarProduto(p, pre = {}) {
 /* Chegou mercadoria: a funcionária digita a quantidade, * e bipe (ex.: 30* e bipa o arroz).
    Produto que já existe: soma no estoque na hora. Código novo: o sistema busca nome, categoria e foto pelo código
    e só pede o preço; se ela não souber o preço, o produto fica "sem preço" pro dono colocar. */
-function entradaMercadoria() {
+function entradaMercadoria(ja) {
   const feitas = []; let prox = null;
   const m = abrirModal({
     titulo: 'Chegou mercadoria', larg: true,
@@ -2115,6 +2150,7 @@ function entradaMercadoria() {
       else { bip(false); toast('Produto não encontrado', 'erro'); }
     } catch (er) { toast('Erro: ' + (er.message || er), 'erro'); }
   });
+  if (ja) setTimeout(() => detalhar(ja), 80);
 }
 
 /* =====================================================================
@@ -2140,7 +2176,7 @@ PG.fiado = () => {
     r = [...r].sort((a, b) => cliFiltro.f === 'devendo' ? b.saldo - a.saldo : a.nome.localeCompare(b.nome));
     $('#cLista').innerHTML = !r.length ? `<div class="card vazio">${ic('fiado', 'ic-grande')}<b>${cliFiltro.f === 'devendo' ? 'Ninguém devendo' : cliFiltro.f === 'acima' ? 'Ninguém passou do limite' : 'Nenhum cliente'}</b></div>` :
       `<div class="tabela"><div class="tl tl-cli cab"><span>Cliente</span><span>Telefone</span><span>Limite</span><span class="dir">Deve</span></div>
-      ${r.map(c => { const pct = +c.limite > 0 ? Math.min(100, c.saldo / c.limite * 100) : 0; return `<div class="tl tl-cli clic" data-id="${c.id}">
+      ${r.map(c => { const pct = +c.limite > 0 ? Math.min(100, c.saldo / c.limite * 100) : 0; return `<div class="tl tl-cli clic" data-id="${c.id}"${puxa(+c.saldo > 0.004 ? ['Receber', 'pxReceber', { id: c.id }] : null, c.telefone && +c.saldo > 0.004 ? ['Cobrar', 'pxCobrar', { id: c.id }] : null)}>
         <div><div class="t1">${esc(c.nome)}</div>${c.endereco ? `<div class="t2">${esc(c.endereco)}</div>` : ''}</div>
         <span class="t2 so-pc">${esc(c.telefone || '—')}</span>
         <div class="so-pc">${+c.limite > 0 ? `<span class="t2 num">${brl(c.limite)}</span><div class="lim"><i class="${pct >= 100 ? 'estour' : pct >= 80 ? 'alto' : ''}" style="width:${pct}%"></i></div>` : '<span class="t2">Sem limite</span>'}</div>
@@ -2195,6 +2231,11 @@ async function anonimizarCliente(c) {
   S.clientes = S.clientes.filter(x => x.id !== c.id); guardarCache();
   return ops.length - 2;
 }
+function cobrarWA(c) {
+  const tel = String(c.telefone || '').replace(/\D/g, ''); const fone = tel.length <= 11 ? '55' + tel : tel;
+  const msg = `Olá, ${c.nome.split(' ')[0]}! Aqui é do ${S.loja.nome}. Passando para lembrar que o seu saldo na caderneta está em ${brl(c.saldo)}. Quando puder, passe aqui para acertar. Obrigado pela preferência!`;
+  window.open(`https://wa.me/${fone}?text=${encodeURIComponent(msg)}`, '_blank');
+}
 async function fichaCliente(c) {
   const m = abrirModal({
     titulo: esc(c.nome), larg: true,
@@ -2214,11 +2255,7 @@ async function fichaCliente(c) {
     <b class="dir num ${x.tipo === 'compra' ? 'verm' : 'bom'}">${x.tipo === 'compra' ? '+' : '−'} ${brl(x.valor)}</b></div>`).join('')}</div>` : '<div class="card vazio"><span>Nenhum movimento ainda.</span></div>';
   $('[data-rec]', m.el).onclick = async () => { m.fechar(); await receberFiado(c); };
   $('[data-ed]', m.el).onclick = async () => { m.fechar(); await editarCliente(c); if (S.pagina === 'fiado') PG.fiado(); };
-  $('[data-wa]', m.el).onclick = () => {
-    const tel = String(c.telefone || '').replace(/\D/g, ''); const fone = tel.length <= 11 ? '55' + tel : tel;
-    const msg = `Olá, ${c.nome.split(' ')[0]}! Aqui é do ${S.loja.nome}. Passando para lembrar que o seu saldo na caderneta está em ${brl(c.saldo)}. Quando puder, passe aqui para acertar. Obrigado pela preferência!`;
-    window.open(`https://wa.me/${fone}?text=${encodeURIComponent(msg)}`, '_blank');
-  };
+  $('[data-wa]', m.el).onclick = () => cobrarWA(c);
   $('[data-ext]', m.el).onclick = () => imprimir(`${cabecalhoCupom()}<div class="cp-c"><b>EXTRATO DO FIADO</b></div><div>Cliente: ${esc(c.nome)}</div><div>${dataHora(agoraISO())}</div><div class="cp-sep"></div>
     ${movs.slice(0, 40).reverse().map(x => `<div class="cp-l"><span>${dataCurta(x.criado_em)} ${x.tipo === 'compra' ? 'Compra' : x.tipo === 'pagamento' ? 'Pagto' : 'Estorno'}</span><span>${x.tipo === 'compra' ? '' : '-'}${fmtN(x.valor)}</span></div>`).join('')}
     <div class="cp-sep"></div><div class="cp-l cp-tot"><span>SALDO DEVEDOR</span><span>${brl(c.saldo)}</span></div><div class="cp-c cp-mini">Sistema HR Smart</div>`);
@@ -2668,7 +2705,16 @@ PG.caixa = async () => {
   $('#bSup').onclick = () => movimentoCaixa('suprimento');
   $('#bFech').onclick = () => fecharCaixa(c, r);
   if (ehDono()) historicoCaixas();
+  rolaCaixa(c.id);
 };
+// número do caixa que mudou desde a última vez: rola depois que a janela fecha
+const VCX = {};
+function rolaCaixa(id) {
+  const es = $$('#main .kpi b'), agora = es.map(e => e.textContent), antes = VCX[id]; VCX[id] = agora;
+  if (!antes || !GS) return;
+  const vai = () => { if (pilha.length) return setTimeout(vai, 250); es.forEach((e, i) => { if (e.isConnected && antes[i] !== agora[i]) GS.rola(e, antes[i]); }); };
+  setTimeout(vai, 200);
+}
 function tabelaVendas(vs) {
   if (!vs.length) return '<div class="card vazio"><span>Nenhuma venda ainda.</span></div>';
   return `<div class="tabela"><div class="tl tl-vnd cab"><span>Hora</span><span>Itens</span><span>Pagamento</span><span class="dir">Total</span><span></span></div>

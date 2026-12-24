@@ -653,3 +653,9 @@ body.modo-pdv #tour{left:auto;right:16px;bottom:100px}body.modo-pdv #tour.em-cim
 .div-tr{margin-bottom:10px;padding:10px 12px;border-radius:12px;background:var(--verde-cl);font-weight:600}.div-tr b{font-size:20px}
 
 @media (max-width:899px){.tl.tl-vnd{grid-template-columns:46px minmax(0,1fr) auto!important;column-gap:10px;align-items:center}.tl.tl-vnd>.so-pc,.tl.tl-vnd.cab>:nth-child(3),.tl.tl-vnd.cab>:nth-child(5){display:none!important}}
+
+/* gestos (kit/gestos): puxar a linha, segurar o menu e janela que se arrasta */
+:root { --atl-fundo: var(--sup); --atl-linha: var(--borda); --atl-toque: var(--sup2); }
+.tabela { position: relative; } .tl[data-puxa] { background: var(--sup); position: relative; z-index: 2; }
+.navbaixo a[data-segura] { -webkit-touch-callout: none; }
+@media (max-width: 760px) { .modal > header { touch-action: none; } }

@@ -27,6 +27,13 @@
   icones.tesoura = S('tesoura', '<g class="a"><circle cx="6" cy="6.500" r="2.800"/><path d="M8.300 8.200L20 18"/></g><g class="b"><circle cx="6" cy="17.500" r="2.800"/><path d="M8.300 15.800L20 6"/></g>');
   icones.sacola = S('sacola', '<path d="M5.500 8.500h13l1 11.500h-15z"/><path class="a" d="M8.800 11V7a3.200 3.200 0 0 1 6.400 0v4"/>');
   icones.chegou = S('chegou', '<path d="M12 21s6.500-5.800 6.500-11A6.500 6.500 0 0 0 5.500 10c0 5.200 6.500 11 6.500 11z"/><path class="t" pathLength="1" d="M9.300 10.200l2 2 3.600-3.800"/>');
+  // mercadinho e padaria
+  icones.vender = S('vender', '<g class="a"><path d="M4 7V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V7M20 17v1.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V17"/></g><path d="M8 8.500v7M11 8.500v7M13.500 8.500v7M16 8.500v7"/><path class="b" d="M3 12h18"/>');
+  icones.produtos = S('produtos', '<path d="M4 10.500V19a1.500 1.500 0 0 0 1.500 1.500h13A1.500 1.500 0 0 0 20 19v-8.500"/><path class="a" d="M3 6.500h18v4H3z"/><path d="M10 14h4"/>');
+  icones.fiado = S('fiado', '<path d="M6 3.500h11.500v17H7.500A1.500 1.500 0 0 1 6 19z"/><path class="a" d="M6 3.500V19a1.500 1.500 0 0 1 1.500-1.500h10"/><path class="t" pathLength="1" d="M9 8h5.500M9 11.500h4"/>');
+  icones.comandas = S('comandas', '<g class="a"><path d="M6 3.500h12V21l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500L6 21z"/></g><path class="t" pathLength="1" d="M9 8.500h6M9 12.500h6"/>');
+  icones.encomendas = S('encomendas', '<path d="M4.500 12h15v8.500h-15z"/><path d="M4.500 16c2.500 1.800 5-1.800 7.500 0s5-1.800 7.500 0"/><path class="a" d="M12 12V8M12 3.800c1.300 1.200 1.300 2.700 0 2.700s-1.300-1.500 0-2.700z"/>');
+  icones.producao = S('producao', '<path class="a" d="M12 3c.8 3.800 6 5.500 6 10.800A6 6 0 0 1 6 14c0-2.300 1.200-3.900 2.400-4.700.1 1.800.9 2.700 2 3.200C9.800 9 10.400 5.500 12 3z"/>');
   // o sistema diz qual atributo dispara as ações: <html data-gestos="act"> usa data-act; sem nada, data-a
   var ATR = document.documentElement.dataset.gestos || 'a';
   var calmo = function () { return matchMedia('(prefers-reduced-motion:reduce)').matches; };
@@ -47,10 +54,10 @@
   var A = null;
   document.addEventListener('pointerdown', function (e) {
     var b = e.target.closest && e.target.closest('button,a'); if (b && b.querySelector('.gi')) toca(b);
-    var h = e.target.closest && e.target.closest('.fl>header,.sheet>.grip,.sheet>.sh'); if (h && !b && e.pointerType !== 'mouse' && !(h.parentElement.scrollTop > 0)) A = { fl: h.parentElement, y: e.clientY, t: performance.now(), d: 0 };
+    var h = e.target.closest && e.target.closest('.fl>header,.sheet>.grip,.sheet>.sh,.modal>header'); if (h && !b && e.pointerType !== 'mouse' && !(h.parentElement.scrollTop > 0)) A = { fl: h.parentElement, y: e.clientY, t: performance.now(), d: 0 };
   }, true);
   document.addEventListener('pointermove', function (e) { if (!A) return; A.d = Math.max(0, e.clientY - A.y); A.fl.style.animation = 'none'; A.fl.style.transition = 'none'; A.fl.style.transform = 'translateY(' + A.d + 'px)'; }, { passive: true });
-  function solta(e) { if (!A) return; var a = A, v = a.d / Math.max(1, performance.now() - a.t); A = null; if (!a.d) return; if (e.type === 'pointerup' && (a.d > 130 || (a.d > 50 && v > .7))) { var x = a.fl.querySelector('header [data-a=fecha],.sh [data-act=fechar]'); if (x) { if (a.fl.classList.contains('sheet')) { a.fl.style.transition = 'transform .2s ease-in'; a.fl.style.transform = 'translateY(105%)'; } return x.click(); } } a.fl.style.transition = 'transform .3s cubic-bezier(.3,1.35,.5,1)'; a.fl.style.transform = 'none'; }
+  function solta(e) { if (!A) return; var a = A, v = a.d / Math.max(1, performance.now() - a.t); A = null; if (!a.d) return; if (e.type === 'pointerup' && (a.d > 130 || (a.d > 50 && v > .7))) { var x = a.fl.querySelector('header [data-a=fecha],.sh [data-act=fechar],header [data-fechar]'); if (x) { if (a.fl.classList.contains('sheet')) { a.fl.style.transition = 'transform .2s ease-in'; a.fl.style.transform = 'translateY(105%)'; } if (a.fl.classList.contains('modal')) { a.fl.style.transition = 'transform .2s ease-in'; a.fl.style.transform = 'translateY(105%)'; return setTimeout(function () { x.click(); }, 180); } return x.click(); } } a.fl.style.transition = 'transform .3s cubic-bezier(.3,1.35,.5,1)'; a.fl.style.transform = 'none'; }
   document.addEventListener('pointerup', solta); document.addEventListener('pointercancel', solta);
   // número que mudou: só os dígitos diferentes rolam. O texto certo está na tela desde o começo
   function rola(e, antes) {
