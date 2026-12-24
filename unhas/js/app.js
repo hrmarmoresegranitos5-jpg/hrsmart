@@ -1,17 +1,17 @@
 // Painel do estúdio de unhas (HR Smart). Telas em V.*, toques em A.* (data-a), formulários em F.* (data-f), "segurar" em H.* (data-h)
-import * as ID from './ideias.js?v=48';
-import { DB } from './db.js?v=48';
-import * as C from './core.js?v=48';
-import { publica } from './loja.js?v=48';
-import * as T from './atendente.js?v=48';
-import { ligar as extras } from './extras.js?v=48';
-import { ligar as crescer } from './crescer.js?v=48';
-import { ligar as bancada } from './bancada.js?v=48';
-import { ligar as suporte } from './suporte.js?v=48';
-import { ligar as comeco } from './comeco.js?v=48';
-import { ligar as janelas } from './janelas.js?v=48';
-import { RM, usaRamo, servicosDe } from './ramos.js?v=48';
-import { camposFicha, lerFicha, linkPedido, linkSite } from './agendar.js?v=48';
+import * as ID from './ideias.js?v=49';
+import { DB } from './db.js?v=49';
+import * as C from './core.js?v=49';
+import { publica } from './loja.js?v=49';
+import * as T from './atendente.js?v=49';
+import { ligar as extras } from './extras.js?v=49';
+import { ligar as crescer } from './crescer.js?v=49';
+import { ligar as bancada } from './bancada.js?v=49';
+import { ligar as suporte } from './suporte.js?v=49';
+import { ligar as comeco } from './comeco.js?v=49';
+import { ligar as janelas } from './janelas.js?v=49';
+import { RM, usaRamo, servicosDe } from './ramos.js?v=49';
+import { camposFicha, lerFicha, linkPedido, linkSite } from './agendar.js?v=49';
 const { $, $$, esc, brl, num, cent, plural, novoId, hoje, soma, dias, deYmd, dBr, dCurta, dLonga, DS, MES, MESL, min, hm, dur, telLimpo, telOk, telBr, I, FORMAS, STATUS, MODULOS, toast } = C;
 const S = { v: 'hoje', loja: {}, servicos: [], svTodos: [], ags: [], clientes: [], caixa: [], areceber: [], materiais: [], galeria: [], bloqueios: [], fichas: [], acomp: [], data: hoje(), mes: hoje().slice(0, 7), busca: '', cli: '' };
 const QDO = { antes: 'Antes', depois: 'Depois', modelo: 'Modelo' }, V = {}, A = {}, F = {}, H = {}, COLS = ['servicos', 'clientes', 'areceber', 'materiais', 'galeria', 'bloqueios', 'fichas'];
@@ -35,11 +35,11 @@ async function comecar() {
   try { await DB.init(); } catch (e) { console.error(e); return telaMsg('Sem conexão', 'Confira a internet e abra de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button>'); }
   if (DB.demo) {
     DB.bid = 'demo'; DB.user = { email: 'demonstracao', nome: 'Ellen' };
-    if (DB.vazio()) await (await import('./exemplo.js?v=48')).semear();
+    if (DB.vazio()) await (await import('./exemplo.js?v=49')).semear();
     return ligar();
   }
   if (window.HRVoz) HRVoz.padrao = false;
-  const { ligarEntrada } = await import('./entrada.js?v=48'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
+  const { ligarEntrada } = await import('./entrada.js?v=49'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
   async function seguir(u) {
     if (!u) return EN.inicio();
     try {
@@ -74,7 +74,7 @@ async function telaCriar(cod, u) {
 A.sair = () => DB.demo ? toast('Na demonstração não há conta para sair') : DB.sair(); A.recarrega = () => location.reload(); A.semConvite = async () => { history.replaceState(null, '', location.pathname); await DB.sair(); };
 A.criar = async b => {
   if (!$('#aceTermos').checked) return toast('Marque que leu os termos', 'erro'); const c = S.conv; b.disabled = true; b.textContent = 'Criando…';
-  const { LOJA_BASE, servico, foto, FOTOS_ELLEN } = await import('./exemplo.js?v=48'); usaRamo(c.modelo?.ramo); const ellen = c.bid === 'ellen-nails', img = n => foto(new URL('../exemplo/' + n, import.meta.url).href).catch(() => ''), mk = RM.k === 'olhar' && /^suellen/.test(c.bid) ? window.MARCAS_DEMO?.suellen : null;
+  const { LOJA_BASE, servico, foto, FOTOS_ELLEN } = await import('./exemplo.js?v=49'); usaRamo(c.modelo?.ramo); const ellen = c.bid === 'ellen-nails', img = n => foto(new URL('../exemplo/' + n, import.meta.url).href).catch(() => ''), mk = RM.k === 'olhar' && /^suellen/.test(c.bid) ? window.MARCAS_DEMO?.suellen : null;
   // Suellen: a marca já está preparada, a conta nasce com a logo e as cores dela
   const loja = { ...LOJA_BASE, ramo: RM.k, capaOlho: RM.k === 'olhar', sub: RM.sub, cor: RM.cor, modulos: { ...LOJA_BASE.modulos, rotina: RM.k === 'olhar', termo: RM.k === 'olhar' }, fidelidade: { meta: 10, premio: RM.dica.premio }, nome: c.empresa, whatsapp: telLimpo(c.whatsapp), cidade: c.cidade || '', ...(ellen ? { logo: await img('logo.png'), instagram: 'ellen_nail_designers', fidelidade: LOJA_BASE.fidelidade } : {}), ...(mk ? { logo: await foto(new URL('../' + mk.logo, import.meta.url).href).catch(() => ''), sub: mk.sub, frase: mk.frase, cor: mk.cor, amb: mk.amb, letra: mk.letra } : {}), ...(c.modelo || {}), convite: c.id, donoUid: DB.user.uid, donoEmail: DB.user.email, criadoEm: agora(), termosEm: agora() };
   DB.bid = c.bid;
@@ -97,7 +97,7 @@ function ligar() {
   if (!DB.demo) window.HRLoja?.lendo(() => !S.falta.size);
   if (!DB.demo) DB.ouveDoc('/licencas', DB.bid, l => { S.lic = l; S.susp = l?.bloqueado; pede(); if (S.loja.nome) SU.lembra(); });
   if (location.hash === '#atendente') { S.v = 'atendente'; history.replaceState(null, '', location.pathname + location.search); }
-  if (DB.demo) import('./apresentacao-demo.js?v=48').then(m => { m.ligar({ ir, S }); pede(); });
+  if (DB.demo) import('./apresentacao-demo.js?v=49').then(m => { m.ligar({ ir, S }); pede(); });
 }
 // paletas prontas da logo: cada opção já é destaque + ambiente, com o contraste conferido
 const paletas = l => { const ps = [...(l.paletas?.length ? l.paletas : (l.cores || []).map((c, i) => ({ nome: i ? 'Opção ' + (i + 1) : 'Da logo', cor: c, amb: c })))], at_ = (l.cor || '') + '|' + (l.amb || l.cor || ''); if (l.cor && !ps.some(p => p.cor + '|' + p.amb === at_)) ps.unshift({ nome: 'Em uso', cor: l.cor, amb: l.amb || l.cor });
@@ -207,7 +207,7 @@ V.cliente = () => {
   ${mod('tecnica') ? (l => { const u = l.length ? BC.ultTec(c.id) : {}, tec = Object.fromEntries(Object.entries(u).map(([k, x]) => [k, x.t])); return `<section class="cx"><h2>Ficha técnica</h2>${l.length ? BC.verTec(tec) + `<button class="b" data-a="tecs" data-id="${c.id}">Ver ${plural(l.length, 'visita', 'visitas')}</button>` : '<p class="mut">O que você usar em cada visita fica guardado aqui. Toque em Começar no próximo atendimento.</p>'}</section>`; })(v.filter(BC.temTec)) : ''}
   ${mod('ficha') ? `<section class="cx"><h2>Ficha de saúde</h2>${f ? `<p class="mut">Autorizada em ${dBr((f.aceiteEm || '').slice(0, 10))}. ${al.length ? '' : 'Nenhum cuidado marcado.'}</p>` : '<p class="mut">Ainda não preenchida. A cliente também pode preencher pelo link do horário dela.</p>'}<button class="b" data-a="ficha" data-id="${c.id}">${f ? 'Ver e atualizar' : 'Preencher agora'}</button></section>` : ''}</div><div>
   ${mod('fidelidade') ? `<section class="cx fid"><h2>Fidelidade</h2><div class="selos" style="--n:${Math.min(5, sl.m)}">${Array.from({ length: sl.m }, (_, i) => `<i class="${i < sl.n ? 'on' : ''}">${I.selo}</i>`).join('')}</div><p class="mut">${sl.pode ? 'Completou! ' : `Faltam ${sl.m - sl.n} para ganhar: `}${esc(S.loja.fidelidade?.premio || '')}</p>${sl.pode ? `<button class="b pri" data-a="premio" data-id="${c.id}">Entregar prêmio</button>` : ''}</section>` : ''}
-  ${mod('fotos') ? `<section class="cx"><h2>Fotos</h2><div class="fts">${(S.fotos || []).map(p => `<button data-a="foto" data-id="${p.id}"><img src="${esc(p.img)}" alt="${QDO[p.quando] || 'Depois'}, ${dBr(p.data)}"><small>${QDO[p.quando] || 'Depois'}, ${dBr(p.data).slice(0, 5)}</small></button>`).join('')}<label class="add">${I.add}<small>Antes</small><input type="file" accept="image/*" data-up="antes"></label><label class="add">${I.add}<small>Depois</small><input type="file" accept="image/*" data-up="depois"></label></div>${CR?.botaoAD(c) || ''}</section>` : ''}
+  ${mod('fotos') ? `<section class="cx"><h2>Fotos</h2><div class="fts">${(S.fotos || []).map(p => `<button data-a="foto" data-id="${p.id}" data-previa="${esc(p.img)}"><img src="${esc(p.img)}" alt="${QDO[p.quando] || 'Depois'}, ${dBr(p.data)}"><small>${QDO[p.quando] || 'Depois'}, ${dBr(p.data).slice(0, 5)}</small></button>`).join('')}<label class="add">${I.add}<small>Antes</small><input type="file" accept="image/*" data-up="antes"></label><label class="add">${I.add}<small>Depois</small><input type="file" accept="image/*" data-up="depois"></label></div>${CR?.botaoAD(c) || ''}</section>` : ''}
   ${CR?.blocoTermo(c) || ''}
   <section class="cx"><h2>Histórico</h2>${[...fut, ...v].slice(0, 30).map(a => `<button class="li" data-a="ag" data-id="${a.id}"><span><b>${esc(nomeSv(a))}</b><small>${dBr(a.data)}, ${a.hora}</small></span>${vivos(a) ? tag(STATUS[a.status], a.status) : `<strong>${brl(a.valor)}</strong>`}</button>`).join('') || '<p class="mut">As visitas aparecem aqui.</p>'}</section></div></div>`;
 };
@@ -249,7 +249,7 @@ V.suporte = () => ajuda('suporte') + SU.tela();
 const vender = () => { const l = S.loja, o = l.online || {}; if (o.ativo || DB.demo) return ''; const hs = l.horarios || C.HORARIO_PADRAO, ds = [1, 2, 3, 4, 5, 6, 0].filter(d => hs[d]?.aberto).map(d => `<li><b>${C.DL[d]}</b><span>${hs[d].ini} às ${hs[d].fim}${hs[d].pausa ? `, almoço ${hs[d].pIni} às ${hs[d].pFim}` : ''}</span></li>`).join('');
   return `<section class="cx vend"><h2>Seu site ainda não marca sozinho</h2><p class="mut">Hoje a cliente escolhe o modelo e chama você. Ligando, ela já marca o dia e a hora.</p>${temPreco() ? `<form data-f="vender">${telOk(l.whatsapp) ? '' : inp('whatsapp', 'Seu WhatsApp, com DDD', '', 'inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(74) 9 0000-0000"')}<details><summary>Seus horários de atender</summary><ul class="hrsv">${ds}</ul><button type="button" class="b" data-a="comeco" data-n="1">Mudar meus horários</button></details><button class="b pri cheio">Ligar as vendas pelo site</button></form>` : '<p><b>Primeiro, toque em uma foto e ponha o preço.</b></p>'}</section>`; };
 F.vender = async (d, f) => { const l = S.loja, w = f.whatsapp ? telLimpo(d.get('whatsapp')) : l.whatsapp; if (!telOk(w)) erro(f.whatsapp, 'Confira o WhatsApp, com DDD'); const o = { ...l.online, ativo: true }, pix = !!o.pixChave; if (!pix) o.sinal = 'nao'; await salvaLoja({ whatsapp: w, online: o, ...(pix ? {} : { modulos: { ...l.modulos, sinal: false } }), comeco: { ...l.comeco, sinal: 1 } }); toast('Pronto! As clientes já podem marcar', 'ok'); desenha(); };
-V.galeria = () => { const l = [...S.galeria].sort((a, b) => a.ordem - b.ordem), sem = l.filter(g => !(g.preco > 0)).length; return vender() + `<div class="barra"><h2>${l.length ? plural(l.length, 'foto', 'fotos') : 'Catálogo'}</h2><label class="b pri">${I.add}Pôr fotos<input type="file" accept="image/*" multiple data-up="galeria" hidden></label></div><p class="mut">A cliente vê a foto com o preço, escolhe e já marca. ${sem && l.length ? `Toque na foto para pôr o preço${sem < l.length ? `: ${sem === 1 ? 'falta 1' : `faltam ${sem}`}` : ''}. ` : ''}Use só fotos de clientes que autorizaram.</p><div class="gal">${l.map((f, i) => `<button data-a="gal" data-id="${f.id}"><img loading="lazy" src="${esc(f.img)}" alt="${esc(f.legenda || 'Foto')}">${i ? '' : '<em>Capa</em>'}<b>${esc(f.legenda || 'Sem nome')}</b>${f.preco > 0 ? C.emPromo(f) ? `<strong><s>${brl(f.preco)}</s> ${brl(f.promo)}</strong>` : `<strong>${brl(f.preco)}</strong>` : tag('Pôr preço', 'pendente')}</button>`).join('') || vazio('Nenhuma foto ainda', 'Escolha várias fotos de uma vez. Depois é só pôr nome e preço em cada uma.')}</div>${RM.k !== 'olhar' ? `<section class="cx ide"><h2>Ideias da internet</h2>${chave('data-ch="ideias"', S.loja.ideias !== false, 'Mostrar na minha página', 'A cliente escolhe uma ideia e o pedido chega com a foto')}${S.loja.ideias !== false ? `<button class="b" data-a="ideias">Escolher quais aparecem</button>` : ''}</section>` : ''}<button class="b" data-a="verCliente">Ver minha página</button>`; };
+V.galeria = () => { const l = [...S.galeria].sort((a, b) => a.ordem - b.ordem), sem = l.filter(g => !(g.preco > 0)).length; return vender() + `<div class="barra"><h2>${l.length ? plural(l.length, 'foto', 'fotos') : 'Catálogo'}</h2><label class="b pri">${I.add}Pôr fotos<input type="file" accept="image/*" multiple data-up="galeria" hidden></label></div><p class="mut">A cliente vê a foto com o preço, escolhe e já marca. ${sem && l.length ? `Toque na foto para pôr o preço${sem < l.length ? `: ${sem === 1 ? 'falta 1' : `faltam ${sem}`}` : ''}. ` : ''}Use só fotos de clientes que autorizaram.</p><div class="gal">${l.map((f, i) => `<button data-a="gal" data-id="${f.id}" data-previa="${esc(f.img)}" data-previa-t="${esc(f.legenda || '')}"><img loading="lazy" src="${esc(f.img)}" alt="${esc(f.legenda || 'Foto')}">${i ? '' : '<em>Capa</em>'}<b>${esc(f.legenda || 'Sem nome')}</b>${f.preco > 0 ? C.emPromo(f) ? `<strong><s>${brl(f.preco)}</s> ${brl(f.promo)}</strong>` : `<strong>${brl(f.preco)}</strong>` : tag('Pôr preço', 'pendente')}</button>`).join('') || vazio('Nenhuma foto ainda', 'Escolha várias fotos de uma vez. Depois é só pôr nome e preço em cada uma.')}</div>${RM.k !== 'olhar' ? `<section class="cx ide"><h2>Ideias da internet</h2>${chave('data-ch="ideias"', S.loja.ideias !== false, 'Mostrar na minha página', 'A cliente escolhe uma ideia e o pedido chega com a foto')}${S.loja.ideias !== false ? `<button class="b" data-a="ideias">Escolher quais aparecem</button>` : ''}</section>` : ''}<button class="b" data-a="verCliente">Ver minha página</button>`; };
 A.ideias = () => folha('Ideias da internet', `<p class="mut">Toque para esconder o que você não faz. Fotos livres do Pexels.</p><div class="gal idg">${ID.IDEIAS.map(i => `<button data-a="ideia" data-id="${i.id}" aria-pressed="${!(S.loja.ideiasFora || []).includes(i.id)}"><img loading="lazy" src="${ID.fotoIdeia(i.id)}" alt=""><b>${esc(i.nome)}</b><small></small></button>`).join('')}</div>`, '<button class="b pri" data-a="fecha">Pronto</button>');
 A.ideia = async b => { const id = b.dataset.id, f = S.loja.ideiasFora || [], n = f.includes(id) ? f.filter(x => x !== id) : [...f, id]; b.setAttribute('aria-pressed', !n.includes(id)); S.loja.ideiasFora = n; try { await salvaLoja({ ideiasFora: n }); } catch (e) { falhou(e); } };
 V.materiais = () => `<div class="barra"><h2>${plural(S.materiais.length, 'material', 'materiais')}</h2><button class="b pri" data-a="novoMat">${I.add}Material</button></div><div class="lista duo">${[...S.materiais].sort((a, b) => (a.qtd > a.min) - (b.qtd > b.min) || a.nome.localeCompare(b.nome)).map(m => `<div class="li"><button class="nm" data-a="mat" data-id="${m.id}"><b>${esc(m.nome)}</b><small class="${m.qtd <= m.min ? 'ruim' : ''}">${m.qtd <= m.min ? 'Acabando, ' : ''}conta em ${esc(m.un)}, mínimo ${m.min}</small>${BC?.vence(m) ? `<small class="${BC.vencendo().includes(m) ? 'ruim' : ''}">Aberto em ${dBr(m.abertoEm).slice(0, 5)}, ${BC.venceTx(m)}</small>` : ''}</button><div class="passo"><button data-a="qtd" data-id="${m.id}" data-n="-1" aria-label="Usei um" ${m.qtd > 0 ? '' : 'disabled'}>−</button><output>${m.qtd}</output><button data-a="qtd" data-id="${m.id}" data-n="1" aria-label="Comprei um">+</button></div></div>`).join('') || vazio('Nenhum material', 'Cadastre o que costuma faltar.')}</div>`;
@@ -572,9 +572,9 @@ F.cartao = async (d, f) => { const cc = S.loja.cartao || {}, tx = { ...cc.taxas,
 F.textos = async d => { const l = [...d]; await salvaLoja({ textos: Object.fromEntries(l.filter(([k]) => !k.startsWith('p_'))), antes: d.get('p_antes').trim(), depois: d.get('p_depois').trim() }); toast('Mensagens salvas', 'ok'); };
 A.link = () => { const u = DB.demo ? 'O link de verdade aparece aqui quando o sistema for ligado.' : linkSite(); folha('Meu link', `<p>Coloque na bio do Instagram e mande para as clientes.</p><div class="link">${esc(u)}</div>${S.loja.online?.ativo ? '' : '<p class="cl-ok">A agenda online está desligada. Ligue em Ajustes antes de divulgar.</p>'}`, `<button class="b" data-a="verCliente">Ver a página</button>${DB.demo ? '' : `<button class="b pri" data-a="copia" data-t="${esc(u)}">${I.copia}Copiar</button>`}`); };
 A.copia = async b => { try { await navigator.clipboard.writeText(b.dataset.t); b.innerHTML = I.ok + 'Copiado'; b.classList.add('feito'); } catch { toast('Segure o dedo no texto para copiar'); } };
-A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=48'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
-A.fechaCliente = async () => { (await import('./agendar.js?v=48')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
-A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=48')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
+A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=49'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
+A.fechaCliente = async () => { (await import('./agendar.js?v=49')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
+A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=49')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
 A.backup = async b => { if (!DB.demo && !navigator.onLine) return toast('Sem internet a cópia sai incompleta. Tente quando ela voltar.', 'erro'); b.disabled = true; try { const o = { sistema: 'HR Smart unhas', em: agora(), estudio: S.loja }; for (const c of [...COLS, 'agendamentos', 'caixa', 'fotos']) o[c] = await DB.lista(c); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })); a.download = `copia-${DB.bid}-${hoje()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(DB.demo ? 'No sistema de verdade o arquivo é baixado aqui' : 'Cópia baixada. Guarde em lugar seguro.', 'ok'); } catch (e) { falhou(e); } b.disabled = false; };
 let inst = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; });   // computador; no celular quem cuida é o kit/instalar
 const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, ios = /iphone|ipad|ipod/i.test(navigator.userAgent);

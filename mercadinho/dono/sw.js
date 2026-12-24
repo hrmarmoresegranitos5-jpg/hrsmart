@@ -1,6 +1,6 @@
 // App do dono · ao mudar arquivos, aumente a versão abaixo e os ?v= do index.html
-const CACHE = 'mercadinho-dono-v14';
-const ARQUIVOS = ['./', './index.html', './js/dono.js?v=13', '../../kit/gestos/gestos.css?v=6', '../../kit/gestos/gestos.js?v=6', '../js/db.js?v=3', '../css/app.css?v=19', '../css/acabamento.css?v=1', '../../kit/fontes/archivo.woff2', '../firebase-config.js?v=3', './manifest.json', '../icons/icon-192.png', './manifest-padaria.json', '../icons/padaria-192.png', '../js/segmento.js?v=1'];
+const CACHE = 'mercadinho-dono-v15';
+const ARQUIVOS = ['./', './index.html', './js/dono.js?v=13', '../../kit/gestos/gestos.css?v=7', '../../kit/gestos/gestos.js?v=7', '../js/db.js?v=3', '../css/app.css?v=19', '../css/acabamento.css?v=1', '../../kit/fontes/archivo.woff2', '../firebase-config.js?v=3', './manifest.json', '../icons/icon-192.png', './manifest-padaria.json', '../icons/padaria-192.png', '../js/segmento.js?v=1'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mercadinho-dono-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

@@ -2574,7 +2574,7 @@ const vitrineDepois = () => setTimeout(syncVitrine, 900);
 // Foto do produto: a do Hugo (tirada no celular) ou uma ilustração padrão enquanto não tem foto
 const CORES_PROD = ['#c9a35b', '#7a4bd1', '#c0392b', '#1f8a70', '#2e6bd1', '#b0567a', '#8a6d3b', '#3a3a3a'];
 function fotoProd(p, cls = '') {
-  if (p.foto) return `<img class="${cls}" src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy">`;
+  if (p.foto) return `<img class="${cls}" src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy" data-previa="${esc(p.foto)}" data-previa-t="${esc(p.nome)}">`;
   let h = 0; for (const ch of p.id + p.nome) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const c = CORES_PROD[h % CORES_PROD.length], f = h % 3, g = 'g' + p.id.replace(/\W/g, '');
   if (catDe(p) === 'Bebidas') {

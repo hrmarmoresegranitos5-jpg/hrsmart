@@ -1,10 +1,10 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=48';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=48';
-import { RM, usaRamo, paginaDe, CURTO } from './ramos.js?v=48';
-import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=48';
-import { reduzFoto } from './core.js?v=48';
-import { qrSvg } from './qr.js?v=48';
+import { DB } from './db.js?v=49';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=49';
+import { RM, usaRamo, paginaDe, CURTO } from './ramos.js?v=49';
+import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=49';
+import { reduzFoto } from './core.js?v=49';
+import { qrSvg } from './qr.js?v=49';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 let R, L, SV = [], MD = [], G = [], IDE = [], BS = null, P, soltar = [];
@@ -36,7 +36,7 @@ const instaBt = (t, cl = 'b') => L?.instagram ? `<button class="${cl}" data-c="i
 const linkMod = x => { const u = new URL(linkPedido()); u.searchParams.set('m', `${x.t}-${x.id.replace(/^cat_/, '')}`); return u.href; };
 
 let olhoJa = false; // abre uma vez por visita; voltando de uma etapa, já aparece aberto
-function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=48').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
+function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=49').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
 function tela(topo) {
   const q = conta();
   R.innerHTML = { servicos: vServicos, hora: vHora, dados: vDados }[P.passo]() + barra(q);

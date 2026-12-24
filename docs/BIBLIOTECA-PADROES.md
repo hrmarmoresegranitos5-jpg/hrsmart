@@ -251,13 +251,13 @@ Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 
 
 **308 · Interface — Detalhes que fazem o aplicativo parecer caro.** Dos mesmos vídeos.
 · ✅ Etiqueta "última vez" no jeito de entrar que a pessoa usou (guarda só o jeito, nunca o e-mail). ✅ Iniciais coloridas no lugar do boneco. ✅ Foto que se revela ao rolar (`animation-timeline: view()`, sem JavaScript).
-· ✅ Fileira que rola para o lado esfuma na beira enquanto tem mais (automático no `kit/gestos`; fileira nova: `data-beira`). ✅ Contador de letras só perto do limite (automático em campo de texto com `maxlength` a partir de 20). ⚪ Segurar mostra a prévia sem abrir. ✅ Só os números que mudaram rolam no saldo (`HRGestos.rola`). ✅ Segurar a aba abre atalhos (`data-segura`). ⚪ Arrastar para confirmar (pagamento, fechar o caixa).
+· ✅ Fileira que rola para o lado esfuma na beira enquanto tem mais (automático no `kit/gestos`; fileira nova: `data-beira`). ✅ Contador de letras só perto do limite (automático em campo de texto com `maxlength` a partir de 20). ✅ Segurar mostra a prévia sem abrir (`data-previa`, no `kit/gestos`; soltar fecha, tocar continua abrindo). ✅ Só os números que mudaram rolam no saldo (`HRGestos.rola`). ✅ Segurar a aba abre atalhos (`data-segura`). ✅ Arrastar para confirmar só o que não tem volta (`data-arrasta`; feito no fechar caixa do mercadinho; mouse e teclado continuam clicando). Pagamento do dia a dia não usa.
 
 **309 · Movimento — Puxar a linha, recibo e tela que recua.** Outros 40 vídeos do Hangel (24/12/2026); feito no estúdio (v47).
 · ✅ `data-puxa` em `kit/gestos`: puxar a linha para um lado ou outro dispara a ação mais usada; na primeira vez a linha se mexe sozinha para ensinar. O mesmo caminho continua existindo por toque.
 · ✅ Recibo que sai da maquininha ao receber, com o selo carimbado no fim. ✅ A tela de trás recua quando a folha sobe.
 · Regra repetida em vários vídeos: quanto mais usada a função, menos animação. Por isso o recebimento do dia a dia não pede arrastar para confirmar; arrastar ou segurar fica para o que não tem volta.
-· ⚪ Pilha de avisos. ✅ Item que sai da lista encolhe (`HRGestos.some(el)`, ou 4º valor `1` na opção do `data-puxa`). ⚪ Formulário que continua de onde parou. ⚪ Seletor de quantidade que mostra o estoque (mercadinho).
+· ⚪ Pilha de avisos. ✅ Item que sai da lista encolhe (`HRGestos.some(el)`, ou 4º valor `1` na opção do `data-puxa`). ⚪ Formulário que continua de onde parou. ✅ Quantidade mostra o estoque (mercadinho e padaria: "tem 24 no estoque", etiqueta "só tem 24" na linha; avisa, nunca impede a venda).
 
 **310 · Negócio — Ideias de produto dos mesmos vídeos.**
 · Barbearia: lista de quem sumiu há mais de 30 dias com quanto isso representa, e ranking de quem mais vem. · Restaurante: QR na mesa abre o cardápio, o pedido cai na cozinha, dá para dividir a conta e avaliar no fim (Pedido Certo). · Fidelidade: cadastro curto e cartão pronto na hora.

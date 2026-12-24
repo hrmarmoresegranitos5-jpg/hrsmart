@@ -111,6 +111,25 @@
   function beira() { clearTimeout(BT); BT = setTimeout(function () { document.querySelectorAll(BS).forEach(function (e) { if (!BV.has(e)) { BV.add(e); e.addEventListener('scroll', function () { beira1(e); }, { passive: true }); } beira1(e); }); }, 250); }
   function liga() { beira(); new MutationObserver(beira).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', beira); }
   if (document.body) liga(); else document.addEventListener('DOMContentLoaded', liga);
+  // segurar para ver a prévia sem abrir: data-previa="endereço da foto" (data-previa-t = legenda). Soltar fecha; o toque normal continua abrindo
+  var PV = null, PT;
+  function previaFecha() { clearTimeout(PT); if (!PV) return; var v = PV; PV = null; v.classList.add('sai'); setTimeout(function () { v.remove(); }, 160); }
+  document.addEventListener('pointerdown', function (e) {
+    var a = e.pointerType !== 'mouse' && e.target.closest && e.target.closest('[data-previa]'); clearTimeout(PT); if (!a || !a.dataset.previa) return; var x = e.clientX, y = e.clientY;
+    var mexe = function (m) { if (Math.abs(m.clientX - x) > 10 || Math.abs(m.clientY - y) > 10) { clearTimeout(PT); document.removeEventListener('pointermove', mexe); } }; document.addEventListener('pointermove', mexe, { passive: true });
+    PT = setTimeout(function () { document.removeEventListener('pointermove', mexe); if (!a.isConnected) return; P = null; clearTimeout(L); engole = Date.now() + 60000; navigator.vibrate && navigator.vibrate(10);
+      PV = document.createElement('div'); PV.className = 'hr-previa'; PV.setAttribute('aria-hidden', 'true'); var i = new Image(); i.src = a.dataset.previa; i.alt = ''; PV.append(i);
+      if (a.dataset.previaT) { var t = document.createElement('b'); t.textContent = a.dataset.previaT; PV.append(t); } document.body.append(PV); }, 380);
+  });
+  ['pointerup', 'pointercancel'].forEach(function (t) { document.addEventListener(t, function () { if (PV) engole = Date.now(); previaFecha(); }, true); });
+  // arrastar para confirmar o que não tem volta: <button data-arrasta="Arraste para fechar o caixa">. No toque o botão vira trilho; mouse e teclado continuam clicando
+  var AR = null, livre = 0;
+  document.addEventListener('pointerdown', function (e) { var b = e.pointerType !== 'mouse' && e.target.closest && e.target.closest('[data-arrasta]'); if (b && !b.disabled) AR = { b: b, x: e.clientX, max: Math.max(60, b.offsetWidth - 52), d: 0 }; });
+  document.addEventListener('pointermove', function (e) { if (!AR) return; AR.d = Math.max(0, Math.min(AR.max, e.clientX - AR.x)); AR.b.classList.add('puxando'); AR.b.style.setProperty('--ar', AR.d + 'px'); AR.b.style.setProperty('--arp', AR.d / AR.max); if (AR.d >= AR.max && !AR.v) { AR.v = 1; navigator.vibrate && navigator.vibrate(14); } }, { passive: true });
+  function arSolta(e) { if (!AR) return; var a = AR; AR = null; var foi = e.type === 'pointerup' && a.d >= a.max * .9; a.b.classList.remove('puxando'); if (foi) { a.b.classList.add('foi'); a.b.style.setProperty('--ar', a.max + 'px'); livre = Date.now(); setTimeout(function () { a.b.click(); }, 40); setTimeout(function () { a.b.classList.remove('foi'); a.b.style.removeProperty('--ar'); a.b.style.removeProperty('--arp'); }, 900); } else { a.b.style.removeProperty('--ar'); a.b.style.removeProperty('--arp'); if (a.d < 8 && !calmo()) { a.b.classList.remove('hr-ar-dica'); void a.b.offsetWidth; a.b.classList.add('hr-ar-dica'); } } }
+  document.addEventListener('pointerup', arSolta, true); document.addEventListener('pointercancel', arSolta, true);
+  var toque = false; document.addEventListener('pointerdown', function (e) { toque = e.pointerType !== 'mouse'; }, true);
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-arrasta]'); if (!b) return; if (e.isTrusted && toque && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   function mostraPuxar(l) { if (!l || calmo()) return; l.classList.add('hr-dica'); setTimeout(function () { l.classList.remove('hr-dica'); }, 1300); }
   // segurar: dispara "hr-segurou" no elemento com data-segura
   var L = 0;

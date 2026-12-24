@@ -356,12 +356,12 @@ function campoHTML(c) {
   }
   return `<div class="campo${full}"><label for="f_${c.id}">${c.label}${c.obrig ? ' *' : ''}</label>${input}${c.ajuda ? `<span class="ajuda" id="aj_${c.id}">${c.ajuda}</span>` : ''}</div>`;
 }
-function formulario({ titulo, campos, ok = 'Salvar', larg = false, grade = false, montar, validar, extraRodape = '' }) {
+function formulario({ titulo, campos, ok = 'Salvar', larg = false, grade = false, montar, validar, extraRodape = '', arrasta = '' }) {
   return new Promise(res => {
     const m = abrirModal({
       titulo, larg, aoFechar: r => res(r ?? null),
       corpo: `<form id="frm" class="${grade ? 'grade' : ''}" autocomplete="off">${campos.map(campoHTML).join('')}<button type="submit" hidden></button></form>`,
-      rodape: `${extraRodape}<span style="flex:1"></span><button class="bt" data-c type="button">Cancelar</button><button class="bt pri" data-ok type="button">${ok}</button>`,
+      rodape: `${extraRodape}<span style="flex:1"></span><button class="bt" data-c type="button">Cancelar</button><button class="bt pri" data-ok type="button"${arrasta ? ` data-arrasta="${esc(arrasta)}"` : ''}>${ok}</button>`,
     });
     const coletar = () => {
       const v = {};
@@ -1010,7 +1010,7 @@ function focarScan() { if (!pilha.length && S.pagina === 'vender') $('#scan')?.f
 /* =====================================================================
    VENDER (PDV)
    ===================================================================== */
-const mini = (url, cls = '') => `<span class="mini ${cls}">${url ? `<img loading="lazy" src="${esc(url)}" alt="" onerror="this.remove()">` : ''}${ic('produtos')}</span>`;
+const mini = (url, cls = '') => `<span class="mini ${cls}"${url ? ` data-previa="${esc(url)}"` : ''}>${url ? `<img loading="lazy" src="${esc(url)}" alt="" onerror="this.remove()">` : ''}${ic('produtos')}</span>`;
 const totalCarrinho = () => r2(soma(S.carrinho, i => i.total));
 PG.vender = () => {
   if (!S.caixa) return telaAbrirCaixa();
@@ -1115,15 +1115,18 @@ function qtdRapidos() {
     if (q.textContent !== t) { q.textContent = t; q.hidden = !t; b.classList.toggle('na-venda', !!t); if (t) { q.classList.remove('pula'); void q.offsetWidth; q.classList.add('pula'); } }
   });
 }
+// só mostra o estoque de quem controla (tem número lançado); nunca impede a venda
+const temEst = p => !!p && (p.unidade || 'un') !== 'kg' && Number.isFinite(+p.estoque) && (+p.estoque > 0 || +p.estoque_min > 0);
+const estDoItem = it => { const p = it.produto_id && !it.balanca && it.unidade !== 'dz' && S.produtos.find(x => x.id === it.produto_id); return temEst(p) ? p : null; };
 function perguntarQtd(p) {
   return new Promise(res => {
     let feito = false;
     const m = abrirModal({
       titulo: `Quantos ${esc(p.nome)}?`, aoFechar: () => { if (!feito) res(null); },
-      corpo: `<div class="qtd-rap">${[1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30].map(n => `<button class="bt grande" data-q="${n}">${n}</button>`).join('')}</div>
+      corpo: `<div class="qtd-rap">${[1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30].map(n => `<button class="bt grande${temEst(p) && n > Math.max(0, +p.estoque) ? ' q-falta' : ''}" data-q="${n}">${n}</button>`).join('')}</div>
         ${+p.preco_venda > 0 ? `<p class="suave" style="margin:14px 0 6px">Ou por valor ("10 reais de pão"):</p><div class="qtd-rap">${[2, 3, 5, 10, 15, 20].map(v => `<button class="bt grande" data-v="${v}">R$ ${v}</button>`).join('')}</div>` : ''}
         <div class="campo" style="margin-top:12px"><label>Outra quantidade (ou R$ e o valor, ex.: R$ 7)</label><input id="qOutra" class="inp inp-grande" inputmode="numeric" autocomplete="off" placeholder="Digite e aperte Enter"></div>
-        <p class="suave" style="margin:8px 0 0">${brl(p.preco_venda)} cada</p>`,
+        <p class="suave" style="margin:8px 0 0">${brl(p.preco_venda)} cada${temEst(p) ? ` · <b class="${+p.estoque <= 0 ? 'verm' : ''}">${+p.estoque <= 0 ? 'sem estoque no sistema' : 'tem ' + fmtEst(p.estoque, p.unidade) + ' no estoque'}</b>` : ''}</p>`,
     });
     const ok = n => { n = Math.round(num(n)); if (n > 0 && n <= 9999) { feito = true; m.fechar(); res(n); } };
     // Por valor: cobra exatamente o valor pedido (a quantidade de pães fica quebrada, ex.: R$ 10 ÷ 0,80 = 12,5)
@@ -1248,7 +1251,7 @@ function renderCarrinho() { qtdRapidos();
   else {
     el.innerHTML = S.carrinho.map((it, i) => `<div class="item ${it.k === S.destaque ? 'dest' : ''}" data-k="${it.k}">
       <span class="ord">${i + 1}</span>
-      <div class="it-n">${mini(it.foto)}<div style="min-width:0"><div class="nm">${esc(it.nome)}</div><div class="det num">${fmtQtd(it.qtd, it.unidade)} × ${brl(it.preco)}${it.codigo ? `<span class="cod"> · ${esc(it.codigo)}</span>` : ''}</div></div></div>
+      <div class="it-n">${mini(it.foto)}<div style="min-width:0"><div class="nm">${esc(it.nome)}</div><div class="det num">${fmtQtd(it.qtd, it.unidade)} × ${brl(it.preco)}${it.codigo ? `<span class="cod"> · ${esc(it.codigo)}</span>` : ''}${(e => e && it.qtd > Math.max(0, +e.estoque) ? `<span class="falta">${+e.estoque > 0 ? 'só tem ' + fmtEst(e.estoque, e.unidade) : 'sem estoque'}</span>` : '')(estDoItem(it))}</div></div></div>
       <span class="vl num">${brl(it.total)}</span>
       <button class="bt-ic" data-rm="${it.k}" title="Tirar item">${ic('x')}</button></div>`).join('');
     $$('[data-rm]', el).forEach(b => b.onclick = e => { e.stopPropagation(); tirarItem(b.dataset.rm); });
@@ -1336,7 +1339,7 @@ async function editarItem(k) {
   if (it.balanca) return toast('Item de balança: para mudar, tire e bipe a etiqueta de novo', 'aviso');
   const r = await formulario({
     titulo: esc(it.nome), ok: 'Alterar',
-    campos: [{ id: 'qtd', label: it.unidade === 'kg' ? 'Peso (kg)' : it.unidade === 'dz' ? 'Quantas dúzias' : 'Quantidade', tipo: 'decimal', valor: fmtN(it.qtd, it.unidade === 'kg' ? 3 : Number.isInteger(it.qtd) ? 0 : 3), auto: true, grande: true }],
+    campos: [{ id: 'qtd', ajuda: (e => e ? (+e.estoque > 0 ? 'Tem ' + fmtEst(e.estoque, e.unidade) + ' no estoque.' : 'Sem estoque no sistema.') : '')(estDoItem(it)), label: it.unidade === 'kg' ? 'Peso (kg)' : it.unidade === 'dz' ? 'Quantas dúzias' : 'Quantidade', tipo: 'decimal', valor: fmtN(it.qtd, it.unidade === 'kg' ? 3 : Number.isInteger(it.qtd) ? 0 : 3), auto: true, grande: true }],
     extraRodape: `<button class="bt perigo" type="button" id="btTirar">Tirar item</button>`,
     montar: (el, m) => { $('#btTirar', el).onclick = () => { m.fechar(); tirarItem(k); }; },
   });
@@ -2772,7 +2775,7 @@ async function movimentoCaixa(tipo) {
 async function fecharCaixa(c, r) {
   const esp = esperaLer().length; if (esp && !await confirmar(`Ainda tem <b>${esp} ${esp === 1 ? 'venda' : 'vendas'} em espera</b>. Se fechar o caixa agora, elas continuam guardadas neste computador. Fechar mesmo assim?`, 'Fechar mesmo assim')) return;
   const f = await formulario({
-    titulo: 'Fechar caixa', ok: 'Fechar caixa',
+    titulo: 'Fechar caixa', ok: 'Fechar caixa', arrasta: 'Arraste para fechar o caixa',
     campos: [
       { tipo: 'html', id: 'h', html: `<p style="margin:0 0 12px">Conte o dinheiro da gaveta e digite abaixo. O sistema compara com o esperado.</p>${gavetaHTML()}` },
       { id: 'contado', label: 'Dinheiro contado na gaveta (R$)', tipo: 'dinheiro', grande: true, auto: true, ajuda: ' ' },

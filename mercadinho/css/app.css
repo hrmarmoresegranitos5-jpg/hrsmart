@@ -659,3 +659,6 @@ body.modo-pdv #tour{left:auto;right:16px;bottom:100px}body.modo-pdv #tour.em-cim
 .tabela { position: relative; } .tl[data-puxa] { background: var(--sup); position: relative; z-index: 2; }
 .navbaixo a[data-segura] { -webkit-touch-callout: none; }
 @media (max-width: 760px) { .modal > header { touch-action: none; } }
+
+/* quantidade que mostra o estoque */
+.qtd-rap .bt.q-falta{opacity:.55;border-style:dashed}.item .falta{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:color-mix(in srgb,var(--amb,#b7791f) 22%,transparent);color:var(--amb-tx,#b7791f)}
