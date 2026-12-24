@@ -243,3 +243,12 @@ Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 
 · Sequência: as camadas caem e montam o lanche → o molho desce por cima → o lanche se abre e **cada camada mostra o nome** (pão, molho da casa, carne, picles) → fecha → termina na fileira de lanches com "Ver cardápio".
 · Regras: "Peça agora" visível o tempo todo; os nomes são os ingredientes de verdade do lanche do cliente; no movimento reduzido mostra só o lanche aberto com as legendas.
 · Testar: legendas sem cortar em 360 px e a mesma pose rolando para baixo e para cima.
+
+**307 · Movimento — Ícone que faz o próprio gesto (`kit/gestos/`).** 40 vídeos do Hangel de 24/12/2026; feito primeiro no estúdio (v46), aguardando a aprovação dele para virar princípio e ir para os outros sistemas.
+· Cada ícone repete o que ele é, uma vez, ao aparecer ou ao tocar: relógio gira, barras sobem, olho pisca, elo se junta, QR se monta. Menu "Mais" em grupos, com os botões entrando um atrás do outro.
+· A tela nova nasce do botão tocado, ou entra do lado para onde o menu andou. A folha sobe com mola, desce ao fechar e fecha arrastando pelo topo.
+· Regras: até 0,45 s por peça; o toque responde na hora; nada se repete sozinho; ícones diferentes para funções diferentes; movimento reduzido mostra tudo parado.
+
+**308 · Interface — Detalhes que fazem o aplicativo parecer caro.** Dos mesmos vídeos.
+· ✅ Etiqueta "última vez" no jeito de entrar que a pessoa usou (guarda só o jeito, nunca o e-mail). ✅ Iniciais coloridas no lugar do boneco. ✅ Foto que se revela ao rolar (`animation-timeline: view()`, sem JavaScript).
+· ⚪ Último cartão do carrossel aparece cortado, para mostrar que tem mais. ⚪ Contador de letras só perto do limite. ⚪ Segurar mostra a prévia sem abrir. ⚪ Só os números que mudaram rolam no saldo. ⚪ Segurar a aba abre atalhos. ⚪ Arrastar para confirmar (pagamento, fechar o caixa).

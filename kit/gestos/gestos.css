@@ -1,0 +1,24 @@
+/* Gestos HR — kit/gestos (Biblioteca 307). Cada ícone faz o gesto do que ele é, uma vez, ao aparecer ou ao tocar. */
+.gi{overflow:visible}.gi *{transform-box:view-box}.gi .t{stroke-dasharray:1;stroke-dashoffset:0}
+.gesto .gi *{animation-duration:.62s;animation-timing-function:cubic-bezier(.3,.8,.3,1);animation-delay:var(--at,0s);animation-fill-mode:backwards}
+.gesto .gi .t{animation-name:g-traco}@keyframes g-traco{from{stroke-dashoffset:1}}
+.gesto .gi-hoje .a{transform-origin:10px 20px;animation-name:g-porta}@keyframes g-porta{45%{transform:scaleX(.25)}}
+.gesto .gi-agenda .a{animation-name:g-pula}@keyframes g-pula{35%{transform:translateY(-2.500px)}}
+.gesto .gi-clientes .a{animation-name:g-pula}.gesto .gi-clientes .b{animation-name:g-chega}@keyframes g-chega{0%{transform:translateX(-4px);opacity:0}}
+.gesto .gi-caixa .a{animation-name:g-gaveta}@keyframes g-gaveta{40%{transform:translateX(-3.500px)}}
+.gesto .gi-mais *{transform-origin:4px 12px}.gesto .gi-mais .a{animation-name:g-linha}.gesto .gi-mais .b{animation-name:g-linha;animation-duration:.72s}.gesto .gi-mais .c{animation-name:g-linha;animation-duration:.82s}@keyframes g-linha{35%{transform:scaleX(.35)}}
+.gesto .gi-cilios .a{transform-origin:12px 17px;animation-name:g-pisca;animation-duration:.8s}.gesto .gi-cilios .s{animation-name:g-sobe}@keyframes g-pisca{0%,100%{transform:none}40%{transform:scaleY(-.45)}}@keyframes g-sobe{45%{transform:translateY(-1.800px)}}
+.gesto .gi-atendente .a{transform-origin:7px 18px;animation-name:g-fala}@keyframes g-fala{0%{transform:scale(.7)}55%{transform:scale(1.08)}}
+.gesto .gi-galeria .a{animation-name:g-sol}@keyframes g-sol{0%{transform:translateY(7px);opacity:0}}
+.gesto .gi-materiais .a{transform-origin:12px 20px;animation-name:g-balanca}.gesto .gi-materiais .b{animation-name:none}@keyframes g-balanca{20%{transform:rotate(-11deg)}45%{transform:rotate(9deg)}70%{transform:rotate(-5deg)}}
+.gesto .gi-receber .a,.gesto .gi-receber .b{transform-origin:12px 12px;animation-name:g-gira;animation-duration:.8s}.gesto .gi-receber .b{animation-name:g-gira2}@keyframes g-gira{from{transform:rotate(-360deg)}}@keyframes g-gira2{from{transform:rotate(-120deg)}}
+.gesto .gi-numeros *{transform-origin:12px 20px;animation-name:g-cresce}.gesto .gi-numeros .b{animation-duration:.76s}.gesto .gi-numeros .c{animation-duration:.9s}@keyframes g-cresce{0%{transform:scaleY(0)}65%{transform:scaleY(1.14)}}
+.gesto .gi-suporte .a{transform-origin:12px 10.500px;animation-name:g-mais}@keyframes g-mais{0%{transform:rotate(-180deg) scale(.2)}}
+.gesto .gi-ajustes .a{animation-name:g-esq}.gesto .gi-ajustes .b{animation-name:g-dir}@keyframes g-esq{0%{transform:translateX(-8px)}65%{transform:translateX(1.500px)}}@keyframes g-dir{0%{transform:translateX(8px)}65%{transform:translateX(-1.500px)}}
+.gesto .gi-divulgar .a{transform-origin:8px 14px;animation-name:g-balanca}.gesto .gi-divulgar .b,.gesto .gi-divulgar .c{animation-name:g-onda}.gesto .gi-divulgar .c{animation-duration:.95s}@keyframes g-onda{0%,30%{transform:translateX(-4px);opacity:0}}
+.gesto .gi-link .a{animation-name:g-la}.gesto .gi-link .b{animation-name:g-lb}@keyframes g-la{0%{transform:translate(4px,-4px)}60%{transform:translate(-.8px,.8px)}}@keyframes g-lb{0%{transform:translate(-4px,4px)}60%{transform:translate(.8px,-.8px)}}
+.gesto .gi-placa *{transform-origin:12px 12px;animation-name:g-junta}.gesto .gi-placa .b{animation-duration:.7s}.gesto .gi-placa .c{animation-duration:.78s}.gesto .gi-placa .d{animation-duration:.88s}@keyframes g-junta{0%{transform:scale(1.7);opacity:0}}
+.gesto .gi-olho .a{transform-origin:12px 12px;animation-name:g-fecha}@keyframes g-fecha{35%{transform:scaleY(.08)}}
+/* folha que desce ao fechar */
+.hr-saindo{position:fixed;inset:0;z-index:99;display:grid;align-items:end;pointer-events:none;background:#000a;transition:background .24s}.hr-saindo.vai{background:#0000}
+@media (prefers-reduced-motion:reduce){.gesto .gi *{animation:none!important}}

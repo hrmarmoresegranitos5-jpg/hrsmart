@@ -1,7 +1,7 @@
 // Entrada do estúdio: convite de uso único da HR Smart, e-mail com senha (duas vezes no cadastro), Google e, quando configurada, Apple.
 // A senha vai direto para o Firebase Auth; o sistema nunca guarda nem registra. As regras do banco só aceitam e-mail confirmado.
-import { DB } from './db.js?v=45';
-import { esc, $, toast } from './core.js?v=45';
+import { DB } from './db.js?v=46';
+import { esc, $, toast } from './core.js?v=46';
 const G = '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.600-.1-3.100-.4-4.500H24v8.500h11.800a10 10 0 0 1-4.400 6.600v5.500h7.100c4.200-3.800 6.600-9.500 6.600-16.100z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.500-5.300l-7.100-5.500a13.400 13.400 0 0 1-20-7H4.100v5.700A22 22 0 0 0 24 46z"/><path fill="#FBBC05" d="M11.400 28.200a13.200 13.200 0 0 1 0-8.400v-5.700H4.100a22 22 0 0 0 0 19.800z"/><path fill="#EA4335" d="M24 10.800c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300A22 22 0 0 0 4.100 14.100l7.300 5.700A13.100 13.100 0 0 1 24 10.800z"/></svg>';
 const OLHO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M4 4l16 16"/></svg>';
 const apple = () => window.ENTRADA_APPLE === true;   // só aparece depois de configurada no Firebase
@@ -10,7 +10,8 @@ const appIphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && (naviga
 let cartao, seguir, vigia = 0, email = '';
 
 // O Google já entrega o e-mail confirmado: entra com um toque, sem senha e sem e-mail de confirmação. Por isso vem primeiro.
-const google = v => `<div class="en-out"><button type="button" class="b pri en-goo" data-en="google"><i>${G}</i>${v} com o Google</button>${apple() ? `<button type="button" class="b" data-en="apple">${v} com a Apple</button>` : ''}</div>`;
+const usou = (() => { try { return localStorage.getItem('unhas_entrou') || ''; } catch { return ''; } })(), lembraUso = k => { try { localStorage.setItem('unhas_entrou', k); } catch { } }; // só o jeito, nunca o e-mail
+const google = v => `<div class="en-out"><button type="button" class="b pri en-goo" data-en="google"><i>${G}</i>${v} com o Google${usou === 'google' ? '<u>última vez</u>' : ''}</button>${apple() ? `<button type="button" class="b" data-en="apple">${v} com a Apple</button>` : ''}</div>`;
 const outros = v => `<div class="ou"><span>ou</span></div>${google(v).replace('b pri en-goo', 'b')}${appIphone() ? '<button type="button" class="lk" data-en="ir" data-t="semSenha">O Google não abriu?</button>' : ''}`;
 const campo = (n, t, ac, x = '') => `<label>${t}<span class="en-s"><input name="${n}" type="password" autocomplete="${ac}" maxlength="128" autocapitalize="off" spellcheck="false" ${x}><button type="button" data-en="olho" aria-label="Mostrar a senha" aria-pressed="false">${OLHO}</button></span></label>`;
 const mail = () => `<label>E-mail<input name="email" type="email" inputmode="email" autocomplete="username" maxlength="120" autocapitalize="off" spellcheck="false" placeholder="seunome@gmail.com" value="${esc(email)}"></label>`;
@@ -63,7 +64,7 @@ export function ligarEntrada(o) {
     if (a === 'olho') { const i = b.previousElementSibling, v = i.type === 'password'; i.type = v ? 'text' : 'password'; b.setAttribute('aria-pressed', v); b.setAttribute('aria-label', v ? 'Esconder a senha' : 'Mostrar a senha'); return; }
     b.disabled = true; if (a === 'google' || a === 'apple') setTimeout(() => b.disabled = false, 4000);   // fechou a janela do Google: dá para tentar de novo sem esperar
     try {
-      if (a === 'google' || a === 'apple') { await DB.entrar(a); if (c.dataset.t === 'confirma') await confere(true); }   // mesma conta: o Firebase não avisa de novo, então confere aqui
+      if (a === 'google' || a === 'apple') { await DB.entrar(a); lembraUso(a); if (c.dataset.t === 'confirma') await confere(true); }   // mesma conta: o Firebase não avisa de novo, então confere aqui
       if (a === 'conferi') await confere();
       if (a === 'sair') { await DB.sair(); }
       if (a === 'reenvia') { await DB.mandaConfirmacao(); toast('E-mail mandado de novo', 'ok'); setTimeout(() => b.disabled = false, 45000); return; }   // evita mandar vários seguidos
@@ -79,7 +80,7 @@ export function ligarEntrada(o) {
     const b = $('.pri', f), tx = b.textContent; b.disabled = true; b.textContent = { criar: 'Criando…', entrar: 'Entrando…', esqueci: 'Mandando…' }[t];
     try {
       if (t === 'criar') await DB.criarConta(email, f.senha.value);
-      if (t === 'entrar') await DB.entrarSenha(email, f.senha.value);
+      if (t === 'entrar') { await DB.entrarSenha(email, f.senha.value); lembraUso('senha'); }
       if (t === 'esqueci') { try { await DB.esqueci(email); } catch (x) { if (!/user-not-found/.test(x.code)) throw x; } return abre('mandado'); }   // não conta se o e-mail existe
       return;   // quem segue é o aviso de login do Firebase
     } catch (x) { console.error(x.code || x); erra(diz(x, 'Não deu certo. Tente de novo.')); }

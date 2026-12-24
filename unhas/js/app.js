@@ -1,17 +1,17 @@
 // Painel do estúdio de unhas (HR Smart). Telas em V.*, toques em A.* (data-a), formulários em F.* (data-f), "segurar" em H.* (data-h)
-import * as ID from './ideias.js?v=45';
-import { DB } from './db.js?v=45';
-import * as C from './core.js?v=45';
-import { publica } from './loja.js?v=45';
-import * as T from './atendente.js?v=45';
-import { ligar as extras } from './extras.js?v=45';
-import { ligar as crescer } from './crescer.js?v=45';
-import { ligar as bancada } from './bancada.js?v=45';
-import { ligar as suporte } from './suporte.js?v=45';
-import { ligar as comeco } from './comeco.js?v=45';
-import { ligar as janelas } from './janelas.js?v=45';
-import { RM, usaRamo, servicosDe } from './ramos.js?v=45';
-import { camposFicha, lerFicha, linkPedido, linkSite } from './agendar.js?v=45';
+import * as ID from './ideias.js?v=46';
+import { DB } from './db.js?v=46';
+import * as C from './core.js?v=46';
+import { publica } from './loja.js?v=46';
+import * as T from './atendente.js?v=46';
+import { ligar as extras } from './extras.js?v=46';
+import { ligar as crescer } from './crescer.js?v=46';
+import { ligar as bancada } from './bancada.js?v=46';
+import { ligar as suporte } from './suporte.js?v=46';
+import { ligar as comeco } from './comeco.js?v=46';
+import { ligar as janelas } from './janelas.js?v=46';
+import { RM, usaRamo, servicosDe } from './ramos.js?v=46';
+import { camposFicha, lerFicha, linkPedido, linkSite } from './agendar.js?v=46';
 const { $, $$, esc, brl, num, cent, plural, novoId, hoje, soma, dias, deYmd, dBr, dCurta, dLonga, DS, MES, MESL, min, hm, dur, telLimpo, telOk, telBr, I, FORMAS, STATUS, MODULOS, toast } = C;
 const S = { v: 'hoje', loja: {}, servicos: [], svTodos: [], ags: [], clientes: [], caixa: [], areceber: [], materiais: [], galeria: [], bloqueios: [], fichas: [], acomp: [], data: hoje(), mes: hoje().slice(0, 7), busca: '', cli: '' };
 const QDO = { antes: 'Antes', depois: 'Depois', modelo: 'Modelo' }, V = {}, A = {}, F = {}, H = {}, COLS = ['servicos', 'clientes', 'areceber', 'materiais', 'galeria', 'bloqueios', 'fichas'];
@@ -35,11 +35,11 @@ async function comecar() {
   try { await DB.init(); } catch (e) { console.error(e); return telaMsg('Sem conexão', 'Confira a internet e abra de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button>'); }
   if (DB.demo) {
     DB.bid = 'demo'; DB.user = { email: 'demonstracao', nome: 'Ellen' };
-    if (DB.vazio()) await (await import('./exemplo.js?v=45')).semear();
+    if (DB.vazio()) await (await import('./exemplo.js?v=46')).semear();
     return ligar();
   }
   if (window.HRVoz) HRVoz.padrao = false;
-  const { ligarEntrada } = await import('./entrada.js?v=45'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
+  const { ligarEntrada } = await import('./entrada.js?v=46'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
   async function seguir(u) {
     if (!u) return EN.inicio();
     try {
@@ -74,7 +74,7 @@ async function telaCriar(cod, u) {
 A.sair = () => DB.demo ? toast('Na demonstração não há conta para sair') : DB.sair(); A.recarrega = () => location.reload(); A.semConvite = async () => { history.replaceState(null, '', location.pathname); await DB.sair(); };
 A.criar = async b => {
   if (!$('#aceTermos').checked) return toast('Marque que leu os termos', 'erro'); const c = S.conv; b.disabled = true; b.textContent = 'Criando…';
-  const { LOJA_BASE, servico, foto, FOTOS_ELLEN } = await import('./exemplo.js?v=45'); usaRamo(c.modelo?.ramo); const ellen = c.bid === 'ellen-nails', img = n => foto(new URL('../exemplo/' + n, import.meta.url).href).catch(() => ''), mk = RM.k === 'olhar' && /^suellen/.test(c.bid) ? window.MARCAS_DEMO?.suellen : null;
+  const { LOJA_BASE, servico, foto, FOTOS_ELLEN } = await import('./exemplo.js?v=46'); usaRamo(c.modelo?.ramo); const ellen = c.bid === 'ellen-nails', img = n => foto(new URL('../exemplo/' + n, import.meta.url).href).catch(() => ''), mk = RM.k === 'olhar' && /^suellen/.test(c.bid) ? window.MARCAS_DEMO?.suellen : null;
   // Suellen: a marca já está preparada, a conta nasce com a logo e as cores dela
   const loja = { ...LOJA_BASE, ramo: RM.k, capaOlho: RM.k === 'olhar', sub: RM.sub, cor: RM.cor, modulos: { ...LOJA_BASE.modulos, rotina: RM.k === 'olhar', termo: RM.k === 'olhar' }, fidelidade: { meta: 10, premio: RM.dica.premio }, nome: c.empresa, whatsapp: telLimpo(c.whatsapp), cidade: c.cidade || '', ...(ellen ? { logo: await img('logo.png'), instagram: 'ellen_nail_designers', fidelidade: LOJA_BASE.fidelidade } : {}), ...(mk ? { logo: await foto(new URL('../' + mk.logo, import.meta.url).href).catch(() => ''), sub: mk.sub, frase: mk.frase, cor: mk.cor, amb: mk.amb, letra: mk.letra } : {}), ...(c.modelo || {}), convite: c.id, donoUid: DB.user.uid, donoEmail: DB.user.email, criadoEm: agora(), termosEm: agora() };
   DB.bid = c.bid;
@@ -97,7 +97,7 @@ function ligar() {
   if (!DB.demo) window.HRLoja?.lendo(() => !S.falta.size);
   if (!DB.demo) DB.ouveDoc('/licencas', DB.bid, l => { S.lic = l; S.susp = l?.bloqueado; pede(); if (S.loja.nome) SU.lembra(); });
   if (location.hash === '#atendente') { S.v = 'atendente'; history.replaceState(null, '', location.pathname + location.search); }
-  if (DB.demo) import('./apresentacao-demo.js?v=45').then(m => { m.ligar({ ir, S }); pede(); });
+  if (DB.demo) import('./apresentacao-demo.js?v=46').then(m => { m.ligar({ ir, S }); pede(); });
 }
 // paletas prontas da logo: cada opção já é destaque + ambiente, com o contraste conferido
 const paletas = l => { const ps = [...(l.paletas?.length ? l.paletas : (l.cores || []).map((c, i) => ({ nome: i ? 'Opção ' + (i + 1) : 'Da logo', cor: c, amb: c })))], at_ = (l.cor || '') + '|' + (l.amb || l.cor || ''); if (l.cor && !ps.some(p => p.cor + '|' + p.amb === at_)) ps.unshift({ nome: 'Em uso', cor: l.cor, amb: l.amb || l.cor });
@@ -106,12 +106,13 @@ document.addEventListener('change', e => { const t = e.target; if (t.name === 'p
 function marca() { const l = S.loja; if (!DB.demo) { try { localStorage.setItem('unhas_marca', JSON.stringify({ bid: DB.bid, nome: l.nome, sub: l.sub || RM.sub, logo: l.logo || '', cor: l.cor || '', amb: l.amb || '', letra: l.letra || '' })); } catch { } if (!ios) $('link[rel=manifest]').href = DB.bid === 'ellen-nails' ? 'manifest.json' : 'manifest-estudio.json'; } $('#marca').innerHTML = `${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<i>${ini(l.nome)}</i>`}<span><b>${esc(l.nome)}</b><small>${esc(l.sub || RM.sub)}</small></span>`; }
 
 // ---------- desenho ----------
+const GS = window.HRGestos; Object.assign(I, GS?.icones);
 let marcado = 0; const pede = () => { if (!marcado) marcado = requestAnimationFrame(() => { marcado = 0; desenha(); }); };
 const MENU = [['hoje', 'Hoje'], ['agenda', 'Agenda'], ['clientes', 'Clientes'], ['caixa', 'Caixa'], ['atendente', 'Atendente', 'atendente'], ['servicos', 'Serviços'], ['galeria', 'Catálogo'], ['materiais', 'Materiais', 'materiais'], ['receber', 'A receber', 'fiado'], ['numeros', 'Números'], ['suporte', 'Pedir mudança'], ['ajustes', 'Ajustes']];
 const telas = () => MENU.filter(m => !m[2] || mod(m[2])), TIT = { ...Object.fromEntries(MENU), cliente: 'Cliente' };
 function menu() {
   const at = S.v === 'cliente' ? 'clientes' : S.v, n = S.ags.filter(a => a.status === 'pendente').length + pedidos().length, bl = n ? `<em aria-label="${plural(n, 'pedido', 'pedidos')}">${n}</em>` : '';
-  const nf = mod('atendente') ? fila().length : 0, bt = ([k, t]) => `<button class="${k === at ? 'on' : ''}" data-a="ir" data-v="${k}" ${k === at ? 'aria-current="page"' : ''}>${I[k]}<span>${t}</span>${k === 'hoje' ? bl : k === 'atendente' && nf ? `<em aria-label="${plural(nf, 'mensagem pronta', 'mensagens prontas')}">${nf}</em>` : ''}</button>`;
+  const nf = mod('atendente') ? fila().length : 0, bt = ([k, t]) => `<button class="${k === at ? 'on' : ''}" data-a="ir" data-v="${k}" ${k === at ? 'aria-current="page"' : ''}>${I[k === 'servicos' && RM.k === 'olhar' ? 'cilios' : k]}<span>${t}</span>${k === 'hoje' ? bl : k === 'atendente' && nf ? `<em aria-label="${plural(nf, 'mensagem pronta', 'mensagens prontas')}">${nf}</em>` : ''}</button>`;
   const h = telas().map(bt).join('') + `<button data-a="irPara">${I.lupa}<span>Ir para</span><kbd>Ctrl K</kbd></button>`; if ($('#lado')._h !== h) $('#lado').innerHTML = $('#lado')._h = h;
   const p = MENU.slice(0, 4).map(bt).join('') + `<button class="${MENU.slice(0, 4).some(m => m[0] === at) ? '' : 'on'}" data-a="mais">${I.mais}<span>Mais</span>${nf ? `<em>${nf}</em>` : ''}</button>`;
   if ($('#pilula')._h !== p) { $('#pilula')._h = p; $('#pilula').innerHTML = p; } window.HRMicro?.pilulas($('#app'));
@@ -125,7 +126,12 @@ function desenha() {
   if (foco) { const e = document.getElementById(foco[0]); if (e) { e.focus(); try { e.setSelectionRange(foco[1], foco[1]); } catch { } } }
   $('#demo').hidden = !DB.demo;
 }
-export function ir(v, x = {}) { Object.assign(S, x); S.v = v; fecha(); desenha(); $('#tela').classList.add('entra'); scrollTo(0, 0); }
+// a tela nova entra do lado para onde o menu andou ou nasce do botão tocado no Mais
+export function ir(v, x = {}, de) {
+  const o = k => MENU.findIndex(m => m[0] === (k === 'cliente' ? 'clientes' : k)) + (k === 'cliente' ? .5 : 0), era = o(S.v), t = $('#tela'), p = de?.closest?.('.mais') && de.getBoundingClientRect(); Object.assign(S, x); S.v = v; fecha(); desenha(); scrollTo(0, 0);
+  if (p) { const q = t.getBoundingClientRect(); t.style.setProperty('--ox', p.left + p.width / 2 - q.left + 'px'); t.style.setProperty('--oy', p.top + p.height / 2 - q.top + 'px'); }
+  t.classList.add('entra', p ? 'nasce' : o(v) > era ? 'dir' : o(v) < era ? 'esq' : 'mesma'); GS?.conta(t); if (GS) for (const m of ['#pilula', '#lado']) { const b = $(m + ' .on'); if (b) GS.toca(b); }
+}
 const AJ = {
   hoje: ['Hoje', ['Ela chegou? Toque em <b>Começar</b>: conta o tempo e abre a ficha técnica. No fim, <b>Receber</b> e o dinheiro entra no caixa.', 'Pedido novo da internet espera você confirmar.', 'No fim da tela, quem precisa de lembrete e quem já está na hora de voltar.'], ['.prox', '.numeros']],
   agenda: ['Agenda', ['Toque num horário vazio para marcar.', 'Toque numa cliente para receber, remarcar ou avisar.', '<b>Fechar horário</b> serve para almoço, curso ou folga.'], ['.semana', '[data-a=novoAg]']],
@@ -268,10 +274,13 @@ V.ajustes = () => {
 
 // ---------- folha (janela) ----------
 let voltaFoco = null;
-function folha(t, h, pe = '') { const f = $('#folha'); if (f.hidden) voltaFoco = document.activeElement; f.innerHTML = `<div class="fl" role="dialog" aria-modal="true" aria-label="${esc(t)}"><header><h2>${t}</h2><button class="ic" data-a="fecha" aria-label="Fechar">${I.x}</button></header><div class="cp">${h}</div>${pe ? `<footer>${pe}</footer>` : ''}</div>`; f.hidden = false; C.barra(); document.body.classList.add('com-folha'); f.querySelector('.fl').tabIndex = -1; f.querySelector('.fl').focus({ preventScroll: true }); }
-export function fecha() { const f = $('#folha'); if (f.hidden) return; BC?.aoFechar(); f.hidden = true; f.innerHTML = ''; C.barra(); document.body.classList.remove('com-folha'); voltaFoco?.isConnected && voltaFoco.focus({ preventScroll: true }); }
-A.fecha = fecha; A.ir = b => ir(b.dataset.v, { busca: '' });
-A.mais = () => folha('Mais', `<div class="mais">${telas().slice(4).map(([k, t]) => `<button data-a="ir" data-v="${k}">${I[k]}<span>${t}${k === 'atendente' && fila().length ? ` (${fila().length})` : ''}</span></button>`).join('')}<button data-a="divulgar">${I.galeria}<span>Divulgar horários</span></button><button data-a="link">${I.copia}<span>Meu link</span></button><button data-a="placa">${I.galeria}<span>Plaquinha com QR</span></button><button data-a="verCliente">${I.olho}<span>Página da cliente</span></button></div>`);
+function folha(t, h, pe = '') { const f = $('#folha'), ja = !f.hidden; if (!ja) voltaFoco = document.activeElement; f.innerHTML = `<div class="fl ${ja ? 'troca' : ''}" role="dialog" aria-modal="true" aria-label="${esc(t)}"><header><h2>${t}</h2><button class="ic" data-a="fecha" aria-label="Fechar">${I.x}</button></header><div class="cp">${h}</div>${pe ? `<footer>${pe}</footer>` : ''}</div>`; f.hidden = false; C.barra(); document.body.classList.add('com-folha'); f.querySelector('.fl').tabIndex = -1; f.querySelector('.fl').focus({ preventScroll: true }); }
+export function fecha() { const f = $('#folha'); if (f.hidden) return; BC?.aoFechar(); GS?.despede(f.querySelector('.fl')); f.hidden = true; f.innerHTML = ''; C.barra(); document.body.classList.remove('com-folha'); voltaFoco?.isConnected && voltaFoco.focus({ preventScroll: true }); }
+A.fecha = fecha; A.ir = b => ir(b.dataset.v, { busca: '' }, b);
+A.mais = () => {
+  const n = mod('atendente') ? fila().length : 0, tem = new Set(telas().map(m => m[0])), ir_ = (k, t) => tem.has(k) && [I[k === 'servicos' && RM.k === 'olhar' ? 'cilios' : k], t || TIT[k], `data-a="ir" data-v="${k}"`, k === 'atendente' && n], ac = (a, i, t) => [I[i], t, `data-a="${a}"`];
+  let i = 0; folha('Mais', [['No dia a dia', [ir_('atendente'), ac('divulgar', 'divulgar', 'Divulgar vagas'), ir_('receber'), ir_('materiais')]], ['Seu site', [ir_('galeria'), ac('verCliente', 'olho', 'Ver o site'), ac('link', 'link', 'Meu link'), ac('placa', 'placa', 'Placa com QR')]], ['Seu negócio', [ir_('servicos'), ir_('numeros'), ir_('suporte'), ir_('ajustes')]]].map(([t, l]) => `<section class="mais"><h3>${t}</h3><div>${l.filter(Boolean).map(([ic, t, a, em]) => `<button class="gesto" style="--i:${i++}" ${a}><i>${ic}${em ? `<em>${em}</em>` : ''}</i><span>${t}</span></button>`).join('')}</div></section>`).join(''));
+};
 A.irPara = () => { folha('Ir para', `<input id="irq" type="search" placeholder="Tela ou cliente" aria-label="Procurar"><div id="irl"></div>`); const p = () => { const q = $('#irq').value.toLowerCase(); $('#irl').innerHTML = [...telas().map(([k, t]) => [t, `data-a="ir" data-v="${k}"`]), ['Marcar horário', 'data-a="novoAg"'], ['Anotar gasto', 'data-a="novoGasto"'], ['Divulgar horários livres', 'data-a="divulgar"'], ['Trazer clientes do celular', 'data-a="trazer"'], ['Férias e folgas', 'data-a="bloquear"'], ...S.clientes.filter(c => q && !c.removida).map(c => [c.nome, `data-a="cli" data-id="${c.id}"`])].filter(x => x[0].toLowerCase().includes(q)).slice(0, 9).map(([t, a]) => `<button class="li" ${a}><span><b>${esc(t)}</b></span>${I.dir}</button>`).join('') || '<p class="mut">Nada com esse nome.</p>'; }; p(); $('#irq').oninput = p; $('#irq').onkeydown = e => e.key === 'Enter' && $('#irl button')?.click(); $('#irq').focus(); };
 
 // ---------- marcar horário ----------
@@ -554,9 +563,9 @@ F.cartao = async (d, f) => { const cc = S.loja.cartao || {}, tx = { ...cc.taxas,
 F.textos = async d => { const l = [...d]; await salvaLoja({ textos: Object.fromEntries(l.filter(([k]) => !k.startsWith('p_'))), antes: d.get('p_antes').trim(), depois: d.get('p_depois').trim() }); toast('Mensagens salvas', 'ok'); };
 A.link = () => { const u = DB.demo ? 'O link de verdade aparece aqui quando o sistema for ligado.' : linkSite(); folha('Meu link', `<p>Coloque na bio do Instagram e mande para as clientes.</p><div class="link">${esc(u)}</div>${S.loja.online?.ativo ? '' : '<p class="cl-ok">A agenda online está desligada. Ligue em Ajustes antes de divulgar.</p>'}`, `<button class="b" data-a="verCliente">Ver a página</button>${DB.demo ? '' : `<button class="b pri" data-a="copia" data-t="${esc(u)}">${I.copia}Copiar</button>`}`); };
 A.copia = async b => { try { await navigator.clipboard.writeText(b.dataset.t); b.innerHTML = I.ok + 'Copiado'; b.classList.add('feito'); } catch { toast('Segure o dedo no texto para copiar'); } };
-A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=45'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
-A.fechaCliente = async () => { (await import('./agendar.js?v=45')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
-A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=45')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
+A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=46'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
+A.fechaCliente = async () => { (await import('./agendar.js?v=46')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
+A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=46')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
 A.backup = async b => { if (!DB.demo && !navigator.onLine) return toast('Sem internet a cópia sai incompleta. Tente quando ela voltar.', 'erro'); b.disabled = true; try { const o = { sistema: 'HR Smart unhas', em: agora(), estudio: S.loja }; for (const c of [...COLS, 'agendamentos', 'caixa', 'fotos']) o[c] = await DB.lista(c); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })); a.download = `copia-${DB.bid}-${hoje()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(DB.demo ? 'No sistema de verdade o arquivo é baixado aqui' : 'Cópia baixada. Guarde em lugar seguro.', 'ok'); } catch (e) { falhou(e); } b.disabled = false; };
 let inst = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; });   // computador; no celular quem cuida é o kit/instalar
 const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, ios = /iphone|ipad|ipod/i.test(navigator.userAgent);

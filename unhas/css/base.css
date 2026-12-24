@@ -28,3 +28,6 @@ input::placeholder,textarea::placeholder{color:var(--suave);opacity:.85}input[ty
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .mdl{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:var(--c2);margin-bottom:8px}
+
+/* aviso: o certo se desenha, o erro treme */
+#toast.ver.ok{display:flex;align-items:center;gap:10px}#toast svg{flex:none}#toast path{stroke-dasharray:1}#toast.ver path{animation:t-traco .38s .12s cubic-bezier(.4,0,.2,1) backwards}@keyframes t-traco{from{stroke-dashoffset:1}}#toast.ver.erro{animation:t-treme .36s}@keyframes t-treme{25%{margin-left:-7px}55%{margin-left:6px}80%{margin-left:-3px}}@media (prefers-reduced-motion:reduce){#toast.ver,#toast.ver path{animation:none}}
