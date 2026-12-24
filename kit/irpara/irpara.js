@@ -24,6 +24,7 @@
     f.addEventListener('keydown', function (e) { // a tela de trás não pode ouvir estas teclas
       e.stopPropagation(); if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, vis.length - 1); pinta(); } else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); pinta(); } else if (e.key === 'Enter') vai(sel); else if (e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) sai(); else return; e.preventDefault(); });
     f.onclick = function (e) { if (e.target === f || e.target.closest('.irp-x')) return sai(); var b = e.target.closest('[data-n]'); if (b) vai(+b.dataset.n); };
+    l.addEventListener('mousemove', function (e) { var b = e.target.closest('[data-n]'); if (!b || +b.dataset.n === sel) return; var x = l.querySelector('[aria-selected=true]'); if (x) x.setAttribute('aria-selected', 'false'); sel = +b.dataset.n; b.setAttribute('aria-selected', 'true'); inp.setAttribute('aria-activedescendant', b.id); });
     pinta(); requestAnimationFrame(function () { f.classList.add('on'); inp.focus(); });
   }
   function liga(itens, op) { op = op || {}; addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k' && !aberto && (!op.pode || op.pode())) { e.preventDefault(); abrir({ itens: itens() }); } }); }

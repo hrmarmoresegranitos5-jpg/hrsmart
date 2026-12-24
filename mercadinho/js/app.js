@@ -2798,7 +2798,7 @@ async function localizarVenda() {
   const pinta = () => {
     const t = semAcento(q('#lvT').value.trim()), ps = t.split(/\s+/).filter(Boolean), nro = t.match(/^(?:(\d+)-)?0*(\d+)$/), f = q('#lvF').value, c = q('#lvC').checked;
     const l = vs.filter(v => (!f || v.pagamentos.some(p => p.forma === f)) && (!c || v.status === 'cancelada') && (!t || (nro && +v.numero === +nro[2] && (!nro[1] || +v.serie === +nro[1])) || v.id.slice(0, 6).toLowerCase() === t
-      || (a => ps.every(p => a.includes(p)))(semAcento([v.cliente_nome, v.operador_nome, ...v.itens.map(i => i.nome + ' ' + (i.codigo || S.produtos.find(p => p.id === i.produto_id)?.codigo || ''))].join(' ')))));
+      || (/^\d+$/.test(t) ? v.itens.some(i => { const c = String(i.codigo || S.produtos.find(p => p.id === i.produto_id)?.codigo || ''); return c === t || (t.length > 5 && c.startsWith(t)); }) : (a => ps.every(p => a.includes(p)))(semAcento([v.cliente_nome, v.operador_nome, ...v.itens.map(i => i.nome + ' ' + (i.codigo || S.produtos.find(p => p.id === i.produto_id)?.codigo || ''))].join(' '))))));
     const ok = l.filter(v => v.status !== 'cancelada');
     res.innerHTML = l.length ? `<p class="suave lv-n">${l.length} ${l.length === 1 ? 'venda' : 'vendas'}${dono && !c ? ` · ${brl(soma(ok, v => +v.total))}` : ''}${l.length > 200 ? ' · mostrando as 200 mais novas' : ''}</p>${lvTabela(l)}` : `<div class="vazio lv-v">${ic('busca', 'ic-grande')}<b>Nenhuma venda encontrada</b><span>${vs.length ? 'Mude o que está procurando ou a forma de pagamento.' : 'Não houve venda nesse período.'}</span></div>`;
     $$('[data-v]', res).forEach(e => e.onclick = () => verVenda(vs.find(v => v.id === e.dataset.v), pinta));

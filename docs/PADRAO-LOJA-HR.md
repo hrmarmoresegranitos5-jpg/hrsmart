@@ -96,7 +96,9 @@ Completa o `PADRAO-HR-SMART.md` (segurança, pagamentos, LGPD) e o `PADRAO-VISUA
 |---|---|---|---|---|---|
 | 3. Firebase guardado para abrir sem internet | ● | ● | ● | — | — |
 | 4. Pagamento dividido | ● | ● | ● | ● | ● |
-| 4. Número da venda em sequência | ? | ? | ○ | ? | ? |
+| 4. Localizar venda e "Ir para" (`kit/irpara`) | ● | ? | ? | ? | ? |
+| 10. Aviso de "Alterações não salvas" | ● | ? | ? | ? | ? |
+| 4. Número da venda em sequência | ● | ? | ○ | ? | ? |
 | 5. Orçamento | ○ | — | ○ | — | ● |
 | 7. Impressão direta pelo programa | ● | ● | — | ? | — |
 | 9. Só desativar em vez de apagar | ● | ● | ● | ○ | ○ |

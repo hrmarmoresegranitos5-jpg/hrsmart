@@ -8,8 +8,9 @@
 .irp-x{min-width:48px;height:40px;border:1px solid var(--borda,rgba(128,128,128,.35));border-radius:8px;background:none;color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .irp-l{overflow:auto;overscroll-behavior:contain;padding:6px 8px 10px}.irp-l p{margin:10px 8px 4px;font-size:13px;color:var(--suave,#5f5f5b)}
 .irp-l button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:15.5px;text-align:left;cursor:pointer}
-.irp-l button[aria-selected=true],.irp-l button:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
+.irp-l button[aria-selected=true]{background:color-mix(in srgb,currentColor 9%,transparent)}
 .irp-l button>span:nth-child(2){flex:1}.irp-i{display:grid;place-items:center;width:24px}.irp-i svg{width:20px;height:20px}
 .irp-l kbd{padding:2px 7px;border:1px solid var(--borda,rgba(128,128,128,.35));border-radius:6px;font:inherit;font-size:12.5px;color:var(--suave,#5f5f5b)}
 .irp-n{padding:26px 12px;text-align:center;color:var(--suave,#5f5f5b)}
 @media (prefers-reduced-motion:reduce){.irp{transition:none}}
+@media (hover:none) and (pointer:coarse){.irp-l kbd{display:none}.irp-x{font-size:0;min-width:72px}.irp-x::after{content:"Fechar";font-size:14px}}
