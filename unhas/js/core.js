@@ -49,8 +49,8 @@ export function livres(loja, data, minutos, ocupados, { antecedenciaH = 0, agora
     if (celulas(hm(t), minutos).some(h => ocupados.has(h)) || (folga && (ocupados.has(hm(t - PASSO)) || ocupados.has(hm(t + Math.ceil(minutos / PASSO) * PASSO))))) continue;
     out.push(hm(t));
   }
-  // horário avulso: fora do expediente ou na pausa, só em dia aberto
-  for (const x of loja.avulsos || []) { const t = min(x.h), q = deYmd(data); if (!x.dias?.includes(q.getDay()) || out.includes(x.h) || t + minutos > 1440) continue; q.setHours(0, t, 0, 0); if (q.getTime() >= limite && !celulas(x.h, minutos).some(h => ocupados.has(h))) out.push(x.h); }
+  // horário avulso: fora do expediente ou na pausa, só em dia aberto. x.dias = toda semana; x.data = só naquele dia
+  for (const x of loja.avulsos || []) { const t = min(x.h), q = deYmd(data); if (!(x.data ? x.data === data : x.dias?.includes(q.getDay())) || out.includes(x.h) || t + minutos > 1440) continue; q.setHours(0, t, 0, 0); if (q.getTime() >= limite && !celulas(x.h, minutos).some(h => ocupados.has(h))) out.push(x.h); }
   return out.sort();
 }
 

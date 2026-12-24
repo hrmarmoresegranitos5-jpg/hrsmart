@@ -1,6 +1,6 @@
 // Funções que vieram do sistema do Belo (promoção, pagamento dividido, aniversários, plaquinha) e da barbearia (horário avulso, cartão no link da cliente)
-import * as C from './core.js?v=43';
-import { qrSvg } from './qr.js?v=43';
+import * as C from './core.js?v=44';
+import { qrSvg } from './qr.js?v=44';
 const { $, esc, hoje, soma, brl, I, toast, telOk } = C;
 
 export function ligar({ S, A, F, DB, mod, folha, fecha, erro, falhou, salvaLoja, linkPedido, folhaMsg, cliDe, desenha, selH }) {
@@ -11,10 +11,10 @@ export function ligar({ S, A, F, DB, mod, folha, fecha, erro, falhou, salvaLoja,
   const leNiver = v => { const m = String(v || '').trim().match(/^(\d{1,2})\D?(\d{1,2})$/); if (!m) return ''; const d = +m[1], q = +m[2]; return q >= 1 && q <= 12 && d >= 1 && d <= [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][q - 1] ? `${String(q).padStart(2, '0')}-${String(d).padStart(2, '0')}` : ''; };
 
   // ---------- horário avulso: atende fora do expediente em alguns dias ----------
-  const avulsos = () => { const l = S.loja.avulsos || []; return `<div class="avs"><h3>Horários avulsos</h3><p class="mut">Para atender fora do horário de sempre, como às 19:00 só na sexta. Valem nos dias em que você abre.</p>${l.map((x, i) => `<div class="li"><span><b>${x.h}</b><small>${x.dias.map(d => C.DS[d]).join(', ')}</small></span><button class="b peq" data-a="tiraAvulso" data-i="${i}">Tirar</button></div>`).join('')}<button class="b" data-a="novoAvulso">${I.add}Horário avulso</button></div>`; };
+  const avulsos = () => { const l = S.loja.avulsos || [], hj = C.hoje(); return `<div class="avs"><h3>Horários avulsos</h3><p class="mut">Para atender fora do horário de sempre, como às 19:00 só na sexta. Valem nos dias em que você abre.</p>${l.map((x, i) => x.data && x.data < hj ? '' : `<div class="li"><span><b>${x.h}</b><small>${x.data ? `só ${C.dCurta(x.data)}` : x.dias.map(d => C.DS[d]).join(', ')}</small></span><button class="b peq" data-a="tiraAvulso" data-i="${i}">Tirar</button></div>`).join('')}<button class="b" data-a="novoAvulso">${I.add}Horário avulso</button></div>`; };
   A.novoAvulso = () => folha('Horário avulso', `<form data-f="avulso" id="fAv"><label>Que horas${selH('h', '19:00', 'Que horas')}</label><fieldset><legend>Em quais dias</legend><div class="chips">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label><input type="checkbox" name="d" value="${d}"><span>${C.DS[d]}</span></label>`).join('')}</div></fieldset></form>`, '<button class="b pri" form="fAv">Salvar</button>');
   F.avulso = async (d, f) => { const h = d.get('h'), dias = d.getAll('d').map(Number); if (!dias.length) erro(f.d[0], 'Marque pelo menos um dia'); const hs = S.loja.horarios || C.HORARIO_PADRAO, fora = dias.filter(x => !hs[x]?.aberto); if (fora.length) erro(null, `Você não abre ${fora.map(x => C.DL[x]).join(' e ')}. Ligue o dia primeiro.`);
-    const l = [...(S.loja.avulsos || [])], v = l.find(x => x.h === h); v ? v.dias = [...new Set([...v.dias, ...dias])].sort() : l.push({ h, dias }); await salvaLoja({ avulsos: l.sort((a, b) => a.h.localeCompare(b.h)) }); S.aberto = 'horas'; fecha(); desenha(); toast('Horário avulso salvo', 'ok'); };
+    const l = [...(S.loja.avulsos || [])], v = l.find(x => x.h === h && !x.data); v ? v.dias = [...new Set([...v.dias, ...dias])].sort() : l.push({ h, dias }); await salvaLoja({ avulsos: l.sort((a, b) => a.h.localeCompare(b.h)) }); S.aberto = 'horas'; fecha(); desenha(); toast('Horário avulso salvo', 'ok'); };
   A.tiraAvulso = async b => { b.disabled = true; try { await salvaLoja({ avulsos: (S.loja.avulsos || []).filter((_, i) => i !== +b.dataset.i) }); S.aberto = 'horas'; desenha(); toast('Horário avulso tirado', 'ok'); } catch (e) { b.disabled = false; falhou(e); } };
 
   // ---------- plaquinha: QR do site para a mesa, em tamanho de meia folha (A5) ----------
