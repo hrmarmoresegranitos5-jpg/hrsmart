@@ -60,6 +60,38 @@ async function livresDoDia(data) {
   return porHora;
 }
 
+// ---- Site da barbearia em volta do agendamento: situação de hoje, números reais, ícone por serviço, horários e contato ----
+const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const SVG = p => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const hCurta = h => h.replace(':00', 'h').replace(/^0/, '');
+function situacao(b) {   // pelo horário cadastrado: aberto agora, ou quando abre
+  const ag = new Date(), m = ag.getHours() * 60 + ag.getMinutes(), h = horarioDoDia(b, hoje());
+  if (h.aberto && m >= toMin(h.ini) && m < toMin(h.fim)) return ['on', `Aberto agora · até ${hCurta(h.fim)}`];
+  if (h.aberto && m < toMin(h.ini)) return ['', `Abre hoje às ${hCurta(h.ini)}`];
+  for (let i = 1; i <= 7; i++) { const d = addDays(hoje(), i), x = horarioDoDia(b, d); if (x.aberto) return ['', `Fechado agora · abre ${i === 1 ? 'amanhã' : DIAS[parseYmd(d).getDay()].toLowerCase()} às ${hCurta(x.ini)}`]; }
+  return null;
+}
+function numeros(b) {
+  const ps = P.servicos.map(s => +s.preco).filter(v => v > 0), dias = [0, 1, 2, 3, 4, 5, 6].filter(d => b.horarios?.[d]?.aberto).length, l = [[P.servicos.length, P.servicos.length === 1 ? 'serviço' : 'serviços']];
+  if (ps.length) l.push([Math.min(...ps), 'a partir de', 'R$ ']);
+  if (P.barbeiros.length > 1) l.push([P.barbeiros.length, 'barbeiros']);
+  if (dias) l.push([dias, dias === 1 ? 'dia por semana' : 'dias por semana']);
+  return l.slice(0, 4);
+}
+const IC_S = { tesoura: '<path d="M8.300 8.600l11.200 7.400M8.300 15.400l11.200-7.400"/><circle cx="6" cy="7.200" r="2.600"/><circle cx="6" cy="16.800" r="2.600"/>', barba: '<path d="M5 5.500v4.500a7 7 0 0 0 14 0V5.500"/><path d="M9.500 12.500c1.600 1 3.400 1 5 0"/>', maquina: '<rect x="8" y="8" width="8" height="12.500" rx="2.500"/><path d="M8 11h8M9.500 8V4.500M12 8V4.500M14.500 8V4.500"/>', gota: '<path d="M12 3.500c3 4 5.500 6.800 5.500 10a5.500 5.500 0 0 1-11 0c0-3.200 2.500-6 5.500-10z"/>', arco: '<path d="M4 13c3-4.500 13-4.500 16 0"/><path d="M7 16.500c2.500-1.800 7.500-1.800 10 0"/>' };
+const icServ = n => { n = n.toLowerCase(); return SVG(IC_S[/corte|cabelo/.test(n) ? 'tesoura' : /barba|bigode/.test(n) ? 'barba' : /sobrancelha/.test(n) ? 'arco' : /luz|platin|pigment|matiz|tint|color|relax|progress/.test(n) ? 'gota' : /grad|pezinho|m[aá]quina|degrad|navalh/.test(n) ? 'maquina' : 'tesoura']); };
+let siteOuve = null;
+function siteLiga() {
+  $$('[data-ir]').forEach(x => x.onclick = () => $('.passo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  const topo = $('#topo'), hero = $('.hero'); if (siteOuve) removeEventListener('scroll', siteOuve);
+  siteOuve = () => topo.classList.toggle('on', !document.body.classList.contains('na-cena') && hero.getBoundingClientRect().bottom < 0);
+  addEventListener('scroll', siteOuve, { passive: true }); siteOuve();
+  if (P.contou || matchMedia('(prefers-reduced-motion:reduce)').matches) return;   // os números contam uma vez, ao aparecer
+  const ns = $$('.nums [data-n]'); if (!ns.length || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting) || P.contou) return; P.contou = true; io.disconnect(); const t0 = performance.now();
+    (function passo(t) { const p = Math.min(1, (t - t0) / 900), k = 1 - Math.pow(1 - p, 3); $$('.nums [data-n]').forEach(e => e.textContent = Math.round(+e.dataset.n * k)); if (p < 1) requestAnimationFrame(passo); })(t0); }, { threshold: .6 });
+  ns.forEach(e => { e.textContent = 0; }); io.observe(ns[0].closest('.nums'));
+}
 // ---- Cena de abertura: três poses desenhadas em traço (sem foto que não seja da barbearia), presas à rolagem. Agendar fica sempre à vista ----
 const POSES = [['Sua cadeira', 'já tem hora.', 'Chegue no horário marcado e sente.'], ['Corte, barba', 'ou os dois.', 'Escolha o serviço e veja o preço antes.'], ['Marque em', 'poucos toques.', 'Sem ligar e sem esperar resposta.']];
 const cenaHTML = b => `<section class="cena" id="cena" aria-label="Apresentação"><div class="palco">
@@ -114,16 +146,22 @@ function render() {
     return iguais ? `${DOW[abertos[0]]} a ${DOW[abertos[abertos.length - 1]]} · ${f.ini.replace(':00', 'h')} às ${f.fim.replace(':00', 'h')}` : '';
   })();
   $('#pg').innerHTML = `${P.cena ? cenaHTML(b) : ''}
-  <header class="hero${P.cena ? ' pos' : ''}">
-    ${b.logo ? `<img class="logo" src="${esc(b.logo)}" alt="${esc(b.nome)}">` : `<div class="mono">${esc(b.nome.trim()[0] || 'B')}</div>`}
+  <div class="topo" id="topo">${b.logo ? `<img src="${esc(b.logo)}" alt="">` : ''}<b>${esc(b.nome)}</b><button class="btn" data-ir>Agendar</button></div>
+  <header class="hero rico${P.cena ? ' pos' : ''}">
+    <div class="h-aro"><i></i>${b.logo ? `<img class="logo" src="${esc(b.logo)}" alt="${esc(b.nome)}">` : `<div class="mono">${esc(b.nome.trim()[0] || 'B')}</div>`}</div>
+    ${(s => s ? `<span class="st ${s[0]}"><i></i>${s[1]}</span>` : '')(situacao(b))}
     <h1>${esc(b.nome)}</h1>
+    <p class="h-tag">Seu horário marcado em <em>poucos toques.</em></p>
     <p>${[b.cidade, horarioTxt].filter(Boolean).map(esc).join(' · ')}</p>
+    <div class="h-cta"><button class="btn cn-ir" data-ir>Agendar agora</button></div>
     <div class="hero-l">${bidDominio() === bid ? '<a href="/entrada.html#cartao">Cartão fidelidade</a>' : ''}${b.whatsapp ? `<a href="${waLink(b.whatsapp, 'Olá!')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${b.instagram ? `<a href="https://instagram.com/${esc(b.instagram)}" target="_blank" rel="noopener">@${esc(b.instagram)}</a>` : ''}${mapaLink(b, bid) ? `<a href="${mapaLink(b, bid)}" target="_blank" rel="noopener">Como chegar</a>` : ''}</div>
     ${b.online?.recado ? `<div class="recado">${esc(b.online.recado)}</div>` : ''}
   </header>
+  <div class="nums sobe">${numeros(b).map(([n, t, pre]) => `<div><b>${pre || ''}<span data-n="${n}">${n}</span></b><small>${t}</small></div>`).join('')}</div>
+  <div class="orn" aria-hidden="true"><i></i></div>
 
   <section class="passo"><h2><i>1</i>Escolha o serviço</h2>
-    <div class="servs">${P.servicos.map(s => `<button class="serv ${P.sel.includes(s.id) ? 'on' : ''}" data-s="${s.id}"><span><b>${esc(s.nome)}</b><small>${s.duracao} min</small></span><b>${brl(s.preco)}</b><i class="ck"></i></button>`).join('')}</div>
+    <div class="servs">${P.servicos.map(s => `<button class="serv ${P.sel.includes(s.id) ? 'on' : ''}" data-s="${s.id}"><i class="s-ic">${icServ(s.nome)}</i><span><b>${esc(s.nome)}</b><small>${s.duracao} min</small></span><b>${brl(s.preco)}</b><i class="ck"></i></button>`).join('')}</div>
   </section>
 
   ${P.barbeiros.length > 1 ? `<section class="passo ${P.sel.length ? '' : 'off'}"><h2><i>2</i>Com quem?</h2>
@@ -139,14 +177,25 @@ function render() {
   <section class="passo ${P.hora ? '' : 'off'}" id="pDados"><h2><i>${P.barbeiros.length > 1 ? 4 : 3}</i>Seus dados</h2>
     <label class="fld"><span>Seu nome</span><input id="nome" autocomplete="name" value="${esc(P.nome)}" placeholder="Nome e sobrenome"></label>
     <label class="fld"><span>Seu WhatsApp</span><input id="tel" inputmode="tel" autocomplete="tel" value="${esc(telBonito(P.tel))}" placeholder="(74) 9 9999-9999"></label>
+    <p class="muted mini">Seu nome e WhatsApp ficam com a barbearia, para marcar, confirmar e falar com você sobre seus horários.</p>
   </section>
   ${(b.vitrine || []).length ? `<section class="passo vit"><h2><i>✦</i>Perfumes à venda na barbearia</h2>
     <div class="vits">${b.vitrine.map(p => `<div class="vi ${p.tem ? '' : 'off'}">${p.foto ? `<img class="vi-f" src="${esc(p.foto)}" alt="" loading="lazy">` : ''}<div><b>${esc(p.nome)}</b>${p.marca ? `<small class="vi-m">${esc(p.marca)}</small>` : ''}${p.desc ? `<small>${esc(p.desc)}</small>` : ''}</div><div class="vi-r"><b>${brl(p.preco)}</b>${p.tem ? (b.whatsapp ? `<a class="btn sm" href="${waLink(b.whatsapp, `Olá! Tenho interesse no perfume ${p.nome} (${brl(p.preco)}). Ainda tem?`)}" target="_blank" rel="noopener">Quero</a>` : '') : '<span class="esg">esgotado</span>'}</div></div>`).join('')}</div>
     <p class="muted mini">Dá pra comprar no dia do corte ou reservar pelo WhatsApp.</p></section>` : ''}
+  <div class="orn" aria-hidden="true"><i></i></div>
+  <section class="sobre"><p class="over">A barbearia</p><h2>Onde e quando</h2>
+    <div class="sb-g">
+      <div class="sb-c sobe"><h3>Horário de funcionamento</h3>${[1, 2, 3, 4, 5, 6, 0].map(d => { const x = (b.horarios || {})[d]; return `<div class="sb-h ${d === new Date().getDay() ? 'hoje' : ''}"><span>${DIAS[d]}${d === new Date().getDay() ? ' <small>hoje</small>' : ''}</span><b>${x?.aberto ? `${x.ini} às ${x.fim}` : 'Fechado'}</b></div>`; }).join('')}</div>
+      <div class="sb-c sobe"><h3>Fale com a gente</h3>${b.endereco || b.cidade ? `<p class="sb-e">${[b.endereco, b.cidade].filter(Boolean).map(esc).join('<br>')}</p>` : ''}
+        <div class="sb-b">${mapaLink(b, bid) ? `<a class="btn" href="${mapaLink(b, bid)}" target="_blank" rel="noopener">${SVG('<path d="M12 21s-6.500-5.600-6.500-11a6.500 6.500 0 0 1 13 0c0 5.400-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.400"/>')}Como chegar</a>` : ''}${b.whatsapp ? `<a class="btn" href="${waLink(b.whatsapp, 'Olá!')}" target="_blank" rel="noopener">${SVG('<path d="M4 20l1.300-4.200A8 8 0 1 1 8.400 19z"/>')}WhatsApp</a>` : ''}${b.instagram ? `<a class="btn" href="https://instagram.com/${esc(b.instagram)}" target="_blank" rel="noopener">${SVG('<rect x="4" y="4" width="16" height="16" rx="4.500"/><circle cx="12" cy="12" r="3.600"/><path d="M16.800 7.200h.01"/>')}Instagram</a>` : ''}</div></div>
+    </div></section>
+  <section class="fim sobe"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="110"/><path d="M92 142L190 82M92 98l98 60"/><circle cx="80" cy="150" r="14"/><circle cx="80" cy="90" r="14"/></svg>
+    <h2>Seu próximo corte <em>começa aqui.</em></h2><button class="btn cn-ir" data-ir>Agendar agora</button>
+    <p class="muted mini">${esc(b.nome)} · agendamento online por HR Smart</p></section>
   ${DB.modo === 'demo' ? '<p class="volta"><a href="index.html">← Voltar ao sistema da barbearia (teste)</a></p>' : ''}
   <div class="espaco"></div>
   <footer class="rodape" id="rodape"></footer>`;
-  pintaHoras(); pintaRodape(); if (P.cena) cenaLiga();
+  pintaHoras(); pintaRodape(); if (P.cena) cenaLiga(); siteLiga();
   const ativo = $('.dia.on'), dias = $('.dias'); if (ativo && dias) dias.scrollLeft = ativo.offsetLeft - dias.clientWidth / 2 + ativo.clientWidth / 2; // só rola a faixa de dias, não a página
 }
 
