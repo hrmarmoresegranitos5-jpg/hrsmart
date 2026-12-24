@@ -268,3 +268,13 @@ Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 
 · Site de barbearia que conta uma história ao rolar: a cadeira, a máquina e a tesoura entram em cena uma de cada vez, com um título curto e o botão de agendar sempre à vista. Encaixa no princípio 54 (uma cena de rolagem, com produto real).
 · Site de imóveis: busca já na primeira tela, números que contam ao aparecer, vitrine em grade, depoimentos e uma chamada grande no fim. Depoimento só entra se for real (manual 3.1).
 
+**312 · Movimento — Como fazer animação com cara profissional (estudo de 24/12/2026).** Revisão dos 84 vídeos do Hangel + guias: emilkowal.ski/ui/7-practical-animation-tips, github.com/emilkowalski/skills (review-animations/STANDARDS.md), webkit.org/blog/17101, developer.chrome.com/docs/css-ui/scroll-driven-animations. Primeiro feito: agendamento da Bittencourtt (`barbearia/css/agendar.css`, bloco "Animação v3").
+· Vocabulário dos vídeos (pedir e fazer por nome): recuo de câmera (começa perto e afasta), pausa curta antes do movimento seguinte, máscara (o texto sai de trás de uma borda), letra a letra, corte/varredura entre cenas, brilho que mostra onde olhar, cartão que inclina ao entrar, desfoque que entra em foco, pilha de cartões, paralaxe, palco preso, odômetro.
+· Curvas: entrada e saída com `cubic-bezier(.23,1,.32,1)`; mover na tela com `cubic-bezier(.77,0,.175,1)`; nunca `ease-in`. Quique só em arrastar.
+· Tempos: toque 100–160 ms; janelas 200–500 ms; resto da interface abaixo de 300 ms; só apresentação pode passar disso. Em fila, 30–80 ms entre um item e o outro.
+· Nunca nascer de `scale(0)`: entrar de 0,9–0,97 com opacidade. Botão apertado encolhe para 0,97.
+· Animar só `transform` e `opacity` (e `clip-path`). Não animar largura, altura, margem nem espaço entre letras. Desfoque abaixo de 20 px.
+· Preso à rolagem sem JavaScript: `animation-timeline: view()` e `scroll()`, hoje em todos os navegadores atuais (Chrome 115, Safari 26, Firefox 159). Sempre dentro de `@supports ((animation-timeline: view()) and (animation-range: 0% 100%))`, e o conteúdo aparece parado sem suporte.
+· Movimento reduzido: tirar o deslocamento e manter só opacidade e cor.
+· Sem foto real do cliente, a riqueza vem de um elemento de assinatura do ramo (na barbearia: o poste listrado, no carregando e no divisor) e de tipografia de época, não de imagem inventada.
+

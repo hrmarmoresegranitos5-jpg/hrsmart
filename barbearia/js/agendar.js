@@ -61,6 +61,7 @@ async function livresDoDia(data) {
 }
 
 // ---- Site da barbearia em volta do agendamento: situação de hoje, números reais, ícone por serviço, horários e contato ----
+const letras = t => { let i = 0; return String(t).trim().split(/\s+/).map(p => `<span class="pl" aria-hidden="true">${[...p].map(c => `<span class="lt" style="--i:${i++}">${esc(c)}</span>`).join('')}</span>`).join(' '); };
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const SVG = p => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const hCurta = h => h.replace(':00', 'h').replace(/^0/, '');
@@ -150,7 +151,7 @@ function render() {
   <header class="hero rico${P.cena ? ' pos' : ''}">
     <div class="h-aro"><i></i>${b.logo ? `<img class="logo" src="${esc(b.logo)}" alt="${esc(b.nome)}">` : `<div class="mono">${esc(b.nome.trim()[0] || 'B')}</div>`}</div>
     ${(s => s ? `<span class="st ${s[0]}"><i></i>${s[1]}</span>` : '')(situacao(b))}
-    <h1>${esc(b.nome)}</h1>
+    <h1 aria-label="${esc(b.nome)}">${letras(b.nome)}</h1>
     <p class="h-tag">Seu horário marcado em <em>poucos toques.</em></p>
     <p>${[b.cidade, horarioTxt].filter(Boolean).map(esc).join(' · ')}</p>
     <div class="h-cta"><button class="btn cn-ir" data-ir>Agendar agora</button></div>
@@ -201,6 +202,7 @@ function render() {
     const a = document.createElement('div'); a.className = 'abre'; a.setAttribute('aria-hidden', 'true'); a.innerHTML = '<i></i><i></i><b></b>';
     document.body.append(a); a.onclick = () => a.remove(); setTimeout(() => a.remove(), 1500);
   }
+  if (!P.entrou) setTimeout(() => $('#pg')?.classList.remove('entra'), 3600);   // depois da entrada, o topo passa a acompanhar a rolagem
   $('#pg').classList.toggle('entra', !P.entrou); P.entrou = true; P.novo = null;   // a entrada toca uma vez, não a cada toque
   pintaHoras(); pintaRodape(); if (P.cena) cenaLiga(); siteLiga();
   const ativo = $('.dia.on'), dias = $('.dias'); if (ativo && dias) dias.scrollLeft = ativo.offsetLeft - dias.clientWidth / 2 + ativo.clientWidth / 2; // só rola a faixa de dias, não a página
@@ -260,6 +262,8 @@ function pintaRodape() {
   const n = P.sel.length;
   r.innerHTML = `<div><b>${n ? brl(valorTotal()) : 'Escolha um serviço'}</b><small>${n ? `${durTotal()} min${P.hora ? ` · ${dataBonita(P.data).split(',')[0]} ${parseYmd(P.data).getDate()}/${parseYmd(P.data).getMonth() + 1} às ${P.hora}${nomeBarbSel() ? ` · com ${esc(nomeBarbSel())}` : ''}` : ''}` : ''}</small></div>
     <button class="btn primary" id="ok" ${n && P.hora ? '' : 'disabled'}>Confirmar</button>`;
+  const de = P.totAntes || 0, ate = n ? valorTotal() : 0, e = r.querySelector('b'); P.totAntes = ate;
+  if (n && de !== ate && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const t0 = performance.now(); (function passo(t) { if (!e.isConnected) return; const p = Math.min(1, (t - t0) / 380), k = 1 - Math.pow(1 - p, 3); e.textContent = brl(de + (ate - de) * k); if (p < 1) requestAnimationFrame(passo); })(t0); }
 }
 
 document.addEventListener('click', async e => {
