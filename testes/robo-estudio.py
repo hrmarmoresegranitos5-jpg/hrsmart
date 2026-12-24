@@ -7,7 +7,7 @@ async def main(W,T,ramo):
     await c.route('https://images.pexels.com/**',lambda r:r.fulfill(path='unhas/exemplo/trab1.jpg')); await c.route('https://*.googleapis.com/**',lambda r:r.abort()); await c.route('https://*.workers.dev/**',lambda r:r.fulfill(json={}))
     pg=await c.new_page(); pg.on('pageerror',lambda e:er.append(('ERRO',at[0],str(e)[:200]))); pg.on('console',lambda m:m.type=='error' and 'Failed to load' not in m.text and er.append(('console',at[0],m.text[:200]))); pg.on('dialog',lambda d:asyncio.ensure_future(d.dismiss())); at=['']
     c.on('page',lambda q:asyncio.ensure_future(q.close()) if q!=pg else None)
-    U=B+'index.html?demo'+('&ramo=olhar' if ramo=='olhar' else ''); 
+    U=B+'index.html?demo'+('&ramo='+ramo if ramo!='unhas' else ''); 
     async def abre():
       await pg.goto(U); await pg.wait_for_selector('#app:not([hidden])',timeout=15000); await pg.wait_for_timeout(1500)
       await pg.evaluate("()=>{window.print=()=>{};window.open=()=>null;navigator.share=async()=>{};document.querySelectorAll('#hrt,[class*=hrap]').forEach(e=>e.remove());HTMLInputElement.prototype.click=function(){if(this.type!=='file')HTMLElement.prototype.click.call(this)}}")

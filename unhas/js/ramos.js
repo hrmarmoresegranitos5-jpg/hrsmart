@@ -1,5 +1,5 @@
 // O mesmo sistema para ramos diferentes. Cada ramo muda serviços, ficha de saúde, preferências, textos e exemplo. Guardado em loja.ramo ('unhas' quando vazio).
-import { TEXTOS, MODULOS, $ } from './core.js?v=50';
+import { TEXTOS, MODULOS, $ } from './core.js?v=51';
 
 export const RAMOS = {
   unhas: {
@@ -54,6 +54,36 @@ export const RAMOS = {
     },
   },
 };
+// Ramo completo: unhas, sobrancelhas e cílios no mesmo estúdio. É a soma dos dois blocos de cima; o que muda conforme o serviço marcado
+// (ficha de saúde, cuidados, retorno, textos) sai do bloco daquele serviço, por `lados`.
+const U = RAMOS.unhas, O = RAMOS.olhar, troca = (s, g) => s.map((x, i) => i === 2 ? g : x);
+RAMOS.completo = {
+  k: 'completo', nome: 'Unhas, sobrancelhas e cílios', sub: 'Unhas, sobrancelhas e cílios', evento: 'Horário no estúdio', foto: 'Trabalho de', arte: true, cor: '#9a4f6e', longo: [...U.longo, ...O.longo], m1: 'manut', m2: 'manutd', linhas: [U, O],
+  areas: { 'Alongamento': 'unhas', 'Unha natural': 'unhas', 'Pés': 'unhas', 'Unhas': 'unhas', 'Cuidados das unhas': 'unhas', 'Sobrancelhas': 'sob', 'Cílios': 'cil', 'Cuidados do olhar': 'olhar' },
+  servicos: [...U.servicos.map(s => s[2] === 'Cuidados' ? troca(s, 'Cuidados das unhas') : s), ...O.servicos.map(s => s[2] === 'Cuidados' ? troca(s, 'Cuidados do olhar') : s)],
+  // o 4º item diz de que lado é a pergunta: a cliente só responde o que tem a ver com o que marcou
+  ficha: [['alergia', 'Tem alergia a esmalte, gel, cola, henna, tinta, látex ou outro produto?', 'Alergia'], ['pele', 'Está com ferida, micose ou inflamação nas unhas, na pele ou perto dos olhos?', 'Ferida, micose ou inflamação'], ['olhos', O.ficha.find(x => x[0] === 'olhos')[1], 'Cuidado com os olhos', 'olhar'], ['lentes', 'Usa lente de contato?', 'Usa lente', 'olhar'], ['diabetes', 'Tem diabetes ou problema de cicatrização?', 'Diabetes ou cicatrização', 'unhas'], ['gestante', 'Está grávida ou amamentando?', 'Gestante ou amamentando'], ['remedio', 'Faz tratamento de saúde, usa ácido no rosto ou remédio que afina o sangue ou faz cair pelos?', 'Remédio ou tratamento']],
+  gosto: { formato: ['Formato da unha', U.gosto.formato[1]], tamanho: ['Tamanho da unha', U.gosto.tamanho[1]], cores: ['Cores e estilo das unhas', 'Cores'], mais: [['efeito', 'Efeito dos cílios', O.gosto.formato[1]], ['curva', 'Curvatura', O.gosto.tamanho[1]], ['mapa', 'Mapping e design']], vazio: 'Anote formato, cores, efeito e mapping para não precisar perguntar de novo.' },
+  dica: { obs: 'Formato, cor, efeito ou se é a primeira vez', gasto: 'Ex.: gel, cola, henna, energia', entrada: 'Ex.: venda de óleo ou escovinha', material: 'Estoque de gel, esmalte, cola, fios, henna e aviso de que está acabando', premio: 'Um design de sobrancelhas', tec: 'Ex.: descolou o anelar, olho lacrimejou', teste: 'Ex.: cola de extensão, henna, gel' },
+  tecnica: [...U.tecnica, ...O.tecnica],
+  gostoDe: t => { const o = O.gostoDe(t); return { ...U.gostoDe(t), ...(o.formato ? { efeito: o.formato } : {}), ...(o.tamanho ? { curva: o.tamanho } : {}), ...(o.cores ? { mapa: o.cores } : {}) }; },
+  termo: 'Fui informada sobre como o procedimento é feito, quanto tempo dura e como cuidar depois.\nContei à profissional sobre alergias, problemas nas unhas, na pele ou nos olhos, uso de lente, diabetes, gravidez, remédios e tratamentos que faço.\nSei que gel, esmalte, cola, henna, tinta, acetona, ativos e fitas podem causar irritação ou alergia, mesmo em quem nunca teve, e que o teste de alergia ajuda, mas não elimina o risco.\nNos cílios e sobrancelhas, fico de olhos fechados quando a profissional pedir e aviso na hora se sentir ardor, coceira ou incômodo.\nSe tiver vermelhidão, inchaço, dor ou mudança na visão, procuro atendimento médico e aviso a profissional.\nSei que o resultado e a duração mudam de pessoa para pessoa e dependem dos meus cuidados em casa.\nAutorizo a realização do procedimento e o registro destes dados para o meu atendimento.',
+  rotina: { a: ['Esterilizar alicates, pinças e tesouras', 'Limpar a mesa e trocar a toalha', 'Trocar o lençol da maca e a touca', 'Testar a cabine e a cola', 'Conferir a agenda de hoje'], f: ['Lavar e esterilizar os materiais', 'Fechar bem a cola e guardar', 'Limpar a mesa e a maca', 'Repor lixas, micropore e escovinhas', 'Conferir o caixa', 'Ver a agenda de amanhã'] },
+  antes: [...U.antes, ...O.antes], depois: [...U.depois.slice(0, 3), 'Nos cílios e sobrancelhas, não molhe nas primeiras 24 horas e não esfregue.', 'Evite produto com óleo perto dos olhos.', 'Se descolar, arder, coçar ou incomodar, fale comigo.'],
+  textos: { retorno: 'Oi, {nome}! Já faz {dias} dias que você fez {servico}. Está na hora de cuidar de novo. Quer marcar? {link}', cuidados: 'Oi, {nome}! Obrigada pela visita. Nas unhas, use luva na limpeza e óleo de cutícula todo dia. Nos cílios e sobrancelhas, não molhe nas primeiras 24 horas, não esfregue e evite produto com óleo. Se arder, coçar ou incomodar, me chame.' },
+  ia: {
+    quem: 'profissional de unhas, sobrancelhas e cílios', cuidados: 'nas unhas, luva na limpeza e óleo de cutícula; nos cílios e sobrancelhas, não molhar nas primeiras 24 horas nem esfregar', mexer: 'evita mexer no local', sumida: 'se cuidar',
+    retorno: O.ia.retorno.map(t => t.replace('para o seu olhar continuar bonito', 'para o resultado continuar bonito')),
+    depois: ['Oi, {nome}! Gostou do resultado? Nas unhas, use luva na limpeza. Nos cílios e sobrancelhas, não molhe hoje e não esfregue. Se algo incomodar, me chame.', '{nome}, foi muito bom te atender! Cuide bem das unhas e nada de esfregar os olhos, tá? Qualquer coisa, estou aqui.'],
+  },
+};
+// área do serviço: unhas, sob, cil ou olhar (cuidados do rosto). Grupo criado pela dona fica sem área e recebe a versão geral
+const AREA_ID = Object.fromEntries(RAMOS.completo.servicos.map(s => [s[0], RAMOS.completo.areas[s[2]]]));
+export const areaDe = s => !RM.areas || !s ? '' : RM.areas[s.grupo] || AREA_ID[s.sv || s.id] || '';
+// lados (unhas, olhar) do que foi marcado; vazio = não dá para saber, vale a versão geral
+export const ladosDe = svs => { if (!RM.areas) return []; const l = [...new Set((svs || []).map(s => { const a = areaDe(s); return a && (a === 'unhas' ? a : 'olhar'); }))]; return l.length && l.every(Boolean) ? l : []; };
+export const doLado = (campo, lados) => lados?.length === 1 ? RAMOS[lados[0]][campo] : RM[campo];
+export const linhaDe = id => (RM.linhas || [RM]).find(l => l.longo.includes(id));
 export let RM = RAMOS.unhas;
 export function usaRamo(k) { RM = RAMOS[k] || RAMOS.unhas; Object.assign(TEXTOS, RM.textos); MODULOS.materiais[1] = RM.dica.material; return RM; }
 // na demonstração o ramo vem do endereço: ?demo&ramo=olhar

@@ -1,14 +1,14 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=50';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=50';
-import { RM, usaRamo, paginaDe, CURTO } from './ramos.js?v=50';
-import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=50';
-import { reduzFoto } from './core.js?v=50';
-import { qrSvg } from './qr.js?v=50';
+import { DB } from './db.js?v=51';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=51';
+import { RM, usaRamo, paginaDe, CURTO, ladosDe, doLado } from './ramos.js?v=51';
+import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=51';
+import { reduzFoto } from './core.js?v=51';
+import { qrSvg } from './qr.js?v=51';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 const FX = new Map(); // outras fotos de cada trabalho, já baixadas
-let R, L, SV = [], MD = [], G = [], IDE = [], BS = null, P, soltar = [];
+let R, L, TODOS = [], SV = [], MD = [], G = [], IDE = [], BS = null, P, soltar = [];
 
 export async function abrir(raiz, { pedido = '', servico = '', modelo = '' } = {}) {
   R = raiz; fechar(); P = { passo: pedido ? 'ver' : 'servicos', ids: [], ref: null, aba: '', tipo: '', tudo: 0, fora: 0, arte: 0, data: '', hora: '', nome: '', tel: '', obs: '', id: pedido }; const g = le('unhas_eu', {}); P.nome = g.nome || ''; P.tel = g.tel || '';
@@ -19,7 +19,7 @@ export async function abrir(raiz, { pedido = '', servico = '', modelo = '' } = {
   } catch (e) { console.error(e); if (e.code === 'permission-denied') return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.'); return aviso('Sem conexão', 'Não consegui abrir a agenda. Confira a internet e tente de novo.', '<button class="b pri" data-c="recarrega">Tentar de novo</button>'); }
   if (!L) return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.');
   usaRamo(L.ramo); aplicaVisual(L); if (!document.getElementById('app')) document.title = [L.nome, L.sub, L.cidade].filter(Boolean).join(' · ');
-  BS = SV.filter(s => s.ativo !== false).sort((a, b) => a.ordem - b.ordem)[0]; MD = doCatalogo(G, SV).filter(m => m.online); SV = SV.filter(s => s.online && s.preco > 0).sort((a, b) => a.ordem - b.ordem); G.sort((a, b) => a.ordem - b.ordem);
+  TODOS = SV; BS = SV.filter(s => s.ativo !== false).sort((a, b) => a.ordem - b.ordem)[0]; MD = doCatalogo(G, SV).filter(m => m.online); SV = SV.filter(s => s.online && s.preco > 0).sort((a, b) => a.ordem - b.ordem); G.sort((a, b) => a.ordem - b.ordem);
   if (pedido) return acompanha();
   IDE = ideiasDe(L); P.aba = G.length ? 'dela' : IDE.length ? 'ideias' : 'foto'; P.fora = !L.online?.ativo || !SV.length && !MD.length; // agenda fechada: o site continua no ar, só não marca
   if (P.fora && !G.length && !IDE.length) return aviso('Agenda online fechada', `${L.nome} não está marcando pela internet agora.`, zapBt('Chamar no WhatsApp', 'Oi! Queria marcar um horário.'));
@@ -31,13 +31,14 @@ export async function abrir(raiz, { pedido = '', servico = '', modelo = '' } = {
 export function fechar() { soltar.forEach(f => f()); soltar = []; }
 const aviso = (t, x, b = '') => { R.innerHTML = `<div class="cl-aviso">${L?.logo ? `<img src="${esc(L.logo)}" alt="">` : ''}<h1>${esc(t)}</h1><p>${esc(x)}</p>${b}</div>`; };
 const zapBt = (t, msg, cl = 'b') => telOk(L?.whatsapp) ? DB.demo ? `<button class="${cl}" data-c="zapdemo">${I.zap}${t}</button>` : `<a class="${cl}" target="_blank" rel="noopener" href="${esc(wa(L.whatsapp, msg))}">${I.zap}${t}</a>` : '';
-const conta = () => calcula(P.ids, L.modulos.arte && L.arte?.preco > 0 ? P.arte : 0, todos(), L), todos = () => [...SV, ...MD, ...(BS && !SV.length ? [{ ...BS, preco: 0 }] : [])]; // sem preço no serviço, a ideia pode ser marcada e o valor fica a combinar
+const arteVale = () => { if (!RM.areas) return true; const s = P.ids.map(k => todos().find(x => x.id === k)), l = ladosDe(s); return !!s.length && (!l.length || l.includes('unhas')); }; // nail art só entra na conta quando há serviço de unha
+const conta = () => calcula(P.ids, L.modulos.arte && L.arte?.preco > 0 && arteVale() ? P.arte : 0, todos(), L), todos = () => [...SV, ...MD, ...(BS && !SV.length ? [{ ...BS, preco: 0 }] : [])]; // sem preço no serviço, a ideia pode ser marcada e o valor fica a combinar
 const valTx = v => v > 0 ? brl(v) : 'A combinar', aPartir = () => { const l = (SV.length ? SV : MD).map(s => s.preco); return l.length ? Math.min(...l) : 0; };
 const instaBt = (t, cl = 'b') => L?.instagram ? `<button class="${cl}" data-c="insta">${t}</button>` : '', noInsta = msg => { navigator.clipboard?.writeText(msg).catch(() => { }); open('https://ig.me/m/' + encodeURIComponent(L.instagram), '_blank', 'noopener'); toast('Mensagem copiada. É só colar na conversa.', 'ok'); };
 const linkMod = x => { const u = new URL(linkPedido()); u.searchParams.set('m', `${x.t}-${x.id.replace(/^cat_/, '')}`); return u.href; };
 
 let olhoJa = false; // abre uma vez por visita; voltando de uma etapa, já aparece aberto
-function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=50').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
+function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=51').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
 function tela(topo) {
   const q = conta();
   R.innerHTML = { servicos: vServicos, hora: vHora, dados: vDados }[P.passo]() + barra(q);
@@ -60,7 +61,7 @@ const cartao = (x, i) => `<button class="cl-md ${escolhida(x) ? 'on' : ''}" data
 function vModelos() {
   const abas = [G.length && ['dela', 'Feitas aqui'], IDE.length && ['ideias', 'Ideias'], !P.fora && ['foto', 'Minha foto']].filter(Boolean); LZ = [];
   const topo = abas.length > 1 ? `<div class="cl-abas" role="group" aria-label="De onde vem o modelo">${abas.map(([k, t]) => `<button data-c="aba" data-k="${k}" aria-pressed="${k === P.aba}" class="${k === P.aba ? 'on' : ''}">${t}</button>`).join('')}</div>` : '';
-  if (P.aba === 'foto') return topo + (P.ref?.t === 'foto' ? `<div class="cl-minha"><img src="${esc(P.ref.img)}" alt="Sua foto"><div><b>Esse é o modelo que você quer</b><p>Quando você marcar, ela vai para ${esc(L.nome)}.</p><label class="b">Trocar a foto<input type="file" accept="image/*" data-foto hidden></label><button class="lk" data-c="semFoto">Tirar</button></div></div>` : `<label class="cl-solta">${I.galeria}<b>Escolher foto do celular</b><span>Viu uma unha bonita no Instagram ou salvou uma foto? Mande aqui.</span><input type="file" accept="image/*" data-foto hidden></label>`);
+  if (P.aba === 'foto') return topo + (P.ref?.t === 'foto' ? `<div class="cl-minha"><img src="${esc(P.ref.img)}" alt="Sua foto"><div><b>Esse é o modelo que você quer</b><p>Quando você marcar, ela vai para ${esc(L.nome)}.</p><label class="b">Trocar a foto<input type="file" accept="image/*" data-foto hidden></label><button class="lk" data-c="semFoto">Tirar</button></div></div>` : `<label class="cl-solta">${I.galeria}<b>Escolher foto do celular</b><span>${RM.k === 'unhas' ? 'Viu uma unha bonita' : 'Viu um trabalho bonito'} no Instagram ou salvou uma foto? Mande aqui.</span><input type="file" accept="image/*" data-foto hidden></label>`);
   const gs = P.aba === 'dela' ? G.map(g => { const m = MD.find(x => x.id === 'cat_' + g.id); return m ? { t: 'cat', id: m.id, nome: m.nome, preco: m.preco, de: m.de, ate: m.ate, img: m.img, desc: m.desc, nf: m.nf } : { t: 'gal', id: g.id, nome: g.legenda || '', img: g.img, desc: g.desc || '', nf: +g.nf || 0 }; }) : IDE.filter(i => !P.tipo || i.t.includes(P.tipo)).map(i => ({ t: 'web', id: i.id, nome: i.nome, autor: i.autor }));
   LZ = gs; const max = P.tudo ? 999 : 8, tp = P.aba === 'ideias' ? `<div class="cl-tipos">${[['', 'Todas'], ...TIPOS.filter(([k]) => IDE.some(i => i.t.includes(k)))].map(([k, t]) => `<button data-c="tipo" data-k="${k}" aria-pressed="${k === P.tipo}" class="${k === P.tipo ? 'on' : ''}">${t}</button>`).join('')}</div>` : '';
   return topo + tp + `<div class="cl-cat">${gs.slice(0, max).map(cartao).join('')}</div>${gs.length > max ? `<button class="b cl-mais" data-c="maisCat">Ver mais ${gs.length - max}</button>` : ''}${P.aba === 'ideias' ? `<p class="cl-cred">Fotos do banco gratuito Pexels, para servir de ideia. Não são trabalhos de ${esc(L.nome)}.</p>` : ''}`;
@@ -80,7 +81,7 @@ function zoom(i, k = 0) {
   const mostra = () => { k = Math.min(k, fs.length - 1); if (x.t !== 'web') img.src = fs[k]; v.querySelector('.z-a').hidden = !i && !k; v.querySelector('.z-p').hidden = i >= LZ.length - 1 && k >= fs.length - 1; if (zm) { zm.innerHTML = fs.map((f, n) => `<button data-k="${n}" class="${n === k ? 'on' : ''}" aria-pressed="${n === k}" aria-label="Foto ${n + 1} de ${fs.length}"><img src="${esc(f)}" alt=""></button>`).join('') + (fs.length > x.nf ? '' : '<span class="osso"></span>'.repeat(x.nf + 1 - fs.length)); zm.children[k]?.scrollIntoView({ block: 'nearest', inline: 'center' }); } };
   mostra(); if (x.nf && !FX.has(gid)) DB.lista('galeria', ['pai', '==', gid]).then(l => { const o = l.sort((a, b) => a.pos - b.pos).map(f => f.img); FX.set(gid, o); if (img.isConnected) { fs = [x.img, ...o]; x.nf = o.length; mostra(); } }).catch(() => { x.nf = 0; if (zm?.isConnected) mostra(); });
   addEventListener('keydown', tec); if (pub) { if (novo) history.pushState({ z: 1 }, ''); addEventListener('popstate', pop); }
-  v.onclick = e => { const m = e.target.closest('[data-k]'); if (m) { k = +m.dataset.k; return mostra(); } const b = e.target.closest('[data-z]'); if (!b) return; const z = b.dataset.z; if (z === 'x') return fecha(); if (z === 'insta') return noInsta(msg); if (z === 'env') { const u = linkMod(x), d = { title: x.nome || L.nome, text: P.fora && b.classList.contains('pri') ? msg : `${x.nome || 'Olha esta unha'}, ${L.nome}`, url: u }; return navigator.share ? navigator.share(d).catch(() => { }) : navigator.clipboard.writeText(u).then(() => toast('Link copiado', 'ok')).catch(() => { }); } if (z !== 'ok') return anda(+z);
+  v.onclick = e => { const m = e.target.closest('[data-k]'); if (m) { k = +m.dataset.k; return mostra(); } const b = e.target.closest('[data-z]'); if (!b) return; const z = b.dataset.z; if (z === 'x') return fecha(); if (z === 'insta') return noInsta(msg); if (z === 'env') { const u = linkMod(x), d = { title: x.nome || L.nome, text: P.fora && b.classList.contains('pri') ? msg : `${x.nome || (RM.k === 'unhas' ? 'Olha esta unha' : 'Olha este trabalho')}, ${L.nome}`, url: u }; return navigator.share ? navigator.share(d).catch(() => { }) : navigator.clipboard.writeText(u).then(() => toast('Link copiado', 'ok')).catch(() => { }); } if (z !== 'ok') return anda(+z);
     if (x.t === 'cat') { P.ref = null; if (!P.ids.includes(x.id)) P.ids = escolhe(P.ids, x.id, todos()); } else { P.ref = { t: x.t, id: x.id, nome: x.nome || 'Foto do catálogo', img: x.img }; P.ids = P.ids.filter(k => !k.startsWith('cat_')); if (!P.ids.length && unicoSv()) P.ids = [unicoSv()]; }
     P.hora = ''; fecha(); marca(); if (!P.ids.length) { toast('Modelo escolhido. Agora toque no serviço.', 'ok'); setTimeout(() => R.querySelector('#clSv')?.scrollIntoView({ behavior: 'smooth' }), 60); } else toast('Modelo escolhido', 'ok'); };
   let x0 = null; v.ontouchstart = e => x0 = e.touches.length === 1 ? e.touches[0].clientX : null; v.ontouchend = e => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 55) anda(d < 0 ? 1 : -1); };
@@ -108,7 +109,7 @@ function vServicos() {
   ${P.fora ? '' : `<section class="cl-vg" id="clVg">${vVagas()}</section>`}
   <main class="cl-corpo site">${temMod ? `<section id="clModelos"><h2>Escolha seu modelo</h2><div id="clMod">${vModelos()}</div></section>` : ''}
   ${SV.length ? `<section id="clSv">${grupos.map(g => `<h2>${esc(grupos.length === 1 ? 'Serviços e preços' : g)}</h2><div class="cl-svs">${SV.filter(s => (s.grupo || 'Serviços') === g).map(s => { const on = P.ids.includes(s.id), d = `<span><b>${esc(s.nome)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ''}<em>${dur(s.min)}</em></span><strong>${brl(s.preco)}</strong>`; return P.fora ? `<div class="cl-sv">${d}</div>` : `<button class="cl-sv ${on ? 'on' : ''}" data-c="sv" data-id="${s.id}" aria-pressed="${on}"><i>${I.ok}</i>${d}</button>`; }).join('')}</div>`).join('')}
-  ${!P.fora && L.modulos.arte && L.arte?.preco > 0 ? `<h2>Nail art</h2><div class="cl-arte"><span><b>Em quantas unhas?</b><small>${brl(L.arte.preco)} por unha${L.arte.min ? `, mais ${L.arte.min} min cada` : ''}</small></span><div class="passo"><button data-c="arte" data-n="-1" aria-label="Menos uma" ${P.arte ? '' : 'disabled'}>−</button><output>${P.arte}</output><button data-c="arte" data-n="1" aria-label="Mais uma" ${P.arte < 10 ? '' : 'disabled'}>+</button></div></div>` : ''}</section>` : ''}</main>
+  ${!P.fora && L.modulos.arte && L.arte?.preco > 0 ? `<h2 data-arte ${arteVale() ? '' : 'hidden'}>Nail art</h2><div class="cl-arte" data-arte ${arteVale() ? '' : 'hidden'}><span><b>Em quantas unhas?</b><small>${brl(L.arte.preco)} por unha${L.arte.min ? `, mais ${L.arte.min} min cada` : ''}</small></span><div class="passo"><button data-c="arte" data-n="-1" aria-label="Menos uma" ${P.arte ? '' : 'disabled'}>−</button><output>${P.arte}</output><button data-c="arte" data-n="1" aria-label="Mais uma" ${P.arte < 10 ? '' : 'disabled'}>+</button></div></div>` : ''}</section>` : ''}</main>
   ${horarios() ? `<section class="cl-info" id="clInfo"><h2>Quando atendo</h2><dl>${horarios()}</dl>${L.endereco ? `<a class="b" target="_blank" rel="noopener" href="${esc(mapa(L.endereco))}">${I.dir}${esc(L.endereco)}</a>` : L.enderecoDepois ? '<p>O endereço aparece quando o horário é confirmado.</p>' : ''}</section>` : ''}
   <footer class="cl-pe">${L.instagram ? `<a href="https://instagram.com/${esc(L.instagram)}" target="_blank" rel="noopener">@${esc(L.instagram)}</a>` : ''}${zapBt('WhatsApp', 'Oi! Tenho uma dúvida.', 'lk')}<button class="lk" data-c="priv">Privacidade</button></footer>`;
 }
@@ -180,7 +181,7 @@ async function clique(e) {
   if (a === 'priv') priv();
   if (a === 'fechaPriv') b.closest('.cl-folha').remove();
 }
-function trocaBarra() { const v = R.querySelector('.cl-barra'); if (!v) return; const t = document.createElement('div'); t.innerHTML = barra(conta()); v.className = t.firstChild.className; v.innerHTML = t.firstChild.innerHTML; }
+function trocaBarra() { const av = arteVale(); R.querySelectorAll('[data-arte]').forEach(e => e.hidden = !av); const v = R.querySelector('.cl-barra'); if (!v) return; const t = document.createElement('div'); t.innerHTML = barra(conta()); v.className = t.firstChild.className; v.innerHTML = t.firstChild.innerHTML; }
 const erra = (c, t) => { toast(t, 'erro'); c.classList.remove('treme'); c.offsetWidth; c.classList.add('treme'); c.focus(); };
 function avisa(id, tipo) { if (!DB.demo) fetch(AVISOS + '/unhas/novo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ bid: DB.bid, id, tipo }) }).catch(() => { }); }
 
@@ -210,6 +211,9 @@ function horarios() { // junta dias seguidos com o mesmo horário: "Segunda a se
   const g = []; for (const d of [1, 2, 3, 4, 5, 6, 0]) { const x = L.horarios?.[d]; if (!x?.aberto) continue; const t = x.pausa && x.pIni ? `das ${h12(x.ini)} às ${h12(x.pIni)} e das ${h12(x.pFim)} às ${h12(x.fim)}` : `das ${h12(x.ini)} às ${h12(x.fim)}`, u = g.at(-1); if (u && u.t === t && u.f + 1 === (d || 7)) u.f = d || 7; else g.push({ i: d || 7, f: d || 7, t }); }
   return g.map(x => `<div><dt>${DN[x.i % 7]}${x.f > x.i ? (x.f === x.i + 1 ? ' e ' : ' a ') + DN[x.f % 7].toLowerCase() : ''}</dt><dd>${x.t}</dd></div>`).join('');
 }
+// serviços do horário (o link público só tem os nomes): escolhe perguntas e cuidados do que foi marcado
+const ladosDoPedido = a => { if (!RM.areas || !a) return []; const t = [...TODOS, ...doCatalogo(G, TODOS)], l = (a.itens || []).map(n => t.find(s => s.nome === n)); return l.every(Boolean) ? ladosDe(l) : []; };
+const padraoL = (v, k) => v == null || v === RM[k].join('\n') ? null : v; // texto que ela não mudou acompanha o serviço
 const linhas = (v, padrao) => (v == null ? padrao : String(v).split('\n')).map(x => x.trim()).filter(Boolean);
 const orienta = (t, l) => l.length ? `<section class="cl-ori"><h2>${t}</h2><ul>${l.map(x => `<li>${I.ok}<span>${esc(x)}</span></li>`).join('')}</ul></section>` : '';
 const mapa = e => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([e, L.cidade].filter(Boolean).join(', '))}`;
@@ -220,7 +224,7 @@ export const linkSite = () => !DB.demo && CURTO[DB.bid] || linkPedido();
 export const linkPedido = (id, sv) => { const u = new URL(paginaDe(DB.bid), location.href.split('?')[0]); u.searchParams.set('b', DB.bid); if (id) u.searchParams.set('p', id); if (sv) u.searchParams.set('s', sv); return u.href; };
 
 function acompanha() { fechar(); soltar.push(DB.ouveDoc('acompanhar', P.id, a => { if (P.passo === 'ficha') return; a ? vAcomp(a) : aviso('Horário não encontrado', 'Confira o link ou marque um novo horário.', '<button class="b pri" data-c="novo">Marcar horário</button>'); }, () => aviso('Sem conexão', 'Confira a internet e abra de novo.'))); }
-function vAcomp(a) {
+function vAcomp(a) { P.ag = a;
   const o = L.online, falta = a.status === 'pendente' && a.sinal > 0 && !a.sinalPago, venc = a.data < hoje();
   const cod = falta && o.pixChave ? pix({ chave: o.pixChave, tipo: o.pixTipo, nome: o.pixNome || L.nome, cidade: L.cidade, valor: a.sinal, txid: 'U' + P.id.slice(0, 20) }) : '';
   const [t, x, cl] = { pendente: falta ? ['Falta o sinal', 'O horário está separado para você. Ele fica garantido depois do Pix conferido.', 'esp'] : ['Pedido enviado', 'Agora é só aguardar a confirmação.', 'esp'], confirmado: ['Horário confirmado', 'Está tudo certo. Te espero!', 'ok'], atendido: ['Atendimento feito', 'Obrigada pela visita.', 'ok'], cancelado: ['Horário cancelado', 'Se quiser, marque outro dia.', 'nao'], faltou: ['Horário não aproveitado', 'Marque outro dia quando quiser.', 'nao'] }[a.status] || ['Seu horário', '', 'esp'];
@@ -231,7 +235,7 @@ function vAcomp(a) {
   ${P.falta && a.status !== 'cancelado' ? `<section class="cl-falta"><img src="${esc(P.falta)}" alt=""><div><b>Falta mandar a foto do modelo</b><p>Escolha a conversa com ${esc(L.nome)} no WhatsApp.</p><button class="b pri" data-c="mandaFoto">${I.zap}Mandar a foto</button></div></section>` : ''}
   ${a.selos?.m && a.status !== 'cancelado' ? `<section class="cl-fid"><h2>Seu cartão fidelidade</h2><div style="--n:${Math.min(5, a.selos.m)}">${Array.from({ length: Math.min(20, a.selos.m) }, (_, i) => `<i class="${i < a.selos.n ? 'on' : ''}">${I.selo}</i>`).join('')}</div><p>${a.selos.n >= a.selos.m ? 'Completou! ' : `Faltam ${a.selos.m - a.selos.n} para ganhar: `}<b>${esc(a.selos.premio)}</b></p></section>` : ''}
   ${a.pedido === 'cancelar' || a.pedido === 'remarcar' ? `<p class="cl-ok">Seu pedido para ${a.pedido} foi enviado. A resposta chega pelo WhatsApp.</p>` : ''}
-  ${vem ? orienta('Antes de vir', linhas(L.antes, RM.antes)) : a.status === 'atendido' ? orienta('Para durar mais', linhas(L.depois, RM.depois)) : ''}
+  ${vem ? orienta('Antes de vir', linhas(padraoL(L.antes, 'antes'), doLado('antes', ladosDoPedido(a)))) : a.status === 'atendido' ? orienta('Para durar mais', linhas(padraoL(L.depois, 'depois'), doLado('depois', ladosDoPedido(a)))) : ''}
   <div class="cl-acoes">${vem && lugar ? `<a class="b pri" target="_blank" rel="noopener" href="${esc(mapa(lugar))}">${I.dir}Como chegar</a>` : ''}${vem && IOS && !DB.demo ? `<a class="b" href="${agendaIphone(a, lugar)}" download="meu-horario.ics">${I.agenda}Pôr na minha agenda</a>` : a.status === 'confirmado' && !venc && !DB.demo ? `<a class="b" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(RM.evento + ' · ' + L.nome)}&dates=${ini}/${fim}&ctz=America/Bahia">${I.agenda}Pôr na minha agenda</a>` : ''}
   ${L.modulos.ficha && ['pendente', 'confirmado'].includes(a.status) ? `<button class="b" data-c="ficha">${I.clientes}Ficha de saúde <small>opcional, 1 minuto</small></button>` : ''}
   ${zapBt('Falar no WhatsApp', `Oi! Sobre meu horário de ${dCurta(a.data)} às ${a.hora}.`)}
@@ -239,10 +243,10 @@ function vAcomp(a) {
   ${['atendido', 'cancelado', 'faltou'].includes(a.status) || venc ? `<button class="b pri" data-c="${a.status === 'atendido' || venc ? 'denovo' : 'novo'}">${a.status === 'atendido' || venc ? 'Marcar de novo' : 'Marcar outro horário'}</button>` : ''}</div>
   ${!DB.demo && P.novo ? '<p class="cl-peq">Guarde este link: é por ele que você acompanha seu horário.</p>' : ''}</main>`;
 }
-export const camposFicha = (f = {}) => RM.ficha.map(([k, t]) => `<fieldset class="sn"><legend>${t}</legend><div>${['nao', 'sim'].map(v => `<label><input type="radio" name="${k}" value="${v}" ${f[k] === v ? 'checked' : ''}><span>${v === 'sim' ? 'Sim' : 'Não'}</span></label>`).join('')}</div></fieldset>`).join('') + `<label>Se respondeu sim, conte um pouco<textarea name="alergiaQual" rows="2" maxlength="300">${esc(f.alergiaQual || '')}</textarea></label>`;
+export const camposFicha = (f = {}, lados = []) => RM.ficha.filter(x => !x[3] || !lados.length || lados.includes(x[3])).map(([k, t]) => `<fieldset class="sn"><legend>${t}</legend><div>${['nao', 'sim'].map(v => `<label><input type="radio" name="${k}" value="${v}" ${f[k] === v ? 'checked' : ''}><span>${v === 'sim' ? 'Sim' : 'Não'}</span></label>`).join('')}</div></fieldset>`).join('') + `<label>Se respondeu sim, conte um pouco<textarea name="alergiaQual" rows="2" maxlength="300">${esc(f.alergiaQual || '')}</textarea></label>`;
 export const lerFicha = fd => ({ ...Object.fromEntries(RM.ficha.map(([k]) => [k, fd.get(k) || ''])), alergiaQual: String(fd.get('alergiaQual') || '').trim().slice(0, 300) });
 function vFicha() {
-  R.innerHTML = `<header class="cl-cab"><button class="ic" data-c="ver" aria-label="Voltar">${I.esq}</button><h1>Ficha de saúde</h1></header><main class="cl-corpo um"><p>Serve para escolher os produtos certos e cuidar de você com segurança. Responda só o que quiser. Só ${esc(L.nome)} lê.</p><form id="clFicha">${camposFicha()}<label class="cl-ace"><input type="checkbox" name="aceite"><span>Autorizo ${esc(L.nome)} a guardar estes dados de saúde só para o meu atendimento. Posso pedir para apagar quando quiser.</span></label><button class="b pri">Enviar ficha</button></form></main>`; R.parentElement?.scrollTo?.(0, 0); scrollTo(0, 0);
+  R.innerHTML = `<header class="cl-cab"><button class="ic" data-c="ver" aria-label="Voltar">${I.esq}</button><h1>Ficha de saúde</h1></header><main class="cl-corpo um"><p>Serve para escolher os produtos certos e cuidar de você com segurança. Responda só o que quiser. Só ${esc(L.nome)} lê.</p><form id="clFicha">${camposFicha({}, ladosDoPedido(P.ag))}<label class="cl-ace"><input type="checkbox" name="aceite"><span>Autorizo ${esc(L.nome)} a guardar estes dados de saúde só para o meu atendimento. Posso pedir para apagar quando quiser.</span></label><button class="b pri">Enviar ficha</button></form></main>`; R.parentElement?.scrollTo?.(0, 0); scrollTo(0, 0);
 }
 async function enviaFicha(f) {
   if (!f.aceite.checked) return erra(f.aceite, 'Para enviar, marque a autorização'); const bt = f.querySelector('.pri'); if (bt.disabled) return; bt.disabled = true; bt.textContent = 'Enviando…';

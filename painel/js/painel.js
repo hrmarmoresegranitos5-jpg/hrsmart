@@ -24,7 +24,7 @@ const I = {
   grid: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
   print: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/></svg>',
 };
-const SISTEMAS = ['Barbearia', 'Mercadinho', 'Estúdio de unhas', 'Sobrancelhas e cílios', 'Pedido Certo (lanchonete)', 'Ordem de serviço (assistência)', 'Loja / vitrine', 'Financeiro', 'Site', 'Outro'];
+const SISTEMAS = ['Barbearia', 'Mercadinho', 'Estúdio de unhas', 'Sobrancelhas e cílios', 'Estúdio completo', 'Pedido Certo (lanchonete)', 'Ordem de serviço (assistência)', 'Loja / vitrine', 'Financeiro', 'Site', 'Outro'];
 // Mensalidade sugerida por sistema (pesquisa de dez/2026 em docs/PRECOS-SUGERIDOS.md). É só o ponto de partida: o valor combinado é digitado em cada cliente.
 const SUG = { Barbearia: 99.9, Mercadinho: 99.9, 'Estúdio de unhas': 39.9, 'Sobrancelhas e cílios': 39.9, 'Pedido Certo (lanchonete)': 89.9, 'Ordem de serviço (assistência)': 49.9, 'Loja / vitrine': 59.9 };
 const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', transferencia: 'Transferência', cartao: 'Cartão', permuta: 'Só permuta' };
@@ -584,6 +584,7 @@ const DEMOS = {
   mercadinho: { nome: 'Sistema do mercadinho', url: '../mercadinho/index.html?demo' },
   unhas: { nome: 'Sistema do estúdio de unhas', url: '../unhas/index.html?demo', extra: [['Página da cliente', '../unhas/agendar.html?demo']] },
   olhar: { nome: 'Sistema de sobrancelhas e cílios', url: '../unhas/olhar.html', extra: [['Página da cliente', '../unhas/olhar.html?cliente']] },
+  completo: { nome: 'Sistema de unhas, sobrancelhas e cílios', url: '../unhas/completo.html', extra: [['Página da cliente', '../unhas/completo.html?cliente']] },
   site: { nome: 'Site da HR Smart', url: '../site/' },
 };
 const urlDemo = (k, u) => { const x = new URL(u || DEMOS[k].url, BASE()); if (k === 'site' && telHR()) x.searchParams.set('w', telHR()); return x.href; };
@@ -1031,7 +1032,7 @@ ACT.copiarPainel = async () => { try { await navigator.clipboard.writeText(locat
 // Quem já é cliente e ainda não tem o acesso de verdade (só viu a demonstração): um toque abre o convite preenchido
 const EST_PRONTOS = [{ empresa: 'Ellen Nails', bid: 'ellen-nails', ramo: 'unhas', plano: 'gratis' }, { empresa: 'Suellen Parlandim Beauty', bid: 'suellen-parlandim', ramo: 'olhar', plano: 'teste' }];
 const semAcesso = () => { const tem = b => (S.ests || []).some(e => e.id === b) || (S.convites || []).some(c => c.bid === b && stConv(c).k === 'vence');
-  return [...EST_PRONTOS, ...S.clientes.filter(c => ['Estúdio de unhas', 'Sobrancelhas e cílios'].includes(c.sistema) && !c.bid && !EST_PRONTOS.some(p => slugB(c.empresa || '').startsWith(p.bid.split('-')[0]))).map(c => ({ empresa: c.empresa, bid: slugB(c.empresa || ''), ramo: c.sistema === 'Estúdio de unhas' ? 'unhas' : 'olhar', plano: 'teste', whatsapp: c.whatsapp || '', cidade: c.cidade || '' }))].filter(p => p.bid && !tem(p.bid)); };
+  return [...EST_PRONTOS, ...S.clientes.filter(c => ['Estúdio de unhas', 'Sobrancelhas e cílios', 'Estúdio completo'].includes(c.sistema) && !c.bid && !EST_PRONTOS.some(p => slugB(c.empresa || '').startsWith(p.bid.split('-')[0]))).map(c => ({ empresa: c.empresa, bid: slugB(c.empresa || ''), ramo: { 'Estúdio de unhas': 'unhas', 'Estúdio completo': 'completo' }[c.sistema] || 'olhar', plano: 'teste', whatsapp: c.whatsapp || '', cidade: c.cidade || '' }))].filter(p => p.bid && !tem(p.bid)); };
 const linkReal = bid => new URL('../unhas/index.html?e=' + encodeURIComponent(bid), BASE()).href;
 ACT.copiarReal = async el => { try { await navigator.clipboard.writeText(linkReal(el.dataset.b)); toast('Link do sistema dela copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 ACT.acessoReal = el => ACT.novoLinkUnhas({ dataset: {} }, semAcesso().find(p => p.bid === el.dataset.b));
@@ -1042,7 +1043,7 @@ function secaoUnhas() {
       return `<div class="app-l ${l?.bloqueado ? 'susp' : ''}"><div class="app-t">${m.logo ? `<img class="av lg" src="${esc(m.logo)}" alt="">` : `<i class="av lg" style="--c:${corDe(m.nome || m.id)}">${esc(iniciais(m.nome || m.id))}</i>`}<span><b>${esc(m.nome || m.id)}</b><small>${esc(m.cidade || '')} · código <code>${esc(m.id)}</code></small></span>${chipPlano(l)}${l?.bloqueado ? '<i class="chip atrasada">Suspenso</i>' : '<i class="chip paga">No ar</i>'}</div>
         <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${m.id}">${I.check}Reativar</button>` : `<button class="btn sm" data-act="suspender" data-b="${m.id}">${I.alert}Suspender</button>`}<button class="btn sm" data-act="combinado" data-b="${m.id}">${I.cash}Teste, mensalidade ou grátis</button>${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${m.id}">${I.users}Ligar a um cliente</button>`}<a class="btn sm ghost" target="_blank" rel="noopener" href="../unhas/${m.id === 'ellen-nails' ? 'agendar' : 'agenda'}.html?b=${encodeURIComponent(m.id)}">Página da cliente</a><button class="btn sm ghost" data-act="copiarReal" data-b="${m.id}">${I.copy}Link do sistema dela</button></div></div>`; }).join('') || (semAcesso().length ? '' : `<div class="vazio">${I.users}<b>Nenhum estúdio ainda</b><span>Gere um link de acesso e mande para a dona criar a senha dela.</span></div>`)}
     <div class="app-b"><button class="btn pri" data-act="novoLinkUnhas">${I.plus}Novo estúdio</button></div>
-    <details class="so-demo"><summary>Demonstração, só para mostrar antes de vender</summary><p class="mut sm-t">Os dados são de exemplo e recomeçam todo dia. Para a cliente usar de verdade, gere o acesso acima.</p>${demoBar('unhas', 'Unhas, com dados de exemplo')}${demoBar('olhar', 'Sobrancelhas e cílios, com dados de exemplo')}</details></section>`;
+    <details class="so-demo"><summary>Demonstração, só para mostrar antes de vender</summary><p class="mut sm-t">Os dados são de exemplo e recomeçam todo dia. Para a cliente usar de verdade, gere o acesso acima.</p>${demoBar('unhas', 'Unhas, com dados de exemplo')}${demoBar('olhar', 'Sobrancelhas e cílios, com dados de exemplo')}${demoBar('completo', 'Unhas, sobrancelhas e cílios juntos')}</details></section>`;
 }
 let CU = null;
 ACT.novoLinkUnhas = (el, pr) => {
@@ -1051,7 +1052,7 @@ ACT.novoLinkUnhas = (el, pr) => {
   if (pr?.bid) Object.assign(CU, pr, { cidade: pr.cidade || CU.cidade, _b: 1 });
   const inp = (k, v, ph = '', t = 'text') => `<input data-in="cu" data-k="${k}" type="${t}" value="${esc(v ?? '')}" placeholder="${esc(ph)}">`;
   sheet(`${shTop(c ? 'Editar o estúdio' : 'Novo estúdio', 'Os serviços do ramo já vêm cadastrados. A dona só coloca os preços.')}<div class="form">
-    <label><span>O que ela faz</span><select data-in="cu" data-k="ramo">${[['unhas', 'Unhas'], ['olhar', 'Sobrancelhas e cílios']].map(([k, t]) => `<option value="${k}" ${CU.ramo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label><span>O que ela faz</span><select data-in="cu" data-k="ramo">${[['unhas', 'Unhas'], ['olhar', 'Sobrancelhas e cílios'], ['completo', 'Unhas, sobrancelhas e cílios']].map(([k, t]) => `<option value="${k}" ${CU.ramo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label><span>Nome do estúdio</span>${inp('empresa', CU.empresa, 'Ex.: Ellen Nails')}</label><label><span>E-mail da dona (pode deixar vazio)</span>${inp('email', CU.email, 'dona@gmail.com', 'email')}<small class="mut">Preenchido: só esse e-mail usa o convite. Vazio: vale para a primeira pessoa que abrir, então mande só para ela.</small></label>
     <div class="row2"><label><span>WhatsApp</span>${inp('whatsapp', telBonito(CU.whatsapp), '(74) 9 9999-9999', 'tel')}</label><label><span>Cidade</span>${inp('cidade', CU.cidade)}</label></div>
     <label><span>Código (vai no link)</span>${inp('bid', CU.bid, 'ellen-nails')}</label>${CU.id ? '' : campoPlano({ plano: CU.plano || 'teste' }, 'Estúdio de unhas')}</div>
@@ -1110,7 +1111,7 @@ ACT.pedClaude = async el => {
 
 // ======================================================= COMBINADO COM CADA CLIENTE: teste grátis, mensalidade ou de graça (fica em /licencas/{código})
 const PLANOS = { teste: ['Teste grátis de 7 dias', 'Depois disso o sistema pausa e guarda tudo'], mensal: ['Mensalidade', 'Cliente pagando'], gratis: ['De graça', 'Sem prazo e sem cobrança'] };
-const sistemaDe = bid => (S.bars || []).some(b => b.id === bid) ? 'Barbearia' : (S.mercs || []).some(b => b.id === bid) ? 'Mercadinho' : (S.ests || []).find(b => b.id === bid)?.ramo === 'olhar' ? 'Sobrancelhas e cílios' : 'Estúdio de unhas';
+const sistemaDe = bid => (S.bars || []).some(b => b.id === bid) ? 'Barbearia' : (S.mercs || []).some(b => b.id === bid) ? 'Mercadinho' : ({ olhar: 'Sobrancelhas e cílios', completo: 'Estúdio completo' })[(S.ests || []).find(b => b.id === bid)?.ramo] || 'Estúdio de unhas';
 const lojaDe = bid => [...(S.bars || []), ...(S.mercs || []), ...(S.ests || [])].find(b => b.id === bid);
 const sugTxt = s => SUG[s] ? `sugestão para ${s}: ${brl(SUG[s])}` : '';
 function sobraTeste(l) { if (l?.plano !== 'teste') return null; const de = (l.testeDe || lojaDe(l.id)?.criadoEm || '').slice(0, 10); return de ? (+l.testeDias || 7) - Math.max(0, diasEntre(de, hoje())) : null; }
@@ -1203,6 +1204,7 @@ const SEGMENTOS = {
   bar: { nome: 'Bar / lanchonete', demo: n => `../mercadinho/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema de caixa' },
   unhas: { nome: 'Estúdio de unhas', demo: () => '../unhas/index.html?demo', sistema: 'Sistema do estúdio de unhas' },
   olhar: { nome: 'Sobrancelhas e cílios', demo: n => `../unhas/olhar.html?loja=${encodeURIComponent(n)}`, sistema: 'Sistema de sobrancelhas e cílios' },
+  completo: { nome: 'Unhas, sobrancelhas e cílios', demo: n => `../unhas/completo.html?loja=${encodeURIComponent(n)}`, sistema: 'Sistema de unhas, sobrancelhas e cílios' },
   outro: { nome: 'Outro', demo: () => '../site/', sistema: 'Sistemas da HR Smart' },
 };
 const ETAPAS = [['novo', 'Para contatar'], ['contato', 'Contatado'], ['demo', 'Demo enviada'], ['negocia', 'Negociando'], ['fechado', 'Fechou'], ['perdido', 'Não quis']];
@@ -1246,6 +1248,7 @@ const DEMOS_TODAS = [
   ['Agendamento online (barbearia)', '../barbearia/agendar.html?demo', 'O link que o cliente da barbearia usa pra marcar'],
   ['Estúdio de unhas', '../unhas/index.html?demo', 'Agenda online com sinal no Pix, clientes, caixa e atendente que lembra da manutenção'],
   ['Sobrancelhas e cílios', '../unhas/olhar.html', 'Agenda online, ficha de saúde do olhar, mapping de cada cliente e atendente'],
+  ['Estúdio completo', '../unhas/completo.html', 'Unhas, sobrancelhas e cílios no mesmo sistema: ficha, cuidados e retorno de cada serviço'],
   ['Site da HR Smart', '../site/', 'Vitrine com todos os sistemas'],
 ];
 function vVendas() {

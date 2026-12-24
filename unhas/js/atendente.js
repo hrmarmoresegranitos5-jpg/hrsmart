@@ -1,8 +1,9 @@
 // Atendente: escreve as mensagens. Quem envia é a dona, com um toque, pelo WhatsApp dela (número pessoal não pode ter robô).
 // A IA (Gemini, chave só neste aparelho) nunca recebe nome, telefone nem ficha de saúde: o texto volta com {nome} e {link} e é preenchido aqui.
-import { DB } from './db.js?v=50';
-import { brl } from './core.js?v=50';
-import { RM } from './ramos.js?v=50';
+import { DB } from './db.js?v=51';
+import { brl } from './core.js?v=51';
+import { RM, doLado } from './ramos.js?v=51';
+const IA = c => doLado('ia', c?.lados); // estúdio completo: o texto fala do que ela fez
 const K = 'unhas_ia_chave', KM = 'unhas_ia_modelo', API = 'https://generativelanguage.googleapis.com/v1beta/models', ler = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 export const temIA = () => !DB.demo && !!ler(K);
 export const tiraIA = () => { try { localStorage.removeItem(K); localStorage.removeItem(KM); } catch { } };
@@ -22,17 +23,17 @@ Regras: no máximo 3 frases curtas. Sem emoji, sem hashtag, sem travessão, sem 
 const EMOJI = /[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{FE0F}\u{200D}]/gu, limpa = t => t.replace(EMOJI, '').replace(/\s*[—–]\s*/g, ', ').replace(/\*/g, '').replace(/[ \t]{2,}/g, ' ').trim();
 
 const TEXTOS = {
-  get retorno() { return RM.ia.retorno; },
+  retorno: c => IA(c).retorno,
   retorno2: ['Oi, {nome}! Só para não passar do tempo: sua manutenção ainda não está marcada. Se quiser, é só escolher um horário: {link}', '{nome}, ainda dá tempo de fazer a manutenção com calma. Quer que eu veja um horário para você? {link}'],
   lembrete: ['Oi, {nome}! Passando para lembrar do seu horário {dia} às {hora}. Está confirmado?', '{nome}, te espero {dia} às {hora}, combinado? Se precisar mudar, me avise por aqui.'],
-  get cuidados() { return RM.ia.depois; },
-  get sumida() { return [`Oi, {nome}, tudo bem? Faz um tempinho que você não vem e lembrei de você. Quando quiser ${RM.ia.sumida} de novo, meus horários estão aqui: {link}. Se preferir não receber lembretes, é só me dizer.`, '{nome}, saudade de você por aqui! Se quiser voltar, escolha o melhor dia: {link}. Se não quiser mais lembretes, me avise, sem problema.']; },
+  cuidados: c => IA(c).depois,
+  sumida: c => { return [`Oi, {nome}, tudo bem? Faz um tempinho que você não vem e lembrei de você. Quando quiser ${IA(c).sumida} de novo, meus horários estão aqui: {link}. Se preferir não receber lembretes, é só me dizer.`, '{nome}, saudade de você por aqui! Se quiser voltar, escolha o melhor dia: {link}. Se não quiser mais lembretes, me avise, sem problema.']; },
 };
 const PEDIDO = {
   retorno: c => `Convide para marcar a manutenção. Serviço da última visita: ${c.servico}. Faz ${c.dias} dias.${c.gosto ? ` Gosto dela: ${c.gosto}.` : ''} Use {nome} no lugar do nome e termine com {link}.`,
   retorno2: c => `Segundo e último lembrete, bem leve, da manutenção de ${c.servico} (${c.dias} dias). Use {nome} e {link}.`,
   lembrete: () => 'Lembre do horário marcado e peça para confirmar. Use {nome}, {dia} e {hora} exatamente assim.',
-  cuidados: c => `Agradeça a visita (${c.servico}) e dê até 2 cuidados simples: ${RM.ia.cuidados}. Peça para avisar se algo incomodar. Use {nome}.`,
+  cuidados: c => `Agradeça a visita (${c.servico}) e dê até 2 cuidados simples: ${IA(c).cuidados}. Peça para avisar se algo incomodar. Use {nome}.`,
   sumida: c => `Ela não vem há ${c.dias} dias. Convide sem cobrar e diga que pode avisar se não quiser mais lembretes. Use {nome} e {link}.`,
 };
 const PRECISA = { retorno: ['nome', 'link'], retorno2: ['nome', 'link'], lembrete: ['nome', 'dia', 'hora'], cuidados: ['nome'], sumida: ['nome', 'link'] };
@@ -43,7 +44,7 @@ export function confere(tipo, t, c = {}) {
 }
 export async function escreve(tipo, c, jeito, vez = 0) {
   if (temIA()) try { for (let i = 0; i < 2; i++) { const t = limpa(await gera(ler(K), ler(KM), REGRAS(jeito), PEDIDO[tipo](c) + (vez ? ' Escreva de um jeito diferente do comum.' : ''))); if (confere(tipo, t, c)) return { t, ia: true }; } } catch (e) { console.warn('atendente', e.status || e.name); }
-  const l = TEXTOS[tipo]; return { t: l[Math.abs(vez) % l.length].replace('{dias}', c.dias).replace('{servico}', c.servico), ia: false };
+  const x = TEXTOS[tipo], l = typeof x === 'function' ? x(c) : x; return { t: l[Math.abs(vez) % l.length].replace('{dias}', c.dias).replace('{servico}', c.servico), ia: false };
 }
 export const preenche = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '').replace(/ {2,}/g, ' ').trim();
 

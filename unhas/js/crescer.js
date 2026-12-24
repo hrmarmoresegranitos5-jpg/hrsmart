@@ -1,7 +1,7 @@
 // Encaixe e lista de espera, antes e depois pronto para postar, termo assinado e teste de alergia, meta do mês e lucro por hora.
 // Guarda em: clientes.espera · fichas/termo_<cliente> e fichas/teste_<cliente> (só a dona lê) · estudios.{meta,custos,termo} (nunca na parte pública)
-import * as C from './core.js?v=50';
-import { RM } from './ramos.js?v=50';
+import * as C from './core.js?v=51';
+import { RM } from './ramos.js?v=51';
 const { $, esc, brl, num, cent, hoje, soma, dias, deYmd, min, hm, dur, dBr, dCurta, dLonga, plural, telOk, toast, I } = C;
 const TURNO = { q: 'Qualquer hora', m: 'De manhã', t: 'À tarde' };
 
@@ -15,7 +15,7 @@ export function ligar({ S, A, F, H, DB, mod, folha, fecha, desenha, erro, falhou
     const m = janela(d, h), man = h < '12:00', vis = new Set(), out = [], cabe = id => { const s = svDe(id); return s && s.min <= m && s; }, poe = (c, s, pq, p) => { if (c.id !== menos && !vis.has(c.id) && telOk(c.tel)) { vis.add(c.id); out.push({ c, s, pq, p }); } };
     const noDia = new Set(S.ags.filter(a => a.data === d && a.status !== 'cancelado').map(a => a.clienteId));
     for (const c of S.clientes) if (c.espera?.sv && !c.removida && !noDia.has(c.id)) { const s = cabe(c.espera.sv); if (s && (c.espera.turno === 'q' || (c.espera.turno === 'm') === man)) poe(c, s, 'Está na lista de espera', 0); }
-    for (const x of ultimas()) if (x.r && x.faz >= x.r - 7 && x.faz <= 90) { const s = cabe(volSv(x.a, x.faz)); if (s) poe(x.c, s, `Fez ${nomeSv(x.a).toLowerCase()} há ${plural(x.faz, 'dia', 'dias')}`, 1); }
+    for (const x of ultimas()) if (x.r && x.faz >= x.r - 7 && x.faz <= 90) { const s = cabe(volSv(x.a, x.faz, x.ars)); if (s) poe(x.c, s, `Fez ${nomeSv(x.a).toLowerCase()} há ${plural(x.faz, 'dia', 'dias')}`, 1); }
     for (const a of S.ags) if (a.status === 'confirmado' && dias(d, a.data) >= 3 && dias(d, a.data) <= 21 && certo(a).min <= m) { const c = cliDe(a.clienteId), s = svDe(a.servicos?.[0]); if (c && !c.semRecado && s && a.servicos.length === 1) poe(c, s, `Está marcada para ${dCurta(a.data)}, pode adiantar`, 2); }
     return { m, l: out.sort((a, b) => a.p - b.p).slice(0, 8) };
   }

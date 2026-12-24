@@ -10,7 +10,7 @@ export const IDEIAS = [
   [39919261, 'Francesinha curta', 'frances nude', 'dulce-panebra'], [6941115, 'Nude acinzentado', 'nude', 'cottonbro'],
 ].map(([id, nome, t, autor]) => ({ id: String(id), nome, t: t.split(' '), autor }));
 export const fotoIdeia = (id, w = 420) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
-export const ideiasDe = l => (l.ramo || 'unhas') === 'unhas' && l.ideias !== false ? IDEIAS.filter(i => !(l.ideiasFora || []).includes(i.id)) : [];
+export const ideiasDe = l => l.ramo !== 'olhar' && l.ideias !== false ? IDEIAS.filter(i => !(l.ideiasFora || []).includes(i.id)) : [];
 // O modelo vai escrito na observação do pedido, para o painel achar a foto de volta
 export const escreveRef = r => !r ? '' : r.t === 'web' ? `Modelo da internet: ${r.nome} (nº ${r.id}).` : r.t === 'gal' ? `Modelo do catálogo: ${r.nome} (nº ${r.id}).` : 'Modelo: foto da cliente.';
 export const leRef = obs => { const m = String(obs || '').match(/^Modelo (da internet|do catálogo): (.{1,70}?) \(nº ([\w-]+)\)\. ?/); if (m) return { t: m[1] === 'da internet' ? 'web' : 'gal', nome: m[2], id: m[3], resto: obs.slice(m[0].length) }; return /^Modelo: foto da cliente\. ?/.test(obs || '') ? { t: 'foto', nome: 'Foto da cliente', resto: obs.replace(/^Modelo: foto da cliente\. ?/, '') } : null; };
