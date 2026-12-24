@@ -33,6 +33,8 @@ async function iniciar() {
   const salvo = JSON.parse(LS.getItem('bb_cliente') || '{}');
   P.nome = salvo.nome || ''; P.tel = salvo.tel || '';
   P.data = proximosDias().find(d => horarioDoDia(P.bar, d).aberto) || hoje();
+  // Cena de abertura (Padrão HR 54): só na primeira visita, em tela alta e com movimento ligado. Quem já veio cai direto nos serviços
+  try { P.cena = !LS.getItem('bb_cena_' + bid) && !P.nome && innerHeight >= 560 && !matchMedia('(prefers-reduced-motion:reduce)').matches; LS.setItem('bb_cena_' + bid, '1'); } catch { P.cena = false; }
   render();
 }
 
@@ -58,6 +60,51 @@ async function livresDoDia(data) {
   return porHora;
 }
 
+// ---- Cena de abertura: três poses desenhadas em traço (sem foto que não seja da barbearia), presas à rolagem. Agendar fica sempre à vista ----
+const POSES = [['Sua cadeira', 'já tem hora.', 'Chegue no horário marcado e sente.'], ['Corte, barba', 'ou os dois.', 'Escolha o serviço e veja o preço antes.'], ['Marque em', 'poucos toques.', 'Sem ligar e sem esperar resposta.']];
+const cenaHTML = b => `<section class="cena" id="cena" aria-label="Apresentação"><div class="palco">
+  <div class="cn-m">${b.logo ? `<img src="${esc(b.logo)}" alt="">` : ''}<b>${esc(b.nome)}</b></div>
+  <svg class="cn-d" viewBox="0 0 240 240" aria-hidden="true"><circle class="cn-aro0" cx="120" cy="120" r="110"/><circle class="cn-aro" id="cnAro" cx="120" cy="120" r="110" pathLength="1" transform="rotate(-90 120 120)"/>
+    <g class="cn-g" pathLength="1"><rect x="100" y="40" width="42" height="19" rx="8" pathLength="1"/><path pathLength="1" d="M95 68h52a9 9 0 0 1 9 9v56H86V77a9 9 0 0 1 9-9z"/><rect x="76" y="134" width="90" height="19" rx="9" pathLength="1"/><path pathLength="1" d="M70 114h26M146 114h26M76 114v20M166 114v20"/><path pathLength="1" d="M121 153v32"/><path pathLength="1" d="M88 198q33-15 66 0M80 200h82"/><path pathLength="1" d="M76 148l-20 30H42"/></g>
+    <g class="cn-g"><g class="cn-la"><path pathLength="1" d="M92 142L190 82"/><circle pathLength="1" cx="80" cy="150" r="14"/></g><g class="cn-lb"><path pathLength="1" d="M92 98l98 60"/><circle pathLength="1" cx="80" cy="90" r="14"/></g><circle class="cn-p" cx="124" cy="120" r="3"/><path pathLength="1" d="M58 188h124v12H58zM68 200v12M80 200v12M92 200v12M104 200v12M116 200v12M128 200v12M140 200v12M152 200v12M164 200v12M176 200v12"/></g>
+    <g class="cn-g"><rect x="66" y="62" width="108" height="108" rx="16" pathLength="1"/><path pathLength="1" d="M66 94h108M94 50v22M146 50v22"/><path class="cn-ok" pathLength="1" d="M96 132l17 17 32-36"/></g></svg>
+  <div class="cn-t" id="cnT"><small id="cnK">1 / 3</small><h1><span id="cnA">${POSES[0][0]}</span> <em id="cnB">${POSES[0][1]}</em></h1><p id="cnC">${POSES[0][2]}</p></div>
+  <div class="cn-b"><button class="btn cn-ir" id="cnIr">Agendar agora</button><button class="cn-play" id="cnPlay" aria-label="Assistir a apresentação"><i></i><span>Assistir</span></button></div>
+  <i class="cn-l"><i id="cnL"></i></i></div></section>`;
+let cenaPara = null;
+function cenaLiga() {
+  const c = $('#cena'); if (!c) return; cenaPara?.();
+  const gs = [...c.querySelectorAll('.cn-g')], N = POSES.length - 1, gr = x => Math.max(0, Math.min(1, x)), sv = x => { x = gr(x); return x * x * (3 - 2 * x); };
+  let atual = -1, toca = 0, fim = false;
+  const curso = () => c.offsetHeight - innerHeight, pDe = () => gr((scrollY - c.offsetTop) / Math.max(1, curso())) * N;
+  const rotulo = () => { $('#cnPlay span').textContent = toca ? 'Pausar' : fim ? 'Rever' : 'Assistir'; $('#cnPlay').classList.toggle('on', !!toca); };
+  function desenha() {
+    if (!c.isConnected) return cenaPara?.();   // a página trocou (pedido enviado): solta a rolagem
+    const p = pDe(), k = Math.round(p);
+    if (k !== atual) { atual = k; $('#cnA').textContent = POSES[k][0]; $('#cnB').textContent = POSES[k][1]; $('#cnC').textContent = POSES[k][2]; $('#cnK').textContent = `${k + 1} / ${N + 1}`; }
+    $('#cnT').style.transform = `translateY(${(k - p) * 24}px)`; $('#cnT').style.opacity = 1 - sv((Math.abs(k - p) - .25) / .25) * .6;
+    $('#cnAro').style.strokeDashoffset = 1 - (.06 + .94 * p / N); $('#cnL').style.transform = `scaleX(${.04 + .96 * p / N})`;
+    gs.forEach((g, i) => { const t = p - i, v = sv(1 - Math.abs(t) * 1.3); g.style.opacity = v; g.style.setProperty('--d', 1 - sv(t * 2 + 1.15)); g.style.transform = `translateY(${-t * 14}px) scale(${.94 + .06 * v})`; });
+    c.style.setProperty('--corte', Math.sin(Math.max(0, p - .55) * Math.PI * 4) * gr(1.5 - Math.abs(p - 1) * 2));
+    document.body.classList.toggle('na-cena', scrollY < c.offsetTop + curso() + innerHeight * .45);
+    const f = p >= N - .02; if (f !== fim) { fim = f; rotulo(); }
+  }
+  const para = () => { if (toca) { cancelAnimationFrame(toca); toca = 0; rotulo(); } };
+  function assiste() {
+    if (toca) return para();
+    if (fim) scrollTo({ top: c.offsetTop, behavior: 'instant' });
+    const de = fim ? c.offsetTop : scrollY, ate = c.offsetTop + curso(), ms = 2600 * (ate - de) / Math.max(1, curso()) * N / 1; let t0 = 0;
+    const passo = t => { t0 ||= t; const x = gr((t - t0) / Math.max(600, ms)); scrollTo({ top: de + (ate - de) * x, behavior: 'instant' }); toca = x < 1 ? requestAnimationFrame(passo) : 0; if (!toca) rotulo(); };
+    toca = requestAnimationFrame(passo); rotulo();
+  }
+  $('#cnPlay').onclick = assiste;
+  $('#cnIr').onclick = () => { para(); $('.passo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const rola = () => requestAnimationFrame(desenha);
+  addEventListener('scroll', rola, { passive: true }); addEventListener('resize', rola);
+  ['wheel', 'touchstart', 'keydown'].forEach(e => addEventListener(e, para, { passive: true }));   // a pessoa sempre manda na rolagem
+  cenaPara = () => { para(); document.body.classList.remove('na-cena'); removeEventListener('scroll', rola); removeEventListener('resize', rola); ['wheel', 'touchstart', 'keydown'].forEach(e => removeEventListener(e, para)); };
+  desenha(); rotulo();
+}
 function render() {
   const b = P.bar, h = horarioDoDia(b, hoje());
   const horarioTxt = (() => {
@@ -66,8 +113,8 @@ function render() {
     const f = hs[abertos[0]], iguais = abertos.every(d => hs[d].ini === f.ini && hs[d].fim === f.fim);
     return iguais ? `${DOW[abertos[0]]} a ${DOW[abertos[abertos.length - 1]]} · ${f.ini.replace(':00', 'h')} às ${f.fim.replace(':00', 'h')}` : '';
   })();
-  $('#pg').innerHTML = `
-  <header class="hero">
+  $('#pg').innerHTML = `${P.cena ? cenaHTML(b) : ''}
+  <header class="hero${P.cena ? ' pos' : ''}">
     ${b.logo ? `<img class="logo" src="${esc(b.logo)}" alt="${esc(b.nome)}">` : `<div class="mono">${esc(b.nome.trim()[0] || 'B')}</div>`}
     <h1>${esc(b.nome)}</h1>
     <p>${[b.cidade, horarioTxt].filter(Boolean).map(esc).join(' · ')}</p>
@@ -99,7 +146,7 @@ function render() {
   ${DB.modo === 'demo' ? '<p class="volta"><a href="index.html">← Voltar ao sistema da barbearia (teste)</a></p>' : ''}
   <div class="espaco"></div>
   <footer class="rodape" id="rodape"></footer>`;
-  pintaHoras(); pintaRodape();
+  pintaHoras(); pintaRodape(); if (P.cena) cenaLiga();
   const ativo = $('.dia.on'), dias = $('.dias'); if (ativo && dias) dias.scrollLeft = ativo.offsetLeft - dias.clientWidth / 2 + ativo.clientWidth / 2; // só rola a faixa de dias, não a página
 }
 

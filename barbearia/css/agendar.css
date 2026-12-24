@@ -111,3 +111,32 @@ input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-bg); }
 .horas-g { grid-template-columns: minmax(0, 1fr); }
 .hg { min-width: 0; overflow: hidden; }
 .hg-d { line-height: 1.5; overflow-wrap: anywhere; }
+
+/* ---- Cena de abertura (Padrão HR 54): palco preso, três poses em traço, Agendar sempre à vista ---- */
+.cena { height: 300dvh; margin: 0 -16px; position: relative; }
+.palco { position: sticky; top: 0; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; justify-items: center; align-items: center; gap: 10px; padding: calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom)); text-align: center; overflow: hidden; }
+.cn-m { display: flex; align-items: center; gap: 10px; font: 600 14px var(--sans); color: var(--tx2); letter-spacing: .3px; }
+.cn-m img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+.cn-d { width: min(74vw, 46dvh, 340px); height: auto; aspect-ratio: 1; fill: none; stroke: var(--gold2); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--gold) 38%, transparent)); }
+.cn-aro0 { stroke: var(--line); stroke-width: 1.2; } .cn-aro { stroke: var(--gold); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.cn-g { transform-origin: 120px 120px; transform-box: view-box; opacity: 0; will-change: transform, opacity; }
+.cn-g [pathLength] { stroke-dasharray: 1; stroke-dashoffset: var(--d, 0); }
+.cn-la, .cn-lb { transform-origin: 124px 120px; transform-box: view-box; } .cn-la { transform: rotate(calc(var(--corte, 0) * 9deg)); } .cn-lb { transform: rotate(calc(var(--corte, 0) * -9deg)); }
+.cn-p { fill: var(--gold2); stroke: none; } .cn-ok { stroke: var(--green); stroke-width: 3.4; }
+.cn-t { min-height: 132px; will-change: transform, opacity; }
+.cn-t small { display: block; font: 600 12px var(--sans); letter-spacing: 2px; color: var(--gold2); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.cn-t h1 { font: 700 clamp(28px, 8.4vw, 40px)/1.08 var(--serif); margin: 0; letter-spacing: -.4px; } .cn-t h1 span { display: block; } .cn-t h1 em { display: block; color: var(--gold2); }
+.cn-t p { margin: 10px auto 0; color: var(--tx2); font-size: 15px; max-width: 30ch; }
+.cn-b { display: flex; gap: 10px; align-items: center; justify-content: center; width: 100%; max-width: 420px; }
+.cn-ir { flex: 1; min-height: 56px; border-radius: 16px; background: var(--gold); color: var(--sobre-cor); font-weight: 700; font-size: 16px; }
+.cn-play { min-height: 56px; min-width: 56px; padding: 0 16px; border-radius: 16px; border: 1px solid var(--line2); display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; color: var(--tx); }
+.cn-play i { width: 0; height: 0; border-left: 10px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.cn-play.on i { width: 10px; height: 12px; border: 0; border-left: 3.500px solid currentColor; border-right: 3.500px solid currentColor; }
+.cn-l { display: block; width: min(100%, 420px); height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; } .cn-l i { display: block; height: 100%; background: var(--gold); transform-origin: left; transform: scaleX(.04); }
+.hero.pos { padding-top: 26px; } .hero.pos .logo, .hero.pos .mono, .hero.pos h1 { display: none; }
+@media (max-height: 640px) { .cn-d { width: min(60vw, 38dvh); } .cn-t { min-height: 112px; } }
+@media (min-width: 900px) { .cena { margin: 0 calc(280px - 50vw); } }
+@media (prefers-reduced-motion: reduce) { .cena { display: none; } .hero.pos .logo, .hero.pos .mono, .hero.pos h1 { display: revert; } }
+.cn-ir { height: 56px; border: 0; } html { overflow-x: clip; }
+.rodape { transition: transform .3s ease, opacity .3s; } body.na-cena .rodape { transform: translateY(110%); opacity: 0; pointer-events: none; }
+.cn-d { width: min(80vw, 50dvh, 360px); }
