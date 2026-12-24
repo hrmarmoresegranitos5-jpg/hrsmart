@@ -14,7 +14,7 @@ export function mapa(z, { nums = true, t = '' } = {}) {
 
 export function ligar({ S, A, F, H, DB, mod, folha, fecha, desenha, erro, falhou, certo, nomeSv, agDe, cliDe, pri, vivos, doDia, visitas, alertaSaude, folhaMsg, linkPedido, agora, segura }) {
   // ---------- ficha técnica ----------
-  const partes = a => { const g = (a.servicos || []).map(id => S.svTodos.find(s => s.id === (id.startsWith('cat_') ? S.galeria.find(x => 'cat_' + x.id === id)?.sv : id))).filter(Boolean); return RM.tecnica.filter(t => g.some(s => t.ids.includes(s.id) || (t.grupos.includes(s.grupo) && !t.fora?.includes(s.id)))); };
+  const partes = a => { const g = (a.servicos || []).map(id => S.svTodos.find(s => s.id === (id.startsWith('cat_') ? S.galeria.find(x => 'cat_' + x.id === id)?.sv : id))).filter(Boolean).flatMap(s => s.de ? s.de.map(k => S.svTodos.find(x => x.id === k)).filter(Boolean) : s); return RM.tecnica.filter(t => g.some(s => t.ids.includes(s.id) || (t.grupos.includes(s.grupo) && !t.fora?.includes(s.id)))); };
   const ultTec = (cid, menos) => { const l = visitas(cid).filter(a => a.id !== menos && a.tecnica), o = {}; for (const a of l) for (const k of Object.keys(a.tecnica)) if (k !== 'obs' && !o[k]) o[k] = { t: a.tecnica[k], a }; return o; };
   const linhas = (p, t) => p.campos.filter(c => c.k !== 'z' && t[c.k]).map(c => `<p class="par"><span>${c.t}</span><b>${esc(t[c.k])}</b></p>`).join('');
   const verTec = (tec, so) => RM.tecnica.filter(p => tec?.[p.k] && (!so || so === p.k)).map(p => `<div class="tec">${RM.tecnica.length > 1 ? `<h3>${p.t}</h3>` : ''}${tec[p.k].z ? mapa(tec[p.k].z, { t: tec[p.k].efeito }) : ''}${linhas(p, tec[p.k])}</div>`).join('') + (tec?.obs && !so ? `<p class="mut">${esc(tec.obs)}</p>` : '');

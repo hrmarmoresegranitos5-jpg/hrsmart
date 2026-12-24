@@ -80,8 +80,10 @@ RAMOS.completo = {
 // área do serviço: unhas, sob, cil ou olhar (cuidados do rosto). Grupo criado pela dona fica sem área e recebe a versão geral
 const AREA_ID = Object.fromEntries(RAMOS.completo.servicos.map(s => [s[0], RAMOS.completo.areas[s[2]]]));
 export const areaDe = s => !RM.areas || !s ? '' : RM.areas[s.grupo] || AREA_ID[s.sv || s.id] || '';
+// combo guarda as áreas dos serviços dele
+export const areasDe = s => s?.areas?.length ? s.areas : [areaDe(s)];
 // lados (unhas, olhar) do que foi marcado; vazio = não dá para saber, vale a versão geral
-export const ladosDe = svs => { if (!RM.areas) return []; const l = [...new Set((svs || []).map(s => { const a = areaDe(s); return a && (a === 'unhas' ? a : 'olhar'); }))]; return l.length && l.every(Boolean) ? l : []; };
+export const ladosDe = svs => { if (!RM.areas) return []; const l = [...new Set((svs || []).flatMap(areasDe).map(a => a && (a === 'geral' ? '' : a === 'unhas' ? a : 'olhar')))]; return l.length && l.every(Boolean) ? l : []; };
 export const doLado = (campo, lados) => lados?.length === 1 ? RAMOS[lados[0]][campo] : RM[campo];
 export const linhaDe = id => (RM.linhas || [RM]).find(l => l.longo.includes(id));
 export let RM = RAMOS.unhas;

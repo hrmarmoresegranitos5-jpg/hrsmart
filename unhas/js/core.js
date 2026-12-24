@@ -74,7 +74,7 @@ export function doCatalogo(gal, servicos, dia = hoje()) {
   return gal.filter(g => +g.preco > 0).sort((a, b) => a.ordem - b.ordem).map(g => { const s = at.find(x => x.id === g.sv) || (g.sv ? null : at[0]); return s && { id: 'cat_' + g.id, nome: g.legenda || s.nome, preco: emPromo(g, dia) ? +g.promo : +g.preco, ...(emPromo(g, dia) ? { de: +g.preco, ate: g.promoAte || '' } : {}), min: s.min, retorno: s.retorno, grupo: s.grupo, ordem: g.ordem, sv: s.id, img: g.img, desc: g.desc || '', nf: +g.nf || 0, online: s.online !== false || !(s.preco > 0) }; }).filter(Boolean);
 }
 // Escolher um modelo troca o serviço comum (e outro modelo) do mesmo tipo, para não somar duas vezes
-export const escolhe = (ids, id, todos) => { const b = x => { const s = todos.find(y => y.id === x); return s?.sv || x; }; return ids.includes(id) ? ids.filter(x => x !== id) : [...ids.filter(x => b(x) !== b(id)), id]; };
+export const escolhe = (ids, id, todos) => { const b = x => { const s = todos.find(y => y.id === x); return s?.sv || x; }; const p = x => { const k = b(x), s = todos.find(y => y.id === k); return [k, ...(s?.de || [])]; }; return ids.includes(id) ? ids.filter(x => x !== id) : [...ids.filter(x => !p(x).some(k => p(id).includes(k))), id]; }; // combo tira os serviços que já estão dentro dele
 export function sinalDe(loja, valor) {
   const o = loja.online || {}; if (!o.sinal || o.sinal === 'nao' || !(+o.sinalValor > 0)) return 0;
   return cent(Math.min(valor, o.sinal === 'pct' ? valor * o.sinalValor / 100 : +o.sinalValor));
