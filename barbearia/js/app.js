@@ -360,6 +360,9 @@ const MODULOS_B = [
 const BASICO_B = ['Balcão', 'Agenda', 'Caixa', 'Clientes', 'Relatórios'];
 const modOn = id => { const m = MODULOS_B.find(x => x.id === id); if (m?.campo) return !!S.bar?.[m.campo]?.ativo; const md = S.bar?.modulos; return md ? !!md[id] : true; };
 // O barbeiro só vê o que é dele: o início (cadeira, fila e dinheiro dele), a agenda dele e o Mais
+// ícones do menu que fazem o próprio gesto (kit/gestos); sem o kit, ficam os de sempre
+const GS = window.HRGestos, NI = { balcao: 'balcao', agenda: 'agenda', caixa: 'caixa', clientes: 'clientes', meu: 'tesoura', tempos: 'receber', relatorios: 'numeros', mais: 'ajustes' };
+const puxa = o => ` data-puxa="${esc(JSON.stringify(o))}"`;
 const VIEWS = () => ehBarbeiro() ? [
   { id: 'meu', nome: 'Início', ico: ICO.scissor },
   { id: 'agenda', nome: 'Minha agenda', ico: ICO.agenda },
@@ -424,7 +427,7 @@ function render() {
   document.title = S.bar.nome;
   const vs = VIEWS();
   const nz = convPendentes().length;
-  const navI = v => `<button class="nav-i ${S.view === v.id ? 'on' : ''}" data-act="ir" data-v="${v.id}">${v.ico}<span>${v.nome}</span>${v.id === 'zap' && nz ? `<i class="bdg">${nz}</i>` : ''}</button>`;
+  const navI = v => `<button class="nav-i ${S.view === v.id ? 'on' : ''}" data-act="ir" data-v="${v.id}"${ATALHOS[v.id] ? ' data-segura' : ''}>${GS?.icones[NI[v.id]] || v.ico}<span>${v.nome}</span>${v.id === 'zap' && nz ? `<i class="bdg">${nz}</i>` : ''}</button>`;
   $('#sideNav').innerHTML = vs.map(navI).join(''); $('#bottomNav').innerHTML = vs.filter(v => !v.soLado).map(navI).join(''); if (window.HRVidro && !S.vidro) { S.vidro = 1; HRVidro.aplicar($('#bottomNav')); HRVidro.lente($('#bottomNav'), '.nav-i.on'); }
   if (!S.bar.logo && /^bittencourt/.test(DB.bid || '')) S.bar.logo = 'img/logo.png'; // logo da Bittencourtt mesmo em dados antigos
   marcaDaBarbearia();
@@ -439,7 +442,7 @@ function render() {
   if (ehBarbeiro() && !['meu', 'agenda', 'mais'].includes(S.view)) S.view = 'meu';
   if (S.view === 'tempos' && !dono()) S.view = 'balcao';
   const fn = { meu: vMeu, balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, tempos: vTempos, clientes: vClientes, relatorios: vRel, mais: vMais, zap: vZap, zapTeste: vZapTeste }[S.view] || vAgenda;
-  const scrollY = $('#view').scrollTop;
+  const scrollY = $('#view').scrollTop, tela = [S.view, S.cxModo, S.caixaDia, S.dia].join('|'), era = S._telaAnt === tela ? valoresTela() : null; S._telaAnt = tela;
   $('#view').innerHTML = (['balcao', 'agenda', 'caixa', 'mais'].includes(S.view) ? natalPergunta() + feriadoPergunta() : '') + (['balcao', 'agenda', 'caixa'].includes(S.view) ? bannerPedidos() : '') + comAjuda(fn());
   talvezBoasVindas();
   $('#fab').hidden = !['agenda', 'clientes', 'balcao'].includes(S.view);
@@ -452,7 +455,21 @@ function render() {
   if (S.view === 'zap') { pintaZap(); pintaChat(); ajustaInbox(); }
   if (S.view === 'zapTeste') pintaZap();
   marcarPilulas();
+  if (GS && era) rolaValores(era);
 }
+// valor que mudou com a tela aberta: só os dígitos diferentes rolam. Com janela aberta, espera ela fechar
+const elsValor = () => $$('#view .kpi[data-k] b, #view .formas [data-k] b'), valoresTela = () => new Map(elsValor().map(e => [e.closest('[data-k]').dataset.k, e.textContent]));
+let VPend = new Map();
+function rolaValores(era) { for (const e of elsValor()) { const k = e.closest('[data-k]').dataset.k, v = era.get(k); if (!v || v === e.textContent) continue; if (sheetAberto()) { if (!VPend.has(k)) VPend.set(k, v); } else GS.rola(e, v); } }
+// segurar um botão da barra de baixo abre os atalhos dele
+const ATALHOS = {
+  balcao: () => [[GS.icones.chegou, 'Cliente chegou', 'chegou'], [GS.icones.tesoura, 'Já cortou', 'jaCortou']],
+  agenda: () => [[ICO.plus, 'Marcar horário', 'novoAg']],
+  caixa: () => [...(modOn('produtos') ? [[GS.icones.sacola, 'Vender produto', 'venda']] : []), ...(dono() ? [[ICO.minus, 'Lançar despesa', 'despesa']] : []), ...(podeCaixa() ? [[ICO.out, 'Retirada / vale', 'retirada']] : [])],
+  clientes: () => [[ICO.plus, 'Novo cliente', 'novoCli'], [ICO.clock, 'Quem sumiu', 'verSumidos']],
+};
+ACT.verSumidos = () => { S.view = 'clientes'; S.cliTab = 'sumidos'; render(); };
+document.addEventListener('hr-segurou', e => { const l = ATALHOS[e.target.dataset.v]?.(); if (l?.length) GS.atalhos(e.target, l); });
 // fundo da tela escolhido pelo dono (Ajustes › Fundo da tela): logo da barbearia (padrão), couro e ouro ou preto liso
 const FUNDOS = { logo: 'Logo da barbearia', couro: 'Couro e ouro', liso: 'Preto liso' };
 function aplicaFundo() {
@@ -513,7 +530,7 @@ const AJUDA = {
     at: ['Cada coluna é um barbeiro: em cima quem está cortando, embaixo quem vem depois, na ordem.', 'Chegou cliente sem marcar? Toque em <b>Chegou cliente sem marcar</b>.', 'O barbeiro estava livre e já cortou direto? Toque em <b>Já cortou</b>: o corte entra na agenda e no caixa.', 'O barbeiro terminou? Toque em <b>Terminou · cobrar</b>, escolha como o cliente pagou e pronto: já entra no caixa.', 'Com o WhatsApp ligado no programa do balcão e a assistente ligada, quem saiu da fila recebe os avisos sozinho: quando o barbeiro começa o corte de quem está na frente, 10 min antes de acabar e, se não chegar em 5 min de tolerância, a vez passa pra quem já está aqui. Quando ele chegar, toque em <b>Chegou</b> (ou ele responde "Cheguei").', 'Etiqueta verde <b>Só 1 na frente</b>: avise no WhatsApp quem saiu, pra ir voltando. Quem está esperando aqui é só chamar pelo nome.', '<b>Pausa</b>: o barbeiro vai sair (almoço, compromisso). O sistema só deixa sair depois dos clientes dele.'],
     barb: ['Aqui você vê a fila de todos os barbeiros, na ordem em que vão ser atendidos.', 'Os clientes que são seus aparecem na sua coluna. Quem escolheu "qualquer barbeiro" vai pra quem ficar livre primeiro.'],
   },
-  agenda: { t: 'A agenda mostra os horários marcados', at: ['Toque num horário vazio pra marcar um cliente. Horário que já passou serve pra lançar um corte feito.', 'Tracejado = agendou online e falta confirmar · listrado = barbeiro fora · pontilhado = chegou sem marcar (previsão).', 'O barbeiro cortou alguém que chegou sem marcar? Toque em <b>Já cortou</b> (ou no horário que já passou) e lance o corte.', 'Toque no nome do cliente pra ver, remarcar, avisar que chegou ou que faltou.', 'Use as setas lá em cima pra trocar de dia.', 'Quem marca pelo link do Instagram aparece aqui sozinho.'] },
+  agenda: { t: 'A agenda mostra os horários marcados', at: ['Toque num horário vazio pra marcar um cliente. Horário que já passou serve pra lançar um corte feito.', 'Tracejado = agendou online e falta confirmar · listrado = barbeiro fora · pontilhado = chegou sem marcar (previsão).', 'O barbeiro cortou alguém que chegou sem marcar? Toque em <b>Já cortou</b> (ou no horário que já passou) e lance o corte.', 'No celular, puxe o horário pra direita e cobre, ou pra esquerda e mande o lembrete. Segure um botão da barra de baixo pra abrir os atalhos.', 'Toque no nome do cliente pra ver, remarcar, avisar que chegou ou que faltou.', 'Use as setas lá em cima pra trocar de dia.', 'Quem marca pelo link do Instagram aparece aqui sozinho.'] },
   caixa_dia: {
     t: 'O caixa do dia se monta sozinho',
     at: ['Tudo que é cobrado no balcão entra aqui na hora. Não precisa lançar nada.', '<b>Na gaveta</b>: quanto tem que ter em dinheiro agora.', 'Vendeu perfume, bebida ou produto sem corte? Toque em <b>Vender perfume / bebida / produto</b>.', 'Alguém pegou dinheiro do caixa? Toque em <b>Retirada / vale</b>. Vale da equipe vai pro dono liberar.'],
@@ -664,6 +681,8 @@ function animarEntrada() {
   v.classList.remove('v-in'); void v.offsetWidth; v.classList.add('v-in');
   S._tAnim = setTimeout(() => v.classList.remove('v-in'), 1100);
   $$('.nav-i.on svg, #bottomNav .on svg').forEach(el => { el.classList.remove('pop'); void el.getBoundingClientRect(); el.classList.add('pop'); });
+  $$('.nav-i.on').forEach(b => GS?.toca(b));
+  if (GS && ['agenda', 'clientes'].includes(S.view)) try { const l = $('#view [data-puxa]'); if (l && !matchMedia('(pointer:fine)').matches && !localStorage.getItem('barb_puxou')) { localStorage.setItem('barb_puxou', 1); setTimeout(() => GS.mostraPuxar($('#view [data-puxa]')), 1100); } } catch {}
   contarNumeros(v);
 }
 // Os valores grandes (R$ e contagens) sobem de 0 até o valor quando a tela abre
@@ -743,7 +762,8 @@ function cardAg(a, compacto = false, naGrade = false) {
   if (naGrade) return `<button class="ag st-${a.status}" data-act="abrirAg" data-id="${a.id}" style="--c:${b.cor}">
     <div class="ag-h"><span class="ag-t">${a.hora}–${fim}</span>${onl}${fimTag}</div>
     <div class="ag-n">${esc(a.clienteNome || 'Cliente')}</div><div class="ag-s">${esc(serv)}</div></button>`;
-  return `<button class="ag st-${a.status}" data-act="abrirAg" data-id="${a.id}" style="--c:${b.cor}">
+  const pux = ['confirmado', 'atendendo'].includes(a.status) ? puxa({ d: ['Cobrar', 'comanda', { id: a.id }], ...(a.status === 'confirmado' && (a.clienteTel || cli(a.clienteId)?.tel) ? { e: ['Lembrar', 'lembrarAg', { id: a.id }] } : {}) }) : '';
+  return `<button class="ag st-${a.status}" data-act="abrirAg" data-id="${a.id}" style="--c:${b.cor}"${pux}>
     <div class="ag-h"><span class="ag-t">${a.hora}–${fim}</span>${a.origem === 'online' ? '<span class="tag">online</span>' : a.origem === 'whatsapp' ? '<span class="tag zap">💬 WhatsApp</span>' : ''}<span class="st ${st.cor}">${st.nome}</span></div>
     <div class="ag-n">${esc(a.clienteNome || 'Cliente')}</div>
     ${compacto ? '' : `<div class="ag-s">${esc(serv)}</div>`}
@@ -846,6 +866,7 @@ function msgConfirma(a) {
 function msgLembrete(a) {
   return `Fala, ${a.clienteNome.split(' ')[0]}! Passando pra lembrar do seu horário ${a.data === hoje() ? 'hoje' : 'em ' + dataBonita(a.data)} às *${a.hora}* na ${S.bar.nome} 💈\nTe esperamos!`;
 }
+ACT.lembrarAg = el => { const a = S.ags.find(x => x.id === el.dataset.id), tel = a && (a.clienteTel || cli(a.clienteId)?.tel); if (tel) abrirLink(waLink(tel, msgLembrete(a)), 'Lembrar ' + prim(a.clienteNome), 'Abrir no WhatsApp', msgLembrete(a)); };
 ACT.abrirAg = el => abrirAg(el.dataset.id);
 function abrirAg(id) {
   const a = S.ags.find(x => x.id === id); if (!a) return;
@@ -1894,6 +1915,7 @@ ACT.salvarDespesa = async () => {
 ACT.apagarDespesa = async el => { const x = S.despesas.find(d => d.id === el.dataset.id); if (await pergunta(`Excluir a despesa "${x.desc}" (${brl(x.valor)})?`)) await DB.del('despesas', x.id); };
 
 // ======================================================= CLIENTES
+const sumValor = l => l.reduce((t, c) => t + (c.visitas > 0 ? (c.totalGasto || 0) / c.visitas : 0), 0);
 function vClientes() {
   const H = hoje(), mesAtual = H.slice(5, 7), meta = S.bar.fidelidade?.meta || 10;
   const q = S.cliBusca.trim().toLowerCase();
@@ -1910,16 +1932,17 @@ function vClientes() {
   return `${topo('Clientes', `${S.clientes.length} cadastrados`, `<button class="btn primary sm hide-m" data-act="novoCli">${ICO.plus}Cliente</button>`)}
   <label class="busca">${ICO.search}<input data-in="cliBusca" placeholder="Buscar por nome ou telefone" value="${esc(S.cliBusca)}"></label>
   <div class="chips">${tabs.map(([k, n]) => `<button class="chip ${S.cliTab === k ? 'on' : ''}" data-act="cliTab" data-t="${k}">${n}</button>`).join('')}</div>
-  ${S.cliTab === 'sumidos' ? '<p class="dica">Clientes que não aparecem há mais de 30 dias. Mande uma mensagem chamando de volta 👇</p>' : ''}
+  ${S.cliTab === 'sumidos' ? '<p class="dica">Clientes que não aparecem há mais de 30 dias. Mande uma mensagem chamando de volta 👇</p>' + (dono() && sumValor(sumidos) ? `<div class="sum-v"><small>Se cada um voltar uma vez</small><b>${brl(sumValor(sumidos))}</b><span>pelo que cada um costuma gastar por visita</span></div>` : '') : ''}
   ${S.cliTab === 'fid' ? vFidelidade() : S.cliTab === 'ano' ? `<div id="anoBox"><div class="vazio"><div class="spin"></div><span>Calculando o ranking do ano…</span></div></div>` : `<div class="clis" id="cliLista">${arr.map(c => {
     const dias = c.ultimaVisita ? diasEntre(c.ultimaVisita, H) : null;
     const sub = S.cliTab === 'aniv' ? `🎂 ${dataCurta(c.nasc)}` : dias == null ? 'Ainda não veio' : dias === 0 ? 'Veio hoje' : `Última vez há ${dias} dia${dias > 1 ? 's' : ''}`;
     const msg = S.cliTab === 'aniv' ? `Feliz aniversário, ${c.nome.split(' ')[0]}! 🎉 A ${S.bar.nome} te deseja tudo de bom! Quando quiser dar aquele trato no visual, é só agendar: ${linkOnline()}` : `E aí, ${c.nome.split(' ')[0]}! Tá sumido 😄 Bora dar um trato no visual? Agenda aqui rapidinho: ${linkOnline()}`;
-    return `<div class="cli"><button class="cli-m" data-act="perfil" data-id="${c.id}"><div class="avatar">${iniciais(c.nome)}</div><div><b>${esc(c.nome)}</b><small>${sub} · ${c.visitas || 0} visitas</small>
+    return `<div class="cli"${puxa({ d: ['Marcar', 'novoAg', { cli: c.id }], ...(c.tel ? { e: ['WhatsApp', 'chamarCli', { id: c.id, t: S.cliTab === 'aniv' || S.cliTab === 'sumidos' ? S.cliTab : '' }] } : {}) })}><button class="cli-m" data-act="perfil" data-id="${c.id}"><div class="avatar">${iniciais(c.nome)}</div><div><b>${esc(c.nome)}</b><small>${sub} · ${c.visitas || 0} visitas</small>
       ${S.bar.fidelidade?.ativo ? `<span class="selos">${Array.from({ length: meta }, (_, i) => `<i class="${i < (c.selos || 0) ? 'on' : ''}"></i>`).join('')}</span>` : ''}</div></button>
       ${c.tel && (S.cliTab === 'sumidos' || S.cliTab === 'aniv') ? `<a class="ib wa" target="_blank" rel="noopener" href="${waLink(c.tel, msg)}" aria-label="WhatsApp">${ICO.wa}</a>` : ''}</div>`;
   }).join('') || `<div class="vazio">${ICO.clientes}<b>Nenhum cliente aqui</b></div>`}</div>`}`;
 }
+ACT.chamarCli = el => { const c = cli(el.dataset.id); if (!c?.tel) return; const n = prim(c.nome), t = el.dataset.t, m = t === 'aniv' ? `Feliz aniversário, ${n}! 🎉 A ${S.bar.nome} te deseja tudo de bom! Quando quiser dar aquele trato no visual, é só agendar: ${linkOnline()}` : t === 'sumidos' ? `E aí, ${n}! Tá sumido 😄 Bora dar um trato no visual? Agenda aqui rapidinho: ${linkOnline()}` : `Fala, ${n}! Aqui é da ${S.bar.nome}. `; abrirLink(waLink(c.tel, m), 'Chamar ' + n, 'Abrir no WhatsApp', m); };
 IN.cliBusca = el => { S.cliBusca = el.value; const pos = el.selectionStart; render(); const i = $('[data-in="cliBusca"]'); i.focus(); i.setSelectionRange(pos, pos); };
 // ======================================================= CLIENTE DO ANO
 function cfgAno() { const c = S.bar.clienteAno || {}; return { ativo: c.ativo !== false, criterio: c.criterio || 'visitas', premios: c.premios || ['Perfume árabe à escolha', 'Corte + barba grátis', 'Corte grátis'], entrega: c.entrega || `${hoje().slice(0, 4)}-12-31` }; }
@@ -3791,6 +3814,7 @@ function sheet(html, cls = '') {
 function fecharSheet() {
   const els = $$('#sheets .sheet-bg:not(.saindo)'), el = els[els.length - 1]; if (!el) return;
   el.classList.add('saindo'); el.classList.remove('on'); setTimeout(() => el.remove(), 220);
+  if (VPend.size && !sheetAberto()) { const m = VPend; VPend = new Map(); setTimeout(() => !sheetAberto() && rolaValores(m), 200); }
 }
 const sheetAberto = () => !!$('#sheets .sheet-bg:not(.saindo)');
 // Botão "voltar" do Android fecha a janela aberta em vez de sair do app

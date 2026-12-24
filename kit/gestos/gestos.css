@@ -19,6 +19,11 @@
 .gesto .gi-link .a{animation-name:g-la}.gesto .gi-link .b{animation-name:g-lb}@keyframes g-la{0%{transform:translate(4px,-4px)}60%{transform:translate(-.8px,.8px)}}@keyframes g-lb{0%{transform:translate(-4px,4px)}60%{transform:translate(.8px,-.8px)}}
 .gesto .gi-placa *{transform-origin:12px 12px;animation-name:g-junta}.gesto .gi-placa .b{animation-duration:.7s}.gesto .gi-placa .c{animation-duration:.78s}.gesto .gi-placa .d{animation-duration:.88s}@keyframes g-junta{0%{transform:scale(1.7);opacity:0}}
 .gesto .gi-olho .a{transform-origin:12px 12px;animation-name:g-fecha}@keyframes g-fecha{35%{transform:scaleY(.08)}}
+.gesto .gi-balcao .a{transform-origin:12px 4px;animation-name:g-toldo}.gesto .gi-balcao .b{transform-origin:10px 20px;animation-name:g-porta}@keyframes g-toldo{0%{transform:scaleY(.2)}65%{transform:scaleY(1.12)}}
+.gesto .gi-tesoura .a,.gesto .gi-tesoura .b{transform-origin:13.500px 12px;animation-name:g-corta1;animation-duration:.6s}.gesto .gi-tesoura .b{animation-name:g-corta2}@keyframes g-corta1{25%,75%{transform:rotate(-16deg)}50%{transform:rotate(3deg)}}@keyframes g-corta2{25%,75%{transform:rotate(16deg)}50%{transform:rotate(-3deg)}}
+.gesto .gi-sacola .a{animation-name:g-pula}
+/* atalhos ao segurar: cores vêm do sistema por --atl-fundo, --atl-linha e --atl-toque */
+.hr-atl{position:fixed;inset:0;z-index:9000;animation:hr-atl-f .16s}.hr-atl>div{position:absolute;display:grid;min-width:212px;padding:6px;border-radius:22px;background:var(--atl-fundo,#1c1a20);border:1px solid var(--atl-linha,#ffffff26);box-shadow:0 14px 44px #0006;animation:hr-atl-a .3s cubic-bezier(.25,1.35,.5,1)}.hr-atl button{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border:0;border-radius:16px;background:none;color:inherit;font:600 15.5px/1.2 inherit;font-family:inherit;text-align:left;animation:hr-atl-b .26s ease-out calc(60ms + var(--i)*45ms) backwards}.hr-atl button:active{background:var(--atl-toque,#ffffff1f)}.hr-atl svg{flex:none;width:24px;height:24px}@keyframes hr-atl-f{from{opacity:0}}@keyframes hr-atl-a{from{opacity:0;transform:scale(.4)}}@keyframes hr-atl-b{from{opacity:0;transform:translateY(10px)}}
 /* folha que desce ao fechar */
 .hr-saindo{position:fixed;inset:0;z-index:99;display:grid;align-items:end;pointer-events:none;background:#000a;transition:background .24s}.hr-saindo.vai{background:#0000}
 /* dígito que rola */
@@ -26,4 +31,4 @@
 /* puxar a linha */
 [data-puxa]{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.hr-puxa{position:absolute;z-index:1;display:grid;align-items:center;overflow:hidden;color:#fff;pointer-events:none}.hr-puxa.d{left:0;background:#16703a;justify-items:start}.hr-puxa.e{right:0;background:#1f6f5c;justify-items:end}.hr-puxa b{padding:0 14px;white-space:nowrap;font-size:14.5px;opacity:.75;transform:scale(.9);transition:transform .18s cubic-bezier(.3,1.5,.5,1),opacity .18s}.hr-puxa.pronto b{opacity:1;transform:scale(1.06)}.hr-dica{animation:p-dica 1.2s cubic-bezier(.4,0,.2,1)}@keyframes p-dica{25%{transform:translateX(26px)}50%{transform:none}70%{transform:translateX(-20px)}}
 [data-segura]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-@media (prefers-reduced-motion:reduce){.gesto .gi *,.hr-dig i,.hr-dig::before,.hr-dica{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.hr-atl,.hr-atl *,.gesto .gi *,.hr-dig i,.hr-dig::before,.hr-dica{animation:none!important}}

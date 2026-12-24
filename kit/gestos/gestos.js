@@ -22,6 +22,13 @@
     placa: S('placa', '<rect class="a" x="4" y="4" width="6" height="6" rx="1.200"/><rect class="b" x="14" y="4" width="6" height="6" rx="1.200"/><rect class="c" x="4" y="14" width="6" height="6" rx="1.200"/><path class="d" d="M14 14h2.500v2.500M20 14v2M14 20h2M20 19v1h-1"/>'),
     olho: S('olho', '<g class="a"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></g>')
   };
+  // barbearia e sistemas de balcão
+  icones.balcao = S('balcao', '<g class="a"><path d="M3.500 9.500L5 4h14l1.500 5.500a2.800 2.800 0 0 1-5.600 0 2.900 2.900 0 0 1-5.800 0 2.800 2.800 0 0 1-5.600 0z"/></g><path d="M5 13v7h14v-7"/><path class="b" d="M10 20v-4.500h4V20"/>');
+  icones.tesoura = S('tesoura', '<g class="a"><circle cx="6" cy="6.500" r="2.800"/><path d="M8.300 8.200L20 18"/></g><g class="b"><circle cx="6" cy="17.500" r="2.800"/><path d="M8.300 15.800L20 6"/></g>');
+  icones.sacola = S('sacola', '<path d="M5.500 8.500h13l1 11.500h-15z"/><path class="a" d="M8.800 11V7a3.200 3.200 0 0 1 6.400 0v4"/>');
+  icones.chegou = S('chegou', '<path d="M12 21s6.500-5.800 6.500-11A6.500 6.500 0 0 0 5.500 10c0 5.200 6.500 11 6.500 11z"/><path class="t" pathLength="1" d="M9.300 10.200l2 2 3.600-3.800"/>');
+  // o sistema diz qual atributo dispara as ações: <html data-gestos="act"> usa data-act; sem nada, data-a
+  var ATR = document.documentElement.dataset.gestos || 'a';
   var calmo = function () { return matchMedia('(prefers-reduced-motion:reduce)').matches; };
   function toca(e) { if (!e || calmo()) return; e.classList.remove('gesto'); void e.offsetWidth; e.classList.add('gesto'); }
   // a folha continua na tela só para descer: sem ids, sem toque e fora do leitor de tela
@@ -40,10 +47,10 @@
   var A = null;
   document.addEventListener('pointerdown', function (e) {
     var b = e.target.closest && e.target.closest('button,a'); if (b && b.querySelector('.gi')) toca(b);
-    var h = e.target.closest && e.target.closest('.fl>header'); if (h && !b && e.pointerType !== 'mouse') A = { fl: h.parentElement, y: e.clientY, t: performance.now(), d: 0 };
+    var h = e.target.closest && e.target.closest('.fl>header,.sheet>.grip,.sheet>.sh'); if (h && !b && e.pointerType !== 'mouse' && !(h.parentElement.scrollTop > 0)) A = { fl: h.parentElement, y: e.clientY, t: performance.now(), d: 0 };
   }, true);
   document.addEventListener('pointermove', function (e) { if (!A) return; A.d = Math.max(0, e.clientY - A.y); A.fl.style.animation = 'none'; A.fl.style.transition = 'none'; A.fl.style.transform = 'translateY(' + A.d + 'px)'; }, { passive: true });
-  function solta(e) { if (!A) return; var a = A, v = a.d / Math.max(1, performance.now() - a.t); A = null; if (!a.d) return; if (e.type === 'pointerup' && (a.d > 130 || (a.d > 50 && v > .7))) { var x = a.fl.querySelector('header [data-a=fecha]'); if (x) return x.click(); } a.fl.style.transition = 'transform .3s cubic-bezier(.3,1.35,.5,1)'; a.fl.style.transform = 'none'; }
+  function solta(e) { if (!A) return; var a = A, v = a.d / Math.max(1, performance.now() - a.t); A = null; if (!a.d) return; if (e.type === 'pointerup' && (a.d > 130 || (a.d > 50 && v > .7))) { var x = a.fl.querySelector('header [data-a=fecha],.sh [data-act=fechar]'); if (x) { if (a.fl.classList.contains('sheet')) { a.fl.style.transition = 'transform .2s ease-in'; a.fl.style.transform = 'translateY(105%)'; } return x.click(); } } a.fl.style.transition = 'transform .3s cubic-bezier(.3,1.35,.5,1)'; a.fl.style.transform = 'none'; }
   document.addEventListener('pointerup', solta); document.addEventListener('pointercancel', solta);
   // número que mudou: só os dígitos diferentes rolam. O texto certo está na tela desde o começo
   function rola(e, antes) {
@@ -62,7 +69,7 @@
   }, { passive: true });
   function larga(e) {
     if (!P) return; var p = P; P = null; if (!p.f) return; engole = Date.now(); var o = p.o[p.d > 0 ? 'd' : 'e'], vai = e.type === 'pointerup' && Math.abs(p.d) >= LIM && o; p.l.style.transition = 'transform .3s cubic-bezier(.3,1.3,.5,1)'; p.l.style.transform = ''; p.f.style.transition = 'width .22s,opacity .22s'; p.f.style.width = 0; setTimeout(function () { p.f.remove(); p.l.style.transition = ''; }, 300);
-    if (vai) { var b = document.createElement('button'); b.hidden = true; b.dataset.a = o[1]; for (var k in o[2]) b.dataset[k] = o[2][k]; document.body.append(b); setTimeout(function () { b.click(); b.remove(); }, 60); }
+    if (vai) { var b = document.createElement('button'); b.hidden = true; b.dataset[ATR] = o[1]; for (var k in o[2]) b.dataset[k] = o[2][k]; document.body.append(b); setTimeout(function () { b.click(); b.remove(); }, 60); }
   }
   document.addEventListener('pointerup', larga); document.addEventListener('pointercancel', larga);
   function mostraPuxar(l) { if (!l || calmo()) return; l.classList.add('hr-dica'); setTimeout(function () { l.classList.remove('hr-dica'); }, 1300); }
@@ -72,5 +79,11 @@
   ['pointerup', 'pointercancel', 'scroll'].forEach(function (t) { document.addEventListener(t, function () { clearTimeout(L); if (engole > Date.now()) engole = Date.now(); }, true); });
   document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('[data-segura],[data-puxa]') && e.pointerType !== 'mouse') e.preventDefault(); });
   document.addEventListener('click', function (e) { if (e.isTrusted && engole && Date.now() - engole < 350) { engole = 0; e.preventDefault(); e.stopPropagation(); } }, true);
-  window.HRGestos = { icones: icones, toca: toca, despede: despede, conta: conta, rola: rola, mostraPuxar: mostraPuxar, calmo: calmo };
+  // atalhos de quem segurou: lista [[svg, texto, ação, {dados}]]
+  function atalhos(b, l) {
+    var v = document.querySelector('.hr-atl'); if (v) v.remove(); var r = b.getBoundingClientRect(), d = document.createElement('div'), m = document.createElement('div'); d.className = 'hr-atl'; m.setAttribute('role', 'menu'); m.style.bottom = innerHeight - r.top + 14 + 'px';
+    l.forEach(function (x, i) { var k = document.createElement('button'), t = document.createElement('span'); k.type = 'button'; k.setAttribute('role', 'menuitem'); k.style.setProperty('--i', i); k.dataset[ATR] = x[2]; for (var n in x[3] || {}) k.dataset[n] = x[3][n]; k.innerHTML = x[0]; t.textContent = x[1]; k.append(t); m.append(k); });
+    d.append(m); document.body.append(d); var w = m.offsetWidth, e = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)); m.style.left = e + 'px'; m.style.transformOrigin = r.left + r.width / 2 - e + 'px 100%'; d.addEventListener('click', function () { setTimeout(function () { d.remove(); }, 0); });
+  }
+  window.HRGestos = { atalhos: atalhos, icones: icones, toca: toca, despede: despede, conta: conta, rola: rola, mostraPuxar: mostraPuxar, calmo: calmo };
 })();

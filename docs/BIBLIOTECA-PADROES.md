@@ -244,7 +244,7 @@ Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 
 · Regras: "Peça agora" visível o tempo todo; os nomes são os ingredientes de verdade do lanche do cliente; no movimento reduzido mostra só o lanche aberto com as legendas.
 · Testar: legendas sem cortar em 360 px e a mesma pose rolando para baixo e para cima.
 
-**307 · Movimento — Ícone que faz o próprio gesto (`kit/gestos/`).** 40 vídeos do Hangel de 24/12/2026; feito primeiro no estúdio (v46), aguardando a aprovação dele para virar princípio e ir para os outros sistemas.
+**307 · Movimento — Ícone que faz o próprio gesto (`kit/gestos/`).** 40 vídeos do Hangel de 24/12/2026; feito primeiro no estúdio (v46); virou o princípio 62 do Padrão visual.
 · Cada ícone repete o que ele é, uma vez, ao aparecer ou ao tocar: relógio gira, barras sobem, olho pisca, elo se junta, QR se monta. Menu "Mais" em grupos, com os botões entrando um atrás do outro.
 · A tela nova nasce do botão tocado, ou entra do lado para onde o menu andou. A folha sobe com mola, desce ao fechar e fecha arrastando pelo topo.
 · Regras: até 0,45 s por peça; o toque responde na hora; nada se repete sozinho; ícones diferentes para funções diferentes; movimento reduzido mostra tudo parado.

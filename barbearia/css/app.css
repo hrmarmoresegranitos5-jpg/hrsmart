@@ -1406,3 +1406,12 @@ img { -webkit-user-drag: none; -webkit-touch-callout: none; } button, a { -webki
 .natal-q-v{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;padding:0;cursor:pointer}
 input.hr-chave{width:52px!important;min-width:52px;height:30px!important;min-height:0!important;padding:0!important;margin:0!important;border:2.5px solid #fff!important;border-radius:999px!important;box-shadow:0 1px 2px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.08),inset 0 2px 4px rgba(0,0,0,.22)!important}
 input.hr-chave:checked{background:#18c90f!important}input.hr-chave:not(:checked){background:#4a4d52!important}
+
+/* gestos (kit/gestos): puxar a linha, segurar a barra, janela que se arrasta e fundo que recua */
+:root { --atl-fundo: var(--bg2); --atl-linha: var(--line2); --atl-toque: var(--card); }
+.lista, .clis { position: relative; } .lista > .hr-puxa { border-radius: 12px; }
+.sheet > .grip, .sheet > .sh { touch-action: none; } .sheet > .grip { box-sizing: content-box; }
+#view { transition: scale .34s cubic-bezier(.2, .9, .3, 1); }
+@media (max-width: 899px) { body:has(#sheets > .sheet-bg.on:not(.saindo)) #view { scale: .95; } }
+.sum-v { display: grid; gap: 2px; padding: 14px 16px; margin: 0 0 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); } .sum-v small, .sum-v span { color: var(--tx2); font-size: 14px; } .sum-v b { font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { #view { transition: none; } body:has(#sheets > .sheet-bg.on) #view { scale: none; } }
