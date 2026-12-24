@@ -71,7 +71,7 @@ export function calcula(ids, arte, servicos, loja) {
 export const emPromo = (g, dia = hoje()) => +g.promo > 0 && +g.promo < +g.preco && (!g.promoAte || g.promoAte >= dia);
 export function doCatalogo(gal, servicos, dia = hoje()) {
   const at = servicos.filter(s => s.ativo !== false).sort((a, b) => a.ordem - b.ordem);
-  return gal.filter(g => +g.preco > 0).sort((a, b) => a.ordem - b.ordem).map(g => { const s = at.find(x => x.id === g.sv) || (g.sv ? null : at[0]); return s && { id: 'cat_' + g.id, nome: g.legenda || s.nome, preco: emPromo(g, dia) ? +g.promo : +g.preco, ...(emPromo(g, dia) ? { de: +g.preco, ate: g.promoAte || '' } : {}), min: s.min, retorno: s.retorno, grupo: s.grupo, ordem: g.ordem, sv: s.id, img: g.img, online: s.online !== false || !(s.preco > 0) }; }).filter(Boolean);
+  return gal.filter(g => +g.preco > 0).sort((a, b) => a.ordem - b.ordem).map(g => { const s = at.find(x => x.id === g.sv) || (g.sv ? null : at[0]); return s && { id: 'cat_' + g.id, nome: g.legenda || s.nome, preco: emPromo(g, dia) ? +g.promo : +g.preco, ...(emPromo(g, dia) ? { de: +g.preco, ate: g.promoAte || '' } : {}), min: s.min, retorno: s.retorno, grupo: s.grupo, ordem: g.ordem, sv: s.id, img: g.img, desc: g.desc || '', nf: +g.nf || 0, online: s.online !== false || !(s.preco > 0) }; }).filter(Boolean);
 }
 // Escolher um modelo troca o serviço comum (e outro modelo) do mesmo tipo, para não somar duas vezes
 export const escolhe = (ids, id, todos) => { const b = x => { const s = todos.find(y => y.id === x); return s?.sv || x; }; return ids.includes(id) ? ids.filter(x => x !== id) : [...ids.filter(x => b(x) !== b(id)), id]; };
@@ -192,7 +192,7 @@ export const MODULOS = {
   niver: ['Aniversários', 'Mostra quem faz aniversário na semana e prepara os parabéns'],
   fidelidade: ['Cartão fidelidade', 'A cada tantas visitas, um prêmio'],
   parcelado: ['Crédito parcelado', 'Calcula parcelas com a tabela da maquininha'],
-  fiado: ['A receber', 'Anota quem ficou devendo e quando vai pagar'],
+  fiado: ['Fiado e carnê', 'Anota quem ficou devendo, de uma vez ou em parcelas'],
   materiais: ['Materiais', 'Estoque de gel, lixa, esmalte e aviso de que está acabando'],
 };
 export function toast(t, tipo = '') { let e = $('#toast'); if (!e) { e = document.createElement('div'); e.id = 'toast'; e.setAttribute('role', 'status'); document.body.append(e); } e.className = tipo; void e.offsetWidth; e.className = 'ver ' + tipo; e.textContent = t; if (tipo === 'ok') e.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"/></svg>'); clearTimeout(e._t); e._t = setTimeout(() => e.className = tipo, 3200); }
