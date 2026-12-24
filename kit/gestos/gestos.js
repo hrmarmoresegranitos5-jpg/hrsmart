@@ -45,5 +45,32 @@
   document.addEventListener('pointermove', function (e) { if (!A) return; A.d = Math.max(0, e.clientY - A.y); A.fl.style.animation = 'none'; A.fl.style.transition = 'none'; A.fl.style.transform = 'translateY(' + A.d + 'px)'; }, { passive: true });
   function solta(e) { if (!A) return; var a = A, v = a.d / Math.max(1, performance.now() - a.t); A = null; if (!a.d) return; if (e.type === 'pointerup' && (a.d > 130 || (a.d > 50 && v > .7))) { var x = a.fl.querySelector('header [data-a=fecha]'); if (x) return x.click(); } a.fl.style.transition = 'transform .3s cubic-bezier(.3,1.35,.5,1)'; a.fl.style.transform = 'none'; }
   document.addEventListener('pointerup', solta); document.addEventListener('pointercancel', solta);
-  window.HRGestos = { icones: icones, toca: toca, despede: despede, conta: conta, calmo: calmo };
+  // número que mudou: só os dígitos diferentes rolam. O texto certo está na tela desde o começo
+  function rola(e, antes) {
+    var novo = e.textContent; if (calmo() || !antes || antes === novo || e.children.length) return; var sobe = parseFloat(novo.replace(/[^\d]/g, '')) >= parseFloat(antes.replace(/[^\d]/g, '')), dif = novo.length - antes.length; e.textContent = '';
+    novo.split('').forEach(function (c, i) { var v = antes[i - dif] || ''; if (c === v || !/\d/.test(c)) return e.append(c); var s = document.createElement('span'); s.className = 'hr-dig' + (sobe ? '' : ' desce'); s.dataset.v = /\d/.test(v) ? v : ''; s.style.setProperty('--n', i); var x = document.createElement('i'); x.textContent = c; s.append(x); e.append(s); });
+    setTimeout(function () { if (e.isConnected) e.textContent = novo; }, 1000);
+  }
+  // puxar a linha: data-puxa='{"d":["Receber","receber",{"id":"1"}],"e":["WhatsApp","msg",{...}]}' (d = para a direita, e = para a esquerda)
+  var P = null, engole = 0, LIM = 84;
+  document.addEventListener('pointerdown', function (e) { var l = e.pointerType !== 'mouse' && e.target.closest && e.target.closest('[data-puxa]'); if (l) P = { l: l, x: e.clientX, y: e.clientY, d: 0, o: JSON.parse(l.dataset.puxa) }; });
+  function fundo() { var f = document.createElement('div'); f.className = 'hr-puxa'; f.setAttribute('aria-hidden', 'true'); f.innerHTML = '<b></b>'; f.style.top = P.l.offsetTop + 'px'; f.style.height = P.l.offsetHeight + 'px'; P.l.parentElement.append(f); return f; }
+  document.addEventListener('pointermove', function (e) {
+    if (!P) return; var dx = e.clientX - P.x, dy = e.clientY - P.y; if (!P.f) { if (Math.abs(dy) > 10) return P = null; if (Math.abs(dx) < 12) return; P.f = fundo(); P.l.style.transition = 'none'; clearTimeout(L); }
+    var k = dx > 0 ? 'd' : 'e', o = P.o[k]; if (!o) dx = 0; var a = Math.abs(dx); if (a > LIM) a = LIM + (a - LIM) * .35; P.d = dx > 0 ? a : -a; P.l.style.transform = 'translateX(' + P.d + 'px)'; P.f.className = 'hr-puxa ' + k + (a >= LIM ? ' pronto' : ''); P.f.style.width = a + 'px'; if (o) P.f.firstChild.textContent = o[0];
+    if (a >= LIM && !P.v) { P.v = 1; navigator.vibrate && navigator.vibrate(10); } if (a < LIM) P.v = 0;
+  }, { passive: true });
+  function larga(e) {
+    if (!P) return; var p = P; P = null; if (!p.f) return; engole = Date.now(); var o = p.o[p.d > 0 ? 'd' : 'e'], vai = e.type === 'pointerup' && Math.abs(p.d) >= LIM && o; p.l.style.transition = 'transform .3s cubic-bezier(.3,1.3,.5,1)'; p.l.style.transform = ''; p.f.style.transition = 'width .22s,opacity .22s'; p.f.style.width = 0; setTimeout(function () { p.f.remove(); p.l.style.transition = ''; }, 300);
+    if (vai) { var b = document.createElement('button'); b.hidden = true; b.dataset.a = o[1]; for (var k in o[2]) b.dataset[k] = o[2][k]; document.body.append(b); setTimeout(function () { b.click(); b.remove(); }, 60); }
+  }
+  document.addEventListener('pointerup', larga); document.addEventListener('pointercancel', larga);
+  function mostraPuxar(l) { if (!l || calmo()) return; l.classList.add('hr-dica'); setTimeout(function () { l.classList.remove('hr-dica'); }, 1300); }
+  // segurar: dispara "hr-segurou" no elemento com data-segura
+  var L = 0;
+  document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('[data-segura]'); clearTimeout(L); if (b) L = setTimeout(function () { engole = Date.now() + 600; navigator.vibrate && navigator.vibrate(12); b.dispatchEvent(new CustomEvent('hr-segurou', { bubbles: true })); }, 430); });
+  ['pointerup', 'pointercancel', 'scroll'].forEach(function (t) { document.addEventListener(t, function () { clearTimeout(L); if (engole > Date.now()) engole = Date.now(); }, true); });
+  document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('[data-segura],[data-puxa]') && e.pointerType !== 'mouse') e.preventDefault(); });
+  document.addEventListener('click', function (e) { if (e.isTrusted && engole && Date.now() - engole < 350) { engole = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+  window.HRGestos = { icones: icones, toca: toca, despede: despede, conta: conta, rola: rola, mostraPuxar: mostraPuxar, calmo: calmo };
 })();

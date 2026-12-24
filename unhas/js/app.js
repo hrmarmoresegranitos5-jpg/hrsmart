@@ -1,17 +1,17 @@
 // Painel do estúdio de unhas (HR Smart). Telas em V.*, toques em A.* (data-a), formulários em F.* (data-f), "segurar" em H.* (data-h)
-import * as ID from './ideias.js?v=46';
-import { DB } from './db.js?v=46';
-import * as C from './core.js?v=46';
-import { publica } from './loja.js?v=46';
-import * as T from './atendente.js?v=46';
-import { ligar as extras } from './extras.js?v=46';
-import { ligar as crescer } from './crescer.js?v=46';
-import { ligar as bancada } from './bancada.js?v=46';
-import { ligar as suporte } from './suporte.js?v=46';
-import { ligar as comeco } from './comeco.js?v=46';
-import { ligar as janelas } from './janelas.js?v=46';
-import { RM, usaRamo, servicosDe } from './ramos.js?v=46';
-import { camposFicha, lerFicha, linkPedido, linkSite } from './agendar.js?v=46';
+import * as ID from './ideias.js?v=47';
+import { DB } from './db.js?v=47';
+import * as C from './core.js?v=47';
+import { publica } from './loja.js?v=47';
+import * as T from './atendente.js?v=47';
+import { ligar as extras } from './extras.js?v=47';
+import { ligar as crescer } from './crescer.js?v=47';
+import { ligar as bancada } from './bancada.js?v=47';
+import { ligar as suporte } from './suporte.js?v=47';
+import { ligar as comeco } from './comeco.js?v=47';
+import { ligar as janelas } from './janelas.js?v=47';
+import { RM, usaRamo, servicosDe } from './ramos.js?v=47';
+import { camposFicha, lerFicha, linkPedido, linkSite } from './agendar.js?v=47';
 const { $, $$, esc, brl, num, cent, plural, novoId, hoje, soma, dias, deYmd, dBr, dCurta, dLonga, DS, MES, MESL, min, hm, dur, telLimpo, telOk, telBr, I, FORMAS, STATUS, MODULOS, toast } = C;
 const S = { v: 'hoje', loja: {}, servicos: [], svTodos: [], ags: [], clientes: [], caixa: [], areceber: [], materiais: [], galeria: [], bloqueios: [], fichas: [], acomp: [], data: hoje(), mes: hoje().slice(0, 7), busca: '', cli: '' };
 const QDO = { antes: 'Antes', depois: 'Depois', modelo: 'Modelo' }, V = {}, A = {}, F = {}, H = {}, COLS = ['servicos', 'clientes', 'areceber', 'materiais', 'galeria', 'bloqueios', 'fichas'];
@@ -35,11 +35,11 @@ async function comecar() {
   try { await DB.init(); } catch (e) { console.error(e); return telaMsg('Sem conexão', 'Confira a internet e abra de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button>'); }
   if (DB.demo) {
     DB.bid = 'demo'; DB.user = { email: 'demonstracao', nome: 'Ellen' };
-    if (DB.vazio()) await (await import('./exemplo.js?v=46')).semear();
+    if (DB.vazio()) await (await import('./exemplo.js?v=47')).semear();
     return ligar();
   }
   if (window.HRVoz) HRVoz.padrao = false;
-  const { ligarEntrada } = await import('./entrada.js?v=46'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
+  const { ligarEntrada } = await import('./entrada.js?v=47'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
   async function seguir(u) {
     if (!u) return EN.inicio();
     try {
@@ -74,7 +74,7 @@ async function telaCriar(cod, u) {
 A.sair = () => DB.demo ? toast('Na demonstração não há conta para sair') : DB.sair(); A.recarrega = () => location.reload(); A.semConvite = async () => { history.replaceState(null, '', location.pathname); await DB.sair(); };
 A.criar = async b => {
   if (!$('#aceTermos').checked) return toast('Marque que leu os termos', 'erro'); const c = S.conv; b.disabled = true; b.textContent = 'Criando…';
-  const { LOJA_BASE, servico, foto, FOTOS_ELLEN } = await import('./exemplo.js?v=46'); usaRamo(c.modelo?.ramo); const ellen = c.bid === 'ellen-nails', img = n => foto(new URL('../exemplo/' + n, import.meta.url).href).catch(() => ''), mk = RM.k === 'olhar' && /^suellen/.test(c.bid) ? window.MARCAS_DEMO?.suellen : null;
+  const { LOJA_BASE, servico, foto, FOTOS_ELLEN } = await import('./exemplo.js?v=47'); usaRamo(c.modelo?.ramo); const ellen = c.bid === 'ellen-nails', img = n => foto(new URL('../exemplo/' + n, import.meta.url).href).catch(() => ''), mk = RM.k === 'olhar' && /^suellen/.test(c.bid) ? window.MARCAS_DEMO?.suellen : null;
   // Suellen: a marca já está preparada, a conta nasce com a logo e as cores dela
   const loja = { ...LOJA_BASE, ramo: RM.k, capaOlho: RM.k === 'olhar', sub: RM.sub, cor: RM.cor, modulos: { ...LOJA_BASE.modulos, rotina: RM.k === 'olhar', termo: RM.k === 'olhar' }, fidelidade: { meta: 10, premio: RM.dica.premio }, nome: c.empresa, whatsapp: telLimpo(c.whatsapp), cidade: c.cidade || '', ...(ellen ? { logo: await img('logo.png'), instagram: 'ellen_nail_designers', fidelidade: LOJA_BASE.fidelidade } : {}), ...(mk ? { logo: await foto(new URL('../' + mk.logo, import.meta.url).href).catch(() => ''), sub: mk.sub, frase: mk.frase, cor: mk.cor, amb: mk.amb, letra: mk.letra } : {}), ...(c.modelo || {}), convite: c.id, donoUid: DB.user.uid, donoEmail: DB.user.email, criadoEm: agora(), termosEm: agora() };
   DB.bid = c.bid;
@@ -97,7 +97,7 @@ function ligar() {
   if (!DB.demo) window.HRLoja?.lendo(() => !S.falta.size);
   if (!DB.demo) DB.ouveDoc('/licencas', DB.bid, l => { S.lic = l; S.susp = l?.bloqueado; pede(); if (S.loja.nome) SU.lembra(); });
   if (location.hash === '#atendente') { S.v = 'atendente'; history.replaceState(null, '', location.pathname + location.search); }
-  if (DB.demo) import('./apresentacao-demo.js?v=46').then(m => { m.ligar({ ir, S }); pede(); });
+  if (DB.demo) import('./apresentacao-demo.js?v=47').then(m => { m.ligar({ ir, S }); pede(); });
 }
 // paletas prontas da logo: cada opção já é destaque + ambiente, com o contraste conferido
 const paletas = l => { const ps = [...(l.paletas?.length ? l.paletas : (l.cores || []).map((c, i) => ({ nome: i ? 'Opção ' + (i + 1) : 'Da logo', cor: c, amb: c })))], at_ = (l.cor || '') + '|' + (l.amb || l.cor || ''); if (l.cor && !ps.some(p => p.cor + '|' + p.amb === at_)) ps.unshift({ nome: 'Em uso', cor: l.cor, amb: l.amb || l.cor });
@@ -106,6 +106,7 @@ document.addEventListener('change', e => { const t = e.target; if (t.name === 'p
 function marca() { const l = S.loja; if (!DB.demo) { try { localStorage.setItem('unhas_marca', JSON.stringify({ bid: DB.bid, nome: l.nome, sub: l.sub || RM.sub, logo: l.logo || '', cor: l.cor || '', amb: l.amb || '', letra: l.letra || '' })); } catch { } if (!ios) $('link[rel=manifest]').href = DB.bid === 'ellen-nails' ? 'manifest.json' : 'manifest-estudio.json'; } $('#marca').innerHTML = `${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<i>${ini(l.nome)}</i>`}<span><b>${esc(l.nome)}</b><small>${esc(l.sub || RM.sub)}</small></span>`; }
 
 // ---------- desenho ----------
+const PR = new Map(); // valores que mudaram com a folha aberta: rolam quando ela fecha, para a pessoa ver
 const GS = window.HRGestos; Object.assign(I, GS?.icones);
 let marcado = 0; const pede = () => { if (!marcado) marcado = requestAnimationFrame(() => { marcado = 0; desenha(); }); };
 const MENU = [['hoje', 'Hoje'], ['agenda', 'Agenda'], ['clientes', 'Clientes'], ['caixa', 'Caixa'], ['atendente', 'Atendente', 'atendente'], ['servicos', 'Serviços'], ['galeria', 'Catálogo'], ['materiais', 'Materiais', 'materiais'], ['receber', 'A receber', 'fiado'], ['numeros', 'Números'], ['suporte', 'Pedir mudança'], ['ajustes', 'Ajustes']];
@@ -114,7 +115,7 @@ function menu() {
   const at = S.v === 'cliente' ? 'clientes' : S.v, n = S.ags.filter(a => a.status === 'pendente').length + pedidos().length, bl = n ? `<em aria-label="${plural(n, 'pedido', 'pedidos')}">${n}</em>` : '';
   const nf = mod('atendente') ? fila().length : 0, bt = ([k, t]) => `<button class="${k === at ? 'on' : ''}" data-a="ir" data-v="${k}" ${k === at ? 'aria-current="page"' : ''}>${I[k === 'servicos' && RM.k === 'olhar' ? 'cilios' : k]}<span>${t}</span>${k === 'hoje' ? bl : k === 'atendente' && nf ? `<em aria-label="${plural(nf, 'mensagem pronta', 'mensagens prontas')}">${nf}</em>` : ''}</button>`;
   const h = telas().map(bt).join('') + `<button data-a="irPara">${I.lupa}<span>Ir para</span><kbd>Ctrl K</kbd></button>`; if ($('#lado')._h !== h) $('#lado').innerHTML = $('#lado')._h = h;
-  const p = MENU.slice(0, 4).map(bt).join('') + `<button class="${MENU.slice(0, 4).some(m => m[0] === at) ? '' : 'on'}" data-a="mais">${I.mais}<span>Mais</span>${nf ? `<em>${nf}</em>` : ''}</button>`;
+  const p = MENU.slice(0, 4).map(m => bt(m).replace('<button', '<button data-segura')).join('') + `<button data-segura class="${MENU.slice(0, 4).some(m => m[0] === at) ? '' : 'on'}" data-a="mais">${I.mais}<span>Mais</span>${nf ? `<em>${nf}</em>` : ''}</button>`;
   if ($('#pilula')._h !== p) { $('#pilula')._h = p; $('#pilula').innerHTML = p; } window.HRMicro?.pilulas($('#app'));
 }
 function desenha() {
@@ -122,20 +123,27 @@ function desenha() {
   const acabou = !DB.demo && !S.falta?.size && SU?.fim(); if (acabou) { $('#tit').textContent = 'Teste grátis'; $('#voltar').hidden = true; $('#lado').innerHTML = $('#pilula').innerHTML = $('#lado')._h = $('#pilula')._h = ''; $('#pilula').hidden = true; return $('#tela').innerHTML = acabou; } $('#pilula').hidden = false;
   const at = document.activeElement, foco = at?.id && $('#tela').contains(at) ? [at.id, at.selectionStart] : null;
   $('#tit').textContent = TIT[S.v]; $('#voltar').hidden = S.v !== 'cliente';
+  const mesma = $('#tela').classList.contains('t-' + S.v), era = new Map(mesma ? [...document.querySelectorAll('#tela .dd')].map(e => [e.closest('[data-k]')?.dataset.k, e._t || e.textContent]) : []);
   $('#tela').className = 't-' + S.v; $('#tela').innerHTML = S.falta?.size ? '<div class="osso g"></div><div class="osso"></div><div class="osso"></div>' : V[S.v](); menu();
+  if (GS && mesma) document.querySelectorAll('#tela .dd').forEach(e => { const k = e.closest('[data-k]')?.dataset.k, v = era.get(k); if (k && v && v !== e.textContent) { if (!$('#folha').hidden) { if (!PR.has(k)) PR.set(k, v); } else { e._t = e.textContent; GS.rola(e, v); } } });
   if (foco) { const e = document.getElementById(foco[0]); if (e) { e.focus(); try { e.setSelectionRange(foco[1], foco[1]); } catch { } } }
   $('#demo').hidden = !DB.demo;
 }
+// na primeira vez, a linha se mexe sozinha para mostrar que dá para puxar
+const dica = () => { try { if (matchMedia('(pointer:fine)').matches || localStorage.getItem('unhas_puxou') || !$('#tela [data-puxa]')) return; localStorage.setItem('unhas_puxou', 1); setTimeout(() => GS.mostraPuxar($('#tela [data-puxa]')), 900); } catch { } };
+// segurar um botão da barra abre os atalhos dele
+const ATALHOS = { hoje: [['add', 'Marcar horário', 'novoAg'], ['divulgar', 'Divulgar vagas', 'divulgar']], agenda: [['add', 'Marcar horário', 'novoAg'], ['cad', 'Fechar horário', 'bloquear']], clientes: [['add', 'Nova cliente', 'novaCli'], ['clientes', 'Trazer do celular', 'trazer']], caixa: [['caixa', 'Anotar gasto', 'novoGasto'], ['add', 'Outra entrada', 'novaEnt']], mais: [['lupa', 'Ir para…', 'irPara'], ['link', 'Meu link', 'link']] };
+document.addEventListener('hr-segurou', e => { const b = e.target, l = ATALHOS[b.dataset.v || b.dataset.a]; if (!l) return; $('#atl')?.remove(); const r = b.getBoundingClientRect(), d = document.createElement('div'); d.id = 'atl'; d.innerHTML = `<div role="menu" style="bottom:${innerHeight - r.top + 14}px">${l.map(([i, t, a], n) => `<button role="menuitem" data-a="${a}" style="--i:${n}">${I[i]}<span>${t}</span></button>`).join('')}</div>`; document.body.append(d); const m = d.firstChild, w = m.offsetWidth, x = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)); m.style.left = x + 'px'; m.style.transformOrigin = `${r.left + r.width / 2 - x}px 100%`; d.addEventListener('click', () => setTimeout(() => d.remove(), 0)); });
 // a tela nova entra do lado para onde o menu andou ou nasce do botão tocado no Mais
 export function ir(v, x = {}, de) {
   const o = k => MENU.findIndex(m => m[0] === (k === 'cliente' ? 'clientes' : k)) + (k === 'cliente' ? .5 : 0), era = o(S.v), t = $('#tela'), p = de?.closest?.('.mais') && de.getBoundingClientRect(); Object.assign(S, x); S.v = v; fecha(); desenha(); scrollTo(0, 0);
   if (p) { const q = t.getBoundingClientRect(); t.style.setProperty('--ox', p.left + p.width / 2 - q.left + 'px'); t.style.setProperty('--oy', p.top + p.height / 2 - q.top + 'px'); }
-  t.classList.add('entra', p ? 'nasce' : o(v) > era ? 'dir' : o(v) < era ? 'esq' : 'mesma'); GS?.conta(t); if (GS) for (const m of ['#pilula', '#lado']) { const b = $(m + ' .on'); if (b) GS.toca(b); }
+  t.classList.add('entra', p ? 'nasce' : o(v) > era ? 'dir' : o(v) < era ? 'esq' : 'mesma'); GS?.conta(t); if (GS && ['hoje', 'clientes'].includes(v)) dica(); if (GS) for (const m of ['#pilula', '#lado']) { const b = $(m + ' .on'); if (b) GS.toca(b); }
 }
 const AJ = {
   hoje: ['Hoje', ['Ela chegou? Toque em <b>Começar</b>: conta o tempo e abre a ficha técnica. No fim, <b>Receber</b> e o dinheiro entra no caixa.', 'Pedido novo da internet espera você confirmar.', 'No fim da tela, quem precisa de lembrete e quem já está na hora de voltar.'], ['.prox', '.numeros']],
-  agenda: ['Agenda', ['Toque num horário vazio para marcar.', 'Toque numa cliente para receber, remarcar ou avisar.', '<b>Fechar horário</b> serve para almoço, curso ou folga.'], ['.semana', '[data-a=novoAg]']],
-  clientes: ['Clientes', ['Cada cliente guarda histórico, gosto, ficha de saúde e fotos.', 'Quem marca pela internet entra aqui sozinha quando você confirma.'], ['#busca', '.lista']],
+  agenda: ['Agenda', ['Toque num horário vazio para marcar.', 'Toque numa cliente para receber, remarcar ou avisar. Segure um botão da barra de baixo para abrir os atalhos.', '<b>Fechar horário</b> serve para almoço, curso ou folga.'], ['.semana', '[data-a=novoAg]']],
+  clientes: ['Clientes', ['Cada cliente guarda histórico, gosto, ficha de saúde e fotos.', 'Puxe a linha para a direita e marque, ou para a esquerda e chame no WhatsApp.'], ['#busca', '.lista']],
   caixa: ['Caixa', ['O que você recebe no atendimento entra sozinho.', 'Anote aqui os gastos para saber quanto sobrou.'], ['.numeros', '[data-a=novoGasto]']],
   atendente: ['Atendente', ['Aqui aparece quem já está na hora da manutenção, com a mensagem pronta.', 'Toque em <b>Enviar</b>: abre o seu WhatsApp com o texto. Você só aperta enviar.', 'A cliente respondeu? Cole a mensagem dela e receba uma sugestão.'], ['.prox', '.rec-a', '#fResp']],
   suporte: ['Pedir mudança', ['Mande a foto da tela e escreva embaixo o que quer mudar.', 'Toque na foto para circular o lugar exato.', 'Quando a HR Smart terminar, um aviso aparece na sua tela.'], ['#supNovo', '#supNovo', '.sup-h']],
@@ -144,7 +152,8 @@ const AJ = {
 const ajuda = id => { const a = AJ[id]; return !a || !window.HRTour ? '' : HRTour.card(id, { t: a[0], l: a[1], passos: a[2].map((q, i) => ({ alvo: q, t: a[0], x: a[1][i] })) }, desenha); };
 
 const pedidos = () => S.acomp.filter(p => ['paguei', 'cancelar', 'remarcar'].includes(p.pedido) && vivos(p) && !(p.pedido === 'paguei' && p.sinalPago)).map(p => ({ ...p, ag: agDe(p.id) })).filter(p => p.ag);
-const linhaAg = a => { const c = certo(a); return `<button class="li ag ${a.status}" data-a="ag" data-id="${a.id}"><time>${a.hora}</time><span><b>${esc(a.clienteNome)}</b><small>${esc(nomeSv(a))}${c.arte ? ` · arte em ${c.arte}` : ''} · ${dur(c.min)}</small></span><strong>${brl(c.valor)}</strong>${a.status !== 'confirmado' ? tag(STATUS[a.status], a.status) : ''}</button>`; };
+const puxa = o => `data-puxa="${esc(JSON.stringify(o))}"`;
+const linhaAg = a => { const c = certo(a); return `<button class="li ag ${a.status}" data-a="ag" data-id="${a.id}" ${a.status === 'confirmado' ? puxa({ d: ['Receber', 'receber', { id: a.id }], ...(telOk(a.clienteTel) ? { e: ['WhatsApp', 'msg', { t: 'lembrete', id: a.id }] } : {}) }) : ''}><time>${a.hora}</time><span><b>${esc(a.clienteNome)}</b><small>${esc(nomeSv(a))}${c.arte ? ` · arte em ${c.arte}` : ''} · ${dur(c.min)}</small>${a.status !== 'confirmado' ? tag(STATUS[a.status], a.status) : ''}</span><strong>${brl(c.valor)}</strong></button>`; };
 function faltando() {
   const l = S.loja, o = l.online || {}, x = []; if (!temPreco()) x.push(['Colocar o preço dos serviços', 'servicos']); if (!telOk(l.whatsapp)) x.push(['Colocar seu WhatsApp', 'ajustes']); if (!S.galeria.length && !S.falta?.has('galeria')) x.push(['Colocar fotos do seu trabalho', 'galeria']);
   if (mod('sinal') && !o.pixChave) x.push(['Colocar a chave Pix do sinal', 'ajustes']); if (!l.logo) x.push(['Colocar a logo', 'ajustes']); if (!o.ativo) x.push(['Conferir os horários e ligar a agenda online', 'ajustes']); return x;
@@ -184,7 +193,7 @@ A.sem = b => { S.data = soma(S.data, +b.dataset.n); desenha(); }; A.dia = b => {
 const visitas = id => S.ags.filter(a => a.clienteId === id && a.status === 'atendido').sort((a, b) => b.data.localeCompare(a.data));
 V.clientes = () => {
   const q = S.busca.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), l = S.clientes.filter(c => !c.removida && (!q || c.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(q) || (/\d/.test(q) && c.tel?.includes(q.replace(/\D/g, ''))))).sort((a, b) => a.nome.localeCompare(b.nome));
-  return ajuda('clientes') + `<div class="barra"><label class="busca">${I.lupa}<input id="busca" type="search" placeholder="Nome ou telefone" value="${esc(S.busca)}" aria-label="Procurar cliente"></label><button class="b pri" data-a="novaCli">${I.add}Cliente</button></div>${!q && S.clientes.filter(c => !c.removida).length < 15 ? `<button class="li cx traz" data-a="trazer"><span><b>Trazer clientes do celular</b><small>Escolha na agenda de contatos ou cole uma lista</small></span>${I.dir}</button>` : ''}<div class="lista duo">${l.map(c => { const v = visitas(c.id), px = S.ags.filter(a => a.clienteId === c.id && vivos(a) && a.data >= hoje()).sort((a, b) => a.data.localeCompare(b.data))[0]; return `<button class="li" data-a="cli" data-id="${c.id}"><i class="av">${ini(c.nome)}</i><span><b>${esc(c.nome)}</b><small>${px ? `Volta ${dCurta(px.data)} às ${px.hora}` : v[0] ? `Última visita ${dBr(v[0].data)}` : 'Ainda não veio'}</small></span>${v.length ? `<small class="n">${plural(v.length, 'visita', 'visitas')}</small>` : ''}</button>`; }).join('') || vazio(q ? `Não achei "${esc(S.busca)}"` : 'Nenhuma cliente ainda', q ? 'Confira o nome ou cadastre.' : 'Quem marcar pela internet entra aqui sozinha.', '<button class="b" data-a="novaCli">Cadastrar cliente</button>')}</div>`;
+  return ajuda('clientes') + `<div class="barra"><label class="busca">${I.lupa}<input id="busca" type="search" placeholder="Nome ou telefone" value="${esc(S.busca)}" aria-label="Procurar cliente"></label><button class="b pri" data-a="novaCli">${I.add}Cliente</button></div>${!q && S.clientes.filter(c => !c.removida).length < 15 ? `<button class="li cx traz" data-a="trazer"><span><b>Trazer clientes do celular</b><small>Escolha na agenda de contatos ou cole uma lista</small></span>${I.dir}</button>` : ''}<div class="lista duo">${l.map(c => { const v = visitas(c.id), px = S.ags.filter(a => a.clienteId === c.id && vivos(a) && a.data >= hoje()).sort((a, b) => a.data.localeCompare(b.data))[0]; return `<button class="li" data-a="cli" data-id="${c.id}" ${puxa({ d: ['Marcar', 'novoAg', { cli: c.id }], ...(telOk(c.tel) ? { e: ['WhatsApp', 'msg', { t: 'livre', cli: c.id }] } : {}) })}><i class="av">${ini(c.nome)}</i><span><b>${esc(c.nome)}</b><small>${px ? `Volta ${dCurta(px.data)} às ${px.hora}` : v[0] ? `Última visita ${dBr(v[0].data)}` : 'Ainda não veio'}</small></span>${v.length ? `<small class="n">${plural(v.length, 'visita', 'visitas')}</small>` : ''}</button>`; }).join('') || vazio(q ? `Não achei "${esc(S.busca)}"` : 'Nenhuma cliente ainda', q ? 'Confira o nome ou cadastre.' : 'Quem marcar pela internet entra aqui sozinha.', '<button class="b" data-a="novaCli">Cadastrar cliente</button>')}</div>`;
 };
 A.cli = b => { ir('cliente', { cli: b.dataset.id, fotos: null }); DB.lista('fotos', ['clienteId', '==', S.cli]).then(l => { S.fotos = l.sort((a, b) => b.data.localeCompare(a.data)); desenha(); }).catch(() => { S.fotos = []; desenha(); }); }; A.voltar = () => ir('clientes');
 const selos = (c, mais = 0) => { const m = +S.loja.fidelidade?.meta || 10, n = Math.max(0, visitas(c.id).length + mais - (c.resgates || 0) * m); return { m, n: Math.min(n, m), pode: n >= m }; };
@@ -274,8 +283,8 @@ V.ajustes = () => {
 
 // ---------- folha (janela) ----------
 let voltaFoco = null;
-function folha(t, h, pe = '') { const f = $('#folha'), ja = !f.hidden; if (!ja) voltaFoco = document.activeElement; f.innerHTML = `<div class="fl ${ja ? 'troca' : ''}" role="dialog" aria-modal="true" aria-label="${esc(t)}"><header><h2>${t}</h2><button class="ic" data-a="fecha" aria-label="Fechar">${I.x}</button></header><div class="cp">${h}</div>${pe ? `<footer>${pe}</footer>` : ''}</div>`; f.hidden = false; C.barra(); document.body.classList.add('com-folha'); f.querySelector('.fl').tabIndex = -1; f.querySelector('.fl').focus({ preventScroll: true }); }
-export function fecha() { const f = $('#folha'); if (f.hidden) return; BC?.aoFechar(); GS?.despede(f.querySelector('.fl')); f.hidden = true; f.innerHTML = ''; C.barra(); document.body.classList.remove('com-folha'); voltaFoco?.isConnected && voltaFoco.focus({ preventScroll: true }); }
+function folha(t, h, pe = '') { const f = $('#folha'), ja = !f.hidden; if (!ja) voltaFoco = document.activeElement; f.innerHTML = `<div class="fl ${ja ? 'troca' : ''}" role="dialog" aria-modal="true" aria-label="${esc(t)}"><header><h2>${t}</h2><button class="ic" data-a="fecha" aria-label="Fechar">${I.x}</button></header><div class="cp">${h}</div>${pe ? `<footer>${pe}</footer>` : ''}</div>`; if (!ja) $('#tela').style.setProperty('--vy', scrollY + innerHeight / 2 + 'px'); f.hidden = false; C.barra(); document.body.classList.add('com-folha'); f.querySelector('.fl').tabIndex = -1; f.querySelector('.fl').focus({ preventScroll: true }); }
+export function fecha() { const f = $('#folha'); if (f.hidden) return; BC?.aoFechar(); GS?.despede(f.querySelector('.fl')); f.hidden = true; f.innerHTML = ''; if (PR.size) { const m = new Map(PR); PR.clear(); setTimeout(() => $('#folha').hidden && document.querySelectorAll('#tela .dd').forEach(e => { const v = m.get(e.closest('[data-k]')?.dataset.k); if (v) { e._t = e.textContent; GS.rola(e, v); } }), 180); } C.barra(); document.body.classList.remove('com-folha'); voltaFoco?.isConnected && voltaFoco.focus({ preventScroll: true }); }
 A.fecha = fecha; A.ir = b => ir(b.dataset.v, { busca: '' }, b);
 A.mais = () => {
   const n = mod('atendente') ? fila().length : 0, tem = new Set(telas().map(m => m[0])), ir_ = (k, t) => tem.has(k) && [I[k === 'servicos' && RM.k === 'olhar' ? 'cilios' : k], t || TIT[k], `data-a="ir" data-v="${k}"`, k === 'atendente' && n], ac = (a, i, t) => [I[i], t, `data-a="${a}"`];
@@ -382,7 +391,7 @@ F.receber = async (d, f) => {
   await DB.grava([['set', 'agendamentos', id, { ...r, clienteId: cid, valor: Q.total, status: 'atendido', terminouEm: agora() }], ['junta', 'acompanhar', id, { status: 'atendido', valor: Q.total, pedido: '', ...noLink(cid, 1) }], ...(cliDe(cid) ? [] : [['set', 'clientes', cid, { nome: a.clienteNome, tel: a.clienteTel || '', criadoEm: hoje(), resgates: 0 }]]),
     ...(!falta ? [] : Q.div ? [cx('ag_', Q.forma, Q.v1), Q.f2 === 'fiado' ? fi(r2) : cx('ag2_', Q.f2, r2)] : Q.forma === 'fiado' ? [['set', 'areceber', 'ag_' + id, { nome: a.clienteNome, clienteId: cid, valor: falta, venc: Q.venc, desc, em: agora() }]] : [['set', 'caixa', 'ag_' + id, { tipo: 'entrada', data: hoje(), valor: v, liquido: liq, forma: Q.forma, parcelas: p?.n || 1, valorParcela: p?.parcela || v, desc, nome: a.clienteNome, agId: id, em: agora() }]])]);
   const ret = Math.max(0, ...a.itens.map(i => +i.retorno || 0)); let vd = ret ? soma(hoje(), ret) : ''; for (let k = 0; vd && k < 6 && !C.diaCfg(S.loja, vd).aberto; k++) vd = soma(vd, -1);
-  folha('Atendimento feito', `<div class="fim"><i>${I.ok}</i><b>${brl(Q.total)}</b><p>${esc(pri(a.clienteNome))}${ret ? ` deve voltar por volta de ${dBr(vd)}.` : ' foi atendida.'}</p></div>`, `<button class="b" data-a="msg" data-t="cuidados" data-id="${id}">${I.zap}Mandar cuidados</button><button class="b pri" data-a="volta" data-cli="${cid}" data-d="${vd}" data-sv="${a.servicos.join()}">Marcar a volta</button>`);
+  folha('Atendimento feito', `<div class="rec"><span></span><div><article><small>${esc(S.loja.nome)}</small><b>${esc(a.clienteNome)}</b><dl><dt>${esc(desc)}</dt><dd>${brl(Q.total)}</dd>${falta && Q.pago ? `<dt>Sinal já pago</dt><dd>− ${brl(Q.pago)}</dd>` : ''}${!falta ? '<dt>Sinal no Pix</dt><dd>pago</dd>' : Q.div ? `<dt>${FORMAS[Q.forma]}</dt><dd>${brl(Q.v1)}</dd><dt>${FORMAS[Q.f2]}</dt><dd>${brl(r2)}</dd>` : `<dt>${FORMAS[Q.forma]}${p?.n > 1 ? ` em ${p.n}x` : ''}</dt><dd>${brl(v)}</dd>`}</dl><em class="${Q.forma === 'fiado' && falta || Q.div && Q.f2 === 'fiado' ? 'dep' : ''}">${falta && (Q.forma === 'fiado' || Q.div && Q.f2 === 'fiado') ? `A receber em ${dBr(Q.venc).slice(0, 5)}` : `${I.ok}Recebido`}</em></article></div></div><div class="fim"><p>${esc(pri(a.clienteNome))}${ret ? ` deve voltar por volta de ${dBr(vd)}.` : ' foi atendida.'}</p></div>`, `<button class="b" data-a="msg" data-t="cuidados" data-id="${id}">${I.zap}Mandar cuidados</button><button class="b pri" data-a="volta" data-cli="${cid}" data-d="${vd}" data-sv="${a.servicos.join()}">Marcar a volta</button>`);
 };
 A.volta = b => { const c = cliDe(b.dataset.cli), sv = b.dataset.sv.split(',').map(svBase), m = sv.some(x => RM.longo.includes(x)) && S.servicos.some(s => s.id === RM.m1) ? [RM.m1] : sv; N = { id: '', ids: m, arte: 0, nome: c.nome, tel: c.tel, cli: c.id, data: b.dataset.d || soma(hoje(), 7), hora: '', obs: '' }; formAg('Marcar a volta'); };
 A.pagouRec = b => { const r = S.areceber.find(x => x.id === b.dataset.id); folha('Recebeu quanto e como?', `<form data-f="pagouRec" id="fR" data-id="${r.id}"><p>${esc(r.nome)}, ${esc(r.desc)}</p>${din('valor', 'Valor recebido', r.valor)}${sel('forma', 'Como pagou', 'pix', Object.entries(FORMAS).filter(x => x[0] !== 'fiado'))}</form>`, '<button class="b pri verde" form="fR">Recebi</button>'); };
@@ -563,9 +572,9 @@ F.cartao = async (d, f) => { const cc = S.loja.cartao || {}, tx = { ...cc.taxas,
 F.textos = async d => { const l = [...d]; await salvaLoja({ textos: Object.fromEntries(l.filter(([k]) => !k.startsWith('p_'))), antes: d.get('p_antes').trim(), depois: d.get('p_depois').trim() }); toast('Mensagens salvas', 'ok'); };
 A.link = () => { const u = DB.demo ? 'O link de verdade aparece aqui quando o sistema for ligado.' : linkSite(); folha('Meu link', `<p>Coloque na bio do Instagram e mande para as clientes.</p><div class="link">${esc(u)}</div>${S.loja.online?.ativo ? '' : '<p class="cl-ok">A agenda online está desligada. Ligue em Ajustes antes de divulgar.</p>'}`, `<button class="b" data-a="verCliente">Ver a página</button>${DB.demo ? '' : `<button class="b pri" data-a="copia" data-t="${esc(u)}">${I.copia}Copiar</button>`}`); };
 A.copia = async b => { try { await navigator.clipboard.writeText(b.dataset.t); b.innerHTML = I.ok + 'Copiado'; b.classList.add('feito'); } catch { toast('Segure o dedo no texto para copiar'); } };
-A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=46'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
-A.fechaCliente = async () => { (await import('./agendar.js?v=46')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
-A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=46')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
+A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=47'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
+A.fechaCliente = async () => { (await import('./agendar.js?v=47')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
+A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=47')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
 A.backup = async b => { if (!DB.demo && !navigator.onLine) return toast('Sem internet a cópia sai incompleta. Tente quando ela voltar.', 'erro'); b.disabled = true; try { const o = { sistema: 'HR Smart unhas', em: agora(), estudio: S.loja }; for (const c of [...COLS, 'agendamentos', 'caixa', 'fotos']) o[c] = await DB.lista(c); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })); a.download = `copia-${DB.bid}-${hoje()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(DB.demo ? 'No sistema de verdade o arquivo é baixado aqui' : 'Cópia baixada. Guarde em lugar seguro.', 'ok'); } catch (e) { falhou(e); } b.disabled = false; };
 let inst = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; });   // computador; no celular quem cuida é o kit/instalar
 const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
