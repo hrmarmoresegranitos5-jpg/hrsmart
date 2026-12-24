@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta property="og:type" content="website"><meta property="og:site_name" content="HR Smart"><meta property="og:title" content="Antes e depois · página de agendamento"><meta property="og:description" content="Toque em Antes e Depois para comparar os dois visuais e dizer qual prefere."><meta property="og:image" content="https://hrsmart.app.br/kit/previas/barbearia-agendar.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f11"><meta name="robots" content="noindex">
+<title>Antes e depois · agendamento</title>
+<meta name="description" content="Compare o visual antigo e o novo da página de agendamento da barbearia.">
+<link rel="icon" href="../kit/marca/hr-icone-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0e0f11;color:#f2efe9;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.barra{position:fixed;top:0;left:0;right:0;z-index:5;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:#15171a;border-bottom:1px solid #2c3036}
+.aviso{margin:0 0 9px;font-size:14px;text-align:center;color:#d9d4c8}.aviso b{color:#e2c48a}
+.troca{position:relative;display:grid;grid-template-columns:1fr 1fr;max-width:460px;margin:0 auto;padding:4px;border-radius:999px;background:#0e0f11;border:1px solid #3a3f47}
+.troca button{position:relative;z-index:1;height:48px;border:0;background:none;color:#a8a49c;font:700 16px inherit;border-radius:999px;cursor:pointer;transition:color .2s}
+.troca button[aria-pressed=true]{color:#17130b}
+.troca i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#c9a35b;transition:transform .28s cubic-bezier(.23,1,.32,1)}
+.troca[data-v=depois] i{transform:translateX(100%)}
+.troca button.chama::after{content:"";position:absolute;inset:0;border-radius:999px;border:2px solid #e2c48a;animation:chama 1.4s ease-out infinite}
+@keyframes chama{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.12,1.35)}}
+.palco{position:fixed;left:0;right:0;bottom:0;top:var(--topo,118px)}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0e0f11;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+iframe.on{opacity:1;visibility:visible;transition:opacity .25s}
+.pe{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:10px;align-items:center;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#15171a;border-top:1px solid #2c3036;transform:translateY(110%);transition:transform .3s cubic-bezier(.23,1,.32,1)}
+.pe.on{transform:none}.pe span{font-size:13.5px;color:#d9d4c8;flex:1;min-width:0}
+.pe a{display:inline-flex;align-items:center;height:48px;padding:0 16px;border-radius:14px;background:#c9a35b;color:#17130b;font-weight:700;text-decoration:none;white-space:nowrap}
+.pe button{height:48px;width:48px;border-radius:14px;border:1px solid #3a3f47;background:none;color:#f2efe9;font-size:20px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.troca i,iframe,.pe{transition:none}.troca button.chama::after{animation:none;opacity:.8}}
+</style>
+</head>
+<body>
+<header class="barra" id="barra">
+  <p class="aviso" id="aviso">Este é o visual de <b>antes</b>. Toque em <b>Depois</b> para ver o novo.</p>
+  <div class="troca" id="troca" data-v="antes" role="group" aria-label="Escolha qual visual ver">
+    <i aria-hidden="true"></i>
+    <button type="button" data-v="antes" aria-pressed="true">Antes</button>
+    <button type="button" data-v="depois" aria-pressed="false" class="chama">Depois</button>
+  </div>
+</header>
+<script>try { localStorage.setItem("bb_cena_bittencourtt", "1"); } catch (e) {}</script><!-- aqui a comparação é direta: sem a abertura em cenas -->
+<main class="palco">
+  <iframe id="f-antes" class="on" title="Página de agendamento, visual de antes" src="agendar.html?demo&estilo=antigo"></iframe>
+  <iframe id="f-depois" title="Página de agendamento, visual novo" src="agendar.html?demo" loading="eager"></iframe>
+</main>
+<footer class="pe" id="pe">
+  <span id="peT">Página de teste: o que marcar aqui não vai para a agenda.</span>
+  <a id="peZ" href="#" target="_blank" rel="noopener">Dizer qual prefiro</a>
+  <button type="button" id="peX" aria-label="Fechar aviso">×</button>
+</footer>
+<script>
+(function () {
+  var troca = document.getElementById('troca'), aviso = document.getElementById('aviso'), pe = document.getElementById('pe'), viu = { antes: true }, fechou = false;
+  var TXT = { antes: 'Este é o visual de <b>antes</b>. Toque em <b>Depois</b> para ver o novo.', depois: 'Este é o visual <b>novo</b>. Toque em <b>Antes</b> para comparar.' };
+  function mede() { document.documentElement.style.setProperty('--topo', document.getElementById('barra').offsetHeight + 'px'); }
+  function ver(v) {
+    troca.dataset.v = v; viu[v] = true;
+    troca.querySelectorAll('button').forEach(function (b) { var eu = b.dataset.v === v; b.setAttribute('aria-pressed', eu); b.classList.toggle('chama', !eu && !viu[b.dataset.v]); });
+    document.getElementById('f-antes').classList.toggle('on', v === 'antes'); document.getElementById('f-depois').classList.toggle('on', v === 'depois');
+    aviso.innerHTML = TXT[v]; mede();
+    document.getElementById('peZ').href = 'https://wa.me/?text=' + encodeURIComponent('Vi o antes e o depois da página de agendamento. Prefiro o visual ' + (v === 'depois' ? 'NOVO' : 'ANTIGO') + '.');
+    document.getElementById('peT').textContent = 'Página de teste: nada do que marcar aqui vai para a agenda. Está vendo o ' + (v === 'depois' ? 'novo' : 'antigo') + '.';
+    if (viu.antes && viu.depois && !fechou) pe.classList.add('on');   // só pergunta depois que ele viu os dois
+  }
+  troca.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) ver(b.dataset.v); });
+  document.getElementById('peX').onclick = function () { fechou = true; pe.classList.remove('on'); };
+  addEventListener('resize', mede); mede(); ver('antes');
+})();
+</script>
+</body>
+</html>
