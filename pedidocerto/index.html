@@ -1021,7 +1021,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 })();
 
 </script>
-<link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script>
+<link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script>
 <script src="monte.js?v=3"></script>
 <script src="ramos.js?v=2"></script>
 <script src="nuvem.js?v=2"></script>
@@ -1220,7 +1220,7 @@ if(PC&&!NUV&&window.EventSource){const es=new EventSource('api/eventos');
   es.onmessage=e=>{pcAviso(false);let d;try{d=JSON.parse(e.data)}catch(x){return}if(pcIndo||pcSujo||d.ver<=pcBase)return;if(d.estado){pcAdota(d,e.data);return;}if(d.de===pcBase)pcAdota({ver:d.ver,estado:pcAplica(S,d)});else pcPuxar();};
   es.onerror=()=>pcAviso(true);}
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.frequency.value=1175},150);setTimeout(()=>{o.stop();a.close()},320)}catch(e){}}
-let tT;function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.style.display='none',2600);}
+let tT;function toast(t){if(window.HRBotao)HRBotao.recado('',t);const el=$('#toast');el.textContent=t;el.style.display='block';el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.style.display='none',2600);}
 function modal(h){const ja=$('#modal').classList.contains('on'),mb=$('#mbox');mb.innerHTML=`<div class="alca" aria-hidden="true"></div><button class="btn sm x" onclick="closeModal()" aria-label="Fechar">✕</button>`+h;$('#modal').classList.add('on');
   if(!ja)try{if(matchMedia('(max-width:699px)').matches){HREfeitos.fundo(true,$('#app'));mb.animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'});HREfeitos.arremesso(mb,closeModal,{alca:'.alca'});}else HREfeitos.abrir(mb);}catch(e){}}
 function closeModal(){$('#modal').classList.remove('on');$('#mbox').innerHTML='';try{HREfeitos.fundo(false,$('#app'))}catch(e){}}
@@ -2057,7 +2057,7 @@ function caixaDel(p){
   <p class="small mut">Etapa: <b>${e}</b></p>
   <div class="row">${p.modo==='entrega'&&e!=='saiu'&&e!=='entregue'?`<button class="btn acc hr-bt3d grow" onclick="escolherEntregador(${p.id})">Saiu para entrega</button>`:''}
   ${!p.pago?`<button class="btn grow" onclick="delPago(${p.id})">Marcar como pago</button>`:''}
-  <button class="btn ok hr-bt3d grow" ${!p.pago?'disabled':''} onclick="delEtapa(${p.id},'entregue')">Entregue e finalizar</button></div>
+  <button class="btn ok hr-bt3d grow" ${!p.pago?'disabled data-porque="Receba o pagamento primeiro"':''} onclick="delEtapa(${p.id},'entregue')">Entregue e finalizar</button></div>
   <div class="row" style="margin-top:8px"><button class="btn grow" onclick="impDel(${p.id})">🖨 Imprimir para o motoboy</button>${p.cliente.tel?`<a class="btn grow" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${e==='saiu'?msgCliente(p,'saiu'):'https://wa.me/55'+so(p.cliente.tel)+'?text='+encodeURIComponent('Olá '+p.cliente.nome+', aqui é do '+S.loja.nome+'. Sobre o seu pedido #'+p.id+':')}">${e==='saiu'?'💬 Avisar que saiu':'WhatsApp do cliente'}</a>`:''}</div>
   ${p.entregador?`<p class="small">🛵 Entregador: <b>${esc(p.entregador)}</b>${posRecente(p.entregador)?` · <a target="_blank" rel="noopener" href="${linkPos(posRecente(p.entregador))}">📍 onde está</a>`:''}</p>`:''}${p.problema?`<p class="aviso small">⚠️ ${esc(p.problema)}</p>`:''}
   ${p.desc?`<p class="small" style="color:var(--ok)">Desconto aplicado: ${brl(p.desc)}${p.cupom?' (cupom '+esc(p.cupom)+')':''}</p>`:''}</div>`;
@@ -2356,7 +2356,7 @@ function vSelf(){
   ${sf.modo==='ambos'?`<div class="sfseg"><button class="${modo==='kg'?'on':''}" onclick="ui.self.modo='kg';render()">Por quilo</button><button class="${modo==='fixo'?'on':''}" onclick="ui.self.modo='fixo';render()">Prato fixo</button></div>`:''}
   ${modo==='kg'?`<div class="sfpeso"><small class="mut">Peso do prato</small><b id="sfkg">${kg.toLocaleString('pt-BR',{minimumFractionDigits:3})} kg</b><span id="sfval">${brl(kg*sf.kg)}</span><small class="mut">${brl(sf.kg)} o quilo</small></div>
   <div class="sfkp">${['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k=>`<button class="btn" onclick="selfTecla('${k}')" aria-label="${k==='⌫'?'Apagar':k==='C'?'Limpar':k}">${k}</button>`).join('')}</div>
-  <div class="row"><button class="btn grow" onclick="selfBalanca()">⚖️ Ler balança</button><button class="btn acc hr-bt3d grow" onclick="selfAddKg()" ${kg?'':'disabled'}>Adicionar prato</button></div><p class="mut small">Digite o peso em gramas: 482 = 0,482 kg.</p>`
+  <div class="row"><button class="btn grow" onclick="selfBalanca()">⚖️ Ler balança</button><button class="btn acc hr-bt3d grow" onclick="selfAddKg()" ${kg?'':'disabled data-porque="Coloque o peso do prato"'}>Adicionar prato</button></div><p class="mut small">Digite o peso em gramas: 482 = 0,482 kg.</p>`
   :`<button class="btn acc hr-bt3d" style="width:100%;min-height:76px;font-size:18px" onclick="selfAddFixo()">+ Prato self-service · ${brl(sf.fixo)}</button>`}
   <h3 style="margin-top:14px">Bebidas e extras</h3><div class="row" style="flex-wrap:wrap">${ex.map(p=>`<button class="chip" onclick="selfAdd('${p.id}')">${esc(p.nome)} <b>${brl(p.preco)}</b></button>`).join('')}</div>
   </div></div><div><div class="card"><h3>Conta</h3>
@@ -2364,7 +2364,7 @@ function vSelf(){
   <div class="tot big"><span>Total</span><span>${brl(tot)}</span></div>
   <div class="sfseg">${FORMAS_SF.map(f=>`<button class="${c.pg===f?'on':''}" onclick="ui.self.pg='${f}';render()">${f}</button>`).join('')}</div>
   ${c.pg==='Dinheiro'?`<label class="small mut">Recebido em dinheiro<input id="sfrec" inputmode="decimal" placeholder="0,00" value="${esc(c.rec)}" oninput="ui.self.rec=this.value;$('#sftroco').textContent=trocoSelf()"></label><p id="sftroco" style="font-weight:700">${trocoSelf()}</p>`:''}
-  <button class="btn acc hr-bt3d" style="width:100%" onclick="selfFim(this)" ${c.it.length?'':'disabled'}>Receber ${brl(tot)}</button>
+  <button class="btn acc hr-bt3d" style="width:100%" onclick="selfFim(this)" ${c.it.length?'':'disabled data-porque="A comanda ainda está vazia"'}>Receber ${brl(tot)}</button>
   <p class="mut small">Caixa: ${esc(SS.getItem('pc_cxu')||'')}</p></div></div></div></div>`;
 }
 function trocoSelf(){const t=soma(ui.self.it,x=>x.v*x.q),r=pdec(ui.self.rec);return !r?'Digite quanto o cliente deu.':r<t-0.009?'Faltam '+brl(t-r):'Troco: '+brl(r-t);}
@@ -2817,7 +2817,7 @@ function pnClientes(){
   return `<div class="card"><div class="row sp"><h3 style="margin:0">Clientes</h3><button class="btn sm" onclick="cliDias()">Sumido = ${D} dias</button></div>
   <div class="chips" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 6px">${Object.keys(grupos).map(k=>`<button class="chip${cliFiltro===k?' on':''}" onclick="cliFiltro='${k}';render()">${nomes[k]} · ${grupos[k].length}</button>`).join('')}</div>
   <p class="mut small" style="margin:0 0 12px">${ajuda[cliFiltro]}</p>
-  ${v.length?`<button class="btn acc hr-bt3d" style="width:100%;min-height:52px" onclick="cliCampanha()" ${aceita.length?'':'disabled'}>📣 Mandar campanha para ${aceita.length} ${aceita.length===1?'cliente':'clientes'}</button>
+  ${v.length?`<button class="btn acc hr-bt3d" style="width:100%;min-height:52px" onclick="cliCampanha()" ${aceita.length?'':'disabled data-porque="Nenhum cliente aceitou receber mensagens ainda"'}>📣 Mandar campanha para ${aceita.length} ${aceita.length===1?'cliente':'clientes'}</button>
   ${aceita.length<v.length?`<p class="mut small" style="margin:8px 0 0">${v.length-aceita.length} não ${v.length-aceita.length===1?'autorizou':'autorizaram'} receber promoções e ${v.length-aceita.length===1?'fica':'ficam'} de fora.</p>`:''}`:''}
   </div>
   ${v.length?v.map(c=>`<div class="card" style="padding:14px 16px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="flex:1;min-width:0"><b style="overflow-wrap:anywhere">${esc(c.nome||'Sem nome')}</b>

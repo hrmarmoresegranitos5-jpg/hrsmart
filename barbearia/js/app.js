@@ -3,7 +3,7 @@ import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, TRAVA, avulsosDoDia, localDe, mapaLink, lerLocal, celulas, slotId,
   horariosLivres, toast, LS, aplicaCor, COR_PADRAO,
-} from './core.js?v=176';
+} from './core.js?v=177';
 import { qrSvg } from './qr.js?v=115';
 
 // ======================================================= ÍCONES
@@ -3366,7 +3366,7 @@ function vMeu() {
       ${c.lista.map(r => `<div class="dre neg"><span>Vale ${dataCurta(r.data)}<small> · ${r.forma === 'pix' ? 'Pix' : 'dinheiro'}</small></span><b>−${brl(r.valor)}</b></div>`).join('')}
       <div class="dre tot"><span>A receber no dia ${diaPagEquipe()}</span><b class="${c.saldo >= 0 ? 'ok' : 'neg'}">${brl(c.saldo)}</b></div>
       ${c.pedido ? `<div class="meu-sai esp">${ICO.clock}<span><b>Pedido de ${brl(c.pedido.valor)} enviado</b><small>Esperando ${esc(donoP())} liberar</small></span><button class="btn sm ghost" data-act="cancelarVale" data-id="${c.pedido.id}">Cancelar</button></div>`
-        : `<button class="btn full meu-pede" data-act="pedirVale" ${c.livre <= 0 ? 'disabled' : ''}>${ICO.cash}Pedir adiantamento${c.livre > 0 ? ` (até ${brl(c.livre)})` : ''}</button>`}</div>`; })()}
+        : `<button class="btn full meu-pede" data-act="pedirVale" ${c.livre <= 0 ? 'disabled data-porque="Ainda não há valor livre para adiantar"' : ''}>${ICO.cash}Pedir adiantamento${c.livre > 0 ? ` (até ${brl(c.livre)})` : ''}</button>`}</div>`; })()}
     ${meusGanhos(me, conc, fixo)}
     <div class="card"><h3>${ICO.users} Sua fila <span class="muted">· ${prox.length}</span></h3>${prox.length ? `<p class="muted tc-n">Você termina por volta das <b>${toHM(Math.max(...prox.map(x => x.fim)))}</b>, se ninguém mais chegar.</p>` + prox.map(linha).join('') : '<p class="muted">Ninguém esperando por você.</p>'}
       ${filaGeral.length ? `<p class="muted meu-ger">Na fila geral (o balcão escolhe o barbeiro): ${filaGeral.map(x => esc(prim(x.f.nome))).join(', ')}</p>` : ''}</div>
@@ -6437,8 +6437,8 @@ ACT.cfgBalcao = () => {
   const on = LS.getItem('bb_balcao') === '1' || DB.modo === 'demo', tem = !!LS.getItem('bb_pin') || DB.modo === 'demo';
   sheet(`${sh('Notebook do balcão', 'Este aparelho sempre abre na tela do atendente. Pra configurações e lucros, entra com senha.')}
     <div class="set">
-      <button class="set-i" data-act="balcaoToggle" ${DB.modo === 'demo' ? 'disabled' : ''}>${ICO.store}<span><b>${on ? 'Ligado neste aparelho' : 'Desligado neste aparelho'}</b><small>${DB.modo === 'demo' ? 'Na demonstração fica sempre ligado' : on ? 'Toque pra desligar (ex.: no celular do dono)' : 'Ligue no notebook do balcão'}</small></span><i class="tg ${on ? 'on' : ''}"></i></button>
-      <button class="set-i" data-act="trocarPin" ${DB.modo === 'demo' ? 'disabled' : ''}>${ICO.lock}<span><b>${tem ? 'Trocar a senha' : 'Criar a senha do administrador'}</b><small>${DB.modo === 'demo' ? 'Senha do teste: 1234' : 'De 4 a 8 números. Fica salva só neste aparelho.'}</small></span>${ICO.r}</button>
+      <button class="set-i" data-act="balcaoToggle" ${DB.modo === 'demo' ? 'disabled data-porque="Só funciona no sistema de verdade"' : ''}>${ICO.store}<span><b>${on ? 'Ligado neste aparelho' : 'Desligado neste aparelho'}</b><small>${DB.modo === 'demo' ? 'Na demonstração fica sempre ligado' : on ? 'Toque pra desligar (ex.: no celular do dono)' : 'Ligue no notebook do balcão'}</small></span><i class="tg ${on ? 'on' : ''}"></i></button>
+      <button class="set-i" data-act="trocarPin" ${DB.modo === 'demo' ? 'disabled data-porque="Só funciona no sistema de verdade"' : ''}>${ICO.lock}<span><b>${tem ? 'Trocar a senha' : 'Criar a senha do administrador'}</b><small>${DB.modo === 'demo' ? 'Senha do teste: 1234' : 'De 4 a 8 números. Fica salva só neste aparelho.'}</small></span>${ICO.r}</button>
     </div>
     <p class="muted">Ao fechar o sistema, ou depois de 10 minutos parado, volta sozinho pra tela do atendente.</p>`);
 };

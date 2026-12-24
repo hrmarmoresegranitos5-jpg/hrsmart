@@ -1,10 +1,10 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=52';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=52';
-import { RM, usaRamo, paginaDe, CURTO, areasDe, ladosDe, doLado } from './ramos.js?v=52';
-import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=52';
-import { reduzFoto } from './core.js?v=52';
-import { qrSvg } from './qr.js?v=52';
+import { DB } from './db.js?v=53';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=53';
+import { RM, usaRamo, paginaDe, CURTO, areasDe, ladosDe, doLado } from './ramos.js?v=53';
+import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=53';
+import { reduzFoto } from './core.js?v=53';
+import { qrSvg } from './qr.js?v=53';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 const FX = new Map(); // outras fotos de cada trabalho, já baixadas
@@ -13,7 +13,7 @@ let R, L, TODOS = [], SV = [], MD = [], G = [], IDE = [], BS = null, P, soltar =
 export async function abrir(raiz, { pedido = '', servico = '', modelo = '' } = {}) {
   R = raiz; fechar(); P = { passo: pedido ? 'ver' : 'servicos', ids: [], ref: null, aba: '', tipo: '', ar: '', tudo: 0, fora: 0, arte: 0, data: '', hora: '', nome: '', tel: '', obs: '', id: pedido }; const g = le('unhas_eu', {}); P.nome = g.nome || ''; P.tel = g.tel || '';
   R.className = 'cl'; R.innerHTML = '<div class="cl-carga" role="status"><i></i><i></i><i></i><span>Abrindo a agenda…</span></div>';
-  if (!R._liga) { R._liga = 1; R.addEventListener('click', clique); R.addEventListener('input', digita); R.addEventListener('submit', envia); R.addEventListener('change', trocaFoto); R.addEventListener('error', e => e.target.closest?.('.cl-md')?.remove(), true); }
+  if (!R._liga) { R._liga = 1; R.addEventListener('click', e => window.HRBotao ? HRBotao.espera(e.target.closest('button'), clique(e)) : clique(e)); R.addEventListener('input', digita); R.addEventListener('submit', envia); R.addEventListener('change', trocaFoto); R.addEventListener('error', e => e.target.closest?.('.cl-md')?.remove(), true); }
   try {
     [L, SV, G] = await Promise.all([DB.get('publico', 'loja'), DB.lista('servicos'), DB.lista('galeria', ['ordem', '>=', -1e9])]); FX.clear(); // só a foto principal de cada trabalho; as outras baixam ao abrir
   } catch (e) { console.error(e); if (e.code === 'permission-denied') return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.'); return aviso('Sem conexão', 'Não consegui abrir a agenda. Confira a internet e tente de novo.', '<button class="b pri" data-c="recarrega">Tentar de novo</button>'); }
@@ -38,7 +38,7 @@ const instaBt = (t, cl = 'b') => L?.instagram ? `<button class="${cl}" data-c="i
 const linkMod = x => { const u = new URL(linkPedido()); u.searchParams.set('m', `${x.t}-${x.id.replace(/^cat_/, '')}`); return u.href; };
 
 let olhoJa = false; // abre uma vez por visita; voltando de uma etapa, já aparece aberto
-function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=52').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
+function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=53').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
 function tela(topo) {
   const q = conta();
   R.innerHTML = { servicos: vServicos, hora: vHora, dados: vDados }[P.passo]() + barra(q);
@@ -47,7 +47,7 @@ function tela(topo) {
 }
 function barra(q) {
   const n = P.ids.length, ok = P.passo === 'servicos' ? n : P.passo === 'hora' ? P.hora : true;
-  return `<div class="cl-barra ${n && !P.fora ? 'ver' : ''}">${(f => f ? `<img src="${esc(f)}" alt="Modelo escolhido">` : '')(fotoRef())}<div><b>${valTx(q.valor)}</b><span>${dur(q.min)}${P.hora && P.passo !== 'servicos' ? ` · ${dCurta(P.data)} às ${P.hora}` : ''}</span></div>${P.passo === 'dados' ? '<button class="b pri" form="clDados" type="submit" id="clOk">Marcar horário</button>' : `<button class="b pri" data-c="segue" ${ok ? '' : 'disabled'}>${P.passo === 'servicos' ? 'Escolher horário' : 'Continuar'}</button>`}</div>`;
+  return `<div class="cl-barra ${n && !P.fora ? 'ver' : ''}">${(f => f ? `<img src="${esc(f)}" alt="Modelo escolhido">` : '')(fotoRef())}<div><b>${valTx(q.valor)}</b><span>${dur(q.min)}${P.hora && P.passo !== 'servicos' ? ` · ${dCurta(P.data)} às ${P.hora}` : ''}</span></div>${P.passo === 'dados' ? '<button class="b pri" form="clDados" type="submit" id="clOk">Marcar horário</button>' : `<button class="b pri" data-c="segue" ${ok ? '' : `disabled data-porque="${P.passo === 'servicos' ? 'Escolha um serviço primeiro' : 'Escolha o horário primeiro'}"`}>${P.passo === 'servicos' ? 'Escolher horário' : 'Continuar'}</button>`}</div>`;
 }
 function cab(t, volta) { return `<header class="cl-cab"><button class="ic" data-c="volta" data-p="${volta}" aria-label="Voltar">${I.esq}</button><h1>${t}</h1><span>${{ hora: 'Passo 2 de 3', dados: 'Passo 3 de 3' }[P.passo] || ''}</span></header>`; }
 
@@ -73,7 +73,7 @@ function zoom(i, k = 0) {
   const base = P.ids.length && !P.ids.some(k => k.startsWith('cat_')) && conta().valor || aPartir(), on = escolhida(x);
   const preco = x.preco ? `<strong>${x.de ? `<s>${brl(x.de)}</s> ` : ''}${brl(x.preco)}</strong>${x.ate ? `<span>Promoção até ${x.ate.slice(8)}/${x.ate.slice(5, 7)}</span>` : ''}` : base ? `<strong>A partir de ${brl(base)}</strong><span>${esc(L.nome)} confirma o valor pelo desenho.</span>` : `<span>Valor a combinar com ${esc(L.nome)}.</span>`;
   const msg = `Oi! Vi no seu site e gostei deste modelo: ${x.nome || 'uma foto do catálogo'}. ${linkMod(x)} Queria marcar um horário.`;
-  v.innerHTML = `<div class="z-t"><span>${i + 1} de ${LZ.length}</span><button class="z-s" data-z="env">${I.copia}Compartilhar</button><button class="ic" data-z="x" aria-label="Fechar">${I.x}</button></div><div class="z-f"><img src="${esc(x.t === 'web' ? fotoIdeia(x.id, 1000) : x.img)}" alt="${esc(x.nome || 'Trabalho de ' + L.nome)}"><button class="z-a" data-z="-1" aria-label="Anterior">${I.esq}</button><button class="z-p" data-z="1" aria-label="Próxima">${I.dir}</button></div>${x.nf ? '<div class="z-m" role="group" aria-label="Fotos deste trabalho"></div>' : '<i hidden></i>'}<div class="z-b"><div><b>${esc(x.nome || 'Feita por ' + L.nome)}</b>${preco}${x.desc ? `<p class="z-d">${esc(x.desc)}</p>` : ''}${x.t === 'web' ? `<a href="https://www.pexels.com/photo/${x.id}/" target="_blank" rel="noopener">Foto: ${esc(x.autor)}, Pexels</a>` : ''}</div>${P.fora ? telOk(L.whatsapp) ? zapBt('Quero esta', msg, 'b pri') : L.instagram ? '<button class="b pri" data-z="insta">Quero esta</button><p>Abre a conversa no Instagram com a mensagem já copiada.</p>' : '<button class="b pri" data-z="env">Quero esta</button>' : `<button class="b pri" data-z="ok">${on ? `${I.ok}Escolhida` : 'Quero esta'}</button>`}</div>`;
+  v.innerHTML = `<div class="z-t"><span>${i + 1} de ${LZ.length}</span><button class="z-s" data-z="env">${I.copia}Compartilhar</button><button class="ic" data-z="x" aria-label="Fechar">${I.x}</button></div><div class="z-f"><img src="${esc(x.t === 'web' ? fotoIdeia(x.id, 1000) : x.img)}" alt="${esc(x.nome || 'Trabalho de ' + L.nome)}"><button class="z-a hrb-vidro" data-z="-1" aria-label="Anterior">${I.esq}</button><button class="z-p hrb-vidro" data-z="1" aria-label="Próxima">${I.dir}</button></div>${x.nf ? '<div class="z-m" role="group" aria-label="Fotos deste trabalho"></div>' : '<i hidden></i>'}<div class="z-b"><div><b>${esc(x.nome || 'Feita por ' + L.nome)}</b>${preco}${x.desc ? `<p class="z-d">${esc(x.desc)}</p>` : ''}${x.t === 'web' ? `<a href="https://www.pexels.com/photo/${x.id}/" target="_blank" rel="noopener">Foto: ${esc(x.autor)}, Pexels</a>` : ''}</div>${P.fora ? telOk(L.whatsapp) ? zapBt('Quero esta', msg, 'b pri') : L.instagram ? '<button class="b pri" data-z="insta">Quero esta</button><p>Abre a conversa no Instagram com a mensagem já copiada.</p>' : '<button class="b pri" data-z="env">Quero esta</button>' : `<button class="b pri" data-z="ok">${on ? `${I.ok}Escolhida` : 'Quero esta'}</button>`}</div>`;
   const fecha = volta => { v.remove(); if (pub) document.body.classList.remove('com-folha'); removeEventListener('keydown', tec); removeEventListener('popstate', pop); foco?.isConnected && foco.focus({ preventScroll: true }); if (!volta && pub && history.state?.z) history.back(); }, pub = document.body.classList.contains('pub');
   const pop = () => fecha(1), anda = n => { if (fs[k + n]) { k += n; return mostra(); } if (LZ[i + n]) { removeEventListener('keydown', tec); removeEventListener('popstate', pop); zoom(i + n, n < 0 ? 99 : 0); } }, tec = e => { if (e.key === 'Escape') { e.stopPropagation(); fecha(); } if (e.key === 'ArrowRight') anda(1); if (e.key === 'ArrowLeft') anda(-1); };
   // fotos deste trabalho: a principal na hora, as outras chegam em seguida

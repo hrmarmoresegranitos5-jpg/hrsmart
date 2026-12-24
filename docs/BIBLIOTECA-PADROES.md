@@ -278,3 +278,6 @@ Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 
 · Movimento reduzido: tirar o deslocamento e manter só opacidade e cor.
 · Sem foto real do cliente, a riqueza vem de um elemento de assinatura do ramo (na barbearia: o poste listrado, no carregando e no divisor) e de tipografia de época, não de imagem inventada.
 
+**313 · Botões — 11 botões de app que respondem (vídeo do Hangel, 24/12/2026, @oluan.cstr).** Vira carregando, segurar pra confirmar, deslizar pra confirmar, treme no erro, coração que estoura, cresce e vira tela, avisa que copiou, desligado que explica o motivo, "+" que vira menu, chave que quica e vidro líquido.
+· Virou o princípio 63 e a peça `kit/botoes`. Já existiam: segurar (`data-segure`, `.seg`), deslizar (`data-arrasta`) e tela que nasce do botão (kit/gestos).
+· Ficou de fora de propósito: as cores do vídeo (creme, vinho, dourado), a letra com serifa e o vidro com degradê colorido, que têm cara de IA (57).

@@ -1,6 +1,6 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
 import { DB } from './db.js?v=195';
-import { mapaLink, intervalo, durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS, aplicaCor } from './core.js?v=176';
+import { mapaLink, intervalo, durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS, aplicaCor } from './core.js?v=177';
 
 const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
 // endereço profissional: bittencourtt.hrsmart.app.br (a barbearia vem do nome antes do domínio)
@@ -295,7 +295,7 @@ function pintaRodape() {
   const r = $('#rodape'); if (!r) return;
   const n = P.sel.length;
   r.innerHTML = `<div><b>${n ? brl(valorTotal()) : 'Escolha um serviço'}</b><small>${n ? `${durTotal()} min${P.hora ? ` · ${dataBonita(P.data).split(',')[0]} ${parseYmd(P.data).getDate()}/${parseYmd(P.data).getMonth() + 1} às ${P.hora}${nomeBarbSel() ? ` · com ${esc(nomeBarbSel())}` : ''}` : ''}` : ''}</small></div>
-    <button class="btn primary" id="ok" ${n && P.hora ? '' : 'disabled'}>Confirmar</button>`;
+    <button class="btn primary" id="ok" ${n && P.hora ? '' : `disabled data-porque="${n ? 'Escolha o horário primeiro' : 'Escolha um serviço primeiro'}"`}>Confirmar</button>`;
   const de = P.totAntes || 0, ate = n ? valorTotal() : 0, e = r.querySelector('b'); P.totAntes = ate;
   if (n && de !== ate && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const t0 = performance.now(); (function passo(t) { if (!e.isConnected) return; const p = Math.min(1, (t - t0) / 380), k = 1 - Math.pow(1 - p, 3); e.textContent = brl(de + (ate - de) * k); if (p < 1) requestAnimationFrame(passo); })(t0); }
 }

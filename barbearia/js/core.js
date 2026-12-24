@@ -118,6 +118,7 @@ export function horariosLivres(bar, data, duracao, ocupadas, { antecedenciaMin =
 }
 
 export function toast(msg, tipo = '') {
+  window.HRBotao?.recado(tipo, msg);
   let box = document.getElementById('toasts');
   if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
   const t = document.createElement('div'); t.className = 'toast ' + tipo; t.textContent = msg;

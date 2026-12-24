@@ -326,6 +326,7 @@ function lembrarCaixa(c) {
 
 /* ---------------- interface base: toast, bip, modais, formulários ---------------- */
 function toast(msg, tipo = 'ok', ms = 3000) {
+  window.HRBotao?.recado(tipo, msg);
   const el = document.createElement('div'); el.className = 'toast ' + tipo; el.textContent = msg; $('#toasts').append(el);
   setTimeout(() => el.classList.add('sai'), ms); setTimeout(() => el.remove(), ms + 400);
 }
@@ -1586,7 +1587,7 @@ async function finalizar() {
         <div class="res-l tot"><span>Total</span><b class="num" id="rTot"></b></div>
         <div class="res-l"><span>Pago</span><b class="num" id="rPago"></b></div>
         <div class="res-falta" id="rFalta"></div>
-        <button class="bt pri grande bloco" id="btConf" disabled>Concluir venda</button>
+        <button class="bt pri grande bloco" id="btConf" disabled data-porque="Falta registrar o pagamento">Concluir venda</button>
         <button class="bt bloco" id="btVolta">Voltar para a venda</button>
       </div></div>`,
   });
@@ -1724,7 +1725,7 @@ async function finalizar() {
   el.addEventListener('keydown', e => { if (e.key === 'Escape' && pilha.at(-1)?.el === el) { e.stopPropagation(); m.fechar(); } });
   $$('.forma', el).forEach(b => b.onclick = () => escolherForma(b.dataset.f));
   $('#btAddPg', el).onclick = lancar;
-  $('#btConf', el).onclick = concluir;
+  $('#btConf', el).onclick = e => { const r = concluir(); window.HRBotao?.espera(e.currentTarget, r); };
   $('#btVolta', el).onclick = () => m.fechar();
   $('#btDesc', el).onclick = async () => {
     if (st.div && st.pags.length) return toast('Alguém já pagou a parte dele. Para dar desconto, tire os pagamentos primeiro.', 'aviso', 4000);
@@ -2300,7 +2301,7 @@ async function fichaCliente(c) {
         <div class="kpi destaque"><small>Deve hoje</small><b class="num">${brl(c.saldo)}</b>${+c.limite > 0 ? `<span>limite ${brl(c.limite)}</span>` : '<span>sem limite</span>'}</div>
         <div class="kpi"><small>Telefone</small><b style="font-size:17px">${esc(c.telefone || '—')}</b><span>${esc(c.endereco || '')}</span></div></div>
       <div class="barra-ferr"><button class="bt pri" data-rec>${ic('caixa')} Receber pagamento</button>
-        <button class="bt" data-wa ${c.telefone ? '' : 'disabled'}>${ic('whats')} Cobrar no WhatsApp</button>
+        <button class="bt" data-wa ${c.telefone ? '' : 'disabled data-porque="Cadastre o WhatsApp deste cliente"'}>${ic('whats')} Cobrar no WhatsApp</button>
         <button class="bt" data-ext>${ic('imprimir')} Extrato</button><button class="bt" data-ed>Editar</button></div>
       <h3 style="font-size:15px;margin:6px 0 10px">Movimentos</h3><div id="fmL"><div class="mais-linhas">Carregando…</div></div>`,
   });

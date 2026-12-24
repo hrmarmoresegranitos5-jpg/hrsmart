@@ -1,6 +1,6 @@
 // Catálogo com várias fotos por trabalho. A foto principal fica no item da galeria; as outras são documentos da mesma coleção
 // com `pai` e `pos` e SEM `ordem`: por isso não entram na lista (que pede `ordem`) e só são baixadas quando alguém abre o trabalho.
-import * as C from './core.js?v=52';
+import * as C from './core.js?v=53';
 const { $, esc, plural, novoId, I, toast } = C;
 export const PRINCIPAIS = ['ordem', '>=', -1e9], MAX = 8;
 

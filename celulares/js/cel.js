@@ -30,7 +30,7 @@ const ICON = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', camera: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.6"/>', video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>', tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',
 };
 const ic = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[n] || ''}</svg>`;
-const toast = (m, t = 'ok') => { const d = document.createElement('div'); d.className = 'toast ' + t; d.textContent = m; $('#toasts').append(d); setTimeout(() => { d.classList.add('sai'); setTimeout(() => d.remove(), 300); }, 2800); };
+const toast = (m, t = 'ok') => { window.HRBotao?.recado(t, m); const d = document.createElement('div'); d.className = 'toast ' + t; d.textContent = m; $('#toasts').append(d); setTimeout(() => { d.classList.add('sai'); setTimeout(() => d.remove(), 300); }, 2800); };
 const waLink = (tel, txt) => `https://wa.me/${zap(tel)}?text=${encodeURIComponent(txt)}`;
 const copiar = async t => { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); try { document.execCommand('copy'); toast('Copiado'); } catch { } a.remove(); } };
 const NOME_F = { pix: 'Pix', dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito' };
@@ -358,7 +358,7 @@ function ligarVender() {
       ${T.ent && T.resto ? `<div class="vd-l"><span class="suave">Total pago pelo cliente</span><b class="num">${brl(T.cobrado)}</b></div>` : ''}
       <div class="vd-box"><div class="vd-l"><span>A loja recebe</span><b class="num">${brl(T.recebe)}</b></div>${T.p.taxaValor ? `<div class="vd-l"><span class="suave">Taxa da maquininha</span><span class="num suave">${brl(T.p.taxaValor)}</span></div>` : ''}<div class="vd-l"><span>Seu lucro</span><b class="num ${T.lucro >= 0 ? 'bom' : 'ruim'}">${brl(T.lucro)}</b></div>
       ${T.ap ? `<div class="vd-l"><span class="suave">Garantia</span><b>${T.ap.cond === 'seminovo' ? D.cfg.garantiaSemi + ' meses da loja' : T.ap.garantiaApple ? 'Apple até ' + dataBr(T.ap.garantiaApple) : '12 meses'}</b></div>` : ''}</div>
-      <button class="bt pri grande bloco" id="vFim" ${T.ap || T.acs.length ? '' : 'disabled'}>${ic('ok')} Concluir venda</button>
+      <button class="bt pri grande bloco" id="vFim" ${T.ap || T.acs.length ? '' : 'disabled data-porque="Escolha o aparelho ou um acessório"'}>${ic('ok')} Concluir venda</button>
       ${T.ap ? `<button class="bt bloco" id="vOrc">${ic('zap')} Mandar essa proposta no WhatsApp</button>` : ''}`;
     $('#vFim')?.addEventListener('click', concluirVenda);
     $('#vOrc')?.addEventListener('click', () => { guardaCli(); const tel = venda.cli.tel; const txt = textoProposta(T); tel ? window.open(waLink(tel, txt), '_blank') : copiar(txt); });

@@ -195,7 +195,7 @@ export const MODULOS = {
   fiado: ['Fiado e carnê', 'Anota quem ficou devendo, de uma vez ou em parcelas'],
   materiais: ['Materiais', 'Estoque de gel, lixa, esmalte e aviso de que está acabando'],
 };
-export function toast(t, tipo = '') { let e = $('#toast'); if (!e) { e = document.createElement('div'); e.id = 'toast'; e.setAttribute('role', 'status'); document.body.append(e); } e.className = tipo; void e.offsetWidth; e.className = 'ver ' + tipo; e.textContent = t; if (tipo === 'ok') e.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"/></svg>'); clearTimeout(e._t); e._t = setTimeout(() => e.className = tipo, 3200); }
+export function toast(t, tipo = '') { window.HRBotao?.recado(tipo, t); let e = $('#toast'); if (!e) { e = document.createElement('div'); e.id = 'toast'; e.setAttribute('role', 'status'); document.body.append(e); } e.className = tipo; void e.offsetWidth; e.className = 'ver ' + tipo; e.textContent = t; if (tipo === 'ok') e.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"/></svg>'); clearTimeout(e._t); e._t = setTimeout(() => e.className = tipo, 3200); }
 addEventListener('pointerdown', () => { const e = $('#toast'); if (e) e.classList.remove('ver'); }, true);
 addEventListener('input', e => e.target.classList?.remove('treme'), true);
 
