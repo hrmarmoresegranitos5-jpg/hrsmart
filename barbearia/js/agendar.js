@@ -93,6 +93,34 @@ function siteLiga() {
     (function passo(t) { const p = Math.min(1, (t - t0) / 900), k = 1 - Math.pow(1 - p, 3); $$('.nums [data-n]').forEach(e => e.textContent = Math.round(+e.dataset.n * k)); if (p < 1) requestAnimationFrame(passo); })(t0); }, { threshold: .6 });
   ns.forEach(e => { e.textContent = 0; }); io.observe(ns[0].closest('.nums'));
 }
+// ---- Detalhes de época (estilo clássico): cidade de fábricas com fumaça, brasas, boina, navalha e relógio de bolso. Só objetos e cenário; nenhum personagem ----
+const TR = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const BOINA = `<svg class="e-boina" viewBox="0 0 84 36" aria-hidden="true" ${TR}><path d="M9 27C6 17 15 9 29 8.500c16-.5 30 6 39 15.500"/><path d="M9 27c14-3.200 34-3.600 50-1.500 4 .5 7 .2 9-1.500"/><path d="M59 25.500c6 .4 13 2 18.500 5-6 1.300-13.500.6-19.500-1.800" fill="currentColor" fill-opacity=".18"/><path d="M29 8.500c9 4 17 9.500 22 16.800" stroke-width="1.300" opacity=".7"/><circle cx="29" cy="8.500" r="1.700" fill="currentColor"/></svg>`;
+const NAVALHA = `<svg class="e-nav" viewBox="0 0 92 40" aria-hidden="true" ${TR}><path d="M44 8h38a5 5 0 0 1 5 5v7H46z"/><path d="M52 20v-12M46 20l-7 2.500"/><path d="M40 21L8 31a3.600 3.600 0 0 0 2.200 6.800L43 27.500a3.400 3.400 0 0 0-3-6.500z"/><circle cx="40.500" cy="24.300" r="1.500" fill="currentColor"/></svg>`;
+const ORN = `<div class="orn" aria-hidden="true"><i></i>${NAVALHA}${BOINA}${NAVALHA}</div>`;
+const CORRENTE = `<svg class="e-cor" viewBox="0 0 390 150" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path pathLength="1" d="M195 30C150 96 70 104 -12 22"/><path pathLength="1" d="M195 30C240 96 320 104 402 22"/><rect x="187" y="14" width="16" height="13" rx="3"/><circle cx="195" cy="8" r="7"/></svg>`;
+const RELOGIO = `<svg class="e-rel" viewBox="0 0 80 96" aria-hidden="true"><circle cx="40" cy="9" r="6" class="a"/><rect x="34" y="14" width="12" height="9" rx="2.500" class="a"/><circle cx="40" cy="56" r="36" class="cx"/><circle cx="40" cy="56" r="30" class="a"/>${[...Array(12)].map((_, i) => `<path class="tk" d="M40 ${i % 3 ? 30 : 29}v${i % 3 ? 3 : 6}" transform="rotate(${i * 30} 40 56)"/>`).join('')}<path class="ph" d="M40 56V40"/><path class="pm" d="M40 56V31"/><circle cx="40" cy="56" r="2.400" class="pi"/></svg>`;
+const CIDADE = (() => {
+  const jan = [[18, 106], [26, 106], [34, 112], [78, 104], [86, 104], [132, 110], [140, 110], [148, 116], [196, 108], [204, 108], [252, 112], [300, 104], [308, 110], [352, 108], [360, 108], [368, 114]];
+  const fum = [[66, 24], [226, 14], [334, 34]];
+  return `<div class="e-cid" aria-hidden="true"><svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice">
+    <path class="c1" d="M0 150V96h22V70h9v26h34V84l16-12v24h30V58h8v38h36V88l14-10v18h40V64h10v32h30V86l16-12v22h34V72h9v24h36V90l15-10v16h14v54z"/>
+    <path class="c2" d="M0 150v-40l24-16v16l24-16v16l12-8V24h12v72l14-9v23l24-16v16l24-16v16l26-17v17l18-12V14h13v82l11-8v22l24-16v16l24-16v16l18-12V34h12v66l10-6v16l24-16v16l20-13v53z"/>
+    ${jan.map(([x, y], i) => `<rect class="jn" style="--i:${i}" x="${x}" y="${y}" width="4" height="6"/>`).join('')}
+    <path class="lp" d="M388 150V96M382 96h12l-2-9h-8z"/><circle class="lz" cx="388" cy="91" r="16"/></svg>
+    ${fum.map(([x, y], i) => `<i class="fm" style="left:${x / 4}%;bottom:${(150 - y) / 150 * 100}%;--i:${i}"><b></b><b></b><b></b></i>`).join('')}</div>`;
+})();
+let epocaT = 0;
+function epoca() {
+  const cl = document.body.dataset.estilo === 'classico', pm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const hora = () => { const d = new Date(), m = d.getMinutes(), e = $('.e-rel'); if (e) { e.style.setProperty('--h', ((d.getHours() % 12) + m / 60) * 30 + 'deg'); e.style.setProperty('--m', m * 6 + 'deg'); } };
+  hora(); clearInterval(epocaT); epocaT = setInterval(hora, 20e3);   // o relógio de bolso marca a hora de verdade
+  let br = $('#brasas'); if (!cl || pm) return br?.remove();
+  if (br) return; br = document.createElement('div'); br.id = 'brasas'; br.setAttribute('aria-hidden', 'true');
+  let r = 7; const al = () => (r = (r * 16807) % 2147483647) / 2147483647;   // sempre o mesmo desenho, sem sorteio a cada visita
+  br.innerHTML = [...Array(18)].map(() => `<i style="left:${(al() * 100).toFixed(1)}%;--t:${(7 + al() * 9).toFixed(1)}s;--a:${(-al() * 16).toFixed(1)}s;--x:${(al() * 80 - 40).toFixed(0)}px;--s:${(1.5 + al() * 2.2).toFixed(1)}px"></i>`).join('');
+  document.body.append(br);
+}
 // ---- Cena de abertura: três poses desenhadas em traço (sem foto que não seja da barbearia), presas à rolagem. Agendar fica sempre à vista ----
 const POSES = [['Sua cadeira', 'já tem hora.', 'Chegue no horário marcado e sente.'], ['Corte, barba', 'ou os dois.', 'Escolha o serviço e veja o preço antes.'], ['Marque em', 'poucos toques.', 'Sem ligar e sem esperar resposta.']];
 const cenaHTML = b => `<section class="cena" id="cena" aria-label="Apresentação"><div class="palco">
@@ -149,7 +177,7 @@ function render() {
   $('#pg').innerHTML = `${P.cena ? cenaHTML(b) : ''}
   <div class="topo" id="topo">${b.logo ? `<img src="${esc(b.logo)}" alt="">` : ''}<b>${esc(b.nome)}</b><button class="btn" data-ir>Agendar</button></div>
   <header class="hero rico${P.cena ? ' pos' : ''}">
-    <div class="h-aro"><i></i>${b.logo ? `<img class="logo" src="${esc(b.logo)}" alt="${esc(b.nome)}">` : `<div class="mono">${esc(b.nome.trim()[0] || 'B')}</div>`}</div>
+    ${CORRENTE}<div class="h-aro"><i></i>${b.logo ? `<img class="logo" src="${esc(b.logo)}" alt="${esc(b.nome)}">` : `<div class="mono">${esc(b.nome.trim()[0] || 'B')}</div>`}</div>
     ${(s => s ? `<span class="st ${s[0]}"><i></i>${s[1]}</span>` : '')(situacao(b))}
     <h1 aria-label="${esc(b.nome)}">${letras(b.nome)}</h1>
     <p class="h-tag">Seu horário marcado em <em>poucos toques.</em></p>
@@ -157,9 +185,10 @@ function render() {
     <div class="h-cta"><button class="btn cn-ir" data-ir>Agendar agora</button></div>
     <div class="hero-l">${bidDominio() === bid ? '<a href="/entrada.html#cartao">Cartão fidelidade</a>' : ''}${b.whatsapp ? `<a href="${waLink(b.whatsapp, 'Olá!')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${b.instagram ? `<a href="https://instagram.com/${esc(b.instagram)}" target="_blank" rel="noopener">@${esc(b.instagram)}</a>` : ''}${mapaLink(b, bid) ? `<a href="${mapaLink(b, bid)}" target="_blank" rel="noopener">Como chegar</a>` : ''}</div>
     ${b.online?.recado ? `<div class="recado">${esc(b.online.recado)}</div>` : ''}
+    ${CIDADE}
   </header>
   <div class="nums sobe">${numeros(b).map(([n, t, pre]) => `<div><b>${pre || ''}<span data-n="${n}">${n}</span></b><small>${t}</small></div>`).join('')}</div>
-  <div class="orn" aria-hidden="true"><i></i><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M5 14.500C6 7 13 3 21 3.500c6 .4 10.500 3.500 12 8"/><path d="M5 14.500c5-2.200 12-2.400 18-.6 4.500 1.300 9 1.500 13 .3-.4-1.200-1.500-2.200-3-2.700"/><path d="M21 3.500c.6.3 1 .8 1 1.400"/></svg></div>
+  ${ORN}
 
   <section class="passo"><h2><i>1</i>Escolha o serviço</h2>
     <div class="servs">${P.servicos.map(s => `<button class="serv ${P.sel.includes(s.id) ? 'on' : ''}${P.novo === s.id ? ' novo' : ''}" data-s="${s.id}" aria-pressed="${P.sel.includes(s.id)}"><i class="s-ic">${icServ(s.nome)}</i><span><b>${esc(s.nome)}</b><small>${s.duracao} min</small></span><i class="s-l" aria-hidden="true"></i><b>${brl(s.preco)}</b><i class="ck"></i></button>`).join('')}</div>
@@ -183,14 +212,14 @@ function render() {
   ${(b.vitrine || []).length ? `<section class="passo vit"><h2><i>✦</i>Perfumes à venda na barbearia</h2>
     <div class="vits">${b.vitrine.map(p => `<div class="vi ${p.tem ? '' : 'off'}">${p.foto ? `<img class="vi-f" src="${esc(p.foto)}" alt="" loading="lazy">` : ''}<div><b>${esc(p.nome)}</b>${p.marca ? `<small class="vi-m">${esc(p.marca)}</small>` : ''}${p.desc ? `<small>${esc(p.desc)}</small>` : ''}</div><div class="vi-r"><b>${brl(p.preco)}</b>${p.tem ? (b.whatsapp ? `<a class="btn sm" href="${waLink(b.whatsapp, `Olá! Tenho interesse no perfume ${p.nome} (${brl(p.preco)}). Ainda tem?`)}" target="_blank" rel="noopener">Quero</a>` : '') : '<span class="esg">esgotado</span>'}</div></div>`).join('')}</div>
     <p class="muted mini">Dá pra comprar no dia do corte ou reservar pelo WhatsApp.</p></section>` : ''}
-  <div class="orn" aria-hidden="true"><i></i><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M5 14.500C6 7 13 3 21 3.500c6 .4 10.500 3.500 12 8"/><path d="M5 14.500c5-2.200 12-2.400 18-.6 4.500 1.300 9 1.500 13 .3-.4-1.200-1.500-2.200-3-2.700"/><path d="M21 3.500c.6.3 1 .8 1 1.400"/></svg></div>
+  ${ORN}
   <section class="sobre"><p class="over">A barbearia</p><h2>Onde e quando</h2>
     <div class="sb-g">
-      <div class="sb-c sobe"><h3>Horário de funcionamento</h3>${[1, 2, 3, 4, 5, 6, 0].map(d => { const x = (b.horarios || {})[d]; return `<div class="sb-h ${d === new Date().getDay() ? 'hoje' : ''}"><span>${DIAS[d]}${d === new Date().getDay() ? ' <small>hoje</small>' : ''}</span><b>${x?.aberto ? `${x.ini} às ${x.fim}` : 'Fechado'}</b></div>`; }).join('')}</div>
+      <div class="sb-c sobe"><h3>Horário de funcionamento</h3>${RELOGIO}${[1, 2, 3, 4, 5, 6, 0].map(d => { const x = (b.horarios || {})[d]; return `<div class="sb-h ${d === new Date().getDay() ? 'hoje' : ''}"><span>${DIAS[d]}${d === new Date().getDay() ? ' <small>hoje</small>' : ''}</span><b>${x?.aberto ? `${x.ini} às ${x.fim}` : 'Fechado'}</b></div>`; }).join('')}</div>
       <div class="sb-c sobe"><h3>Fale com a gente</h3>${b.endereco || b.cidade ? `<p class="sb-e">${[b.endereco, b.cidade].filter(Boolean).map(esc).join('<br>')}</p>` : ''}
         <div class="sb-b">${mapaLink(b, bid) ? `<a class="btn" href="${mapaLink(b, bid)}" target="_blank" rel="noopener">${SVG('<path d="M12 21s-6.500-5.600-6.500-11a6.500 6.500 0 0 1 13 0c0 5.400-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.400"/>')}Como chegar</a>` : ''}${b.whatsapp ? `<a class="btn" href="${waLink(b.whatsapp, 'Olá!')}" target="_blank" rel="noopener">${SVG('<path d="M4 20l1.300-4.200A8 8 0 1 1 8.400 19z"/>')}WhatsApp</a>` : ''}${b.instagram ? `<a class="btn" href="https://instagram.com/${esc(b.instagram)}" target="_blank" rel="noopener">${SVG('<rect x="4" y="4" width="16" height="16" rx="4.500"/><circle cx="12" cy="12" r="3.600"/><path d="M16.800 7.200h.01"/>')}Instagram</a>` : ''}</div></div>
     </div></section>
-  <section class="fim sobe"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="110"/><path d="M92 142L190 82M92 98l98 60"/><circle cx="80" cy="150" r="14"/><circle cx="80" cy="90" r="14"/></svg>
+  <section class="fim sobe"><p class="tg" aria-hidden="true">Telegrama</p>${BOINA}<svg class="f-t" viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="110"/><path d="M92 142L190 82M92 98l98 60"/><circle cx="80" cy="150" r="14"/><circle cx="80" cy="90" r="14"/></svg>
     <h2>Seu próximo corte <em>começa aqui.</em></h2><button class="btn cn-ir" data-ir>Agendar agora</button>
     <p class="muted mini">${esc(b.nome)} · agendamento online por HR Smart</p></section>
   ${DB.modo === 'demo' ? '<p class="volta"><a href="index.html">← Voltar ao sistema da barbearia (teste)</a></p>' : ''}
@@ -204,7 +233,7 @@ function render() {
   }
   if (!P.entrou) setTimeout(() => $('#pg')?.classList.remove('entra'), 3600);   // depois da entrada, o topo passa a acompanhar a rolagem
   $('#pg').classList.toggle('entra', !P.entrou); P.entrou = true; P.novo = null;   // a entrada toca uma vez, não a cada toque
-  pintaHoras(); pintaRodape(); if (P.cena) cenaLiga(); siteLiga();
+  pintaHoras(); pintaRodape(); if (P.cena) cenaLiga(); siteLiga(); epoca();
   const ativo = $('.dia.on'), dias = $('.dias'); if (ativo && dias) dias.scrollLeft = ativo.offsetLeft - dias.clientWidth / 2 + ativo.clientWidth / 2; // só rola a faixa de dias, não a página
 }
 

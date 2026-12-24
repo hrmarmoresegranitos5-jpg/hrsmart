@@ -294,3 +294,52 @@ body[data-estilo=classico] .orn i { display: block; flex: 1; width: auto; height
 @media (max-width: 719px) and (prefers-reduced-motion: no-preference) { .sb-c:first-child { position: sticky; top: 72px; } .sb-c:last-child { position: relative; z-index: 2; box-shadow: 0 -18px 40px rgba(0, 0, 0, .55); } body[data-estilo=classico] .sb-c:last-child { box-shadow: inset 0 0 0 4px #12110e, inset 0 0 0 5px var(--line), 0 -18px 40px rgba(0, 0, 0, .6); } }
 @media (prefers-reduced-motion: reduce) { .poste i { animation-duration: 4s; } .entra .lt, .entra .hero.rico h1, .serv.novo { animation: none !important; } }
 body { overflow-x: clip; }
+
+/* ---- Detalhes de época (só no estilo clássico) ---- */
+.e-cid, .e-cor, .e-rel, .e-boina, .e-nav, .tg, #brasas { display: none; }
+body[data-estilo=classico] { --maq: "Special Elite", "Courier New", monospace; }
+#pg { position: relative; z-index: 1; }
+/* brasas da fornalha subindo */
+body[data-estilo=classico] #brasas { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+#brasas i { position: absolute; bottom: -12px; width: var(--s); height: var(--s); border-radius: 50%; background: #ffb347; box-shadow: 0 0 6px 1px #ff7a1a, 0 0 14px 3px rgba(255, 122, 26, .45); opacity: 0; animation: brasa var(--t) linear var(--a) infinite; }
+@keyframes brasa { 0% { transform: translate(0, 0); opacity: 0; } 8% { opacity: .9; } 55% { opacity: .55; } 100% { transform: translate(var(--x), -92vh); opacity: 0; } }
+/* cidade de fábricas no pé do topo */
+body[data-estilo=classico] .hero.rico:not(.pos) { padding-bottom: 150px; }
+body[data-estilo=classico] .hero.rico:not(.pos) .e-cid { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 170px; z-index: -1; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+.e-cid svg { position: absolute; inset: 0; width: 100%; height: 100%; } .e-cid .c1 { fill: #1d1a15; } .e-cid .c2 { fill: #0a0908; stroke: color-mix(in srgb, var(--gold) 34%, transparent); stroke-width: .7; }
+.e-cid .jn { fill: #ffb347; opacity: .85; animation: janela 5s ease-in-out infinite; animation-delay: calc(var(--i) * -.83s); } @keyframes janela { 0%, 100% { opacity: .9; } 46% { opacity: .9; } 50% { opacity: .25; } 56% { opacity: .9; } }
+.e-cid .lp { fill: none; stroke: #2a251c; stroke-width: 2.500; } .e-cid .lz { fill: #ffcf7a; opacity: .22; filter: blur(5px); animation: lampiao 3.7s ease-in-out infinite; } @keyframes lampiao { 50% { opacity: .34; } 53% { opacity: .16; } 57% { opacity: .32; } }
+.fm { position: absolute; width: 0; height: 0; } .fm b { position: absolute; left: -9px; bottom: 0; width: 18px; height: 18px; border-radius: 50%; background: rgba(190, 178, 155, .5); filter: blur(6px); opacity: 0; animation: fuma 6.5s ease-out infinite; animation-delay: calc(var(--i) * -1.3s); } .fm b:nth-child(2) { animation-delay: calc(var(--i) * -1.3s - 2.2s); } .fm b:nth-child(3) { animation-delay: calc(var(--i) * -1.3s - 4.4s); }
+@keyframes fuma { 0% { transform: translate(0, 0) scale(.5); opacity: 0; } 12% { opacity: .55; } 100% { transform: translate(46px, -74px) scale(3.4); opacity: 0; } }
+/* a logo vira relógio de bolso: coroa, argola e corrente */
+body[data-estilo=classico] .hero.rico:not(.pos) .e-cor { display: block; position: absolute; left: 0; right: 0; top: calc(4px + env(safe-area-inset-top)); width: 100%; height: 150px; z-index: -1; fill: none; stroke: var(--gold); stroke-width: 3.400; stroke-linecap: round; }
+.e-cor path { stroke-dasharray: .012 .014; opacity: .8; } .e-cor rect, .e-cor circle { stroke-width: 2.400; fill: #0d0c0a; }
+.entra .e-cor { animation: e-some .7s 1.3s both; }
+body[data-estilo=classico] .h-aro { margin-top: 12px; }
+/* relógio de bolso com a hora de verdade */
+body[data-estilo=classico] .e-rel { display: block; float: right; width: 54px; height: auto; margin: -6px -2px 4px 10px; fill: none; stroke: var(--gold2); stroke-width: 1.600; stroke-linecap: round; }
+.e-rel .cx { stroke-width: 2.600; stroke: var(--gold); } .e-rel .tk { stroke-width: 1.200; opacity: .7; } .e-rel .pi { fill: var(--gold2); stroke: none; }
+.e-rel .ph, .e-rel .pm { transform-origin: 40px 56px; transform-box: view-box; transition: transform 1s cubic-bezier(.23, 1, .32, 1); } .e-rel .ph { stroke-width: 2.800; transform: rotate(var(--h, 300deg)); } .e-rel .pm { stroke-width: 1.800; transform: rotate(var(--m, 60deg)); }
+/* divisor: navalha, boina, navalha */
+body[data-estilo=classico] .orn { gap: 12px; align-items: center; margin: 36px 0 8px; color: var(--gold2); } body[data-estilo=classico] .orn i { display: none; }
+body[data-estilo=classico] .orn::before, body[data-estilo=classico] .orn::after { display: block; flex: 1; height: 3px; border-top: 1px solid var(--line2); border-bottom: 1px solid var(--line2); background: none; }
+body[data-estilo=classico] .orn .e-boina { display: block; width: 58px; height: auto; } body[data-estilo=classico] .orn .e-nav { display: block; width: 46px; height: auto; opacity: .8; } body[data-estilo=classico] .orn .e-nav:last-child { transform: scaleX(-1); }
+/* telegrama no fim */
+body[data-estilo=classico] .fim { padding-top: 22px; background: radial-gradient(420px 220px at 50% 0, color-mix(in srgb, var(--gold) 16%, transparent), transparent 70%), repeating-linear-gradient(0deg, transparent 0 27px, rgba(255, 255, 255, .025) 27px 28px), #1a1815; }
+body[data-estilo=classico] .tg { display: block; margin: 0 0 14px; font: 400 12px var(--maq); letter-spacing: .34em; text-transform: uppercase; color: var(--tx2); border-bottom: 1px dashed var(--line2); padding-bottom: 12px; }
+body[data-estilo=classico] .fim .e-boina { display: block; width: 96px; height: auto; margin: 0 auto 6px; color: var(--gold2); stroke-width: 1.600; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--gold) 40%, transparent)); } body[data-estilo=classico] .fim .f-t { display: none; }
+body[data-estilo=classico] .fim .mini, body[data-estilo=classico] .h-tag + p, body[data-estilo=classico] .sb-e, body[data-estilo=classico] .passo .mini, body[data-estilo=classico] .cn-t p { font-family: var(--maq); letter-spacing: .02em; }
+@supports ((animation-timeline: view()) and (animation-range: 0% 100%)) { @media (prefers-reduced-motion: no-preference) {
+  .e-cid .c1 { animation: cid1 linear both; animation-timeline: scroll(root); animation-range: 0 500px; } @keyframes cid1 { to { transform: translateY(26px); } }
+  .e-cid .c2 { animation: cid2 linear both; animation-timeline: scroll(root); animation-range: 0 500px; } @keyframes cid2 { to { transform: translateY(8px) scale(1.04); } }
+  body[data-estilo=classico] .orn .e-boina { animation: boina linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; } @keyframes boina { from { transform: translateY(-16px) rotate(-14deg); opacity: 0; } }
+  body[data-estilo=classico] .orn .e-nav { animation: navalha linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; transform-origin: 85% 50%; } @keyframes navalha { from { rotate: 38deg; opacity: 0; } }
+  body[data-estilo=classico] .orn { animation: none; }
+} }
+@media (prefers-reduced-motion: reduce) { .e-cid .jn, .e-cid .lz, .fm b { animation: none; } .fm b { opacity: .3; transform: translate(14px, -22px) scale(2); } }
+
+body[data-estilo=classico] .hero.rico:not(.pos) .e-cid::before { content: ""; position: absolute; left: -10%; right: -10%; bottom: 0; height: 120%; background: radial-gradient(60% 70% at 50% 100%, rgba(255, 122, 26, .30), rgba(255, 160, 60, .10) 45%, transparent 72%); }
+.e-cid .c1 { fill: #2b241a; } .e-cid .c2 { fill: #080706; stroke: color-mix(in srgb, var(--gold) 60%, transparent); stroke-width: .8; }
+.fm b { background: rgba(214, 196, 164, .62); width: 20px; height: 20px; }
+body[data-estilo=classico] .h-tag + p { font-size: 12.500px; }
+body[data-estilo=classico] .orn .e-nav { transform-origin: 50% 50%; width: 54px; } body[data-estilo=classico] .orn .e-boina { width: 66px; }
