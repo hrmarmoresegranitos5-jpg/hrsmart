@@ -485,7 +485,7 @@ footer.rod img{height:62px;width:auto}
 <div class="luz" id="luz" role="dialog" aria-modal="true" aria-label="Foto em tela cheia">
   <div class="topo"><span class="cont" id="luzCont"></span><button onclick="fecharLuz()" aria-label="Fechar">✕</button></div>
   <div class="trilho" id="luzTrilho" tabindex="0"></div>
-  <div class="rodape"><div><b id="luzTit"></b><span id="luzSub"></span></div><button class="bt" onclick="fecharLuz();setTimeout(()=>abrirChat(luzServ),250)">Quero assim</button></div>
+  <div class="rodape"><div><b id="luzTit"></b><span id="luzSub"></span></div><button class="bt" onclick="fecharLuz();setTimeout(()=>abrirChat(luzQual()),250)">Quero assim</button></div>
   <button class="seta" style="left:16px" onclick="luzIr(-1)" aria-label="Anterior">‹</button><button class="seta" style="right:16px" onclick="luzIr(1)" aria-label="Próxima">›</button>
 </div>
 
@@ -886,7 +886,7 @@ const OBRAS=[
 ];
 const ALT={"italo-perfil": 420, "cozinha-preta": 871, "quarto-quadros": 714, "sala-jantar-ripado": 874, "quarto-quadros-lado": 714, "closet-tv": 716, "vestiario": 874, "portal-real": 871, "cozinha-u": 716, "italo-espaco": 874, "predio-branco": 874, "quarto-casal": 1041, "ripado-passeio": 1183, "gourmet-ladrilho": 874, "closet-espelho": 716, "quarto-madeira": 874, "lounge-luz": 874, "portal-colmeia": 872, "ripado-jardim": 1183, "mesa-plantas": 871, "fachada-ripado": 874, "varanda-pergolado": 714, "jantar-janela": 684, "gourmet-piscina": 495, "esboco-caderno": 872, "cozinha-geladeira": 716, "fachada-escura": 872, "fachada-garagem-preta": 495, "parede-quadros": 762, "closet-penteadeira": 716, "sala-jantar": 716, "video-varanda-capa": 960, "entrada-pedra": 871, "fachada-ripado-jardim": 768, "casa-arvores": 609, "fachada-garagem-carros": 874, "portal-remanso": 874, "obra-cozinha-italo": 1227},LARG={"italo-perfil": 420, "cozinha-preta": 780, "quarto-quadros": 1080, "sala-jantar-ripado": 780, "quarto-quadros-lado": 1080, "closet-tv": 1080, "vestiario": 780, "portal-real": 780, "cozinha-u": 1080, "italo-espaco": 780, "predio-branco": 780, "quarto-casal": 780, "ripado-passeio": 904, "gourmet-ladrilho": 780, "closet-espelho": 1080, "quarto-madeira": 780, "lounge-luz": 780, "portal-colmeia": 780, "ripado-jardim": 909, "mesa-plantas": 780, "fachada-ripado": 780, "varanda-pergolado": 780, "jantar-janela": 780, "gourmet-piscina": 1080, "esboco-caderno": 780, "cozinha-geladeira": 1080, "fachada-escura": 780, "fachada-garagem-preta": 1080, "parede-quadros": 780, "closet-penteadeira": 1080, "sala-jantar": 1080, "video-varanda-capa": 540, "entrada-pedra": 780, "fachada-ripado-jardim": 780, "casa-arvores": 780, "fachada-garagem-carros": 780, "portal-remanso": 780, "obra-cozinha-italo": 1080};
 const CATS=[['todos','Todos'],['fachadas','Casas e fachadas'],['interiores','Interiores'],['obras','Obras reais']];
-let catOn='todos',luzLista=[],luzServ='casa';
+let catOn='todos',luzLista=[],luzServ='casa';window.luzQual=()=>luzServ;
 function moverPil(){const b=$('#filtrosPort button.on'),p=$('#pilF');if(!b||!p)return;p.style.left=b.offsetLeft+'px';p.style.width=b.offsetWidth+'px'}
 function renderFiltros(){
  const box=$('#filtrosPort');box.querySelectorAll('button').forEach(b=>b.remove());
