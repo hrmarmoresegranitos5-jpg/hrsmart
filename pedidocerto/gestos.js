@@ -85,9 +85,32 @@
   }, { passive: true });
   function larga(e) {
     if (!P) return; var p = P; P = null; if (!p.f) return; engole = Date.now(); var o = p.o[p.d > 0 ? 'd' : 'e'], vai = e.type === 'pointerup' && Math.abs(p.d) >= LIM && o; p.l.style.transition = 'transform .3s cubic-bezier(.3,1.3,.5,1)'; p.l.style.transform = ''; p.f.style.transition = 'width .22s,opacity .22s'; p.f.style.width = 0; setTimeout(function () { p.f.remove(); p.l.style.transition = ''; }, 300);
-    if (vai) { var b = document.createElement('button'); b.hidden = true; b.dataset[ATR] = o[1]; for (var k in o[2]) b.dataset[k] = o[2][k]; document.body.append(b); setTimeout(function () { b.click(); b.remove(); }, 60); }
+    if (vai && o[3] && !calmo()) { p.l.style.transition = 'transform .2s ease-in,opacity .2s'; p.l.style.transform = 'translateX(' + (p.d > 0 ? 110 : -110) + '%)'; p.l.style.opacity = 0; p.f.style.transition = 'opacity .2s'; p.f.style.width = p.l.offsetWidth + 'px'; p.f.style.opacity = 0; }
+    if (vai) { var b = document.createElement('button'); b.hidden = true; b.dataset[ATR] = o[1]; for (var k in o[2]) b.dataset[k] = o[2][k]; document.body.append(b); if (o[3] && !calmo()) some(p.l, 180).then(function () { b.click(); b.remove(); }); else setTimeout(function () { b.click(); b.remove(); }, 60); }
   }
   document.addEventListener('pointerup', larga); document.addEventListener('pointercancel', larga);
+  // item que sai da lista: encolhe até sumir, para os de baixo subirem sem pulo. Devolve uma promessa; quem chama redesenha depois
+  function some(l, espera) {
+    return new Promise(function (ok) { if (!l || !l.isConnected || calmo()) return ok(); setTimeout(function () {
+      var h = l.offsetHeight, c = getComputedStyle(l); l.style.boxSizing = 'border-box'; l.style.height = h + 'px'; l.style.overflow = 'hidden'; void l.offsetWidth;
+      l.style.transition = 'height .22s ease,margin .22s ease,padding .22s ease,opacity .18s'; l.style.height = 0; l.style.marginTop = l.style.marginBottom = 0; l.style.paddingTop = l.style.paddingBottom = 0; l.style.opacity = 0; if (c.borderTopWidth) l.style.borderWidth = 0;
+      setTimeout(ok, 230); }, espera || 0); });
+  }
+  // contador de letras: só aparece quando falta pouco para o limite do campo (maxlength a partir de 20)
+  var CT = null;
+  function letras(e) {
+    var c = e.target, m = c && c.maxLength, n = c && c.value ? c.value.length : 0, serve = m >= 20 && (c.tagName === 'TEXTAREA' || /^(text|search|)$/.test(c.type || '')) && n >= m * .8;
+    if (!serve || e.type === 'focusout') { if (CT) CT.hidden = true; return; }
+    if (!CT) { CT = document.createElement('div'); CT.className = 'hr-letras'; CT.setAttribute('aria-live', 'polite'); document.body.append(CT); }
+    var r = c.getBoundingClientRect(), f = m - n; CT.textContent = f ? 'faltam ' + f : 'limite de ' + m + ' letras'; CT.classList.toggle('fim', !f); CT.hidden = false; CT.style.top = (r.bottom - 9) + 'px'; CT.style.left = Math.max(8, r.right - CT.offsetWidth - 10) + 'px';
+  }
+  document.addEventListener('input', letras); document.addEventListener('focusout', letras); addEventListener('scroll', function () { if (CT) CT.hidden = true; }, true);
+  // fileira que rola para o lado: a beira esfuma enquanto tem mais coisa naquele lado
+  var BS = '.chips,.abas,.rap-l,.d-per,.rap-cats,.cl-dias,.cl-tipos,.cl-gal,.mods,.sugs,.cx-abas,.cv-rap,.mini-f,.dv-f,[data-beira]', BV = new WeakSet(), BT;
+  function beira1(e) { var s = e.scrollWidth - e.clientWidth, x = e.scrollLeft; e.classList.toggle('hr-b-d', s > 8 && x < s - 4); e.classList.toggle('hr-b-e', s > 8 && x > 4); }
+  function beira() { clearTimeout(BT); BT = setTimeout(function () { document.querySelectorAll(BS).forEach(function (e) { if (!BV.has(e)) { BV.add(e); e.addEventListener('scroll', function () { beira1(e); }, { passive: true }); } beira1(e); }); }, 250); }
+  function liga() { beira(); new MutationObserver(beira).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', beira); }
+  if (document.body) liga(); else document.addEventListener('DOMContentLoaded', liga);
   function mostraPuxar(l) { if (!l || calmo()) return; l.classList.add('hr-dica'); setTimeout(function () { l.classList.remove('hr-dica'); }, 1300); }
   // segurar: dispara "hr-segurou" no elemento com data-segura
   var L = 0;
@@ -101,5 +124,5 @@
     l.forEach(function (x, i) { var k = document.createElement('button'), t = document.createElement('span'); k.type = 'button'; k.setAttribute('role', 'menuitem'); k.style.setProperty('--i', i); k.dataset[ATR] = x[2]; for (var n in x[3] || {}) k.dataset[n] = x[3][n]; k.innerHTML = x[0]; t.textContent = x[1]; k.append(t); m.append(k); });
     d.append(m); document.body.append(d); var w = m.offsetWidth, e = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)); m.style.left = e + 'px'; m.style.transformOrigin = r.left + r.width / 2 - e + 'px 100%'; d.addEventListener('click', function () { setTimeout(function () { d.remove(); }, 0); });
   }
-  window.HRGestos = { atalhos: atalhos, icones: icones, toca: toca, despede: despede, conta: conta, rola: rola, mostraPuxar: mostraPuxar, calmo: calmo };
+  window.HRGestos = { atalhos: atalhos, icones: icones, toca: toca, despede: despede, conta: conta, rola: rola, mostraPuxar: mostraPuxar, some: some, calmo: calmo };
 })();

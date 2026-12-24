@@ -45,6 +45,14 @@
 [data-segura]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media (prefers-reduced-motion:reduce){.hr-atl,.hr-atl *,.gesto .gi *,.hr-dig i,.hr-dig::before,.hr-dica{animation:none!important}}
 
+/* contador de letras perto do limite */
+.hr-letras{position:fixed;z-index:9990;font:600 11px/1 system-ui,sans-serif;padding:4px 8px;border-radius:999px;background:var(--atl-fundo,#fff);color:inherit;border:1px solid var(--atl-linha,rgba(127,127,127,.35));box-shadow:0 2px 8px rgba(0,0,0,.18);pointer-events:none;font-variant-numeric:tabular-nums;animation:g-letras .18s ease-out}.hr-letras[hidden]{display:none}.hr-letras.fim{background:#b3261e;color:#fff;border-color:transparent}@keyframes g-letras{from{opacity:0;transform:translateY(4px)}}
+/* beira que esfuma: tem mais para o lado */
+.hr-b-d{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 30px),transparent)}
+.hr-b-e{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 30px),transparent)}
+.hr-b-d.hr-b-e{-webkit-mask-image:linear-gradient(to right,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to right,transparent,#000 30px,#000 calc(100% - 30px),transparent)}
+@media (prefers-reduced-motion:reduce){.hr-letras{animation:none}}
+
 /* Pedido Certo */
 :root{--atl-fundo:var(--card);--atl-linha:var(--line);--atl-toque:rgba(127,127,127,.18)}
 .kds,.gavisos,.gped,.wrap .card{position:relative}.hr-puxa{border-radius:var(--canto-i)}

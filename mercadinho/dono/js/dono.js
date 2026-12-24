@@ -365,7 +365,7 @@ const ligar = {
     $$('[data-ced]').forEach(b => b.onclick = () => editarConta(conta(b.dataset.ced))); $$('[data-cpg]').forEach(b => b.onclick = () => pagarConta(conta(b.dataset.cpg)));
     $$('[data-apaga]').forEach(b => b.onclick = async () => {
       if (!confirm('Apagar este gasto?')) return;
-      await DB.del('despesas', b.dataset.apaga); S.dados.gastos = S.dados.gastos.filter(g => g.id !== b.dataset.apaga); pintar(); toast('Gasto apagado');
+      await DB.del('despesas', b.dataset.apaga); await GS?.some(b.closest('.d-l')); S.dados.gastos = S.dados.gastos.filter(g => g.id !== b.dataset.apaga); pintar(); toast('Gasto apagado');
     });
   },
   estoque() {

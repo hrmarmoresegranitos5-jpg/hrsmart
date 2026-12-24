@@ -1021,7 +1021,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 })();
 
 </script>
-<link rel="stylesheet" href="gestos.css?v=2"><script src="gestos.js?v=2"></script>
+<link rel="stylesheet" href="gestos.css?v=3"><script src="gestos.js?v=3"></script>
 <script src="monte.js?v=3"></script>
 <script src="ramos.js?v=2"></script>
 <script src="nuvem.js?v=2"></script>
@@ -1917,8 +1917,8 @@ function vGarcom(){
   <div class="ghead"><span class="gav">${esc(g.user.slice(0,1))}</span><div class="grow"><b>${oi}, ${esc(g.user)}</b><div class="mut small">${chs.length+prontos.length?`Você tem ${chs.length+prontos.length} ${chs.length+prontos.length>1?'coisas':'coisa'} para fazer`:'Tudo em dia por aqui 👌'}</div></div><button class="gsair" onclick="ui.gar.user='';SS.removeItem('pc_gar');render()">Sair</button></div>
   <div class="gkpi"><div class="k ok"><b>${ocup}</b><span>ocupadas</span></div><div class="k"><b>${livres}</b><span>livres</span></div><div class="k warn ${chs.length?'on':''}"><b>${chs.length}</b><span>chamando</span></div><div class="k pr ${prontos.length?'on':''}"><b>${prontos.length}</b><span>prontos</span></div></div>${CHURR()?resHoje():''}
   ${chs.length||prontos.length?`<div class="gsec">Fazer agora</div><div class="gavisos">
-    ${chs.map(c=>`<div class="gav-it ${c.tipo}"${puxa(['Fui lá','pxAtender',{id:c.id}])}><span class="gi">${ico[c.tipo]||'🔔'}</span><div class="grow"><b>${esc(mn(c.mesa))}</b><div class="small">${nomeCh[c.tipo]||esc(c.tipo)} · há <span data-t="${c.em}"></span></div></div><button class="btn acc hr-bt3d" onclick="atender('${c.id}')">Fui lá</button></div>`).join('')}
-    ${prontos.map(o=>`<div class="gav-it pronto"${puxa(['Entreguei','pxEntregar',{pid:o.p.id,ix:o.ix}])}><span class="gi">🍽️</span><div class="grow"><b>${esc(mn(o.p.mesa))}</b><div class="small">${o.it.qtd}x ${esc(o.it.nome)} está pronto</div></div><button class="btn ok hr-bt3d" onclick="entregar(${o.p.id},${o.ix})">Entreguei</button></div>`).join('')}</div>`:''}
+    ${chs.map(c=>`<div class="gav-it ${c.tipo}"${puxa(['Fui lá','pxAtender',{id:c.id},1])}><span class="gi">${ico[c.tipo]||'🔔'}</span><div class="grow"><b>${esc(mn(c.mesa))}</b><div class="small">${nomeCh[c.tipo]||esc(c.tipo)} · há <span data-t="${c.em}"></span></div></div><button class="btn acc hr-bt3d" onclick="atender('${c.id}')">Fui lá</button></div>`).join('')}
+    ${prontos.map(o=>`<div class="gav-it pronto"${puxa(['Entreguei','pxEntregar',{pid:o.p.id,ix:o.ix},1])}><span class="gi">🍽️</span><div class="grow"><b>${esc(mn(o.p.mesa))}</b><div class="small">${o.it.qtd}x ${esc(o.it.nome)} está pronto</div></div><button class="btn ok hr-bt3d" onclick="entregar(${o.p.id},${o.ix})">Entreguei</button></div>`).join('')}</div>`:''}
   <div class="gsec">Mesas <span class="gleg"><i class="l"></i>livre <i class="o"></i>ocupada <i class="c"></i>conta</span></div>
   <div class="gmesas">${S.mesas.map(m=>{const ct=conta(m),rs=rascunhosMesa(m.n).length,pr=prontos.filter(o=>o.p.mesa===m.n).length,min=m.abertaEm?Math.floor((now()-m.abertaEm)/60000):0;
     return `<button class="gm ${m.status} ${chamando.has(m.n)?'chama':''} ${g.mesa===m.n?'sel':''}" onclick="selMesaGar(${m.n})">
