@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-gestos="act">
 <head>
 <meta charset="utf-8">
 <meta property="og:type" content="website"><meta property="og:site_name" content="HR Smart"><meta property="og:title" content="Pedido Certo · HR Smart"><meta property="og:description" content="Cardápio na mesa por QR Code, garçom, cozinha e caixa."><meta property="og:image" content="https://hrsmart.app.br/kit/previas/pedidocerto.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image">
@@ -337,7 +337,7 @@ body.qr #demo{display:none}
 .gm .gtot{font-weight:700;font-size:13.5px}
 .gm .gst{font-size:11.5px;color:var(--mut);font-weight:600}
 .gm.livre b{color:var(--mut)}
-.gm.chama{animation:gchama 1s infinite;border-color:var(--warn)!important}
+.gm.chama{animation:gchama 1s infinite;border-color:var(--warn)!important;width:auto;height:auto}
 @keyframes gchama{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.7)}50%{box-shadow:0 0 0 8px rgba(251,191,36,0)}}
 .gm.sel{outline:3px solid var(--acc);outline-offset:2px;transform:translateY(-2px)}
 .gbad{position:absolute;top:9px;left:0;right:0;justify-content:center;display:flex;gap:3px}
@@ -1021,6 +1021,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 })();
 
 </script>
+<link rel="stylesheet" href="gestos.css?v=1"><script src="gestos.js?v=1"></script>
 <script src="monte.js?v=3"></script>
 <script src="ramos.js?v=2"></script>
 <script src="nuvem.js?v=2"></script>
@@ -1339,6 +1340,7 @@ function render(){
   try{if(window.HRMicro)HRMicro.iniciar(document);}catch(e){}
   if(window._tourOn)setTimeout(tourAlvo,60);else setTimeout(novidadesPC,400);
   try{if(window.HREfeitos){HREfeitos.iniciar(app);if(nova)app.querySelectorAll('.kc2 b,.atal b').forEach(el=>{const t=el.textContent,m=t.replace(/[^\d,]/g,'');if(!m||/★/.test(t))return;const v=+m.replace(/\./g,'').replace(',','.');if(!isFinite(v))return;const din=/R\$/.test(t);HREfeitos.rola(el,v,{formato:din?brl:(x=>Math.round(x).toLocaleString('pt-BR')),tempo:650});});}}catch(e){}
+  if(nova&&window.HRGestos)HRGestos.toca(document.querySelector("#demo button.on"));
   tick();impVe();
 }
 function tick(){document.querySelectorAll('[data-t]').forEach(el=>{const s=Math.floor((now()-+el.dataset.t)/1000);el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');const k=el.closest('.kc');if(k){k.classList.toggle('w',s>=600&&s<1200);k.classList.toggle('l',s>=1200);}})}
@@ -1915,8 +1917,8 @@ function vGarcom(){
   <div class="ghead"><span class="gav">${esc(g.user.slice(0,1))}</span><div class="grow"><b>${oi}, ${esc(g.user)}</b><div class="mut small">${chs.length+prontos.length?`Você tem ${chs.length+prontos.length} ${chs.length+prontos.length>1?'coisas':'coisa'} para fazer`:'Tudo em dia por aqui 👌'}</div></div><button class="gsair" onclick="ui.gar.user='';SS.removeItem('pc_gar');render()">Sair</button></div>
   <div class="gkpi"><div class="k ok"><b>${ocup}</b><span>ocupadas</span></div><div class="k"><b>${livres}</b><span>livres</span></div><div class="k warn ${chs.length?'on':''}"><b>${chs.length}</b><span>chamando</span></div><div class="k pr ${prontos.length?'on':''}"><b>${prontos.length}</b><span>prontos</span></div></div>${CHURR()?resHoje():''}
   ${chs.length||prontos.length?`<div class="gsec">Fazer agora</div><div class="gavisos">
-    ${chs.map(c=>`<div class="gav-it ${c.tipo}"><span class="gi">${ico[c.tipo]||'🔔'}</span><div class="grow"><b>${esc(mn(c.mesa))}</b><div class="small">${nomeCh[c.tipo]||esc(c.tipo)} · há <span data-t="${c.em}"></span></div></div><button class="btn acc hr-bt3d" onclick="atender('${c.id}')">Fui lá</button></div>`).join('')}
-    ${prontos.map(o=>`<div class="gav-it pronto"><span class="gi">🍽️</span><div class="grow"><b>${esc(mn(o.p.mesa))}</b><div class="small">${o.it.qtd}x ${esc(o.it.nome)} está pronto</div></div><button class="btn ok hr-bt3d" onclick="entregar(${o.p.id},${o.ix})">Entreguei</button></div>`).join('')}</div>`:''}
+    ${chs.map(c=>`<div class="gav-it ${c.tipo}"${puxa(['Fui lá','pxAtender',{id:c.id}])}><span class="gi">${ico[c.tipo]||'🔔'}</span><div class="grow"><b>${esc(mn(c.mesa))}</b><div class="small">${nomeCh[c.tipo]||esc(c.tipo)} · há <span data-t="${c.em}"></span></div></div><button class="btn acc hr-bt3d" onclick="atender('${c.id}')">Fui lá</button></div>`).join('')}
+    ${prontos.map(o=>`<div class="gav-it pronto"${puxa(['Entreguei','pxEntregar',{pid:o.p.id,ix:o.ix}])}><span class="gi">🍽️</span><div class="grow"><b>${esc(mn(o.p.mesa))}</b><div class="small">${o.it.qtd}x ${esc(o.it.nome)} está pronto</div></div><button class="btn ok hr-bt3d" onclick="entregar(${o.p.id},${o.ix})">Entreguei</button></div>`).join('')}</div>`:''}
   <div class="gsec">Mesas <span class="gleg"><i class="l"></i>livre <i class="o"></i>ocupada <i class="c"></i>conta</span></div>
   <div class="gmesas">${S.mesas.map(m=>{const ct=conta(m),rs=rascunhosMesa(m.n).length,pr=prontos.filter(o=>o.p.mesa===m.n).length,min=m.abertaEm?Math.floor((now()-m.abertaEm)/60000):0;
     return `<button class="gm ${m.status} ${chamando.has(m.n)?'chama':''} ${g.mesa===m.n?'sel':''}" onclick="selMesaGar(${m.n})">
@@ -1939,7 +1941,7 @@ function painelMesaGar(m){
   ${m.status==='aberta'?`<button class="ga" onclick="chamarContaGar(${m.n})"><i>🧾</i>Fechar conta</button>`:''}
   ${ct.resta<=0.009&&ct.total>0||ct.total===0?`<button class="ga ok hr-segure" data-segure="fecharMesa(${m.n})"><i>✅</i><span>Liberar mesa<span class="hr-dica">segure</span></span></button>`:''}</div>
   ${rascunhosMesa(m.n).map((r,k,a)=>`<div class="rasc"><div class="row sp"><b>✏️ Cliente escolhendo${a.length>1?' · celular '+(k+1):''}</b><span class="mut small">ainda não enviou</span></div>${r.itens.map(i=>`<div class="ri"><span>${i.qtd}x</span>${esc(i.nome)}</div>`).join('')}</div>`).join('')}
-  ${peds.length?`<div class="gsec">Pedidos da mesa</div>`+peds.map(p=>`<div class="gped"><div class="small mut">#${String(p.id).slice(-4)} · ${hhmm(p.em)} · ${esc(p.origem)}</div>${barraTempo(p)}${p.itens.map((i,ix)=>{const esp=['novo','preparo'].includes(i.status)?Math.floor((now()-p.em)/60000):0;return `<div class="gli ${i.status}"><span class="q">${i.qtd}x</span><div class="grow">${esc(i.nome)}${itemDesc(i)}${esp>=15?`<span class="gesp">⏱ esperando há ${esp} min</span>`:''}</div><span class="st ${i.status}">${nst[i.status]||i.status}</span>${i.status!=='cancelado'?`<button class="mais1" onclick="garMaisUm(${p.id},${ix})" aria-label="Mais 1">+1</button>`:''}</div>`}).join('')}</div>`).join(''):'<div class="gvazio">🍽️<br>Nenhum pedido ainda.<br><span class="small">Toque em <b>Lançar pedido</b> ou espere o cliente pedir pelo QR.</span></div>'}
+  ${peds.length?`<div class="gsec">Pedidos da mesa</div>`+peds.map(p=>`<div class="gped"><div class="small mut">#${String(p.id).slice(-4)} · ${hhmm(p.em)} · ${esc(p.origem)}</div>${barraTempo(p)}${p.itens.map((i,ix)=>{const esp=['novo','preparo'].includes(i.status)?Math.floor((now()-p.em)/60000):0;return `<div class="gli ${i.status}"${i.status!=='cancelado'?puxa(['Mais 1','pxMais',{pid:p.id,ix}]):''}><span class="q">${i.qtd}x</span><div class="grow">${esc(i.nome)}${itemDesc(i)}${esp>=15?`<span class="gesp">⏱ esperando há ${esp} min</span>`:''}</div><span class="st ${i.status}">${nst[i.status]||i.status}</span>${i.status!=='cancelado'?`<button class="mais1" onclick="garMaisUm(${p.id},${ix})" aria-label="Mais 1">+1</button>`:''}</div>`}).join('')}</div>`).join(''):'<div class="gvazio">🍽️<br>Nenhum pedido ainda.<br><span class="small">Toque em <b>Lançar pedido</b> ou espere o cliente pedir pelo QR.</span></div>'}
   <div class="gcontas"><div class="tot"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>${ct.serv?`<div class="tot"><span>Serviço ${S.loja.taxa}%</span><span>${brl(ct.serv)}</span></div>`:''}
   ${ct.pago?`<div class="tot" style="color:var(--ok)"><span>Pago</span><span>${brl(ct.pago)}</span></div>`:''}<div class="tot big"><span>Falta</span><span>${brl(ct.resta)}</span></div></div>
   <p class="mut small center">Cancelar item já enviado só pelo caixa ou pelo dono.</p></div>`;
@@ -1978,6 +1980,18 @@ function fecharMesa(n){
   save();toast(mn(n)+' liberada');
 }
 
+/* ===== Gestos (kit/gestos, Padrão HR 62): puxar a linha e atalhos ao segurar o menu. Sempre um caminho a mais, nunca o único ===== */
+const puxa=(d,e)=>window.HRGestos?` data-puxa="${esc(JSON.stringify({d,...(e?{e}:{})}))}"`:'';
+const GA={pxKds:d=>kds(+d.pid,d.idx,d.st),pxImpCoz:d=>impCozinha(+d.pid),pxAtender:d=>atender(d.id),pxEntregar:d=>entregar(+d.pid,+d.ix),pxMais:d=>garMaisUm(+d.pid,+d.ix),pxConta:d=>impConta(+d.n),pxDel:d=>impDel(+d.pid),
+  atZap:()=>{ui.atd={on:true,cart:[],cat:''};setView('caixa');},atDia:()=>{setView('caixa');fechamentoDia();},atTela:()=>telaCheia(),atImp:()=>impConf(),
+  atPn:d=>{ui.pn.tab=d.tab;setView('painel');}};
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]'),f=b&&GA[b.dataset.act];if(f)f(b.dataset);});
+addEventListener('hr-segurou',e=>{const G=window.HRGestos,b=e.target,k=b.dataset.v;if(!G||!matchMedia('(max-width:899px)').matches||$('#modal').classList.contains('on'))return;const I=G.icones,l=[];
+  if(k==='caixa'&&!(CHURR()&&!SS.getItem('pc_cxu')))l.push([I.atendente,'Pedido do WhatsApp','atZap'],[I.numeros,'Fechamento do dia','atDia']);
+  if(k==='cozinha'&&ui.view==='cozinha')l.push([I.olho,'Tela cheia','atTela'],[I.cardapio,'Imprimir sozinho','atImp']);
+  if(k==='painel')l.push([I.sacola,'Pedidos','atPn',{tab:'pedidos'}],[I.cardapio,'Cardápio','atPn',{tab:'cardapio'}],[I.numeros,'Relatórios','atPn',{tab:'relatorios'}]);
+  if(l.length)G.atalhos(b,l);});
+
 /* ===== COZINHA ===== */
 function vCozinha(){
   const set=ui.coz.setor,cards=[],cont={todos:0};S.setores.forEach(s=>cont[s]=0);
@@ -1992,7 +2006,7 @@ function vCozinha(){
   return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Cozinha</h2><span class="row"><span class="mut small">Mais antigo primeiro · amarelo 10 min · vermelho 20 min</span><button class="btn sm" onclick="telaCheia()">Tela cheia (TV)</button><button class="btn sm" aria-pressed="${impAuto()}" onclick="impConf()">${impAuto()?'Impressão automática ligada':'Imprimir sozinho'}</button>${NUV?PCNuvem.botaoAviso():''}</span></div>${ajuda('cozinha','Cada cartão é um pedido. Toque em Iniciar quando começar e em Pronto quando sair. O garçom é avisado na hora.')}${brasaBarra()}
   <div class="tabs" data-pilula="coz">${['todos',...S.setores].map(s=>`<button class="chip ${set===s?'on':''}" onclick="ui.coz.setor='${s}';render()">${s[0].toUpperCase()+s.slice(1)} (${cont[s]||0})</button>`).join('')}</div>
   ${cards.length?`<div class="kds">${cards.map(({p,its})=>{const todosPrep=its.every(o=>o.it.status==='preparo');const idx=its.map(o=>o.ix).join(',');
-    return `<div class="kc" data-pid="${p.id}"><div class="row sp"><b style="font-size:18px">${p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'Entrega':'Retirada')+' · '+esc(p.cliente.nome)}</b>${p.para?'':`<span class="t" data-t="${p.em}"></span>`}</div>
+    return `<div class="kc" data-pid="${p.id}"${puxa([todosPrep?'Pronto':'Iniciar','pxKds',{pid:p.id,idx,st:todosPrep?'pronto':'preparo'}],['Imprimir','pxImpCoz',{pid:p.id}])}><div class="row sp"><b style="font-size:18px">${p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'Entrega':'Retirada')+' · '+esc(p.cliente.nome)}</b>${p.para?'':`<span class="t" data-t="${p.em}"></span>`}</div>
     <div class="small mut">#${p.id} · ${esc(p.origem)}${p.agendado?' · AGENDADO':''}</div>${p.para?`<div class="klim">Encomenda para hoje às ${hhmm(p.para)}</div>`:limiteCoz(p)}
     ${its.map(({it})=>`<div class="ki"><div class="row sp"><b>${it.qtd}x ${esc(it.nome)}</b><span class="tag">${esc(it.setor)}</span></div>${prodDe(it).alc&&modOn('maior18')&&p.tipo==='mesa'?'<span class="t18">18+</span>':''}${itemDesc(it)}${it.status==='preparo'?'<span class="st preparo">preparando</span>':''}</div>`).join('')}
     <div class="row">${!todosPrep?`<button class="btn grow" onclick="kds(${p.id},'${idx}','preparo')">Iniciar</button>`:''}<button class="btn ok hr-bt3d grow" onclick="kds(${p.id},'${idx}','pronto')">Pronto</button><button class="btn" aria-label="Imprimir pedido" title="Imprimir" onclick="impCozinha(${p.id})">🖨</button></div></div>`}).join('')}</div>`:`<div class="card center mut">Nenhum pedido pendente${set!=='todos'?' neste setor':''}.</div>`}${cardEncomendas()}</div>`;
@@ -2014,9 +2028,9 @@ function vCaixa(){
   if(sel&&sel[0]==='m'){const m=mesaByN(+sel.slice(1));if(m&&m.status!=='livre')det=caixaMesa(m);}
   if(sel&&sel[0]==='d'){const p=S.pedidos.find(x=>x.id===+sel.slice(1));if(p&&!p.fechado)det=caixaDel(p);}
   return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Caixa</h2><span class="row">${CHURR()?`<button class="btn acc hr-bt3d" onclick="abrirSelf()">⚖️ Self-service</button>`:''}<button class="btn ${CHURR()?'':'acc hr-bt3d'}" onclick="ui.atd={on:true,cart:[],cat:''};render();scrollTo(0,0)">📞 Pedido do WhatsApp</button>${CHURR()?`<button class="btn sm" onclick="SS.removeItem('pc_cxu');render()">Sair (${esc(SS.getItem('pc_cxu')||'')})</button>`:''}<button class="btn sm" onclick="fechamentoDia()">Fechamento do dia</button></span></div>${alertaEstoque()}${dinheiroEntregadores()}${ajuda('caixa','Escolha a mesa ou o delivery, receba (Pix confirma sozinho) e feche. Cancelar item pede o PIN do dono.')}<div class="cols"><div>
-  <div class="card"><h3>Mesas ocupadas</h3>${mesas.length?mesas.map(m=>{const ct=conta(m);return `<div class="li ${sel==='m'+m.n?'on':''}" onclick="ui.cx.sel='m${m.n}';render()"><span><b>${nomeMesa(m)}</b> <span class="mut small">${m.status==='conta'?'· pediu conta':m.status==='paga'?'· paga':''}</span></span><span>${brl(ct.resta)}</span></div>`}).join(''):'<p class="mut small">Nenhuma.</p>'}
+  <div class="card"><h3>Mesas ocupadas</h3>${mesas.length?mesas.map(m=>{const ct=conta(m);return `<div class="li ${sel==='m'+m.n?'on':''}"${puxa(['Imprimir','pxConta',{n:m.n}])} onclick="ui.cx.sel='m${m.n}';render()"><span><b>${nomeMesa(m)}</b> <span class="mut small">${m.status==='conta'?'· pediu conta':m.status==='paga'?'· paga':''}</span></span><span>${brl(ct.resta)}</span></div>`}).join(''):'<p class="mut small">Nenhuma.</p>'}
   <div class="row" style="margin-top:6px"><select id="cxab" style="width:auto">${S.mesas.filter(m=>m.status==='livre').map(m=>`<option>${m.n}</option>`).join('')}</select><button class="btn sm" onclick="ui.gar.user='';abrirMesa(+$('#cxab').value)">Abrir mesa</button></div></div>
-  <div class="card"><h3>Delivery e retirada</h3>${dels.length?dels.map(p=>`<div class="li ${sel==='d'+p.id?'on':''}" onclick="ui.cx.sel='d${p.id}';render()"><span><b>#${p.id}</b> ${esc(p.cliente.nome)}<br><span class="mut small">${etapaDelivery(p)} · ${p.pago?'pago':'a receber'}</span></span><span>${brl(totDel(p))}</span></div>`).join(''):'<p class="mut small">Nenhum.</p>'}</div>
+  <div class="card"><h3>Delivery e retirada</h3>${dels.length?dels.map(p=>`<div class="li ${sel==='d'+p.id?'on':''}"${puxa(['Motoboy','pxDel',{pid:p.id}])} onclick="ui.cx.sel='d${p.id}';render()"><span><b>#${p.id}</b> ${esc(p.cliente.nome)}<br><span class="mut small">${etapaDelivery(p)} · ${p.pago?'pago':'a receber'}</span></span><span>${brl(totDel(p))}</span></div>`).join(''):'<p class="mut small">Nenhum.</p>'}</div>
   </div><div>${det}</div></div></div>`;
 }
 function caixaMesa(m){
@@ -2877,14 +2891,15 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
     entregador:'<circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="M9 17.5h6l2-6h-4l-2 4"/><path d="M13 7h3l1 4.5"/>'};
   const CURTO={painel:'Dono',garcom:'Garçom',cozinha:'Cozinha',caixa:'Caixa',cliente:'Cardápio',entregador:'Entrega'};
   const GICO={garcom:IC.garcom,caixa:IC.caixa,painel:'<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',entregador:IC.entregador};
-  document.querySelectorAll('#demo button[data-v]').forEach(b=>{const k=b.dataset.v;if(k==='entregador'&&modOn('entregadores'))b.hidden=false;if(IC[k])b.innerHTML=SV(IC[k])+`<span>${CURTO[k]}</span>`;b.title=CURTO[k];});
+  document.querySelectorAll('#demo button[data-v]').forEach(b=>{const k=b.dataset.v;if(k==='entregador'&&modOn('entregadores'))b.hidden=false;const gi=window.HRGestos&&HRGestos.icones[k==='cliente'?'cardapio':k];if(IC[k])b.innerHTML=(gi||SV(IC[k]))+`<span>${CURTO[k]}</span>`;if(k==='caixa'||k==='cozinha'||k==='painel')b.setAttribute('data-segura','');b.title=CURTO[k];});
   const tb=document.getElementById('btTour');if(tb)tb.textContent='Apresentação';
   // ícones desenhados no lugar dos emojis das telas de entrada
   new MutationObserver(()=>{document.querySelectorAll('.gico').forEach(g=>{if(g.dataset.ok)return;g.dataset.ok=1;const k=ui.view;g.innerHTML=SV(GICO[k]||GICO.painel);});}).observe(document.getElementById('app'),{childList:true,subtree:true});
   // pílula encolhe ao rolar e ícone pula
   const nav=document.getElementById('demo'),cel=matchMedia('(max-width:899px)');let ult=scrollY,ac=0;
   addEventListener('scroll',()=>{if(!cel.matches)return;const y=scrollY,d=y-ult;ult=y;if(y<80||y+innerHeight>=document.documentElement.scrollHeight-30){ac=0;nav.classList.remove('encolhe');return;}ac=(d>0)===(ac>0)?ac+d:d;if(ac>24)nav.classList.add('encolhe');else if(ac<-14)nav.classList.remove('encolhe');},{passive:true});
-  nav.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-v]');if(!b||matchMedia('(prefers-reduced-motion: reduce)').matches)return;b.classList.remove('pula');void b.offsetWidth;b.classList.add('pula');});
+  // o gesto do ícone (kit/gestos) substitui o pulo antigo
+  if(window.HRGestos){const at=nav.querySelector('button.on');if(at)HRGestos.toca(at);}else nav.addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-v]');if(!b||matchMedia('(prefers-reduced-motion: reduce)').matches)return;b.classList.remove('pula');void b.offsetWidth;b.classList.add('pula');});
   // demonstração pronta: entregadores e 30 dias de movimento
   if(DEMO_PC){let mud=0;if(!S.entregadores||!S.entregadores.length){S.entregadores=[{nome:'Carlos',tel:''},{nome:'Zé Moto',tel:''}];mud=1;}
     if(S.vendas.length<5){gerarDemoJa(true);mud=0;

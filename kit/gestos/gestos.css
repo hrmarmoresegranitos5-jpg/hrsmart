@@ -28,6 +28,10 @@
 .gesto .gi-comandas .a{animation-name:g-sol}
 .gesto .gi-encomendas .a{transform-origin:12px 12px;animation-name:g-chama}@keyframes g-chama{0%{transform:scaleY(0)}60%{transform:scaleY(1.25)}}
 .gesto .gi-producao .a{transform-origin:12px 20px;animation-name:g-chama;animation-duration:.8s}
+.gesto .gi-painel *{transform-origin:12px 12px;animation-name:g-junta}.gesto .gi-painel .b{animation-duration:.7s}.gesto .gi-painel .c{animation-duration:.78s}.gesto .gi-painel .d{animation-duration:.88s}
+.gesto .gi-garcom .a{transform-origin:12px 18.500px;animation-name:g-balanca}
+.gesto .gi-cozinha .a{animation-name:g-sol;animation-duration:.8s}
+.gesto .gi-entregador .a{animation-name:g-anda}@keyframes g-anda{0%{transform:translateX(-6px);opacity:0}60%{transform:translateX(1.200px)}}
 /* atalhos ao segurar: cores vêm do sistema por --atl-fundo, --atl-linha e --atl-toque */
 .hr-atl{position:fixed;inset:0;z-index:9000;animation:hr-atl-f .16s}.hr-atl>div{position:absolute;display:grid;min-width:212px;padding:6px;border-radius:22px;background:var(--atl-fundo,#1c1a20);border:1px solid var(--atl-linha,#ffffff26);box-shadow:0 14px 44px #0006;animation:hr-atl-a .3s cubic-bezier(.25,1.35,.5,1)}.hr-atl button{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border:0;border-radius:16px;background:none;color:inherit;font:600 15.5px/1.2 inherit;font-family:inherit;text-align:left;animation:hr-atl-b .26s ease-out calc(60ms + var(--i)*45ms) backwards}.hr-atl button:active{background:var(--atl-toque,#ffffff1f)}.hr-atl svg{flex:none;width:24px;height:24px}@keyframes hr-atl-f{from{opacity:0}}@keyframes hr-atl-a{from{opacity:0;transform:scale(.4)}}@keyframes hr-atl-b{from{opacity:0;transform:translateY(10px)}}
 /* folha que desce ao fechar */

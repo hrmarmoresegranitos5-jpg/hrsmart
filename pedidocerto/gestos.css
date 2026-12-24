@@ -1,0 +1,50 @@
+/* Gestos HR — kit/gestos (Biblioteca 307). Cada ícone faz o gesto do que ele é, uma vez, ao aparecer ou ao tocar. */
+.gi{overflow:visible}.gi *{transform-box:view-box}.gi .t{stroke-dasharray:1;stroke-dashoffset:0}
+.gesto .gi *{animation-duration:.62s;animation-timing-function:cubic-bezier(.3,.8,.3,1);animation-delay:var(--at,0s);animation-fill-mode:backwards}
+.gesto .gi .t{animation-name:g-traco}@keyframes g-traco{from{stroke-dashoffset:1}}
+.gesto .gi-hoje .a{transform-origin:10px 20px;animation-name:g-porta}@keyframes g-porta{45%{transform:scaleX(.25)}}
+.gesto .gi-agenda .a{animation-name:g-pula}@keyframes g-pula{35%{transform:translateY(-2.500px)}}
+.gesto .gi-clientes .a{animation-name:g-pula}.gesto .gi-clientes .b{animation-name:g-chega}@keyframes g-chega{0%{transform:translateX(-4px);opacity:0}}
+.gesto .gi-caixa .a{animation-name:g-gaveta}@keyframes g-gaveta{40%{transform:translateX(-3.500px)}}
+.gesto .gi-mais *{transform-origin:4px 12px}.gesto .gi-mais .a{animation-name:g-linha}.gesto .gi-mais .b{animation-name:g-linha;animation-duration:.72s}.gesto .gi-mais .c{animation-name:g-linha;animation-duration:.82s}@keyframes g-linha{35%{transform:scaleX(.35)}}
+.gesto .gi-cilios .a{transform-origin:12px 17px;animation-name:g-pisca;animation-duration:.8s}.gesto .gi-cilios .s{animation-name:g-sobe}@keyframes g-pisca{0%,100%{transform:none}40%{transform:scaleY(-.45)}}@keyframes g-sobe{45%{transform:translateY(-1.800px)}}
+.gesto .gi-atendente .a{transform-origin:7px 18px;animation-name:g-fala}@keyframes g-fala{0%{transform:scale(.7)}55%{transform:scale(1.08)}}
+.gesto .gi-galeria .a{animation-name:g-sol}@keyframes g-sol{0%{transform:translateY(7px);opacity:0}}
+.gesto .gi-materiais .a{transform-origin:12px 20px;animation-name:g-balanca}.gesto .gi-materiais .b{animation-name:none}@keyframes g-balanca{20%{transform:rotate(-11deg)}45%{transform:rotate(9deg)}70%{transform:rotate(-5deg)}}
+.gesto .gi-receber .a,.gesto .gi-receber .b{transform-origin:12px 12px;animation-name:g-gira;animation-duration:.8s}.gesto .gi-receber .b{animation-name:g-gira2}@keyframes g-gira{from{transform:rotate(-360deg)}}@keyframes g-gira2{from{transform:rotate(-120deg)}}
+.gesto .gi-numeros *{transform-origin:12px 20px;animation-name:g-cresce}.gesto .gi-numeros .b{animation-duration:.76s}.gesto .gi-numeros .c{animation-duration:.9s}@keyframes g-cresce{0%{transform:scaleY(0)}65%{transform:scaleY(1.14)}}
+.gesto .gi-suporte .a{transform-origin:12px 10.500px;animation-name:g-mais}@keyframes g-mais{0%{transform:rotate(-180deg) scale(.2)}}
+.gesto .gi-ajustes .a{animation-name:g-esq}.gesto .gi-ajustes .b{animation-name:g-dir}@keyframes g-esq{0%{transform:translateX(-8px)}65%{transform:translateX(1.500px)}}@keyframes g-dir{0%{transform:translateX(8px)}65%{transform:translateX(-1.500px)}}
+.gesto .gi-divulgar .a{transform-origin:8px 14px;animation-name:g-balanca}.gesto .gi-divulgar .b,.gesto .gi-divulgar .c{animation-name:g-onda}.gesto .gi-divulgar .c{animation-duration:.95s}@keyframes g-onda{0%,30%{transform:translateX(-4px);opacity:0}}
+.gesto .gi-link .a{animation-name:g-la}.gesto .gi-link .b{animation-name:g-lb}@keyframes g-la{0%{transform:translate(4px,-4px)}60%{transform:translate(-.8px,.8px)}}@keyframes g-lb{0%{transform:translate(-4px,4px)}60%{transform:translate(.8px,-.8px)}}
+.gesto .gi-placa *{transform-origin:12px 12px;animation-name:g-junta}.gesto .gi-placa .b{animation-duration:.7s}.gesto .gi-placa .c{animation-duration:.78s}.gesto .gi-placa .d{animation-duration:.88s}@keyframes g-junta{0%{transform:scale(1.7);opacity:0}}
+.gesto .gi-olho .a{transform-origin:12px 12px;animation-name:g-fecha}@keyframes g-fecha{35%{transform:scaleY(.08)}}
+.gesto .gi-balcao .a{transform-origin:12px 4px;animation-name:g-toldo}.gesto .gi-balcao .b{transform-origin:10px 20px;animation-name:g-porta}@keyframes g-toldo{0%{transform:scaleY(.2)}65%{transform:scaleY(1.12)}}
+.gesto .gi-tesoura .a,.gesto .gi-tesoura .b{transform-origin:13.500px 12px;animation-name:g-corta1;animation-duration:.6s}.gesto .gi-tesoura .b{animation-name:g-corta2}@keyframes g-corta1{25%,75%{transform:rotate(-16deg)}50%{transform:rotate(3deg)}}@keyframes g-corta2{25%,75%{transform:rotate(16deg)}50%{transform:rotate(-3deg)}}
+.gesto .gi-sacola .a{animation-name:g-pula}
+.gesto .gi-vender .a{transform-origin:12px 12px;animation-name:g-mira}.gesto .gi-vender .b{animation-name:g-le;animation-duration:.8s}@keyframes g-mira{40%{transform:scale(.82)}}@keyframes g-le{0%{transform:translateY(-6px)}55%{transform:translateY(6px)}}
+.gesto .gi-produtos .a{transform-origin:3px 10px;animation-name:g-tampa}@keyframes g-tampa{40%{transform:rotate(-13deg)}}
+.gesto .gi-fiado .a{animation-name:g-pula}
+.gesto .gi-comandas .a{animation-name:g-sol}
+.gesto .gi-encomendas .a{transform-origin:12px 12px;animation-name:g-chama}@keyframes g-chama{0%{transform:scaleY(0)}60%{transform:scaleY(1.25)}}
+.gesto .gi-producao .a{transform-origin:12px 20px;animation-name:g-chama;animation-duration:.8s}
+.gesto .gi-painel *{transform-origin:12px 12px;animation-name:g-junta}.gesto .gi-painel .b{animation-duration:.7s}.gesto .gi-painel .c{animation-duration:.78s}.gesto .gi-painel .d{animation-duration:.88s}
+.gesto .gi-garcom .a{transform-origin:12px 18.500px;animation-name:g-balanca}
+.gesto .gi-cozinha .a{animation-name:g-sol;animation-duration:.8s}
+.gesto .gi-entregador .a{animation-name:g-anda}@keyframes g-anda{0%{transform:translateX(-6px);opacity:0}60%{transform:translateX(1.200px)}}
+/* atalhos ao segurar: cores vêm do sistema por --atl-fundo, --atl-linha e --atl-toque */
+.hr-atl{position:fixed;inset:0;z-index:9000;animation:hr-atl-f .16s}.hr-atl>div{position:absolute;display:grid;min-width:212px;padding:6px;border-radius:22px;background:var(--atl-fundo,#1c1a20);border:1px solid var(--atl-linha,#ffffff26);box-shadow:0 14px 44px #0006;animation:hr-atl-a .3s cubic-bezier(.25,1.35,.5,1)}.hr-atl button{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border:0;border-radius:16px;background:none;color:inherit;font:600 15.5px/1.2 inherit;font-family:inherit;text-align:left;animation:hr-atl-b .26s ease-out calc(60ms + var(--i)*45ms) backwards}.hr-atl button:active{background:var(--atl-toque,#ffffff1f)}.hr-atl svg{flex:none;width:24px;height:24px}@keyframes hr-atl-f{from{opacity:0}}@keyframes hr-atl-a{from{opacity:0;transform:scale(.4)}}@keyframes hr-atl-b{from{opacity:0;transform:translateY(10px)}}
+/* folha que desce ao fechar */
+.hr-saindo{position:fixed;inset:0;z-index:99;display:grid;align-items:end;pointer-events:none;background:#000a;transition:background .24s}.hr-saindo.vai{background:#0000}
+/* dígito que rola */
+.hr-dig{position:relative;display:inline-block;overflow:clip;overflow-clip-margin:1px;vertical-align:bottom}.hr-dig i{display:inline-block;font-style:normal;animation:r-entra .5s cubic-bezier(.3,1.1,.4,1) calc(var(--n)*35ms) backwards}.hr-dig::before{content:attr(data-v);position:absolute;inset:0;text-align:center;opacity:0;animation:r-sai .5s cubic-bezier(.3,1.1,.4,1) calc(var(--n)*35ms) backwards}@keyframes r-entra{from{transform:translateY(100%)}}@keyframes r-sai{from{transform:none;opacity:1}to{transform:translateY(-100%);opacity:1}}.hr-dig.desce i{animation-name:r-entra2}.hr-dig.desce::before{animation-name:r-sai2}@keyframes r-entra2{from{transform:translateY(-100%)}}@keyframes r-sai2{from{transform:none;opacity:1}to{transform:translateY(100%);opacity:1}}
+/* puxar a linha */
+[data-puxa]{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.hr-puxa{position:absolute;z-index:1;display:grid;align-items:center;overflow:hidden;color:#fff;pointer-events:none}.hr-puxa.d{left:0;background:#16703a;justify-items:start}.hr-puxa.e{right:0;background:#1f6f5c;justify-items:end}.hr-puxa b{padding:0 14px;white-space:nowrap;font-size:14.5px;opacity:.75;transform:scale(.9);transition:transform .18s cubic-bezier(.3,1.5,.5,1),opacity .18s}.hr-puxa.pronto b{opacity:1;transform:scale(1.06)}.hr-dica{animation:p-dica 1.2s cubic-bezier(.4,0,.2,1)}@keyframes p-dica{25%{transform:translateX(26px)}50%{transform:none}70%{transform:translateX(-20px)}}
+[data-segura]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){.hr-atl,.hr-atl *,.gesto .gi *,.hr-dig i,.hr-dig::before,.hr-dica{animation:none!important}}
+
+/* Pedido Certo */
+:root{--atl-fundo:var(--card);--atl-linha:var(--line);--atl-toque:rgba(127,127,127,.18)}
+.kds,.gavisos,.gped,.wrap .card{position:relative}.hr-puxa{border-radius:var(--canto-i)}
+#demo .gi{width:22px;height:22px}
+#app{overflow-x:clip}

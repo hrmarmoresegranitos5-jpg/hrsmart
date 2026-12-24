@@ -34,6 +34,12 @@
   icones.comandas = S('comandas', '<g class="a"><path d="M6 3.500h12V21l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500L6 21z"/></g><path class="t" pathLength="1" d="M9 8.500h6M9 12.500h6"/>');
   icones.encomendas = S('encomendas', '<path d="M4.500 12h15v8.500h-15z"/><path d="M4.500 16c2.500 1.800 5-1.800 7.500 0s5-1.800 7.500 0"/><path class="a" d="M12 12V8M12 3.800c1.300 1.200 1.300 2.700 0 2.700s-1.300-1.500 0-2.700z"/>');
   icones.producao = S('producao', '<path class="a" d="M12 3c.8 3.800 6 5.500 6 10.800A6 6 0 0 1 6 14c0-2.300 1.200-3.900 2.400-4.700.1 1.800.9 2.700 2 3.200C9.800 9 10.400 5.500 12 3z"/>');
+  // lanchonete (Pedido Certo)
+  icones.painel = S('painel', '<rect class="a" x="3.500" y="3.500" width="7" height="7" rx="1.500"/><rect class="b" x="13.500" y="3.500" width="7" height="7" rx="1.500"/><rect class="c" x="3.500" y="13.500" width="7" height="7" rx="1.500"/><path class="d" d="M14 17h6M17 14v6"/>');
+  icones.garcom = S('garcom', '<path d="M3.500 18.500h17"/><g class="a"><path d="M5.500 18.500a6.500 6.500 0 0 1 13 0"/><path d="M12 12V9.500"/><circle cx="12" cy="8" r="1.300"/></g>');
+  icones.cozinha = S('cozinha', '<path d="M5 11h14v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM3 11h18"/><path class="a" d="M9 8c-1.200-1.300 1.200-2.700 0-4.500M14.500 8c-1.200-1.300 1.200-2.700 0-4.500"/>');
+  icones.cardapio = S('cardapio', '<rect x="5" y="3" width="14" height="18" rx="2.500"/><path class="t" pathLength="1" d="M9 8h6M9 12h6M9 16h3"/>');
+  icones.entregador = S('entregador', '<g class="a"><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="17.500" cy="17.500" r="2.500"/><path d="M9 17.500h6l2-6h-4l-2 4M13 7h3l1 4.500"/></g>');
   // o sistema diz qual atributo dispara as ações: <html data-gestos="act"> usa data-act; sem nada, data-a
   var ATR = document.documentElement.dataset.gestos || 'a';
   var calmo = function () { return matchMedia('(prefers-reduced-motion:reduce)').matches; };
@@ -71,7 +77,7 @@
   function fundo() { var f = document.createElement('div'); f.className = 'hr-puxa'; f.setAttribute('aria-hidden', 'true'); f.innerHTML = '<b></b>'; f.style.top = P.l.offsetTop + 'px'; f.style.height = P.l.offsetHeight + 'px'; P.l.parentElement.append(f); return f; }
   document.addEventListener('pointermove', function (e) {
     if (!P) return; var dx = e.clientX - P.x, dy = e.clientY - P.y; if (!P.f) { if (Math.abs(dy) > 10) return P = null; if (Math.abs(dx) < 12) return; P.f = fundo(); P.l.style.transition = 'none'; clearTimeout(L); }
-    var k = dx > 0 ? 'd' : 'e', o = P.o[k]; if (!o) dx = 0; var a = Math.abs(dx); if (a > LIM) a = LIM + (a - LIM) * .35; P.d = dx > 0 ? a : -a; P.l.style.transform = 'translateX(' + P.d + 'px)'; P.f.className = 'hr-puxa ' + k + (a >= LIM ? ' pronto' : ''); P.f.style.width = a + 'px'; if (o) P.f.firstChild.textContent = o[0];
+    var k = dx > 0 ? 'd' : 'e', o = P.o[k], cx = P.l.parentElement.clientWidth - P.l.offsetLeft - P.l.offsetWidth, ex = k === 'd' ? P.l.offsetLeft + 'px' : 'auto', dr = k === 'e' ? cx + 'px' : 'auto'; if (!o) dx = 0; var a = Math.abs(dx); if (a > LIM) a = LIM + (a - LIM) * .35; P.d = dx > 0 ? a : -a; P.l.style.transform = 'translateX(' + P.d + 'px)'; P.f.className = 'hr-puxa ' + k + (a >= LIM ? ' pronto' : ''); P.f.style.width = a + 'px'; P.f.style.left = ex; P.f.style.right = dr; if (o) P.f.firstChild.textContent = o[0];
     if (a >= LIM && !P.v) { P.v = 1; navigator.vibrate && navigator.vibrate(10); } if (a < LIM) P.v = 0;
   }, { passive: true });
   function larga(e) {
