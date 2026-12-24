@@ -1,10 +1,10 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=44';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=44';
-import { RM, usaRamo, paginaDe, CURTO } from './ramos.js?v=44';
-import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=44';
-import { reduzFoto } from './core.js?v=44';
-import { qrSvg } from './qr.js?v=44';
+import { DB } from './db.js?v=45';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=45';
+import { RM, usaRamo, paginaDe, CURTO } from './ramos.js?v=45';
+import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=45';
+import { reduzFoto } from './core.js?v=45';
+import { qrSvg } from './qr.js?v=45';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 let R, L, SV = [], MD = [], G = [], IDE = [], BS = null, P, soltar = [];
@@ -36,11 +36,11 @@ const instaBt = (t, cl = 'b') => L?.instagram ? `<button class="${cl}" data-c="i
 const linkMod = x => { const u = new URL(linkPedido()); u.searchParams.set('m', `${x.t}-${x.id.replace(/^cat_/, '')}`); return u.href; };
 
 let olhoJa = false; // abre uma vez por visita; voltando de uma etapa, já aparece aberto
-function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=44').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
+function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=45').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
 function tela(topo) {
   const q = conta();
   R.innerHTML = { servicos: vServicos, hora: vHora, dados: vDados }[P.passo]() + barra(q);
-  if (P.passo === 'hora') pintaHoras(); else ligaOlho();
+  if (P.passo === 'hora') pintaHoras(); else { ligaOlho(); if (P.passo === 'servicos') buscaVagas(); }
   if (topo) scrollTo(0, 0), R.scrollTo?.(0, 0), R.parentElement?.scrollTo?.(0, 0);
 }
 function barra(q) {
@@ -100,11 +100,24 @@ function vServicos() {
     <div class="cl-ctas"><button class="b pri" data-c="vai" data-k="${temMod ? '#clModelos' : '#clSv'}">${temMod ? 'Ver modelos' : 'Ver serviços'}</button>${zapBt('WhatsApp', 'Oi! Vim pelo seu site.') || instaBt('Instagram')}</div></div></header>
   ${P.fora ? '<p class="cl-recado">Toque no modelo e em “Quero esta” para combinar o dia e o horário.</p>' : ''}${L.online?.recado ? `<p class="cl-recado">${esc(L.online.recado)}</p>` : ''}
   ${(meus => meus.length ? `<button class="cl-meu" data-c="meu" data-id="${meus[0].id}">${I.agenda}<span><b>Você já tem horário marcado</b><small>${esc(dCurta(meus[0].data))} às ${meus[0].hora}</small></span>${I.dir}</button>` : '')(le('unhas_meus_' + DB.bid, []).filter(m => m.data >= hoje()))}
+  ${P.fora ? '' : `<section class="cl-vg" id="clVg">${vVagas()}</section>`}
   <main class="cl-corpo site">${temMod ? `<section id="clModelos"><h2>Escolha seu modelo</h2><div id="clMod">${vModelos()}</div></section>` : ''}
   ${SV.length ? `<section id="clSv">${grupos.map(g => `<h2>${esc(grupos.length === 1 ? 'Serviços e preços' : g)}</h2><div class="cl-svs">${SV.filter(s => (s.grupo || 'Serviços') === g).map(s => { const on = P.ids.includes(s.id), d = `<span><b>${esc(s.nome)}</b>${s.desc ? `<small>${esc(s.desc)}</small>` : ''}<em>${dur(s.min)}</em></span><strong>${brl(s.preco)}</strong>`; return P.fora ? `<div class="cl-sv">${d}</div>` : `<button class="cl-sv ${on ? 'on' : ''}" data-c="sv" data-id="${s.id}" aria-pressed="${on}"><i>${I.ok}</i>${d}</button>`; }).join('')}</div>`).join('')}
   ${!P.fora && L.modulos.arte && L.arte?.preco > 0 ? `<h2>Nail art</h2><div class="cl-arte"><span><b>Em quantas unhas?</b><small>${brl(L.arte.preco)} por unha${L.arte.min ? `, mais ${L.arte.min} min cada` : ''}</small></span><div class="passo"><button data-c="arte" data-n="-1" aria-label="Menos uma" ${P.arte ? '' : 'disabled'}>−</button><output>${P.arte}</output><button data-c="arte" data-n="1" aria-label="Mais uma" ${P.arte < 10 ? '' : 'disabled'}>+</button></div></div>` : ''}</section>` : ''}</main>
   ${horarios() ? `<section class="cl-info" id="clInfo"><h2>Quando atendo</h2><dl>${horarios()}</dl>${L.endereco ? `<a class="b" target="_blank" rel="noopener" href="${esc(mapa(L.endereco))}">${I.dir}${esc(L.endereco)}</a>` : L.enderecoDepois ? '<p>O endereço aparece quando o horário é confirmado.</p>' : ''}</section>` : ''}
   <footer class="cl-pe">${L.instagram ? `<a href="https://instagram.com/${esc(L.instagram)}" target="_blank" rel="noopener">@${esc(L.instagram)}</a>` : ''}${zapBt('WhatsApp', 'Oi! Tenho uma dúvida.', 'lk')}<button class="lk" data-c="priv">Privacidade</button></footer>`;
+}
+// ---------- próximas vagas: a cliente vê na entrada e já começa pelo horário ----------
+const menorMin = () => conta().min || Math.min(...[...SV, ...MD, ...(BS ? [BS] : [])].map(s => +s.min || 30)), diaN = d => d === hoje() ? 'Hoje' : d === soma(hoje(), 1) ? 'Amanhã' : dCurta(d);
+function vVagas() { if (!P.vg) return '<h2>Próximas vagas</h2><div class="vg-l"><span class="osso"></span><span class="osso"></span></div>'; return P.vg.length ? `<h2>Próximas vagas</h2><div class="vg-l">${P.vg.map(v => `<div><b>${esc(diaN(v.d))}</b><span>${v.h.map(h => `<button data-c="vaga" data-d="${v.d}" data-h="${h}" aria-pressed="${P.quer?.d === v.d && P.quer.h === h}" class="${P.quer?.d === v.d && P.quer.h === h ? 'on' : ''}">${h}</button>`).join('')}</span></div>`).join('')}</div>` : ''; }
+async function buscaVagas() {
+  const cx = () => R.querySelector('#clVg'), p = P; if (P.vg || !cx()) return;
+  try {
+    const m = menorMin(), ds = Array.from({ length: Math.min(21, L.online.diasMax || 60) + 1 }, (_, i) => soma(hoje(), i)).filter(d => diaCfg(L, d).aberto && !feriado(d)).slice(0, 7);
+    const l = await Promise.all(ds.map(async d => { const oc = new Set((await DB.lista('slots', ['data', '==', d])).map(s => s.hora)), h = []; let fim = -1; for (const x of livres(L, d, m, oc, { antecedenciaH: L.online.antecedenciaH })) if (min(x) >= fim) { h.push(x); fim = min(x) + m; } return { d, h: h.length > 4 ? [0, 1, 2, 3].map(i => h[Math.round(i * (h.length - 1) / 3)]) : h }; }));
+    if (p !== P) return; P.vg = l.filter(v => v.h.length).slice(0, 3);
+  } catch (e) { console.error(e); if (p !== P) return; P.vg = []; }
+  const c = cx(); if (c) P.vg.length ? c.innerHTML = vVagas() : c.remove();
 }
 function vHora() {
   const ds = Array.from({ length: Math.min(90, L.online.diasMax || 60) + 1 }, (_, i) => soma(hoje(), i));
@@ -120,7 +133,8 @@ async function pintaHoras() {
   cx.innerHTML = '<span class="osso"></span>'.repeat(8); const q = conta(); let oc;
   try { oc = new Set((await DB.lista('slots', ['data', '==', d])).map(s => s.hora)); } catch { cx.innerHTML = '<p>Não consegui ver os horários. Confira a internet e toque no dia de novo.</p>'; return; }
   if (d !== P.data || P.passo !== 'hora') return; const l = livres(L, d, q.min, oc, { antecedenciaH: L.online.antecedenciaH });
-  if (P.hora && !l.includes(P.hora)) P.hora = '';
+  if (P.quer) { const h = P.quer.h, era = P.quer.d === d; P.quer = null; if (era) { P.hora = l.includes(h) ? h : ''; if (!P.hora) toast(`Às ${h} não cabe ${dur(q.min)}. Escolha outro horário.`); } trocaBarra(); }
+  if (P.hora && !l.includes(P.hora)) { P.hora = ''; trocaBarra(); }
   if (P.auto && !l.length) { P.auto = 0; try { if (await proximo() && P.passo === 'hora') return tela(); } catch { } if (P.passo !== 'hora' || d !== P.data) return; } P.auto = 0; // abre no primeiro dia com vaga
   const bloco = (t, a) => a.length ? `<h3>${t}</h3><div>${a.map(h => `<button data-c="hora" data-h="${h}" class="${h === P.hora ? 'on' : ''}">${h}</button>`).join('')}</div>` : '';
   cx.innerHTML = l.length ? bloco('Manhã', l.filter(h => h < '12:00')) + bloco('Tarde', l.filter(h => h >= '12:00' && h < '18:00')) + bloco('Noite', l.filter(h => h >= '18:00')) : `<p>Nenhum horário livre de ${dur(q.min)} neste dia.</p><button class="b" data-c="prox">Procurar o próximo dia livre</button>${zapBt('Me avise se abrir uma vaga', `Oi! Queria ${q.itens.map(i => i.nome).join(' + ')} em ${dCurta(d)}, mas não tem horário. Pode me avisar se abrir uma vaga?`)}`;
@@ -140,8 +154,9 @@ async function clique(e) {
   if (a === 'vai') R.querySelector(b.dataset.k)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   if (a === 'insta') noInsta('Oi! Vim pelo seu site e queria marcar um horário.'); if (a === 'zoom') zoom(+b.dataset.i); if (a === 'semFoto') { P.ref = null; pintaMod(); marca(); } if (a === 'mandaFoto') mandaFoto(b);
   if (a === 'arte') { P.arte = Math.max(0, Math.min(10, P.arte + +b.dataset.n)); P.hora = ''; const c = b.parentElement; c.children[1].textContent = P.arte; c.children[0].disabled = !P.arte; c.children[2].disabled = P.arte > 9; trocaBarra(); }
-  if (a === 'segue') { P.passo = P.passo === 'servicos' ? 'hora' : 'dados'; tela(1); }
-  if (a === 'volta') { P.passo = b.dataset.p; tela(1); }
+  if (a === 'vaga') { P.quer = { d: b.dataset.d, h: b.dataset.h }; P.hora = ''; if (P.ids.length) { P.auto = 0; P.data = P.quer.d; P.passo = 'hora'; return tela(1); } R.querySelector('#clVg').innerHTML = vVagas(); toast(`${diaN(P.quer.d)} às ${P.quer.h}. Agora escolha ${SV.length ? 'o serviço' : 'o modelo'}.`, 'ok'); R.querySelector(SV.length ? '#clSv' : '#clModelos')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
+  if (a === 'segue') { if (P.passo === 'servicos' && P.quer) { P.auto = 0; P.data = P.quer.d; P.hora = ''; } P.passo = P.passo === 'servicos' ? 'hora' : 'dados'; tela(1); }
+  if (a === 'volta') { P.quer = null; P.passo = b.dataset.p; tela(1); }
   if (a === 'dia') { P.auto = 0; P.data = b.dataset.d; P.hora = ''; R.querySelectorAll('#clDias button').forEach(x => x.classList.toggle('on', x === b)); R.querySelector('#clDiaT').textContent = dLonga(P.data); trocaBarra(); pintaHoras(); }
   if (a === 'hora') { P.hora = b.dataset.h; R.querySelectorAll('#clHoras button').forEach(x => x.classList.toggle('on', x === b)); trocaBarra(); }
   if (a === 'prox') { b.disabled = true; b.textContent = 'Procurando…'; if (await proximo()) return tela(); b.textContent = 'Agenda cheia por enquanto'; }

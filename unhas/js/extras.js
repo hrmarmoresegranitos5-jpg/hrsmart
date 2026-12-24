@@ -1,16 +1,11 @@
 // Divulgar horários livres (imagem para Story e status), trazer clientes do celular e contar vagas
-import * as C from './core.js?v=44';
-import { RM } from './ramos.js?v=44';
+import * as C from './core.js?v=45';
+import { RM } from './ramos.js?v=45';
 const { $, esc, hoje, soma, deYmd, min, dur, telOk, telLimpo, telBr, plural, toast, I } = C;
 
-// feriados nacionais (os da cidade ela fecha em Fechar horário)
-export function feriado(d) {
-  const [a, m, x] = d.split('-').map(Number), f = { '01-01': 'Ano-Novo', '04-21': 'Tiradentes', '05-01': 'Dia do Trabalho', '09-07': 'Independência', '10-12': 'Nossa Senhora Aparecida', '11-02': 'Finados', '11-15': 'Proclamação da República', '11-20': 'Consciência Negra', '12-25': 'Natal' }[d.slice(5)]; if (f) return f;
-  const g = a % 19, c = Math.floor(a / 100), h = (c - Math.floor(c / 4) - Math.floor((8 * c + 13) / 25) + 19 * g + 15) % 30, i = h - Math.floor(h / 28) * (1 - Math.floor(29 / (h + 1)) * Math.floor((21 - g) / 11)), j = (a + Math.floor(a / 4) + i + 2 - c + Math.floor(c / 4)) % 7, l = i - j, pm = 3 + Math.floor((l + 40) / 44), pascoa = `${a}-${String(pm).padStart(2, '0')}-${String(l + 28 - 31 * Math.floor(pm / 4)).padStart(2, '0')}`;
-  return { [soma(pascoa, -48)]: 'Segunda de Carnaval', [soma(pascoa, -47)]: 'Carnaval', [soma(pascoa, -2)]: 'Sexta-feira Santa', [soma(pascoa, 60)]: 'Corpus Christi' }[d] || '';
-}
+export const feriado = C.feriado;
 
-export function ligar({ S, A, F, DB, folha, fecha, ocupados, erro, falhou, novoId, linkPedido, salvaLoja }) {
+export function ligar({ S, A, F, DB, folha, fecha, ocupados, erro, falhou, novoId, linkPedido, salvaLoja, folhaMsg, pri, visitas, nomeSv }) {
   // ---------- vagas: horários que cabem de verdade, sem um por cima do outro ----------
   const vagasDia = (d, m) => { const out = []; let fim = -1; for (const h of C.livres(S.loja, d, m, ocupados(d), { antecedenciaH: Math.max(1, +S.loja.online?.antecedenciaH || 0) })) if (min(h) >= fim) { out.push(h); fim = min(h) + m + (+S.loja.online?.intervalo || 0); } return out; };
   const svPadrao = () => { const l = S.servicos.filter(s => s.preco > 0 || DB.demo).sort((a, b) => a.ordem - b.ordem); return l.find(s => s.id === RM.m1) || l[0] || S.servicos[0]; };
@@ -24,15 +19,15 @@ export function ligar({ S, A, F, DB, folha, fecha, ocupados, erro, falhou, novoI
   A.feriadoOk = async b => { b.disabled = true; const l = (S.loja.feriadosOk || []).filter(d => d >= hoje()); try { await salvaLoja({ feriadosOk: [...l, b.dataset.d] }); toast('Combinado, a agenda continua aberta', 'ok'); } catch (e) { b.disabled = false; falhou(e); } };
   A.feriadoFecha = async b => { b.disabled = true; const d = b.dataset.d, id = 'fer' + d.replace(/-/g, ''), slots = C.slotsDe(d, '06:00', 960); try { await DB.reserva(id, slots, [], [['set', 'bloqueios', id, { data: d, ini: '06:00', fim: '22:00', motivo: feriado(d), slots }]]); toast('Dia fechado', 'ok'); } catch (e) { b.disabled = false; e.code === 'ocupado' ? toast('Esse dia já tem horário ocupado. Abra a agenda para ver.', 'erro') : falhou(e); } };
 
-  // ---------- a imagem (1080 x 1920) ----------
+  // ---------- a imagem: Story (1080 x 1920) ou feed (1080 x 1350) ----------
   const im = src => new Promise(ok => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
   const cobre = (x, i, l, t, w, h) => { const s = Math.max(w / i.width, h / i.height), W = w / s, H = h / s; x.drawImage(i, (i.width - W) / 2, (i.height - H) / 2, W, H, l, t, w, h); };
   const caixa = (x, l, t, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(l, t, w, h, r) : x.rect(l, t, w, h); };
   async function desenhaStory(dias) {
-    const l = S.loja, W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const l = S.loja, W = 1080, feed = G.fmt === 'feed', H = feed ? 1350 : 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const cor = getComputedStyle(document.documentElement).getPropertyValue('--marca-claro').trim() || '#7d539b', F_ = (p, t) => `${p} ${t}px Archivo, system-ui, sans-serif`;
     const capa = fotoD(); const [logo, foto] = await Promise.all([im(l.logo), im(capa?.img), document.fonts?.load(F_(700, 60)).catch(() => { })]);
-    x.fillStyle = cor; x.fillRect(0, 0, W, H); const topo = foto ? 620 : 300; if (foto) cobre(x, foto, 0, 0, W, topo);
+    x.fillStyle = cor; x.fillRect(0, 0, W, H); const topo = feed ? foto ? Math.min(480, Math.max(150, 774 - Math.min(dias.length, 6) * 104)) : 150 : foto ? 620 : 300; if (foto) cobre(x, foto, 0, 0, W, topo);
     x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; let y = topo;
     if (logo) { const r = 110; x.save(); x.beginPath(); x.arc(W / 2, y, r + 10, 0, 7); x.fill(); x.beginPath(); x.arc(W / 2, y, r, 0, 7); x.clip(); cobre(x, logo, W / 2 - r, y - r, r * 2, r * 2); x.restore(); y += r + 10; }
     x.textAlign = 'center'; x.font = F_(750, 88); x.fillText(titulo(), W / 2, y + 110, 940); y += 110;
@@ -64,24 +59,25 @@ export function ligar({ S, A, F, DB, folha, fecha, ocupados, erro, falhou, novoI
   // foto e título da imagem: ficam lembrados neste aparelho
   const TIT = ['Horários livres', 'Últimas vagas', 'Agenda aberta', 'Encaixe disponível'], leG = () => { try { return JSON.parse(localStorage.getItem('dvGosto')) || {}; } catch { return {}; } }, poeG = x => { G = { ...G, ...x }; try { localStorage.setItem('dvGosto', JSON.stringify(G)); } catch { } }; let G = leG();
   const fotos = () => [...S.galeria].filter(g => g.img).sort((a, b) => a.ordem - b.ordem), titulo = () => TIT.includes(G.t) ? G.t : TIT[0], fotoD = () => G.f === 'sem' ? null : fotos().find(g => g.id === G.f) || fotos()[0];
-  const gostoH = () => { const l = fotos(), a = fotoD(); return `<fieldset class="dv-h"><legend>Título</legend><div class="chips">${TIT.map(t => `<label><input type="radio" name="dvT" value="${t}" ${t === titulo() ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>${l.length ? `<fieldset class="dv-h"><legend>Foto</legend><div class="dv-f">${l.map((g, i) => `<label><input type="radio" name="dvF" value="${g.id}" ${a?.id === g.id ? 'checked' : ''} aria-label="${esc(g.legenda || `Foto ${i + 1}`)}"><img src="${esc(g.img)}" alt="" loading="lazy"></label>`).join('')}<label><input type="radio" name="dvF" value="sem" ${a ? '' : 'checked'}><span>Sem foto</span></label></div></fieldset>` : ''}`; };
+  const gostoH = () => { const l = fotos(), a = fotoD(); return `<fieldset class="dv-h"><legend>Onde vai postar</legend><div class="chips">${[['story', 'Story e status'], ['feed', 'Feed']].map(([k, t]) => `<label><input type="radio" name="dvK" value="${k}" ${(G.fmt || 'story') === k ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset><fieldset class="dv-h"><legend>Título</legend><div class="chips">${TIT.map(t => `<label><input type="radio" name="dvT" value="${t}" ${t === titulo() ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>${l.length ? `<fieldset class="dv-h"><legend>Foto</legend><div class="dv-f">${l.map((g, i) => `<label><input type="radio" name="dvF" value="${g.id}" ${a?.id === g.id ? 'checked' : ''} aria-label="${esc(g.legenda || `Foto ${i + 1}`)}"><img src="${esc(g.img)}" alt="" loading="lazy"></label>`).join('')}<label><input type="radio" name="dvF" value="sem" ${a ? '' : 'checked'}><span>Sem foto</span></label></div></fieldset>` : ''}`; };
   A.dvExp = () => { S.aberto = 'horas'; A.ir({ dataset: { v: 'ajustes' } }); setTimeout(() => $('.aj[data-id=horas]')?.scrollIntoView({ block: 'start' }), 60); };
   function calculaD() { D.sv = S.servicos.find(s => s.id === D.id); const M = D.sv?.min || 60; D.l = vagas(M, D.n).map(v => { const t = todos(v.d, M), meus = (S.loja.dvHoras || []).filter(h => t.includes(h)); return { d: v.d, t, h: D.h[v.d] || (meus.length ? meus : v.h.slice(0, 4)) }; }); const bons = D.l.filter(v => !feriado(v.d) || okF(v.d)).slice(0, 6).map(v => v.d); D.fora = new Set(D.l.map(v => v.d).filter(d => !bons.includes(d))); }
   function telaDiv(abre) {
     const h = `<form id="fDv"><div class="par2"><label>Serviço<select name="dvSv">${[...S.servicos].sort((a, b) => a.ordem - b.ordem).map(s => `<option value="${s.id}" ${s.id === D.id ? 'selected' : ''}>${esc(s.nome)}, ${dur(s.min)}</option>`).join('')}</select></label><label>Período<select name="dvN">${[[7, 'Próximos 7 dias'], [14, 'Próximas 2 semanas'], [30, 'Próximos 30 dias']].map(([v, t]) => `<option value="${v}" ${v === D.n ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div></form>
-    ${D.l.length ? `<fieldset class="dv-d"><legend>Dias na imagem <small>até 6</small></legend><div class="chips">${D.l.map(v => `<label><input type="checkbox" data-dv="${v.d}" ${D.fora.has(v.d) ? '' : 'checked'}><span>${esc(C.dCurta(v.d))}<small>${feriado(v.d) || plural(v.h.length, 'horário', 'horários')}</small></span></label>`).join('')}</div></fieldset><div id="dvH">${horasH()}</div>${gostoH()}<div class="dv-i" id="dvI" aria-live="polite"><div class="osso"></div></div>` : '<p class="mut">Não tem horário livre neste período para esse serviço.</p>'}`;
+    ${D.l.length ? `<fieldset class="dv-d"><legend>Dias na imagem <small>até 6</small></legend><div class="chips">${D.l.map(v => `<label><input type="checkbox" data-dv="${v.d}" ${D.fora.has(v.d) ? '' : 'checked'}><span>${esc(C.dCurta(v.d))}<small>${feriado(v.d) || plural(v.h.length, 'horário', 'horários')}</small></span></label>`).join('')}</div></fieldset><div id="dvH">${horasH()}</div>${gostoH()}<div class="dv-i" id="dvI" aria-live="polite"><div class="osso"></div></div><button type="button" class="b cheio dv-z" data-a="dvChama">${I.zap}Chamar clientes no WhatsApp</button>` : '<p class="mut">Não tem horário livre neste período para esse serviço.</p>'}`;
     const pe = D.l.length ? `<button class="b" data-a="dvTexto">${I.copia}Copiar texto</button><button class="b pri" data-a="dvManda" id="dvM" disabled>Compartilhar imagem</button>` : ''; if (abre || !$('#fDv')) folha('Divulgar horários', h, pe); else { $('#folha .cp').innerHTML = h; let p = $('#folha .fl > footer'); if (!p && pe) { p = document.createElement('footer'); $('#folha .fl').append(p); } if (p) pe ? p.innerHTML = pe : p.remove(); }
     pinta();
   }
   async function pinta() {
     const v = ++vez, l = escolhidos(), cx = $('#dvI'), bt = $('#dvM'); blob = null; if (!cx) return; if (bt) bt.disabled = true; if (!l.length) return cx.innerHTML = '<p class="mut">Escolha pelo menos um dia e um horário.</p>';
-    try { const b = await desenhaStory(l); if (v !== vez || !$('#dvI')) return; blob = b; const u = URL.createObjectURL(b), i = new Image(); i.alt = 'Imagem com os horários livres: ' + textoVagas(); i.onload = () => URL.revokeObjectURL(u); i.src = u; $('#dvI').replaceChildren(i); $('#dvM').disabled = false; } catch (e) { console.error(e); if (v === vez && $('#dvI')) $('#dvI').innerHTML = '<p class="mut">Não consegui montar a imagem. Use Copiar texto.</p>'; }
+    try { const b = await desenhaStory(l); if (v !== vez || !$('#dvI')) return; blob = b; const u = URL.createObjectURL(b), i = new Image(); i.className = G.fmt === 'feed' ? 'feed' : ''; i.alt = 'Imagem com os horários livres: ' + textoVagas(); i.onload = () => URL.revokeObjectURL(u); i.src = u; $('#dvI').replaceChildren(i); $('#dvM').disabled = false; } catch (e) { console.error(e); if (v === vez && $('#dvI')) $('#dvI').innerHTML = '<p class="mut">Não consegui montar a imagem. Use Copiar texto.</p>'; }
   }
-  A.divulgar = () => { if (!S.servicos.length) return toast('Cadastre um serviço primeiro', 'erro'); D = { id: svPadrao().id, n: 7, h: {}, ab: '' }; calculaD(); if (!D.l.length) { D.n = 14; calculaD(); } telaDiv(1); };
+  function comeca(d) { D = { id: svPadrao().id, n: 7, h: {}, ab: '' }; calculaD(); if (!D.l.length) { D.n = 14; calculaD(); } if (d && D.l.some(v => v.d === d)) { D.fora = new Set(D.l.map(v => v.d).filter(x => x !== d)); D.ab = d; } }
+  A.divulgar = b => { if (!S.servicos.length) return toast('Cadastre um serviço primeiro', 'erro'); comeca(b?.dataset?.d); telaDiv(1); };
   document.addEventListener('change', e => {
     const t = e.target; if (t.form?.id === 'fDv') { if (t.name === 'dvSv') D.h = {}; D.ab = ''; D.id = t.form.dvSv.value; D.n = +t.form.dvN.value; calculaD(); const n = t.name; telaDiv(); return $('#fDv')[n].focus(); }
     if (t.dataset?.dv) { if (t.checked && D.l.filter(v => !D.fora.has(v.d)).length >= 6) { t.checked = false; return toast('Cabem 6 dias na imagem. Tire um antes.'); } t.checked ? D.fora.delete(t.dataset.dv) : D.fora.add(t.dataset.dv); redes(); }
-    if (t.name === 'dvT' || t.name === 'dvF') { poeG({ [t.name === 'dvT' ? 't' : 'f']: t.value }); return pinta(); }
+    if (['dvT', 'dvF', 'dvK'].includes(t.name)) { poeG({ [{ dvT: 't', dvF: 'f', dvK: 'fmt' }[t.name]]: t.value }); return pinta(); }
     if (t.dataset?.dvh || (t.id === 'dvO' && t.value)) { const v = D.l.find(x => x.d === D.ab), h = t.dataset.dvh || t.value, tira = t.dataset.dvh && !t.checked; if (!tira && v.h.length >= MAXH) { t.dataset.dvh ? t.checked = false : t.value = ''; return toast(`Cabem ${MAXH} horários por dia. Tire um antes.`); } poe(v, tira ? v.h.filter(x => x !== h) : [...v.h, h]); redes(`[data-dvh="${h}"]`); }
   });
   async function compartilha(b, nome) {
@@ -91,7 +87,25 @@ export function ligar({ S, A, F, DB, folha, fecha, ocupados, erro, falhou, novoI
   }
   A.dvManda = () => blob && compartilha(blob, `horarios-livres-${hoje()}.jpg`);
   A.dvTexto = async b => { try { await navigator.clipboard.writeText(textoVagas()); const v = b.innerHTML; b.classList.add('feito'); b.innerHTML = I.ok + 'Copiado'; setTimeout(() => { if (b.isConnected) { b.classList.remove('feito'); b.innerHTML = v; } }, 1800); } catch { toast('Não consegui copiar', 'erro'); } };
-  const cartao = () => { const s = svPadrao(); if (!s) return ''; const n = vagas(s.min, 7).reduce((t, v) => t + (feriado(v.d) && !okF(v.d) ? 0 : v.h.length), 0); return n ? `<section class="cx"><h2>Encher a agenda</h2><p class="mut">Cabem mais ${plural(n, 'cliente', 'clientes')} nos próximos 7 dias, contando ${dur(s.min)} para cada uma.</p><button class="b cheio" data-a="divulgar">${I.galeria}Divulgar horários livres</button></section>` : ''; };
+  // cartão do Hoje: a semana num olhar; tocar no dia já abre a imagem só daquele dia
+  const cartao = () => {
+    const s = svPadrao(); if (!s) return ''; const l = Array.from({ length: 7 }, (_, i) => soma(hoje(), i)).map(d => ({ d, ab: C.diaCfg(S.loja, d).aberto && !(feriado(d) && !okF(d)), n: vagasDia(d, s.min).length })), n = l.reduce((t, v) => t + (v.ab ? v.n : 0), 0); if (!n) return '';
+    return `<section class="cx"><h2>Vagas da semana</h2><p class="mut">Cabem mais ${plural(n, 'cliente', 'clientes')} de ${esc(s.nome.replace(/ *\(.*?\)/g, '').toLowerCase())}, ${dur(s.min)} cada.</p><div class="vg-s">${l.map(v => { const q = deYmd(v.d), on = v.ab && v.n; return `<button data-a="divulgar" data-d="${v.d}" class="${on ? 'on' : ''}" ${on ? '' : 'disabled'} aria-label="${esc(C.dLonga(v.d))}: ${on ? plural(v.n, 'vaga', 'vagas') : v.ab ? 'sem vaga' : feriado(v.d) || 'fechado'}"><small>${v.d === hoje() ? 'Hoje' : C.DS[q.getDay()]}</small><b>${q.getDate()}</b><i>${on ? v.n : v.ab ? 0 : '–'}</i></button>`; }).join('')}</div><div class="linha"><button class="b" data-a="dvChama" data-novo="1">${I.zap}Chamar clientes</button><button class="b pri" data-a="divulgar">${I.galeria}Divulgar</button></div></section>`;
+  };
+
+  // ---------- chamar clientes com as vagas: uma mensagem por vez, no WhatsApp dela ----------
+  const vagasTx = () => { const l = escolhidos().slice(0, 3).map(v => `${v.d === hoje() ? 'hoje' : v.d === soma(hoje(), 1) ? 'amanhã' : `${C.DL[deYmd(v.d).getDay()]}, dia ${deYmd(v.d).getDate()}`} às ${v.h.slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' ou $1')}`); return l.join('; ').replace(/; ([^;]*)$/, '; ou $1'); };
+  function paraChamar() {
+    const h = hoje(), com = new Set(S.ags.filter(a => a.data >= h && ['pendente', 'confirmado'].includes(a.status)).map(a => a.clienteId)), sem7 = soma(h, -7);
+    return S.clientes.filter(c => telOk(c.tel) && !c.removida && !c.semRecado && !(c.pausaAte > h) && !com.has(c.id)).map(c => { const u = visitas(c.id)[0], faz = u ? C.dias(u.data, h) : 0, ja = c.vagasEm > sem7; return { c, ja, p: ja ? 9 : c.espera?.sv ? 0 : u ? 1 : 2, faz, pq: ja ? `Chamada ${c.vagasEm === h ? 'hoje' : `em ${C.dCurta(c.vagasEm)}`}` : c.espera?.sv ? 'Está na lista de espera' : u ? `${nomeSv(u)}, há ${plural(faz, 'dia', 'dias')}` : 'Ainda não veio' }; }).sort((a, b) => a.p - b.p || b.faz - a.faz || a.c.nome.localeCompare(b.c.nome));
+  }
+  A.dvChama = b => {
+    if (!S.servicos.length) return toast('Cadastre um serviço primeiro', 'erro'); if (!D || b?.dataset.novo) comeca();
+    if (!escolhidos().length) return toast('Escolha pelo menos um dia e um horário', 'erro'); const l = paraChamar(), falta = l.filter(x => !x.ja).length;
+    folha('Chamar clientes', `<p class="dv-tx">Vagas de ${esc(vagasTx())}.</p>${l.length ? `<p class="mut">${falta ? `${plural(falta, 'cliente', 'clientes')} sem horário marcado. ` : 'Todas já foram chamadas nesta semana. '}A mensagem abre pronta e você envia uma por uma.</p><div class="lista">${l.slice(0, 40).map(x => `<div class="li ${x.ja ? 'ja' : ''}"><span><b>${esc(x.c.nome)}</b><small>${esc(x.pq)}</small></span><button class="b peq" data-a="dvMsg" data-id="${x.c.id}">${I.zap}${x.ja ? 'De novo' : 'Chamar'}</button></div>`).join('')}</div>` : `<p class="mut">Nenhuma cliente com WhatsApp está sem horário marcado.</p><button class="b" data-a="trazer">Trazer clientes do celular</button>`}`, `<button class="b" data-a="dvVolta">Mudar os horários</button>`);
+  };
+  A.dvMsg = b => { const c = S.clientes.find(x => x.id === b.dataset.id); folhaMsg(c.tel, `Oi, ${pri(c.nome)}! Tenho vaga ${vagasTx()}.${S.loja.online?.ativo && !DB.demo ? ` Se quiser, já marca por aqui: ${linkPedido()}` : ' Quer que eu guarde um horário para você?'}`, 'vg:' + c.id); };
+  A.dvVolta = () => telaDiv(1);
 
   // ---------- trazer clientes: escolhe na agenda do celular ou cola uma lista ----------
   let T = [];

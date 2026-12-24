@@ -39,6 +39,12 @@ export const slotId = (data, hora) => `${data}_${hora}`;
 export const slotsDe = (data, hora, m) => celulas(hora, m).map(h => slotId(data, h));
 export const HORARIO_PADRAO = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, { aberto: d >= 1 && d <= 6, ini: '08:00', fim: d === 6 ? '12:00' : '18:00', pausa: d !== 6, pIni: '12:00', pFim: '14:00' }]));
 export const diaCfg = (loja, data) => (loja.horarios || HORARIO_PADRAO)[deYmd(data).getDay()] || { aberto: false };
+// feriados nacionais (os da cidade ela fecha em Fechar horário)
+export function feriado(d) {
+  const [a, m, x] = d.split('-').map(Number), f = { '01-01': 'Ano-Novo', '04-21': 'Tiradentes', '05-01': 'Dia do Trabalho', '09-07': 'Independência', '10-12': 'Nossa Senhora Aparecida', '11-02': 'Finados', '11-15': 'Proclamação da República', '11-20': 'Consciência Negra', '12-25': 'Natal' }[d.slice(5)]; if (f) return f;
+  const g = a % 19, c = Math.floor(a / 100), h = (c - Math.floor(c / 4) - Math.floor((8 * c + 13) / 25) + 19 * g + 15) % 30, i = h - Math.floor(h / 28) * (1 - Math.floor(29 / (h + 1)) * Math.floor((21 - g) / 11)), j = (a + Math.floor(a / 4) + i + 2 - c + Math.floor(c / 4)) % 7, l = i - j, pm = 3 + Math.floor((l + 40) / 44), pascoa = `${a}-${String(pm).padStart(2, '0')}-${String(l + 28 - 31 * Math.floor(pm / 4)).padStart(2, '0')}`;
+  return { [soma(pascoa, -48)]: 'Segunda de Carnaval', [soma(pascoa, -47)]: 'Carnaval', [soma(pascoa, -2)]: 'Sexta-feira Santa', [soma(pascoa, 60)]: 'Corpus Christi' }[d] || '';
+}
 // ocupados: Set com as horas ('HH:MM') já tomadas nesse dia
 export function livres(loja, data, minutos, ocupados, { antecedenciaH = 0, agora = new Date() } = {}) {
   const c = diaCfg(loja, data); if (!c.aberto || !minutos) return [];
