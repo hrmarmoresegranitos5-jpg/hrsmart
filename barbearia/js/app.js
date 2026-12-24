@@ -138,7 +138,7 @@ function telaLogin() {
     ${DB.modo === 'firebase' ? blocoCodigo() : ''}
     ${DB.modo === 'firebase' && !instalado() ? `<button class="btn ghost full" data-act="instalar">${ICO.down}Instalar ${window.HRInstalar?.celular ? 'o aplicativo' : 'no computador'}</button>` : ''}
     ${DB.modo === 'firebase' ? '<a class="btn ghost full" href="index.html?demo">Ver demonstração com clientes de exemplo</a>' : ''}
-    ${DB.modo === 'demo' ? '<p class="aviso-demo">Versão de teste com dados de exemplo no horário de agora. Pode mexer à vontade: ao atualizar a página, tudo recomeça.</p><a class="btn ghost full" href="agendar.html?b=bittencourtt">Ver a página onde o cliente agenda</a>' : ''}
+    ${DB.modo === 'demo' ? '<p class="aviso-demo">Versão de teste com dados de exemplo no horário de agora. Pode mexer à vontade: ao atualizar a página, tudo recomeça.</p><a class="btn ghost full" href="agendar.html?demo">Ver a página onde o cliente agenda</a>' : ''}
   </div>`;
 }
 
