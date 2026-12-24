@@ -33,13 +33,16 @@
   /* 5) Atualiza sozinho quando ninguém está mexendo (regra 11). o = { ver, cache:'mercadinho-', ocupado(), antes() }
      Parado 3 min (ou com o app em segundo plano) e nada aberto: entra na versão nova. Senão mostra um aviso com "Atualizar agora". */
   function atualiza(o) {
-    if (!o.ver || location.protocol === 'file:') return; var mexeu = Date.now(), nova = 0, visto = 0, adiou = 0, chave = 'hr_at_' + o.cache;
-    ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { mexeu = Date.now(); }, { passive: true, capture: true }); });
+    if (!o.ver || location.protocol === 'file:') return; var mexeu = Date.now(), tocou = 0, voltou = Date.now(), nova = 0, visto = 0, adiou = 0, chave = 'hr_at_' + o.cache;
+    ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { mexeu = Date.now(); tocou = 1; }, { passive: true, capture: true }); });
     var livre = function () { var a = document.activeElement; return !(o.ocupado && o.ocupado()) && !(a && a.matches('input,textarea,select') && a.value); };
     function vai() {
       try { sessionStorage.setItem(chave, nova); if (o.antes) o.antes(); } catch (e) { }
       var fim = function () { location.reload(); }, sw = navigator.serviceWorker;
-      Promise.resolve(sw && sw.getRegistration()).then(function (r) { return r && r.update(); }).catch(function () { }).then(function () { return window.caches ? caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x.indexOf(o.cache) === 0; }).map(function (x) { return caches.delete(x); })); }) : 0; }).catch(function () { }).then(fim);
+      // 1º busca a página de verdade na internet: o navegador guarda a antiga por um tempo e a tela voltava igual
+      var fresca = function (u) { return fetch(u, { cache: 'reload' }).catch(function () { }); }, limite = function (p, ms) { return Promise.race([p, new Promise(function (k) { setTimeout(k, ms); })]); };
+      var pronto = function (w) { return new Promise(function (k) { if (!w || w.state === 'activated') return k(1); w.addEventListener('statechange', function () { if (w.state === 'activated' || w.state === 'redundant') k(1); }); }); };
+      limite(Promise.all([fresca(location.href.split('#')[0]), fresca('index.html'), fresca('./')]), 8000).then(function () { return sw && sw.getRegistration(); }).then(function (r) { return r && r.update().then(function (n) { n = n || r; var w = n.installing || n.waiting; return w ? limite(pronto(w), 15000).then(function () { return 1; }) : 0; }); }).catch(function () { }).then(function (novo) { return !novo && window.caches ? caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x.indexOf(o.cache) === 0; }).map(function (x) { return caches.delete(x); })); }) : 0; }).catch(function () { }).then(fim);
     }
     function aviso() {
       if (document.getElementById('hrlj-n') || Date.now() < adiou) return; estilo(); var e = document.createElement('div'); e.id = 'hrlj-n'; e.className = 'hrlj-f'; e.setAttribute('role', 'status');
@@ -48,15 +51,16 @@
     }
     function tenta() {
       if (!nova || !navigator.onLine) return; var ja = 0; try { ja = +sessionStorage.getItem(chave) || 0; } catch (e) { }
-      if (ja !== nova && livre() && (Date.now() - mexeu > 18e4 || document.visibilityState !== 'visible')) return vai();   // uma tentativa por versão: nunca fica recarregando em círculo
+      if (ja !== nova && livre() && (Date.now() - mexeu > 18e4 || (!tocou && Date.now() - voltou < 3e4) || document.visibilityState !== 'visible')) return vai();   // uma tentativa por versão: nunca fica recarregando em círculo
       if (document.visibilityState === 'visible') aviso();
     }
     function confere() {
       if (!navigator.onLine || Date.now() - visto < 6e4) return tenta(); visto = Date.now();
       fetch('index.html?nc=' + visto, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { var m = t.match(/js\/app\.js\?v=(\d+)/); if (m && +m[1] > +o.ver) nova = +m[1]; tenta(); }).catch(function () { });
     }
-    setTimeout(confere, 6000); setInterval(confere, 9e4); document.addEventListener('visibilitychange', confere);
+    setTimeout(confere, 6000); setInterval(confere, 9e4); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { voltou = Date.now(); tocou = 0; visto = 0; } confere(); }); // voltou para o app e ainda não tocou em nada: entra na hora
     try { var k = 'hr_ver_' + o.cache, v = +localStorage.getItem(k) || 0; if (v && +o.ver > v) setTimeout(function () { faixa('hrlj-v', 'Sistema atualizado', 'Você já está na versão ' + o.ver + '.', 4000); }, 2500); localStorage.setItem(k, o.ver); } catch (e) { }
+    window.HRLoja.procura = function () { visto = 0; nova = 0; adiou = 0; try { sessionStorage.removeItem(chave); } catch (e) { } return fetch('index.html?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(/js\/app\.js\?v=(\d+)/); if (m && +m[1] > +o.ver) { nova = +m[1]; vai(); return true; } return false; }); }; window.HRLoja.versao = o.ver;
     window.HRLoja._conf = function () { visto = 0; confere(); }; window.HRLoja._par = function () { mexeu = 0; };
   }
   window.HRLoja = { lendo: lendo, semConexao: semConexao, atualiza: atualiza };
