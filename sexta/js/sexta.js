@@ -582,10 +582,10 @@ function demo() {
   const ad = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
   S.cfg = { pix: { chave: 'hrsmart@exemplo.com', tipo: 'email', nome: 'Giliard Hangel', cidade: 'Pilao Arcado' }, diasAviso: 5, prospects: [{ nome: 'Mercadinho Doce Lar', seg: 'mercadinho', etapa: 'demo', whatsapp: '5574999990001' }, { nome: 'Maya Cell', seg: 'celulares', etapa: 'contato' }, { nome: 'Churrascaria Gomes', seg: 'bar', etapa: 'negocia' }] };
   S.clientes = [
-    { id: 'bitt', empresa: 'Bittencourtt Barbershop', nome: 'Ricardo Bittencourt', whatsapp: '5574999123456', status: 'ativo', plano: { valor: 80, dia: 10 } },
-    { id: 'belo', empresa: 'Belo Cavalheiro', nome: 'Belo', whatsapp: '5574999234567', status: 'ativo', plano: { valor: 120, dia: 15 } },
-    { id: 'lider', empresa: 'Líder Encantadora', nome: 'Queila', whatsapp: '5574999345678', status: 'ativo', plano: { valor: 100, dia: 20 } },
-    { id: 'conect', empresa: 'Conect Cell', nome: 'Ricardo', whatsapp: '5574999456789', status: 'ativo', plano: { valor: 90, dia: 5 } },
+    { id: 'bitt', empresa: 'Barbearia Modelo', nome: 'Paulo', whatsapp: '5574999123456', status: 'ativo', plano: { valor: 80, dia: 10 } },
+    { id: 'belo', empresa: 'Moda Alinhada', nome: 'Tiago', whatsapp: '5574999234567', status: 'ativo', plano: { valor: 120, dia: 15 } },
+    { id: 'lider', empresa: 'Loja Primavera', nome: 'Marta', whatsapp: '5574999345678', status: 'ativo', plano: { valor: 100, dia: 20 } },
+    { id: 'conect', empresa: 'Assistência Exemplo', nome: 'Carlos', whatsapp: '5574999456789', status: 'ativo', plano: { valor: 90, dia: 5 } },
   ];
   S.cobs = [
     { id: 'c1', cliente: 'conect', mes: m, venc: ad(-6), valor: 90, status: 'aberta' },
@@ -594,7 +594,7 @@ function demo() {
     { id: 'c4', cliente: 'lider', mes: m, venc: ad(9), valor: 100, status: 'aberta' },
     { id: 'c5', cliente: 'lider', mes: mm(-1), venc: venc(mm(-1), 20), valor: 100, pagoEm: ad(-25), valorPago: 100 },
   ].map(c => ({ ...c, venc: c.venc }));
-  S.peds = [{ id: 'p1', bid: 'bittencourtt', loja: 'Bittencourtt Barbershop', texto: 'Quero esconder o fiado, aqui ninguém compra fiado.', status: 'novo', em: new Date().toISOString() }];
+  S.peds = [{ id: 'p1', bid: 'barbearia-modelo', loja: 'Barbearia Modelo', texto: 'Quero esconder o fiado, aqui ninguém compra fiado.', status: 'novo', em: new Date().toISOString() }];
   ['clientes', 'cobs', 'peds'].forEach(k => S.prontos.add(k));
   DB.user = { email: 'hangel@hrsmart.demo' };
 }

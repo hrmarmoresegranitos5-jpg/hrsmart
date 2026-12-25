@@ -55,7 +55,7 @@ async def main():
         c = await b.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR', timezone_id='America/Bahia', service_workers='block'); g = await c.new_page(); await g.clock.install(time=D.datetime.now())
         await g.goto('http://localhost:8765/painel/index.html?demo'); await g.wait_for_timeout(4000)
         async def situacao(st):
-            for sel in ("[data-act=ir][data-v=clientes]", ".ccard:has-text('Belo Cavalheiro')", '#sheet [data-act=editCli]'): await g.locator(sel).locator('visible=true').first.click(); await g.wait_for_timeout(500)
+            for sel in ("[data-act=ir][data-v=clientes]", ".ccard:has-text('Moda Alinhada')", '#sheet [data-act=editCli]'): await g.locator(sel).locator('visible=true').first.click(); await g.wait_for_timeout(500)
             await g.select_option('#fSt', st); await g.locator('[data-act=salvarCli]').click(); await g.wait_for_timeout(900); await g.locator('#sheet .ib[data-act=fechar]').click(); await g.wait_for_timeout(500)
         meses = lambda: g.evaluate("()=>Object.keys(JSON.parse(localStorage.getItem(Object.keys(localStorage).find(x=>x.endsWith('root_hrsm_cobrancas'))))).filter(k=>k.startsWith('belo_')).length")
         await situacao('pausado'); n = await meses(); await g.clock.set_system_time(D.datetime.now() + D.timedelta(days=100)); await situacao('ativo'); m = await meses(); ok('voltou de pausado sem dívida dos meses parados', m - n in (1, 2), (n, m)); await c.close()

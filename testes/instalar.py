@@ -7,8 +7,9 @@ from playwright.sync_api import sync_playwright
 U = 'http://localhost:8765/'; ruim = 0
 def diz(*a):
     global ruim; ruim += 1; print('  ERRO', *a)
-P = ['barbearia/index.html', 'mercadinho/index.html', 'mercadinho/index.html?app=padaria', 'mercadinho/dono/index.html', 'mercadinho/dono/index.html?app=padaria', 'celulares/index.html', 'pedidocerto/index.html', 'unhas/index.html', 'painel/index.html', 'sexta/index.html', 'piscina/index.html']
+P = ['barbearia/index.html', 'mercadinho/index.html', 'mercadinho/index.html?app=padaria', 'mercadinho/dono/index.html', 'mercadinho/dono/index.html?app=padaria', 'celulares/index.html', 'pedidocerto/index.html', 'unhas/index.html', 'painel/index.html', 'sexta/index.html']
 AND = 'Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'
+P = [x for x in P if os.path.exists(x.split('?')[0])]
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     for x in P:

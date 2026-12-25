@@ -4,7 +4,7 @@ import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCur
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=1';
-const VERSAO = 78;
+const VERSAO = 79;
 
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -698,7 +698,7 @@ const MODELOS_PROPRIOS = {
 const chaveProprio = c => /l[ií]der/i.test(c?.empresa || '') ? 'lider' : /belo\s*cav/i.test(c?.empresa || '') ? 'belo' : '';
 function secaoProprios(lista) {
   // Líder e Belo: se ainda não é cliente, oferece adicionar; se já é cliente mas sem os endereços, oferece colocar
-  const falta = Object.entries(MODELOS_PROPRIOS).map(([k, m]) => { const c = S.clientes.find(x => chaveProprio(x) === k); return c && (c.links || []).length ? null : [k, m.empresa, c]; }).filter(Boolean);
+  const falta = DB.modo === 'demo' ? [] : Object.entries(MODELOS_PROPRIOS).map(([k, m]) => { const c = S.clientes.find(x => chaveProprio(x) === k); return c && (c.links || []).length ? null : [k, m.empresa, c]; }).filter(Boolean);
   if (!lista.length && !falta.length) return '';
   return `<section class="card"><h3>${I.grid} Lojas e sites com sistema próprio</h3><p class="mut sm-t">Cada um continua com o próprio site, painel e login. Daqui você abre, vê se está no ar e controla a mensalidade.</p>
     ${lista.map(c => { const ab = S.cobs.filter(x => x.cliente === c.id && aberta(x)).sort((a, b) => a.venc.localeCompare(b.venc))[0], fora = c.links.filter(l => LK[l.url] === false).length;
@@ -720,6 +720,7 @@ function checarLinks(lista) {
 const linkBtn = l => `<a class="lk ${LK[l.url] === false ? 'off' : LK[l.url] ? 'on' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener"><i></i><span><b>${esc(l.nome)}</b><small>${esc(l.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</small></span>${I.r || '›'}</a>`;
 // Cadastra sozinho a Líder Encantadora e o Belo Cavalheiro (com os endereços). Não cria mensalidade: só quando você colocar o valor.
 async function autoLojasProprias() {
+  if (DB.modo === 'demo') return; // a demonstração é pública: nada de cliente de verdade
   const ops = [];
   for (const [k, m] of Object.entries(MODELOS_PROPRIOS)) {
     const c = S.clientes.find(x => chaveProprio(x) === k);
@@ -1152,16 +1153,16 @@ async function checaTestes() {
 }
 if (window.HRAviso) HRAviso.espera = () => sheetAberto() || $('#app').hidden;
 
-// ======================================================= EXEMPLO (?demo)
+// ======================================================= EXEMPLO (?demo) · só nomes inventados: esta tela é pública
 async function demo() {
   ['hrsm', 'hrsm_clientes', 'hrsm_cobrancas', 'licencas', 'barbearias', 'convites'].forEach(k => LS.removeItem('bb_root_' + k));
   const H = hoje(), atual = H.slice(0, 7), m = n => mesAdd(atual, n);
   await DB.set('/hrsm', 'config', { admins: ['hangel@hrsmart.demo'], pix: { tipo: 'email', chave: 'hrsmart@exemplo.com', nome: 'Giliard Hangel', cidade: 'Pilao Arcado' }, whatsapp: '5574999990000', diasAviso: 5 }, false);
   const cl = [
-    ['bitt', 'Bittencourtt Barbershop', 'Hugo Bittencourtt', 'Barbearia', 20, 'Corte, barba e sobrancelha', 80, 10, m(0), 'Grátis (promoção de lançamento)', 'bittencourtt', 'Preço garantido por 12 meses. Corte = corte + barba + sobrancelha.'],
-    ['conect', 'Conect Cell', 'Ricardo', 'Ordem de serviço (assistência)', 79, '', 0, 5, m(-4), 'R$ 197', '', ''],
-    ['lider', 'Líder Encantadora', 'Queila', 'Loja / vitrine', 59, '', 0, 15, m(-3), 'Grátis', '', ''],
-    ['belo', 'Belo Cavalheiro', 'Belo', 'Loja / vitrine', 59, '', 0, 20, m(-2), 'R$ 150', '', ''],
+    ['bitt', 'Barbearia Modelo', 'Paulo Mendes', 'Barbearia', 20, 'Corte, barba e sobrancelha', 80, 10, m(0), 'Grátis (promoção de lançamento)', 'barbearia-modelo', 'Preço garantido por 12 meses. Corte = corte + barba + sobrancelha.'],
+    ['conect', 'Assistência Exemplo', 'Carlos', 'Ordem de serviço (assistência)', 79, '', 0, 5, m(-4), 'R$ 197', '', ''],
+    ['lider', 'Loja Primavera', 'Marta', 'Loja / vitrine', 59, '', 0, 15, m(-3), 'Grátis', '', ''],
+    ['belo', 'Moda Alinhada', 'Tiago', 'Loja / vitrine', 59, '', 0, 20, m(-2), 'R$ 150', '', ''],
     ['studio', 'Studio Ana Nails', 'Ana Paula', 'Barbearia', 89, '', 0, 8, m(-5), 'R$ 197', '', 'Usa o sistema de agenda (versão salão).'],
     ['auto', 'Auto Peças Sertão', 'Marcos', 'Financeiro', 49, '', 0, 25, m(-1), 'Grátis', '', ''],
   ];
@@ -1169,7 +1170,7 @@ async function demo() {
   cl.forEach(([id, empresa, nome, sistema, valor, permuta, permutaValor, dia, inicio, implantacao, bid, obs], i) => ops.push({ op: 'set', col: '/hrsm_clientes', id, data: { empresa, nome, sistema, whatsapp: '557499' + String(1234567 + i * 11111), cidade: 'Pilão Arcado', status: 'ativo', inicio, plano: { valor, permuta, permutaValor, permutaUnit: permutaValor ? 40 : 0, dia }, implantacao, bid, obs } }));
   await DB.batch(ops); S.clientes = (await DB.query('/hrsm_clientes')); S.cfg = await DB.get('/hrsm', 'config'); S.cobs = [];
   await gerarCobrancas(); S.cobs = await DB.query('/hrsm_cobrancas');
-  // histórico: quase todos em dia; a Conect Cell está com o mês passado atrasado e o Auto Peças pagou metade
+  // histórico: quase todos em dia; a assistência está com o mês passado atrasado e o Auto Peças pagou metade
   const pg = [];
   S.cobs.forEach(c => {
     const venc = c.venc, passado = c.mes < atual;
@@ -1180,15 +1181,15 @@ async function demo() {
   await DB.batch(pg);
   const o = [];
   o.push({ op: 'set', col: '/hrsm_cobrancas', id: 'bitt_' + atual, data: { usos: [{ em: addDays(H, -3), valor: 40, desc: 'Corte, barba e sobrancelha' }] }, merge: true }); const ag = new Date().toISOString();
-  [['bittencourtt', 'Bittencourtt Barbershop', 'Pilão Arcado - BA', 'img/logo.png', addDays(H, -9)], ['barbearia-do-ze', 'Barbearia do Zé', 'Remanso - BA', '', addDays(H, -40)], ['studio-ana', 'Studio Ana Nails', 'Pilão Arcado - BA', '', addDays(H, -150)]]
+  [['barbearia-modelo', 'Barbearia Modelo', 'Pilão Arcado - BA', '', addDays(H, -9)], ['barbearia-do-ze', 'Barbearia do Zé', 'Remanso - BA', '', addDays(H, -40)], ['studio-ana', 'Studio Ana Nails', 'Pilão Arcado - BA', '', addDays(H, -150)]]
     .forEach(([id, nome, cidade, logo, cri]) => o.push({ op: 'set', col: '/barbearias', id, data: { nome, cidade, logo, criadoEm: cri + 'T10:00:00.000Z' } }));
   o.push({ op: 'set', col: '/hrsm_clientes', id: 'studio', data: { bid: 'studio-ana' }, merge: true });
-  o.push({ op: 'set', col: '/hrsm_pedidos', id: 'ped_exemplo', data: { bid: 'bittencourtt', loja: 'Bittencourtt Barbershop', sistema: 'barbearia', tipo: 'desligar', texto: 'Quero esconder o fiado, aqui ninguém compra fiado.', nome: 'Dono', whatsapp: '5574999887766', status: 'novo', em: new Date().toISOString() } });
+  o.push({ op: 'set', col: '/hrsm_pedidos', id: 'ped_exemplo', data: { bid: 'barbearia-modelo', loja: 'Barbearia Modelo', sistema: 'barbearia', tipo: 'desligar', texto: 'Quero esconder o fiado, aqui ninguém compra fiado.', nome: 'Dono', whatsapp: '5574999887766', status: 'novo', em: new Date().toISOString() } });
   o.push({ op: 'set', col: '/licencas', id: 'barbearia-do-ze', data: { bloqueado: true, motivo: 'Mensalidade em atraso. Fale com a HR Smart pra liberar o sistema.' } });
   o.push({ op: 'set', col: '/convites', id: 'k7p2m9xq', data: { sistema: 'barbearia', empresa: 'Barbearia Navalha de Ouro', whatsapp: '5574999887766', bid: 'navalha-de-ouro', validoAte: addDays(H, 5), usado: false, criadoEm: ag, modelo: { ...modeloPadrao('Barbearia Navalha de Ouro'), barbeiros: [{ nome: 'Rafael Souza', comissao: 0, dono: true }, { nome: 'Diego Alves', comissao: 40 }], atendente: 'Larissa' } } });
-  o.push({ op: 'set', col: '/convites', id: 'b3tt8c2a', data: { sistema: 'barbearia', empresa: 'Bittencourtt Barbershop', bid: 'bittencourtt', validoAte: addDays(H, -2), usado: true, usadoPor: 'hugo@gmail.com', usadoEm: addDays(H, -9) + 'T10:00:00.000Z', criadoEm: addDays(H, -10) + 'T10:00:00.000Z' } });
+  o.push({ op: 'set', col: '/convites', id: 'b3tt8c2a', data: { sistema: 'barbearia', empresa: 'Barbearia Modelo', bid: 'barbearia-modelo', validoAte: addDays(H, -2), usado: true, usadoPor: 'paulo@exemplo.com', usadoEm: addDays(H, -9) + 'T10:00:00.000Z', criadoEm: addDays(H, -10) + 'T10:00:00.000Z' } });
   await DB.batch(o);
-  S.stats = { bittencourtt: { semana: 96, ult: ag, equipe: 4 }, 'barbearia-do-ze': { semana: 0, ult: addDays(H, -12), equipe: 2 }, 'studio-ana': { semana: 41, ult: addDays(H, -1), equipe: 3 } }; S._statsEm = Date.now() + 1e12;
+  S.stats = { 'barbearia-modelo': { semana: 96, ult: ag, equipe: 4 }, 'barbearia-do-ze': { semana: 0, ult: addDays(H, -12), equipe: 2 }, 'studio-ana': { semana: 41, ult: addDays(H, -1), equipe: 3 } }; S._statsEm = Date.now() + 1e12;
 }
 boot();
 // Atualização: quando sai versão nova, o app recarrega sozinho uma vez (sem precisar limpar nada)
