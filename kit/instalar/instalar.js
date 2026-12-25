@@ -5,6 +5,7 @@
      Aberto dentro do Instagram, Facebook, TikTok…: leva para o Safari ou o Chrome antes, porque ali não dá para instalar.
      Nome, texto, ícone e fotos das telas vêm sozinhos do manifest da página ("description", "screenshots"); o que for passado em abre() vale mais.
    <script src=".../instalar.js" data-convite> = faixa que convida a instalar (celular, e computador quando o navegador deixa). Não aparece na demonstração, dentro do aplicativo nem por 14 dias depois de fechada.
+   Endereço com ?instalar = abre direto na tela de instalar (usado em site/baixar.html).
    HRInstalar.precisa() = é celular e ainda não está no aplicativo. HRInstalar.celular = é celular ou tablet. */
 (function () {
   var ua = navigator.userAgent, iphone = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1), ipad = iphone && !/iphone|ipod/i.test(ua), android = /android/i.test(ua);
@@ -82,6 +83,12 @@
   if (eu && eu.hasAttribute('data-convite') && !/[?&]demo\b/.test(location.search)) {
     var nao = 0; try { nao = +localStorage.getItem('hrin_nao') || 0; } catch (e) { }
     if (Date.now() - nao > 12096e5) { convite = function () { setTimeout(convida, 2500); }; if (iphone || android) addEventListener('load', convite); }
+  }
+  // link com ?instalar (página hrsmart.app.br/baixar): abre direto nesta tela; no computador, mostra a faixa assim que o navegador deixar
+  if (/[?&]instalar\b/.test(location.search) && !/[?&]demo\b/.test(location.search) && window.top === window && !noApp()) {
+    if (!preso) try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])instalar\b(=[^&]*)?&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) { }
+    if (iphone || android) { convite = null; addEventListener('load', function () { setTimeout(function () { ficha().then(function (m) { if (!caixa && !noApp()) abre({ nome: m.nome, icone: m.icone }); }); }, 900); }); }
+    else convite = function () { setTimeout(convida, 1200); };
   }
   window.HRInstalar = { convida: convida, pc: function () { if (!evt) return false; var e = evt; evt = null; e.prompt(); return true; }, abre: abre, fecha: fecha, celular: iphone || android, precisa: function () { return (iphone || android) && !noApp(); }, noApp: noApp, iphone: iphone };
 })();
