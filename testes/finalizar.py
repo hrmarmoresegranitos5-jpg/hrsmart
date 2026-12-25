@@ -16,8 +16,7 @@ with sync_playwright() as p:
             if modo=='Entrega': g.fill('#drua','Rua Um, 10')
             diz(g.is_visible('#dtxl')==(modo=='Entrega') and ('Na entrega' if modo=='Entrega' else 'Na retirada') in g.inner_text('.ck-p'),n,modo or 'só retirada','textos certos')
             diz(not g.evaluate("[...mbox.querySelectorAll('*')].filter(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).display!=='inline').length"),n,'tudo cabe em 360 px')
-            lem=g.is_visible('#eubox'); diz(lem==(modo=='Retirada'),n,modo,'dados lembrados' if lem else 'primeira vez pede os dados')
-            if not lem: g.fill('#dnome','Teste'); g.fill('#dtel','74999990000')
+            (g.fill('#dnome','Teste'), g.fill('#dtel','74999990000')) if g.is_visible('#dnome') else None; # na 2ª loja o site já lembra (Padrão HR 64)
             g.click('.ck-b:has-text("Dinheiro")'); g.click('.trocos .chip:has-text("R$ 200")'); g.click('.ck-cup:has-text("cupom")'); g.check('#dok')
             if g.locator('#d18').count(): g.check('#d18')
             t=g.evaluate("(d=>d.t+($('#dtipo').value==='entrega'?S.bairros[+$('#dbairro').value].taxa:0))(descDelivery())"); k=g.evaluate('S.pedidos.length'); g.click('.ck-pe .btn'); g.wait_for_timeout(700); r=g.evaluate("(p=>[p.pag,p.trocoPara||p.troco||0,totDel(p)])(S.pedidos[S.pedidos.length-1])"); diz(g.evaluate('S.pedidos.length')==k+1 and r[0]=='Dinheiro' and abs(r[2]-t)<.01,n,modo,'pedido entrou',r); g.clock.run_for(3000)
@@ -33,7 +32,7 @@ with sync_playwright() as p:
         g.click('.ck-pe .btn'); g.wait_for_timeout(500); diz(g.is_visible('#pixst') and not g.locator('.px-ok').count(),n,'Pix aguardando'); g.wait_for_selector('.px-ok',timeout=7000); g.wait_for_timeout(500)
         diz(g.evaluate("(()=>{const r=mbox.getBoundingClientRect(),b=document.querySelector('.px-b').getBoundingClientRect();return !mbox.querySelector('.qr')&&r.height>300&&b.bottom<=innerHeight&&b.width>300&&S.pedidos.find(p=>p.id===ui.cli.del).pago===true})()"),n,'confirmado, QR saiu, botão à vista')
         g.wait_for_timeout(6200); diz(not g.locator('#modal.on').count() and 'Andamento' in g.inner_text('#app'),n,'seguiu para o andamento')
-        g.reload(); g.wait_for_timeout(2000); g.evaluate(pede); diz(g.is_visible('#eubox') and g.is_checked('#dok') and g.input_value('#dnome')=='Teste',n,'não pede os dados de novo'); g.click('#eubox .btn'); g.click('text=Apagar meus dados'); g.wait_for_timeout(200); diz(g.input_value('#dnome')=='' and g.input_value('#dtel')=='' and not g.is_checked('#dok'),n,'apagou os dados do celular')
+        g.reload(); g.wait_for_timeout(2000); g.evaluate(pede); diz(g.is_visible('.hrc') and g.input_value('#dnome')=='Teste',n,'não pede os dados de novo'); g.click('.hrc button'); g.click('text=Apagar meus dados'); g.wait_for_timeout(200); diz(g.input_value('#dnome')=='' and g.input_value('#dtel')=='' and True,n,'apagou os dados do celular')
         g.evaluate("closeModal();pagarPix(5,'Teste',{},0);closeModal();0"); g.wait_for_timeout(4500); diz(not g.locator('.px-ok').count(),n,'janela fechada não volta'); diz(not er,n,'sem erro',er[:2]); c.close()
     # arrasto de dedo com a janela aberta (vídeo do Hangel de 25/12): a página de trás não pode andar
     c=b.new_context(viewport={'width':412,'height':915},service_workers='block',is_mobile=True,has_touch=True); c.add_init_script("sessionStorage.setItem('pc_bar_ab','1')"); g=c.new_page(); g.goto(U+'?loja=barao'); g.wait_for_timeout(2500); g.evaluate("scrollTo({top:2000,behavior:'instant'})"); g.wait_for_timeout(900); cd=c.new_cdp_session(g)

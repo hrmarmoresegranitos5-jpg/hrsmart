@@ -1031,6 +1031,8 @@ function abrirChat(servPre,resumo){
   $('#envForm').onsubmit=e=>{e.preventDefault();const v=$('#envIn').value.trim();if(!v)return;$('#envIn').value='';responder(v)};
   const ab=['Olá! Aqui é do escritório do Ítalo Lopes, Arquitetura e Construção.'];
   if(resumo)ab.push('Vi sua simulação: '+resumo+'. Vou passar para o Ítalo já com isso.');
+  const sei=window.HRCliente?(HRCliente.demo=true,HRCliente.le().nome):''; // já conversou antes: não pergunta o nome de novo
+  if(sei){lead.nome=sei;depoisDoNome('Que bom falar com você de novo, '+sei.split(' ')[0]+'.',ab);return}
   ab.push('Qual é o seu nome?');falar(ab);
 }
 window.abrirChat=abrirChat;
@@ -1043,18 +1045,20 @@ function falar(lista,opcoes){
   prox();
 }
 const PERG={casa:'Me conta o tamanho do terreno e o que a casa precisa ter. Por exemplo: 10 por 25, três quartos e garagem.',interiores:'Qual ambiente você quer fazer? Cozinha, sala, quarto?','3d':'Você já tem o projeto pronto ou precisa fazer do zero?',prefeitura:'A casa já está construída ou vai começar agora?',obra:'Me conta o tamanho do terreno e o que você quer construir.',reforma:'O que você quer mudar na sua casa ou loja?'};
+function depoisDoNome(oi,antes=[]){
+  if(lead.servico&&lead.detalhe){passo=3;falar([...antes,`${oi} Em qual cidade fica?`],['Pilão Arcado','Remanso','Campo Alegre de Lourdes'])}
+  else if(lead.servico){passo=2;falar([...antes,`${oi} ${PERG[lead.servico]}`])}
+  else{passo=1;falar([...antes,`${oi} Qual serviço você procura?`],SERVICOS.map(s=>s.n))}
+}
 function responder(v){
   if(!$('#msgs'))return;addMsg(v,'eu');$('#opc').innerHTML='';
-  if(passo===0){lead.nome=v.replace(/^(meu nome é|sou o|sou a|me chamo)\s*/i,'').trim();const pn=lead.nome.split(' ')[0];
-    if(lead.servico&&lead.detalhe){passo=3;falar([`Prazer, ${pn}. Em qual cidade fica?`],['Pilão Arcado','Remanso','Campo Alegre de Lourdes'])}
-    else if(lead.servico){passo=2;falar([`Prazer, ${pn}. ${PERG[lead.servico]}`])}
-    else{passo=1;falar([`Prazer, ${pn}. Qual serviço você procura?`],SERVICOS.map(s=>s.n))}}
+  if(passo===0){lead.nome=v.replace(/^(meu nome é|sou o|sou a|me chamo)\s*/i,'').trim();depoisDoNome(`Prazer, ${lead.nome.split(' ')[0]}.`)}
   else if(passo===1){const s=SERVICOS.find(x=>x.n===v);lead.servico=s?s.id:'casa';if(!s)lead.detalhe=v;passo=s?2:3;falar([s?PERG[s.id]:'Anotado. Em qual cidade fica?'],s?null:['Pilão Arcado','Remanso','Campo Alegre de Lourdes'])}
   else if(passo===2){lead.detalhe=v;passo=3;falar(['Anotado. Em qual cidade fica?'],['Pilão Arcado','Remanso','Campo Alegre de Lourdes'])}
   else if(passo===3){lead.cidade=v;passo=4;falar(['Confere se está certo:',`${lead.nome} · ${SNOME[lead.servico]}\n${lead.detalhe}\n${lead.cidade}`,'Posso passar para o Ítalo?'],['Pode passar','Quero corrigir'])}
   else if(passo===4){
     if(/corrig/i.test(v)){passo=0;lead={nome:'',servico:'',detalhe:'',cidade:''};falar(['Sem problema. Vamos de novo: qual é o seu nome?']);return}
-    passo=5;DB.leads.unshift({id:Date.now(),nome:lead.nome,tel:'(74) 9xxxx-xxxx',servico:lead.servico,detalhe:lead.detalhe,cidade:lead.cidade,quando:'agora',origem:'WhatsApp',status:'novo'});salvar();
+    passo=5;if(window.HRCliente)HRCliente.guarda({nome:lead.nome,cidade:lead.cidade});DB.leads.unshift({id:Date.now(),nome:lead.nome,tel:'(74) 9xxxx-xxxx',servico:lead.servico,detalhe:lead.detalhe,cidade:lead.cidade,quando:'agora',origem:'WhatsApp',status:'novo'});salvar();
     falar(['Pronto, seu pedido foi para o Ítalo.','Ele responde de segunda a sexta, das 8h às 18h. Se quiser, já pode mandar fotos do terreno ou do ambiente por aqui.']);
     setTimeout(()=>toast('Novo pedido no painel do Ítalo'),2400);
   } else falar(['Recebido. O Ítalo vê junto com seu pedido.']);
@@ -1352,5 +1356,5 @@ const hv=location.hash.slice(1);if(['painel','cliente'].includes(hv))irVista(hv,
 observarSurge();
 }
 </script>
-<link rel="stylesheet" href="../kit/botoes/botoes.css?v=1"><script src="../kit/botoes/botoes.js?v=1"></script></body>
+<link rel="stylesheet" href="../kit/botoes/botoes.css?v=1"><script src="../kit/botoes/botoes.js?v=1"></script><script src="../kit/cliente/cliente.js?v=1"></script></body>
 </html>

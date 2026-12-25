@@ -3,7 +3,7 @@ import { DB } from '../../barbearia/js/db.js?v=72';
 import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=72';
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
-import { vender } from './vender.js?v=1';
+import { vender } from './vender.js?v=2';
 const VERSAO = 80;
 
 const I = {
@@ -27,8 +27,8 @@ const I = {
   print: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/></svg>',
 };
 const SISTEMAS = ['Barbearia', 'Mercadinho', 'Estúdio de unhas', 'Sobrancelhas e cílios', 'Estúdio completo', 'Pedido Certo (lanchonete)', 'Ordem de serviço (assistência)', 'Loja / vitrine', 'Financeiro', 'Site', 'Outro'];
-// Mensalidade sugerida por sistema (pesquisa de dez/2026 em docs/PRECOS-SUGERIDOS.md). É só o ponto de partida: o valor combinado é digitado em cada cliente.
-const SUG = { Barbearia: 99.9, Mercadinho: 99.9, 'Estúdio de unhas': 39.9, 'Sobrancelhas e cílios': 39.9, 'Pedido Certo (lanchonete)': 89.9, 'Ordem de serviço (assistência)': 49.9, 'Loja / vitrine': 59.9 };
+// Mensalidade sugerida por sistema (igual à tabela de docs/PADRAO-ORCAMENTO-HR.md; testes/orcamento.py confere). É só o ponto de partida: o valor combinado é digitado em cada cliente.
+const SUG = { Barbearia: 99.9, Mercadinho: 99.9, 'Estúdio de unhas': 49.9, 'Sobrancelhas e cílios': 49.9, 'Estúdio completo': 69.9, 'Pedido Certo (lanchonete)': 89.9, 'Ordem de serviço (assistência)': 49.9, 'Loja / vitrine': 59.9 };
 const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', transferencia: 'Transferência', cartao: 'Cartão', permuta: 'Só permuta' };
 const S = { view: 'inicio', cfg: null, clientes: [], cobs: [], aba: 'abertas', busca: '', mes: hoje().slice(0, 7), prontos: new Set() };
 const mesNome = (m, longo) => { const [y, mm] = m.split('-').map(Number); return longo ? `${MES_LONGO[mm - 1]} de ${y}` : `${MES[mm - 1]}/${String(y).slice(2)}`; };

@@ -35,7 +35,7 @@ async function iniciar() {
   P.servicos = P.servicos.filter(s => s.ativo !== false).sort((a, b) => (a.ordem || 99) - (b.ordem || 99));
   P.barbeiros = P.barbeiros.filter(b => b.ativo !== false && !b.removido).sort((a, b) => (a.ordem || 99) - (b.ordem || 99));
   if (P.barbeiros.length === 1) P.b = P.barbeiros[0].id;
-  const salvo = JSON.parse(LS.getItem('bb_cliente') || '{}');
+  if (window.HRCliente) HRCliente.demo = DB.modo === 'demo'; const salvo = window.HRCliente?.le() || {};
   P.nome = salvo.nome || ''; P.tel = salvo.tel || '';
   P.data = proximosDias().find(d => horarioDoDia(P.bar, d).aberto) || hoje();
   // Cena de abertura (Padrão HR 54): só na primeira visita, em tela alta e com movimento ligado. Quem já veio cai direto nos serviços
@@ -215,7 +215,7 @@ function render() {
   <section class="passo ${P.hora ? '' : 'off'}" id="pDados"><h2><i>${P.barbeiros.length > 1 ? 4 : 3}</i>Seus dados</h2>
     <label class="fld"><span>Seu nome</span><input id="nome" autocomplete="name" value="${esc(P.nome)}" placeholder="Nome e sobrenome"></label>
     <label class="fld"><span>Seu WhatsApp</span><input id="tel" inputmode="tel" autocomplete="tel" value="${esc(telBonito(P.tel))}" placeholder="(74) 9 9999-9999"></label>
-    <p class="muted mini">Seu nome e WhatsApp ficam com a barbearia, para marcar, confirmar e falar com você sobre seus horários.</p>
+    <p class="muted mini">Seu nome e WhatsApp ficam com a barbearia, para marcar, confirmar e falar com você sobre seus horários. Também ficam salvos neste aparelho, para você não escrever de novo.</p>
   </section>
   ${(b.vitrine || []).length ? `<section class="passo vit"><h2><i>✦</i>Perfumes à venda na barbearia</h2>
     <div class="vits">${b.vitrine.map(p => `<div class="vi ${p.tem ? '' : 'off'}">${p.foto ? `<img class="vi-f" src="${esc(p.foto)}" alt="" loading="lazy">` : ''}<div><b>${esc(p.nome)}</b>${p.marca ? `<small class="vi-m">${esc(p.marca)}</small>` : ''}${p.desc ? `<small>${esc(p.desc)}</small>` : ''}</div><div class="vi-r"><b>${brl(p.preco)}</b>${p.tem ? (b.whatsapp ? `<a class="btn sm" href="${waLink(b.whatsapp, `Olá! Tenho interesse no perfume ${p.nome} (${brl(p.preco)}). Ainda tem?`)}" target="_blank" rel="noopener">Quero</a>` : '') : '<span class="esg">esgotado</span>'}</div></div>`).join('')}</div>
@@ -241,6 +241,7 @@ function render() {
   }
   if (!P.entrou) setTimeout(() => $('#pg')?.classList.remove('entra'), 3600);   // depois da entrada, o topo passa a acompanhar a rolagem
   $('#pg').classList.toggle('entra', !P.entrou); P.entrou = true; P.novo = null;   // a entrada toca uma vez, não a cada toque
+  window.HRCliente?.liga({ nome: $('#nome'), tel: $('#tel'), texto: 'Agendando como' });   // já escreveu uma vez: não escreve de novo
   pintaHoras(); pintaRodape(); if (P.cena) cenaLiga(); siteLiga(); epoca();
   const ativo = $('.dia.on'), dias = $('.dias'); if (ativo && dias) dias.scrollLeft = ativo.offsetLeft - dias.clientWidth / 2 + ativo.clientWidth / 2; // só rola a faixa de dias, não a página
 }
@@ -334,7 +335,7 @@ async function confirmar(btn) {
       ...slots.map((sid, i) => ({ op: 'set', col: 'slots', id: sid, data: { data: P.data, hora: cel[i], barbeiroId, agId: id }, publico: true })),
       { op: 'set', col: 'agendamentos', id, data: ag },
     ]);
-    LS.setItem('bb_cliente', JSON.stringify({ nome, tel }));
+    window.HRCliente?.guarda({ nome, tel });
     sucesso(ag);
   } catch (e) {
     console.error(e); falhou(btn);

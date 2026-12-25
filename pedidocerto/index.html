@@ -1022,10 +1022,10 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 })();
 
 </script>
-<link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
+<link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
 <script src="monte.js?v=3"></script>
 <link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=5"></script>
-<script src="nuvem.js?v=4"></script><script src="bar.js?v=6"></script><script src="mostra.js?v=1"></script>
+<script src="nuvem.js?v=4"></script><script src="bar.js?v=7"></script><script src="mostra.js?v=1"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1432,14 +1432,14 @@ function contaCliente(n){
   ${ct.pago?`<div class="tot" style="color:var(--ok)"><span>Já pago</span><span>− ${brl(ct.pago)}</span></div>`:''}
   <div class="tot big"><span>Falta pagar</span><span>${brl(ct.resta)}</span></div>
   ${window.PCBar?PCBar.minhaParte(m):''}${ct.resta>0?`<label class="f">Dividir em quantas pessoas?</label><div class="row"><input type="number" min="1" max="20" value="1" id="divn" oninput="$('#porp').textContent=brl(${ct.resta}/Math.max(1,+this.value||1))" style="width:90px"><span>Cada um: <b id="porp">${brl(ct.resta)}</b></span></div>
-  <label class="f" for="fidtel">Seu WhatsApp para ganhar pontos de fidelidade (opcional)</label><input id="fidtel" inputmode="tel" placeholder="74 9 9999-9999" value="${esc(ui.cli.tel)}">
+  <label class="f" for="fidtel">Seu WhatsApp para ganhar pontos de fidelidade (opcional)</label><input id="fidtel" inputmode="tel" placeholder="74 9 9999-9999" autocomplete="tel" value="${esc(ui.cli.tel||telSalvo())}">
   <label class="opt small"><input type="checkbox" id="fidok"> <span>Li e aceito a <a href="privacidade.html" target="_blank">política de privacidade</a> para guardar meu WhatsApp e meus pontos</span></label>
   <div class="row" style="margin-top:12px"><button class="btn acc hr-bt3d grow" onclick="pagarParte(${n})">Pagar minha parte com Pix</button></div>
   <div class="row" style="margin-top:8px"><button class="btn grow" onclick="closeModal();chamar(${n},'conta')">Pagar no caixa (cartão ou dinheiro)</button></div>`:`<div class="okbox">Tudo pago!</div>`}`);
 }
 function pagarParte(n){
   const m=mesaByN(n),ct=conta(m),dv=Math.max(1,+$('#divn').value||1);
-  let tel=$('#fidtel').value;if(tel&&!$('#fidok').checked)return toast('Para ganhar pontos, marque que aceita a política de privacidade');if(tel)consentiu(tel);ui.cli.tel=tel;
+  let tel=$('#fidtel').value;if(!$('#fidok').checked&&so(tel)===so(telSalvo()))tel='';/* veio preenchido e ela não quis pontos: segue sem */if(tel&&!$('#fidok').checked)return toast('Para ganhar pontos, marque que aceita a política de privacidade');if(tel)consentiu(tel);ui.cli.tel=tel;
   const valor=Math.min(ct.resta,Math.ceil(ct.resta/dv*100)/100);
   pagarPix(valor,mn(n),{mesa:n,tel},()=>{const c2=conta(m);if(c2.resta<=0.009){m.status='paga';S.chamados.push({id:uid(),mesa:n,tipo:'paga',em:now(),ok:false});}});
 }
@@ -1848,12 +1848,7 @@ const tag18=p=>temAlc(p.itens.filter(i=>i.status!=='cancelado'))?'<span class="t
 const encFutura=p=>p.para&&!p.fechado&&!canceladoTodo(p)&&p.para>=ini(0);
 function cardEncomendas(){if(!modOn('encomendas'))return '';const l=S.pedidos.filter(encFutura).sort((a,b)=>a.para-b.para);if(!l.length)return '';
   return `<div class="card"><h3>Encomendas marcadas (${l.length})</h3>${l.slice(0,12).map(p=>`<button class="enc-l" onclick="verPedido(${p.id})"><span><b>${esc(paraTxt(p))}</b><small>${esc(p.itens.map(i=>i.qtd+'x '+i.nome).join(', '))}</small></span><span>${esc(quemPed(p))}<small>${brl(totDel(p))}${p.pago?' · pago':''}</small></span></button>`).join('')}</div>`;}
-const EU_K=(window.PC_LOCAL&&PC_LOCAL.loja?'pcn_'+PC_LOCAL.loja:K)+'_eu'; // cada loja tem o seu: o aceite é por loja
-function euLe(){try{const e=JSON.parse(LS.getItem(EU_K)||'null');return e&&e.nome&&so(e.tel).length>=10?e:null;}catch(x){return null;}}
-function euGuarda(d){try{LS.setItem(EU_K,JSON.stringify({...(euLe()||{}),...d}));}catch(x){}}
-function euEsquece(){try{LS.removeItem(EU_K);LS.removeItem('pc_quem');}catch(x){}ui.cli.tel='';}
-function euTroca(){$('#eubox').hidden=true;$('#eucampos').hidden=false;$('#dnome').focus();}
-function checkout(){const eu=euLe();
+function checkout(){
   if(window.PCBar)PCBar.refaz(ui.cli.cart);
   const t=ui.cli.cart.reduce((a,i)=>a+itemTotal(i),0);
   const ent=modOn('entregadores'),lugar=S.loja.endereco?esc(S.loja.endereco):'';
@@ -1864,23 +1859,22 @@ function checkout(){const eu=euLe();
   <section class="ck"><h4>Como quer receber</h4>
   ${ent?`<div class="ck-g">${bt('dtipo','entrega','Entrega','No seu endereço',1)}${bt('dtipo','retirada','Retirada','Você vem buscar')}</div>`:`<p class="ck-um"><b>Retirada no balcão</b>${lugar?`<small>${lugar}</small>`:''}</p>`}
   <input type="hidden" id="dtipo" value="${ent?'entrega':'retirada'}">
-  <div id="dend" ${ent?'':'style="display:none"'}><label class="f" for="dbairro">Bairro</label><select id="dbairro" onchange="ckTot()">${S.bairros.map((b,i)=>`<option value="${i}" ${eu&&eu.bairro===b.nome?'selected':''}>${esc(b.nome)} · ${brl(b.taxa)}</option>`).join('')}</select>
-  <label class="f" for="drua">Endereço</label><input id="drua" placeholder="Rua e número" autocomplete="street-address" value="${esc(eu&&eu.rua||'')}"><label class="f" for="dref">Ponto de referência</label><input id="dref" value="${esc(eu&&eu.ref||'')}"></div>
+  <div id="dend" ${ent?'':'style="display:none"'}><label class="f" for="dbairro">Bairro</label><select id="dbairro" onchange="ckTot()">${S.bairros.map((b,i)=>`<option value="${i}">${esc(b.nome)} · ${brl(b.taxa)}</option>`).join('')}</select>
+  <label class="f" for="drua">Endereço</label><input id="drua" placeholder="Rua e número" autocomplete="street-address"><label class="f" for="dref">Ponto de referência</label><input id="dref"></div>
   <div id="dprev" class="dprev"></div></section>
   <section class="ck"><h4>Seus dados</h4>
-  ${eu?`<div id="eubox" class="ck-eu"><span><b>${esc(eu.nome)}</b><small>${esc(eu.tel)}</small></span><button type="button" class="btn" onclick="euTroca()">Trocar</button></div>`:''}
-  <div id="eucampos" ${eu?'hidden':''}><label class="f" for="dnome">Nome</label><input id="dnome" autocomplete="name" value="${esc(eu?eu.nome:LS.getItem('pc_quem')||'')}">
-  <label class="f" for="dtel">WhatsApp</label><input id="dtel" inputmode="tel" autocomplete="tel-national" value="${esc(eu?eu.tel:ui.cli.tel)}" placeholder="74 9 9999-9999" oninput="ckTot()">${eu?`<button type="button" class="ck-cup" onclick="euEsquece();checkout()">Apagar meus dados deste celular</button>`:'<p class="mut small" style="margin:8px 0 0">Você preenche uma vez só: fica guardado neste celular.</p>'}</div><div id="dpts" class="small"></div></section>
+  <label class="f" for="dnome">Nome</label><input id="dnome" autocomplete="name">
+  <label class="f" for="dtel">WhatsApp</label><input id="dtel" inputmode="tel" autocomplete="tel-national" value="${esc(ui.cli.tel)}" placeholder="74 9 9999-9999" oninput="ckTot()"><div id="dpts" class="small"></div></section>
   <section class="ck"><h4>Pagamento</h4><div class="ck-g ck-p">${pags.map((p,i)=>bt('dpag',p[0],p[1],p[2],!i)).join('')}</div><input type="hidden" id="dpag" value="${esc(pags[0][0])}">
   <div id="dtrocobox" style="display:none"><label class="f" for="dtroco">Precisa de troco? Para quanto?</label><div class="trocos">${[['Não preciso',0],['R$ 50',50],['R$ 100',100],['R$ 200',200]].map(([t,v])=>`<button type="button" class="chip" onclick="$('#dtroco').value=${v}||'';this.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===this))">${t}</button>`).join('')}</div><input id="dtroco" inputmode="decimal" placeholder="Outro valor (ex.: 70)"></div>
   <button type="button" class="ck-cup" onclick="this.hidden=true;$('#dcupb').hidden=false;$('#dcup').focus()">Tenho um cupom de desconto</button><div id="dcupb" hidden><label class="f" for="dcup">Cupom de desconto</label><input id="dcup" placeholder="Digite o código" autocapitalize="characters" style="text-transform:uppercase" oninput="ckTot()"></div><div id="dcupi" class="small"></div></section>
   <section class="ck"><h4>Para confirmar</h4>${ckExtra(ui.cli.cart)}
-  <label class="opt small"><input type="checkbox" id="dok" ${eu&&eu.aceite?'checked':''}> <span>Aceito a <a href="privacidade.html" target="_blank">política de privacidade</a>. Meus dados servem só para este pedido e para os pontos de fidelidade.${eu&&eu.aceite?` Você aceitou em ${new Date(eu.aceite).toLocaleDateString('pt-BR')}.`:''}</span></label>
+  <label class="opt small"><input type="checkbox" id="dok"> <span>Aceito a <a href="privacidade.html" target="_blank">política de privacidade</a>. Meus dados servem só para este pedido e para os pontos de fidelidade.</span></label>
   <label class="opt small"><input type="checkbox" id="dofertas"> <span>Quero receber promoções pelo WhatsApp (opcional, dá para sair a qualquer momento)</span></label></section>
   ${!lojaAberta()&&!encHoras(ui.cli.cart)?`<p class="aviso small">Estamos fechados agora: o pedido fica agendado e sai ${esc(proxAbertura())}.</p>`:''}
   <div class="ck-t"><div class="tot"><span>Itens</span><span>${brl(t)}</span></div><div class="tot" id="ddesc" style="display:none;color:var(--ok)"><span>Desconto</span><span></span></div><div class="tot" id="dtxl"><span>Entrega</span><span id="dtx"></span></div></div>
   <div class="ck-pe"><div class="tot big"><span>Total</span><span id="dtt"></span></div><button class="btn acc hr-bt3d" onclick="confirmaDelivery()">Confirmar pedido</button></div>`);$('#mbox').scrollTop=0;$('#toast').style.display='none';
-  ckTot();
+  lembraCliente();ckTot();
 }
 // escolha em botão grande: guarda no campo escondido que o resto do pedido já lê
 function ckEsc(id,b){$('#'+id).value=b.dataset.v;b.parentNode.querySelectorAll('.ck-b').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);});if(id==='dtipo')$('#dend').style.display=b.dataset.v==='entrega'?'block':'none';if(id==='dpag')$('#dtrocobox').style.display=b.dataset.v==='Dinheiro'?'':'none';ckTot();}
@@ -1897,6 +1891,11 @@ function ckTot(){const d=descDelivery();const ent=$('#dtipo').value==='entrega',
   const pts=$('#dpts');const marc=$('#dusa')&&$('#dusa').checked;
   pts.innerHTML=d.cl&&d.cl.pontos>=d.R?`<label class="opt"><input type="checkbox" id="dusa" ${marc?'checked':''} onchange="ckTot()"> Usar ${d.R} pontos e ganhar ${brl(d.V)} de desconto (você tem ${String(d.cl.pontos).replace('.',',')})</label>`:(d.cl?`<span class="mut">Você tem ${String(d.cl.pontos).replace('.',',')} pontos. Com ${d.R} vira ${brl(d.V)} de desconto.</span>`:'');
   const dr=$('#ddesc');if(dr)dr.style.display=d.desc?'flex':'none';if(dr)dr.lastChild.textContent='− '+brl(d.desc);}
+// quem já pediu neste aparelho não escreve de novo: nome, WhatsApp e endereço voltam preenchidos (kit/cliente)
+function telSalvo(){const H=window.HRCliente;if(!H)return '';H.demo=DEMO_PC;return H.bonito(H.le().tel);}
+function lembraCliente(){const H=window.HRCliente;if(!H)return;H.demo=DEMO_PC;const x=H.le(),b=S.bairros.findIndex(i=>x.bairro&&i.nome===x.bairro);
+  if(b>=0)$('#dbairro').value=b;if(x.rua&&(b>=0||!S.bairros.length)){$('#drua').value=x.rua;$('#dref').value=x.ref||'';}
+  H.liga({nome:$('#dnome'),tel:$('#dtel'),texto:'Pedindo como',aoApagar(){$('#drua').value='';$('#dref').value='';ui.cli.tel='';}});}
 function confirmaDelivery(){
   const nome=$('#dnome').value.trim(),tel=$('#dtel').value.trim(),tipo=$('#dtipo').value;
   if(!nome||so(tel).length<10)return toast('Preencha nome e WhatsApp');
@@ -1917,8 +1916,7 @@ function confirmaDelivery(){
     cliente:{nome,tel,consentimento_em:now(),bairro:tipo==='entrega'?b.nome:'',rua:$('#drua').value,ref:$('#dref').value},taxa,pag:pag.split(' ')[0],pago:false,etapa:'recebido',
     itens:ui.cli.cart.map(i=>({...i,status:'novo'}))};
   {const cc=S.clientes[so(tel)];if(cc){cc.nome=nome;if(tipo==='entrega')cc.end={rua:p.cliente.rua,bairro:p.cliente.bairro,ref:p.cliente.ref};}}
-  if(ui.view==='cliente'){const e=euLe();euGuarda({nome,tel,aceite:e&&e.aceite&&so(e.tel)===so(tel)?e.aceite:now(),...(tipo==='entrega'?{rua:p.cliente.rua,bairro:p.cliente.bairro,ref:p.cliente.ref}:{})});}
-  marcaPrevisao(p);guardaUltimo(ui.cli.cart);S.pedidos.push(p);if(PC&&!PC.equipe)pcPend.add(p.id);ui.cli.cart=[];ui.cli.tel=tel;ui.cli.del=p.id;SS.setItem('pc_del',p.id);
+  marcaPrevisao(p);guardaUltimo(ui.cli.cart);S.pedidos.push(p);if(PC&&!PC.equipe)pcPend.add(p.id);ui.cli.cart=[];ui.cli.tel=tel;if(window.HRCliente){HRCliente.demo=DEMO_PC;HRCliente.guarda({nome,tel,...(tipo==='entrega'?p.cliente:{})});}ui.cli.del=p.id;SS.setItem('pc_del',p.id);
   const total=totDel(p);
   if(p.pag==='Pix'){save();pagarPix(total,'Pedido #'+p.id,{pedido:p.id,tel},()=>{const q=S.pedidos.find(x=>x.id===p.id);q.pago=true;});}
   else{save();closeModal();vitoria('Pedido enviado','Acompanhe o status aqui');}

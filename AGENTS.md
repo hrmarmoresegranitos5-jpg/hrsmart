@@ -11,6 +11,7 @@ Comece por `docs/HANDOFF.md` (onde paramos). Depois só o que a tarefa exige.
 3. `git status` e `git pull --rebase` antes de mexer. **Outra sessão também trabalha aqui.**
 4. Implemente, valide (node --check, Playwright ou navegador), depois atualize só os docs afetados.
 5. Respostas curtas no formato: Implementado / Arquivos alterados / Validação / Pendências.
+6. Sistema novo, demonstração de cliente ou função grande: fechar com o **orçamento** (`docs/PADRAO-ORCAMENTO-HR.md`), sem o Hangel precisar pedir.
 
 ## Regras que não podem ser quebradas
 - `git pull --rebase` antes de commitar **e** antes do push.
