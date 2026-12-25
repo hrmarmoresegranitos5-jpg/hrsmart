@@ -30,3 +30,14 @@ html:has(#modal.on),html:has(#modal.on) body{overflow:hidden}
 #mbox .ck-pe .tot.big{border-top:0;margin-top:0;padding-top:2px}
 .ck .opt.aviso{padding-right:12px}
 .ck-pe .btn{width:100%;margin-top:8px;min-height:56px}
+/* Pix: esperando e confirmado */
+.px-c{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}.px-c input{min-width:0}.px-c .btn{min-height:52px;min-width:104px}.px-c .btn.ok{background:#16a34a!important;color:#fff!important;border-color:transparent!important}
+.px-e{display:flex;align-items:center;gap:12px;min-height:52px;margin:14px 0 8px;font-weight:600}.px-e i{flex:none;width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:#22c55e;animation:pxG .9s linear infinite}@keyframes pxG{to{transform:rotate(1turn)}}
+.px-ok{display:grid;justify-items:center;text-align:center;padding-top:20px}.px-ok h3{margin:14px 0 2px;font-size:24px;padding:0}.px-ok p{margin:4px 0}.px-ok.px-bar{padding-top:0}.px-ok.px-bar .bcena{justify-self:stretch;height:min(34svh,280px);margin-bottom:-38px}
+.px-v{width:76px;height:76px;position:relative;z-index:1}.px-v circle{fill:#16a34a;transform-origin:center;animation:pxC .45s cubic-bezier(.2,1.5,.4,1) both}.px-v path{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:48;animation:pxT .4s ease-out .3s both}@keyframes pxC{from{transform:scale(0)}}@keyframes pxT{from{stroke-dashoffset:48}to{stroke-dashoffset:0}}
+.px-r{font-size:36px;line-height:1.15;letter-spacing:-.02em}.px-ok .px-p{margin-top:12px;font-size:17px;font-weight:650}
+.px-b{position:relative;overflow:hidden;width:100%;min-height:56px;margin-top:20px}.px-b span{position:relative;z-index:1}.btn.acc.px-b::after{content:'';position:absolute;inset:auto 0 0;height:5px;background:#16a34a;transform:none;transform-origin:left;animation:pxB 6s linear both}@keyframes pxB{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.px-e i,.px-v circle,.px-v path,.btn.acc.px-b::after{animation:none}}
+.ck-eu{display:flex;align-items:center;justify-content:space-between;gap:12px}.ck-eu span{min-width:0;display:grid}.ck-eu small{font-size:15px;opacity:.8}.ck-eu .btn{min-height:48px;flex:none}#eucampos[hidden],#eubox[hidden]{display:none}
+#mbox:has(.px-ok){position:relative}#mbox:has(.px-ok)>.x{position:absolute;top:12px;right:12px;float:none;z-index:3}
+.steps div.on{background:#15803d!important;color:#fff!important}

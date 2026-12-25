@@ -67,7 +67,10 @@
   const copia = x => JSON.parse(JSON.stringify(x));
   const guarda = () => { try { localStorage.setItem(GUARDA, JSON.stringify({ base, S, em: Date.now() })); } catch (e) { } };
   const limpa = () => { try { localStorage.removeItem(GUARDA); } catch (e) { } };
-  function adota(novo) { base = JSON.stringify(novo); if (igual(novo, S)) return; const old = S; S = copia(novo); try { chegou(old); } catch (e) { } render(); }
+  function adota(novo) { base = JSON.stringify(novo); if (igual(novo, S)) return; const old = S; S = copia(novo); try { chegou(old); } catch (e) { } render(); pixVeio(); }
+  // a loja confirmou o Pix que está aberto neste celular: a janela mostra na hora
+  let pixAb = null;
+  function pixVeio() { const a = pixAb; if (!a || !document.getElementById('pixst')) { pixAb = null; return; } if (restaPix(a.extra) > 0.009) return; pixAb = null; if (a.extra.pedido) return pixPago(a.valor, a.ref, a.extra, 0); const el = document.getElementById('pixst'); el.className = 'okbox'; el.textContent = 'A conta da mesa já está paga. Não precisa pagar de novo.'; }
   function recusa(l) {
     const r = l[0]; depois.length = 0;
     if (!S.pedidos.some(p => p.id === ui.cli.del)) { ui.cli.del = 0; try { sessionStorage.removeItem('pc_del'); } catch (e) { } }
@@ -137,11 +140,12 @@
     const t = campo('00', '01') + campo('26', campo('00', 'br.gov.bcb.pix') + campo('01', String(L.pixChave).trim())) + campo('52', '0000') + campo('53', '986') + campo('54', valor.toFixed(2)) + campo('58', 'BR') + campo('59', limpaTx(L.pixNome || L.nome, 25) || 'LOJA') + campo('60', limpaTx(L.pixCidade || 'BRASIL', 15)) + campo('62', campo('05', String(ref).replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***')) + '6304';
     return t + crc(t);
   }
-  function pix(valor, ref) {
+  function pix(valor, ref, extra) {
     const abre = () => {
       const L = S.loja; if (!L.pixChave) return modal('<h3>Pagamento</h3><p>Combine o pagamento com a loja. Seu pedido já entrou.</p><button class="btn acc" style="width:100%" onclick="closeModal()">Entendi</button>');
       const cod = brcode(L, valor, 'PC' + String(ref).replace(/\D/g, ''));
-      modal(`<h3>Pague com Pix</h3><p><b style="font-size:24px">${brl(valor)}</b><br><span class="mut small">${esc(ref)} · ${esc(L.pixNome || L.nome)}</span></p><button class="btn acc" id="pixcp" style="width:100%;min-height:52px">Copiar código Pix</button><div class="qr" style="margin:14px 0">${qrSVG(cod)}</div><p class="aviso" id="pixst">A loja confirma quando o Pix cair. O pedido só aparece como pago depois disso.</p>`);
+      modal(`<h3>Pague com Pix</h3><p><b style="font-size:24px">${brl(valor)}</b><br><span class="mut small">${esc(ref)} · ${esc(L.pixNome || L.nome)}</span></p><button class="btn acc" id="pixcp" style="width:100%;min-height:52px">Copiar código Pix</button><div class="qr" style="margin:14px 0">${qrSVG(cod)}</div><p id="pixst" class="px-e" role="status"><i aria-hidden="true"></i><span>Aguardando o pagamento</span></p><p class="mut small">Assim que o Pix cair, a loja confirma e esta tela avisa. Pode fechar: o pedido já entrou.</p>`);
+      pixAb = extra && (extra.pedido || extra.mesa) ? { valor, ref, extra } : null;
       const bt = document.getElementById('pixcp'); bt.onclick = () => { const ok = () => { bt.textContent = 'Código copiado. Abra o app do banco'; }; navigator.clipboard ? navigator.clipboard.writeText(cod).then(ok, () => prompt('Copie o código', cod)) : prompt('Copie o código', cod); };
     };
     if (indo || sujo || falhas) depois.push(abre); else abre();

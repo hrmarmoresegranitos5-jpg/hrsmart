@@ -35,7 +35,8 @@ async def m():
     await c2.evaluate(pede,{'nome':'Golpe','mexe':1});await c2.wait_for_timeout(900);ok('preço mexido não entra',await d.evaluate("S.pedidos.length===1"));await c2.screenshot(path='N4.png')
     await k.evaluate("kds(S.pedidos[0].id,'0','preparo')");await c.wait_for_timeout(900);ok('cliente vê em produção',await c.evaluate("etapaDelivery(S.pedidos.find(p=>p.id===ui.cli.del))==='producao'"))
     await c.evaluate("closeModal();render()");ok('não cancela mais',await c.evaluate("!podeCancelar(S.pedidos.find(p=>p.id===ui.cli.del))"));await c.screenshot(path='N5.png')
-    await d.evaluate("delPago(S.pedidos[0].id)");await c.wait_for_timeout(700);ok('loja confirma o Pix',await c.evaluate("S.pedidos.find(p=>p.id===ui.cli.del).pago===true"))
+    await c.evaluate("(p=>pagarPix(totDel(p),'Pedido #'+p.id,{pedido:p.id}))(S.pedidos.find(p=>p.id===ui.cli.del))");await c.wait_for_timeout(300);ok('Pix fica aguardando',await c.evaluate("!!$('#pixst')&&!$('.px-ok')"))
+    await d.evaluate("delPago(S.pedidos[0].id)");await c.wait_for_timeout(700);await c.screenshot(path='N5b.png');ok('a janela do cliente confirma na hora',await c.evaluate("!!$('#mbox .px-ok')&&!$('#mbox .qr')"));await c.evaluate("closeModal()");ok('loja confirma o Pix',await c.evaluate("S.pedidos.find(p=>p.id===ui.cli.del).pago===true"))
     # mesa
     cod=await d.evaluate("(()=>{const m=S.mesas[0];m.status='aberta';m.abertaEm=now();save();return m.codigo})()");await d.wait_for_timeout(500)
     ms=await ap('mesa');await ms.goto(B+'/'+L+'/m/'+cod);await ms.wait_for_timeout(1200);ok('mesa aberta pelo QR',await ms.evaluate("!!document.querySelector('.mbar:not(.off)')&&S.mesas.filter(m=>!m.teste).length===1"))
