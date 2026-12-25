@@ -38,7 +38,7 @@
     var dom = (location.hostname.match(/^([a-z0-9-]+)\.hrsmart\.app\.br$/) || [])[1];
     var b = (location.search.match(/[?&]b=([^&]+)/) || [])[1] || (dom && dom !== 'www' ? dom : '');
     var cache = JSON.parse(localStorage.getItem(b ? 'bb_marca_' + b : 'bb_marca') || 'null');
-    if (demo && !b) cache = { nome: 'Bittencourtt Barbershop', cidade: 'Pilão Arcado · BA', logo: 'img/logo.png' };
+    if (demo && !b) cache = window.DemoMarca ? { nome: DemoMarca.nome, cidade: DemoMarca.bitt ? 'Pilão Arcado · BA' : 'Demonstração', logo: DemoMarca.logo } : null;
     if (cache) window.introMarca(cache);
   } catch (e) {}
   // primeira vez neste aparelho: espera os dados da barbearia (até 1,3 s); sem eles, abertura da HR Smart

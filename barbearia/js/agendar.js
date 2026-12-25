@@ -6,7 +6,7 @@ const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data
 // endereço profissional: bittencourtt.hrsmart.app.br (a barbearia vem do nome antes do domínio)
 const bidDominio = () => { const m = location.hostname.match(/^([a-z0-9-]+)\.hrsmart\.app\.br$/); return m && m[1] !== 'www' ? m[1] : ''; };
 const ANTIGO = new URLSearchParams(location.search).get('estilo') === 'antigo';   // ?estilo=antigo mostra a página como era, para comparar
-const bid = new URLSearchParams(location.search).get('b') || bidDominio() || (DB.modo === 'demo' ? 'bittencourtt' : '');
+const bid = new URLSearchParams(location.search).get('b') || bidDominio() || (DB.modo === 'demo' ? window.DemoMarca.bid : '');
 
 async function iniciar() {
   try { await DB.init({publico:true}); } catch (e) { return erro('Sistema em manutenção. Tente novamente mais tarde.'); }
@@ -14,8 +14,8 @@ async function iniciar() {
   DB.bid = bid;
   if (DB.modo === 'demo' && !(await DB.getBar())) {
     // demonstração: cria os dados de exemplo se ainda não existirem neste aparelho
-    DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: 'Hugo Bittencourtt' };
-    const { seedDemo } = await import('./seed.js?v=194'); await seedDemo();
+    DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: window.DemoMarca.dono };
+    const { seedDemo } = await import('./seed.js?v=196'); await seedDemo();
   }
   [P.bar,P.servicos,P.barbeiros] = await Promise.all([
     DB.getBar(), DB.query('servicos'), DB.query('barbeiros')
@@ -227,7 +227,7 @@ function render() {
   <section class="fim sobe"><p class="tg" aria-hidden="true">Telegrama</p>${BOINA}<svg class="f-t" viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="110"/><path d="M92 142L190 82M92 98l98 60"/><circle cx="80" cy="150" r="14"/><circle cx="80" cy="90" r="14"/></svg>
     <h2>Seu próximo corte <em>começa aqui.</em></h2><button class="btn cn-ir" data-ir>Agendar agora</button>
     <p class="muted mini">${esc(b.nome)} · agendamento online por HR Smart</p></section>
-  ${DB.modo === 'demo' ? '<p class="volta"><a href="index.html">← Voltar ao sistema da barbearia (teste)</a></p>' : ''}
+  ${DB.modo === 'demo' ? `<p class="volta"><a href="index.html?demo${window.DemoMarca.qs}">Voltar ao sistema da barbearia (teste)</a></p>` : ''}
   <div class="espaco"></div>
   <footer class="rodape" id="rodape"></footer>`;
   // estilo da casa: a Bittencourtt usa o clássico inglês dos anos 1920 (letreiro, tabela de preços, risca de giz)

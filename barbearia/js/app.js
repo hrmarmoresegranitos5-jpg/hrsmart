@@ -94,7 +94,7 @@ function creditoMes() { // quanto do crédito do mês já foi usado aqui na barb
   const us = S.ags.filter(a => a.pagamento?.forma === 'credito_hr' && diaPago(a).startsWith(mes)).reduce((t, a) => t + (a.pagamento.total || 0), 0);
   return { credito: +p.credito || 0, usado: us, livre: (+p.credito || 0) - us };
 }
-const linkOnline = () => LINK_PRO.ok && DB.bid ? `https://${DB.bid}.hrsmart.app.br/agendar` : `${location.origin}${location.pathname.replace(/[^/]*$/, '')}agendar.html?b=${DB.bid}`;
+const linkOnline = () => LINK_PRO.ok && DB.bid ? `https://${DB.bid}.hrsmart.app.br/agendar` : `${location.origin}${location.pathname.replace(/[^/]*$/, '')}agendar.html?b=${DB.bid}${DB.modo === 'demo' ? '&demo' + DemoMarca.qs : ''}`;
 const curto = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 && p[1].length <= 2 ? p.slice(0, 2).join(' ') : p[0]; };
 const iniciais = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
 const largo = () => window.innerWidth >= 900;
@@ -111,8 +111,8 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac; try { ac = await DB.le('/acessos', u.email); } catch (e) { console.error(e); $('#boot').hidden = true; return HRLoja.semConexao(); } // falha de internet nunca vira "não tem conta"
-    if (!ac && DB.modo === 'demo') { const { seedDemo } = await import('./seed.js?v=195'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
-    if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: 'Cassio Bittencourtt' }; DB.user.nome = 'Cassio Bittencourtt'; }
+    if (!ac && DB.modo === 'demo') { DB.user.nome = DemoMarca.dono; const { seedDemo } = await import('./seed.js?v=196'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: DemoMarca.troca('Cassio Bittencourtt') }; DB.user.nome = ac.nome; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
     S.acesso = ac; DB.bid = ac.bid;
@@ -124,11 +124,11 @@ function telaErro(msg) { $('#boot').hidden = true; const l = $('#login'); l.hidd
 
 function telaLogin() {
   $('#boot').hidden = true; $('#app').hidden = true;
-  const l = $('#login'); l.hidden = false;
+  const l = $('#login'); l.hidden = false; if (DB.modo === 'demo' && DemoMarca.cor) aplicaCor(DemoMarca.cor);
   l.innerHTML = `
   <div class="login-card">
-    ${DB.modo === 'demo' ? '<img class="login-logo" src="img/logo.png" alt="Bittencourtt Barbershop">' : `<div class="login-mark">${ICO.scissor}</div>`}
-    <h1>${DB.modo === 'demo' ? 'Bittencourtt' : 'Barbearia'}<span>.</span></h1>
+    ${DB.modo === 'demo' ? `<img class="login-logo" src="${esc(DemoMarca.logo)}" alt="${esc(DemoMarca.nome)}">` : `<div class="login-mark">${ICO.scissor}</div>`}
+    <h1>${DB.modo === 'demo' ? esc(DemoMarca.bitt ? 'Bittencourtt' : DemoMarca.nome) : 'Barbearia'}<span>.</span></h1>
     <p class="muted">Agenda, caixa, clientes e comissões.<br>No celular e no notebook, tudo sincronizado.</p>
     ${ultimoBtn()}
     <button class="btn-google" data-act="login">
@@ -138,7 +138,7 @@ function telaLogin() {
     ${DB.modo === 'firebase' ? blocoCodigo() : ''}
     ${DB.modo === 'firebase' && !instalado() ? `<button class="btn ghost full" data-act="instalar">${ICO.down}Instalar ${window.HRInstalar?.celular ? 'o aplicativo' : 'no computador'}</button>` : ''}
     ${DB.modo === 'firebase' ? '<a class="btn ghost full" href="index.html?demo">Ver demonstração com clientes de exemplo</a>' : ''}
-    ${DB.modo === 'demo' ? '<p class="aviso-demo">Versão de teste com dados de exemplo no horário de agora. Pode mexer à vontade: ao atualizar a página, tudo recomeça.</p><a class="btn ghost full" href="agendar.html?demo">Ver a página onde o cliente agenda</a>' : ''}
+    ${DB.modo === 'demo' ? `<p class="aviso-demo">Versão de teste com dados de exemplo no horário de agora. Pode mexer à vontade: ao atualizar a página, tudo recomeça.</p><a class="btn ghost full" href="agendar.html?demo${DemoMarca.qs}">Ver a página onde o cliente agenda</a>` : ''}
   </div>`;
 }
 
@@ -159,7 +159,7 @@ async function telaEntrada(ac) {
   if (ac && e && e.papel === 'barbeiro' && e.bid === ac.bid && e.barbeiroId && ac.barbeiroId !== e.barbeiroId) {
     // o link é de um barbeiro, mas este celular está conectado com o Gmail de outra pessoa (ex.: o do dono)
     $('#boot').hidden = true; $('#app').hidden = true;
-    const l = $('#login'); l.hidden = false;
+    const l = $('#login'); l.hidden = false; if (DB.modo === 'demo' && DemoMarca.cor) aplicaCor(DemoMarca.cor);
     const quem = ac.nome || DB.user.nome || DB.user.email, adm = ac.papel === 'dono';
     l.innerHTML = `<div class="login-card left"><h2>Este celular está com outra conta</h2>
       <p class="muted">O link é do <b>${esc(prim(e.nome))}</b>, mas este aparelho está conectado como <b>${esc(quem)}</b> (${esc(DB.user.email)})${adm ? ', que é <b>administrador</b> e vê tudo: caixa, relatórios e ajustes' : ''}.</p>
@@ -174,7 +174,7 @@ async function telaEntrada(ac) {
     return false;
   }
   $('#boot').hidden = true; $('#app').hidden = true;
-  const l = $('#login'); l.hidden = false;
+  const l = $('#login'); l.hidden = false; if (DB.modo === 'demo' && DemoMarca.cor) aplicaCor(DemoMarca.cor);
   const ok = e && !e.usadoPor && Date.now() < e.expiraMs;
   if (!ok) {
     SS.set('bb_entrada', null);
@@ -216,7 +216,7 @@ ACT.aceitarEntrada = async el => {
 const CONVITE = (() => { try { const c = new URLSearchParams(location.search).get('convite'); if (c) SS.set('bb_convite', c); return c || SS.get('bb_convite'); } catch { return null; } })();
 async function telaCriar() {
   $('#boot').hidden = true; $('#app').hidden = true;
-  const l = $('#login'); l.hidden = false;
+  const l = $('#login'); l.hidden = false; if (DB.modo === 'demo' && DemoMarca.cor) aplicaCor(DemoMarca.cor);
   let cv = null;
   if (CONVITE) cv = DB.modo === 'demo' ? { empresa: 'Minha Barbearia', usado: false } : await DB.get('/convites', CONVITE).catch(() => null);
   const outroGmail = cv && cv.email && cv.email !== DB.user.email;
@@ -2221,7 +2221,7 @@ function blocoLink() {
   const on = S.bar.online?.ativo;
   return `<div class="linkbox ${on ? '' : 'off'}"><div class="lb-t">${ICO.link}<div><b>Link de agendamento</b><small>${on ? 'Coloque na bio do Instagram e no WhatsApp' : 'Agendamento online desligado'}</small></div></div>
     <code>${esc(linkOnline())}</code>
-    <div class="row-btns"><button class="btn sm" data-act="copiarLink">${ICO.copy}Copiar</button><button class="btn sm" data-act="compLink">${ICO.share}Compartilhar</button><a class="btn sm ghost" href="agendar.html?b=${esc(DB.bid)}">Abrir</a></div></div>`;
+    <div class="row-btns"><button class="btn sm" data-act="copiarLink">${ICO.copy}Copiar</button><button class="btn sm" data-act="compLink">${ICO.share}Compartilhar</button><a class="btn sm ghost" href="${esc(DB.modo === 'demo' ? linkOnline() : 'agendar.html?b=' + DB.bid)}">Abrir</a></div></div>`;
 }
 function blocoConta() {
   return `<div class="set">
@@ -2880,7 +2880,7 @@ function linkCartao(c) {
   if (!c?.cartao) return '';
   if (LINK_PRO.ok && DB.modo !== 'demo') return `https://${DB.bid}.hrsmart.app.br/cartao.html?k=${c.cartao}`;
   const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/[^/]*$/, '') : 'https://hrsmart.app.br/barbearia/';
-  return `${base}cartao.html?b=${encodeURIComponent(DB.bid)}&k=${c.cartao}${DB.modo === 'demo' ? '&demo' : ''}`;
+  return `${base}cartao.html?b=${encodeURIComponent(DB.bid)}&k=${c.cartao}${DB.modo === 'demo' ? '&demo' + DemoMarca.qs : ''}`;
 }
 // Google Carteira avisa "passou perto da barbearia" só pra quem já está há dias sem cortar (perto do dia em que costuma voltar).
 // Quem cortou há pouco, tem horário marcado ou pediu "parar" não recebe.
@@ -5841,7 +5841,7 @@ async function zMarca() {
   }
   if (W.real) avisoMarcouZap(D);
   zLog(`<b>Marcou ${esc(D.nome)}</b>: ${esc(D.s.nome)} com ${esc(curto(barb(D.bReal).nome))}, ${rotDia(D.data).toLowerCase()} ${D.hora}. ${zapGrava() ? 'Já aparece na Agenda e no Balcão.' : '(simulação)'}`, 'ok');
-  if (D.bReal === 'hugo') zLog('<b>Hugo foi avisado</b> no celular: "Novo corte com você às ' + D.hora + '".', 'ok');
+  if (D.bReal === 'hugo') zLog('<b>' + DemoMarca.troca('Hugo') + ' foi avisado</b> no celular: "Novo corte com você às ' + D.hora + '".', 'ok');
   zLog('Vai mandar o <b>lembrete automático</b> no WhatsApp 1h antes.');
 }
 
@@ -6176,7 +6176,8 @@ ACT.imSalvar = async el => {
 async function carregarLicenca() {
   if (!S.acesso) return;
   try {
-    if (DB.modo === 'demo') { const h = hoje(); S.lic = { empresa: 'HR Smart', mes: h.slice(0, 7), venc: h.slice(0, 8) + '10', valor: 20, permuta: '2 cortes', status: h.slice(8) > '10' ? 'atrasada' : h.slice(8) >= '05' ? 'vence' : 'aberta', lembrete: true, pix: '', contato: '', parceiro: { nome: 'Giliard Hangel', tel: '5574999990000', credito: 80, valorUso: 40, desc: 'Corte, barba e sobrancelha' } }; }
+    if (DB.modo === 'demo' && !DemoMarca.bitt) S.lic = null;   // quem está conhecendo não vê a mensalidade de outra barbearia
+    else if (DB.modo === 'demo') { const h = hoje(); S.lic = { empresa: 'HR Smart', mes: h.slice(0, 7), venc: h.slice(0, 8) + '10', valor: 20, permuta: '2 cortes', status: h.slice(8) > '10' ? 'atrasada' : h.slice(8) >= '05' ? 'vence' : 'aberta', lembrete: true, pix: '', contato: '', parceiro: { nome: 'Giliard Hangel', tel: '5574999990000', credito: 80, valorUso: 40, desc: 'Corte, barba e sobrancelha' } }; }
     else S.lic = await DB.get('/licencas', DB.bid);
   } catch { S.lic = S.lic || null; } // não leu agora: vale a última resposta
   const te = window.HRPedido?.teste(S.lic, S.bar?.criadoEm); if (te && te.falta < 1 && !S.lic.bloqueado) Object.assign(S.lic, { bloqueado: true, motivo: 'Para continuar usando, fale com a HR Smart.' }); // acabou o teste grátis

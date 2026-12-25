@@ -7,7 +7,7 @@ import { qrSvg } from './qr.js?v=115';
 const q = new URLSearchParams(location.search);
 const CARTEIRA = 'https://hrsmart-carteira.giliardhangel18.workers.dev'; // carteira-worker/
 const bidDominio = () => { const m = location.hostname.match(/^([a-z0-9-]+)\.hrsmart\.app\.br$/); return m && m[1] !== 'www' ? m[1] : ''; };
-let bid = q.get('b') || bidDominio() || (DB.modo === 'demo' ? 'bittencourtt' : '');
+let bid = q.get('b') || bidDominio() || (DB.modo === 'demo' ? window.DemoMarca.bid : '');
 let tok = q.get('k') || '';
 const $ = s => document.querySelector(s);
 const IC = {
@@ -40,7 +40,7 @@ function desenhar(bar, c) {
   const meta = Math.max(2, Math.min(30, +c.meta || 10)), total = Math.max(0, +c.selos || 0);
   const disp = Math.floor(total / meta), resto = total - disp * meta, agora = disp && !resto ? meta : resto, falta = meta - resto;
   const nome = esc(c.nome || 'Cliente'), premio = esc(c.premio || 'Prêmio');
-  const ag = bidDominio() ? `${location.origin}/agendar` : `agendar.html?b=${encodeURIComponent(bid)}${DB.modo === 'demo' ? '&demo' : ''}`;
+  const ag = bidDominio() ? `${location.origin}/agendar` : `agendar.html?b=${encodeURIComponent(bid)}${DB.modo === 'demo' ? '&demo' + window.DemoMarca.qs : ''}`;
   const zap = String(bar.whatsapp || '').replace(/\D/g, '');
   const selos = Array.from({ length: meta }, (_, i) => {
     const ult = i === meta - 1, on = i < agora, novo = on && i === agora - 1 && c.novoSelo;

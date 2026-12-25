@@ -331,3 +331,20 @@ body #hrav { --av-bg: rgba(30, 34, 45, .82); --av-tx: #eef1f7; --av-su: #b4bccb;
 button.kpi { text-align: left; } .app-s { display: flex; flex-wrap: wrap; gap: 6px; } .mais-l { display: grid; gap: 8px; } .mais-l .btn { min-height: 48px; justify-content: flex-start; }
 .dm-d.so-demo { margin-top: 14px; padding: 4px 16px 12px; border-top: 1px solid var(--line); } .aviso { margin: 0 0 12px; }
 @media (max-width: 600px) { .topo-d .btn { min-width: 46px; min-height: 44px; } }
+
+/* Tema claro junto com o celular, letra Archivo e botão principal preto no claro, branco no escuro (Padrão HR 57) */
+@font-face { font-family: Archivo; src: url(../../kit/fontes/archivo.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+html, body { font-family: Archivo, system-ui, -apple-system, "Segoe UI", sans-serif; }
+:root { --pri: #f1f2f5; --pri-tx: #12141a; --tx3: #8b93a5; }
+.btn.pri, .btn.pri:hover, .seg button.on, .seg-f button.on { background: var(--pri); border-color: var(--pri); color: var(--pri-tx); } .btn.pri:hover { opacity: .9; }
+.kpi.hero { background: var(--card); border-color: var(--line2); } .card.inst, .vz-pesq { background: var(--card); border-color: var(--line2); } .fatura { background: var(--card); }
+@media (prefers-color-scheme: light) {
+  :root { --bg: #f3f4f6; --bg2: #f6f7f9; --card: #fff; --card2: #eef0f4; --line: #e1e4ea; --line2: #ccd1da; --tx: #15171c; --tx2: #4a5160; --tx3: #646b7a; --acc: #4452d6; --acc2: #3d4ac4; --green: #0f7a48; --red: #c22f2f; --amber: #8a5a00; --pri: #15171c; --pri-tx: #fff; color-scheme: light; }
+  .lc.atrasada .lc-i b { color: var(--red); } .toast { background: #fff; box-shadow: 0 10px 30px rgba(20, 24, 40, .16); }
+  .kpi.alerta { background: var(--card); } .lado-nav button.on { background: rgba(68, 82, 214, .1); }
+  .chip.credito { color: #0b6484; background: rgba(11, 100, 132, .1); } .ped-n { background: var(--acc); color: #fff; } .btn.wa { background: #14793f; border-color: #14793f; }
+  .cf-prev { background: var(--card2); border-color: var(--line2); } .app-l.nova { border-color: var(--line2); } .bc i.v { background: #1f9d5f; }
+  .av { color: color-mix(in srgb, var(--c) 45%, #15171c); } .sh-bg { background: rgba(20, 24, 34, .42); }
+  #nav.hr-vidro button { color: #434a59; } #nav.hr-vidro button.on { color: #15171c; } #nav:not(.hr-vidro) { background: rgba(255, 255, 255, .94); }
+  body #hrav { --av-bg: rgba(255, 255, 255, .9); --av-tx: #15171c; --av-su: #4a5160; --av-li: rgba(20, 24, 40, .12); --av-aro: rgba(20, 24, 40, .1); --av-bt: #15171c; --av-btx: #fff; --av-ok: #0f7a48; --av-at: #8a5a00; }
+}

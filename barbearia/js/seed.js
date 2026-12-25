@@ -8,21 +8,22 @@ function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let
 const HORARIO_BITT = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, { aberto: d !== 0, ini: '08:00', fim: '19:00' }]));
 export async function seedDemo() {
   const R = rng(2016), pick = a => a[Math.floor(R() * a.length)];
-  const bid = 'bittencourtt';
-  const bar = {
+  const M = window.DemoMarca, bid = M.bid;
+  const bar = M.troca({
     nome: 'Bittencourtt Barbershop', donoNome: 'Hugo Bittencourtt', pagEquipe: { dia: 5 }, logo: 'img/logo.png', whatsapp: '5574991258919', cidade: 'Pilão Arcado - BA', endereco: '',
     instagram: 'bittencourtt_barbershop', horarios: HORARIO_BITT, intervalo: 30,
     pausa: { ativo: false, ini: '12:00', fim: '13:00' }, folgas: [],
     fidelidade: { ativo: true, meta: 10 },
     online: { ativo: true, autoConfirmar: false, diasMax: 15, antecedenciaMin: 30 },
-  };
+    ...(M.bitt ? {} : { nome: M.nome, logo: M.logo, cor: M.cor, whatsapp: '5574900000000', cidade: M.cidade, instagram: '' }),
+  });
   await DB.criarBarbearia(bid, bar, 'hugo');
   DB.bid = bid;
 
-  const barbeiros = [
+  const barbeiros = M.troca([
     { id: 'hugo', nome: 'Hugo Bittencourtt', comissao: 0, cor: '#c9a35b', ativo: true, ordem: 1 },
     { id: 'b2', nome: 'Cassio Bittencourtt', comissao: 50, cor: '#5b8dc9', ativo: true, ordem: 2 },
-  ];
+  ]);
   // Serviços e preços da tabela da Bittencourtt (planilha do caixa, dez/2026). Os tempos são a base enquanto o sistema aprende.
   const servicos = [
     { id: 's1', nome: 'Corte', preco: 25, duracao: 25, ordem: 1 },
@@ -142,14 +143,14 @@ export async function seedDemo() {
   [...sumidos].forEach((id, i) => { const c = clientes.find(x => x.id === id); c.visitas = 3 + i * 2; c.totalGasto = c.visitas * 35; c.selos = c.visitas; c.ultimaVisita = addDays(H, -(36 + i * 9)); });
   // Um cliente com corte grátis disponível
   clientes[0].selos = 10;
-  { const ag = ags.find(a => a.data === H && a.barbeiroId === 'hugo' && a.status === 'atendendo'); if (ag) Object.assign(ag, { clienteId: 'hrsmart', clienteNome: 'Giliard Hangel', clienteTel: '5574999990000' }); }
+  { const ag = ags.find(a => a.data === H && a.barbeiroId === 'hugo' && a.status === 'atendendo'); if (ag && M.bitt) Object.assign(ag, { clienteId: 'hrsmart', clienteNome: 'Giliard Hangel', clienteTel: '5574999990000' }); }
   ags.forEach(a => {
     const { id, ...data } = a; ops.push({ op: 'set', col: 'agendamentos', id, data });
     if (['pendente', 'confirmado', 'atendendo', 'concluido'].includes(a.status))
       celulas(bar, a.hora, a.duracao).forEach(c => ops.push({ op: 'set', col: 'slots', id: slotId(a.barbeiroId, a.data, c), data: { data: a.data, hora: c, barbeiroId: a.barbeiroId, agId: id } }));
   });
   // o Hangel (HR Smart) corta aqui com crédito mensal: está cortando agora com o Hugo
-  clientes.push({ id: 'hrsmart', nome: 'Giliard Hangel', tel: '5574999990000', parceiro: true, obs: 'HR Smart · crédito de R$ 80,00 por mês em serviços', visitas: 6, totalGasto: 240, selos: 0, ultimaVisita: addDays(H, -16), criadoEm: addDays(H, -60) });
+  if (M.bitt) clientes.push({ id: 'hrsmart', nome: 'Giliard Hangel', tel: '5574999990000', parceiro: true, obs: 'HR Smart · crédito de R$ 80,00 por mês em serviços', visitas: 6, totalGasto: 240, selos: 0, ultimaVisita: addDays(H, -16), criadoEm: addDays(H, -60) });
   clientes.forEach(({ id, ...c }) => ops.push({ op: 'set', col: 'clientes', id, data: c }));
   ops.push({ op: 'set', col: '/acessos', id: 'breno@exemplo.com', data: { bid, papel: 'atendente', nome: 'Breno Borges' } }); // atendente (Gmail de exemplo)
   // Pausa de exemplo: almoço do Cassio logo mais
@@ -231,5 +232,5 @@ export async function seedDemo() {
         serv_, prod_, dcat, dias, dn, feitoEm: new Date().toISOString() } });
     }
   }
-  await DB.batch(ops);
+  await DB.batch(M.troca(ops));
 }

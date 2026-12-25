@@ -1,6 +1,6 @@
 // Montar meu estúdio: do convite até a agenda no ar em 5 passos, numa janela só. Cada passo salva na hora; dá para parar e continuar depois.
-import { DB } from './db.js?v=53';
-import { $, $$, esc, I, brl, num, cent, dur, min, hm, telOk, telBr, telLimpo, HORARIO_PADRAO, DL, toast } from './core.js?v=53';
+import { DB } from './db.js?v=54';
+import { $, $$, esc, I, brl, num, cent, dur, min, hm, telOk, telBr, telLimpo, HORARIO_PADRAO, DL, toast } from './core.js?v=54';
 const NOMES = ['Seu contato', 'Seus horários', 'Seus preços', 'Sinal no Pix', 'Colocar no ar'];
 const TP = { celular: 'Celular', cpf: 'CPF', cnpj: 'CNPJ', email: 'E-mail', aleatoria: 'Aleatória' };
 export const pixOk = (k, t) => { const n = k.replace(/\D/g, ''); return !!({ celular: telOk(k), cpf: n.length === 11, cnpj: n.length === 14, email: /^\S+@\S+\.\S+$/.test(k), aleatoria: /^[0-9a-f-]{36}$/i.test(k) })[t]; };
