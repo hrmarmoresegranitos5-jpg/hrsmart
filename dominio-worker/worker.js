@@ -45,6 +45,7 @@ function previaLoja(r, cod, l) {
   return new HTMLRewriter()
     .on('title', { element(e) { e.setInnerContent(l.titulo); } })
     .on('meta[name="description"]', { element(e) { e.setAttribute('content', l.desc); } })
+    .on('meta[property^="og:"], meta[name^="twitter:"]', { element(e) { e.remove(); } })   // tira a prévia genérica do Pedido Certo: vale só a da loja
     .on('head', { element(e) { e.prepend(tags, { html: true }); } })   // no começo: o WhatsApp só lê o início da página
     .transform(r);
 }
