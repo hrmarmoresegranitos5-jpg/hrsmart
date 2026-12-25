@@ -1,5 +1,5 @@
 // Apresentação guiada com voz, só na demonstração (Padrão HR 49 e 56)
-import { RM } from './ramos.js?v=59';
+import { RM } from './ramos.js?v=60';
 export function ligar({ ir, S }) {
   const T = window.HRTour; if (!T) return; const v = (tela, alvo, t, x) => ({ alvo, t, x, antes: () => S.v !== tela && ir(tela) });
   T.geral = () => [

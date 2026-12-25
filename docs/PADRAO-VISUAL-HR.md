@@ -175,6 +175,11 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
    · **Segurar** para apagar ou cancelar; **deslizar** (`data-arrasta`, kit/gestos) para o que não tem volta, como fechar o caixa; **estoura** só em favorito; **"+" que vira menu** (`HRBotao.menu`) quando há 3 ou mais ações de criar; **vidro líquido** (`.hrb-vidro`) só em cima de foto, nunca no botão principal de um formulário.
    · Cores: as do próprio botão. Nada de cor nova por causa do efeito (57). Com "reduzir movimento" o botão não treme nem estoura; o aviso em texto continua.
    · Testar: `testes/botoes.py` (todos os sistemas, celular e notebook).
+64. **Cliente lembrada** (decisão do Hangel 25/12/2026, `kit/cliente/`): em todo site da HR Smart a cliente escreve nome e WhatsApp **uma vez só**. Na próxima, no lugar dos campos aparece "Marcando como Joana · Trocar" (o verbo muda: Agendando, Pedindo, Comprando) e, na entrega, o endereço já vem preenchido.
+   · **Usar:** `HRCliente.liga({ nome, tel, texto })` depois de desenhar o formulário e `HRCliente.guarda({...})` só quando o pedido deu certo. Conversa com atendente também não pergunta o nome de novo.
+   · **Onde fica:** só no aparelho dela; a loja só recebe quando ela confirma. Mesmo endereço (hrsmart.app.br) vale para todos os sites; loja com domínio próprio guarda o dela. Demonstração guarda separado (`HRCliente.demo = true`).
+   · **LGPD:** "Trocar" sempre à vista (celular emprestado), com "Apagar meus dados deste aparelho"; mostra só o final do WhatsApp; apaga sozinho depois de 1 ano parado; a política de privacidade explica. O aceite continua sendo marcado por ela, nunca vem marcado. Nunca guardar CPF, cartão, ficha de saúde nem senha.
+   · Testar: `testes/cliente-lembrada.py`.
 
 ## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.

@@ -4,6 +4,7 @@ const form = $('form');
 $('#criar').onclick = () => {
   form.hidden = false;
   $('#criar').hidden = true;
+  if ($('#voltar').hidden && window.HRCliente?.liga({ nome: form.elements.nome, tel: form.elements.tel, texto: 'Cartão no nome de' })) return; // cartão para outra pessoa: campos vazios
   form.elements.nome.focus();
 };
 async function iniciar() {
@@ -73,6 +74,7 @@ form.onsubmit = async event => {
       if (!r.ok) throw Error();
       const {k} = await r.json();
       if (!/^[a-z0-9]{18}$/.test(k)) throw Error();
+      if ($('#voltar').hidden) window.HRCliente?.guarda({ nome: form.elements.nome.value, tel: form.elements.tel.value });
       form.reset();
       location.replace('/cartao.html?k=' + k);
       return;

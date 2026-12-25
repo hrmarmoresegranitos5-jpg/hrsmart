@@ -1,17 +1,17 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=59';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=59';
-import { RM, usaRamo, paginaDe, CURTO, areasDe, ladosDe, doLado } from './ramos.js?v=59';
-import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=59';
-import { reduzFoto } from './core.js?v=59';
-import { qrSvg } from './qr.js?v=59';
+import { DB } from './db.js?v=60';
+import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=60';
+import { RM, usaRamo, paginaDe, CURTO, areasDe, ladosDe, doLado } from './ramos.js?v=60';
+import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=60';
+import { reduzFoto } from './core.js?v=60';
+import { qrSvg } from './qr.js?v=60';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 const FX = new Map(); // outras fotos de cada trabalho, já baixadas
 let R, L, TODOS = [], SV = [], MD = [], G = [], IDE = [], BS = null, P, soltar = [];
 
 export async function abrir(raiz, { pedido = '', servico = '', modelo = '' } = {}) {
-  R = raiz; fechar(); P = { passo: pedido ? 'ver' : 'servicos', ids: [], ref: null, aba: '', tipo: '', ar: '', tudo: 0, fora: 0, arte: 0, data: '', hora: '', nome: '', tel: '', obs: '', id: pedido }; const g = le('unhas_eu', {}); P.nome = g.nome || ''; P.tel = g.tel || '';
+  R = raiz; fechar(); P = { passo: pedido ? 'ver' : 'servicos', ids: [], ref: null, aba: '', tipo: '', ar: '', tudo: 0, fora: 0, arte: 0, data: '', hora: '', nome: '', tel: '', obs: '', id: pedido }; if (HC) HC.demo = !!DB.demo; const g = HC?.le() || {}; P.nome = g.nome || ''; P.tel = g.tel || '';
   R.className = 'cl'; R.innerHTML = '<div class="cl-carga" role="status"><i></i><i></i><i></i><span>Abrindo a agenda…</span></div>';
   if (!R._liga) { R._liga = 1; R.addEventListener('click', e => window.HRBotao ? HRBotao.espera(e.target.closest('button'), clique(e)) : clique(e)); R.addEventListener('input', digita); R.addEventListener('submit', envia); R.addEventListener('change', trocaFoto); R.addEventListener('error', e => e.target.closest?.('.cl-md')?.remove(), true); }
   try {
@@ -38,10 +38,12 @@ const instaBt = (t, cl = 'b') => L?.instagram ? `<button class="${cl}" data-c="i
 const linkMod = x => { const u = new URL(linkPedido()); u.searchParams.set('m', `${x.t}-${x.id.replace(/^cat_/, '')}`); return u.href; };
 
 let olhoJa = false; // abre uma vez por visita; voltando de uma etapa, já aparece aberto
-function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=59').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
+function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=60').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
+const HC = window.HRCliente; // kit/cliente: ela escreve nome e WhatsApp uma vez só
 function tela(topo) {
   const q = conta();
   R.innerHTML = { servicos: vServicos, hora: vHora, dados: vDados }[P.passo]() + barra(q);
+  if (P.passo === 'dados') { const f = R.querySelector('#clDados'); HC?.liga({ nome: f.nome, tel: f.tel }); }
   if (P.passo === 'hora') pintaHoras(); else { ligaOlho(); if (P.passo === 'servicos') buscaVagas(); }
   if (topo) scrollTo(0, 0), R.scrollTo?.(0, 0), R.parentElement?.scrollTo?.(0, 0);
 }
@@ -218,7 +220,7 @@ async function envia(e) {
     if (x.code === 'ocupado' || x.code === 'permission-denied') { P.hora = ''; P.passo = 'hora'; tela(1); return toast('Esse horário acabou de ser ocupado. Escolha outro.', 'erro'); }
     return toast('Sem conexão. Seu horário ainda não foi marcado, tente de novo.', 'erro');
   }
-  poe('unhas_eu', { nome, tel }); poe('unhas_meus_' + DB.bid, [{ id, data: P.data, hora: P.hora }, ...le('unhas_meus_' + DB.bid, []).filter(m => m.data >= hoje())].slice(0, 5)); avisa(id, 'novo');
+  HC?.guarda({ nome, tel }); poe('unhas_meus_' + DB.bid, [{ id, data: P.data, hora: P.hora }, ...le('unhas_meus_' + DB.bid, []).filter(m => m.data >= hoje())].slice(0, 5)); avisa(id, 'novo');
   if (P.ref?.t === 'foto') { try { await DB.grava([['set', 'referencias', id, { img: P.ref.img, em: agora }]]); } catch (x) { console.warn('foto fica para o WhatsApp', x.code); P.falta = P.ref.img; } }
   P.id = id; P.passo = 'ver'; P.novo = 1; if (!DB.demo) history.replaceState(null, '', linkPedido(id)); acompanha(); scrollTo(0, 0); R.parentElement?.scrollTo?.(0, 0);
 }
@@ -274,5 +276,5 @@ async function enviaFicha(f) {
   P.passo = 'ver'; acompanha();
 }
 function priv() {
-  const d = document.createElement('div'); d.className = 'cl-folha'; d.innerHTML = `<div role="dialog" aria-label="Privacidade"><h2>Privacidade</h2><p><b>O que guardamos:</b> seu nome, WhatsApp, o dia do seu aniversário se você contar, os horários marcados, o que você escrever no pedido e a foto de modelo que você quiser mandar. A ficha de saúde é opcional e só é guardada se você autorizar.</p><p><b>Para quê:</b> marcar, confirmar e lembrar seu horário, receber o pagamento e atender com segurança.</p><p><b>Quem vê:</b> ${esc(L.nome)}, responsável pelos dados. O sistema é da HR Smart, que cuida da parte técnica e não usa seus dados. Eles ficam em servidores do Google. Um assistente de escrita por inteligência artificial pode ajudar a redigir mensagens, sem receber seu nome, telefone ou ficha de saúde.</p><p><b>Por quanto tempo:</b> enquanto você for cliente, ou até pedir para apagar. Registros de pagamento podem ficar sem o seu nome.</p><p><b>Seus direitos:</b> ver, corrigir ou apagar seus dados. Peça pelo WhatsApp${L.whatsapp && !DB.demo ? ' ' + esc(telBr(L.whatsapp)) : ''} ou no atendimento.</p><p><b>Ideias da internet:</b> são fotos do banco gratuito Pexels. Quando você abre essa parte, seu aparelho busca as fotos no site deles.</p><p><b>Neste aparelho:</b> guardamos seu nome, telefone e o link do horário para não digitar de novo. Não usamos anúncios nem rastreadores.</p><button class="b pri" data-c="fechaPriv">Fechar</button></div>`; R.append(d);
+  const d = document.createElement('div'); d.className = 'cl-folha'; d.innerHTML = `<div role="dialog" aria-label="Privacidade"><h2>Privacidade</h2><p><b>O que guardamos:</b> seu nome, WhatsApp, o dia do seu aniversário se você contar, os horários marcados, o que você escrever no pedido e a foto de modelo que você quiser mandar. A ficha de saúde é opcional e só é guardada se você autorizar.</p><p><b>Neste aparelho:</b> seu nome e WhatsApp ficam salvos para você não escrever de novo nos sites da HR Smart. Para apagar, toque em Trocar na tela Seus dados.</p><p><b>Para quê:</b> marcar, confirmar e lembrar seu horário, receber o pagamento e atender com segurança.</p><p><b>Quem vê:</b> ${esc(L.nome)}, responsável pelos dados. O sistema é da HR Smart, que cuida da parte técnica e não usa seus dados. Eles ficam em servidores do Google. Um assistente de escrita por inteligência artificial pode ajudar a redigir mensagens, sem receber seu nome, telefone ou ficha de saúde.</p><p><b>Por quanto tempo:</b> enquanto você for cliente, ou até pedir para apagar. Registros de pagamento podem ficar sem o seu nome.</p><p><b>Seus direitos:</b> ver, corrigir ou apagar seus dados. Peça pelo WhatsApp${L.whatsapp && !DB.demo ? ' ' + esc(telBr(L.whatsapp)) : ''} ou no atendimento.</p><p><b>Ideias da internet:</b> são fotos do banco gratuito Pexels. Quando você abre essa parte, seu aparelho busca as fotos no site deles.</p><p><b>Neste aparelho:</b> guardamos seu nome, telefone e o link do horário para não digitar de novo. Não usamos anúncios nem rastreadores.</p><button class="b pri" data-c="fechaPriv">Fechar</button></div>`; R.append(d);
 }
