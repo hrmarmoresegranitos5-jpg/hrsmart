@@ -1,1 +1,1 @@
-{ "firestore": { "rules": "../../barbearia/firestore.rules" }, "emulators": { "firestore": { "port": 8080 }, "ui": { "enabled": false } } }
+{ "firestore": { "rules": "regras.rules" }, "emulators": { "firestore": { "port": 8080 }, "ui": { "enabled": false } } }
