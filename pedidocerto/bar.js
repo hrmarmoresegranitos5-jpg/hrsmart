@@ -98,11 +98,12 @@
   // abertura (só no cardápio do cliente): a marca aparece na hora e o chopp cai na caneca. Internet lenta não segura ninguém
   function abertura() {
     if (!bar() || ui.view !== 'cliente' || calmo() || SS.getItem('pc_bar_ab') || document.getElementById('barAb')) return; SS.setItem('pc_bar_ab', '1');
+    const dia_ = noite(); try { if (LS.getItem('pc_bar_abd') === dia_) return; LS.setItem('pc_bar_abd', dia_); } catch (e) { }   // uma vez por noite: quem volta cai direto no cardápio
     const d = document.createElement('div'), lg = im('logo'); d.id = 'barAb'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = `<div class="bab-f"></div><div class="bab-m">${lg ? `<img src="${esc(lg)}" alt="">` : ''}<b>${esc(S.loja.nome)}</b></div>`;
-    let foi = 0; const sai = () => { if (foi) return; foi = 1; d.classList.add('sai'); setTimeout(() => { d.remove(); FILMES.delete('abre'); }, 600); }; d.onclick = sai; document.body.append(d);
+    let foi = 0; const sai = () => { if (foi) return; foi = 1; d.classList.add('sai'); setTimeout(() => { d.remove(); FILMES.delete('abre'); }, 380); }; d.onclick = sai; document.body.append(d);
     let veio = 0; const v = leve() ? null : filme('abre', 1);
-    if (v) { d.firstChild.append(v); v.pronto.then(() => { if (foi || veio === 2) return; veio = 1; d.classList.add('rola'); v.play().catch(() => { }); setTimeout(sai, 2900); }).catch(() => { }); }
-    setTimeout(() => { if (!veio) { veio = 2; sai(); } }, v ? 1600 : 1100);   // a marca aparece já no primeiro instante; o filme entra se chegar a tempo
+    if (v) { d.firstChild.append(v); v.pronto.then(() => { if (foi || veio === 2) return; veio = 1; d.classList.add('rola'); v.playbackRate = 1.5; v.play().catch(() => { }); setTimeout(sai, 1750); }).catch(() => { }); }
+    setTimeout(() => { if (!veio) { veio = 2; sai(); } }, v ? 1200 : 900);   // a marca aparece já no primeiro instante; o filme entra se chegar a tempo
   }
   function brinde(t, sub) {
     if (!bar() || calmo()) return false; const d = document.createElement('div'); d.className = 'bbr'; d.setAttribute('role', 'status'); d.innerHTML = `<div class="bbr-f"><img src="${PASTA}brinde.webp" alt=""></div><div class="bbr-t"><b>${esc(t)}</b><small>${esc(sub || '')}</small></div>`;

@@ -1023,8 +1023,8 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 </script>
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
 <script src="monte.js?v=3"></script>
-<link rel="stylesheet" href="bar.css?v=4"><script src="ramos.js?v=4"></script>
-<script src="nuvem.js?v=3"></script><script src="bar.js?v=4"></script>
+<link rel="stylesheet" href="bar.css?v=5"><script src="ramos.js?v=5"></script>
+<script src="nuvem.js?v=3"></script><script src="bar.js?v=5"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1309,7 +1309,9 @@ async function migrarPins(){
 function pedirPin(titulo,dica,reg,ok){
   const m=travado();if(m)return toast('Muitas tentativas. Tente de novo em '+plural(m,'minuto'));
   modal(`<h3>${esc(titulo)}</h3><p class="mut small">${esc(dica)}</p><form onsubmit="return false"><input id="pinv" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN" style="font-size:22px;letter-spacing:6px;text-align:center"><button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" id="pinok">Confirmar</button></form>`);
-  setTimeout(()=>$('#pinv')&&$('#pinv').focus(),50);
+  // demonstração: o PIN já vem preenchido, quem abriu o link só confirma
+  const demo=DEMO_PC?/dono/.test(titulo)?'1234':/Ana$/.test(titulo)?'1111':/João$/.test(titulo)?'2222':'':'';if(demo){$('#pinv').value=demo;const q=$('#mbox p');if(q)q.textContent='Na demonstração o PIN já vem preenchido. É só confirmar.';}
+  setTimeout(()=>$('#pinv')&&(demo?$('#pinok'):$('#pinv')).focus(),50);
   $('#pinok').onclick=async()=>{const v=$('#pinv').value;if(!v)return;$('#pinok').textContent='Conferindo…';
     if(await conferePin(v,reg)){limpaErros();closeModal();ok();}
     else{marcaErro();const el=$('#pinv');if(el){el.value='';try{HREfeitos.sacode(el)}catch(x){}}$('#pinok').textContent='Confirmar';toast(travado()?'PIN bloqueado por 5 minutos':'PIN incorreto');}};
