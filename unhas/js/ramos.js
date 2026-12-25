@@ -1,5 +1,5 @@
 // O mesmo sistema para ramos diferentes. Cada ramo muda serviços, ficha de saúde, preferências, textos e exemplo. Guardado em loja.ramo ('unhas' quando vazio).
-import { TEXTOS, MODULOS, $ } from './core.js?v=58';
+import { TEXTOS, MODULOS, $ } from './core.js?v=59';
 
 export const RAMOS = {
   unhas: {

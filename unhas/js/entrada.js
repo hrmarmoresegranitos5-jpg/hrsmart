@@ -1,7 +1,7 @@
 // Entrada do estúdio: convite de uso único da HR Smart, e-mail com senha (duas vezes no cadastro), Google e, quando configurada, Apple.
 // A senha vai direto para o Firebase Auth; o sistema nunca guarda nem registra. As regras do banco só aceitam e-mail confirmado.
-import { DB } from './db.js?v=58';
-import { esc, $, toast } from './core.js?v=58';
+import { DB } from './db.js?v=59';
+import { esc, $, toast } from './core.js?v=59';
 const G = '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.600-.1-3.100-.4-4.500H24v8.500h11.800a10 10 0 0 1-4.400 6.600v5.500h7.100c4.200-3.800 6.600-9.500 6.600-16.100z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.500-5.300l-7.100-5.500a13.400 13.400 0 0 1-20-7H4.100v5.700A22 22 0 0 0 24 46z"/><path fill="#FBBC05" d="M11.400 28.200a13.200 13.200 0 0 1 0-8.400v-5.700H4.100a22 22 0 0 0 0 19.800z"/><path fill="#EA4335" d="M24 10.800c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300A22 22 0 0 0 4.100 14.100l7.300 5.700A13.100 13.100 0 0 1 24 10.800z"/></svg>';
 const OLHO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M4 4l16 16"/></svg>';
 const apple = () => window.ENTRADA_APPLE === true;   // só aparece depois de configurada no Firebase

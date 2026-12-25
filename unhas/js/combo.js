@@ -1,7 +1,7 @@
 // Combos (serviços feitos na mesma visita por um preço só) e de onde vem o dinheiro por área.
 // Combo é um serviço comum do grupo "Combos" com `de` (ids), `areas` e `ret` (volta por área): agenda, site, caixa e preço funcionam sem regra nova.
-import * as C from './core.js?v=58';
-import { RM, areaDe } from './ramos.js?v=58';
+import * as C from './core.js?v=59';
+import { RM, areaDe } from './ramos.js?v=59';
 const { $, esc, brl, num, cent, dur, hoje, soma, novoId, toast } = C;
 export const NOME_AREA = { unhas: 'Unhas', sob: 'Sobrancelhas', cil: 'Cílios', olhar: 'Cuidados do rosto', geral: 'Outros' };
 

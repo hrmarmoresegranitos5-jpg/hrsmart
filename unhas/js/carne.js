@@ -1,5 +1,5 @@
 // Cartão de papel (passa para o cartão fidelidade o que já estava marcado) e carnê (serviço fiado em parcelas)
-import * as C from './core.js?v=58';
+import * as C from './core.js?v=59';
 const { $, esc, hoje, soma, brl, num, cent, dBr, dias, plural, novoId, telLimpo, telOk, telBr, I, FORMAS, toast } = C;
 
 // ---------- contas do carnê (sem tela, para poder testar) ----------
