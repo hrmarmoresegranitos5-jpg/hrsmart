@@ -2,7 +2,7 @@
   "id": "./index.html?app=padaria",
   "name": "Padaria · HR Smart",
   "short_name": "Padaria",
-  "description": "Caixa, comandas, encomendas, produção do dia, estoque e fiado da padaria · HR Smart",
+  "description": "Caixa, comandas, encomendas e produção da padaria em um só lugar. Funciona no celular e no computador, mesmo quando a internet cai.",
   "start_url": "./index.html?app=padaria",
   "scope": "./",
   "display": "standalone",
@@ -16,20 +16,50 @@
   ],
   "icons": [
     {
-      "src": "icons/padaria-192.png",
+      "src": "../kit/marca/apps/padaria-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icons/padaria-512.png",
+      "src": "../kit/marca/apps/padaria-512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "icons/padaria-512-maskable.png",
+      "src": "../kit/marca/apps/padaria-m-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "../kit/telas/padaria-c1.jpg",
+      "sizes": "585x1170",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Venda em segundos"
+    },
+    {
+      "src": "../kit/telas/padaria-c2.jpg",
+      "sizes": "585x1170",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Comandas"
+    },
+    {
+      "src": "../kit/telas/padaria-c3.jpg",
+      "sizes": "585x1170",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Encomendas"
+    },
+    {
+      "src": "../kit/telas/padaria-n1.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Venda em segundos"
     }
   ]
 }

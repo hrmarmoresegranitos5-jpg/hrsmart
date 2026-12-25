@@ -929,7 +929,7 @@ function abrirMais(pags) {
   $$(".mais-it", m.el).forEach(b => GS?.toca(b));
 }
 function montarShell() {
-  try { const sg = ehPadaria() ? 'padaria' : 'mercadinho'; if (localStorage.getItem('mc_segmento') !== sg) { localStorage.setItem('mc_segmento', sg); if (sg === 'padaria') { const m = document.querySelector('link[rel="manifest"]'); if (m) m.setAttribute('href', 'manifest-padaria.json'); const t = document.querySelector('link[rel="apple-touch-icon"]'); if (t) t.setAttribute('href', 'icons/padaria-192.png'); } } } catch { } // nome/ícone certos na hora de instalar
+  try { const sg = ehPadaria() ? 'padaria' : 'mercadinho'; if (localStorage.getItem('mc_segmento') !== sg) { localStorage.setItem('mc_segmento', sg); if (sg === 'padaria') { const m = document.querySelector('link[rel="manifest"]'); if (m) m.setAttribute('href', 'manifest-padaria.json'); const t = document.querySelector('link[rel="apple-touch-icon"]'); if (t) t.setAttribute('href', '../kit/marca/apps/padaria-180.png'); } } } catch { } // nome/ícone certos na hora de instalar
   const pags = PAGINAS.filter(p => !p.oculto && (!p.dono || ehDono()) && (!p.padaria || ehPadaria()) && (!p.mod || modOn(p.mod)));
   const links = pags.map(p => `<a data-pag="${p.id}">${nic(p.id)}<span>${p.nome}</span>${p.tecla ? `<kbd>${p.tecla}</kbd>` : ''}</a>`).join('');
   $('#app').innerHTML = `<div class="shell">

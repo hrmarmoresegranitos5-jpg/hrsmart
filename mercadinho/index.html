@@ -11,11 +11,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Mercadinho · HR Smart</title>
 <meta name="description" content="Caixa com leitor de código de barras, estoque, fiado, fechamento de caixa e relatórios para mercadinhos · HR Smart">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json?v=2">
 <meta name="apple-mobile-web-app-title" content="Mercadinho">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<script src="js/segmento.js?v=1"></script>
+<link rel="icon" href="../kit/marca/apps/mercadinho-192.png">
+<link rel="apple-touch-icon" href="../kit/marca/apps/mercadinho-180.png">
+<script src="js/segmento.js?v=2"></script>
 <link rel="stylesheet" href="css/app.css?v=37">
 <link rel="stylesheet" href="../kit/vidro.css?v=2">
 <script src="../kit/vidro.js?v=2" defer></script>
@@ -38,7 +38,7 @@
 // Abertura com a logo, o nome e a cor do mercadinho (guardados do último acesso)
 (function () { var m = null, q = new URLSearchParams(location.search); try { m = JSON.parse(localStorage.getItem('mc_marca') || 'null'); } catch (e) {}
   if (q.has('demo')) m = { nome: q.get('loja') || (q.get('tipo') === 'padaria' ? 'Padaria' : 'Mercadinho') }; // demonstração: nunca a marca de outra loja
-  var lg = document.getElementById('spLogo'), im = new Image(); im.alt = ''; im.src = (m && m.logo) || 'icons/icon-192.png'; lg.appendChild(im);
+  var lg = document.getElementById('spLogo'), im = new Image(); im.alt = ''; im.src = (m && m.logo) || document.querySelector('link[rel=icon]').getAttribute('href'); lg.appendChild(im);
   if (window.HRVidroJateado) HRVidroJateado.aplicar({ cor: (m && m.corFundo) || '#7d8796', transp: m && m.transp, modo: m && m.fundo, logo: m && m.logo });
   if (!m) return; document.getElementById('spNome').textContent = m.nome || 'Mercadinho'; if (m.nome) document.title = m.nome;
   if (m.logo) document.querySelector('link[rel=icon]').href = m.logo; if (m.cor) document.documentElement.style.setProperty('--verde', m.cor); })();
@@ -58,9 +58,10 @@
 </script>
 <link rel="stylesheet" href="../kit/gestos/gestos.css?v=7"><script src="../kit/gestos/gestos.js?v=7"></script>
 <script src="firebase-config.js?v=5"></script>
+<link rel="stylesheet" href="../kit/instalar/instalar.css?v=2"><script src="../kit/instalar/instalar.js?v=2" data-convite></script>
 <link rel="stylesheet" href="../kit/apresentacao/apresentacao.css?v=2">
 <script src="../kit/apresentacao/apresentacao.js?v=2"></script>
 <link rel="stylesheet" href="../kit/loja/loja.css?v=2"><script src="../kit/loja/loja.js?v=2"></script><link rel="stylesheet" href="../kit/aviso/aviso.css?v=25"><link rel="stylesheet" href="../kit/pedido/pedido.css?v=25"><script src="../kit/aviso/aviso.js?v=25"></script><script src="../kit/pedido/pedido.js?v=25"></script>
-<link rel="stylesheet" href="../kit/chave/chave.css?v=1"><script src="../kit/natal/natal.js?v=2"></script><script src="../kit/natal/natal-chave.js?v=1"></script><link rel="stylesheet" href="../kit/botoes/botoes.css?v=1"><script src="../kit/botoes/botoes.js?v=1"></script><script type="module" src="js/app.js?v=83"></script>
+<link rel="stylesheet" href="../kit/chave/chave.css?v=1"><script src="../kit/natal/natal.js?v=2"></script><script src="../kit/natal/natal-chave.js?v=1"></script><link rel="stylesheet" href="../kit/botoes/botoes.css?v=1"><script src="../kit/botoes/botoes.js?v=1"></script><script type="module" src="js/app.js?v=84"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
   "id": "./index.html",
   "name": "Pedido Certo · HR Smart",
   "short_name": "Pedido Certo",
-  "description": "Cardápio na mesa por QR Code, app do garçom, tela da cozinha e caixa · HR Smart",
+  "description": "Cardápio na mesa por QR Code, garçom, cozinha, caixa e entrega para lanchonetes e restaurantes.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -10,10 +10,56 @@
   "background_color": "#101114",
   "theme_color": "#101114",
   "lang": "pt-BR",
-  "categories": ["business", "food"],
+  "categories": [
+    "business",
+    "food"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/app-m-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "icons/tela-1.jpg",
+      "sizes": "585x1170",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Cardápio no celular"
+    },
+    {
+      "src": "icons/tela-2.jpg",
+      "sizes": "585x1170",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Monte o seu pedido"
+    },
+    {
+      "src": "icons/tela-3.jpg",
+      "sizes": "585x1170",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Mesas do garçom"
+    },
+    {
+      "src": "icons/tela-n.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Cardápio"
+    }
   ]
 }

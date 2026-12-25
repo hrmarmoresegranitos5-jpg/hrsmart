@@ -10,10 +10,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Meu mercadinho">
 <title>App do dono · Mercadinho</title>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="../icons/icon-192.png">
-<link rel="apple-touch-icon" href="../icons/icon-192.png">
-<script src="../js/segmento.js?v=1"></script>
+<link rel="manifest" href="manifest.json?v=2">
+<link rel="icon" href="../../kit/marca/apps/dono-192.png">
+<link rel="apple-touch-icon" href="../../kit/marca/apps/dono-180.png">
+<script src="../js/segmento.js?v=2"></script>
 <link rel="stylesheet" href="../css/app.css?v=19">
 <style>
 body{background:var(--bg)}
@@ -64,11 +64,12 @@ body{background:var(--bg)}
 <div id="app"><div class="splash"><div class="sp-logo" id="spLogo"></div><b id="spNome">Meu mercadinho</b><small>App do dono · HR Smart</small><i class="sp-barra"></i></div></div>
 <script>
 (function () { var m = null; try { m = JSON.parse(localStorage.getItem('mc_marca') || 'null'); } catch (e) {}
-  var im = new Image(); im.alt = ''; im.src = (m && m.logo) || '../icons/icon-192.png'; document.getElementById('spLogo').appendChild(im);
+  var im = new Image(); im.alt = ''; im.src = (m && m.logo) || '../../kit/marca/apps/dono-192.png'; document.getElementById('spLogo').appendChild(im);
   if (!m) return; document.getElementById('spNome').textContent = m.nome || 'Meu mercadinho'; if (m.cor) document.documentElement.style.setProperty('--verde', m.cor); })();
 </script>
 <div id="modais"></div>
 <div id="toasts"></div>
+<link rel="stylesheet" href="../../kit/instalar/instalar.css?v=2"><script src="../../kit/instalar/instalar.js?v=2" data-convite></script>
 <script src="../firebase-config.js?v=3"></script>
 <link rel="stylesheet" href="../../kit/gestos/gestos.css?v=7"><script src="../../kit/gestos/gestos.js?v=7"></script>
 <style>:root{--atl-fundo:var(--sup);--atl-linha:var(--borda);--atl-toque:var(--sup2)}.card{position:relative}.d-l[data-puxa]{position:relative;z-index:2;background:var(--sup)}#dMain{overflow-x:clip}.modal>header{touch-action:none}</style>

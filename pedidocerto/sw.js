@@ -1,6 +1,6 @@
 // Ao mudar qualquer arquivo, aumente a versão do CACHE
-const CACHE = 'pedidocerto-v58';
-const ARQUIVOS = ['./', './natal.js?v=2', './natal-chave.js?v=1', './natal-chave.css?v=1', './index.html', './privacidade.html', './acabamento-pc.css', './marca-pc.css?v=4', './marca-pc.js?v=4', './gestos.js?v=4', './gestos.css?v=4', './botoes.js?v=1', './botoes.css?v=1', './monte.js', './monte.js?v=3', './ramos.js', './ramos.js?v=2', './nuvem.js', './nuvem.js?v=2', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'pedidocerto-v59';
+const ARQUIVOS = ['./', './instalar.css?v=2', './instalar.js?v=2', './icons/app-192.png', './natal.js?v=2', './natal-chave.js?v=1', './natal-chave.css?v=1', './index.html', './privacidade.html', './acabamento-pc.css', './marca-pc.css?v=4', './marca-pc.js?v=4', './gestos.js?v=4', './gestos.css?v=4', './botoes.js?v=1', './botoes.css?v=1', './monte.js', './monte.js?v=3', './ramos.js', './ramos.js?v=2', './nuvem.js', './nuvem.js?v=2', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('pedidocerto-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

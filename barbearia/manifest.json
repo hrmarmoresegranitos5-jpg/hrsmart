@@ -2,7 +2,7 @@
   "id": "./index.html",
   "name": "Barbearia · HR Smart",
   "short_name": "Barbearia",
-  "description": "Balcão, agenda, caixa, finanças, clientes e WhatsApp da barbearia · HR Smart",
+  "description": "Agenda, fila do balcão, caixa, comissões, fidelidade e avisos no WhatsApp para a barbearia.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -78,6 +78,36 @@
           "sizes": "192x192"
         }
       ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "../kit/telas/barbearia-c1.jpg",
+      "sizes": "585x1170",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Agenda do dia"
+    },
+    {
+      "src": "../kit/telas/barbearia-c2.jpg",
+      "sizes": "585x1170",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Caixa e comissões"
+    },
+    {
+      "src": "../kit/telas/barbearia-c3.jpg",
+      "sizes": "585x1170",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Clientes e fidelidade"
+    },
+    {
+      "src": "../kit/telas/barbearia-n1.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Agenda do dia"
     }
   ]
 }

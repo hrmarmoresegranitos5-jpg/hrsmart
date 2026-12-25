@@ -2,7 +2,7 @@
   "id": "./index.html?app=padaria",
   "name": "Minha padaria · App do dono",
   "short_name": "Minha padaria",
-  "description": "Vendas, lucro, gastos, produção e encomendas da sua padaria · HR Smart",
+  "description": "Quanto vendeu, quanto lucrou, os gastos, o estoque e quem está devendo, direto no seu celular.",
   "start_url": "./index.html?app=padaria",
   "scope": "./",
   "display": "standalone",
@@ -16,20 +16,43 @@
   ],
   "icons": [
     {
-      "src": "../icons/padaria-192.png",
+      "src": "../../kit/marca/apps/dono-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "../icons/padaria-512.png",
+      "src": "../../kit/marca/apps/dono-512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "../icons/padaria-512-maskable.png",
+      "src": "../../kit/marca/apps/dono-m-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "../../kit/telas/dono-c1.jpg",
+      "sizes": "585x1170",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Vendas e lucro do dia"
+    },
+    {
+      "src": "../../kit/telas/dono-c2.jpg",
+      "sizes": "585x1170",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Estoque para repor"
+    },
+    {
+      "src": "../../kit/telas/dono-c3.jpg",
+      "sizes": "585x1170",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Gastos e contas"
     }
   ]
 }
