@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-gestos="act">
+<head>
+<meta charset="utf-8">
+<meta property="og:type" content="website"><meta property="og:site_name" content="HR Smart"><meta property="og:title" content="Sistema da barbearia · HR Smart"><meta property="og:description" content="Agenda, fila, caixa, comissões e WhatsApp."><meta property="og:image" content="https://hrsmart.app.br/kit/previas/barbearia-2.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Barbearia · HR Smart</title>
+<meta name="claude:search" content="Sistema de gestão de barbearia em versão de teste: agenda por barbeiro, cobrança, caixa do dia, clientes com fidelidade, relatórios do mês e página de agendamento online. Tema escuro com detalhes dourados, funciona no celular e no notebook. Parecido com apps de agendamento para salões e barbearias.">
+<link rel="manifest" href="manifest.json?v=3">
+<link rel="icon" href="../kit/marca/hr-icone-192.png">
+<link rel="apple-touch-icon" href="../kit/marca/hr-icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/intro.css?v=119">
+<link rel="stylesheet" href="../kit/chave/chave.css?v=1"><link rel="stylesheet" href="css/app.css?v=182">
+<link rel="stylesheet" href="../kit/vidro.css?v=2">
+<script src="../kit/vidro.js?v=2" defer></script>
+<link rel="stylesheet" href="../kit/micro.css?v=2">
+<script src="../kit/micro.js?v=2" defer></script>
+<link rel="stylesheet" href="css/caprichado.css?v=9">
+<link rel="stylesheet" href="css/cantos.css?v=2">
+<link rel="stylesheet" href="css/vidro-hr.css?v=8">
+</head>
+<body>
+<div id="intro" aria-label="Abertura">
+  <div class="palco">
+    <div class="selo"><svg class="anel" viewBox="0 0 120 120"><circle cx="60" cy="60" r="57"/></svg><div class="logo"><span class="imono"></span><img alt="" hidden></div></div>
+    <div class="nome"></div>
+    <span class="traco"></span>
+    <div class="sub"></div>
+    <div class="itag"></div>
+  </div>
+  <span class="ihr">sistema HR Smart</span>
+</div>
+<script>
+// Demonstração: o relógio sempre começa às 15:10 de hoje, pra mostrar a barbearia cheia (cortes feitos, fila, caixa) a qualquer hora
+(function () { try { if (!/[?&]demo/.test(location.search)) return; var R = Date, n = new R(), alvo = new R(n.getFullYear(), n.getMonth(), n.getDate(), 15, 10, 0), off = alvo - n;
+  function D() { var a = [].slice.call(arguments); if (!(this instanceof D)) return new R(R.now() + off).toString(); return a.length ? new (R.bind.apply(R, [null].concat(a)))() : new R(R.now() + off); }
+  D.prototype = R.prototype; D.now = function () { return R.now() + off; }; D.UTC = R.UTC; D.parse = R.parse; window.Date = D; } catch (e) {} })();
+</script>
+<script src="js/demo-marca.js?v=1"></script><script src="js/intro.js?v=120"></script>
+<div id="boot" class="boot"><div class="spin"></div></div>
+<div id="login" hidden></div>
+<div id="app" hidden>
+  <aside class="side">
+    <div class="brand"><div class="brand-logo" id="brandLogo"></div><div><b id="brandNome"></b><small>Gestão da barbearia</small></div></div>
+    <nav id="sideNav"></nav>
+    <div class="side-user" id="sideUser"></div>
+  </aside>
+  <main><section id="view"></section></main>
+  <nav class="bottom" id="bottomNav"></nav>
+  <button id="fab" data-act="fab" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+<div id="sheets"></div>
+<link rel="stylesheet" href="../kit/gestos/gestos.css?v=7"><script src="../kit/gestos/gestos.js?v=7"></script><script src="../kit/natal/natal.js?v=2"></script><script src="firebase-config.js?v=119"></script>
+<link rel="stylesheet" href="../kit/teste/teste.css?v=1"><script src="../kit/teste/teste.js?v=1"></script><link rel="stylesheet" href="../kit/instalar/instalar.css?v=2"><script src="../kit/instalar/instalar.js?v=3" data-convite></script><link rel="stylesheet" href="../kit/loja/loja.css?v=2"><script src="../kit/loja/loja.js?v=2"></script><link rel="stylesheet" href="../kit/aviso/aviso.css?v=25"><link rel="stylesheet" href="../kit/pedido/pedido.css?v=25"><script src="../kit/aviso/aviso.js?v=25"></script><script src="../kit/pedido/pedido.js?v=25"></script>
+<link rel="stylesheet" href="../kit/botoes/botoes.css?v=1"><script src="../kit/botoes/botoes.js?v=1"></script><script type="module" src="js/app.js?v=201"></script>
+</body>
+</html>

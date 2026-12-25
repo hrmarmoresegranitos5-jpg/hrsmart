@@ -1169,7 +1169,7 @@ ACT.testeLibOk = async el => {
   const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return; const ag = new Date().toISOString(), contato = S.cfg?.whatsapp || '', valor = Math.max(0, +$('#tstV').value || 0), fim = { status: 'liberado', liberadoEm: ag, testeDias: TD, valorMes: valor, contato };
   el.disabled = true;
   try {
-    if (x.sistema === 'pedidocerto') await DB.set('/hrsm_pedidos', x.id, { ...fim, ate: addDays(hoje(), TD) }, true);
+    if (x.sistema === 'pedidocerto') await DB.set('/hrsm_pedidos', x.id, { ...fim, ate: addDays(hoje(), TD - 1) }, true);
     else {
       const usado = b => lojaDe(b) || (S.convites || []).some(c => c.bid === b) || licDe(b), base = slugB(x.loja) || SIS_T[x.sistema].toLowerCase(); let bid = base; for (let i = 2; usado(bid); i++) bid = base.slice(0, 26) + '-' + i;
       const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''), merc = ['mercadinho', 'padaria'].includes(x.sistema);
@@ -1191,7 +1191,7 @@ function pcTestes() {
 }
 ACT.pcMuda = async el => {
   const x = (S.peds || []).find(p => p.id === el.dataset.id), k = el.dataset.k; if (!x) return; if (k === 'pausa' && !confirm(`Pausar o Pedido Certo de ${x.loja}? O programa para de abrir assim que conferir pela internet. Os dados ficam guardados.`)) return;
-  const d = { mais: { status: 'liberado', ate: addDays((x.ate || '') > hoje() ? x.ate : hoje(), 7) }, sempre: { status: 'liberado', ate: '' }, pausa: { status: 'pausado' }, volta: { status: 'liberado' } }[k];
+  const d = { mais: { status: 'liberado', ate: (x.ate || '') >= hoje() ? addDays(x.ate, 7) : addDays(hoje(), 6) }, sempre: { status: 'liberado', ate: '' }, pausa: { status: 'pausado' }, volta: { status: 'liberado' } }[k];
   el.disabled = true; try { await DB.set('/hrsm_pedidos', x.id, { ...d, contato: S.cfg?.whatsapp || '' }, true); toast({ mais: 'Mais 7 dias de teste', sempre: 'Liberado sem prazo. Cadastre a mensalidade em Clientes', pausa: 'Pausado', volta: 'Liberado de novo' }[k], 'ok'); } catch (e) { el.disabled = false; toast('Não salvou: ' + (e.code || e.message), 'erro'); }
 };
 // Os estúdios pausam sozinhos no fim do teste. Nos outros sistemas quem pausa é o painel, com a mesma tela de "sistema suspenso" que eles já têm.

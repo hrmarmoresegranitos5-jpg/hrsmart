@@ -31,7 +31,7 @@
         Promise.resolve(o.banco.cria('/hrsm_pedidos', id, d)).then(function () {
           Promise.resolve(o.banco.token()).then(function (t) { return fetch(AV, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: id, idToken: t }) }); }).catch(function () { });   // avisa o celular da HR Smart
           mostra(d);
-        }).catch(function (e) { console.error(e); if (!vivo()) return; bt.disabled = false; bt.textContent = 'Pedir meu teste grátis'; diz('Não consegui mandar o pedido. Confira a internet e tente de novo.'); });
+        }).catch(function (e) { console.error(e); if (!vivo()) return; bt.disabled = false; bt.textContent = 'Pedir meu teste grátis'; diz(e.code === 'permission-denied' ? 'O pedido de teste ainda não está ligado. Tente de novo mais tarde.' : 'Não consegui mandar o pedido. Confira a internet e tente de novo.'); });
       };
     }
     function mostra(d) {

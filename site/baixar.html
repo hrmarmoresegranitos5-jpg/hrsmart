@@ -78,7 +78,7 @@ dialog::backdrop{background:rgba(12,12,18,.5)}
 <div class="abre"><h1>Baixe o aplicativo do seu negócio</h1><p>Escolha o sistema e instale no celular ou no computador. Dá para testar antes, com dados de exemplo.</p></div>
 <div class="lista" id="lista"></div>
 <section class="sobre vj-cartao" aria-label="Como funciona">
-<div><h3>Como começar a usar</h3><p>A HR Smart cadastra o seu negócio e manda o convite de acesso. Com ele, o aplicativo abre com os seus dados.</p></div>
+<div><h3>Como começar a usar</h3><p>Instale, entre e peça o seu teste grátis. A HR Smart libera o acesso e o aplicativo abre pronto para cadastrar o seu negócio.</p></div>
 <div><h3>No celular</h3><p>Funciona em Android e iPhone. Ocupa pouco espaço e se atualiza sozinho.</p></div>
 <div><h3>No computador</h3><p>Os programas são para Windows 10 ou mais novo. Se o Windows avisar que não conhece o programa, toque em “Mais informações” e em “Executar assim mesmo”.</p></div>
 </section>
@@ -91,7 +91,7 @@ dialog::backdrop{background:rgba(12,12,18,.5)}
   'use strict';
   var GH = 'https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/', K = '../kit/telas/', M = '../kit/marca/';
   // app: endereço que instala · teste: demonstração · win: instalador para Windows · exemplo: por enquanto abre só com dados de exemplo
-  // Pedido Certo sem link do Windows de propósito: aquele programa funciona sem convite (ver docs/HANDOFF.md)
+  // Pedido Certo sem link do Windows por enquanto: entra depois que as regras do teste grátis forem publicadas no Firebase (ver docs/HANDOFF.md)
   var APPS = [
     { id: 'barbearia', nome: 'Barbearia', para: 'Barbearias e salões', texto: 'Agenda, fila do balcão, caixa, comissões e fidelidade.', icone: M + 'hr-icone-512.png', fotos: ['barbearia-c1', 'barbearia-c2', 'barbearia-c3'], alt: ['Agenda do dia', 'Caixa e comissões', 'Clientes e fidelidade'], app: '../barbearia/index.html?instalar', teste: '../barbearia/index.html?demo', win: GH + 'latest/download/Barbearia-HR-Smart-Instalador.exe', mb: 80 },
     { id: 'mercadinho', nome: 'Mercadinho', para: 'Mercadinhos e mercearias', texto: 'Caixa com leitor de código, estoque, fiado e fechamento do dia. Vende mesmo quando a internet cai.', icone: M + 'apps/mercadinho-512.png', fotos: ['mercadinho-c1', 'mercadinho-c2', 'mercadinho-c3'], alt: ['Venda em segundos', 'Produtos e estoque', 'Caixa do dia'], app: '../mercadinho/index.html?instalar', teste: '../mercadinho/index.html?demo&apresentar', win: GH + 'download/mercadinho-app/Mercadinho-HR-Smart-Instalador.exe', mb: 78, dono: '../mercadinho/dono/index.html?instalar' },

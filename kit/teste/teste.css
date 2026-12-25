@@ -14,4 +14,4 @@
 .hrt .hrt-l i{width:22px;height:22px;flex:none;border-radius:50%;border:3px solid color-mix(in srgb,currentColor 25%,transparent);border-top-color:currentColor;animation:hrt 1s linear infinite}
 @keyframes hrt{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.hrt .hrt-l i{animation-duration:4s}}
-.hrt button,.hrt a.hrt-b{width:100%;min-height:52px}
+.hrt button,.hrt a.hrt-b{width:100%;min-height:52px}.hrt a.hrt-b{text-decoration:none}
