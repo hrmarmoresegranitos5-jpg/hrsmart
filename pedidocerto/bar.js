@@ -1,50 +1,41 @@
-/* Bar e choperia (ramo 'bar'): copos animados, happy hour, comanda por pessoa, couvert e agenda de shows.
+/* Bar e choperia (ramo 'bar'): filmes e fotos reais, happy hour, comanda por pessoa, couvert e agenda de shows.
    Carrega antes do sistema; só usa S, ui e as funções da tela na hora em que é chamado. Tudo some quando o ramo não é bar ou a função está desligada.
    S.loja.happy = { dias:[0..6], ini, fim } + produto.hh = preço no happy hour (a conta fica em nuvem.js, igual na tela e no servidor)
    S.loja.shows = [{ id, d:'AAAA-MM-DD', h:'20:00', nome, couvert }] · mesa.couv = { n: pessoas, v: valor de cada } · item.quem = nome de quem pediu
-   S.loja.videos = ['https://…mp4'] ou window.MARCA_VIDEOS: passam no topo do cardápio, sem som. Copo desenhado: produto.copo = { t, c1, c2, g } */
+   S.loja.videos = ['https://…mp4'] ou window.MARCA_VIDEOS: passam no topo do cardápio, sem som. produto.vid = filme em fotos/bar · produto.fotos = { opção: foto } */
 (function () {
   'use strict';
   const bar = () => S.loja.ramo === 'bar', lig = id => bar() && modOn(id), calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const noite = t => { const d = new Date((t || Date.now()) - 6 * 36e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; // a noite vai até as 6h
   const DS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], dt = d => { const x = new Date(d + 'T12:00'); return `${DS[x.getDay()]}, ${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}`; };
 
-  /* ---------- copos ---------- */
-  let nId = 0;
-  // cada copo: contorno do vidro, área do líquido, y do topo e do fundo do líquido
-  const V = {
-    caneca: { d: 'M52 40h78l-5 128a10 10 0 0 1-10 9H67a10 10 0 0 1-10-9z', a: 'M129 66h14a20 20 0 0 1 20 20v28a20 20 0 0 1-20 20h-17', y: 52, b: 172, x: 91, l: 38 },
-    tulipa: { d: 'M66 30h68c2 40-8 66-16 88-3 9-5 20-4 32h14a7 7 0 0 1 0 14H72a7 7 0 0 1 0-14h14c1-12-1-23-4-32-8-22-18-48-16-88z', y: 44, b: 150, x: 100, l: 30 },
-    torre: { d: 'M80 14h40v132H80z', a: 'M74 14h52M70 146h60M64 172h72l-8-26H72zM100 128v18M100 134h26v8', y: 26, b: 146, x: 100, l: 20 },
-    longo: { d: 'M66 34h68l-8 134a9 9 0 0 1-9 8H83a9 9 0 0 1-9-8z', y: 50, b: 172, x: 100, l: 30 },
-    baixo: { d: 'M54 66h92l-9 98a10 10 0 0 1-10 9H73a10 10 0 0 1-10-9z', y: 82, b: 170, x: 100, l: 40 },
-    balao: { d: 'M60 34c-12 34-4 74 34 80v44H76a6 6 0 0 0 0 12h48a6 6 0 0 0 0-12h-18v-44c38-6 46-46 34-80z', y: 52, b: 114, x: 100, l: 40 }
-  };
-  const FRUTA = {
-    limao: '<g class="cp-f"><circle cx="138" cy="44" r="20" fill="#7fb52f"/><circle cx="138" cy="44" r="16.500" fill="#e9f5c4"/><path d="M138 29v30M123 44h30M127.500 33.500l21 21M148.500 33.500l-21 21" stroke="#a6cf5b" stroke-width="2"/></g>',
-    laranja: '<g class="cp-f"><circle cx="138" cy="44" r="20" fill="#f08a1c"/><circle cx="138" cy="44" r="16.500" fill="#ffd08a"/><path d="M138 29v30M123 44h30M127.500 33.500l21 21M148.500 33.500l-21 21" stroke="#f5a445" stroke-width="2"/></g>',
-    morango: '<g class="cp-f"><path d="M126 36c8-8 22-6 26 2 2 14-10 26-16 28-8-4-16-18-10-30z" fill="#e23345"/><path d="M124 36c6-8 10-4 14-8 2 5 10 2 14 8-8 2-20 3-28 0z" fill="#4f9a34"/><g fill="#ffe3a0"><circle cx="134" cy="44" r="1.300"/><circle cx="142" cy="46" r="1.300"/><circle cx="137" cy="54" r="1.300"/></g></g>',
-    hortela: '<g class="cp-f"><path d="M118 38c-2-14 8-20 16-20 0 10-4 20-16 20zM122 42c4-12 16-12 22-8-4 8-12 14-22 8zM114 36c-12-2-16-12-14-20 10 2 16 10 14 20z" fill="#4da34a"/><path d="M118 38l14-18M122 42l20-8M114 36l-12-18" stroke="#2f7a35" stroke-width="1.500"/></g>',
-    maracuja: '<g class="cp-f"><ellipse cx="138" cy="44" rx="20" ry="17" fill="#8a4a7c"/><ellipse cx="138" cy="44" rx="16" ry="13" fill="#f7c234"/><g fill="#2c2320"><ellipse cx="132" cy="42" rx="2" ry="3"/><ellipse cx="141" cy="40" rx="2" ry="3"/><ellipse cx="138" cy="49" rx="2" ry="3"/><ellipse cx="146" cy="46" rx="2" ry="3"/></g></g>'
-  };
-  // o = { t: tipo, c1, c2, g: gelo, f: fruta, k: colarinho, n: nível 0..1, vivo: enche agora }
-  function copo(o) {
-    const v = V[o.t] || V.longo, id = 'cp' + (++nId), n = o.n == null ? 1 : o.n, topo = v.b - (v.b - v.y) * n, c1 = o.c1 || '#f7b62b', c2 = o.c2 || '#d98207', k = o.k !== false && /caneca|tulipa|torre/.test(o.t), w = v.l;
-    const bolhas = k ? [0, 1, 2, 3, 4, 5].map(i => `<circle class="cp-b" cx="${v.x - w * .7 + i * w * .28}" cy="${v.b - 10}" r="${1.4 + i % 3 * .6}" style="--s:${-(v.b - topo - 16)}px;--d:${(i * .57) % 2.4}s;--t:${2.2 + i % 3 * .5}s"/>`).join('') : '';
-    const gelo = o.g ? [[-.55, 8, -12], [.25, 14, 16], [-.1, 34, 34]].map(([x, y, r]) => `<rect x="${v.x + w * x - 9}" y="${topo + y}" width="20" height="20" rx="5" transform="rotate(${r} ${v.x + w * x} ${topo + y + 9})" fill="#fff" opacity=".42" stroke="#fff" stroke-opacity=".5"/>`).join('') : '';
-    const espuma = k ? `<g class="cp-e" fill="#fff8e8">${[-1.02, -.62, -.2, .24, .64, 1.02].map((x, i) => `<circle cx="${v.x + w * x * .92}" cy="${topo - 2 - (i % 2) * 5}" r="${w * .32 + (i % 3) * 1.5}"/>`).join('')}<rect x="${v.x - w}" y="${topo - 4}" width="${w * 2}" height="13" rx="6"/></g>` : '';
-    return `<svg class="cp ${o.vivo && !calmo() ? 'cp-vivo' : ''}" viewBox="0 0 200 190" aria-hidden="true" style="--h:${v.b - topo}px"><defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient><clipPath id="${id}c"><path d="${v.d}"/></clipPath></defs>
-      ${v.a ? `<path d="${v.a}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="7" stroke-linejoin="round"/>` : ''}<path d="${v.d}" fill="#fff" fill-opacity=".1"/>
-      <g clip-path="url(#${id}c)"><g class="cp-l"><rect x="20" y="${topo}" width="160" height="${v.b - topo + 6}" fill="url(#${id}g)"/>${gelo}${bolhas}</g></g>${espuma}<path d="${v.d}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="3.500"/><path d="M${v.x - w * .72} ${v.y + 14}v${(v.b - v.y) * .5}" stroke="#fff" stroke-opacity=".4" stroke-width="5" stroke-linecap="round"/>${o.f ? FRUTA[o.f] || '' : ''}</svg>`;
+  /* ---------- filmes e fotos ---------- */
+  // fotos/bar: Unsplash e Mixkit (uso comercial liberado, ver creditos.txt). Um <video> por filme, reaproveitado entre as telas para não recomeçar a cada toque.
+  const PASTA = 'fotos/bar/', FILMES = new Map(), arqs = new Map(), nomeOk = n => /^[a-z0-9-]{2,30}$/.test(n);
+  const leve = () => { const c = navigator.connection; return !!(c && (c.saveData || /2g/.test(c.effectiveType || ''))); };   // internet fraca: fica na foto
+  const capaDe = n => nomeOk(n) ? PASTA + n + '.webp' : '';
+  function baixa(n) { if (!nomeOk(n)) return Promise.resolve(n); if (!arqs.has(n)) { const p = fetch(PASTA + n + '.mp4').then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => URL.createObjectURL(new Blob([b], { type: 'video/mp4' }))); p.catch(() => arqs.delete(n)); arqs.set(n, p); } return arqs.get(n); }
+  function filme(n, uma) {
+    let v = FILMES.get(n); if (v) return v; v = document.createElement('video'); v.muted = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.loop = !uma; v.preload = 'auto'; v.setAttribute('aria-hidden', 'true');
+    v.pronto = baixa(n).then(u => { v.src = u; return new Promise((ok, nao) => { v.oncanplay = () => { v.classList.add('ok'); ok(v); }; v.onerror = nao; }); }); v.pronto.catch(() => FILMES.delete(n)); FILMES.set(n, v); return v;
   }
-  // desenho do produto; na tela de escolher muda com o tamanho e a fruta
-  const FR = { Limão: ['limao', '#e8f3b8', '#a9cf52'], Morango: ['morango', '#ff8a8f', '#d62a44'], Maracujá: ['maracuja', '#ffdd6b', '#eda414'], Laranja: ['laranja', '#ffc15a', '#ee7a1b'] };
-  function arte(p, esc_, vivo) {
-    const c = { ...p.copo }, nomes = (esc_ || []).map(o => o.nome);
-    if (c.tam) { const i = nomes.map(n => c.tam[n]).find(Boolean); if (i) c.t = i; }
-    if (c.fruta) { const f = nomes.map(n => FR[n]).find(Boolean); if (f) [c.f, c.c1, c.c2] = f; }
-    return `<span class="cp-w">${copo({ ...c, vivo })}</span>`;
+  const lugar = (n, cls = '') => `<span class="bfm ${cls}" data-filme="${esc(n)}">${capaDe(n) ? `<img src="${capaDe(n)}" alt="" onerror="this.remove()">` : ''}</span>`;
+  let parado = false;
+  function monta() {
+    document.querySelectorAll('[data-filme]').forEach(l => { if (l.querySelector('video') || leve() || calmo() && !l.dataset.quer) return; const v = filme(l.dataset.filme); l.append(v); if (!(parado && l.closest('.hero'))) v.play().catch(() => { }); v.pronto.then(() => { if (v.isConnected && !(parado && v.closest('.hero'))) v.play().catch(() => { }); }).catch(() => { }); });
   }
+  let marcado = 0; new MutationObserver(() => { if (marcado) return; marcado = 1; queueMicrotask(() => { marcado = 0; monta(); }); }).observe(document.documentElement, { childList: true, subtree: true });
+  // tela do produto: o filme do preparo, e a foto certa quando escolhe o tamanho ou a fruta. Trocou a foto no painel, vale só a foto dela.
+  let antes = '';
+  function cena(p, escolhidas, novo) {
+    const da = /^fotos\//.test(p.foto || ''), f = da && p.fotos ? (escolhidas || []).map(o => p.fotos[o.nome]).filter(Boolean).pop() : '', src = f || (da && p.vid ? '' : fotoSrc(p)), ch = p.id + '|' + src, ve = antes && antes !== ch && antes.startsWith(p.id + '|') ? antes.split('|')[1] : null, mudou = antes !== ch; antes = ch; if (novo) antes = ch;
+    const um = x => x ? `<img src="${esc(x)}" alt="">` : lugar(p.vid);
+    return `<div class="bcena" role="img" aria-label="${esc(p.nome)}">${ve !== null && mudou && ve ? `<div class="bc-a">${um(ve)}</div>` : ''}<div class="bc-n ${mudou ? 'entra-foto' : ''}">${um(src)}</div></div>`;
+  }
+  const temCena = p => bar() && !!(p.vid || p.fotos) && !!p.foto;
+  // título de cada parte do cardápio com foto larga
+  const FAIXA = { Chopp: 'faixa-chopp', Drinks: 'faixa-drinks', Petiscos: 'faixa-petiscos2', 'Sem álcool': 'semalc-limao' };
+  function faixa(c, i) { if (!bar()) return ''; const p = S.produtos.find(x => x.cat === c && x.foto), src = FAIXA[c] && S.produtos.some(x => x.cat === c && /^fotos\//.test(x.foto || '')) ? PASTA + FAIXA[c] + '.webp' : p ? fotoSrc(p) : ''; return src ? `<div class="sec bfx" id="cat${i}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"><b>${esc(c)}</b></div>` : ''; }
 
   /* ---------- happy hour ---------- */
   const happy = () => lig('happy') && window.PCHappy ? PCHappy.agora(S.loja) : null;
@@ -99,23 +90,24 @@
   function pagaEu(n) { const m = mesaByN(n), x = porPessoa(m).l.find(i => i.quem === eu()); if (x) pagarPix(x.falta, `${mn(n)} · ${x.quem}`, { mesa: n, quem: x.quem }, () => { if (conta(m).resta <= .009) m.status = 'paga'; }); }
 
   /* ---------- topo, abertura e brinde ---------- */
-  const videos = () => (S.loja.videos && S.loja.videos.length ? S.loja.videos : window.MARCA_VIDEOS || []).filter(u => /^(https:\/\/|lojas\/)/.test(u));
-  let iv = 0;
-  function capa() {
-    const v = videos(); if (v.length) return `<div class="cv bcapa bvid"><video src="${esc(v[iv % v.length])}" muted playsinline ${calmo() ? '' : 'autoplay'} ${v.length === 1 ? 'loop' : ''} preload="metadata" onended="PCBar.proximo(this)" onerror="this.remove()"></video><button class="bpv" onclick="PCBar.pausa(this)">${calmo() ? 'Assistir' : 'Pausar'}</button></div>`;
-    const novo = window._telaNova; return `<div class="cv bcapa" aria-hidden="true"><i class="bk"></i><i class="bk b2"></i><i class="bk b3"></i><i class="bk b4"></i>${copo({ t: 'longo', c1: '#ffb03a', c2: '#e2362f', g: 1, f: 'laranja', vivo: novo })}${copo({ t: 'caneca', n: .92, vivo: novo })}${copo({ t: 'baixo', c1: '#eaf4bd', c2: '#a5cc4c', g: 1, f: 'limao', vivo: novo })}</div>`;
-  }
-  function proximo(el) { const v = videos(); iv++; el.src = v[iv % v.length]; el.play().catch(() => { }); }
-  function pausa(b) { const v = b.parentNode.querySelector('video'); if (!v) return; if (v.paused) { v.play(); b.textContent = 'Pausar'; } else { v.pause(); b.textContent = 'Assistir'; } }
+  const videoLoja = () => (S.loja.videos && S.loja.videos.length ? S.loja.videos : window.MARCA_VIDEOS || []).find(u => /^(https:\/\/|lojas\/)/.test(u)) || 'filme';
+  function capa() { return `<div class="cv bcapa">${lugar(videoLoja())}</div>${leve() ? '' : `<button class="bpv" onclick="PCBar.pausa(this)">${calmo() || parado ? 'Assistir' : 'Pausar'}</button>`}`; }
+  function pausa(b) { const l = b.parentNode.querySelector('[data-filme]'); let v = l.querySelector('video'); if (!v) { l.dataset.quer = 1; parado = false; monta(); b.textContent = 'Pausar'; return; } if (v.paused) { parado = false; v.play().catch(() => { }); b.textContent = 'Pausar'; } else { parado = true; v.pause(); b.textContent = 'Assistir'; } }
+  // abertura: o chopp cai na caneca e a marca aparece. Internet lenta não segura ninguém: sem o vídeo em 1 s, entra só a marca
   function abertura() {
     if (!bar() || calmo() || SS.getItem('pc_bar_ab') || document.getElementById('barAb')) return; SS.setItem('pc_bar_ab', '1');
-    const d = document.createElement('div'), lg = im('logo'); d.id = 'barAb'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = `${copo({ t: 'caneca', n: .94, vivo: 1 })}<div class="bab-m">${lg ? `<img src="${esc(lg)}" alt="">` : `<b>${esc(S.loja.nome)}</b>`}</div>`;
-    const sai = () => { d.classList.add('sai'); setTimeout(() => d.remove(), 350); }; d.onclick = sai; document.body.append(d); setTimeout(sai, 2100);
+    const d = document.createElement('div'), lg = im('logo'); d.id = 'barAb'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = `<div class="bab-f"></div><div class="bab-m">${lg ? `<img src="${esc(lg)}" alt="">` : ''}<b>${esc(S.loja.nome)}</b></div>`;
+    let foi = 0; const sai = () => { if (foi) return; foi = 1; d.classList.add('sai'); setTimeout(() => { d.remove(); FILMES.delete('abre'); }, 600); }; d.onclick = sai; document.body.append(d);
+    let veio = 0; const v = leve() ? null : filme('abre', 1);
+    if (v) { d.firstChild.append(v); v.pronto.then(() => { if (foi || veio === 2) return; veio = 1; d.classList.add('rola'); v.play().catch(() => { }); setTimeout(sai, 3100); }).catch(() => { }); }
+    setTimeout(() => { if (!veio) { veio = 2; d.classList.add('so'); setTimeout(sai, 1500); } }, v ? 1000 : 0);
   }
   function brinde(t, sub) {
-    if (!bar() || calmo()) return false; const d = document.createElement('div'); d.className = 'bbr'; d.setAttribute('role', 'status'); d.innerHTML = `<div><span class="bbr-c">${copo({ t: 'caneca', n: .9 })}${copo({ t: 'caneca', n: .9 })}<i></i><i></i><i></i><i></i><i></i></span><b>${esc(t)}</b><small>${esc(sub || '')}</small></div>`;
-    const sai = () => d.remove(); d.onclick = sai; document.body.append(d); try { navigator.vibrate && navigator.vibrate([0, 420, 40]); } catch (e) { } setTimeout(sai, 2300); return true;
+    if (!bar() || calmo()) return false; const d = document.createElement('div'); d.className = 'bbr'; d.setAttribute('role', 'status'); d.innerHTML = `<div class="bbr-f"><img src="${PASTA}brinde.webp" alt=""></div><div class="bbr-t"><b>${esc(t)}</b><small>${esc(sub || '')}</small></div>`;
+    const sai = () => { d.classList.add('sai'); setTimeout(() => { d.remove(); FILMES.delete('brinde'); }, 400); }; d.onclick = sai; document.body.append(d);
+    if (!leve()) { const v = filme('brinde', 1); d.firstChild.append(v); try { v.currentTime = 0; } catch (e) { } v.play().catch(() => { }); v.pronto.then(() => v.play()).catch(() => { }); } setTimeout(() => { try { navigator.vibrate && navigator.vibrate(40); } catch (e) { } }, 450); setTimeout(sai, 2900); return true;
   }
+  const prepara = () => { if (bar() && !leve() && !calmo()) baixa('brinde').catch(() => { }); };   // deixa o brinde pronto quando a sacola tem algo
 
   /* ---------- Configurações ---------- */
   function config() {
@@ -126,7 +118,7 @@
     ${lig('shows') ? `<div class="card"><h3>Shows e couvert</h3>${L.map(s => `<div class="row sp grp"><span><b>${esc(s.nome)}</b><br><small class="mut">${dt(s.d)} às ${esc(s.h)} · ${+s.couvert ? 'couvert ' + brl(+s.couvert) : 'sem couvert'}</small></span><button class="btn sm bad" onclick="PCBar.tiraShow('${esc(s.id)}')">Tirar</button></div>`).join('') || '<p class="mut small">Nenhum show marcado.</p>'}
       <form onsubmit="return PCBar.poeShow(this)"><label class="f">Quem vai tocar</label><input name="nome" maxlength="60"><div class="row"><div class="grow"><label class="f">Dia</label><input name="d" type="date" min="${noite()}" value="${noite()}"></div><div class="grow"><label class="f">Hora</label><input name="h" type="time" value="20:00"></div></div><label class="f">Couvert por pessoa (R$)</label><input name="c" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Vazio: sem couvert"><button class="btn acc" style="width:100%;margin-top:10px">Marcar o show</button></form>
       <p class="mut small">O valor aparece no cardápio antes de o cliente pedir. O garçom conta as pessoas na mesa.</p></div>` : ''}
-    <div class="card"><h3>Vídeo no topo do cardápio</h3><label class="f">Link do vídeo (termina em .mp4)</label><input value="${esc(v)}" placeholder="https://" inputmode="url" onchange="PCBar.video(this)"><p class="mut small">Passa sem som e o cliente pode pausar. Vazio, aparecem os copos animados.</p></div>`;
+    <div class="card"><h3>Vídeo no topo do cardápio</h3><label class="f">Link do vídeo (termina em .mp4)</label><input value="${esc(v)}" placeholder="https://" inputmode="url" onchange="PCBar.video(this)"><p class="mut small">Passa sem som e o cliente pode pausar. Vazio, passa o filme do chopp.</p></div>`;
   }
   function dia(i) { const H = S.loja.happy, l = new Set(H.dias); l.has(i) ? l.delete(i) : l.add(i); S.loja.happy = { ...H, dias: [...l].sort() }; save(); }
   function hh(id, el) { const p = S.produtos.find(x => x.id === id), v = +el.value || 0; if (v && v >= p.preco) { el.value = p.hh || ''; return toast('O preço do happy hour precisa ser menor que ' + brl(p.preco)); } if (v) p.hh = v; else delete p.hh; log('Happy hour: ' + p.nome + (v ? ' ' + brl(v) : ' sem desconto')); save(); }
@@ -137,8 +129,8 @@
   const topo = mesa => bar() ? (mesa ? faixaEu() : '') + faixaHappy() + faixaShows() : '';
   const passos = () => !bar() ? [] : [
     { v: 'cliente', mesa: 'delivery', alvo: '.bhh', t: 'Happy hour sozinho', x: 'Chegou a hora, o preço muda no cardápio, no garçom e no caixa. Acabou, volta ao normal. Ninguém precisa lembrar.' },
-    { v: 'cliente', mesa: 'TESTE', t: 'O copo muda com a escolha', x: 'O cliente toca no tamanho do chopp ou na fruta do drink e vê o copo encher na hora.', fazTxt: 'Escolher um chopp', faz: () => { const m = S.mesas.find(x => x.teste); if (m.status === 'livre') abrirMesa(m.n); const p = S.produtos.find(x => x.copo && x.copo.tam); if (p) { ui._tourMin = true; tour(ui.tour); setTimeout(() => abrirProd('cli', p.id, 1), 250); } } },
+    { v: 'cliente', mesa: 'TESTE', t: 'A foto muda com a escolha', x: 'O cliente vê o chopp saindo da torneira. Tocou no tamanho ou na fruta, a foto muda na hora.', fazTxt: 'Escolher um chopp', faz: () => { const m = S.mesas.find(x => x.teste); if (m.status === 'livre') abrirMesa(m.n); const p = S.produtos.find(x => x.vid && x.fotos); if (p) { ui._tourMin = true; tour(ui.tour); setTimeout(() => abrirProd('cli', p.id, 1), 250); } } },
     { v: 'garcom', gar: 1, t: 'Comanda por pessoa', x: 'O garçom escolhe a mesa e de quem é o pedido. No fim, cada um paga a sua parte, e o que foi da mesa toda divide igual.' },
     { v: 'painel', tab: 'loja', t: 'Shows e couvert', x: 'Você marca o show e o valor. O cardápio avisa antes, e o couvert entra na conta de quem aceitou.' }];
-  window.PCBar = { bar, copo, arte, preco, refaz, happy, topo, capa, abertura, brinde, couvert, linhaCouv, mudaCouv, passoCouv, porPessoa, listaPessoas, cobra, quemPaga, minhaParte, pagaEu, souEu, pergunta, escolheQuem, novaPessoa, marca, eu, config, dia, hh, poeShow, tiraShow, video, proximo, pausa, passos, noite };
+  window.PCBar = { bar, cena, temCena, faixa, prepara, filme, preco, refaz, happy, topo, capa, abertura, brinde, couvert, linhaCouv, mudaCouv, passoCouv, porPessoa, listaPessoas, cobra, quemPaga, minhaParte, pagaEu, souEu, pergunta, escolheQuem, novaPessoa, marca, eu, config, dia, hh, poeShow, tiraShow, video, pausa, passos, noite };
 })();

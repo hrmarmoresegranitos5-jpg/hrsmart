@@ -1023,8 +1023,8 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 </script>
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
 <script src="monte.js?v=3"></script>
-<link rel="stylesheet" href="bar.css?v=1"><script src="ramos.js?v=3"></script>
-<script src="nuvem.js?v=3"></script><script src="bar.js?v=1"></script>
+<link rel="stylesheet" href="bar.css?v=2"><script src="ramos.js?v=4"></script>
+<script src="nuvem.js?v=3"></script><script src="bar.js?v=2"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1460,7 +1460,7 @@ function pagarPix(valor,ref,extra,depois){
 }
 
 /* --- cardápio (cliente e garçom) --- */
-function fotoHTML(p){return `<div class="ph">${!p.foto&&ehMonte(p)?PCMonte.capa(p):p.copo&&!p.foto&&window.PCBar?PCBar.arte(p):p.foto?`<img class="hr-foto" loading="lazy" decoding="async" src="${p.foto.startsWith('img:')?im(p.foto.slice(4)):esc(p.foto)}" alt="${esc(p.nome)}">`:(p.ico||ICO[p.cat]||'🍽️')}${p.selo?`<span class="selo">${esc(p.selo)}</span>`:''}${p.alc&&modOn('maior18')?'<span class="s18">18+</span>':''}</div>`;}
+function fotoHTML(p){return `<div class="ph">${!p.foto&&ehMonte(p)?PCMonte.capa(p):p.foto?`<img class="hr-foto" loading="lazy" decoding="async" src="${p.foto.startsWith('img:')?im(p.foto.slice(4)):esc(p.foto)}" alt="${esc(p.nome)}">`:(p.ico||ICO[p.cat]||'🍽️')}${p.selo?`<span class="selo">${esc(p.selo)}</span>`:''}${p.alc&&modOn('maior18')?'<span class="s18">18+</span>':''}</div>`;}
 const ehMonte=p=>!!p.monte&&!!window.PCMonte&&(p.sabores||modOn('monte'));
 const precoTxt=p=>ehMonte(p)?'a partir de '+brl(PCMonte.aPartir(p)):brl(pr(p));
 /* mesma escolha repetida vira "2x Queijo" (cozinha, comanda e conta) */
@@ -1495,7 +1495,7 @@ function listaCli(pode){
   if(q)return ps.length?ps.map(p=>cardCli(p,pode)).join(''):'<p class="mut center">Nada encontrado.</p>';
   const dest=S.produtos.filter(p=>p.destaque&&!p.esgotado);
   return (dest.length?`<div class="sec">Mais pedidos →</div><div class="mais">${dest.map(p=>`<div class="mc${ehMonte(p)?' mtc':''}" onclick="abrirProd('cli','${p.id}',${pode?1:0})">${fotoHTML(p).replace('class="ph"','class="ph sq"')}<div class="t">${esc(p.nome)}<br><span class="pr">${precoHTML(p)}</span></div></div>`).join('')}</div>`:'')+
-   catsList().map((c,i)=>`<div class="sec" id="cat${i}">${esc(c.toUpperCase())}</div>${ps.filter(p=>p.cat===c).map(p=>cardCli(p,pode)).join('')}`).join('');
+   catsList().map((c,i)=>`${window.PCBar&&PCBar.faixa(c,i)||`<div class="sec" id="cat${i}">${esc(c.toUpperCase())}</div>`}${ps.filter(p=>p.cat===c).map(p=>cardCli(p,pode)).join('')}`).join('');
 }
 function buscaCli(v,pode){ui.cli.q=v;$('#lista').innerHTML=listaCli(pode);}
 addEventListener('scroll',()=>{if(ui.view!=='cliente'||ui.cli.q)return;cancelAnimationFrame(window._spy);window._spy=requestAnimationFrame(()=>{
@@ -1540,7 +1540,7 @@ function cardapioHTML(ctx,pode){
   const st=ui[ctx],cats=catsList(),cat=st.cat;
   const prods=S.produtos.filter(p=>!cat||p.cat===cat);
   return `<div class="chips"><button class="chip ${!cat?'on':''}" onclick="setCat('${ctx}',-1)">Tudo</button>${cats.map((k,i)=>`<button class="chip ${cat===k?'on':''}" onclick="setCat('${ctx}',${i})">${esc(k)}</button>`).join('')}</div>
-  ${ctx==='gar'?`<div class="gvit">${prods.map(p=>{const f=fotoSrc(p);return `<button class="gvt ${p.esgotado?'off':''}" onclick="abrirProd('gar','${p.id}',${pode?1:0})"><span class="gvf">${f?`<img src="${f}" alt="" loading="lazy">`:p.copo&&window.PCBar?PCBar.arte(p):`<i>${ICO[p.cat]||'🍽️'}</i>`}${p.selo?`<em>${esc(p.selo)}</em>`:''}</span><span class="gvn"><b>${esc(p.nome)}</b><span>${p.esgotado?'Esgotado':precoTxt(p)}</span></span></button>`}).join('')}</div>`:
+  ${ctx==='gar'?`<div class="gvit">${prods.map(p=>{const f=fotoSrc(p);return `<button class="gvt ${p.esgotado?'off':''}" onclick="abrirProd('gar','${p.id}',${pode?1:0})"><span class="gvf">${f?`<img src="${f}" alt="" loading="lazy">`:`<i>${ICO[p.cat]||'🍽️'}</i>`}${p.selo?`<em>${esc(p.selo)}</em>`:''}</span><span class="gvn"><b>${esc(p.nome)}</b><span>${p.esgotado?'Esgotado':precoTxt(p)}</span></span></button>`}).join('')}</div>`:
   prods.map(p=>`<div class="prod ${p.esgotado?'off':''}" onclick="abrirProd('${ctx}','${p.id}',${pode?1:0})"><div><b>${esc(p.nome)}</b>${p.desc?`<div class="mut small">${esc(p.desc)}</div>`:''}<div class="mut small">${esc(p.cat)}</div></div><div class="preco">${p.esgotado?'Esgotado':precoTxt(p)}</div></div>`).join('')}`;
 }
 let pm=null;
@@ -1556,7 +1556,7 @@ const fotoSrc=p=>p.foto?(p.foto.startsWith('img:')?im(p.foto.slice(4)):p.foto):'
 function faltaGrupo(){const p=pm.p;for(let gi=0;gi<p.grupos.length;gi++)if(pm.sel[gi].length<p.grupos[gi].min)return gi;return -1;}
 function drawProd(foco){
   const p=pm.p,fs=fotoSrc(p),mb=$('#mbox'),st=$('#modal').classList.contains('on')?mb.scrollTop:0,fg=faltaGrupo(),nObr=p.grupos.filter(g=>g.min>0).length,feitos=p.grupos.filter((g,gi)=>g.min>0&&pm.sel[gi].length>=g.min).length;
-  modal(`${p.copo&&window.PCBar?`<div class="pmcopo">${PCBar.arte(p,p.grupos.flatMap((g,gi)=>pm.sel[gi].map(oi=>g.opcoes[oi])),foco!==undefined||!pm.novo)}</div>`:fs?`<img class="pmimg hr-foto${p.cat==='Bebidas'?' inteira':''}" src="${esc(fs)}" alt="${esc(p.nome)}">`:''}<h3>${esc(p.nome)}</h3>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}${p.acomp&&p.acomp.length?`<div class="acomp"><b>Acompanha</b><ul>${p.acomp.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div>`:''}<p class="preco">${precoHTML(p)}</p>
+  modal(`${window.PCBar&&PCBar.temCena(p)?PCBar.cena(p,p.grupos.flatMap((g,gi)=>pm.sel[gi].map(oi=>g.opcoes[oi]))):fs?`<img class="pmimg hr-foto${p.cat==='Bebidas'?' inteira':''}" src="${esc(fs)}" alt="${esc(p.nome)}">`:''}<h3>${esc(p.nome)}</h3>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}${p.acomp&&p.acomp.length?`<div class="acomp"><b>Acompanha</b><ul>${p.acomp.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div>`:''}<p class="preco">${precoHTML(p)}</p>
   ${nObr?`<div class="prog" aria-label="Escolhas feitas"><span style="width:${feitos/nObr*100}%"></span></div><p class="small mut" style="margin:4px 0 0">${feitos===nObr?'Tudo escolhido ✓':`Falta${nObr-feitos>1?'m':''} ${nObr-feitos} ${nObr-feitos>1?'escolhas':'escolha'}`}</p>`:''}
   ${p.grupos.map((g,gi)=>{const ok=pm.sel[gi].length>=g.min&&g.min>0;return `<div class="grp" id="pg${gi}"><div class="gh"><b>${esc(g.nome)}</b><span class="tag ${ok?'tok':g.min?'tobr':''}">${ok?'✓ escolhido':g.min?'escolha '+(g.max===1?'1':'até '+g.max):(g.max>1?'opcional · até '+g.max:'opcional')}</span></div>
    <div class="opcs">${g.opcoes.map((o,oi)=>{const on=pm.sel[gi].includes(oi);return `<button class="opc ${on?'on':''}" ${o.esg?'disabled style="opacity:.45"':''} aria-pressed="${on}" onclick="togOpt(${gi},${oi})"><span>${esc(o.nome)}</span>${o.esg?'<small>em falta</small>':o.preco?`<small>+ ${brl(o.preco)}</small>`:''}</button>`}).join('')}</div></div>`}).join('')}
@@ -1578,7 +1578,7 @@ function togOpt(gi,oi){
 }
 function togTirar(ri){guardaObs();const r=pm.p.removiveis[ri];pm.tirar=pm.tirar.includes(r)?pm.tirar.filter(x=>x!==r):[...pm.tirar,r];drawProd();}
 function pmQtd(d){guardaObs();pm.qtd=Math.max(1,Math.min(20,pm.qtd+d));drawProd();}
-function addCart(){
+function addCart(){if(window.PCBar)PCBar.prepara();
   guardaObs();const p=pm.p;
   {const f=faltaGrupo();if(f>=0){const el=$('#pg'+f);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});try{HREfeitos.sacode(el)}catch(e){}}return toast('Escolha: '+p.grupos[f].nome);}}
   const obs=pm.obs.trim();
