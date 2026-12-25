@@ -1,7 +1,7 @@
 // O que o celular do cliente pode ver e fazer pela internet. Nada que vem dele é aceito sem conferir:
 // preço, taxa, desconto e total são refeitos aqui, e "pago" só quem marca é a loja.
 import nuvem from '../pedidocerto/nuvem.js';
-const { obj } = nuvem;
+const { obj, precoAgora } = nuvem;
 const so = d => String(d || '').replace(/\D/g, ''), txt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n), r2 = v => Math.round(v * 100) / 100, reais = v => 'R$ ' + v.toFixed(2).replace('.', ',');
 const L = a => Array.isArray(a) ? a : [];
 export const modOn = (S, id) => { const m = S.loja.modulos; return m && id in m ? !!m[id] : true; };
@@ -47,7 +47,7 @@ export function aberta(S, agora) {
 
 /* ---------- pedir ---------- */
 class Nao extends Error { constructor(m, refaz) { super(m); this.refaz = !!refaz; } }
-export function refazItem(S, i) {
+export function refazItem(S, i, agora = Date.now()) {
   if (!obj(i)) throw new Nao('Item inválido.');
   const p = L(S.produtos).find(x => x.id === i.pid); if (!p) throw new Nao(`${txt(i.nome, 60) || 'Um item'} não está mais no cardápio.`, 1);
   if (p.esgotado) throw new Nao(`${p.nome} acabou.`, 1);
@@ -64,7 +64,7 @@ export function refazItem(S, i) {
     if (p.sabores && 'rec' in o) { sab.push(o); adics.push({ grupo: g.nome, op: o.nome, v: o.preco || 0, preco: 0 }); }
     else adics.push({ grupo: g.nome, nome: p.monte && g.nome === 'Borda' ? 'Borda ' + o.nome.toLowerCase() : o.nome, ...(a.op ? { op: o.nome } : {}), preco: o.preco || 0 });
   }
-  let preco = Number(p.preco) || 0;
+  let preco = p.hh ? precoAgora(S.loja, p, partes(agora, FUSO(S))) : Number(p.preco) || 0; // happy hour do bar, na hora da loja
   if (p.sabores) {
     if (!sab.length || !tam) throw new Nao(`Escolha o tamanho e o sabor de ${p.nome}.`, 1); if (sab.length > tam.sab || new Set(sab).size !== sab.length) throw new Nao(`O tamanho ${tam.nome} aceita até ${tam.sab} sabores.`, 1);
     adics.forEach(a => { if ('v' in a) a.nome = (sab.length > 1 ? `1/${sab.length} ` : '') + a.op; });
@@ -74,13 +74,13 @@ export function refazItem(S, i) {
     if (p.monte && g.opcoes.some(o => !o.preco && /^(tradicional|sem )/i.test(o.nome))) continue; // a escolha "sem acréscimo" não vem escrita
     throw new Nao(`Faltou escolher ${g.nome} em ${p.nome}.`, 1);
   }
-  return { pid: p.id, nome: p.nomePed || p.nome, preco, setor: p.setor, qtd, adics, tirar: L(i.tirar).filter(t => L(p.removiveis).includes(t)), obs: txt(i.obs, 160), status: 'novo' };
+  return { pid: p.id, nome: p.nomePed || p.nome, preco, setor: p.setor, qtd, adics, tirar: L(i.tirar).filter(t => L(p.removiveis).includes(t)), obs: txt(i.obs, 160), ...(txt(i.quem, 20) ? { quem: txt(i.quem, 20) } : {}), status: 'novo' };
 }
 export function achaCupom(S, cod) { cod = txt(cod, 30).toUpperCase(); const c = cod && L(S.cupons).find(x => x.ativo && String(x.cod).toUpperCase() === cod); return c ? { cod: c.cod, tipo: c.tipo, valor: Number(c.valor) || 0, min: Number(c.min) || 0, ativo: true } : null; }
 export function refazPedido(S, p, c, agora) {
   if (!Number.isInteger(p.id) || p.id < 100000 || p.id > 999999) throw new Nao('Pedido inválido.');
   if (!L(p.itens).length || p.itens.length > 40) throw new Nao('Pedido inválido.');
-  const itens = p.itens.map(i => refazItem(S, i)), sub = r2(itens.reduce((a, i) => a + total(i), 0));
+  const itens = p.itens.map(i => refazItem(S, i, agora)), sub = r2(itens.reduce((a, i) => a + total(i), 0));
   const falta = {}; itens.forEach(i => { falta[i.pid] = (falta[i.pid] || 0) + i.qtd; });
   const prod = id => S.produtos.find(x => x.id === id);
   for (const id in falta) { const x = prod(id); if (x.estoque != null && falta[id] > x.estoque) throw new Nao(x.estoque > 0 ? `Só restam ${x.estoque} de ${x.nome}.` : `${x.nome} acabou.`, 1); }

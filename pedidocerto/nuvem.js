@@ -46,7 +46,18 @@
     }
     return r;
   }
-  if (typeof module === 'object' && module.exports) { module.exports = { dif, aplica, vazio, igual, ch, comCh, obj }; return; }
+  /* happy hour do bar: { dias:[0..6], ini:'18:00', fim:'20:00' }; passa da meia-noite quando fim <= ini. p = { dia, min } na hora da loja */
+  const mn_ = h => { const [a, b] = String(h || '0:0').split(':').map(Number); return (a || 0) * 60 + (b || 0); };
+  function happyAgora(loja, p) {
+    const H = loja && loja.happy; if (!H || !Array.isArray(H.dias) || loja.ramo !== 'bar' || (loja.modulos && loja.modulos.happy === false)) return null;
+    if (!p) { const d = new Date(); p = { dia: d.getDay(), min: d.getHours() * 60 + d.getMinutes() }; }
+    const A = mn_(H.ini), F = mn_(H.fim), total = (F - A + 1440) % 1440; if (!total) return null;
+    const on = A < F ? H.dias.includes(p.dia) && p.min >= A && p.min < F : H.dias.includes(p.dia) && p.min >= A || H.dias.includes((p.dia + 6) % 7) && p.min < F;
+    return on ? { falta: (F - p.min + 1440) % 1440, total } : null;
+  }
+  const precoAgora = (loja, q, p) => q.hh > 0 && q.hh < q.preco && happyAgora(loja, p) ? q.hh : Number(q.preco) || 0;
+  if (typeof module === 'object' && module.exports) { module.exports = { dif, aplica, vazio, igual, ch, comCh, obj, happyAgora, precoAgora }; return; }
+  window.PCHappy = { agora: happyAgora };
   const PCL = window.PC_LOCAL; if (!PCL || !PCL.nuvem) return;
 
   /* ---------- no aparelho ---------- */
@@ -148,7 +159,7 @@
     const i = PCL.inicio; if (!i) return s;
     if (i.ramo === 'churrascaria') s.churrV = 2; else if (i.ramo && window.PCRamos && PCRamos.valido(i.ramo)) PCRamos.aplica(s, i.ramo);
     if (window.PCRamos && (!i.ramo || i.ramo === 'lanchonete')) { PCRamos.fotosLanch(s.produtos); if (window.PCMonte) s.produtos = [...PCMonte.exemplos(), ...s.produtos]; }
-    Object.assign(s.loja, { nome: i.nome, respeitarHorario: true }); s.garcons = []; s.entregadores = []; s.cupons = []; s.reservas = []; s.assin = []; s.vendas = []; s.pedidos = []; s.clientes = {}; s.registro = []; s.donoPin = i.pin; delete s.donoH; delete s.demoMov; s.v2 = s.v3 = s.monteV = 1;
+    Object.assign(s.loja, { nome: i.nome, respeitarHorario: true }); s.garcons = []; s.entregadores = []; s.cupons = []; s.reservas = []; s.assin = []; s.vendas = []; s.pedidos = []; s.clientes = {}; s.registro = []; s.donoPin = i.pin; delete s.donoH; delete s.demoMov; s.v2 = s.v3 = s.monteV = 1; if (s.loja.shows) s.loja.shows = [];
     return s;
   }
 

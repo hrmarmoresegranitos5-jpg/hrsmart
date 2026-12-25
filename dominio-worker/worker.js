@@ -11,6 +11,7 @@ const BARBEARIAS = { bittencourtt: 1 };            // nome no endereço = códig
 const APPS = new Set(['mercadinho', 'celulares', 'barbearia', 'painel', 'site', 'pedidocerto', 'italo', 'sexta', 'kit', 'unhas']); // pastas servidas como estão
 const LOJAS_PC = {                                  // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)
   gomes: { titulo: 'Cardápio · Churrascaria Gomes', desc: 'Churrasco inteiro e meio, porções, marmitas e bebidas. Veja o cardápio e peça pelo celular.' },
+  barao: { titulo: 'Cardápio · Barão Chopp Bar', desc: 'Chopp gelado, drinks e petiscos em Pilão Arcado. Veja o cardápio, o happy hour e os shows.' },
 };                    // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)
 const ATALHOS = {                                   // links curtos pra mandar no WhatsApp
   demo: '/site/#demos',
