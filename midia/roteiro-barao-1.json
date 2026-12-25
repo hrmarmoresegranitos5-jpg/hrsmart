@@ -1,0 +1,21 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+6%",
+ "falas": [
+  ["abre", "Barão Chopp Bar. Este sistema foi feito pra você. Vem ver como fica o atendimento, da mesa até o caixa."],
+  ["qr", "Primeiro, o cardápio digital na mesa. O cliente aponta a câmera do celular pro quê erre code, e o cardápio abre na hora. Não precisa instalar nada."],
+  ["foto", "Tudo com foto e filme. Ele vê o chopp saindo da torneira, escolhe o tamanho, escolhe a fruta do drink, e a foto muda junto."],
+  ["pede", "Cada pessoa coloca o próprio nome e faz o pedido. Ele vai direto pro bar e pra cozinha, e o cliente acompanha tudo pelo celular."],
+  ["parte", "Precisou de ajuda? Um toque chama o garçom. E na hora da conta, cada um vê a sua parte, e paga só o que é seu."],
+  ["mesas", "Agora, o aplicativo do garçom. Todas as mesas no celular dele: quais estão ocupadas, quem está chamando, e quais pedidos já ficaram prontos."],
+  ["lanca", "Ele abre a mesa, escolhe de quem é o pedido, toca nos produtos e envia. Sem papel, e sem correr até o balcão."],
+  ["couvert", "Tem música ao vivo? O couvert entra com um toque, só pra quem aceitou. E a conta já sai separada por pessoa."],
+  ["cozinha", "No bar e na cozinha, os pedidos aparecem na tela, em ordem, com o tempo de cada um. Ficou pronto? O garçom é avisado na hora."],
+  ["caixa", "No caixa, a conta já chega somada, com os dez por cento e o couvert. É só receber em Pix, cartão ou dinheiro, com o troco calculado, e imprimir."],
+  ["dono", "E você, que é o dono, acompanha o movimento do seu celular: quanto vendeu hoje, os pedidos fechados, e o relatório de cada período."],
+  ["happy", "O happy hour começa e termina sozinho, nos dias e horários que você marcar. E o show da semana já aparece no cardápio, com o valor do couvert."],
+  ["muda", "Mudou o preço? Acabou um produto? Você altera uma vez, e aparece na hora pro cliente e pro garçom. O estoque também dá baixa sozinho."],
+  ["mais", "Tem ainda cupom de desconto, pontos de fidelidade, confirmação de maior de dezoito anos e fechamento do dia. Você deixa ligado só o que usar."],
+  ["fim", "Tudo com a sua marca e do seu jeito. Quer mudar ou acrescentar alguma coisa? A gente faz. Agá Érre Smart."]
+ ]
+}
