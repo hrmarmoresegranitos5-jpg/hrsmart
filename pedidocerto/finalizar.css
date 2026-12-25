@@ -43,3 +43,21 @@ html:has(#modal.on),html:has(#modal.on) body{overflow:hidden}
 #mbox>.x+h3{min-height:44px;display:flex;align-items:center;margin-top:0}
 .tb-prod td:nth-child(4){white-space:nowrap}@media (max-width:699px){.tb-prod :is(th,td):nth-child(2){display:none}}
 html.pc-marca .sec.bfx b,.bfx b{color:#fff!important;-webkit-text-fill-color:#fff!important}html .cli:has(.bcapa) .inf .mesatag{background:rgba(12,10,8,.72)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:rgba(255,255,255,.35)!important}
+/* nada vaza por trás do que fica preso na tela (print do Hangel, 25/12): fundo fechado no menu, categorias, aviso e botão Garçom */
+html{--pc-fechado:linear-gradient(var(--vj-janela,transparent),var(--vj-janela,transparent)),var(--vj-base,var(--bg))}
+html #demo,html.vj body.pc-sis #demo,html .cookie,html.vj .cookie,html .cli .chips:not([style],.bdias,.bqm .chips){background:var(--pc-fechado)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html .cli .chips:not([style],.bdias,.bqm .chips){position:sticky!important;top:0;z-index:4;margin-left:-12px;margin-right:-12px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;border-bottom:1px solid var(--line)}
+html .fab{background:#111!important;color:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html .fab.ok{background:#15803d!important}
+body:has(.cookie) .fab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}body.pc-sis:has(.cookie) .fab{bottom:calc(158px + env(safe-area-inset-bottom,0px))}body:has(.cookie.sobe) .fab{bottom:calc(158px + env(safe-area-inset-bottom,0px))}
+html.pc-marca body.pc-sis .ga.acc{background:var(--sis-bt)!important;color:var(--sis-bttx)!important;-webkit-text-fill-color:currentcolor;box-shadow:none!important}
+html .cartbar .qn{background:transparent!important;border:2px solid currentColor!important;color:inherit!important;-webkit-text-fill-color:currentcolor!important}
+/* faixa "Mesa aberta / Conta" do cliente: a barrinha dos gráficos usa o mesmo nome e espremia a faixa em 8 px */
+html .cli .mbar{height:auto;overflow:visible;border-radius:var(--canto-i);margin:0 0 12px;padding:12px 14px}
+/* com o menu da equipe na tela, o "Ver meu pedido" e o aviso sobem; o menu nunca cobre */
+@media (max-width:899px){body.pc-sis .cartbar,body.pc-sis .cookie{transition:bottom .28s cubic-bezier(.2,.8,.2,1)}
+body.pc-sis:has(#demo:not(.encolhe)) .cartbar{bottom:calc(76px + env(safe-area-inset-bottom,0px))}html body.pc-sis:has(#demo:not(.encolhe)) .cookie{bottom:calc(86px + env(safe-area-inset-bottom,0px))}html body.pc-sis:has(#demo:not(.encolhe)):has(.cartbar) .cookie{bottom:calc(152px + env(safe-area-inset-bottom,0px))}
+body.pc-sis:has(.cartbar) .fab{bottom:calc(156px + env(safe-area-inset-bottom,0px))}body.pc-sis:has(.cartbar):has(.cookie) .fab{bottom:calc(226px + env(safe-area-inset-bottom,0px))}}
+/* na mesa o topo tem uma linha a mais: tudo continua dentro da foto */
+.hero:has(.bcapa)~.inf:has(.mesatag){margin-top:-134px}.hero:has(.bcapa):has(~.inf .mesatag) .lg{bottom:146px!important}html .cli:has(.bcapa) .inf .mesatag{margin:0 0 0 auto}
+@media (max-width:899px){html body.pc-sis #btTour#btTour#btTour,html body.pc-sis #btRamo#btRamo#btRamo{background:var(--pc-fechado)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;opacity:1!important}}
+.hero:has(.bcapa):has(~.inf .mesatag) .bpv{bottom:158px!important}.hero:has(.bcapa)~.inf:has(.mesatag)~.lsub{margin-bottom:36px}

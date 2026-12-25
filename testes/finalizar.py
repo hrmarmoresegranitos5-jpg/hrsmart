@@ -34,6 +34,14 @@ with sync_playwright() as p:
         g.wait_for_timeout(6200); diz(not g.locator('#modal.on').count() and 'Andamento' in g.inner_text('#app'),n,'seguiu para o andamento')
         g.reload(); g.wait_for_timeout(2000); g.evaluate(pede); diz(g.is_visible('.hrc') and g.input_value('#dnome')=='Teste',n,'não pede os dados de novo'); g.click('.hrc button'); g.click('text=Apagar meus dados'); g.wait_for_timeout(200); diz(g.input_value('#dnome')=='' and g.input_value('#dtel')=='' and True,n,'apagou os dados do celular')
         g.evaluate("closeModal();pagarPix(5,'Teste',{},0);closeModal();0"); g.wait_for_timeout(4500); diz(not g.locator('.px-ok').count(),n,'janela fechada não volta'); diz(not er,n,'sem erro',er[:2]); c.close()
+    # nada transparente: tudo que fica preso na tela tem fundo fechado, nas telas do cliente e da equipe, claro e escuro
+    VAZA="""()=>{const al=c=>{const m=c.match(/[\\d.]+/g).map(Number);return /^color\\(/.test(c)?(m.length>3?m[3]:1):m.length>3?m[3]:1};const r=[];for(const e of document.querySelectorAll('#demo,.cookie,.fab,.cli .chips,.tour-bt,#tour,#mbox,.cartbar .btn')){const s=getComputedStyle(e);if(!e.getClientRects().length||s.display=='none'||e.closest('.bqm')||e.matches('.chips')&&s.position!='sticky')continue;if(al(s.backgroundColor)<.97)r.push(e.id||e.className)}const m=document.querySelector('.cli>.mbar');if(m&&m.offsetHeight<44)r.push('faixa da mesa espremida');return r}"""
+    for q in ('?loja=barao&sistema','?loja=gomes','?ramo=pizzaria',''):
+        for cs in ('dark','light'):
+            c=b.new_context(viewport={'width':390,'height':844},service_workers='block',is_mobile=True,has_touch=True,color_scheme=cs); c.add_init_script("sessionStorage.setItem('pc_bar_ab','1');sessionStorage.setItem('pc_mostra_ok','1')"); g=c.new_page(); g.goto(U+q); g.wait_for_timeout(1500); r=[]
+            um="[montaItem(S.produtos.find(p=>!p.sabores&&!p.monte),1)]"
+            for js in (f"S.loja.respeitarHorario=false;abrirMesa(5);ui.view='cliente';setMesa(mesaByN(5).codigo);ui.cli.cart={um};render();0","verCart('cli');0",*([] if 'gomes' in q else ("closeModal();SS.setItem('pc_dono','1');setView('painel');0",f"ui.gar.user='Ana';ui.gar.mesa=5;ui.gar.lancando=true;ui.gar.cart={um};setView('garcom');0"))): g.evaluate(js); g.wait_for_timeout(500); r+=g.evaluate(VAZA)
+            diz(not r,q or 'lanchonete',cs,'nada transparente por cima do texto',sorted(set(r))); c.close()
     # arrasto de dedo com a janela aberta (vídeo do Hangel de 25/12): a página de trás não pode andar
     c=b.new_context(viewport={'width':412,'height':915},service_workers='block',is_mobile=True,has_touch=True); c.add_init_script("sessionStorage.setItem('pc_bar_ab','1')"); g=c.new_page(); g.goto(U+'?loja=barao'); g.wait_for_timeout(2500); g.evaluate("scrollTo({top:2000,behavior:'instant'})"); g.wait_for_timeout(900); cd=c.new_cdp_session(g)
     def arrasta(y0,y1):
