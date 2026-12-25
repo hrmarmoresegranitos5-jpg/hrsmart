@@ -40,6 +40,9 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
     return o;
   };
   try { const d = JSON.parse(fs.readFileSync(arq, 'utf8')); ver = d.ver || 1; S = d.estado ? tirarFotos(d.estado) : null; } catch (e) {}
+  // primeira vez: nome, ramo e PIN que o dono escolheu ficam aqui até a loja nascer; depois o arquivo some (o PIN só fica guardado protegido)
+  const arqIni = path.join(pastaDados, 'comeco.json'); let ini = null; if (!S) try { ini = JSON.parse(fs.readFileSync(arqIni, 'utf8')); } catch (e) {}
+  const falta = () => !!licenca && !S && !ini;
   let chave = ''; try { chave = fs.readFileSync(arqChave, 'utf8').trim(); } catch (e) {}
   if (!/^[a-f0-9]{32}$/.test(chave)) { chave = crypto.randomBytes(16).toString('hex'); fs.writeFileSync(arqChave, chave); }
   const historico = new Map(); if (S) historico.set(ver, S);
@@ -67,6 +70,7 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
     if (igual(novo, S)) return;
     const velho = S, de = ver;
     S = novo; ver++; historico.set(ver, S);
+    if (ini) { ini = null; try { fs.unlinkSync(arqIni); } catch (e) {} }
     for (const k of historico.keys()) if (k < ver - 150) historico.delete(k);
     gravar();
     // cada aviso é montado UMA vez e vai só com o que mudou; quem estava atrasado pede o estado inteiro
@@ -101,7 +105,7 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
     let html = fs.readFileSync(path.join(pastaApp, 'index.html'), 'utf8');
     html = html.replace(/https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/qrcode-generator\/[^"']*qrcode\.min\.js/, 'vendor/qrcode.min.js');
     const eq = daEquipe(req);
-    const pc = { lan: enderecoLan(), equipe: eq, notebook: local(req), linkEquipe: local(req) ? linkEquipe() : undefined, ver, estado: S ? (eq ? S : filtrar(S)) : null };
+    const pc = { lan: enderecoLan(), equipe: eq, notebook: local(req), linkEquipe: local(req) ? linkEquipe() : undefined, inicio: ini && local(req) ? ini : undefined, ver, estado: S ? (eq ? S : filtrar(S)) : null };
     const marca = fs.existsSync(path.join(pastaDados, 'marca.js')) ? '<script src="marca.js"></script>' : '';
     const inj = `<script>window.PC_LOCAL=${JSON.stringify(pc).replace(/</g, '\\u003c')};</script>${marca}`;
     const i = html.indexOf('<script>\n/* ===== Pedido Certo');
@@ -134,12 +138,21 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
           if (!local(req)) return json(res, 403, { erro: 'notebook' });
           if (req.method === 'POST') { if (!/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 415, { erro: 'tipo' }); return json(res, 200, await licenca.pedir(await corpo(req))); }
           if (u.searchParams.has('agora')) await licenca.confere();
-          return json(res, 200, licenca.resumo());
+          return json(res, 200, { ...licenca.resumo(), comecar: falta() });
         }
-        if (!licenca.permitido()) {
+        if (rota === '/api/comecar' && req.method === 'POST') {
+          if (!local(req) || !licenca.permitido() || !falta()) return json(res, 403, { erro: 'Abra o programa de novo.' });
+          if (!/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 415, { erro: 'tipo' });
+          const d = await corpo(req), nome = String(d.nome || '').trim().replace(/\s+/g, ' ').slice(0, 60), pin = String(d.pin || '');
+          if (nome.length < 2) return json(res, 200, { erro: 'Escreva o nome da loja.' });
+          if (!/^\d{4,6}$/.test(pin)) return json(res, 200, { erro: 'O PIN precisa ter de 4 a 6 números.' });
+          ini = { nome, pin, ramo: /^[a-z]{3,20}$/.test(d.ramo || '') ? d.ramo : 'lanchonete' }; fs.writeFileSync(arqIni, JSON.stringify(ini));
+          return json(res, 200, { ok: true });
+        }
+        if (!licenca.permitido() || falta() || (ini && !local(req))) {
           if (rota === '/icons/app-192.png') return arquivo(res, pastaApp, 'icons/app-192.png');
           if (rota.startsWith('/api/')) return json(res, 402, { erro: 'pausado' });
-          const pg = local(req) ? fs.readFileSync(path.join(__dirname, 'liberar.html'), 'utf8') : '<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Pedido Certo</title><body style="font:18px/1.5 system-ui;padding:40px 24px;text-align:center"><h1 style="font-size:24px">O sistema da loja está pausado</h1><p>Chame alguém da loja para fazer o pedido.</p>';
+          const pg = local(req) ? fs.readFileSync(path.join(__dirname, 'liberar.html'), 'utf8') : '<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Pedido Certo</title><body style="font:18px/1.5 system-ui;padding:40px 24px;text-align:center"><h1 style="font-size:24px">O sistema da loja não está aberto agora</h1><p>Chame alguém da loja para fazer o pedido.</p>';
           res.writeHead(200, { 'Content-Type': TIPOS['.html'], 'Cache-Control': 'no-store' }); return res.end(pg);
         }
       }

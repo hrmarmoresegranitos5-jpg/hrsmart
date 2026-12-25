@@ -1118,9 +1118,12 @@ function seedBase(){
 // Programa do notebook (instalador Windows): os dados ficam no notebook e os celulares ligam nele pelo Wi-Fi da loja
 const PC=window.PC_LOCAL||null,NUV=!!(PC&&PC.nuvem&&window.PCNuvem);   // NUV: loja pela internet (pedidocerto-worker)
 let S;try{S=PC?PC.estado:JSON.parse(LS.getItem(K))}catch(e){}
-if(!S||!S.loja){S=seed();if(NUV)PCNuvem.comeca(S);}else if(NUV)S=JSON.parse(JSON.stringify(S));
+if(!S||!S.loja){S=seed();if(NUV)PCNuvem.comeca(S);else if(PC&&PC.inicio)pcComeca(S);}else if(NUV)S=JSON.parse(JSON.stringify(S));
 if(!S.mesas.some(m=>m.teste))S.mesas.push({n:99,codigo:'TESTE',teste:true,status:'livre',abertaEm:0,garcom:'',serv:true});
 const CHURR=()=>S.loja.ramo==='churrascaria';
+/* Programa do Windows, primeira vez: a loja nasce com o nome e o PIN que o dono escolheu, sem gente, venda nem PIN de exemplo. O cardápio do ramo fica para ele trocar. */
+function pcComeca(s){const i=PC.inicio;if((!i.ramo||i.ramo==='lanchonete')&&window.PCRamos){PCRamos.fotosLanch(s.produtos);if(window.PCMonte)s.produtos=[...PCMonte.exemplos(),...s.produtos];}
+  Object.assign(s.loja,{nome:i.nome,respeitarHorario:false});Object.assign(s,{garcons:[],entregadores:[],cupons:[],reservas:[],assin:[],vendas:[],pedidos:[],clientes:{},registro:[],donoPin:i.pin,v2:1,v3:1,monteV:1});delete s.donoH;delete s.demoMov;try{SS.setItem('pc_dono','1')}catch(e){}return s;}
 const RM=()=>window.PCRamos&&!CHURR()&&PCRamos.R[S.loja.ramo]||null;   // dados do ramo (ramos.js)
 if(!window.MARCA_PRODS&&!(S.marca&&S.marca.img&&S.marca.img.logo)&&!CHURR())document.documentElement.classList.add('limpo'); // vitrine neutra até a loja pôr a marca dela
 const prodDe=i=>S.produtos.find(p=>p.id===i.pid)||{},temAlc=l=>modOn('maior18')&&l.some(i=>prodDe(i).alc);
@@ -1902,11 +1905,12 @@ function trackHTML(p){
 /* ===== GARÇOM ===== */
 function garLogin(i){
   const g=S.garcons[i];
-  pedirPin('PIN de '+g.nome,'Na demonstração: Ana 1111 · João 2222',g.pinH,()=>{ui.gar.user=g.nome;SS.setItem('pc_gar',g.nome);log(g.nome+' entrou no app do garçom');save();});
+  if(!g.pinH)return toast('Falta o PIN de '+g.nome+'. O dono cria em Configurações › Funcionários');
+  pedirPin('PIN de '+g.nome,DEMO_PC?'Na demonstração: Ana 1111 · João 2222':'Esqueceu? O dono troca em Configurações › Funcionários.',g.pinH,()=>{ui.gar.user=g.nome;SS.setItem('pc_gar',g.nome);log(g.nome+' entrou no app do garçom');save();});
 }
 function vGarcom(){
   const g=ui.gar;
-  if(!g.user)return `<div class="cli-bg"></div><div class="gw"><div class="glogin hr-entra"><div class="gico">🧑‍🍳</div><h2>App do garçom</h2><p class="mut">Toque no seu nome e digite o seu PIN.</p>
+  if(!g.user)return `<div class="cli-bg"></div><div class="gw"><div class="glogin hr-entra"><div class="gico">🧑‍🍳</div><h2>App do garçom</h2><p class="mut">${S.garcons.length?'Toque no seu nome e digite o seu PIN.':'Ainda não há ninguém na equipe. O dono cadastra em Dono › Configurações › Funcionários.'}</p>
     <div class="gnomes">${S.garcons.map((x,i)=>`<button class="gnome" onclick="garLogin(${i})"><span class="gav">${esc(x.nome.slice(0,1))}</span><b>${esc(x.nome)}</b><span class="mut small">entrar ›</span></button>`).join('')}</div></div></div>`;
   if(g.lancando){const m=mesaByN(g.mesa);return `<div class="cli-bg"></div><div class="cli"><div class="glanc"><button class="btn" onclick="ui.gar.lancando=false;ui.gar.cart=[];render()">← Voltar</button><span>Lançando na</span><b class="mesatag">${esc(nomeMesa(m))}</b></div>${cardapioHTML('gar',true)}${cartBar('gar')}</div>`;}
   const chs=S.chamados.filter(c=>!c.ok).sort((a,b)=>a.em-b.em);
@@ -2326,7 +2330,7 @@ function pnInicio(){
   const dels=S.pedidos.filter(p=>p.tipo==='delivery'&&!p.fechado).length;
   const h=new Date().getHours(),sauda=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
   return `<p class="saud">${sauda}! Aqui está o movimento de hoje.</p>${aEst}${cardCarne()}
-  ${S.vendas.length<5?`<div class="card demo noprint"><b>Painel vazio?</b> Gere 30 dias de vendas de exemplo para ver os gráficos e relatórios funcionando na apresentação. Dá para apagar depois.<button class="btn acc hr-bt3d sm" onclick="gerarDemo()">Gerar movimento de exemplo</button></div>`:''}
+  ${DEMO_PC&&(S.vendas.length<5)?`<div class="card demo noprint"><b>Painel vazio?</b> Gere 30 dias de vendas de exemplo para ver os gráficos e relatórios funcionando na apresentação. Dá para apagar depois.<button class="btn acc hr-bt3d sm" onclick="gerarDemo()">Gerar movimento de exemplo</button></div>`:''}
   <div class="kgrid">
    <div class="kc2"><span>Faturamento hoje</span><b>${brl(fh)}</b>${seta(varPct(fh,fo))}${spark}<small class="mut">últimos 7 dias</small></div>
    <div class="kc2"><span>Pedidos fechados</span><b>${hj.length}</b>${seta(varPct(hj.length,on.length))}</div>
@@ -2347,7 +2351,7 @@ function cxLogin(){
   <div class="gnomes">${S.garcons.map((x,i)=>`<button class="gnome" onclick="cxEntra(${i})"><span class="gav">${esc(x.nome.slice(0,1))}</span><b>${esc(x.nome)}</b><span class="mut small">entrar ›</span></button>`).join('')}
   <button class="gnome" onclick="comDono('Abrir o caixa como dono',()=>{SS.setItem('pc_cxu','Dono');log('Dono abriu o caixa');save();})"><span class="gav">★</span><b>Dono</b><span class="mut small">entrar ›</span></button></div></div></div>`;
 }
-function cxEntra(i){const g=S.garcons[i];pedirPin('PIN de '+g.nome,'Na demonstração: Ana 1111 · João 2222',g.pinH,()=>{SS.setItem('pc_cxu',g.nome);log(g.nome+' abriu o caixa');save();});}
+function cxEntra(i){const g=S.garcons[i];if(!g.pinH)return toast('Falta o PIN de '+g.nome+'. O dono cria em Configurações › Funcionários');pedirPin('PIN de '+g.nome,DEMO_PC?'Na demonstração: Ana 1111 · João 2222':'Esqueceu? O dono troca em Configurações › Funcionários.',g.pinH,()=>{SS.setItem('pc_cxu',g.nome);log(g.nome+' abriu o caixa');save();});}
 function abrirSelf(){const sf=S.loja.self;ui.self={on:true,modo:sf.modo==='fixo'?'fixo':'kg',g:'',it:[],pg:'Pix',rec:''};render();scrollTo(0,0);}
 function vSelf(){
   const c=ui.self,sf=S.loja.self,modo=sf.modo==='ambos'?c.modo:sf.modo,kg=(+c.g||0)/1000,tot=soma(c.it,x=>x.v*x.q);
@@ -2788,10 +2792,13 @@ function pnLoja(){
   <div class="row"><label class="btn acc hr-bt3d" style="cursor:pointer">Importar marca<input type="file" accept=".json,application/json" hidden onchange="importarMarca(this.files[0])"></label>${S.marca?`<button class="btn bad" onclick="comDono('Voltar para a Lanchonete Demonstração',()=>{delete S.marca;const t=seed();S.produtos=t.produtos;S.loja.nome=t.loja.nome;log('Removeu a marca da loja');save();toast('Marca removida')})">Remover marca</button><span class="small mut">Marca atual: ${esc(S.loja.nome)} · ${plural(S.produtos.length,'produto')}</span>`:''}</div></div>
   <div class="card"><h3>Cupons de desconto</h3>${(S.cupons||[]).map((c,i)=>`<div class="row"><input value="${esc(c.cod)}" style="flex:2;text-transform:uppercase" onchange="S.cupons[${i}].cod=this.value.trim().toUpperCase();save()"><select style="width:auto" onchange="S.cupons[${i}].tipo=this.value;save()"><option value="%" ${c.tipo==='%'?'selected':''}>%</option><option value="R$" ${c.tipo!=='%'?'selected':''}>R$</option></select><input type="number" value="${c.valor}" style="width:80px" onchange="S.cupons[${i}].valor=+this.value;save()"><input type="number" value="${c.min||0}" title="Pedido mínimo" aria-label="Pedido mínimo do cupom" style="width:80px" onchange="S.cupons[${i}].min=+this.value;save()"><label class="opt"><input type="checkbox" class="hr-chave3d" ${c.ativo?'checked':''} onchange="S.cupons[${i}].ativo=this.checked;save()"> ativo</label></div>`).join('')}
   <p class="mut small">Código · tipo · valor · pedido mínimo</p><button class="btn sm" onclick="(S.cupons=S.cupons||[]).push({cod:'NOVO10',tipo:'%',valor:10,min:0,ativo:false});save()">Adicionar cupom</button></div>
-  <div class="card"><h3>Demonstração</h3><p class="mut small">Apaga todos os pedidos e volta ao cardápio de exemplo.</p><button class="btn bad" onclick="comDono('Zerar a demonstração',async()=>{S=seed();await migrarPins();SS.clear();ui.cli.mesa='';ui.cli.del=0;ui.gar.user='';save();toast('Demonstração zerada')})">Zerar demonstração</button></div>
+  ${DEMO_PC||NUV?"":`<div class="card"><h3>PIN do dono</h3><p class="mut small">Abre o painel, cancela item e libera desconto. Não passe para a equipe.</p><button class="btn" onclick="trocaPinDono()">Trocar o PIN do dono</button></div>`}
+  <div class="card" ${PC?"hidden":""}><h3>Demonstração</h3><p class="mut small">Apaga todos os pedidos e volta ao cardápio de exemplo.</p><button class="btn bad" onclick="comDono('Zerar a demonstração',async()=>{S=seed();await migrarPins();SS.clear();ui.cli.mesa='';ui.cli.del=0;ui.gar.user='';save();toast('Demonstração zerada')})">Zerar demonstração</button></div>
   ${S.demoMov?`<div class="card"><h3>Movimento de exemplo</h3><p class="mut small">Apague as vendas de exemplo antes de começar a usar de verdade.</p><button class="btn bad hr-segure perigo" data-segure="apagarDemo()"><span>Apagar movimento de exemplo<span class="hr-dica">segure para apagar</span></span></button></div>`:''}
   <div class="card"><h3>Backup</h3><p class="mut small">Baixe uma cópia de tudo (cardápio, vendas, clientes) para guardar.</p><button class="btn" onclick="baixarBackup()">Baixar backup</button></div>`;
 }
+function trocaPinDono(){comDono('Digite o PIN de agora para criar outro',()=>{modal(`<h3>Novo PIN do dono</h3><p class="mut small">De 4 a 6 números. Anote em um lugar seguro.</p><form id="fPin" onsubmit="salvaPinDono(this);return false"><label class="f">Novo PIN</label><input name="a" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><label class="f">Repita o novo PIN</label><input name="b" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><button class="btn acc" style="width:100%;margin-top:12px">Salvar o PIN</button></form>`);});}
+async function salvaPinDono(f){const a=f.a.value,b=f.b.value;if(!/^\d{4,6}$/.test(a))return toast('O PIN precisa ter de 4 a 6 números');if(a!==b)return toast('Os dois PINs não estão iguais');if(/^(\d)\1+$/.test(a)||'0123456789'.includes(a))return toast('Escolha um PIN menos fácil de adivinhar');S.donoH=await criarHashPin(a);log('Trocou o PIN do dono');closeModal();save();toast('PIN trocado');}
 async function novoPinGarcom(i,v){if(!/^\d{4,6}$/.test(v))return toast('O PIN precisa ter de 4 a 6 números');S.garcons[i].pinH=await criarHashPin(v);log('Trocou o PIN de '+S.garcons[i].nome);save();toast('PIN salvo');}
 function importarMarca(f){if(!f)return;const rd=new FileReader();rd.onload=()=>{let d;try{d=JSON.parse(rd.result)}catch(e){return toast('Arquivo inválido')}
   if(!d||!Array.isArray(d.produtos)||!d.produtos.length||!d.loja||!d.loja.nome)return toast('Este arquivo não é uma marca do Pedido Certo');

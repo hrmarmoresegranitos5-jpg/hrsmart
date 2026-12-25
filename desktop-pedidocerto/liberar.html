@@ -7,8 +7,8 @@
 main{width:min(460px,100%);background:var(--c);border:1px solid var(--l);border-radius:22px;padding:28px;display:grid;gap:16px}
 .m{display:flex;align-items:center;gap:14px;font-weight:700;font-size:19px}.m img{width:56px;height:56px;border-radius:14px}.m small{display:block;font-weight:400;font-size:14px;color:var(--s)}
 h1{font-size:27px;line-height:1.15;letter-spacing:-.015em}p{color:var(--s)}form{display:grid;gap:14px}label{display:grid;gap:6px;font-weight:600;font-size:15px}
-input{min-height:50px;padding:10px 14px;border-radius:14px;border:1px solid var(--l);background:transparent;color:inherit;font:inherit;font-weight:400;width:100%}
-:focus-visible{outline:3px solid #5b8def;outline-offset:2px}
+input,select{min-height:50px;padding:10px 14px;border-radius:14px;border:1px solid var(--l);background:transparent;color:inherit;font:inherit;font-weight:400;width:100%}
+option{background:var(--c);color:var(--t)}:focus-visible{outline:3px solid #5b8def;outline-offset:2px}
 .b{min-height:54px;border-radius:14px;border:1px solid var(--l);background:transparent;color:inherit;font:inherit;font-weight:650;cursor:pointer;display:grid;place-items:center;text-decoration:none;width:100%}.b.p{background:var(--b);color:var(--bt);border-color:transparent}.b:disabled{opacity:.6;cursor:default}
 .e{color:#c62f2f;font-weight:600}@media(prefers-color-scheme:dark){.e{color:#ff8a80}}.q{font-size:14px}.q a{color:inherit}[hidden]{display:none!important}
 </style></head><body><main><div class="m"><img src="/icons/app-192.png" alt=""><span>Pedido Certo<small>Feito pela HR Smart</small></span></div><div id="x" style="display:grid;gap:16px"></div>
@@ -23,11 +23,20 @@ const T = {
   terminou: r => `<h1>Seu teste grátis terminou</h1><p>Os pedidos, o cardápio e os clientes estão guardados neste computador. Para continuar, fale com a HR Smart.</p>${falar(r)}<button class="b" data-ver>Já combinei, conferir agora</button>`,
   pausado: r => `<h1>O programa está pausado</h1><p>Seus dados estão guardados neste computador. Fale com a HR Smart para voltar a usar.</p>${falar(r)}<button class="b" data-ver>Já combinei, conferir agora</button>`
 };
-function mostra(r) { if (r.permitido) return location.reload(); if (tela === r.status) return; tela = r.status; x.innerHTML = (T[r.status] || T.sem)(r); }
+const RAMOS = [['lanchonete', 'Lanchonete'], ['hamburgueria', 'Hamburgueria'], ['pizzaria', 'Pizzaria'], ['pastelaria', 'Pastelaria'], ['padaria', 'Padaria'], ['acaiteria', 'Açaiteria'], ['churrascaria', 'Churrascaria'], ['adega', 'Adega']];
+T.comecar = r => `<h1>Pode começar</h1><p>Seu acesso está liberado. Falta só preparar a loja.</p><form novalidate data-comecar><label>Nome da loja<input name="nome" maxlength="60" value="${esc(r.loja).replace(/"/g, '&quot;')}"></label><label>Tipo de loja<select name="ramo">${RAMOS.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><p class="q">O cardápio vem com um exemplo do ramo. Você troca pelos seus produtos.</p><label>Crie o PIN do dono<input name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="De 4 a 6 números"></label><label>Repita o PIN<input name="pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label><p class="q">O PIN abre o painel com vendas e lucro. Anote em um lugar seguro.</p><p class="e" role="alert" hidden></p><button class="b p">Abrir minha loja</button></form>`;
+function mostra(r) { if (r.permitido && r.comecar) { r.status = 'comecar'; document.querySelector('main>a.b').hidden = true; } else if (r.permitido) return location.reload(); if (tela === r.status) return; tela = r.status; x.innerHTML = (T[r.status] || T.sem)(r); }
 const pega = agora => fetch('/api/teste' + (agora ? '?agora' : '')).then(r => r.json()).then(mostra);
 x.addEventListener('click', async e => { const b = e.target.closest('[data-ver]'); if (!b) return; b.disabled = true; b.textContent = 'Conferindo…'; await pega(1).catch(() => {}); setTimeout(() => { b.disabled = false; b.textContent = 'Ainda não liberou. Conferir de novo'; }, 600); });
 x.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, er = f.querySelector('.e'), b = f.querySelector('button'), d = Object.fromEntries(new FormData(f)); er.hidden = true;
+  if ('comecar' in f.dataset) {
+    const er2 = t => { er.textContent = t; er.hidden = false; }, p = d.pin;
+    if (d.nome.trim().length < 2) return er2('Escreva o nome da loja.'), f.nome.focus(); if (!/^\d{4,6}$/.test(p)) return er2('O PIN precisa ter de 4 a 6 números.'), f.pin.focus();
+    if (/^(\d)\1+$/.test(p) || '0123456789'.includes(p)) return er2('Escolha um PIN menos fácil de adivinhar.'), f.pin.focus(); if (p !== d.pin2) return er2('Os dois PINs não estão iguais.'), f.pin2.focus();
+    b.disabled = true; b.textContent = 'Abrindo…'; let r; try { r = await (await fetch('/api/comecar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: d.nome, ramo: d.ramo, pin: p }) })).json(); } catch { r = { erro: 'Não abriu. Tente de novo.' }; }
+    if (r.ok) return location.reload(); er2(r.erro); b.disabled = false; b.textContent = 'Abrir minha loja'; return;
+  }
   const falta = [['loja', 'Escreva o nome da loja.'], ['nome', 'Escreva o seu nome.'], ['whatsapp', 'Confira o WhatsApp, com o DDD.'], ['cidade', 'Escreva a sua cidade.']].find(([k]) => k === 'whatsapp' ? !/^(55)?\d{10,11}$/.test(d[k].replace(/\D/g, '')) : d[k].trim().length < 2);
   if (falta) { er.textContent = falta[1]; er.hidden = false; return f[falta[0]].focus(); }
   b.disabled = true; b.textContent = 'Mandando…'; let r; try { r = await (await fetch('/api/teste', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })).json(); } catch { r = { erro: 'Não consegui mandar o pedido. Tente de novo.' }; }

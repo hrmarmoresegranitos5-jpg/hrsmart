@@ -16,7 +16,11 @@ const pasta = () => fs.mkdtempSync(path.join(os.tmpdir(), 'pc-')), dia = n => { 
   assert.equal((await (await manda({ loja: 'Lanche', nome: 'Rita', whatsapp: '(74) 99999-0000', cidade: 'Remanso' })).json()).status, 'pedido'); const id = Object.keys(banco)[0]; assert(/^p[0-9a-f]{28}$/.test(id)); assert.equal(banco[id].whatsapp.stringValue, '5574999990000');
   await l.confere(); assert.equal(l.resumo().status, 'pedido');
   muda(id, { status: 'recusado' }); await l.confere(); assert.equal(l.resumo().status, 'recusado');
-  muda(id, { status: 'liberado', ate: dia(7) }); await l.confere(); assert(l.permitido()); assert.deepEqual(trocas, [true]); assert((await tela()).includes('SISTEMA'));
+  muda(id, { status: 'liberado', ate: dia(7) }); await l.confere(); assert(l.permitido()); assert.deepEqual(trocas, [true]);
+  const comeca = d => fetch(U + '/api/comecar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }); assert(!(await tela()).includes('SISTEMA'), 'primeiro monta a loja'); assert((await (await fetch(U + '/api/teste')).json()).comecar);
+  assert((await (await comeca({ nome: 'L', pin: '7391' })).json()).erro); assert((await (await comeca({ nome: 'Lanche', pin: '1' })).json()).erro); assert((await (await comeca({ nome: 'Lanche', pin: '7391', ramo: 'pizzaria' })).json()).ok);
+  const t1 = await tela(); assert(t1.includes('SISTEMA') && t1.includes('"pin":"7391"')); assert.equal((await fetch(U + '/api/estado', { method: 'PUT', body: JSON.stringify({ estado: { loja: { nome: 'Lanche' }, pedidos: [] } }) })).status, 200);
+  assert(!(await tela()).includes('7391'), 'o PIN some depois que a loja nasce'); assert(!fs.existsSync(path.join(p, 'comeco.json'))); assert.equal((await comeca({ nome: 'Outra', pin: '7391' })).status, 403);
   net = false; l = nova(); await l.confere(); assert(l.permitido(), 'sem internet continua'); 
   rel = 9 * 864e5; await l.confere(); assert.equal(l.resumo().status, 'terminou'); assert((await tela()).includes('teste grátis')); rel = 0; assert(!l.permitido(), 'atrasar o relógio não estica'); net = true;
   await l.confere(); assert(l.permitido(), 'a internet acerta a hora');
