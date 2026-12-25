@@ -19,11 +19,16 @@ jobs:
             nome=$(basename "$lista" .txt); mkdir -p "/tmp/f/$nome"
             grep -v '^#' "$lista" | while read k url; do
               [ -z "$k" ] && continue
-              curl -sfL --max-time 60 "$url?w=1200&q=85&fm=jpg&fit=crop" -o "/tmp/f/$nome/$k.jpg" || echo "falhou $k"
+              case "$url" in
+                *.mp4) curl -sfL --max-time 120 "$url" -o "/tmp/f/$nome/$k.mp4" || echo "falhou $k" ;;   # vídeo livre (Mixkit)
+                *) curl -sfL --max-time 60 "$url?w=1200&q=85&fm=jpg&fit=crop" -o "/tmp/f/$nome/$k.jpg" || echo "falhou $k" ;;
+              esac
             done
           done
           ls -la /tmp/f/*
-      - name: Salvar no ramo midia-fotos
+      - name: Salvar no ramo midia-fotos (fora da main, num ramo próprio para não trocar o oficial)
+        env:
+          RAMO: ${{ github.ref == 'refs/heads/main' && 'midia-fotos' || 'midia-teste' }}
         run: |
           git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
-          git checkout --orphan midia-fotos && git rm -rqf . && cp -r /tmp/f/* . && git add . && git commit -qm "Fotos de banco livre" && git push -f origin midia-fotos
+          git checkout --orphan "$RAMO" && git rm -rqf . && cp -r /tmp/f/* . && git add . && git commit -qm "Fotos de banco livre" && git push -f origin "$RAMO"
