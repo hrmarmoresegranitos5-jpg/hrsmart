@@ -42,3 +42,5 @@ html:has(#modal.on),html:has(#modal.on) body{overflow:hidden}
 #mbox:has(.px-ok){position:relative}#mbox:has(.px-ok)>.x{position:absolute;top:12px;right:12px;float:none;z-index:3}
 .steps div.on{background:#15803d!important;color:#fff!important}
 #mbox>.x+h3{min-height:44px;display:flex;align-items:center;margin-top:0}
+.tb-prod td:nth-child(4){white-space:nowrap}@media (max-width:699px){.tb-prod :is(th,td):nth-child(2){display:none}}
+html.pc-marca .sec.bfx b,.bfx b{color:#fff!important;-webkit-text-fill-color:#fff!important}html .cli:has(.bcapa) .inf .mesatag{background:rgba(12,10,8,.72)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:rgba(255,255,255,.35)!important}

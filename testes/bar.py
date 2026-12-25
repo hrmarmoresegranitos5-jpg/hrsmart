@@ -11,6 +11,7 @@ with sync_playwright() as p:
         c = b.new_context(viewport={'width': w, 'height': h}, color_scheme=cs, reduced_motion=rm, locale='pt-BR', timezone_id='America/Bahia', service_workers='block', is_mobile=w < 500, has_touch=w < 500, device_scale_factor=2 if w < 500 else 1)
         g = c.new_page(); g.clock.install(time=quando); g.er = []; g.on('pageerror', lambda e: g.er.append(str(e)[:220])); g.on('response', lambda r: r.status >= 400 and 'localhost' in r.url and g.er.append(f'{r.status} {r.url}'))
         if not ab: c.add_init_script("sessionStorage.setItem('pc_bar_ab','1')")
+        c.add_init_script("sessionStorage.setItem('pc_mostra_ok','1')")   # a capa da apresentação tem teste próprio (mostra.py)
         g.goto(U + q); g.clock.run_for(2600); g.wait_for_timeout(700); return g
     foto = lambda g, n: D and g.screenshot(path=f'{D}/bar-{n}.png')
     anda = lambda g, ms=1500: (g.clock.run_for(ms), g.wait_for_timeout(250))
@@ -47,8 +48,5 @@ with sync_playwright() as p:
     c = b.new_context(viewport={'width': 390, 'height': 844}); g = c.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e)[:200]))
     for r in ('bar', 'adega', 'pizzaria', 'churrascaria', ''):
         g.goto('http://localhost:8765/pedidocerto/index.html' + (f'?ramo={r}' if r else '')); g.wait_for_timeout(1500); g.evaluate("ui.gar.user='Ana';abrirMesa(1);ui.gar.lancando=true;ui.gar.mesa=1;ui.gar.cart=[montaItem(S.produtos.find(p=>!p.sabores&&!p.monte),1)];enviarPedido('gar')"); g.wait_for_timeout(500); t = g.evaluate("(c=>[c.total,Math.round(c.sub*110)/100])(conta(mesaByN(1)))"); diz(not er and t[0] == t[1] and (r == 'bar') == bool(g.evaluate('PCBar.bar()')), f"ramo {r or 'lanchonete'} intacto", t, er[:2])
-    # apresentação inteira
-    g.goto(U + '&sistema'); g.wait_for_timeout(2600); g.evaluate('tour(0)'); n = g.evaluate('PASSOS_PC().length')
-    for i in range(n): g.evaluate(f'tour({i})'); g.wait_for_timeout(350)
-    diz(not er, f'apresentação: {n} passos sem erro', er[:2]); b.close()
+    b.close()
 print('Tudo certo' if not ruim else f'{ruim} erro(s)'); sys.exit(bool(ruim))

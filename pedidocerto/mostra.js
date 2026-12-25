@@ -17,6 +17,8 @@
     L.respeitarHorario = false; L.pausado = false; S.natal = false; L.natal = false;
     if (!(L.shows || []).some(s => s.d === hoje && +s.couvert)) L.shows = [{ id: 'mo', d: hoje, h: '20:00', nome: 'Voz e violão', couvert: 10 }, ...(L.shows || [])];
     if (vendasEntre(ini(0), ini(-1)).length < 4) try { gerarDemoJa(true); } catch (e) { console.warn(e); }
+    // ontem até esta hora: o mesmo movimento, um pouco menor, para a comparação fazer sentido
+    const hj = vendasEntre(ini(0), ini(-1)).filter(v => v.em <= t); S.vendas = S.vendas.filter(v => !(v.em >= ini(1) && v.em <= t - DIA)).concat(hj.slice(0, Math.max(1, hj.length - 1)).map(v => ({ ...v, id: v.id + 'o', em: v.em - DIA, total: Math.round(v.total * 98) / 100, formas: (v.formas || []).map(f => ({ ...f, valor: Math.round(f.valor * 98) / 100 })) })));
     let id = 4100; const abre = (n, min, quem, origem, itens) => { const m = mesaByN(n); if (m.status === 'livre') { m.status = 'aberta'; m.abertaEm = t - (min + 12) * 6e4; m.garcom = quem; m.serv = true; } const p = { id: id += 7, tipo: 'mesa', mesa: n, origem, em: t - min * 6e4, itens }; marcaPrevisao(p); p.prometido = Math.max(p.prometido || 0, t + 4 * 6e4); S.pedidos.push(p); };
     abre(2, 26, 'João', 'garçom João', [item('b1', 2, '', ['300 ml'], 'entregue'), item('b12', 1, '', 0, 'entregue')]);
     abre(5, 24, 'Ana', 'cliente', [item('b1', 2, 'Bia', ['Caneca 500 ml'], 'entregue'), item('b3', 1, 'Beto', ['Morango', 'Vodca', 'Normal'], 'entregue')]);
@@ -35,6 +37,7 @@
   const couvert = () => { mesaByN(5).couv = { n: 2, v: 10 }; };
 
   const preco0 = () => document.querySelector('#app td input[type=number]'), PROD = () => [...document.querySelectorAll('#lista .pc')].find(e => visto(e) && /^(\S+\s)?.*Chopp (Brahma|claro)/s.test(e.innerText));
+  const aoPreco = () => { let r = preco0(); while (r && r !== document.body) { r = r.parentElement; if (/auto|scroll/.test(getComputedStyle(r).overflowX)) { r.scrollLeft = 150; return; } } };
   /* ---------- roteiro ---------- */
   const CAPS = ['O cliente na mesa', 'O garçom', 'Bar e cozinha', 'O caixa', 'O dono'];
   const P = [
@@ -44,7 +47,7 @@
       voz: 'Cada produto tem foto, e alguns têm filme. O cliente escolhe o tamanho do chopp, ou a fruta da caipirinha, e a foto e o preço mudam na hora.', vai() { cliente(); abrirProd('cli', 'b1', 1); }, ev: [[2.6, 'toca', bt(/^300 ml/, '#mbox')], [5.2, 'faz', () => abrirProd('cli', 'b3', 1)], [6.8, 'toca', bt(/^Morango/, '#mbox')]] },
     { c: 0, t: 'Cada um pede no seu nome', x: 'O pedido vai direto para o bar e entra na comanda da pessoa.',
       voz: 'Cada pessoa da mesa coloca o próprio nome e envia o pedido. Ele cai direto no bar e na cozinha, já separado na comanda dela.', vai() { cliente(); SS.removeItem('pc_quem_ok'); LS.setItem('pc_quem', ''); ui.cli.cart = [montaItem(S.produtos.find(p => p.id === 'b1'), 1, { op: ['300 ml'] }), montaItem(S.produtos.find(p => p.id === 'b12'), 1)]; render(); verCart('cli'); }, min: 11.5,
-      ev: [[2.2, 'toca', bt(/Enviar/, '#mbox')], [3.8, 'escreve', '#quemIn', 'Bia'], [5, 'toca', bt(/minha comanda/, '#mbox')], [8.6, 'alvo', '.npd']] },
+      ev: [[2.2, 'toca', bt(/Enviar/, '#mbox')], [3.8, 'escreve', '#quemIn', 'Bia'], [5, 'toca', bt(/minha comanda/, '#mbox')], [8.6, 'alvo', () => [...document.querySelectorAll('.npd')].filter(visto).pop()]] },
     { c: 0, t: 'Um toque chama o garçom', x: 'O aviso aparece no celular do garçom, com o número da mesa.',
       voz: 'Precisou de alguma coisa? Um toque chama o garçom. O aviso chega no celular dele com o número da mesa.', vai: cliente, alvo: '.fab', ev: [[2.4, 'toca', '.fab']] },
     { c: 0, t: 'Cada um paga a sua parte', x: 'O cliente vê só o que é dele e paga com Pix, sem sair da mesa.',
@@ -53,7 +56,7 @@
     { c: 1, k: 'garcom', t: 'Todas as mesas no celular', x: 'Ocupadas, livres, quem está chamando e o que já ficou pronto.',
       voz: 'Este é o aplicativo do garçom. Ele vê todas as mesas, quanto cada uma já consumiu, quem está chamando e o que já ficou pronto.', vai: () => garcom(), alvo: '.gmesas', ev: [[4.6, 'faz', () => { S.chamados.push({ id: 'mo1', mesa: 11, tipo: 'garcom', em: now(), ok: false }); S.pedidos.filter(p => p.mesa === 8)[0].itens[0].status = 'pronto'; save(); }], [4.8, 'alvo', '.gavisos']] },
     { c: 1, t: 'Pedido lançado sem papel', x: 'Escolhe a pessoa, toca no produto e envia.',
-      voz: 'Para lançar, ele escolhe de quem é o pedido, toca nos produtos e envia. Sem papel, sem letra ruim, e sem correr até o balcão.', vai: () => garcom(5, 1), min: 11, ev: [[1.8, 'toca', bt(/^Beto$/)], [3.6, 'toca', bt(/^Mojito/)], [5.2, 'toca', bt(/^Adicionar/, '#mbox')], [6.8, 'toca', bt(/Ver meu pedido|Ver pedido/)], [8.4, 'toca', bt(/Enviar/, '#mbox')]] },
+      voz: 'Para lançar, ele escolhe de quem é o pedido, toca nos produtos e envia. Sem papel, sem letra ruim, e sem correr até o balcão.', vai: () => garcom(5, 1), min: 11, ev: [[1.8, 'toca', bt(/^Beto$/)], [3.6, 'toca', bt(/^Mojito/)], [5.2, 'toca', bt(/^Adicionar ·/, '#mbox')], [6.8, 'toca', bt(/Ver meu pedido|Ver pedido/)], [8.4, 'toca', bt(/Enviar/, '#mbox')]] },
     { c: 1, t: 'Couvert e conta por pessoa', x: 'Conta só quem aceitou. A conta de cada um já sai pronta.',
       voz: 'Tem música ao vivo? O couvert entra com um toque, só para quem aceitou. E a conta de cada pessoa já sai pronta.', vai: () => garcom(5), alvo: '.bcv', ev: [[2.6, 'toca', '.bcv [aria-label="Mais uma pessoa"]'], [3.9, 'toca', '.bcv [aria-label="Mais uma pessoa"]'], [5.6, 'alvo', '.bpp']] },
 
@@ -63,7 +66,7 @@
       voz: 'Começou a fazer, toca em iniciar. Terminou, toca em pronto. O garçom e o cliente ficam sabendo na mesma hora, sem ninguém gritar.', vai() { ui.coz.setor = 'todos'; setView('cozinha'); }, alvo: '.kc', ev: [[2, 'toca', bt(/^Iniciar$/, '.kc')], [4.6, 'toca', bt(/^Pronto$/, '.kc')]] },
 
     { c: 3, k: 'caixa', t: 'A conta já chega somada', x: 'Consumo, serviço e couvert, sem fazer conta na mão.',
-      voz: 'No caixa, a conta já chega somada: o que consumiu, os dez por cento e o couvert. Ninguém faz conta na mão, e nada fica esquecido.', vai() { couvert(); ui.cx.sel = 'm5'; ui.cx.div = 1; ui.atd.on = false; setView('caixa'); }, alvo: '.cols .bpp' },
+      voz: 'No caixa, a conta já chega somada: o que consumiu, os dez por cento e o couvert. Ninguém faz conta na mão, e nada fica esquecido.', vai() { couvert(); ui.cx.sel = 'm5'; ui.cx.div = 1; ui.atd.on = false; setView('caixa'); }, alvo: () => [...document.querySelectorAll('.cols .tot.big')].find(visto), ev: [[5.4, 'alvo', '.cols .bpp']] },
     { c: 3, t: 'Pix, cartão ou dinheiro', x: 'No dinheiro, o troco aparece calculado. Dá para receber de cada um.',
       voz: 'Recebe em Pix, cartão ou dinheiro, com o troco já calculado. Dá para receber a conta inteira ou só a parte de cada um, e imprimir se quiser.', vai() { couvert(); ui.cx.sel = 'm5'; ui.cx.div = 1; ui.atd.on = false; setView('caixa'); }, alvo: '#cxv', ev: [[2.6, 'toca', bt(/^Dinheiro$/)], [4.8, 'toca', () => [...document.querySelectorAll('#mbox button')].filter(e => visto(e) && /^R\$/.test(e.innerText)).pop()]] },
     { c: 3, t: 'O dia fechado em um toque', x: 'Quantas vendas, quanto entrou em cada forma e o total.',
@@ -74,8 +77,8 @@
     { c: 4, k: 'relatorios', t: 'Relatórios sem planilha', x: 'O que mais vende, os melhores horários e quem mais atendeu.',
       voz: 'Nos relatórios você vê o que mais vende, os melhores dias e horários, e quanto entrou em cada período. Sem planilha.', vai: () => dono('relatorios'), alvo: cartao(/^Faturamento por/), ev: [[4.6, 'alvo', cartao(/^Produtos/)]] },
     { c: 4, k: 'cardapio', t: 'Mudou o preço? Muda uma vez', x: 'Vale na hora no cardápio, no garçom e no caixa.',
-      voz: 'Mudou o preço, ou acabou um produto? Você altera uma vez aqui, e vale na hora para o cliente, para o garçom e para o caixa.', vai() { dono('cardapio'); const i = preco0(); let r = i; while (r && r.scrollWidth <= r.clientWidth + 4) r = r.parentElement; if (r && r !== document.body) r.scrollLeft = 120; }, alvo: () => preco0(), min: 11,
-      ev: [[2.4, 'toca', () => preco0()], [3.1, 'escreve', () => preco0(), '10.90'], [4.6, 'faz', () => { const i = preco0(); i.value = '10.90'; i.dispatchEvent(new Event('change')); }], [5.8, 'faz', () => { cliente(); const a = acha(PROD); a && a.scrollIntoView({ block: 'center', behavior: 'instant' }); }], [6, 'alvo', () => acha(PROD)]] },
+      voz: 'Mudou o preço, ou acabou um produto? Você altera uma vez aqui, e vale na hora para o cliente, para o garçom e para o caixa.', vai() { dono('cardapio'); aoPreco(); setTimeout(aoPreco, 120); }, alvo: () => preco0(), min: 11,
+      ev: [[2.4, 'toca', () => preco0()], [3.1, 'escreve', () => preco0(), '10.90'], [4.6, 'faz', () => { const i = preco0(); i.value = '10.90'; i.dispatchEvent(new Event('change')); aoPreco(); }], [5.8, 'faz', () => { cliente(); const a = acha(PROD); a && a.scrollIntoView({ block: 'center', behavior: 'instant' }); }], [6, 'alvo', () => acha(PROD)]] },
     { c: 4, k: 'estoque', t: 'O estoque baixa sozinho', x: 'Cada venda dá baixa, e o sistema avisa antes de acabar.',
       voz: 'O estoque dá baixa sozinho a cada venda, e o sistema avisa antes de faltar.', vai: () => dono('estoque'), alvo: '#app table tr:nth-child(2)' },
     { c: 4, k: 'loja', t: 'Happy hour automático', x: 'Você marca os dias e o horário. O preço muda e volta sozinho.',
@@ -116,7 +119,7 @@
     if (q === 'escreve') { x.value = ''; let i = 0; const vez = n, f = () => { if (vez !== n || i >= v.length) return; x.value += v[i++]; setTimeout(f, 130); }; return f(); }
     alvo = null; x.scrollIntoView({ block: 'nearest', behavior: 'auto' });
     const chao = innerWidth < 900 ? el('mo').getBoundingClientRect().top : innerHeight, r = x.getBoundingClientRect(); if (r.bottom > chao - 8) (x.closest('#mbox') || window).scrollBy({ top: r.bottom - chao + 30, behavior: 'instant' });
-    dedo(x, () => { const y = acha(a) || x; y.click(); });
+    dedo(x, () => { const y = acha(a) || x; y.click(); document.querySelectorAll('#mbox input').forEach(i => i.setAttribute('inputmode', 'none')); });   // o teclado do celular não abre sozinho
   }
   function bate() {
     if (!aberta()) return; const agora = performance.now(), dt = Math.min(.4, (agora - antesT) / 1000); antesT = agora; foca(); if (pausado || document.hidden) return; t += dt; const p = P[n];
@@ -161,7 +164,7 @@
     capaFora(); const d = document.createElement('div'), lg = im('logo'); d.id = 'mo-capa'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Apresentação do sistema');
     d.innerHTML = `<div class="mo-filme"><span class="bfm" data-filme="${final ? 'brinde' : 'filme'}"><img src="fotos/bar/${final ? 'brinde' : 'filme'}.webp" alt=""></span></div><div class="mo-capa-in">${lg ? `<img src="${esc(lg)}" alt="">` : ''}
       <h2>${final ? 'Pronto para a próxima noite' : esc(S.loja.nome)}</h2><p>${final ? 'Da mesa até o caixa, tudo no mesmo lugar. Toque em qualquer tela e teste à vontade.' : 'Veja uma noite inteira no seu bar com o sistema: a mesa, o garçom, a cozinha, o caixa e o dono.'}</p>
-      <button type="button" class="pri" data-k="${final ? 'x' : 'ir'}">${final ? 'Testar o sistema' : 'Começar a apresentação'}</button><button type="button" data-k="${final ? 'ir' : 'x'}">${final ? 'Ver de novo' : 'Explorar sozinho'}</button>${final ? '' : '<small>Cerca de 4 minutos, com voz. Dá para pausar e pular.</small>'}</div>`;
+      <button type="button" class="pri" data-k="${final ? 'x' : 'ir'}">${final ? 'Testar o sistema' : 'Começar a apresentação'}</button><button type="button" data-k="${final ? 'ir' : 'x'}">${final ? 'Ver de novo' : 'Explorar sozinho'}</button>${final ? '' : '<small>Cerca de 3 minutos e meio, com voz. Dá para pausar e pular.</small>'}</div>`;
     d.onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return; if (k === 'ir') comeca(0); else { capaFora(); window.HRVoz?.parar(); } }; document.body.append(d); setTimeout(() => d.querySelector('.pri')?.focus({ preventScroll: true }), 80);
   }
   const capaFora = () => el('mo-capa')?.remove();
