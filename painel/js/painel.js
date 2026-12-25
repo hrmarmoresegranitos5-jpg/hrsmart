@@ -4,7 +4,7 @@ import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCur
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=1';
-const VERSAO = 77;
+const VERSAO = 78;
 
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -210,8 +210,9 @@ function iniciar() {
 }
 
 // ======================================================= TELAS
+const NT = hrNatalChave({ le: () => S.cfg?.natal, opc: () => ({ nome: 'HR Smart', logo: '../kit/marca/hr-icone-192.png', cor: '#4452d6' }), salva: async v => { S.cfg.natal = v; await DB.set('/hrsm', 'config', { natal: v }, true); render(); }, avisa: toast, texto: 'Luzinhas no seu painel' });
 function render() {
-  if (S.prontos.size < 3 || !S.cfg) return;
+  if (S.prontos.size < 3 || !S.cfg) return; NT.aplica();
   if (location.hash.startsWith('#novo=') && !S._novo) { S._novo = 1; setTimeout(abrirNovo, 300); }
   const nav = [['inicio', I.home, 'Início'], ['vendas', I.bell, 'Vender'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
   const atras = S.cobs.filter(c => status(c).k === 'atrasada').length;
@@ -239,7 +240,7 @@ function vInicio() {
   const sem7 = addDays(hoje(), 7), logo = abertas.filter(c => status(c).k !== 'atrasada' && c.venc <= sem7), logoV = logo.reduce((t, c) => t + aReceberDe(c), 0);
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
-  ${blocoPedidos()}${blocoTestes()}${blocoVender()}${blocoInst()}
+  ${NT.pergunta()}${blocoPedidos()}${blocoTestes()}${blocoVender()}${blocoInst()}
   <div class="kpis">
     <div class="kpi hero"><small>Entra por mês</small><b>${brl(mrr)}</b><span>${perm ? `+ ${brl(perm)} em permuta · ` : ''}${ativos.length} cliente${ativos.length === 1 ? '' : 's'} ativo${ativos.length === 1 ? '' : 's'}</span></div>
     <div class="kpi"><small>Recebido em ${MES[+atual.slice(5) - 1]}</small><b class="ok">${brl(receb)}</b><span>${doMes.filter(c => status(c).k === 'paga').length} de ${doMes.length} mensalidades</span></div>
@@ -308,6 +309,7 @@ function vAjustes() {
   </section>
   <section class="card"><h3>${I.bell} Lembrete dentro do sistema do cliente</h3><p class="mut">Nos clientes ligados a um sistema da HR Smart (ex.: a barbearia), quando a mensalidade estiver perto de vencer ou atrasada, o administrador de lá vê um aviso dentro do próprio sistema, com o QR Code do Pix e o botão "Já paguei". O atendente não vê.</p></section>
   ${instalado() ? '' : `<section class="card"><h3>${I.home} Aplicativo</h3><p class="mut">Instale no celular e no computador pra abrir o HR Smart como aplicativo.</p><button class="btn pri" data-act="instalar">Instalar o HR Smart</button></section>`}
+  <section class="card"><h3>${I.grid} Datas especiais</h3>${NT.linha()}</section>
   <section class="card"><h3>${I.copy} Cópia de segurança</h3><p class="mut">Baixa clientes, cobranças, lojas da lista e licenças num arquivo só. ${localStorage.getItem('hr_copia') ? `Última neste aparelho: ${dataCurta(localStorage.getItem('hr_copia'))}.` : 'Ainda não baixou neste aparelho.'} Tem dados de clientes: não mande para ninguém.</p><button class="btn" data-act="backup">Baixar cópia agora</button></section>
   <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel versão ${VERSAO}</p></section>`;
 }

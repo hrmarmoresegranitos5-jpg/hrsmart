@@ -1,7 +1,7 @@
 // Vitrine online da loja: aparelhos disponíveis, parcelas, avaliação do usado e WhatsApp
 import { $, $$, esc, brl, brl0, num, nomeAp, COND, fig, figF, fotoDe, parcela, BASE_TROCA, DESC_TROCA, avaliar, carregar, CREDITOS_DEMO, aplicarCor, logoSvg, marcaDe } from './base.js?v=4';
 const D = carregar(), C = D.cfg;
-aplicarCor(C.cor); document.title = `${C.loja} · Aparelhos disponíveis`;
+aplicarCor(C.cor); window.hrNatalChave && hrNatalChave({ le: () => C.natal, opc: () => ({ nome: C.loja, cor: C.cor }), onde: () => 'site' }).aplica(); document.title = `${C.loja} · Aparelhos disponíveis`;
 const wa = t => `https://wa.me/${C.zap}?text=${encodeURIComponent(t)}`;
 const p18 = v => parcela(D, v, C.maxParc).cada;
 let fM = '', fC = '';

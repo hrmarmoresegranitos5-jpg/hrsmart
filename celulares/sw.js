@@ -1,6 +1,6 @@
 // Loja de celulares · funciona sem internet depois da primeira vez
-const CACHE = 'celulares-v13';
-const ARQ = ['./', '../kit/botoes/botoes.css?v=1', '../kit/botoes/botoes.js?v=1', './index.html', './vitrine.html', './css/cel.css?v=5', './css/vitrine.css?v=3', './js/cel.js?v=10', '../kit/gestos/gestos.css?v=7', '../kit/gestos/gestos.js?v=7', './js/apresentacao-demo.js?v=1', '../kit/apresentacao/apresentacao.css?v=2', '../kit/apresentacao/apresentacao.js?v=2', './js/base.js?v=4', './js/vitrine.js?v=3', '../mercadinho/css/app.css?v=25', '../mercadinho/js/qr.js?v=2', './icon.png', './manifest.json'];
+const CACHE = 'celulares-v14';
+const ARQ = ['./', '../kit/natal/natal.js?v=2', '../kit/natal/natal-chave.js?v=1', '../kit/chave/chave.css?v=1', '../kit/botoes/botoes.css?v=1', '../kit/botoes/botoes.js?v=1', './index.html', './vitrine.html', './css/cel.css?v=5', './css/vitrine.css?v=3', './js/cel.js?v=11', '../kit/gestos/gestos.css?v=7', '../kit/gestos/gestos.js?v=7', './js/apresentacao-demo.js?v=1', '../kit/apresentacao/apresentacao.css?v=2', '../kit/apresentacao/apresentacao.js?v=2', './js/base.js?v=4', './js/vitrine.js?v=4', '../mercadinho/css/app.css?v=25', '../mercadinho/js/qr.js?v=2', './icon.png', './manifest.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQ)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('celulares-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

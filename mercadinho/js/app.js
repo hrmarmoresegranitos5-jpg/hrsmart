@@ -807,9 +807,11 @@ function verLic() {
     } catch (e) { toast('Erro: ' + (e.code || e.message), 'erro'); }
   };
 }
+const NT = hrNatalChave({ le: () => S.loja?.config?.natal, opc: () => ({ nome: S.loja.nome, logo: S.loja.logo, cor: S.loja.config?.cor }), salva: async v => { await API.salvarLoja({ config: mesclar(S.loja.config || {}, { natal: v }) }); pintarAvisos(); }, avisa: toast });
 function pintarAvisos() {
+  if (S.loja) NT.aplica();
   const el = $('#avisos'); if (!el) return;
-  el.innerHTML = bannerLic() + (S.tour != null ? '' : boxAjuda());
+  el.innerHTML = bannerLic() + (ehDono() && S.pagina !== 'vender' && S.pagina !== 'ajustes' ? NT.pergunta() : '') + (S.tour != null ? '' : boxAjuda());
   $('#verLic')?.addEventListener('click', verLic);
   $('#ajOk')?.addEventListener('click', () => { LS.setItem(chaveAjuda(), '1'); pintarAvisos(); });
   $('#ajTog')?.addEventListener('click', () => { S._ajAberta = S._ajAberta === telaAjuda() ? null : telaAjuda(); pintarAvisos(); });
@@ -3096,6 +3098,7 @@ PG.ajustes = () => {
       <div class="mod-basico"><span>Sempre ligado</span>${BASICO.map(b => `<i>${b}</i>`).join('')}</div>
       <div class="mod-l">${modulosDaLoja().map(m => `<label class="mod ${modOn(m.id) ? 'on' : ''}"><span class="mod-ic">${ic(m.ic)}</span><span class="mod-t"><b>${m.nome}</b><small>${m.x}</small></span>
         <input type="checkbox" class="sw-in" data-mod="${m.id}" ${modOn(m.id) ? 'checked' : ''} aria-label="${esc(m.nome)}"><span class="sw" aria-hidden="true"><i></i></span></label>`).join('')}</div>
+      <div style="margin-top:14px">${NT.linha()}</div>
       <button class="mod-pedir" id="aPedir"><span>${ic('balao')}</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande a foto da tela com a legenda: a gente ajusta pra você.</small></span>${ic('seta')}</button></div>
     <div class="card"><h3>${doRamo('Marca do mercadinho')}</h3><p class="suave" style="margin-top:0">A logo e a cor aparecem no sistema, no programa do computador, no app do dono e no cupom.</p>
       <div class="marca-ed"><div class="marca-logo">${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<span>${esc(iniciais(l.nome))}</span>`}</div>

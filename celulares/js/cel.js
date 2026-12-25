@@ -8,6 +8,7 @@ const pl = (n, p) => `${n} ${p}${n === 1 ? '' : 's'}`;   // 1 aparelho · 2 apar
 
 const D = carregar();
 const salvar = () => salvarD(D);
+const NT = hrNatalChave({ le: () => D.cfg.natal, opc: () => ({ nome: D.cfg.loja, cor: D.cfg.cor }), salva: async v => { D.cfg.natal = v; salvar(); ir(pag); }, avisa: t => toast(t), texto: 'Luzinhas no sistema e na vitrine, com "Feliz aniversário, Jesus!"' });
 function fotoRapida(a) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
   inp.onchange = async () => { a.fotos = a.fotos || []; for (const f of [...inp.files].slice(0, 4 - a.fotos.length)) { try { a.fotos.push(await reduzirFoto(f)); } catch (e) { toast(e.message, 'erro'); } }
@@ -613,6 +614,7 @@ PG.relatorios = () => {
 PG.ajustes = () => {
   const c = D.cfg;
   $('#main').innerHTML = `<div class="ini-g"><div class="pilha"><div class="card"><h3>Dados da loja</h3><div class="grade">${campo('loja', 'Nome da loja', c.loja)}${campo('dono', 'Dono', c.dono)}${campo('zap', 'WhatsApp da loja', c.zap, { im: 'tel' })}${campo('insta', 'Instagram (sem @)', c.insta)}${campo('cid', 'Cidade', c.cidade)}${campo('cor', 'Cor da marca', c.cor, { tipo: 'color' })}${campo('slogan', 'Frase da vitrine', c.slogan, { full: true })}${campo('verso', 'Frase no recibo', c.verso, { full: true })}${campo('meta', 'Meta de vendas do mês (R$)', fmtN(c.metaMes), { im: 'decimal' })}${campo('gsemi', 'Garantia de seminovo (meses)', c.garantiaSemi, { im: 'numeric' })}</div><button class="bt pri" id="ajS" style="margin-top:12px">Salvar</button></div>
+      <div class="card"><h3>Datas especiais</h3>${NT.linha()}</div>
       <div class="card"><h3>Vitrine online</h3><p class="suave" style="margin-top:0">Os clientes veem os aparelhos disponíveis com preço e parcelas, e chamam no WhatsApp. Coloque o link na bio do Instagram.</p><div class="ent"><div class="ent-qr">${qrSvg(linkVitrine(), { margem: 2 })}</div><div><code class="link-dono">${esc(linkVitrine())}</code><div class="barra-ferr" style="margin-top:10px"><button class="bt" id="ajCop">${ic('copiar')} Copiar link</button><a class="bt pri" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')} Abrir</a></div></div></div></div></div>
     <div class="card"><h3>Taxas da maquininha</h3><p class="suave" style="margin-top:0">Coloque as taxas da sua maquininha. Com o repasse ligado, o sistema calcula a parcela para você receber o valor certinho.</p>
       <label class="ck"><input type="checkbox" id="ajRep" ${c.repassa ? 'checked' : ''}><span>Repassar os juros do cartão para o cliente</span></label>
@@ -627,7 +629,7 @@ PG.ajustes = () => {
 };
 
 APRES = ligarApresentacao({ ir: p => { pilha.slice().forEach(m => m.fechar()); if (p !== pag) ir(p); }, redesenha: pintaCard, nome: esc(D.cfg.loja) });
-shell();
+shell(); NT.aplica();
 if (window.top === window) setTimeout(() => APRES?.convite(), 900);
 addEventListener('hashchange', () => { const p = location.hash.slice(1); if (TIT[p] && p !== pag) { pilha.slice().forEach(m => m.fechar()); ir(p); } });
 if (new URLSearchParams(location.search).has('demo')) window.__D = D;

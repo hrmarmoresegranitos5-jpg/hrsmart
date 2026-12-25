@@ -1021,7 +1021,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 })();
 
 </script>
-<link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script>
+<link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script>
 <script src="monte.js?v=3"></script>
 <script src="ramos.js?v=2"></script>
 <script src="nuvem.js?v=2"></script>
@@ -1330,7 +1330,9 @@ function anonimizar(tel){comDono('Anonimizar este cliente',()=>{const c=S.client
   S.pedidos.forEach(p=>{if(p.cliente&&so(p.cliente.tel)===tel)p.cliente={nome:'Cliente removido',tel:'',bairro:'',rua:'',ref:''}});log('Anonimizou um cliente da fidelidade');save();toast('Dados do cliente removidos');});}
 
 /* ---------- render ---------- */
+const NT=hrNatalChave({le:()=>S.loja.natal,opc:()=>({nome:S.loja.nome,logo:typeof im==='function'&&im('logo')||'',cor:S.loja.cor}),onde:()=>ui.view==='cliente'?'site':'painel',salva:async v=>{const y=scrollY;S.loja.natal=v;save();requestAnimationFrame(()=>scrollTo(0,y));},avisa:t=>toast(t),texto:'Luzinhas no sistema e no cardápio, com "Feliz aniversário, Jesus!"'});
 function render(){
+  try{NT.aplica();}catch(e){console.warn(e);}
   document.body.dataset.view=ui.view;
   document.querySelectorAll('#demo button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.view));
   const f={cliente:vCliente,garcom:vGarcom,cozinha:vCozinha,caixa:vCaixa,painel:vPainel,entregador:vEntregador}[ui.view]||vPainel;
@@ -2288,7 +2290,7 @@ function vPainel(){
   <nav>${PNAVv().map(([k,ic,n])=>`<button class="${t===k?'on':''}" onclick="ui.pn.tab='${k}';render();scrollTo(0,0)"><span class="ic">${ic}</span>${n}${badge[k]?`<span class="bdg">${badge[k]}</span>`:''}</button>`).join('')}</nav>
   <div class="sfoot">Pedido Certo · HR Smart<br><a href="#" onclick="SS.removeItem('pc_dono');render();return false">Sair do painel</a></div></aside>
   <section class="pnm"><header class="pnh"><div><h2>${nav[1]} ${nav[2]}</h2><span class="mut small">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</span></div><div class="row"><span class="live"><i class="dot ok"></i>ao vivo</span>${chs?`<button class="btn sm" style="border-color:var(--warn)" onclick="setView('garcom')">🙋 ${plural(chs,'chamado')}</button>`:''}<button class="btn sm ${S.loja.pausado?'acc':''}" onclick="S.loja.pausado=!S.loja.pausado;log(S.loja.pausado?'Pausou os pedidos':'Voltou a receber pedidos');save()">${S.loja.pausado?'▶ Voltar a receber':'⏸ Pausar pedidos'}</button></div></header>
-  ${f()}</section></div>`;
+  ${t==='inicio'?NT.pergunta():''}${f()}</section></div>`;
 }
 /* ===== Quanto tirar do freezer hoje (churrascaria, 21/12) =====
    Média do mesmo dia da semana nas últimas 4 semanas, por tipo de carne, + 10% de folga.
@@ -2761,7 +2763,7 @@ function pnLoja(){
   const L=S.loja;
   return `${typeof cardMarca==='function'?cardMarca():''}${window.PCRamos&&!window.PC_RAMO&&!window.MARCA_PRODS?`<div class="card"><div class="row sp"><div><h3 style="margin:0">Tipo de loja</h3><p class="mut small" style="margin:2px 0 0">${esc((PCRamos.R[L.ramo||'lanchonete']||{}).nome||'')}${RM()&&RM().ajuda?'. '+esc(RM().ajuda):''}</p></div><button class="btn" onclick="${DEMO_PC?'escolheRamo()':`modal('<h3>Tipo de loja</h3>'+gradeRamos('trocaRamo'))`}">Trocar</button></div></div>`:''}${CHURR()?selfConf():''}<div class="card fn-card"><h3>Funções do sistema</h3><p class="mut small" style="margin-top:0">Ligue só o que a loja usa. Desligar só esconde, nada é apagado.</p>
   <div class="fn-bas"><span>Sempre ligado</span>${['Pedidos','Cozinha','Caixa','Garçom e mesas','Cardápio','Relatórios',...(CHURR()?['Self-service']:[])].map(b=>`<i>${b}</i>`).join('')}</div>
-  ${MODS_PC.map(([id,ic,nm,x])=>`<label class="fn ${modOn(id)?'on':''}"><span class="fn-ic">${ic}</span><span class="fn-t"><b>${nm}</b><small>${x}</small></span><input type="checkbox" class="fn-in" ${modOn(id)?'checked':''} onchange="trocaMod(this,'${id}')" aria-label="${esc(nm)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>`).join('')}
+  <div style="margin-top:10px">${NT.linha()}</div>${MODS_PC.map(([id,ic,nm,x])=>`<label class="fn ${modOn(id)?'on':''}"><span class="fn-ic">${ic}</span><span class="fn-t"><b>${nm}</b><small>${x}</small></span><input type="checkbox" class="fn-in" ${modOn(id)?'checked':''} onchange="trocaMod(this,'${id}')" aria-label="${esc(nm)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>`).join('')}
   <button class="fn-pedir" onclick="pedirHR()"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande pra HR Smart: a gente cria o botão pra você.</small></span><span>›</span></button>
   ${NUV?`<h3 style="margin-top:18px">Pix da loja</h3>${PC.papel==='dono'?`<p class="mut small">O cliente vê o QR e o copia e cola com o valor certo, direto para a sua conta. Você confirma quando o dinheiro cair. Sem chave, o Pix não aparece no cardápio.</p><label class="f">Chave Pix</label><input value="${esc(L.pixChave||'')}" autocomplete="off" placeholder="CNPJ, e-mail, +55 celular ou chave aleatória" onchange="S.loja.pixChave=pixArruma(this.value);save()"><div class="row"><div class="grow"><label class="f">Nome que aparece no banco</label><input value="${esc(L.pixNome||'')}" maxlength="25" onchange="S.loja.pixNome=this.value.trim();save()"></div><div class="grow"><label class="f">Cidade</label><input value="${esc(L.pixCidade||'')}" maxlength="15" onchange="S.loja.pixCidade=this.value.trim();save()"></div></div>`:'<p class="mut small">Só o aparelho do dono muda a chave Pix.</p>'}`:''}
   ${DEMO_PC?'':`<details class="small" style="margin-top:10px"><summary class="mut">Código HR Smart da loja</summary><div class="row"><div class="grow"><label class="f">Código da loja</label><input value="${esc(L.hrBid||'')}" onchange="S.loja.hrBid=this.value.trim();save()"></div><div class="grow"><label class="f">Chave</label><input value="${esc(L.hrChave||'')}" autocomplete="off" onchange="S.loja.hrChave=this.value.trim();save()"></div></div><p class="mut small">A HR Smart passa esses dois na implantação. É o que faz o pedido chegar pra ela.</p></details>`}</div>
