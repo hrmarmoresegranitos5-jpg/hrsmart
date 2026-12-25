@@ -22,15 +22,17 @@
   const lugar = (n, cls = '') => `<span class="bfm ${cls}" data-filme="${esc(n)}">${capaDe(n) ? `<img src="${capaDe(n)}" alt="" onerror="this.remove()">` : ''}</span>`;
   let parado = false;
   function monta() {
-    document.querySelectorAll('[data-filme]').forEach(l => { if (l.querySelector('video') || leve() || calmo() && !l.dataset.quer) return; const v = filme(l.dataset.filme); l.append(v); if (!(parado && l.closest('.hero'))) v.play().catch(() => { }); v.pronto.then(() => { if (v.isConnected && !(parado && v.closest('.hero'))) v.play().catch(() => { }); }).catch(() => { }); });
+    document.querySelectorAll('[data-filme]').forEach(l => { if (l.querySelector('video') || l.closest('.bc-a') || leve() || calmo() && !l.dataset.quer) return; const v = filme(l.dataset.filme); l.append(v); if (!(parado && l.closest('.hero'))) v.play().catch(() => { }); v.pronto.then(() => { if (v.isConnected && !(parado && v.closest('.hero'))) v.play().catch(() => { }); }).catch(() => { }); });
   }
   let marcado = 0; new MutationObserver(() => { if (marcado) return; marcado = 1; queueMicrotask(() => { marcado = 0; monta(); }); }).observe(document.documentElement, { childList: true, subtree: true });
   // tela do produto: o filme do preparo, e a foto certa quando escolhe o tamanho ou a fruta. Trocou a foto no painel, vale só a foto dela.
   let antes = '';
-  function cena(p, escolhidas, novo) {
-    const da = /^fotos\//.test(p.foto || ''), f = da && p.fotos ? (escolhidas || []).map(o => p.fotos[o.nome]).filter(Boolean).pop() : '', src = f || (da && p.vid ? '' : fotoSrc(p)), ch = p.id + '|' + src, ve = antes && antes !== ch && antes.startsWith(p.id + '|') ? antes.split('|')[1] : null, mudou = antes !== ch; antes = ch; if (novo) antes = ch;
+  const vistas = new Set();
+  function cena(p, escolhidas) {
+    Object.values(p.fotos || {}).forEach(u => { if (!vistas.has(u)) { vistas.add(u); new Image().src = u; } });   // fotos das opções já chegam prontas
+    const da = /^fotos\//.test(p.foto || ''), f = da && p.fotos ? (escolhidas || []).map(o => p.fotos[o.nome]).filter(Boolean).pop() : '', src = f || (da && p.vid ? '' : fotoSrc(p)), ch = p.id + '|' + src, ve = antes && antes !== ch && antes.startsWith(p.id + '|') ? antes.split('|')[1] : null, mudou = antes !== ch; antes = ch;
     const um = x => x ? `<img src="${esc(x)}" alt="">` : lugar(p.vid);
-    return `<div class="bcena" role="img" aria-label="${esc(p.nome)}">${ve !== null && mudou && ve ? `<div class="bc-a">${um(ve)}</div>` : ''}<div class="bc-n ${mudou ? 'entra-foto' : ''}">${um(src)}</div></div>`;
+    return `<div class="bcena" role="img" aria-label="${esc(p.nome)}">${ve !== null && mudou ? `<div class="bc-a">${um(ve)}</div>` : ''}<div class="bc-n ${mudou ? 'entra-foto' : ''}">${um(src)}</div></div>`;
   }
   const temCena = p => bar() && !!(p.vid || p.fotos) && !!p.foto;
   // título de cada parte do cardápio com foto larga

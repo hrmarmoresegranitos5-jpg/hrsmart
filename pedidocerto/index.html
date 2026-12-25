@@ -1024,7 +1024,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
 <script src="monte.js?v=3"></script>
 <link rel="stylesheet" href="bar.css?v=2"><script src="ramos.js?v=4"></script>
-<script src="nuvem.js?v=3"></script><script src="bar.js?v=2"></script>
+<script src="nuvem.js?v=3"></script><script src="bar.js?v=3"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1566,7 +1566,7 @@ function drawProd(foco){
   <div class="qtdrow"><div class="stp"><button aria-label="Diminuir quantidade" onclick="pmQtd(-1)">−</button><b>${pm.qtd}</b><button aria-label="Aumentar quantidade" onclick="pmQtd(1)">+</button></div>
    <button class="btn acc hr-bt3d grow ${fg>=0?'falta':''}" onclick="addCart()">${fg>=0?'Escolha: '+esc(p.grupos[fg].nome):'Adicionar · '+brl(pmUnit()*pm.qtd)}</button></div>`);
   mb.scrollTop=st;pm.novo=1;
-  if(foco!=null){const el=$('#pg'+foco);if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),80);}
+  if(foco!=null){const el=$('#pg'+foco);clearTimeout(window._pmRola);if(el)window._pmRola=setTimeout(()=>el.isConnected&&el.scrollIntoView({behavior:'smooth',block:'center'}),mb.querySelector('.bcena .entra-foto')&&st<200?1200:80);}
 }
 function togOpt(gi,oi){
   guardaObs();const g=pm.p.grupos[gi],s=pm.sel[gi];let prox=null;
