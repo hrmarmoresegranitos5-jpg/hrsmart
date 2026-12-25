@@ -38,6 +38,7 @@ jobs:
       # Release fixa "pedidocerto-app" (link sempre igual) e sem marcar como "latest",
       # pra não trocar o link dos outros programas
       - name: Publicar em Releases
+        if: github.ref == 'refs/heads/main'   # ramo de teste gera e confere, mas não troca o instalador do link
         shell: bash
         run: |
           VER=$(node -p "require('./package.json').version")

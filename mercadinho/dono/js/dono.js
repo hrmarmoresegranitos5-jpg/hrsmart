@@ -114,8 +114,15 @@ async function boot() {
   try { await DB.init(); } catch { return tela('<h2>Ops</h2><p class="suave">Não foi possível abrir. Confira a internet.</p><button class="bt pri bloco" onclick="location.reload()">Tentar de novo</button>'); }
   DB.onAuth(async u => {
     if (!u) return telaLogin();
-    const ac = await DB.get('/acessos', u.email).catch(() => null);
+    let ac; try { ac = DEMO ? await DB.get('/acessos', u.email) : await DB.le('/acessos', u.email); } catch (e) { console.error(e); return tela('<h2>Sem conexão</h2><p class="suave">Não consegui conferir o seu acesso. Confira a internet.</p><button class="bt pri bloco" onclick="location.reload()">Tentar de novo</button>'); } // falha de internet nunca vira "não tem conta"
     if (!ac && DEMO) return prepararDemo();
+    // Instalou o aplicativo do dono antes do sistema: pede o teste grátis aqui mesmo e, liberado, cria a loja no sistema do caixa
+    if (!ac && window.HRTeste) {
+      const pad = PADARIA(); tela('');
+      return HRTeste.abre({ alvo: $('.caixa-login'), sistema: pad ? 'padaria' : 'mercadinho', user: u, banco: { get: (c, i) => DB.get(c, i), cria: (c, i, d) => DB.set(c, i, d, false, { esperar: true }), token: () => DB.token() }, classes: { pri: 'bt pri grande bloco', sec: 'bt bloco' }, privacidade: '../../kit/teste/privacidade.html',
+        extra: `<p class="hrt-m">Já usa o sistema? Entre com o mesmo Gmail do dono.</p><button class="bt bloco" data-sair>Usar outro Gmail</button>`, depois: () => $$('[data-sair]').forEach(b => b.onclick = () => DB.logout()),
+        liberado: c => { location.href = '../index.html?' + (pad ? 'app=padaria&' : '') + 'convite=' + encodeURIComponent(c); } });
+    }
     if (!ac) return tela(`<h2>Gmail sem mercadinho</h2><p class="suave">O Gmail <b>${esc(u.email)}</b> não é dono de nenhum mercadinho da HR Smart.</p><button class="bt pri bloco" data-sair>Usar outro Gmail</button>`);
     if (ac.papel !== 'dono') return tela(`<h2>Só para o dono</h2><p class="suave">Este app mostra lucro e gastos, por isso só o dono entra. Para vender, use o sistema do caixa.</p><a class="bt pri bloco" href="../">Abrir o caixa</a><button class="bt bloco" data-sair style="margin-top:10px">Usar outro Gmail</button>`);
     DB.bid = ac.bid; S.acesso = ac;
@@ -123,7 +130,9 @@ async function boot() {
     try { const sg = S.merc?.config?.segmento === 'padaria' ? 'padaria' : 'mercadinho'; if (LS.getItem('mc_segmento') !== sg) { LS.setItem('mc_segmento', sg); if (sg === 'padaria') { const m = document.querySelector('link[rel="manifest"]'); if (m) m.setAttribute('href', 'manifest-padaria.json'); } } } catch { }
     if (!S.merc) return tela(`<h2>Gmail de outro sistema</h2><p class="suave">Este Gmail está ligado a outro sistema da HR Smart.</p><button class="bt pri bloco" data-sair>Usar outro Gmail</button>`);
     let lic = null; try { lic = DEMO ? null : await DB.get('/licencas', ac.bid); } catch { }
-    if (lic?.bloqueado) return tela(`<h2>Sistema suspenso</h2><p class="suave">${esc(lic.motivo || 'O acesso está suspenso no momento.')}</p>${lic.contato ? `<a class="bt pri bloco" target="_blank" rel="noopener" href="${waLink(lic.contato, 'Oi! O sistema do ' + S.merc.nome + ' está suspenso.')}">Falar com a HR Smart</a>` : ''}`);
+    const te = window.HRPedido?.teste(lic, S.merc.criadoEm), fimT = te && te.falta < 1; // o teste acaba sozinho aqui também, igual ao sistema do caixa
+    if (fimT) lic = { ...lic, bloqueado: true, motivo: 'Seus dados estão guardados. Para continuar usando, fale com a HR Smart.' };
+    if (lic?.bloqueado) return tela(`<h2>${lic.plano === 'teste' ? 'Seu teste grátis terminou' : 'Sistema suspenso'}</h2><p class="suave">${esc(lic.motivo || 'O acesso está suspenso no momento.')}</p>${lic.contato ? `<a class="bt pri bloco" target="_blank" rel="noopener" href="${waLink(lic.contato, `Oi! O sistema do ${S.merc.nome} ${lic.plano === 'teste' ? 'terminou o teste grátis e quero continuar.' : 'está suspenso.'}`)}">Falar com a HR Smart</a>` : ''}`);
     aplicarCor(S.merc.config?.cor); aplicarVidro(S.merc); document.title = 'Dono · ' + S.merc.nome;
     try { LS.setItem('mc_marca', JSON.stringify({ nome: S.merc.nome, logo: S.merc.logo || '', cor: S.merc.config?.cor || '' })); } catch { }
     montar();

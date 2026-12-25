@@ -779,7 +779,11 @@ async function carregarLicenca() {
   if (S.lic?.bloqueado) return telaSuspensa(); if (te && !DEMO && S.op?.papel === 'dono' && !travado()) HRPedido.avisaTeste(te, cfgPedido());
   pintarAvisos();
 }
+// Liberou no painel: a tela volta sozinha, sem fechar e abrir
+let vigiaSusp = 0;
+function esperaLiberar() { if (vigiaSusp || DEMO) return; vigiaSusp = setInterval(async () => { if (document.visibilityState !== 'visible') return; const l = await DB.get('/licencas', DB.bid).catch(() => undefined); if (l === undefined || l?.bloqueado) return; const t = window.HRPedido?.teste(l, S.loja?.criadoEm); if (!t || t.falta > 0) location.reload(); }, 60e3); }
 function telaSuspensa() {
+  esperaLiberar();
   Object.values(unsubs).forEach(u => { try { u?.(); } catch { } }); S._montado = false; fecharTudo();
   telaCheia(`<div class="marca">${logoMerc()}<div><b>${esc(S.loja?.nome || 'Mercadinho')}</b><small>Sistema HR Smart</small></div></div>
     <h2>${S.lic.plano === 'teste' ? 'Seu teste grátis terminou' : 'Sistema suspenso'}</h2>

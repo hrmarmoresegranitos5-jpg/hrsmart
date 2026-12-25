@@ -43,11 +43,12 @@ def rota(r):
     if 'localhost:8765' in u: return r.continue_()
     return r.abort()
 AVISOS = []
+AND = 'Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'
 with sync_playwright() as p:
     b = p.chromium.launch(); vivos = []
     def abre(url, uid, mail, nome, w=390, h=844, cs='dark'):
-        c = b.new_context(viewport={'width': w, 'height': h}, color_scheme=cs, locale='pt-BR', timezone_id='America/Bahia', service_workers='block', device_scale_factor=2 if w < 500 else 1); c.route('**/*', rota); vivos.append(c)
-        c.add_init_script('window.__U=' + json.dumps({'uid': uid, 'email': mail, 'displayName': nome})); g = c.new_page(); g.er = []; g.on('pageerror', lambda e: g.er.append(str(e)[:200])); g.on('dialog', lambda d: d.accept()); g.goto(U + url); return g
+        c = b.new_context(viewport={'width': w, 'height': h}, color_scheme=cs, locale='pt-BR', timezone_id='America/Bahia', service_workers='block', device_scale_factor=2 if w < 500 else 1, **({'user_agent': AND, 'is_mobile': True, 'has_touch': True} if w < 500 else {})); c.route('**/*', rota); vivos.append(c)
+        c.add_init_script('window.__U=' + json.dumps({'uid': uid, 'email': mail, 'displayName': nome})); g = c.new_page(); g.er = []; g.on('pageerror', lambda e: g.er.append(str(e)[:200])); g.on('dialog', lambda d: d.accept()); c.add_init_script("try{localStorage.setItem('hrin_nao',Date.now())}catch(e){}"); g.goto(U + url); return g
     foto = lambda g, n, **k: D and g.screenshot(path=f'{D}/tg-{n}.png', **k)
     painel = abre('painel/index.html', 'hr', 'hr@x.com', 'Hangel', 1366, 860, 'light'); painel.wait_for_timeout(4500)
     for sis, url, loja, col, seg in [('barbearia', 'barbearia/index.html', 'Barbearia Alfa', 'barbearias', '#cNome'), ('mercadinho', 'mercadinho/index.html', 'Mercado Beta', 'mercadinhos', '#fCriar'), ('padaria', 'mercadinho/index.html?app=padaria', 'Padaria Gama', 'mercadinhos', '#fCriar'), ('unhas', 'unhas/index.html', 'Estúdio Delta', 'estudios', '#aceTermos')]:
@@ -72,13 +73,30 @@ with sync_playwright() as p:
         if sis == 'mercadinho': g.reload()
         g.wait_for_selector(seg, timeout=25000); diz(True, sis, 'abriu sozinho para criar'); foto(g, sis + '-3-criar')
         if sis == 'barbearia': g.click('[data-act=criarBar]')
-        elif sis == 'unhas': g.check('#aceTermos'); g.click('[data-a=criar]')
+        elif sis == 'unhas':
+            g.wait_for_selector('#hrin .in-x', timeout=15000); foto(g, 'unhas-3b-instalar'); g.click('#hrin .in-x'); g.check('#aceTermos'); g.click('[data-a=criar]')
         else: g.click('#fCriar [type=submit]')
         g.wait_for_timeout(5500); cv = next(v for k, v in BANCO.items() if k.startswith('convites/') and v['empresa'] == loja); nova = BANCO.get(f"{col}/{cv['bid']}"); lic = BANCO.get('licencas/' + cv['bid']) or {}
         diz(nova and cv['usado'] and BANCO.get('acessos/' + mail, {}).get('bid') == cv['bid'], sis, 'loja criada:', cv['bid']); diz(lic.get('plano') == 'teste' and lic.get('testeDias') == 8 and lic.get('valorMes') == 59, sis, 'teste de 8 dias na licença')
         if sis == 'padaria': diz(nova['config'].get('segmento') == 'padaria', 'nasceu como padaria')
         if sis == 'unhas': diz(nova.get('ramo') == 'olhar', 'nasceu no ramo certo')
         diz(not g.locator('.hrt').count(), sis, 'entrou no sistema'); foto(g, sis + '-4-dentro'); diz(not g.er, sis, 'sem erro na tela', g.er[:2]); g.context.close()
+    # Fim do teste: cada sistema pausa sozinho, sem depender do painel aberto; combinou, volta com os dados
+    for sis, url, col in [('barbearia', 'barbearia/index.html', 'barbearias'), ('mercadinho', 'mercadinho/index.html', 'mercadinhos'), ('dono', 'mercadinho/dono/index.html', 'mercadinhos'), ('unhas', 'unhas/index.html', 'estudios')]:
+        conta = 'mercadinho' if sis == 'dono' else sis; bid = BANCO['acessos/' + conta + '@x.com']['bid']; velha = dict(BANCO['licencas/' + bid]); criou = BANCO[col + '/' + bid]['criadoEm']
+        BANCO[col + '/' + bid]['criadoEm'] = '2026-01-01T10:00:00.000Z'; painel_cala = BANCO['licencas/' + bid]; painel_cala['fimAvisado'] = painel_cala['testeDias']
+        g = abre(url, 'u-' + conta, conta + '@x.com', 'Ana Lima'); g.wait_for_timeout(6500); tx = g.evaluate('document.body.innerText'); ok = 'teste gr' in tx.lower() and 'termin' in tx.lower() or 'pausado' in tx.lower()
+        diz(ok, sis, 'pausou sozinho no fim do teste' if ok else tx[:200]); foto(g, sis + '-5-fim'); diz('wa.me/5574999998888' in g.content(), sis, 'mostra o WhatsApp da HR Smart')
+        BANCO['licencas/' + bid] = {**velha, 'plano': 'mensal', 'bloqueado': False}; 
+        if sis in ('barbearia', 'mercadinho'): g.wait_for_event('load', timeout=75000)   # volta sozinho
+        elif sis == 'dono': g.reload()
+        g.wait_for_timeout(6500); tx = g.evaluate('document.body.innerText').lower(); diz('teste grátis terminou' not in tx and 'pausado' not in tx and 'suspenso' not in tx and len(tx) > 80, sis, 'voltou depois de combinar'); diz(not g.er, sis, 'sem erro na tela', g.er[:2])
+        BANCO['licencas/' + bid] = velha; BANCO[col + '/' + bid]['criadoEm'] = criou; g.context.close()
+    # Instalou o aplicativo do dono antes do sistema do caixa
+    g = abre('mercadinho/dono/index.html', 'u-novo', 'novo@x.com', 'Bia'); g.wait_for_selector('.hrt form', timeout=20000); g.wait_for_timeout(600); foto(g, 'dono-1-pedir'); g.fill('[name=loja]', 'Mercado Beta'); g.fill('[name=zap]', '74999990002'); g.fill('[name=cidade]', 'Remanso'); g.click('.hrt form button'); g.wait_for_selector('.hrt-l')
+    i = next(k for k, v in BANCO.items() if k.startswith('hrsm_pedidos/') and v.get('email') == 'novo@x.com').split('/')[1]; cel = abre('painel/index.html', 'hr', 'hr@x.com', 'Hangel'); cel.wait_for_selector(f'[data-act=testeLib][data-id={i}]', timeout=15000); cel.wait_for_timeout(1500); diz(not cel.evaluate('document.documentElement.scrollWidth>innerWidth'), 'painel cabe no celular'); foto(cel, 'painel-cel-1')
+    cel.click(f'[data-act=testeLib][data-id={i}]'); cel.wait_for_timeout(700); foto(cel, 'painel-cel-2'); cel.click('[data-act=testeLibOk]'); cel.wait_for_selector('text=Teste liberado'); g.wait_for_selector('#fCriar', timeout=25000); g.click('#fCriar [type=submit]'); g.wait_for_timeout(4500)
+    diz(BANCO.get('acessos/novo@x.com', {}).get('bid') == 'mercado-beta-2' and 'mercadinhos/mercado-beta-2' in BANCO, 'dono: pediu pelo aplicativo dele e criou; nome repetido ganhou outro código'); cel.context.close(); g.context.close()
     BANCO['hrsm_pedidos/p' + '0' * 28] = {'tipo': 'teste', 'sistema': 'pedidocerto', 'bid': '', 'loja': 'Lanche Épsilon', 'nome': 'Rita', 'whatsapp': '5574999990009', 'cidade': 'Remanso', 'email': '', 'ramo': '', 'status': 'novo', 'texto': '', 'em': '2026-12-25T12:00:00Z'}
     K = 'hrsm_pedidos/p' + '0' * 28; x = f"[data-id=p{'0' * 28}]"; painel.click('[data-act=ir][data-v=inicio]') if painel.locator('#lado [data-v=inicio]').count() else None
     painel.click('[data-act=testeLib]' + x); painel.click('[data-act=testeLibOk]'); painel.wait_for_selector('text=Teste liberado'); painel.click('#sheet .sh-foot [data-act=fechar]'); painel.wait_for_timeout(1200); ate = BANCO[K]['ate']

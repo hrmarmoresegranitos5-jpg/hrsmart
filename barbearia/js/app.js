@@ -304,7 +304,7 @@ function iniciarApp() {
   S.view = ehBarbeiro() ? 'meu' : atendente() || largo() ? 'balcao' : 'agenda';
   if (S._voltaUpd?.view && S._voltaUpd.view !== 'zapTeste') { S.view = S._voltaUpd.view; S._voltaUpd = null; }
   { const ir = new URLSearchParams(location.search).get('ir'); if (['balcao', 'agenda', 'caixa', 'clientes', 'zap', ...(ehBarbeiro() ? ['meu'] : [])].includes(ir)) S.view = ir; }
-  unsubs.bar = DB.listenBar(b => { if (!b) return; S.bar = b; pronto('bar'); });
+  unsubs.bar = DB.listenBar(b => { if (!b) return; const nova = !S.bar; S.bar = b; pronto('bar'); if (nova) carregarLicenca(); }); // o prazo do teste conta do dia em que a barbearia nasceu: só dá para conferir com ela carregada
   carregarLicenca(); setInterval(carregarLicenca, 30 * 60e3);
   if (DB.modo === 'firebase') window.HRLoja?.lendo(() => NECESSARIOS.every(x => S.prontos.has(x)));
   const L = (col, key, f) => { unsubs[key] = DB.listen(col, arr => { S[key] = arr; pronto(key); }, f); };
@@ -6196,8 +6196,11 @@ function bannerLic() {
   const d = diasEntre(hoje(), l.venc), quando = d < 0 ? `venceu dia ${dataCurta(l.venc)}` : d === 0 ? 'vence hoje' : `vence dia ${dataCurta(l.venc)}`;
   return `<button class="lic-b ${d < 0 ? 'atr' : ''}" data-act="verLic"><span class="lic-i">${ICO.cash}</span><span><b>Mensalidade do sistema · ${quando}</b><small>${l.valor ? brl(l.valor) : ''}${l.valor && l.permuta ? ' + ' : ''}${esc(l.permuta || '')} · HR Smart</small></span><i class="btn sm">Pagar com Pix</i></button>`;
 }
+// Liberou no painel: a tela volta sozinha, sem fechar e abrir
+let vigiaSusp = 0;
+function esperaLiberar() { if (vigiaSusp || DB.modo === 'demo') return; vigiaSusp = setInterval(async () => { if (document.visibilityState !== 'visible') return; const l = await DB.get('/licencas', DB.bid).catch(() => undefined); if (l === undefined || l?.bloqueado) return; const t = window.HRPedido?.teste(l, S.bar?.criadoEm); if (!t || t.falta > 0) location.reload(); }, 60e3); }
 function telaSuspensa() {
-  $('#bv')?.remove();
+  esperaLiberar(); $('#bv')?.remove();
   Object.values(unsubs).forEach(u => { try { u?.(); } catch {} });
   $('#app').hidden = true; $('#boot').hidden = true; const l = $('#login'); l.hidden = false;
   l.innerHTML = `<div class="login-card">${S.bar?.logo ? `<img class="login-logo" src="${esc(S.bar.logo)}" alt="">` : ''}<h2>${S.lic.plano === 'teste' ? 'Seu teste grátis terminou' : 'Sistema suspenso'}</h2>
