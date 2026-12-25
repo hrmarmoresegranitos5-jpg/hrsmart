@@ -1,10 +1,10 @@
 // Demonstração do ramo sobrancelhas e cílios (?demo&ramo=olhar&loja=Nome&cor=a0655a). Tudo inventado; as fotos são desenhos.
-import { DB } from './db.js?v=56';
-import { hoje, soma, slotsDe, calcula, deYmd, cartao, paletasDaLogo, reduzFoto } from './core.js?v=56';
-import { publica } from './loja.js?v=56';
-import { fotoIdeia, IDEIAS } from './ideias.js?v=56';
-import { usaRamo, ramoDemo } from './ramos.js?v=56';
-import { LOJA_BASE, servico, foto } from './exemplo.js?v=56';
+import { DB } from './db.js?v=59';
+import { hoje, soma, slotsDe, calcula, deYmd, cartao, paletasDaLogo, reduzFoto } from './core.js?v=59';
+import { publica } from './loja.js?v=59';
+import { fotoIdeia, IDEIAS } from './ideias.js?v=59';
+import { usaRamo, ramoDemo } from './ramos.js?v=59';
+import { LOJA_BASE, servico, foto } from './exemplo.js?v=59';
 
 export async function semear() {
   const T = ramoDemo() === 'completo', R = usaRamo(T ? 'completo' : 'olhar'), q = new URLSearchParams(location.search), h = hoje(), S = R.servicos.map((s, i) => servico(s, i, true)), base = new URL('../exemplo-olhar/', import.meta.url).href;
@@ -13,7 +13,7 @@ export async function semear() {
   const loja = { ...LOJA_BASE, ramo: R.k, capaOlho: !T, nome: (q.get('loja') || (T ? 'Estúdio Modelo' : 'Estúdio Olhar')).slice(0, 40), sub: R.sub, cor, cores: [cor], logo, instagram: '', whatsapp: '74900000000', endereco: 'Rua do Exemplo, 10', cidade: 'Pilão Arcado', ...(M ? { nome: M.nome, sub: M.sub, frase: M.frase, cidade: M.cidade, endereco: M.endereco, cor: M.cor, amb: M.amb, letra: M.letra, paletas: await paletasDaLogo(logo).then(p => p.map((x, i) => i ? x : { ...x, cor: M.cor, amb: M.amb })) } : {}),
     online: { ...LOJA_BASE.online, ativo: true, pixChave: 'exemplo@demonstracao.com', pixTipo: 'email', pixNome: 'Demonstracao' }, atendente: { antes: 2, retorno: true, lembrete: true, cuidados: true, sumida: true, jeito: '' },
     cartao: { ate: 3, semJuros: 1, margem: 0, taxas: { debito: 1.99, 1: 4.2, 2: 6.1, 3: 7 } }, fidelidade: { meta: 10, premio: R.dica.premio },
-    ...(T ? { arte: { preco: 5, min: 5 } } : {}), modulos: { sinal: true, arte: T, ficha: true, fotos: true, retorno: true, atendente: true, fidelidade: true, parcelado: true, fiado: true, materiais: true, tecnica: true, rotina: true, encaixe: true, termo: true, metas: true }, meta: 3000, custos: { design: 3, henna: 6, brow: 22, fio: 18, brasil: 20, russo: 24, manutc: 12, lash: 20, buco: 2, ...(T ? { along: 28, banho: 12, esgel: 9, manut: 15 } : {}) }, rotinaFeita: { d: h, a: R.rotina.a.slice(0, 2), f: [] } };
+    ...(T ? { arte: { preco: 5, min: 5 } } : {}), modulos: { sinal: false, arte: T, ficha: true, fotos: true, retorno: true, atendente: true, fidelidade: true, parcelado: true, fiado: true, materiais: true, tecnica: true, rotina: true, encaixe: true, termo: true, metas: true }, meta: 3000, custos: { design: 3, henna: 6, brow: 22, fio: 18, brasil: 20, russo: 24, manutc: 12, lash: 20, buco: 2, ...(T ? { along: 28, banho: 12, esgel: 9, manut: 15 } : {}) }, rotinaFeita: { d: h, a: R.rotina.a.slice(0, 2), f: [] } };
   const m = { [`estudios/${DB.bid}`]: {}, estudios: { [DB.bid]: loja } }, P = c => m[`estudios/${DB.bid}/${c}`] = m[`estudios/${DB.bid}/${c}`] || {};
   P('publico').loja = publica(loja); if (T) S.unshift({ id: 'combo_1', nome: 'Unhas e sobrancelha', grupo: 'Combos', de: ['esgel', 'design'], areas: ['unhas', 'sob'], ret: { unhas: 15, sob: 21 }, preco: 75, min: 90, retorno: 15, desc: 'Esmaltação em gel, Design de sobrancelhas', online: true, ordem: -1 });
   S.forEach(s => P('servicos')[s.id] = s);
@@ -26,8 +26,8 @@ export async function semear() {
   const feito = (c, data, hora, ids, m) => { const cil = ids.some(i => TC.ids.includes(i)), sob = ids.some(i => TS.ids.includes(i)), e = EF[c % 3], i = new Date(`${data}T${hora}:00`).getTime(); return { comecouEm: new Date(i).toISOString(), terminouEm: new Date(i + (m + (cil ? 12 : -4) + (c % 4) * 3) * 6e4).toISOString(), tecnica: { ...(cil ? { cil: { efeito: e, z: PRE[e], curva: ['C', 'CC', 'D'][c % 3], fio: ids[0] === 'fio' ? '0.15' : ids[0] === 'russo' ? '0.05' : '0.07' } } : {}), ...(sob ? { sob: { formato: ['Natural', 'Arqueada', 'Reta'][c % 3], cor: ids.includes('henna') ? 'Castanho médio' : 'Sem cor', ...(ids.includes('henna') ? { tempo: '12 minutos' } : {}) } } : {}), ...(ids.some(i => ['along', 'fibra', 'manut', 'banho', 'esgel'].includes(i)) ? { unh: { formato: ['Amendoada', 'Quadrada', 'Oval'][c % 3], tamanho: ['Médio', 'Curto', 'Longo'][c % 3], cor: ['Nude', 'Vermelho', 'Francesinha'][c % 3] } } : {}) } }; };
   const marca = (c, data, hora, ids, status, x = {}) => {
     const id = 'demo' + String(++k).padStart(28, '0'), t = calcula(ids, 0, S, loja), cli = P('clientes')['c' + c] || {}, slots = slotsDe(data, hora, t.min), nome = x.nome || cli.nome; if (slots.some(s => P('slots')[s])) return;
-    slots.forEach(s => P('slots')[s] = { data, hora: s.slice(11), agId: id }); const sinal = status === 'atendido' ? 0 : Math.round(t.valor * .3 * 100) / 100, em = new Date().toISOString();
-    P('agendamentos')[id] = { data, hora, servicos: ids, ...t, clienteNome: nome, clienteTel: x.tel || cli.tel, clienteId: x.nome ? '' : 'c' + c, obs: x.obs || '', status, origem: x.origem || 'painel', slots, sinal, sinalPago: status === 'confirmado' && k % 3 === 0, criadoEm: em, ...(status === 'atendido' ? feito(c, data, hora, ids, t.min) : {}) };
+    slots.forEach(s => P('slots')[s] = { data, hora: s.slice(11), agId: id }); const sinal = 0, em = new Date().toISOString();
+    P('agendamentos')[id] = { data, hora, servicos: ids, ...t, clienteNome: nome, clienteTel: x.tel || cli.tel, clienteId: x.nome ? '' : 'c' + c, obs: x.obs || '', status, origem: x.origem || 'painel', slots, sinal, sinalPago: false, criadoEm: em, ...(status === 'atendido' ? feito(c, data, hora, ids, t.min) : {}) };
     P('acompanhar')[id] = { nome: nome.split(' ')[0], data, hora, min: t.min, itens: t.itens.map(i => i.nome), arte: 0, valor: t.valor, sinal, sinalPago: false, status, ...(x.pedido ? { pedido: x.pedido, pedidoEm: em } : {}) };
     if (status === 'atendido') { const f = ['pix', 'credito', 'dinheiro', 'pix', 'debito'][k % 5], cc = f === 'credito' ? cartao(t.valor, 2, loja.cartao) : null, v = cc ? cc.total : t.valor; P('caixa')['ag_' + id] = { tipo: 'entrada', data, valor: v, liquido: cc ? cc.liquido : f === 'debito' ? Math.round(v * 98.01) / 100 : v, forma: f, parcelas: cc ? 2 : 1, desc: t.itens.map(i => i.nome).join(' + '), nome, agId: id, em: data + 'T18:00:00' }; }
   };

@@ -20,6 +20,7 @@ async def main():
     await L('#fPp [name=nome]').fill('Joana Teste');await L('#fPp [data-n="1"]').click();await L('#folha footer .pri').click();await g.wait_for_timeout(300);print('repetida:',await tx('#toast'))
     await L('#fPp [name=nome]').fill('Marcia Nova');await L('#fPp [data-n="3"]').click();await L('#folha footer [value=ag]').click();await g.wait_for_timeout(500)
     print('agenda:',await L('#agNome').input_value(),await L('#fAg [name=data]').input_value());await sh('3marcar')
+    if await L('[data-a=nProx]').count(): await L('[data-a=nProx]').click(); await g.wait_for_timeout(300)
     await g.locator('#nH .hrs button').first.click();await L('#folha footer .pri').click();await g.wait_for_timeout(600);await go('fecha');await go('ir',v='clientes');await L('#busca').fill('Marcia');await g.wait_for_timeout(300);print('lista:',(await tx('.lista')).replace('\n',' | '))
     # atendimento soma marca + carne 3x no receber
     await L('.lista .li').click();await g.wait_for_timeout(400);await sh('4cliente');print('fid:',(await tx('.fid')).replace('\n',' '))

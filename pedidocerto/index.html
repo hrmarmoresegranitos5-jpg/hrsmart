@@ -688,6 +688,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 .mesl i{animation:mesAcende .3s var(--hr-suave,ease) both;animation-delay:calc(var(--i)*35ms)}@keyframes mesAcende{from{opacity:0;transform:scale(.4)}}
 @media (prefers-reduced-motion:reduce){.faiscas{display:none}.brasa,.chama i,.calc-l li,.sfit.novo,.mesl i{animation:none!important}}
 </style>
+<link rel="stylesheet" href="finalizar.css?v=1">
 </head>
 <body>
 <nav id="demo" data-pilula="nav">
@@ -1023,8 +1024,8 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 </script>
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
 <script src="monte.js?v=3"></script>
-<link rel="stylesheet" href="bar.css?v=5"><script src="ramos.js?v=5"></script>
-<script src="nuvem.js?v=3"></script><script src="bar.js?v=5"></script>
+<link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=5"></script>
+<script src="nuvem.js?v=3"></script><script src="bar.js?v=6"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1224,7 +1225,7 @@ if(PC&&!NUV&&window.EventSource){const es=new EventSource('api/eventos');
   es.onerror=()=>pcAviso(true);}
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.frequency.value=1175},150);setTimeout(()=>{o.stop();a.close()},320)}catch(e){}}
 let tT;function toast(t){if(window.HRBotao)HRBotao.recado('',t);const el=$('#toast');el.textContent=t;el.style.display='block';el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.style.display='none',2600);}
-function modal(h){const ja=$('#modal').classList.contains('on'),mb=$('#mbox');mb.innerHTML=`<div class="alca" aria-hidden="true"></div><button class="btn sm x" onclick="closeModal()" aria-label="Fechar">✕</button>`+h;$('#modal').classList.add('on');
+function modal(h){const ja=$('#modal').classList.contains('on'),mb=$('#mbox');mb.innerHTML=`<div class="alca" aria-hidden="true"></div><button class="btn sm x" onclick="closeModal()" aria-label="Fechar">✕</button>`+h;$('#modal').classList.add('on');if(!ja)mb.scrollTop=0;
   if(!ja)try{if(matchMedia('(max-width:699px)').matches){HREfeitos.fundo(true,$('#app'));mb.animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'});HREfeitos.arremesso(mb,closeModal,{alca:'.alca'});}else HREfeitos.abrir(mb);}catch(e){}}
 function closeModal(){$('#modal').classList.remove('on');$('#mbox').innerHTML='';try{HREfeitos.fundo(false,$('#app'))}catch(e){}}
 function setView(v){if(SO_CARDAPIO&&v!=='cliente')return;ui.view=v;SS.setItem('pc_view',v);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}render();scrollTo(0,0);}
@@ -1559,12 +1560,12 @@ function faltaGrupo(){const p=pm.p;for(let gi=0;gi<p.grupos.length;gi++)if(pm.se
 function drawProd(foco){
   const p=pm.p,fs=fotoSrc(p),mb=$('#mbox'),st=$('#modal').classList.contains('on')?mb.scrollTop:0,fg=faltaGrupo(),nObr=p.grupos.filter(g=>g.min>0).length,feitos=p.grupos.filter((g,gi)=>g.min>0&&pm.sel[gi].length>=g.min).length;
   modal(`${window.PCBar&&PCBar.temCena(p)?PCBar.cena(p,p.grupos.flatMap((g,gi)=>pm.sel[gi].map(oi=>g.opcoes[oi]))):fs?`<img class="pmimg hr-foto${p.cat==='Bebidas'?' inteira':''}" src="${esc(fs)}" alt="${esc(p.nome)}">`:''}<h3>${esc(p.nome)}</h3>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}${p.acomp&&p.acomp.length?`<div class="acomp"><b>Acompanha</b><ul>${p.acomp.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div>`:''}<p class="preco">${precoHTML(p)}</p>
-  ${nObr?`<div class="prog" aria-label="Escolhas feitas"><span style="width:${feitos/nObr*100}%"></span></div><p class="small mut" style="margin:4px 0 0">${feitos===nObr?'Tudo escolhido ✓':`Falta${nObr-feitos>1?'m':''} ${nObr-feitos} ${nObr-feitos>1?'escolhas':'escolha'}`}</p>`:''}
+  ${nObr>1?`<div class="prog" aria-label="Escolhas feitas"><span style="width:${feitos/nObr*100}%"></span></div><p class="small mut" style="margin:4px 0 0">${feitos===nObr?'Tudo escolhido ✓':`Falta${nObr-feitos>1?'m':''} ${nObr-feitos} ${nObr-feitos>1?'escolhas':'escolha'}`}</p>`:''}
   ${p.grupos.map((g,gi)=>{const ok=pm.sel[gi].length>=g.min&&g.min>0;return `<div class="grp" id="pg${gi}"><div class="gh"><b>${esc(g.nome)}</b><span class="tag ${ok?'tok':g.min?'tobr':''}">${ok?'✓ escolhido':g.min?'escolha '+(g.max===1?'1':'até '+g.max):(g.max>1?'opcional · até '+g.max:'opcional')}</span></div>
    <div class="opcs">${g.opcoes.map((o,oi)=>{const on=pm.sel[gi].includes(oi);return `<button class="opc ${on?'on':''}" ${o.esg?'disabled style="opacity:.45"':''} aria-pressed="${on}" onclick="togOpt(${gi},${oi})"><span>${esc(o.nome)}</span>${o.esg?'<small>em falta</small>':o.preco?`<small>+ ${brl(o.preco)}</small>`:''}</button>`}).join('')}</div></div>`}).join('')}
   ${p.naoRemove||!p.removiveis.length?(p.naoRemove?`<div class="grp"><p class="mut small">Este item é preparado junto. Não dá para tirar ingredientes.</p></div>`:'')
    :`<div class="grp"><div class="gh"><b>Tirar algum ingrediente?</b><span class="tag">opcional</span></div><div class="opcs">${p.removiveis.map((r,ri)=>{const on=pm.tirar.includes(r);return `<button class="opc tira ${on?'on':''}" aria-pressed="${on}" onclick="togTirar(${ri})"><span>Sem ${esc(r)}</span></button>`}).join('')}</div></div>`}
-  <div class="grp">${pm.verObs||pm.obs?`<b>Observação</b><textarea id="pmobs" maxlength="120" rows="2" placeholder="Ex.: caprichar no molho">${esc(pm.obs)}</textarea>`:`<button class="lnk" onclick="pm.verObs=1;drawProd();setTimeout(()=>{const t=$('#pmobs');t&&t.focus()},50)">✏️ Adicionar observação</button>`}</div>
+  <div class="grp">${pm.verObs||pm.obs?`<b>Observação</b><textarea id="pmobs" maxlength="120" rows="2" placeholder="Ex.: caprichar no molho">${esc(pm.obs)}</textarea>`:`<button class="lnk" onclick="pm.verObs=1;drawProd();setTimeout(()=>{const t=$('#pmobs');t&&t.focus()},50)">Adicionar observação</button>`}</div>
   <div class="qtdrow"><div class="stp"><button aria-label="Diminuir quantidade" onclick="pmQtd(-1)">−</button><b>${pm.qtd}</b><button aria-label="Aumentar quantidade" onclick="pmQtd(1)">+</button></div>
    <button class="btn acc hr-bt3d grow ${fg>=0?'falta':''}" onclick="addCart()">${fg>=0?'Escolha: '+esc(p.grupos[fg].nome):'Adicionar · '+brl(pmUnit()*pm.qtd)}</button></div>`);
   mb.scrollTop=st;pm.novo=1;
@@ -1817,7 +1818,7 @@ function vDelivery(){
   ${!lojaAberta()?`<div class="aviso">Estamos fechados agora. Funcionamos das ${esc(S.loja.abre)} às ${esc(S.loja.fecha)}. Você pode montar o pedido e agendar para quando abrirmos.</div>`:''}
   ${avisoArmazenamento()}<div id="lista" ${window._telaNova?'data-lista-viva':''}>${listaCli(true)}</div>${rodapeCli()}${cartBar('cli')}</div>`;
 }
-function ckExtra(c,at){const h=encHoras(c);return (h?`<div class="enc-ck"><b>Para quando?</b><p class="mut small" style="margin:2px 0 6px">Precisa de ${h} horas de antecedência.</p><div class="row"><input type="date" id="dencd" min="${ymdL(now()+h*36e5)}" value="${ymdL(now()+h*36e5+864e5)}" style="flex:1" aria-label="Dia da encomenda"><input type="time" id="dench" value="16:00" style="flex:1" aria-label="Hora da encomenda"></div></div>`:'')+(temAlc(c)?`<label class="opt small aviso"><input type="checkbox" id="d18"> <span><b>${at?'O cliente confirmou que tem 18 anos ou mais':'Tenho 18 anos ou mais'}</b> e vai mostrar o documento na entrega. Venda de bebida alcoólica proibida para menores.</span></label>`.replace('mais</b> e vai',at?'mais</b> e vai':'mais</b> e vou'):'');}
+function ckExtra(c,at){const h=encHoras(c);return (h?`<div class="enc-ck"><b>Para quando?</b><p class="mut small" style="margin:2px 0 6px">Precisa de ${h} horas de antecedência.</p><div class="row"><input type="date" id="dencd" min="${ymdL(now()+h*36e5)}" value="${ymdL(now()+h*36e5+864e5)}" style="flex:1" aria-label="Dia da encomenda"><input type="time" id="dench" value="16:00" style="flex:1" aria-label="Hora da encomenda"></div></div>`:'')+(temAlc(c)?`<label class="opt small aviso"><input type="checkbox" id="d18"> <span><b>${at?'O cliente confirmou que tem 18 anos ou mais':'Tenho 18 anos ou mais'}</b> e vai mostrar o documento <span class="ck-doc">na entrega</span>. Venda de bebida alcoólica proibida para menores.</span></label>`.replace('mais</b> e vai',at?'mais</b> e vai':'mais</b> e vou'):'');}
 function ckLe(c){if(temAlc(c)&&!($('#d18')&&$('#d18').checked))return {erro:'Falta confirmar os 18 anos para pedir bebida alcoólica'};const h=encHoras(c),r=temAlc(c)?{maior18:now()}:{};if(!h)return r;
   const para=new Date($('#dencd').value+'T'+($('#dench').value||'00:00')).getTime();if(!para)return {erro:'Escolha o dia e a hora da encomenda'};if(para<now()+h*36e5-6e5)return {erro:'Escolha um horário com pelo menos '+h+' horas de antecedência'};
   if(S.loja.folga!=null&&new Date(para).getDay()===S.loja.folga)return {erro:'A loja não abre nesse dia da semana'};return {...r,para};}
@@ -1831,23 +1832,33 @@ function cardEncomendas(){if(!modOn('encomendas'))return '';const l=S.pedidos.fi
 function checkout(){
   if(window.PCBar)PCBar.refaz(ui.cli.cart);
   const t=ui.cli.cart.reduce((a,i)=>a+itemTotal(i),0);
+  const ent=modOn('entregadores'),lugar=S.loja.endereco?esc(S.loja.endereco):'';
+  const pix=NUV?(S.loja.pixChave?['Pix','Pix','Copia e cola']:null):['Pix (confirmação automática)','Pix','Automático'];
+  const pags=[pix,['Cartão na entrega','Cartão','<span class="ck-on"></span>'],['Dinheiro','Dinheiro','<span class="ck-on"></span>']].filter(Boolean);
+  const bt=(id,v,t,d,on)=>`<button type="button" class="ck-b ${on?'on':''}" aria-pressed="${!!on}" onclick="ckEsc('${id}',this)" data-v="${esc(v)}"><b>${t}</b>${d?`<small>${d}</small>`:''}</button>`;
   modal(`<h3>Finalizar pedido</h3>
-  <label class="f">Nome</label><input id="dnome">
-  <label class="f">WhatsApp</label><input id="dtel" inputmode="tel" value="${esc(ui.cli.tel)}" placeholder="74 9 9999-9999" oninput="ckTot()">
-  <label class="f">Como quer receber?</label><select id="dtipo" onchange="$('#dend').style.display=this.value==='entrega'?'block':'none';ckTot()">${modOn('entregadores')?'<option value="entrega">Entrega</option>':''}<option value="retirada">Retirar na loja</option></select>
-  <div id="dend" ${modOn('entregadores')?'':'style="display:none"'}><label class="f">Bairro</label><select id="dbairro" onchange="ckTot()">${S.bairros.map((b,i)=>`<option value="${i}">${esc(b.nome)} · ${brl(b.taxa)}</option>`).join('')}</select>
-  <label class="f">Endereço</label><input id="drua" placeholder="Rua e número"><label class="f">Ponto de referência</label><input id="dref"></div>
-  <label class="opt small"><input type="checkbox" id="dok"> <span>Li e aceito a <a href="privacidade.html" target="_blank">política de privacidade</a>. Meus dados servem só para este pedido e para os pontos de fidelidade.</span></label>
-  <label class="opt small"><input type="checkbox" id="dofertas"> Quero receber promoções da loja pelo WhatsApp (opcional, dá para sair a qualquer momento)</label>
-  <label class="f">Cupom de desconto</label><div class="row"><input id="dcup" placeholder="Ex.: BEMVINDO10" style="flex:1;text-transform:uppercase" oninput="ckTot()"></div><div id="dcupi" class="small"></div>
-  <div id="dpts" class="small"></div>
-  <label class="f">Pagamento</label><select id="dpag" onchange="$('#dtrocobox').style.display=this.value==='Dinheiro'?'':'none'">${NUV?(S.loja.pixChave?'<option>Pix</option>':''):'<option>Pix (confirmação automática)</option>'}<option>Cartão na entrega</option><option>Dinheiro</option></select>
+  <section class="ck"><h4>Como quer receber</h4>
+  ${ent?`<div class="ck-g">${bt('dtipo','entrega','Entrega','No seu endereço',1)}${bt('dtipo','retirada','Retirada','Você vem buscar')}</div>`:`<p class="ck-um"><b>Retirada no balcão</b>${lugar?`<small>${lugar}</small>`:''}</p>`}
+  <input type="hidden" id="dtipo" value="${ent?'entrega':'retirada'}">
+  <div id="dend" ${ent?'':'style="display:none"'}><label class="f" for="dbairro">Bairro</label><select id="dbairro" onchange="ckTot()">${S.bairros.map((b,i)=>`<option value="${i}">${esc(b.nome)} · ${brl(b.taxa)}</option>`).join('')}</select>
+  <label class="f" for="drua">Endereço</label><input id="drua" placeholder="Rua e número" autocomplete="street-address"><label class="f" for="dref">Ponto de referência</label><input id="dref"></div>
+  <div id="dprev" class="dprev"></div></section>
+  <section class="ck"><h4>Seus dados</h4>
+  <label class="f" for="dnome">Nome</label><input id="dnome" autocomplete="name">
+  <label class="f" for="dtel">WhatsApp</label><input id="dtel" inputmode="tel" autocomplete="tel-national" value="${esc(ui.cli.tel)}" placeholder="74 9 9999-9999" oninput="ckTot()"><div id="dpts" class="small"></div></section>
+  <section class="ck"><h4>Pagamento</h4><div class="ck-g ck-p">${pags.map((p,i)=>bt('dpag',p[0],p[1],p[2],!i)).join('')}</div><input type="hidden" id="dpag" value="${esc(pags[0][0])}">
   <div id="dtrocobox" style="display:none"><label class="f" for="dtroco">Precisa de troco? Para quanto?</label><div class="trocos">${[['Não preciso',0],['R$ 50',50],['R$ 100',100],['R$ 200',200]].map(([t,v])=>`<button type="button" class="chip" onclick="$('#dtroco').value=${v}||'';this.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===this))">${t}</button>`).join('')}</div><input id="dtroco" inputmode="decimal" placeholder="Outro valor (ex.: 70)"></div>
-  ${ckExtra(ui.cli.cart)}${!lojaAberta()&&!encHoras(ui.cli.cart)?`<p class="aviso small">Estamos fechados agora: o pedido fica agendado e sai ${esc(proxAbertura())}.</p>`:''}
-  <div id="dprev" class="dprev"></div><div class="tot"><span>Itens</span><span>${brl(t)}</span></div><div class="tot" id="ddesc" style="display:none;color:var(--ok)"><span>Desconto</span><span></span></div><div class="tot"><span>Entrega</span><span id="dtx"></span></div><div class="tot big"><span>Total</span><span id="dtt"></span></div>
-  <button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" onclick="confirmaDelivery()">Confirmar pedido</button>`);
+  <button type="button" class="ck-cup" onclick="this.hidden=true;$('#dcupb').hidden=false;$('#dcup').focus()">Tenho um cupom de desconto</button><div id="dcupb" hidden><label class="f" for="dcup">Cupom de desconto</label><input id="dcup" placeholder="Digite o código" autocapitalize="characters" style="text-transform:uppercase" oninput="ckTot()"></div><div id="dcupi" class="small"></div></section>
+  <section class="ck"><h4>Para confirmar</h4>${ckExtra(ui.cli.cart)}
+  <label class="opt small"><input type="checkbox" id="dok"> <span>Aceito a <a href="privacidade.html" target="_blank">política de privacidade</a>. Meus dados servem só para este pedido e para os pontos de fidelidade.</span></label>
+  <label class="opt small"><input type="checkbox" id="dofertas"> <span>Quero receber promoções pelo WhatsApp (opcional, dá para sair a qualquer momento)</span></label></section>
+  ${!lojaAberta()&&!encHoras(ui.cli.cart)?`<p class="aviso small">Estamos fechados agora: o pedido fica agendado e sai ${esc(proxAbertura())}.</p>`:''}
+  <div class="ck-t"><div class="tot"><span>Itens</span><span>${brl(t)}</span></div><div class="tot" id="ddesc" style="display:none;color:var(--ok)"><span>Desconto</span><span></span></div><div class="tot" id="dtxl"><span>Entrega</span><span id="dtx"></span></div></div>
+  <div class="ck-pe"><div class="tot big"><span>Total</span><span id="dtt"></span></div><button class="btn acc hr-bt3d" onclick="confirmaDelivery()">Confirmar pedido</button></div>`);$('#mbox').scrollTop=0;$('#toast').style.display='none';
   ckTot();
 }
+// escolha em botão grande: guarda no campo escondido que o resto do pedido já lê
+function ckEsc(id,b){$('#'+id).value=b.dataset.v;b.parentNode.querySelectorAll('.ck-b').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);});if(id==='dtipo')$('#dend').style.display=b.dataset.v==='entrega'?'block':'none';if(id==='dpag')$('#dtrocobox').style.display=b.dataset.v==='Dinheiro'?'':'none';ckTot();}
 function cupom(cod,t){cod=(cod||'').trim().toUpperCase();if(!cod)return {v:0};if(NUV)PCNuvem.cupom(cod);const c=(S.cupons||[]).find(x=>x.cod===cod&&x.ativo);
   if(!c)return {v:0,msg:'Cupom não encontrado'};if(t<(c.min||0))return {v:0,msg:'Cupom vale a partir de '+brl(c.min)};
   return {v:Math.round((c.tipo==='%'?t*c.valor/100:Math.min(c.valor,t))*100)/100,cod,msg:'Cupom aplicado ✓'};}
@@ -1856,7 +1867,7 @@ function descDelivery(){const t=ui.cli.cart.reduce((a,i)=>a+itemTotal(i),0);cons
   const usa=!!($('#dusa')&&$('#dusa').checked&&cl&&cl.pontos>=R);return {t,cp,cl,R,V,usa,desc:Math.min(t,cp.v+(usa?V:0))};}
 function ckTot(){const d=descDelivery();const ent=$('#dtipo').value==='entrega',tx=ent?S.bairros[+$('#dbairro').value].taxa:0;
   const pv=previsao(null,ui.cli.cart,ent?'entrega':'retirada',ent?S.bairros[+$('#dbairro').value].nome:'');if($('#dprev'))$('#dprev').innerHTML=!lojaAberta()||encHoras(ui.cli.cart)?'':pv?'⏱ <b>'+(ent?'Chega em ':'Pronto para buscar em ')+pv.lo+' a '+pv.hi+' min</b>':'';
-  $('#dtx').textContent=brl(tx);$('#dtt').textContent=brl(d.t+tx-d.desc);
+  $('#dtx').textContent=brl(tx);$('#dtxl').style.display=ent?'':'none';document.querySelectorAll('.ck-on').forEach(e=>e.textContent=ent?'Na entrega':'Na retirada');document.querySelectorAll('.ck-doc').forEach(e=>e.textContent=ent?'na entrega':'na retirada');$('#dtt').textContent=brl(d.t+tx-d.desc);
   $('#dcupi').innerHTML=d.cp.msg?`<span style="color:${d.cp.v?'var(--ok)':'var(--bad)'}">${d.cp.msg}${d.cp.v?' · − '+brl(d.cp.v):''}</span>`:'';
   const pts=$('#dpts');const marc=$('#dusa')&&$('#dusa').checked;
   pts.innerHTML=d.cl&&d.cl.pontos>=d.R?`<label class="opt"><input type="checkbox" id="dusa" ${marc?'checked':''} onchange="ckTot()"> Usar ${d.R} pontos e ganhar ${brl(d.V)} de desconto (você tem ${d.cl.pontos})</label>`:(d.cl?`<span class="mut">Você tem ${d.cl.pontos} pontos. Com ${d.R} vira ${brl(d.V)} de desconto.</span>`:'');

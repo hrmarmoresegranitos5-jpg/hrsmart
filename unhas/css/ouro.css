@@ -1,0 +1,47 @@
+/* Detalhes dourados (estúdio): fio, selo e brilho no tom da logo. Liga em Ajustes › Aparência; só entra com html.ouro */
+@property --ou-g{syntax:"<angle>";inherits:false;initial-value:210deg}
+.ouro{--ou:#a87a33;--ou-l:#d9b46c;--ou-t:#79551b;--ou-fio:linear-gradient(100deg,#9a6f2e,#e7cb8d 28%,#b98b43 50%,#f3dfae 70%,#a2762f)}
+@media (prefers-color-scheme:dark){.ouro{--ou:#c9a15a;--ou-l:#ecd39c;--ou-t:#e6c88a}}
+/* a placa da abertura: fio de ouro na beira, com uma luz que dá a volta */
+.ouro .cl-placa::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.6px;pointer-events:none;background:conic-gradient(from var(--ou-g),#b98b43cc 0 62%,#f8e9c2 78%,#fffaf0 82%,#f3dfae 86%,#b98b43cc);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.ouro .cl-marca :is(img,i){box-shadow:0 0 0 2px var(--papel),0 0 0 3.6px var(--ou-l),0 6px 18px rgba(90,60,20,.28)}
+/* títulos: fio curto que se desenha */
+.ouro :is(.cl-corpo.site,.cl-vg,.cl-info) h2::after{content:"";display:block;width:54px;height:2.5px;margin-top:9px;border-radius:2px;background:var(--ou-fio);transform-origin:0 50%}
+.ouro .cl-info dl div{border-top-color:color-mix(in srgb,var(--ou) 38%,transparent)}
+/* modelos, dias e horários */
+.ouro .cl-md span::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1.4px #e2c07ab3}
+.ouro .cl-md.on span{box-shadow:0 0 0 2px var(--papel),0 0 0 4.5px var(--ou-l)}
+.ouro .cl-md strong,.ouro .cl-resumo dd{color:var(--ou-t)}
+.ouro :is(.cl-dias .on,.cl-horas button.on:not(.b),.vg-l button.on,.cl-sv.on){box-shadow:0 0 0 1.5px var(--papel),0 0 0 3px var(--ou-l)}
+.ouro .cl-barra{border-top-color:transparent}.ouro .cl-barra::after{content:"";position:absolute;left:0;right:0;top:0;height:1.6px;background:var(--ou-fio)}
+/* botão principal: fio e um reflexo que passa de vez em quando */
+.ouro .cl :is(.cl-ctas,.cl-barra,.cl-acoes) .b.pri,.ouro :is(.cl-ctas,.cl-barra,.cl-acoes) .b.pri{position:relative;overflow:hidden;border:1.4px solid var(--ou-l)}
+.ouro :is(.cl-ctas,.cl-barra,.cl-acoes) .b.pri:not(:disabled)::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:34%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,240,205,.5),transparent);transform:translateX(-160%) skewX(-18deg)}
+/* tela do pedido: selo de ouro que se desenha, pó de ouro e recibo com fio */
+.ouro .cl-st{position:relative;overflow:hidden;isolation:isolate;padding-bottom:38px}
+.ouro .cl-st::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.5px;background:var(--ou-fio)}
+.ouro .cl-st:not(.nao)::before{content:"";position:absolute;z-index:-1;left:50%;top:calc(40px + env(safe-area-inset-top) + 33px);width:460px;height:460px;margin:-230px;background:radial-gradient(circle,rgba(255,238,200,.5),rgba(255,238,200,.14) 42%,transparent 66%)}
+.ouro .cl-st i{position:relative;width:78px;height:78px;margin-bottom:20px;background:#17121b;color:#ecd39c;overflow:visible}
+.ouro .cl-st .ou-aro{position:absolute;inset:-9px;width:auto;height:auto;transform:rotate(-90deg)}.ouro .cl-st .ou-aro circle{fill:none;stroke:url(#ouG);stroke-width:3.6;stroke-linecap:round}.ouro .cl-st .ou-aro .f{stroke-width:1.3;opacity:.85}
+.cl-st .ou-po{display:none}.ouro .cl-st:not(.nao) .ou-po{display:block;position:absolute;left:50%;top:50%;width:0;height:0}.ouro .ou-po u{position:absolute;width:var(--t);height:var(--t);margin:calc(var(--t)/-2);border-radius:50%;background:radial-gradient(circle,#fffaf0,#e9cf94 55%,#b98b43);opacity:0}
+html:not(.ouro) .cl-st .ou-aro{display:none}
+.ouro .cl-corpo.um .cl-resumo{position:relative;overflow:hidden}.ouro .cl-corpo.um .cl-resumo::before{content:"";position:absolute;left:0;right:0;top:0;height:2.5px;background:var(--ou-fio)}
+.ouro .cl-resumo dl{border-top-color:color-mix(in srgb,var(--ou) 55%,transparent)}
+.ouro .cl-fid .on{background:var(--ou-fio);color:#2a1c06}
+.ouro .cl-acoes .b svg{color:var(--ou)}.ouro .cl-acoes .b.pri svg{color:inherit}
+/* aplicativo da dona: só o fio na logo e no cartão da próxima cliente */
+.ouro #topo img,.ouro #marca img{box-shadow:0 0 0 1.8px var(--ou-l)}.ouro .prox{border:1.6px solid var(--ou-l)}
+@media (prefers-reduced-motion:no-preference){
+ .ouro .cl-placa::after{animation:ou-volta 7s linear infinite}@keyframes ou-volta{to{--ou-g:570deg}}
+ .ouro :is(.cl-ctas,.cl-barra,.cl-acoes) .b.pri:not(:disabled)::after{animation:ou-passa 5.5s ease-in-out 1.4s infinite}@keyframes ou-passa{0%{transform:translateX(-160%) skewX(-18deg)}22%,100%{transform:translateX(420%) skewX(-18deg)}}
+ .ouro :is(.cl-dias .on,.cl-horas button.on:not(.b),.vg-l button.on){animation:ou-toca .38s cubic-bezier(.3,1.5,.5,1)}@keyframes ou-toca{from{transform:scale(.92)}}
+ @supports (animation-timeline:view()){.ouro :is(.cl-corpo.site,.cl-vg,.cl-info) h2::after{animation:ou-risca linear both;animation-timeline:view();animation-range:entry 20% cover 22%}}@keyframes ou-risca{from{transform:scaleX(0)}}
+ .ouro .cl-st.nova i{animation:ou-selo .7s cubic-bezier(.2,1.3,.4,1) both}@keyframes ou-selo{from{opacity:0;transform:scale(.5)}}
+ .ouro .cl-st.nova i>svg:first-child{animation:ou-gira .9s cubic-bezier(.2,1.1,.3,1) .15s both}@keyframes ou-gira{from{transform:rotate(-140deg) scale(.6);opacity:0}}
+ .ouro .cl-st.ok.nova i>svg:first-child{animation-name:ou-selo}
+ .ouro .cl-st.nova .ou-aro circle{stroke-dasharray:1;animation:ou-aro 1.15s cubic-bezier(.6,0,.2,1) .25s both}@keyframes ou-aro{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+ .ouro .cl-st.nova .ou-po u{animation:ou-po 1.7s cubic-bezier(.1,.7,.3,1) var(--d) both}@keyframes ou-po{0%{opacity:0;transform:none}18%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.35)}}
+ .ouro .cl-st.nova h1{animation:ou-sobe .55s ease-out .45s both}.ouro .cl-st.nova p,.ouro .cl-st.nova .cl-qto{animation:ou-sobe .55s ease-out .58s both}@keyframes ou-sobe{from{opacity:0;transform:translateY(14px)}}
+ .ouro .cl-st.nova::after,.ouro .cl-st.nova+.cl-corpo .cl-resumo::before{animation:ou-abre .9s cubic-bezier(.6,0,.2,1) .7s both}@keyframes ou-abre{from{transform:scaleX(0)}}
+ .ouro .cl-st.nova+.cl-corpo>*{animation:ou-sobe .5s ease-out .7s both}.ouro .cl-st.nova+.cl-corpo>:nth-child(2){animation-delay:.82s}.ouro .cl-st.nova+.cl-corpo>:nth-child(n+3){animation-delay:.94s}
+}

@@ -5,8 +5,12 @@ import { mapaLink, intervalo, durServ, $, $$, esc, brl, parseYmd, addDays, hoje,
 const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
 // endereço profissional: bittencourtt.hrsmart.app.br (a barbearia vem do nome antes do domínio)
 const bidDominio = () => { const m = location.hostname.match(/^([a-z0-9-]+)\.hrsmart\.app\.br$/); return m && m[1] !== 'www' ? m[1] : ''; };
-const ANTIGO = new URLSearchParams(location.search).get('estilo') === 'antigo';   // ?estilo=antigo mostra a página como era, para comparar
 const bid = new URLSearchParams(location.search).get('b') || bidDominio() || (DB.modo === 'demo' ? window.DemoMarca.bid : '');
+// Visual da página: ?estilo=antigo ou ?estilo=novo só para comparar. A Bittencourtt de verdade fica no antigo até o Hugo escolher
+// (25/12/2026: o novo tinha ido ao ar sem ele aprovar). Quando ele aprovar o novo, é só tirar o nome dela desta lista.
+const SEM_RESPOSTA = /^bittencourt/;
+const PEDIDO = new URLSearchParams(location.search).get('estilo');
+const ANTIGO = PEDIDO === 'antigo' || (PEDIDO !== 'novo' && !new URLSearchParams(location.search).has('demo') && SEM_RESPOSTA.test(bid));
 
 async function iniciar() {
   try { await DB.init({publico:true}); } catch (e) { return erro('Sistema em manutenção. Tente novamente mais tarde.'); }
@@ -126,7 +130,7 @@ function epoca() {
   br.innerHTML = [...Array(18)].map(() => `<i style="left:${(al() * 100).toFixed(1)}%;--t:${(7 + al() * 9).toFixed(1)}s;--a:${(-al() * 16).toFixed(1)}s;--x:${(al() * 80 - 40).toFixed(0)}px;--s:${(1.5 + al() * 2.2).toFixed(1)}px"></i>`).join('');
   document.body.append(br);
 }
-// ---- Cena de abertura: três poses desenhadas em traço (sem foto que não seja da barbearia), presas à rolagem. Agendar fica sempre à vista ----
+// ---- Cena de abertura: três poses desenhadas em traço (sem foto que não seja da barbearia). Agendar fica sempre à vista ----
 const POSES = [['Sua cadeira', 'já tem hora.', 'Chegue no horário marcado e sente.'], ['Corte, barba', 'ou os dois.', 'Escolha o serviço e veja o preço antes.'], ['Marque em', 'poucos toques.', 'Sem ligar e sem esperar resposta.']];
 const cenaHTML = b => `<section class="cena" id="cena" aria-label="Apresentação"><div class="palco">
   <div class="cn-m">${b.logo ? `<img src="${esc(b.logo)}" alt="">` : ''}<b>${esc(b.nome)}</b></div>
@@ -138,38 +142,37 @@ const cenaHTML = b => `<section class="cena" id="cena" aria-label="Apresentaçã
   <div class="cn-b"><button class="btn cn-ir" id="cnIr">Agendar agora</button><button class="cn-play" id="cnPlay" aria-label="Assistir a apresentação"><i></i><span>Assistir</span></button></div>
   <i class="cn-l"><i id="cnL"></i></i></div></section>`;
 let cenaPara = null;
+// A abertura ocupa uma tela só e anda pelo relógio, não pela rolagem (Hangel, 25/12: presa à rolagem ela travava, voltava e pedia vários arrastos).
+// Ninguém mexe na rolagem da pessoa. Fora da tela, para de desenhar.
 function cenaLiga() {
   const c = $('#cena'); if (!c) return; cenaPara?.();
   const gs = [...c.querySelectorAll('.cn-g')], N = POSES.length - 1, gr = x => Math.max(0, Math.min(1, x)), sv = x => { x = gr(x); return x * x * (3 - 2 * x); };
-  let atual = -1, toca = 0, fim = false;
-  const curso = () => c.offsetHeight - innerHeight, pDe = () => gr((scrollY - c.offsetTop) / Math.max(1, curso())) * N;
-  const rotulo = () => { $('#cnPlay span').textContent = toca ? 'Pausar' : fim ? 'Rever' : 'Assistir'; $('#cnPlay').classList.toggle('on', !!toca); };
+  const PARADA = 1500, TROCA = 900, TOTAL = N * (PARADA + TROCA);   // cada pose fica um pouco e troca
+  let atual = -1, quadro = 0, antes = 0, visto = true, toca = !P.cenaFim && !matchMedia('(prefers-reduced-motion:reduce)').matches; P.cenaT ||= 0;
+  const pDe = t => { const i = Math.min(N, Math.floor(t / (PARADA + TROCA))); return Math.min(N, i + sv((t - i * (PARADA + TROCA) - PARADA) / TROCA)); };
+  const rotulo = () => { $('#cnPlay span').textContent = toca ? 'Pausar' : P.cenaFim ? 'Rever' : 'Assistir'; $('#cnPlay').classList.toggle('on', toca); };
   function desenha() {
-    if (!c.isConnected) return cenaPara?.();   // a página trocou (pedido enviado): solta a rolagem
-    const p = pDe(), k = Math.round(p);
+    const p = pDe(P.cenaT), k = Math.round(p);
     if (k !== atual) { atual = k; $('#cnA').textContent = POSES[k][0]; $('#cnB').textContent = POSES[k][1]; $('#cnC').textContent = POSES[k][2]; $('#cnK').textContent = `${k + 1} / ${N + 1}`; }
     $('#cnT').style.transform = `translateY(${(k - p) * 24}px)`; $('#cnT').style.opacity = 1 - sv((Math.abs(k - p) - .25) / .25) * .6;
     $('#cnAro').style.strokeDashoffset = 1 - (.06 + .94 * p / N); $('#cnL').style.transform = `scaleX(${.04 + .96 * p / N})`;
     gs.forEach((g, i) => { const t = p - i, v = sv(1 - Math.abs(t) * 1.3); g.style.opacity = v; g.style.setProperty('--d', 1 - sv(t * 2 + 1.15)); g.style.transform = `translateY(${-t * 14}px) scale(${.94 + .06 * v})`; });
     c.style.setProperty('--corte', Math.sin(Math.max(0, p - .55) * Math.PI * 4) * gr(1.5 - Math.abs(p - 1) * 2));
-    document.body.classList.toggle('na-cena', scrollY < c.offsetTop + curso() + innerHeight * .45);
-    const f = p >= N - .02; if (f !== fim) { fim = f; rotulo(); }
   }
-  const para = () => { if (toca) { cancelAnimationFrame(toca); toca = 0; rotulo(); } };
-  function assiste() {
-    if (toca) return para();
-    if (fim) scrollTo({ top: c.offsetTop, behavior: 'instant' });
-    const de = fim ? c.offsetTop : scrollY, ate = c.offsetTop + curso(), ms = 2600 * (ate - de) / Math.max(1, curso()) * N / 1; let t0 = 0;
-    const passo = t => { t0 ||= t; const x = gr((t - t0) / Math.max(600, ms)); scrollTo({ top: de + (ate - de) * x, behavior: 'instant' }); toca = x < 1 ? requestAnimationFrame(passo) : 0; if (!toca) rotulo(); };
-    toca = requestAnimationFrame(passo); rotulo();
+  const solta = () => { cancelAnimationFrame(quadro); quadro = 0; antes = 0; };
+  function passo(t) {
+    if (!c.isConnected) return cenaPara?.();
+    P.cenaT = Math.min(TOTAL, P.cenaT + (antes ? Math.min(50, t - antes) : 0)); antes = t; desenha();
+    if (P.cenaT >= TOTAL) { P.cenaFim = true; toca = false; solta(); return rotulo(); }
+    quadro = requestAnimationFrame(passo);
   }
-  $('#cnPlay').onclick = assiste;
-  $('#cnIr').onclick = () => { para(); $('.passo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  const rola = () => requestAnimationFrame(desenha);
-  addEventListener('scroll', rola, { passive: true }); addEventListener('resize', rola);
-  ['wheel', 'touchstart', 'keydown'].forEach(e => addEventListener(e, para, { passive: true }));   // a pessoa sempre manda na rolagem
-  cenaPara = () => { para(); document.body.classList.remove('na-cena'); removeEventListener('scroll', rola); removeEventListener('resize', rola); ['wheel', 'touchstart', 'keydown'].forEach(e => removeEventListener(e, para)); };
-  desenha(); rotulo();
+  const anda = () => { if (toca && visto && !quadro) quadro = requestAnimationFrame(passo); else if (!toca || !visto) solta(); };
+  $('#cnPlay').onclick = () => { if (toca) toca = false; else { if (P.cenaFim) { P.cenaT = 0; P.cenaFim = false; } toca = true; } rotulo(); anda(); };
+  $('#cnIr').onclick = () => $('.passo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const olho = 'IntersectionObserver' in window ? new IntersectionObserver(es => { const r = es.at(-1).intersectionRatio; visto = r > .15; document.body.classList.toggle('na-cena', r > .45); siteOuve?.(); anda(); }, { threshold: [0, .15, .16, .45, .46, 1] }) : null; olho?.observe(c);
+  cenaPara = () => { solta(); olho?.disconnect(); document.body.classList.remove('na-cena'); cenaPara = null; };
+  document.body.classList.toggle('na-cena', !!olho && scrollY < c.offsetHeight * .55);
+  desenha(); rotulo(); anda();
 }
 function render() {
   const b = P.bar, h = horarioDoDia(b, hoje());

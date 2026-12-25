@@ -204,13 +204,14 @@ export const DB = {
     }
     // demo: simula a regra "slot já existe" para evitar horário duplicado no agendamento online
     for (const o of ops) if (o.op === 'set' && o.col === 'slots' && o.publico && this._lread('slots')[o.id]) throw Object.assign(new Error('ocupado'), { code: 'permission-denied' });
+    const lido = {}; // lê e grava cada lista uma vez só (gravava tudo de novo a cada item e a demonstração travava ao abrir)
     for (const o of ops) {
-      const c = this._lread(o.col);
+      const c = lido[o.col] ||= this._lread(o.col);
       if (o.op === 'del') delete c[o.id];
       else if (o.inc) { const x = { ...(c[o.id] || {}), ...(o.data || {}) }; for (const [k, v] of Object.entries(o.inc)) x[k] = (+x[k] || 0) + v; c[o.id] = x; }
       else c[o.id] = o.merge ? { ...(c[o.id] || {}), ...o.data } : JSON.parse(JSON.stringify(o.data));
-      this._lwrite(o.col, c);
     }
+    for (const [col, c] of Object.entries(lido)) this._lwrite(col, c);
   },
 
   // ---------- Barbearia ----------

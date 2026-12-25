@@ -34,7 +34,7 @@
     const um = x => x ? `<img src="${esc(x)}" alt="">` : lugar(p.vid);
     return `<div class="bcena" role="img" aria-label="${esc(p.nome)}">${ve !== null && mudou ? `<div class="bc-a">${um(ve)}</div>` : ''}<div class="bc-n ${mudou ? 'entra-foto' : ''}">${um(src)}</div></div>`;
   }
-  const temCena = p => bar() && !!(p.vid || p.fotos) && !!p.foto;
+  const temCena = p => bar() && !!p.foto;
   // título de cada parte do cardápio com foto larga
   const FAIXA = { Chopp: 'faixa-chopp', Drinks: 'faixa-drinks', Petiscos: 'faixa-petiscos2', 'Sem álcool': 'semalc-limao' };
   function faixa(c, i) { if (!bar()) return ''; const p = S.produtos.find(x => x.cat === c && x.foto), src = FAIXA[c] && S.produtos.some(x => x.cat === c && /^fotos\//.test(x.foto || '')) ? PASTA + FAIXA[c] + '.webp' : p ? fotoSrc(p) : ''; return src ? `<div class="sec bfx" id="cat${i}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"><b>${esc(c)}</b></div>` : ''; }
