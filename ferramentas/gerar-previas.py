@@ -8,7 +8,7 @@ P = [  # arquivo, título, texto, fundo, ícone, notebook?, endereço
     ('barbearia-agendar-2', 'Agende<br>seu horário', 'Escolha o serviço, o dia e a hora.', '#10141a', 'barbearia/icons/icon-512.png', 0, 'barbearia/agendar.html?demo'),
     ('unhas-2', 'Sistema<br>do estúdio<br>de unhas', 'Agenda, clientes,<br>caixa e atendente.', '#8a4663', '', 1, 'unhas/index.html?demo&loja=Est%C3%BAdio%20Modelo')]
 async def tela(b, url, w, h):
-    c = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, color_scheme='light', locale='pt-BR', timezone_id='America/Bahia', service_workers='block'); await c.add_init_script("try{localStorage.setItem('bb_cena_modelo-barbearia-modelo','1')}catch(e){}"); g = await c.new_page()  # sem a abertura em cenas
+    c = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, color_scheme='light', reduced_motion='reduce', locale='pt-BR', timezone_id='America/Bahia', service_workers='block'); await c.add_init_script("try{localStorage.setItem('bb_cena_modelo-barbearia-modelo','1')}catch(e){}"); g = await c.new_page()  # sem a abertura em cenas
     await g.goto(U + url); await g.wait_for_timeout(4500)
     if 'barbearia/index' in url: await g.locator('[data-act=login]').click(); await g.wait_for_timeout(4500)
     await g.evaluate("document.querySelectorAll('.apr,#apr,[role=dialog],.hrap').forEach(e=>e.remove());scrollTo(0,0)")
