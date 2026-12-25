@@ -1,5 +1,5 @@
 # Handoff — onde paramos (16/12/2026, tarde)
-- **Pedido Certo: apresentação do bar com voz, cards em cada tela e Pix que confirma de verdade** (25/12, pedidos do Hangel; SW `pedidocerto-v70`; ramo `teste-gratis`, **só vai para o `main` com o sim dele**).
+- **Pedido Certo: apresentação do bar com voz, cards em cada tela e Pix que confirma de verdade** (25/12, pedidos do Hangel; SW `pedidocerto-v70`; **publicado em 25/12 com o sim dele**).
   · `pedidocerto/mostra.js|css` (`window.PCMostra`): `?loja=barao&sistema` abre com capa em filme; 5 capítulos, 21 passos, ~3 min 30 s, anda no tempo da voz, dedo toca nos botões de verdade, foco de luz, Pausar/Voltar/Próximo/capítulos. Monta uma noite de exemplo (`noiteDeExemplo`) e volta ao mesmo ponto a cada passo. Passo novo = entrada em `P` + fala em `midia/roteiro-apresentacao.json` (workflow Gerar voz → ramo `midia-voz` → `kit/apresentacao/voz/`). Nas outras lojas segue o `tour()` antigo, agora sem transparência.
   · `kit/apresentacao` v3: `destrava`, `pausar`, `estado`; um só elemento de som (iPhone). 17 falas antigas de outros ramos que nunca tinham sido gravadas entraram.
   · Card "como funciona" em garçom, cozinha, caixa e todas as abas do dono (`AJ_PN`), com "Me mostrar" na demonstração.
