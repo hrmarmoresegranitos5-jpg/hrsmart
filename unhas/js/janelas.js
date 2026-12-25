@@ -1,6 +1,6 @@
 // Funções que vieram do sistema do Belo (promoção, pagamento dividido, aniversários, plaquinha) e da barbearia (horário avulso, cartão no link da cliente)
-import * as C from './core.js?v=57';
-import { qrSvg } from './qr.js?v=57';
+import * as C from './core.js?v=58';
+import { qrSvg } from './qr.js?v=58';
 const { $, esc, hoje, soma, brl, I, toast, telOk } = C;
 
 export function ligar({ S, A, F, DB, mod, folha, fecha, erro, falhou, salvaLoja, linkPedido, folhaMsg, cliDe, desenha, selH }) {

@@ -1,21 +1,21 @@
 // Painel do estúdio de unhas (HR Smart). Telas em V.*, toques em A.* (data-a), formulários em F.* (data-f), "segurar" em H.* (data-h)
-import * as ID from './ideias.js?v=57';
-import { DB } from './db.js?v=57';
-import * as C from './core.js?v=57';
-import { publica } from './loja.js?v=57';
-import * as T from './atendente.js?v=57';
-import { ligar as extras } from './extras.js?v=57';
-import { ligar as crescer } from './crescer.js?v=57';
-import { ligar as bancada } from './bancada.js?v=57';
-import { ligar as suporte } from './suporte.js?v=57';
-import { ligar as comeco } from './comeco.js?v=57';
-import { ligar as janelas } from './janelas.js?v=57';
-import { ligar as carne, parcelas, resumoN, divide, vence } from './carne.js?v=57';
-import { ligar as combo } from './combo.js?v=57';
-import { ligar as fotos, PRINCIPAIS } from './fotos.js?v=57';
-import { RM, usaRamo, servicosDe, areaDe, areasDe, ladosDe, doLado, linhaDe } from './ramos.js?v=57';
-import { avisos } from './avisos.js?v=57';
-import { camposFicha, lerFicha, linkPedido, linkSite } from './agendar.js?v=57';
+import * as ID from './ideias.js?v=58';
+import { DB } from './db.js?v=58';
+import * as C from './core.js?v=58';
+import { publica } from './loja.js?v=58';
+import * as T from './atendente.js?v=58';
+import { ligar as extras } from './extras.js?v=58';
+import { ligar as crescer } from './crescer.js?v=58';
+import { ligar as bancada } from './bancada.js?v=58';
+import { ligar as suporte } from './suporte.js?v=58';
+import { ligar as comeco } from './comeco.js?v=58';
+import { ligar as janelas } from './janelas.js?v=58';
+import { ligar as carne, parcelas, resumoN, divide, vence } from './carne.js?v=58';
+import { ligar as combo } from './combo.js?v=58';
+import { ligar as fotos, PRINCIPAIS } from './fotos.js?v=58';
+import { RM, usaRamo, servicosDe, areaDe, areasDe, ladosDe, doLado, linhaDe } from './ramos.js?v=58';
+import { avisos } from './avisos.js?v=58';
+import { camposFicha, lerFicha, linkPedido, linkSite } from './agendar.js?v=58';
 const { $, $$, esc, brl, num, cent, plural, novoId, hoje, soma, dias, deYmd, dBr, dCurta, dLonga, DS, MES, MESL, min, hm, dur, telLimpo, telOk, telBr, I, FORMAS, STATUS, MODULOS, toast } = C;
 const S = { v: 'hoje', loja: {}, servicos: [], svTodos: [], ags: [], clientes: [], caixa: [], areceber: [], materiais: [], galeria: [], bloqueios: [], fichas: [], acomp: [], data: hoje(), mes: hoje().slice(0, 7), busca: '', cli: '' };
 const QDO = { antes: 'Antes', depois: 'Depois', modelo: 'Modelo' }, V = {}, A = {}, F = {}, H = {}, COLS = ['servicos', 'clientes', 'areceber', 'materiais', 'galeria', 'bloqueios', 'fichas'];
@@ -41,11 +41,11 @@ async function comecar() {
   try { await DB.init(); } catch (e) { console.error(e); return telaMsg('Sem conexão', 'Confira a internet e abra de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button>'); }
   if (DB.demo) {
     DB.bid = 'demo'; DB.user = { email: 'demonstracao', nome: new URLSearchParams(location.search).get('loja') ? 'Ana' : 'Ellen' };
-    if (DB.vazio()) await (await import('./exemplo.js?v=57')).semear();
+    if (DB.vazio()) await (await import('./exemplo.js?v=58')).semear();
     return ligar();
   }
   if (window.HRVoz) HRVoz.padrao = false;
-  const { ligarEntrada } = await import('./entrada.js?v=57'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
+  const { ligarEntrada } = await import('./entrada.js?v=58'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
   async function seguir(u) {
     if (!u) return EN.inicio();
     try {
@@ -82,7 +82,7 @@ async function telaCriar(cod, u) {
 A.sair = () => DB.demo ? toast('Na demonstração não há conta para sair') : DB.sair(); A.recarrega = () => location.reload(); A.semConvite = async () => { history.replaceState(null, '', location.pathname); await DB.sair(); };
 A.criar = async b => {
   if (!$('#aceTermos').checked) return toast('Marque que leu os termos', 'erro'); const c = S.conv; b.disabled = true; b.textContent = 'Criando…';
-  const { LOJA_BASE, servico, foto, FOTOS_ELLEN } = await import('./exemplo.js?v=57'); usaRamo(c.modelo?.ramo); const ellen = c.bid === 'ellen-nails', img = n => foto(new URL('../exemplo/' + n, import.meta.url).href).catch(() => ''), mk = RM.k === 'olhar' && /^suellen/.test(c.bid) ? window.MARCAS_DEMO?.suellen : null;
+  const { LOJA_BASE, servico, foto, FOTOS_ELLEN } = await import('./exemplo.js?v=58'); usaRamo(c.modelo?.ramo); const ellen = c.bid === 'ellen-nails', img = n => foto(new URL('../exemplo/' + n, import.meta.url).href).catch(() => ''), mk = RM.k === 'olhar' && /^suellen/.test(c.bid) ? window.MARCAS_DEMO?.suellen : null;
   // Suellen: a marca já está preparada, a conta nasce com a logo e as cores dela
   const loja = { ...LOJA_BASE, ramo: RM.k, capaOlho: RM.k === 'olhar', sub: RM.sub, cor: RM.cor, modulos: { ...LOJA_BASE.modulos, rotina: RM.k !== 'unhas', termo: RM.k !== 'unhas' }, fidelidade: { meta: 10, premio: RM.dica.premio }, nome: c.empresa, whatsapp: telLimpo(c.whatsapp), cidade: c.cidade || '', ...(ellen ? { logo: await img('logo.png'), instagram: 'ellen_nail_designers', fidelidade: LOJA_BASE.fidelidade } : {}), ...(mk ? { logo: await foto(new URL('../' + mk.logo, import.meta.url).href).catch(() => ''), sub: mk.sub, frase: mk.frase, cor: mk.cor, amb: mk.amb, letra: mk.letra } : {}), ...(c.modelo || {}), convite: c.id, donoUid: DB.user.uid, donoEmail: DB.user.email, criadoEm: agora(), termosEm: agora() };
   DB.bid = c.bid;
@@ -105,7 +105,7 @@ function ligar() {
   if (!DB.demo) window.HRLoja?.lendo(() => !S.falta.size);
   if (!DB.demo) DB.ouveDoc('/licencas', DB.bid, l => { S.lic = l; S.susp = l?.bloqueado; pede(); if (S.loja.nome) SU.lembra(); });
   if (location.hash === '#atendente') { S.v = 'atendente'; history.replaceState(null, '', location.pathname + location.search); }
-  if (DB.demo) import('./apresentacao-demo.js?v=57').then(m => { m.ligar({ ir, S }); pede(); });
+  if (DB.demo) import('./apresentacao-demo.js?v=58').then(m => { m.ligar({ ir, S }); pede(); });
 }
 // paletas prontas da logo: cada opção já é destaque + ambiente, com o contraste conferido
 const paletas = l => { const ps = [...(l.paletas?.length ? l.paletas : (l.cores || []).map((c, i) => ({ nome: i ? 'Opção ' + (i + 1) : 'Da logo', cor: c, amb: c })))], at_ = (l.cor || '') + '|' + (l.amb || l.cor || ''); if (l.cor && !ps.some(p => p.cor + '|' + p.amb === at_)) ps.unshift({ nome: 'Em uso', cor: l.cor, amb: l.amb || l.cor });
@@ -281,7 +281,7 @@ V.ajustes = () => {
   const l = S.loja, o = l.online || {}, hs = l.horarios || C.HORARIO_PADRAO, cc = l.cartao || {};
   return `<section class="cx"><div class="on-l">${chave('data-ch="online"', o.ativo, 'Agenda online', o.ativo ? 'Ligada: clientes marcam pelo seu link' : 'Desligada: ninguém marca pela internet')}</div><div class="linha"><button class="b pri" data-a="link">Meu link</button><button class="b" data-a="verCliente">${I.olho}Ver como a cliente vê</button></div></section>
   ${bloco('dados', 'Estúdio e marca', 'Nome, logo, cor e contato', `<form data-f="dados"><div class="logo-l">${l.logo ? `<img src="${esc(l.logo)}" alt="Logo atual">` : `<i class="av g">${ini(l.nome)}</i>`}<label class="b">Trocar logo<input type="file" accept="image/*" data-up="logo" hidden></label></div>${paletas(l)}<fieldset class="letras"><legend>Letra do nome</legend>${[['', 'Simples'], ['classica', 'Clássica']].map(([v, t]) => `<label class="${v}"><input type="radio" name="letra" value="${v}" ${v === (l.letra || '') ? 'checked' : ''}><b>${esc(l.nome || t)}</b><small>${t}</small></label>`).join('')}</fieldset>${inp('nome', 'Nome do estúdio', l.nome, 'required maxlength="40"')}${inp('sub', 'O que você faz', l.sub, 'maxlength="40"')}${inp('frase', 'Frase na página da cliente', l.frase, 'maxlength="110" placeholder="Escolha o serviço, veja o preço e marque"')}${inp('whatsapp', 'WhatsApp', telBr(l.whatsapp), 'inputmode="tel"')}${inp('instagram', 'Instagram', l.instagram, 'autocapitalize="off"')}${inp('endereco', 'Endereço', l.endereco)}${inp('cidade', 'Cidade', l.cidade)}${chave('name="enderecoDepois"', l.enderecoDepois, 'Endereço só depois de confirmar', 'Bom para quem atende em casa')}<button class="b pri">Salvar</button></form>`)}
-  ${bloco('visual', 'Aparência', { vidro: 'Vidro jateado', logo: 'Vidro com a logo', liso: 'Liso' }[l.fundo || 'vidro'], `${NT.linha()}<div class="fundos">${[['vidro', 'v', 'Vidro jateado'], ['logo', 'g', 'Vidro com a logo'], ['liso', '', 'Liso']].map(([k, c, t]) => `<button type="button" class="${c} ${(l.fundo || 'vidro') === k ? 'on' : ''}" data-a="fundo" data-k="${k}" aria-pressed="${(l.fundo || 'vidro') === k}"><i></i>${t}</button>`).join('')}</div>${l.fundo === 'liso' ? '' : `<p style="margin-top:16px;font-weight:600">Transparência do vidro</p><div class="trs">${[[30, 'mais fosco'], [50, 'equilibrado'], [70, 'mais leve']].map(([v, t]) => `<button type="button" data-a="transp" data-n="${v}" class="${(+l.transp || 50) === v ? 'on' : ''}" aria-pressed="${(+l.transp || 50) === v}">${v}%<small>${t}</small></button>`).join('')}</div>`}${RM.k === 'olhar' ? `<div style="margin-top:14px">${chave('data-ch="olho"', l.capaOlho, 'Olho que abre na capa', 'Desenho animado nas suas cores. Desligado, a capa é a primeira foto da galeria')}</div>` : ''}<p class="mut" style="margin-top:12px">Vale para o painel e para a página das clientes. A cor vem da sua logo.</p>`)}
+  ${bloco('visual', 'Aparência', { vidro: 'Vidro jateado', logo: 'Vidro com a logo', liso: 'Liso' }[l.fundo || 'vidro'], `${NT.linha()}<label class="hr-chave-l hrn-l"><span><b>Detalhes dourados</b><small>Fio de ouro e brilho no seu site e no pedido da cliente</small></span><input type="checkbox" class="hr-chave" data-a="ouro" aria-label="Detalhes dourados" ${C.temOuro(l) ? 'checked' : ''}></label><div class="fundos">${[['vidro', 'v', 'Vidro jateado'], ['logo', 'g', 'Vidro com a logo'], ['liso', '', 'Liso']].map(([k, c, t]) => `<button type="button" class="${c} ${(l.fundo || 'vidro') === k ? 'on' : ''}" data-a="fundo" data-k="${k}" aria-pressed="${(l.fundo || 'vidro') === k}"><i></i>${t}</button>`).join('')}</div>${l.fundo === 'liso' ? '' : `<p style="margin-top:16px;font-weight:600">Transparência do vidro</p><div class="trs">${[[30, 'mais fosco'], [50, 'equilibrado'], [70, 'mais leve']].map(([v, t]) => `<button type="button" data-a="transp" data-n="${v}" class="${(+l.transp || 50) === v ? 'on' : ''}" aria-pressed="${(+l.transp || 50) === v}">${v}%<small>${t}</small></button>`).join('')}</div>`}${RM.k === 'olhar' ? `<div style="margin-top:14px">${chave('data-ch="olho"', l.capaOlho, 'Olho que abre na capa', 'Desenho animado nas suas cores. Desligado, a capa é a primeira foto da galeria')}</div>` : ''}<p class="mut" style="margin-top:12px">Vale para o painel e para a página das clientes. A cor vem da sua logo.</p>`)}
   ${bloco('horas', 'Dias e horários', 'Quando você atende', `<form data-f="horas">${[1, 2, 3, 4, 5, 6, 0].map(d => { const x = hs[d]; return `<div class="dia-c ${x.aberto ? '' : 'off'}">${chave(`name="a${d}" data-dia`, x.aberto, C.DL[d][0].toUpperCase() + C.DL[d].slice(1))}<div>${selH('i' + d, x.ini, 'Abre')}<span>às</span>${selH('f' + d, x.fim, 'Fecha')}</div><div class="ps"><label class="mini"><input type="checkbox" name="p${d}" ${x.pausa ? 'checked' : ''}>Pausa</label>${selH('q' + d, x.pIni || '12:00', 'Início da pausa')}<span>às</span>${selH('r' + d, x.pFim || '14:00', 'Fim da pausa')}</div></div>`; }).join('')}<button class="b pri">Salvar horários</button></form>${JN?.avulsos() || ''}`)}
   ${bloco('regras', 'Regras da agenda online', 'Sinal, prazo e combinados', `<form data-f="regras">${mod('sinal') ? `<div class="par2">${sel('sinal', 'Sinal', o.sinal, [['pct', 'Porcentagem'], ['fixo', 'Valor em reais'], ['nao', 'Não cobrar']])}${inp('sinalValor', 'Quanto', o.sinalValor, 'inputmode="decimal"')}</div><div class="par2">${sel('pixTipo', 'Tipo da chave Pix', o.pixTipo, [['celular', 'Celular'], ['cpf', 'CPF'], ['cnpj', 'CNPJ'], ['email', 'E-mail'], ['aleatoria', 'Aleatória']])}${inp('pixChave', 'Chave Pix', o.pixChave, 'autocapitalize="off"')}</div>${inp('pixNome', 'Nome que aparece no Pix', o.pixNome, 'maxlength="25"')}<p class="mut">A chave aparece no código que a cliente copia. Se for CPF, prefira criar uma chave aleatória no seu banco.</p>${sel('horasSinal', 'Avisar se o sinal não cair em', o.horasSinal, [[1, '1 hora'], [3, '3 horas'], [6, '6 horas'], [24, '1 dia']])}` : ''}<div class="par2">${sel('antecedenciaH', 'Marcar com antecedência de', o.antecedenciaH, [[0, 'Sem limite'], [1, '1 hora'], [3, '3 horas'], [12, '12 horas'], [24, '1 dia'], [48, '2 dias']])}${sel('diasMax', 'Agenda aberta para', o.diasMax || 60, [[15, '15 dias'], [30, '30 dias'], [45, '45 dias'], [60, '60 dias'], [90, '90 dias']])}</div>${sel('intervalo', 'Tempo para limpar e preparar entre clientes', +o.intervalo || 0, [[0, 'Sem intervalo'], [30, '30 minutos']])}<label>Combinados<textarea name="politica" rows="4" maxlength="600">${esc(l.politica || '')}</textarea></label>${inp('recado', 'Recado no topo da página', o.recado, 'maxlength="140" placeholder="Ex.: agenda de janeiro aberta"')}<button class="b pri">Salvar regras</button></form>`)}
   ${bloco('mods', 'Funções do sistema', 'Ligue só o que usa', `<p class="mut">Sempre ligado: agenda, clientes, serviços, caixa e galeria.</p>${Object.entries(MODULOS).filter(([k]) => k !== 'arte' || RM.arte).map(([k, [t, x]]) => chave(`data-ch="mod" data-k="${k}"`, mod(k), t, x)).join('')}`)}
@@ -594,6 +594,7 @@ document.addEventListener('change', async e => {
 });
 F.dados = async (d, f) => { const w = telLimpo(d.get('whatsapp')), nome = d.get('nome').trim(); if (!nome) erro(f.nome, 'Escreva o nome'); if (w && !telOk(w)) erro(f.whatsapp, 'Confira o WhatsApp, com DDD'); await salvaLoja({ nome, sub: d.get('sub').trim(), whatsapp: w, instagram: d.get('instagram').trim().replace(/^.*instagram\.com\//, '').replace(/^@/, '').replace(/[/?].*$/, ''), endereco: d.get('endereco').trim(), cidade: d.get('cidade').trim(), enderecoDepois: d.has('enderecoDepois'), ...(p => p?.length === 2 ? { cor: p[0], amb: p[1] } : {})(d.get('pal')?.split('|')), letra: d.get('letra') || '', frase: d.get('frase').trim() }); toast('Dados salvos', 'ok'); };
 A.fundo = async b => { S.aberto = 'visual'; if (b.dataset.k === 'logo' && !S.loja.logo) return toast('Coloque a logo primeiro', 'erro'); await salvaLoja({ fundo: b.dataset.k }); toast('Aparência trocada', 'ok'); };
+A.ouro = async b => { S.aberto = 'visual'; const v = b.checked; await salvaLoja({ ouro: v }); toast(v ? 'Detalhes dourados ligados' : 'Detalhes dourados desligados', 'ok'); };
 A.transp = async b => { S.aberto = 'visual'; await salvaLoja({ transp: +b.dataset.n }); toast(`Vidro em ${b.dataset.n}%`, 'ok'); };
 A.cores = async b => { b.disabled = true; try { S.aberto = 'dados'; const ps = await C.paletasDaLogo(S.loja.logo); if (!ps.length) return toast('A logo não tem cor para usar', 'erro'); await salvaLoja({ paletas: ps }); } catch { toast('Não consegui ler a logo', 'erro'); } };
 F.horas = async (d, f) => { const h = {}; for (let i = 0; i < 7; i++) { const x = h[i] = { aberto: d.has('a' + i), ini: d.get('i' + i), fim: d.get('f' + i), pausa: d.has('p' + i), pIni: d.get('q' + i), pFim: d.get('r' + i) }; if (x.aberto && (!x.ini || !x.fim || min(x.fim) <= min(x.ini) || min(x.ini) % 30 || min(x.fim) % 30)) erro(f['f' + i], `Confira o horário de ${C.DL[i]}`); if (x.aberto && x.pausa && (!x.pIni || !x.pFim || min(x.pFim) <= min(x.pIni))) erro(f['r' + i], `Confira a pausa de ${C.DL[i]}`); } await salvaLoja({ horarios: h }); toast('Horários salvos', 'ok'); };
@@ -603,9 +604,9 @@ F.cartao = async (d, f) => { const cc = S.loja.cartao || {}, tx = { ...cc.taxas,
 F.textos = async d => { const l = [...d]; await salvaLoja({ textos: Object.fromEntries(l.filter(([k]) => !k.startsWith('p_'))), antes: d.get('p_antes').trim(), depois: d.get('p_depois').trim() }); toast('Mensagens salvas', 'ok'); };
 A.link = () => { const u = DB.demo ? 'O link de verdade aparece aqui quando o sistema for ligado.' : linkSite(); folha('Meu link', `<p>Coloque na bio do Instagram e mande para as clientes.</p><div class="link">${esc(u)}</div>${S.loja.online?.ativo ? '' : '<p class="cl-ok">A agenda online está desligada. Ligue em Ajustes antes de divulgar.</p>'}`, `<button class="b" data-a="verCliente">Ver a página</button>${DB.demo ? '' : `<button class="b pri" data-a="copia" data-t="${esc(u)}">${I.copia}Copiar</button>`}`); };
 A.copia = async b => { try { await navigator.clipboard.writeText(b.dataset.t); b.innerHTML = I.ok + 'Copiado'; b.classList.add('feito'); } catch { toast('Segure o dedo no texto para copiar'); } };
-A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=57'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
-A.fechaCliente = async () => { (await import('./agendar.js?v=57')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
-A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=57')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
+A.verCliente = async () => { fecha(); const m = await import('./agendar.js?v=58'), d = $('#cliente'); d.hidden = false; document.body.classList.add('com-folha'); m.abrir($('#clRaiz')); };
+A.fechaCliente = async () => { (await import('./agendar.js?v=58')).fechar(); $('#cliente').hidden = true; document.body.classList.remove('com-folha'); C.aplicaVisual(S.loja); desenha(); };
+A.zera = async () => { DB.zera(); await (await import('./exemplo.js?v=58')).semear(); ir('hoje'); toast('Demonstração recomeçada', 'ok'); };
 A.backup = async b => { if (!DB.demo && !navigator.onLine) return toast('Sem internet a cópia sai incompleta. Tente quando ela voltar.', 'erro'); b.disabled = true; try { const o = { sistema: 'HR Smart unhas', em: agora(), estudio: S.loja }; for (const c of [...COLS, 'agendamentos', 'caixa', 'fotos']) o[c] = await DB.lista(c); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })); a.download = `copia-${DB.bid}-${hoje()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(DB.demo ? 'No sistema de verdade o arquivo é baixado aqui' : 'Cópia baixada. Guarde em lugar seguro.', 'ok'); } catch (e) { falhou(e); } b.disabled = false; };
 let inst = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; });   // computador; no celular quem cuida é o kit/instalar
 const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, ios = /iphone|ipad|ipod/i.test(navigator.userAgent);

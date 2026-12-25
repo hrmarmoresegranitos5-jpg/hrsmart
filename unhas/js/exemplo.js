@@ -1,9 +1,9 @@
 // Dados de demonstração: clientes, valores e movimentos inventados. Só entram com ?demo e ficam neste aparelho.
-import { DB } from './db.js?v=57';
-import { hoje, soma, HORARIO_PADRAO, slotsDe, calcula, deYmd, cartao } from './core.js?v=57';
-import { RM, usaRamo, ramoDemo, servicosDe } from './ramos.js?v=57';
-import { publica } from './loja.js?v=57';
-import { fotoIdeia, IDEIAS } from './ideias.js?v=57';
+import { DB } from './db.js?v=58';
+import { hoje, soma, HORARIO_PADRAO, slotsDe, calcula, deYmd, cartao } from './core.js?v=58';
+import { RM, usaRamo, ramoDemo, servicosDe } from './ramos.js?v=58';
+import { publica } from './loja.js?v=58';
+import { fotoIdeia, IDEIAS } from './ideias.js?v=58';
 
 export const servico = ([id, nome, grupo, min, retorno, desc, preco], i, comPreco) => ({ id, nome, grupo, min, retorno, desc, preco: comPreco ? preco : 0, online: comPreco, ordem: i });
 export const LOJA_BASE = {
@@ -18,7 +18,7 @@ export const FOTOS_ELLEN = [['trab3.jpg', 'Francesinha clássica'], ['trab1.jpg'
 export const foto = u => fetch(u).then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }));
 
 export async function semear() {
-  if (ramoDemo() !== 'unhas') return (await import('./exemplo-olhar.js?v=57')).semear(); // serve para olhar e completo
+  if (ramoDemo() !== 'unhas') return (await import('./exemplo-olhar.js?v=58')).semear(); // serve para olhar e completo
   const h = hoje(), S = servicosDe('demo').map((s, i) => servico(s, i, true)), base = new URL('../exemplo/', import.meta.url).href;
   // ?demo&loja=Nome: a loja que vai ver a demonstração, sem a marca nem os trabalhos da Ellen (as fotos são as ideias livres da internet)
   const q0 = new URLSearchParams(location.search), outra = (q0.get('loja') || '').slice(0, 40), corQ = /^[0-9a-f]{6}$/i.test(q0.get('cor') || '') ? '#' + q0.get('cor') : '#9a4f6e';

@@ -117,7 +117,9 @@ export function barra() {
   if (!vigiaTema) { vigiaTema = 1; matchMedia('(prefers-color-scheme: dark)').addEventListener('change', barra); }
 }
 // fundo: 'vidro' (padrão), 'logo' (vidro com a logo atrás) ou 'liso'
-export function aplicaVisual(l) { aplicaCor(l.cor, l.amb); const h = document.documentElement; h.classList.toggle('nome-classico', l.letra === 'classica'); const f = l.fundo || 'vidro'; h.classList.toggle('vidro', f !== 'liso'); h.style.setProperty('--op', 100 - ([30, 50, 70].includes(+l.transp) ? +l.transp : 50) + '%'); h.classList.toggle('vd-logo', f === 'logo' && !!l.logo); h.style.setProperty('--vd-logo', /^data:image\/|^https:/.test(l.logo || '') ? `url("${l.logo.replace(/["\\\n]/g, '')}")` : 'none'); try { localStorage.setItem('unhas_fundo', f); } catch { } }
+// dourado: a dona liga em Ajustes; a Ellen já começa ligada porque a logo dela é em ouro
+export const temOuro = l => typeof l.ouro === 'boolean' ? l.ouro : l.instagram === 'ellen_nail_designers';
+export function aplicaVisual(l) { aplicaCor(l.cor, l.amb); const h = document.documentElement; h.classList.toggle('ouro', temOuro(l)); h.classList.toggle('nome-classico', l.letra === 'classica'); const f = l.fundo || 'vidro'; h.classList.toggle('vidro', f !== 'liso'); h.style.setProperty('--op', 100 - ([30, 50, 70].includes(+l.transp) ? +l.transp : 50) + '%'); h.classList.toggle('vd-logo', f === 'logo' && !!l.logo); h.style.setProperty('--vd-logo', /^data:image\/|^https:/.test(l.logo || '') ? `url("${l.logo.replace(/["\\\n]/g, '')}")` : 'none'); try { localStorage.setItem('unhas_fundo', f); } catch { } }
 // tira da logo até 5 cores que servem de cor da marca (ignora branco, preto e cinza)
 export async function coresDaLogo(src) {
   const im = new Image(); im.src = src; await im.decode();
