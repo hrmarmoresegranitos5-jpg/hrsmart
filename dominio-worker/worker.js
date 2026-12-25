@@ -26,7 +26,8 @@ const ATALHOS = {                                   // links curtos pra mandar n
 };
 
 async function puxar(req, caminho, search) {
-  const r = await fetch(PAGES + caminho + search, { method: req.method === 'HEAD' ? 'HEAD' : 'GET', redirect: 'follow', cf: { cacheTtl: 60, cacheEverything: true } });
+  const fixo = /\/fotos\/.*\.(webp|jpe?g|png|mp4)$/.test(caminho) || /\.(js|css)$/.test(caminho) && /[?&]v=\d+/.test(search);   // fotos, filmes e arquivos com versão: ficam guardados perto do cliente
+  const r = await fetch(PAGES + caminho + search, { method: req.method === 'HEAD' ? 'HEAD' : 'GET', redirect: 'follow', cf: { cacheTtl: fixo ? 3600 : 60, cacheEverything: true } });
   const h = new Headers(r.headers);
   h.set('x-hrsmart', 'dominio');
   if (caminho.endsWith('/cartao.html')) {
@@ -34,6 +35,7 @@ async function puxar(req, caminho, search) {
     h.set('cache-control', 'private, no-store');
   }
   else if (/\.html$|\/$/.test(caminho) || (h.get('content-type') || '').includes('text/html')) h.set('cache-control', 'no-cache');
+  else if (fixo && r.status === 200) h.set('cache-control', 'public, max-age=86400, stale-while-revalidate=604800');
   return new Response(r.body, { status: r.status, headers: h });
 }
 

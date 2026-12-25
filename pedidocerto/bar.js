@@ -22,7 +22,7 @@
   const lugar = (n, cls = '') => `<span class="bfm ${cls}" data-filme="${esc(n)}">${capaDe(n) ? `<img src="${capaDe(n)}" alt="" onerror="this.remove()">` : ''}</span>`;
   let parado = false;
   function monta() {
-    document.querySelectorAll('[data-filme]').forEach(l => { if (l.querySelector('video') || l.closest('.bc-a') || leve() || calmo() && !l.dataset.quer) return; const v = filme(l.dataset.filme); l.append(v); if (!(parado && l.closest('.hero'))) v.play().catch(() => { }); v.pronto.then(() => { if (v.isConnected && !(parado && v.closest('.hero'))) v.play().catch(() => { }); }).catch(() => { }); });
+    document.querySelectorAll('[data-filme]').forEach(l => { if (l.querySelector('video') || l.closest('.bc-a') || l.closest('.hero') && document.getElementById('barAb') || leve() || calmo() && !l.dataset.quer) return; const v = filme(l.dataset.filme); l.append(v); if (!(parado && l.closest('.hero'))) v.play().catch(() => { }); v.pronto.then(() => { if (v.isConnected && !(parado && v.closest('.hero'))) v.play().catch(() => { }); }).catch(() => { }); });
   }
   let marcado = 0; new MutationObserver(() => { if (marcado) return; marcado = 1; queueMicrotask(() => { marcado = 0; monta(); }); }).observe(document.documentElement, { childList: true, subtree: true });
   // tela do produto: o filme do preparo, e a foto certa quando escolhe o tamanho ou a fruta. Trocou a foto no painel, vale só a foto dela.
@@ -95,14 +95,14 @@
   const videoLoja = () => (S.loja.videos && S.loja.videos.length ? S.loja.videos : window.MARCA_VIDEOS || []).find(u => /^(https:\/\/|lojas\/)/.test(u)) || 'filme';
   function capa() { return `<div class="cv bcapa">${lugar(videoLoja())}</div>${leve() ? '' : `<button class="bpv" onclick="PCBar.pausa(this)">${calmo() || parado ? 'Assistir' : 'Pausar'}</button>`}`; }
   function pausa(b) { const l = b.parentNode.querySelector('[data-filme]'); let v = l.querySelector('video'); if (!v) { l.dataset.quer = 1; parado = false; monta(); b.textContent = 'Pausar'; return; } if (v.paused) { parado = false; v.play().catch(() => { }); b.textContent = 'Pausar'; } else { parado = true; v.pause(); b.textContent = 'Assistir'; } }
-  // abertura: o chopp cai na caneca e a marca aparece. Internet lenta não segura ninguém: sem o vídeo em 1 s, entra só a marca
+  // abertura (só no cardápio do cliente): a marca aparece na hora e o chopp cai na caneca. Internet lenta não segura ninguém
   function abertura() {
-    if (!bar() || calmo() || SS.getItem('pc_bar_ab') || document.getElementById('barAb')) return; SS.setItem('pc_bar_ab', '1');
+    if (!bar() || ui.view !== 'cliente' || calmo() || SS.getItem('pc_bar_ab') || document.getElementById('barAb')) return; SS.setItem('pc_bar_ab', '1');
     const d = document.createElement('div'), lg = im('logo'); d.id = 'barAb'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = `<div class="bab-f"></div><div class="bab-m">${lg ? `<img src="${esc(lg)}" alt="">` : ''}<b>${esc(S.loja.nome)}</b></div>`;
     let foi = 0; const sai = () => { if (foi) return; foi = 1; d.classList.add('sai'); setTimeout(() => { d.remove(); FILMES.delete('abre'); }, 600); }; d.onclick = sai; document.body.append(d);
     let veio = 0; const v = leve() ? null : filme('abre', 1);
-    if (v) { d.firstChild.append(v); v.pronto.then(() => { if (foi || veio === 2) return; veio = 1; d.classList.add('rola'); v.play().catch(() => { }); setTimeout(sai, 3100); }).catch(() => { }); }
-    setTimeout(() => { if (!veio) { veio = 2; d.classList.add('so'); setTimeout(sai, 1500); } }, v ? 1000 : 0);
+    if (v) { d.firstChild.append(v); v.pronto.then(() => { if (foi || veio === 2) return; veio = 1; d.classList.add('rola'); v.play().catch(() => { }); setTimeout(sai, 2900); }).catch(() => { }); }
+    setTimeout(() => { if (!veio) { veio = 2; sai(); } }, v ? 1600 : 1100);   // a marca aparece já no primeiro instante; o filme entra se chegar a tempo
   }
   function brinde(t, sub) {
     if (!bar() || calmo()) return false; const d = document.createElement('div'); d.className = 'bbr'; d.setAttribute('role', 'status'); d.innerHTML = `<div class="bbr-f"><img src="${PASTA}brinde.webp" alt=""></div><div class="bbr-t"><b>${esc(t)}</b><small>${esc(sub || '')}</small></div>`;
