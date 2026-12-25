@@ -5,8 +5,12 @@ import { mapaLink, intervalo, durServ, $, $$, esc, brl, parseYmd, addDays, hoje,
 const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
 // endereço profissional: bittencourtt.hrsmart.app.br (a barbearia vem do nome antes do domínio)
 const bidDominio = () => { const m = location.hostname.match(/^([a-z0-9-]+)\.hrsmart\.app\.br$/); return m && m[1] !== 'www' ? m[1] : ''; };
-const ANTIGO = new URLSearchParams(location.search).get('estilo') === 'antigo';   // ?estilo=antigo mostra a página como era, para comparar
 const bid = new URLSearchParams(location.search).get('b') || bidDominio() || (DB.modo === 'demo' ? window.DemoMarca.bid : '');
+// Visual da página: ?estilo=antigo ou ?estilo=novo só para comparar. A Bittencourtt de verdade fica no antigo até o Hugo escolher
+// (25/12/2026: o novo tinha ido ao ar sem ele aprovar). Quando ele aprovar o novo, é só tirar o nome dela desta lista.
+const SEM_RESPOSTA = /^bittencourt/;
+const PEDIDO = new URLSearchParams(location.search).get('estilo');
+const ANTIGO = PEDIDO === 'antigo' || (PEDIDO !== 'novo' && !new URLSearchParams(location.search).has('demo') && SEM_RESPOSTA.test(bid));
 
 async function iniciar() {
   try { await DB.init({publico:true}); } catch (e) { return erro('Sistema em manutenção. Tente novamente mais tarde.'); }

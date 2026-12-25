@@ -41,8 +41,8 @@ iframe.on{opacity:1;visibility:visible;transition:opacity .25s}
 </header>
 <script>try { localStorage.setItem("bb_cena_bittencourtt", "1"); } catch (e) {}</script><!-- aqui a comparação é direta: sem a abertura em cenas -->
 <main class="palco">
-  <iframe id="f-antes" class="on" title="Página de agendamento, visual de antes" src="agendar.html?demo&estilo=antigo"></iframe>
-  <iframe id="f-depois" title="Página de agendamento, visual novo" src="agendar.html?demo" loading="eager"></iframe>
+  <iframe id="f-antes" class="on" title="Página de agendamento, visual de antes" src="agendar.html?demo&marca=bittencourtt&estilo=antigo"></iframe>
+  <iframe id="f-depois" title="Página de agendamento, visual novo" data-src="agendar.html?demo&marca=bittencourtt&estilo=novo"></iframe>
 </main>
 <footer class="pe" id="pe">
   <span id="peT">Página de teste: o que marcar aqui não vai para a agenda.</span>
@@ -54,7 +54,11 @@ iframe.on{opacity:1;visibility:visible;transition:opacity .25s}
   var troca = document.getElementById('troca'), aviso = document.getElementById('aviso'), pe = document.getElementById('pe'), viu = { antes: true }, fechou = false;
   var TXT = { antes: 'Este é o visual de <b>antes</b>. Toque em <b>Depois</b> para ver o novo.', depois: 'Este é o visual <b>novo</b>. Toque em <b>Antes</b> para comparar.' };
   function mede() { document.documentElement.style.setProperty('--topo', document.getElementById('barra').offsetHeight + 'px'); }
+  // o novo só carrega depois que o antigo terminou (ou quando a pessoa toca): duas páginas juntas pesavam no celular
+  var nv = document.getElementById('f-depois'); function carrega() { if (nv.dataset.src) { nv.src = nv.dataset.src; delete nv.dataset.src; } }
+  document.getElementById('f-antes').addEventListener('load', function () { setTimeout(carrega, 1500); });
   function ver(v) {
+    if (v === 'depois') carrega();
     troca.dataset.v = v; viu[v] = true;
     troca.querySelectorAll('button').forEach(function (b) { var eu = b.dataset.v === v; b.setAttribute('aria-pressed', eu); b.classList.toggle('chama', !eu && !viu[b.dataset.v]); });
     document.getElementById('f-antes').classList.toggle('on', v === 'antes'); document.getElementById('f-depois').classList.toggle('on', v === 'depois');
