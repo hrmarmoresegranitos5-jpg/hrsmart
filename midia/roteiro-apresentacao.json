@@ -8,6 +8,10 @@
    "Entrou para conserto. Anote o aparelho, o defeito e o valor combinado."
   ],
   [
+   "01fab357",
+   "O estoque dá baixa sozinho a cada venda, e o sistema avisa antes de faltar."
+  ],
+  [
    "055d86c8",
    "Pronto! Tem ainda a vitrine online, com o estoque sempre atualizado. Agora é com você: toque em qualquer botão e teste à vontade."
   ],
@@ -24,8 +28,16 @@
    "Reservas. Dia, hora e pessoas, com confirmação no WhatsApp. Em dia de folga o sistema não deixa marcar."
   ],
   [
+   "079b846c",
+   "E você, que é o dono, acompanha tudo do celular, mesmo longe do bar: quanto vendeu hoje, a comparação com ontem, e quantas mesas estão ocupadas agora."
+  ],
+  [
    "088ae447",
    "Pausa sem confusão. O barbeiro vai almoçar? A agenda respeita a pausa e ninguém marca em cima."
+  ],
+  [
+   "0a34b4dd",
+   "Nos relatórios você vê o que mais vende, os melhores dias e horários, e quanto entrou em cada período. Sem planilha."
   ],
   [
    "0a801ebc",
@@ -74,6 +86,10 @@
   [
    "18a5ebe2",
    "O que precisa de atenção. Os filtros separam o que está acabando e o que está perto de vencer."
+  ],
+  [
+   "19319cc0",
+   "Este é o aplicativo do garçom. Ele vê todas as mesas, quanto cada uma já consumiu, quem está chamando e o que já ficou pronto."
   ],
   [
    "1cce8e1e",
@@ -152,6 +168,10 @@
    "Comece pelo aparelho. Bipe o IMEI ou digite o modelo."
   ],
   [
+   "30b8d330",
+   "Tem música ao vivo? O couvert entra com um toque, só para quem aceitou. E a conta de cada pessoa já sai pronta."
+  ],
+  [
    "30ce531f",
    "Cada projeto na sua etapa. Toque para avançar, ver as aprovações e marcar o pagamento."
   ],
@@ -162,6 +182,10 @@
   [
    "31fda4d8",
    "Bipou, entrou. O leitor lança o produto com o preço certo. Sem código? Digite o começo do nome e aperte Enter."
+  ],
+  [
+   "32443e31",
+   "No bar e na cozinha, os pedidos aparecem na tela, o mais antigo primeiro, com o tempo de cada um. Passou de dez minutos, fica amarelo. Passou de vinte, vermelho."
   ],
   [
    "329608f5",
@@ -196,6 +220,10 @@
    "Modo P D V: tela de caixa. No computador fixo a tela fica só com a venda, em letras grandes. Cancelar pede a senha do dono."
   ],
   [
+   "3fc389ce",
+   "Cada pessoa da mesa coloca o próprio nome e envia o pedido. Ele cai direto no bar e na cozinha, já separado na comanda dela."
+  ],
+  [
    "422d9755",
    "Receber. F 2 abre o pagamento: dinheiro com troco calculado, cartão ou Pix com QR do valor."
   ],
@@ -212,6 +240,14 @@
    "Quanto vale a sua hora. Preço menos material, pelo tempo que você leva de verdade. Assim você sabe o que compensa mais."
   ],
   [
+   "45c5d6c6",
+   "Cada produto tem foto, e alguns têm filme. O cliente escolhe o tamanho do chopp, ou a fruta da caipirinha, e a foto e o preço mudam na hora."
+  ],
+  [
+   "45e22363",
+   "E o sistema fica do seu jeito. Você liga só o que usa, e desliga o resto. Precisa de alguma coisa diferente? É só pedir, que a gente faz."
+  ],
+  [
    "479d4862",
    "TV do salão. Quem está sentado vê o cardápio com preços, a vitrine com fotos e o aviso quando sai pão do forno. Vende mais um café."
   ],
@@ -224,8 +260,20 @@
    "Ache o cliente. Pelo nome, telefone ou cidade, com tudo que ele já comprou."
   ],
   [
+   "506e74f8",
+   "No fim da noite, um toque fecha o dia: quantas vendas, quanto entrou em cada forma de pagamento, e o total."
+  ],
+  [
+   "51398a99",
+   "Para lançar, ele escolhe de quem é o pedido, toca nos produtos e envia. Sem papel, sem letra ruim, e sem correr até o balcão."
+  ],
+  [
    "51e09707",
    "Plano de marmitas. O cliente paga o mês. Um toque manda as marmitas do dia para a cozinha e o entregador. Pix pendente nunca conta como pago."
+  ],
+  [
+   "537eb61f",
+   "Esse é o sistema do seu bar: da mesa até o caixa, tudo no mesmo lugar. Agora é com você. Toque em qualquer tela e teste à vontade."
   ],
   [
    "54627de2",
@@ -268,6 +316,10 @@
    "Meta do mês. O anel enche conforme os pagamentos entram."
   ],
   [
+   "59ed9792",
+   "O happy hour também é automático. Você marca os dias e o horário, e o preço muda e volta sozinho no cardápio e no caixa. Ninguém precisa lembrar."
+  ],
+  [
    "5a896e2d",
    "Pix com QR na hora. F 2 fecha a venda: dinheiro (calcula o troco), cartão, Pix com QR do valor ou fiado."
   ],
@@ -280,8 +332,16 @@
    "Vendeu produto? Perfume, bebida ou pomada: vende aqui e baixa o estoque."
   ],
   [
+   "5fd45743",
+   "Na hora da conta, acabou a confusão. Cada um vê a sua parte e paga só o que é seu, com Pix, ali mesmo na mesa. Confirmou, a tela avisa na hora."
+  ],
+  [
    "60d36088",
    "Cozinha sem papel. Cada setor vê só o que é dele. Fica amarelo com 10 min e vermelho com 20."
+  ],
+  [
+   "61467413",
+   "Mudou o preço, ou acabou um produto? Você altera uma vez aqui, e vale na hora para o cliente, para o garçom e para o caixa."
   ],
   [
    "6193fc3b",
@@ -488,6 +548,10 @@
    "Pronto! Agora é com você: toque em qualquer botão e teste à vontade."
   ],
   [
+   "a203ba9b",
+   "O sistema também mostra quem é fiel e quem sumiu. Você manda uma oferta pelo WhatsApp para chamar de volta, só para quem autorizou receber."
+  ],
+  [
    "a382215b",
    "Olá! Este é o sistema da sua lanchonete. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?"
   ],
@@ -498,6 +562,10 @@
   [
    "a65b7b2f",
    "Leve para o contador. Baixe uma planilha com as vendas do período."
+  ],
+  [
+   "a73ea1a5",
+   "Começou a fazer, toca em iniciar. Terminou, toca em pronto. O garçom e o cliente ficam sabendo na mesma hora, sem ninguém gritar."
   ],
   [
    "a9c6f966",
@@ -526,6 +594,10 @@
   [
    "ad407aa9",
    "A lista da venda. Cada item com quantidade e valor. Lançou errado? Corrija na hora; depois de 3 minutos pede a senha do dono."
+  ],
+  [
+   "ae107b2b",
+   "Comece pela mesa. O cliente aponta a câmera do celular para o código da mesa, e o cardápio abre na hora, com o filme e a marca do seu bar. Ele não precisa instalar nada."
   ],
   [
    "b2480fe3",
@@ -566,6 +638,10 @@
   [
    "bd6eb731",
    "Vários iguais? Digita 6 asterisco e bipa. Cliente levou 6 refrigerantes? Digita 6 asterisco e bipa um só: entram os 6 de uma vez."
+  ],
+  [
+   "bd701118",
+   "Marcou um show? Ele aparece no cardápio na mesma hora, com o dia, o horário e o valor do couvert. O cliente já chega sabendo."
   ],
   [
    "bda022f0",
@@ -618,6 +694,10 @@
   [
    "c9ac93e7",
    "Cartão fidelidade no celular. Cortou e pagou, ganhou o selo. O cliente vê no próprio celular quanto falta para o prêmio."
+  ],
+  [
+   "cb1fe8ea",
+   "No caixa, a conta já chega somada: o que consumiu, os dez por cento e o couvert. Ninguém faz conta na mão, e nada fica esquecido."
   ],
   [
    "cb379d5c",
@@ -728,6 +808,10 @@
    "Olá! Este é o sistema da sua padaria. Em três minutinhos eu te mostro o dia a dia. Vamos lá?"
   ],
   [
+   "e2e09965",
+   "Precisou de alguma coisa? Um toque chama o garçom. O aviso chega no celular dele com o número da mesa."
+  ],
+  [
    "e32a2855",
    "A loja num olhar. Quanto vendeu hoje e no mês, e quanto dinheiro está parado no estoque."
   ],
@@ -758,6 +842,10 @@
   [
    "ef0ab985",
    "Bipou, entrou. O atendente só bipa o código de barras. O produto entra com o preço certo e o total vai somando, sem digitar nada."
+  ],
+  [
+   "f02575fb",
+   "Recebe em Pix, cartão ou dinheiro, com o troco já calculado. Dá para receber a conta inteira ou só a parte de cada um, e imprimir se quiser."
   ],
   [
    "f31dde87",

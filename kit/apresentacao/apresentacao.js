@@ -7,7 +7,7 @@
   'use strict';
   const base = new URL('./', document.currentScript.src).href, K = 'hr_voz';
   const ler = () => { try { return localStorage.getItem(K); } catch { return null; } };
-  let gravadas = new Set(), audio = null, ultimo = '', vez = 0;
+  let gravadas = new Set(), audio = null, som = null, ultimo = '', vez = 0;
   const pronta = fetch(base + 'voz/lista.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).then(l => { gravadas = new Set(l); }).catch(() => { });
 
   // tira o que não se lê (QR, emoji, HTML) e escreve por extenso o que a voz erraria
@@ -28,6 +28,10 @@
     ligar(on) { try { localStorage.setItem(K, on ? '1' : '0'); } catch { } if (on) tocar(ultimo); else HRVoz.parar(); pinta(); },
     botao: () => { const on = HRVoz.ligada(); return `<button type="button" class="hrv ${on ? 'on' : ''}" data-hrv aria-pressed="${on}" title="${on ? 'Desligar a voz' : 'Ligar a voz'}"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><span>${on ? 'Voz ligada' : 'Voz desligada'}</span></button>`; },
     dizer(html) { const t = limpar(html); ultimo = t; HRVoz.falas[codigo(t)] = t; HRVoz.parar(); if (HRVoz.ligada()) tocar(t); },
+    // iPhone: o som só toca sozinho no elemento que a pessoa já tocou uma vez; por isso é sempre o mesmo
+    destrava() { som = som || new Audio(); if (som.dataset.ok) return; som.dataset.ok = 1; som.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA='; som.play().catch(() => { }); },
+    pausar(on) { if (!audio) return; if (on) { audio.pause(); falando(false); } else if (!audio.ended) audio.play().catch(() => { }); },
+    estado: () => audio ? { t: audio.currentTime, d: audio.duration || 0, fim: audio.ended } : null,
     parar() { vez++; if (audio) { audio.pause(); audio = null; } try { speechSynthesis.cancel(); } catch { } falando(false); },
   };
   async function tocar(t) {
@@ -35,8 +39,8 @@
     await Promise.race([pronta, new Promise(r => setTimeout(r, 800))]); if (eu !== vez) return;
     const c = codigo(t);
     if (gravadas.has(c)) {
-      const a = audio = new Audio(`${base}voz/${c}.mp3`);
-      a.onplaying = () => eu === vez && falando(true); a.onended = () => eu === vez && falando(false); a.onerror = () => eu === vez && aparelho(t, eu);
+      const a = audio = som || new Audio(); a.src = `${base}voz/${c}.mp3`;
+      a.onplaying = () => eu === vez && falando(true); a.onended = () => eu === vez && falando(false); a.onerror = () => { if (eu === vez) { audio = null; aparelho(t, eu); } };
       a.play().catch(e => { if (eu === vez && e.name !== 'NotAllowedError' && e.name !== 'AbortError' && !a.error) aparelho(t, eu); });
     } else aparelho(t, eu);
   }

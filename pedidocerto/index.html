@@ -688,7 +688,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 .mesl i{animation:mesAcende .3s var(--hr-suave,ease) both;animation-delay:calc(var(--i)*35ms)}@keyframes mesAcende{from{opacity:0;transform:scale(.4)}}
 @media (prefers-reduced-motion:reduce){.faiscas{display:none}.brasa,.chama i,.calc-l li,.sfit.novo,.mesl i{animation:none!important}}
 </style>
-<link rel="stylesheet" href="finalizar.css?v=2">
+<link rel="stylesheet" href="finalizar.css?v=2"><link rel="stylesheet" href="mostra.css?v=1">
 </head>
 <body>
 <nav id="demo" data-pilula="nav">
@@ -1025,7 +1025,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
 <script src="monte.js?v=3"></script>
 <link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=5"></script>
-<script src="nuvem.js?v=4"></script><script src="bar.js?v=6"></script>
+<script src="nuvem.js?v=4"></script><script src="bar.js?v=6"></script><script src="mostra.js?v=1"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1321,10 +1321,14 @@ function comDono(acao,fn){pedirPin('PIN do dono',acao+(DEMO_PC?' (demonstração
 function ajuda(k,txt){let vis=true;try{vis=LS.getItem('pc_aj_'+k)!=='0'}catch(x){}
   if(window._tourOn)return '';
   if(!vis)return `<button class="btn sm noprint ajq" aria-label="Mostrar ajuda desta tela" title="Ajuda" onclick="try{LS.removeItem('pc_aj_${k}')}catch(x){};ui._aj='${k}';render()">?</button>`;
-  const AJ_T={caixa:'Como fechar a conta',cozinha:'Como usar a cozinha',entregador:'Como fazer as entregas',lucro:'Como ler o estudo de lucro',marmitas:'Como funciona o plano',reservas:'Como marcar reservas',self:'Como vender no self-service'};
+  const AJ_T={caixa:'Como fechar a conta',cozinha:'Como usar a cozinha',entregador:'Como fazer as entregas',lucro:'Como ler o estudo de lucro',marmitas:'Como funciona o plano',reservas:'Como marcar reservas',self:'Como vender no self-service',garcom:'Como atender as mesas',inicio:'Como ler o movimento de hoje',pedidos:'Como acompanhar os pedidos',relatorios:'Como ler os relatórios',cardapio:'Como mudar preço e produto',estoque:'Como cuidar do estoque',mesas:'Como usar as mesas e o QR',celular:'Como ligar os celulares',clientes:'Como trazer o cliente de volta',loja:'Como deixar do seu jeito',registro:'Como conferir quem fez o quê'};
   const fr=String(txt).split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ"“<])/),t=AJ_T[k]||fr[0].replace(/\.$/,''),it=AJ_T[k]?fr:(fr.length>1?fr.slice(1):[fr[0]]),ab=ui._aj===k;
-  return `<div class="card ajuda aj-smart noprint${ab?' aberto':''}" role="note"><button class="aj-cab" aria-expanded="${ab}" onclick="ui._aj=ui._aj==='${k}'?'':'${k}';render()"><span class="aj-ic" aria-hidden="true">💡</span><b>${t}</b><span class="aj-ver">${ab?'fechar':'como funciona'}</span></button>
-  ${ab?`<ul>${it.map(x=>`<li>${x}</li>`).join('')}</ul><div class="aj-pe"><button class="btn sm" onclick="try{LS.setItem('pc_aj_${k}','0')}catch(x){};ui._aj='';render()">Entendi, não mostrar mais</button></div>`:''}</div>`;}
+  return `<div class="card ajuda aj-smart noprint${ab?' aberto':''}" role="note"><button class="aj-cab" aria-expanded="${ab}" onclick="ui._aj=ui._aj==='${k}'?'':'${k}';render()"><span class="aj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.600 10.800c.7.6 1.100 1.300 1.100 2.200h5c0-.9.4-1.600 1.100-2.200A6 6 0 0 0 12 3z"/></svg></span><b>${t}</b><span class="aj-ver">${ab?'fechar':'como funciona'}</span></button>
+  ${ab?`<ul>${it.map(x=>`<li>${x}</li>`).join('')}</ul><div class="aj-pe"><button class="btn sm" onclick="try{LS.setItem('pc_aj_${k}','0')}catch(x){};ui._aj='';render()">Entendi, não mostrar mais</button>${ajMostra(k)}</div>`:''}</div>`;}
+/* "Me mostrar" abre a apresentação no passo desta tela (só na demonstração) */
+function ajPasso(k){return PASSOS_PC().findIndex(p=>p.tab?p.tab===k:p.v===k);}
+function ajMostra(k){if(!DEMO_PC||SO_CARDAPIO)return '';const m=window.PCMostra&&PCMostra.vale();if(m?!PCMostra.tem(k):ajPasso(k)<0)return '';return `<button class="btn acc hr-bt3d" onclick="ui._aj='';${m?`PCMostra.abre('${k}')`:`tour(ajPasso('${k}'))`}">Me mostrar</button>`;}
+const AJ_PN={inicio:'Aqui está o movimento de hoje, comparado com ontem na mesma hora. Toque em mesas, cozinha ou estoque para ir direto.',pedidos:'Todos os pedidos, com a situação de cada um. Toque no pedido para ver os itens.',relatorios:'Escolha o período. Veja o que mais vende, os melhores horários e as formas de pagamento.',cardapio:'Mude o preço, a foto ou o nome. Vale na hora para o cliente, o garçom e o caixa. Acabou um produto? Marque como esgotado.',estoque:'Cada venda dá baixa sozinha. Coloque o mínimo de cada produto e o sistema avisa antes de acabar.',mesas:'Cada mesa tem o seu código. Imprima e cole na mesa: o cliente aponta a câmera e pede.',celular:'Abra a câmera do celular da equipe no código da função: garçom, cozinha ou caixa. Cada um entra com o próprio PIN.',clientes:'Quem mais compra, os pontos de cada um e quem sumiu. Mande um cupom para trazer de volta.',loja:'Ligue só o que você usa. Desligar esconde, nada é apagado. Aqui também ficam o horário, a equipe e a sua marca.',registro:'Tudo que foi aberto, cancelado ou recebido, com a hora e quem fez.'};
 function avisoArmazenamento(){let ok=false;try{ok=LS.getItem('pc_aviso_ok')==='1'}catch(x){}
   return ok?'':`<div class="cookie noprint ${ui.cli.cart.length?'sobe':''}" role="note"><span>Guardamos seu pedido neste aparelho. Sem propaganda nem rastreio. <a href="privacidade.html">Privacidade</a></span><button class="btn sm" onclick="try{LS.setItem('pc_aviso_ok','1')}catch(x){};render()">Ok</button></div>`;}
 function rodapeCli(){const L=S.loja;
@@ -1960,7 +1964,7 @@ function vGarcom(){
   const hora=new Date().getHours(),oi=hora<12?'Bom dia':hora<18?'Boa tarde':'Boa noite';
   return `<div class="cli-bg"></div><div class="gw">
   <div class="ghead"><span class="gav">${esc(g.user.slice(0,1))}</span><div class="grow"><b>${oi}, ${esc(g.user)}</b><div class="mut small">${chs.length+prontos.length?`Você tem ${chs.length+prontos.length} ${chs.length+prontos.length>1?'coisas':'coisa'} para fazer`:'Tudo em dia por aqui 👌'}</div></div><button class="gsair" onclick="ui.gar.user='';SS.removeItem('pc_gar');render()">Sair</button></div>
-  <div class="gkpi"><div class="k ok"><b>${ocup}</b><span>ocupadas</span></div><div class="k"><b>${livres}</b><span>livres</span></div><div class="k warn ${chs.length?'on':''}"><b>${chs.length}</b><span>chamando</span></div><div class="k pr ${prontos.length?'on':''}"><b>${prontos.length}</b><span>prontos</span></div></div>${CHURR()?resHoje():''}
+  <div class="gkpi"><div class="k ok"><b>${ocup}</b><span>ocupadas</span></div><div class="k"><b>${livres}</b><span>livres</span></div><div class="k warn ${chs.length?'on':''}"><b>${chs.length}</b><span>chamando</span></div><div class="k pr ${prontos.length?'on':''}"><b>${prontos.length}</b><span>prontos</span></div></div>${CHURR()?resHoje():''}${ajuda('garcom','Toque na mesa para abrir, lançar um pedido ou fechar a conta. Quem chamou e o que ficou pronto aparece em cima, em Fazer agora.')}
   ${chs.length||prontos.length?`<div class="gsec">Fazer agora</div><div class="gavisos">
     ${chs.map(c=>`<div class="gav-it ${c.tipo}"${puxa(['Fui lá','pxAtender',{id:c.id},1])}><span class="gi">${ico[c.tipo]||'🔔'}</span><div class="grow"><b>${esc(mn(c.mesa))}</b><div class="small">${nomeCh[c.tipo]||esc(c.tipo)} · há <span data-t="${c.em}"></span></div></div><button class="btn acc hr-bt3d" onclick="atender('${c.id}')">Fui lá</button></div>`).join('')}
     ${prontos.map(o=>`<div class="gav-it pronto"${puxa(['Entreguei','pxEntregar',{pid:o.p.id,ix:o.ix},1])}><span class="gi">🍽️</span><div class="grow"><b>${esc(mn(o.p.mesa))}</b><div class="small">${o.it.qtd}x ${esc(o.it.nome)} está pronto</div></div><button class="btn ok hr-bt3d" onclick="entregar(${o.p.id},${o.ix})">Entreguei</button></div>`).join('')}</div>`:''}
@@ -2251,7 +2255,7 @@ const fsLer=d=>Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,v
 const DEMO_PC=!PC;
 if(DEMO_PC){const b=document.getElementById('btTour');if(b)b.hidden=false;{const q=document.getElementById('btRamo');if(q&&!window.PC_RAMO&&!window.MARCA_PRODS&&window.PCRamos)q.hidden=false;}
   /* voz da apresentação (kit/apresentacao): só na demonstração; sem internet a apresentação segue sem voz */
-  if(location.protocol!=='file:'){const i=location.pathname.indexOf('/pedidocerto'),k=(i<0?'/':location.pathname.slice(0,i+1))+'kit/apresentacao/apresentacao',c=document.createElement('link'),j=document.createElement('script');c.rel='stylesheet';c.href=k+'.css?v=2';j.src=k+'.js?v=2';document.head.append(c,j);}}
+  if(location.protocol!=='file:'){const i=location.pathname.indexOf('/pedidocerto'),k=(i<0?'/':location.pathname.slice(0,i+1))+'kit/apresentacao/apresentacao',c=document.createElement('link'),j=document.createElement('script');c.rel='stylesheet';c.href=k+'.css?v=2';j.src=k+'.js?v=3';document.head.append(c,j);}}
 const TIPOS_PED=[['desligar','Poder desligar algo que não uso'],['funcao','Uma função nova'],['naoGostou','Não gostei de algo'],['outro','Outra coisa']];
 function pedirHR(){
   modal(`<h3>Pedir à HR Smart</h3><p class="mut small">Conte o que quer mudar. Chega na hora pra HR Smart.</p><label class="f">O que você quer?</label><select id="phTipo">${TIPOS_PED.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>
@@ -2337,7 +2341,7 @@ function vPainel(){
   <nav>${PNAVv().map(([k,ic,n])=>`<button class="${t===k?'on':''}" onclick="ui.pn.tab='${k}';render();scrollTo(0,0)"><span class="ic">${ic}</span>${n}${badge[k]?`<span class="bdg">${badge[k]}</span>`:''}</button>`).join('')}</nav>
   <div class="sfoot">Pedido Certo · HR Smart<br><a href="#" onclick="SS.removeItem('pc_dono');render();return false">Sair do painel</a></div></aside>
   <section class="pnm"><header class="pnh"><div><h2>${nav[1]} ${nav[2]}</h2><span class="mut small">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</span></div><div class="row"><span class="live"><i class="dot ok"></i>ao vivo</span>${chs?`<button class="btn sm" style="border-color:var(--warn)" onclick="setView('garcom')">🙋 ${plural(chs,'chamado')}</button>`:''}<button class="btn sm ${S.loja.pausado?'acc':''}" onclick="S.loja.pausado=!S.loja.pausado;log(S.loja.pausado?'Pausou os pedidos':'Voltou a receber pedidos');save()">${S.loja.pausado?'▶ Voltar a receber':'⏸ Pausar pedidos'}</button></div></header>
-  ${t==='inicio'?NT.pergunta():''}${f()}</section></div>`;
+  ${AJ_PN[t]?ajuda(t,AJ_PN[t]):''}${t==='inicio'?NT.pergunta():''}${f()}</section></div>`;
 }
 /* ===== Quanto tirar do freezer hoje (churrascaria, 21/12) =====
    Média do mesmo dia da semana nas últimas 4 semanas, por tipo de carne, + 10% de folga.
@@ -2628,7 +2632,7 @@ function tourAlvo(){document.querySelectorAll('.tour-alvo').forEach(e=>e.classLi
 function posTour(){const el=$('#tour');if(!el||el.classList.contains('compacto'))return;el.classList.remove('em-cima');const a=$('.tour-alvo');if(!a)return;const r=a.getBoundingClientRect();if(r.top+r.height/2>innerHeight*.5&&r.height<innerHeight*.7)el.classList.add('em-cima');}
 addEventListener('resize',()=>posTour());addEventListener('scroll',()=>posTour(),true);
 function tour(i=0){
-  if(!DEMO_PC||SO_CARDAPIO)return;const P=PASSOS_PC();i=Math.max(0,Math.min(P.length-1,i));const p=P[i];ui.tour=i;window._tourOn=true;closeModal();if(window.PCMonte)PCMonte.fechar(true);
+  if(window.PCMostra&&PCMostra.vale())return PCMostra.capa();if(!DEMO_PC||SO_CARDAPIO)return;const P=PASSOS_PC();i=Math.max(0,Math.min(P.length-1,i));const p=P[i];ui.tour=i;window._tourOn=true;closeModal();if(window.PCMonte)PCMonte.fechar(true);
   if(p.gar){ui.gar.user=S.garcons[0].nome;SS.setItem('pc_gar',ui.gar.user);}
   if(p.cx){SS.setItem('pc_cxu',S.garcons[0].nome);}
   if(p.v==='caixa'&&CHURR()){if(p.self){if(!(ui.self&&ui.self.on))abrirSelf();}else if(ui.self)ui.self.on=false;}
@@ -2922,7 +2926,7 @@ function cliEnviar(tel){const c=cliLista().find(x=>x.tel===tel);if(!c)return;
   const L=cliLista();const el=document.getElementById('campLista');if(el)el.innerHTML=cliCampLinhas(cliSel.lista.map(t=>L.find(x=>x.tel===t)).filter(Boolean));}
 function pnRegistro(){return `<div class="card"><p class="mut small">Tudo que foi aberto, cancelado, transferido ou recebido, com hora e quem fez.</p>${S.registro.length?S.registro.slice(0,80).map(r=>`<div class="tot small"><span>${esc(r.acao)}</span><span class="mut">${hhmm(r.em)} · ${esc(r.quem)}</span></div>`).join(''):'<p class="mut">Nada ainda.</p>'}</div>`;}
 
-render();if(window.PCBar&&!window._tourOn)PCBar.abertura();setInterval(()=>{if(window.PCBar&&PCBar.bar()&&ui.view==='cliente'&&!$('#modal').classList.contains('on')&&!!PCBar.happy()!==!!window._hhAnt){window._hhAnt=!!PCBar.happy();render();}},20000);window._hhAnt=!!(window.PCBar&&PCBar.happy());migrarPins().then(render);
+render();if(window.PCMostra)PCMostra.convite();if(window.PCBar&&!window._tourOn)PCBar.abertura();setInterval(()=>{if(window.PCBar&&PCBar.bar()&&ui.view==='cliente'&&!$('#modal').classList.contains('on')&&!!PCBar.happy()!==!!window._hhAnt){window._hhAnt=!!PCBar.happy();render();}},20000);window._hhAnt=!!(window.PCBar&&PCBar.happy());migrarPins().then(render);
 if(matchMedia('(max-width:820px)').matches&&!matchMedia('(display-mode: standalone)').matches){const b=document.getElementById('btinst');if(b)b.style.display='';}
 let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pcInst=e;});
 function instalarApp(){if(window.HRInstalar&&HRInstalar.celular)return HRInstalar.abre({nome:window.MARCA_LOJA||'Pedido Certo',sub:'Aplicativo da equipe'});if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}

@@ -41,3 +41,4 @@ html:has(#modal.on),html:has(#modal.on) body{overflow:hidden}
 .ck-eu{display:flex;align-items:center;justify-content:space-between;gap:12px}.ck-eu span{min-width:0;display:grid}.ck-eu small{font-size:15px;opacity:.8}.ck-eu .btn{min-height:48px;flex:none}#eucampos[hidden],#eubox[hidden]{display:none}
 #mbox:has(.px-ok){position:relative}#mbox:has(.px-ok)>.x{position:absolute;top:12px;right:12px;float:none;z-index:3}
 .steps div.on{background:#15803d!important;color:#fff!important}
+#mbox>.x+h3{min-height:44px;display:flex;align-items:center;margin-top:0}
