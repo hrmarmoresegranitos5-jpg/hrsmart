@@ -714,6 +714,13 @@ async function telaCriar() {
   const outroGmail = cv && cv.email && cv.email !== DB.user.email;
   const outroTipo = cv && cv.tipo !== 'mercadinho';
   const valido = cv && !outroTipo && !cv.usado && !cv.cancelado && (!cv.validoAte || cv.validoAte >= hojeStr()) && !outroGmail;
+  // Sem link de acesso: é dono querendo conhecer (pede o teste grátis) ou é do caixa (usa o código)
+  if (!cv && !DEMO && window.HRTeste) {
+    const pad = localStorage.getItem('mc_segmento') === 'padaria' || /[?&]app=padaria\b/.test(location.search); telaCheia('');
+    return HRTeste.abre({ alvo: $('.caixa-login'), sistema: pad ? 'padaria' : 'mercadinho', user: DB.user, banco: { get: (c, i) => DB.get(c, i), cria: (c, i, d) => DB.set(c, i, d, false, { esperar: true }), token: () => DB.token() }, classes: { pri: 'bt pri grande bloco', sec: 'bt bloco' }, privacidade: '../kit/teste/privacidade.html',
+      extra: `<p class="hrt-m">Trabalha no caixa? Peça o código para o dono:</p>${blocoCodigo()}<button class="bt bloco" data-sair>Usar outro Gmail</button>`, depois: ligarComuns,
+      liberado: c => { SS.set('mc_convite', c); location.href = location.pathname + (pad ? '?app=padaria' : ''); } });
+  }
   if (!valido) {
     telaCheia(`<h2>Olá, ${esc(prim(DB.user.nome))}!</h2>
       <p class="suave">O Gmail <b>${esc(DB.user.email)}</b> ainda não faz parte de nenhum mercadinho.</p>
@@ -727,13 +734,13 @@ async function telaCriar() {
   const m = cv.modelo || {};
   telaCheia(`<span class="tag verde">${ic('ok')} Link de acesso da HR Smart</span>
     <h2 style="margin-top:10px">Bem-vindo, ${esc(prim(DB.user.nome))}!</h2>
-    <p class="suave">Vamos criar o seu mercadinho. O Gmail <b>${esc(DB.user.email)}</b> vai ser o dono (acesso a tudo).</p>
+    <p class="suave">Vamos criar ${m.segmento === 'padaria' ? 'a sua padaria' : 'o seu mercadinho'}. O Gmail <b>${esc(DB.user.email)}</b> vai ser o dono (acesso a tudo).</p>
     <form id="fCriar">
-      ${campoHTML({ id: 'cNome', label: 'Nome do mercadinho', valor: cv.empresa || m.nome || '', obrig: true })}
-      ${campoHTML({ id: 'cZap', label: 'WhatsApp do mercadinho', tipo: 'tel', valor: telBonito(cv.whatsapp || ''), ph: '(74) 9 9999-9999' })}
+      ${campoHTML({ id: 'cNome', label: m.segmento === 'padaria' ? 'Nome da padaria' : 'Nome do mercadinho', valor: cv.empresa || m.nome || '', obrig: true })}
+      ${campoHTML({ id: 'cZap', label: m.segmento === 'padaria' ? 'WhatsApp da padaria' : 'WhatsApp do mercadinho', tipo: 'tel', valor: telBonito(cv.whatsapp || ''), ph: '(74) 9 9999-9999' })}
       ${campoHTML({ id: 'cCidade', label: 'Cidade', valor: cv.cidade || '', ph: 'Pilão Arcado - BA' })}
       ${campoHTML({ id: 'cEnd', label: 'Endereço (sai no cupom)', valor: m.endereco || '' })}
-      <button class="bt pri grande bloco" type="submit">Criar meu mercadinho</button>
+      <button class="bt pri grande bloco" type="submit">${m.segmento === 'padaria' ? 'Criar minha padaria' : 'Criar meu mercadinho'}</button>
     </form><button class="bt bloco" data-sair style="margin-top:10px">Usar outro Gmail</button>`);
   ligarComuns();
   $('#fCriar').onsubmit = async ev => {
@@ -746,7 +753,7 @@ async function telaCriar() {
       await DB.criarMercadinho(bid, {
         nome, logo: m.logo || '', whatsapp: zap, telefone: telBonito(zap), cidade: $('#f_cCidade').value.trim() || cv.cidade || '',
         endereco: $('#f_cEnd').value.trim(), cnpj: m.cnpj || '', equipePrevista: (m.equipe || []).filter(Boolean),
-        config: { modulos: {}, cupom: { largura: +m.largura || 58, auto: !!m.cupomAuto, msg: m.msgCupom || CFG_PADRAO.cupom.msg }, balanca: { ...CFG_PADRAO.balanca, ativa: m.balanca !== false }, descontoCaixaPct: m.descontoCaixaPct ?? 5, validadeDias: 15 },
+        config: { ...(m.segmento ? { segmento: m.segmento } : {}), modulos: {}, cupom: { largura: +m.largura || 58, auto: !!m.cupomAuto, msg: m.msgCupom || CFG_PADRAO.cupom.msg }, balanca: { ...CFG_PADRAO.balanca, ativa: m.balanca !== false }, descontoCaixaPct: m.descontoCaixaPct ?? 5, validadeDias: 15 },
       }, cv.id || CONVITE);
       SS.set('mc_convite', null); location.href = location.pathname;
     } catch (e) { console.error(e); bt.disabled = false; toast('Erro ao criar: ' + (e.code || e.message), 'erro', 6000); }

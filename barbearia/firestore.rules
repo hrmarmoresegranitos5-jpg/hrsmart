@@ -373,5 +373,26 @@ service cloud.firestore {
       match /materiais/{id}  { allow read, write: if dono(bid); }
       match /bloqueios/{id}  { allow read, write: if dono(bid); }
     }
+
+    // ===== TESTE GRÁTIS: quem instalou pede, a HR Smart decide no painel (kit/teste) — só blocos novos; os de cima continuam valendo
+    // Um pedido por conta em cada sistema (o id sai da conta). Quem pede só lê o próprio pedido e não muda nada depois de mandar.
+    function pedeTeste(d) {
+      return d.keys().hasOnly(['tipo', 'sistema', 'bid', 'loja', 'nome', 'whatsapp', 'cidade', 'email', 'ramo', 'texto', 'status', 'em', 'aceiteEm'])
+        && d.tipo == 'teste' && d.status == 'novo' && d.bid == ''
+        && d.loja is string && d.loja.size() >= 2 && d.loja.size() <= 60 && d.nome is string && d.nome.size() >= 2 && d.nome.size() <= 60
+        && d.whatsapp is string && d.whatsapp.matches('^[0-9]{12,13}$') && d.cidade is string && d.cidade.size() >= 2 && d.cidade.size() <= 50
+        && d.ramo in ['', 'unhas', 'olhar', 'completo'] && d.texto is string && d.texto.size() <= 200
+        && d.em is string && d.em.size() <= 30 && d.aceiteEm is string && d.aceiteEm.size() > 10 && d.aceiteEm.size() <= 30;
+    }
+    match /hrsm_pedidos/{id} {
+      allow get: if logado() && resource == null && id.matches('^p[0-9a-f]{28}$');
+      allow get: if logado() && resource.data.tipo == 'teste' && resource.data.email == meuEmail();
+      // Sistemas com login: o pedido sai no e-mail de quem entrou
+      allow create: if logado() && id.matches('^p[0-9a-f]{28}$') && pedeTeste(request.resource.data)
+        && request.resource.data.sistema in ['barbearia', 'mercadinho', 'padaria', 'unhas'] && request.resource.data.email == meuEmail();
+      // Pedido Certo para Windows (não tem login): o id é sorteado no computador da loja
+      allow create: if id.matches('^p[0-9a-f]{28}$') && pedeTeste(request.resource.data)
+        && request.resource.data.sistema == 'pedidocerto' && request.resource.data.email == '';
+    }
   }
 }

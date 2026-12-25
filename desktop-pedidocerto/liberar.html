@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Pedido Certo</title>
+<style>
+:root{--f:#e6e8f3;--c:#fff;--t:#1a1a1b;--s:#4a484e;--l:#d3d3da;--b:#17171a;--bt:#fff}
+@media(prefers-color-scheme:dark){:root{--f:#101218;--c:#1b1b20;--t:#ececec;--s:#c4c1c8;--l:#3a3a42;--b:#f2f2f3;--bt:#17171a}}
+*{box-sizing:border-box;margin:0}body{min-height:100vh;display:grid;place-items:center;padding:28px 18px;background:var(--f);color:var(--t);font:17px/1.45 "Segoe UI",system-ui,sans-serif}
+main{width:min(460px,100%);background:var(--c);border:1px solid var(--l);border-radius:22px;padding:28px;display:grid;gap:16px}
+.m{display:flex;align-items:center;gap:14px;font-weight:700;font-size:19px}.m img{width:56px;height:56px;border-radius:14px}.m small{display:block;font-weight:400;font-size:14px;color:var(--s)}
+h1{font-size:27px;line-height:1.15;letter-spacing:-.015em}p{color:var(--s)}form{display:grid;gap:14px}label{display:grid;gap:6px;font-weight:600;font-size:15px}
+input{min-height:50px;padding:10px 14px;border-radius:14px;border:1px solid var(--l);background:transparent;color:inherit;font:inherit;font-weight:400;width:100%}
+:focus-visible{outline:3px solid #5b8def;outline-offset:2px}
+.b{min-height:54px;border-radius:14px;border:1px solid var(--l);background:transparent;color:inherit;font:inherit;font-weight:650;cursor:pointer;display:grid;place-items:center;text-decoration:none;width:100%}.b.p{background:var(--b);color:var(--bt);border-color:transparent}.b:disabled{opacity:.6;cursor:default}
+.e{color:#c62f2f;font-weight:600}@media(prefers-color-scheme:dark){.e{color:#ff8a80}}.q{font-size:14px}.q a{color:inherit}[hidden]{display:none!important}
+</style></head><body><main><div class="m"><img src="/icons/app-192.png" alt=""><span>Pedido Certo<small>Feito pela HR Smart</small></span></div><div id="x" style="display:grid;gap:16px"></div>
+<a class="b" href="https://hrsmart.app.br/pedidocerto/" target="_blank" rel="noopener">Ver com dados de exemplo</a></main>
+<script>
+const x = document.getElementById('x'), esc = s => { const d = document.createElement('i'); d.textContent = s; return d.innerHTML; }; let tela = '';
+const falar = r => r.contato ? `<a class="b p" target="_blank" rel="noopener" href="https://wa.me/${r.contato}?text=${encodeURIComponent('Oi! Quero continuar com o Pedido Certo em ' + (r.loja || 'minha loja') + '.')}">Falar com a HR Smart</a>` : '';
+const T = {
+  sem: () => `<h1>Peça seu teste grátis</h1><p>Conte qual é a sua loja. A HR Smart olha o pedido e libera o programa.</p><form novalidate><label>Nome da loja<input name="loja" maxlength="60"></label><label>Seu nome<input name="nome" maxlength="60"></label><label>Seu WhatsApp<input name="whatsapp" type="tel" maxlength="20" placeholder="(74) 99999-9999"></label><label>Cidade<input name="cidade" maxlength="50"></label><p class="e" role="alert" hidden></p><button class="b p">Pedir meu teste grátis</button><p class="q">Usamos esses dados só para responder o seu pedido. <a href="https://hrsmart.app.br/kit/teste/privacidade.html" target="_blank" rel="noopener">Privacidade e termos</a></p></form>`,
+  pedido: r => `<h1>Pedido enviado</h1><p>A HR Smart recebeu o pedido de <b>${esc(r.loja)}</b>. A resposta também pode chegar no seu WhatsApp.</p><p>Quando liberar, o programa abre sozinho. Se fechar, é só abrir de novo depois.</p>`,
+  recusado: r => `<h1>O teste não foi liberado</h1><p>Se quiser usar o Pedido Certo, fale com a HR Smart.</p>${falar(r)}`,
+  terminou: r => `<h1>Seu teste grátis terminou</h1><p>Os pedidos, o cardápio e os clientes estão guardados neste computador. Para continuar, fale com a HR Smart.</p>${falar(r)}<button class="b" data-ver>Já combinei, conferir agora</button>`,
+  pausado: r => `<h1>O programa está pausado</h1><p>Seus dados estão guardados neste computador. Fale com a HR Smart para voltar a usar.</p>${falar(r)}<button class="b" data-ver>Já combinei, conferir agora</button>`
+};
+function mostra(r) { if (r.permitido) return location.reload(); if (tela === r.status) return; tela = r.status; x.innerHTML = (T[r.status] || T.sem)(r); }
+const pega = agora => fetch('/api/teste' + (agora ? '?agora' : '')).then(r => r.json()).then(mostra);
+x.addEventListener('click', async e => { const b = e.target.closest('[data-ver]'); if (!b) return; b.disabled = true; b.textContent = 'Conferindo…'; await pega(1).catch(() => {}); setTimeout(() => { b.disabled = false; b.textContent = 'Ainda não liberou. Conferir de novo'; }, 600); });
+x.addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, er = f.querySelector('.e'), b = f.querySelector('button'), d = Object.fromEntries(new FormData(f)); er.hidden = true;
+  const falta = [['loja', 'Escreva o nome da loja.'], ['nome', 'Escreva o seu nome.'], ['whatsapp', 'Confira o WhatsApp, com o DDD.'], ['cidade', 'Escreva a sua cidade.']].find(([k]) => k === 'whatsapp' ? !/^(55)?\d{10,11}$/.test(d[k].replace(/\D/g, '')) : d[k].trim().length < 2);
+  if (falta) { er.textContent = falta[1]; er.hidden = false; return f[falta[0]].focus(); }
+  b.disabled = true; b.textContent = 'Mandando…'; let r; try { r = await (await fetch('/api/teste', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })).json(); } catch { r = { erro: 'Não consegui mandar o pedido. Tente de novo.' }; }
+  if (r.erro) { er.textContent = r.erro; er.hidden = false; b.disabled = false; b.textContent = 'Pedir meu teste grátis'; } else mostra(r);
+});
+pega(); setInterval(() => pega().catch(() => {}), 5000);
+</script></body></html>

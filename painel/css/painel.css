@@ -348,3 +348,5 @@ html, body { font-family: Archivo, system-ui, -apple-system, "Segoe UI", sans-se
   #nav.hr-vidro button { color: #434a59; } #nav.hr-vidro button.on { color: #15171c; } #nav:not(.hr-vidro) { background: rgba(255, 255, 255, .94); }
   body #hrav { --av-bg: rgba(255, 255, 255, .9); --av-tx: #15171c; --av-su: #4a5160; --av-li: rgba(20, 24, 40, .12); --av-aro: rgba(20, 24, 40, .1); --av-bt: #15171c; --av-btx: #fff; --av-ok: #0f7a48; --av-at: #8a5a00; }
 }
+/* liberar teste grátis: dias com − e + */
+.tst-d { display: grid; grid-template-columns: 52px 1fr 52px; gap: 10px; align-items: center; } .tst-d b { text-align: center; font-size: 22px; } .tst-d .btn { min-height: 48px; font-size: 22px; justify-content: center; } .ped-cli details, .card > details { border-top: 1px solid var(--line, rgba(255,255,255,.08)); } .card > details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }

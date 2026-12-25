@@ -4,7 +4,7 @@ import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCur
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=1';
-const VERSAO = 79;
+const VERSAO = 80;
 
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -169,17 +169,17 @@ function telaLogin() {
   window.HRLogo ? HRLogo.monta($('#loginLogo')) : $('#loginLogo').innerHTML = logoHR('l');
 }
 // ---------- Notificação de pedido de cliente ----------
-const TIPO_PED = { desligar: 'Quer poder desligar', funcao: 'Quer uma função nova', naoGostou: 'Não gostou', outro: 'Pedido' };
+const TIPO_PED = { desligar: 'Quer poder desligar', funcao: 'Quer uma função nova', naoGostou: 'Não gostou', outro: 'Pedido', teste: 'Quer testar grátis' };
 function avisarPedido(x) {
   const t = `${TIPO_PED[x.tipo] || 'Pedido'} · ${x.loja || x.bid}`;
   const nf = fotosPed(x.id).length;
-  if (window.HRAviso) HRAviso.mostra({ id: 'ped' + x.id, tipo: 'info', marca: x.loja || x.bid, titulo: TIPO_PED[x.tipo] || 'Pedido', texto: (x.texto || '').slice(0, 160), tempo: 15000, acoes: [{ t: nf ? `Ver pedido e ${nf} foto${nf > 1 ? 's' : ''}` : 'Ver pedido', pri: 1, faz: () => ACT.pedAbrir({ dataset: { id: x.id } }) }] }); else toast('🔔 ' + t, 'ok');
+  if (window.HRAviso) HRAviso.mostra({ id: 'ped' + x.id, tipo: 'info', marca: x.loja || x.bid, titulo: TIPO_PED[x.tipo] || 'Pedido', texto: (x.texto || '').slice(0, 160), tempo: 15000, acoes: [x.tipo === 'teste' ? { t: 'Decidir', pri: 1, faz: () => ACT.testeLib({ dataset: { id: x.id } }) } : { t: nf ? `Ver pedido e ${nf} foto${nf > 1 ? 's' : ''}` : 'Ver pedido', pri: 1, faz: () => ACT.pedAbrir({ dataset: { id: x.id } }) }] }); else toast('🔔 ' + t, 'ok');
   try { const c = new (window.AudioContext || window.webkitAudioContext)(); [784, 1047].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; o.connect(g); g.connect(c.destination); const t0 = c.currentTime + i * .18; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.25, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .4); o.start(t0); o.stop(t0 + .45); }); } catch { }
   try { if ('Notification' in window && Notification.permission === 'granted') navigator.serviceWorker?.getRegistration().then(r => r ? r.showNotification('HR Smart · pedido de cliente', { body: t + '\n' + (x.texto || ''), tag: 'ped-' + x.id, icon: 'icons/icon-192.png' }) : new Notification('HR Smart · pedido de cliente', { body: t })); } catch { }
   try { navigator.vibrate?.([80, 60, 80]); } catch { }
 }
 function blocoPedidos() {
-  const l = (S.peds || []).filter(x => x.status === 'novo').sort((a, b) => (b.em || '').localeCompare(a.em || ''));
+  const l = (S.peds || []).filter(x => x.status === 'novo' && x.tipo !== 'teste').sort((a, b) => (b.em || '').localeCompare(a.em || ''));
   if (!l.length) return '';
   const perm = 'Notification' in window && (Notification.permission === 'default' || (Notification.permission === 'granted' && !localStorage.getItem('hr_push')));
   return `<section class="card ped-cli"><div class="ped-cab"><h2>${I.bell} Pedidos dos clientes <i class="ped-n">${l.length}</i></h2>${perm ? '<button class="btn sm" data-act="notifOn">Ativar notificação</button>' : ''}</div>
@@ -240,7 +240,7 @@ function vInicio() {
   const sem7 = addDays(hoje(), 7), logo = abertas.filter(c => status(c).k !== 'atrasada' && c.venc <= sem7), logoV = logo.reduce((t, c) => t + aReceberDe(c), 0);
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
-  ${NT.pergunta()}${blocoPedidos()}${blocoTestes()}${blocoVender()}${blocoInst()}
+  ${NT.pergunta()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${blocoVender()}${blocoInst()}
   <div class="kpis">
     <div class="kpi hero"><small>Entra por mês</small><b>${brl(mrr)}</b><span>${perm ? `+ ${brl(perm)} em permuta · ` : ''}${ativos.length} cliente${ativos.length === 1 ? '' : 's'} ativo${ativos.length === 1 ? '' : 's'}</span></div>
     <div class="kpi"><small>Recebido em ${MES[+atual.slice(5) - 1]}</small><b class="ok">${brl(receb)}</b><span>${doMes.filter(c => status(c).k === 'paga').length} de ${doMes.length} mensalidades</span></div>
@@ -1142,9 +1142,58 @@ ACT.combinar = async el => {
 };
 ACT.maisTeste = async el => { const l = licDe(el.dataset.b), f = sobraTeste(l); el.disabled = true; await DB.set('/licencas', l.id, { testeDias: (+l.testeDias || 7) + 7 - Math.min(0, f || 0), ...(l.motivoTeste ? { bloqueado: false, motivo: '', motivoTeste: false } : {}) }, true); toast('Mais 7 dias de teste', 'ok'); };
 function blocoTestes() {
-  const l = (S.lics || []).filter(x => x.plano === 'teste' && lojaDe(x.id)).map(x => ({ ...x, f: sobraTeste(x) })).sort((a, b) => a.f - b.f); if (!l.length) return '';
-  return `<section class="card"><h3>${I.bell} Testes grátis</h3>${l.map(x => `<div class="ped-i"><div><b>${esc(lojaDe(x.id).nome || x.id)}</b> ${chipPlano(x)}<br><small class="mut">${sistemaDe(x.id)}${x.valorMes ? ` · depois, ${brl(x.valorMes)} por mês` : ''}</small></div><div class="ped-b"><button class="btn sm" data-act="maisTeste" data-b="${esc(x.id)}">Mais 7 dias</button><button class="btn sm pri" data-act="combinado" data-b="${esc(x.id)}">Combinar</button></div></div>`).join('')}</section>`;
+  const l = (S.lics || []).filter(x => x.plano === 'teste' && lojaDe(x.id)).map(x => ({ ...x, f: sobraTeste(x) })).sort((a, b) => a.f - b.f), pc = pcTestes(); if (!l.length && !pc) return '';
+  return `<section class="card"><h3>${I.bell} Testes grátis</h3>${l.map(x => `<div class="ped-i"><div><b>${esc(lojaDe(x.id).nome || x.id)}</b> ${chipPlano(x)}<br><small class="mut">${sistemaDe(x.id)}${x.valorMes ? ` · depois, ${brl(x.valorMes)} por mês` : ''}</small></div><div class="ped-b"><button class="btn sm" data-act="maisTeste" data-b="${esc(x.id)}">Mais 7 dias</button><button class="btn sm pri" data-act="combinado" data-b="${esc(x.id)}">Combinar</button></div></div>`).join('')}${pc}</section>`;
 }
+// ---------- Quem instalou e pediu teste grátis (kit/teste): o Hangel libera ou não. Fica em /hrsm_pedidos, tipo 'teste' ----------
+const SIS_T = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', padaria: 'Padaria', unhas: 'Estúdio', pedidocerto: 'Pedido Certo' }, RAMO_T = { unhas: 'unhas', olhar: 'sobrancelhas e cílios', completo: 'unhas, sobrancelhas e cílios' };
+const nomeSisT = x => (SIS_T[x.sistema] || x.sistema || '') + (x.ramo ? ' de ' + (RAMO_T[x.ramo] || x.ramo) : '') + (x.sistema === 'pedidocerto' ? ' no computador' : '');
+const zapT = x => x.whatsapp ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.whatsapp, `Oi, ${x.nome || ''}! Aqui é o Hangel, da HR Smart. Recebi seu pedido de teste do sistema para ${x.loja}.`)}">${I.wa}WhatsApp</a>` : '';
+function blocoQuerTestar() {
+  const t = (S.peds || []).filter(x => x.tipo === 'teste'), l = t.filter(x => x.status === 'novo').sort((a, b) => (b.em || '').localeCompare(a.em || '')), n = t.filter(x => x.status === 'recusado').sort((a, b) => (b.em || '').localeCompare(a.em || '')).slice(0, 10); if (!l.length && !n.length) return '';
+  const it = (x, b) => `<div class="ped-i"><div><b>${esc(x.loja)}</b> <small class="mut">${esc(nomeSisT(x))} · ${dataCurta((x.em || '').slice(0, 10))}</small><br><small class="mut">${esc(x.nome || '')} · ${esc(x.cidade || '')} · ${esc(telBonito(x.whatsapp))}${x.email ? '<br>' + esc(x.email) : ''}</small></div><div class="ped-b">${b}</div></div>`;
+  return `<section class="card ${l.length ? 'ped-cli' : ''}"><div class="ped-cab"><h2>${I.bell} Querem testar grátis ${l.length ? `<i class="ped-n">${l.length}</i>` : ''}</h2></div>
+    ${l.map(x => it(x, `<button class="btn sm pri" data-act="testeLib" data-id="${esc(x.id)}">${I.check}Liberar</button>${zapT(x)}<button class="btn sm ghost" data-act="testeNao" data-id="${esc(x.id)}">Não liberar</button>`)).join('')}
+    ${n.length ? `<details><summary class="mut">Não liberados (${n.length})</summary>${n.map(x => it(x, `<button class="btn sm" data-act="testeLib" data-id="${esc(x.id)}">Liberar agora</button>${zapT(x)}`)).join('')}</details>` : ''}</section>`;
+}
+let TD = 7;
+ACT.testeLib = el => {
+  const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return; TD = 7;
+  sheet(`${shTop('Liberar teste grátis', `${esc(x.loja)} · ${esc(nomeSisT(x))}`)}<div class="form"><label><span>Por quantos dias</span><span class="tst-d"><button type="button" class="btn" data-act="testeDias" data-n="-1" aria-label="Um dia a menos">−</button><b id="tstD" aria-live="polite">7 dias</b><button type="button" class="btn" data-act="testeDias" data-n="1" aria-label="Um dia a mais">+</button></span></label>
+    <label><span>Mensalidade depois do teste (R$)</span><input id="tstV" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Pode deixar vazio"><small class="mut">${x.sistema === 'pedidocerto' ? 'Fica anotada aqui no painel.' : 'O cliente vê este valor durante o teste. Vazio, ele não vê nada.'}</small></label>
+    <p class="mut">${x.sistema === 'pedidocerto' ? 'O programa abre sozinho no computador dele. No fim dos dias ele pausa e guarda os dados.' : `A tela de ${esc(x.nome)} abre sozinha para criar o sistema. Só entra com ${esc(x.email)}.`}</p></div>
+    <div class="sh-foot"><button class="btn ghost" data-act="fechar">Cancelar</button><button class="btn pri" data-act="testeLibOk" data-id="${esc(x.id)}">${I.check}Liberar</button></div>`);
+};
+ACT.testeDias = el => { TD = Math.min(60, Math.max(1, TD + +el.dataset.n)); $('#tstD').textContent = TD === 1 ? '1 dia' : TD + ' dias'; };
+ACT.testeLibOk = async el => {
+  const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return; const ag = new Date().toISOString(), contato = S.cfg?.whatsapp || '', valor = Math.max(0, +$('#tstV').value || 0), fim = { status: 'liberado', liberadoEm: ag, testeDias: TD, valorMes: valor, contato };
+  el.disabled = true;
+  try {
+    if (x.sistema === 'pedidocerto') await DB.set('/hrsm_pedidos', x.id, { ...fim, ate: addDays(hoje(), TD) }, true);
+    else {
+      const usado = b => lojaDe(b) || (S.convites || []).some(c => c.bid === b) || licDe(b), base = slugB(x.loja) || SIS_T[x.sistema].toLowerCase(); let bid = base; for (let i = 2; usado(bid); i++) bid = base.slice(0, 26) + '-' + i;
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''), merc = ['mercadinho', 'padaria'].includes(x.sistema);
+      const modelo = x.sistema === 'unhas' ? { ramo: x.ramo || 'unhas' } : merc ? { nome: x.loja, logo: '', cnpj: '', endereco: '', largura: 58, balanca: true, descontoCaixaPct: 5, msgCupom: 'Obrigado pela preferência! Volte sempre.', equipe: [], ...(x.sistema === 'padaria' ? { segmento: 'padaria' } : {}) } : { ...modeloPadrao(x.loja), barbeiros: [{ nome: x.nome, comissao: 0, dono: true }] };
+      await DB.batch([
+        { op: 'set', col: '/licencas', id: bid, data: { plano: 'teste', testeDias: TD, valorMes: valor, contato }, merge: true },
+        { op: 'set', col: '/convites', id, data: { ...(x.sistema === 'unhas' ? { tipo: 'unhas' } : merc ? { tipo: 'mercadinho' } : {}), sistema: x.sistema === 'padaria' ? 'mercadinho' : x.sistema, empresa: x.loja, email: x.email, whatsapp: x.whatsapp, cidade: x.cidade, bid, cliente: '', contato, validoAte: addDays(hoje(), 60), usado: false, criadoEm: ag, modelo, pedido: x.id } },
+        { op: 'set', col: '/hrsm_pedidos', id: x.id, data: { ...fim, convite: id, lojaBid: bid }, merge: true }]);
+    }
+    const tx = `Oi, ${x.nome}! Aqui é o Hangel, da HR Smart. Seu teste grátis de ${TD === 1 ? '1 dia' : TD + ' dias'} para ${x.loja} está liberado. É só abrir o ${x.sistema === 'pedidocerto' ? 'Pedido Certo no computador' : 'aplicativo'} de novo.`;
+    sheet(`${shTop('Teste liberado', esc(x.loja))}<p>O sistema abre sozinho para ele. Se quiser, avise também pelo WhatsApp.</p><div class="sh-foot"><button class="btn ghost" data-act="fechar">Pronto</button>${x.whatsapp ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(x.whatsapp, tx)}">${I.wa}Avisar</a>` : ''}</div>`);
+  } catch (e) { console.error(e); el.disabled = false; toast('Não liberou: ' + (e.code || e.message), 'erro'); }
+};
+ACT.testeNao = async el => { const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x || !confirm(`Não liberar o teste de ${x.loja}? Dá para mudar de ideia depois.`)) return; try { await DB.set('/hrsm_pedidos', x.id, { status: 'recusado', recusadoEm: new Date().toISOString(), contato: S.cfg?.whatsapp || '' }, true); toast('Não liberado'); } catch (e) { toast('Não salvou: ' + (e.code || e.message), 'erro'); } };
+// Pedido Certo no computador: não tem login nem licença, então o prazo fica no próprio pedido e o programa confere pela internet
+function pcTestes() {
+  return (S.peds || []).filter(x => x.tipo === 'teste' && x.sistema === 'pedidocerto' && ['liberado', 'pausado'].includes(x.status)).sort((a, b) => (a.ate || '9').localeCompare(b.ate || '9')).map(x => { const f = x.ate ? diasEntre(hoje(), x.ate) + 1 : null, p = x.status === 'pausado';
+    return `<div class="ped-i"><div><b>${esc(x.loja)}</b> <i class="chip ${p || (f != null && f <= 0) ? 'atrasada' : f == null ? 'aberta' : f > 2 ? 'aberta' : 'hoje'}">${p ? 'Pausado' : f == null ? 'Sem prazo' : f <= 0 ? 'Teste terminou' : f === 1 ? 'Teste: último dia' : `Teste: faltam ${f} dias`}</i><br><small class="mut">Pedido Certo no computador${x.valorMes ? ` · depois, ${brl(x.valorMes)} por mês` : ''}</small></div><div class="ped-b">${p ? `<button class="btn sm pri" data-act="pcMuda" data-id="${esc(x.id)}" data-k="volta">Voltar a liberar</button>` : `${f != null ? `<button class="btn sm" data-act="pcMuda" data-id="${esc(x.id)}" data-k="mais">Mais 7 dias</button><button class="btn sm pri" data-act="pcMuda" data-id="${esc(x.id)}" data-k="sempre">Virou cliente</button>` : ''}<button class="btn sm ghost" data-act="pcMuda" data-id="${esc(x.id)}" data-k="pausa">Pausar</button>`}${zapT(x)}</div></div>`; }).join('');
+}
+ACT.pcMuda = async el => {
+  const x = (S.peds || []).find(p => p.id === el.dataset.id), k = el.dataset.k; if (!x) return; if (k === 'pausa' && !confirm(`Pausar o Pedido Certo de ${x.loja}? O programa para de abrir assim que conferir pela internet. Os dados ficam guardados.`)) return;
+  const d = { mais: { status: 'liberado', ate: addDays((x.ate || '') > hoje() ? x.ate : hoje(), 7) }, sempre: { status: 'liberado', ate: '' }, pausa: { status: 'pausado' }, volta: { status: 'liberado' } }[k];
+  el.disabled = true; try { await DB.set('/hrsm_pedidos', x.id, { ...d, contato: S.cfg?.whatsapp || '' }, true); toast({ mais: 'Mais 7 dias de teste', sempre: 'Liberado sem prazo. Cadastre a mensalidade em Clientes', pausa: 'Pausado', volta: 'Liberado de novo' }[k], 'ok'); } catch (e) { el.disabled = false; toast('Não salvou: ' + (e.code || e.message), 'erro'); }
+};
 // Os estúdios pausam sozinhos no fim do teste. Nos outros sistemas quem pausa é o painel, com a mesma tela de "sistema suspenso" que eles já têm.
 async function checaTestes() {
   for (const l of S.lics || []) { const f = sobraTeste(l), x = lojaDe(l.id); if (!x || f == null || f > 0 || l.fimAvisado === l.testeDias) continue;
@@ -1185,6 +1234,9 @@ async function demo() {
     .forEach(([id, nome, cidade, logo, cri]) => o.push({ op: 'set', col: '/barbearias', id, data: { nome, cidade, logo, criadoEm: cri + 'T10:00:00.000Z' } }));
   o.push({ op: 'set', col: '/hrsm_clientes', id: 'studio', data: { bid: 'studio-ana' }, merge: true });
   o.push({ op: 'set', col: '/hrsm_pedidos', id: 'ped_exemplo', data: { bid: 'barbearia-modelo', loja: 'Barbearia Modelo', sistema: 'barbearia', tipo: 'desligar', texto: 'Quero esconder o fiado, aqui ninguém compra fiado.', nome: 'Dono', whatsapp: '5574999887766', status: 'novo', em: new Date().toISOString() } });
+  o.push({ op: 'set', col: '/hrsm_pedidos', id: 'p00000000000000000000000000a1', data: { tipo: 'teste', sistema: 'pedidocerto', bid: '', loja: 'Lanche da Praça', nome: 'Rita', whatsapp: '5574999990011', cidade: 'Remanso', email: '', ramo: '', texto: 'Quer testar grátis.', status: 'novo', em: ag } });
+  o.push({ op: 'set', col: '/hrsm_pedidos', id: 'p00000000000000000000000000a2', data: { tipo: 'teste', sistema: 'padaria', bid: '', loja: 'Padaria Exemplo', nome: 'João', whatsapp: '5574999990022', cidade: 'Casa Nova', email: 'joao@exemplo.com', ramo: '', texto: 'Quer testar grátis.', status: 'novo', em: ag } });
+  o.push({ op: 'set', col: '/hrsm_pedidos', id: 'p00000000000000000000000000a3', data: { tipo: 'teste', sistema: 'pedidocerto', bid: '', loja: 'Pastel Modelo', nome: 'Leo', whatsapp: '5574999990033', cidade: 'Pilão Arcado', email: '', ramo: '', texto: 'Quer testar grátis.', status: 'liberado', ate: addDays(H, 4), valorMes: 79, em: ag } });
   o.push({ op: 'set', col: '/licencas', id: 'barbearia-do-ze', data: { bloqueado: true, motivo: 'Mensalidade em atraso. Fale com a HR Smart pra liberar o sistema.' } });
   o.push({ op: 'set', col: '/convites', id: 'k7p2m9xq', data: { sistema: 'barbearia', empresa: 'Barbearia Navalha de Ouro', whatsapp: '5574999887766', bid: 'navalha-de-ouro', validoAte: addDays(H, 5), usado: false, criadoEm: ag, modelo: { ...modeloPadrao('Barbearia Navalha de Ouro'), barbeiros: [{ nome: 'Rafael Souza', comissao: 0, dono: true }, { nome: 'Diego Alves', comissao: 40 }], atendente: 'Larissa' } } });
   o.push({ op: 'set', col: '/convites', id: 'b3tt8c2a', data: { sistema: 'barbearia', empresa: 'Barbearia Modelo', bid: 'barbearia-modelo', validoAte: addDays(H, -2), usado: true, usadoPor: 'paulo@exemplo.com', usadoEm: addDays(H, -9) + 'T10:00:00.000Z', criadoEm: addDays(H, -10) + 'T10:00:00.000Z' } });

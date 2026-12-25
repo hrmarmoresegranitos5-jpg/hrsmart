@@ -20,7 +20,7 @@ function ipsDaRede() {
   return r.sort((a, b) => a.nota - b.nota);
 }
 
-function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090 }) {
+function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = null }) { // licenca: ver licenca.js; sem ela (testes) o sistema abre direto
   fs.mkdirSync(pastaDados, { recursive: true });
   const arq = path.join(pastaDados, 'estado.json'), arqChave = path.join(pastaDados, 'chave-equipe.txt');
   let ver = 0, S = null;
@@ -127,6 +127,21 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090 }) {
       if (u.searchParams.has('equipe')) {
         if (u.searchParams.get('equipe') === chave) res.setHeader('Set-Cookie', `pc_equipe=${chave}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict`);
         res.writeHead(302, { Location: '/' + (u.searchParams.get('v') ? '#v=' + encodeURIComponent(u.searchParams.get('v')) : '') }); return res.end();
+      }
+      if (licenca) {
+        // só o próprio notebook pede ou confere o teste (JSON obrigatório: página de fora não consegue mandar)
+        if (rota === '/api/teste') {
+          if (!local(req)) return json(res, 403, { erro: 'notebook' });
+          if (req.method === 'POST') { if (!/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 415, { erro: 'tipo' }); return json(res, 200, await licenca.pedir(await corpo(req))); }
+          if (u.searchParams.has('agora')) await licenca.confere();
+          return json(res, 200, licenca.resumo());
+        }
+        if (!licenca.permitido()) {
+          if (rota === '/icons/app-192.png') return arquivo(res, pastaApp, 'icons/app-192.png');
+          if (rota.startsWith('/api/')) return json(res, 402, { erro: 'pausado' });
+          const pg = local(req) ? fs.readFileSync(path.join(__dirname, 'liberar.html'), 'utf8') : '<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Pedido Certo</title><body style="font:18px/1.5 system-ui;padding:40px 24px;text-align:center"><h1 style="font-size:24px">O sistema da loja está pausado</h1><p>Chame alguém da loja para fazer o pedido.</p>';
+          res.writeHead(200, { 'Content-Type': TIPOS['.html'], 'Cache-Control': 'no-store' }); return res.end(pg);
+        }
       }
       if (rota === '/' || rota === '/index.html') return paginaInicial(req, res);
       if (rota === '/api/estado' && req.method === 'GET') return json(res, 200, { ver, estado: daEquipe(req) ? S : filtrar(S) });

@@ -4,6 +4,7 @@ const { app, BrowserWindow, Menu, dialog, shell, clipboard } = require('electron
 const path = require('path');
 const fs = require('fs');
 const { iniciar } = require('./servidor');
+const { abrirLicenca } = require('./licenca');
 
 app.setAppUserModelId('com.hrsmart.pedidocerto');
 let win = null, srv = null, sair = false;
@@ -103,8 +104,11 @@ function menu() {
 }
 
 app.whenReady().then(async () => {
+  // antes do servidor: quem já tinha dados aqui antes desta versão continua usando sem pedir nada
+  const lic = abrirLicenca(pastaDados(), { aoMudar: () => { try { win && win.loadURL(`http://localhost:${srv.porta()}/`); } catch (e) {} } });
   try {
     srv = await iniciar({
+      licenca: lic,
       pastaDados: pastaDados(),
       pastaApp: path.join(__dirname, 'app'),
       pastaVendor: path.join(__dirname, 'vendor'),
@@ -114,7 +118,7 @@ app.whenReady().then(async () => {
     dialog.showErrorBox('Pedido Certo', 'Não deu para ligar o servidor da loja: ' + (e.message || e));
     app.quit(); return;
   }
-  menu();
+  menu(); lic.confere(); lic.vigiar();
   win = new BrowserWindow({ width: 1366, height: 860, minWidth: 380, minHeight: 600, show: false, title: 'Pedido Certo', icon: icone, backgroundColor: '#101114' });
   prepararJanela(win);
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
