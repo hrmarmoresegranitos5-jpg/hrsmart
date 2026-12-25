@@ -21,8 +21,8 @@ Horas de instalar, cadastrar e ensinar × **R$ 40 por hora** (estimativa; o Hang
 ## 4. Tabela
 | Sistema | Implantação | Mensalidade | Com IA no WhatsApp | De onde veio |
 |---|---|---|---|---|
-| Estúdio de unhas | R$ 99 | R$ 50,00 | R$ 100,00 | decisão do Hangel, 25/12 |
-| Sobrancelhas e cílios | R$ 99 | R$ 50,00 | R$ 100,00 | decisão do Hangel, 25/12 |
+| Estúdio de unhas | R$ 99 | R$ 49,90 | R$ 99,90 | decisão do Hangel, 25/12: promoção de inauguração |
+| Sobrancelhas e cílios | R$ 99 | R$ 49,90 | R$ 99,90 | decisão do Hangel, 25/12: promoção de inauguração |
 | Estúdio completo | R$ 99 | R$ 69,90 | R$ 119,90 | estimativa: três áreas no mesmo sistema |
 | Barbearia | R$ 199 | R$ 99,90 | R$ 168,90 | pesquisa de 23/12 |
 | Mercadinho | R$ 299 | R$ 99,90 | R$ 168,90 | pesquisa de 23/12 |
@@ -52,5 +52,6 @@ Curto, nesta ordem, para o Hangel ler no celular:
 - Preço combinado com um cliente vale mais que a tabela, e só muda se o Hangel mandar.
 - Quem decide é o Hangel. Nada vai para o cliente nem para o painel dele sem ele aprovar.
 - **Este repositório é público:** o valor combinado com cada cliente, desconto e permuta ficam no painel, nunca aqui.
+- **Promoção de inauguração (25/12):** R$ 49,90 para unhas e para sobrancelhas e cílios; a proposta do painel escreve isso sozinha quando o valor é esse. Nunca mostrar um preço "de" riscado que não foi cobrado de verdade.
 - Oferta de lançamento (14/12): o 1º cliente de cada ramo pode ter metade da implantação e 3 meses grátis. Teste grátis de 7 dias para quem o Hangel escolher.
 - O que fica combinado é digitado no painel (Apps › "Teste, mensalidade ou grátis"); `/licencas/{código}`: `plano` = `teste` | `mensal` | `gratis`, `testeDias`, `testeDe`, `valorMes`.
