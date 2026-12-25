@@ -56,3 +56,5 @@ git push
 ```
 
 O GitHub Pages publica sozinho em 1 ou 2 minutos.
+
+**Preço:** pôr o sistema novo na tabela de `docs/PADRAO-ORCAMENTO-HR.md` e em `SUG` (`painel/js/painel.js`); `testes/orcamento.py` confere.
