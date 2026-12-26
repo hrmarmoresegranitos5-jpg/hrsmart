@@ -14,7 +14,7 @@ Sistema para vender a marmorarias, feito a partir do que funciona na HR Mármore
 ## Regras de conta
 - Pedra = m² das peças + faixas de sainha e frontão (comprimento × altura). Polido, boleado, chanfrado, slim e pingadeira são só mão de obra.
 - A tela de orçamento segue a da HR Mármores: cliente, ambientes (1 tipo, 2 pedra, 3 peças, 4 serviços), Calcular e resultado (preço à vista, urgência, prazo, texto, conferência). Há dois tipos de peça no mesmo ambiente: pela medida (`{desc,w,h,q,bordas}`) e desenhada (`tipo`). "Projeto 2D" passa uma para a outra (`paraDesenho`), guarda `a.antes` para voltar, e o valor tem de ser igual.
-- Rebaixo americano tem preço fechado: o tampo sai no corte, não no valor. Peça só pela medida: o lugar da cuba na ficha é sugestão e a ficha avisa.
+- Rebaixo americano (decisão do Hangel, 26/12): cobra o serviço e soma a pedra do tampo (126 × 54 cm) no m². Peça só pela medida: o lugar da cuba na ficha é sugestão e a ficha avisa.
 - Peças = modelo do Projeto 2D (`A` comprimento, `p` largura, `B` perna do L, `saia`, `fr`, `cuba`, `reb`, `cook`, `pe`...). O preço sai de `gasto(p)` em `calc.js`, que usa a MESMA lista de corte da folha (`MProj.corte`).
 - L: cada pedra pelo próprio tamanho. Frontão inteiro até 2,20 m. Rebaixo normal corta em três, 2 cm mais baixo. Soleira: 1 lateral polida; peitoril: as duas.
 - Abrir o 3D nunca muda o valor: antes de abrir, as peças ganham `bordaManual`.

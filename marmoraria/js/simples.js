@@ -1,7 +1,7 @@
 // Peça pela medida, como se faz no balcão: descrição, comprimento, largura, quantidade e o acabamento de cada lado. Puro, sem tela.
 // p = { id, desc, w, h, q, L, bordas: { fr|fd|esq|dir: { t: 'acab'|'sainha'|'frontao', s: tipo, a: altura } } }. Peça desenhada no Projeto 2D tem `tipo`.
-import { ACAB } from './acab.js?v=4';
-import MProj from './projeto.js?v=4';
+import { ACAB } from './acab.js?v=5';
+import MProj from './projeto.js?v=5';
 export const LADOS = [['fr', 'Frente'], ['fd', 'Fundo'], ['esq', 'Esquerda'], ['dir', 'Direita']];
 export const BT = [['', 'Nada'], ['acab', 'Polido'], ['sainha', 'Sainha'], ['frontao', 'Frontão']];
 export const SUB = { acab: [['reto', 'Reto'], ['boleado', 'Boleado'], ['chanfrado', 'Chanfrado']], sainha: [['sainha', 'Reta'], ['sainha45', '45°'], ['sainhaB', 'Boleada'], ['slim', 'Slim']], frontao: [['frontao', 'Reto'], ['frontaoC', 'Chanfrado']] };
@@ -22,16 +22,20 @@ export function gastoS(p) {
   return G;
 }
 // o que é cobrado no ambiente inteiro: sainha, frontão e rodapé por metro, e o acabamento de soleira e peitoril
+// rebaixo americano marcado nos serviços: a pedra do tampo (120 × 48 mais 3 cm de cada lado) entra no valor e no corte
+export const TAMPO = [126, 54];
+const tampos = a => (a.pecas || []).some(p => p.tipo || (n(p.w) && n(p.h))) ? Math.round(+a.sv?.americano || 0) : 0;
 export function gastoAmb(a) {
   const G = { m2: 0, ac: {} }, poe = (t, alt, m) => { const c = t + '|' + alt; (G.ac[c] = G.ac[c] || { t, alt, m: 0 }).m += m; };
   for (const [t, x] of Object.entries(a.sf || {})) { const d = ACAB[t], m = n(x.ml) * Math.max(1, n(x.q) || 1), alt = d?.pedra ? n(x.alt) : 0; if (!d || !m) continue; G.m2 += m * alt / 100; poe(t, alt, m); }
+  G.m2 += tampos(a) * TAMPO[0] * TAMPO[1] / 1e4;
   if (+a.acb) poe('reto', 0, (a.pecas || []).filter(p => !p.tipo).reduce((t, p) => t + n(p.w) / 100 * qtdP(p), 0) * +a.acb); return G;
 }
 export function cortesS(a) {
   const l = [], poe = (nome, w, h, q, pc, de = '') => { if (!(w > 0 && h > 0)) return; const pt = pc ? 1 : Math.ceil(w / 280); for (let i = 0; i < q * pt; i++) l.push({ nome: nome + (pt > 1 ? ` (parte de ${pt})` : ''), w: Math.round(w / pt * 10) / 10, h, pc: pc ? 1 : 0, de }); };
   (a.pecas || []).forEach((p, i) => { if (p.tipo) { for (const x of MProj.corte(p)) for (let k = 0; k < x.qtd; k++) l.push({ nome: x.nome, w: x.c, h: x.l, pc: ['bancada', 'outro', 'tampo'].includes(x.tipo) ? 1 : 0, de: MProj.nomePeca(p) }); return; }
     const nm = nomePc(p, i), q = qtdP(p); poe(nm, n(p.w), n(p.h), q, 1, nm); for (const [k, t, b] of bordasDe(p)) if (ACAB[b.s]?.pedra) poe(`${ACAB[b.s].n}, ${t.toLowerCase()}`, compr(p, k), n(b.a), q, 0, nm); });
-  if (+a.sv?.americano && (a.pecas || []).some(p => !p.tipo)) poe('Tampo do rebaixo americano', 126, 54, Math.round(+a.sv.americano), 1);
+  poe('Tampo do rebaixo americano', ...TAMPO, tampos(a), 1);
   for (const [t, x] of Object.entries(a.sf || {})) if (ACAB[t]?.pedra) poe(ACAB[t].n, n(x.ml) * 100, n(x.alt), Math.max(1, n(x.q) || 1), 0); return l;
 }
 // desenho pequeno da peça, com os lados que se tocam

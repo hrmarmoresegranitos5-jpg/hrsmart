@@ -1,6 +1,6 @@
 // HR Smart · Vender: fila do dia, mensagem certa para cada etapa, proposta e fechamento (vira cliente, implantação e acesso).
 // Nada é enviado sozinho: cada mensagem abre no WhatsApp para o Hangel conferir e mandar, uma loja por vez.
-export const IMPLANTACAO = { barbearia: 199, mercadinho: 299, padaria: 299, unhas: 99, olhar: 99, completo: 99, marmoraria: 249 }; // sugestão de partida, o valor é digitado em cada proposta
+export const IMPLANTACAO = { barbearia: 199, mercadinho: 299, padaria: 299, unhas: 99, olhar: 99, completo: 99, marmoraria: 349 }; // sugestão de partida, o valor é digitado em cada proposta
 const SIS = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', padaria: 'Mercadinho', unhas: 'Estúdio de unhas', olhar: 'Sobrancelhas e cílios', completo: 'Estúdio completo', marmoraria: 'Marmoraria', celulares: 'Ordem de serviço (assistência)', roupas: 'Loja / vitrine', bar: 'Pedido Certo (lanchonete)' };
 const DOR = {
   marmoraria: 'Hoje o orçamento de uma bancada você faz na calculadora ou já usa algum sistema?',
