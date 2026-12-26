@@ -30,7 +30,7 @@ async def m():
     pede="""async(o)=>{ui.cli.cart=[montaItem(S.produtos.find(p=>p.id==='z1'),1,{tam:'G',sab:['Calabresa','Frango com catupiry']})];if(o.mexe)ui.cli.cart[0].preco=1;checkout();$('#dnome').value=o.nome;$('#dtel').value='74999990000';$('#drua').value='Rua Secreta 9';$('#dok').checked=true;$('#dcup').value=o.cup||'';ckTot();await new Promise(r=>setTimeout(r,1300));$('#dpag').value=o.pag||'Dinheiro';const t=$('#dtt').textContent;confirmaDelivery();return t}"""
     ok('total com cupom',(await c.evaluate(pede,{'nome':'Carla','cup':'NATAL','pag':'Pix'})).replace('\xa0',' '));await c.wait_for_timeout(1500);await c.screenshot(path='N2.png')
     ok('Pix copia e cola',await c.evaluate("!!$('#pixcp')&&!S.pedidos.find(p=>p.id===ui.cli.del).pago"))
-    ok('chega na cozinha sozinho',await k.evaluate("S.pedidos.length===1&&!!document.querySelector('.kc')"));await k.screenshot(path='N3.png')
+    ok('espera o caixa aceitar',await k.evaluate("S.pedidos.length===1&&!document.querySelector('.kc')"));await d.evaluate('cxAceita(S.pedidos[0].id)');await k.wait_for_timeout(900);ok('aceito, chega na cozinha sozinho',await k.evaluate("!!document.querySelector('.kc')"));await k.screenshot(path='N3.png')
     ok('outro cliente não vê',await c2.evaluate("!JSON.stringify(S).includes('Carla')&&!JSON.stringify(S).includes('Secreta')&&S.pedidos[0].tipo==='fila'"))
     await c2.evaluate(pede,{'nome':'Golpe','mexe':1});await c2.wait_for_timeout(900);ok('preço mexido não entra',await d.evaluate("S.pedidos.length===1"));await c2.screenshot(path='N4.png')
     await k.evaluate("kds(S.pedidos[0].id,'0','preparo')");await c.wait_for_timeout(900);ok('cliente vê em produção',await c.evaluate("etapaDelivery(S.pedidos.find(p=>p.id===ui.cli.del))==='producao'"))

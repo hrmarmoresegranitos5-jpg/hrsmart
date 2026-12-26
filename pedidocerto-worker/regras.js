@@ -136,7 +136,7 @@ export function aplicaCliente(S, d, c, agora = Date.now()) {
     if (at.cli !== c.cli) continue;
     const poe = n => { const l = mexe('pedidos'); l[l.findIndex(x => x.id === at.id)] = n; };
     // cancelar: só o próprio pedido e só antes de a cozinha começar
-    if (!at.pago && !at.fechado && at.itens.every(i => i.status === 'novo') && L(p.itens).length && p.itens.every(i => i && i.status === 'cancelado')) {
+    if (!at.pago && !at.fechado && !at.aceito && at.itens.every(i => i.status === 'novo') && L(p.itens).length && p.itens.every(i => i && i.status === 'cancelado')) {
       at.itens.forEach(i => estoque(i.pid, i.qtd)); poe({ ...at, itens: at.itens.map(i => ({ ...i, status: 'cancelado', motivo: 'Cliente cancelou' })), ...(at.tipo === 'delivery' ? { etapa: 'cancelado', fechado: true } : {}) }); reg.push('Cliente cancelou o pedido #' + at.id);
     } else if (!at.nota && at.etapa === 'entregue' && [1, 2, 3, 4, 5].includes(p.nota)) { poe({ ...at, nota: p.nota }); const v = L(r.vendas).findIndex(v => String(v.ref || '').startsWith('#' + at.id + ' ')); if (v >= 0) { const l = mexe('vendas'); l[v] = { ...l[v], nota: p.nota }; } }
   }
