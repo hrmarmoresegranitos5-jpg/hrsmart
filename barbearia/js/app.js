@@ -1027,6 +1027,11 @@ ACT.fCli = el => {
   const c = cli(el.dataset.id); F.clienteId = c.id; F.nome = c.nome; F.tel = c.tel || '';
   $('#fNome').value = c.nome; $('#fTel').value = telBonito(c.tel); $('#fSug').innerHTML = '';
 };
+// Primeiro pelo WhatsApp; pelo nome só quando um dos dois não tem número. Mesmo nome com outro WhatsApp é outra pessoa
+function achaCli(nome, tel) {
+  const n = String(nome || '').trim().toLowerCase(), t = telLimpo(tel || '');
+  return (t && S.clientes.find(c => telLimpo(c.tel || '') === t)) || S.clientes.find(c => (c.nome || '').trim().toLowerCase() === n && (!t || !telLimpo(c.tel || '')));
+}
 ACT.salvarAg = async el => {
   F.obs = $('#fObs').value.trim(); F.nome = $('#fNome').value.trim();
   if (!F.nome) return toast('Informe o nome do cliente', 'erro');
@@ -1042,8 +1047,8 @@ ACT.salvarAg = async el => {
     let clienteId = F.clienteId;
     const tel = telLimpo(F.tel);
     if (!clienteId) {
-      const existe = S.clientes.find(c => (tel && telLimpo(c.tel) === tel) || c.nome.toLowerCase() === F.nome.toLowerCase());
-      if (existe) clienteId = existe.id;
+      const existe = achaCli(F.nome, tel);
+      if (existe) { clienteId = existe.id; if (tel && !telLimpo(existe.tel)) ops.push({ op: 'set', col: 'clientes', id: clienteId, data: { tel }, merge: true }); }
       else { clienteId = novoId(); ops.push({ op: 'set', col: 'clientes', id: clienteId, data: { nome: F.nome, tel, visitas: 0, totalGasto: 0, selos: 0, criadoEm: hoje() } }); }
     } else if (tel && tel !== telLimpo(cli(clienteId)?.tel)) ops.push({ op: 'set', col: 'clientes', id: clienteId, data: { tel }, merge: true });
     const id = F.id || novoId();
@@ -1179,7 +1184,7 @@ ACT.fecharComanda = async el => {
   if (a.semNome) { // começou sem nome: agora entra o cliente
     const nome = ($('#cNome')?.value || '').trim(), tel = telLimpo($('#cTel')?.value || '');
     if (!nome) { $('#cNome')?.focus(); return toast('Coloque o nome do cliente', 'erro'); }
-    const ex = (C.cliId && cli(C.cliId)) || S.clientes.find(c => (tel && c.tel && telLimpo(c.tel) === tel) || (c.nome || '').toLowerCase() === nome.toLowerCase());
+    const ex = (C.cliId && cli(C.cliId)) || achaCli(nome, tel);
     Object.assign(a, { clienteNome: ex?.nome || nome, clienteTel: tel || ex?.tel || '', clienteId: ex?.id || null });
     Object.assign(extra, { clienteNome: a.clienteNome, clienteTel: a.clienteTel, semNome: false, duracao: durServ(C.serv) });
   }
@@ -1286,7 +1291,7 @@ ACT.jaCobrar = async () => {
   const choque = S.ags.find(a => a.data === J.d && a.barbeiroId === J.b && ['concluido', 'atendendo'].includes(a.status) && toMin(a.hora) < ini + dur && ini < toMin(a.hora) + (a.duracao || 30));
   if (choque && !await pergunta(`${curto(barb(J.b).nome)} já tem ${choque.clienteNome} às ${choque.hora}. Lançar ${J.nome} mesmo assim?`, 'Lançar', 'Voltar')) return;
   let clienteId = J.clienteId;
-  if (!clienteId) { const ex = S.clientes.find(c => (J.tel && telLimpo(c.tel) === J.tel) || c.nome.toLowerCase() === J.nome.toLowerCase()); if (ex) clienteId = ex.id; }
+  if (!clienteId) { const ex = achaCli(J.nome, J.tel); if (ex) clienteId = ex.id; }
   const servicos = sv.map(s => ({ id: s.id, nome: s.nome, preco: +s.preco || 0, duracao: +s.duracao || 30 }));
   const isoDe = m => { const t = parseYmd(J.d); t.setHours(0, m, 0, 0); return t.toISOString(); };
   const id = novoId(), hora = toHM(ini);
@@ -3588,7 +3593,7 @@ ACT.iniciarFila = async el => {
   const d = new Date(), hora = toHM(d.getHours() * 60 + d.getMinutes());
   let clienteId = f.clienteId; const ops = [];
   if (!clienteId) {
-    const ex = S.clientes.find(c => (f.tel && telLimpo(c.tel) === f.tel) || c.nome.toLowerCase() === f.nome.toLowerCase());
+    const ex = achaCli(f.nome, f.tel);
     if (ex) clienteId = ex.id; else { clienteId = novoId(); ops.push({ op: 'set', col: 'clientes', id: clienteId, data: { nome: f.nome, tel: f.tel || '', visitas: 0, totalGasto: 0, selos: 0, criadoEm: hoje() } }); }
   }
   const agId = novoId();

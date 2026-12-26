@@ -318,6 +318,7 @@ async function confirmar(btn) {
   const nome = ($('#nome').value || '').trim(), tel = telLimpo($('#tel').value);
   if (nome.length < 3) { toast('Digite seu nome', 'erro'); $('#nome').focus(); return; }
   if (tel.length < 12) { toast('Digite seu WhatsApp com DDD', 'erro'); $('#tel').focus(); return; }
+  if (!navigator.onLine) return toast('Você está sem internet. Conecte e toque em Confirmar de novo.', 'erro');
   btn.disabled = true; btn.textContent = 'Agendando…';
   const opcoes = P.porHora?.[P.hora] || [];
   const barbeiroId = P.b !== 'qualquer' ? P.b : (P.hb && opcoes.includes(P.hb) ? P.hb : opcoes[0]);
@@ -338,7 +339,10 @@ async function confirmar(btn) {
     window.HRCliente?.guarda({ nome, tel });
     sucesso(ag);
   } catch (e) {
-    console.error(e); falhou(btn);
+    console.error(e);
+    // só 'permission-denied' quer dizer horário ocupado; o resto é conexão, e o horário escolhido continua marcado na tela
+    if (e.code === 'permission-denied') return falhou(btn);
+    toast('Não consegui confirmar. Confira a internet e toque de novo.', 'erro'); btn.disabled = false; btn.textContent = 'Confirmar';
   }
 }
 function falhou(btn) {
