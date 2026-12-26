@@ -7,6 +7,7 @@ P = [  # arquivo, título, texto, fundo, ícone, notebook?, endereço
     ('barbearia-2', 'Sistema da<br>barbearia', 'Agenda, fila, caixa e WhatsApp.', '#10141a', 'barbearia/icons/icon-512.png', 1, 'barbearia/index.html?demo'),
     ('barbearia-agendar-2', 'Agende<br>seu horário', 'Escolha o serviço, o dia e a hora.', '#10141a', 'barbearia/icons/icon-512.png', 0, 'barbearia/agendar.html?demo'),
     ('unhas-2', 'Sistema<br>do estúdio<br>de unhas', 'Agenda, clientes,<br>caixa e atendente.', '#8a4663', '', 1, 'unhas/index.html?demo&loja=Est%C3%BAdio%20Modelo'),
+    ('sah-bellas', 'Sah Bellas<br>Unhas', 'Exemplo de sistema<br>para nail designer.', '#8e3a59', '', 1, 'unhas/index.html?demo&loja=Sah%20Bellas%20Unhas&cor=8e3a59&marca=sahbellas'),
     ('painel-2', 'Painel da<br>HR Smart', 'Clientes, mensalidades<br>e cobranças.', '#0e1016', 'kit/marca/hr-icone-192.png', 1, 'painel/index.html?demo'),
     ('marmoraria', 'Sistema da<br>marmoraria', 'Orçamento, catálogo<br>e produção.', '#1f3f38', 'kit/marca/apps/marmoraria-192.png', 1, 'marmoraria/index.html?demo&quieto'),
     ('marmoraria-catalogo', 'Catálogo<br>de pedras', 'Escolha e peça<br>seu orçamento.', '#1f3f38', 'kit/marca/apps/marmoraria-192.png', 0, 'marmoraria/catalogo.html?demo'),
