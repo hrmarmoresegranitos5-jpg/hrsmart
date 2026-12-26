@@ -14,9 +14,9 @@
   const ate = (cor, fundo, alvo, k) => { let c = rgb(cor), i = 0; while (contraste(hex(c), fundo) < alvo && i++ < 60) c = k < 0 ? (c[0] >= c[1] && c[1] > c[2] ? [c[0] * .965, c[1] * .945, c[2] * .92] : c.map(v => v * .95)) : c.map(v => v + (255 - v) * .08); return hex(c); };
   // logo quase toda preta ou branca, com a cor num detalhe pequeno (ex.: preta com dourado): junta os pontos coloridos pela família da cor
   function pequena(d, tot, fundo) {
-    const g = {}; for (let i = 0; i < d.length; i += 4) { const v = [d[i], d[i + 1], d[i + 2]], mx = Math.max(...v), cr = mx - Math.min(...v); if (d[i + 3] < 200 || cr < 38 || mx < 60) continue; const h = mx === v[0] ? (v[1] - v[2]) / cr : mx === v[1] ? 2 + (v[2] - v[0]) / cr : 4 + (v[0] - v[1]) / cr, k = Math.round(h + 6) % 6; (g[k] = g[k] || []).push([mx, v]); }
+    const g = {}; for (let i = 0; i < d.length; i += 4) { const v = [d[i], d[i + 1], d[i + 2]], mx = Math.max(...v), cr = mx - Math.min(...v); if (d[i + 3] < 200 || cr < 38 || mx < 60) continue; const h = mx === v[0] ? (v[1] - v[2]) / cr : mx === v[1] ? 2 + (v[2] - v[0]) / cr : 4 + (v[0] - v[1]) / cr, k = Math.round(h + 6) % 6; (g[k] = g[k] || []).push([cr, v]); }
     const m = Object.values(g).sort((a, b) => b.length - a.length)[0]; if (!m || m.length < tot * .001) return [];
-    m.sort((a, b) => b[0] - a[0]); const t = m.slice(0, Math.ceil(m.length * .6)), c = hex([0, 1, 2].map(j => t.reduce((s, x) => s + x[1][j], 0) / t.length));
+    m.sort((a, b) => b[0] - a[0]); const t = m.slice(0, Math.ceil(m.length * .35)), c = hex([0, 1, 2].map(j => t.reduce((s, x) => s + x[1][j], 0) / t.length));
     return [{ nome: 'Igual à logo', cor: c, amb: fundo }, { nome: 'Mais viva', cor: c, amb: c }];
   }
   async function paletasDaLogo(src) {
