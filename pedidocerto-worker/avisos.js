@@ -29,6 +29,9 @@ export function novidades(a, b) {
     if (!v) { if (p.cli) l.push({ para: 'equipe', titulo: 'Novo pedido ' + n4(p), texto: p.tipo === 'mesa' ? 'Mesa ' + p.mesa : p.para ? 'Encomenda' : p.modo === 'entrega' ? 'Para entrega' : 'Para retirar', tag: 'p' + p.id, v: 'cozinha' }); continue; }
     const x = et(v), y = et(p); if (p.cli && x !== y && (y === 'pronto' && p.modo !== 'entrega' || y === 'saiu')) l.push({ para: p.cli, titulo: y === 'saiu' ? 'Seu pedido saiu para entrega' : 'Seu pedido está pronto', texto: 'Pedido ' + n4(p), tag: 'p' + p.id });
     if (p.cli && y === 'cancelado' && x !== y) l.push({ para: 'equipe', titulo: 'Pedido ' + n4(p) + ' cancelado', texto: 'Não preparar', tag: 'p' + p.id, v: 'cozinha' }); } }
-  if (a.chamados !== b.chamados) { const m = new Set(a.chamados.map(c => c.id)); for (const c of b.chamados) if (!m.has(c.id) && !c.ok) l.push({ para: 'equipe', titulo: 'Mesa ' + c.mesa + (c.tipo === 'conta' ? ' pediu a conta' : ' está chamando'), texto: 'Toque para abrir', tag: 'm' + c.mesa, v: 'garcom' }); }
+  if (a.chamados !== b.chamados) { const m = new Map(a.chamados.map(c => [c.id, c])), R = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+    for (const c of b.chamados) { const v = m.get(c.id); if (c.ok || c.por || c.tipo === 'pagando' || v && (v.volta || 0) === (c.volta || 0)) continue;   // novo, ou devolvido por quem ia
+      const [t, x] = c.tipo === 'pix' ? ['avisou que fez o Pix', 'Confira no banco. ' + R(c.valor)] : c.tipo === 'pagou' ? ['pagou', 'Passe na mesa e agradeça. ' + R(c.valor)] : c.tipo === 'conta' ? c.forma ? ['quer pagar', (c.forma === 'Cartão' ? 'Leve a maquininha. ' : c.troco > c.valor ? 'Leve ' + R(c.troco - c.valor) + ' de troco. ' : 'Em dinheiro. ') + R(c.valor)] : ['pediu a conta', 'Toque para abrir'] : ['está chamando', c.motivo || 'Toque para abrir'];
+      l.push({ para: 'equipe', titulo: 'Mesa ' + c.mesa + ' ' + t, texto: x, tag: 'm' + c.mesa, v: c.tipo === 'pix' ? 'caixa' : 'garcom' }); } }
   return l.slice(0, 5);
 }

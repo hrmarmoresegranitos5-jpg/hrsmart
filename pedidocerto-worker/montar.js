@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const raiz = path.dirname(fileURLToPath(import.meta.url)), de = path.join(raiz, '..', 'pedidocerto'), para = path.join(raiz, 'publico');
 fs.rmSync(para, { recursive: true, force: true }); fs.mkdirSync(para, { recursive: true });
-for (const f of ['index.html', 'privacidade.html', 'manifest.json', 'monte.js', 'ramos.js', 'nuvem.js', 'cliente.js', 'bar.js', 'bar.css','finalizar.css', 'mostra.js', 'mostra.css', 'contas.js', 'contas.css', 'aviso-sw.js', 'acabamento-pc.css', 'marca-pc.css', 'marca-pc.js', 'gestos.js', 'gestos.css', 'botoes.js', 'botoes.css', 'natal.js', 'natal-chave.js', 'natal-chave.css', 'instalar.js', 'instalar.css', 'icons', 'fotos']) fs.cpSync(path.join(de, f), path.join(para, f), { recursive: true });
+for (const f of ['index.html', 'privacidade.html', 'manifest.json', 'monte.js', 'ramos.js', 'nuvem.js', 'cliente.js', 'bar.js', 'bar.css','finalizar.css', 'mostra.js', 'mostra.css', 'contas.js', 'contas.css', 'atende.js', 'atende.css', 'aviso-sw.js', 'acabamento-pc.css', 'marca-pc.css', 'marca-pc.js', 'gestos.js', 'gestos.css', 'botoes.js', 'botoes.css', 'natal.js', 'natal-chave.js', 'natal-chave.css', 'instalar.js', 'instalar.css', 'icons', 'fotos']) fs.cpSync(path.join(de, f), path.join(para, f), { recursive: true });
 // kit comum que o marca-pc.js carrega (vidro jateado e cores da logo)
 for (const f of ['vidro-jateado/vidro-jateado.css', 'vidro-jateado/vidro-jateado.js', 'cores/cores.js']) fs.cpSync(path.join(raiz, '..', 'kit', f), path.join(para, 'kit', f), { recursive: true });
 // trava: arquivo que a tela pede e não foi copiado impede a publicação

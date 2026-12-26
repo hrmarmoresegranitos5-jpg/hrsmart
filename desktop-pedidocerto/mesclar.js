@@ -89,8 +89,13 @@ function aplicarCliente(fb, m, c) {
     if (p.tipo === 'delivery') { p.origem = 'cardápio online'; p.etapa = 'recebido'; return true; }
     return false;
   });
-  novos('chamados', 3, x => ['garcom', 'conta', 'paga'].includes(x.tipo) || typeof x.tipo === 'string' && x.tipo.length < 20);
   novos('pagamentos', 3, x => Number(x.valor) > 0 && Number(x.valor) < 100000);
+  novos('chamados', 4, x => { delete x.por; delete x.indo; delete x.ini; return ['garcom', 'conta', 'pagando', 'pix'].includes(x.tipo) || x.tipo === 'pagou' && (r.pagamentos || []).some(p => 'ag' + p.id === x.id); });
+  // Chamado que já existe: o cliente só desiste ou diz o que precisa
+  for (const x of (m.chamados || [])) {
+    const antes = (fb.chamados || []).find(y => y.id === x.id), aqui = (r.chamados || []).find(y => y.id === x.id); if (!antes || !aqui || antes.ok || aqui.ok) continue;
+    if (x.ok === true) { aqui.ok = true; if (x.cancelou) aqui.cancelou = 1; } else if (!aqui.motivo && typeof x.motivo === 'string') aqui.motivo = x.motivo.slice(0, 40);
+  }
   // Pedido marcado como pago pelo Pix do cliente
   for (const p of (m.pedidos || [])) {
     const antes = (fb.pedidos || []).find(x => x.id === p.id), aqui = (r.pedidos || []).find(x => x.id === p.id);

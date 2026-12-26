@@ -93,8 +93,6 @@
   function cobra(n, k) { const x = porPessoa(mesaByN(n)).l[k]; ui.cx.quem = x.quem; const c = $('#cxv'); if (!c) return; c.value = x.falta.toFixed(2); $('#cxq').innerHTML = `Recebendo de <b>${esc(x.quem)}</b>. Escolha a forma de pagamento.`; c.scrollIntoView({ block: 'center', behavior: calmo() ? 'auto' : 'smooth' }); }
   // valor mudado à mão não é mais "a parte dela"
   const quemPaga = () => { const q = ui.cx.quem; ui.cx.quem = ''; return q ? { quem: q } : {}; };
-  function minhaParte(m) { const r = porPessoa(m), x = r && r.l.find(i => i.quem === eu()); if (!x) return ''; return `<div class="okbox bmp"><span>Sua parte, <b>${esc(x.quem)}</b></span><b>${x.falta > .009 ? brl(x.falta) : 'Paga'}</b>${x.falta > .009 ? `<button class="btn acc hr-bt3d" onclick="PCBar.pagaEu(${m.n})">Pagar só a minha parte</button>` : ''}</div>`; }
-  function pagaEu(n) { const m = mesaByN(n), x = porPessoa(m).l.find(i => i.quem === eu()); if (x) pagarPix(x.falta, `${mn(n)} · ${x.quem}`, { mesa: n, quem: x.quem }, () => { if (conta(m).resta <= .009) m.status = 'paga'; }); }
 
   /* ---------- topo, abertura e brinde ---------- */
   const videoLoja = () => (S.loja.videos && S.loja.videos.length ? S.loja.videos : window.MARCA_VIDEOS || []).find(u => /^(https:\/\/|lojas\/)/.test(u)) || 'filme';
@@ -140,5 +138,5 @@
     { v: 'cliente', mesa: 'TESTE', t: 'A foto muda com a escolha', x: 'O cliente vê o chopp saindo da torneira. Tocou no tamanho ou na fruta, a foto muda na hora.', fazTxt: 'Escolher um chopp', faz: () => { const m = S.mesas.find(x => x.teste); if (m.status === 'livre') abrirMesa(m.n); const p = S.produtos.find(x => x.vid && x.fotos); if (p) { ui._tourMin = true; tour(ui.tour); setTimeout(() => abrirProd('cli', p.id, 1), 250); } } },
     { v: 'garcom', gar: 1, t: 'Comanda por pessoa', x: 'O garçom escolhe a mesa e de quem é o pedido. No fim, cada um paga a sua parte, e o que foi da mesa toda divide igual.' },
     { v: 'painel', tab: 'loja', t: 'Shows e couvert', x: 'Você marca o show e o valor. O cardápio avisa antes, e o couvert entra na conta de quem aceitou.' }];
-  window.PCBar = { bar, cena, temCena, faixa, prepara, filme, preco, refaz, happy, topo, capa, abertura, brinde, couvert, linhaCouv, mudaCouv, passoCouv, porPessoa, listaPessoas, cobra, quemPaga, minhaParte, pagaEu, souEu, pergunta, escolheQuem, novaPessoa, marca, eu, config, dia, hh, poeShow, tiraShow, video, pausa, passos, noite };
+  window.PCBar = { bar, cena, temCena, faixa, prepara, filme, preco, refaz, happy, topo, capa, abertura, brinde, couvert, linhaCouv, mudaCouv, passoCouv, porPessoa, listaPessoas, cobra, quemPaga, souEu, pergunta, escolheQuem, novaPessoa, marca, eu, config, dia, hh, poeShow, tiraShow, video, pausa, passos, noite };
 })();

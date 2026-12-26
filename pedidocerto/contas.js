@@ -52,7 +52,7 @@
     const l = [];
     for (const m of S.mesas) {
       const s = sit(m); if (s.k === 'livre') continue;
-      if (s.k === 'paga') l.push({ c: 'paga', m, t: 'Tudo pago. Não cobre mais nada.', b: 'Liberar', f: `PCContas.liberar(${m.n})` });
+      if (s.k === 'paga') { if (!S.chamados.some(c => !c.ok && c.tipo === 'pagou' && c.mesa === m.n)) l.push({ c: 'paga', m, t: 'Tudo pago. Não cobre mais nada.', b: 'Liberar', f: `PCContas.liberar(${m.n})` }); }
       else if (s.depois) l.push({ c: 'deve', m, t: `Pediu depois de pagar. Falta ${brl(s.ct.resta)}`, b: 'Ver', f: `selMesaGar(${m.n})` });
       else if (m.status === 'conta' && m.contaEm && now() - m.contaEm > DEZ && !S.chamados.some(c => !c.ok && c.mesa === m.n && c.tipo === 'conta')) l.push({ c: 'deve', m, t: `Pediu a conta há ${Math.floor((now() - m.contaEm) / 6e4)} min e ainda falta ${brl(s.ct.resta)}`, b: 'Ver', f: `selMesaGar(${m.n})` });
     }
@@ -115,9 +115,10 @@
 
   // aviso na hora, no celular do garçom
   function chegou(old) {
-    const tinha = new Set(old.pagamentos.map(p => p.id)), nv = S.pagamentos.filter(p => p.mesa != null && !p.fechado && !tinha.has(p.id)); if (!nv.length) return;
+    const tinha = new Set(old.pagamentos.map(p => p.id)), nv = S.pagamentos.filter(p => p.mesa != null && !p.fechado && !tinha.has(p.id) && !S.chamados.some(c => c.id === 'ag' + p.id));   // os outros caem na tela (atende.js)
+    if (!nv.length) return;
     const p = nv[nv.length - 1], m = mesaByN(p.mesa); if (!m) return; beep(); try { navigator.vibrate && navigator.vibrate(60); } catch (e) { }
     toast(sit(m).k === 'paga' ? `${mn(p.mesa)} pagou tudo. Pode liberar.` : `${mn(p.mesa)}: ${p.quem || 'alguém'} pagou ${brl(p.valor)}`);
   }
-  window.PCContas = { sit, acerta, faixa, classe, parte, filtro, passa, avisos, avisosHTML, painel, liberar, conferir, etiqueta, pixParaConferir, pixCaiu, pixPend, comprovante, guarda, codigo, quem, chegou };
+  window.PCContas = { linhas: l => `<ul>${l.map(linhaPag).join('')}</ul>`, sit, acerta, faixa, classe, parte, filtro, passa, avisos, avisosHTML, painel, liberar, conferir, etiqueta, pixParaConferir, pixCaiu, pixPend, comprovante, guarda, codigo, quem, chegou };
 })();

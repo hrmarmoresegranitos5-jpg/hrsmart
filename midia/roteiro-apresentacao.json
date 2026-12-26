@@ -140,6 +140,10 @@
    "Todas as conversas. Responda daqui mesmo: a mensagem sai pelo número da barbearia."
   ],
   [
+   "2a691050",
+   "Quando um cliente chama, ou toca em pagar, o aviso cai na tela de todos os garçons. Quem toca em, tô indo, assume a mesa, e o aviso some para os outros. Assim não vão dois na mesma mesa, e nenhuma fica esperando."
+  ],
+  [
    "2aa11196",
    "Com a cara da sua loja. Nome, cor e contato aparecem no sistema e na vitrine."
   ],
@@ -418,6 +422,10 @@
   [
    "74f2aa02",
    "Clientes. Cada cliente guarda histórico, gosto, ficha de saúde e fotos."
+  ],
+  [
+   "755dc876",
+   "Quando o cliente paga, o aplicativo pede para o garçom passar na mesa e agradecer. Ele já chega sabendo o nome, quanto a pessoa pagou, e como pagou."
   ],
   [
    "77575927",

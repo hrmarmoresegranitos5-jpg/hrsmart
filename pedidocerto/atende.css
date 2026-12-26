@@ -1,0 +1,29 @@
+/* Atendimento das mesas (atende.js) */
+.at-ic{width:46px;height:46px;flex:none;border-radius:var(--canto-i,14px);display:grid;place-items:center;background:#b45309;color:#fff}.at-ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.at-pagou .at-ic,.at-pronto .at-ic,.foi .at-ic,.at-cli.vem .at-ic{background:#15803d}.at-conta .at-ic{background:#6d28d9}.at-pagando .at-ic{background:#475569}.at-tarde .at-ic{background:#b91c1c}
+.gav-it.at-pagou,.gav-it.at-pronto{border-left-color:#16a34a!important}.gav-it.at-conta{border-left-color:#8b5cf6!important}.gav-it.at-pagando{border-left-color:#64748b!important}.gav-it.at-tarde{border-left-color:#dc2626!important}
+.at-t{font-size:16px;font-weight:650;line-height:1.25;margin-top:1px}.at-l{font-size:14px;font-weight:700;margin-top:3px}.gav-it em,.at-cai em{display:block;font-style:normal;font-size:14px;font-weight:700;color:#b91c1c;margin-top:2px}
+.gav-it[data-at]{flex-wrap:wrap}.gav-it[data-at] .grow{min-width:0;flex:1 1 150px}.gav-it[data-at]>.btn{min-height:52px;white-space:nowrap}
+.at-minha{outline:2px solid #16a34a;outline-offset:-1px}.at-bts{display:grid;grid-template-columns:1fr auto;gap:8px;flex:1 0 100%}.at-bts .btn{min-height:52px}
+.at-col{display:grid;gap:4px;margin:10px 2px 0;font-size:14px}
+.at-cfg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.at-cfg .btn{flex:1 1 auto;min-height:46px;margin:0}
+/* aviso que cai do alto: fundo fechado, por cima de tudo menos da apresentação */
+#atQ{position:fixed;left:0;right:0;top:0;z-index:60;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 0;display:grid;gap:8px;justify-items:center;pointer-events:none}
+.at-cai{pointer-events:auto;position:relative;width:min(100%,460px);box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;padding:14px;border-radius:20px;background:#fff;color:#141417;border:1px solid rgba(0,0,0,.14);box-shadow:0 14px 40px rgba(0,0,0,.38);animation:atCai .5s cubic-bezier(.2,1.25,.4,1) both}
+.at-cai b{display:block;font-size:20px;line-height:1.15}.at-cai .grow{padding-right:40px;flex:1 1 180px}.at-cai .small{font-size:15px}.at-cai .btn{flex:1 0 100%;min-height:54px;margin:0;font-size:17px;font-weight:800;background:#141417!important;color:#fff!important;-webkit-text-fill-color:#fff;border-color:transparent!important}
+.at-x{position:absolute;top:4px;right:4px;width:46px;height:46px;border:0;background:none;color:inherit;font:inherit;font-size:17px;cursor:pointer}
+.at-cai.at-tarde{border:2px solid #dc2626}.at-cai.foi{align-items:center;background:#14532d;color:#fff}.at-cai.foi b{font-size:17px}.at-cai.sai{transition:transform .28s ease-in,opacity .28s;transform:translateY(-120%);opacity:0;animation:none}
+@keyframes atCai{from{transform:translateY(-130%);opacity:.2}}
+@media (prefers-color-scheme:dark){.at-cai{background:#26272c;color:#f5f5f6;border-color:rgba(255,255,255,.2)}.at-cai .btn{background:#f5f5f6!important;color:#141417!important;-webkit-text-fill-color:#141417}.gav-it em,.at-cai em{color:#fca5a5}}
+/* cliente */
+.at-cli{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px;margin:0 0 12px;border-radius:var(--canto-c,18px);background:var(--pc-fechado);border:1px solid var(--line)}.at-cli .grow{flex:1 1 180px}.at-cli b{display:block;font-size:17px}.at-cli small{display:block;font-size:14px;line-height:1.35;opacity:.88}.at-cli.vem{border:2px solid #16a34a}
+.at-mot{flex:1 0 100%}.at-mot>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.at-mot .btn{min-height:46px;margin:0}.at-nao{flex:1 0 100%;min-height:44px;border:0;background:none;color:inherit;font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.at-itens{max-height:30svh;overflow:auto}.at-pg{color:var(--ok)}
+.at-div{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:10px;margin-top:12px;text-align:center}.at-div .btn{min-height:56px;font-size:24px;padding:0;margin:0}.at-div b{display:block;font-size:18px}.at-div small{font-size:15px}
+.at-tr{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.at-tr .chip,.at-de .chip{min-height:48px}.at-fid{margin-top:14px}.at-fid summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.ck-p .ck-b small{font-size:13px}
+/* garçom: agradecer e receber */
+.at-diz{font-size:17px;line-height:1.4;margin:12px 0}.at-con{gap:16px}.at-con span:last-child{text-align:right}.at-de{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}.at-g{min-height:58px;font-size:17px;margin:0}
+@media (prefers-reduced-motion:reduce){.at-cai{animation:none}.at-cai.sai{transition:none}}
+.at-q .ck-g>:last-child:nth-child(odd):not(:first-child){grid-column:1/-1}
+@media (max-width:379px){.gav-it[data-at]>.btn{flex:1 0 100%}}
