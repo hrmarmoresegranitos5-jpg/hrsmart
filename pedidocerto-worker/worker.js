@@ -59,7 +59,7 @@ export default {
 // A página é a mesma do Pedido Certo; os dados da loja entram nela já filtrados para quem abriu
 async function tela(r, env, u, req) {
   const d = await r.json(); let html = await (await env.TELAS.fetch(new Request(`${u.origin}/`, { headers: { Accept: 'text/html' } }))).text();
-  const inj = `<script>window.PC_LOCAL=${JSON.stringify(d.pc).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ')};</script>`;
+  const inj = `<script>window.PC_LOCAL=${JSON.stringify(d.pc).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ')};</script><script src="juntar.js"></script>`;
   const m = '<script src="nuvem.js'; if (!html.includes(m)) throw new Error('tela sem nuvem.js');
   html = html.replace(m, () => inj + m).replace(/<title>[^<]*<\/title>/, () => `<title>${esc(d.nome)}</title>`);
   const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SEG }); for (const c of r.headers.getSetCookie()) h.append('Set-Cookie', c);
@@ -202,8 +202,9 @@ export class Loja extends DurableObject {
     }
     if (rota === 'manifest.json') { const n = this.S ? this.S.loja.nome : 'Pedido Certo'; return J({ name: n, short_name: n.slice(0, 14), start_url: './', scope: './', display: 'standalone', background_color: '#111111', theme_color: '#111111', icons: [192, 512].map(t => ({ src: `icons/icon-${t}.png`, sizes: `${t}x${t}`, type: 'image/png' })) }, 200, { 'Content-Type': 'application/manifest+json' }); }
     if (rota.startsWith('m/')) { // QR da mesa
-      const cod = decodeURIComponent(rota.slice(2)).toUpperCase(); if (this.segura('m' + ip, 40, 6e5)) return HTML('Aguarde', '<h1>Muitas tentativas</h1><p>Espere alguns minutos e leia o QR de novo.</p>', 429);
-      const ok = this.S && this.S.mesas.some(m => m.codigo === cod); return new Response(null, { status: 302, headers: { Location: base + '#m/' + (ok ? cod : 'x'), 'Cache-Control': 'no-store', ...(ok ? { 'Set-Cookie': this.biscoito('pc_mesa', cod, loja, 21600) } : {}) } });
+      const cod = decodeURIComponent(rota.slice(2)).toUpperCase(); const ok = this.S && this.S.mesas.some(m => m.codigo === cod);
+      if (!ok && this.segura('m' + ip, 40, 6e5)) return HTML('Aguarde', '<h1>Muitas tentativas</h1><p>Espere alguns minutos e leia o QR de novo.</p>', 429);   // só código errado conta: no bar todos usam o mesmo Wi-Fi
+      return new Response(null, { status: 302, headers: { Location: base + '#m/' + (ok ? cod : 'x'), 'Cache-Control': 'no-store', ...(ok ? { 'Set-Cookie': this.biscoito('pc_mesa', cod, loja, 21600) } : {}) } });
     }
     if (rota === 'dono') return this.telaDono(u, loja, ip, base);
     if (rota === 'api/dono' && req.method === 'POST') return this.entrarDono(await corpo(req, 1e4), loja, ip);
@@ -220,7 +221,7 @@ export class Loja extends DurableObject {
     if (pausada && !c.eq) return J({ erro: 'fora do ar' }, 503);
     if (rota === 'api/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return J({ erro: 'ws' }, 426); if (!this.S) return J({ erro: 'vazia' }, 409);
-      if (!c.eq && (!c.cli || this.ctx.getWebSockets().length > 1500 || this.segura('w' + ip, 120, 6e5))) return J({ erro: 'cheio' }, 429);
+      if (!c.eq && (!c.cli || this.ctx.getWebSockets().length > 1500 || this.segura('w' + ip, 1500, 6e5))) return J({ erro: 'cheio' }, 429);
       const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); b.serializeAttachment({ eq: c.eq, sid: c.sid, cli: c.cli, mesa: c.mesa });
       if (Number(u.searchParams.get('v')) !== this.ver) b.send(JSON.stringify({ ver: this.ver, de: -1 })); return new Response(null, { status: 101, webSocket: a });
     }
@@ -304,9 +305,9 @@ b.onclick=async()=>{b.disabled=true;r.textContent='Entrando…';try{const p=new 
   }
   doCliente(d, c, ip) {
     if (!c.cli) return J({ erro: 'Recarregue a página e tente de novo.' }, 403); if (!this.S) return J({ erro: 'vazia' }, 409);
-    if (this.segura('p' + ip, 240, 6e5)) return J({ erro: 'Muitas ações seguidas. Aguarde um pouco.' }, 429);
+    if (this.segura('p' + c.cli, 240, 6e5) || this.segura('p' + ip, c.mesa ? 6000 : 600, 6e5)) return J({ erro: 'Muitas ações seguidas. Aguarde um pouco.' }, 429);
     const b = d.dif ? this.hist.get(Number(d.base)) : null, dd = d.dif ? d.dif : obj(d.estado) ? dif(obj(d.baseEstado) ? d.baseEstado : {}, d.estado) : null; if (!obj(dd)) return J({ erro: 'dados' }, 400);
-    const n = pedidosNovos(this.S, dd); if (n && (this.segura('n' + c.cli, 6, 6e5) || this.segura('i' + ip, c.mesa ? 60 : 15, 6e5))) return J({ erro: 'Muitos pedidos seguidos. Aguarde alguns minutos ou fale com a loja.' }, 429);
+    const n = pedidosNovos(this.S, dd); if (n && (this.segura('n' + c.cli, c.mesa ? 12 : 6, 6e5) || this.segura((c.mesa ? 'im' : 'i') + ip, c.mesa ? 400 : 30, 6e5))) return J({ erro: 'Muitos pedidos seguidos. Aguarde alguns minutos ou fale com a loja.' }, 429);
     const { estado, recusas } = aplicaCliente(this.S, dd, c); this.mudar(estado); const v = visao(this.S, c);
     return J({ ver: this.ver, ...(b ? { dif: dif(aplica(visao(b, c), dd), v) } : { estado: v }), ...(recusas.length ? { recusas } : {}) });
   }

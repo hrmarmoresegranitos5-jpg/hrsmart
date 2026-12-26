@@ -34,3 +34,6 @@
 .at-nota .stars{display:flex;gap:2px;margin:0 -6px}.at-nota .stars button{width:52px;height:52px;padding:0;font-size:32px;line-height:1;border:0;background:none;color:#f59e0b;cursor:pointer}
 .at-aju .fn{grid-template-columns:1fr auto}
 .at-nota .stars button{color:transparent;-webkit-text-stroke:1.6px #f59e0b}.at-nota .stars button:active,.at-nota .stars:has(button:nth-child(n):hover) button:not(button:hover~button){color:#f59e0b}
+.at-mais{font-size:14px;opacity:.85;margin-top:3px}
+/* garçom ocupado: aviso de uma linha */
+.at-cai.fina{flex-wrap:nowrap;align-items:center;gap:10px;padding:8px 10px;border-radius:16px}.at-cai.fina .at-ic{width:36px;height:36px}.at-cai.fina .at-ic svg{width:20px;height:20px}.at-cai.fina .grow{flex:1 1 0;min-width:0;padding:0}.at-cai.fina b{font-size:15px}.at-cai.fina .at-t{font-size:14px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.at-cai.fina .small,.at-cai.fina .at-l,.at-cai.fina em,.at-cai.fina .at-mais,.at-cai.fina .at-x{display:none}.at-cai.fina .btn{flex:0 0 auto;min-height:44px;padding:0 14px;font-size:15px}

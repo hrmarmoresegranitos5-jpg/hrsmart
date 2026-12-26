@@ -1,4 +1,13 @@
 # Handoff — onde paramos (16/12/2026, tarde)
+- **Pedido Certo: noite de movimento simulada** (26/12, pedido do Hangel: "teste real com vários clientes, garçons, caixa e cozinha"; SW `pedidocerto-v78`; no ramo `teste-gratis`, espera o sim dele com as entregas anteriores). `pedidocerto-worker/teste/noite.py [pasta] [semente]`: 6 aparelhos da equipe e 23 a 26 clientes ao mesmo tempo, com toques de verdade; no fim confere pedidos, pagamentos, vendas, entregas e se todos os aparelhos mostram o mesmo. **Rodar antes de publicar qualquer mudança em mesa, pagamento ou sincronização.** Defeitos achados e corrigidos:
+  · **Item do pedido dobrava** quando dois aparelhos da equipe mexiam no mesmo pedido juntos (`merge3`, `desktop-pedidocerto/mesclar.js`, vale para nuvem e notebook; `teste/junta.js`). Etapa do item só anda para a frente; estoque e pontos somam as duas mudanças; o primeiro "Tô indo" fica.
+  · Mudança que chegava enquanto o aparelho enviava se perdia: agora ele usa a mesma junção (`juntar.js`, gerado pelo `montar.js`).
+  · Pagamento em dobro: Pix confirmado com a tela mudando, dois garçons na mesma cobrança, dois recebendo juntos. Registros com id fixo (`px`, `rc`, `v`, `vd`) e conferência na hora de gravar. Dois fecham a mesa = uma venda.
+  · `cob` no pagamento = pedidos que ele cobriu; item que chega junto fica com quem pediu.
+  · Caixa: valor digitado ou escolhido não some quando chega novidade (`_deFora`).
+  · Limite de pedidos: 4 em 2 min por pessoa com nome (era 3 pela mesa inteira). Limites por internet ampliados para mesa (no bar todos usam o mesmo Wi-Fi). Mesa paga pode pedir de novo.
+  · Garçom: um aviso por vez, de uma linha quando ele já está atendendo; "Chegou gente nova" abre a mesa direto do chamado.
+  · Testes: `testes/simultaneo.py`, `pedidocerto-worker/teste/{noite.py,junta.js}`.
 - **Pedido Certo: avisos na tela de bloqueio e mais atendimento** (26/12, pedido do Hangel; SW `pedidocerto-v75`; no ramo `teste-gratis`, espera o sim dele com as 3 entregas anteriores):
   · `aviso-sw.js` (também importado pelo `sw.js`): aviso fica na tela de bloqueio, vibra, com botões "Tô indo" e "Agora não". Na nuvem "Tô indo" chama `api/vou` sem abrir o app: o servidor descobre o garçom pela inscrição deste aparelho e o primeiro leva; para os outros o aviso muda sem som e sai (`some`).
   · Servidor (`worker.js`, `avisos.js`, `regras.js`): a inscrição guarda `quem` e `pausa`; `para: 'garcom'` vai só aos garçons (sem nenhum inscrito, vai a toda a equipe); alarme avisa de novo após 2 min sem ninguém ir ou 6 min de quem disse que ia (`agenda`, `demorou`; a limpeza diária passou para `limpaEm`). **Só vale depois de publicar o worker à mão.**

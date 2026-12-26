@@ -24,7 +24,7 @@
       else if (m.status === 'paga') m.status = 'aberta';
       if (m.status === 'conta' && !m.contaEm) m.contaEm = now(); else if (m.status !== 'conta' && m.contaEm) delete m.contaEm;
       const r = window.PCBar && PCBar.porPessoa(m);
-      if (r) r.l.forEach(x => { if (x.falta > CENT || x.fechou) return; const p = ordem(m).filter(p => p.quem === x.quem).pop(); if (p) p.fecha = 1; });
+      if (r) r.l.forEach(x => { if (x.falta > CENT || x.fechou) return; const p = ordem(m).filter(p => p.quem === x.quem).pop(); if (p && !p.fecha) { p.fecha = 1; p.cob = pedidosMesa(m).filter(d => d.itens.some(i => i.quem === x.quem)).map(d => d.id); } });   // cob: os pedidos que este pagamento cobriu (um pedido que chegou junto não cai na conta do amigo)
     }
   }
 
@@ -98,8 +98,10 @@
   function pixCaiu(id) {
     const c = S.chamados.find(x => x.id === id); if (!c || c.ok) return; const m = mesaByN(c.mesa), v = Math.min(+c.valor || 0, conta(m).resta);
     modal(`<h3>O Pix de ${brl(c.valor)} caiu?</h3><p>${esc(mn(c.mesa))}${c.quem ? ' · ' + esc(c.quem) : ''}. Olhe no aplicativo do banco antes de confirmar.</p>${v < c.valor - CENT ? `<div class="aviso">Na mesa só falta ${brl(v)}. Confira antes de devolver ou lançar a diferença.</div>` : ''}<button class="btn ok hr-bt3d ct-lib" id="ctSim" ${v > 0 ? '' : 'disabled'}>Sim, caiu</button><button class="btn ct-lib" id="ctNao">Não caiu, tirar da lista</button><button class="btn ct-lib" onclick="closeModal()">Ainda vou olhar</button>`);
-    $('#ctSim').onclick = () => { if (c.ok || trava('pix' + id)) return; c.ok = true; S.pagamentos.push({ id: uid(), mesa: c.mesa, valor: Math.round(v * 100) / 100, forma: 'Pix', ...(c.quem ? { quem: c.quem } : {}), por: quem(), em: now() }); log(`Confirmou Pix ${brl(v)} ${mn(c.mesa)}${c.quem ? ' · ' + c.quem : ''}`); closeModal(); save(); toast('Pago. A mesa e os garçons já veem.'); };
-    $('#ctNao').onclick = () => { c.ok = true; log(`Pix não caiu: ${brl(c.valor)} ${mn(c.mesa)}`); closeModal(); save(); };
+    // a loja pode ter mudado com a janela aberta: busca de novo na hora do toque
+    const agora = () => S.chamados.find(x => x.id === id);
+    $('#ctSim').onclick = () => { const c = agora(); if (!c || c.ok || S.pagamentos.some(p => p.id === 'px' + id)) { if (c && !c.ok) { c.ok = true; save(); } closeModal(); return toast('Este Pix já foi confirmado'); } if (trava('pix' + id)) return; const v = Math.min(+c.valor || 0, conta(mesaByN(c.mesa)).resta); if (!(v > 0)) { closeModal(); return toast('A mesa já está paga. Confira antes.'); } c.ok = true; S.pagamentos.push({ id: 'px' + c.id, mesa: c.mesa, valor: Math.round(v * 100) / 100, forma: 'Pix', ...(c.quem ? { quem: c.quem } : {}), por: quem(), em: now() }); log(`Confirmou Pix ${brl(v)} ${mn(c.mesa)}${c.quem ? ' · ' + c.quem : ''}`); closeModal(); save(); toast('Pago. A mesa e os garçons já veem.'); };
+    $('#ctNao').onclick = () => { const c = agora(); if (!c || c.ok) return closeModal(); c.ok = true; log(`Pix não caiu: ${brl(c.valor)} ${mn(c.mesa)}`); closeModal(); save(); };
   }
   const quem = () => ui.view === 'garcom' ? ui.gar.user : SS.getItem('pc_cxu') || 'Caixa';
 

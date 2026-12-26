@@ -90,7 +90,7 @@ export function refazPedido(S, p, c, agora) {
   const enc = modOn(S, 'encomendas') ? Math.max(0, ...itens.map(i => prod(i.pid).enc || 0)) : 0;
   if (p.tipo === 'mesa') {
     const m = c.mesa && L(S.mesas).find(x => x.codigo === c.mesa);
-    if (!m || m.status === 'livre' || m.status === 'paga' || m.n !== p.mesa) throw new Nao('A mesa foi fechada ou ainda não foi aberta. Chame o garçom.');
+    if (!m || m.status === 'livre' || m.n !== p.mesa) throw new Nao('A mesa foi fechada ou ainda não foi aberta. Chame o garçom.');
     if (!modOn(S, 'qrmesa') && !m.teste) throw new Nao('Chame o garçom para fazer o pedido.');
     if (!aberta(S, agora)) throw new Nao('A loja está fechada agora.'); if (enc) throw new Nao('Encomenda não entra pela mesa. Peça pelo cardápio de entrega.');
     r.mesa = m.n; r.origem = 'cliente'; confere(sub); return r;

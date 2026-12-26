@@ -67,7 +67,7 @@
   const copia = x => JSON.parse(JSON.stringify(x));
   const guarda = () => { try { localStorage.setItem(GUARDA, JSON.stringify({ base, S, em: Date.now() })); } catch (e) { } };
   const limpa = () => { try { localStorage.removeItem(GUARDA); } catch (e) { } };
-  function adota(novo) { base = JSON.stringify(novo); if (igual(novo, S)) return; const old = S; S = copia(novo); try { chegou(old); } catch (e) { } render(); pixVeio(); }
+  function adota(novo) { base = JSON.stringify(novo); if (igual(novo, S)) return; const old = S; S = copia(novo); try { chegou(old); } catch (e) { } window._deFora = 1; try { render(); } finally { window._deFora = 0; } pixVeio(); }
   // a loja confirmou o Pix que está aberto neste celular: a janela mostra na hora
   let pixAb = null;
   function pixVeio() { const a = pixAb; if (!a || !document.getElementById('pixst')) { pixAb = null; return; } if (restaPix(a.extra) > 0.009) return; pixAb = null; if (a.extra.pedido) return pixPago(a.valor, a.ref, a.extra, 0); const el = document.getElementById('pixst'); el.className = 'okbox'; el.textContent = 'A conta da mesa já está paga. Não precisa pagar de novo.'; }
@@ -95,7 +95,7 @@
         if (!r.ok) throw new Error(j.erro || 'falha');
         falhas = 0; aviso(''); ver = j.ver;
         const novo = j.estado || aplica(meu, j.dif);
-        if (!sujo) { limpa(); adota(novo); } else { base = JSON.stringify(j.estado || novo); /* o que mudou enquanto enviava entra na próxima volta */ S = aplica(copia(novo), dif(meu, S)); }
+        if (!sujo) { limpa(); adota(novo); } else { base = JSON.stringify(j.estado || novo); /* o que mudou enquanto enviava entra na próxima volta */ const eu_ = S; S = window.PCJunta ? copia(PCJunta(meu, eu_, novo)) : aplica(copia(novo), dif(meu, eu_)); }
         if (j.recusas && j.recusas.length) recusa(j.recusas); else { const l = depois.splice(0); l.forEach(f => { try { f(); } catch (e) { console.warn(e); } }); }
       } while (sujo);
     } catch (e) {

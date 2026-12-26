@@ -2,6 +2,6 @@
  "name":"pedidocerto-worker",
  "private":true,
  "type":"module",
- "scripts":{"montar":"node montar.js","teste":"node montar.js && node teste/regras.js && node teste/seguranca.js","dev":"node montar.js && wrangler dev","publicar":"node montar.js && wrangler deploy"},
+ "scripts":{"montar":"node montar.js","teste":"node montar.js && node teste/regras.js && node teste/junta.js && node teste/seguranca.js","dev":"node montar.js && wrangler dev","publicar":"node montar.js && wrangler deploy"},
  "devDependencies":{"wrangler":"^4.0.0"}
 }

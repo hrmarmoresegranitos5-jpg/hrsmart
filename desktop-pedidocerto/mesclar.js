@@ -17,17 +17,29 @@ const obj = x => x && typeof x === 'object' && !Array.isArray(x);
 const chave = x => obj(x) ? (x.id != null ? 'i' + x.id : x.n != null ? 'n' + x.n : null) : null;
 const comChave = arr => arr.length > 0 && arr.every(x => chave(x) != null);
 
-function merge3(b, m, c) {
+// Item de pedido (tem pid, não tem id): dois aparelhos mexendo juntos nunca podem dobrar o item na conta
+const ehItem = x => obj(x) && x.pid != null && x.id == null;
+const ANDA = ['novo', 'preparo', 'pronto', 'entregue', 'cancelado'];
+function merge3(b, m, c, k0) {
   if (igual(m, b)) return c;
   if (igual(c, b) || igual(m, c)) return m;
+  // os dois baixaram o estoque (ou deram pontos) ao mesmo tempo: soma as duas mudanças
+  if ((k0 === 'estoque' || k0 === 'pontos') && [b, m, c].every(x => typeof x === 'number')) return Math.max(0, Math.round((c + m - b) * 100) / 100);
+  // criado aqui e já conhecido lá (reenvio, ou dois aparelhos criando o mesmo registro): vale o de lá, que pode ter andado
+  if (b === NADA && obj(m) && obj(c)) return c;
   if (m === NADA) return igual(c, b) ? NADA : c;      // eu apaguei; o outro mexeu → fica o dele
   if (c === NADA) return igual(m, b) ? NADA : m;
   if (obj(b) && obj(m) && obj(c)) {
     const r = {};
     for (const k of new Set([...Object.keys(c), ...Object.keys(m)])) {
-      const v = merge3(k in b ? b[k] : NADA, k in m ? m[k] : NADA, k in c ? c[k] : NADA);
+      const v = merge3(k in b ? b[k] : NADA, k in m ? m[k] : NADA, k in c ? c[k] : NADA, k);
       if (v !== NADA) r[k] = v;
     }
+    // etapa do item só anda para a frente quando dois mexem juntos
+    if (ehItem(c) && m.status !== b.status && c.status !== b.status) r.status = ANDA[Math.max(ANDA.indexOf(m.status), ANDA.indexOf(c.status))] || c.status;
+    // dois garçons tocaram em "Tô indo" juntos: fica o primeiro que chegou
+    if (!b.por && m.por && c.por && m.por !== c.por && c.tipo) for (const k of ['por', 'indo', 'ini']) if (k in c) r[k] = c[k];
+    if (!b.leva && m.leva && c.leva && m.leva !== c.leva) { r.leva = c.leva; r.levaEm = c.levaEm; }
     return r;
   }
   if (Array.isArray(m) && Array.isArray(c)) {
@@ -45,6 +57,10 @@ function merge3(b, m, c) {
       const ja = new Set(c.map(chave));
       for (const x of m) if (!ja.has(chave(x)) && !mb.has(chave(x))) r.push(x);
       return r;
+    }
+    if (tudo.every(ehItem)) {
+      if (bb.length === m.length && m.length === c.length) return c.map((x, i) => merge3(bb[i], m[i], x));
+      const r = c.map((x, i) => i < bb.length && i < m.length ? merge3(bb[i], m[i], x) : x); return r.concat(m.slice(bb.length));   // alguém acrescentou item
     }
     const ini = (a, p) => a.length >= p.length && p.every((x, i) => igual(a[i], x));
     if (ini(m, bb) && ini(c, bb)) { const cA = c.slice(bb.length); return c.concat(m.slice(bb.length).filter(x => !cA.some(y => igual(x, y)))); }
