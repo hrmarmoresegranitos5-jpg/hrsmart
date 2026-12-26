@@ -52,7 +52,7 @@ async def main():
             ok('sem erro na página', not er, er); await c.close()
         # cliente pausado que volta 3 meses depois não deve os meses parados
         import datetime as D
-        c = await b.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR', timezone_id='America/Bahia', service_workers='block'); g = await c.new_page(); await g.clock.install(time=D.datetime.now())
+        c = await b.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR', timezone_id='America/Bahia', service_workers='block'); await c.add_init_script("localStorage.setItem('hr_cv_flut','[\"a\"]')"); g = await c.new_page(); await g.clock.install(time=D.datetime.now())
         await g.goto('http://localhost:8765/painel/index.html?demo'); await g.wait_for_timeout(4000)
         async def situacao(st):
             for sel in ("[data-act=ir][data-v=clientes]", ".ccard:has-text('Moda Alinhada')", '#sheet [data-act=editCli]'): await g.locator(sel).locator('visible=true').first.click(); await g.wait_for_timeout(500)
