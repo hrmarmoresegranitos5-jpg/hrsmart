@@ -83,3 +83,5 @@
 @media(min-width:900px){.acs:has(>:nth-child(4)){grid-template-columns:repeat(4,1fr)}}
 #tcF{display:grid;gap:12px}
 .nv{width:100%;text-align:left}.nv>span{flex:1}button.nv>svg:last-child{color:inherit;opacity:.6}p.nv{margin:0}.pls{display:grid;gap:10px}.pln{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border-radius:18px;border:1px solid var(--linha);background:var(--papel);text-align:left;position:relative;flex-wrap:wrap}.pln span{flex:1}.pln b,.pln span small{display:block;line-height:1.3}.pln b{font-size:18px}.pln small{color:var(--suave);font-size:14px;font-weight:450}.pln strong{font-size:20px;font-variant-numeric:tabular-nums}.pln.on{outline:2px solid var(--tinta)}.pln em{flex:1 1 100%;font-style:normal;font-size:14px;font-weight:650;color:var(--bom)}
+/* topo da entrada: o fundo da marca some, então o nome usa a cor do texto do tema */
+.ab-viva.ab-2{color:var(--tinta)!important}

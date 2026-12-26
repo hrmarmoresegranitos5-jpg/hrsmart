@@ -1,5 +1,5 @@
 // Valores iniciais e exemplo da demonstração. Os panos e as peças do exemplo são desenhos nossos.
-import { hoje, soma, uid } from './util.js?v=4';
+import { hoje, soma, uid } from './util.js?v=5';
 export const MEDIDAS = [['busto', 'Busto', 'na parte mais cheia'], ['cintura', 'Cintura', 'na parte mais fina'], ['quadril', 'Quadril', 'na parte mais larga'], ['ombro', 'Ombro', 'do pescoço até a ponta'], ['costas', 'Costas', 'de ombro a ombro'], ['manga', 'Manga', 'do ombro ao punho'], ['braco', 'Braço', 'em volta'], ['alturabusto', 'Altura do busto', 'do ombro ao bico'], ['corpo', 'Comprimento da blusa', 'do ombro até onde quer'], ['saia', 'Comprimento da saia', 'da cintura para baixo'], ['vestido', 'Comprimento do vestido', 'do ombro ao chão'], ['calca', 'Comprimento da calça', 'da cintura ao tornozelo'], ['gancho', 'Gancho', ''], ['coxa', 'Coxa', 'em volta']];
 export const ETAPAS = [['fila', 'Na fila'], ['corte', 'Corte'], ['costura', 'Costura'], ['prova', 'Prova'], ['pronta', 'Pronta'], ['entregue', 'Entregue']];
 export const PECAS = ['Vestido', 'Saia', 'Blusa', 'Conjunto', 'Calça', 'Camisa', 'Terno', 'Uniforme', 'Vestido de festa', 'Ajuste', 'Conserto', 'Outra peça'];
