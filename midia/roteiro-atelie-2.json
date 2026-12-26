@@ -1,0 +1,14 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+6%",
+ "falas": [
+  ["oi", "Oi! Este é o sistema que está sendo preparado para o seu ateliê. Olha o que ele faz."],
+  ["enc", "Nas encomendas, ficam as medidas de cada cliente, o dia da prova, a entrega e quanto falta receber."],
+  ["conta", "Ele calcula quanto cobrar pela costura, somando o seu tempo, o tecido e os aviamentos."],
+  ["rou", "As roupas que você já fez para vender ficam com foto, preço e tamanho. Vendeu, sai do estoque sozinho."],
+  ["tec", "Os tecidos também. Vendeu por metro ou usou numa peça, ele desconta, e avisa quando está acabando."],
+  ["site", "E tem um site com a sua marca. A cliente vê as roupas e os tecidos,"],
+  ["monta", "monta a peça do jeito dela, e o pedido chega no seu WhatsApp."],
+  ["post", "Para divulgar, ele já deixa a imagem e a legenda prontas."]
+ ]
+}
