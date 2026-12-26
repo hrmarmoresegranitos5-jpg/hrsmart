@@ -1386,7 +1386,7 @@ function render(){
 // o botão flutuante do garçom só aparece quando a faixa da mesa (que já tem "Chamar garçom") saiu da tela
 function fabVe(){const f=$('.fab'),m=document.querySelector('.cli>.mbar');if(!f)return;const r=m&&m.getBoundingClientRect();f.classList.toggle('guarda',!window._tourOn&&!!r&&r.bottom>60&&r.top<innerHeight);}
 addEventListener('scroll',fabVe,{passive:true});
-function tick(){document.querySelectorAll('[data-t]').forEach(el=>{const s=Math.floor((now()-+el.dataset.t)/1000);el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');const k=el.closest('.kc');if(k){k.classList.toggle('w',s>=600&&s<1200);k.classList.toggle('l',s>=1200);}})}
+function tick(){document.querySelectorAll('[data-t]').forEach(el=>{const s=Math.max(0,Math.floor((now()-+el.dataset.t)/1000)); /* relógio de um aparelho adiantado não mostra tempo negativo */el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');const k=el.closest('.kc');if(k){k.classList.toggle('w',s>=600&&s<1200);k.classList.toggle('l',s>=1200);}})}
 setInterval(tick,1000);
 
 function hdrLoja(sub){
