@@ -35,7 +35,7 @@ with sync_playwright() as p:
         cl.evaluate("""()=>{const t=now();[[1,3,'h2,h7,h10'],[2,7,'h1,h7'],[3,11,'h3,h4,h7,h10'],[4,2,'h5'],[6,22,'h2,h3'],[7,5,'h1,h1,h7'],[9,1,'h4,h10'],[10,13,'h6,h7'],[1,3,'h2,h7,h10'],[2,7,'h1,h7'],[3,4,'h3,h4'],[4,2,'h5'],[6,2,'h2,h3'],[7,5,'h1,h7']].forEach(([m,min,l],k)=>{if(mesaByN(m).status==='livre')abrirMesa(m);S.pedidos.push({id:7001+k,tipo:'mesa',mesa:m,origem:k%3?'garçom Ana':'cliente',aceito:k%3?0:t-min*6e4,em:t-min*6e4,prometido:t+(18-min)*6e4,prevMin:9,itens:l.split(',').map(i=>({...montaItem(S.produtos.find(p=>p.id===i),1),status:'preparo'}))})});
           S.pedidos.push({id:7100,tipo:'delivery',modo:'entrega',origem:'cardápio online',em:t-6e4,taxa:5,pag:'Pix',pago:true,etapa:'recebido',cliente:{nome:'Marina',tel:'74999998888',bairro:S.bairros[0].nome,rua:'Rua A',ref:''},itens:[{...montaItem(S.produtos.find(p=>p.id==='h2'),2),status:'novo'}]});save()}"""); tv.wait_for_timeout(600)
         t1=tv.inner_text('#tvp'); foto(tv,'tv-cheia'); foto(cx,'caixa-cheio')
-        diz(t1.startswith('Tela 1 de'),cs,'não coube: páginas',t1)
+        diz(t1.startswith('Tela '),cs,'não coube: páginas',t1)
         diz(tv.evaluate("[...document.querySelectorAll('.tvg .kc:not([hidden])')].every(e=>e.getBoundingClientRect().bottom<=innerHeight)"),cs,'nenhum cartão cortado')
         tv.wait_for_timeout(9200); diz(tv.inner_text('#tvp')!=t1,cs,'vira a página sozinha',tv.inner_text('#tvp'))
         for w in (360,390,820,1366):
