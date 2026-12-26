@@ -9,6 +9,8 @@ Este repositório guarda todos os sistemas da HR Smart publicados no GitHub Page
 | `mercadinho/` | Sistema do mercadinho (caixa, estoque, fiado) — `/mercadinhos/{bid}` | `/hrsmart/mercadinho/` |
 | `unhas/` | Sistema do estúdio de unhas (agenda online, clientes, caixa) — `/estudios/{bid}` | `/hrsmart/unhas/` |
 | `marmoraria/` | Sistema de marmoraria (orçamento, catálogo, produção) — `/marmorarias/{bid}` | `/hrsmart/marmoraria/` |
+| `atelie/` | Sistema de ateliê (encomendas, medidas, tecidos, fotos na nuvem) — `/atelies/{bid}` | `/hrsmart/atelie/` |
+| `fotos-worker/` | Cloudflare Worker + R2 das fotos do ateliê | a publicar |
 | `desktop-barbearia/` | Programa do Windows (Electron) gerado pelo GitHub Actions | release `barbearia-v1.1.0` |
 | `avisos-worker/` | Cloudflare Worker de notificações push (`hrsmart-avisos`) | workers.dev |
 | `site/` | Site público da HR Smart com os botões de teste (?demo) de cada sistema | `/hrsmart/site/` |
