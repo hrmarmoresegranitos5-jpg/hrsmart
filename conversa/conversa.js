@@ -109,12 +109,17 @@
   tx.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); envia(); } };
   function envia() { const t = tx.value.trim(); if (!t) return; if (/(?:\d[ .-]?){13,19}/.test(t) && !/https?:/.test(t)) return avisa('Parece número de cartão. Por segurança, não mande por aqui.'); tx.value = ''; E.rasc = ''; bot(); manda({ t: 'texto', x: t }); }
   vai.onclick = () => tx.value.trim() ? envia() : grava(); $('#escreve').onsubmit = e => { e.preventDefault(); envia(); };
-  $('#btClipe').onclick = () => $('#arq').click();
+  // três entradas separadas: pedindo foto e PDF juntos, o Android esconde a galeria
+  $('#btClipe').onclick = () => {
+    const j = $('#jan'), o = [['arq', 'Galeria', 'Escolha uma ou várias fotos', '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.500" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17l5-4 3.500 2.500L16 12l4.500 4"/></svg>'], ['arqC', 'Câmera', 'Tire uma foto agora', $('#btClipe').innerHTML], ['arqP', 'PDF', 'Cardápio ou tabela em arquivo', IC.pdf]]; j.className = 'vj-janela';
+    j.innerHTML = '<h2>Mandar</h2>' + o.map(x => `<button type="button" class="li op" data-de="${x[0]}">${x[3]}<span><b>${x[1]}</b><small>${x[2]}</small></span></button>`).join('') + '<button type="button" class="bt cheio" data-x>Cancelar</button>';
+    j.querySelectorAll('[data-de]').forEach(b => b.onclick = () => { j.close(); $('#' + b.dataset.de).click(); }); j.querySelector('[data-x]').onclick = () => j.close(); j.showModal();
+  };
   async function reduz(f) {
     const u = URL.createObjectURL(f); try { const i = new Image(); i.src = u; await i.decode(); const k = Math.min(1, 2000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height);
       for (const q of [.84, .7, .5]) { const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (b && b.size < 2.4e6) return b; } return null; } finally { URL.revokeObjectURL(u); }
   }
-  $('#arq').onchange = async e => {
+  $('#arq').onchange = $('#arqC').onchange = $('#arqP').onchange = async e => {
     const l = [...e.target.files].slice(0, 20); e.target.value = '';
     for (const f of l) { const id = novoId(); try {
       if (f.type === 'application/pdf') { if (f.size > 1e7) { avisa('PDF com mais de 10 MB. Mande fotos das páginas.'); continue; } await guardaArq(id, new Blob([f], { type: f.type })); manda({ id, t: 'pdf', nome: f.name.slice(0, 60) }); continue; }
