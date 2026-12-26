@@ -1,6 +1,6 @@
 // HR Smart · Conversas: o link que o cliente abre para mandar cardápio, fotos e áudios, e o que ele respondeu.
 // Os dados ficam no servidor de avisos (KV, some sozinho em 180 dias). Nada passa pelo Firestore.
-import '../../conversa/roteiro.js?v=2';
+import '../../conversa/roteiro.js?v=3';
 const RO = globalThis.HRRoteiro;
 export function conversas(C) {
   const { ACT, S, sheet, shTop, fechar, render, I, DB, API, $, esc, brl, toast, waLink, telZap, linhaTopo, hoje, addDays, novoId, slugB, SUG, SISTEMAS, formCli, gerar, mesAdd } = C;
@@ -70,7 +70,7 @@ export function conversas(C) {
   ACT.cvApaga = async el => { const x = S.cvs.find(y => y.c === el.dataset.c); if (!confirm(`Apagar a conversa de ${x.nome}? As fotos e os áudios somem de vez.`)) return; try { await pede('apagar', { c: x.c }); S.cvs = S.cvs.filter(y => y.c !== x.c); fechar(); render(); toast('Conversa apagada', 'ok'); } catch (e) { toast('Não apagou: ' + e.message, 'erro'); } };
 
   // ---- vira ficha do cliente, com teste grátis. O Hangel confere e confirma; a situação "Em teste" não gera cobrança
-  const RAMO = { bar: ['Pedido Certo (lanchonete)', 119.9], comida: ['Pedido Certo (lanchonete)'], beleza: ['Barbearia'], loja: ['Mercadinho'], outro: ['Outro'] }, DIAS = 7;
+  const RAMO = { bar: ['Pedido Certo (lanchonete)', 119.9], comida: ['Pedido Certo (lanchonete)'], beleza: ['Barbearia'], loja: ['Mercadinho'], atelie: ['Ateliê de costura'], outro: ['Outro'] }, DIAS = 7;
   const resp = k => A.msgs.filter(m => m.p === k && m.x && m.t !== 'pdf').map(m => m.x.trim()).join(k === 'dono' ? ' ' : '\n');
   const fone = () => { const m = resp('endereco').match(/(?:\+?55[\s.-]*)?\(?\d{2}\)?[\s.-]*9?[\s.-]*\d{4}[\s.-]*\d{4}/); return m ? telZap(m[0]) : ''; };
   const limpo = t => t.split('\n')[0].replace(/^(oi,?\s*)?(o )?(meu nome( completo)? é|me chamo|é)\s+/i, '').replace(/[.!]+$/, '').trim().slice(0, 80);

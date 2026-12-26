@@ -4,7 +4,7 @@ import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCur
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=5';
-import { conversas } from './conversas.js?v=3';
+import { conversas } from './conversas.js?v=4';
 const VERSAO = 82;
 
 const I = {
