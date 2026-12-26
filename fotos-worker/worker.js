@@ -3,7 +3,7 @@
 // POST/DELETE    /pub/{sistema}/{bid}/{id}       copia a versão de tela para o site público, ou tira
 // GET            /v/{sistema}/{bid}/{id}.jpg     aberta: só o que foi publicado
 // GET            /uso/{sistema}/{bid}            espaço usado
-// Ligações: FOTOS (bucket R2). Variáveis: PROJETO (hr-smart-barbearia), LIMITE_GB (8), ORIGENS (lista separada por vírgula).
+// Ligações: FOTOS (bucket R2). Variáveis: PROJETO (hr-smart-barbearia), LIMITE_GB (10), ORIGENS (lista separada por vírgula).
 const PASTA = { atelie: 'atelies' }, MAX = 40 * 1024 * 1024, TIPOS = /^image\/(jpeg|png|webp|heic|heif)$/;
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), txt = b => JSON.parse(new TextDecoder().decode(b));
 let chaves = null, ate = 0; const membros = new Map(), usos = new Map();
@@ -40,7 +40,7 @@ export default {
     if (a && req.method === 'GET') { const o = await env.FOTOS.get(`pub/${a[1]}/${a[2]}/${a[3]}`); return o ? new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' } }) : diz(404, { erro: 'nao-achei' }); }
     const m = u.pathname.match(/^\/(f|pub|uso)\/([a-z]+)\/([a-z0-9-]{2,60})(?:\/([a-f0-9]{24}))?(?:\/([om]))?$/); if (!m || !PASTA[m[2]]) return diz(404, { erro: 'nao-achei' });
     const [, rota, sis, bid, id, v] = m, eu = await login(req, env); if (!eu) return diz(401, { erro: 'entre' }); if (!await membro(eu, sis, bid, env)) return diz(403, { erro: 'sem-acesso' });
-    const pre = `f/${sis}/${bid}/`, lim = (+env.LIMITE_GB || 8) * 1024 ** 3;
+    const pre = `f/${sis}/${bid}/`, lim = (+env.LIMITE_GB || 10) * 1024 ** 3;
     try {
       if (rota === 'uso' && req.method === 'GET') { const x = await uso(pre, env, u.searchParams.has('novo')); return diz(200, { usado: x.b, fotos: x.n, limite: lim }); }
       if (!id) return diz(404, { erro: 'nao-achei' });
