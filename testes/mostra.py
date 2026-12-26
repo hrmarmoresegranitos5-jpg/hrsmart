@@ -18,7 +18,7 @@ with sync_playwright() as p:
                 if r[1]>H*.42 or r[2]>H+1 and len(vistos)>1: sobra.append((i,r))
                 if g.evaluate("[...document.querySelectorAll('#mo button,#mo h3,#mo p')].some(e=>e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).textOverflow!=='ellipsis')"): estoura.append(i)
         diz(vistos==list(range(tot)),n,'andou sozinha por',len(vistos),'passos'); diz(not sobra,n,'cartão com no máximo 42% da tela',sobra[:2]); diz(not estoura,n,'texto cabe no cartão',estoura); diz(not er,n,'todos os toques acharam o botão',er[:4])
-        diz(g.is_visible('#mo-capa') and not g.locator('#mo').count(),n,'tela final'); g.click('#mo-capa .pri'); diz(g.evaluate("!document.documentElement.classList.contains('mo-on')&&!window._tourOn&&localStorage.getItem('pc_quem')===null"),n,'voltou ao normal, sem o nome do exemplo')
+        diz(g.is_visible('#mo-capa') and not g.locator('#mo').count(),n,'tela final'); diz('wa.me' in (g.get_attribute('.mo-zap','href') or ''),n,'botão Quero no meu bar'); g.click('#mo-capa .pri'); diz(g.evaluate("!document.documentElement.classList.contains('mo-on')&&!window._tourOn&&localStorage.getItem('pc_quem')===null"),n,'voltou ao normal, sem o nome do exemplo')
         # pausar, capítulos, teclado
         g.evaluate("PCMostra.comeca(0)"); g.clock.run_for(600); g.click('#mo [data-m=pausa]'); g.clock.run_for(40000); diz(g.evaluate('PCMostra.onde()')==0,n,'pausada não anda'); g.click('#mo [data-m=lista]'); g.click('#mo [data-c="3"]'); g.clock.run_for(400); diz(g.evaluate('PCMostra.passos[PCMostra.onde()].c')==3 and g.evaluate('ui.view')=='caixa',n,'capítulo abre a tela certa'); g.keyboard.press('Escape'); diz(not g.locator('#mo').count(),n,'fecha no X e no Esc')
         # card em cada tela, com "Me mostrar"

@@ -164,9 +164,11 @@
     capaFora(); const d = document.createElement('div'), lg = im('logo'); d.id = 'mo-capa'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Apresentação do sistema');
     d.innerHTML = `<div class="mo-filme"><span class="bfm" data-filme="${final ? 'brinde' : 'filme'}"><img src="fotos/bar/${final ? 'brinde' : 'filme'}.webp" alt=""></span></div><div class="mo-capa-in">${lg ? `<img src="${esc(lg)}" alt="">` : ''}
       <h2>${final ? 'Pronto para a próxima noite' : esc(S.loja.nome)}</h2><p>${final ? 'Da mesa até o caixa, tudo no mesmo lugar. Toque em qualquer tela e teste à vontade.' : 'Veja uma noite inteira no seu bar com o sistema: a mesa, o garçom, a cozinha, o caixa e o dono.'}</p>
-      <button type="button" class="pri" data-k="${final ? 'x' : 'ir'}">${final ? 'Testar o sistema' : 'Começar a apresentação'}</button><button type="button" data-k="${final ? 'ir' : 'x'}">${final ? 'Ver de novo' : 'Explorar sozinho'}</button>${final ? '' : '<small>Cerca de 3 minutos e meio, com voz. Dá para pausar e pular.</small>'}</div>`;
+      <button type="button" class="pri" data-k="${final ? 'x' : 'ir'}">${final ? 'Testar o sistema' : 'Começar a apresentação'}</button>${final ? `<a class="mo-zap" target="_blank" rel="noopener" href="${zap()}">Quero no meu bar</a>` : ''}<button type="button" data-k="${final ? 'ir' : 'x'}">${final ? 'Ver de novo' : 'Explorar sozinho'}</button>${final ? '' : '<small>Cerca de 3 minutos e meio, com voz. Dá para pausar e pular.</small>'}</div>`;
     d.onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return; if (k === 'ir') comeca(0); else { capaFora(); window.HRVoz?.parar(); } }; document.body.append(d); setTimeout(() => d.querySelector('.pri')?.focus({ preventScroll: true }), 80);
   }
+  // WhatsApp da HR Smart: vem no link (?w=55...), como no site; sem número, a pessoa escolhe a conversa
+  const zap = () => { const w = (new URLSearchParams(location.search).get('w') || '').replace(/\D/g, ''); return `https://wa.me/${/^\d{12,13}$/.test(w) ? w : ''}?text=${encodeURIComponent(`Vi a apresentação do sistema do ${S.loja.nome} e quero usar no meu bar.`)}`; };
   const capaFora = () => el('mo-capa')?.remove();
   function fim() { sai(); dono('inicio'); capa(true); if (ligada()) HRVoz.dizer(FALA_FIM); }
 

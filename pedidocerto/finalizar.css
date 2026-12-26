@@ -61,3 +61,7 @@ body.pc-sis:has(.cartbar) .fab{bottom:calc(156px + env(safe-area-inset-bottom,0p
 .hero:has(.bcapa)~.inf:has(.mesatag){margin-top:-134px}.hero:has(.bcapa):has(~.inf .mesatag) .lg{bottom:146px!important}html .cli:has(.bcapa) .inf .mesatag{margin:0 0 0 auto}
 @media (max-width:899px){html body.pc-sis #btTour#btTour#btTour,html body.pc-sis #btRamo#btRamo#btRamo{background:var(--pc-fechado)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;opacity:1!important}}
 .hero:has(.bcapa):has(~.inf .mesatag) .bpv{bottom:158px!important}.hero:has(.bcapa)~.inf:has(.mesatag)~.lsub{margin-bottom:36px}
+.tr-ic{width:1.2em;height:1.2em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}.ga i{font-style:normal}.ga .tr-ic{width:26px;height:26px}
+.fab{transition:opacity .2s,transform .2s,visibility .2s}html .fab.guarda{opacity:0;visibility:hidden;transform:translateY(8px)}
+html .ajq{float:none!important;display:flex!important;align-items:center;justify-content:center;margin:0 0 10px auto!important}
+html .ajq:has(+.gsec),html .ajq:has(+.saud){margin-bottom:-36px!important;position:relative;z-index:1}.ajq+.saud{padding-right:56px}.ajq+.gsec{padding-right:56px;min-height:36px}

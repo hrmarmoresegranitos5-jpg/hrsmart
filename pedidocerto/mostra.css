@@ -27,3 +27,4 @@ body:has(#tour:not(.compacto)) #demo{visibility:hidden}
 /* card de ajuda */
 body .aj-smart button .aj-ic{flex:none;width:18px!important;height:18px!important;border-radius:0!important;background:none!important;line-height:0}.aj-smart .aj-ic svg{width:18px;height:18px;display:block}.aj-smart .aj-pe{gap:8px;flex-wrap:wrap}.aj-smart .aj-pe .btn{min-height:48px;flex:1 1 140px}
 .mo-on .px-ok .bcena{height:min(20svh,180px)}
+.mo-capa-in .mo-zap{display:grid;place-items:center;min-height:56px;border-radius:14px;background:#15803d;color:#fff!important;font-size:17px;font-weight:700;text-decoration:none}

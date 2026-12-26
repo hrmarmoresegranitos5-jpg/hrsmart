@@ -11,7 +11,8 @@ const BARBEARIAS = { bittencourtt: 1 };            // nome no endereço = códig
 const APPS = new Set(['mercadinho', 'celulares', 'barbearia', 'painel', 'site', 'pedidocerto', 'italo', 'sexta', 'kit', 'unhas']); // pastas servidas como estão
 const LOJAS_PC = {                                  // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)
   gomes: { titulo: 'Cardápio · Churrascaria Gomes', desc: 'Churrasco inteiro e meio, porções, marmitas e bebidas. Veja o cardápio e peça pelo celular.' },
-  barao: { titulo: 'Cardápio · Barão Chopp Bar', desc: 'Chopp gelado, drinks e petiscos em Pilão Arcado. Veja o cardápio, o happy hour e os shows.' },
+  barao: { titulo: 'Cardápio · Barão Chopp Bar', desc: 'Chopp gelado, drinks e petiscos em Pilão Arcado. Veja o cardápio, o happy hour e os shows.',
+    sis: { titulo: 'O sistema do Barão Chopp Bar', desc: 'Mesa, garçom, cozinha, caixa e o painel do dono. Toque e veja a apresentação em 3 minutos.' } },   // hrsmart.app.br/barao/sistema
 };                    // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)
 const ATALHOS = {                                   // links curtos pra mandar no WhatsApp
   demo: '/site/#demos',
@@ -40,8 +41,8 @@ async function puxar(req, caminho, search) {
 }
 
 // Prévia do link no WhatsApp/Instagram: título, texto e imagem da loja (o robô do WhatsApp não roda JavaScript)
-function previaLoja(r, cod, l) {
-  const url = `https://hrsmart.app.br/${cod}/`, img = `https://hrsmart.app.br/${cod}/lojas/${cod}-previa.jpg`;
+function previaLoja(r, cod, l, sis) {
+  const url = `https://hrsmart.app.br/${cod}/${sis ? 'sistema' : ''}`, img = `https://hrsmart.app.br/${cod}/lojas/${cod}${sis ? '-sistema' : ''}-previa.jpg`;
   const tags = [['og:type', 'website'], ['og:site_name', 'HR Smart'], ['og:title', l.titulo], ['og:description', l.desc], ['og:url', url], ['og:image', img], ['og:image:width', '1200'], ['og:image:height', '630'], ['og:locale', 'pt_BR']]
     .map(([k, v]) => `<meta property="${k}" content="${v}">`).join('') + `<meta name="twitter:card" content="summary_large_image">`;
   return new HTMLRewriter()
@@ -72,8 +73,10 @@ export default {
     if (ATALHOS[p1] && partes.length <= 3) return Response.redirect('https://hrsmart.app.br' + ATALHOS[p1], 302);
     if (LOJAS_PC[p1]) {                              // /gomes → /gomes/ ; /gomes/… vem de /pedidocerto/…
       if (partes.length === 2) return Response.redirect(`https://hrsmart.app.br/${p1}/${u.search}`, 301);
+      const L = LOJAS_PC[p1], sis = L.sis && u.searchParams.has('sistema');
+      if (L.sis && /^sistema\/?$/.test(partes.slice(2).join('/'))) { const w = (u.searchParams.get('w') || '').replace(/\D/g, '').slice(0, 13); return Response.redirect(`https://hrsmart.app.br/${p1}/?sistema=1${w ? '&w=' + w : ''}`, 302); }   // link curto da apresentação
       const resto = partes.slice(2).join('/'), r = await puxar(req, '/pedidocerto/' + resto, u.search);
-      return resto === '' || resto === 'index.html' ? previaLoja(r, p1, LOJAS_PC[p1]) : r;
+      return resto === '' || resto === 'index.html' ? previaLoja(r, p1, sis ? L.sis : L, sis) : r;
     }
     if (APPS.has(p1)) {
       if (partes.length === 2) return Response.redirect(`https://hrsmart.app.br/${p1}/${u.search}`, 301); // /mercadinho → /mercadinho/
