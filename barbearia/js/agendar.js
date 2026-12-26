@@ -63,6 +63,21 @@ function avisoHTML() {
   const casa = l.some(a => a.todos && !a.ini && !a.fim), prox = casa && !horarioDoDia(P.bar, hoje()).aberto && proximosDias().find(d => horarioDoDia(P.bar, d).aberto);
   return `<div class="fecha-av${casa ? ' casa' : ''}" role="status">${SVG('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.800v4.700M12 16h.01"/>')}<div>${frasesAviso(l, hoje()).map(t => `<b>${esc(t)}</b>`).join('')}${prox ? `<span>Primeiro dia para marcar: ${dataBonita(prox).toLowerCase()}.</span>` : ''}</div></div>`;
 }
+// ---- Produtos à venda, um bloco por categoria do cadastro (antes tudo aparecia como perfume)
+const VIT = {
+  Perfumes: ['Perfumes à venda', 'Dá pra comprar no dia do corte ou reservar pelo WhatsApp.', p => `Olá! Tenho interesse no perfume ${p}. Ainda tem?`],
+  Bebidas: ['Bebidas e lanches', 'Peça na barbearia, ou deixe separado pelo WhatsApp.', p => `Olá! Quero deixar separado para a minha visita: ${p}. Tem?`],
+  'Barba e cabelo': ['Produtos para barba e cabelo', 'Dá pra comprar no dia do corte ou reservar pelo WhatsApp.', p => `Olá! Tenho interesse no produto ${p}. Ainda tem?`],
+  Outros: ['Outros produtos', 'Dá pra comprar no dia do corte ou reservar pelo WhatsApp.', p => `Olá! Tenho interesse no produto ${p}. Ainda tem?`],
+};
+function vitrineHTML(b) {
+  const cat = p => p.categoria === 'Lanches' ? 'Bebidas' : VIT[p.categoria] ? p.categoria : 'Outros';
+  return Object.entries(VIT).map(([c, [titulo, rodape, msg]]) => {
+    const l = (b.vitrine || []).filter(p => cat(p) === c); if (!l.length) return '';
+    return `<section class="passo vit" data-cat="${c}"><h2><i>✦</i>${titulo}</h2>
+    <div class="vits">${l.map(p => `<div class="vi ${p.tem ? '' : 'off'}">${p.foto ? `<img class="vi-f" src="${esc(p.foto)}" alt="" loading="lazy">` : ''}<div><b>${esc(p.nome)}</b>${p.marca ? `<small class="vi-m">${esc(p.marca)}</small>` : ''}${p.desc ? `<small>${esc(p.desc)}</small>` : ''}</div><div class="vi-r"><b>${brl(p.preco)}</b>${p.tem ? (b.whatsapp ? `<a class="btn sm" href="${waLink(b.whatsapp, msg(`${p.nome} (${brl(p.preco)})`))}" target="_blank" rel="noopener">Quero</a>` : '') : '<span class="esg">esgotado</span>'}</div></div>`).join('')}</div>
+    <p class="muted mini">${rodape}</p></section>`; }).join('');
+}
 const proximosDias = () => Array.from({ length: Math.max(1, P.bar.online?.diasMax || 15) }, (_, i) => addDays(hoje(), i));
 const durTotal = () => durServ(P.sel.map(id => P.servicos.find(s => s.id === id)).filter(Boolean));
 const valorTotal = () => P.sel.reduce((a, id) => a + (+P.servicos.find(s => s.id === id)?.preco || 0), 0);
@@ -235,9 +250,7 @@ function render() {
     <label class="fld"><span>Seu WhatsApp</span><input id="tel" inputmode="tel" autocomplete="tel" value="${esc(telBonito(P.tel))}" placeholder="(74) 9 9999-9999"></label>
     <p class="muted mini">Seu nome e WhatsApp ficam com a barbearia, para marcar, confirmar e falar com você sobre seus horários. Também ficam salvos neste aparelho, para você não escrever de novo.</p>
   </section>
-  ${(b.vitrine || []).length ? `<section class="passo vit"><h2><i>✦</i>Perfumes à venda na barbearia</h2>
-    <div class="vits">${b.vitrine.map(p => `<div class="vi ${p.tem ? '' : 'off'}">${p.foto ? `<img class="vi-f" src="${esc(p.foto)}" alt="" loading="lazy">` : ''}<div><b>${esc(p.nome)}</b>${p.marca ? `<small class="vi-m">${esc(p.marca)}</small>` : ''}${p.desc ? `<small>${esc(p.desc)}</small>` : ''}</div><div class="vi-r"><b>${brl(p.preco)}</b>${p.tem ? (b.whatsapp ? `<a class="btn sm" href="${waLink(b.whatsapp, `Olá! Tenho interesse no perfume ${p.nome} (${brl(p.preco)}). Ainda tem?`)}" target="_blank" rel="noopener">Quero</a>` : '') : '<span class="esg">esgotado</span>'}</div></div>`).join('')}</div>
-    <p class="muted mini">Dá pra comprar no dia do corte ou reservar pelo WhatsApp.</p></section>` : ''}
+  ${vitrineHTML(b)}
   ${ORN2}
   <section class="sobre"><div class="jornal" aria-hidden="true"><b>Diário da Barbearia</b><span>${esc((b.cidade || '').replace(/ - /, ' · '))}</span><span>${esc(new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</span></div><p class="over">A barbearia</p><h2>Onde e quando</h2>
     <div class="sb-g">
