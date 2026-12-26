@@ -109,13 +109,44 @@ function tela(logado){
   $('#app').classList.toggle('hide', !logado);
 }
 
+/* ---------- Sem internet: os gastos do mês ficam neste aparelho e o que for lançado sobe sozinho ---------- */
+const ler = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) ?? v; } catch { return v; } }, guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const FILA = 'gastos-fila', chaveMes = () => 'gastos-' + ymd(mes).slice(0, 7), semRede = e => !navigator.onLine || /fetch|network|load failed/i.test(e?.message || '');
+const comFila = l => { const f = ler(FILA, []), ini = ymd(mes).slice(0, 7), fora = new Set(f.filter(x => x.apaga).map(x => String(x.apaga)));
+  return [...f.filter(x => x.novo && x.novo.data.startsWith(ini)).map(x => ({ ...x.novo, id: x.id, espera: true })), ...l].filter(i => !fora.has(String(i.id))).sort((a, b) => b.data.localeCompare(a.data)); };
+let subindo = false;
+async function subir(){
+  if (subindo || !navigator.onLine || !ler(FILA, []).length) return; subindo = true;
+  try {
+    for (const x of ler(FILA, [])){
+      let error = null;
+      if (x.apaga) ({ error } = await sb.from('gastos').delete().eq('id', x.apaga));
+      else {
+        // a resposta pode ter se perdido na tentativa anterior: confere antes de lançar de novo
+        const n = x.novo; let ja = null;
+        if (x.tentou){ let q = sb.from('gastos').select('id').eq('valor', n.valor).eq('data', n.data).eq('categoria', n.categoria).eq('origem', 'app').gte('criado_em', x.em); q = n.descricao ? q.eq('descricao', n.descricao) : q.is('descricao', null); const r = await q.limit(1); if (r.error) throw r.error; ja = r.data[0]; }
+        if (!ja){ guardar(FILA, ler(FILA, []).map(y => y.id === x.id ? { ...y, tentou: true } : y)); ({ error } = await sb.from('gastos').insert(n)); }
+      }
+      if (error) throw error;
+      guardar(FILA, ler(FILA, []).filter(y => y.id !== x.id));
+    }
+    $('#aerr').textContent = ''; await carregar();
+  } catch (e) { console.warn('fila', e); if (!semRede(e)) $('#aerr').textContent = 'Um lançamento ainda não subiu: ' + (e.message || e); }
+  finally { subindo = false; }
+}
+const poeFila = x => { const ok = guardar(FILA, [...ler(FILA, []), { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), em: new Date(Date.now() - 60000).toISOString(), ...x }]); if (!ok){ alert('Este aparelho está sem espaço. Tente quando a internet voltar.'); return false; } itens = comFila(ler(chaveMes(), [])); render(); subir(); return true; };
+addEventListener('online', () => setTimeout(subir, 1000)); setInterval(subir, 20000);
+
 async function carregar(){
+  itens = comFila(ler(chaveMes(), [])); render();   // o que já está no aparelho aparece na hora
+  const deste = chaveMes();
   const ini = ymd(mes), fim = ymd(new Date(mes.getFullYear(), mes.getMonth()+1, 1));
   const { data, error } = await sb.from('gastos').select('*')
     .gte('data', ini).lt('data', fim)
     .order('data', {ascending:false}).order('criado_em', {ascending:false});
-  if (error){ $('#aerr').textContent = 'Erro ao carregar: ' + error.message; return; }
-  itens = data; render();
+  if (deste !== chaveMes()) return;
+  if (error){ $('#aerr').textContent = semRede(error) ? '' : 'Erro ao carregar: ' + error.message; return; }
+  guardar(deste, data); itens = comFila(data); render();
 }
 
 function render(){
@@ -134,7 +165,7 @@ function render(){
   $('#lista').innerHTML = itens.length ? itens.map(i => {
     const dia = new Date(i.data + 'T12:00:00').toLocaleDateString('pt-BR', {day:'2-digit', month:'short'});
     return `<div class="item"><i class="dot" style="background:${cor(i.categoria)}"></i>
-      <div><div class="d">${esc(i.descricao || i.categoria)}</div><div class="mut">${dia} · ${esc(i.categoria)}${i.origem==='whatsapp' ? ' · WhatsApp' : ''}</div></div>
+      <div><div class="d">${esc(i.descricao || i.categoria)}</div><div class="mut">${dia} · ${esc(i.categoria)}${i.origem==='whatsapp' ? ' · WhatsApp' : ''}${i.espera ? ' · aguardando internet' : ''}</div></div>
       <span class="v">${brl(i.valor)}</span><button class="x" data-id="${i.id}" aria-label="Apagar">×</button></div>`;
   }).join('') : '<p class="mut">Mande um gasto pelo WhatsApp ou adicione abaixo.</p>';
 }
@@ -142,20 +173,21 @@ function render(){
 $('#lista').addEventListener('click', async e => {
   const id = e.target.dataset.id;
   if (!id || !confirm('Apagar este gasto?')) return;
-  const { error } = await sb.from('gastos').delete().eq('id', id);
-  if (error) alert(error.message); else carregar();
+  if (id.startsWith('f') && ler(FILA, []).some(x => x.id === id)){
+    if (ler(FILA, []).find(x => x.id === id).tentou) return alert('Este gasto já está subindo. Apague quando a internet voltar.');
+    guardar(FILA, ler(FILA, []).filter(x => x.id !== id)); itens = comFila(ler(chaveMes(), [])); return render();
+  }
+  poeFila({ apaga: id });
 });
 
 $('#salvar').onclick = async () => {
   const valor = parseFloat($('#val').value.replace(/\./g,'').replace(',','.'));
   if (!(valor > 0)){ $('#aerr').textContent = 'Informe um valor maior que zero.'; return; }
-  const { error } = await sb.from('gastos').insert({
+  if (!poeFila({ novo: {
     valor, categoria: $('#cat').value, descricao: $('#desc').value.trim() || null,
     data: $('#dt').value || ymd(new Date()), origem: 'app'
-  });
-  if (error){ $('#aerr').textContent = error.message; return; }
+  } })) return;
   $('#aerr').textContent = ''; $('#val').value = ''; $('#desc').value = '';
-  carregar();
 };
 
 $('#ant').onclick = () => { mes.setMonth(mes.getMonth()-1); carregar(); };
@@ -163,14 +195,14 @@ $('#prox').onclick = () => { mes.setMonth(mes.getMonth()+1); carregar(); };
 
 $('#entrar').onclick = async () => {
   const { error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
-  if (error){ $('#lerr').textContent = 'E-mail ou senha incorretos.'; return; }
+  if (error){ $('#lerr').textContent = semRede(error) ? 'Sem internet. Para entrar pela primeira vez é preciso conexão.' : 'E-mail ou senha incorretos.'; return; }
   iniciar();
 };
-$('#sair').onclick = async () => { await sb.auth.signOut(); tela(false); };
+$('#sair').onclick = async () => { if (ler(FILA, []).length && !confirm('Há lançamentos que ainda não subiram. Eles só sobem depois que você entrar de novo neste aparelho. Sair assim mesmo?')) return; Object.keys(localStorage).filter(k => /^gastos-\d/.test(k)).forEach(k => localStorage.removeItem(k)); await sb.auth.signOut(); tela(false); };
 
 async function iniciar(){
   tela(true);
-  await carregar();
+  await carregar(); subir();
   sb.channel('gastos-ao-vivo')
     .on('postgres_changes', {event:'*', schema:'public', table:'gastos'}, carregar)
     .subscribe();
@@ -178,7 +210,8 @@ async function iniciar(){
 
 (async () => {
   const { data } = await sb.auth.getSession();
-  if (data.session) iniciar(); else tela(false);
+  // sem internet o acesso vencido não renova na hora: quem já entrou neste aparelho continua
+  if (data.session || (!navigator.onLine && Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)))) iniciar(); else tela(false);
 })();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

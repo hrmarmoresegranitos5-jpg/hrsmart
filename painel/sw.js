@@ -1,9 +1,13 @@
 // HR Smart · painel — sempre busca a versão nova (sem cache do navegador); sem internet, usa a última guardada
-const CACHE = 'hrsmart-painel-v94';
-self.addEventListener('install', e => self.skipWaiting());
+const CACHE = 'hrsmart-painel-v95';
+// Firebase guardado à parte (mesma cópia dos outros sistemas): o painel abre mesmo sem internet
+const FB = 'hr-firebase-10.12.2', FBS = ['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}.js`);
+const guardaFB = () => caches.open(FB).then(c => Promise.all(FBS.map(u => c.match(u).then(r => r || c.add(u))))).catch(() => {});
+self.addEventListener('install', e => { e.waitUntil(guardaFB()); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('hrsmart-painel') || k.startsWith('painel')) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
+  if (FBS.includes(u.href)) return e.respondWith(caches.open(FB).then(c => c.match(u.href).then(r => r || fetch(e.request).then(x => { if (x.ok) c.put(u.href, x.clone()); return x; }))));
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   const rede = e.request.mode === 'navigate' ? fetch(u.href, { cache: 'no-cache' }) : fetch(e.request, { cache: 'no-cache' });
   e.respondWith(rede.then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));

@@ -4,7 +4,10 @@ import { novoId, LS } from './core.js?v=178';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 // Se o cache do Firebase no aparelho corromper ("INTERNAL ASSERTION FAILED"), apaga esse cache e recarrega (1x a cada 5 min)
 const fbCorrompido = m => /INTERNAL ASSERTION FAILED/i.test(String(m || ''));
+// Painel da HR Smart (window.FB_COPIA): guarda cópia no aparelho para abrir e trabalhar sem internet. Se a cópia der defeito, passa 3 dias sem ela, sem apagar o que ainda não subiu.
+const semCopia = () => { try { return Date.now() - (+localStorage.getItem('hr_sem_copia') || 0) < 3 * 864e5; } catch { return true; } };
 async function fbConsertar() {
+  if (window.FB_COPIA) { if (!semCopia()) { try { localStorage.setItem('hr_sem_copia', Date.now()); } catch { return; } setTimeout(() => location.reload(), 600); } return; }
   try { if (Date.now() - (+localStorage.getItem('fb_fix') || 0) < 300000) return; localStorage.setItem('fb_fix', Date.now()); } catch { return; }
   try { const dbs = (await indexedDB.databases?.()) || []; dbs.filter(d => /^firestore\//.test(d.name || '')).forEach(d => indexedDB.deleteDatabase(d.name)); } catch { }
   setTimeout(() => location.reload(), 600);
@@ -29,7 +32,8 @@ export const DB = {
   // Acessos, convites e a página do cliente esperam a confirmação de verdade.
   _segue(p, cols) {
     if (this._publico || window.FB_SEM_CACHE) return p;
-    if (cols.some(c => c.startsWith('/'))) return navigator.onLine ? p : Promise.race([p, new Promise((_, n) => setTimeout(() => n(Object.assign(new Error('sem internet'), { code: 'sem internet' })), 1500))]);
+    if (this._certeza || (window.FB_COPIA && semCopia())) return p;
+    if (!window.FB_COPIA && cols.some(c => c.startsWith('/'))) return navigator.onLine ? p : Promise.race([p, new Promise((_, n) => setTimeout(() => n(Object.assign(new Error('sem internet'), { code: 'sem internet' })), 1500))]);
     let foi = false;
     return Promise.race([p.catch(e => { if (foi) { console.error(e); dispatchEvent(new CustomEvent('hr-recusou')); } else throw e; }), new Promise(k => setTimeout(() => { foi = true; k(); }, navigator.onLine ? 4000 : 150))]).then(r => { if (foi) dispatchEvent(new CustomEvent('hr-depois')); return r; });
   },
@@ -48,8 +52,8 @@ export const DB = {
       auth.languageCode = 'pt';
     }
     try {
-      // painel da HR Smart (window.FB_SEM_CACHE) não guarda cópia no aparelho: evita o erro "INTERNAL ASSERTION FAILED" do Firebase
-      fs = ff.initializeFirestore(app, { localCache: window.FB_SEM_CACHE ? ff.memoryLocalCache() : ff.persistentLocalCache({ tabManager: ff.persistentMultipleTabManager() }) });
+      // Sexta-feira (window.FB_SEM_CACHE) não guarda cópia no aparelho: evita o erro "INTERNAL ASSERTION FAILED" do Firebase
+      fs = ff.initializeFirestore(app, { localCache: window.FB_SEM_CACHE || (window.FB_COPIA && semCopia()) ? ff.memoryLocalCache() : ff.persistentLocalCache({ tabManager: ff.persistentMultipleTabManager() }) });
     } catch { fs = ff.getFirestore(app); }
     if (publico) return;
     try { await fa.getRedirectResult(auth); } catch (e) { console.warn(e); }
@@ -114,7 +118,11 @@ export const DB = {
   },
   async token() { if (this.modo !== 'firebase') return null; return auth.currentUser ? auth.currentUser.getIdToken() : null; },
   async logout() {
-    if (this.modo === 'firebase') { await fa.signOut(auth); return location.reload(); }
+    if (this.modo === 'firebase') {
+      // painel: ao sair, a cópia dos clientes e cobranças some deste aparelho (depois que tudo subiu)
+      if (window.FB_COPIA && !semCopia() && navigator.onLine) try { await Promise.race([ff.waitForPendingWrites(fs), new Promise((_, n) => setTimeout(() => n(new Error('ainda subindo')), 6000))]); await fa.signOut(auth); await ff.terminate(fs); await ff.clearIndexedDbPersistence(fs); return location.reload(); } catch (e) { console.warn('cópia', e); }
+      await fa.signOut(auth); return location.reload();
+    }
     LS.removeItem('bb_demo_user'); location.reload();
   },
 
@@ -173,6 +181,13 @@ export const DB = {
       await new Promise(k => setTimeout(k, 500 * n));
     }
   },
+  // direto do servidor, nunca da cópia (o que o painel faz sozinho só pode partir do que está valendo agora)
+  async daNuvem(col) {
+    if (this.modo !== 'firebase') return this.query(col);
+    const s = await ff.getDocsFromServer(this._q(col)); return s.docs.map(d => ({ id: d.id, ...d.data() }));
+  },
+  // grava e só volta com a confirmação da nuvem
+  async setCerto(...a) { this._certeza = true; let p; try { p = this.set(...a); } finally { this._certeza = false; } return p; },
   async get(col, id) {
     if (this.modo === 'firebase') { const d = await ff.getDoc(ff.doc(fs, this._path(col), id)); return d.exists() ? { id: d.id, ...d.data() } : null; }
     const v = this._lread(col)[id]; return v ? { id, ...v } : null;

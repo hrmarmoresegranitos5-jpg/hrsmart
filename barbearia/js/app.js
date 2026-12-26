@@ -1,4 +1,4 @@
-import { DB, CONFIGURADO } from './db.js?v=196';
+import { DB, CONFIGURADO } from './db.js?v=197';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, TRAVA, avulsosDoDia, localDe, mapaLink, lerLocal, celulas, slotId,
@@ -756,7 +756,7 @@ function vAgenda() {
      <button class="btn primary sm hide-m" data-act="novoAg">${ICO.plus}Agendar</button>`)}
   <div class="days">${strip}</div>
   ${d === hoje() ? faixaTempos() : ''}
-  ${pend.length ? `<button class="banner" data-act="verPendentes">${ICO.bell}<span><b>${pend.length} agendamento${pend.length > 1 ? 's' : ''} online</b> aguardando confirmação</span>${ICO.r}</button>` : ''}
+  ${choques().length ? `<button class="banner" data-act="verChoques">${ICO.bell}<span><b>Dois clientes no mesmo horário</b> toque para resolver</span>${ICO.r}</button>` : ''}${pend.length ? `<button class="banner" data-act="verPendentes">${ICO.bell}<span><b>${pend.length} agendamento${pend.length > 1 ? 's' : ''} online</b> aguardando confirmação</span>${ICO.r}</button>` : ''}
   <div class="ag-barra">${chips || '<span></span>'}<div class="ag-res"><span><b>${validos.length}</b> atendimento${validos.length === 1 ? '' : 's'}</span><span>Previsto <b>${brl(previsto)}</b></span><span>Recebido <b class="ok">${brl(recebido)}</b></span></div></div>
   ${corpo}`;
 }
@@ -862,6 +862,16 @@ ACT.dia = el => { S.dia = el.dataset.d; S._agendaPosDia = null; garantirJanela(S
 ACT.diaMv = el => { S.dia = addDays(S.dia, +el.dataset.n); S._agendaPosDia = null; garantirJanela(S.dia); render(); };
 IN.diaPick = el => { if (el.value) { S.dia = el.value; S._agendaPosDia = null; garantirJanela(S.dia); render(); } };
 ACT.filtroB = el => { S.filtroB = el.dataset.b; S._filtroTocado = true; render(); };
+// soltar um horário: se outro cliente também está nele (encaixe ou marcado sem internet), continua ocupado no nome do outro
+function soltaSlot(sid, menos) {
+  const o = S.ags.find(x => x.id !== menos && OCUPA.includes(x.status) && x.slots?.includes(sid)); if (!o) return { op: 'del', col: 'slots', id: sid };
+  return { op: 'set', col: 'slots', id: sid, data: { data: o.data, hora: celulas(S.bar, o.hora, o.duracao)[o.slots.indexOf(sid)] || o.hora, barbeiroId: o.barbeiroId, agId: o.id } };
+}
+// dois clientes na mesma hora: só quando o balcão marcou sem internet e um cliente pegou o horário pelo link (encaixe combinado não entra aqui)
+const choques = () => { const r = new Map(), h = hoje(), l = S.ags.filter(a => a.data >= h && OCUPA.includes(a.status) && a.status !== 'concluido' && a.slots?.length && (!ehBarbeiro() || a.barbeiroId === meuBarbeiro()));
+  l.filter(a => a.semNet).forEach(a => l.forEach(b => { if (b.id !== a.id && b.origem === 'online' && b.slots.some(s => a.slots.includes(s))) r.set([a.id, b.id].sort().join(), [a, b]); })); return [...r.values()]; };
+ACT.verChoques = () => sheet(`${sh('Dois clientes no mesmo horário', 'Um foi marcado sem internet. Mude o horário de um deles')}
+    <div class="lista">${choques().map(p => p.map(a => `<div class="pend"><div><b>${esc(a.clienteNome)}</b><small>${dataBonita(a.data)} · ${a.hora} · ${esc(curto(barb(a.barbeiroId).nome))}</small><small>${a.semNet ? 'Marcado no balcão sem internet' : 'Marcou pelo link'}</small></div><button class="btn sm" data-act="editarAg" data-id="${a.id}">Mudar</button></div>`).join('')).join('<hr>') || '<p class="muted">Já está tudo certo.</p>'}</div>`);
 ACT.verPendentes = () => {
   const pend = S.ags.filter(a => a.status === 'pendente' && a.data >= hoje() && (dono() || a.barbeiroId === meuBarbeiro())).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
   sheet(`${sh('Agendamentos online', 'Confirme ou recuse os pedidos que chegaram pelo link')}
@@ -921,7 +931,7 @@ async function mudarStatus(id, status, extra = {}) {
     if (novo) { const { id: cid, ...d } = c; ops.push({ op: 'set', col: 'clientes', id: cid, data: d }); }
   }
   ops.push({ op: 'set', col: 'agendamentos', id, data: { status, ...extra }, merge: true });
-  if (!OCUPA.includes(status)) (a.slots || celulas(S.bar, a.hora, a.duracao).map(h => slotId(a.barbeiroId, a.data, h))).forEach(sid => ops.push({ op: 'del', col: 'slots', id: sid }));
+  if (!OCUPA.includes(status)) (a.slots || celulas(S.bar, a.hora, a.duracao).map(h => slotId(a.barbeiroId, a.data, h))).forEach(sid => ops.push(soltaSlot(sid, a.id)));
   await DB.batch(ops);
 }
 ACT.confirmar = async el => {
@@ -1030,6 +1040,11 @@ ACT.fCli = el => {
   const c = cli(el.dataset.id); F.clienteId = c.id; F.nome = c.nome; F.tel = c.tel || '';
   $('#fNome').value = c.nome; $('#fTel').value = telBonito(c.tel); $('#fSug').innerHTML = '';
 };
+// Primeiro pelo WhatsApp; pelo nome só quando um dos dois não tem número. Mesmo nome com outro WhatsApp é outra pessoa
+function achaCli(nome, tel) {
+  const n = String(nome || '').trim().toLowerCase(), t = telLimpo(tel || '');
+  return (t && S.clientes.find(c => telLimpo(c.tel || '') === t)) || S.clientes.find(c => (c.nome || '').trim().toLowerCase() === n && (!t || !telLimpo(c.tel || '')));
+}
 ACT.salvarAg = async el => {
   F.obs = $('#fObs').value.trim(); F.nome = $('#fNome').value.trim();
   if (!F.nome) return toast('Informe o nome do cliente', 'erro');
@@ -1045,8 +1060,8 @@ ACT.salvarAg = async el => {
     let clienteId = F.clienteId;
     const tel = telLimpo(F.tel);
     if (!clienteId) {
-      const existe = S.clientes.find(c => (tel && telLimpo(c.tel) === tel) || c.nome.toLowerCase() === F.nome.toLowerCase());
-      if (existe) clienteId = existe.id;
+      const existe = achaCli(F.nome, tel);
+      if (existe) { clienteId = existe.id; if (tel && !telLimpo(existe.tel)) ops.push({ op: 'set', col: 'clientes', id: clienteId, data: { tel }, merge: true }); }
       else { clienteId = novoId(); ops.push({ op: 'set', col: 'clientes', id: clienteId, data: { nome: F.nome, tel, visitas: 0, totalGasto: 0, selos: 0, criadoEm: hoje() } }); }
     } else if (tel && tel !== telLimpo(cli(clienteId)?.tel)) ops.push({ op: 'set', col: 'clientes', id: clienteId, data: { tel }, merge: true });
     const id = F.id || novoId();
@@ -1054,10 +1069,10 @@ ACT.salvarAg = async el => {
     const ag = {
       data: F.data, hora: F.hora, duracao: dur, barbeiroId: F.b, clienteId, clienteNome: F.nome, clienteTel: tel,
       servicos: sv.map(s => ({ id: s.id, nome: s.nome, preco: +s.preco || 0, duracao: +s.duracao || 30 })), valor: sv.reduce((a, s) => a + (+s.preco || 0), 0),
-      obs: F.obs, slots,
+      obs: F.obs, slots, ...(navigator.onLine ? {} : { semNet: true }),
     };
     if (F.orig) {
-      (F.orig.slots || celulas(S.bar, F.orig.hora, F.orig.duracao).map(h => slotId(F.orig.barbeiroId, F.orig.data, h))).filter(s => !slots.includes(s)).forEach(s => ops.push({ op: 'del', col: 'slots', id: s }));
+      (F.orig.slots || celulas(S.bar, F.orig.hora, F.orig.duracao).map(h => slotId(F.orig.barbeiroId, F.orig.data, h))).filter(s => !slots.includes(s)).forEach(s => ops.push(soltaSlot(s, id)));
       ops.push({ op: 'set', col: 'agendamentos', id, data: ag, merge: true });
     } else ops.push({ op: 'set', col: 'agendamentos', id, data: { ...ag, status: 'confirmado', origem: 'balcao', criadoEm: new Date().toISOString(), criadoPor: DB.user.email } });
     slots.forEach((h, i) => ops.push({ op: 'set', col: 'slots', id: h, data: { data: F.data, hora: celulas(S.bar, F.hora, dur)[i], barbeiroId: F.b, agId: id } }));
@@ -1182,7 +1197,7 @@ ACT.fecharComanda = async el => {
   if (a.semNome) { // começou sem nome: agora entra o cliente
     const nome = ($('#cNome')?.value || '').trim(), tel = telLimpo($('#cTel')?.value || '');
     if (!nome) { $('#cNome')?.focus(); return toast('Coloque o nome do cliente', 'erro'); }
-    const ex = (C.cliId && cli(C.cliId)) || S.clientes.find(c => (tel && c.tel && telLimpo(c.tel) === tel) || (c.nome || '').toLowerCase() === nome.toLowerCase());
+    const ex = (C.cliId && cli(C.cliId)) || achaCli(nome, tel);
     Object.assign(a, { clienteNome: ex?.nome || nome, clienteTel: tel || ex?.tel || '', clienteId: ex?.id || null });
     Object.assign(extra, { clienteNome: a.clienteNome, clienteTel: a.clienteTel, semNome: false, duracao: durServ(C.serv) });
   }
@@ -1289,7 +1304,7 @@ ACT.jaCobrar = async () => {
   const choque = S.ags.find(a => a.data === J.d && a.barbeiroId === J.b && ['concluido', 'atendendo'].includes(a.status) && toMin(a.hora) < ini + dur && ini < toMin(a.hora) + (a.duracao || 30));
   if (choque && !await pergunta(`${curto(barb(J.b).nome)} já tem ${choque.clienteNome} às ${choque.hora}. Lançar ${J.nome} mesmo assim?`, 'Lançar', 'Voltar')) return;
   let clienteId = J.clienteId;
-  if (!clienteId) { const ex = S.clientes.find(c => (J.tel && telLimpo(c.tel) === J.tel) || c.nome.toLowerCase() === J.nome.toLowerCase()); if (ex) clienteId = ex.id; }
+  if (!clienteId) { const ex = achaCli(J.nome, J.tel); if (ex) clienteId = ex.id; }
   const servicos = sv.map(s => ({ id: s.id, nome: s.nome, preco: +s.preco || 0, duracao: +s.duracao || 30 }));
   const isoDe = m => { const t = parseYmd(J.d); t.setHours(0, m, 0, 0); return t.toISOString(); };
   const id = novoId(), hora = toHM(ini);
@@ -3591,7 +3606,7 @@ ACT.iniciarFila = async el => {
   const d = new Date(), hora = toHM(d.getHours() * 60 + d.getMinutes());
   let clienteId = f.clienteId; const ops = [];
   if (!clienteId) {
-    const ex = S.clientes.find(c => (f.tel && telLimpo(c.tel) === f.tel) || c.nome.toLowerCase() === f.nome.toLowerCase());
+    const ex = achaCli(f.nome, f.tel);
     if (ex) clienteId = ex.id; else { clienteId = novoId(); ops.push({ op: 'set', col: 'clientes', id: clienteId, data: { nome: f.nome, tel: f.tel || '', visitas: 0, totalGasto: 0, selos: 0, criadoEm: hoje() } }); }
   }
   const agId = novoId();

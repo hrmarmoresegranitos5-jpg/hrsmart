@@ -1,5 +1,5 @@
 // Conferência do cálculo do sistema de marmoraria, com contas feitas à mão. Uso: node testes/marmoraria-calc.mjs
-import { paraDesenho } from '../marmoraria/js/simples.js';
+import { paraDesenho, pontos, sincRet } from '../marmoraria/js/simples.js';
 import { calcular, cartao, parcelas, congela, cortes, encaixe, gasto, MProj } from '../marmoraria/js/calc.js';
 const pc = (tipo, x = {}) => { const p = MProj.novaPeca(tipo), { cuba, reb, cook, ...y } = x; Object.assign(p, { bE: false, bD: false }, y); p.cuba.tipo = 'nenhuma'; if (cuba) Object.assign(p.cuba, { tipo: 'retangular' }, cuba); if (reb) Object.assign(p.reb, { on: true }, reb); if (cook) Object.assign(p.cook, { on: true }, cook); return p; };
 let ruim = 0; const eq = (n, a, b) => { const ok = Math.abs(a - b) < .005; ok || ruim++; console.log(ok ? 'ok  ' : 'ERRO', n, ok ? '' : `deu ${a}, esperado ${b}`); };
@@ -45,4 +45,9 @@ eq('preço fechado', calcular({ ...s1, desc: { t: 'fix', v: 2000 } }, T3).vista,
 eq('orçamento salvo guarda preço da cuba e dos recortes', +(congela(m3, T3).itens.c.preco === 300 && congela(m3, T3).sv.americano.pr === 380), 1);
 let s = 5; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, sob = []; for (let k = 0; k < 300; k++) { const r = encaixe(Array.from({ length: 12 }, () => ({ w: 5 + rnd() * 280, h: 4 + rnd() * 90 })), 300, 180); for (const h of r.chapas) h.p.forEach((a, i) => { if (a.x + a.w > 300.001 || a.y + a.h > 180.001) sob.push('sai'); h.p.slice(i + 1).forEach(b => { if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) sob.push('sobrepõe'); }); }); }
 eq('300 encaixes sorteados: nada sobreposto nem fora da chapa', sob.length, 0);
+// ---- valor a prazo, fixação e retenção, como na HR Mármores ----
+const pzC = { modo: 'prazo', pct: 15, ops: [8, 10], taxas: c.taxas }; eq('a prazo: 2000 × 1,15', parcelas(2000, pzC)[0].total, 2300); eq('8x', parcelas(2000, pzC)[0].cada, 287.5); eq('10x', parcelas(2000, pzC)[1].cada, 230); eq('só 8x e 10x', parcelas(2000, pzC).length, 2);
+eq('sugestão: 1,44 m² pede 3 pontos', pontos({ pecas: [S(240, 60, 1)] }), 3); eq('sugestão: mínimo 2', pontos({ pecas: [S(100, 50, 1)] }), 2);
+const TF = { ...T3, sv: [...T3.sv, { id: 'tubo', n: 'Tubo', un: 'un', pr: 60 }, { id: 'instt', n: 'Inst', un: 'un', pr: 80 }] }; eq('3 tubos: fixação 180 + instalação 240', calcular(amb([S(100, 50, 1)], { sv: { tubo: 3, instt: 3 } }), TF).vista, 200 + 420);
+const so = { pecas: [{ id: 'a', w: 82, h: 15, q: 6 }, { id: 'b', w: 1, h: 4, q: 1, ret: 'a' }] }; sincRet(so); eq('retenção segue a soleira', +(so.pecas[1].w === 82 && so.pecas[1].q === 6 && so.pecas[1].h === 4), 1);
 console.log('problemas:', ruim); process.exit(ruim ? 1 : 0);

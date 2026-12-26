@@ -350,3 +350,7 @@ html, body { font-family: Archivo, system-ui, -apple-system, "Segoe UI", sans-se
 }
 /* liberar teste grátis: dias com − e + */
 .tst-d { display: grid; grid-template-columns: 52px 1fr 52px; gap: 10px; align-items: center; } .tst-d b { text-align: center; font-size: 22px; } .tst-d .btn { min-height: 48px; font-size: 22px; justify-content: center; } .ped-cli details, .card > details { border-top: 1px solid var(--line, rgba(255,255,255,.08)); } .card > details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+/* aviso de sem internet */
+#semNet { position: fixed; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); margin: 0; padding: 11px 16px; border-radius: 14px; background: #43260f; color: #ffd9b8; font-weight: 600; font-size: 14px; z-index: 60; }
+@media (min-width: 900px) { #semNet { bottom: 18px; } }
+@media (prefers-color-scheme: light) { #semNet { background: #fdebdc; color: #7a3209; } }

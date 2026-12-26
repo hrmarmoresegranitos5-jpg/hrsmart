@@ -1,11 +1,11 @@
 // Peça pela medida, como se faz no balcão: descrição, comprimento, largura, quantidade e o acabamento de cada lado. Puro, sem tela.
 // p = { id, desc, w, h, q, L, bordas: { fr|fd|esq|dir: { t: 'acab'|'sainha'|'frontao', s: tipo, a: altura } } }. Peça desenhada no Projeto 2D tem `tipo`.
-import { ACAB } from './acab.js?v=6';
-import MProj from './projeto.js?v=6';
+import { ACAB } from './acab.js?v=8';
+import MProj from './projeto.js?v=8';
 export const LADOS = [['fr', 'Frente'], ['fd', 'Fundo'], ['esq', 'Esquerda'], ['dir', 'Direita']];
 export const BT = [['', 'Nada'], ['acab', 'Polido'], ['sainha', 'Sainha'], ['frontao', 'Frontão']];
 export const SUB = { acab: [['reto', 'Reto'], ['boleado', 'Boleado'], ['chanfrado', 'Chanfrado']], sainha: [['sainha', 'Reta'], ['sainha45', '45°'], ['sainhaB', 'Boleada'], ['slim', 'Slim']], frontao: [['frontao', 'Reto'], ['frontaoC', 'Chanfrado']] };
-export const ALT = { sainha: 4, frontao: 10 }, COR = { acab: '#1f8a5b', sainha: '#c62f26', frontao: '#2f6fd0' };
+export const ALT = { sainha: 6, frontao: 10 }, COR = { acab: '#1f8a5b', sainha: '#c62f26', frontao: '#2f6fd0' };
 const n = v => parseFloat(String(v ?? '').replace(',', '.')) || 0, f1 = v => String(Math.round(n(v) * 10) / 10).replace('.', ',');
 export const desenhada = p => !!p.tipo, qtdP = p => Math.max(1, Math.round(n(p.tipo ? p.qtd : p.q) || 1));
 export const novaS = (desc = '') => ({ id: 'p' + Math.random().toString(36).slice(2, 9), desc, w: '', h: '', q: 1, bordas: {} });
@@ -71,3 +71,10 @@ export function paraDesenho(a, item = () => null) {
 export const polidos = p => (p.pol || []).filter(([k, , pn]) => p.tipo === 'L' || pn === 'A' && !(p.saia !== 'nenhuma' && { fr: p.bF, esq: p.bE, dir: p.bD }[k]) && !{ fd: p.frF, esq: p.frE, dir: p.frD }[k]).map(([k, s, pn]) => ({ s, lado: LADOS.find(x => x[0] === k)[1].toLowerCase(), m: (pn === 'B' ? (k === 'fr' || k === 'fd' ? n(p.B) : n(p.pB) || n(p.p)) : k === 'fr' || k === 'fd' ? n(p.A) : n(p.p)) / 100 }));
 export const polTx = p => polidos(p).map(x => `${bordaTx({ t: 'acab', s: x.s })} na ${x.lado}`.replace('na fundo', 'no fundo')).join(', ');
 export const obsBordas = a => [((a.pecas || []).some(p => !p.tipo) && (a.cubas?.length || ['cooktop', 'americano', 'molhada'].some(k => +a.sv?.[k]))) ? 'ATENÇÃO: o lugar da cuba, do cooktop e do rebaixo neste desenho é sugestão. Confirmar na medição antes de cortar.' : '', ...(a.pecas || []).map((p, i) => p.tipo ? (polTx(p) ? `${nomePc(p, i)}: ${polTx(p)}.` : '') : !bordasDe(p).length ? '' : `${nomePc(p, i)}: ${descPc(p)}.`)].filter(Boolean).join('\n');
+
+// dados do túmulo, para o texto, a proposta e a tela
+export const tumTx = a => { const t = a.tum || {}; return [t.nome && 'Homenagem a ' + t.nome, t.cem && 'Cemitério: ' + t.cem, (t.quadra || t.lote) && [t.quadra && 'Quadra ' + t.quadra, t.lote && 'Lote ' + t.lote].filter(Boolean).join(', '), t.sub].filter(Boolean); };
+// pedra de retenção da soleira acompanha a medida da soleira
+export const sincRet = (a, larg) => (a.pecas || []).forEach(p => { if (!p.ret) return; const s = a.pecas.find(x => x.id === p.ret); if (s) { p.w = s.w; p.q = s.q; } if (larg) p.h = larg; });
+// quantos pontos de fixação o tamanho pede: 2 no mínimo, mais 1 a cada 0,8 m² e 1 por peça a mais
+export const pontos = a => { let m = 0, q = 0; (a.pecas || []).forEach(p => { const k = qtdP(p); m += n(p.tipo ? p.A : p.w) * n(p.tipo ? p.p || p.H : p.h) / 1e4 * k; q += k; }); return m ? Math.max(2, 2 + Math.max(0, Math.ceil((m - .8) / .8 - 1e-9)) + Math.max(0, q - 1)) : 2; };
