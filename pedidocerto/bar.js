@@ -71,8 +71,12 @@
   function porPessoa(m) {
     if (!lig('comandas')) return null; const nomes = nomesDe(m); if (!nomes.length) return null;
     const ct = conta(m), its = itensDe(m), geral = its.filter(i => !i.quem).reduce((a, i) => a + itemTotal(i), 0), f = 1 + (ct.serv ? S.loja.taxa / 100 : 0); let soma = 0;
-    const l = nomes.map((quem, k) => { const seu = its.filter(i => i.quem === quem).reduce((a, i) => a + itemTotal(i), 0); let v = Math.round(((seu + geral / nomes.length) * f + couvert(m) / nomes.length) * 100) / 100; if (k === nomes.length - 1) v = Math.round((ct.total - soma) * 100) / 100; soma = Math.round((soma + v) * 100) / 100;
-      const pago = pagsMesa(m).filter(p => p.quem === quem).reduce((a, p) => a + p.valor, 0); return { quem, seu, valor: v, falta: Math.max(0, Math.min(ct.resta, Math.round((v - pago) * 100) / 100)) }; });
+    const cx = Math.round, pags = pagsMesa(m), info = nomes.map(quem => { const meus = pags.filter(p => p.quem === quem), pago = meus.reduce((a, p) => a + p.valor, 0), fch = meus.filter(p => p.fecha).sort((a, b) => a.em - b.em).pop();
+      const own = pedidosMesa(m).filter(p => !fch || (fch.cob ? !fch.cob.includes(p.id) : p.em > fch.em)).flatMap(p => p.itens).filter(i => i.status !== 'cancelado' && i.quem === quem).reduce((a, i) => a + itemTotal(i), 0); return { quem, pago, fch, own }; });
+    const fechou = info.filter(x => x.fch), aberto = info.filter(x => !x.fch), fixo = fechou.reduce((a, x) => a + x.pago + x.own * f, 0), bolo = Math.max(0, ct.total - fixo - aberto.reduce((a, x) => a + x.own * f, 0));
+    const l = info.map(x => { const v = x.fch ? cx((x.pago + x.own * f) * 100) / 100 : cx((x.own * f + bolo / aberto.length) * 100) / 100; return { quem: x.quem, seu: x.own, valor: v, fechou: !!x.fch && x.own <= 0, pago: x.pago }; });
+    if (aberto.length) { const u = l.filter((x, k) => !info[k].fch).pop(); soma = l.reduce((a, x) => a + (x === u ? 0 : x.valor), 0); u.valor = Math.max(0, cx((ct.total - soma) * 100) / 100); }
+    l.forEach(x => { x.falta = Math.max(0, Math.min(ct.resta, cx((x.valor - x.pago) * 100) / 100)); });
     return { l, geral };
   }
   const limpaNome = v => String(v || '').trim().replace(/\s+/g, ' ').slice(0, 20);
@@ -86,11 +90,9 @@
   function novaPessoa() { modal(`<h3>Abrir comanda</h3><form id="fNp"><label class="f" for="npIn">Nome da pessoa</label><input id="npIn" maxlength="20" autocomplete="off"><button class="btn acc hr-bt3d" style="width:100%;margin-top:12px">Lançar nesta comanda</button></form>`); $('#fNp').onsubmit = e => { e.preventDefault(); const v = limpaNome($('#npIn').value); if (v.length < 2) return toast('Escreva o nome'); ui.gar.quem = v; closeModal(); render(); }; setTimeout(() => $('#npIn')?.focus(), 60); }
   const marca = (itens, ctx) => { const q = !lig('comandas') ? '' : ctx === 'cli' ? eu() : ctx === 'gar' ? ui.gar.quem || '' : ''; return q ? itens.map(i => ({ ...i, quem: q })) : itens; };
   function listaPessoas(m, caixa) { const r = porPessoa(m); if (!r) return ''; return `<div class="bpp"><b>Conta por pessoa</b>${r.geral ? `<small class="mut">Itens da mesa (${brl(r.geral)}) divididos por ${r.l.length}.</small>` : ''}${r.l.map((x, k) => `<div class="bpp-l ${x.falta <= .009 ? 'pago' : ''}"><span><b>${esc(x.quem)}</b>${x.falta <= .009 || Math.abs(x.falta - x.valor) > .009 ? `<small>${brl(x.valor)}</small>` : ''}</span>${x.falta <= .009 ? '<span class="tag tok">Pago</span>' : caixa ? `<button class="btn sm" onclick="PCBar.cobra(${m.n},${k})">Receber ${brl(x.falta)}</button>` : `<span>${brl(x.falta)}</span>`}</div>`).join('')}</div>`; }
-  function cobra(n, k) { const x = porPessoa(mesaByN(n)).l[k]; ui.cx.quem = x.quem; const c = $('#cxv'); if (!c) return; c.value = x.falta.toFixed(2); $('#cxq').innerHTML = `Recebendo de <b>${esc(x.quem)}</b>. Escolha a forma de pagamento.`; c.scrollIntoView({ block: 'center', behavior: calmo() ? 'auto' : 'smooth' }); }
+  function cobra(n, k) { const x = porPessoa(mesaByN(n)).l[k]; ui.cx.quem = x.quem; const c = $('#cxv'); if (!c) return; c.value = x.falta.toFixed(2); c.dataset.mexeu = 1; $('#cxq').innerHTML = `Recebendo de <b>${esc(x.quem)}</b>. Escolha a forma de pagamento.`; c.scrollIntoView({ block: 'center', behavior: calmo() ? 'auto' : 'smooth' }); }
   // valor mudado à mão não é mais "a parte dela"
   const quemPaga = () => { const q = ui.cx.quem; ui.cx.quem = ''; return q ? { quem: q } : {}; };
-  function minhaParte(m) { const r = porPessoa(m), x = r && r.l.find(i => i.quem === eu()); if (!x) return ''; return `<div class="okbox bmp"><span>Sua parte, <b>${esc(x.quem)}</b></span><b>${x.falta > .009 ? brl(x.falta) : 'Paga'}</b>${x.falta > .009 ? `<button class="btn acc hr-bt3d" onclick="PCBar.pagaEu(${m.n})">Pagar só a minha parte</button>` : ''}</div>`; }
-  function pagaEu(n) { const m = mesaByN(n), x = porPessoa(m).l.find(i => i.quem === eu()); if (x) pagarPix(x.falta, `${mn(n)} · ${x.quem}`, { mesa: n, quem: x.quem }, () => { if (conta(m).resta <= .009) m.status = 'paga'; }); }
 
   /* ---------- topo, abertura e brinde ---------- */
   const videoLoja = () => (S.loja.videos && S.loja.videos.length ? S.loja.videos : window.MARCA_VIDEOS || []).find(u => /^(https:\/\/|lojas\/)/.test(u)) || 'filme';
@@ -136,5 +138,5 @@
     { v: 'cliente', mesa: 'TESTE', t: 'A foto muda com a escolha', x: 'O cliente vê o chopp saindo da torneira. Tocou no tamanho ou na fruta, a foto muda na hora.', fazTxt: 'Escolher um chopp', faz: () => { const m = S.mesas.find(x => x.teste); if (m.status === 'livre') abrirMesa(m.n); const p = S.produtos.find(x => x.vid && x.fotos); if (p) { ui._tourMin = true; tour(ui.tour); setTimeout(() => abrirProd('cli', p.id, 1), 250); } } },
     { v: 'garcom', gar: 1, t: 'Comanda por pessoa', x: 'O garçom escolhe a mesa e de quem é o pedido. No fim, cada um paga a sua parte, e o que foi da mesa toda divide igual.' },
     { v: 'painel', tab: 'loja', t: 'Shows e couvert', x: 'Você marca o show e o valor. O cardápio avisa antes, e o couvert entra na conta de quem aceitou.' }];
-  window.PCBar = { bar, cena, temCena, faixa, prepara, filme, preco, refaz, happy, topo, capa, abertura, brinde, couvert, linhaCouv, mudaCouv, passoCouv, porPessoa, listaPessoas, cobra, quemPaga, minhaParte, pagaEu, souEu, pergunta, escolheQuem, novaPessoa, marca, eu, config, dia, hh, poeShow, tiraShow, video, pausa, passos, noite };
+  window.PCBar = { bar, cena, temCena, faixa, prepara, filme, preco, refaz, happy, topo, capa, abertura, brinde, couvert, linhaCouv, mudaCouv, passoCouv, porPessoa, listaPessoas, cobra, quemPaga, souEu, pergunta, escolheQuem, novaPessoa, marca, eu, config, dia, hh, poeShow, tiraShow, video, pausa, passos, noite };
 })();

@@ -13,7 +13,7 @@
   const item = (id, q, quem, op, st) => ({ ...montaItem(S.produtos.find(p => p.id === id), q, { op }), ...(quem ? { quem } : {}), status: st || 'novo' });
   function noiteDeExemplo() {
     const L = S.loja, t = now(), hoje = PCBar.noite();
-    S.mesas.forEach(m => { m.status = 'livre'; m.abertaEm = 0; m.garcom = ''; delete m.couv; }); S.pedidos = []; S.pagamentos = []; S.chamados = []; S.rascunhos = {};
+    S.mesas.forEach(m => { m.status = 'livre'; m.abertaEm = 0; m.garcom = ''; delete m.couv; }); S.pedidos = []; S.pagamentos = []; S.chamados = [['Ana', 5, 38], ['João', 8, 64], ['Ana', 11, 45], ['Ana', 5, 52], ['João', 2, 81], ['João', 12, 70]].map(([por, mesa, s], i) => { const em = Date.now() - (i * 9 + 14) * 6e4; return { id: 'moa' + i, mesa, tipo: 'garcom', em, por, indo: em + s * 1e3, ini: em + s * 1e3, fim: em + s * 1e3 + 9e4, ok: true }; }); S.rascunhos = {};
     L.respeitarHorario = false; L.pausado = false; S.natal = false; L.natal = false;
     if (!(L.shows || []).some(s => s.d === hoje && +s.couvert)) L.shows = [{ id: 'mo', d: hoje, h: '20:00', nome: 'Voz e violão', couvert: 10 }, ...(L.shows || [])];
     if (vendasEntre(ini(0), ini(-1)).length < 4) try { gerarDemoJa(true); } catch (e) { console.warn(e); }
@@ -37,28 +37,34 @@
   const couvert = () => { mesaByN(5).couv = { n: 2, v: 10 }; };
 
   const preco0 = () => document.querySelector('#app td input[type=number]'), PROD = () => [...document.querySelectorAll('#lista .pc')].find(e => visto(e) && /^(\S+\s)?.*Chopp (Brahma|claro)/s.test(e.innerText));
-  const aoPreco = () => { let r = preco0(); while (r && r !== document.body) { r = r.parentElement; if (/auto|scroll/.test(getComputedStyle(r).overflowX)) { r.scrollLeft = 150; return; } } };
+  const aoPreco = () => { let r = preco0(); while (r && r !== document.body) { r = r.parentElement; if (/auto|scroll/.test(getComputedStyle(r).overflowX)) { r.scrollLeft += preco0().getBoundingClientRect().right - r.getBoundingClientRect().right + 10; return; } } };
   /* ---------- roteiro ---------- */
   const CAPS = ['O cliente na mesa', 'O garçom', 'Bar e cozinha', 'O caixa', 'O dono'];
   const P = [
     { c: 0, t: 'O cardápio abre na mesa', x: 'O cliente aponta a câmera para o código da mesa. Não instala nada.',
       voz: 'Comece pela mesa. O cliente aponta a câmera do celular para o código da mesa, e o cardápio abre na hora, com o filme e a marca do seu bar. Ele não precisa instalar nada.', vai: cliente },
     { c: 0, t: 'Foto e filme de cada produto', x: 'Mudou o tamanho ou a fruta, a foto e o preço mudam junto.',
-      voz: 'Cada produto tem foto, e alguns têm filme. O cliente escolhe o tamanho do chopp, ou a fruta da caipirinha, e a foto e o preço mudam na hora.', vai() { cliente(); abrirProd('cli', 'b1', 1); }, ev: [[2.6, 'toca', bt(/^300 ml/, '#mbox')], [5.2, 'faz', () => abrirProd('cli', 'b3', 1)], [6.8, 'toca', bt(/^Morango/, '#mbox')]] },
+      voz: 'Cada produto tem foto, e alguns têm filme. O cliente escolhe o tamanho do chopp, ou a fruta da caipirinha, e a foto e o preço mudam na hora.', solto: 1, vai() { cliente(); abrirProd('cli', 'b1', 1); }, ev: [[2.6, 'toca', bt(/^300 ml/, '#mbox')], [5.2, 'faz', () => abrirProd('cli', 'b3', 1)], [6.8, 'toca', bt(/^Morango/, '#mbox')], [7.9, 'faz', () => clearTimeout(window._pmRola) || el('mbox').scrollTo({ top: 0, behavior: calmo() ? 'auto' : 'smooth' })]] },
     { c: 0, t: 'Cada um pede no seu nome', x: 'O pedido vai direto para o bar e entra na comanda da pessoa.',
       voz: 'Cada pessoa da mesa coloca o próprio nome e envia o pedido. Ele cai direto no bar e na cozinha, já separado na comanda dela.', vai() { cliente(); SS.removeItem('pc_quem_ok'); LS.setItem('pc_quem', ''); ui.cli.cart = [montaItem(S.produtos.find(p => p.id === 'b1'), 1, { op: ['300 ml'] }), montaItem(S.produtos.find(p => p.id === 'b12'), 1)]; render(); verCart('cli'); }, min: 11.5,
       ev: [[2.2, 'toca', bt(/Enviar/, '#mbox')], [3.8, 'escreve', '#quemIn', 'Bia'], [5, 'toca', bt(/minha comanda/, '#mbox')], [8.6, 'alvo', () => [...document.querySelectorAll('.npd')].filter(visto).pop()]] },
     { c: 0, t: 'Um toque chama o garçom', x: 'O aviso aparece no celular do garçom, com o número da mesa.',
-      voz: 'Precisou de alguma coisa? Um toque chama o garçom. O aviso chega no celular dele com o número da mesa.', vai: cliente, alvo: '.fab', ev: [[2.4, 'toca', '.fab']] },
+      voz: 'Precisou de alguma coisa? Um toque chama o garçom. O aviso chega no celular dele com o número da mesa.', vai: cliente, alvo: '.cli>.mbar', ev: [[2.6, 'toca', '.cli>.mbar .btn'], [4.2, 'alvo', '.cli>.mbar']] },
     { c: 0, t: 'Cada um paga a sua parte', x: 'O cliente vê só o que é dele e paga com Pix, sem sair da mesa.',
-      voz: 'Na hora da conta, acabou a confusão. Cada um vê a sua parte e paga só o que é seu, com Pix, ali mesmo na mesa. Confirmou, a tela avisa na hora.', vai() { cliente(); contaCliente(5); }, alvo: '#mbox .bmp', min: 14.5, ev: [[3.6, 'toca', '#mbox .bmp button'], [5, 'alvo', '#mbox .qr'], [9.6, 'alvo', null]] },
+      voz: 'Na hora da conta, acabou a confusão. Cada um vê a sua parte e paga só o que é seu, com Pix, ali mesmo na mesa. Confirmou, a tela avisa na hora.', vai() { cliente(); contaCliente(5); }, alvo: '#mbox .at-q', min: 14.5, ev: [[3.6, 'toca', '#mbox .at-ok'], [5, 'alvo', '#mbox .qr'], [9.6, 'alvo', null]] },
 
     { c: 1, k: 'garcom', t: 'Todas as mesas no celular', x: 'Ocupadas, livres, quem está chamando e o que já ficou pronto.',
       voz: 'Este é o aplicativo do garçom. Ele vê todas as mesas, quanto cada uma já consumiu, quem está chamando e o que já ficou pronto.', vai: () => garcom(), alvo: '.gmesas', ev: [[4.6, 'faz', () => { S.chamados.push({ id: 'mo1', mesa: 11, tipo: 'garcom', em: now(), ok: false }); S.pedidos.filter(p => p.mesa === 8)[0].itens[0].status = 'pronto'; save(); }], [4.8, 'alvo', '.gavisos']] },
+    { c: 1, t: 'Um chamado, um garçom', x: 'Quem toca em Tô indo assume. O aviso some para os outros.',
+      voz: 'Quando um cliente chama, ou toca em pagar, o aviso cai na tela de todos os garçons. Quem toca em, tô indo, assume a mesa, e o aviso some para os outros. Assim não vão dois na mesma mesa, e nenhuma fica esperando.', vai: () => garcom(), min: 13, ev: [[1.2, 'faz', () => { const m = mesaByN(2); S.chamados.push({ id: 'moc' + now(), mesa: 2, tipo: 'conta', forma: 'Cartão', valor: conta(m).resta, em: now(), ok: false }); m.status = 'conta'; save(); }], [2.4, 'alvo', '#atQ .at-cai'], [6.4, 'toca', '#atQ .at-vou'], [8.2, 'alvo', '#mbox .ct-topo'], [10.6, 'faz', () => closeModal()], [10.9, 'alvo', '.at-minha']] },
     { c: 1, t: 'Pedido lançado sem papel', x: 'Escolhe a pessoa, toca no produto e envia.',
       voz: 'Para lançar, ele escolhe de quem é o pedido, toca nos produtos e envia. Sem papel, sem letra ruim, e sem correr até o balcão.', vai: () => garcom(5, 1), min: 11, ev: [[1.8, 'toca', bt(/^Beto$/)], [3.6, 'toca', bt(/^Mojito/)], [5.2, 'toca', bt(/^Adicionar ·/, '#mbox')], [6.8, 'toca', bt(/Ver meu pedido|Ver pedido/)], [8.4, 'toca', bt(/Enviar/, '#mbox')]] },
     { c: 1, t: 'Couvert e conta por pessoa', x: 'Conta só quem aceitou. A conta de cada um já sai pronta.',
-      voz: 'Tem música ao vivo? O couvert entra com um toque, só para quem aceitou. E a conta de cada pessoa já sai pronta.', vai: () => garcom(5), alvo: '.bcv', ev: [[2.6, 'toca', '.bcv [aria-label="Mais uma pessoa"]'], [3.9, 'toca', '.bcv [aria-label="Mais uma pessoa"]'], [5.6, 'alvo', '.bpp']] },
+      voz: 'Tem música ao vivo? O couvert entra com um toque, só para quem aceitou. E a conta de cada pessoa já sai pronta.', vai: () => garcom(5), alvo: '.bcv', ev: [[2.6, 'toca', '.bcv [aria-label="Mais uma pessoa"]'], [3.9, 'toca', '.bcv [aria-label="Mais uma pessoa"]'], [5.6, 'alvo', '.gpn .ct-box']] },
+    { c: 1, t: 'Pagou, alguém vai agradecer', x: 'O garçom chega sabendo o nome, o valor e a forma de pagamento.',
+      voz: 'Quando o cliente paga, o aplicativo pede para o garçom passar na mesa e agradecer. Ele já chega sabendo o nome, quanto a pessoa pagou, e como pagou.', vai() { S.chamados.forEach(c => { c.ok = true; }); garcom(); }, min: 11.5, ev: [[1, 'faz', () => { S.pagamentos.push({ id: 'mog' + now(), mesa: 5, quem: 'Bia', valor: PCBar.porPessoa(mesaByN(5)).l.find(x => x.quem === 'Bia').falta, forma: 'Pix', por: 'cliente', em: now() }); save(); }], [2.2, 'alvo', '#atQ .at-cai'], [4.8, 'toca', '#atQ .at-vou'], [6.6, 'alvo', '#mbox .ct-topo'], [8.6, 'alvo', '#mbox .ct-box']] },
+    { c: 1, t: 'Quem já pagou aparece na hora', x: 'Mesa paga fica verde. Ninguém sai devendo, ninguém é cobrado duas vezes.',
+      voz: 'E o garçom sempre sabe quem já pagou. Pagou no caixa ou no celular, a mesa fica verde na hora, com o nome de quem pagou. Assim ninguém sai sem pagar, e ninguém é cobrado duas vezes.', vai() { const pg = (n, v, quem, forma, por) => S.pagamentos.push({ id: 'mop' + n, mesa: n, valor: v, forma, ...(quem ? { quem } : {}), por, em: now() - 9e4 }); pg(5, PCBar.porPessoa(mesaByN(5)).l.find(x => x.quem === 'Bia').falta, 'Bia', 'Pix', 'cliente'); pg(12, conta(mesaByN(12)).resta, '', 'Dinheiro', 'Caixa'); garcom(); save(); }, alvo: '.gavisos', ev: [[3.4, 'alvo', '.gm.ct-paga'], [6, 'toca', '.gav-it.ct-paga .btn'], [7.6, 'alvo', '#mbox .ct-box']] },
 
     { c: 2, k: 'cozinha', t: 'Os pedidos em ordem, na tela', x: 'O mais antigo primeiro, com o tempo de espera de cada um.',
       voz: 'No bar e na cozinha, os pedidos aparecem na tela, o mais antigo primeiro, com o tempo de cada um. Passou de dez minutos, fica amarelo. Passou de vinte, vermelho.', vai() { ui.coz.setor = 'todos'; setView('cozinha'); }, alvo: '.kc' },
@@ -66,7 +72,7 @@
       voz: 'Começou a fazer, toca em iniciar. Terminou, toca em pronto. O garçom e o cliente ficam sabendo na mesma hora, sem ninguém gritar.', vai() { ui.coz.setor = 'todos'; setView('cozinha'); }, alvo: '.kc', ev: [[2, 'toca', bt(/^Iniciar$/, '.kc')], [4.6, 'toca', bt(/^Pronto$/, '.kc')]] },
 
     { c: 3, k: 'caixa', t: 'A conta já chega somada', x: 'Consumo, serviço e couvert, sem fazer conta na mão.',
-      voz: 'No caixa, a conta já chega somada: o que consumiu, os dez por cento e o couvert. Ninguém faz conta na mão, e nada fica esquecido.', vai() { couvert(); ui.cx.sel = 'm5'; ui.cx.div = 1; ui.atd.on = false; setView('caixa'); }, alvo: () => [...document.querySelectorAll('.cols .tot.big')].find(visto), ev: [[5.4, 'alvo', '.cols .bpp']] },
+      voz: 'No caixa, a conta já chega somada: o que consumiu, os dez por cento e o couvert. Ninguém faz conta na mão, e nada fica esquecido.', vai() { couvert(); ui.cx.sel = 'm5'; ui.cx.div = 1; ui.atd.on = false; setView('caixa'); }, alvo: () => [...document.querySelectorAll('.cols .tot.big')].find(visto), ev: [[5.4, 'alvo', '.cols .ct-box']] },
     { c: 3, t: 'Pix, cartão ou dinheiro', x: 'No dinheiro, o troco aparece calculado. Dá para receber de cada um.',
       voz: 'Recebe em Pix, cartão ou dinheiro, com o troco já calculado. Dá para receber a conta inteira ou só a parte de cada um, e imprimir se quiser.', vai() { couvert(); ui.cx.sel = 'm5'; ui.cx.div = 1; ui.atd.on = false; setView('caixa'); }, alvo: '#cxv', ev: [[2.6, 'toca', bt(/^Dinheiro$/)], [4.8, 'toca', () => [...document.querySelectorAll('#mbox button')].filter(e => visto(e) && /^R\$/.test(e.innerText)).pop()]] },
     { c: 3, t: 'O dia fechado em um toque', x: 'Quantas vendas, quanto entrou em cada forma e o total.',
@@ -96,15 +102,18 @@
   const aberta = () => n >= 0;
   const ligada = () => window.HRVoz && HRVoz.ligada();
   const leitura = p => Math.max(6, (p.t.length + p.x.length) / 13 + 2.5);
-  function altura() { const c = el('mo'); const h = c ? Math.round(innerHeight - c.getBoundingClientRect().top) : 0; document.documentElement.style.setProperty('--mo-h', (innerWidth < 900 ? h : 0) + 'px'); }
+  function altura() { const c = el('mo'); const h = c ? c.offsetHeight : 0; const R = document.documentElement.style; R.setProperty('--mo-h', (innerWidth < 900 ? h : 0) + 'px'); R.setProperty('--mo-vh', innerHeight + 'px'); }
+  // até onde dá para ver: o cartão da apresentação e, dentro da janela, a barra presa embaixo (Adicionar, Confirmar)
+  function chaoDe(a) { let y = innerWidth < 900 ? (innerHeight - el('mo').offsetHeight) : innerHeight; const m = a.closest('#mbox'); if (m) { y = Math.min(y, m.getBoundingClientRect().bottom); m.querySelectorAll('.qtdrow,.ck-pe').forEach(b => { if (visto(b) && !b.contains(a)) y = Math.min(y, b.getBoundingClientRect().top); }); } else document.querySelectorAll('.cartbar .btn').forEach(b => { if (visto(b) && !b.contains(a)) y = Math.min(y, b.getBoundingClientRect().top); }); return y; }
+  const topoDe = a => { const m = a.closest('#mbox'); if (m) return Math.max(0, m.getBoundingClientRect().top); const c = [...document.querySelectorAll('.cli .chips')].find(x => visto(x) && getComputedStyle(x).position === 'sticky' && !x.contains(a)); return c && c.getBoundingClientRect().top <= 2 ? c.getBoundingClientRect().bottom : 0; };
   function rola() {
-    const a = alvo && acha(alvo); if (!a || getComputedStyle(a).position === 'fixed') return; const m = a.closest('#mbox'), r = a.getBoundingClientRect(), chao = innerWidth < 900 ? el('mo').getBoundingClientRect().top : innerHeight, topo = innerWidth < 900 ? 16 : 90, livre = chao - topo;
+    const a = alvo && acha(alvo); if (!a || getComputedStyle(a).position === 'fixed') return; const m = a.closest('#mbox'), r = a.getBoundingClientRect(), chao = chaoDe(a), topo = topoDe(a) + (innerWidth < 900 ? 14 : 40), livre = chao - topo;
     const quer = r.height < livre - 24 ? topo + (livre - r.height) / 2 : topo, d = r.top - quer; if (Math.abs(d) < 24) return;
     (m || window).scrollBy({ top: d, behavior: calmo() ? 'auto' : 'smooth' });
   }
   function foca() {
     const f = el('mo-foco'); if (!f) return; const a = alvo && acha(alvo), r = a && a.getBoundingClientRect(); if (!r || r.bottom < 0 || r.top > innerHeight) { f.className = ''; return; }
-    const m = 6, x = Math.max(4, r.left - m), y = Math.max(4, r.top - m), chao = innerWidth < 900 ? el('mo').getBoundingClientRect().top - 6 : innerHeight - 4;
+    const m = 6, x = Math.max(4, r.left - m), y = Math.max(4, r.top - m), chao = innerWidth < 900 ? (innerHeight - el('mo').offsetHeight) - 6 : innerHeight - 4;
     f.style.cssText = `left:${x}px;top:${y}px;width:${Math.min(innerWidth - 4, r.right + m) - x}px;height:${Math.max(0, Math.min(chao, r.bottom + m) - y)}px`; f.className = 'on';
   }
   function dedo(a, depois) {
@@ -114,11 +123,14 @@
   }
   function acao(e) {
     const [, q, a, v] = e;
-    if (q === 'faz') return a(); if (q === 'alvo') { alvo = a; setTimeout(rola, 60); return; }
+    if (q === 'faz') return a(); if (q === 'alvo') { alvo = a; setTimeout(rola, 60); setTimeout(rola, 800); return; }
     const x = acha(a); if (!x) return console.warn('apresentação: não achei', P[n].t, e[0]);
     if (q === 'escreve') { x.value = ''; let i = 0; const vez = n, f = () => { if (vez !== n || i >= v.length) return; x.value += v[i++]; setTimeout(f, 130); }; return f(); }
     alvo = null; x.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-    const chao = innerWidth < 900 ? el('mo').getBoundingClientRect().top : innerHeight, r = x.getBoundingClientRect(); if (r.bottom > chao - 8) (x.closest('#mbox') || window).scrollBy({ top: r.bottom - chao + 30, behavior: 'instant' });
+    // traz o botão inteiro (e as opções em volta) para a parte livre antes de tocar
+    const m = x.closest('#mbox') || window, grupo = x.closest('#mbox .grp') || x, chao = chaoDe(x), topo = topoDe(x) + 8, g = grupo.getBoundingClientRect(), r = x.getBoundingClientRect(), alvoR = g.height < chao - topo - 16 ? g : r;
+    if (alvoR.bottom > chao - 10) m.scrollBy({ top: alvoR.bottom - chao + 18, behavior: 'instant' }); else if (alvoR.top < topo) m.scrollBy({ top: alvoR.top - topo - 8, behavior: 'instant' });
+    { const q = x.getBoundingClientRect(), v = document.elementsFromPoint(q.left + q.width / 2, q.top + q.height / 2).find(e => !e.closest('#mo-foco,#mo-dedo')); if (!v || !(x.contains(v) || v.contains(x) && !v.matches('.qtdrow,.ck-pe'))  || q.bottom > chaoDe(x) + 1) console.warn('apresentação: escondido', P[n].t, e[0], v && v.className); }
     dedo(x, () => { const y = acha(a) || x; y.click(); document.querySelectorAll('#mbox input').forEach(i => i.setAttribute('inputmode', 'none')); });   // o teclado do celular não abre sozinho
   }
   function bate() {
@@ -140,8 +152,8 @@
   function passo(i) {
     const p = P[n = i]; t = 0; feitos = 0; falou = false; falouEm = 0; lista = false; alvo = null; antesT = performance.now(); el('mo-dedo').className = '';
     document.querySelectorAll('.bbr,.vit,#barAb').forEach(e => e.remove()); el('toast')?.classList.remove('on'); closeModal(); volta(); desenha();
-    document.documentElement.classList.toggle('mo-fab', p.alvo === '.fab'); try { p.vai(); } catch (e) { console.warn('apresentação', p.t, e); }
-    if (ligada()) HRVoz.dizer(p.voz); setTimeout(() => { if (n !== i) return; if (!alvo && p.alvo && !feitos) alvo = p.alvo; altura(); rola(); }, 260);
+    document.documentElement.classList.toggle('mo-solto', !!p.solto); try { p.vai(); } catch (e) { console.warn('apresentação', p.t, e); }
+    if (ligada()) HRVoz.dizer(p.voz); setTimeout(() => { if (n !== i) return; if (!alvo && p.alvo && !feitos) alvo = p.alvo; altura(); rola(); }, 260); setTimeout(() => { if (n === i && t < 2) rola(); }, 1100);
   }
   function pausa(v) { pausado = v; window.HRVoz?.pausar?.(v); desenha(); }
   function comeca(i) {
@@ -164,7 +176,7 @@
     capaFora(); const d = document.createElement('div'), lg = im('logo'); d.id = 'mo-capa'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Apresentação do sistema');
     d.innerHTML = `<div class="mo-filme"><span class="bfm" data-filme="${final ? 'brinde' : 'filme'}"><img src="fotos/bar/${final ? 'brinde' : 'filme'}.webp" alt=""></span></div><div class="mo-capa-in">${lg ? `<img src="${esc(lg)}" alt="">` : ''}
       <h2>${final ? 'Pronto para a próxima noite' : esc(S.loja.nome)}</h2><p>${final ? 'Da mesa até o caixa, tudo no mesmo lugar. Toque em qualquer tela e teste à vontade.' : 'Veja uma noite inteira no seu bar com o sistema: a mesa, o garçom, a cozinha, o caixa e o dono.'}</p>
-      <button type="button" class="pri" data-k="${final ? 'x' : 'ir'}">${final ? 'Testar o sistema' : 'Começar a apresentação'}</button>${final ? `<a class="mo-zap" target="_blank" rel="noopener" href="${zap()}">Quero no meu bar</a>` : ''}<button type="button" data-k="${final ? 'ir' : 'x'}">${final ? 'Ver de novo' : 'Explorar sozinho'}</button>${final ? '' : '<small>Cerca de 3 minutos e meio, com voz. Dá para pausar e pular.</small>'}</div>`;
+      <button type="button" class="pri" data-k="${final ? 'x' : 'ir'}">${final ? 'Testar o sistema' : 'Começar a apresentação'}</button>${final ? `<a class="mo-zap" target="_blank" rel="noopener" href="${zap()}">Quero no meu bar</a>` : ''}<button type="button" data-k="${final ? 'ir' : 'x'}">${final ? 'Ver de novo' : 'Explorar sozinho'}</button>${final ? '' : '<small>Cerca de 4 minutos, com voz. Dá para pausar e pular.</small>'}</div>`;
     d.onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return; if (k === 'ir') comeca(0); else { capaFora(); window.HRVoz?.parar(); } }; document.body.append(d); setTimeout(() => d.querySelector('.pri')?.focus({ preventScroll: true }), 80);
   }
   // WhatsApp da HR Smart: vem no link (?w=55...), como no site; sem número, a pessoa escolhe a conversa

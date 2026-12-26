@@ -5,7 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 import mesclar from '../desktop-pedidocerto/mesclar.js';
 import nuvem from '../pedidocerto/nuvem.js';
 import painelAdmin from './painel-admin.html';
-import { novaChave, valeInscricao, mandar, novidades } from './avisos.js';
+import { novaChave, valeInscricao, mandar, novidades, chama, AT, onde } from './avisos.js';
 import { CONFIG, chavesGoogle, conferirToken } from './login.js';
 import { visao, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom } from './regras.js';
 const { merge3 } = mesclar, { dif, aplica, vazio, igual, comCh, ch, obj } = nuvem;
@@ -59,7 +59,7 @@ export default {
 // A página é a mesma do Pedido Certo; os dados da loja entram nela já filtrados para quem abriu
 async function tela(r, env, u, req) {
   const d = await r.json(); let html = await (await env.TELAS.fetch(new Request(`${u.origin}/`, { headers: { Accept: 'text/html' } }))).text();
-  const inj = `<script>window.PC_LOCAL=${JSON.stringify(d.pc).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ')};</script>`;
+  const inj = `<script>window.PC_LOCAL=${JSON.stringify(d.pc).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ')};</script><script src="juntar.js"></script>`;
   const m = '<script src="nuvem.js'; if (!html.includes(m)) throw new Error('tela sem nuvem.js');
   html = html.replace(m, () => inj + m).replace(/<title>[^<]*<\/title>/, () => `<title>${esc(d.nome)}</title>`);
   const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SEG }); for (const c of r.headers.getSetCookie()) h.append('Set-Cookie', c);
@@ -138,7 +138,7 @@ export class Loja extends DurableObject {
     const de = this.ver; this.ver++;
     try { this.grava(velho, novo, d); } catch (e) { this.ver = de; throw e; }
     this.S = novo; this.hist.set(this.ver, novo); for (const k of this.hist.keys()) if (k < this.ver - 80) this.hist.delete(k);
-    if (velho) { const l = novidades(velho, novo); if (l.length) this.ctx.waitUntil(this.avisar(l).catch(e => console.warn('aviso', e))); }
+    if (velho) { const l = novidades(velho, novo); if (l.length) this.ctx.waitUntil(this.avisar(l).catch(e => console.warn('aviso', e))); if (velho.chamados !== novo.chamados) this.agenda(); }
     const prontas = new Map();
     for (const ws of this.ctx.getWebSockets()) {
       const c = ws.deserializeAttachment() || {}, k = c.eq ? 'eq' : c.cli + '|' + (c.mesa || ''); let msg = prontas.get(k);
@@ -149,10 +149,32 @@ export class Loja extends DurableObject {
 
   async avisar(l) {
     const ch = this.meta('avisoChave'); if (!ch) return;
-    for (const { para, ...d } of l) {
-      const q = para === 'equipe' ? this.sql.exec("SELECT ep,sub FROM aviso WHERE sid<>'' LIMIT 60").toArray() : this.sql.exec("SELECT ep,sub FROM aviso WHERE cli=? AND sid='' LIMIT 4", para).toArray();
+    const eqs = this.sql.exec("SELECT ep,sub FROM aviso WHERE sid<>'' LIMIT 60").toArray().map(x => ({ ...x, p: JSON.parse(x.sub) })), gar = eqs.filter(x => x.p.quem);
+    for (const { para, menos, ...d } of l) {
+      const q = para === 'equipe' ? eqs : para === 'garcom' ? (gar.length ? gar : eqs).filter(x => !x.p.pausa && !(menos && x.p.quem === menos)) : this.sql.exec("SELECT ep,sub FROM aviso WHERE cli=? AND sid='' LIMIT 4", para).toArray();
       await Promise.all(q.map(async x => { try { const s = await mandar(JSON.parse(x.sub), d, ch); if (s === 404 || s === 410) this.sql.exec('DELETE FROM aviso WHERE ep=?', x.ep); } catch (e) { } }));
     }
+  }
+
+  /* --- ninguém foi em 2 min, ou quem ia demorou 6: avisa de novo, mesmo com todas as telas fechadas --- */
+  tardes() { return (this.S && this.S.chamados || []).filter(c => !c.ok && AT.includes(c.tipo)).map(c => ({ c, em: c.por ? (c.indo || 0) + 36e4 : (c.volta || c.em) + 12e4 })).map(x => ({ ...x, k: x.c.id + '|' + x.em })).filter(x => x.em > Date.now() - 18e5); }
+  agenda() { const ja = this.meta('tardeV') || [], t = this.tardes().filter(x => !ja.includes(x.k)).map(x => x.em), limpa = this.meta('limpaEm') || this.meta('limpaEm', Date.now() + 864e5); this.ctx.storage.setAlarm(Math.max(Date.now() + 500, Math.min(limpa, ...t))); }
+  async demorou() {
+    const ja = this.meta('tardeV') || [], l = this.tardes().filter(x => x.em <= Date.now() && !ja.includes(x.k)); if (!l.length) return;
+    this.meta('tardeV', [...ja, ...l.map(x => x.k)].slice(-80)); await this.avisar(l.slice(0, 6).map(({ c }) => chama(c, c.por ? c.por + ' ainda não chegou' : 'Ninguém foi ainda')));
+  }
+  // "Tô indo" tocado na tela de bloqueio: o primeiro leva
+  vou(d, c) {
+    const x = d.ep && this.sql.exec('SELECT sub FROM aviso WHERE ep=? AND sid=?', String(d.ep), c.sid).toArray()[0], quem = x && JSON.parse(x.sub).quem; if (!quem || !this.S.garcons.some(g => g.nome === quem)) return { abra: 1 };
+    const id = String(d.id), t = Date.now(), foi = (o, por) => ({ titulo: `${o}: ${por} já está indo`, texto: 'Não precisa ir' });
+    if (/^p\d+$/.test(id)) {
+      const i = this.S.pedidos.findIndex(p => 'p' + p.id === id), p = this.S.pedidos[i], pr = p ? p.itens.filter(k => k.status === 'pronto') : []; if (!pr.length) return { titulo: 'Pedido já entregue', texto: 'Não precisa ir' };
+      const o = 'Mesa ' + p.mesa, dono = pr.every(k => k.leva) && pr[0].leva; if (dono && dono !== quem && t - pr[0].levaEm < 36e4) return foi(o, dono);
+      const l = this.S.pedidos.slice(); l[i] = { ...p, itens: p.itens.map(k => k.status === 'pronto' ? { ...k, leva: quem, levaEm: t } : k) }; this.mudar({ ...this.S, pedidos: l }); return { titulo: o + ' é sua', texto: 'Leve o pedido. Os outros já sabem' };
+    }
+    const i = this.S.chamados.findIndex(k => k.id === id), k = this.S.chamados[i]; if (!k || k.ok || !AT.includes(k.tipo)) return { titulo: 'Já foi resolvido', texto: 'Não precisa ir' };
+    if (k.por && k.por !== quem && t - k.indo < 36e4) return foi(onde(k), k.por);
+    const l = this.S.chamados.slice(); l[i] = { ...k, por: quem, indo: t, ini: k.ini || t }; this.mudar({ ...this.S, chamados: l }); return { titulo: onde(k) + ' é sua', texto: (chama(k).texto + '. Os outros já sabem').replace('Toque para abrir. ', '') };
   }
 
   /* --- quem está falando --- */
@@ -180,8 +202,9 @@ export class Loja extends DurableObject {
     }
     if (rota === 'manifest.json') { const n = this.S ? this.S.loja.nome : 'Pedido Certo'; return J({ name: n, short_name: n.slice(0, 14), start_url: './', scope: './', display: 'standalone', background_color: '#111111', theme_color: '#111111', icons: [192, 512].map(t => ({ src: `icons/icon-${t}.png`, sizes: `${t}x${t}`, type: 'image/png' })) }, 200, { 'Content-Type': 'application/manifest+json' }); }
     if (rota.startsWith('m/')) { // QR da mesa
-      const cod = decodeURIComponent(rota.slice(2)).toUpperCase(); if (this.segura('m' + ip, 40, 6e5)) return HTML('Aguarde', '<h1>Muitas tentativas</h1><p>Espere alguns minutos e leia o QR de novo.</p>', 429);
-      const ok = this.S && this.S.mesas.some(m => m.codigo === cod); return new Response(null, { status: 302, headers: { Location: base + '#m/' + (ok ? cod : 'x'), 'Cache-Control': 'no-store', ...(ok ? { 'Set-Cookie': this.biscoito('pc_mesa', cod, loja, 21600) } : {}) } });
+      const cod = decodeURIComponent(rota.slice(2)).toUpperCase(); const ok = this.S && this.S.mesas.some(m => m.codigo === cod);
+      if (!ok && this.segura('m' + ip, 40, 6e5)) return HTML('Aguarde', '<h1>Muitas tentativas</h1><p>Espere alguns minutos e leia o QR de novo.</p>', 429);   // só código errado conta: no bar todos usam o mesmo Wi-Fi
+      return new Response(null, { status: 302, headers: { Location: base + '#m/' + (ok ? cod : 'x'), 'Cache-Control': 'no-store', ...(ok ? { 'Set-Cookie': this.biscoito('pc_mesa', cod, loja, 21600) } : {}) } });
     }
     if (rota === 'dono') return this.telaDono(u, loja, ip, base);
     if (rota === 'api/dono' && req.method === 'POST') return this.entrarDono(await corpo(req, 1e4), loja, ip);
@@ -198,19 +221,22 @@ export class Loja extends DurableObject {
     if (pausada && !c.eq) return J({ erro: 'fora do ar' }, 503);
     if (rota === 'api/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return J({ erro: 'ws' }, 426); if (!this.S) return J({ erro: 'vazia' }, 409);
-      if (!c.eq && (!c.cli || this.ctx.getWebSockets().length > 1500 || this.segura('w' + ip, 120, 6e5))) return J({ erro: 'cheio' }, 429);
+      if (!c.eq && (!c.cli || this.ctx.getWebSockets().length > 1500 || this.segura('w' + ip, 1500, 6e5))) return J({ erro: 'cheio' }, 429);
       const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); b.serializeAttachment({ eq: c.eq, sid: c.sid, cli: c.cli, mesa: c.mesa });
       if (Number(u.searchParams.get('v')) !== this.ver) b.send(JSON.stringify({ ver: this.ver, de: -1 })); return new Response(null, { status: 101, webSocket: a });
     }
     if (rota === 'api/estado' && req.method === 'GET') return J({ ver: this.ver, estado: c.eq ? this.S : visao(this.S, c) });
     if (rota === 'api/estado' && req.method === 'PUT') return c.eq ? this.daEquipe(await corpo(req, 12e6), c, req) : this.doCliente(await corpo(req, 2e5), c, ip);
+    if (rota === 'api/vou' && req.method === 'POST') { if (!c.eq) return J({ erro: 'equipe' }, 403); if (this.segura('v' + c.sid, 60, 6e4)) return J({ erro: 'Aguarde um pouco' }, 429); const d = await corpo(req, 2e3); if (!this.S) return J({ abra: 1 }); return J(this.vou(d, c)); }
     if (rota === 'api/aviso') {
       if (!c.eq && !c.cli) return J({ erro: 'recarregue' }, 403); if (this.segura('a' + ip, 40, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429);
       if (req.method === 'GET') { let k = this.meta('avisoChave'); if (!k) { const n = await novaChave(); k = this.meta('avisoChave') || this.meta('avisoChave', n); } return J({ chave: k.pub }); }
-      const d = await corpo(req, 4e3); if (d.sair) { this.sql.exec('DELETE FROM aviso WHERE ep=? AND sid=? AND cli=?', String(d.sair), c.sid || '', c.eq ? '' : c.cli); return J({ ok: true }); }
+      const d = await corpo(req, 4e3);
+      if (d.teste) { const x = c.eq && this.sql.exec('SELECT ep,sub FROM aviso WHERE ep=? AND sid=?', String(d.teste), c.sid).toArray()[0]; if (!x) return J({ erro: 'Ligue os avisos primeiro' }, 400); this.ctx.waitUntil(new Promise(r => setTimeout(r, 6000)).then(() => mandar(JSON.parse(x.sub), { titulo: 'Os avisos chegam aqui', texto: 'Mesmo com a tela bloqueada', tag: 'teste', v: 'garcom' }, this.meta('avisoChave'))).catch(() => { })); return J({ ok: true }); }
+      if (d.sair) { this.sql.exec('DELETE FROM aviso WHERE ep=? AND sid=? AND cli=?', String(d.sair), c.sid || '', c.eq ? '' : c.cli); return J({ ok: true }); }
       if (!valeInscricao(d.sub || {}, this.env.AVISO_HOST_TESTE)) return J({ erro: 'Este navegador não recebe avisos' }, 400);
       if (this.sql.exec('SELECT COUNT(*) n FROM aviso').one().n > 5000) return J({ erro: 'cheio' }, 429);
-      this.sql.exec('INSERT INTO aviso(ep,sid,cli,sub,em) VALUES(?,?,?,?,?) ON CONFLICT(ep) DO UPDATE SET sid=excluded.sid,cli=excluded.cli,sub=excluded.sub,em=excluded.em', d.sub.endpoint, c.eq ? c.sid : '', c.eq ? '' : c.cli, JSON.stringify({ endpoint: d.sub.endpoint, keys: { p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth } }), Date.now()); return J({ ok: true });
+      this.sql.exec('INSERT INTO aviso(ep,sid,cli,sub,em) VALUES(?,?,?,?,?) ON CONFLICT(ep) DO UPDATE SET sid=excluded.sid,cli=excluded.cli,sub=excluded.sub,em=excluded.em', d.sub.endpoint, c.eq ? c.sid : '', c.eq ? '' : c.cli, JSON.stringify({ endpoint: d.sub.endpoint, keys: { p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth }, ...(c.eq && d.quem ? { quem: String(d.quem).slice(0, 40) } : {}), ...(c.eq && d.pausa ? { pausa: 1 } : {}) }), Date.now()); return J({ ok: true });
     }
     if (rota === 'api/cupom') { if (this.segura('c' + ip, 15, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429); return J({ cupom: this.S ? achaCupom(this.S, u.searchParams.get('c')) : null }); }
     if (rota === 'api/equipe') {
@@ -271,7 +297,7 @@ b.onclick=async()=>{b.disabled=true;r.textContent='Entrando…';try{const p=new 
     if (d.dif) await this.tiraFotos(d.dif); else { await this.tiraFotos(d.estado); await this.tiraFotos(d.baseEstado); }
     // daqui para baixo não há espera: dois aparelhos nunca se misturam no meio
     const vale = s => obj(s) && obj(s.loja) && ['produtos', 'mesas', 'pedidos', 'vendas'].every(k => Array.isArray(s[k]));
-    if (!this.S) { if (!vale(d.estado) || c.papel !== 'dono') return J({ erro: 'Abra primeiro no aparelho do dono' }, 409); this.mudar(d.estado); this.meta('inicio', null); this.ctx.storage.setAlarm(Date.now() + 864e5); return J({ ver: this.ver, estado: this.S }); }
+    if (!this.S) { if (!vale(d.estado) || c.papel !== 'dono') return J({ erro: 'Abra primeiro no aparelho do dono' }, 409); this.mudar(d.estado); this.meta('inicio', null); this.meta('limpaEm', Date.now() + 864e5); this.agenda(); return J({ ver: this.ver, estado: this.S }); }
     const b = d.dif ? this.hist.get(Number(d.base)) : obj(d.baseEstado) ? d.baseEstado : null; if (!b) return J({ semBase: true, erro: 'versão antiga', ver: this.ver }, 409);
     const meu = d.dif ? aplica(b, d.dif) : d.estado; if (!vale(meu)) return J({ erro: 'dados' }, 400);
     this.mudar(protege(this.S, merge3(b, meu, this.S), c.papel));
@@ -279,9 +305,9 @@ b.onclick=async()=>{b.disabled=true;r.textContent='Entrando…';try{const p=new 
   }
   doCliente(d, c, ip) {
     if (!c.cli) return J({ erro: 'Recarregue a página e tente de novo.' }, 403); if (!this.S) return J({ erro: 'vazia' }, 409);
-    if (this.segura('p' + ip, 240, 6e5)) return J({ erro: 'Muitas ações seguidas. Aguarde um pouco.' }, 429);
+    if (this.segura('p' + c.cli, 240, 6e5) || this.segura('p' + ip, c.mesa ? 6000 : 600, 6e5)) return J({ erro: 'Muitas ações seguidas. Aguarde um pouco.' }, 429);
     const b = d.dif ? this.hist.get(Number(d.base)) : null, dd = d.dif ? d.dif : obj(d.estado) ? dif(obj(d.baseEstado) ? d.baseEstado : {}, d.estado) : null; if (!obj(dd)) return J({ erro: 'dados' }, 400);
-    const n = pedidosNovos(this.S, dd); if (n && (this.segura('n' + c.cli, 6, 6e5) || this.segura('i' + ip, c.mesa ? 60 : 15, 6e5))) return J({ erro: 'Muitos pedidos seguidos. Aguarde alguns minutos ou fale com a loja.' }, 429);
+    const n = pedidosNovos(this.S, dd); if (n && (this.segura('n' + c.cli, c.mesa ? 12 : 6, 6e5) || this.segura((c.mesa ? 'im' : 'i') + ip, c.mesa ? 400 : 30, 6e5))) return J({ erro: 'Muitos pedidos seguidos. Aguarde alguns minutos ou fale com a loja.' }, 429);
     const { estado, recusas } = aplicaCliente(this.S, dd, c); this.mudar(estado); const v = visao(this.S, c);
     return J({ ver: this.ver, ...(b ? { dif: dif(aplica(visao(b, c), dd), v) } : { estado: v }), ...(recusas.length ? { recusas } : {}) });
   }
@@ -289,11 +315,12 @@ b.onclick=async()=>{b.disabled=true;r.textContent='Entrando…';try{const p=new 
 
   /* --- limpeza diária --- */
   async alarm() {
-    if (!this.S) return; const t = Date.now(), r = separaVelhos(this.S, t);
+    if (!this.S) return; await this.demorou(); const t = Date.now(); if (t < (this.meta('limpaEm') || 0)) return this.agenda();
+    const r = separaVelhos(this.S, t);
     if (r) { for (const [k, x] of r.fora) this.sql.exec('INSERT OR REPLACE INTO velho(k,i,em,v) VALUES(?,?,?,?)', k, String(x.id), x.em || t, JSON.stringify(x)); this.mudar(r.estado); }
     this.sql.exec('DELETE FROM velho WHERE em<?', t - 5 * 365 * 864e5); for (const x of this.sql.exec('SELECT id FROM sessao WHERE visto<?', t - 180 * 864e5).toArray()) this.tiraSessao(x.id); this.sql.exec("DELETE FROM aviso WHERE sid='' AND em<?", t - 30 * 864e5);
     const usa = JSON.stringify([this.S.marca, this.S.produtos, this.S.loja]); for (const { nome } of this.sql.exec('SELECT nome FROM foto WHERE em<?', t - 7 * 864e5).toArray()) if (!usa.includes(nome)) this.sql.exec('DELETE FROM foto WHERE nome=?', nome);
-    this.ctx.storage.setAlarm(t + 864e5);
+    this.meta('limpaEm', t + 864e5); this.agenda();
   }
 
   /* --- chamados só pelo admin (não têm rota pública) --- */

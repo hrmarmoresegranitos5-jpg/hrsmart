@@ -1,0 +1,21 @@
+/* Contas das mesas (contas.js) */
+.ct-ok{width:34px;height:34px;flex:none;border-radius:50%;background:#15803d;display:grid;place-items:center}.ct-ok:empty{display:none}.ct-ok svg,.ct-pago svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ct-topo{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;margin:10px 0;border:1px solid color-mix(in srgb,#d97706 55%,transparent);background:color-mix(in srgb,#d97706 14%,transparent)}.ct-topo.paga{border-color:color-mix(in srgb,#16a34a 60%,transparent);background:color-mix(in srgb,#16a34a 16%,transparent)}.ct-topo.deve{border-color:color-mix(in srgb,#dc2626 60%,transparent);background:color-mix(in srgb,#dc2626 14%,transparent)}
+.ct-topo b{display:block;font-size:19px;line-height:1.2}.ct-topo small{display:block;font-size:14px;margin-top:3px;opacity:.9}
+.ct-bar{height:8px;border-radius:9px;background:color-mix(in srgb,currentColor 14%,transparent);overflow:hidden}.ct-bar i{display:block;height:100%;border-radius:9px;background:#16a34a}
+.ct-t{font-size:14px;font-weight:700;margin:16px 0 2px;opacity:.85}.ct-box ul{list-style:none;margin:0;padding:0}.ct-box li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,currentColor 12%,transparent)}.ct-box li:last-child{border-bottom:0}.ct-box li b{font-size:16px}.ct-box li small{display:block;font-size:13px;opacity:.82;line-height:1.35}.ct-box li .ct-ok{width:26px;height:26px}.ct-box li .ct-ok svg{width:15px;height:15px}.ct-v{text-align:right;white-space:nowrap}.ct-f{white-space:nowrap}.ct-box li .btn{min-height:48px;white-space:nowrap}
+.ct-lib{width:100%;min-height:54px;margin-top:10px}
+/* mesas do garçom */
+.ct-fil{display:flex;gap:8px;overflow-x:auto;margin:0 -12px 12px;padding:2px 12px;scrollbar-width:none}.ct-fil::-webkit-scrollbar{display:none}.ct-fil .chip{flex:none;min-height:48px;white-space:nowrap}.ct-fil .chip b{font-size:inherit;margin-left:4px}
+.ct-pago{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:15px;color:#fff;background:#15803d;border-radius:99px;padding:3px 10px 3px 7px}.ct-pago svg{width:15px;height:15px}
+html .gm.ct-paga{background:color-mix(in srgb,#16a34a 26%,transparent)!important;border-color:#16a34a!important}html .gm.ct-paga::before{background:#16a34a}
+html .gm.ct-parte{background:color-mix(in srgb,#d97706 20%,transparent)!important}html .gm.ct-parte::before{background:linear-gradient(90deg,#16a34a var(--pg,0%),#d97706 var(--pg,0%))}
+html .gm.ct-aberta{background:color-mix(in srgb,#d97706 11%,transparent)!important}html .gm.ct-aberta::before{background:#d97706}.gm.ct-parte .gtot{line-height:1.15}
+.gav-it.ct-paga{border-left-color:#16a34a!important}.gav-it.ct-paga .gi{background:color-mix(in srgb,#16a34a 20%,transparent)}.gav-it.ct-deve{border-left-color:#dc2626!important}.gav-it.ct-deve .gi{background:color-mix(in srgb,#dc2626 18%,transparent)}
+.gleg i.ct-o{background:#d97706!important}.gleg i.ct-p{background:#16a34a!important}
+.ct-tag{margin-left:6px;font-weight:700}.ct-tag.ct-paga{background:#15803d!important;color:#fff!important}.ct-tag.ct-parte{background:#92400e!important;color:#fff!important}
+.ct-cod{font-size:32px!important;font-weight:800;letter-spacing:.3em;text-align:center;min-height:64px}
+.ct-cli{margin:0 0 12px}.ct-comp{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:#14532d;color:#fff}.ct-comp b{display:block;font-size:18px}.ct-comp small{display:block;font-size:14px;line-height:1.35;color:#dcfce7}.ct-comp strong{font-size:28px;letter-spacing:.06em;font-variant-numeric:tabular-nums;background:#fff;color:#14532d;border-radius:12px;padding:6px 12px}.ct-comp .ct-ok{background:#fff}.ct-comp .ct-ok svg{stroke:#14532d}.grow{min-width:0}
+.px-cod{font-weight:700;margin-top:10px!important}.px-cod b{font-size:24px;letter-spacing:.08em;margin-left:6px}
+.ct-conf{width:100%;min-height:50px;margin:0 0 12px}
+.gpn .ct-box{margin-bottom:16px}

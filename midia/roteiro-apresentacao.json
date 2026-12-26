@@ -160,6 +160,10 @@
    "Bem-vindo. Este é o sistema para marmoraria. Em um minuto você vê o orçamento, o catálogo e a produção."
   ],
   [
+   "2a691050",
+   "Quando um cliente chama, ou toca em pagar, o aviso cai na tela de todos os garçons. Quem toca em, tô indo, assume a mesa, e o aviso some para os outros. Assim não vão dois na mesma mesa, e nenhuma fica esperando."
+  ],
+  [
    "2aa11196",
    "Com a cara da sua loja. Nome, cor e contato aparecem no sistema e na vitrine."
   ],
@@ -456,6 +460,10 @@
    "Clientes. Cada cliente guarda histórico, gosto, ficha de saúde e fotos."
   ],
   [
+   "755dc876",
+   "Quando o cliente paga, o aplicativo pede para o garçom passar na mesa e agradecer. Ele já chega sabendo o nome, quanto a pessoa pagou, e como pagou."
+  ],
+  [
    "77575927",
    "Buraco na agenda vira cliente. Desmarcou ou sobrou tempo? Aqui aparece quem cabe nesse horário, com o convite pronto para mandar."
   ],
@@ -666,6 +674,10 @@
   [
    "b6dbca16",
    "No seu celular: o app do dono. De casa você acompanha tudo: vendido hoje, lucro, gastos, estoque baixo e fiado. Aponte a câmera do celular:"
+  ],
+  [
+   "b7209e56",
+   "E o garçom sempre sabe quem já pagou. Pagou no caixa ou no celular, a mesa fica verde na hora, com o nome de quem pagou. Assim ninguém sai sem pagar, e ninguém é cobrado duas vezes."
   ],
   [
    "b8f2dcfe",

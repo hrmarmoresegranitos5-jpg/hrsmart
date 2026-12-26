@@ -26,7 +26,7 @@ export function visao(S, c) {
     else if (!p.fechado && p.itens.some(i => i.status === 'novo' || i.status === 'preparo')) r.pedidos.push(fila(p));
   }
   const n = mesa && mesa.status !== 'livre' ? mesa.n : null;
-  r.chamados = n == null ? [] : L(S.chamados).filter(x => x.mesa === n && !x.ok);
+  r.chamados = !mesa ? [] : L(S.chamados).filter(x => x.mesa === mesa.n && !x.ok && x.tipo !== 'equipe' && x.tipo !== 'nota' && (n != null || x.tipo === 'garcom'));
   r.pagamentos = n == null ? [] : L(S.pagamentos).filter(x => x.mesa === n && !x.fechado);
   r.rascunhos = n != null && obj(S.rascunhos) && S.rascunhos[n] ? { [n]: S.rascunhos[n] } : {};
   const nt = so1(S.vendas || (S.vendas = []), l => { const v = l.filter(x => x.nota).map(x => x.nota); return { q: v.length, s: v.reduce((a, b) => a + b, 0) }; });
@@ -90,7 +90,7 @@ export function refazPedido(S, p, c, agora) {
   const enc = modOn(S, 'encomendas') ? Math.max(0, ...itens.map(i => prod(i.pid).enc || 0)) : 0;
   if (p.tipo === 'mesa') {
     const m = c.mesa && L(S.mesas).find(x => x.codigo === c.mesa);
-    if (!m || m.status === 'livre' || m.status === 'paga' || m.n !== p.mesa) throw new Nao('A mesa foi fechada ou ainda não foi aberta. Chame o garçom.');
+    if (!m || m.status === 'livre' || m.n !== p.mesa) throw new Nao('A mesa foi fechada ou ainda não foi aberta. Chame o garçom.');
     if (!modOn(S, 'qrmesa') && !m.teste) throw new Nao('Chame o garçom para fazer o pedido.');
     if (!aberta(S, agora)) throw new Nao('A loja está fechada agora.'); if (enc) throw new Nao('Encomenda não entra pela mesa. Peça pelo cardápio de entrega.');
     r.mesa = m.n; r.origem = 'cliente'; confere(sub); return r;
@@ -142,10 +142,24 @@ export function aplicaCliente(S, d, c, agora = Date.now()) {
   }
   const ix = c.mesa ? L(r.mesas).findIndex(m => m.codigo === c.mesa) : -1, m = ix >= 0 ? r.mesas[ix] : null;
   if (m) {
-    for (const x of lista(d, 'chamados').slice(0, 4)) {
-      if (!obj(x) || !['garcom', 'conta'].includes(x.tipo) || x.mesa !== m.n || L(r.chamados).some(y => !y.ok && y.mesa === m.n && y.tipo === x.tipo)) continue;
-      if (x.tipo === 'conta' && m.status === 'livre') continue;
-      mexe('chamados').push({ id: /^[a-z0-9]{4,12}$/.test(x.id) && !L(r.chamados).some(y => y.id === x.id) ? x.id : crypto.randomUUID().slice(0, 8), mesa: m.n, tipo: x.tipo, em: agora, ok: false });
+    for (const x of lista(d, 'chamados').slice(0, 8)) {
+      if (obj(x) && x.tipo === 'nota' && x.mesa === m.n) {   // nota do atendimento: só para quem pagou nesta mesa há pouco
+        const rec = y => y.mesa === m.n && agora - y.em < 3 * 36e5; if (![1, 2, 3, 4, 5].includes(x.nota) || !L(r.pagamentos).some(rec)) continue;
+        const ix2 = L(r.chamados).findIndex(y => y.id === x.id); if (ix2 >= 0) { const y = r.chamados[ix2]; if (y.tipo === 'nota' && y.mesa === m.n && !y.motivo && txt(x.motivo, 40)) mexe('chamados')[ix2] = { ...y, motivo: txt(x.motivo, 40) }; continue; }
+        if (!/^[a-z0-9]{4,12}$/.test(x.id) || L(r.chamados).filter(y => y.tipo === 'nota' && rec(y)).length >= 8) continue;
+        mexe('chamados').push({ id: x.id, mesa: m.n, tipo: 'nota', nota: x.nota, ...(txt(x.motivo, 40) ? { motivo: txt(x.motivo, 40) } : {}), ...(txt(x.quem, 20) ? { quem: txt(x.quem, 20) } : {}), em: agora, ok: x.nota > 3 || m.status === 'livre' }); continue;
+      }
+      if (!obj(x) || !['garcom', 'conta', 'pix', 'pagando'].includes(x.tipo) || x.mesa !== m.n) continue;
+      const ja = L(r.chamados).findIndex(y => y.id === x.id);
+      if (ja >= 0 || x.ok) {   // o que já existe: o cliente só desiste ou diz o que precisa; quem assumiu é coisa da equipe
+        const y = L(r.chamados)[ja]; if (!y || y.ok || y.mesa !== m.n || y.tipo !== x.tipo || y.tipo === 'pix') continue;
+        if (x.ok === true) mexe('chamados')[ja] = { ...y, ok: true, cancelou: 1 }; else if (y.tipo === 'garcom' && !y.motivo && txt(x.motivo, 40)) mexe('chamados')[ja] = { ...y, motivo: txt(x.motivo, 40) }; continue;
+      }
+      const forma = x.tipo === 'pagando' ? 'Pix' : x.tipo === 'conta' && ['Cartão', 'Dinheiro'].includes(x.forma) ? x.forma : '';
+      const pix = x.tipo === 'pix' || !!forma, quem = pix ? txt(x.quem, 20) : '', valor = pix ? Math.round(Number(x.valor) * 100) / 100 : 0, tr = forma === 'Dinheiro' ? Math.min(5000, Number(x.troco) || 0) : 0;   // 'pix' = "já paguei": só um aviso, quem confirma é o caixa
+      if (pix && !(valor > 0 && valor < 1e5) || (!forma || quem) && L(r.chamados).some(y => !y.ok && y.mesa === m.n && y.tipo === x.tipo && (y.forma || '') === forma && (!pix || (y.quem || '') === quem)) || L(r.chamados).filter(y => !y.ok && y.mesa === m.n).length >= 12) continue;
+      if (x.tipo !== 'garcom' && m.status === 'livre') continue;
+      mexe('chamados').push({ id: /^[a-z0-9]{4,12}$/.test(x.id) && !L(r.chamados).some(y => y.id === x.id) ? x.id : crypto.randomUUID().slice(0, 8), mesa: m.n, tipo: x.tipo, ...(pix ? { valor, ...(quem ? { quem } : {}) } : {}), ...(forma ? { forma } : {}), ...(tr > valor ? { troco: Math.round(tr * 100) / 100 } : {}), em: agora, ok: false });
       if (x.tipo === 'conta' && r.mesas[ix].status === 'aberta') mexe('mesas')[ix] = { ...r.mesas[ix], status: 'conta' };
     }
     const ra = d && d.m && d.m.rascunhos, meus = obj(ra) ? (ra.os || ra.v || {})[m.n] : null;

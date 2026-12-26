@@ -67,7 +67,7 @@
   const copia = x => JSON.parse(JSON.stringify(x));
   const guarda = () => { try { localStorage.setItem(GUARDA, JSON.stringify({ base, S, em: Date.now() })); } catch (e) { } };
   const limpa = () => { try { localStorage.removeItem(GUARDA); } catch (e) { } };
-  function adota(novo) { base = JSON.stringify(novo); if (igual(novo, S)) return; const old = S; S = copia(novo); try { chegou(old); } catch (e) { } render(); pixVeio(); }
+  function adota(novo) { base = JSON.stringify(novo); if (igual(novo, S)) return; const old = S; S = copia(novo); try { chegou(old); } catch (e) { } window._deFora = 1; try { render(); } finally { window._deFora = 0; } pixVeio(); }
   // a loja confirmou o Pix que está aberto neste celular: a janela mostra na hora
   let pixAb = null;
   function pixVeio() { const a = pixAb; if (!a || !document.getElementById('pixst')) { pixAb = null; return; } if (restaPix(a.extra) > 0.009) return; pixAb = null; if (a.extra.pedido) return pixPago(a.valor, a.ref, a.extra, 0); const el = document.getElementById('pixst'); el.className = 'okbox'; el.textContent = 'A conta da mesa já está paga. Não precisa pagar de novo.'; }
@@ -95,7 +95,7 @@
         if (!r.ok) throw new Error(j.erro || 'falha');
         falhas = 0; aviso(''); ver = j.ver;
         const novo = j.estado || aplica(meu, j.dif);
-        if (!sujo) { limpa(); adota(novo); } else { base = JSON.stringify(j.estado || novo); /* o que mudou enquanto enviava entra na próxima volta */ S = aplica(copia(novo), dif(meu, S)); }
+        if (!sujo) { limpa(); adota(novo); } else { base = JSON.stringify(j.estado || novo); /* o que mudou enquanto enviava entra na próxima volta */ const eu_ = S; S = window.PCJunta ? copia(PCJunta(meu, eu_, novo)) : aplica(copia(novo), dif(meu, eu_)); }
         if (j.recusas && j.recusas.length) recusa(j.recusas); else { const l = depois.splice(0); l.forEach(f => { try { f(); } catch (e) { console.warn(e); } }); }
       } while (sujo);
     } catch (e) {
@@ -144,7 +144,8 @@
     const abre = () => {
       const L = S.loja; if (!L.pixChave) return modal('<h3>Pagamento</h3><p>Combine o pagamento com a loja. Seu pedido já entrou.</p><button class="btn acc" style="width:100%" onclick="closeModal()">Entendi</button>');
       const cod = brcode(L, valor, 'PC' + String(ref).replace(/\D/g, ''));
-      modal(`<h3>Pague com Pix</h3><p><b style="font-size:24px">${brl(valor)}</b><br><span class="mut small">${esc(ref)} · ${esc(L.pixNome || L.nome)}</span></p><button class="btn acc" id="pixcp" style="width:100%;min-height:52px">Copiar código Pix</button><div class="qr" style="margin:14px 0">${qrSVG(cod)}</div><p id="pixst" class="px-e" role="status"><i aria-hidden="true"></i><span>Aguardando o pagamento</span></p><p class="mut small">Assim que o Pix cair, a loja confirma e esta tela avisa. Pode fechar: o pedido já entrou.</p>`);
+      modal(`<h3>Pague com Pix</h3><p><b style="font-size:24px">${brl(valor)}</b><br><span class="mut small">${esc(ref)} · ${esc(L.pixNome || L.nome)}</span></p><button class="btn acc" id="pixcp" style="width:100%;min-height:52px">Copiar código Pix</button><div class="qr" style="margin:14px 0">${qrSVG(cod)}</div><p id="pixst" class="px-e" role="status"><i aria-hidden="true"></i><span>Aguardando o pagamento</span></p><p class="mut small">Assim que o Pix cair, a loja confirma e esta tela avisa. Pode fechar: o pedido já entrou.</p>${extra && extra.mesa ? '<button class="btn" id="pixja" style="width:100%;min-height:52px;margin-top:8px">Já paguei, avisar a loja</button>' : ''}`);
+      const ja = document.getElementById('pixja'); if (ja) ja.onclick = () => { if (!S.chamados.some(c => !c.ok && c.tipo === 'pix' && c.mesa === extra.mesa && (c.quem || '') === (extra.quem || ''))) { S.chamados.push({ id: uid(), mesa: extra.mesa, tipo: 'pix', ...(extra.quem ? { quem: extra.quem } : {}), valor, em: now(), ok: false }); save(); } ja.disabled = true; ja.textContent = 'A loja foi avisada e vai conferir'; };
       pixAb = extra && (extra.pedido || extra.mesa) ? { valor, ref, extra } : null;
       const bt = document.getElementById('pixcp'); bt.onclick = () => { const ok = () => { bt.textContent = 'Código copiado. Abra o app do banco'; }; navigator.clipboard ? navigator.clipboard.writeText(cod).then(ok, () => prompt('Copie o código', cod)) : prompt('Copie o código', cod); };
     };
@@ -198,11 +199,11 @@
       if (jaTem && b) { const r = await navigator.serviceWorker.getRegistration('./'), s = r && await r.pushManager.getSubscription(); if (s) { await fetch('api/aviso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sair: s.endpoint }) }); await s.unsubscribe(); } localStorage.removeItem(DA); render(); return toast('Avisos desligados'); }
       if (await Notification.requestPermission() !== 'granted') { toast('O celular bloqueou os avisos. Libere nas configurações do navegador.'); return; }
       await navigator.serviceWorker.register('aviso-sw.js'); const r = await navigator.serviceWorker.ready, k = (await (await fetch('api/aviso')).json()).chave, bin = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-      const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bin }), x = await fetch('api/aviso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: s }) });
+      const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bin }), x = await fetch('api/aviso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: s, ...(eq && ui.gar.user ? { quem: ui.gar.user, pausa: sessionStorage.getItem('pc_at_pausa') === '1' } : {}) }) });
       if (!x.ok) throw Error((await x.json()).erro); localStorage.setItem(DA, '1'); if (b) { render(); toast('Avisos ligados neste aparelho'); }
     } catch (e) { if (b) toast('Não deu para ligar os avisos neste navegador'); } finally { if (b) b.disabled = false; }
   }
   const botaoAviso = t => { const on = avisoLigado(); return `<button class="btn av-bt noprint" aria-pressed="${on}" onclick="PCNuvem.ligaAviso(this)">${on ? 'Avisos ligados' : t || 'Avisar com a tela fechada'}</button>`; };
 
-  window.PCNuvem = { ligaAviso, botaoAviso, enviar, inicia, pix, cupom, comeca, aparelhos, brcode, depois: f => { if (indo || sujo || falhas) depois.push(f); else f(); }, espera: () => indo || sujo || falhas > 0 };
+  window.PCNuvem = { avisoLigado, ligaAviso, botaoAviso, enviar, inicia, pix, cupom, comeca, aparelhos, brcode, depois: f => { if (indo || sujo || falhas) depois.push(f); else f(); }, espera: () => indo || sujo || falhas > 0 };
 })();

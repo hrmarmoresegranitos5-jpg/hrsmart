@@ -1,11 +1,13 @@
 // Cálculo do orçamento de marmoraria. Puro (sem tela, sem banco): testado em testes/marmoraria-calc.mjs
 // Medidas em cm, dinheiro em R$. Nada aqui arredonda antes do fim da linha.
-import { ACAB } from './acab.js?v=6';
-import MProj from './projeto.js?v=6';
-import { gastoS, gastoAmb, cortesS, polidos } from './simples.js?v=6';
+import { ACAB } from './acab.js?v=7';
+import MProj from './projeto.js?v=7';
+import { gastoS, gastoAmb, cortesS, polidos } from './simples.js?v=7';
 export const r2 = v => Math.round((+v || 0) * 100 + 1e-7) / 100;
 export { ACAB, MProj };
-export const TIPOS = ['Cozinha', 'Banheiro', 'Lavabo', 'Área gourmet', 'Soleira', 'Peitoril', 'Área de serviço', 'Escada', 'Fachada', 'Piscina', 'Rodapé de box', 'Só instalação', 'Outro'];
+export const TIPOS = ['Cozinha', 'Banheiro', 'Lavabo', 'Área gourmet', 'Soleira', 'Peitoril', 'Balcão', 'Área de serviço', 'Escada', 'Fachada', 'Divisória', 'Piscina', 'Rodapé de box', 'Túmulo', 'Só instalação', 'Outro'];
+// ambientes de bancada: a fixação é perguntada e a instalação é cobrada por ponto (tubo ou perfil)
+export const FIXA = ['Cozinha', 'Banheiro', 'Lavabo', 'Área gourmet', 'Balcão', 'Área de serviço', 'Outro'];
 // módulos que aparecem primeiro em cada ambiente
 export const GRUPO = { Cozinha: 'cozinha', 'Área gourmet': 'cozinha', Banheiro: 'banheiro', Lavabo: 'banheiro', 'Área de serviço': 'banheiro', Soleira: 'soleira', Peitoril: 'soleira', Escada: 'escada', Piscina: 'piscina' };
 export const SV_PECA = ['cuba', 'torneira', 'cooktop', 'americano', 'molhada'];
@@ -54,11 +56,13 @@ export function calcular(q, T) {
   return R;
 }
 // Cartão (PADRAO-HR-SMART 1b): até "sem juros" a loja paga a taxa; acima, o cliente paga a taxa daquela parcela, para a loja receber o preço cheio.
+// Modo 'prazo': o valor a prazo é o à vista mais uma porcentagem só, dividido em 8x ou 10x (as opções da loja).
 export function cartao(valor, n, c) {
+  if (c.modo === 'prazo') { const tot = r2(valor * (1 + (+c.pct || 0) / 100)), taxa = +(c.taxas?.[n]) || 0; return { n, sem: !(+c.pct > 0), taxa, total: tot, cada: r2(tot / n), acrescimo: r2(tot - valor), recebe: r2(tot * (1 - taxa / 100)) }; }
   const taxa = +(c.taxas?.[n]) || 0, sem = n <= (+c.semJuros || 1); let tot = sem ? r2(valor) : valor * (1 + (+c.margem || 0) / 100) / (1 - taxa / 100); const cada = (sem ? Math.floor(tot / n * 100 + 1e-6) : Math.ceil(tot / n * 100 - 1e-6)) / 100; // sem juros nunca passa do preço
   if (!sem) tot = r2(cada * n); return { n, sem, taxa, total: tot, cada, acrescimo: r2(tot - valor), recebe: r2(tot * (1 - taxa / 100)) };
 }
-export const parcelas = (valor, c) => Array.from({ length: Math.max(1, Math.min(12, +c.ate || 1)) }, (_, i) => cartao(valor, i + 1, c));
+export const parcelas = (valor, c) => c.modo === 'prazo' ? (c.ops?.length ? c.ops : [10]).map(n => cartao(valor, +n, c)) : Array.from({ length: Math.max(1, Math.min(12, +c.ate || 1)) }, (_, i) => cartao(valor, i + 1, c));
 
 // tabela congelada: só o que este orçamento usa
 export function congela(q, T) {

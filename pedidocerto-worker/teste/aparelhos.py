@@ -41,7 +41,9 @@ async def m():
     cod=await d.evaluate("(()=>{const m=S.mesas[0];m.status='aberta';m.abertaEm=now();save();return m.codigo})()");await d.wait_for_timeout(500)
     ms=await ap('mesa');await ms.goto(B+'/'+L+'/m/'+cod);await ms.wait_for_timeout(1200);ok('mesa aberta pelo QR',await ms.evaluate("!!document.querySelector('.mbar:not(.off)')&&S.mesas.filter(m=>!m.teste).length===1"))
     await ms.evaluate("ui.cli.cart=[montaItem(S.produtos.find(p=>p.id==='z1'),1,{tam:'M',sab:['Mussarela']})];enviarPedido('cli')");await ms.wait_for_timeout(900);ok('pedido da mesa entra',await k.evaluate("S.pedidos.some(p=>p.tipo==='mesa'&&p.mesa===1)"))
-    await ms.evaluate("chamar(1,'garcom')");await ms.wait_for_timeout(600);ok('chamado chega',await d.evaluate("S.chamados.length===1"));await ms.screenshot(path='N6.png')
+    await ms.evaluate("chamar(1,'garcom')");await ms.wait_for_timeout(600);ok('chamado chega',await d.evaluate("S.chamados.length===1"));
+    await d.evaluate("(()=>{const c=S.chamados[0];c.por='Ana';c.indo=c.ini=now();save()})()");await ms.wait_for_timeout(700);ok('cliente vê quem está indo','Ana está indo' in (await ms.evaluate("(document.querySelector('.at-cli.vem')||{}).innerText||''")));
+    await ms.evaluate("PCNuvem.pix(12.5,'Mesa 1',{mesa:1})");await ms.wait_for_timeout(300);await ms.click('#pixja');await ms.wait_for_timeout(700);ok('"já paguei" chega ao caixa sem virar pago',await d.evaluate("S.chamados.filter(c=>c.tipo==='pix'&&c.valor===12.5).length===1&&!S.pagamentos.length"));await d.evaluate("(()=>{const c=S.chamados.find(c=>c.tipo==='pix');c.ok=true;save();closeModal()})()");await ms.evaluate("closeModal()");await d.wait_for_timeout(400);await ms.screenshot(path='N6.png')
     xx=await ap('qr velho');await xx.goto(B+'/'+L+'/m/ZZZZ');await xx.wait_for_timeout(900);ok('QR errado','inválido' in await xx.inner_text('#app'))
     # dois aparelhos ao mesmo tempo
     g=await ap('garcom');await liga(g,link,'Celular da Ana')
