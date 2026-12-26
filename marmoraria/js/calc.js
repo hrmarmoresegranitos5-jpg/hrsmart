@@ -1,8 +1,8 @@
 // Cálculo do orçamento de marmoraria. Puro (sem tela, sem banco): testado em testes/marmoraria-calc.mjs
 // Medidas em cm, dinheiro em R$. Nada aqui arredonda antes do fim da linha.
-import { ACAB } from './acab.js?v=4';
-import MProj from './projeto.js?v=4';
-import { gastoS, gastoAmb, cortesS } from './simples.js?v=4';
+import { ACAB } from './acab.js?v=5';
+import MProj from './projeto.js?v=5';
+import { gastoS, gastoAmb, cortesS } from './simples.js?v=5';
 export const r2 = v => Math.round((+v || 0) * 100 + 1e-7) / 100;
 export { ACAB, MProj };
 export const TIPOS = ['Cozinha', 'Banheiro', 'Lavabo', 'Área gourmet', 'Soleira', 'Peitoril', 'Área de serviço', 'Escada', 'Fachada', 'Piscina', 'Rodapé de box', 'Só instalação', 'Outro'];
@@ -11,12 +11,12 @@ export const GRUPO = { Cozinha: 'cozinha', 'Área gourmet': 'cozinha', Banheiro:
 export const SV_PECA = ['cuba', 'torneira', 'cooktop', 'americano', 'molhada'];
 const n0 = v => parseFloat(String(v ?? '').replace(',', '.')) || 0, qtd = p => Math.max(1, Math.round(n0(p.qtd) || 1));
 /* O que uma peça montada no desenho gasta: pedra (m²), acabamento por metro, recortes e cubas.
-   Sai da mesma lista de corte que vai para a oficina. O tampo do rebaixo americano entra no corte, mas não no valor: o rebaixo tem preço fechado. */
+   Sai da mesma lista de corte que vai para a oficina. O tampo do rebaixo americano entra no m²; o preço do serviço é só a mão de obra. */
 export function gasto(p) {
   if (!p.tipo) return gastoS(p);
   const q = qtd(p), G = { m2: 0, ac: {}, sv: {}, cubas: [] }, ac = (t, alt, m) => { if (!(m > 0)) return; const k = t + '|' + alt; (G.ac[k] = G.ac[k] || { t, alt, m: 0 }).m += m; }, sv = (k, n) => { if (n > 0) G.sv[k] = (G.sv[k] || 0) + n; };
   const S = p.tipo === 'nicho' ? 'sainha45' : { reta: 'sainha', 45: 'sainha45', boleada: 'sainhaB' }[p.saia] || 'sainha';
-  for (const x of MProj.corte(p)) { if (x.tipo !== 'tampo') G.m2 += x.c * x.l / 1e4 * x.qtd; if (x.tipo === 'saia') ac(S, p.tipo === 'nicho' ? n0(p.mold) : n0(p.saiaAlt), x.c / 100 * x.qtd); if (x.tipo === 'frontao') ac(p.frT === 'chanfrado' ? 'frontaoC' : 'frontao', n0(p.fr), x.c / 100 * x.qtd); }
+  for (const x of MProj.corte(p)) { G.m2 += x.c * x.l / 1e4 * x.qtd; if (x.tipo === 'saia') ac(S, p.tipo === 'nicho' ? n0(p.mold) : n0(p.saiaAlt), x.c / 100 * x.qtd); if (x.tipo === 'frontao') ac(p.frT === 'chanfrado' ? 'frontaoC' : 'frontao', n0(p.fr), x.c / 100 * x.qtd); }
   if (p.saia === 'slim' && MProj.oblq(p) && !MProj.ehSoleira(p)) for (const x of MProj.corte({ ...p, saia: 'reta', saiaAlt: 4 })) if (x.tipo === 'saia') ac('slim', 0, x.c / 100 * x.qtd);
   if (MProj.ehSoleira(p)) for (const k of MProj.ladosAcab(p)) ac({ boleado: 'boleado', chanfrado: 'chanfrado' }[p.acabTipo] || 'reto', 0, (k === 'fr' || k === 'fd' ? n0(p.A) : n0(p.p)) / 100 * q);
   if (MProj.oblq(p)) for (const r of MProj.recortes(p, MProj.geo(p))) { if (r.t === 'cook') sv('cooktop', q); if (r.t === 'reb') sv(r.n ? 'molhada' : 'americano', q); if (r.t === 'cuba') { const c = p.cuba, n = q * (n0(c.q) || 1); if (!c.item) sv('cuba', n); sv('torneira', MProj.torneiras(p) * n); if (c.item) G.cubas.push({ id: c.item, q: n, dele: !!c.dele }); } }

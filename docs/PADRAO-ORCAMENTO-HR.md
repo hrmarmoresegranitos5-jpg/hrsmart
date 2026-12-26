@@ -33,7 +33,7 @@ Horas de instalar, cadastrar e ensinar × **R$ 40 por hora** (estimativa; o Hang
 | Loja completa (site, caixa e estoque) | R$ 249 | R$ 119,90 | R$ 188,90 | estimativa |
 | Loja de celulares | R$ 249 | R$ 119,90 | R$ 188,90 | decisão de 14/12, arredondada |
 | Ordem de serviço (assistência) | R$ 99 | R$ 49,90 | R$ 118,90 | estimativa |
-| Marmoraria | R$ 249 | R$ 89,90 | R$ 158,90 | pesquisa de 26/12: abaixo de iMarmore (R$ 99) e ERPedra (a partir de R$ 97); falta o Hangel confirmar |
+| Marmoraria | R$ 349 | R$ 129,90 | R$ 198,90 | decisão do Hangel, 26/12: acima de iMarmore (R$ 99) e ERPedra (a partir de R$ 97) por ter o Projeto 2D, abaixo do Marmu (R$ 199,90) |
 
 IA no WhatsApp: mais R$ 50 nos estúdios e mais R$ 69 nos outros.
 Concorrentes vistos em 23/12/2026: Trinks a partir de R$ 38 no anual (1 pessoa) e R$ 110 (1 a 2); Booksy R$ 99,99; AppBarber R$ 79,90; BestBarbers a partir de R$ 299; Nex Premium R$ 109; GestãoClick Bronze R$ 183,08; Consumer R$ 59,90 no anual; Anota AI a partir de R$ 99,99; Saipos a partir de R$ 240,79 (hackceleration.com, biz.booksy.com, capterra.com, saipos.com). Marmoraria, vistos em 26/12/2026: iMarmore R$ 99 no mensal, ERPedra a partir de R$ 97, Marmu R$ 199,90 (até 3 usuários), MarmoDraw R$ 69 (só desenho e corte, no Windows) (imarmore.com.br, stonefinder.com.br, marmu.com.br, herograncrm.com.br). **Preço com mais de 60 dias: pesquisar de novo antes de usar numa venda.**
