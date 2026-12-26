@@ -1,0 +1,15 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+6%",
+ "falas": [
+  ["oi", "Oi! Vamos ver como funciona o espaço das suas fotos."],
+  ["auto", "É automático. Você tira a foto pelo aplicativo, e ela vai sozinha para a nuvem, sem ocupar o seu celular."],
+  ["gratis", "Você começa com dez gigas, de graça. Não precisa cadastrar cartão nenhum."],
+  ["planos", "Se um dia encher, toque em Espaço das fotos e escolha quanto quer. O preço aparece antes: quatro, oito ou dezessete reais por mês."],
+  ["cartao", "Depois, toque em Cadastrar cartão. Abre a página do Mercado Pago, e é lá que você coloca os dados do cartão."],
+  ["seguro", "O número do cartão fica só no Mercado Pago. O sistema do ateliê não recebe e não guarda."],
+  ["mes", "Pronto. O espaço aumenta sozinho, e o valor desconta todo mês no cartão, sem você precisar lembrar."],
+  ["cancela", "Quer parar? Cancele ali mesmo, quando quiser. Nenhuma foto é apagada."],
+  ["fim", "Ficou com alguma dúvida? É só chamar."]
+ ]
+}
