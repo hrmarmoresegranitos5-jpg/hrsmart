@@ -121,6 +121,7 @@ label.f{display:block;margin:8px 0 3px;font-size:13px;color:var(--mut)}
 .kc.w{border-color:var(--warn)}.kc.l{border-color:var(--bad)}
 .ki{border-top:1px dashed var(--line);padding-top:6px}
 .ki b{font-size:16px}
+.sfbal{margin:14px 0;padding:18px 14px;border:1px solid var(--line);border-radius:var(--canto-i);text-align:center;font-weight:700;font-size:17px}
 .cxab{display:flex;gap:8px;margin:10px 0}.cxab .chip{min-height:48px;padding:0 20px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
 .cmn{min-width:30px;height:30px;padding:0 9px;border-radius:99px;display:inline-grid;place-items:center;font-weight:800;background:#ea6a12;color:#fff}.cmn.n2{background:var(--line);color:var(--tx)}.cxab .cmn{min-width:26px;height:26px;font-size:14px}.cxab .on .cmn.n2{background:#7c7f88;color:#fff}
 .cmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px;align-items:start;margin-top:8px}
@@ -1040,7 +1041,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
 <script src="monte.js?v=3"></script>
 <link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=6"></script>
-<script src="nuvem.js?v=11"></script><script src="bar.js?v=10"></script><script src="contas.js?v=5"></script><script src="atende.js?v=7"></script><script src="mostra.js?v=6"></script>
+<script src="nuvem.js?v=11"></script><script src="bar.js?v=10"></script><script src="contas.js?v=5"></script><script src="atende.js?v=7"></script><script src="balanca.js?v=1"></script><script src="mostra.js?v=6"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -2456,15 +2457,15 @@ function cxLogin(){
 function cxEntra(i){const g=S.garcons[i];if(!g.pinH)return toast('Falta o PIN de '+g.nome+'. O dono cria em Configurações › Funcionários');pedirPin('PIN de '+g.nome,DEMO_PC?'Na demonstração: Ana 1111 · João 2222':'Esqueceu? O dono troca em Configurações › Funcionários.',g.pinH,()=>{SS.setItem('pc_cxu',g.nome);log(g.nome+' abriu o caixa');save();});}
 function abrirSelf(){const sf=S.loja.self;ui.self={on:true,modo:sf.modo==='fixo'?'fixo':'kg',g:'',it:[],pg:'Pix',rec:''};render();scrollTo(0,0);}
 function vSelf(){
-  const c=ui.self,sf=S.loja.self,modo=sf.modo==='ambos'?c.modo:sf.modo,kg=(+c.g||0)/1000,tot=soma(c.it,x=>x.v*x.q);
+  const c=ui.self,sf=S.loja.self,modo=sf.modo==='ambos'?c.modo:sf.modo,bal=PCBalanca.ligada()&&!c.man,kg=(+c.g||0)/1000,tot=soma(c.it,x=>x.v*x.q);
   const ex=S.produtos.filter(p=>!p.esgotado&&['Bebidas','Espetos','Acompanhamentos'].includes(p.cat));
   return `<div class="wrap"><div class="glanc"><button class="btn" onclick="ui.self.on=false;render()">← Voltar ao caixa</button><b>⚖️ Self-service</b></div>
-  ${ajuda('self','Pese o prato, junte bebidas e receba. A venda entra sozinha nos relatórios e no estudo de lucro. Instalado, o peso vem direto da balança.')}
+  ${ajuda('self','Pese o prato, junte bebidas e receba. Com a balança ligada no computador, o peso entra sozinho. Sem ela, digite em gramas. A venda entra nos relatórios e no estudo de lucro.')}
   <div class="cols"><div><div class="card">
   ${sf.modo==='ambos'?`<div class="sfseg"><button class="${modo==='kg'?'on':''}" onclick="ui.self.modo='kg';render()">Por quilo</button><button class="${modo==='fixo'?'on':''}" onclick="ui.self.modo='fixo';render()">Prato fixo</button></div>`:''}
   ${modo==='kg'?`<div class="sfpeso"><small class="mut">Peso do prato</small><b id="sfkg">${kg.toLocaleString('pt-BR',{minimumFractionDigits:3})} kg</b><span id="sfval">${brl(kg*sf.kg)}</span><small class="mut">${brl(sf.kg)} o quilo</small></div>
-  <div class="sfkp">${['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k=>`<button class="btn" onclick="selfTecla('${k}')" aria-label="${k==='⌫'?'Apagar':k==='C'?'Limpar':k}">${k}</button>`).join('')}</div>
-  <div class="row"><button class="btn grow" onclick="selfBalanca()">⚖️ Ler balança</button><button class="btn acc hr-bt3d grow" onclick="selfAddKg()" ${kg?'':'disabled data-porque="Coloque o peso do prato"'}>Adicionar prato</button></div><p class="mut small">Digite o peso em gramas: 482 = 0,482 kg.</p>`
+  ${bal?`<p id="sfbal" class="sfbal" role="status">${PCBalanca.aviso()}</p>`:`<div class="sfkp">${['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k=>`<button class="btn" onclick="selfTecla('${k}')" aria-label="${k==='⌫'?'Apagar':k==='C'?'Limpar':k}">${k}</button>`).join('')}</div>`}
+  <div class="row">${bal?`<button class="btn grow" onclick="ui.self.man=1;ui.self.g='';render()">Digitar o peso</button>`:`<button class="btn grow" onclick="${PCBalanca.ligada()||!DEMO_PC||PCBalanca.tem()&&window.PC_BAL_REAL?'PCBalanca.conectar()':'selfBalanca()'}">${PCBalanca.ligada()?'Usar a balança':DEMO_PC&&!window.PC_BAL_REAL?'⚖️ Ler balança':'Ligar balança'}</button>`}<button class="btn acc hr-bt3d grow" id="sfadd" onclick="selfAddKg()" ${kg?'':'disabled data-porque="Coloque o peso do prato"'}>Adicionar prato</button></div>${bal?'':`<p class="mut small">Digite o peso em gramas: 482 = 0,482 kg.</p>`}`
   :`<button class="btn acc hr-bt3d" style="width:100%;min-height:76px;font-size:18px" onclick="selfAddFixo()">+ Prato self-service · ${brl(sf.fixo)}</button>`}
   <h3 style="margin-top:14px">Bebidas e extras</h3><div class="row" style="flex-wrap:wrap">${ex.map(p=>`<button class="chip" onclick="selfAdd('${p.id}')">${esc(p.nome)} <b>${brl(p.preco)}</b></button>`).join('')}</div>
   </div></div><div><div class="card"><h3>Conta</h3>
@@ -2477,11 +2478,12 @@ function vSelf(){
 }
 function trocoSelf(){const t=soma(ui.self.it,x=>x.v*x.q),r=pdec(ui.self.rec);return !r?'Digite quanto o cliente deu.':r<t-0.009?'Faltam '+brl(t-r):'Troco: '+brl(r-t);}
 function selfTecla(k){const c=ui.self;if(k==='C')c.g='';else if(k==='⌫')c.g=c.g.slice(0,-1);else if(c.g.length<5)c.g=(c.g+k).replace(/^0+/,'');render();}
-function selfBalanca(){const alvo=320+Math.floor(Math.random()*480),b=$('#sfkg'),v=$('#sfval'),sf=S.loja.self;
+function selfBalanca(){if(!DEMO_PC)return PCBalanca.conectar(); // peso sorteado só existe na demonstração
+  const alvo=320+Math.floor(Math.random()*480),b=$('#sfkg'),v=$('#sfval'),sf=S.loja.self;
   const fim=()=>{ui.self.g=String(alvo);render();toast('Peso lido da balança (simulado na demonstração)');};
   if(!b||matchMedia('(prefers-reduced-motion: reduce)').matches)return fim();const t0=performance.now();
   (function f(t){const k=Math.min(1,(t-t0)/650),e=1-Math.pow(1-k,3),g=Math.round(alvo*e);b.textContent=(g/1000).toLocaleString('pt-BR',{minimumFractionDigits:3})+' kg';if(v)v.textContent=brl(g/1000*sf.kg);k<1?requestAnimationFrame(f):fim();})(t0);}
-function selfAddKg(){const c=ui.self,sf=S.loja.self,kg=(+c.g||0)/1000;if(!kg)return;c.it.push({nome:'Prato '+kg.toLocaleString('pt-BR',{minimumFractionDigits:3})+' kg',v:Math.round(kg*sf.kg*100)/100,k:kg*sf.kgc,q:1,kg});c.g='';render();}
+function selfAddKg(){const c=ui.self,sf=S.loja.self,kg=(+c.g||0)/1000;if(!kg)return;c.it.push({nome:'Prato '+kg.toLocaleString('pt-BR',{minimumFractionDigits:3})+' kg',v:Math.round(kg*sf.kg*100)/100,k:kg*sf.kgc,q:1,kg});c.g='';PCBalanca.usada();render();}
 function selfAddFixo(){const sf=S.loja.self;ui.self.it.push({nome:'Prato self-service',v:sf.fixo,k:sf.fixoc,q:1,kg:.45});render();}
 function selfAdd(id){const p=S.produtos.find(x=>x.id===id),c=ui.self,f=c.it.find(x=>x.pid===id);if(f)f.q++;else c.it.push({pid:id,nome:p.nome,v:p.preco,k:p.custo||p.preco*.45,q:1});render();}
 function selfFim(b){
@@ -2501,7 +2503,7 @@ function selfConf(){const sf=S.loja.self;
   <div class="sfseg">${[['kg','Por quilo'],['fixo','Prato fixo'],['ambos','Os dois']].map(([k,t])=>`<button class="${sf.modo===k?'on':''}" onclick="S.loja.self.modo='${k}';save()">${t}</button>`).join('')}</div>
   <div class="g2"><label class="small mut">Preço do quilo<input id="sfkg" inputmode="decimal" value="${brl(sf.kg).replace('R$ ','')}"></label><label class="small mut">Custo do quilo (carnes e acompanhamentos)<input id="sfkgc" inputmode="decimal" value="${brl(sf.kgc).replace('R$ ','')}"></label>
   <label class="small mut">Prato fixo<input id="sffx" inputmode="decimal" value="${brl(sf.fixo).replace('R$ ','')}"></label><label class="small mut">Custo do prato fixo<input id="sffxc" inputmode="decimal" value="${brl(sf.fixoc).replace('R$ ','')}"></label></div>
-  <button class="btn acc hr-bt3d" style="margin-top:8px" onclick="salvarSelf()">Salvar preços</button></div>`;}
+  <button class="btn acc hr-bt3d" style="margin-top:8px" onclick="salvarSelf()">Salvar preços</button> <button class="btn" style="margin-top:8px" onclick="PCBalanca.conectar()">${PCBalanca.ligada()?'Balança ligada':'Ligar balança'}</button></div>`;}
 function salvarSelf(){const kg=pdec($('#sfkg').value),kgc=pdec($('#sfkgc').value),fx=pdec($('#sffx').value),fxc=pdec($('#sffxc').value);
   if(!(kg>0&&fx>0)||kgc>=kg||fxc>=fx)return toast('Confira: o custo tem que ser menor que o preço');
   comDono('Mudar os preços do self-service',()=>{Object.assign(S.loja.self,{kg,kgc,fixo:fx,fixoc:fxc});ui.sim=null;log('Mudou os preços do self-service');save();toast('Preços salvos');});}
@@ -2982,7 +2984,7 @@ function cliEnviar(tel){const c=cliLista().find(x=>x.tel===tel);if(!c)return;
 function pnRegistro(){return `<div class="card"><p class="mut small">Tudo que foi aberto, cancelado, transferido ou recebido, com hora e quem fez.</p>${S.registro.length?S.registro.slice(0,80).map(r=>`<div class="tot small"><span>${esc(r.acao)}</span><span class="mut">${hhmm(r.em)} · ${esc(r.quem)}</span></div>`).join(''):'<p class="mut">Nada ainda.</p>'}</div>`;}
 
 {const t=!DEMO_PC&&!SO_CARDAPIO&&LS.getItem(TVK);if(t&&cozCx()&&(ui.view==='cozinha'||!SS.getItem('pc_view')&&!location.hash)){ui.view='cozinha';ui.coz.setor=t==='todos'||S.setores.includes(t)?t:'todos';ui.coz.tv=1;tvAcesa();}} // a TV que religa volta para a tela dela
-render();if(window.PCMostra)PCMostra.convite();if(window.PCBar&&!window._tourOn)PCBar.abertura();setInterval(()=>{if(window.PCBar&&PCBar.bar()&&ui.view==='cliente'&&!$('#modal').classList.contains('on')&&!!PCBar.happy()!==!!window._hhAnt){window._hhAnt=!!PCBar.happy();render();}},20000);window._hhAnt=!!(window.PCBar&&PCBar.happy());migrarPins().then(render);
+render();PCBalanca.religa();if(window.PCMostra)PCMostra.convite();if(window.PCBar&&!window._tourOn)PCBar.abertura();setInterval(()=>{if(window.PCBar&&PCBar.bar()&&ui.view==='cliente'&&!$('#modal').classList.contains('on')&&!!PCBar.happy()!==!!window._hhAnt){window._hhAnt=!!PCBar.happy();render();}},20000);window._hhAnt=!!(window.PCBar&&PCBar.happy());migrarPins().then(render);
 if(matchMedia('(max-width:820px)').matches&&!matchMedia('(display-mode: standalone)').matches){const b=document.getElementById('btinst');if(b)b.style.display='';}
 let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pcInst=e;});
 function instalarApp(){if(window.HRInstalar&&HRInstalar.celular)return HRInstalar.abre({nome:window.MARCA_LOJA||'Pedido Certo',sub:'Aplicativo da equipe'});if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}

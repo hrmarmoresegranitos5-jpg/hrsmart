@@ -119,6 +119,17 @@ app.whenReady().then(async () => {
     app.quit(); return;
   }
   menu(); lic.confere(); lic.vigiar();
+  // balança do self-service: só as telas do próprio programa podem falar com a porta; com mais de uma, pergunta qual
+  const ses = require('electron').session.defaultSession;
+  ses.setPermissionCheckHandler((wc, p, origem) => p !== 'serial' || doPrograma(origem));
+  ses.setDevicePermissionHandler(d => d.deviceType === 'serial' && doPrograma(d.origin));
+  ses.on('select-serial-port', async (ev, portas, wc, cb) => {
+    ev.preventDefault(); if (!portas.length) return cb('');
+    if (portas.length === 1) return cb(portas[0].portId);
+    const nomes = portas.map(p => (p.displayName || 'Porta') + ' (' + p.portName + ')');
+    const r = await dialog.showMessageBox(BrowserWindow.fromWebContents(wc) || win, { type: 'question', title: 'Balança', message: 'Em qual porta está a balança?', buttons: [...nomes, 'Cancelar'], cancelId: nomes.length });
+    cb(r.response < nomes.length ? portas[r.response].portId : '');
+  });
   win = new BrowserWindow({ width: 1366, height: 860, minWidth: 380, minHeight: 600, show: false, title: 'Pedido Certo', icon: icone, backgroundColor: '#101114' });
   prepararJanela(win);
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
