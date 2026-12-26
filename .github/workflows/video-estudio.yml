@@ -1,18 +1,23 @@
-# Só no ramo video-estudio: grava a narração (Francisca) do vídeo do estúdio e salva no ramo video-estudio-voz.
-name: Voz do video do estudio
+# Só no ramo video-estudio: baixa as fotos (Pexels) e cenas (Mixkit) livres do vídeo do estúdio e salva no ramo video-estudio-midia.
+name: Fotos do video do estudio
 on:
   push:
     branches: [video-estudio]
 permissions:
   contents: write
 jobs:
-  voz:
+  fotos:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install edge-tts==7.*
-      - run: python midia/gerar_voz.py midia/roteiro-estudio-1.json
       - run: |
-          mkdir -p /tmp/v && cp -r midia/voz /tmp/v/
+          mkdir -p /tmp/f/cenas /tmp/f/unhas
+          grep -v '^#' midia/fotos-estudio.txt | while read k n; do
+            for q in 1080 720 360; do if curl -sfL --max-time 120 "https://assets.mixkit.co/videos/$n/$n-$q.mp4" -o "/tmp/f/cenas/$k.mp4"; then echo "$k $q"; break; fi; done
+          done
+          grep -oE '\[[0-9]{6,9},' unhas/js/ideias.js | tr -d '[,' | while read n; do
+            curl -sfL --max-time 60 "https://images.pexels.com/photos/$n/pexels-photo-$n.jpeg?auto=compress&cs=tinysrgb&w=1400" -o "/tmp/f/unhas/$n.jpg" || echo "falhou $n"; done
+          ls -la /tmp/f/*
+      - run: |
           git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
-          git checkout --orphan video-estudio-voz && git rm -rqf . && cp -r /tmp/v/voz . && git add voz && git commit -qm "Narração do vídeo do estúdio" && git push -f origin video-estudio-voz
+          git checkout --orphan video-estudio-midia && git rm -rqf . && cp -r /tmp/f/* . && git add cenas unhas && git commit -qm "Fotos e cenas livres do vídeo do estúdio" && git push -f origin video-estudio-midia
