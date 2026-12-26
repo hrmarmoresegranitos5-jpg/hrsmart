@@ -1,6 +1,6 @@
 // Nuvem de fotos. A foto tirada aqui NÃO entra na galeria do iPhone: fica numa fila do aplicativo só até a nuvem confirmar, e aí sai do celular.
 // Guardado de cada foto: original (o, sem mexer em nada), tela (m, 1600 px) e uma miniatura (~15 KB) no banco, para a lista abrir rápido e sem internet.
-import { DB } from './db.js?v=1';
+import { DB } from './db.js?v=2';
 const URLN = () => window.FOTOS_URL || '', base = () => `atelie/${DB.bid}`;
 const mem = new Map(), vistas = new Map(); let bd, rodando = false, denovo = false, mudou = () => { };
 export const fila = new Map(); // id -> { id, estado, tam }

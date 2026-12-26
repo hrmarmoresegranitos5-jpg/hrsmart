@@ -470,11 +470,12 @@ service cloud.firestore {
       allow update: if dono(bid);
       // Site: cópia só com o que o público pode ver (sem custo, sem cliente)
       match /publico/{id} { allow read: if true; allow write: if dono(bid) && id == 'loja'; }
-      match /vitrine/{id} { allow read: if true; allow create, update: if dono(bid) && request.resource.data.keys().hasOnly(['t', 'nome', 'cor', 'comp', 'larg', 'preco', 'tem', 'img', 'em']); allow delete: if dono(bid); }
+      match /vitrine/{id} { allow read: if true; allow create, update: if dono(bid) && request.resource.data.keys().hasOnly(['t', 'nome', 'cor', 'comp', 'larg', 'preco', 'tem', 'img', 'em', 'tams']); allow delete: if dono(bid); }
       // Custo, clientes, medidas, fotos e valores: só a dona
       match /encomendas/{id} { allow read, write: if dono(bid); }
       match /clientes/{id} { allow read, write: if dono(bid); }
       match /tecidos/{id} { allow read, write: if dono(bid); }
+      match /roupas/{id} { allow read, write: if dono(bid); }
       match /fotos/{id} { allow read, write: if dono(bid); }
       match /caixa/{id} { allow read, write: if dono(bid); }
       match /contador/{id}   { allow read, write: if dono(bid); }
