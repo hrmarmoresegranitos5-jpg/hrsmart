@@ -1,5 +1,9 @@
 // HR Smart · painel — sempre busca a versão nova (sem cache do navegador); sem internet, usa a última guardada
+<<<<<<< HEAD
 const CACHE = 'hrsmart-painel-v100';
+=======
+const CACHE = 'hrsmart-painel-v99';
+>>>>>>> origin/main
 // Firebase guardado à parte (mesma cópia dos outros sistemas): o painel abre mesmo sem internet
 const FB = 'hr-firebase-10.12.2', FBS = ['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}.js`);
 const guardaFB = () => caches.open(FB).then(c => Promise.all(FBS.map(u => c.match(u).then(r => r || c.add(u))))).catch(() => {});

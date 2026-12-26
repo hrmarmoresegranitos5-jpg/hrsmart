@@ -89,3 +89,4 @@
 .ag-d header small{white-space:nowrap;color:var(--suave);font-size:14px;text-align:right}.ag-d.pisca{animation:ag-p 1.2s ease}@keyframes ag-p{30%{outline:2px solid var(--tinta);outline-offset:2px}}@media (prefers-reduced-motion:reduce){.ag-d.pisca{animation:none;outline:2px solid var(--tinta)}}
 .cabe{margin:0;display:grid;gap:4px;font-size:14.5px;color:var(--suave)}.cabe[hidden]{display:none}.cabe .at{color:var(--at);font-weight:600}
 .po.rc canvas{aspect-ratio:auto;height:auto}
+.sem-ft{display:grid;place-items:center;width:100%;min-height:100%;aspect-ratio:4/5;font-size:44px;font-weight:700;color:var(--suave);background:var(--leve)}.gfoto .sem-ft{aspect-ratio:auto;min-height:180px}

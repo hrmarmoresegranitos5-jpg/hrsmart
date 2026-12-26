@@ -12,6 +12,13 @@
   const ok = c => /^#[0-9a-f]{6}$/i.test(c || '');
   // escurece (k<0) ou clareia (k>0) até chegar ao contraste; dourado escurece para bronze, não para verde-oliva
   const ate = (cor, fundo, alvo, k) => { let c = rgb(cor), i = 0; while (contraste(hex(c), fundo) < alvo && i++ < 60) c = k < 0 ? (c[0] >= c[1] && c[1] > c[2] ? [c[0] * .965, c[1] * .945, c[2] * .92] : c.map(v => v * .95)) : c.map(v => v + (255 - v) * .08); return hex(c); };
+  // logo quase toda preta ou branca, com a cor num detalhe pequeno (ex.: preta com dourado): junta os pontos coloridos pela família da cor
+  function pequena(d, tot, fundo) {
+    const g = {}; for (let i = 0; i < d.length; i += 4) { const v = [d[i], d[i + 1], d[i + 2]], mx = Math.max(...v), cr = mx - Math.min(...v); if (d[i + 3] < 200 || cr < 38 || mx < 60) continue; const h = mx === v[0] ? (v[1] - v[2]) / cr : mx === v[1] ? 2 + (v[2] - v[0]) / cr : 4 + (v[0] - v[1]) / cr, k = Math.round(h + 6) % 6; (g[k] = g[k] || []).push([cr, v]); }
+    const m = Object.values(g).sort((a, b) => b.length - a.length)[0]; if (!m || m.length < tot * .001) return [];
+    m.sort((a, b) => b[0] - a[0]); const t = m.slice(0, Math.ceil(m.length * .35)), c = hex([0, 1, 2].map(j => t.reduce((s, x) => s + x[1][j], 0) / t.length));
+    return [{ nome: 'Igual à logo', cor: c, amb: fundo }, { nome: 'Mais viva', cor: c, amb: c }];
+  }
   async function paletasDaLogo(src) {
     const im = new Image(); im.crossOrigin = 'anonymous'; im.src = src; await im.decode();
     const n = 96, cv = document.createElement('canvas'); cv.width = cv.height = n; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, n, n);
@@ -21,7 +28,7 @@
     if (!l.length) return [];
     const vivas = l.filter(q => q.cr > 38 && q.mx > 60);
     const viva = [...vivas].sort((a, b) => b.cr * Math.sqrt(b.n) * (b.mx > 235 ? .5 : 1) - a.cr * Math.sqrt(a.n) * (a.mx > 235 ? .5 : 1))[0];
-    const fundo = l[0].mx > 40 && !(l[0].mx > 228 && l[0].sat < .08) ? l[0] : null, dest = viva || fundo; if (!dest) return [];
+    const fundo = l[0].mx > 40 && !(l[0].mx > 228 && l[0].sat < .08) ? l[0] : null, dest = viva || fundo; if (!dest) return pequena(d, tot, l[0].h);
     const mistura = (a, b, p) => hex(a.map((v, i) => v * p + b[i] * (1 - p))), funda = [...vivas].sort((a, b) => a.mx - b.mx)[0] || dest, out = [];
     const df = (a, b) => rgb(a).reduce((t, v, i) => t + Math.abs(v - rgb(b)[i]), 0);
     const poe = (nome, cor, amb) => { if (out.every(o => df(o.cor, cor) + df(o.amb, amb) > 46)) out.push({ nome, cor, amb }); };
