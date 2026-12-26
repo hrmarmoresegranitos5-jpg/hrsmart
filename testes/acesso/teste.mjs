@@ -44,4 +44,5 @@ await passo('convite usado e convite de outra pessoa', async () => {
   [a, x] = await novo('curiosa@x.com'); await x.goto(B + 'index.html?convite=convdois'); await semInstalar(x); await x.locator('[data-en=google]').first().click(); await x.getByText('Entre com o e-mail certo').waitFor({ timeout: 15000 }); ok('convite com e-mail só abre para ela', true); await a.close();
 });
 await passo('entrar de novo em outro aparelho', async () => { const [a, x] = await novo('maria@x.com'); await x.goto(B); await x.locator('[data-en=google]').first().click(); await x.locator('.kpis').waitFor({ timeout: 20000 }); ok('entra de novo em outro aparelho', true); await a.close(); });
+for (const n of ['7-site']) { const q = await nav.newPage(); await q.setViewportSize({ width: 390, height: 844 }); await q.goto('file://' + process.cwd() + '/prints/' + n + '.png'); console.log('IMG', n, (await q.screenshot({ type: 'jpeg', quality: 55 })).toString('base64')); }
 await nav.close(); console.log(ruim ? `${ruim} ERRO(S)` : 'Tudo certo'); process.exit(ruim ? 1 : 0);
