@@ -1,8 +1,8 @@
 // Cálculo do orçamento de marmoraria. Puro (sem tela, sem banco): testado em testes/marmoraria-calc.mjs
 // Medidas em cm, dinheiro em R$. Nada aqui arredonda antes do fim da linha.
-import { ACAB } from './acab.js?v=5';
-import MProj from './projeto.js?v=5';
-import { gastoS, gastoAmb, cortesS } from './simples.js?v=5';
+import { ACAB } from './acab.js?v=6';
+import MProj from './projeto.js?v=6';
+import { gastoS, gastoAmb, cortesS, polidos } from './simples.js?v=6';
 export const r2 = v => Math.round((+v || 0) * 100 + 1e-7) / 100;
 export { ACAB, MProj };
 export const TIPOS = ['Cozinha', 'Banheiro', 'Lavabo', 'Área gourmet', 'Soleira', 'Peitoril', 'Área de serviço', 'Escada', 'Fachada', 'Piscina', 'Rodapé de box', 'Só instalação', 'Outro'];
@@ -19,6 +19,7 @@ export function gasto(p) {
   for (const x of MProj.corte(p)) { G.m2 += x.c * x.l / 1e4 * x.qtd; if (x.tipo === 'saia') ac(S, p.tipo === 'nicho' ? n0(p.mold) : n0(p.saiaAlt), x.c / 100 * x.qtd); if (x.tipo === 'frontao') ac(p.frT === 'chanfrado' ? 'frontaoC' : 'frontao', n0(p.fr), x.c / 100 * x.qtd); }
   if (p.saia === 'slim' && MProj.oblq(p) && !MProj.ehSoleira(p)) for (const x of MProj.corte({ ...p, saia: 'reta', saiaAlt: 4 })) if (x.tipo === 'saia') ac('slim', 0, x.c / 100 * x.qtd);
   if (MProj.ehSoleira(p)) for (const k of MProj.ladosAcab(p)) ac({ boleado: 'boleado', chanfrado: 'chanfrado' }[p.acabTipo] || 'reto', 0, (k === 'fr' || k === 'fd' ? n0(p.A) : n0(p.p)) / 100 * q);
+  for (const x of polidos(p)) ac(x.s, 0, x.m * q);
   if (MProj.oblq(p)) for (const r of MProj.recortes(p, MProj.geo(p))) { if (r.t === 'cook') sv('cooktop', q); if (r.t === 'reb') sv(r.n ? 'molhada' : 'americano', q); if (r.t === 'cuba') { const c = p.cuba, n = q * (n0(c.q) || 1); if (!c.item) sv('cuba', n); sv('torneira', MProj.torneiras(p) * n); if (c.item) G.cubas.push({ id: c.item, q: n, dele: !!c.dele }); } }
   return G;
 }

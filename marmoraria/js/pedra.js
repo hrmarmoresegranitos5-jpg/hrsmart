@@ -18,7 +18,7 @@ export function textura(d, n = 360) {
   return G[k] = c.toDataURL('image/jpeg', .84);
 }
 export const sombra = (h, k) => '#' + rgb(h).map(v => Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))).toString(16).padStart(2, '0')).join('');
-export const fotoDe = it => it?.fotos?.[0] || (it?.tipo === 'pedra' ? textura({ s: it.nome, ...(it.des || { t: 'granito', cor: '#8d8f92' }) }) : '');
+export const fotoDe = (it, n) => it?.fotos?.[0] || (it?.tipo === 'pedra' ? textura({ s: it.nome, ...(it.des || { t: 'granito', cor: '#8d8f92' }) }, n) : '');
 const I = p => `<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const F = 'fill="currentColor" fill-opacity=".1"', ralo = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x}" cy="${y}" r="1.2" fill="currentColor"/>`;
 export const DESENHOS = {
@@ -30,5 +30,5 @@ export const DESENHOS = {
 export const DES_CUBA = [['inox', 'Inox simples'], ['dupla', 'Inox dupla'], ['gourmet', 'Gourmet'], ['redonda', 'Redonda'], ['oval', 'Oval'], ['quadrada', 'Quadrada'], ['esculpida', 'Esculpida na pedra'], ['tanque', 'Tanque']], DES_AC = [['dispenser', 'Dispenser'], ['calha', 'Calha úmida'], ['escorredor', 'Escorredor'], ['torneira', 'Torneira'], ['lixeira', 'Lixeira'], ['tomada', 'Tomada'], ['sifao', 'Sifão'], ['outro', 'Outro']];
 // quadro com foto, desenho da pedra ou traço do produto. A pedra desenha depois da tela pronta (data-px), para a lista abrir na hora
 export const quadro = (it, cl = '') => it?.fotos?.[0] ? `<span class="px ${cl}"><img src="${it.fotos[0]}" alt="" loading="lazy"></span>` : it?.tipo === 'pedra' ? `<span class="px ${cl}" data-px='${JSON.stringify({ s: it.nome, ...(it.des || { t: 'granito', cor: '#8d8f92' }) }).replace(/'/g, '&#39;').replace(/</g, '&lt;')}'></span>` : `<span class="px traco ${cl}">${DESENHOS[it?.des] || DESENHOS.outro}</span>`;
-let fila = []; const roda = () => { const t = performance.now(); while (fila.length && performance.now() - t < 14) { const e = fila.shift(); if (e.isConnected) { try { e.style.backgroundImage = `url(${textura(JSON.parse(e.dataset.px))})`; e.classList.add('ok'); } catch { } e.removeAttribute('data-px'); } } if (fila.length) requestAnimationFrame(roda); };
+let fila = []; const roda = () => { const t = performance.now(); while (fila.length && performance.now() - t < 14) { const e = fila.shift(); if (e.isConnected) { try { const d = JSON.parse(e.dataset.px), n = e.matches('.hd') ? 720 : 360, ja = G[[d.t, d.cor, (d.g || []).join(), d.s, n].join('|')]; e.style.backgroundImage = `url(${textura(d, n)})`; if (!ja) e.classList.add('ok'); } catch { } e.removeAttribute('data-px'); } } if (fila.length) requestAnimationFrame(roda); };
 export const pintaPedras = (raiz = document) => { const n = fila.length; raiz.querySelectorAll('[data-px]').forEach(e => fila.push(e)); if (!n && fila.length) roda(); };
