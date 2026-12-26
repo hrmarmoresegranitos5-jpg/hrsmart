@@ -1,5 +1,5 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
-import { DB } from './db.js?v=196';
+import { DB } from './db.js?v=197';
 import { mapaLink, intervalo, durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS, aplicaCor } from './core.js?v=178';
 
 import { frasesAviso, parteTxt } from './folga.js?v=1';

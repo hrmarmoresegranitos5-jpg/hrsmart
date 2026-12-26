@@ -1,5 +1,5 @@
 // HR Smart · Painel de clientes e cobranças
-import { DB } from '../../barbearia/js/db.js?v=72';
+import { DB } from '../../barbearia/js/db.js?v=197';
 import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=72';
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
@@ -126,6 +126,7 @@ async function carregarUsosApp(forcar) {
 }
 async function sincLicenca(cli) {
   if (!cli?.bid) return;
+  if (DB.modo !== 'demo' && !navigator.onLine) return;   // sem internet a licença não muda: quando ela volta, automaticos() acerta todas pelo que está na nuvem
   // Lê a licença na hora: com a lista ainda carregando, gravar por cima apagava o bloqueio, o plano e o "avisou que pagou"
   let ant; try { ant = await DB.get('/licencas', cli.bid); } catch (e) { return console.warn('licença não lida, nada foi mudado', e); }
   const abertas = S.cobs.filter(c => c.cliente === cli.id && !c.avulsa && aberta(c)).sort((a, b) => a.venc.localeCompare(b.venc)), c = abertas[0];
@@ -146,9 +147,9 @@ async function boot() {
   if (DB.modo === 'demo') { DB.user = { uid: 'hangel', email: 'hangel@hrsmart.demo', nome: 'Hangel' }; await demo(); return iniciar(); }
   DB.onAuth(async u => {
     if (!u) return telaLogin();
-    let cfg = await DB.get('/hrsm', 'config').catch(() => null);
+    let cfg; try { cfg = await DB.le('/hrsm', 'config'); } catch { return telaMsg('Não consegui abrir seus dados. Confira a internet e abra de novo.'); }   // não ler não é o mesmo que não existir
     if (!cfg) { // primeiro acesso: quem entra primeiro vira o dono do painel
-      try { await DB.set('/hrsm', 'config', { admins: [u.email], pix: { chave: '', tipo: 'email', nome: (u.nome || '').slice(0, 25), cidade: 'Pilao Arcado' }, diasAviso: 5, whatsapp: '', criadoEm: new Date().toISOString() }, false); cfg = await DB.get('/hrsm', 'config'); }
+      try { await DB.setCerto('/hrsm', 'config', { admins: [u.email], pix: { chave: '', tipo: 'email', nome: (u.nome || '').slice(0, 25), cidade: 'Pilao Arcado' }, diasAviso: 5, whatsapp: '', criadoEm: new Date().toISOString() }, false); cfg = await DB.get('/hrsm', 'config'); }
       catch (e) { return telaMsg('Este Gmail não tem acesso ao painel da HR Smart.'); }
     }
     if (!(cfg.admins || []).includes(u.email)) return telaMsg(`O Gmail ${u.email} não tem acesso ao painel da HR Smart.`, true);
@@ -187,12 +188,31 @@ function blocoPedidos() {
       <p><i class="chip">${esc(TIPO_PED[x.tipo] || 'Pedido')}</i> ${esc(x.texto || '')}</p><small class="mut">${esc(x.nome || '')}${x.email ? ' · ' + esc(x.email) : ''}</small>${tiraPed(x.id)}</div>
       <div class="ped-b"><button class="btn sm pri" data-act="pedClaude" data-id="${x.id}">${I.copy}Mandar pro Claude</button>${x.fazendo ? '<i class="chip hoje">Fazendo</i>' : `<button class="btn sm" data-act="pedFaz" data-id="${x.id}">Estou fazendo</button>`}${x.whatsapp ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.whatsapp, `Oi! Aqui é da HR Smart. Recebi seu pedido no sistema: "${x.texto || ''}". `)}">${I.wa}Responder</a>` : ''}<button class="btn sm ok" data-act="pedOk" data-id="${x.id}">Resolvido</button></div></div>`).join('')}</section>`;
 }
+// O que o painel faz sozinho (gerar mensalidade, acertar licença, encerrar teste) parte sempre do que está na nuvem agora.
+// Com a cópia do aparelho, que pode estar velha, uma cobrança já paga em outro lugar seria gravada por cima.
+let autoRodando = false;
+async function automaticos() {
+  if (autoRodando || S._nuvem) return; if (DB.modo !== 'demo' && !navigator.onLine) return; autoRodando = true;
+  try {
+    if (DB.modo !== 'demo') { const [h, c, b, l] = await Promise.all(['/hrsm', '/hrsm_clientes', '/hrsm_cobrancas', '/licencas'].map(x => DB.daNuvem(x))); S.cfg = h.find(x => x.id === 'config') || {}; S.clientes = c; S.cobs = b; S.lics = l; }
+    S._nuvem = 1; autoLojasProprias().catch(e => console.warn(e));
+    await gerarCobrancas(); render(); setTimeout(() => { carregarUsosApp(); if (DB.modo !== 'demo') S.clientes.filter(c => c.bid).forEach(sincLicenca); checaTestes(); }, 800);
+  } catch (e) { console.warn('automáticos', e.code || e); setTimeout(automaticos, 30000); } finally { autoRodando = false; }
+}
+function semNet() {
+  let f = $('#semNet'); if (DB.modo === 'demo' || navigator.onLine) return f?.remove();
+  if (!f) { f = document.createElement('p'); f.id = 'semNet'; f.setAttribute('role', 'status'); document.body.append(f); }
+  f.textContent = 'Sem internet. Pode continuar: o que você lançar fica neste aparelho e sobe sozinho.';
+}
+addEventListener('offline', () => { S._nuvem = 0; semNet(); }); addEventListener('online', () => { semNet(); setTimeout(() => { if (S._gerou) automaticos(); }, 4000); });
+addEventListener('hr-recusou', () => toast('Uma alteração feita sem internet não foi aceita. Confira o que você lançou.', 'erro'));
 function iniciar() {
+  semNet();
   tirarBoot(); $('#login').hidden = true; $('#app').hidden = false; setTimeout(() => entrada($('#app')), 60);
-  const L = (col, k) => DB.listen(col, arr => { S[k] = arr; S.prontos.add(k); if (S.prontos.size >= 3) { if (!S._gerou) { S._gerou = 1; autoLojasProprias().catch(e => console.warn(e)); gerarCobrancas().then(() => setTimeout(() => { carregarUsosApp(); if (DB.modo !== 'demo') S.clientes.filter(c => c.bid).forEach(sincLicenca); }, 800)); } render(); } });
+  const L = (col, k) => DB.listen(col, arr => { S[k] = arr; S.prontos.add(k); if (S.prontos.size >= 3) { if (!S._gerou) { S._gerou = 1; automaticos(); } render(); } });
   DB.listen('/hrsm', arr => { S.cfg = arr.find(x => x.id === 'config') || {}; S.prontos.add('cfg'); render(); });
   L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs');
-  DB.listen('/licencas', arr => { S.lics = arr; render(); S.licsOk = 1; setTimeout(checaTestes, 1500); });
+  DB.listen('/licencas', arr => { S.lics = arr; render(); S.licsOk = 1; if (S._nuvem) setTimeout(checaTestes, 1500); });
   DB.listen('/barbearias', arr => { S.bars = arr; render(); });
   DB.listen('/convites', arr => { S.convites = arr; render(); });
   DB.listen('/mercadinhos', arr => { S.mercs = arr; render(); });
