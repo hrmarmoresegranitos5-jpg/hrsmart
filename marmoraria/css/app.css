@@ -114,3 +114,8 @@
 @media(max-width:899px){.no-editor #topo{display:none}.no-editor #tela{padding-top:calc(12px + env(safe-area-inset-top))}}
 @media(min-width:900px){.ed-g:has(#edR){display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,.9fr);align-items:start}.ed-r{display:grid;gap:16px;position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow:auto;scrollbar-width:thin}.no-editor #tot{display:none}.amb,#edCli{padding-inline:26px}.tps{flex-wrap:wrap}.tps,.fxp{margin-inline:-26px;padding-inline:26px}.pd-h{height:210px}.fxp>button{flex-basis:104px}.fxp .px{width:104px;height:78px}.bd-o,.bd-s{max-width:560px}}
 .lk.esq{justify-self:start}
+
+/* fixação, retenção, valor a prazo e túmulo */
+.tres.q2{grid-template-columns:1fr 1fr}.perg{font-weight:600;font-size:15px;padding-top:4px}.qt{display:flex;align-items:center;gap:12px;min-height:52px}.qt>span:first-child{flex:1;line-height:1.35}.qt b,.qt small{display:block}.qt b{font-size:15.5px;font-weight:600}.qt small{color:var(--suave);font-size:14px}.qt .lk{font-size:14px;justify-content:flex-start;text-align:left}
+#resV .tres{margin-top:12px}#resV .tres+.tres{margin-top:8px}.pcn small{font-size:14px;font-variant-numeric:tabular-nums}.dcs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dcs button{min-height:52px;border-radius:13px;background:var(--leve);text-align:center;line-height:1.3}.dcs b,.dcs small{display:block}.dcs small{font-size:13px;color:var(--suave)}.dcs .on{background:var(--bt);color:var(--bt-tx)}.dcs .on small{color:inherit}
+.cx-prazo .so-maq,.cx-maq .so-prazo{display:none}.so-prazo{display:grid;gap:14px}#resV .bts .b:not(.larga){flex:1 1 44%;font-size:clamp(14px,3.9vw,16px);gap:7px}
