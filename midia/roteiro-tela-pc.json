@@ -1,0 +1,31 @@
+{
+ "voz": "pt-BR-ThalitaMultilingualNeural",
+ "taxa": "+8%",
+ "tom": "+3Hz",
+ "falas": [
+  [
+   "6d26f879",
+   "Cada pessoa da mesa coloca o próprio nome e envia o pedido. Ele chega no caixa na mesma hora, já separado na comanda dela."
+  ],
+  [
+   "fb5b67c1",
+   "Na cozinha, basta uma televisão. Os pedidos aceitos aparecem sozinhos, o mais antigo primeiro, com o tempo de cada um. Passou de dez minutos, fica amarelo. Passou de vinte, vermelho."
+  ],
+  [
+   "038cf61e",
+   "Quem comanda é o caixa. Chegou pedido do cliente, toca em aceitar, e ele aparece na televisão. Saiu da cozinha, toca em pronto, e o garçom e o cliente ficam sabendo na mesma hora, sem ninguém gritar."
+  ],
+  [
+   "8fb3c23b",
+   "Cardápio pelo QR da mesa. O cliente aponta a câmera para o QR da mesa, escolhe e o pedido chega na hora para o caixa aceitar."
+  ],
+  [
+   "fc385a39",
+   "Cozinha só com a TV. Os pedidos aceitos aparecem na televisão, em ordem. Fica amarelo com 10 min e vermelho com 20. Ninguém precisa tocar nela."
+  ],
+  [
+   "d484871a",
+   "O caixa comanda. Aceita o pedido, dá o pronto e fecha mesa e delivery com Pix, dinheiro (calcula o troco) ou cartão. Cancelar item pede o pin do dono."
+  ]
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+9%",
+ "falas": [
+  [
+   "aceita",
+   "Quem comanda é o caixa. O pedido do cliente chega aqui na hora: conferiu, tocou em aceitar."
+  ],
+  [
+   "cozinha",
+   "Na cozinha, basta uma televisão. O pedido aceito aparece sozinho, em ordem, com o tempo de cada um. Ninguém precisa tocar em nada."
+  ],
+  [
+   "pronto",
+   "Saiu o prato? O caixa toca em pronto, e o garçom e o cliente ficam sabendo na mesma hora."
+  ],
+  [
+   "whats",
+   "Chegou pedido pelo WhatsApp? O caixa lança por aqui, e ele já aparece na televisão da cozinha."
+  ],
+  [
+   "ia2",
+   "Ela manda o link, o cliente faz o pedido, e ele chega no seu caixa. E se você responder pelo celular, ela para, e deixa a conversa com você."
+  ]
+ ]
+}
