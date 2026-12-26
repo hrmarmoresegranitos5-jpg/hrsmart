@@ -168,6 +168,8 @@
     if (i.ramo === 'churrascaria') s.churrV = 2; else if (i.ramo && window.PCRamos && PCRamos.valido(i.ramo)) PCRamos.aplica(s, i.ramo);
     if (window.PCRamos && (!i.ramo || i.ramo === 'lanchonete')) { PCRamos.fotosLanch(s.produtos); if (window.PCMonte) s.produtos = [...PCMonte.exemplos(), ...s.produtos]; }
     Object.assign(s.loja, { nome: i.nome, respeitarHorario: true }); s.garcons = []; s.entregadores = []; s.cupons = []; s.reservas = []; s.assin = []; s.vendas = []; s.pedidos = []; s.clientes = {}; s.registro = []; s.donoPin = i.pin; delete s.donoH; delete s.demoMov; s.v2 = s.v3 = s.monteV = 1; if (s.loja.shows) s.loja.shows = [];
+    if (i.ramo === 'bar') { s.loja.modulos.happy = false; s.produtos.forEach(p => { delete p.hh; }); }   // happy hour de exemplo não vale numa loja de verdade: o dono liga e põe o preço
+    const M = i.marca; if (M) { s.loja.cor = M.cor; Object.assign(s.loja, M.loja || {}); s.marca = { img: { logo: M.logo } }; s.produtos.forEach(p => { if (M.nomes && M.nomes[p.id]) Object.assign(p, M.nomes[p.id]); }); }
     return s;
   }
 
@@ -180,7 +182,13 @@
     document.getElementById('novaCh').onclick = async () => { const x = await (await fetch('api/equipe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"trocar":1}' })).json(); PCL.linkEquipe = x.linkEquipe; closeModal(); render(); toast('Links trocados'); };
   }
 
+  // quem abriu a demonstração neste mesmo endereço ainda tem a cópia dela guardada: sai de cena
+  function tiraDemo() {
+    if (!navigator.serviceWorker) return;
+    navigator.serviceWorker.getRegistration('./').then(r => { const w = r && (r.active || r.waiting || r.installing); if (w && /\/sw\.js$/.test(new URL(w.scriptURL).pathname)) return r.unregister().then(() => caches.keys()).then(ks => Promise.all(ks.filter(k => k.startsWith('pedidocerto-')).map(k => caches.delete(k)))); }).catch(() => { });
+  }
   function inicia() {
+    if (!PCL.local) tiraDemo();
     liga();
     if (avisoLigado()) ligaAviso(); // renova a inscrição
     if (!PCL.estado) { if (eq) enviar(); return; }

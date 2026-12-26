@@ -7,6 +7,7 @@ import nuvem from '../pedidocerto/nuvem.js';
 import painelAdmin from './painel-admin.html';
 import { novaChave, valeInscricao, mandar, novidades, chama, AT, onde } from './avisos.js';
 import { CONFIG, chavesGoogle, conferirToken } from './login.js';
+import { MARCAS } from './marcas.js';
 import { visao, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom } from './regras.js';
 const { merge3 } = mesclar, { dif, aplica, vazio, igual, comCh, ch, obj } = nuvem;
 
@@ -37,10 +38,10 @@ export default {
       if (!u.pathname.slice(1).includes('/')) return Response.redirect(`${u.origin}/${loja}/${u.search}`, 302);
       const dinamico = sub === '' || sub === 'index.html' || sub === 'manifest.json' || sub === 'dono' || /^(api|mimg|m|equipe)\//.test(sub);
       if (!dinamico) {
-        if (sub.startsWith('lojas/')) return new Response('', { headers: { 'Content-Type': 'text/javascript', ...SEG } }); // marcas da demonstração não existem aqui
+        if (sub.startsWith('lojas/') && !/^lojas\/[a-z0-9-]+\.(jpg|png)$/.test(sub)) return new Response('', { headers: { 'Content-Type': 'text/javascript', ...SEG } }); // marcas da demonstração não existem aqui
         if (sub === 'sw.js') return new Response('', { status: 404 }); // a página muda por loja: nada de cópia guardada no aparelho
         const r = await env.TELAS.fetch(new Request(`${u.origin}/${sub}${u.search}`, { headers: req.headers })), h = new Headers(r.headers);
-        for (const k in SEG) h.set(k, SEG[k]); if (r.ok && /^(fotos|icons)\//.test(sub)) h.set('Cache-Control', 'public, max-age=604800');
+        for (const k in SEG) h.set(k, SEG[k]); if (r.ok && /^(fotos|icons|lojas)\//.test(sub)) h.set('Cache-Control', 'public, max-age=604800');
         return new Response(r.body, { status: r.status, headers: h });
       }
       if (!['GET', 'HEAD'].includes(req.method) || req.headers.get('Upgrade')) { const o = req.headers.get('Origin'); if (o && o !== u.origin) return J({ erro: 'origem' }, 403); }
@@ -61,7 +62,10 @@ async function tela(r, env, u, req) {
   const d = await r.json(); let html = await (await env.TELAS.fetch(new Request(`${u.origin}/`, { headers: { Accept: 'text/html' } }))).text();
   const inj = `<script>window.PC_LOCAL=${JSON.stringify(d.pc).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ')};</script><script src="juntar.js"></script>`;
   const m = '<script src="nuvem.js'; if (!html.includes(m)) throw new Error('tela sem nuvem.js');
-  html = html.replace(m, () => inj + m).replace(/<title>[^<]*<\/title>/, () => `<title>${esc(d.nome)}</title>`);
+  html = html.replace(m, () => inj + m).replace(/<title>[^<]*<\/title>/, () => `<title>${esc(d.nome)}</title>`).replace(/(apple-mobile-web-app-title" content=")[^"]*/, (_, a) => a + esc((MARCAS[d.pc.loja] || {}).curto || d.nome));
+  const M = MARCAS[d.pc.loja], og = (p, v) => { html = html.replace(new RegExp(`(<meta (?:property|name)="${p}" content=")[^"]*`), (_, a) => a + esc(v)); };   // prévia do link no WhatsApp com a loja, não com o Pedido Certo
+  og('og:site_name', d.nome); og('og:title', 'Cardápio · ' + d.nome); og('og:description', M && M.desc || 'Veja o cardápio e faça o seu pedido.'); og('description', M && M.desc || 'Veja o cardápio e faça o seu pedido.');
+  if (M) { og('og:image', d.pc.lan + M.previa); html = html.replace('href="icons/app-180.png"', `href="${M.icone}180.png"`).replace('href="icons/app-192.png"', `href="${M.icone}192.png"`); }
   const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SEG }); for (const c of r.headers.getSetCookie()) h.append('Set-Cookie', c);
   return new Response(req.method === 'HEAD' ? null : html, { headers: h });
 }
@@ -200,7 +204,7 @@ export class Loja extends DurableObject {
       const f = this.sql.exec('SELECT tipo,b FROM foto WHERE nome=?', rota.slice(5)).toArray()[0]; if (!f) return new Response('', { status: 404 });
       return new Response(f.b, { headers: { 'Content-Type': 'image/' + f.tipo, 'Cache-Control': 'public, max-age=31536000, immutable', ...SEG } });
     }
-    if (rota === 'manifest.json') { const n = this.S ? this.S.loja.nome : 'Pedido Certo'; return J({ name: n, short_name: n.slice(0, 14), start_url: './', scope: './', display: 'standalone', background_color: '#111111', theme_color: '#111111', icons: [192, 512].map(t => ({ src: `icons/icon-${t}.png`, sizes: `${t}x${t}`, type: 'image/png' })) }, 200, { 'Content-Type': 'application/manifest+json' }); }
+    if (rota === 'manifest.json') { const n = this.S ? this.S.loja.nome : 'Pedido Certo', M = MARCAS[loja]; return J({ name: n, short_name: M ? M.curto : n.slice(0, 14), start_url: './', scope: './', display: 'standalone', background_color: '#111111', theme_color: '#111111', icons: [192, 512].map(t => ({ src: M ? `${M.icone}${t}.png` : `icons/icon-${t}.png`, sizes: `${t}x${t}`, type: 'image/png' })) }, 200, { 'Content-Type': 'application/manifest+json' }); }
     if (rota.startsWith('m/')) { // QR da mesa
       const cod = decodeURIComponent(rota.slice(2)).toUpperCase(); const ok = this.S && this.S.mesas.some(m => m.codigo === cod);
       if (!ok && this.segura('m' + ip, 40, 6e5)) return HTML('Aguarde', '<h1>Muitas tentativas</h1><p>Espere alguns minutos e leia o QR de novo.</p>', 429);   // só código errado conta: no bar todos usam o mesmo Wi-Fi
@@ -214,7 +218,7 @@ export class Loja extends DurableObject {
       if (pausada && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está fora do ar no momento. Fale com a loja.</p>`, 503);
       if (!this.S && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está sendo preparado. Volte em breve.</p>`);
       const h = { 'x-tela': '1' }; if (!c.cli && !c.eq) { const n = sorteia(16); c.cli = (await resumo('cli' + n)).slice(0, 24); h['Set-Cookie'] = this.biscoito('pc_cli', n, loja, 15552000); }
-      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ver: this.ver, estado: c.eq ? this.S : visao(this.S, c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: this.meta('inicio') } : {}), ...(pausada ? { pausada: 1 } : {}) };
+      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ver: this.ver, estado: c.eq ? this.S : visao(this.S, c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: { ...this.meta('inicio'), ...(MARCAS[loja] ? { marca: MARCAS[loja] } : {}) } } : {}), ...(pausada ? { pausada: 1 } : {}) };
       return J({ pc, nome: this.S ? this.S.loja.nome : this.meta('nome') }, 200, h);
     }
     if (c.caiu) return J({ erro: 'desconectado' }, 401, { 'Set-Cookie': this.biscoito('pc_eq', '', loja, 0) });

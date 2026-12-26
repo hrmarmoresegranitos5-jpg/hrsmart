@@ -5,6 +5,8 @@ fs.rmSync(para, { recursive: true, force: true }); fs.mkdirSync(para, { recursiv
 for (const f of ['index.html', 'privacidade.html', 'manifest.json', 'monte.js', 'ramos.js', 'nuvem.js', 'cliente.js', 'bar.js', 'bar.css','finalizar.css', 'mostra.js', 'mostra.css', 'contas.js', 'contas.css', 'atende.js', 'atende.css', 'aviso-sw.js', 'acabamento-pc.css', 'marca-pc.css', 'marca-pc.js', 'gestos.js', 'gestos.css', 'botoes.js', 'botoes.css', 'natal.js', 'natal-chave.js', 'natal-chave.css', 'instalar.js', 'instalar.css', 'icons', 'fotos']) fs.cpSync(path.join(de, f), path.join(para, f), { recursive: true });
 // a mesma junção do servidor vai para o aparelho: o que chegou enquanto ele enviava não se perde
 fs.writeFileSync(path.join(para, 'juntar.js'), '(function(module){' + fs.readFileSync(path.join(raiz, '..', 'desktop-pedidocerto', 'mesclar.js'), 'utf8') + '\nwindow.PCJunta=module.exports.merge3;})({});\n');
+// logo, ícones e prévia das lojas reais (o .js de lojas/ é só da demonstração)
+fs.mkdirSync(path.join(para, 'lojas')); for (const f of fs.readdirSync(path.join(de, 'lojas'))) if (/\.(jpg|png)$/.test(f)) fs.cpSync(path.join(de, 'lojas', f), path.join(para, 'lojas', f));
 // kit comum que o marca-pc.js carrega (vidro jateado e cores da logo)
 for (const f of ['vidro-jateado/vidro-jateado.css', 'vidro-jateado/vidro-jateado.js', 'cores/cores.js']) fs.cpSync(path.join(raiz, '..', 'kit', f), path.join(para, 'kit', f), { recursive: true });
 // trava: arquivo que a tela pede e não foi copiado impede a publicação
