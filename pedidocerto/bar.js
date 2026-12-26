@@ -71,8 +71,12 @@
   function porPessoa(m) {
     if (!lig('comandas')) return null; const nomes = nomesDe(m); if (!nomes.length) return null;
     const ct = conta(m), its = itensDe(m), geral = its.filter(i => !i.quem).reduce((a, i) => a + itemTotal(i), 0), f = 1 + (ct.serv ? S.loja.taxa / 100 : 0); let soma = 0;
-    const l = nomes.map((quem, k) => { const seu = its.filter(i => i.quem === quem).reduce((a, i) => a + itemTotal(i), 0); let v = Math.round(((seu + geral / nomes.length) * f + couvert(m) / nomes.length) * 100) / 100; if (k === nomes.length - 1) v = Math.round((ct.total - soma) * 100) / 100; soma = Math.round((soma + v) * 100) / 100;
-      const pago = pagsMesa(m).filter(p => p.quem === quem).reduce((a, p) => a + p.valor, 0); return { quem, seu, valor: v, falta: Math.max(0, Math.min(ct.resta, Math.round((v - pago) * 100) / 100)) }; });
+    const cx = Math.round, pags = pagsMesa(m), info = nomes.map(quem => { const meus = pags.filter(p => p.quem === quem), pago = meus.reduce((a, p) => a + p.valor, 0), fch = meus.filter(p => p.fecha).sort((a, b) => a.em - b.em).pop();
+      const own = pedidosMesa(m).filter(p => !fch || p.em > fch.em).flatMap(p => p.itens).filter(i => i.status !== 'cancelado' && i.quem === quem).reduce((a, i) => a + itemTotal(i), 0); return { quem, pago, fch, own }; });
+    const fechou = info.filter(x => x.fch), aberto = info.filter(x => !x.fch), fixo = fechou.reduce((a, x) => a + x.pago + x.own * f, 0), bolo = Math.max(0, ct.total - fixo - aberto.reduce((a, x) => a + x.own * f, 0));
+    const l = info.map(x => { const v = x.fch ? cx((x.pago + x.own * f) * 100) / 100 : cx((x.own * f + bolo / aberto.length) * 100) / 100; return { quem: x.quem, seu: x.own, valor: v, fechou: !!x.fch && x.own <= 0, pago: x.pago }; });
+    if (aberto.length) { const u = l.filter((x, k) => !info[k].fch).pop(); soma = l.reduce((a, x) => a + (x === u ? 0 : x.valor), 0); u.valor = Math.max(0, cx((ct.total - soma) * 100) / 100); }
+    l.forEach(x => { x.falta = Math.max(0, Math.min(ct.resta, cx((x.valor - x.pago) * 100) / 100)); });
     return { l, geral };
   }
   const limpaNome = v => String(v || '').trim().replace(/\s+/g, ' ').slice(0, 20);

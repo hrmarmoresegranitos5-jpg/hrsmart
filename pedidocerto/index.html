@@ -688,7 +688,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 .mesl i{animation:mesAcende .3s var(--hr-suave,ease) both;animation-delay:calc(var(--i)*35ms)}@keyframes mesAcende{from{opacity:0;transform:scale(.4)}}
 @media (prefers-reduced-motion:reduce){.faiscas{display:none}.brasa,.chama i,.calc-l li,.sfit.novo,.mesl i{animation:none!important}}
 </style>
-<link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=3">
+<link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=3"><link rel="stylesheet" href="contas.css?v=1">
 </head>
 <body>
 <nav id="demo" data-pilula="nav">
@@ -1025,7 +1025,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
 <script src="monte.js?v=3"></script>
 <link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=5"></script>
-<script src="nuvem.js?v=4"></script><script src="bar.js?v=7"></script><script src="mostra.js?v=3"></script>
+<script src="nuvem.js?v=5"></script><script src="bar.js?v=8"></script><script src="contas.js?v=1"></script><script src="mostra.js?v=4"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1167,7 +1167,7 @@ function route(){
 }
 document.addEventListener('DOMContentLoaded',()=>{});route();
 
-function save(){if(PC){pcEnviar();render();return;}LS.setItem(K,JSON.stringify(S));render();}
+function save(){if(!NUV||PC.equipe)try{PCContas.acerta();}catch(e){console.warn(e);}if(PC){pcEnviar();render();return;}LS.setItem(K,JSON.stringify(S));render();}
 addEventListener('storage',e=>{
   if(PC||e.key!==K||!e.newValue)return;
   const old=S;S=JSON.parse(e.newValue);chegou(old);render();
@@ -1183,6 +1183,7 @@ function chegou(old){
     if(b>a){beep();toast('Mesa chamando!');}
     const pa=prontosNaoEntregues(old).length,pb=prontosNaoEntregues(S).length;
     if(pb>pa){beep();toast('Pedido pronto na cozinha');}
+    PCContas.chegou(old);
   }
   if(ui.view==='cliente'){const meus=o=>o.pedidos.filter(p=>(p.id===ui.cli.del||(p.origem==='cliente'&&!p.fechado&&(mesaByCod(ui.cli.mesa)||{}).n===p.mesa))&&etapaDelivery(p)==='pronto').map(p=>p.id),a=meus(old),n=meus(S).find(id=>!a.includes(id));if(n){beep();try{navigator.vibrate&&navigator.vibrate([60,60,60])}catch(e){}toast('Seu pedido '+String(n).slice(-4)+' está pronto!');}}
   if(ui.view==='caixa'&&S.pedidos.filter(p=>p.tipo==='delivery').length>old.pedidos.filter(p=>p.tipo==='delivery').length){beep();toast('Novo delivery');}
@@ -1385,10 +1386,10 @@ function vCliente(){
   const podeM=aberta&&lojaAberta()&&m.status!=='paga';
   const chamando=S.chamados.some(x=>!x.ok&&x.mesa===m.n&&x.tipo==='garcom');
   const barra=`<div class="mbar ${!aberta||!lojaAberta()?'off':''}">
-    <div class="mtxt">${!lojaAberta()?`<b>Estamos fechados agora</b><span>Abrimos às ${esc(S.loja.abre)}</span>`:m.status==='paga'?`<b>Conta paga ✓</b><span>Obrigado pela preferência!</span>`:!aberta?`<b>Mesa ainda não aberta</b><span>Veja o cardápio; para pedir, chame o garçom</span>`:`<b>Mesa aberta</b><span>${ct.total>0?'Conta até agora: '+brl(ct.total):'Escolha e toque em Adicionar'}</span>`}</div>
+    <div class="mtxt">${!lojaAberta()?`<b>Estamos fechados agora</b><span>Abrimos às ${esc(S.loja.abre)}</span>`:m.status==='paga'?`<b>Conta paga</b><span>Quer mais alguma coisa? Chame o garçom.</span>`:!aberta?`<b>Mesa ainda não aberta</b><span>Veja o cardápio; para pedir, chame o garçom</span>`:`<b>Mesa aberta</b><span>${ct.total>0?'Conta até agora: '+brl(ct.total):'Escolha e toque em Adicionar'}</span>`}</div>
     <div class="mbt"><button class="btn ${!aberta?'acc hr-bt3d':''}" onclick="chamar(${m.n},'garcom')">${chamando?'Garçom avisado ✓':'🙋 Chamar garçom'}</button>${aberta&&ct.total>0?`<button class="btn acc hr-bt3d" onclick="contaCliente(${m.n})">🧾 Conta</button>`:''}</div></div>`;
   const fab=aberta&&m.status!=='paga'?`<button class="fab ${chamando?'ok':''}" onclick="chamar(${m.n},'garcom')" aria-label="Chamar garçom">${chamando?'✓ Garçom avisado':'🙋 Garçom'}</button>`:'';
-  return `<div class="cli-bg"></div>${CHURR()?FAISCAS():''}<div class="cli">${fab}${topoCli(nomeMesa(m),podeM,brasaBanner()+barra)}
+  return `<div class="cli-bg"></div>${CHURR()?FAISCAS():''}<div class="cli">${fab}${topoCli(nomeMesa(m),podeM,brasaBanner()+barra,PCContas.comprovante(m))}
   ${peds.length?`<div class="card"><h3>Pedidos desta mesa</h3>${peds.map(p=>pedStatusHTML(p,podeM)).join('')}<div class="tot big"><span>Total</span><span>${brl(ct.total)}</span></div></div>`:''}
   ${avisoArmazenamento()}<div id="lista" ${window._telaNova?'data-lista-viva':''}>${listaCli(podeM)}</div>${rodapeCli()}
   ${cartBar('cli')}
@@ -1445,21 +1446,21 @@ function pagarParte(n){
   const m=mesaByN(n),ct=conta(m),dv=Math.max(1,+$('#divn').value||1);
   let tel=$('#fidtel').value;if(!$('#fidok').checked&&so(tel)===so(telSalvo()))tel='';/* veio preenchido e ela não quis pontos: segue sem */if(tel&&!$('#fidok').checked)return toast('Para ganhar pontos, marque que aceita a política de privacidade');if(tel)consentiu(tel);ui.cli.tel=tel;
   const valor=Math.min(ct.resta,Math.ceil(ct.resta/dv*100)/100);
-  pagarPix(valor,mn(n),{mesa:n,tel},()=>{const c2=conta(m);if(c2.resta<=0.009){m.status='paga';S.chamados.push({id:uid(),mesa:n,tipo:'paga',em:now(),ok:false});}});
+  pagarPix(valor,mn(n),{mesa:n,tel},()=>{const c2=conta(m);if(c2.resta<=0.009){m.status='paga';}});
 }
 function restaPix(extra){if(extra.mesa){const m=mesaByN(extra.mesa);return m&&m.status!=='livre'?conta(m).resta:0;}if(extra.pedido){const p=S.pedidos.find(x=>x.id===extra.pedido);return p&&!p.pago?totDel(p):0;}return Infinity;}
 function pxCopia(b){const i=$('#pxcod');const ok=()=>{b.textContent='Copiado';b.classList.add('ok');setTimeout(()=>{if(b.isConnected){b.textContent='Copiar';b.classList.remove('ok');}},2000);};try{navigator.clipboard.writeText(i.value).then(ok,()=>{i.select();document.execCommand('copy');ok();});}catch(e){i.select();document.execCommand('copy');ok();}}
 // Pix confirmado: o QR sai, o pagamento aparece com o próximo passo e a tela segue sozinha para o andamento
 let _pxT;
 function pixSegue(){clearTimeout(_pxT);if(!$('#mbox .px-ok'))return;closeModal();render();scrollTo({top:0,behavior:'instant'});}
-function pixPago(valor,ref,extra,pts){
+function pixPago(valor,ref,extra,pts,pid){
   if(!$('#pixst')||!$('#modal').classList.contains('on'))return vitoria('Pagamento confirmado',brl(valor)+' · '+ref);
   const p=extra.pedido?S.pedidos.find(x=>x.id===extra.pedido):null,cli=ui.view==='cliente',falta=extra.mesa?restaPix(extra):0,pv=p&&!p.agendado&&!p.para?previsao(p):null,bar=window.PCBar&&PCBar.bar();
   const passo=p?(p.para?'Encomenda marcada para '+esc(paraTxt(p)):p.agendado?'O pedido sai quando a loja abrir':pv?(p.modo==='entrega'?'Chega em ':'Fica pronto em ')+pv.lo+' a '+pv.hi+' min':'Seu pedido já foi para o preparo'):extra.mesa?(falta>0.009?'Ainda falta '+brl(falta)+' na conta da mesa':'Conta da mesa paga'):'';
   modal(`<div class="px-ok${bar?' px-bar':''}">${bar?'<div class="bcena"><span class="bfm" data-filme="brinde"><img src="fotos/bar/brinde.webp" alt=""></span></div>':''}
   <svg class="px-v" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34"/><path d="M21 37l10 10 21-22"/></svg>
   <h3 role="status">Pagamento confirmado</h3><b class="px-r">${brl(valor)}</b><p class="mut">Pix · ${esc(ref)}</p>
-  ${passo?`<p class="px-p">${passo}</p>`:''}${pts?`<p class="mut">Você ganhou ${String(pts).replace('.',',')} pontos de fidelidade</p>`:''}
+  ${passo?`<p class="px-p">${passo}</p>`:''}${pid&&extra.mesa&&cli?`<p class="px-cod">Mostre ao sair: <b>${PCContas.codigo(pid)}</b></p>`:''}${pts?`<p class="mut">Você ganhou ${String(pts).replace('.',',')} pontos de fidelidade</p>`:''}
   <button class="btn acc hr-bt3d px-b" onclick="pixSegue()"><span>${cli?(p?'Acompanhar meu pedido':'Continuar'):'Concluir'}</span></button></div>`);
   $('#mbox').scrollTop=0;clearTimeout(_pxT);_pxT=setTimeout(pixSegue,6000);
 }
@@ -1475,12 +1476,13 @@ function pagarPix(valor,ref,extra,depois){
     const falta=restaPix(extra);
     if(falta<=0.009){const el=$('#pixst');if(el){el.className='aviso';el.textContent='Esta conta já foi paga por outra pessoa. Nada foi cobrado.';}return;}
     valor=Math.min(valor,Math.round(falta*100)/100);
-    S.pagamentos.push({id,valor,forma:'Pix',auto:true,em:now(),mesa:extra.mesa,pedido:extra.pedido,...(extra.quem?{quem:extra.quem}:{})});
+    S.pagamentos.push({id,valor,forma:'Pix',auto:true,em:now(),mesa:extra.mesa,pedido:extra.pedido,...(extra.quem?{quem:extra.quem}:{}),por:ui.view==='cliente'?'cliente':PCContas.quem()});
+    if(extra.mesa&&ui.view==='cliente')PCContas.guarda(S.pagamentos[S.pagamentos.length-1]);
     const pts=extra.tel?addPontos(extra.tel,valor):0;
     if(depois)depois();
     log('Pix confirmado automaticamente '+brl(valor)+' · '+ref);
     save();
-    pixPago(valor,ref,extra,pts);
+    pixPago(valor,ref,extra,pts,id);
     beep();
   },4000);
 }
@@ -1549,7 +1551,7 @@ function ferramentasCli(){const u=ultimoPedido(),grande=document.documentElement
   <button class="fbtn" onclick="ouvir('Para pedir: toque no lanche que você quer. Depois toque em Adicionar. Quando terminar, toque em Ver meu pedido, embaixo, e depois em Enviar.')"><span class="fi">🔊</span>Ouvir ajuda</button></div>`;}
 /* Aviso de demonstração da loja (window.MARCA_AVISO): fica no topo até a loja aprovar os preços e as fotos */
 function avisoMarca(){return window.MARCA_AVISO?`<div class="avdemo" role="note"><b>🧪 Cardápio de exemplo</b><span>${esc(window.MARCA_AVISO)}</span></div>`:'';}
-function topoCli(sub,pode,barra=''){barra=avisoMarca()+barra+(window.PCBar?PCBar.topo(ui.cli.mesa!=='delivery'):'');
+function topoCli(sub,pode,barra='',antes=''){barra=antes+avisoMarca()+barra+(window.PCBar?PCBar.topo(ui.cli.mesa!=='delivery'):'');
   const ab=lojaAberta(),c=S.clientes[so(ui.cli.tel)];
   const lg=im('logo'),capa=RM()&&RM().produtos&&!(S.marca&&S.marca.capa)?S.produtos.flatMap(p=>p.sabores?p.grupos[1].opcoes.map(o=>o.foto):[p.foto]).filter(f=>f&&!f.startsWith('img:')).filter((f,i,a)=>a.indexOf(f)===i).slice(0,4):CHURR()&&!(S.marca&&S.marca.capa)?['c1','c5','c24','c2'].map(k=>FOTOS_CHURR[k]).filter(Boolean):(l=>l.length||CHURR()||window.MARCA_PRODS?l:S.produtos.map(p=>p.foto).filter((f,i,a)=>f&&!f.startsWith('img:')&&a.indexOf(f)===i).slice(0,4))((S.marca&&S.marca.capa||['bacon_duplo','x_bacon','combo_2sand','quatro_queijos']).map(im).filter(Boolean));
   return `<div class="hero ${lg?'':'semfoto'}">${window.PCBar&&PCBar.bar()?PCBar.capa():capa.length?`<div class="cv">${capa.slice(0,4).map(s=>`<img src="${s}" alt="">`).join('')}</div><span class="tg">Imagens ilustrativas</span>`:''}<div class="lg" role="img" aria-label="${esc(S.loja.nome)}" style="${lg?`background:#000 url(${lg}) center/cover`:'font-size:30px'}">${lg?'':esc(S.loja.nome.split(' ').map(w=>w[0]).slice(0,2).join(''))}</div></div>
@@ -1958,23 +1960,23 @@ function vGarcom(){
   if(!g.user)return `<div class="cli-bg"></div><div class="gw"><div class="glogin hr-entra"><div class="gico">🧑‍🍳</div><h2>App do garçom</h2><p class="mut">${S.garcons.length?'Toque no seu nome e digite o seu PIN.':'Ainda não há ninguém na equipe. O dono cadastra em Dono › Configurações › Funcionários.'}</p>
     <div class="gnomes">${S.garcons.map((x,i)=>`<button class="gnome" onclick="garLogin(${i})"><span class="gav">${esc(x.nome.slice(0,1))}</span><b>${esc(x.nome)}</b><span class="mut small">entrar ›</span></button>`).join('')}</div></div></div>`;
   if(g.lancando){const m=mesaByN(g.mesa);return `<div class="cli-bg"></div><div class="cli"><div class="glanc"><button class="btn" onclick="ui.gar.lancando=false;ui.gar.cart=[];render()">← Voltar</button><span>Lançando na</span><b class="mesatag">${esc(nomeMesa(m))}</b></div>${window.PCBar?PCBar.escolheQuem(m):''}${cardapioHTML('gar',true)}${cartBar('gar')}</div>`;}
-  const chs=S.chamados.filter(c=>!c.ok).sort((a,b)=>a.em-b.em);
+  const chs=S.chamados.filter(c=>!c.ok&&c.tipo!=='paga'&&c.tipo!=='pix').sort((a,b)=>a.em-b.em),dinh=PCContas.avisos();
   const prontos=prontosNaoEntregues(S);
   const chamando=new Set(chs.map(c=>c.mesa));
   const ocup=S.mesas.filter(m=>m.status!=='livre').length,livres=S.mesas.length-ocup;
   const ico={garcom:'🙋',conta:'🧾',paga:'✅'},nomeCh={garcom:'está chamando você',conta:'pediu a conta',paga:'pagou tudo pelo Pix'};
   const hora=new Date().getHours(),oi=hora<12?'Bom dia':hora<18?'Boa tarde':'Boa noite';
   return `<div class="cli-bg"></div><div class="gw">
-  <div class="ghead"><span class="gav">${esc(g.user.slice(0,1))}</span><div class="grow"><b>${oi}, ${esc(g.user)}</b><div class="mut small">${chs.length+prontos.length?`Você tem ${chs.length+prontos.length} ${chs.length+prontos.length>1?'coisas':'coisa'} para fazer`:'Tudo em dia por aqui'}</div></div><button class="gsair" onclick="ui.gar.user='';SS.removeItem('pc_gar');render()">Sair</button></div>
+  <div class="ghead"><span class="gav">${esc(g.user.slice(0,1))}</span><div class="grow"><b>${oi}, ${esc(g.user)}</b><div class="mut small">${chs.length+prontos.length+dinh.length?`Você tem ${chs.length+prontos.length+dinh.length} ${chs.length+prontos.length+dinh.length>1?'coisas':'coisa'} para fazer`:'Tudo em dia por aqui'}</div></div><button class="gsair" onclick="ui.gar.user='';SS.removeItem('pc_gar');render()">Sair</button></div>
   <div class="gkpi"><div class="k ok"><b>${ocup}</b><span>ocupadas</span></div><div class="k"><b>${livres}</b><span>livres</span></div><div class="k warn ${chs.length?'on':''}"><b>${chs.length}</b><span>chamando</span></div><div class="k pr ${prontos.length?'on':''}"><b>${prontos.length}</b><span>prontos</span></div></div>${CHURR()?resHoje():''}${ajuda('garcom','Toque na mesa para abrir, lançar um pedido ou fechar a conta. Quem chamou e o que ficou pronto aparece em cima, em Fazer agora.')}
-  ${chs.length||prontos.length?`<div class="gsec">Fazer agora</div><div class="gavisos">
+  ${chs.length||prontos.length||dinh.length?`<div class="gsec">Fazer agora</div><div class="gavisos">
     ${chs.map(c=>`<div class="gav-it ${c.tipo}"${puxa(['Fui lá','pxAtender',{id:c.id},1])}><span class="gi">${ico[c.tipo]||'🔔'}</span><div class="grow"><b>${esc(mn(c.mesa))}</b><div class="small">${nomeCh[c.tipo]||esc(c.tipo)} · há <span data-t="${c.em}"></span></div></div><button class="btn acc hr-bt3d" onclick="atender('${c.id}')">Fui lá</button></div>`).join('')}
-    ${prontos.map(o=>`<div class="gav-it pronto"${puxa(['Entreguei','pxEntregar',{pid:o.p.id,ix:o.ix},1])}><span class="gi">🍽️</span><div class="grow"><b>${esc(mn(o.p.mesa))}</b><div class="small">${o.it.qtd}x ${esc(o.it.nome)} está pronto</div></div><button class="btn ok hr-bt3d" onclick="entregar(${o.p.id},${o.ix})">Entreguei</button></div>`).join('')}</div>`:''}
-  <div class="gsec">Mesas <span class="gleg"><i class="l"></i>livre <i class="o"></i>ocupada <i class="c"></i>conta</span></div>
-  <div class="gmesas">${S.mesas.map(m=>{const ct=conta(m),rs=rascunhosMesa(m.n).length,pr=prontos.filter(o=>o.p.mesa===m.n).length,min=m.abertaEm?Math.floor((now()-m.abertaEm)/60000):0;
-    return `<button class="gm ${m.status} ${chamando.has(m.n)?'chama':''} ${g.mesa===m.n?'sel':''}" onclick="selMesaGar(${m.n})">
+    ${prontos.map(o=>`<div class="gav-it pronto"${puxa(['Entreguei','pxEntregar',{pid:o.p.id,ix:o.ix},1])}><span class="gi">🍽️</span><div class="grow"><b>${esc(mn(o.p.mesa))}</b><div class="small">${o.it.qtd}x ${esc(o.it.nome)} está pronto</div></div><button class="btn ok hr-bt3d" onclick="entregar(${o.p.id},${o.ix})">Entreguei</button></div>`).join('')}${PCContas.avisosHTML()}</div>`:''}
+  <div class="gsec">Mesas <span class="gleg"><i class="ct-o"></i>falta pagar <i class="c"></i>conta <i class="ct-p"></i>pago</span></div>${PCContas.filtro()}
+  <div class="gmesas">${S.mesas.filter(PCContas.passa).map(m=>{const ct=conta(m),rs=rascunhosMesa(m.n).length,pr=prontos.filter(o=>o.p.mesa===m.n).length,min=m.abertaEm?Math.floor((now()-m.abertaEm)/60000):0;
+    return `<button style="--pg:${PCContas.parte(m)}%" class="gm ${m.status} ${PCContas.classe(m)} ${chamando.has(m.n)?'chama':''} ${g.mesa===m.n?'sel':''}" onclick="selMesaGar(${m.n})">
       <span class="gbad">${chamando.has(m.n)?'<i class="b w">🔔</i>':''}${pr?`<i class="b p">🍽️${pr}</i>`:''}${rs?'<i class="b r" title="Cliente escolhendo">✏️</i>':''}</span>
-      <b>${m.teste?'T':m.n}</b>${m.status==='livre'?'<span class="gst">livre</span>':`<span class="gtot">${brl(ct.total)}</span><span class="gst">${m.status==='conta'?'pediu conta':m.status==='paga'?'paga':min<1?'agora':min+' min'}</span>`}</button>`}).join('')}</div>
+      <b>${m.teste?'T':m.n}</b>${PCContas.faixa(m)}</button>`}).join('')}</div>
   <div id="gpainel">${g.mesa?painelMesaGar(mesaByN(g.mesa)):''}</div></div>`;
 }
 function selMesaGar(n){if(ui.gar.mesa!==n)ui.gar.quem='';ui.gar.mesa=ui.gar.mesa===n?null:n;render();if(ui.gar.mesa)setTimeout(()=>{const p=document.querySelector('#gpainel .gpn');if(p)p.scrollIntoView({behavior:'smooth',block:'start'});},60);}
@@ -1986,16 +1988,17 @@ function painelMesaGar(m){
   const ct=conta(m),peds=pedidosMesa(m),min=Math.floor((now()-m.abertaEm)/60000);
   const nst={novo:'na fila',preparo:'preparando',pronto:'pronto',entregue:'entregue',cancelado:'cancelado'};
   return `<div class="gpn hr-entra">${fechar}<div class="gpt"><span class="gnum ${m.status}">${m.teste?'T':m.n}</span><div class="grow"><b>${esc(nomeMesa(m))}</b><div class="mut small">aberta há ${min<1?'menos de 1':min} min · ${esc(m.garcom)}</div></div><div class="gtotal"><span class="mut small">Falta</span><b>${brl(ct.resta)}</b></div></div>
+  ${PCContas.painel(m)}
   <div class="gacoes"><button class="ga acc" onclick="ui.gar.lancando=true;ui.gar.cart=[];render()"><i>📝</i>Lançar pedido</button>
   ${peds.length?`<button class="ga" onclick="rodada(${m.n})"><i>🔁</i>Mais uma rodada</button>`:''}
   <button class="ga" onclick="moverMesaUI(${m.n})"><i>🔀</i>Trocar ou juntar</button>
   ${m.status==='aberta'?`<button class="ga" onclick="chamarContaGar(${m.n})"><i>🧾</i>Fechar conta</button>`:''}
-  ${ct.resta<=0.009&&ct.total>0||ct.total===0?`<button class="ga ok hr-segure" data-segure="fecharMesa(${m.n})"><i>✅</i><span>Liberar mesa<span class="hr-dica">segure</span></span></button>`:''}</div>
+  ${ct.total===0?`<button class="ga ok hr-segure" data-segure="fecharMesa(${m.n})"><i>✅</i><span>Liberar mesa<span class="hr-dica">segure</span></span></button>`:''}</div>
   ${rascunhosMesa(m.n).map((r,k,a)=>`<div class="rasc"><div class="row sp"><b>✏️ Cliente escolhendo${a.length>1?' · celular '+(k+1):''}</b><span class="mut small">ainda não enviou</span></div>${r.itens.map(i=>`<div class="ri"><span>${i.qtd}x</span>${esc(i.nome)}</div>`).join('')}</div>`).join('')}
   ${peds.length?`<div class="gsec">Pedidos da mesa</div>`+peds.map(p=>`<div class="gped"><div class="small mut">#${String(p.id).slice(-4)} · ${hhmm(p.em)} · ${esc(p.origem)}</div>${barraTempo(p)}${p.itens.map((i,ix)=>{const esp=['novo','preparo'].includes(i.status)?Math.floor((now()-p.em)/60000):0;return `<div class="gli ${i.status}"${i.status!=='cancelado'?puxa(['Mais 1','pxMais',{pid:p.id,ix}]):''}><span class="q">${i.qtd}x</span><div class="grow">${esc(i.nome)}${itemDesc(i)}${esp>=15?`<span class="gesp">⏱ esperando há ${esp} min</span>`:''}</div><span class="st ${i.status}">${nst[i.status]||i.status}</span>${i.status!=='cancelado'?`<button class="mais1" onclick="garMaisUm(${p.id},${ix})" aria-label="Mais 1">+1</button>`:''}</div>`}).join('')}</div>`).join(''):'<div class="gvazio">🍽️<br>Nenhum pedido ainda.<br><span class="small">Toque em <b>Lançar pedido</b> ou espere o cliente pedir pelo QR.</span></div>'}
   <div class="gcontas"><div class="tot"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>${ct.serv?`<div class="tot"><span>Serviço ${S.loja.taxa}%</span><span>${brl(ct.serv)}</span></div>`:''}${ct.couv?PCBar.linhaCouv(m):''}
   ${ct.pago?`<div class="tot" style="color:var(--ok)"><span>Pago</span><span>${brl(ct.pago)}</span></div>`:''}<div class="tot big"><span>Falta</span><span>${brl(ct.resta)}</span></div></div>
-  ${window.PCBar?PCBar.passoCouv(m)+PCBar.listaPessoas(m):''}
+  ${window.PCBar?PCBar.passoCouv(m):''}
   <p class="mut small center">Cancelar item já enviado só pelo caixa ou pelo dono.</p></div>`;
 }
 function abrirMesa(n){const m=mesaByN(n);m.status='aberta';m.abertaEm=now();m.garcom=ui.gar.user||'caixa';m.serv=true;log('Abriu mesa '+n);save();}
@@ -2013,14 +2016,13 @@ function moverMesa(a,b){
   S.pagamentos.forEach(p=>{if(p.mesa===a&&!p.fechado)p.mesa=b});
   S.chamados.forEach(c=>{if(c.mesa===a)c.ok=true});
   if(A.couv)B.couv=B.couv?{n:B.couv.n+A.couv.n,v:B.couv.v}:A.couv;delete A.couv;
-  A.status='livre';A.abertaEm=0;A.garcom='';
+  delete A.quitou;delete B.quitou;A.status='livre';A.abertaEm=0;A.garcom='';
   log((B.status==='livre'?'Transferiu':'Juntou')+' mesa '+a+' → '+b);
   ui.gar.mesa=b;closeModal();save();toast('Pronto: tudo está na mesa '+b);
 }
 function fecharMesa(n){
-  if(trava('fm'+n)||mesaByN(n).status==='livre')return;
-  const m=mesaByN(n),ct=conta(m);
-  if(ct.resta>0.009)return toast('Ainda falta receber '+brl(ct.resta));
+  const m=mesaByN(n),ct=conta(m);if(m.status==='livre')return;
+  if(ct.resta>0.009)return toast('Ainda falta receber '+brl(ct.resta));if(trava('fm'+n))return;
   const peds=pedidosMesa(m),pags=pagsMesa(m);
   if(ct.total>0)S.vendas.push({id:uid(),tipo:'mesa',ref:mn(n),em:now(),sub:ct.sub,serv:ct.serv,...(ct.couv?{couv:ct.couv}:{}),total:ct.total,garcom:m.garcom,
     itens:peds.flatMap(p=>p.itens.filter(i=>i.status!=='cancelado').map(i=>({nome:i.nome,qtd:i.qtd,valor:itemTotal(i),opc:juntaAd(i.adics).map(a=>a.nome).join(', ')}))),
@@ -2081,7 +2083,7 @@ function vCaixa(){
   if(sel&&sel[0]==='m'){const m=mesaByN(+sel.slice(1));if(m&&m.status!=='livre')det=caixaMesa(m);}
   if(sel&&sel[0]==='d'){const p=S.pedidos.find(x=>x.id===+sel.slice(1));if(p&&!p.fechado)det=caixaDel(p);}
   return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Caixa</h2><span class="row">${CHURR()?`<button class="btn acc hr-bt3d" onclick="abrirSelf()">⚖️ Self-service</button>`:''}<button class="btn ${CHURR()?'':'acc hr-bt3d'}" onclick="ui.atd={on:true,cart:[],cat:''};render();scrollTo(0,0)">📞 Pedido do WhatsApp</button>${CHURR()?`<button class="btn sm" onclick="SS.removeItem('pc_cxu');render()">Sair (${esc(SS.getItem('pc_cxu')||'')})</button>`:''}<button class="btn sm" onclick="fechamentoDia()">Fechamento do dia</button></span></div>${alertaEstoque()}${dinheiroEntregadores()}${ajuda('caixa','Escolha a mesa ou o delivery, receba (Pix confirma sozinho) e feche. Cancelar item pede o PIN do dono.')}<div class="cols"><div>
-  <div class="card"><h3>Mesas ocupadas</h3>${mesas.length?mesas.map(m=>{const ct=conta(m);return `<div class="li ${sel==='m'+m.n?'on':''}"${puxa(['Imprimir','pxConta',{n:m.n}])} onclick="ui.cx.sel='m${m.n}';render()"><span><b>${nomeMesa(m)}</b> <span class="mut small">${m.status==='conta'?'· pediu conta':m.status==='paga'?'· paga':''}</span></span><span>${brl(ct.resta)}</span></div>`}).join(''):'<p class="mut small">Nenhuma.</p>'}
+  ${PCContas.pixParaConferir()}<div class="card"><h3>Mesas ocupadas</h3>${mesas.length?mesas.map(m=>{const ct=conta(m);return `<div class="li ${sel==='m'+m.n?'on':''}"${puxa(['Imprimir','pxConta',{n:m.n}])} onclick="ui.cx.sel='m${m.n}';render()"><span><b>${nomeMesa(m)}</b> <span class="mut small">${PCContas.etiqueta(m)}</span></span><span>${brl(ct.resta)}</span></div>`}).join(''):'<p class="mut small">Nenhuma.</p>'}
   <div class="row" style="margin-top:6px"><select id="cxab" style="width:auto">${S.mesas.filter(m=>m.status==='livre').map(m=>`<option>${m.n}</option>`).join('')}</select><button class="btn sm" onclick="ui.gar.user='';abrirMesa(+$('#cxab').value)">Abrir mesa</button></div></div>
   <div class="card"><h3>Delivery e retirada</h3>${dels.length?dels.map(p=>`<div class="li ${sel==='d'+p.id?'on':''}"${puxa(['Motoboy','pxDel',{pid:p.id}])} onclick="ui.cx.sel='d${p.id}';render()"><span><b>#${p.id}</b> ${esc(p.cliente.nome)}<br><span class="mut small">${etapaDelivery(p)} · ${p.pago?'pago':'a receber'}</span></span><span>${brl(totDel(p))}</span></div>`).join(''):'<p class="mut small">Nenhum.</p>'}</div>
   </div><div>${det}</div></div></div>`;
@@ -2097,7 +2099,7 @@ function caixaMesa(m){
   ${pags.map(p=>`<div class="tot small" style="color:var(--ok)"><span>${esc(p.tipo?(p.parcelas>1?`Crédito ${p.parcelas}x de ${brl(p.parcela)}`:p.tipo):p.forma)}${p.auto?' (automático)':''} · ${hhmm(p.em)}</span><span>− ${brl(p.valor)}</span></div>`).join('')}
   <div class="tot big"><span>Falta</span><span>${brl(ct.resta)}</span></div>
   ${ct.resta>0.009?`<div class="row"><label class="small mut">Dividir por</label><input type="number" min="1" value="${ui.cx.div}" style="width:70px" onchange="ui.cx.div=Math.max(1,+this.value||1);render()"><span class="small">= ${brl(ct.resta/ui.cx.div)} cada</span></div>
-  ${window.PCBar?PCBar.listaPessoas(m,1):''}<p id="cxq" class="small" style="margin:8px 0 0"></p>
+  ${PCContas.painel(m,1)}<p id="cxq" class="small" style="margin:8px 0 0"></p>
   <label class="f">Valor a receber agora</label><input id="cxv" oninput="ui.cx.quem='';$('#cxq').textContent=''" type="number" step="0.01" value="${(ui.cx.div>1?Math.ceil(ct.resta/ui.cx.div*100)/100:ct.resta).toFixed(2)}">
   <div class="row" style="margin-top:8px"><button class="btn acc hr-bt3d grow" onclick="cxPix('m',${m.n})">Pix na mesa</button><button class="btn grow" onclick="cxReceber('m',${m.n},'Cartão')">Cartão</button><button class="btn grow" onclick="cxReceber('m',${m.n},'Dinheiro')">Dinheiro</button></div>`:''}
   <div class="row" style="margin-top:10px"><button class="btn grow" onclick="impConta(${m.n})">🖨 Imprimir conta</button><button class="btn ok hr-bt3d grow" ${ct.resta>0.009?'disabled':''} onclick="fecharMesa(${m.n})">Fechar e liberar mesa</button></div></div>`;
@@ -2138,7 +2140,7 @@ function cartaoEscolha(v,feito){let tipo='Crédito',parc=1;const C=credCfg();
 function cxReceber(t,n,forma,extra){
   const m=mesaByN(n),ct=conta(m);let v=Math.min(+$('#cxv').value,ct.resta);if(!(v>0))return;const qp=ui.cx.quem;
   if(forma==='Cartão'&&!extra)return cartaoEscolha(v,x=>cxReceber(t,n,forma,x));
-  const grava=()=>{S.pagamentos.push({id:uid(),mesa:n,valor:v,forma,...(extra||{}),...(qp?{quem:qp}:{}),em:now()});ui.cx.quem='';if(conta(m).resta<=0.009)m.status='paga';log('Recebeu '+forma+' '+brl(v)+' '+mn(n));save();};
+  const grava=()=>{S.pagamentos.push({id:uid(),mesa:n,valor:v,forma,...(extra||{}),...(qp?{quem:qp}:{}),por:PCContas.quem(),em:now()});ui.cx.quem='';if(conta(m).resta<=0.009)m.status='paga';log('Recebeu '+forma+' '+brl(v)+' '+mn(n));save();};
   if(forma!=='Dinheiro')return grava();
   modal(`<h3>Receber em dinheiro</h3><p>Cobrar: <b>${brl(v)}</b></p><label class="f" for="dinr">Valor que o cliente entregou</label><input id="dinr" type="number" step="0.01" inputmode="decimal" value="${v.toFixed(2)}" oninput="const t=(+this.value||0)-${v};$('#troco').textContent=t>=0?'Troco: '+brl(t):'Falta '+brl(-t)">
   <p class="tot big"><span id="troco">Troco: R$ 0,00</span></p><div class="row">${[v,Math.ceil(v/10)*10,Math.ceil(v/50)*50,100].filter((x,i,a)=>x>=v&&a.indexOf(x)===i).map(x=>`<button class="btn sm" onclick="$('#dinr').value=${x.toFixed(2)};$('#dinr').oninput()">${brl(x)}</button>`).join('')}</div>
@@ -2174,7 +2176,7 @@ function impVe(){if(SO_CARDAPIO||NUV&&!PC.equipe)return;const x=impLe();if(!x||!
 function impAnda(){if(impIndo||!impFila.length)return;const id=impFila.shift(),p=S.pedidos.find(x=>x.id===id);if(!p)return impAnda();impIndo=true;
   const f=document.createElement('iframe');f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';let fim=false;const acaba=()=>{if(fim)return;fim=true;impIndo=false;setTimeout(()=>f.remove(),500);setTimeout(impAnda,400);};
   f.onload=()=>{f.onload=null;try{const w=f.contentWindow;w.onafterprint=acaba;w.focus();w.print();}catch(e){console.warn(e);}setTimeout(acaba,15000);};f.srcdoc=impHTML('Cozinha',impCozHTML(p));document.body.appendChild(f);}
-function impConta(n){const m=mesaByN(n),ct=conta(m);imprimir('Conta',`<div class="b" style="text-align:center">${nomeMesa(m).toUpperCase()} · CONTA</div><hr>${txtItens(pedidosMesa(m).flatMap(p=>p.itens))}<hr><div class="l"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>${ct.serv?`<div class="l"><span>Serviço ${S.loja.taxa}%</span><span>${brl(ct.serv)}</span></div>`:''}<div class="l b"><span>TOTAL</span><span>${brl(ct.total)}</span></div>${ct.pago?`<div class="l"><span>Pago</span><span>${brl(ct.pago)}</span></div><div class="l b"><span>FALTA</span><span>${brl(ct.resta)}</span></div>`:''}<div class="s" style="text-align:center;margin-top:6px">Não é documento fiscal</div>`);}
+function impConta(n){const m=mesaByN(n),ct=conta(m);imprimir('Conta',`<div class="b" style="text-align:center">${nomeMesa(m).toUpperCase()} · CONTA</div><hr>${txtItens(pedidosMesa(m).flatMap(p=>p.itens))}<hr><div class="l"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>${ct.serv?`<div class="l"><span>Serviço ${S.loja.taxa}%</span><span>${brl(ct.serv)}</span></div>`:''}<div class="l b"><span>TOTAL</span><span>${brl(ct.total)}</span></div>${ct.pago?`<div class="l"><span>Pago</span><span>${brl(ct.pago)}</span></div><div class="l b"><span>${ct.resta>0.009?'FALTA':'CONTA PAGA'}</span><span>${ct.resta>0.009?brl(ct.resta):'código '+PCContas.codigo((pagsMesa(m).slice(-1)[0]||{}).id)}</span></div>`:''}<div class="s" style="text-align:center;margin-top:6px">Não é documento fiscal</div>`);}
 function impDel(pid){const p=S.pedidos.find(x=>x.id===pid),c=p.cliente;imprimir('Entrega',`<div class="b" style="text-align:center">${p.modo==='entrega'?'ENTREGA':'RETIRADA'} #${p.id}</div><div>${esc(c.nome)} · ${esc(c.tel)}</div>${p.modo==='entrega'?`<div>${esc(c.rua)} · ${esc(c.bairro)}</div>${c.ref?`<div class="s">${esc(c.ref)}</div>`:''}`:''}<hr>${txtItens(p.itens)}<hr>${p.desc?`<div class="l"><span>Desconto</span><span>− ${brl(p.desc)}</span></div>`:''}${p.taxa?`<div class="l"><span>Entrega</span><span>${brl(p.taxa)}</span></div>`:''}<div class="l b"><span>TOTAL</span><span>${brl(totDel(p))}</span></div><div>${p.pago?'PAGO · '+esc(p.pag):'RECEBER: '+esc(p.pag)}</div>${!p.pago&&p.pag==='Dinheiro'?`<div class="b">${p.trocoPara?'TROCO P/ '+brl(p.trocoPara)+' = LEVAR '+brl(p.trocoPara-totDel(p)):'SEM TROCO'}</div>`:''}`);}
 function fechamentoDia(){
   const d=diaDe(now()),vs=S.vendas.filter(v=>diaDe(v.em)===d);

@@ -143,9 +143,11 @@ export function aplicaCliente(S, d, c, agora = Date.now()) {
   const ix = c.mesa ? L(r.mesas).findIndex(m => m.codigo === c.mesa) : -1, m = ix >= 0 ? r.mesas[ix] : null;
   if (m) {
     for (const x of lista(d, 'chamados').slice(0, 4)) {
-      if (!obj(x) || !['garcom', 'conta'].includes(x.tipo) || x.mesa !== m.n || L(r.chamados).some(y => !y.ok && y.mesa === m.n && y.tipo === x.tipo)) continue;
-      if (x.tipo === 'conta' && m.status === 'livre') continue;
-      mexe('chamados').push({ id: /^[a-z0-9]{4,12}$/.test(x.id) && !L(r.chamados).some(y => y.id === x.id) ? x.id : crypto.randomUUID().slice(0, 8), mesa: m.n, tipo: x.tipo, em: agora, ok: false });
+      if (!obj(x) || !['garcom', 'conta', 'pix'].includes(x.tipo) || x.mesa !== m.n) continue;
+      const pix = x.tipo === 'pix', quem = pix ? txt(x.quem, 20) : '', valor = pix ? Math.round(Number(x.valor) * 100) / 100 : 0;   // 'pix' = "já paguei": só um aviso, quem confirma é o caixa
+      if (pix && !(valor > 0 && valor < 1e5) || L(r.chamados).some(y => !y.ok && y.mesa === m.n && y.tipo === x.tipo && (!pix || (y.quem || '') === quem)) || L(r.chamados).filter(y => !y.ok && y.mesa === m.n).length >= 12) continue;
+      if (x.tipo !== 'garcom' && m.status === 'livre') continue;
+      mexe('chamados').push({ id: /^[a-z0-9]{4,12}$/.test(x.id) && !L(r.chamados).some(y => y.id === x.id) ? x.id : crypto.randomUUID().slice(0, 8), mesa: m.n, tipo: x.tipo, ...(pix ? { valor, ...(quem ? { quem } : {}) } : {}), em: agora, ok: false });
       if (x.tipo === 'conta' && r.mesas[ix].status === 'aberta') mexe('mesas')[ix] = { ...r.mesas[ix], status: 'conta' };
     }
     const ra = d && d.m && d.m.rascunhos, meus = obj(ra) ? (ra.os || ra.v || {})[m.n] : null;
