@@ -405,3 +405,10 @@ body[data-estilo=antigo] .hero.rico { padding-top: calc(34px + env(safe-area-ins
 body[data-estilo=antigo] .h-aro { width: auto; height: auto; border: 0; box-shadow: none; margin: 0; display: block; } body[data-estilo=antigo] .h-aro .logo { width: 112px; height: 112px; margin: 0 auto 14px; display: block; box-shadow: 0 0 0 2px var(--gold), 0 0 0 8px var(--gold-bg); } body[data-estilo=antigo] .h-aro .mono { margin: 0 auto 14px; border: 1.500px solid var(--gold); box-shadow: 0 0 0 7px var(--gold-bg); }
 body[data-estilo=antigo] .hero.rico h1 { font: 700 30px/1.15 var(--serif); } body[data-estilo=antigo] .passo h2 { font: 600 17px var(--sans); letter-spacing: 0; } body[data-estilo=antigo] .passo h2.sub { font-size: 13px; }
 body[data-estilo=antigo] .dias, body[data-estilo=antigo] .hg-hs { -webkit-mask-image: none; mask-image: none; }
+
+/* ---- aviso: a barbearia não abre ou um barbeiro não atende (recado do dono pelo WhatsApp) ---- */
+.hero .fecha-av { display: flex; gap: 12px; align-items: flex-start; text-align: left; margin: 18px 0 4px; padding: 14px 16px; border-radius: 14px; background: #1d1f23; border: 1px solid #4a4f58; color: #f4f1ea; position: relative; z-index: 2; }
+.fecha-av.casa { border-color: #e08a4a; background: #2b1d13; }
+.fecha-av svg { flex: none; width: 22px; height: 22px; margin-top: 1px; color: #f0a56b; }
+.fecha-av b, .fecha-av span { display: block; } .fecha-av b { font: 600 15px/1.4 var(--sans); } .fecha-av b + b { margin-top: 6px; } .fecha-av span { margin-top: 5px; font-size: 13.5px; color: #cfcac0; }
+.barb small.fora { color: #f0a56b; }

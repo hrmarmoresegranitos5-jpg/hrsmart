@@ -1,0 +1,64 @@
+{
+ "id": "./index.html",
+ "name": "Marmoraria · HR Smart",
+ "short_name": "Marmoraria",
+ "description": "Orçamento com medidas, catálogo de pedras e cubas, proposta em PDF, produção e recebimentos.",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "lang": "pt-BR",
+ "background_color": "#0e1016",
+ "theme_color": "#0e1016",
+ "categories": [
+  "business",
+  "productivity"
+ ],
+ "icons": [
+  {
+   "src": "../kit/marca/apps/marmoraria-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "../kit/marca/apps/marmoraria-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "../kit/marca/apps/marmoraria-m-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "../kit/telas/marmoraria-c1.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Seu dia"
+  },
+  {
+   "src": "../kit/telas/marmoraria-c2.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Orçamentos"
+  },
+  {
+   "src": "../kit/telas/marmoraria-c3.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Catálogo"
+  },
+  {
+   "src": "../kit/telas/marmoraria-n1.jpg",
+   "sizes": "1280x720",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Seu dia"
+  }
+ ]
+}

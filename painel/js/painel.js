@@ -3,7 +3,7 @@ import { DB } from '../../barbearia/js/db.js?v=72';
 import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=72';
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
-import { vender } from './vender.js?v=2';
+import { vender } from './vender.js?v=4';
 const VERSAO = 80;
 
 const I = {
@@ -26,9 +26,9 @@ const I = {
   grid: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
   print: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/></svg>',
 };
-const SISTEMAS = ['Barbearia', 'Mercadinho', 'Estúdio de unhas', 'Sobrancelhas e cílios', 'Estúdio completo', 'Pedido Certo (lanchonete)', 'Ordem de serviço (assistência)', 'Loja / vitrine', 'Financeiro', 'Site', 'Outro'];
+const SISTEMAS = ['Barbearia', 'Mercadinho', 'Estúdio de unhas', 'Sobrancelhas e cílios', 'Estúdio completo', 'Marmoraria', 'Pedido Certo (lanchonete)', 'Ordem de serviço (assistência)', 'Loja / vitrine', 'Financeiro', 'Site', 'Outro'];
 // Mensalidade sugerida por sistema (igual à tabela de docs/PADRAO-ORCAMENTO-HR.md; testes/orcamento.py confere). É só o ponto de partida: o valor combinado é digitado em cada cliente.
-const SUG = { Barbearia: 99.9, Mercadinho: 99.9, 'Estúdio de unhas': 49.9, 'Sobrancelhas e cílios': 49.9, 'Estúdio completo': 69.9, 'Pedido Certo (lanchonete)': 89.9, 'Ordem de serviço (assistência)': 49.9, 'Loja / vitrine': 59.9 };
+const SUG = { Barbearia: 99.9, Mercadinho: 99.9, 'Estúdio de unhas': 49.9, 'Sobrancelhas e cílios': 49.9, 'Estúdio completo': 69.9, Marmoraria: 129.9, 'Pedido Certo (lanchonete)': 89.9, 'Ordem de serviço (assistência)': 49.9, 'Loja / vitrine': 59.9 };
 const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', transferencia: 'Transferência', cartao: 'Cartão', permuta: 'Só permuta' };
 const S = { view: 'inicio', cfg: null, clientes: [], cobs: [], aba: 'abertas', busca: '', mes: hoje().slice(0, 7), prontos: new Set() };
 const mesNome = (m, longo) => { const [y, mm] = m.split('-').map(Number); return longo ? `${MES_LONGO[mm - 1]} de ${y}` : `${MES[mm - 1]}/${String(y).slice(2)}`; };
@@ -197,6 +197,7 @@ function iniciar() {
   DB.listen('/convites', arr => { S.convites = arr; render(); });
   DB.listen('/mercadinhos', arr => { S.mercs = arr; render(); });
   DB.listen('/estudios', arr => { S.ests = arr; render(); });
+  DB.listen('/marmorarias', arr => { S.marms = arr; render(); });
   DB.listen('/envios', arr => { S.envios = arr; render(); });
   // Pedidos que os clientes mandam de dentro dos sistemas (Ajustes › "Pedir à HR Smart"): cai aqui com notificação
   DB.listen('/hrsm_pedidos', arr => {
@@ -521,6 +522,7 @@ ACT.acerto = async el => { const c = S.cobs.find(x => x.id === el.dataset.id), s
 ACT.desfazer = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); if (!confirm('Desfazer o pagamento desta mensalidade?')) return; await DB.set('/hrsm_cobrancas', c.id, { pagoEm: null, valorPago: 0, forma: null, acertoEm: null, acertoValor: 0, pagamentos: [] }, true); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
 ACT.recibo = el => {
   const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c);
+  if (!c?.pagoEm || !cli) return toast('Esta cobrança não está paga: não há recibo para mandar.');
   open(waLink(cli.whatsapp, `✅ *Recibo HR Smart*\n\nRecebemos ${brl(c.valorPago ?? c.valor)} de *${cli.empresa}*, referente a ${c.avulsa ? c.desc : `mensalidade do sistema de ${mesNome(c.mes, 1)}`}.\nPago em ${parseYmd(c.pagoEm).toLocaleDateString('pt-BR')} · ${FORMAS[c.forma] || ''}${credito(c) ? `\nCrédito na barbearia: usado ${brl(usado(c))} de ${brl(credito(c))}` : ''}\n\nObrigado pela parceria! 🤝`), '_blank');
 };
 IN.lembrete = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); await DB.set('/hrsm_cobrancas', c.id, { lembreteApp: el.checked }, true); c.lembreteApp = el.checked; sincLicenca(cliDe(c)); toast(el.checked ? 'Lembrete ligado no sistema dele' : 'Lembrete desligado', 'ok'); };
@@ -594,7 +596,7 @@ ACT.apagarEnviosDe = async el => {
 // ======================================================= APLICATIVOS E LINKS DE ACESSO
 const BASE = () => /github\.io$/.test(location.hostname) ? 'https://hrsmart.app.br/painel/' : location.href; // link para cliente sai sempre no endereço definitivo
 const bidConv = id => { const c = (S.convites || []).find(x => x.id === id) || (CU_ULT?.id === id ? CU_ULT : null); return c?.tipo === 'unhas' ? c.bid : ''; }; let CU_ULT = null; // estúdio: o convite já abre com a marca da dona
-const linkConvite = (id, tipo) => new URL(((tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'mercadinho' ? '../mercadinho/index.html' : (tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'unhas' ? '../unhas/convite.html' : '../barbearia/index.html') + '?convite=' + id + (bidConv(id) ? '&e=' + encodeURIComponent(bidConv(id)) : ''), BASE()).href;
+const linkConvite = (id, tipo) => new URL(((tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'mercadinho' ? '../mercadinho/index.html' : (tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'unhas' ? '../unhas/convite.html' : (tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'marmoraria' ? '../marmoraria/convite.html' : '../barbearia/index.html') + '?convite=' + id + (bidConv(id) ? '&e=' + encodeURIComponent(bidConv(id)) : ''), BASE()).href;
 const slugB = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
 function stConv(c) { if (c.usado) return { k: 'paga', t: 'Usado' }; if (c.cancelado) return { k: 'cancelada', t: 'Cancelado' }; if (c.validoAte && c.validoAte < hoje()) return { k: 'atrasada', t: 'Venceu' }; return { k: 'vence', t: c.tipo === 'unhas' ? 'Aguardando ela entrar' : `Aguardando · até ${dataCurta(c.validoAte)}` }; }
 const licDe = bid => (S.lics || []).find(l => l.id === bid);
@@ -644,7 +646,7 @@ ACT.copiarRegras = async () => {
   window.open(url, '_blank');
 };
 // Todos os sistemas numa lista só: busca, filtro, situação e as outras ações no botão "Mais"
-const FAM = { bars: { n: 'Barbearia', pag: b => [['Página de agendamento', '../barbearia/agendar.html?b=' + encodeURIComponent(b)]], win: 'copiarExe' }, mercs: { n: 'Mercadinho', pag: () => [['Abrir o sistema', '../mercadinho/']], win: 'copiarExeMerc' }, ests: { n: 'Estúdio', pag: b => [['Página da cliente', `../unhas/${b === 'ellen-nails' ? 'agendar' : 'agenda'}.html?b=` + encodeURIComponent(b)]] } };
+const FAM = { bars: { n: 'Barbearia', pag: b => [['Página de agendamento', '../barbearia/agendar.html?b=' + encodeURIComponent(b)]], win: 'copiarExe' }, mercs: { n: 'Mercadinho', pag: () => [['Abrir o sistema', '../mercadinho/']], win: 'copiarExeMerc' }, ests: { n: 'Estúdio', pag: b => [['Página da cliente', `../unhas/${b === 'ellen-nails' ? 'agendar' : 'agenda'}.html?b=` + encodeURIComponent(b)]] }, marms: { n: 'Marmoraria', pag: b => [['Catálogo online', '../marmoraria/catalogo.html?m=' + encodeURIComponent(b)]] } };
 function todosApps() {
   return Object.keys(FAM).flatMap(f => (S[f] || []).map(b => { const l = licDe(b.id), cli = S.clientes.find(c => c.bid === b.id), ab = cli ? S.cobs.filter(c => c.cliente === cli.id && aberta(c)).sort((a, z) => a.venc.localeCompare(z.venc))[0] : null, st = f === 'bars' ? S.stats?.[b.id] : f === 'mercs' ? S.statsM?.[b.id] : null, t = sobraTeste(l);
     const parado = f === 'bars' && st && !st.erro && st.ult && diasEntre(st.ult.slice(0, 10), hoje()) >= 7, atraso = ab && status(ab).k === 'atrasada';
@@ -665,7 +667,7 @@ ACT.maisApp = el => { const { f, b } = el.dataset, F = FAM[f], l = licDe(b), x =
     ${l?.bloqueado ? a('reativar', 'Reativar o sistema', I.check) : a('suspender', 'Suspender o sistema', I.alert).replace('btn full', 'btn full neg')}</div>`); };
 ACT.filtroApp = el => { S.appF = el.dataset.f; render(); };
 IN.buscaApp = el => { S.appB = el.value; const p = el.selectionStart; render(); const n = $('[data-in=buscaApp]'); n.focus(); n.setSelectionRange(p, p); };
-ACT.novoSistema = () => sheet(`${shTop('Novo sistema para cliente', 'Gera o link de acesso. Quem entra por ele já é uso de verdade')}<div class="mais-l"><button class="btn full" data-act="novoLink">${I.cut}Barbearia</button><button class="btn full" data-act="novoLinkUnhas">${I.users}Unhas, sobrancelhas e cílios</button><button class="btn full" data-act="novoLinkMerc">${I.cart}Mercadinho</button></div>`);
+ACT.novoSistema = () => sheet(`${shTop('Novo sistema para cliente', 'Gera o link de acesso. Quem entra por ele já é uso de verdade')}<div class="mais-l"><button class="btn full" data-act="novoLink">${I.cut}Barbearia</button><button class="btn full" data-act="novoLinkUnhas">${I.users}Unhas, sobrancelhas e cílios</button><button class="btn full" data-act="novoLinkMerc">${I.cart}Mercadinho</button><button class="btn full" data-act="novoLinkMarm">${I.plus}Marmoraria</button></div>`);
 function vApps() {
   carregarStats(); carregarStatsMerc();
   const todos = todosApps(), conv = [...(S.convites || [])].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')), agu = conv.filter(c => stConv(c).k === 'vence'), velhos = conv.filter(c => stConv(c).k !== 'vence');
@@ -811,7 +813,7 @@ async function abrirNovo() {
   if (n.intervalo) m.intervalo = +n.intervalo;
   CF._bidMexeu = true; pintaConf(); toast('Cadastro pronto: confira e toque em "Gerar link pronto"', 'ok');
 }
-ACT.editarLink = el => (S.convites || []).find(c => c.id === el.dataset.id)?.tipo === 'unhas' ? ACT.novoLinkUnhas({ dataset: { conv: el.dataset.id } }) : (S.convites || []).find(c => c.id === el.dataset.id)?.tipo === 'mercadinho' ? ACT.novoLinkMerc({ dataset: { conv: el.dataset.id } }) : ACT.novoLink({ dataset: { conv: el.dataset.id } });
+ACT.editarLink = el => (S.convites || []).find(c => c.id === el.dataset.id)?.tipo === 'marmoraria' ? ACT.novoLinkMarm({ dataset: { conv: el.dataset.id } }) : (S.convites || []).find(c => c.id === el.dataset.id)?.tipo === 'unhas' ? ACT.novoLinkUnhas({ dataset: { conv: el.dataset.id } }) : (S.convites || []).find(c => c.id === el.dataset.id)?.tipo === 'mercadinho' ? ACT.novoLinkMerc({ dataset: { conv: el.dataset.id } }) : ACT.novoLink({ dataset: { conv: el.dataset.id } });
 function pintaConf() {
   const m = CF.m, inp = (k, v, ph = '', t = 'text', ex = '') => `<input data-in="cf" data-k="${k}" type="${t}" value="${esc(v ?? '')}" placeholder="${esc(ph)}" ${ex}>`;
   const sc = $('#sheet .sh')?.scrollTop || 0, jaAberto = !$('#sheet').hidden && $('#sheet').classList.contains('cf');
@@ -907,12 +909,12 @@ function linkPronto(id, d) {
     <ol class="passos"><li>Mande o link pro dono da barbearia</li><li>Ele abre e entra com o Gmail dele</li><li>Toca em <b>Criar minha barbearia</b>: o sistema já abre com a logo, a equipe, os cortes e os horários que você configurou. Aparece aqui em Apps</li></ol>
     <div class="sh-foot col">${d.whatsapp ? `<button class="btn wa" data-act="enviarLink" data-id="${id}">${I.wa}Mandar no WhatsApp</button>` : ''}<button class="btn ghost" data-act="ir" data-v="apps">Ok</button></div>`);
 }
-const msgLink = c => c.tipo === 'unhas' ? `Oi! Aqui é o Hangel, da *HR Smart*.\n\nSeu acesso ao sistema do *${c.empresa}* está pronto.\n\n1. Abra no celular: ${linkConvite(c.id, 'unhas')}\n2. Instale o aplicativo, a tela mostra onde tocar\n3. Abra pelo ícone novo e crie seu acesso${c.email ? ', com o e-mail *' + c.email + '*' : ''}\n\nO convite é só seu e funciona uma vez.` : c.tipo === 'mercadinho' ? `Oi! 👋 Aqui é o Hangel, da *HR Smart*.\n\nSeu acesso ao sistema do *${c.empresa}* está pronto 🛒\n\n1. Abra este link: ${linkConvite(c.id, 'mercadinho')}\n2. Entre com o Gmail ${c.email ? '*' + c.email + '*' : 'que vai ser o administrador'}\n3. Toque em *Criar meu mercadinho*\n\nO link vale até ${dataCurta(c.validoAte)} e é só pra você. Qualquer dúvida, me chama!` : `Oi! 👋 Aqui é o Hangel, da *HR Smart*.\n\nSeu acesso ao sistema da *${c.empresa}* está pronto 💈\n\n1. Abra este link: ${linkConvite(c.id)}\n2. Entre com o Gmail ${c.email ? '*' + c.email + '*' : 'que vai ser o administrador'}\n3. Toque em *Criar minha barbearia*\n\nO link vale até ${dataCurta(c.validoAte)} e é só pra você. Qualquer dúvida, me chama!`;
+const msgLink = c => ['unhas', 'marmoraria'].includes(c.tipo) ? `Oi! Aqui é o Hangel, da *HR Smart*.\n\nSeu acesso ao sistema do *${c.empresa}* está pronto.\n\n1. Abra no celular: ${linkConvite(c.id, c.tipo)}\n2. Instale o aplicativo, a tela mostra onde tocar\n3. Abra pelo ícone novo e crie seu acesso${c.email ? ', com o e-mail *' + c.email + '*' : ''}\n\nO convite é só seu e funciona uma vez.` : c.tipo === 'mercadinho' ? `Oi! 👋 Aqui é o Hangel, da *HR Smart*.\n\nSeu acesso ao sistema do *${c.empresa}* está pronto 🛒\n\n1. Abra este link: ${linkConvite(c.id, 'mercadinho')}\n2. Entre com o Gmail ${c.email ? '*' + c.email + '*' : 'que vai ser o administrador'}\n3. Toque em *Criar meu mercadinho*\n\nO link vale até ${dataCurta(c.validoAte)} e é só pra você. Qualquer dúvida, me chama!` : `Oi! 👋 Aqui é o Hangel, da *HR Smart*.\n\nSeu acesso ao sistema da *${c.empresa}* está pronto 💈\n\n1. Abra este link: ${linkConvite(c.id)}\n2. Entre com o Gmail ${c.email ? '*' + c.email + '*' : 'que vai ser o administrador'}\n3. Toque em *Criar minha barbearia*\n\nO link vale até ${dataCurta(c.validoAte)} e é só pra você. Qualquer dúvida, me chama!`;
 ACT.copiarLink = async el => { try { await navigator.clipboard.writeText(linkConvite(el.dataset.id, el.dataset.t)); toast('Link copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 ACT.enviarLink = el => { const c = { id: el.dataset.id, ...(S.convites || []).find(x => x.id === el.dataset.id) }; open(waLink(c.whatsapp, msgLink(c)), '_blank'); };
 ACT.cancelarLink = async el => { if (!confirm('Cancelar este link? Quem tiver ele não consegue mais criar a barbearia.')) return; await DB.set('/convites', el.dataset.id, { cancelado: true }, true); toast('Link cancelado'); };
 ACT.suspender = el => {
-  const b = [...(S.bars || []), ...(S.mercs || []), ...(S.ests || [])].find(x => x.id === el.dataset.b);
+  const b = [...(S.bars || []), ...(S.mercs || []), ...(S.ests || []), ...(S.marms || [])].find(x => x.id === el.dataset.b);
   sheet(`${shTop('Suspender o sistema', esc(b?.nome || ''))}
     <p class="mut">Ao suspender, todo mundo do sistema (dono e equipe) vê uma tela de "Sistema suspenso" com um botão pra falar com você. Os dados ficam guardados e voltam quando você reativar.</p>
     <div class="form"><label><span>Mensagem que eles vão ver</span><textarea id="sMot" rows="2">Mensalidade em atraso. Fale com a HR Smart pra liberar o sistema.</textarea></label></div>
@@ -1011,7 +1013,7 @@ ACT.criarLinkMerc = async el => {
   if (!m.nome) return toast('Informe o nome do mercadinho', 'erro');
   m.equipe = m.equipe.map(n => n.trim()).filter(Boolean);
   const bid = slugB(CM.bid || m.nome); if (!bid) return toast('Informe o código do sistema', 'erro');
-  if ([...(S.bars || []), ...(S.mercs || []), ...(S.ests || [])].some(b => b.id === bid)) return toast('Já existe um sistema com esse código. Troque o código.', 'erro');
+  if ([...(S.bars || []), ...(S.mercs || []), ...(S.ests || []), ...(S.marms || [])].some(b => b.id === bid)) return toast('Já existe um sistema com esse código. Troque o código.', 'erro');
   if ((S.convites || []).some(c => c.bid === bid && c.id !== CM.convId && stConv(c).k === 'vence')) return toast('Já tem um link aguardando com esse código', 'erro');
   if (CM.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(CM.email)) return toast('Gmail do dono inválido', 'erro');
   if (el) el.disabled = true;
@@ -1075,7 +1077,7 @@ IN.cu = el => { const k = el.dataset.k; let v = el.value; if (k === 'bid') { v =
 ACT.criarLinkUnhas = async el => {
   const empresa = (CU.empresa || '').trim(), bid = slugB(CU.bid || empresa); if (!empresa || !bid) return toast('Informe o nome do estúdio', 'erro');
   if (CU.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(CU.email)) return toast('Confira o e-mail da dona', 'erro');
-  if ([...(S.bars || []), ...(S.mercs || []), ...(S.ests || [])].some(b => b.id === bid)) return toast('Já existe um sistema com esse código. Troque o código.', 'erro');
+  if ([...(S.bars || []), ...(S.mercs || []), ...(S.ests || []), ...(S.marms || [])].some(b => b.id === bid)) return toast('Já existe um sistema com esse código. Troque o código.', 'erro');
   if ((S.convites || []).some(c => c.bid === bid && c.id !== CU.id && stConv(c).k === 'vence')) return toast('Já tem um link aguardando com esse código', 'erro');
   if (el) el.disabled = true;
   const id = CU.id || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
@@ -1085,6 +1087,26 @@ ACT.criarLinkUnhas = async el => {
   } catch (e) { toast('Erro: ' + (e.code || e.message), 'erro'); if (el) el.disabled = false; }
 };
 
+// ======================================================= MARMORARIA (sistema marmoraria/ · mesmo Firebase). Dados dos clientes dela não aparecem aqui.
+let CMM = null;
+ACT.novoLinkMarm = el => {
+  const c = (S.convites || []).find(x => x.id === el?.dataset?.conv); CMM = c ? { id: c.id, empresa: c.empresa, email: c.email || '', whatsapp: c.whatsapp || '', cidade: c.cidade || '', bid: c.bid } : { empresa: '', email: '', whatsapp: '', cidade: '', bid: '' };
+  const inp = (k, v, ph = '', t = 'text') => `<input data-in="cm" data-k="${k}" type="${t}" value="${esc(v ?? '')}" placeholder="${esc(ph)}">`;
+  sheet(`${shTop(c ? 'Editar a marmoraria' : 'Nova marmoraria', 'As pedras, cubas e serviços já vêm cadastrados com preços de exemplo. O dono troca pelos dele.')}<div class="form">
+    <label><span>Nome da marmoraria</span>${inp('empresa', CMM.empresa, 'Ex.: Marmoraria Modelo')}</label><label><span>E-mail do dono (pode deixar vazio)</span>${inp('email', CMM.email, 'dono@gmail.com', 'email')}<small class="mut">Preenchido: só esse e-mail usa o convite. Vazio: vale para a primeira pessoa que abrir.</small></label>
+    <div class="row2"><label><span>WhatsApp</span>${inp('whatsapp', telBonito(CMM.whatsapp), '(74) 9 9999-9999', 'tel')}</label><label><span>Cidade</span>${inp('cidade', CMM.cidade)}</label></div>
+    <label><span>Código (vai no link do catálogo)</span>${CMM.id ? `<input value="${esc(CMM.bid)}" disabled>` : inp('bid', CMM.bid, 'marmoraria-modelo')}</label>${CMM.id ? '' : campoPlano({ plano: 'teste' }, 'Marmoraria')}</div>
+    <div class="sh-foot"><button class="btn ghost" data-act="fechar">Cancelar</button><button class="btn pri" data-act="criarLinkMarm">${I.check}${c ? 'Salvar' : 'Gerar link pronto'}</button></div>`);
+};
+IN.cm = el => { const k = el.dataset.k; let v = el.value; if (k === 'bid') { v = slugB(v); CMM._b = 1; } if (k === 'whatsapp') v = telLimpo(v); if (k === 'email') v = v.trim().toLowerCase(); CMM[k] = v; if (k === 'empresa' && !CMM._b && !CMM.id) { CMM.bid = slugB(v); const b = $('[data-in=cm][data-k=bid]'); if (b) b.value = CMM.bid; } };
+ACT.criarLinkMarm = async el => {
+  const empresa = (CMM.empresa || '').trim(), bid = slugB(CMM.bid || empresa); if (!empresa || !bid) return toast('Informe o nome da marmoraria', 'erro'); if (CMM.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(CMM.email)) return toast('Confira o e-mail do dono', 'erro');
+  if (!CMM.id && (lojaDe(bid) || licDe(bid) || (S.convites || []).some(c => c.bid === bid && !c.cancelado))) return toast('Já existe um sistema ou convite com esse código. Troque o código.', 'erro');
+  el.disabled = true; const id = CMM.id || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''), ag = new Date().toISOString(), pl = CMM.id ? null : lePlano(), d = { tipo: 'marmoraria', sistema: 'marmoraria', empresa, email: CMM.email, whatsapp: CMM.whatsapp || '', cidade: (CMM.cidade || '').trim(), bid, validoAte: addDays(hoje(), 60), usado: false, ...(CMM.id ? { editadoEm: ag } : { criadoEm: ag }) };
+  try { if (pl) await DB.set('/licencas', bid, { ...pl, contato: S.cfg?.whatsapp || '' }, true); await DB.set('/convites', id, d, !!CMM.id); if (CMM.id) { fechar(); return toast('Salvo', 'ok'); }
+    sheet(`${shTop('Link pronto', esc(empresa))}<div class="link-box"><code>${esc(linkConvite(id, 'marmoraria'))}</code><button class="btn sm" data-act="copiarLink" data-id="${id}" data-t="marmoraria">${I.copy}Copiar</button></div><ol class="passos"><li>Mande o convite para o dono. Ele funciona uma vez só</li><li>Ele instala o aplicativo: a tela mostra onde tocar</li><li>Abre pelo ícone novo e cria o acesso</li></ol><div class="sh-foot"><button class="btn wa" data-act="enviarLink" data-id="${id}">${I.wa}Mandar no WhatsApp</button><button class="btn pri" data-act="fechar">Pronto</button></div>`);
+  } catch (e) { toast('Erro: ' + (e.code || e.message), 'erro'); el.disabled = false; }
+};
 
 // ======================================================= PEDIDOS COM FOTOS (o cliente manda de dentro do sistema; as fotos vêm em /envios com `pedido`)
 const fotosPed = id => (S.envios || []).filter(e => e.pedido === id && e.status !== 'enviando' && !e.apagado).sort((a, b) => a.ordem - b.ordem);
@@ -1099,7 +1121,7 @@ ACT.pedAbrir = el => {
 };
 ACT.pedFaz = async el => { el.disabled = true; try { await DB.set('/hrsm_pedidos', el.dataset.id, { fazendo: new Date().toISOString() }, true); toast('O cliente vai ver que você está fazendo', 'ok'); } catch (e) { toast('Não salvou: ' + (e.code || e.message), 'erro'); } };
 // Tudo pronto pra mandar: cada foto vira uma imagem com a legenda embaixo, e o texto do pedido vai junto
-const PASTA = { unhas: 'unhas/', barbearia: 'barbearia/', mercadinho: 'mercadinho/', padaria: 'mercadinho/', pedidocerto: 'pedidocerto/', celulares: 'celulares/' };
+const PASTA = { unhas: 'unhas/', barbearia: 'barbearia/', mercadinho: 'mercadinho/', padaria: 'mercadinho/', pedidocerto: 'pedidocerto/', celulares: 'celulares/', marmoraria: 'marmoraria/' };
 function textoPed(x, l) { return [`Pedido de um cliente da HR Smart para você ajustar no sistema.`, `Cliente: ${x.loja || x.bid} (código ${x.bid})`, `Sistema: ${x.sistema || ''}${PASTA[x.sistema] ? `, pasta ${PASTA[x.sistema]} do repositório hrsmart` : ''}`, `Tipo: ${TIPO_PED[x.tipo] || 'Pedido'}`, '', ...(l.length && /^Foto \d: /.test(x.texto || '') ? ['O pedido está nas legendas das fotos.'] : ['O que ele pediu:', x.texto || '']), ...(l.length ? ['', 'Fotos (o círculo vermelho mostra o lugar):', ...l.map((e, i) => `${i + 1}. ${e.desc || 'sem legenda'}`)] : []), '', 'Quando terminar, me diga em uma frase o que mudou e onde achar, para eu responder o cliente.'].join('\n'); }
 async function cartaz(x, e, i, n) {
   const im = new Image(); im.src = await fotoPed(e); await im.decode(); const W = 1080, k = Math.min(W / im.width, 1500 / im.height), w = im.width * k, h = im.height * k, c = document.createElement('canvas'), g = c.getContext('2d'), F = '"Manrope",system-ui,sans-serif';
@@ -1124,8 +1146,8 @@ ACT.pedClaude = async el => {
 
 // ======================================================= COMBINADO COM CADA CLIENTE: teste grátis, mensalidade ou de graça (fica em /licencas/{código})
 const PLANOS = { teste: ['Teste grátis de 7 dias', 'Depois disso o sistema pausa e guarda tudo'], mensal: ['Mensalidade', 'Cliente pagando'], gratis: ['De graça', 'Sem prazo e sem cobrança'] };
-const sistemaDe = bid => (S.bars || []).some(b => b.id === bid) ? 'Barbearia' : (S.mercs || []).some(b => b.id === bid) ? 'Mercadinho' : ({ olhar: 'Sobrancelhas e cílios', completo: 'Estúdio completo' })[(S.ests || []).find(b => b.id === bid)?.ramo] || 'Estúdio de unhas';
-const lojaDe = bid => [...(S.bars || []), ...(S.mercs || []), ...(S.ests || [])].find(b => b.id === bid);
+const sistemaDe = bid => (S.marms || []).some(b => b.id === bid) ? 'Marmoraria' : (S.bars || []).some(b => b.id === bid) ? 'Barbearia' : (S.mercs || []).some(b => b.id === bid) ? 'Mercadinho' : ({ olhar: 'Sobrancelhas e cílios', completo: 'Estúdio completo' })[(S.ests || []).find(b => b.id === bid)?.ramo] || 'Estúdio de unhas';
+const lojaDe = bid => [...(S.bars || []), ...(S.mercs || []), ...(S.ests || []), ...(S.marms || [])].find(b => b.id === bid);
 const sugTxt = s => SUG[s] ? `sugestão para ${s}: ${brl(SUG[s])}` : '';
 function sobraTeste(l) { if (l?.plano !== 'teste') return null; const de = (l.testeDe || lojaDe(l.id)?.criadoEm || '').slice(0, 10); return de ? (+l.testeDias || 7) - Math.max(0, diasEntre(de, hoje())) : null; }
 function chipPlano(l) { if (!l?.plano) return ''; const f = sobraTeste(l); return l.plano === 'teste' ? `<i class="chip ${f > 2 || f == null ? 'aberta' : f > 0 ? 'hoje' : 'atrasada'}">${f == null ? 'Teste: ainda não entrou' : f > 0 ? `Teste: ${f === 1 ? 'último dia' : `faltam ${f} dias`}` : 'Teste terminou'}</i>` : l.plano === 'gratis' ? '<i class="chip credito">De graça</i>' : `<i class="chip aberta">${l.valorMes ? brl(l.valorMes) + '/mês' : 'Mensalidade'}</i>`; }
@@ -1146,7 +1168,7 @@ function blocoTestes() {
   return `<section class="card"><h3>${I.bell} Testes grátis</h3>${l.map(x => `<div class="ped-i"><div><b>${esc(lojaDe(x.id).nome || x.id)}</b> ${chipPlano(x)}<br><small class="mut">${sistemaDe(x.id)}${x.valorMes ? ` · depois, ${brl(x.valorMes)} por mês` : ''}</small></div><div class="ped-b"><button class="btn sm" data-act="maisTeste" data-b="${esc(x.id)}">Mais 7 dias</button><button class="btn sm pri" data-act="combinado" data-b="${esc(x.id)}">Combinar</button></div></div>`).join('')}${pc}</section>`;
 }
 // ---------- Quem instalou e pediu teste grátis (kit/teste): o Hangel libera ou não. Fica em /hrsm_pedidos, tipo 'teste' ----------
-const SIS_T = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', padaria: 'Padaria', unhas: 'Estúdio', pedidocerto: 'Pedido Certo' }, RAMO_T = { unhas: 'unhas', olhar: 'sobrancelhas e cílios', completo: 'unhas, sobrancelhas e cílios' };
+const SIS_T = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', padaria: 'Padaria', unhas: 'Estúdio', marmoraria: 'Marmoraria', pedidocerto: 'Pedido Certo' }, RAMO_T = { unhas: 'unhas', olhar: 'sobrancelhas e cílios', completo: 'unhas, sobrancelhas e cílios' };
 const nomeSisT = x => (SIS_T[x.sistema] || x.sistema || '') + (x.ramo ? ' de ' + (RAMO_T[x.ramo] || x.ramo) : '') + (x.sistema === 'pedidocerto' ? ' no computador' : '');
 const zapT = x => x.whatsapp ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.whatsapp, `Oi, ${x.nome || ''}! Aqui é o Hangel, da HR Smart. Recebi seu pedido de teste do sistema para ${x.loja}.`)}">${I.wa}WhatsApp</a>` : '';
 function blocoQuerTestar() {
@@ -1173,10 +1195,10 @@ ACT.testeLibOk = async el => {
     else {
       const usado = b => lojaDe(b) || (S.convites || []).some(c => c.bid === b) || licDe(b), base = slugB(x.loja) || SIS_T[x.sistema].toLowerCase(); let bid = base; for (let i = 2; usado(bid); i++) bid = base.slice(0, 26) + '-' + i;
       const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''), merc = ['mercadinho', 'padaria'].includes(x.sistema);
-      const modelo = x.sistema === 'unhas' ? { ramo: x.ramo || 'unhas' } : merc ? { nome: x.loja, logo: '', cnpj: '', endereco: '', largura: 58, balanca: true, descontoCaixaPct: 5, msgCupom: 'Obrigado pela preferência! Volte sempre.', equipe: [], ...(x.sistema === 'padaria' ? { segmento: 'padaria' } : {}) } : { ...modeloPadrao(x.loja), barbeiros: [{ nome: x.nome, comissao: 0, dono: true }] };
+      const modelo = x.sistema === 'marmoraria' ? {} : x.sistema === 'unhas' ? { ramo: x.ramo || 'unhas' } : merc ? { nome: x.loja, logo: '', cnpj: '', endereco: '', largura: 58, balanca: true, descontoCaixaPct: 5, msgCupom: 'Obrigado pela preferência! Volte sempre.', equipe: [], ...(x.sistema === 'padaria' ? { segmento: 'padaria' } : {}) } : { ...modeloPadrao(x.loja), barbeiros: [{ nome: x.nome, comissao: 0, dono: true }] };
       await DB.batch([
         { op: 'set', col: '/licencas', id: bid, data: { plano: 'teste', testeDias: TD, valorMes: valor, contato }, merge: true },
-        { op: 'set', col: '/convites', id, data: { ...(x.sistema === 'unhas' ? { tipo: 'unhas' } : merc ? { tipo: 'mercadinho' } : {}), sistema: x.sistema === 'padaria' ? 'mercadinho' : x.sistema, empresa: x.loja, email: x.email, whatsapp: x.whatsapp, cidade: x.cidade, bid, cliente: '', contato, validoAte: addDays(hoje(), 60), usado: false, criadoEm: ag, modelo, pedido: x.id } },
+        { op: 'set', col: '/convites', id, data: { ...(['unhas', 'marmoraria'].includes(x.sistema) ? { tipo: x.sistema } : merc ? { tipo: 'mercadinho' } : {}), sistema: x.sistema === 'padaria' ? 'mercadinho' : x.sistema, empresa: x.loja, email: x.email, whatsapp: x.whatsapp, cidade: x.cidade, bid, cliente: '', contato, validoAte: addDays(hoje(), 60), usado: false, criadoEm: ag, modelo, pedido: x.id } },
         { op: 'set', col: '/hrsm_pedidos', id: x.id, data: { ...fim, convite: id, lojaBid: bid }, merge: true }]);
     }
     const tx = `Oi, ${x.nome}! Aqui é o Hangel, da HR Smart. Seu teste grátis de ${TD === 1 ? '1 dia' : TD + ' dias'} para ${x.loja} está liberado. É só abrir o ${x.sistema === 'pedidocerto' ? 'Pedido Certo no computador' : 'aplicativo'} de novo.`;
@@ -1270,6 +1292,7 @@ const SEGMENTOS = {
   unhas: { nome: 'Estúdio de unhas', demo: n => `../unhas/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema do estúdio de unhas' },
   olhar: { nome: 'Sobrancelhas e cílios', demo: n => `../unhas/olhar.html?loja=${encodeURIComponent(n)}`, sistema: 'Sistema de sobrancelhas e cílios' },
   completo: { nome: 'Unhas, sobrancelhas e cílios', demo: n => `../unhas/completo.html?loja=${encodeURIComponent(n)}`, sistema: 'Sistema de unhas, sobrancelhas e cílios' },
+  marmoraria: { nome: 'Marmoraria', demo: n => `../marmoraria/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema da marmoraria' },
   outro: { nome: 'Outro', demo: () => '../site/', sistema: 'Sistemas da HR Smart' },
 };
 const ETAPAS = [['novo', 'Para contatar'], ['contato', 'Contatado'], ['demo', 'Demo enviada'], ['negocia', 'Negociando'], ['fechado', 'Fechou'], ['perdido', 'Não quis']];
@@ -1313,6 +1336,8 @@ const DEMOS_TODAS = [
   ['Estúdio de unhas', '../unhas/index.html?demo', 'Agenda online com sinal no Pix, clientes, caixa e atendente que lembra da manutenção'],
   ['Sobrancelhas e cílios', '../unhas/olhar.html', 'Agenda online, ficha de saúde do olhar, mapping de cada cliente e atendente'],
   ['Estúdio completo', '../unhas/completo.html', 'Unhas, sobrancelhas e cílios no mesmo sistema: ficha, cuidados e retorno de cada serviço'],
+  ['Marmoraria', '../marmoraria/index.html?demo', 'Orçamento com medidas e bordas, catálogo de pedras e cubas, proposta em PDF, ficha de corte e produção'],
+  ['Catálogo online (marmoraria)', '../marmoraria/catalogo.html?demo', 'O link que o cliente da marmoraria usa para escolher a pedra'],
   ['Site da HR Smart', '../site/', 'Vitrine com todos os sistemas'],
 ];
 function vVendas() {

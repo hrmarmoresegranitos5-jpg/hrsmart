@@ -5,7 +5,7 @@
    Enquanto espera, confere sozinho; quando a HR Smart libera, chama liberado() com o convite. */
 (function () {
   'use strict';
-  var AV = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev/hr/pedido', NOME = { barbearia: 'da barbearia', mercadinho: 'do mercadinho', padaria: 'da padaria', unhas: 'do estúdio' };
+  var AV = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev/hr/pedido', NOME = { barbearia: 'da barbearia', mercadinho: 'do mercadinho', padaria: 'da padaria', unhas: 'do estúdio', marmoraria: 'da marmoraria' };
   var esc = function (s) { var d = document.createElement('i'); d.textContent = s == null ? '' : s; return d.innerHTML.replace(/"/g, '&quot;'); };
   var tel = function (t) { t = String(t || '').replace(/\D/g, ''); return t.length === 10 || t.length === 11 ? '55' + t : t; };
   function idDe(o) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode('teste|' + o.sistema + '|' + o.user.uid)).then(function (b) { return 'p' + Array.from(new Uint8Array(b)).slice(0, 14).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }); }

@@ -1,14 +1,16 @@
 // HR Smart · Vender: fila do dia, mensagem certa para cada etapa, proposta e fechamento (vira cliente, implantação e acesso).
 // Nada é enviado sozinho: cada mensagem abre no WhatsApp para o Hangel conferir e mandar, uma loja por vez.
-export const IMPLANTACAO = { barbearia: 199, mercadinho: 299, padaria: 299, unhas: 99, olhar: 99, completo: 99 }; // sugestão de partida, o valor é digitado em cada proposta
-const SIS = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', padaria: 'Mercadinho', unhas: 'Estúdio de unhas', olhar: 'Sobrancelhas e cílios', completo: 'Estúdio completo', celulares: 'Ordem de serviço (assistência)', roupas: 'Loja / vitrine', bar: 'Pedido Certo (lanchonete)' };
+export const IMPLANTACAO = { barbearia: 199, mercadinho: 299, padaria: 299, unhas: 99, olhar: 99, completo: 99, marmoraria: 349 }; // sugestão de partida, o valor é digitado em cada proposta
+const SIS = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', padaria: 'Mercadinho', unhas: 'Estúdio de unhas', olhar: 'Sobrancelhas e cílios', completo: 'Estúdio completo', marmoraria: 'Marmoraria', celulares: 'Ordem de serviço (assistência)', roupas: 'Loja / vitrine', bar: 'Pedido Certo (lanchonete)' };
 const DOR = {
+  marmoraria: 'Hoje o orçamento de uma bancada você faz na calculadora ou já usa algum sistema?',
   barbearia: 'Hoje, quando o cliente quer marcar, ele chama no WhatsApp ou marca sozinho pelo link?',
   mercadinho: 'Hoje o fiado e o estoque de vocês ficam no caderno ou já usam algum sistema?',
   padaria: 'Hoje as encomendas e o caixa de vocês ficam no caderno ou já usam algum sistema?',
   unhas: 'Hoje você marca suas clientes no caderno ou pelo WhatsApp mesmo?', olhar: 'Hoje você marca suas clientes no caderno ou pelo WhatsApp mesmo?', completo: 'Hoje você marca suas clientes no caderno ou pelo WhatsApp mesmo?',
 };
 const GANHO = {
+  marmoraria: 'Você põe as medidas no celular e a proposta sai com a pedra, o valor à vista e no cartão, na frente do cliente.',
   barbearia: 'O cliente marca sozinho pelo link, você vê a agenda e a fila no celular e a comissão de cada barbeiro sai pronta.',
   mercadinho: 'Caixa com leitor e balança, fiado com o nome de cada um e o que vendeu no dia aparecendo no seu celular.',
   padaria: 'Pão por peso, encomenda com data e o caixa do dia aparecendo no seu celular.',
@@ -91,7 +93,7 @@ export function vender(C) {
   ACT.vMetaOk = async () => { const n = Math.min(50, Math.max(1, Math.round(+$('#vmN').value) || 3)); S.cfg.metaVendas = n; await DB.set('/hrsm', 'config', { metaVendas: n }, true); fechar(); render(); toast('Meta salva', 'ok'); };
 
   // ---- colar lista: "Nome; ramo; WhatsApp; observação", uma loja por linha
-  const ramo = t => { t = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return /barb/.test(t) ? 'barbearia' : /padar|panif|confeit/.test(t) ? 'padaria' : /merc|mini ?box/.test(t) ? 'mercadinho' : /complet|salao|studio|estudio|beleza/.test(t) ? 'completo' : /unha|manic|nail/.test(t) ? 'unhas' : /sobranc|cilio|lash/.test(t) ? 'olhar' : /cel|iphone|assist/.test(t) ? 'celulares' : /constru/.test(t) ? 'construcao' : /farm/.test(t) ? 'farmacia' : /roup|moda/.test(t) ? 'roupas' : /bar|lanch|pizz|restaur/.test(t) ? 'bar' : 'outro'; };
+  const ramo = t => { t = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return /marmor|granit/.test(t) ? 'marmoraria' : /barb/.test(t) ? 'barbearia' : /padar|panif|confeit/.test(t) ? 'padaria' : /merc|mini ?box/.test(t) ? 'mercadinho' : /complet|salao|studio|estudio|beleza/.test(t) ? 'completo' : /unha|manic|nail/.test(t) ? 'unhas' : /sobranc|cilio|lash/.test(t) ? 'olhar' : /cel|iphone|assist/.test(t) ? 'celulares' : /constru/.test(t) ? 'construcao' : /farm/.test(t) ? 'farmacia' : /roup|moda/.test(t) ? 'roupas' : /bar|lanch|pizz|restaur/.test(t) ? 'bar' : 'outro'; };
   ACT.vColar = () => sheet(`${shTop('Colar lista de lojas', 'Uma por linha: nome; ramo; WhatsApp; observação')}<div class="form"><label><span>Lojas</span><textarea id="vcT" rows="8" placeholder="Barbearia Exemplo; barbearia; 74 99999-0000; perto da praça"></textarea></label></div><div class="sh-foot"><button class="btn pri" data-act="vColarOk">${I.check}Colocar na lista</button></div>`);
   ACT.vColarOk = async () => { const ja = new Set(prospects().map(p => p.nome.toLowerCase())), novos = [];
     $('#vcT').value.split('\n').forEach(l => { const [nome, r, zap, ...o] = l.split(';').map(x => x.trim()); if (!nome || ja.has(nome.toLowerCase())) return; ja.add(nome.toLowerCase()); novos.push({ id: novoId() + novos.length, nome, seg: ramo(r || nome), zap: (zap || '').replace(/\D/g, ''), insta: '', end: '', dono: '', obs: o.join('; '), etapa: 'novo', criadoEm: new Date().toISOString() }); });

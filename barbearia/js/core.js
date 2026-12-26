@@ -49,7 +49,7 @@ export const HORARIO_PADRAO = {
 export function horarioDoDia(bar, data) {
   const dow = parseYmd(data).getDay();
   const h = (bar.horarios || HORARIO_PADRAO)[dow] || { aberto: false };
-  const fech = (bar.folgas || []).includes(data);
+  const fech = (bar.folgas || []).includes(data) || (bar.folgasBia || []).includes(data); // folgasBia: dias que o dono fechou pelo WhatsApp (não é gravado aqui: vem das folgas)
   return { aberto: !!h.aberto && !fech, ini: h.ini || '09:00', fim: h.fim || '19:00' };
 }
 

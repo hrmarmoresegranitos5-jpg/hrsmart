@@ -28,3 +28,6 @@ Cada barbearia é um documento separado (`barbearias/{id}`); o mesmo site e o me
 
 ## Cartão fidelidade digital
 `cartao.html?b=<barbearia>&k=<token>` (ou `https://<barbearia>.hrsmart.app.br/cartao.html?k=<token>`): o cliente vê os selos, salva na tela inicial e agenda. O sistema cria o token na primeira vez que manda o cartão. Os recados automáticos (cartão depois da visita, chamar quem sumiu, cadeira livre) saem pelo programa do balcão ou pelo servidor 24 h, das 9h às 20h; o cliente que responde "parar" não recebe mais. Precisa da regra `cartoes` publicada no Firestore.
+
+## Fechar o dia pelo WhatsApp
+Do número salvo em WhatsApp › "O que a Bia aprendeu", o dono escreve ou manda áudio: "amanhã não vamos abrir", "Fulano não vai trabalhar sábado", "hoje fechamos às 16h". A Bia fecha a agenda e o link, põe o aviso no site e mostra quem já estava marcado. Respostas: `avisa` (ela fala com os marcados), `não`, `desfaz`. O programa do balcão (ou o servidor 24 h) precisa estar ligado e a Bia ligada no dia.
