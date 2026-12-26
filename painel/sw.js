@@ -1,5 +1,5 @@
 // HR Smart · painel — sempre busca a versão nova (sem cache do navegador); sem internet, usa a última guardada
-const CACHE = 'hrsmart-painel-v97';
+const CACHE = 'hrsmart-painel-v98';
 // Firebase guardado à parte (mesma cópia dos outros sistemas): o painel abre mesmo sem internet
 const FB = 'hr-firebase-10.12.2', FBS = ['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}.js`);
 const guardaFB = () => caches.open(FB).then(c => Promise.all(FBS.map(u => c.match(u).then(r => r || c.add(u))))).catch(() => {});
@@ -21,5 +21,5 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL(e.notification.data?.url || './', self.registration.scope).href;
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => { const c = cs.find(x => x.url.startsWith(self.registration.scope)); return c ? c.focus() : self.clients.openWindow(url); }));
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => { const c = cs.find(x => x.url.startsWith(self.registration.scope)); return c ? (url.includes('#') && c.navigate ? c.navigate(url).then(x => (x || c).focus()).catch(() => c.focus()) : c.focus()) : self.clients.openWindow(url); }));
 });

@@ -1,6 +1,7 @@
 // HR Smart · Avisos no celular (Web Push) — barbearia e próximos sistemas
 // Rotas:  GET /chave · POST /inscrever · POST /sair · POST /avisar · POST /teste
 //         POST /ouvir (áudio do cliente → texto, Whisper na Cloudflare; o áudio não é guardado). Precisa do vínculo AI.
+//         Conversa de entrada: POST /conversa/{info,texto,arquivo,fim} (cliente com o link) e /conversa/{nova,lista,abrir,baixar,transcrever,apagar} (só admin)
 //         HR Smart: POST /hr/inscrever (painel, só admin) · POST /hr/teste · POST /hr/pedido (sistemas avisam que mandaram pedido)
 // Precisa: KV com o nome AVISOS e o segredo VAPID_D (chave privada). Nada de cliente fica guardado aqui além da inscrição do aparelho.
 const PROJETO = 'hr-smart-barbearia';
@@ -114,16 +115,78 @@ async function avisosManutencao(env, agora = Date.now()) {
   } while (cursor);
 }
 
+// ---------- Conversa de entrada do cliente (hrsmart.app.br/conversa/#codigo) ----------
+// O link nasce no painel. Quem tem o link só envia: não lê o que já foi mandado. Só o admin da HR Smart abre, ouve, transcreve e apaga. Tudo se apaga sozinho em 180 dias.
+// KV: cv:{codigo} ficha (metadata: nome, ramo, em, fim, n) · cm:{codigo}:{000} cada mensagem (metadata: id, t, p, em) · ct:{codigo}:{000} áudio transcrito
+const CV_TTL = 180 * 86400, CV_MAX = 150, CV_COD = /^[a-z2-7]{20}$/, CV_TIPOS = { 'image/jpeg': ['foto', 2.5e6], 'audio/webm': ['audio', 5e6], 'audio/mp4': ['audio', 5e6], 'audio/ogg': ['audio', 5e6], 'application/pdf': ['pdf', 1e7] };
+const cvK = (c, n) => `cm:${c}:${String(n).padStart(3, '0')}`, cvN = n => Number.isInteger(n) && n >= 0 && n < CV_MAX;
+const cvBate = (t, u) => { const a = String.fromCharCode(...u.slice(0, 12)); return t === 'image/jpeg' ? u[0] === 0xFF && u[1] === 0xD8 && u[2] === 0xFF : t === 'application/pdf' ? a.startsWith('%PDF-') : t === 'audio/webm' ? u[0] === 0x1A && u[1] === 0x45 && u[2] === 0xDF && u[3] === 0xA3 : t === 'audio/ogg' ? a.startsWith('OggS') : a.slice(4, 8) === 'ftyp'; };
+async function cvLe(req, max) {   // para de ler quando passa do limite, mesmo sem Content-Length
+  if (+req.headers.get('content-length') > max) throw [413, 'arquivo grande demais']; const l = req.body?.getReader(), p = []; let n = 0; if (!l) throw [400, 'vazio'];
+  for (; ;) { const { done, value } = await l.read(); if (done) break; n += value.length; if (n > max) { l.cancel(); throw [413, 'arquivo grande demais']; } p.push(value); } return junta(...p);
+}
+async function cvFicha(env, c) { if (!CV_COD.test(String(c || ''))) throw [404, 'link não encontrado']; const f = JSON.parse(await env.AVISOS.get('cv:' + c) || 'null'); if (!f) throw [404, 'link não encontrado']; return f; }
+const cvSobra = f => Math.max(3600, Math.round((f.em + CV_TTL * 1000 - Date.now()) / 1000));
+async function cvGrava(env, f, c, m, valor, meta) {   // o mesmo envio repetido não dobra; número já usado por outro aparelho pede o próximo
+  const k = cvK(c, m.n), ja = await env.AVISOS.getWithMetadata(k, 'stream'); if (ja.value) { await ja.value.cancel?.(); return ja.metadata?.id === m.id ? { ok: true, repetido: true } : { ocupado: true }; }
+  await env.AVISOS.put(k, valor, { expirationTtl: cvSobra(f), metadata: { id: m.id, p: m.p, em: Date.now(), ...meta } }); return { ok: true };
+}
+async function cvAvisa(env, c, titulo, texto) { const k = 'cva:' + c; if (await env.AVISOS.get(k)) return; await env.AVISOS.put(k, '1', { expirationTtl: 600 }); await mandarPara(env, await aparelhosHR(env), { titulo, texto, tag: 'cv-' + c.slice(0, 8), url: './#conversas' }); }
+async function conversa(req, env, rota, res, cors) {
+  const oq = rota.slice(10);
+  // --- cliente, com o link ---
+  if (oq === 'arquivo') {
+    const [c, n, id, p] = String(req.headers.get('x-conversa') || '').split('.'), m = { n: /^\d{1,3}$/.test(n || '') ? +n : -1, id, p }; if (!cvN(m.n) || !/^[a-z0-9]{12}$/.test(id || '') || !/^[a-z]{2,12}$/.test(p || '')) return res({ erro: 'mensagem' }, 400);
+    const f = await cvFicha(env, c), tipo = (req.headers.get('content-type') || '').split(';')[0].trim(), T = CV_TIPOS[tipo]; if (!T) return res({ erro: 'tipo de arquivo' }, 415);
+    const u = await cvLe(req, T[1]); if (!cvBate(tipo, u)) return res({ erro: 'arquivo não confere' }, 415);
+    const r = await cvGrava(env, f, c, m, u, { t: T[0], tipo }); if (r.ok && !r.repetido && f.fim) await cvAvisa(env, c, `${f.nome} mandou mais uma coisa`, T[0] === 'foto' ? 'Foto' : T[0] === 'audio' ? 'Áudio' : 'PDF'); return res(r, r.ocupado ? 409 : 200);
+  }
+  const b = JSON.parse(new TextDecoder().decode(await cvLe(req, 3e4)));
+  if (oq === 'info') { const f = await cvFicha(env, b.c); return res({ nome: f.nome, ramo: f.ramo, fim: !!f.fim }); }
+  if (oq === 'texto') {
+    const m = { n: b.n, id: String(b.id || ''), p: String(b.p || '') }, x = String(b.x || '').trim().slice(0, 4000); if (!cvN(m.n) || !/^[a-z0-9]{12}$/.test(m.id) || !/^[a-z]{2,12}$/.test(m.p) || !x) return res({ erro: 'mensagem' }, 400);
+    const f = await cvFicha(env, b.c), r = await cvGrava(env, f, b.c, m, x, { t: 'texto' }); if (r.ok && !r.repetido && f.fim) await cvAvisa(env, b.c, `${f.nome} mandou mais uma coisa`, x.slice(0, 160)); return res(r, r.ocupado ? 409 : 200);
+  }
+  if (oq === 'fim') {
+    const f = await cvFicha(env, b.c); if (f.fim) return res({ ok: true, repetido: true }); f.fim = Date.now(); f.aceite = Number(b.aceite) || 0;
+    await env.AVISOS.put('cv:' + b.c, JSON.stringify(f), { expirationTtl: cvSobra(f), metadata: { nome: f.nome, ramo: f.ramo, em: f.em, fim: f.fim } });
+    await mandarPara(env, await aparelhosHR(env), { titulo: `${f.nome} terminou de responder`, texto: 'As informações já estão no painel. Toque para ver.', tag: 'cvf-' + b.c.slice(0, 8), url: './#conversas' }); return res({ ok: true });
+  }
+  // --- painel, só admin ---
+  if (!['nova', 'lista', 'abrir', 'baixar', 'transcrever', 'apagar'].includes(oq)) return res({ erro: 'rota' }, 404);
+  await adminHR(b.idToken);
+  if (oq === 'nova') {
+    const nome = String(b.nome || '').trim().slice(0, 60), ramo = String(b.ramo || ''); if (!nome || !/^[a-z]{2,14}$/.test(ramo)) return res({ erro: 'nome e tipo' }, 400);
+    const c = [...crypto.getRandomValues(new Uint8Array(20))].map(x => 'abcdefghijklmnopqrstuvwxyz234567'[x & 31]).join(''), f = { nome, ramo, em: Date.now() };
+    await env.AVISOS.put('cv:' + c, JSON.stringify(f), { expirationTtl: CV_TTL, metadata: f }); return res({ ok: true, c, ...f });
+  }
+  if (oq === 'lista') { const o = []; let cursor; do { const l = await env.AVISOS.list({ prefix: 'cv:', cursor }); l.keys.forEach(k => o.push({ c: k.name.slice(3), ...k.metadata })); cursor = l.list_complete ? null : l.cursor; } while (cursor); return res({ lista: o.sort((x, y) => (y.fim || y.em) - (x.fim || x.em)) }); }
+  const c = String(b.c || ''); if (!CV_COD.test(c)) return res({ erro: 'link' }, 400);
+  const chaves = async pre => { const o = []; let cursor; do { const l = await env.AVISOS.list({ prefix: pre, cursor }); o.push(...l.keys); cursor = l.list_complete ? null : l.cursor; } while (cursor); return o; };
+  if (oq === 'abrir') {
+    const f = await cvFicha(env, c), ks = await chaves(`cm:${c}:`), tr = new Set((await chaves(`ct:${c}:`)).map(k => k.name.slice(-3)));
+    return res({ ficha: f, msgs: await Promise.all(ks.map(async k => { const n = k.name.slice(-3), m = k.metadata; return { n: +n, t: m.t, p: m.p, em: m.em, ...(m.t === 'texto' ? { x: await env.AVISOS.get(k.name) } : tr.has(n) ? { x: await env.AVISOS.get(`ct:${c}:${n}`) } : {}) }; })) });
+  }
+  if (oq === 'apagar') { for (const k of [...await chaves(`cm:${c}:`), ...await chaves(`ct:${c}:`)]) await env.AVISOS.delete(k.name); await env.AVISOS.delete('cv:' + c); return res({ ok: true }); }
+  if (!cvN(b.n)) return res({ erro: 'mensagem' }, 400); const a = await env.AVISOS.getWithMetadata(cvK(c, b.n), 'arrayBuffer'); if (!a.value) return res({ erro: 'não encontrei' }, 404);
+  if (oq === 'baixar') return new Response(a.value, { headers: { ...cors, 'content-type': a.metadata.tipo || 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } });
+  if (a.metadata.t !== 'audio') return res({ erro: 'não é áudio' }, 400); if (!env.AI) return res({ erro: 'transcrição desligada no servidor' }, 503);
+  const u = new Uint8Array(a.value); let bin = ''; for (let i = 0; i < u.length; i += 32768) bin += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+  const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: btoa(bin), language: 'pt', task: 'transcribe', vad_filter: true }), x = String(r?.text || '').replace(/\s+/g, ' ').trim().slice(0, 4000);
+  await env.AVISOS.put(`ct:${c}:${String(b.n).padStart(3, '0')}`, x || '(não deu para entender)', { expirationTtl: cvSobra(await cvFicha(env, c)) }); return res({ ok: true, texto: x || '(não deu para entender)' });
+}
+
 export default {
   async scheduled(ev, env, ctx) { ctx.waitUntil(avisosManutencao(env, ev.scheduledTime)); },
   async fetch(req, env) {
-    const org = req.headers.get('Origin') || '', livre = new URL(req.url).pathname === '/hr/pedido', cors = { 'Access-Control-Allow-Origin': livre ? '*' : ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type', 'Vary': 'Origin' };
+    const org = req.headers.get('Origin') || '', livre = new URL(req.url).pathname === '/hr/pedido', cors = { 'Access-Control-Allow-Origin': livre ? '*' : ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type,x-conversa', 'Vary': 'Origin' };
     const res = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...cors, 'content-type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     const rota = new URL(req.url).pathname;
     try {
       if (rota === '/chave') return res({ chave: VAPID.pub });
       if (req.method !== 'POST') return res({ ok: true, servico: 'HR Smart · avisos' });
+      if (rota.startsWith('/conversa/')) return await conversa(req, env, rota, res, cors);
       const b = await req.json();
       // O sistema avisa que mandou um pedido: o worker lê o pedido no Firestore (com o login do dono, ou sem login no Pedido Certo) e avisa o painel
       if (rota === '/hr/pedido') {
