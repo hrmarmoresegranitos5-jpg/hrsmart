@@ -90,7 +90,7 @@ function aplicarCliente(fb, m, c) {
     return false;
   });
   novos('pagamentos', 3, x => Number(x.valor) > 0 && Number(x.valor) < 100000);
-  novos('chamados', 4, x => { delete x.por; delete x.indo; delete x.ini; return ['garcom', 'conta', 'pagando', 'pix'].includes(x.tipo) || x.tipo === 'pagou' && (r.pagamentos || []).some(p => 'ag' + p.id === x.id); });
+  novos('chamados', 4, x => { delete x.por; delete x.indo; delete x.ini; return ['garcom', 'conta', 'pagando', 'pix', 'nota'].includes(x.tipo) || x.tipo === 'pagou' && (r.pagamentos || []).some(p => 'ag' + p.id === x.id); });
   // Chamado que já existe: o cliente só desiste ou diz o que precisa
   for (const x of (m.chamados || [])) {
     const antes = (fb.chamados || []).find(y => y.id === x.id), aqui = (r.chamados || []).find(y => y.id === x.id); if (!antes || !aqui || antes.ok || aqui.ok) continue;

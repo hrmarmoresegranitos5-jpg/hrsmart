@@ -26,7 +26,7 @@ export function visao(S, c) {
     else if (!p.fechado && p.itens.some(i => i.status === 'novo' || i.status === 'preparo')) r.pedidos.push(fila(p));
   }
   const n = mesa && mesa.status !== 'livre' ? mesa.n : null;
-  r.chamados = !mesa ? [] : L(S.chamados).filter(x => x.mesa === mesa.n && !x.ok && (n != null || x.tipo === 'garcom'));
+  r.chamados = !mesa ? [] : L(S.chamados).filter(x => x.mesa === mesa.n && !x.ok && x.tipo !== 'equipe' && x.tipo !== 'nota' && (n != null || x.tipo === 'garcom'));
   r.pagamentos = n == null ? [] : L(S.pagamentos).filter(x => x.mesa === n && !x.fechado);
   r.rascunhos = n != null && obj(S.rascunhos) && S.rascunhos[n] ? { [n]: S.rascunhos[n] } : {};
   const nt = so1(S.vendas || (S.vendas = []), l => { const v = l.filter(x => x.nota).map(x => x.nota); return { q: v.length, s: v.reduce((a, b) => a + b, 0) }; });
@@ -143,6 +143,12 @@ export function aplicaCliente(S, d, c, agora = Date.now()) {
   const ix = c.mesa ? L(r.mesas).findIndex(m => m.codigo === c.mesa) : -1, m = ix >= 0 ? r.mesas[ix] : null;
   if (m) {
     for (const x of lista(d, 'chamados').slice(0, 8)) {
+      if (obj(x) && x.tipo === 'nota' && x.mesa === m.n) {   // nota do atendimento: só para quem pagou nesta mesa há pouco
+        const rec = y => y.mesa === m.n && agora - y.em < 3 * 36e5; if (![1, 2, 3, 4, 5].includes(x.nota) || !L(r.pagamentos).some(rec)) continue;
+        const ix2 = L(r.chamados).findIndex(y => y.id === x.id); if (ix2 >= 0) { const y = r.chamados[ix2]; if (y.tipo === 'nota' && y.mesa === m.n && !y.motivo && txt(x.motivo, 40)) mexe('chamados')[ix2] = { ...y, motivo: txt(x.motivo, 40) }; continue; }
+        if (!/^[a-z0-9]{4,12}$/.test(x.id) || L(r.chamados).filter(y => y.tipo === 'nota' && rec(y)).length >= 8) continue;
+        mexe('chamados').push({ id: x.id, mesa: m.n, tipo: 'nota', nota: x.nota, ...(txt(x.motivo, 40) ? { motivo: txt(x.motivo, 40) } : {}), ...(txt(x.quem, 20) ? { quem: txt(x.quem, 20) } : {}), em: agora, ok: x.nota > 3 || m.status === 'livre' }); continue;
+      }
       if (!obj(x) || !['garcom', 'conta', 'pix', 'pagando'].includes(x.tipo) || x.mesa !== m.n) continue;
       const ja = L(r.chamados).findIndex(y => y.id === x.id);
       if (ja >= 0 || x.ok) {   // o que já existe: o cliente só desiste ou diz o que precisa; quem assumiu é coisa da equipe

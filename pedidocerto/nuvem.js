@@ -199,11 +199,11 @@
       if (jaTem && b) { const r = await navigator.serviceWorker.getRegistration('./'), s = r && await r.pushManager.getSubscription(); if (s) { await fetch('api/aviso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sair: s.endpoint }) }); await s.unsubscribe(); } localStorage.removeItem(DA); render(); return toast('Avisos desligados'); }
       if (await Notification.requestPermission() !== 'granted') { toast('O celular bloqueou os avisos. Libere nas configurações do navegador.'); return; }
       await navigator.serviceWorker.register('aviso-sw.js'); const r = await navigator.serviceWorker.ready, k = (await (await fetch('api/aviso')).json()).chave, bin = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-      const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bin }), x = await fetch('api/aviso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: s }) });
+      const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bin }), x = await fetch('api/aviso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: s, ...(eq && ui.gar.user ? { quem: ui.gar.user, pausa: sessionStorage.getItem('pc_at_pausa') === '1' } : {}) }) });
       if (!x.ok) throw Error((await x.json()).erro); localStorage.setItem(DA, '1'); if (b) { render(); toast('Avisos ligados neste aparelho'); }
     } catch (e) { if (b) toast('Não deu para ligar os avisos neste navegador'); } finally { if (b) b.disabled = false; }
   }
   const botaoAviso = t => { const on = avisoLigado(); return `<button class="btn av-bt noprint" aria-pressed="${on}" onclick="PCNuvem.ligaAviso(this)">${on ? 'Avisos ligados' : t || 'Avisar com a tela fechada'}</button>`; };
 
-  window.PCNuvem = { ligaAviso, botaoAviso, enviar, inicia, pix, cupom, comeca, aparelhos, brcode, depois: f => { if (indo || sujo || falhas) depois.push(f); else f(); }, espera: () => indo || sujo || falhas > 0 };
+  window.PCNuvem = { avisoLigado, ligaAviso, botaoAviso, enviar, inicia, pix, cupom, comeca, aparelhos, brcode, depois: f => { if (indo || sujo || falhas) depois.push(f); else f(); }, espera: () => indo || sujo || falhas > 0 };
 })();

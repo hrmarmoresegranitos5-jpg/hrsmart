@@ -1,4 +1,11 @@
 # Handoff — onde paramos (16/12/2026, tarde)
+- **Pedido Certo: avisos na tela de bloqueio e mais atendimento** (26/12, pedido do Hangel; SW `pedidocerto-v75`; no ramo `teste-gratis`, espera o sim dele com as 3 entregas anteriores):
+  · `aviso-sw.js` (também importado pelo `sw.js`): aviso fica na tela de bloqueio, vibra, com botões "Tô indo" e "Agora não". Na nuvem "Tô indo" chama `api/vou` sem abrir o app: o servidor descobre o garçom pela inscrição deste aparelho e o primeiro leva; para os outros o aviso muda sem som e sai (`some`).
+  · Servidor (`worker.js`, `avisos.js`, `regras.js`): a inscrição guarda `quem` e `pausa`; `para: 'garcom'` vai só aos garçons (sem nenhum inscrito, vai a toda a equipe); alarme avisa de novo após 2 min sem ninguém ir ou 6 min de quem disse que ia (`agenda`, `demorou`; a limpeza diária passou para `limpaEm`). **Só vale depois de publicar o worker à mão.**
+  · Demonstração não tem servidor: Avisos › "Testar na tela de bloqueio" mostra um chamado de exemplo no próprio celular.
+  · Novos: Pedir ajuda (garçom), Chamar garçom (cozinha e caixa) = chamado `equipe`; pausa; nota do atendimento (`notamesa`, nota até 3 avisa os garçons, vai para `v.nota`); mesa há 40 min sem pedir (`oferece`).
+  · iPhone: só com o app na Tela de Início, e o botão no aviso pode não aparecer (tocar abre o app).
+  · Testes: `testes/bloqueio.py`, `testes/atende.py`, `pedidocerto-worker/teste/bloqueio.py`.
 - **Pedido Certo: atendimento das mesas** (26/12, pedido do Hangel: botão Pagar, avisos caindo para os garçons, "Tô indo" some para os outros, agradecer com tudo certinho; SW `pedidocerto-v74`; no ramo `teste-gratis`, espera o sim dele junto com contas das mesas e a correção dos cortes). `atende.js|css` (`PCAtende`), todos os ramos:
   · Cliente: "Pagar" (minha parte, tudo, dividir igual; Pix, cartão, dinheiro com troco). Chamar garçom continua em um toque; depois pode dizer o que precisa ou desistir. Vê "Ana está indo até você".
   · Garçom: aviso cai do alto (`#atQ`, som e vibração, chave de som), "Tô indo" (`por`/`indo` no chamado), Passar, ficha para agradecer, receber na mesa (função `garrecebe`, liga/desliga em Funções). Pedido pronto também tem dono (`leva` no item).
