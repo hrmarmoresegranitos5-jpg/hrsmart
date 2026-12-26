@@ -75,7 +75,7 @@ async def m():
     async def cliente(q,n,espera,jeito):
       await asyncio.sleep(espera);g=await ap(q)
       try:
-        await g.goto(LAN+'#m/'+cod[str(n)] if NB else B+f'/{L}/m/{cod[str(n)]}',timeout=40000,wait_until='domcontentloaded');await g.wait_for_timeout(500)
+        await g.goto(LAN+('#m/' if n%2 else 'm/')+cod[str(n)] if NB else B+f'/{L}/m/{cod[str(n)]}',timeout=40000,wait_until='domcontentloaded');await g.wait_for_timeout(500)
         if await g.evaluate(f"mesaByN({n}).status==='livre'"):
           
           for _ in range(20):
@@ -183,7 +183,7 @@ async def m():
     tr=[asyncio.create_task(x) for x in [*[garcom(g) for g in G],cozinha(),caixa()]];cl=[];i=0
     for n,l in MESAS.items():
       for q in l: cl.append(cliente(q,n,i*(2 if CHEIA else 1.2),'Caixa' if q in('Otto','Mauro') else JEITO[i%3]));i+=1
-    cl+=[segunda(n,l) for n,l in DEPOIS.items()]+([] if NB else [retirada('Xico',10),retirada('Yara',25),retirada('Zeca',40)])
+    cl+=[segunda(n,l) for n,l in DEPOIS.items()]+[retirada('Xico',10),retirada('Yara',25),retirada('Zeca',40)]
     async def meio():
       await asyncio.sleep(45);await foto(G[0],'garcom');await foto(d,'caixa-cheio')
     cl.append(meio())

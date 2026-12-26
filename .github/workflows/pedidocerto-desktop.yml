@@ -5,6 +5,7 @@ on:
     paths:
       - 'desktop-pedidocerto/**'
       - 'pedidocerto/**'
+      - 'pedidocerto-worker/regras.js'
       - '.github/workflows/pedidocerto-desktop.yml'
   workflow_dispatch:
 
@@ -30,7 +31,7 @@ jobs:
         run: npm install
 
       - name: Conferir o servidor da loja
-        run: node --check servidor.js && node --check mesclar.js && node --check main.js
+        run: node preparar.js && node --check servidor.js && node --check mesclar.js && node --check regras.js && node --check main.js && node teste/cliente.js
 
       - name: Gerar o instalador
         run: npm run dist

@@ -4,7 +4,8 @@
 // A equipe (notebook e celulares ligados pelo QR "celular da equipe") vê e muda tudo.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
-const { merge3, filtrar, aplicarCliente, igual, diffEstado } = require('./mesclar');
+const { merge3, igual, diffEstado } = require('./mesclar');
+const { visao, aplicaCliente, pedidosNovos, achaCupom } = require('./regras'), { dif, aplica, vazio } = require('./app/nuvem.js');   // o cliente segue as mesmas regras da internet
 
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css' };
 const LIMITE_CORPO = 8 * 1024 * 1024;
@@ -65,7 +66,6 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
         velhas.slice(0, Math.max(0, velhas.length - 30)).forEach(f => { try { fs.unlinkSync(path.join(path.dirname(copiaDia), f)); } catch (e) {} });
       } catch (e) { console.error('Falha ao gravar', e); }
   }
-  let filtradoAnt = null; // última versão vista pelos celulares dos clientes
   function mudar(novo) {
     if (igual(novo, S)) return;
     const velho = S, de = ver;
@@ -74,19 +74,27 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
     for (const k of historico.keys()) if (k < ver - 150) historico.delete(k);
     gravar();
     // cada aviso é montado UMA vez e vai só com o que mudou; quem estava atrasado pede o estado inteiro
-    let eq = null, cli = null;
+    let eq = null; const prontas = new Map();
     for (const c of conexoes) {
       if (c.equipe) { if (!eq) eq = velho ? 'data: ' + JSON.stringify({ ver, de, ...diffEstado(velho, S) }) + '\n\n' : msgCheia(true); escrever(c, eq); }
-      else { if (!cli) { const f = filtrar(S); cli = filtradoAnt ? 'data: ' + JSON.stringify({ ver, de, ...diffEstado(filtradoAnt, f) }) + '\n\n' : 'data: ' + JSON.stringify({ ver, estado: f }) + '\n\n'; filtradoAnt = f; } escrever(c, cli); }
+      else {   // cada cliente recebe só o que é da mesa dele
+        const k = c.cli + '|' + c.mesa; let msg = prontas.get(k);
+        if (!msg) { const x = velho ? dif(visao(velho, c), visao(S, c)) : null; msg = 'data: ' + JSON.stringify(!x ? { ver } : vazio(x) ? { ver, de } : { ver, de, dif: x }) + '\n\n'; prontas.set(k, msg); }
+        escrever(c, msg);
+      }
     }
-    if (!cli) filtradoAnt = null;
   }
-  const msgCheia = equipe => 'data: ' + JSON.stringify({ ver, estado: equipe ? S : filtrar(S) }) + '\n\n';
+  const msgCheia = equipe => 'data: ' + JSON.stringify(equipe ? { ver, estado: S } : { ver }) + '\n\n';   // o cliente, se estiver atrasado, pede o que é dele
   function escrever(c, msg) { try { c.res.write(msg); } catch (e) {} }
   function enviarEvento(c) { escrever(c, msgCheia(c.equipe)); }
 
   const local = req => { const a = req.socket.remoteAddress || ''; return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1'; };
   const cookie = req => Object.fromEntries((req.headers.cookie || '').split(';').map(x => x.trim().split('=')).filter(x => x[0]));
+  // Quem é o celular do cliente: o número guardado nele (os pedidos dele) e a mesa do QR que ele leu
+  const resumo = n => crypto.createHash('sha256').update('cli' + n).digest('hex').slice(0, 24);
+  const quem = req => { const c = cookie(req); return { cli: /^[a-f0-9]{32}$/.test(c.pc_cli || '') ? resumo(c.pc_cli) : '', mesa: /^[A-Z0-9]{2,8}$/.test(c.pc_mesa || '') ? c.pc_mesa : '' }; };
+  const vezes = new Map(); setInterval(() => { const t = Date.now(); for (const [k, v] of vezes) if (v.ate < t) vezes.delete(k); }, 6e4).unref();
+  const segura = (k, max) => { const t = Date.now(); let v = vezes.get(k); if (!v || v.ate < t) vezes.set(k, v = { n: 0, ate: t + 6e5 }); return ++v.n > max; };
   const daEquipe = req => local(req) || cookie(req).pc_equipe === chave;
   const linkEquipe = () => { const l = enderecoLan(); return l ? l + '?equipe=' + chave + '&v=garcom' : null; };
   const enderecoLan = () => { const i = ipsDaRede()[0]; return i ? `http://${i.ip}:${servidor.address().port}/` : null; };
@@ -104,13 +112,27 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
   function paginaInicial(req, res) {
     let html = fs.readFileSync(path.join(pastaApp, 'index.html'), 'utf8');
     html = html.replace(/https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/qrcode-generator\/[^"']*qrcode\.min\.js/, 'vendor/qrcode.min.js');
-    const eq = daEquipe(req);
-    const pc = { lan: enderecoLan(), equipe: eq, notebook: local(req), linkEquipe: local(req) ? linkEquipe() : undefined, inicio: ini && local(req) ? ini : undefined, ver, estado: S ? (eq ? S : filtrar(S)) : null };
+    const eq = daEquipe(req), c = quem(req);
+    if (!eq && !S) { res.writeHead(200, { 'Content-Type': TIPOS['.html'], 'Cache-Control': 'no-store' }); return res.end('<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Pedido Certo</title><body style="font:18px/1.5 system-ui;padding:40px 24px;text-align:center"><h1 style="font-size:24px">O cardápio está sendo preparado</h1><p>Volte em breve.</p>'); }
+    if (!eq && !c.cli) { const n = crypto.randomBytes(16).toString('hex'); c.cli = resumo(n); res.setHeader('Set-Cookie', `pc_cli=${n}; Path=/; Max-Age=15552000; HttpOnly; SameSite=Lax`); }
+    const pc = { lan: enderecoLan(), equipe: eq, notebook: local(req), linkEquipe: local(req) ? linkEquipe() : undefined, inicio: ini && local(req) ? ini : undefined, ver, estado: eq ? S : visao(S, c), ...(eq ? {} : { nuvem: 1, local: 1, loja: 'notebook' }) };
     const marca = fs.existsSync(path.join(pastaDados, 'marca.js')) ? '<script src="marca.js"></script>' : '';
-    const inj = `<script>window.PC_LOCAL=${JSON.stringify(pc).replace(/</g, '\\u003c')};</script>${marca}`;
+    const inj = `<script>window.PC_LOCAL=${JSON.stringify(pc).replace(/</g, '\\u003c')};</script>${eq ? '' : '<script src="juntar.js"></script>'}${marca}`;
     const i = html.indexOf('<script src="nuvem.js');   // antes do nuvem.js: é ele que traz o Pix com a chave da loja
     html = i >= 0 ? html.slice(0, i) + inj + '\n' + html.slice(i) : html.replace('</head>', inj + '</head>');
     res.writeHead(200, { 'Content-Type': TIPOS['.html'], 'Cache-Control': 'no-store' }); res.end(html);
+  }
+
+  // o que o celular do cliente mandou: nada entra sem conferir (preço, mesa, estoque e horário são refeitos aqui)
+  function doCliente(d, c, ip, res) {
+    if (!c.cli) return json(res, 403, { erro: 'Recarregue a página e tente de novo.' });
+    if (!S) return json(res, 409, { erro: 'sem dados' });
+    if (segura('p' + c.cli, 240) || segura('p' + ip, c.mesa ? 6000 : 600)) return json(res, 429, { erro: 'Muitas ações seguidas. Aguarde um pouco.' });
+    const o = x => x && typeof x === 'object' && !Array.isArray(x), b = d && o(d.dif) ? historico.get(Number(d.base)) : null;
+    const dd = !d ? null : o(d.dif) ? d.dif : o(d.estado) ? dif(o(d.baseEstado) ? d.baseEstado : visao(historico.get(Number(d.base)) || S, c), d.estado) : null; if (!dd) return json(res, 400, { erro: 'dados' });
+    if (pedidosNovos(S, dd) && (segura('n' + c.cli, c.mesa ? 12 : 6) || segura((c.mesa ? 'im' : 'i') + ip, c.mesa ? 400 : 30))) return json(res, 429, { erro: 'Muitos pedidos seguidos. Aguarde alguns minutos ou chame o garçom.' });
+    const { estado, recusas } = aplicaCliente(S, dd, c); mudar(estado); const v = visao(S, c);
+    return json(res, 200, { ver, ...(b ? { dif: dif(aplica(visao(b, c), dd), v) } : { estado: v }), ...(recusas.length ? { recusas } : {}) });
   }
 
   function arquivo(res, raiz, rel, cache) {
@@ -156,25 +178,33 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
           res.writeHead(200, { 'Content-Type': TIPOS['.html'], 'Cache-Control': 'no-store' }); return res.end(pg);
         }
       }
+      // QR colado na mesa: guarda a mesa no celular do cliente e abre o cardápio (o QR antigo, com #, também passa por aqui)
+      if (rota.startsWith('/m/')) {
+        const cod = rota.slice(3).toUpperCase(), ok = !!S && S.mesas.some(m => m.codigo === cod);
+        if (!ok && segura('m' + req.socket.remoteAddress, 40)) return json(res, 429, { erro: 'Espere alguns minutos e leia o QR de novo.' });
+        if (ok && /^[A-Z0-9]{2,8}$/.test(cod)) res.setHeader('Set-Cookie', `pc_mesa=${cod}; Path=/; Max-Age=21600; HttpOnly; SameSite=Lax`);
+        res.writeHead(302, { Location: '/#m/' + (ok ? cod : 'x'), 'Cache-Control': 'no-store' }); return res.end();
+      }
       if (rota === '/' || rota === '/index.html') return paginaInicial(req, res);
-      if (rota === '/api/estado' && req.method === 'GET') return json(res, 200, { ver, estado: daEquipe(req) ? S : filtrar(S) });
+      if (rota === '/api/estado' && req.method === 'GET') return json(res, 200, { ver, estado: daEquipe(req) ? S : visao(S, quem(req)) });
+      if (rota === '/api/cupom') { if (segura('c' + req.socket.remoteAddress, 15)) return json(res, 429, { erro: 'Aguarde um pouco' }); return json(res, 200, { cupom: S ? achaCupom(S, u.searchParams.get('c')) : null }); }
       if (rota === '/api/estado' && req.method === 'PUT') {
         const d = await corpo(req), eq = daEquipe(req);
+        if (!eq) return doCliente(d, quem(req), req.socket.remoteAddress, res);
         if (!d || typeof d.estado !== 'object' || !d.estado) return json(res, 400, { erro: 'dados' });
-        if (eq) d.estado = tirarFotos(d.estado);
-        if (!S) { if (!eq) return json(res, 409, { erro: 'sem dados', ver, estado: null }); mudar(d.estado); return json(res, 200, { ver, estado: S }); }
+        d.estado = tirarFotos(d.estado);
+        if (!S) { mudar(d.estado); return json(res, 200, { ver, estado: S }); }
         let base = historico.get(Number(d.base));
         // Aparelho que ficou muito para trás (celular na gaveta, Wi-Fi fraco): antes a última ação dele era descartada.
-        // Equipe: manda junto a base que tinha e a mudança entra por cima. Cliente da mesa: o pedido novo entra normalmente.
-        if (!base && eq && d.baseEstado && typeof d.baseEstado === 'object') base = tirarFotos(d.baseEstado);
-        if (!base && !eq) base = S;
+        // Equipe: manda junto a base que tinha e a mudança entra por cima.
+        if (!base && d.baseEstado && typeof d.baseEstado === 'object') base = tirarFotos(d.baseEstado);
         if (!base) return json(res, 409, { erro: 'versão antiga', ver, estado: S });
-        mudar(eq ? merge3(base, d.estado, S) : aplicarCliente(filtrar(base), d.estado, S));
-        return json(res, 200, { ver, estado: eq ? S : filtrar(S) });
+        mudar(merge3(base, d.estado, S));
+        return json(res, 200, { ver, estado: S });
       }
       if (rota === '/api/eventos') {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-        const c = { res, equipe: daEquipe(req) }; conexoes.add(c); enviarEvento(c);
+        const c = { res, equipe: daEquipe(req), ...quem(req) }; conexoes.add(c); enviarEvento(c);
         const vivo = setInterval(() => { try { res.write(': ok\n\n'); } catch (e) {} }, 20000);
         req.on('close', () => { clearInterval(vivo); conexoes.delete(c); });
         return;

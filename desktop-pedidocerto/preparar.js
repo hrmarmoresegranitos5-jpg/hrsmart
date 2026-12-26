@@ -10,6 +10,13 @@ for (const f of ['vidro-jateado/vidro-jateado.css', 'vidro-jateado/vidro-jateado
 fs.cpSync(path.join(origem, 'fotos'), path.join(app, 'fotos'), { recursive: true });
 fs.copyFileSync(require.resolve('qrcode-generator/qrcode.js'), path.join(vendor, 'qrcode.min.js'));
 fs.copyFileSync(path.join(origem, 'icons', 'icon-512.png'), path.join(build, 'icon.png'));
+// regras do celular do cliente: as mesmas da internet (pedidocerto-worker/regras.js), no formato que o programa lê
+let rg = fs.readFileSync(path.join(raiz, '..', 'pedidocerto-worker', 'regras.js'), 'utf8'); const nomes = [...rg.matchAll(/^export (?:const|function) (\w+)/gm)].map(m => m[1]);
+rg = "// Gerado por preparar.js a partir de pedidocerto-worker/regras.js. Não editar aqui.\n'use strict';\n" + rg.replace(/^import nuvem from .*$/m, "const nuvem = require('./app/nuvem.js');").replace(/^export /gm, '') + '\nmodule.exports = { ' + nomes.join(', ') + ' };\n';
+if (/^import /m.test(rg) || !nomes.includes('visao') || !nomes.includes('aplicaCliente')) throw new Error('regras.js mudou de formato: confira preparar.js');
+fs.writeFileSync(path.join(raiz, 'regras.js'), rg);
+// a mesma junção vai para o celular do cliente: o que chegou enquanto ele enviava não se perde
+fs.writeFileSync(path.join(app, 'juntar.js'), '(function(module){' + fs.readFileSync(path.join(raiz, 'mesclar.js'), 'utf8') + '\nwindow.PCJunta=module.exports.merge3;})({});\n');
 // imagens do pacote da Microsoft Store (MSIX)
 fs.mkdirSync(path.join(build, 'appx'), { recursive: true });
 for (const f of fs.readdirSync(path.join(raiz, 'loja', 'appx'))) fs.copyFileSync(path.join(raiz, 'loja', 'appx', f), path.join(build, 'appx', f));

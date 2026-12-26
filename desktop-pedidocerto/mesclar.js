@@ -1,6 +1,6 @@
 // Junta as mudanças de vários aparelhos no mesmo estado da loja (sem perder pedido de ninguém).
 // merge3(base, meu, atual): o que o aparelho mudou desde a versão "base" é aplicado em cima do "atual" do notebook.
-// filtrar(): o que o celular do CLIENTE (QR da mesa) pode ver. aplicarCliente(): o que ele pode mudar.
+// O que o celular do CLIENTE vê e pode mudar está em pedidocerto-worker/regras.js (as mesmas regras na internet e no notebook).
 'use strict';
 const NADA = Symbol('nada');
 
@@ -74,82 +74,6 @@ function merge3(b, m, c, k0) {
   return m;
 }
 
-// ---- Celular do cliente (sem a chave da equipe) ----
-const copia = x => JSON.parse(JSON.stringify(x));
-function filtrar(S) {
-  if (!S) return S;
-  const r = copia(S);
-  r.clientes = {}; r.registro = [];
-  delete r.donoH; delete r.donoPin; delete r.rascunhos;
-  if (r.loja) { r.loja = { ...r.loja }; delete r.loja.hrChave; delete r.loja.hrPedidos; }   // código HR Smart não vai pro celular do cliente
-  r.garcons = (r.garcons || []).map(g => ({ nome: g.nome }));
-  r.pedidos = (r.pedidos || []).map(p => p.cliente ? { ...p, cliente: { nome: String(p.cliente.nome || '').split(' ')[0] } } : p);
-  return r;
-}
-
-const ITEM_OK = i => obj(i) && typeof i.nome === 'string' && i.nome.length < 200 && Number(i.qtd) > 0 && Number(i.qtd) <= 50;
-// o preço é sempre o do cardápio da loja, não o que o celular mandou (montados e pizzas têm conta própria e ficam como vieram)
-function precoDaLoja(S, i) {
-  const p = (S.produtos || []).find(x => x.id === i.pid); if (!p || p.sabores || p.monte) return;
-  if (Number(i.preco) !== Number(p.preco) && !(p.hh > 0 && Number(i.preco) === Number(p.hh))) i.preco = Number(p.preco) || 0;
-  for (const a of (i.adics || [])) { const g = (p.grupos || []).find(x => x.nome === a.grupo), o = g && (g.opcoes || []).find(x => x.nome === a.nome); if (o) a.preco = Number(o.preco) || 0; }
-}
-function aplicarCliente(fb, m, c) {
-  const r = copia(c);
-  const novos = (col, limite, ok) => {
-    const vistos = new Set((fb[col] || []).map(x => x && x.id)), tem = new Set((r[col] || []).map(x => x && x.id));
-    let n = 0;
-    for (const x of (m[col] || [])) {
-      if (!obj(x) || x.id == null || vistos.has(x.id) || tem.has(x.id) || n >= limite || !ok(x)) continue;
-      (r[col] = r[col] || []).push(x); tem.add(x.id); n++;
-    }
-  };
-  novos('pedidos', 5, p => {
-    if (!Array.isArray(p.itens) || !p.itens.length || p.itens.length > 40 || !p.itens.every(ITEM_OK)) return false;
-    p.itens.forEach(i => { i.status = 'novo'; precoDaLoja(r, i); });
-    if (p.tipo === 'mesa') { const ms = (r.mesas || []).find(x => x.n === p.mesa); p.origem = 'cliente'; return !!ms && ms.status !== 'livre'; }
-    if (p.tipo === 'delivery') { p.origem = 'cardápio online'; p.etapa = 'recebido'; p.pago = false; p.fechado = false; return true; }
-    return false;
-  });
-  // pagamento nunca vem do celular do cliente: ele só avisa ("já paguei") e quem dá baixa é o caixa ou o garçom
-  novos('chamados', 4, x => { delete x.por; delete x.indo; delete x.ini; return ['garcom', 'conta', 'pagando', 'pix', 'nota'].includes(x.tipo); });
-  // Chamado que já existe: o cliente só desiste ou diz o que precisa
-  for (const x of (m.chamados || [])) {
-    const antes = (fb.chamados || []).find(y => y.id === x.id), aqui = (r.chamados || []).find(y => y.id === x.id); if (!antes || !aqui || antes.ok || aqui.ok) continue;
-    if (x.ok === true) { aqui.ok = true; if (x.cancelou) aqui.cancelou = 1; } else if (!aqui.motivo && typeof x.motivo === 'string') aqui.motivo = x.motivo.slice(0, 40);
-  }
-  // Mesa: só pedir a conta
-  for (const ms of (m.mesas || [])) {
-    const antes = (fb.mesas || []).find(x => x.n === ms.n), aqui = (r.mesas || []).find(x => x.n === ms.n);
-    if (antes && aqui && ms.status !== antes.status && ms.status === 'conta' && aqui.status === 'aberta') aqui.status = ms.status;
-  }
-  // Fidelidade: só o consentimento e os pontos ganhos agora (o cliente não vê os dos outros)
-  r.clientes = r.clientes || {};
-  for (const [tel, v] of Object.entries(m.clientes || {})) {
-    if (!/^\d{8,13}$/.test(tel) || !obj(v)) continue;
-    const at = r.clientes[tel] || (r.clientes[tel] = { pontos: 0, pedidos: 0, nome: '' });
-    if (!at.consentimento_em && v.consentimento_em) at.consentimento_em = Date.now();
-    if (!at.ofertas_em && !at.sem_ofertas && v.ofertas_em) at.ofertas_em = Date.now(); // aceite de promoções (opcional, separado)
-  }
-  const reg = (m.registro || []).slice(0, 3).filter(x => obj(x) && typeof x.acao === 'string').map(x => ({ em: Date.now(), acao: x.acao.slice(0, 200), quem: 'cliente' }));
-  r.registro = reg.concat(r.registro || []);
-  // Rascunho: o que o cliente está escolhendo (só na mesa aberta, só nome e quantidade)
-  for (const [n, devs] of Object.entries(m.rascunhos || {})) {
-    const ms = (r.mesas || []).find(x => String(x.n) === n);
-    if (!ms || ms.status === 'livre' || !obj(devs)) continue;
-    for (const [dev, v] of Object.entries(devs).slice(0, 3)) {
-      if (!/^[a-z0-9]{4,12}$/.test(dev)) continue;
-      const rs = r.rascunhos = obj(r.rascunhos) ? r.rascunhos : {}, alvo = rs[n] = obj(rs[n]) ? rs[n] : {};
-      if (!obj(v) || !Array.isArray(v.itens) || !v.itens.length) { delete alvo[dev]; continue; }
-      if (v.itens.length > 40 || !v.itens.every(ITEM_OK)) continue;
-      if (!(dev in alvo) && Object.keys(alvo).length >= 8) continue;
-      alvo[dev] = { itens: v.itens.map(i => ({ nome: i.nome, qtd: Number(i.qtd) })), em: Date.now() };
-    }
-  }
-  if (Number(m.seq) > Number(r.seq || 0)) r.seq = Number(m.seq);
-  return r;
-}
-
 // ---- Aviso só com o que mudou (antes ia o estado inteiro para cada celular a cada mudança) ----
 // { mud: { chave: { v: valorNovo } | { set: [itens novos/alterados], del: [chaves], ordem?: [chaves] } }, fora: [chaves apagadas] }
 function diffEstado(a, b) {
@@ -171,4 +95,4 @@ function diffEstado(a, b) {
   return { mud, fora };
 }
 
-module.exports = { merge3, filtrar, aplicarCliente, igual, diffEstado };
+module.exports = { merge3, igual, diffEstado };

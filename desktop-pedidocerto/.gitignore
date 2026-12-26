@@ -3,3 +3,4 @@ dist/
 app/
 vendor/
 build/icon.png
+regras.js

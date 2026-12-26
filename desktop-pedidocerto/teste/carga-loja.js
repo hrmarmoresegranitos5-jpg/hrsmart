@@ -21,19 +21,21 @@ const trafego = { diffs: 0, puxou: 0, put: 0, putBytes: 0, eventos: 0, eventoByt
 
 (async () => {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-carga-'));
-  const srv = await iniciar({ pastaDados: pasta, pastaApp: path.join(__dirname, '../../pedidocerto'), pastaVendor: pasta, porta: 18090 });
+  const srv = await iniciar({ pastaDados: pasta, pastaApp: path.join(__dirname, '../app'), pastaVendor: pasta, porta: 18090 });
   const porta = srv.porta(), lan = (ipsDaRede()[0] || {}).ip;
   if (!lan) { console.log('Sem IP de rede para simular os celulares dos clientes.'); process.exit(2); }
   const chave = srv.chave();
 
   // ── Um aparelho, falando igual ao index.html ──
+  const criados = new Map(); let recusados = 0, entregas = 0;
   class Aparelho {
     constructor(nome, equipe) { this.nome = nome; this.equipe = equipe; this.host = equipe ? '127.0.0.1' : lan; this.S = null; this.base = 0; this.baseTxt = null; this.indo = false; this.sujo = false; this.perdidas = 0; }
     pedir(met, rota, corpo) {
       return new Promise((ok, erro) => {
         const dados = corpo ? JSON.stringify(corpo) : null;
         if (dados) { trafego.put++; trafego.putBytes += dados.length; }
-        const req = http.request({ host: this.host, port: porta, path: rota, method: met, headers: { 'Content-Type': 'application/json', ...(this.equipe ? { Cookie: 'pc_equipe=' + chave } : {}) } }, res => {
+        const req = http.request({ host: this.host, port: porta, path: rota, method: met, headers: { 'Content-Type': 'application/json', ...(this.equipe ? { Cookie: 'pc_equipe=' + chave } : this.ck ? { Cookie: this.ck } : {}) } }, res => {
+          (res.headers['set-cookie'] || []).forEach(c => { this.ck = (this.ck ? this.ck + '; ' : '') + c.split(';')[0]; }); if (rota[1] !== 'a') { res.resume(); return res.on('end', ok); }
           let b = ''; res.setEncoding('utf8'); res.on('data', c => b += c); res.on('end', () => { try { ok({ status: res.statusCode, txt: b, d: JSON.parse(b) }); } catch (e) { erro(e); } });
         });
         req.on('error', erro); if (dados) req.write(dados); req.end();
@@ -42,9 +44,10 @@ const trafego = { diffs: 0, puxou: 0, put: 0, putBytes: 0, eventos: 0, eventoByt
     async puxar() { const r = await this.pedir('GET', '/api/estado'); if (!this.indo && !this.sujo && r.d.ver > this.base) this.adotar(r.d); }
     adotar(d, txt) { this.base = d.ver; if (d.estado) { this.S = d.estado; this.baseTxt = txt || JSON.stringify(d.estado); } }
     async ligar() {
+      if (!this.equipe) { if (this.mesa) await this.pedir('GET', '/m/M' + this.mesa); await this.pedir('GET', '/'); }   // cliente: lê o QR e abre o cardápio
       const r = await this.pedir('GET', '/api/estado'); this.adotar(r.d, JSON.stringify(r.d.estado));
       await new Promise(ok => {
-        http.get({ host: this.host, port: porta, path: '/api/eventos', headers: this.equipe ? { Cookie: 'pc_equipe=' + chave } : {} }, res => {
+        http.get({ host: this.host, port: porta, path: '/api/eventos', headers: { Cookie: this.equipe ? 'pc_equipe=' + chave : this.ck } }, res => {
           res.setEncoding('utf8'); let buf = ''; ok();
           res.on('data', c => {
             buf += c; let i;
@@ -55,7 +58,7 @@ const trafego = { diffs: 0, puxou: 0, put: 0, putBytes: 0, eventos: 0, eventoByt
               const txt = bloco.slice(6), d = JSON.parse(txt);
               if (this.gaveta || this.indo || this.sujo || d.ver <= this.base) continue;
               if (d.estado) { this.base = d.ver; this.S = d.estado; this.baseTxt = JSON.stringify(d.estado); continue; }
-              if (d.de === this.base) { this.S = aplica(this.S, d); this.base = d.ver; this.baseTxt = JSON.stringify(this.S); trafego.diffs++; }
+              if (this.equipe && d.de === this.base) { this.S = aplica(this.S, d); this.base = d.ver; this.baseTxt = JSON.stringify(this.S); trafego.diffs++; }
               else { trafego.puxou++; this.puxar(); }
             }
           });
@@ -78,6 +81,7 @@ const trafego = { diffs: 0, puxou: 0, put: 0, putBytes: 0, eventos: 0, eventoByt
           }
           this.mandarBase = false;
           if (r.status !== 200) { trafego.erros++; break; }
+          for (const x of r.d.recusas || []) { recusados++; criados.delete(x.id); }   // ex.: a mesa fechou no meio; o cliente é avisado
           if (!this.sujo) this.adotar(r.d, r.txt.length ? JSON.stringify(r.d.estado) : null);
         } while (this.sujo);
       } catch (e) { trafego.erros++; } finally { this.indo = false; }
@@ -87,7 +91,7 @@ const trafego = { diffs: 0, puxou: 0, put: 0, putBytes: 0, eventos: 0, eventoByt
   // ── Estado inicial: loja com 15 mesas, cardápio e (opcional) fotos da marca ──
   const dono = new Aparelho('dono', true); await dono.ligar();
   const img = {}; for (let i = 0; i < Math.round(FOTOS_KB / 40); i++) img['f' + i] = 'data:image/jpeg;base64,' + 'A'.repeat(40 * 1024);
-  dono.S = { loja: { nome: 'Lanchonete Teste' }, produtos: PRODUTOS.map((n, i) => ({ id: 'p' + i, nome: n, preco: 10 + i })), mesas: Array.from({ length: 15 }, (_, i) => ({ n: i + 1, codigo: 'M' + (i + 1), status: 'livre' })),
+  dono.S = { loja: { nome: 'Lanchonete Teste' }, produtos: PRODUTOS.map((n, i) => ({ id: 'p' + i, nome: n, preco: 10 + i, setor: 'cozinha', grupos: [] })), bairros: [], cupons: [], garcons: [], rascunhos: {}, mesas: Array.from({ length: 15 }, (_, i) => ({ n: i + 1, codigo: 'M' + (i + 1), status: 'livre' })),
     pedidos: [], chamados: [], pagamentos: [], vendas: [], clientes: {}, registro: [], seq: 0, marca: FOTOS_KB ? { img } : undefined };
   await dono.enviar();
 
@@ -95,9 +99,9 @@ const trafego = { diffs: 0, puxou: 0, put: 0, putBytes: 0, eventos: 0, eventoByt
   const ents = [1, 2, 3].map(i => new Aparelho('entregador ' + i, true));
   for (const a of [...gar, coz, caixa, ...ents]) await a.ligar();
 
-  const criados = new Map(); // id -> { tipo, itens }
+  //  // id -> { tipo, itens }
   const novoId = S => { let n; do { n = 100000 + Math.floor(Math.random() * 900000); } while (S.pedidos.some(p => p.id === n)); return n; };
-  const itensAleat = () => Array.from({ length: 1 + Math.floor(sorte() * 3) }, () => ({ nome: pick(PRODUTOS), qtd: 1 + Math.floor(sorte() * 2), status: 'novo' }));
+  const itensAleat = () => Array.from({ length: 1 + Math.floor(sorte() * 3) }, () => { const k = Math.floor(sorte() * PRODUTOS.length); return { pid: 'p' + k, nome: PRODUTOS[k], preco: 10 + k, adics: [], tirar: [], obs: '', setor: 'cozinha', qtd: 1 + Math.floor(sorte() * 2), status: 'novo' }; });
   let fim = false; const tarefas = [];
 
   // Mesas: chega um grupo, o garçom abre a mesa, 1–3 celulares do grupo pedem pelo QR, o garçom lança mais, o caixa fecha
@@ -105,11 +109,11 @@ const trafego = { diffs: 0, puxou: 0, put: 0, putBytes: 0, eventos: 0, eventoByt
     const g = pick(gar);
     await g.mudar(S => { const m = S.mesas.find(x => x.n === n); m.status = 'aberta'; m.abertaEm = Date.now(); });
     const fones = Array.from({ length: 1 + Math.floor(sorte() * 3) }, (_, i) => new Aparelho('mesa ' + n + ' cel ' + i, false));
-    for (const f of fones) await f.ligar();
+    for (const f of fones) { f.mesa = n; await f.ligar(); }
     const fim_ = Date.now() + 8000 + sorte() * 15000;
     while (Date.now() < fim_ && !fim) {
       const quem = sorte() < 0.7 ? pick(fones) : g;
-      if (quem.S && quem.S.mesas.find(x => x.n === n).status !== 'livre') {
+      if (quem.S && (quem.S.mesas.find(x => x.n === n) || { status: 'livre' }).status !== 'livre') {
         await quem.mudar(S => { const id = novoId(S), itens = itensAleat(); S.pedidos.push({ id, tipo: 'mesa', mesa: n, em: Date.now(), itens }); criados.set(id, { tipo: 'mesa', itens: itens.length, por: quem.nome }); });
       }
       await espera(1500 + sorte() * 3000);
@@ -118,8 +122,9 @@ const trafego = { diffs: 0, puxou: 0, put: 0, putBytes: 0, eventos: 0, eventoByt
   }
   // Delivery pelo cardápio online (cliente de fora, sem a chave da equipe)
   async function delivery() {
+    if (++entregas > 25) return;   // aqui todos saem do mesmo endereço, e o notebook segura mais de 30 por aparelho
     const c = new Aparelho('delivery', false); await c.ligar();
-    await c.mudar(S => { const id = novoId(S), itens = itensAleat(); S.pedidos.push({ id, tipo: 'delivery', em: Date.now(), etapa: 'recebido', cliente: { nome: 'Cliente' }, itens }); criados.set(id, { tipo: 'delivery', itens: itens.length, por: 'online' }); });
+    await c.mudar(S => { const id = novoId(S), itens = itensAleat(); S.pedidos.push({ id, tipo: 'delivery', em: Date.now(), etapa: 'recebido', modo: 'retirada', pag: 'Dinheiro', cliente: { nome: 'Cliente', tel: '74999990000', consentimento_em: 1 }, itens }); criados.set(id, { tipo: 'delivery', itens: itens.length, por: 'online' }); });
   }
 
   tarefas.push((async () => { // chegada de grupos e deliveries durante a noite
@@ -159,7 +164,7 @@ const trafego = { diffs: 0, puxou: 0, put: 0, putBytes: 0, eventos: 0, eventoByt
   await espera(1500);
   const iguais = todos.filter(a => JSON.stringify(a.S) === JSON.stringify(S)).length;
   console.log('\n══ RESULTADO ══');
-  console.log(`Pedidos feitos pelos aparelhos: ${criados.size} · no notebook: ${noServ.size} · perdidos: ${perdidos}${exPerd.length ? ' (ex.: ' + exPerd.join(', ') + ')' : ''} · duplicados: ${dup} · misturados: ${misturados}`);
+  console.log(`Pedidos feitos pelos aparelhos: ${criados.size} · no notebook: ${noServ.size} · perdidos: ${perdidos}${exPerd.length ? ' (ex.: ' + exPerd.join(', ') + ')' : ''} · recusados com aviso: ${recusados} · duplicados: ${dup} · misturados: ${misturados}`);
   console.log(`Respostas "versão antiga" (409): ${trafego.r409} · ações perdidas na equipe: ${todos.reduce((a, x) => a + x.perdidas, 0)} · erros: ${trafego.erros}`);
   console.log(`Tamanho dos dados da loja no fim: ${(tamEstado / 1024).toFixed(0)} KB`);
   console.log(`Envios dos aparelhos: ${trafego.put} (${(trafego.putBytes / 1048576).toFixed(1)} MB) · avisos do notebook: ${trafego.eventos} (${(trafego.eventoBytes / 1048576).toFixed(1)} MB)`);

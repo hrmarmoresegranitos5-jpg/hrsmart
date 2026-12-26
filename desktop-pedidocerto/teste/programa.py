@@ -1,5 +1,5 @@
 # Abre o programa de verdade (Electron) e faz o caminho inteiro: pedir, liberar, montar a loja, equipe, sem internet, vencer, virar cliente, pausar.
-# Uso (Linux com xvfb), numa CÓPIA de desktop-pedidocerto + pedidocerto + kit: npm install, node preparar.js, trocar BASE e AVISO de licenca.js por http://127.0.0.1:9555/p e /aviso,
+# Uso (Linux com xvfb), numa CÓPIA de desktop-pedidocerto + pedidocerto + kit + pedidocerto-worker/regras.js: npm install, node preparar.js, trocar BASE e AVISO de licenca.js por http://127.0.0.1:9555/p e /aviso,
 # e rodar daquela pasta: python3 teste/programa.py
 import json, os, shutil, signal, subprocess, threading, time, datetime as dt
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

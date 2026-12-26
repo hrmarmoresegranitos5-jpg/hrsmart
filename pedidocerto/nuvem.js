@@ -120,7 +120,7 @@
       } while (sujo);
     } catch (e) {
       falhas++; guarda();
-      aviso(eq ? 'Sem internet. O que você fizer fica guardado e vai sozinho quando voltar.' : 'Sem internet. Seu pedido ainda não chegou na loja. Vai sozinho quando voltar.');
+      aviso(SEM ? SEM + ' O que você fez vai sozinho quando voltar.' : eq ? 'Sem internet. O que você fizer fica guardado e vai sozinho quando voltar.' : 'Sem internet. Seu pedido ainda não chegou na loja. Vai sozinho quando voltar.');
       tentaT = setTimeout(enviar, Math.min(20000, 1500 * falhas));
     } finally { indo = false; if (!falhas && !sujo && visto > ver) puxar(); }
   }
@@ -129,21 +129,27 @@
   }
   function liga() {
     clearTimeout(wsT); if (ws && ws.readyState < 2) return;
+    if (PCL.local) {   // programa do notebook: os avisos chegam pelo Wi-Fi da loja
+      const w = ws = new EventSource('api/eventos'); w.onopen = () => { if (falhas) enviar(); else { aviso(''); puxar(); } }; w.onmessage = chegouAviso;
+      w.onerror = () => { if (ws !== w) return; aviso(SEM); if (w.readyState === 2) religa(); }; return;
+    }
     try { ws = new WebSocket(new URL('api/ws?v=' + ver, location.href.split('#')[0]).href.replace(/^http/, 'ws')); } catch (e) { return religa(); }
     const w = ws;
     w.onopen = () => { ultimoSinal = Date.now(); if (falhas) enviar(); };
-    w.onmessage = e => {
+    w.onmessage = chegouAviso;
+    w.onclose = () => { if (ws === w) religa(); };
+  }
+  const SEM = PCL.local ? 'Sem ligação com a loja. Confira se o celular está no Wi-Fi daqui.' : '';
+  function chegouAviso(e) {
       ultimoSinal = Date.now(); if (e.data === 'pong') return;
       let d; try { d = JSON.parse(e.data); } catch (x) { return; }
       if (d.fim) { location.reload(); return; }
       if (indo || sujo || falhas) { visto = Math.max(visto, d.ver); return; } /* ocupado: confere quando terminar */ if (d.ver <= ver) return;
       if (d.de === ver && base) { ver = d.ver; if (d.dif) adota(aplica(JSON.parse(base), d.dif)); } else puxar();
-    };
-    w.onclose = () => { if (ws === w) religa(); };
   }
   let vezes = 0;
   const religa = () => { clearTimeout(wsT); wsT = setTimeout(() => { liga(); puxar(); }, Math.min(15000, 800 * ++vezes) + Math.random() * 500); };
-  setInterval(() => { if (!ws || ws.readyState !== 1) return; if (Date.now() - ultimoSinal > 75000) { try { ws.close(); } catch (e) { } ws = null; vezes = 0; religa(); return; } vezes = 0; try { ws.send('ping'); } catch (e) { } }, 30000);
+  setInterval(() => { if (PCL.local || !ws || ws.readyState !== 1) return; if (Date.now() - ultimoSinal > 75000) { try { ws.close(); } catch (e) { } ws = null; vezes = 0; religa(); return; } vezes = 0; try { ws.send('ping'); } catch (e) { } }, 30000);
   addEventListener('online', () => { vezes = 0; liga(); if (falhas || sujo) enviar(); else puxar(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { vezes = 0; liga(); if (falhas) enviar(); else puxar(); } });
   function aviso(t) {
@@ -206,7 +212,7 @@
       if (!x.ok) throw Error((await x.json()).erro); localStorage.setItem(DA, '1'); if (b) { render(); toast('Avisos ligados neste aparelho'); }
     } catch (e) { if (b) toast('Não deu para ligar os avisos neste navegador'); } finally { if (b) b.disabled = false; }
   }
-  const botaoAviso = t => { const on = avisoLigado(); return `<button class="btn av-bt noprint" aria-pressed="${on}" onclick="PCNuvem.ligaAviso(this)">${on ? 'Avisos ligados' : t || 'Avisar com a tela fechada'}</button>`; };
+  const botaoAviso = t => { if (PCL.local) return ''; const on = avisoLigado(); return `<button class="btn av-bt noprint" aria-pressed="${on}" onclick="PCNuvem.ligaAviso(this)">${on ? 'Avisos ligados' : t || 'Avisar com a tela fechada'}</button>`; };
 
   window.PCNuvem = { avisoLigado, ligaAviso, botaoAviso, enviar, inicia, pix, cupom, comeca, aparelhos, brcode, depois: f => { if (indo || sujo || falhas) depois.push(f); else f(); }, espera: () => indo || sujo || falhas > 0 };
 })();
