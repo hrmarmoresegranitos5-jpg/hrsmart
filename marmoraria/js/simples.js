@@ -1,7 +1,7 @@
 // Peça pela medida, como se faz no balcão: descrição, comprimento, largura, quantidade e o acabamento de cada lado. Puro, sem tela.
 // p = { id, desc, w, h, q, L, bordas: { fr|fd|esq|dir: { t: 'acab'|'sainha'|'frontao', s: tipo, a: altura } } }. Peça desenhada no Projeto 2D tem `tipo`.
-import { ACAB } from './acab.js?v=7';
-import MProj from './projeto.js?v=7';
+import { ACAB } from './acab.js?v=8';
+import MProj from './projeto.js?v=8';
 export const LADOS = [['fr', 'Frente'], ['fd', 'Fundo'], ['esq', 'Esquerda'], ['dir', 'Direita']];
 export const BT = [['', 'Nada'], ['acab', 'Polido'], ['sainha', 'Sainha'], ['frontao', 'Frontão']];
 export const SUB = { acab: [['reto', 'Reto'], ['boleado', 'Boleado'], ['chanfrado', 'Chanfrado']], sainha: [['sainha', 'Reta'], ['sainha45', '45°'], ['sainhaB', 'Boleada'], ['slim', 'Slim']], frontao: [['frontao', 'Reto'], ['frontaoC', 'Chanfrado']] };

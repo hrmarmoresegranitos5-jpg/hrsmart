@@ -1,8 +1,8 @@
 // Proposta e ficha de corte em A4, desenhadas em canvas e embrulhadas num PDF. Sem biblioteca de fora: funciona sem internet.
-import { brl, dec, m2, dBr, telBr, hoje } from './util.js?v=7';
-import { parcelas, encaixe, cortes, MProj } from './calc.js?v=7';
-import { nomePc, descPc, qtdP, paraDesenho, obsBordas, tumTx } from './simples.js?v=7';
-import { textura } from './pedra.js?v=7';
+import { brl, dec, m2, dBr, telBr, hoje } from './util.js?v=8';
+import { parcelas, encaixe, cortes, MProj } from './calc.js?v=8';
+import { nomePc, descPc, qtdP, paraDesenho, obsBordas, tumTx } from './simples.js?v=8';
+import { textura } from './pedra.js?v=8';
 const W = 1240, H = 1754, K = 1.5, M = 84, F = 'Archivo, Arial, sans-serif', TX = '#1a1a1b', SU = '#5a5a5f', LI = '#d9d9dc';
 const img = s => new Promise(k => { const i = new Image(); i.onload = () => k(i); i.onerror = () => k(null); i.src = s; });
 async function bloco(l, titulo, num) {

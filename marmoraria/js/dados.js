@@ -1,6 +1,6 @@
 // O que toda marmoraria nova já encontra pronto, e a demonstração. Preços são exemplos nossos, redondos: cada marmoraria põe os dela.
-import { soma, hoje } from './util.js?v=7';
-import { congela, calcular, MProj } from './calc.js?v=7';
+import { soma, hoje } from './util.js?v=8';
+import { congela, calcular, MProj } from './calc.js?v=8';
 const P = (id, nome, cat, preco, t, cor, g, desc) => ({ id, tipo: 'pedra', nome, cat, preco, custo: 0, fin: 'Polida', des: { t, cor, g }, desc, ativo: true, vitrine: true });
 export const PEDRAS = [
   P('cinza-andorinha', 'Cinza Andorinha', 'Granito', 300, 'granito', '#a9abad', ['#5d6064', '#e4e5e6', '#33363a', '#8d9094'], 'Resistente e econômico. Bom para cozinha de uso pesado.'), P('cinza-castelo', 'Cinza Castelo', 'Granito', 290, 'granito', '#b8b6b1', ['#77736c', '#eceae6', '#4a4844'], 'Grão claro e uniforme, vai bem em soleiras e peitoris.'),
