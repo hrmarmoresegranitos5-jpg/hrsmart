@@ -1,6 +1,6 @@
 // Nuvem de fotos. A foto tirada aqui NÃO entra na galeria do iPhone: fica numa fila do aplicativo só até a nuvem confirmar, e aí sai do celular.
 // Guardado de cada foto: original (o, sem mexer em nada), tela (m, 1600 px) e uma miniatura (~15 KB) no banco, para a lista abrir rápido e sem internet.
-import { DB } from './db.js?v=2';
+import { DB } from './db.js?v=3';
 const URLN = () => window.FOTOS_URL || '', base = () => `atelie/${DB.bid}`;
 const mem = new Map(), vistas = new Map(); let bd, rodando = false, denovo = false, mudou = () => { };
 export const fila = new Map(); // id -> { id, estado, tam }
@@ -48,4 +48,6 @@ export async function ver(f) { // endereço da versão de tela; cai na miniatura
 export async function original(f) { if (mem.has(f.id)) return mem.get(f.id).o; if (DB.demo) return (await fetch(f.img || f.mini)).blob(); const q = await usa('readonly', s => s.get(f.id)).catch(() => null); return q?.o || baixa(f.id, 'o'); }
 export async function apaga(f) { if (!DB.demo && URLN()) { const r = await fetch(`${URLN()}/f/${base()}/${f.id}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + await DB.token() } }); if (!r.ok) throw new Error('nuvem'); await usa('readwrite', s => s.delete(f.id)).catch(() => { }); } fila.delete(f.id); mem.delete(f.id); await DB.grava([['del', 'fotos', f.id], ['del', 'vitrine', f.id]]); }
 export async function publica(f, sim) { if (DB.demo || !URLN()) return f.img || f.mini; const r = await fetch(`${URLN()}/pub/${base()}/${f.id}`, { method: sim ? 'POST' : 'DELETE', headers: { authorization: 'Bearer ' + await DB.token() } }), d = await r.json().catch(() => ({})); if (!r.ok) throw new Error('nuvem'); return d.url || ''; }
+const pede = async (m, corpo) => { const r = await fetch(`${URLN()}/plano/${base()}`, { method: m, headers: { authorization: 'Bearer ' + await DB.token(), ...(corpo ? { 'content-type': 'application/json' } : {}) }, ...(corpo ? { body: JSON.stringify(corpo) } : {}) }), d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error('plano'), { code: d.erro }); return d; };
+export const plano = () => pede('GET'), assina = (gb, email) => pede('POST', { gb, email, aceito: true }), cancelaPlano = () => pede('DELETE');
 export async function uso() { if (DB.demo) return null; const r = await fetch(`${URLN()}/uso/${base()}`, { headers: { authorization: 'Bearer ' + await DB.token() } }); if (!r.ok) throw new Error('nuvem'); return r.json(); }
