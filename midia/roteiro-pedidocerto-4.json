@@ -1,0 +1,30 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+9%",
+ "falas": [
+  [
+   "ia",
+   "Quer ir além? Coloque a atendente com I Á no seu WhatsApp. Ela responde na hora, mesmo com a loja cheia: preço, horário, e o que tem no cardápio."
+  ],
+  [
+   "ia2",
+   "Ela manda o link, o cliente faz o pedido, e ele cai na cozinha. E se você responder pelo celular, ela para, e deixa a conversa com você."
+  ],
+  [
+   "inst",
+   "E pra contratar, como funciona? Primeiro, a instalação: um valor único, pago uma vez só. A gente vai no local, instala tudo, cadastra o cardápio, e treina a sua equipe."
+  ],
+  [
+   "planos",
+   "Depois, vem só a mensalidade. Sem a atendente de I Á, a partir de oitenta e nove e noventa. Com a I Á no WhatsApp, a partir de cento e cinquenta e oito e noventa."
+  ],
+  [
+   "suporte",
+   "E o suporte é vitalício: enquanto a sua assinatura estiver ativa, é só chamar, que a gente resolve."
+  ],
+  [
+   "curto",
+   "Pedido Certo, o sistema pra quem vende comida ou bebida: cardápio no celular, cozinha, entrega e caixa, tudo ligado."
+  ]
+ ]
+}
