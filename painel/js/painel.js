@@ -4,7 +4,8 @@ import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCur
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=5';
-const VERSAO = 80;
+import { conversas } from './conversas.js?v=4';
+const VERSAO = 83;
 
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -182,8 +183,7 @@ function avisarPedido(x) {
 function blocoPedidos() {
   const l = (S.peds || []).filter(x => x.status === 'novo' && x.tipo !== 'teste').sort((a, b) => (b.em || '').localeCompare(a.em || ''));
   if (!l.length) return '';
-  const perm = 'Notification' in window && (Notification.permission === 'default' || (Notification.permission === 'granted' && !localStorage.getItem('hr_push')));
-  return `<section class="card ped-cli"><div class="ped-cab"><h2>${I.bell} Pedidos dos clientes <i class="ped-n">${l.length}</i></h2>${perm ? '<button class="btn sm" data-act="notifOn">Ativar notificação</button>' : ''}</div>
+  return `<section class="card ped-cli"><div class="ped-cab"><h2>${I.bell} Pedidos dos clientes <i class="ped-n">${l.length}</i></h2></div>
     ${l.map(x => `<div class="ped-i"><div><b>${esc(x.loja || x.bid)}</b> <small class="mut">${esc(x.sistema || '')} · ${esc(x.em ? dataCurta(x.em.slice(0, 10)) : '')} ${esc((x.em || '').slice(11, 16))}</small>
       <p><i class="chip">${esc(TIPO_PED[x.tipo] || 'Pedido')}</i> ${esc(x.texto || '')}</p><small class="mut">${esc(x.nome || '')}${x.email ? ' · ' + esc(x.email) : ''}</small>${tiraPed(x.id)}</div>
       <div class="ped-b"><button class="btn sm pri" data-act="pedClaude" data-id="${x.id}">${I.copy}Mandar pro Claude</button>${x.fazendo ? '<i class="chip hoje">Fazendo</i>' : `<button class="btn sm" data-act="pedFaz" data-id="${x.id}">Estou fazendo</button>`}${x.whatsapp ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.whatsapp, `Oi! Aqui é da HR Smart. Recebi seu pedido no sistema: "${x.texto || ''}". `)}">${I.wa}Responder</a>` : ''}<button class="btn sm ok" data-act="pedOk" data-id="${x.id}">Resolvido</button></div></div>`).join('')}</section>`;
@@ -214,6 +214,7 @@ function iniciar() {
   L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs');
   DB.listen('/licencas', arr => { S.lics = arr; render(); S.licsOk = 1; if (S._nuvem) setTimeout(checaTestes, 1500); });
   DB.listen('/barbearias', arr => { S.bars = arr; render(); });
+  setTimeout(() => { if (location.hash === '#conversas') abreHash(); else CV.carrega(); renovaPush(); }, 1200);
   DB.listen('/convites', arr => { S.convites = arr; render(); });
   DB.listen('/mercadinhos', arr => { S.mercs = arr; render(); });
   DB.listen('/estudios', arr => { S.ests = arr; render(); });
@@ -241,7 +242,7 @@ function render() {
   $('#lado').innerHTML = `<div class="marca">${logoHR('s')}HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}</div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
   $('#nav').innerHTML = nav.map(it).join('');
   if (window.HRVidro && !S.vidro) { S.vidro = 1; HRVidro.aplicar($('#nav')); { const m = matchMedia('(prefers-color-scheme: light)'), f = () => $('#nav').classList.toggle('claro', m.matches); f(); m.addEventListener?.('change', f); } HRVidro.lente($('#nav'), 'button.on'); }
-  $('#view').innerHTML = ({ inicio: vInicio, vendas: vVendas, clientes: vClientes, cobrancas: vCobrancas, apps: vApps, ajustes: vAjustes })[S.view]();
+  $('#view').innerHTML = ({ inicio: vInicio, vendas: vVendas, clientes: vClientes, cobrancas: vCobrancas, apps: vApps, ajustes: vAjustes, conversas: () => CV.tela() })[S.view]();
 }
 const topo = (t, s = '', dir = '') => `<header class="topo"><div><h1>${t}</h1>${s ? `<p>${s}</p>` : ''}</div><div class="topo-d">${dir}</div></header>`;
 function chip(c) { const s = status(c); return `<i class="chip ${s.k}">${s.t}</i>`; }
@@ -261,7 +262,7 @@ function vInicio() {
   const sem7 = addDays(hoje(), 7), logo = abertas.filter(c => status(c).k !== 'atrasada' && c.venc <= sem7), logoV = logo.reduce((t, c) => t + aReceberDe(c), 0);
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
-  ${NT.pergunta()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${blocoVender()}${blocoInst()}
+  ${NT.pergunta()}${blocoAvisos()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${CV.bloco()}${blocoVender()}${blocoInst()}
   <div class="kpis">
     <div class="kpi hero"><small>Entra por mês</small><b>${brl(mrr)}</b><span>${perm ? `+ ${brl(perm)} em permuta · ` : ''}${ativos.length} cliente${ativos.length === 1 ? '' : 's'} ativo${ativos.length === 1 ? '' : 's'}</span></div>
     <div class="kpi"><small>Recebido em ${MES[+atual.slice(5) - 1]}</small><b class="ok">${brl(receb)}</b><span>${doMes.filter(c => status(c).k === 'paga').length} de ${doMes.length} mensalidades</span></div>
@@ -296,7 +297,7 @@ function vClientes() {
   <div class="grade">${l.map(cli => {
     const cs = S.cobs.filter(c => c.cliente === cli.id), ab = cs.filter(aberta).sort((a, b) => a.venc.localeCompare(b.venc)), pago = cs.reduce((t, c) => t + recebs(c).reduce((a, p) => a + +p.v, 0), 0), dev = ab.filter(c => status(c).k === 'atrasada').reduce((t, c) => t + aReceberDe(c), 0);
     return `<button class="ccard ${cli.status}" data-act="abrirCli" data-id="${cli.id}">
-      <div class="cc-t">${avCli(cli, 'lg')}<span><b>${esc(cli.empresa)}</b><small>${esc(cli.nome || '')}${cli.cidade ? ' · ' + esc(cli.cidade) : ''}</small></span>${cli.status !== 'ativo' ? `<i class="chip cancelada">${cli.status === 'pausado' ? 'Pausado' : 'Cancelado'}</i>` : ab[0] ? chip(ab[0]) : '<i class="chip paga">Em dia</i>'}</div>
+      <div class="cc-t">${avCli(cli, 'lg')}<span><b>${esc(cli.empresa)}</b><small>${esc(cli.nome || '')}${cli.cidade ? ' · ' + esc(cli.cidade) : ''}</small></span>${cli.status === 'teste' ? CV.chipT(cli) : cli.status !== 'ativo' ? `<i class="chip cancelada">${cli.status === 'pausado' ? 'Pausado' : 'Cancelado'}</i>` : ab[0] ? chip(ab[0]) : '<i class="chip paga">Em dia</i>'}</div>
       <div class="cc-p"><span><small>Sistema</small><b>${esc(cli.sistema || '—')}</b></span><span><small>Mensalidade</small><b>${cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta, permutaValor: cli.plano.permutaValor }) : '—'}</b></span><span><small>${dev ? 'Devendo' : 'Já pagou'}</small><b class="${dev ? 'neg' : 'ok'}">${brl(dev || pago)}</b></span></div>
       <div class="cc-f"><small>Cliente desde ${cli.inicio ? mesNome(cli.inicio) : '—'} · vence todo dia ${cli.plano?.dia || '—'}</small>${cli.bid ? `<small class="lig">${I.bell}Lembrete no app</small>` : ''}</div></button>`;
   }).join('') || `<div class="vazio">${I.users}<b>Nenhum cliente</b><span>Cadastre o primeiro em "Novo cliente".</span></div>`}</div>`;
@@ -328,6 +329,7 @@ function vAjustes() {
     <button class="btn pri" data-act="salvarCfg">${I.check}Salvar</button>
     ${p.chave ? `<div class="pix-teste"><div class="qr">${qrSvg(pixCopiaCola({ ...p, valor: 1, txid: 'TESTE', descricao: 'Teste HR Smart' }))}</div><p class="mut">Teste: abra o app do banco e leia este QR de <b>R$ 1,00</b> (não precisa pagar). Confira se aparece o seu nome.</p></div>` : ''}
   </section>
+  <section class="card"><h3>${I.bell} Avisos no celular</h3><p class="mut">${pushLigado() ? 'Ligados neste celular. Chegam com o aplicativo fechado e a tela apagada.' : 'Desligados neste celular.'}</p><button class="btn" data-act="notifVer">${pushLigado() ? 'Testar os avisos' : 'Ligar avisos'}</button></section>
   <section class="card"><h3>${I.bell} Lembrete dentro do sistema do cliente</h3><p class="mut">Nos clientes ligados a um sistema da HR Smart (ex.: a barbearia), quando a mensalidade estiver perto de vencer ou atrasada, o administrador de lá vê um aviso dentro do próprio sistema, com o QR Code do Pix e o botão "Já paguei". O atendente não vê.</p></section>
   ${instalado() ? '' : `<section class="card"><h3>${I.home} Aplicativo</h3><p class="mut">Instale no celular e no computador pra abrir o HR Smart como aplicativo.</p><button class="btn pri" data-act="instalar">Instalar o HR Smart</button></section>`}
   <section class="card"><h3>${I.grid} Datas especiais</h3>${NT.linha()}</section>
@@ -355,7 +357,8 @@ function abrirCli(id) {
       ${cli.implantacao ? `<div class="fi">${I.check}<span><small>Implantação</small><b>${cli.implantacao}</b></span></div>` : ''}
       ${cli.bid ? `<div class="fi">${I.bell}<span><small>Lembrete no app</small><b>Ligado (${esc(cli.bid)})</b></span></div>` : ''}
     </div>
-    ${/Pedido Certo/i.test(cli.sistema || '') ? `<button class="btn full ghost" data-act="chavePC" data-id="${cli.id}">${I.bell}Código HR Smart pro Pedido Certo (pedidos e avisos)</button>` : ''}
+    ${/Pedido Certo/i.test(cli.sistema || '') ? `<button class="btn full ghost" data-act="chavePC" data-id="${cli.id}">${I.bell}Código HR Smart da loja</button>` : ''}
+    ${cli.email ? `<p class="mut">Gmail do dono: ${esc(cli.email)}</p>` : ''}${cli.status === 'teste' ? `<p>${CV.chipT(cli)}</p>` : ''}${cli.respostas ? `<button class="btn full ghost" data-act="cvResp" data-id="${cli.id}">O que ele respondeu na conversa</button>` : ''}
     ${cli.obs ? `<p class="obs">${esc(cli.obs)}</p>` : ''}
     ${(cli.links || []).length ? `<h4>Sites e apps</h4><div class="lk-l">${cli.links.map(l => linkBtn(l)).join('')}</div>` : ''}
     <h4>Cobranças</h4><div class="lista">${cs.map(c => `<button class="lc-i" data-act="abrirCob" data-id="${c.id}"><span><b>${c.avulsa ? esc(nomeCob(c)) : mesNome(c.mes, 1)}</b><small>vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}` : ''}${credito(c) ? ` · usou ${brl(usado(c))} de ${brl(credito(c))}` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}</div>
@@ -368,7 +371,7 @@ function formCli(cli) {
     <div class="form">
       <div class="row2"><label><span>Empresa</span><input id="fEmp" value="${esc(cli?.empresa || '')}" placeholder="Ex.: Bittencourtt Barbershop"></label><label><span>Responsável</span><input id="fNome" value="${esc(cli?.nome || '')}" placeholder="Ex.: Hugo Bittencourtt"></label></div>
       <div class="row2"><label><span>WhatsApp</span><input id="fZap" inputmode="tel" value="${esc(telBonito(cli?.whatsapp || ''))}" placeholder="(74) 9 9999-9999"></label><label><span>Cidade</span><input id="fCid" value="${esc(cli?.cidade || 'Pilão Arcado')}"></label></div>
-      <div class="row2"><label><span>Sistema</span><select id="fSis" data-in="sugere">${SISTEMAS.map(s => `<option ${cli?.sistema === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label><label><span>Situação</span><select id="fSt">${[['ativo', 'Ativo'], ['pausado', 'Pausado'], ['cancelado', 'Cancelado']].map(([k, t]) => `<option value="${k}" ${(cli?.status || 'ativo') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <div class="row2"><label><span>Sistema</span><select id="fSis" data-in="sugere">${SISTEMAS.map(s => `<option ${cli?.sistema === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label><label><span>Situação</span><select id="fSt">${[['ativo', 'Ativo'], ['teste', 'Em teste grátis'], ['pausado', 'Pausado'], ['cancelado', 'Cancelado']].map(([k, t]) => `<option value="${k}" ${(cli?.status || 'ativo') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
       <h4>Mensalidade <small class="mut" id="fSug">${sugTxt(cli?.sistema || SISTEMAS[0])}</small></h4>
       <div class="row3"><label><span>Valor em dinheiro (R$)</span><input id="fVal" type="number" step="0.01" min="0" value="${p.valor ?? ''}" placeholder="99"></label><label><span>Vence todo dia</span><input id="fDia" type="number" min="1" max="31" value="${p.dia || 10}"></label><label><span>Cliente desde</span><input id="fIni" type="month" value="${cli?.inicio || hoje().slice(0, 7)}"></label></div>
       <h4>Crédito em serviços (permuta) · opcional</h4><p class="mut sm-t">Ex.: R$ 80 por mês em cortes na barbearia. Se você usar menos, ele te paga a diferença no fim do mês; se usar mais, você paga pra ele.</p>
@@ -447,20 +450,26 @@ ACT.pedResolver = async el => {
 };
 // Notificação mesmo com o painel fechado: inscreve este aparelho no serviço de avisos da HR Smart (só admin)
 const AVISOS_HR = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
+const temPush = () => 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator, iosSolto = () => /iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone;
+const pushLigado = () => temPush() && Notification.permission === 'granted' && !!localStorage.getItem('hr_push');
+async function inscreve() {   // liga este celular no servidor; repetir não duplica
+  const reg = await navigator.serviceWorker.ready, { chave } = await (await fetch(AVISOS_HR + '/chave')).json(), u8 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(chave) }), res = await fetch(AVISOS_HR + '/hr/inscrever', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: await DB.token(), sub: sub.toJSON() }) });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).erro || 'HTTP ' + res.status); localStorage.setItem('hr_push', String(Date.now()));
+}
 ACT.notifOn = async () => {
-  try {
-    const r = await Notification.requestPermission(); if (r !== 'granted') { toast('Notificação não liberada', 'erro'); return render(); }
-    const reg = await navigator.serviceWorker?.ready; if (!reg?.pushManager || DB.modo !== 'firebase') { toast('Notificação ligada (com o painel aberto)', 'ok'); return render(); }
-    const { chave } = await (await fetch(AVISOS_HR + '/chave')).json();
-    const u8 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
-    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(chave) });
-    const res = await fetch(AVISOS_HR + '/hr/inscrever', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: await DB.token(), sub: sub.toJSON() }) });
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).erro || 'HTTP ' + res.status);
-    localStorage.setItem('hr_push', '1'); toast('Pronto: pedido de cliente avisa no celular mesmo com o painel fechado', 'ok');
-    fetch(AVISOS_HR + '/hr/teste', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: await DB.token() }) }).catch(() => { });
-  } catch (e) { console.warn(e); toast('Notificação só com o painel aberto (o serviço de avisos não respondeu)', 'erro'); }
-  render();
+  if (DB.modo !== 'firebase') return toast('Na demonstração os avisos não ligam');
+  if (iosSolto()) return toast('No iPhone, primeiro coloque o painel na Tela de Início', 'erro'); if (!temPush()) return toast('Este navegador não recebe avisos. Use o Chrome', 'erro');
+  try { if (await Notification.requestPermission() !== 'granted') { toast('A notificação está bloqueada. Libere nas configurações do celular, em Notificações', 'erro'); return render(); } await inscreve(); render(); notifPronto(); }
+  catch (e) { console.warn(e); toast('Não ligou: ' + (e.message || e), 'erro'); render(); }
 };
+const notifPronto = () => sheet(`${shTop('Avisos ligados', 'Neste celular')}<p>Vamos conferir. Toque no botão, feche o aplicativo e apague a tela. O aviso chega em 15 segundos.</p><div class="sh-foot col"><button class="btn pri" data-act="notifTeste">Testar com a tela apagada</button><button class="btn ghost" data-act="fechar">Agora não</button></div>
+  <details class="card"><summary>Não chegou ou não tocou?</summary><p class="mut">Tire o celular do silencioso e do Não perturbe.</p><p class="mut">Nas configurações do celular, em Aplicativos, abra o HR Smart (ou o Chrome), libere Notificações e deixe a Bateria sem restrição.</p></details>`);
+ACT.notifTeste = async el => { el.disabled = true; try { const r = await fetch(AVISOS_HR + '/hr/teste', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: await DB.token(), espera: 1 }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'HTTP ' + r.status); toast('Pode fechar e apagar a tela agora. Chega em 15 segundos', 'ok'); } catch (e) { toast('Não testou: ' + (e.message || e), 'erro'); } el.disabled = false; };
+ACT.notifVer = () => pushLigado() ? notifPronto() : ACT.notifOn();
+// aviso já ligado: confere a inscrição uma vez por dia, porque o navegador às vezes troca o endereço dela
+const renovaPush = () => { if (DB.modo === 'firebase' && pushLigado() && Date.now() - (+localStorage.getItem('hr_push') || 0) > 864e5) inscreve().catch(e => console.warn('aviso', e)); };
+const blocoAvisos = () => pushLigado() || !('Notification' in window) && !iosSolto() ? '' : `<section class="card av-lig"><div><b>Ligue os avisos neste celular</b><p class="mut">${iosSolto() ? 'No iPhone: toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o painel por lá.' : 'Cliente se cadastrou ou pediu algo? O celular avisa com o aplicativo fechado e a tela apagada.'}</p></div>${iosSolto() ? '' : `<button class="btn pri" data-act="notifOn">${I.bell}Ligar avisos</button>`}</section>`;
 // Pedido Certo não tem login: o código (código da loja + chave) deixa ele mandar pedido pro painel e ver o "Tá resolvido"
 ACT.chavePC = async el => {
   const cli = S.clientes.find(x => x.id === el.dataset.id); if (!cli) return;
@@ -1130,20 +1139,31 @@ ACT.criarLinkMarm = async el => {
 
 // ======================================================= ATELIÊ (sistema atelie/ · mesmo Firebase). Dados dos clientes dela não aparecem aqui.
 let CMA = null;
+const logoAtl = () => `${CMA.marca?.logo ? `<img class="av lg logo" src="${esc(CMA.marca.logo)}" alt="Logo escolhida">` : ''}<label class="btn sm">${I.plus}${CMA.marca?.logo ? 'Trocar' : 'Escolher'} imagem<input type="file" accept="image/*" data-atl-logo hidden></label>`;
+// A logo vai dentro do convite (pequena) com as cores tiradas dela: no primeiro acesso o sistema já nasce com a marca
+document.addEventListener('change', async e => {
+  const i = e.target.closest('[data-atl-logo]'), arq = i?.files[0]; if (!arq || !CMA) return;
+  try {
+    const im = await createImageBitmap(arq, { imageOrientation: 'from-image' }), k = Math.min(1, 420 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    let logo = c.toDataURL('image/png'); if (logo.length > 300000) { const x = c.getContext('2d'); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); logo = c.toDataURL('image/jpeg', .88); }
+    if (!window.HRCores) await import('../../kit/cores/cores.js'); const ps = await HRCores.paletasDaLogo(logo).catch(() => []);
+    CMA.marca = { logo, cor: ps[0]?.cor || '', amb: ps[0]?.amb || '', paletas: ps.slice(0, 6) }; const x = $('#atlLogo'); if (x) x.innerHTML = logoAtl();
+  } catch (x) { console.error(x); toast('Não consegui abrir essa imagem', 'erro'); }
+});
 ACT.novoLinkAtl = el => {
-  const c = (S.convites || []).find(x => x.id === el?.dataset?.conv); CMA = c ? { id: c.id, empresa: c.empresa, email: c.email || '', whatsapp: c.whatsapp || '', cidade: c.cidade || '', bid: c.bid } : { empresa: '', email: '', whatsapp: '', cidade: '', bid: '' };
+  const c = (S.convites || []).find(x => x.id === el?.dataset?.conv); CMA = c ? { id: c.id, empresa: c.empresa, email: c.email || '', whatsapp: c.whatsapp || '', cidade: c.cidade || '', bid: c.bid, instagram: c.instagram || '', marca: c.marca || null } : { empresa: '', email: '', whatsapp: '', cidade: '', bid: '', instagram: '', marca: null };
   const inp = (k, v, ph = '', t = 'text') => `<input data-in="ca" data-k="${k}" type="${t}" value="${esc(v ?? '')}" placeholder="${esc(ph)}">`;
-  sheet(`${shTop(c ? 'Editar o ateliê' : 'Novo ateliê', 'O sistema nasce vazio: a dona põe a logo, os tecidos e as roupas dela.')}<div class="form">
-    <label><span>Nome do ateliê</span>${inp('empresa', CMA.empresa, 'Ex.: Ateliê Modelo')}</label><label><span>E-mail da dona (pode deixar vazio)</span>${inp('email', CMA.email, 'dona@gmail.com', 'email')}<small class="mut">Preenchido: só esse e-mail usa o convite. Vazio: vale para a primeira pessoa que abrir.</small></label>
+  sheet(`${shTop(c ? 'Editar o ateliê' : 'Novo ateliê', 'Com a logo aqui, o sistema já abre com a marca e as cores dela.')}<div class="form">
+    <label><span>Nome do ateliê</span>${inp('empresa', CMA.empresa, 'Ex.: Ateliê Modelo')}</label><label><span>Logo (pode deixar para ela pôr)</span><div class="cf-up" id="atlLogo">${logoAtl()}</div></label><label><span>E-mail da dona (pode deixar vazio)</span>${inp('email', CMA.email, 'dona@gmail.com', 'email')}<small class="mut">Preenchido: só esse e-mail usa o convite. Vazio: vale para a primeira pessoa que abrir.</small></label>
     <div class="row2"><label><span>WhatsApp</span>${inp('whatsapp', telBonito(CMA.whatsapp), '(74) 9 9999-9999', 'tel')}</label><label><span>Cidade</span>${inp('cidade', CMA.cidade)}</label></div>
-    <label><span>Código (vai no link do site)</span>${CMA.id ? `<input value="${esc(CMA.bid)}" disabled>` : inp('bid', CMA.bid, 'atelie-modelo')}</label>${CMA.id ? '' : campoPlano({ plano: 'teste' }, 'Ateliê de costura')}</div>
+    <label><span>Instagram</span>${inp('instagram', CMA.instagram, 'sem o @')}</label><label><span>Código (vai no link do site)</span>${CMA.id ? `<input value="${esc(CMA.bid)}" disabled>` : inp('bid', CMA.bid, 'atelie-modelo')}</label>${CMA.id ? '' : campoPlano({ plano: 'teste' }, 'Ateliê de costura')}</div>
     <div class="sh-foot"><button class="btn ghost" data-act="fechar">Cancelar</button><button class="btn pri" data-act="criarLinkAtl">${I.check}${c ? 'Salvar' : 'Gerar link pronto'}</button></div>`);
 };
-IN.ca = el => { const k = el.dataset.k; let v = el.value; if (k === 'bid') { v = slugB(v); CMA._b = 1; } if (k === 'whatsapp') v = telLimpo(v); if (k === 'email') v = v.trim().toLowerCase(); CMA[k] = v; if (k === 'empresa' && !CMA._b && !CMA.id) { CMA.bid = slugB(v); const b = $('[data-in=ca][data-k=bid]'); if (b) b.value = CMA.bid; } };
+IN.ca = el => { const k = el.dataset.k; let v = el.value; if (k === 'bid') { v = slugB(v); CMA._b = 1; } if (k === 'whatsapp') v = telLimpo(v); if (k === 'email') v = v.trim().toLowerCase(); if (k === 'instagram') v = v.trim().replace(/^.*instagram\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, ''); CMA[k] = v; if (k === 'empresa' && !CMA._b && !CMA.id) { CMA.bid = slugB(v); const b = $('[data-in=ca][data-k=bid]'); if (b) b.value = CMA.bid; } };
 ACT.criarLinkAtl = async el => {
   const empresa = (CMA.empresa || '').trim(), bid = slugB(CMA.bid || empresa); if (!empresa || !bid) return toast('Informe o nome do ateliê', 'erro'); if (CMA.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(CMA.email)) return toast('Confira o e-mail da dona', 'erro');
   if (!CMA.id && (lojaDe(bid) || licDe(bid) || (S.convites || []).some(c => c.bid === bid && !c.cancelado))) return toast('Já existe um sistema ou convite com esse código. Troque o código.', 'erro');
-  el.disabled = true; const id = CMA.id || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''), ag = new Date().toISOString(), pl = CMA.id ? null : lePlano(), d = { tipo: 'atelie', sistema: 'atelie', empresa, email: CMA.email, whatsapp: CMA.whatsapp || '', cidade: (CMA.cidade || '').trim(), bid, validoAte: addDays(hoje(), 60), usado: false, ...(CMA.id ? { editadoEm: ag } : { criadoEm: ag }) };
+  el.disabled = true; const id = CMA.id || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''), ag = new Date().toISOString(), pl = CMA.id ? null : lePlano(), d = { tipo: 'atelie', sistema: 'atelie', empresa, email: CMA.email, whatsapp: CMA.whatsapp || '', cidade: (CMA.cidade || '').trim(), bid, instagram: CMA.instagram || '', marca: CMA.marca || null, validoAte: addDays(hoje(), 60), usado: false, ...(CMA.id ? { editadoEm: ag } : { criadoEm: ag }) };
   try { if (pl) await DB.set('/licencas', bid, { ...pl, contato: S.cfg?.whatsapp || '' }, true); await DB.set('/convites', id, d, !!CMA.id); if (CMA.id) { fechar(); return toast('Salvo', 'ok'); }
     sheet(`${shTop('Link pronto', esc(empresa))}<div class="link-box"><code>${esc(linkConvite(id, 'atelie'))}</code><button class="btn sm" data-act="copiarLink" data-id="${id}" data-t="atelie">${I.copy}Copiar</button></div><ol class="passos"><li>Mande o convite para a dona. Ele funciona uma vez só</li><li>Ela instala o aplicativo: a tela mostra onde tocar</li><li>Abre pelo ícone novo e cria o acesso</li></ol><div class="sh-foot"><button class="btn wa" data-act="enviarLink" data-id="${id}">${I.wa}Mandar no WhatsApp</button><button class="btn pri" data-act="fechar">Pronto</button></div>`);
   } catch (e) { toast('Erro: ' + (e.code || e.message), 'erro'); el.disabled = false; }
@@ -1205,7 +1225,7 @@ ACT.combinar = async el => {
 };
 ACT.maisTeste = async el => { const l = licDe(el.dataset.b), f = sobraTeste(l); el.disabled = true; await DB.set('/licencas', l.id, { testeDias: (+l.testeDias || 7) + 7 - Math.min(0, f || 0), ...(l.motivoTeste ? { bloqueado: false, motivo: '', motivoTeste: false } : {}) }, true); toast('Mais 7 dias de teste', 'ok'); };
 function blocoTestes() {
-  const l = (S.lics || []).filter(x => x.plano === 'teste' && lojaDe(x.id)).map(x => ({ ...x, f: sobraTeste(x) })).sort((a, b) => a.f - b.f), pc = pcTestes(); if (!l.length && !pc) return '';
+  const l = (S.lics || []).filter(x => x.plano === 'teste' && lojaDe(x.id)).map(x => ({ ...x, f: sobraTeste(x) })).sort((a, b) => a.f - b.f), pc = pcTestes() + CV.testes(); if (!l.length && !pc) return '';
   return `<section class="card"><h3>${I.bell} Testes grátis</h3>${l.map(x => `<div class="ped-i"><div><b>${esc(lojaDe(x.id).nome || x.id)}</b> ${chipPlano(x)}<br><small class="mut">${sistemaDe(x.id)}${x.valorMes ? ` · depois, ${brl(x.valorMes)} por mês` : ''}</small></div><div class="ped-b"><button class="btn sm" data-act="maisTeste" data-b="${esc(x.id)}">Mais 7 dias</button><button class="btn sm pri" data-act="combinado" data-b="${esc(x.id)}">Combinar</button></div></div>`).join('')}${pc}</section>`;
 }
 // ---------- Quem instalou e pediu teste grátis (kit/teste): o Hangel libera ou não. Fica em /hrsm_pedidos, tipo 'teste' ----------
@@ -1405,6 +1425,9 @@ ACT.vEtapa = el => { const p = achaP(el.dataset.id);
 ACT.vSetEt = async el => { await marcaP(el.dataset.id, { etapa: el.dataset.e }); fechar(); render(); toast('Atualizado', 'ok'); };
 ACT.vNovo = () => formP(null);
 ACT.vEdit = el => formP(achaP(el.dataset.id));
+const CV = conversas({ S, $, esc, I, DB, ACT, sheet, shTop, fechar, toast, render, linhaTopo: topo, telZap, waLink, brl, hoje, addDays, novoId, slugB, SUG, SISTEMAS, formCli, gerar: gerarCobrancas, mesAdd, API: AVISOS_HR });
+const abreHash = () => { if (location.hash === '#conversas') { history.replaceState(null, '', location.pathname + location.search); ACT.cvIr(); } };
+addEventListener('hashchange', abreHash);
 const VD = vender({ S, $, esc, brl, I, DB, ACT, IN, sheet, shTop, fechar, toast, render, topo, hoje, addDays, dataCurta, novoId, mesAdd, mesNome, slugB, SEG: SEGMENTOS, ETAPAS, etapaNome, SUG, SISTEMAS, prospects, salva: salvaProspects, urlDe: urlProspect, telZap, waLink, gerar: gerarCobrancas, abrirCli, telLimpo, avulsas });
 function formP(p) {
   p = p || { etapa: 'novo', seg: 'mercadinho' };

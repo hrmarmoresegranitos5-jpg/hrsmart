@@ -1,0 +1,27 @@
+# Primeiro acesso do ateliê no Firebase de teste: convite, conta, encomenda, site e uso sem internet. Não usa segredo nem o banco de verdade.
+name: Testar primeiro acesso do ateliê
+on:
+  push:
+    paths: ['testes/acesso/**', '.github/workflows/testar-acesso.yml', 'atelie/js/**', 'barbearia/firestore.rules']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acesso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: testes/acesso
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: cp ../../barbearia/firestore.rules regras.rules && npx firebase emulators:exec --only firestore,auth --project demo-hr "node teste.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: prints, path: testes/acesso/prints }
