@@ -28,12 +28,24 @@
    "Reservas. Dia, hora e pessoas, com confirmação no WhatsApp. Em dia de folga o sistema não deixa marcar."
   ],
   [
+   "07056c6d",
+   "Cuba, cooktop e rebaixo. Marque só o que o serviço leva. O Projeto 2D mostra a peça pronta, do jeito que você preencheu."
+  ],
+  [
+   "073ec50f",
+   "Só o que você usa. Desligou, some da tela. Ligou, volta com os dados guardados."
+  ],
+  [
    "079b846c",
    "E você, que é o dono, acompanha tudo do celular, mesmo longe do bar: quanto vendeu hoje, a comparação com ontem, e quantas mesas estão ocupadas agora."
   ],
   [
    "088ae447",
    "Pausa sem confusão. O barbeiro vai almoçar? A agenda respeita a pausa e ninguém marca em cima."
+  ],
+  [
+   "092c7961",
+   "Subiu a chapa? Reajuste todos os preços de uma vez. Os orçamentos já feitos não mudam."
   ],
   [
    "0a34b4dd",
@@ -58,6 +70,10 @@
   [
    "0e664db7",
    "Quem está na cadeira. Mostra o cliente, o corte e quanto falta para acabar."
+  ],
+  [
+   "0ec7a2b5",
+   "Ache qualquer orçamento. Pelo cliente, pelo número ou pela pedra."
   ],
   [
    "109fa185",
@@ -140,6 +156,10 @@
    "Todas as conversas. Responda daqui mesmo: a mensagem sai pelo número da barbearia."
   ],
   [
+   "28e7ae04",
+   "Bem-vindo. Este é o sistema para marmoraria. Em um minuto você vê o orçamento, o catálogo e a produção."
+  ],
+  [
    "2aa11196",
    "Com a cara da sua loja. Nome, cor e contato aparecem no sistema e na vitrine."
   ],
@@ -150,6 +170,10 @@
   [
    "2b5c12f3",
    "Suas taxas. Copie as taxas da sua maquininha: as parcelas saem certas."
+  ],
+  [
+   "2b74a58a",
+   "Quem ainda deve. O que já foi entregue aparece primeiro. Um toque lembra o cliente no WhatsApp."
   ],
   [
    "2bdd1d63",
@@ -190,6 +214,10 @@
   [
    "329608f5",
    "Encomendas e bolos. Bolo de aniversário, cento de salgado: dia, hora e sinal pago. No dia aparece em Hoje."
+  ],
+  [
+   "36734981",
+   "Acabamento em cada lado. Frente, fundo, esquerda e direita: nada, polido, sainha ou frontão, com a altura que você quiser."
   ],
   [
    "37d13738",
@@ -270,6 +298,10 @@
   [
    "51e09707",
    "Plano de marmitas. O cliente paga o mês. Um toque manda as marmitas do dia para a cozinha e o entregador. Pix pendente nunca conta como pago."
+  ],
+  [
+   "53640e62",
+   "Agora é com você. Toque em Novo orçamento e monte uma cozinha. Aqui nada é de verdade, pode mexer à vontade."
   ],
   [
    "537eb61f",
@@ -364,6 +396,10 @@
    "Cada um paga a sua parte. Mesa de quatro? Em Dividir a conta, cada um paga do seu jeito: Pix, dinheiro ou cartão."
   ],
   [
+   "6308b7a2",
+   "Quem não respondeu. Os vencidos ficam separados para você chamar de novo."
+  ],
+  [
    "63149873",
    "Ache qualquer produto. Digite o nome ou a categoria: aparece o preço e quanto tem no estoque."
   ],
@@ -434,6 +470,10 @@
   [
    "7a88ef42",
    "Pronto! No celular e no notebook, tudo junto. Agora é com você: toque em qualquer botão e teste à vontade."
+  ],
+  [
+   "7d05add3",
+   "Da medição à entrega. Um toque passa o serviço para a próxima etapa."
   ],
   [
    "801a0050",
@@ -512,6 +552,10 @@
    "Hoje. Pedido novo da internet espera você confirmar."
   ],
   [
+   "9693bfc8",
+   "O cliente achou caro? Compare o mesmo projeto em outras pedras, ou mostre para onde vai cada real."
+  ],
+  [
    "9957b3bc",
    "Monte o seu. O cliente escolhe o recheio, a massa fecha e frita na tela. O preço muda na hora."
   ],
@@ -550,6 +594,10 @@
   [
    "a203ba9b",
    "O sistema também mostra quem é fiel e quem sumiu. Você manda uma oferta pelo WhatsApp para chamar de volta, só para quem autorizou receber."
+  ],
+  [
+   "a34daaa5",
+   "Tudo de cada cliente. Os orçamentos, o que fechou e o WhatsApp num toque."
   ],
   [
    "a382215b",
@@ -600,6 +648,10 @@
    "Comece pela mesa. O cliente aponta a câmera do celular para o código da mesa, e o cardápio abre na hora, com o filme e a marca do seu bar. Ele não precisa instalar nada."
   ],
   [
+   "b1c3682a",
+   "A pedra com foto e preço. Escolha o ambiente, depois a pedra. Trocou a pedra, o valor muda na hora."
+  ],
+  [
    "b2480fe3",
    "Olá, Ítalo! Em dois minutinhos eu te mostro o sistema do seu escritório, do pedido até a chave na mão. Vamos lá?"
   ],
@@ -636,6 +688,10 @@
    "Colocou troco? Anote. O suprimento soma na gaveta, e a conta do fim do dia não fura."
   ],
   [
+   "bd358411",
+   "O que resolver agora. Instalação chegando, orçamento vencendo, cliente que ainda deve. Nada fica esquecido."
+  ],
+  [
    "bd6eb731",
    "Vários iguais? Digita 6 asterisco e bipa. Cliente levou 6 refrigerantes? Digita 6 asterisco e bipa um só: entram os 6 de uma vez."
   ],
@@ -650,6 +706,10 @@
   [
    "bee9275d",
    "Caixa que fecha certinho. O sistema sabe quanto tem que ter na gaveta. No fechamento aparece se sobrou ou faltou."
+  ],
+  [
+   "c025d926",
+   "Tudo com foto e preço. O que você cadastra aqui aparece no orçamento e no catálogo do cliente."
   ],
   [
    "c0589d82",
@@ -676,12 +736,20 @@
    "Só o que você usa. Ligue e desligue cada função. O que está desligado some da tela, sem apagar nada."
   ],
   [
+   "c750e9b8",
+   "Proposta em um toque. Sai em PDF com a sua logo, a pedra, as peças, o valor à vista e no cartão."
+  ],
+  [
    "c775fd04",
    "Quer mudar algo? Mande a foto da tela com a legenda do que você quer. Chega na hora para a HR Smart, e um aviso mostra quando ficou pronto."
   ],
   [
    "c79474e6",
    "O dia num olhar. O que entrou, o que saiu, as comissões e o saldo."
+  ],
+  [
+   "c81b739a",
+   "Catálogo na internet. O cliente escolhe a pedra e o pedido chega no seu WhatsApp."
   ],
   [
    "c836aa10",
@@ -846,6 +914,10 @@
   [
    "f02575fb",
    "Recebe em Pix, cartão ou dinheiro, com o troco já calculado. Dá para receber a conta inteira ou só a parte de cada um, e imprimir se quiser."
+  ],
+  [
+   "f2472164",
+   "A marmoraria num olhar. O que espera resposta, o que fechou no mês e o que falta receber. Toque no número para abrir a lista."
   ],
   [
    "f31dde87",

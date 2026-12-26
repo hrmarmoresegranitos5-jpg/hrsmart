@@ -11,6 +11,7 @@ A = {  # sistema: endereço, botão para entrar, telas do celular (texto do bot�
  'dono': ('mercadinho/dono/index.html?demo', 'Ver com dados de exemplo', ['Resumo', 'Estoque', 'Gastos']),
  'barbearia': ('barbearia/index.html?demo', 'Entrar e testar o sistema', ['Agenda', 'Caixa', 'Clientes']),
  'estudio': ('unhas/index.html?demo&loja=Est%C3%BAdio%20Modelo', '', ['Agenda', 'Clientes', 'Caixa']),
+ 'marmoraria': ('marmoraria/index.html?demo&quieto', '', ['Início', 'Orçamentos', 'Catálogo']),
  'pedidocerto': ('pedidocerto/index.html', '', ['Cardápio', '', 'Garçom']),
 }
 DEPOIS = {('pedidocerto', 'Cardápio'): ['Simular leitura do QR da Mesa Teste'], ('pedidocerto', 'Garçom'): ['Ana', 'PIN:1111', 'Confirmar']}  # toques a mais antes da foto

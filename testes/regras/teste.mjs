@@ -13,7 +13,7 @@ await env.clearFirestore();
 await env.withSecurityRulesDisabled(async c => { const d = c.firestore(); await setDoc(doc(d, 'hrsm/config'), { admins: ['hr@x.com'] }); await setDoc(doc(d, 'hrsm_pedidos/pvelho'), { tipo: 'outro', sistema: 'barbearia', bid: 'b1', email: 'dono@x.com', status: 'novo', texto: 'oi' }); await setDoc(doc(d, 'barbearias/b1'), { nome: 'B1' }); await setDoc(doc(d, 'acessos/dono@x.com'), { bid: 'b1', papel: 'dono' }); });
 const hr = conta('hr', 'hr@x.com');
 let n = 1;
-for (const [sis, col, tipo] of [['barbearia', 'barbearias', ''], ['mercadinho', 'mercadinhos', 'mercadinho'], ['padaria', 'mercadinhos', 'mercadinho'], ['unhas', 'estudios', 'unhas']]) {
+for (const [sis, col, tipo] of [['barbearia', 'barbearias', ''], ['mercadinho', 'mercadinhos', 'mercadinho'], ['padaria', 'mercadinhos', 'mercadinho'], ['unhas', 'estudios', 'unhas'], ['marmoraria', 'marmorarias', 'marmoraria']]) {
   const id = ID(n), mail = `ana${n}@x.com`, db = conta('u' + n, mail), outro = conta('z' + n, 'curioso@x.com'), bid = 'loja' + n, cv = 'convite' + n; n++;
   await t(sis + ': antes de pedir, confere que não há pedido', () => assertSucceeds(getDoc(doc(db, 'hrsm_pedidos', id))));
   await t(sis + ': pede o teste', () => assertSucceeds(setDoc(doc(db, 'hrsm_pedidos', id), ped(sis, mail))));
@@ -24,12 +24,17 @@ for (const [sis, col, tipo] of [['barbearia', 'barbearias', ''], ['mercadinho', 
   await t(sis + ': não manda por cima', () => assertFails(setDoc(doc(db, 'hrsm_pedidos', id), ped(sis, mail, { loja: 'Outra' }))));
   await t(sis + ': não apaga', () => assertFails(deleteDoc(doc(db, 'hrsm_pedidos', id))));
   await t(sis + ': não cria convite', () => assertFails(setDoc(doc(db, 'convites', 'x' + n), { usado: false, bid })));
-  const cria = (d, quem) => { const b = writeBatch(d); b.set(doc(d, 'acessos', quem), { bid, papel: 'dono', nome: 'Ana', ...(sis === 'unhas' ? { uid: 'u' + (n - 1), convite: cv } : {}) }); b.set(doc(d, col, bid), { nome: 'Loja', convite: cv }); b.update(doc(d, 'convites', cv), { usado: true, usadoPor: quem, usadoEm: em, bid }); return b.commit(); };
+  const cria = (d, quem) => { const b = writeBatch(d); b.set(doc(d, 'acessos', quem), { bid, papel: 'dono', nome: 'Ana', ...(['unhas', 'marmoraria'].includes(sis) ? { uid: 'u' + (n - 1), convite: cv } : {}) }); b.set(doc(d, col, bid), { nome: 'Loja', convite: cv }); b.update(doc(d, 'convites', cv), { usado: true, usadoPor: quem, usadoEm: em, bid }); return b.commit(); };
   await t(sis + ': não cria a loja antes de liberar', () => assertFails(cria(db, mail)));
   await t(sis + ': a HR Smart libera', () => { const b = writeBatch(hr); b.set(doc(hr, 'licencas', bid), { plano: 'teste', testeDias: 7 }, { merge: true }); b.set(doc(hr, 'convites', cv), { ...(tipo ? { tipo } : {}), email: mail, bid, usado: false }); b.set(doc(hr, 'hrsm_pedidos', id), { status: 'liberado', convite: cv }, { merge: true }); return assertSucceeds(b.commit()); });
   await t(sis + ': outra conta não usa o convite', () => assertFails(cria(outro, 'curioso@x.com')));
   await t(sis + ': cria a loja com o convite', () => assertSucceeds(cria(db, mail)));
 }
+// Marmoraria: o que é do dono fica com o dono; o catálogo online nunca leva custo
+{ const dn = conta('u5', 'ana5@x.com'), fora = conta('z9', 'fora@x.com'), pub = solto(), d = (b, ...p) => doc(b, 'marmorarias/loja5', ...p);
+  for (const c of ['itens', 'orcamentos', 'clientes', 'contador']) { await t('marmoraria: dono grava ' + c, () => assertSucceeds(setDoc(d(dn, c, 'a'), { n: 1 }))); await t('marmoraria: outra conta não lê ' + c, () => assertFails(getDoc(d(fora, c, 'a')))); await t('marmoraria: sem login não lê ' + c, () => assertFails(getDoc(d(pub, c, 'a')))); await t('marmoraria: outra conta não grava ' + c, () => assertFails(setDoc(d(fora, c, 'b'), { n: 1 }))); }
+  await t('marmoraria: catálogo é público', () => assertSucceeds(getDocs(collection(pub, 'marmorarias/loja5/vitrine')))); await t('marmoraria: dono publica pedra', () => assertSucceeds(setDoc(d(dn, 'vitrine', 'p'), { nome: 'x', preco: 1 }))); await t('marmoraria: não publica com custo', () => assertFails(setDoc(d(dn, 'vitrine', 'q'), { nome: 'x', custo: 1 }))); await t('marmoraria: visitante não muda o catálogo', () => assertFails(setDoc(d(pub, 'vitrine', 'p'), { nome: 'y' })));
+  await t('marmoraria: visitante não lê a loja', () => assertFails(getDoc(doc(pub, 'marmorarias/loja5')))); await t('marmoraria: outra dona não lê a loja', () => assertFails(getDoc(doc(conta('u4', 'ana4@x.com'), 'marmorarias/loja5')))); }
 const pc = ID(90), s = solto();
 await t('Pedido Certo: pede sem login', () => assertSucceeds(setDoc(doc(s, 'hrsm_pedidos', pc), ped('pedidocerto', ''))));
 await t('Pedido Certo: confere pelo id', () => assertSucceeds(getDoc(doc(s, 'hrsm_pedidos', pc))));

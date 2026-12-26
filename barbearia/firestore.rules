@@ -394,5 +394,49 @@ service cloud.firestore {
       allow create: if id.matches('^p[0-9a-f]{28}$') && pedeTeste(request.resource.data)
         && request.resource.data.sistema == 'pedidocerto' && request.resource.data.email == '';
     }
+
+    // ===== MARMORARIA (marmoraria/) — só blocos novos; os de cima continuam valendo
+    function marPath(bid) { return /databases/$(database)/documents/marmorarias/$(bid); }
+    match /acessos/{em} {
+      allow create: if (logado() || (chegou(request.resource.data.get('convite', '')) && convUnhas(request.resource.data.convite).usado == false
+          && getAfter(convPath(request.resource.data.convite)).data.usadoPor == meuEmail() && getAfter(convPath(request.resource.data.convite)).data.bid == request.resource.data.bid))
+        && em == meuEmail() && request.resource.data.papel == 'dono'
+        && !exists(marPath(request.resource.data.bid)) && existsAfter(marPath(request.resource.data.bid));
+    }
+    match /convites/{id} {
+      allow update: if (logado() || chegou(id)) && resource.data.get('tipo', '') == 'marmoraria'
+        && resource.data.usado == false && resource.data.get('cancelado', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usado', 'usadoPor', 'usadoEm', 'bid'])
+        && request.resource.data.usado == true && request.resource.data.usadoPor == meuEmail()
+        && (resource.data.get('email', '') == '' || resource.data.email == meuEmail())
+        && request.resource.data.bid == resource.data.bid
+        && existsAfter(marPath(request.resource.data.bid));
+    }
+    match /marmorarias/{bid} {
+      allow get: if membro(bid) || hrAdmin();
+      allow list: if hrAdmin();
+      allow create: if (logado() || chegou(request.resource.data.convite))
+        && getAfter(acessoPath()).data.bid == bid && getAfter(acessoPath()).data.papel == 'dono'
+        && request.resource.data.convite is string
+        && convUnhas(request.resource.data.convite).get('tipo', '') == 'marmoraria'
+        && convUnhas(request.resource.data.convite).usado == false
+        && convUnhas(request.resource.data.convite).get('cancelado', false) == false
+        && getAfter(convPath(request.resource.data.convite)).data.usado == true
+        && getAfter(convPath(request.resource.data.convite)).data.bid == bid
+        && !exists(/databases/$(database)/documents/barbearias/$(bid)) && !exists(mercPath(bid)) && !exists(estPath(bid));
+      allow update: if dono(bid);
+      // Catálogo online: cópia só com o que o cliente pode ver (sem custo)
+      match /publico/{id} { allow read: if true; allow write: if dono(bid) && id == 'loja'; }
+      match /vitrine/{id} { allow read: if true; allow create, update: if dono(bid) && !('custo' in request.resource.data); allow delete: if dono(bid); }
+      // Custo, clientes e valores: só o dono
+      match /itens/{id}      { allow read, write: if dono(bid); }
+      match /orcamentos/{id} { allow read, write: if dono(bid); }
+      match /clientes/{id}   { allow read, write: if dono(bid); }
+      match /contador/{id}   { allow read, write: if dono(bid); }
+    }
+    match /hrsm_pedidos/{id} {
+      allow create: if logado() && id.matches('^p[0-9a-f]{28}$') && pedeTeste(request.resource.data)
+        && request.resource.data.sistema == 'marmoraria' && request.resource.data.email == meuEmail();
+    }
   }
 }
