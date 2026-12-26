@@ -14,11 +14,10 @@ async def main():
             cl = lambda s: g.evaluate("s=>{const e=document.querySelector(s);if(!e)throw Error('faltou '+s);e.click()}", s)
             await g.evaluate("v=>[...document.querySelectorAll('[data-act=ir]')].find(x=>x.dataset.v===v).click()", 'apps'); await g.wait_for_timeout(400); await cl('[data-act=novoSistema]'); await g.wait_for_timeout(400); await cl('#sheet [data-act=novoLinkAtl]'); await g.wait_for_timeout(400)
             await g.fill('#sheet [data-k=empresa]', 'Ateliê da Praça'); ok('código sai do nome', await g.input_value('#sheet [data-k=bid]') == 'atelie-da-praca', await g.input_value('#sheet [data-k=bid]')); await g.fill('#sheet [data-k=whatsapp]', '74 99999 0001')
-            gr = g.locator('#sheet :is(button,label):has-text("Grátis"), #sheet :is(button,label):has-text("De graça")'); 
-            if await gr.count(): await gr.first.click()
+            await g.locator('#sheet .pl label:has-text("De graça")').click()
             await g.screenshot(path=f'{P}/atl-novo-{W}.png'); await cl('#sheet [data-act=criarLinkAtl]'); await g.wait_for_timeout(700); await g.screenshot(path=f'{P}/atl-link-{W}.png')
             cv = [(k, x) for k, x in (await ler('convites')).items() if x.get('tipo') == 'atelie']; ok('um convite do tipo ateliê', len(cv) == 1 and cv[0][1]['bid'] == 'atelie-da-praca'); lk = await g.inner_text('#sheet code'); ok('link abre o convite do ateliê', '/atelie/convite.html?convite=' in lk, lk)
-            l = (await ler('licencas')).get('atelie-da-praca', {}); ok('licença criada', l.get('plano') in ('gratis', 'teste', 'mensal'), l); print('     plano:', l.get('plano')); await cl('#sheet [data-act=enviarLink]'); await g.wait_for_timeout(400); z = await g.evaluate('__z'); ok('mensagem do WhatsApp com o link', z and '5574999990001' in z[-1] and 'atelie' in z[-1], z)
+            l = (await ler('licencas')).get('atelie-da-praca', {}); ok('licença de graça', l.get('plano') == 'gratis' and l.get('valorMes') == 0, l); await cl('#sheet [data-act=enviarLink]'); await g.wait_for_timeout(400); z = await g.evaluate('__z'); ok('mensagem do WhatsApp com o link', z and '5574999990001' in z[-1] and 'atelie' in z[-1], z)
             ok('largura', await g.evaluate('document.documentElement.scrollWidth-innerWidth') <= 0); ok('sem erro de página', not er, er); await c.close()
         await b.close(); sys.exit(1 if ruim else 0)
 asyncio.run(main())
