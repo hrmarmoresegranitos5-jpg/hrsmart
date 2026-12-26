@@ -18,3 +18,4 @@ html .gm.ct-aberta{background:color-mix(in srgb,#d97706 11%,transparent)!importa
 .ct-cli{margin:0 0 12px}.ct-comp{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:#14532d;color:#fff}.ct-comp b{display:block;font-size:18px}.ct-comp small{display:block;font-size:14px;line-height:1.35;color:#dcfce7}.ct-comp strong{font-size:28px;letter-spacing:.06em;font-variant-numeric:tabular-nums;background:#fff;color:#14532d;border-radius:12px;padding:6px 12px}.ct-comp .ct-ok{background:#fff}.ct-comp .ct-ok svg{stroke:#14532d}.grow{min-width:0}
 .px-cod{font-weight:700;margin-top:10px!important}.px-cod b{font-size:24px;letter-spacing:.08em;margin-left:6px}
 .ct-conf{width:100%;min-height:50px;margin:0 0 12px}
+.gpn .ct-box{margin-bottom:16px}
