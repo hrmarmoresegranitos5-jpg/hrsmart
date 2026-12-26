@@ -4,8 +4,8 @@ import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCur
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=5';
-import { conversas } from './conversas.js?v=4';
-const VERSAO = 83;
+import { conversas } from './conversas.js?v=5';
+const VERSAO = 84;
 
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -358,7 +358,7 @@ function abrirCli(id) {
       ${cli.bid ? `<div class="fi">${I.bell}<span><small>Lembrete no app</small><b>Ligado (${esc(cli.bid)})</b></span></div>` : ''}
     </div>
     ${/Pedido Certo/i.test(cli.sistema || '') ? `<button class="btn full ghost" data-act="chavePC" data-id="${cli.id}">${I.bell}Código HR Smart da loja</button>` : ''}
-    ${cli.email ? `<p class="mut">Gmail do dono: ${esc(cli.email)}</p>` : ''}${cli.status === 'teste' ? `<p>${CV.chipT(cli)}</p>` : ''}${cli.respostas ? `<button class="btn full ghost" data-act="cvResp" data-id="${cli.id}">O que ele respondeu na conversa</button>` : ''}
+    ${cli.email ? `<p class="mut">Gmail do dono: ${esc(cli.email)}</p>` : ''}${cli.status === 'teste' ? `<p>${CV.chipT(cli)}</p>` : ''}${CV.blocoLoja(cli)}${cli.respostas ? `<button class="btn full ghost" data-act="cvResp" data-id="${cli.id}">O que ele respondeu na conversa</button>` : ''}
     ${cli.obs ? `<p class="obs">${esc(cli.obs)}</p>` : ''}
     ${(cli.links || []).length ? `<h4>Sites e apps</h4><div class="lk-l">${cli.links.map(l => linkBtn(l)).join('')}</div>` : ''}
     <h4>Cobranças</h4><div class="lista">${cs.map(c => `<button class="lc-i" data-act="abrirCob" data-id="${c.id}"><span><b>${c.avulsa ? esc(nomeCob(c)) : mesNome(c.mes, 1)}</b><small>vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}` : ''}${credito(c) ? ` · usou ${brl(usado(c))} de ${brl(credito(c))}` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}</div>

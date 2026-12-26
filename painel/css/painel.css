@@ -364,3 +364,8 @@ html, body { font-family: Archivo, system-ui, -apple-system, "Segoe UI", sans-se
 .app-b + .cv-g { margin-top: 14px; }
 
 .av-lig { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; } .av-lig > div { flex: 1 1 220px; } .av-lig p { margin: 4px 0 0; } .av-lig .btn { min-height: 48px; }
+
+/* sistema do cliente criado sozinho */
+.ml { text-align: center; padding: 28px 0 20px; } .ml-g { display: inline-block; width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--line); border-top-color: currentColor; animation: mlg 1s linear infinite; } @keyframes mlg { to { transform: rotate(1turn); } } #mlP { font-weight: 650; font-size: 18px; margin: 14px 0 4px; }
+.ml-l { list-style: none; margin: 12px 0; padding: 0; } .ml-l li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); } .ml-l li:last-child { border: 0; } .ml-l span { color: var(--tx2); } .ml-l b { text-align: right; overflow-wrap: anywhere; } .ml-l .fa b { font-weight: 500; color: var(--tx2); }
+@media (prefers-reduced-motion: reduce) { .ml-g { animation-duration: 4s; } }

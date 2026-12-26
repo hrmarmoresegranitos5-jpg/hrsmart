@@ -7,6 +7,7 @@ import nuvem from '../pedidocerto/nuvem.js';
 import painelAdmin from './painel-admin.html';
 import { novaChave, valeInscricao, mandar, novidades, chama, AT, onde } from './avisos.js';
 import { CONFIG, chavesGoogle, conferirToken } from './login.js';
+import { adminHR, limpaDados, apelido, RESERVADO } from './painel-hr.js';
 import { MARCAS } from './marcas.js';
 import { visao, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom } from './regras.js';
 const { merge3 } = mesclar, { dif, aplica, vazio, igual, comCh, ch, obj } = nuvem;
@@ -18,7 +19,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const sorteia = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 const resumo = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const cookies = r => Object.fromEntries((r.headers.get('Cookie') || '').split(';').map(x => { const i = x.indexOf('='); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }));
-const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/, RESERVADO = new Set(['admin', 'api', 'www', 'app', 'loja', 'lojas', 'kit']);
+const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
 class Grande extends Error { }
 async function corpo(req, max) {
   if (Number(req.headers.get('Content-Length')) > max) throw new Grande();
@@ -31,6 +32,8 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url), [, loja = '', ...resto] = u.pathname.split('/'), sub = resto.join('/');
     try {
+      if (loja === '_tem') { const s = resto[0] || ''; return J({ tem: SLUG.test(s) && !RESERVADO.has(s) && await env.LOJA.get(env.LOJA.idFromName(s)).tem() }); }   // o domínio pergunta se o endereço é de uma loja
+      if (loja === 'admin' && resto[0] === 'painel') return await doPainel(req, env, u);
       if (loja === 'admin') return await admin(req, env, u, resto);
       if (!loja) return HTML('Pedido Certo', '<h1>Pedido Certo</h1><p>Abra pelo link ou pelo QR da loja.</p>');
       if (loja === 'kit' && ['GET', 'HEAD'].includes(req.method)) { const r = await env.TELAS.fetch(req), h = new Headers(r.headers); for (const k in SEG) h.set(k, SEG[k]); return new Response(r.body, { status: r.status, headers: h }); }
@@ -92,6 +95,29 @@ async function admin(req, env, u, [oque, slug, acao]) {
   if (acao === 'linkdono') { const r = await o.trocarDono(); return r.erro ? J(r, 404) : J({ linkDono: `${u.origin}/${slug}/equipe/${r.dono}` }); }
   if (acao === 'apagar') { if (d.confirma !== slug) return J({ erro: 'Repita o nome da loja em "confirma"' }, 400); await o.apagarTudo(); await livro.livro({ loja: slug, sai: 1 }); return J({ ok: true }); }
   return J({ erro: 'ação' }, 404);
+}
+
+/* ---------- painel da HR Smart: cria a loja sozinho com o que o cliente respondeu. Entra com o login do painel, sem a senha do /admin/ ---------- */
+const PAINEIS = ['https://hrsmart.app.br', 'https://hrmarmoresegranitos5-jpg.github.io'];
+async function doPainel(req, env, u) {
+  const o = req.headers.get('Origin') || '', h = { 'Access-Control-Allow-Origin': PAINEIS.includes(o) ? o : PAINEIS[0], 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'content-type', Vary: 'Origin' };
+  if (req.method === 'OPTIONS') return new Response(null, { headers: h }); if (req.method !== 'POST') return J({ erro: 'método' }, 405, h);
+  const d = await corpo(req, 1.5e6), eu = await adminHR(d.idToken, env); if (eu.erro) return J(eu, eu.erro === 'sem login' ? 401 : 403, h);
+  const de = s => env.LOJA.get(env.LOJA.idFromName(s)), livro = de('_livro'), base = PAINEIS[0];
+  if (d.acao === 'criar') {
+    const nome = String(d.nome || '').replace(/\s+/g, ' ').trim().slice(0, 60), ref = String(d.ref || ''), email = String(d.email || '').trim().toLowerCase(); if (!nome || !/^[a-z0-9]{8,40}$/.test(ref)) return J({ erro: 'Falta o nome do negócio' }, 400, h); if (email && !MAIL.test(email)) return J({ erro: 'Confira o Gmail do dono' }, 400, h);
+    const lojas = await livro.livro(), dados = limpaDados(d.dados), raiz = apelido(nome, MARCAS); let r, s;
+    const minha = Object.keys(lojas).find(k => lojas[k].ref === ref);   // repetir o toque não cria outra
+    for (const t of minha ? [minha] : [raiz, ...[2, 3, 4, 5, 6, 7, 8, 9].map(n => raiz.slice(0, 36) + '-' + n)]) { if (RESERVADO.has(t)) continue; r = await de(t).criarPronta({ loja: t, nome, ramo: String(d.ramo || 'lanchonete'), email, ref, dados }); if (!r.ocupada) { s = t; break; } }
+    if (!s) return J({ erro: 'Não achei um endereço livre para esta loja' }, 409, h);
+    if (!r.repetida) await livro.livro({ loja: s, nome, em: Date.now(), ref, pausada: true });
+    for (const k of Object.keys(lojas)) if (k !== s && !lojas[k].ref && lojas[k].nome.toLowerCase() === nome.toLowerCase() && await de(k).vazia()) { await de(k).apagarTudo(); await livro.livro({ loja: k, sai: 1 }); }   // sobra da criação manual, com o mesmo nome e nunca aberta
+    return J({ loja: s, cardapio: `${base}/${s}/`, abrir: `${base}/${s}/equipe/${r.dono}?n=HR%20Smart`, pin: r.pin || '', equipe: r.equipe || [], repetida: !!r.repetida }, 200, h);
+  }
+  const s = String(d.loja || ''); if (!SLUG.test(s) || !await de(s).tem()) return J({ erro: 'Loja não encontrada' }, 404, h);
+  if (d.acao === 'abrir') { const r = await de(s).trocarDono(); return J({ abrir: `${base}/${s}/equipe/${r.dono}?n=HR%20Smart` }, 200, h); }
+  if (d.acao === 'ativar' || d.acao === 'pausar') { if (d.acao === 'ativar' && !await de(s).aberta()) return J({ erro: 'Abra a loja e confira antes de colocar no ar' }, 409, h); const r = await de(s).situacao(d.acao === 'pausar'); await livro.livro({ loja: s, pausada: d.acao === 'pausar' }); return J(r, 200, h); }
+  return J({ erro: 'ação' }, 404, h);
 }
 
 const MAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,100}\.[a-z]{2,}$/;
@@ -215,6 +241,7 @@ export class Loja extends DurableObject {
     if (rota.startsWith('equipe/')) return this.entrar(req, u, loja, rota.slice(7), ip, base);
     const c = await this.quem(req);
     if (rota === '' || rota === 'index.html') {
+      if (pausada === 'preparo' && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está sendo preparado. Volte em breve.</p>`);
       if (pausada && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está fora do ar no momento. Fale com a loja.</p>`, 503);
       if (!this.S && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está sendo preparado. Volte em breve.</p>`);
       const h = { 'x-tela': '1' }; if (!c.cli && !c.eq) { const n = sorteia(16); c.cli = (await resumo('cli' + n)).slice(0, 24); h['Set-Cookie'] = this.biscoito('pc_cli', n, loja, 15552000); }
@@ -278,7 +305,7 @@ b.onclick=async()=>{b.disabled=true;r.textContent='Entrando…';try{const p=new 
     const papel = /^[a-f0-9]{40}$/.test(chave) ? chave === this.meta('chaveEquipe') ? 'equipe' : await resumo(chave) === this.meta('chaveDono') ? 'dono' : '' : '';
     if (!papel) return HTML('Link vencido', '<h1>Este link não vale mais</h1><p>Peça um link novo ao dono da loja.</p>', 403);
     if (req.method !== 'POST') { const c = await this.quem(req); if (c.eq && (c.papel === 'dono' || papel === 'equipe')) return new Response(null, { status: 302, headers: { Location: base + '#v=' + v } }); // já ligado
-      return HTML('Ligar aparelho', `<h1>Ligar este aparelho</h1><p>${esc(this.meta('nome'))} · ${papel === 'dono' ? 'acesso do dono' : 'acesso da equipe'}. O dono pode desconectar quando quiser.</p><form method="post"><label for="n">Nome do aparelho</label><input id="n" name="n" maxlength="30" required placeholder="Ex.: celular da Ana" autocomplete="off"><button>Ligar</button></form>`); }
+      return HTML('Ligar aparelho', `<h1>Ligar este aparelho</h1><p>${esc(this.meta('nome'))} · ${papel === 'dono' ? 'acesso do dono' : 'acesso da equipe'}. O dono pode desconectar quando quiser.</p><form method="post"><label for="n">Nome do aparelho</label><input id="n" name="n" maxlength="30" required value="${esc((u.searchParams.get('n') || '').slice(0, 30))}" placeholder="Ex.: celular da Ana" autocomplete="off"><button>Ligar</button></form>`); }
     const f = await req.formData(), nome = String(f.get('n') || '').trim().slice(0, 30) || 'Aparelho';
     if (this.cheia()) return HTML('Limite', '<h1>Aparelhos demais</h1><p>Desconecte os antigos em QR e apps da equipe.</p>', 403);
     const t = await this.novaSessao(nome, papel);
@@ -332,10 +359,22 @@ b.onclick=async()=>{b.disabled=true;r.textContent='Entrando…';try{const p=new 
     if (this.existe) return { erro: 'Essa loja já existe' }; const dono = sorteia(20), n = crypto.getRandomValues(new Uint32Array(1))[0], pin = String(100000 + n % 900000), hd = await resumo(dono);
     this.tabelas(); this.meta('loja', loja); this.meta('nome', nome); if (email) this.meta('emailDono', email); else this.meta('chaveDono', hd); this.meta('chaveEquipe', sorteia(20)); this.meta('inicio', { nome, ramo, pin }); return { dono, pin };
   }
+  // loja que o painel cria com as respostas do cliente. O Gmail do cliente e o link da HR Smart valem juntos; começa fora do ar até a conferência
+  async criarPronta({ loja, nome, ramo, email, ref, dados }) {
+    if (this.existe && this.S) { if (this.meta('ref') !== ref) return { ocupada: 1 }; return { ...(await this.trocarDono()), repetida: 1 }; }
+    if (this.existe && this.meta('ref') && this.meta('ref') !== ref) return { ocupada: 1 };
+    const ja = this.existe && this.meta('ref') === ref ? this.meta('inicio') : null, sorte = (n, m) => n + crypto.getRandomValues(new Uint32Array(1))[0] % m, pin = ja ? ja.pin : String(sorte(100000, 900000)), usados = new Set();
+    const equipe = dados.equipe.map(e => { const a = ja && ja.dados && ja.dados.equipe.find(x => x.nome === e.nome); let p; if (a) p = a.pin; else do p = String(sorte(1000, 9000)); while (usados.has(p)); usados.add(p); return { ...e, pin: p }; }), dono = sorteia(20), hd = await resumo(dono);
+    if (!this.existe) this.tabelas(); this.meta('loja', loja); this.meta('nome', nome); this.meta('ref', ref); this.meta('emailDono', email || null); this.meta('chaveDono', hd); if (!this.meta('chaveEquipe')) this.meta('chaveEquipe', sorteia(20));
+    this.meta('inicio', { nome, ramo, pin, dados: { ...dados, equipe } }); this.meta('pausada', 'preparo'); return { dono, pin, equipe, ...(ja ? { repetida: 1 } : {}) };
+  }
+  tem() { return this.existe; }
+  aberta() { return !!this.S; }
+  vazia() { return this.existe && !this.S && !this.sql.exec('SELECT COUNT(*) n FROM sessao').one().n; }
   // troca o Gmail e desconecta os aparelhos do dono anterior
   async trocarEmail(e) { if (!this.existe) return { erro: 'Loja não existe' }; if (this.meta('emailDono') !== e) { this.meta('emailDono', e); this.meta('chaveDono', null); for (const x of this.sql.exec("SELECT id FROM sessao WHERE papel='dono'").toArray()) { this.tiraSessao(x.id); this.derruba(x.id); } } return { ok: true }; }
   async trocarDono() { if (!this.existe) return { erro: 'Loja não existe' }; const dono = sorteia(20); this.meta('chaveDono', await resumo(dono)); return { dono }; }
   async situacao(p) { if (!this.existe) return { erro: 'Loja não existe' }; this.meta('pausada', p ? 1 : null); this.derruba(); return { pausada: p }; }
   async apagarTudo() { this.derruba(); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); this.S = null; this.ver = 0; this.hist.clear(); this.existe = false; }
-  async livro(x) { if (!this.existe) this.tabelas(); const l = this.meta('lojas') || {}; if (x) { if (x.sai) delete l[x.loja]; else if ('pausada' in x) { if (l[x.loja]) l[x.loja].pausada = x.pausada; } else l[x.loja] = { nome: x.nome, em: x.em }; this.meta('lojas', l); } return l; }
+  async livro(x) { if (!this.existe) this.tabelas(); const l = this.meta('lojas') || {}; if (x) { if (x.sai) delete l[x.loja]; else if ('pausada' in x) { if (l[x.loja]) l[x.loja].pausada = x.pausada; } else l[x.loja] = { nome: x.nome, em: x.em, ...(x.ref ? { ref: x.ref, pausada: x.pausada } : {}) }; this.meta('lojas', l); } return l; }
 }

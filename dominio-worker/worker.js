@@ -27,7 +27,13 @@ const ATALHOS = {                                   // links curtos pra mandar n
   'ellen-nails': '/unhas/agendar.html?b=ellen-nails',   // link curto da bio da Ellen
 };
 
-const NUVEM_PC = new Set(['barao']);                // clientes de verdade: hrsmart.app.br/barao/ abre o sistema com banco (pedidocerto-worker, ligação PEDIDO). Sem a ligação, continua a demonstração.
+// Loja de verdade do Pedido Certo: qualquer endereço criado pelo painel abre sozinho (pedidocerto-worker, ligação PEDIDO). Enquanto ela não existe, vale a demonstração ou o site.
+const vistas = new Map();
+async function temLoja(env, s) {
+  if (!env.PEDIDO || !/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(s) || APPS.has(s) || BARBEARIAS[s] || ATALHOS[s]) return false;
+  const v = vistas.get(s), t = Date.now(); if (v && t - v.em < (v.tem ? 6e5 : 15e3)) return v.tem; let tem = v ? v.tem : false;
+  try { const r = await env.PEDIDO.fetch('https://hrsmart.app.br/_tem/' + s); if (r.ok) { tem = (await r.json()).tem === true; if (vistas.size > 500) vistas.clear(); vistas.set(s, { tem, em: t }); } } catch (e) { console.log('loja', e?.message || e); } return tem;
+}
 
 async function puxar(req, caminho, search) {
   const fixo = /\/fotos\/.*\.(webp|jpe?g|png|mp4)$/.test(caminho) || /\.(js|css)$/.test(caminho) && /[?&]v=\d+/.test(search);   // fotos, filmes e arquivos com versão: ficam guardados perto do cliente
@@ -75,9 +81,9 @@ export default {
     if (BARBEARIAS[p1]) return Response.redirect(`https://${p1}.hrsmart.app.br/`, 301);
     if (ATALHOS[p1] && partes.length <= 3) return Response.redirect('https://hrsmart.app.br' + ATALHOS[p1], 302);
     if (env.PEDIDO && p1 === 'admin') return partes.length === 2 ? Response.redirect('https://hrsmart.app.br/admin/', 301) : env.PEDIDO.fetch(req);   // criar e pausar lojas do Pedido Certo (só a HR Smart)
-    if (env.PEDIDO && NUVEM_PC.has(p1)) {
+    if (await temLoja(env, p1)) {
       if (partes.length === 2) return Response.redirect(`https://hrsmart.app.br/${p1}/${u.search}`, 301);
-      if (partes[2] === 'sistema' || partes[2] === '' && u.searchParams.has('sistema')) return Response.redirect(`https://hrsmart.app.br/pedidocerto/?loja=${p1}&sistema=1`, 302);   // a apresentação continua, em outro endereço
+      if (LOJAS_PC[p1]?.sis && (partes[2] === 'sistema' || partes[2] === '' && u.searchParams.has('sistema'))) return Response.redirect(`https://hrsmart.app.br/pedidocerto/?loja=${p1}&sistema=1`, 302);   // a apresentação continua, em outro endereço
       return env.PEDIDO.fetch(req);
     }
     if (LOJAS_PC[p1]) {                              // /gomes → /gomes/ ; /gomes/… vem de /pedidocerto/…

@@ -1039,8 +1039,8 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 </script>
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
 <script src="monte.js?v=3"></script>
-<link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=5"></script>
-<script src="nuvem.js?v=10"></script><script src="bar.js?v=10"></script><script src="contas.js?v=5"></script><script src="atende.js?v=7"></script><script src="mostra.js?v=6"></script>
+<link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=6"></script>
+<script src="nuvem.js?v=11"></script><script src="bar.js?v=10"></script><script src="contas.js?v=5"></script><script src="atende.js?v=7"></script><script src="mostra.js?v=6"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1267,16 +1267,18 @@ function conta(m){
   const pago=pagsMesa(m).reduce((a,p)=>a+p.valor,0);
   return {sub,serv,couv,total,pago,resta:Math.max(0,Math.round((total-pago)*100)/100)};
 }
+/* dia sem abrir: folga (um dia) ou folgas (vários, lidos da conversa do cliente) */
+function ehFolga(d){const n=d.getDay();return n===S.loja.folga||(S.loja.folgas||[]).includes(n);}
 function lojaAberta(){
   if(S.loja.pausado)return false;
   if(!S.loja.respeitarHorario)return true;
-  if(S.loja.folga!=null&&new Date().getDay()===S.loja.folga)return false;
+  if(ehFolga(new Date()))return false;
   const d=new Date(),h=d.getHours()*60+d.getMinutes();
   const [a1,a2]=S.loja.abre.split(':').map(Number),[f1,f2]=S.loja.fecha.split(':').map(Number);
   const A=a1*60+a2,F=f1*60+f2;return A<=F?(h>=A&&h<F):(h>=A||h<F);
 }
 function proxAbertura(){const [a1,a2]=S.loja.abre.split(':').map(Number),A=a1*60+a2,d0=new Date(),h=d0.getHours()*60+d0.getMinutes(),DS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
-  for(let i=0;i<8;i++){const d=new Date();d.setDate(d.getDate()+i);if(S.loja.folga!=null&&d.getDay()===S.loja.folga)continue;if(i===0&&h>=A)continue;return (i===0?'hoje':i===1?'amanhã':DS[d.getDay()])+' às '+S.loja.abre;}return S.loja.abre;}
+  for(let i=0;i<8;i++){const d=new Date();d.setDate(d.getDate()+i);if(ehFolga(d))continue;if(i===0&&h>=A)continue;return (i===0?'hoje':i===1?'amanhã':DS[d.getDay()])+' às '+S.loja.abre;}return S.loja.abre;}
 /* Cozinha só com a TV: pedido feito pelo cliente espera o caixa aceitar; o que o garçom ou o caixa lança já vai direto. */
 const cozCx=()=>modOn('cozcaixa');
 const esperaAc=p=>cozCx()&&!p.aceito&&!p.fechado&&(p.origem==='cliente'||p.origem==='cardápio online')&&p.itens.some(i=>i.status==='novo')&&p.itens.every(i=>i.status==='novo'||i.status==='cancelado');
@@ -1320,10 +1322,14 @@ function marcaErro(){let e={};try{e=JSON.parse(LS.getItem('pc_pin_erros')||'{}')
 function limpaErros(){try{LS.removeItem('pc_pin_erros')}catch(x){}}
 async function migrarPins(){
   if(PC&&!PC.equipe)return;
+  // primeiro calcula, depois grava no S do momento: a resposta do servidor pode trocar o S no meio da conta
+  const H={},sv=()=>!!window.PCNuvem&&!!PC;for(const p of [...S.garcons.map(g=>g.pin),S.donoPin,S.donoH||sv()?undefined:'1234'])if(p!==undefined&&!H[p])H[p]=await criarHashPin(p);
   let mudou=false;
-  for(const g of S.garcons){if(g.pin!==undefined){g.pinH=await criarHashPin(g.pin);delete g.pin;mudou=true;}}
-  if(S.donoPin!==undefined||!S.donoH){S.donoH=await criarHashPin(S.donoPin||'1234');delete S.donoPin;mudou=true;}
+  for(const g of S.garcons)if(g.pin!==undefined&&H[g.pin]){g.pinH=H[g.pin];delete g.pin;mudou=true;}
+  if(S.donoPin!==undefined){if(H[S.donoPin]){S.donoH=H[S.donoPin];delete S.donoPin;mudou=true;}}
+  else if(!S.donoH&&H['1234']&&!sv()){S.donoH=H['1234'];mudou=true;}
   if(mudou){if(PC)pcEnviar();else LS.setItem(K,JSON.stringify(S));}
+  if(S.donoPin!==undefined||S.garcons.some(g=>g.pin!==undefined))setTimeout(migrarPins,500);
 }
 function pedirPin(titulo,dica,reg,ok){
   const m=travado();if(m)return toast('Muitas tentativas. Tente de novo em '+plural(m,'minuto'));
@@ -1856,7 +1862,7 @@ function vDelivery(){
 function ckExtra(c,at){const h=encHoras(c);return (h?`<div class="enc-ck"><b>Para quando?</b><p class="mut small" style="margin:2px 0 6px">Precisa de ${h} horas de antecedência.</p><div class="row"><input type="date" id="dencd" min="${ymdL(now()+h*36e5)}" value="${ymdL(now()+h*36e5+864e5)}" style="flex:1" aria-label="Dia da encomenda"><input type="time" id="dench" value="16:00" style="flex:1" aria-label="Hora da encomenda"></div></div>`:'')+(temAlc(c)?`<label class="opt small aviso"><input type="checkbox" id="d18"> <span><b>${at?'O cliente confirmou que tem 18 anos ou mais':'Tenho 18 anos ou mais'}</b> e vai mostrar o documento <span class="ck-doc">na entrega</span>. Venda de bebida alcoólica proibida para menores.</span></label>`.replace('mais</b> e vai',at?'mais</b> e vai':'mais</b> e vou'):'');}
 function ckLe(c){if(temAlc(c)&&!($('#d18')&&$('#d18').checked))return {erro:'Falta confirmar os 18 anos para pedir bebida alcoólica'};const h=encHoras(c),r=temAlc(c)?{maior18:now()}:{};if(!h)return r;
   const para=new Date($('#dencd').value+'T'+($('#dench').value||'00:00')).getTime();if(!para)return {erro:'Escolha o dia e a hora da encomenda'};if(para<now()+h*36e5-6e5)return {erro:'Escolha um horário com pelo menos '+h+' horas de antecedência'};
-  if(S.loja.folga!=null&&new Date(para).getDay()===S.loja.folga)return {erro:'A loja não abre nesse dia da semana'};return {...r,para};}
+  if(ehFolga(new Date(para)))return {erro:'A loja não abre nesse dia da semana'};return {...r,para};}
 /* Encomenda: maior antecedência pedida pelos itens da sacola */
 function encHoras(c){return modOn('encomendas')?Math.max(0,...c.map(i=>prodDe(i).enc||0)):0;}
 const paraTxt=p=>{const d=new Date(p.para);return d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})+' às '+hhmm(p.para);};
@@ -1924,7 +1930,7 @@ function confirmaDelivery(){
   if(trocoPara&&trocoPara<dd.t+taxa-0.009)return toast('O troco precisa ser para um valor maior que o total ('+brl(dd.t+taxa)+')');
   const ck=ckLe(ui.cli.cart);if(ck.erro)return toast(ck.erro);
   if($('#d18')&&!$('#d18').checked)return toast('Marque que você tem 18 anos ou mais para pedir bebida alcoólica');
-  let para=0;const eh=encHoras(ui.cli.cart);if(eh){para=new Date($('#dencd').value+'T'+($('#dench').value||'00:00')).getTime();if(!para)return toast('Escolha o dia e a hora da encomenda');if(para<now()+eh*36e5-6e5)return toast('Escolha um horário com pelo menos '+eh+' horas de antecedência');if(S.loja.folga!=null&&new Date(para).getDay()===S.loja.folga)return toast('A loja não abre nesse dia da semana');}
+  let para=0;const eh=encHoras(ui.cli.cart);if(eh){para=new Date($('#dencd').value+'T'+($('#dench').value||'00:00')).getTime();if(!para)return toast('Escolha o dia e a hora da encomenda');if(para<now()+eh*36e5-6e5)return toast('Escolha um horário com pelo menos '+eh+' horas de antecedência');if(ehFolga(new Date(para)))return toast('A loja não abre nesse dia da semana');}
   const fe=faltaEstoque(ui.cli.cart);if(fe)return toast(fe);
   if(trava('cdel'))return;baixaEstoque(ui.cli.cart);
   if(dd.usa){dd.cl.pontos=Math.round((dd.cl.pontos-dd.R)*10)/10;log('Cliente trocou '+dd.R+' pontos por '+brl(dd.V));}
