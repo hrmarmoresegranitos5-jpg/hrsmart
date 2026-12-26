@@ -87,18 +87,25 @@ export const DB = {
   },
   // Reserva horários: lê os espaços e só grava se todos estiverem livres (ou já forem deste atendimento). Duas pessoas no mesmo horário = uma reserva.
   async reserva(agId, slots, antigos, ops) {
-    const ocupado = () => Object.assign(new Error('ocupado'), { code: 'ocupado' }), novo = s => ({ data: s.slice(0, 10), hora: s.slice(11), agId }), tira = antigos.filter(s => !slots.includes(s));
+    const ocupado = () => Object.assign(new Error('ocupado'), { code: 'ocupado' }), novo = s => ({ data: s.slice(0, 10), hora: s.slice(11), agId }), tira = antigos.filter(s => !slots.includes(s)), fica = s => this.donaDe?.(s, agId), dona = (s, id) => ({ ...novo(s), agId: id });   // fica: outra cliente também está nessa hora, então o horário continua ocupado, no nome dela
     if (demo) {
       const t = mem[this.c('slots')] || {}; if (slots.some(s => t[s] && t[s].agId !== agId)) throw ocupado();
       return this.grava([...tira.map(s => ['del', 'slots', s]), ...slots.map(s => ['set', 'slots', s, novo(s)]), ...ops]);
     }
-    return ff.runTransaction(fs, async tx => {
+    // sem internet, a dona continua marcando: fica guardado no aparelho e sobe sozinho. Se uma cliente pegou o mesmo horário pelo link nesse meio-tempo, a tela Hoje avisa.
+    const guarda = () => this.grava([...tira.map(s => fica(s) ? ['set', 'slots', s, dona(s, fica(s))] : ['del', 'slots', s]), ...slots.map(s => ['set', 'slots', s, novo(s)]), ...ops]), semRede = e => !navigator.onLine || /unavailable|deadline|lento/.test(e?.code || '');
+    if (!publica && !navigator.onLine) return guarda();
+    const p = ff.runTransaction(fs, async tx => {
       const l = await Promise.all(slots.map(s => tx.get(this.ref('slots', s))));
       if (l.some(d => d.exists() && d.data().agId !== agId)) throw ocupado();
-      tira.forEach(s => tx.delete(this.ref('slots', s)));
+      tira.forEach(s => fica(s) ? tx.set(this.ref('slots', s), dona(s, fica(s))) : tx.delete(this.ref('slots', s)));
       slots.forEach((s, i) => { if (!l[i].exists()) tx.set(this.ref('slots', s), novo(s)); });
       for (const [o, col, id, d] of ops) o === 'del' ? tx.delete(this.ref(col, id)) : tx.set(this.ref(col, id), copia(d), { merge: o === 'junta' });
     });
+    if (publica) return p;   // pela internet, a cliente só marca com a confirmação da nuvem
+    p.catch(() => { });
+    try { return await Promise.race([p, new Promise((_, n) => setTimeout(() => n(Object.assign(new Error('lento'), { code: 'lento' })), 9000))]); }
+    catch (e) { if (e.code !== 'ocupado' && semRede(e)) return guarda(); throw e; }
   },
   vazio: () => !Object.keys(mem).length, zera() { mem = {}; salva(); }, poe(m) { mem = m; salva(); },
 };
