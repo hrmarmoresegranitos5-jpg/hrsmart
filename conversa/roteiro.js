@@ -5,12 +5,14 @@
   const EQUIP = t => ({ k: 'aparelhos', q: 'Aparelhos e internet', t: 'O que já tem aí? ' + t + ' Conte também se a internet cai muito.' });
   const DIAS = { k: 'horario', q: 'Dias e horário', t: 'Quais dias abre, e de que horas até que horas? Se algum dia for diferente, me conte.' };
   const LOGO = { k: 'logo', q: 'Logo', t: 'Mande a sua logo. Se não tiver o arquivo, serve uma foto da fachada, da camisa ou do cartão.', r: ['Ainda não tenho logo'] };
-  const LUGAR = { k: 'endereco', q: 'Endereço e contato', t: 'Qual o endereço, com um ponto de referência? E o WhatsApp e o Instagram do negócio?' };
+  const LUGAR = { k: 'endereco', q: 'Endereço e contato', t: 'Qual o endereço e a cidade, com um ponto de referência? E o WhatsApp e o Instagram do negócio?' };
   const LOGIN = { k: 'email', q: 'E-mail do dono', t: 'Qual o seu e-mail do Gmail? É com ele que você entra como dono. Mande só o e-mail, nunca a senha.' };
   const PAGA = { k: 'pagamento', q: 'Formas de pagamento', t: 'Como os clientes pagam? Se parcela no cartão ou vende fiado, me explique como faz.', r: ['Pix, dinheiro e cartão', 'Também vendo fiado'] };
   const HOJE = { k: 'hoje', q: 'Como faz hoje', t: 'Como você controla tudo hoje, e o que mais dá trabalho? Pode mandar um áudio, do jeito que falar está bom.' };
   const MAIS = { k: 'mais', q: 'Algo a mais', t: 'Quer pedir ou contar mais alguma coisa? Uma ideia, uma dúvida, algo que não pode faltar.', r: ['Era só isso'] };
   const EQUIPE = t => ({ k: 'equipe', q: 'Equipe', t });
+  // abrem toda conversa e viram a ficha do cliente no painel. um = uma resposta escrita já passa para a próxima
+  const FICHA = [{ k: 'dono', q: 'Seu nome completo', t: 'Pra começar, qual o seu nome completo?', um: 1 }, { k: 'empresa', q: 'Nome do negócio', t: 'E o nome do negócio, do jeito que você quer que apareça no sistema?', um: 1 }];
   const T = {
     bar: ['Bar ou choperia', [
       { k: 'cardapio', q: 'Cardápio com preços', t: 'Mande fotos do cardápio inteiro, com os preços. Pode mandar quantas quiser. Não esqueça os tamanhos do chopp e das doses.' }, { k: 'fotos', q: 'Fotos dos produtos', t: 'Tem fotos suas das bebidas e dos petiscos? Mande as melhores.', r: ['Não tenho fotos ainda'] }, LOGO,
@@ -27,5 +29,5 @@
     outro: ['Outro negócio', [
       { k: 'negocio', q: 'O negócio', t: 'Me conte o que você faz e como um cliente é atendido, do começo ao fim. Pode mandar um áudio.' }, { k: 'servicos', q: 'Produtos ou serviços', t: 'O que você vende ou faz, e quanto custa? Foto da tabela serve.' }, { k: 'fotos', q: 'Fotos', t: 'Mande fotos dos seus produtos ou trabalhos.', r: ['Mando depois'] }, LOGO, EQUIPE('Quem trabalha com você, e o que cada um faz?'), DIAS, PAGA, LUGAR, EQUIP('Celular, notebook, impressora, maquininha.'), LOGIN, HOJE, MAIS]],
   };
-  g.HRRoteiro = { tipos: Object.entries(T).map(([k, v]) => [k, v[0]]), nome: k => (T[k] || T.outro)[0], de: k => (T[k] || T.outro)[1] };
+  g.HRRoteiro = { tipos: Object.entries(T).map(([k, v]) => [k, v[0]]), nome: k => (T[k] || T.outro)[0], de: k => [...FICHA, ...(T[k] || T.outro)[1]] };
 })(globalThis);

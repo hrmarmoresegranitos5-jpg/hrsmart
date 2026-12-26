@@ -4,8 +4,8 @@ import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCur
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=5';
-import { conversas } from './conversas.js?v=1';
-const VERSAO = 81;
+import { conversas } from './conversas.js?v=2';
+const VERSAO = 82;
 
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -298,7 +298,7 @@ function vClientes() {
   <div class="grade">${l.map(cli => {
     const cs = S.cobs.filter(c => c.cliente === cli.id), ab = cs.filter(aberta).sort((a, b) => a.venc.localeCompare(b.venc)), pago = cs.reduce((t, c) => t + recebs(c).reduce((a, p) => a + +p.v, 0), 0), dev = ab.filter(c => status(c).k === 'atrasada').reduce((t, c) => t + aReceberDe(c), 0);
     return `<button class="ccard ${cli.status}" data-act="abrirCli" data-id="${cli.id}">
-      <div class="cc-t">${avCli(cli, 'lg')}<span><b>${esc(cli.empresa)}</b><small>${esc(cli.nome || '')}${cli.cidade ? ' · ' + esc(cli.cidade) : ''}</small></span>${cli.status !== 'ativo' ? `<i class="chip cancelada">${cli.status === 'pausado' ? 'Pausado' : 'Cancelado'}</i>` : ab[0] ? chip(ab[0]) : '<i class="chip paga">Em dia</i>'}</div>
+      <div class="cc-t">${avCli(cli, 'lg')}<span><b>${esc(cli.empresa)}</b><small>${esc(cli.nome || '')}${cli.cidade ? ' · ' + esc(cli.cidade) : ''}</small></span>${cli.status === 'teste' ? CV.chipT(cli) : cli.status !== 'ativo' ? `<i class="chip cancelada">${cli.status === 'pausado' ? 'Pausado' : 'Cancelado'}</i>` : ab[0] ? chip(ab[0]) : '<i class="chip paga">Em dia</i>'}</div>
       <div class="cc-p"><span><small>Sistema</small><b>${esc(cli.sistema || '—')}</b></span><span><small>Mensalidade</small><b>${cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta, permutaValor: cli.plano.permutaValor }) : '—'}</b></span><span><small>${dev ? 'Devendo' : 'Já pagou'}</small><b class="${dev ? 'neg' : 'ok'}">${brl(dev || pago)}</b></span></div>
       <div class="cc-f"><small>Cliente desde ${cli.inicio ? mesNome(cli.inicio) : '—'} · vence todo dia ${cli.plano?.dia || '—'}</small>${cli.bid ? `<small class="lig">${I.bell}Lembrete no app</small>` : ''}</div></button>`;
   }).join('') || `<div class="vazio">${I.users}<b>Nenhum cliente</b><span>Cadastre o primeiro em "Novo cliente".</span></div>`}</div>`;
@@ -357,7 +357,8 @@ function abrirCli(id) {
       ${cli.implantacao ? `<div class="fi">${I.check}<span><small>Implantação</small><b>${cli.implantacao}</b></span></div>` : ''}
       ${cli.bid ? `<div class="fi">${I.bell}<span><small>Lembrete no app</small><b>Ligado (${esc(cli.bid)})</b></span></div>` : ''}
     </div>
-    ${/Pedido Certo/i.test(cli.sistema || '') ? `<button class="btn full ghost" data-act="chavePC" data-id="${cli.id}">${I.bell}Código HR Smart pro Pedido Certo (pedidos e avisos)</button>` : ''}
+    ${/Pedido Certo/i.test(cli.sistema || '') ? `<button class="btn full ghost" data-act="chavePC" data-id="${cli.id}">${I.bell}Código HR Smart da loja</button>` : ''}
+    ${cli.email ? `<p class="mut">Gmail do dono: ${esc(cli.email)}</p>` : ''}${cli.status === 'teste' ? `<p>${CV.chipT(cli)}</p>` : ''}${cli.respostas ? `<button class="btn full ghost" data-act="cvResp" data-id="${cli.id}">O que ele respondeu na conversa</button>` : ''}
     ${cli.obs ? `<p class="obs">${esc(cli.obs)}</p>` : ''}
     ${(cli.links || []).length ? `<h4>Sites e apps</h4><div class="lk-l">${cli.links.map(l => linkBtn(l)).join('')}</div>` : ''}
     <h4>Cobranças</h4><div class="lista">${cs.map(c => `<button class="lc-i" data-act="abrirCob" data-id="${c.id}"><span><b>${c.avulsa ? esc(nomeCob(c)) : mesNome(c.mes, 1)}</b><small>vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}` : ''}${credito(c) ? ` · usou ${brl(usado(c))} de ${brl(credito(c))}` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}</div>
@@ -370,7 +371,7 @@ function formCli(cli) {
     <div class="form">
       <div class="row2"><label><span>Empresa</span><input id="fEmp" value="${esc(cli?.empresa || '')}" placeholder="Ex.: Bittencourtt Barbershop"></label><label><span>Responsável</span><input id="fNome" value="${esc(cli?.nome || '')}" placeholder="Ex.: Hugo Bittencourtt"></label></div>
       <div class="row2"><label><span>WhatsApp</span><input id="fZap" inputmode="tel" value="${esc(telBonito(cli?.whatsapp || ''))}" placeholder="(74) 9 9999-9999"></label><label><span>Cidade</span><input id="fCid" value="${esc(cli?.cidade || 'Pilão Arcado')}"></label></div>
-      <div class="row2"><label><span>Sistema</span><select id="fSis" data-in="sugere">${SISTEMAS.map(s => `<option ${cli?.sistema === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label><label><span>Situação</span><select id="fSt">${[['ativo', 'Ativo'], ['pausado', 'Pausado'], ['cancelado', 'Cancelado']].map(([k, t]) => `<option value="${k}" ${(cli?.status || 'ativo') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <div class="row2"><label><span>Sistema</span><select id="fSis" data-in="sugere">${SISTEMAS.map(s => `<option ${cli?.sistema === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label><label><span>Situação</span><select id="fSt">${[['ativo', 'Ativo'], ['teste', 'Em teste grátis'], ['pausado', 'Pausado'], ['cancelado', 'Cancelado']].map(([k, t]) => `<option value="${k}" ${(cli?.status || 'ativo') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
       <h4>Mensalidade <small class="mut" id="fSug">${sugTxt(cli?.sistema || SISTEMAS[0])}</small></h4>
       <div class="row3"><label><span>Valor em dinheiro (R$)</span><input id="fVal" type="number" step="0.01" min="0" value="${p.valor ?? ''}" placeholder="99"></label><label><span>Vence todo dia</span><input id="fDia" type="number" min="1" max="31" value="${p.dia || 10}"></label><label><span>Cliente desde</span><input id="fIni" type="month" value="${cli?.inicio || hoje().slice(0, 7)}"></label></div>
       <h4>Crédito em serviços (permuta) · opcional</h4><p class="mut sm-t">Ex.: R$ 80 por mês em cortes na barbearia. Se você usar menos, ele te paga a diferença no fim do mês; se usar mais, você paga pra ele.</p>
@@ -1207,7 +1208,7 @@ ACT.combinar = async el => {
 };
 ACT.maisTeste = async el => { const l = licDe(el.dataset.b), f = sobraTeste(l); el.disabled = true; await DB.set('/licencas', l.id, { testeDias: (+l.testeDias || 7) + 7 - Math.min(0, f || 0), ...(l.motivoTeste ? { bloqueado: false, motivo: '', motivoTeste: false } : {}) }, true); toast('Mais 7 dias de teste', 'ok'); };
 function blocoTestes() {
-  const l = (S.lics || []).filter(x => x.plano === 'teste' && lojaDe(x.id)).map(x => ({ ...x, f: sobraTeste(x) })).sort((a, b) => a.f - b.f), pc = pcTestes(); if (!l.length && !pc) return '';
+  const l = (S.lics || []).filter(x => x.plano === 'teste' && lojaDe(x.id)).map(x => ({ ...x, f: sobraTeste(x) })).sort((a, b) => a.f - b.f), pc = pcTestes() + CV.testes(); if (!l.length && !pc) return '';
   return `<section class="card"><h3>${I.bell} Testes grátis</h3>${l.map(x => `<div class="ped-i"><div><b>${esc(lojaDe(x.id).nome || x.id)}</b> ${chipPlano(x)}<br><small class="mut">${sistemaDe(x.id)}${x.valorMes ? ` · depois, ${brl(x.valorMes)} por mês` : ''}</small></div><div class="ped-b"><button class="btn sm" data-act="maisTeste" data-b="${esc(x.id)}">Mais 7 dias</button><button class="btn sm pri" data-act="combinado" data-b="${esc(x.id)}">Combinar</button></div></div>`).join('')}${pc}</section>`;
 }
 // ---------- Quem instalou e pediu teste grátis (kit/teste): o Hangel libera ou não. Fica em /hrsm_pedidos, tipo 'teste' ----------
@@ -1407,7 +1408,7 @@ ACT.vEtapa = el => { const p = achaP(el.dataset.id);
 ACT.vSetEt = async el => { await marcaP(el.dataset.id, { etapa: el.dataset.e }); fechar(); render(); toast('Atualizado', 'ok'); };
 ACT.vNovo = () => formP(null);
 ACT.vEdit = el => formP(achaP(el.dataset.id));
-const CV = conversas({ S, $, esc, I, DB, ACT, sheet, shTop, fechar, toast, render, linhaTopo: topo, telZap, waLink, API: AVISOS_HR });
+const CV = conversas({ S, $, esc, I, DB, ACT, sheet, shTop, fechar, toast, render, linhaTopo: topo, telZap, waLink, brl, hoje, addDays, novoId, slugB, SUG, SISTEMAS, formCli, API: AVISOS_HR });
 const abreHash = () => { if (location.hash === '#conversas') { history.replaceState(null, '', location.pathname + location.search); ACT.cvIr(); } };
 addEventListener('hashchange', abreHash);
 const VD = vender({ S, $, esc, brl, I, DB, ACT, IN, sheet, shTop, fechar, toast, render, topo, hoje, addDays, dataCurta, novoId, mesAdd, mesNome, slugB, SEG: SEGMENTOS, ETAPAS, etapaNome, SUG, SISTEMAS, prospects, salva: salvaProspects, urlDe: urlProspect, telZap, waLink, gerar: gerarCobrancas, abrirCli, telLimpo, avulsas });

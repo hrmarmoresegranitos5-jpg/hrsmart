@@ -149,7 +149,7 @@ async function conversa(req, env, rota, res, cors) {
   }
   if (oq === 'fim') {
     const f = await cvFicha(env, b.c); if (f.fim) return res({ ok: true, repetido: true }); f.fim = Date.now(); f.aceite = Number(b.aceite) || 0;
-    await env.AVISOS.put('cv:' + b.c, JSON.stringify(f), { expirationTtl: cvSobra(f), metadata: { nome: f.nome, ramo: f.ramo, em: f.em, fim: f.fim } });
+    await env.AVISOS.put('cv:' + b.c, JSON.stringify(f), { expirationTtl: cvSobra(f), metadata: { nome: f.nome, ramo: f.ramo, em: f.em, fim: f.fim, ...(f.zap ? { zap: f.zap } : {}) } });
     await mandarPara(env, await aparelhosHR(env), { titulo: `${f.nome} terminou de responder`, texto: 'As informações já estão no painel. Toque para ver.', tag: 'cvf-' + b.c.slice(0, 8), url: './#conversas' }); return res({ ok: true });
   }
   // --- painel, só admin ---
@@ -157,7 +157,7 @@ async function conversa(req, env, rota, res, cors) {
   await adminHR(b.idToken);
   if (oq === 'nova') {
     const nome = String(b.nome || '').trim().slice(0, 60), ramo = String(b.ramo || ''); if (!nome || !/^[a-z]{2,14}$/.test(ramo)) return res({ erro: 'nome e tipo' }, 400);
-    const c = [...crypto.getRandomValues(new Uint8Array(20))].map(x => 'abcdefghijklmnopqrstuvwxyz234567'[x & 31]).join(''), f = { nome, ramo, em: Date.now() };
+    const c = [...crypto.getRandomValues(new Uint8Array(20))].map(x => 'abcdefghijklmnopqrstuvwxyz234567'[x & 31]).join(''), zap = String(b.zap || '').replace(/\D/g, '').slice(0, 13), f = { nome, ramo, em: Date.now(), ...(zap ? { zap } : {}) };
     await env.AVISOS.put('cv:' + c, JSON.stringify(f), { expirationTtl: CV_TTL, metadata: f }); return res({ ok: true, c, ...f });
   }
   if (oq === 'lista') { const o = []; let cursor; do { const l = await env.AVISOS.list({ prefix: 'cv:', cursor }); l.keys.forEach(k => o.push({ c: k.name.slice(3), ...k.metadata })); cursor = l.list_complete ? null : l.cursor; } while (cursor); return res({ lista: o.sort((x, y) => (y.fim || y.em) - (x.fim || x.em)) }); }

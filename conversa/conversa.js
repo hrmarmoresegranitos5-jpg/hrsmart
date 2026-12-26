@@ -50,7 +50,7 @@
   function sit() { if (!E) return; const n = falta().length; $('#sit').textContent = semLink ? 'Este link não vale mais' : !navigator.onLine && n ? n + (n > 1 ? ' guardadas, enviam quando a internet voltar' : ' guardada, envia quando a internet voltar') : n ? 'Enviando…' : E.fim === 'ok' ? 'Tudo recebido' : DEMO ? 'Exemplo: nada é enviado' : E.msgs.length ? 'Recebido' : 'Texto, foto ou áudio'; }
 
   /* ---------- conversa ---------- */
-  const primeiro = () => E.nome.split(' ')[0], respondida = k => E.msgs.some(m => m.p === k && m.st !== 'nao'), atual = () => R[E.passo];
+  const primeiro = () => E.nome.split(' ')[0], respondida = k => E.msgs.some(m => m.p === k && m.st !== 'nao'), atual = () => R[Math.max(0, R.findIndex(r => r.k === E.k))], onde = () => R.indexOf(atual());
   const perto = () => { const c = $('#chat'); c.scrollTo({ top: c.scrollHeight, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
   function balao(x, novo) {
     const d = document.createElement('div'); d.className = 'm ' + (x.hr ? 'hr' : 'eu') + (novo ? ' novo' : '') + (x.k ? ' perg' : '') + (x.t === 'foto' ? ' foto' : x.t === 'audio' ? ' aud' : ''); if (x.id) d.id = 'm' + x.id;
@@ -76,11 +76,14 @@
   function manda(o) {
     if (E.prox >= 150) return avisa('A conversa está cheia. Fale com a HR Smart.');
     const m = { n: E.prox++, id: o.id || novoId(), p: E.fim ? 'mais' : atual().k, em: Date.now(), st: 'fila', ...o }; E.msgs.push(m); E.hist.push({ eu: m.id }); salva(); poe(m, true); pe(); sobe();
+    const a = atual(); if (E.fim || E.revisa || !a.um || m.t !== 'texto' || m.p !== a.k) return;
+    if (a.k === 'dono' && !/\S\s+\S/.test(textoDe('dono')) && !E.sobre) { E.sobre = 1; salva(); fala('E o sobrenome?'); } else setTimeout(proxima, 250);
   }
-  function vaiPara(i) { E.passo = i; salva(); fala(R[i].t, R[i].k).then(pe); pe(); }
+  const textoDe = k => E.msgs.filter(m => m.p === k && m.t === 'texto').map(m => m.x).join(' ');
+  function vaiPara(i) { E.k = R[i].k; salva(); fala(R[i].t, R[i].k).then(pe); pe(); }
   function proxima() {
     const resto = R.map((r, i) => i).filter(i => !respondida(R[i].k) && !E.vistas.includes(R[i].k)); if (!E.vistas.includes(atual().k)) E.vistas.push(atual().k);
-    const p = resto.filter(i => i !== E.passo), i = p.find(i => i > E.passo) ?? p[0]; if (i != null) return vaiPara(i); E.revisa = 1; salva(); pe(); lista(true);
+    const p = resto.filter(i => i !== onde()), i = p.find(i => i > onde()) ?? p[0]; if (i != null) return vaiPara(i); E.revisa = 1; salva(); pe(); lista(true);
   }
   function termina() { E.fim = 'indo'; salva(); $('#jan').close(); pe(); if (!navigator.onLine) avisa('Sem internet. Deixe a página aberta que eu envio quando voltar.'); sobe(); }
 
@@ -89,7 +92,7 @@
     const fez = R.filter(r => respondida(r.k)).length; $('#conta').textContent = fez + ' de ' + R.length; $('#prog').style.width = fez / R.length * 100 + '%'; $('#btLista').hidden = E.fim === 'ok';
     const c = $('#chips'), a = atual(), r = respondida(a.k), b = (t, f, cls = '') => { const x = document.createElement('button'); x.type = 'button'; x.className = 'bt ' + cls; x.textContent = t; x.onclick = f; c.append(x); }; c.textContent = ''; c.hidden = !!E.fim; if (E.fim) return sit();
     if (E.revisa) { b('Conferir e enviar', () => lista(true), 'forte'); return sit(); }
-    if (r) b('Pronto, próxima', proxima, 'forte'); else { (a.r || []).forEach(t => b(t, () => { manda({ t: 'texto', x: t }); setTimeout(proxima, 250); })); b('Pular', proxima); }
+    if (r) b('Pronto, próxima', proxima, 'forte'); else { (a.r || []).forEach(t => b(t, () => { manda({ t: 'texto', x: t }); if (!a.um) setTimeout(proxima, 250); })); b('Pular', proxima); }
     c.scrollLeft = 0; sit();
   }
   function lista(fim) {
@@ -133,10 +136,11 @@
   const acaba = ok => { if (!g || !g.r || g.r.state === 'inactive') return; g.ok = ok; g.r.stop(); }; $('#gX').onclick = () => acaba(false); $('#gOk').onclick = () => acaba(true);
 
   /* ---------- entrada ---------- */
-  const LEI = `<h2>Privacidade</h2><p>Atualizada em 26/12/2026.</p><h3>Quem recebe</h3><p>A HR Smart, de Pilão Arcado, Bahia. Só a HR Smart abre o que você manda.</p><h3>O que é guardado</h3><p>Suas respostas, fotos, PDFs e áudios, com data e hora. O áudio pode virar texto por computador.</p><h3>Para quê</h3><p>Só para montar e configurar o seu sistema. Nada é vendido nem usado em propaganda. Uma foto sua só vai para o seu site ou cardápio com o seu ok.</p><h3>Por quanto tempo</h3><p>Fica nos servidores da Cloudflare e se apaga sozinho em até 180 dias. Uma cópia fica neste aparelho para você continuar depois.</p><h3>Seus direitos</h3><p>Para ver, corrigir ou apagar antes, fale com a HR Smart no WhatsApp em que recebeu o link.</p><h3>Não mande</h3><p>Senhas, códigos, número de cartão, documentos, nem fotos de outras pessoas sem autorização.</p><button type="button" class="bt cheio" data-x>Entendi</button>`;
+  const LEI = `<h2>Privacidade</h2><p>Atualizada em 26/12/2026.</p><h3>Quem recebe</h3><p>A HR Smart, de Pilão Arcado, Bahia. Só a HR Smart abre o que você manda.</p><h3>O que é guardado</h3><p>Suas respostas, fotos, PDFs e áudios, com data e hora. O áudio pode virar texto por computador.</p><h3>Para quê</h3><p>Só para montar e configurar o seu sistema. Nada é vendido nem usado em propaganda. Uma foto sua só vai para o seu site ou cardápio com o seu ok.</p><h3>Por quanto tempo</h3><p>A conversa fica nos servidores da Cloudflare e se apaga sozinha em até 180 dias. Seu nome, contato e respostas escritas ficam na sua ficha de cliente (Google Firebase) enquanto durar o teste ou o contrato. Uma cópia fica neste aparelho para você continuar depois.</p><h3>Seus direitos</h3><p>Para ver, corrigir ou apagar antes, fale com a HR Smart no WhatsApp em que recebeu o link.</p><h3>Não mande</h3><p>Senhas, códigos, número de cartão, documentos, nem fotos de outras pessoas sem autorização.</p><button type="button" class="bt cheio" data-x>Entendi</button>`;
   const capa = h => { $('#chat').innerHTML = `<section class="capa"><img src="../kit/marca/hr-marca-192.png" alt="HR Smart" width="64" height="64">${h}</section>`; };
   function abre() {
-    R = HRRoteiro.de(E.ramo); $('#topo').hidden = $('#pe').hidden = false; $('#chat').textContent = ''; const porId = new Map(E.msgs.map(m => [m.id, m])); E.hist.forEach(h => { const x = h.eu ? porId.get(h.eu) : h; if (x) poe(x, false); });
+    R = HRRoteiro.de(E.ramo); if (!E.k) E.k = (E.hist.filter(h => h.k).pop() || {}).k || '';   // conversa começada antes das perguntas novas continua onde estava
+    $('#topo').hidden = $('#pe').hidden = false; $('#chat').textContent = ''; const porId = new Map(E.msgs.map(m => [m.id, m])); E.hist.forEach(h => { const x = h.eu ? porId.get(h.eu) : h; if (x) poe(x, false); });
     tx.value = E.rasc || ''; bot(); if (!E.hist.length) { fala(`Oi, ${primeiro()}! Aqui é da HR Smart. Vou fazer ${R.length} perguntas para montar o seu sistema.`); fala('Responda do seu jeito: texto, foto ou áudio. Pode mandar várias coisas em cada pergunta, parar e voltar depois.'); vaiPara(0); } else { pe(); requestAnimationFrame(() => { $('#chat').scrollTop = 1e9; }); }
     sobe();
   }
@@ -146,7 +150,7 @@
     let f; if (DEMO) f = { nome: 'Cliente Exemplo', ramo: COD.slice(5) || 'bar' }; else { capa('<h1>Abrindo…</h1>'); try { const r = await pede('info', { c: COD }); if (r.st === 404) return capa('<h1>Este link não vale mais</h1><p>Peça um novo para a HR Smart no WhatsApp.</p>'); if (r.st !== 200) throw 0; f = r.j; } catch (e) { capa('<h1>Sem conexão</h1><p>Confira a internet e tente de novo.</p><button type="button" class="bt forte cheio">Tentar de novo</button>'); $('.capa button').onclick = entra; return; } }
     capa(`<h1>Vamos montar o seu sistema, ${esc(f.nome.split(' ')[0])}</h1><p>É uma conversa. Você responde com texto, foto ou áudio, e tudo chega direto para a HR Smart.</p><label class="aceite"><input type="checkbox" id="ac"><span>Li e aceito a <a href="#" id="lei">política de privacidade</a>. Não vou mandar senha nem número de cartão.</span></label><button type="button" class="bt forte cheio" id="come">Começar</button>`);
     $('#lei').onclick = e => { e.preventDefault(); const j = $('#jan'); j.className = 'vj-janela'; j.innerHTML = LEI; j.querySelector('[data-x]').onclick = () => j.close(); j.showModal(); j.scrollTop = 0; };
-    $('#come').onclick = () => { if (!$('#ac').checked) { avisa('Marque que aceita a política de privacidade para começar.'); return $('#ac').focus(); } E = { nome: f.nome, ramo: f.ramo, aceite: Date.now(), passo: 0, prox: 0, msgs: [], hist: [], vistas: [], fim: f.fim ? 'ok' : '' }; salva(); abre(); };
+    $('#come').onclick = () => { if (!$('#ac').checked) { avisa('Marque que aceita a política de privacidade para começar.'); return $('#ac').focus(); } E = { nome: f.nome, ramo: f.ramo, aceite: Date.now(), k: '', prox: 0, msgs: [], hist: [], vistas: [], fim: f.fim ? 'ok' : '' }; salva(); abre(); };
   }
   addEventListener('hashchange', () => location.reload()); entra();
 })();
