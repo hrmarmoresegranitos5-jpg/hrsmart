@@ -89,7 +89,7 @@
   }
 
   /* ---------- caixa ---------- */
-  const etiqueta = m => { const s = sit(m); return `<span class="tag ct-tag ct-${s.k}">${s.k === 'parte' ? (s.depois ? 'pediu depois de pagar' : 'pagou uma parte') : TX[s.k] || ''}</span>`; };
+  const etiqueta = m => { const s = sit(m); return `<span class="tag ct-tag ct-${s.k}">${s.k === 'parte' ? (s.depois ? 'pediu depois de pagar' : 'pagou uma parte') : s.k === 'aberta' && !(s.ct && s.ct.total > CENT) ? 'sem pedido' : TX[s.k] || ''}</span>`; };
   const pixPend = () => S.chamados.filter(c => !c.ok && c.tipo === 'pix');
   function pixParaConferir() {
     const l = pixPend(); if (!l.length) return '';

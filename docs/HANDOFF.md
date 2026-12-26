@@ -1,5 +1,5 @@
 # Handoff — onde paramos (16/12/2026, tarde)
-- **Pedido Certo: publicado e casa lotada testada** (26/12). No `main` (bbf64b3, SW v79, instalador do notebook gerado): botão Pagar, avisos, tela de bloqueio, contas das mesas, cortes e correções da noite simulada. **No ramo `teste-gratis`, SW v82, espera o sim do Hangel:**
+- **Pedido Certo: publicado e casa lotada testada** (26/12). No `main` (bbf64b3, SW v79, instalador do notebook gerado): botão Pagar, avisos, tela de bloqueio, contas das mesas, cortes e correções da noite simulada. **No ramo `teste-gratis`, SW v83, espera o sim do Hangel:**
   · **Programa do notebook tinha Pix de demonstração** (confirmava sozinho em 4 s) e o servidor aceitava pagamento, preço, "pago" e pontos vindos do celular do cliente. Agora `PCPix` (em `nuvem.js`) usa a chave Pix da loja (Configurações; sem chave o Pix não aparece) e só o caixa dá baixa; `mesclar.js` recusa o resto e refaz o preço (menos pizza/montado). O celular do cliente no Wi-Fi mostrava o menu da equipe: `SO_CARDAPIO` vale também no notebook.
   · Quem já pagou a sua parte e toca em Pagar não vem mais com "Tudo o que falta" marcado. Toque não se perde quando chega novidade (`_dedo`).
   · `noite.py`: `CHEIA=1` (16 mesas, 6 garçons, cerca de 50 clientes) e `NOTEBOOK=pasta` (`desktop-pedidocerto/teste/liga.js`). Últimas: nuvem 95 pedidos e notebook 94, tudo certo.
