@@ -1,0 +1,16 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+6%",
+ "falas": [
+  ["oi", "Oi! Vamos ver o que o sistema faz sozinho, e o que fica para você."],
+  ["auto", "Você tira a foto pelo aplicativo. Ela vai sozinha para a nuvem, na qualidade original, sem ocupar o seu celular."],
+  ["semnet", "Ficou sem internet? A foto espera guardada, e sobe sozinha quando a internet voltar."],
+  ["toque", "Depois, é só tocar para dizer se é tecido, roupa para vender ou de uma cliente. Ela já fica no lugar certo."],
+  ["venda", "Quando você registra uma venda, o sistema tira do estoque e atualiza o site sozinho."],
+  ["avisa", "Na tela inicial, ele avisa as provas, as entregas, quem falta pagar e o tecido que está acabando."],
+  ["msg", "A encomenda ficou pronta? A mensagem para a cliente já vem escrita. Você só confere e manda."],
+  ["post", "Ele também sugere o que postar, com a imagem e a legenda prontas."],
+  ["voce", "Para você, fica o simples: tirar a foto, colocar o preço e a quantidade, e registrar as vendas."],
+  ["gratis", "E o espaço das fotos? Você começa com dez gigas, de graça. Não precisa cadastrar cartão nenhum."]
+ ]
+}
