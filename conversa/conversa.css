@@ -31,3 +31,4 @@ dialog.ver{background:#000;width:100vw;height:100dvh;max-height:none;border-radi
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .li.op{min-height:64px;gap:16px}.li.op svg{flex:none;width:28px;height:28px}.li.op b,.li.op small{display:block}
+.tec #pe{padding-bottom:8px}
