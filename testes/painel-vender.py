@@ -11,7 +11,7 @@ async def main():
         b = await p.chromium.launch()
         for W, H, T in ((390, 844, 'dark'), (1366, 768, 'light')):
             c = await b.new_context(viewport={'width': W, 'height': H}, color_scheme=T, locale='pt-BR', timezone_id='America/Bahia', service_workers='block', accept_downloads=True)
-            await c.add_init_script("localStorage.setItem('hr_cv_flut','[\\"a\\"]');window.__z=[];window.open=u=>{__z.push(String(u));return null}")
+            await c.add_init_script("localStorage.setItem('hr_cv_flut','[\"a\"]');window.__z=[];window.open=u=>{__z.push(String(u));return null}")
             g = await c.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e)[:200])); g.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
             await g.goto('http://localhost:8765/painel/index.html?demo'); await g.wait_for_selector('#nav [data-v=apps], #lado [data-v=apps]', state='attached'); await g.wait_for_timeout(2500)
             foto = lambda n, cheia=False: g.screenshot(path=f'{P}/pv-{n}-{W}.png', full_page=cheia)
