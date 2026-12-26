@@ -45,7 +45,7 @@ async def main(W, T):
       if v == 'editor': await ir('orc', ids['aguardando']); await g.evaluate("document.querySelector('[data-a=editaO]')?.click();document.querySelectorAll('#tela details').forEach(d=>d.open=true)")
       else: await ir(v, i)
       await g.wait_for_timeout(50)
-    larg = "(()=>{const x=[...document.querySelectorAll('#tela *,#folha .fl-c *')].filter(e=>{if(e.closest('.chips,.fxp,svg,.mini,.so-ler,.hr-pil')||!e.offsetParent)return 0;const r=e.getBoundingClientRect();return r.width&&(r.right>innerWidth+1||r.left<-1)});return x.length?x[0].className+':'+x[0].textContent.slice(0,30):''})()"
+    larg = "(()=>{const x=[...document.querySelectorAll('#tela *,#folha .fl-c *')].filter(e=>{if(e.closest('.chips,.fxp,.tps,svg,.mini,.so-ler,.hr-pil')||!e.offsetParent)return 0;const r=e.getBoundingClientRect();return r.width&&(r.right>innerWidth+1||r.left<-1)});return x.length?x[0].className+':'+x[0].textContent.slice(0,30):''})()"
     cort = "[...document.querySelectorAll('#tela button,#tela .tag,#folha button,#barra button')].filter(b=>b.offsetParent&&b.scrollWidth>b.clientWidth+2&&!b.matches('.kan-c,.li,.fxp *')).map(b=>b.textContent.slice(0,30))"
     peq = "[...document.querySelectorAll('#tela :is(button,a,input:not([type=radio],[type=file],[type=checkbox]),select),#folha :is(button,select)')].filter(b=>b.offsetParent&&b.offsetHeight<43&&!b.matches('.lk,p a,.hrt-card *')).map(b=>b.textContent.slice(0,20)+b.offsetHeight)"
     for v, i in telas:

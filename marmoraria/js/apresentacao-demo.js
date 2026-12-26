@@ -14,5 +14,5 @@ export function ligar({ ir, S, abre }) {
   };
   const p = (k, i) => C[k].passos[i], op = { fechou: () => { } };
   T.geral = () => [v(() => ir('inicio'), { t: 'Bem-vindo', x: 'Este é o sistema para marmoraria. Em um minuto você vê o orçamento, o catálogo e a produção.' }), v(() => ir('inicio'), p('inicio', 0)), v(() => abre('novo'), { ...p('editor', 0) }), v(null, p('editor', 1)), v(null, p('editor', 2)), v(() => ir('orc', o().id), p('orc', 0)), v(null, p('orc', 1)), v(() => ir('producao'), p('producao', 0)), v(() => ir('catalogo'), p('catalogo', 0)), v(() => ir('ajustes'), p('ajustes', 1)), v(() => ir('inicio'), { t: 'Agora é com você', x: 'Toque em Novo orçamento e monte uma cozinha. Aqui nada é de verdade, pode mexer à vontade.' })];
-  T.op = op; if (!/[?&]quieto/.test(location.search)) setTimeout(() => T.convite(T.geral(), op), 1500); return C;
+  T.op = op; if (!/[?&]quieto/.test(location.search)) setTimeout(() => S.v === 'inicio' && !document.querySelector('#folha:not([hidden])') && T.convite(T.geral(), op), 1500); return C;
 }

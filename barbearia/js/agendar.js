@@ -1,8 +1,10 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
-import { DB } from './db.js?v=195';
-import { mapaLink, intervalo, durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS, aplicaCor } from './core.js?v=177';
+import { DB } from './db.js?v=196';
+import { mapaLink, intervalo, durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS, aplicaCor } from './core.js?v=178';
 
-const P = { bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
+import { frasesAviso, parteTxt } from './folga.js?v=1';
+
+const P = { avisos: [], bar: null, servicos: [], barbeiros: [], sel: [], b: 'qualquer', data: null, hora: null, ocupadas: {}, carregando: false };
 // endereço profissional: bittencourtt.hrsmart.app.br (a barbearia vem do nome antes do domínio)
 const bidDominio = () => { const m = location.hostname.match(/^([a-z0-9-]+)\.hrsmart\.app\.br$/); return m && m[1] !== 'www' ? m[1] : ''; };
 const bid = new URLSearchParams(location.search).get('b') || bidDominio() || (DB.modo === 'demo' ? window.DemoMarca.bid : '');
@@ -19,14 +21,14 @@ async function iniciar() {
   if (DB.modo === 'demo' && !(await DB.getBar())) {
     // demonstração: cria os dados de exemplo se ainda não existirem neste aparelho
     DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: window.DemoMarca.dono };
-    const { seedDemo } = await import('./seed.js?v=196'); await seedDemo();
+    const { seedDemo } = await import('./seed.js?v=197'); await seedDemo();
   }
   [P.bar,P.servicos,P.barbeiros] = await Promise.all([
-    DB.getBar(), DB.query('servicos'), DB.query('barbeiros')
+    DB.getBar(), DB.query('servicos'), DB.query('barbeiros'), carregarAgora()
   ]);
   if (P.bar && !P.bar.logo && /^bittencourt/.test(bid)) P.bar.logo = 'img/logo.png';
   if (!P.bar) return erro('Barbearia não encontrada.');
-  aplicaCor(P.bar.cor);
+  aplicaCor(P.bar.cor); poeAvisos();
   try { window.hrNatal && hrNatal.aplica(P.bar.natal === true, { logo: P.bar.logo || 'icons/icon-192.png', nome: P.bar.nome || '', cor: P.bar.cor || '', onde: 'site' }); } catch { }
   document.title = 'Agendar · ' + P.bar.nome;
   { const mk = { nome: P.bar.nome, cidade: (P.bar.cidade || '').replace(/ - /, ' · '), logo: P.bar.logo || '' }; window.introMarca?.(mk); try { localStorage.setItem('bb_marca_' + bid, JSON.stringify(mk)); } catch {} }
@@ -47,6 +49,35 @@ function erro(msg, comZap) {
   $('#pg').innerHTML = `<div class="erro"><div class="mono">✂</div><p>${msg}</p>${comZap && P.bar?.whatsapp ? `<a class="btn primary" href="${waLink(P.bar.whatsapp, 'Olá! Quero agendar um horário.')}">Chamar no WhatsApp</a>` : ''}</div>`;
 }
 
+// ---- Dias que a barbearia não abre e folga de barbeiro (o dono avisa a Bia pelo WhatsApp e aparece aqui)
+function poeAvisos() { P.bar.folgasBia = P.avisos.filter(a => a.todos && !a.ini && !a.fim).map(a => a.d); }
+const avisoDe = (b, d) => P.avisos.find(a => a.d === d && !a.todos && a.b === b);
+// não depende só das travas: horário desmarcado num dia de folga não pode voltar a aparecer
+const foraDe = (b, d, h, dur) => P.avisos.some(a => a.d === d && (a.todos || a.b === b) && (!a.ini || toMin(h) + dur > toMin(a.ini)) && (!a.fim || toMin(h) < toMin(a.fim)));
+function avisosPerto() { // barbearia: a semana toda; barbeiro: hoje e os próximos 2 dias
+  const m = [...(P.bar.folgas || []).filter(d => d >= hoje() && !P.avisos.some(a => a.d === d && a.todos)).map(d => ({ d, todos: 1 })), ...P.avisos];
+  return m.filter(a => a.d <= addDays(hoje(), a.todos ? 7 : 2) && (a.todos || P.barbeiros.some(b => b.id === a.b)));
+}
+function avisoHTML() {
+  const l = avisosPerto(); if (!l.length) return '';
+  const casa = l.some(a => a.todos && !a.ini && !a.fim), prox = casa && !horarioDoDia(P.bar, hoje()).aberto && proximosDias().find(d => horarioDoDia(P.bar, d).aberto);
+  return `<div class="fecha-av${casa ? ' casa' : ''}" role="status">${SVG('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.800v4.700M12 16h.01"/>')}<div>${frasesAviso(l, hoje()).map(t => `<b>${esc(t)}</b>`).join('')}${prox ? `<span>Primeiro dia para marcar: ${dataBonita(prox).toLowerCase()}.</span>` : ''}</div></div>`;
+}
+// ---- Produtos à venda, um bloco por categoria do cadastro (antes tudo aparecia como perfume)
+const VIT = {
+  Perfumes: ['Perfumes à venda', 'Dá pra comprar no dia do corte ou reservar pelo WhatsApp.', p => `Olá! Tenho interesse no perfume ${p}. Ainda tem?`],
+  Bebidas: ['Bebidas e lanches', 'Peça na barbearia, ou deixe separado pelo WhatsApp.', p => `Olá! Quero deixar separado para a minha visita: ${p}. Tem?`],
+  'Barba e cabelo': ['Produtos para barba e cabelo', 'Dá pra comprar no dia do corte ou reservar pelo WhatsApp.', p => `Olá! Tenho interesse no produto ${p}. Ainda tem?`],
+  Outros: ['Outros produtos', 'Dá pra comprar no dia do corte ou reservar pelo WhatsApp.', p => `Olá! Tenho interesse no produto ${p}. Ainda tem?`],
+};
+function vitrineHTML(b) {
+  const cat = p => p.categoria === 'Lanches' ? 'Bebidas' : VIT[p.categoria] ? p.categoria : 'Outros';
+  return Object.entries(VIT).map(([c, [titulo, rodape, msg]]) => {
+    const l = (b.vitrine || []).filter(p => cat(p) === c); if (!l.length) return '';
+    return `<section class="passo vit" data-cat="${c}"><h2><i>✦</i>${titulo}</h2>
+    <div class="vits">${l.map(p => `<div class="vi ${p.tem ? '' : 'off'}">${p.foto ? `<img class="vi-f" src="${esc(p.foto)}" alt="" loading="lazy">` : ''}<div><b>${esc(p.nome)}</b>${p.marca ? `<small class="vi-m">${esc(p.marca)}</small>` : ''}${p.desc ? `<small>${esc(p.desc)}</small>` : ''}</div><div class="vi-r"><b>${brl(p.preco)}</b>${p.tem ? (b.whatsapp ? `<a class="btn sm" href="${waLink(b.whatsapp, msg(`${p.nome} (${brl(p.preco)})`))}" target="_blank" rel="noopener">Quero</a>` : '') : '<span class="esg">esgotado</span>'}</div></div>`).join('')}</div>
+    <p class="muted mini">${rodape}</p></section>`; }).join('');
+}
 const proximosDias = () => Array.from({ length: Math.max(1, P.bar.online?.diasMax || 15) }, (_, i) => addDays(hoje(), i));
 const durTotal = () => durServ(P.sel.map(id => P.servicos.find(s => s.id === id)).filter(Boolean));
 const valorTotal = () => P.sel.reduce((a, id) => a + (+P.servicos.find(s => s.id === id)?.preco || 0), 0);
@@ -61,7 +92,7 @@ async function livresDoDia(data) {
   const m = await carregarOcupadas(data), dur = durTotal() || 30, ant = P.bar.online?.antecedenciaMin ?? 30;
   const lista = P.b === 'qualquer' ? P.barbeiros : P.barbeiros.filter(b => b.id === P.b);
   const porHora = {};
-  lista.forEach(b => horariosLivres(P.bar, data, dur, m[b.id] || new Set(), { antecedenciaMin: ant }).forEach(h => (porHora[h] = porHora[h] || []).push(b.id)));
+  lista.forEach(b => horariosLivres(P.bar, data, dur, m[b.id] || new Set(), { antecedenciaMin: ant }).filter(h => !foraDe(b.id, data, h, dur)).forEach(h => (porHora[h] = porHora[h] || []).push(b.id)));
   return porHora;
 }
 
@@ -71,7 +102,8 @@ const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sáb
 const SVG = p => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const hCurta = h => h.replace(':00', 'h').replace(/^0/, '');
 function situacao(b) {   // pelo horário cadastrado: aberto agora, ou quando abre
-  const ag = new Date(), m = ag.getHours() * 60 + ag.getMinutes(), h = horarioDoDia(b, hoje());
+  const ag = new Date(), m = ag.getHours() * 60 + ag.getMinutes(), h = { ...horarioDoDia(b, hoje()) };
+  for (const a of P.avisos) if (a.d === hoje() && a.todos && h.aberto) { if (a.ini && !a.fim) h.fim = a.ini; else if (a.fim && !a.ini) h.ini = a.fim; } // hoje fecha mais cedo ou abre mais tarde
   if (h.aberto && m >= toMin(h.ini) && m < toMin(h.fim)) return ['on', `Aberto agora · até ${hCurta(h.fim)}`];
   if (h.aberto && m < toMin(h.ini)) return ['', `Abre hoje às ${hCurta(h.ini)}`];
   for (let i = 1; i <= 7; i++) { const d = addDays(hoje(), i), x = horarioDoDia(b, d); if (x.aberto) return ['', `Fechado agora · abre ${i === 1 ? 'amanhã' : DIAS[parseYmd(d).getDay()].toLowerCase()} às ${hCurta(x.ini)}`]; }
@@ -175,7 +207,7 @@ function cenaLiga() {
   desenha(); rotulo(); anda();
 }
 function render() {
-  const b = P.bar, h = horarioDoDia(b, hoje());
+  poeAvisos(); const b = P.bar, h = horarioDoDia(b, hoje());
   const horarioTxt = (() => {
     const hs = b.horarios || {}, abertos = [1, 2, 3, 4, 5, 6, 0].filter(d => hs[d]?.aberto);
     if (!abertos.length) return '';
@@ -192,6 +224,7 @@ function render() {
     <p>${[b.cidade, horarioTxt].filter(Boolean).map(esc).join(' · ')}</p>
     <div class="h-cta"><button class="btn cn-ir" data-ir>Agendar agora</button></div>
     <div class="hero-l">${bidDominio() === bid ? '<a href="/entrada.html#cartao">Cartão fidelidade</a>' : ''}${b.whatsapp ? `<a href="${waLink(b.whatsapp, 'Olá!')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${b.instagram ? `<a href="https://instagram.com/${esc(b.instagram)}" target="_blank" rel="noopener">@${esc(b.instagram)}</a>` : ''}${mapaLink(b, bid) ? `<a href="${mapaLink(b, bid)}" target="_blank" rel="noopener">Como chegar</a>` : ''}</div>
+    ${avisoHTML()}
     ${b.online?.recado ? `<div class="recado">${esc(b.online.recado)}</div>` : ''}
     ${CIDADE}
   </header>
@@ -204,10 +237,10 @@ function render() {
 
   ${P.barbeiros.length > 1 ? `<section class="passo ${P.sel.length ? '' : 'off'}"><h2><i>2</i>Com quem?</h2>
     <div class="barbs"><button class="barb ${P.b === 'qualquer' ? 'on' : ''}" data-b="qualquer" data-n="★"><span class="av">★</span><b>Qualquer um</b><small>primeiro livre</small></button>
-    ${P.barbeiros.map(x => `<button class="barb ${P.b === x.id ? 'on' : ''}" data-b="${x.id}" data-n="${esc((x.nome.trim()[0] || '').toUpperCase())}"><span class="av" style="--c:${x.cor}">${esc(x.nome.split(' ').map(p => p[0]).slice(0, 2).join(''))}</span><b>${esc(x.nome.split(' ')[0])}</b><small>${esc(x.nome.split(' ').slice(1).join(' ') || 'barbeiro')}</small></button>`).join('')}</div></section>` : ''}
+    ${P.barbeiros.map(x => `<button class="barb ${P.b === x.id ? 'on' : ''}" data-b="${x.id}" data-n="${esc((x.nome.trim()[0] || '').toUpperCase())}"><span class="av" style="--c:${x.cor}">${esc(x.nome.split(' ').map(p => p[0]).slice(0, 2).join(''))}</span><b>${esc(x.nome.split(' ')[0])}</b><small${avisoDe(x.id, P.data) ? ' class="fora"' : ''}>${(a => a ? esc(`${P.data === hoje() ? 'hoje' : `dia ${parseYmd(P.data).getDate()}`} ${parteTxt(a, false)}`) : esc(x.nome.split(' ').slice(1).join(' ') || 'barbeiro'))(avisoDe(x.id, P.data))}</small></button>`).join('')}</div></section>` : ''}
 
   <section class="passo ${P.sel.length ? '' : 'off'}"><h2><i>${P.barbeiros.length > 1 ? 3 : 2}</i>Qual dia?</h2>
-    <div class="dias">${proximosDias().map(d => { const dt = parseYmd(d), ab = horarioDoDia(b, d).aberto; return `<button class="dia ${d === P.data ? 'on' : ''}" data-d="${d}" ${ab ? '' : 'disabled'}><small>${d === hoje() ? 'Hoje' : DOW[dt.getDay()]}</small><b>${dt.getDate()}</b><small>${MES[dt.getMonth()]}</small></button>`; }).join('')}</div>
+    <div class="dias">${proximosDias().map(d => { const dt = parseYmd(d), ab = horarioDoDia(b, d).aberto; return `<button class="dia ${d === P.data ? 'on' : ''}" data-d="${d}" ${ab ? '' : 'disabled'}><small>${d === hoje() ? 'Hoje' : DOW[dt.getDay()]}</small><b>${dt.getDate()}</b><small>${!ab && [...(b.folgas || []), ...b.folgasBia].includes(d) ? 'Fechado' : MES[dt.getMonth()]}</small></button>`; }).join('')}</div>
     <h2 class="sub">Horários vagos · ${dataBonita(P.data)}</h2>
     <div class="horas" id="horas"><p class="muted">Carregando…</p></div>
   </section>
@@ -217,9 +250,7 @@ function render() {
     <label class="fld"><span>Seu WhatsApp</span><input id="tel" inputmode="tel" autocomplete="tel" value="${esc(telBonito(P.tel))}" placeholder="(74) 9 9999-9999"></label>
     <p class="muted mini">Seu nome e WhatsApp ficam com a barbearia, para marcar, confirmar e falar com você sobre seus horários. Também ficam salvos neste aparelho, para você não escrever de novo.</p>
   </section>
-  ${(b.vitrine || []).length ? `<section class="passo vit"><h2><i>✦</i>Perfumes à venda na barbearia</h2>
-    <div class="vits">${b.vitrine.map(p => `<div class="vi ${p.tem ? '' : 'off'}">${p.foto ? `<img class="vi-f" src="${esc(p.foto)}" alt="" loading="lazy">` : ''}<div><b>${esc(p.nome)}</b>${p.marca ? `<small class="vi-m">${esc(p.marca)}</small>` : ''}${p.desc ? `<small>${esc(p.desc)}</small>` : ''}</div><div class="vi-r"><b>${brl(p.preco)}</b>${p.tem ? (b.whatsapp ? `<a class="btn sm" href="${waLink(b.whatsapp, `Olá! Tenho interesse no perfume ${p.nome} (${brl(p.preco)}). Ainda tem?`)}" target="_blank" rel="noopener">Quero</a>` : '') : '<span class="esg">esgotado</span>'}</div></div>`).join('')}</div>
-    <p class="muted mini">Dá pra comprar no dia do corte ou reservar pelo WhatsApp.</p></section>` : ''}
+  ${vitrineHTML(b)}
   ${ORN2}
   <section class="sobre"><div class="jornal" aria-hidden="true"><b>Diário da Barbearia</b><span>${esc((b.cidade || '').replace(/ - /, ' · '))}</span><span>${esc(new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</span></div><p class="over">A barbearia</p><h2>Onde e quando</h2>
     <div class="sb-g">
@@ -249,7 +280,7 @@ function render() {
 // Resumo de hoje que o sistema da barbearia publica (quem corta, quem espera, quando fica livre)
 async function carregarAgora() {
   if (P.agoraEm && Date.now() - P.agoraEm < 60e3) return P.agora;
-  try { const d = await DB.get('publico', 'hoje'); P.agora = d && d.data === hoje() && Date.now() - (d.em || 0) < 3 * 3600e3 ? d : null; } catch { P.agora = null; }
+  try { const d = await DB.get('publico', 'hoje'); P.avisos = Array.isArray(d?.avisos) ? d.avisos.filter(a => a && /^\d{4}-\d{2}-\d{2}$/.test(a.d) && a.d >= hoje()) : []; P.agora = d && d.data === hoje() && Date.now() - (d.em || 0) < 3 * 3600e3 ? d : null; } catch { P.agora = null; }
   P.agoraEm = Date.now(); return P.agora;
 }
 const dentroDe = (h, dur, faixas) => { const m = toMin(h); return faixas.some(([a, b]) => m >= toMin(a) && m + dur <= toMin(b)); };
@@ -281,12 +312,13 @@ async function pintaHoras() {
     let status = '';
     if (ehHoje && ag) {
       if (ag.atual) status += `<p class="hg-l"><span class="pt on"></span>Cortando agora: <b>${esc(ag.atual)}</b>${ag.ate ? ` · até ~${ag.ate}` : ''}</p>`;
+      else if (avisoDe(b.id, P.data) && !lh.length) status = '';
       else if (ag.pausa) status += `<p class="hg-l"><span class="pt"></span>Em pausa · volta ${ag.pausa}</p>`;
       else status += `<p class="hg-l"><span class="pt livre"></span>Livre agora</p>`;
       if (ag.espera?.length) status += `<p class="hg-l"><span class="pt"></span>Na vez: <b>${ag.espera.map(esc).join(' → ')}</b></p>`;
     }
     const fx = faixasDe(lh, dur), fimDia = horarioDoDia(P.bar, P.data).fim;
-    const resumo = !lh.length ? '<p class="hg-d neg">Sem horário vago neste dia</p>'
+    const resumo = !lh.length ? `<p class="hg-d neg">${(a => a && !a.ini && !a.fim ? 'Não atende neste dia' : 'Sem horário vago neste dia')(avisoDe(b.id, P.data))}</p>`
       : fx.length === 1 && fx[0].endsWith(fimDia) ? `<p class="hg-d">Livre a partir de <b>${lh[0]}</b> até o fechamento (${fimDia.replace(':00', 'h')})</p>`
       : `<p class="hg-d">Livre: <b>${fx.join(' · ')}</b></p>`;
     return `<div class="hg"><div class="hg-t"><span class="av" style="--c:${b.cor}">${ini(b.nome)}</span><b>${esc(b.nome.split(' ')[0])}</b></div>${status}${resumo}
