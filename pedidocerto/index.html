@@ -688,7 +688,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 .mesl i{animation:mesAcende .3s var(--hr-suave,ease) both;animation-delay:calc(var(--i)*35ms)}@keyframes mesAcende{from{opacity:0;transform:scale(.4)}}
 @media (prefers-reduced-motion:reduce){.faiscas{display:none}.brasa,.chama i,.calc-l li,.sfit.novo,.mesl i{animation:none!important}}
 </style>
-<link rel="stylesheet" href="finalizar.css?v=3"><link rel="stylesheet" href="mostra.css?v=2">
+<link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=3">
 </head>
 <body>
 <nav id="demo" data-pilula="nav">
@@ -1025,7 +1025,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
 <script src="monte.js?v=3"></script>
 <link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=5"></script>
-<script src="nuvem.js?v=4"></script><script src="bar.js?v=7"></script><script src="mostra.js?v=2"></script>
+<script src="nuvem.js?v=4"></script><script src="bar.js?v=7"></script><script src="mostra.js?v=3"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1351,6 +1351,7 @@ function render(){
   const app=$('#app');app.innerHTML=f();
   if(nova){app.classList.remove('entra');void app.offsetWidth;app.classList.add('entra');clearTimeout(window._entT);window._entT=setTimeout(()=>app.classList.remove('entra'),900);}
   try{if(window.HRMicro)HRMicro.iniciar(document);}catch(e){}
+  if(ui.view==='painel'){const on=app.querySelector('.side nav button.on'),nv=on&&on.parentElement;if(nv&&nv.scrollWidth>nv.clientWidth+2)nv.scrollLeft=on.offsetLeft-nv.offsetLeft-(nv.clientWidth-on.offsetWidth)/2;}   // a aba aberta fica sempre à vista
   if(window._tourOn)setTimeout(tourAlvo,60);else setTimeout(novidadesPC,400);
   try{if(window.HREfeitos){HREfeitos.iniciar(app);if(nova)app.querySelectorAll('.kc2 b,.atal b').forEach(el=>{const t=el.textContent,m=t.replace(/[^\d,]/g,'');if(!m||/★/.test(t))return;const v=+m.replace(/\./g,'').replace(',','.');if(!isFinite(v))return;const din=/R\$/.test(t);HREfeitos.rola(el,v,{formato:din?brl:(x=>Math.round(x).toLocaleString('pt-BR')),tempo:650});});}}catch(e){}
   if(nova&&window.HRGestos)HRGestos.toca(document.querySelector("#demo button.on"));
@@ -2314,7 +2315,7 @@ function grafRosca(d,fmt){
   const arcs=d.map((x,i)=>{const da=x.v/t*Math.PI*2,a2=a+da,big=da>Math.PI?1:0;
     const p=`M${c+R*Math.cos(a)} ${c+R*Math.sin(a)}A${R} ${R} 0 ${big} 1 ${c+R*Math.cos(a2)} ${c+R*Math.sin(a2)}L${c+r*Math.cos(a2)} ${c+r*Math.sin(a2)}A${r} ${r} 0 ${big} 0 ${c+r*Math.cos(a)} ${c+r*Math.sin(a)}Z`;a=a2;
     return d.length===1?`<circle cx="${c}" cy="${c}" r="${(R+r)/2}" fill="none" stroke="${CORES[i]}" stroke-width="${R-r}"/>`:`<path d="${p}" fill="${CORES[i%8]}"><title>${esc(x.l)}</title></path>`;}).join('');
-  return `<div class="rosca"><svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="Formas de pagamento">${arcs}<text x="70" y="66" text-anchor="middle" font-size="11" fill="var(--mut)">total</text><text x="70" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="var(--tx)">${fmt(t).replace('R$ ','R$')}</text></svg>
+  return `<div class="rosca"><svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="Formas de pagamento">${arcs}<text x="70" y="66" text-anchor="middle" font-size="11" fill="var(--mut)">total</text><text x="70" y="82" text-anchor="middle" font-size="${Math.min(13,Math.floor(118/fmt(t).length*10)/10)}" font-weight="800" fill="var(--tx)">${fmt(t)}</text></svg>
   <div>${d.map((x,i)=>`<div class="leg2"><i style="background:${CORES[i%8]}"></i>${esc(x.l)}<b>${fmt(x.v)}</b><span class="mut">${Math.round(x.v/t*100)}%</span></div>`).join('')}</div></div>`;
 }
 function topLista(o,fmt,n){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n||6);const mx=e.length?e[0][1]:1;
@@ -2679,7 +2680,7 @@ function pnPedidos(){
   return `${cardEncomendas()}<div class="card"><div class="row sp"><div class="tabs" data-pilula="rel" style="margin:0">${ch('per','hoje','Hoje')}${ch('per','ontem','Ontem')}${ch('per','7','7 dias')}${ch('per','30','30 dias')}</div><div class="tabs" style="margin:0">${ch('tipo','todos','Todos')}${ch('tipo','mesa','Mesa')}${ch('tipo','delivery','Delivery')}</div></div>
   <input class="busca" style="margin-top:10px" placeholder="🔍 Buscar por número, cliente ou mesa" value="${esc(ui.pn.q||'')}" onchange="ui.pn.q=this.value;render()">
   <p class="small mut">${plural(ls.length,'pedido')} · ${brl(tot)}</p>
-  ${ls.length?`<table class="tbl"><tr><th>Nº</th><th>Hora</th><th>Mesa / cliente</th><th>Itens</th><th>Total</th><th>Status</th></tr>${ls.slice(0,200).map(p=>{const s=statusPed(p);return `<tr onclick="verPedido(${p.id})" style="cursor:pointer"><td>#${p.id}</td><td class="mut">${P==='hoje'?'':diaDe(p.em).slice(0,5)+' '}${hhmm(p.em)}</td><td>${quemPed(p)}</td><td class="mut">${p.itens.reduce((a,i)=>a+i.qtd,0)}</td><td>${brl(p.tipo==='delivery'?totDel(p):pedTotal(p))}</td><td><span class="st ${s[0]}">${s[1]}</span></td></tr>`}).join('')}</table>`:'<p class="mut center" style="padding:24px">Nenhum pedido neste filtro.</p>'}</div>`;
+  ${ls.length?`<table class="tbl tb-ped"><tr><th>Nº</th><th>Hora</th><th>Mesa / cliente</th><th>Itens</th><th>Total</th><th>Status</th></tr>${ls.slice(0,200).map(p=>{const s=statusPed(p);return `<tr onclick="verPedido(${p.id})" style="cursor:pointer"><td>#${p.id}</td><td class="mut">${P==='hoje'?'':diaDe(p.em).slice(0,5)+' '}${hhmm(p.em)}</td><td>${quemPed(p)}</td><td class="mut">${p.itens.reduce((a,i)=>a+i.qtd,0)}</td><td>${brl(p.tipo==='delivery'?totDel(p):pedTotal(p))}</td><td><span class="st ${s[0]}">${s[1]}</span></td></tr>`}).join('')}</table>`:'<p class="mut center" style="padding:24px">Nenhum pedido neste filtro.</p>'}</div>`;
 }
 function periodoRel(){const P=ui.pn.rp||'7';const m=new Date();m.setDate(1);m.setHours(0,0,0,0);
   return {hoje:[ini(0),ini(-1),'Hoje'],ontem:[ini(1),ini(0),'Ontem'],'7':[ini(6),ini(-1),'Últimos 7 dias'],'30':[ini(29),ini(-1),'Últimos 30 dias'],mes:[m.getTime(),ini(-1),'Este mês']}[P];}
@@ -2710,7 +2711,7 @@ function csvVendas(){const [a,b,nome]=periodoRel();const vs=vendasEntre(a,b);con
   const el=document.createElement('a');el.href=URL.createObjectURL(new Blob(['\ufeff'+l.join('\n')],{type:'text/csv'}));el.download='vendas-'+nome.replace(/\s+/g,'-').toLowerCase()+'.csv';el.click();}
 function pnEstoque(){
   return `<div class="card"><p class="mut small">Marque "controlar" nos produtos com estoque contado (latas, sucos, porções). A cada pedido o sistema dá baixa sozinho; quando chega a zero, o produto aparece como esgotado no cardápio.</p>
-  <table class="tbl"><tr><th>Produto</th><th>Controlar</th><th>Estoque</th><th>Mínimo</th><th>Situação</th><th></th></tr>${S.produtos.map((p,i)=>{const c=p.estoque!=null,st=!c?'':p.estoque<=0?'<span class="st cancelado">Esgotado</span>':p.estoque<=(p.minimo||0)?'<span class="st preparo">Baixo</span>':'<span class="st pronto">OK</span>';
+  <table class="tbl tb-est"><tr><th>Produto</th><th>Controlar</th><th>Estoque</th><th>Mínimo</th><th>Situação</th><th></th></tr>${S.produtos.map((p,i)=>{const c=p.estoque!=null,st=!c?'':p.estoque<=0?'<span class="st cancelado">Esgotado</span>':p.estoque<=(p.minimo||0)?'<span class="st preparo">Baixo</span>':'<span class="st pronto">OK</span>';
    return `<tr><td>${esc(p.nome)}<div class="small mut">${esc(p.cat)}</div></td><td><input type="checkbox" class="hr-chave3d" aria-label="Controlar estoque de ${esc(p.nome)}" ${c?'checked':''} onchange="S.produtos[${i}].estoque=this.checked?20:null;S.produtos[${i}].minimo=5;save()"></td><td>${c?`<input type="number" value="${p.estoque}" style="width:80px" onchange="estAjusta(${i},+this.value)">`:'—'}</td><td>${c?`<input type="number" value="${p.minimo||0}" style="width:70px" onchange="S.produtos[${i}].minimo=+this.value;save()">`:''}</td><td>${st}</td><td>${c?`<button class="btn sm" onclick="estAjusta(${i},S.produtos[${i}].estoque+10)">+10</button>`:''}</td></tr>`}).join('')}</table></div>`;
 }
 function estAjusta(i,v){const p=S.produtos[i];p.estoque=Math.max(0,v|0);p.esgotado=p.estoque<=0;log('Estoque de '+p.nome+': '+p.estoque);save();}
@@ -2776,7 +2777,7 @@ function pnResumo(){
 }
 function pnCardapio(){
   return `<div class="card"><p class="mut small">Mudanças aparecem na hora para o cliente e o garçom. "Retirar" lista o que a cozinha consegue tirar, separado por vírgula. Marque "não retira nada" para itens preparados juntos, como o caldo.</p>
-  <div style="overflow-x:auto"><table><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Custo</th><th>Setor</th><th>Preparo (min)</th><th>Foto (link)</th><th>Preço antigo</th><th>Selo</th><th>Mais pedidos</th><th>Pode retirar</th><th>Não retira nada</th><th>Esgotado</th></tr>
+  <div style="overflow-x:auto"><table class="tb-card"><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Custo</th><th>Setor</th><th>Preparo (min)</th><th>Foto (link)</th><th>Preço antigo</th><th>Selo</th><th>Mais pedidos</th><th>Pode retirar</th><th>Não retira nada</th><th>Esgotado</th></tr>
   ${S.produtos.map((p,i)=>`<tr><td><input value="${esc(p.nome)}" onchange="pEd(${i},'nome',this.value)" aria-label="Nome do produto" style="min-width:170px"></td><td><input value="${esc(p.cat)}" onchange="pEd(${i},'cat',this.value)" style="width:110px"></td><td><input type="number" step="0.5" value="${p.preco}" onchange="pEd(${i},'preco',+this.value)" style="width:80px"></td><td><input type="number" step="0.1" min="0" value="${p.custo||''}" placeholder="—" title="Quanto custa fazer (para o Estudo de lucro)" onchange="pEd(${i},'custo',Math.max(0,+this.value||0))" style="width:80px"></td>
   <td><select onchange="pEd(${i},'setor',this.value)">${S.setores.map(s=>`<option ${p.setor===s?'selected':''}>${s}</option>`).join('')}</select></td>
   <td><input type="number" min="1" max="90" value="${p.tempo||''}" placeholder="${padraoSetor(p.setor)}" onchange="pEd(${i},'tempo',Math.min(90,Math.max(0,Math.round(+this.value||0))))" style="width:70px">${(tempos().prod[p.id]||[]).length>=3?`<div class="small" style="color:var(--ok)">real: ${tempoProd(p.id)} min</div>`:''}</td>

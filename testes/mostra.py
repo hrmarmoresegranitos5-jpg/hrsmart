@@ -7,10 +7,11 @@ def diz(ok,*a):
     global ruim; ruim+=not ok; print('ok  ' if ok else 'ERRO',*a)
 with sync_playwright() as p:
     b=p.chromium.launch()
-    for W,H,cs in ((390,844,'dark'),(360,740,'light'),(1366,768,'dark')):
+    for W,H,cs in ((390,844,'dark'),(360,740,'light'),(393,700,'dark'),(360,620,'dark'),(1366,768,'dark')):
         cel=W<900; c=b.new_context(viewport={'width':W,'height':H},service_workers='block',is_mobile=cel,has_touch=cel,color_scheme=cs,locale='pt-BR',timezone_id='America/Bahia'); c.add_init_script("localStorage.setItem('hr_voz','0')"); g=c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)[:200])); g.on('console',lambda m:'apresentação' in m.text and er.append(m.text)); g.clock.install(time='2026-12-29T12:30:00-03:00'); g.goto(U+'?loja=barao&sistema'); g.wait_for_timeout(2000); g.clock.run_for(1500); n=f'{W}x{H}'
         diz(g.is_visible('#mo-capa .pri'),n,'capa abre sozinha na primeira vez'); g.click('#mo-capa .pri'); tot=g.evaluate('PCMostra.passos.length'); vistos=[]; sobra=[]; estoura=[]
         for _ in range(3000):
+            g.evaluate("document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}})")   # o relógio do teste corre mais que as animações
             g.clock.run_for(200); i=g.evaluate('PCMostra.onde()')
             if i<0: break
             if i not in vistos:
