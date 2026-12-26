@@ -48,11 +48,11 @@ export async function cifrar(sub, mensagem) {
   const rs = new Uint8Array([0, 0, 16, 0]); // 4096
   return junta(salt, rs, new Uint8Array([asPub.length]), asPub, cifra);
 }
-async function enviar(sub, dados, env) {
+async function enviar(sub, { ttl, ...dados }, env) {   // ttl: por quanto tempo o aviso espera um celular desligado ou sem internet
   const corpo = await cifrar(sub, JSON.stringify(dados));
   const r = await fetch(sub.endpoint, {
     method: 'POST', body: corpo,
-    headers: { 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '7200', Urgency: 'high', Authorization: `vapid t=${await jwtVapid(sub.endpoint, env)}, k=${VAPID.pub}` },
+    headers: { 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(ttl || 7200), Urgency: 'high', Authorization: `vapid t=${await jwtVapid(sub.endpoint, env)}, k=${VAPID.pub}` },
   });
   return r.status;
 }
@@ -131,7 +131,7 @@ async function cvGrava(env, f, c, m, valor, meta) {   // o mesmo envio repetido 
   const k = cvK(c, m.n), ja = await env.AVISOS.getWithMetadata(k, 'stream'); if (ja.value) { await ja.value.cancel?.(); return ja.metadata?.id === m.id ? { ok: true, repetido: true } : { ocupado: true }; }
   await env.AVISOS.put(k, valor, { expirationTtl: cvSobra(f), metadata: { id: m.id, p: m.p, em: Date.now(), ...meta } }); return { ok: true };
 }
-async function cvAvisa(env, c, titulo, texto) { const k = 'cva:' + c; if (await env.AVISOS.get(k)) return; await env.AVISOS.put(k, '1', { expirationTtl: 600 }); await mandarPara(env, await aparelhosHR(env), { titulo, texto, tag: 'cv-' + c.slice(0, 8), url: './#conversas' }); }
+async function cvAvisa(env, c, titulo, texto) { const k = 'cva:' + c; if (await env.AVISOS.get(k)) return; await env.AVISOS.put(k, '1', { expirationTtl: 600 }); await mandarPara(env, await aparelhosHR(env), { titulo, texto, ttl: 86400, tag: 'cv-' + c.slice(0, 8), url: './#conversas' }); }
 async function conversa(req, env, rota, res, cors) {
   const oq = rota.slice(10);
   // --- cliente, com o link ---
@@ -150,7 +150,7 @@ async function conversa(req, env, rota, res, cors) {
   if (oq === 'fim') {
     const f = await cvFicha(env, b.c); if (f.fim) return res({ ok: true, repetido: true }); f.fim = Date.now(); f.aceite = Number(b.aceite) || 0; const cu = x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (cu(b.dono)) f.dono = cu(b.dono); if (cu(b.empresa)) f.empresa = cu(b.empresa);
     await env.AVISOS.put('cv:' + b.c, JSON.stringify(f), { expirationTtl: cvSobra(f), metadata: { nome: f.nome, ramo: f.ramo, em: f.em, fim: f.fim, ...(f.zap ? { zap: f.zap } : {}), ...(f.dono ? { dono: f.dono } : {}), ...(f.empresa ? { empresa: f.empresa } : {}) } });
-    await mandarPara(env, await aparelhosHR(env), { titulo: `${f.dono || f.nome} se cadastrou`, texto: `${f.empresa ? f.empresa + '. ' : ''}Toque para decidir: teste grátis ou cliente fixo.`, tag: 'cvf-' + b.c.slice(0, 8), url: './#conversas' }); return res({ ok: true });
+    await mandarPara(env, await aparelhosHR(env), { titulo: `${f.dono || f.nome} se cadastrou`, texto: `${f.empresa ? f.empresa + '. ' : ''}Toque para decidir: teste grátis ou cliente fixo.`, ttl: 3 * 86400, tag: 'cvf-' + b.c.slice(0, 8), url: './#conversas' }); return res({ ok: true });
   }
   // --- painel, só admin ---
   if (!['nova', 'lista', 'abrir', 'baixar', 'transcrever', 'apagar'].includes(oq)) return res({ erro: 'rota' }, 404);
@@ -178,7 +178,7 @@ async function conversa(req, env, rota, res, cors) {
 
 export default {
   async scheduled(ev, env, ctx) { ctx.waitUntil(avisosManutencao(env, ev.scheduledTime)); },
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const org = req.headers.get('Origin') || '', livre = new URL(req.url).pathname === '/hr/pedido', cors = { 'Access-Control-Allow-Origin': livre ? '*' : ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type,x-conversa', 'Vary': 'Origin' };
     const res = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...cors, 'content-type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
@@ -203,6 +203,7 @@ export default {
       }
       if (rota === '/hr/inscrever' || rota === '/hr/teste') {
         const email = await adminHR(b.idToken);
+        if (rota === '/hr/teste' && b.espera) { const meus = (await aparelhosHR(env)).filter(a => a.email === email); if (!meus.length) return res({ erro: 'nenhum aparelho ligado' }, 409); ctx.waitUntil(new Promise(r => setTimeout(r, 15000)).then(() => mandarPara(env, meus, { titulo: 'Hugo Exemplo se cadastrou', texto: 'É só um teste. O aviso de verdade chega assim, com o aplicativo fechado.', tag: 'hr-teste', url: './' }))); return res({ ok: true, aparelhos: meus.length }); }   // dá tempo de fechar o aplicativo e apagar a tela
         if (rota === '/hr/teste') { const n = await mandarPara(env, (await aparelhosHR(env)).filter(a => a.email === email), { titulo: '🔔 Avisos do painel ligados', texto: 'Pedido de cliente vai chegar assim, mesmo com o painel fechado.', tag: 'hr-teste', url: './' }); return res({ ok: true, enviados: n }); }
         const s = b.sub; if (!s?.endpoint || !s.keys?.p256dh || !s.keys?.auth) return res({ erro: 'inscrição inválida' }, 400);
         await env.AVISOS.put(`hr:${await hash(s.endpoint)}`, '1', { metadata: { sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, email } });

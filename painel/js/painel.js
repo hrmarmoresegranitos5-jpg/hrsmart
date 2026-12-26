@@ -5,7 +5,7 @@ import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=5';
 import { conversas } from './conversas.js?v=4';
-const VERSAO = 82;
+const VERSAO = 83;
 
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -183,8 +183,7 @@ function avisarPedido(x) {
 function blocoPedidos() {
   const l = (S.peds || []).filter(x => x.status === 'novo' && x.tipo !== 'teste').sort((a, b) => (b.em || '').localeCompare(a.em || ''));
   if (!l.length) return '';
-  const perm = 'Notification' in window && (Notification.permission === 'default' || (Notification.permission === 'granted' && !localStorage.getItem('hr_push')));
-  return `<section class="card ped-cli"><div class="ped-cab"><h2>${I.bell} Pedidos dos clientes <i class="ped-n">${l.length}</i></h2>${perm ? '<button class="btn sm" data-act="notifOn">Ativar notificação</button>' : ''}</div>
+  return `<section class="card ped-cli"><div class="ped-cab"><h2>${I.bell} Pedidos dos clientes <i class="ped-n">${l.length}</i></h2></div>
     ${l.map(x => `<div class="ped-i"><div><b>${esc(x.loja || x.bid)}</b> <small class="mut">${esc(x.sistema || '')} · ${esc(x.em ? dataCurta(x.em.slice(0, 10)) : '')} ${esc((x.em || '').slice(11, 16))}</small>
       <p><i class="chip">${esc(TIPO_PED[x.tipo] || 'Pedido')}</i> ${esc(x.texto || '')}</p><small class="mut">${esc(x.nome || '')}${x.email ? ' · ' + esc(x.email) : ''}</small>${tiraPed(x.id)}</div>
       <div class="ped-b"><button class="btn sm pri" data-act="pedClaude" data-id="${x.id}">${I.copy}Mandar pro Claude</button>${x.fazendo ? '<i class="chip hoje">Fazendo</i>' : `<button class="btn sm" data-act="pedFaz" data-id="${x.id}">Estou fazendo</button>`}${x.whatsapp ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.whatsapp, `Oi! Aqui é da HR Smart. Recebi seu pedido no sistema: "${x.texto || ''}". `)}">${I.wa}Responder</a>` : ''}<button class="btn sm ok" data-act="pedOk" data-id="${x.id}">Resolvido</button></div></div>`).join('')}</section>`;
@@ -215,7 +214,7 @@ function iniciar() {
   L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs');
   DB.listen('/licencas', arr => { S.lics = arr; render(); S.licsOk = 1; if (S._nuvem) setTimeout(checaTestes, 1500); });
   DB.listen('/barbearias', arr => { S.bars = arr; render(); });
-  setTimeout(() => { if (location.hash === '#conversas') abreHash(); else CV.carrega(); }, 1200);
+  setTimeout(() => { if (location.hash === '#conversas') abreHash(); else CV.carrega(); renovaPush(); }, 1200);
   DB.listen('/convites', arr => { S.convites = arr; render(); });
   DB.listen('/mercadinhos', arr => { S.mercs = arr; render(); });
   DB.listen('/estudios', arr => { S.ests = arr; render(); });
@@ -263,7 +262,7 @@ function vInicio() {
   const sem7 = addDays(hoje(), 7), logo = abertas.filter(c => status(c).k !== 'atrasada' && c.venc <= sem7), logoV = logo.reduce((t, c) => t + aReceberDe(c), 0);
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
-  ${NT.pergunta()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${CV.bloco()}${blocoVender()}${blocoInst()}
+  ${NT.pergunta()}${blocoAvisos()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${CV.bloco()}${blocoVender()}${blocoInst()}
   <div class="kpis">
     <div class="kpi hero"><small>Entra por mês</small><b>${brl(mrr)}</b><span>${perm ? `+ ${brl(perm)} em permuta · ` : ''}${ativos.length} cliente${ativos.length === 1 ? '' : 's'} ativo${ativos.length === 1 ? '' : 's'}</span></div>
     <div class="kpi"><small>Recebido em ${MES[+atual.slice(5) - 1]}</small><b class="ok">${brl(receb)}</b><span>${doMes.filter(c => status(c).k === 'paga').length} de ${doMes.length} mensalidades</span></div>
@@ -330,6 +329,7 @@ function vAjustes() {
     <button class="btn pri" data-act="salvarCfg">${I.check}Salvar</button>
     ${p.chave ? `<div class="pix-teste"><div class="qr">${qrSvg(pixCopiaCola({ ...p, valor: 1, txid: 'TESTE', descricao: 'Teste HR Smart' }))}</div><p class="mut">Teste: abra o app do banco e leia este QR de <b>R$ 1,00</b> (não precisa pagar). Confira se aparece o seu nome.</p></div>` : ''}
   </section>
+  <section class="card"><h3>${I.bell} Avisos no celular</h3><p class="mut">${pushLigado() ? 'Ligados neste celular. Chegam com o aplicativo fechado e a tela apagada.' : 'Desligados neste celular.'}</p><button class="btn" data-act="notifVer">${pushLigado() ? 'Testar os avisos' : 'Ligar avisos'}</button></section>
   <section class="card"><h3>${I.bell} Lembrete dentro do sistema do cliente</h3><p class="mut">Nos clientes ligados a um sistema da HR Smart (ex.: a barbearia), quando a mensalidade estiver perto de vencer ou atrasada, o administrador de lá vê um aviso dentro do próprio sistema, com o QR Code do Pix e o botão "Já paguei". O atendente não vê.</p></section>
   ${instalado() ? '' : `<section class="card"><h3>${I.home} Aplicativo</h3><p class="mut">Instale no celular e no computador pra abrir o HR Smart como aplicativo.</p><button class="btn pri" data-act="instalar">Instalar o HR Smart</button></section>`}
   <section class="card"><h3>${I.grid} Datas especiais</h3>${NT.linha()}</section>
@@ -450,20 +450,26 @@ ACT.pedResolver = async el => {
 };
 // Notificação mesmo com o painel fechado: inscreve este aparelho no serviço de avisos da HR Smart (só admin)
 const AVISOS_HR = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
+const temPush = () => 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator, iosSolto = () => /iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone;
+const pushLigado = () => temPush() && Notification.permission === 'granted' && !!localStorage.getItem('hr_push');
+async function inscreve() {   // liga este celular no servidor; repetir não duplica
+  const reg = await navigator.serviceWorker.ready, { chave } = await (await fetch(AVISOS_HR + '/chave')).json(), u8 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(chave) }), res = await fetch(AVISOS_HR + '/hr/inscrever', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: await DB.token(), sub: sub.toJSON() }) });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).erro || 'HTTP ' + res.status); localStorage.setItem('hr_push', String(Date.now()));
+}
 ACT.notifOn = async () => {
-  try {
-    const r = await Notification.requestPermission(); if (r !== 'granted') { toast('Notificação não liberada', 'erro'); return render(); }
-    const reg = await navigator.serviceWorker?.ready; if (!reg?.pushManager || DB.modo !== 'firebase') { toast('Notificação ligada (com o painel aberto)', 'ok'); return render(); }
-    const { chave } = await (await fetch(AVISOS_HR + '/chave')).json();
-    const u8 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
-    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(chave) });
-    const res = await fetch(AVISOS_HR + '/hr/inscrever', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: await DB.token(), sub: sub.toJSON() }) });
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).erro || 'HTTP ' + res.status);
-    localStorage.setItem('hr_push', '1'); toast('Pronto: pedido de cliente avisa no celular mesmo com o painel fechado', 'ok');
-    fetch(AVISOS_HR + '/hr/teste', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: await DB.token() }) }).catch(() => { });
-  } catch (e) { console.warn(e); toast('Notificação só com o painel aberto (o serviço de avisos não respondeu)', 'erro'); }
-  render();
+  if (DB.modo !== 'firebase') return toast('Na demonstração os avisos não ligam');
+  if (iosSolto()) return toast('No iPhone, primeiro coloque o painel na Tela de Início', 'erro'); if (!temPush()) return toast('Este navegador não recebe avisos. Use o Chrome', 'erro');
+  try { if (await Notification.requestPermission() !== 'granted') { toast('A notificação está bloqueada. Libere nas configurações do celular, em Notificações', 'erro'); return render(); } await inscreve(); render(); notifPronto(); }
+  catch (e) { console.warn(e); toast('Não ligou: ' + (e.message || e), 'erro'); render(); }
 };
+const notifPronto = () => sheet(`${shTop('Avisos ligados', 'Neste celular')}<p>Vamos conferir. Toque no botão, feche o aplicativo e apague a tela. O aviso chega em 15 segundos.</p><div class="sh-foot col"><button class="btn pri" data-act="notifTeste">Testar com a tela apagada</button><button class="btn ghost" data-act="fechar">Agora não</button></div>
+  <details class="card"><summary>Não chegou ou não tocou?</summary><p class="mut">Tire o celular do silencioso e do Não perturbe.</p><p class="mut">Nas configurações do celular, em Aplicativos, abra o HR Smart (ou o Chrome), libere Notificações e deixe a Bateria sem restrição.</p></details>`);
+ACT.notifTeste = async el => { el.disabled = true; try { const r = await fetch(AVISOS_HR + '/hr/teste', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: await DB.token(), espera: 1 }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'HTTP ' + r.status); toast('Pode fechar e apagar a tela agora. Chega em 15 segundos', 'ok'); } catch (e) { toast('Não testou: ' + (e.message || e), 'erro'); } el.disabled = false; };
+ACT.notifVer = () => pushLigado() ? notifPronto() : ACT.notifOn();
+// aviso já ligado: confere a inscrição uma vez por dia, porque o navegador às vezes troca o endereço dela
+const renovaPush = () => { if (DB.modo === 'firebase' && pushLigado() && Date.now() - (+localStorage.getItem('hr_push') || 0) > 864e5) inscreve().catch(e => console.warn('aviso', e)); };
+const blocoAvisos = () => pushLigado() || !('Notification' in window) && !iosSolto() ? '' : `<section class="card av-lig"><div><b>Ligue os avisos neste celular</b><p class="mut">${iosSolto() ? 'No iPhone: toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o painel por lá.' : 'Cliente se cadastrou ou pediu algo? O celular avisa com o aplicativo fechado e a tela apagada.'}</p></div>${iosSolto() ? '' : `<button class="btn pri" data-act="notifOn">${I.bell}Ligar avisos</button>`}</section>`;
 // Pedido Certo não tem login: o código (código da loja + chave) deixa ele mandar pedido pro painel e ver o "Tá resolvido"
 ACT.chavePC = async el => {
   const cli = S.clientes.find(x => x.id === el.dataset.id); if (!cli) return;
