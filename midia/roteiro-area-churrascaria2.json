@@ -1,0 +1,30 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+9%",
+ "falas": [
+  [
+   "c_tipo",
+   "Hoje, a churrascaria. E cada uma serve de um jeito: churrasco inteiro e meio, self-service, ou prato feito. Você liga só o que a sua vende."
+  ],
+  [
+   "c_meio",
+   "Só vende churrasco? O cliente escolhe inteiro ou meio, e a carne: boi, porco, linguiça, carneiro ou misto. O preço já sai certo."
+  ],
+  [
+   "c_acomp",
+   "E é você que decide: o preço de cada carne, no inteiro e no meio, e o que vai junto. Arroz, feijão tropeiro, vinagrete, mandioca, salada."
+  ],
+  [
+   "c_calc2",
+   "Não sabe quanto pedir? Ele toca em quantas pessoas são, e o sistema sugere quantos inteiros e quantos meios."
+  ],
+  [
+   "c_self2",
+   "Tem self-service? Pesou o prato, o caixa digita o peso em gramas. Quatro, oito, dois: quatrocentos e oitenta e dois gramas."
+  ],
+  [
+   "c_pf",
+   "E o prato feito fica no cardápio, com foto e preço. O cliente toca, e já pede."
+  ]
+ ]
+}
