@@ -303,7 +303,7 @@ function ouvirDados() {
   const pronto = k => { S.prontos.add(k); if (!S._montado && ['produtos', 'clientes', 'caixas'].every(x => S.prontos.has(x))) { S._montado = true; montarShell(); } };
   const repinta = pag => { if (S._montado && S.pagina === pag && !pilha.length && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) clearTimeout(S._rp) || (S._rp = setTimeout(() => S.pagina === pag && !pilha.length && PG[pag](), 250)); };
   unsubs.produtos = DB.listen('produtos', arr => {
-    const at = ativos(arr); S.produtos = at.filter(p => !p.desativado); S.inativos = at.filter(p => p.desativado); indexar(); pronto('produtos'); repinta('produtos'); // desativado: fora da venda, da busca e da vitrine
+    const at = ativos(arr).filter(p => p.nome); /* registro sem nome (sobra de lançamento errado) não pode derrubar a tela */ S.produtos = at.filter(p => !p.desativado); S.inativos = at.filter(p => p.desativado); indexar(); pronto('produtos'); repinta('produtos'); // desativado: fora da venda, da busca e da vitrine
     clearTimeout(S._vitT); S._vitT = setTimeout(() => avisarCliente(), 800); // vitrine da tela do cliente acompanha preço, foto e promoção
     // Demonstração antiga da padaria tinha o pão francês por quilo: passa para unidade (é como se vende aqui), sem apagar o resto
     if (DEMO && DEMO_TIPO === 'padaria') { const pf = S.produtos.find(x => x.nome === 'Pão francês' && x.unidade === 'kg'); if (pf) API.salvar('produtos', { ...pf, unidade: 'un', preco_venda: 0.8, preco_custo: 0.35, estoque: 250, estoque_min: 60, plu: '' }).catch(() => { }); }
@@ -1867,7 +1867,7 @@ PG.produtos = () => {
   $$('[data-f]').forEach(b => b.onclick = () => { prodFiltro.f = b.dataset.f; PG.produtos(); });
   $('#pNovo')?.addEventListener('click', () => editarProduto(null).then(p => p && PG.produtos()));
   $('#pFotos')?.addEventListener('click', buscarFotos);
-  $('#pEnt')?.addEventListener('click', entradaMercadoria);
+  $('#pEnt')?.addEventListener('click', () => entradaMercadoria()); // direto, sem mandar o clique como se fosse um produto
   $('#pNfe')?.addEventListener('change', e => { importarNFe(e.target.files[0]); e.target.value = ''; });
   $('#pEtq')?.addEventListener('click', etiquetasPreco);
   lista();
@@ -2221,7 +2221,7 @@ function entradaMercadoria(ja) {
       else { bip(false); toast('Produto não encontrado', 'erro'); }
     } catch (er) { toast('Erro: ' + (er.message || er), 'erro'); }
   });
-  if (ja) setTimeout(() => detalhar(ja), 80);
+  if (ja?.id && ja.nome) setTimeout(() => detalhar(ja), 80);
 }
 
 /* =====================================================================

@@ -1011,9 +1011,9 @@ async function pintaForm() {
     : `<p class="muted">Sem horário livre. ${h.aberto ? 'Escolha outro dia ou barbeiro.' : ''}</p>`;
   $('#fHoras').insertAdjacentHTML('beforeend', `<label class="hr outro ${F.hora && !livres.includes(F.hora) ? 'on' : ''}">Outro<input type="time" data-in="fHoraLivre" value="${F.hora || ''}" step="300"></label>`);
 }
-ACT.fServ = el => { const id = el.dataset.id; F.serv = F.serv.includes(id) ? F.serv.filter(x => x !== id) : [...F.serv, id]; pintaForm(); };
-ACT.fBarb = el => { F.b = el.dataset.id; pintaForm(); };
-ACT.fHora = el => { F.hora = el.dataset.h; $$('#fHoras .hr').forEach(x => x.classList.toggle('on', x === el)); };
+ACT.fServ = el => { if (!F) return; const id = el.dataset.id; F.serv = F.serv.includes(id) ? F.serv.filter(x => x !== id) : [...F.serv, id]; pintaForm(); };
+ACT.fBarb = el => { if (!F) return; F.b = el.dataset.id; pintaForm(); };
+ACT.fHora = el => { if (!F) return; F.hora = el.dataset.h; $$('#fHoras .hr').forEach(x => x.classList.toggle('on', x === el)); };
 IN.fHoraLivre = el => { F.hora = el.value; $$('#fHoras .hr').forEach(x => x.classList.toggle('on', x.contains(el))); };
 IN.fData = el => { F.data = el.value; F.hora = ''; pintaForm(); };
 IN.fTel = el => { F.tel = el.value; };
@@ -1145,10 +1145,10 @@ function pintaComanda() {
   $('#cTot').innerHTML = `<b>${brl(r.total)}</b><small>${r.desconto ? 'desc. ' + brl(r.desconto) : 'total'}</small>`;
   $('#cTroco').innerHTML = C.forma === 'dinheiro' ? `<label class="fld"><span>Valor recebido (troco)</span><input data-in="cRec" inputmode="decimal" value="${esc(C.recebido)}" placeholder="${brl(r.total)}"></label>${num(C.recebido) > r.total ? `<p class="troco">Troco: <b>${brl(num(C.recebido) - r.total)}</b></p>` : ''}` : '';
 }
-ACT.cServ = el => { const s = S.servicos.find(x => x.id === el.dataset.id); const i = C.serv.findIndex(x => x.id === s.id); if (i >= 0) C.serv.splice(i, 1); else C.serv.push({ id: s.id, nome: s.nome, preco: +s.preco, duracao: +s.duracao }); pintaComanda(); };
-ACT.cQ = el => { const id = el.dataset.id, p = S.produtos.find(x => x.id === id), q = Math.max(0, (C.prods[id] || 0) + +el.dataset.n); if (+el.dataset.n > 0 && q > (p?.estoque ?? 0)) toast(`O estoque de ${p?.nome || 'produto'} está em ${p?.estoque ?? 0}: lança a venda e depois acerta a quantidade em Produtos e estoque`, 'aviso'); C.prods[id] = q; pintaComanda(); };
-ACT.cPay = el => { C.forma = el.dataset.f; pintaComanda(); };
-IN.cDesc = el => { C.desc = num(el.value); const r = calcComanda(); $('#cTot').innerHTML = `<b>${brl(r.total)}</b><small>${r.desconto ? 'desc. ' + brl(r.desconto) : 'total'}</small>`; pintaDescP(); };
+ACT.cServ = el => { if (!C) return; const s = S.servicos.find(x => x.id === el.dataset.id); const i = C.serv.findIndex(x => x.id === s.id); if (i >= 0) C.serv.splice(i, 1); else C.serv.push({ id: s.id, nome: s.nome, preco: +s.preco, duracao: +s.duracao }); pintaComanda(); };
+ACT.cQ = el => { if (!C) return; const id = el.dataset.id, p = S.produtos.find(x => x.id === id), q = Math.max(0, (C.prods[id] || 0) + +el.dataset.n); if (+el.dataset.n > 0 && q > (p?.estoque ?? 0)) toast(`O estoque de ${p?.nome || 'produto'} está em ${p?.estoque ?? 0}: lança a venda e depois acerta a quantidade em Produtos e estoque`, 'aviso'); C.prods[id] = q; pintaComanda(); };
+ACT.cPay = el => { if (!C) return; C.forma = el.dataset.f; pintaComanda(); };
+IN.cDesc = el => { if (!C) return; C.desc = num(el.value); const r = calcComanda(); $('#cTot').innerHTML = `<b>${brl(r.total)}</b><small>${r.desconto ? 'desc. ' + brl(r.desconto) : 'total'}</small>`; pintaDescP(); };
 // Desconto padrão do cliente fiel: o funcionário padroniza uma vez e toda vez já vem com o desconto
 function pintaDescP() {
   const box = $('#cDescP'); if (!box || !C) return;
@@ -4183,7 +4183,7 @@ ACT.abrirConv = async el => { S.convSel = el.dataset.id; const c = S.conversas.f
 ACT.fecharConv = () => { S.convSel = null; render(); };
 ACT.irConv = el => { S.view = 'zap'; S.zapAba = 'conversas'; ACT.abrirConv(el); };
 ACT.convStatus = async el => { const c = S.conversas.find(x => x.id === S.convSel); if (!c) return; await DB.set('conversas', c.id, { status: el.dataset.s, naoLidas: 0, motivo: el.dataset.s === 'humano' ? c.motivo : '' }); toast(el.dataset.s === 'resolvido' ? 'Conversa resolvida' : 'Conversa reaberta', 'ok'); };
-ACT.convRapida = el => { const i = $('#cvIn'); i.value = el.dataset.t; i.style.height = 'auto'; i.style.height = Math.min(140, i.scrollHeight) + 'px'; i.focus(); };
+ACT.convRapida = el => { const i = $('#cvIn'); if (!i) return; i.value = el.dataset.t; i.style.height = 'auto'; i.style.height = Math.min(140, i.scrollHeight) + 'px'; i.focus(); };
 ACT.convEnviar = async () => {
   const i = $('#cvIn'), t = i?.value.trim(); if (!t) return; const c = S.conversas.find(x => x.id === S.convSel); if (!c) return;
   i.value = ''; const em = new Date().toISOString(), por = prim(travado() ? nomeAtend() : DB.user.nome);
@@ -5341,6 +5341,7 @@ function faixasIA(ls) {
 }
 async function iaContexto(rasc) {
   const dias = diasZap(), sv = ativosS(), bs = ativosB();
+  const exB1 = curto(bs[0]?.nome || 'João'), exB2 = curto(bs[1]?.nome || (bs[0] ? bs[0].nome : 'Pedro')); // exemplos com os nomes desta barbearia
   const agora = new Date(), hj = horarioDoDia(S.bar, hoje());
   const linhasDias = [], meuProx = agsDoCliente().prox[0];
   for (const d of dias) {
@@ -5355,7 +5356,7 @@ async function iaContexto(rasc) {
   const H = histCliente(), info = String(S.bar.assistente?.info || '').trim();
   return `Você é a ${nomeZap()}, uma mulher, atendente da ${S.bar.nome} (barbearia) no WhatsApp. Fale de si SEMPRE no feminino ("obrigada", "eu mesma", "fico atenta"). Seja gentil e acolhedora: se o cliente cumprimentar, cumprimente de volta antes de responder; se perguntar como você está, responda com simpatia; use "por favor", "claro", "com prazer" quando couber, sem exagero; se ele agradecer, agradeça também. Fale como a recepcionista de uma barbearia de qualidade: cordial, educada e profissional, em português do Brasil correto e natural (sem gírias como "beleza", "show", "top", "mano", "resumindo"; sem formalidade exagerada; sem robô): no máximo 2 frases curtas e simples, linguagem fácil de ler (a lista de horários pode ter mais linhas), chame o cliente pelo primeiro nome quando souber, varie as palavras, não use emojis. Responda exatamente o que ele perguntou. Faça UMA pergunta por vez. Nunca pergunte de novo algo que já está no rascunho ou que o cliente já respondeu na conversa (nome, serviço, barbeiro, dia, hora). Nunca repita uma mensagem que você já mandou: se precisar retomar, diga com outras palavras e só o que falta. Use *negrito* do WhatsApp para horários e valores. Nunca invente nada que não está abaixo.
 Agora: ${DOW[agora.getDay()]} ${hoje()} ${hhmm()}. Hoje a barbearia ${hj.aberto ? `abre ${hj.ini}–${hj.fim}` : 'está fechada'}.
-Endereço: ${S.bar.endereco || S.bar.cidade || 'Pilão Arcado - BA'}.${mapaLink(S.bar, DB.bid) ? ` Link do mapa (mande este, exatamente assim, quando perguntarem onde fica): ${mapaLink(S.bar, DB.bid)}` : ''} Tolerância de atraso: ${TOLERANCIA} min.
+Endereço: ${S.bar.endereco || S.bar.cidade || 'não informado'}.${mapaLink(S.bar, DB.bid) ? ` Link do mapa (mande este, exatamente assim, quando perguntarem onde fica): ${mapaLink(S.bar, DB.bid)}` : ''} Tolerância de atraso: ${TOLERANCIA} min.
 Serviços (id · nome · preço · duração): ${sv.map(x => `${x.id} · ${x.nome} · ${brl(x.preco)} · ${x.duracao} min`).join(' ; ')}
 Barbeiros (id · nome): ${bs.map(b => `${b.id} · ${b.nome}`).join(' ; ')}
 Horários LIVRES pra marcar (início do atendimento):
@@ -5379,8 +5380,8 @@ Como agir (campo "acao"):
 - "cancelar_rascunho": quando desistir de marcar.
 - "remarcar": quando quiser mudar um horário que JÁ TEM marcado (veja "Horários marcados deste cliente"): agId = id do horário antigo, e data/hora novos (de um horário livre). Confirme antes como no agendar.
 - "cancelar_horario": quando quiser desmarcar um horário que JÁ TEM marcado: agId = id dele. O sistema pergunta se tem certeza.
-Atendimento: responda tudo o que o cliente perguntou na mesma mensagem. Se ele já é cliente e tem um serviço/barbeiro de costume, ofereça "o de sempre" (ex.: "Corte com o Cassio de novo?"). Se a barbearia está fechada agora, diga quando abre e ofereça marcar. Se o cliente avisar que vai atrasar, lembre a tolerância e, se passar dela, ofereça remarcar. Se ele só quer saber preço, responda o preço e ofereça um horário. Horários: quando o cliente perguntar horário ou quiser marcar, mostre VÁRIAS opções livres do dia que ele quer (até 6 por barbeiro, separadas por barbeiro, ex.: "Cassio: *14:00*, *14:30*, *16:00* · Hugo: *15:00*, *17:30*"), nunca só o mais próximo. Se ele pedir outros horários, mais tarde/mais cedo, ou um período (manhã, tarde, noite), mostre os outros livres desse período. Se não disse o dia, mostre os de hoje (ou do próximo dia aberto) e diga que tem outros dias. Se ele já escolheu o barbeiro, mostre só os dele. Se não souber algo (algo que não está aqui), não invente: use "perguntar_dono".
-Botões (campo "opcoes"): sempre que o cliente tiver que escolher algo, coloque as escolhas em "opcoes" (até 10, cada uma com no máximo 20 letras), que viram botões no WhatsApp; ex.: horários ["17:30","18:00","18:30"], barbeiros ["Hugo","Cassio","Tanto faz"], dias ["Hoje","Amanhã"], e no resumo ["Confirmar","Mudar horário"]. Não repita essas opções numeradas no texto. NUNCA escreva "confirmado", "agendado" ou "marcado" na resposta: quando o cliente confirmar, use acao "agendar" e o sistema manda a confirmação. Nunca escreva datas como AAAA-MM-DD: diga "hoje", "amanhã" ou "sábado 13/12". Não fale que é uma IA a menos que perguntem.${W.jaSaudou ? ' O sistema JÁ mandou nesta mesma resposta a sua apresentação e o link de agendamento: NÃO se apresente, não dê bom dia/boa tarde e não mande link; só responda o que o cliente pediu (se ele só cumprimentou, deixe "resposta" vazia).' : ` Se o cliente pedir o link pra agendar sozinho: ${linkOnline()}`}`;
+Atendimento: responda tudo o que o cliente perguntou na mesma mensagem. Se ele já é cliente e tem um serviço/barbeiro de costume, ofereça "o de sempre" (ex.: "Corte com ${exB1} de novo?"). Se a barbearia está fechada agora, diga quando abre e ofereça marcar. Se o cliente avisar que vai atrasar, lembre a tolerância e, se passar dela, ofereça remarcar. Se ele só quer saber preço, responda o preço e ofereça um horário. Horários: quando o cliente perguntar horário ou quiser marcar, mostre VÁRIAS opções livres do dia que ele quer (até 6 por barbeiro, separadas por barbeiro, ex.: "${exB1}: *14:00*, *14:30*, *16:00* · ${exB2}: *15:00*, *17:30*"), nunca só o mais próximo. Se ele pedir outros horários, mais tarde/mais cedo, ou um período (manhã, tarde, noite), mostre os outros livres desse período. Se não disse o dia, mostre os de hoje (ou do próximo dia aberto) e diga que tem outros dias. Se ele já escolheu o barbeiro, mostre só os dele. Se não souber algo (algo que não está aqui), não invente: use "perguntar_dono".
+Botões (campo "opcoes"): sempre que o cliente tiver que escolher algo, coloque as escolhas em "opcoes" (até 10, cada uma com no máximo 20 letras), que viram botões no WhatsApp; ex.: horários ["17:30","18:00","18:30"], barbeiros ["${exB2}","${exB1}","Tanto faz"], dias ["Hoje","Amanhã"], e no resumo ["Confirmar","Mudar horário"]. Não repita essas opções numeradas no texto. NUNCA escreva "confirmado", "agendado" ou "marcado" na resposta: quando o cliente confirmar, use acao "agendar" e o sistema manda a confirmação. Nunca escreva datas como AAAA-MM-DD: diga "hoje", "amanhã" ou "sábado 13/12". Não fale que é uma IA a menos que perguntem.${W.jaSaudou ? ' O sistema JÁ mandou nesta mesma resposta a sua apresentação e o link de agendamento: NÃO se apresente, não dê bom dia/boa tarde e não mande link; só responda o que o cliente pediu (se ele só cumprimentou, deixe "resposta" vazia).' : ` Se o cliente pedir o link pra agendar sozinho: ${linkOnline()}`}`;
 }
 
 // devolve as mensagens no mesmo formato da assistente de botões, ou null pra ela responder
