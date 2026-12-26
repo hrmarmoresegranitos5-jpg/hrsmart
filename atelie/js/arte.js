@@ -20,3 +20,20 @@ export async function arte(cv, { foto, logo, nome, cor, titulo, texto, preco, un
   if (chamada) { y += 28; x.font = F(700, 38); const w = x.measureText(chamada).width; x.fillStyle = tinta; caixa(x, M, y, w + 72, 84, 42); x.fill(); x.fillStyle = tinta === '#fff' ? '#171412' : '#fff'; x.fillText(chamada, M + 36, y + 55); }
   return cv;
 }
+
+// Comprovante da encomenda: papel claro, faixa com a cor e a logo do ateliê, altura conforme o conteúdo
+export async function comprovante(cv, d) {
+  await Promise.all(['700 80px Archivo', '500 40px Archivo'].map(f => document.fonts.load(f).catch(() => { })));
+  const W = 1080, M = 80, x = cv.getContext('2d'), lg = d.logo ? await abre(d.logo).catch(() => null) : null, F = (p, t) => { x.font = `${p} ${t}px Archivo, system-ui, sans-serif`; }, claro = lum(d.cor) > .55, L = W - M * 2;
+  const cabeT = (t, p, max, w) => { let n = max; F(p, n); while (n > 26 && x.measureText(t).width > w) F(p, --n); return n; }; F(500, 38); const D = d.desc ? linhas(x, d.desc, L) : []; F(500, 34); const P = d.pix ? linhas(x, 'Pix: ' + d.pix, L) : [], C = d.contato ? linhas(x, d.contato, L) : [];
+  const pinta = seco => { // a primeira passada só mede a altura
+    let y = 0; const esc = (t, X, p, n, cor, al = 'left') => { if (seco) return; F(p, n); x.fillStyle = cor; x.textAlign = al; x.fillText(t, X, y); }, par = (a, b, forte, cor) => { y += forte ? 72 : 60; esc(a, M, 500, forte ? 40 : 36, forte ? '#1a1a1b' : '#5f5f63'); esc(b, W - M, forte ? 700 : 600, forte ? 46 : 36, cor || '#1a1a1b', 'right'); }, risco = () => { y += 40; if (!seco) { x.strokeStyle = '#dededd'; x.lineWidth = 2; x.beginPath(); x.moveTo(M, y); x.lineTo(W - M, y); x.stroke(); } y += 8; };
+    if (!seco) { x.fillStyle = '#fff'; x.fillRect(0, 0, W, cv.height); x.fillStyle = d.cor; x.fillRect(0, 0, W, 260); } const tt = claro ? '#171412' : '#fff', lw = lg ? Math.min(300, lg.width / lg.height * 160) : 0, tx = M + (lw ? lw + 36 : 0);
+    if (lg && !seco) { x.save(); caixa(x, M, 50, lw, 160, 26); x.clip(); x.fillStyle = '#fff'; x.fillRect(M, 50, lw, 160); const k = Math.min(lw / lg.width, 160 / lg.height); x.drawImage(lg, M + (lw - lg.width * k) / 2, 50 + (160 - lg.height * k) / 2, lg.width * k, lg.height * k); x.restore(); }
+    y = d.sub ? 126 : 150; esc(d.nome, tx, 700, cabeT(d.nome, 700, 60, W - M - tx), tt); if (d.sub) { y = 182; esc(d.sub, tx, 500, cabeT(d.sub, 500, 34, W - M - tx), tt); }
+    y = 350; esc(d.titulo, M, 700, 52, '#1a1a1b'); esc(d.dia, W - M, 500, 36, '#5f5f63', 'right'); risco(); y += 56; esc(d.cliente, M, 700, cabeT(d.cliente, 700, 44, L), '#1a1a1b'); y += 56; esc(d.peca, M, 600, 40, '#1a1a1b'); for (const l of D) { y += 50; esc(l, M, 500, 38, '#5f5f63'); } y += 14; for (const [a, b] of d.linhas) par(a, b);
+    risco(); par('Valor', d.valor, true); for (const [a, b] of d.pagos) par(a, '- ' + b); if (d.falta) par('Falta', d.falta, true, '#b3261e'); else par('Tudo pago', '', true); for (const l of P) { y += 56; esc(l, M, 500, 34, '#5f5f63'); }
+    risco(); for (const l of C) { y += 50; esc(l, M, 500, 34, '#1a1a1b'); } y += 48; esc('Comprovante da encomenda, não é nota fiscal.', M, 500, 28, '#5f5f63'); return y + 60;
+  };
+  cv.width = W; cv.height = 100; const H = pinta(true); cv.height = H; x.textBaseline = 'alphabetic'; pinta(false);
+}
