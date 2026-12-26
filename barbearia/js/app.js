@@ -4628,6 +4628,7 @@ async function rodaAssistente(c, txt, real) {
     const ha12h = Date.now() - 12 * 3600e3, primeira = !(c?.msgs || []).some(x => x.de !== 'cli' && (!x.em || new Date(x.em).getTime() > ha12h));
     const link = primeira ? await linkAgendaZap() : ''; W.jaSaudou = primeira;
     if (ehAvisoLink(t)) r = await respAvisoLink(t);
+    if (!r) r = respProdutoLink(t);
     // assunto encerrado: "certo" e "ok" ficam sem resposta (Hugo, 23/12: "só confirmar uma vez"); "obrigado" recebe só o agradecimento
     const ultFala = [...(c?.msgs || [])].reverse().find(x => x.de !== 'cli' && recente(x))?.t || '';
     if (!r && !nOpc && jaFechou(ultFala)) {
@@ -5549,6 +5550,14 @@ const soSaudacao = t => /^(oi+e?|ola|opa|eae|e ai|salve|hey)?( ?(bom dia|boa tar
 const naoConseguiu = t => /nao consegui|nao deu|nao abr|nao carreg|nao funcion|travou|deu erro|nao sei (mexer|usar|fazer)|marca (pra|pr|p) mim|marca voce|marca vc|voce marca|vc marca|marque pra mim|pode marcar pra mim/.test(norm(t));
 
 // o cliente mandou a mensagem pronta do site ("Olá! Acabei de agendar pelo link: ..."): acha o horário e confirma, sem perguntar nada
+// tocou em "Quero" num produto do link: confere o estoque e chama a equipe (o preço da mensagem não pode virar hora de corte)
+function respProdutoLink(t) {
+  const m = String(t || '').match(/(?:quero deixar separado para a minha visita:|tenho interesse no (?:perfume|produto))\s+(.+?)\s*\(R\$\s?[\d.,]+\)/i); if (!m) return null;
+  const p = S.produtos.find(x => norm(x.nome).trim() === norm(m[1]).trim()); W.etapa = 'inicio'; W.ia = null;
+  if (p && (p.estoque ?? 0) <= 0) return [{ t: `No momento ${p.nome} está em falta. Se quiser outro, é só me dizer.` }];
+  W.handoff = 'Pediu pelo link: ' + (p?.nome || m[1]).slice(0, 80);
+  return [{ t: p ? `Temos sim. ${p.nome}: *${brl(p.preco)}*. Pedi pra equipe separar pra você, e ela confirma aqui.` : 'Vou pedir pra equipe conferir. Ela te responde aqui.' }];
+}
 const ehAvisoLink = t => /acabei de (agendar|marcar) pelo link/.test(norm(t));
 async function respAvisoLink(txt) {
   const x = norm(txt), data = dataIA((x.match(/\d{1,2} de [a-z]+/) || [])[0] || ''), hm = (x.match(/\bas\s+(\d{1,2}:\d{2})/) || [])[1] || '';
