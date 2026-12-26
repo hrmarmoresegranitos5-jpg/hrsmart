@@ -1,0 +1,25 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+9%",
+ "falas": [
+  ["abre", "Você vende comida ou bebida? Conheça o Pedido Certo: um sistema só, que se ajusta ao seu tipo de loja."],
+  ["areas", "Ele atende lanchonete, hamburgueria, pizzaria, pastelaria, açaiteria, padaria, adega, bar e churrascaria."],
+  ["hamb", "Na hamburgueria e na lanchonete, o cliente monta o próprio lanche. Ele põe o queijo, o bacon, o ovo, e vê o hambúrguer crescer na tela."],
+  ["pizza", "Na pizzaria, ele mistura sabores na mesma pizza, escolhe a borda, e o preço sai certo sozinho."],
+  ["pastel", "Na pastelaria, ele escolhe o recheio, e vê o pastel ficar pronto."],
+  ["acai", "Na açaiteria, ele põe morango, banana, granola, e o valor vai somando."],
+  ["padaria", "Na padaria, o bolo de encomenda já sai com o peso, a massa e o recheio. E quando sai pão quentinho, o cardápio avisa."],
+  ["adega", "Na adega, a cerveja vai gelada ou natural, na lata ou no fardo. E ele calcula a bebida da festa."],
+  ["bar", "No bar, o happy hour começa e termina sozinho, com o preço já trocado no cardápio."],
+  ["churr", "E na churrascaria, o caixa cobra o self-service no quilo. Pesou o prato, o valor aparece."],
+  ["mesa", "E como funciona? O cliente lê o quê erre code da mesa, vê o cardápio com foto, escolhe, e envia o pedido sem esperar ninguém."],
+  ["garcom", "Prefere ser atendido? O garçom vê todas as mesas no celular, e lança o pedido ali mesmo."],
+  ["cozinha", "Na mesma hora, o pedido cai na tela da cozinha, em ordem, com o tempo de cada um. Ficou pronto? É só um toque."],
+  ["entrega", "Na entrega, o cliente pede pelo link. O entregador recebe o endereço no celular dele, e o cliente acompanha cada etapa."],
+  ["caixa", "No caixa, a conta já chega somada. É receber em Pix, cartão ou dinheiro, com o troco calculado."],
+  ["dono", "E você, que é o dono, acompanha tudo do celular: quanto vendeu hoje, quantos pedidos fechou, e o que mais sai."],
+  ["estoque", "O estoque também: você vê o que está acabando antes de faltar."],
+  ["marca", "Tudo com o nome da sua loja, a sua logo e as suas cores. E você liga só as funções que usar."],
+  ["fim", "Pedido Certo. Chama no direct, e peça uma demonstração pro seu negócio. Agá Érre Smart."]
+ ]
+}

@@ -1,0 +1,18 @@
+# Só no ramo video-pedidocerto-2: grava a narração (Francisca) do vídeo do Pedido Certo e salva no ramo video-pedidocerto-2-voz.
+name: Voz do video do Pedido Certo
+on:
+  push:
+    branches: [video-pedidocerto-2]
+permissions:
+  contents: write
+jobs:
+  voz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install edge-tts==7.*
+      - run: python midia/gerar_voz.py midia/roteiro-pedidocerto-3.json
+      - run: |
+          mkdir -p /tmp/v && cp -r midia/voz /tmp/v/
+          git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
+          git checkout --orphan video-pedidocerto-2-voz && git rm -rqf . && cp -r /tmp/v/voz . && git add voz && git commit -qm "Narração do vídeo do Pedido Certo" && git push -f origin video-pedidocerto-2-voz
