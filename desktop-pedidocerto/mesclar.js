@@ -88,6 +88,12 @@ function filtrar(S) {
 }
 
 const ITEM_OK = i => obj(i) && typeof i.nome === 'string' && i.nome.length < 200 && Number(i.qtd) > 0 && Number(i.qtd) <= 50;
+// o preço é sempre o do cardápio da loja, não o que o celular mandou (montados e pizzas têm conta própria e ficam como vieram)
+function precoDaLoja(S, i) {
+  const p = (S.produtos || []).find(x => x.id === i.pid); if (!p || p.sabores || p.monte) return;
+  if (Number(i.preco) !== Number(p.preco) && !(p.hh > 0 && Number(i.preco) === Number(p.hh))) i.preco = Number(p.preco) || 0;
+  for (const a of (i.adics || [])) { const g = (p.grupos || []).find(x => x.nome === a.grupo), o = g && (g.opcoes || []).find(x => x.nome === a.nome); if (o) a.preco = Number(o.preco) || 0; }
+}
 function aplicarCliente(fb, m, c) {
   const r = copia(c);
   const novos = (col, limite, ok) => {
@@ -100,27 +106,22 @@ function aplicarCliente(fb, m, c) {
   };
   novos('pedidos', 5, p => {
     if (!Array.isArray(p.itens) || !p.itens.length || p.itens.length > 40 || !p.itens.every(ITEM_OK)) return false;
-    p.itens.forEach(i => { i.status = 'novo'; });
+    p.itens.forEach(i => { i.status = 'novo'; precoDaLoja(r, i); });
     if (p.tipo === 'mesa') { const ms = (r.mesas || []).find(x => x.n === p.mesa); p.origem = 'cliente'; return !!ms && ms.status !== 'livre'; }
-    if (p.tipo === 'delivery') { p.origem = 'cardápio online'; p.etapa = 'recebido'; return true; }
+    if (p.tipo === 'delivery') { p.origem = 'cardápio online'; p.etapa = 'recebido'; p.pago = false; p.fechado = false; return true; }
     return false;
   });
-  novos('pagamentos', 3, x => Number(x.valor) > 0 && Number(x.valor) < 100000);
-  novos('chamados', 4, x => { delete x.por; delete x.indo; delete x.ini; return ['garcom', 'conta', 'pagando', 'pix', 'nota'].includes(x.tipo) || x.tipo === 'pagou' && (r.pagamentos || []).some(p => 'ag' + p.id === x.id); });
+  // pagamento nunca vem do celular do cliente: ele só avisa ("já paguei") e quem dá baixa é o caixa ou o garçom
+  novos('chamados', 4, x => { delete x.por; delete x.indo; delete x.ini; return ['garcom', 'conta', 'pagando', 'pix', 'nota'].includes(x.tipo); });
   // Chamado que já existe: o cliente só desiste ou diz o que precisa
   for (const x of (m.chamados || [])) {
     const antes = (fb.chamados || []).find(y => y.id === x.id), aqui = (r.chamados || []).find(y => y.id === x.id); if (!antes || !aqui || antes.ok || aqui.ok) continue;
     if (x.ok === true) { aqui.ok = true; if (x.cancelou) aqui.cancelou = 1; } else if (!aqui.motivo && typeof x.motivo === 'string') aqui.motivo = x.motivo.slice(0, 40);
   }
-  // Pedido marcado como pago pelo Pix do cliente
-  for (const p of (m.pedidos || [])) {
-    const antes = (fb.pedidos || []).find(x => x.id === p.id), aqui = (r.pedidos || []).find(x => x.id === p.id);
-    if (antes && aqui && !antes.pago && p.pago === true) aqui.pago = true;
-  }
-  // Mesa: só pedir a conta ou marcar como paga
+  // Mesa: só pedir a conta
   for (const ms of (m.mesas || [])) {
     const antes = (fb.mesas || []).find(x => x.n === ms.n), aqui = (r.mesas || []).find(x => x.n === ms.n);
-    if (antes && aqui && ms.status !== antes.status && ['conta', 'paga'].includes(ms.status) && ['aberta', 'conta'].includes(aqui.status)) aqui.status = ms.status;
+    if (antes && aqui && ms.status !== antes.status && ms.status === 'conta' && aqui.status === 'aberta') aqui.status = ms.status;
   }
   // Fidelidade: só o consentimento e os pontos ganhos agora (o cliente não vê os dos outros)
   r.clientes = r.clientes || {};
@@ -129,8 +130,6 @@ function aplicarCliente(fb, m, c) {
     const at = r.clientes[tel] || (r.clientes[tel] = { pontos: 0, pedidos: 0, nome: '' });
     if (!at.consentimento_em && v.consentimento_em) at.consentimento_em = Date.now();
     if (!at.ofertas_em && !at.sem_ofertas && v.ofertas_em) at.ofertas_em = Date.now(); // aceite de promoções (opcional, separado)
-    const dp = Math.max(0, Math.min(500, Number(v.pontos) || 0)), dn = Math.max(0, Math.min(3, Number(v.pedidos) || 0));
-    at.pontos = Math.round(((at.pontos || 0) + dp) * 10) / 10; at.pedidos = (at.pedidos || 0) + dn;
   }
   const reg = (m.registro || []).slice(0, 3).filter(x => obj(x) && typeof x.acao === 'string').map(x => ({ em: Date.now(), acao: x.acao.slice(0, 200), quem: 'cliente' }));
   r.registro = reg.concat(r.registro || []);

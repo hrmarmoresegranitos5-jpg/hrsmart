@@ -1,27 +1,41 @@
 # Uma noite de movimento, com botões de verdade: clientes, garçons, cozinha e caixa em aparelhos separados, ao mesmo tempo.
 # Antes: .dev.vars com ADMIN_TOKEN e npm run dev. Uso, em pedidocerto-worker: python3 teste/noite.py [pasta das fotos] [semente]
-import asyncio,json,random,sys,time,collections,re
-exec(open('teste/aparelhos.py').read().split('async def m():')[0].replace(".split('=')[1].strip()",".split('ADMIN_TOKEN=')[1].split('\\n')[0].strip()"))
+# CHEIA=1: casa lotada (16 mesas, 6 garçons, cerca de 50 clientes). NOTEBOOK=pasta de desktop-pedidocerto já preparada (node preparar.js): a mesma noite no programa do notebook, pelo Wi-Fi.
+import asyncio,json,random,sys,time,collections,re,os,subprocess
+NB=os.environ.get('NOTEBOOK','');CHEIA=os.environ.get('CHEIA')
+if NB:
+  from playwright.async_api import async_playwright as P
+  ok=lambda n,v:print('OK ' if v is True else 'FALHOU',n,'' if v is True else v)
+else: exec(open('teste/aparelhos.py').read().split('async def m():')[0].replace(".split('=')[1].strip()",".split('ADMIN_TOKEN=')[1].split('\\n')[0].strip()"))
 D=sys.argv[1] if len(sys.argv)>1 else '';SEM=int(sys.argv[2]) if len(sys.argv)>2 else 7;R=random.Random(SEM);T0=time.time();LOG=[];TO=collections.Counter();ERR=[];FEZ=collections.Counter();ENV=[];PAGOU=[];FIM=set();ACABOU=False
 def diga(q,*a): LOG.append((round(time.time()-T0,1),q,' '.join(map(str,a))))
 MESAS={1:['Bia','Beto'],2:['Carla'],3:['Duda','Edu','Fabi','Gil'],4:['Hugo','Iara'],5:['Joca','Keila','Lia'],6:['Mauro'],7:['Nina','Otto'],8:['Paula','Quim','Rita']};DEPOIS={2:['Saulo','Tati'],6:['Ugo','Vera'],4:['Wal']}
-JEITO=['Pix','Cartão','Dinheiro']
+JEITO=['Pix','Cartão','Dinheiro'];GAR=['Ana','João','Leo','Mila']
+if CHEIA:
+  GAR+=['Nanda','Raul'];_n=(x+y for y in ('','a','o') for x in 'Alba Bento Cida Davi Elba Flor Gabi Heitor Igor Jane Kaio Lara Malu Nilo Olga Pablo Queila Rosa Sara Telma'.split())
+  for i in range(9,17): MESAS[i]=[next(_n) for _ in range([2,3,1,4][i%4])]
+  for i in (1,3,9,11,13): DEPOIS[i]=[next(_n) for _ in range(2)]
 async def m():
   global ACABOU
-  L='noite-'+str(random.randint(1000,9999));r=adm('lojas',{'loja':L,'nome':'Bar da Noite','ramo':'bar'})
+  global B
+  if NB: srv=subprocess.Popen(['node','teste/liga.js','18090'],cwd=NB,stdout=subprocess.PIPE,text=True);n_=json.loads(srv.stdout.readline());LAN=f"http://{n_['ip']}:{n_['porta']}/";EQ=LAN+'?equipe='+n_['chave']+'&v=garcom'
+  else: L='noite-'+str(random.randint(1000,9999));r=adm('lojas',{'loja':L,'nome':'Bar da Noite','ramo':'bar'})
   async with P() as p:
     b=await p.chromium.launch()
     async def ap(nome,w=390,h=844,equipe=False):
       c=await b.new_context(viewport={'width':w,'height':h},color_scheme='dark',reduced_motion='reduce',service_workers='block',locale='pt-BR',timezone_id='America/Bahia');await c.route('**/*.{mp4,webp,jpg,jpeg,png,woff2}',lambda x:x.abort() if not D or '.mp4' in x.request.url else x.continue_())
       await c.add_init_script("sessionStorage.setItem('pc_bar_ab','1');addEventListener('DOMContentLoaded',()=>{window.__t=[];const e=document.getElementById('toast');e&&new MutationObserver(()=>{const x=e.textContent.trim();if(x&&__t[__t.length-1]!==x)__t.push(x)}).observe(e,{childList:true,characterData:true,subtree:true})})")
       g=await c.new_page();g.nome=nome;g.on('pageerror',lambda e:ERR.append((nome,str(e)[:160])));g.on('response',lambda x:x.status>=400 and 'api' in x.url and ERR.append((nome,f'HTTP {x.status} {x.url.split("/",4)[-1]}')));g.set_default_timeout(6000);return g
-    async def liga(g,link,nome): await g.goto(link);await g.fill('#n',nome);await g.click('button');await g.wait_for_selector('#app *',state='attached')
+    async def liga(g,link,nome):
+      await g.goto(link)
+      if NB: return await g.wait_for_selector('#app *',state='attached')
+      await g.fill('#n',nome);await g.click('button');await g.wait_for_selector('#app *',state='attached')
     foto=lambda g,n:g.screenshot(path=f'{D}/noite-{n}.png') if D else asyncio.sleep(0)
-    d=await ap('Caixa',1366,768);await liga(d,r['linkDono'],'Caixa');await d.wait_for_timeout(800)
-    await d.evaluate("S.loja.respeitarHorario=false;S.loja.minimo=0;S.loja.pixChave=pixArruma('74 99921-0000');S.loja.pixNome='Bar da Noite';S.loja.pixCidade='Pilao Arcado';for(const n of ['Ana','João','Leo','Mila'])S.garcons.push({nome:n,pinH:S.donoH});save()");await d.wait_for_timeout(900)
-    link=await d.evaluate('PC.linkEquipe');await d.evaluate("setView('caixa')");cod=await d.evaluate("Object.fromEntries(S.mesas.map(m=>[m.n,m.codigo]))")
+    d=await ap('Caixa',1366,768);await liga(d,f"http://127.0.0.1:{n_['porta']}/" if NB else r['linkDono'],'Caixa');await d.wait_for_timeout(800)
+    await d.evaluate("S.loja.respeitarHorario=false;S.loja.minimo=0;S.loja.pixChave=window.pixArruma?pixArruma('74 99921-0000'):'+5574999210000';while(S.mesas.length<21)S.mesas.push({n:S.mesas.length+(S.mesas.length>=12?0:1),codigo:'M'+Math.random().toString(36).slice(2,6).toUpperCase(),status:'livre',abertaEm:0,garcom:'',serv:true});S.loja.pixNome='Bar da Noite';S.loja.pixCidade='Pilao Arcado';S.garcons=[];for(const n of "+json.dumps(GAR)+")S.garcons.push({nome:n,pinH:S.donoH});save()");await d.wait_for_timeout(900)
+    link=EQ if NB else await d.evaluate('PC.linkEquipe');await d.evaluate("setView('caixa')");cod=await d.evaluate("Object.fromEntries(S.mesas.map(m=>[m.n,m.codigo]))")
     k=await ap('Cozinha',1366,768);await liga(k,link.replace('v=garcom','v=cozinha'),'Cozinha');G=[]
-    for n in ('Ana','João','Leo','Mila'):
+    for n in GAR:
       g=await ap(n);await liga(g,link,'Celular '+n);await g.wait_for_timeout(300);await g.evaluate(f"ui.gar.user='{n}';SS.setItem('pc_gar','{n}');LS.setItem('pc_at_nao','1');render()");G.append(g)
     async def tenta(f):   # a tela muda o tempo todo: um toque que não pega é tentado de novo, como uma pessoa faria
       try: return await f()
@@ -60,9 +74,9 @@ async def m():
     async def cliente(q,n,espera,jeito):
       await asyncio.sleep(espera);g=await ap(q)
       try:
-        await g.goto(B+f'/{L}/m/{cod[str(n)]}');await g.wait_for_timeout(500)
+        await g.goto(LAN+'#m/'+cod[str(n)] if NB else B+f'/{L}/m/{cod[str(n)]}');await g.wait_for_timeout(500)
         if await g.evaluate(f"mesaByN({n}).status==='livre'"):
-          await tenta(lambda:clica(g,'button:has-text("Chamar")'));diga(q,f'mesa {n} fechada, chamou o garçom')
+          await tenta(lambda:clica(g,'button:has-text("Chamar")'));await asyncio.sleep(1);diga(q,f'mesa {n} fechada, chamou o garçom',await g.evaluate(f"S.chamados.filter(c=>c.mesa==={n}).map(c=>[c.id,c.ok])"))
           await g.wait_for_function(f"mesaByN({n}).status!=='livre'",timeout=90000);diga(q,'mesa aberta')
         for v in range(R.choice([1,2,2,3])):
           await pede(g,q,n,R.choice([1,1,2]));await dorme(4,12)
@@ -70,7 +84,7 @@ async def m():
             t=time.time();await tenta(lambda:clica(g,'.cli>.mbar .btn:has-text("Chamar")'));await asyncio.sleep(.4)
             if R.random()<.6: await tenta(lambda:clica(g,'.at-mot .btn'))
             diga(q,'chamou o garçom');await dorme(2,5)
-          if q=='Keila' and v==0: await g.context.set_offline(True);diga(q,'ficou sem internet');await escolhe(g,1);await tenta(lambda:clica(g,'.cartbar .btn'));c=await g.evaluate("({v:ui.cli.cart.reduce((a,i)=>a+itemTotal(i),0),i:ui.cli.cart.map(i=>i.qtd+'x '+i.nome)})");await tenta(lambda:clica(g,'#mbox button:has-text("Enviar para a cozinha")'));await asyncio.sleep(6);await g.context.set_offline(False);ENV.append((q,n,round(c['v'],2),c['i']));diga(q,'voltou a internet')
+          if q=='Keila' and v==0: await g.context.set_offline(True);diga(q,'ficou sem internet');await escolhe(g,1);await tenta(lambda:clica(g,'.cartbar .btn'));c=await g.evaluate("({v:ui.cli.cart.reduce((a,i)=>a+itemTotal(i),0),i:ui.cli.cart.map(i=>i.qtd+'x '+i.nome)})");await tenta(lambda:clica(g,'#mbox button:has-text("Enviar para a cozinha")'));await asyncio.sleep(6);await g.context.set_offline(False);(not await g.evaluate('ui.cli.cart.length')) and c['i'] and ENV.append((q,n,round(c['v'],2),c['i']));diga(q,'voltou a internet')
         # paga a parte dele até não dever mais nada
         for t in range(110):
           e=await g.evaluate(f"(()=>{{const m=mesaByN({n});if(m.status==='livre')return 'livre';const r=PCBar.porPessoa(m),x=r&&r.l.find(i=>i.quem===PCBar.eu());return x?x.falta:conta(m).resta}})()")
@@ -85,7 +99,7 @@ async def m():
           if jeito=='Pix': await tenta(lambda:g.locator('#pixja').click(timeout=4000))
           diga(q,f'pede para pagar em {jeito}',e);await asyncio.sleep(2)
         else: ERR.append((q,'não conseguiu pagar'))
-        await asyncio.sleep(1);cmp=await g.locator('.ct-comp').count();PAGOU.append((q,n,jeito,bool(cmp)));diga(q,'pagou','com comprovante' if cmp else 'SEM comprovante')
+        await asyncio.sleep(1);cmp=await g.locator('.ct-comp').count();PAGOU.append((q,n,jeito,bool(cmp)));diga(q,'pagou','com comprovante' if cmp else 'SEM comprovante '+str(await g.evaluate(f"[mesaByN({n}).status,pagsMesa(mesaByN({n})).map(p=>[p.quem,p.valor]),LS.getItem('pc_quem'),SS.getItem('pc_meus_pg'),PCContas.comprovante(mesaByN({n})).slice(0,80),$('#app').innerText.length]")))
         if cmp and q=='Bia': await foto(g,'comprovante')
         if cmp and R.random()<.6: v=R.choice([2,4,5,5]);await tenta(lambda:g.locator('.at-nota .stars button').nth(v-1).click(timeout=2000));await asyncio.sleep(.5);await tenta(lambda:clica(g,'.at-nota .at-mot .btn')) if v<4 else None;diga(q,'deu nota',v)
       except Exception as e: ERR.append((q,'cliente parou: '+str(e)[:200]))
@@ -145,7 +159,7 @@ async def m():
     async def retirada(q,espera):
       await asyncio.sleep(espera);g=await ap(q)
       try:
-        await g.goto(B+f'/{L}/');await g.wait_for_timeout(800);await escolhe(g,2);v=await g.evaluate("ui.cli.cart.reduce((a,i)=>a+itemTotal(i),0)");its=await g.evaluate("ui.cli.cart.map(i=>i.qtd+'x '+i.nome)");await clica(g,'.cartbar .btn');await clica(g,'#mbox .btn.acc')
+        await g.goto(LAN if NB else B+f'/{L}/');await g.wait_for_timeout(800);await escolhe(g,2);v=await g.evaluate("ui.cli.cart.reduce((a,i)=>a+itemTotal(i),0)");its=await g.evaluate("ui.cli.cart.map(i=>i.qtd+'x '+i.nome)");await clica(g,'.cartbar .btn');await clica(g,'#mbox .btn.acc')
         l=g.locator('#mbox .ck-b[data-v="retirada"]');await l.click() if await l.count() else None;await g.fill('#dnome',q);await g.fill('#dtel','7499999'+str(R.randint(1000,9999)))
         for c in await g.locator('#mbox .ck input[type=checkbox]').all():
           if await c.get_attribute('id')!='dofertas': await c.evaluate('e=>e.checked||e.click()')
@@ -158,13 +172,13 @@ async def m():
       diga('Mesa',n,'virou, chegou grupo novo');await asyncio.gather(*[cliente(q,n,i*1.5,R.choice(JEITO)) for i,q in enumerate(l)])
     tr=[asyncio.create_task(x) for x in [*[garcom(g) for g in G],cozinha(),caixa()]];cl=[];i=0
     for n,l in MESAS.items():
-      for q in l: cl.append(cliente(q,n,i*1.2,'Caixa' if q in('Otto','Mauro') else JEITO[i%3]));i+=1
-    cl+=[segunda(n,l) for n,l in DEPOIS.items()]+[retirada('Xico',10),retirada('Yara',25),retirada('Zeca',40)]
+      for q in l: cl.append(cliente(q,n,i*(2 if CHEIA else 1.2),'Caixa' if q in('Otto','Mauro') else JEITO[i%3]));i+=1
+    cl+=[segunda(n,l) for n,l in DEPOIS.items()]+([] if NB else [retirada('Xico',10),retirada('Yara',25),retirada('Zeca',40)])
     async def meio():
       await asyncio.sleep(45);await foto(G[0],'garcom');await foto(d,'caixa-cheio')
     cl.append(meio())
-    try: await asyncio.wait_for(asyncio.gather(*cl),600)
-    except asyncio.TimeoutError: ERR.append(('teste','passou de 10 min; faltam '+str(sorted({q for l in [*MESAS.values(),*DEPOIS.values()] for q in l}-FIM))))
+    try: await asyncio.wait_for(asyncio.gather(*cl),1100 if CHEIA else 600)
+    except asyncio.TimeoutError: ERR.append(('teste','passou do tempo; faltam '+str(sorted({q for l in [*MESAS.values(),*DEPOIS.values()] for q in l}-FIM))))
     for _ in range(40):
       if await d.evaluate("S.mesas.every(m=>m.status==='livre')&&!S.pedidos.some(p=>!p.fechado)"): break
       await asyncio.sleep(1)
@@ -184,7 +198,7 @@ async def m():
     for x in pg: pago[x.get('quem')]+=x['valor']
     ok('cada pessoa pagou só o que consumiu (com 10%)',[(q,round(deve[q],2),round(pago[q],2)) for q in deve if abs(deve[q]-pago[q])>.05]==[] or [(q,round(deve[q],2),round(pago[q],2)) for q in deve if abs(deve[q]-pago[q])>.05]);ok('nenhum pagamento registrado em dobro',len({x['id'] for x in pg})==len(pg))
     ok('todo item foi entregue',{i['status'] for x in pm for i in x['itens']}<={'entregue'} or collections.Counter(i['status'] for x in E['pedidos'] for i in x['itens']))
-    igual=[json.dumps(await a.evaluate("[S.pedidos.map(p=>p.id+p.itens.map(i=>i.status)).sort(),S.vendas.map(v=>v.id).sort(),S.pagamentos.map(p=>p.id).sort(),S.chamados.map(c=>c.id+c.ok).sort()]")) for a in (d,k,*G)];ok('os 6 aparelhos da equipe mostram a mesma coisa',len(set(igual))==1)
+    igual=[json.dumps(await a.evaluate("[S.pedidos.map(p=>p.id+p.itens.map(i=>i.status)).sort(),S.vendas.map(v=>v.id).sort(),S.pagamentos.map(p=>p.id).sort(),S.chamados.map(c=>c.id+c.ok).sort()]")) for a in (d,k,*G)];ok('todos os aparelhos da equipe mostram a mesma coisa',len(set(igual))==1)
     ok('quem pagou viu comprovante',[x for x in PAGOU if not x[3]]==[] or [x for x in PAGOU if not x[3]])
     ch=[c for c in E['chamados'] if c.get('ini')];print('tempo até o garçom assumir (s):',sorted(round((c['ini']-c['em'])/1000) for c in ch));print('por garçom:',dict(collections.Counter(c['por'] for c in ch)))
     print('caixa repetiu:',CX.most_common(4));print('erros:',collections.Counter(ERR).most_common(20) or 'nenhum')
@@ -192,5 +206,5 @@ async def m():
       for x in await a.evaluate('window.__t||[]'): TO[x]+=1
     print('mensagens:',TO.most_common(45))
     await d.evaluate("sessionStorage.setItem('pc_dono','1');ui.pn.tab='relatorios';setView('painel')");await d.wait_for_timeout(600);await foto(d,'relatorio');ok('relatório do dia bate com as vendas',f"{sum(v['total'] for v in V):,.2f}".replace(',','x').replace('.',',').replace('x','.') in await d.inner_text('#app'))
-    json.dump({'log':LOG,'estado':E,'env':ENV},open('/tmp/noite.json','w'),ensure_ascii=False);await b.close()
+    json.dump({'log':LOG,'estado':E,'env':ENV},open('/tmp/noite.json','w'),ensure_ascii=False);await b.close();NB and srv.kill()
 asyncio.run(m())

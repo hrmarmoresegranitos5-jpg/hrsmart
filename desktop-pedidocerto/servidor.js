@@ -108,7 +108,7 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
     const pc = { lan: enderecoLan(), equipe: eq, notebook: local(req), linkEquipe: local(req) ? linkEquipe() : undefined, inicio: ini && local(req) ? ini : undefined, ver, estado: S ? (eq ? S : filtrar(S)) : null };
     const marca = fs.existsSync(path.join(pastaDados, 'marca.js')) ? '<script src="marca.js"></script>' : '';
     const inj = `<script>window.PC_LOCAL=${JSON.stringify(pc).replace(/</g, '\\u003c')};</script>${marca}`;
-    const i = html.indexOf('<script>\n/* ===== Pedido Certo');
+    const i = html.indexOf('<script src="nuvem.js');   // antes do nuvem.js: é ele que traz o Pix com a chave da loja
     html = i >= 0 ? html.slice(0, i) + inj + '\n' + html.slice(i) : html.replace('</head>', inj + '</head>');
     res.writeHead(200, { 'Content-Type': TIPOS['.html'], 'Cache-Control': 'no-store' }); res.end(html);
   }

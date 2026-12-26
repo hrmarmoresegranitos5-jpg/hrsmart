@@ -1025,7 +1025,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
 <script src="monte.js?v=3"></script>
 <link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=5"></script>
-<script src="nuvem.js?v=8"></script><script src="bar.js?v=10"></script><script src="contas.js?v=4"></script><script src="atende.js?v=5"></script><script src="mostra.js?v=5"></script>
+<script src="nuvem.js?v=9"></script><script src="bar.js?v=10"></script><script src="contas.js?v=4"></script><script src="atende.js?v=6"></script><script src="mostra.js?v=5"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1155,7 +1155,7 @@ const ui={
   pn:{tab:'resumo'}
 };
 /* Link só do cardápio (para mandar ao cliente/dono): #cardapio ou window.PC_SO_CARDAPIO. Sem barra de demonstração e sem as outras telas. */
-const SO_CARDAPIO=!!window.PC_SO_CARDAPIO||(NUV&&!PC.equipe)||/^#cardapio/.test(location.hash||'');
+const SO_CARDAPIO=!!window.PC_SO_CARDAPIO||!!(PC&&!PC.equipe)||/^#cardapio/.test(location.hash||'');
 /* Cardápio da mesa (QR colado na mesa): ?mesa=5. Sem sistema ligado, o cliente monta o pedido e mostra a tela ao garçom. */
 const MESA_N=SO_CARDAPIO&&(()=>{const n=parseInt(new URLSearchParams(location.search).get('mesa'),10);return n>=1&&n<=99?n:0;})();
 function route(){
@@ -1190,7 +1190,7 @@ let pcBase=PC?PC.ver:0,pcIndo=false,pcSujo=false,pcT=0,pcBaseMsg=PC&&PC.estado?J
 function pcAviso(on){let el=document.getElementById('pcoff');
   if(!el){if(!on)return;el=document.createElement('div');el.id='pcoff';el.className='noprint';el.setAttribute('role','status');el.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:999;background:#b3261e;color:#fff;padding:10px 12px;border-radius:var(--canto-i);font-size:15px;text-align:center';el.textContent='Sem ligação com o notebook da loja. Confira o Wi-Fi. Tentando de novo…';document.body.appendChild(el);}
   el.style.display=on?'block':'none';}
-function pcAdota(d,txt){pcBase=d.ver;if(d.estado)pcBaseMsg=txt||JSON.stringify(d);if(!d.estado||JSON.stringify(d.estado)===JSON.stringify(S))return;const old=S;S=d.estado;try{chegou(old)}catch(e){}window._deFora=1;try{render();}finally{window._deFora=0;}}
+function pcAdota(d,txt){pcBase=d.ver;if(d.estado)pcBaseMsg=txt||JSON.stringify(d);if(!d.estado||JSON.stringify(d.estado)===JSON.stringify(S))return;const old=S;S=d.estado;try{chegou(old)}catch(e){}window._deFora=1;try{render();}finally{window._deFora=0;}if(window.PCPix)PCPix.veio();}
 async function pcEnviar(){
   if(!PC)return;if(NUV)return PCNuvem.enviar();if(pcIndo){pcSujo=true;return;}
   pcIndo=true;clearTimeout(pcT);
@@ -1448,7 +1448,7 @@ function pixPago(valor,ref,extra,pts,pid){
   $('#mbox').scrollTop=0;clearTimeout(_pxT);_pxT=setTimeout(pixSegue,6000);
 }
 function pagarPix(valor,ref,extra,depois){
-  valor=Math.round(valor*100)/100;if(valor<=0||trava('pix'+ref,1500))return;if(NUV)return PCNuvem.pix(valor,ref,extra);
+  valor=Math.round(valor*100)/100;if(valor<=0||trava('pix'+ref,1500))return;if(NUV)return PCNuvem.pix(valor,ref,extra);if(PC)return PCPix.abre(valor,ref,extra); // loja de verdade: só o caixa confirma
   if(restaPix(extra)<=0.009)return toast('Esta conta já está paga');
   const id=uid();
   modal(`<h3>Pague com Pix</h3><p><b style="font-size:22px">${brl(valor)}</b> · ${esc(ref)}</p><div class="qr">${qrSVG('00020126PIX-DEMO-'+S.loja.nome+'-'+id+'-'+valor.toFixed(2))}</div>
@@ -1842,7 +1842,7 @@ function checkout(){
   if(window.PCBar)PCBar.refaz(ui.cli.cart);
   const t=ui.cli.cart.reduce((a,i)=>a+itemTotal(i),0);
   const ent=modOn('entregadores'),lugar=S.loja.endereco?esc(S.loja.endereco):'';
-  const pix=NUV?(S.loja.pixChave?['Pix','Pix','Copia e cola']:null):['Pix (confirmação automática)','Pix','Automático'];
+  const pix=PC?(S.loja.pixChave?['Pix','Pix','Copia e cola']:null):['Pix (confirmação automática)','Pix','Automático'];
   const pags=[pix,['Cartão na entrega','Cartão','<span class="ck-on"></span>'],['Dinheiro','Dinheiro','<span class="ck-on"></span>']].filter(Boolean);
   const bt=(id,v,t,d,on)=>`<button type="button" class="ck-b ${on?'on':''}" aria-pressed="${!!on}" onclick="ckEsc('${id}',this)" data-v="${esc(v)}"><b>${t}</b>${d?`<small>${d}</small>`:''}</button>`;
   modal(`<h3>Finalizar pedido</h3>
@@ -1929,7 +1929,7 @@ function trackHTML(p){
   <div class="tot big"><span>Total</span><span>${brl(total)}</span></div>
   ${e==='entregue'?(p.nota?`<div class="okbox">Obrigado pela avaliação: ${'★'.repeat(p.nota)}${'☆'.repeat(5-p.nota)}</div>`:`<div class="card center"><b>Como foi seu pedido?</b><div class="stars">${[1,2,3,4,5].map(n=>`<button aria-label="${plural(n,'estrela')}" onclick="avaliar(${p.id},${n})">★</button>`).join('')}</div></div>`):''}
   ${S.loja.whats?`<a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/55${so(S.loja.whats)}?text=${encodeURIComponent('Olá! Sobre o meu pedido #'+p.id)}">Falar com a loja no WhatsApp</a>`:''}
-  <p class="small">${p.pago?`<span style="color:var(--ok)">Pago com ${esc(p.pag)} ✓${NUV?'':' (confirmado automaticamente)'}</span>`:`Pagamento: ${esc(p.pag)}`}</p>
+  <p class="small">${p.pago?`<span style="color:var(--ok)">Pago com ${esc(p.pag)} ✓${PC?'':' (confirmado automaticamente)'}</span>`:`Pagamento: ${esc(p.pag)}`}</p>
   ${S.clientes[so(p.cliente.tel)]?`<p class="small mut">Seus pontos de fidelidade: <b>${String(S.clientes[so(p.cliente.tel)].pontos).replace('.',',')}</b></p>`:''}</div>`;
 }
 
@@ -2063,7 +2063,7 @@ function vCaixa(){
   let det='<div class="card mut center">Escolha uma mesa ou um delivery.</div>';
   if(sel&&sel[0]==='m'){const m=mesaByN(+sel.slice(1));if(m&&m.status!=='livre')det=caixaMesa(m);}
   if(sel&&sel[0]==='d'){const p=S.pedidos.find(x=>x.id===+sel.slice(1));if(p&&!p.fechado)det=caixaDel(p);}
-  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Caixa</h2><span class="row">${CHURR()?`<button class="btn acc hr-bt3d" onclick="abrirSelf()">⚖️ Self-service</button>`:''}<button class="btn ${CHURR()?'':'acc hr-bt3d'}" onclick="ui.atd={on:true,cart:[],cat:''};render();scrollTo(0,0)">📞 Pedido do WhatsApp</button>${CHURR()?`<button class="btn sm" onclick="SS.removeItem('pc_cxu');render()">Sair (${esc(SS.getItem('pc_cxu')||'')})</button>`:''}<button class="btn sm" onclick="fechamentoDia()">Fechamento do dia</button></span></div>${alertaEstoque()}${dinheiroEntregadores()}${ajuda('caixa','Escolha a mesa ou o delivery, receba (Pix confirma sozinho) e feche. Cancelar item pede o PIN do dono.')}<div class="cols"><div>
+  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Caixa</h2><span class="row">${CHURR()?`<button class="btn acc hr-bt3d" onclick="abrirSelf()">⚖️ Self-service</button>`:''}<button class="btn ${CHURR()?'':'acc hr-bt3d'}" onclick="ui.atd={on:true,cart:[],cat:''};render();scrollTo(0,0)">📞 Pedido do WhatsApp</button>${CHURR()?`<button class="btn sm" onclick="SS.removeItem('pc_cxu');render()">Sair (${esc(SS.getItem('pc_cxu')||'')})</button>`:''}<button class="btn sm" onclick="fechamentoDia()">Fechamento do dia</button></span></div>${alertaEstoque()}${dinheiroEntregadores()}${ajuda('caixa','Escolha a mesa ou o delivery, receba '+(PC?'(no Pix, confira o banco)':'(Pix confirma sozinho)')+' e feche. Cancelar item pede o PIN do dono.')}<div class="cols"><div>
   ${PCAtende.doSetor('Caixa')}${PCContas.pixParaConferir()}<div class="card"><h3>Mesas ocupadas</h3>${mesas.length?mesas.map(m=>{const ct=conta(m);return `<div class="li ${sel==='m'+m.n?'on':''}"${puxa(['Imprimir','pxConta',{n:m.n}])} onclick="ui.cx.sel='m${m.n}';render()"><span><b>${nomeMesa(m)}</b> <span class="mut small">${PCContas.etiqueta(m)}</span></span><span>${brl(ct.resta)}</span></div>`}).join(''):'<p class="mut small">Nenhuma.</p>'}
   <div class="row" style="margin-top:6px"><select id="cxab" style="width:auto">${S.mesas.filter(m=>m.status==='livre').map(m=>`<option>${m.n}</option>`).join('')}</select><button class="btn sm" onclick="ui.gar.user='';abrirMesa(+$('#cxab').value)">Abrir mesa</button></div></div>
   <div class="card"><h3>Delivery e retirada</h3>${dels.length?dels.map(p=>`<div class="li ${sel==='d'+p.id?'on':''}"${puxa(['Motoboy','pxDel',{pid:p.id}])} onclick="ui.cx.sel='d${p.id}';render()"><span><b>#${p.id}</b> ${esc(p.cliente.nome)}<br><span class="mut small">${etapaDelivery(p)} · ${p.pago?'pago':'a receber'}</span></span><span>${brl(totDel(p))}</span></div>`).join(''):'<p class="mut small">Nenhum.</p>'}</div>
@@ -2091,7 +2091,7 @@ function caixaDel(p){
   <p><b>${esc(c.nome)}</b> · ${esc(c.tel)}<br>${p.modo==='entrega'?`${esc(c.rua)} · ${esc(c.bairro)}${c.ref?'<br><span class="mut">'+esc(c.ref)+'</span>':''}`:''}</p>
   ${p.itens.map(i=>`<div class="grp"><div class="row sp"><span>${i.qtd}x ${esc(i.nome)} <span class="st ${i.status}">${i.status}</span></span><span>${brl(itemTotal(i))}</span></div>${itemDesc(i)}</div>`).join('')}
   ${p.taxa?`<div class="tot"><span>Entrega</span><span>${brl(p.taxa)}</span></div>`:''}<div class="tot big"><span>Total</span><span>${brl(total)}</span></div>
-  <p>${p.pago?`<span style="color:var(--ok)">Pago · ${esc(p.pag)}${p.pag==='Pix'?' (confirmado automaticamente)':''}</span>`:`A receber: ${esc(p.pag)}`}</p>
+  <p>${p.pago?`<span style="color:var(--ok)">Pago · ${esc(p.pag)}${p.pag==='Pix'&&!PC?' (confirmado automaticamente)':''}</span>`:`A receber: ${esc(p.pag)}`}</p>
   <p class="small mut">Etapa: <b>${e}</b></p>
   <div class="row">${p.modo==='entrega'&&e!=='saiu'&&e!=='entregue'?`<button class="btn acc hr-bt3d grow" onclick="escolherEntregador(${p.id})">Saiu para entrega</button>`:''}
   ${!p.pago?`<button class="btn grow" onclick="delPago(${p.id})">Marcar como pago</button>`:''}
@@ -2137,7 +2137,7 @@ function delEtapa(id,e){
   if(e==='entregue'&&p.saiuEm&&p.cliente&&p.cliente.bairro){const m=(now()-p.saiuEm)/MIN;if(m>=1&&m<=120){const T=tempos();(T.rota[p.cliente.bairro]=T.rota[p.cliente.bairro]||[]).push(Math.round(m));T.rota[p.cliente.bairro]=T.rota[p.cliente.bairro].slice(-15);}}
   if(e==='saiu')p.itens.forEach(i=>{if(i.status!=='cancelado')i.status='entregue'});
   if(e==='entregue'){
-    p.fechado=true;if(p.pag!=='Pix'||NUV)addPontos(p.cliente.tel,totDel(p));
+    p.fechado=true;if(p.pag!=='Pix'||PC)addPontos(p.cliente.tel,totDel(p));
     S.vendas.push({id:'vd'+p.id+'t'+p.em,tipo:'delivery',ref:'#'+p.id+' '+p.cliente.nome,em:now(),sub:pedTotal(p),serv:0,taxa:p.taxa,total:totDel(p),garcom:'',desc:p.desc||0,cupom:p.cupom||'',entregador:p.entregador||'',nota:p.nota||0,
       itens:p.itens.filter(i=>i.status!=='cancelado').map(i=>({nome:i.nome,qtd:i.qtd,valor:itemTotal(i),opc:juntaAd(i.adics).map(a=>a.nome).join(', ')})),formas:[{forma:p.pag,valor:totDel(p)}]});
     ui.cx.sel=null;
@@ -2806,7 +2806,7 @@ function pnLoja(){
   <div class="fn-bas"><span>Sempre ligado</span>${['Pedidos','Cozinha','Caixa','Garçom e mesas','Cardápio','Relatórios',...(CHURR()?['Self-service']:[])].map(b=>`<i>${b}</i>`).join('')}</div>
   <div style="margin-top:10px">${NT.linha()}</div>${MODS_PC.map(([id,ic,nm,x])=>`<label class="fn ${modOn(id)?'on':''}"><span class="fn-ic">${ic}</span><span class="fn-t"><b>${nm}</b><small>${x}</small></span><input type="checkbox" class="fn-in" ${modOn(id)?'checked':''} onchange="trocaMod(this,'${id}')" aria-label="${esc(nm)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>`).join('')}
   <button class="fn-pedir" onclick="pedirHR()"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande pra HR Smart: a gente cria o botão pra você.</small></span><span>›</span></button>
-  ${NUV?`<h3 style="margin-top:18px">Pix da loja</h3>${PC.papel==='dono'?`<p class="mut small">O cliente vê o QR e o copia e cola com o valor certo, direto para a sua conta. Você confirma quando o dinheiro cair. Sem chave, o Pix não aparece no cardápio.</p><label class="f">Chave Pix</label><input value="${esc(L.pixChave||'')}" autocomplete="off" placeholder="CNPJ, e-mail, +55 celular ou chave aleatória" onchange="S.loja.pixChave=pixArruma(this.value);save()"><div class="row"><div class="grow"><label class="f">Nome que aparece no banco</label><input value="${esc(L.pixNome||'')}" maxlength="25" onchange="S.loja.pixNome=this.value.trim();save()"></div><div class="grow"><label class="f">Cidade</label><input value="${esc(L.pixCidade||'')}" maxlength="15" onchange="S.loja.pixCidade=this.value.trim();save()"></div></div>`:'<p class="mut small">Só o aparelho do dono muda a chave Pix.</p>'}`:''}
+  ${PC?`<h3 style="margin-top:18px">Pix da loja</h3>${PC.papel==='dono'||!NUV?`<p class="mut small">O cliente vê o QR e o copia e cola com o valor certo, direto para a sua conta. Você confirma quando o dinheiro cair. Sem chave, o Pix não aparece no cardápio.</p><label class="f">Chave Pix</label><input value="${esc(L.pixChave||'')}" autocomplete="off" placeholder="CNPJ, e-mail, +55 celular ou chave aleatória" onchange="S.loja.pixChave=pixArruma(this.value);save()"><div class="row"><div class="grow"><label class="f">Nome que aparece no banco</label><input value="${esc(L.pixNome||'')}" maxlength="25" onchange="S.loja.pixNome=this.value.trim();save()"></div><div class="grow"><label class="f">Cidade</label><input value="${esc(L.pixCidade||'')}" maxlength="15" onchange="S.loja.pixCidade=this.value.trim();save()"></div></div>`:'<p class="mut small">Só o aparelho do dono muda a chave Pix.</p>'}`:''}
   ${DEMO_PC?'':`<details class="small" style="margin-top:10px"><summary class="mut">Código HR Smart da loja</summary><div class="row"><div class="grow"><label class="f">Código da loja</label><input value="${esc(L.hrBid||'')}" onchange="S.loja.hrBid=this.value.trim();save()"></div><div class="grow"><label class="f">Chave</label><input value="${esc(L.hrChave||'')}" autocomplete="off" onchange="S.loja.hrChave=this.value.trim();save()"></div></div><p class="mut small">A HR Smart passa esses dois na implantação. É o que faz o pedido chegar pra ela.</p></details>`}</div>
   <div class="card"><label class="f">Nome da loja</label><input value="${esc(L.nome)}" onchange="S.loja.nome=this.value;save()">
   <div class="row"><div class="grow"><label class="f">CNPJ ou CPF da loja</label><input value="${esc(L.cnpj||'')}" onchange="S.loja.cnpj=this.value;save()"></div><div class="grow"><label class="f">WhatsApp da loja</label><input value="${esc(L.whats||'')}" onchange="S.loja.whats=this.value;save()"></div></div>
