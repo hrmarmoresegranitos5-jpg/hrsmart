@@ -1,9 +1,9 @@
 // Sistema de ateliê · HR Smart. V = telas, A = toques (data-a), F = formulários (data-f). Dados em /atelies/{bid}
-import { DB } from './db.js?v=3';
-import * as U from './util.js?v=3';
-import * as N from './nuvem.js?v=3';
-import { arte } from './arte.js?v=3';
-import { MEDIDAS, ETAPAS, PECAS, FORMAS, METROS, TAMS, LOJA_BASE, semear } from './dados.js?v=3';
+import { DB } from './db.js?v=4';
+import * as U from './util.js?v=4';
+import * as N from './nuvem.js?v=4';
+import { arte } from './arte.js?v=4';
+import { MEDIDAS, ETAPAS, PECAS, FORMAS, METROS, TAMS, LOJA_BASE, semear } from './dados.js?v=4';
 const { $, $$, esc, brl, brl0, num, dec, hoje, soma, dias, dBr, dCurta, uid, pri, tel, telBr, zap, acha, pl, toast, foto } = U, r2 = v => Math.round((+v || 0) * 100 + 1e-7) / 100;
 const S = { v: 'hoje', loja: null, enc: [], clientes: [], tecidos: [], roupas: [], fotos: [], caixa: [], lic: null, q: '', fE: 'abertas', fF: '', desde: 120, mes: hoje().slice(0, 7) }, V = {}, A = {}, F = {}; let UI = {};
 const ic = (p, w = 22) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`, G = k => window.HRGestos?.icones[k];
@@ -266,7 +266,7 @@ function ligar() {
   if (ligado) return; ligado = true; let abriu = false;
   DB.ouveDoc('/atelies', DB.bid, l => { if (!l) return; S.loja = { ...LOJA_BASE, ...l, cartao: { ...LOJA_BASE.cartao, ...l.cartao }, modulos: { ...LOJA_BASE.modulos, ...l.modulos }, site: { ...LOJA_BASE.site, ...l.site } }; visual(); lembra(); if (!DB.demo) document.title = l.nome; if (parou()) return susp(); $('#loginCard').hidden = true; $('#app').hidden = false; pronto(); if (!abriu) { abriu = true; history.replaceState({ v: S.v, id: S.id }, ''); pinta(); } else pede(); }, falha);
   const ch = (c, k) => DB.ouve(c, l => { S[k] = l; falt.delete(c); pede(); }, null, falha); ch('clientes', 'clientes'); ch('encomendas', 'enc'); ch('tecidos', 'tecidos'); ch('roupas', 'roupas'); ch('caixa', 'caixa'); ouveFotos(); N.liga(() => { const e = $('#nv'); if (e) e.outerHTML = nvC(); });
-  if (!DB.demo) { window.HRLoja?.lendo(() => !falt.size); DB.ouveDoc('/licencas', DB.bid, l => { const era = parou(); S.lic = l; if (S.loja && parou()) susp(); else if (era) location.reload(); else pede(); }); } else import('./apresentacao-demo.js?v=3').then(m => { AJ = m.ligar({ ir, S, abre: (a, d = {}) => A[a]({ dataset: d }), fecha }); pinta(); });
+  if (!DB.demo) { window.HRLoja?.lendo(() => !falt.size); DB.ouveDoc('/licencas', DB.bid, l => { const era = parou(); S.lic = l; if (S.loja && parou()) susp(); else if (era) location.reload(); else pede(); }); } else import('./apresentacao-demo.js?v=4').then(m => { AJ = m.ligar({ ir, S, abre: (a, d = {}) => A[a]({ dataset: d }), fecha }); pinta(); });
   window.HRIrPara?.liga(() => [...MENU().map(([v, t]) => ({ t, ic: I[v], g: 'Telas', f: () => ir(v) })), { t: 'Nova encomenda', ic: I.novo, g: 'Fazer', f: () => A.novaEnc() }, ...S.enc.slice(0, 200).map(o => ({ t: `${o.cliente.nome}, nº ${o.n}`, p: o.peca, ic: I.enc, g: 'Encomendas', f: () => ir('encd', o.id) }))], { pode: () => $('#folha').hidden && !$('#app').hidden });
 }
 const fimTeste = l => { if (l?.plano !== 'teste') return false; const de = (l.testeDe || S.loja?.criadoEm || '').slice(0, 10); return !!de && (+l.testeDias || 7) - dias(de, hoje()) <= 0; }, parou = () => S.lic?.bloqueado || fimTeste(S.lic);
@@ -280,11 +280,11 @@ A.criar = async b => { if (!$('#aceTermos').checked) return toast('Marque que le
   let m = null; try { m = JSON.parse(localStorage.getItem('atl_marca')); } catch { } visual(DB.demo ? { cor: '#a4703a', amb: '#1a1512' } : m || {});
   try { await DB.init(); } catch (e) { console.error(e); return telaMsg('Sem conexão', 'Confira a internet e abra de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button>'); }
   if (DB.demo) { DB.bid = 'demo'; DB.user = { email: 'demonstracao', nome: '' }; if (DB.vazio()) await semear(DB, window.ATL_MARCA || {}); return ligar(); }
-  const { ligarEntrada } = await import('./entrada.js?v=3'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
+  const { ligarEntrada } = await import('./entrada.js?v=4'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
   async function seguir(u) {
     if (!u) return EN.inicio(); try { const conv = new URLSearchParams(location.search).get('convite'), ac = await DB.le('/acessos', u.email); if (!u.confirmado && !(ac && ac.uid === u.uid)) { let c = null; if (conv && !ac) try { c = await DB.get('/convites', conv); } catch { } if (!c || c.usado) return EN.confirma(u); }
       if (ac) { DB.bid = ac.bid; if (await DB.le('/atelies', ac.bid)) { if (new URLSearchParams(location.search).has('plano')) setTimeout(() => A.espaco(), 1800); history.replaceState(null, '', location.pathname); return ligar(); } return telaMsg('Este e-mail é de outro sistema', `${esc(u.email)} já entra em outro sistema da HR Smart. Use outro e-mail para o ateliê.`, '<button class="b" data-a="sair">Trocar de conta</button>'); }
-      if (conv) { EN.baixar(); return await telaCriar(conv, u); } telaMsg('Falta o convite', 'Este e-mail ainda não tem um ateliê. Abra o link de convite que a HR Smart mandou.', '<button class="b" data-a="sair">Trocar de conta</button>');
+      if (conv) { EN.baixar(); return await telaCriar(conv, u); } cartaoEntrada(''); await HRTeste.abre({ alvo: $('#loginCard'), sistema: 'atelie', user: u, banco: { get: (c, i) => DB.get(c, i), cria: (c, i, d) => DB.grava([['set', c, i, d]]), token: () => DB.token() }, classes: { pri: 'b pri', sec: 'b' }, privacidade: '../kit/teste/privacidade.html', extra: '<button type="button" class="b" data-a="sair">Trocar de conta</button>', liberado: c => location.replace(location.pathname + '?convite=' + encodeURIComponent(c)) });
     } catch (e) { console.error(e); if (e.code === 'sem-leitura' && window.HRLoja) return HRLoja.semConexao(() => seguir(u)); telaMsg('Não consegui conferir seu acesso', 'Confira a internet e tente de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button><button class="b" data-a="sair">Trocar de conta</button>'); }
   }
   A.confirmaAntes = () => EN.confirma(DB.user); DB.onAuth(seguir);

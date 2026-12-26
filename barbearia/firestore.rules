@@ -480,5 +480,9 @@ service cloud.firestore {
       match /caixa/{id} { allow read, write: if dono(bid); }
       match /contador/{id}   { allow read, write: if dono(bid); }
     }
+    match /hrsm_pedidos/{id} {
+      allow create: if logado() && id.matches('^p[0-9a-f]{28}$') && pedeTeste(request.resource.data)
+        && request.resource.data.sistema == 'atelie' && request.resource.data.email == meuEmail();
+    }
   }
 }

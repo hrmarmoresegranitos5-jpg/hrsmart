@@ -1,0 +1,11 @@
+name = "hrsmart-fotos"
+pages_build_output_dir = "site"
+compatibility_date = "2026-12-01"
+
+[vars]
+PROJETO = "hr-smart-barbearia"
+ORIGENS = "https://hrsmart.app.br,https://hrmarmoresegranitos5-jpg.github.io"
+
+[[r2_buckets]]
+binding = "FOTOS"
+bucket_name = "hrsmart-fotos"

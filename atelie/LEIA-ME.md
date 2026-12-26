@@ -6,7 +6,7 @@ Costura sob medida e venda de tecido. Vanilla JS, sem build. Dados em `/atelies/
 | `index.html` | sistema da dona |
 | `index.html?demo` | demonstração (`&quieto` sem a apresentação) |
 | `vitrine.html?a=<código>` | site do ateliê: tecidos e peças, pedido no WhatsApp |
-| `convite.html?convite=` | convite do painel (tipo `atelie`; **o painel ainda não gera**) |
+| `convite.html?convite=` | convite do painel (tipo `atelie`) |
 
 ## Arquivos
 `js/app.js` telas (`V`), toques (`A`), formulários (`F`) · `js/nuvem.js` fila e envio das fotos · `js/arte.js` imagem dos posts · `js/dados.js` medidas, etapas e exemplo · `js/vitrine.js` site · `db.js`, `entrada.js` e `util.js` vieram da marmoraria.
@@ -19,13 +19,13 @@ Costura sob medida e venda de tecido. Vanilla JS, sem build. Dados em `/atelies/
 - `fotos-config.js` vazio = nuvem desligada: o sistema recusa foto e avisa.
 
 ## Regras de conta
-Tecido usado numa encomenda baixa do estoque ao salvar; mudou os metros, acerta a diferença; cancelar na fila devolve, depois do corte não. Cancelar venda devolve os metros. Cartão: PADRAO-HR-SMART 1b.
+Roupa pronta guarda a quantidade por tamanho (`tams`); vender baixa 1 e cancelar devolve. "Quanto cobrar" = horas × valor da hora + tecido + aviamentos + folga. Tecido usado numa encomenda baixa do estoque ao salvar; mudou os metros, acerta a diferença; cancelar na fila devolve, depois do corte não. Cancelar venda devolve os metros. Cartão: PADRAO-HR-SMART 1b.
 
 ## Testes
 `node testes/atelie-nuvem.mjs` · servidor em 8765 e `node testes/atelie-nuvem.mjs 8766`, depois `python3 testes/atelie.py 390 dark`.
 
 ## Ligar de verdade
-1. Ligar o R2 na Cloudflare e publicar o `fotos-worker` (ver `LEIA-ME.md` dele). 2. Pôr o endereço em `fotos-config.js`. 3. Publicar `barbearia/firestore.rules`. 4. Painel: gerar convite do tipo `atelie`. 5. `atelie` já está em `APPS` do `dominio-worker`. 6. Testar no iPhone dela: câmera, internet caindo no meio e as fotos voltando iguais.
+1. Ligar o R2 na Cloudflare e publicar o `fotos-worker` (ver `LEIA-ME.md` dele). 2. Pôr o endereço em `fotos-config.js`. 3. Publicar `barbearia/firestore.rules`. 4. Painel › Apps › Novo sistema › Ateliê de costura. 5. `atelie` já está em `APPS` do `dominio-worker`. 6. Testar no iPhone dela: câmera, internet caindo no meio e as fotos voltando iguais.
 
 ## Ainda não tem
-Voz gravada na apresentação, vídeo na nuvem, equipe com acesso próprio, teste grátis pedido pelo aplicativo.
+Voz gravada na apresentação, vídeo na nuvem, equipe com acesso próprio.

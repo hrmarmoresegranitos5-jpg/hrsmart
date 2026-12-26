@@ -22,6 +22,7 @@ const ATALHOS = {                                   // links curtos pra mandar n
   'demo-barbearia': '/barbearia/index.html?demo',
   'demo-padaria': '/mercadinho/padaria.html',
   'demo-pedidocerto': '/pedidocerto/',
+  'demo-atelie': '/atelie/index.html?demo',
   'demo-unhas': '/unhas/index.html?demo',
   'ellen-nails': '/unhas/agendar.html?b=ellen-nails',   // link curto da bio da Ellen
 };
