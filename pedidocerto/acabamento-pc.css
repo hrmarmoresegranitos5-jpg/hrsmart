@@ -61,7 +61,7 @@ body.pc-sis #demo .win{display:none!important}
 .seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}.seg2 .btn{min-height:48px}
 .parc-l{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .parc{display:grid;gap:2px;justify-items:center;min-height:56px;padding:6px 4px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--tx);cursor:pointer;font:inherit}
-.parc b{font-size:17px}.parc span{font-size:13px;font-weight:700;color:var(--ok)}.parc.cj span{color:#b26a00}.parc.on{background:var(--tx);border-color:var(--tx);color:var(--bg)}.parc.on span{color:var(--bg)}
+.parc b{font-size:17px}.parc span{font-size:13px;font-weight:700;color:var(--ok)}.parc.cj span{color:#b26a00}.parc.on{background:var(--sis-bt,#111);border-color:var(--sis-bt,#111);color:var(--sis-bttx,#fff)}.parc.on span{color:inherit}
 .parc-r{display:grid;gap:4px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.parc-big{font-size:17px}.parc-big b{font-size:20px}
 .parc-r .tag{justify-self:start;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}.parc-r .tag.s{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.parc-r .tag.j{background:#fdf0dc;color:#8a5200}
 /* tirar do freezer */
