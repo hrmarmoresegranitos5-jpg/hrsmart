@@ -1,0 +1,17 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+6%",
+ "falas": [
+  ["oi", "Oi! Este é o sistema que está sendo preparado para o seu ateliê."],
+  ["faz", "Ele cuida das encomendas, das medidas, dos tecidos e do caixa. E ainda deixa as suas publicações prontas."],
+  ["gratis", "Para você, o sistema é de graça. Não paga instalação, nem mensalidade."],
+  ["nuvem", "As fotos vão direto para a nuvem, na qualidade original. Assim, não enchem a memória do seu iPhone."],
+  ["dez", "Essa nuvem é um espaço alugado na internet. Até dez gigas, que dá umas duas mil fotos, você não paga nada."],
+  ["passar", "Só quando passar disso, e se você quiser, você paga pelo espaço usado."],
+  ["t50", "Cinquenta gigas, umas dez mil fotos: perto de quatro reais por mês."],
+  ["t100", "Cem gigas, umas vinte mil fotos: perto de oito reais."],
+  ["t200", "E duzentos gigas, umas quarenta mil fotos: perto de dezessete reais."],
+  ["nao", "Não quer pagar? Tudo bem. Você continua usando o sistema de graça e apaga da nuvem as fotos que não precisa mais."],
+  ["fim", "Ficou com alguma dúvida? É só chamar."]
+ ]
+}
