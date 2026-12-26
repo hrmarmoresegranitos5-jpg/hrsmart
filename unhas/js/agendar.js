@@ -1,10 +1,10 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=61';
-import { esc, brl, hoje, soma, deYmd, DS, MES, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=61';
-import { RM, usaRamo, paginaDe, CURTO, areasDe, ladosDe, doLado } from './ramos.js?v=61';
-import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=61';
-import { reduzFoto } from './core.js?v=61';
-import { qrSvg } from './qr.js?v=61';
+import { DB } from './db.js?v=62';
+import { esc, brl, hoje, soma, dias, deYmd, DS, MES, MESL, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=62';
+import { RM, usaRamo, paginaDe, CURTO, areasDe, ladosDe, doLado } from './ramos.js?v=62';
+import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=62';
+import { reduzFoto } from './core.js?v=62';
+import { qrSvg } from './qr.js?v=62';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 const FX = new Map(); // outras fotos de cada trabalho, já baixadas
@@ -38,13 +38,13 @@ const instaBt = (t, cl = 'b') => L?.instagram ? `<button class="${cl}" data-c="i
 const linkMod = x => { const u = new URL(linkPedido()); u.searchParams.set('m', `${x.t}-${x.id.replace(/^cat_/, '')}`); return u.href; };
 
 let olhoJa = false; // abre uma vez por visita; voltando de uma etapa, já aparece aberto
-function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=61').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
+function ligaOlho() { const c = R.querySelector('#clOlho'); if (c) import('./olho.js?v=62').then(m => { if (c.isConnected) { const e = R.querySelector('.cl-fase'); m.capaOlho(c, { aberto: olhoJa, fase: t => { e.classList.toggle('ver', !!t); if (t && t !== e.textContent) e.textContent = t; } }); olhoJa = true; } }).catch(console.error); }
 const HC = window.HRCliente; // kit/cliente: ela escreve nome e WhatsApp uma vez só
 function tela(topo) {
   const q = conta();
   R.innerHTML = { servicos: vServicos, hora: vHora, dados: vDados }[P.passo]() + barra(q);
   if (P.passo === 'dados') { const f = R.querySelector('#clDados'); HC?.liga({ nome: f.nome, tel: f.tel }); }
-  if (P.passo === 'hora') pintaHoras(); else { ligaOlho(); if (P.passo === 'servicos') buscaVagas(); }
+  if (P.passo === 'hora') { pintaSem(); pintaHoras(); } else { ligaOlho(); if (P.passo === 'servicos') buscaVagas(); }
   if (topo) scrollTo(0, 0), R.scrollTo?.(0, 0), R.parentElement?.scrollTo?.(0, 0);
 }
 function barra(q) {
@@ -133,10 +133,30 @@ async function buscaVagas() {
   } catch (e) { console.error(e); if (p !== P) return; P.vg = []; }
   const c = cx(); if (c) P.vg.length ? c.innerHTML = vVagas() : c.remove();
 }
+// ---------- escolher o horário: a semana com as vagas de cada dia, a vaga mais cedo e as horas com começo e fim ----------
+const ultDia = () => soma(hoje(), Math.min(90, L.online.diasMax || 60)), semDe = d => Math.floor(dias(hoje(), d) / 7), semana = () => Array.from({ length: 7 }, (_, i) => soma(hoje(), P.sem * 7 + i)).filter(d => d <= ultDia());
+const slotsDia = d => DB.lista('slots', ['data', '==', d]).then(l => new Set(l.map(s => s.hora)));
+const cabem = (l, m) => { let n = 0, fim = -1; for (const x of l) if (min(x) >= fim) { n++; fim = min(x) + m; } return n; }; // quantas clientes ainda cabem no dia, sem uma em cima da outra
+const IP = { m: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 5v4M5.500 9.500l2 2M18.500 9.500l-2 2M9 21h6"/></svg>', t: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M5.600 18.400l1.500-1.500M16.900 7.100l1.500-1.500"/></svg>', n: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/></svg>' };
 function vHora() {
-  const ds = Array.from({ length: Math.min(90, L.online.diasMax || 60) + 1 }, (_, i) => soma(hoje(), i));
-  if (!P.data) { P.data = ds.find(d => diaCfg(L, d).aberto) || hoje(); P.auto = 1; }
-  return cab('Quando fica bom?', 'servicos') + `<main class="cl-corpo um"><div class="cl-dias" id="clDias">${ds.map(d => { const x = deYmd(d), ab = diaCfg(L, d).aberto; return `<button data-c="dia" data-d="${d}" class="${d === P.data ? 'on' : ''}" ${ab ? '' : 'disabled'} aria-label="${dLonga(d)}"><small>${d === hoje() ? 'Hoje' : DS[x.getDay()]}</small><b>${x.getDate()}</b><small>${MES[x.getMonth()]}</small></button>`; }).join('')}</div><h2 id="clDiaT">${esc(dLonga(P.data))}</h2><div id="clHoras" class="cl-horas" aria-live="polite"></div></main>`;
+  if (!P.data) { P.data = Array.from({ length: Math.min(90, L.online.diasMax || 60) + 1 }, (_, i) => soma(hoje(), i)).find(d => diaCfg(L, d).aberto) || hoje(); P.auto = 1; }
+  P.sem = semDe(P.data); const q = conta(), f = fotoRef();
+  return cab('Quando fica bom?', 'servicos') + `<main class="cl-corpo um"><div class="cl-esc">${f ? `<img src="${esc(f)}" alt="Modelo escolhido">` : `<i>${I.agenda}</i>`}<div><b>${esc(q.itens.map(i => i.nome).join(' + '))}</b><span>${dur(q.min)} · ${valTx(q.valor)}</span></div><button class="lk" data-c="volta" data-p="servicos">Trocar</button></div>
+  <section class="cl-cal"><header><button class="ic" data-c="sem" data-n="-1" aria-label="Semana anterior">${I.esq}</button><b id="clSemT"></b><button class="ic" data-c="sem" data-n="1" aria-label="Próxima semana">${I.dir}</button></header><div class="cl-dias" id="clDias"></div><p class="cl-leg"><span><i class="tem"></i>Vagas no dia</span><span><i class="ult"></i>Última vaga</span></p></section>
+  <div id="clCedo"></div><h2 id="clDiaT">${esc(dLonga(P.data))}</h2><div id="clHoras" class="cl-horas" aria-live="polite"></div></main>`;
+}
+async function pintaSem() {
+  const cx = R.querySelector('#clDias'); if (!cx) return; const ds = semana(), a = deYmd(ds[0]), z = deYmd(ds.at(-1)), p = P, sm = P.sem, m = conta().min, V = P.vd = P.vm === m ? P.vd : {}; P.vm = m;
+  R.querySelector('#clSemT').textContent = `${a.getDate()}${a.getMonth() !== z.getMonth() ? ' de ' + MES[a.getMonth()] : ''} a ${z.getDate()} de ${(a.getMonth() !== z.getMonth() ? MES : MESL)[z.getMonth()]}`;
+  R.querySelector('[data-c=sem][data-n="-1"]').disabled = !P.sem; R.querySelector('[data-c=sem][data-n="1"]').disabled = soma(hoje(), (P.sem + 1) * 7) > ultDia();
+  const pinta = () => { cx.innerHTML = ds.map(d => { const x = deYmd(d), ab = diaCfg(L, d).aberto, n = V[d]?.n, on = d === P.data; return `<button data-c="dia" data-d="${d}" class="${on ? 'on' : ''} ${n === 0 ? 'cheio' : n === 1 ? 'ult' : ''}" aria-pressed="${on}" ${ab ? '' : 'disabled'} aria-label="${dLonga(d)}, ${!ab ? 'fechado' : n == null ? 'vendo as vagas' : n ? plural(n, 'vaga', 'vagas') : 'sem vaga'}"><small>${d === hoje() ? 'Hoje' : DS[x.getDay()]}</small><b>${x.getDate()}</b><em>${!ab ? '–' : n == null ? '·' : n || 'cheio'}</em></button>`; }).join(''); };
+  pinta();
+  try { await Promise.all(ds.filter(d => diaCfg(L, d).aberto && !V[d]).map(async d => { const l = livres(L, d, m, await slotsDia(d), { antecedenciaH: L.online.antecedenciaH }); V[d] = { n: cabem(l, m), h: l[0] }; })); } catch { return; } // sem internet: o dia continua tocável, só não mostra a conta
+  if (p !== P || P.passo !== 'hora' || sm !== P.sem || V !== P.vd || !cx.isConnected) return; pinta(); pintaCedo();
+}
+function pintaCedo() {
+  const cx = R.querySelector('#clCedo'), d = Object.keys(P.vd || {}).sort().find(x => P.vd[x].h), h = d && P.vd[d].h; if (!cx) return;
+  cx.innerHTML = !h || P.hora || d > soma(hoje(), 13) ? '' : `<div class="cl-cedo"><span><small>Vaga mais cedo</small><b>${esc(diaN(d))} às ${h}</b></span><button class="b pri" data-c="cedo" data-d="${d}" data-h="${h}">Quero essa</button></div>`;
 }
 // o horário que ela já tocou vale até o fim: trocar de modelo não apaga, e se o serviço couber vai direto para os dados
 function guardaHora() { if (P.hora) P.quer = { d: P.data, h: P.hora }; P.hora = ''; }
@@ -152,15 +172,16 @@ async function proximo() { // primeiro dia, depois do escolhido, em que o servi�
   for (;;) { d = soma(d, 1); if (d > soma(hoje(), L.online.diasMax || 60)) return false; if (!diaCfg(L, d).aberto) continue; const oc = new Set((await DB.lista('slots', ['data', '==', d])).map(s => s.hora)); if (livres(L, d, q.min, oc, { antecedenciaH: L.online.antecedenciaH }).length) { P.data = d; return true; } }
 }
 async function pintaHoras() {
-  const cx = R.querySelector('#clHoras'), d = P.data; if (!cx) return; R.querySelector('#clDias .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  const cx = R.querySelector('#clHoras'), d = P.data; if (!cx) return;
   cx.innerHTML = '<span class="osso"></span>'.repeat(8); const q = conta(); let oc;
-  try { oc = new Set((await DB.lista('slots', ['data', '==', d])).map(s => s.hora)); } catch { cx.innerHTML = '<p>Não consegui ver os horários. Confira a internet e toque no dia de novo.</p>'; return; }
+  try { oc = await slotsDia(d); } catch { cx.innerHTML = '<p>Não consegui ver os horários. Confira a internet e toque no dia de novo.</p>'; return; }
   if (d !== P.data || P.passo !== 'hora') return; const l = livres(L, d, q.min, oc, { antecedenciaH: L.online.antecedenciaH });
   if (P.quer) { const h = P.quer.h, era = P.quer.d === d; P.quer = null; if (era) { P.hora = l.includes(h) ? h : ''; if (!P.hora) toast(`Às ${h} não cabe ${dur(q.min)}. Escolha outro horário.`); } trocaBarra(); }
   if (P.hora && !l.includes(P.hora)) { P.hora = ''; trocaBarra(); }
   if (P.auto && !l.length) { P.auto = 0; try { if (await proximo() && P.passo === 'hora') return tela(); } catch { } if (P.passo !== 'hora' || d !== P.data) return; } P.auto = 0; // abre no primeiro dia com vaga
-  const bloco = (t, a) => a.length ? `<h3>${t}</h3><div>${a.map(h => `<button data-c="hora" data-h="${h}" class="${h === P.hora ? 'on' : ''}">${h}</button>`).join('')}</div>` : '';
-  cx.innerHTML = l.length ? bloco('Manhã', l.filter(h => h < '12:00')) + bloco('Tarde', l.filter(h => h >= '12:00' && h < '18:00')) + bloco('Noite', l.filter(h => h >= '18:00')) : `<p>Nenhum horário livre de ${dur(q.min)} neste dia.</p><button class="b" data-c="prox">Procurar o próximo dia livre</button>${zapBt('Me avise se abrir uma vaga', `Oi! Queria ${q.itens.map(i => i.nome).join(' + ')} em ${dCurta(d)}, mas não tem horário. Pode me avisar se abrir uma vaga?`)}`;
+  const nv = cabem(l, q.min); if (P.vd && P.vd[d]?.n !== nv) { P.vd[d] = { n: nv, h: l[0] }; pintaSem(); }
+  const bloco = (t, a, i) => a.length ? `<h3>${IP[i]}${t}<small>${plural(a.length, 'horário', 'horários')}</small></h3><div>${a.map(h => `<button data-c="hora" data-h="${h}" data-ate="até ${hm(min(h) + q.min)}" aria-label="Das ${h} às ${hm(min(h) + q.min)}" aria-pressed="${h === P.hora}" class="${h === P.hora ? 'on' : ''}">${h}</button>`).join('')}</div>` : '';
+  cx.innerHTML = l.length ? bloco('Manhã', l.filter(h => h < '12:00'), 'm') + bloco('Tarde', l.filter(h => h >= '12:00' && h < '18:00'), 't') + bloco('Noite', l.filter(h => h >= '18:00'), 'n') : `<p>Nenhum horário livre de ${dur(q.min)} neste dia.</p><button class="b" data-c="prox">Procurar o próximo dia livre</button>${zapBt('Me avise se abrir uma vaga', `Oi! Queria ${q.itens.map(i => i.nome).join(' + ')} em ${dCurta(d)}, mas não tem horário. Pode me avisar se abrir uma vaga?`)}`;
 }
 // sem sinal, a frase sobre sinal sai dos combinados
 const politica = () => { const p = L.politica || ''; return L.online?.sinal === 'nao' ? p.replace(/[^.]*\bsinal\b[^.]*\.?/gi, '').trim() : p; };
@@ -182,8 +203,10 @@ async function clique(e) {
   if (a === 'vaga') { P.quer = { d: b.dataset.d, h: b.dataset.h }; P.hora = ''; if (P.ids.length) return usaHora(b); R.querySelector('#clVg').innerHTML = vVagas(); toast(`${diaN(P.quer.d)} às ${P.quer.h}. Agora escolha ${SV.length ? 'o serviço' : 'o modelo'}.`, 'ok'); R.querySelector(SV.length ? '#clSv' : '#clModelos')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
   if (a === 'segue') { if (P.passo === 'servicos' && P.quer) return usaHora(b); P.passo = P.passo === 'servicos' ? 'hora' : 'dados'; tela(1); }
   if (a === 'volta') { P.quer = null; if (b.dataset.p === 'servicos') guardaHora(); P.passo = b.dataset.p; tela(1); }
-  if (a === 'dia') { P.auto = 0; P.data = b.dataset.d; P.hora = ''; R.querySelectorAll('#clDias button').forEach(x => x.classList.toggle('on', x === b)); R.querySelector('#clDiaT').textContent = dLonga(P.data); trocaBarra(); pintaHoras(); }
-  if (a === 'hora') { P.hora = b.dataset.h; R.querySelectorAll('#clHoras button').forEach(x => x.classList.toggle('on', x === b)); trocaBarra(); }
+  if (a === 'dia') vaiDia(b.dataset.d);
+  if (a === 'sem') { P.auto = 0; P.sem = Math.max(0, P.sem + +b.dataset.n); pintaSem(); }
+  if (a === 'cedo') { P.hora = b.dataset.h; vaiDia(b.dataset.d, 1); }
+  if (a === 'hora') { P.hora = b.dataset.h; R.querySelectorAll('#clHoras button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); trocaBarra(); pintaCedo(); }
   if (a === 'prox') { b.disabled = true; b.textContent = 'Procurando…'; if (await proximo()) return tela(); b.textContent = 'Agenda cheia por enquanto'; }
   if (a === 'recarrega') location.reload();
   if (a === 'zapdemo') toast('Na demonstração o WhatsApp não abre');
@@ -200,6 +223,7 @@ async function clique(e) {
   if (a === 'priv') priv();
   if (a === 'fechaPriv') b.closest('.cl-folha').remove();
 }
+function vaiDia(d, fica) { P.auto = 0; P.data = d; if (!fica) P.hora = ''; P.sem = semDe(d); R.querySelector('#clDiaT').textContent = dLonga(d); trocaBarra(); pintaSem(); pintaHoras(); pintaCedo(); }
 function trocaBarra() { const av = arteVale(); R.querySelectorAll('[data-arte]').forEach(e => e.hidden = !av); const v = R.querySelector('.cl-barra'); if (!v) return; const t = document.createElement('div'); t.innerHTML = barra(conta()); v.className = t.firstChild.className; v.innerHTML = t.firstChild.innerHTML; }
 const erra = (c, t) => { toast(t, 'erro'); c.classList.remove('treme'); c.offsetWidth; c.classList.add('treme'); c.focus(); };
 function avisa(id, tipo, vez = 0) { if (!DB.demo) fetch(AVISOS + '/unhas/novo', { method: 'POST', keepalive: true, /* sai mesmo se ela fechar a página */ headers: { 'content-type': 'application/json' }, body: JSON.stringify({ bid: DB.bid, id, tipo }) }).then(r => { if (!r.ok && r.status !== 409) throw r.status; }).catch(() => { if (vez < 2) setTimeout(() => avisa(id, tipo, vez + 1), 2500 * (vez + 1)); }); }
