@@ -4,7 +4,7 @@ import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCur
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=5';
-import { conversas } from './conversas.js?v=2';
+import { conversas } from './conversas.js?v=3';
 const VERSAO = 82;
 
 const I = {
@@ -1408,7 +1408,7 @@ ACT.vEtapa = el => { const p = achaP(el.dataset.id);
 ACT.vSetEt = async el => { await marcaP(el.dataset.id, { etapa: el.dataset.e }); fechar(); render(); toast('Atualizado', 'ok'); };
 ACT.vNovo = () => formP(null);
 ACT.vEdit = el => formP(achaP(el.dataset.id));
-const CV = conversas({ S, $, esc, I, DB, ACT, sheet, shTop, fechar, toast, render, linhaTopo: topo, telZap, waLink, brl, hoje, addDays, novoId, slugB, SUG, SISTEMAS, formCli, API: AVISOS_HR });
+const CV = conversas({ S, $, esc, I, DB, ACT, sheet, shTop, fechar, toast, render, linhaTopo: topo, telZap, waLink, brl, hoje, addDays, novoId, slugB, SUG, SISTEMAS, formCli, gerar: gerarCobrancas, mesAdd, API: AVISOS_HR });
 const abreHash = () => { if (location.hash === '#conversas') { history.replaceState(null, '', location.pathname + location.search); ACT.cvIr(); } };
 addEventListener('hashchange', abreHash);
 const VD = vender({ S, $, esc, brl, I, DB, ACT, IN, sheet, shTop, fechar, toast, render, topo, hoje, addDays, dataCurta, novoId, mesAdd, mesNome, slugB, SEG: SEGMENTOS, ETAPAS, etapaNome, SUG, SISTEMAS, prospects, salva: salvaProspects, urlDe: urlProspect, telZap, waLink, gerar: gerarCobrancas, abrirCli, telLimpo, avulsas });

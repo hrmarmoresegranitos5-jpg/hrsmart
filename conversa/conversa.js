@@ -41,7 +41,7 @@
         else throw 0;
         salva(); marca(m);
       }
-      if (E.fim === 'indo' && !falta().length) { if (!DEMO) { const r = await pede('fim', { c: COD, aceite: E.aceite }); if (r.st !== 200) throw 0; } E.fim = 'ok'; salva(); fala('Recebi tudo, ' + primeiro() + '. Agora é com a gente. Se lembrar de mais alguma coisa, é só mandar aqui.'); pe(); }
+      if (E.fim === 'indo' && !falta().length) { if (!DEMO) { const r = await pede('fim', { c: COD, aceite: E.aceite, dono: textoDe('dono').slice(0, 60), empresa: textoDe('empresa').slice(0, 60) }); if (r.st !== 200) throw 0; } E.fim = 'ok'; salva(); fala('Recebi tudo, ' + primeiro() + '. Agora é com a gente. Se lembrar de mais alguma coisa, é só mandar aqui.'); pe(); }
     } catch (e) { if (!semLink) volta = setTimeout(sobe, 8000); }
     subindo = false; sit();
   }

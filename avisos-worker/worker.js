@@ -148,9 +148,9 @@ async function conversa(req, env, rota, res, cors) {
     const f = await cvFicha(env, b.c), r = await cvGrava(env, f, b.c, m, x, { t: 'texto' }); if (r.ok && !r.repetido && f.fim) await cvAvisa(env, b.c, `${f.nome} mandou mais uma coisa`, x.slice(0, 160)); return res(r, r.ocupado ? 409 : 200);
   }
   if (oq === 'fim') {
-    const f = await cvFicha(env, b.c); if (f.fim) return res({ ok: true, repetido: true }); f.fim = Date.now(); f.aceite = Number(b.aceite) || 0;
-    await env.AVISOS.put('cv:' + b.c, JSON.stringify(f), { expirationTtl: cvSobra(f), metadata: { nome: f.nome, ramo: f.ramo, em: f.em, fim: f.fim, ...(f.zap ? { zap: f.zap } : {}) } });
-    await mandarPara(env, await aparelhosHR(env), { titulo: `${f.nome} terminou de responder`, texto: 'As informações já estão no painel. Toque para ver.', tag: 'cvf-' + b.c.slice(0, 8), url: './#conversas' }); return res({ ok: true });
+    const f = await cvFicha(env, b.c); if (f.fim) return res({ ok: true, repetido: true }); f.fim = Date.now(); f.aceite = Number(b.aceite) || 0; const cu = x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (cu(b.dono)) f.dono = cu(b.dono); if (cu(b.empresa)) f.empresa = cu(b.empresa);
+    await env.AVISOS.put('cv:' + b.c, JSON.stringify(f), { expirationTtl: cvSobra(f), metadata: { nome: f.nome, ramo: f.ramo, em: f.em, fim: f.fim, ...(f.zap ? { zap: f.zap } : {}), ...(f.dono ? { dono: f.dono } : {}), ...(f.empresa ? { empresa: f.empresa } : {}) } });
+    await mandarPara(env, await aparelhosHR(env), { titulo: `${f.dono || f.nome} se cadastrou`, texto: `${f.empresa ? f.empresa + '. ' : ''}Toque para decidir: teste grátis ou cliente fixo.`, tag: 'cvf-' + b.c.slice(0, 8), url: './#conversas' }); return res({ ok: true });
   }
   // --- painel, só admin ---
   if (!['nova', 'lista', 'abrir', 'baixar', 'transcrever', 'apagar'].includes(oq)) return res({ erro: 'rota' }, 404);
