@@ -1025,7 +1025,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
 <script src="monte.js?v=3"></script>
 <link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=5"></script>
-<script src="nuvem.js?v=9"></script><script src="bar.js?v=10"></script><script src="contas.js?v=4"></script><script src="atende.js?v=6"></script><script src="mostra.js?v=5"></script>
+<script src="nuvem.js?v=9"></script><script src="bar.js?v=10"></script><script src="contas.js?v=4"></script><script src="atende.js?v=7"></script><script src="mostra.js?v=5"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1340,7 +1340,11 @@ function anonimizar(tel){comDono('Anonimizar este cliente',()=>{const c=S.client
 
 /* ---------- render ---------- */
 const NT=hrNatalChave({le:()=>S.loja.natal,opc:()=>({nome:S.loja.nome,logo:typeof im==='function'&&im('logo')||'',cor:S.loja.cor}),onde:()=>ui.view==='cliente'?'site':'painel',salva:async v=>{const y=scrollY;S.loja.natal=v;save();requestAnimationFrame(()=>scrollTo(0,y));},avisa:t=>toast(t),texto:'Luzinhas no sistema e no cardápio, com "Feliz aniversário, Jesus!"'});
+// com a casa cheia chegam novidades toda hora: redesenhar no meio de um toque fazia o toque se perder. Espera o dedo sair.
+{let t=0;const solta=()=>{clearTimeout(t);t=setTimeout(()=>{window._dedo=0;if(window._adiou){window._adiou=0;window._deFora=1;try{render();}finally{window._deFora=0;}}},60);};
+addEventListener('pointerdown',()=>{window._dedo=1;clearTimeout(t);t=setTimeout(solta,1500);},true);addEventListener('pointerup',solta,true);addEventListener('pointercancel',solta,true);}
 function render(){
+  if(window._deFora&&window._dedo){window._adiou=1;return;}
   try{NT.aplica();}catch(e){console.warn(e);}
   document.body.dataset.view=ui.view;
   document.querySelectorAll('#demo button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.view));

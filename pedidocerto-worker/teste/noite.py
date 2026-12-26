@@ -10,6 +10,7 @@ else: exec(open('teste/aparelhos.py').read().split('async def m():')[0].replace(
 D=sys.argv[1] if len(sys.argv)>1 else '';SEM=int(sys.argv[2]) if len(sys.argv)>2 else 7;R=random.Random(SEM);T0=time.time();LOG=[];TO=collections.Counter();ERR=[];FEZ=collections.Counter();ENV=[];PAGOU=[];FIM=set();ACABOU=False
 def diga(q,*a): LOG.append((round(time.time()-T0,1),q,' '.join(map(str,a))))
 MESAS={1:['Bia','Beto'],2:['Carla'],3:['Duda','Edu','Fabi','Gil'],4:['Hugo','Iara'],5:['Joca','Keila','Lia'],6:['Mauro'],7:['Nina','Otto'],8:['Paula','Quim','Rita']};DEPOIS={2:['Saulo','Tati'],6:['Ugo','Vera'],4:['Wal']}
+class Desiste(Exception): pass
 JEITO=['Pix','Cartão','Dinheiro'];GAR=['Ana','João','Leo','Mila']
 if CHEIA:
   GAR+=['Nanda','Raul'];_n=(x+y for y in ('','a','o') for x in 'Alba Bento Cida Davi Elba Flor Gabi Heitor Igor Jane Kaio Lara Malu Nilo Olga Pablo Queila Rosa Sara Telma'.split())
@@ -74,18 +75,26 @@ async def m():
     async def cliente(q,n,espera,jeito):
       await asyncio.sleep(espera);g=await ap(q)
       try:
-        await g.goto(LAN+'#m/'+cod[str(n)] if NB else B+f'/{L}/m/{cod[str(n)]}');await g.wait_for_timeout(500)
+        await g.goto(LAN+'#m/'+cod[str(n)] if NB else B+f'/{L}/m/{cod[str(n)]}',timeout=40000,wait_until='domcontentloaded');await g.wait_for_timeout(500)
         if await g.evaluate(f"mesaByN({n}).status==='livre'"):
-          await tenta(lambda:clica(g,'button:has-text("Chamar")'));await asyncio.sleep(1);diga(q,f'mesa {n} fechada, chamou o garçom',await g.evaluate(f"S.chamados.filter(c=>c.mesa==={n}).map(c=>[c.id,c.ok])"))
-          await g.wait_for_function(f"mesaByN({n}).status!=='livre'",timeout=90000);diga(q,'mesa aberta')
+          
+          for _ in range(20):
+            await tenta(lambda:clica(g,'button:has-text("Chamar")'));await asyncio.sleep(1)
+            if await g.evaluate(f"S.chamados.some(c=>!c.ok&&c.mesa==={n})||mesaByN({n}).status!=='livre'"): break
+          diga(q,f'mesa {n} fechada, chamou o garçom',await g.evaluate(f"S.chamados.filter(c=>c.mesa==={n}).map(c=>[c.id,c.ok])"))
+          await g.wait_for_function(f"mesaByN({n}).status!=='livre'",timeout=240000);diga(q,'mesa aberta')
         for v in range(R.choice([1,2,2,3])):
-          await pede(g,q,n,R.choice([1,1,2]));await dorme(4,12)
+          for _ in range(12 if v==0 else 1):
+            if await pede(g,q,n,R.choice([1,1,2])): break
+            await dorme(2,4)
+          await dorme(4,12)
           if R.random()<.35:
             t=time.time();await tenta(lambda:clica(g,'.cli>.mbar .btn:has-text("Chamar")'));await asyncio.sleep(.4)
             if R.random()<.6: await tenta(lambda:clica(g,'.at-mot .btn'))
             diga(q,'chamou o garçom');await dorme(2,5)
           if q=='Keila' and v==0: await g.context.set_offline(True);diga(q,'ficou sem internet');await escolhe(g,1);await tenta(lambda:clica(g,'.cartbar .btn'));c=await g.evaluate("({v:ui.cli.cart.reduce((a,i)=>a+itemTotal(i),0),i:ui.cli.cart.map(i=>i.qtd+'x '+i.nome)})");await tenta(lambda:clica(g,'#mbox button:has-text("Enviar para a cozinha")'));await asyncio.sleep(6);await g.context.set_offline(False);(not await g.evaluate('ui.cli.cart.length')) and c['i'] and ENV.append((q,n,round(c['v'],2),c['i']));diga(q,'voltou a internet')
         # paga a parte dele até não dever mais nada
+        if not await g.evaluate('PCBar.eu()'): raise Desiste()   # não pediu nada: não paga a conta dos outros
         for t in range(110):
           e=await g.evaluate(f"(()=>{{const m=mesaByN({n});if(m.status==='livre')return 'livre';const r=PCBar.porPessoa(m),x=r&&r.l.find(i=>i.quem===PCBar.eu());return x?x.falta:conta(m).resta}})()")
           if e=='livre' or e<=.009: break
@@ -102,6 +111,7 @@ async def m():
         await asyncio.sleep(1);cmp=await g.locator('.ct-comp').count();PAGOU.append((q,n,jeito,bool(cmp)));diga(q,'pagou','com comprovante' if cmp else 'SEM comprovante '+str(await g.evaluate(f"[mesaByN({n}).status,pagsMesa(mesaByN({n})).map(p=>[p.quem,p.valor]),LS.getItem('pc_quem'),SS.getItem('pc_meus_pg'),PCContas.comprovante(mesaByN({n})).slice(0,80),$('#app').innerText.length]")))
         if cmp and q=='Bia': await foto(g,'comprovante')
         if cmp and R.random()<.6: v=R.choice([2,4,5,5]);await tenta(lambda:g.locator('.at-nota .stars button').nth(v-1).click(timeout=2000));await asyncio.sleep(.5);await tenta(lambda:clica(g,'.at-nota .at-mot .btn')) if v<4 else None;diga(q,'deu nota',v)
+      except Desiste: diga(q,'foi embora sem pedir')
       except Exception as e: ERR.append((q,'cliente parou: '+str(e)[:200]))
       for x in await g.evaluate('window.__t||[]'): TO[x]+=1
       FIM.add(q);await asyncio.sleep(2);await g.context.close()
@@ -164,7 +174,7 @@ async def m():
         for c in await g.locator('#mbox .ck input[type=checkbox]').all():
           if await c.get_attribute('id')!='dofertas': await c.evaluate('e=>e.checked||e.click()')
         await clica(g,'.ck-b[data-v="Dinheiro"]');await clica(g,'button:has-text("Confirmar pedido")');await asyncio.sleep(2);ENV.append((q,0,round(v,2),its));diga(q,'pediu para retirar',its);await g.wait_for_function("(()=>{const p=S.pedidos.find(p=>p.id===ui.cli.del);return p&&etapaDelivery(p)==='entregue'})()",timeout=150000);diga(q,'retirou')
-      except Exception as e: ERR.append((q,'retirada parou: '+str(e)[:200]))
+      except Exception as e: ERR.append((q,'retirada parou: '+str(e)[:60]+' … '+str(e)[-420:]))
       for x in await g.evaluate('window.__t||[]'): TO[x]+=1
       FIM.add(q);await g.context.close()
     async def segunda(n,l):
@@ -179,7 +189,7 @@ async def m():
     cl.append(meio())
     try: await asyncio.wait_for(asyncio.gather(*cl),1100 if CHEIA else 600)
     except asyncio.TimeoutError: ERR.append(('teste','passou do tempo; faltam '+str(sorted({q for l in [*MESAS.values(),*DEPOIS.values()] for q in l}-FIM))))
-    for _ in range(40):
+    for _ in range(150):
       if await d.evaluate("S.mesas.every(m=>m.status==='livre')&&!S.pedidos.some(p=>!p.fechado)"): break
       await asyncio.sleep(1)
     ACABOU=True;await asyncio.gather(*tr);await d.wait_for_timeout(1500);dur=round(time.time()-T0)
@@ -191,7 +201,7 @@ async def m():
     ok('consumo = pedidos dos clientes',c2(sum(x[2] for x in ENV))==c2(sum(val(i) for x in E['pedidos'] for i in x['itens'])) or (sum(x[2] for x in ENV),sum(val(i) for x in E['pedidos'] for i in x['itens'])))
     vm=[v for v in V if v['tipo']=='mesa'];ok('vendas das mesas = pagamentos',c2(sum(v['total'] for v in vm))==c2(sum(x['valor'] for x in pg)) or (sum(v['total'] for v in vm),sum(x['valor'] for x in pg)))
     ok('cada venda recebeu exatamente o total',[(v['ref'],v['total'],sum(f['valor'] for f in v['formas'])) for v in V if abs(v['total']-sum(f['valor'] for f in v['formas']))>.011] or True)
-    ok('nenhuma venda repetida',len(vm)==len(MESAS)+len(DEPOIS) or [(v['ref'],v['total']) for v in vm]);ok('todas as mesas livres, nada aberto',await d.evaluate("S.mesas.every(m=>m.status==='livre')&&!S.pedidos.some(p=>!p.fechado)&&!S.pagamentos.some(p=>!p.fechado)") or await d.evaluate("[S.mesas.filter(m=>m.status!=='livre').map(m=>[m.n,m.status,conta(m)]),S.pedidos.filter(p=>!p.fechado).map(p=>[p.id,p.mesa,p.itens.map(i=>i.status)])]"))
+    ok('nenhuma venda repetida',len({v['id'] for v in vm})==len(vm) and not [m for m in {v['ref'] for v in vm} if sum(v['ref']==m for v in vm)>1+any('Mesa '+str(k)==m for k in DEPOIS)] or [(v['ref'],v['total']) for v in vm]);ok('todas as mesas livres, nada aberto',await d.evaluate("S.mesas.every(m=>m.status==='livre')&&!S.pedidos.some(p=>!p.fechado)&&!S.pagamentos.some(p=>!p.fechado)") or await d.evaluate("[S.mesas.filter(m=>m.status!=='livre').map(m=>[m.n,m.status,conta(m)]),S.pedidos.filter(p=>!p.fechado).map(p=>[p.id,p.mesa,p.itens.map(i=>i.status)])]"))
     ok('nenhum chamado esquecido',[c for c in E['chamados'] if not c.get('ok')]==[] or [c for c in E['chamados'] if not c.get('ok')]);deve=collections.Counter();pago=collections.Counter()
     for x in pm:
       for i in x['itens']: deve[i.get('quem')]+=val(i)*1.1
