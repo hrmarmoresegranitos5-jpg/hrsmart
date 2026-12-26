@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install edge-tts==7.*
-      - run: for f in midia/roteiro-pedidocerto-5.json midia/roteiro-tela-pc.json; do python midia/gerar_voz.py $f; done
+      - run: for f in midia/roteiro-area-*.json; do python midia/gerar_voz.py $f; done
       - run: |
           mkdir -p /tmp/v && cp -r midia/voz /tmp/v/
           git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"

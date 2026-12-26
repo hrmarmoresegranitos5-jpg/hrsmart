@@ -1,0 +1,58 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+9%",
+ "falas": [
+  [
+   "c_self",
+   "Hoje, a churrascaria. No self-service, pesou o prato, o caixa digita o peso em gramas. Quatro, oito, dois: quatrocentos e oitenta e dois gramas."
+  ],
+  [
+   "c_tab",
+   "Na mesa, o cliente lê o quê erre code e monta a tábua dele: escolhe três carnes, e o preço muda junto."
+  ],
+  [
+   "c_calc",
+   "Não sabe quanto pedir? Ele toca em quantas pessoas são, e o sistema sugere a carne, o pão de alho e o refrigerante."
+  ],
+  [
+   "c_cx",
+   "O pedido chega no caixa. Aceitou, ele aparece na televisão da cozinha, com o tempo de cada um."
+  ],
+  [
+   "c_pr",
+   "Ficou pronto, o caixa dá um toque, e o garçom já sabe que é pra levar."
+  ],
+  [
+   "c_brasa",
+   "Saiu carne da brasa agora? Um toque avisa no cardápio, e quem está na mesa já pede."
+  ],
+  [
+   "c_conta",
+   "Na hora de pagar, a conta já vem somada. Dá pra dividir, e receber em Pix, cartão ou dinheiro."
+  ],
+  [
+   "c_marm",
+   "Tem plano de marmitas? O cliente paga o mês, e um toque manda todas as do dia pra cozinha. Você vê quem pagou, e quantas faltam."
+  ],
+  [
+   "c_res",
+   "Reserva de mesa? É marcar o dia, a hora e quantas pessoas. No dia, o garçom já vê no celular dele."
+  ],
+  [
+   "c_fz",
+   "O sistema ainda calcula quantos quilos de carne tirar do freezer pra amanhã."
+  ],
+  [
+   "c_lucro",
+   "E só o dono vê o estudo de lucro: em que dia do mês a casa começa a lucrar, e quanto sobra em cada produto."
+  ],
+  [
+   "c_contr",
+   "A gente instala no local, treina a sua equipe, e dá suporte enquanto a assinatura estiver ativa. E, se quiser, com atendente de I Á no WhatsApp."
+  ],
+  [
+   "c_fim",
+   "Pedido Certo, na sua churrascaria. Chama no direct, e peça uma demonstração. Agá Érre Smart."
+  ]
+ ]
+}
