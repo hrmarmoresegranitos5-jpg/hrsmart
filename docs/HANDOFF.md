@@ -1,4 +1,12 @@
 # Handoff — onde paramos (16/12/2026, tarde)
+- **Pedido Certo: atendimento das mesas** (26/12, pedido do Hangel: botão Pagar, avisos caindo para os garçons, "Tô indo" some para os outros, agradecer com tudo certinho; SW `pedidocerto-v74`; no ramo `teste-gratis`, espera o sim dele junto com contas das mesas e a correção dos cortes). `atende.js|css` (`PCAtende`), todos os ramos:
+  · Cliente: "Pagar" (minha parte, tudo, dividir igual; Pix, cartão, dinheiro com troco). Chamar garçom continua em um toque; depois pode dizer o que precisa ou desistir. Vê "Ana está indo até você".
+  · Garçom: aviso cai do alto (`#atQ`, som e vibração, chave de som), "Tô indo" (`por`/`indo` no chamado), Passar, ficha para agradecer, receber na mesa (função `garrecebe`, liga/desliga em Funções). Pedido pronto também tem dono (`leva` no item).
+  · 2 min sem ninguém ir: cai de novo em vermelho. Disse que ia e passou de 6 min: volta para os outros.
+  · Chamado `pagou` só o sistema cria (`acerta`, id `ag`+pagamento), nunca o cliente; se o próprio garçom recebeu, não manda agradecer. Cada pagamento fecha um pedido de pagamento só (`ch`).
+  · Dono: tempo médio para ir à mesa, por garçom, em Relatórios (últimos 2 dias, é o que a nuvem guarda).
+  · Servidores: `regras.js`, `avisos.js` (nuvem, **publicar o worker à mão**) e `desktop-pedidocerto/mesclar.js` (vai no próximo programa do notebook).
+  · Testes: `testes/atende.py`, `regras.js`, `seguranca.js`, `aparelhos.py`. Apresentação com 24 passos. O vídeo do Barão não mostra esta parte.
 - **Pedido Certo: contas das mesas** (25/12, pedido do Hangel: "ninguém sair sem pagar ou pagar e o garçom cobrar"; SW `pedidocerto-v73`; no ramo `teste-gratis`, espera o sim dele). `contas.js|css` (`PCContas`), vale para todos os ramos:
   · A situação sai da conta (`sit`), não do rótulo: `acerta()` roda em cada `save()`; pediu depois de pagar volta a dever. `fecharMesa` só libera com zero faltando.
   · Garçom: mesa verde "Pago", laranja "falta", filtro Falta pagar/Pagas, avisos em Fazer agora (paga, pediu depois de pagar, conta pedida há mais de 10 min), aviso com som quando alguém paga em outro aparelho, quem pagou (forma, hora, quem recebeu, código).
