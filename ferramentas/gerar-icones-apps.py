@@ -11,6 +11,7 @@ D = {
  'celulares': f'''<rect x="168" y="112" width="176" height="288" rx="38" fill="#fff"/><rect x="190" y="150" width="132" height="196" rx="14" fill="#232a8c"/><rect x="232" y="362" width="48" height="12" rx="6" fill="#232a8c"/><path d="M222 250l24 24 46-50" fill="none" stroke="{V}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>''',
  'pedidocerto': f'''<path d="M160 116h192a18 18 0 0 1 18 18v262l-38-24-38 24-38-24-38 24-38-24-38 24V134a18 18 0 0 1 18-18z" fill="#fff"/><path d="M196 176h120M196 222h76" stroke="#232a8c" stroke-width="20" stroke-linecap="round"/><path d="M212 296l32 32 60-64" fill="none" stroke="#12a884" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>''',
  'dono': f'''<g fill="#fff"><rect x="136" y="268" width="58" height="112" rx="16"/><rect x="227" y="212" width="58" height="168" rx="16"/><rect x="318" y="148" width="58" height="232" rx="16"/></g><path d="M140 214l74-66 44 28 66-58" fill="none" stroke="{V}" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>''',
+ 'marmoraria': f'''<path d="M126 196h260v58H126z" fill="#fff"/><path d="M126 254h260v26H126z" fill="#c9d2ff"/><path d="M206 196v30a50 26 0 0 0 100 0v-30z" fill="#232a8c"/><path d="M152 300h52v84h-52zM308 300h52v84h-52z" fill="#fff"/><path d="M256 176v-34a24 24 0 0 1 48 0" fill="none" stroke="{V}" stroke-width="20" stroke-linecap="round"/>''',
 }
 for n, d in D.items():
     for arq, w, e in ((f'{n}-180', 180, 1), (f'{n}-192', 192, 1), (f'{n}-512', 512, 1), (f'{n}-m-512', 512, .8)):
