@@ -1,14 +1,14 @@
 # Apresentação do bar: todos os passos acham o que mostram, o cartão não cobre a tela, a voz está gravada, a demonstração volta limpa; cards "como funciona" em cada tela.
-# Uso, na raiz: python3 -m http.server 8765 e python3 testes/mostra.py
+# Uso, na raiz: python3 -m http.server 8765 e python3 testes/mostra.py [loja]   (barao, ponto3)
 import sys,json,os
 from playwright.sync_api import sync_playwright
-U='http://localhost:8765/pedidocerto/index.html'; ruim=0
+U='http://localhost:8765/pedidocerto/index.html'; ruim=0; LOJA=sys.argv[1] if len(sys.argv)>1 else 'barao'
 def diz(ok,*a):
     global ruim; ruim+=not ok; print('ok  ' if ok else 'ERRO',*a)
 with sync_playwright() as p:
     b=p.chromium.launch()
     for W,H,cs in ((390,844,'dark'),(360,740,'light'),(393,700,'dark'),(360,620,'dark'),(1366,768,'dark')):
-        cel=W<900; c=b.new_context(viewport={'width':W,'height':H},service_workers='block',is_mobile=cel,has_touch=cel,color_scheme=cs,locale='pt-BR',timezone_id='America/Bahia'); c.add_init_script("localStorage.setItem('hr_voz','0')"); g=c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)[:200])); g.on('console',lambda m:'apresentação' in m.text and er.append(m.text)); g.clock.install(time='2026-12-29T12:30:00-03:00'); g.goto(U+'?loja=barao&sistema'); g.wait_for_timeout(2000); g.clock.run_for(1500); n=f'{W}x{H}'
+        cel=W<900; c=b.new_context(viewport={'width':W,'height':H},service_workers='block',is_mobile=cel,has_touch=cel,color_scheme=cs,locale='pt-BR',timezone_id='America/Bahia'); c.add_init_script("localStorage.setItem('hr_voz','0')"); g=c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)[:200])); g.on('console',lambda m:'apresentação' in m.text and er.append(m.text)); g.clock.install(time='2026-12-29T12:30:00-03:00'); g.goto(U+f'?loja={LOJA}&sistema'); g.wait_for_timeout(2000); g.clock.run_for(1500); n=f'{W}x{H}'
         diz(g.is_visible('#mo-capa .pri'),n,'capa abre sozinha na primeira vez'); g.click('#mo-capa .pri'); tot=g.evaluate('PCMostra.passos.length'); vistos=[]; sobra=[]; estoura=[]
         for _ in range(3000):
             g.evaluate("document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}})")   # o relógio do teste corre mais que as animações
@@ -36,7 +36,7 @@ with sync_playwright() as p:
             voz=g.evaluate("PCMostra.falas().map(x=>HRVoz.codigo(HRVoz.limpar(x)))"); l=json.load(open('kit/apresentacao/voz/lista.json')); diz(all(k in l and os.path.getsize(f'kit/apresentacao/voz/{k}.mp3')>8000 for k in voz),n,'todas as falas gravadas',len(voz))
         c.close()
     # cardápio puro (link do cliente) não tem apresentação; as outras lojas seguem com a delas
-    for q,tem in (('?loja=barao',False),('?ramo=pizzaria',True)):
+    for q,tem in ((f'?loja={LOJA}',False),('?ramo=pizzaria',True)):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); g=c.new_page(); g.goto(U+q); g.wait_for_timeout(1500); diz(not g.locator('#mo-capa').count(),q,'sem capa'); g.evaluate("tour(0)"); g.wait_for_timeout(300); diz(bool(g.locator('#tour').count())==tem,q,'apresentação própria' if tem else 'só o cardápio'); c.close()
     b.close()
 print('Tudo certo' if not ruim else f'{ruim} erro(s)'); sys.exit(bool(ruim))

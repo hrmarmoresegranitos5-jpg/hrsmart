@@ -36,7 +36,7 @@
   const dono = tab => { SS.setItem('pc_dono', '1'); ui.pn.tab = tab; setView('painel'); };
   const couvert = () => { mesaByN(5).couv = { n: 2, v: 10 }; };
 
-  const preco0 = () => document.querySelector('#app td input[type=number]'), PROD = () => [...document.querySelectorAll('#lista .pc')].find(e => visto(e) && /^(\S+\s)?.*Chopp (Brahma|claro)/s.test(e.innerText));
+  const preco0 = () => document.querySelector('#app td input[type=number]'), PROD = () => [...document.querySelectorAll('#lista .pc')].find(e => visto(e) && e.innerText.includes(S.produtos[0].nome)); // o mesmo produto que mudou de preço: o 1º do cardápio
   const aoPreco = () => { let r = preco0(); while (r && r !== document.body) { r = r.parentElement; if (/auto|scroll/.test(getComputedStyle(r).overflowX)) { r.scrollLeft += preco0().getBoundingClientRect().right - r.getBoundingClientRect().right + 10; return; } } };
   /* ---------- roteiro ---------- */
   const CAPS = ['O cliente na mesa', 'O garçom', 'Bar e cozinha', 'O caixa', 'O dono'];

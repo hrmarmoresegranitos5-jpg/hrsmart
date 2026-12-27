@@ -13,6 +13,8 @@ const LOJAS_PC = {                                  // cardápio próprio da loj
   gomes: { titulo: 'Cardápio · Churrascaria Gomes', desc: 'Churrasco inteiro e meio, porções, marmitas e bebidas. Veja o cardápio e peça pelo celular.' },
   barao: { titulo: 'Cardápio · Barão Chopp Bar', desc: 'Chopp gelado, drinks e petiscos em Pilão Arcado. Veja o cardápio, o happy hour e os shows.',
     sis: { titulo: 'O sistema do Barão Chopp Bar', desc: 'Mesa, garçom, cozinha, caixa e o painel do dono. Toque e veja a apresentação em 3 minutos.' } },   // hrsmart.app.br/barao/sistema
+  ponto3: { titulo: 'Cardápio · Ponto 3 Gastrobar', desc: 'Pastéis, hambúrgueres e bebidas em Pilão Arcado. Boa comida, boas resenhas! Cardápio de exemplo.',
+    sis: { titulo: 'O sistema do Ponto 3 Gastrobar', desc: 'Mesa, garçom, cozinha, caixa e o painel do dono. Toque e veja a apresentação em 4 minutos.' } },   // demonstração: hrsmart.app.br/ponto3/sistema
 };                    // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)
 const ATALHOS = {                                   // links curtos pra mandar no WhatsApp
   demo: '/site/#demos',
