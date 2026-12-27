@@ -1,5 +1,5 @@
 /* Guarda a demonstração inteira no aparelho: abre na loja do cliente mesmo sem internet. Só mexe nas cópias dela (adg-). */
-const CACHE = 'adg-v3';
+const CACHE = 'adg-v4';
 const BASE = ['./', '../kit/fontes/archivo.woff2', '../kit/vidro-jateado/vidro-jateado.css', './index.html', './loja/', './painel/', './demo/fb.js?v=2', './demo/seed.js?v=2', './demo/armazem.css?v=2', './demo/barra.js?v=1', './img/logo.svg', ...[1, 2, 3, 4, 5, 6].map(n => `./img/polo-${n}.jpg`), '../kit/apresentacao/apresentacao.css?v=2', '../kit/apresentacao/apresentacao.js?v=2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(async c => {
   await Promise.all(BASE.map(u => c.add(new Request(u, { cache: 'no-cache' })).catch(() => {})));
