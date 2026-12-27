@@ -180,8 +180,16 @@
    "Foto sem ocupar o celular. Tire por aqui e a foto vai para a nuvem na qualidade original. Ela não entra na galeria."
   ],
   [
+   "26d53c95",
+   "O que repor e o que parou. O sistema mostra o que vende e está acabando, e o que está parado na loja."
+  ],
+  [
    "26e3b1fa",
    "Marcou pela internet? O pedido chega aqui com preço, tempo e sinal calculados. Você só confirma."
+  ],
+  [
+   "27292ab3",
+   "Avise-me quando chegar. Se a peça acabou, o cliente deixa o contato. Quando ela chega, você avisa todo mundo."
   ],
   [
    "28186268",
@@ -240,6 +248,10 @@
    "Cada projeto na sua etapa. Toque para avançar, ver as aprovações e marcar o pagamento."
   ],
   [
+   "311239a8",
+   "Localizar uma venda. Ache pelo cliente, pela peça ou pelo número. Dali você imprime de novo ou cancela."
+  ],
+  [
    "3135e29f",
    "Fiado sem caderninho. Quanto cada um deve e o limite. Cobra pelo WhatsApp com um toque."
   ],
@@ -290,6 +302,10 @@
   [
    "3fc389ce",
    "Cada pessoa da mesa coloca o próprio nome e envia o pedido. Ele cai direto no bar e na cozinha, já separado na comanda dela."
+  ],
+  [
+   "41e26af1",
+   "Aniversário do cliente. O sistema avisa quem faz aniversário. Mande os parabéns com um presente."
   ],
   [
    "422d9755",
@@ -404,6 +420,10 @@
    "Pix com QR na hora. F 2 fecha a venda: dinheiro (calcula o troco), cartão, Pix com QR do valor ou fiado."
   ],
   [
+   "5e4c9815",
+   "Nota do fornecedor. Tire foto da nota. A inteligência artificial lê as peças, as cores e os tamanhos, e você confere antes de entrar."
+  ],
+  [
    "5ecd59fa",
    "Olá! Este é o sistema da sua açaiteria. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?"
   ],
@@ -420,6 +440,10 @@
    "Cozinha sem papel. Cada setor vê só o que é dele. Fica amarelo com 10 min e vermelho com 20."
   ],
   [
+   "61453333",
+   "Avaliações. Avaliação com foto só entra no site depois que você aprova."
+  ],
+  [
    "61467413",
    "Mudou o preço, ou acabou um produto? Você altera uma vez aqui, e vale na hora para o cliente, para o garçom e para o caixa."
   ],
@@ -434,6 +458,10 @@
   [
    "6244b89f",
    "Quanto custa? F 6 mostra o preço sem lançar na venda."
+  ],
+  [
+   "628e8e91",
+   "Plaquinha no balcão. O cliente encosta o celular e abre o cartão digital, com WhatsApp, Instagram, site e Wi-Fi."
   ],
   [
    "6298c032",
@@ -484,6 +512,10 @@
    "Puxar comanda. Quem comeu sentado paga na saída: digite o número e a conta entra pronta no caixa."
   ],
   [
+   "68d47c15",
+   "Cupom na impressora. O cupom sai na impressora térmica com o nome da loja. No celular, vira PDF para mandar."
+  ],
+  [
    "69a71dc4",
    "Do corte à entrega. Um toque passa para a próxima etapa. Ficou pronta, a mensagem já vem escrita."
   ],
@@ -510,6 +542,10 @@
   [
    "7313e546",
    "Frito agora. Um toque na cozinha e o cardápio dos clientes mostra que acabou de sair. Vende na hora."
+  ],
+  [
+   "739213bb",
+   "Sem internet, continua. A venda fica guardada no aparelho e sobe sozinha quando a internet volta. Nunca entra duas vezes."
   ],
   [
    "74752c03",
@@ -640,6 +676,10 @@
    "Escolha o período. Hoje, a semana, o mês ou as datas que quiser."
   ],
   [
+   "96666bfe",
+   "Carnê, promissória e boleto. O carnê e a promissória saem impressos. O boleto com cobrança automática é opcional, com a conta da loja no Asaas."
+  ],
+  [
    "968c175c",
    "Hoje. Pedido novo da internet espera você confirmar."
   ],
@@ -698,6 +738,10 @@
   [
    "a382215b",
    "Olá! Este é o sistema da sua lanchonete. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?"
+  ],
+  [
+   "a5ee622e",
+   "Ligue só o que usar. Carnê, orçamento, aniversários e plaquinha têm botão de ligar e desligar."
   ],
   [
    "a64f6ff4",
@@ -760,6 +804,10 @@
    "Olá, Ítalo! Em dois minutinhos eu te mostro o sistema do seu escritório, do pedido até a chave na mão. Vamos lá?"
   ],
   [
+   "b37187bb",
+   "Etiqueta com código de barras. Imprima a etiqueta de cada tamanho e cor, na impressora de etiquetas ou em folha."
+  ],
+  [
    "b4e538f7",
    "Pedidos já organizados. O que vem do WhatsApp e do simulador do site chega aqui pronto para responder."
   ],
@@ -774,6 +822,10 @@
   [
    "b7209e56",
    "E o garçom sempre sabe quem já pagou. Pagou no caixa ou no celular, a mesa fica verde na hora, com o nome de quem pagou. Assim ninguém sai sem pagar, e ninguém é cobrado duas vezes."
+  ],
+  [
+   "b8034142",
+   "Orçamento com foto. Monte com as peças e mande no WhatsApp em PDF ou imagem. Se o cliente fechar, vira venda com um toque."
   ],
   [
    "b8f2dcfe",
@@ -896,6 +948,10 @@
    "Serviços. Preço e tempo daqui valem para a agenda da internet."
   ],
   [
+   "cd3bd37c",
+   "Pix, cartão, dinheiro e carnê. No cartão, o sistema calcula as parcelas e quanto cai na conta. Dá para dividir em duas formas."
+  ],
+  [
    "ce0a149b",
    "Marcar em segundos. Cliente, serviço e barbeiro. O sistema sabe quanto tempo cada corte leva."
   ],
@@ -972,6 +1028,10 @@
    "Etiquetas de preço. Imprime as etiquetas da prateleira com o preço que está no sistema."
   ],
   [
+   "d9fd14cd",
+   "Taxas da maquininha. Copie as taxas uma vez e diga até quantas vezes é sem juros. O caixa e o site seguem a mesma regra."
+  ],
+  [
    "da1b593a",
    "Pediu no balcão, senta e recebe. O pedido fica com a cadeira e mostra o que esquentar. A atendente leva, toca em Entreguei e o cliente paga na saída."
   ],
@@ -994,6 +1054,10 @@
   [
    "dca8f6ce",
    "Estoque sempre em dia. Cada venda baixa sozinha. O que está acabando ou perto de vencer aparece separado."
+  ],
+  [
+   "e07961b7",
+   "Melhores clientes e comissão. Quem mais compra, quem sumiu e quanto cada vendedor tem para receber."
   ],
   [
    "e0d83499",
@@ -1022,6 +1086,10 @@
   [
    "e76d1934",
    "Toca e vende. Pão, salgado e café ficam em botões, os mais vendidos primeiro. O pão pergunta quantos; o de quilo pede o peso."
+  ],
+  [
+   "ea4d3184",
+   "Troca e devolução. Toque em Devolução e bipe a peça. Ela volta para o estoque sozinha."
   ],
   [
    "eb121ed1",
@@ -1056,6 +1124,10 @@
    "Recebe em Pix, cartão ou dinheiro, com o troco já calculado. Dá para receber a conta inteira ou só a parte de cada um, e imprimir se quiser."
   ],
   [
+   "f1ff1420",
+   "Preço de venda na hora. Na peça nova, coloque o preço de compra e a margem. O preço de venda sai pronto."
+  ],
+  [
    "f2472164",
    "A marmoraria num olhar. O que espera resposta, o que fechou no mês e o que falta receber. Toque no número para abrir a lista."
   ],
@@ -1066,6 +1138,10 @@
   [
    "f44ad190",
    "O que o cliente vê. Ele abre um link, sem senha, e acompanha em que etapa está o projeto."
+  ],
+  [
+   "f52cffe5",
+   "Lucro do mês. Vendido, custo das peças, despesas e taxas. No fim, o que sobrou de verdade."
   ],
   [
    "f59b87e4",
