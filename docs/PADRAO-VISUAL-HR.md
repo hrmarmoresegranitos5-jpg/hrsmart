@@ -181,6 +181,12 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
    · **LGPD:** "Trocar" sempre à vista (celular emprestado), com "Apagar meus dados deste aparelho"; mostra só o final do WhatsApp; apaga sozinho depois de 1 ano parado; a política de privacidade explica. O aceite continua sendo marcado por ela, nunca vem marcado. Nunca guardar CPF, cartão, ficha de saúde nem senha.
    · Testar: `testes/cliente-lembrada.py`.
 65. **Som na abertura da HR Smart** (decisão do Hangel 27/12/2026, `kit/abertura/som.js`): todo sistema que abre com a logo da HR Smart, inclusive o painel, toca a batida grave no instante em que a barrinha encaixa no R. Carregar `som.js` antes da animação e chamar `HRSom.abre(ms até o encaixe)`; uma vez por abertura, chave "Som ao abrir" em Ajustes (`data-hrsom`). Nunca em página de cliente (agendar, cardápio, catálogo, cartão). No iPhone fica em silêncio: a Apple só libera som depois de um toque.
+66. **Vídeo sem pausa, animado e com voz empolgada** (decisão do Hangel 27/12/2026: "tire as pausas sempre, padrão HR, coloque animações e a voz com entusiasmo"). Vale para todo vídeo da HR Smart, de cliente ou nosso.
+   · **Sem pausa:** cortar o silêncio do começo, do fim e do meio das falas (nada acima de 0,1 s), e emendar uma cena na outra. A imagem nunca fica parada esperando a voz.
+   · **Voz com entusiasmo:** Francisca, `taxa` +15% e `tom` +7Hz, frases curtas com exclamação e pergunta ("Bipou, vendeu!"). Nada de voz robótica.
+   · **Animado:** cada cena entra e sai com movimento, título que salta palavra por palavra, aproximação no ponto do toque, selo com o resultado ("Estoque −1") e legenda que acompanha a voz. Só mostrar o que o sistema faz mesmo.
+   · **Instagram:** a conversa só aceita vídeo de até 1 minuto: entregar em partes de no máximo 58 s, cada uma com trilha própria, além do vídeo inteiro para o WhatsApp.
+   · **Modelo:** `midia/video-armazem/` (`corta.py` tira as pausas, `palco.html` anima, `partes.py` divide).
 
 ## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.

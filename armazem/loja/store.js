@@ -1,6 +1,6 @@
-import {initializeApp} from '../demo/fb.js?v=2';
+import {initializeApp} from '../demo/fb.js?v=3';
 import { corHex } from './cores.js?v=1';
-import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc as _getDoc,addDoc as _addDoc,onSnapshot as _onSnapshot,query,orderBy,where,limit,getDocs as _getDocs,getAggregateFromServer,average,count,serverTimestamp} from '../demo/fb.js?v=2';
+import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc as _getDoc,addDoc as _addDoc,onSnapshot as _onSnapshot,query,orderBy,where,limit,getDocs as _getDocs,getAggregateFromServer,average,count,serverTimestamp} from '../demo/fb.js?v=3';
 document.addEventListener('error', event => {
   const img = event.target;
   if (img instanceof HTMLImageElement && img.hasAttribute('data-remover-se-falhar')) img.remove();

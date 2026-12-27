@@ -10,7 +10,7 @@
    ============================================================ */
 import { poePriv, apaga } from './privado.js?v=1';
 import { toast, confirmDialog, openSheet, icon } from './ui.js';
-import { abrirLote, garanteCodigos } from './etiquetas.js?v=19';
+import { abrirLote, garanteCodigos } from './etiquetas.js?v=20';
 
 let D = null;
 const KEY = 'bc-ia-chave';
@@ -265,7 +265,7 @@ async function acabamento(gs, bt) {
       bt.textContent = `Peça ${n}/${fazer.length}: escrevendo a descrição…`;
       try {
         const b64 = (await Promise.all((g.fotos || []).slice(0, 2).map(f => reduz(f.file)))).filter(Boolean);
-        const { escreveDescricao } = await import('./descricao.js?v=7');
+        const { escreveDescricao } = await import('./descricao.js?v=8');
         const tx = await escreveDescricao({ nome: g.produto, categoria: g.cat, referencia: g.ref || '', tamanhos: [...new Set(g.linhas.map(l => l.sz).filter(Boolean))].join(', '), cores: [...new Set(g.linhas.map(l => l.cor).filter(Boolean))].join(', ') }, b64, D.C?.name);
         if (tx) dados.description = tx;
       } catch (e) { console.warn('descrição', e); }

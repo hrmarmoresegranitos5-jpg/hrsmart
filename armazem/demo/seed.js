@@ -49,11 +49,12 @@ export function semente(H) {
   const vende = (n, h, m, forma) => {
     const its = Array.from({ length: rnd() < .35 ? 2 : 1 }, () => { const [pid, key] = um(V.slice(0, rnd() < .7 ? 84 : V.length)), q = products[pid], base = q.onSale ? q.salePrice : (forma === 'pix' || forma === 'dinheiro') ? q.precoVista : q.price; return { pid, key, nome: q.name, label: key.split('|').filter(Boolean).join(' · '), code: q.barcodes[key], preco: base, qtd: 1, custo: p[pid].custo }; });
     const t = r2(its.reduce((a, x) => a + x.preco, 0)), v = { itens: its, subtotal: t, desconto: 0, total: t, descontoVista: 0, forma, cliente: '', clienteId: '', em: em(n, h, m), data: dia(n), por: 'loja@armazemdagrife.demo', status: 'ok', numero: ++num, vendedor: um(['Vendedor 1', 'Vendedor 2']) };
-    if (rnd() < .3) { const k = 'c' + (1 + Math.floor(rnd() * 8)); v.clienteId = k; v.cliente = clientes[k].nome; }
+    if (rnd() < .3) { const k = 'c' + (1 + Math.floor(rnd() * 7)); v.clienteId = k; v.cliente = clientes[k].nome; }
     if (forma === 'credito') { const k = t > 200 ? 3 : um([1, 2, 3]); Object.assign(v, { parcelasCartao: k, valorParcela: r2(t / k), jurosCartao: 0, taxaMaquina: TX[k], liquidoMaquina: r2(t * (1 - TX[k] / 100)) }); }
     if (forma === 'debito') Object.assign(v, { taxaMaquina: 1.4, liquidoMaquina: r2(t * .986) });
     vendas['v' + String(num).padStart(4, '0')] = v; return v;
   };
+  { const v = vende(-112, 16, 10, 'pix'); v.cliente = clientes.c8.nome; v.clienteId = 'c8'; }
   const F = ['pix', 'pix', 'pix', 'credito', 'credito', 'debito', 'dinheiro'];
   for (let n = -75; n < 0; n++) { const w = new Date(dia(n) + 'T12:00:00Z').getUTCDay(); if (!w) continue; const q = (w === 6 ? 5 : 2) + Math.floor(rnd() * 4); for (let k = 0; k < q; k++) vende(n, 8 + Math.floor(k * 9 / q), Math.floor(rnd() * 60), um(F)); }
   [['pix', 0, 1], ['credito', 0, 2], ['dinheiro', 0, 3], ['pix', 0, 4]].forEach(([f], i) => { vende(0, 0, i, f).em = agora(4 - i); });
