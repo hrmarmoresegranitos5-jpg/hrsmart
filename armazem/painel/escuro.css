@@ -1,0 +1,268 @@
+@media (prefers-color-scheme:dark){
+:root{color-scheme:dark;--ink:#e6e6e6;--line:#34312c;--muted:#b3a9ae;--bad-soft:#2a2420}
+html,body{background:#0f0f10!important;color:#e6e6e6}
+html body .btn-soft,html body .secondary{background:#1c1b19!important;border-color:#34312c!important}
+html body .btn-soft:hover,html body .secondary:hover{background:#1c1b19!important;color:#e6e6e6!important}
+html body .spin{border-color:#34312c!important}
+html body .btn-soft .spin,html body .secondary .spin{border-color:#34312c!important}
+html body .status.ok{background:#1c1b19!important}
+html body .toast-act{background:#1c1b19!important}
+html body .toast-act:active{background:#1c1b19!important;color:#e6e6e6!important}
+html body .dialog{background:#1c1b19!important;color:#e6e6e6!important}
+html body .dialog-ic{background:#1c1b19!important}
+html body .dialog-field{color:#e6e6e6!important}
+html body .dialog-field input{background:#1c1b19!important;color:#e6e6e6!important}
+html body .sheet{background:#1c1b19!important;color:#e6e6e6!important}
+html body .sheet-grab{background:#1c1b19!important;color:#e6e6e6!important}
+html body .sheet-close{background:#1c1b19!important}
+html body .field .lbl{color:#e6e6e6!important}
+html body .chip{background:#1c1b19!important;color:#e6e6e6!important}
+html body .chip.on{background:#1c1b19!important}
+html body .chip.add{border-color:#34312c!important}
+html body .chip.rmv{background:#1c1b19!important;border-color:#34312c!important}
+html body .cat-add input{color:#e6e6e6!important}
+html body .ibtn{background:#1c1b19!important}
+html body .ptile{background:#1c1b19!important;color:#e6e6e6!important}
+html body .ptile.add{border-color:#34312c!important}
+html body .ptile.add:active{background:#1c1b19!important;color:#e6e6e6!important}
+html body .ptile.load{background:#1c1b19!important;color:#e6e6e6!important}
+html body .ptile.load .spin{border-color:#34312c!important}
+html body .vpick{border-color:#34312c!important}
+html body .vpick:active{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vbar{background:#1c1b19!important;color:#e6e6e6!important}
+html body .settings-shell .checkline input[type=checkbox]{background:#1c1b19!important;color:#e6e6e6!important}
+html body .admin-item .ph{background:#1c1b19!important}
+html body .admin-item b{color:#e6e6e6!important}
+html body .admin-item-actions .ibtn{background:#1c1b19!important}
+html body .draft{background:#1c1b19!important;color:#e6e6e6!important;border-color:#34312c!important}
+html body .stk.out{background:#1c1b19!important}
+html body .stk.low{background:#1c1b19!important}
+html body .restock{background:#1c1b19!important;color:#e6e6e6!important;border-color:#34312c!important}
+html body .restock button{border-color:#34312c!important}
+html body .install-card{background:#1c1b19!important;color:#e6e6e6!important}
+html body #storeLink{background:#1c1b19!important}
+html body #logout.logout{background:#1c1b19!important}
+html body #storeLink:active,html body #logout.logout:active{background:#1c1b19!important;color:#e6e6e6!important}
+html body .settings-shell .step{background:#1c1b19!important;color:#e6e6e6!important}
+html body .step-sub{color:#e6e6e6!important}
+html body .vit-ph{background:#1c1b19!important}
+html body .vit-info b{color:#e6e6e6!important}
+html body .vit-info #vitPrice{color:#e6e6e6!important}
+html body .admin-item-actions .pill{background:#1c1b19!important}
+html body .admin-item-actions .pill:active{background:#1c1b19!important;color:#e6e6e6!important}
+html body body{color:#e6e6e6!important}
+html body .brand{color:#e6e6e6!important}
+html body .crown{color:#e6e6e6!important}
+html body .eyebrow{color:#e6e6e6!important}
+html body .codebox{background:#1c1b19!important;color:#e6e6e6!important}
+html body .pc-top img,html body .pc-top .ph{background:#1c1b19!important;color:#e6e6e6!important}
+html body .pc-est div{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cd-p{background:#1c1b19!important}
+html body .cd-p img,html body .cd-p i{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-scan input{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-it{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-it img,html body .vd-it>i{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-pag{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-venda{background:#1c1b19!important;color:#e6e6e6!important}
+html body .imp-lista>div{background:#1c1b19!important;color:#e6e6e6!important}
+html body .imp-lista>div>div{border-color:#34312c!important}
+html body .vd-troco{background:#1c1b19!important;color:#e6e6e6!important}
+html body body.modo-balcao{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-it.dev{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-carne{background:#1c1b19!important;color:#e6e6e6!important}
+html body .g-resumo>div{background:#1c1b19!important;color:#e6e6e6!important}
+html body .g-resumo .alerta{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cl-it{background:#1c1b19!important}
+html body .cl-top>div{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cn{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cn-h span{background:#1c1b19!important}
+html body .cn-h span.ok{background:#1c1b19!important}
+html body .cn-p{border-color:#34312c!important}
+html body .cx-barras{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-acr{background:#1c1b19!important;color:#e6e6e6!important}
+html body .pl-top{background:#1c1b19!important;color:#e6e6e6!important}
+html body .pl-foto{background:#1c1b19!important;border-color:#34312c!important}
+html body .et-prev{background:#1c1b19!important;color:#e6e6e6!important}
+html body .et-prev .et{background:#1c1b19!important;color:#e6e6e6!important}
+html body .et-prev .et.preta .bc{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cl-novo{background:#1c1b19!important;border-color:#34312c!important}
+html body .cx-per{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cx-k em.down{color:#e6e6e6!important}
+html body .cx-graf{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cx-fb{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cx-lista button{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cx-lista button small em.down{color:#e6e6e6!important}
+html body .rs-sec{background:#1c1b19!important;color:#e6e6e6!important}
+html body .rs-alerta{background:#1c1b19!important;color:#e6e6e6!important}
+html body .rs-meta .rs-mb{background:#1c1b19!important;color:#e6e6e6!important}
+html body .rs-l span.ok{background:#1c1b19!important}
+html body .rs-l span.amb{background:#1c1b19!important}
+html body .rs-l span.red{background:#1c1b19!important;color:#e6e6e6!important}
+html body .pl-fora{background:#1c1b19!important}
+html body .nf-g{background:#1c1b19!important;color:#e6e6e6!important}
+html body .nf-ls>div{border-color:#34312c!important}
+html body .et-ach button{background:#1c1b19!important;color:#e6e6e6!important}
+html body #productLucro{background:#1c1b19!important}
+html body .mais-info{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-cred{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-cred-t{color:#e6e6e6!important}
+html body .vd-cred-t .linkbtn{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-pc{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-cr-big{color:#e6e6e6!important}
+html body .vd-cr-tag.s{background:#1c1b19!important}
+html body .vd-cr-tag.j{background:#1c1b19!important}
+html body .vd-cr-l{color:#e6e6e6!important}
+html body .cc-card{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cc-card h4{color:#e6e6e6!important}
+html body .cc-row{border-color:#34312c!important}
+html body .cc-tx b{color:#e6e6e6!important}
+html body .cc-b{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cc-v{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cc-ex{background:#1c1b19!important;color:#e6e6e6!important}
+html body .aj-smart{background:#1c1b19!important;color:#e6e6e6!important}
+html body .aj-smart li{color:#e6e6e6!important}
+html body .aj-bt{background:#1c1b19!important;color:#e6e6e6!important}
+html body .aj-volta{background:#1c1b19!important}
+html body #tour{background:#1c1b19!important;color:#e6e6e6!important}
+html body #tour .tour-ic{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cc-dica{color:#e6e6e6!important}
+html body .cc-aviso{background:#1c1b19!important}
+html body .cc-salvar{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cc-atalho{background:#1c1b19!important;color:#e6e6e6!important}
+html body .cc-tab .cc-tabela .cc-tr{border-color:#34312c!important}
+html body .ec-mais{background:#1c1b19!important;color:#e6e6e6!important}
+html body .ec-mais>summary span{color:#e6e6e6!important}
+html body .ec-mais[open]>summary span{color:#e6e6e6!important}
+html body .ec-cep-st small{color:#e6e6e6!important}
+html body .ec-lim{color:#e6e6e6!important}
+html body .ec-mais input.erro{background:#1c1b19!important;color:#e6e6e6!important}
+html body .ec-form label{color:#e6e6e6!important}
+html body .ec-form label input:not([type=checkbox]),html body .ec-form textarea{background:#1c1b19!important;color:#e6e6e6!important}
+html body .pl-top{background:#1c1b19!important;color:#e6e6e6!important}
+html body .pl-fil select{background:#1c1b19!important;color:#e6e6e6!important}
+html body .pl-est.ok{background:#1c1b19!important}
+html body .pl-est.low{background:#1c1b19!important}
+html body .pl-est.out{background:#1c1b19!important;color:#e6e6e6!important}
+html body .pl-acts .pl-apaga{background:#1c1b19!important;color:#e6e6e6!important;border-color:#34312c!important}
+html body .pl-acts .pl-apaga:hover{background:#1c1b19!important;color:#e6e6e6!important}
+html body .imp-b{background:#1c1b19!important;color:#e6e6e6!important}
+html body .imp-b:hover{background:#1c1b19!important;color:#e6e6e6!important}
+html body .pt-h{background:#1c1b19!important}
+html body .pt-r{background:#1c1b19!important;color:#e6e6e6!important;border-color:#34312c!important}
+html body .pt-r:hover,html body .pt-r.on{background:#1c1b19!important;color:#e6e6e6!important}
+html body .pt-r .z{color:#e6e6e6!important}
+html body .vd-op{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-op:hover{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-aj>summary{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-aj[open]>summary{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-aj-c{background:#1c1b19!important;color:#e6e6e6!important}
+html body .lv-h{background:#1c1b19!important}
+html body .lv-r{background:#1c1b19!important;color:#e6e6e6!important;border-color:#34312c!important}
+html body .lv-r:hover{background:#1c1b19!important;color:#e6e6e6!important}
+html body .lv-r.canc{background:#1c1b19!important;color:#e6e6e6!important}
+html body .lv-r.canc>b{color:#e6e6e6!important}
+html body .lv-c{color:#e6e6e6!important}
+html body .lv-f input,html body .lv-f select{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-div-tg{background:#1c1b19!important}
+html body .vd-div-tg.on{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-div-c{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-div-c select{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-cart{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vd-cab{border-color:#34312c!important}
+html body #vdItens .vd-it{border-color:#34312c!important}
+html body .vd-mini>*{background:#1c1b19!important;color:#e6e6e6!important}
+html body .lj-g{background:#1c1b19!important;color:#e6e6e6!important}
+html body .lj-g>summary:hover{background:#1c1b19!important;color:#e6e6e6!important}
+html body .lj-ic{background:#1c1b19!important;color:#e6e6e6!important}
+html body .lj-tx b{color:#e6e6e6!important}
+html body .lj-g[open]>summary{border-color:#34312c!important}
+html body .lj-c select{background:#1c1b19!important;color:#e6e6e6!important}
+html body .lj-salvar{background:#1c1b19!important;color:#e6e6e6!important}
+html body .nf-atalho{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vf{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vf-ic{background:#1c1b19!important;color:#e6e6e6!important}
+html body .vf-tx b{color:#e6e6e6!important}
+html body .vf-sw{background:#1c1b19!important;color:#e6e6e6!important}
+html body body.bc-marca .admin-tabs .tab.active{background:#1c1b19!important}
+html body .mais-grid button{background:#1c1b19!important;color:#e6e6e6!important}
+html body .fp-passos button.on{background:#1c1b19!important}
+html body .fp-mais summary{color:#e6e6e6!important}
+html body .fp-barra{background:#1c1b19!important;color:#e6e6e6!important}
+html body .mr-prog{background:#1c1b19!important}
+html body .mr-f{background:#1c1b19!important;color:#e6e6e6!important}
+html body .mr-add{background:#1c1b19!important}
+html body .pl-it.pl-drop{background:#1c1b19!important;color:#e6e6e6!important}
+html body #productLucro{background:#1c1b19!important}
+html body .lg-tab div{background:#1c1b19!important;color:#e6e6e6!important}
+html body body{background:#1c1b19!important;color:#e6e6e6!important}
+html body .settings-card{background:#1c1b19!important;color:#e6e6e6!important}
+html body .settings-shell input,html body .settings-shell textarea{background:#1c1b19!important;color:#e6e6e6!important}
+html body .settings-top a{color:#e6e6e6!important}
+html body .status{color:#e6e6e6!important}
+html body .tab,html body .secondary{background:#1c1b19!important}
+html body .admin-item-actions button{background:#1c1b19!important}
+html body .danger{color:#e6e6e6!important}
+html body .settings-shell textarea{background:#1c1b19!important;color:#e6e6e6!important}
+html body body{background:#1c1b19!important;color:#e6e6e6!important}
+html body .settings-shell label{color:#e6e6e6!important}
+html body .settings-shell input,html body .settings-shell textarea{color:#e6e6e6!important}
+html body .admin-tabs{background:#1c1b19!important;color:#e6e6e6!important}
+html body .tab.active{background:#1c1b19!important}
+html body .todo{background:#1c1b19!important;color:#e6e6e6!important;border-color:#34312c!important}
+html body .todo.ok{background:#1c1b19!important;color:#e6e6e6!important}
+/* ajustes à mão: destaque dourado no escuro (Padrão HR: botão principal troca de cor), campos e cartões */
+html body .primary,html body button.primary,html body #vdFim,html body #save{background:linear-gradient(180deg,#cacaca,#acacac)!important;color:#151515!important;border-color:#acacac!important}
+html body .chip.on,html body #vdFormas .chip.on{background:#c2c2c2!important;color:#151515!important;border-color:#c2c2c2!important}
+html body input,html body select,html body textarea{background:#1f1e1c!important;color:#e6e6e6!important;border-color:#3a3732!important}
+html body input::placeholder,html body textarea::placeholder{color:#888888!important}
+html body .vd-pag .vd-t{background:#0b0b0b!important;border:1px solid #3a3732!important}
+html body .vd-scan{background:#000!important}
+html body .vd-scan input{background:#eeeeee!important;color:#151515!important}
+html body .lj-salvar,html body .cc-salvar{background:rgba(24,24,26,.94)!important}
+html body .pl-top{background:linear-gradient(#141413 88%,#14141300)!important}
+html body .hint,html body small{color:#b3a9ae}
+html body .pl-est.ok{background:#173323!important;color:#7fd3a0!important}html body .pl-est.low{background:#3a2a10!important;color:#bfbfbf!important}html body .pl-est.out{background:#3a1a1e!important;color:#ff8f9b!important}
+html body .vd-mini>*,html body .vd-div-c,html body .lj-ic,html body .vf-ic,html body .imp-b{background:#232220!important}
+html body .aj-smart{background:#16211b!important}
+html body .vf-sw{background:#3a3732}
+html body img{opacity:.96}
+}
+@media (prefers-color-scheme:dark){
+html body .settings-card,html body #settingsCard,html body .settings-section{background:#141413!important;color:#e6e6e6!important;border-color:#2a2825!important}
+html body #resumo>div>*{background:#1c1b19!important;border-color:#34312c!important;color:#e6e6e6!important}
+html body .todo{background:#1c1b19!important;color:#e6e6e6!important;border-color:#34312c!important}html body .todo button{color:#e6e6e6!important}html body .todo .done{color:#888888!important}
+html body .restock{background:#2a2214!important;border-color:#5a4520!important}html body .restock b{color:#f0c676!important}
+html body .logout,html body .ver-loja,html body a.top-btn{color:#e6e6e6!important}
+html body .btn-soft,html body .secondary,html body .linkbtn{color:#e6e6e6!important}
+html body .vd-sbt .btn{background:#9d9d9d!important;color:#151515!important}
+html body .eyebrow{color:#b4b4b4!important}
+html body .hint,html body small,html body .pl-count,html body .cc-sub{color:#b1b1b1!important}
+html body em.dev{color:#ff8f9b!important}
+html body .brand b,html body header b{color:#e6e6e6}
+html body #vdItens .empty-state b{color:#e6e6e6!important}
+html body .lj-c .lj-sub{color:#b4b4b4!important}
+html body .cc-aviso{background:#3a2a10!important;color:#f0c676!important}
+html body .pl-acts .pl-apaga{background:#2a1a1c!important;border-color:#5a2a30!important;color:#ff8f9b!important}
+}
+@media (prefers-color-scheme:dark){
+html body h1,html body h2,html body h3,html body #tabTitle{color:#ececec!important}
+html body p.sec,html body .muted{color:#b1b1b1!important}
+html body .todo b{color:#ececec!important}
+html body .restock .more{color:#f0c676!important}
+html body .lj-seta,html body .cc-v span{color:#b4b4b4!important}
+html body .btn-wa{background:#1f6b3e!important;color:#fff!important}
+html body .niver-badge,html body h2 span{color:#e6e6e6!important}
+}
+/* cores das peças: bolinha com a cor certa, contorno claro e o × visível */
+@media (prefers-color-scheme:dark){
+  html body .chip .dot{box-shadow:0 0 0 1.5px #ffffff55;border-color:transparent}
+  html body .chip.rmv{background:#24221f!important;border-color:#4a453c!important;color:#ededed!important}
+  html body .chip.rmv .rm{background:#ffffff14!important;color:#ededed!important;border:0!important}
+  html body .chip.rmv .rm svg{stroke:currentColor}
+  html body .cprow>b .dot{box-shadow:0 0 0 1.5px #ffffff55}
+}
+@media (prefers-color-scheme:dark){html body #vdScan{background:#24221f!important;color:#ededed!important;border:1.5px solid #acacac66!important}html body #vdScan::placeholder{color:#a0a0a0}}
+@media (prefers-color-scheme:dark){html body .ibtn:not(.bad){background:#2a2722!important;color:#d0d0d0!important;box-shadow:inset 0 0 0 1px #4a453c}html body .ibtn.bad{background:#3a1f1c!important;color:#ff8a80!important}}
+@media (prefers-color-scheme:dark){html body .cprow>b{color:#ededed!important}html body .cprow{border-color:#3a362f!important}html body .vpick{color:#d0d0d0!important}html body .vpick small{color:#a0a0a0!important}html body .vpick b{color:#ededed!important}}
+
+@media (prefers-color-scheme:dark){html body .pl-fora{background:#33290f!important;color:#f0c766!important}html body .dialog-ic{background:#2b2b2b!important;color:#ededed!important}}

@@ -1,0 +1,25 @@
+/* Avaliações (avaliacoes.js) */
+.av-card{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:0 0 14px;padding:12px 16px;border:1.5px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.av-card svg{flex:none;width:26px;height:26px;fill:none;stroke:var(--vinho);stroke-width:1.7;stroke-linejoin:round}.av-card span{flex:1;min-width:0}.av-card b{display:block}.av-card small{display:block;color:var(--muted);line-height:1.35}
+.av-card em{flex:none;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#d24259;color:#fff;font:800 .82rem/26px inherit;font-style:normal;text-align:center}.av-card em[hidden]{display:none}
+.av-volta{display:inline-flex;align-items:center;min-height:44px;margin:0 0 6px;padding:0;border:0;background:none;color:var(--vinho);font:inherit;font-weight:700;cursor:pointer}
+.av-m{display:flex;align-items:center;gap:14px;margin:4px 0 14px}.av-m strong{font-size:2.5rem;line-height:1;font-weight:700;color:var(--ink)}.av-m small{display:block;color:var(--muted);margin-top:2px}
+.av-e{color:#d18a00;letter-spacing:1px;white-space:nowrap}.av-e i{color:#c9c9c9;font-style:normal}
+.av-a{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 12px;border-radius:16px;background:color-mix(in srgb,var(--rose) 10%,#fff)}
+.av-a button{min-height:48px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.av-a button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #0002}
+html body .av-a b{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:#d24259;color:#fff!important;font-size:.8rem;line-height:22px}
+html body .admin-item.av-i{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 14px;align-items:start;padding:14px;margin:0 0 12px}
+.av-f{grid-column:1;padding:0;border:0;background:none;border-radius:14px;cursor:zoom-in;line-height:0}html body .av-f img{width:104px;height:130px;object-fit:cover;border-radius:14px;background:#eee}
+.av-i .av-t{grid-column:2;min-width:0}.av-i .av-t:first-child{grid-column:1/-1}.av-l{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}.av-l small{display:inline!important}.av-i .av-t b{display:block;margin-top:2px;overflow-wrap:anywhere}.av-i p{margin:4px 0 0;line-height:1.45;overflow-wrap:anywhere;color:var(--ink)}.av-i .av-v{color:var(--muted)}
+.av-b{grid-column:1/-1;display:flex;gap:10px}.av-b .btn{flex:1;min-height:52px}.av-b .av-x:only-child{flex:none;margin-left:auto;min-height:44px;padding:0 20px}
+.av-g{display:block;max-width:100%;max-height:68vh;margin:0 auto;border-radius:16px}
+html body a.av-p{display:flex;align-items:center;justify-content:center;min-height:52px;margin:16px 0 0;text-decoration:none;width:100%;box-sizing:border-box}
+.av-sk{height:120px;margin:0 0 12px;border-radius:18px;background:linear-gradient(100deg,#0000000a 30%,#00000014 50%,#0000000a 70%) 0/200% 100%;animation:avSk 1.2s linear infinite}@keyframes avSk{to{background-position:-200% 0}}
+@media(min-width:900px){#avLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;align-items:start}#avLista .empty-state{grid-column:1/-1}html body .admin-item.av-i{margin:0}.av-a{max-width:420px}html body a.av-p{width:auto;max-width:420px}}
+@media(prefers-reduced-motion:reduce){.av-sk{animation:none}}
+@media(prefers-color-scheme:dark){html body .av-card{background:#1d1c1a;border-color:#3a362f;color:#ededed}html body .av-card svg{stroke:#ededed}.av-a{background:#ffffff12}html body .av-a button{color:#ededed!important;background:none!important}html body .av-a button[aria-pressed=true]{background:#3a3a3a!important}html body .av-m strong,html body .av-i p{color:#ededed}.av-e{color:#f0b545}.av-e i{color:#5c5c5c}html body .av-i .av-v{color:#b1b1b1}.av-sk{background-color:#ffffff10}}
+/* menu com 11 telas: cabe inteiro no notebook e numa linha só no tablet */
+@media(min-width:700px) and (max-width:899px),(min-width:700px) and (orientation:portrait){html body.bc-marca nav.admin-tabs{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}html body.bc-marca nav.admin-tabs .tab{padding-left:0;padding-right:0;min-width:0}html body.bc-marca nav.admin-tabs .tab span{font-size:.64rem;letter-spacing:-.01em}}
+@media(min-width:900px) and (orientation:landscape) and (max-height:860px){html body.bc-marca nav.admin-tabs{gap:clamp(0px,calc((100dvh - 690px)/11),12px)!important}html body.bc-marca nav.admin-tabs .tab{min-height:0!important;padding-top:6px!important;padding-bottom:6px!important}}
+/* apresentação no alto da tela: o cartão tem só a altura do texto */
+html body #tour.em-cima{bottom:auto!important}

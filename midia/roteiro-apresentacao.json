@@ -68,6 +68,10 @@
    "Escolha o dia. Cada dia mostra quantos clientes já estão marcados."
   ],
   [
+   "0cf2f9fd",
+   "Resultados. Quanto vendeu, quanto lucrou e o que está parado na loja."
+  ],
+  [
    "0e3b6aaf",
    "Teste o leitor. Bipe aqui pra ver se o leitor de código está funcionando."
   ],
@@ -110,6 +114,10 @@
   [
    "16e4a382",
    "Saiu fornada. Diga quantos saíram: o estoque sobe e o caixa já pode vender."
+  ],
+  [
+   "186f2df3",
+   "Caixa do dia. Entradas, despesas e quanto tem que ter na gaveta na hora de fechar."
   ],
   [
    "18a5ebe2",
@@ -360,6 +368,10 @@
    "Sem código: um toque. O que não tem código de barras fica em botões. O de quilo pede o peso."
   ],
   [
+   "552d8782",
+   "Busca e categorias. Ele acha a peça pelo nome ou pela categoria."
+  ],
+  [
    "55e57bcf",
    "Cliente esqueceu algo? F 3 guarda a venda e libera o caixa pro próximo da fila. Depois é só puxar de volta."
   ],
@@ -464,6 +476,10 @@
    "O que levar agora. Mostra o pedido, a cadeira e o que esquentar. Levou? Toque em Entreguei."
   ],
   [
+   "686cc1ba",
+   "Pedidos do site. O cliente escolhe no site e o pedido chega aqui, com tamanho, cor e telefone."
+  ],
+  [
    "687add99",
    "Puxar comanda. Quem comeu sentado paga na saída: digite o número e a conta entra pronta no caixa."
   ],
@@ -474,6 +490,10 @@
   [
    "6d26f879",
    "Cada pessoa da mesa coloca o próprio nome e envia o pedido. Ele chega no caixa na mesma hora, já separado na comanda dela."
+  ],
+  [
+   "6fc56f01",
+   "Pedido pelo WhatsApp. O cliente monta a sacola e o pedido chega escrito no WhatsApp da loja e no painel."
   ],
   [
    "7025c7b8",
@@ -490,6 +510,10 @@
   [
    "7313e546",
    "Frito agora. Um toque na cozinha e o cardápio dos clientes mostra que acabou de sair. Vende na hora."
+  ],
+  [
+   "74752c03",
+   "Estoque por tamanho e cor. Cada venda baixa a peça certa. Se está acabando, o sistema avisa."
   ],
   [
    "74f21f30",
@@ -544,6 +568,10 @@
    "Promoção do fim do dia. Desconto no que sobrou: o caixa já cobra o preço novo e a mensagem do WhatsApp sai pronta."
   ],
   [
+   "87f5700f",
+   "Agora é com você. Toque em qualquer botão e teste à vontade. Nada aqui é de verdade."
+  ],
+  [
    "884f4dba",
    "Cardápio pelo QR da mesa. O cliente aponta a câmera para o QR da mesa, escolhe e o pedido vai direto pra cozinha."
   ],
@@ -570,6 +598,10 @@
   [
    "8c6f43ee",
    "O que resolver agora. Cliente esperando aparelho que já chegou, envio para despachar, conserto pronto. Tudo com um botão."
+  ],
+  [
+   "8d3e6be9",
+   "Agora é com você. Escolha uma peça e faça um pedido de teste. Depois veja ele chegar no painel."
   ],
   [
    "8fb3c23b",
@@ -716,6 +748,10 @@
    "Comece pela mesa. O cliente aponta a câmera do celular para o código da mesa, e o cardápio abre na hora, com o filme e a marca do seu bar. Ele não precisa instalar nada."
   ],
   [
+   "b13927ab",
+   "O site da loja. O cliente vê as peças a qualquer hora, sem precisar perguntar o preço."
+  ],
+  [
    "b1c3682a",
    "A pedra com foto e preço. Escolha o ambiente, depois a pedra. Trocou a pedra, o valor muda na hora."
   ],
@@ -750,6 +786,10 @@
   [
    "b991819e",
    "Funciona até sem internet. Se a internet cair, o caixa continua vendendo e manda tudo quando voltar. Pronto!"
+  ],
+  [
+   "b9f1947f",
+   "Clientes e carnê. Quem comprou, quanto deve e quem está atrasado. A cobrança vai pronta para o WhatsApp."
   ],
   [
    "bc1a582f",
@@ -802,6 +842,14 @@
   [
    "c40bb354",
    "Estoque que baixa sozinho. Cada venda desconta daqui. Você vê o que tem sem contar prateleira."
+  ],
+  [
+   "c44da9f9",
+   "O caixa da loja. Bipe a etiqueta ou escreva o nome da peça. Escolha a forma de pagamento e finalize."
+  ],
+  [
+   "c6443021",
+   "Pix, cartão, dinheiro e carnê. No cartão, o sistema calcula as parcelas e quanto cai na conta. No carnê, imprime as parcelas do cliente."
   ],
   [
    "c7461374",
@@ -994,6 +1042,10 @@
   [
    "ee559ac2",
    "Proposta pronta. À vista e parcelado, com entrada e troca. É só mandar no WhatsApp."
+  ],
+  [
+   "ee9ba4e7",
+   "Só o que tem. Tamanho e cor vêm do estoque da loja. Vendeu no balcão, sai do site."
   ],
   [
    "ef0ab985",

@@ -1,0 +1,11 @@
+/* barra.css — barra de baixo que encolhe ao rolar e ícone que pula (padrão HR 53) */
+@media (max-width:760px){
+  html body .mobile-market-nav{transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease!important}
+  html body .mobile-market-nav.hr-encolhe{transform:translateY(calc(100% + 22px))!important;opacity:0;pointer-events:none}
+  html body .mobile-market-nav .market-nav-item svg{transform-origin:50% 70%}
+  html body .mobile-market-nav .market-nav-item.hr-pula svg{animation:hrPula .34s cubic-bezier(.3,1.6,.5,1)}
+  html body .mobile-market-nav .market-nav-item.hr-pula small{animation:hrPulaTx .34s ease}
+}
+@keyframes hrPula{0%{transform:scale(1)}35%{transform:scale(.78) translateY(2px)}70%{transform:scale(1.18) translateY(-3px)}100%{transform:none}}
+@keyframes hrPulaTx{40%{opacity:.6}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){html body .mobile-market-nav{transition:none!important}html body .mobile-market-nav .market-nav-item.hr-pula svg,html body .mobile-market-nav .market-nav-item.hr-pula small{animation:none}}

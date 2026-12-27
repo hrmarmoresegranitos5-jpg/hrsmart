@@ -1,0 +1,5 @@
+/* acabamento-hr.css (site) — Padrão HR 57: sem cor manteiga, sem brilho passando, botão principal chapado.
+   Cores do cliente = logo da loja: preto, branco e o vermelho da gravata. Carregar por último. */
+html body .ps-buy,html body .pdp-btn.solid,html body .hero .btn-primary,html body #cartBtn,html body .cart-btn{background:#fff!important;background-image:none!important;color:#111!important;box-shadow:none!important;border:1px solid #fff!important}
+html body .ps-buy::after,html body .pdp-btn.solid::after,html body .btn::after{display:none!important}
+html body .ps-add{box-shadow:none!important}

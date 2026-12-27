@@ -1,0 +1,120 @@
+/* compacto.css — topo preto menor no celular (no computador nada muda) */
+@media (max-width:899px){
+  html body .store-header .head-inner{min-height:0!important;padding-top:4px!important;padding-bottom:4px!important}
+  html body .store-header .brand{font-size:15px!important;letter-spacing:.18em!important}
+  html body .store-header .brand img,html body .store-header .brand svg{width:30px!important;height:30px!important}
+  html body .store-header .pill{padding:6px 12px!important;font-size:13px!important;min-height:0!important}
+  html body .topo-preto{padding-top:6px!important;padding-bottom:6px!important}
+  html body .lhero{min-height:0!important;padding:10px 12px!important;margin:4px 10px!important;border-radius:16px!important;background-size:auto 92%!important;background-position:right 8px center!important}
+  html body .lhero::before,html body .lhero::after{inset:5px!important}
+  html body .lhero.lhero-sem-foto .lh-t{padding:0 64px 0 0!important;max-width:none!important}
+  html body .lhero .lh-hat{width:46px!important;right:14px!important;top:12px!important;bottom:auto!important;transform:none!important;animation:none!important}
+  html body .lhero .bc-bubble{display:none!important}
+  html body .lhero .lh-e{font-size:9.5px!important;letter-spacing:.14em!important;margin:0 0 4px!important;padding-bottom:4px!important}
+  html body .lhero h2{font-size:20px!important;line-height:1.08!important;margin:0 0 7px!important}
+  html body .lhero p{display:none!important}
+  html body .lhero .lh-b{gap:8px!important;margin:0!important}
+  html body .lhero .lh-b a{padding:6px 13px!important;font-size:13px!important;min-height:0!important;border-radius:10px!important}
+  html body .bc-info{padding:4px 12px!important;gap:4px 12px!important;font-size:12px!important;min-height:0!important}
+  html body .bc-info .rating-bar,html body .bc-info .rating-btn,html body .bc-info .rating-link{font-size:12.5px!important;padding:2px 0!important;min-height:0!important}
+  html body .bc-info .strip{font-size:11.5px!important;line-height:1.3!important;padding:0!important}
+  html body .bc-verse{padding:6px 14px!important;min-height:0!important}
+  html body .bc-verse *{font-size:13px!important;line-height:1.3!important}
+  html body .bc-verse small,html body .bc-verse cite,html body .bc-verse .ref{font-size:9.5px!important;margin-top:2px!important}
+  html body .ml-busca{padding:6px 10px!important}
+  html body .ml-busca .search,html body .ml-busca input{min-height:38px!important;height:38px!important;font-size:14px!important}
+  html body .bc-info{justify-content:space-between!important;flex-wrap:nowrap!important;gap:8px!important;padding:4px 12px!important}
+  html body .bc-info .rating-bar{flex:none!important}
+  html body .bc-info .strip{flex:1 1 auto!important;min-width:0!important;display:flex!important;flex-direction:column!important;align-items:flex-end!important;text-align:right!important}
+  html body .bc-info .strip span{display:block!important;max-width:100%!important;white-space:normal!important;font-size:10.5px!important;line-height:1.35!important}
+  html body .bc-info .strip span+span{display:none!important}
+}
+
+/* Vitrines (Novidades etc.): deslizar para o lado só na faixa, rolar a página normalmente,
+   sem galeria escondida dentro de cada card (era isso que "prendia" o dedo) */
+html body .pdp-rail{overscroll-behavior-x:contain;scroll-snap-type:x proximity;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+html body .pdp-rail>.product{scroll-snap-align:start}
+html body .pdp-rail .g-track{overflow:hidden!important;scroll-snap-type:none!important;touch-action:pan-x pan-y!important}
+html body .pdp-rail .ml-dots{display:none!important}
+html body #filters.pisca{animation:bcPisca .9s ease}
+@keyframes bcPisca{0%,100%{background:transparent}35%{background:#acacac33}}
+
+/* vitrines (Novidades etc.): só rolam para o lado. Antes sobravam ~10px na vertical e o dedo prendia na vitrine em vez de rolar a página */
+html body .pdp-rail{overflow-y:hidden!important}
+
+/* Padrão HR Smart: rodapé legal e aviso de armazenamento (todas as telas) */
+html body footer .legal-id{font-size:14px;opacity:.9;margin-top:14px}
+html body footer .legal-links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 4px;font-size:15px}
+html body .aviso-dados{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:101;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px;background:#151515;color:#e8e8e8;border:1px solid #9d9d9d;border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:14px;line-height:1.45}
+html body .aviso-dados p{margin:0}
+html body .aviso-dados a{color:#dddddd;font-weight:800}
+html body .aviso-dados button{flex:none;background:#9d9d9d;color:#151515;border:0;border-radius:10px;padding:10px 16px;font-weight:800;font-size:15px;cursor:pointer}
+@media (min-width:900px){html body .aviso-dados{bottom:20px}}
+html body .nota-priv{font-size:13px;color:#6b665d;margin:8px 0 0;line-height:1.4}
+html body .nota-priv a{color:#5f5f5f;font-weight:700}
+html body .cad-ck{font-size:14px!important}
+html body .cad-ck a{color:#5f5f5f;font-weight:800}
+html body .cad-pula{display:block;width:100%;margin-top:10px;min-height:44px;background:none;border:1px solid #c7c7c7;border-radius:12px;color:#3a3735;font-weight:700;font-size:15px;cursor:pointer}
+
+/* Padrão visual HR: rodapé sem botões por cima, carregando com esqueleto, vazio com próximo passo */
+html body .snd-btn,html body .bc-mus,html body .bc-mus-hint,html body .to-top{transition:opacity .25s,transform .25s}
+html body.no-rodape .snd-btn,html body.no-rodape .bc-mus,html body.no-rodape .bc-mus-hint,html body.no-rodape .to-top{opacity:0!important;pointer-events:none!important;transform:translateY(12px)}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html body #products .sk-card{border-radius:14px;background:#fff;border:1px solid #e6e6e6;overflow:hidden;min-height:260px}
+html body #products .sk-card i,html body #products .sk-card b{display:block;background:linear-gradient(90deg,#eaeaea 0,#f4f4f4 50%,#eaeaea 100%);background-size:200% 100%;animation:skel 1.2s linear infinite}
+html body #products .sk-card i{aspect-ratio:4/5}
+html body #products .sk-card b{height:14px;margin:12px 12px 0;border-radius:6px}
+html body #products .sk-card b.c{width:55%;margin-bottom:14px}
+@keyframes skel{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){html body #products .sk-card i,html body #products .sk-card b{animation:none}}
+html body #products .vazio-acao{font:600 17px/1.5 system-ui,sans-serif!important;font-style:normal!important;color:#3a3735!important}
+html body #products .vazio-acao div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+html body #products .va-bt{min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid #c7c7c7;background:#fff;color:#151515;font-weight:800;font-size:15px;text-decoration:none;cursor:pointer}
+html body #products .va-bt.wa{background:#1f8a4c;border-color:#1f8a4c;color:#fff}
+/* busca: só o ✕ da loja (tira o ✕ azul do navegador) */
+html body input[type=search]::-webkit-search-cancel-button,html body input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+/* rodapé: o degradê cobre tudo (antes aparecia só num quadradinho cinza à esquerda) */
+html body footer{background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+
+/* Vidro HR (Liquid Glass) na barra de baixo do celular — vidro claro flutuando, lente no item ativo */
+@media (max-width:899px){
+  html body .mobile-market-nav.hr-vidro{transform:none!important;max-width:none!important;left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;width:auto!important;border-radius:26px!important;padding:6px!important;border-top:0!important}
+  html body .mobile-market-nav.hr-vidro .market-nav-item{border-radius:20px}
+}
+/* barra de vidro escuro da marca: texto claro, item ativo dourado, lente clara */
+@media (max-width:899px){
+  html body .mobile-market-nav.hr-vidro{--hrv-cor:rgba(18,18,18,.68);--hrv-borda:rgba(255,255,255,.14);min-height:64px;align-items:stretch!important}
+  html body .mobile-market-nav.hr-vidro .market-nav-item{flex:1;min-width:0;padding:6px 2px!important;justify-content:center;border-radius:22px}
+  html body .mobile-market-nav.hr-vidro .market-nav-item small{font-size:12px!important;line-height:1.3!important;white-space:nowrap;letter-spacing:0;padding:0 2px}
+  html body .mobile-market-nav.hr-vidro .market-nav-item,html body .mobile-market-nav.hr-vidro .market-nav-item small{color:#e6e6e6!important}
+  html body .mobile-market-nav.hr-vidro .market-nav-item svg{stroke:#e6e6e6!important}
+  html body .mobile-market-nav.hr-vidro .market-nav-item.active,html body .mobile-market-nav.hr-vidro .market-nav-item.active small{color:#dddddd!important}
+  html body .mobile-market-nav.hr-vidro .market-nav-item.active svg{stroke:#dddddd!important}
+  html body .mobile-market-nav.hr-vidro .market-nav-item.active::before{display:none}
+}
+/* Padrão visual HR: carrosséis param num cartão inteiro (rolagem com encaixe) */
+html body .pdp-rail,html body .ml-rail,html body [class*=rail]>.track{scroll-snap-type:x mandatory!important}
+html body .pdp-rail>*,html body .ml-rail>*{scroll-snap-align:start}
+/* alça da sacola para arrastar e fechar */
+@media (max-width:899px){html body #cartModal .cart-top{touch-action:none}html body #cartModal .cart-top::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:currentColor;opacity:.25;margin:-6px auto 10px}}
+/* Tela inicial: todas as peças, separadas por faixas de categoria */
+html body #products .cat-faixa{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:18px 0 2px;padding:12px 14px;border-radius:14px;
+  background:linear-gradient(90deg,#151515,#2a2722);color:#ececec;border:1px solid #3a3224;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+html body #products .cat-faixa:first-child{margin-top:4px}
+html body #products .cat-faixa .cf-nome{font:800 18px/1.2 'Nunito',sans-serif;letter-spacing:.01em;color:#dddddd}
+html body #products .cat-faixa .cf-n{font-size:13px;color:#c7c7c7}
+html body #products .cat-faixa .cf-ver{margin-left:auto;min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid rgba(221,221,221,.45);background:transparent;color:#dddddd;font:700 13px 'Nunito',sans-serif;cursor:pointer}
+/* setas das fileiras no computador (setas.js) */
+.hr-seta{position:absolute;z-index:6;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.94);color:#151515;font:600 28px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 0 3px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.22);transition:transform .15s,opacity .15s}
+.hr-seta:hover{transform:translateY(-50%) scale(1.08)}.hr-seta[hidden]{display:none}
+.hr-seta-esq{left:6px}.hr-seta-dir{right:6px}
+.hr-arrasta{cursor:grabbing;user-select:none;scroll-snap-type:none!important}
+@media (prefers-color-scheme:dark){.hr-seta{background:rgba(30,29,27,.94);color:#dddddd;border-color:rgba(255,255,255,.18)}}
+/* setas v2: douradas e com fundo que apaga o que está embaixo (no escuro a seta sumia) */
+.hr-seta{width:48px!important;height:48px!important;background:#c2c2c2!important;color:#151515!important;border:2px solid #f3f3f3!important;font-size:30px!important;box-shadow:0 6px 20px rgba(0,0,0,.45)!important}
+.hr-seta:hover{background:#dddddd!important}
+.hr-seta::before{content:"";position:absolute;z-index:-1;top:-14px;bottom:-14px;width:70px;pointer-events:none}
+.hr-seta-dir::before{right:-8px;background:linear-gradient(90deg,transparent,var(--hr-seta-fundo,#fff) 55%)}
+.hr-seta-esq::before{left:-8px;background:linear-gradient(270deg,transparent,var(--hr-seta-fundo,#fff) 55%)}
+@media (prefers-color-scheme:dark){.hr-seta{--hr-seta-fundo:#141414}}
+.hr-seta::before{display:none!important}.hr-seta-dir{box-shadow:-18px 0 22px 8px var(--hr-seta-fundo,#fff),0 6px 20px rgba(0,0,0,.45)!important}.hr-seta-esq{box-shadow:18px 0 22px 8px var(--hr-seta-fundo,#fff),0 6px 20px rgba(0,0,0,.45)!important}

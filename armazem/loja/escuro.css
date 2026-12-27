@@ -1,0 +1,97 @@
+/* Armazém da Grife — tema escuro automático (segue o celular). Padrão visual HR §0.
+   Carregado por último; só vale com o aparelho no modo escuro. Preto e dourado da marca. */
+@media (prefers-color-scheme: dark){
+  :root{color-scheme:dark;
+    --bc-fundo:#0e0e0f;--bc-cartao:#18181a;--bc-cartao2:#212124;--bc-linha:#2e2c29;--bc-texto:#ececec;--bc-suave:#acacac;--bc-ouro:#c2c2c2;
+    --mlbg:#0e0e0f;--mlc:#18181a;--mlink:#ececec;--mlmut:#acacac;--mlline:#2e2c29;--mlgreen:#5ccb90;--mlwarn:#b2b2b2;--mlsoft:#212124;
+    --pb:#0e0e0f;--pc:#18181a;--pi:#ececec;--pm:#acacac;--pl:#2e2c29;--pk:#212124;--po:#5ccb90;--pw:#4cc27f;--ivory:#0e0e0f}
+  html,html body{background:var(--bc-fundo)!important;color:var(--bc-texto)}
+  /* superfícies */
+  html body .product,html body #products .product,html body #productDetailContent .pdp-rail .product,
+  html body .product-modal,html body .product-detail,html body .detail-layout,html body .pdp-more,
+  html body .filter,html body .strip,html body .crumb,html body .rating-bar,html body .pv-box,html body .detail-benefit,html body .pv-rev,
+  html body .cart,html body .rv-box,html body .av-box,html body .pvm-card,html body .pv-tips,html body .cat-go,html body .pdp-step,
+  html body .modal,html body .cad-box,html body .checkout,html body .g-slide,html body .detail-main-media,html body .detail-gallery,
+  html body #products .sk-card,html body .lhero-sem-foto{background:var(--bc-cartao)!important;border-color:var(--bc-linha)!important;color:var(--bc-texto)}
+  html body #products .product .photo,html body #productDetailContent .pdp-rail .photo,html body .g-slide img,html body .detail-thumb,html body .detail-thumb img{background:var(--bc-cartao2)!important}
+  html body .pdp-sticky{background:rgba(18,18,20,.92)!important;border-color:var(--bc-linha)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  html body .store-header .header-search-wrap,html body .search,html body input:not([type=checkbox]):not([type=radio]):not([type=range]),html body textarea,html body select{
+    background:var(--bc-cartao2)!important;color:var(--bc-texto)!important;border-color:var(--bc-linha)!important}
+  html body ::placeholder{color:#868686!important}
+  /* textos escuros fixos viram claros */
+  html body .product *,html body #productDetailContent *,html body .product-detail h1,html body .product-detail h2,html body .product-detail h3,
+  html body .cart *,html body .checkout *,html body .filter *,html body .pdp-step *,html body .detail-benefit *,html body .pv-box *,html body .modal *,html body .cad-box *,
+  html body main h2,html body main h3,html body section h2,html body .section-title,html body .rail-title{color:inherit}
+  html body .product,html body #productDetailContent,html body main{color:var(--bc-texto)}
+  html body [class*=price] small,html body .mut,html body .muted,html body .hint,html body .crumb{color:var(--bc-suave)!important}
+  /* botões claros */
+  html body .pdp-size,html body .pdp-sw,html body .pdp-step button,html body .product .quick-add,html body .gallery-arrow,html body .viewer-close,html body .viewer-nav,
+  html body .product .fav,html body .snd-btn,html body .lh-chips span,html body .ml-vthumbs button,html body .pv-btn2,html body .add,html body #products .va-bt:not(.wa),html body .av-a button{
+    background:var(--bc-cartao2)!important;color:var(--bc-texto)!important;border-color:var(--bc-linha)!important}
+  html body .pdp-size.on,html body .pdp-sw.on,html body .pdp-size[aria-pressed=true],html body .pdp-sw[aria-pressed=true]{border-color:var(--bc-ouro)!important;box-shadow:0 0 0 1px var(--bc-ouro) inset}
+  html body .pdp-size.off,html body .pdp-sw.off{opacity:.45}
+  html body .product .fav svg,html body .snd-btn svg{stroke:var(--bc-texto)}
+  /* tabelas e barras */
+  html body .ml-chars td,html body .ml-chars tr:nth-child(even) th{background:var(--bc-cartao2)!important;color:var(--bc-texto)}
+  html body .ml-rbars i{background:var(--bc-linha)!important}
+  /* verdes e laranjas mais claros pra ler no escuro */
+  html body [class*=pix],html body [class*=parcel],html body .installments{color:#7fd6a6!important}
+  html body [class*=retire],html body [class*=retira]{background:rgba(92,203,144,.12)!important;color:#7fd6a6!important}
+  html body [class*=ultimas],html body [class*=poucas],html body .low-stock{color:#b2b2b2!important}
+  /* sombras de papel viram sombras escuras */
+  html body .product,html body .detail-benefit,html body .pv-box{box-shadow:0 1px 0 rgba(255,255,255,.03),0 10px 26px rgba(0,0,0,.35)!important}
+  html body #products .va-bt.wa{background:#1f8a4c!important;color:#fff!important}
+  html body .aviso-dados{border-color:#757575}
+}
+@media (prefers-color-scheme: dark){
+  html body div.header-search-wrap.header-search-wrap,html body .header-search-wrap{background:var(--bc-cartao2)!important;border-color:var(--bc-linha)!important;box-shadow:none!important}
+  html body .ml-deliv,html body .ml-seller,html body .pv-try{background:var(--bc-cartao)!important;border-color:var(--bc-linha)!important;color:var(--bc-texto)!important}
+  html body .ml-drow{border-color:var(--bc-linha)!important}
+  html body .ml-deliv small,html body .ml-seller small,html body .ml-drow small,html body .ml-drow span{color:var(--bc-suave)!important}
+  html body .ml-pick{background:rgba(92,203,144,.13)!important;color:#7fd6a6!important}
+  /* botão principal no escuro: dourado da marca (no claro é preto) */
+  html body .pv-b1,html body .ps-buy{background:linear-gradient(135deg,#d0d0d0,#9d9d9d)!important;color:#141414!important;box-shadow:0 8px 20px rgba(157,157,157,.25)!important}
+  html body .pv-b2{background:transparent!important;color:var(--bc-texto)!important;border:1.5px solid var(--bc-ouro)!important}
+  html body .product .photo,html body #products .product .photo{background:#e8e8e8!important}   /* fotos de produto continuam em fundo claro, como vitrine */
+}
+@media (prefers-color-scheme: dark){
+  html body .cart h2,html body .cart h3,html body .checkout h2,html body .checkout h3,html body .cart-top h2,html body .cart .total,html body .cart .total *{color:var(--bc-texto)!important}
+  html body .cart label,html body .checkout label,html body .pay-pick legend{color:var(--bc-suave)!important}
+  html body .bc-me,html body .bc-ola{background:#1f1c16!important;color:var(--bc-texto)!important;border-color:#5a4a2c!important}
+  html body .bc-me a,html body .bc-ola a{color:var(--bc-ouro)!important}
+  html body .pay-pick span{background:var(--bc-cartao2)!important;border-color:var(--bc-linha)!important;color:var(--bc-texto)!important}
+  html body .pay-pick input:checked+span{background:linear-gradient(135deg,#d0d0d0,#9d9d9d)!important;border-color:#9d9d9d!important;color:#141414!important}
+  html body .cart .close{color:var(--bc-texto)!important}
+  html body .checkout button[type=submit]{background:linear-gradient(135deg,#d0d0d0,#9d9d9d)!important;color:#141414!important}
+}
+@media (prefers-color-scheme: dark){
+  /* preços legíveis no escuro (antes ficavam pretos) */
+  html body .price,html body .price .pv,html body #productDetailContent .price,html body #productDetailContent .pdp-rail .price .pv{color:var(--bc-texto)!important;-webkit-text-fill-color:var(--bc-texto)!important;background:none!important}
+  html body .price .old{color:#868686!important;-webkit-text-fill-color:#868686!important}
+  html body .ml-low{color:#b2b2b2!important}
+  html body .quick-add,html body #products .product .quick-add,html body .product .quick-add{background:linear-gradient(135deg,#d0d0d0,#9d9d9d)!important;color:#141414!important;border-color:transparent!important}
+  html body .quick-add svg,html body .product .quick-add svg{stroke:#141414!important;color:#141414!important}
+  html body .cat-faixa{background:linear-gradient(90deg,#1d1a14,#141416)!important;border-color:#3a3224!important}
+}
+@media (prefers-color-scheme: dark){
+  /* achados pela varredura de contraste (texto escondido no escuro) */
+  html body .sec-title,html body .sec-title span,html body .sec-title *{color:var(--bc-ouro)!important;-webkit-text-fill-color:var(--bc-ouro)!important}
+  html body .pdp-price,html body .pdp-price *{color:var(--bc-texto)!important;-webkit-text-fill-color:var(--bc-texto)!important;background:none!important}
+  html body .price .off,html body .pdp-price .off{color:#0c2a19!important;-webkit-text-fill-color:#0c2a19!important;background:#5ccb90!important;padding:2px 6px;border-radius:5px}
+  html body .nota-priv,html body .nota-priv a{color:var(--bc-suave)!important}
+  html body .nota-priv a{color:var(--bc-ouro)!important}
+  html body .bc-lembrar,html body .bc-lembrar *,html body .checkout label span,html body .cart label span{color:var(--bc-suave)!important;opacity:1!important}
+  html body .qty button{background:#26241f!important;color:var(--bc-texto)!important;-webkit-text-fill-color:var(--bc-texto)!important;border:1px solid #4a4335!important}
+  html body #products .vazio-acao,html body #products .vazio-acao p{color:var(--bc-texto)!important}
+  html body .rv-box h3,html body .rv-box h2,html body .av-box h3,html body .cad-box h2{color:var(--bc-texto)!important;-webkit-text-fill-color:var(--bc-texto)!important}
+  html body .rv-box label,html body .rv-box .rv-f,html body .rv-box label span,html body .rv-box p,html body .av-box label,html body .av-box p{color:var(--bc-suave)!important;-webkit-text-fill-color:var(--bc-suave)!important;opacity:1!important}
+  html body .rv-box .rv-photo-btn,html body .rv-box .rv-photo-btn *{color:#151515!important;-webkit-text-fill-color:#151515!important}
+}
+/* computador no tema escuro: barra de baixo também escura e legível */
+@media (prefers-color-scheme:dark) and (min-width:900px){
+  html body .mobile-market-nav.hr-vidro{--hrv-cor:rgba(18,18,18,.72);--hrv-borda:rgba(255,255,255,.14);border-color:rgba(255,255,255,.14)!important;box-shadow:0 14px 40px rgba(0,0,0,.5)!important}
+  html body .mobile-market-nav.hr-vidro .market-nav-item,html body .mobile-market-nav.hr-vidro .market-nav-item small{color:#e6e6e6!important;-webkit-text-fill-color:#e6e6e6!important}
+  html body .mobile-market-nav.hr-vidro .market-nav-item svg{stroke:#e6e6e6!important}
+  html body .mobile-market-nav.hr-vidro .market-nav-item.active,html body .mobile-market-nav.hr-vidro .market-nav-item.active small{color:#dddddd!important;-webkit-text-fill-color:#dddddd!important}
+  html body .mobile-market-nav.hr-vidro .market-nav-item.active svg{stroke:#dddddd!important}
+}
