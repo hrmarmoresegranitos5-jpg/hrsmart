@@ -43,7 +43,7 @@ with sync_playwright() as p:
             for js in (f"S.loja.respeitarHorario=false;abrirMesa(5);ui.view='cliente';setMesa(mesaByN(5).codigo);ui.cli.cart={um};render();0","verCart('cli');0",*([] if 'gomes' in q else ("closeModal();SS.setItem('pc_dono','1');setView('painel');0",f"ui.gar.user='Ana';ui.gar.mesa=5;ui.gar.lancando=true;ui.gar.cart={um};setView('garcom');0"))): g.evaluate(js); g.wait_for_timeout(500); r+=g.evaluate(VAZA)
             diz(not r,q or 'lanchonete',cs,'nada transparente por cima do texto',sorted(set(r))); c.close()
     # arrasto de dedo com a janela aberta (vídeo do Hangel de 25/12): a página de trás não pode andar
-    c=b.new_context(viewport={'width':412,'height':915},service_workers='block',is_mobile=True,has_touch=True); c.add_init_script("sessionStorage.setItem('pc_bar_ab','1')"); g=c.new_page(); g.goto(U+'?loja=barao'); g.wait_for_timeout(2500); g.evaluate("scrollTo({top:2000,behavior:'instant'})"); g.wait_for_timeout(900); cd=c.new_cdp_session(g)
+    c=b.new_context(viewport={'width':412,'height':915},service_workers='block',is_mobile=True,has_touch=True); c.add_init_script("sessionStorage.setItem('pc_bar_ab','1')"); g=c.new_page(); g.goto(U+'?loja=barao&exemplo'); g.wait_for_timeout(2500); g.evaluate("scrollTo({top:2000,behavior:'instant'})"); g.wait_for_timeout(900); cd=c.new_cdp_session(g)
     def arrasta(y0,y1):
         cd.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':200,'y':y0}]})
         for i in range(1,16): cd.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':200,'y':y0+(y1-y0)*i/15}]}); g.wait_for_timeout(16)

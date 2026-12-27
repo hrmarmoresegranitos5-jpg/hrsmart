@@ -2,7 +2,7 @@
 # Uso, na raiz: python3 -m http.server 8765 e python3 testes/bar.py [pasta dos prints]
 import sys
 from playwright.sync_api import sync_playwright
-U = 'http://localhost:8765/pedidocerto/index.html?loja=barao'; D = sys.argv[1] if len(sys.argv) > 1 else ''; ruim = 0
+U = 'http://localhost:8765/pedidocerto/index.html?loja=barao&exemplo'; D = sys.argv[1] if len(sys.argv) > 1 else ''; ruim = 0
 def diz(ok, *a):
     global ruim; ruim += 0 if ok else 1; print('ok  ' if ok else 'ERRO', *a)
 with sync_playwright() as p:
