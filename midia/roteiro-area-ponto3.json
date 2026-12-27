@@ -1,0 +1,21 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+9%",
+ "falas": [
+  ["abre", "Ponto Três Gastrobar. Boa comida, boas resenhas! Esse é o Pedido Certo, já com a cara de vocês. Olha como fica."],
+  ["qr", "Casa cheia, mesa até na rua? O cliente aponta a câmera pro quê erre code, e o cardápio do Ponto Três abre no celular dele. Não precisa instalar nada."],
+  ["pastel", "Quer um pastel? Ele escolhe o recheio: carne de sol, queijo, catupiry. O valor vai somando, e o pastel fica pronto na tela."],
+  ["hamb", "No hambúrguer, é camada por camada: queijo, bacon, ovo, alface. O lanche vai crescendo, e o preço sai certo sozinho."],
+  ["pede", "Escolheu a bebida, conferiu, enviou. Cada um pede no próprio nome, sem esperar ninguém chegar na mesa."],
+  ["garcom", "Prefere ser atendido? O garçom vê todas as mesas no celular, e lança o pedido ali mesmo. Sem papel, e sem correr até o balcão."],
+  ["aceita", "Quem comanda é o caixa. O pedido chega aqui na hora: conferiu, tocou em aceitar."],
+  ["cozinha", "Na cozinha, basta uma televisão. O pedido aceito aparece sozinho, em ordem, com o tempo de cada um."],
+  ["entrega", "Pra entrega, o cliente pede pelo link. O entregador vê o endereço no celular dele, avisa que saiu, e o cliente acompanha."],
+  ["show", "Vai ter som ao vivo? A atração já aparece no cardápio, com o dia, a hora e o valor do couvert."],
+  ["parte", "Na hora da conta, cada um vê o que pediu, e paga só a sua parte. Acabou a confusão pra dividir."],
+  ["caixa", "No caixa, a conta já chega somada. É receber em Pix, cartão ou dinheiro, com o troco calculado."],
+  ["dono", "E vocês acompanham tudo do celular: quanto vendeu hoje, quantos pedidos saíram, e o que mais vende."],
+  ["marca", "Tudo com a logo, as cores e o cardápio do Ponto Três. E só fica ligado o que vocês forem usar."],
+  ["fim", "Vamos marcar uma demonstração? A gente instala, treina a equipe, e dá suporte. Pedido Certo, da Agá Érre Smart."]
+ ]
+}
