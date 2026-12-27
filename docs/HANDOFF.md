@@ -1,9 +1,9 @@
 # Handoff — onde paramos (16/12/2026, tarde)
-- **Pedido Certo: cada churrascaria serve de um jeito** (26/12, pedido do Hangel; SW `pedidocerto-v85`; publicado na `main` em 26/12 com o sim dele). `pedidocerto/churrasco.js` (`window.PCServe`), em Configurações:
+- **Pedido Certo: cada churrascaria serve de um jeito** (26/12, pedido do Hangel; SW `pedidocerto-v87`; publicado na `main` em 26/12 com o sim dele). `pedidocerto/churrasco.js` (`window.PCServe`), em Configurações:
   · **O que a casa serve** (`S.loja.serve`): churrasco inteiro e meio, self-service, prato feito, tábuas, espetos, marmitas. Desligar move os produtos para `S.guardados`; religar devolve no lugar. Sem self-service, somem o botão do caixa e os preços dele.
   · **Churrasco inteiro e meio** (`S.loja.churrasco`): preço de cada carne nos dois tamanhos, carnes e acompanhamentos escolhidos pelo dono (PIN). Refaz os produtos `ch1`/`ch2` ou os que a loja já tinha com esse nome (Gomes: `g1`/`g2`). O cliente vê o preço cheio de cada carne (`cheio` no grupo). A calculadora sugere inteiros e meios.
   · A categoria "Pratos" do exemplo virou "Prato feito". Teste: `testes/churrasco.py`.
-- **Pedido Certo: balança de verdade no self-service** (26/12, pedido do Hangel; SW `pedidocerto-v85`; publicado na `main` em 26/12 com o sim dele). Antes, "Ler balança" punha peso sorteado também no sistema instalado; agora isso só existe na demonstração.
+- **Pedido Certo: balança de verdade no self-service** (26/12, pedido do Hangel; SW `pedidocerto-v87`; publicado na `main` em 26/12 com o sim dele). Antes, "Ler balança" punha peso sorteado também no sistema instalado; agora isso só existe na demonstração.
   · `pedidocerto/balanca.js` (`window.PCBalanca`, Web Serial): manda ENQ e lê STX + 5 dígitos + ETX, acha a velocidade sozinha, só aceita peso parado, não repete o prato (tem de tirar da balança), apaga o peso se o cabo soltar e religa ao abrir. Programa do Windows, Chrome e Edge no computador; no celular, digita.
   · Formato conferido nos manuais: Toledo Prix 3 Fit e 3 Plus (Prt3), 8217, 2095 e 2098 C (P05A); Urano POP-S no ProtF (ajuda do PDV Legal). `desktop-pedidocerto/main.js` libera a porta só para as telas do programa.
   · Teste: `testes/balanca.py` (com `balanca-falsa.js`). **FALTA testar com balança física e no programa do Windows.**
