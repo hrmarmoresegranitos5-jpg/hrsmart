@@ -1,5 +1,5 @@
 // O mesmo sistema para ramos diferentes. Cada ramo muda serviços, ficha de saúde, preferências, textos e exemplo. Guardado em loja.ramo ('unhas' quando vazio).
-import { TEXTOS, MODULOS, $ } from './core.js?v=62';
+import { TEXTOS, MODULOS, $ } from './core.js?v=63';
 
 export const RAMOS = {
   unhas: {
@@ -92,7 +92,9 @@ export function usaRamo(k) { RM = RAMOS[k] || RAMOS.unhas; Object.assign(TEXTOS,
 export const ramoDemo = () => { const r = new URLSearchParams(location.search).get('ramo'); return RAMOS[r] ? r : 'unhas'; };
 // a Ellen só faz postiça realista: a lista dela (e a da demonstração, que leva a marca dela) começa só com esse serviço. Os outros estúdios recebem a lista completa do ramo.
 export const POSTICA = [['postica', 'Postiça realista', 'Unhas', 120, 15, 'Unhas postiças com acabamento bem natural.', 80]];
-export const servicosDe = bid => bid === 'ellen-nails' || (bid === 'demo' && RM.k === 'unhas') ? POSTICA : RM.servicos;
+// demonstração com o nome de outro estúdio (?demo&loja=): lista completa do ramo, ou a que está em marcas-demo.js
+const lojaDemo = () => new URLSearchParams(location.search).get('loja');
+export const servicosDe = bid => bid === 'ellen-nails' || (bid === 'demo' && RM.k === 'unhas' && !lojaDemo()) ? POSTICA : (bid === 'demo' && window.marcaDemo?.()?.servicos) || RM.servicos;
 // páginas da cliente: a da Ellen tem prévia própria no WhatsApp; as outras usam a prévia geral
 // endereço curto da bio (dominio-worker): leva para a página da cliente
 export const CURTO = { 'ellen-nails': 'https://hrsmart.app.br/ellen-nails' };

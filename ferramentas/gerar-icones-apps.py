@@ -12,8 +12,11 @@ D = {
  'pedidocerto': f'''<path d="M160 116h192a18 18 0 0 1 18 18v262l-38-24-38 24-38-24-38 24-38-24-38 24V134a18 18 0 0 1 18-18z" fill="#fff"/><path d="M196 176h120M196 222h76" stroke="#232a8c" stroke-width="20" stroke-linecap="round"/><path d="M212 296l32 32 60-64" fill="none" stroke="#12a884" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>''',
  'dono': f'''<g fill="#fff"><rect x="136" y="268" width="58" height="112" rx="16"/><rect x="227" y="212" width="58" height="168" rx="16"/><rect x="318" y="148" width="58" height="232" rx="16"/></g><path d="M140 214l74-66 44 28 66-58" fill="none" stroke="{V}" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>''',
  'marmoraria': f'''<path d="M126 196h260v58H126z" fill="#fff"/><path d="M126 254h260v26H126z" fill="#c9d2ff"/><path d="M206 196v30a50 26 0 0 0 100 0v-30z" fill="#232a8c"/><path d="M152 300h52v84h-52zM308 300h52v84h-52z" fill="#fff"/><path d="M256 176v-34a24 24 0 0 1 48 0" fill="none" stroke="{V}" stroke-width="20" stroke-linecap="round"/>''',
+ 'atelie': f'''<path d="M132 356h248v26a14 14 0 0 1-14 14H146a14 14 0 0 1-14-14z" fill="#fff"/><path d="M150 168a30 30 0 0 1 30-30h152a48 48 0 0 1 48 48v170h-72V232H222v22a14 14 0 0 1-14 14h-22a14 14 0 0 1-14-14v-26h-8a14 14 0 0 1-14-14z" fill="#fff"/><path d="M197 268v66" stroke="#fff" stroke-width="14" stroke-linecap="round"/><circle cx="344" cy="196" r="19" fill="#232a8c"/><path d="M240 138v-22M222 116h36" stroke="#fff" stroke-width="14" stroke-linecap="round"/><path d="M160 336h84" stroke="{V}" stroke-width="18" stroke-linecap="round"/>''',
 }
+import sys
 for n, d in D.items():
+    if sys.argv[1:] and n not in sys.argv: continue
     for arq, w, e in ((f'{n}-180', 180, 1), (f'{n}-192', 192, 1), (f'{n}-512', 512, 1), (f'{n}-m-512', 512, .8)):
         s = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">{FUNDO}<g transform="translate(256 256) scale({e}) translate(-256 -256)">{d}</g></svg>'
         cairosvg.svg2png(s.encode(), write_to=(f'pedidocerto/icons/{arq.replace(n, "app")}.png' if n == 'pedidocerto' else f'kit/marca/apps/{arq}.png'), output_width=w, output_height=w)

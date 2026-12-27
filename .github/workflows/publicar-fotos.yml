@@ -1,0 +1,26 @@
+# Publica a nuvem de fotos (Cloudflare Pages "hrsmart-fotos", modo _worker.js, ligada ao bucket R2 "hrsmart-fotos").
+# Usa o segredo CF_TOKEN_GILIARD (permissão "Cloudflare Pages: Edit"). O R2 precisa estar ativo e o bucket criado antes.
+# MP_TOKEN e MP_SEGREDO (plano pago) são postos à mão no painel da Cloudflare: hrsmart-fotos › Settings › Variables and Secrets. Nunca aqui.
+name: Publicar nuvem de fotos (manual)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testar
+        run: node testes/atelie-nuvem.mjs
+      - name: Montar
+        run: |
+          mkdir -p ../fotos/site && cp fotos-worker/worker.js ../fotos/site/_worker.js && cp fotos-worker/wrangler.toml ../fotos/wrangler.toml
+      - name: Publicar na Cloudflare Pages
+        working-directory: ../fotos
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN_GILIARD }}
+          CLOUDFLARE_ACCOUNT_ID: 41a5fbfd2f683328199958e5745033b7
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Falta o segredo CF_TOKEN_GILIARD"; exit 1; fi
+          npx --yes wrangler@3 pages project create hrsmart-fotos --production-branch main --compatibility-date 2026-12-01 || true
+          npx --yes wrangler@3 pages deploy --branch main --commit-dirty=true

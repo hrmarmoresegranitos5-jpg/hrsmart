@@ -35,7 +35,7 @@ async def m():
     d=await ap('Caixa',1366,768);await liga(d,f"http://127.0.0.1:{n_['porta']}/" if NB else r['linkDono'],'Caixa');await d.wait_for_timeout(800)
     await d.evaluate("S.loja.respeitarHorario=false;S.loja.minimo=0;S.loja.pixChave=window.pixArruma?pixArruma('74 99921-0000'):'+5574999210000';while(S.mesas.length<21)S.mesas.push({n:S.mesas.length+(S.mesas.length>=12?0:1),codigo:'M'+Math.random().toString(36).slice(2,6).toUpperCase(),status:'livre',abertaEm:0,garcom:'',serv:true});S.loja.pixNome='Bar da Noite';S.loja.pixCidade='Pilao Arcado';S.garcons=[];for(const n of "+json.dumps(GAR)+")S.garcons.push({nome:n,pinH:S.donoH});save()");await d.wait_for_timeout(900)
     link=EQ if NB else await d.evaluate('PC.linkEquipe');await d.evaluate("setView('caixa')");cod=await d.evaluate("Object.fromEntries(S.mesas.map(m=>[m.n,m.codigo]))")
-    k=await ap('Cozinha',1366,768);await liga(k,link.replace('v=garcom','v=cozinha'),'Cozinha');G=[]
+    k=await ap('Cozinha',1366,768);await liga(k,link.replace('v=garcom','v=caixa'),'Comanda');await k.evaluate("ui.cx.aba='pedidos';setView('caixa')");tv=await ap('TV',1920,1080);await liga(tv,link.replace('v=garcom','v=cozinha'),'TV da cozinha');await tv.evaluate('tvAbre()');G=[]
     for n in GAR:
       g=await ap(n);await liga(g,link,'Celular '+n);await g.wait_for_timeout(300);await g.evaluate(f"ui.gar.user='{n}';SS.setItem('pc_gar','{n}');LS.setItem('pc_at_nao','1');render()");G.append(g)
     async def tenta(f):   # a tela muda o tempo todo: um toque que não pega é tentado de novo, como uma pessoa faria
@@ -143,12 +143,13 @@ async def m():
       while not ACABOU:
         await dorme(.6,1.8)
         try:
-          l=k.locator('.kc')
+          # a cozinha é só a TV: quem aceita e dá o pronto é o caixa (k é o segundo aparelho do caixa; ui.cx.aba='pedidos')
+          l=k.locator('.cmc')
           if not await l.count(): continue
-          if f<1 and await l.count()>=5: f=1;await foto(k,'cozinha')
-          c=l.nth(0 if R.random()<.7 else R.randrange(await l.count()));i=c.locator('button:has-text("Iniciar")')
-          if await i.count(): await i.click(timeout=1500)
-          else: await c.locator('button:has-text("Pronto")').click(timeout=1500);FEZ['cozinha: pronto']+=1
+          if f<1 and await l.count()>=5: f=1;await foto(k,'comanda')
+          i=k.locator('.cmc.nv button:has-text("Aceitar")')
+          if await i.count(): await i.first.click(timeout=1500);FEZ['caixa: aceitou']+=1
+          else: await l.nth(0 if R.random()<.7 else R.randrange(await l.count())).locator('.btn.ok').click(timeout=1500);FEZ['caixa: pronto']+=1
         except Exception: FEZ['toque repetido']+=1
     async def caixa():
       f=0

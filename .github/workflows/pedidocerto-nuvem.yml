@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: write   # no fim, republica o domínio já ligado ao Pedido Certo
 jobs:
   publicar:
     runs-on: ubuntu-latest
@@ -24,3 +25,12 @@ jobs:
           npm run teste
           npx wrangler deploy
           printf '%s' "$ADMIN" | npx wrangler secret put ADMIN_TOKEN
+      # hrsmart.app.br/barao/ passa a abrir este sistema (ligação PEDIDO no Pages; as outras configurações do Pages não mudam)
+      - name: Ligar o endereço hrsmart.app.br
+        env:
+          TOKEN: ${{ secrets.CF_TOKEN_GILIARD }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          R=$(curl -sS -X PATCH "https://api.cloudflare.com/client/v4/accounts/41a5fbfd2f683328199958e5745033b7/pages/projects/hrsmart-dominio" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data '{"deployment_configs":{"production":{"services":{"PEDIDO":{"service":"pedidocerto","environment":"production"}}}}}')
+          echo "$R" | jq -e '.success and (.result.deployment_configs.production.services.PEDIDO.service=="pedidocerto")' > /dev/null || { echo "$R" | jq -c '.errors'; echo "::error::Não ligou o endereço"; exit 1; }
+          gh workflow run publicar-dominio.yml --ref main --repo "$GITHUB_REPOSITORY"

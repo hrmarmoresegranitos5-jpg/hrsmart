@@ -12,6 +12,7 @@ A = {  # sistema: endereço, botão para entrar, telas do celular (texto do bot�
  'barbearia': ('barbearia/index.html?demo', 'Entrar e testar o sistema', ['Agenda', 'Caixa', 'Clientes']),
  'estudio': ('unhas/index.html?demo&loja=Est%C3%BAdio%20Modelo', '', ['Agenda', 'Clientes', 'Caixa']),
  'marmoraria': ('marmoraria/index.html?demo&quieto', '', ['Início', 'Orçamentos', 'Catálogo']),
+ 'atelie': ('atelie/index.html?demo&quieto', '', ['Hoje', 'Encomendas', 'Fotos']),
  'pedidocerto': ('pedidocerto/index.html', '', ['Cardápio', '', 'Garçom']),
 }
 DEPOIS = {('pedidocerto', 'Cardápio'): ['Simular leitura do QR da Mesa Teste'], ('pedidocerto', 'Garçom'): ['Ana', 'PIN:1111', 'Confirmar']}  # toques a mais antes da foto

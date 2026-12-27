@@ -12,6 +12,10 @@
    "O estoque dá baixa sozinho a cada venda, e o sistema avisa antes de faltar."
   ],
   [
+   "038cf61e",
+   "Quem comanda é o caixa. Chegou pedido do cliente, toca em aceitar, e ele aparece na televisão. Saiu da cozinha, toca em pronto, e o garçom e o cliente ficam sabendo na mesma hora, sem ninguém gritar."
+  ],
+  [
    "055d86c8",
    "Pronto! Tem ainda a vitrine online, com o estoque sempre atualizado. Agora é com você: toque em qualquer botão e teste à vontade."
   ],
@@ -76,6 +80,10 @@
    "Ache qualquer orçamento. Pelo cliente, pelo número ou pela pedra."
   ],
   [
+   "0f00c2ae",
+   "Quanto sobrou. Costura e tecidos de um lado, gastos do outro."
+  ],
+  [
    "109fa185",
    "Agenda sem confusão. Cada serviço ocupa o tempo certo. Duas clientes nunca pegam o mesmo horário."
   ],
@@ -96,6 +104,10 @@
    "Tudo pelo teclado. Quem está no caixa nem pega no mouse. Cada tecla mostra o que faz, e também dá pra tocar."
   ],
   [
+   "15068fea",
+   "Agora é com você. Mexa à vontade. Aqui nada é de verdade."
+  ],
+  [
    "16e4a382",
    "Saiu fornada. Diga quantos saíram: o estoque sobe e o caixa já pode vender."
   ],
@@ -114,6 +126,14 @@
   [
    "1d2d4a42",
    "Fiscal: só com senha. Cancelar venda, mudar preço e sair desta tela pedem a senha do dono (F 12). Ninguém mexe escondido."
+  ],
+  [
+   "1de93d43",
+   "Pronta para levar. Foto, preço e tamanhos. Vendeu, sai do estoque e do site sozinho."
+  ],
+  [
+   "209a9a13",
+   "Tudo separado. Provas, prontas e quem ainda deve. Em Agenda, você vê o que tem em cada dia."
   ],
   [
    "21823436",
@@ -146,6 +166,10 @@
   [
    "24c636cb",
    "Pagamento: Pix com QR na hora. Aperta F 2 e escolhe Dinheiro (calcula o troco), Cartão, Pix ou Fiado. No Pix o QR Code já sai com o valor, o cliente só aponta o celular."
+  ],
+  [
+   "2597c35d",
+   "Foto sem ocupar o celular. Tire por aqui e a foto vai para a nuvem na qualidade original. Ela não entra na galeria."
   ],
   [
    "26e3b1fa",
@@ -194,6 +218,10 @@
   [
    "2f1f281d",
    "Comece pelo aparelho. Bipe o IMEI ou digite o modelo."
+  ],
+  [
+   "3068c831",
+   "Bem-vinda. Este é o sistema do seu ateliê. Em um minuto você vê as partes principais."
   ],
   [
    "30b8d330",
@@ -286,6 +314,10 @@
   [
    "4aaedefc",
    "Olá! Este é o sistema da sua pizzaria. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?"
+  ],
+  [
+   "4e649fcc",
+   "Medidas de cada uma. Mediu uma vez, fica guardado. Se mudar, o sistema mostra a diferença."
   ],
   [
    "4eca7931",
@@ -436,6 +468,14 @@
    "Puxar comanda. Quem comeu sentado paga na saída: digite o número e a conta entra pronta no caixa."
   ],
   [
+   "69a71dc4",
+   "Do corte à entrega. Um toque passa para a próxima etapa. Ficou pronta, a mensagem já vem escrita."
+  ],
+  [
+   "6d26f879",
+   "Cada pessoa da mesa coloca o próprio nome e envia o pedido. Ele chega no caixa na mesma hora, já separado na comanda dela."
+  ],
+  [
    "7025c7b8",
    "A atendente lembra por você. Chegou a hora da manutenção, a mensagem já está escrita. Você confere e envia pelo seu WhatsApp."
   ],
@@ -508,6 +548,10 @@
    "Cardápio pelo QR da mesa. O cliente aponta a câmera para o QR da mesa, escolhe e o pedido vai direto pra cozinha."
   ],
   [
+   "89704693",
+   "Só apague com o sinal verde. Quando aparece Tudo na nuvem, a foto chegou inteira."
+  ],
+  [
    "8b082bc8",
    "Total que se lê de longe. Letra grande pra quem atende e pra quem compra. O total soma sozinho a cada item."
   ],
@@ -516,12 +560,20 @@
    "App do entregador. O entregador vê o que pegar e abre o endereço no mapa."
   ],
   [
+   "8b4cca85",
+   "O que postar hoje. Peças prontas e tecidos que você ainda não divulgou. A imagem e a legenda saem prontas."
+  ],
+  [
    "8b735b56",
    "Atendente. Aqui aparece quem já está na hora da manutenção, com a mensagem pronta."
   ],
   [
    "8c6f43ee",
    "O que resolver agora. Cliente esperando aparelho que já chegou, envio para despachar, conserto pronto. Tudo com um botão."
+  ],
+  [
+   "8fb3c23b",
+   "Cardápio pelo QR da mesa. O cliente aponta a câmera para o QR da mesa, escolhe e o pedido chega na hora para o caixa aceitar."
   ],
   [
    "90ac6cf1",
@@ -600,6 +652,10 @@
    "Pronto! Agora é com você: toque em qualquer botão e teste à vontade."
   ],
   [
+   "a1b19616",
+   "Medidas guardadas. Na próxima encomenda da mesma cliente, as medidas já estão aqui."
+  ],
+  [
    "a203ba9b",
    "O sistema também mostra quem é fiel e quem sumiu. Você manda uma oferta pelo WhatsApp para chamar de volta, só para quem autorizou receber."
   ],
@@ -650,6 +706,10 @@
   [
    "ad407aa9",
    "A lista da venda. Cada item com quantidade e valor. Lançou errado? Corrija na hora; depois de 3 minutos pede a senha do dono."
+  ],
+  [
+   "ad9786d8",
+   "Preço e metros em casa. Vendeu ou usou numa encomenda, o estoque baixa sozinho."
   ],
   [
    "ae107b2b",
@@ -824,6 +884,14 @@
    "Caixa. Anote aqui os gastos para saber quanto sobrou."
   ],
   [
+   "d43a1fe5",
+   "Seu site. Um link para a bio do Instagram. A cliente vê roupas e tecidos, monta a peça dela e chama no WhatsApp."
+  ],
+  [
+   "d484871a",
+   "O caixa comanda. Aceita o pedido, dá o pronto e fecha mesa e delivery com Pix, dinheiro (calcula o troco) ou cartão. Cancelar item pede o pin do dono."
+  ],
+  [
    "d4cc6734",
    "Serviços. Serviço sem preço não aparece para a cliente."
   ],
@@ -900,12 +968,20 @@
    "A Bia atende por você. Ela passa preço, vê horário vago e marca. Quer responder você? Um toque desliga."
   ],
   [
+   "e72c33e2",
+   "O que resolver agora. Atrasou, ficou pronta ou tem prova amanhã: aparece aqui."
+  ],
+  [
    "e76d1934",
    "Toca e vende. Pão, salgado e café ficam em botões, os mais vendidos primeiro. O pão pergunta quantos; o de quilo pede o peso."
   ],
   [
    "eb121ed1",
    "Terminou, cobrou. Escolha como ele pagou e pronto: entra no caixa e na comissão do barbeiro."
+  ],
+  [
+   "ec5c7e24",
+   "O ateliê num olhar. Entregas da semana, provas, o que entrou no mês e o que falta receber."
   ],
   [
    "ed9f9059",
@@ -956,8 +1032,16 @@
    "Timer do forno. Pôs no forno, ligou o tempo. O sistema apita na hora de tirar."
   ],
   [
+   "fb5b67c1",
+   "Na cozinha, basta uma televisão. Os pedidos aceitos aparecem sozinhos, o mais antigo primeiro, com o tempo de cada um. Passou de dez minutos, fica amarelo. Passou de vinte, vermelho."
+  ],
+  [
    "fc35326a",
    "Fechar sem dor de cabeça. Conte o dinheiro e digite: o sistema mostra se sobrou ou faltou."
+  ],
+  [
+   "fc385a39",
+   "Cozinha só com a TV. Os pedidos aceitos aparecem na televisão, em ordem. Fica amarelo com 10 min e vermelho com 20. Ninguém precisa tocar nela."
   ],
   [
    "fd68742d",

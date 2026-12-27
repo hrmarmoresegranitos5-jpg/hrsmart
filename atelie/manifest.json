@@ -1,0 +1,64 @@
+{
+ "id": "./index.html",
+ "name": "Ateliê · HR Smart",
+ "short_name": "Ateliê",
+ "description": "Encomendas com medidas e provas, tecidos por metro, fotos na nuvem e posts prontos.",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "lang": "pt-BR",
+ "background_color": "#0e1016",
+ "theme_color": "#0e1016",
+ "categories": [
+  "business",
+  "productivity"
+ ],
+ "icons": [
+  {
+   "src": "../kit/marca/apps/atelie-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "../kit/marca/apps/atelie-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "../kit/marca/apps/atelie-m-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "../kit/telas/atelie-c1.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Seu dia"
+  },
+  {
+   "src": "../kit/telas/atelie-c2.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Fotos na nuvem"
+  },
+  {
+   "src": "../kit/telas/atelie-c3.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Divulgar"
+  },
+  {
+   "src": "../kit/telas/atelie-n1.jpg",
+   "sizes": "1280x720",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Seu dia"
+  }
+ ]
+}

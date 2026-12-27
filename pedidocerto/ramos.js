@@ -71,7 +71,14 @@
     churrascaria: { nome: 'Churrascaria', loja: 'Churrascaria Demonstração', ajuda: 'Self-service por quilo, marmitas, reservas e estudo de lucro.' }
   };
   const ICO = { lanchonete: 'hb7', hamburgueria: 'hb6', pizzaria: 'pz4', pastelaria: 'em4', padaria: 'pq3', adega: 'wi1', bar: '../bar/caneca', acaiteria: '', churrascaria: '' };
-  window.PCRamos = { R, foto: id => id === 'churrascaria' ? c('c1') : id === 'acaiteria' ? 'fotos/monte/capa-tigela.webp' : f(ICO[id]), valido: id => !!R[id],
+  /* cardápio lido da conversa do cliente vira produto. Item sem preço entra esgotado, para ninguém pedir por R$ 0 */
+  const chave = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  function deLista(itens, setores, exemplos) {
+    const ex = new Map((exemplos || []).map(p => [chave(p.nome), p]));
+    return itens.map((i, n) => { const tam = [...i.tam].sort((a, b) => a.preco - b.preco), preco = tam.length ? tam[0].preco : i.preco, e = ex.get(chave(i.nome)), setor = i.bar && setores.includes('bar') ? 'bar' : setores.find(s => s === 'cozinha') || setores[0];
+      return { ...P('n' + (n + 1), i.nome, i.cat, preco, setor, e ? e.foto : '', { desc: i.desc, alc: i.alcool, gr: tam.length > 1 ? [G('Tamanho', 1, 1, tam.map(t => [t.nome, Math.round((t.preco - preco) * 100) / 100]))] : [] }), ...(preco > 0 ? {} : { esgotado: true }) }; });
+  }
+  window.PCRamos = { R, deLista, foto: id => id === 'churrascaria' ? c('c1') : id === 'acaiteria' ? 'fotos/monte/capa-tigela.webp' : f(ICO[id]), valido: id => !!R[id],
     fotosLanch,
     /* aplica o ramo numa loja nova: produtos, setores, horário e quais funções vêm ligadas */
     aplica(s, id) { const r = R[id]; if (!r) return s; if (r.produtos) s.produtos = r.produtos(); if (r.setores) s.setores = [...r.setores]; s.loja.ramo = id; if (r.abre) { s.loja.abre = r.abre; s.loja.fecha = r.fecha; } s.loja.modulos = { ...(s.loja.modulos || {}), quente: !!r.quente, calc: !!r.calc, encomendas: s.produtos.some(p => p.enc), maior18: true }; if (id === 'adega') s.loja.modulos.qrmesa = false;

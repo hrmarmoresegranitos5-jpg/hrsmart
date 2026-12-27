@@ -4,7 +4,7 @@ let publica = false;
 const demo = window.UNHAS_DEMO === true || /[?&]demo\b/.test(location.search);
 const RESERVA = 'https://hrmarmoresegranitos5-jpg.github.io';
 const copia = o => JSON.parse(JSON.stringify(o));
-let ff, fa, fs, auth, mem = {}; const subs = new Set(), PQ = new URLSearchParams(location.search), DIA = `${new URL(import.meta.url).searchParams.get('v')}_${new Date().toLocaleDateString('sv')}`, K = `unhas_demo_v2_${DIA}` + (PQ.get('ramo') ? '_' + PQ.get('ramo') + (PQ.get('marca') || PQ.get('loja') || '') : '');
+let ff, fa, fs, auth, mem = {}; const subs = new Set(), PQ = new URLSearchParams(location.search), DIA = `${new URL(import.meta.url).searchParams.get('v')}_${new Date().toLocaleDateString('sv')}`, K = `unhas_demo_v2_${DIA}` + (PQ.get('ramo') || PQ.get('loja') ? '_' + (PQ.get('ramo') || '') + (PQ.get('marca') || PQ.get('loja') || '') : '');
 if (demo) try { Object.keys(localStorage).filter(k => k.startsWith('unhas_demo_') && !k.startsWith(`unhas_demo_v2_${DIA}`)).forEach(k => localStorage.removeItem(k)); } catch { } // a demonstração recomeça todo dia e a cada versão, sempre com clientes de hoje e as funções novas
 const salva = () => { try { localStorage.setItem(K, JSON.stringify(mem)); } catch { } subs.forEach(f => f()); };
 

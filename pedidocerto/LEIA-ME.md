@@ -2,6 +2,7 @@
 
 Sistema para lanchonete, hamburgueria, pizzaria, pastelaria, padaria, adega, açaiteria e churrascaria (`ramos.js`): cardápio na mesa por QR Code, app do garçom, tela da cozinha, caixa e painel do dono.
 
+- **Cozinha só com a TV** (26/12, padrão): o cliente pede, o caixa aceita em Caixa › Pedidos, a TV mostra e o caixa dá o pronto. Na TV: abrir a tela Cozinha e tocar em Abrir na TV. Quem quiser a cozinha tocando na tela desliga em Configurações › Funções.
 - Endereço: `hrsmart.app.br/pedidocerto/` (demonstração genérica). QR de teste: `hrsmart.app.br/pedidocerto/#m/TESTE`.
 - Um arquivo só (`index.html`, vanilla JS, sem build). Dados hoje no `localStorage` do aparelho (`pc_demo_v1`); várias janelas do mesmo navegador se atualizam juntas.
 - Fotos de lojas reais **não** vão para este repositório (público). A versão com o cardápio do Kombinado fica só no notebook do Hangel, com `window.MARCA_*` injetado antes do script.
