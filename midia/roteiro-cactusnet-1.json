@@ -1,0 +1,30 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+15%",
+ "tom": "+7Hz",
+ "falas": [
+  ["abre", "CactusNet! Este sistema foi pensado pra você! Olha só tudo o que ele faz!"],
+  ["site", "No site, o cliente escolhe o bairro, e já sabe se a internet chega na casa dele!"],
+  ["assina", "Gostou do plano? Pede a instalação em menos de um minuto!"],
+  ["chega", "O pedido cai no seu painel na mesma hora, e você já marca o técnico!"],
+  ["tecnico", "O técnico recebe no celular, abre a rota, e segue o passo a passo!"],
+  ["sinal", "Mediu o sinal da fibra? O sistema diz na hora se está bom!"],
+  ["assinatura", "O cliente assina na tela, e o material baixa do estoque sozinho!"],
+  ["fatura", "No aplicativo do cliente, a fatura já vem com Pix! Copiou, pagou!"],
+  ["baixa", "E a baixa cai sozinha no painel, sem ninguém conferir comprovante!"],
+  ["cobra", "Quem atrasou aparece na lista, e a cobrança já sai pronta pro WhatsApp!"],
+  ["quinze", "O sistema conta os quinze dias do aviso, e só depois libera a suspensão!"],
+  ["confia", "O cliente prometeu pagar? Libera por três dias, com um toque!"],
+  ["caiu", "A internet parou? O aplicativo ajuda o cliente a resolver sozinho!"],
+  ["chamado", "Não voltou? Ele abre o chamado, e acompanha o técnico!"],
+  ["queda", "Caiu o bairro inteiro? Um toque, e o aviso sai pra todo mundo!"],
+  ["rede", "Você vê cada caixa da rede, e quantas portas ainda estão livres!"],
+  ["equip", "E sabe em que casa está cada roteador!"],
+  ["plano", "O cliente quer mais velocidade? Troca de plano no próprio aplicativo!"],
+  ["indica", "E quem indica um amigo, ganha desconto na fatura!"],
+  ["lucro", "No fim do mês, você vê quanto entrou, quanto falta, e quanto sobrou!"],
+  ["saiu", "Vê também quem cancelou, e por quê!"],
+  ["liga", "E liga só o que você usar!"],
+  ["fim", "Tudo com a sua marca, e do seu jeito! Agá érre Smart! Bora começar?"]
+ ]
+}
