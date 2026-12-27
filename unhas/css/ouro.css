@@ -37,6 +37,13 @@ html:not(.ouro) .cl-st .ou-aro{display:none}
 .ouro .duas:has(.prox) .cx{border-color:color-mix(in srgb,var(--ou) 50%,transparent)}
 .ouro .prox::after,.ouro .duas:has(.prox) :is(.numeros,.lista)::after{content:"";position:absolute;z-index:1;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--ou-g),#b98b4399 0 58%,#e7cb8d 72%,#fffaf0 80%,#f3dfae 86%,#b98b4399);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .ouro .prox::after{padding:2.6px;background:conic-gradient(from var(--ou-g),#c39a55 0 20%,#fff3d2 29%,#fffdf6 32%,#f0d59b 36%,#c39a55 44% 70%,#fff3d2 79%,#fffdf6 82%,#f0d59b 86%,#c39a55 94%)}
+/* tela Hoje: nomes das clientes e títulos em ouro, sempre legíveis (4,5:1) */
+.ouro{--ou-n:color-mix(in srgb,var(--marca-tx) 48%,#f2cf82);--ou-h:#654409}
+@media (prefers-color-scheme:dark){.ouro{--ou-n:color-mix(in srgb,var(--marca-tx) 52%,#7a5310);--ou-h:#e6c88a}}
+.ouro .prox b{color:var(--ou-n);font-weight:750}
+.ouro .duas:has(.prox) :is(.cx h2,.li b,.ped b:not(.b *)){color:var(--ou-t)}
+.ouro .duas:has(.prox) section:not(.cx)>h2,.ouro #topo h1{color:var(--ou-h)}
+.ouro .duas:has(.prox) h2 small{color:var(--suave)}
 @media (prefers-reduced-motion:no-preference){
  .ouro .prox::after{animation:ou-volta 6s linear infinite}.ouro .duas:has(.prox) .numeros::after{animation:ou-volta 9s linear -3s infinite}.ouro .duas:has(.prox) .lista::after{animation:ou-volta 9s linear -6s infinite}
  .ouro .cl-placa::after{animation:ou-volta 7s linear infinite}@keyframes ou-volta{to{--ou-g:570deg}}
