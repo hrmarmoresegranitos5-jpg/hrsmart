@@ -45,7 +45,7 @@ async function comecar() {
     return ligar();
   }
   if (window.HRVoz) HRVoz.padrao = false;
-  const { ligarEntrada } = await import('./entrada.js?v=65'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
+  const { ligarEntrada } = await import('./entrada.js?v=66'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
   async function seguir(u) {
     if (!u) return EN.inicio();
     try {

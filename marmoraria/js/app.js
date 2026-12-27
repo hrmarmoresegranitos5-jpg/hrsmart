@@ -436,7 +436,7 @@ A.criar = async b => { if (!$('#aceTermos').checked) return toast('Marque que le
   let m = null; try { m = JSON.parse(localStorage.getItem('marm_marca')); } catch { } visual(DB.demo ? { cor: '#2f6b5e' } : m || {});
   try { await DB.init(); } catch (e) { console.error(e); return telaMsg('Sem conexão', 'Confira a internet e abra de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button>'); }
   if (DB.demo) { DB.bid = 'demo'; DB.user = { email: 'demonstracao', nome: '' }; if (DB.vazio()) await semear(DB); return ligar(); }
-  if (window.HRVoz) HRVoz.padrao = false; const { ligarEntrada } = await import('./entrada.js?v=9'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
+  if (window.HRVoz) HRVoz.padrao = false; const { ligarEntrada } = await import('./entrada.js?v=10'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
   async function seguir(u) {
     if (!u) return EN.inicio(); try { const conv = new URLSearchParams(location.search).get('convite'), ac = await DB.le('/acessos', u.email); if (!u.confirmado && !(ac && ac.uid === u.uid)) { let c = null; if (conv && !ac) try { c = await DB.get('/convites', conv); } catch { } if (!c || c.usado) return EN.confirma(u); }
       if (ac) { DB.bid = ac.bid; if (await DB.le('/marmorarias', ac.bid)) { history.replaceState(null, '', location.pathname); return ligar(); } return telaMsg('Este e-mail é de outro sistema', `${esc(u.email)} já entra em outro sistema da HR Smart. Use outro e-mail para a marmoraria.`, '<button class="b" data-a="sair">Trocar de conta</button>'); }

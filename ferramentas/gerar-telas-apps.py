@@ -17,14 +17,15 @@ A = {  # sistema: endereço, botão para entrar, telas do celular (texto do bot�
 }
 DEPOIS = {('pedidocerto', 'Cardápio'): ['Simular leitura do QR da Mesa Teste'], ('pedidocerto', 'Garçom'): ['Ana', 'PIN:1111', 'Confirmar']}  # toques a mais antes da foto
 DESCE = {('pedidocerto', 1): 560}
+MARCA = {'atelie': "window.ATL_MARCA={abre:{nome:'Ateliê Modelo',sub:'Costura sob medida',cor:'#33488f'},loja:{cor:'#33488f',amb:'#33488f'}}"}  # cor neutra na foto: a de cada cliente entra depois
 SEMPC = ('dono',)
 LIMPA = "[...document.querySelectorAll('button')].filter(b=>/^(Explorar|Ok)$/.test(b.innerText.trim())&&b.offsetWidth).forEach(b=>b.click());window.HRTour&&HRTour.fechar&&HRTour.fechar();document.querySelectorAll('#hrt,.hrap,.apr,#apr,#hrin,#hrin-c').forEach(e=>e.remove());"
 
 def tira(b, k, w, h, menu, esc, nome):
     url, entra, _ = A[k]
-    c = await_ctx(b, w, h, esc); p = c.new_page(); p.clock.install(time='2027-01-14T10:20:00-03:00'); p.goto(U + url); p.wait_for_timeout(4000)
+    c = await_ctx(b, w, h, esc); c.add_init_script(MARCA.get(k, '')); p = c.new_page(); p.clock.install(time='2027-01-14T10:20:00-03:00'); p.goto(U + url); p.wait_for_timeout(4000)
     if entra: p.get_by_text(entra, exact=True).filter(visible=True).first.click(); p.wait_for_timeout(3500)
-    p.add_style_tag(content='#hrt,#toasts,#toast,.tour-bt,.hrt-alvo::after{display:none!important}.hrt-alvo{outline:0!important;box-shadow:none!important}'); p.evaluate(LIMPA); saiu = []
+    p.add_style_tag(content='.faixa,#hrt,#toasts,#toast,.tour-bt,.hrt-alvo::after{display:none!important}.hrt-alvo{outline:0!important;box-shadow:none!important}'); p.evaluate(LIMPA); saiu = []
     for i, m in enumerate(menu):
         p.evaluate('scrollTo(0,0)'); p.wait_for_timeout(300)
         q = p.locator('nav, [class*=nav], #pilula').get_by_text(m or 'x', exact=True).filter(visible=True)

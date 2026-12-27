@@ -10,7 +10,8 @@ const naHora = (req, rede) => req.mode !== 'navigate' ? rede : Promise.race([red
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(A.map(u => new Request(u, { cache: 'no-cache' })))).then(() => { guardaFB(); }).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('atelie-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url); if (FBS.includes(u.href)) return e.respondWith(doFB(e.request)); if (e.request.method !== 'GET' || u.origin !== location.origin || u.searchParams.has('convite')) return; // link de pedido e convite nunca ficam guardados
+  const u = new URL(e.request.url); if (FBS.includes(u.href)) return e.respondWith(doFB(e.request)); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (u.searchParams.has('convite')) return e.request.mode === 'navigate' ? e.respondWith(fetch(e.request).catch(() => caches.match(e.request, { ignoreSearch: true })).then(r => r || Response.error())) : undefined; // o convite nunca fica guardado; sem internet, o ícone do iPhone abre pela cópia do sistema
   e.respondWith(naHora(e.request, (e.request.mode === 'navigate' ? fetch(u.href, { cache: 'no-cache', credentials: 'same-origin', redirect: 'manual' }) : fetch(e.request, /\.(html|js|css)$|\/$/.test(u.pathname) ? { cache: 'no-cache' } : {})) /* a página sempre confere na internet: sem isso o navegador devolvia a versão antiga guardada */.then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true }))));
 });
 self.addEventListener('push', e => { let d = {}; try { d = e.data.json(); } catch { } e.waitUntil(HRPush.daLoja(d, 'atelie', 'Seu ateliê', { requireInteraction: true })); });

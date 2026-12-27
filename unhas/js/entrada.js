@@ -49,7 +49,7 @@ const forca = f => { const a = f.senha.value, b = f.senha2.value; return { n: a.
 let ofereceu = false;
 function baixar() {
   const I = window.HRInstalar, c = conv(); if (!c || !I?.precisa() || ofereceu) return; ofereceu = true;
-  const e = new URLSearchParams(location.search).get('e') || ''; try { localStorage.setItem('unhas_conv', JSON.stringify({ c, e, em: Date.now() })); } catch { }
+  const e = new URLSearchParams(location.search).get('e') || '', n = new URLSearchParams(location.search).get('n') || ''; try { localStorage.setItem('unhas_conv', JSON.stringify({ c, e, n, em: Date.now() })); } catch { }
   const m = window.MARCA_INI || {}, t0 = Date.now(), t = setInterval(() => { if (Date.now() - t0 < 5000 && $('#abertura') && !document.body.classList.contains('ab-login')) return; clearInterval(t); I.abre({ nome: m.nome || 'Seu estúdio', sub: 'Seu aplicativo está pronto', cor: m.cor, depois: 'Depois, abra pelo ícone novo e crie seu acesso. É uma vez só.', pular: 'Continuar sem instalar' }); }, 150);
 }
 
