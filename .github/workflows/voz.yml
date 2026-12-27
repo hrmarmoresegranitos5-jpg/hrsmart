@@ -1,0 +1,18 @@
+# Grava a narração do vídeo e salva no ramo video-vitalli-voz
+name: Voz do video
+on:
+  push:
+    branches: [video-vitalli-voz-pedido]
+permissions:
+  contents: write
+jobs:
+  voz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install edge-tts==7.*
+      - run: python midia/gerar_voz.py midia/roteiro-vitalli-1.json
+      - run: |
+          mkdir -p /tmp/v && cp -r midia/voz /tmp/v/
+          git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
+          git checkout --orphan video-vitalli-voz && git rm -rqf . && cp -r /tmp/v/voz . && git add voz && git commit -qm "Narração do vídeo" && git push -f origin video-vitalli-voz

@@ -1,0 +1,20 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+12%",
+ "tom": "+5Hz",
+ "falas": [
+  ["abre", "Imagina a Clínica Vitálli inteira na palma da mão! Da primeira mensagem, até o retorno do paciente!"],
+  ["ideia", "Essa é a ideia da Agá érre Smart pra vocês: um sistema com a marca da clínica, juntando dentista, médico e exames num lugar só!"],
+  ["zap", "Tudo começa no WhatsApp! O paciente pede um horário, a assistente mostra as vagas, e já deixa marcado! E se a dúvida for de saúde, ela chama a equipe."],
+  ["agenda", "Na recepção, cada profissional tem a sua coluna. Dentista, médico e ultrassom, tudo na mesma tela, sem dois pacientes no mesmo horário!"],
+  ["exames", "Tem ultrassom com dia marcado? As vagas vão sendo preenchidas, e quando lota, o próximo paciente entra na lista de espera!"],
+  ["lembra", "Na véspera, o lembrete vai sozinho, e o paciente confirma com um toque! Se alguém desmarcar, a vaga já é oferecida pra quem está esperando!"],
+  ["dente", "Na hora da consulta, o dentista toca no dente, e anota o que precisa fazer! O desenho mostra o que falta, e o que já ficou pronto!"],
+  ["orca", "Dali mesmo, sai o orçamento, com a marca da clínica! O paciente escolhe as parcelas, e aprova pelo celular!"],
+  ["ficha", "Alergias, exames e fotos ficam guardados na ficha. E com segurança: a recepção vê a agenda, e o prontuário, só quem atende!"],
+  ["dono", "No fim do dia, a direção acompanha pelo celular: quem veio, quem faltou, quanto entrou, e quanto falta receber!"],
+  ["volta", "E o paciente volta! Passou seis meses da limpeza? O sistema lembra que está na hora do retorno!"],
+  ["como", "A gente monta, instala, treina a equipe, e continua do lado de vocês, com suporte!"],
+  ["fim", "Clínica Vitálli, com a marca de vocês, e do jeito de vocês! Agá érre Smart! Vamos montar o de vocês?"]
+ ]
+}
