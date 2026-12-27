@@ -45,4 +45,21 @@
     if (s) new MutationObserver(function () { if (!s.hidden && ab.isConnected) { b.classList.remove('ab-login'); ab.classList.add('ab-sai'); setTimeout(function () { ab.remove(); }, SAI); } }).observe(s, { attributes: true, attributeFilter: ['hidden'] });
   }
   setTimeout(fim, 4000);
+  /* saída de emergência: a animação nunca pode prender a pessoa. 1ª vez, abre de novo sozinho sem usar a cópia guardada no aparelho; se ainda assim parar, mostra o botão e onde parou */
+  // a nuvem responde? Se não, é a internet: a cópia do aparelho continua valendo e o sistema pode abrir por ela
+  function nuvem() { if (!navigator.onLine) return Promise.resolve(false); var c = new AbortController(), k = setTimeout(function () { c.abort(); }, 4000); return fetch('https://firestore.googleapis.com/v1/', { mode: 'no-cors', cache: 'no-store', signal: c.signal }).then(function () { clearTimeout(k); return true; }, function () { clearTimeout(k); return false; }); }
+  var presaVez = 0;
+  setTimeout(function presa() {
+    if (feito || !ab.isConnected || !b.classList.contains('auth-wait')) return;
+    if (document.visibilityState !== 'visible') return void setTimeout(presa, 3000);
+    var ja = ''; try { ja = sessionStorage.getItem('hr_destrava') || ''; } catch (e) { ja = '-'; }
+    var abre = function (boa) { if (boa) try { sessionStorage.setItem('hr_destrava', (ja ? ja + ',' : '') + (window.HRPasso || 'programa')); } catch (e) { } location.reload(); };
+    return void nuvem().then(function (boa) {
+    if (feito || !b.classList.contains('auth-wait')) return; if (!ja && boa) return abre(true);
+    if (!boa && ++presaVez < 2) return void setTimeout(presa, 9000);   // internet ruim: dá mais um tempo para abrir pela cópia do aparelho
+    var d = document.createElement('div'); d.className = 'ab-presa'; d.setAttribute('role', 'alert'); d.style.cssText = 'position:absolute;left:0;right:0;bottom:calc(40px + env(safe-area-inset-bottom));z-index:3;display:grid;justify-items:center;gap:14px;padding:0 24px;text-align:center;font-size:16px;line-height:1.4;color:inherit';
+    d.innerHTML = '<span></span><button type="button" style="min-height:54px;width:min(100%,340px);border:0;border-radius:16px;background:#f1f1f2;color:#131417;font:700 17px/1.2 inherit;font-family:inherit;cursor:pointer">Tentar de novo</button><small style="opacity:.7;font-size:13px"></small>';
+    d.firstChild.textContent = boa ? 'Está demorando mais que o normal.' : 'A internet não está respondendo.'; d.lastChild.textContent = 'Parou em: ' + (window.HRPasso || 'programa'); d.onclick = function (e) { e.stopPropagation(); }; d.querySelector('button').onclick = function () { this.disabled = true; this.textContent = 'Abrindo…'; nuvem().then(abre); }; ab.append(d);
+    });
+  }, 11000);
 })();

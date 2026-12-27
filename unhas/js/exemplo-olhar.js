@@ -1,9 +1,9 @@
 // Demonstração do ramo sobrancelhas e cílios (?demo&ramo=olhar&loja=Nome&cor=a0655a). Tudo inventado; as fotos são desenhos.
 import { DB } from './db.js?v=68';
-import { hoje, soma, slotsDe, calcula, deYmd, cartao, paletasDaLogo, reduzFoto } from './core.js?v=67';
-import { publica } from './loja.js?v=67';
-import { fotoIdeia, IDEIAS } from './ideias.js?v=67';
-import { usaRamo, ramoDemo } from './ramos.js?v=67';
+import { hoje, soma, slotsDe, calcula, deYmd, cartao, paletasDaLogo, reduzFoto } from './core.js?v=68';
+import { publica } from './loja.js?v=68';
+import { fotoIdeia, IDEIAS } from './ideias.js?v=68';
+import { usaRamo, ramoDemo } from './ramos.js?v=68';
 import { LOJA_BASE, servico, foto } from './exemplo.js?v=68';
 
 export async function semear() {

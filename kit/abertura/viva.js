@@ -9,7 +9,7 @@
   // quebra de linha só entre palavras: cada palavra num bloco
   function porPalavra() { letras(); var p = document.createDocumentFragment(), w = document.createElement('i'); w.style.cssText = 'font-style:normal;display:inline-block;white-space:nowrap'; Array.prototype.slice.call(b.children).forEach(function (s) { if (s.textContent === ' ') { p.append(w, ' '); w = w.cloneNode(false); } else w.append(s); }); p.append(w); b.append(p); }
   porPalavra(); window.HRAbertura = { nome: function (t) { b.textContent = t; porPalavra(); } };
-  if (calmo) return;
+  if (calmo) return; if (window.HRSom) HRSom.abre(hr ? HRLogo.BATE * v * 1.05 : 620 * v);
   // poeira de luz: vem de fora em espiral, se junta no aro e depois sobe devagar
   var c = document.createElement('canvas'), g = c.getContext('2d'), d = Math.min(2, devicePixelRatio || 1), W, H, cx, cy, P = [], t0 = performance.now(), cores = hr ? ['#8f9bff', '#6fe3bf', '#ffffff'] : ['#ffffff', '#ffe9c9', '#f6c9b2'];
   ab.insertBefore(c, m); W = c.width = innerWidth * d; H = c.height = innerHeight * d; cx = W / 2; cy = H * .44 - 46 * d;

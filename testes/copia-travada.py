@@ -23,7 +23,7 @@ with sync_playwright() as p:
                 ok('gaveta própria', g.evaluate('__gaveta') == d, g.evaluate('__gaveta')); ok('sem tela de conexão', g.locator('#hrsc').count() == 0)
                 g.evaluate("k=>{localStorage.removeItem(k+'_gaveta');localStorage.setItem(k+'_marca',JSON.stringify({bid:'x',nome:'Loja Antiga'}))}", pre); g.reload(); g.wait_for_timeout(1500); ok('quem já usava fica na gaveta antiga', g.evaluate('__gaveta') == '')
             else:
-                try: g.wait_for_selector('#hrsc', timeout=20000); ok(f'{d}: sem internet, avisa e não fica recarregando', g.evaluate("sessionStorage.length") == 0)
+                try: g.wait_for_selector('#hrsc', timeout=20000); ok(f'{d}: sem internet, avisa e não fica recarregando', g.evaluate("k=>!sessionStorage.getItem('hr_destrava')&&!sessionStorage.getItem(k+'_sem_copia')", pre))
                 except Exception: ok(f'{d}: sem internet, avisa', False, g.inner_text('body'))
             ok('sem erro de código', not er, er); c.close()
     b.close()

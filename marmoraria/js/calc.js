@@ -1,8 +1,8 @@
 // Cálculo do orçamento de marmoraria. Puro (sem tela, sem banco): testado em testes/marmoraria-calc.mjs
 // Medidas em cm, dinheiro em R$. Nada aqui arredonda antes do fim da linha.
-import { ACAB } from './acab.js?v=11';
-import MProj from './projeto.js?v=11';
-import { gastoS, gastoAmb, cortesS, polidos } from './simples.js?v=11';
+import { ACAB } from './acab.js?v=12';
+import MProj from './projeto.js?v=12';
+import { gastoS, gastoAmb, cortesS, polidos } from './simples.js?v=12';
 export const r2 = v => Math.round((+v || 0) * 100 + 1e-7) / 100;
 export { ACAB, MProj };
 export const TIPOS = ['Cozinha', 'Banheiro', 'Lavabo', 'Área gourmet', 'Soleira', 'Peitoril', 'Balcão', 'Área de serviço', 'Escada', 'Fachada', 'Divisória', 'Piscina', 'Rodapé de box', 'Túmulo', 'Só instalação', 'Outro'];

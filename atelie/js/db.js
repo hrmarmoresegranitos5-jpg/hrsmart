@@ -11,7 +11,8 @@ const salva = () => { try { localStorage.setItem(K, JSON.stringify(mem)); } catc
 // Cada sistema com a sua gaveta de login e de dados: no mesmo celular, o painel ou outro sistema aberto por trás travava este ("Sem conexão" com a internet boa).
 // Aparelho que já usava continua na gaveta antiga: não sai da conta nem perde o que ainda não subiu.
 const GAVETA = (() => { try { let g = localStorage.getItem('atl_gaveta'); if (g === null) localStorage.setItem('atl_gaveta', g = localStorage.getItem('atl_marca') ? '' : 'atelie'); return g || undefined; } catch { return undefined; } })();
-const semCopia = () => { try { return !!sessionStorage.getItem('atl_sem_copia'); } catch { return false; } };   // só nesta abertura: a cópia do aparelho travou, lê direto da nuvem
+const destrava = () => { try { return sessionStorage.getItem('hr_destrava') || ''; } catch { return ''; } }, passo = t => { window.HRPasso = t; }, ate = (p, ms) => Promise.race([p, new Promise((_, k) => setTimeout(() => k(Object.assign(new Error('lento'), { code: 'lento' })), ms))]);   // nada espera para sempre
+const semCopia = () => { try { return !!sessionStorage.getItem('atl_sem_copia') || !!destrava(); } catch { return false; } };   // só nesta abertura: a cópia do aparelho travou, lê direto da nuvem
 
 // voltou agora da página do Google (a janelinha estava bloqueada): kit/login/volta.js
 const voltando = () => { try { return !!sessionStorage.getItem('hr_volta'); } catch { return false; } };
@@ -20,12 +21,12 @@ export const DB = {
   async init(publico) {
     publica = !!publico;
     if (demo) { try { mem = JSON.parse(localStorage.getItem(K) || '{}'); } catch { mem = {}; } return; }
-    const [a, f, l] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-firestore.js'), publico ? null : import(FB + 'firebase-auth.js')]);
+    passo('sistema'); const [a, f, l] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-firestore.js'), publico ? null : import(FB + 'firebase-auth.js')]);
     const app = a.initializeApp(cfg, publico ? undefined : GAVETA); ff = f; fa = l;
     try { fs = ff.initializeFirestore(app, publico ? {} : { localCache: semCopia() ? ff.memoryLocalCache() : ff.persistentLocalCache({ tabManager: ff.persistentMultipleTabManager() }) }); } catch { fs = ff.getFirestore(app); }
-    if (l) { auth = l.getAuth(app); auth.languageCode = 'pt'; if (voltando()) try { await (await import('../../kit/login/volta.js?v=1')).volta(fa, cfg, auth); } catch (e) { console.warn(e); } }
+    if (l) { passo('login'); auth = /login/.test(destrava()) && l.initializeAuth ? l.initializeAuth(app, { persistence: l.browserLocalPersistence, popupRedirectResolver: l.browserPopupRedirectResolver }) : l.getAuth(app); auth.languageCode = 'pt'; if (voltando()) try { await ate((async () => (await import('../../kit/login/volta.js?v=1')).volta(fa, cfg, auth))(), 9000); } catch (e) { console.warn(e); } }
   },
-  onAuth(cb) { return fa.onAuthStateChanged(auth, u => { this.user = u ? { uid: u.uid, email: (u.email || '').toLowerCase(), nome: u.displayName || '', confirmado: u.emailVerified !== false } : null; cb(this.user); }); },
+  onAuth(cb) { return fa.onAuthStateChanged(auth, u => { passo('acesso'); this.user = u ? { uid: u.uid, email: (u.email || '').toLowerCase(), nome: u.displayName || '', confirmado: u.emailVerified !== false } : null; cb(this.user); }); },
   // e-mail e senha: a senha só passa por aqui a caminho do Firebase. Conta nova só enxerga o banco depois de confirmar o e-mail (regras: email_verified)
   async criarConta(e, s) { await fa.createUserWithEmailAndPassword(auth, e, s); },
   entrarSenha: (e, s) => fa.signInWithEmailAndPassword(auth, e, s),
@@ -54,7 +55,7 @@ export const DB = {
   ref(col, id) { return ff.doc(fs, this.c(col), id); },
   async get(col, id) {
     if (demo) { const v = mem[this.c(col)]?.[id]; return v ? { id, ...copia(v) } : null; }
-    const d = await ff.getDoc(this.ref(col, id)); return d.exists() ? { id: d.id, ...d.data() } : null;
+    const d = await ate(ff.getDoc(this.ref(col, id)), 12000); return d.exists() ? { id: d.id, ...d.data() } : null;
   },
   // a internet está boa e a nuvem responde? Então quem travou foi a cópia do aparelho
   async nuvemResponde() { try { const r = await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/acessos/${encodeURIComponent(this.user.email)}`, { headers: { Authorization: 'Bearer ' + await this.token() }, cache: 'no-store', signal: AbortSignal.timeout(6000) }); return r.status < 500 && r.status !== 401; } catch { return false; } },
@@ -62,9 +63,9 @@ export const DB = {
   async le(col, id, vezes = 5) {
     if (demo) return this.get(col, id);
     for (let n = 1; ; n++) {
-      try { const d = await ff.getDoc(this.ref(col, id)); if (d.exists()) return { id: d.id, ...d.data() }; if (!d.metadata.fromCache) return null; }
+      try { const d = await ate(ff.getDoc(this.ref(col, id)), 5000); if (d.exists()) return { id: d.id, ...d.data() }; if (!d.metadata.fromCache) return null; }
       catch (e) { if (e.code === 'permission-denied') return null; console.warn('leitura', col, n, e.code || e); }
-      if (n >= vezes && navigator.onLine && !semCopia() && await this.nuvemResponde()) { try { sessionStorage.setItem('atl_sem_copia', '1'); location.reload(); await new Promise(() => { }); } catch { } }
+      if (n >= 2 && navigator.onLine && !semCopia() && await this.nuvemResponde()) { try { sessionStorage.setItem('atl_sem_copia', '1'); location.reload(); await new Promise(() => { }); } catch { } }
       if (n >= vezes || !navigator.onLine) throw Object.assign(new Error('sem leitura'), { code: 'sem-leitura' });
       await new Promise(k => setTimeout(k, 500 * n));
     }

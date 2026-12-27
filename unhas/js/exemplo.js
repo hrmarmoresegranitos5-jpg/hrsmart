@@ -1,9 +1,9 @@
 // Dados de demonstração: clientes, valores e movimentos inventados. Só entram com ?demo e ficam neste aparelho.
 import { DB } from './db.js?v=68';
-import { hoje, soma, HORARIO_PADRAO, slotsDe, calcula, deYmd, cartao } from './core.js?v=67';
-import { RM, usaRamo, ramoDemo, servicosDe } from './ramos.js?v=67';
-import { publica } from './loja.js?v=67';
-import { fotoIdeia, IDEIAS } from './ideias.js?v=67';
+import { hoje, soma, HORARIO_PADRAO, slotsDe, calcula, deYmd, cartao } from './core.js?v=68';
+import { RM, usaRamo, ramoDemo, servicosDe } from './ramos.js?v=68';
+import { publica } from './loja.js?v=68';
+import { fotoIdeia, IDEIAS } from './ideias.js?v=68';
 
 export const servico = ([id, nome, grupo, min, retorno, desc, preco], i, comPreco) => ({ id, nome, grupo, min, retorno, desc, preco: comPreco ? preco : 0, online: comPreco, ordem: i });
 export const LOJA_BASE = {
