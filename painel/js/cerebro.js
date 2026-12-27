@@ -49,7 +49,7 @@ export function cerebro(x) {
       }));
       let i = 0; const rec = async () => { while (i < T.length) { const t = T[i++]; try { await t(); } catch (e) { falhou.add(e.code || 'erro'); } } };
       await Promise.all(Array.from({ length: 8 }, rec));
-      const P = await pc; if (!P) falhou.add('pedidocerto'); else P.forEach(l => { if (l.erro) return falhou.add('pedidocerto'); Object.entries(l.total || {}).forEach(([k, n]) => soma(k, n)); uso.push({ id: l.loja, nome: l.nome, fam: 'Pedido Certo', un: 'vendas', d: l.d, parada: l.pausada }); });
+      const P = await pc; if (!P) falhou.add('pedidocerto'); else P.forEach(l => { if (l.erro) return falhou.add('pedidocerto'); Object.entries(l.total || {}).forEach(([k, n]) => soma(k, n)); uso.push({ id: l.loja, nome: l.nome, fam: 'Pedido Certo', un: 'vendas', d: l.d, parada: l.pausada, semVenda: l.parada }); });
       if (falhou.size && !Object.keys(tipos).length) throw new Error([...falhou].join(', '));
       G.v = { em: Date.now(), lojas: lojas().length, pc: P ? P.length : G.v?.pc || 0, tipos, uso, dias: dd, ms, falhas: falhou.size, contas: T.length + 1 }; guarda('hr_cerebro', G.v);
     } catch (e) { console.warn('cérebro', e); G.erro = 1; }
@@ -135,7 +135,13 @@ export function cerebro(x) {
 
   // ---------- cliente esfriando: mensagem pronta para o WhatsApp ----------
   const chato = t => String(t || '').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toLowerCase();
-  const cliUso = u => S.clientes.find(c => c.bid && c.bid === u.id) || S.clientes.find(c => c.status !== 'cancelado' && chato(c.empresa) && chato(c.empresa) === chato(u.nome));
+  const cliUso = u => S.clientes.find(c => c.bid && c.bid === u.id || c.loja && c.loja === u.id) || S.clientes.find(c => c.status !== 'cancelado' && chato(c.empresa) && chato(c.empresa) === chato(u.nome));
+  // dias de trabalho seguidos sem uso, sem contar hoje. O Pedido Certo manda pronto (sabe as folgas da loja); nos outros, domingo não conta
+  const diasSem = u => { if (u.parada || licDe(u.id)?.bloqueado || u.d.some(n => n == null) || u.d[13]) return 0; if (u.semVenda != null) return u.semVenda; if (soma(u.d) < 3) return 0; const dd = dias14(); let n = 0; for (let i = 12; i >= 0 && !u.d[i]; i--) if (new Date(dd[i] + 'T12:00').getDay()) n++; return n; };
+  const paradas = () => (G.v?.uso || []).map(u => ({ u, n: diasSem(u) })).filter(x => x.n >= 3 && !chamou(cliUso(x.u)) && cliUso(x.u)?.status !== 'cancelado').sort((a, b) => b.n - a.n);
+  const blocoParadas = () => { if (!G.v) G.v = demo() ? exemplo() : pega('hr_cerebro', null); const l = paradas(); return l.length ? `<section class="card ped-cli"><div class="ped-cab"><h2>${I.alert} Lojas paradas <i class="ped-n">${l.length}</i></h2></div>${l.slice(0, 5).map(({ u, n }) => `<div class="ped-i"><div><b>${esc(u.nome)}</b><br><small class="mut">${n} dias sem uso. Chame antes que desista.</small></div><div class="ped-b"><button class="btn sm pri" data-act="cbChama" data-id="${esc(u.id)}">Chamar</button></div></div>`).join('')}</section>` : ''; };
+  // no Início a leitura é rara: só se a última tem mais de 6 horas
+  const cedo = async () => { if (!G.v && !demo()) G.v = pega('hr_cerebro', null); if (demo() || G.v && Date.now() - G.v.em < 6 * 36e5) return; await ler(); if (S.view === 'inicio' && $('#sheet').hidden && paradas().length) x.render(); };
   const chamou = c => c?.esfriou && c.esfriou >= addDays(hoje(), -7) ? c.esfriou : '';   // chamado há menos de 7 dias: não insiste
   ACT.cbChama = el => {
     const u = (G.v?.uso || []).find(y => y.id === el.dataset.id); if (!u) return; const c = cliUso(u), a = soma(u.d.slice(0, 7)), b = soma(u.d.slice(7)), tel = telZap(c?.whatsapp || lojaDe(u.id)?.whatsapp), n = String(c?.nome || '').trim().split(/\s+/)[0];
@@ -143,7 +149,7 @@ export function cerebro(x) {
     sheet(`${shTop(esc(u.nome), `De ${num(a)} para ${num(b)} ${u.un} em 7 dias`)}<div class="form"><label><span>Mensagem</span><textarea id="cbM" rows="7" maxlength="900">${esc(m)}</textarea></label></div>
       ${tel ? `<button class="btn wa full" data-act="cbManda" data-id="${esc(u.id)}" data-t="${tel}">${I.wa}Abrir no WhatsApp</button><p class="mut sm-t">Você confere e envia por lá. Nada vai sozinho.</p>` : `<p class="mut">Falta o WhatsApp deste cliente.</p>${c ? `<button class="btn pri full" data-act="abrirCli" data-id="${esc(c.id)}">Abrir o cadastro</button>` : ''}<button class="btn full" data-act="cbCopia">${I.copy}Copiar a mensagem</button>`}`);
   };
-  ACT.cbManda = async el => { const u = (G.v?.uso || []).find(y => y.id === el.dataset.id), c = u && cliUso(u), t = $('#cbM').value.trim(); if (!t) return toast('Escreva a mensagem', 'erro'); window.open(waLink(el.dataset.t, t), '_blank'); fechar(); if (c && soma(u.d.slice(7)) <= soma(u.d.slice(0, 7)) * .6) try { await DB.set('/hrsm_clientes', c.id, { esfriou: hoje() }, true); } catch (e) { console.warn('chamado', e); } };
+  ACT.cbManda = async el => { const u = (G.v?.uso || []).find(y => y.id === el.dataset.id), c = u && cliUso(u), t = $('#cbM').value.trim(); if (!t) return toast('Escreva a mensagem', 'erro'); window.open(waLink(el.dataset.t, t), '_blank'); fechar(); if (c && (diasSem(u) >= 3 || soma(u.d.slice(7)) <= soma(u.d.slice(0, 7)) * .6)) try { await DB.set('/hrsm_clientes', c.id, { esfriou: hoje() }, true); } catch (e) { console.warn('chamado', e); } };
   ACT.cbCopia = async () => { try { await navigator.clipboard.writeText($('#cbM').value); toast('Mensagem copiada', 'ok'); } catch { toast('Segure o dedo no texto para copiar', 'erro'); } };
 
   // ---------- perguntas (respondidas com os dados desta tela, sem mandar nada para fora) ----------
@@ -382,9 +388,9 @@ export function cerebro(x) {
   const bloco = () => { const n = S.clientes.length ? avisos(neg()).filter(a => a.p < 4).length : 0; return `<button class="card cb-en" data-act="ir" data-v="cerebro"><i>${ICO}</i><span><b>Cérebro</b><small>${n ? plu(n, 'coisa pede', 'coisas pedem') + ' atenção' : 'Bancos, APIs e gráficos ao vivo'}</small></span>${I.r}</button>`; };
 
   // ---------- exemplo (?demo) ----------
-  function exemplo() { const d = dias14(), f = (a, z) => d.map((x, i) => new Date(x + 'T12:00').getDay() ? Math.max(0, Math.round((a + (z - a) * i / 13) * (.75 + ((i * 7) % 5) / 9))) : 0); return { em: Date.now(), lojas: lojas().length, dias: d, ms: 142, falhas: 0, contas: 0, pc: 1, tipos: { agendamentos: 2184, clientes: 731, vendas: 1406, produtos: 212, acessos: 9, catalogo_ean: 388 }, uso: [{ id: 'barbearia-modelo', nome: 'Barbearia Modelo', fam: 'Barbearias', un: 'agendamentos', d: f(11, 19) }, { id: 'studio-ana', nome: 'Studio Ana Nails', fam: 'Barbearias', un: 'agendamentos', d: f(13, 1) }, { id: 'barbearia-do-ze', nome: 'Barbearia do Zé', fam: 'Barbearias', un: 'agendamentos', d: d.map((_, i) => i < 4 ? 5 - i : 0) }, { id: 'lanche-exemplo', nome: 'Lanche Exemplo', fam: 'Pedido Certo', un: 'vendas', d: f(18, 26) }] }; }
+  function exemplo() { const d = dias14(), f = (a, z) => d.map((x, i) => new Date(x + 'T12:00').getDay() ? Math.max(0, Math.round((a + (z - a) * i / 13) * (.75 + ((i * 7) % 5) / 9))) : 0); return { em: Date.now(), lojas: lojas().length, dias: d, ms: 142, falhas: 0, contas: 0, pc: 1, tipos: { agendamentos: 2184, clientes: 731, vendas: 1406, produtos: 212, acessos: 9, catalogo_ean: 388 }, uso: [{ id: 'barbearia-modelo', nome: 'Barbearia Modelo', fam: 'Barbearias', un: 'agendamentos', d: f(11, 19) }, { id: 'studio-ana', nome: 'Studio Ana Nails', fam: 'Barbearias', un: 'agendamentos', d: f(13, 1).map((n, i) => i > 9 ? 0 : n) }, { id: 'barbearia-do-ze', nome: 'Barbearia do Zé', fam: 'Barbearias', un: 'agendamentos', d: d.map((_, i) => i < 4 ? 5 - i : 0) }, { id: 'lanche-exemplo', nome: 'Lanche Exemplo', fam: 'Pedido Certo', un: 'vendas', d: f(18, 26) }] }; }
   const usoEx = () => { const H = Date.now(), d = Array.from({ length: 29 }, (_, i) => { const w = new Date(H - (29 - i) * 864e5), f = w.getDay() ? 1 : .3, c = 9000 + i * 1050 + (i * 37 % 11) * 420; return { d: addDays(hoje(), i - 29), l: Math.round(c * f), g: Math.round(c * .11 * f), x: Math.round(c * .01 * f) }; }); d[24].l = 43100; return { em: H, zero: H - 6e7, volta: H + 2e7, lim: { l: 50000, g: 20000, x: 20000, b: 1073741824 }, hoje: { l: 31240, g: 3410, x: 122, b: 41943040 }, dias: d }; };
   const pingEx = () => Object.fromEntries(APIS.map((a, k) => [a.id, Array.from({ length: 20 }, (_, i) => 90 + k * 55 + ((i * 37 + k * 11) % 60))]));
   if (demo()) G.ping = pingEx(); else { G.v = pega('hr_cerebro', null); G.ping = pega('hr_cerebro_ping', {}); }
-  return { tela, atualiza, bloco, ICO };
+  return { tela, atualiza, bloco, ICO, blocoParadas, cedo, usoDe: c => (G.v?.uso || []).find(u => cliUso(u)?.id === c.id), ler };
 }

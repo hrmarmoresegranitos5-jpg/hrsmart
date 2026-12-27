@@ -4,9 +4,10 @@ import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCur
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=5';
-import { conversas } from './conversas.js?v=7';
-import { cerebro } from './cerebro.js?v=5';
-const VERSAO = 86;
+import { conversas } from './conversas.js?v=8';
+import { cerebro } from './cerebro.js?v=6';
+import { crescer } from './crescer.js?v=1';
+const VERSAO = 87;
 
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -69,6 +70,7 @@ function status(c) { // de uma cobrança
   if (c.status === 'cancelada') return { k: 'cancelada', t: 'Cancelada' };
   if (!faltaDin(c)) {
     if (acertoPend(c)) return saldoCred(c) > 0 ? { k: 'vence', t: `Acerto: recebe ${brl(saldoCred(c))}` } : { k: 'credor', t: `Acerto: você paga ${brl(-saldoCred(c))}` };
+    if (c.gratisPor && !credito(c)) return { k: 'paga', t: 'Mês grátis' };
     if (credito(c) && !fechado(c)) return { k: 'credito', t: `Crédito livre ${brl(saldoCred(c))}` };
     return { k: 'paga', t: 'Paga' };
   }
@@ -100,13 +102,14 @@ async function corrigirDuplo() {
   if (ops.length) await DB.batch(ops);
 }
 async function gerarCobrancas() {
-  await corrigirDuplo().catch(() => {});
+  await corrigirDuplo().catch(() => {}); await CR.usaPremios().catch(e => console.warn('mês grátis', e));
   const atual = hoje().slice(0, 7), ops = [];
   for (const cli of S.clientes.filter(x => x.status === 'ativo' && x.plano && !deGraca(x))) {
     let m = cli.inicio || atual; const lim = mesAdd(atual, diasEntre(hoje(), vencDe(cli, mesAdd(atual, 1))) <= (S.cfg?.diasAviso ?? 5) ? 1 : 0);
     for (let n = 0; m <= lim && n < 36; m = mesAdd(m, 1), n++) {
       const id = `${cli.id}_${m}`; if (S.cobs.some(c => c.id === id) || (cli.pausas || []).some(p => m > p.de && m < p.ate)) continue;
-      ops.push({ op: 'set', col: '/hrsm_cobrancas', id, data: { cliente: cli.id, mes: m, venc: vencDe(cli, m), valor: +cli.plano.valor || 0, permuta: cli.plano.permuta || '', permutaValor: +cli.plano.permutaValor || 0, permutaUnit: +cli.plano.permutaUnit || 0, usos: [], status: 'aberta', txid: txidDe(cli, m), lembreteApp: true, criadaEm: new Date().toISOString() } });
+      const pr = m >= atual ? CR.proximo(cli) : null; if (pr) ops.push(CR.gasta(cli, pr, m));
+      ops.push({ op: 'set', col: '/hrsm_cobrancas', id, data: { cliente: cli.id, mes: m, venc: vencDe(cli, m), valor: pr ? 0 : +cli.plano.valor || 0, ...(pr ? { gratisPor: pr.nome } : {}), permuta: cli.plano.permuta || '', permutaValor: +cli.plano.permutaValor || 0, permutaUnit: +cli.plano.permutaUnit || 0, usos: [], status: 'aberta', txid: txidDe(cli, m), lembreteApp: true, criadaEm: new Date().toISOString() } });
     }
   }
   if (ops.length) await DB.batch(ops);
@@ -167,7 +170,7 @@ function entrada(el) { if (!el) return; el.classList.remove('entra'); void el.of
 function telaMsg(m) { tirarBoot(); const l = $('#login'); l.hidden = false; l.innerHTML = `<div class="login-card"><div class="marca big">HR<span>Smart</span></div><p>${esc(m)}</p>${DB.user ? `<p class="mut">Você entrou com <b>${esc(DB.user.email)}</b></p><button class="btn pri full" data-act="sair">Sair e entrar com outro Gmail</button>` : ''}</div>`; }
 function telaLogin() {
   tirarBoot(); $('#app').hidden = true; const l = $('#login'); l.hidden = false;
-  l.innerHTML = `<div class="login-card"><div class="intro anim"><div class="hrl" id="loginLogo"></div></div><div class="marca big">HR<span>Smart</span></div><h1>Clientes e cobranças</h1><p class="mut">Quem são seus clientes, quanto entra por mês, quem está devendo e a cobrança por Pix pronta pra mandar.</p>
+  l.innerHTML = `<div class="login-card"><div class="intro anim"><div class="hrl" id="loginLogo"></div></div><div class="marca big"><span>Smart</span></div><h1>Clientes e cobranças</h1><p class="mut">Quem são seus clientes, quanto entra por mês, quem está devendo e a cobrança por Pix pronta pra mandar.</p>
     <button class="btn pri full" data-act="entrar"><i style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;flex:none"><svg viewBox="0 0 48 48" width="18" height="18" style="stroke:none" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.600-.1-3.100-.4-4.500H24v8.500h11.800a10 10 0 0 1-4.400 6.600v5.500h7.100c4.200-3.800 6.600-9.500 6.600-16.100z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.500-5.300l-7.100-5.500a13.400 13.400 0 0 1-20-7H4.100v5.700A22 22 0 0 0 24 46z"/><path fill="#FBBC05" d="M11.400 28.200a13.200 13.200 0 0 1 0-8.400v-5.700H4.100a22 22 0 0 0 0 19.800z"/><path fill="#EA4335" d="M24 10.800c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300A22 22 0 0 0 4.100 14.100l7.300 5.700A13.100 13.100 0 0 1 24 10.800z"/></svg></i>Entrar com o Google</button><a class="btn full ghost" href="?demo">Ver com dados de exemplo</a>${instalado() ? '' : '<button class="btn full ghost" data-act="instalar">Instalar no celular / computador</button>'}</div>`;
   window.HRLogo ? HRLogo.monta($('#loginLogo')).fim() : $('#loginLogo').innerHTML = logoHR('l');
 }
@@ -215,7 +218,7 @@ function iniciar() {
   L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs');
   DB.listen('/licencas', arr => { S.lics = arr; render(); S.licsOk = 1; if (S._nuvem) setTimeout(checaTestes, 1500); });
   DB.listen('/barbearias', arr => { S.bars = arr; render(); });
-  setTimeout(() => { if (['#conversas', '#cerebro'].includes(location.hash)) abreHash(); else CV.carrega(); renovaPush(); }, 1200);
+  setTimeout(() => { if (['#conversas', '#cerebro'].includes(location.hash)) abreHash(); else CV.carrega(); renovaPush(); CB.cedo().catch(() => { }); }, 1200);
   DB.listen('/convites', arr => { S.convites = arr; render(); });
   DB.listen('/mercadinhos', arr => { S.mercs = arr; render(); });
   DB.listen('/estudios', arr => { S.ests = arr; render(); });
@@ -240,7 +243,7 @@ function render() {
   const nav = [['inicio', I.home, 'Início'], ['cerebro', CB.ICO, 'Cérebro'], ['vendas', I.bell, 'Vender'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
   const atras = S.cobs.filter(c => status(c).k === 'atrasada').length;
   const it = ([k, ic, t]) => `<button class="${S.view === k ? 'on' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span>${k === 'cobrancas' && atras ? `<i class="bdg">${atras}</i>` : ''}${k === 'inicio' && (S.peds || []).some(x => x.status === 'novo') ? `<i class="bdg">${S.peds.filter(x => x.status === 'novo').length}</i>` : ''}</button>`;
-  $('#lado').innerHTML = `<div class="marca">${logoHR('s')}HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}</div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
+  $('#lado').innerHTML = `<div class="marca">${logoHR('s')}<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}</div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
   $('#nav').innerHTML = nav.filter(n => n[0] !== 'cerebro').map(it).join('');   // no celular o Cérebro abre pelo cartão do Início
   if (window.HRVidro && !S.vidro) { S.vidro = 1; HRVidro.aplicar($('#nav')); { const m = matchMedia('(prefers-color-scheme: light)'), f = () => $('#nav').classList.toggle('claro', m.matches); f(); m.addEventListener?.('change', f); } HRVidro.lente($('#nav'), 'button.on'); }
   if (S.view === 'cerebro' && $('#cerebro')) return CB.atualiza();
@@ -250,7 +253,7 @@ const topo = (t, s = '', dir = '') => `<header class="topo"><div><h1>${t}</h1>${
 function chip(c) { const s = status(c); return `<i class="chip ${s.k}">${s.t}</i>`; }
 // cliente ativo sem mensalidade nem permuta: não gera cobrança nenhuma
 const deGraca = c => !!c.plano && !(+c.plano.valor > 0) && !(+c.plano.permutaValor > 0) && !c.plano.permuta;
-function valorTxt(c) { const cr = +c.permutaValor || 0; return `${c.valor > 0 ? brl(c.valor) : ''}${c.valor > 0 && cr ? ' + ' : ''}${cr ? 'crédito ' + brl(cr) : c.permuta ? esc(c.permuta) : ''}` || 'R$ 0,00'; }
+function valorTxt(c) { const cr = +c.permutaValor || 0; if (c.gratisPor && !cr) return 'Mês grátis'; return `${c.valor > 0 ? brl(c.valor) : ''}${c.valor > 0 && cr ? ' + ' : ''}${cr ? 'crédito ' + brl(cr) : c.permuta ? esc(c.permuta) : ''}` || 'R$ 0,00'; }
 
 function vInicio() {
   const atual = hoje().slice(0, 7), ativos = S.clientes.filter(c => c.status === 'ativo');
@@ -266,7 +269,7 @@ function vInicio() {
   const sem7 = addDays(hoje(), 7), logo = abertas.filter(c => status(c).k !== 'atrasada' && c.venc <= sem7), logoV = logo.reduce((t, c) => t + aReceberDe(c), 0);
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
-  ${CB.bloco()}${NT.pergunta()}${blocoAvisos()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${CV.bloco()}${blocoVender()}${blocoInst()}
+  ${CB.bloco()}${CB.blocoParadas()}${NT.pergunta()}${blocoAvisos()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${CV.bloco()}${blocoVender()}${blocoInst()}
   <div class="kpis">
     <div class="kpi hero"><small>Entra por mês</small><b>${brl(mrr)}</b><span>${perm ? `+ ${brl(perm)} em permuta · ` : ''}${ativos.length} cliente${ativos.length === 1 ? '' : 's'} ativo${ativos.length === 1 ? '' : 's'}</span></div>
     <div class="kpi"><small>Recebido em ${MES[+atual.slice(5) - 1]}</small><b class="ok">${brl(receb)}</b><span>${doMes.filter(c => status(c).k === 'paga').length} de ${doMes.length} mensalidades</span></div>
@@ -355,7 +358,7 @@ function abrirCli(id) {
   const cAtual = cs.find(c => credito(c) && !fechado(c));
   sheet(`${shTop(esc(cli.empresa), `${esc(cli.sistema || '')} · ${esc(cli.nome || '')}`)}
     <div class="fc-top">${avCli(cli, 'xl')}<div class="fc-k"><span><small>Mensalidade</small><b>${deGraca(cli) ? 'De graça' : cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta, permutaValor: cli.plano.permutaValor }) : '—'}</b></span><span><small>Já pagou</small><b class="ok">${brl(pago)}</b></span><span><small>Devendo</small><b class="${dev ? 'neg' : ''}">${brl(dev)}</b></span>${cAtual ? `<span><small>Crédito livre (${MES[+cAtual.mes.slice(5) - 1]})</small><b class="${saldoCred(cAtual) < 0 ? 'neg' : ''}">${brl(saldoCred(cAtual))}</b></span>` : ''}</div></div>
-    ${blocoApp(cli)}
+    ${blocoApp(cli)}${CR.bloco(cli)}
     <div class="fc-info">
       ${cli.whatsapp ? `<a class="fi" href="${waLink(cli.whatsapp, `Oi, ${(cli.nome || '').split(' ')[0]}! Aqui é o Hangel, da HR Smart.`)}" target="_blank">${I.wa}<span><small>WhatsApp</small><b>${esc(telBonito(cli.whatsapp))}</b></span></a>` : ''}
       <div class="fi">${I.cash}<span><small>Vencimento</small><b>Todo dia ${cli.plano?.dia || '—'}</b></span></div>
@@ -563,7 +566,7 @@ ACT.forma = el => { S._forma = el.dataset.f; el.parentNode.querySelectorAll('but
 ACT.confReceber = async el => {
   const c = S.cobs.find(x => x.id === el.dataset.id), v = +$('#rVal').value || 0, total = (c.valorPago || 0) + v, quitou = total >= c.valor - 0.009;
   const d = { valorPago: Math.round(total * 100) / 100, forma: S._forma, ...(quitou ? { pagoEm: $('#rData').value || hoje() } : {}), pagamentos: [...(c.pagamentos || []), { v, em: $('#rData').value || hoje(), forma: S._forma }] };
-  await DB.set('/hrsm_cobrancas', c.id, d, true);
+  await DB.set('/hrsm_cobrancas', c.id, d, true); if (quitou && !c.avulsa) await CR.premia(cliDe(c)).catch(e => console.warn('indicação', e));
   toast(quitou ? 'Pagamento registrado' : `Recebido ${brl(v)} · falta ${brl(c.valor - total)}`, 'ok');
   setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150);
 };
@@ -580,7 +583,7 @@ ACT.usoSalvar = async el => { const c = S.cobs.find(x => x.id === el.dataset.id)
 ACT.usoDel = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); if (!confirm('Apagar este uso do crédito?')) return; const us = [...(c.usos || [])]; us.splice(+el.dataset.i, 1); await DB.set('/hrsm_cobrancas', c.id, { usos: us }, true); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
 ACT.fecharMes = async el => { if (!confirm('Fechar o crédito deste mês agora? O que sobrou ou passou vira acerto.')) return; const c = S.cobs.find(x => x.id === el.dataset.id); await DB.set('/hrsm_cobrancas', c.id, { credFechado: true }, true); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
 ACT.acerto = async el => { const c = S.cobs.find(x => x.id === el.dataset.id), sd = saldoCred(c); if (!confirm(sd > 0 ? `Confirmar que recebeu ${brl(sd)} do acerto do crédito?` : `Confirmar que pagou ${brl(-sd)} da diferença?`)) return; await DB.set('/hrsm_cobrancas', c.id, { acertoEm: hoje(), acertoValor: sd }, true); toast('Acerto registrado', 'ok'); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
-ACT.desfazer = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); if (!confirm('Desfazer o pagamento desta mensalidade?')) return; await DB.set('/hrsm_cobrancas', c.id, { pagoEm: null, valorPago: 0, forma: null, acertoEm: null, acertoValor: 0, pagamentos: [] }, true); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
+ACT.desfazer = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); if (!confirm('Desfazer o pagamento desta mensalidade?')) return; await DB.set('/hrsm_cobrancas', c.id, { pagoEm: null, valorPago: 0, forma: null, acertoEm: null, acertoValor: 0, pagamentos: [] }, true); await CR.despremia(cliDe(c), c).catch(() => { }); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
 ACT.recibo = el => {
   const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c);
   if (!c?.pagoEm || !cli) return toast('Esta cobrança não está paga: não há recibo para mandar.');
@@ -1466,7 +1469,8 @@ ACT.vEdit = el => formP(achaP(el.dataset.id));
 const CV = conversas({ S, $, esc, I, DB, ACT, sheet, shTop, fechar, toast, render, linhaTopo: topo, telZap, waLink, brl, hoje, addDays, novoId, slugB, SUG, SISTEMAS, formCli, gerar: gerarCobrancas, mesAdd, lojaDe, licDe, API: AVISOS_HR });
 const abreHash = () => { if (location.hash === '#conversas') { history.replaceState(null, '', location.pathname + location.search); ACT.cvIr(); } if (location.hash === '#cerebro') { history.replaceState(null, '', location.pathname + location.search); S.view = 'cerebro'; fechar(); render(); scrollTo(0, 0); } };
 addEventListener('hashchange', abreHash);
-const CB = cerebro({ S, $, esc, DB, I, ACT, IN, sheet, shTop, toast, topo, hoje, addDays, mesAdd, mesNome, MES, brl, brlK, status, aberta, aReceberDe, recebidoEm, cliDe, sobraTeste, lojaDe, licDe, deGraca, LK, checarLinks, AVISOS: AVISOS_HR, temAviso: pushLigado, fechar, telZap, waLink, dataCurta, API_LOJA: 'https://hrsmart.app.br/admin/painel' });
+const CR = crescer({ S, $, esc, DB, I, ACT, sheet, shTop, toast, hoje, mesNome, brl, aberta, faltaDin, deGraca, waLink, telZap, logoCli, pede: (...a) => CV.pede(...a), usoDe: c => CB.usoDe(c), lerUso: () => CB.ler(1), abrirCli: id => abrirCli(id), sincLicenca });
+const CB = cerebro({ render: () => render(), S, $, esc, DB, I, ACT, IN, sheet, shTop, toast, topo, hoje, addDays, mesAdd, mesNome, MES, brl, brlK, status, aberta, aReceberDe, recebidoEm, cliDe, sobraTeste, lojaDe, licDe, deGraca, LK, checarLinks, AVISOS: AVISOS_HR, temAviso: pushLigado, fechar, telZap, waLink, dataCurta, API_LOJA: 'https://hrsmart.app.br/admin/painel' });
 const VD = vender({ S, $, esc, brl, I, DB, ACT, IN, sheet, shTop, fechar, toast, render, topo, hoje, addDays, dataCurta, novoId, mesAdd, mesNome, slugB, SEG: SEGMENTOS, ETAPAS, etapaNome, SUG, SISTEMAS, prospects, salva: salvaProspects, urlDe: urlProspect, telZap, waLink, gerar: gerarCobrancas, abrirCli, telLimpo, avulsas });
 function formP(p) {
   p = p || { etapa: 'novo', seg: 'mercadinho' };

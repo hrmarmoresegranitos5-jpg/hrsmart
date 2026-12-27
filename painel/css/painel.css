@@ -371,3 +371,5 @@ html, body { font-family: Archivo, system-ui, -apple-system, "Segoe UI", sans-se
 @media (prefers-reduced-motion: reduce) { .ml-g { animation-duration: 4s; } }
 /* aplicativo do cliente, na ficha */
 .ap-cx { padding: 16px; margin: 0 0 14px; display: grid; gap: 10px; } .ap-cx h4 { margin: 0; display: flex; align-items: center; gap: 8px; } .ap-cx h4 svg { width: 18px; height: 18px; } .ap-cx h4 .chip { margin-left: auto; } .ap-cx p { margin: 0; color: var(--tx2); overflow-wrap: anywhere; } .ap-cx .link-box { margin: 0; min-width: 0; } .ap-cx code { overflow-wrap: anywhere; } .ap-b { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ap-cx .btn { min-height: 48px; }
+
+.cr-img { display: grid; justify-items: center; margin: 4px 0 12px; } .cr-img img { width: min(100%, 340px); aspect-ratio: 4 / 5; border-radius: 18px; background: #0e0f11; }

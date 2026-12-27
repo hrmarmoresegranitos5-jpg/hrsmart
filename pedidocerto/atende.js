@@ -248,13 +248,14 @@
     } catch (e) { }
     if (b) b.disabled = false; if (!ok) return toast('Não deu para testar neste navegador'); modal('<h3>Bloqueie o celular agora</h3><p>O aviso chega em 6 segundos na tela de bloqueio. Toque em <b>Tô indo</b> nele.</p><button class="btn ct-lib" onclick="closeModal()">Entendi</button>');
   }
-  async function abriu(d) { if (!d) return; if (d.v === 'garcom' && eu() && ui.view !== 'garcom') setView('garcom'); if (d.vou && eu()) { closeModal(); vou(d.vou); } }
+  async function abriu(d) { if (!d) return; if (d.v === 'garcom' && eu() && ui.view !== 'garcom') setView('garcom'); if (d.v === 'painel' && NUV && PC.papel === 'dono') { ui.pn.tab = 'inicio'; setView('painel'); } if (d.vou && eu()) { closeModal(); vou(d.vou); } }
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.avisoAbriu) abriu(e.data.avisoAbriu); });
   const HV = /[#&]vou=([\w%-]+)/.exec(location.hash); if (HV) setTimeout(() => abriu({ v: 'garcom', vou: decodeURIComponent(HV[1]) }), 900);
 
   /* ---------- nota do atendimento, enquanto o cliente ainda está ali ---------- */
   const RUIM = ['Demora', 'Atendimento', 'Comida ou bebida', 'Conta errada'], notaKey = m => 'pc_nota_' + m.n;
-  function nota(m, pago) {   // aparece junto do comprovante; nota baixa avisa os garçons na hora
+  const nota = (m, pago) => { const g = pago ? PCResumo.google() : '', h = notaDe(m, pago); return h + (g ? `<div class="at-cli at-nota"><div class="grow"><b>Conte no Google como foi</b><small>Ajuda outras pessoas a achar a gente</small></div>${g}</div>` : ''); };
+  function notaDe(m, pago) {   // aparece junto do comprovante; nota baixa avisa os garçons na hora
     if (!pago || !modOn('notamesa')) return ''; let j = null; try { j = JSON.parse(SS.getItem(notaKey(m)) || 'null'); } catch (e) { } if (j && now() - j.em > 3 * 36e5) j = null;
     if (!j) return `<div class="at-cli at-nota"><div class="grow"><b>Como foi o atendimento?</b></div><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button aria-label="${plural(n, 'estrela')}" onclick="PCAtende.daNota(${m.n},${n})">★</button>`).join('')}</div></div>`;
     if (j.nota > 3 || j.motivo) return `<div class="at-cli at-nota"><div class="grow"><b>Obrigado pela nota ${j.nota}</b><small>${j.nota > 3 ? 'Volte sempre!' : 'Alguém da equipe vai falar com você.'}</small></div></div>`;

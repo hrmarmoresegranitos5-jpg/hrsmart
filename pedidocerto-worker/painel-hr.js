@@ -1,7 +1,7 @@
 // Loja criada pelo painel da HR Smart: quem pode, que endereço ela ganha e a limpeza dos dados lidos da conversa.
 const API_KEY = 'AIzaSyAIqfm-0E_aEMCpSFMURfrhifI1XFhqK1E', FS = 'https://firestore.googleapis.com/v1/projects/hr-smart-barbearia/databases/(default)/documents'; // chave pública do Firebase
 // endereços que já são outra coisa em hrsmart.app.br (testes/dominio.mjs confere com o dominio-worker)
-export const RESERVADO = new Set(['admin', 'api', 'www', 'app', 'loja', 'lojas', 'kit', 'img', 'site', 'mercadinho', 'celulares', 'barbearia', 'painel', 'pedidocerto', 'italo', 'sexta', 'unhas', 'marmoraria', 'atelie', 'conversa', 'bittencourtt', 'ellen-nails', 'demo', 'demo-mercadinho', 'demo-celulares', 'demo-vitrine', 'demo-barbearia', 'demo-padaria', 'demo-pedidocerto', 'demo-atelie', 'demo-unhas']);
+export const RESERVADO = new Set(['admin', 'api', 'www', 'app', 'loja', 'lojas', 'kit', 'img', 'site', 'mercadinho', 'celulares', 'barbearia', 'painel', 'pedidocerto', 'italo', 'sexta', 'unhas', 'marmoraria', 'atelie', 'armazem', 'conversa', 'bittencourtt', 'ellen-nails', 'demo', 'demo-mercadinho', 'demo-celulares', 'demo-vitrine', 'demo-barbearia', 'demo-padaria', 'demo-pedidocerto', 'demo-atelie', 'demo-unhas']);
 
 // só quem está em hrsm/config.admins, com e-mail confirmado (as regras do Firestore só deixam o admin ler)
 export async function adminHR(t, env) {

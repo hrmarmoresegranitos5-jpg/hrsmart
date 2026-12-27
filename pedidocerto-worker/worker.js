@@ -4,6 +4,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import mesclar from '../desktop-pedidocerto/mesclar.js';
 import nuvem from '../pedidocerto/nuvem.js';
+import '../pedidocerto/resumo.js';
 import painelAdmin from './painel-admin.html';
 import { novaChave, valeInscricao, mandar, novidades, chama, AT, onde } from './avisos.js';
 import { CONFIG, chavesGoogle, conferirToken } from './login.js';
@@ -33,6 +34,7 @@ export default {
     const u = new URL(req.url), [, loja = '', ...resto] = u.pathname.split('/'), sub = resto.join('/');
     try {
       if (loja === '_tem') { const s = resto[0] || ''; return J({ tem: SLUG.test(s) && !RESERVADO.has(s) && await env.LOJA.get(env.LOJA.idFromName(s)).tem() }); }   // o domínio pergunta se o endereço é de uma loja
+      if (loja === '_parada') { const s = resto[0] || '', c = u.searchParams.get('c') || '', r = SLUG.test(s) && !RESERVADO.has(s) && /^[a-f0-9]{32}$/.test(c) ? await env.LOJA.get(env.LOJA.idFromName(s)).paradaConfere(c) : null; return r ? J(r) : J({ erro: 'não confere' }, 404); }   // o servidor de avisos confere o pedido
       if (loja === 'admin' && resto[0] === 'painel') return await doPainel(req, env, u);
       if (loja === 'admin') return await admin(req, env, u, resto);
       if (!loja) return HTML('Pedido Certo', '<h1>Pedido Certo</h1><p>Abra pelo link ou pelo QR da loja.</p>');
@@ -125,6 +127,7 @@ async function doPainel(req, env, u) {
 
 const MAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,100}\.[a-z]{2,}$/;
 const PARTE = 500000; // letras por linha (o banco aceita até 2 MB por linha)
+const RESUMO = globalThis.PCResumo, AVISOS_HR = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 export class Loja extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.sql = ctx.storage.sql; this.hist = new Map(); this.freio = new Map(); this.S = null; this.ver = 0;
@@ -171,7 +174,7 @@ export class Loja extends DurableObject {
     const de = this.ver; this.ver++;
     try { this.grava(velho, novo, d); } catch (e) { this.ver = de; throw e; }
     this.S = novo; this.hist.set(this.ver, novo); for (const k of this.hist.keys()) if (k < this.ver - 80) this.hist.delete(k);
-    if (velho) { const l = novidades(velho, novo); if (l.length) this.ctx.waitUntil(this.avisar(l).catch(e => console.warn('aviso', e))); if (velho.chamados !== novo.chamados) this.agenda(); }
+    if (velho) { const l = novidades(velho, novo); if (l.length) this.ctx.waitUntil(this.avisar(l).catch(e => console.warn('aviso', e))); if (velho.chamados !== novo.chamados || velho.loja !== novo.loja) this.agenda(); }
     const prontas = new Map();
     for (const ws of this.ctx.getWebSockets()) {
       const c = ws.deserializeAttachment() || {}, k = c.eq ? 'eq' : c.cli + '|' + (c.mesa || ''); let msg = prontas.get(k);
@@ -191,7 +194,24 @@ export class Loja extends DurableObject {
 
   /* --- ninguém foi em 2 min, ou quem ia demorou 6: avisa de novo, mesmo com todas as telas fechadas --- */
   tardes() { return (this.S && this.S.chamados || []).filter(c => !c.ok && AT.includes(c.tipo)).map(c => ({ c, em: c.por ? (c.indo || 0) + 36e4 : (c.volta || c.em) + 12e4 })).map(x => ({ ...x, k: x.c.id + '|' + x.em })).filter(x => x.em > Date.now() - 18e5); }
-  agenda() { const ja = this.meta('tardeV') || [], t = this.tardes().filter(x => !ja.includes(x.k)).map(x => x.em), limpa = this.meta('limpaEm') || this.meta('limpaEm', Date.now() + 864e5); this.ctx.storage.setAlarm(Math.max(Date.now() + 500, Math.min(limpa, ...t))); }
+  agenda() { const ja = this.meta('tardeV') || [], t = this.tardes().filter(x => !ja.includes(x.k)).map(x => x.em), limpa = this.meta('limpaEm') || this.meta('limpaEm', Date.now() + (+this.env.TESTE_LIMPA || 864e5)); this.ctx.storage.setAlarm(Math.max(Date.now() + 500, Math.min(limpa, this.proxResumo().em, ...t))); }
+  /* --- fechou: o resumo da noite vai para o celular do dono (nunca para o aparelho de suporte da HR Smart) --- */
+  proxResumo() {
+    if (!this.S || !(this.S.vendas || []).length || (this.S.loja.modulos || {}).resumo === false) return { em: Infinity };
+    const t = Date.now(), u = RESUMO.ultima(this.S.loja, t), ult = this.meta('resumoFim') ?? this.meta('resumoFim', u.fecha); if (u.fecha <= ult) return { em: u.fecha + 864e5 + 18e5 };
+    const dev = u.fecha + 18e5; return { u, em: t >= dev && t < u.ate && this.S.mesas.some(m => m.status !== 'livre' && !m.teste) ? Math.min(u.ate, t + 12e5) : dev };   // ainda tem mesa para fechar: espera mais um pouco
+  }
+  async fechou() {
+    const x = this.proxResumo(), t = Date.now(); if (!x.u || x.em > t) return; this.meta('resumoFim', x.u.fecha); if (t > x.u.ate + 6 * 36e5) return;
+    const r = RESUMO.resumo(this.S, x.u), ch = this.meta('avisoChave'); if (!r.n || !ch) return;
+    for (const a of this.sql.exec("SELECT a.ep,a.sub FROM aviso a JOIN sessao s ON s.id=a.sid WHERE s.papel='dono' AND s.nome<>'HR Smart' LIMIT 10").toArray()) try { const s = await mandar(JSON.parse(a.sub), { ...RESUMO.aviso(r), tag: 'noite', v: 'painel', ttl: 43200 }, ch); if (s === 404 || s === 410) this.sql.exec('DELETE FROM aviso WHERE ep=?', a.ep); } catch (e) { }
+  }
+  /* --- 3 dias de trabalho sem venda: avisa a HR Smart uma vez. O servidor de avisos confere aqui se fomos nós que pedimos (paradaConfere) --- */
+  async parou() {
+    if (this.meta('pausada')) return; const p = RESUMO.parada(this.S, Date.now()); if (p.dias < 3 || this.meta('paradaAv') === p.ult) return; const c = sorteia(16); this.meta('paradaCod', { c, em: Date.now() });
+    try { const r = await fetch((this.env.TESTE_HR || AVISOS_HR) + '/hr/parada', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ loja: this.meta('loja'), c }), signal: AbortSignal.timeout(20000) }); if (r.ok) this.meta('paradaAv', p.ult); } catch (e) { console.warn('parada', e); }
+  }
+  paradaConfere(c) { const k = this.meta('paradaCod'); if (!k || k.c !== c || Date.now() - k.em > 3e5) return null; this.meta('paradaCod', null); return { nome: this.meta('nome'), dias: RESUMO.parada(this.S, Date.now()).dias }; }
   async demorou() {
     const ja = this.meta('tardeV') || [], l = this.tardes().filter(x => x.em <= Date.now() && !ja.includes(x.k)); if (!l.length) return;
     this.meta('tardeV', [...ja, ...l.map(x => x.k)].slice(-80)); await this.avisar(l.slice(0, 6).map(({ c }) => chama(c, c.por ? c.por + ' ainda não chegou' : 'Ninguém foi ainda')));
@@ -289,7 +309,7 @@ export class Loja extends DurableObject {
   numeros() {
     const S = this.S, D = 864e5, h0 = Math.floor((Date.now() - 108e5) / D) * D + 108e5, d = Array(14).fill(0); if (!S) return { d, total: {} };
     const v = (S.vendas || []).filter(x => !x.demo); for (const x of v) { const i = 13 + Math.floor((x.em - h0) / D); if (i >= 0 && i < 14) d[i]++; }
-    return { d, total: { vendas: v.length, produtos: (S.produtos || []).length, clientes: Object.keys(S.clientes || {}).length, pedidos: (S.pedidos || []).filter(x => !x.demo).length } };
+    return { d, parada: RESUMO.parada(S, Date.now()).dias, total: { vendas: v.length, produtos: (S.produtos || []).length, clientes: Object.keys(S.clientes || {}).length, pedidos: (S.pedidos || []).filter(x => !x.demo).length } };
   }
   tiraSessao(id) { this.sql.exec('DELETE FROM sessao WHERE id=?', id); this.sql.exec('DELETE FROM aviso WHERE sid=?', id); }
   async novaSessao(nome, papel) { const t = sorteia(32), id = sorteia(6), h = await resumo(t); this.sql.exec('INSERT INTO sessao(h,id,nome,papel,em,visto) VALUES(?,?,?,?,?,?)', h, id, nome, papel, Date.now(), Date.now()); return t; }
@@ -337,7 +357,7 @@ b.onclick=async()=>{b.disabled=true;r.textContent='Entrando…';try{const p=new 
     if (d.dif) await this.tiraFotos(d.dif); else { await this.tiraFotos(d.estado); await this.tiraFotos(d.baseEstado); }
     // daqui para baixo não há espera: dois aparelhos nunca se misturam no meio
     const vale = s => obj(s) && obj(s.loja) && ['produtos', 'mesas', 'pedidos', 'vendas'].every(k => Array.isArray(s[k]));
-    if (!this.S) { if (!vale(d.estado) || c.papel !== 'dono') return J({ erro: 'Abra primeiro no aparelho do dono' }, 409); this.mudar(d.estado); this.meta('inicio', null); this.meta('limpaEm', Date.now() + 864e5); this.agenda(); return J({ ver: this.ver, estado: this.S }); }
+    if (!this.S) { if (!vale(d.estado) || c.papel !== 'dono') return J({ erro: 'Abra primeiro no aparelho do dono' }, 409); this.mudar(d.estado); this.meta('inicio', null); this.meta('limpaEm', Date.now() + (+this.env.TESTE_LIMPA || 864e5)); this.agenda(); return J({ ver: this.ver, estado: this.S }); }
     const b = d.dif ? this.hist.get(Number(d.base)) : obj(d.baseEstado) ? d.baseEstado : null; if (!b) return J({ semBase: true, erro: 'versão antiga', ver: this.ver }, 409);
     const meu = d.dif ? aplica(b, d.dif) : d.estado; if (!vale(meu)) return J({ erro: 'dados' }, 400);
     this.mudar(protege(this.S, merge3(b, meu, this.S), c.papel));
@@ -355,12 +375,12 @@ b.onclick=async()=>{b.disabled=true;r.textContent='Entrando…';try{const p=new 
 
   /* --- limpeza diária --- */
   async alarm() {
-    if (!this.S) return; await this.demorou(); const t = Date.now(); if (t < (this.meta('limpaEm') || 0)) return this.agenda();
+    if (!this.S) return; await this.demorou(); await this.fechou(); const t = Date.now(); if (t < (this.meta('limpaEm') || 0)) return this.agenda();
     const r = separaVelhos(this.S, t);
     if (r) { for (const [k, x] of r.fora) this.sql.exec('INSERT OR REPLACE INTO velho(k,i,em,v) VALUES(?,?,?,?)', k, String(x.id), x.em || t, JSON.stringify(x)); this.mudar(r.estado); }
     this.sql.exec('DELETE FROM velho WHERE em<?', t - 5 * 365 * 864e5); for (const x of this.sql.exec('SELECT id FROM sessao WHERE visto<?', t - 180 * 864e5).toArray()) this.tiraSessao(x.id); this.sql.exec("DELETE FROM aviso WHERE sid='' AND em<?", t - 30 * 864e5);
     const usa = JSON.stringify([this.S.marca, this.S.produtos, this.S.loja]); for (const { nome } of this.sql.exec('SELECT nome FROM foto WHERE em<?', t - 7 * 864e5).toArray()) if (!usa.includes(nome)) this.sql.exec('DELETE FROM foto WHERE nome=?', nome);
-    this.meta('limpaEm', t + 864e5); this.agenda();
+    this.meta('limpaEm', t + 864e5); await this.parou(); this.agenda();
   }
 
   /* --- chamados só pelo admin (não têm rota pública) --- */

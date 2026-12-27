@@ -153,7 +153,17 @@
     tx.value = E.rasc || ''; bot(); if (!E.hist.length) { fala(`Oi, ${primeiro()}! Aqui é da HR Smart. Vou fazer ${R.length} perguntas para montar o seu sistema.`); fala('Responda do seu jeito: texto, foto ou áudio. Pode mandar várias coisas em cada pergunta, parar e voltar depois.'); vaiPara(0); } else { pe(); requestAnimationFrame(() => { $('#chat').scrollTop = 1e9; }); }
     sobe();
   }
+  // link de indicação: o amigo diz o nome e o tipo de negócio, e a conversa dele começa
+  async function indicado(i) {
+    let ja = ''; try { ja = localStorage.getItem('hr_ind_' + i) || ''; } catch (e) { } if (/^[a-z2-7]{20}$/.test(ja)) return location.replace('#' + ja);
+    capa('<h1>Abrindo…</h1>'); let r; try { r = await pede('indicado', { i }); } catch (e) { r = { st: 0 }; }
+    if (r.st === 404) return capa('<h1>Este link não vale mais</h1><p>Peça um novo para quem indicou.</p>'); if (r.st !== 200) { capa('<h1>Sem conexão</h1><p>Confira a internet e tente de novo.</p><button type="button" class="bt forte cheio">Tentar de novo</button>'); $('.capa button').onclick = () => indicado(i); return; }
+    capa(`<h1>${esc(r.j.de)} indicou a HR Smart para você</h1><p>Fazemos o sistema do seu negócio: site, vendas e agenda no celular. Conte quem você é e peça o seu teste grátis.</p><form class="ind"><label><span>Seu nome</span><input name="nome" maxlength="60" autocomplete="name"></label><label><span>Tipo de negócio</span><select name="ramo">${HRRoteiro.tipos.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label><button class="bt forte cheio">Continuar</button></form>`);
+    $('.ind').onsubmit = async e => { e.preventDefault(); const f = e.target, nome = f.nome.value.trim(), b = f.querySelector('button'); if (nome.length < 2) { avisa('Escreva o seu nome.'); return f.nome.focus(); } b.disabled = true; b.textContent = 'Abrindo…';
+      try { const x = await pede('indicado', { i, nome, ramo: f.ramo.value }); if (x.st !== 200) throw new Error(x.st === 429 ? x.j.erro : ''); try { localStorage.setItem('hr_ind_' + i, x.j.c); } catch (z) { } location.replace('#' + x.j.c); } catch (z) { b.disabled = false; b.textContent = 'Continuar'; avisa(z.message && /amanhã/.test(z.message) ? z.message : 'Não deu certo. Confira a internet e tente de novo.'); } };
+  }
   async function entra() {
+    const I = /^i-([a-z2-7]{10})$/.exec(COD); if (I) return indicado(I[1]);
     if (!DEMO && !/^[a-z2-7]{20}$/.test(COD)) return capa('<h1>Abra pelo link que você recebeu</h1><p>Esta página abre com o link que a HR Smart mandou no seu WhatsApp. Toque nele de novo, ou peça outro.</p>');
     try { E = DEMO ? null : JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { E = null; } if (E && E.aceite) return abre();
     let f; if (DEMO) f = { nome: 'Cliente Exemplo', ramo: COD.slice(5) || 'bar' }; else { capa('<h1>Abrindo…</h1>'); try { const r = await pede('info', { c: COD }); if (r.st === 404) return capa('<h1>Este link não vale mais</h1><p>Peça um novo para a HR Smart no WhatsApp.</p>'); if (r.st !== 200) throw 0; f = r.j; } catch (e) { capa('<h1>Sem conexão</h1><p>Confira a internet e tente de novo.</p><button type="button" class="bt forte cheio">Tentar de novo</button>'); $('.capa button').onclick = entra; return; } }

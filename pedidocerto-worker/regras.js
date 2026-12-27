@@ -178,7 +178,7 @@ export function aplicaCliente(S, d, c, agora = Date.now()) {
 }
 
 /* Aparelho da equipe não troca o que mexe com dinheiro ou senha: só o aparelho do dono */
-const SO_DONO = ['donoH', 'donoPin', 'cupons', 'bairros', 'planos'], LOJA_DONO = ['pixChave', 'pixNome', 'pixCidade', 'hrChave', 'hrBid'];
+const SO_DONO = ['donoH', 'donoPin', 'cupons', 'bairros', 'planos'], LOJA_DONO = ['pixChave', 'pixNome', 'pixCidade', 'hrChave', 'hrBid', 'googleAv'];
 export function protege(atual, novo, papel) {
   if (papel === 'dono') return novo; const r = { ...novo };
   for (const k of SO_DONO) if (k in atual) r[k] = atual[k]; else delete r[k];

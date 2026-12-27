@@ -194,6 +194,7 @@ async function cvLe(req, max) {   // para de ler quando passa do limite, mesmo s
   for (; ;) { const { done, value } = await l.read(); if (done) break; n += value.length; if (n > max) { l.cancel(); throw [413, 'arquivo grande demais']; } p.push(value); } return junta(...p);
 }
 async function cvFicha(env, c) { if (!CV_COD.test(String(c || ''))) throw [404, 'link não encontrado']; const f = JSON.parse(await env.AVISOS.get('cv:' + c) || 'null'); if (!f) throw [404, 'link não encontrado']; return f; }
+const cvSorte = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => 'abcdefghijklmnopqrstuvwxyz234567'[x & 31]).join('');
 const cvSobra = f => Math.max(3600, Math.round((f.em + CV_TTL * 1000 - Date.now()) / 1000));
 async function cvGrava(env, f, c, m, valor, meta) {   // o mesmo envio repetido não dobra; número já usado por outro aparelho pede o próximo
   const k = cvK(c, m.n), ja = await env.AVISOS.getWithMetadata(k, 'stream'); if (ja.value) { await ja.value.cancel?.(); return ja.metadata?.id === m.id ? { ok: true, repetido: true } : { ocupado: true }; }
@@ -243,21 +244,30 @@ async function conversa(req, env, rota, res, cors) {
   }
   const b = JSON.parse(new TextDecoder().decode(await cvLe(req, 3e4)));
   if (oq === 'info') { const f = await cvFicha(env, b.c); return res({ nome: f.nome, ramo: f.ramo, fim: !!f.fim }); }
+  // indicação: um cliente mandou o link dele e o amigo abre a própria conversa. Só cria uma ficha vazia, com limite por dia
+  if (oq === 'indicado') {
+    const i = String(b.i || ''), g = /^[a-z2-7]{10}$/.test(i) && JSON.parse(await env.AVISOS.get('ci:' + i) || 'null'); if (!g) throw [404, 'link não encontrado']; if (!b.nome) return res({ de: g.empresa });
+    const nome = cvT(b.nome, 60), ramo = String(b.ramo || ''); if (nome.length < 2 || !/^[a-z]{2,14}$/.test(ramo)) return res({ erro: 'nome e tipo' }, 400);
+    const kip = 'cii:' + await hash('ind' + (req.headers.get('CF-Connecting-IP') || '')), kc = 'cic:' + i, nip = +await env.AVISOS.get(kip) || 0, nc = +await env.AVISOS.get(kc) || 0; if (nip >= 5 || nc >= 20) return res({ erro: 'Muitos cadastros hoje. Tente amanhã.' }, 429);
+    await env.AVISOS.put(kip, String(nip + 1), { expirationTtl: 86400 }); await env.AVISOS.put(kc, String(nc + 1), { expirationTtl: 86400 });
+    const c = cvSorte(20), f = { nome, ramo, em: Date.now(), ind: { c: g.cliente, e: g.empresa } }; await env.AVISOS.put('cv:' + c, JSON.stringify(f), { expirationTtl: CV_TTL, metadata: f }); return res({ ok: true, c });
+  }
   if (oq === 'texto') {
     const m = { n: b.n, id: String(b.id || ''), p: String(b.p || '') }, x = String(b.x || '').trim().slice(0, 4000); if (!cvN(m.n) || !/^[a-z0-9]{12}$/.test(m.id) || !/^[a-z]{2,12}$/.test(m.p) || !x) return res({ erro: 'mensagem' }, 400);
     const f = await cvFicha(env, b.c), r = await cvGrava(env, f, b.c, m, x, { t: 'texto' }); if (r.ok && !r.repetido && f.fim) await cvAvisa(env, b.c, f.nome, x.slice(0, 160)); return res(r, r.ocupado ? 409 : 200);
   }
   if (oq === 'fim') {
     const f = await cvFicha(env, b.c); if (f.fim) return res({ ok: true, repetido: true }); f.fim = Date.now(); f.aceite = Number(b.aceite) || 0; const cu = x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (cu(b.dono)) f.dono = cu(b.dono); if (cu(b.empresa)) f.empresa = cu(b.empresa);
-    await env.AVISOS.put('cv:' + b.c, JSON.stringify(f), { expirationTtl: cvSobra(f), metadata: { nome: f.nome, ramo: f.ramo, em: f.em, fim: f.fim, ...(f.zap ? { zap: f.zap } : {}), ...(f.dono ? { dono: f.dono } : {}), ...(f.empresa ? { empresa: f.empresa } : {}) } });
-    await mandarPara(env, await aparelhosHR(env), { tipo: 'cadastro', titulo: 'Cadastro', texto: `${f.dono || f.nome}${f.empresa ? ' · ' + f.empresa : ''}\nEscolha: teste grátis ou cliente fixo.`, ttl: 3 * 86400, tag: 'cvf-' + b.c.slice(0, 8), url: './#conversas' }); return res({ ok: true });
+    await env.AVISOS.put('cv:' + b.c, JSON.stringify(f), { expirationTtl: cvSobra(f), metadata: { nome: f.nome, ramo: f.ramo, em: f.em, fim: f.fim, ...(f.zap ? { zap: f.zap } : {}), ...(f.dono ? { dono: f.dono } : {}), ...(f.empresa ? { empresa: f.empresa } : {}), ...(f.ind ? { ind: f.ind } : {}) } });
+    await mandarPara(env, await aparelhosHR(env), { tipo: 'cadastro', titulo: 'Cadastro', texto: `${f.dono || f.nome}${f.empresa ? ' · ' + f.empresa : ''}${f.ind ? '\nIndicação de ' + f.ind.e + '.' : ''}\nEscolha: teste grátis ou cliente fixo.`, ttl: 3 * 86400, tag: 'cvf-' + b.c.slice(0, 8), url: './#conversas' }); return res({ ok: true });
   }
   // --- painel, só admin ---
-  if (!['nova', 'lista', 'abrir', 'baixar', 'transcrever', 'ler', 'apagar'].includes(oq)) return res({ erro: 'rota' }, 404);
+  if (!['nova', 'indica', 'lista', 'abrir', 'baixar', 'transcrever', 'ler', 'apagar'].includes(oq)) return res({ erro: 'rota' }, 404);
   await adminHR(b.idToken);
+  if (oq === 'indica') { const cliente = String(b.cliente || ''), empresa = cvT(b.empresa, 60); if (!/^[\w-]{4,60}$/.test(cliente) || !empresa) return res({ erro: 'cliente' }, 400); const i = cvSorte(10); await env.AVISOS.put('ci:' + i, JSON.stringify({ cliente, empresa })); return res({ ok: true, i }); }
   if (oq === 'nova') {
     const nome = String(b.nome || '').trim().slice(0, 60), ramo = String(b.ramo || ''); if (!nome || !/^[a-z]{2,14}$/.test(ramo)) return res({ erro: 'nome e tipo' }, 400);
-    const c = [...crypto.getRandomValues(new Uint8Array(20))].map(x => 'abcdefghijklmnopqrstuvwxyz234567'[x & 31]).join(''), zap = String(b.zap || '').replace(/\D/g, '').slice(0, 13), f = { nome, ramo, em: Date.now(), ...(zap ? { zap } : {}) };
+    const c = cvSorte(20), zap = String(b.zap || '').replace(/\D/g, '').slice(0, 13), f = { nome, ramo, em: Date.now(), ...(zap ? { zap } : {}) };
     await env.AVISOS.put('cv:' + c, JSON.stringify(f), { expirationTtl: CV_TTL, metadata: f }); return res({ ok: true, c, ...f });
   }
   if (oq === 'lista') { const o = []; let cursor; do { const l = await env.AVISOS.list({ prefix: 'cv:', cursor }); l.keys.forEach(k => o.push({ c: k.name.slice(3), ...k.metadata })); cursor = l.list_complete ? null : l.cursor; } while (cursor); return res({ lista: o.sort((x, y) => (y.fim || y.em) - (x.fim || x.em)) }); }
@@ -321,6 +331,13 @@ export default {
         const f = (await d.json()).fields || {}, v = k => f[k]?.stringValue || ''; if (v('status') !== 'resolvido' || !v('bid')) return res({ erro: 'ainda não foi resolvido' }, 409);
         const n = await mandarPara(env, (await aparelhos(env, v('bid'))).filter(a => a.papel === 'dono'), { titulo: v('respostaTitulo') || 'Atendemos seu pedido', texto: v('resposta').slice(0, 200), tag: 'ped-' + id, url: './' });
         return res({ ok: true, enviados: n });
+      }
+      // Loja do Pedido Certo parada há 3 dias de trabalho. Quem chama não tem login: o worker volta na loja e confere o código que ela acabou de criar
+      if (rota === '/hr/parada') {
+        const l = String(b.loja || ''), c = String(b.c || ''); if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(l) || !/^[a-f0-9]{32}$/.test(c)) return res({ erro: 'loja' }, 400);
+        const k = await fetch(`${env.TESTE_LOJA || 'https://hrsmart.app.br'}/_parada/${l}?c=${c}`, { headers: { 'cache-control': 'no-store' } }); if (!k.ok) return res({ erro: 'não confere' }, 403);
+        const d = await k.json(), nome = cvT(d.nome, 60), dias = Math.round(+d.dias) || 3; const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'pedido', titulo: 'Loja parada', texto: `${nome} · ${dias} dias de trabalho sem venda\nChame antes que ele desista. A mensagem está pronta no Cérebro.`, ttl: 86400, tag: 'par-' + l, url: './#cerebro' });
+        return res({ ok: true, enviados: n }, n ? 200 : 503);
       }
       if (rota === '/unhas/novo') {
         const bid = String(b.bid || ''), id = String(b.id || ''), tipo = String(b.tipo || ''); if (!/^[a-z0-9-]{2,40}$/.test(bid) || !/^[0-9a-f]{32}$/.test(id) || !['novo', 'paguei', 'cancelar', 'remarcar'].includes(tipo)) return res({ erro: 'pedido' }, 400);
