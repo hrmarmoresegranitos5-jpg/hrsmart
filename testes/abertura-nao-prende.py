@@ -14,7 +14,7 @@ with sync_playwright() as p:
         c = b.new_context(viewport={'width': 390, 'height': 844}, color_scheme='dark', locale='pt-BR', service_workers='block')
         for n, x in (('app', APP), ('auth', au(a)), ('firestore', fs(f))): c.route(f'**/firebase-{n}.js', (lambda x: lambda r: r.fulfill(body=x, content_type='text/javascript', headers={'access-control-allow-origin': '*'}))(x))
         c.route('https://firestore.googleapis.com/**', lambda r: r.fulfill(status=404, json={}, headers={'access-control-allow-origin': '*'}) if nuvem else r.abort()); c.route('https://*.workers.dev/**', lambda r: r.fulfill(json={}))
-        c.add_init_script("window.__som=0;const A=window.AudioContext;window.AudioContext=class extends A{constructor(){super();window.__ctx=1}createDelay(x){window.__som++;return super.createDelay(x)}}")
+        c.add_init_script("window.__som=0;const A=window.AudioContext;window.AudioContext=class extends A{constructor(){super();window.__ctx=1}createConvolver(){window.__som++;return super.createConvolver()}}")
         g = c.new_page(); g.er = []; g.on('pageerror', lambda e: g.er.append(str(e)[:200])); g.goto(U + d + '/index.html'); return g
     for d in ('atelie', 'marmoraria', 'unhas'):
         g = abre(d, "localStorage.n<2", "false"); g.wait_for_selector('.hrt form', timeout=25000); ok(f'{d}: login travou uma vez, abriu sozinho', g.locator('.ab-presa').count() == 0 and not g.er, g.er); g.context.close()
