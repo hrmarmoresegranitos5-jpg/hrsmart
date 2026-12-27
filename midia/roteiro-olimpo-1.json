@@ -1,7 +1,7 @@
 {
  "voz": "pt-BR-FranciscaNeural",
- "taxa": "+15%",
- "tom": "+7Hz",
+ "taxa": "+2%",
+ "tom": "+5Hz",
  "falas": [
   ["abre", "Olimpo Store! Olha só como ficaria o sistema da sua loja!"],
   ["site", "O link da sua bio vira um site completo, com foto, preço e parcela!"],
@@ -9,13 +9,21 @@
   ["pede", "Fechou a sacola, o pedido já sai pronto pro seu WhatsApp!"],
   ["chega", "E cai no seu painel na mesma hora! Confirmou, o estoque baixa sozinho!"],
   ["vende", "No balcão, bipou, vendeu! Ele calcula as parcelas, e mostra quanto cai na sua conta!"],
+  ["divide", "Metade no Pix, metade no dinheiro? Divide na hora!"],
   ["cupom", "E o cupom já sai na impressora, com o nome da sua loja!"],
+  ["orca", "Pediram preço? Manda o orçamento com foto no WhatsApp, e vira venda com um toque!"],
   ["troca", "Trocou? A peça volta pro estoque sozinha!"],
   ["rede", "Caiu a internet? Continua vendendo! Depois sobe tudo sozinho!"],
   ["nota", "Chegou mercadoria? Tira foto da nota, e a inteligência artificial lê tudo pra você!"],
+  ["etiq", "E a etiqueta com código de barras já sai pronta!"],
   ["estoque", "Está acabando? O sistema avisa, por tamanho e por cor!"],
   ["carne", "Vende no carnê? Ele mostra quem deve, quem atrasou, e já cobra pelo WhatsApp!"],
+  ["niver", "Cliente fez aniversário? Manda parabéns com presente!"],
+  ["placa", "Encostou o celular na plaquinha, abre o seu cartão digital!"],
+  ["caixa", "No fim do dia, o caixa fecha certinho, até o último centavo!"],
   ["lucro", "E no fim do mês, você sabe quanto vendeu, e quanto lucrou de verdade!"],
+  ["gente", "Vê os melhores clientes, quem sumiu, e a comissão de cada vendedor!"],
+  ["mais", "E ainda tem avise-me, avaliações, preço pela margem, boleto e cartão digital! E você liga só o que usar!"],
   ["fim", "Gostou? Responde aqui, que a Agá érre Smart monta a demonstração pra você testar!"]
  ]
 }
