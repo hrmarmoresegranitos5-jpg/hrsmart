@@ -1,0 +1,5 @@
+@font-face{font-family:Archivo;src:url(../../kit/fontes/archivo.woff2);font-weight:100 900}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden}body{font:500 17px/1.36 Archivo,sans-serif;color:#14172a;background:#e9ebf5}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:750;font-size:15px;background:#dfe3ff;color:#2f3aa8;flex:none}.av.v{background:#c9f3e4;color:#0a5c45}.av.a{background:#ffe7bf;color:#7a4a00}.av.r{background:#ffd9d4;color:#9c251a}
+.tg{display:inline-block;padding:4px 11px;border-radius:99px;font-size:13.5px;font-weight:700;background:#e3e6f4;color:#333a63;white-space:nowrap}.tg.v{background:#c9f3e4;color:#0a5c45}.tg.a{background:#ffe7bf;color:#7a4a00}.tg.r{background:#ffd9d4;color:#9c251a}
