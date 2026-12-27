@@ -149,5 +149,7 @@ export function conversas(C) {
   ACT.cvTeste = async el => { const c = S.clientes.find(x => x.id === el.dataset.id), f = sobra(c), t = el.dataset.k === 'de' ? { dias: +c.teste?.dias || DIAS, de: hoje() } : { ...c.teste, dias: (+c.teste.dias || DIAS) + 7 - Math.min(0, f) }; el.disabled = true; try { await DB.set('/hrsm_clientes', c.id, { teste: t }, true); toast(el.dataset.k === 'de' ? 'Teste começou a contar hoje' : 'Mais 7 dias de teste', 'ok'); } catch (e) { el.disabled = false; toast('Não salvou: ' + (e.code || e.message), 'erro'); } };
   ACT.cvVirou = el => { const c = S.clientes.find(x => x.id === el.dataset.id), m = addDays(hoje(), 30).slice(0, 7); formCli({ ...c, status: 'ativo', inicio: m }); toast('Confira o valor, o dia e a 1ª mensalidade, e salve'); };
   ACT.cvResp = el => { const c = S.clientes.find(x => x.id === el.dataset.id); sheet(`${shTop('O que ele respondeu', esc(c.empresa))}<p class="cv-t">${esc(c.respostas)}</p>`, 'larga'); };
-  return { tela, bloco, carrega, testes, chipT, blocoLoja };
+  // logo que o cliente mandou na conversa, para o aplicativo já nascer com a marca
+  async function logoDaConversa(cli) { if (!cli?.conversa || demo()) return ''; if (!A || A.c !== cli.conversa) { const r = await pede('abrir', { c: cli.conversa }); A = { c: cli.conversa, ficha: r.ficha, msgs: r.msgs, blobs: new Map() }; numera(); } return logoDe(); }
+  return { tela, bloco, carrega, testes, chipT, blocoLoja, logoDaConversa };
 }

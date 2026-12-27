@@ -4,9 +4,9 @@ import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCur
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=5';
-import { conversas } from './conversas.js?v=6';
+import { conversas } from './conversas.js?v=7';
 import { cerebro } from './cerebro.js?v=5';
-const VERSAO = 85;
+const VERSAO = 86;
 
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -354,6 +354,7 @@ function abrirCli(id) {
   const cAtual = cs.find(c => credito(c) && !fechado(c));
   sheet(`${shTop(esc(cli.empresa), `${esc(cli.sistema || '')} · ${esc(cli.nome || '')}`)}
     <div class="fc-top">${avCli(cli, 'xl')}<div class="fc-k"><span><small>Mensalidade</small><b>${deGraca(cli) ? 'De graça' : cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta, permutaValor: cli.plano.permutaValor }) : '—'}</b></span><span><small>Já pagou</small><b class="ok">${brl(pago)}</b></span><span><small>Devendo</small><b class="${dev ? 'neg' : ''}">${brl(dev)}</b></span>${cAtual ? `<span><small>Crédito livre (${MES[+cAtual.mes.slice(5) - 1]})</small><b class="${saldoCred(cAtual) < 0 ? 'neg' : ''}">${brl(saldoCred(cAtual))}</b></span>` : ''}</div></div>
+    ${blocoApp(cli)}
     <div class="fc-info">
       ${cli.whatsapp ? `<a class="fi" href="${waLink(cli.whatsapp, `Oi, ${(cli.nome || '').split(' ')[0]}! Aqui é o Hangel, da HR Smart.`)}" target="_blank">${I.wa}<span><small>WhatsApp</small><b>${esc(telBonito(cli.whatsapp))}</b></span></a>` : ''}
       <div class="fi">${I.cash}<span><small>Vencimento</small><b>Todo dia ${cli.plano?.dia || '—'}</b></span></div>
@@ -488,6 +489,32 @@ ACT.fechar = fechar;
 ACT.aba = el => { S.aba = el.dataset.a; render(); };
 IN.busca = el => { S.busca = el.value; const p = el.selectionStart; render(); const n = $('.busca'); n.focus(); n.setSelectionRange(p, p); };
 ACT.abrirCli = el => abrirCli(el.dataset.id);
+// Aplicativo do cliente, dentro da ficha: sem link ainda (gera com um toque), convite esperando, ou já usando (link para instalar de novo)
+const GERA = { 'Barbearia': 'novoLink', 'Mercadinho': 'novoLinkMerc', 'Marmoraria': 'novoLinkMarm', 'Ateliê de costura': 'novoLinkAtl', 'Estúdio de unhas': 'novoLinkUnhas', 'Sobrancelhas e cílios': 'novoLinkUnhas', 'Estúdio completo': 'novoLinkUnhas' };
+const nomeIgual = (a, b) => !!slugB(a) && slugB(a) === slugB(b);
+const appDe = cli => { const l = todosApps(), u = (S.convites || []).find(c => c.usado && (c.cliente === cli.id || nomeIgual(c.empresa, cli.empresa)))?.bid; return l.find(a => a.b.id === cli.bid) || l.find(a => !a.cli && (a.b.id === u || nomeIgual(a.b.nome, cli.empresa))); };
+const convDe = cli => (S.convites || []).filter(c => !c.usado && !c.cancelado && (c.cliente === cli.id || (cli.bid && c.bid === cli.bid) || nomeIgual(c.empresa, cli.empresa))).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''))[0];
+const linkApp = (f, b) => f === 'ests' ? linkReal(b) : new URL({ bars: '../barbearia/', mercs: '../mercadinho/', marms: '../marmoraria/', atls: '../atelie/' }[f], BASE()).href;
+const msgApp = (cli, u) => `Oi${cli.nome ? ', ' + cli.nome.split(' ')[0] : ''}! Aqui é o Hangel, da *HR Smart*.\n\nPara colocar o aplicativo do *${cli.empresa}* no celular:\n\n1. Abra este link: ${u}\n2. Toque em instalar, a tela mostra onde\n3. Abra pelo ícone novo e entre com o mesmo e-mail de antes`;
+function blocoApp(cli) {
+  const g = GERA[cli.sistema], a = appDe(cli), c = a ? null : convDe(cli); if (!g && !a && !c) return '';
+  const cx = (t, st, corpo) => `<section class="card ap-cx"><h4>${I.grid}Aplicativo${st}</h4><p>${t}</p>${corpo}</section>`, link = u => `<div class="link-box"><code>${esc(u.replace(/^https?:\/\//, ''))}</code></div>`;
+  if (a) { const u = linkApp(a.f, a.b.id); return cx('Já está criado. Mande este link para instalar em outro celular ou de novo.', `<i class="chip ${a.l?.bloqueado ? 'atrasada' : 'paga'}">${a.l?.bloqueado ? 'Suspenso' : 'Em uso'}</i>`, `${link(u)}<div class="ap-b"><button class="btn wa" data-act="appZap" data-id="${esc(cli.id)}">${I.wa}Mandar</button><button class="btn" data-act="appCopia" data-u="${esc(u)}">${I.copy}Copiar</button></div>${FAM[a.f].pag(a.b.id).filter(([t]) => /Site|Página|Catálogo/.test(t)).map(([t, l]) => `<a class="btn full ghost" target="_blank" rel="noopener" href="${esc(l)}">${t}</a>`).join('')}`); }
+  if (c) { const v = stConv(c).k === 'atrasada', u = linkConvite(c.id, c.tipo); return v ? cx('O link venceu antes de ser usado.', '<i class="chip atrasada">Venceu</i>', `<button class="btn pri full" data-act="appRenova" data-c="${esc(c.id)}" data-id="${esc(cli.id)}">Renovar por 60 dias</button>`)
+    : cx(`O link está pronto e ainda não foi usado. ${c.email ? `Só funciona com ${esc(c.email)}.` : 'Vale para a primeira pessoa que abrir.'}`, '<i class="chip vence">Esperando</i>', `${link(u)}<div class="ap-b"><button class="btn wa" data-act="enviarLink" data-id="${esc(c.id)}">${I.wa}Mandar</button><button class="btn" data-act="appCopia" data-u="${esc(u)}">${I.copy}Copiar</button></div><button class="btn full ghost" data-act="editarLink" data-id="${esc(c.id)}">Mudar dados do link</button>`); }
+  const direto = !['novoLink', 'novoLinkMerc'].includes(g);
+  return cx(direto ? 'Ainda não tem link. Ele sai com os dados desta ficha e já instala o aplicativo.' : 'Ainda não tem link. Confira a configuração e gere.', '', `<button class="btn pri full" data-act="appGera" data-id="${esc(cli.id)}">Gerar o link do aplicativo</button>`);
+}
+ACT.appCopia = async el => { try { await navigator.clipboard.writeText(el.dataset.u); toast('Link copiado', 'ok'); } catch { toast('Não deu para copiar', 'erro'); } };
+ACT.appZap = el => { const cli = S.clientes.find(c => c.id === el.dataset.id), a = cli && appDe(cli); if (!a) return; const m = msgApp(cli, linkApp(a.f, a.b.id)); open(cli.whatsapp ? waLink(cli.whatsapp, m) : 'https://wa.me/?text=' + encodeURIComponent(m), '_blank'); };
+ACT.appRenova = async el => { el.disabled = true; try { await DB.set('/convites', el.dataset.c, { validoAte: addDays(hoje(), 60) }, true); toast('Link renovado', 'ok'); setTimeout(() => abrirCli(el.dataset.id), 200); } catch (e) { el.disabled = false; toast('Não renovou: ' + (e.code || e.message), 'erro'); } };
+ACT.appGera = async el => {
+  const cli = S.clientes.find(c => c.id === el.dataset.id), g = cli && GERA[cli.sistema]; if (!g) return; if (['novoLink', 'novoLinkMerc'].includes(g)) return ACT[g]({ dataset: { cli: cli.id } });
+  if (!navigator.onLine && DB.modo !== 'demo') return toast('Sem internet para gerar o link', 'erro'); el.disabled = true; el.textContent = 'Gerando…';
+  const logo = g === 'novoLinkAtl' ? await CV.logoDaConversa(cli).catch(e => (console.warn('logo da conversa', e), '')) : ''; ACT[g]({ dataset: { cli: cli.id } });
+  if (logo && CMA) try { await marcaAtl(await (await fetch(logo)).blob()); } catch (e) { console.warn('logo da conversa', e); }
+  const b = $(`[data-act=${g.replace('novoLink', 'criarLink')}]`); if (b) await ACT[b.dataset.act](b);
+};
 ACT.novoCli = () => { S._cliLogo = null; formCli(null); };
 IN.cliLogo = el => { const f = el.files?.[0]; if (!f) return; const url = URL.createObjectURL(f), im = new Image(); im.onload = () => { const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), k = Math.max(n / im.width, n / im.height); x.drawImage(im, (n - im.width * k) / 2, (n - im.height * k) / 2, im.width * k, im.height * k); URL.revokeObjectURL(url); S._cliLogo = c.toDataURL('image/jpeg', 0.88); const box = el.closest('.cf-up'); box.querySelector('img')?.remove(); box.insertAdjacentHTML('afterbegin', `<img class="av lg logo" src="${S._cliLogo}" alt="">`); }; im.src = url; };
 ACT.editCli = el => (S._cliLogo = null, formCli(S.clientes.find(x => x.id === el.dataset.id)));
@@ -1093,17 +1120,18 @@ const semAcesso = () => { const tem = b => (S.ests || []).some(e => e.id === b) 
 const linkReal = bid => new URL('../unhas/index.html?e=' + encodeURIComponent(bid), BASE()).href;
 ACT.copiarReal = async el => { try { await navigator.clipboard.writeText(linkReal(el.dataset.b)); toast('Link do sistema dela copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 ACT.acessoReal = el => ACT.novoLinkUnhas({ dataset: {} }, semAcesso().find(p => p.bid === el.dataset.b));
-let CU = null;
+let CU = null; const planoCli = c => c.status !== 'ativo' ? { plano: 'teste' } : deGraca(c) ? { plano: 'gratis' } : { plano: 'mensal', ...(+c.plano?.valor ? { valorMes: +c.plano.valor } : {}) };
 ACT.novoLinkUnhas = (el, pr) => {
   const c = (S.convites || []).find(x => x.id === el?.dataset?.conv);
   CU = c ? { id: c.id, empresa: c.empresa, email: c.email || '', whatsapp: c.whatsapp || '', cidade: c.cidade || '', bid: c.bid, dias: 7, ramo: c.modelo?.ramo || 'unhas' } : { empresa: '', email: '', whatsapp: '', cidade: 'Pilão Arcado', bid: '', dias: 7, ramo: 'unhas' };
+  const cli = S.clientes.find(x => x.id === el?.dataset?.cli); if (cli && !c) Object.assign(CU, { empresa: cli.empresa, email: cli.email || '', whatsapp: cli.whatsapp || '', cidade: cli.cidade || CU.cidade, bid: slugB(cli.empresa), ramo: { 'Estúdio de unhas': 'unhas', 'Estúdio completo': 'completo' }[cli.sistema] || 'olhar', _b: 1, cli: cli.id, ...planoCli(cli) });
   if (pr?.bid) Object.assign(CU, pr, { cidade: pr.cidade || CU.cidade, _b: 1 });
   const inp = (k, v, ph = '', t = 'text') => `<input data-in="cu" data-k="${k}" type="${t}" value="${esc(v ?? '')}" placeholder="${esc(ph)}">`;
   sheet(`${shTop(c ? 'Editar o estúdio' : 'Novo estúdio', 'Os serviços do ramo já vêm cadastrados. A dona só coloca os preços.')}<div class="form">
     <label><span>O que ela faz</span><select data-in="cu" data-k="ramo">${[['unhas', 'Unhas'], ['olhar', 'Sobrancelhas e cílios'], ['completo', 'Unhas, sobrancelhas e cílios']].map(([k, t]) => `<option value="${k}" ${CU.ramo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label><span>Nome do estúdio</span>${inp('empresa', CU.empresa, 'Ex.: Ellen Nails')}</label><label><span>E-mail da dona (pode deixar vazio)</span>${inp('email', CU.email, 'dona@gmail.com', 'email')}<small class="mut">Preenchido: só esse e-mail usa o convite. Vazio: vale para a primeira pessoa que abrir, então mande só para ela.</small></label>
     <div class="row2"><label><span>WhatsApp</span>${inp('whatsapp', telBonito(CU.whatsapp), '(74) 9 9999-9999', 'tel')}</label><label><span>Cidade</span>${inp('cidade', CU.cidade)}</label></div>
-    <label><span>Código (vai no link)</span>${inp('bid', CU.bid, 'ellen-nails')}</label>${CU.id ? '' : campoPlano({ plano: CU.plano || 'teste' }, 'Estúdio de unhas')}</div>
+    <label><span>Código (vai no link)</span>${inp('bid', CU.bid, 'ellen-nails')}</label>${CU.id ? '' : campoPlano({ plano: CU.plano || 'teste', ...(CU.valorMes ? { valorMes: CU.valorMes } : {}) }, 'Estúdio de unhas')}</div>
     <div class="sh-foot"><button class="btn ghost" data-act="fechar">Cancelar</button><button class="btn pri" data-act="criarLinkUnhas">${I.check}${c ? 'Salvar' : 'Gerar link pronto'}</button></div>`);
 };
 IN.cu = el => { const k = el.dataset.k; let v = el.value; if (k === 'bid') { v = slugB(v); CU._b = 1; } if (k === 'whatsapp') v = telLimpo(v); if (k === 'email') v = v.trim().toLowerCase(); CU[k] = v; if (k === 'empresa' && !CU._b && !CU.id) { CU.bid = slugB(v); const b = $('[data-in=cu][data-k=bid]'); if (b) b.value = CU.bid; } };
@@ -1115,7 +1143,7 @@ ACT.criarLinkUnhas = async el => {
   if (el) el.disabled = true;
   const id = CU.id || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
   const pl = CU.id ? null : lePlano(); const d = { tipo: 'unhas', sistema: 'unhas', empresa, email: CU.email, whatsapp: CU.whatsapp || '', cidade: (CU.cidade || '').trim(), bid, validoAte: addDays(hoje(), 60), usado: false, modelo: { ramo: CU.ramo || 'unhas' }, ...(CU.id ? { editadoEm: new Date().toISOString() } : { criadoEm: new Date().toISOString() }) };
-  try { if (pl) await DB.set('/licencas', bid, { ...pl, contato: S.cfg?.whatsapp || '' }, true); await DB.set('/convites', id, d, !!CU.id); if (CU.id) { fechar(); return toast('Salvo', 'ok'); }
+  try { if (pl) await DB.set('/licencas', bid, { ...pl, contato: S.cfg?.whatsapp || '' }, true); await DB.set('/convites', id, d, !!CU.id); if (CU.cli) await DB.set('/hrsm_clientes', CU.cli, { bid }, true); if (CU.id) { fechar(); return toast('Salvo', 'ok'); }
     CU_ULT = { ...d, id }; const url = linkConvite(id, 'unhas'); sheet(`${shTop('Link pronto', esc(empresa))}<div class="link-box"><code>${esc(url)}</code><button class="btn sm" data-act="copiarLink" data-id="${id}" data-t="unhas">${I.copy}Copiar</button></div><ol class="passos"><li>Mande o convite para a dona. Ele funciona uma vez só</li><li>Ela instala o aplicativo: a tela mostra onde tocar</li><li>Abre pelo ícone novo e cria o acesso${CU.email ? `, com ${esc(CU.email)}` : ''}</li></ol><div class="sh-foot"><button class="btn wa" data-act="enviarLink" data-id="${id}">${I.wa}Mandar no WhatsApp</button><button class="btn pri" data-act="fechar">Pronto</button></div>`);
   } catch (e) { toast('Erro: ' + (e.code || e.message), 'erro'); if (el) el.disabled = false; }
 };
@@ -1124,11 +1152,12 @@ ACT.criarLinkUnhas = async el => {
 let CMM = null;
 ACT.novoLinkMarm = el => {
   const c = (S.convites || []).find(x => x.id === el?.dataset?.conv); CMM = c ? { id: c.id, empresa: c.empresa, email: c.email || '', whatsapp: c.whatsapp || '', cidade: c.cidade || '', bid: c.bid } : { empresa: '', email: '', whatsapp: '', cidade: '', bid: '' };
+  const cli = S.clientes.find(x => x.id === el?.dataset?.cli); if (cli && !c) Object.assign(CMM, { empresa: cli.empresa, email: cli.email || '', whatsapp: cli.whatsapp || '', cidade: cli.cidade || '', bid: slugB(cli.empresa), _b: 1, cli: cli.id, ...planoCli(cli) });
   const inp = (k, v, ph = '', t = 'text') => `<input data-in="cm" data-k="${k}" type="${t}" value="${esc(v ?? '')}" placeholder="${esc(ph)}">`;
   sheet(`${shTop(c ? 'Editar a marmoraria' : 'Nova marmoraria', 'As pedras, cubas e serviços já vêm cadastrados com preços de exemplo. O dono troca pelos dele.')}<div class="form">
     <label><span>Nome da marmoraria</span>${inp('empresa', CMM.empresa, 'Ex.: Marmoraria Modelo')}</label><label><span>E-mail do dono (pode deixar vazio)</span>${inp('email', CMM.email, 'dono@gmail.com', 'email')}<small class="mut">Preenchido: só esse e-mail usa o convite. Vazio: vale para a primeira pessoa que abrir.</small></label>
     <div class="row2"><label><span>WhatsApp</span>${inp('whatsapp', telBonito(CMM.whatsapp), '(74) 9 9999-9999', 'tel')}</label><label><span>Cidade</span>${inp('cidade', CMM.cidade)}</label></div>
-    <label><span>Código (vai no link do catálogo)</span>${CMM.id ? `<input value="${esc(CMM.bid)}" disabled>` : inp('bid', CMM.bid, 'marmoraria-modelo')}</label>${CMM.id ? '' : campoPlano({ plano: 'teste' }, 'Marmoraria')}</div>
+    <label><span>Código (vai no link do catálogo)</span>${CMM.id ? `<input value="${esc(CMM.bid)}" disabled>` : inp('bid', CMM.bid, 'marmoraria-modelo')}</label>${CMM.id ? '' : campoPlano({ plano: CMM.plano || 'teste', ...(CMM.valorMes ? { valorMes: CMM.valorMes } : {}) }, 'Marmoraria')}</div>
     <div class="sh-foot"><button class="btn ghost" data-act="fechar">Cancelar</button><button class="btn pri" data-act="criarLinkMarm">${I.check}${c ? 'Salvar' : 'Gerar link pronto'}</button></div>`);
 };
 IN.cm = el => { const k = el.dataset.k; let v = el.value; if (k === 'bid') { v = slugB(v); CMM._b = 1; } if (k === 'whatsapp') v = telLimpo(v); if (k === 'email') v = v.trim().toLowerCase(); CMM[k] = v; if (k === 'empresa' && !CMM._b && !CMM.id) { CMM.bid = slugB(v); const b = $('[data-in=cm][data-k=bid]'); if (b) b.value = CMM.bid; } };
@@ -1136,7 +1165,7 @@ ACT.criarLinkMarm = async el => {
   const empresa = (CMM.empresa || '').trim(), bid = slugB(CMM.bid || empresa); if (!empresa || !bid) return toast('Informe o nome da marmoraria', 'erro'); if (CMM.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(CMM.email)) return toast('Confira o e-mail do dono', 'erro');
   if (!CMM.id && (lojaDe(bid) || licDe(bid) || (S.convites || []).some(c => c.bid === bid && !c.cancelado))) return toast('Já existe um sistema ou convite com esse código. Troque o código.', 'erro');
   el.disabled = true; const id = CMM.id || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''), ag = new Date().toISOString(), pl = CMM.id ? null : lePlano(), d = { tipo: 'marmoraria', sistema: 'marmoraria', empresa, email: CMM.email, whatsapp: CMM.whatsapp || '', cidade: (CMM.cidade || '').trim(), bid, validoAte: addDays(hoje(), 60), usado: false, ...(CMM.id ? { editadoEm: ag } : { criadoEm: ag }) };
-  try { if (pl) await DB.set('/licencas', bid, { ...pl, contato: S.cfg?.whatsapp || '' }, true); await DB.set('/convites', id, d, !!CMM.id); if (CMM.id) { fechar(); return toast('Salvo', 'ok'); }
+  try { if (pl) await DB.set('/licencas', bid, { ...pl, contato: S.cfg?.whatsapp || '' }, true); await DB.set('/convites', id, d, !!CMM.id); if (CMM.cli) await DB.set('/hrsm_clientes', CMM.cli, { bid }, true); if (CMM.id) { fechar(); return toast('Salvo', 'ok'); }
     sheet(`${shTop('Link pronto', esc(empresa))}<div class="link-box"><code>${esc(linkConvite(id, 'marmoraria'))}</code><button class="btn sm" data-act="copiarLink" data-id="${id}" data-t="marmoraria">${I.copy}Copiar</button></div><ol class="passos"><li>Mande o convite para o dono. Ele funciona uma vez só</li><li>Ele instala o aplicativo: a tela mostra onde tocar</li><li>Abre pelo ícone novo e cria o acesso</li></ol><div class="sh-foot"><button class="btn wa" data-act="enviarLink" data-id="${id}">${I.wa}Mandar no WhatsApp</button><button class="btn pri" data-act="fechar">Pronto</button></div>`);
   } catch (e) { toast('Erro: ' + (e.code || e.message), 'erro'); el.disabled = false; }
 };
@@ -1145,15 +1174,13 @@ ACT.criarLinkMarm = async el => {
 let CMA = null;
 const logoAtl = () => `${CMA.marca?.logo ? `<img class="av lg logo" src="${esc(CMA.marca.logo)}" alt="Logo escolhida">` : ''}<label class="btn sm">${I.plus}${CMA.marca?.logo ? 'Trocar' : 'Escolher'} imagem<input type="file" accept="image/*" data-atl-logo hidden></label>`;
 // A logo vai dentro do convite (pequena) com as cores tiradas dela: no primeiro acesso o sistema já nasce com a marca
-document.addEventListener('change', async e => {
-  const i = e.target.closest('[data-atl-logo]'), arq = i?.files[0]; if (!arq || !CMA) return;
-  try {
-    const im = await createImageBitmap(arq, { imageOrientation: 'from-image' }), k = Math.min(1, 420 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-    let logo = c.toDataURL('image/png'); if (logo.length > 300000) { const x = c.getContext('2d'); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); logo = c.toDataURL('image/jpeg', .88); }
-    if (!window.HRCores) await import('../../kit/cores/cores.js'); const ps = await HRCores.paletasDaLogo(logo).catch(() => []);
-    CMA.marca = { logo, cor: ps[0]?.cor || '', amb: ps[0]?.amb || '', paletas: ps.slice(0, 6) }; const x = $('#atlLogo'); if (x) x.innerHTML = logoAtl();
-  } catch (x) { console.error(x); toast('Não consegui abrir essa imagem', 'erro'); }
-});
+async function marcaAtl(arq) {
+  const im = await createImageBitmap(arq, { imageOrientation: 'from-image' }), k = Math.min(1, 420 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  let logo = c.toDataURL('image/png'); if (logo.length > 300000) { const x = c.getContext('2d'); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); logo = c.toDataURL('image/jpeg', .88); }
+  if (!window.HRCores) await import('../../kit/cores/cores.js'); const ps = await HRCores.paletasDaLogo(logo).catch(() => []);
+  CMA.marca = { logo, cor: ps[0]?.cor || '', amb: ps[0]?.amb || '', paletas: ps.slice(0, 6) }; const x = $('#atlLogo'); if (x) x.innerHTML = logoAtl();
+}
+document.addEventListener('change', async e => { const i = e.target.closest('[data-atl-logo]'), arq = i?.files[0]; if (arq && CMA) try { await marcaAtl(arq); } catch (x) { console.error(x); toast('Não consegui abrir essa imagem', 'erro'); } });
 ACT.novoLinkAtl = el => {
   const c = (S.convites || []).find(x => x.id === el?.dataset?.conv), cli = S.clientes.find(x => x.id === el?.dataset?.cli); CMA = c ? { id: c.id, empresa: c.empresa, email: c.email || '', whatsapp: c.whatsapp || '', cidade: c.cidade || '', bid: c.bid, instagram: c.instagram || '', marca: c.marca || null } : { empresa: cli?.empresa || '', email: cli?.email || '', whatsapp: cli?.whatsapp || '', cidade: cli?.cidade || '', bid: slugB(cli?.empresa || ''), instagram: '', marca: null, cli: cli?.id || '' };
   const inp = (k, v, ph = '', t = 'text') => `<input data-in="ca" data-k="${k}" type="${t}" value="${esc(v ?? '')}" placeholder="${esc(ph)}">`;

@@ -91,8 +91,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .leg .lv { background: var(--green); } .leg .lp { border: 1px dashed var(--acc2); }
 
 /* clientes */
-.cli-mini { display: grid; gap: 4px; } @media (min-width: 900px) { .cli-mini { grid-template-columns: 1fr 1fr 1fr; gap: 8px; } }
-.cm { display: flex; align-items: center; gap: 11px; padding: 9px; border-radius: 12px; text-align: left; } .cm:hover { background: var(--card2); }
+.cli-mini { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; } @media (min-width: 900px) { .cli-mini { grid-template-columns: 1fr 1fr 1fr; gap: 8px; } }
+.cm { min-width: 0; display: flex; align-items: center; gap: 11px; padding: 9px; border-radius: 12px; text-align: left; } .cm:hover { background: var(--card2); }
 .cm span { flex: 1; min-width: 0; display: flex; flex-direction: column; } .cm b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cm small { color: var(--tx3); font-size: 12px; }
 .busca { width: 100%; padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); margin-bottom: 14px; outline: none; } .busca:focus { border-color: var(--acc); }
 .grade { display: grid; gap: 12px; } @media (min-width: 760px) { .grade { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); } }
@@ -369,3 +369,5 @@ html, body { font-family: Archivo, system-ui, -apple-system, "Segoe UI", sans-se
 .ml { text-align: center; padding: 28px 0 20px; } .ml-g { display: inline-block; width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--line); border-top-color: currentColor; animation: mlg 1s linear infinite; } @keyframes mlg { to { transform: rotate(1turn); } } #mlP { font-weight: 650; font-size: 18px; margin: 14px 0 4px; }
 .ml-l { list-style: none; margin: 12px 0; padding: 0; } .ml-l li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); } .ml-l li:last-child { border: 0; } .ml-l span { color: var(--tx2); } .ml-l b { text-align: right; overflow-wrap: anywhere; } .ml-l .fa b { font-weight: 500; color: var(--tx2); }
 @media (prefers-reduced-motion: reduce) { .ml-g { animation-duration: 4s; } }
+/* aplicativo do cliente, na ficha */
+.ap-cx { padding: 16px; margin: 0 0 14px; display: grid; gap: 10px; } .ap-cx h4 { margin: 0; display: flex; align-items: center; gap: 8px; } .ap-cx h4 svg { width: 18px; height: 18px; } .ap-cx h4 .chip { margin-left: auto; } .ap-cx p { margin: 0; color: var(--tx2); overflow-wrap: anywhere; } .ap-cx .link-box { margin: 0; min-width: 0; } .ap-cx code { overflow-wrap: anywhere; } .ap-b { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ap-cx .btn { min-height: 48px; }
