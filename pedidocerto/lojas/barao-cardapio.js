@@ -54,7 +54,7 @@
   p('abac', 'Abacaxi temperado', 10); p('abacalc', 'Abacaxi temperado alcoólico', 12, { alc: 1 });
 
   sec('Jantinha', 'cozinha', 0);
-  const ac = G('Escolha até 3 acompanhamentos', 1, 3, ['Macaxeira', 'Batata frita', 'Vinagrete', 'Farofa', 'Beiju']), jd = { desc: 'Com até 3 acompanhamentos de sua escolha', gr: [ac] };
+  const ac = G('Acompanhamentos (até 3)', 1, 3, ['Macaxeira', 'Batata frita', 'Vinagrete', 'Farofa', 'Beiju']), jd = { desc: 'Com até 3 acompanhamentos de sua escolha', gr: [ac] };
   p('epic', 'Espetinho de Picanha', 20, jd); p('ealc', 'Espetinho de Alcatra', 14, jd); p('emam', 'Espetinho de Maminha', 16, jd); p('efra', 'Espetinho de Frango', 9, jd);
 
   sec('Bebidas sem álcool', 'bar', 0);
