@@ -47,3 +47,4 @@ canvas.as{display:block;width:100%;height:170px;border-radius:16px;border:1.6px 
 .hr{text-align:center;font-size:13px;color:var(--suave);margin-top:28px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 .hrt-bt{min-height:46px!important}
+.c+.msg{margin-top:12px}

@@ -12,7 +12,7 @@
   const aberta = c => B.faturas.filter(f => f.c === c.id && !f.pago).sort((a, b) => a.venc - b.venc)[0], atras = f => !f.pago && f.venc < hj(), quem = o => o.c ? { ...cli(o.c), ...o, id: o.id } : o, primeiro = n => n.split(' ')[0];
   const aviso15 = c => c.aviso == null ? null : Math.min(15, dias(c.aviso)), emQueda = c => B.quedas.find(q => !q.fim && (q.cx === c.cx || q.bairro === c.bairro)), livres = b => B.caixas.filter(k => k.bairro === b).reduce((a, k) => a + k.portas - usados(k.id), 0), usados = id => B.clientes.filter(c => c.cx === id && c.st !== 'cancelado').length;
   const conf = c => c.confia && c.confia >= hj(), salva = () => { D.salvar(); render(); };
-  const diz = (titulo, texto, tipo = 'ok') => window.HRAviso?.mostra({ tipo, titulo, texto, tempo: 3600 });
+  const diz = (titulo, texto, tipo = 'ok') => window.HRAviso?.mostra({ tipo, marca: L.nome, titulo, texto, tempo: 3600 });
   let U = { cob: 'atrasados', cl: 'todos', q: '', os: 'abertos', rd: 'caixas', bairro: null, passo: 0, dg: 0 };
 
   // ---------- ações (as mesmas em qualquer tela) ----------
@@ -42,7 +42,7 @@
   const card = (id, t, l, passos) => window.HRTour ? HRTour.card(id, { t, l, passos, }, render) : '';
   function abre(t, h) { fo.innerHTML = `<div class="vj-janela" role="dialog" aria-modal="true" aria-label="${x(t)}"><div class="fc vj-janela"><h2>${t}</h2><button data-a="fecha" aria-label="Fechar">${I(G.xis)}</button></div><div id="fcorpo">${h}</div></div>`; fo.hidden = false; document.body.style.overflow = 'hidden'; }
   function fecha() { fo.hidden = true; fo.innerHTML = ''; document.body.style.overflow = ''; }
-  const zap = t => `<div class="msg">${x(t)}</div><div class="bs"><button class="b" data-a="copia" data-t="${x(t)}">${I(G.copia)}Copiar</button><a class="b p" target="_blank" rel="noopener" data-zap href="https://wa.me/?text=${encodeURIComponent(t)}">${I(G.zap)}Mandar no WhatsApp</a></div>`;
+  const zap = t => `<div class="msg">${x(t)}</div><div class="bs"><button class="b" data-a="copia" data-t="${x(t)}">${I(G.copia)}Copiar</button><a class="b p" target="_blank" rel="noopener" data-zap href="https://wa.me/?text=${encodeURIComponent(t)}">${I(G.zap)}WhatsApp</a></div>`;
   const osLi = o => { const q = quem(o); return `<button class="li" data-a="os" data-id="${o.id}">${av(q.nome, o.st === 'novo' ? 'at' : '')}<span><b>${x(o.tipo)}</b><small>${x(q.nome)}, ${x(q.bairro)}${o.tec ? `<br>${x(o.tec)}, ${qd(o.dia)}${o.hora ? ' às ' + o.hora : ''}` : o.site ? '<br>Veio pelo site' : ''}</small></span>${stOS(o)}</button>`; };
   const clLi = c => `<button class="c vj-cartao li" data-a="cliente" data-id="${c.id}">${av(c.nome, c.st === 'suspenso' ? 'mal' : '')}<span><b>${x(c.nome)}</b><small>${nm(c.plano)}, ${x(c.bairro)}</small></span>${est(c)}</button>`;
 
