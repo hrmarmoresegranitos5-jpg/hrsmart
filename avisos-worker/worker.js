@@ -131,7 +131,7 @@ async function cvGrava(env, f, c, m, valor, meta) {   // o mesmo envio repetido 
   const k = cvK(c, m.n), ja = await env.AVISOS.getWithMetadata(k, 'stream'); if (ja.value) { await ja.value.cancel?.(); return ja.metadata?.id === m.id ? { ok: true, repetido: true } : { ocupado: true }; }
   await env.AVISOS.put(k, valor, { expirationTtl: cvSobra(f), metadata: { id: m.id, p: m.p, em: Date.now(), ...meta } }); return { ok: true };
 }
-async function cvAvisa(env, c, nome, texto) { const k = 'cva:' + c; if (await env.AVISOS.get(k)) return; await env.AVISOS.put(k, '1', { expirationTtl: 600 }); await mandarPara(env, await aparelhosHR(env), { tipo: 'mensagem', titulo: 'Mensagem', texto: `${nome} · ${texto}`, ttl: 86400, tag: 'cv-' + c.slice(0, 8), url: './#conversas' }); }
+async function cvAvisa(env, c, nome, texto) { const k = 'cva:' + c; if (await env.AVISOS.get(k)) return; await env.AVISOS.put(k, '1', { expirationTtl: 600 }); await mandarPara(env, await aparelhosHR(env), { tipo: 'mensagem', nome, titulo: 'Mensagem', texto: `${nome} · ${texto}`, ttl: 86400, tag: 'cv-' + c.slice(0, 8), url: './#conversas' }); }
 // Lê as respostas e devolve os dados prontos para o sistema. Sai daqui como rascunho: o Hangel confere os preços antes de colocar no ar.
 const CV_IA = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 const cvJson = t => { const s = String(t || ''), a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('sem json'); return JSON.parse(s.slice(a, b + 1)); };
@@ -182,7 +182,7 @@ async function conversa(req, env, rota, res, cors) {
   if (oq === 'fim') {
     const f = await cvFicha(env, b.c); if (f.fim) return res({ ok: true, repetido: true }); f.fim = Date.now(); f.aceite = Number(b.aceite) || 0; const cu = x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (cu(b.dono)) f.dono = cu(b.dono); if (cu(b.empresa)) f.empresa = cu(b.empresa);
     await env.AVISOS.put('cv:' + b.c, JSON.stringify(f), { expirationTtl: cvSobra(f), metadata: { nome: f.nome, ramo: f.ramo, em: f.em, fim: f.fim, ...(f.zap ? { zap: f.zap } : {}), ...(f.dono ? { dono: f.dono } : {}), ...(f.empresa ? { empresa: f.empresa } : {}) } });
-    await mandarPara(env, await aparelhosHR(env), { tipo: 'cadastro', titulo: 'Cadastro', texto: `${f.dono || f.nome}${f.empresa ? ' · ' + f.empresa : ''}\nEscolha: teste grátis ou cliente fixo.`, ttl: 3 * 86400, tag: 'cvf-' + b.c.slice(0, 8), url: './#conversas' }); return res({ ok: true });
+    await mandarPara(env, await aparelhosHR(env), { tipo: 'cadastro', nome: f.dono || f.nome, titulo: 'Cadastro', texto: `${f.dono || f.nome}${f.empresa ? ' · ' + f.empresa : ''}\nEscolha: teste grátis ou cliente fixo.`, ttl: 3 * 86400, tag: 'cvf-' + b.c.slice(0, 8), url: './#conversas' }); return res({ ok: true });
   }
   // --- painel, só admin ---
   if (!['nova', 'lista', 'abrir', 'baixar', 'transcrever', 'ler', 'apagar'].includes(oq)) return res({ erro: 'rota' }, 404);
@@ -231,12 +231,12 @@ export default {
         if (v('status') !== 'novo' || Date.now() - Date.parse(v('em')) > 15 * 60000) return res({ ok: true, velho: true });
         await env.AVISOS.put('hp:' + id, '1', { expirationTtl: 7 * 86400 });
         const TIPO = { desligar: 'Quer poder desligar', funcao: 'Quer uma função nova', naoGostou: 'Não gostou', outro: 'Pedido' };
-        const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'pedido', titulo: 'Pedido', texto: `${v('loja') || 'Cliente'} · ${TIPO[v('tipo')] || 'Pedido'}\n${v('texto').slice(0, 200)}`, tag: 'ped-' + id, url: './' });
+        const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'pedido', nome: v('loja') || 'Cliente', titulo: 'Pedido', texto: `${v('loja') || 'Cliente'} · ${TIPO[v('tipo')] || 'Pedido'}\n${v('texto').slice(0, 200)}`, tag: 'ped-' + id, url: './' });
         return res({ ok: true, enviados: n });
       }
       if (rota === '/hr/inscrever' || rota === '/hr/teste') {
         const email = await adminHR(b.idToken);
-        if (rota === '/hr/teste' && b.espera) { const meus = (await aparelhosHR(env)).filter(a => a.email === email); if (!meus.length) return res({ erro: 'nenhum aparelho ligado' }, 409); ctx.waitUntil(new Promise(r => setTimeout(r, 15000)).then(() => mandarPara(env, meus, { tipo: 'cadastro', titulo: 'Cadastro', texto: 'Hugo Exemplo · Marmoraria Modelo\nÉ só um teste: o de verdade chega assim.', tag: 'hr-teste', url: './' }))); return res({ ok: true, aparelhos: meus.length }); }   // dá tempo de fechar o aplicativo e apagar a tela
+        if (rota === '/hr/teste' && b.espera) { const meus = (await aparelhosHR(env)).filter(a => a.email === email); if (!meus.length) return res({ erro: 'nenhum aparelho ligado' }, 409); ctx.waitUntil(new Promise(r => setTimeout(r, 15000)).then(() => mandarPara(env, meus, { tipo: 'cadastro', nome: 'Hugo Exemplo', titulo: 'Cadastro', texto: 'Hugo Exemplo · Marmoraria Modelo\nÉ só um teste: o de verdade chega assim.', tag: 'hr-teste', url: './' }))); return res({ ok: true, aparelhos: meus.length }); }   // dá tempo de fechar o aplicativo e apagar a tela
         if (rota === '/hr/teste') { const n = await mandarPara(env, (await aparelhosHR(env)).filter(a => a.email === email), { tipo: 'ligado', titulo: 'Ligado', texto: 'Os avisos vão chegar assim, mesmo com o painel fechado.', tag: 'hr-teste', url: './' }); return res({ ok: true, enviados: n }); }
         const s = b.sub; if (!s?.endpoint || !s.keys?.p256dh || !s.keys?.auth) return res({ erro: 'inscrição inválida' }, 400);
         await env.AVISOS.put(`hr:${await hash(s.endpoint)}`, '1', { metadata: { sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, email } });
