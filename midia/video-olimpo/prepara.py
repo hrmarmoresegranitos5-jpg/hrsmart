@@ -95,3 +95,17 @@ b64=base64.b64encode(cv2.imencode('.png',q)[1]).decode();s=open(D+'painel/codigo
 s=open(D+'demo/seed.js').read().replace("'7490000000'","'8990000000'").replace("'7490000000","'8990000000");open(D+'demo/seed.js','w').write(s)
 f=open(B+'/filma.py').read().replace("'74900000099'","'89900000099'").replace("'74 90000","'89 90000");open(B+'/filma.py','w').write(f)
 for p in('index.html','img/logo.svg','loja/icon.svg','painel/icon.svg'):os.remove(D+p)
+# versão calma (até 1 min 29 s): mais cenas e respiro igual em todas para chegar em 88,6 s
+f=open(B+'/filma.py').read()
+r("'abre site peca pede chega vende cupom troca rede nota estoque carne lucro fim'","'abre site peca pede chega vende divide cupom orca troca rede nota etiq estoque carne niver placa caixa lucro gente mais fim'")
+r("C.update(N)","C.update(N);C['mais']=dict(cap=None,tit='E ainda tem')")
+r("'fim':197}","'fim':197,'mais':170}")
+r("/Quadriculada/","/Meio Z/");r("('adg04','M|Off-white')","('adg04','M|Azul-marinho')")
+r("    c['x']={'fim':1.1}.get(k,.1)","    c['x']=.1+(.8 if k=='fim' else 0)")
+r("INI=.06;","INI=.06;TOT=88.6;sobra=TOT-sum(sf.info(f'vz/{k}.wav').duration+INI+C[k]['x'] for k in C);print('respiro por cena',round(sobra/len(C),2));assert sobra>0\nfor k in C:C[k]['x']+=min(.45,sobra/len(C))\n")
+open(B+'/filma.py','w').write(f)
+IT=['Avise-me quando chegar','Avaliações dos clientes','Preço pela margem','Promissória e boleto','Cartão digital no balcão','Ligue só o que usar']
+troca(B+'/palco.html',("// legenda em pedaços curtos","if(0);window.MAIS="+repr(IT)+"""
+const _m=window.monta;window.monta=async o=>{await _m(o);if(o.k==='mais')$('#mar').innerHTML='<div style="position:absolute;left:110px;right:110px;top:430px;display:grid;gap:30px">'+MAIS.map(x=>`<div class=it style="display:flex;align-items:center;gap:34px;padding:34px 40px;border-radius:36px;background:#201a10;border:3px solid #a37a14;font-size:52px;font-weight:700"><svg viewBox="0 0 24 24" style="width:64px;height:64px;flex:none"><circle cx="12" cy="12" r="12" fill="#efbd2e"/><path d="M6.5 12.5l3.6 3.6 7.4-7.8" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>${x}</div>`).join('')+'</div>'};
+// legenda em pedaços curtos"""),(" const q=window.toque;if(q){"," if(C.k==='mais'){$('#mar').style.opacity=1-sai;const v=PED.flat(),ws=[/^avise/i,/^avalia/i,/^pre/i,/^boleto/i,/^cart/i,/^liga/i].map(r=>(v.find(w=>r.test(w[2]))||[0])[0]);document.querySelectorAll('.it').forEach((e,i)=>{const k=E((t-ws[i]+.12)/.45);e.style.opacity=k;e.style.transform=`translateX(${(1-k)*(i%2?160:-160)}px)`})}\n const q=window.toque;if(q){"))
+troca(B+'/partes.py',('MAX=58','MAX=90'));troca(B+'/corta.py',('MAX=.07','MAX=.1'))
