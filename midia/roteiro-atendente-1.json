@@ -1,0 +1,30 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+15%",
+ "tom": "+7Hz",
+ "falas": [
+  ["abre", "Essa é a atendente com inteligência artificial da Agá érre Smart! Olha só tudo o que ela faz!"],
+  ["noite", "O cliente chamou às duas da manhã? Ela responde na hora!"],
+  ["muitos", "Todo mundo chamou ao mesmo tempo? Ninguém fica esperando!"],
+  ["preco", "Perguntou o preço? Ela responde, e já manda o catálogo!"],
+  ["audio", "Mandou áudio? Ela escuta, entende, e responde em áudio também!"],
+  ["picado", "Mandou tudo picado? Ela lê as mensagens todas, e responde uma vez só!"],
+  ["agenda", "Quer marcar horário? Ela olha a agenda, mostra as vagas, e marca sozinha!"],
+  ["lembra", "Antes da hora, ela manda o lembrete!"],
+  ["desmarca", "Desmarcou? A vaga abre de novo, e você fica sabendo!"],
+  ["pedido", "Na lanchonete, ela manda o cardápio, e o pedido cai direto na cozinha!"],
+  ["orca", "Pediu orçamento? Vai em PDF, e ela já pergunta se pode fechar!"],
+  ["pix", "Fechou? Ela manda o Pix, e acompanha o pagamento!"],
+  ["sumiu", "O cliente sumiu? Ela chama de volta, com jeitinho!"],
+  ["avalia", "Entregou? Ela pede a avaliação, e ainda uma indicação!"],
+  ["equipe", "Até a equipe fala com ela! O serviço do dia chega no celular de cada um!"],
+  ["dono", "E você também! Gastou com combustível? Manda um áudio, e ela anota!"],
+  ["passa", "O assunto é delicado? Ela chama você na hora!"],
+  ["assume", "E se você responder, ela para, e deixa a conversa com você!"],
+  ["marca", "Ela fala com o nome da sua empresa, e do seu jeito!"],
+  ["resumo", "No notebook, você vê quem chamou, quem comprou, e quem ainda falta!"],
+  ["ramos", "Serve pra barbearia, loja, lanchonete, provedor de internet, e pro seu negócio!"],
+  ["liga", "E liga só o que você usar!"],
+  ["fim", "A atendente que nunca dorme! Agá érre Smart! Bora colocar na sua empresa?"]
+ ]
+}
