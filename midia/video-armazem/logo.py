@@ -1,0 +1,7 @@
+A=open('/home/claude/marca/armazem.txt').read()
+# monograma (coordenadas do recorte 5x)
+MONO='''<path d="M740 315A152 152 0 1 0 472 447"/><path d="M505 484A152 152 0 0 0 749 368H634L452 491"/><path d="M470 456 602 254 662 362M684 388 716 438"/>'''
+PONTA='<path d="M420 516 451 464 460 486 466 492Z"/>'
+SCR='''<path d="M236 742C205 734 168 762 166 784C165 804 194 796 214 778L292 652C262 704 232 752 234 786C236 804 262 786 276 768"/><path d="M340 742C310 736 278 764 280 786C284 804 318 784 344 744C330 772 326 796 340 796C362 794 392 768 410 746"/><path d="M596 694C628 660 650 596 624 572C590 548 520 606 470 690C422 772 396 860 438 872C480 880 528 822 560 754"/><path d="M536 760C560 750 584 748 606 748"/><path d="M564 754C546 800 530 842 520 888"/><path d="M626 796C640 776 652 752 664 738C662 752 670 756 694 744C704 742 700 752 690 764"/><path d="M742 744C732 764 724 794 738 796C756 796 778 772 794 752"/><path d="M772 716 775 712"/><path d="M794 752C838 738 892 694 893 660C888 640 858 700 828 792C814 836 800 868 788 854C780 830 812 800 850 782C862 777 868 776 878 770"/><path d="M872 776C904 770 930 752 918 742C900 734 872 764 876 784C884 806 944 786 988 742"/>'''
+def mono(w=17,c='currentColor'): return f'<g fill="none" stroke="{c}" stroke-width="{w}" stroke-linejoin="miter">{MONO}</g><g fill="{c}">{PONTA}</g>'
+def full(c='currentColor'): return mono(17,c)+f'<path fill="{c}" d="{A}"/><g fill="none" stroke="{c}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">{SCR}</g>'

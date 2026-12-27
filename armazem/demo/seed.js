@@ -37,9 +37,9 @@ export function semente(H) {
   const agora = k => new Date(Math.max(Date.parse(em(0, 0, 1)), Date.now() - k * 47 * 6e4)).toISOString();
   const products = {}, p = {}, V = []; let cod = 4100;
   L.forEach(([id, name, images, price, vista, custo, category, sizes, colors, o], i) => {
-    const variants = {}, barcodes = {}; lst(sizes).forEach((s, a) => lst(colors).forEach((c, b) => { const k = s + '|' + c; variants[k] = o.zero ? 0 : (a * 2 + b * 3 + i) % 7 === 0 ? 0 : 1 + (a + b * 2 + i) % 5; barcodes[k] = ean8(++cod); if (!o.zero) V.push([id, k]); }));
+    const variants = {}, barcodes = {}; lst(sizes).forEach((s, a) => lst(colors).forEach((c, b) => { const k = s + '|' + c; variants[k] = o.zero ? 0 : (a * 2 + b * 3 + i) % 7 === 0 ? 0 : 1 + (a + b * 2 + i) % 5; barcodes[k] = ean8(++cod); if (!o.zero && id !== 'adg12') V.push([id, k]); }));
     products[id] = { name, price, precoVista: vista, category, sizes, colors, variants, barcodes, codes: Object.values(barcodes), stock: Object.values(variants).reduce((a, b) => a + b, 0), images, image: images[0], active: true, featured: !!o.featured, badge: o.badge || '', onSale: !!o.sale, salePrice: o.sale || 0,
-      description: o.d || 'Peça de exemplo. No sistema de verdade entram a foto e a descrição da loja.', createdAt: em(-2 - i, 9, 30), updatedAt: em(-1, 9, 0) };
+      description: o.d || 'Peça de exemplo. No sistema de verdade entram a foto e a descrição da loja.', createdAt: em(id === 'adg12' ? -95 : -2 - i, 9, 30), updatedAt: em(-1, 9, 0) };
     p[id] = { custo, markup: Math.round((price / custo - 1) * 100), fornecedor: i < 6 ? 'Malharia Exemplo' : 'Fornecedor Exemplo' };
   });
   const cli = [['João Pedro', 0, '1994'], ['Carlos Alberto', 4, '1988'], ['Lucas Santos', 11, '1999'], ['Marcos Vinícius', 40, '1985'], ['Rafael Lima', 75, '1992'], ['Diego Alves', 120, '1996'], ['Anderson Rocha', 160, '1990'], ['Felipe Souza', 210, '2000']];

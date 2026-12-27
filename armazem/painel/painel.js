@@ -1,8 +1,8 @@
 import { initPrivado, ouvePrivado, privPronto, comPriv, separa, apaga, poePriv, tiraPriv } from './privado.js?v=1';
-import { initializeApp } from '../demo/fb.js?v=1';
-import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, signOut, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup, signInWithCredential } from '../demo/fb.js?v=1';
-import { terminate, clearIndexedDbPersistence, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc as _getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc as _setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limit, startAfter, where, runTransaction, writeBatch } from '../demo/fb.js?v=1';
-import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from '../demo/fb.js?v=1';
+import { initializeApp } from '../demo/fb.js?v=2';
+import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, signOut, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, createUserWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup, signInWithCredential } from '../demo/fb.js?v=2';
+import { terminate, clearIndexedDbPersistence, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc as _getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc as _setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, deleteField, query, orderBy, limit, startAfter, where, runTransaction, writeBatch } from '../demo/fb.js?v=2';
+import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from '../demo/fb.js?v=2';
 import { toast, confirmDialog, desligada, setBusy, setInline, icon, openSheet } from './ui.js';
 import { comSegue, loteSegue } from './fila.js?v=2';
 import { descontaFila, vendasGuardadas, geraFaltantes, initCodigos, onLogin as codLogin, onLogout as codLogout, renderFormCodes, setFormCodes, getFormCodes, formCodesAgora, confereRepetidos, abrirImpressao, achaPorCodigo, achaEscolhe, beep, codigoDesconhecido, vendaDoPedido, cancelaVendaDoPedido } from './codigos.js?v=27';

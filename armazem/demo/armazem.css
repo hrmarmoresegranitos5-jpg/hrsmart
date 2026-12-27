@@ -57,3 +57,4 @@ html body.ag-loja .cat-faixa{background:#1a1a1c!important}
 @media(min-width:900px){html body.ag-loja .mobile-market-nav{background:#161618!important}html body.ag-loja .mobile-market-nav .market-nav-item,html body.ag-loja .mobile-market-nav .market-nav-item *{color:#f1f1f1!important}}
 html body.ag-painel .admin-tabs .tab.active,html body.ag-painel .admin-tabs .tab.active *{color:#fff!important}
 @media(prefers-color-scheme:light){html body.ag-loja .pdp-sticky .ps-buy{background:#151515!important;color:#fff!important}}
+.bc-rain{display:none!important}

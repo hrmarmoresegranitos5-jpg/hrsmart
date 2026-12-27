@@ -8,7 +8,7 @@
    O produto continua guardando só texto: category "Blusas" e colors "Preto, Rosa".
    Por isso a loja antiga continua funcionando sem mudança nos produtos.
    ============================================================ */
-import { doc, setDoc, writeBatch } from '../demo/fb.js?v=1';
+import { doc, setDoc, writeBatch } from '../demo/fb.js?v=2';
 import { segue } from './fila.js?v=2';
 import { toast, confirmDialog, promptDialog, openSheet, icon } from './ui.js';
 import { corHex, familia, todosNomes, chaveCor } from './cores.js?v=1';
