@@ -5,7 +5,7 @@ ruim = 0
 def ok(n, c, x=''):
     global ruim; ruim += (not c); print('ok ' if c else 'ERRO', n, x if not c else '')
 FS = """
-const D={hrsm:{config:{admins:['h@x.com'],diasAviso:5}},hrsm_clientes:{c1:{empresa:'Loja <b>Um</b>',status:'ativo',bid:'b1',inicio:'2099-01',plano:{valor:50,dia:5},links:[{nome:'Site',url:'https://caiu.exemplo/'}]}},hrsm_cobrancas:{},licencas:{},barbearias:{b1:{nome:'Barbearia Um'}},mercadinhos:{m1:{nome:'Mercado Um'}},estudios:{e1:{nome:'Studio Um'}},marmorarias:{},atelies:{},convites:{},envios:{},hrsm_pedidos:{}};
+const D={hrsm:{config:{admins:['h@x.com'],diasAviso:5}},hrsm_clientes:{c1:{empresa:'Loja <b>Um</b>',status:'ativo',bid:'b1',inicio:'2099-01',plano:{valor:50,dia:5},links:[{nome:'Site',url:'https://caiu.exemplo/'}]},c2:{empresa:'Loja Dois',status:'ativo',sistema:'Marmoraria',plano:{valor:0}}},hrsm_cobrancas:{},licencas:{},barbearias:{b1:{nome:'Barbearia Um'}},mercadinhos:{m1:{nome:'Mercado Um'}},estudios:{e1:{nome:'Studio Um'}},marmorarias:{},atelies:{},convites:{},envios:{},hrsm_pedidos:{}};
 const F={}, sn=c=>{const d=Object.entries(D[c]||{}).map(([id,v])=>({id,data:()=>v}));return{docs:d,empty:!d.length,metadata:{fromCache:false},docChanges:()=>d}};window.__docs=[];window.__conta=[];
 export const initializeFirestore=()=>F,getFirestore=()=>F,memoryLocalCache=()=>0,persistentLocalCache=()=>0,persistentMultipleTabManager=()=>0,terminate=async()=>{};
 export const collection=(f,p)=>({p,w:[]}),query=(r,...w)=>({p:r.p,w}),where=(...a)=>a,doc=(f,c,i)=>({c,i});
@@ -33,6 +33,7 @@ async def main():
         n = await g.evaluate('__conta'); w = [x for x in n if x[1]]; ok('14 dias por loja', len(w) == 42, len(w)); ok('filtro do dia', w[0][1][0][1] == '>=' and w[0][1][1][1] == '<', w[0])
         ok('soma por semana', '21 agendamentos em 7 dias' in t and '21 vendas em 7 dias' in t, t); ok('3 hoje', '3 hoje' in t)
         ok('endereço fora', 'Loja <b>Um</b>: Site não respondeu' in t); ok('API com erro 500 aparece fora', 'Carteira do Google não respondeu' in t); ok('nó das APIs', '4/6' in t, t[:300])
+        ok('de graça numa linha só', 'De graça: 1 cliente' in t and 'Marmoraria' not in t.split('MENSALIDADE POR SISTEMA')[1].split('BANCOS')[0]); w = await g.evaluate("[...document.querySelectorAll('#cbBanco .cb-b u')].map(u=>parseFloat(u.style.width))"); ok('barra é parte do total', w and max(w) < 60 and sum(w) <= 101 and '% dos registros' in t, w)
         m = await g.evaluate('__conta.length'); await g.evaluate("[...document.querySelectorAll('[data-act=ir]')].find(x=>x.dataset.v==='inicio').click()"); await g.wait_for_timeout(300); await g.locator('.cb-en').click(); await g.wait_for_timeout(800); ok('não lê de novo antes de 10 min', await g.evaluate('__conta.length') == m)
         await c.set_offline(True); await g.wait_for_timeout(300); await g.locator('[data-act=cbLer]').click(); await g.wait_for_timeout(500); ok('sem internet guarda o último', '21 agendamentos' in await g.inner_text('#cerebro')); ok('sem erro', not er, er); await b.close()
 asyncio.run(main()); print('problemas:', ruim); sys.exit(bool(ruim))

@@ -50,3 +50,4 @@
 @media (prefers-reduced-motion: reduce) { .cb-pl *, .cb-gr *, .cb-re, #cbCine, #cbCine::before, #cbCine::after, #cbCine .ce { animation: none !important; } .cb-no { transition: none; } }
 @media (max-width: 420px) { .cb-nos { gap: 6px; left: 8px; right: 8px; } .cb-no { padding: 10px 7px; } } @media (max-width: 374px) { .cb-no small, .cb-no span { font-size: 11px; letter-spacing: -.35px; } }
 @media (max-height: 780px) and (max-width: 800px) { #cbCine .cx { top: 42%; } #cbCine .cb-b:nth-child(4) { display: none; } #cbCine .ce > p { margin-bottom: 12px; } }
+.cb-sg { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--tx2); } h3 + .mut { margin-top: 0; }
