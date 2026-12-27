@@ -5,6 +5,10 @@
 (() => {
   const no = x => new URL('../kit/' + x, self.location.href).href, BOTAO = { cadastro: 'Decidir agora', mensagem: 'Ver mensagem', pedido: 'Ver pedido', ligado: '', lembrete: 'Ver mensagens' }, SELO = { lembrete: 'mensagem' };
   self.HRPush = {
+    // com a logo e o nome da loja, guardados neste aparelho por HRAviso.marca({ sistema, nome, logo })
+    daLoja(d, sistema, padrao, mais) {
+      return caches.open('hr-marca-' + sistema).then(c => c.match('./__marca')).then(r => r ? r.json() : {}).catch(() => ({})).then(m => this.mostra(d, m.nome || padrao, { ...mais, ...(m.logo ? { icon: m.logo } : {}) }));
+    },
     mostra(d, padrao, mais) {   // mais: troca qualquer opção; o sistema do cliente passa { icon: logo dele }
       const tipo = Object.hasOwn(BOTAO, d.tipo || '') ? d.tipo : 'aviso', botao = BOTAO[tipo];
       return self.registration.showNotification(d.titulo || padrao || 'HR Smart', {

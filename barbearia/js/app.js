@@ -441,6 +441,7 @@ function render() {
   $('#sideNav').innerHTML = vs.map(navI).join(''); $('#bottomNav').innerHTML = vs.filter(v => !v.soLado).map(navI).join(''); if (window.HRVidro && !S.vidro) { S.vidro = 1; HRVidro.aplicar($('#bottomNav')); HRVidro.lente($('#bottomNav'), '.nav-i.on'); }
   if (!S.bar.logo && /^bittencourt/.test(DB.bid || '')) S.bar.logo = 'img/logo.png'; // logo da Bittencourtt mesmo em dados antigos
   marcaDaBarbearia();
+  window.HRAviso?.marca({ sistema: 'barbearia', nome: S.bar.nome, logo: S.bar.logo });
   aplicaFundo();
   aplicaNatal();
   $('#brandLogo').innerHTML = S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : esc(iniciais(S.bar.nome).slice(0, 1));
@@ -6411,7 +6412,7 @@ ACT.cfgAvisos = async () => {
   const sub = await minhaInscricao(), on = !!sub && Notification.permission === 'granted' && (DB.modo === 'demo' || LS.getItem('bb_av') === '1'), ex = exemploAviso();
   const bloq = 'Notification' in window && Notification.permission === 'denied';
   sheet(`${sh('Avisos no celular', 'Quando entrar cliente novo pra você, o celular apita na hora, mesmo com o app fechado')}
-    <div class="av-prev"><div class="hv-n"><img src="icons/hr-192.png" alt=""><div><small>${esc(S.bar?.nome || 'Barbearia')} · agora</small><b>${esc(ex.t)}</b><span>${esc(ex.c)}</span></div></div><p class="muted">É assim que o aviso chega no celular</p></div>
+    <div class="av-prev"><div class="hv-n"><img src="${esc(S.bar?.logo || 'icons/hr-192.png')}" alt=""><div><small>${esc(S.bar?.nome || 'Barbearia')} · agora</small><b>${esc(ex.t)}</b><span>${esc(ex.c)}</span></div></div><p class="muted">É assim que o aviso chega no celular</p></div>
     <div class="set">
       <div class="set-i st"><i class="av-dot ${on ? 'on' : ''}"></i><span><b>${on ? 'Ligado neste aparelho' : 'Desligado neste aparelho'}</b><small>${on ? nomeAparelho() + ' recebe os avisos de cliente novo e da fila' : 'Ligue em cada celular que deve receber (o seu e o do outro barbeiro)'}</small></span></div>
     </div>
@@ -6424,7 +6425,7 @@ ACT.avAtivar = async el => {
   try {
     const p = await Notification.requestPermission(); if (p !== 'granted') { toast('Permita as notificações pra receber os avisos', 'erro'); return ACT.cfgAvisos(); }
     const reg = await navigator.serviceWorker.ready;
-    if (DB.modo === 'demo') { reg.showNotification(exemploAviso().t, { body: exemploAviso().c, icon: 'icons/hr-192.png', badge: 'icons/badge-96.png', tag: 'teste', vibrate: [200, 100, 200] }); toast('Na demonstração o aviso aparece assim. No sistema real chega mesmo com o app fechado', 'ok'); return ACT.cfgAvisos(); }
+    if (DB.modo === 'demo') { reg.showNotification(exemploAviso().t, { body: exemploAviso().c, icon: S.bar?.logo || 'icons/hr-192.png', badge: 'icons/badge-96.png', tag: 'teste', vibrate: [200, 100, 200] }); toast('Na demonstração o aviso aparece assim. No sistema real chega mesmo com o app fechado', 'ok'); return ACT.cfgAvisos(); }
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(VAPID_PUB) });
     await avApi('/inscrever', { sub: sub.toJSON(), aparelho: nomeAparelho() });
     LS.setItem('bb_av', '1'); toast('Avisos ligados neste aparelho', 'ok'); ACT.cfgAvisos();
@@ -6432,7 +6433,7 @@ ACT.avAtivar = async el => {
   } catch (e) { console.error(e); toast('Não consegui ligar os avisos: ' + e.message, 'erro'); if (el) el.disabled = false; }
 };
 ACT.avTeste = async el => {
-  if (DB.modo === 'demo') { const reg = await navigator.serviceWorker.ready; const ex = exemploAviso(); reg.showNotification(ex.t, { body: ex.c, icon: 'icons/hr-192.png', badge: 'icons/badge-96.png', tag: 'teste' }); return; }
+  if (DB.modo === 'demo') { const reg = await navigator.serviceWorker.ready; const ex = exemploAviso(); reg.showNotification(ex.t, { body: ex.c, icon: S.bar?.logo || 'icons/hr-192.png', badge: 'icons/badge-96.png', tag: 'teste' }); return; }
   if (el) el.disabled = true;
   try { const r = await avApi('/teste'); toast(r.enviados ? `Aviso enviado pra ${r.enviados} aparelho${r.enviados > 1 ? 's' : ''}` : 'Nenhum aparelho recebeu. Desligue e ligue de novo', r.enviados ? 'ok' : 'erro'); }
   catch (e) { toast('Erro: ' + e.message, 'erro'); } finally { if (el) el.disabled = false; }

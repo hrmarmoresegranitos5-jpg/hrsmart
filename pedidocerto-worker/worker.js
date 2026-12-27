@@ -114,6 +114,9 @@ async function doPainel(req, env, u) {
     for (const k of Object.keys(lojas)) if (k !== s && !lojas[k].ref && lojas[k].nome.toLowerCase() === nome.toLowerCase() && await de(k).vazia()) { await de(k).apagarTudo(); await livro.livro({ loja: k, sai: 1 }); }   // sobra da criação manual, com o mesmo nome e nunca aberta
     return J({ loja: s, cardapio: `${base}/${s}/`, abrir: `${base}/${s}/equipe/${r.dono}?n=HR%20Smart`, pin: r.pin || '', equipe: r.equipe || [], repetida: !!r.repetida }, 200, h);
   }
+  if (d.acao === 'numeros') {   // Cérebro HR: só quantidades por loja, nada de nome, telefone ou valor
+    const l = Object.entries(await livro.livro()).slice(0, 60); return J({ lojas: await Promise.all(l.map(async ([loja, x]) => ({ loja, nome: x.nome, pausada: !!x.pausada, ...await de(loja).numeros().catch(() => ({ erro: 1 })) }))) }, 200, h);
+  }
   const s = String(d.loja || ''); if (!SLUG.test(s) || !await de(s).tem()) return J({ erro: 'Loja não encontrada' }, 404, h);
   if (d.acao === 'abrir') { const r = await de(s).trocarDono(); return J({ abrir: `${base}/${s}/equipe/${r.dono}?n=HR%20Smart` }, 200, h); }
   if (d.acao === 'ativar' || d.acao === 'pausar') { if (d.acao === 'ativar' && !await de(s).aberta()) return J({ erro: 'Abra a loja e confira antes de colocar no ar' }, 409, h); const r = await de(s).situacao(d.acao === 'pausar'); await livro.livro({ loja: s, pausada: d.acao === 'pausar' }); return J(r, 200, h); }
@@ -282,6 +285,12 @@ export class Loja extends DurableObject {
   }
   derruba(sid) { for (const ws of this.ctx.getWebSockets()) { const a = ws.deserializeAttachment() || {}; if (!sid || a.sid === sid) { try { ws.send('{"fim":1}'); ws.close(4001, 'fim'); } catch (e) { } } } }
 
+  // quantidades para o painel da HR Smart: vendas por dia (14 dias, hora da Bahia) e tamanho do banco. O movimento de exemplo não conta
+  numeros() {
+    const S = this.S, D = 864e5, h0 = Math.floor((Date.now() - 108e5) / D) * D + 108e5, d = Array(14).fill(0); if (!S) return { d, total: {} };
+    const v = (S.vendas || []).filter(x => !x.demo); for (const x of v) { const i = 13 + Math.floor((x.em - h0) / D); if (i >= 0 && i < 14) d[i]++; }
+    return { d, total: { vendas: v.length, produtos: (S.produtos || []).length, clientes: Object.keys(S.clientes || {}).length, pedidos: (S.pedidos || []).filter(x => !x.demo).length } };
+  }
   tiraSessao(id) { this.sql.exec('DELETE FROM sessao WHERE id=?', id); this.sql.exec('DELETE FROM aviso WHERE sid=?', id); }
   async novaSessao(nome, papel) { const t = sorteia(32), id = sorteia(6), h = await resumo(t); this.sql.exec('INSERT INTO sessao(h,id,nome,papel,em,visto) VALUES(?,?,?,?,?,?)', h, id, nome, papel, Date.now(), Date.now()); return t; }
   cheia() { return this.sql.exec('SELECT COUNT(*) n FROM sessao').one().n >= 60; }

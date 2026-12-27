@@ -15,11 +15,11 @@ const FAMS = [   // o que dá para contar em cada família com a permissão da H
   { k: 'mercs', col: 'mercadinhos', n: 'Mercadinhos', subs: ['vendas', 'clientes', 'produtos', 'estoque_movs'], uso: ['vendas', 'criado_em', 'vendas'] },
   { k: 'ests', col: 'estudios', n: 'Estúdios', subs: ['slots', 'servicos', 'galeria'], uso: ['slots', 'data', 'horários ocupados'] },
 ];
-const ROT = { agendamentos: 'Agendamentos', clientes: 'Clientes das lojas', vendas: 'Vendas', produtos: 'Produtos', estoque_movs: 'Movimentos de estoque', slots: 'Horários dos estúdios', servicos: 'Serviços dos estúdios', galeria: 'Fotos dos estúdios', catalogo_ean: 'Catálogo de códigos de barras', acessos: 'Pessoas com acesso', painel: 'Painel da HR Smart' };
+const ROT = { agendamentos: 'Agendamentos', clientes: 'Clientes das lojas', vendas: 'Vendas', pedidos: 'Pedidos do Pedido Certo', produtos: 'Produtos', estoque_movs: 'Movimentos de estoque', slots: 'Horários dos estúdios', servicos: 'Serviços dos estúdios', galeria: 'Fotos dos estúdios', catalogo_ean: 'Catálogo de códigos de barras', acessos: 'Pessoas com acesso', painel: 'Painel da HR Smart' };
 const ICO = '<svg viewBox="0 0 24 24"><path d="M12 5.2A2.9 2.9 0 0 0 6.6 6 3 3 0 0 0 4.4 9.700 3.200 3.200 0 0 0 4.700 14.700 3 3 0 0 0 7.400 18.600 2.600 2.600 0 0 0 12 18.300z"/><path d="M12 5.200A2.900 2.900 0 0 1 17.400 6a3 3 0 0 1 2.200 3.700 3.200 3.200 0 0 1-.3 5 3 3 0 0 1-2.700 3.900 2.600 2.600 0 0 1-4.600-.3z"/><path d="M8 10.500c1 0 1.700.6 1.900 1.500M16 10.500c-1 0-1.700.6-1.900 1.500M8.300 15c.8-.1 1.400-.4 1.700-1M15.700 15c-.8-.1-1.400-.4-1.700-1"/></svg>';
 
 export function cerebro(x) {
-  const { S, $, esc, DB, I, ACT, IN, sheet, shTop, toast, topo, hoje, addDays, mesAdd, mesNome, MES, brl, brlK, status, aberta, aReceberDe, recebidoEm, cliDe, sobraTeste, lojaDe, licDe, deGraca, LK, checarLinks, AVISOS, temAviso } = x;
+  const { S, $, esc, DB, I, ACT, IN, sheet, shTop, fechar, toast, topo, hoje, addDays, mesAdd, mesNome, MES, brl, brlK, status, aberta, aReceberDe, recebidoEm, cliDe, sobraTeste, lojaDe, licDe, deGraca, LK, checarLinks, AVISOS, temAviso, telZap, waLink, dataCurta, API_LOJA } = x;
   const num = n => Math.round(n).toLocaleString('pt-BR'), plu = (n, a, b) => `${num(n)} ${n === 1 ? a : b}`, demo = () => DB.modo === 'demo';
   const G = { v: null, lendo: 0, erro: 0, ping: {}, pal: null, timer: 0, resp: null, per: '', foto: '' };
   const guarda = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }, pega = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } };
@@ -38,7 +38,7 @@ export function cerebro(x) {
     if (!navigator.onLine) return;
     G.lendo = 1; G.erro = 0; atualiza();
     try {
-      const conta = await contador(), dd = dias14(), tipos = {}, uso = [], T = [], falhou = new Set(), t0 = performance.now();
+      const pc = lerPC(), conta = await contador(), dd = dias14(), tipos = {}, uso = [], T = [], falhou = new Set(), t0 = performance.now();
       await conta('hrsm_clientes'); const ms = Math.round(performance.now() - t0);
       const soma = (k, n) => tipos[k] = (tipos[k] || 0) + n;
       ['acessos', 'catalogo_ean'].forEach(c => T.push(async () => soma(c, await conta(c))));
@@ -49,10 +49,15 @@ export function cerebro(x) {
       }));
       let i = 0; const rec = async () => { while (i < T.length) { const t = T[i++]; try { await t(); } catch (e) { falhou.add(e.code || 'erro'); } } };
       await Promise.all(Array.from({ length: 8 }, rec));
+      const P = await pc; if (!P) falhou.add('pedidocerto'); else P.forEach(l => { if (l.erro) return falhou.add('pedidocerto'); Object.entries(l.total || {}).forEach(([k, n]) => soma(k, n)); uso.push({ id: l.loja, nome: l.nome, fam: 'Pedido Certo', un: 'vendas', d: l.d, parada: l.pausada }); });
       if (falhou.size && !Object.keys(tipos).length) throw new Error([...falhou].join(', '));
-      G.v = { em: Date.now(), lojas: lojas().length, tipos, uso, dias: dd, ms, falhas: falhou.size, contas: T.length + 1 }; guarda('hr_cerebro', G.v);
+      G.v = { em: Date.now(), lojas: lojas().length, pc: P ? P.length : G.v?.pc || 0, tipos, uso, dias: dd, ms, falhas: falhou.size, contas: T.length + 1 }; guarda('hr_cerebro', G.v);
     } catch (e) { console.warn('cérebro', e); G.erro = 1; }
     G.lendo = 0; atualiza();
+  }
+  // Pedido Certo tem banco próprio: o servidor dele responde só com quantidades
+  async function lerPC() {
+    try { const r = await fetch(API_LOJA, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ acao: 'numeros', idToken: await DB.token() }) }), j = await r.json(); if (!r.ok || !Array.isArray(j.lojas)) throw new Error(j.erro || r.status); return j.lojas; } catch (e) { console.warn('cérebro, Pedido Certo', e); return null; }
   }
   const lojas = () => ['bars', 'mercs', 'ests', 'marms', 'atls'].flatMap(k => S[k] || []);
   const tiposBanco = () => { const p = S.clientes.length + S.cobs.length + ['lics', 'convites', 'peds', 'envios', 'bars', 'mercs', 'ests', 'marms', 'atls'].reduce((t, k) => t + (S[k] || []).length, 0); return Object.entries({ ...(G.v?.tipos || {}), painel: p }).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]); };
@@ -112,20 +117,34 @@ export function cerebro(x) {
   const soma = d => d.reduce((t, n) => t + (n || 0), 0);
   function avisos(N) {   // o que ele percebeu: regra escrita, com o número que levou a isso
     const l = [], add = (p, k, t, s, act, b) => l.push({ p, k, t, s, act, b });
+    const esfria = (p, u, t, s) => { const c = cliUso(u), em = chamou(c); em ? add(5, 'inf', t, `Você chamou em ${dataCurta(em)}. ${s}`, `data-act="cbChama" data-id="${esc(u.id)}"`, 'De novo') : add(p, 'ate', t, s, `data-act="cbChama" data-id="${esc(u.id)}"`, 'Chamar'); };
     const uo = usoOk(); if (uo) ['l', 'g', 'x', 'b'].forEach(k => { const p = up(uo, k); if (p >= 80) add(0, p >= 100 ? 'mal' : 'ate', `${MED[k][0]} do banco em ${pt(p)}`, p >= 100 ? 'Passou do limite grátis. Sem cartão, o banco para até zerar.' : 'Está perto do limite grátis.', 'data-act="cbDesce" data-p="cbUsoB"', 'Ver'); });
     fora().forEach(a => add(0, 'mal', `${a.n} não respondeu`, 'Confira se está fora do ar ou se é a sua internet.', `data-act="cbApi" data-id="${esc(a.id)}"`, 'Ver'));
     if (N.atr.length) { const q = [...new Set(N.atr.map(c => cliDe(c)?.empresa).filter(Boolean))]; add(1, 'mal', `${brl(N.dev)} em atraso`, q.slice(0, 3).join(', ') + (q.length > 3 ? ` e mais ${q.length - 3}` : ''), 'data-act="ir" data-v="cobrancas"', 'Cobrar'); }
     const pd = (S.peds || []).filter(p => p.status === 'novo'); if (pd.length) add(2, 'ate', `${plu(pd.length, 'pedido esperando', 'pedidos esperando')} você`, pd.slice(0, 3).map(p => p.loja || p.bid).join(', '), 'data-act="ir" data-v="inicio"', 'Ver');
     (S.lics || []).forEach(q => { const f = sobraTeste(q), b = lojaDe(q.id); if (b && f != null && f >= 0 && f <= 2) add(2, 'ate', `Teste de ${b.nome || q.id} ${f ? `acaba em ${plu(f, 'dia', 'dias')}` : 'acabou'}`, 'Boa hora de combinar a mensalidade.', `data-act="combinado" data-b="${esc(q.id)}"`, 'Combinar'); });
-    (G.v?.uso || []).forEach(u => { if (licDe(u.id)?.bloqueado || u.d.some(n => n == null)) return; const a = soma(u.d.slice(0, 7)), b = soma(u.d.slice(7));
-      if (a >= 5 && !b) add(2, 'ate', `${u.nome} parou de usar`, `Tinha ${num(a)} ${u.un} na semana anterior e nenhum nesta.`, 'data-act="ir" data-v="apps"', 'Abrir');
-      else if (a >= 10 && b <= a * .6) add(3, 'ate', `${u.nome} está usando menos`, `De ${num(a)} para ${num(b)} ${u.un} em 7 dias.`, 'data-act="ir" data-v="apps"', 'Abrir');
+    (G.v?.uso || []).forEach(u => { if (u.parada || licDe(u.id)?.bloqueado || u.d.some(n => n == null)) return; const a = soma(u.d.slice(0, 7)), b = soma(u.d.slice(7));
+      if (a >= 5 && !b) esfria(2, u, `${u.nome} parou de usar`, `Tinha ${num(a)} ${u.un} na semana anterior e zero nesta.`);
+      else if (a >= 10 && b <= a * .6) esfria(3, u, `${u.nome} está usando menos`, `De ${num(a)} para ${num(b)} ${u.un} em 7 dias.`);
       else if (a >= 5 && b >= a * 1.3) add(5, 'bom', `${u.nome} está crescendo`, `De ${num(a)} para ${num(b)} ${u.un} em 7 dias.`, '', ''); });
     const big = N.pagantes.slice().sort((a, b) => b.plano.valor - a.plano.valor)[0]; if (big && N.pagantes.length > 1 && big.plano.valor / N.mrr >= .35) add(4, 'ate', `${Math.round(big.plano.valor / N.mrr * 100)}% da mensalidade vem de um cliente`, `${big.empresa}. Fechar mais lojas diminui esse risco.`, 'data-act="ir" data-v="vendas"', 'Vender');
     if (N.falta > 0) add(4, 'inf', `O mês pode fechar em ${brl(N.rec + N.falta)}`, `Já entraram ${brl(N.rec)}. Faltam ${brl(N.falta)}, contando os atrasados.`, '', '');
-    if (N.mrr) add(6, 'inf', `${brl(N.mrr * 12)} em 12 meses`, `Se os ${plu(N.pagantes.length, 'cliente pagante continuar', 'clientes pagantes continuarem')} como hoje.`, '', '');
+    if (N.mrr) add(6, 'inf', `${brl(N.mrr * 12)} em 12 meses`, N.pagantes.length === 1 ? 'Se o cliente pagante continuar como hoje.' : `Se os ${N.pagantes.length} clientes pagantes continuarem como hoje.`, '', '');
     return l.sort((a, b) => a.p - b.p);
   }
+
+  // ---------- cliente esfriando: mensagem pronta para o WhatsApp ----------
+  const chato = t => String(t || '').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toLowerCase();
+  const cliUso = u => S.clientes.find(c => c.bid && c.bid === u.id) || S.clientes.find(c => c.status !== 'cancelado' && chato(c.empresa) && chato(c.empresa) === chato(u.nome));
+  const chamou = c => c?.esfriou && c.esfriou >= addDays(hoje(), -7) ? c.esfriou : '';   // chamado há menos de 7 dias: não insiste
+  ACT.cbChama = el => {
+    const u = (G.v?.uso || []).find(y => y.id === el.dataset.id); if (!u) return; const c = cliUso(u), a = soma(u.d.slice(0, 7)), b = soma(u.d.slice(7)), tel = telZap(c?.whatsapp || lojaDe(u.id)?.whatsapp), n = String(c?.nome || '').trim().split(/\s+/)[0];
+    const m = `Oi${n ? ', ' + n : ''}! Aqui é o Hangel, da HR Smart. Vi que o sistema ${b ? 'foi menos usado' : 'ficou parado'} esta semana. Está tudo bem por aí?\n\nSe alguma coisa atrapalhou ou ficou difícil de usar, me conta que eu resolvo para você.`;
+    sheet(`${shTop(esc(u.nome), `De ${num(a)} para ${num(b)} ${u.un} em 7 dias`)}<div class="form"><label><span>Mensagem</span><textarea id="cbM" rows="7" maxlength="900">${esc(m)}</textarea></label></div>
+      ${tel ? `<button class="btn wa full" data-act="cbManda" data-id="${esc(u.id)}" data-t="${tel}">${I.wa}Abrir no WhatsApp</button><p class="mut sm-t">Você confere e envia por lá. Nada vai sozinho.</p>` : `<p class="mut">Falta o WhatsApp deste cliente.</p>${c ? `<button class="btn pri full" data-act="abrirCli" data-id="${esc(c.id)}">Abrir o cadastro</button>` : ''}<button class="btn full" data-act="cbCopia">${I.copy}Copiar a mensagem</button>`}`);
+  };
+  ACT.cbManda = async el => { const u = (G.v?.uso || []).find(y => y.id === el.dataset.id), c = u && cliUso(u), t = $('#cbM').value.trim(); if (!t) return toast('Escreva a mensagem', 'erro'); window.open(waLink(el.dataset.t, t), '_blank'); fechar(); if (c) try { await DB.set('/hrsm_clientes', c.id, { esfriou: hoje() }, true); } catch (e) { console.warn('chamado', e); } };
+  ACT.cbCopia = async () => { try { await navigator.clipboard.writeText($('#cbM').value); toast('Mensagem copiada', 'ok'); } catch { toast('Segure o dedo no texto para copiar', 'erro'); } };
 
   // ---------- perguntas (respondidas com os dados desta tela, sem mandar nada para fora) ----------
   const PERG = ['Quem está devendo?', 'Quanto entrou este mês?', 'Qual sistema é mais usado?', 'As APIs estão no ar?', 'Quantos registros temos?'];
@@ -174,7 +193,7 @@ export function cerebro(x) {
       { t: 'Barbearias', v: num((S.bars || []).length), s: `${num(us('Barbearias'))} hoje`, f: .2 + Math.min(1.4, us('Barbearias') / 12), act: 'data-act="cbDesce" data-p="cbUso"' },
       { t: 'Mercados', v: num((S.mercs || []).length), s: `${num(us('Mercadinhos'))} hoje`, f: .2 + Math.min(1.4, us('Mercadinhos') / 25), act: 'data-act="cbDesce" data-p="cbUso"' },
       { t: 'Estúdios', v: num((S.ests || []).length), s: `${num(us('Estúdios'))} hoje`, f: .2 + Math.min(1.4, us('Estúdios') / 12), act: 'data-act="cbDesce" data-p="cbUso"' },
-      { t: 'Pedidos', v: num(nv), s: nv === 1 ? 'novo' : 'novos', f: nv ? .6 : .12, act: 'data-act="ir" data-v="inicio"' },
+      { t: 'Lanches', v: num(G.v?.pc || 0), s: `${num(us('Pedido Certo'))} hoje`, f: .2 + Math.min(1.4, us('Pedido Certo') / 25), act: 'data-act="cbDesce" data-p="cbUso"' },
       { t: 'Registros', v: reg >= 1e4 ? num(reg / 1000) + ' mil' : num(reg), s: 'no banco', f: .8, act: 'data-act="cbDesce" data-p="cbBanco"' },
       { t: 'APIs', v: ok ? `${ok}/${apis().length}` : '…', s: f ? plu(f, 'fora', 'fora') : ok ? 'no ar' : 'conferindo', f: .7, mal: f > 0, act: 'data-act="cbDesce" data-p="cbApis"' },
     ];
@@ -192,7 +211,7 @@ export function cerebro(x) {
     ${cardUso()}
     <section class="card" id="cbBanco"><h3>${I.copy} Bancos de dados</h3><p class="cb-lei"><b>${num(tot)}</b> registros${ms ? `. O banco respondeu em ${num(ms)} ms, ${rapid(ms)}` : ''}</p>${barras(tb.slice(0, 8).map(([k, v]) => [ROT[k] || k, v, pct(v, tot) + ' dos registros']), num, tot)}${tb.length > 8 ? `<p class="mut sm-t">E mais ${num(tb.slice(8).reduce((t, e) => t + e[1], 0))} em outros grupos.</p>` : ''}</section>
     <section class="card" id="cbApis"><h3>${I.alert.replace('M12 3l10 18H2z', 'M3 12h4l3-8 4 16 3-8h4').replace('<path d="M12 10v5M12 18v.01"/>', '')} APIs e endereços</h3>${A.map(linhaApi).join('')}<p class="mut sm-t">Confere sozinho a cada minuto, com esta tela aberta.</p></section>
-    <details class="card so-demo dm-d"><summary>De onde vem cada número</summary><p class="mut">Clientes e cobranças vêm do painel. Nos sistemas dos clientes o cérebro só conta registros por dia: não abre nome, telefone nem valor. Marmoraria e ateliê são fechados para a HR Smart, então ele sabe que existem, mas não conta o que há dentro. O Pedido Certo tem banco próprio e ainda não entra na contagem. Os tons do uso comparam cada loja com ela mesma.</p></details>`;
+    <details class="card so-demo dm-d"><summary>De onde vem cada número</summary><p class="mut">Clientes e cobranças vêm do painel. Nos sistemas dos clientes o cérebro só conta registros por dia: não abre nome, telefone nem valor. Marmoraria e ateliê são fechados para a HR Smart, então ele sabe que existem, mas não conta o que há dentro. O Pedido Certo tem banco próprio: o servidor dele manda só as quantidades. Os tons do uso comparam cada loja com ela mesma.</p></details>`;
   }
   function tela() {
     clearInterval(G.timer); G.pal?.fim(); G.pal = null; G.ping = demo() ? pingEx() : pega('hr_cerebro_ping', {});
@@ -257,7 +276,7 @@ export function cerebro(x) {
   const bloco = () => { const n = S.clientes.length ? avisos(neg()).filter(a => a.p < 4).length : 0; return `<button class="card cb-en" data-act="ir" data-v="cerebro"><i>${ICO}</i><span><b>Cérebro</b><small>${n ? plu(n, 'coisa pede', 'coisas pedem') + ' atenção' : 'Bancos, APIs e gráficos ao vivo'}</small></span>${I.r}</button>`; };
 
   // ---------- exemplo (?demo) ----------
-  function exemplo() { const d = dias14(), f = (a, z) => d.map((x, i) => new Date(x + 'T12:00').getDay() ? Math.max(0, Math.round((a + (z - a) * i / 13) * (.75 + ((i * 7) % 5) / 9))) : 0); return { em: Date.now(), lojas: lojas().length, dias: d, ms: 142, falhas: 0, contas: 0, tipos: { agendamentos: 2184, clientes: 731, vendas: 1406, produtos: 212, acessos: 9, catalogo_ean: 388 }, uso: [{ id: 'barbearia-modelo', nome: 'Barbearia Modelo', fam: 'Barbearias', un: 'agendamentos', d: f(11, 19) }, { id: 'studio-ana', nome: 'Studio Ana Nails', fam: 'Barbearias', un: 'agendamentos', d: f(10, 4) }, { id: 'barbearia-do-ze', nome: 'Barbearia do Zé', fam: 'Barbearias', un: 'agendamentos', d: d.map((_, i) => i < 4 ? 5 - i : 0) }] }; }
+  function exemplo() { const d = dias14(), f = (a, z) => d.map((x, i) => new Date(x + 'T12:00').getDay() ? Math.max(0, Math.round((a + (z - a) * i / 13) * (.75 + ((i * 7) % 5) / 9))) : 0); return { em: Date.now(), lojas: lojas().length, dias: d, ms: 142, falhas: 0, contas: 0, pc: 1, tipos: { agendamentos: 2184, clientes: 731, vendas: 1406, produtos: 212, acessos: 9, catalogo_ean: 388 }, uso: [{ id: 'barbearia-modelo', nome: 'Barbearia Modelo', fam: 'Barbearias', un: 'agendamentos', d: f(11, 19) }, { id: 'studio-ana', nome: 'Studio Ana Nails', fam: 'Barbearias', un: 'agendamentos', d: f(13, 1) }, { id: 'barbearia-do-ze', nome: 'Barbearia do Zé', fam: 'Barbearias', un: 'agendamentos', d: d.map((_, i) => i < 4 ? 5 - i : 0) }, { id: 'lanche-exemplo', nome: 'Lanche Exemplo', fam: 'Pedido Certo', un: 'vendas', d: f(18, 26) }] }; }
   const usoEx = () => { const H = Date.now(), d = Array.from({ length: 29 }, (_, i) => { const w = new Date(H - (29 - i) * 864e5), f = w.getDay() ? 1 : .3, c = 9000 + i * 1050 + (i * 37 % 11) * 420; return { d: addDays(hoje(), i - 29), l: Math.round(c * f), g: Math.round(c * .11 * f), x: Math.round(c * .01 * f) }; }); d[24].l = 43100; return { em: H, zero: H - 6e7, volta: H + 2e7, lim: { l: 50000, g: 20000, x: 20000, b: 1073741824 }, hoje: { l: 31240, g: 3410, x: 122, b: 41943040 }, dias: d }; };
   const pingEx = () => Object.fromEntries(APIS.map((a, k) => [a.id, Array.from({ length: 20 }, (_, i) => 90 + k * 55 + ((i * 37 + k * 11) % 60))]));
   if (demo()) G.ping = pingEx(); else { G.v = pega('hr_cerebro', null); G.ping = pega('hr_cerebro_ping', {}); }

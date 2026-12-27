@@ -179,6 +179,7 @@ function aplicarMarca() {
   aplicarCor(cfg().cor);
   window.HRVidroJateado?.aplicar({ cor: corFundo(), transp: cfg().transp || 50, modo: cfg().fundo || 'vidro', logo: l.logo });
   document.title = l.nome || 'Mercadinho';
+  window.HRAviso?.marca({ sistema: 'mercadinho', nome: l.nome, logo: l.logo });
   const ico = document.querySelector('link[rel=icon]'); if (ico && l.logo) ico.href = l.logo;
   const marca = { nome: l.nome || '', logo: l.logo || '', cor: cfg().cor || '', corFundo: corFundo(), fundo: cfg().fundo || 'vidro', transp: cfg().transp || 50 };
   const txt = JSON.stringify(marca);

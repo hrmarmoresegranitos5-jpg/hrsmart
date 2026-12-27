@@ -13,15 +13,7 @@ export function avisos({ DB, A, folha, toast, esc, pede, S, manut, ir }) {
     let sub = await reg.pushManager.getSubscription(); if (!sub) try { sub = await novo(); } catch (e) { if (e.name !== 'InvalidStateError') throw e; await (await reg.pushManager.getSubscription())?.unsubscribe(); sub = await novo(); }
     await chama('/inscrever', { sub: sub.toJSON(), aparelho }); estado = 'ok'; poe(K(), '1');
   }
-  // logo em 192 px para o aviso do celular. Logo sem fundo ganha um: escuro se ela é clara, branco se não é
-  let guardada = '';
-  async function guardaMarca() {
-    const l = S.loja; if (!l || !('caches' in window) || guardada === l.nome + l.logo) return; guardada = l.nome + l.logo; let logo = '';
-    if (l.logo) try { const i = new Image(); i.crossOrigin = 'anonymous'; i.src = l.logo; await i.decode(); const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), k = Math.min(192 / i.width, 192 / i.height), w = i.width * k, h = i.height * k; c.width = c.height = 192; x.drawImage(i, (192 - w) / 2, (192 - h) / 2, w, h);
-      const p = x.getImageData(0, 0, 192, 192).data; let luz = 0, n = 0; for (let q = 0; q < p.length; q += 64) if (p[q + 3] > 128) { luz += p[q] * .3 + p[q + 1] * .59 + p[q + 2] * .11; n++; }
-      x.globalCompositeOperation = 'destination-over'; x.fillStyle = n && luz / n > 190 && n < p.length / 64 * .9 ? '#161617' : '#fff'; x.fillRect(0, 0, 192, 192); logo = c.toDataURL('image/png'); } catch (e) { console.warn('logo do aviso', e); }
-    try { await (await caches.open('hr-estudio-marca')).put('./__marca', new Response(JSON.stringify({ nome: l.nome || '', logo }), { headers: { 'content-type': 'application/json' } })); } catch (e) { console.warn('logo do aviso', e); }
-  }
+  const guardaMarca = () => S.loja && window.HRAviso?.marca({ sistema: 'estudio', nome: S.loja.nome, logo: S.loja.logo });
   // Lembrete das 9h dentro do aplicativo: uma vez por dia, com a logo dela
   function lembra(agora) {
     if (!real() || !S.loja || !window.HRAviso) return false; const d = new Date(), h = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), k = 'unhas_manut_' + DB.bid; if (!agora && (d.getHours() < 9 || le(k) === h || S.v === 'atendente')) return false;
@@ -29,7 +21,7 @@ export function avisos({ DB, A, folha, toast, esc, pede, S, manut, ir }) {
     HRAviso.mostra({ id: 'manut', tipo: 'info', marca: S.loja.nome, logo: S.loja.logo, titulo: n === 1 ? 'Uma cliente na hora da manutenção' : `${n} clientes na hora da manutenção`, texto: 'As mensagens já estão prontas. Confira e envie.', tempo: 0, acoes: [{ t: 'Ver mensagens', pri: 1, faz: () => ir('atendente') }, { t: 'Depois' }] }); return true;
   }
   async function renova() {
-    if (!real()) return; guardaMarca(); if (perm() !== 'granted' || le(K()) === '0') { estado = 'nao'; return pede(); }
+    guardaMarca(); if (!real()) return; if (perm() !== 'granted' || le(K()) === '0') { estado = 'nao'; return pede(); }
     try { await inscreve(); } catch (e) { console.error('avisos', e); estado = 'erro'; } pede();
   }
   const AJUDA = `<details class="av-aj"><summary>Chegou, mas não apareceu por cima da tela?</summary><p>Quem decide isso é o celular. Segure o dedo no ícone do aplicativo, toque em <b>Informações do app</b>, depois em <b>Notificações</b>, e ligue <b>Notificações flutuantes</b> (em alguns celulares: <b>Mostrar como pop-up</b>), <b>Som</b> e <b>Tela de bloqueio</b>.</p><p>Se demora para chegar, em <b>Bateria</b> escolha <b>Sem restrições</b>. Confira também se o Não perturbe está desligado.</p></details>`;

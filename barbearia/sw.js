@@ -1,6 +1,7 @@
 // Ao mudar qualquer arquivo, aumente a versão abaixo junto com os ?v=119 do index.html
-const CACHE = 'barbearia-v223';
-const ARQUIVOS = ['./', '../kit/botoes/botoes.css?v=1', '../kit/botoes/botoes.js?v=1', './index.html', './agendar.html', './css/app.css?v=182', './css/caprichado.css?v=9', './css/cantos.css?v=2', './css/vidro-hr.css?v=8', './cartao.html', './css/cartao.css?v=165', './js/cartao.js?v=178', './manifest-cartao.json', './css/agendar.css?v=176', '../kit/gestos/gestos.css?v=7', '../kit/gestos/gestos.js?v=7', '../kit/instalar/instalar.css?v=2', '../kit/instalar/instalar.js?v=3', '../kit/teste/teste.css?v=1', '../kit/teste/teste.js?v=1', '../kit/loja/loja.css?v=2', '../kit/loja/loja.js?v=2', '../kit/cliente/cliente.js?v=1', './js/app.js?v=205', '../kit/aviso/aviso.css?v=25', '../kit/aviso/aviso.js?v=25', '../kit/pedido/pedido.css?v=25', '../kit/pedido/pedido.js?v=25', './js/core.js?v=178', './js/db.js?v=115', './js/db.js?v=197', './js/seed.js?v=197', './js/agendar.js?v=191', './js/folga.js?v=1', './js/qr.js?v=115', './css/intro.css?v=119', './js/demo-marca.js?v=1', './js/intro.js?v=120', './manifest.json', './icons/hr-192.png', './icons/hr-512.png', './icons/badge-96.png', './img/logo.png'];
+const CACHE = 'barbearia-v224';
+const ARQUIVOS = ['./', '../kit/botoes/botoes.css?v=1', '../kit/botoes/botoes.js?v=1', './index.html', './agendar.html', './css/app.css?v=182', './css/caprichado.css?v=9', './css/cantos.css?v=2', './css/vidro-hr.css?v=8', './cartao.html', './css/cartao.css?v=165', './js/cartao.js?v=178', './manifest-cartao.json', './css/agendar.css?v=176', '../kit/gestos/gestos.css?v=7', '../kit/gestos/gestos.js?v=7', '../kit/instalar/instalar.css?v=2', '../kit/instalar/instalar.js?v=3', '../kit/teste/teste.css?v=1', '../kit/teste/teste.js?v=1', '../kit/loja/loja.css?v=2', '../kit/loja/loja.js?v=2', '../kit/cliente/cliente.js?v=1', './js/app.js?v=206', '../kit/aviso/aviso.css?v=26', '../kit/aviso/aviso.js?v=26', '../kit/pedido/pedido.css?v=25', '../kit/pedido/pedido.js?v=25', './js/core.js?v=178', './js/db.js?v=115', './js/db.js?v=197', './js/seed.js?v=197', './js/agendar.js?v=191', './js/folga.js?v=1', './js/qr.js?v=115', './css/intro.css?v=119', './js/demo-marca.js?v=1', './js/intro.js?v=120', './manifest.json', './icons/hr-192.png', './icons/hr-512.png', './icons/badge-96.png', './img/logo.png'];
+importScripts('../kit/aviso/push.js?v=3');
 // Firebase guardado à parte (não some quando a versão muda): o sistema abre mesmo sem internet
 const FB = 'hr-firebase-10.12.2', FBS = ['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}.js`);
 const guardaFB = () => caches.open(FB).then(c => Promise.all(FBS.map(u => c.match(u).then(r => r || c.add(u))))).catch(() => {});
@@ -22,13 +23,11 @@ self.addEventListener('fetch', e => {
 // Avisos no celular (chegam mesmo com o app fechado)
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch { d = { titulo: 'Novo aviso', texto: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.titulo || 'Novo aviso', {
-    body: d.texto || '', icon: 'icons/hr-192.png', badge: 'icons/badge-96.png', tag: d.tag || undefined, renotify: true,
-    vibrate: [220, 90, 220, 90, 320], timestamp: Date.now(), data: { url: d.url || './' },
-  }));
+  // com a logo da barbearia, guardada pelo app (HRAviso.marca)
+  e.waitUntil(HRPush.daLoja(d, 'barbearia', 'Novo aviso', { renotify: !!d.tag, vibrate: [220, 90, 220, 90, 320] }));
 });
 self.addEventListener('notificationclick', e => {
-  e.notification.close();
+  e.notification.close(); if (e.action === 'depois') return;
   const url = new URL(e.notification.data?.url || './', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
     const c = cs.find(x => x.url.startsWith(self.registration.scope));
