@@ -329,4 +329,4 @@ A.criar = async b => { if (!$('#aceTermos').checked) return toast('Marque que le
   }
   A.confirmaAntes = () => EN.confirma(DB.user); DB.onAuth(seguir);
 })();
-if (!DB.demo) window.HRLoja?.atualiza({ ver: (import.meta.url.match(/[?&]v=(\d+)/) || [])[1], cache: 'atelie-', ocupado: () => !$('#folha').hidden || $('#app').hidden || N.fila.size > 0 });
+if (!DB.demo) window.HRLoja?.atualiza({ ver: (import.meta.url.match(/[?&]v=(\d+)/) || [])[1], cache: 'atelie-', ocupado: () => !$('#folha').hidden || $('#app').hidden || !!S.sel || N.fila.size > 0 });
