@@ -1,1 +1,30 @@
-{"display":"standalone","lang":"pt-BR","scope":"./"}
+{
+ "display": "standalone",
+ "lang": "pt-BR",
+ "scope": "./",
+ "hr_nome": "Meu estúdio",
+ "description": "Agenda, clientes, caixa, manutenção e atendimento do estúdio de beleza.",
+ "screenshots": [
+  {
+   "src": "../kit/telas/estudio-c1.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Agenda"
+  },
+  {
+   "src": "../kit/telas/estudio-c2.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Clientes"
+  },
+  {
+   "src": "../kit/telas/estudio-c3.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Caixa"
+  }
+ ]
+}

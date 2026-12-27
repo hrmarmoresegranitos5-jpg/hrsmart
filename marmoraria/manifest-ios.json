@@ -1,1 +1,30 @@
-{"display":"standalone","lang":"pt-BR","scope":"./"}
+{
+ "display": "standalone",
+ "lang": "pt-BR",
+ "scope": "./",
+ "hr_nome": "Marmoraria",
+ "description": "Orçamento com medidas, catálogo de pedras e cubas, proposta em PDF, produção e recebimentos.",
+ "screenshots": [
+  {
+   "src": "../kit/telas/marmoraria-c1.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Seu dia"
+  },
+  {
+   "src": "../kit/telas/marmoraria-c2.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Orçamentos"
+  },
+  {
+   "src": "../kit/telas/marmoraria-c3.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Catálogo"
+  }
+ ]
+}

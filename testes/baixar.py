@@ -31,10 +31,14 @@ with sync_playwright() as p:
             g.route('**/releases/**', lambda r: r.fulfill(body='x', headers={'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename=x.exe'})); g.click('.b[data-win="0"]'); g.wait_for_timeout(500); diz(g.locator('#jan ol').is_visible(), 'aviso do Windows')
             D and g.screenshot(path=f'{D}/baixar-win.png')
         c.close()
+    c = ctx(390, 844, IPH, 'dark', True); g = c.new_page(); g.goto(U); g.wait_for_timeout(600); diz('ig.me' in g.get_attribute('#fala', 'href'), 'sem número: Instagram'); diz(g.locator('#ramos a').count() == g.locator('.app').count() and len(set(g.evaluate("[...document.querySelectorAll('#ramos img')].map(i=>i.src)"))) == 8, 'um ícone diferente por ramo')
+    g.click('#ramos a[href="#estudio"]'); g.wait_for_timeout(1500); y = g.evaluate("document.querySelector('#estudio').getBoundingClientRect().top"); diz(60 <= y < 200, 'ramo leva ao sistema', y); diz(g.locator('#pedidocerto a[href*=instalar],#celulares a[href*=instalar]').count() == 0, 'só demonstração não diz Instalar')
+    g.goto(U + '?w=5574900000000'); g.wait_for_timeout(400); diz('wa.me/5574900000000' in g.get_attribute('#fala', 'href') and 'WhatsApp' in g.inner_text('#fala'), 'com número: WhatsApp'); c.close()
     for ua, n in ((AND, 'android'), (IPH, 'iphone')):
         for i, h in enumerate(apps):
             c = ctx(390, 780, ua, 'light', True); g = c.new_page(); g.goto(h); g.wait_for_timeout(4500); o = g.locator('#hrin'); v = o.count() == 1
             por_cima = v and g.evaluate("!!document.elementFromPoint(195,300)?.closest('#hrin')"); diz(v and por_cima and 'instalar' not in g.url, n, h.split('8765/')[1], '→', g.url.split('8765/')[1], (o.inner_text()[:50].replace('\n', ' / ') if v else 'não abriu'))
+            if n == 'iphone': diz(g.locator('.in-p li').count() >= 3 and g.locator('.in-fotos figure').count() == 3 and g.evaluate("[...document.querySelectorAll('.in-fotos img')].every(i=>i.getAttribute('src'))"), 'passos e fotos no iPhone')
             if D: g.screenshot(path=f'{D}/inst-{n}-{i}.png')
             c.close()
     b.close()

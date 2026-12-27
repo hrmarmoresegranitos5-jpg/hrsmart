@@ -1,1 +1,30 @@
-{"display":"standalone","lang":"pt-BR","scope":"./"}
+{
+ "display": "standalone",
+ "lang": "pt-BR",
+ "scope": "./",
+ "hr_nome": "Ateliê",
+ "description": "Encomendas com medidas e provas, tecidos por metro, fotos na nuvem e posts prontos.",
+ "screenshots": [
+  {
+   "src": "../kit/telas/atelie-c1.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Seu dia"
+  },
+  {
+   "src": "../kit/telas/atelie-c2.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Encomendas"
+  },
+  {
+   "src": "../kit/telas/atelie-c3.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Fotos na nuvem"
+  }
+ ]
+}

@@ -36,13 +36,13 @@
   // o que o aplicativo conta de si: manifest da página (o mesmo que o Android mostra na confirmação)
   function ficha() {
     var l = document.querySelector('link[rel=manifest]'); if (!l) return Promise.resolve({}); if (mani && mani.de === l.href) return Promise.resolve(mani);
-    return fetch(l.href).then(function (r) { return r.json(); }).then(function (m) { var u = function (s) { return new URL(s, l.href).href; }, ics = (m.icons || []).filter(function (i) { return !/maskable/.test(i.purpose || ''); }); mani = { de: l.href, nome: m.short_name || m.name, texto: m.description || '', icone: ics.length ? u(ics[ics.length - 1].src) : '', fotos: (m.screenshots || []).filter(function (s) { return s.form_factor !== 'wide'; }).map(function (s) { return { src: u(s.src), alt: s.label || '' }; }) }; return mani; }).catch(function () { return {}; });
+    return fetch(l.href).then(function (r) { return r.json(); }).then(function (m) { var u = function (s) { return new URL(s, l.href).href; }, ics = (m.icons || []).filter(function (i) { return !/maskable/.test(i.purpose || ''); }); mani = { de: l.href, nome: m.short_name || m.name || m.hr_nome /* manifest do iPhone: sem nome oficial, para valer o da página */, texto: m.description || '', icone: ics.length ? u(ics[ics.length - 1].src) : '', fotos: (m.screenshots || []).filter(function (s) { return s.form_factor !== 'wide'; }).map(function (s) { return { src: u(s.src), alt: s.label || '' }; }) }; return mani; }).catch(function () { return {}; });
   }
   var caixa = null, op = {}, antes = null, faixa = null, convite = null;
   function corpo(h) { caixa.querySelector('.in-c').innerHTML = h; }
   function lista(titulo) {
     var p = passos(); caixa.dataset.s = p.s; caixa.classList.remove('so', 'loja');
-    corpo((titulo ? '<h2>' + titulo + '</h2>' : '') + '<ol class="in-p">' + p.l.map(function (x, i) { return '<li style="--i:' + i + '"><b>' + (i + 1) + '</b><div><span class="in-d">' + x[0] + '</span>' + x[1] + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</div></li>'; }).join('') + '</ol>' + (op.depois ? '<p class="in-f">' + esc(op.depois) + '</p>' : ''));
+    corpo((titulo ? '<h2>' + titulo + '</h2>' : '') + '<ol class="in-p">' + p.l.map(function (x, i) { return '<li style="--i:' + i + '"><b>' + (i + 1) + '</b><div><span class="in-d">' + x[0] + '</span>' + x[1] + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</div></li>'; }).join('') + '</ol>' + (op.depois ? '<p class="in-f">' + esc(op.depois) + '</p>' : '') + (iphone ? '<div class="in-loja" hidden></div>' : '')); if (iphone) vitrine();
   }
   function doPreso() {
     caixa.dataset.s = ''; caixa.classList.add('so'); var url = location.href, alvo = iphone ? 'x-safari-' + url : 'intent://' + url.replace(/^https?:\/\//, '').replace(/#.*$/, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url) + ';end', n = iphone ? 'Safari' : 'Chrome';
@@ -50,8 +50,12 @@
   }
   function doAndroid() {
     caixa.dataset.s = ''; caixa.classList.add('so'); corpo('<button type="button" class="in-g" data-in="vai">' + ic('cel') + 'Instalar</button><p class="in-m">Ocupa pouco espaço e se atualiza sozinho.</p><div class="in-loja" hidden></div>');
+    vitrine(function (c) { c.classList.add('loja'); });
+  }
+  // fotos das telas e texto do aplicativo, no lugar marcado com .in-loja
+  function vitrine(f) {
     var c = caixa; ficha().then(function (m) { if (caixa !== c || !c.querySelector('.in-loja')) return; var fotos = op.fotos || m.fotos || [], tx = op.texto || m.texto || '', d = c.querySelector('.in-loja'); if (!fotos.length && !tx) return;
-      d.innerHTML = (fotos.length ? '<div class="in-fotos" tabindex="0" aria-label="Telas do aplicativo">' + fotos.map(function (x) { return '<figure><img alt="' + esc(x.alt) + '" src="' + esc(x.src) + '" width="585" height="1170" loading="lazy"><figcaption>' + esc(x.alt) + '</figcaption></figure>'; }).join('') + '</div>' : '') + (tx ? '<h2>Sobre o aplicativo</h2><p>' + esc(tx) + '</p>' : ''); d.hidden = false; c.classList.add('loja'); });
+      d.innerHTML = (fotos.length ? '<div class="in-fotos" tabindex="0" aria-label="Telas do aplicativo">' + fotos.map(function (x) { return '<figure><img alt="' + esc(x.alt) + '" src="' + esc(x.src) + '" width="585" height="1170" loading="lazy"><figcaption>' + esc(x.alt) + '</figcaption></figure>'; }).join('') + '</div>' : '') + (tx ? '<h2>Sobre o aplicativo</h2><p>' + esc(tx) + '</p>' : ''); d.hidden = false; if (f) f(c); });
   }
   function pronto() {
     if (!caixa) return; caixa.dataset.s = ''; caixa.classList.add('so'); caixa.classList.remove('loja'); caixa.classList.add('ok'); caixa.querySelector('.in-x').textContent = 'Fechar'; corpo('<span class="in-ok">' + ic('ok') + '</span><h2>Aplicativo instalado</h2><p>' + esc(op.depois || 'Procure o ícone na tela do celular e abra por ele.') + '</p>');
