@@ -10,6 +10,8 @@
   function porPalavra() { letras(); var p = document.createDocumentFragment(), w = document.createElement('i'); w.style.cssText = 'font-style:normal;display:inline-block;white-space:nowrap'; Array.prototype.slice.call(b.children).forEach(function (s) { if (s.textContent === ' ') { p.append(w, ' '); w = w.cloneNode(false); } else w.append(s); }); p.append(w); b.append(p); }
   porPalavra(); if (!previa) window.HRAbertura.nome = function (t) { b.textContent = t; porPalavra(); };
   if (!hr && anim) { ab.classList.add('av-' + anim); if (anim === 'tema') ab.classList.add('av-t-' + conf.tema); } var bate = 620 * v;
+  // o cliente desligou a animação em Detalhes do aplicativo: a logo aparece parada e o som continua valendo a chave dele
+  if (!hr && !calmo && !animado()) { ab.classList.add('av-parada'); if (ab.dataset.min) ab.dataset.min = 600; if (window.HRSom) HRSom[previa ? 'toca' : 'abre'](160, conf.som); return; }
   if (calmo) { if (previa && window.HRSom) HRSom.toca(300, conf.som); return; } if (window.HRSom) HRSom[previa ? 'toca' : 'abre'](hr ? HRLogo.BATE * v * 1.05 : bate, hr ? '' : conf.som);
   // poeira de luz: vem de fora em espiral, se junta no aro e depois sobe devagar
   var c = document.createElement('canvas'), g = c.getContext('2d'), d = Math.min(2, devicePixelRatio || 1), W, H, cx, cy, P = [], t0 = performance.now(), claro = getComputedStyle(ab).getPropertyValue('--ab-tx').trim() !== '#fff', cores = hr ? ['#8f9bff', '#6fe3bf', '#ffffff'] : [conf.luz || '#ffe9c9', '#ffffff', conf.luz || '#f6c9b2'];
@@ -49,6 +51,7 @@
   })(t0);
   }
   /* A mesma abertura em qualquer hora (prévia em Ajustes; barbearia). m = { nome, sub, logo, cor, amb, letra, som, anim }; o = { v, dura, previa, sai } */
+  function animado() { try { return localStorage.getItem('hr_anim_abre') !== '0'; } catch (e) { return true; } }
   function hex(c) { return /^#[0-9a-f]{6}$/i.test(c || ''); }
   function clara(f) { var n = parseInt(f.slice(1), 16); return ((n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) / 255 > .52; }
   var casa = window.HRModelo || {}; // HRModelo = { estilo, tema, som, anim } de fábrica de cada sistema
@@ -58,7 +61,7 @@
     a.style.cssText = '--ab-cor:' + f + ';--ab-tx:' + (clara(f) ? '#1a1a1b' : '#fff') + ';--ab-luz:' + (hex(m.cor) ? m.cor : f) + ';--v:' + (o.v || .9); if (clara(f)) a.style.setProperty('--aro1', hex(m.cor) ? m.cor : '#fffaf0');
     var lg = a.querySelector('.ab-logo'), brasao = iniciais(nome, m.cor, f, m.tema || casa.tema); lg.onerror = function () { lg.onerror = null; lg.src = brasao; }; lg.src = m.logo || brasao; a.querySelector('b').textContent = nome; a.querySelector('small').textContent = m.sub || ''; if (m.letra === 'classica') a.querySelector('b').style.cssText = 'font-family:"Bodoni Moda",serif;font-weight:600;letter-spacing:0';
     document.body.append(a); void a.offsetWidth; liga(a, { som: m.som, anim: m.anim, tema: m.tema || casa.tema, luz: luz(m, f) }, !!o.previa); requestAnimationFrame(function () { a.classList.add('ab-1'); });
-    var foi = false, sai = function () { if (foi) return; foi = true; a.classList.add('ab-sai'); setTimeout(function () { a.remove(); }, 640); if (o.sai) o.sai(); }; a.addEventListener('click', sai); setTimeout(sai, o.dura || 2600); return sai;
+    var foi = false, sai = function () { if (foi) return; foi = true; a.classList.add('ab-sai'); setTimeout(function () { a.remove(); }, 640); if (o.sai) o.sai(); }; a.addEventListener('click', sai); setTimeout(sai, animado() ? o.dura || 2600 : o.previa ? 1600 : 900); return sai;
   }
   // loja sem logo: brasão com as iniciais, no material do tema e na cor da marca (sem o círculo branco)
   function iniciais(n, cor, amb, tema) {
@@ -72,7 +75,7 @@
   }
   // cor das faíscas e pétalas: a da logo, se aparecer em cima do fundo
   function luz(m, f) { if (!hex(m.cor)) return ''; var L = function (c) { var n = parseInt(c.slice(1), 16); return (n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114; }; return Math.abs(L(m.cor) - L(f)) > 45 ? m.cor : ''; }
-  window.HRAbertura = { mostra: mostra, nome: function () { } };
+  window.HRAbertura = { mostra: mostra, animado: animado, nome: function () { } };
   var mi = window.MARCA_INI; var lm = document.querySelector('#abertura .ab-logo'); if (mi && !mi.logo && lm) lm.src = iniciais(mi.nome || '', mi.cor, mi.amb, casa.tema);
   liga(document.getElementById('abertura'), mi ? { som: mi.som || casa.som, anim: mi.anim || casa.anim, tema: mi.tema || casa.tema, luz: luz(mi, hex(mi.amb) ? mi.amb : hex(mi.cor) ? mi.cor : '#26272b') } : {});
 })();
