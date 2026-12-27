@@ -8,3 +8,8 @@ Teste: `python3 testes/provedor.py [pasta dos prints]`. Vídeo: `midia/video-cac
 - **Pergunte ao sistema:** responde por regras com os dados do aparelho, escrito ou falado. **Atendente:** simulação por regras; o que ela faz (chamado, plano, prazo, passar para uma pessoa) muda o painel. Na instalação entram a IA e o WhatsApp de verdade.
 - **Cuidar:** sinal de hoje contra 30 dias atrás (3 ou mais clientes da mesma caixa = problema na caixa) e quem pode cancelar. Precisa do histórico de sinal da OLT ou do IXC para funcionar de verdade.
 - **Crescer:** portas livres, quem usa 90% do plano, chamar de volta. **Ligações:** divisão com o IXC e lista de clientes em CSV, só no aparelho, sem CPF, some no dia seguinte.
+
+**Ao vivo e funções novas (27/12, `mais.js`, `vivo.js`, `vivo.css`).** Pesquisado em IXC (régua de cobrança, vendedor na rua, acesso remoto ao aparelho), Beesweb (tempo real, histórico de quem mexeu) e MK-Auth (central do assinante, velocímetro, hotspot).
+- **Ao vivo (`#/v`):** a rede em movimento; "Simular fibra rompida" acha o ponto pela ordem das caixas (`troncos` em `lojas/*.js`), cria a queda e o chamado para o técnico mais perto. O movimento e o tempo são roteiro de demonstração.
+- **Raio-X, turbo, senha e canal do Wi-Fi:** de verdade precisa de aparelho com TR-069 ou da OLT. **Cobrança automática:** precisa do WhatsApp oficial. **Vales de Wi-Fi:** precisa do MikroTik com hotspot.
+- **Já funcionam só com os dados:** cobrar em sequência, organizar o dia, vender na rua (distâncias de exemplo, 1 ponto = 4 m), buscar aparelhos, "E se..." e histórico.

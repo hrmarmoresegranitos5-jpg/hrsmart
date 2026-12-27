@@ -12,7 +12,7 @@ with sync_playwright() as P:
     for nome,w,h,cs in(('cel',390,844,'light'),('cel-escuro',360,780,'dark'),('note',1366,768,'light')):
         c=b.new_context(viewport={'width':w,'height':h},color_scheme=cs,locale='pt-BR',timezone_id='America/Bahia');p=c.new_page();p.on('pageerror',lambda e:er.append(str(e)[:200]));p.on('console',lambda m:er.append(m.text[:200]) if m.type=='error' else None)
         p.goto(U);p.wait_for_selector('.capa')
-        for r in '|p/inicio|p/clientes|p/cobrancas|p/chamados|p/rede|p/resultado|p/estoque|p/ajustes|p/mais|p/atendente|p/cuidar|p/crescer|p/ligacoes|t|t/101|c|c/parou|c/planos|c/indica|c/faturas|s'.split('|'):
+        for r in '|p/inicio|p/clientes|p/cobrancas|p/chamados|p/rede|p/resultado|p/estoque|p/ajustes|p/mais|p/vender|p/vales|p/historico|c/wifi|c/teste|v|p/atendente|p/cuidar|p/crescer|p/ligacoes|t|t/101|c|c/parou|c/planos|c/indica|c/faturas|s'.split('|'):
             p.evaluate(f"IR('{r}')");p.wait_for_timeout(420);L=p.evaluate("document.documentElement.scrollWidth-innerWidth")
             if L>0:ok(False,f'{nome} {r} passa {L}px da tela')
             curto=p.evaluate("[...document.querySelectorAll('main button,main a.b')].filter(e=>e.offsetParent&&e.offsetHeight<44).map(e=>e.innerText.slice(0,20))")
@@ -53,6 +53,18 @@ with sync_playwright() as P:
     p.evaluate("IR('p/ligacoes')");p.wait_for_timeout(300);p.set_input_files('[data-planilha]','/tmp/l.csv');T('[data-a=trazer]');p.wait_for_timeout(400);cs=p.evaluate("DADOS.B.clientes.filter(c=>!c.eu).map(c=>[c.nome,DADOS.B.planos.find(q=>q.id===c.plano).mega,DADOS.B.planos.find(q=>q.id===c.plano).preco])");ok(cs==[['Silva; José',300,89.9],['Maria Áurea',1000,1099.9]],f'planilha: {cs}');ok('111' not in p.evaluate("JSON.stringify(DADOS.B.clientes[1])"),'CPF não é guardado')
     for r in 'p/inicio|p/clientes|p/cobrancas|p/chamados|p/rede|p/cuidar|p/crescer|p/atendente|p/resultado|c|t|s'.split('|'):p.evaluate(f"IR('{r}')");p.wait_for_timeout(150)
     p.evaluate("IR('p/clientes')");p.wait_for_timeout(200);T('.lst .li');p.wait_for_timeout(100);p.evaluate("DADOS.zerar();IR('p/inicio')")
-    p.reload();p.wait_for_timeout(1500);c.set_offline(True);p.reload();p.wait_for_selector('.pq');ok(True,'abre sem internet')
+    # ao vivo, raio-x e funções novas
+    p.evaluate("DADOS.zerar();DADOS.salvar()");p.reload();p.evaluate("IR('v')");p.wait_for_timeout(1500);n0=int(p.inner_text('#vo'));T('[data-a=rompe]');p.wait_for_selector('[data-a=emenda]',timeout=20000);p.wait_for_timeout(1500)
+    q=p.evaluate("(q=>[q.cxs.length,q.n,q.de,q.ate,q.tec])(DADOS.B.quedas[0])");ok(q[0]==2 and int(p.inner_text('#vo'))==n0-q[1],f'rompimento: só as caixas depois do ponto caem {q}');ok(B('os[0].tipo')=='Fibra rompida' and B('os[0].tec')==q[4],'chamado foi para o técnico mais perto')
+    T('[data-a=vercli]');p.wait_for_timeout(300);ok(p.locator('text=Queda no seu bairro').count()==1,'cliente vê a queda');p.evaluate("IR('v')");p.wait_for_timeout(900);T('[data-a=emenda]');p.wait_for_timeout(1500);ok(int(p.inner_text('#vo'))==n0 and B('os[0].st')=='feito','emendou, todos voltaram')
+    d=p.evaluate("DADOS.B.clientes.find(c=>c.ch90>=3&&c.sinal>-25&&!(c.s30-c.sinal>=2.5)&&c.st==='ativo').id");p.evaluate(f"PROV.S.raiox({{id:'{d}'}})");p.wait_for_selector('#laudo');T('[data-a=canal]');p.wait_for_selector('text=canal mais livre');ok(True,'raio-x troca o canal sem visita');T('[data-a=turbo]');ok(p.evaluate(f"DADOS.B.clientes.find(c=>c.id==='{d}').turbo>DADOS.hoje()"),'turbo de 3 dias')
+    p.evaluate("PROV.fecha();IR('p/vender')");p.wait_for_timeout(300);x=p.locator('#rua').bounding_box();p.mouse.click(x['x']+x['width']*.9,x['y']+x['height']*.52);p.wait_for_selector('text=Dá para instalar!');p.mouse.click(x['x']+x['width']*.02,x['y']+x['height']*.96);p.wait_for_selector('text=Ainda não dá');ok(True,'vender na rua: perto dá, longe não')
+    p.evaluate("IR('p/chamados')");p.wait_for_timeout(300);T('[data-a=organiza]');t=p.inner_text('#fcorpo');T('[data-a=aplica]');ok(p.evaluate("DADOS.B.os.filter(o=>o.st==='novo').length")==0,'dia organizado: '+([l for l in t.splitlines() if 'chão' in l or 'ordem' in l] or ['?'])[0])
+    p.evaluate("TELA.cob='atrasados';IR('p/cobrancas')");p.wait_for_timeout(300);T('[data-a=todos]');k=0
+    while p.locator('[data-a=proxima]').count() and k<30:T('[data-a=proxima]');k+=1
+    ok(k==10,f'cobrança em sequência ({k})');p.evaluate("PROV.fecha();TELA.cob='regua';IR('p/cobrancas')");p.wait_for_timeout(300);ok(p.locator('[data-regua]').count()==5,'cobrança automática')
+    r=B('est[0].q');p.evaluate("IR('p/estoque')");p.wait_for_timeout(300);T('[data-a=buscar]');T('[data-a=mt][data-v=Carlos]');T('[data-a=marcar]');p.evaluate("(o=>ACOES.conclui(o,{sinal:-20,mat:{}}))(DADOS.B.os[0])");ok(B('est[0].q')==r+1,'aparelho buscado volta ao estoque')
+    p.evaluate("IR('p/vales')");p.wait_for_timeout(300);T('[data-a=gera]');ok(len(set(p.evaluate("DADOS.B.vales.map(v=>v.c)")))==6,'vales diferentes');p.evaluate("IR('c/teste')");p.wait_for_timeout(300);T('[data-a=medir]');p.wait_for_selector('text=Está chegando tudo',timeout=9000);ok(True,'teste de velocidade');p.evaluate("IR('p/historico')");p.wait_for_timeout(300);ok(p.locator('main .li').count()>4,'histórico anotou')
+    p.evaluate("IR('p/inicio')");p.reload();p.wait_for_timeout(1500);c.set_offline(True);p.reload();p.wait_for_selector('.pq');ok(True,'abre sem internet')
     c.close();b.close()
 print('TUDO CERTO' if not er else er);sys.exit(bool(er))

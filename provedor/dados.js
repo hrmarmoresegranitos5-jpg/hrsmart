@@ -1,6 +1,6 @@
 // Dados de exemplo da demonstração. Tudo inventado: nomes, telefones (90000), preços e valores.
 (function () {
-  const L = window.LOJA, DIA = 864e5, K = 'prov-demo-' + L.id, V = 5;
+  const L = window.LOJA, DIA = 864e5, K = 'prov-demo-' + L.id, V = 6;
   const hoje = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
   let s = 41; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, um = a => a[Math.floor(rnd() * a.length)];
   const PN = 'Ana,Bruno,Carla,Diego,Elisa,Fábio,Gilda,Heitor,Iara,João,Kátia,Lucas,Marta,Nilton,Olga,Paulo,Rita,Saulo,Tânia,Valdir,Wesley,Yara,Zélia,Rosa,Jonas,Lívia,Edson,Célia'.split(','), SN = 'Alves,Barros,Costa,Dias,Farias,Gomes,Lima,Matos,Nunes,Pires,Reis,Rocha,Sales,Torres,Viana,Xavier'.split(',');
@@ -50,7 +50,7 @@
     return { v: V, dia: H, planos, caixas, clientes, faturas, os, conv, prox: 106, tecs: ['Carlos', 'Davi'], quedas: [], msgs: 0,
       hist: [6480, 7010, 7460, 7980, 8390].map((v, i) => ({ m: M[(mm - 5 + i + 12) % 12], v })), mes: M[mm],
       desp: [['Link de internet', 2400], ['Equipe', 3200], ['Aluguel dos postes', 410], ['Combustível', 640]],
-      saiu: [{ nome: 'Pedro Viana', dias: 6, por: 'Mudou de cidade' }, { nome: 'Sônia Reis', dias: 13, por: 'Achou caro' }, { nome: 'Beto Lima', dias: 21, por: 'Sinal ruim no quarto' }],
+      saiu: [{ nome: 'Pedro Viana', dias: 6, por: 'Mudou de cidade', bairro: b1, rua: 'Rua Nova, 77', ap: 'Roteador Wi-Fi 5' }, { nome: 'Sônia Reis', dias: 13, por: 'Achou caro', bairro: b2, rua: 'Rua da Paz, 15', ap: 'Roteador Wi-Fi 5' }, { nome: 'Beto Lima', dias: 21, por: 'Sinal ruim no quarto', bairro: b3, rua: 'Rua do Campo, 102', ap: 'Roteador Wi-Fi 6' }],
       est: [{ id: 'rot', n: 'Roteador Wi-Fi 6', q: 14, min: 5, u: 'un' }, { id: 'onu', n: 'Aparelho da fibra (ONU)', q: 9, min: 6, u: 'un' }, { id: 'cabo', n: 'Cabo de fibra', q: 1850, min: 500, u: 'm' }, { id: 'con', n: 'Conector', q: 22, min: 30, u: 'un' }],
       cfg: { lembrete: 1, confianca: 1, plano: 1, indica: 1, queda: 1, site: 1 }, vidro: 50, indicados: 1 };
   }
