@@ -73,3 +73,6 @@ body.com-folha{overflow:hidden}
 [data-g][hidden]{display:none}#clSv>.cl-tipos{margin-top:30px;margin-bottom:4px}
 
 .cl-tr{justify-self:start;justify-content:flex-start;font-weight:600}
+
+.cl-barra .nm{font-size:17px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cl-resumo dl:empty{display:none}

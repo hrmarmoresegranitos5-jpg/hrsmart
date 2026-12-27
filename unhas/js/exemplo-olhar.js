@@ -1,10 +1,10 @@
 // Demonstração do ramo sobrancelhas e cílios (?demo&ramo=olhar&loja=Nome&cor=a0655a). Tudo inventado; as fotos são desenhos.
-import { DB } from './db.js?v=70';
-import { hoje, soma, slotsDe, calcula, deYmd, cartao, paletasDaLogo, reduzFoto } from './core.js?v=70';
-import { publica } from './loja.js?v=70';
-import { fotoIdeia, IDEIAS } from './ideias.js?v=70';
-import { usaRamo, ramoDemo } from './ramos.js?v=70';
-import { LOJA_BASE, servico, foto } from './exemplo.js?v=70';
+import { DB } from './db.js?v=71';
+import { hoje, soma, slotsDe, calcula, deYmd, cartao, paletasDaLogo, reduzFoto } from './core.js?v=71';
+import { publica } from './loja.js?v=71';
+import { fotoIdeia, IDEIAS } from './ideias.js?v=71';
+import { usaRamo, ramoDemo } from './ramos.js?v=71';
+import { LOJA_BASE, servico, foto } from './exemplo.js?v=71';
 
 export async function semear() {
   const T = ramoDemo() === 'completo', R = usaRamo(T ? 'completo' : 'olhar'), q = new URLSearchParams(location.search), h = hoje(), S = R.servicos.map((s, i) => servico(s, i, true)), base = new URL('../exemplo-olhar/', import.meta.url).href;
