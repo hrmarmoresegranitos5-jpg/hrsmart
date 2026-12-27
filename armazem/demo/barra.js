@@ -1,9 +1,9 @@
 /* Faixa da demonstração + Apresentação guiada com voz (Padrão HR 49 e 56). Motor em ../../kit/apresentacao. */
 (() => {
-  const onde = document.currentScript.dataset.onde, painel = onde === 'painel', T = window.HRTour;
+  const onde = document.currentScript.dataset.onde, painel = onde === 'painel', cartao = onde === 'cartao', T = window.HRTour;
   if (painel) { const h = document.documentElement; h.classList.add('vj'); h.style.setProperty('--vj-cor', '#7d8796'); }
   const b = document.createElement('div'); b.className = 'ag-barra'; b.setAttribute('role', 'note');
-  b.innerHTML = `<span>Demonstração<small>Dados de exemplo</small></span><button type="button" data-ag-ap>Apresentação</button><a href="${painel ? '../loja/' : '../painel/'}">${painel ? 'Ver site' : 'Ver painel'}</a>`;
+  b.innerHTML = `<span>Demonstração<small>Dados de exemplo</small></span>${cartao ? '' : '<button type="button" data-ag-ap>Apresentação</button>'}<a href="${painel ? '../loja/' : '../painel/'}">${painel ? 'Ver site' : 'Ver painel'}</a>`;
   document.body.prepend(b);
   const aba = n => () => document.querySelector(`[data-tab="${n}"]`)?.click(), topo = () => scrollTo({ top: 0 });
   const clica = (n, q, ms = 350) => () => { aba(n)(); setTimeout(() => { const e = document.querySelector(q); e && e.scrollIntoView({ block: 'center' }); }, ms); };
@@ -41,7 +41,7 @@
     { t: 'Pedido pelo WhatsApp', x: 'O cliente monta a sacola e o pedido chega escrito no WhatsApp da loja e no painel.', alvo: '#mobileCart,#openCart' },
     { t: 'Agora é com você', x: 'Escolha uma peça e faça um pedido de teste. Depois veja ele chegar no painel.' }];
   const abre = () => T?.iniciar(painel ? PAINEL : LOJA, { convite: true });
-  b.querySelector('[data-ag-ap]').onclick = () => { window.HRVoz?.destrava?.(); abre(); };
+  const ap = b.querySelector('[data-ag-ap]'); if (ap) ap.onclick = () => { window.HRVoz?.destrava?.(); abre(); };
   addEventListener('adg-ia', () => { const st = document.getElementById('iaDescSt'); setTimeout(() => { if (st) st.textContent = 'Exemplo da demonstração. No sistema de verdade, a IA lê a foto.'; }, 300); });
   if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
   window.AG_FALAS = [...PAINEL, ...LOJA];

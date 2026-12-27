@@ -9,10 +9,10 @@
 import { comPriv } from './privado.js?v=1';
 import { toast, confirmDialog, openSheet, icon, desligada } from './ui.js';
 import { criaFila, ENVIA, semRede, comPrazo, provisorio } from './fila.js?v=2';
-import { imprimeHtml, cupomHtml, noPrograma, papel, vias } from './imprimir.js?v=16';
-import { escolherCliente, montaParcelas, venc30, imprimeCarne, entradaMercadoria, pecaNova, carneBloqueio, temCpf, pedeCpf, imprimirCarneOpcoes, localizarVenda } from './gestao.js?v=27';
+import { imprimeHtml, cupomHtml, noPrograma, papel, vias } from './imprimir.js?v=17';
+import { escolherCliente, montaParcelas, venc30, imprimeCarne, entradaMercadoria, pecaNova, carneBloqueio, temCpf, pedeCpf, imprimirCarneOpcoes, localizarVenda } from './gestao.js?v=29';
 
-import { ligaOrcamento, orcamentoVendido } from './orcamento.js?v=14';
+import { ligaOrcamento, orcamentoVendido } from './orcamento.js?v=15';
 
 let D = null;              // { db, fs, products(), edit(id), C, email() }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -923,7 +923,7 @@ export function imprimeCupom(v) {
   const pago = v.recebido || (v.forma !== 'carne' ? Math.abs(v.total) : 0), troco = v.recebido > (v.dinheiroParte ?? v.total) ? v.recebido - (v.dinheiroParte ?? v.total) : 0;
   const hora = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   /* Cupom no estilo do sistema antigo (SMB): letra serifada, sem caixas, totais alinhados à direita */
-  janelaImpressao('Cupom', `<div class="sm"><div class="sm-cab"><img class="sm-logo" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACAAQAAAADrRVxmAAABI0lEQVR42t2VQU6DQBSGP8BEuik9Qb1Cly6ayFE8ggcwgQN4CI/SpUuPQBoPMBoXU0N5LoZW3hNCohgT2Mzw8fh5b+Z/A8z/uhTZKVCI1GEWhUFAYgBi+/IQKEcj+kCjwO5HGnMCteKZiAuzJAwHbha/3PwMwJlVT1SEhyun0igTqbSBpAXxV9qPxkHttP1KDkdV7R4eVGabqEw1gNQu0MqCCwVSu6b5GbQ11i8s3ybfueWd5vdFs7Ut1oxoHHMD3isDslubRzmF6cabcMiWbYQ/OeoEaqgUaLq6wSCiblOKmk0HXJM5th2NHP/MXiX2oTU9wLoT4XvLjyxw09oh+hbh/utAiQb9ER6784kwoCF/l8cKswPrfo3Qt/4JyF5n/2/+BLzmT/cvdfjZAAAAAElFTkSuQmCC"><div class="sm-txt">${cabecalho().replace('<hr>', '')}</div></div><hr>
+  janelaImpressao('Cupom', `<div class="sm"><div class="sm-cab"><img class="sm-logo" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACAAQAAAADrRVxmAAADNUlEQVR4XtVVO24UQRB93bvybmBpJySy9wgbEiA8AQfhGGQ7EhfxMZzRAQGhD0DQIsERGiNLtFHvFHr1esYLN6Ale2dq6veqXlUHw98n/vO+CB7X8xfzU4GNnprJZ+B5kI6LJz7tzjR+UvDkCjK557+TbFxP1tf+2GLweBw3oXUP1MUk0TLL3DUSdsAV4F7l82hmyb1SULGiePTUaFJxSd1LlJZYwQEoWCmM0b+ZfaeTZpIDgK/AgWHoI10AmIAtkgTD1nOBisZizPH5EKm8b/UcRjepBGZ02Bf5CIP7BPbVBcxPXrvJBaPSB+O6ICtcBtYmH/xQMFI6UJA6QK/8yj+lUYCARIEXLruwgesZtPM4GVE5yrN/skl1fh1Yqp1FTCyP4V0DuFAqssFdAaywBxUTezNuZgbVQENsK01muiX3EoW+RAVfaDmuBXeiiaekpFzDceatA45xziN1wvyGApajJRXIpexturHRSWLRK2HoZ99n4+GtASzdEIpZJf55GqpKcJbpS87yUfzH0TSna/agmRC1uub4pUEorTfNhOkLrgQq1tJfYNgDz/1jCKFvJv1CJBd4jj6IzcfEnOQHca6lnVed2Bp4+SAUzfXLulASs4BtunWaOAuzQxkCI/dLTU+4AO6chXtnasVWkVWqPR5wwFQBYlFz0WsAqME2pWVoLO8qubny7uAY1euJ065S2LgpwUYO5IQjxEKy5j0b8YkaZTWubBC/38IoyBvTBhmugkUyb3sSWfsf8pxR8aqhp8BS9yDK7Z/4OgE3vkq4hVaN/H1rPdaIpMFNS9JbzrKVtksrOGI+so28gt+HeybOl76TcWrDEnxMLUclLoaT/HGeMrIgApdniXMbearzutf6VDHMrDQBRHuzMTj5j+yiH66nCPyeZ8fXU4Tdcb/6SUTHIFzRfmVcM0pFeJ6j+rasiL9k8eSFtIJdVmK+m7kduiwW33ohbcQxOVpngIGKyr34fRKRV214vrQip41lKjfQEYklPvX41obMPvq1x+OgYbt2zc13lB20tuf9qAFSWxx08Hk7kS/BZ0hUZCqtbm1MSe8PLVQLiY1uAPk4O2dLSef/EfwBuqMD3YqPmEwAAAAASUVORK5CYII="><div class="sm-txt">${cabecalho().replace('<hr>', '')}</div></div><hr>
     <div class="c sm-tt">CUPOM DE VENDA</div>
     <div class="l"><span>${dt.toLocaleDateString('pt-BR')}</span><span>HORA ${hora}</span></div>
     <div class="l"><span>${numVenda(v) ? 'Número ' + numVenda(v) : v.prov ? 'Número provisório ' + esc(v.prov) : 'Número —'}</span><span></span></div><hr>
@@ -932,7 +932,7 @@ export function imprimeCupom(v) {
     ${linha(v.total < 0 ? 'DEVOLVIDO' : 'Total Líquido', brl(Math.abs(v.total)), 'g')}
     ${pag}${troco ? linha('Valor Pago', brl(pago)) + linha('Troco', brl(troco)) : ''}<hr>
     ${linha('Cliente', esc(v.cliente || 'CLIENTE PADRÃO'))}${v.vendedor ? linha('Vendedor', esc(v.vendedor)) : ''}<hr>
-    <div class="c">${esc(D.C.thanks || 'Obrigado, volte sempre!')}</div><div class="c">Prazo para troca: 5 dias</div><div class="c p">Com este cupom e a etiqueta na peça</div></div>`);
+    <div class="c">${esc(D.C.thanks || 'Obrigado, volte sempre!')}</div><div class="c p">Para trocar, traga este cupom e a peça com a etiqueta</div></div>`);
 }
 function fechamento() {
   const todas = comFila(V.vendas, hojeStr()), ok = todas.filter(v => v.status !== 'cancelada'), canc = todas.filter(v => v.status === 'cancelada');

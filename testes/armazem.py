@@ -28,7 +28,7 @@ with sync_playwright() as p:
         ok('número da venda em sequência', q("d.settings.contadores.venda") == n0 + 1)
         k0 = q("Object.keys(d.carnes).length"); vende('carne', True); ok('venda no carnê cria as parcelas', q("Object.keys(d.carnes).length") == k0 + 1)
         pn.keyboard.press('Escape'); pn.reload(); pn.wait_for_timeout(3000)
-        for pg, n in ((pn, 8), (lj, 5)):
+        for pg, n in ((pn, 24), (lj, 6)):
             if pg is lj: lj.reload(); lj.wait_for_timeout(5000)
             pg.click('[data-ag-ap]'); vis = 0
             for i in range(n):
@@ -36,8 +36,8 @@ with sync_playwright() as p:
                 pg.evaluate("document.querySelector('#hrt [data-h=prox]').click()")
             ok(f'apresentação com {n} passos na tela', vis == n)
         pn.wait_for_timeout(2500); c.set_offline(True)
-        for u in ('', 'loja/', 'painel/'):
-            r = pn.goto(U + u); pn.wait_for_timeout(3500); t = pn.inner_text('body'); ok('sem internet abre /' + u, 'Ver o painel' in t or 'GRIFE' in t.upper())
+        for u in ('', 'loja/', 'cartao/', 'painel/'):
+            r = pn.goto(U + u); pn.wait_for_timeout(3500); t = pn.inner_text('body'); ok('sem internet abre /' + u, 'Ver o painel' in t or 'Ver as peças' in t or 'GRIFE' in t.upper())
         ok('sem internet o painel lista as peças', pn.locator('#adminProducts .admin-item').count() == 13)
         ok('sem erro de código', not erros); print(erros[:4]) if erros else None
         c.close()

@@ -4,7 +4,7 @@
    Nunca apaga o que o dono escreveu; só preenche se estiver vazio ou se ele pedir "Escrever de novo".
    Vai para o Google só: fotos da peça e dados do produto (nada de cliente). Chave do Gemini fica só no aparelho (bc-ia-chave). */
 import { toast } from './ui.js';
-import { pedeChave } from './notafoto.js?v=11';
+import { pedeChave } from './notafoto.js?v=12';
 import { getCategory, getColorsString } from './catalog.js';
 
 const KEY = 'bc-ia-chave';

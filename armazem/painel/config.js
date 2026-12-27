@@ -5,7 +5,7 @@ window.STORE_CONFIG = {
   cloudinary: null,
   firestoreDatabase: '(default)',
   ownerEmails: ['loja@armazemdagrife.demo'],
-  urls: { loja: new URL('../loja/', document.baseURI).href, cartao: new URL('../loja/', document.baseURI).href, painel: new URL('../painel/', document.baseURI).href },
+  urls: { loja: new URL('../loja/', document.baseURI).href, cartao: new URL('../cartao/', document.baseURI).href, painel: new URL('../painel/', document.baseURI).href },
   name: 'Armazém da Grife', brandTop: 'ARMAZÉM', brandBottom: 'da Grife', monogram: 'AG',
   slogan: 'Para homens com estilo e bom gosto',
   heroLine1: 'O melhor da', heroLine2: 'moda masculina',

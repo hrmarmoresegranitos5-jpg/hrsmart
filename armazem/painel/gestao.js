@@ -8,10 +8,10 @@
 import { poePriv, apaga } from './privado.js?v=1';
 import { clientesPlanilha } from './clientes-planilha.js?v=1';
 import { toast, confirmDialog, openSheet, icon } from './ui.js';
-import { imprimeHtml, cupomHtml, noPrograma } from './imprimir.js?v=16';
+import { imprimeHtml, cupomHtml, noPrograma } from './imprimir.js?v=17';
 import { ENVIA } from './fila.js?v=2';
-import { numVenda, imprimeCupom, cancelarVenda, partesPag, comFila, fazOuGuarda, filaDe, marcaFila, baixaAqui } from './codigos.js?v=27';
-import { initNotaFoto, entradaPorFoto } from './notafoto.js?v=11';
+import { numVenda, imprimeCupom, cancelarVenda, partesPag, comFila, fazOuGuarda, filaDe, marcaFila, baixaAqui } from './codigos.js?v=29';
+import { initNotaFoto, entradaPorFoto } from './notafoto.js?v=12';
 
 const pl = (n, s, p) => (+n === 1 ? '1 ' + s : (+n || 0) + ' ' + (p || s + 's'));
 let D = null;
@@ -260,8 +260,8 @@ export function imprimirCarneOpcoes(c, venda) {
   const bt = (q, t, s) => `<button type="button" class="imp-b" data-q="${q}">${icon('printer', 22)}<b>${t}</b><small>${s}</small></button>`;
   openSheet({ title: venda ? 'Venda feita. O que imprimir?' : 'Imprimir carnê', build(body) {
     body.innerHTML = `<p class="hint">${esc(K.nome)} · ${pl((c.parcelas || []).length, 'parcela')}${K.cpf ? '' : ' · <b>sem CPF no cadastro</b> (a promissória sai com o espaço em branco)'}</p>
-      <p class="ec-g">Impressora pequena (cupom)</p>${prog ? '' : '<p class="hint">Na tela que abrir, em Impressora, escolha a pequena (HPRT).</p>'}<div class="imp-g">${c.vendaId || venda ? bt('cupom', 'Cupom da venda', 'Peças, total e parcelas') : ''}${bt('c80', 'Carnê', 'Todas as parcelas')}${bt('p80', 'Promissória', 'Uma por parcela')}</div>
-      <p class="ec-g">Folha A4</p>${prog ? '' : '<p class="hint">Na tela que abrir, em Impressora, escolha a EPSON.</p>'}<div class="imp-g">${bt('tudo', 'Carnê completo', 'Capa e parcelas juntas')}${bt('ca4', 'Só as parcelas', '4 por folha')}${bt('capa', 'Só a capa', 'Mesmo tamanho do carnê')}${bt('pa4', 'Promissória', '3 por folha, com linha de corte')}</div>`;
+      <p class="ec-g">Impressora pequena (cupom)</p>${prog ? '' : '<p class="hint">Na tela que abrir, em Impressora, escolha a térmica.</p>'}<div class="imp-g">${c.vendaId || venda ? bt('cupom', 'Cupom da venda', 'Peças, total e parcelas') : ''}${bt('c80', 'Carnê', 'Todas as parcelas')}${bt('p80', 'Promissória', 'Uma por parcela')}</div>
+      <p class="ec-g">Folha A4</p>${prog ? '' : '<p class="hint">Na tela que abrir, em Impressora, escolha a de folha A4.</p>'}<div class="imp-g">${bt('tudo', 'Carnê completo', 'Capa e parcelas juntas')}${bt('ca4', 'Só as parcelas', '4 por folha')}${bt('capa', 'Só a capa', 'Mesmo tamanho do carnê')}${bt('pa4', 'Promissória', '3 por folha, com linha de corte')}</div>`;
     body.onclick = async e => {
       const b = e.target.closest('[data-q]'); if (!b || b.disabled) return; const q = b.dataset.q;
       if (q === 'cupom') {

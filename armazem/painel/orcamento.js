@@ -1,9 +1,9 @@
 /* orcamento.js — orçamento no Vender: monta com as peças da venda, envia no WhatsApp, imprime e depois vira venda com um toque.
    Guardado em orcamentos/{id} (só o dono lê e escreve). Não mexe no estoque e não reserva a peça. */
 import { toast, confirmDialog, openSheet, icon, desligada } from './ui.js';
-import { imprimeHtml } from './imprimir.js?v=16';
-import { clientePorId } from './gestao.js?v=27';
-import { compartilhaCartao, compartilhaPdf, carregaFotos, desenhaCartao } from './cartao-orcamento.js';
+import { imprimeHtml } from './imprimir.js?v=17';
+import { clientePorId } from './gestao.js?v=29';
+import { compartilhaCartao, compartilhaPdf, carregaFotos, desenhaCartao } from './cartao-orcamento.js?v=2';
 
 let X = null; // { D, V, box, precoDe, rotulo, precos, cabecalho, cupom, pinta }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

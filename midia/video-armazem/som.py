@@ -10,9 +10,9 @@ def poe(d,t,y,g=1,pan=0):
     if i<0 or i>=N:return
     y=y[:N-i];d[i:i+len(y),0]+=y*g*(1-max(0,pan));d[i:i+len(y),1]+=y*g*(1+min(0,pan))
 def tecla(f,d=.9):n=int(d*SR);t=np.arange(n)/SR;return (np.sin(2*np.pi*f*t+.9*np.exp(-t/.2)*np.sin(4*np.pi*f*t)))*np.minimum(1,t/.004)*np.exp(-t/.4)*np.clip((d-t)/.06,0,1)
-B=60/108;bar=4*B;AC=[(41,[60,63,68,72]),(37,[60,65,68,72]),(44,[59,63,68,70]),(39,[58,63,67,70])]
+B=60/108;bar=4*B;A1=[(41,[60,63,68,72]),(37,[60,65,68,72]),(44,[59,63,68,70]),(39,[58,63,67,70])];A2=[(37,[60,65,68,72]),(39,[58,63,67,70]),(41,[60,63,68,72]),(36,[58,64,67,70])];AC=A1
 for b in range(int(T/bar)+1):
-    t0=b*bar;r,a=AC[b%4];fim=t0>T-bar*1.3
+    t0=b*bar;r,a=(A2 if (b//8)%3==2 else A1)[b%4];fim=t0>T-bar*1.3
     for q in((0,.75,2.5) if b%2 else (0,1.5,2.75)):
         for k,x in enumerate(a):poe(m,t0+q*B,tecla(P(x)),.045,.25 if k%2 else -.25)
     if fim:continue
@@ -32,8 +32,9 @@ for k,i,d in L[1:]:poe(s,i-.3,sobe(),.16)
 for k,v in J['toques'].items():
     for t,q in v:
         if q=='tap':poe(s,I[k]+t,clique(),.3)
-poe(s,I['vende']+1.3,bip(),.16)
-for k,t,f in(('pede',1.35,81),('pede',1.47,88),('chega',.85,83),('chega',.98,88),('chega',4.2,86)):poe(s,I[k]+t,sino(P(f)),.11)
+poe(s,I['vende']+1.3,bip(),.16);poe(s,I['troca']+1.7,bip(),.16)
+for q in range(26):n=int(.035*SR);poe(s,I['cupom']+1.5+q*.057,bp(rg.standard_normal(n),900,5200)*e(n,.002,.012),.16)
+for k,t,f in(('pede',1.35,81),('pede',1.47,88),('chega',.85,83),('chega',.98,88),('chega',4.4,86),('avise',3.6,86),('avalia',4.5,86),('cupom',.75,88),('rede',2.1,86),('orca',6.5,86),('nota',3.4,88),('caixa',3.4,81)):poe(s,I[k]+t,sino(P(f)),.11)
 v=np.zeros(N)
 for k,i,d in L:
     y,sr=sf.read(f'vz/{k}.wav');y=resample_poly(y,2,1);y=sosfilt(butter(2,85,'high',fs=SR,output='sos'),y);y=y/np.sqrt(np.mean(y[np.abs(y)>.02]**2))*.13;j=int((i+INI)*SR);v[j:j+len(y)]+=y[:N-j]
