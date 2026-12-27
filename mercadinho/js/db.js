@@ -41,6 +41,8 @@ async function fbConsertar() {
 addEventListener('error', e => { if (fbCorrompido(e.message || e.error?.message)) fbConsertar(); });
 addEventListener('unhandledrejection', e => { if (fbCorrompido(e.reason?.message || e.reason)) fbConsertar(); });
 
+// voltou agora da página do Google (a janelinha estava bloqueada): kit/login/volta.js
+const voltando = () => { try { return !!sessionStorage.getItem('hr_volta'); } catch { return false; } };
 export const DB = {
   modo: CONFIGURADO ? 'firebase' : 'demo',
   bid: null,
@@ -55,7 +57,7 @@ export const DB = {
     auth.languageCode = 'pt';
     try { fs = ff.initializeFirestore(app, { localCache: ff.persistentLocalCache({ tabManager: ff.persistentMultipleTabManager() }) }); }
     catch { fs = ff.getFirestore(app); }
-    try { await fa.getRedirectResult(auth); } catch (e) { console.warn(e); }
+    if (voltando()) try { await (await import('../../kit/login/volta.js?v=1')).volta(fa, cfg, auth); } catch (e) { console.warn(e); }
   },
 
   // ---------- Login (Google) ----------
@@ -75,8 +77,8 @@ export const DB = {
       const p = new fa.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
       try { await fa.signInWithPopup(auth, p); }
       catch (e) {
-        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) return fa.signInWithRedirect(auth, p);
-        if (e.code === 'auth/popup-closed-by-user') return;
+        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return (await import('../../kit/login/volta.js?v=1')).vai(fa, cfg, p);
+        if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) return;
         throw e;
       }
       return;

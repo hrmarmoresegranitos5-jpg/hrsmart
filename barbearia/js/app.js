@@ -1,4 +1,4 @@
-import { DB, CONFIGURADO } from './db.js?v=197';
+import { DB, CONFIGURADO } from './db.js?v=199';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, TRAVA, avulsosDoDia, localDe, mapaLink, lerLocal, celulas, slotId,
@@ -112,7 +112,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac; try { ac = await DB.le('/acessos', u.email); } catch (e) { console.error(e); $('#boot').hidden = true; return HRLoja.semConexao(); } // falha de internet nunca vira "não tem conta"
-    if (!ac && DB.modo === 'demo') { DB.user.nome = DemoMarca.dono; const { seedDemo } = await import('./seed.js?v=197'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { DB.user.nome = DemoMarca.dono; const { seedDemo } = await import('./seed.js?v=198'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: DemoMarca.troca('Cassio Bittencourtt') }; DB.user.nome = ac.nome; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();

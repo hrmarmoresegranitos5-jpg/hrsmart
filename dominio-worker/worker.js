@@ -62,6 +62,14 @@ function previaLoja(r, cod, l, sis) {
     .transform(r);
 }
 
+const FIREBASE = 'https://hr-smart-barbearia.firebaseapp.com';
+async function loginGoogle(req, u) {
+  if (!['GET', 'HEAD', 'POST'].includes(req.method)) return new Response(null, { status: 405 });
+  const h = new Headers(); for (const k of ['accept', 'accept-language', 'content-type', 'user-agent']) if (req.headers.get(k)) h.set(k, req.headers.get(k));   // sem cookie nem mais nada nosso
+  const r = await fetch(FIREBASE + u.pathname + u.search, { method: req.method, headers: h, body: req.method === 'POST' ? await req.arrayBuffer() : undefined, redirect: 'manual' }), s = new Headers(r.headers);
+  s.delete('set-cookie'); s.set('cache-control', 'no-store'); return new Response(r.body, { status: r.status, headers: s });
+}
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url), host = u.hostname.toLowerCase();
@@ -77,6 +85,8 @@ export default {
       return puxar(req, '/barbearia' + c, c === '/cartao.html' ? '' : u.search);
     }
 
+    // volta do login do Google pelo nosso endereço (kit/login/volta.js): quem responde é o Firebase, daqui só repassa
+    if (/^\/__\/(auth|firebase)\//.test(u.pathname)) return loginGoogle(req, u);
     const partes = u.pathname.split('/'), p1 = (partes[1] || '').toLowerCase();
     if (BARBEARIAS[p1]) return Response.redirect(`https://${p1}.hrsmart.app.br/`, 301);
     if (ATALHOS[p1] && partes.length <= 3) return Response.redirect('https://hrsmart.app.br' + ATALHOS[p1], 302);

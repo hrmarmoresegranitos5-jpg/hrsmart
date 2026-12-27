@@ -13,6 +13,8 @@ const salva = () => { try { localStorage.setItem(K, JSON.stringify(mem)); } catc
 const GAVETA = (() => { try { let g = localStorage.getItem('atl_gaveta'); if (g === null) localStorage.setItem('atl_gaveta', g = localStorage.getItem('atl_marca') ? '' : 'atelie'); return g || undefined; } catch { return undefined; } })();
 const semCopia = () => { try { return !!sessionStorage.getItem('atl_sem_copia'); } catch { return false; } };   // só nesta abertura: a cópia do aparelho travou, lê direto da nuvem
 
+// voltou agora da página do Google (a janelinha estava bloqueada): kit/login/volta.js
+const voltando = () => { try { return !!sessionStorage.getItem('hr_volta'); } catch { return false; } };
 export const DB = {
   demo, bid: '', user: null,
   async init(publico) {
@@ -21,7 +23,7 @@ export const DB = {
     const [a, f, l] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-firestore.js'), publico ? null : import(FB + 'firebase-auth.js')]);
     const app = a.initializeApp(cfg, publico ? undefined : GAVETA); ff = f; fa = l;
     try { fs = ff.initializeFirestore(app, publico ? {} : { localCache: semCopia() ? ff.memoryLocalCache() : ff.persistentLocalCache({ tabManager: ff.persistentMultipleTabManager() }) }); } catch { fs = ff.getFirestore(app); }
-    if (l) { auth = l.getAuth(app); auth.languageCode = 'pt'; }
+    if (l) { auth = l.getAuth(app); auth.languageCode = 'pt'; if (voltando()) try { await (await import('../../kit/login/volta.js?v=1')).volta(fa, cfg, auth); } catch (e) { console.warn(e); } }
   },
   onAuth(cb) { return fa.onAuthStateChanged(auth, u => { this.user = u ? { uid: u.uid, email: (u.email || '').toLowerCase(), nome: u.displayName || '', confirmado: u.emailVerified !== false } : null; cb(this.user); }); },
   // e-mail e senha: a senha só passa por aqui a caminho do Firebase. Conta nova só enxerga o banco depois de confirmar o e-mail (regras: email_verified)
@@ -41,7 +43,7 @@ export const DB = {
     try { await fa.signInWithPopup(auth, p); } catch (e) {
       // endereço ainda fora dos "domínios autorizados" do Firebase: entra pelo endereço reserva (mesmo sistema, mesmos dados)
       if (e.code === 'auth/unauthorized-domain' && location.origin !== RESERVA) { location.href = RESERVA + '/hrsmart/atelie/index.html' + location.search; return new Promise(() => { }); }
-      if (/popup-blocked|operation-not-supported/.test(e.code)) return fa.signInWithRedirect(auth, p);
+      if (/popup-blocked|operation-not-supported/.test(e.code)) return qual === 'apple' ? fa.signInWithRedirect(auth, p) : (await import('../../kit/login/volta.js?v=1')).vai(fa, cfg, p);
       if (!/popup-closed|cancelled/.test(e.code)) throw e;
     }
   },

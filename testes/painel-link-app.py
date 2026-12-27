@@ -13,7 +13,7 @@ async def main():
             await c.add_init_script("window.__z=[];window.open=u=>{__z.push(u);return null}"); g = await c.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e)[:200]))
             async def abre():
                 await g.goto('http://localhost:8765/painel/index.html?demo'); await g.wait_for_selector('#nav [data-v=apps], #lado [data-v=apps]', state='attached'); await g.wait_for_timeout(900)
-            poe = lambda col, i, d: g.evaluate("async([k,i,d])=>{const {DB}=await import(new URL('../../barbearia/js/db.js?v=198',location.origin+'/painel/js/painel.js').href);await DB.set('/'+k,i,d,true);await new Promise(r=>setTimeout(r,300))}", [col, i, d])
+            poe = lambda col, i, d: g.evaluate("async([k,i,d])=>{const {DB}=await import(new URL('../../barbearia/js/db.js?v=199',location.origin+'/painel/js/painel.js').href);await DB.set('/'+k,i,d,true);await new Promise(r=>setTimeout(r,300))}", [col, i, d])
             ler = lambda col: g.evaluate("k=>{const s=Object.keys(localStorage).find(x=>x.endsWith('root_'+k));return JSON.parse(localStorage.getItem(s)||'{}')}", col)
             async def ficha(i):
                 await g.add_style_tag(content='.hrav,#hrav,[class^=hrav]{display:none!important}')

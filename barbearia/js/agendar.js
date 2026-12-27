@@ -1,5 +1,5 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
-import { DB } from './db.js?v=197';
+import { DB } from './db.js?v=199';
 import { mapaLink, intervalo, durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS, aplicaCor } from './core.js?v=178';
 
 import { frasesAviso, parteTxt } from './folga.js?v=1';
@@ -21,7 +21,7 @@ async function iniciar() {
   if (DB.modo === 'demo' && !(await DB.getBar())) {
     // demonstração: cria os dados de exemplo se ainda não existirem neste aparelho
     DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: window.DemoMarca.dono };
-    const { seedDemo } = await import('./seed.js?v=197'); await seedDemo();
+    const { seedDemo } = await import('./seed.js?v=198'); await seedDemo();
   }
   [P.bar,P.servicos,P.barbeiros] = await Promise.all([
     DB.getBar(), DB.query('servicos'), DB.query('barbeiros'), carregarAgora()

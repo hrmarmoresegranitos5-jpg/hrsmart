@@ -2,7 +2,7 @@
 // "Sexta-feira, quem está devendo?" → ouve (reconhecimento de voz do navegador), entende (Gemini com ferramentas),
 // faz (painel da HR Smart, WhatsApp, Instagram, programas do PC pelo Ajudante) e responde falando.
 // Regra de ouro: o que manda mensagem pra alguém só acontece depois do "sim" do Hangel.
-import { DB } from '../../barbearia/js/db.js?v=72';
+import { DB } from '../../barbearia/js/db.js?v=199';
 import { $, $$, esc, brl, dataCurta, diasEntre, hoje, MES_LONGO, telLimpo, waLink, novoId, toast } from '../../barbearia/js/core.js?v=71';
 import { pixCopiaCola } from '../../painel/js/pix.js?v=1';
 

@@ -1,7 +1,7 @@
 // HR Smart · Mercadinho — caixa (PDV) com leitor de código de barras, produtos e estoque, fiado, caixa e relatórios.
 // Mesmo Firebase e mesmo padrão da barbearia: login Google, /acessos/{email}, convite do painel, licença (/licencas/{bid}).
 // Dados de cada mercadinho em /mercadinhos/{bid}/...
-import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=6';
+import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=7';
 import { qrSvg } from './qr.js?v=2';
 const DEMO = DB.modo === 'demo';
 // Demonstração com o nome do mercadinho do cliente: index.html?demo&loja=Mercadinho%20Doce%20Lar (fica guardado neste aparelho)

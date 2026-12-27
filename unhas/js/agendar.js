@@ -1,5 +1,5 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
-import { DB } from './db.js?v=67';
+import { DB } from './db.js?v=68';
 import { esc, brl, hoje, soma, dias, deYmd, DS, MES, MESL, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=67';
 import { RM, usaRamo, paginaDe, CURTO, areasDe, ladosDe, doLado } from './ramos.js?v=67';
 import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=67';

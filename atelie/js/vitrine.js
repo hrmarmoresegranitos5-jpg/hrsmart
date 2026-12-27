@@ -1,5 +1,5 @@
 // Site do ateliê: só lê o que a dona publicou (/atelies/{bid}/vitrine e publico/loja). O pedido vai pelo WhatsApp dela.
-import { DB } from './db.js?v=15';
+import { DB } from './db.js?v=16';
 import { $, esc, brl, dec, zap, toast } from './util.js?v=15';
 const q = new URLSearchParams(location.search); let L, P = [], ab = 'roupa', it, M = null;
 const NM = { roupa: 'Prontas', tecido: 'Tecidos', peca: 'Feitas aqui' }, PC = ['Vestido', 'Vestido de festa', 'Saia', 'Blusa', 'Conjunto', 'Calça', 'Camisa', 'Uniforme', 'Conserto ou ajuste', 'Outra peça'];

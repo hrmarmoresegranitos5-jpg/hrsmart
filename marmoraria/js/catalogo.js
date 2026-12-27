@@ -1,5 +1,5 @@
 // Catálogo online da marmoraria: o cliente escolhe a pedra, diz o que quer fazer e manda o pedido no WhatsApp. Nada é gravado no banco.
-import { DB } from './db.js?v=11';
+import { DB } from './db.js?v=12';
 import { $, esc, brl, tel, telBr, zap, acha, toast } from './util.js?v=11';
 import { quadro, pintaPedras } from './pedra.js?v=11';
 import { iniciais, LOJA_BASE, semear } from './dados.js?v=11';

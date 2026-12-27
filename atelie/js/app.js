@@ -1,7 +1,7 @@
 // Sistema de ateliê · HR Smart. V = telas, A = toques (data-a), F = formulários (data-f). Dados em /atelies/{bid}
-import { DB } from './db.js?v=15';
+import { DB } from './db.js?v=16';
 import * as U from './util.js?v=15';
-import * as N from './nuvem.js?v=15';
+import * as N from './nuvem.js?v=16';
 import { arte, comprovante } from './arte.js?v=15';
 import { MEDIDAS, ETAPAS, PECAS, FORMAS, METROS, TAMS, LOJA_BASE, semear } from './dados.js?v=15';
 const { $, $$, esc, brl, brl0, num, dec, hoje, soma, dias, dBr, dCurta, uid, pri, tel, telBr, zap, acha, pl, toast, foto } = U, r2 = v => Math.round((+v || 0) * 100 + 1e-7) / 100;
@@ -320,7 +320,7 @@ A.criar = async b => { if (!$('#aceTermos').checked) return toast('Marque que le
   let m = null; try { m = JSON.parse(localStorage.getItem('atl_marca')); } catch { } visual(DB.demo ? { cor: '#a4703a', amb: '#1a1512' } : m || {});
   try { await DB.init(); } catch (e) { console.error(e); return telaMsg('Sem conexão', 'Confira a internet e abra de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button>'); }
   if (DB.demo) { DB.bid = 'demo'; DB.user = { email: 'demonstracao', nome: '' }; if (DB.vazio()) await semear(DB, window.ATL_MARCA || {}); return ligar(); }
-  const { ligarEntrada } = await import('./entrada.js?v=15'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
+  const { ligarEntrada } = await import('./entrada.js?v=16'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
   async function seguir(u) {
     if (!u) return EN.inicio(); try { const conv = new URLSearchParams(location.search).get('convite'), ac = await DB.le('/acessos', u.email); if (!u.confirmado && !(ac && ac.uid === u.uid)) { let c = null; if (conv && !ac) try { c = await DB.get('/convites', conv); } catch { } if (!c || c.usado) return EN.confirma(u); }
       if (ac) { DB.bid = ac.bid; if (await DB.le('/atelies', ac.bid)) { if (new URLSearchParams(location.search).has('plano')) setTimeout(() => A.espaco(), 1800); history.replaceState(null, '', location.pathname); return ligar(); } return telaMsg('Este e-mail é de outro sistema', `${esc(u.email)} já entra em outro sistema da HR Smart. Use outro e-mail para o ateliê.`, '<button class="b" data-a="sair">Trocar de conta</button>'); }
