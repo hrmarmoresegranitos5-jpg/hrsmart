@@ -6,7 +6,7 @@ Os outros repositórios (Hr, Cear-, Novo-app, lider…) e os chats seguem ESTES 
 | Arquivo | O que tem |
 |---|---|
 | `PADRAO-HR-SMART.md` | segurança, pagamentos e LGPD (obrigatório) |
-| `PADRAO-VISUAL-HR.md` | aparência, tema claro/escuro, movimento, princípios 1–65 (**59: vidro jateado é a aparência padrão; 60: todo link com foto; 61: aviso flutuante; 62: gestos; 63: botões que respondem; 64: cliente lembrada, escreve o nome uma vez só; 65: som na abertura da HR Smart**) (obrigatório) |
+| `PADRAO-VISUAL-HR.md` | aparência, tema claro/escuro, movimento, princípios 1–66 (**59: vidro jateado é a aparência padrão; 60: todo link com foto; 61: aviso flutuante; 62: gestos; 63: botões que respondem; 64: cliente lembrada, escreve o nome uma vez só; 65: som na abertura da HR Smart**) (obrigatório) |
 | `PADRAO-LOJA-HR.md` | **a loja no dia a dia (23/12/2026)**: não perder cadastro, internet ruim, venda rápida, orçamento, carnê, impressão, estoque, teclado do celular, atualização e virada do sistema antigo; com a tabela do que falta em cada sistema (obrigatório em sistema com caixa, estoque, papel ou equipe) |
 | `PADRAO-ORCAMENTO-HR.md` | **quanto vale cada sistema (25/12/2026)**: o Claude sempre faz o orçamento ao terminar um sistema, uma demonstração de cliente ou uma função grande; tabela única de implantação e mensalidade (obrigatório) |
 | `BIBLIOTECA-PADROES.md` | as referências que o Hangel monta a partir de vídeos (obrigatório) |

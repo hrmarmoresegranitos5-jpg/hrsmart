@@ -10,6 +10,7 @@ import { lerFolga, frasesAviso, diaTxt, parteTxt } from './folga.js?v=1';
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
 const ICO = {
+  som: I('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>'),
   agenda: I('<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r="1" fill="currentColor"/><circle cx="12" cy="14" r="1" fill="currentColor"/>'),
   caixa: I('<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/><circle cx="16.5" cy="14.5" r="1.4"/>'),
   clientes: I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/>'),
@@ -294,7 +295,7 @@ ACT.criarBar = async el => {
       ...serv.map((x, i) => ({ op: 'set', col: 'servicos', id: 's' + (i + 1), data: { nome: x.nome, preco: +x.preco || 0, duracao: +x.duracao || 30, ativo: true, ordem: i + 1 } })),
     ];
     await DB.batch(ops);
-    SS.set('bb_convite', null);
+    SS.set('bb_convite', null); try { sessionStorage.removeItem('hr_som'); LS.setItem('bb_marca', JSON.stringify({ nome, cidade: ($('#cCidade')?.value.trim() || cv.cidade || '').replace(/ - /, ' · '), logo: m.logo || '' })); } catch {} // o sistema criado abre com a marca e o som dele
     location.href = location.pathname;
   } catch (e) { console.error(e); if (el) el.disabled = false; toast('Erro ao criar: ' + (e.code || e.message), 'erro'); }
 };
@@ -491,6 +492,9 @@ function aplicaFundo() {
 }
 // escolher o fundo: toca e já vê; vale pra todos os aparelhos da barbearia
 const CORES_MARCA = [['Dourado', '#c9a35b'], ['Prata', '#b8bec7'], ['Azul', '#4f8fe0'], ['Vermelho', '#d9534f'], ['Verde', '#3fbf7f'], ['Roxo', '#9b7be0'], ['Laranja', '#e08a3c'], ['Rosa', '#e07aa8']];
+ACT.cfgDetalhes = () => sheet(`${sh('Detalhes do aplicativo', 'Como o sistema abre com a marca da barbearia')}${HRDetalhes.html({
+  marca: () => ({ nome: S.bar.nome, sub: (S.bar.cidade || '').replace(/ - /, ' · '), logo: S.bar.logo || '', cor: S.bar.cor || COR_PADRAO, amb: '#121110', som: S.bar.somAb, anim: S.bar.animAb }),
+  salva: async d => { await DB.saveBar(d); S.bar = { ...S.bar, ...d }; marcaDaBarbearia(); }, erro: () => toast('Não salvou. Confira a internet.', 'erro') })}`);
 ACT.cfgFundo = () => {
   const at = FUNDOS[S.bar.fundo] ? S.bar.fundo : 'logo', cor = S.bar.cor || COR_PADRAO, propria = !CORES_MARCA.some(c => c[1] === cor);
   sheet(`${sh('Aparência', 'A cor e o fundo da barbearia. Vale no sistema, no site de agendar e no cartão fidelidade')}
@@ -2168,13 +2172,13 @@ function vMais() {
       <input type="checkbox" class="fn-in" data-in="fnMod" data-m="${m.id}" ${modOn(m.id) ? 'checked' : ''} aria-label="${esc(m.nome)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>`).join('')}
     <label class="fn ${S.bar.natal === true ? 'on' : ''}"><span class="fn-ic">🎄</span><span class="fn-t"><b>Tema de Natal</b><small>Luzinhas e a logo desejando "Feliz aniversário, Jesus!" no sistema, no agendamento e no cartão</small></span>
       <input type="checkbox" class="fn-in" data-in="natalSw" ${S.bar.natal === true ? 'checked' : ''} aria-label="Tema de Natal"><span class="fn-sw" aria-hidden="true"><i></i></span></label>
-    ${window.HRSom && !S.bar.logo ? `<label class="fn ${HRSom.ligado() ? 'on' : ''}"><span class="fn-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg></span><span class="fn-t"><b>Som ao abrir</b><small>Batida na abertura da HR Smart, só neste aparelho</small></span><input type="checkbox" class="fn-in" data-hrsom onchange="this.closest('.fn').classList.toggle('on',this.checked)" ${HRSom.ligado() ? 'checked' : ''} aria-label="Som ao abrir"><span class="fn-sw" aria-hidden="true"><i></i></span></label>` : ''}
     <button class="fn-pedir" data-act="pedirHR"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande a foto da tela com a legenda: a gente ajusta pra você.</small></span>${ICO.r}</button></section>
   <div class="set">
     <button class="set-i so-mob" data-act="ir" data-v="relatorios">${ICO.rel}<span><b>Relatórios</b><small>Faturamento, lucro, equipe a pagar, perfumes vendidos</small></span>${ICO.r}</button>
     ${modOn('zap') ? `<button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Conversas com clientes, respostas e avisos automáticos</small></span>${ICO.r}</button>` : ''}
     ${it('cfgBar', ICO.store, 'Barbearia e horários', `${esc(S.bar.nome)} · intervalo de ${intervalo(S.bar)} min`)}
     ${it('cfgFundo', ICO.store, 'Aparência: cor e fundo', `${(CORES_MARCA.find(c => c[1] === (S.bar.cor || COR_PADRAO)) || ['Cor própria'])[0]} · ${FUNDOS[S.bar.fundo] || FUNDOS.logo}`)}
+    ${window.HRDetalhes ? it('cfgDetalhes', ICO.som, 'Detalhes do aplicativo', 'Som e animação de quando abre') : ''}
     ${it('cfgServ', ICO.scissor, 'Cortes e preços', `${ativosS().length} serviços`)}
     ${it('cfgPlano', ICO.cash, 'Pró-labore e custos fixos', `${(plano().modo || 'pct') === 'fixo' ? `Pró-labore fixo ${brl(plano().prolabore)}` : `Pró-labore ${plano().pct || PRO_PCT}% do lucro`} · ${(plano().fixos || []).length} contas fixas`)}
     ${it('cfgPag', ICO.cash, 'Equipe e pagamentos', resumoEquipe())}
@@ -6476,7 +6480,7 @@ const exeUrl = () => 'https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releas
 function marcaDaBarbearia() {
   try {
     if (S.bar?.nome) document.title = S.bar.nome;
-    const mk = { nome: S.bar.nome, cidade: (S.bar.cidade || '').replace(/ - /, ' · '), logo: S.bar.logo || '' };
+    const mk = { nome: S.bar.nome, cidade: (S.bar.cidade || '').replace(/ - /, ' · '), logo: S.bar.logo || '', cor: S.bar.cor || '', som: S.bar.somAb || '', anim: S.bar.animAb || '' };
     try { if (DB.modo !== 'demo') LS.setItem('bb_marca', JSON.stringify(mk)); } catch {}
     window.introMarca?.(mk);
     const ic = S.bar?.logo; if (!ic) return; // sem logo do cliente: fica a da HR Smart

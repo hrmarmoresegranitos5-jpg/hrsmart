@@ -34,3 +34,19 @@
 .ab-viva.ab-sai{opacity:1;transform:none;clip-path:circle(0 at 50% 44%);transition:clip-path .62s cubic-bezier(.6,0,.2,1)}.ab-viva:not(.ab-2){clip-path:circle(150% at 50% 44%)}.ab-viva.ab-sai:not(.ab-2){clip-path:circle(0 at 50% 44%)}.ab-viva.ab-sai .ab-marca{transform:translate(-50%,-50%) scale(.7);opacity:0;transition:transform .4s,opacity .3s}
 .ab-viva.ab-2.ab-sai{clip-path:none;opacity:0;transition:opacity .4s}
 @media (prefers-reduced-motion:reduce){.ab-viva *,.ab-viva::before,.ab-viva::after{animation:none!important;transition:none!important}.ab-viva .ab-nome b span,.ab-viva .ab-nome small{opacity:1;transform:none;filter:none}.av-aro circle{stroke-dashoffset:0}.ab-viva canvas{display:none}}
+
+/* marca do cliente, duas animações. forte: a logo cai com peso e a tela treme de leve; delicada: chega flutuando e solta pétalas (viva.js) */
+.av-forte .ab-logo,.av-forte.ab-1 .ab-logo{opacity:0;filter:none;transform:scale(2.5);transition:width .7s,height .7s}.av-forte.ab-1 .ab-logo{animation:av-cai calc(.62s*var(--v)) linear both}@keyframes av-cai{0%,38%{opacity:0;transform:scale(2.5)}62%{opacity:.55}100%{opacity:1;transform:none}}
+.av-forte.ab-1 .ab-marca{animation:av-treme calc(.34s*var(--v)) linear calc(.62s*var(--v))}@keyframes av-treme{0%{translate:0 0}18%{translate:0 9px}40%{translate:-3px -5px}62%{translate:2px 3px}82%{translate:-1px -1px}100%{translate:0 0}}
+.av-forte.ab-1 .av-aro circle{animation-duration:calc(.5s*var(--v));animation-delay:calc(.62s*var(--v))}.av-forte.ab-1 .av-aro circle+circle{animation-delay:calc(.7s*var(--v))}
+.av-forte.ab-1 .ab-nome b span{animation-duration:calc(.38s*var(--v));animation-delay:calc((.74s + var(--i)*.022s)*var(--v))}
+.av-delicada .ab-logo{transform:scale(.8) translateY(22px)}.av-delicada.ab-1 .ab-logo{transition:opacity calc(.6s*var(--v)) ease calc(.24s*var(--v)),transform calc(1.1s*var(--v)) cubic-bezier(.2,.9,.25,1) calc(.2s*var(--v)),filter calc(.7s*var(--v)) ease calc(.24s*var(--v)),width .7s,height .7s}
+.ab-avulsa{z-index:10000;cursor:pointer}.av-forte.ab-2 .ab-logo{opacity:1!important;transform:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){.ab-viva .ab-logo{opacity:1!important;transform:none!important;filter:none!important}}
+/* tema da loja (temas.js): a logo aparece do jeito da cena */
+.ab-viva canvas.av-cima{z-index:3}.av-tema .av-aro,.av-tema .av-brilho{display:none}.av-tema:not(.ab-2) .ab-nome{margin-top:46px;transition:none}
+.av-tema .ab-logo,.av-tema.ab-1 .ab-logo{filter:none;transform:none;opacity:0;transition:width .7s,height .7s}.av-tema.ab-1 .ab-logo{animation:av-surge calc(.42s*var(--v)) ease calc(.3s*var(--v)) both}@keyframes av-surge{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+.av-t-barbearia.ab-1 .ab-logo{animation:av-corta calc(.34s*var(--v)) linear calc(.25s*var(--v)) both}@keyframes av-corta{from{opacity:1;clip-path:polygon(-40% 0,-60% 100%,-60% 100%,-40% 0)}to{opacity:1;clip-path:polygon(-40% 0,170% 0,120% 100%,-60% 100%)}}
+.av-t-marmoraria.ab-1 .ab-logo{animation:av-abre calc(.14s*var(--v)) ease-out calc(.55s*var(--v)) both}@keyframes av-abre{from{opacity:1;clip-path:circle(0)}to{opacity:1;clip-path:circle(51%)}}
+.av-t-olhar.ab-1 .ab-logo{animation:av-olho calc(.5s*var(--v)) cubic-bezier(.2,.7,.2,1) calc(.02s*var(--v)) both}@keyframes av-olho{from{opacity:1;clip-path:ellipse(50% 0 at 50% 50%)}to{opacity:1;clip-path:ellipse(50% 51% at 50% 50%)}}
+.av-tema.ab-2 .ab-logo{opacity:1!important;animation:none!important;clip-path:none!important}.av-tema.ab-2 .ab-nome{margin-top:12px}
