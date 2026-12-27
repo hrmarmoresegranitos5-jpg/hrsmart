@@ -1,0 +1,21 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+15%",
+ "tom": "+7Hz",
+ "falas": [
+  ["abre", "Olimpo Store! Olha só como ficaria o sistema da sua loja!"],
+  ["site", "O link da sua bio vira um site completo, com foto, preço e parcela!"],
+  ["peca", "O cliente escolhe a cor, o tamanho, e só compra o que tem no estoque!"],
+  ["pede", "Fechou a sacola, o pedido já sai pronto pro seu WhatsApp!"],
+  ["chega", "E cai no seu painel na mesma hora! Confirmou, o estoque baixa sozinho!"],
+  ["vende", "No balcão, bipou, vendeu! Ele calcula as parcelas, e mostra quanto cai na sua conta!"],
+  ["cupom", "E o cupom já sai na impressora, com o nome da sua loja!"],
+  ["troca", "Trocou? A peça volta pro estoque sozinha!"],
+  ["rede", "Caiu a internet? Continua vendendo! Depois sobe tudo sozinho!"],
+  ["nota", "Chegou mercadoria? Tira foto da nota, e a inteligência artificial lê tudo pra você!"],
+  ["estoque", "Está acabando? O sistema avisa, por tamanho e por cor!"],
+  ["carne", "Vende no carnê? Ele mostra quem deve, quem atrasou, e já cobra pelo WhatsApp!"],
+  ["lucro", "E no fim do mês, você sabe quanto vendeu, e quanto lucrou de verdade!"],
+  ["fim", "Gostou? Responde aqui, que a Agá érre Smart monta a demonstração pra você testar!"]
+ ]
+}
