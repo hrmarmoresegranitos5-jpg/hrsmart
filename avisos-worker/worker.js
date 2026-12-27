@@ -111,7 +111,7 @@ async function avisosManutencao(env, agora = Date.now()) {
     for (const k of l.keys) try {
       const bid = k.name.slice(3), n = (JSON.parse(await env.AVISOS.get(k.name) || '{}'))[dia], marca = `udm:${bid}:${dia}`; if (!n || await env.AVISOS.get(marca)) continue;
       await env.AVISOS.put(marca, '1', { expirationTtl: 2 * 86400 });
-      await mandarPara(env, (await aparelhos(env, bid)).filter(a => a.papel === 'dono'), { titulo: n === 1 ? 'Uma cliente na hora da manutenção' : `${n} clientes na hora da manutenção`, texto: 'As mensagens já estão prontas. Toque para conferir e enviar.', tag: 'manut-' + dia, url: './#atendente' });
+      await mandarPara(env, (await aparelhos(env, bid)).filter(a => a.papel === 'dono'), { tipo: 'lembrete', titulo: 'Lembrete', texto: `${n === 1 ? 'Uma cliente' : n + ' clientes'} na hora da manutenção\nAs mensagens já estão prontas. Confira e envie.`, tag: 'manut-' + dia, url: './#atendente' });
     } catch (e) { console.log('manutencao', e); }
     cursor = l.list_complete ? null : l.cursor;
   } while (cursor);
@@ -260,7 +260,7 @@ async function conversa(req, env, rota, res, cors) {
 }
 
 export default {
-  async scheduled(ev, env, ctx) { if (ev.cron !== USO_CRON) ctx.waitUntil(avisosManutencao(env, ev.scheduledTime)); ctx.waitUntil(usoVigia(env).catch(e => console.log('uso', Array.isArray(e) ? e[1] : e))); },
+  async scheduled(ev, env, ctx) { if (ev.cron !== USO_CRON) return ctx.waitUntil(avisosManutencao(env, ev.scheduledTime)); ctx.waitUntil(usoVigia(env).catch(e => console.log('uso', Array.isArray(e) ? e[1] : e))); },
   async fetch(req, env, ctx) {
     const org = req.headers.get('Origin') || '', livre = new URL(req.url).pathname === '/hr/pedido', cors = { 'Access-Control-Allow-Origin': livre ? '*' : ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type,x-conversa', 'Vary': 'Origin' };
     const res = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...cors, 'content-type': 'application/json' } });
