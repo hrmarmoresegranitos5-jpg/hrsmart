@@ -1,0 +1,38 @@
+# Cérebro HR com a nuvem imitada: contagem dos bancos sem abrir documento, parte sem permissão, API com erro, API fora e sem internet.
+import asyncio, json, sys
+from playwright.async_api import async_playwright
+ruim = 0
+def ok(n, c, x=''):
+    global ruim; ruim += (not c); print('ok ' if c else 'ERRO', n, x if not c else '')
+FS = """
+const D={hrsm:{config:{admins:['h@x.com'],diasAviso:5}},hrsm_clientes:{c1:{empresa:'Loja <b>Um</b>',status:'ativo',bid:'b1',inicio:'2099-01',plano:{valor:50,dia:5},links:[{nome:'Site',url:'https://caiu.exemplo/'}]}},hrsm_cobrancas:{},licencas:{},barbearias:{b1:{nome:'Barbearia Um'}},mercadinhos:{m1:{nome:'Mercado Um'}},estudios:{e1:{nome:'Studio Um'}},marmorarias:{},atelies:{},convites:{},envios:{},hrsm_pedidos:{}};
+const F={}, sn=c=>{const d=Object.entries(D[c]||{}).map(([id,v])=>({id,data:()=>v}));return{docs:d,empty:!d.length,metadata:{fromCache:false},docChanges:()=>d}};window.__docs=[];window.__conta=[];
+export const initializeFirestore=()=>F,getFirestore=()=>F,memoryLocalCache=()=>0,persistentLocalCache=()=>0,persistentMultipleTabManager=()=>0,terminate=async()=>{};
+export const collection=(f,p)=>({p,w:[]}),query=(r,...w)=>({p:r.p,w}),where=(...a)=>a,doc=(f,c,i)=>({c,i});
+export const onSnapshot=(q,o,cb)=>{setTimeout(()=>cb(sn(q.p)),20);return()=>{}},getDocs=async q=>{__docs.push(q.p);return sn(q.p)},getDocsFromServer=async q=>sn(q.p);
+export const getDoc=async r=>{const v=(D[r.c]||{})[r.i];return{id:r.i,exists:()=>!!v,data:()=>v,metadata:{fromCache:false}}},setDoc=async()=>{},deleteDoc=async()=>{},writeBatch=()=>({set(){},delete(){},commit:async()=>{}}),increment=n=>n;
+export const getCountFromServer=async q=>{__conta.push([q.p,q.w]);if(q.p.endsWith('/estoque_movs'))throw Object.assign(new Error('x'),{code:'permission-denied'});return{data:()=>({count:q.w.length?3:100})}};
+"""
+AU = "export const getAuth=()=>({currentUser:{getIdToken:async()=>'t'}}),getRedirectResult=async()=>{},onAuthStateChanged=(a,cb)=>setTimeout(()=>cb({uid:'u',email:'h@x.com',displayName:'Hangel'}),20),signOut=async()=>{};export class GoogleAuthProvider{}"
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); c = await b.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR', timezone_id='America/Bahia', service_workers='block'); g = await c.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e)[:300]))
+        async def rota(r):
+            u = r.request.url; js = lambda t: r.fulfill(status=200, content_type='text/javascript', headers={'access-control-allow-origin': '*'}, body=t)
+            if 'localhost' in u: return await r.continue_()
+            if 'firebase-firestore' in u: return await js(FS)
+            if 'firebase-auth' in u: return await js(AU)
+            if 'firebase-app' in u: return await js('export const initializeApp=()=>({}),getApp=()=>({})')
+            if 'caiu.exemplo' in u: return await r.abort()
+            if 'carteira' in u: return await r.fulfill(status=500, headers={'access-control-allow-origin': '*'}, body='{}')
+            await r.fulfill(status=200, headers={'access-control-allow-origin': '*'}, content_type='application/json', body='{}')
+        await c.route('**/*', rota); await g.goto('http://localhost:8765/painel/index.html'); await g.wait_for_selector('.cb-en'); await g.wait_for_timeout(1500)
+        await g.evaluate('__docs.length=0'); await g.locator('.cb-en').click(); await g.wait_for_timeout(2500); t = await g.inner_text('#cerebro')
+        ok('leu os bancos', 'Bancos lidos agora' in t, t[:200]); ok('avisa que faltou uma parte', 'uma parte não carregou' in t)
+        docs = await g.evaluate('__docs'); ok('não abriu documento de cliente', not [d for d in docs if '/' in d], docs)
+        n = await g.evaluate('__conta'); w = [x for x in n if x[1]]; ok('14 dias por loja', len(w) == 42, len(w)); ok('filtro do dia', w[0][1][0][1] == '>=' and w[0][1][1][1] == '<', w[0])
+        ok('soma por semana', '21 agendamentos em 7 dias' in t and '21 vendas em 7 dias' in t, t); ok('3 hoje', '3 hoje' in t)
+        ok('endereço fora', 'Loja <b>Um</b>: Site não respondeu' in t); ok('API com erro 500 aparece fora', 'Carteira do Google não respondeu' in t); ok('nó das APIs', '4/6' in t, t[:300])
+        m = await g.evaluate('__conta.length'); await g.evaluate("[...document.querySelectorAll('[data-act=ir]')].find(x=>x.dataset.v==='inicio').click()"); await g.wait_for_timeout(300); await g.locator('.cb-en').click(); await g.wait_for_timeout(800); ok('não lê de novo antes de 10 min', await g.evaluate('__conta.length') == m)
+        await c.set_offline(True); await g.wait_for_timeout(300); await g.locator('[data-act=cbLer]').click(); await g.wait_for_timeout(500); ok('sem internet guarda o último', '21 agendamentos' in await g.inner_text('#cerebro')); ok('sem erro', not er, er); await b.close()
+asyncio.run(main()); print('problemas:', ruim); sys.exit(bool(ruim))
