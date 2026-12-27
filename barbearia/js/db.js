@@ -44,7 +44,7 @@ export const DB = {
       import(FB + 'firebase-app.js'), import(FB + 'firebase-firestore.js'),
       publico ? null : import(FB + 'firebase-auth.js')
     ]);
-    const app = sdk.initializeApp(cfg);
+    const app = sdk.initializeApp(cfg, window.FB_APP); // o painel usa uma gaveta só dele (FB_APP), para não travar nem deslogar os sistemas abertos no mesmo celular
     ff = firestore;
     if (login) {
       fa = login;

@@ -8,14 +8,19 @@ let ff, fa, fs, auth, mem = {}; const subs = new Set(), PQ = new URLSearchParams
 if (demo) try { Object.keys(localStorage).filter(k => k.startsWith('marm_demo_') && !k.startsWith(`marm_demo_v7_${DIA}`)).forEach(k => localStorage.removeItem(k)); } catch { } // a demonstração recomeça todo dia e a cada versão, sempre com clientes de hoje e as funções novas
 const salva = () => { try { localStorage.setItem(K, JSON.stringify(mem)); } catch { } subs.forEach(f => f()); };
 
+// Cada sistema com a sua gaveta de login e de dados: no mesmo celular, o painel ou outro sistema aberto por trás travava este ("Sem conexão" com a internet boa).
+// Aparelho que já usava continua na gaveta antiga: não sai da conta nem perde o que ainda não subiu.
+const GAVETA = (() => { try { let g = localStorage.getItem('marm_gaveta'); if (g === null) localStorage.setItem('marm_gaveta', g = localStorage.getItem('marm_marca') ? '' : 'marmoraria'); return g || undefined; } catch { return undefined; } })();
+const semCopia = () => { try { return !!sessionStorage.getItem('marm_sem_copia'); } catch { return false; } };   // só nesta abertura: a cópia do aparelho travou, lê direto da nuvem
+
 export const DB = {
   demo, bid: '', user: null,
   async init(publico) {
     publica = !!publico;
     if (demo) { try { mem = JSON.parse(localStorage.getItem(K) || '{}'); } catch { mem = {}; } return; }
     const [a, f, l] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-firestore.js'), publico ? null : import(FB + 'firebase-auth.js')]);
-    const app = a.initializeApp(cfg); ff = f; fa = l;
-    try { fs = ff.initializeFirestore(app, publico ? {} : { localCache: ff.persistentLocalCache({ tabManager: ff.persistentMultipleTabManager() }) }); } catch { fs = ff.getFirestore(app); }
+    const app = a.initializeApp(cfg, publico ? undefined : GAVETA); ff = f; fa = l;
+    try { fs = ff.initializeFirestore(app, publico ? {} : { localCache: semCopia() ? ff.memoryLocalCache() : ff.persistentLocalCache({ tabManager: ff.persistentMultipleTabManager() }) }); } catch { fs = ff.getFirestore(app); }
     if (l) { auth = l.getAuth(app); auth.languageCode = 'pt'; }
   },
   onAuth(cb) { return fa.onAuthStateChanged(auth, u => { this.user = u ? { uid: u.uid, email: (u.email || '').toLowerCase(), nome: u.displayName || '', confirmado: u.emailVerified !== false } : null; cb(this.user); }); },
@@ -40,7 +45,7 @@ export const DB = {
       if (!/popup-closed|cancelled/.test(e.code)) throw e;
     }
   },
-  async sair() { await fa.signOut(auth); try { await ff.terminate(fs); await ff.clearIndexedDbPersistence(fs); } catch { } location.reload(); },   // apaga a cópia dos dados deste aparelho
+  async sair() { await fa.signOut(auth); try { await Promise.race([(async () => { await ff.terminate(fs); await ff.clearIndexedDbPersistence(fs); })(), new Promise(k => setTimeout(k, 3000))]); } catch { } location.reload(); },   // apaga a cópia dos dados deste aparelho
   token: () => auth?.currentUser?.getIdToken(),
 
   c(col) { return col[0] === '/' ? col.slice(1) : `marmorarias/${this.bid}/${col}`; },
@@ -49,12 +54,15 @@ export const DB = {
     if (demo) { const v = mem[this.c(col)]?.[id]; return v ? { id, ...copia(v) } : null; }
     const d = await ff.getDoc(this.ref(col, id)); return d.exists() ? { id: d.id, ...d.data() } : null;
   },
+  // a internet está boa e a nuvem responde? Então quem travou foi a cópia do aparelho
+  async nuvemResponde() { try { const r = await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/acessos/${encodeURIComponent(this.user.email)}`, { headers: { Authorization: 'Bearer ' + await this.token() }, cache: 'no-store', signal: AbortSignal.timeout(6000) }); return r.status < 500 && r.status !== 401; } catch { return false; } },
   // Leitura que não confunde "não existe" com "não consegui ler" (PADRAO-LOJA-HR, regras 2 e 3)
   async le(col, id, vezes = 5) {
     if (demo) return this.get(col, id);
     for (let n = 1; ; n++) {
       try { const d = await ff.getDoc(this.ref(col, id)); if (d.exists()) return { id: d.id, ...d.data() }; if (!d.metadata.fromCache) return null; }
       catch (e) { if (e.code === 'permission-denied') return null; console.warn('leitura', col, n, e.code || e); }
+      if (n >= vezes && navigator.onLine && !semCopia() && await this.nuvemResponde()) { try { sessionStorage.setItem('marm_sem_copia', '1'); location.reload(); await new Promise(() => { }); } catch { } }
       if (n >= vezes || !navigator.onLine) throw Object.assign(new Error('sem leitura'), { code: 'sem-leitura' });
       await new Promise(k => setTimeout(k, 500 * n));
     }

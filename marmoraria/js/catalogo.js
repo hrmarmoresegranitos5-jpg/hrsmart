@@ -1,8 +1,8 @@
 // Catálogo online da marmoraria: o cliente escolhe a pedra, diz o que quer fazer e manda o pedido no WhatsApp. Nada é gravado no banco.
-import { DB } from './db.js?v=9';
-import { $, esc, brl, tel, telBr, zap, acha, toast } from './util.js?v=9';
-import { quadro, pintaPedras } from './pedra.js?v=9';
-import { iniciais, LOJA_BASE, semear } from './dados.js?v=9';
+import { DB } from './db.js?v=11';
+import { $, esc, brl, tel, telBr, zap, acha, toast } from './util.js?v=11';
+import { quadro, pintaPedras } from './pedra.js?v=11';
+import { iniciais, LOJA_BASE, semear } from './dados.js?v=11';
 const q = new URLSearchParams(location.search), S = { l: null, itens: [], tab: 'pedra', cat: '', q: '', sel: new Set() }; if (window.HRCliente) HRCliente.demo = DB.demo;
 const X = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>', ABAS = { pedra: 'Pedras', cuba: 'Cubas', ac: 'Acessórios' };
 const preco = x => S.l.precos && x.preco ? `${x.tipo === 'pedra' ? 'a partir de ' : ''}${brl(x.preco)}${x.tipo === 'pedra' ? ' o m²' : ''}` : '';
