@@ -34,6 +34,7 @@
   // prazo da confiança vencido e ainda devendo: volta a ficar suspenso
   B.clientes.forEach(c => { if (c.confia && c.confia < hj()) { delete c.confia; if (c.voltaSusp) c.st = 'suspenso'; delete c.voltaSusp; } });
 
+  const X = window.EXTRA = {}; // extra.js completa aqui: atendente, cuidar, crescer, ligações e perguntas
   // ---------- peças ----------
   const T = (t, c = '') => `<span class="t ${c}">${t}</span>`, av = (n, c = '') => `<i class="av ${c}" style="font-style:normal">${x(/^\d/.test(n) ? n : n.split(' ').map(p => p[0]).slice(0, 2).join(''))}</i>`;
   const est = c => emQueda(c) && c.st === 'ativo' ? T('Sem sinal', 'mal') : c.st === 'suspenso' ? T('Suspenso', 'mal') : conf(c) ? T('Até ' + dt(c.confia), 'at') : aberta(c) && atras(aberta(c)) ? T('Atrasado', 'at') : T('Em dia', 'bom');
@@ -51,13 +52,13 @@
   const P = {
     inicio() {
       const s = soma(), nov = B.os.filter(o => o.st === 'novo'), hjOS = B.os.filter(o => o.dia === hj()), pr = B.clientes.filter(c => c.st === 'ativo' && !conf(c) && aviso15(c) === 15), bx = B.est.filter(e => e.q < e.min), qs = B.quedas.filter(q => !q.fim), max = Math.max(...B.hist.map(h => h.v), s.rec);
-      return `<h1>${['Bom dia', 'Boa tarde', 'Boa noite'][(h => h < 12 ? 0 : h < 18 ? 1 : 2)(new Date().getHours())]}!</h1>${card('ini', 'Início', ['Os números mudam sozinhos quando alguém paga ou pede instalação.', 'O que precisa de você fica logo abaixo.'], tour().slice(0, 2))}<div class="g2 g4">
+      return `<h1>${['Bom dia', 'Boa tarde', 'Boa noite'][(h => h < 12 ? 0 : h < 18 ? 1 : 2)(new Date().getHours())]}!</h1>${card('ini', 'Início', ['Os números mudam sozinhos quando alguém paga ou pede instalação.', 'O que precisa de você fica logo abaixo.'], tour(1).slice(0, 2))}${X.inicio?.() || ''}<div class="g2 g4">
       <button class="c vj-cartao k" data-a="ir" data-v="p/clientes"><small>Clientes ativos</small><strong>${B.clientes.filter(c => c.st === 'ativo').length}</strong><em>${B.clientes.filter(c => c.st === 'suspenso').length} suspensos</em></button>
       <button class="c vj-cartao k" data-a="ir" data-v="p/resultado"><small>Entrou em 30 dias</small><strong>${R0(s.rec)}</strong><em>${R0(s.vir)} a vencer</em></button>
       <button class="c vj-cartao k" data-a="ir" data-v="p/cobrancas"><small>Em atraso</small><strong>${R0(s.atr)}</strong><em>${pl(s.nAtr, 'cliente', 'clientes')}</em></button>
       <button class="c vj-cartao k" data-a="ir" data-v="p/chamados"><small>Visitas de hoje</small><strong>${hjOS.length}</strong><em>${(n => pl(n, 'pronta', 'prontas'))(hjOS.filter(o => o.st === 'feito').length)}</em></button></div>
       <div class="dois"><section><h2>Precisa de você</h2><div class="c vj-cartao" id="precisa">${qs.map(q => `<button class="li" data-a="ir" data-v="p/rede">${av('Q', 'mal')}<span><b>Queda em ${x(q.bairro)}</b><small>${q.n} clientes avisados</small></span>${I(G.seta)}</button>`).join('')}${nov.map(o => { const q = quem(o); return `<button class="li" data-a="os" data-id="${o.id}">${av(q.nome, 'at')}<span><b>${o.site ? 'Novo pedido de instalação' : x(o.tipo)}</b><small>${x(q.nome)}, ${x(q.bairro)}</small></span>${T('Marcar', 'at')}</button>`; }).join('')}
-      ${pr.length ? `<button class="li" data-a="ir" data-v="p/cobrancas">${av('15')}<span><b>${pl(pr.length, 'aviso venceu', 'avisos venceram')} os 15 dias</b><small>Já dá para suspender, se quiser</small></span>${I(G.seta)}</button>` : ''}${bx.map(e => `<button class="li" data-a="ir" data-v="p/estoque">${av(e.n, 'at')}<span><b>${x(e.n)} acabando</b><small>Tem ${e.q}, o mínimo é ${e.min}</small></span>${I(G.seta)}</button>`).join('')}</div></section>
+      ${pr.length ? `<button class="li" data-a="ir" data-v="p/cobrancas">${av('15')}<span><b>${pl(pr.length, 'aviso venceu', 'avisos venceram')} os 15 dias</b><small>Já dá para suspender, se quiser</small></span>${I(G.seta)}</button>` : ''}${X.precisa?.() || ''}${bx.map(e => `<button class="li" data-a="ir" data-v="p/estoque">${av(e.n, 'at')}<span><b>${x(e.n)} acabando</b><small>Tem ${e.q}, o mínimo é ${e.min}</small></span>${I(G.seta)}</button>`).join('')}</div></section>
       <section><h2>Recebido por mês</h2><div class="c vj-cartao"><div class="bar">${[...B.hist, { m: B.mes, v: s.rec }].map((h, i) => `<div>${(h.v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil<i style="height:${h.v / max * 74}%;animation-delay:${i * 60}ms"></i>${h.m}</div>`).join('')}</div></div></section></div>`;
     },
     clientes() {
@@ -71,7 +72,7 @@
         <div class="bs"><button class="b p" data-a="cobrar" data-id="${f.id}">${I(G.zap)}Cobrar</button><button class="b" data-a="recebi" data-id="${f.id}">${I(G.ok)}Recebi</button>${c.st === 'ativo' && !conf(c) && n === 15 ? `<button class="b" data-a="suspender" data-id="${c.id}">Suspender</button>` : ''}</div></div>`; }).join('') || vazio('Ninguém devendo. Tudo em dia!'),
         vencer: () => vi.slice(0, 40).map(f => { const c = cli(f.c); return `<div class="c vj-cartao li">${av(c.nome)}<span><b>${x(c.nome)}</b><small>Vence ${qd(f.venc)}</small></span><b>${R(f.valor)}</b></div>`; }).join('') || vazio('Nenhuma fatura para vencer.'),
         pagas: () => pg.slice(0, 40).map((f, i) => { const c = cli(f.c); return `<div class="c vj-cartao li">${av(c.nome)}<span><b>${x(c.nome)}</b><small>${f.forma}, ${dias(f.pago) ? dt(f.pago) : 'agora há pouco'}${f.forma === 'Pix' ? '<br>Baixa automática' : ''}</small></span><b style="color:var(--bom)">${R(f.valor)}</b></div>`; }).join('') };
-      return `<h1>Cobranças</h1>${card('cob', 'Cobranças', ['Toque em Cobrar: a mensagem sai pronta, com valor e Pix.', 'O aviso conta 15 dias. Antes disso o botão de suspender nem aparece.', 'Tocou em Recebi, a internet é religada.'], tour().slice(2, 4))}${seg('cob', [['atrasados', 'Atrasados ' + at.length], ['vencer', 'A vencer ' + vi.length], ['pagas', 'Pagas']])}<div class="lst">${h[U.cob]()}</div>`;
+      return `<h1>Cobranças</h1>${card('cob', 'Cobranças', ['Toque em Cobrar: a mensagem sai pronta, com valor e Pix.', 'O aviso conta 15 dias. Antes disso o botão de suspender nem aparece.', 'Tocou em Recebi, a internet é religada.'], tour(1).slice(2, 4))}${seg('cob', [['atrasados', 'Atrasados ' + at.length], ['vencer', 'A vencer ' + vi.length], ['pagas', 'Pagas']])}<div class="lst">${h[U.cob]()}</div>`;
     },
     chamados() {
       const l = B.os.filter(o => U.os === 'abertos' ? o.st !== 'feito' : o.st === 'feito'), o = { novo: 0, caminho: 1, fazendo: 1, agendado: 2 }; l.sort((a, b) => (o[a.st] ?? 9) - (o[b.st] ?? 9) || (a.dia - b.dia));
@@ -161,7 +162,7 @@
   }
   function ficha(id) {
     const c = cli(id), f = aberta(c), q = f && atras(f);
-    abre(x(c.nome), `<p style="margin-bottom:8px">${est(c)}</p><div class="ln"><span>Plano</span><b>${nm(c.plano)}, ${R(plano(c.plano).preco)}</b></div><div class="ln"><span>Endereço</span><b>${x(c.rua)}<br>${x(c.bairro)}</b></div><div class="ln"><span>WhatsApp</span><b>${c.tel}</b></div><div class="ln"><span>Caixa e porta</span><b>${c.cx}, porta ${c.porta}</b></div><div class="ln"><span>Sinal</span><b>${String(c.sinal).replace('.', ',').replace('-', '−')} dBm ${T(sinalDiz(c.sinal)[0], sinalDiz(c.sinal)[1])}</b></div><div class="ln"><span>${c.equip.m}</span><b>${c.equip.s}</b></div>${f ? `<div class="ln"><span>Fatura</span><b>${R(f.valor)}, ${q ? 'venceu' : 'vence'} ${dt(f.venc)}</b></div>` : ''}
+    abre(x(c.nome), `<p style="margin-bottom:8px">${est(c)}</p><div class="ln"><span>Plano</span><b>${nm(c.plano)}, ${R(plano(c.plano).preco)}</b></div><div class="ln"><span>Endereço</span><b>${x(c.rua)}<br>${x(c.bairro)}</b></div><div class="ln"><span>WhatsApp</span><b>${c.tel}</b></div><div class="ln"><span>Caixa e porta</span><b>${c.cx}, porta ${c.porta}</b></div><div class="ln"><span>Sinal</span><b>${c.semSinal ? 'A medir' : `${String(c.sinal).replace('.', ',').replace('-', '−')} dBm ${T(sinalDiz(c.sinal)[0], sinalDiz(c.sinal)[1])}`}</b></div><div class="ln"><span>${c.equip.m}</span><b>${c.equip.s}</b></div>${f ? `<div class="ln"><span>Fatura</span><b>${R(f.valor)}, ${q ? 'venceu' : 'vence'} ${dt(f.venc)}</b></div>` : ''}
       <div class="bs">${q ? `<button class="b p" data-a="cobrar" data-id="${f.id}">${I(G.zap)}Cobrar</button><button class="b" data-a="recebi" data-id="${f.id}">${I(G.ok)}Recebi</button>${B.cfg.confianca && !conf(c) ? `<button class="b" data-a="confiar" data-id="${c.id}">${I(G.rel)}Liberar 3 dias</button>` : ''}` : ''}<button class="b" data-a="visita" data-id="${c.id}">${I(G.os)}Abrir chamado</button></div>`);
   }
   function cobrar(fid) { const f = B.faturas.find(q => q.id === fid), c = cli(f.c), novo = c.aviso == null; if (novo) { c.aviso = hj(); salva(); } abre('Cobrança pronta', `<p class="sv" style="margin-bottom:10px">${novo ? 'O aviso de 15 dias começou a contar hoje.' : 'Para ' + x(c.nome)}</p>${zap(`Oi, ${primeiro(c.nome)}! Aqui é da ${L.nome}.\n\nA sua fatura de ${R(f.valor)} venceu em ${dt(f.venc)}.\nO Pix está no aplicativo, é só copiar e pagar.\n\nSe já pagou, pode desconsiderar. Obrigado!`)}`); }
@@ -223,9 +224,9 @@
     window.TRACO = l => { if (!w.ass) w.ass = [[]]; w.ass[0].push(...l); const k = w.ass[0]; tr(k.slice(-l.length - 1)); const b = $('[data-a=passo]'); b.disabled = false; };
   }
   // ---------- apresentação guiada ----------
-  function tour() {
+  function tour(so) {
     const v = r => () => { fecha(); if (rota() !== r) { location.hash = '#/' + r; render(); } };
-    return [
+    const a = [
       { t: 'O seu dia numa tela', x: 'Quem pagou, quem deve e as visitas de hoje.', alvo: '.g4', antes: v('p/inicio') },
       { t: 'Precisa de você', x: 'Pedido novo, aviso vencido e material acabando aparecem aqui.', alvo: '#precisa', antes: v('p/inicio') },
       { t: 'Cobrança pronta', x: 'Toque em Cobrar e a mensagem sai escrita para o WhatsApp.', alvo: '[data-cob] .bs', antes: () => { U.cob = 'atrasados'; v('p/cobrancas')(); render(1); } },
@@ -235,12 +236,14 @@
       { t: 'O técnico na rua', x: 'Rota, passo a passo, sinal, material e assinatura do cliente.', alvo: 'main .c', antes: v('t') },
       { t: 'O aplicativo do cliente', x: 'Fatura com Pix, ajuda quando a internet para e troca de plano.', alvo: '#fat', antes: v('c') },
       { t: 'O site', x: 'A pessoa vê se chega no bairro dela e pede a instalação.', alvo: '#bairros', antes: v('s') },
-      { t: 'Quanto sobrou', x: 'O que entrou, o que saiu e quem cancelou. Agora mexa à vontade.', alvo: '#lucro', antes: v('p/resultado') }];
+      { t: 'Quanto sobrou', x: 'O que entrou, o que saiu e quem cancelou.', alvo: '#lucro', antes: v('p/resultado') }];
+    const e = X.tour?.(v) || []; return so ? a : [a[0], ...e.slice(0, 5), ...a.slice(1), ...e.slice(5)];
   }
-  window.TOUR = tour; HRTour.geral = tour; HRTour.op = { fechou: render };
+  window.TOUR = () => tour(); HRTour.geral = () => tour(); HRTour.op = { fechou: render };
   addEventListener('hashchange', () => render()); addEventListener('storage', e => { if (e.key === D.K) { const n = B.os[0]?.id; D.ler(); render(1); if (B.os[0]?.id !== n && B.os[0]?.site) diz('Novo pedido de instalação', `${B.os[0].nome}, ${B.os[0].bairro}`); } });
   let y0 = 0; addEventListener('scroll', () => { const m = $('#mn'); if (m) m.classList.toggle('men', scrollY > y0 && scrollY > 80); y0 = scrollY; }, { passive: true });
   try { HRAviso.marca({ sistema: 'provedor-' + L.id, nome: L.nome, logo: new URL(L.logo, location.href).href }); } catch { }
+  window.PROV = { P, S, LD, G, I, T, A, B, U, D, L, DIA, av, x, R, R0, pl, abre, fecha, render, salva, diz, zap, ir, card, seg, cli, eu, plano, nm, aberta, atras, conf, dias, hj, dt, usados, primeiro, vazio, emQueda, sinalDiz, ficha, soma, tour, stOS, quem, $ };
   window.IR = ir; window.TELA = U; window.DIZ = diz; document.title = L.nome + ' · Demonstração'; vidro(); D.salvar(); render();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
 })();

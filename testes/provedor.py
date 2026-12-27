@@ -12,7 +12,7 @@ with sync_playwright() as P:
     for nome,w,h,cs in(('cel',390,844,'light'),('cel-escuro',360,780,'dark'),('note',1366,768,'light')):
         c=b.new_context(viewport={'width':w,'height':h},color_scheme=cs,locale='pt-BR',timezone_id='America/Bahia');p=c.new_page();p.on('pageerror',lambda e:er.append(str(e)[:200]));p.on('console',lambda m:er.append(m.text[:200]) if m.type=='error' else None)
         p.goto(U);p.wait_for_selector('.capa')
-        for r in '|p/inicio|p/clientes|p/cobrancas|p/chamados|p/rede|p/resultado|p/estoque|p/ajustes|p/mais|t|t/101|c|c/parou|c/planos|c/indica|c/faturas|s'.split('|'):
+        for r in '|p/inicio|p/clientes|p/cobrancas|p/chamados|p/rede|p/resultado|p/estoque|p/ajustes|p/mais|p/atendente|p/cuidar|p/crescer|p/ligacoes|t|t/101|c|c/parou|c/planos|c/indica|c/faturas|s'.split('|'):
             p.evaluate(f"IR('{r}')");p.wait_for_timeout(420);L=p.evaluate("document.documentElement.scrollWidth-innerWidth")
             if L>0:ok(False,f'{nome} {r} passa {L}px da tela')
             curto=p.evaluate("[...document.querySelectorAll('main button,main a.b')].filter(e=>e.offsetParent&&e.offsetHeight<44).map(e=>e.innerText.slice(0,20))")
@@ -34,6 +34,25 @@ with sync_playwright() as P:
     d=p.locator('[data-a=suspender]').first.get_attribute('data-id');T('[data-a=suspender]');T('[data-a=suspsim]');S=f"clientes.find(c=>c.id==='{d}').st";ok(B(S)=='suspenso','suspendeu');T(f'[data-cob={d}] [data-a=recebi]');ok(B(S)=='ativo','pagou, religou')
     p.evaluate("IR('c')");p.wait_for_timeout(300);T('[data-a=pix]');T('[data-a=paguei]');ok(p.locator('text=Tudo pago').count()==1,'Pix de exemplo dá baixa')
     p.evaluate("IR('p/rede')");p.wait_for_timeout(300);T('[data-a=queda]');T('[data-a=qb][data-v=Farofa]');T('[data-a=qsim]');p.evaluate("IR('c')");p.wait_for_timeout(300);ok(p.locator('text=Queda no seu bairro').count()==1,'queda aparece para o cliente')
-    p.reload();p.wait_for_timeout(1500);c.set_offline(True);p.reload();p.wait_for_selector('.net');ok(True,'abre sem internet')
+    # funções novas
+    p.evaluate("DADOS.zerar();IR('p/inicio')");p.wait_for_timeout(300)
+    def perg(q):
+        p.fill('.pq [name=q]',q);p.press('.pq [name=q]','Enter');p.wait_for_timeout(120);return p.locator('#resp').inner_text().replace('\n',' | ')
+    for q,e in(('quem mais me deve?','em atraso'),('quem pode cancelar','em risco'),('quanto sobrou','Sobrou'),('tem porta livre na farofa?','em Farofa'),('visitas do Carlos','com Carlos'),('quantos clientes no centro','em Centro'),('sinal','sinal piorando'),('marina alves','Marina Alves'),('qual a cor do céu','ainda não sei')):
+        r=perg(q);ok(e in r,f'pergunta "{q}": {r[:110]}')
+    p.evaluate("IR('p/atendente')");p.wait_for_timeout(300);T('[data-a=testar]')
+    def fala(t):
+        n=p.evaluate("document.querySelectorAll('#jan .ia').length");p.fill('#folha [name=q]',t);p.press('#folha [name=q]','Enter');p.wait_for_timeout(1150);return p.locator('#jan .ia').last.inner_text().replace('\n',' ')
+    for t,e in(('oi','O que você precisa'),('me manda o pix','89,90'),('minha internet parou','10 segundos'),('não voltou','técnico'),('quero mais velocidade','500 mega'),('sim','109,90'),('tá lenta','sinal chega bom'),('quero cancelar','pessoa da equipe'),('asdf','Não entendi')):
+        r=fala(t);ok(e in r,f'atendente "{t}": {r[:90]}')
+    ok(B("clientes.find(c=>c.eu).plano")=='p5','atendente trocou o plano na ficha');ok(B("os.some(o=>o.c===DADOS.B.clientes.find(c=>c.eu).id)"),'atendente abriu chamado');ok(B("conv[0].st")=='espera','cancelamento foi para uma pessoa')
+    if PR:p.screenshot(path=PR+'/chat.png')
+    T('[data-a=fecha]');p.evaluate("IR('p/cuidar')");p.wait_for_timeout(300);T('[data-a=revisa]');T('[data-a=mt][data-v=Carlos]');T('[data-a=marcar]');j=B("os.find(o=>o.revisa).id");p.evaluate(f"ACOES.conclui(DADOS.B.os.find(o=>o.id==={j}),{{sinal:-20,mat:{{con:1}}}})");p.wait_for_timeout(200);ok(p.locator('text=Nenhuma caixa com sinal caindo').count()==1,'revisão da caixa arruma o sinal')
+    p.evaluate(f"IR('t/{j}')");p.wait_for_timeout(200);ok(p.locator('text=Visita pronta').count()>=1,'técnico abre a visita da caixa')
+    open('/tmp/l.csv','wb').write('Razão Social;CPF;Celular;Bairro;Endereço;Plano;Valor\r\n"Silva; José";111;74 9;Centro;Rua A, 1;Fibra 300MB;89,90\r\nMaria Áurea;222;;Farofa;Rua B;1 Giga;1.099,90\r\n'.encode('cp1252'))
+    p.evaluate("IR('p/ligacoes')");p.wait_for_timeout(300);p.set_input_files('[data-planilha]','/tmp/l.csv');T('[data-a=trazer]');p.wait_for_timeout(400);cs=p.evaluate("DADOS.B.clientes.filter(c=>!c.eu).map(c=>[c.nome,DADOS.B.planos.find(q=>q.id===c.plano).mega,DADOS.B.planos.find(q=>q.id===c.plano).preco])");ok(cs==[['Silva; José',300,89.9],['Maria Áurea',1000,1099.9]],f'planilha: {cs}');ok('111' not in p.evaluate("JSON.stringify(DADOS.B.clientes[1])"),'CPF não é guardado')
+    for r in 'p/inicio|p/clientes|p/cobrancas|p/chamados|p/rede|p/cuidar|p/crescer|p/atendente|p/resultado|c|t|s'.split('|'):p.evaluate(f"IR('{r}')");p.wait_for_timeout(150)
+    p.evaluate("IR('p/clientes')");p.wait_for_timeout(200);T('.lst .li');p.wait_for_timeout(100);p.evaluate("DADOS.zerar();IR('p/inicio')")
+    p.reload();p.wait_for_timeout(1500);c.set_offline(True);p.reload();p.wait_for_selector('.pq');ok(True,'abre sem internet')
     c.close();b.close()
 print('TUDO CERTO' if not er else er);sys.exit(bool(er))
