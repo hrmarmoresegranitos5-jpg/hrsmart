@@ -52,6 +52,7 @@
   setTimeout(function presa() {
     if (feito || !ab.isConnected || !b.classList.contains('auth-wait')) return;
     if (document.visibilityState !== 'visible') return void setTimeout(presa, 3000);
+    if (window.HRPasso === 'volta') return void setTimeout(presa, 4000);   // conferindo a volta do Google: tem o limite dela
     var ja = ''; try { ja = sessionStorage.getItem('hr_destrava') || ''; } catch (e) { ja = '-'; }
     var abre = function (boa) { if (boa) try { sessionStorage.setItem('hr_destrava', (ja ? ja + ',' : '') + (window.HRPasso || 'programa')); } catch (e) { } location.reload(); };
     return void nuvem().then(function (boa) {

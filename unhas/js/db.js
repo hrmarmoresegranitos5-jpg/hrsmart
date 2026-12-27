@@ -24,7 +24,7 @@ export const DB = {
     passo('sistema'); const [a, f, l] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-firestore.js'), publico ? null : import(FB + 'firebase-auth.js')]);
     const app = a.initializeApp(cfg, publico ? undefined : GAVETA); ff = f; fa = l;
     try { fs = ff.initializeFirestore(app, publico ? {} : { localCache: semCopia() ? ff.memoryLocalCache() : ff.persistentLocalCache({ tabManager: ff.persistentMultipleTabManager() }) }); } catch { fs = ff.getFirestore(app); }
-    if (l) { passo('login'); auth = /login/.test(destrava()) && l.initializeAuth ? l.initializeAuth(app, { persistence: l.browserLocalPersistence, popupRedirectResolver: l.browserPopupRedirectResolver }) : l.getAuth(app); auth.languageCode = 'pt'; if (voltando()) try { await ate((async () => (await import('../../kit/login/volta.js?v=1')).volta(fa, cfg, auth))(), 9000); } catch (e) { console.warn(e); } }
+    if (l) { passo('login'); auth = /login/.test(destrava()) && l.initializeAuth ? l.initializeAuth(app, { persistence: l.browserLocalPersistence, popupRedirectResolver: l.browserPopupRedirectResolver }) : l.getAuth(app); auth.languageCode = 'pt'; if (voltando()) try { passo('volta'); await ate((async () => (await import('../../kit/login/volta.js?v=1')).volta(fa, cfg, auth))(), 14000); } catch (e) { console.warn(e); } passo('login'); }
   },
   onAuth(cb) { return fa.onAuthStateChanged(auth, u => { passo('acesso'); this.user = u ? { uid: u.uid, email: (u.email || '').toLowerCase(), nome: u.displayName || '', confirmado: u.emailVerified !== false } : null; cb(this.user); }); },
   // e-mail e senha: a senha só passa por aqui a caminho do Firebase. Conta nova só enxerga o banco depois de confirmar o e-mail (regras: email_verified)
