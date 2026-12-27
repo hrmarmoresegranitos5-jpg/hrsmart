@@ -19,7 +19,7 @@ const ROT = { agendamentos: 'Agendamentos', clientes: 'Clientes das lojas', vend
 const ICO = '<svg viewBox="0 0 24 24"><path d="M12 5.2A2.9 2.9 0 0 0 6.6 6 3 3 0 0 0 4.4 9.700 3.200 3.200 0 0 0 4.700 14.700 3 3 0 0 0 7.400 18.600 2.600 2.600 0 0 0 12 18.300z"/><path d="M12 5.200A2.900 2.900 0 0 1 17.400 6a3 3 0 0 1 2.200 3.700 3.200 3.200 0 0 1-.3 5 3 3 0 0 1-2.700 3.900 2.600 2.600 0 0 1-4.600-.3z"/><path d="M8 10.500c1 0 1.700.6 1.900 1.500M16 10.500c-1 0-1.700.6-1.900 1.500M8.300 15c.8-.1 1.400-.4 1.700-1M15.700 15c-.8-.1-1.400-.4-1.700-1"/></svg>';
 
 export function cerebro(x) {
-  const { S, $, esc, DB, I, ACT, IN, sheet, shTop, toast, topo, hoje, addDays, mesAdd, mesNome, MES, brl, brlK, status, aberta, aReceberDe, recebidoEm, cliDe, sobraTeste, lojaDe, licDe, deGraca, LK, checarLinks } = x;
+  const { S, $, esc, DB, I, ACT, IN, sheet, shTop, toast, topo, hoje, addDays, mesAdd, mesNome, MES, brl, brlK, status, aberta, aReceberDe, recebidoEm, cliDe, sobraTeste, lojaDe, licDe, deGraca, LK, checarLinks, AVISOS, temAviso } = x;
   const num = n => Math.round(n).toLocaleString('pt-BR'), plu = (n, a, b) => `${num(n)} ${n === 1 ? a : b}`, demo = () => DB.modo === 'demo';
   const G = { v: null, lendo: 0, erro: 0, ping: {}, pal: null, timer: 0, resp: null, per: '', foto: '' };
   const guarda = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }, pega = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } };
@@ -72,6 +72,35 @@ export function cerebro(x) {
   }
   const ult = a => { const h = G.ping[a.id]; return h?.length ? h[h.length - 1] : null; }, fora = () => apis().filter(a => ult(a) === 0);
 
+  // ---------- consumo do Firebase (medido pelo Google, lido pelo servidor de avisos) ----------
+  const MED = { l: ['Leituras', 'leituras'], g: ['Gravações', 'gravações'], x: ['Exclusões', 'exclusões'], b: ['Espaço', 'espaço'] };
+  async function lerUso() {
+    if (demo()) { G.uso = usoEx(); atualiza(); return; } G.uso = G.uso || pega('hr_cerebro_uso', null);
+    if (!navigator.onLine || (G.uso && Date.now() - (G.usoEm || 0) < 5 * 60e3)) return; G.usoEm = Date.now();
+    try { const r = await fetch(AVISOS + '/hr/uso', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: await DB.token() }) }), j = await r.json(); G.usoErro = ''; if (j.falta) G.uso = { falta: 1 }; else if (r.ok && j.hoje) { G.uso = j; guarda('hr_cerebro_uso', j); } else G.usoErro = j.erro || 'não respondeu'; } catch { G.usoErro = 'não respondeu'; }
+    atualiza();
+  }
+  const usoOk = () => G.uso?.hoje && (Date.now() < G.uso.volta) ? G.uso : null, faixa = p => p >= 100 ? 'mal' : p >= 80 ? 'ate' : 'bom', up = (u, k) => u.hoje[k] == null ? null : u.hoje[k] / u.lim[k] * 100;
+  const pt = p => p > 0 && p < 1 ? Math.max(.1, p).toFixed(1).replace('.', ',') + '%' : Math.floor(p) + '%', qt = (k, v) => k === 'b' ? (v >= 1073741824 ? (v / 1073741824).toFixed(1).replace('.', ',') + ' GB' : num(v / 1048576) + ' MB') : num(v);
+  function cardUso() {
+    const cab = `<h3>${I.alert.replace('M12 3l10 18H2z', 'M4 18a8.5 8.500 0 1 1 16 0').replace('M12 10v5M12 18v.01', 'M12 16l4-5')} Consumo do Firebase</h3>`, w = c => `<section class="card cb-us" id="cbUsoB">${cab}${c}</section>`;
+    if (G.uso?.falta) return w(`<p class="cb-lei">Falta ligar a leitura do Google. É uma vez só.</p><button class="btn pri" data-act="cbLigaUso">Ver como ligar</button>`);
+    if (!G.uso?.hoje) return w(`<p class="mut">${G.usoErro ? `Não consegui ler o consumo: ${esc(G.usoErro)}.` : navigator.onLine ? 'Lendo o consumo…' : 'Sem internet para ler o consumo agora.'}</p>${G.usoErro ? '<button class="btn sm" data-act="cbLerUso">Tentar de novo</button>' : ''}`);
+    const u = G.uso, vale = usoOk(), ks = ['l', 'g', 'x', 'b'].filter(k => u.hoje[k] != null), pior = Math.max(...ks.map(k => up(u, k))), s = G.med || 'l', H = new Date(u.volta).getHours(), h = Math.floor((Date.now() - u.em) / 6e4);
+    const D = [...u.dias.slice(-29), { d: '', ...u.hoje }], L = u.lim[s], mx = Math.max(L * 1.08, ...D.map(d => d[s] || 0)), W = 640, A = 190, y = v => A - 4 - v / mx * (A - 22), pw = W / 30, i0 = 30 - D.length, at = D[G.usoD ?? D.length - 1] || D[D.length - 1], pa = (at[s] || 0) / L * 100;
+    return w(`<div class="cb-ut"><b>${pt(pior)}</b><span>${vale ? `do limite grátis de hoje, no ponto mais alto` : 'na última leitura'}<i class="cb-fx ${faixa(pior)}">${pior >= 100 ? 'Passou' : pior >= 80 ? 'Perto do limite' : 'Folgado'}</i></span></div>
+      <div class="cb-um">${ks.map(k => { const p = up(u, k); return `<div><span>${MED[k][0]}${k === 'b' ? ' ocupado' : ' hoje'}</span><b>${pt(p)}</b><i class="${faixa(p)}"><u style="width:${Math.min(100, Math.max(p ? 1 : 0, p))}%"></u><s></s></i><small>${qt(k, u.hoje[k])} de ${qt(k, u.lim[k])}</small></div>`; }).join('')}</div>
+      <div class="cb-tab" role="group" aria-label="Escolher a medida">${['l', 'g', 'x'].map(k => `<button aria-pressed="${s === k}" data-act="cbMed" data-k="${k}">${MED[k][0]}</button>`).join('')}</div>
+      <p class="cb-lei" role="status">${at.d ? `${at.d.slice(8)}/${at.d.slice(5, 7)}` : 'Hoje'}: ${num(at[s] || 0)} ${MED[s][1]}, ${pt(pa)} do limite</p>
+      <svg class="cb-g cb-ug" viewBox="0 0 ${W} ${A + 22}" role="img" aria-label="${MED[s][0]} por dia, com a linha de 80% e a do limite"><line class="l80" x1="0" x2="${W}" y1="${y(L * .8)}" y2="${y(L * .8)}"/><line class="l100" x1="0" x2="${W}" y1="${y(L)}" y2="${y(L)}"/><text class="ex" style="text-anchor:start" x="0" y="${y(L) - 6}">Limite, ${num(L)}</text><text class="ex" style="text-anchor:start" x="0" y="${y(L * .8) + 18}">Aviso em 80%</text><line class="ei" x1="0" x2="${W}" y1="${A - 4}" y2="${A - 4}"/>
+        ${D.map((d, i) => { const v = d[s] || 0, X = (i + i0) * pw, t = y(v), a = A - 4 - t, r = Math.min(4, a); return `<g class="gp ${(G.usoD ?? D.length - 1) === i ? 'on' : ''}" data-act="cbUsoD" data-i="${i}">${v ? `<path class="ba ${faixa(v / L * 100)}" d="M${X + 3} ${A - 4}V${t + r}q0 ${-r} ${r} ${-r}h${pw - 6 - 2 * r}q${r} 0 ${r} ${r}V${A - 4}z"/>` : ''}<rect x="${X}" y="0" width="${pw}" height="${A}" fill="transparent"/></g>`; }).join('')}<text class="ex" style="text-anchor:start" x="0" y="${A + 18}">${D.length > 1 ? `${D[0].d.slice(8)}/${D[0].d.slice(5, 7)}` : ''}</text><text class="ex" style="text-anchor:end" x="${W}" y="${A + 18}">hoje</text></svg>
+      <p class="mut sm-t">Lido ${h < 1 ? 'agora' : h < 60 ? `há ${h} min` : `há ${Math.floor(h / 60)} h`}. O limite do dia zera às ${H}h. O Google pode cobrar um pouco mais do que este medidor mostra.</p>
+      <div class="cb-ub">${temAviso() || demo() ? `<span>${I.bell} O celular avisa em 80% e em 100%</span>` : '<button class="btn sm" data-act="notifOn">Ligar o aviso de 80%</button>'}<button class="btn sm" data-act="cbCartao">Cartão no Firebase</button></div>`);
+  }
+  ACT.cbMed = el => { G.med = el.dataset.k; atualiza(); }; ACT.cbUsoD = el => { G.usoD = +el.dataset.i; atualiza(); }; ACT.cbLerUso = () => { G.usoEm = 0; lerUso(); };
+  ACT.cbCartao = () => sheet(`${shTop('Cartão no Firebase', 'Para o banco não parar se passar do limite')}<ol class="cb-ol"><li><b>Sem cartão:</b> passou do limite grátis, o banco para até zerar.</li><li><b>Com cartão:</b> continua funcionando. O grátis segue valendo e só o que passar é cobrado.</li><li><b>Não tem trava de gasto:</b> o Google avisa por e-mail, mas não corta sozinho. Crie o orçamento com aviso logo depois do cartão.</li></ol><p class="mut">O cartão é digitado só na página do Google. O painel não vê nem guarda o número.</p><a class="btn pri full" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/hr-smart-barbearia/usage/details">Abrir o plano no Firebase</a>`);
+  ACT.cbLigaUso = () => sheet(`${shTop('Ligar a leitura do consumo', 'Melhor no notebook. É uma vez só')}<ol class="cb-ol"><li>No Google Cloud, crie uma conta de serviço chamada <b>uso-hr</b> só com o papel <b>Leitor do Monitoring</b> (Monitoring Viewer).</li><li>Abra a conta, vá em Chaves, crie uma chave JSON e baixe o arquivo.</li><li>Na Cloudflare, abra <b>hrsmart-avisos</b>, Configurações, Variáveis e segredos. Crie o segredo <b>USO_CONTA</b> e cole o conteúdo do arquivo.</li><li>Apague o arquivo do computador.</li></ol><p class="mut">Essa chave só lê números de consumo. Ela não abre dados de cliente. Não mande o arquivo por mensagem.</p><a class="btn pri full" target="_blank" rel="noopener" href="https://console.cloud.google.com/iam-admin/serviceaccounts/create?project=hr-smart-barbearia">Abrir o Google Cloud</a>`);
+
   // ---------- contas do negócio ----------
   function neg() {
     const m = hoje().slice(0, 7), at = S.clientes.filter(c => c.status === 'ativo'), ab = S.cobs.filter(aberta), atr = ab.filter(c => status(c).k === 'atrasada'), v = l => l.reduce((t, c) => t + aReceberDe(c), 0);
@@ -83,6 +112,7 @@ export function cerebro(x) {
   const soma = d => d.reduce((t, n) => t + (n || 0), 0);
   function avisos(N) {   // o que ele percebeu: regra escrita, com o número que levou a isso
     const l = [], add = (p, k, t, s, act, b) => l.push({ p, k, t, s, act, b });
+    const uo = usoOk(); if (uo) ['l', 'g', 'x', 'b'].forEach(k => { const p = up(uo, k); if (p >= 80) add(0, p >= 100 ? 'mal' : 'ate', `${MED[k][0]} do banco em ${pt(p)}`, p >= 100 ? 'Passou do limite grátis. Sem cartão, o banco para até zerar.' : 'Está perto do limite grátis.', 'data-act="cbDesce" data-p="cbUsoB"', 'Ver'); });
     fora().forEach(a => add(0, 'mal', `${a.n} não respondeu`, 'Confira se está fora do ar ou se é a sua internet.', `data-act="cbApi" data-id="${esc(a.id)}"`, 'Ver'));
     if (N.atr.length) { const q = [...new Set(N.atr.map(c => cliDe(c)?.empresa).filter(Boolean))]; add(1, 'mal', `${brl(N.dev)} em atraso`, q.slice(0, 3).join(', ') + (q.length > 3 ? ` e mais ${q.length - 3}` : ''), 'data-act="ir" data-v="cobrancas"', 'Cobrar'); }
     const pd = (S.peds || []).filter(p => p.status === 'novo'); if (pd.length) add(2, 'ate', `${plu(pd.length, 'pedido esperando', 'pedidos esperando')} você`, pd.slice(0, 3).map(p => p.loja || p.bid).join(', '), 'data-act="ir" data-v="inicio"', 'Ver');
@@ -101,6 +131,7 @@ export function cerebro(x) {
   const PERG = ['Quem está devendo?', 'Quanto entrou este mês?', 'Qual sistema é mais usado?', 'As APIs estão no ar?', 'Quantos registros temos?'];
   function responde(q) {
     const t = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), N = neg(), uso = (G.v?.uso || []).map(u => ({ ...u, t: soma(u.d.slice(7)) })).sort((a, b) => b.t - a.t);
+    if (/consum|limite|firebase|cheio|quanto.*banco/.test(t)) { const u = usoOk(); return u ? `Hoje: ${['l', 'g', 'x', 'b'].filter(k => u.hoje[k] != null).map(k => `${MED[k][1]} em ${pt(up(u, k))}`).join(', ')} do limite grátis.` : 'Ainda não consegui ler o consumo do Firebase.'; }
     if (/dev|atras|inadimpl|cobrar/.test(t)) return N.atr.length ? Object.entries(N.atr.reduce((o, c) => { const k = cliDe(c)?.empresa || 'Sem nome'; o[k] = (o[k] || 0) + aReceberDe(c); return o; }, {})).map(([k, v]) => `${k}: ${brl(v)}`).join('. ') + `. Total em atraso: ${brl(N.dev)}.` : 'Ninguém está atrasado.';
     if (/teste|gratis/.test(t)) { const l = (S.lics || []).filter(a => a.plano === 'teste' && lojaDe(a.id)); return l.length ? l.map(a => { const f = sobraTeste(a); return `${lojaDe(a.id).nome || a.id}: ${f > 0 ? 'faltam ' + plu(f, 'dia', 'dias') : 'terminou'}`; }).join('. ') + '.' : 'Nenhuma loja em teste grátis agora.'; }
     if (/api|no ar|fora|site|caiu|servidor/.test(t)) { const f = fora(), ok = apis().filter(a => ult(a) > 0).length; return f.length ? `Sem resposta: ${f.map(a => a.n).join(', ')}. Os outros ${ok} responderam.` : ok ? `Tudo respondendo: ${plu(ok, 'endereço conferido', 'endereços conferidos')}.` : 'Ainda não consegui conferir.'; }
@@ -158,7 +189,8 @@ export function cerebro(x) {
       <details class="cb-tb"><summary>Ver em tabela</summary><table><tr><th>Mês</th><th>Recebido</th><th>Cobrado</th></tr>${N.porMes.map(m => `<tr><td>${mesNome(m.m)}</td><td>${brl(m.v)}</td><td>${brl(m.p)}</td></tr>`).join('')}</table></details>` : '<p class="mut">Quando entrar a primeira mensalidade, o gráfico aparece aqui.</p>'}</section>
     <section class="card" id="cbUso"><h3>${I.grid} Uso dos sistemas</h3>${mapa()}</section>
     <section class="card"><h3>${I.users} Mensalidade por sistema</h3>${N.sis.length ? barras(N.sis.map(([k, o]) => [k, o.v, plu(o.n, 'cliente', 'clientes')]), brl) : '<p class="mut">Nenhum cliente pagando mensalidade ainda.</p>'}${semPagar(N)}</section>
-    <section class="card" id="cbBanco"><h3>${I.copy} Bancos de dados</h3><p class="cb-lei"><b>${num(tot)}</b> registros${ms ? `. O banco respondeu em ${num(ms)} ms, ${rapid(ms)}` : ''}</p>${barras(tb.slice(0, 8).map(([k, v]) => [ROT[k] || k, v, pct(v, tot) + ' dos registros']), num, tot)}${tb.length > 8 ? `<p class="mut sm-t">E mais ${num(tb.slice(8).reduce((t, e) => t + e[1], 0))} em outros grupos.</p>` : ''}${demo() ? '' : '<a class="btn sm ghost" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/hr-smart-barbearia/usage">Ver o consumo no Firebase</a>'}</section>
+    ${cardUso()}
+    <section class="card" id="cbBanco"><h3>${I.copy} Bancos de dados</h3><p class="cb-lei"><b>${num(tot)}</b> registros${ms ? `. O banco respondeu em ${num(ms)} ms, ${rapid(ms)}` : ''}</p>${barras(tb.slice(0, 8).map(([k, v]) => [ROT[k] || k, v, pct(v, tot) + ' dos registros']), num, tot)}${tb.length > 8 ? `<p class="mut sm-t">E mais ${num(tb.slice(8).reduce((t, e) => t + e[1], 0))} em outros grupos.</p>` : ''}</section>
     <section class="card" id="cbApis"><h3>${I.alert.replace('M12 3l10 18H2z', 'M3 12h4l3-8 4 16 3-8h4').replace('<path d="M12 10v5M12 18v.01"/>', '')} APIs e endereços</h3>${A.map(linhaApi).join('')}<p class="mut sm-t">Confere sozinho a cada minuto, com esta tela aberta.</p></section>
     <details class="card so-demo dm-d"><summary>De onde vem cada número</summary><p class="mut">Clientes e cobranças vêm do painel. Nos sistemas dos clientes o cérebro só conta registros por dia: não abre nome, telefone nem valor. Marmoraria e ateliê são fechados para a HR Smart, então ele sabe que existem, mas não conta o que há dentro. O Pedido Certo tem banco próprio e ainda não entra na contagem. Os tons do uso comparam cada loja com ela mesma.</p></details>`;
   }
@@ -177,14 +209,14 @@ export function cerebro(x) {
     let cache = null, em = 0; const pos = () => { if (cache && performance.now() - em < 700) return cache; const b = cv.getBoundingClientRect(), n = nos(); em = performance.now(); return cache = [...document.querySelectorAll('#cbNos .cb-no')].map((el, i) => { const r = el.getBoundingClientRect(), largo = b.width > 700; return { x: largo ? (i < 4 ? r.right : r.left) - b.left : r.left + r.width / 2 - b.left, y: largo ? r.top + r.height / 2 - b.top : r.top - b.top, f: n[i].f, mal: n[i].mal }; }); };
     G.pal = palco(cv, { fios: pos, centro: (w, h) => w > 700 ? { x: w / 2, y: h * .5, r: Math.min(h * .4, w * .2) } : { x: w / 2, y: 158, r: Math.min(136, w * .35) }, nasce: !G.nasceu }); G.nasceu = 1;
     $('#cbF').addEventListener('submit', e => { e.preventDefault(); pergunta($('#cbP').value); $('#cbP').blur(); });
-    ler(); pinga(); G.timer = setInterval(() => { if (!$('#cerebro')) return clearInterval(G.timer); if (!document.hidden) { pinga(); ler(); } }, 60e3);
+    ler(); pinga(); lerUso(); G.timer = setInterval(() => { if (!$('#cerebro')) return clearInterval(G.timer); if (!document.hidden) { pinga(); ler(); lerUso(); } }, 60e3);
   }
   const novo = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
   // o painel redesenha a tela sozinho; aqui só troca o que mudou, sem reiniciar a animação nem fechar a tabela
   function atualiza() { if (!$('#cerebro')) return; const ab = !!$('.cb-tb')?.open, ex = !!$('#cbC .dm-d')?.open; novo($('#cbNos'), htmlNos()); novo($('#cbC'), corpo()); $('#cbC').classList.add('jafoi'); if (ab && $('.cb-tb')) $('.cb-tb').open = true; if (ex) $('#cbC .dm-d').open = true; $('#cbQ').textContent = quando(); $('.cb-st')?.classList.toggle('le', !!G.lendo); }
   function pergunta(q) { q = q.trim(); if (!q) return; G.per = q; $('#cbP').value = q; G.resp = responde(q) || 'Ainda não sei responder isso. Pergunte de mensalidade, atraso, uso, testes, pedidos, bancos ou APIs.'; $('#cbR').innerHTML = resposta(); }
 
-  ACT.cbLer = () => { if (!demo() && !navigator.onLine) return toast('Sem internet para ler agora', 'erro'); if (G.v) G.v = { ...G.v, em: 0 }; ler(1); pinga(); };
+  ACT.cbLer = () => { if (!demo() && !navigator.onLine) return toast('Sem internet para ler agora', 'erro'); if (G.v) G.v = { ...G.v, em: 0 }; ler(1); pinga(); G.usoEm = 0; lerUso(); };
   ACT.cbPerg = el => pergunta(el.dataset.q); ACT.cbTudo = () => { G.tudo = 1; atualiza(); };
   ACT.cbMes = el => { G.sel = +el.dataset.i; atualiza(); };
   ACT.cbDia = el => { G.dia = el.dataset.t; $('#cbDia').textContent = G.dia; document.querySelectorAll('.cb-ml .on').forEach(b => b.classList.remove('on')); el.classList.add('on'); };
@@ -200,6 +232,7 @@ export function cerebro(x) {
       { t: `Recebido em ${mesNome(N.m, 1).toLowerCase()}`, n: N.rec, f: brl, s: N.falta ? `Se todos pagarem, fecha em ${brl(N.rec + N.falta)}` : 'Nada mais a receber este mês', g: gMeses(N, 'esc'), a: 2.1, z: .9 },
       { t: 'Movimento nos sistemas em 7 dias', n: us.reduce((t, u) => t + u[1], 0), f: num, s: us.length ? 'Agendamentos, vendas e horários somados' : 'Nenhuma leitura ainda', g: barras(us.slice(0, 4), num, soma(us.map(u => u[1]))), a: 3.5, z: 1.05 },
       { t: 'Registros nos bancos', n: tb.reduce((t, e) => t + e[1], 0), f: num, s: G.v?.ms ? `Banco respondendo em ${num(G.v.ms)} ms` : '', g: barras(tb.slice(0, 4).map(([k, v]) => [ROT[k] || k, v, pct(v, soma(tb.map(e => e[1])))]), num, soma(tb.map(e => e[1]))), a: 4.9, z: .95 },
+      ...(usoOk() ? [{ t: 'Limite grátis do banco usado hoje', n: Math.max(...['l', 'g', 'x', 'b'].map(k => up(usoOk(), k) || 0)), f: v => Math.floor(v) + '%', s: 'A medida mais alta entre leituras, gravações, exclusões e espaço', a: 5.5, z: 1.05 }] : []),
       { t: 'APIs e endereços no ar', n: ok.length, f: v => `${num(v)} de ${A.length}`, s: md ? `Resposta média de ${num(md)} ms` : 'Conferindo', a: 6.2, z: 1.1 },
       { t: 'Pedem a sua atenção', n: av.length, f: num, s: av.length ? '' : 'Tudo em ordem', g: av.length ? `<ul>${av.slice(0, 4).map(a => `<li>${esc(a.t)}</li>`).join('')}</ul>` : '', a: 7.1, z: 1 },
     ];
@@ -225,6 +258,7 @@ export function cerebro(x) {
 
   // ---------- exemplo (?demo) ----------
   function exemplo() { const d = dias14(), f = (a, z) => d.map((x, i) => new Date(x + 'T12:00').getDay() ? Math.max(0, Math.round((a + (z - a) * i / 13) * (.75 + ((i * 7) % 5) / 9))) : 0); return { em: Date.now(), lojas: lojas().length, dias: d, ms: 142, falhas: 0, contas: 0, tipos: { agendamentos: 2184, clientes: 731, vendas: 1406, produtos: 212, acessos: 9, catalogo_ean: 388 }, uso: [{ id: 'barbearia-modelo', nome: 'Barbearia Modelo', fam: 'Barbearias', un: 'agendamentos', d: f(11, 19) }, { id: 'studio-ana', nome: 'Studio Ana Nails', fam: 'Barbearias', un: 'agendamentos', d: f(10, 4) }, { id: 'barbearia-do-ze', nome: 'Barbearia do Zé', fam: 'Barbearias', un: 'agendamentos', d: d.map((_, i) => i < 4 ? 5 - i : 0) }] }; }
+  const usoEx = () => { const H = Date.now(), d = Array.from({ length: 29 }, (_, i) => { const w = new Date(H - (29 - i) * 864e5), f = w.getDay() ? 1 : .3, c = 9000 + i * 1050 + (i * 37 % 11) * 420; return { d: addDays(hoje(), i - 29), l: Math.round(c * f), g: Math.round(c * .11 * f), x: Math.round(c * .01 * f) }; }); d[24].l = 43100; return { em: H, zero: H - 6e7, volta: H + 2e7, lim: { l: 50000, g: 20000, x: 20000, b: 1073741824 }, hoje: { l: 31240, g: 3410, x: 122, b: 41943040 }, dias: d }; };
   const pingEx = () => Object.fromEntries(APIS.map((a, k) => [a.id, Array.from({ length: 20 }, (_, i) => 90 + k * 55 + ((i * 37 + k * 11) % 60))]));
   if (demo()) G.ping = pingEx(); else { G.v = pega('hr_cerebro', null); G.ping = pega('hr_cerebro_ping', {}); }
   return { tela, atualiza, bloco, ICO };
