@@ -1,6 +1,7 @@
 # Apresentação do bar: todos os passos acham o que mostram, o cartão não cobre a tela, a voz está gravada, a demonstração volta limpa; cards "como funciona" em cada tela.
 # Uso, na raiz: python3 -m http.server 8765 e python3 testes/mostra.py
 import sys,json,os
+LOJA=sys.argv[1] if len(sys.argv)>1 else 'barao'   # python3 testes/mostra.py italiana
 from playwright.sync_api import sync_playwright
 U='http://localhost:8765/pedidocerto/index.html'; ruim=0
 def diz(ok,*a):
@@ -8,7 +9,7 @@ def diz(ok,*a):
 with sync_playwright() as p:
     b=p.chromium.launch()
     for W,H,cs in ((390,844,'dark'),(360,740,'light'),(393,700,'dark'),(360,620,'dark'),(1366,768,'dark')):
-        cel=W<900; c=b.new_context(viewport={'width':W,'height':H},service_workers='block',is_mobile=cel,has_touch=cel,color_scheme=cs,locale='pt-BR',timezone_id='America/Bahia'); c.add_init_script("localStorage.setItem('hr_voz','0')"); g=c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)[:200])); g.on('console',lambda m:'apresentação' in m.text and er.append(m.text)); g.clock.install(time='2026-12-29T12:30:00-03:00'); g.goto(U+'?loja=barao&sistema'); g.wait_for_timeout(2000); g.clock.run_for(1500); n=f'{W}x{H}'
+        cel=W<900; c=b.new_context(viewport={'width':W,'height':H},service_workers='block',is_mobile=cel,has_touch=cel,color_scheme=cs,locale='pt-BR',timezone_id='America/Bahia'); c.add_init_script("localStorage.setItem('hr_voz','0')"); g=c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)[:200])); g.on('console',lambda m:'apresentação' in m.text and er.append(m.text)); g.clock.install(time='2026-12-29T12:30:00-03:00'); g.goto(U+f'?loja={LOJA}&sistema'); g.wait_for_timeout(2000); g.clock.run_for(1500); n=f'{W}x{H}'
         diz(g.is_visible('#mo-capa .pri'),n,'capa abre sozinha na primeira vez'); g.click('#mo-capa .pri'); tot=g.evaluate('PCMostra.passos.length'); vistos=[]; sobra=[]; estoura=[]
         for _ in range(3000):
             g.evaluate("document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}})")   # o relógio do teste corre mais que as animações
@@ -19,9 +20,9 @@ with sync_playwright() as p:
                 if r[1]>H*.42 or r[2]>H+1 and len(vistos)>1: sobra.append((i,r))
                 if g.evaluate("[...document.querySelectorAll('#mo button,#mo h3,#mo p')].some(e=>e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).textOverflow!=='ellipsis')"): estoura.append(i)
         diz(vistos==list(range(tot)),n,'andou sozinha por',len(vistos),'passos'); diz(not sobra,n,'cartão com no máximo 42% da tela',sobra[:2]); diz(not estoura,n,'texto cabe no cartão',estoura); diz(not er,n,'todos os toques acharam o botão',er[:4])
-        diz(g.is_visible('#mo-capa') and not g.locator('#mo').count(),n,'tela final'); diz('wa.me' in (g.get_attribute('.mo-zap','href') or ''),n,'botão Quero no meu bar'); g.click('#mo-capa .pri'); diz(g.evaluate("!document.documentElement.classList.contains('mo-on')&&!window._tourOn&&localStorage.getItem('pc_quem')===null"),n,'voltou ao normal, sem o nome do exemplo')
+        diz(g.is_visible('#mo-capa') and not g.locator('#mo').count(),n,'tela final'); diz('wa.me' in (g.get_attribute('.mo-zap','href') or ''),n,'botão Quero'); g.click('#mo-capa .pri'); diz(g.evaluate("!document.documentElement.classList.contains('mo-on')&&!window._tourOn&&localStorage.getItem('pc_quem')===null"),n,'voltou ao normal, sem o nome do exemplo')
         # pausar, capítulos, teclado
-        g.evaluate("PCMostra.comeca(0)"); g.clock.run_for(600); g.click('#mo [data-m=pausa]'); g.clock.run_for(40000); diz(g.evaluate('PCMostra.onde()')==0,n,'pausada não anda'); g.click('#mo [data-m=lista]'); g.click('#mo [data-c="3"]'); g.clock.run_for(400); diz(g.evaluate('PCMostra.passos[PCMostra.onde()].c')==3 and g.evaluate('ui.view')=='caixa',n,'capítulo abre a tela certa'); g.keyboard.press('Escape'); diz(not g.locator('#mo').count(),n,'fecha no X e no Esc')
+        g.evaluate("PCMostra.comeca(0)"); g.clock.run_for(600); g.click('#mo [data-m=pausa]'); g.clock.run_for(40000); diz(g.evaluate('PCMostra.onde()')==0,n,'pausada não anda'); g.click('#mo [data-m=lista]'); g.click('#mo [data-c="3"]'); g.clock.run_for(400); diz(g.evaluate('PCMostra.passos[PCMostra.onde()].c')==3 and g.evaluate('ui.view')==('entregador' if LOJA=='italiana' else 'caixa'),n,'capítulo abre a tela certa'); g.keyboard.press('Escape'); diz(not g.locator('#mo').count(),n,'fecha no X e no Esc')
         # card em cada tela, com "Me mostrar"
         falta=[]
         for v in ['garcom','cozinha','caixa']+g.evaluate("PNAVv().map(x=>x[0])"):

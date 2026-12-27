@@ -709,7 +709,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 .mesl i{animation:mesAcende .3s var(--hr-suave,ease) both;animation-delay:calc(var(--i)*35ms)}@keyframes mesAcende{from{opacity:0;transform:scale(.4)}}
 @media (prefers-reduced-motion:reduce){.faiscas{display:none}.brasa,.chama i,.calc-l li,.sfit.novo,.mesl i{animation:none!important}}
 </style>
-<link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=3"><link rel="stylesheet" href="contas.css?v=2"><link rel="stylesheet" href="atende.css?v=3">
+<link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=4"><link rel="stylesheet" href="contas.css?v=2"><link rel="stylesheet" href="atende.css?v=3">
 </head>
 <body>
 <nav id="demo" data-pilula="nav">
@@ -1044,9 +1044,9 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 
 </script>
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=6"></script>
-<script src="monte.js?v=3"></script>
+<script src="monte.js?v=4"></script>
 <link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=6"></script>
-<script src="nuvem.js?v=13"></script><script src="bar.js?v=11"></script><script src="contas.js?v=5"></script><script src="atende.js?v=7"></script><script src="balanca.js?v=1"></script><script src="churrasco.js?v=1"></script><script src="mostra.js?v=6"></script>
+<script src="nuvem.js?v=13"></script><script src="bar.js?v=11"></script><script src="contas.js?v=5"></script><script src="atende.js?v=7"></script><script src="balanca.js?v=1"></script><script src="churrasco.js?v=1"></script><script src="mostra-pizza.js?v=1"></script><script src="mostra.js?v=7"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1510,7 +1510,7 @@ function fotoHTML(p){return `<div class="ph">${!p.foto&&ehMonte(p)?PCMonte.capa(
 const ehMonte=p=>!!p.monte&&!!window.PCMonte&&(p.sabores||modOn('monte'));
 const precoTxt=p=>ehMonte(p)?'a partir de '+brl(PCMonte.aPartir(p)):brl(pr(p));
 /* mesma escolha repetida vira "2x Queijo" (cozinha, comanda e conta) */
-function juntaAd(l){const m=new Map();(l||[]).forEach(a=>{const k=a.grupo+'|'+a.nome,x=m.get(k);if(x){x.n++;x.preco+=a.preco||0;}else m.set(k,{...a,n:1});});return [...m.values()].map(a=>({...a,nome:(a.n>1?a.n+'x ':'')+(/^tamanho$/i.test(a.grupo||'')?'Tamanho ':'')+a.nome}));}
+function juntaAd(l){const m=new Map();(l||[]).forEach(a=>{const k=a.grupo+'|'+a.nome,x=m.get(k);if(x){x.n++;x.preco+=a.preco||0;}else m.set(k,{...a,n:1});});return [...m.values()].map(a=>({...a,nome:(a.n>1?a.n+'x ':'')+(/^tamanho$/i.test(a.grupo||'')?'Tamanho ':/^borda$/i.test(a.grupo||'')?'Borda ':'')+a.nome}));}
 function precoHTML(p){if(ehMonte(p))return `<small class="apt">a partir de</small> ${brl(PCMonte.aPartir(p))}`;if(p.grupos.some(g=>g.cheio&&g.opcoes.some(o=>o.preco)))return `<small class="mut">a partir de</small> ${brl(pr(p))}`;const v=pr(p),de=v<p.preco?p.preco:p.precoDe;return `${de>v?`<s>${brl(de)}</s> `:''}${brl(v)}`;}
 /* Texto do cartão: frase curta da loja, senão a descrição, senão as opções ("Coca-Cola, Guaraná ou Fanta") */
 function opsTxt(p){const g=(p.grupos||[]).find(g=>g.min>0&&g.opcoes.length<=6);if(!g)return '';const l=g.opcoes.map(o=>o.nome.replace(/\s*\(.*\)$/,''));return l.length>1?l.slice(0,-1).join(', ')+' ou '+l[l.length-1]:l[0];}
@@ -1879,7 +1879,7 @@ function checkout(){
   if(window.PCBar)PCBar.refaz(ui.cli.cart);
   const t=ui.cli.cart.reduce((a,i)=>a+itemTotal(i),0);
   const ent=modOn('entregadores'),lugar=S.loja.endereco?esc(S.loja.endereco):'';
-  const pix=PC?(S.loja.pixChave?['Pix','Pix','Copia e cola']:null):['Pix (confirmação automática)','Pix','Automático'];
+  const pix=PC?(S.loja.pixChave?['Pix','Pix','Copia e cola']:null):['Pix','Pix','Copia e cola'];
   const pags=[pix,['Cartão na entrega','Cartão','<span class="ck-on"></span>'],['Dinheiro','Dinheiro','<span class="ck-on"></span>']].filter(Boolean);
   const bt=(id,v,t,d,on)=>`<button type="button" class="ck-b ${on?'on':''}" aria-pressed="${!!on}" onclick="ckEsc('${id}',this)" data-v="${esc(v)}"><b>${t}</b>${d?`<small>${d}</small>`:''}</button>`;
   modal(`<h3>Finalizar pedido</h3>
@@ -2270,7 +2270,7 @@ function fechamentoDia(){
   const d=diaDe(now()),vs=S.vendas.filter(v=>diaDe(v.em)===d);
   const por={};vs.forEach(v=>v.formas.forEach(f=>por[f.forma]=(por[f.forma]||0)+f.valor));
   const tot=vs.reduce((a,v)=>a+v.total,0);
-  modal(`<h3>Fechamento de ${d}</h3><div class="tot"><span>Vendas fechadas</span><span>${vs.length}</span></div>${Object.entries(por).map(([k,v])=>`<div class="tot"><span>${esc(k)}</span><span>${brl(v)}</span></div>`).join('')}<div class="tot big"><span>Total</span><span>${brl(tot)}</span></div><p class="mut small">Pix já confere sozinho: não precisa bater comprovante.</p>`);
+  modal(`<h3>Fechamento de ${d}</h3><div class="tot"><span>Vendas fechadas</span><span>${vs.length}</span></div>${Object.entries(por).map(([k,v])=>`<div class="tot"><span>${esc(k)}</span><span>${brl(v)}</span></div>`).join('')}<div class="tot big"><span>Total</span><span>${brl(tot)}</span></div><p class="mut small">Confira cada Pix no aplicativo do banco antes de fechar.</p>`);
 }
 
 /* ===== APP DO ENTREGADOR ===== */
@@ -2824,7 +2824,7 @@ function escolherEntregador(id){
 }
 function gerarDemo(){comDono('Gerar 30 dias de vendas de exemplo',()=>gerarDemoJa());}
 function gerarDemoJa(silencio){[0].forEach(()=>{
-    const ps=S.produtos.filter(p=>!p.esgotado),gs=S.garcons.map(g=>g.nome),fs=['Pix','Pix','Pix','Cartão','Cartão','Dinheiro'],ent=(S.entregadores&&S.entregadores.length)?S.entregadores.map(e=>e.nome):['Carlos','Zé'];
+    const pz=S.produtos.find(p=>p.sabores&&!p.esgotado),ps=S.produtos.filter(p=>!p.esgotado&&!(pz&&p.cat==='Bebidas'&&p.preco>30)),gs=S.garcons.map(g=>g.nome),fs=['Pix','Pix','Pix','Cartão','Cartão','Dinheiro'],ent=(S.entregadores&&S.entregadores.length)?S.entregadores.map(e=>e.nome):['Carlos','Zé'];
     if(!S.entregadores||!S.entregadores.length)S.entregadores=ent.map(n=>({nome:n,tel:''}));
     const rnd=n=>Math.floor(Math.random()*n),hA=RM()&&RM().abre?parseInt(S.loja.abre):18,hN=RM()&&RM().abre?Math.max(3,((parseInt(S.loja.fecha)||24)-hA+24)%24||6):6;
     for(let d=29;d>=0;d--){const dow=new Date(ini(d)).getDay(),n=(dow===5||dow===6?28:dow===0?22:14)+rnd(8);
@@ -2833,7 +2833,7 @@ function gerarDemoJa(silencio){[0].forEach(()=>{
         if(CHURR()&&PCServe.on('self')&&Math.random()<.55){const sf=S.loja.self,np=1+rnd(3);let it=[],c=0;for(let j=0;j<np;j++){const g=.35+Math.random()*.4;it.push({nome:'Self-service (quilo)',qtd:1,valor:Math.round(g*sf.kg*100)/100});c+=g*sf.kgc;}
           if(Math.random()<.6){const b=ps.filter(p=>p.cat==='Bebidas');const pb=b[rnd(b.length)];if(pb){it.push({nome:pb.nome,qtd:1,valor:pb.preco});c+=pb.custo||0;}}
           const total=Math.round(soma(it,i=>i.valor)*100)/100;S.vendas.push({id:uid(),demo:1,tipo:'self',ref:'Self-service',em,sub:total,serv:0,taxa:0,total,garcom:'',entregador:'',nota:0,itens:it,custo:c,formas:[{forma:fs[rnd(fs.length)],valor:total}]});continue;}
-        const its=[...Array(1+rnd(3))].map(()=>{const p=ps[rnd(ps.length)],q=1+(Math.random()<.25?1:0),g=(p.grupos||[]).find(g=>/carne/i.test(g.nome||g.t||'')),o=g&&g.opcoes&&g.opcoes.length?g.opcoes[[0,0,0,1,1,2,2,3,4][rnd(9)]%g.opcoes.length]:null;return {nome:p.nomePed||p.nome,qtd:q,valor:(p.monte&&window.PCMonte?PCMonte.aPartir(p)+(p.sabores?12:6):p.preco)*q,opc:o?o.nome:''};});
+        const its=[...Array(1+rnd(3))].map(()=>{const p=pz&&Math.random()<.5?pz:ps[rnd(ps.length)],q=1+(Math.random()<.25?1:0),g=(p.grupos||[]).find(g=>/carne/i.test(g.nome||g.t||'')),o=g&&g.opcoes&&g.opcoes.length?g.opcoes[[0,0,0,1,1,2,2,3,4][rnd(9)]%g.opcoes.length]:null;return {nome:p.nomePed||p.nome,qtd:q,valor:(p.monte&&window.PCMonte?PCMonte.aPartir(p)+(p.sabores?12:6):p.preco)*q,opc:o?o.nome:''};});
         const sub=soma(its,i=>i.valor),del=modOn('entregadores')&&Math.random()<.45,serv=del?0:Math.round(sub*S.loja.taxa)/100,taxa=del?3+rnd(2):0,total=Math.round((sub+serv+taxa)*100)/100;
         S.vendas.push({id:uid(),demo:1,tipo:del?'delivery':'mesa',ref:del?'#'+(100000+rnd(899999))+' Cliente':'Mesa '+(1+rnd(12)),em,sub,serv,taxa,total,garcom:del?'':gs[rnd(gs.length)],entregador:del?ent[rnd(ent.length)]:'',nota:Math.random()<.3?(Math.random()<.8?5:4):0,itens:its,formas:[{forma:fs[rnd(fs.length)],valor:total}]});}}
     S.vendas.sort((a,b)=>a.em-b.em);S.demoMov=1;log('Gerou movimento de exemplo');save();if(!silencio)vitoria('Movimento gerado','30 dias de vendas de exemplo');});

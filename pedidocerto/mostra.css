@@ -30,3 +30,11 @@ body .aj-smart button .aj-ic{flex:none;width:18px!important;height:18px!importan
 .mo-capa-in .mo-zap{display:grid;place-items:center;min-height:56px;border-radius:14px;background:#15803d;color:#fff!important;font-size:17px;font-weight:700;text-decoration:none}
 html.mo-on{scroll-behavior:auto!important}
 @media (min-width:900px){.mo-on .tb-est :is(th,td):nth-child(n+6){display:none}.mo-on .tb-est input[type=number]{width:62px!important}}
+/* montar a pizza durante a apresentação: a janela para em cima do cartão */
+.mo-on .mt-palco-c{min-height:200px}.mo-on .mt-pe{padding-bottom:10px}
+@media (max-width:899px){.mo-on .mt{bottom:var(--mo-h)!important}.mo-on .mt-cab{display:none}.mo-on .mt-palco-c{min-height:178px;padding-top:10px}.mo-on .mt-palco{min-height:110px}.mo-on .mt-dica{min-height:30px;font-size:14px}}
+@media (min-width:900px){.mo-on .mt{right:466px!important}}
+/* capa com foto (sem filme): no celular a foto fica em cima e o texto embaixo; aproxima devagar */
+.mo-foto{overflow:hidden}.mo-foto img{animation:moZoom 14s ease-out both}@keyframes moZoom{from{transform:scale(1.12)}}
+@media (max-width:899px){.mo-foto .bfm{height:62%;overflow:hidden}.mo-foto:after{background:linear-gradient(rgba(11,8,6,.05),rgba(11,8,6,.15) 25%,#0b0806 61%)}}
+@media (prefers-reduced-motion:reduce){.mo-foto img{animation:none}}

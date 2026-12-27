@@ -1,0 +1,2 @@
+# Vídeo curto da Pizzaria Italiana (27/12/2026, 49 s, vertical)
+Para mandar no Instagram. Roteiro em `midia/roteiro-italiana-1.json` (Francisca +15% +7Hz, Padrão HR 66). Numa pasta com `hr` apontando para o repositório e `voz/` do robô: `corta.py` tira as pausas, `junta.sh` grava a demonstração `?loja=italiana&sistema` dentro do `palco.html` e monta. Trocar preço: cena `preco` no palco e a fala `preco`.

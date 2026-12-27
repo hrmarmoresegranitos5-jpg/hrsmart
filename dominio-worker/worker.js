@@ -12,7 +12,9 @@ const APPS = new Set(['mercadinho', 'celulares', 'barbearia', 'painel', 'site', 
 const LOJAS_PC = {                                  // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)
   gomes: { titulo: 'Cardápio · Churrascaria Gomes', desc: 'Churrasco inteiro e meio, porções, marmitas e bebidas. Veja o cardápio e peça pelo celular.' },
   barao: { titulo: 'Cardápio · Barão Chopp Bar', desc: 'Chopp gelado, drinks e petiscos em Pilão Arcado. Veja o cardápio, o happy hour e os shows.',
-    sis: { titulo: 'O sistema do Barão Chopp Bar', desc: 'Mesa, garçom, cozinha, caixa e o painel do dono. Toque e veja a apresentação em 3 minutos.' } },   // hrsmart.app.br/barao/sistema
+    sis: { titulo: 'O sistema do Barão Chopp Bar', desc: 'Mesa, garçom, cozinha, caixa e o painel do dono. Toque e veja a apresentação em 3 minutos.' } },
+  italiana: { titulo: 'Cardápio · Pizzaria Italiana', desc: 'Monte a sua pizza meio a meio e peça pelo celular. Cardápio de demonstração.',
+    sis: { titulo: 'O sistema da Pizzaria Italiana', desc: 'Siga um pedido do celular do cliente até a porta de casa. Toque e veja a apresentação em 4 minutos.' } },   // hrsmart.app.br/italiana/sistema   // hrsmart.app.br/barao/sistema
 };                    // cardápio próprio da loja: hrsmart.app.br/gomes/ (marca em pedidocerto/lojas/gomes.js)
 const ATALHOS = {                                   // links curtos pra mandar no WhatsApp
   demo: '/site/#demos',

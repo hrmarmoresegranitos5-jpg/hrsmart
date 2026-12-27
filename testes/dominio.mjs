@@ -10,7 +10,8 @@ r = await v('/barao/?sistema=1'); diz(/O sistema do Barão/.test(r[2]) && r[2].i
 r = await v('/barao/?sistema'); diz(/O sistema do Barão/.test(r[2]), 'link antigo também');
 r = await v('/barao/'); diz(/Cardápio · Barão/.test(r[2]) && r[2].includes('barao-previa.jpg'), 'cardápio continua com a prévia dele');
 r = await v('/gomes/?sistema'); diz(/Churrascaria Gomes/.test(r[2]), 'Gomes intacta'); r = await v('/barao'); diz(r[0] === 301, 'barra no fim');
-for (const f of ['barao-previa', 'barao-sistema-previa']) diz(fs.statSync(`pedidocerto/lojas/${f}.jpg`).size < 300000, f, 'leve para o WhatsApp');
+r = await v('/italiana/sistema'); diz(r[1] === 'https://hrsmart.app.br/italiana/?sistema=1', 'pizzaria: link curto'); r = await v('/italiana/?sistema=1'); diz(/O sistema da Pizzaria Italiana/.test(r[2]) && r[2].includes('italiana-sistema-previa.jpg'), 'pizzaria: prévia do sistema');
+for (const f of ['barao-previa', 'barao-sistema-previa', 'italiana-previa', 'italiana-sistema-previa']) diz(fs.statSync(`pedidocerto/lojas/${f}.jpg`).size < 300000, f, 'leve para o WhatsApp');
 // loja de verdade ligada (env.PEDIDO): o domínio pergunta se a loja existe; sem loja, continua a demonstração ou o site
 const foi = [], TEM = new Set(['barao', 'bar-do-ze']); const E = { PEDIDO: { fetch: r => { const p = new URL(r.url || r).pathname; if (p.startsWith('/_tem/')) return Response.json({ tem: TEM.has(p.slice(6)) }); foi.push(p); return new Response('nuvem'); } } }, n = async c => { const r = await W.fetch(new Request('https://hrsmart.app.br' + c), E); return [r.status, r.headers.get('location'), await r.text()]; };
 for (const c of ['/barao/', '/barao/m/AB12', '/barao/api/estado', '/barao/dono', '/barao/lojas/barao-logo.jpg', '/bar-do-ze/', '/bar-do-ze/equipe/x', '/admin/', '/admin/painel']) diz((await n(c))[2] === 'nuvem' && foi.at(-1) === c, 'ligado:', c);

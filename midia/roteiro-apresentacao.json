@@ -12,6 +12,10 @@
    "O estoque dá baixa sozinho a cada venda, e o sistema avisa antes de faltar."
   ],
   [
+   "036a357d",
+   "Para fechar, ele coloca o endereço e escolhe o bairro. A taxa de entrega entra sozinha, e ele já diz como vai pagar, e se precisa de troco. Você não pergunta mais nada."
+  ],
+  [
    "038cf61e",
    "Quem comanda é o caixa. Chegou pedido do cliente, toca em aceitar, e ele aparece na televisão. Saiu da cozinha, toca em pronto, e o garçom e o cliente ficam sabendo na mesma hora, sem ninguém gritar."
   ],
@@ -128,6 +132,14 @@
    "Este é o aplicativo do garçom. Ele vê todas as mesas, quanto cada uma já consumiu, quem está chamando e o que já ficou pronto."
   ],
   [
+   "1c55b910",
+   "Ficou pronta? O pedido aparece no celular do entregador, com o endereço, o valor e o troco que ele precisa levar. Ele toca em pegar a entrega, e o pedido fica com ele."
+  ],
+  [
+   "1ca53cb4",
+   "Esse é o sistema da sua pizzaria: do celular do cliente até a porta da casa dele, tudo no mesmo lugar. Agora é com você. Toque em qualquer tela e teste à vontade."
+  ],
+  [
    "1cce8e1e",
    "Vale anotado. Quem pegou, quanto e por quê. No dia do pagamento já vem descontado."
   ],
@@ -176,6 +188,10 @@
    "Pagamento: Pix com QR na hora. Aperta F 2 e escolhe Dinheiro (calcula o troco), Cartão, Pix ou Fiado. No Pix o QR Code já sai com o valor, o cliente só aponta o celular."
   ],
   [
+   "24c7e9d6",
+   "E você, que é o dono, acompanha tudo do celular, mesmo longe da pizzaria: quanto vendeu hoje, e a comparação com ontem."
+  ],
+  [
    "2597c35d",
    "Foto sem ocupar o celular. Tire por aqui e a foto vai para a nuvem na qualidade original. Ela não entra na galeria."
   ],
@@ -206,6 +222,10 @@
   [
    "2aa11196",
    "Com a cara da sua loja. Nome, cor e contato aparecem no sistema e na vitrine."
+  ],
+  [
+   "2b01dfd5",
+   "E o dinheiro que está na rua? O caixa vê quanto está com cada entregador. Ele voltou, entregou o dinheiro, você toca em recebi, e pronto."
   ],
   [
    "2b0717e2",
@@ -272,6 +292,10 @@
    "Acabamento em cada lado. Frente, fundo, esquerda e direita: nada, polido, sainha ou frontão, com a altura que você quiser."
   ],
   [
+   "36f7916f",
+   "No caixa, o pedido já chega escrito, com os sabores, a borda, o valor e a forma de pagamento. Você confere e toca em aceitar. Ele vai direto para o forno."
+  ],
+  [
    "37d13738",
    "App do entregador. O entregador vê o que pegar, abre o endereço no mapa e a loja acompanha cada entrega."
   ],
@@ -302,6 +326,14 @@
   [
    "3fc389ce",
    "Cada pessoa da mesa coloca o próprio nome e envia o pedido. Ele cai direto no bar e na cozinha, já separado na comanda dela."
+  ],
+  [
+   "3fef1193",
+   "Quer borda recheada? Um toque, e o valor já entra no preço. E você decide como cobrar o meio a meio: pela média dos sabores, ou pelo mais caro."
+  ],
+  [
+   "404430ac",
+   "E o garçom acompanha todas as mesas no celular: quanto cada uma consumiu, quem está chamando, e o que já ficou pronto. Sem papel, e sem correr até o balcão."
   ],
   [
    "41e26af1",
@@ -488,6 +520,10 @@
    "Aprovar pelo celular. O cliente aprova a imagem ou pede ajuste ali mesmo. Fica tudo registrado."
   ],
   [
+   "64f51893",
+   "Atende no salão também? O cliente aponta a câmera para o código da mesa, monta a pizza e pede. O pedido já chega no caixa com o número da mesa."
+  ],
+  [
    "650b2dda",
    "Nada fica para trás. A sua rotina para abrir e fechar o dia, do seu jeito. Recomeça sozinha toda manhã."
   ],
@@ -518,6 +554,10 @@
   [
    "69a71dc4",
    "Do corte à entrega. Um toque passa para a próxima etapa. Ficou pronta, a mensagem já vem escrita."
+  ],
+  [
+   "6bc78d42",
+   "Na rua, um toque abre a rota no mapa. Outro liga para o cliente, ou avisa no WhatsApp que ele está chegando. Entregou, toca em entreguei, e o caixa já sabe."
   ],
   [
    "6d26f879",
@@ -576,6 +616,10 @@
    "Fiado sem caderninho. Cada cliente tem sua ficha: quanto deve, desde quando e o limite. Recebe parcial e manda a cobrança pelo WhatsApp com um toque."
   ],
   [
+   "7930c932",
+   "Tem cliente que prefere ligar ou mandar mensagem? Sem problema. Você lança o pedido aqui, e digita o telefone. Se ele já pediu antes, o nome e o endereço aparecem sozinhos."
+  ],
+  [
    "7a88ef42",
    "Pronto! No celular e no notebook, tudo junto. Agora é com você: toque em qualquer botão e teste à vontade."
   ],
@@ -610,6 +654,10 @@
   [
    "884f4dba",
    "Cardápio pelo QR da mesa. O cliente aponta a câmera para o QR da mesa, escolhe e o pedido vai direto pra cozinha."
+  ],
+  [
+   "887db54a",
+   "Agora, a pizza. O cliente escolhe o tamanho, toca no primeiro sabor, toca no segundo, e vê a pizza meio a meio se formando na tela. O preço muda junto, na hora."
   ],
   [
    "89704693",
@@ -710,6 +758,10 @@
   [
    "9e2debca",
    "Receber. F 2 fecha a venda e baixa o estoque sozinho. Aceita dinheiro, cartão e Pix."
+  ],
+  [
+   "9e64ef3a",
+   "E tem um truque para vender mais. Saiu pizza do forno? Um toque, e o cardápio de quem está olhando mostra que acabou de sair. Dá fome na hora."
   ],
   [
    "9ee5438c",
@@ -864,6 +916,10 @@
    "Marcou um show? Ele aparece no cardápio na mesma hora, com o dia, o horário e o valor do couvert. O cliente já chega sabendo."
   ],
   [
+   "bd95cd72",
+   "E quando a turma é grande? O cliente diz quantas pessoas são, e o sistema sugere quantas pizzas pedir."
+  ],
+  [
    "bda022f0",
    "Etiquetas. Imprime a etiqueta com modelo e preço para a vitrine."
   ],
@@ -1016,6 +1072,10 @@
    "Olá! Este é o sistema da sua barbearia. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?"
   ],
   [
+   "d7148284",
+   "Tudo começa com um link. Você coloca no Instagram e no WhatsApp, o cliente toca, e o cardápio abre com a marca da sua pizzaria. Ele não precisa instalar nada."
+  ],
+  [
    "d7e412f2",
    "Sentiu falta de algo? Peça direto por aqui: a mensagem chega na HR Smart."
   ],
@@ -1056,12 +1116,20 @@
    "Estoque sempre em dia. Cada venda baixa sozinha. O que está acabando ou perto de vencer aparece separado."
   ],
   [
+   "df6ba642",
+   "Perto do forno, basta uma televisão. Os pedidos aceitos aparecem sozinhos, em ordem de chegada, com o tamanho, os sabores e a borda. Passou de dez minutos, fica amarelo. Passou de vinte, vermelho. Se preferir papel, a comanda sai na impressora."
+  ],
+  [
    "e07961b7",
    "Melhores clientes e comissão. Quem mais compra, quem sumiu e quanto cada vendedor tem para receber."
   ],
   [
    "e0d83499",
    "Agenda. Toque num horário vazio para marcar."
+  ],
+  [
+   "e223fce8",
+   "Acabou a calabresa, ou mudou o preço? Você muda uma vez aqui, e vale na hora para o cliente, para o garçom e para o caixa. Ninguém vende o que não tem."
   ],
   [
    "e252c02f",
@@ -1186,6 +1254,10 @@
   [
    "ff165e1f",
    "Clientes. Quem marca pela internet entra aqui sozinha quando você confirma."
+  ],
+  [
+   "ff60bb10",
+   "Depois de pedir, ele acompanha tudo pelo celular: recebido, em produção, saiu para entrega. Ninguém precisa ficar perguntando se a pizza já saiu."
   ],
   [
    "ffd40bad",
