@@ -1,0 +1,30 @@
+{
+ "display": "standalone",
+ "lang": "pt-BR",
+ "scope": "./",
+ "hr_nome": "Fotos",
+ "description": "Tire a foto sem encher o celular, guarde na qualidade original e mande um álbum por link.",
+ "screenshots": [
+  {
+   "src": "../kit/telas/fotos-c1.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Suas fotos"
+  },
+  {
+   "src": "../kit/telas/fotos-c2.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Mais fotos"
+  },
+  {
+   "src": "../kit/telas/fotos-c3.jpg",
+   "sizes": "585x1170",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Ajustes"
+  }
+ ]
+}

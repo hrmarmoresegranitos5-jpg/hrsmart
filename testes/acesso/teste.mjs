@@ -3,7 +3,7 @@
 import { chromium } from 'playwright'; import fs from 'fs'; import http from 'http'; import path from 'path';
 const RAIZ = '/tmp/copia', P = 5173, B = `http://localhost:${P}/atelie/`, BD = 'http://127.0.0.1:8080/v1/projects/demo-hr/databases/(default)/documents', H = { authorization: 'Bearer owner', 'content-type': 'application/json' }; let ruim = 0;
 const ok = (n, c, x = '') => { if (!c) ruim++; console.log(c ? 'ok  ' : 'ERRO', n, c ? '' : x); };
-fs.rmSync(RAIZ, { recursive: true, force: true }); for (const p of ['atelie', 'kit', 'barbearia']) fs.cpSync('../../' + p, `${RAIZ}/${p}`, { recursive: true });
+fs.rmSync(RAIZ, { recursive: true, force: true }); for (const p of ['atelie', 'fotos', 'kit', 'barbearia']) fs.cpSync('../../' + p, `${RAIZ}/${p}`, { recursive: true });
 let s = fs.readFileSync(`${RAIZ}/atelie/js/db.js`, 'utf8'); const troca = (a, b) => { if (!s.includes(a)) throw Error('mudou no db.js: ' + a); s = s.replace(a, b); };
 troca('a.initializeApp(cfg,', "a.initializeApp({ apiKey: 'demo', projectId: 'demo-hr', authDomain: 'localhost' },"); troca("catch { fs = ff.getFirestore(app); }", "catch { fs = ff.getFirestore(app); } ff.connectFirestoreEmulator(fs, '127.0.0.1', 8080);"); troca(": l.getAuth(app);", ": l.getAuth(app); l.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });");
 troca('await fa.signInWithPopup(auth, p);', "await fa.signInWithCredential(auth, fa.GoogleAuthProvider.credential(JSON.stringify({ sub: window.__conta, email: window.__conta, email_verified: true, name: 'Maria Teste' })));"); fs.writeFileSync(`${RAIZ}/atelie/js/db.js`, s);
@@ -48,4 +48,11 @@ await passo('convite usado e convite de outra pessoa', async () => {
   [a, x] = await novo('curiosa@x.com'); await x.goto(B + 'index.html?convite=convdois'); await semInstalar(x); await x.locator('[data-en=google]').first().click(); await x.getByText('Entre com o e-mail certo').waitFor({ timeout: 15000 }); ok('convite com e-mail só abre para ela', true); await a.close();
 });
 await passo('entrar de novo em outro aparelho', async () => { const [a, x] = await novo('maria@x.com'); await x.goto(B); await x.locator('[data-en=google]').first().click(); await x.locator('.kpis').waitFor({ timeout: 20000 }); ok('entra de novo em outro aparelho', true); await a.close(); });
+// Produto Fotos na nuvem: mesmo cadastro, endereço próprio e sem falar em ateliê
+await poe('convites/convfotos', convite('doce-teste', { empresa: 'Doce Teste', modo: 'fotos', geral: true })); await poe('licencas/doce-teste', { plano: 'mensal', valorMes: 19.9 });
+await passo('Fotos na nuvem: convite até a galeria', async () => {
+  const [a, x] = await novo('doce@x.com'); await x.goto(B.replace('/atelie/', '/fotos/') + 'index.html?convite=convfotos'); await semInstalar(x); await x.locator('[data-en=google]').first().click(); await x.getByRole('button', { name: 'Criar meu sistema' }).waitFor({ timeout: 20000 }); await semInstalar(x); await x.check('#aceTermos'); await x.getByRole('button', { name: 'Criar meu sistema' }).click(); await x.locator('.v-fotos').waitFor({ timeout: 20000 }); await x.waitForTimeout(1500); await foto(x, '9-fotos');
+  ok('continua no endereço do Fotos', new URL(x.url()).pathname.startsWith('/fotos/'), x.url()); ok('tela só com fotos, sem falar em ateliê', !/teli[êe]|costur|tecido|encomenda/i.test(await x.innerText('body')), (await x.innerText('body')).slice(0, 200)); const l = (await pega('atelies/doce-teste'))?.fields; ok('cadastro marcado como Fotos na nuvem', l?.geral?.booleanValue === true && l.soFotos.booleanValue === true);
+  await x.evaluate(() => navigator.serviceWorker.ready); await x.reload(); await x.locator('.v-fotos').waitFor({ timeout: 15000 }); await x.waitForTimeout(4000); await a.setOffline(true); await x.reload(); await x.locator('.v-fotos').waitFor({ timeout: 30000 }); ok('Fotos na nuvem abre sem internet', true); await a.close();
+});
 await nav.close(); console.log(ruim ? `${ruim} ERRO(S)` : 'Tudo certo'); process.exit(ruim ? 1 : 0);

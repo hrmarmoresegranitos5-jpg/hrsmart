@@ -1,0 +1,53 @@
+# Liberar espaço, lixeira, álbum por link e post no modo só fotos, com o servidor de fotos de verdade (fotos-worker) por trás.
+# Faz uma cópia do sistema em que só o banco é o da demonstração. Uso, na raiz: python3 testes/cuida-fotos.py [pasta dos prints]
+import asyncio, sys, os, io, re, shutil, subprocess, urllib.request, json, hashlib
+from PIL import Image
+from playwright.async_api import async_playwright
+P = sys.argv[1] if len(sys.argv) > 1 else ''; C = '/tmp/cuida'; ruim = 0; U = 'http://localhost:8767/'
+def ok(n, c, x=''):
+    global ruim; ruim += (not c); print('ok  ' if c else 'ERRO', n, x if not c else '')
+def jpg(n, w=900, h=1200): b = io.BytesIO(); Image.effect_noise((w // 8, h // 8), 60).convert('RGB').resize((w, h)).save(b, 'JPEG'); return {'name': n, 'mimeType': 'image/jpeg', 'buffer': b.getvalue()}
+shutil.rmtree(C, ignore_errors=True)
+for d in ('atelie', 'fotos', 'kit', 'mercadinho/demo'): shutil.copytree(d, f'{C}/{d}')
+for a in ('nuvem', 'guarda-fotos'):
+    p = f'{C}/atelie/js/{a}.js'; s = open(p).read(); s = s.replace('DB.demo', 'false').replace('atelie/${DB.bid}', 'atelie/noemi').replace('#${DB.bid}.', '#noemi.').replace('await DB.token()', 'window.__tk'); open(p, 'w').write(s)
+open(f'{C}/atelie/fotos-config.js', 'w').write("window.FOTOS_URL='http://localhost:8768';")
+S = [subprocess.Popen([sys.executable, '-m', 'http.server', '8767', '-d', C], stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL), subprocess.Popen(['node', 'testes/atelie-nuvem.mjs', '8768'], stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL)]
+lista = lambda: [x[0] for x in json.loads(urllib.request.urlopen('http://localhost:8768/lista').read())]
+async def main():
+    await asyncio.sleep(1.5); tk = urllib.request.urlopen('http://localhost:8768/tk').read().decode()
+    async with async_playwright() as p:
+        b = await p.chromium.launch(**({'executable_path': '/usr/bin/google-chrome'} if os.path.exists('/usr/bin/google-chrome') else {}))
+        for W, H, T in ((390, 844, 'dark'), (360, 740, 'light'), (1366, 768, 'light')):
+            print('---', W, T); c = await b.new_context(viewport={'width': W, 'height': H}, color_scheme=T, locale='pt-BR', timezone_id='America/Bahia', service_workers='block', reduced_motion='reduce', device_scale_factor=2); await c.add_init_script(f"window.__tk={json.dumps(tk)};window.__z=[];window.open=u=>{{__z.push(String(u))}}")
+            g = await c.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e)[:200])); ck = lambda s: g.locator(s).locator('visible=true').first.click(); t = lambda ms=400: g.wait_for_timeout(ms); largo = lambda q=None: (q or g).evaluate('document.documentElement.scrollWidth-innerWidth'); fo = lambda: g.inner_text('#folha')
+            async def foto(n, q=None): P and await (q or g).screenshot(path=f'{P}/{n}-{W}.png')
+            async def segura(s): e = g.locator(s).locator('visible=true').first; await e.scroll_into_view_if_needed(); r = await e.bounding_box(); await g.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); await g.mouse.down(); await t(1400); await g.mouse.up(); await t(900)
+            async def ir(v): await g.evaluate("v=>{const b=document.createElement('button');b.dataset.a='ir';b.dataset.v=v;document.body.append(b);b.click();b.remove()}", v); await t(500)
+            await g.goto(U + 'fotos/index.html?demo&quieto'); await g.wait_for_selector('#app:not([hidden])', timeout=30000); await t(1800); await foto('inicio'); x = await g.inner_text('body'); ok('serve a qualquer negócio: não fala em ateliê, costura nem tecido', not re.search('teli[êe]|costur|tecido|encomenda', x, re.I), x[:200])
+            n = await g.locator('.gal button').count(); await ck('[data-a=libera]'); await t(400); await foto('libera-1'); a, bb, cc = jpg('a.jpg'), jpg('b.jpg'), jpg('c.jpg'); ruins = {'name': 'x.jpg', 'mimeType': 'image/jpeg', 'buffer': b'nada'}
+            await g.locator('#folha [data-gal]').set_input_files([a, bb, {**a, 'name': 'copia.jpg'}, ruins, cc]); await g.locator('#folha .nv.bom').wait_for(timeout=20000); await t(500); await foto('libera-2'); x = await fo()
+            ok('3 conferidas, repetida não sobe duas vezes', '3 fotos guardadas' in x and len([k for k in lista() if k.endswith('/o')]) == 3, x[:300]); ok('a que não abriu: manda não apagar', 'Não apague a outra' in x and 'não abriu' in x, x[:400]); ok('mostra só as que pode apagar', await g.locator('#folha .gm span').count() == 3); await ck('#folha footer .pri'); await t(500)
+            ok('entraram na galeria', await g.locator('.gal button').count() == n + 3); ok('lembrete continua na tela', '3 fotos já podem sair' in await g.inner_text('#tela')); await foto('lembrete'); await ck('[data-a=lote]'); await t(700); ok('confere de novo antes de dizer que pode', '3 fotos guardadas' in await fo()); await ck('[data-a=loteOk]'); await t(500); ok('já apaguei: lembrete some', await g.locator('[data-a=lote]').count() == 0)
+            await ck('[data-a=libera]'); await t(400); await g.route('**/confere/**', lambda r: r.abort()); await g.locator('#folha [data-gal]').set_input_files([jpg('d.jpg')]); await t(2500); x = await fo(); ok('sem conferência, nunca diz que pode apagar', 'Não apague nada' in x and 'já pode' not in x, x[:300]); await foto('libera-3'); await g.unroute('**/confere/**'); await g.locator('#folha footer .b').first.click(); await t(500)
+            # álbum
+            await ck('[data-a=escolhe]'); await t(300)
+            for i in range(3): await g.locator('.gal button').nth(i).click(); await t(120)
+            await foto('escolher'); ok('barra de escolher cabe', await largo() <= 0); await ck('[data-a=escAlbum]'); await t(500); await g.fill('#folha [name=nome]', 'Bolos de festa'); await foto('album-1'); await ck('#folha footer .pri'); await t(400); ok('sem confirmar as pessoas não cria', not any(k.startswith('alb/') for k in lista())); await g.check('#folha [name=ok]'); await ck('#folha footer .pri'); await t(1200); x = await fo(); await foto('album-2'); ok('álbum no ar', 'Álbum no ar' in x and 'vale até' in x, x[:200])
+            await ck('[data-a=alManda]'); z = (await g.evaluate('__z'))[-1]; ok('mensagem com o link', 'fotos%2Falbum.html%23noemi.' in z, z); from urllib.parse import unquote; lk = re.search(r'http://localhost\S+', unquote(z))[0]
+            c2 = await b.new_context(viewport={'width': W, 'height': H}, color_scheme=T, locale='pt-BR', service_workers='block', reduced_motion='reduce', device_scale_factor=2); await c2.add_init_script("window.__z=[]"); q = await c2.new_page(); q.on('pageerror', lambda e: er.append('álbum ' + str(e)[:200])); await q.goto(lk); await q.wait_for_selector('.al-g'); await q.wait_for_timeout(1200); await foto('album-cliente', q)
+            ok('a cliente vê as 3 fotos, sem entrar', await q.evaluate("[...document.images].filter(i=>i.closest('figure')).every(i=>i.complete&&i.naturalWidth>0)") and await q.locator('figure').count() == 3); await q.locator('.cor').nth(0).click(); await q.locator('.cor').nth(2).click(); h = unquote(await q.get_attribute('.al-p a', 'href')); ok('resposta diz quais gostou', 'das fotos 1 e 3' in h and h.startswith('https://wa.me/5574'), h); ok('álbum cabe na tela', await largo(q) <= 0)
+            await q.locator('.ab').nth(1).click(); await q.wait_for_timeout(500); await foto('album-grande', q); await q.keyboard.press('ArrowRight'); ok('passa a foto', '3 de 3' in await q.inner_text('#ver')); await q.keyboard.press('Escape'); await q.wait_for_timeout(300); ok('fecha a foto', await q.is_hidden('#ver')); await q.reload(); await q.wait_for_selector('.al-g'); ok('os corações continuam', await q.locator('.cor[aria-pressed=true]').count() == 2); await ck('#folha [data-a=fecha]'); await t(500)
+            # lixeira
+            n = await g.locator('.gal button').count(); id1 = await g.locator('.gal button').first.get_attribute('data-id'); await ck('.gal button'); await t(700); await foto('uma-foto'); await segura('[data-seg=apagaFoto]'); ok('apagou da tela', await g.locator('.gal button').count() == n - 1); ok('o arquivo continua guardado', any(id1 in k and k.endswith('/o') for k in lista())); await q.reload(); await q.wait_for_selector('.al-g'); ok('sumiu do álbum da cliente na hora', await q.locator('figure').count() == 2)
+            await ir('ajustes'); await foto('ajustes'); x = await g.inner_text('#tela'); ok('ajustes sem função de ateliê', 'Só fotos' not in x and 'Lixeira' in x and 'Álbuns por link' in x); ok('ajustes cabe', await largo() <= 0); await ck('[data-a=lixeira]'); await t(500); await foto('lixeira'); ok('diz em quantos dias some', 'some em 30 dias' in await fo()); await ck('[data-a=lxVolta]'); await t(800); ok('lixeira vazia depois de recuperar', 'Lixeira vazia' in await fo()); await ck('#folha [data-a=fecha]'); await t(400); await ir('fotos'); ok('voltou para a galeria', await g.locator('.gal button').count() == n); await q.reload(); await q.wait_for_selector('.al-g'); ok('voltou para o álbum', await q.locator('figure').count() == 3)
+            await ck('.gal button'); await t(600); await segura('[data-seg=apagaFoto]'); await ir('ajustes'); await ck('[data-a=lixeira]'); await t(400); await segura('[data-seg=lxTudo]'); await t(500); ok('esvaziar apaga de vez', not any(id1 in k for k in lista()), [k for k in lista() if id1 in k]); await ck('#folha [data-a=fecha]'); await t(400)
+            await ck('[data-a=albuns]'); await t(900); await foto('albuns'); ok('lista os álbuns', 'Bolos de festa' in await fo()); ok('lista cabe', await largo() <= 0); await segura('[data-seg=alFim]'); await q.reload(); await q.wait_for_timeout(1200); await foto('album-fora', q); ok('fora do ar para a cliente', 'saiu do ar' in await q.inner_text('body')); await ck('#folha [data-a=fecha]'); await t(400)
+            # post
+            await ir('fotos'); await g.locator('.gal button').last.click(); await t(700); await ck('[data-a=postFoto]'); await t(400); ok('pergunta se pode publicar', 'Pode publicar' in await fo()); await ck('[data-a=deixou]'); await t(1800); await foto('post'); x = await g.input_value('#folha [name=leg]'); ok('legenda serve a qualquer negócio', 'Me chama no WhatsApp' in x and not re.search('teli|costur|medida', x), x)
+            ok('sem erro de página', not er, er); await c2.close(); await c.close()
+            for k in {k.split('/')[3] for k in lista() if k.startswith('f/')}: await asyncio.to_thread(lambda: urllib.request.urlopen(urllib.request.Request(f'http://localhost:8768/f/atelie/noemi/{k}', method='DELETE', headers={'authorization': 'Bearer ' + tk})))
+        await b.close()
+try: asyncio.run(main())
+finally: [s.kill() for s in S]
+print('erros:', ruim); sys.exit(1 if ruim else 0)

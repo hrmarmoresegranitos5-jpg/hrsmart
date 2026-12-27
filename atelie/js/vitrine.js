@@ -1,5 +1,5 @@
 // Site do ateliê: só lê o que a dona publicou (/atelies/{bid}/vitrine e publico/loja). O pedido vai pelo WhatsApp dela.
-import { DB } from './db.js?v=18';
+import { DB } from './db.js?v=19';
 import { $, esc, brl, dec, zap, toast } from './util.js?v=18';
 const q = new URLSearchParams(location.search); let L, P = [], ab = 'roupa', it, M = null;
 const NM = { roupa: 'Prontas', tecido: 'Tecidos', peca: 'Feitas aqui' }, PC = ['Vestido', 'Vestido de festa', 'Saia', 'Blusa', 'Conjunto', 'Calça', 'Camisa', 'Uniforme', 'Conserto ou ajuste', 'Outra peça'];
@@ -22,7 +22,7 @@ const mandaM = () => { guardaM(); const t = tecM(), d = M.q ? M.q.split('-').rev
 const fecha = () => { $('#folha').hidden = true; document.body.classList.remove('trava'); };
 document.addEventListener('click', e => { const t = e.target.closest('button'); if (e.target.id === 'folha' || t?.dataset.x != null) return fecha(); if (!t) return; if (t.dataset.ab) { ab = t.dataset.ab; return pinta(); } if (t.dataset.it) return abre(P.find(x => x.id === t.dataset.it)); if (t.id === 'vtP' || t.dataset.m) { M = { n: 1, p: 'Vestido', t: '' }; return monta(); } if (t.dataset.mt) { M.t = t.dataset.mt; return monta(); } if (t.dataset.mn) { guardaM(); M.n += +t.dataset.mn; return monta(); } if (t.dataset.mv != null) return mandaM(); if (t.dataset.vai != null) { const m = $('#vm')?.value.trim(), o = $('#vo')?.value.trim(); const tm = $('#folha [name=tm]:checked')?.value; vai(it, tm ? `Tamanho ${tm}. ` : m ? `Quero ${m} m. ` : o || ''); } }); addEventListener('keydown', e => e.key === 'Escape' && fecha());
 (async () => {
-  try { await DB.init(true); DB.bid = DB.demo ? 'demo' : (q.get('a') || '').replace(/[^a-z0-9-]/g, ''); if (DB.demo && DB.vazio()) await (await import('./dados.js?v=18')).semear(DB, window.ATL_MARCA || {});
+  try { await DB.init(true); DB.bid = DB.demo ? 'demo' : (q.get('a') || '').replace(/[^a-z0-9-]/g, ''); if (DB.demo && DB.vazio()) await (await import('./dados.js?v=19')).semear(DB, window.ATL_MARCA || {});
     if (DB.demo) { const l = await DB.get('/atelies', 'demo'), t = await DB.lista('tecidos'), f = await DB.lista('fotos'), r = await DB.lista('roupas'); L = { ...l, ligado: true }; P = [...r.filter(x => x.site && Object.values(x.tams).some(Boolean)).map(x => { const y = f.find(i => i.id === x.foto); return { ...x, t: 'roupa', tams: Object.keys(x.tams).filter(k => x.tams[k]), preco: l.site?.precos ? x.preco : 0, img: y?.img || y?.mini || '' }; }), ...t.filter(x => x.site).map(x => { const y = f.find(i => i.id === x.foto); return { ...x, t: 'tecido', preco: l.site?.precos ? x.preco : 0, tem: x.metros > 0, img: y?.img || y?.mini || '' }; }), ...f.filter(x => x.site && x.pode).map(x => ({ id: x.id, t: 'peca', nome: x.legenda, img: x.img || x.mini, em: x.em }))]; }
     else { L = DB.bid && await DB.get('publico', 'loja'); if (L?.ligado) P = await DB.lista('vitrine'); }
   } catch (e) { console.error(e); $('#vt').innerHTML = '<div class="vazio"><b>Não abriu agora</b><p>Confira a internet e tente de novo.</p></div>'; return; }

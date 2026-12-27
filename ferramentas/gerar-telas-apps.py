@@ -13,10 +13,11 @@ A = {  # sistema: endereço, botão para entrar, telas do celular (texto do bot�
  'estudio': ('unhas/index.html?demo&loja=Est%C3%BAdio%20Modelo', '', ['Agenda', 'Clientes', 'Caixa']),
  'marmoraria': ('marmoraria/index.html?demo&quieto', '', ['Início', 'Orçamentos', 'Catálogo']),
  'atelie': ('atelie/index.html?demo&quieto', '', ['Hoje', 'Encomendas', 'Fotos']),
+ 'fotos': ('fotos/index.html?demo&quieto', '', ['Fotos', '', 'Ajustes']),
  'pedidocerto': ('pedidocerto/index.html', '', ['Cardápio', '', 'Garçom']),
 }
 DEPOIS = {('pedidocerto', 'Cardápio'): ['Simular leitura do QR da Mesa Teste'], ('pedidocerto', 'Garçom'): ['Ana', 'PIN:1111', 'Confirmar']}  # toques a mais antes da foto
-DESCE = {('pedidocerto', 1): 560}
+DESCE = {('pedidocerto', 1): 560, ('fotos', 1): 420}
 MARCA = {'atelie': "window.ATL_MARCA={abre:{nome:'Ateliê Modelo',sub:'Costura sob medida',cor:'#33488f'},loja:{cor:'#33488f',amb:'#33488f'}}"}  # cor neutra na foto: a de cada cliente entra depois
 SEMPC = ('dono',)
 LIMPA = "[...document.querySelectorAll('button')].filter(b=>/^(Explorar|Ok)$/.test(b.innerText.trim())&&b.offsetWidth).forEach(b=>b.click());window.HRTour&&HRTour.fechar&&HRTour.fechar();document.querySelectorAll('#hrt,.hrap,.apr,#apr,#hrin,#hrin-c').forEach(e=>e.remove());"
