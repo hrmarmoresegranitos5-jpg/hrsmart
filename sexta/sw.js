@@ -1,6 +1,6 @@
 // Sexta-feira · guarda a tela pra abrir rápido; dados e IA sempre pela internet
-const CACHE = 'sexta-v8';
-const BASE = ['./', '../kit/botoes/botoes.css?v=1', '../kit/botoes/botoes.js?v=1', './index.html', './css/sexta.css?v=4', './js/sexta.js?v=7', './manifest.json', './icons/sexta-192.png'];
+const CACHE = 'sexta-v9';
+const BASE = ['./', '../kit/botoes/botoes.css?v=1', '../kit/botoes/botoes.js?v=1', './index.html', './css/sexta.css?v=4', './js/sexta.js?v=8', './manifest.json', './icons/sexta-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sexta-') && k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
