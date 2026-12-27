@@ -472,8 +472,8 @@ const notifPronto = () => sheet(`${shTop('Avisos ligados', 'Neste celular')}<p>V
   <details class="card"><summary>Não chegou ou não tocou?</summary><p class="mut">Tire o celular do silencioso e do Não perturbe.</p><p class="mut">Nas configurações do celular, em Aplicativos, abra o HR Smart (ou o Chrome), libere Notificações e deixe a Bateria sem restrição.</p></details>`);
 ACT.notifTeste = async el => { el.disabled = true; try { const r = await fetch(AVISOS_HR + '/hr/teste', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: await DB.token(), espera: 1 }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'HTTP ' + r.status); toast('Pode fechar e apagar a tela agora. Chega em 15 segundos', 'ok'); } catch (e) { toast('Não testou: ' + (e.message || e), 'erro'); } el.disabled = false; };
 ACT.notifVer = () => pushLigado() ? notifPronto() : ACT.notifOn();
-// aviso já ligado: confere a inscrição uma vez por dia, porque o navegador às vezes troca o endereço dela
-const renovaPush = () => { if (DB.modo === 'firebase' && pushLigado() && Date.now() - (+localStorage.getItem('hr_push') || 0) > 864e5) inscreve().catch(e => console.warn('aviso', e)); };
+// aviso já ligado: confere a inscrição ao abrir (no máximo a cada 30 min), porque o navegador às vezes troca o endereço dela
+const renovaPush = () => { if (DB.modo === 'firebase' && pushLigado() && Date.now() - (+localStorage.getItem('hr_push') || 0) > 18e5) inscreve().catch(e => console.warn('aviso', e)); };
 const blocoAvisos = () => pushLigado() || !('Notification' in window) && !iosSolto() ? '' : `<section class="card av-lig"><div><b>Ligue os avisos neste celular</b><p class="mut">${iosSolto() ? 'No iPhone: toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o painel por lá.' : 'Cliente se cadastrou ou pediu algo? O celular avisa com o aplicativo fechado e a tela apagada.'}</p></div>${iosSolto() ? '' : `<button class="btn pri" data-act="notifOn">${I.bell}Ligar avisos</button>`}</section>`;
 // Pedido Certo não tem login: o código (código da loja + chave) deixa ele mandar pedido pro painel e ver o "Tá resolvido"
 ACT.chavePC = async el => {
@@ -1282,21 +1282,23 @@ ACT.testeLib = el => {
 ACT.testeDias = el => { TD = Math.min(60, Math.max(1, TD + +el.dataset.n)); $('#tstD').textContent = TD === 1 ? '1 dia' : TD + ' dias'; };
 ACT.testeLibOk = async el => {
   const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return; const ag = new Date().toISOString(), contato = S.cfg?.whatsapp || '', valor = Math.max(0, +$('#tstV').value || 0), fim = { status: 'liberado', liberadoEm: ag, testeDias: TD, valorMes: valor, contato };
-  el.disabled = true;
+  // só diz "liberado" com a confirmação da nuvem: sair do painel antes disso deixava o pedido parado neste celular
+  const certo = f => { DB._certeza = true; try { return f(); } finally { DB._certeza = false; } }, rot = el.innerHTML; el.disabled = true; el.textContent = 'Liberando…';
+  const demora = setTimeout(() => { el.textContent = 'Enviando…'; toast('A internet está lenta. Deixe o painel aberto até aparecer Teste liberado'); }, 5000);
   try {
-    if (x.sistema === 'pedidocerto') await DB.set('/hrsm_pedidos', x.id, { ...fim, ate: addDays(hoje(), TD - 1) }, true);
+    if (x.sistema === 'pedidocerto') await certo(() => DB.set('/hrsm_pedidos', x.id, { ...fim, ate: addDays(hoje(), TD - 1) }, true));
     else {
       const usado = b => lojaDe(b) || (S.convites || []).some(c => c.bid === b) || licDe(b), base = slugB(x.loja) || SIS_T[x.sistema].toLowerCase(); let bid = base; for (let i = 2; usado(bid); i++) bid = base.slice(0, 26) + '-' + i;
       const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''), merc = ['mercadinho', 'padaria'].includes(x.sistema);
       const modelo = ['marmoraria', 'atelie'].includes(x.sistema) ? {} : x.sistema === 'unhas' ? { ramo: x.ramo || 'unhas' } : merc ? { nome: x.loja, logo: '', cnpj: '', endereco: '', largura: 58, balanca: true, descontoCaixaPct: 5, msgCupom: 'Obrigado pela preferência! Volte sempre.', equipe: [], ...(x.sistema === 'padaria' ? { segmento: 'padaria' } : {}) } : { ...modeloPadrao(x.loja), barbeiros: [{ nome: x.nome, comissao: 0, dono: true }] };
-      await DB.batch([
+      await certo(() => DB.batch([
         { op: 'set', col: '/licencas', id: bid, data: { plano: 'teste', testeDias: TD, valorMes: valor, contato }, merge: true },
         { op: 'set', col: '/convites', id, data: { ...(['unhas', 'marmoraria', 'atelie'].includes(x.sistema) ? { tipo: x.sistema } : merc ? { tipo: 'mercadinho' } : {}), sistema: x.sistema === 'padaria' ? 'mercadinho' : x.sistema, empresa: x.loja, email: x.email, whatsapp: x.whatsapp, cidade: x.cidade, bid, cliente: '', contato, validoAte: addDays(hoje(), 60), usado: false, criadoEm: ag, modelo, pedido: x.id } },
-        { op: 'set', col: '/hrsm_pedidos', id: x.id, data: { ...fim, convite: id, lojaBid: bid }, merge: true }]);
+        { op: 'set', col: '/hrsm_pedidos', id: x.id, data: { ...fim, convite: id, lojaBid: bid }, merge: true }]));
     }
     const tx = `Oi, ${x.nome}! Aqui é o Hangel, da HR Smart. Seu teste grátis de ${TD === 1 ? '1 dia' : TD + ' dias'} para ${x.loja} está liberado. É só abrir o ${x.sistema === 'pedidocerto' ? 'Pedido Certo no computador' : 'aplicativo'} de novo.`;
     sheet(`${shTop('Teste liberado', esc(x.loja))}<p>O sistema abre sozinho para ele. Se quiser, avise também pelo WhatsApp.</p><div class="sh-foot"><button class="btn ghost" data-act="fechar">Pronto</button>${x.whatsapp ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(x.whatsapp, tx)}">${I.wa}Avisar</a>` : ''}</div>`);
-  } catch (e) { console.error(e); el.disabled = false; toast('Não liberou: ' + (e.code || e.message), 'erro'); }
+  } catch (e) { console.error(e); el.disabled = false; el.innerHTML = rot; toast('Não liberou: ' + (e.code || e.message), 'erro'); } finally { clearTimeout(demora); }
 };
 ACT.testeNao = async el => { const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x || !confirm(`Não liberar o teste de ${x.loja}? Dá para mudar de ideia depois.`)) return; try { await DB.set('/hrsm_pedidos', x.id, { status: 'recusado', recusadoEm: new Date().toISOString(), contato: S.cfg?.whatsapp || '' }, true); toast('Não liberado'); } catch (e) { toast('Não salvou: ' + (e.code || e.message), 'erro'); } };
 // Pedido Certo no computador: não tem login nem licença, então o prazo fica no próprio pedido e o programa confere pela internet

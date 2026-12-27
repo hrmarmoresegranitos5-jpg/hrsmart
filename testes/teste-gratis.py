@@ -1,7 +1,7 @@
 # Caminho inteiro do teste grátis nas telas de verdade, com um Firebase de mentira no lugar do Google:
 # a pessoa entra sem acesso, pede; o painel libera ou não; a tela dela abre sozinha e a loja nasce.
 # Uso, na raiz: python3 -m http.server 8765 e python3 testes/teste-gratis.py [pasta dos prints]
-import json, re, sys
+import json, re, sys, time
 from playwright.sync_api import sync_playwright
 U = 'http://localhost:8765/'; D = sys.argv[1] if len(sys.argv) > 1 else ''; ruim = 0
 def diz(ok, *a):
@@ -39,10 +39,12 @@ def rota(r):
         return r.fulfill(content_type='application/json', body=json.dumps(out))
     if 'gstatic.com/firebasejs' in u:
         return r.fulfill(content_type='text/javascript', body='export const initializeApp=()=>({}),getApp=()=>({}),getApps=()=>[];' if 'app.js' in u else FA if 'auth.js' in u else FS)
-    if '/hr/pedido' in u: AVISOS.append(json.loads(r.request.post_data)['id']); return r.fulfill(json={'ok': True})
+    if '/hr/pedido' in u: AVISOS.append(json.loads(r.request.post_data)['id']); return r.fulfill(json={'ok': True, 'enviados': 0 if len(AVISOS) == 1 else 1})   # o 1º aviso não sai: tem de tentar de novo
+    if 'firestore.googleapis.com' in u and '/hrsm_pedidos/' in u:
+        d = BANCO.get('hrsm_pedidos/' + u.split('/')[-1]); LIDAS.append(1); return r.fulfill(json={'fields': {k: {'stringValue': str(v)} for k, v in d.items()}}) if d else r.fulfill(status=404, json={})
     if 'localhost:8765' in u: return r.continue_()
     return r.abort()
-AVISOS = []
+AVISOS = []; LIDAS = []
 AND = 'Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'
 with sync_playwright() as p:
     b = p.chromium.launch(); vivos = []
@@ -51,7 +53,7 @@ with sync_playwright() as p:
         c.add_init_script('window.__U=' + json.dumps({'uid': uid, 'email': mail, 'displayName': nome})); g = c.new_page(); g.er = []; g.on('pageerror', lambda e: g.er.append(str(e)[:200])); g.on('dialog', lambda d: d.accept()); c.add_init_script("try{localStorage.setItem('hrin_nao',Date.now())}catch(e){}"); g.goto(U + url); return g
     foto = lambda g, n, **k: D and g.screenshot(path=f'{D}/tg-{n}.png', **k)
     painel = abre('painel/index.html', 'hr', 'hr@x.com', 'Hangel', 1366, 860, 'light'); painel.wait_for_timeout(4500)
-    for sis, url, loja, col, seg in [('barbearia', 'barbearia/index.html', 'Barbearia Alfa', 'barbearias', '#cNome'), ('mercadinho', 'mercadinho/index.html', 'Mercado Beta', 'mercadinhos', '#fCriar'), ('padaria', 'mercadinho/index.html?app=padaria', 'Padaria Gama', 'mercadinhos', '#fCriar'), ('unhas', 'unhas/index.html', 'Estúdio Delta', 'estudios', '#aceTermos')]:
+    for sis, url, loja, col, seg in [('barbearia', 'barbearia/index.html', 'Barbearia Alfa', 'barbearias', '#cNome'), ('mercadinho', 'mercadinho/index.html', 'Mercado Beta', 'mercadinhos', '#fCriar'), ('padaria', 'mercadinho/index.html?app=padaria', 'Padaria Gama', 'mercadinhos', '#fCriar'), ('unhas', 'unhas/index.html', 'Estúdio Delta', 'estudios', '#aceTermos'), ('atelie', 'atelie/index.html', 'Ateliê Épsilon', 'atelies', '#aceTermos')]:
         mail = f'{sis}@x.com'; g = abre(url, 'u-' + sis, mail, 'Ana Lima'); g.wait_for_selector('.hrt form', timeout=20000); g.wait_for_timeout(4000)
         largo = g.evaluate("document.documentElement.scrollWidth>innerWidth"); diz(not largo, sis, 'tela de pedir cabe'); foto(g, sis + '-1-pedir', full_page=True)
         g.click('.hrt form button'); diz(g.locator('.hrt-e').is_visible(), sis, 'avisa campo vazio:', g.inner_text('.hrt-e'))
@@ -60,6 +62,7 @@ with sync_playwright() as p:
         g.click('.hrt form button'); g.wait_for_selector('.hrt-l'); foto(g, sis + '-2-esperando')
         ped = next((k, v) for k, v in BANCO.items() if k.startswith('hrsm_pedidos/') and v['loja'] == loja); d = ped[1]
         diz(re.fullmatch(r'p[0-9a-f]{28}', ped[0].split('/')[1]) and d['sistema'] == sis and d['email'] == mail and d['whatsapp'] == '5574999990001', sis, 'pedido gravado'); g.wait_for_timeout(200); diz(ped[0].split('/')[1] in AVISOS, sis, 'celular da HR Smart avisado')
+        if sis == 'barbearia': g.wait_for_timeout(9000); diz(AVISOS.count(ped[0].split('/')[1]) == 2, 'aviso que não saiu é mandado de novo, uma vez só', AVISOS)
         g.reload(); g.wait_for_selector('.hrt-l', timeout=15000); diz(True, sis, 'fechou e voltou: continua esperando')
         i = ped[0].split('/')[1]; painel.wait_for_selector(f'[data-act=testeLib][data-id={i}]', timeout=8000)
         if sis == 'barbearia': foto(painel, 'painel-1-pedido')
@@ -71,10 +74,10 @@ with sync_playwright() as p:
         if sis == 'barbearia': foto(painel, 'painel-2-liberar')
         painel.click('[data-act=testeLibOk]'); painel.wait_for_selector('text=Teste liberado'); painel.click('#sheet .sh-foot [data-act=fechar]'); painel.wait_for_timeout(400)
         if sis == 'mercadinho': g.reload()
-        g.wait_for_selector(seg, timeout=25000); diz(True, sis, 'abriu sozinho para criar'); foto(g, sis + '-3-criar')
+        t0 = time.time(); g.wait_for_selector(seg, timeout=25000); diz(time.time() - t0 < 12, sis, f'abriu sozinho para criar em {time.time() - t0:.1f} s'); foto(g, sis + '-3-criar')
         if sis == 'barbearia': g.click('[data-act=criarBar]')
-        elif sis == 'unhas':
-            g.wait_for_selector('#hrin .in-x', timeout=15000); foto(g, 'unhas-3b-instalar'); g.click('#hrin .in-x'); g.check('#aceTermos'); g.click('[data-a=criar]')
+        elif sis in ('unhas', 'atelie'):
+            g.wait_for_selector('#hrin .in-x', timeout=15000); foto(g, sis + '-3b-instalar'); g.click('#hrin .in-x'); g.check('#aceTermos'); g.click('[data-a=criar]')
         else: g.click('#fCriar [type=submit]')
         g.wait_for_timeout(5500); cv = next(v for k, v in BANCO.items() if k.startswith('convites/') and v['empresa'] == loja); nova = BANCO.get(f"{col}/{cv['bid']}"); lic = BANCO.get('licencas/' + cv['bid']) or {}
         diz(nova and cv['usado'] and BANCO.get('acessos/' + mail, {}).get('bid') == cv['bid'], sis, 'loja criada:', cv['bid']); diz(lic.get('plano') == 'teste' and lic.get('testeDias') == 8 and lic.get('valorMes') == 59, sis, 'teste de 8 dias na licença')

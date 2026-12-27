@@ -1,0 +1,13 @@
+// Servidor de avisos: pedido de teste avisa o celular, só marca como avisado se saiu, e insiste quando o serviço do Google falha. Uso: node testes/aviso-pedido.mjs
+import w from '../avisos-worker/worker.js';
+let ruim = 0; const ok = (n, c, x = '') => { ruim += !c; console.log(c ? 'ok  ' : 'ERRO', n, c ? '' : x); }, kv = new Map(), id = 'p' + 'a1'.repeat(14);
+const par = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), b64 = u => Buffer.from(u).toString('base64url'), p256dh = b64(await crypto.subtle.exportKey('raw', par.publicKey)), vk = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])).privateKey, imp = crypto.subtle.importKey.bind(crypto.subtle);
+crypto.subtle.importKey = (f, ...a) => f === 'jwk' ? Promise.resolve(vk) : imp(f, ...a);   // a chave de verdade só existe na nuvem
+const env = { VAPID_D: 'x', AVISOS: { get: async k => kv.get(k)?.v ?? null, put: async (k, v, o) => void kv.set(k, { v, metadata: o?.metadata }), delete: async k => void kv.delete(k), list: async ({ prefix }) => ({ list_complete: true, keys: [...kv].filter(([k]) => k.startsWith(prefix)).map(([name, x]) => ({ name, metadata: x.metadata })) }) } };
+let resp = [], saiu = 0; globalThis.fetch = async u => { u = String(u); if (u.includes('/hrsm_pedidos/')) return Response.json({ fields: Object.fromEntries(Object.entries({ status: 'novo', em: new Date().toISOString(), tipo: 'teste', loja: 'Ateliê Modelo', texto: 'Quer testar grátis.' }).map(([k, v]) => [k, { stringValue: v }])) }); if (u.includes('push.exemplo')) { saiu++; return new Response('', { status: resp.shift() ?? 201 }); } throw Error(u); };
+const manda = async () => { const r = await w.fetch(new Request('https://x/hr/pedido', { method: 'POST', body: JSON.stringify({ id, idToken: 't' }) }), env, { waitUntil() { } }); return { s: r.status, ...(await r.json()) }; };
+let r = await manda(); ok('sem celular ligado: diz que não saiu e não marca como avisado', r.enviados === 0 && !kv.has('hp:' + id), JSON.stringify(r));
+kv.set('hr:1', { v: '1', metadata: { email: 'a@b.c', sub: { endpoint: 'https://push.exemplo/1', keys: { p256dh, auth: b64(crypto.getRandomValues(new Uint8Array(16))) } } } });
+resp = [503, 201]; saiu = 0; r = await manda(); ok('serviço falhou uma vez: insiste e entrega', r.enviados === 1 && saiu === 2, JSON.stringify([r, saiu])); r = await manda(); ok('não avisa duas vezes', r.repetido === true && saiu === 2, JSON.stringify(r));
+kv.delete('hp:' + id); resp = [410]; r = await manda(); ok('inscrição vencida: some da lista e o pedido continua sem marca', r.enviados === 0 && !kv.has('hr:1') && !kv.has('hp:' + id), JSON.stringify(r));
+console.log('problemas:', ruim); process.exit(ruim ? 1 : 0);

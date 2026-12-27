@@ -99,7 +99,7 @@ async function aparelhosHR(env) { const out = []; let cursor; do { const l = awa
 async function mandarPara(env, lista, dados) {
   let ok = 0;
   await Promise.all(lista.map(async a => {
-    try { const st = await enviar(a.sub, dados, env); if (st === 404 || st === 410) await env.AVISOS.delete(a.chave); else if (st < 300) ok++; } catch (e) { console.log('push', e); }
+    try { let st = await enviar(a.sub, dados, env); if (st === 429 || st >= 500) { await new Promise(r => setTimeout(r, 1500)); st = await enviar(a.sub, dados, env); } if (st >= 300) console.log('push recusado', st); if (st === 404 || st === 410) await env.AVISOS.delete(a.chave); else if (st < 300) ok++; } catch (e) { console.log('push', e); }
   }));
   return ok;
 }
@@ -297,9 +297,10 @@ export default {
         if (!d.ok) return res({ erro: 'pedido não encontrado' }, 404);
         const f = (await d.json()).fields || {}, v = k => f[k]?.stringValue || '';
         if (v('status') !== 'novo' || Date.now() - Date.parse(v('em')) > 15 * 60000) return res({ ok: true, velho: true });
-        await env.AVISOS.put('hp:' + id, '1', { expirationTtl: 7 * 86400 });
-        const TIPO = { desligar: 'Quer poder desligar', funcao: 'Quer uma função nova', naoGostou: 'Não gostou', outro: 'Pedido' };
-        const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'pedido', titulo: 'Pedido', texto: `${v('loja') || 'Cliente'} · ${TIPO[v('tipo')] || 'Pedido'}\n${v('texto').slice(0, 200)}`, tag: 'ped-' + id, url: './' });
+        const TIPO = { desligar: 'Quer poder desligar', funcao: 'Quer uma função nova', naoGostou: 'Não gostou', outro: 'Pedido', teste: 'Quer testar grátis' };
+        const ap = await aparelhosHR(env), n = await mandarPara(env, ap, { tipo: 'pedido', ttl: 3 * 86400, titulo: v('tipo') === 'teste' ? 'Teste grátis' : 'Pedido', texto: `${v('loja') || 'Cliente'} · ${TIPO[v('tipo')] || 'Pedido'}\n${v('texto').slice(0, 200)}`, tag: 'ped-' + id, url: './' });
+        if (n) await env.AVISOS.put('hp:' + id, '1', { expirationTtl: 7 * 86400 });   // só marca como avisado se saiu mesmo: senão o sistema tenta de novo
+        console.log(`pedido: ${ap.length} aparelho(s), ${n} aviso(s)`);
         return res({ ok: true, enviados: n });
       }
       if (rota === '/hr/pergunta') return res(await chResponde(env, b, await adminHR(b.idToken)));
