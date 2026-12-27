@@ -121,6 +121,10 @@ label.f{display:block;margin:8px 0 3px;font-size:13px;color:var(--mut)}
 .kc.w{border-color:var(--warn)}.kc.l{border-color:var(--bad)}
 .ki{border-top:1px dashed var(--line);padding-top:6px}
 .ki b{font-size:16px}
+.sv{grid-template-columns:1fr auto}.cht{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px 44px;gap:8px;align-items:center}.cht small{color:var(--mut);text-align:center}.cht input[inputmode]{text-align:right;min-height:44px;width:100%}.cht .btn{min-height:44px;padding:0}.cht .opt{min-width:0;overflow-wrap:anywhere}
+@media(max-width:420px){.cht{grid-template-columns:minmax(0,1fr) 72px 72px 44px;gap:6px}}
+.cha{position:relative;cursor:pointer}.cha input{position:absolute;opacity:0}.cha span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);color:var(--mut);font-weight:650}.cha input:checked+span{background:var(--sis-bt,#111);color:var(--sis-bttx,#fff);border-color:transparent}.cha input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.sfbal{margin:14px 0;padding:18px 14px;border:1px solid var(--line);border-radius:var(--canto-i);text-align:center;font-weight:700;font-size:17px}
 .cxab{display:flex;gap:8px;margin:10px 0}.cxab .chip{min-height:48px;padding:0 20px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
 .cmn{min-width:30px;height:30px;padding:0 9px;border-radius:99px;display:inline-grid;place-items:center;font-weight:800;background:#ea6a12;color:#fff}.cmn.n2{background:var(--line);color:var(--tx)}.cxab .cmn{min-width:26px;height:26px;font-size:14px}.cxab .on .cmn.n2{background:#7c7f88;color:#fff}
 .cmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px;align-items:start;margin-top:8px}
@@ -1040,7 +1044,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
 <script src="monte.js?v=3"></script>
 <link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=6"></script>
-<script src="nuvem.js?v=12"></script><script src="bar.js?v=10"></script><script src="contas.js?v=5"></script><script src="atende.js?v=7"></script><script src="mostra.js?v=6"></script>
+<script src="nuvem.js?v=12"></script><script src="bar.js?v=10"></script><script src="contas.js?v=5"></script><script src="atende.js?v=7"></script><script src="balanca.js?v=1"></script><script src="churrasco.js?v=1"></script><script src="mostra.js?v=6"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1063,12 +1067,12 @@ const so=d=>String(d||'').replace(/\D/g,'');
 
 const IMG=window.MARCA_IMG||{};
 const im=k=>(S&&S.marca&&S.marca.img&&S.marca.img[k])||IMG[k]||'';
-const CAT_CHURR=['Na tábua','Pratos','Espetos','Marmitas','Acompanhamentos','Sobremesas','Bebidas'];
+const CAT_CHURR=['Churrasco','Na tábua','Prato feito','Espetos','Marmitas','Acompanhamentos','Sobremesas','Bebidas'];
 function PRODS_CHURR(G,P){const C=(c,o)=>Object.assign(o,{custo:c});const ponto=G('Ponto da carne',1,1,[['Mal passada'],['Ao ponto'],['Bem passada']]);return [
  C(38,P('c1','Picanha na tábua (2 pessoas)','Na tábua',89.9,'churrasqueira',{dest:1,selo:'+ Vendido!',desc:'Picanha fatiada na brasa, arroz, feijão tropeiro, vinagrete, farofa e mandioca',rem:['Farofa','Vinagrete','Mandioca'],gr:[ponto]})),
- C(17,P('c2','Prato de picanha','Pratos',39.9,'churrasqueira',{desc:'Picanha na brasa, arroz, feijão tropeiro, vinagrete e farofa',rem:['Farofa','Vinagrete'],gr:[ponto]})),
- C(14,P('c3','Prato de costela','Pratos',34.9,'churrasqueira',{desc:'Costela assada devagar na brasa, mandioca e vinagrete',rem:['Mandioca','Vinagrete']})),
- C(10,P('c4','Frango na brasa','Pratos',27.9,'churrasqueira',{de:31.9,selo:'Promoção!',desc:'Meio frango, arroz, feijão e salada',rem:['Salada']})),
+ C(17,P('c2','Prato de picanha','Prato feito',39.9,'churrasqueira',{desc:'Picanha na brasa, arroz, feijão tropeiro, vinagrete e farofa',rem:['Farofa','Vinagrete'],gr:[ponto]})),
+ C(14,P('c3','Prato de costela','Prato feito',34.9,'churrasqueira',{desc:'Costela assada devagar na brasa, mandioca e vinagrete',rem:['Mandioca','Vinagrete']})),
+ C(10,P('c4','Frango na brasa','Prato feito',27.9,'churrasqueira',{de:31.9,selo:'Promoção!',desc:'Meio frango, arroz, feijão e salada',rem:['Salada']})),
  C(4,P('c5','Espeto de carne','Espetos',9,'churrasqueira',{dest:1,desc:'Alcatra temperada na brasa'})),
  C(2.8,P('c6','Espeto de frango','Espetos',7,'churrasqueira',{})),
  C(2.6,P('c7','Espeto de linguiça','Espetos',7,'churrasqueira',{})),
@@ -1085,7 +1089,7 @@ function PRODS_CHURR(G,P){const C=(c,o)=>Object.assign(o,{custo:c});const ponto=
  C(2.4,P('c18','Suco natural 500 ml','Bebidas',8,'bar',{gr:[G('Sabor',1,1,[['Laranja'],['Maracujá'],['Acerola'],['Goiaba']])]})),
  C(1.1,P('c19','Água mineral','Bebidas',3,'bar',{})),
  C(4.1,P('c20','Cerveja lata','Bebidas',7,'bar',{}))];}
-function PRODS(G,P){if(window.MARCA_PRODS)return window.MARCA_PRODS(G,P);if(RAMO_Q==='churrascaria')return [...PRODS_CHURR(G,P),...PRODS_CHURR2(G,P)].sort((a,b)=>CAT_CHURR.indexOf(a.cat)-CAT_CHURR.indexOf(b.cat));return [
+function PRODS(G,P){if(window.MARCA_PRODS)return window.MARCA_PRODS(G,P);if(RAMO_Q==='churrascaria')return [...PCServe.exemplo(),...PRODS_CHURR(G,P),...PRODS_CHURR2(G,P)].sort((a,b)=>CAT_CHURR.indexOf(a.cat)-CAT_CHURR.indexOf(b.cat));return [
  P('g1','Pastel de carne de sol','Pastéis',18,'fritura',{dest:1,selo:'+ Vendido!',desc:'Carne de sol, queijo coalho e cebola',rem:['Cebola','Queijo'],gr:[G('Tamanho',1,1,[['20cm'],['30cm',6]]),G('Pastel com salada?',1,1,[['Sim'],['Não']]),G('Turbine seu pastel',0,3,[['Purê de macaxeira',4],['Catupiry',3],['Bacon',4]])]}),
  P('g2','Pastel Mata Fome','Pastéis',22,'fritura',{desc:'Frango, calabresa, milho e queijo',rem:['Milho','Calabresa','Cebola'],gr:[G('Pastel com salada?',1,1,[['Sim'],['Não']])]}),
  P('g3','X-Salada','Hambúrgueres',16,'chapa',{desc:'Pão brioche, carne, mussarela, alface, tomate e maionese caseira',rem:['Alface','Tomate','Maionese']}),
@@ -1505,7 +1509,7 @@ const ehMonte=p=>!!p.monte&&!!window.PCMonte&&(p.sabores||modOn('monte'));
 const precoTxt=p=>ehMonte(p)?'a partir de '+brl(PCMonte.aPartir(p)):brl(pr(p));
 /* mesma escolha repetida vira "2x Queijo" (cozinha, comanda e conta) */
 function juntaAd(l){const m=new Map();(l||[]).forEach(a=>{const k=a.grupo+'|'+a.nome,x=m.get(k);if(x){x.n++;x.preco+=a.preco||0;}else m.set(k,{...a,n:1});});return [...m.values()].map(a=>({...a,nome:(a.n>1?a.n+'x ':'')+(/^tamanho$/i.test(a.grupo||'')?'Tamanho ':'')+a.nome}));}
-function precoHTML(p){if(ehMonte(p))return `<small class="apt">a partir de</small> ${brl(PCMonte.aPartir(p))}`;const v=pr(p),de=v<p.preco?p.preco:p.precoDe;return `${de>v?`<s>${brl(de)}</s> `:''}${brl(v)}`;}
+function precoHTML(p){if(ehMonte(p))return `<small class="apt">a partir de</small> ${brl(PCMonte.aPartir(p))}`;if(p.grupos.some(g=>g.cheio&&g.opcoes.some(o=>o.preco)))return `<small class="mut">a partir de</small> ${brl(pr(p))}`;const v=pr(p),de=v<p.preco?p.preco:p.precoDe;return `${de>v?`<s>${brl(de)}</s> `:''}${brl(v)}`;}
 /* Texto do cartão: frase curta da loja, senão a descrição, senão as opções ("Coca-Cola, Guaraná ou Fanta") */
 function opsTxt(p){const g=(p.grupos||[]).find(g=>g.min>0&&g.opcoes.length<=6);if(!g)return '';const l=g.opcoes.map(o=>o.nome.replace(/\s*\(.*\)$/,''));return l.length>1?l.slice(0,-1).join(', ')+' ou '+l[l.length-1]:l[0];}
 function cardCli(p,pode){return `<div class="pc ${p.esgotado?'off':''}${ehMonte(p)?' mtc':''}" onclick="abrirProd('cli','${p.id}',${pode?1:0})">${fotoHTML(p)}<div class="bd"><div class="nm">${esc(p.nome)}${p.esgotado?'<span class="esg">Esgotado</span>':''}</div><div class="ds">${esc((p.enc&&modOn('encomendas')?'Encomenda com '+p.enc+' h. ':'')+(p.curto||p.desc||opsTxt(p)))}</div><div class="ft"><span class="pr">${precoHTML(p)}</span>${p.esgotado?'':botaoAdd(p,pode)}</div></div></div>`;}
@@ -1599,7 +1603,7 @@ function drawProd(foco){
   modal(`${window.PCBar&&PCBar.temCena(p)?PCBar.cena(p,p.grupos.flatMap((g,gi)=>pm.sel[gi].map(oi=>g.opcoes[oi]))):fs?`<img class="pmimg hr-foto${p.cat==='Bebidas'?' inteira':''}" src="${esc(fs)}" alt="${esc(p.nome)}">`:''}<h3>${esc(p.nome)}</h3>${p.desc?`<p class="mut">${esc(p.desc)}</p>`:''}${p.acomp&&p.acomp.length?`<div class="acomp"><b>Acompanha</b><ul>${p.acomp.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div>`:''}<p class="preco">${precoHTML(p)}</p>
   ${nObr>1?`<div class="prog" aria-label="Escolhas feitas"><span style="width:${feitos/nObr*100}%"></span></div><p class="small mut" style="margin:4px 0 0">${feitos===nObr?'Tudo escolhido ✓':`Falta${nObr-feitos>1?'m':''} ${nObr-feitos} ${nObr-feitos>1?'escolhas':'escolha'}`}</p>`:''}
   ${p.grupos.map((g,gi)=>{const ok=pm.sel[gi].length>=g.min&&g.min>0;return `<div class="grp" id="pg${gi}"><div class="gh"><b>${esc(g.nome)}</b><span class="tag ${ok?'tok':g.min?'tobr':''}">${ok?'✓ escolhido':g.min?'escolha '+(g.max===1?'1':'até '+g.max):(g.max>1?'opcional · até '+g.max:'opcional')}</span></div>
-   <div class="opcs">${g.opcoes.map((o,oi)=>{const on=pm.sel[gi].includes(oi);return `<button class="opc ${on?'on':''}" ${o.esg?'disabled style="opacity:.45"':''} aria-pressed="${on}" onclick="togOpt(${gi},${oi})"><span>${esc(o.nome)}</span>${o.esg?'<small>em falta</small>':o.preco?`<small>+ ${brl(o.preco)}</small>`:''}</button>`}).join('')}</div></div>`}).join('')}
+   <div class="opcs">${g.opcoes.map((o,oi)=>{const on=pm.sel[gi].includes(oi);return `<button class="opc ${on?'on':''}" ${o.esg?'disabled style="opacity:.45"':''} aria-pressed="${on}" onclick="togOpt(${gi},${oi})"><span>${esc(o.nome)}</span>${o.esg?'<small>em falta</small>':g.cheio?`<small>${brl(pr(p)+o.preco)}</small>`:o.preco?`<small>+ ${brl(o.preco)}</small>`:''}</button>`}).join('')}</div></div>`}).join('')}
   ${p.naoRemove||!p.removiveis.length?(p.naoRemove?`<div class="grp"><p class="mut small">Este item é preparado junto. Não dá para tirar ingredientes.</p></div>`:'')
    :`<div class="grp"><div class="gh"><b>Tirar algum ingrediente?</b><span class="tag">opcional</span></div><div class="opcs">${p.removiveis.map((r,ri)=>{const on=pm.tirar.includes(r);return `<button class="opc tira ${on?'on':''}" aria-pressed="${on}" onclick="togTirar(${ri})"><span>Sem ${esc(r)}</span></button>`}).join('')}</div></div>`}
   <div class="grp">${pm.verObs||pm.obs?`<b>Observação</b><textarea id="pmobs" maxlength="120" rows="2" placeholder="Ex.: caprichar no molho">${esc(pm.obs)}</textarea>`:`<button class="lnk" onclick="pm.verObs=1;drawProd();setTimeout(()=>{const t=$('#pmobs');t&&t.focus()},50)">Adicionar observação</button>`}</div>
@@ -1635,7 +1639,7 @@ function cartBar(ctx){
   return `<div class="cartbar noprint"><button class="btn acc hr-bt3d" onclick="verCart('${ctx}')"><span class="row" style="gap:10px"><span class="qn">${q}</span>Ver meu pedido</span><span>${brl(t)}</span></button></div>`;
 }
 function itemDesc(i){
-  return `${i.quem?`<div class="small bqi">Para: <b>${esc(i.quem)}</b></div>`:''}${i.adics.length?`<div class="add small">${juntaAd(i.adics).map(a=>'+ '+esc(a.nome)+(a.preco?' ('+brl(a.preco)+')':'')).join('<br>')}</div>`:''}${i.tirar.length?`<div class="sem small">${i.tirar.map(t=>'SEM '+esc(t).toUpperCase()).join(' · ')}</div>`:''}${i.obs?`<div class="obs small">Obs: ${esc(i.obs)}</div>`:''}`;
+  return `${i.quem?`<div class="small bqi">Para: <b>${esc(i.quem)}</b></div>`:''}${i.adics.length?`<div class="add small">${juntaAd(i.adics).map(a=>a.grupo==='Qual carne?'?esc(a.nome):'+ '+esc(a.nome)+(a.preco?' ('+brl(a.preco)+')':'')).join('<br>')}</div>`:''}${i.tirar.length?`<div class="sem small">${i.tirar.map(t=>'SEM '+esc(t).toUpperCase()).join(' · ')}</div>`:''}${i.obs?`<div class="obs small">Obs: ${esc(i.obs)}</div>`:''}`;
 }
 /* Hora certa (pedido do Hangel 18/12): cada sugestão aparece quando faz sentido para o que está na sacola */
 const ehExtra=p=>/porç|acompanh/i.test(p.cat||''),ehBeb=p=>/bebida|sem álcool/i.test(p.cat||'')||!!p.alc,ehDoce=p=>/sobremesa/i.test(p.cat||''),ehPrato=p=>!!p.cat&&!ehExtra(p)&&!ehBeb(p)&&!ehDoce(p);
@@ -2126,7 +2130,7 @@ function vCaixa(){
   let det='<div class="card mut center">Escolha uma mesa ou um delivery.</div>';
   if(sel&&sel[0]==='m'){const m=mesaByN(+sel.slice(1));if(m&&m.status!=='livre')det=caixaMesa(m);}
   if(sel&&sel[0]==='d'){const p=S.pedidos.find(x=>x.id===+sel.slice(1));if(p&&!p.fechado)det=caixaDel(p);}
-  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Caixa</h2><span class="row">${CHURR()?`<button class="btn acc hr-bt3d" onclick="abrirSelf()">⚖️ Self-service</button>`:''}<button class="btn ${CHURR()?'':'acc hr-bt3d'}" onclick="ui.atd={on:true,cart:[],cat:''};render();scrollTo(0,0)">📞 Pedido do WhatsApp</button>${CHURR()?`<button class="btn sm" onclick="SS.removeItem('pc_cxu');render()">Sair (${esc(SS.getItem('pc_cxu')||'')})</button>`:''}<button class="btn sm" onclick="fechamentoDia()">Fechamento do dia</button></span></div>${alertaEstoque()}${dinheiroEntregadores()}${ajuda('caixa',(cozCx()?'Aceite o pedido para ele aparecer na TV da cozinha e toque em Pronto quando sair. ':'')+'Escolha a mesa ou o delivery, receba '+(PC?'(no Pix, confira o banco)':'(Pix confirma sozinho)')+' e feche. Cancelar item pede o PIN do dono.')}${cozCx()?PCContas.pixParaConferir()+abasCx(mesas.length+dels.length):''}${cozCx()&&cxAba()==='pedidos'?comandaCx()+'</div>':`<div class="cols"><div>
+  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Caixa</h2><span class="row">${CHURR()&&PCServe.on('self')?`<button class="btn acc hr-bt3d" onclick="abrirSelf()">⚖️ Self-service</button>`:''}<button class="btn ${CHURR()&&PCServe.on('self')?'':'acc hr-bt3d'}" onclick="ui.atd={on:true,cart:[],cat:''};render();scrollTo(0,0)">📞 Pedido do WhatsApp</button>${CHURR()?`<button class="btn sm" onclick="SS.removeItem('pc_cxu');render()">Sair (${esc(SS.getItem('pc_cxu')||'')})</button>`:''}<button class="btn sm" onclick="fechamentoDia()">Fechamento do dia</button></span></div>${alertaEstoque()}${dinheiroEntregadores()}${ajuda('caixa',(cozCx()?'Aceite o pedido para ele aparecer na TV da cozinha e toque em Pronto quando sair. ':'')+'Escolha a mesa ou o delivery, receba '+(PC?'(no Pix, confira o banco)':'(Pix confirma sozinho)')+' e feche. Cancelar item pede o PIN do dono.')}${cozCx()?PCContas.pixParaConferir()+abasCx(mesas.length+dels.length):''}${cozCx()&&cxAba()==='pedidos'?comandaCx()+'</div>':`<div class="cols"><div>
   ${cozCx()?'':PCAtende.doSetor('Caixa')+PCContas.pixParaConferir()}<div class="card"><h3>Mesas ocupadas</h3>${mesas.length?mesas.map(m=>{const ct=conta(m);return `<div class="li ${sel==='m'+m.n?'on':''}"${puxa(['Imprimir','pxConta',{n:m.n}])} onclick="ui.cx.sel='m${m.n}';render()"><span><b>${nomeMesa(m)}</b> <span class="mut small">${PCContas.etiqueta(m)}</span></span><span>${brl(ct.resta)}</span></div>`}).join(''):'<p class="mut small">Nenhuma.</p>'}
   <div class="row" style="margin-top:6px"><select id="cxab" style="width:auto">${S.mesas.filter(m=>m.status==='livre').map(m=>`<option>${m.n}</option>`).join('')}</select><button class="btn sm" onclick="ui.gar.user='';abrirMesa(+$('#cxab').value)">Abrir mesa</button></div></div>
   <div class="card"><h3>Delivery e retirada</h3>${dels.length?dels.map(p=>`<div class="li ${sel==='d'+p.id?'on':''}"${puxa(['Motoboy','pxDel',{pid:p.id}])} onclick="ui.cx.sel='d${p.id}';render()"><span><b>#${p.id}</b> ${esc(p.cliente.nome)}<br><span class="mut small">${etapaDelivery(p)} · ${p.pago?'pago':'a receber'}</span></span><span>${brl(totDel(p))}</span></div>`).join(''):'<p class="mut small">Nenhum.</p>'}</div>
@@ -2453,15 +2457,15 @@ function cxLogin(){
 function cxEntra(i){const g=S.garcons[i];if(!g.pinH)return toast('Falta o PIN de '+g.nome+'. O dono cria em Configurações › Funcionários');pedirPin('PIN de '+g.nome,DEMO_PC?'Na demonstração: Ana 1111 · João 2222':'Esqueceu? O dono troca em Configurações › Funcionários.',g.pinH,()=>{SS.setItem('pc_cxu',g.nome);log(g.nome+' abriu o caixa');save();});}
 function abrirSelf(){const sf=S.loja.self;ui.self={on:true,modo:sf.modo==='fixo'?'fixo':'kg',g:'',it:[],pg:'Pix',rec:''};render();scrollTo(0,0);}
 function vSelf(){
-  const c=ui.self,sf=S.loja.self,modo=sf.modo==='ambos'?c.modo:sf.modo,kg=(+c.g||0)/1000,tot=soma(c.it,x=>x.v*x.q);
+  const c=ui.self,sf=S.loja.self,modo=sf.modo==='ambos'?c.modo:sf.modo,bal=PCBalanca.ligada()&&!c.man,kg=(+c.g||0)/1000,tot=soma(c.it,x=>x.v*x.q);
   const ex=S.produtos.filter(p=>!p.esgotado&&['Bebidas','Espetos','Acompanhamentos'].includes(p.cat));
   return `<div class="wrap"><div class="glanc"><button class="btn" onclick="ui.self.on=false;render()">← Voltar ao caixa</button><b>⚖️ Self-service</b></div>
-  ${ajuda('self','Pese o prato, junte bebidas e receba. A venda entra sozinha nos relatórios e no estudo de lucro. Instalado, o peso vem direto da balança.')}
+  ${ajuda('self','Pese o prato, junte bebidas e receba. Com a balança ligada no computador, o peso entra sozinho. Sem ela, digite em gramas. A venda entra nos relatórios e no estudo de lucro.')}
   <div class="cols"><div><div class="card">
   ${sf.modo==='ambos'?`<div class="sfseg"><button class="${modo==='kg'?'on':''}" onclick="ui.self.modo='kg';render()">Por quilo</button><button class="${modo==='fixo'?'on':''}" onclick="ui.self.modo='fixo';render()">Prato fixo</button></div>`:''}
   ${modo==='kg'?`<div class="sfpeso"><small class="mut">Peso do prato</small><b id="sfkg">${kg.toLocaleString('pt-BR',{minimumFractionDigits:3})} kg</b><span id="sfval">${brl(kg*sf.kg)}</span><small class="mut">${brl(sf.kg)} o quilo</small></div>
-  <div class="sfkp">${['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k=>`<button class="btn" onclick="selfTecla('${k}')" aria-label="${k==='⌫'?'Apagar':k==='C'?'Limpar':k}">${k}</button>`).join('')}</div>
-  <div class="row"><button class="btn grow" onclick="selfBalanca()">⚖️ Ler balança</button><button class="btn acc hr-bt3d grow" onclick="selfAddKg()" ${kg?'':'disabled data-porque="Coloque o peso do prato"'}>Adicionar prato</button></div><p class="mut small">Digite o peso em gramas: 482 = 0,482 kg.</p>`
+  ${bal?`<p id="sfbal" class="sfbal" role="status">${PCBalanca.aviso()}</p>`:`<div class="sfkp">${['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k=>`<button class="btn" onclick="selfTecla('${k}')" aria-label="${k==='⌫'?'Apagar':k==='C'?'Limpar':k}">${k}</button>`).join('')}</div>`}
+  <div class="row">${bal?`<button class="btn grow" onclick="ui.self.man=1;ui.self.g='';render()">Digitar o peso</button>`:`<button class="btn grow" onclick="${PCBalanca.ligada()||!DEMO_PC||PCBalanca.tem()&&window.PC_BAL_REAL?'PCBalanca.conectar()':'selfBalanca()'}">${PCBalanca.ligada()?'Usar a balança':DEMO_PC&&!window.PC_BAL_REAL?'⚖️ Ler balança':'Ligar balança'}</button>`}<button class="btn acc hr-bt3d grow" id="sfadd" onclick="selfAddKg()" ${kg?'':'disabled data-porque="Coloque o peso do prato"'}>Adicionar prato</button></div>${bal?'':`<p class="mut small">Digite o peso em gramas: 482 = 0,482 kg.</p>`}`
   :`<button class="btn acc hr-bt3d" style="width:100%;min-height:76px;font-size:18px" onclick="selfAddFixo()">+ Prato self-service · ${brl(sf.fixo)}</button>`}
   <h3 style="margin-top:14px">Bebidas e extras</h3><div class="row" style="flex-wrap:wrap">${ex.map(p=>`<button class="chip" onclick="selfAdd('${p.id}')">${esc(p.nome)} <b>${brl(p.preco)}</b></button>`).join('')}</div>
   </div></div><div><div class="card"><h3>Conta</h3>
@@ -2474,11 +2478,12 @@ function vSelf(){
 }
 function trocoSelf(){const t=soma(ui.self.it,x=>x.v*x.q),r=pdec(ui.self.rec);return !r?'Digite quanto o cliente deu.':r<t-0.009?'Faltam '+brl(t-r):'Troco: '+brl(r-t);}
 function selfTecla(k){const c=ui.self;if(k==='C')c.g='';else if(k==='⌫')c.g=c.g.slice(0,-1);else if(c.g.length<5)c.g=(c.g+k).replace(/^0+/,'');render();}
-function selfBalanca(){const alvo=320+Math.floor(Math.random()*480),b=$('#sfkg'),v=$('#sfval'),sf=S.loja.self;
+function selfBalanca(){if(!DEMO_PC)return PCBalanca.conectar(); // peso sorteado só existe na demonstração
+  const alvo=320+Math.floor(Math.random()*480),b=$('#sfkg'),v=$('#sfval'),sf=S.loja.self;
   const fim=()=>{ui.self.g=String(alvo);render();toast('Peso lido da balança (simulado na demonstração)');};
   if(!b||matchMedia('(prefers-reduced-motion: reduce)').matches)return fim();const t0=performance.now();
   (function f(t){const k=Math.min(1,(t-t0)/650),e=1-Math.pow(1-k,3),g=Math.round(alvo*e);b.textContent=(g/1000).toLocaleString('pt-BR',{minimumFractionDigits:3})+' kg';if(v)v.textContent=brl(g/1000*sf.kg);k<1?requestAnimationFrame(f):fim();})(t0);}
-function selfAddKg(){const c=ui.self,sf=S.loja.self,kg=(+c.g||0)/1000;if(!kg)return;c.it.push({nome:'Prato '+kg.toLocaleString('pt-BR',{minimumFractionDigits:3})+' kg',v:Math.round(kg*sf.kg*100)/100,k:kg*sf.kgc,q:1,kg});c.g='';render();}
+function selfAddKg(){const c=ui.self,sf=S.loja.self,kg=(+c.g||0)/1000;if(!kg)return;c.it.push({nome:'Prato '+kg.toLocaleString('pt-BR',{minimumFractionDigits:3})+' kg',v:Math.round(kg*sf.kg*100)/100,k:kg*sf.kgc,q:1,kg});c.g='';PCBalanca.usada();render();}
 function selfAddFixo(){const sf=S.loja.self;ui.self.it.push({nome:'Prato self-service',v:sf.fixo,k:sf.fixoc,q:1,kg:.45});render();}
 function selfAdd(id){const p=S.produtos.find(x=>x.id===id),c=ui.self,f=c.it.find(x=>x.pid===id);if(f)f.q++;else c.it.push({pid:id,nome:p.nome,v:p.preco,k:p.custo||p.preco*.45,q:1});render();}
 function selfFim(b){
@@ -2498,7 +2503,7 @@ function selfConf(){const sf=S.loja.self;
   <div class="sfseg">${[['kg','Por quilo'],['fixo','Prato fixo'],['ambos','Os dois']].map(([k,t])=>`<button class="${sf.modo===k?'on':''}" onclick="S.loja.self.modo='${k}';save()">${t}</button>`).join('')}</div>
   <div class="g2"><label class="small mut">Preço do quilo<input id="sfkg" inputmode="decimal" value="${brl(sf.kg).replace('R$ ','')}"></label><label class="small mut">Custo do quilo (carnes e acompanhamentos)<input id="sfkgc" inputmode="decimal" value="${brl(sf.kgc).replace('R$ ','')}"></label>
   <label class="small mut">Prato fixo<input id="sffx" inputmode="decimal" value="${brl(sf.fixo).replace('R$ ','')}"></label><label class="small mut">Custo do prato fixo<input id="sffxc" inputmode="decimal" value="${brl(sf.fixoc).replace('R$ ','')}"></label></div>
-  <button class="btn acc hr-bt3d" style="margin-top:8px" onclick="salvarSelf()">Salvar preços</button></div>`;}
+  <button class="btn acc hr-bt3d" style="margin-top:8px" onclick="salvarSelf()">Salvar preços</button> <button class="btn" style="margin-top:8px" onclick="PCBalanca.conectar()">${PCBalanca.ligada()?'Balança ligada':'Ligar balança'}</button></div>`;}
 function salvarSelf(){const kg=pdec($('#sfkg').value),kgc=pdec($('#sfkgc').value),fx=pdec($('#sffx').value),fxc=pdec($('#sffxc').value);
   if(!(kg>0&&fx>0)||kgc>=kg||fxc>=fx)return toast('Confira: o custo tem que ser menor que o preço');
   comDono('Mudar os preços do self-service',()=>{Object.assign(S.loja.self,{kg,kgc,fixo:fx,fixoc:fxc});ui.sim=null;log('Mudou os preços do self-service');save();toast('Preços salvos');});}
@@ -2602,9 +2607,9 @@ function P_(id,nome,cat,preco,setor,o={}){return {id,nome,cat,preco,setor,desc:o
 function PRODS_CHURR2(G,P){const C=(c,o)=>Object.assign(o,{custo:c});const ponto=G('Ponto da carne',1,1,[['Mal passada'],['Ao ponto'],['Bem passada']]);return [
  C(52,P('c24','Monte sua tábua (3 carnes)','Na tábua',119.9,'churrasqueira',{dest:1,selo:'Novidade!',desc:'Você escolhe 3 carnes. Vem com arroz, farofa, vinagrete, mandioca e pão de alho',gr:[G('Escolha 3 carnes',3,3,[['Picanha',12],['Fraldinha'],['Maminha'],['Cupim'],['Costela'],['Linguiça'],['Frango'],['Coração']]),ponto]})),
  C(70,P('c25','Tábua família (4 pessoas)','Na tábua',159.9,'churrasqueira',{desc:'Picanha, fraldinha, linguiça, frango e coração, com todos os acompanhamentos da casa',gr:[ponto]})),
- C(15,P('c21','Fraldinha na brasa','Pratos',37.9,'churrasqueira',{desc:'Fraldinha suculenta com batata, arroz e vinagrete',rem:['Batata','Vinagrete'],gr:[ponto]})),
- C(18,P('c22','Cupim assado','Pratos',42.9,'churrasqueira',{selo:'Da casa',desc:'Cupim assado devagar até desmanchar, com mandioca e farofa',rem:['Farofa']})),
- C(16,P('c23','Maminha fatiada','Pratos',38.9,'churrasqueira',{desc:'Maminha na brasa fatiada, arroz, feijão e salada',rem:['Salada'],gr:[ponto]})),
+ C(15,P('c21','Fraldinha na brasa','Prato feito',37.9,'churrasqueira',{desc:'Fraldinha suculenta com batata, arroz e vinagrete',rem:['Batata','Vinagrete'],gr:[ponto]})),
+ C(18,P('c22','Cupim assado','Prato feito',42.9,'churrasqueira',{selo:'Da casa',desc:'Cupim assado devagar até desmanchar, com mandioca e farofa',rem:['Farofa']})),
+ C(16,P('c23','Maminha fatiada','Prato feito',38.9,'churrasqueira',{desc:'Maminha na brasa fatiada, arroz, feijão e salada',rem:['Salada'],gr:[ponto]})),
  C(2.2,P('c26','Pão de alho no espeto','Espetos',7,'churrasqueira',{desc:'Pão de alho com queijo, crocante na brasa'})),
  C(3,P('c27','Feijão caseiro','Acompanhamentos',10,'cozinha',{desc:'Porção de feijão temperado'})),
  C(4,P('c28','Salada da casa','Acompanhamentos',14,'cozinha',{desc:'Folhas, tomate, cebola e pepino'})),
@@ -2612,6 +2617,8 @@ function PRODS_CHURR2(G,P){const C=(c,o)=>Object.assign(o,{custo:c});const ponto
  C(2.4,P('c30','Mousse de chocolate','Sobremesas',8,'bar',{})),
  C(4.5,P('c31','Caipirinha de limão','Bebidas',15,'bar',{desc:'Feita na hora',gr:[G('Com',1,1,[['Cachaça'],['Vodka',3],['Sem álcool']])]}))];}
 function migraChurr(){if(!CHURR()||window.MARCA_PRODS||(S.churrV||0)>=2)return;const novos=PRODS_CHURR2(G_,P_).filter(p=>!S.produtos.some(x=>x.id===p.id));S.produtos.push(...novos);S.churrV=2;}
+// demonstração já aberta antes ganha o churrasco inteiro e meio
+if(CHURR()&&!PC&&!window.MARCA_PRODS&&!S.loja.serve&&!S.produtos.some(p=>p.cat==='Churrasco')){S.produtos.forEach(p=>{if(p.cat==='Pratos')p.cat='Prato feito';});S.produtos.unshift(...PCServe.exemplo());}
 
 /* Saiu da brasa: a churrasqueira avisa e o cardápio do cliente mostra por 15 min */
 const BRASA_MIN=15;
@@ -2621,7 +2628,7 @@ function brasaAtiva(){const b=S.brasa;return b&&now()-b.em<BRASA_MIN*6e4&&S.prod
 const QT=()=>CHURR()?(modOn('brasa')?{t:'Acabou de sair da brasa',p:'Saiu da brasa?',s:'churrasqueira'}:null):RM()&&RM().quente&&modOn('quente')?{t:RM().quente[1]==='fritura'?'Acabou de fritar':'Acabou de sair do forno',p:RM().quente[0]+'?',s:RM().quente[1]}:null;
 function brasaBanner(){const Q=QT();if(!Q||!lojaAberta())return '';const b=brasaAtiva();if(!b)return '';const p=S.produtos.find(x=>x.id===b.pid),min=Math.max(1,Math.round((now()-b.em)/6e4));
   return `<button class="brasa" onclick="abrirProd(ui.cli.mesa==='delivery'?'cli':'cli','${p.id}',true)" aria-label="${Q.t}: ${esc(p.nome)}"><span class="chama" aria-hidden="true"><i></i><i></i><i></i></span><span><small>${Q.t} · há ${plural(min,'minuto')}</small><b>${esc(p.nome)}</b></span><span class="brasa-ir">Quero ›</span></button>`;}
-function brasaBarra(){const Q=QT();if(!Q)return '';const ca=S.produtos.filter(p=>p.setor===Q.s&&!p.enc&&!p.esgotado&&!['Na tábua'].includes(p.cat)).slice(0,10),b=brasaAtiva();
+function brasaBarra(){const Q=QT();if(!Q)return '';const ca=S.produtos.filter(p=>p.setor===Q.s&&!p.enc&&!p.esgotado&&!['Na tábua','Churrasco'].includes(p.cat)).slice(0,10),b=brasaAtiva();
   return `<div class="card brasa-coz"><b>🔥 ${Q.p}</b> <span class="mut small">Um toque avisa no cardápio dos clientes por ${BRASA_MIN} min e vende mais.</span><div class="row" style="flex-wrap:wrap;margin-top:8px">${ca.map(p=>`<button class="chip ${b&&b.pid===p.id?'on':''}" onclick="avisaBrasa('${p.id}')">${esc(p.nome)}</button>`).join('')}</div></div>`;}
 function avisaBrasa(pid){if(trava('brasa'))return;S.brasa={pid,em:now()};const p=S.produtos.find(x=>x.id===pid);log('Avisou no cardápio que saiu agora: '+p.nome);save();toast('🔥 Avisado no cardápio: '+p.nome);}
 
@@ -2634,10 +2641,11 @@ function calcCard(){if(!modOn('calc')||ui.cli.cart.length)return '';const RC=RM(
 function calcPor(k){ui.calcN=ui.calcN===k?0:k;render();}
 function calcSug(n){const by=id=>S.produtos.find(p=>p.id===id&&!p.esgotado),out=[];const add=(id,q,o)=>{const p=by(id);if(p&&q>0){const it=montaItem(p,q,o);if(it)out.push({p,q,it});}};
   if(RM()&&RM().calc){RM().calc.lista(n).forEach(x=>add(...x));return out;}
+  if(CHURR()&&!window.MARCA_CALC&&PCServe.calc(n,add))return out;
   if(window.MARCA_CALC){window.MARCA_CALC(n,add);return out;}
   add('c1',Math.floor(n/2));add('c5',n%2?2:0);add('c7',Math.ceil(n/3));add('c26',n);add('c15',Math.ceil(n/4));add('c14',Math.ceil(n/4));add('c17',Math.ceil(n/3));return out;}
 function calcLista(n){const l=calcSug(n),RC=RM()&&RM().calc,t=soma(l,x=>itemTotal(x.it));return `<ul class="calc-l">${l.map((x,i)=>`<li style="--i:${i}"><span>${x.q}×</span><b>${esc(x.it.nome)}${RC&&x.it.adics.length?`<small class="mut" style="display:block;font-weight:500">${esc(juntaAd(x.it.adics).map(a=>a.nome).join(' · '))}</small>`:''}</b><span>${brl(itemTotal(x.it))}</span></li>`).join('')}</ul>
-  <div class="row sp"><span class="mut small">${RC?esc(RC.nota(n)):`Cerca de ${Math.round(n*0.4*10)/10} kg de carne`} · ${brl(t/n)} por pessoa</span><b>${brl(t)}</b></div><button class="btn acc hr-bt3d" style="width:100%;margin-top:8px" onclick="calcAdd(this)">Colocar tudo no pedido</button><p class="mut small" style="margin:6px 0 0">Na sacola dá pra mudar o que quiser.${window.MARCA_CALC||RC?'':' O ponto da picanha vem ao ponto.'}</p>`;}
+  <div class="row sp"><span class="mut small">${RC?esc(RC.nota(n)):`Cerca de ${Math.round(n*0.4*10)/10} kg de carne`} · ${brl(t/n)} por pessoa</span><b>${brl(t)}</b></div><button class="btn acc hr-bt3d" style="width:100%;margin-top:8px" onclick="calcAdd(this)">Colocar tudo no pedido</button><p class="mut small" style="margin:6px 0 0">Na sacola dá pra mudar o que quiser.${window.MARCA_CALC||RC?'':l.some(x=>x.p.id==='c1')?' O ponto da picanha vem ao ponto.':l.some(x=>x.p.cat==='Churrasco')?' A carne vem mista.':''}</p>`;}
 function calcMuda(d){ui.calcN=Math.max(0,Math.min(40,(ui.calcN||0)+d));render();}
 function calcAdd(b){const l=calcSug(ui.calcN||0);if(!l.length)return;const ctx='cli';l.forEach(({it})=>{const ch=JSON.stringify(it.adics),ja=ui[ctx].cart.find(i=>i.pid===it.pid&&!i.obs&&JSON.stringify(i.adics)===ch);if(ja)ja.qtd+=it.qtd;else ui[ctx].cart.push(it);});
   const de=b;render();try{const alvo=$('.cartbar .btn');if(alvo)HREfeitos.voa(de,alvo,fotoSrc(l[0].p)||null);}catch(e){}toast('Pronto! '+plural(soma(l,x=>x.q),'item','itens')+' na sacola.');}
@@ -2678,7 +2686,7 @@ const PASSOS_RAMO=()=>{const X=RM(),b=PASSOS_LANCH();if(!X||!X.produtos)return b
   if(S.loja.ramo==='adega')ex.push({v:'cliente',mesa:'delivery',t:'Só para maiores de 18',x:'O cliente confirma a idade e o entregador é lembrado de conferir o documento.'});
   if(window.PCBar)ex.push(...PCBar.passos());
   return b.filter(q=>!q.monte&&!(q.mesa==='TESTE'&&!modOn('qrmesa'))).flatMap(q=>q.v==='garcom'?[...ex,q]:[q]);};
-const PASSOS_PC=()=>(CHURR()?PASSOS_CHURR():PASSOS_RAMO()).filter(p=>!p.tab||PNAVv().some(x=>x[0]===p.tab)).filter(p=>!(p.v==='entregador'&&!modOn('entregadores'))).filter(p=>!p.monte||S.produtos.some(ehMonte));
+const PASSOS_PC=()=>(CHURR()?PASSOS_CHURR():PASSOS_RAMO()).filter(p=>!p.tab||PNAVv().some(x=>x[0]===p.tab)).filter(p=>!(p.v==='entregador'&&!modOn('entregadores'))).filter(p=>!(p.self&&!PCServe.on('self'))).filter(p=>!p.monte||S.produtos.some(ehMonte));
 function tourAlvo(){document.querySelectorAll('.tour-alvo').forEach(e=>e.classList.remove('tour-alvo'));const P=PASSOS_PC(),p=P[ui.tour];if(!p||!p.alvo)return posTour();
   const a=document.querySelector(p.alvo);if(a){a.classList.add('tour-alvo');a.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}posTour();setTimeout(posTour,450);}
 function posTour(){const el=$('#tour');if(!el||el.classList.contains('compacto'))return;el.classList.remove('em-cima');const a=$('.tour-alvo');if(!a)return;const r=a.getBoundingClientRect();if(r.top+r.height/2>innerHeight*.5&&r.height<innerHeight*.7)el.classList.add('em-cima');}
@@ -2786,7 +2794,7 @@ function gerarDemoJa(silencio){[0].forEach(()=>{
     for(let d=29;d>=0;d--){const dow=new Date(ini(d)).getDay(),n=(dow===5||dow===6?28:dow===0?22:14)+rnd(8);
       if(CHURR()&&dow===(S.loja.folga??1))continue;
       for(let k=0;k<n;k++){const h=CHURR()?11+rnd(6):Math.min(23,hA+rnd(hN)),em=ini(d)+h*36e5+rnd(60)*6e4;if(d===0&&em>now())continue;
-        if(CHURR()&&Math.random()<.55){const sf=S.loja.self,np=1+rnd(3);let it=[],c=0;for(let j=0;j<np;j++){const g=.35+Math.random()*.4;it.push({nome:'Self-service (quilo)',qtd:1,valor:Math.round(g*sf.kg*100)/100});c+=g*sf.kgc;}
+        if(CHURR()&&PCServe.on('self')&&Math.random()<.55){const sf=S.loja.self,np=1+rnd(3);let it=[],c=0;for(let j=0;j<np;j++){const g=.35+Math.random()*.4;it.push({nome:'Self-service (quilo)',qtd:1,valor:Math.round(g*sf.kg*100)/100});c+=g*sf.kgc;}
           if(Math.random()<.6){const b=ps.filter(p=>p.cat==='Bebidas');const pb=b[rnd(b.length)];if(pb){it.push({nome:pb.nome,qtd:1,valor:pb.preco});c+=pb.custo||0;}}
           const total=Math.round(soma(it,i=>i.valor)*100)/100;S.vendas.push({id:uid(),demo:1,tipo:'self',ref:'Self-service',em,sub:total,serv:0,taxa:0,total,garcom:'',entregador:'',nota:0,itens:it,custo:c,formas:[{forma:fs[rnd(fs.length)],valor:total}]});continue;}
         const its=[...Array(1+rnd(3))].map(()=>{const p=ps[rnd(ps.length)],q=1+(Math.random()<.25?1:0),g=(p.grupos||[]).find(g=>/carne/i.test(g.nome||g.t||'')),o=g&&g.opcoes&&g.opcoes.length?g.opcoes[[0,0,0,1,1,2,2,3,4][rnd(9)]%g.opcoes.length]:null;return {nome:p.nomePed||p.nome,qtd:q,valor:(p.monte&&window.PCMonte?PCMonte.aPartir(p)+(p.sabores?12:6):p.preco)*q,opc:o?o.nome:''};});
@@ -2865,8 +2873,8 @@ function cpfOk(c){if(/^(\d)\1+$/.test(c))return false;for(let t=9;t<11;t++){let 
 function trocaRamoOk(id){PCRamos.aplica(S,id);S.v3=1;S.v2=1;S.monteV=1;log('Tipo de loja: '+PCRamos.R[id].nome);closeModal();save();vitoria('Cardápio trocado',PCRamos.R[id].nome);setTimeout(()=>location.reload(),PC?2500:1300);}
 function pnLoja(){
   const L=S.loja;
-  return `${typeof cardMarca==='function'?cardMarca():''}${window.PCRamos&&!window.PC_RAMO&&!window.MARCA_PRODS?`<div class="card"><div class="row sp"><div><h3 style="margin:0">Tipo de loja</h3><p class="mut small" style="margin:2px 0 0">${esc((PCRamos.R[L.ramo||'lanchonete']||{}).nome||'')}${RM()&&RM().ajuda?'. '+esc(RM().ajuda):''}</p></div><button class="btn" onclick="${DEMO_PC?'escolheRamo()':`modal('<h3>Tipo de loja</h3>'+gradeRamos('trocaRamo'))`}">Trocar</button></div></div>`:''}${CHURR()?selfConf():''}<div class="card fn-card"><h3>Funções do sistema</h3><p class="mut small" style="margin-top:0">Ligue só o que a loja usa. Desligar só esconde, nada é apagado.</p>
-  <div class="fn-bas"><span>Sempre ligado</span>${['Pedidos','Cozinha','Caixa','Garçom e mesas','Cardápio','Relatórios',...(CHURR()?['Self-service']:[])].map(b=>`<i>${b}</i>`).join('')}</div>
+  return `${typeof cardMarca==='function'?cardMarca():''}${window.PCRamos&&!window.PC_RAMO&&!window.MARCA_PRODS?`<div class="card"><div class="row sp"><div><h3 style="margin:0">Tipo de loja</h3><p class="mut small" style="margin:2px 0 0">${esc((PCRamos.R[L.ramo||'lanchonete']||{}).nome||'')}${RM()&&RM().ajuda?'. '+esc(RM().ajuda):''}</p></div><button class="btn" onclick="${DEMO_PC?'escolheRamo()':`modal('<h3>Tipo de loja</h3>'+gradeRamos('trocaRamo'))`}">Trocar</button></div></div>`:''}${CHURR()?PCServe.painel()+(PCServe.on('self')?selfConf():''):''}<div class="card fn-card"><h3>Funções do sistema</h3><p class="mut small" style="margin-top:0">Ligue só o que a loja usa. Desligar só esconde, nada é apagado.</p>
+  <div class="fn-bas"><span>Sempre ligado</span>${['Pedidos','Cozinha','Caixa','Garçom e mesas','Cardápio','Relatórios',...[]].map(b=>`<i>${b}</i>`).join('')}</div>
   <div style="margin-top:10px">${NT.linha()}</div>${MODS_PC.map(([id,ic,nm,x])=>`<label class="fn ${modOn(id)?'on':''}"><span class="fn-ic">${ic}</span><span class="fn-t"><b>${nm}</b><small>${x}</small></span><input type="checkbox" class="fn-in" ${modOn(id)?'checked':''} onchange="trocaMod(this,'${id}')" aria-label="${esc(nm)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>`).join('')}
   <button class="fn-pedir" onclick="pedirHR()"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande pra HR Smart: a gente cria o botão pra você.</small></span><span>›</span></button>
   ${PC?`<h3 style="margin-top:18px">Pix da loja</h3>${PC.papel==='dono'||!NUV?`<p class="mut small">O cliente vê o QR e o copia e cola com o valor certo, direto para a sua conta. Você confirma quando o dinheiro cair. Sem chave, o Pix não aparece no cardápio.</p><label class="f">Chave Pix</label><input value="${esc(L.pixChave||'')}" autocomplete="off" placeholder="CNPJ, e-mail, +55 celular ou chave aleatória" onchange="S.loja.pixChave=pixArruma(this.value);save()"><div class="row"><div class="grow"><label class="f">Nome que aparece no banco</label><input value="${esc(L.pixNome||'')}" maxlength="25" onchange="S.loja.pixNome=this.value.trim();save()"></div><div class="grow"><label class="f">Cidade</label><input value="${esc(L.pixCidade||'')}" maxlength="15" onchange="S.loja.pixCidade=this.value.trim();save()"></div></div>`:'<p class="mut small">Só o aparelho do dono muda a chave Pix.</p>'}`:''}
@@ -2979,7 +2987,7 @@ function cliEnviar(tel){const c=cliLista().find(x=>x.tel===tel);if(!c)return;
 function pnRegistro(){return `<div class="card"><p class="mut small">Tudo que foi aberto, cancelado, transferido ou recebido, com hora e quem fez.</p>${S.registro.length?S.registro.slice(0,80).map(r=>`<div class="tot small"><span>${esc(r.acao)}</span><span class="mut">${hhmm(r.em)} · ${esc(r.quem)}</span></div>`).join(''):'<p class="mut">Nada ainda.</p>'}</div>`;}
 
 {const t=!DEMO_PC&&!SO_CARDAPIO&&LS.getItem(TVK);if(t&&cozCx()&&(ui.view==='cozinha'||!SS.getItem('pc_view')&&!location.hash)){ui.view='cozinha';ui.coz.setor=t==='todos'||S.setores.includes(t)?t:'todos';ui.coz.tv=1;tvAcesa();}} // a TV que religa volta para a tela dela
-render();if(window.PCMostra)PCMostra.convite();if(window.PCBar&&!window._tourOn)PCBar.abertura();setInterval(()=>{if(window.PCBar&&PCBar.bar()&&ui.view==='cliente'&&!$('#modal').classList.contains('on')&&!!PCBar.happy()!==!!window._hhAnt){window._hhAnt=!!PCBar.happy();render();}},20000);window._hhAnt=!!(window.PCBar&&PCBar.happy());migrarPins().then(render);
+render();PCBalanca.religa();if(window.PCMostra)PCMostra.convite();if(window.PCBar&&!window._tourOn)PCBar.abertura();setInterval(()=>{if(window.PCBar&&PCBar.bar()&&ui.view==='cliente'&&!$('#modal').classList.contains('on')&&!!PCBar.happy()!==!!window._hhAnt){window._hhAnt=!!PCBar.happy();render();}},20000);window._hhAnt=!!(window.PCBar&&PCBar.happy());migrarPins().then(render);
 if(matchMedia('(max-width:820px)').matches&&!matchMedia('(display-mode: standalone)').matches){const b=document.getElementById('btinst');if(b)b.style.display='';}
 let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pcInst=e;});
 function instalarApp(){if(window.HRInstalar&&HRInstalar.celular)return HRInstalar.abre({nome:window.MARCA_LOJA||'Pedido Certo',sub:'Aplicativo da equipe'});if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}
