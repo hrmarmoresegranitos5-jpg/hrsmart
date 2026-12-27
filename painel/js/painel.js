@@ -5,7 +5,7 @@ import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=5';
 import { conversas } from './conversas.js?v=6';
-import { cerebro } from './cerebro.js?v=3';
+import { cerebro } from './cerebro.js?v=4';
 const VERSAO = 85;
 
 const I = {

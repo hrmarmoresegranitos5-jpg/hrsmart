@@ -75,7 +75,7 @@ export function cerebro(x) {
   // ---------- consumo do Firebase (medido pelo Google, lido pelo servidor de avisos) ----------
   const MED = { l: ['Leituras', 'leituras'], g: ['Gravações', 'gravações'], x: ['Exclusões', 'exclusões'], b: ['Espaço', 'espaço'] };
   async function lerUso() {
-    if (demo()) { G.uso = usoEx(); return; } G.uso = G.uso || pega('hr_cerebro_uso', null);
+    if (demo()) { G.uso = usoEx(); atualiza(); return; } G.uso = G.uso || pega('hr_cerebro_uso', null);
     if (!navigator.onLine || (G.uso && Date.now() - (G.usoEm || 0) < 5 * 60e3)) return; G.usoEm = Date.now();
     try { const r = await fetch(AVISOS + '/hr/uso', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: await DB.token() }) }), j = await r.json(); G.usoErro = ''; if (j.falta) G.uso = { falta: 1 }; else if (r.ok && j.hoje) { G.uso = j; guarda('hr_cerebro_uso', j); } else G.usoErro = j.erro || 'não respondeu'; } catch { G.usoErro = 'não respondeu'; }
     atualiza();
