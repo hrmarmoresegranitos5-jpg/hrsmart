@@ -14,3 +14,4 @@
 .hrav :focus-visible{outline:3px solid var(--c);outline-offset:2px}
 @media (min-width:900px){#hrav{left:auto;right:22px;top:20px;width:420px}.hrav{transform:translateX(calc(100% + 40px))}.hrav.on{transform:none}.hrav.sai{transform:translateX(calc(100% + 40px))}}
 @media (prefers-reduced-motion:reduce){.hrav,.hrav.on,.hrav.sai{transform:none;transition:opacity .15s}.hrav.av-ok.on .hrav-i path{animation:none}}
+.hrav-i.logo{background:none;overflow:hidden}.hrav-i.logo img{width:44px;height:44px;object-fit:contain;border-radius:12px;display:block}

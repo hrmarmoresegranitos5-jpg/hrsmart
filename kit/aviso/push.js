@@ -3,13 +3,13 @@
    a logo inteira na direita, o texto e os botões. Nada de letras no selo: em 20 px elas viram borrão (pedido do Hangel, 26/12).
    Título curto e que já diz o que é: fechado, o celular mostra umas 8 letras dele. O nome da pessoa vai no texto. */
 (() => {
-  const no = x => new URL('../kit/' + x, self.location.href).href, BOTAO = { cadastro: 'Decidir agora', mensagem: 'Ver mensagem', pedido: 'Ver pedido', ligado: '' };
+  const no = x => new URL('../kit/' + x, self.location.href).href, BOTAO = { cadastro: 'Decidir agora', mensagem: 'Ver mensagem', pedido: 'Ver pedido', ligado: '', lembrete: 'Ver mensagens' }, SELO = { lembrete: 'mensagem' };
   self.HRPush = {
-    mostra(d, padrao) {
+    mostra(d, padrao, mais) {   // mais: troca qualquer opção; o sistema do cliente passa { icon: logo dele }
       const tipo = Object.hasOwn(BOTAO, d.tipo || '') ? d.tipo : 'aviso', botao = BOTAO[tipo];
       return self.registration.showNotification(d.titulo || padrao || 'HR Smart', {
-        body: d.texto || '', badge: no(`aviso/icones/selo-${tipo}.png`), icon: no('marca/hr-icone-192.png'), tag: d.tag || undefined, renotify: !!d.tag, vibrate: [180, 80, 180], timestamp: Date.now(), lang: 'pt-BR',
-        actions: botao ? [{ action: 'abrir', title: botao }, { action: 'depois', title: 'Depois' }] : [], data: { url: d.url || './' }
+        body: d.texto || '', badge: no(`aviso/icones/selo-${SELO[tipo] || tipo}.png`), icon: no('marca/hr-icone-192.png'), tag: d.tag || undefined, renotify: !!d.tag, vibrate: [180, 80, 180], timestamp: Date.now(), lang: 'pt-BR',
+        actions: botao ? [{ action: 'abrir', title: botao }, { action: 'depois', title: 'Depois' }] : [], data: { url: d.url || './' }, ...mais
       });
     }
   };
