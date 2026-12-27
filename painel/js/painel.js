@@ -5,7 +5,8 @@ import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=5';
 import { conversas } from './conversas.js?v=6';
-const VERSAO = 84;
+import { cerebro } from './cerebro.js?v=2';
+const VERSAO = 85;
 
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -236,13 +237,14 @@ const NT = hrNatalChave({ le: () => S.cfg?.natal, opc: () => ({ nome: 'HR Smart'
 function render() {
   if (S.prontos.size < 3 || !S.cfg) return; NT.aplica();
   if (location.hash.startsWith('#novo=') && !S._novo) { S._novo = 1; setTimeout(abrirNovo, 300); }
-  const nav = [['inicio', I.home, 'Início'], ['vendas', I.bell, 'Vender'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
+  const nav = [['inicio', I.home, 'Início'], ['cerebro', CB.ICO, 'Cérebro'], ['vendas', I.bell, 'Vender'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
   const atras = S.cobs.filter(c => status(c).k === 'atrasada').length;
   const it = ([k, ic, t]) => `<button class="${S.view === k ? 'on' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span>${k === 'cobrancas' && atras ? `<i class="bdg">${atras}</i>` : ''}${k === 'inicio' && (S.peds || []).some(x => x.status === 'novo') ? `<i class="bdg">${S.peds.filter(x => x.status === 'novo').length}</i>` : ''}</button>`;
   $('#lado').innerHTML = `<div class="marca">${logoHR('s')}HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}</div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
-  $('#nav').innerHTML = nav.map(it).join('');
+  $('#nav').innerHTML = nav.filter(n => n[0] !== 'cerebro').map(it).join('');   // no celular o Cérebro abre pelo cartão do Início
   if (window.HRVidro && !S.vidro) { S.vidro = 1; HRVidro.aplicar($('#nav')); { const m = matchMedia('(prefers-color-scheme: light)'), f = () => $('#nav').classList.toggle('claro', m.matches); f(); m.addEventListener?.('change', f); } HRVidro.lente($('#nav'), 'button.on'); }
-  $('#view').innerHTML = ({ inicio: vInicio, vendas: vVendas, clientes: vClientes, cobrancas: vCobrancas, apps: vApps, ajustes: vAjustes, conversas: () => CV.tela() })[S.view]();
+  if (S.view === 'cerebro' && $('#cerebro')) return CB.atualiza();
+  $('#view').innerHTML = ({ inicio: vInicio, cerebro: () => CB.tela(), vendas: vVendas, clientes: vClientes, cobrancas: vCobrancas, apps: vApps, ajustes: vAjustes, conversas: () => CV.tela() })[S.view]();
 }
 const topo = (t, s = '', dir = '') => `<header class="topo"><div><h1>${t}</h1>${s ? `<p>${s}</p>` : ''}</div><div class="topo-d">${dir}</div></header>`;
 function chip(c) { const s = status(c); return `<i class="chip ${s.k}">${s.t}</i>`; }
@@ -264,7 +266,7 @@ function vInicio() {
   const sem7 = addDays(hoje(), 7), logo = abertas.filter(c => status(c).k !== 'atrasada' && c.venc <= sem7), logoV = logo.reduce((t, c) => t + aReceberDe(c), 0);
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
-  ${NT.pergunta()}${blocoAvisos()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${CV.bloco()}${blocoVender()}${blocoInst()}
+  ${CB.bloco()}${NT.pergunta()}${blocoAvisos()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${CV.bloco()}${blocoVender()}${blocoInst()}
   <div class="kpis">
     <div class="kpi hero"><small>Entra por mês</small><b>${brl(mrr)}</b><span>${perm ? `+ ${brl(perm)} em permuta · ` : ''}${ativos.length} cliente${ativos.length === 1 ? '' : 's'} ativo${ativos.length === 1 ? '' : 's'}</span></div>
     <div class="kpi"><small>Recebido em ${MES[+atual.slice(5) - 1]}</small><b class="ok">${brl(receb)}</b><span>${doMes.filter(c => status(c).k === 'paga').length} de ${doMes.length} mensalidades</span></div>
@@ -1430,6 +1432,7 @@ ACT.vEdit = el => formP(achaP(el.dataset.id));
 const CV = conversas({ S, $, esc, I, DB, ACT, sheet, shTop, fechar, toast, render, linhaTopo: topo, telZap, waLink, brl, hoje, addDays, novoId, slugB, SUG, SISTEMAS, formCli, gerar: gerarCobrancas, mesAdd, lojaDe, licDe, API: AVISOS_HR });
 const abreHash = () => { if (location.hash === '#conversas') { history.replaceState(null, '', location.pathname + location.search); ACT.cvIr(); } };
 addEventListener('hashchange', abreHash);
+const CB = cerebro({ S, $, esc, DB, I, ACT, IN, sheet, shTop, toast, topo, hoje, addDays, mesAdd, mesNome, MES, brl, brlK, status, aberta, aReceberDe, recebidoEm, cliDe, sobraTeste, lojaDe, licDe, deGraca, LK, checarLinks });
 const VD = vender({ S, $, esc, brl, I, DB, ACT, IN, sheet, shTop, fechar, toast, render, topo, hoje, addDays, dataCurta, novoId, mesAdd, mesNome, slugB, SEG: SEGMENTOS, ETAPAS, etapaNome, SUG, SISTEMAS, prospects, salva: salvaProspects, urlDe: urlProspect, telZap, waLink, gerar: gerarCobrancas, abrirCli, telLimpo, avulsas });
 function formP(p) {
   p = p || { etapa: 'novo', seg: 'mercadinho' };
