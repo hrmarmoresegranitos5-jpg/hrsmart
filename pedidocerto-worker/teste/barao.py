@@ -21,6 +21,7 @@ async def m():
     await c.evaluate("ui.cli.cart=[montaItem(S.produtos.find(p=>p.id==='b1'),2,{}),montaItem(S.produtos.find(p=>p.id==='b16'),1,{})];enviarPedido('cli')");await c.wait_for_timeout(1200)
     await c.fill('#mbox input','Bia');await c.click('text=Pedir na minha comanda');await c.wait_for_timeout(1500)
     if await c.evaluate("!S.pedidos.length"): print('     tela:',(await c.inner_text('#mbox'))[:300].replace('\n',' | '));await f(c,'trava')
+    ok('celular novo espera a equipe',await d.evaluate("S.pedidos.length===0&&PCLibera.grupos().length===1"));await f(c,'esperando');await d.evaluate('PCLibera.sim(PCLibera.grupos()[0].id)');await d.wait_for_timeout(700)
     ok('pedido chega ao caixa',await d.evaluate("S.pedidos.length===1&&esperaAc(S.pedidos[0])"));await d.evaluate("ui.cx.aba='pedidos';setView('caixa')");await d.wait_for_timeout(700);await f(d,'caixa')
     tv=await ap(1920,1080);await liga(tv,link.replace('v=garcom','v=cozinha'),'TV da cozinha');g=await ap();await liga(g,link,'Celular da Ana');await f(g,'garcom')
     await d.evaluate('cxAceita(S.pedidos[0].id)');await tv.wait_for_timeout(1000);ok('aceito, aparece na TV',await tv.evaluate("!!document.querySelector('.kc')"));await f(tv,'tv')

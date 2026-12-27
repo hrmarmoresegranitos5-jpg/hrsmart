@@ -5,7 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 import mesclar from '../desktop-pedidocerto/mesclar.js';
 import nuvem from '../pedidocerto/nuvem.js';
 import painelAdmin from './painel-admin.html';
-import { novaChave, valeInscricao, mandar, novidades, chama, AT, onde } from './avisos.js';
+import { novaChave, valeInscricao, mandar, novidades, chama, libera, AT, onde } from './avisos.js';
 import { CONFIG, chavesGoogle, conferirToken } from './login.js';
 import { adminHR, limpaDados, apelido, RESERVADO } from './painel-hr.js';
 import { MARCAS } from './marcas.js';
@@ -168,7 +168,7 @@ export class Loja extends DurableObject {
     const de = this.ver; this.ver++;
     try { this.grava(velho, novo, d); } catch (e) { this.ver = de; throw e; }
     this.S = novo; this.hist.set(this.ver, novo); for (const k of this.hist.keys()) if (k < this.ver - 80) this.hist.delete(k);
-    if (velho) { const l = novidades(velho, novo); if (l.length) this.ctx.waitUntil(this.avisar(l).catch(e => console.warn('aviso', e))); if (velho.chamados !== novo.chamados) this.agenda(); }
+    if (velho) { const l = novidades(velho, novo); if (l.length) this.ctx.waitUntil(this.avisar(l).catch(e => console.warn('aviso', e))); if (velho.chamados !== novo.chamados || velho.espera !== novo.espera) this.agenda(); }
     const prontas = new Map();
     for (const ws of this.ctx.getWebSockets()) {
       const c = ws.deserializeAttachment() || {}, k = c.eq ? 'eq' : c.cli + '|' + (c.mesa || ''); let msg = prontas.get(k);
@@ -187,7 +187,7 @@ export class Loja extends DurableObject {
   }
 
   /* --- ninguém foi em 2 min, ou quem ia demorou 6: avisa de novo, mesmo com todas as telas fechadas --- */
-  tardes() { return (this.S && this.S.chamados || []).filter(c => !c.ok && AT.includes(c.tipo)).map(c => ({ c, em: c.por ? (c.indo || 0) + 36e4 : (c.volta || c.em) + 12e4 })).map(x => ({ ...x, k: x.c.id + '|' + x.em })).filter(x => x.em > Date.now() - 18e5); }
+  tardes() { return (this.S && this.S.chamados || []).filter(c => !c.ok && AT.includes(c.tipo)).map(c => ({ c, em: c.por ? (c.indo || 0) + 36e4 : (c.volta || c.em) + 12e4 })).concat((this.S && this.S.espera || []).filter(x => !x.nao).map(x => ({ c: libera(x), em: x.em + 12e4 }))).map(x => ({ ...x, k: x.c.id + '|' + x.em })).filter(x => x.em > Date.now() - 18e5); }
   agenda() { const ja = this.meta('tardeV') || [], t = this.tardes().filter(x => !ja.includes(x.k)).map(x => x.em), limpa = this.meta('limpaEm') || this.meta('limpaEm', Date.now() + 864e5); this.ctx.storage.setAlarm(Math.max(Date.now() + 500, Math.min(limpa, ...t))); }
   async demorou() {
     const ja = this.meta('tardeV') || [], l = this.tardes().filter(x => x.em <= Date.now() && !ja.includes(x.k)); if (!l.length) return;

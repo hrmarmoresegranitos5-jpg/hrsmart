@@ -11,7 +11,9 @@ export const totalPedido = p => Math.max(0, r2(p.itens.reduce((a, i) => a + (i.s
 /* ---------- ver ---------- */
 const LOJA_FORA = ['hrChave', 'hrBid', 'hrPedidos'], IGUAIS = ['marca', 'setores', 'bairros', 'tempos', 'planos', 'marmDia', 'brasa', 'v2', 'v3', 'monteV', 'ramoV', 'churrV', 'seq'];
 const memo = new WeakMap(), so1 = (o, f) => { if (!obj(o) && !Array.isArray(o)) return o; let r = memo.get(o); if (!r) memo.set(o, r = f(o)); return r; };
-const meuPedido = p => so1(p, ({ cli, ...r }) => r);
+const meuPedido = p => so1(p, ({ cli, ab, ...r }) => r);
+// o primeiro pedido de cada celular espera a equipe confirmar que a pessoa está na mesa; vale até a mesa fechar
+export const liberado = (S, m, cli) => !modOn(S, 'libcel') || !!m.teste || L(S.fones).some(f => f.cli === cli && f.mesa === m.n && (f.ab || 0) === (m.abertaEm || 0));
 const fila = p => so1(p.itens, l => ({ id: p.id, tipo: 'fila', em: p.em, ...(p.agendado ? { agendado: true } : {}), itens: l.filter(i => ['novo', 'preparo'].includes(i.status)).map(i => ({ pid: i.pid, qtd: i.qtd, status: i.status, setor: i.setor, adics: [], tirar: [], nome: '', preco: 0, ...(i.iniEm ? { iniEm: i.iniEm } : {}) })) }));
 export function visao(S, c) {
   if (!S) return null;
@@ -27,6 +29,7 @@ export function visao(S, c) {
   }
   const n = mesa && mesa.status !== 'livre' ? mesa.n : null;
   r.chamados = !mesa ? [] : L(S.chamados).filter(x => x.mesa === mesa.n && !x.ok && x.tipo !== 'equipe' && x.tipo !== 'nota' && (n != null || x.tipo === 'garcom'));
+  if (mesa) { r.espera = L(S.espera).filter(x => x.cli === c.cli && x.mesa === mesa.n).map(meuPedido); if (n != null && c.cli && liberado(S, mesa, c.cli)) r.fone = 1; }
   r.pagamentos = n == null ? [] : L(S.pagamentos).filter(x => x.mesa === n && !x.fechado);
   r.rascunhos = n != null && obj(S.rascunhos) && S.rascunhos[n] ? { [n]: S.rascunhos[n] } : {};
   const nt = so1(S.vendas || (S.vendas = []), l => { const v = l.filter(x => x.nota).map(x => x.nota); return { q: v.length, s: v.reduce((a, b) => a + b, 0) }; });
@@ -113,23 +116,34 @@ export function refazPedido(S, p, c, agora) {
 
 /* ---------- aplicar o que o cliente mandou (d = só as diferenças) ---------- */
 const lista = (d, k) => { const x = d && d.m && d.m[k]; return x ? L(x.s || x.v) : []; };
-export const pedidosNovos = (S, d) => { const t = new Set(L(S.pedidos).map(p => p.id)); return lista(d, 'pedidos').filter(p => obj(p) && p.tipo !== 'fila' && !t.has(p.id)).length; };
+const novos = d => [...lista(d, 'pedidos').slice(0, 12), ...lista(d, 'espera').slice(0, 6)];
+export const pedidosNovos = (S, d) => { const t = new Set([...L(S.pedidos), ...L(S.espera)].map(p => p.id)); return novos(d).filter(p => obj(p) && p.tipo !== 'fila' && !t.has(p.id)).length; };
 export function aplicaCliente(S, d, c, agora = Date.now()) {
-  const recusas = [], reg = []; let r = S; const mexe = k => { if (r === S) r = { ...S }; if (r[k] === S[k]) r[k] = Array.isArray(S[k]) ? S[k].slice() : { ...(S[k] || {}) }; return r[k]; };
+  const recusas = [], reg = []; let r = S; const mexe = k => { if (r === S) r = { ...S }; if (r[k] === S[k]) r[k] = Array.isArray(S[k]) || k === 'espera' ? L(S[k]).slice() : { ...(S[k] || {}) }; return r[k]; };
   const estoque = (pid, q) => { const l = mexe('produtos'), i = l.findIndex(x => x.id === pid), x = l[i]; if (!x || x.estoque == null) return; const e = Math.max(0, x.estoque + q); l[i] = { ...x, estoque: e, esgotado: e <= 0 ? true : q > 0 && x.estoque <= 0 ? false : x.esgotado }; };
   const cls = d && d.m && obj(d.m.clientes) ? d.m.clientes.os || {} : {};
   let nn = 0;
-  for (const p of lista(d, 'pedidos').slice(0, 12)) {
+  for (const p of novos(d)) {
     if (!obj(p) || p.tipo === 'fila') continue;
+    const es = L(r.espera).find(x => x.id === p.id);
+    if (es) {   // já está esperando a equipe: o cliente só pode desistir do que é dele
+      if (es.cli === c.cli && !es.nao && (p.canc || L(p.itens).length && p.itens.every(i => i && i.status === 'cancelado'))) { es.itens.forEach(i => estoque(i.pid, i.qtd)); mexe('espera'); r.espera = r.espera.filter(x => x.id !== p.id); }
+      continue;
+    }
     const at = L(r.pedidos).find(x => x.id === p.id);
     if (!at) {
       if (++nn > 3) { recusas.push({ id: p.id, motivo: 'Muitos pedidos de uma vez.' }); continue; }
       try {
-        const n = refazPedido(r, p, c, agora); mexe('pedidos').push(n); n.itens.forEach(i => { if (r.produtos.find(x => x.id === i.pid).estoque != null) estoque(i.pid, -i.qtd); });
+        const n = refazPedido(r, p, c, agora), mz = n.tipo === 'mesa' && r.mesas.find(x => x.n === n.mesa), esp = !!mz && !liberado(r, mz, c.cli);
+        if (esp) {
+          const l = L(r.espera).filter(x => x.mesa === mz.n && (x.ab || 0) === (mz.abertaEm || 0)), meu = l.filter(x => x.cli === c.cli);
+          if (meu.filter(x => x.nao).length >= 3) throw new Nao('Chame o garçom para pedir nesta mesa.'); if (meu.filter(x => !x.nao).length >= 3 || l.filter(x => !x.nao).length >= 12) throw new Nao('Espere o garçom confirmar os pedidos que já foram feitos.');
+          mexe('espera').push({ ...n, ab: mz.abertaEm || 0 });
+        } else mexe('pedidos').push(n); n.itens.forEach(i => { if (r.produtos.find(x => x.id === i.pid).estoque != null) estoque(i.pid, -i.qtd); });
         if (n.tipo === 'delivery') { const t = so(n.cliente.tel), k = mexe('clientes'), o = Object.prototype.hasOwnProperty.call(k, t) ? k[t] : { pontos: 0, pedidos: 0, nome: '' }, m = obj(cls[t]) ? cls[t] : {};
           // nome e endereço de quem já é cliente não são trocados por quem só sabe o telefone
           k[t] = { ...o, nome: o.nome || n.cliente.nome, consentimento_em: o.consentimento_em || agora, ...(m.ofertas_em && !o.ofertas_em && !o.sem_ofertas ? { ofertas_em: agora } : {}), ...(n.modo === 'entrega' && !o.end ? { end: { rua: n.cliente.rua, bairro: n.cliente.bairro, ref: n.cliente.ref } } : {}) }; }
-        reg.push('Pedido #' + n.id + ' pelo cardápio');
+        reg.push('Pedido #' + n.id + (esp ? ' de celular novo na mesa ' + n.mesa : ' pelo cardápio'));
       } catch (e) { if (!(e instanceof Nao)) throw e; recusas.push({ id: p.id, motivo: e.message, refaz: e.refaz }); }
       continue;
     }

@@ -69,7 +69,10 @@ async def m():
         if await g.locator('#quemIn').count(): await g.fill('#quemIn',q);await tenta(lambda:g.press('#quemIn','Enter'))
         await asyncio.sleep(.5)
         if not await g.evaluate('ui.cli.cart.length'):
-          ENV.append((q,n,round(c['v'],2),c['i']));diga(q,f'mesa {n} pediu',c['i']);return True
+          ENV.append((q,n,round(c['v'],2),c['i']));diga(q,f'mesa {n} pediu',c['i'])
+          try: await g.wait_for_function(f"!PCLibera.meus(mesaByN({n})).some(x=>!x.nao)",timeout=120000)
+          except Exception: ERR.append((q,'ninguém liberou o celular'))
+          return True
         FEZ['envio teve que esperar']+=1;await dorme(4,8)
       diga(q,'DESISTIU de pedir');ERR.append((q,'desistiu de pedir'))
     async def cliente(q,n,espera,jeito):
@@ -122,7 +125,7 @@ async def m():
         try:
           if await g.locator('#modal.on').count():
             if await g.locator('#mbox .aviso:has-text("entregue"),#mbox .aviso:has-text("Falta entregar")').count(): await g.evaluate('closeModal()');FEZ['esperou entregar antes de liberar']+=1;t=[x for x in await g.evaluate("PCAtende.tarefas().filter(t=>t.tipo==='pronto'&&!t.por).map(t=>t.id)")];await g.evaluate(f"PCAtende.vou('{t[0]}')") if t else await dorme(1,2);continue
-            for s in ('#dinok','#ctok','.at-g.acc','#mbox .btn:has-text("Agradeci, liberar")','#mbox .btn:has-text("Agradeci")','#mbox .btn:has-text("Liberar mesa")'):
+            for s in ('#mbox .btn:has-text("Está na mesa")','#dinok','#ctok','.at-g.acc','#mbox .btn:has-text("Agradeci, liberar")','#mbox .btn:has-text("Agradeci")','#mbox .btn:has-text("Liberar mesa")'):
               l=g.locator('#modal.on '+s)
               if await l.count(): await l.first.click(timeout=1500);FEZ[s]+=1;break
             else: await g.evaluate('closeModal()')
@@ -133,7 +136,9 @@ async def m():
             if t['tipo']=='garcom' and not t['livre']: await dorme(1,3)
             await g.locator(f'[data-at="{t["id"]}"] .at-bts .btn.ok').click(timeout=1500);continue
           if liv:
-            t=liv[0];l=g.locator(f'.at-cai[data-id="{t["id"]}"] .at-vou');l=l if await l.count() else g.locator(f'.gav-it[data-at="{t["id"]}"] .btn.acc');await l.first.click(timeout=1500);await asyncio.sleep(.6)
+            t=liv[0];l=g.locator(f'.at-cai[data-id="{t["id"]}"] .at-vou');l=l if await l.count() else g.locator(f'.gav-it[data-at="{t["id"]}"] .btn.acc,.gav-it[data-at="{t["id"]}"] .at-bts .btn.ok');await l.first.click(timeout=1500)
+            if t['tipo']=='libera': FEZ['celular novo']+=1;continue
+            await asyncio.sleep(.6)
             q=await g.evaluate(f"(PCAtende.tarefas().find(t=>t.id==='{t['id']}')||{{}}).por||''");FEZ['assumiu' if q==g.nome else 'outro foi antes']+=1;diga(g.nome,'tô indo' if q==g.nome else f'chegou depois de {q}',t['tipo'],t['mesa'] or '');continue
           l=g.locator('.gavisos .ct-paga .btn')
           if await l.count(): await l.first.click(timeout=1500)

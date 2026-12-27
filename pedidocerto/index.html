@@ -707,7 +707,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 .mesl i{animation:mesAcende .3s var(--hr-suave,ease) both;animation-delay:calc(var(--i)*35ms)}@keyframes mesAcende{from{opacity:0;transform:scale(.4)}}
 @media (prefers-reduced-motion:reduce){.faiscas{display:none}.brasa,.chama i,.calc-l li,.sfit.novo,.mesl i{animation:none!important}}
 </style>
-<link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=3"><link rel="stylesheet" href="contas.css?v=2"><link rel="stylesheet" href="atende.css?v=3">
+<link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=3"><link rel="stylesheet" href="contas.css?v=2"><link rel="stylesheet" href="atende.css?v=4">
 </head>
 <body>
 <nav id="demo" data-pilula="nav">
@@ -1044,7 +1044,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=3"></script>
 <script src="monte.js?v=3"></script>
 <link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=6"></script>
-<script src="nuvem.js?v=12"></script><script src="bar.js?v=10"></script><script src="contas.js?v=5"></script><script src="atende.js?v=7"></script><script src="balanca.js?v=1"></script><script src="churrasco.js?v=1"></script><script src="mostra.js?v=6"></script>
+<script src="nuvem.js?v=12"></script><script src="bar.js?v=10"></script><script src="contas.js?v=5"></script><script src="atende.js?v=8"></script><script src="libera.js?v=1"></script><script src="balanca.js?v=1"></script><script src="churrasco.js?v=1"></script><script src="mostra.js?v=6"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1186,7 +1186,7 @@ function route(){
 }
 document.addEventListener('DOMContentLoaded',()=>{});route();
 
-function save(){if(!NUV||PC.equipe)try{PCContas.acerta();PCAtende.acerta();}catch(e){console.warn(e);}if(PC){pcEnviar();render();return;}LS.setItem(K,JSON.stringify(S));render();}
+function save(){if(!NUV||PC.equipe)try{PCLibera.acerta();PCContas.acerta();PCAtende.acerta();}catch(e){console.warn(e);}if(PC){pcEnviar();render();return;}LS.setItem(K,JSON.stringify(S));render();}
 addEventListener('storage',e=>{
   if(PC||e.key!==K||!e.newValue)return;
   const old=S;S=JSON.parse(e.newValue);chegou(old);window._deFora=1;try{render();}finally{window._deFora=0;}
@@ -1202,7 +1202,7 @@ function chegou(old){
   if(ui.view==='garcom'){
     PCContas.chegou(old);
   }
-  PCAtende.chegou(old);
+  PCAtende.chegou(old);PCLibera.chegou(old);
   if(ui.view==='cliente'){const meus=o=>o.pedidos.filter(p=>(p.id===ui.cli.del||(p.origem==='cliente'&&!p.fechado&&(mesaByCod(ui.cli.mesa)||{}).n===p.mesa))&&etapaDelivery(p)==='pronto').map(p=>p.id),a=meus(old),n=meus(S).find(id=>!a.includes(id));if(n){beep();try{navigator.vibrate&&navigator.vibrate([60,60,60])}catch(e){}toast('Seu pedido '+String(n).slice(-4)+' está pronto!');}}
   if(ui.view==='caixa'&&!cozCx()&&S.pedidos.filter(p=>p.tipo==='delivery').length>old.pedidos.filter(p=>p.tipo==='delivery').length){beep();toast('Novo delivery');}
 }
@@ -1422,7 +1422,7 @@ function vCliente(){
     <div class="mtxt">${!lojaAberta()?`<b>Estamos fechados agora</b><span>Abrimos às ${esc(S.loja.abre)}</span>`:m.status==='paga'?`<b>Conta paga</b><span>Quer mais alguma coisa? Chame o garçom.</span>`:!aberta?`<b>Mesa ainda não aberta</b><span>Veja o cardápio; para pedir, chame o garçom</span>`:`<b>Mesa aberta</b><span>${ct.total>0?'Conta até agora: '+brl(ct.total):'Escolha e toque em Adicionar'}</span>`}</div>
     <div class="mbt"><button class="btn ${!aberta?'acc hr-bt3d':''}" onclick="chamar(${m.n},'garcom')">${chamando?'Garçom avisado ✓':'🙋 Chamar garçom'}</button>${aberta&&ct.total>0?`<button class="btn acc hr-bt3d" onclick="contaCliente(${m.n})">Pagar</button>`:''}</div></div>`;
   const fab=aberta&&m.status!=='paga'?`<button class="fab ${chamando?'ok':''}" onclick="chamar(${m.n},'garcom')" aria-label="Chamar garçom">${chamando?'✓ Garçom avisado':'🙋 Garçom'}</button>`:'';
-  return `<div class="cli-bg"></div>${CHURR()?FAISCAS():''}<div class="cli">${fab}${topoCli(nomeMesa(m),podeM,brasaBanner()+barra,PCContas.comprovante(m)+PCAtende.nota(m,!!PCContas.comprovante(m))+PCAtende.cliente(m))}
+  return `<div class="cli-bg"></div>${CHURR()?FAISCAS():''}<div class="cli">${fab}${topoCli(nomeMesa(m),podeM,brasaBanner()+barra,PCContas.comprovante(m)+PCAtende.nota(m,!!PCContas.comprovante(m))+PCLibera.cliente(m)+PCAtende.cliente(m))}
   ${peds.length?`<div class="card"><h3>Pedidos desta mesa</h3>${peds.map(p=>pedStatusHTML(p,podeM)).join('')}<div class="tot big"><span>Total</span><span>${brl(ct.total)}</span></div></div>`:''}
   ${avisoArmazenamento()}<div id="lista" ${window._telaNova?'data-lista-viva':''}>${listaCli(podeM)}</div>${rodapeCli()}
   ${cartBar('cli')}
@@ -1686,7 +1686,8 @@ function enviarPedido(ctx){
   let n,origem;
   if(ctx==='cli'){
     const m=mesaByCod(st.mesa);if(!m||m.status==='livre')return toast('Mesa não aberta');
-    const eu_=window.PCBar?PCBar.eu():'',rec=S.pedidos.filter(p=>p.mesa===m.n&&p.origem==='cliente'&&now()-p.em<120000);
+    const eu_=window.PCBar?PCBar.eu():'',rec=[...S.pedidos,...PCLibera.meus(m)].filter(p=>p.mesa===m.n&&p.origem==='cliente'&&now()-p.em<120000);
+    if(PCLibera.meus(m).filter(x=>!x.nao).length>=3)return toast('Espere o garçom confirmar os pedidos que você já fez.');
     // cada pessoa da mesa tem o seu limite; sem nome, conta a mesa
     if(rec.filter(p=>!eu_||p.itens.some(i=>i.quem===eu_)).length>=(eu_?4:6))return toast('Muitos pedidos seguidos. Aguarde um pouco ou chame o garçom.');
     n=m.n;origem='cliente';
@@ -1695,10 +1696,11 @@ function enviarPedido(ctx){
   if(window.PCBar){if(ctx==='cli'&&PCBar.pergunta(()=>enviarPedido('cli')))return;if(PCBar.refaz(st.cart)){verCart(ctx);render();return toast('O happy hour mudou. Confira o total e envie de novo.');}}
   const fe=faltaEstoque(st.cart);if(fe)return toast(fe);
   if(trava('env'+ctx))return;baixaEstoque(st.cart);
-  const np={id:novoId(),tipo:'mesa',mesa:n,origem,em:now(),itens:(window.PCBar?PCBar.marca(st.cart,ctx):st.cart).map(i=>({...i,status:'novo'}))};marcaPrevisao(np);S.pedidos.push(np);
+  const np={id:novoId(),tipo:'mesa',mesa:n,origem,em:now(),itens:(window.PCBar?PCBar.marca(st.cart,ctx):st.cart).map(i=>({...i,status:'novo'}))};marcaPrevisao(np);const esp=ctx==='cli'&&PCLibera.precisa(mesaByN(n));if(esp)PCLibera.poe(np);else S.pedidos.push(np);
   if(ctx==='cli'){guardaUltimo(st.cart);st.cart=[];publicaRascunho();}st.cart=[];closeModal();
   if(ctx==='gar')ui.gar.lancando=false;
-  save();if(!(ctx==='cli'&&window.PCBar&&PCBar.brinde('Pedido enviado','O bar já recebeu')))vitoria('Pedido enviado',ctx==='cli'&&cozCx()?'A loja já recebeu':'A cozinha já recebeu',{confete:ctx==='cli',leve:ctx==='gar'});
+  save();if(esp){vitoria('Pedido enviado','O garçom confirma e vai para a cozinha',{leve:true});return scrollTo({top:0,behavior:'smooth'});}
+  if(!(ctx==='cli'&&window.PCBar&&PCBar.brinde('Pedido enviado','O bar já recebeu')))vitoria('Pedido enviado',ctx==='cli'&&cozCx()?'A loja já recebeu':'A cozinha já recebeu',{confete:ctx==='cli',leve:ctx==='gar'});
   if(ctx==='cli'){const el=$('.npd');if(el)scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-90)});}
 }
 
@@ -2029,7 +2031,7 @@ function moverMesa(a,b){
   S.pedidos.forEach(p=>{if(p.tipo==='mesa'&&p.mesa===a&&!p.fechado)p.mesa=b});
   S.pagamentos.forEach(p=>{if(p.mesa===a&&!p.fechado)p.mesa=b});
   S.chamados.forEach(c=>{if(c.mesa===a)c.ok=true});
-  if(A.couv)B.couv=B.couv?{n:B.couv.n+A.couv.n,v:B.couv.v}:A.couv;delete A.couv;
+  PCLibera.move(a,b);if(A.couv)B.couv=B.couv?{n:B.couv.n+A.couv.n,v:B.couv.v}:A.couv;delete A.couv;
   delete A.quitou;delete B.quitou;A.status='livre';A.abertaEm=0;A.garcom='';
   log((B.status==='livre'?'Transferiu':'Juntou')+' mesa '+a+' → '+b);
   ui.gar.mesa=b;closeModal();save();toast('Pronto: tudo está na mesa '+b);
@@ -2130,7 +2132,7 @@ function vCaixa(){
   let det='<div class="card mut center">Escolha uma mesa ou um delivery.</div>';
   if(sel&&sel[0]==='m'){const m=mesaByN(+sel.slice(1));if(m&&m.status!=='livre')det=caixaMesa(m);}
   if(sel&&sel[0]==='d'){const p=S.pedidos.find(x=>x.id===+sel.slice(1));if(p&&!p.fechado)det=caixaDel(p);}
-  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Caixa</h2><span class="row">${CHURR()&&PCServe.on('self')?`<button class="btn acc hr-bt3d" onclick="abrirSelf()">⚖️ Self-service</button>`:''}<button class="btn ${CHURR()&&PCServe.on('self')?'':'acc hr-bt3d'}" onclick="ui.atd={on:true,cart:[],cat:''};render();scrollTo(0,0)">📞 Pedido do WhatsApp</button>${CHURR()?`<button class="btn sm" onclick="SS.removeItem('pc_cxu');render()">Sair (${esc(SS.getItem('pc_cxu')||'')})</button>`:''}<button class="btn sm" onclick="fechamentoDia()">Fechamento do dia</button></span></div>${alertaEstoque()}${dinheiroEntregadores()}${ajuda('caixa',(cozCx()?'Aceite o pedido para ele aparecer na TV da cozinha e toque em Pronto quando sair. ':'')+'Escolha a mesa ou o delivery, receba '+(PC?'(no Pix, confira o banco)':'(Pix confirma sozinho)')+' e feche. Cancelar item pede o PIN do dono.')}${cozCx()?PCContas.pixParaConferir()+abasCx(mesas.length+dels.length):''}${cozCx()&&cxAba()==='pedidos'?comandaCx()+'</div>':`<div class="cols"><div>
+  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Caixa</h2><span class="row">${CHURR()&&PCServe.on('self')?`<button class="btn acc hr-bt3d" onclick="abrirSelf()">⚖️ Self-service</button>`:''}<button class="btn ${CHURR()&&PCServe.on('self')?'':'acc hr-bt3d'}" onclick="ui.atd={on:true,cart:[],cat:''};render();scrollTo(0,0)">📞 Pedido do WhatsApp</button>${CHURR()?`<button class="btn sm" onclick="SS.removeItem('pc_cxu');render()">Sair (${esc(SS.getItem('pc_cxu')||'')})</button>`:''}<button class="btn sm" onclick="fechamentoDia()">Fechamento do dia</button></span></div>${alertaEstoque()}${dinheiroEntregadores()}${ajuda('caixa',(cozCx()?'Aceite o pedido para ele aparecer na TV da cozinha e toque em Pronto quando sair. ':'')+'Escolha a mesa ou o delivery, receba '+(PC?'(no Pix, confira o banco)':'(Pix confirma sozinho)')+' e feche. Cancelar item pede o PIN do dono.')}${PCLibera.caixa()}${cozCx()?PCContas.pixParaConferir()+abasCx(mesas.length+dels.length):''}${cozCx()&&cxAba()==='pedidos'?comandaCx()+'</div>':`<div class="cols"><div>
   ${cozCx()?'':PCAtende.doSetor('Caixa')+PCContas.pixParaConferir()}<div class="card"><h3>Mesas ocupadas</h3>${mesas.length?mesas.map(m=>{const ct=conta(m);return `<div class="li ${sel==='m'+m.n?'on':''}"${puxa(['Imprimir','pxConta',{n:m.n}])} onclick="ui.cx.sel='m${m.n}';render()"><span><b>${nomeMesa(m)}</b> <span class="mut small">${PCContas.etiqueta(m)}</span></span><span>${brl(ct.resta)}</span></div>`}).join(''):'<p class="mut small">Nenhuma.</p>'}
   <div class="row" style="margin-top:6px"><select id="cxab" style="width:auto">${S.mesas.filter(m=>m.status==='livre').map(m=>`<option>${m.n}</option>`).join('')}</select><button class="btn sm" onclick="ui.gar.user='';abrirMesa(+$('#cxab').value)">Abrir mesa</button></div></div>
   <div class="card"><h3>Delivery e retirada</h3>${dels.length?dels.map(p=>`<div class="li ${sel==='d'+p.id?'on':''}"${puxa(['Motoboy','pxDel',{pid:p.id}])} onclick="ui.cx.sel='d${p.id}';render()"><span><b>#${p.id}</b> ${esc(p.cliente.nome)}<br><span class="mut small">${etapaDelivery(p)} · ${p.pago?'pago':'a receber'}</span></span><span>${brl(totDel(p))}</span></div>`).join(''):'<p class="mut small">Nenhum.</p>'}</div>
@@ -2296,9 +2298,9 @@ const linkPos=p=>`https://www.google.com/maps?q=${p.lat},${p.lng}`;
 const PNAV=[['inicio','🏠','Início'],['pedidos','🧾','Pedidos'],['relatorios','📊','Relatórios'],['cardapio','🍔','Cardápio'],['estoque','📦','Estoque'],['mesas','🪑','Mesas e QR'],['celular','📱','Celulares e QR'],['entregadores','🛵','Entregadores'],['marmitas','🍱','Plano de marmitas'],['reservas','📅','Reservas'],['lucro','📈','Estudo de lucro'],['clientes','⭐','Clientes'],['loja','⚙️','Configurações'],['registro','🕑','Registro']];
 /* Funções que ligam e desligam (Padrão HR princípio 50): básico = Início, Pedidos, Relatórios, Cardápio, Celulares, Configurações e Registro.
    Loja antiga (sem S.loja.modulos) continua com tudo ligado. */
-const MODS_PC=[['cozcaixa','📺','Cozinha só com a TV','A televisão mostra os pedidos e ninguém precisa tocar nela. Quem aceita o pedido do cliente e dá o pronto é o caixa. Desligado, a cozinha toca em Iniciar e Pronto.'],['qrmesa','📲','Cliente pede pelo QR da mesa','O cliente aponta a câmera no QR da mesa e pede sozinho; a cozinha recebe na hora.'],['garrecebe','💳','Garçom recebe na mesa','O garçom leva a maquininha ou o troco e registra o pagamento no celular dele. Desligado, só o caixa recebe.'],['notamesa','⭐','Nota do atendimento','Quem pagou dá uma nota no próprio celular. Nota baixa avisa os garçons antes de o cliente sair.'],['oferece','🍽️','Lembrar de oferecer','Mesa há 40 minutos sem pedir aparece para o garçom oferecer mais alguma coisa.'],['entregadores','🛵','Delivery e entregadores','Pedido pra entregar, rota e quanto cada entregador levou.'],...(S.loja.ramo==='bar'&&!S.produtos.some(p=>p.monte)?[]:[['monte','🍔','Monte o seu','O cliente monta o lanche, a pizza ou o açaí tocando nos ingredientes. Desligado, vira uma lista comum de opções.']]),...(RM()&&RM().quente?[['quente','🔥',RM().quente[0],'Um toque na cozinha e o cardápio avisa os clientes que acabou de sair.']]:[]),...(RM()&&RM().calc?[['calc','🧮','Calculadora de quantidade','O cliente diz quantas pessoas e o pedido se monta sozinho.']]:[]),...(S.loja.ramo==='bar'?[['happy','🍺','Happy hour','O preço baixa e volta sozinho nos dias e horas que você escolher.'],['comandas','🧾','Comanda por pessoa','Cada um pede no próprio nome e paga só a sua parte.'],['shows','🎵','Shows e couvert','Agenda no cardápio e couvert na conta de quem aceitou.']]:[]),['encomendas','📅','Encomendas','Produto com antecedência (bolo, kit festa): o cliente escolhe o dia e a hora e a cozinha vê no dia certo.'],['maior18','🔞','Bebida só para maiores','Pede confirmação de 18 anos e lembra de conferir o documento na entrega.'],['estoque','📦','Estoque','Avisa quando um produto está acabando.'],['clientes','⭐','Clientes e campanhas','Ficha dos clientes e ofertas pelo WhatsApp do dono.'],
+const MODS_PC=[['cozcaixa','📺','Cozinha só com a TV','A televisão mostra os pedidos e ninguém precisa tocar nela. Quem aceita o pedido do cliente e dá o pronto é o caixa. Desligado, a cozinha toca em Iniciar e Pronto.'],['qrmesa','📲','Cliente pede pelo QR da mesa','O cliente aponta a câmera no QR da mesa e pede sozinho; a cozinha recebe na hora.'],['libcel','🔐','Garçom confirma celular novo','O primeiro pedido de cada celular na mesa só vai para a cozinha depois que a equipe confere se a pessoa está ali. Os próximos vão direto. Evita pedido de quem leu o QR de outra mesa ou guardou uma foto dele.'],['garrecebe','💳','Garçom recebe na mesa','O garçom leva a maquininha ou o troco e registra o pagamento no celular dele. Desligado, só o caixa recebe.'],['notamesa','⭐','Nota do atendimento','Quem pagou dá uma nota no próprio celular. Nota baixa avisa os garçons antes de o cliente sair.'],['oferece','🍽️','Lembrar de oferecer','Mesa há 40 minutos sem pedir aparece para o garçom oferecer mais alguma coisa.'],['entregadores','🛵','Delivery e entregadores','Pedido pra entregar, rota e quanto cada entregador levou.'],...(S.loja.ramo==='bar'&&!S.produtos.some(p=>p.monte)?[]:[['monte','🍔','Monte o seu','O cliente monta o lanche, a pizza ou o açaí tocando nos ingredientes. Desligado, vira uma lista comum de opções.']]),...(RM()&&RM().quente?[['quente','🔥',RM().quente[0],'Um toque na cozinha e o cardápio avisa os clientes que acabou de sair.']]:[]),...(RM()&&RM().calc?[['calc','🧮','Calculadora de quantidade','O cliente diz quantas pessoas e o pedido se monta sozinho.']]:[]),...(S.loja.ramo==='bar'?[['happy','🍺','Happy hour','O preço baixa e volta sozinho nos dias e horas que você escolher.'],['comandas','🧾','Comanda por pessoa','Cada um pede no próprio nome e paga só a sua parte.'],['shows','🎵','Shows e couvert','Agenda no cardápio e couvert na conta de quem aceitou.']]:[]),['encomendas','📅','Encomendas','Produto com antecedência (bolo, kit festa): o cliente escolhe o dia e a hora e a cozinha vê no dia certo.'],['maior18','🔞','Bebida só para maiores','Pede confirmação de 18 anos e lembra de conferir o documento na entrega.'],['estoque','📦','Estoque','Avisa quando um produto está acabando.'],['clientes','⭐','Clientes e campanhas','Ficha dos clientes e ofertas pelo WhatsApp do dono.'],
   ...(S.loja.ramo==='churrascaria'?[['marmitas','🍱','Plano de marmitas','Cliente paga o mês e recebe a marmita todo dia.'],['freezer','🥩','Quanto tirar do freezer','Diz no painel quantos kg de cada carne descongelar para o dia seguinte, pela média das vendas.'],['reservas','📅','Reservas','Mesa reservada por dia e hora, com confirmação no WhatsApp.'],['lucro','📈','Estudo de lucro','Margem de cada produto, dia em que começa o lucro e simulador.'],['brasa','🔥','Saiu da brasa','A churrasqueira avisa e o cardápio mostra o que acabou de sair.'],['calc','🧮','Calculadora do churrasco','O cliente diz quantas pessoas e o pedido se monta sozinho.']]:[])];
-const modOn=id=>{const m=S.loja.modulos;return m&&id in m?!!m[id]:true;}; // módulo novo (ainda não salvo) vem ligado
+const modOn=id=>{const m=S.loja.modulos;return m&&id in m?!!m[id]:id!=='libcel'||!!PC;}; // módulo novo (ainda não salvo) vem ligado
 const PNAVv=()=>PNAV.filter(x=>(!['marmitas','reservas','lucro'].includes(x[0])||CHURR())&&(!MODS_PC.some(m=>m[0]===x[0])||modOn(x[0])));   // 'qrmesa' não é aba: Mesas e QR continua (garçom é básico)
 function trocaMod(el,id){const liga=el.checked,lab=el.closest('.fn');lab.classList.toggle('on',liga);lab.classList.remove('liga');void lab.offsetWidth;if(liga)lab.classList.add('liga');
   const m=Object.fromEntries(MODS_PC.map(x=>[x[0],modOn(x[0])]));m[id]=liga;S.loja.modulos=m;const nm=MODS_PC.find(x=>x[0]===id);toast(liga?`${nm[1]} ${nm[2]}: ligado`:`${nm[2]}: desligado`);
@@ -2993,7 +2995,7 @@ let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pc
 function instalarApp(){if(window.HRInstalar&&HRInstalar.celular)return HRInstalar.abre({nome:window.MARCA_LOJA||'Pedido Certo',sub:'Aplicativo da equipe'});if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="marca-pc.js?v=5"></script>
+<script src="marca-pc.js?v=6"></script>
 <script>/* ===== Sistema no Padrão HR (21/12): menu das pessoas com ícones (53), abertura da marca (55), sem cara de IA (57), demonstração pronta ===== */
 (function(){
   const l=document.createElement('link');l.rel='stylesheet';l.href='acabamento-pc.css?v=5';document.head.append(l);

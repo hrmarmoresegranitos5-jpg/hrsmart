@@ -38,11 +38,12 @@
   function tarefas() {
     const l = S.chamados.filter(c => !c.ok && TIPOS.includes(c.tipo) && (c.tipo === 'equipe' || mesaByN(c.mesa)) && !(c.tipo === 'pagando' && now() - c.em > PIXVAI)).map(c => ({ k: 'c', id: c.id, mesa: c.mesa, tipo: c.tipo, em: c.volta || c.em, por: c.por || '', indo: c.indo || 0, c }));
     const g = new Map(); for (const o of prontosNaoEntregues(S)) { if (o.p.tipo !== 'mesa') continue; const t = g.get(o.p.id) || { k: 'p', id: 'p' + o.p.id, pid: o.p.id, mesa: o.p.mesa, tipo: 'pronto', em: o.it.prontoEm || o.p.em, por: o.it.leva || '', indo: o.it.levaEm || 0, its: [] }; t.its.push(o.it); if (!o.it.leva) { t.por = ''; t.indo = 0; } g.set(o.p.id, t); }
-    return [...l, ...g.values()].sort((a, b) => a.em - b.em);
+    return [...l, ...g.values(), ...PCLibera.grupos()].sort((a, b) => a.em - b.em);
   }
   const acha = id => tarefas().find(t => t.id === id);
   function txt(t) {
     const m = mesaByN(t.mesa), c = t.c || {}, q = c.quem ? esc(c.quem) : '';
+    if (t.tipo === 'libera') return PCLibera.texto(t);
     if (t.tipo === 'pronto') return { i: I.pronto, t: 'Pedido pronto', s: t.its.map(i => i.qtd + 'x ' + esc(i.nome)).join(', '), l: 'Leve à mesa' };
     if (t.tipo === 'pagou') { const s = PCContas.sit(m), tudo = s.k === 'paga'; return { i: I.pagou, t: tudo ? 'Pagou tudo' : `${q || 'Alguém'} pagou ${brl(c.valor)}`, s: tudo ? `${brl(s.ct.pago)}${q ? ', por último ' + q : ''}` : `Ainda falta ${brl(s.ct.resta)} na mesa`, l: 'Passe na mesa e agradeça' }; }
     if (t.tipo === 'equipe') return { i: I.equipe, t: esc(c.motivo || 'Precisa de ajuda') + (c.mesa ? ', ' + esc(mn(c.mesa)) : ''), s: c.mesa ? 'Na ' + esc(mn(c.mesa)) : S.garcons.some(g => g.nome === c.de) ? 'Seu colega pediu ajuda' : 'Está chamando um garçom', l: '' };
@@ -60,6 +61,7 @@
   const seg = s => s < 60 ? Math.max(1, Math.round(s)) + ' s' : Math.floor(s / 60) + ' min' + (Math.round(s % 60) ? ' ' + Math.round(s % 60) + ' s' : '');
   const classe = t => `at-${t.tipo}${atrasa(t) ? ' at-tarde' : ''}`;
   function linha(t, minha) {
+    if (t.k === 'e') return PCLibera.linha(t);
     const x = txt(t), velho = parado(t) && !minha, id = esc(t.id);
     const nota = velho ? `<em>${esc(t.por)} disse que ia há ${Math.floor((now() - t.indo) / MINU)} min</em>` : atrasa(t) ? `<em>Ninguém foi ainda</em>` : '';
     const bt = minha ? `<div class="at-bts"><button class="btn ok hr-bt3d" onclick="PCAtende.feito('${id}')">${t.tipo === 'nota' ? 'Conversei' : nova(t) ? 'Abrir a mesa' : t.tipo === 'pronto' ? 'Entreguei' : t.tipo === 'pagou' ? 'Agradecer' : t.c.valor && recebe() ? 'Receber' : 'Atendi'}</button><button class="btn" onclick="PCAtende.passar('${id}')">Passar</button></div>` : t.tipo === 'pagando' ? '' : `<button class="btn acc hr-bt3d" onclick="PCAtende.vou('${id}')">Tô indo</button>`;
@@ -77,7 +79,7 @@
   /* ---------- assumir, passar e concluir ---------- */
   const naTarefa = (t, f) => { if (t.k === 'c') f(t.c); else t.its.forEach(f); };
   function vou(id) {
-    if (!eu()) return; const t = acha(id); if (!t) return toast('Este chamado já foi resolvido');
+    if (!eu()) return; const t = acha(id); if (!t) return toast('Este chamado já foi resolvido'); if (t.k === 'e') return PCLibera.ficha(id);
     if (t.por && t.por !== eu() && !parado(t)) return toast(`${t.por} já está indo: ${onde(t)}`);
     if (trava('vou' + id, 600)) return;
     naTarefa(t, o => { if (t.k === 'c') { o.por = eu(); o.indo = now(); if (!o.ini) o.ini = o.indo; } else { o.leva = eu(); o.levaEm = now(); } });
@@ -128,14 +130,14 @@
   function escondido(t) {   // na nuvem quem avisa com a tela fechada é o servidor
     if (NUV || !document.hidden || pausa() || !ligado()) return; const x = txt(t), d = document.createElement('i'), limpo = h => { d.innerHTML = h; return d.textContent; };
     const o = { body: limpo([x.s, x.l].filter(Boolean).join('. ')), icon: 'icons/icon-192.png', tag: 'at' + t.id, renotify: true, requireInteraction: true, vibrate: [220, 90, 220, 90, 320], badge: 'icons/sino-96.png', data: { v: 'garcom', vou: t.id, demo: 1, url: location.href.split('#')[0] } }, tt = onde(t) + ': ' + limpo(x.t);
-    try { (navigator.serviceWorker ? navigator.serviceWorker.getRegistration() : Promise.resolve()).then(r => r ? r.showNotification(tt, { ...o, actions: [{ action: 'vou', title: 'Tô indo' }, { action: 'depois', title: 'Agora não' }] }) : new Notification(tt, o)).catch(() => { }); } catch (e) { }
+    try { (navigator.serviceWorker ? navigator.serviceWorker.getRegistration() : Promise.resolve()).then(r => r ? r.showNotification(tt, { ...o, actions: [{ action: 'vou', title: t.k === 'e' ? 'Ver pedido' : 'Tô indo' }, { action: 'depois', title: 'Agora não' }] }) : new Notification(tt, o)).catch(() => { }); } catch (e) { }
   }
   function caixa() { let q = document.getElementById('atQ'); if (!q) { q = document.createElement('div'); q.id = 'atQ'; q.className = 'noprint'; q.setAttribute('role', 'region'); q.setAttribute('aria-label', 'Avisos das mesas'); q.setAttribute('aria-live', 'assertive'); document.body.append(q); } return q; }
   function tira(id, rec) { const c = CART.get(id); if (!c) return; CART.delete(id); clearTimeout(c.t); if (rec) { c.el.classList.add('foi'); c.el.innerHTML = `<span class="at-ic">${I.pagou}</span><div class="grow"><b>${rec}</b></div>`; } setTimeout(() => { c.el.classList.add('sai'); setTimeout(() => c.el.remove(), calmo() ? 0 : 300); }, rec ? 1500 : 0); }
   function cai(t) {
     tira(t.id); const x = txt(t), el = document.createElement('div'); const cheio = !tarefas().some(o => o.por === eu()) && !$('#modal').classList.contains('on'); el.className = `at-cai ${classe(t)}${cheio ? '' : ' fina'}`;   // já está atendendo alguém: aviso de uma linha, sem tapar o que ele está fazendo
     el.dataset.id = t.id;
-    el.innerHTML = `<span class="at-ic">${x.i}</span><div class="grow"><b>${esc(onde(t))}</b><div class="at-t">${x.t}</div><div class="small">${x.s}</div>${x.l ? `<div class="at-l">${x.l}</div>` : ''}${atrasa(t) ? `<em>Há ${Math.floor((now() - t.em) / MINU)} min sem ninguém ir</em>` : ''}</div><button class="at-x" aria-label="Fechar aviso">✕</button>${t.tipo === 'pagando' ? '' : '<button class="btn acc at-vou">Tô indo</button>'}`;
+    el.innerHTML = `<span class="at-ic">${x.i}</span><div class="grow"><b>${esc(onde(t))}</b><div class="at-t">${x.t}</div><div class="small">${x.s}</div>${x.l ? `<div class="at-l">${x.l}</div>` : ''}${atrasa(t) ? `<em>Há ${Math.floor((now() - t.em) / MINU)} min sem ninguém ir</em>` : ''}</div><button class="at-x" aria-label="Fechar aviso">✕</button>${t.tipo === 'pagando' ? '' : `<button class="btn acc at-vou">${t.k === 'e' ? 'Ver pedido' : 'Tô indo'}</button>`}`;
     el.querySelector('.at-x').onclick = () => tira(t.id); const v = el.querySelector('.at-vou'); if (v) v.onclick = () => { tira(t.id); vou(t.id); };
     caixa().prepend(el); CART.set(t.id, { el, t: setTimeout(() => tira(t.id), t.tipo === 'pagando' ? 5000 : cheio ? 10000 : 6000) });
     for (const k of [...CART.keys()]) if (k !== t.id) tira(k);   // um por vez: três avisos juntos tapavam a tela; os demais continuam em Fazer agora
@@ -147,7 +149,7 @@
     for (const t of livres) { const c = CART.get(t.id); if (c) { const x = txt(t); c.el.querySelector('.at-t').innerHTML = x.t; c.el.querySelector('.small').innerHTML = x.s; } }   // o cliente disse o que precisa depois de chamar
     const nv = livres.filter(t => !VISTO.has(chave(t))); nv.forEach(t => VISTO.add(chave(t)));
     const m = pausa() ? [] : pri ? nv.filter(t => now() - t.em < NOVO) : nv; if (!m.length) return;
-    m.forEach(escondido); const alvo = m.filter(t => t.tipo !== 'pagando').pop() || m[m.length - 1]; cai(alvo); if (m.length > 1 || livres.length > 1) { const el = CART.get(alvo.id).el.querySelector('.grow'), q = livres.filter(t => t.tipo !== 'pagando' && t.id !== alvo.id).length; if (q) el.insertAdjacentHTML('beforeend', `<div class="at-mais">e mais ${q} em Fazer agora</div>`); } const f = m.filter(t => t.tipo !== 'pagando'); if (f.length) toca(f.some(t => t.tipo === 'garcom' || t.tipo === 'conta') ? 'garcom' : f[f.length - 1].tipo);
+    m.forEach(escondido); const alvo = m.filter(t => t.tipo !== 'pagando').pop() || m[m.length - 1]; cai(alvo); if (m.length > 1 || livres.length > 1) { const el = CART.get(alvo.id).el.querySelector('.grow'), q = livres.filter(t => t.tipo !== 'pagando' && t.id !== alvo.id).length; if (q) el.insertAdjacentHTML('beforeend', `<div class="at-mais">e mais ${q} em Fazer agora</div>`); } const f = m.filter(t => t.tipo !== 'pagando'); if (f.length) toca(f.some(t => ['garcom', 'conta', 'libera'].includes(t.tipo)) ? 'garcom' : f[f.length - 1].tipo);
   }
   setInterval(() => {   // passou do tempo sem ninguém ir: cai de novo, e a lista se atualiza
     if (typeof S === 'undefined' || !S) return; confere(); if (ui.view !== 'garcom' || !eu()) return;
