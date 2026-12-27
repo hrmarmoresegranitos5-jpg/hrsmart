@@ -186,7 +186,8 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
    · **Voz com entusiasmo:** Francisca, `taxa` +15% e `tom` +7Hz, frases curtas com exclamação e pergunta ("Bipou, vendeu!"). Nada de voz robótica.
    · **Animado:** cada cena entra e sai com movimento, título que salta palavra por palavra, aproximação no ponto do toque, selo com o resultado ("Estoque −1") e legenda que acompanha a voz. Só mostrar o que o sistema faz mesmo.
    · **Instagram:** a conversa só aceita vídeo de até 1 minuto: entregar em partes de no máximo 58 s, cada uma com trilha própria, além do vídeo inteiro para o WhatsApp.
-   · **Modelo:** `midia/video-armazem/` (`corta.py` tira as pausas, `palco.html` anima, `partes.py` divide).
+   · **Modelo:** `midia/modelo-video/` (`corta.py` tira as pausas, `palco.html` anima, `partes.py` divide).
+67. **Vídeo mostra o notebook também** (decisão do Hangel 27/12/2026: "o vídeo tem que mostrar a tela de notebook também"). Todo vídeo de sistema mostra celular e notebook: uma cena com os dois juntos logo no começo e pelo menos 1 em cada 4 cenas no notebook, aproximando no ponto que a voz fala. Todas as configurações de vídeo (tamanho, voz, som, roteiro, conferência) estão em `docs/PADRAO-VIDEO-HR.md`.
 
 ## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.

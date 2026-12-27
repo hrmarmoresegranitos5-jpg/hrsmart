@@ -1,0 +1,37 @@
+# Padrão HR: vídeos (obrigatório)
+Decisões do Hangel em 27/12/2026. Vale para todo vídeo da HR Smart, de cliente ou nosso. Resumo nos princípios visuais 66 e 67. Arquivos prontos para copiar: `midia/modelo-video/`.
+
+## 1. Telas
+- **Mostrar o celular E o notebook em todo vídeo de sistema.** Só celular não vale. Sistema que não tem tela de notebook: dizer isso ao Hangel antes de gravar.
+- Logo depois da abertura, uma cena com os dois juntos: mexe em um e aparece no outro ("Mexeu num, aparece no outro na mesma hora!"). Só se o sistema fizer isso de verdade.
+- Pelo menos 1 em cada 4 cenas com o notebook. Tela do dono (painel, caixa, rede, resultado) vai no notebook; cliente e equipe na rua vão no celular.
+- No vídeo em pé a tela do notebook fica pequena: mostrar inteira por um instante e **aproximar** no ponto que a voz está falando (1,6 a 1,75 vez). Letra que não dá para ler no celular é erro.
+
+## 2. Configuração
+| Item | Valor |
+|---|---|
+| Tamanho | 1080 × 1920, em pé, 30 quadros por segundo, MP4 (H.264 + AAC 160 kb/s) |
+| Duração | até 90 s o completo; partes de até 58 s para o Instagram |
+| Voz | Francisca (`pt-BR-FranciscaNeural`), taxa +15%, tom +7Hz |
+| Pausa | nenhuma acima de 0,1 s, e 0,1 s entre as cenas |
+| Som | -15 LUFS, voz uns 14 dB acima da música, trilha e efeitos próprios (sem música dos outros) |
+| Tela do celular | 390 px de largura; tela do notebook, 1100 px |
+| Legenda | palavra por palavra, no máximo 39 letras por linha, uma linha |
+
+## 3. Roteiro
+- 20 a 26 cenas, uma função por cena, frases curtas com pergunta e exclamação. "HR" se escreve "Agá érre" para a voz ler certo.
+- Ordem: abertura com a logo do cliente, os dois aparelhos juntos, o que o cliente dele vê, a equipe, o dinheiro, o resultado, "liga só o que usar", fechamento com a HR Smart.
+- Só mostrar o que o sistema faz. Dados inventados levam "Dados de exemplo" na tela; Pix de exemplo leva "EXEMPLO" no código.
+
+## 4. Animação
+- O aparelho entra e sai em 3D, título que salta palavra por palavra, dedo no toque, selo com o resultado ("Estoque −1"), barra de progresso no alto e fundo com as cores do cliente.
+- O selo não pode cobrir o botão nem o número que a voz está falando.
+
+## 5. Conferir e entregar
+1. `filma.py prev` e olhar 5 quadros de cada cena antes da gravação completa.
+2. Medir o silêncio (`silencedetect`) e o volume. O Claude não ouve a voz: pedir ao Hangel para escutar.
+3. Entregar o completo (WhatsApp) e as partes (Instagram).
+- Voz: ramo próprio por vídeo, como `voz-<cliente>-pedido` com um `voz.yml` que grava em `voz-<cliente>-pronta`. Não usar o ramo `midia-voz` para isso, porque uma sessão apaga a voz da outra.
+
+## 6. No `filma.py`
+`ap='note'` notebook sozinho; `ap='alto'` com `r2='tela'` notebook e celular juntos; `cam=[(momento, zoom, seletor)]` aproxima; `tap2` toca no celular; `at2` atrasa a entrada do celular; `selo=(momento, texto, verde, altura, esquerda)`. Os momentos são frações da fala.
