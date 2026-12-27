@@ -3,6 +3,8 @@
 //         POST /ouvir (áudio do cliente → texto, Whisper na Cloudflare; o áudio não é guardado). Precisa do vínculo AI.
 //         Conversa de entrada: POST /conversa/{info,texto,arquivo,fim} (cliente com o link) e /conversa/{nova,lista,abrir,baixar,transcrever,ler,apagar} (só admin)
 //         HR Smart: POST /hr/inscrever (painel, só admin) · POST /hr/teste · POST /hr/pedido (sistemas avisam que mandaram pedido)
+//         POST /hr/uso (só admin): consumo do Firestore medido pelo Google; o gatilho USO_CRON confere sozinho e avisa em 80% e 100%
+// Opcional: segredo USO_CONTA (JSON de uma conta de serviço que SÓ tem o papel "Leitor do Monitoring"). Sem ele, /hr/uso responde { falta: 1 }.
 // Precisa: KV com o nome AVISOS e o segredo VAPID_D (chave privada). Nada de cliente fica guardado aqui além da inscrição do aparelho.
 const PROJETO = 'hr-smart-barbearia';
 const API_KEY = 'AIzaSyAIqfm-0E_aEMCpSFMURfrhifI1XFhqK1E'; // chave pública do Firebase (a mesma do site)
@@ -115,6 +117,54 @@ async function avisosManutencao(env, agora = Date.now()) {
   } while (cursor);
 }
 
+// ---------- Consumo do banco (Firestore) ----------
+// Números do Cloud Monitoring, os mesmos do Console. O limite grátis é por dia e zera à meia-noite do Pacífico (4h ou 5h na Bahia).
+const USO_CRON = '*/30 * * * *', USO_LIM = { l: 50000, g: 20000, x: 20000, b: 1073741824 }, USO_NOME = { l: 'Leituras', g: 'Gravações', x: 'Exclusões', b: 'Espaço' };
+const USO_MET = { l: ['document/read_ops_count', 'document/read_count'], g: ['document/write_ops_count', 'document/write_count'], x: ['document/delete_ops_count', 'document/delete_count'], b: ['storage/data_and_index_storage_bytes'] };
+let usoTok;
+async function usoToken(env) {
+  const ag = Math.floor(Date.now() / 1000); if (usoTok?.ate > ag + 60) return usoTok.t;
+  let c; try { c = JSON.parse(env.USO_CONTA); } catch { throw [500, 'chave ilegível']; }
+  const aud = 'https://oauth2.googleapis.com/token', enc = o => b64u.enc(txt(JSON.stringify(o)));
+  const d = `${enc({ alg: 'RS256', typ: 'JWT' })}.${enc({ iss: c.client_email, scope: 'https://www.googleapis.com/auth/monitoring.read', aud, iat: ag, exp: ag + 3600 })}`;
+  let k; try { k = await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(c.private_key.replace(/-----[^-]+-----|\s/g, '')), y => y.charCodeAt(0)), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']); } catch { throw [500, 'chave ilegível']; }
+  const r = await fetch(aud, { method: 'POST', body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${d}.${b64u.enc(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', k, txt(d)))}` }) });
+  if (!r.ok) throw [502, 'o Google não aceitou a chave']; const j = await r.json(); usoTok = { t: j.access_token, ate: ag + (j.expires_in || 3600) }; return usoTok.t;
+}
+function usoZero(ag) {   // última meia-noite em Los Angeles, já contando o horário de verão de lá
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }), p = Object.fromEntries(f.formatToParts(ag).map(x => [x.type, +x.value]));
+  return Math.floor(ag / 1000) * 1000 - ((p.hour % 24) * 3600 + p.minute * 60 + p.second) * 1000;
+}
+async function usoSerie(tok, met, de, ate, per, gauge) {
+  const q = new URLSearchParams({ filter: `metric.type="firestore.googleapis.com/${met}"`, 'interval.startTime': new Date(de).toISOString(), 'interval.endTime': new Date(ate).toISOString(), 'aggregation.alignmentPeriod': per + 's', 'aggregation.perSeriesAligner': gauge ? 'ALIGN_MEAN' : 'ALIGN_DELTA', 'aggregation.crossSeriesReducer': 'REDUCE_SUM', pageSize: '1000' });
+  const r = await fetch(`https://monitoring.googleapis.com/v3/projects/${PROJETO}/timeSeries?${q}`, { headers: { Authorization: 'Bearer ' + tok } });
+  if (r.status === 404 || r.status === 400) return null;   // medida que este projeto não tem
+  if (!r.ok) throw [502, r.status === 403 ? 'a conta não tem o papel Leitor do Monitoring' : 'o Google não respondeu'];
+  return ((await r.json()).timeSeries || []).flatMap(s => s.points || []).map(p => ({ em: Date.parse(p.interval.endTime), v: Number(p.value.int64Value ?? p.value.doubleValue ?? 0) }));
+}
+async function usoLe(env, forcar) {
+  const ant = JSON.parse(await env.AVISOS.get('uso:ult') || 'null'), ag = Date.now(), zero = usoZero(ag); if (ant && !forcar && ag - ant.em < 10 * 60e3 && ant.zero === zero) return ant;
+  const tok = await usoToken(env), hoje = {}, dias = {}, D = 864e5, seg = Math.max(60, Math.floor((ag - zero) / 1000));
+  await Promise.all(['l', 'g', 'x'].map(async k => {
+    let h = null; for (const m of USO_MET[k]) { h = await usoSerie(tok, m, zero - 29 * D, zero, 86400); if (h?.length) { const t = await usoSerie(tok, m, zero, zero + seg * 1000, seg); hoje[k] = (t || []).reduce((s, p) => s + p.v, 0); break; } }
+    if (hoje[k] == null) for (const m of USO_MET[k]) { const t = await usoSerie(tok, m, zero, zero + seg * 1000, seg); if (t?.length) { hoje[k] = t.reduce((s, p) => s + p.v, 0); break; } }   // projeto sem histórico ainda
+    hoje[k] = Math.round(hoje[k] || 0); (h || []).forEach(p => { const d = new Date(p.em - D / 2).toISOString().slice(0, 10); (dias[d] = dias[d] || { l: 0, g: 0, x: 0 })[k] += Math.round(p.v); });
+  }));
+  const b = await usoSerie(tok, USO_MET.b[0], ag - 2 * D, ag, 3600, 1), u = b?.sort((a, z) => z.em - a.em)[0]; if (u) hoje.b = Math.round(u.v);
+  const o = { em: ag, zero, volta: usoZero(zero + 36 * 3600e3), lim: USO_LIM, hoje, dias: Object.entries(dias).sort().map(([d, v]) => ({ d, ...v })) };
+  await env.AVISOS.put('uso:ult', JSON.stringify(o)); return o;
+}
+async function usoVigia(env) {   // um aviso por medida e por faixa: por dia nas contagens, por semana no espaço
+  if (!env.USO_CONTA) return; const u = await usoLe(env, 1), n = v => Math.round(v).toLocaleString('pt-BR'), h = new Date(u.volta - 3 * 3600e3).getUTCHours();
+  for (const k of ['l', 'g', 'x', 'b']) {
+    const v = u.hoje[k]; if (v == null) continue; const pc = Math.floor(v / USO_LIM[k] * 100), f = pc >= 100 ? 100 : pc >= 80 ? 80 : 0; if (!f) continue;
+    const base = `usoa:${k === 'b' ? 'b' : new Date(u.zero).toISOString().slice(0, 10)}:${k}:`; if (await env.AVISOS.get(base + f) || (f === 80 && await env.AVISOS.get(base + 100))) continue;
+    const conta = k === 'b' ? `${n(v / 1048576)} MB de 1.024 MB` : `${n(v)} de ${n(USO_LIM[k])}`;
+    const ok = await mandarPara(env, await aparelhosHR(env), { tipo: 'aviso', titulo: `Banco ${pc}%`, texto: `${USO_NOME[k]}: ${conta}\n${k === 'b' ? (f === 100 ? 'Passou do espaço grátis.' : 'Está chegando no espaço grátis.') : f === 100 ? `Passou do grátis de hoje. Sem cartão no Firebase, o banco para até as ${h}h.` : `Zera às ${h}h.`}`, tag: 'uso-' + k, url: './#cerebro' });
+    if (ok) await env.AVISOS.put(base + f, '1', { expirationTtl: k === 'b' ? 7 * 86400 : 2 * 86400 });   // não entregou a ninguém: tenta de novo na próxima
+  }
+}
+
 // ---------- Conversa de entrada do cliente (hrsmart.app.br/conversa/#codigo) ----------
 // O link nasce no painel. Quem tem o link só envia: não lê o que já foi mandado. Só o admin da HR Smart abre, ouve, transcreve e apaga. Tudo se apaga sozinho em 180 dias.
 // KV: cv:{codigo} ficha (metadata: nome, ramo, em, fim, n) · cm:{codigo}:{000} cada mensagem (metadata: id, t, p, em) · ct:{codigo}:{000} áudio transcrito
@@ -210,7 +260,7 @@ async function conversa(req, env, rota, res, cors) {
 }
 
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(avisosManutencao(env, ev.scheduledTime)); },
+  async scheduled(ev, env, ctx) { if (ev.cron !== USO_CRON) ctx.waitUntil(avisosManutencao(env, ev.scheduledTime)); ctx.waitUntil(usoVigia(env).catch(e => console.log('uso', Array.isArray(e) ? e[1] : e))); },
   async fetch(req, env, ctx) {
     const org = req.headers.get('Origin') || '', livre = new URL(req.url).pathname === '/hr/pedido', cors = { 'Access-Control-Allow-Origin': livre ? '*' : ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type,x-conversa', 'Vary': 'Origin' };
     const res = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...cors, 'content-type': 'application/json' } });
@@ -234,6 +284,7 @@ export default {
         const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'pedido', titulo: 'Pedido', texto: `${v('loja') || 'Cliente'} · ${TIPO[v('tipo')] || 'Pedido'}\n${v('texto').slice(0, 200)}`, tag: 'ped-' + id, url: './' });
         return res({ ok: true, enviados: n });
       }
+      if (rota === '/hr/uso') { await adminHR(b.idToken); return env.USO_CONTA ? res(await usoLe(env)) : res({ falta: 1 }); }
       if (rota === '/hr/inscrever' || rota === '/hr/teste') {
         const email = await adminHR(b.idToken);
         if (rota === '/hr/teste' && b.espera) { const meus = (await aparelhosHR(env)).filter(a => a.email === email); if (!meus.length) return res({ erro: 'nenhum aparelho ligado' }, 409); ctx.waitUntil(new Promise(r => setTimeout(r, 15000)).then(() => mandarPara(env, meus, { tipo: 'cadastro', titulo: 'Cadastro', texto: 'Hugo Exemplo · Marmoraria Modelo\nÉ só um teste: o de verdade chega assim.', tag: 'hr-teste', url: './' }))); return res({ ok: true, aparelhos: meus.length }); }   // dá tempo de fechar o aplicativo e apagar a tela

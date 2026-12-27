@@ -1,5 +1,5 @@
 # Cérebro HR com a nuvem imitada: contagem dos bancos sem abrir documento, parte sem permissão, API com erro, API fora e sem internet.
-import asyncio, json, sys
+import asyncio, json, sys, time
 from playwright.async_api import async_playwright
 ruim = 0
 def ok(n, c, x=''):
@@ -17,6 +17,7 @@ AU = "export const getAuth=()=>({currentUser:{getIdToken:async()=>'t'}}),getRedi
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); c = await b.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR', timezone_id='America/Bahia', service_workers='block'); g = await c.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e)[:300]))
+        uso = {'falta': 1}
         async def rota(r):
             u = r.request.url; js = lambda t: r.fulfill(status=200, content_type='text/javascript', headers={'access-control-allow-origin': '*'}, body=t)
             if 'localhost' in u: return await r.continue_()
@@ -25,6 +26,7 @@ async def main():
             if 'firebase-app' in u: return await js('export const initializeApp=()=>({}),getApp=()=>({})')
             if 'caiu.exemplo' in u: return await r.abort()
             if 'carteira' in u: return await r.fulfill(status=500, headers={'access-control-allow-origin': '*'}, body='{}')
+            if '/hr/uso' in u: return await r.fulfill(status=200, headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}, content_type='application/json', body=json.dumps(uso))
             await r.fulfill(status=200, headers={'access-control-allow-origin': '*'}, content_type='application/json', body='{}')
         await c.route('**/*', rota); await g.goto('http://localhost:8765/painel/index.html'); await g.wait_for_selector('.cb-en'); await g.wait_for_timeout(1500)
         await g.evaluate('__docs.length=0'); await g.locator('.cb-en').click(); await g.wait_for_timeout(2500); t = await g.inner_text('#cerebro')
@@ -34,6 +36,10 @@ async def main():
         ok('soma por semana', '21 agendamentos em 7 dias' in t and '21 vendas em 7 dias' in t, t); ok('3 hoje', '3 hoje' in t)
         ok('endereço fora', 'Loja <b>Um</b>: Site não respondeu' in t); ok('API com erro 500 aparece fora', 'Carteira do Google não respondeu' in t); ok('nó das APIs', '4/6' in t, t[:300])
         ok('de graça numa linha só', 'De graça: 1 cliente' in t and 'Marmoraria' not in t.split('MENSALIDADE POR SISTEMA')[1].split('BANCOS')[0]); w = await g.evaluate("[...document.querySelectorAll('#cbBanco .cb-b u')].map(u=>parseFloat(u.style.width))"); ok('barra é parte do total', w and max(w) < 60 and sum(w) <= 101 and '% dos registros' in t, w)
+        ok('sem chave ensina a ligar', 'Falta ligar a leitura' in t); await g.locator('[data-act=cbLigaUso]').click(); await g.wait_for_timeout(400); ok('passo a passo', 'USO_CONTA' in await g.inner_text('#sheet')); await g.locator('#sheet .ib').first.click(); await g.wait_for_timeout(400)
+        uso.clear(); H = int(time.time() * 1000); uso.update({'em': H, 'zero': H - 5e7, 'volta': H + 3e7, 'lim': {'l': 50000, 'g': 20000, 'x': 20000, 'b': 1073741824}, 'hoje': {'l': 41500, 'g': 20100, 'x': 0, 'b': 5e7}, 'dias': [{'d': '2026-12-25', 'l': 900, 'g': 10, 'x': 1}]})
+        await g.locator('[data-act=cbLer]').click(); await g.wait_for_timeout(1500); t = await g.inner_text('#cerebro'); ok('mostra 83% e 100%', '83%' in t and '100%' in t and '0%' in t and 'Passou' in t, t[-900:]); ok('vira aviso no topo', 'Leituras do banco em 83%' in t and 'Gravações do banco em 100%' in t); await g.fill('#cbP', 'quanto do banco estamos usando?'); await g.press('#cbP', 'Enter'); ok('responde o consumo', 'leituras em 83%' in await g.inner_text('#cbR'))
+        await g.evaluate("location.hash='#cerebro'"); await g.wait_for_timeout(300); ok('o aviso abre no Cérebro', await g.locator('#cerebro').count() == 1)
         m = await g.evaluate('__conta.length'); await g.evaluate("[...document.querySelectorAll('[data-act=ir]')].find(x=>x.dataset.v==='inicio').click()"); await g.wait_for_timeout(300); await g.locator('.cb-en').click(); await g.wait_for_timeout(800); ok('não lê de novo antes de 10 min', await g.evaluate('__conta.length') == m)
         await c.set_offline(True); await g.wait_for_timeout(300); await g.locator('[data-act=cbLer]').click(); await g.wait_for_timeout(500); ok('sem internet guarda o último', '21 agendamentos' in await g.inner_text('#cerebro')); ok('sem erro', not er, er); await b.close()
 asyncio.run(main()); print('problemas:', ruim); sys.exit(bool(ruim))
