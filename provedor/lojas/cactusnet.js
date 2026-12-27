@@ -1,0 +1,5 @@
+// Marca do provedor. Para outro provedor: copie este arquivo, troque os dados e abra com ?loja=nome
+window.LOJA = {
+  id: 'cactusnet', nome: 'CactusNet', frase: 'Soluções em conectividade', cidade: 'Pilão Arcado, BA', cor: '#3fb618', luz: '#86b87a', logo: 'img/cactusnet.png',
+  bairros: ['Centro', 'Alta da Codorna', 'Farofa'],
+};
