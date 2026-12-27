@@ -180,6 +180,7 @@ Sempre: respeitar "reduzir movimento" (`prefers-reduced-motion`), som desligado 
    · **Onde fica:** só no aparelho dela; a loja só recebe quando ela confirma. Mesmo endereço (hrsmart.app.br) vale para todos os sites; loja com domínio próprio guarda o dela. Demonstração guarda separado (`HRCliente.demo = true`).
    · **LGPD:** "Trocar" sempre à vista (celular emprestado), com "Apagar meus dados deste aparelho"; mostra só o final do WhatsApp; apaga sozinho depois de 1 ano parado; a política de privacidade explica. O aceite continua sendo marcado por ela, nunca vem marcado. Nunca guardar CPF, cartão, ficha de saúde nem senha.
    · Testar: `testes/cliente-lembrada.py`.
+65. **Som na abertura da HR Smart** (decisão do Hangel 27/12/2026, `kit/abertura/som.js`): todo sistema que abre com a logo da HR Smart, inclusive o painel, toca a batida grave no instante em que a barrinha encaixa no R. Carregar `som.js` antes da animação e chamar `HRSom.abre(ms até o encaixe)`; uma vez por abertura, chave "Som ao abrir" em Ajustes (`data-hrsom`). Nunca em página de cliente (agendar, cardápio, catálogo, cartão). No iPhone fica em silêncio: a Apple só libera som depois de um toque.
 
 ## 6b. Movimento — regras antigas
 - [ ] Animações curtas (até 300 ms) e com propósito: entrada de tela, confirmação, esqueleto.

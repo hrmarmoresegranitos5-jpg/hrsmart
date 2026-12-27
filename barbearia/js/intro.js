@@ -14,6 +14,7 @@
     el.querySelector('.sub').textContent = '';
     el.querySelector('.itag').textContent = m && m.nome ? m.nome + (m.cidade ? ' · ' + m.cidade : '') : 'Sistemas e automações';
     el.querySelector('.ihr').textContent = '';
+    if (window.HRSom && !reduz && !comecou) HRSom.abre(1080); // a barrinha encaixa no R (intro.css: .6s + .6s)
     comeca();
   }
   window.introMarca = function (m) {

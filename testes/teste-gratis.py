@@ -81,6 +81,9 @@ with sync_playwright() as p:
         else: g.click('#fCriar [type=submit]')
         g.wait_for_timeout(5500); cv = next(v for k, v in BANCO.items() if k.startswith('convites/') and v['empresa'] == loja); nova = BANCO.get(f"{col}/{cv['bid']}"); lic = BANCO.get('licencas/' + cv['bid']) or {}
         diz(nova and cv['usado'] and BANCO.get('acessos/' + mail, {}).get('bid') == cv['bid'], sis, 'loja criada:', cv['bid']); diz(lic.get('plano') == 'teste' and lic.get('testeDias') == 8 and lic.get('valorMes') == 59, sis, 'teste de 8 dias na licença')
+        if sis == 'barbearia':
+            g.evaluate("(()=>{const x=document.createElement('button');x.dataset.act='ir';x.dataset.v='mais';document.body.append(x);x.click();x.remove()})()"); g.wait_for_timeout(900); i = g.locator('.fn:has([data-hrsom])'); diz(i.count() == 1, 'barbearia: chave do som em Ajustes')
+            if i.count(): i.scroll_into_view_if_needed(); foto(g, 'barbearia-som'); i.click(); g.wait_for_timeout(200); diz(g.evaluate("localStorage.hr_som_abre") == '0' and 'on' not in i.get_attribute('class').split(), 'barbearia: desliga o som')
         if sis == 'padaria': diz(nova['config'].get('segmento') == 'padaria', 'nasceu como padaria')
         if sis == 'unhas': diz(nova.get('ramo') == 'olhar', 'nasceu no ramo certo')
         diz(not g.locator('.hrt').count(), sis, 'entrou no sistema'); foto(g, sis + '-4-dentro'); diz(not g.er, sis, 'sem erro na tela', g.er[:2]); g.context.close()
