@@ -1,9 +1,8 @@
-# Gera narrações dos vídeos da HR Smart (roteiros em midia/roteiro-*.json) e salva no ramo "midia-voz".
+# Só neste ramo: gera a narração do vídeo da Tauan Joias e salva no ramo "voz-tauan-pronta" (não mexe no midia-voz).
 name: Gerar voz dos videos
 on:
   push:
-    branches: [main]
-    paths: ['midia/roteiro-*.json', 'midia/gerar_voz.py']
+    branches: [voz-tauan]
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,9 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install edge-tts==7.*
-      - run: for f in midia/roteiro-*.json; do python midia/gerar_voz.py "$f"; done
-      - name: Salvar no ramo midia-voz
+      - run: python midia/gerar_voz.py midia/roteiro-tauan-1.json
+      - name: Salvar no ramo voz-tauan-pronta
         run: |
           mkdir -p /tmp/v && cp -r midia/voz /tmp/v/
           git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
-          git checkout --orphan midia-voz && git rm -rqf . && cp -r /tmp/v/voz . && git add voz && git commit -qm "Narrações geradas" && git push -f origin midia-voz
+          git checkout --orphan voz-tauan-pronta && git rm -rqf . && cp -r /tmp/v/voz . && git add voz && git commit -qm "Narração Tauan Joias" && git push -f origin voz-tauan-pronta

@@ -1,0 +1,11 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+15%",
+ "tom": "+7Hz",
+ "falas": [
+  ["abre", "Tauan Joias! Este sistema foi feito pra você! Olha só tudo o que ele faz!"],
+  ["peca", "O cliente escolhe a corrente, o tamanho, e só compra o que tem no estoque!"],
+  ["estoque", "Está acabando? O sistema avisa, por peça e por tamanho!"],
+  ["envio", "Vendeu pra outra cidade? O pedido já chega com o endereço de entrega!"]
+ ]
+}
