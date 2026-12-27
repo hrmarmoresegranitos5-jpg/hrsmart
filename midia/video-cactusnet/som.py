@@ -35,9 +35,9 @@ def bip():n=int(.11*SR);t=np.arange(n)/SR;return np.sin(2*np.pi*2300*t)*np.clip(
 I={k:i for k,i,_ in L}
 for n_,(k,i,d) in enumerate(L):
     if n_:poe(s,i-.3,sobe(),.2)
-    ev=J['toques'][k];js=[t for t,q in ev if q!='tap']
+    ev=J['toques'][k];js=[t for t,q in ev if q not in('tap','tap2')]
     for t,q in ev:
-        if q=='tap':poe(s,i+t,clique(),.3)
+        if q in('tap','tap2'):poe(s,i+t,clique(),.3)
     if k in J['selos']:  # o selinho que salta
         poe(s,i+J['selos'][k],sino(P(83)),.09);poe(s,i+J['selos'][k]+.07,sino(P(88)),.1)
     if k in('vende','troca'):poe(s,i+js[0],bip(),.16)
