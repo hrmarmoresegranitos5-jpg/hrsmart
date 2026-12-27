@@ -169,7 +169,7 @@ function telaLogin() {
   tirarBoot(); $('#app').hidden = true; const l = $('#login'); l.hidden = false;
   l.innerHTML = `<div class="login-card"><div class="intro anim"><div class="hrl" id="loginLogo"></div></div><div class="marca big">HR<span>Smart</span></div><h1>Clientes e cobranças</h1><p class="mut">Quem são seus clientes, quanto entra por mês, quem está devendo e a cobrança por Pix pronta pra mandar.</p>
     <button class="btn pri full" data-act="entrar">Entrar com Google</button><a class="btn full ghost" href="?demo">Ver com dados de exemplo</a>${instalado() ? '' : '<button class="btn full ghost" data-act="instalar">Instalar no celular / computador</button>'}</div>`;
-  window.HRLogo ? HRLogo.monta($('#loginLogo')) : $('#loginLogo').innerHTML = logoHR('l');
+  window.HRLogo ? HRLogo.monta($('#loginLogo')).fim() : $('#loginLogo').innerHTML = logoHR('l');
 }
 // ---------- Notificação de pedido de cliente ----------
 const TIPO_PED = { desligar: 'Quer poder desligar', funcao: 'Quer uma função nova', naoGostou: 'Não gostou', outro: 'Pedido', teste: 'Quer testar grátis' };
@@ -1336,7 +1336,10 @@ try {
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     const tinha = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { const up = () => r.update().catch(() => {}); addEventListener('visibilitychange', () => document.visibilityState === 'visible' && up()); setInterval(up, 30 * 60e3); }).catch(() => {});
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && !sessionStorage.getItem('hr_rl')) { sessionStorage.setItem('hr_rl', '1'); location.reload(); } });
+    // A página já chega nova pela internet (o sw.js busca a rede primeiro): recarregar ao abrir só fazia a animação tocar duas vezes.
+    // Com o painel aberto há tempo, a versão nova entra quando ele sai da frente, sem ninguém ver.
+    let nova = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && performance.now() > 60e3) nova = true; });
+    addEventListener('visibilitychange', () => { if (nova && document.visibilityState === 'hidden' && !sheetAberto()) location.reload(); });
   }
 } catch {}
 // Cara de aplicativo: sem menu de "copiar imagem" ao segurar, sem arrastar imagens

@@ -1,6 +1,6 @@
 // Cérebro HR: junta clientes, cobranças, bancos de dados e APIs numa tela só.
 // Privacidade: nos sistemas dos clientes ele só CONTA registros (quantos por dia). Não abre nome, telefone, valor nem conteúdo.
-import { palco } from './cerebro-palco.js?v=1';
+import { palco } from './cerebro-palco.js?v=2';
 const GH = 'https://hrmarmoresegranitos5-jpg.github.io/hrsmart/', FBV = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 // j: resposta que dá para ler (confere o código de verdade); sem j só dá para saber que respondeu e em quanto tempo
 const APIS = [
@@ -21,7 +21,7 @@ const ICO = '<svg viewBox="0 0 24 24"><path d="M12 5.2A2.9 2.9 0 0 0 6.6 6 3 3 0
 export function cerebro(x) {
   const { S, $, esc, DB, I, ACT, IN, sheet, shTop, fechar, toast, topo, hoje, addDays, mesAdd, mesNome, MES, brl, brlK, status, aberta, aReceberDe, recebidoEm, cliDe, sobraTeste, lojaDe, licDe, deGraca, LK, checarLinks, AVISOS, temAviso, telZap, waLink, dataCurta, API_LOJA } = x;
   const num = n => Math.round(n).toLocaleString('pt-BR'), plu = (n, a, b) => `${num(n)} ${n === 1 ? a : b}`, demo = () => DB.modo === 'demo';
-  const G = { v: null, lendo: 0, erro: 0, ping: {}, pal: null, timer: 0, resp: null, per: '', foto: '' };
+  const G = { v: null, lendo: 0, erro: 0, ping: {}, pal: null, timer: 0, conv: [], lente: 'lojas', foco: '', marca: null, foto: '' };
   const guarda = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }, pega = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } };
   const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -88,7 +88,7 @@ export function cerebro(x) {
   const usoOk = () => G.uso?.hoje && (Date.now() < G.uso.volta) ? G.uso : null, faixa = p => p >= 100 ? 'mal' : p >= 80 ? 'ate' : 'bom', up = (u, k) => u.hoje[k] == null ? null : u.hoje[k] / u.lim[k] * 100;
   const pt = p => p > 0 && p < 1 ? Math.max(.1, p).toFixed(1).replace('.', ',') + '%' : Math.floor(p) + '%', qt = (k, v) => k === 'b' ? (v >= 1073741824 ? (v / 1073741824).toFixed(1).replace('.', ',') + ' GB' : num(v / 1048576) + ' MB') : num(v);
   function cardUso() {
-    const cab = `<h3>${I.alert.replace('M12 3l10 18H2z', 'M4 18a8.5 8.500 0 1 1 16 0').replace('M12 10v5M12 18v.01', 'M12 16l4-5')} Consumo do Firebase</h3>`, w = c => `<section class="card cb-us" id="cbUsoB">${cab}${c}</section>`;
+    const cab = `<h3>${I.alert.replace('M12 3l10 18H2z', 'M4 18a8.5 8.5 0 1 1 16 0').replace('M12 10v5M12 18v.01', 'M12 16l4-5')} Consumo do Firebase</h3>`, w = c => `<section class="card cb-us" id="cbUsoB">${cab}${c}</section>`;
     if (G.uso?.falta) return w(`<p class="cb-lei">Falta ligar a leitura do Google. É uma vez só.</p><button class="btn pri" data-act="cbLigaUso">Ver como ligar</button>`);
     if (!G.uso?.hoje) return w(`<p class="mut">${G.usoErro ? `Não consegui ler o consumo: ${esc(G.usoErro)}.` : navigator.onLine ? 'Lendo o consumo…' : 'Sem internet para ler o consumo agora.'}</p>${G.usoErro ? '<button class="btn sm" data-act="cbLerUso">Tentar de novo</button>' : ''}`);
     const u = G.uso, vale = usoOk(), ks = ['l', 'g', 'x', 'b'].filter(k => u.hoje[k] != null), pior = Math.max(...ks.map(k => up(u, k))), s = G.med || 'l', H = new Date(u.volta).getHours(), h = Math.floor((Date.now() - u.em) / 6e4);
@@ -139,21 +139,21 @@ export function cerebro(x) {
   const chamou = c => c?.esfriou && c.esfriou >= addDays(hoje(), -7) ? c.esfriou : '';   // chamado há menos de 7 dias: não insiste
   ACT.cbChama = el => {
     const u = (G.v?.uso || []).find(y => y.id === el.dataset.id); if (!u) return; const c = cliUso(u), a = soma(u.d.slice(0, 7)), b = soma(u.d.slice(7)), tel = telZap(c?.whatsapp || lojaDe(u.id)?.whatsapp), n = String(c?.nome || '').trim().split(/\s+/)[0];
-    const m = `Oi${n ? ', ' + n : ''}! Aqui é o Hangel, da HR Smart. Vi que o sistema ${b ? 'foi menos usado' : 'ficou parado'} esta semana. Está tudo bem por aí?\n\nSe alguma coisa atrapalhou ou ficou difícil de usar, me conta que eu resolvo para você.`;
+    const caiu = a >= 5 && b <= a * .6, m = `Oi${n ? ', ' + n : ''}! Aqui é o Hangel, da HR Smart. ${caiu ? `Vi que o sistema ${b ? 'foi menos usado' : 'ficou parado'} esta semana. Está tudo bem por aí?\n\nSe alguma coisa atrapalhou ou ficou difícil de usar, me conta que eu resolvo para você.` : a >= 5 && b >= a * 1.3 ? 'Vi que o movimento no sistema cresceu esta semana. Parabéns!\n\nTem alguma coisa que ajudaria ainda mais no seu dia a dia? Me conta que eu vejo para você.' : 'Passando para saber se está tudo certo com o sistema.\n\nSe quiser mudar ou melhorar alguma coisa, é só me falar.'}`;
     sheet(`${shTop(esc(u.nome), `De ${num(a)} para ${num(b)} ${u.un} em 7 dias`)}<div class="form"><label><span>Mensagem</span><textarea id="cbM" rows="7" maxlength="900">${esc(m)}</textarea></label></div>
       ${tel ? `<button class="btn wa full" data-act="cbManda" data-id="${esc(u.id)}" data-t="${tel}">${I.wa}Abrir no WhatsApp</button><p class="mut sm-t">Você confere e envia por lá. Nada vai sozinho.</p>` : `<p class="mut">Falta o WhatsApp deste cliente.</p>${c ? `<button class="btn pri full" data-act="abrirCli" data-id="${esc(c.id)}">Abrir o cadastro</button>` : ''}<button class="btn full" data-act="cbCopia">${I.copy}Copiar a mensagem</button>`}`);
   };
-  ACT.cbManda = async el => { const u = (G.v?.uso || []).find(y => y.id === el.dataset.id), c = u && cliUso(u), t = $('#cbM').value.trim(); if (!t) return toast('Escreva a mensagem', 'erro'); window.open(waLink(el.dataset.t, t), '_blank'); fechar(); if (c) try { await DB.set('/hrsm_clientes', c.id, { esfriou: hoje() }, true); } catch (e) { console.warn('chamado', e); } };
+  ACT.cbManda = async el => { const u = (G.v?.uso || []).find(y => y.id === el.dataset.id), c = u && cliUso(u), t = $('#cbM').value.trim(); if (!t) return toast('Escreva a mensagem', 'erro'); window.open(waLink(el.dataset.t, t), '_blank'); fechar(); if (c && soma(u.d.slice(7)) <= soma(u.d.slice(0, 7)) * .6) try { await DB.set('/hrsm_clientes', c.id, { esfriou: hoje() }, true); } catch (e) { console.warn('chamado', e); } };
   ACT.cbCopia = async () => { try { await navigator.clipboard.writeText($('#cbM').value); toast('Mensagem copiada', 'ok'); } catch { toast('Segure o dedo no texto para copiar', 'erro'); } };
 
   // ---------- perguntas (respondidas com os dados desta tela, sem mandar nada para fora) ----------
-  const PERG = ['Quem está devendo?', 'Quanto entrou este mês?', 'Qual sistema é mais usado?', 'As APIs estão no ar?', 'Quantos registros temos?'];
+  const PERG = ['O que eu faço primeiro hoje?', 'Quem está devendo?', 'Quem está esfriando?', 'Quem mais cresceu?', 'Quanto o mês vai fechar?', 'Está tudo no ar?'];
   function responde(q) {
     const t = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), N = neg(), uso = (G.v?.uso || []).map(u => ({ ...u, t: soma(u.d.slice(7)) })).sort((a, b) => b.t - a.t);
     if (/consum|limite|firebase|cheio|quanto.*banco/.test(t)) { const u = usoOk(); return u ? `Hoje: ${['l', 'g', 'x', 'b'].filter(k => u.hoje[k] != null).map(k => `${MED[k][1]} em ${pt(up(u, k))}`).join(', ')} do limite grátis.` : 'Ainda não consegui ler o consumo do Firebase.'; }
     if (/dev|atras|inadimpl|cobrar/.test(t)) return N.atr.length ? Object.entries(N.atr.reduce((o, c) => { const k = cliDe(c)?.empresa || 'Sem nome'; o[k] = (o[k] || 0) + aReceberDe(c); return o; }, {})).map(([k, v]) => `${k}: ${brl(v)}`).join('. ') + `. Total em atraso: ${brl(N.dev)}.` : 'Ninguém está atrasado.';
     if (/teste|gratis/.test(t)) { const l = (S.lics || []).filter(a => a.plano === 'teste' && lojaDe(a.id)); return l.length ? l.map(a => { const f = sobraTeste(a); return `${lojaDe(a.id).nome || a.id}: ${f > 0 ? 'faltam ' + plu(f, 'dia', 'dias') : 'terminou'}`; }).join('. ') + '.' : 'Nenhuma loja em teste grátis agora.'; }
-    if (/api|no ar|fora|site|caiu|servidor/.test(t)) { const f = fora(), ok = apis().filter(a => ult(a) > 0).length; return f.length ? `Sem resposta: ${f.map(a => a.n).join(', ')}. Os outros ${ok} responderam.` : ok ? `Tudo respondendo: ${plu(ok, 'endereço conferido', 'endereços conferidos')}.` : 'Ainda não consegui conferir.'; }
+    if (/api|no ar|fora do|site|caiu|servidor/.test(t)) { const f = fora(), ok = apis().filter(a => ult(a) > 0).length; return f.length ? `Sem resposta: ${f.map(a => a.n).join(', ')}. Os outros ${ok} responderam.` : ok ? `Tudo respondendo: ${plu(ok, 'endereço conferido', 'endereços conferidos')}.` : 'Ainda não consegui conferir.'; }
     if (/pedido/.test(t)) { const n = (S.peds || []).filter(p => p.status === 'novo').length; return n ? `${plu(n, 'pedido novo', 'pedidos novos')} esperando resposta.` : 'Nenhum pedido esperando.'; }
     if (/uso|usad|usa |usando|parad|sistema mais/.test(t)) { if (!uso.length) return 'Ainda não li o uso dos sistemas.'; const p = uso.filter(u => !u.t); return (uso[0].t ? `Mais usado em 7 dias: ${uso[0].nome}, com ${num(uso[0].t)} ${uso[0].un}.` : 'Nenhum sistema teve uso nos últimos 7 dias.') + (p.length && uso[0].t ? ` Sem uso: ${p.map(u => u.nome).join(', ')}.` : ''); }
     if (/registr|banco|dados/.test(t)) { const l = tiposBanco(); return `${num(l.reduce((s, e) => s + e[1], 0))} registros. O maior grupo é ${ROT[l[0]?.[0]] || ''}, com ${num(l[0]?.[1] || 0)}.`; }
@@ -184,26 +184,98 @@ export function cerebro(x) {
   const rapid = ms => ms < 400 ? 'rápido' : ms < 1200 ? 'normal' : 'lento';
   const linhaApi = a => { const h = G.ping[a.id] || [], u = ult(a), ok = h.filter(Boolean).length; return `<button class="cb-ap" data-act="cbApi" data-id="${esc(a.id)}"><i class="pt ${u == null ? '' : u ? 'ok' : 'mal'}"></i><span><b>${esc(a.n)}</b><small>${u == null ? 'conferindo' : u ? `${num(u)} ms, ${rapid(u)}` : 'sem resposta'}${h.length > 1 ? ` · ${ok} de ${h.length} vezes` : ''}</small></span>${linhaP(h)}</button>`; };
 
-  // ---------- nós em volta do cérebro ----------
-  function nos() {
-    const N = neg(), us = f => G.v?.dias?.[13] !== hoje() ? 0 : soma((G.v?.uso || []).filter(u => u.fam === f).map(u => u.d[13] || 0)), nv = (S.peds || []).filter(p => p.status === 'novo').length, f = fora().length, ok = apis().filter(a => ult(a) > 0).length, reg = tiposBanco().reduce((t, e) => t + e[1], 0);
-    return [
-      { t: 'Clientes', v: num(N.at.length), s: 'ativos', f: .35, act: 'data-act="ir" data-v="clientes"' },
-      { t: 'Cobranças', v: num(N.ab.length), s: N.atr.length ? plu(N.atr.length, 'atrasada', 'atrasadas') : 'em aberto', f: .3, mal: N.atr.length > 0, act: 'data-act="ir" data-v="cobrancas"' },
-      { t: 'Barbearias', v: num((S.bars || []).length), s: `${num(us('Barbearias'))} hoje`, f: .2 + Math.min(1.4, us('Barbearias') / 12), act: 'data-act="cbDesce" data-p="cbUso"' },
-      { t: 'Mercados', v: num((S.mercs || []).length), s: `${num(us('Mercadinhos'))} hoje`, f: .2 + Math.min(1.4, us('Mercadinhos') / 25), act: 'data-act="cbDesce" data-p="cbUso"' },
-      { t: 'Estúdios', v: num((S.ests || []).length), s: `${num(us('Estúdios'))} hoje`, f: .2 + Math.min(1.4, us('Estúdios') / 12), act: 'data-act="cbDesce" data-p="cbUso"' },
-      { t: 'Lanches', v: num(G.v?.pc || 0), s: `${num(us('Pedido Certo'))} hoje`, f: .2 + Math.min(1.4, us('Pedido Certo') / 25), act: 'data-act="cbDesce" data-p="cbUso"' },
-      { t: 'Registros', v: reg >= 1e4 ? num(reg / 1000) + ' mil' : num(reg), s: 'no banco', f: .8, act: 'data-act="cbDesce" data-p="cbBanco"' },
-      { t: 'APIs', v: ok ? `${ok}/${apis().length}` : '…', s: f ? plu(f, 'fora', 'fora') : ok ? 'no ar' : 'conferindo', f: .7, mal: f > 0, act: 'data-act="cbDesce" data-p="cbApis"' },
-    ];
+  // ---------- lentes: o que cada neurônio é ----------
+  const LENTE = { lojas: 'Lojas', dinheiro: 'Dinheiro', bancos: 'Bancos', conexoes: 'Conexões' }, usoDe = id => (G.v?.uso || []).find(u => u.id === id);
+  // loja = cliente do painel + o sistema dele (quando dá para ligar um ao outro)
+  function lojasTodas() {
+    const usados = new Set(), l = [], uso = G.v?.uso || [];
+    S.clientes.filter(c => c.status !== 'cancelado').forEach(c => { const u = uso.find(y => !usados.has(y.id) && cliUso(y)?.id === c.id), b = c.bid && lojaDe(c.bid); if (u) usados.add(u.id); if (c.bid) usados.add(c.bid); l.push({ id: 'c:' + c.id, nome: c.empresa || c.nome || 'Sem nome', c, u, b: b || (u && lojaDe(u.id)), lic: licDe(c.bid || u?.id) }); });
+    lojas().filter(b => !usados.has(b.id)).forEach(b => { usados.add(b.id); l.push({ id: 'b:' + b.id, nome: b.nome || b.id, u: usoDe(b.id), b, lic: licDe(b.id) }); });
+    uso.filter(u => !usados.has(u.id)).forEach(u => l.push({ id: 'b:' + u.id, nome: u.nome, u })); 
+    return l.map(x => { const cobs = x.c ? S.cobs.filter(c => c.cliente === x.c.id) : [], ab = cobs.filter(aberta), atr = ab.filter(c => status(c).k === 'atrasada'), d = x.u?.d, a = d ? soma(d.slice(0, 7)) : 0, z = d ? soma(d.slice(7)) : 0;
+      const esf = d && !d.some(n => n == null) && !x.u.parada && !x.lic?.bloqueado ? (a >= 5 && !z ? 'parou' : a >= 10 && z <= a * .6 ? 'menos' : a >= 5 && z >= a * 1.3 ? 'mais' : '') : '';
+      return { ...x, cobs, ab, atr, dev: atr.reduce((t, c) => t + aReceberDe(c), 0), mens: +x.c?.plano?.valor || 0, ant: a, sem: z, hoje: d?.[13] || 0, esf, teste: sobraTeste(x.lic), pausada: !!(x.lic?.bloqueado || x.u?.parada || x.c?.status === 'pausado') }; });
   }
-  const htmlNos = () => nos().map((n, i) => `<button class="cb-no n${i} ${n.mal ? 'mal' : ''}" ${n.act}><small>${n.t}</small><b>${n.v}</b><span>${n.s}</span></button>`).join('');
+  function neuronios(lente = G.lente) {
+    if (lente === 'bancos') { const t = tiposBanco(), m = Math.log10((t[0]?.[1] || 1) + 1); return t.map(([k, v]) => ({ id: 't:' + k, nome: ROT[k] || k, tam: Math.log10(v + 1) / m, cor: 'az', f: .15 + Math.log10(v + 1) / m * .5, v })); }
+    if (lente === 'conexoes') return apis().map(a => { const u = ult(a); return { id: 'a:' + a.id, nome: a.n, tam: u ? .45 : u === 0 ? .8 : .3, cor: u == null ? 'cz' : !u ? 'vm' : u > 1200 ? 'am' : 'vd', f: u ? .6 : 0, a }; });
+    const L = lojasTodas();
+    if (lente === 'dinheiro') { const mx = Math.max(1, ...L.map(x => x.mens)); return L.filter(x => x.c).map(x => ({ id: x.id, nome: x.nome, tam: x.dev ? Math.max(.45, x.mens / mx) : x.mens / mx, cor: x.pausada || !x.mens && !x.dev ? 'cz' : x.dev ? 'vm' : x.ab.some(c => ['hoje', 'vence'].includes(status(c).k)) ? 'am' : 'vd', f: x.mens / mx * .5, x })).sort((a, b) => b.tam - a.tam); }
+    const mx = Math.max(1, ...L.map(x => x.sem)); return L.map(x => ({ id: x.id, nome: x.nome, tam: x.u ? .15 + Math.sqrt(x.sem / mx) * .85 : .1, cor: x.pausada || !x.u ? 'cz' : ['parou', 'menos'].includes(x.esf) || (x.teste != null && x.teste <= 2) ? 'am' : x.esf === 'mais' ? 'vd' : 'az', f: Math.min(1.6, x.hoje / 10), x })).sort((a, b) => b.tam - a.tam);
+  }
+  const LEG = { lojas: [['az', 'usando'], ['vd', 'crescendo'], ['am', 'atenção'], ['cz', 'sem leitura']], dinheiro: [['vd', 'em dia'], ['am', 'vence logo'], ['vm', 'atrasado'], ['cz', 'não paga']], bancos: [['az', 'maior = mais registros']], conexoes: [['vd', 'no ar'], ['am', 'lento'], ['vm', 'sem resposta']] };
+  function painelzinho() {   // quatro números da lente aberta; tocar acende quem está naquele número
+    const N = neg(), Z = neuronios(), c = f => Z.filter(f).map(n => n.id), us = (G.v?.uso || []), hj = G.v?.dias?.[13] === hoje() ? us.reduce((t, u) => t + (u.d[13] || 0), 0) : 0, K = (t, v, ids, mal) => ({ t, v, ids, mal });
+    if (G.lente === 'dinheiro') return [K('Por mês', brl0(N.mrr), c(n => n.x.mens > 0)), K('Recebido', brl0(N.rec), c(n => n.x.cobs.some(k => (k.pagoEm || '').startsWith(N.m)))), K('Atrasado', brl0(N.dev), c(n => n.x.dev > 0), N.dev > 0), K('Fecha em', brl0(N.rec + N.falta), c(n => n.x.ab.length))];
+    if (G.lente === 'bancos') { const u = usoOk(); return [K('Registros', num(tiposBanco().reduce((t, e) => t + e[1], 0)), []), K('Resposta', G.v?.ms ? num(G.v.ms) + ' ms' : '…', []), K('Limite hoje', u ? pt(Math.max(...['l', 'g', 'x', 'b'].map(k => up(u, k) || 0))) : 'ligar', []), K('Lojas', num(lojas().length + (G.v?.pc || 0)), [])]; }
+    if (G.lente === 'conexoes') { const ok = apis().filter(a => ult(a) > 0), f = fora(); return [K('No ar', num(ok.length), c(n => n.cor === 'vd' || n.cor === 'am')), K('Fora', num(f.length), c(n => n.cor === 'vm'), f.length > 0), K('Média', ok.length ? num(ok.reduce((t, a) => t + ult(a), 0) / ok.length) + ' ms' : '…', []), K('Lentos', num(Z.filter(n => n.cor === 'am').length), c(n => n.cor === 'am'))]; }
+    return [K('Lojas', num(Z.length), []), K('Hoje', num(hj), c(n => n.x.hoje > 0)), K('Atenção', num(Z.filter(n => n.cor === 'am').length), c(n => n.cor === 'am'), Z.some(n => n.cor === 'am')), K('Em alta', num(Z.filter(n => n.cor === 'vd').length), c(n => n.cor === 'vd'))];
+  }
+  const brl0 = v => 'R$ ' + num(v), htmlHud = () => painelzinho().map((k, i) => `<button class="${k.mal ? 'mal' : ''}" aria-pressed="${G.marca === i}" data-act="cbMarca" data-i="${i}" ${k.ids.length ? '' : 'disabled'}><small>${k.t}</small><b>${k.v}</b></button>`).join('');
+  const htmlTabs = () => Object.entries(LENTE).map(([k, t]) => `<button aria-pressed="${G.lente === k}" data-act="cbLente" data-k="${k}">${t}</button>`).join('');
+  const htmlChips = () => { const Z = neuronios(), m = marcados(); return Z.filter(n => !m || m.includes(n.id)).map(n => `<button class="${G.foco === n.id ? 'on' : ''}" data-act="cbFoca" data-id="${esc(n.id)}"><i class="c-${n.cor}"></i>${esc(n.nome)}</button>`).join(''); };
+  const marcados = () => G.ids?.length ? G.ids : G.marca != null ? painelzinho()[G.marca]?.ids : null;
+
+  // ---------- ficha do neurônio tocado ----------
+  const mini = d => { const mx = Math.max(1, ...d.map(n => n || 0)); return `<svg class="cb-mi" viewBox="0 0 280 46" role="img" aria-label="Movimento dos últimos 14 dias">${d.map((n, i) => { const h = n ? Math.max(3, n / mx * 40) : 1.5; return `<rect class="${i > 6 ? 'n' : ''}" x="${i * 20 + 3}" y="${44 - h}" width="14" height="${h}" rx="3"/>`; }).join('')}</svg>`; };
+  const fato = (t, v, c = '') => `<div class="${c}"><small>${t}</small><b>${v}</b></div>`;
+  function ficha() {
+    const n = neuronios().find(y => y.id === G.foco); if (!n) return ''; let sub = '', graf = '', fatos = '', bt = '', fala = '';
+    if (n.x) { const x = n.x, dd = G.lente === 'dinheiro';
+      sub = sistemaTxt(x) || 'Sistema próprio'; const prox = x.ab.slice().sort((a, b) => a.venc.localeCompare(b.venc))[0], pagos = x.cobs.filter(c => c.pagoEm).sort((a, b) => b.pagoEm.localeCompare(a.pagoEm));
+      fala = x.pausada ? 'O sistema está pausado.' : x.dev ? `Deve ${brl(x.dev)}. ${esc(status(x.atr[0]).t)}.` : x.esf === 'parou' ? `Parou: tinha ${num(x.ant)} ${x.u.un} na semana anterior e zero nesta.` : x.esf === 'menos' ? `Caiu de ${num(x.ant)} para ${num(x.sem)} ${x.u.un}.` : x.esf === 'mais' ? `Cresceu de ${num(x.ant)} para ${num(x.sem)} ${x.u.un}.` : x.teste != null ? (x.teste > 0 ? `Teste grátis: ${x.teste === 1 ? 'falta 1 dia' : `faltam ${x.teste} dias`}.` : 'O teste terminou.') : x.u ? 'Uso normal nesta semana.' : 'O uso deste sistema fica fechado para a HR Smart.';
+      graf = dd ? (() => { const M = Array.from({ length: 6 }, (_, i) => mesAdd(hoje().slice(0, 7), i - 5)); return `<div class="cb-pg6">${M.map(m => { const c = x.cobs.find(k => !k.avulsa && k.mes === m), k = c ? status(c).k : ''; return `<span class="${k === 'paga' ? 'pg' : k === 'atrasada' ? 'mal' : k ? 'ab' : ''}"><i>${k === 'paga' ? I.check : k === 'atrasada' ? I.alert : ''}</i>${MES[+m.slice(5) - 1]}</span>`; }).join('')}</div>`; })() : x.u ? mini(x.u.d) : '';
+      fatos = dd ? fato('Mensalidade', x.mens ? brl(x.mens) : 'Não paga') + fato('Próxima', prox ? dataCurta(prox.venc) : 'Nenhuma') + fato('Já pagou', brl0(pagos.reduce((t, c) => t + (+c.valorPago || +c.valor || 0), 0))) : (x.u ? fato('Hoje', num(x.hoje)) + fato('7 dias', num(x.sem)) : '') + fato('Mensalidade', x.mens ? brl(x.mens) : 'Não paga', x.dev ? 'mal' : '');
+      bt = (x.atr[0] ? `<button class="pri" data-act="cobrar" data-id="${esc(x.atr[0].id)}">${I.wa}Cobrar</button>` : '') + (x.u ? `<button class="${x.atr[0] ? '' : 'pri'}" data-act="cbChama" data-id="${esc(x.u.id)}">${I.wa}Chamar</button>` : x.c?.whatsapp && !x.atr[0] ? `<button data-act="cbZap" data-id="${esc(x.c.id)}">${I.wa}WhatsApp</button>` : '') + (x.c ? `<button data-act="abrirCli" data-id="${esc(x.c.id)}">Cadastro</button>` : '') + (x.b && x.lic ? `<button data-act="combinado" data-b="${esc(x.b.id)}">Combinado</button>` : ''); }
+    else if (n.a) { const h = G.ping[n.a.id] || [], b = h.filter(Boolean), u = ult(n.a); sub = n.a.d; fala = u == null ? 'Conferindo agora.' : u ? `Respondeu em ${num(u)} ms, ${rapid(u)}.` : 'Não respondeu na última conferência.'; graf = h.length ? mini(h.slice(-14)) : ''; fatos = fato('Média', b.length ? num(b.reduce((t, k) => t + k, 0) / b.length) + ' ms' : '…') + fato('Pior', b.length ? num(Math.max(...b)) + ' ms' : '…') + fato('Respondeu', `${b.length} de ${h.length}`); bt = `<button class="pri" data-act="cbTesta" data-id="${esc(n.a.id)}">Testar agora</button><a target="_blank" rel="noopener" href="${esc(n.a.u)}">Abrir</a>`; }
+    else { const T = tiposBanco(), tot = T.reduce((t, e) => t + e[1], 0), i = T.findIndex(e => 't:' + e[0] === n.id); sub = 'Banco de dados'; fala = `${pct(n.v, tot)} de tudo que está guardado.`; fatos = fato('Registros', num(n.v)) + fato('Posição', `${i + 1}º de ${T.length}`) + fato('Total', num(tot)); bt = '<button class="pri" data-act="cbDesce" data-p="cbUsoB">Ver o consumo</button>'; }
+    return `<header><div><b>${esc(n.nome)}</b><small><i class="c-${n.cor}"></i>${esc(sub)}</small></div><button data-act="cbPasso" data-d="-1" aria-label="Anterior">${I.l}</button><button data-act="cbPasso" data-d="1" aria-label="Próximo">${I.r}</button><button data-act="cbFoca" data-id="" aria-label="Fechar">${I.x}</button></header><p>${fala}</p>${graf}<div class="cb-fa">${fatos}</div><div class="cb-bt">${bt}</div>`;
+  }
+  const sistemaTxt = x => x.c?.sistema || x.u?.fam || '';
+  function foca(id, rola) {
+    G.foco = id && neuronios().some(n => n.id === id) ? id : ''; G.pal?.foca(G.foco); desenhaPalco(); if (rola && $('#cerebro')) $('.cb-pl').scrollIntoView({ behavior: calmo() ? 'auto' : 'smooth', block: 'start' });
+    const c = $('#cbChips .on'); if (c) c.parentElement.scrollTo({ left: c.offsetLeft - 60, behavior: calmo() ? 'auto' : 'smooth' });
+  }
+  function desenhaPalco() {
+    if (!$('#cerebro')) return; G.pal?.neuronios(neuronios()); G.pal?.destaca(marcados()); const f = G.foco ? ficha() : ''; if (G.foco && !f) { G.foco = ''; G.pal?.foca(''); }
+    novo($('#cbTabs'), htmlTabs()); novo($('#cbHud'), htmlHud()); novo($('#cbFi'), f); $('.cb-pl').classList.toggle('com', !!f); novo($('#cbChips'), htmlChips()); novo($('#cbLeg'), LEG[G.lente].map(([c, t]) => `<span><i class="c-${c}"></i>${t}</span>`).join(''));
+  }
+  const lente = (k, ids) => { if (!LENTE[k]) return; G.lente = k; G.marca = null; G.ids = ids || null; G.foco = ''; G.pal?.foca(''); desenhaPalco(); };
+  ACT.cbLente = el => lente(el.dataset.k); ACT.cbFoca = el => foca(el.dataset.id === G.foco ? '' : el.dataset.id, !!el.closest('#cbC, #cbTh, #cbChips'));
+  ACT.cbMarca = el => { const i = +el.dataset.i; G.ids = null; G.marca = G.marca === i ? null : i; G.foco = ''; G.pal?.foca(''); desenhaPalco(); };
+  ACT.cbPasso = el => { const m = marcados(), l = neuronios().filter(n => !m || m.includes(n.id)), i = l.findIndex(n => n.id === G.foco); if (l.length) foca(l[(i + +el.dataset.d + l.length) % l.length].id); };
+  ACT.cbTesta = async el => { el.disabled = true; el.textContent = 'Testando…'; await pinga(); if (demo()) toast('Na demonstração o teste é de mentira'); const n = neuronios().find(y => y.id === 'a:' + el.dataset.id); G.pal?.faisca(n?.id); $('#cbFi')._h = ''; desenhaPalco(); };
+  ACT.cbZap = el => { const c = S.clientes.find(y => y.id === el.dataset.id), t = telZap(c?.whatsapp); t ? window.open(waLink(t, `Oi${c.nome ? ', ' + c.nome.split(' ')[0] : ''}! Aqui é o Hangel, da HR Smart.`), '_blank') : toast('Falta o WhatsApp deste cliente', 'erro'); };
+
+  // ---------- acontecendo: o que mudou, do mais novo ao mais velho; coisa nova acende o neurônio ----------
+  function fatosVivos() {
+    const l = [], idDe = (bid, cli) => { const c = cli ? S.clientes.find(k => k.id === cli) : S.clientes.find(k => k.bid === bid); return c ? 'c:' + c.id : bid ? 'b:' + bid : ''; }, add = (k, em, t, s, id, ic) => em && l.push({ k, em, t, s, id, ic }), nm = c => cliDe(c)?.empresa || 'Cliente';
+    S.cobs.forEach(c => { if (c.pagoEm) add('pg' + c.id, c.pagoEm, `${nm(c)} pagou ${brl(+c.valorPago || +c.valor || 0)}`, c.forma === 'pix' ? 'Pix' : '', idDe('', c.cliente), 'cash'); else (c.pagamentos || []).forEach((p, i) => add('pp' + c.id + i, p.em, `${nm(c)} pagou uma parte: ${brl(+p.v || 0)}`, '', idDe('', c.cliente), 'cash')); });
+    (S.lics || []).forEach(q => q.informado && add('in' + q.id + q.mes, q.informadoEm, `${lojaDe(q.id)?.nome || q.id} avisou que pagou`, 'Confira e dê baixa', idDe(q.id), 'check'));
+    (S.peds || []).forEach(p => add('pe' + p.id, p.em, p.tipo === 'teste' ? `${p.loja || p.nome} quer testar grátis` : `${p.loja || p.bid} mandou um pedido`, String(p.texto || '').slice(0, 70), idDe(p.bid), 'bell'));
+    (S.convites || []).forEach(c => c.usado && add('co' + c.id, c.usadoEm, `${c.empresa} entrou no sistema`, '', idDe(c.bid), 'users')); (S.envios || []).forEach(e => !e.pedido && add('en' + e.id, e.criadoEm, `${e.empresa || e.bid} mandou um arquivo`, e.nome || '', idDe(e.bid), 'copy')); lojas().forEach(b => add('lo' + b.id, b.criadoEm, `${b.nome || b.id} foi criada`, '', idDe(b.id), 'plus'));
+    return l.filter(x => x.em.slice(0, 10) <= hoje()).sort((a, b) => b.em.localeCompare(a.em));
+  }
+  const qdo = em => { const d = em.slice(0, 10), t = em.length > 10 ? new Date(em) : null, dl = t ? new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) : d, h = t ? `, ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : ''; return dl === hoje() ? 'Hoje' + h : dl === addDays(hoje(), -1) ? 'Ontem' + h : dataCurta(dl); };
+  function vigiaFatos() { const l = fatosVivos(); if (!G.sabe) { G.sabe = new Set(l.map(x => x.k)); return; } const n = l.filter(x => !G.sabe.has(x.k)); n.forEach(x => G.sabe.add(x.k)); if (!n.length) return; const x = n[0], q = $('#cbAg'); G.pal?.faisca(x.id); if (q) { q.textContent = x.t; q.classList.remove('on'); void q.offsetWidth; q.classList.add('on'); } }
+
+  // ---------- simulador ----------
+  G.sim = { n: 2, s: 0 }; 
+  function cardSim(N) {
+    const s = G.sim, v = s.v ?? (N.pagantes.length ? Math.round(N.mrr / N.pagantes.length) : 60), base = N.mrr, P = []; let q = N.pagantes.length, m = base, tot = 0; for (let i = 0; i <= 12; i++) { P.push(m); if (i) tot += m; const sai = Math.min(q, s.s), md = q ? m / q : 0; m = Math.max(0, m - sai * md) + s.n * v; q = q - sai + s.n; }
+    const W = 640, H = 190, mx = Math.max(1, ...P) * 1.12, X = i => 8 + i * (W - 16) / 12, Y = k => H - 26 - k / mx * (H - 44), pas = (t, k, val, tx) => `<div class="cb-ps"><span>${t}</span><button data-act="cbSim" data-k="${k}" data-d="-1" aria-label="Diminuir: ${t}">−</button><b>${tx ?? val}</b><button data-act="cbSim" data-k="${k}" data-d="1" aria-label="Aumentar: ${t}">+</button></div>`;
+    return `<section class="card" id="cbSim"><h3>${I.edit} E se…</h3><div class="cb-si">${pas('Lojas novas por mês', 'n', s.n)}${pas('Lojas que saem por mês', 's', s.s)}${pas('Mensalidade das novas', 'v', v, brl0(v))}</div><p class="cb-lei"><b>${brl0(P[12])}</b> por mês daqui a um ano. Hoje são ${brl0(base)}.</p>
+      <svg class="cb-g cb-sm" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mensalidade somada nos próximos 12 meses"><line class="gr" x1="0" x2="${W}" y1="${Y(mx / 1.12)}" y2="${Y(mx / 1.12)}"/><line class="ei" x1="0" x2="${W}" y1="${H - 26}" y2="${H - 26}"/><path class="ar" d="M${X(0)} ${H - 26}${P.map((k, i) => `L${X(i)} ${Y(k)}`).join('')}L${X(12)} ${H - 26}z"/><polyline class="li" points="${P.map((k, i) => `${X(i)},${Y(k)}`).join(' ')}"/><circle class="po" cx="${X(12)}" cy="${Y(P[12])}" r="6"/>${[0, 3, 6, 9, 12].map(i => `<text class="ex" style="text-anchor:${i ? i === 12 ? 'end' : 'middle' : 'start'}" x="${X(i)}" y="${H - 6}">${i ? MES[+mesAdd(N.m, i).slice(5) - 1] : 'hoje'}</text>`).join('')}</svg><p class="mut sm-t">Em 12 meses entrariam ${brl0(tot)}, se todos pagarem em dia. É uma conta, não uma promessa.</p></section>`;
+  }
+  ACT.cbSim = el => { const N = neg(), s = G.sim, k = el.dataset.k, d = +el.dataset.d; if (k === 'v') s.v = Math.max(10, Math.min(900, (s.v ?? (N.pagantes.length ? Math.round(N.mrr / N.pagantes.length) : 60)) + d * 10)); else s[k] = Math.max(0, Math.min(30, s[k] + d)); atualiza(); $(`#cbSim [data-k=${k}][data-d="${d}"]`)?.focus({ preventScroll: true }); };
   const quando = () => { if (G.lendo) return 'Contando os registros…'; if (G.erro && !G.v) return 'Não consegui ler os bancos agora'; if (!G.v) return navigator.onLine ? 'Aguardando leitura' : 'Sem internet'; const m = Math.floor((Date.now() - G.v.em) / 60000); return `${demo() ? 'Dados de exemplo' : `Bancos lidos ${m < 1 ? 'agora' : m < 60 ? `há ${m} min` : `há ${Math.floor(m / 60)} h`}`}${G.v.falhas ? ', uma parte não carregou' : ''}`; };
 
   function corpo() {
     const N = neg(), av = avisos(N), tb = tiposBanco(), tot = tb.reduce((t, e) => t + e[1], 0), A = apis(), ms = G.v?.ms, sl = N.porMes[G.sel ?? N.porMes.length - 1];
+    const fv = fatosVivos().slice(0, G.maisF ? 30 : 6);
     return `<section class="card"><h3>${I.bell} O que ele percebeu</h3>${av.length ? av.slice(0, G.tudo ? 99 : 5).map(a => `<div class="cb-av ${a.k}"><i>${a.k === 'bom' ? I.check : a.k === 'inf' ? I.cash : I.alert}</i><span><b>${esc(a.t)}</b><small>${esc(a.s)}</small></span>${a.b ? `<button class="btn sm" ${a.act}>${a.b}</button>` : ''}</div>`).join('') + (av.length > 5 && !G.tudo ? `<button class="btn ghost full" data-act="cbTudo">Ver mais ${av.length - 5}</button>` : '') : `<div class="vazio">${I.check}<b>Tudo em ordem</b><span>Nada pedindo a sua atenção agora.</span></div>`}</section>
+    <section class="card"><h3>${I.alert.replace('M12 3l10 18H2z', 'M12 3.5a8.5 8.5 0 1 1-.01 0').replace('M12 10v5M12 18v.01', 'M12 7.500V12l3 2')} Acontecendo</h3>${fv.length ? `<div class="cb-ti">${fv.map(f => `<button data-act="cbFoca" data-id="${esc(f.id)}"><i>${I[f.ic]}</i><span><b>${esc(f.t)}</b>${f.s ? `<small>${esc(f.s)}</small>` : ''}</span><em>${qdo(f.em)}</em></button>`).join('')}</div>${fatosVivos().length > 6 && !G.maisF ? '<button class="btn ghost full" data-act="cbMaisF">Ver mais</button>' : ''}` : '<p class="mut">Pagamentos, pedidos e entradas novas aparecem aqui.</p>'}</section>
+    ${cardSim(N)}
     <section class="card"><h3>${I.cash} Dinheiro por mês</h3>${N.porMes.some(m => m.v || m.p) ? `<p class="cb-lei"><b>${brl(sl.v)}</b> recebidos em ${mesNome(sl.m, 1).toLowerCase()}${sl.p ? `, de ${brl(sl.p)} cobrados` : ''}</p>${gMeses(N)}<div class="cb-leg"><span><i class="s1"></i>Recebido</span><span><i class="s2"></i>Cobrado</span></div>
       <details class="cb-tb"><summary>Ver em tabela</summary><table><tr><th>Mês</th><th>Recebido</th><th>Cobrado</th></tr>${N.porMes.map(m => `<tr><td>${mesNome(m.m)}</td><td>${brl(m.v)}</td><td>${brl(m.p)}</td></tr>`).join('')}</table></details>` : '<p class="mut">Quando entrar a primeira mensalidade, o gráfico aparece aqui.</p>'}</section>
     <section class="card" id="cbUso"><h3>${I.grid} Uso dos sistemas</h3>${mapa()}</section>
@@ -217,25 +289,59 @@ export function cerebro(x) {
     clearInterval(G.timer); G.pal?.fim(); G.pal = null; G.ping = demo() ? pingEx() : pega('hr_cerebro_ping', {});
     setTimeout(monta, 0);
     return `${topo('Cérebro', 'Tudo da HR Smart num lugar só', `<button class="btn" data-act="cbLer" aria-label="Ler de novo">${VOLTA}<span class="hm">Ler agora</span></button>`)}
-    <div id="cerebro"><section class="cb-pl"><canvas id="cbCv" aria-hidden="true"></canvas><p class="cb-st"><i></i><span id="cbQ">${quando()}</span></p><button class="cb-ci" data-act="cbCinema">${PLAY}Modo cinema</button><div class="cb-nos" id="cbNos">${htmlNos()}</div></section>
-    <form class="cb-pg" id="cbF"><input id="cbP" maxlength="120" placeholder="Pergunte ao cérebro" aria-label="Pergunte ao cérebro" autocomplete="off" value="${esc(G.per)}"><button class="btn pri" aria-label="Perguntar">${I.r}</button></form>
-    <div class="cb-ch">${PERG.map(p => `<button data-act="cbPerg" data-q="${esc(p)}">${esc(p)}</button>`).join('')}</div><div id="cbR" role="status">${resposta()}</div><div class="cb-gr" id="cbC">${corpo()}</div></div>`;
+    <div id="cerebro"><section class="cb-pl"><canvas id="cbCv" aria-label="Cérebro em 3D. Toque num neurônio para abrir; a mesma lista está logo abaixo." role="img"></canvas>
+      <p class="cb-st"><i></i><span id="cbQ">${quando()}</span></p><button class="cb-ci" data-act="cbCinema">${PLAY}Modo cinema</button><div class="cb-tabs" id="cbTabs" role="group" aria-label="O que ver no cérebro"></div><p class="cb-ag" id="cbAg" role="status"></p><div class="cb-leg2" id="cbLeg"></div><div class="cb-hud" id="cbHud"></div><div class="cb-fi" id="cbFi" aria-live="polite"></div></section>
+    <div class="cb-ch cb-cs" id="cbChips"></div>
+    <section class="card cb-co"><div id="cbTh" class="cb-th" role="log" aria-live="polite">${conversa()}</div><div class="cb-ch" id="cbSu">${sugere()}</div>
+      <form class="cb-pg" id="cbF"><input id="cbP" maxlength="300" placeholder="Fale com o cérebro" aria-label="Fale com o cérebro" autocomplete="off">${FALA ? `<button type="button" class="btn" data-act="cbMic" aria-label="Falar">${MIC}</button>` : ''}<button class="btn pri" aria-label="Enviar">${I.r}</button></form></section>
+    <div class="cb-gr" id="cbC">${corpo()}</div></div>`;
   }
   const VOLTA = '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg>', PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>', PAUSA = '<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>';
-  const resposta = () => G.resp == null ? '' : `<div class="cb-re"><i>${ICO}</i><p>${esc(G.resp)}</p></div>`;
+  const FALA = window.SpeechRecognition || window.webkitSpeechRecognition, MIC = '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
+  const balao = m => `<div class="${m.eu ? 'eu' : 'ce'}">${m.eu ? '' : `<i>${ICO}</i>`}<div><p>${esc(m.t)}</p>${m.ids?.length ? `<div class="cb-li">${m.ids.map(id => { const n = nomeN(id); return n ? `<button data-act="cbFoca2" data-id="${esc(id)}" data-l="${m.lente || ''}">${esc(n)}</button>` : ''; }).join('')}</div>` : ''}</div></div>`;
+  const nomeN = id => { for (const k in LENTE) { const n = neuronios(k).find(y => y.id === id); if (n) return n.nome; } return ''; };
+  const conversa = () => (G.conv.length ? G.conv.slice(-12) : [{ t: saudacao() }]).map(balao).join('') + (G.pensa ? `<div class="ce pensa"><i>${ICO}</i><div><p><u></u><u></u><u></u><span class="so-ler">Pensando</span></p></div></div>` : '');
+  function saudacao() { const a = avisos(neg()).filter(y => y.p < 4), h = new Date().getHours(), o = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; return a.length ? `${o}! ${a.length === 1 ? 'Uma coisa pede' : `${a.length} coisas pedem`} a sua atenção. A primeira: ${a[0].t}. Quer que eu mostre?` : `${o}! Está tudo em ordem por aqui. Pergunte o que quiser ou toque num ponto do cérebro.`; }
+  const sugere = () => (G.sug?.length ? G.sug : PERG).map(p => `<button data-act="cbPerg" data-q="${esc(p)}">${esc(p)}</button>`).join('');
+  function pintaConv() { const t = $('#cbTh'); if (!t) return; novo(t, conversa()); novo($('#cbSu'), sugere()); t.scrollTo({ top: 1e6, behavior: calmo() ? 'auto' : 'smooth' }); }
+  // resumo que vai para a IA: nome das lojas e números. Sem nome de pessoa, telefone, e-mail ou texto de pedido.
+  function resumo() {
+    const N = neg(), u = usoOk(), l = lojasTodas().slice(0, 70).map(x => [x.id, x.nome, x.c?.sistema || x.u?.fam || '', x.c ? `mensalidade ${x.mens}` : 'sem cadastro de cobrança', x.dev ? `ATRASADO ${x.dev} (${status(x.atr[0]).t})` : 'sem atraso', x.u ? `uso 7 dias ${x.sem}, 7 dias antes ${x.ant}, hoje ${x.hoje} (${x.u.un})` : 'uso não medido', x.teste != null ? `teste: faltam ${x.teste} dias` : '', x.pausada ? 'pausada' : ''].filter(Boolean).join(' | '));
+    return [`Hoje: ${hoje()}`, `Mensalidade somada por mês: ${N.mrr}. Clientes ativos: ${N.at.length}, pagantes: ${N.pagantes.length}`, `Recebido neste mês: ${N.rec}. Falta receber até o fim do mês, com atrasados: ${N.falta}. Atrasado: ${N.dev}`, 'Recebido por mês: ' + N.porMes.map(m => `${m.m}=${m.v}`).join(', '), 'LOJAS (id | nome | situação):', ...l, 'BANCOS (id: registros): ' + tiposBanco().map(([k, v]) => `t:${k} ${ROT[k] || k}: ${v}`).join(', '), u ? `Limite grátis do banco usado hoje: ${['l', 'g', 'x', 'b'].filter(k => u.hoje[k] != null).map(k => MED[k][1] + ' ' + pt(up(u, k))).join(', ')}` : 'Consumo do banco: leitura ainda não ligada', 'CONEXÕES (id | nome | resposta): ' + apis().slice(0, 40).map(a => `a:${a.id} | ${a.n} | ${ult(a) == null ? 'conferindo' : ult(a) ? ult(a) + ' ms' : 'SEM RESPOSTA'}`).join('; '), `Pedidos novos de clientes esperando: ${(S.peds || []).filter(p => p.status === 'novo').length}`, 'O QUE O PAINEL PERCEBEU: ' + avisos(N).map(a => a.t).join('; ')].join('\n').slice(0, 13500);
+  }
+  // sem IA (demonstração, sem internet ou IA fora): responde pelas regras e mesmo assim mexe no cérebro
+  function local(q) {
+    const t = chato(q), Z = lojasTodas(), um = Z.find(x => chato(x.nome).length > 3 && t.includes(chato(x.nome))) || Z.find(x => chato(x.nome.split(' ').pop()).length > 4 && t.includes(chato(x.nome.split(' ').pop())));
+    if (um) return { texto: `${um.nome}: ${um.dev ? `deve ${brl(um.dev)}` : um.mens ? 'está em dia' : 'não paga mensalidade'}${um.u ? `. Teve ${num(um.sem)} ${um.u.un} em 7 dias, contra ${num(um.ant)} na semana anterior` : ''}.`, lente: um.dev ? 'dinheiro' : 'lojas', ids: [um.id] };
+    const id = f => Z.filter(f).map(x => x.id).slice(0, 8);
+    if (/(oque|qual|quem|como).*(faz|fac|prioridade|primeiro|agora|ajuda|hoje)|resum/.test(t) || /^(sim|quero|mostra|mostre)$/.test(t)) { const a = avisos(neg()).filter(y => y.p < 5).slice(0, 3); return { texto: a.length ? `Eu faria nesta ordem. ${a.map((y, i) => `${i + 1}: ${y.t}`).join('. ')}.` : 'Nada urgente. É um bom dia para chamar uma loja nova.', lente: Z.some(x => x.dev) ? 'dinheiro' : 'lojas', ids: id(x => x.dev || ['parou', 'menos'].includes(x.esf)) }; }
+    if (/esfri|paro|menos|cancel|perd/.test(t)) { const l = Z.filter(x => ['parou', 'menos'].includes(x.esf)); return { texto: l.length ? l.map(x => `${x.nome}: de ${num(x.ant)} para ${num(x.sem)}`).join('. ') + '. Vale chamar.' : 'Nenhuma loja caiu nesta semana.', lente: 'lojas', ids: l.map(x => x.id) }; }
+    if (/cresc|melhor|sub/.test(t)) { const l = Z.filter(x => x.esf === 'mais'); return { texto: l.length ? l.map(x => `${x.nome}: de ${num(x.ant)} para ${num(x.sem)}`).join('. ') + '.' : 'Nenhuma loja cresceu bastante nesta semana.', lente: 'lojas', ids: l.map(x => x.id) }; }
+    const r = responde(q); if (!r) return null; const L = /dev|atras|cobr|entr|receb|mensal|fatur|ganh|fecha|previs/.test(t) ? 'dinheiro' : /api|noar|fora|site|caiu|servidor/.test(t) ? 'conexoes' : /registr|banco|dados|limite|firebase|consum/.test(t) ? 'bancos' : 'lojas';
+    return { texto: r, lente: L, ids: /dev|atras|cobr/.test(t) ? id(x => x.dev) : /api|noar|fora|caiu/.test(t) ? fora().map(a => 'a:' + a.id) : L === 'lojas' && /usad|usa/.test(t) ? id(x => x.sem > 0 && x.sem === Math.max(...Z.map(k => k.sem))) : [] };
+  }
+  async function pergunta(q) {
+    q = q.trim(); if (!q || G.pensa) return; if (!G.conv.length) G.conv.push({ t: saudacao() }); const hist = G.conv.slice(-6); G.conv.push({ eu: 1, t: q }); G.pensa = 1; if ($('#cbP')) $('#cbP').value = ''; pintaConv(); let o = null;
+    if (!demo() && navigator.onLine) try { const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000), r = await fetch(AVISOS + '/hr/pergunta', { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q, hist, dados: resumo(), idToken: await DB.token() }) }), j = await r.json(); clearTimeout(to); if (r.ok && j.texto) o = j; else console.warn('cérebro, IA', j.erro); } catch (e) { console.warn('cérebro, IA', e); } else await new Promise(k => setTimeout(k, calmo() ? 0 : 500));
+    if (!o) o = local(q) || { texto: 'Isso eu não consegui responder agora. Sei falar das lojas, de mensalidade, atraso, uso, testes, bancos e conexões.' };
+    const ids = (o.ids || []).filter(nomeN); G.pensa = 0; G.conv.push({ t: o.texto, ids, lente: o.lente }); G.sug = (o.sugestoes || []).filter(Boolean); if ($('#cerebro')) { pintaConv(); mostra(o.lente, ids); }
+  }
+  // a resposta mexe no cérebro: troca a lente, acende quem foi citado e, se for um só, voa até ele
+  function mostra(l, ids) { const L = ids.length && !neuronios(LENTE[l] ? l : G.lente).some(n => ids.includes(n.id)) ? Object.keys(LENTE).find(k => neuronios(k).some(n => ids.includes(n.id))) : LENTE[l] ? l : G.lente; lente(L, ids.length ? ids : null); if (ids.length === 1) foca(ids[0]); }
+  ACT.cbFoca2 = el => { mostra(el.dataset.l, [el.dataset.id]); $('.cb-pl').scrollIntoView({ behavior: calmo() ? 'auto' : 'smooth', block: 'start' }); };
+  ACT.cbMic = el => { if (G.mic) return G.mic.stop(); const m = G.mic = new FALA(); m.lang = 'pt-BR'; m.interimResults = true; let tx = ''; el.classList.add('on'); el.setAttribute('aria-label', 'Parar'); m.onresult = e => { tx = [...e.results].map(k => k[0].transcript).join(''); if ($('#cbP')) $('#cbP').value = tx; }; m.onerror = e => { if (e.error === 'not-allowed') toast('Permita o microfone para falar com o cérebro', 'erro'); }; m.onend = () => { G.mic = null; const b = $('[data-act=cbMic]'); b?.classList.remove('on'); b?.setAttribute('aria-label', 'Falar'); if (tx.trim()) pergunta(tx); }; try { m.start(); } catch { G.mic = null; } };
   function monta() {
     const cv = $('#cbCv'); if (!cv) return; checarLinks?.(S.clientes.filter(c => (c.links || []).length));
-    let cache = null, em = 0; const pos = () => { if (cache && performance.now() - em < 700) return cache; const b = cv.getBoundingClientRect(), n = nos(); em = performance.now(); return cache = [...document.querySelectorAll('#cbNos .cb-no')].map((el, i) => { const r = el.getBoundingClientRect(), largo = b.width > 700; return { x: largo ? (i < 4 ? r.right : r.left) - b.left : r.left + r.width / 2 - b.left, y: largo ? r.top + r.height / 2 - b.top : r.top - b.top, f: n[i].f, mal: n[i].mal }; }); };
-    G.pal = palco(cv, { fios: pos, centro: (w, h) => w > 700 ? { x: w / 2, y: h * .5, r: Math.min(h * .4, w * .2) } : { x: w / 2, y: 158, r: Math.min(136, w * .35) }, nasce: !G.nasceu }); G.nasceu = 1;
-    $('#cbF').addEventListener('submit', e => { e.preventDefault(); pergunta($('#cbP').value); $('#cbP').blur(); });
+    G.pal = palco(cv, { centro: (w, h, f) => w > 700 ? { x: f ? w * .36 : w / 2, y: h * .47, r: Math.min(h * .36, w * .24) } : { x: w / 2, y: f ? h * .31 : h * .46, r: Math.min(w * .45, h * .31) }, nasce: !G.nasceu, toque: id => foca(id === G.foco ? '' : id) }); G.nasceu = 1; G.foco = ''; vigiaFatos(); desenhaPalco();
+    $('#cbF').addEventListener('submit', e => { e.preventDefault(); const q = $('#cbP').value; $('#cbP').blur(); pergunta(q); }); const th = $('#cbTh'); th.scrollTop = 1e6;
     ler(); pinga(); lerUso(); G.timer = setInterval(() => { if (!$('#cerebro')) return clearInterval(G.timer); if (!document.hidden) { pinga(); ler(); lerUso(); } }, 60e3);
   }
   const novo = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
   // o painel redesenha a tela sozinho; aqui só troca o que mudou, sem reiniciar a animação nem fechar a tabela
-  function atualiza() { if (!$('#cerebro')) return; const ab = !!$('.cb-tb')?.open, ex = !!$('#cbC .dm-d')?.open; novo($('#cbNos'), htmlNos()); novo($('#cbC'), corpo()); $('#cbC').classList.add('jafoi'); if (ab && $('.cb-tb')) $('.cb-tb').open = true; if (ex) $('#cbC .dm-d').open = true; $('#cbQ').textContent = quando(); $('.cb-st')?.classList.toggle('le', !!G.lendo); }
-  function pergunta(q) { q = q.trim(); if (!q) return; G.per = q; $('#cbP').value = q; G.resp = responde(q) || 'Ainda não sei responder isso. Pergunte de mensalidade, atraso, uso, testes, pedidos, bancos ou APIs.'; $('#cbR').innerHTML = resposta(); }
+  function atualiza() { if (!$('#cerebro')) return; const ab = !!$('.cb-tb')?.open, ex = !!$('#cbC .dm-d')?.open; vigiaFatos(); desenhaPalco(); if (!G.conv.length) novo($('#cbTh'), conversa()); novo($('#cbC'), corpo()); $('#cbC').classList.add('jafoi'); if (ab && $('.cb-tb')) $('.cb-tb').open = true; if (ex) $('#cbC .dm-d').open = true; $('#cbQ').textContent = quando(); $('.cb-st')?.classList.toggle('le', !!G.lendo); }
 
   ACT.cbLer = () => { if (!demo() && !navigator.onLine) return toast('Sem internet para ler agora', 'erro'); if (G.v) G.v = { ...G.v, em: 0 }; ler(1); pinga(); G.usoEm = 0; lerUso(); };
+  ACT.cbMaisF = () => { G.maisF = 1; atualiza(); };
   ACT.cbPerg = el => pergunta(el.dataset.q); ACT.cbTudo = () => { G.tudo = 1; atualiza(); };
   ACT.cbMes = el => { G.sel = +el.dataset.i; atualiza(); };
   ACT.cbDia = el => { G.dia = el.dataset.t; $('#cbDia').textContent = G.dia; document.querySelectorAll('.cb-ml .on').forEach(b => b.classList.remove('on')); el.classList.add('on'); };
