@@ -22,6 +22,7 @@ com tudo marcado.
 - [ ] **Cotas e limites** (Biblioteca 04): limite de requisições e de uso de IA por loja; logs sem dados pessoais nem credenciais.
 - [ ] **Pagamento pendente nunca aparece como pago** (Biblioteca 16).
 - [ ] **Banco SQL sem texto colado** (Biblioteca 303; D1, Supabase etc.): valor digitado vai sempre separado do comando (`prepare("… = ?").bind(valor)`), nunca concatenado; nome de tabela, coluna e ordenação só de lista fixa no código; validar o campo não substitui isso.
+- [ ] **Celular novo na mesa espera a equipe** (decisão do Hangel, 26/12/2026; todo sistema em que o cliente pede sozinho por QR de mesa, comanda ou balcão): o QR leva código sorteado, nunca o número; o primeiro pedido de cada celular fica fora da cozinha e da conta até a equipe confirmar que a pessoa está ali; vale até a mesa fechar. Vem **ligado**, com chave para o dono desligar. Quem decide é o servidor, nunca a tela do cliente. O cliente vê que está esperando, pode desistir e fica sabendo se foi negado. Modelo: Pedido Certo (`pedidocerto/libera.js` e `liberado` em `pedidocerto-worker/regras.js`).
 - [ ] **IDs sem sequência**: pedido, cliente e venda com ID aleatório; nunca dá para ver o pedido de outra pessoa trocando o número no link (`/pedido/124` → `/pedido/125`).
 
 ## 1b. Pagamentos (toda tela que recebe dinheiro: caixa, balcão, delivery, carnê/fiado)

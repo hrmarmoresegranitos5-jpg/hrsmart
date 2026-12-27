@@ -26,6 +26,22 @@ ok('pizza meio a meio', () => { const a = [{ grupo: 'Tamanho', nome: 'G', preco:
 ok('não mexe no pedido dos outros', () => { const S = base(); assert.equal(manda(S, { ...S.pedidos[0], itens: [{ status: 'cancelado' }] }).estado, S); });
 ok('cancela o próprio só antes da cozinha', () => { const S = manda(base(), ped()).estado, p = S.pedidos[1], cp = { ...p, itens: p.itens.map(i => ({ ...i, status: 'cancelado' })) }, r = manda(S, cp).estado; assert.equal(r.pedidos[1].etapa, 'cancelado'); assert.equal(r.produtos[0].estoque, 5); p.itens[0].status = 'preparo'; assert.equal(manda(S, cp).estado, S); });
 ok('mesa só com o QR', () => { const p = { id: 300001, tipo: 'mesa', mesa: 1, itens: [it()] }; assert.equal(manda(base(), p).recusas.length, 1); assert.equal(manda(base(), p, { cli: 'eu', mesa: 'BBBB' }).recusas.length, 1); assert.equal(manda(base(), p, { cli: 'eu', mesa: 'AAAA' }).recusas.length, 0); });
+ok('celular novo espera a equipe', () => {
+  const A = { cli: 'eu', mesa: 'AAAA' }, B = { cli: 'outro', mesa: 'AAAA' }, p = id => ({ id, tipo: 'mesa', mesa: 1, itens: [it()] }), S = base(); S.mesas[0].abertaEm = 7;
+  let r = manda(S, p(300001), A); assert.equal(r.recusas.length, 0); assert.equal(r.estado.pedidos.length, 1); assert.equal(r.estado.espera[0].ab, 7); assert.equal(r.estado.produtos[0].estoque, 4);
+  assert.equal(visao(r.estado, A).espera.length, 1); assert.ok(!('cli' in visao(r.estado, A).espera[0])); assert.equal(visao(r.estado, B).espera.length, 0); assert.ok(!visao(r.estado, A).fone);
+  assert.equal(manda(r.estado, p(300001), A).estado, r.estado);   // reenvio não dobra
+  // o cliente não se libera sozinho, nem pela lista de espera, nem mexe na espera do outro
+  const tenta = aplicaCliente(r.estado, { m: { fones: { s: [{ id: 'x', cli: 'eu', mesa: 1, ab: 7 }] }, fone: { v: 1 }, loja: { os: { modulos: { libcel: false } } }, espera: { s: [{ ...p(300001), canc: 1 }] }, pedidos: { s: [] } }, f: ['espera'] }, B, agora); assert.equal(tenta.estado, r.estado);
+  assert.equal(aplicaCliente(S, { m: { espera: { s: [{ ...p(300009), itens: [it({ preco: 1 })] }] } } }, A, agora).recusas.length, 1);
+  const d = aplicaCliente(r.estado, { m: { espera: { s: [{ ...p(300001), canc: 1 }] } } }, A, agora).estado; assert.equal(d.espera.length, 0); assert.equal(d.produtos[0].estoque, 5);
+  // liberado: vai direto, só este celular e só até a mesa fechar
+  const L2 = { ...S, fones: [{ id: 'f', cli: 'eu', mesa: 1, ab: 7 }] }; assert.equal(manda(L2, p(300002), A).estado.pedidos.length, 2); assert.equal(visao(L2, A).fone, 1); assert.equal(manda(L2, p(300003), B).estado.pedidos.length, 1);
+  const nv = { ...L2, mesas: [{ ...S.mesas[0], abertaEm: 8 }, S.mesas[1]] }; assert.equal(manda(nv, p(300004), A).estado.pedidos.length, 1);
+  // abuso: no máximo 3 esperando; depois de 3 negados, só chamando o garçom
+  let x = S; for (let i = 0; i < 5; i++) x = manda(x, p(300010 + i), A).estado; assert.equal(x.espera.length, 3); x = { ...x, espera: x.espera.map(e => ({ ...e, nao: 1 })) }; assert.match(manda(x, p(300020), A).recusas[0].motivo, /Chame/);
+  S.loja.modulos.libcel = false; assert.equal(manda(S, p(300005), A).estado.pedidos.length, 2);
+});
 ok('outras chaves são ignoradas', () => { const S = base(); assert.equal(aplicaCliente(S, { m: { donoH: { v: 1 }, produtos: { v: [] }, loja: { os: { pixChave: 'ladrao' } }, clientes: { os: { 74911112222: { pontos: 999 } } }, pagamentos: { s: [{ id: 1, valor: 9 }] }, vendas: { v: [] } }, f: ['pedidos'] }, { cli: 'eu', mesa: 'AAAA' }, agora).estado, S); });
 ok('telefone de outro não troca o cadastro', () => { const k = manda(base(), ped({ cliente: { nome: 'Falso', tel: '74911112222', consentimento_em: 1, bairro: 'Centro', rua: 'Outra' } })).estado.clientes['74911112222']; assert.equal(k.nome, 'Bia'); assert.equal(k.end.rua, 'X'); });
 ok('cliente não vê dado de ninguém', () => { const s = JSON.stringify(visao(base(), { cli: 'eu', mesa: 'AAAA' })); for (const x of ['SEGREDO', 'Bia', '7491', 'Rua X', 'BBBB', 'pinH', 'custo', 'DEZ', 'donoH', '"outro"']) assert.ok(!s.includes(x), x); assert.ok(s.includes('AAAA')); });

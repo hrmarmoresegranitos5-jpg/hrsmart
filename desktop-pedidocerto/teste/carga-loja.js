@@ -91,7 +91,7 @@ const trafego = { diffs: 0, puxou: 0, put: 0, putBytes: 0, eventos: 0, eventoByt
   // ── Estado inicial: loja com 15 mesas, cardápio e (opcional) fotos da marca ──
   const dono = new Aparelho('dono', true); await dono.ligar();
   const img = {}; for (let i = 0; i < Math.round(FOTOS_KB / 40); i++) img['f' + i] = 'data:image/jpeg;base64,' + 'A'.repeat(40 * 1024);
-  dono.S = { loja: { nome: 'Lanchonete Teste' }, produtos: PRODUTOS.map((n, i) => ({ id: 'p' + i, nome: n, preco: 10 + i, setor: 'cozinha', grupos: [] })), bairros: [], cupons: [], garcons: [], rascunhos: {}, mesas: Array.from({ length: 15 }, (_, i) => ({ n: i + 1, codigo: 'M' + (i + 1), status: 'livre' })),
+  dono.S = { loja: { nome: 'Lanchonete Teste', modulos: { libcel: false } }, produtos: PRODUTOS.map((n, i) => ({ id: 'p' + i, nome: n, preco: 10 + i, setor: 'cozinha', grupos: [] })), bairros: [], cupons: [], garcons: [], rascunhos: {}, mesas: Array.from({ length: 15 }, (_, i) => ({ n: i + 1, codigo: 'M' + (i + 1), status: 'livre' })),
     pedidos: [], chamados: [], pagamentos: [], vendas: [], clientes: {}, registro: [], seq: 0, marca: FOTOS_KB ? { img } : undefined };
   await dono.enviar();
 

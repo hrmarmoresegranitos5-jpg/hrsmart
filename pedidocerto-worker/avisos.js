@@ -24,10 +24,11 @@ export async function mandar(sub, dados, chave) {
 }
 const R = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
 export const AT = ['garcom', 'conta', 'pagou', 'equipe', 'nota'], onde = c => c.tipo === 'equipe' ? c.de : 'Mesa ' + c.mesa;
+export const libera = x => ({ id: 'e' + x.id, tipo: 'libera', mesa: x.mesa, em: x.em });
 // aviso para os garçons, com o botão "Tô indo" (sem o nome do cliente: aparece na tela de bloqueio)
 export function chama(c, tarde) {
-  const [t, x] = c.tipo === 'pagou' ? ['pagou', 'Passe na mesa e agradeça. ' + R(c.valor)] : c.tipo === 'nota' ? ['deu nota ' + c.nota, (c.motivo ? c.motivo + '. ' : '') + 'Converse com eles antes de saírem'] : c.tipo === 'equipe' ? ['está chamando', [c.motivo, c.mesa ? 'Mesa ' + c.mesa : ''].filter(Boolean).join('. ') || 'Toque para abrir'] : c.tipo === 'conta' ? c.forma ? ['quer pagar', (c.forma === 'Cartão' ? 'Leve a maquininha. ' : c.troco > c.valor ? 'Leve ' + R(c.troco - c.valor) + ' de troco. ' : 'Em dinheiro. ') + R(c.valor)] : ['pediu a conta', 'Toque para abrir'] : ['está chamando', c.motivo || 'Toque para abrir'];
-  return { para: 'garcom', menos: c.tipo === 'equipe' ? c.de : '', titulo: onde(c) + ' ' + t, texto: tarde ? tarde + '. ' + x : x, tag: 'at' + c.id, vou: c.id, v: 'garcom', ttl: 600 };
+  const [t, x] = c.tipo === 'libera' ? ['tem celular novo pedindo', 'Confira se a pessoa está na mesa'] : c.tipo === 'pagou' ? ['pagou', 'Passe na mesa e agradeça. ' + R(c.valor)] : c.tipo === 'nota' ? ['deu nota ' + c.nota, (c.motivo ? c.motivo + '. ' : '') + 'Converse com eles antes de saírem'] : c.tipo === 'equipe' ? ['está chamando', [c.motivo, c.mesa ? 'Mesa ' + c.mesa : ''].filter(Boolean).join('. ') || 'Toque para abrir'] : c.tipo === 'conta' ? c.forma ? ['quer pagar', (c.forma === 'Cartão' ? 'Leve a maquininha. ' : c.troco > c.valor ? 'Leve ' + R(c.troco - c.valor) + ' de troco. ' : 'Em dinheiro. ') + R(c.valor)] : ['pediu a conta', 'Toque para abrir'] : ['está chamando', c.motivo || 'Toque para abrir'];
+  return { para: 'garcom', menos: c.tipo === 'equipe' ? c.de : '', titulo: onde(c) + ' ' + t, texto: tarde ? tarde + '. ' + x : x, tag: 'at' + c.id, ...(c.tipo === 'libera' ? {} : { vou: c.id }), v: 'garcom', ttl: 600 };
 }
 // o que avisar quando a loja muda (sem nome, telefone nem endereço na mensagem)
 export function novidades(a, b) {
@@ -36,6 +37,9 @@ export function novidades(a, b) {
     if (!v) { if (p.cli) l.push({ para: 'equipe', titulo: 'Novo pedido ' + n4(p), texto: p.tipo === 'mesa' ? 'Mesa ' + p.mesa : p.para ? 'Encomenda' : p.modo === 'entrega' ? 'Para entrega' : 'Para retirar', tag: 'p' + p.id, v: 'cozinha' }); continue; }
     const x = et(v), y = et(p); if (p.cli && x !== y && (y === 'pronto' && p.modo !== 'entrega' || y === 'saiu')) l.push({ para: p.cli, titulo: y === 'saiu' ? 'Seu pedido saiu para entrega' : 'Seu pedido está pronto', texto: 'Pedido ' + n4(p), tag: 'p' + p.id });
     if (p.cli && y === 'cancelado' && x !== y) l.push({ para: 'equipe', titulo: 'Pedido ' + n4(p) + ' cancelado', texto: 'Não preparar', tag: 'p' + p.id, v: 'cozinha' }); } }
+  if (a.espera !== b.espera) { const m = new Map((a.espera || []).map(x => [x.id, x]));   // celular novo na mesa: a equipe confere antes de ir para a cozinha
+    for (const x of b.espera || []) { const v = m.get(x.id); if (!v && !x.nao) l.push(chama(libera(x))); else if (v && !v.nao && x.nao) l.push({ para: x.cli, titulo: 'Seu pedido não foi liberado', texto: 'Fale com o garçom', tag: 'p' + x.id }); }
+    for (const x of a.espera || []) if (!x.nao && !(b.espera || []).some(y => y.id === x.id && !y.nao)) l.push({ para: 'garcom', menos: '', some: 1, titulo: 'Mesa ' + x.mesa + ': resolvido', texto: 'Não precisa ir', tag: 'ate' + x.id, v: 'garcom', ttl: 120 }); }
   if (a.chamados !== b.chamados) { const m = new Map(a.chamados.map(c => [c.id, c]));
     for (const c of b.chamados) { const v = m.get(c.id); if (c.ok || c.por || c.tipo === 'pagando' || v && (v.volta || 0) === (c.volta || 0)) continue;   // novo, ou devolvido por quem ia
       const [t, x] = c.tipo === 'pix' ? ['avisou que fez o Pix', 'Confira no banco. ' + R(c.valor)] : [];
