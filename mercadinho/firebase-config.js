@@ -2,7 +2,7 @@
 // Para abrir em modo demonstração, use o endereço com ?demo
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyAIqfm-0E_aEMCpSFMURfrhifI1XFhqK1E",
-  authDomain: "hr-smart-barbearia.firebaseapp.com",
+  authDomain: location.hostname === "hrsmart.app.br" ? "hrsmart.app.br" : "hr-smart-barbearia.firebaseapp.com", // é o nome que a pessoa lê na tela do Google; no nosso endereço, o dominio-worker repassa /__/auth ao Firebase
   projectId: "hr-smart-barbearia",
   storageBucket: "hr-smart-barbearia.firebasestorage.app",
   messagingSenderId: "136256032033",

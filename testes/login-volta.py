@@ -30,7 +30,7 @@ async def main():
                 log = lambda: g.evaluate("JSON.parse(localStorage.log||'[]')"); zera = lambda m: g.evaluate("m=>{localStorage.log='[]';localStorage.modo=m}", m); av = lambda: g.evaluate("document.getElementById('hr-login-av')?.textContent||''")
                 await g.goto(url); await abre(); n = f'{s} em {host[:12]}'
                 ok(n + ': abertura normal não carrega o caminho reserva', 'kit/login/volta.js' not in pediu and await log() == [], await log())
-                await zera('ok'); await entra(); ok(n + ': janelinha normal igual a antes', [(x[0], x[1] != 'volta', x[2]) for x in await log()] == [('popup', True, 'hr-smart-barbearia.firebaseapp.com')] and 'kit/login/volta.js' not in pediu, await log())
+                await zera('ok'); await entra(); ok(n + ': janelinha normal, com o nosso endereço na tela do Google', [(x[0], x[1] != 'volta', x[2]) for x in await log()] == [('popup', True, 'hr-smart-barbearia.firebaseapp.com' if base else 'hrsmart.app.br')] and 'kit/login/volta.js' not in pediu, await log())
                 await zera('fecha'); ok(n + ': fechou a janelinha, nada acontece', await entra() == '' and len(await log()) == 1 and await av() == '')
                 await zera('bloqueia'); r = await entra(); l = await log()
                 if base: ok(n + ': bloqueada, explica o que fazer', r == '' and len(l) == 1 and 'Libere' in await av(), [r, l]); await c.close(); continue
