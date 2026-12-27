@@ -16,6 +16,9 @@ https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/download/pedidocert
 - Dados em `%APPDATA%\Pedido Certo\dados\estado.json` + uma cópia por dia em `copias/` (30 dias). Menu › "Restaurar uma cópia" aceita o backup baixado no painel.
 - `marca.js` na pasta dos dados (opcional) é carregado antes do sistema: é onde fica o cardápio com fotos de uma loja real (`window.MARCA_*`), fora deste repositório público.
 
+## Impressora
+No Caixa, botão **Impressora**: escolha a da cozinha, a do bar e a da conta, o papel (58 ou 80 mm) e toque em Imprimir um teste. Sai direto, sem abrir janela. Se não sair, o Caixa avisa e deixa imprimir de novo. O Windows nem sempre avisa que o papel acabou.
+
 ## Limites (dizer ao cliente)
 - O QR das mesas usa o endereço do notebook na rede (ex.: `http://192.168.0.10:8090/`). Só abre para quem está no Wi-Fi da loja. Se o roteador trocar o endereço, reimprimir os QR (ou fixar o IP do notebook no roteador).
 - Na primeira vez o Windows pergunta se o programa pode usar a rede: marcar **Redes privadas** e **Permitir**. A rede Wi-Fi precisa estar como "Rede privada".

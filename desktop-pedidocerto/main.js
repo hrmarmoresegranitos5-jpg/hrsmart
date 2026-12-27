@@ -1,6 +1,6 @@
 // Pedido Certo para Windows (HR Smart): o notebook vira o servidor da loja e funciona sem internet.
 // Os celulares do garçom e o cardápio do QR da mesa ligam no notebook pelo Wi-Fi da loja.
-const { app, BrowserWindow, Menu, dialog, shell, clipboard } = require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, clipboard, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { iniciar } = require('./servidor');
@@ -15,9 +15,36 @@ const pastaDados = () => path.join(app.getPath('userData'), 'dados');
 const icone = path.join(__dirname, 'build', 'icon.png');
 const doPrograma = url => { try { const u = new URL(url); return u.hostname === 'localhost' && String(u.port) === String(srv.porta()); } catch (e) { return false; } };
 
+// Impressão direta: só as telas do próprio programa podem usar. O papel é montado numa janela escondida e sai sem perguntar.
+const web = { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false };
+const daTela = e => { try { return doPrograma(e.senderFrame.url); } catch (x) { return false; } };
+ipcMain.handle('imp-lista', async e => { if (!daTela(e)) return []; try { return (await e.sender.getPrintersAsync()).map(p => ({ nome: p.name })); } catch (x) { return []; } });
+let filaImp = Promise.resolve();
+ipcMain.handle('imp-imprime', (e, o) => daTela(e) ? (filaImp = filaImp.then(() => imprimir(e.sender, o || {}), () => imprimir(e.sender, o || {}))) : { ok: false, erro: 'sem permissão' });
+async function imprimir(tela, { html, impressora, w }) {
+  let j;
+  try {
+    const l = await tela.getPrintersAsync();
+    if (!l.length) return { ok: false, erro: 'Nenhuma impressora instalada no Windows.' };
+    if (impressora && !l.some(p => p.name === impressora)) return { ok: false, erro: `A impressora "${impressora}" não está mais no Windows. Escolha outra em Impressora.` };
+    const larg = w === 58 ? 58 : 80;
+    j = new BrowserWindow({ show: false, width: Math.round(larg * 96 / 25.4), height: 800, useContentSize: true, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
+    j.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    await j.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(String(html || '')));
+    const alt = await j.webContents.executeJavaScript('Math.ceil(document.body.getBoundingClientRect().height)');
+    // papel do tamanho da comanda: não sobra bobina. Mais alto que largo, senão o Windows deita a folha
+    const pageSize = { width: larg * 1000, height: Math.max(larg * 1000 + 1000, Math.ceil(alt * 25400 / 96) + 6000) };
+    return await new Promise(res => {
+      const t = setTimeout(() => res({ ok: false, erro: 'A impressora não respondeu. Veja se está ligada e com papel.' }), 25000);
+      j.webContents.print({ silent: true, printBackground: true, margins: { marginType: 'none' }, pageSize, ...(impressora ? { deviceName: impressora } : {}) }, (ok, erro) => { clearTimeout(t); res({ ok, erro: ok ? '' : 'A impressora recusou (' + (erro || 'sem motivo') + ').' }); });
+    });
+  } catch (x) { return { ok: false, erro: x.message || String(x) }; }
+  finally { if (j && !j.isDestroyed()) setTimeout(() => { if (!j.isDestroyed()) j.destroy(); }, 1500); }
+}
+
 function prepararJanela(w) {
   w.webContents.setWindowOpenHandler(({ url }) => {
-    if (doPrograma(url)) return { action: 'allow', overrideBrowserWindowOptions: { width: 1100, height: 800, autoHideMenuBar: true, icon: icone, backgroundColor: '#101114' } };
+    if (doPrograma(url) || url === 'about:blank') return { action: 'allow', overrideBrowserWindowOptions: { webPreferences: web, width: 1100, height: 800, autoHideMenuBar: true, icon: icone, backgroundColor: '#101114' } };
     if (/^(https?|whatsapp|mailto|tel):/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
@@ -86,7 +113,7 @@ function menu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Pedido Certo', submenu: [
       { label: 'Ligar os celulares…', click: ligarCelulares },
-      { label: 'Nova janela (cozinha, caixa…)', accelerator: 'Ctrl+N', click: () => { const w = new BrowserWindow({ width: 1100, height: 800, autoHideMenuBar: true, icon: icone, backgroundColor: '#101114' }); prepararJanela(w); w.loadURL(`http://localhost:${srv.porta()}/`); } },
+      { label: 'Nova janela (cozinha, caixa…)', accelerator: 'Ctrl+N', click: () => { const w = new BrowserWindow({ webPreferences: web, width: 1100, height: 800, autoHideMenuBar: true, icon: icone, backgroundColor: '#101114' }); prepararJanela(w); w.loadURL(`http://localhost:${srv.porta()}/`); } },
       { type: 'separator' },
       { label: 'Abrir a pasta dos dados', click: () => shell.openPath(pastaDados()) },
       { label: 'Restaurar uma cópia (backup)…', click: restaurar },
@@ -130,7 +157,7 @@ app.whenReady().then(async () => {
     const r = await dialog.showMessageBox(BrowserWindow.fromWebContents(wc) || win, { type: 'question', title: 'Balança', message: 'Em qual porta está a balança?', buttons: [...nomes, 'Cancelar'], cancelId: nomes.length });
     cb(r.response < nomes.length ? portas[r.response].portId : '');
   });
-  win = new BrowserWindow({ width: 1366, height: 860, minWidth: 380, minHeight: 600, show: false, title: 'Pedido Certo', icon: icone, backgroundColor: '#101114' });
+  win = new BrowserWindow({ webPreferences: web, width: 1366, height: 860, minWidth: 380, minHeight: 600, show: false, title: 'Pedido Certo', icon: icone, backgroundColor: '#101114' });
   prepararJanela(win);
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.loadURL(`http://localhost:${srv.porta()}/`);
