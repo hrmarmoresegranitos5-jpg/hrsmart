@@ -10,9 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install edge-tts==7.*
-      - run: python midia/gerar_voz.py midia/roteiro-pizzaria.json
+      - run: python midia/gerar_voz.py midia/roteiro-italiana-1.json
       - run: |
-          mkdir -p /tmp/v/foto && cp -r midia/voz /tmp/v/
-          for k in 1628840042765-356cda07504e 1513104890138-7c749659a591 1565299624946-b28f40a0ae38 1574071318508-1cdbab80d002 1593560708920-61dd98c46a4e 1534308983496-4fabb1a015ee 1594007654729-407eedc4be65 1604382354936-07c5d9983bd3; do curl -sfL --max-time 60 "https://images.unsplash.com/photo-$k?w=1400&q=82&fm=jpg&fit=max" -o "/tmp/v/foto/$k.jpg" || echo falhou $k; done
+          mkdir -p /tmp/v && cp -r midia/voz /tmp/v/
           git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
-          git checkout --orphan voz-pizzaria-pronta && git rm -rqf . && cp -r /tmp/v/* . && git add voz foto && git commit -qm "Narrações da apresentação de pizzaria" && git push -f origin voz-pizzaria-pronta
+          git checkout --orphan voz-italiana-pronta && git rm -rqf . && cp -r /tmp/v/* . && git add voz && git commit -qm "Narrações da apresentação de pizzaria" && git push -f origin voz-italiana-pronta
