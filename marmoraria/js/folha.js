@@ -1,5 +1,5 @@
 // Proposta e ficha de corte em A4, desenhadas em canvas e embrulhadas num PDF. Sem biblioteca de fora: funciona sem internet.
-import { brl, dec, m2, dBr, telBr, hoje } from './util.js?v=14';
+import { brl, dec, m2, dBr, telBr, hoje } from './util.js?v=15';
 import { parcelas, encaixe, cortes, MProj } from './calc.js?v=14';
 import { nomePc, descPc, qtdP, paraDesenho, obsBordas, tumTx } from './simples.js?v=14';
 import { textura } from './pedra.js?v=14';

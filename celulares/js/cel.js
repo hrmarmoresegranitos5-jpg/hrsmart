@@ -1,7 +1,7 @@
 // HR Smart · Sistema para loja de celulares (iPhone, Xiaomi, Realme) — demonstração
 // Estoque por IMEI, venda com entrada + 18x, troca com avaliação, acessórios, orçamento pro WhatsApp,
 // vitrine online, lista de espera, reservas, envios pra todo o Brasil, clientes, assistência e relatórios.
-import { $, $$, esc, brl, brl0, num, r2, fmtN, uid, ymd, hoje, addMes, addDia, dias, dataBr, dataCurta, zap, prim, LS, imeiOk, MARCA, aplicarCor, logoSvg, CORES_AP, MARCAS_AP, marcaDe, nomeAp, COND, fig, figF, reduzirFoto, chaveFoto, fotoDe, parcela, BASE_TROCA, DESC_TROCA, avaliar, CH, carregar, salvarD } from './base.js?v=4';
+import { $, $$, esc, brl, brl0, num, r2, fmtN, uid, ymd, hoje, diaDe, addMes, addDia, dias, dataBr, dataCurta, zap, prim, LS, imeiOk, MARCA, aplicarCor, logoSvg, CORES_AP, MARCAS_AP, marcaDe, nomeAp, COND, fig, figF, reduzirFoto, chaveFoto, fotoDe, parcela, BASE_TROCA, DESC_TROCA, avaliar, CH, carregar, salvarD } from './base.js?v=5';
 import { ligarApresentacao } from './apresentacao-demo.js?v=1';
 import { qrSvg } from '../../mercadinho/js/qr.js?v=2';
 const pl = (n, p) => `${n} ${p}${n === 1 ? '' : 's'}`;   // 1 aparelho · 2 aparelhos
@@ -56,14 +56,14 @@ function imprimirA4(html, titulo = 'Documento') {
 }
 
 // ---------- cálculos ----------
-const vendasEntre = (ini, fim) => D.vendas.filter(v => v.em.slice(0, 10) >= ini && v.em.slice(0, 10) <= fim && v.status !== 'cancelada');
+const vendasEntre = (ini, fim) => D.vendas.filter(v => diaDe(v.em) >= ini && diaDe(v.em) <= fim && v.status !== 'cancelada');
 const somaV = (vs, k) => r2(vs.reduce((t, v) => t + (+v[k] || 0), 0));
 const qtdAp = vs => vs.reduce((t, v) => t + v.itens.filter(i => i.tipo === 'ap').length, 0);
 const emEstoque = () => D.aps.filter(a => a.status === 'estoque' || a.status === 'reservado');
 const mesIni = () => hoje().slice(0, 8) + '01';
 const combina = (e, a) => a.modelo.toLowerCase() === e.modelo.toLowerCase() && (!e.gb || +e.gb === +a.gb) && (!e.cor || /qualquer/i.test(e.cor) || e.cor === a.cor) && a.status === 'estoque';
 const esperaComMatch = () => D.espera.filter(e => e.status === 'aguardando').map(e => ({ e, aps: D.aps.filter(a => combina(e, a)) })).filter(x => x.aps.length);
-const umAno = () => { const ini = addDia(hoje(), -380), fim = addDia(hoje(), -330); return D.vendas.filter(v => v.em.slice(0, 10) >= ini && v.em.slice(0, 10) <= fim && v.itens.some(i => i.tipo === 'ap')); };
+const umAno = () => { const ini = addDia(hoje(), -380), fim = addDia(hoje(), -330); return D.vendas.filter(v => diaDe(v.em) >= ini && diaDe(v.em) <= fim && v.itens.some(i => i.tipo === 'ap')); };
 const preco18 = v => parcela(D, v, D.cfg.maxParc).cada;
 
 // ---------- casca ----------
@@ -560,7 +560,7 @@ function fichaCli(c) {
 const ST_OS = { recebido: ['Recebido', 'amb'], conserto: ['Em conserto', 'amb'], pronto: ['Pronto', 'verde'], entregue: ['Entregue', ''] };
 let osF = 'abertas';
 PG.os = () => {
-  const l = D.os.filter(o => osF === 'abertas' ? o.status !== 'entregue' : o.status === 'entregue').sort((a, b) => b.n - a.n), mes = D.os.filter(o => o.status === 'entregue' && o.em >= mesIni());
+  const l = D.os.filter(o => osF === 'abertas' ? o.status !== 'entregue' : o.status === 'entregue').sort((a, b) => b.n - a.n), mes = D.os.filter(o => o.status === 'entregue' && diaDe(o.em) >= mesIni());
   $('#main').innerHTML = `<div class="barra-ferr"><div class="chips">${[['abertas', 'Em aberto'], ['entregues', 'Entregues']].map(([k, n]) => `<button class="chip ${osF === k ? 'ativo' : ''}" data-of="${k}">${n}</button>`).join('')}</div><span style="flex:1"></span><span class="suave">Lucro da assistência no mês: <b class="bom">${brl(mes.reduce((t, o) => t + o.valor - (o.peca || 0), 0))}</b></span><button class="bt pri" id="osNova">${ic('mais')} Nova OS</button></div>
     <div class="os-l" style="margin-top:12px">${l.map(o => { const [sn, sc] = ST_OS[o.status]; return `<div class="card os"><div class="os-h"><div><b>OS ${o.n} · ${esc(o.aparelho)}</b><small class="suave">${esc(o.cliente)} · entrou ${dataBr(o.em)}${o.prev ? ' · previsão ' + dataCurta(o.prev) : ''}</small></div><span class="tag ${sc}">${sn}</span></div>
       <div class="os-d"><b>Defeito:</b> ${esc(o.defeito)}<br><b>Serviço:</b> ${esc(o.servico || 'a avaliar')}${o.checklist?.length ? `<br><small class="suave">Entrou: ${o.checklist.map(esc).join(', ')}</small>` : ''}</div><div class="vd-l"><span class="suave">Valor · peça ${brl(o.peca || 0)}</span><b class="num">${brl(o.valor)}</b></div>

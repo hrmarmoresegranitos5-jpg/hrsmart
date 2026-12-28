@@ -13,6 +13,8 @@ const p2 = n => String(n).padStart(2, '0');
 export const ymd = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 export const deYmd = s => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d); };
 export const hoje = () => ymd(new Date());
+// Dia de um registro no horário daqui: "2026-12-29T01:00Z" é dia 28 na Bahia. Data já pronta (2026-12-28) passa direto. Nunca cortar a hora com slice(0, 10).
+export const diaDe = s => !s ? '' : String(s).length > 10 ? ymd(new Date(s)) : String(s);
 export const soma = (s, n) => { const d = deYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
 export const dias = (a, b) => Math.round((deYmd(b) - deYmd(a)) / 864e5);
 export const DS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];

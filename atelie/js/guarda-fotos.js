@@ -1,7 +1,7 @@
 // Cuidar das fotos: liberar espaço no celular, lixeira de 30 dias e álbum por link. Ligado pelo app.js.
 import { DB } from './db.js?v=19';
 import * as N from './nuvem.js?v=19';
-import { $, esc, dBr, hoje, pl, uid, toast, zap } from './util.js?v=18';
+import { $, esc, dBr, hoje, pl, uid, toast, zap } from './util.js?v=19';
 const DIA = 864e5, PRAZO = 30, MAXA = 80;
 
 export function ligar({ S, A, F, I, folha, fecha, pinta, grava, galeria, campo, opc, vazio, mb, ehIOS, copia }) {

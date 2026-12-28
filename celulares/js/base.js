@@ -9,9 +9,11 @@ export const fmtN = v => (Number(v) || 0).toLocaleString('pt-BR', { minimumFract
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 export const ymd = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 export const hoje = () => ymd(new Date());
-export const addMes = (d, n) => { const x = new Date(d.slice(0, 10) + 'T12:00'); x.setMonth(x.getMonth() + n); return ymd(x); };
-export const addDia = (d, n) => { const x = new Date(d.slice(0, 10) + 'T12:00'); x.setDate(x.getDate() + n); return ymd(x); };
-export const dias = (a, b = hoje()) => Math.round((new Date(b.slice(0, 10) + 'T12:00') - new Date(a.slice(0, 10) + 'T12:00')) / 864e5);
+// Dia de um registro no horário daqui: "2026-12-29T01:00Z" é dia 28 na Bahia. Data já pronta (2026-12-28) passa direto. Nunca cortar a hora com slice(0, 10).
+export const diaDe = s => !s ? '' : String(s).length > 10 ? ymd(new Date(s)) : String(s);
+export const addMes = (d, n) => { const x = new Date(diaDe(d) + 'T12:00'); x.setMonth(x.getMonth() + n); return ymd(x); };
+export const addDia = (d, n) => { const x = new Date(diaDe(d) + 'T12:00'); x.setDate(x.getDate() + n); return ymd(x); };
+export const dias = (a, b = hoje()) => Math.round((new Date(diaDe(b) + 'T12:00') - new Date(diaDe(a) + 'T12:00')) / 864e5);
 export const dataBr = d => d ? new Date(d.length === 10 ? d + 'T12:00' : d).toLocaleDateString('pt-BR') : '';
 export const dataCurta = d => d ? new Date(d.length === 10 ? d + 'T12:00' : d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
 export const zap = t => { t = String(t || '').replace(/\D/g, ''); return t.length <= 11 ? '55' + t : t; };
