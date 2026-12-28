@@ -1,0 +1,143 @@
+/* pdv.js — venda no balcão (PDV) no Caixa: produtos por toque ou busca, cupom ao lado, receber em mais de uma forma, atalhos F2 a F10.
+   Venda paga vai para S.vendas na hora (tipo 'balcao', número em sequência). O que precisa de preparo vira um pedido de retirada já pago
+   (vendido: 1, para não somar de novo ao entregar). Também lança na mesa ou comanda. Liga em Configurações › Funções (módulo pdv). */
+(function () {
+  'use strict';
+  const GUARDA = 'pc_pdv', $$ = s => document.querySelector(s), r2 = v => Math.round(v * 100) / 100, sem = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const D = ui.pdv = Object.assign({ cart: [], cat: '', q: '', esp: [], desc: 0, y: 0, falta: 0 }, (() => { try { return JSON.parse(sessionStorage.getItem(GUARDA)) || {}; } catch (e) { return {}; } })()); D.q = ''; D.cat = D.cat || 'top';
+  const guarda = () => { try { sessionStorage.setItem(GUARDA, JSON.stringify({ cart: D.cart, esp: D.esp, desc: D.desc })); } catch (e) { } };
+  const on = () => modOn('pdv'), aqui = () => on() && ui.view === 'caixa' && !ui.atd.on && cxAba() === 'venda', modal_ = () => $$('#modal').classList.contains('on');
+  const sub = () => r2(D.cart.reduce((a, i) => a + itemTotal(i), 0)), desc = () => Math.min(D.desc || 0, sub()), total = () => r2(sub() - desc()), qtd = () => D.cart.reduce((a, i) => a + i.qtd, 0);
+
+  /* ---------- produtos ---------- */
+  let topK = '', topL = [];
+  function maisVendidos() {   // o que mais saiu em 30 dias; loja nova mostra os destaques
+    const k = S.vendas.length + '|' + S.produtos.length; if (k === topK) return topL; topK = k; const c = {}, d = now() - 30 * 864e5; S.vendas.forEach(v => { if (v.em > d) (v.itens || []).forEach(i => { c[i.nome] = (c[i.nome] || 0) + (+i.qtd || 1); }); });
+    const l = S.produtos.map(p => [p, c[p.nomePed || p.nome] || c[p.nome] || 0]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 20).map(x => x[0].id); topL = l.length >= 6 ? l : S.produtos.filter(p => p.destaque).concat(S.produtos).slice(0, 20).map(p => p.id); return topL;
+  }
+  const cats = () => [...new Set(S.produtos.map(p => p.cat))];
+  const pede = () => { const m = /^\s*(\d{1,2})\s*[x*]\s*(.+)$/i.exec(D.q); return m ? { n: Math.max(1, +m[1]), t: m[2] } : { n: 1, t: D.q }; };
+  function lista() {
+    const t = sem(pede().t).split(/\s+/).filter(Boolean); let l;
+    if (t.length) l = S.produtos.filter(p => { const a = sem(p.nome + ' ' + p.cat + ' ' + (p.codigo || '')); return t.every(w => a.includes(w)); }).sort((a, b) => sem(b.nome).startsWith(t[0]) - sem(a.nome).startsWith(t[0]));
+    else if (D.cat === 'top') l = maisVendidos().map(id => S.produtos.find(p => p.id === id)).filter(Boolean); else l = S.produtos.filter(p => p.cat === D.cat);
+    const n = l.filter(p => p.esgotado).length; return { l: D.falta ? l : l.filter(p => !p.esgotado), n };
+  }
+  const peca = p => { const f = fotoSrc(p); return `<button class="pv-p${p.esgotado ? ' fora' : ''}" data-pv="mais" data-id="${esc(p.id)}" ${p.esgotado ? 'disabled data-porque="Acabou no estoque"' : ''}>${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : `<i aria-hidden="true">${esc(p.nome.split(' ').slice(0, 2).map(w => w[0]).join(''))}</i>`}<span>${esc(p.nome)}</span><b>${p.esgotado ? 'Acabou' : p.grupos.some(g => g.min > 0 && g.opcoes.some(o => o.preco)) ? '<small>desde</small> ' + brl(pr(p)) : brl(pr(p))}</b></button>`; };
+  const grade = () => { const { l, n } = lista(); return (l.map(peca).join('') || `<p class="pv-v">Nada com esse nome. <button class="btn" data-pv="limpaq">Ver todos</button></p>`) + (n ? `<button class="pv-f" data-pv="falta">${D.falta ? 'Esconder o que acabou' : `Ver o que acabou (${n})`}</button>` : ''); };
+
+  /* ---------- tela ---------- */
+  const linha = (i, x) => `<li><div><b>${esc(i.nome)}</b>${i.adics.length || i.obs ? `<small>${esc([...juntaAd(i.adics).map(a => a.nome), i.obs].filter(Boolean).join(' · '))}</small>` : ''}</div><div class="pv-q"><button data-pv="menos" data-i="${x}" aria-label="Tirar um ${esc(i.nome)}">−</button><b>${i.qtd}</b><button data-pv="soma" data-i="${x}" aria-label="Mais um ${esc(i.nome)}">+</button></div><span>${brl(itemTotal(i))}</span></li>`;
+  const T = [['receber', 'F2', 'Receber'], ['procura', 'F3', 'Procurar'], ['qtd', 'F4', 'Quantidade'], ['mesa', 'F6', 'Mesa ou comanda'], ['espera', 'F7', 'Em espera'], ['ultimo', 'F8', 'Tirar último'], ['vendas', 'F9', 'Últimas vendas'], ['dia', 'F10', 'Fechar o dia']];
+  function cupom() {
+    const c = D.cart; return `<div class="pv-ch"><b>Venda</b><span class="mut">${c.length ? plural(qtd(), 'item', 'itens') : 'vazia'}</span>${c.length ? '<button class="btn" data-pv="limpa">Limpar</button>' : ''}</div>
+      ${D.esp.length ? `<div class="pv-e">${D.esp.map((e, i) => `<button class="chip" data-pv="volta" data-i="${i}">Em espera ${i + 1} · ${brl(e.t)}</button>`).join('')}</div>` : ''}
+      <ul class="pv-l">${c.map(linha).join('') || '<li class="pv-v">Toque num produto para começar.</li>'}</ul>
+      <div class="pv-t">${desc() ? `<p><span>Desconto</span><span>− ${brl(desc())}</span></p>` : ''}<p class="pv-tt"><span>Total</span><b>${brl(total())}</b></p>
+      <div class="pv-b"><button class="btn" data-pv="mesa" ${c.length ? '' : 'disabled data-porque="Coloque um produto primeiro"'}>Mesa <kbd>F6</kbd></button><button class="btn ok hr-bt3d" data-pv="receber" ${c.length ? '' : 'disabled data-porque="Coloque um produto primeiro"'}>Receber <kbd>F2</kbd></button></div></div>`;
+  }
+  function tela(abas) {
+    return `<div class="wrap pdv"><div class="pv-topo">${abas}<div class="pv-ac"><button class="btn" data-pv="zap">Pedido do WhatsApp</button>${PCNumero.botao('')}<button class="btn" data-pv="vendas">Últimas vendas</button><button class="btn" data-pv="dia">Fechamento do dia</button>${impBotao()}</div></div>
+      ${impAviso()}${PCLibera.caixa()}${PCContas.pixParaConferir()}
+      <div class="pv-g"><section class="pv-e1"><label class="pv-s"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m20 20-4.300-4.300"/></svg><input id="pdvQ" type="search" autocomplete="off" spellcheck="false" enterkeyhint="done" value="${esc(D.q)}" placeholder="Procurar produto. Ex.: caneca ou 3x caneca" aria-label="Procurar produto"><kbd>F3</kbd></label>
+      <div class="pv-c" role="tablist">${[['top', 'Mais vendidos'], ...cats().map(c => [c, c])].map(([k, t]) => `<button class="chip ${D.cat === k && !D.q ? 'on' : ''}" data-pv="cat" data-k="${esc(k)}">${esc(t)}</button>`).join('')}</div>
+      <div class="pv-gr" id="pdvG">${grade()}</div></section>
+      <aside class="pv-cp" id="pdvC">${cupom()}</aside></div>
+      <div class="pv-k noprint">${T.map(([a, k, t]) => `<button data-pv="${a}"><kbd>${k}</kbd>${t}</button>`).join('')}</div>
+      <button class="pv-m btn ok" data-pv="vercupom" ${D.cart.length ? '' : 'hidden'}><span>${plural(qtd(), 'item', 'itens')}</span><b>${brl(total())}</b></button></div>`;
+  }
+  const R0 = window.render; window.render = function () { const y = D.y; R0.apply(this, arguments); guarda(); if (aqui()) { const g = $$('#pdvG'); if (g) g.scrollTop = y; barra(); } };
+  function barra() { const m = $$('.pv-m'), c = $$('#pdvC'); if (m && c) m.classList.toggle('fora', c.getBoundingClientRect().top < innerHeight - 260); }   // com o cupom na tela, a barra do total sai da frente
+  addEventListener('scroll', barra, { passive: true });
+  document.addEventListener('scroll', e => { if (e.target.id === 'pdvG') D.y = e.target.scrollTop; }, { capture: true, passive: true });
+  document.addEventListener('input', e => { if (e.target.id !== 'pdvQ') return; D.q = e.target.value; D.y = 0; const g = $$('#pdvG'); g.innerHTML = grade(); g.scrollTop = 0; });
+
+  /* ---------- mexer na venda ---------- */
+  function poe(id, n) {
+    const p = S.produtos.find(x => x.id === id); if (!p || p.esgotado) return; const k = pede(); n = n || k.n; const limpaQ = () => { if (D.q) { D.q = ''; const q = $$('#pdvQ'); if (q) q.value = ''; } };
+    if (p.grupos.some(g => g.min > 0) || p.sabores) { limpaQ(); abrirProd('pdv', id, 1); if (pm && pm.p === p) { pm.qtd = Math.min(20, n); if (n > 1) drawProd(); } return; }
+    const it = { pid: p.id, nome: p.nomePed || p.nome, preco: pr(p), setor: p.setor, qtd: n, adics: [], tirar: [], obs: '' }, ja = D.cart.find(i => i.pid === p.id && !i.adics.length && !i.obs && !i.tirar.length && i.preco === it.preco);
+    const fe = faltaEstoque([...D.cart, it]); if (fe) return toast(fe); if (ja) ja.qtd += n; else D.cart.push(it); limpaQ(); render(); const l = $$('.pv-l'); if (l && !ja) l.scrollTop = l.scrollHeight;
+  }
+  const muda = (x, d) => { const i = D.cart[x]; if (!i) return; if (d > 0) { const fe = faltaEstoque([...D.cart, { ...i, qtd: d }]); if (fe) return toast(fe); } i.qtd += d; if (i.qtd < 1) D.cart.splice(x, 1); if (!D.cart.length) D.desc = 0; render(); };
+  const zera = () => { D.cart = []; D.desc = 0; };
+  const temItem = () => D.cart.length || (toast('Coloque um produto primeiro'), 0);
+  function confereAntes() { if (!temItem()) return 0; if (window.PCBar && PCBar.refaz(D.cart)) { render(); toast('O happy hour mudou os preços. Confira o total.'); return 0; } const fe = faltaEstoque(D.cart); if (fe) { toast(fe); return 0; } return 1; }
+
+  /* ---------- receber ---------- */
+  let pg = null; const F = [['Dinheiro', 'Dinheiro'], ['Pix', 'Pix'], ['Débito', 'Cartão'], ['Crédito', 'Cartão']];
+  const resta = () => r2(total() - pg.l.reduce((a, f) => a + f.valor, 0));
+  function receber() { if (!confereAntes()) return; pg = { l: [], troco: 0, prep: D.cart.some(i => !/^bar$/i.test(i.setor || '')), nome: '' }; pinta(); }
+  function pinta() {
+    const pix = S.loja.pixChave && window.PCPix && PCPix.brcode;
+    modal(`<h3>Receber</h3><div class="pv-vi"><span>${pg.l.length ? 'Falta' : 'Total'}</span><b>${brl(resta())}</b></div>${pg.l.map((f, i) => `<div class="tot small"><span>${esc(f.tipo || f.forma)}</span><span>${brl(f.valor)} <button class="lnk" data-pv="tiraf" data-i="${i}">tirar</button></span></div>`).join('')}
+      <label class="f" for="pvV">Valor recebido</label><input id="pvV" inputmode="decimal" autocomplete="off" value="${resta().toFixed(2).replace('.', ',')}"><p id="pvTr" class="pv-tr" role="status">Em dinheiro, digite quanto o cliente entregou. Para dividir, digite uma parte.</p>
+      <div class="pv-fs">${F.map(([t], i) => `<button class="btn" data-pv="forma" data-i="${i}"><kbd>F${i + 1}</kbd>${t}</button>`).join('')}</div>${pix ? '<button class="btn" data-pv="qr" style="width:100%;margin-top:8px">Mostrar o QR do Pix</button><div id="pvQr"></div>' : ''}
+      <label class="hr-chave-l pv-pr"><span>Mandar para o preparo<small>Aparece na cozinha e no bar, já pago</small></span><input type="checkbox" class="hr-chave3d" id="pvP" ${pg.prep ? 'checked' : ''}></label><div id="pvNo" ${pg.prep ? '' : 'hidden'}><label class="f" for="pvN">Nome para chamar (pode deixar vazio)</label><input id="pvN" maxlength="24" autocomplete="off" value="${esc(pg.nome)}"></div>
+      <button class="lnk" data-pv="desc">${desc() ? 'Mudar o desconto' : 'Dar desconto (pede o PIN do dono)'}</button>`);
+    setTimeout(() => { const v = $$('#pvV'); if (v) { v.focus(); v.select(); } }, 60);
+  }
+  const num = t => { const s = String(t || '').replace(/[^\d.,]/g, ''); return r2(+(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s) || 0); };
+  document.addEventListener('input', e => { if (e.target.id === 'pvN') pg.nome = e.target.value; if (e.target.id !== 'pvV') return; const v = num(e.target.value), d = r2(v - resta()), t = $$('#pvTr'); t.textContent = d > 0 ? 'Troco: ' + brl(d) : d < 0 ? 'Fica faltando ' + brl(-d) : 'Valor certo'; t.classList.toggle('sim', d > 0); });
+  document.addEventListener('change', e => { if (e.target.id === 'pvP') { pg.prep = e.target.checked; $$('#pvNo').hidden = !pg.prep; } });
+  function forma(i) {
+    const [t, f] = F[i], v = num($$('#pvV').value), r = resta(); if (!(v > 0)) return toast('Digite o valor recebido'); if (v > r + .009 && f !== 'Dinheiro') return toast(`Só falta ${brl(r)}. Troco é só no dinheiro.`);
+    pg.l.push({ forma: f, valor: Math.min(v, r), ...(f === 'Cartão' ? { tipo: t } : {}) }); if (f === 'Dinheiro') pg.troco = r2(Math.max(0, v - r)); if (resta() > .009) return pinta(); conclui();
+  }
+  function conclui() {
+    if (trava('pdvfim', 1500)) return; const t = now(), num_ = S.vendas.reduce((a, v) => Math.max(a, v.tipo === 'balcao' ? v.num || 0 : 0), 0) + 1, its = D.cart.map(i => ({ ...i })), tot = total(), s = sub(), d = desc(); baixaEstoque(its);
+    const v = { id: 'b' + uid(), tipo: 'balcao', num: num_, ref: 'Balcão #' + num_, em: t, sub: s, serv: 0, taxa: 0, ...(d ? { desc: d } : {}), total: tot, garcom: '', entregador: '', nota: 0, itens: its.map(i => ({ nome: i.nome, qtd: i.qtd, valor: itemTotal(i), opc: juntaAd(i.adics).map(a => a.nome).join(', '), pid: i.pid })), formas: pg.l, ...(pg.troco ? { troco: pg.troco } : {}) };
+    if (pg.prep) { const p = { id: novoId(), tipo: 'delivery', modo: 'retirada', em: t, aceito: t, origem: 'balcão', agendado: false, cliente: { nome: pg.nome.trim() || 'Balcão #' + num_, tel: '' }, taxa: 0, desc: d, cupom: '', pag: pg.l.length > 1 ? 'Dividido' : pg.l[0].tipo || pg.l[0].forma, pago: true, etapa: 'recebido', vendido: 1, itens: its.map(i => ({ ...i, status: 'novo' })) }; try { marcaPrevisao(p); } catch (e) { } S.pedidos.push(p); v.ped = p.id; }
+    S.vendas.push(v); log('Venda no balcão #' + num_ + ' ' + brl(tot)); const tr = pg.troco; pg = null; zera(); save();
+    modal(`<h3>Venda #${num_} feita</h3>${tr ? `<div class="pv-vi"><span>Troco</span><b>${brl(tr)}</b></div>` : `<div class="pv-vi"><span>Recebido</span><b>${brl(tot)}</b></div>`}${v.ped ? '<p class="mut">O preparo já recebeu.</p>' : ''}<div class="pv-b"><button class="btn" data-pv="cupom" data-id="${v.id}">Imprimir cupom</button><button class="btn acc hr-bt3d" data-pv="nova" id="pvNova">Nova venda <kbd>Enter</kbd></button></div>`); setTimeout(() => $$('#pvNova') && $$('#pvNova').focus(), 60);
+  }
+  function desconto() { const n = pg && pg.nome; comDono('Dar desconto nesta venda', () => { modal(`<h3>Desconto</h3><p class="mut">Total da venda: ${brl(sub())}</p><label class="f" for="pvD">Desconto em R$ ou %</label><input id="pvD" autocomplete="off" placeholder="Ex.: 5 ou 10%" value="${D.desc ? String(D.desc).replace('.', ',') : ''}"><button class="btn acc hr-bt3d" data-pv="descok" style="width:100%;margin-top:12px">Aplicar</button>`); setTimeout(() => $$('#pvD') && $$('#pvD').focus(), 60); }); return n; }
+
+  /* ---------- mesa, últimas vendas ---------- */
+  function mesa() {
+    if (!confereAntes()) return; const l = PCNumero.vis().filter(m => !m.teste).sort((a, b) => (a.status === 'livre') - (b.status === 'livre') || a.n - b.n);
+    modal(`<h3>Lançar em qual mesa?</h3><p class="mut">Vai para o preparo e entra na conta. O cliente paga no fim.</p><div class="grid">${l.map(m => `<button class="mesa ${m.status}" data-pv="lanca" data-n="${m.n}">${m.cmd ? '<small>comanda</small>' : ''}<b>${PCNumero.curto(m)}</b><span>${m.status === 'livre' ? 'livre' : brl(conta(m).resta)}</span></button>`).join('')}</div>`);
+  }
+  function lanca(n) {
+    const m = mesaByN(n); if (!m || !confereAntes() || trava('pdvm', 1500)) return; const t = now(); if (m.status === 'livre') Object.assign(m, { status: 'aberta', abertaEm: t, garcom: 'caixa', serv: true });
+    baixaEstoque(D.cart); const p = { id: novoId(), tipo: 'mesa', mesa: n, origem: 'caixa', em: t, itens: D.cart.map(i => ({ ...i, status: 'novo' })) }; try { marcaPrevisao(p); } catch (e) { } S.pedidos.push(p); log('Caixa lançou na ' + mn(n)); zera(); closeModal(); save(); toast('Lançado na ' + mn(n));
+  }
+  function vendas() {
+    const l = vendasEntre(ini(0), ini(-1)).slice().sort((a, b) => b.em - a.em).slice(0, 30);
+    modal(`<h3>Últimas vendas de hoje</h3>${l.map(v => `<div class="pv-u"><div><b>${esc(v.ref)}</b><small>${hhmm(v.em)} · ${esc(v.formas.map(f => f.tipo || f.forma).join(' + '))}</small></div><b>${brl(v.total)}</b><button class="btn" data-pv="cupom" data-id="${esc(v.id)}">Imprimir</button>${v.tipo === 'balcao' ? `<button class="btn bad" data-pv="cancela" data-id="${esc(v.id)}">Cancelar</button>` : ''}</div>`).join('') || '<p class="mut">Nenhuma venda hoje ainda.</p>'}`);
+  }
+  const acha = id => S.vendas.find(v => v.id === id);
+  function imprime(id) { const v = acha(id); if (!v) return; imprimir('Cupom', `<div class="b" style="text-align:center">${esc(v.ref)}</div><hr>${v.itens.map(i => `<div class="l b"><span>${i.qtd}x ${esc(i.nome)}</span><span>${brl(i.valor)}</span></div>${i.opc ? `<div class="s">  ${esc(i.opc)}</div>` : ''}`).join('')}<hr>${v.desc ? `<div class="l"><span>Desconto</span><span>− ${brl(v.desc)}</span></div>` : ''}${v.serv ? `<div class="l"><span>Serviço</span><span>${brl(v.serv)}</span></div>` : ''}<div class="l b"><span>TOTAL</span><span>${brl(v.total)}</span></div>${v.formas.map(f => `<div class="l"><span>${esc(f.tipo || f.forma)}</span><span>${brl(f.valor)}</span></div>`).join('')}${v.troco ? `<div class="l"><span>Troco</span><span>${brl(v.troco)}</span></div>` : ''}<div class="s" style="text-align:center">Não é documento fiscal</div>`); }
+  function cancela(id) {
+    comDono('Cancelar a venda e devolver ao estoque', () => { const v = acha(id); if (!v || v.tipo !== 'balcao') return; v.itens.forEach(i => { const p = S.produtos.find(x => x.id === i.pid); if (p && p.estoque != null) { p.estoque += i.qtd; p.esgotado = false; } }); S.vendas = S.vendas.filter(x => x.id !== id);
+      const p = v.ped && S.pedidos.find(x => x.id === v.ped); if (p && !p.fechado) { p.itens.forEach(i => { i.status = 'cancelado'; i.motivo = 'Venda cancelada'; }); p.fechado = true; } log(`Cancelou a venda ${v.ref} de ${brl(v.total)}`); save(); toast('Venda cancelada'); });
+  }
+
+  /* ---------- toques e teclas ---------- */
+  const A = {
+    mais: d => poe(d.id), menos: d => muda(+d.i, -1), soma: d => muda(+d.i, 1), cat: d => { D.cat = d.k; D.q = ''; D.y = 0; render(); }, falta: () => { D.falta = D.falta ? 0 : 1; render(); }, limpaq: () => { D.q = ''; render(); foco(); },
+    limpa: () => { const c = D.cart, x = D.desc; zera(); render(); toast('Venda limpa. Para voltar, F7'); D.esp.push({ cart: c, desc: x, t: r2(c.reduce((a, i) => a + itemTotal(i), 0) - x) }); D.esp = D.esp.slice(-6); render(); },
+    receber, procura: () => foco(), mesa, vendas, dia: () => fechamentoDia(), zap: () => GA.atZap(), ultimo: () => { if (temItem()) { D.cart.pop(); if (!D.cart.length) D.desc = 0; render(); } },
+    qtd: () => { if (!temItem()) return; const i = D.cart[D.cart.length - 1]; modal(`<h3>Quantidade</h3><p class="mut">${esc(i.nome)}</p><input id="pvI" inputmode="numeric" value="${i.qtd}" aria-label="Quantidade" style="font-size:24px;text-align:center"><button class="btn acc hr-bt3d" data-pv="qtdok" style="width:100%;margin-top:12px">Pronto</button>`); setTimeout(() => { const e = $$('#pvI'); if (e) { e.focus(); e.select(); } }, 60); },
+    qtdok: () => { const i = D.cart[D.cart.length - 1], n = Math.round(+$$('#pvI').value); if (!i || !(n >= 1 && n <= 99)) return toast('Digite de 1 a 99'); const fe = faltaEstoque([...D.cart.slice(0, -1), { ...i, qtd: n }]); if (fe) return toast(fe); i.qtd = n; closeModal(); render(); },
+    espera: () => { if (!D.cart.length) return D.esp.length ? A.volta({ i: D.esp.length - 1 }) : toast('Nenhuma venda para guardar'); D.esp.push({ cart: D.cart, desc: D.desc, t: total() }); D.esp = D.esp.slice(-6); zera(); render(); toast('Venda em espera'); },
+    volta: d => { const e = D.esp.splice(+d.i, 1)[0]; if (!e) return; if (D.cart.length) D.esp.push({ cart: D.cart, desc: D.desc, t: total() }); D.cart = e.cart; D.desc = e.desc || 0; render(); },
+    forma: d => forma(+d.i), tiraf: d => { pg.l.splice(+d.i, 1); pg.troco = 0; pinta(); }, qr: () => { const v = Math.min(num($$('#pvV').value) || resta(), resta()); $$('#pvQr').innerHTML = `<div class="qr" style="margin:12px auto">${qrSVG(PCPix.brcode(S.loja, v, 'BALCAO'))}</div><p class="mut center">${brl(v)}. Confira no banco antes de tocar em Pix.</p>`; },
+    desc: desconto, descok: () => { const t = $$('#pvD').value, n = num(t), v = /%/.test(t) ? r2(sub() * n / 100) : n; if (v > sub()) return toast('O desconto é maior que a venda'); D.desc = v; render(); if (total() <= 0) { toast('Venda sem valor: cancele em vez de dar tudo de desconto'); D.desc = 0; closeModal(); return render(); } receber(); },
+    lanca: d => lanca(+d.n), cupom: d => imprime(d.id), cancela: d => cancela(d.id), nova: () => { closeModal(); foco(); }, vercupom: () => { const c = $$('#pdvC'); c && c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  };
+  const foco = () => { const q = $$('#pdvQ'); if (q && matchMedia('(pointer:fine)').matches) { q.focus(); q.select(); } else if (q) q.focus(); };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-pv]'); if (b && !b.disabled && A[b.dataset.pv]) A[b.dataset.pv](b.dataset); });
+  const TEC = Object.fromEntries(T.map(([a, k]) => [k, a])), ALT = { 1: ['caixa', 'venda'], 2: ['caixa', 'pedidos'], 3: ['caixa', 'contas'], 4: ['garcom'], 5: ['cozinha'] };
+  addEventListener('keydown', e => {
+    if (!on() || ui.view === 'cliente' || document.querySelector('.irp')) return; const m = modal_();
+    if (e.altKey && !e.ctrlKey && ALT[e.key] && !m) { const [v, a] = ALT[e.key]; e.preventDefault(); if (a) { ui.cx.aba = a === 'pedidos' && !cozCx() ? 'contas' : a; ui.atd.on = false; } return setView(v); }
+    if (!aqui()) return;
+    if (m) { if ($$('#pvV') && /^F[1-4]$/.test(e.key)) { e.preventDefault(); return forma(+e.key[1] - 1); } if (e.key === 'Enter') { const a = $$('#pvI') ? 'qtdok' : $$('#pvD') ? 'descok' : ''; if (a) { e.preventDefault(); A[a](); } } else if (e.key === 'Escape') closeModal(); return; }
+    if (TEC[e.key]) { e.preventDefault(); return A[TEC[e.key]]({}); }
+    const q = e.target.id === 'pdvQ'; if (q && e.key === 'Enter') { e.preventDefault(); if (!D.q.trim()) return; const p = lista().l.find(p => !p.esgotado); return p ? poe(p.id) : toast('Nada com esse nome'); } if (q && e.key === 'Escape') { D.q = ''; render(); return; }
+    if (!q && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && /[\p{L}\d]/u.test(e.key) && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) foco();   // começou a digitar: vai para a busca
+  });
+  window.PCPdv = { on, tela, aqui };
+  if (aqui()) render();   // a primeira tela é desenhada antes deste arquivo chegar
+})();
