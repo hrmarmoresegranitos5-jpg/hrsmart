@@ -36,10 +36,13 @@ H2=lambda t:f"[...document.querySelectorAll('h3,h2')].find(e=>/{t}/.test(e.inner
 CK="[...document.querySelectorAll('.hr-chave-l')].find(e=>/%s/.test(e.innerText))"
 E1="exE1b2c3d4e5f6g7h8";D1="exD1b2c3d4e5f6g7h8"
 cli=lambda q,**k:dict(ap='cli',r='C',quem=(q,G[q][2]),**k)
+PJ="Object.values(__rob.R.S.ped).find(p=>p.nome==='Josefa Ramos')"
+PEDJ=pn('josefa',J1,'Quero sim','só isso',LOC,'centro, casa azul, pix','pode mandar')+f"window.OK=(async()=>{{const m=await import('/hr/roberto/rede.js'),p=()=>{PJ};m.faz('ped.pega',{{p:p().id}});for(const i of p().itens)m.faz('item.ok',{{p:p().id,item:i.id}});m.faz('ped.pronto',{{p:p().id,vol:2}});demo.conf=p().st}})();"
 RO0=H2('O que faltou')+'.getBoundingClientRect().top+scrollY-330'
 C={
 'abre':dict(),
-'duas':dict(ap='alto',r='',r2='C',cap=0,tit='WhatsApp e painel juntos',quem=('josefa','Josefa'),prep2=cl('josefa'),ev=[(.05,'js2',f"escreve({J(J1)})"),(.24,'js2',f"fala({J(J1)})"),(.36,'js2',"dig()"),(.56,'js2',"ela()"),(.68,'tap',f"document.querySelector('[data-a=abreconv][data-x=\"{G['josefa'][0]}\"]')")]),
+'numero':cli('josefa',cap=0,tit='Sem baixar aplicativo',prep=cl('josefa')+"lista(1)",ev=[(.56,'tap',Q('#abre')),(.58,'js',"sai()")],selo=(.72,'Só o WhatsApp',1,1590)),
+'duas':dict(ap='alto',r='',r2='C',cap=0,tit='A mensagem chega no painel',quem=('josefa','Josefa'),prep2=cl('josefa'),ev=[(.05,'js2',f"escreve({J(J1)})"),(.24,'js2',f"fala({J(J1)})"),(.36,'js2',"dig()"),(.56,'js2',"ela()"),(.68,'tap',f"document.querySelector('[data-a=abreconv][data-x=\"{G['josefa'][0]}\"]')")]),
 'josefa':cli('josefa',cap=0,tit='Pediu arroz? E o feijão?',prep=cl('josefa'),ev=[(.02,'js',f"escreve({J(J1)})"),(.12,'js',f"fala({J(J1)})"),(.24,'js',"dig()"),(.42,'js',"ela()")],selo=(.72,'Ofereceu feijão!',1,1590)),
 'sim':cli('josefa',cap=0,tit='Vendeu mais um item',prep=cl('josefa',J1),ev=[(.05,'js',"escreve('Quero sim')"),(.2,'js',"fala('Quero sim')"),(.32,'js',"dig()"),(.5,'js',"ela()")],selo=(.6,'+ 1 feijão',1,1590)),
 'churras':cli('carlos',cap=0,tit='Churrasco pra 10',prep=cl('carlos'),ev=[(.02,'js',"escreve('Oi! Quero fazer um churrasco pra 10 pessoas')"),(.16,'js',"fala('Oi! Quero fazer um churrasco pra 10 pessoas')"),(.3,'js',"dig()"),(.5,'js',"ela()")],selo=(.76,'Lista pronta!',1,1590)),
@@ -58,8 +61,8 @@ C={
 'falta':dict(cap=3,tit='Faltou? Troca na hora',r='',prep=PG+f"scrollTo(0,{SP('Arroz')}.getBoundingClientRect().top+scrollY-330)",ev=[(.12,'tap',SP('Arroz','.nt')),(.42,'tap',"document.querySelectorAll('#folha .row')[0]"),(.76,'js',"demo.cliente('5574900000016','pode ser')")],selo=(.8,'O cliente aceitou!',1,1240)),
 'pronto':dict(cap=3,tit='Compra pronta',r='',prep=PG+MK([('Tomate',1),('Alface',0),('Peito',1),('mussarela',1),('Arroz',0),('Guaraná',0)]),ev=[(.22,'tap',A('pronto')),(.58,'tap',A('vol','[data-x="2"]'))],selo=(.72,'Pode entregar!',1,1240)),
 'entrega':dict(cap=4,tit='O entregador na rua',r='',prep="demo.sou('e4');"+aba('ent')+f"scrollTo(0,{H2('Prontas')}.getBoundingClientRect().top+scrollY-150)",ev=[(.5,'tap',A('sai'))],selo=(.66,'Saiu pra entrega',1,1480)),
+'segue':dict(ap='alto',cap=4,tit='Aviso no WhatsApp',r='',r2='C',quem=('josefa','Josefa'),prep=PEDJ+aba('ped'),prep3=cl('josefa'),ev=[(.36,'js',f"(async()=>{{const m=await import('/hr/roberto/rede.js'),p={PJ};m.faz('ped.sai',{{p:p.id,ent:'e4'}})}})()")],selo=(.5,'Saiu pra entrega!',1,1540,1)),
 'troco':dict(cap=4,tit='Troco sem erro',r='',prep="demo.sou('e4');"+aba('ent')+A('recebe')+".click()",ev=[(.3,'js',VAL('#rec-v','1')),(.36,'js',VAL('#rec-v','10')),(.42,'js',VAL('#rec-v','100')),(.82,'tap',A('fim'))]),
-'segue':dict(ap='alto',cap=4,tit='O cliente acompanha',r='',r2='#a/'+E1,prep=aba('ped'),ev=[(.42,'js',f"(async()=>{{const m=await import('/hr/roberto/rede.js');m.faz('ped.sai',{{p:'{E1}',ent:'e4'}})}})()")],selo=(.55,'Saiu pra entrega!',1,1240,1)),
 'dia':dict(ap='note',cap=5,tit='Quanto vendeu hoje',r='',prep=sub('resumo')+DIA,cam=[(.12,1.6,'[data-a=irped]'),(.52,1.7,'@Vendido por')],selo=(.72,'+ R$ 84,30 no dia',1,1490)),
 'acerto':dict(cap=5,tit='Nada passa batido',r='',prep=sub('resumo')+DIA+f"scrollTo(0,{RO0})",ev=[(.46,'js',aba('ent')+"scrollTo(0,1e6)")],selo=(.68,'Quanto cobrar dele',1,1440)),
 'precos':dict(cap=5,tit='Preço novo na hora',r='',prep=sub('produtos')+VAL('#bp','arroz')+";",ev=[(.14,'tap',"[...document.querySelectorAll('.row')].find(e=>/1 5kg/.test(e.innerText))"),(.38,'js',"window.PRE('25,90')"),(.66,'tap',Q('#folha form .b.p'))],selo=(.76,'Já está valendo!',1,1240)),
@@ -67,10 +70,10 @@ C={
 'liga':dict(cap=5,tit='Do seu jeito',r='',prep=sub('atendente'),ev=[(.22,'tap',CK%'combina'),(.62,'tap',CK%'udio')]),
 'fim':dict()}
 PASSO="""async dt=>{for(const a of document.getAnimations()){if(!a.timeline||a.timeline.constructor.name!=='DocumentTimeline')continue;if(!a._m){a._m=1;a.pause();if(a.currentTime==null)a.currentTime=0}else{try{a.currentTime=+a.currentTime+dt;const f=a.effect.getComputedTiming();if(+a.currentTime>=f.endTime&&f.endTime!==Infinity)a.finish()}catch(e){}}}}"""
-INI=.06;L=[];g0=0;ucap=None
+INI=.25;L=[];g0=0;ucap=None
 for k in C:
     c=C[k];c['novo']=1 if c.get('cap')!=ucap else None;ucap=c.get('cap',ucap)
-    d=sf.info(f'vz/{k}.wav').duration;dur=round((INI+d+(1.2 if k=='fim' else .1))*30)/30;L.append((k,g0,dur));g0+=dur
+    d=sf.info(f'vz/{k}.wav').duration;dur=round((INI+d+(1.8 if k=='fim' else .5))*30)/30;L.append((k,g0,dur));g0+=dur
     c['ev']=[(round(e[0]*dur,2),)+tuple(e[1:]) for e in c.get('ev',[])]
     if c.get('selo'):c['selo']=(round(c['selo'][0]*dur,2),)+tuple(c['selo'][1:])
 json.dump({'selos':{k:c['selo'][0] for k,c in C.items() if c.get('selo')},'L':L,'tot':g0,'ini':INI,'toques':{k:[[e[0],'msg' if e[1] in('js','js2') and ('fala(' in e[2] or 'ela()' in e[2] or 'demo.cliente' in e[2]) else e[1]] for e in C[k]['ev']] for k in C}},open('linha.json','w'));print('total',round(g0,1))
@@ -89,6 +92,7 @@ with sync_playwright() as P:
             if o.get('prep2'):f2.evaluate(o['prep2']+';0')
             f.evaluate("window.PRE=v=>{const i=[...document.querySelectorAll('#folha input')].find(i=>/26,90/.test(i.value));if(i){i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))}}")
             if o.get('prep'):f.evaluate(o['prep']+';0');time.sleep(.3);p.clock.run_for(500);0
+            if o.get('prep3'):time.sleep(.3);print('st',f.evaluate('window.OK.then(()=>demo.conf)'));f2.evaluate(o['prep3'])
             p.clock.run_for(900);time.sleep(.2);[q.evaluate("document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}})") for q in fs]
         else:time.sleep(.5)
         n=round(dur*30);ev=sorted(o['ev'],key=lambda e:e[0]);tq=[(e[0],e[2],e[1]) for e in ev if e[1] in('tap','tap2')];cams=[(round(q[0]*dur,2),)+tuple(q[1:]) for q in o.get('cam',[])];cf=set();feitos=set();marc=set();rol=None

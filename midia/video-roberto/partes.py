@@ -1,6 +1,6 @@
 # junta as cenas e corta o vídeo em partes de até 58 s, sempre na troca de cena (Instagram)
 import json,subprocess,sys
-NOME=sys.argv[1] if len(sys.argv)>1 else 'video';MAX=58
+NOME=sys.argv[1] if len(sys.argv)>1 else 'video';MAX=57
 sh=lambda c:subprocess.run(c,shell=True,check=True)
 L=json.load(open('linha.json'))['L'];tot=sum(x[2] for x in L);np=int(-(-tot//MAX));alvo=tot/np
 ps=[[]];ac=0
