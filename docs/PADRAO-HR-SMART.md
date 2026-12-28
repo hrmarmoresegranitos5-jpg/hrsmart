@@ -10,7 +10,7 @@ com tudo marcado.
 - [ ] **Regras do Firestore/Storage** escritas e versionadas no repositório (`firestore.rules`, `storage.rules`), nunca "allow read, write: if true".
       Cada coleção: quem lê, quem escreve, com que campos. Público só o que a loja mostra (produtos, vitrine) e criação controlada (pedidos, avaliações, avisos).
 - [ ] **Dados de uma loja só acessíveis pela própria loja** (dono/equipe da loja). Testar com outra conta.
-- [ ] **PIN de dono/fiscal**: hash forte (PBKDF2 com sal, ≥100 mil voltas, via WebCrypto), nunca hash simples; bloqueio de 5 min após 5 erros; o hash só legível pela equipe da loja.
+- [ ] **PIN de dono/fiscal**: 8 caracteres com letras e números para o dono (regra 13 do `PADRAO-LOJA-HR.md`); hash forte (PBKDF2 com sal, ≥100 mil voltas, via WebCrypto), nunca hash simples; bloqueio de 5 min após 5 erros; o hash só legível pela equipe da loja.
 - [ ] **Limite de tentativas** em login e PIN; mensagens de erro que não revelam se o e-mail existe.
 - [ ] **Chaves de API** (Gemini, Cosmos, etc.) só no aparelho do dono ou em Cloud Function; nunca no repositório público. `firebase-config` público é ok (é feito para isso), desde que as regras estejam certas.
 - [ ] **Ações sensíveis** (cancelar venda, desconto acima do limite, sangria, fechar caixa, excluir) pedem senha e ficam registradas (quem, quando, o quê).
