@@ -1,8 +1,8 @@
-# Grava a narração do vídeo e salva no ramo voz-provedor4-pronta
+# Grava a narração do vídeo e salva no ramo voz-provedor5-pronta
 name: Voz do video
 on:
   push:
-    branches: [voz-provedor4-pedido]
+    branches: [voz-provedor5-pedido]
 permissions:
   contents: write
 jobs:
@@ -11,8 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install edge-tts==7.*
-      - run: python midia/gerar_voz.py midia/roteiro-provedor-4.json
+      - run: python midia/gerar_voz.py midia/roteiro-provedor-5.json
       - run: |
           mkdir -p /tmp/v && cp -r midia/voz /tmp/v/
           git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
-          git checkout --orphan voz-provedor4-pronta && git rm -rqf . && cp -r /tmp/v/voz . && git add voz && git commit -qm "Narração do vídeo" && git push -f origin voz-provedor4-pronta
+          git checkout --orphan voz-provedor5-pronta && git rm -rqf . && cp -r /tmp/v/voz . && git add voz && git commit -qm "Narração do vídeo" && git push -f origin voz-provedor5-pronta
