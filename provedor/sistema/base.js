@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   window.REAL = true;
-  const TESTE = window.PROV_TESTE, SRV = TESTE?.srv || 'https://hrsmart-provedor.giliardhangel18.workers.dev', WS = SRV.replace(/^http/, 'ws'), VER = 15, DIA = 864e5, $ = (q, r = document) => r.querySelector(q), x = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const TESTE = window.PROV_TESTE, SRV = TESTE?.srv || 'https://hrsmart-provedor.giliardhangel18.workers.dev', WS = SRV.replace(/^http/, 'ws'), VER = 16, DIA = 864e5, $ = (q, r = document) => r.querySelector(q), x = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const FB = 'https://www.gstatic.com/firebasejs/10.12.2/', CFG = { apiKey: 'AIzaSyAIqfm-0E_aEMCpSFMURfrhifI1XFhqK1E', authDomain: location.hostname === 'hrsmart.app.br' ? 'hrsmart.app.br' : 'hr-smart-barbearia.firebaseapp.com', projectId: 'hr-smart-barbearia', appId: '1:136256032033:web:14cc71f58d5bcfb95b4260' }; // pública por natureza: quem protege é o servidor
   const le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, poe = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } };
   const HR = new URLSearchParams(location.search).has('hr'), hoje = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
@@ -44,7 +44,7 @@
     if (r.st !== 200) return telaEntrar(); usuario = r.email; const l = r.l || []; if (!l.length) return quadro(`<h1>Falta liberar</h1><p class="sv">O e-mail <b>${x(r.email)}</b> ainda não está na equipe de nenhum provedor. Peça ao dono para colocar em Equipe.</p><button class="b g p" data-en="denovo">Já me liberaram</button><div class="en-l"><button data-en="sair">Usar outro e-mail</button></div>`, 'fora');
     if (l.length === 1) return comeca({ ...l[0], email: r.email }); quadro(`<h1>Qual provedor?</h1>${l.map(q => `<button class="b g" data-en="escolhe" data-s="${x(q.slug)}" data-n="${x(q.nome)}">${x(q.nome)}</button>`).join('')}<div class="en-l"><button data-en="sair">Usar outro e-mail</button></div>`);
   }
-  async function sair(limpa) { try { ws?.close(); } catch { } vez++; if (limpa && ent) await apagaBanco(ent.slug); poe('provr', null); try { await fa?.signOut(auth); } catch { } location.replace(location.pathname + (HR ? '?hr' : '')); }
+  async function sair(limpa) { try { ws?.close(); } catch { } vez++; if (limpa && ent) { await window.PROVR?.fechaFotos?.(); await apagaBanco(ent.slug); await apagaFotos(ent.slug); } poe('provr', null); try { await fa?.signOut(auth); } catch { } location.replace(location.pathname + (HR ? '?hr' : '')); }
 
   // ---------- cópia no aparelho (IndexedDB aguenta a base inteira; localStorage não) ----------
   const pr = r => new Promise((k, n) => { r.onsuccess = () => k(r.result); r.onerror = () => n(r.error); }); let bd = null;
@@ -52,7 +52,7 @@
   let fila = new Map(), limpar = 0, gt = 0; function guarda() { if (!bd) return; try { const t = bd.transaction(['r', 'm'], 'readwrite'), r = t.objectStore('r'), m = t.objectStore('m'); if (limpar) r.clear(); limpar = 0; for (const [k, v] of fila) v === null ? r.delete(k) : r.put(v, k); fila.clear(); m.put({ s: seq, vv, eu, equipe, n: meuN }, 'info'); m.put([...pend()], 'pend'); } catch (e) { console.warn('cópia', e); } } const guardaJa = () => { clearTimeout(gt); gt = setTimeout(guarda, 40); };
 
   // ---------- dados ----------
-  const LI = { clientes: 'id', faturas: 'id', os: 'id', conv: 'id', caixas: 'id', est: 'id', planos: 'id', quedas: 'ini', contas: 'id', ats: 'id', movs: 'id', acordos: 'id', cxs: 't', docs: 'id', saiu: 'sid', notas: 'id' }, ORD = { os: (a, b) => (b.cr || 0) - (a.cr || 0) || b.id - a.id, planos: (a, b) => a.mega - b.mega, caixas: (a, b) => String(a.id).localeCompare(b.id, 'pt', { numeric: true }), movs: (a, b) => b.t - a.t, cxs: (a, b) => b.t - a.t, ats: (a, b) => b.t - a.t, quedas: (a, b) => b.ini - a.ini, saiu: (a, b) => (b.t || 0) - (a.t || 0) };
+  const LI = { clientes: 'id', faturas: 'id', os: 'id', conv: 'id', caixas: 'id', est: 'id', planos: 'id', quedas: 'ini', contas: 'id', ats: 'id', movs: 'id', acordos: 'id', cxs: 't', docs: 'id', saiu: 'sid', notas: 'id', fotos: 'id' }, ORD = { os: (a, b) => (b.cr || 0) - (a.cr || 0) || b.id - a.id, planos: (a, b) => a.mega - b.mega, caixas: (a, b) => String(a.id).localeCompare(b.id, 'pt', { numeric: true }), movs: (a, b) => b.t - a.t, cxs: (a, b) => b.t - a.t, ats: (a, b) => b.t - a.t, quedas: (a, b) => b.ini - a.ini, saiu: (a, b) => (b.t || 0) - (a.t || 0) };
   const PAD = { cfg: { confianca: 1, multa: 1 }, regua: [[-3, 1], [0, 1], [3, 1], [7, 1], [12, 0]], tecs: [], mod: {}, bairros: [], empresa: {} }, FORA = new Set(['v', 'dia', 'vidro', 'vmodo', 'prox', 'imp', 'msgs', 'indicados']), cd = v => String(v).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40);
   let srv = new Map(), cur = new Map(), seq = 0, vv = '', eu = { ve: {} }, equipe = [], meuN = 0, voo = null, B; const mes = d => 'jan,fev,mar,abr,mai,jun,jul,ago,set,out,nov,dez'.split(',')[d];
   function novoB() {
@@ -89,6 +89,7 @@
     s.onmessage = e => { if (v !== vez) return; ouvi = Date.now(); let o; try { o = JSON.parse(e.data); } catch { return; } trata(o); }; s.onclose = s.onerror = e => { if (v !== vez) return; vez++; ws = null; pronto = 0; voo = null; pinta(); if (e.code === 4009) return outraAba(); if (e.code !== 4403 && e.code !== 4404) depois(e.code === 4401); };
   }
   let novoTk = 0; const depois = nt => { novoTk = nt; clearTimeout(tm); tm = setTimeout(() => liga(novoTk), Math.min(20000, 800 * 1.7 ** tenta++)); };
+  const apagaFotos = s => new Promise(k => { const r = indexedDB.deleteDatabase('provrf-' + s); r.onsuccess = r.onerror = r.onblocked = k; });
   const eid = () => { let i = le('provr-ap1'); if (!i) poe('provr-ap1', i = [...crypto.getRandomValues(new Uint8Array(12))].map(b => (b % 36).toString(36)).join('')); return i; }, outraAba = () => quadro('<h1>Aberto em outra janela</h1><p class="sv">O sistema está aberto em outra aba ou janela deste aparelho.</p><button class="b g p" data-en="aqui">Usar aqui</button>', 'aba');
   let chega = null, motivos = []; function trata(o) {
     if (o.t === 'tudo') {
@@ -101,8 +102,8 @@
       if (!voo || voo.i !== o.i) return; const m = voo.m; voo = null; fechaJa2(); let mexeu = 0; const trocaR = (k, n) => { const s = m.has(k) ? m.get(k) : ou(srv.get(k)), c = ou(cur.get(k)); poeSrv(k, n); const f = refaz(k, s, c, n); if (f !== c) { poeCur(k, f); poeReg(k, f); mexeu = 1; } };
       for (const k in o.d) trocaR(k, o.d[k]); for (const k in o.nao) { trocaR(k, o.nao[k].v); mexeu = 2; motivos.push([k, o.nao[k].pq]); } seq = Math.max(seq, o.s); guardaJa(); if (mexeu) redes(); if (motivos.length) { window.PROVR?.recusou?.(motivos); motivos = []; } manda1(); return pinta();
     }
-    if (o.t === 'gente') { gente = o.l; return window.PROVR?.gente?.(gente); } if (o.t === 'equipe') { equipe = o.l; return redes(); } if (o.t === 'membro' || o.t === 'aud') return window.PROVR?.[o.t]?.(o); if (o.t === 'entrar') return;
-    if (o.t === 'fora') { vez++; clearTimeout(tm); ligado = 0; const s = ent.slug; poe('provr', null); return apagaBanco(s).then(() => { ent = null; quadro('<h1>Seu acesso foi retirado</h1><p class="sv">Os dados saíram deste aparelho. Se foi engano, fale com o dono do provedor.</p><button class="b g p" data-en="sair">Entrar com outro e-mail</button>', 'fora'); }); }
+    if (o.t === 'gente') { gente = o.l; return window.PROVR?.gente?.(gente); } if (o.t === 'equipe') { equipe = o.l; return redes(); } if (o.t === 'membro' || o.t === 'aud' || o.t === 'foto' || o.t === 'fotook') return window.PROVR?.[o.t]?.(o); if (o.t === 'entrar') return;
+    if (o.t === 'fora') { vez++; clearTimeout(tm); ligado = 0; const s = ent.slug; poe('provr', null); return Promise.resolve(window.PROVR?.fechaFotos?.()).then(() => apagaFotos(s)).then(() => apagaBanco(s)).then(() => { ent = null; quadro('<h1>Seu acesso foi retirado</h1><p class="sv">Os dados saíram deste aparelho. Se foi engano, fale com o dono do provedor.</p><button class="b g p" data-en="sair">Entrar com outro e-mail</button>', 'fora'); }); }
     if (o.t === 'pausado') { vez++; clearTimeout(tm); return quadro('<h1>Sistema em pausa</h1><p class="sv">Seus dados estão guardados. Fale com a HR Smart para voltar a usar.</p><button class="b g p" data-en="aqui">Tentar de novo</button>', 'pausa'); } if (o.t === 'nada') return sair(1);
   }
   const PESO = ['planos', 'caixas', 'clientes', 'acordos'], peso = k => { const i = PESO.indexOf(k.split('/')[0]); return i < 0 ? 9 : i; };   // quem depende de outro sobe depois
