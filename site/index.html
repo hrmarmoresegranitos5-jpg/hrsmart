@@ -5,7 +5,7 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="HR Smart"><meta property="og:title" content="HR Smart · Sistemas para o seu negócio"><meta property="og:description" content="Teste agora, sem cadastro e com dados de exemplo."><meta property="og:image" content="https://hrsmart.app.br/kit/previas/hr-smart.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HR Smart · Sistemas para o seu negócio</title>
-<meta name="description" content="Sistemas simples para barbearias e mercadinhos: agenda, fila, caixa, estoque e WhatsApp. Teste agora com dados de exemplo.">
+<meta name="description" content="Sistemas simples para barbearia, mercadinho, padaria, lanchonete, estúdio de beleza, ateliê, marmoraria, loja de celulares e provedor. Teste agora com dados de exemplo.">
 <meta name="theme-color" content="#0d0f14">
 <link rel="apple-touch-icon" href="../kit/marca/hr-icone-180.png"><link rel="icon" href="img/icon-192.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -76,6 +76,17 @@ footer .w { display: flex; justify-content: space-between; gap: 10px; flex-wrap:
 header.rolou .w { height: 54px; }
 header .w { transition: height .25s; }
 
+.todos { padding: 56px 0 20px; border-top: 1px solid var(--ln); }
+.todos h2 { font-size: clamp(24px, 3.5vw, 32px); letter-spacing: -.02em; text-align: center; }
+.todos .sub { color: var(--mut); text-align: center; margin: 8px 0 24px; }
+.lj { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.lj-c { display: flex; flex-direction: column; background: var(--cx); border: 1px solid var(--ln); border-radius: 18px; overflow: hidden; transition: transform .15s, border-color .15s; }
+.lj-c:hover { transform: translateY(-2px); border-color: #3a4156; } .lj-c:focus-visible { outline: 3px solid var(--az); outline-offset: 3px; }
+.lj-c img { display: block; width: 100%; height: auto; } .lj-c b { font-size: 17px; margin: 14px 16px 4px; } .lj-c span { color: var(--mut); font-size: 14.5px; margin: 0 16px; flex: 1; }
+.lj-c i { font-style: normal; font-weight: 700; font-size: 15px; min-height: 44px; display: grid; place-items: center; margin: 14px 16px 16px; border-radius: 12px; border: 1px solid var(--ln); background: var(--cx2); }
+@media (max-width: 560px) { .lj { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .lj-c { transition: none; } .lj-c:hover { transform: none; } }
+
 </style>
 <link rel="stylesheet" href="../kit/efeitos.css?v=4">
 <style>:root{--hre-cor:#6c7bff}</style>
@@ -84,7 +95,7 @@ header .w { transition: height .25s; }
 <body data-volta-topo>
 <header data-topo-fixo><div class="w">
   <a class="marca" href="#"><img src="img/icon-192.png?v=2" alt="">HR Smart</a>
-  <nav><a href="#barbearia">Barbearia</a><a href="#mercadinho">Mercadinho</a><a href="baixar.html">Baixar</a><a href="#contato">Contato</a></nav>
+  <nav><a href="#barbearia">Barbearia</a><a href="#mercadinho">Mercadinho</a><a href="#sistemas">Todos</a><a href="baixar.html">Baixar</a><a href="#contato">Contato</a></nav>
   <a class="bt pri" href="baixar.html" style="padding:9px 15px;font-size:14px">Baixar</a>
 </div></header>
 
@@ -93,7 +104,7 @@ header .w { transition: height .25s; }
   <span class="tag">Feito em Pilão Arcado · BA</span>
   <h1>Sistemas simples que <span>organizam o seu negócio</span></h1>
   <p>Agenda, fila, caixa, estoque e WhatsApp num lugar só. No computador e no celular, fácil para quem não é de tecnologia. Teste agora, sem cadastro, com dados de exemplo.</p>
-  <div class="bts"><a class="bt pri" href="#barbearia" data-ima>Ver os sistemas</a><a class="bt" href="baixar.html">Baixar os aplicativos</a><a class="bt" href="https://ig.me/m/hrsmart.sistemas" target="_blank" rel="noopener" data-wa>Falar com a HR Smart</a></div>
+  <div class="bts"><a class="bt pri" href="#sistemas" data-ima>Ver os sistemas</a><a class="bt" href="baixar.html">Baixar os aplicativos</a><a class="bt" href="https://ig.me/m/hrsmart.sistemas" target="_blank" rel="noopener" data-wa>Falar com a HR Smart</a></div>
 </div></section>
 
 <section class="sis" id="barbearia"><div class="w grade" data-surge="filhos">
@@ -137,6 +148,21 @@ header .w { transition: height .25s; }
     <p class="nota">Versão de teste com um mercadinho de exemplo. Os dados ficam só no seu aparelho.</p>
   </div>
   <div class="tela" data-inclina="5"><div class="bar"><i></i><i></i><i></i></div><img src="img/mercadinho.webp" alt="Tela do caixa do sistema do mercadinho" width="1366" height="820" loading="lazy"></div>
+</div></section>
+
+<section class="todos" id="sistemas"><div class="w">
+  <h2>Mais sistemas prontos</h2>
+  <p class="sub">Toque em um para testar. Tudo com dados de exemplo, sem cadastro.</p>
+  <div class="lj" data-surge="filhos">
+    <a class="lj-c" id="s-estudio" href="../unhas/index.html?demo&loja=Est%C3%BAdio%20Modelo" target="_blank" rel="noopener"><img src="../kit/previas/unhas-2.jpg" alt="" width="1200" height="630" loading="lazy"><b>Estúdio de beleza</b><span>Unhas, sobrancelhas e cílios: agenda, clientes, caixa e manutenção.</span><i>Testar</i></a>
+    <a class="lj-c" id="s-pedidocerto" href="../pedidocerto/" target="_blank" rel="noopener"><img src="../kit/previas/pedidocerto.jpg" alt="" width="1200" height="630" loading="lazy"><b>Pedido Certo</b><span>Lanchonete e bar: cardápio na mesa por QR Code, garçom, cozinha e entrega.</span><i>Testar</i></a>
+    <a class="lj-c" id="s-padaria" href="../mercadinho/padaria.html" target="_blank" rel="noopener"><img src="../kit/previas/padaria.jpg" alt="" width="1200" height="630" loading="lazy"><b>Padaria</b><span>Caixa com produto por peso, comandas, encomendas e produção.</span><i>Testar</i></a>
+    <a class="lj-c" id="s-marmoraria" href="../marmoraria/index.html?demo" target="_blank" rel="noopener"><img src="../kit/previas/marmoraria.jpg" alt="" width="1200" height="630" loading="lazy"><b>Marmoraria</b><span>Orçamento com medidas e bordas, catálogo de pedras e produção.</span><i>Testar</i></a>
+    <a class="lj-c" id="s-atelie" href="../atelie/index.html?demo" target="_blank" rel="noopener"><img src="../kit/previas/atelie.jpg" alt="" width="1200" height="630" loading="lazy"><b>Ateliê</b><span>Encomendas com medidas e provas, tecidos por metro e fotos.</span><i>Testar</i></a>
+    <a class="lj-c" id="s-celulares" href="../celulares/index.html?demo" target="_blank" rel="noopener"><img src="../kit/previas/celulares.jpg" alt="" width="1200" height="630" loading="lazy"><b>Loja de celulares</b><span>Estoque por IMEI, venda com entrada e parcelas, e vitrine.</span><i>Testar</i></a>
+    <a class="lj-c" id="s-fotos" href="../fotos/index.html?demo" target="_blank" rel="noopener"><img src="../kit/previas/fotos.jpg" alt="" width="1200" height="630" loading="lazy"><b>Fotos na nuvem</b><span>Tire a foto sem encher o celular e mande um álbum por link.</span><i>Testar</i></a>
+    <a class="lj-c" id="s-provedor" href="https://ig.me/m/hrsmart.sistemas" data-wa target="_blank" rel="noopener"><img src="../kit/previas/provedor-sistema-2.jpg" alt="" width="1200" height="630" loading="lazy"><b>Provedor de internet</b><span>Clientes, cobrança, visitas do técnico e aplicativo do cliente.</span><i>Pedir uma demonstração</i></a>
+  </div>
 </div></section>
 
 <section class="mais"><div class="w">
