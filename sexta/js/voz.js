@@ -1,9 +1,10 @@
 // Voz do Sexta-feira: fala já gravada (sexta/voz), voz própria que roda no aparelho (kit/voz, sem limite) ou voz natural do Gemini. Voz do Google só se ele escolher.
 // O som passa por um medidor: a esfera se mexe com a voz de verdade.
 const PASTA = new URL('../voz/', import.meta.url).href;
-export const VOZES = [['propria', 'Própria do Sexta-feira (sem limite)'], ['Charon', 'Sereno'], ['Orus', 'Firme'], ['Algieba', 'Suave'], ['Iapetus', 'Claro']];
-const MODELOS = ['gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
-let ctx = null, atual = null, vez = 0, lista = null, descanso = 0; const prontas = new Map(), fora = new Set();
+export const VOZES = [['Charon', 'Natural, sereno'], ['Orus', 'Natural, firme'], ['Algieba', 'Natural, suave'], ['Iapetus', 'Natural, claro'], ['propria', 'Do aparelho dele, sem limite']];
+// cada modelo tem o seu limite grátis: acabou um, vai para o próximo
+const MODELOS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'], cheio = {};
+let ctx = null, atual = null, vez = 0, lista = null; const prontas = new Map(), fora = new Set();
 // o que a voz lê errado, escrito como se fala (a tela continua normal): HR virava "hora"
 export const paraFala = t => String(t).replace(/\bH\.?\s?R\b\.?/g, 'Agá Érre').replace(/\bHangel\b/g, 'Rangel').replace(/\bIMEI\b/g, 'imei').replace(/\bPDV\b/g, 'pê dê vê').replace(/\bIA\b/g, 'i á').replace(/\bPC\b/g, 'pê cê').replace(/\bPIN\b/g, 'pin');
 export const codigo = t => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(t)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };   // o mesmo de kit/apresentacao
@@ -61,24 +62,42 @@ export async function falarPropria(texto, { ritmo = 1, fim, ...o }) {
   const toca = async i => { if (eu !== vez) return; if (i >= sons.length) return fim?.(); const d = await sons[i]; if (eu !== vez) return; if (d.erro) return toca(i + 1); tocar(buf(d), eu, { ...o, fim: () => toca(i + 1) }); };
   toca(0); return true;
 }
+const JEITO = 'Português do Brasil, sotaque neutro. Assistente de uma sala de controle: homem adulto, educado, calmo, seguro, ritmo ágil e um humor seco bem leve, sem exagero e sem animação de propaganda.';
+// falas curtas que se repetem ficam guardadas no aparelho: saem na hora e não gastam o limite
+const GUARDA = 'hr-falas-1', chaveFala = k => `${PASTA}guardada/${codigo(k)}`;
+async function guardada(k) { if (prontas.has(k)) return prontas.get(k); try { const r = await (await caches.open(GUARDA)).match(chaveFala(k)); return r ? new Int16Array(await r.arrayBuffer()) : null; } catch { return null; } }
+async function guarda(k, texto, pcm) {
+  if (prontas.size > 12) prontas.delete(prontas.keys().next().value); prontas.set(k, pcm); if (/\d/.test(texto) || texto.length > 140) return;
+  try { const c = await caches.open(GUARDA), ks = await c.keys(); if (ks.length > 80) await c.delete(ks[0]); await c.put(chaveFala(k), new Response(pcm.slice().buffer)); } catch { }
+}
+// toca o som conforme ele chega: não espera a frase inteira ficar pronta
+function fluxo(eu, { nivel, fim, efeito }) {
+  const entra = ctx.createGain(), m = ctx.createAnalyser(), d = new Uint8Array(m.fftSize = 512), nos = new Set(); efeito ? central(entra, m) : entra.connect(m); m.connect(ctx.destination); let quando = 0, fechou = false;
+  const eu2 = { onended: null, stop() { nos.forEach(n => { n.onended = null; try { n.stop(); } catch { } }); nos.clear(); } }; atual = eu2;
+  const mede = () => { if (atual !== eu2) return; m.getByteTimeDomainData(d); let x = 0; for (const v of d) x += (v - 128) ** 2; nivel?.(Math.min(1, Math.sqrt(x / d.length) / 128 * 5.5)); requestAnimationFrame(mede); }; mede();
+  const acaba = () => { if (atual !== eu2 || !fechou || nos.size) return; atual = null; nivel?.(null); fim?.(); };
+  return {
+    poe(pcm, hz) { if (eu !== vez || !pcm.length) return; const b = ctx.createBuffer(1, pcm.length, hz), f = b.getChannelData(0); for (let i = 0; i < pcm.length; i++) f[i] = pcm[i] / 32768; const n = ctx.createBufferSource(); n.buffer = b; n.connect(entra); quando = Math.max(quando, ctx.currentTime + .04); n.start(quando); quando += b.duration; nos.add(n); n.onended = () => { nos.delete(n); acaba(); }; },
+    fecha() { fechou = true; acaba(); },
+  };
+}
+const pcmDe = (b64, mime) => { const b = Uint8Array.from(atob(b64), x => x.charCodeAt(0)); let o = 0, hz = +(/rate=(\d+)/.exec(mime || '')?.[1] || 24000); if (String.fromCharCode(...b.slice(0, 4)) === 'RIFF') { const v = new DataView(b.buffer); hz = v.getUint32(24, true); o = 12; while (o < b.length - 8 && String.fromCharCode(...b.slice(o, o + 4)) !== 'data') o += 8 + v.getUint32(o + 4, true); o += 8; } const n = (b.length - o) >> 1; return { pcm: new Int16Array(b.buffer.slice(o, o + n * 2)), hz }; };
 export async function falarNatural(texto, { chave, voz = 'Charon', ...o }) {
-  texto = paraFala(texto);
-  if (!chave || Date.now() < descanso || texto.length > 900) return false;
-  calarVoz(); const eu = vez, k = voz + texto; if (!await liberada()) return false;
-  if (prontas.has(k)) return tocar(prontas.get(k), eu, o);
+  texto = paraFala(texto); if (!chave || texto.length > 900) return false;
+  calarVoz(); const eu = vez, k = voz + '|' + texto; if (!await liberada()) return false; const ja = await guardada(k); if (eu !== vez) return true;
+  if (ja) { const f = fluxo(eu, o); f.poe(ja, 24000); f.fecha(); return true; }
   for (const m of MODELOS) {
-    if (fora.has(m)) continue; const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 4000 + texto.length * 25);
+    if (fora.has(m) || cheio[m] > Date.now()) continue; const ctl = new AbortController(); let to = setTimeout(() => ctl.abort(), 5000), f = null; const novo = /3\.8/.test(m);   // 5 s para a primeira sílaba
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
-        body: JSON.stringify({ contents: [{ parts: [{ text: `Diga em português do Brasil, com sotaque neutro, como o assistente de uma sala de controle: homem adulto, educado, calmo, seguro, ritmo ágil e um humor seco bem leve, sem exagero e sem animação de propaganda: ${texto}` }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voz } } } } }) });
-      if (eu !== vez) return true;
-      if (!r.ok) { if (r.status === 404 || r.status === 400) { fora.add(m); continue; } if (r.status === 429) descanso = Date.now() + 60e3; return false; }   // limite grátis: 1 minuto com a voz do aparelho
-      const j = await r.json(), p = (j.candidates?.[0]?.content?.parts || []).find(x => x.inlineData)?.inlineData; if (!p) return false;
-      const b = Uint8Array.from(atob(p.data), x => x.charCodeAt(0)); let som;
-      if (/wav|mpeg|mp3|ogg/i.test(p.mimeType) || String.fromCharCode(...b.slice(0, 4)) === 'RIFF') som = await ctx.decodeAudioData(b.buffer);
-      else { const v = new DataView(b.buffer), n = b.length >> 1; som = ctx.createBuffer(1, n, +(/rate=(\d+)/.exec(p.mimeType)?.[1] || 24000)); const f = som.getChannelData(0); for (let i = 0; i < n; i++) f[i] = v.getInt16(i * 2, true) / 32768; }
-      if (prontas.size > 12) prontas.delete(prontas.keys().next().value); prontas.set(k, som); return tocar(som, eu, o);
-    } catch { if (eu !== vez) return true; return false; } finally { clearTimeout(to); }
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [novo ? { text: texto, speech_metadata: { style: JEITO } } : { text: `Diga em voz alta. ${JEITO}: ${texto}` }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: novo ? { voice: voz } : { prebuiltVoiceConfig: { voiceName: voz } } } } }) });
+      if (eu !== vez) { ctl.abort(); return true; }
+      if (!r.ok) { if (r.status === 404 || r.status === 400) fora.add(m); else if (r.status === 429) { const j = await r.text().catch(() => ''); cheio[m] = Date.now() + (/per ?day/i.test(j) ? 36e5 : 6e4); } else return false; continue; }
+      const l = r.body.getReader(), dec = new TextDecoder(), peda = []; let buf = '', taxa = 24000;
+      const linha = x => { if (!x.startsWith('data:')) return; let j; try { j = JSON.parse(x.slice(5)); } catch { return; } for (const p of j.candidates?.[0]?.content?.parts || []) if (p.inlineData?.data) { clearTimeout(to); const a = pcmDe(p.inlineData.data, p.inlineData.mimeType); taxa = a.hz; peda.push(a.pcm); (f ||= fluxo(eu, o)).poe(a.pcm, a.hz); } };
+      for (; ;) { const { done, value } = await l.read(); if (eu !== vez) { l.cancel().catch(() => { }); return true; } if (done) break; buf += dec.decode(value, { stream: true }); const ls = buf.split(/\r?\n/); buf = ls.pop(); ls.forEach(linha); } linha(buf);
+      if (!f) continue; f.fecha(); const n = peda.reduce((a, b) => a + b.length, 0), tudo = new Int16Array(n); let i = 0; for (const p of peda) { tudo.set(p, i); i += p.length; } if (taxa === 24000) guarda(k, texto, tudo); return true;
+    } catch { if (eu !== vez) return true; if (f) { f.fecha(); return true; } return false; } finally { clearTimeout(to); }
   }
   return false;
 }
