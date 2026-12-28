@@ -1,10 +1,10 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
 import { DB } from './db.js?v=72';
-import { esc, brl, hoje, soma, dias, deYmd, DS, MES, MESL, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=72';
+import { esc, brl, hoje, soma, dias, deYmd, DS, MES, MESL, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=73';
 import { semPrecos } from './loja.js?v=72';
-import { RM, usaRamo, paginaDe, CURTO, areasDe, ladosDe, doLado } from './ramos.js?v=72';
+import { RM, usaRamo, paginaDe, CURTO, areasDe, ladosDe, doLado } from './ramos.js?v=73';
 import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=72';
-import { reduzFoto } from './core.js?v=72';
+import { reduzFoto } from './core.js?v=73';
 import { qrSvg } from './qr.js?v=72';
 const AVISOS = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev';
 const le = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };

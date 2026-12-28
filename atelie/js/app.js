@@ -1,10 +1,10 @@
 // Sistema de ateliê · HR Smart. V = telas, A = toques (data-a), F = formulários (data-f). Dados em /atelies/{bid}
 import { DB } from './db.js?v=19';
-import * as U from './util.js?v=18';
+import * as U from './util.js?v=19';
 import * as N from './nuvem.js?v=19';
-import { ligar as ligaG } from './guarda-fotos.js?v=2';
+import { ligar as ligaG } from './guarda-fotos.js?v=3';
 import { arte, comprovante } from './arte.js?v=18';
-import { MEDIDAS, ETAPAS, PECAS, FORMAS, METROS, TAMS, LOJA_BASE, semear, semearFotos } from './dados.js?v=19';
+import { MEDIDAS, ETAPAS, PECAS, FORMAS, METROS, TAMS, LOJA_BASE, semear, semearFotos } from './dados.js?v=20';
 const { $, $$, esc, brl, brl0, num, dec, hoje, soma, dias, dBr, dCurta, uid, pri, tel, telBr, zap, acha, pl, toast, foto } = U, r2 = v => Math.round((+v || 0) * 100 + 1e-7) / 100;
 const S = { v: 'hoje', loja: null, enc: [], clientes: [], tecidos: [], roupas: [], fotos: [], caixa: [], lic: null, q: '', fE: 'abertas', fF: '', desde: 120, mes: hoje().slice(0, 7) }, V = {}, A = {}, F = {}; let UI = {};
 const ic = (p, w = 22) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`, G = k => window.HRGestos?.icones[k];
@@ -58,7 +58,7 @@ function pinta() {
 let AJ = null; const ajuda = id => AJ?.[id] && window.HRTour ? HRTour.card(id, AJ[id], pinta) : '', cab = (t, s = '', b = '', id = S.v) => `<header class="cab"><div><h1>${t}</h1>${s ? `<p>${s}</p>` : ''}</div>${b}</header>${ajuda(id)}`;
 function aviso() {
   const l = S.lic; if (DB.demo) return S.v !== (soF() ? 'fotos' : 'hoje') ? '' : `<div class="faixa"><span><b>Demonstração.</b> ${soF() ? 'As fotos' : 'Clientes e valores'} são de exemplo.</span>${window.HRTour ? HRTour.botao() : ''}</div>`; if (!l) return '';
-  if (l.plano === 'teste') { const de = (l.testeDe || S.loja.criadoEm || '').slice(0, 10); if (de) { const n = (+l.testeDias || 7) - dias(de, hoje()); return `<div class="faixa ${n <= 2 ? 'at' : ''}"><span><b>${n === 1 ? 'Teste grátis: último dia.' : `Teste grátis: faltam ${n} dias.`}</b></span></div>`; } }
+  if (l.plano === 'teste') { const de = U.diaDe(l.testeDe || S.loja.criadoEm); if (de) { const n = (+l.testeDias || 7) - dias(de, hoje()); return `<div class="faixa ${n <= 2 ? 'at' : ''}"><span><b>${n === 1 ? 'Teste grátis: último dia.' : `Teste grátis: faltam ${n} dias.`}</b></span></div>`; } }
   return l.lembrete ? `<div class="faixa at"><span><b>Mensalidade em aberto.</b> ${l.informado ? 'Você avisou que pagou. A HR Smart vai conferir.' : ''}</span>${l.informado ? '' : '<button class="b peq" data-a="jaPaguei">Já paguei</button>'}</div>` : '';
 }
 A.jaPaguei = () => grava([['junta', '/licencas', DB.bid, { informado: true, informadoEm: new Date().toISOString(), informadoPor: DB.user.email }]], 'Avisamos a HR Smart');
@@ -313,7 +313,7 @@ function ligar() {
   if (!DB.demo) { window.HRLoja?.lendo(() => !falt.size); DB.ouveDoc('/licencas', DB.bid, l => { const era = parou(); S.lic = l; if (S.loja && parou()) susp(); else if (era) location.reload(); else pede(); }); } else import('./apresentacao-demo.js?v=19').then(m => { AJ = m.ligar({ ir, S, abre: (a, d = {}) => A[a]({ dataset: d }), fecha }); pinta(); });
   window.HRIrPara?.liga(() => [...MENU().map(([v, t]) => ({ t, ic: I[v], g: 'Telas', f: () => ir(v) })), ...(soF() ? [] : [{ t: 'Nova encomenda', ic: I.novo, g: 'Fazer', f: () => A.novaEnc() }]), ...(soF() ? [] : S.enc).slice(0, 200).map(o => ({ t: `${o.cliente.nome}, nº ${o.n}`, p: o.peca, ic: I.enc, g: 'Encomendas', f: () => ir('encd', o.id) }))], { pode: () => $('#folha').hidden && !$('#app').hidden });
 }
-const fimTeste = l => { if (l?.plano !== 'teste') return false; const de = (l.testeDe || S.loja?.criadoEm || '').slice(0, 10); return !!de && (+l.testeDias || 7) - dias(de, hoje()) <= 0; }, parou = () => S.lic?.bloqueado || fimTeste(S.lic);
+const fimTeste = l => { if (l?.plano !== 'teste') return false; const de = U.diaDe(l.testeDe || S.loja?.criadoEm); return !!de && (+l.testeDias || 7) - dias(de, hoje()) <= 0; }, parou = () => S.lic?.bloqueado || fimTeste(S.lic);
 const susp = () => telaMsg(S.lic?.bloqueado ? 'Sistema pausado' : 'Seu teste grátis terminou', 'Seus dados e suas fotos estão guardados e voltam na hora que você continuar.', `${S.lic?.contato ? `<a class="b pri" target="_blank" rel="noopener" href="${zap(S.lic.contato, `Oi! O sistema do ${S.loja?.nome || 'ateliê'} está pausado.`)}">Falar com a HR Smart</a>` : ''}<button class="b" data-a="backup">Baixar cópia dos meus dados</button><button class="b" data-a="sair">Sair</button>`);
 async function telaCriar(cod, u) { const c = await DB.get('/convites', cod); if (c?.usado) return telaMsg('Este convite já foi usado', 'Cada convite cria um acesso só. Se ele é seu, entre com o mesmo e-mail do primeiro acesso.', '<button class="b pri" data-a="semConvite">Entrar com meu e-mail</button>'); if (!c || c.tipo !== 'atelie' || c.cancelado || (c.validoAte && c.validoAte < hoje())) return telaMsg('Este convite não vale mais', 'Peça um convite novo para a HR Smart.', '<button class="b" data-a="sair">Trocar de conta</button>'); if (c.email && c.email !== u.email) return telaMsg('Entre com o e-mail certo', 'Este convite foi feito para outro e-mail.', '<button class="b" data-a="sair">Trocar de conta</button>'); S.conv = { ...c, id: cod }; if (c.marca?.cor) visual({ cor: c.marca.cor, amb: c.marca.amb }); telaMsg(u.nome ? `Olá, ${esc(pri(u.nome))}` : 'Falta só um toque', `${c.marca?.logo ? `<img src="${esc(c.marca.logo)}" alt="" style="display:block;width:96px;max-height:96px;object-fit:contain;border-radius:20px;margin:0 0 14px">` : ''}O sistema do <b>${esc(c.empresa)}</b> vai ser criado para ${esc(u.email)}.`, '<label class="ace"><input type="checkbox" id="aceTermos"><span>Li e aceito a <a href="privacidade.html" target="_blank">privacidade e os termos de uso</a></span></label><button class="b pri" data-a="criar">Criar meu sistema</button>'); }
 A.semConvite = async () => { history.replaceState(null, '', location.pathname); await DB.sair(); };
@@ -324,7 +324,7 @@ A.criar = async b => { if (!$('#aceTermos').checked) return toast('Marque que le
   let m = null; try { m = JSON.parse(localStorage.getItem('atl_marca')); } catch { } visual(DB.demo ? { cor: '#a4703a', amb: '#1a1512' } : m || {});
   try { await DB.init(); } catch (e) { console.error(e); return telaMsg('Sem conexão', 'Confira a internet e abra de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button>'); }
   if (DB.demo) { DB.bid = 'demo'; DB.user = { email: 'demonstracao', nome: '' }; if (DB.vazio()) await (window.HR_FOTOS ? semearFotos : semear)(DB, window.ATL_MARCA || {}); return ligar(); }
-  const { ligarEntrada } = await import('./entrada.js?v=19'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
+  const { ligarEntrada } = await import('./entrada.js?v=20'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
   async function seguir(u) {
     if (!u) return EN.inicio(); try { const conv = new URLSearchParams(location.search).get('convite'), ac = await DB.le('/acessos', u.email); if (!u.confirmado && !(ac && ac.uid === u.uid)) { let c = null; if (conv && !ac) try { c = await DB.get('/convites', conv); } catch { } if (!c || c.usado) return EN.confirma(u); }
       if (ac) { DB.bid = ac.bid; if (await DB.le('/atelies', ac.bid)) { if (new URLSearchParams(location.search).has('plano')) setTimeout(() => A.espaco(), 1800); history.replaceState(null, '', location.pathname); return ligar(); } return telaMsg('Este e-mail é de outro sistema', `${esc(u.email)} já entra em outro sistema da HR Smart. Use outro e-mail aqui.`, '<button class="b" data-a="sair">Trocar de conta</button>'); }

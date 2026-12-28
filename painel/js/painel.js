@@ -5,7 +5,9 @@ import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=6';
 import { conversas } from './conversas.js?v=7';
-import { cerebro } from './cerebro.js?v=5';
+import { cerebro } from './cerebro.js?v=6';
+// Dia de um registro no horário daqui: "2026-12-29T01:00Z" é dia 28 na Bahia. Data já pronta (2026-12-28) passa direto. Nunca cortar a hora com slice(0, 10).
+const diaDe = s => !s ? '' : String(s).length > 10 ? ymd(new Date(s)) : String(s), horaDe = s => String(s || '').length > 10 ? `${pad(new Date(s).getHours())}:${pad(new Date(s).getMinutes())}` : '';
 const VERSAO = 86;
 
 const I = {
@@ -120,7 +122,7 @@ async function carregarUsosApp(forcar) {
     const meses = cs.map(c => c.mes).sort(), de = meses[0] + '-01', ate = meses[meses.length - 1] + '-31';
     try {
       const ags = DB.modo === 'demo' ? [] : await DB.query(`/barbearias/${cli.bid}/agendamentos`, { campo: 'data', de: addDays(de, -5), ate: addDays(ate, 5) });
-      ags.filter(a => a.pagamento?.forma === 'credito_hr').forEach(a => { const em = (a.pagamento.em || a.data + 'T12:00').slice(0, 10), mes = em.slice(0, 7), c = cs.find(x => x.mes === mes); if (c) (out[c.id] = out[c.id] || []).push({ em, valor: a.pagamento.total || 0, desc: (a.servicos || []).map(x => x.nome).join(' + ') || 'Corte', app: true, por: (a.pagamento.recebidoPor || '').split('@')[0] }); });
+      ags.filter(a => a.pagamento?.forma === 'credito_hr').forEach(a => { const em = diaDe(a.pagamento.em || a.data), mes = em.slice(0, 7), c = cs.find(x => x.mes === mes); if (c) (out[c.id] = out[c.id] || []).push({ em, valor: a.pagamento.total || 0, desc: (a.servicos || []).map(x => x.nome).join(' + ') || 'Corte', app: true, por: (a.pagamento.recebidoPor || '').split('@')[0] }); });
     } catch (e) { console.warn('usos', cli.bid, e); }
   }));
   S.usosApp = out; render();
@@ -185,7 +187,7 @@ function blocoPedidos() {
   const l = (S.peds || []).filter(x => x.status === 'novo' && x.tipo !== 'teste').sort((a, b) => (b.em || '').localeCompare(a.em || ''));
   if (!l.length) return '';
   return `<section class="card ped-cli"><div class="ped-cab"><h2>${I.bell} Pedidos dos clientes <i class="ped-n">${l.length}</i></h2></div>
-    ${l.map(x => `<div class="ped-i"><div><b>${esc(x.loja || x.bid)}</b> <small class="mut">${esc(x.sistema || '')} · ${esc(x.em ? dataCurta(x.em.slice(0, 10)) : '')} ${esc((x.em || '').slice(11, 16))}</small>
+    ${l.map(x => `<div class="ped-i"><div><b>${esc(x.loja || x.bid)}</b> <small class="mut">${esc(x.sistema || '')} · ${esc(x.em ? dataCurta(diaDe(x.em)) : '')} ${esc(horaDe(x.em))}</small>
       <p><i class="chip">${esc(TIPO_PED[x.tipo] || 'Pedido')}</i> ${esc(x.texto || '')}</p><small class="mut">${esc(x.nome || '')}${x.email ? ' · ' + esc(x.email) : ''}</small>${tiraPed(x.id)}</div>
       <div class="ped-b"><button class="btn sm pri" data-act="pedClaude" data-id="${x.id}">${I.copy}Mandar pro Claude</button>${x.fazendo ? '<i class="chip hoje">Fazendo</i>' : `<button class="btn sm" data-act="pedFaz" data-id="${x.id}">Estou fazendo</button>`}${x.whatsapp ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.whatsapp, `Oi! Aqui é da HR Smart. Recebi seu pedido no sistema: "${x.texto || ''}". `)}">${I.wa}Responder</a>` : ''}<button class="btn sm ok" data-act="pedOk" data-id="${x.id}">Resolvido</button></div></div>`).join('')}</section>`;
 }
@@ -738,7 +740,7 @@ function cardApp({ f, b, l, cli, st, alerta }) {
     <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${b.id}">${I.check}Reativar</button>` : ''}${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cliente e cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${b.id}">${I.users}Ligar a um cliente</button>`}<button class="btn sm" data-act="combinado" data-b="${b.id}">Combinado</button><button class="btn sm ghost" data-act="maisApp" data-f="${f}" data-b="${b.id}">Mais</button></div></div>`;
 }
 ACT.maisApp = el => { const { f, b } = el.dataset, F = FAM[f], l = licDe(b), x = lojaDe(b), a = (act, t, ic = '') => `<button class="btn full" data-act="${act}" data-b="${esc(b)}">${ic}${t}</button>`;
-  sheet(`${shTop(esc(x?.nome || b), `${esc(sistemaDe(b))} · código <code>${esc(b)}</code>${x?.criadoEm ? ` · desde ${dataCurta(x.criadoEm.slice(0, 10))}` : ''}`)}<div class="mais-l">${F.pag(b).map(([t, u]) => `<a class="btn full" target="_blank" rel="noopener" href="${esc(u)}">${t}</a>`).join('')}
+  sheet(`${shTop(esc(x?.nome || b), `${esc(sistemaDe(b))} · código <code>${esc(b)}</code>${x?.criadoEm ? ` · desde ${dataCurta(diaDe(x.criadoEm))}` : ''}`)}<div class="mais-l">${F.pag(b).map(([t, u]) => `<a class="btn full" target="_blank" rel="noopener" href="${esc(u)}">${t}</a>`).join('')}
     ${f === 'ests' ? a('copiarReal', 'Copiar link do sistema dela', I.copy) : ''}${F.win ? a(F.win, 'Copiar link do programa Windows', I.copy) : ''}${f === 'mercs' ? a('copiarDonoMerc', 'Copiar link do app do dono', I.copy) : ''}${f === 'bars' ? a('implantar', 'Implantação: mandar planilha', I.plus) : ''}
     ${l?.bloqueado ? a('reativar', 'Reativar o sistema', I.check) : a('suspender', 'Suspender o sistema', I.alert).replace('btn full', 'btn full neg')}</div>`); };
 ACT.filtroApp = el => { S.appF = el.dataset.f; render(); };
@@ -752,7 +754,7 @@ function vApps() {
   const l = todos.filter(x => (f === 'todos' || (f === 'alerta' ? x.alerta : f === 'susp' ? x.l?.bloqueado : x.f === f)) && (!q || `${x.b.nome} ${x.b.id} ${x.b.cidade || ''} ${x.cli?.empresa || ''}`.toLowerCase().includes(q)));
   const proprios = S.clientes.filter(c => (c.links || []).length && c.sistema !== 'Barbearia' && c.sistema !== 'Mercadinho'), outros = S.clientes.filter(c => c.status === 'ativo' && !c.bid && !(c.links || []).length && !chaveProprio(c) && !/^(Barbearia|Mercadinho|Estúdio|Sobrancelhas)/.test(c.sistema || ''));
   checarLinks(proprios);
-  const linhaConv = c => { const s = stConv(c); return `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${c.usado ? `Entrou ${esc(c.usadoPor || '')} em ${dataCurta((c.usadoEm || '').slice(0, 10))}` : `Criado ${dataCurta((c.criadoEm || '').slice(0, 10))} · ${{ mercadinho: 'Mercadinho', unhas: 'Estúdio', marmoraria: 'Marmoraria', atelie: c.geral ? 'Fotos na nuvem' : 'Ateliê' }[c.tipo] || 'Barbearia'}`}</small></span><i class="chip ${s.k}">${s.t}</i></div>
+  const linhaConv = c => { const s = stConv(c); return `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${c.usado ? `Entrou ${esc(c.usadoPor || '')} em ${dataCurta(diaDe(c.usadoEm))}` : `Criado ${dataCurta(diaDe(c.criadoEm))} · ${{ mercadinho: 'Mercadinho', unhas: 'Estúdio', marmoraria: 'Marmoraria', atelie: c.geral ? 'Fotos na nuvem' : 'Ateliê' }[c.tipo] || 'Barbearia'}`}</small></span><i class="chip ${s.k}">${s.t}</i></div>
       ${s.k === 'vence' ? `<div class="lc-b">${c.whatsapp ? `<button class="btn sm wa" data-act="enviarLink" data-id="${c.id}">${I.wa}Mandar</button>` : ''}<button class="btn sm" data-act="copiarLink" data-id="${c.id}">${I.copy}Copiar</button><button class="btn sm" data-act="editarLink" data-id="${c.id}">${I.edit}Configurar</button><button class="btn sm ghost" data-act="cancelarLink" data-id="${c.id}">Cancelar</button></div>` : ''}</div>`; };
   return `${topo('Aplicativos', 'Todos os sistemas dos clientes num lugar só', `<button class="btn pri" data-act="novoSistema">${I.plus}<span class="hm">Novo sistema</span></button>`)}
   <div class="kpis k3"><div class="kpi"><small>No ar</small><b>${todos.length - susp}</b><span>${susp ? `${susp} suspenso${susp > 1 ? 's' : ''}` : 'nenhum suspenso'}</span></div><button class="kpi ${ale ? 'alerta' : ''}" data-act="filtroApp" data-f="alerta"><small>Pedem atenção</small><b>${ale}</b><span>${ale ? 'toque para ver' : 'tudo certo'}</span></button><div class="kpi"><small>Links esperando</small><b>${agu.length}</b><span>dono ainda não entrou</span></div></div>
@@ -856,7 +858,7 @@ ACT.enviarImpl = async el => {
   }
 };
 ACT.copiarExe = async el => { try { await navigator.clipboard.writeText(exeDe(el.dataset.b)); toast(EXES[el.dataset.b] ? 'Link do programa com a marca deles copiado' : 'Link do programa (geral, abre com a logo deles) copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
-const quandoUso = iso => { const d = diasEntre(iso.slice(0, 10), hoje()); return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
+const quandoUso = iso => { const d = diasEntre(diaDe(iso), hoje()); return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
 // ---------- Configurar o sistema do cliente (vai junto com o link; a barbearia nasce pronta) ----------
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const SERV_PADRAO = [['Corte', 30, 30], ['Barba', 20, 30], ['Corte + Barba', 45, 60], ['Sobrancelha', 10, 15], ['Pigmentação', 20, 30], ['Platinado', 90, 90], ['Corte infantil', 25, 30]];
@@ -1226,7 +1228,7 @@ const pintaFotos = () => document.querySelectorAll('img[data-ft]:not([src])').fo
 const tiraPed = id => { const l = fotosPed(id); if (!l.length) return ''; setTimeout(pintaFotos, 30); return `<div class="ped-ft">${l.map((e, i) => `<button data-act="pedAbrir" data-id="${id}"><img data-ft="${e.id}" alt="Foto ${i + 1}"><small>${esc(e.desc || 'Sem legenda')}</small></button>`).join('')}</div>`; };
 ACT.pedAbrir = el => {
   const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return; const l = fotosPed(x.id);
-  sheet(`${shTop(esc(x.loja || x.bid), `${TIPO_PED[x.tipo] || 'Pedido'} · ${dataCurta(x.em.slice(0, 10))} ${new Date(x.em).toTimeString().slice(0, 5)}`)}<p class="ped-tx">${esc(x.texto || '')}</p>${l.map((e, i) => `<figure class="ped-g"><img data-ft="${e.id}" alt="Foto ${i + 1}"><figcaption><b>${i + 1}</b> ${esc(e.desc || 'Sem legenda')}</figcaption></figure>`).join('')}
+  sheet(`${shTop(esc(x.loja || x.bid), `${TIPO_PED[x.tipo] || 'Pedido'} · ${dataCurta(diaDe(x.em))} ${new Date(x.em).toTimeString().slice(0, 5)}`)}<p class="ped-tx">${esc(x.texto || '')}</p>${l.map((e, i) => `<figure class="ped-g"><img data-ft="${e.id}" alt="Foto ${i + 1}"><figcaption><b>${i + 1}</b> ${esc(e.desc || 'Sem legenda')}</figcaption></figure>`).join('')}
     <div class="sh-foot col"><button class="btn pri" data-act="pedClaude" data-id="${x.id}">${I.copy}Mandar pro Claude</button><button class="btn ok" data-act="pedOk" data-id="${x.id}">Já fiz: avisar o cliente</button></div>`); pintaFotos();
 };
 ACT.pedFaz = async el => { el.disabled = true; try { await DB.set('/hrsm_pedidos', el.dataset.id, { fazendo: new Date().toISOString() }, true); toast('O cliente vai ver que você está fazendo', 'ok'); } catch (e) { toast('Não salvou: ' + (e.code || e.message), 'erro'); } };
@@ -1259,7 +1261,7 @@ const PLANOS = { teste: ['Teste grátis de 7 dias', 'Depois disso o sistema paus
 const sistemaDe = bid => atlGeral(bid) ? 'Fotos na nuvem' : (S.atls || []).some(b => b.id === bid) ? 'Ateliê de costura' : (S.marms || []).some(b => b.id === bid) ? 'Marmoraria' : (S.bars || []).some(b => b.id === bid) ? 'Barbearia' : (S.mercs || []).some(b => b.id === bid) ? 'Mercadinho' : ({ olhar: 'Sobrancelhas e cílios', completo: 'Estúdio completo' })[(S.ests || []).find(b => b.id === bid)?.ramo] || 'Estúdio de unhas';
 const lojaDe = bid => [...(S.bars || []), ...(S.mercs || []), ...(S.ests || []), ...(S.marms || []), ...(S.atls || [])].find(b => b.id === bid);
 const sugTxt = s => SUG[s] ? `sugestão para ${s}: ${brl(SUG[s])}` : '';
-function sobraTeste(l) { if (l?.plano !== 'teste') return null; const de = (l.testeDe || lojaDe(l.id)?.criadoEm || '').slice(0, 10); return de ? (+l.testeDias || 7) - Math.max(0, diasEntre(de, hoje())) : null; }
+function sobraTeste(l) { if (l?.plano !== 'teste') return null; const de = diaDe(l.testeDe || lojaDe(l.id)?.criadoEm); return de ? (+l.testeDias || 7) - Math.max(0, diasEntre(de, hoje())) : null; }
 function chipPlano(l) { if (!l?.plano) return ''; const f = sobraTeste(l); return l.plano === 'teste' ? `<i class="chip ${f > 2 || f == null ? 'aberta' : f > 0 ? 'hoje' : 'atrasada'}">${f == null ? 'Teste: ainda não entrou' : f > 0 ? `Teste: ${f === 1 ? 'último dia' : `faltam ${f} dias`}` : 'Teste terminou'}</i>` : l.plano === 'gratis' ? '<i class="chip credito">De graça</i>' : `<i class="chip aberta">${l.valorMes ? brl(l.valorMes) + '/mês' : 'Mensalidade'}</i>`; }
 const campoPlano = (l, sis) => `<fieldset class="pl"><legend>O que ficou combinado</legend>${Object.entries(PLANOS).map(([k, [t, x]]) => `<label><input type="radio" name="plano" value="${k}" ${(l.plano || 'mensal') === k ? 'checked' : ''}><span><b>${t}</b><small>${x}</small></span></label>`).join('')}<label class="pl-v"><span>Mensalidade (R$)</span><input id="plV" type="number" step="0.01" min="0" inputmode="decimal" value="${l.valorMes ?? SUG[sis] ?? ''}"><small class="mut">${sugTxt(sis)}. No teste, o cliente vê este valor. Deixe vazio para não mostrar.</small></label></fieldset>`;
 const lePlano = () => { const k = $('[name=plano]:checked')?.value || 'mensal'; return { plano: k, valorMes: k === 'gratis' ? 0 : Math.max(0, +$('#plV').value || 0), ...(k === 'teste' ? { testeDias: 7 } : {}) }; };
@@ -1284,7 +1286,7 @@ const nomeSisT = x => (SIS_T[x.sistema] || x.sistema || '') + (x.ramo ? ' de ' +
 const zapT = x => x.whatsapp ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.whatsapp, `Oi, ${x.nome || ''}! Aqui é o Hangel, da HR Smart. Recebi seu pedido de teste do sistema para ${x.loja}.`)}">${I.wa}WhatsApp</a>` : '';
 function blocoQuerTestar() {
   const t = (S.peds || []).filter(x => x.tipo === 'teste'), l = t.filter(x => x.status === 'novo').sort((a, b) => (b.em || '').localeCompare(a.em || '')), n = t.filter(x => x.status === 'recusado').sort((a, b) => (b.em || '').localeCompare(a.em || '')).slice(0, 10); if (!l.length && !n.length) return '';
-  const it = (x, b) => `<div class="ped-i"><div><b>${esc(x.loja)}</b> <small class="mut">${esc(nomeSisT(x))} · ${dataCurta((x.em || '').slice(0, 10))}</small><br><small class="mut">${esc(x.nome || '')} · ${esc(x.cidade || '')} · ${esc(telBonito(x.whatsapp))}${x.email ? '<br>' + esc(x.email) : ''}</small></div><div class="ped-b">${b}</div></div>`;
+  const it = (x, b) => `<div class="ped-i"><div><b>${esc(x.loja)}</b> <small class="mut">${esc(nomeSisT(x))} · ${dataCurta(diaDe(x.em))}</small><br><small class="mut">${esc(x.nome || '')} · ${esc(x.cidade || '')} · ${esc(telBonito(x.whatsapp))}${x.email ? '<br>' + esc(x.email) : ''}</small></div><div class="ped-b">${b}</div></div>`;
   return `<section class="card ${l.length ? 'ped-cli' : ''}"><div class="ped-cab"><h2>${I.bell} Querem testar grátis ${l.length ? `<i class="ped-n">${l.length}</i>` : ''}</h2></div>
     ${l.map(x => it(x, `<button class="btn sm pri" data-act="testeLib" data-id="${esc(x.id)}">${I.check}Liberar</button>${zapT(x)}<button class="btn sm ghost" data-act="testeNao" data-id="${esc(x.id)}">Não liberar</button>`)).join('')}
     ${n.length ? `<details><summary class="mut">Não liberados (${n.length})</summary>${n.map(x => it(x, `<button class="btn sm" data-act="testeLib" data-id="${esc(x.id)}">Liberar agora</button>${zapT(x)}`)).join('')}</details>` : ''}</section>`;
