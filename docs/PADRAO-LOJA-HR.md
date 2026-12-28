@@ -89,6 +89,14 @@ Completa o `PADRAO-HR-SMART.md` (segurança, pagamentos, LGPD) e o `PADRAO-VISUA
 - [ ] Os papéis novos seguem o modelo que a loja já usava, para a equipe não estranhar.
 - [ ] A cada entrega: mensagem curta para o dono com o que mudou e **até 3 coisas para ele testar**.
 
+## 13. Computador do caixa é do funcionário (P, decisão do Hangel em 28/12/2026)
+- [ ] No computador da loja o sistema **abre no Caixa**, pronto para o funcionário atender. No celular do dono, abre na aba dele.
+- [ ] A **aba Dono só abre com o PIN do dono**: exatamente 8 caracteres, com letras e números. Maiúscula e minúscula valem igual. Recusar o fácil (poucos caracteres diferentes, PIN de demonstração). O PIN do funcionário continua curto, de 4 a 6 números.
+- [ ] **Fecha sozinha**: ao trocar de aba ou após 10 minutos parada, volta ao Caixa. Abrir o programa de novo também pede o PIN.
+- [ ] PIN antigo ninguém perde: entra e o sistema pede para criar o novo. Loja já em uso só passa a ser obrigada quando o Hangel pedir.
+- [ ] Guardar e bloquear como no `PADRAO-HR-SMART.md` (PBKDF2 com sal, 5 erros = 5 minutos). Se o dono não quiser o funcionário vendo o total do dia, pôr o PIN também no fechamento.
+- Modelo: `noCaixa`, `donoEntrou`, `pinNovo` e `PIN8` em `pedidocerto/index.html` (Barão).
+
 ## O que cada sistema já tem (busca no código em 23/12/2026)
 ● achei no código · ○ não achei · ? precisa testar para saber · — não se aplica
 

@@ -8,7 +8,7 @@ const pl = (n, p) => `${n} ${p}${n === 1 ? '' : 's'}`;   // 1 aparelho · 2 apar
 
 const D = carregar();
 const salvar = () => salvarD(D);
-const NT = hrNatalChave({ le: () => D.cfg.natal, opc: () => ({ nome: D.cfg.loja, cor: D.cfg.cor }), salva: async v => { D.cfg.natal = v; salvar(); ir(pag); }, avisa: t => toast(t), texto: 'Luzinhas no sistema e na vitrine, com "Feliz aniversário, Jesus!"' });
+const NT = hrNatalChave({ le: () => D.cfg.natal, leAno: () => D.cfg.anonovo, dono: () => true, demo: true, opc: () => ({ nome: D.cfg.loja, cor: D.cfg.cor }), salva: async (v, q) => { D.cfg[q] = v; salvar(); }, avisa: t => toast(t), texto: 'Luzinhas no sistema e na vitrine, com "Feliz aniversário, Jesus!"' });
 function fotoRapida(a) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
   inp.onchange = async () => { a.fotos = a.fotos || []; for (const f of [...inp.files].slice(0, 4 - a.fotos.length)) { try { a.fotos.push(await reduzirFoto(f)); } catch (e) { toast(e.message, 'erro'); } }
@@ -614,7 +614,6 @@ PG.relatorios = () => {
 PG.ajustes = () => {
   const c = D.cfg;
   $('#main').innerHTML = `<div class="ini-g"><div class="pilha"><div class="card"><h3>Dados da loja</h3><div class="grade">${campo('loja', 'Nome da loja', c.loja)}${campo('dono', 'Dono', c.dono)}${campo('zap', 'WhatsApp da loja', c.zap, { im: 'tel' })}${campo('insta', 'Instagram (sem @)', c.insta)}${campo('cid', 'Cidade', c.cidade)}${campo('cor', 'Cor da marca', c.cor, { tipo: 'color' })}${campo('slogan', 'Frase da vitrine', c.slogan, { full: true })}${campo('verso', 'Frase no recibo', c.verso, { full: true })}${campo('meta', 'Meta de vendas do mês (R$)', fmtN(c.metaMes), { im: 'decimal' })}${campo('gsemi', 'Garantia de seminovo (meses)', c.garantiaSemi, { im: 'numeric' })}</div><button class="bt pri" id="ajS" style="margin-top:12px">Salvar</button></div>
-      <div class="card"><h3>Datas especiais</h3>${NT.linha()}</div>
       ${window.HRDetalhes ? '<div class="card"><h3>Detalhes do aplicativo</h3><p class="suave" style="margin-top:0">Som e animação de quando o sistema abre.</p><button class="bt" id="ajDet">Escolher</button></div>' : ''}
       <div class="card"><h3>Vitrine online</h3><p class="suave" style="margin-top:0">Os clientes veem os aparelhos disponíveis com preço e parcelas, e chamam no WhatsApp. Coloque o link na bio do Instagram.</p><div class="ent"><div class="ent-qr">${qrSvg(linkVitrine(), { margem: 2 })}</div><div><code class="link-dono">${esc(linkVitrine())}</code><div class="barra-ferr" style="margin-top:10px"><button class="bt" id="ajCop">${ic('copiar')} Copiar link</button><a class="bt pri" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')} Abrir</a></div></div></div></div></div>
     <div class="card"><h3>Taxas da maquininha</h3><p class="suave" style="margin-top:0">Coloque as taxas da sua maquininha. Com o repasse ligado, o sistema calcula a parcela para você receber o valor certinho.</p>
@@ -622,7 +621,7 @@ PG.ajustes = () => {
       <div class="grade" style="margin:10px 0">${campo('sj', 'Sem juros até', c.semJurosAte, { opc: [1, 2, 3, 4, 5, 6, 10, 12].map(n => [n, n === 1 ? 'Só à vista' : n + 'x']) })}${campo('mx', 'Parcelar no máximo em', c.maxParc, { opc: [10, 12, 18, 21].map(n => [n, n + 'x']) })}</div>
       <div class="taxas"><label><span>Débito</span><input class="inp num" data-tx="0" value="${fmtN(c.taxas[0])}"></label>${Array.from({ length: 18 }, (_, i) => i + 1).map(n => `<label><span>${n}x</span><input class="inp num" data-tx="${n}" value="${fmtN(c.taxas[n] ?? 0)}"></label>`).join('')}</div>
       <button class="bt pri" id="ajT" style="margin-top:12px">Salvar taxas</button></div></div>
-    <div class="card" style="margin-top:16px"><h3>Demonstração</h3><p class="suave">Os dados de exemplo ficam só neste aparelho.</p><button class="bt perigo" id="ajR">Recomeçar a demonstração</button></div>`;
+    <div class="card" style="margin-top:16px"><h3>Demonstração</h3><p class="suave">Os dados de exemplo ficam só neste aparelho.</p><button class="bt perigo" id="ajR">Recomeçar a demonstração</button></div>${NT.linha()}`;
   $('#ajS').onclick = () => { Object.assign(c, { loja: val(document, 'loja') || c.loja, dono: val(document, 'dono'), zap: zap(val(document, 'zap')), insta: val(document, 'insta').replace('@', ''), cidade: val(document, 'cid'), cor: val(document, 'cor'), slogan: val(document, 'slogan'), verso: val(document, 'verso'), metaMes: num(val(document, 'meta')), garantiaSemi: +val(document, 'gsemi') || 3 }); LS.setItem('cel_loja', c.loja); LS.setItem('cel_cor', c.cor); salvar(); aplicarCor(c.cor); toast('Salvo'); repinta(); };
   $('#ajT').onclick = () => { $$('[data-tx]').forEach(i => { c.taxas[+i.dataset.tx] = num(i.value); }); c.repassa = $('#ajRep').checked; c.semJurosAte = +val(document, 'sj'); c.maxParc = +val(document, 'mx'); salvar(); toast('Taxas salvas'); };
   $('#ajCop').onclick = () => copiar(linkVitrine());

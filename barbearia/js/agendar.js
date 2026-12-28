@@ -29,7 +29,7 @@ async function iniciar() {
   if (P.bar && !P.bar.logo && /^bittencourt/.test(bid)) P.bar.logo = 'img/logo.png';
   if (!P.bar) return erro('Barbearia não encontrada.');
   aplicaCor(P.bar.cor); poeAvisos();
-  try { window.hrNatal && hrNatal.aplica(P.bar.natal === true, { logo: P.bar.logo || 'icons/icon-192.png', nome: P.bar.nome || '', cor: P.bar.cor || '', onde: 'site' }); } catch { }
+  try { window.hrNatal && hrNatal.mostra(P.bar, { logo: P.bar.logo || 'icons/icon-192.png', nome: P.bar.nome || '', cor: P.bar.cor || '', onde: 'site' }); } catch { }
   document.title = 'Agendar · ' + P.bar.nome;
   { const mk = { nome: P.bar.nome, cidade: (P.bar.cidade || '').replace(/ - /, ' · '), logo: P.bar.logo || '' }; window.introMarca?.(mk); try { localStorage.setItem('bb_marca_' + bid, JSON.stringify(mk)); } catch {} }
   if (!P.bar.online?.ativo) return erro(`A ${esc(P.bar.nome)} não está recebendo agendamentos online agora.`, true);

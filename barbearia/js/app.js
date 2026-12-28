@@ -472,7 +472,7 @@ function render() {
   marcaDaBarbearia();
   window.HRAviso?.marca({ sistema: 'barbearia', nome: S.bar.nome, logo: S.bar.logo });
   aplicaFundo();
-  aplicaNatal();
+  NT?.aplica();
   $('#brandLogo').innerHTML = S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : esc(iniciais(S.bar.nome).slice(0, 1));
   $('#brandLogo').classList.toggle('img', !!S.bar.logo);
   $('#brandNome').textContent = S.bar.nome;
@@ -483,7 +483,7 @@ function render() {
   if (S.view === 'tempos' && !dono()) S.view = 'balcao';
   const fn = { meu: vMeu, balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, tempos: vTempos, clientes: vClientes, relatorios: vRel, mais: vMais, zap: vZap, zapTeste: vZapTeste }[S.view] || vAgenda;
   const scrollY = $('#view').scrollTop, tela = [S.view, S.cxModo, S.caixaDia, S.dia].join('|'), era = S._telaAnt === tela ? valoresTela() : null; S._telaAnt = tela;
-  $('#view').innerHTML = (['balcao', 'agenda', 'caixa', 'mais'].includes(S.view) ? natalPergunta() + feriadoPergunta() : '') + (['balcao', 'agenda', 'caixa'].includes(S.view) ? bannerPedidos() : '') + comAjuda(fn());
+  $('#view').innerHTML = (['balcao', 'agenda', 'caixa', 'mais'].includes(S.view) ? feriadoPergunta() : '') + (['balcao', 'agenda', 'caixa'].includes(S.view) ? bannerPedidos() : '') + comAjuda(fn());
   talvezBoasVindas();
   $('#fab').hidden = !['agenda', 'clientes', 'balcao'].includes(S.view);
   if (S.view === 'agenda') posAgenda(); else $('#view').scrollTop = scrollY;
@@ -2198,8 +2198,6 @@ function vMais() {
     <div class="fn-bas"><span>Sempre ligado</span>${BASICO_B.map(b => `<i>${b}</i>`).join('')}</div>
     ${MODULOS_B.map(m => `<label class="fn ${modOn(m.id) ? 'on' : ''}"><span class="fn-ic">${m.ic}</span><span class="fn-t"><b>${m.nome}</b><small>${m.x}</small></span>
       <input type="checkbox" class="fn-in" data-in="fnMod" data-m="${m.id}" ${modOn(m.id) ? 'checked' : ''} aria-label="${esc(m.nome)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>`).join('')}
-    <label class="fn ${S.bar.natal === true ? 'on' : ''}"><span class="fn-ic">🎄</span><span class="fn-t"><b>Tema de Natal</b><small>Luzinhas e a logo desejando "Feliz aniversário, Jesus!" no sistema, no agendamento e no cartão</small></span>
-      <input type="checkbox" class="fn-in" data-in="natalSw" ${S.bar.natal === true ? 'checked' : ''} aria-label="Tema de Natal"><span class="fn-sw" aria-hidden="true"><i></i></span></label>
     <button class="fn-pedir" data-act="pedirHR"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande a foto da tela com a legenda: a gente ajusta pra você.</small></span>${ICO.r}</button></section>
   <div class="set">
     <button class="set-i so-mob" data-act="ir" data-v="relatorios">${ICO.rel}<span><b>Relatórios</b><small>Faturamento, lucro, equipe a pagar, perfumes vendidos</small></span>${ICO.r}</button>
@@ -2217,7 +2215,8 @@ function vMais() {
     ${ehCelular() ? '' : it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
     ${!modOn('online') ? '' : it('cfgOnline', ICO.link, 'Agendamento online', S.bar.online?.ativo ? (S.bar.online.autoConfirmar ? 'Ligado · confirma sozinho' : 'Ligado · você confirma') : 'Desligado')}
   </div>
-  ${blocoConta()}`;
+  ${blocoConta()}
+  ${NT?.linha() || ''}`;
 }
 // ======================================================= ENVIAR ARQUIVOS PRA HR SMART (22/12/2026, Hangel: saiu do menu do cliente)
 // O dono manda planilhas e fotos direto do sistema; chegam no painel da HR Smart. Ficam no Firestore em pedaços (sem servidor de arquivos).
@@ -6759,25 +6758,10 @@ boot();
 setTimeout(() => linkAgendaZap().catch(() => {}), 6000); setInterval(() => linkAgendaZap().catch(() => {}), 31 * 60e3);
 
 // ======================================================= FUNÇÕES, PEDIDO À HR SMART E "TÁ RESOLVIDO" (Padrão HR 50 e 51)
-// ======================================================= TEMA DE NATAL (kit/natal): o dono liga ou desliga; agendamento e cartão acompanham
-function aplicaNatal() {
-  const on = S.bar.natal === true, k = on + '|' + (S.bar.logo || '');
-  if (!window.hrNatal || S._natalK === k) return;
-  S._natalK = k; hrNatal.aplica(on, { logo: S.bar.logo || 'icons/icon-192.png', nome: S.bar.nome, cor: S.bar.cor || COR_PADRAO, onde: 'painel' });
-}
-function natalPergunta() {
-  if (!dono() || S.bar.natalPerguntado || !window.hrNatal || !hrNatal.epoca()) return '';
-  return `<label class="hr-chave-l natal-l"><span>🎄 <b>Tema de Natal</b><small>Luzinhas e "Feliz aniversário, Jesus!" · <button type="button" class="natal-q-v" data-act="natalVer">ver como fica</button> · <button type="button" class="natal-q-v" data-act="natalNao">agora não</button></small></span><input type="checkbox" class="hr-chave" data-in="natalSw" aria-label="Tema de Natal"></label>`;
-}
-async function salvaNatal(liga) {
-  try { await DB.saveBar({ natal: liga, natalPerguntado: true }); } catch (e) { return toast('Não salvou: ' + (e.message || e), 'erro'); }
-  S.bar = { ...S.bar, natal: liga, natalPerguntado: true }; S._natalK = null; render();
-  toast(liga ? '🎄 Tema de Natal ligado' : 'Tema de Natal desligado', 'ok');
-}
-ACT.natalSim = () => salvaNatal(true);
-ACT.natalNao = () => salvaNatal(false);
-ACT.natalVer = () => { hrNatal.preview({ logo: S.bar.logo || 'icons/icon-192.png', nome: S.bar.nome, cor: S.bar.cor || COR_PADRAO }); if (S.bar.natal !== true) setTimeout(() => { if (S.bar.natal !== true) $('#hrnLuzes')?.remove(); S._natalK = null; }, 9000); };
-IN.natalSw = el => salvaNatal(el.checked);
+// ======================================================= NATAL E ANO NOVO (kit/natal): o dono liga ou desliga no fim dos Ajustes; agendamento e cartão acompanham
+const NT = window.hrNatalChave && hrNatalChave({ le: () => S.bar?.natal, leAno: () => S.bar?.anonovo, dono: () => !!S.bar && dono() && !$('#app').hidden, demo: DB.modo === 'demo',
+  opc: () => ({ logo: S.bar.logo || 'icons/icon-192.png', nome: S.bar.nome, cor: S.bar.cor || COR_PADRAO }), salva: async (v, q) => { await DB.saveBar({ [q]: v }); S.bar = { ...S.bar, [q]: v }; }, avisa: toast,
+  texto: 'Luzinhas e a logo desejando "Feliz aniversário, Jesus!" no sistema, no agendamento e no cartão' });
 IN.fnMod = async el => {
   const id = el.dataset.m, liga = el.checked, m = MODULOS_B.find(x => x.id === id), lab = el.closest('.fn');
   lab.classList.toggle('on', liga); lab.classList.remove('liga'); void lab.offsetWidth; if (liga) lab.classList.add('liga');

@@ -58,6 +58,5 @@ html.vj .sugest{background:color-mix(in srgb,var(--vj-base) 25%,#fff)!important;
 @media (prefers-color-scheme:dark){html.vj .sugest{background:color-mix(in srgb,var(--vj-base) 88%,#fff)!important}}
 /* celular: total e Finalizar por cima da lista, com fundo fechado (o texto de trás aparecia entre os dois) */
 @media (max-width:899px){html.vj .pdv-dir{background:var(--vj-base)!important}}
-/* apresentação aberta: aviso flutuante não cobre o cartão e o convite do Natal espera */
+/* apresentação aberta: aviso flutuante não cobre o cartão */
 @media (max-width:899px){body:has(#tour:not(.compacto):not(.em-cima)) #toasts{top:calc(68px + env(safe-area-inset-top,0px))!important;bottom:auto!important}}
-body:has(#tour:not(.compacto)) .hrn-l{display:none!important}
