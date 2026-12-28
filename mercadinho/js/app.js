@@ -871,11 +871,11 @@ function verLic() {
     } catch (e) { toast('Erro: ' + (e.code || e.message), 'erro'); }
   };
 }
-const NT = hrNatalChave({ le: () => S.loja?.config?.natal, opc: () => ({ nome: S.loja.nome, logo: S.loja.logo, cor: S.loja.config?.cor }), salva: async v => { await API.salvarLoja({ config: mesclar(S.loja.config || {}, { natal: v }) }); pintarAvisos(); }, avisa: toast });
+const NT = hrNatalChave({ le: () => S.loja?.config?.natal, leAno: () => S.loja?.config?.anonovo, dono: () => !!S.loja && ehDono(), demo: DEMO, opc: () => ({ nome: S.loja.nome, logo: S.loja.logo, cor: S.loja.config?.cor }), salva: async (v, q) => { await API.salvarLoja({ config: mesclar(S.loja.config || {}, { [q]: v }) }); pintarAvisos(); }, avisa: toast });
 function pintarAvisos() {
   if (S.loja) NT.aplica();
   const el = $('#avisos'); if (!el) return;
-  el.innerHTML = bannerLic() + (ehDono() && S.pagina !== 'vender' && S.pagina !== 'ajustes' ? NT.pergunta() : '') + (S.tour != null ? '' : boxAjuda());
+  el.innerHTML = bannerLic() + (S.tour != null ? '' : boxAjuda());
   $('#verLic')?.addEventListener('click', verLic);
   $('#ajOk')?.addEventListener('click', () => { LS.setItem(chaveAjuda(), '1'); pintarAvisos(); });
   $('#ajTog')?.addEventListener('click', () => { S._ajAberta = S._ajAberta === telaAjuda() ? null : telaAjuda(); pintarAvisos(); });
@@ -3320,7 +3320,6 @@ PG.ajustes = () => {
       <div class="mod-basico"><span>Sempre ligado</span>${BASICO.map(b => `<i>${b}</i>`).join('')}</div>
       <div class="mod-l">${modulosDaLoja().map(m => `<label class="mod ${modOn(m.id) ? 'on' : ''}"><span class="mod-ic">${ic(m.ic)}</span><span class="mod-t"><b>${m.nome}</b><small>${m.x}</small></span>
         <input type="checkbox" class="sw-in" data-mod="${m.id}" ${modOn(m.id) ? 'checked' : ''} aria-label="${esc(m.nome)}"><span class="sw" aria-hidden="true"><i></i></span></label>`).join('')}</div>
-      <div style="margin-top:14px">${NT.linha()}</div>
       ${window.HRDetalhes ? `<button class="mod-pedir" id="aDet"><span>${ic('play')}</span><span><b>Detalhes do aplicativo</b><small>Som e animação de quando abre.</small></span>${ic('seta')}</button>` : ''}
       <button class="mod-pedir" id="aPedir"><span>${ic('balao')}</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande a foto da tela com a legenda: a gente ajusta pra você.</small></span>${ic('seta')}</button></div>
     <div class="card"><h3>${doRamo('Marca do mercadinho')}</h3><p class="suave" style="margin-top:0">A logo e a cor aparecem no sistema, no programa do computador, no app do dono e no cupom.</p>
@@ -3385,6 +3384,7 @@ PG.ajustes = () => {
 
     <div class="card"><h3>Sistema</h3><div style="margin:0 0 8px -8px">${window.HRLoja?.selo?.() || ''}</div><p class="suave" style="margin-top:0">Atualiza sozinho quando ninguém está usando. Para conferir agora, toque na versão. · ${DEMO ? 'modo demonstração (dados só neste aparelho)' : 'conectado à nuvem HR Smart (Firebase)'} · plano: ${esc(S.loja.plano || '—')}${S.loja.vence_em ? ` até ${new Date(S.loja.vence_em + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</p>
       <div class="barra-ferr" style="margin:0">${DEMO ? '<button class="bt perigo" id="aReset">Apagar e recriar a demonstração</button>' : `<button class="bt perigo" id="aSair">${ic('sair')} Sair da conta da loja</button>`}</div></div>
+    ${NT.linha()}
   </div>`;
   $('#aLogo').onchange = e => {
     const f = e.target.files?.[0]; if (!f) return; const url = URL.createObjectURL(f), im = new Image();
