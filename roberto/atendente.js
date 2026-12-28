@@ -29,7 +29,7 @@ export const novaAt = () => ({ r: novoRasc(), q: null, of: [], nent: 0, lido: 0,
 export const VIDEO = 'video/localizacao.mp4';
 export const temMapa = u => /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.com(\.br)?\/maps|maps\.google\.com(\.br)?)[\/?]/.test(u || '');
 export function leLink(t) { const u = (String(t || '').match(/https?:\/\/\S+/g) || []).map(x => x.replace(/^http:/, 'https:')).find(temMapa); if (!u) return null; const m = decodeURIComponent(u.replace(/%(?![0-9a-f]{2})/gi, '')).match(/(?:@|q=|query=|ll=|!3d)(-?\d{1,2}\.\d+)(?:,|!4d)\s*\+?(-?\d{1,3}\.\d+)/); return { url: u.slice(0, 400), ...(m ? { lat: +m[1], lng: +m[2] } : {}) }; }
-const COMO = 'Veja no vídeo como mandar, é rapidinho:\n1. Toque no clipe ao lado de onde você escreve (no iPhone, no +).\n2. Toque em Localização.\n3. Escolha a localização atual, não a em tempo real.\n\nSe preferir, escreva a rua e um ponto de referência que eu anoto.';
+const COMO = 'Veja no vídeo como mandar, passo a passo e com calma:\n1. Toque no clipe ao lado de onde você escreve (no iPhone, no +).\n2. Toque em Localização.\n3. Escolha a localização atual, não a em tempo real.\n\nSe preferir, escreva a rua e um ponto de referência que eu anoto.';
 export function oferecer(S, r, cli, at, L) { // um produto que combina e ainda não está no pedido
   if ((at.of || []).length >= (L.at?.max ?? 2) || L.at?.sug === false) return null;
   const P = S.prod, tem = r.itens.map(i => P[i.prod]).filter(Boolean), fam = new Set(tem.map(familia)), pref = cli?.pref || {}, nomes = tem.map(p => [p, semAcento(p.nome + ',' + (p.ap || ''))]);

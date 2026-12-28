@@ -11,7 +11,7 @@ Pedido do Hangel (27/12/2026): o cliente escreve no WhatsApp, os funcionários m
 - Conversa por regras, com preço, estoque e taxa sempre do cadastro. Uma pergunta por vez; oferece até 2 produtos (combinação do dono, hábito do cliente, o que sai junto na loja, lista `PARES`) e para no primeiro "não". Nunca oferece bebida alcoólica.
 - IA (Cloudflare, llama-3.3-70b) só no servidor e só quando a regra não entendeu: devolve linhas padronizadas, que passam pela mesma regra. Não vê telefone, não fala com o cliente. Teto `IA_DIA` (800).
 - Espera 4 s para juntar mensagens seguidas. Chama gente se pedirem, em reclamação, foto, 2 mensagens sem entender ou pergunta repetida. Se alguém da loja escrever, fica quieta por 30 min.
-- Localização: pede com o botão do WhatsApp (`location_request_message`). Em tempo real chega como `unsupported` do tipo `location`, e ela explica e manda `video/localizacao.mp4` (fonte em `midia/video-localizacao/`). Aceita link do Google Maps e endereço escrito. **Conferir com um WhatsApp real.**
+- Localização: pede com o botão do WhatsApp (`location_request_message`). Em tempo real chega como `unsupported` do tipo `location`, e ela explica e manda `video/localizacao.mp4` (voz da Francisca a -8%, com pausas e letras grandes, para idosos; fonte em `midia/video-localizacao/`, voz nos ramos `voz-localizacao-pedido` e `-pronta`). Aceita link do Google Maps e endereço escrito. **Conferir com um WhatsApp real.**
 - Mudou uma regra: rodar `node testes/roberto-atendente.mjs` (`-v -x` mostra as conversas).
 
 ## O que é de verdade e o que é exemplo
