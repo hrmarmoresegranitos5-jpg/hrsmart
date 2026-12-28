@@ -1,29 +1,129 @@
-{"voz":"pt-BR-FranciscaNeural","taxa":"+15%","tom":"+7Hz","falas":[
-["abre","Armazém Roberto! O cliente pede no WhatsApp, e o sistema cuida de tudo!"],
-["duas","O cliente manda a mensagem, e o pedido aparece na mesma hora no seu painel!"],
-["josefa","A Josefa pediu arroz? A atendente anota, e já pergunta se vai querer feijão!"],
-["sim","Disse que sim? Já entrou na compra!"],
-["churras","O Carlos quer um churrasco pra dez pessoas? Ela monta a lista inteira!"],
-["preco","Perguntou o preço? Ela responde na hora, a qualquer hora!"],
-["ze","Bom dia, minha filha! Me mande um arroz de cinco quilos!","pt-BR-AntonioNeural","+4%","-6Hz"],
-["zer","Vai precisar de feijão também?","pt-BR-FranciscaNeural","+6%","+0Hz"],
-["audio","Ela entende áudio, e responde falando! Ninguém precisa saber escrever pra comprar!"],
-["local","Na entrega, ela pede a localização atual, com um toque só!"],
-["ensina","A Marina não sabe mandar? Ela ensina com um vídeo, bem devagar!"],
-["digita","Ou a cliente escreve o endereço, e tá resolvido!"],
-["resumo","No fim, ela confere os itens, o total, e a forma de pagamento!"],
-["assume","Quer falar você mesmo? Toca em assumir, e a conversa é sua!"],
-["fila","Confirmou? O pedido já cai na fila da separação!"],
-["separa","O funcionário pega o pedido no celular, e vai marcando item por item!"],
-["peso","Digita o peso da balança, e o valor se acerta sozinho!"],
-["falta","Acabou o produto? Ele sugere a troca, e o cliente responde no WhatsApp!"],
-["pronto","Tudo separado? Marca quantas sacolas, e manda pra entrega!"],
-["entrega","O entregador vê o endereço, abre o mapa, e sai pra rua!"],
-["troco","Na porta, digita quanto recebeu, e o sistema já diz o troco!"],
-["segue","E o cliente acompanha cada passo, no celular dele!"],
-["dia","No fim do dia, você vê quanto vendeu, e quanto a atendente vendeu a mais!"],
-["acerto","Vê o que faltou na prateleira, e o dinheiro que está com o entregador!"],
-["precos","Mudou o preço? Troca aqui, e a atendente já responde com o valor novo!"],
-["equipe","Cada funcionário tem o seu acesso, e vê só o que precisa!"],
-["liga","E você liga só o que quiser usar!"],
-["fim","Tudo com a sua marca, e do seu jeito! Agá érre Smart! Bora começar?"]]}
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "-3%",
+ "tom": "+2Hz",
+ "falas": [
+  [
+   "abre",
+   "Armazém Roberto, veja como o seu cliente vai comprar pelo WhatsApp."
+  ],
+  [
+   "numero",
+   "O cliente não precisa baixar nada. Ele só chama no número do mercado, como já faz hoje."
+  ],
+  [
+   "duas",
+   "A mensagem dele aparece no seu painel, na mesma hora."
+  ],
+  [
+   "josefa",
+   "A Josefa pediu arroz e tomate. A atendente virtual anota, e pergunta se ela também precisa de feijão."
+  ],
+  [
+   "sim",
+   "Ela disse que sim, e o feijão já entrou na compra."
+  ],
+  [
+   "churras",
+   "O Carlos quer fazer um churrasco pra dez pessoas. A atendente já sugere a lista inteira."
+  ],
+  [
+   "preco",
+   "A Marina quer saber o preço do café. A resposta vem na hora."
+  ],
+  [
+   "assume",
+   "E se você quiser falar com o cliente, é só tocar em assumir. A conversa passa pra você."
+  ],
+  [
+   "ze",
+   "Bom dia, minha filha. Me mande um arroz de cinco quilos.",
+   "pt-BR-AntonioNeural",
+   "-6%",
+   "-6Hz"
+  ],
+  [
+   "zer",
+   "Vai precisar de feijão também?",
+   "pt-BR-FranciscaNeural",
+   "-6%",
+   "+0Hz"
+  ],
+  [
+   "audio",
+   "Ela entende áudio, e responde falando. Assim, quem não gosta de escrever também compra."
+  ],
+  [
+   "local",
+   "Na hora da entrega, ela pede a localização atual. O cliente envia com um toque."
+  ],
+  [
+   "ensina",
+   "A Marina não sabe mandar a localização. Então a atendente envia um vídeo ensinando, com calma."
+  ],
+  [
+   "digita",
+   "Se ela preferir, também pode escrever o endereço."
+  ],
+  [
+   "resumo",
+   "No final, a atendente mostra os itens, o total e a forma de pagamento, pra cliente conferir."
+  ],
+  [
+   "fila",
+   "Quando ela confirma, o pedido entra na fila da separação."
+  ],
+  [
+   "separa",
+   "O funcionário abre o pedido no celular, e vai marcando cada item que coloca na sacola."
+  ],
+  [
+   "peso",
+   "No que é vendido por quilo, ele digita o peso da balança, e o valor se acerta sozinho."
+  ],
+  [
+   "falta",
+   "Se acabou um produto, ele sugere outro. A pergunta vai pro cliente, no WhatsApp."
+  ],
+  [
+   "pronto",
+   "Terminou de separar? Ele marca quantas sacolas são, e a compra fica pronta."
+  ],
+  [
+   "entrega",
+   "O entregador vê o endereço, abre o mapa, e sai pra entregar."
+  ],
+  [
+   "segue",
+   "E o cliente recebe o aviso no WhatsApp dele, dizendo que a compra saiu."
+  ],
+  [
+   "troco",
+   "Na porta, o entregador digita quanto recebeu, e o sistema mostra o troco."
+  ],
+  [
+   "dia",
+   "No fim do dia, você vê quanto vendeu, e quanto a atendente ajudou a vender a mais."
+  ],
+  [
+   "acerto",
+   "Vê também o que faltou na prateleira, e o dinheiro que está com o entregador."
+  ],
+  [
+   "precos",
+   "Mudou um preço? Você troca aqui, e a atendente passa a responder com o valor novo."
+  ],
+  [
+   "equipe",
+   "Cada funcionário tem o seu acesso, e vê só o que precisa pra trabalhar."
+  ],
+  [
+   "liga",
+   "E você liga só as funções que quiser usar."
+  ],
+  [
+   "fim",
+   "Tudo com a marca do Armazém Roberto, e do jeito de vocês. Agá érre Smart."
+  ]
+ ]
+}
