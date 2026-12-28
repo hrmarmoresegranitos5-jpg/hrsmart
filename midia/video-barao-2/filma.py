@@ -14,7 +14,7 @@ srv=http.server.ThreadingHTTPServer(('0.0.0.0',0),functools.partial(H,directory=
 def liga(pasta,porta):
     s=subprocess.Popen(['node','teste/liga-loja.js',pasta,str(porta)],cwd=PRG,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);return s,json.loads(s.stdout.readline())
 def noite(b):   # monta uma vez a noite de exemplo e guarda a pasta
-    d=tempfile.mkdtemp();s,n=liga(d,PORTA);p=b.new_page();p.goto(f"http://localhost:{n['porta']}/");p.click('[data-exemplo]');p.wait_for_selector('#exQ');p.wait_for_timeout(6000);cod=p.evaluate("Object.fromEntries(S.mesas.map(m=>[m.n,m.codigo]))");lk=p.evaluate("PC.linkEquipe");p.close();time.sleep(1);s.kill();return d,cod,lk.split('equipe=')[1].split('&')[0]
+    d=tempfile.mkdtemp();s,n=liga(d,PORTA);p=b.new_page();p.goto(f"http://localhost:{n['porta']}/");p.click('[data-exemplo]');p.wait_for_selector('#exQ');p.wait_for_timeout(6000);p.evaluate("(async()=>{const T=(a,b)=>S.vendas.filter(v=>v.em>=a&&v.em<=b),R=l=>l.reduce((s,v)=>s+v.total,0);for(let i=0;i<40;i++){const n=Date.now(),h=T(ini(0),n),o=T(ini(0)-864e5,n-864e5);if(R(h)>R(o)*1.05&&R(h)/h.length>R(o)/o.length)break;PCExemplo.noite();await new Promise(r=>setTimeout(r,150))}})()");p.wait_for_timeout(1500);cod=p.evaluate("Object.fromEntries(S.mesas.map(m=>[m.n,m.codigo]))");lk=p.evaluate("PC.linkEquipe");p.close();time.sleep(1);s.kill();return d,cod,lk.split('equipe=')[1].split('&')[0]
 TP=json.load(open('tempos.json'))
 bt=lambda re,q='button':f"[...document.querySelectorAll({json.dumps(q)})].find(b=>{re}.test(b.innerText.trim())&&b.offsetParent)"
 TOP=lambda e,k:f"(({e})?.getBoundingClientRect().top??0)+scrollY-{k}"
@@ -77,6 +77,7 @@ with sync_playwright() as P:
             if k=='cliente':   # as fotos do cardápio carregam ao passar por elas
                 for y in range(0,9000,500):f.evaluate(f'scrollTo(0,{y})');p.wait_for_timeout(120)
                 f.evaluate('scrollTo(0,0)')
+            if k=='lanca':f.evaluate("Promise.all(S.produtos.filter(p=>/^Por/.test(p.cat)&&p.foto).map(p=>{const i=new Image();i.src=p.foto;(window._gd=window._gd||[]).push(i);return i.decode().catch(()=>0)}))")
             p.wait_for_timeout(1500)
             if o.get('prep') and 'scrollTo' in o['prep']:f.evaluate(o['prep'][o['prep'].index('scrollTo'):]+';0')
             p.clock.pause_at(int(time.time())+2);p.clock.run_for(300);time.sleep(.2);[q.evaluate("document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}})") for q in fs]
