@@ -49,6 +49,7 @@
   function atualiza(o) {
     if (!o.ver || location.protocol === 'file:') return; var mexeu = Date.now(), tocou = 0, voltou = Date.now(), nova = 0, visto = 0, adiou = 0, chave = 'hr_at_' + o.cache;
     ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { mexeu = Date.now(); tocou = 1; }, { passive: true, capture: true }); });
+    var re = o.re || /js\/app\.js\?v=(\d+)/;   // o.re: sistema com outro arquivo principal
     est.ver = o.ver; var abriu = Date.now(); pintaSelo();
     var livre = function () { var a = document.activeElement; if (o.guardado && o.guardado() && Date.now() - mexeu < 18e5 && (tocou || Date.now() - abriu > 3e4)) return false; return !(o.ocupado && o.ocupado()) && !(a && a.matches('input,textarea,select') && a.value); };
     function vai() {
@@ -71,12 +72,14 @@
     }
     function confere() {
       if (!navigator.onLine || Date.now() - visto < 6e4) return tenta(); visto = Date.now();
-      fetch('index.html?nc=' + visto, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { var m = t.match(/js\/app\.js\?v=(\d+)/); if (m) { est.conferiu = 1; if (+m[1] > +o.ver) { est.nova = nova = +m[1]; est.texto = ''; } pintaSelo(est.texto); } tenta(); }).catch(function () { });
+      fetch('index.html?nc=' + visto, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { var m = t.match(re); if (m) { est.conferiu = 1; if (+m[1] > +o.ver) { est.nova = nova = +m[1]; est.texto = ''; } pintaSelo(est.texto); } tenta(); }).catch(function () { });
     }
     setTimeout(confere, o.logo || 6000); setInterval(confere, 9e4); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { voltou = Date.now(); tocou = 0; visto = 0; } confere(); }); // voltou para o app e ainda não tocou em nada: entra na hora
     try { var k = 'hr_ver_' + o.cache, v = +localStorage.getItem(k) || 0; if (v && +o.ver > v) setTimeout(function () { faixa('hrlj-v', 'Sistema atualizado', 'Você já está na versão ' + o.ver + '.', 4000); }, 2500); localStorage.setItem(k, o.ver); } catch (e) { }
-    window.HRLoja.procura = function () { visto = 0; nova = 0; adiou = 0; try { sessionStorage.removeItem(chave); } catch (e) { } return fetch('index.html?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(/js\/app\.js\?v=(\d+)/); if (m && +m[1] > +o.ver) { nova = +m[1]; vai(); return true; } return false; }); }; window.HRLoja.versao = o.ver;
+    window.HRLoja.procura = function () { visto = 0; nova = 0; adiou = 0; try { sessionStorage.removeItem(chave); } catch (e) { } return fetch('index.html?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(re); if (m && +m[1] > +o.ver) { nova = +m[1]; vai(); return true; } return false; }); }; window.HRLoja.versao = o.ver;
     window.HRLoja._conf = function () { visto = 0; confere(); }; window.HRLoja._par = function () { mexeu = 0; };
   }
-  window.HRLoja = { lendo: lendo, semConexao: semConexao, atualiza: atualiza, selo: selo };
+  window.HRLoja = { lendo: lendo, semConexao: semConexao, atualiza: atualiza, selo: selo,
+    // sistema com atualizador próprio (barbearia): só informa a situação ao selo. e = { ver, nova, conferiu, procura }
+    situacao: function (e) { if (e.procura) window.HRLoja.procura = e.procura; ['ver', 'nova', 'conferiu'].forEach(function (k) { if (e[k] != null) est[k] = e[k]; }); if (e.nova) est.texto = ''; pintaSelo(est.texto); } };
 })();

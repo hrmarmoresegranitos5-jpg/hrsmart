@@ -466,6 +466,7 @@ function render() {
   const vs = VIEWS();
   const nz = convPendentes().length;
   const navI = v => `<button class="nav-i ${S.view === v.id ? 'on' : ''}" data-act="ir" data-v="${v.id}"${ATALHOS[v.id] ? ' data-segura' : ''}>${GS?.icones[NI[v.id]] || v.ico}<span>${v.nome}</span>${v.id === 'zap' && nz ? `<i class="bdg">${nz}</i>` : ''}</button>`;
+  if ($('#sideSelo') && !$('#sideSelo').firstChild) $('#sideSelo').innerHTML = window.HRLoja?.selo?.() || '';
   $('#sideNav').innerHTML = vs.map(navI).join(''); $('#bottomNav').innerHTML = vs.filter(v => !v.soLado).map(navI).join(''); if (window.HRVidro && !S.vidro) { S.vidro = 1; HRVidro.aplicar($('#bottomNav')); HRVidro.lente($('#bottomNav'), '.nav-i.on'); }
   if (!S.bar.logo && /^bittencourt/.test(DB.bid || '')) S.bar.logo = 'img/logo.png'; // logo da Bittencourtt mesmo em dados antigos
   marcaDaBarbearia();
@@ -2304,7 +2305,7 @@ function blocoConta() {
     <button class="set-i" data-act="novidades">${ICO.gift}<span><b>Ver as novidades</b><small>Fidelidade digital: cartão no celular, recados e Google Carteira</small></span></button>
     <button class="set-i" data-act="boasVindas">${ICO.info || ICO.bell}<span><b>Ver a apresentação de novo</b><small>Mostra como usar o sistema, passo a passo</small></span></button>
     <button class="set-i" data-act="logout">${ICO.out}<span><b>Sair</b><small>${DB.user.anonimo ? 'Aparelho conectado pelo link (sem Gmail)' : esc(DB.user.email)}${DB.modo === 'demo' ? ' · modo demonstração' : ''}</small></span></button>
-  </div><p class="ver">HR Smart · Barbearia v1.0</p>`;
+  </div><p class="ver">${window.HRLoja?.selo?.() || ''}</p>`;
 }
 ACT.copiarLink = async () => { try { await navigator.clipboard.writeText(linkOnline()); toast('Link copiado', 'ok'); } catch { abrirLink('https://wa.me/?text=' + encodeURIComponent(linkOnline()), 'Copie o link', 'Mandar no WhatsApp', linkOnline()); } };
 ACT.compLink = () => { const t = `Agende seu horário na ${S.bar.nome} 💈
@@ -2410,7 +2411,7 @@ let ultToque = Date.now(); ['pointerdown', 'keydown'].forEach(t => document.addE
 async function versaoNova() {
   if (!window.desktop || DB.modo !== 'firebase' || Date.now() - ultToque < 3 * 60e3 || sheetAberto() || $('#cvIn')?.value || $('.zpop-in')?.value) return;
   const minha = +new URL(import.meta.url).searchParams.get('v') || 0;
-  try { const t = await (await fetch('./index.html?t=' + Date.now(), { cache: 'no-store' })).text(), nova = +(t.match(/js\/app\.js\?v=(\d+)/) || [])[1] || 0; if (nova > minha && Date.now() - ultToque > 3 * 60e3) { await ZAP.cadeia; location.reload(); } } catch {}
+  try { const t = await (await fetch('./index.html?nc=' + Date.now(), { cache: 'no-store' })).text(), nova = +(t.match(/js\/app\.js\?v=(\d+)/) || [])[1] || 0; if (nova > minha && Date.now() - ultToque > 3 * 60e3) { await ZAP.cadeia; location.reload(); } } catch {}
 }
 setInterval(versaoNova, 10 * 60e3);
 const travasAgora = () => { if (S.prontos?.has('ags') && (dono() || travado())) completaTravas(S.ags).catch(e => console.warn('travas', e)); };
@@ -6695,17 +6696,18 @@ try { if ('serviceWorker' in navigator && location.protocol !== 'file:') navigat
 const VER_ATUAL = (import.meta.url.match(/[?&]v=(\d+)/) || [])[1];
 let _verChecado = 0, _verNova = null, _mexeu = Date.now();
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { _mexeu = Date.now(); }, { passive: true }));
-async function checaVersao(forcar) {
+async function checaVersao(forcar) {   // true = conseguiu conferir
   if (!VER_ATUAL || location.protocol === 'file:' || (!forcar && Date.now() - _verChecado < 60e3)) return; _verChecado = Date.now();
   try {
     const t = await (await fetch('index.html?nc=' + Date.now(), { cache: 'no-store' })).text();
     const v = (t.match(/app\.js\?v=(\d+)/) || [])[1];
     if (v && +v > +VER_ATUAL) {
-      _verNova = v; mostraAtualizacao();
+      _verNova = v; window.HRLoja?.situacao?.({ nova: +v }); mostraAtualizacao();
       const parado = Date.now() - _mexeu > 5 * 60e3 && !sheetAberto() && !document.querySelector('input:focus, textarea:focus');
       const livre = !sheetAberto() && ![...document.querySelectorAll('input:focus, textarea:focus')].some(x => x.value) && !document.querySelector('.dlg-bg');
       if (parado || (livre && document.visibilityState !== 'visible')) atualizarAgora(); // trocou de aplicativo no meio de um cadastro: espera terminar
     }
+    if (v) { window.HRLoja?.situacao?.({ conferiu: 1 }); return true; }
   } catch {}
 }
 function mostraAtualizacao() {
@@ -6724,6 +6726,7 @@ async function atualizarAgora() {
 ACT.atualizarSistema = () => checaVersao(true).then(() => { if (!_verNova) toast('O sistema já está na versão mais nova', 'ok'); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checaVersao(); });
 setTimeout(checaVersao, 4000);
+window.HRLoja?.situacao?.({ ver: VER_ATUAL || '', procura: async () => { if (!await checaVersao(true)) throw Error('sem resposta'); if (!_verNova) return false; atualizarAgora(); return true; } });   // selo da HR com a versão (kit/loja)
 // mostra quando o sistema acabou de atualizar (sozinho ou pelo botão), pra todo mundo saber que está na versão nova
 setTimeout(() => { try { const vv = LS.getItem('bb_ver_vista'); if (VER_ATUAL && vv && +VER_ATUAL > +vv) toast(`Sistema atualizado ✓ versão ${VER_ATUAL}`, 'ok'); if (VER_ATUAL) LS.setItem('bb_ver_vista', VER_ATUAL); } catch {} }, 2500);
 setInterval(() => checaVersao(), 2 * 60e3);
