@@ -21,6 +21,7 @@ with sync_playwright() as p:
         ok(f'{nome}: a conversa continua', f.locator('.msg').count() > n)
         diz('Abre as cobranças'); ok(f'{nome}: cobranças', g.locator('#view h1').first.inner_text().startswith('Cobran'), g.locator('#view h1').first.inner_text())
         ok(f'{nome}: última resposta não fica atrás da barra', f.locator('.msg').last.evaluate("e=>e.getBoundingClientRect().bottom<=document.querySelector('.barra').getBoundingClientRect().top+2"))
+        if w > 1200 and g.locator('#hrav > *').count(): ok(f'{nome}: aviso não cobre a conversa', g.evaluate("document.querySelector('#hrav > *').getBoundingClientRect().right<=document.querySelector('#sxCaixa').getBoundingClientRect().left"))
         if w > 1200: ok(f'{nome}: janela não cobre a tela', g.evaluate("[...document.querySelectorAll('#view > *')].every(e=>e.getBoundingClientRect().right<=document.querySelector('#sxCaixa').getBoundingClientRect().left)")); g.screenshot(path=f'{D}/{nome}-cobrancas.png')
         g.keyboard.press('Escape'); g.wait_for_timeout(400); ok(f'{nome}: Esc fecha', not g.evaluate("document.querySelector('#sxCaixa').classList.contains('on')"))
         ok(f'{nome}: sem erro', not er, er); c.close()

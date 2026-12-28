@@ -19,3 +19,4 @@
 @media print { #sxBola, #sxCaixa { display: none !important; } }
 #sxCaixa.cheia { inset: 0; width: 100%; border: 0; border-radius: 0; z-index: 120; } #sxCaixa.cheia header { display: none; }
 #app:has(#sxCaixa.cheia) ~ #hrav, body:has(#sxCaixa.cheia) #hrav, body:has(#sxCaixa.cheia) #toasts { visibility: hidden; }   /* na frente de um cliente, nenhum aviso com nome de outro */
+@media (min-width: 900px) { body:has(#sxCaixa.on) #hrav { right: calc(min(430px, 42vw) + 32px) !important; } }   /* aviso não cobre a conversa aberta */
