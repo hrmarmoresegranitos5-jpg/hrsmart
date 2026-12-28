@@ -5,6 +5,7 @@ on:
     paths:
       - 'desktop-barbearia/**'
       - '.github/workflows/barbearia-desktop.yml'
+      - 'testes/programa-windows.mjs'
   workflow_dispatch:
 
 permissions:
