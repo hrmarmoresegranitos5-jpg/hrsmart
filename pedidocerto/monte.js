@@ -142,7 +142,7 @@
 
   function mais(i) {
     const g = m.p.grupos[gIng(m.p)], o = g.opcoes[i], n = conta(i);
-    if (o.esg) return;
+    if (o.esg) return; prontaMassa();
     if (m.p.sabores) {
       if (n) return menos(i); const mx = maxSab(); let t;
       if (mx === 1 && m.seq.length) { m.seq = [i]; t = o.nome; } else if (m.seq.length >= mx) { treme(i); return diz(`Neste tamanho cabem ${mx} sabores. Tire um para trocar`); } else { m.seq.push(i); const q = m.seq.length; t = q < 2 ? o.nome + (mx > 1 ? '. Quer outro sabor? Toque nele' : '') : q === 2 ? 'Meio a meio: ' + m.seq.map(x => g.opcoes[x].nome).join(' e ') : q + ' sabores'; }
@@ -181,9 +181,19 @@
       arruma();
     } else {
       if (!pal.firstChild) { const z = p.monte === 'pizza'; pal.innerHTML = `<div class="mt-prato"><img class="mt-b" src="${foto(z ? 'massa' : p.monte === 'pastel' ? 'massapastel' : 'acai')}" alt="">${z ? `<img class="mt-b mt-molho" src="${foto('molhotomate')}" alt="">` : ''}<div class="mt-cobre"></div><div class="mt-ped"></div></div>`; }
+      if (p.monte === 'pizza' && !m.aberta) { m.aberta = 1; if (!calmo()) abreMassa(pal); }
       const n = p.grupos[gTam(p)] ? p.grupos[gTam(p)].opcoes.length : 1; pal.firstChild.style.setProperty('--tam', n > 1 ? .84 + .16 * m.tam / (n - 1) : 1);
     }
   }
+  /* a bolinha de massa cai na farinha, gira e abre; tocar num sabor antes da hora termina na hora */
+  function abreMassa(pal) {
+    const pr = pal.firstChild, lado = pr.offsetWidth || 260, b = document.createElement('div'); b.className = 'mt-bola'; pr.append(b); m.massa = [];
+    const vai = (el, q, delay, duration, easing) => { const a = el.animate(q, { delay, duration, easing, fill: 'both' }); m.massa.push(a); return a; };
+    vai(b, [{ transform: 'translate(-50%,-190%) scale(.9)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], 60, 230, 'cubic-bezier(.5,0,.9,.6)'); vai(b, [{ scale: '1' }, { scale: '1.25', opacity: 1, offset: .5 }, { scale: '1.6', opacity: 0 }], 290, 210, 'ease-out').finished.then(() => b.remove(), () => b.remove());
+    const ms = pr.querySelector('.mt-b'); vai(ms, [{ scale: '.3', rotate: '-260deg', opacity: 0 }, { scale: '.42', rotate: '-210deg', opacity: 1, offset: .16 }, { scale: '.8', rotate: '-60deg', offset: .55 }, { scale: '1.05', rotate: '-8deg', offset: .82 }, { scale: '1', rotate: '0deg' }], 330, 620, 'linear');
+    const f = document.createElement('div'); f.className = 'mt-farinha'; pal.append(f); for (let k = 0; k < 26; k++) { const e = document.createElement('i'), a = k * 2.4, d = lado * (.24 + (k * 7 % 10) * .032), t = 5 + k * 5 % 9; e.style.cssText = `width:${t}px;height:${t}px`; f.append(e); vai(e, [{ transform: 'translate(0,0) scale(.4)', opacity: 0 }, { opacity: .95, offset: .15 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d * .8}px) scale(1.5)`, opacity: 0 }], 280 + k % 4 * 18, 520, 'cubic-bezier(.1,.7,.3,1)'); } setTimeout(() => f.remove(), 1000);
+  }
+  const prontaMassa = () => { if (m && m.massa) { m.massa.forEach(a => { try { a.finish(); } catch (e) { } }); m.massa = null; } };
   /* física da pilha: gravidade na queda, mola para assentar, amassada no impacto */
   function solta(el, espera = 0) { const c = el._c; if (calmo()) return; c.modo = 'cai'; c.y = null; c.v = 0; c.r = (Math.random() < .5 ? -1 : 1) * (4 + Math.random() * 4); c.espera = espera; }
   function arruma(ja) {
@@ -260,6 +270,7 @@
   }
   /* pizza dividida: redesenha as fatias; só a nova cai */
   function fatias(nova) {
+    prontaMassa();
     const pal = caixa.querySelector('.mt-palco'), cb = pal.querySelector('.mt-cobre'), pd = pal.querySelector('.mt-ped'), lado = pal.querySelector('.mt-prato').offsetWidth || 260, n = m.seq.length, ops = m.p.grupos[gIng(m.p)].opcoes; cb.innerHTML = pd.innerHTML = ''; pal.querySelectorAll('.mt-chuva').forEach(e => e.remove());
     m.seq.forEach((i, k) => { const a0 = -1.5708 + 6.2832 * k / n, a1 = a0 + 6.2832 / n, an = k === nova && !calmo(); let at = 0; ops[i].rec.forEach((ing, z) => { if (COBRE[ing]) cobre(ing, i + z, 0, an, a0, a1, cb); else pedacos(ing, i + z * 3, 0, an, a0, a1, pd, lado, at); at += 420; }); });
     if (n > 1) { const l = document.createElement('div'); l.className = 'mt-corte'; l.innerHTML = m.seq.map((_, k) => `<b style="rotate:${360 * k / n}deg"></b>`).join(''); pd.append(l); }
@@ -402,9 +413,11 @@
 .abertas .mt-l i{opacity:1}
 .mt-prato{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;transform:scale(var(--tam,1));transition:transform .32s cubic-bezier(.3,1.35,.5,1)}
 .mt-b,.mt-cobre,.mt-ped,.mt-c,.mt-chuva{position:absolute;inset:0;width:100%;height:100%}.mt-b{filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
-.mt-molho{filter:none;-webkit-mask-image:radial-gradient(circle,#000 calc(var(--r) - 7%),transparent var(--r));mask-image:radial-gradient(circle,#000 calc(var(--r) - 7%),transparent var(--r));--r:80%;animation:mtEspalha 1.7s .25s cubic-bezier(.3,.1,.3,1) backwards}
+.mt-molho{filter:none;-webkit-mask-image:radial-gradient(circle,#000 calc(var(--r) - 7%),transparent var(--r));mask-image:radial-gradient(circle,#000 calc(var(--r) - 7%),transparent var(--r));--r:80%;animation:mtEspalha 1.5s .72s cubic-bezier(.3,.1,.3,1) backwards}
 @property --r{syntax:'<percentage>';inherits:false;initial-value:80%}
 @keyframes mtEspalha{0%{--r:0%;rotate:-150deg}100%{--r:80%;rotate:0deg}}
+.mt-bola{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff6e2,#f0d9ae 48%,#cda673 88%);box-shadow:0 10px 16px rgba(40,18,0,.4);transform:translate(-50%,-50%)}
+.mt-farinha{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}.mt-farinha i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,#fff,rgba(255,250,240,0));margin:-5px 0 0 -5px}
 .mt-s{position:absolute;height:auto;filter:drop-shadow(0 2px 2px rgba(20,6,0,.55));transition:opacity .25s;will-change:transform}.mt-c{transition:opacity .25s;filter:drop-shadow(0 1px 1.500px rgba(20,6,0,.5))}
 .mt-chuva b{position:absolute;border-radius:2px;box-shadow:0 1px 1px rgba(0,0,0,.35)}
 .mt-prato{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
