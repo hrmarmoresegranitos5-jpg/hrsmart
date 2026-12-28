@@ -4,7 +4,7 @@ import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCur
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=6';
-import { conversas } from './conversas.js?v=7';
+import { conversas } from './conversas.js?v=8';
 import { cerebro } from './cerebro.js?v=6';
 // Dia de um registro no horário daqui: "2026-12-29T01:00Z" é dia 28 na Bahia. Data já pronta (2026-12-28) passa direto. Nunca cortar a hora com slice(0, 10).
 const diaDe = s => !s ? '' : String(s).length > 10 ? ymd(new Date(s)) : String(s), horaDe = s => String(s || '').length > 10 ? `${pad(new Date(s).getHours())}:${pad(new Date(s).getMinutes())}` : '';
