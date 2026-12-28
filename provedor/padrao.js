@@ -1,18 +1,18 @@
 /* Provedor no Padrão HR: ajuda de cada tela, funções liga/desliga, "Ir para", LGPD (meus dados, apagar, cópia), CPF no carnê, avisos no lugar certo e teclado do celular. */
 (function () {
   'use strict';
-  const { P, S, LD, G, I, T, A, B, U, D, L, DIA, av, x, R, abre, fecha, render, diz, zap, ir, card, cli, eu, nm, hj, dt, primeiro, usados, vazio, $ } = window.PROV, E = window.EXTRA, h = document.documentElement, fo = $('#folha'), VERSAO = 17;
+  const { P, S, LD, G, I, T, A, B, U, D, L, DIA, av, x, R, abre, fecha, render, diz, zap, ir, card, cli, eu, nm, hj, dt, primeiro, usados, vazio, $ } = window.PROV, E = window.EXTRA, h = document.documentElement, fo = $('#folha'), VERSAO = 18;
   const le = k => { try { return localStorage.getItem(k); } catch { return null; } }, poe = (k, v) => { try { localStorage.setItem(k, v); } catch { } }, calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
   Object.assign(G, { escudo: '<path d="M12 3l7 3v5.500c0 4.500-3 7.800-7 9.500-4-1.700-7-5-7-9.500V6z"/><path d="M9 12l2.200 2.200L15.200 10"/>', baixa: '<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>', lixo: '<path d="M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13"/>' });
   if (window.HRCliente) HRCliente.demo = true;
 
   // ---------- avisos: nunca por cima de abertura, apresentação ou janela aberta; iguais não empilham ----------
   if (window.HRAviso) {
-    const m = HRAviso.mostra, guarda = []; let ult = '', em = 0; const livre = () => !!fo.querySelector(':scope>.lado'); HRAviso.espera = () => !!$('#abertura:not(.ab-sai)') || !!$('#hrt');
+    const m = HRAviso.mostra, guarda = []; let ult = '', em = 0; const livre = () => !!fo.querySelector(':scope>.lado'); HRAviso.validade = 12000; HRAviso.espera = () => !!$('#abertura:not(.ab-sai)') || !!$('#hrt');
     HRAviso.mostra = o => {
       const k = o.titulo + o.texto; if (k === ult && Date.now() - em < 5000) return; ult = k; em = Date.now(); if (fo.hidden || (livre() && o.tipo !== 'alerta')) return m.call(HRAviso, o);
       if (/^Copiado/.test(o.titulo)) return; if (o.tipo === 'alerta' && !o.remoto) { $('#recado')?.remove(); $('#fcorpo')?.insertAdjacentHTML('afterbegin', `<p id="recado" role="alert">${I(G.al)}<span><b>${x(o.titulo)}</b> ${x(o.texto || '')}</span></p>`); $('#recado')?.scrollIntoView({ block: 'nearest' }); window.HRBotao?.recado?.('erro', o.titulo); return; }
-      guarda.push(o); if (guarda.length > 2) guarda.shift();
+      if (o.troca) guarda.splice(0, guarda.length, ...guarda.filter(q => !q.troca)); guarda.push(o); if (guarda.length > 3) guarda.shift();
     };
     new MutationObserver(() => { if (fo.hidden || livre()) while (guarda.length) m.call(HRAviso, guarda.shift()); }).observe(fo, { attributes: true, attributeFilter: ['hidden'], childList: true });
   }
@@ -60,6 +60,8 @@
   // ---------- ajustes: funções, instalar, cópia e privacidade ----------
   const aj = E.ajMais; E.ajMais = () => aj() + `<h2>Funções do sistema</h2><div class="c vj-cartao" id="funcoes"><p class="sv" style="margin-bottom:8px">Sempre ligado</p><div class="mtv" style="margin:0 0 8px">${['Clientes', 'Cobranças', 'Chamados', 'Rede', 'Resultado'].map(t => T(t, 'bom')).join('')}</div>${MOD.map(m => `<label class="ch md ${on(m[0]) ? 'on' : ''}"><i>${I(m[3])}</i><span>${m[1]}<small>${m[2]}</small></span><input type="checkbox" class="hr-chave" data-mod="${m[0]}" ${on(m[0]) ? 'checked' : ''}></label>`).join('')}</div>
     <h2>Seus dados</h2><div class="c vj-cartao"><p>Guarde uma cópia de vez em quando.</p><div class="bs"><button class="b" data-a="copiacsv">${I(G.baixa)}Clientes em planilha</button><button class="b" data-a="copiatudo">${I(G.baixa)}Cópia completa</button></div><a class="b" style="width:100%;margin-top:10px" href="privacidade.html" target="_blank" rel="noopener">${I(G.escudo)}Privacidade e termos</a></div>${window.HRInstalar?.celular ? `<button class="b g p" data-a="instala" style="margin-top:14px">${I(G.cel)}Instalar no celular</button>` : ''}<p class="hr">HR Smart, versão ${VERSAO}</p>`;
+  // demonstração: o dono vê o aviso chegar no próprio celular, com a tela bloqueada
+  if (!window.REAL) { const a2 = E.ajMais; E.ajMais = () => a2() + (E.ve('ajustes') && 'Notification' in window && 'serviceWorker' in navigator ? `<h2>Aviso no celular</h2><div class="c vj-cartao"><p>Veja como chega quando um cliente paga ou pede instalação, mesmo com o sistema fechado.</p><button class="b g p" data-a="avisodemo" style="margin-top:12px">Mandar um aviso para este aparelho</button></div>` : ''); S.avisodemo = async (d, b) => { if (b) b.disabled = true; try { if (await Notification.requestPermission() !== 'granted') return diz('O aparelho não deixou', 'Libere os avisos nas configurações do navegador.', 'alerta'); const r = await navigator.serviceWorker.getRegistration('./'); if (!r?.active) return diz('Abra de novo', 'Feche e abra a página e tente outra vez.', 'alerta'); r.active.postMessage({ avisoDemo: { titulo: 'Novo pedido', texto: `Instalação em ${L.bairros[0]}`, icone: new URL(L.logo, location.href).href } }); diz('Bloqueie a tela agora', 'O aviso chega em 6 segundos.', 'info'); } catch { diz('Não deu neste aparelho', 'No iPhone, instale na tela de início primeiro.', 'alerta'); } finally { if (b) b.disabled = false; } }; }
   S.instala = () => HRInstalar.abre({ nome: L.nome, sub: 'Demonstração', icone: new URL('img/app-192.png', location.href).href, cor: '#0b2c07' });
   const baixa = (n, t, tp) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: tp })); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, dia = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   S.copiatudo = () => { baixa(`${L.id}-copia-${dia()}.json`, JSON.stringify(D.B, null, 1), 'application/json'); diz('Cópia baixada', 'Guarde em lugar seguro: tem dados dos clientes.'); };

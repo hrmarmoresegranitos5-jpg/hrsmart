@@ -15,7 +15,7 @@
   const aberta = c => IX ? IX.f.get(c.id) : B.faturas.filter(f => f.c === c.id && !f.pago).sort((a, b) => a.venc - b.venc)[0], atras = f => !f.pago && f.venc < hj(), quem = o => o.c ? { ...cli(o.c), ...o, id: o.id } : o, primeiro = n => n.split(' ')[0];
   const aviso15 = c => c.aviso == null ? null : Math.min(15, dias(c.aviso)), emQueda = c => B.quedas.find(q => !q.fim && (q.cxs ? q.cxs.includes(c.cx) : q.bairro === c.bairro)), livres = b => B.caixas.filter(k => k.bairro === b).reduce((a, k) => a + k.portas - usados(k.id), 0), usados = id => IX ? IX.k.get(id) || 0 : B.clientes.filter(c => c.cx === id && c.st !== 'cancelado').length;
   const conf = c => c.confia && c.confia >= hj(), salva = () => { D.salvar(); render(); };
-  const diz = (titulo, texto, tipo = 'ok') => window.HRAviso?.mostra({ tipo, marca: L.nome, titulo, texto, tempo: 3600 });
+  const diz = (titulo, texto, tipo = 'ok') => window.HRAviso?.mostra({ tipo, marca: L.nome, titulo, texto, tempo: 3600, troca: true });
   let U = { cob: 'atrasados', cl: 'todos', q: '', os: 'abertos', rd: 'caixas', bairro: null, passo: 0, dg: 0, tec: 'Carlos' };
 
   // ---------- ações (as mesmas em qualquer tela) ----------

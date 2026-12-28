@@ -3,14 +3,28 @@
 import sys,os,http.server,threading,functools,subprocess,time,json,shutil,tempfile,urllib.request
 from playwright.sync_api import sync_playwright
 RZ=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PR=sys.argv[1] if len(sys.argv)>1 else None;W='http://127.0.0.1:8798'
+CX=[]
+# caixa de avisos de mentira: abre a mensagem cifrada como o celular faria (RFC 8291)
+from cryptography.hazmat.primitives.asymmetric import ec;from cryptography.hazmat.primitives.ciphers.aead import AESGCM;from cryptography.hazmat.primitives import hashes,serialization as sz;from cryptography.hazmat.primitives.kdf.hkdf import HKDF;import base64
+class Cel:
+    def __init__(s,n):s.n=n;s.k=ec.generate_private_key(ec.SECP256R1());s.p=s.k.public_key().public_bytes(sz.Encoding.X962,sz.PublicFormat.UncompressedPoint);s.a=os.urandom(16)
+    def sub(s,o):b=lambda v:base64.urlsafe_b64encode(v).decode().rstrip('=');return {'endpoint':f'{o}/push/{s.n}','keys':{'p256dh':b(s.p),'auth':b(s.a)}}
+    def le(s):
+        h=lambda sal,ikm,info,n:HKDF(hashes.SHA256(),n,sal,info).derive(ikm);r=[]
+        for u,_,c in CX:
+            if u!='/push/'+s.n:continue
+            sal,pk,ct=c[:16],c[21:86],c[86:];z=s.k.exchange(ec.ECDH(),ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(),pk));i=h(s.a,z,b'WebPush: info\0'+s.p+pk,32);r.append(json.loads(AESGCM(h(sal,i,b'Content-Encoding: aes128gcm\0',16)).decrypt(h(sal,i,b'Content-Encoding: nonce\0',12),ct,None)[:-1]))
+        return r
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
+    def do_POST(s):
+        CX.append((s.path,dict(s.headers),s.rfile.read(int(s.headers.get('content-length',0)))));s.send_response(410 if s.path.endswith('morto') else 201);s.send_header('content-length','0');s.end_headers()
     def do_GET(s):
         if s.path.split('?')[0] in('/provedor/sistema/','/provedor/sistema/c/','/provedor/sistema/site/'):
             t=open(RZ+s.path.split('?')[0]+'index.html').read().replace("connect-src 'self'",f"connect-src 'self' {W} {W.replace('http','ws')}").encode();s.send_response(200);s.send_header('content-type','text/html; charset=utf-8');s.send_header('content-length',str(len(t)));s.end_headers();s.wfile.write(t);return
         super().do_GET()
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=RZ));threading.Thread(target=srv.serve_forever,daemon=True).start();O=f'http://127.0.0.1:{srv.server_port}';U=O+'/provedor/sistema/'
-tmp=tempfile.mkdtemp();wr=subprocess.Popen([os.environ.get('WRANGLER','wrangler'),'dev','--port','8798','--persist-to',tmp,'--var','ORIGENS:'+O,'--var','TESTE_LOGIN:sim'],cwd=RZ+'/provedor-worker',stdout=open('/tmp/prov-s.log','w'),stderr=subprocess.STDOUT)
+tmp=tempfile.mkdtemp();wr=subprocess.Popen([os.environ.get('WRANGLER','wrangler'),'dev','--port','8798','--persist-to',tmp,'--var','ORIGENS:'+O,'--var','TESTE_LOGIN:sim','--var','TESTE_PUSH:'+O.split('//')[1]],cwd=RZ+'/provedor-worker',stdout=open('/tmp/prov-s.log','w'),stderr=subprocess.STDOUT)
 op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 def post(u,d):
     try:r=op.open(urllib.request.Request(W+u,json.dumps(d).encode(),{'content-type':'application/json','origin':O}));return r.status,json.loads(r.read())
@@ -24,9 +38,10 @@ def ok(c,t):print('ok ' if c else 'ERRO',t,flush=True);er.append(t) if not c els
 try:
   with sync_playwright() as P:
     b=P.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
-    def ap(mail,w=1366,h=768,mob=0,hr='',escuro=0):
+    def ap(mail,w=1366,h=768,mob=0,hr='',escuro=0,cel=None):
         c=b.new_context(viewport={'width':w,'height':h},locale='pt-BR',timezone_id='America/Bahia',is_mobile=bool(mob),has_touch=bool(mob),service_workers='block',color_scheme='dark' if escuro else 'light')
         c.add_init_script(f"window.PROV_TESTE={{srv:'{W}',token:'teste:{mail}'}};window.print=()=>{{window.IMP=document.querySelector('#papel')?.innerText}};const W0=WebSocket;window.WebSocket=class extends W0{{constructor(u){{super(u);if(window.CORTA)setTimeout(()=>this.close());this.addEventListener('message',e=>{{if(window.CORTA)e.stopImmediatePropagation()}});(window.WSS=window.WSS||[]).push(this)}}send(d){{if(!window.CORTA)super.send(d)}}}}")
+        if cel:c.add_init_script("(()=>{const S="+json.dumps(cel.sub(O))+";let s=null;Object.defineProperty(window,'Notification',{value:Object.assign(function(){},{permission:'default',requestPermission:async()=>Notification.permission='granted'})});const pm={getSubscription:async()=>s,subscribe:async o=>s={endpoint:S.endpoint,options:o,toJSON:()=>S,unsubscribe:async()=>{s=null;return true}}};navigator.serviceWorker.getRegistration=async()=>({pushManager:pm})})()")
         p=c.new_page();p.on('pageerror',lambda e:(print('PAGINA',mail,str(e)[:300],(e.stack or '')[:300]),er.append(mail+': '+str(e)[:200])));p.on('console',lambda m:er.append(mail+' CSP: '+m.text[:200]) if 'Content Security' in m.text else None);p.goto(U+hr);return p
     T=lambda p,s:p.locator(s).first.click();J=lambda p,s:p.evaluate(s);B=lambda p,s:p.evaluate('DADOS.B.'+s);w=lambda p,t=250:p.wait_for_timeout(t)
     def espera(p,js,t=8000): # a política de segurança da página barra o wait_for_function
@@ -135,6 +150,18 @@ try:
     for bd,n in(({'s':S_[0],'k':'A'*22},'link inventado'),({'s':'outra-rede','k':S_[1]},'link em outro provedor'),({'s':'nao-existe','k':S_[1]},'provedor que não existe')):ok(post('/c',bd)[0]==404,n+' não abre')
     post('/c',{'s':S_[0],'k':S_[1],'ac':'paguei','f':'f1'});w(q,300);ok(not J(q,"DADOS.B.faturas.find(f=>f.id==='f1').diz"),'não mexe em fatura de outro cliente')
     J(q,"PROV.S.linknovo({id:'c0'})");subiu(q);ok(post('/c',{'s':S_[0],'k':S_[1]})[0]==404,'link trocado: o antigo para na hora');J(q,"DADOS.B.mod={...DADOS.B.mod,pagina:0};DADOS.salvar()");subiu(q);k2=J(q,"DADOS.B.clientes[0].lk");ok(post('/c',{'s':S_[0],'k':k2})[0]==404,'função desligada em Ajustes: nenhum link abre');J(q,"DADOS.B.mod={site:1,indica:1};DADOS.salvar()");subiu(q);ok(429 in[post('/c',{'s':S_[0],'k':k2})[0] for _ in range(70)],'muitas tentativas seguidas: espera')
+    # avisos: flutuante, sino e celular com o sistema fechado
+    cd,ct=Cel('dono'),Cel('tec');q.context.close();q=ap('tres@x.com',cel=cd);q.wait_for_selector('#sino',timeout=15000);J(q,"localStorage.setItem('provr-conv','1')");ir(q,'p/ajustes');espera(q,"document.querySelector('[data-a=avliga]')");T(q,'[data-a=avliga]');ok(espera(q,"document.querySelector('[data-a=avteste]')"),'ligou os avisos no celular');q.evaluate("document.querySelector('#avs').scrollIntoView()");foto(q,'v1-ajustes');T(q,'[data-a=avteste]');w(q,900);ok([d['titulo'] for d in cd.le()]==['Avisos ligados'],'teste chegou cifrado e abriu')
+    y.context.close();y=ap('tec3@x.com',390,844,1,'',1,cel=ct);y.wait_for_selector('#sino',timeout=15000);ir(y,'p/ajustes');J(y,"PROV.S.avliga()");w(y,900);J(q,"IR('p/inicio')");w(q)
+    J(q,"HRAviso.fecha()");k3=J(q,"(c=>(c.lk||PROV.S.linkc({id:'c2'}),c.lk))(DADOS.B.clientes.find(c=>c.id==='c2'))");J(q,'PROV.fecha()');subiu(q);n0=len(cd.le());time.sleep(60);post('/c',{'s':'rede-tres','k':k3,'ac':'parou','nota':'Nome Secreto'});w(q,700);t=q.inner_text('#hrav');ok('Cliente sem internet' in t and 'Carla Reis' in t,'aviso flutuante na tela');foto(q,'v2-flutuante');l=cd.le()[n0:];ok(len(l)==1 and l[0]['titulo']=='Internet parou' and 'Carla' not in json.dumps(l) and 'Secreto' not in json.dumps(l),'no celular chegou sem o nome do cliente')
+    T(q,'#hrav .hrav-t');w(q,400);ok('Carla Reis' in q.inner_text('#folha') and 'Sem internet' in q.inner_text('#folha'),'tocar no aviso abre o assunto');J(q,'PROV.fecha()');n0=len(ct.le());n1=len(cd.le());J(q,"(o=>PROV.A.marca(o.id,'Carlos',DADOS.hoje(),'16:00'))(DADOS.B.os.find(o=>o.c==='c2'&&o.link))");subiu(q);w(q,500);l=ct.le()[n0:];ok(len(l)==1 and l[0]['titulo']=='Nova visita' and 'Hoje às 16:00' in l[0]['texto'] and len(cd.le())==n1,'técnico avisado da visita; quem marcou não recebe o próprio aviso')
+    i=J(q,"DADOS.B.os.find(o=>o.c==='c2'&&o.link).id");J(y,f"PROVR.vai('/t/{i}')");w(y,300);ok(J(y,'location.hash')==f'#/t/{i}','aviso do celular abre direto na visita');foto(y,'v3-tecnico');J(q,"localStorage.setItem('provr-visto','0');PROV.render(1)");ok(int(q.inner_text('#sino em').strip('+'))>=3,'sino com a conta do que é novo');T(q,'#sino');foto(q,'v4-sino');t=q.inner_text('#folha');ok('Cliente sem internet' in t and 'Hoje' in t and 'Contrato assinado' in t,'sino lista o que aconteceu');J(q,'PROV.fecha()');ok(J(q,"document.querySelector('#sino em').hidden"),'viu, zerou')
+    # confirmação rápida troca no lugar; velha não aparece depois
+    J(q,"HRAviso.fecha()");w(q,500);J(q,"for(const t of['Um','Dois','Três'])DIZ('Salvo '+t,'x')");w(q,800);ok('Salvo Três' in q.inner_text('#hrav') and len(q.locator('.hrav').all())==1,'confirmação nova entra no lugar da antiga');J(q,"HRAviso.fecha()");w(q,500);J(q,"for(const t of['Ana pagou','Bia pagou','Caio pagou'])HRAviso.mostra({tipo:'ok',marca:'Rede Tres',titulo:t,texto:'R$ 89,90',tempo:8000,remoto:1,aoTocar(){}})");w(q,700);ok('mais 2' in q.inner_text('#hrav'),'três avisos: mostra um e diz mais 2');foto(q,'v5-pilha');foto(y,'v5-cel')
+    J(q,"document.querySelector('.hrav-x')?.click();HRAviso.fecha()");w(q,500);ok(J(y,"!/Quer ser avisado/.test(document.body.innerText)"),'convite não aparece para quem já ligou');J(q,"PROV.S.avdesliga()");w(q,500);n0=len(cd.le());post('/c',{'s':'rede-tres','k':k3,'ac':'paguei','f':'f2'});w(q,500);ok(len(cd.le())==n0,'desligou: não recebe mais');J(q,"PROV.S.membro({id:'tec3@x.com'})");J(q,'PROV.S.membrofora()');w(q,500);n0=len(ct.le());J(q,f"(o=>PROV.A.marca(o.id,'Carlos',DADOS.hoje()+864e5,'08:00'))(DADOS.B.os.find(o=>o.id==={i}))");subiu(q);w(q,400);ok(len(ct.le())==n0,'saiu da equipe: o celular dele não recebe mais nada')
+    # o service worker de verdade: recebe, mostra e abre no lugar certo
+    c=b.new_context(locale='pt-BR',viewport={'width':1366,'height':768});c.grant_permissions(['notifications'],origin=O);p=c.new_page();p.goto(U+'privacidade.html');p.evaluate("navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>1)");cp=c.new_cdp_session(p);rg=[];cp.on('ServiceWorker.workerRegistrationUpdated',lambda e:rg.extend(e['registrations']));cp.send('ServiceWorker.enable');w(p,600);id_=[r['registrationId'] for r in rg if '/provedor/sistema/' in r['scopeURL']][-1];p.goto('about:blank');p2=c.new_page();p2.goto(O+'/provedor/lojas/');cp=c.new_cdp_session(p2);cp.send('ServiceWorker.enable')
+    cp.send('ServiceWorker.deliverPushMessage',{'origin':O,'registrationId':id_,'data':json.dumps({'tipo':'parou','titulo':'Internet parou','texto':'Um cliente abriu chamado.','url':'#/p/chamados/5','tag':'os5','s':'rede-tres'})});w(p2,900);nt=p2.evaluate("navigator.serviceWorker.getRegistration('/provedor/sistema/').then(r=>r.getNotifications()).then(l=>l.map(n=>({t:n.title,b:n.body,u:n.data.url,bd:n.badge,a:n.actions.map(a=>a.title)})))");ok(len(nt)==1 and nt[0]['t']=='Internet parou' and nt[0]['u']=='./#/p/chamados/5' and nt[0]['a']==['Ver visita','Depois'],'service worker mostra o aviso com os botões');ok(op.open(nt[0]['bd']).status==200,'selo do aviso existe');c.close()
     # robô em todos os botões, mais contraste e letra (medidor do provedor-padrao.py)
     import re,io,numpy as np;from PIL import Image;src=open(RZ+'/testes/provedor-padrao.py').read();G_={'re':re,'io':io,'np':np,'Image':Image};exec(src[src.index('TXT='):src.index('with sync_playwright')],G_);ruim,peq={},{}
     for w_,h_,cs in((390,844,'dark'),(360,780,'light'),(1366,768,'light'),(1366,768,'dark')):
@@ -155,7 +182,7 @@ try:
                 for m in('undefined','NaN','[object'):
                     if m in t and (r,k,m) not in vi:vi.add((r,k,m));ok(False,f'{w_} {r} {k}: "{m}" na tela')
         ok(n>150,f'robô {w_}: {n} toques sem erro');z.context.close()
-    k2=J(q,"DADOS.B.clientes[1].lk||(PROV.S.linkc({id:'c1'}),DADOS.B.clientes[1].lk)");subiu(q);time.sleep(61)
+    k2=J(q,"(c=>(c.lk||PROV.S.linkc({id:'c1'}),c.lk))(DADOS.B.clientes.find(c=>c.id==='c1'))");subiu(q);time.sleep(61)
     for cs in(0,1):
         z=cliente(U+'c/#rede-tres.'+k2,360,780,cs);z.wait_for_selector('text=Oi, Bruno!');G_['contraste'](z,'cliente',ruim,peq);foto(z,f'c5-{cs}');T(z,'[data-pix]');w(z,300);G_['contraste'](z,'cliente pix',ruim,peq)
         y=cliente(U+'site/?p=rede-tres',360,780,cs);y.wait_for_selector('[data-b]');T(y,'[data-b]');G_['contraste'](y,'site',ruim,peq);ok(J(y,'document.documentElement.scrollWidth-innerWidth')<1,'site cabe em 360 px')
