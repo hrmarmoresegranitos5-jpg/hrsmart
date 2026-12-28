@@ -6,7 +6,7 @@ import { qrSvg } from './qr.js?v=2';
 const DEMO = DB.modo === 'demo';
 // Demonstração com o nome do mercadinho do cliente: index.html?demo&loja=Mercadinho%20Doce%20Lar (fica guardado neste aparelho)
 // Tipo da demonstração: ?demo&tipo=padaria (troca os produtos de exemplo e liga as encomendas)
-const DEMO_TIPO = (() => { if (!DEMO) return ''; try { const sp = new URLSearchParams(location.search), q = sp.has('demo') ? (sp.get('tipo') || '') : null, ant = LS.getItem('mc_demo_tipo') || '';
+const DEMO_TIPO = (() => { if (!DEMO) return ''; try { const sp = new URLSearchParams(location.search), q = sp.has('demo') ? (sp.get('tipo') || (sp.get('app') === 'padaria' ? 'padaria' : '')) : null, ant = LS.getItem('mc_demo_tipo') || '';
   if (q != null && q !== ant) { const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('mc_') && !['mc_demo_user', 'mc_demo_loja'].includes(k)) ks.push(k); } ks.forEach(k => LS.removeItem(k)); LS.setItem('mc_demo_tipo', q); }
   return LS.getItem('mc_demo_tipo') || ''; } catch { return ''; } })();
 const DEMO_LOJA = (() => { if (!DEMO) return ''; try { const sp = new URLSearchParams(location.search), q = sp.get('loja'); if (q != null) LS.setItem('mc_demo_loja', q.trim()); else if (sp.has('demo')) LS.removeItem('mc_demo_loja'); return LS.getItem('mc_demo_loja') || ''; } catch { return ''; } })();
@@ -696,7 +696,8 @@ const telBonito = t => { const d = String(t || '').replace(/\D/g, '').replace(/^
 const waLink = (tel, msg) => `https://wa.me/${telLimpo(tel)}?text=${encodeURIComponent(msg)}`;
 const prim = n => String(n || '').trim().split(/\s+/)[0] || '';
 const LOGO_HR = '<img src="icons/icon-192.png" alt="">';
-const linkDono = () => new URL('dono/', location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '')).href + (ehPadaria() ? '?app=padaria' : ''); // padaria instala como "Minha padaria"
+// na demonstração leva o ?demo junto, com a loja e o ramo: sem isso o celular da cliente abria um mercadinho ou pedia o login de verdade
+const linkDono = () => { const u = new URL('dono/', location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '')); return u.href + (DEMO ? '?demo' + (DEMO_LOJA ? '&loja=' + encodeURIComponent(DEMO_LOJA) : '') + (DEMO_TIPO ? '&tipo=' + DEMO_TIPO : '') : ehPadaria() ? '?app=padaria' : ''); }; // padaria instala como "Minha padaria"
 const logoMerc = () => S.loja?.logo ? `<img src="${esc(S.loja.logo)}" alt="">` : LOGO_HR;
 const GOOGLE = '<svg viewBox="0 0 48 48" class="ic"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 function telaCheia(html) { $('#app').innerHTML = `<div class="tela-cheia"><div class="caixa-login">${html}</div></div>`; }
@@ -3328,7 +3329,7 @@ PG.ajustes = () => {
       ${(c.fundo || 'vidro') === 'liso' ? '' : `<p class="apa-l">Transparência</p><div class="apa" role="radiogroup" aria-label="Transparência">${[30, 50, 70].map(v => `<button role="radio" data-transp="${v}" aria-checked="${(c.transp || 50) === v}">${v}%</button>`).join('')}</div>`}</div>
 
     <div class="card"><h3>App do dono no celular</h3><p class="suave" style="margin-top:0">Um app simples só pra você: quanto vendeu, lucro, gastos, estoque e fiado, de qualquer lugar. Abra no celular e toque em <b>Instalar</b> (ou "Adicionar à tela inicial").</p>
-      <div class="ent"><div class="ent-qr">${qrSvg(linkDono(), { margem: 2 })}</div><div><code class="link-dono">${esc(linkDono())}</code><div class="barra-ferr" style="margin-top:10px"><button class="bt" id="aCopDono">${ic('copiar')} Copiar link</button><a class="bt pri" target="_blank" rel="noopener" href="${waLink(S.loja.whatsapp || '', 'App do dono do ' + l.nome + ': ' + linkDono())}">${ic('whats')} Mandar pro meu WhatsApp</a></div></div></div></div>
+      <div class="ent"><div class="ent-qr">${qrSvg(linkDono(), { margem: 2 })}</div><div><code class="link-dono">${esc(linkDono())}</code><div class="barra-ferr" style="margin-top:10px"><button class="bt" id="aCopDono">${ic('copiar')} Copiar link</button><a class="bt pri" target="_blank" rel="noopener" href="${waLink(S.loja.whatsapp || '', 'App do dono · ' + l.nome + ': ' + linkDono())}">${ic('whats')} Mandar pro meu WhatsApp</a></div></div></div></div>
 
     ${window.desktop?.impressoras ? `<div class="card"><h3>Impressora deste computador</h3><p class="suave" style="margin-top:0">O cupom sai direto nela, sem abrir janela. Vale só para este computador.</p><div class="linha"><select class="inp" id="aImpr"><option value="">Impressora padrão do Windows</option></select><button class="bt" id="aTesteImpr">${ic('imprimir')} Testar</button></div></div>` : ''}
 
@@ -3759,7 +3760,7 @@ async function semearDemo() {
   const cts = DEMO_TIPO === 'padaria' ? [['Compra de mercadoria', 'Farinha de trigo (moinho)', 840, 1, ''], ['Gás e combustível', 'Gás do forno', 260, 0, ''], ['Energia', 'Conta de luz', 612.4, 4, 'mes'], ['Aluguel', 'Aluguel do ponto', 1200, 9, 'mes'], ['Internet e telefone', 'Internet', 99.9, -2, 'mes']]
     : [['Compra de mercadoria', 'Distribuidora de bebidas', 1290, 1, ''], ['Energia', 'Conta de luz', 386.4, 4, 'mes'], ['Aluguel', 'Aluguel do ponto', 1200, 9, 'mes'], ['Internet e telefone', 'Internet', 99.9, -2, 'mes']];
   grava('despesas', cts.map(([categoria, descricao, valor, n, repete]) => { const venc = dm(-n), serie = uid(); return { id: serie + '_' + venc, serie, categoria, descricao, valor, venc, dia: +venc.slice(8), repete, aberta: true, criado_em: agoraISO() }; }));
-  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA || DEMO_TIPO ? { logo: LOGO_DEMO() } : { logo: '' }), nome: DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria Modelo' : 'Mercadinho HR'), telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', pix: '74999990000', pix_nome: DEMO_LOJA || 'Mercadinho Bom Preço', endereco: 'Rua Principal, 100, Centro', cnpj: '', config: { ...(DEMO_LOJA || DEMO_TIPO ? { cor: COR_DEMO } : {}), ...(DEMO_TIPO === 'padaria' ? { segmento: 'padaria' } : {}) }, pinDono: await criarHashPin('1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
+  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA || DEMO_TIPO ? { logo: LOGO_DEMO() } : { logo: '' }), nome: DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria Modelo' : 'Mercadinho HR'), telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', pix: '74999990000', pix_nome: DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria Modelo' : 'Mercadinho Bom Preço'), endereco: 'Rua Principal, 100, Centro', cnpj: '', config: { ...(DEMO_LOJA || DEMO_TIPO ? { cor: COR_DEMO } : {}), ...(DEMO_TIPO === 'padaria' ? { segmento: 'padaria' } : {}) }, pinDono: await criarHashPin('1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
   await DB.set('/acessos', DB.user.email, { bid: lojaId, papel: 'dono', nome: DB.user.nome, sistema: 'mercadinho' }, false);
   await DB.set('/acessos', 'ana.caixa@gmail.com', { bid: lojaId, papel: 'atendente', nome: 'Ana Paula', sistema: 'mercadinho' }, false);
 }
@@ -3938,7 +3939,7 @@ async function digitarScan(txt) {
   for (const ch of txt) { i.value += ch; await espera(45); }
   await espera(220); i.value = ''; await processarCodigo(txt);
 }
-const linkDonoDemo = () => linkDono() + '?demo' + (DEMO_LOJA ? '&loja=' + encodeURIComponent(DEMO_LOJA) : '') + (DEMO_TIPO ? '&tipo=' + DEMO_TIPO : '');
+const linkDonoDemo = linkDono;
 // a demonstração já abre convidando pra apresentação (uma vez por visita)
 const conviteVisto = () => { try { return sessionStorage.getItem('mc_convite') === '1'; } catch { return true; } };
 const visivel = q => [...$$(q)].find(e => e.getClientRects().length);

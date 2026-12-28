@@ -705,3 +705,4 @@ body.modo-pdv .conteudo{gap:10px}body.modo-pdv .pdv-esq{gap:10px}
   .cor{width:44px;height:44px}.barra-ferr>.bt{white-space:normal;line-height:1.2}}
 /* chave ligada é verde com bolinha branca (Padrão HR 58): no tema escuro ficava branca e parecia desligada */
 .sw-in:checked+.sw{background:#18c90f}
+@media (max-width:899px){.link{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}}
