@@ -74,7 +74,13 @@ function janela() {
 
 // ---------- Ponte com o sistema (só a página do mercadinho pode chamar) ----------
 const daPagina = e => { try { return doSistema(new URL(e.senderFrame.url)); } catch (_) { return false; } };
-ipcMain.handle('impressoras', async e => { if (!daPagina(e) || !win) return []; try { return await win.webContents.getPrintersAsync(); } catch (_) { return []; } });
+// Qual é a impressora padrão: o Electron parou de contar (versão 36), então pergunta ao Windows. O sistema usa isso para não mandar o cupom para o "Print to PDF"
+let padraoVisto = { nome: '', em: 0 };
+const impressoraPadrao = () => process.platform !== 'win32' || Date.now() - padraoVisto.em < 60e3 ? Promise.resolve(padraoVisto.nome) : new Promise(res => {
+  const cmd = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-CimInstance Win32_Printer -Filter 'Default=TRUE').Name";
+  require('child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { timeout: 8000, windowsHide: true }, (err, out) => { const nome = err ? '' : String(out || '').trim(); if (nome) padraoVisto = { nome, em: Date.now() }; res(nome); });
+});
+ipcMain.handle('impressoras', async e => { if (!daPagina(e) || !win) return []; try { const [l, pad] = await Promise.all([win.webContents.getPrintersAsync(), impressoraPadrao()]); return l.map(p => ({ ...p, isDefault: p.name === pad })); } catch (_) { return []; } });
 ipcMain.handle('imprimir', (e, o) => new Promise(res => {
   if (!daPagina(e) || !win) return res({ ok: false, erro: 'sem permissão' });
   const opts = { silent: true, printBackground: true, margins: { marginType: 'none' } };

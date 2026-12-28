@@ -1,12 +1,17 @@
 // HR Smart · Painel de clientes e cobranças
-import { DB } from '../../barbearia/js/db.js?v=199';
+import { DB } from '../../barbearia/js/db.js?v=200';
 import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=72';
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
-import { vender } from './vender.js?v=5';
-import { conversas } from './conversas.js?v=7';
-import { cerebro } from './cerebro.js?v=5';
-const VERSAO = 86;
+import { vender } from './vender.js?v=6';
+import { erros } from './erros.js?v=1';
+import { conversas } from './conversas.js?v=8';
+import { cerebro } from './cerebro.js?v=6';
+import { sextaNoPainel } from './sexta.js?v=2';
+import { regras, FORMAS, mesNome, mesAdd, SISTEMAS, SUG, deGraca } from './regras.js?v=1';
+// Dia de um registro no horário daqui: "2026-12-29T01:00Z" é dia 28 na Bahia. Data já pronta (2026-12-28) passa direto. Nunca cortar a hora com slice(0, 10).
+const diaDe = s => !s ? '' : String(s).length > 10 ? ymd(new Date(s)) : String(s), horaDe = s => String(s || '').length > 10 ? `${pad(new Date(s).getHours())}:${pad(new Date(s).getMinutes())}` : '';
+const VERSAO = 87;
 
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -28,13 +33,7 @@ const I = {
   grid: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
   print: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/></svg>',
 };
-const SISTEMAS = ['Barbearia', 'Mercadinho', 'Estúdio de unhas', 'Sobrancelhas e cílios', 'Estúdio completo', 'Marmoraria', 'Ateliê de costura', 'Pedido Certo (lanchonete)', 'Ordem de serviço (assistência)', 'Loja / vitrine', 'Financeiro', 'Site', 'Outro'];
-// Mensalidade sugerida por sistema (igual à tabela de docs/PADRAO-ORCAMENTO-HR.md; testes/orcamento.py confere). É só o ponto de partida: o valor combinado é digitado em cada cliente.
-const SUG = { Barbearia: 99.9, Mercadinho: 99.9, 'Estúdio de unhas': 49.9, 'Sobrancelhas e cílios': 49.9, 'Estúdio completo': 69.9, Marmoraria: 129.9, 'Ateliê de costura': 59.9, 'Pedido Certo (lanchonete)': 89.9, 'Ordem de serviço (assistência)': 49.9, 'Loja / vitrine': 59.9 };
-const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', transferencia: 'Transferência', cartao: 'Cartão', permuta: 'Só permuta' };
 const S = { view: 'inicio', cfg: null, clientes: [], cobs: [], aba: 'abertas', busca: '', mes: hoje().slice(0, 7), prontos: new Set() };
-const mesNome = (m, longo) => { const [y, mm] = m.split('-').map(Number); return longo ? `${MES_LONGO[mm - 1]} de ${y}` : `${MES[mm - 1]}/${String(y).slice(2)}`; };
-const mesAdd = (m, n) => { const [y, mm] = m.split('-').map(Number), d = new Date(y, mm - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
 const iniciais = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
 const CORES = ['#6c7bff', '#3dd68c', '#f2b24c', '#e86a8f', '#4cc3e8', '#b07cff', '#f07a4a'];
 const corDe = s => CORES[[...String(s)].reduce((t, c) => t + c.charCodeAt(0), 0) % CORES.length];
@@ -50,99 +49,15 @@ const srcLogo = l => !l ? '' : /^(data:|https?:|blob:)/.test(l) ? l : '../barbea
 const avCli = (cli, cls = '') => { const l = logoCli(cli); return l ? `<img class="av ${cls} logo" src="${esc(l)}" alt="">` : `<i class="av ${cls}" style="--c:${corDe(cli?.empresa)}">${esc(iniciais(cli?.empresa))}</i>`; };
 
 // ======================================================= DADOS
-// Crédito em serviços (permuta): ex. R$ 80 por mês na barbearia. Se usar menos, o cliente paga a diferença; se usar mais, você paga.
-const credito = c => +c.permutaValor || 0;
-const usosDe = c => [...(c.usos || []), ...((S.usosApp || {})[c.id] || [])].sort((a, b) => (a.em || '').localeCompare(b.em || ''));
-const usado = c => usosDe(c).reduce((t, u) => t + (+u.valor || 0), 0);
-const saldoCred = c => Math.round((credito(c) - usado(c)) * 100) / 100;
-const fechado = c => c.mes < hoje().slice(0, 7) || !!c.credFechado;
-const acertoPend = c => credito(c) > 0 && fechado(c) && Math.abs(saldoCred(c)) > 0.009 && !c.acertoEm;
-// Cobrança avulsa (implantação, serviço extra): não é mensalidade, não entra no aviso do sistema do cliente nem muda com o plano
-const nomeCob = (c, longo) => c.avulsa ? c.desc || 'Cobrança avulsa' : `Mensalidade ${longo ? 'de ' : ''}${mesNome(c.mes, longo)}`;
-const avulsas = (cliente, desc, total, venc, parc = 1) => { const t = Math.round(total * 100), n = Math.max(1, parc), b = Math.floor(t / n), cod = novoId(); return !t ? [] : Array.from({ length: n }, (_, i) => { const m = mesAdd(venc.slice(0, 7), i), v = vencDe({ plano: { dia: +venc.slice(8) } }, m); return { op: 'set', col: '/hrsm_cobrancas', id: `${cliente}_x${cod}_${i + 1}`, data: { cliente, avulsa: true, desc: desc + (n > 1 ? ` (${i + 1} de ${n})` : ''), mes: m, venc: v, valor: (i ? b : t - b * (n - 1)) / 100, usos: [], status: 'aberta', txid: ('AV' + cod.toUpperCase().replace(/[^A-Z0-9]/g, '') + (i + 1)).slice(0, 25), criadaEm: new Date().toISOString() } }; }); };
-// Cada pagamento entra no mês em que caiu, também quando o cliente paga só uma parte
-const recebs = c => { const l = (c.pagamentos || []).filter(p => +p.v), t = l.reduce((a, p) => a + +p.v, 0), falta = Math.round(((c.pagoEm ? c.valorPago ?? c.valor : c.valorPago || 0) - t) * 100) / 100; return falta > 0.009 ? [...l, { v: falta, em: c.pagoEm || c.venc, forma: c.forma }] : l; };
-const recebidoEm = m => S.cobs.reduce((t, c) => t + recebs(c).filter(p => (p.em || '').startsWith(m)).reduce((a, p) => a + +p.v, 0) + (c.acertoEm?.startsWith(m) && c.acertoValor > 0 ? c.acertoValor : 0), 0);
-const faltaDin = c => c.valor > 0 && !c.pagoEm ? Math.max(0, c.valor - (c.valorPago || 0)) : 0;
-const aReceberDe = c => faltaDin(c) + (acertoPend(c) && saldoCred(c) > 0 ? saldoCred(c) : 0);
-function status(c) { // de uma cobrança
-  if (c.status === 'cancelada') return { k: 'cancelada', t: 'Cancelada' };
-  if (!faltaDin(c)) {
-    if (acertoPend(c)) return saldoCred(c) > 0 ? { k: 'vence', t: `Acerto: recebe ${brl(saldoCred(c))}` } : { k: 'credor', t: `Acerto: você paga ${brl(-saldoCred(c))}` };
-    if (credito(c) && !fechado(c)) return { k: 'credito', t: `Crédito livre ${brl(saldoCred(c))}` };
-    return { k: 'paga', t: 'Paga' };
-  }
-  const d = diasEntre(hoje(), c.venc);
-  if (d < 0) return { k: 'atrasada', t: `Atrasada ${-d} dia${d === -1 ? '' : 's'}`, d };
-  if (d === 0) return { k: 'hoje', t: 'Vence hoje', d };
-  if (d <= (S.cfg?.diasAviso ?? 5)) return { k: 'vence', t: `Vence em ${d} dia${d === 1 ? '' : 's'}`, d };
-  return { k: 'aberta', t: `Vence ${dataCurta(c.venc)}`, d };
-}
-const avisou = c => { const cli = cliDe(c); return !c.avulsa && !!(cli?.bid && (S.lics || []).find(l => l.id === cli.bid && l.mes === c.mes && l.informado)); };
-const aberta = c => ['atrasada', 'hoje', 'vence', 'aberta', 'credor'].includes(status(c).k);
-const cliDe = c => S.clientes.find(x => x.id === c.cliente);
-const vencDe = (cli, mes) => { const nd = new Date(+mes.slice(0, 4), +mes.slice(5), 0).getDate(); return `${mes}-${pad(Math.min(cli.plano?.dia || 10, nd))}`; };
-const txidDe = (cli, mes) => (String(cli.empresa || cli.nome).normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12) + mes.replace('-', '')).slice(0, 25);
-function pixDe(c) {
-  const p = S.cfg?.pix, v = aReceberDe(c); if (!p?.chave || !(v > 0)) return '';
-  const cli = cliDe(c);
-  return pixCopiaCola({ chave: p.chave, tipo: p.tipo, nome: p.nome, cidade: p.cidade, valor: v, txid: c.txid || txidDe(cli || {}, c.mes), descricao: c.avulsa ? 'HR Smart ' + String(c.desc || '').normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').slice(0, 20) : `HR Smart ${mesNome(c.mes)}` });
-}
-// Gera a mensalidade do mês pra cada cliente ativo (e as que faltarem desde o início)
-async function corrigirDuplo() {
-  const ops = [];
-  for (const cli of S.clientes) {
-    const pl = cli.plano || {};
-    if (!(+pl.permutaValor > 0 && +pl.valor === +pl.permutaValor)) continue;
-    ops.push({ op: 'set', col: '/hrsm_clientes', id: cli.id, data: { plano: { ...pl, valor: 0 } }, merge: true });
-    S.cobs.filter(c => c.cliente === cli.id && !c.avulsa && !c.pagoEm && !c.valorPago && +c.valor === +pl.permutaValor).forEach(c => ops.push({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { valor: 0 }, merge: true }));
-  }
-  if (ops.length) await DB.batch(ops);
-}
-async function gerarCobrancas() {
-  await corrigirDuplo().catch(() => {});
-  const atual = hoje().slice(0, 7), ops = [];
-  for (const cli of S.clientes.filter(x => x.status === 'ativo' && x.plano && !deGraca(x))) {
-    let m = cli.inicio || atual; const lim = mesAdd(atual, diasEntre(hoje(), vencDe(cli, mesAdd(atual, 1))) <= (S.cfg?.diasAviso ?? 5) ? 1 : 0);
-    for (let n = 0; m <= lim && n < 36; m = mesAdd(m, 1), n++) {
-      const id = `${cli.id}_${m}`; if (S.cobs.some(c => c.id === id) || (cli.pausas || []).some(p => m > p.de && m < p.ate)) continue;
-      ops.push({ op: 'set', col: '/hrsm_cobrancas', id, data: { cliente: cli.id, mes: m, venc: vencDe(cli, m), valor: +cli.plano.valor || 0, permuta: cli.plano.permuta || '', permutaValor: +cli.plano.permutaValor || 0, permutaUnit: +cli.plano.permutaUnit || 0, usos: [], status: 'aberta', txid: txidDe(cli, m), lembreteApp: true, criadaEm: new Date().toISOString() } });
-    }
-  }
-  if (ops.length) await DB.batch(ops);
-}
+// Contas de cobrança, licença e mensagens: painel/js/regras.js, as mesmas que o Sexta-feira usa
+const R = regras({ S, DB }), { nomeCob, avulsas, credito, usosDe, usado, saldoCred, fechado, acertoPend, recebs, recebidoEm, faltaDin, aReceberDe, status, avisou, aberta, cliDe, pixDe, gerarCobrancas, sincLicenca, msgCobranca, msgRecibo, gravarCliente, dadosPagamento, dadosUso } = R;
 // Lembrete dentro do sistema do cliente (ex.: barbearia): o administrador de lá vê a mensalidade e o Pix
 async function carregarUsosApp(forcar) {
   if (S._usosEm && !forcar && Date.now() - S._usosEm < 60000) return; S._usosEm = Date.now();
-  const out = {};
-  await Promise.all(S.clientes.filter(c => c.bid && +c.plano?.permutaValor).map(async cli => {
-    const cs = S.cobs.filter(c => c.cliente === cli.id && credito(c) && !c.acertoEm); if (!cs.length) return;
-    const meses = cs.map(c => c.mes).sort(), de = meses[0] + '-01', ate = meses[meses.length - 1] + '-31';
-    try {
-      const ags = DB.modo === 'demo' ? [] : await DB.query(`/barbearias/${cli.bid}/agendamentos`, { campo: 'data', de: addDays(de, -5), ate: addDays(ate, 5) });
-      ags.filter(a => a.pagamento?.forma === 'credito_hr').forEach(a => { const em = (a.pagamento.em || a.data + 'T12:00').slice(0, 10), mes = em.slice(0, 7), c = cs.find(x => x.mes === mes); if (c) (out[c.id] = out[c.id] || []).push({ em, valor: a.pagamento.total || 0, desc: (a.servicos || []).map(x => x.nome).join(' + ') || 'Corte', app: true, por: (a.pagamento.recebidoPor || '').split('@')[0] }); });
-    } catch (e) { console.warn('usos', cli.bid, e); }
-  }));
-  S.usosApp = out; render();
+  await R.lerUsosApp();
+  render();
   if (sheetAberto() && S._cobAberta && $('#sheet .cred')) abrirCob(S._cobAberta);
 }
-async function sincLicenca(cli) {
-  if (!cli?.bid) return;
-  if (DB.modo !== 'demo' && !navigator.onLine) return;   // sem internet a licença não muda: quando ela volta, automaticos() acerta todas pelo que está na nuvem
-  // Lê a licença na hora: com a lista ainda carregando, gravar por cima apagava o bloqueio, o plano e o "avisou que pagou"
-  let ant; try { ant = await DB.get('/licencas', cli.bid); } catch (e) { return console.warn('licença não lida, nada foi mudado', e); }
-  const abertas = S.cobs.filter(c => c.cliente === cli.id && !c.avulsa && aberta(c)).sort((a, b) => a.venc.localeCompare(b.venc)), c = abertas[0];
-  const d = c ? { empresa: 'HR Smart', cliente: cli.id, mes: c.mes, venc: c.venc, valor: aReceberDe(c), permuta: credito(c) ? `crédito ${brl(Math.max(0, saldoCred(c)))} de ${brl(credito(c))}` : '', pix: pixDe(c), status: status(c).k, lembrete: c.lembreteApp !== false, abertas: abertas.length, contato: S.cfg?.whatsapp || '', atualizado: new Date().toISOString() }
-    : { empresa: 'HR Smart', cliente: cli.id, status: 'em_dia', lembrete: false, abertas: 0, atualizado: new Date().toISOString() };
-  const cm = S.cobs.find(c => c.cliente === cli.id && !c.avulsa && c.mes === hoje().slice(0, 7)) || S.cobs.filter(c => c.cliente === cli.id && !c.avulsa).sort((a, b) => b.mes.localeCompare(a.mes))[0];
-  if (+cli.plano?.permutaValor) d.parceiro = { nome: S.cfg?.nome || DB.user?.nome || 'HR Smart', tel: S.cfg?.whatsapp || '', credito: +cli.plano.permutaValor, valorUso: +cli.plano.permutaUnit || 0, desc: cli.plano.permuta || '', mes: cm?.mes || hoje().slice(0, 7) };
-  ['plano', 'testeDe', 'testeDias', 'valorMes', 'fimAvisado'].forEach(k => { if (ant?.[k] != null) d[k] = ant[k]; });
-  if (ant?.bloqueado) Object.assign(d, { bloqueado: true, motivo: ant.motivo || '', bloqueadoEm: ant.bloqueadoEm || '', ...(ant.motivoTeste ? { motivoTeste: true } : {}) });
-  if (c && ant?.informado && ant.mes === c.mes) Object.assign(d, { informado: true, informadoEm: ant.informadoEm || '', informadoPor: ant.informadoPor || '' });
-  if (!d.contato) d.contato = S.cfg?.whatsapp || '';
-  try { await DB.set('/licencas', cli.bid, d, false); } catch (e) { console.warn('licença', e); }
-}
-
 // ======================================================= BOOT
 async function boot() {
   try { await DB.init(); } catch (e) { return telaMsg('Não foi possível iniciar o banco de dados.'); }
@@ -162,7 +77,7 @@ async function boot() {
 const logoHR = (k = 'x') => `<svg class="hrlogo" viewBox="-4 -4 244 158" aria-label="HR Smart"><defs><linearGradient id="g${k}" x1="0" y1="0" x2="236" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6C7BFF"/><stop offset=".4" stop-color="#6C7BFF"/><stop offset=".6" stop-color="#4FC3A1"/><stop offset="1" stop-color="#4FC3A1"/></linearGradient><mask id="m${k}" maskUnits="userSpaceOnUse" x="-4" y="-4" width="244" height="158"><rect x="-4" y="-4" width="244" height="158" fill="#fff"/><path d="M46 108L162 47" stroke="#000" stroke-width="22" stroke-linecap="round"/><circle cx="46" cy="108" r="18" fill="#000"/><circle cx="162" cy="47" r="19.5" fill="#000"/></mask></defs><g fill="url(#g${k})" mask="url(#m${k})"><rect class="lg-i" x="0" y="0" width="42" height="150" rx="4"/><path class="lg-r" fill-rule="evenodd" d="M88 0H174A47 47 0 0 1 174 94H126V146Q126 150 122 150H88Q84 150 84 146V4Q84 0 88 0Z M162 26A21 21 0 1 0 162.01 26Z"/><path class="lg-p" d="M146 94H188L236 150H192Z"/></g><path class="lg-l" pathLength="1" d="M46 108L162 47" stroke="url(#g${k})" stroke-width="11" stroke-linecap="round" fill="none"/><circle class="lg-c1" cx="46" cy="108" r="12.5" fill="#6C7BFF"/><circle class="lg-c2" cx="162" cy="47" r="11.5" fill="none" stroke="#4FC3A1" stroke-width="8"/></svg>`;
 // tira a tela de abertura só depois da animação da logo (≈1,6 s)
 const T0 = performance.now();
-function tirarBoot() { const b = $('#boot'); if (!b || b.hidden || b.dataset.saindo) return; b.dataset.saindo = 1; setTimeout(() => { b.classList.add('sai'); setTimeout(() => { b.hidden = true; }, 380); }, Math.max(0, 1850 - (performance.now() - T0))); }
+function tirarBoot() { const b = $('#boot'); if (!b || b.hidden || b.dataset.saindo) return; b.dataset.saindo = 1; setTimeout(() => { if (window.HRAbertura?.entra) return HRAbertura.entra(b); b.classList.add('sai'); setTimeout(() => { b.hidden = true; }, 380); }, Math.max(0, 1850 - (performance.now() - T0))); }
 function entrada(el) { if (!el) return; el.classList.remove('entra'); void el.offsetWidth; el.classList.add('entra'); setTimeout(() => el.classList.remove('entra'), 1400); }
 function telaMsg(m) { tirarBoot(); const l = $('#login'); l.hidden = false; l.innerHTML = `<div class="login-card"><div class="marca big">HR<span>Smart</span></div><p>${esc(m)}</p>${DB.user ? `<p class="mut">Você entrou com <b>${esc(DB.user.email)}</b></p><button class="btn pri full" data-act="sair">Sair e entrar com outro Gmail</button>` : ''}</div>`; }
 function telaLogin() {
@@ -177,7 +92,6 @@ function avisarPedido(x) {
   const t = `${TIPO_PED[x.tipo] || 'Pedido'} · ${x.loja || x.bid}`;
   const nf = fotosPed(x.id).length;
   if (window.HRAviso) HRAviso.mostra({ id: 'ped' + x.id, tipo: 'info', marca: x.loja || x.bid, titulo: TIPO_PED[x.tipo] || 'Pedido', texto: (x.texto || '').slice(0, 160), tempo: 15000, acoes: [x.tipo === 'teste' ? { t: 'Decidir', pri: 1, faz: () => ACT.testeLib({ dataset: { id: x.id } }) } : { t: nf ? `Ver pedido e ${nf} foto${nf > 1 ? 's' : ''}` : 'Ver pedido', pri: 1, faz: () => ACT.pedAbrir({ dataset: { id: x.id } }) }] }); else toast('🔔 ' + t, 'ok');
-  try { const c = new (window.AudioContext || window.webkitAudioContext)(); [784, 1047].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; o.connect(g); g.connect(c.destination); const t0 = c.currentTime + i * .18; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.25, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .4); o.start(t0); o.stop(t0 + .45); }); } catch { }
   try { if ('Notification' in window && Notification.permission === 'granted') navigator.serviceWorker?.getRegistration().then(r => r ? r.showNotification('Pedido de cliente', { body: t + '\n' + (x.texto || ''), tag: 'ped-' + x.id, icon: '../kit/marca/hr-icone-192.png', badge: '../kit/aviso/icones/selo-pedido.png' }) : new Notification('HR Smart · pedido de cliente', { body: t })); } catch { }
   try { navigator.vibrate?.([80, 60, 80]); } catch { }
 }
@@ -185,7 +99,7 @@ function blocoPedidos() {
   const l = (S.peds || []).filter(x => x.status === 'novo' && x.tipo !== 'teste').sort((a, b) => (b.em || '').localeCompare(a.em || ''));
   if (!l.length) return '';
   return `<section class="card ped-cli"><div class="ped-cab"><h2>${I.bell} Pedidos dos clientes <i class="ped-n">${l.length}</i></h2></div>
-    ${l.map(x => `<div class="ped-i"><div><b>${esc(x.loja || x.bid)}</b> <small class="mut">${esc(x.sistema || '')} · ${esc(x.em ? dataCurta(x.em.slice(0, 10)) : '')} ${esc((x.em || '').slice(11, 16))}</small>
+    ${l.map(x => `<div class="ped-i"><div><b>${esc(x.loja || x.bid)}</b> <small class="mut">${esc(x.sistema || '')} · ${esc(x.em ? dataCurta(diaDe(x.em)) : '')} ${esc(horaDe(x.em))}</small>
       <p><i class="chip">${esc(TIPO_PED[x.tipo] || 'Pedido')}</i> ${esc(x.texto || '')}</p><small class="mut">${esc(x.nome || '')}${x.email ? ' · ' + esc(x.email) : ''}</small>${tiraPed(x.id)}</div>
       <div class="ped-b"><button class="btn sm pri" data-act="pedClaude" data-id="${x.id}">${I.copy}Mandar pro Claude</button>${x.fazendo ? '<i class="chip hoje">Fazendo</i>' : `<button class="btn sm" data-act="pedFaz" data-id="${x.id}">Estou fazendo</button>`}${x.whatsapp ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.whatsapp, `Oi! Aqui é da HR Smart. Recebi seu pedido no sistema: "${x.texto || ''}". `)}">${I.wa}Responder</a>` : ''}<button class="btn sm ok" data-act="pedOk" data-id="${x.id}">Resolvido</button></div></div>`).join('')}</section>`;
 }
@@ -209,13 +123,13 @@ addEventListener('offline', () => { S._nuvem = 0; semNet(); }); addEventListener
 addEventListener('hr-recusou', () => toast('Uma alteração feita sem internet não foi aceita. Confira o que você lançou.', 'erro'));
 function iniciar() {
   semNet();
-  tirarBoot(); $('#login').hidden = true; $('#app').hidden = false; setTimeout(() => entrada($('#app')), 60);
+  tirarBoot(); $('#login').hidden = true; $('#app').hidden = false; if (!S.sexta) S.sexta = sextaNoPainel({ demo: DB.modo === 'demo', telas: ['inicio', 'cerebro', 'vendas', 'clientes', 'cobrancas', 'apps', 'ajustes', 'conversas'], ir: v => v === 'conversas' ? ACT.cvIr() : ACT.ir({ dataset: { v } }) }); setTimeout(() => entrada($('#app')), 60);
   const L = (col, k) => DB.listen(col, arr => { S[k] = arr; S.prontos.add(k); if (S.prontos.size >= 3) { if (!S._gerou) { S._gerou = 1; automaticos(); } render(); } });
   DB.listen('/hrsm', arr => { S.cfg = arr.find(x => x.id === 'config') || {}; S.prontos.add('cfg'); render(); });
   L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs');
   DB.listen('/licencas', arr => { S.lics = arr; render(); S.licsOk = 1; if (S._nuvem) setTimeout(checaTestes, 1500); });
   DB.listen('/barbearias', arr => { S.bars = arr; render(); });
-  setTimeout(() => { if (['#conversas', '#cerebro'].includes(location.hash)) abreHash(); else CV.carrega(); renovaPush(); }, 1200);
+  setTimeout(() => { if (['#conversas', '#cerebro', '#erros'].includes(location.hash)) abreHash(); else CV.carrega(); if (location.hash !== '#erros') ER.carrega(); renovaPush(); }, 1200);
   DB.listen('/convites', arr => { S.convites = arr; render(); });
   DB.listen('/mercadinhos', arr => { S.mercs = arr; render(); });
   DB.listen('/estudios', arr => { S.ests = arr; render(); });
@@ -240,7 +154,7 @@ function render() {
   const nav = [['inicio', I.home, 'Início'], ['cerebro', CB.ICO, 'Cérebro'], ['vendas', I.bell, 'Vender'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
   const atras = S.cobs.filter(c => status(c).k === 'atrasada').length;
   const it = ([k, ic, t]) => `<button class="${S.view === k ? 'on' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span>${k === 'cobrancas' && atras ? `<i class="bdg">${atras}</i>` : ''}${k === 'inicio' && (S.peds || []).some(x => x.status === 'novo') ? `<i class="bdg">${S.peds.filter(x => x.status === 'novo').length}</i>` : ''}</button>`;
-  $('#lado').innerHTML = `<div class="marca">${logoHR('s')}HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}</div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
+  $('#lado').innerHTML = `<div class="marca">${logoHR('s')}HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}<button data-act="sexta"><i class="sx-luz"></i><span>Sexta-feira</span></button></div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>${window.HRLoja?.selo?.() || ''}`;
   $('#nav').innerHTML = nav.filter(n => n[0] !== 'cerebro').map(it).join('');   // no celular o Cérebro abre pelo cartão do Início
   if (window.HRVidro && !S.vidro) { S.vidro = 1; HRVidro.aplicar($('#nav')); { const m = matchMedia('(prefers-color-scheme: light)'), f = () => $('#nav').classList.toggle('claro', m.matches); f(); m.addEventListener?.('change', f); } HRVidro.lente($('#nav'), 'button.on'); }
   if (S.view === 'cerebro' && $('#cerebro')) return CB.atualiza();
@@ -249,7 +163,6 @@ function render() {
 const topo = (t, s = '', dir = '') => `<header class="topo"><div><h1>${t}</h1>${s ? `<p>${s}</p>` : ''}</div><div class="topo-d">${dir}</div></header>`;
 function chip(c) { const s = status(c); return `<i class="chip ${s.k}">${s.t}</i>`; }
 // cliente ativo sem mensalidade nem permuta: não gera cobrança nenhuma
-const deGraca = c => !!c.plano && !(+c.plano.valor > 0) && !(+c.plano.permutaValor > 0) && !c.plano.permuta;
 function valorTxt(c) { const cr = +c.permutaValor || 0; return `${c.valor > 0 ? brl(c.valor) : ''}${c.valor > 0 && cr ? ' + ' : ''}${cr ? 'crédito ' + brl(cr) : c.permuta ? esc(c.permuta) : ''}` || 'R$ 0,00'; }
 
 function vInicio() {
@@ -266,7 +179,7 @@ function vInicio() {
   const sem7 = addDays(hoje(), 7), logo = abertas.filter(c => status(c).k !== 'atrasada' && c.venc <= sem7), logoV = logo.reduce((t, c) => t + aReceberDe(c), 0);
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
-  ${CB.bloco()}${NT.pergunta()}${blocoAvisos()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${CV.bloco()}${blocoVender()}${blocoInst()}
+  ${CB.bloco()}${ER.bloco()}${NT.pergunta()}${blocoAvisos()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${CV.bloco()}${blocoVender()}${blocoEspaco(true)}${blocoInst()}
   <div class="kpis">
     <div class="kpi hero"><small>Entra por mês</small><b>${brl(mrr)}</b><span>${perm ? `+ ${brl(perm)} em permuta · ` : ''}${ativos.length} cliente${ativos.length === 1 ? '' : 's'} ativo${ativos.length === 1 ? '' : 's'}</span></div>
     <div class="kpi"><small>Recebido em ${MES[+atual.slice(5) - 1]}</small><b class="ok">${brl(receb)}</b><span>${doMes.filter(c => status(c).k === 'paga').length} de ${doMes.length} mensalidades</span></div>
@@ -285,6 +198,19 @@ function vInicio() {
     </section>
   </div>
   <section class="card"><h3>${I.users} Clientes</h3><div class="cli-mini">${ativos.map(cli => { const ab = S.cobs.filter(c => c.cliente === cli.id && aberta(c)), pior = ab.sort((a, b) => a.venc.localeCompare(b.venc))[0]; return `<button class="cm" data-act="abrirCli" data-id="${cli.id}">${avCli(cli, '')}<span><b>${esc(cli.empresa)}</b><small>${esc(cli.sistema || '')}</small></span>${pior ? chip(pior) : '<i class="chip paga">Em dia</i>'}</button>`; }).join('') || '<p class="mut">Nenhum cliente ainda.</p>'}</div></section>`;
+}
+// Espaço das fotos na Cloudflare: 10 GB grátis somando todos os clientes. No Início só aparece quando passa de 70%; em Apps, sempre
+const NF = 'https://hrsmart-fotos.pages.dev', gb = b => b >= 1e9 ? (b / 1073741824).toFixed(1).replace('.', ',') + ' GB' : Math.max(b ? 1 : 0, Math.round(b / 1048576)) + ' MB'; let espEm = 0;
+async function leEspaco() {
+  if (Date.now() - espEm < 3e5) return; espEm = Date.now();
+  if (DB.modo === 'demo') S.esp = { total: 7.9 * 1073741824, gratis: 10 * 1073741824, lojas: { 'atelie/atelie-modelo': { b: 5.2 * 1073741824, n: 1490 }, 'atelie/doce-modelo': { b: 2.7 * 1073741824, n: 812 } } };
+  else try { const r = await fetch(NF + '/espaco', { headers: { authorization: 'Bearer ' + await DB.token() } }); if (!r.ok) throw new Error('HTTP ' + r.status); S.esp = await r.json(); S.espErro = 0; } catch (e) { console.warn('espaço', e.message); S.espErro = 1; espEm = Date.now() - 24e4; }
+  if (!sheetAberto()) render();
+}
+function blocoEspaco(so) {
+  leEspaco(); const e = S.esp; if (!e) return so ? '' : `<section class="card"><h3>${I.grid} Espaço das fotos</h3><p class="mut">${S.espErro ? 'Não consegui ler agora. Tento de novo sozinho.' : 'Lendo…'}</p></section>`; const p = e.total / e.gratis * 100, l = Object.entries(e.lojas).sort((a, b) => b[1].b - a[1].b); if (so && p < 70) return '';
+  const nm = k => lojaDe(k.split('/')[1])?.nome || k.split('/')[1], fala = p >= 100 ? `Passou dos 10 GB grátis. A Cloudflare cobra uns ${brl(Math.max(.1, (e.total - e.gratis) / 1073741824 * .09))} por mês pelo que passou.` : p >= 90 ? 'Quase no fim do grátis. Hora de oferecer o espaço pago a quem mais usa.' : p >= 70 ? 'Passou de 70% do grátis.' : 'Dentro do grátis, somando todos os clientes.';
+  return `<section class="card esp ${p >= 90 ? 'neg' : p >= 70 ? 'at' : ''}"><h3>${I.grid} Espaço das fotos</h3><p><b>${gb(e.total)}</b> de 10 GB grátis</p><div class="esp-b" role="img" aria-label="${Math.round(p)}% usado"><i style="width:${Math.min(100, Math.max(1, p))}%"></i></div><p class="mut">${fala}</p>${l.length ? `<div class="esp-l">${l.slice(0, so ? 3 : 50).map(([k, x]) => `<div><span>${esc(nm(k))}<small>${x.n} foto${x.n === 1 ? '' : 's'}</small></span><b>${gb(x.b)}</b></div>`).join('')}</div>` : ''}</section>`;
 }
 function blocoVender() { const { l, feitos } = VD.fila(); if (!l.length) return ''; return `<button class="card vd-ch" data-act="ir" data-v="vendas"><span><b>${l.length} loja${l.length > 1 ? 's' : ''} para chamar hoje</b><small>${esc(l.slice(0, 3).map(p => p.nome).join(', '))}${l.length > 3 ? '…' : ''}${feitos ? ` · já falou com ${feitos}` : ''}</small></span>${I.r}</button>`; }
 const brlK = v => v >= 1000 ? 'R$ ' + (v / 1000).toFixed(1).replace('.', ',') + 'k' : 'R$ ' + Math.round(v);
@@ -321,7 +247,7 @@ function vCobrancas() {
 
 function vAjustes() {
   const p = S.cfg.pix || {};
-  return `${topo('Ajustes', `Seus dados de cobrança · versão ${VERSAO}`)}
+  return `${topo('Ajustes', 'Seus dados de cobrança')}
   <section class="card form"><h3>${I.pix} Sua chave Pix</h3><p class="mut">Vai em toda cobrança: o cliente paga pelo QR Code ou pelo "copia e cola", já com o valor certo.</p>
     <div class="row2"><label><span>Tipo da chave</span><select id="pxTipo">${[['cpf', 'CPF'], ['cnpj', 'CNPJ'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Chave aleatória']].map(([k, t]) => `<option value="${k}" ${p.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label><span>Chave Pix</span><input id="pxChave" value="${esc(p.chave || '')}" placeholder="Sua chave"></label></div>
@@ -333,13 +259,14 @@ function vAjustes() {
     <button class="btn pri" data-act="salvarCfg">${I.check}Salvar</button>
     ${p.chave ? `<div class="pix-teste"><div class="qr">${qrSvg(pixCopiaCola({ ...p, valor: 1, txid: 'TESTE', descricao: 'Teste HR Smart' }))}</div><p class="mut">Teste: abra o app do banco e leia este QR de <b>R$ 1,00</b> (não precisa pagar). Confira se aparece o seu nome.</p></div>` : ''}
   </section>
+  <section class="card"><h3>${I.bell} Erros dos sistemas</h3><p class="mut">Se um sistema falhar no celular de um cliente, você fica sabendo.</p><button class="btn" data-act="erVer">Ver os erros</button></section>
   <section class="card"><h3>${I.bell} Avisos no celular</h3><p class="mut">${pushLigado() ? 'Ligados neste celular. Chegam com o aplicativo fechado e a tela apagada.' : 'Desligados neste celular.'}</p><button class="btn" data-act="notifVer">${pushLigado() ? 'Testar os avisos' : 'Ligar avisos'}</button></section>
   <section class="card"><h3>${I.bell} Lembrete dentro do sistema do cliente</h3><p class="mut">Nos clientes ligados a um sistema da HR Smart (ex.: a barbearia), quando a mensalidade estiver perto de vencer ou atrasada, o administrador de lá vê um aviso dentro do próprio sistema, com o QR Code do Pix e o botão "Já paguei". O atendente não vê.</p></section>
   ${instalado() ? '' : `<section class="card"><h3>${I.home} Aplicativo</h3><p class="mut">Instale no celular e no computador pra abrir o HR Smart como aplicativo.</p><button class="btn pri" data-act="instalar">Instalar o HR Smart</button></section>`}
   ${window.HRSom ? `<section class="card"><label class="hr-chave-l"><span><b>Som ao abrir</b><small class="mut" style="display:block">Batida grave na abertura, só neste aparelho</small></span><input type="checkbox" class="hr-chave" data-hrsom ${HRSom.ligado() ? 'checked' : ''}></label></section>` : ''}
   <section class="card"><h3>${I.grid} Datas especiais</h3>${NT.linha()}</section>
   <section class="card"><h3>${I.copy} Cópia de segurança</h3><p class="mut">Baixa clientes, cobranças, lojas da lista e licenças num arquivo só. ${localStorage.getItem('hr_copia') ? `Última neste aparelho: ${dataCurta(localStorage.getItem('hr_copia'))}.` : 'Ainda não baixou neste aparelho.'} Tem dados de clientes: não mande para ninguém.</p><button class="btn" data-act="backup">Baixar cópia agora</button></section>
-  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel versão ${VERSAO}</p></section>`;
+  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">${window.HRLoja?.selo?.() || ''}</p></section>`;
 }
 
 // ======================================================= FICHAS
@@ -434,6 +361,7 @@ function abrirCob(id) {
 const ACT = {}, IN = {};
 ACT.entrar = async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
 ACT.sair = () => DB.modo === 'demo' ? (location.href = './') : DB.logout();
+ACT.sexta = () => S.sexta?.abrir();
 ACT.ir = el => { S.view = el.dataset.v; fechar(); render(); scrollTo(0, 0); $('#view').scrollTop = 0; };
 // Resolvido: escreve o que mudou; o cliente vê um card "Tá resolvido" dentro do sistema dele
 ACT.pedOk = el => {
@@ -491,11 +419,11 @@ ACT.aba = el => { S.aba = el.dataset.a; render(); };
 IN.busca = el => { S.busca = el.value; const p = el.selectionStart; render(); const n = $('.busca'); n.focus(); n.setSelectionRange(p, p); };
 ACT.abrirCli = el => abrirCli(el.dataset.id);
 // Aplicativo do cliente, dentro da ficha: sem link ainda (gera com um toque), convite esperando, ou já usando (link para instalar de novo)
-const GERA = { 'Barbearia': 'novoLink', 'Mercadinho': 'novoLinkMerc', 'Marmoraria': 'novoLinkMarm', 'Ateliê de costura': 'novoLinkAtl', 'Estúdio de unhas': 'novoLinkUnhas', 'Sobrancelhas e cílios': 'novoLinkUnhas', 'Estúdio completo': 'novoLinkUnhas' };
+const GERA = { 'Barbearia': 'novoLink', 'Mercadinho': 'novoLinkMerc', 'Marmoraria': 'novoLinkMarm', 'Ateliê de costura': 'novoLinkAtl', 'Fotos na nuvem': 'novoLinkFot', 'Estúdio de unhas': 'novoLinkUnhas', 'Sobrancelhas e cílios': 'novoLinkUnhas', 'Estúdio completo': 'novoLinkUnhas' };
 const nomeIgual = (a, b) => !!slugB(a) && slugB(a) === slugB(b);
 const appDe = cli => { const l = todosApps(), u = (S.convites || []).find(c => c.usado && (c.cliente === cli.id || nomeIgual(c.empresa, cli.empresa)))?.bid; return l.find(a => a.b.id === cli.bid) || l.find(a => !a.cli && (a.b.id === u || nomeIgual(a.b.nome, cli.empresa))); };
 const convDe = cli => (S.convites || []).filter(c => !c.usado && !c.cancelado && (c.cliente === cli.id || (cli.bid && c.bid === cli.bid) || nomeIgual(c.empresa, cli.empresa))).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''))[0];
-const linkApp = (f, b) => f === 'ests' ? linkReal(b) : new URL({ bars: '../barbearia/', mercs: '../mercadinho/', marms: '../marmoraria/', atls: '../atelie/' }[f], BASE()).href;
+const linkApp = (f, b) => f === 'ests' ? linkReal(b) : new URL({ bars: '../barbearia/', mercs: '../mercadinho/', marms: '../marmoraria/', atls: atlGeral(b) ? '../fotos/' : '../atelie/' }[f], BASE()).href;
 const msgApp = (cli, u) => `Oi${cli.nome ? ', ' + cli.nome.split(' ')[0] : ''}! Aqui é o Hangel, da *HR Smart*.\n\nPara colocar o aplicativo do *${cli.empresa}* no celular:\n\n1. Abra este link: ${u}\n2. Toque em instalar, a tela mostra onde\n3. Abra pelo ícone novo e entre com o mesmo e-mail de antes`;
 function blocoApp(cli) {
   const g = GERA[cli.sistema], a = appDe(cli), c = a ? null : convDe(cli); if (!g && !a && !c) return '';
@@ -530,19 +458,10 @@ ACT.salvarCli = async el => {
   const d = { empresa: emp, nome: $('#fNome').value.trim(), whatsapp: telLimpo($('#fZap').value), cidade: $('#fCid').value.trim(), sistema: $('#fSis').value, status: $('#fSt').value, inicio: $('#fIni').value || hoje().slice(0, 7),
     plano: { valor: +$('#fVal').value || 0, dia: Math.min(31, Math.max(1, +$('#fDia').value || 10)), permuta: $('#fPerm').value.trim(), permutaValor: +$('#fPermV').value || 0, permutaUnit: +$('#fPermU').value || 0 },
     ...(S._cliLogo ? { logo: S._cliLogo } : {}), implantacao: $('#fImp').value.trim(), bid: $('#fBid').value.trim().toLowerCase(), obs: $('#fObs').value.trim(), links: lerLinks($('#fLinks')?.value || ''), ...(velho ? {} : { criadoEm: new Date().toISOString() }) };
-  // voltou depois de pausado ou cancelado: os meses parados não viram dívida
-  if (velho && velho.status !== 'ativo' && d.status === 'ativo') { const ult = S.cobs.filter(c => c.cliente === id && !c.avulsa).map(c => c.mes).sort().pop(); if (ult) d.pausas = [...(velho.pausas || []), { de: ult, ate: hoje().slice(0, 7) }]; }
-  await DB.set('/hrsm_clientes', id, d, true);
-  // ajusta as cobranças em aberto que ainda não foram pagas com o valor novo
-  if (velho) { const ops = S.cobs.filter(c => c.cliente === id && !c.avulsa && !c.mudada && aberta(c) && !c.pagoEm && !c.valorPago).map(c => ({ op: 'set', col: '/hrsm_cobrancas', id: c.id, data: { valor: d.plano.valor, permuta: d.plano.permuta, permutaValor: d.plano.permutaValor, permutaUnit: d.plano.permutaUnit, venc: vencDe(d, c.mes) }, merge: true })); if (ops.length) await DB.batch(ops); }
+  await gravarCliente(id, d, velho);
   await gerarCobrancas(); toast('Cliente salvo', 'ok');
   setTimeout(() => { sincLicenca({ ...d, id }); abrirCli(id); }, 150);
 };
-function msgCobranca(c) {
-  const cli = cliDe(c) || {}, falta = aReceberDe(c), s = status(c), px = pixDe(c), pn = (cli.nome || '').split(' ')[0], sd = saldoCred(c);
-  if (!faltaDin(c) && acertoPend(c) && sd > 0) return `Oi, ${pn || 'tudo bem'}! 👋 Aqui é o Hangel, da *HR Smart*.\n\nFechando o crédito de *${mesNome(c.mes, 1)}* na barbearia: eram ${brl(credito(c))} e usei ${brl(usado(c))}${usosDe(c).length ? ` (${usosDe(c).map(u => dataCurta(u.em)).join(', ')})` : ''}.\n\n💰 *Sobrou ${brl(sd)}*, que fica pra acertar comigo.${px ? `\n\nPix copia e cola:\n\n${px}` : ''}\n\nObrigado pela parceria! 🤝`;
-  return `Oi, ${pn || 'tudo bem'}! 👋 Aqui é o Hangel, da *HR Smart*.\n\n${s.k === 'atrasada' ? `${c.avulsa ? `O pagamento de *${c.desc}*` : `A mensalidade do sistema de *${mesNome(c.mes, 1)}*`} venceu dia ${dataCurta(c.venc)} e ainda está em aberto.` : `Passando pra lembrar ${c.avulsa ? `do pagamento de *${c.desc}*` : `da mensalidade do sistema de *${mesNome(c.mes, 1)}*`}, que vence ${s.k === 'hoje' ? '*hoje*' : `dia *${dataCurta(c.venc)}*`}.`}\n\n💰 *Valor: ${brl(falta)}*${credito(c) ? `\n✂️ Crédito na barbearia: ${brl(credito(c))} por mês` : ''}\n\n${px ? `Pra pagar é só copiar o Pix abaixo e colar no app do banco (Pix → Copia e Cola):\n\n${px}` : ''}\n\nQualquer dúvida é só chamar. Obrigado pela parceria! 🤝`;
-}
 ACT.cobrar = async el => {
   const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c); if (!cli?.whatsapp) return toast('Cadastre o WhatsApp do cliente', 'erro');
   open(waLink(cli.whatsapp, msgCobranca(c)), '_blank');
@@ -561,8 +480,7 @@ ACT.receber = el => {
 };
 ACT.forma = el => { S._forma = el.dataset.f; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); };
 ACT.confReceber = async el => {
-  const c = S.cobs.find(x => x.id === el.dataset.id), v = +$('#rVal').value || 0, total = (c.valorPago || 0) + v, quitou = total >= c.valor - 0.009;
-  const d = { valorPago: Math.round(total * 100) / 100, forma: S._forma, ...(quitou ? { pagoEm: $('#rData').value || hoje() } : {}), pagamentos: [...(c.pagamentos || []), { v, em: $('#rData').value || hoje(), forma: S._forma }] };
+  const c = S.cobs.find(x => x.id === el.dataset.id), v = +$('#rVal').value || 0, total = (c.valorPago || 0) + v, d = dadosPagamento(c, v, S._forma, $('#rData').value || hoje()), quitou = !!d.pagoEm;
   await DB.set('/hrsm_cobrancas', c.id, d, true);
   toast(quitou ? 'Pagamento registrado' : `Recebido ${brl(v)} · falta ${brl(c.valor - total)}`, 'ok');
   setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150);
@@ -576,7 +494,7 @@ ACT.usoAdd = el => {
     <div class="sh-foot"><button class="btn ghost" data-act="abrirCob" data-id="${c.id}">Voltar</button><button class="btn pri" data-act="usoSalvar" data-id="${c.id}">${I.check}Registrar</button></div>`);
 };
 ACT.uAtal = el => { $('#uDesc').value = el.dataset.d; if (el.dataset.v) $('#uVal').value = el.dataset.v; else { $('#uVal').value = ''; $('#uVal').focus(); } };
-ACT.usoSalvar = async el => { const c = S.cobs.find(x => x.id === el.dataset.id), u = { em: $('#uData').value || hoje(), valor: +$('#uVal').value || 0, desc: $('#uDesc').value.trim() || 'Corte' }; await DB.set('/hrsm_cobrancas', c.id, { usos: [...(c.usos || []), u].sort((a, b) => a.em.localeCompare(b.em)) }, true); toast('Uso registrado', 'ok'); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
+ACT.usoSalvar = async el => { const c = S.cobs.find(x => x.id === el.dataset.id), u = { em: $('#uData').value || hoje(), valor: +$('#uVal').value || 0, desc: $('#uDesc').value.trim() || 'Corte' }; await DB.set('/hrsm_cobrancas', c.id, dadosUso(c, u), true); toast('Uso registrado', 'ok'); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
 ACT.usoDel = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); if (!confirm('Apagar este uso do crédito?')) return; const us = [...(c.usos || [])]; us.splice(+el.dataset.i, 1); await DB.set('/hrsm_cobrancas', c.id, { usos: us }, true); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
 ACT.fecharMes = async el => { if (!confirm('Fechar o crédito deste mês agora? O que sobrou ou passou vira acerto.')) return; const c = S.cobs.find(x => x.id === el.dataset.id); await DB.set('/hrsm_cobrancas', c.id, { credFechado: true }, true); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
 ACT.acerto = async el => { const c = S.cobs.find(x => x.id === el.dataset.id), sd = saldoCred(c); if (!confirm(sd > 0 ? `Confirmar que recebeu ${brl(sd)} do acerto do crédito?` : `Confirmar que pagou ${brl(-sd)} da diferença?`)) return; await DB.set('/hrsm_cobrancas', c.id, { acertoEm: hoje(), acertoValor: sd }, true); toast('Acerto registrado', 'ok'); setTimeout(() => { sincLicenca(cliDe(c)); abrirCob(c.id); }, 150); };
@@ -584,7 +502,7 @@ ACT.desfazer = async el => { const c = S.cobs.find(x => x.id === el.dataset.id);
 ACT.recibo = el => {
   const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c);
   if (!c?.pagoEm || !cli) return toast('Esta cobrança não está paga: não há recibo para mandar.');
-  open(waLink(cli.whatsapp, `✅ *Recibo HR Smart*\n\nRecebemos ${brl(c.valorPago ?? c.valor)} de *${cli.empresa}*, referente a ${c.avulsa ? c.desc : `mensalidade do sistema de ${mesNome(c.mes, 1)}`}.\nPago em ${parseYmd(c.pagoEm).toLocaleDateString('pt-BR')} · ${FORMAS[c.forma] || ''}${credito(c) ? `\nCrédito na barbearia: usado ${brl(usado(c))} de ${brl(credito(c))}` : ''}\n\nObrigado pela parceria! 🤝`), '_blank');
+  open(waLink(cli.whatsapp, msgRecibo(c)), '_blank');
 };
 IN.lembrete = async el => { const c = S.cobs.find(x => x.id === el.dataset.id); await DB.set('/hrsm_cobrancas', c.id, { lembreteApp: el.checked }, true); c.lembreteApp = el.checked; sincLicenca(cliDe(c)); toast(el.checked ? 'Lembrete ligado no sistema dele' : 'Lembrete desligado', 'ok'); };
 ACT.imprimir = () => print();
@@ -657,8 +575,9 @@ ACT.apagarEnviosDe = async el => {
 // ======================================================= APLICATIVOS E LINKS DE ACESSO
 const BASE = () => /github\.io$/.test(location.hostname) ? 'https://hrsmart.app.br/painel/' : location.href; // link para cliente sai sempre no endereço definitivo
 const bidConv = id => { const c = (S.convites || []).find(x => x.id === id) || (CU_ULT?.id === id ? CU_ULT : null); return c?.tipo === 'unhas' ? c.bid : ''; }; let CU_ULT = null; // estúdio: o convite já abre com a marca da dona
+const atlGeral = b => !!(S.atls || []).find(x => x.id === b)?.geral; // Fotos na nuvem: mesmo cadastro do ateliê, só com as fotos e sem falar em ateliê
 const nomeConv = id => { const c = (S.convites || []).find(x => x.id === id) || (CU_ULT?.id === id ? CU_ULT : null); return c?.empresa && ['unhas', 'marmoraria', 'atelie'].includes(c.tipo) ? '&n=' + encodeURIComponent(c.empresa.slice(0, 40)) : ''; }; // a tela de instalar já abre com o nome dela
-const linkConvite = (id, tipo) => new URL(((tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'mercadinho' ? '../mercadinho/index.html' : (tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'unhas' ? '../unhas/convite.html' : (tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'marmoraria' ? '../marmoraria/convite.html' : (tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'atelie' ? '../atelie/convite.html' : '../barbearia/index.html') + '?convite=' + id + (bidConv(id) ? '&e=' + encodeURIComponent(bidConv(id)) : '') + nomeConv(id), BASE()).href;
+const linkConvite = (id, tipo) => new URL(((tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'mercadinho' ? '../mercadinho/index.html' : (tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'unhas' ? '../unhas/convite.html' : (tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'marmoraria' ? '../marmoraria/convite.html' : (tipo || (S.convites || []).find(c => c.id === id)?.tipo) === 'atelie' ? ((S.convites || []).find(c => c.id === id) || CU_ULT || {}).geral ? '../fotos/convite.html' : '../atelie/convite.html' : '../barbearia/index.html') + '?convite=' + id + (bidConv(id) ? '&e=' + encodeURIComponent(bidConv(id)) : '') + nomeConv(id), BASE()).href;
 const slugB = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
 function stConv(c) { if (c.usado) return { k: 'paga', t: 'Usado' }; if (c.cancelado) return { k: 'cancelada', t: 'Cancelado' }; if (c.validoAte && c.validoAte < hoje()) return { k: 'atrasada', t: 'Venceu' }; return { k: 'vence', t: c.tipo === 'unhas' ? 'Aguardando ela entrar' : `Aguardando · até ${dataCurta(c.validoAte)}` }; }
 const licDe = bid => (S.lics || []).find(l => l.id === bid);
@@ -708,7 +627,7 @@ ACT.copiarRegras = async () => {
   window.open(url, '_blank');
 };
 // Todos os sistemas numa lista só: busca, filtro, situação e as outras ações no botão "Mais"
-const FAM = { bars: { n: 'Barbearia', pag: b => [['Página de agendamento', '../barbearia/agendar.html?b=' + encodeURIComponent(b)]], win: 'copiarExe' }, mercs: { n: 'Mercadinho', pag: () => [['Abrir o sistema', '../mercadinho/']], win: 'copiarExeMerc' }, ests: { n: 'Estúdio', pag: b => [['Página da cliente', `../unhas/${b === 'ellen-nails' ? 'agendar' : 'agenda'}.html?b=` + encodeURIComponent(b)]] }, marms: { n: 'Marmoraria', pag: b => [['Catálogo online', '../marmoraria/catalogo.html?m=' + encodeURIComponent(b)]] }, atls: { n: 'Ateliê', pag: b => [['Site do ateliê', '../atelie/vitrine.html?a=' + encodeURIComponent(b)]] } };
+const FAM = { bars: { n: 'Barbearia', pag: b => [['Página de agendamento', '../barbearia/agendar.html?b=' + encodeURIComponent(b)]], win: 'copiarExe' }, mercs: { n: 'Mercadinho', pag: () => [['Abrir o sistema', '../mercadinho/']], win: 'copiarExeMerc' }, ests: { n: 'Estúdio', pag: b => [['Página da cliente', `../unhas/${b === 'ellen-nails' ? 'agendar' : 'agenda'}.html?b=` + encodeURIComponent(b)]] }, marms: { n: 'Marmoraria', pag: b => [['Catálogo online', '../marmoraria/catalogo.html?m=' + encodeURIComponent(b)]] }, atls: { n: 'Ateliê', pag: b => atlGeral(b) ? [] : [['Site do ateliê', '../atelie/vitrine.html?a=' + encodeURIComponent(b)]] } };
 function todosApps() {
   return Object.keys(FAM).flatMap(f => (S[f] || []).map(b => { const l = licDe(b.id), cli = S.clientes.find(c => c.bid === b.id), ab = cli ? S.cobs.filter(c => c.cliente === cli.id && aberta(c)).sort((a, z) => a.venc.localeCompare(z.venc))[0] : null, st = f === 'bars' ? S.stats?.[b.id] : f === 'mercs' ? S.statsM?.[b.id] : null, t = sobraTeste(l);
     const parado = f === 'bars' && st && !st.erro && st.ult && diasEntre(st.ult.slice(0, 10), hoje()) >= 7, atraso = ab && status(ab).k === 'atrasada';
@@ -724,12 +643,13 @@ function cardApp({ f, b, l, cli, st, alerta }) {
     <div class="app-b">${l?.bloqueado ? `<button class="btn sm ok" data-act="reativar" data-b="${b.id}">${I.check}Reativar</button>` : ''}${cli ? `<button class="btn sm" data-act="abrirCli" data-id="${cli.id}">${I.cash}Cliente e cobrança</button>` : `<button class="btn sm" data-act="vincular" data-b="${b.id}">${I.users}Ligar a um cliente</button>`}<button class="btn sm" data-act="combinado" data-b="${b.id}">Combinado</button><button class="btn sm ghost" data-act="maisApp" data-f="${f}" data-b="${b.id}">Mais</button></div></div>`;
 }
 ACT.maisApp = el => { const { f, b } = el.dataset, F = FAM[f], l = licDe(b), x = lojaDe(b), a = (act, t, ic = '') => `<button class="btn full" data-act="${act}" data-b="${esc(b)}">${ic}${t}</button>`;
-  sheet(`${shTop(esc(x?.nome || b), `${esc(sistemaDe(b))} · código <code>${esc(b)}</code>${x?.criadoEm ? ` · desde ${dataCurta(x.criadoEm.slice(0, 10))}` : ''}`)}<div class="mais-l">${F.pag(b).map(([t, u]) => `<a class="btn full" target="_blank" rel="noopener" href="${esc(u)}">${t}</a>`).join('')}
+  sheet(`${shTop(esc(x?.nome || b), `${esc(sistemaDe(b))} · código <code>${esc(b)}</code>${x?.criadoEm ? ` · desde ${dataCurta(diaDe(x.criadoEm))}` : ''}`)}<div class="mais-l">${F.pag(b).map(([t, u]) => `<a class="btn full" target="_blank" rel="noopener" href="${esc(u)}">${t}</a>`).join('')}
     ${f === 'ests' ? a('copiarReal', 'Copiar link do sistema dela', I.copy) : ''}${F.win ? a(F.win, 'Copiar link do programa Windows', I.copy) : ''}${f === 'mercs' ? a('copiarDonoMerc', 'Copiar link do app do dono', I.copy) : ''}${f === 'bars' ? a('implantar', 'Implantação: mandar planilha', I.plus) : ''}
     ${l?.bloqueado ? a('reativar', 'Reativar o sistema', I.check) : a('suspender', 'Suspender o sistema', I.alert).replace('btn full', 'btn full neg')}</div>`); };
 ACT.filtroApp = el => { S.appF = el.dataset.f; render(); };
 IN.buscaApp = el => { S.appB = el.value; const p = el.selectionStart; render(); const n = $('[data-in=buscaApp]'); n.focus(); n.setSelectionRange(p, p); };
-ACT.novoSistema = () => sheet(`${shTop('Novo sistema para cliente', 'Gera o link de acesso. Quem entra por ele já é uso de verdade')}<div class="mais-l"><button class="btn full" data-act="novoLink">${I.cut}Barbearia</button><button class="btn full" data-act="novoLinkUnhas">${I.users}Unhas, sobrancelhas e cílios</button><button class="btn full" data-act="novoLinkMerc">${I.cart}Mercadinho</button><button class="btn full" data-act="novoLinkMarm">${I.plus}Marmoraria</button><button class="btn full" data-act="novoLinkAtl">${I.cut}Ateliê de costura</button></div>`);
+ACT.novoSistema = () => sheet(`${shTop('Novo sistema para cliente', 'Gera o link de acesso. Quem entra por ele já é uso de verdade')}<div class="mais-l"><button class="btn full" data-act="novoLink">${I.cut}Barbearia</button><button class="btn full" data-act="novoLinkUnhas">${I.users}Unhas, sobrancelhas e cílios</button><button class="btn full" data-act="novoLinkMerc">${I.cart}Mercadinho</button><button class="btn full" data-act="novoLinkMarm">${I.plus}Marmoraria</button><button class="btn full" data-act="novoLinkAtl">${I.cut}Ateliê de costura</button><button class="btn full" data-act="novoLinkFot">${I.grid}Fotos na nuvem</button></div>`);
+ACT.novoLinkFot = el => ACT.novoLinkAtl({ dataset: { ...(el?.dataset || {}), geral: '1' } });
 function vApps() {
   carregarStats(); carregarStatsMerc();
   const todos = todosApps(), conv = [...(S.convites || [])].sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')), agu = conv.filter(c => stConv(c).k === 'vence'), velhos = conv.filter(c => stConv(c).k !== 'vence');
@@ -737,7 +657,7 @@ function vApps() {
   const l = todos.filter(x => (f === 'todos' || (f === 'alerta' ? x.alerta : f === 'susp' ? x.l?.bloqueado : x.f === f)) && (!q || `${x.b.nome} ${x.b.id} ${x.b.cidade || ''} ${x.cli?.empresa || ''}`.toLowerCase().includes(q)));
   const proprios = S.clientes.filter(c => (c.links || []).length && c.sistema !== 'Barbearia' && c.sistema !== 'Mercadinho'), outros = S.clientes.filter(c => c.status === 'ativo' && !c.bid && !(c.links || []).length && !chaveProprio(c) && !/^(Barbearia|Mercadinho|Estúdio|Sobrancelhas)/.test(c.sistema || ''));
   checarLinks(proprios);
-  const linhaConv = c => { const s = stConv(c); return `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${c.usado ? `Entrou ${esc(c.usadoPor || '')} em ${dataCurta((c.usadoEm || '').slice(0, 10))}` : `Criado ${dataCurta((c.criadoEm || '').slice(0, 10))} · ${{ mercadinho: 'Mercadinho', unhas: 'Estúdio', marmoraria: 'Marmoraria', atelie: 'Ateliê' }[c.tipo] || 'Barbearia'}`}</small></span><i class="chip ${s.k}">${s.t}</i></div>
+  const linhaConv = c => { const s = stConv(c); return `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${c.usado ? `Entrou ${esc(c.usadoPor || '')} em ${dataCurta(diaDe(c.usadoEm))}` : `Criado ${dataCurta(diaDe(c.criadoEm))} · ${{ mercadinho: 'Mercadinho', unhas: 'Estúdio', marmoraria: 'Marmoraria', atelie: c.geral ? 'Fotos na nuvem' : 'Ateliê' }[c.tipo] || 'Barbearia'}`}</small></span><i class="chip ${s.k}">${s.t}</i></div>
       ${s.k === 'vence' ? `<div class="lc-b">${c.whatsapp ? `<button class="btn sm wa" data-act="enviarLink" data-id="${c.id}">${I.wa}Mandar</button>` : ''}<button class="btn sm" data-act="copiarLink" data-id="${c.id}">${I.copy}Copiar</button><button class="btn sm" data-act="editarLink" data-id="${c.id}">${I.edit}Configurar</button><button class="btn sm ghost" data-act="cancelarLink" data-id="${c.id}">Cancelar</button></div>` : ''}</div>`; };
   return `${topo('Aplicativos', 'Todos os sistemas dos clientes num lugar só', `<button class="btn pri" data-act="novoSistema">${I.plus}<span class="hm">Novo sistema</span></button>`)}
   <div class="kpis k3"><div class="kpi"><small>No ar</small><b>${todos.length - susp}</b><span>${susp ? `${susp} suspenso${susp > 1 ? 's' : ''}` : 'nenhum suspenso'}</span></div><button class="kpi ${ale ? 'alerta' : ''}" data-act="filtroApp" data-f="alerta"><small>Pedem atenção</small><b>${ale}</b><span>${ale ? 'toque para ver' : 'tudo certo'}</span></button><div class="kpi"><small>Links esperando</small><b>${agu.length}</b><span>dono ainda não entrou</span></div></div>
@@ -749,6 +669,7 @@ function vApps() {
   ${outros.length ? `<section class="card"><h3>${I.gear} Instalados no aparelho do cliente</h3>${outros.map(c => { const ab = S.cobs.filter(x => x.cliente === c.id && aberta(x)).sort((a, b) => a.venc.localeCompare(b.venc))[0]; return `<button class="lc-i" data-act="abrirCli" data-id="${c.id}"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${esc(c.sistema)}</small></span>${ab ? chip(ab) : '<i class="chip paga">Em dia</i>'}</button>`; }).join('')}<p class="mut sm-t">Os dados ficam no aparelho do cliente: daqui você controla a cobrança, mas não suspende.</p></section>` : ''}
   ${cardEnvios(false)}
   ${velhos.length ? `<details class="card so-demo dm-d"><summary>Links já usados ou vencidos (${velhos.length})</summary>${velhos.map(linhaConv).join('')}</details>` : ''}
+  ${blocoEspaco(false)}
   <section class="card"><h3>${I.grid} Site da HR Smart</h3>${demoBar('site', 'Página com todos os sistemas. As demonstrações ficam em Vender.')}</section>`;
 }
 // ---------- Lojas e sites com sistema próprio (Líder Encantadora, Belo Cavalheiro…): só acompanha, não mexe neles ----------
@@ -840,7 +761,7 @@ ACT.enviarImpl = async el => {
   }
 };
 ACT.copiarExe = async el => { try { await navigator.clipboard.writeText(exeDe(el.dataset.b)); toast(EXES[el.dataset.b] ? 'Link do programa com a marca deles copiado' : 'Link do programa (geral, abre com a logo deles) copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
-const quandoUso = iso => { const d = diasEntre(iso.slice(0, 10), hoje()); return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
+const quandoUso = iso => { const d = diasEntre(diaDe(iso), hoje()); return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
 // ---------- Configurar o sistema do cliente (vai junto com o link; a barbearia nasce pronta) ----------
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const SERV_PADRAO = [['Corte', 30, 30], ['Barba', 20, 30], ['Corte + Barba', 45, 60], ['Sobrancelha', 10, 15], ['Pigmentação', 20, 30], ['Platinado', 90, 90], ['Corte infantil', 25, 30]];
@@ -1184,19 +1105,19 @@ async function marcaAtl(arq) {
 }
 document.addEventListener('change', async e => { if (e.target.matches('[data-atl-modo]') && CMA) CMA.modo = e.target.value; const i = e.target.closest('[data-atl-logo]'), arq = i?.files[0]; if (arq && CMA) try { await marcaAtl(arq); } catch (x) { console.error(x); toast('Não consegui abrir essa imagem', 'erro'); } });
 ACT.novoLinkAtl = el => {
-  const c = (S.convites || []).find(x => x.id === el?.dataset?.conv), cli = S.clientes.find(x => x.id === el?.dataset?.cli); CMA = c ? { id: c.id, empresa: c.empresa, email: c.email || '', whatsapp: c.whatsapp || '', cidade: c.cidade || '', bid: c.bid, instagram: c.instagram || '', marca: c.marca || null, modo: c.modo || '' } : { empresa: cli?.empresa || '', email: cli?.email || '', whatsapp: cli?.whatsapp || '', cidade: cli?.cidade || '', bid: slugB(cli?.empresa || ''), instagram: '', marca: null, cli: cli?.id || '' };
+  const c = (S.convites || []).find(x => x.id === el?.dataset?.conv), cli = S.clientes.find(x => x.id === el?.dataset?.cli); CMA = c ? { id: c.id, empresa: c.empresa, email: c.email || '', whatsapp: c.whatsapp || '', cidade: c.cidade || '', bid: c.bid, instagram: c.instagram || '', marca: c.marca || null, modo: c.modo || '', geral: !!c.geral } : { empresa: cli?.empresa || '', email: cli?.email || '', whatsapp: cli?.whatsapp || '', cidade: cli?.cidade || '', bid: slugB(cli?.empresa || ''), instagram: '', marca: null, cli: cli?.id || '', ...(el?.dataset?.geral || cli?.sistema === 'Fotos na nuvem' ? { geral: true, modo: 'fotos' } : {}) };
   const inp = (k, v, ph = '', t = 'text') => `<input data-in="ca" data-k="${k}" type="${t}" value="${esc(v ?? '')}" placeholder="${esc(ph)}">`;
-  sheet(`${shTop(c ? 'Editar o ateliê' : 'Novo ateliê', 'Com a logo aqui, o sistema já abre com a marca e as cores dela.')}<div class="form">
-    <label><span>Nome do ateliê</span>${inp('empresa', CMA.empresa, 'Ex.: Ateliê Modelo')}</label><label><span>Logo (pode deixar para ela pôr)</span><div class="cf-up" id="atlLogo">${logoAtl()}</div></label><label><span>E-mail da dona (pode deixar vazio)</span>${inp('email', CMA.email, 'dona@gmail.com', 'email')}<small class="mut">Preenchido: só esse e-mail usa o convite. Vazio: vale para a primeira pessoa que abrir.</small></label>
+  sheet(`${shTop(CMA.geral ? c ? 'Editar Fotos na nuvem' : 'Fotos na nuvem' : c ? 'Editar o ateliê' : 'Novo ateliê', CMA.geral ? 'Para qualquer negócio: câmera, galeria na nuvem, álbum por link e post. Com a logo aqui, já abre com a marca do cliente.' : 'Com a logo aqui, o sistema já abre com a marca e as cores dela.')}<div class="form">
+    <label><span>Nome do ${CMA.geral ? 'negócio' : 'ateliê'}</span>${inp('empresa', CMA.empresa, CMA.geral ? 'Ex.: Doce Modelo' : 'Ex.: Ateliê Modelo')}</label><label><span>Logo (pode deixar para ela pôr)</span><div class="cf-up" id="atlLogo">${logoAtl()}</div></label><label><span>E-mail ${CMA.geral ? "do dono" : "da dona"} (pode deixar vazio)</span>${inp('email', CMA.email, 'dona@gmail.com', 'email')}<small class="mut">Preenchido: só esse e-mail usa o convite. Vazio: vale para a primeira pessoa que abrir.</small></label>
     <div class="row2"><label><span>WhatsApp</span>${inp('whatsapp', telBonito(CMA.whatsapp), '(74) 9 9999-9999', 'tel')}</label><label><span>Cidade</span>${inp('cidade', CMA.cidade)}</label></div>
-    <label><span>Instagram</span>${inp('instagram', CMA.instagram, 'sem o @')}</label><label><span>Código (vai no link do site)</span>${CMA.id ? `<input value="${esc(CMA.bid)}" disabled>` : inp('bid', CMA.bid, 'atelie-modelo')}</label><label><span>Como ela vai usar</span><select data-atl-modo><option value="">Sistema completo</option><option value="fotos" ${CMA.modo === 'fotos' ? 'selected' : ''}>Só fotos na nuvem</option></select><small class="mut">Só fotos: abre nas fotos, com o botão da câmera, sem nada para cadastrar. Ela liga o resto em Ajustes quando quiser.</small></label>${CMA.id ? '' : campoPlano({ plano: el?.dataset?.gratis ? 'gratis' : cli?.status === 'ativo' && !deGraca(cli) ? 'mensal' : cli && deGraca(cli) && cli.status === 'ativo' ? 'gratis' : 'teste', ...(cli?.plano?.valor ? { valorMes: cli.plano.valor } : {}) }, 'Ateliê de costura')}</div>
+    <label><span>Instagram</span>${inp('instagram', CMA.instagram, 'sem o @')}</label><label><span>Código (vai no link do site)</span>${CMA.id ? `<input value="${esc(CMA.bid)}" disabled>` : inp('bid', CMA.bid, 'atelie-modelo')}</label>${CMA.geral ? '' : `<label><span>Como ela vai usar</span><select data-atl-modo><option value="">Sistema completo</option><option value="fotos" ${CMA.modo === 'fotos' ? 'selected' : ''}>Só fotos na nuvem</option></select><small class="mut">Só fotos: abre nas fotos, com o botão da câmera, sem nada para cadastrar. Ela liga o resto em Ajustes quando quiser.</small></label>`}${CMA.id ? '' : campoPlano({ plano: el?.dataset?.gratis ? 'gratis' : cli?.status === 'ativo' && !deGraca(cli) ? 'mensal' : cli && deGraca(cli) && cli.status === 'ativo' ? 'gratis' : 'teste', ...(cli?.plano?.valor ? { valorMes: cli.plano.valor } : {}) }, CMA.geral ? 'Fotos na nuvem' : 'Ateliê de costura')}</div>
     <div class="sh-foot"><button class="btn ghost" data-act="fechar">Cancelar</button><button class="btn pri" data-act="criarLinkAtl">${I.check}${c ? 'Salvar' : 'Gerar link pronto'}</button></div>`);
 };
 IN.ca = el => { const k = el.dataset.k; let v = el.value; if (k === 'bid') { v = slugB(v); CMA._b = 1; } if (k === 'whatsapp') v = telLimpo(v); if (k === 'email') v = v.trim().toLowerCase(); if (k === 'instagram') v = v.trim().replace(/^.*instagram\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, ''); CMA[k] = v; if (k === 'empresa' && !CMA._b && !CMA.id) { CMA.bid = slugB(v); const b = $('[data-in=ca][data-k=bid]'); if (b) b.value = CMA.bid; } };
 ACT.criarLinkAtl = async el => {
-  const empresa = (CMA.empresa || '').trim(), bid = slugB(CMA.bid || empresa); if (!empresa || !bid) return toast('Informe o nome do ateliê', 'erro'); if (CMA.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(CMA.email)) return toast('Confira o e-mail da dona', 'erro');
+  const empresa = (CMA.empresa || '').trim(), bid = slugB(CMA.bid || empresa); if (!empresa || !bid) return toast('Informe o nome', 'erro'); if (CMA.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(CMA.email)) return toast('Confira o e-mail da dona', 'erro');
   if (!CMA.id && (lojaDe(bid) || licDe(bid) || (S.convites || []).some(c => c.bid === bid && !c.cancelado))) return toast('Já existe um sistema ou convite com esse código. Troque o código.', 'erro');
-  el.disabled = true; const id = CMA.id || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''), ag = new Date().toISOString(), pl = CMA.id ? null : lePlano(), d = { tipo: 'atelie', sistema: 'atelie', empresa, email: CMA.email, whatsapp: CMA.whatsapp || '', cidade: (CMA.cidade || '').trim(), bid, instagram: CMA.instagram || '', marca: CMA.marca || null, modo: CMA.modo || '', validoAte: addDays(hoje(), 60), usado: false, ...(CMA.id ? { editadoEm: ag } : { criadoEm: ag }) };
+  el.disabled = true; const id = CMA.id || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''), ag = new Date().toISOString(), pl = CMA.id ? null : lePlano(), d = { tipo: 'atelie', sistema: 'atelie', empresa, email: CMA.email, whatsapp: CMA.whatsapp || '', cidade: (CMA.cidade || '').trim(), bid, instagram: CMA.instagram || '', marca: CMA.marca || null, modo: CMA.modo || '', ...(CMA.geral ? { geral: true } : {}), validoAte: addDays(hoje(), 60), usado: false, ...(CMA.id ? { editadoEm: ag } : { criadoEm: ag }) };
   try { if (pl) await DB.set('/licencas', bid, { ...pl, contato: S.cfg?.whatsapp || '' }, true); await DB.set('/convites', id, d, !!CMA.id); if (CMA.cli) await DB.set('/hrsm_clientes', CMA.cli, { bid }, true); if (CMA.id) { fechar(); return toast('Salvo', 'ok'); }
     sheet(`${shTop('Link pronto', esc(empresa))}<div class="link-box"><code>${esc(linkConvite(id, 'atelie'))}</code><button class="btn sm" data-act="copiarLink" data-id="${id}" data-t="atelie">${I.copy}Copiar</button></div><ol class="passos"><li>Mande o convite para a dona. Ele funciona uma vez só</li><li>Ela instala o aplicativo: a tela mostra onde tocar</li><li>Abre pelo ícone novo e cria o acesso</li></ol><div class="sh-foot"><button class="btn wa" data-act="enviarLink" data-id="${id}">${I.wa}Mandar no WhatsApp</button><button class="btn pri" data-act="fechar">Pronto</button></div>`);
   } catch (e) { toast('Erro: ' + (e.code || e.message), 'erro'); el.disabled = false; }
@@ -1210,7 +1131,7 @@ const pintaFotos = () => document.querySelectorAll('img[data-ft]:not([src])').fo
 const tiraPed = id => { const l = fotosPed(id); if (!l.length) return ''; setTimeout(pintaFotos, 30); return `<div class="ped-ft">${l.map((e, i) => `<button data-act="pedAbrir" data-id="${id}"><img data-ft="${e.id}" alt="Foto ${i + 1}"><small>${esc(e.desc || 'Sem legenda')}</small></button>`).join('')}</div>`; };
 ACT.pedAbrir = el => {
   const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return; const l = fotosPed(x.id);
-  sheet(`${shTop(esc(x.loja || x.bid), `${TIPO_PED[x.tipo] || 'Pedido'} · ${dataCurta(x.em.slice(0, 10))} ${new Date(x.em).toTimeString().slice(0, 5)}`)}<p class="ped-tx">${esc(x.texto || '')}</p>${l.map((e, i) => `<figure class="ped-g"><img data-ft="${e.id}" alt="Foto ${i + 1}"><figcaption><b>${i + 1}</b> ${esc(e.desc || 'Sem legenda')}</figcaption></figure>`).join('')}
+  sheet(`${shTop(esc(x.loja || x.bid), `${TIPO_PED[x.tipo] || 'Pedido'} · ${dataCurta(diaDe(x.em))} ${new Date(x.em).toTimeString().slice(0, 5)}`)}<p class="ped-tx">${esc(x.texto || '')}</p>${l.map((e, i) => `<figure class="ped-g"><img data-ft="${e.id}" alt="Foto ${i + 1}"><figcaption><b>${i + 1}</b> ${esc(e.desc || 'Sem legenda')}</figcaption></figure>`).join('')}
     <div class="sh-foot col"><button class="btn pri" data-act="pedClaude" data-id="${x.id}">${I.copy}Mandar pro Claude</button><button class="btn ok" data-act="pedOk" data-id="${x.id}">Já fiz: avisar o cliente</button></div>`); pintaFotos();
 };
 ACT.pedFaz = async el => { el.disabled = true; try { await DB.set('/hrsm_pedidos', el.dataset.id, { fazendo: new Date().toISOString() }, true); toast('O cliente vai ver que você está fazendo', 'ok'); } catch (e) { toast('Não salvou: ' + (e.code || e.message), 'erro'); } };
@@ -1240,10 +1161,10 @@ ACT.pedClaude = async el => {
 
 // ======================================================= COMBINADO COM CADA CLIENTE: teste grátis, mensalidade ou de graça (fica em /licencas/{código})
 const PLANOS = { teste: ['Teste grátis de 7 dias', 'Depois disso o sistema pausa e guarda tudo'], mensal: ['Mensalidade', 'Cliente pagando'], gratis: ['De graça', 'Sem prazo e sem cobrança'] };
-const sistemaDe = bid => (S.atls || []).some(b => b.id === bid) ? 'Ateliê de costura' : (S.marms || []).some(b => b.id === bid) ? 'Marmoraria' : (S.bars || []).some(b => b.id === bid) ? 'Barbearia' : (S.mercs || []).some(b => b.id === bid) ? 'Mercadinho' : ({ olhar: 'Sobrancelhas e cílios', completo: 'Estúdio completo' })[(S.ests || []).find(b => b.id === bid)?.ramo] || 'Estúdio de unhas';
+const sistemaDe = bid => atlGeral(bid) ? 'Fotos na nuvem' : (S.atls || []).some(b => b.id === bid) ? 'Ateliê de costura' : (S.marms || []).some(b => b.id === bid) ? 'Marmoraria' : (S.bars || []).some(b => b.id === bid) ? 'Barbearia' : (S.mercs || []).some(b => b.id === bid) ? 'Mercadinho' : ({ olhar: 'Sobrancelhas e cílios', completo: 'Estúdio completo' })[(S.ests || []).find(b => b.id === bid)?.ramo] || 'Estúdio de unhas';
 const lojaDe = bid => [...(S.bars || []), ...(S.mercs || []), ...(S.ests || []), ...(S.marms || []), ...(S.atls || [])].find(b => b.id === bid);
 const sugTxt = s => SUG[s] ? `sugestão para ${s}: ${brl(SUG[s])}` : '';
-function sobraTeste(l) { if (l?.plano !== 'teste') return null; const de = (l.testeDe || lojaDe(l.id)?.criadoEm || '').slice(0, 10); return de ? (+l.testeDias || 7) - Math.max(0, diasEntre(de, hoje())) : null; }
+function sobraTeste(l) { if (l?.plano !== 'teste') return null; const de = diaDe(l.testeDe || lojaDe(l.id)?.criadoEm); return de ? (+l.testeDias || 7) - Math.max(0, diasEntre(de, hoje())) : null; }
 function chipPlano(l) { if (!l?.plano) return ''; const f = sobraTeste(l); return l.plano === 'teste' ? `<i class="chip ${f > 2 || f == null ? 'aberta' : f > 0 ? 'hoje' : 'atrasada'}">${f == null ? 'Teste: ainda não entrou' : f > 0 ? `Teste: ${f === 1 ? 'último dia' : `faltam ${f} dias`}` : 'Teste terminou'}</i>` : l.plano === 'gratis' ? '<i class="chip credito">De graça</i>' : `<i class="chip aberta">${l.valorMes ? brl(l.valorMes) + '/mês' : 'Mensalidade'}</i>`; }
 const campoPlano = (l, sis) => `<fieldset class="pl"><legend>O que ficou combinado</legend>${Object.entries(PLANOS).map(([k, [t, x]]) => `<label><input type="radio" name="plano" value="${k}" ${(l.plano || 'mensal') === k ? 'checked' : ''}><span><b>${t}</b><small>${x}</small></span></label>`).join('')}<label class="pl-v"><span>Mensalidade (R$)</span><input id="plV" type="number" step="0.01" min="0" inputmode="decimal" value="${l.valorMes ?? SUG[sis] ?? ''}"><small class="mut">${sugTxt(sis)}. No teste, o cliente vê este valor. Deixe vazio para não mostrar.</small></label></fieldset>`;
 const lePlano = () => { const k = $('[name=plano]:checked')?.value || 'mensal'; return { plano: k, valorMes: k === 'gratis' ? 0 : Math.max(0, +$('#plV').value || 0), ...(k === 'teste' ? { testeDias: 7 } : {}) }; };
@@ -1262,12 +1183,13 @@ function blocoTestes() {
   return `<section class="card"><h3>${I.bell} Testes grátis</h3>${l.map(x => `<div class="ped-i"><div><b>${esc(lojaDe(x.id).nome || x.id)}</b> ${chipPlano(x)}<br><small class="mut">${sistemaDe(x.id)}${x.valorMes ? ` · depois, ${brl(x.valorMes)} por mês` : ''}</small></div><div class="ped-b"><button class="btn sm" data-act="maisTeste" data-b="${esc(x.id)}">Mais 7 dias</button><button class="btn sm pri" data-act="combinado" data-b="${esc(x.id)}">Combinar</button></div></div>`).join('')}${pc}</section>`;
 }
 // ---------- Quem instalou e pediu teste grátis (kit/teste): o Hangel libera ou não. Fica em /hrsm_pedidos, tipo 'teste' ----------
+const soFotosPed = x => x.sistema === 'atelie' && /^Só fotos na nuvem/.test(x.texto || '');
 const SIS_T = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', padaria: 'Padaria', unhas: 'Estúdio', marmoraria: 'Marmoraria', atelie: 'Ateliê', pedidocerto: 'Pedido Certo' }, RAMO_T = { unhas: 'unhas', olhar: 'sobrancelhas e cílios', completo: 'unhas, sobrancelhas e cílios' };
 const nomeSisT = x => (SIS_T[x.sistema] || x.sistema || '') + (x.ramo ? ' de ' + (RAMO_T[x.ramo] || x.ramo) : '') + (x.sistema === 'pedidocerto' ? ' no computador' : '');
 const zapT = x => x.whatsapp ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.whatsapp, `Oi, ${x.nome || ''}! Aqui é o Hangel, da HR Smart. Recebi seu pedido de teste do sistema para ${x.loja}.`)}">${I.wa}WhatsApp</a>` : '';
 function blocoQuerTestar() {
   const t = (S.peds || []).filter(x => x.tipo === 'teste'), l = t.filter(x => x.status === 'novo').sort((a, b) => (b.em || '').localeCompare(a.em || '')), n = t.filter(x => x.status === 'recusado').sort((a, b) => (b.em || '').localeCompare(a.em || '')).slice(0, 10); if (!l.length && !n.length) return '';
-  const it = (x, b) => `<div class="ped-i"><div><b>${esc(x.loja)}</b> <small class="mut">${esc(nomeSisT(x))} · ${dataCurta((x.em || '').slice(0, 10))}</small><br><small class="mut">${esc(x.nome || '')} · ${esc(x.cidade || '')} · ${esc(telBonito(x.whatsapp))}${x.email ? '<br>' + esc(x.email) : ''}</small></div><div class="ped-b">${b}</div></div>`;
+  const it = (x, b) => `<div class="ped-i"><div><b>${esc(x.loja)}</b> <small class="mut">${esc(nomeSisT(x))} · ${dataCurta(diaDe(x.em))}</small><br><small class="mut">${esc(x.nome || '')} · ${esc(x.cidade || '')} · ${esc(telBonito(x.whatsapp))}${x.email ? '<br>' + esc(x.email) : ''}</small></div><div class="ped-b">${b}</div></div>`;
   return `<section class="card ${l.length ? 'ped-cli' : ''}"><div class="ped-cab"><h2>${I.bell} Querem testar grátis ${l.length ? `<i class="ped-n">${l.length}</i>` : ''}</h2></div>
     ${l.map(x => it(x, `<button class="btn sm pri" data-act="testeLib" data-id="${esc(x.id)}">${I.check}Liberar</button>${zapT(x)}<button class="btn sm ghost" data-act="testeNao" data-id="${esc(x.id)}">Não liberar</button>`)).join('')}
     ${n.length ? `<details><summary class="mut">Não liberados (${n.length})</summary>${n.map(x => it(x, `<button class="btn sm" data-act="testeLib" data-id="${esc(x.id)}">Liberar agora</button>${zapT(x)}`)).join('')}</details>` : ''}</section>`;
@@ -1294,7 +1216,7 @@ ACT.testeLibOk = async el => {
       const modelo = ['marmoraria', 'atelie'].includes(x.sistema) ? {} : x.sistema === 'unhas' ? { ramo: x.ramo || 'unhas' } : merc ? { nome: x.loja, logo: '', cnpj: '', endereco: '', largura: 58, balanca: true, descontoCaixaPct: 5, msgCupom: 'Obrigado pela preferência! Volte sempre.', equipe: [], ...(x.sistema === 'padaria' ? { segmento: 'padaria' } : {}) } : { ...modeloPadrao(x.loja), barbeiros: [{ nome: x.nome, comissao: 0, dono: true }] };
       await certo(() => DB.batch([
         { op: 'set', col: '/licencas', id: bid, data: { plano: 'teste', testeDias: TD, valorMes: valor, contato }, merge: true },
-        { op: 'set', col: '/convites', id, data: { ...(['unhas', 'marmoraria', 'atelie'].includes(x.sistema) ? { tipo: x.sistema } : merc ? { tipo: 'mercadinho' } : {}), sistema: x.sistema === 'padaria' ? 'mercadinho' : x.sistema, empresa: x.loja, email: x.email, whatsapp: x.whatsapp, cidade: x.cidade, bid, cliente: '', contato, validoAte: addDays(hoje(), 60), usado: false, criadoEm: ag, modelo, pedido: x.id } },
+        { op: 'set', col: '/convites', id, data: { ...(['unhas', 'marmoraria', 'atelie'].includes(x.sistema) ? { tipo: x.sistema } : merc ? { tipo: 'mercadinho' } : {}), sistema: x.sistema === 'padaria' ? 'mercadinho' : x.sistema, empresa: x.loja, email: x.email, whatsapp: x.whatsapp, cidade: x.cidade, bid, cliente: '', ...(soFotosPed(x) ? { geral: true, modo: 'fotos' } : {}), contato, validoAte: addDays(hoje(), 60), usado: false, criadoEm: ag, modelo, pedido: x.id } },
         { op: 'set', col: '/hrsm_pedidos', id: x.id, data: { ...fim, convite: id, lojaBid: bid }, merge: true }]));
     }
     const tx = `Oi, ${x.nome}! Aqui é o Hangel, da HR Smart. Seu teste grátis de ${TD === 1 ? '1 dia' : TD + ' dias'} para ${x.loja} está liberado. É só abrir o ${x.sistema === 'pedidocerto' ? 'Pedido Certo no computador' : 'aplicativo'} de novo.`;
@@ -1373,6 +1295,8 @@ try {
     addEventListener('visibilitychange', () => { if (nova && document.visibilityState === 'hidden' && !sheetAberto()) location.reload(); });
   }
 } catch {}
+// Selo da HR com a versão. A Sexta-feira pode estar ouvindo nesta tela, então aqui só avisa e atualiza no toque
+window.HRLoja?.atualiza({ ver: (import.meta.url.match(/[?&]v=(\d+)/) || [])[1], re: /js\/painel\.js\?v=(\d+)/, cache: 'hrsmart-painel', ocupado: () => true });
 // Cara de aplicativo: sem menu de "copiar imagem" ao segurar, sem arrastar imagens
 addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, code, .link-box')) e.preventDefault(); });
 addEventListener('dragstart', e => { if (e.target.tagName === 'IMG') e.preventDefault(); });
@@ -1392,6 +1316,7 @@ const SEGMENTOS = {
   olhar: { nome: 'Sobrancelhas e cílios', demo: n => `../unhas/olhar.html?loja=${encodeURIComponent(n)}`, sistema: 'Sistema de sobrancelhas e cílios' },
   completo: { nome: 'Unhas, sobrancelhas e cílios', demo: n => `../unhas/completo.html?loja=${encodeURIComponent(n)}`, sistema: 'Sistema de unhas, sobrancelhas e cílios' },
   marmoraria: { nome: 'Marmoraria', demo: n => `../marmoraria/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema da marmoraria' },
+  fotos: { nome: 'Fotos na nuvem', demo: n => `../fotos/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Fotos na nuvem' },
   atelie: { nome: 'Ateliê', demo: n => `../atelie/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema do ateliê' },
   outro: { nome: 'Outro', demo: () => '../site/', sistema: 'Sistemas da HR Smart' },
 };
@@ -1438,6 +1363,8 @@ const DEMOS_TODAS = [
   ['Estúdio completo', '../unhas/completo.html', 'Unhas, sobrancelhas e cílios no mesmo sistema: ficha, cuidados e retorno de cada serviço'],
   ['Marmoraria', '../marmoraria/index.html?demo', 'Orçamento com medidas e bordas, catálogo de pedras e cubas, proposta em PDF, ficha de corte e produção'],
   ['Ateliê de costura', '../atelie/index.html?demo', 'Encomendas com medidas e provas, roupas prontas, tecidos por metro, caixa, fotos e posts'],
+  ['Fotos na nuvem', '../fotos/index.html?demo', 'Para qualquer negócio: tira a foto sem encher o celular, guarda na nuvem, manda álbum por link e faz post'],
+  ['Álbum por link', '../fotos/album.html?demo', 'O que a cliente recebe: vê as fotos, marca as de que gostou e responde no WhatsApp'],
   ['Site do ateliê', '../atelie/vitrine.html?demo', 'O link que a cliente usa para ver roupas e tecidos e montar a peça dela'],
   ['Catálogo online (marmoraria)', '../marmoraria/catalogo.html?demo', 'O link que o cliente da marmoraria usa para escolher a pedra'],
   ['Site da HR Smart', '../site/', 'Vitrine com todos os sistemas'],
@@ -1464,7 +1391,8 @@ ACT.vSetEt = async el => { await marcaP(el.dataset.id, { etapa: el.dataset.e });
 ACT.vNovo = () => formP(null);
 ACT.vEdit = el => formP(achaP(el.dataset.id));
 const CV = conversas({ S, $, esc, I, DB, ACT, sheet, shTop, fechar, toast, render, linhaTopo: topo, telZap, waLink, brl, hoje, addDays, novoId, slugB, SUG, SISTEMAS, formCli, gerar: gerarCobrancas, mesAdd, lojaDe, licDe, API: AVISOS_HR });
-const abreHash = () => { if (location.hash === '#conversas') { history.replaceState(null, '', location.pathname + location.search); ACT.cvIr(); } if (location.hash === '#cerebro') { history.replaceState(null, '', location.pathname + location.search); S.view = 'cerebro'; fechar(); render(); scrollTo(0, 0); } };
+const ER = erros({ S, esc, I, DB, ACT, sheet, shTop, toast, render, fechada: () => !sheetAberto(), API: AVISOS_HR });
+const abreHash = () => { if (location.hash === '#erros') { history.replaceState(null, '', location.pathname + location.search); ER.carrega().then(() => ACT.erVer()); } if (location.hash === '#conversas') { history.replaceState(null, '', location.pathname + location.search); ACT.cvIr(); } if (location.hash === '#cerebro') { history.replaceState(null, '', location.pathname + location.search); S.view = 'cerebro'; fechar(); render(); scrollTo(0, 0); } };
 addEventListener('hashchange', abreHash);
 const CB = cerebro({ S, $, esc, DB, I, ACT, IN, sheet, shTop, toast, topo, hoje, addDays, mesAdd, mesNome, MES, brl, brlK, status, aberta, aReceberDe, recebidoEm, cliDe, sobraTeste, lojaDe, licDe, deGraca, LK, checarLinks, AVISOS: AVISOS_HR, temAviso: pushLigado, fechar, telZap, waLink, dataCurta, API_LOJA: 'https://hrsmart.app.br/admin/painel' });
 const VD = vender({ S, $, esc, brl, I, DB, ACT, IN, sheet, shTop, fechar, toast, render, topo, hoje, addDays, dataCurta, novoId, mesAdd, mesNome, slugB, SEG: SEGMENTOS, ETAPAS, etapaNome, SUG, SISTEMAS, prospects, salva: salvaProspects, urlDe: urlProspect, telZap, waLink, gerar: gerarCobrancas, abrirCli, telLimpo, avulsas });

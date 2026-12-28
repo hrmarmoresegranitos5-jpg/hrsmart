@@ -3,7 +3,8 @@
    a logo inteira na direita, o texto e os botões. Nada de letras no selo: em 20 px elas viram borrão (pedido do Hangel, 26/12).
    Título curto e que já diz o que é: fechado, o celular mostra umas 8 letras dele. O nome da pessoa vai no texto. */
 (() => {
-  const no = x => new URL('../kit/' + x, self.location.href).href, BOTAO = { cadastro: 'Decidir agora', mensagem: 'Ver mensagem', pedido: 'Ver pedido', ligado: '', lembrete: 'Ver mensagens' }, SELO = { lembrete: 'mensagem' };
+  const no = x => new URL((self.HR_KIT || '../kit/') + x, self.location.href).href,   // sistema em pasta mais funda: self.HR_KIT = '../../kit/' antes do importScripts
+     BOTAO = { cadastro: 'Decidir agora', mensagem: 'Ver mensagem', pedido: 'Ver pedido', ligado: '', lembrete: 'Ver mensagens', dinheiro: 'Conferir', visita: 'Ver visita', nota: 'Ver a nota' }, SELO = { lembrete: 'mensagem' };
   self.HRPush = {
     // com a logo e o nome da loja, guardados neste aparelho por HRAviso.marca({ sistema, nome, logo })
     daLoja(d, sistema, padrao, mais) {

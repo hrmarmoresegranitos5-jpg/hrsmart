@@ -42,7 +42,7 @@ start "" "%PY%" "%DEST%\sexta-ajudante.py"
 echo.
 echo  Pronto! O Ajudante liga sozinho junto com o Windows.
 echo.
-echo  Cole este CODIGO na Sexta-feira (Ajustes ^> Ajudante do PC):
+echo  Cole este CODIGO no Sexta-feira (Ajustes ^> Ajudante do PC):
 echo.
 "%PYC%" "%DEST%\sexta-ajudante.py" --codigo
 echo.

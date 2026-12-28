@@ -1,4 +1,4 @@
-import { DB, CONFIGURADO } from './db.js?v=199';
+import { DB, CONFIGURADO } from './db.js?v=200';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, TRAVA, avulsosDoDia, localDe, mapaLink, lerLocal, celulas, slotId,
@@ -10,6 +10,7 @@ import { lerFolga, frasesAviso, diaTxt, parteTxt } from './folga.js?v=1';
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
 const ICO = {
+  som: I('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>'),
   agenda: I('<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r="1" fill="currentColor"/><circle cx="12" cy="14" r="1" fill="currentColor"/>'),
   caixa: I('<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/><circle cx="16.5" cy="14.5" r="1.4"/>'),
   clientes: I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/>'),
@@ -112,7 +113,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac; try { ac = await DB.le('/acessos', u.email); } catch (e) { console.error(e); $('#boot').hidden = true; return HRLoja.semConexao(); } // falha de internet nunca vira "não tem conta"
-    if (!ac && DB.modo === 'demo') { DB.user.nome = DemoMarca.dono; const { seedDemo } = await import('./seed.js?v=198'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { DB.user.nome = DemoMarca.dono; const { seedDemo } = await import('./seed.js?v=199'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: DemoMarca.troca('Cassio Bittencourtt') }; DB.user.nome = ac.nome; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -294,7 +295,7 @@ ACT.criarBar = async el => {
       ...serv.map((x, i) => ({ op: 'set', col: 'servicos', id: 's' + (i + 1), data: { nome: x.nome, preco: +x.preco || 0, duracao: +x.duracao || 30, ativo: true, ordem: i + 1 } })),
     ];
     await DB.batch(ops);
-    SS.set('bb_convite', null);
+    SS.set('bb_convite', null); try { sessionStorage.removeItem('hr_som'); LS.setItem('bb_marca', JSON.stringify({ nome, cidade: ($('#cCidade')?.value.trim() || cv.cidade || '').replace(/ - /, ' · '), logo: m.logo || '' })); } catch {} // o sistema criado abre com a marca e o som dele
     location.href = location.pathname;
   } catch (e) { console.error(e); if (el) el.disabled = false; toast('Erro ao criar: ' + (e.code || e.message), 'erro'); }
 };
@@ -309,7 +310,8 @@ function iniciarApp() {
   carregarLicenca(); setInterval(carregarLicenca, 30 * 60e3);
   if (DB.modo === 'firebase') window.HRLoja?.lendo(() => NECESSARIOS.every(x => S.prontos.has(x)));
   const L = (col, key, f) => { unsubs[key] = DB.listen(col, arr => { S[key] = arr; pronto(key); }, f); };
-  unsubs.barbeiros = DB.listen('barbeiros', arr => { S.barbeiros = arr; marcaFechados(); pronto('barbeiros'); });
+  unsubs.barbeiros = DB.listen('barbeiros', arr => { S.barbCru = arr; juntaComis(); marcaFechados(); pronto('barbeiros'); });
+  unsubs.comis = DB.listen('comissoes', arr => { S.comis = arr; S.comisOk = true; juntaComis(); pronto('comis'); }, null, () => { S.comis = []; S.comisOk = false; pronto('comis'); });
   unsubs.folgas = DB.listen('ausencias', arr => { S.folgas = arr.filter(x => !x.cancelada); marcaFechados(); if (S.prontos.has('bar')) { publicaAgora(); if (!sheetAberto()) render(); } }, { campo: 'tipo', eq: 'folga' }); // fora da janela: o aviso no site não pode sumir quando alguém olha outro mês
   L('servicos', 'servicos'); L('clientes', 'clientes');
   unsubs.produtos = DB.listen('produtos', arr => { S.prodTodos = arr; S.produtos = arr.filter(p => p.ativo !== false); pronto('produtos'); }); // S.produtos = só os que estão à venda
@@ -319,8 +321,34 @@ function iniciarApp() {
   window.addEventListener('resize', debounce(() => S.view === 'agenda' && render(), 200));
   setInterval(() => { if (((S.view === 'agenda' && S.dia === hoje()) || S.view === 'balcao' || S.view === 'meu' || S.view === 'tempos') && !sheetAberto()) render(); }, 30000);
 }
-const NECESSARIOS = ['bar', 'barbeiros', 'servicos', 'clientes', 'produtos', 'ags', 'vendas', 'despesas', 'retiradas', 'fila', 'ausencias'];
-function pronto(k) { S.prontos.add(k); if (NECESSARIOS.every(x => S.prontos.has(x))) { render(); iniciarZap(); checaImplantacao(); } }
+const NECESSARIOS = ['bar', 'comis', 'barbeiros', 'servicos', 'clientes', 'produtos', 'ags', 'vendas', 'despesas', 'retiradas', 'fila', 'ausencias'];
+// A comissão de cada barbeiro mora em /comissoes (só a equipe lê). /barbeiros é público: a página de agendamento mostra nome e cor.
+// Enquanto o campo antigo existir em /barbeiros, vale ele: pode ter sido mudado num aparelho que ainda não atualizou.
+function juntaComis() {
+  if (!S.barbCru) return;
+  const p = Object.fromEntries((S.comis || []).map(x => [x.id, x.pct]));
+  S.barbeiros = S.barbCru.map(b => ({ ...b, comissao: b.comissao ?? p[b.id] }));
+  if (S.barbeiros.every(b => b.removido || b.comissao != null)) pronto('comis');
+}
+// o que gravar quando a comissão muda: no lugar novo e, só durante a mudança, também no antigo
+function comisGrava(id, pct) {
+  const cru = (S.barbCru || []).find(b => b.id === id), antigo = !S.comisOk || (cru ? cru.comissao != null : (S.barbCru || []).some(b => b.comissao != null));
+  return { ops: S.comisOk ? [{ op: 'set', col: 'comissoes', id, data: { pct }, merge: true }] : [], pub: antigo ? { comissao: pct } : {} };
+}
+// Muda sozinho no aparelho do dono: copia para /comissoes e, 3 dias depois (tempo de o notebook e os celulares atualizarem), tira do lugar público. O Gmail do dono sai na hora.
+const COMIS_ESPERA = 3 * 864e5;
+async function mudaComis() {
+  if (S.acesso?.papel !== 'dono' || !S.comisOk || !S.barbCru || !navigator.onLine || Date.now() - (S._comisEm || 0) < 60e3) return; S._comisEm = Date.now();
+  const ops = [], ag = Date.now();
+  for (const b of S.barbCru) if (b.comissao != null) {
+    const c = S.comis.find(x => x.id === b.id), pct = +b.comissao || 0;
+    if (!c || c.pct !== pct || !c.desde) ops.push({ op: 'set', col: 'comissoes', id: b.id, data: { pct, desde: c?.desde || ag }, merge: true });
+    else if (ag - c.desde > COMIS_ESPERA) ops.push({ op: 'set', col: 'barbeiros', id: b.id, data: {}, merge: true, apaga: ['comissao'] });
+  }
+  if (S.bar.donoEmail || S.bar.donoUid) ops.push({ op: 'set', col: '/barbearias', id: DB.bid, data: {}, merge: true, apaga: ['donoEmail', 'donoUid'] });
+  if (ops.length) try { await DB.batch(ops); } catch (e) { console.warn('comissões', e); }
+}
+function pronto(k) { S.prontos.add(k); if (NECESSARIOS.every(x => S.prontos.has(x))) { render(); iniciarZap(); checaImplantacao(); setTimeout(mudaComis, 4000); } }
 function debounce(f, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; }
 
 // Janela enxuta pra gastar poucas leituras no Firebase: do começo do mês (ou 1 semana antes) até 5 semanas pra frente.
@@ -438,6 +466,7 @@ function render() {
   const vs = VIEWS();
   const nz = convPendentes().length;
   const navI = v => `<button class="nav-i ${S.view === v.id ? 'on' : ''}" data-act="ir" data-v="${v.id}"${ATALHOS[v.id] ? ' data-segura' : ''}>${GS?.icones[NI[v.id]] || v.ico}<span>${v.nome}</span>${v.id === 'zap' && nz ? `<i class="bdg">${nz}</i>` : ''}</button>`;
+  if ($('#sideSelo') && !$('#sideSelo').firstChild) $('#sideSelo').innerHTML = window.HRLoja?.selo?.() || '';
   $('#sideNav').innerHTML = vs.map(navI).join(''); $('#bottomNav').innerHTML = vs.filter(v => !v.soLado).map(navI).join(''); if (window.HRVidro && !S.vidro) { S.vidro = 1; HRVidro.aplicar($('#bottomNav')); HRVidro.lente($('#bottomNav'), '.nav-i.on'); }
   if (!S.bar.logo && /^bittencourt/.test(DB.bid || '')) S.bar.logo = 'img/logo.png'; // logo da Bittencourtt mesmo em dados antigos
   marcaDaBarbearia();
@@ -491,6 +520,9 @@ function aplicaFundo() {
 }
 // escolher o fundo: toca e já vê; vale pra todos os aparelhos da barbearia
 const CORES_MARCA = [['Dourado', '#c9a35b'], ['Prata', '#b8bec7'], ['Azul', '#4f8fe0'], ['Vermelho', '#d9534f'], ['Verde', '#3fbf7f'], ['Roxo', '#9b7be0'], ['Laranja', '#e08a3c'], ['Rosa', '#e07aa8']];
+ACT.cfgDetalhes = () => sheet(`${sh('Detalhes do aplicativo', 'Como o sistema abre com a marca da barbearia')}${HRDetalhes.html({
+  marca: () => ({ nome: S.bar.nome, sub: (S.bar.cidade || '').replace(/ - /, ' · '), logo: S.bar.logo || '', cor: S.bar.cor || COR_PADRAO, amb: '#121110', som: S.bar.somAb, anim: S.bar.animAb }),
+  salva: async d => { await DB.saveBar(d); S.bar = { ...S.bar, ...d }; marcaDaBarbearia(); }, erro: () => toast('Não salvou. Confira a internet.', 'erro') })}`);
 ACT.cfgFundo = () => {
   const at = FUNDOS[S.bar.fundo] ? S.bar.fundo : 'logo', cor = S.bar.cor || COR_PADRAO, propria = !CORES_MARCA.some(c => c[1] === cor);
   sheet(`${sh('Aparência', 'A cor e o fundo da barbearia. Vale no sistema, no site de agendar e no cartão fidelidade')}
@@ -2168,13 +2200,13 @@ function vMais() {
       <input type="checkbox" class="fn-in" data-in="fnMod" data-m="${m.id}" ${modOn(m.id) ? 'checked' : ''} aria-label="${esc(m.nome)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>`).join('')}
     <label class="fn ${S.bar.natal === true ? 'on' : ''}"><span class="fn-ic">🎄</span><span class="fn-t"><b>Tema de Natal</b><small>Luzinhas e a logo desejando "Feliz aniversário, Jesus!" no sistema, no agendamento e no cartão</small></span>
       <input type="checkbox" class="fn-in" data-in="natalSw" ${S.bar.natal === true ? 'checked' : ''} aria-label="Tema de Natal"><span class="fn-sw" aria-hidden="true"><i></i></span></label>
-    ${window.HRSom && !S.bar.logo ? `<label class="fn ${HRSom.ligado() ? 'on' : ''}"><span class="fn-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg></span><span class="fn-t"><b>Som ao abrir</b><small>Batida na abertura da HR Smart, só neste aparelho</small></span><input type="checkbox" class="fn-in" data-hrsom onchange="this.closest('.fn').classList.toggle('on',this.checked)" ${HRSom.ligado() ? 'checked' : ''} aria-label="Som ao abrir"><span class="fn-sw" aria-hidden="true"><i></i></span></label>` : ''}
     <button class="fn-pedir" data-act="pedirHR"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande a foto da tela com a legenda: a gente ajusta pra você.</small></span>${ICO.r}</button></section>
   <div class="set">
     <button class="set-i so-mob" data-act="ir" data-v="relatorios">${ICO.rel}<span><b>Relatórios</b><small>Faturamento, lucro, equipe a pagar, perfumes vendidos</small></span>${ICO.r}</button>
     ${modOn('zap') ? `<button class="set-i destaque" data-act="ir" data-v="zap">${ICO.wa}<span><b>WhatsApp da barbearia</b><small>Conversas com clientes, respostas e avisos automáticos</small></span>${ICO.r}</button>` : ''}
     ${it('cfgBar', ICO.store, 'Barbearia e horários', `${esc(S.bar.nome)} · intervalo de ${intervalo(S.bar)} min`)}
     ${it('cfgFundo', ICO.store, 'Aparência: cor e fundo', `${(CORES_MARCA.find(c => c[1] === (S.bar.cor || COR_PADRAO)) || ['Cor própria'])[0]} · ${FUNDOS[S.bar.fundo] || FUNDOS.logo}`)}
+    ${window.HRDetalhes ? it('cfgDetalhes', ICO.som, 'Detalhes do aplicativo', 'Som e animação de quando abre') : ''}
     ${it('cfgServ', ICO.scissor, 'Cortes e preços', `${ativosS().length} serviços`)}
     ${it('cfgPlano', ICO.cash, 'Pró-labore e custos fixos', `${(plano().modo || 'pct') === 'fixo' ? `Pró-labore fixo ${brl(plano().prolabore)}` : `Pró-labore ${plano().pct || PRO_PCT}% do lucro`} · ${(plano().fixos || []).length} contas fixas`)}
     ${it('cfgPag', ICO.cash, 'Equipe e pagamentos', resumoEquipe())}
@@ -2250,17 +2282,30 @@ function blocoLink() {
     <code>${esc(linkOnline())}</code>
     <div class="row-btns"><button class="btn sm" data-act="copiarLink">${ICO.copy}Copiar</button><button class="btn sm" data-act="compLink">${ICO.share}Compartilhar</button><a class="btn sm ghost" href="${esc(DB.modo === 'demo' ? linkOnline() : 'agendar.html?b=' + DB.bid)}">Abrir</a></div></div>`;
 }
+// Cópia de tudo, só para o dono. As conversas do WhatsApp não entram (são de outras pessoas e pesam muito).
+ACT.baixarCopia = async el => {
+  if (!dono()) return toast('Só o dono baixa a cópia dos dados', 'erro');
+  if (DB.modo === 'firebase' && !navigator.onLine) return toast('Precisa de internet para juntar tudo', 'erro');
+  el.disabled = true; toast('Juntando os dados…');
+  const cols = ['barbeiros', 'comissoes', 'servicos', 'clientes', 'produtos', 'agendamentos', 'vendas', 'despesas', 'retiradas', 'folha', 'fila', 'ausencias'], dados = {}, falta = [];
+  for (const c of cols) try { dados[c] = await DB.daNuvem(c); } catch (e) { console.error(c, e); falta.push(c); }
+  el.disabled = false; if (falta.length) return toast('Não consegui juntar tudo. Confira a internet e tente de novo.', 'erro');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ sistema: 'HR Smart Barbearia', geradoEm: new Date().toISOString(), barbearia: S.bar, ...dados }, null, 1)], { type: 'application/json' }));
+  a.download = `copia-${slug(S.bar.nome) || 'barbearia'}-${hoje()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast(`Cópia baixada: ${cols.reduce((n, c) => n + dados[c].length, 0)} registros. Guarde em lugar seguro.`, 'ok');
+};
 function blocoConta() {
   return `<div class="set">
     ${blocoInstalar()}
     <button class="set-i" data-act="atualizarSistema">${ICO.down}<span><b>Atualizar o sistema</b><small>Versão ${esc(VER_ATUAL || '')} · procura melhoria nova e atualiza sem sair</small></span>${ICO.r}</button>
     ${DB.modo !== 'demo' && dono() && S.bar?.passos?.oculto ? `<button class="set-i" data-act="passoMostrar">${ICO.check}<span><b>Primeiros passos</b><small>Mostrar de novo a lista pra deixar o sistema pronto</small></span>${ICO.r}</button>` : ''}
+    ${dono() ? `<button class="set-i" data-act="baixarCopia">${ICO.down}<span><b>Baixar cópia dos dados</b><small>Clientes, agenda, vendas e gastos num arquivo só seu</small></span>${ICO.r}</button>` : ''}
     ${'Notification' in window && Notification.permission === 'default' ? `<button class="set-i" data-act="notif">${ICO.bell}<span><b>Avisar novos agendamentos</b><small>Notificação quando um cliente marcar pelo link</small></span>${ICO.r}</button>` : ''}
     ${DB.modo === 'demo' ? `<button class="set-i" data-act="resetDemo">${ICO.trash}<span><b>Recomeçar o teste</b><small>Apaga o que você mexeu. Atualizar a página também recomeça, com os horários de agora</small></span></button>` : ''}
     <button class="set-i" data-act="novidades">${ICO.gift}<span><b>Ver as novidades</b><small>Fidelidade digital: cartão no celular, recados e Google Carteira</small></span></button>
     <button class="set-i" data-act="boasVindas">${ICO.info || ICO.bell}<span><b>Ver a apresentação de novo</b><small>Mostra como usar o sistema, passo a passo</small></span></button>
     <button class="set-i" data-act="logout">${ICO.out}<span><b>Sair</b><small>${DB.user.anonimo ? 'Aparelho conectado pelo link (sem Gmail)' : esc(DB.user.email)}${DB.modo === 'demo' ? ' · modo demonstração' : ''}</small></span></button>
-  </div><p class="ver">HR Smart · Barbearia v1.0</p>`;
+  </div><p class="ver">${window.HRLoja?.selo?.() || ''}</p>`;
 }
 ACT.copiarLink = async () => { try { await navigator.clipboard.writeText(linkOnline()); toast('Link copiado', 'ok'); } catch { abrirLink('https://wa.me/?text=' + encodeURIComponent(linkOnline()), 'Copie o link', 'Mandar no WhatsApp', linkOnline()); } };
 ACT.compLink = () => { const t = `Agende seu horário na ${S.bar.nome} 💈
@@ -2366,7 +2411,7 @@ let ultToque = Date.now(); ['pointerdown', 'keydown'].forEach(t => document.addE
 async function versaoNova() {
   if (!window.desktop || DB.modo !== 'firebase' || Date.now() - ultToque < 3 * 60e3 || sheetAberto() || $('#cvIn')?.value || $('.zpop-in')?.value) return;
   const minha = +new URL(import.meta.url).searchParams.get('v') || 0;
-  try { const t = await (await fetch('./index.html?t=' + Date.now(), { cache: 'no-store' })).text(), nova = +(t.match(/js\/app\.js\?v=(\d+)/) || [])[1] || 0; if (nova > minha && Date.now() - ultToque > 3 * 60e3) { await ZAP.cadeia; location.reload(); } } catch {}
+  try { const t = await (await fetch('./index.html?nc=' + Date.now(), { cache: 'no-store' })).text(), nova = +(t.match(/js\/app\.js\?v=(\d+)/) || [])[1] || 0; if (nova > minha && Date.now() - ultToque > 3 * 60e3) { await ZAP.cadeia; location.reload(); } } catch {}
 }
 setInterval(versaoNova, 10 * 60e3);
 const travasAgora = () => { if (S.prontos?.has('ags') && (dono() || travado())) completaTravas(S.ags).catch(e => console.warn('travas', e)); };
@@ -2484,7 +2529,8 @@ ACT.editBarb = el => {
 ACT.salvarBarb = async el => {
   const nome = $('#eNome').value.trim(); if (!nome) return toast('Informe o nome', 'erro');
   const id = el.dataset.id || novoId();
-  const ops = [{ op: 'set', col: 'barbeiros', id, data: { nome, comissao: Math.min(100, Math.max(0, +$('#eCom').value || 0)), cor: $('input[name=eCor]:checked')?.value || CORES[0], ativo: $('#eAt').checked, ordem: S.barbeiros.find(b => b.id === id)?.ordem || S.barbeiros.length + 1 }, merge: true }];
+  const com = comisGrava(id, Math.min(100, Math.max(0, +$('#eCom').value || 0)));
+  const ops = [...com.ops, { op: 'set', col: 'barbeiros', id, data: { nome, ...com.pub, cor: $('input[name=eCor]:checked')?.value || CORES[0], ativo: $('#eAt').checked, ordem: S.barbeiros.find(b => b.id === id)?.ordem || S.barbeiros.length + 1 }, merge: true }];
   const mailEl = $('#eMail');
   if (!mailEl.disabled) {
     const mail = mailEl.value.trim().toLowerCase(), velho = S.acessos.find(x => x.barbeiroId === id);
@@ -2575,7 +2621,7 @@ ACT.salvarPag = async () => {
   const data = { tipo: p.tipo, nome: p.tipo === 'atendente' ? ($('#pgNome').value.trim() || p.nome) : p.nome, modo: m, pct: m === 'fixo' ? 0 : pct, fixo: m === 'pct' ? 0 : fixo };
   if (p.tipo === 'atendente') { data.pctProd = Math.min(100, Math.max(0, +$('#pgProd').value || 0)); if (p.mail) data.mail = p.mail; }
   const ops = [{ op: 'set', col: 'folha', id: p.id, data }];
-  if (p.tipo === 'barbeiro') ops.push({ op: 'set', col: 'barbeiros', id: p.ref, data: { comissao: data.pct }, merge: true }); // usado no cálculo de cada corte
+  if (p.tipo === 'barbeiro') { const com = comisGrava(p.ref, data.pct); ops.push(...com.ops); if (com.pub.comissao != null) ops.push({ op: 'set', col: 'barbeiros', id: p.ref, data: com.pub, merge: true }); } // usado no cálculo de cada corte
   try { await DB.batch(ops); fecharSheet(); ACT.cfgPag(); toast('Pagamento salvo', 'ok'); } catch (e) { console.error(e); toast('Erro: ' + (e.code || e.message), 'erro'); }
 };
 ACT.novoAtendPag = async () => {
@@ -6476,7 +6522,7 @@ const exeUrl = () => 'https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releas
 function marcaDaBarbearia() {
   try {
     if (S.bar?.nome) document.title = S.bar.nome;
-    const mk = { nome: S.bar.nome, cidade: (S.bar.cidade || '').replace(/ - /, ' · '), logo: S.bar.logo || '' };
+    const mk = { nome: S.bar.nome, cidade: (S.bar.cidade || '').replace(/ - /, ' · '), logo: S.bar.logo || '', cor: S.bar.cor || '', som: S.bar.somAb || '', anim: S.bar.animAb || '' };
     try { if (DB.modo !== 'demo') LS.setItem('bb_marca', JSON.stringify(mk)); } catch {}
     window.introMarca?.(mk);
     const ic = S.bar?.logo; if (!ic) return; // sem logo do cliente: fica a da HR Smart
@@ -6650,17 +6696,18 @@ try { if ('serviceWorker' in navigator && location.protocol !== 'file:') navigat
 const VER_ATUAL = (import.meta.url.match(/[?&]v=(\d+)/) || [])[1];
 let _verChecado = 0, _verNova = null, _mexeu = Date.now();
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { _mexeu = Date.now(); }, { passive: true }));
-async function checaVersao(forcar) {
+async function checaVersao(forcar) {   // true = conseguiu conferir
   if (!VER_ATUAL || location.protocol === 'file:' || (!forcar && Date.now() - _verChecado < 60e3)) return; _verChecado = Date.now();
   try {
     const t = await (await fetch('index.html?nc=' + Date.now(), { cache: 'no-store' })).text();
     const v = (t.match(/app\.js\?v=(\d+)/) || [])[1];
     if (v && +v > +VER_ATUAL) {
-      _verNova = v; mostraAtualizacao();
+      _verNova = v; window.HRLoja?.situacao?.({ nova: +v }); mostraAtualizacao();
       const parado = Date.now() - _mexeu > 5 * 60e3 && !sheetAberto() && !document.querySelector('input:focus, textarea:focus');
       const livre = !sheetAberto() && ![...document.querySelectorAll('input:focus, textarea:focus')].some(x => x.value) && !document.querySelector('.dlg-bg');
       if (parado || (livre && document.visibilityState !== 'visible')) atualizarAgora(); // trocou de aplicativo no meio de um cadastro: espera terminar
     }
+    if (v) { window.HRLoja?.situacao?.({ conferiu: 1 }); return true; }
   } catch {}
 }
 function mostraAtualizacao() {
@@ -6679,6 +6726,7 @@ async function atualizarAgora() {
 ACT.atualizarSistema = () => checaVersao(true).then(() => { if (!_verNova) toast('O sistema já está na versão mais nova', 'ok'); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checaVersao(); });
 setTimeout(checaVersao, 4000);
+window.HRLoja?.situacao?.({ ver: VER_ATUAL || '', procura: async () => { if (!await checaVersao(true)) throw Error('sem resposta'); if (!_verNova) return false; atualizarAgora(); return true; } });   // selo da HR com a versão (kit/loja)
 // mostra quando o sistema acabou de atualizar (sozinho ou pelo botão), pra todo mundo saber que está na versão nova
 setTimeout(() => { try { const vv = LS.getItem('bb_ver_vista'); if (VER_ATUAL && vv && +VER_ATUAL > +vv) toast(`Sistema atualizado ✓ versão ${VER_ATUAL}`, 'ok'); if (VER_ATUAL) LS.setItem('bb_ver_vista', VER_ATUAL); } catch {} }, 2500);
 setInterval(() => checaVersao(), 2 * 60e3);

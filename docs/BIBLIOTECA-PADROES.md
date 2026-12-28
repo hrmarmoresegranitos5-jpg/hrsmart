@@ -281,3 +281,8 @@ Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 
 **313 · Botões — 11 botões de app que respondem (vídeo do Hangel, 24/12/2026, @oluan.cstr).** Vira carregando, segurar pra confirmar, deslizar pra confirmar, treme no erro, coração que estoura, cresce e vira tela, avisa que copiou, desligado que explica o motivo, "+" que vira menu, chave que quica e vidro líquido.
 · Virou o princípio 63 e a peça `kit/botoes`. Já existiam: segurar (`data-segure`, `.seg`), deslizar (`data-arrasta`) e tela que nasce do botão (kit/gestos).
 · Ficou de fora de propósito: as cores do vídeo (creme, vinho, dourado), a letra com serifa e o vidro com degradê colorido, que têm cara de IA (57).
+
+**314 · Comércio — O pedido é embalado na tela (vídeo do Hangel, 28/12/2026).** ✅ No fim do "Monte o seu", o que o cliente montou entra na embalagem com a marca da loja, voa em curva até o pedido e desce o aviso "Foi para o seu pedido" (`pedidocerto/embala.js`).
+· A embalagem é a que a loja usa de verdade: hambúrguer no papel e depois na sacola de papel (nunca em caixa), pizza na caixa, açaí com tampa. Etiqueta com os ingredientes escolhidos.
+· Até 2,5 s, um toque pula para o fim, e o item entra no pedido antes da animação: fechar no meio não perde nada.
+· Só para o cliente, com liga/desliga. No caixa e no garçom nunca (princípio 18). Serve de modelo para marmita e loja de roupa (peça na sacola).

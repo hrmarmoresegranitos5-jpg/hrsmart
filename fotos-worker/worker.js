@@ -5,6 +5,11 @@
 // GET            /uso/{sistema}/{bid}            espaço usado
 // GET/POST/DELETE /plano/{sistema}/{bid}     espaço contratado: ver, assinar (devolve o endereço da página do Mercado Pago) e cancelar
 // POST           /mp                             aviso do Mercado Pago (assinado). Nunca confia no aviso: pergunta ao Mercado Pago como está a assinatura
+// POST           /confere/{sistema}/{bid}        pergunta ao R2, foto por foto, se a original e a versão de tela estão lá e com que tamanho
+// POST/DELETE    /lixo/{sistema}/{bid}/{id}      marca a foto como apagada (some do site e dos álbuns; o arquivo fica 30 dias), ou desfaz
+// GET/POST/DELETE /album/{sistema}/{bid}[/{código}]  álbuns por link: listar, criar, tirar do ar
+// GET            /a/{sistema}/{bid}/{código}[/{id}.jpg]  aberta: o álbum e só as fotos dele, enquanto valer
+// GET            /espaco                         só a HR Smart: quanto cada cliente usa
 // O cartão é digitado na página do Mercado Pago. Número, validade e código nunca passam por aqui nem pelo aplicativo.
 // Segredos: MP_TOKEN (Access Token da conta que recebe) e MP_SEGREDO (assinatura secreta dos avisos). Sem eles, o plano pago fica desligado.
 // Ligações: FOTOS (bucket R2). Variáveis: PROJETO (hr-smart-barbearia), ORIGENS (lista separada por vírgula).
@@ -29,6 +34,27 @@ async function membro(u, sis, bid, env) {
   const k = `${u.uid}/${sis}/${bid}`, v = membros.get(k); if (v > Date.now()) return true;
   const r = await fetch(`https://firestore.googleapis.com/v1/projects/${env.PROJETO}/databases/(default)/documents/${PASTA[sis]}/${bid}?mask.fieldPaths=nome`, { headers: { authorization: 'Bearer ' + u.t } });
   if (!r.ok) return false; if (membros.size > 500) membros.clear(); membros.set(k, Date.now() + 5 * 6e4); return true;
+}
+// ---- álbuns por link: guardam só a lista de fotos e a marca; quem abre vê a versão de tela, nunca a original ----
+const lota = async (l, n, f) => { const r = []; for (let i = 0; i < l.length; i += n) r.push(...await Promise.all(l.slice(i, i + n).map(f))); return r; };
+const leJ = async (env, k) => { const o = await env.FOTOS.get(k); return o ? JSON.parse(new TextDecoder().decode(await o.arrayBuffer())) : null; }, todos = async (env, prefix) => { const r = []; let cursor; do { const l = await env.FOTOS.list({ prefix, cursor }); r.push(...l.objects); cursor = l.truncated ? l.cursor : null; } while (cursor); return r; };
+const venceu = a => !!a.ate && Date.now() > a.ate, corta = (x, n) => String(x || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
+function novoAlbum(c) {
+  const ids = [...new Set(Array.isArray(c.ids) ? c.ids : [])].filter(i => /^[a-f0-9]{24}$/.test(i)).slice(0, 80), m = c.marca || {}, dias = [7, 30, 90, 0].includes(c.dias) ? c.dias : 30; if (!ids.length || c.autorizado !== true) return null;
+  return { nome: corta(c.nome, 60) || 'Álbum', ids, em: Date.now(), ate: dias ? Date.now() + dias * 864e5 : 0, marca: { nome: corta(m.nome, 60), sub: corta(m.sub, 60), whatsapp: String(m.whatsapp || '').replace(/\D/g, '').slice(0, 13), instagram: corta(m.instagram, 40).replace(/[^\w.]/g, ''), cor: /^#[0-9a-f]{6}$/i.test(m.cor || '') ? m.cor : '', amb: /^#[0-9a-f]{6}$/i.test(m.amb || '') ? m.amb : '', logo: /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(m.logo || '') && m.logo.length < 420000 ? m.logo : '' } };
+}
+async function abreAlbum(env, sis, bid, cod, id) {
+  const H = { 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' }, nao = (c, erro) => new Response(JSON.stringify({ erro }), { status: c, headers: { ...H, 'content-type': 'application/json', 'cache-control': 'no-store' } }), a = await leJ(env, `alb/${sis}/${bid}/${cod}`);
+  if (!a) return nao(404, 'nao-achei'); if (venceu(a)) return nao(410, 'venceu'); const some = async i => !!await env.FOTOS.head(`lixo/${sis}/${bid}/${i}`);
+  if (id) { if (!a.ids.includes(id) || await some(id)) return nao(404, 'nao-achei'); const o = await env.FOTOS.get(`f/${sis}/${bid}/${id}/m`); return o ? new Response(o.body, { headers: { ...H, 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=600' } }) : nao(404, 'nao-achei'); }
+  const l = await lota(a.ids, 20, async i => await some(i) || !await env.FOTOS.head(`f/${sis}/${bid}/${i}/m`) ? '' : i); return new Response(JSON.stringify({ nome: a.nome, marca: a.marca, ate: a.ate, fotos: l.filter(Boolean) }), { headers: { ...H, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+}
+// Medidor da HR Smart: quem decide se é a HR Smart são as regras do Firestore (só o administrador lê /hrsm/config)
+let esp = null;
+async function espaco(u, env) {
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${env.PROJETO}/databases/(default)/documents/hrsm/config?mask.fieldPaths=diasAviso`, { headers: { authorization: 'Bearer ' + u.t } }); if (!r.ok) return null; if (esp?.ate > Date.now()) return esp.d;
+  const L = {}; let total = 0; for (const o of await todos(env, '')) { total += o.size; const m = o.key.match(/^f\/([a-z]+)\/([a-z0-9-]+)\/[a-f0-9]{24}\/([om])$/); if (m) { const x = L[`${m[1]}/${m[2]}`] ||= { b: 0, n: 0 }; x.b += o.size; if (m[3] === 'o') x.n++; } }
+  esp = { ate: Date.now() + 3e5, d: { total, gratis: GRATIS * 1024 ** 3, lojas: L } }; return esp.d;
 }
 async function uso(pre, env, novo) {
   const v = usos.get(pre); if (!novo && v && v.ate > Date.now()) return v;
@@ -62,8 +88,10 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     const a = u.pathname.match(/^\/v\/([a-z]+)\/([a-z0-9-]{2,60})\/([a-f0-9]{24})\.jpg$/);
     if (a && req.method === 'GET') { const o = await env.FOTOS.get(`pub/${a[1]}/${a[2]}/${a[3]}`); return o ? new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' } }) : diz(404, { erro: 'nao-achei' }); }
+    const al = u.pathname.match(/^\/a\/([a-z]+)\/([a-z0-9-]{2,60})\/([a-f0-9]{24})(?:\/([a-f0-9]{24})\.jpg)?$/); if (al && PASTA[al[1]] && req.method === 'GET') { try { return await abreAlbum(env, ...al.slice(1)); } catch (e) { console.error(e.message); return diz(500, { erro: 'tente-de-novo' }); } }
+    if (u.pathname === '/espaco' && req.method === 'GET') { const eu = await login(req, env); if (!eu) return diz(401, { erro: 'entre' }); try { const d = await espaco(eu, env); return d ? diz(200, d) : diz(403, { erro: 'sem-acesso' }); } catch (e) { console.error(e.message); return diz(500, { erro: 'tente-de-novo' }); } }
     if (u.pathname === '/mp' && req.method === 'POST') { try { return diz(await avisoMP(req, env, u), {}); } catch (e) { console.error(e.message); return diz(500, {}); } } // 500: o Mercado Pago manda de novo
-    const m = u.pathname.match(/^\/(f|pub|uso|plano)\/([a-z]+)\/([a-z0-9-]{2,60})(?:\/([a-f0-9]{24}))?(?:\/([om]))?$/); if (!m || !PASTA[m[2]]) return diz(404, { erro: 'nao-achei' });
+    const m = u.pathname.match(/^\/(f|pub|uso|plano|confere|lixo|album)\/([a-z]+)\/([a-z0-9-]{2,60})(?:\/([a-f0-9]{24}))?(?:\/([om]))?$/); if (!m || !PASTA[m[2]]) return diz(404, { erro: 'nao-achei' });
     const [, rota, sis, bid, id, v] = m, eu = await login(req, env); if (!eu) return diz(401, { erro: 'entre' }); if (!await membro(eu, sis, bid, env)) return diz(403, { erro: 'sem-acesso' });
     const pre = `f/${sis}/${bid}/`, kp = `${sis}/${bid}`;
     try {
@@ -77,11 +105,18 @@ export default {
         if (req.method === 'DELETE') { for (const q of ['novo', 'atual']) if (p[q]) { await mp(env, 'PUT', '/preapproval/' + p[q].id, { status: 'cancelled' }); p[q] = null; } await poePlano(env, kp, p); return diz(200, mostra(p, env)); }
         return diz(405, {});
       }
+      if (rota === 'confere' && req.method === 'POST') { const c = await req.json().catch(() => ({})), ids = (Array.isArray(c.ids) ? c.ids : []).filter(i => /^[a-f0-9]{24}$/.test(i)).slice(0, 100), l = await lota(ids, 20, async i => { const [o, t] = await Promise.all([env.FOTOS.head(`${pre}${i}/o`), env.FOTOS.head(`${pre}${i}/m`)]); return [i, o && t ? o.size : 0]; }); return diz(200, { fotos: Object.fromEntries(l) }); }
+      if (rota === 'album') { const ka = `alb/${kp}/`;
+        if (req.method === 'GET' && !id) { const l = (await todos(env, ka)).slice(0, 200), r = await lota(l, 20, async o => { const x = await leJ(env, o.key); return x && { cod: o.key.slice(ka.length), nome: x.nome, n: x.ids.length, capa: x.ids[0], em: x.em, ate: x.ate, venceu: venceu(x) }; }); return diz(200, { albuns: r.filter(Boolean).sort((a, b) => b.em - a.em) }); }
+        if (req.method === 'POST' && !id) { if (+req.headers.get('content-length') > 6e5) return diz(413, { erro: 'grande' }); const x = novoAlbum(await req.json().catch(() => ({}))); if (!x) return diz(400, { erro: 'dados' }); if ((await todos(env, ka)).length >= 200) return diz(409, { erro: 'muitos' }); const cod = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); await env.FOTOS.put(ka + cod, JSON.stringify(x), { httpMetadata: { contentType: 'application/json' } }); return diz(200, { cod, ate: x.ate }); }
+        if (req.method === 'DELETE' && id) { await env.FOTOS.delete(ka + id); return diz(200, { ok: true }); } return diz(405, {}); }
       const lim = env.LIMITE_TESTE ? +env.LIMITE_TESTE : limiteDe(await lePlano(env, kp)) * 1024 ** 3;
       if (rota === 'uso' && req.method === 'GET') { const x = await uso(pre, env, u.searchParams.has('novo')); return diz(200, { usado: x.b, fotos: x.n, limite: lim }); }
       if (!id) return diz(404, { erro: 'nao-achei' });
+      if (rota === 'lixo') { const ch = `lixo/${kp}/${id}`; if (req.method === 'POST') { await env.FOTOS.put(ch, String(Date.now())); await env.FOTOS.delete(`pub/${kp}/${id}`); return diz(200, { ok: true }); } if (req.method === 'DELETE') { await env.FOTOS.delete(ch); return diz(200, { ok: true }); } return diz(405, {}); }
+      if (rota === 'confere' || rota === 'uso') return diz(405, {});
       if (rota === 'pub') { const ch = `pub/${sis}/${bid}/${id}`; if (req.method === 'DELETE') { await env.FOTOS.delete(ch); return diz(200, { ok: true }); } if (req.method !== 'POST') return diz(405, {}); const o = await env.FOTOS.get(pre + id + '/m'); if (!o) return diz(404, { erro: 'nao-achei' }); await env.FOTOS.put(ch, await o.arrayBuffer(), { httpMetadata: { contentType: 'image/jpeg' } }); return diz(200, { ok: true, url: `${u.origin}/v/${sis}/${bid}/${id}.jpg` }); }
-      if (req.method === 'DELETE') { await env.FOTOS.delete([pre + id + '/o', pre + id + '/m', `pub/${sis}/${bid}/${id}`]); usos.delete(pre); return diz(200, { ok: true }); }
+      if (req.method === 'DELETE') { await env.FOTOS.delete([pre + id + '/o', pre + id + '/m', `pub/${sis}/${bid}/${id}`, `lixo/${kp}/${id}`]); usos.delete(pre); return diz(200, { ok: true }); }
       if (!v) return diz(404, { erro: 'nao-achei' }); const ch = `${pre}${id}/${v}`;
       if (req.method === 'GET') { const o = await env.FOTOS.get(ch); return o ? new Response(o.body, { headers: { ...cors, 'content-type': o.httpMetadata?.contentType || 'image/jpeg', 'content-length': o.size, 'cache-control': 'private, max-age=604800', 'x-content-type-options': 'nosniff' } }) : diz(404, { erro: 'nao-achei' }); }
       if (req.method === 'PUT') {

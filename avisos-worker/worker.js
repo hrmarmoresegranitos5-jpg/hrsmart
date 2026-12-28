@@ -5,6 +5,7 @@
 //         HR Smart: POST /hr/inscrever (painel, só admin) · POST /hr/teste · POST /hr/pedido (sistemas avisam que mandaram pedido)
 //         POST /hr/pergunta (só admin): conversa do Cérebro HR com a IA da Cloudflare; recebe só o resumo do painel (nome das lojas e números)
 //         POST /hr/uso (só admin): consumo do Firestore medido pelo Google; o gatilho USO_CRON confere sozinho e avisa em 80% e 100%
+//         POST /erro (sistemas, sem login): falha no aparelho de um cliente, só qual sistema, loja, arquivo e linha · /erros/lista e /erros/ok (só admin)
 // Opcional: segredo USO_CONTA (JSON de uma conta de serviço que SÓ tem o papel "Leitor do Monitoring"). Sem ele, /hr/uso responde { falta: 1 }.
 // Precisa: KV com o nome AVISOS e o segredo VAPID_D (chave privada). Nada de cliente fica guardado aqui além da inscrição do aparelho.
 const PROJETO = 'hr-smart-barbearia';
@@ -277,8 +278,41 @@ async function conversa(req, env, rota, res, cors) {
   await env.AVISOS.put(`ct:${c}:${String(b.n).padStart(3, '0')}`, x || '(não deu para entender)', { expirationTtl: cvSobra(await cvFicha(env, c)) }); return res({ ok: true, texto: x || '(não deu para entender)' });
 }
 
+// ---------- Erros dos sistemas (kit/erros/erros.js) ----------
+// Qualquer um pode chamar /erro, então nada é aceito como veio: sistema de uma lista, arquivo e mensagem só no formato esperado, e teto por dia (o KV grátis tem 1.000 gravações).
+const ER_APP = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', marmoraria: 'Marmoraria', atelie: 'Ateliê', fotos: 'Fotos na nuvem', unhas: 'Estúdio', celulares: 'Celulares', painel: 'Painel HR', sexta: 'Sexta-feira', pedidocerto: 'Pedido Certo' };
+const ER_ORIGEM = /^https:\/\/([a-z0-9-]+\.)?hrsmart\.app\.br$|^https:\/\/hrmarmoresegranitos5-jpg\.github\.io$/, ER_NOVOS = 40, ER_PUSH = 5, ER_TTL = 30 * 86400, ER_APAR = ['iPhone', 'Android', 'computador', 'programa Windows'];
+const erIp = new Map(), erDia = t => new Date(t - 3 * 3600e3).toISOString().slice(0, 10), erHora = t => new Date(t - 3 * 3600e3).getUTCHours();
+function erLimpa(b) {
+  const t = (v, r, m) => { v = String(v ?? ''); return v.length <= m && r.test(v) ? v : ''; }, a = String(b?.a || ''); if (!Object.hasOwn(ER_APP, a)) return null;
+  const f = t(b.f, /^[\w./-]+$/, 70), n = t(b.n, /^[A-Z][A-Za-z]{2,40}$/, 42); if (!f || !n) return null;
+  return { a, n, f, m: t(b.m, /^[\wÀ-ú$ .,:;'()\[\]?\/-]*$/, 140) || 'texto oculto', fn: t(b.fn, /^[\w$.]*$/, 40), l: Math.min(99999, Math.max(0, Math.round(+b.l) || 0)), c: Math.min(999999, Math.max(0, Math.round(+b.c) || 0)), p: t(b.p, /^[\w./: <-]*$/, 420), v: Math.min(99999, Math.max(0, Math.round(+b.v) || 0)), d: ER_APAR.includes(b.d) ? b.d : '', j: String(b.j || '').replace(/[^\wÀ-ú &'.-]/g, '').replace(/\d{5,}/g, '').trim().slice(0, 40) };
+}
+const erTexto = (x, j) => `${ER_APP[x.a]}${j ? ' · ' + j : ''}\nAbra o painel para ver e mandar para o Claude.`;
+async function erRecebe(env, b, ip, agora = Date.now()) {
+  const x = erLimpa(b); if (!x) throw [400, 'erro'];
+  const h = Math.floor(agora / 3600e3), q = erIp.get(ip); if (erIp.size > 2000) erIp.clear(); erIp.set(ip, q?.h === h ? { h, n: q.n + 1 } : { h, n: 1 }); if (q?.h === h && q.n >= 20) throw [429, 'muitos'];
+  const k = 'er:' + await hash([x.a, x.n, x.m, x.f, x.fn].join('|')), g = (await env.AVISOS.getWithMetadata(k)).metadata, novo = !g || g.r && x.v > (g.vr || 0);
+  if (g?.r && !novo) return { ok: true, resolvido: true };                                     // celular com a versão velha ainda guardada
+  if (!novo) {
+    const lj = x.j && !g.j.includes(x.j) && g.j.length < 6, ap = x.d && !g.d.includes(x.d); if (!lj && !ap && agora - g.ul < 6 * 3600e3) return { ok: true, repetido: true };
+    const y = { ...g, ul: agora, v: Math.max(g.v, x.v), j: lj ? [...g.j, x.j] : g.j, d: ap ? [...g.d, x.d] : g.d }; await env.AVISOS.put(k, (await env.AVISOS.get(k)) || '', { expirationTtl: ER_TTL, metadata: y }); return { ok: true, repetido: true };
+  }
+  const dk = 'erd:' + erDia(agora), dia = JSON.parse(await env.AVISOS.get(dk) || '{"n":0,"p":0}'); if (dia.n >= ER_NOVOS) return { ok: true, cheio: true };
+  const hora = erHora(agora), ja = hora >= 7 && hora < 22 && dia.p < ER_PUSH && x.j !== 'Demonstração';   // de madrugada não toca: fica para as 9h
+  let saiu = 0; if (ja) saiu = await mandarPara(env, await aparelhosHR(env), { tipo: 'aviso', titulo: 'Erro', texto: erTexto(x, x.j), ttl: 86400, tag: k.slice(0, 40).replace(/:/g, '-'), url: './#erros' });
+  await env.AVISOS.put(k, x.p, { expirationTtl: ER_TTL, metadata: { a: x.a, n: x.n, m: x.m, f: x.f, fn: x.fn, l: x.l, c: x.c, v: x.v, j: x.j ? [x.j] : [], d: x.d ? [x.d] : [], em: agora, ul: agora, av: saiu ? 1 : 0, ...(g ? { volta: 1 } : {}) } });
+  await env.AVISOS.put(dk, JSON.stringify({ n: dia.n + 1, p: dia.p + (ja ? 1 : 0) }), { expirationTtl: 2 * 86400 }); return { ok: true, novo: true, avisou: saiu };
+}
+async function erTodos(env) { const o = []; let cursor; do { const l = await env.AVISOS.list({ prefix: 'er:', cursor }); l.keys.forEach(k => k.metadata && o.push({ id: k.name.slice(3), ...k.metadata })); cursor = l.list_complete ? null : l.cursor; } while (cursor); return o.sort((x, y) => y.ul - x.ul); }
+async function erManha(env) {   // 9h: um aviso só, com o que chegou de madrugada ou passou do teto
+  const l = (await erTodos(env)).filter(x => !x.av && !x.r && !(x.j.length === 1 && x.j[0] === 'Demonstração')); if (!l.length) return;
+  const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'aviso', titulo: 'Erro', texto: l.length === 1 ? erTexto(l[0], l[0].j[0]) : `${l.length} erros novos: ${[...new Set(l.map(x => ER_APP[x.a]))].join(', ')}\nAbra o painel para ver e mandar para o Claude.`, ttl: 86400, tag: 'er-manha', url: './#erros' });
+  if (n) for (const { id, ...m } of l) await env.AVISOS.put('er:' + id, (await env.AVISOS.get('er:' + id)) || '', { expirationTtl: ER_TTL, metadata: { ...m, av: 1 } });
+}
+
 export default {
-  async scheduled(ev, env, ctx) { if (ev.cron !== USO_CRON) return ctx.waitUntil(avisosManutencao(env, ev.scheduledTime)); ctx.waitUntil(usoVigia(env).catch(e => console.log('uso', Array.isArray(e) ? e[1] : e))); },
+  async scheduled(ev, env, ctx) { if (ev.cron !== USO_CRON) { ctx.waitUntil(erManha(env).catch(e => console.log('erros', e))); return ctx.waitUntil(avisosManutencao(env, ev.scheduledTime)); } ctx.waitUntil(usoVigia(env).catch(e => console.log('uso', Array.isArray(e) ? e[1] : e))); },
   async fetch(req, env, ctx) {
     const org = req.headers.get('Origin') || '', livre = new URL(req.url).pathname === '/hr/pedido', cors = { 'Access-Control-Allow-Origin': livre ? '*' : ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type,x-conversa', 'Vary': 'Origin' };
     const res = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...cors, 'content-type': 'application/json' } });
@@ -288,7 +322,13 @@ export default {
       if (rota === '/chave') return res({ chave: VAPID.pub });
       if (req.method !== 'POST') return res({ ok: true, servico: 'HR Smart · avisos' });
       if (rota.startsWith('/conversa/')) return await conversa(req, env, rota, res, cors);
+      if (rota === '/erro') { if (!ER_ORIGEM.test(org)) return res({ erro: 'origem' }, 403); const t = await req.text(); if (t.length > 2000) return res({ erro: 'tamanho' }, 413); let o; try { o = JSON.parse(t); } catch { return res({ erro: 'erro' }, 400); } return res(await erRecebe(env, o, req.headers.get('cf-connecting-ip') || '')); }
       const b = await req.json();
+      if (rota === '/erros/lista') { await adminHR(b.idToken); return res({ lista: await Promise.all((await erTodos(env)).filter(x => !x.r).slice(0, 60).map(async x => ({ ...x, p: await env.AVISOS.get('er:' + x.id) || '' }))) }); }
+      if (rota === '/erros/ok') {   // resolvido: só volta a avisar se aparecer numa versão mais nova que a última em que falhou
+        await adminHR(b.idToken); const id = String(b.id || ''); if (!/^[\w-]{22}$/.test(id)) return res({ erro: 'id' }, 400); const g = await env.AVISOS.getWithMetadata('er:' + id); if (!g.metadata) return res({ erro: 'não encontrei' }, 404);
+        await env.AVISOS.put('er:' + id, g.value || '', { expirationTtl: ER_TTL, metadata: { ...g.metadata, r: Date.now(), vr: g.metadata.v } }); return res({ ok: true });
+      }
       // O sistema avisa que mandou um pedido: o worker lê o pedido no Firestore (com o login do dono, ou sem login no Pedido Certo) e avisa o painel
       if (rota === '/hr/pedido') {
         const id = String(b.id || ''); if (!/^p[a-z0-9]{8,30}$/.test(id)) return res({ erro: 'id' }, 400);

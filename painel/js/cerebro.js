@@ -254,9 +254,10 @@ export function cerebro(x) {
     (S.lics || []).forEach(q => q.informado && add('in' + q.id + q.mes, q.informadoEm, `${lojaDe(q.id)?.nome || q.id} avisou que pagou`, 'Confira e dê baixa', idDe(q.id), 'check'));
     (S.peds || []).forEach(p => add('pe' + p.id, p.em, p.tipo === 'teste' ? `${p.loja || p.nome} quer testar grátis` : `${p.loja || p.bid} mandou um pedido`, String(p.texto || '').slice(0, 70), idDe(p.bid), 'bell'));
     (S.convites || []).forEach(c => c.usado && add('co' + c.id, c.usadoEm, `${c.empresa} entrou no sistema`, '', idDe(c.bid), 'users')); (S.envios || []).forEach(e => !e.pedido && add('en' + e.id, e.criadoEm, `${e.empresa || e.bid} mandou um arquivo`, e.nome || '', idDe(e.bid), 'copy')); lojas().forEach(b => add('lo' + b.id, b.criadoEm, `${b.nome || b.id} foi criada`, '', idDe(b.id), 'plus'));
-    return l.filter(x => x.em.slice(0, 10) <= hoje()).sort((a, b) => b.em.localeCompare(a.em));
+    return l.filter(x => diaL(x.em) <= hoje()).sort((a, b) => b.em.localeCompare(a.em));
   }
-  const qdo = em => { const d = em.slice(0, 10), t = em.length > 10 ? new Date(em) : null, dl = t ? new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) : d, h = t ? `, ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : ''; return dl === hoje() ? 'Hoje' + h : dl === addDays(hoje(), -1) ? 'Ontem' + h : dataCurta(dl); };
+  function diaL(em) { if (em.length <= 10) return em; const t = new Date(em); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }   // o dia daqui, não o de Londres
+  const qdo = em => { const t = em.length > 10 ? new Date(em) : null, dl = diaL(em), h = t ? `, ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : ''; return dl === hoje() ? 'Hoje' + h : dl === addDays(hoje(), -1) ? 'Ontem' + h : dataCurta(dl); };
   function vigiaFatos() { const l = fatosVivos(); if (!G.sabe) { G.sabe = new Set(l.map(x => x.k)); return; } const n = l.filter(x => !G.sabe.has(x.k)); n.forEach(x => G.sabe.add(x.k)); if (!n.length) return; const x = n[0], q = $('#cbAg'); G.pal?.faisca(x.id); if (q) { q.textContent = x.t; q.classList.remove('on'); void q.offsetWidth; q.classList.add('on'); } }
 
   // ---------- simulador ----------

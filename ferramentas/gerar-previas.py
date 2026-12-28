@@ -12,6 +12,7 @@ P = [  # arquivo, título, texto, fundo, ícone, notebook?, endereço
     ('marmoraria', 'Sistema da<br>marmoraria', 'Orçamento, catálogo<br>e produção.', '#1f3f38', 'kit/marca/apps/marmoraria-192.png', 1, 'marmoraria/index.html?demo&quieto'),
     ('marmoraria-catalogo', 'Catálogo<br>de pedras', 'Escolha e peça<br>seu orçamento.', '#1f3f38', 'kit/marca/apps/marmoraria-192.png', 0, 'marmoraria/catalogo.html?demo'),
     ('atelie', 'Sistema<br>do ateliê', 'Encomendas, tecidos,<br>fotos e posts.', '#2a211b', 'kit/marca/apps/atelie-192.png', 1, 'atelie/index.html?demo&quieto'),
+    ('fotos', 'Fotos<br>na nuvem', 'Sem encher o celular.<br>Álbum por link.', '#1d2140', 'kit/marca/apps/fotos-192.png', 1, 'fotos/index.html?demo&quieto'),
     ('baixar', 'Baixe os<br>aplicativos', 'Para celular<br>e computador.', '#1d2140', 'kit/marca/hr-icone-192.png', 1, 'site/baixar.html')]
 async def tela(b, url, w, h):
     c = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, color_scheme='light', reduced_motion='reduce', locale='pt-BR', timezone_id='America/Bahia', service_workers='block'); await c.add_init_script("try{localStorage.setItem('bb_cena_modelo-barbearia-modelo','1')}catch(e){}"); g = await c.new_page()  # sem a abertura em cenas

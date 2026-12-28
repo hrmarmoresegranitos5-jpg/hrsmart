@@ -2,7 +2,7 @@
 name: Testar primeiro acesso do ateliê
 on:
   push:
-    paths: ['testes/acesso/**', '.github/workflows/testar-acesso.yml', 'atelie/js/**', 'barbearia/firestore.rules']
+    paths: ['testes/acesso/**', '.github/workflows/testar-acesso.yml', 'atelie/js/**', 'fotos/**', 'barbearia/firestore.rules']
   workflow_dispatch:
 permissions:
   contents: read

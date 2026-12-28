@@ -1,5 +1,5 @@
 // O que toda marmoraria nova já encontra pronto, e a demonstração. Preços são exemplos nossos, redondos: cada marmoraria põe os dela.
-import { soma, hoje } from './util.js?v=14';
+import { soma, hoje } from './util.js?v=15';
 import { congela, calcular, MProj } from './calc.js?v=14';
 const P = (id, nome, cat, preco, t, cor, g, desc) => ({ id, tipo: 'pedra', nome, cat, preco, custo: 0, fin: 'Polida', des: { t, cor, g }, desc, ativo: true, vitrine: true });
 export const PEDRAS = [

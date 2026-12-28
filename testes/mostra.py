@@ -1,9 +1,9 @@
 # Apresentação do bar: todos os passos acham o que mostram, o cartão não cobre a tela, a voz está gravada, a demonstração volta limpa; cards "como funciona" em cada tela.
-# Uso, na raiz: python3 -m http.server 8765 e python3 testes/mostra.py
+# Uso, na raiz: python3 -m http.server 8765 e python3 testes/mostra.py [loja]   (barao, ponto3)
 import sys,json,os
 LOJA=sys.argv[1] if len(sys.argv)>1 else 'barao'   # python3 testes/mostra.py italiana
 from playwright.sync_api import sync_playwright
-U='http://localhost:8765/pedidocerto/index.html'; ruim=0
+U='http://localhost:8765/pedidocerto/index.html'; ruim=0; LOJA=sys.argv[1] if len(sys.argv)>1 else 'barao'
 def diz(ok,*a):
     global ruim; ruim+=not ok; print('ok  ' if ok else 'ERRO',*a)
 with sync_playwright() as p:
@@ -37,7 +37,7 @@ with sync_playwright() as p:
             voz=g.evaluate("PCMostra.falas().map(x=>HRVoz.codigo(HRVoz.limpar(x)))"); l=json.load(open('kit/apresentacao/voz/lista.json')); diz(all(k in l and os.path.getsize(f'kit/apresentacao/voz/{k}.mp3')>8000 for k in voz),n,'todas as falas gravadas',len(voz))
         c.close()
     # cardápio puro (link do cliente) não tem apresentação; as outras lojas seguem com a delas
-    for q,tem in (('?loja=barao',False),('?ramo=pizzaria',True)):
+    for q,tem in ((f'?loja={LOJA}',False),('?ramo=pizzaria',True)):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); g=c.new_page(); g.goto(U+q); g.wait_for_timeout(1500); diz(not g.locator('#mo-capa').count(),q,'sem capa'); g.evaluate("tour(0)"); g.wait_for_timeout(300); diz(bool(g.locator('#tour').count())==tem,q,'apresentação própria' if tem else 'só o cardápio'); c.close()
     b.close()
 print('Tudo certo' if not ruim else f'{ruim} erro(s)'); sys.exit(bool(ruim))

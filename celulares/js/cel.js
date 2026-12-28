@@ -1,7 +1,7 @@
 // HR Smart · Sistema para loja de celulares (iPhone, Xiaomi, Realme) — demonstração
 // Estoque por IMEI, venda com entrada + 18x, troca com avaliação, acessórios, orçamento pro WhatsApp,
 // vitrine online, lista de espera, reservas, envios pra todo o Brasil, clientes, assistência e relatórios.
-import { $, $$, esc, brl, brl0, num, r2, fmtN, uid, ymd, hoje, addMes, addDia, dias, dataBr, dataCurta, zap, prim, LS, imeiOk, MARCA, aplicarCor, logoSvg, CORES_AP, MARCAS_AP, marcaDe, nomeAp, COND, fig, figF, reduzirFoto, chaveFoto, fotoDe, parcela, BASE_TROCA, DESC_TROCA, avaliar, CH, carregar, salvarD } from './base.js?v=4';
+import { $, $$, esc, brl, brl0, num, r2, fmtN, uid, ymd, hoje, diaDe, addMes, addDia, dias, dataBr, dataCurta, zap, prim, LS, imeiOk, MARCA, aplicarCor, logoSvg, CORES_AP, MARCAS_AP, marcaDe, nomeAp, COND, fig, figF, reduzirFoto, chaveFoto, fotoDe, parcela, BASE_TROCA, DESC_TROCA, avaliar, CH, carregar, salvarD } from './base.js?v=5';
 import { ligarApresentacao } from './apresentacao-demo.js?v=1';
 import { qrSvg } from '../../mercadinho/js/qr.js?v=2';
 const pl = (n, p) => `${n} ${p}${n === 1 ? '' : 's'}`;   // 1 aparelho · 2 aparelhos
@@ -56,14 +56,14 @@ function imprimirA4(html, titulo = 'Documento') {
 }
 
 // ---------- cálculos ----------
-const vendasEntre = (ini, fim) => D.vendas.filter(v => v.em.slice(0, 10) >= ini && v.em.slice(0, 10) <= fim && v.status !== 'cancelada');
+const vendasEntre = (ini, fim) => D.vendas.filter(v => diaDe(v.em) >= ini && diaDe(v.em) <= fim && v.status !== 'cancelada');
 const somaV = (vs, k) => r2(vs.reduce((t, v) => t + (+v[k] || 0), 0));
 const qtdAp = vs => vs.reduce((t, v) => t + v.itens.filter(i => i.tipo === 'ap').length, 0);
 const emEstoque = () => D.aps.filter(a => a.status === 'estoque' || a.status === 'reservado');
 const mesIni = () => hoje().slice(0, 8) + '01';
 const combina = (e, a) => a.modelo.toLowerCase() === e.modelo.toLowerCase() && (!e.gb || +e.gb === +a.gb) && (!e.cor || /qualquer/i.test(e.cor) || e.cor === a.cor) && a.status === 'estoque';
 const esperaComMatch = () => D.espera.filter(e => e.status === 'aguardando').map(e => ({ e, aps: D.aps.filter(a => combina(e, a)) })).filter(x => x.aps.length);
-const umAno = () => { const ini = addDia(hoje(), -380), fim = addDia(hoje(), -330); return D.vendas.filter(v => v.em.slice(0, 10) >= ini && v.em.slice(0, 10) <= fim && v.itens.some(i => i.tipo === 'ap')); };
+const umAno = () => { const ini = addDia(hoje(), -380), fim = addDia(hoje(), -330); return D.vendas.filter(v => diaDe(v.em) >= ini && diaDe(v.em) <= fim && v.itens.some(i => i.tipo === 'ap')); };
 const preco18 = v => parcela(D, v, D.cfg.maxParc).cada;
 
 // ---------- casca ----------
@@ -93,13 +93,13 @@ function shell() {
   const cont = { espera: esperaComMatch().length, envios: D.vendas.filter(v => v.entrega?.tipo === 'envio' && v.entrega.status === 'separando').length, os: D.os.filter(o => o.status === 'pronto').length };
   const link = ([k, n]) => `<a data-pag="${k}"${['inicio', 'estoque', 'vender'].includes(k) ? ' data-segura' : ''}>${nic(k)}<span>${n}</span>${cont[k] ? `<i class="bolinha">${cont[k]}</i>` : ''}</a>`;
   $('#app').innerHTML = `<div class="shell"><aside class="lateral"><div class="marca">${logoSvg(D.cfg.cor)}<div><b>${esc(D.cfg.loja)}</b><small>Sistema da loja · HR Smart</small></div></div>
-    <nav class="nav">${PAGS.map(link).join('')}</nav><div class="rodape"><a class="bt bloco vit-bt" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')} Ver vitrine online</a><div class="loja-nome" style="margin-top:10px">${esc(D.cfg.dono)}</div><div class="op-papel">Dono · demonstração</div></div></aside>
+    <nav class="nav">${PAGS.map(link).join('')}</nav><div class="rodape"><a class="bt bloco vit-bt" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')} Ver vitrine online</a><div class="loja-nome" style="margin-top:10px">${esc(D.cfg.dono)}</div><div class="op-papel">Dono · demonstração</div>${window.HRLoja?.selo?.() || ''}</div></aside>
     <div class="principal"><header class="topo"><h1 id="titulo"></h1><span class="status demo"><i></i>Demonstração</span>${APRES ? APRES.botao() : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela" aria-label="Como usar esta tela">?</button><button class="bt pri so-pc" id="tVender">${ic('vender')} Vender</button></header><div id="avisos"></div><main class="conteudo" id="main"></main></div>
     <nav class="navbaixo">${PAGS.slice(0, 4).map(link).join('')}<a data-mais>${nic('menu')}<span>Mais</span>${cont.espera + cont.envios + cont.os ? '<i class="bolinha">•</i>' : ''}</a></nav></div>`;
   if (window.HRVidro) { const nb = document.querySelector('.navbaixo'); if (nb) { HRVidro.aplicar(nb); HRVidro.lente(nb, 'a.ativo'); } }
   $$('[data-pag]').forEach(a => a.onclick = () => ir(a.dataset.pag));
   $('#tVender').onclick = () => ir('vender'); $('#btAjuda').onclick = () => APRES?.ajuda(pag);
-  $('[data-mais]').onclick = () => { const m = modal({ titulo: 'Menu', corpo: `<div class="menu-g">${PAGS.slice(4).map(([k, n]) => `<button class="menu-i" data-m="${k}">${nic(k)}<span>${n}</span>${cont[k] ? `<i class="bolinha">${cont[k]}</i>` : ''}</button>`).join('')}<a class="menu-i" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')}<span>Vitrine online</span></a></div>` }); $$('[data-m]', m.el).forEach(b => { GS?.toca(b); b.onclick = () => { m.fechar(); ir(b.dataset.m); }; }); };
+  $('[data-mais]').onclick = () => { const m = modal({ titulo: 'Menu', corpo: `<div class="menu-g">${PAGS.slice(4).map(([k, n]) => `<button class="menu-i" data-m="${k}">${nic(k)}<span>${n}</span>${cont[k] ? `<i class="bolinha">${cont[k]}</i>` : ''}</button>`).join('')}<a class="menu-i" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')}<span>Vitrine online</span></a></div><div style="display:grid;place-items:center;padding:6px 0">${window.HRLoja?.selo?.() || ''}</div>` }); $$('[data-m]', m.el).forEach(b => { GS?.toca(b); b.onclick = () => { m.fechar(); ir(b.dataset.m); }; }); };
   ir(pag);
 }
 function ir(p) {
@@ -560,7 +560,7 @@ function fichaCli(c) {
 const ST_OS = { recebido: ['Recebido', 'amb'], conserto: ['Em conserto', 'amb'], pronto: ['Pronto', 'verde'], entregue: ['Entregue', ''] };
 let osF = 'abertas';
 PG.os = () => {
-  const l = D.os.filter(o => osF === 'abertas' ? o.status !== 'entregue' : o.status === 'entregue').sort((a, b) => b.n - a.n), mes = D.os.filter(o => o.status === 'entregue' && o.em >= mesIni());
+  const l = D.os.filter(o => osF === 'abertas' ? o.status !== 'entregue' : o.status === 'entregue').sort((a, b) => b.n - a.n), mes = D.os.filter(o => o.status === 'entregue' && diaDe(o.em) >= mesIni());
   $('#main').innerHTML = `<div class="barra-ferr"><div class="chips">${[['abertas', 'Em aberto'], ['entregues', 'Entregues']].map(([k, n]) => `<button class="chip ${osF === k ? 'ativo' : ''}" data-of="${k}">${n}</button>`).join('')}</div><span style="flex:1"></span><span class="suave">Lucro da assistência no mês: <b class="bom">${brl(mes.reduce((t, o) => t + o.valor - (o.peca || 0), 0))}</b></span><button class="bt pri" id="osNova">${ic('mais')} Nova OS</button></div>
     <div class="os-l" style="margin-top:12px">${l.map(o => { const [sn, sc] = ST_OS[o.status]; return `<div class="card os"><div class="os-h"><div><b>OS ${o.n} · ${esc(o.aparelho)}</b><small class="suave">${esc(o.cliente)} · entrou ${dataBr(o.em)}${o.prev ? ' · previsão ' + dataCurta(o.prev) : ''}</small></div><span class="tag ${sc}">${sn}</span></div>
       <div class="os-d"><b>Defeito:</b> ${esc(o.defeito)}<br><b>Serviço:</b> ${esc(o.servico || 'a avaliar')}${o.checklist?.length ? `<br><small class="suave">Entrou: ${o.checklist.map(esc).join(', ')}</small>` : ''}</div><div class="vd-l"><span class="suave">Valor · peça ${brl(o.peca || 0)}</span><b class="num">${brl(o.valor)}</b></div>
@@ -615,6 +615,7 @@ PG.ajustes = () => {
   const c = D.cfg;
   $('#main').innerHTML = `<div class="ini-g"><div class="pilha"><div class="card"><h3>Dados da loja</h3><div class="grade">${campo('loja', 'Nome da loja', c.loja)}${campo('dono', 'Dono', c.dono)}${campo('zap', 'WhatsApp da loja', c.zap, { im: 'tel' })}${campo('insta', 'Instagram (sem @)', c.insta)}${campo('cid', 'Cidade', c.cidade)}${campo('cor', 'Cor da marca', c.cor, { tipo: 'color' })}${campo('slogan', 'Frase da vitrine', c.slogan, { full: true })}${campo('verso', 'Frase no recibo', c.verso, { full: true })}${campo('meta', 'Meta de vendas do mês (R$)', fmtN(c.metaMes), { im: 'decimal' })}${campo('gsemi', 'Garantia de seminovo (meses)', c.garantiaSemi, { im: 'numeric' })}</div><button class="bt pri" id="ajS" style="margin-top:12px">Salvar</button></div>
       <div class="card"><h3>Datas especiais</h3>${NT.linha()}</div>
+      ${window.HRDetalhes ? '<div class="card"><h3>Detalhes do aplicativo</h3><p class="suave" style="margin-top:0">Som e animação de quando o sistema abre.</p><button class="bt" id="ajDet">Escolher</button></div>' : ''}
       <div class="card"><h3>Vitrine online</h3><p class="suave" style="margin-top:0">Os clientes veem os aparelhos disponíveis com preço e parcelas, e chamam no WhatsApp. Coloque o link na bio do Instagram.</p><div class="ent"><div class="ent-qr">${qrSvg(linkVitrine(), { margem: 2 })}</div><div><code class="link-dono">${esc(linkVitrine())}</code><div class="barra-ferr" style="margin-top:10px"><button class="bt" id="ajCop">${ic('copiar')} Copiar link</button><a class="bt pri" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')} Abrir</a></div></div></div></div></div>
     <div class="card"><h3>Taxas da maquininha</h3><p class="suave" style="margin-top:0">Coloque as taxas da sua maquininha. Com o repasse ligado, o sistema calcula a parcela para você receber o valor certinho.</p>
       <label class="ck"><input type="checkbox" id="ajRep" ${c.repassa ? 'checked' : ''}><span>Repassar os juros do cartão para o cliente</span></label>
@@ -625,11 +626,16 @@ PG.ajustes = () => {
   $('#ajS').onclick = () => { Object.assign(c, { loja: val(document, 'loja') || c.loja, dono: val(document, 'dono'), zap: zap(val(document, 'zap')), insta: val(document, 'insta').replace('@', ''), cidade: val(document, 'cid'), cor: val(document, 'cor'), slogan: val(document, 'slogan'), verso: val(document, 'verso'), metaMes: num(val(document, 'meta')), garantiaSemi: +val(document, 'gsemi') || 3 }); LS.setItem('cel_loja', c.loja); LS.setItem('cel_cor', c.cor); salvar(); aplicarCor(c.cor); toast('Salvo'); repinta(); };
   $('#ajT').onclick = () => { $$('[data-tx]').forEach(i => { c.taxas[+i.dataset.tx] = num(i.value); }); c.repassa = $('#ajRep').checked; c.semJurosAte = +val(document, 'sj'); c.maxParc = +val(document, 'mx'); salvar(); toast('Taxas salvas'); };
   $('#ajCop').onclick = () => copiar(linkVitrine());
+  $('#ajDet')?.addEventListener('click', () => detalhesApp());
   $('#ajR').onclick = () => { if (confirm('Apagar tudo e começar de novo?')) { LS.removeItem(CH); location.reload(); } };
 };
 
 APRES = ligarApresentacao({ ir: p => { pilha.slice().forEach(m => m.fechar()); if (p !== pag) ir(p); }, redesenha: pintaCard, nome: esc(D.cfg.loja) });
+const marcaAb = () => ({ nome: D.cfg.loja, sub: D.cfg.cidade || '', cor: D.cfg.cor, amb: window.HRAbertura?.escura(D.cfg.cor, .16), tema: 'celulares', som: D.cfg.somAb || HRModelo.som, anim: D.cfg.animAb || HRModelo.anim });
+if (window.HRAbertura && window.top === window) HRAbertura.mostra(marcaAb(), HRAbertura.vez('cel_ab'));
+const detalhesApp = () => modal({ titulo: 'Detalhes do aplicativo', corpo: HRDetalhes.html({ marca: marcaAb, salva: async d => { Object.assign(D.cfg, d); salvar(); } }) });
 shell(); NT.aplica();
 if (window.top === window) setTimeout(() => APRES?.convite(), 900);
 addEventListener('hashchange', () => { const p = location.hash.slice(1); if (TIT[p] && p !== pag) { pilha.slice().forEach(m => m.fechar()); ir(p); } });
 if (new URLSearchParams(location.search).has('demo')) window.__D = D;
+window.HRLoja?.atualiza({ ver: (import.meta.url.match(/[?&]v=(\d+)/) || [])[1], re: /js\/cel\.js\?v=(\d+)/, cache: 'celulares-', ocupado: () => !!(pilha.length || document.getElementById('hrt')) });

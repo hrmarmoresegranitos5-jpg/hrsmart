@@ -1,10 +1,12 @@
 // Sexta-feira · guarda a tela pra abrir rápido; dados e IA sempre pela internet
-const CACHE = 'sexta-v9';
-const BASE = ['./', '../kit/botoes/botoes.css?v=1', '../kit/botoes/botoes.js?v=1', './index.html', './css/sexta.css?v=4', './js/sexta.js?v=8', './manifest.json', './icons/sexta-192.png'];
+const CACHE = 'sexta-v22';
+const BASE = ['./', '../kit/botoes/botoes.css?v=1', '../kit/botoes/botoes.js?v=1', './index.html', './css/sexta.css?v=10', './js/nucleo.js?v=1', './js/apresenta.js?v=4', './js/apresenta-dados.js?v=1', './js/manual.js?v=1', './js/voz.js?v=4', './js/ouvido.js?v=1', './js/acoes.js?v=2', './js/nomes.js?v=1', '../painel/js/regras.js?v=1', '../painel/js/pix.js?v=1', './css/apresenta.css?v=1', '../kit/fontes/archivo.woff2', './js/sexta.js?v=18', './manifest.json', './icons/sexta-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sexta-') && k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
+  // programa da voz própria: guardado à parte, não sai quando o Sexta-feira atualiza (os arquivos grandes o trabalhador guarda em hr-voz-1)
+  if (e.request.method === 'GET' && u.origin === location.origin && /\/kit\/(voz|ouvido)\/.*\.m?js$/.test(u.pathname)) return e.respondWith(caches.open('hr-voz-js').then(c => c.match(e.request).then(r => r || fetch(e.request).then(n => { if (n.ok) c.put(e.request, n.clone()); return n; }))));
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.includes('/sexta/')) return;
   e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(k => k.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
 });

@@ -154,7 +154,7 @@ export const DB = {
   },
 
   // ---------- Leitura ----------
-  listen(col, cb, filtro) {
+  listen(col, cb, filtro, falhou) {
     if (this.modo === 'firebase') {
       // Lista vazia vinda só da cópia do aparelho não é "não tem nada": espera a nuvem confirmar, se este aparelho nunca leu esta lista (PADRAO-LOJA-HR, regra 2)
       const k = `hr_leu_b_${this.bid || ''}_${col}`; let passou = false;
@@ -162,7 +162,7 @@ export const DB = {
         const nuvem = !s.metadata.fromCache; if (nuvem) try { if (!localStorage.getItem(k)) localStorage.setItem(k, '1'); } catch { }
         if (!passou) { if (!nuvem && s.empty) { let leu = false; try { leu = !!localStorage.getItem(k); } catch { } if (!leu) return; } passou = true; } else if (!s.docChanges().length) return;
         cb(s.docs.map(d => ({ id: d.id, ...d.data() })));
-      }, e => console.error(col, e));
+      }, e => { console.error(col, e); falhou?.(e); });
     }
     const k = this._key(col);
     const run = () => cb(this._filtra(Object.entries(this._lread(col)).map(([id, v]) => ({ id, ...v })), filtro));
@@ -207,7 +207,7 @@ export const DB = {
     if (this.modo === 'firebase') return this._segue(ff.deleteDoc(ff.doc(fs, this._path(col), id)), [col]);
     const o = this._lread(col); delete o[id]; this._lwrite(col, o);
   },
-  // ops: [{op:'set'|'del', col, id, data, merge}]
+  // ops: [{op:'set'|'del', col, id, data, merge, apaga}] · apaga: campos que saem do documento (só com merge)
   async batch(ops) {
     if (this.modo === 'firebase') {
       const b = ff.writeBatch(fs);
@@ -215,7 +215,7 @@ export const DB = {
         const ref = ff.doc(fs, this._path(o.col), o.id);
         if (o.op === 'del') b.delete(ref);
         else if (o.inc) b.set(ref, { ...JSON.parse(JSON.stringify(o.data || {})), ...Object.fromEntries(Object.entries(o.inc).map(([k, v]) => [k, ff.increment(v)])) }, { merge: true }); // soma no servidor: dois aparelhos vendendo juntos não se atropelam
-        else b.set(ref, JSON.parse(JSON.stringify(o.data)), { merge: !!o.merge });
+        else b.set(ref, { ...JSON.parse(JSON.stringify(o.data)), ...Object.fromEntries((o.apaga || []).map(k => [k, ff.deleteField()])) }, { merge: !!o.merge });
       }
       return this._segue(b.commit(), ops.map(o => o.col));
     }
@@ -226,7 +226,7 @@ export const DB = {
       const c = lido[o.col] ||= this._lread(o.col);
       if (o.op === 'del') delete c[o.id];
       else if (o.inc) { const x = { ...(c[o.id] || {}), ...(o.data || {}) }; for (const [k, v] of Object.entries(o.inc)) x[k] = (+x[k] || 0) + v; c[o.id] = x; }
-      else c[o.id] = o.merge ? { ...(c[o.id] || {}), ...o.data } : JSON.parse(JSON.stringify(o.data));
+      else { c[o.id] = o.merge ? { ...(c[o.id] || {}), ...o.data } : JSON.parse(JSON.stringify(o.data)); for (const k of o.apaga || []) delete c[o.id][k]; }
     }
     for (const [col, c] of Object.entries(lido)) this._lwrite(col, c);
   },
@@ -255,12 +255,12 @@ export const DB = {
     if (this.modo === 'firebase') {
       const b = ff.writeBatch(fs), agora = new Date().toISOString();
       b.set(ff.doc(fs, 'acessos', this.user.email), acesso);
-      b.set(ff.doc(fs, 'barbearias', bid), { ...data, ...(convite ? { convite } : {}), donoUid: this.user.uid, donoEmail: this.user.email, donoNome: this.user.nome || '', criadoEm: agora });
+      b.set(ff.doc(fs, 'barbearias', bid), { ...data, ...(convite ? { convite } : {}), donoNome: this.user.nome || '', criadoEm: agora });
       if (convite) b.update(ff.doc(fs, 'convites', convite), { usado: true, usadoPor: this.user.email, usadoEm: agora, bid });
       return b.commit();
     }
     if (convite) await this.set('/convites', convite, { usado: true, usadoPor: this.user.email, usadoEm: new Date().toISOString(), bid }, true);
-    this.bid = bid; await this.saveBar({ ...data, donoUid: this.user.uid, criadoEm: new Date().toISOString() });
+    this.bid = bid; await this.saveBar({ ...data, criadoEm: new Date().toISOString() });
     await this.set('/acessos', this.user.email, acesso, false);
   },
 };

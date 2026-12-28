@@ -108,6 +108,9 @@ const IC = {
   relatorios: '<path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/>',
   producao: '<path d="M4 10a8 5 0 0 1 16 0v1H4z"/><path d="M4 11v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M9 7.5l1 2M13 6.8l.6 2.4"/>',
   ajustes: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/>',
+  maquina: '<rect x="6" y="2.500" width="12" height="19" rx="2.500"/><path d="M9 6h6v4H9zM9 14h.01M12 14h.01M15 14h.01M9 17.500h.01M12 17.500h.01M15 17.500h.01"/>',
+  celular: '<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/>',
   lampada: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
   cadeira: '<path d="M7 3v10h10V3M7 13l-1 8M17 13l1 8M7 8h10"/>',
@@ -181,7 +184,7 @@ function aplicarMarca() {
   document.title = l.nome || 'Mercadinho';
   window.HRAviso?.marca({ sistema: 'mercadinho', nome: l.nome, logo: l.logo });
   const ico = document.querySelector('link[rel=icon]'); if (ico && l.logo) ico.href = l.logo;
-  const marca = { nome: l.nome || '', logo: l.logo || '', cor: cfg().cor || '', corFundo: corFundo(), fundo: cfg().fundo || 'vidro', transp: cfg().transp || 50 };
+  const marca = { nome: l.nome || '', logo: l.logo || '', cor: cfg().cor || '', corFundo: corFundo(), fundo: cfg().fundo || 'vidro', transp: cfg().transp || 50, som: cfg().somAb || '', anim: cfg().animAb || '' };
   const txt = JSON.stringify(marca);
   if (LS.getItem('mc_marca') !== txt) LS.setItem('mc_marca', txt);
   if (window.desktop?.marca && S._marcaDesk !== txt) { S._marcaDesk = txt; try { window.desktop.marca(marca); } catch { } }
@@ -206,8 +209,26 @@ const chave = n => `mc_${n}_${S.loja?.id}`;
    ===================================================================== */
 const PADROES = { produtos: { estoque: 0, estoque_min: 0, preco_custo: 0, unidade: 'un' }, clientes: { saldo: 0, limite: 0 } };
 const unsubs = {};
+/* Vende por peso, por unidade ou dos dois jeitos (Produtos, chaves "Como vende"). `unidade` é como o estoque é contado e o preço principal;
+   `dois_modos` liga o outro jeito, com `preco_alt` (preço no outro jeito) e `kg_un` (quanto pesa 1 unidade, para o estoque baixar certo). */
+const doisModos = p => !!p?.dois_modos && +p.preco_alt > 0 && +p.kg_un > 0;
+const noModo = (p, u) => {
+  const base = p.unidade || 'un'; if (u === base || !doisModos(p)) return p;
+  const f = u === 'un' ? +p.kg_un : 1 / +p.kg_un;   // 1 do outro jeito = f do estoque
+  const e = (+p.estoque || 0) / f, em = (+p.estoque_min || 0) / f;
+  return { ...p, unidade: u, fator: f, preco_venda: +p.preco_alt, preco_custo: r2((+p.preco_custo || 0) * f), estoque: u === 'un' ? Math.floor(e + 1e-6) : r3(e), estoque_min: em, preco_dz: null };
+};
+const precoTxt = (p, val = precoHoje) => { const v = doisModos(p) ? noModo(p, 'un') : p; return [brl(val(v)), doisModos(p) ? ' un ou kg' : p.unidade === 'kg' ? '/kg' : '']; };
+// Quanto 1 do item vale no estoque de hoje: se o dono trocou de peso para unidade depois da venda, o cancelamento devolve na conta certa
+const fatorItem = it => {
+  const p = (S.produtos || []).find(x => x.id === it.produto_id) || (S.inativos || []).find(x => x.id === it.produto_id), kg = +p?.kg_un;
+  if (kg > 0 && it.unidade === 'un' && p.unidade === 'kg') return kg;
+  if (kg > 0 && it.unidade === 'kg' && p.unidade === 'un') return 1 / kg;
+  return it.unidade !== 'dz' && kg > 0 ? 1 : +it.fator || 1;
+};
 const somaPorProduto = (itens, sinal) => {
-  const m = {}; for (const it of itens) if (it.produto_id) m[it.produto_id] = r3((m[it.produto_id] || 0) + sinal * it.qtd * (+it.fator || 1)); return m;
+  const m = {}; for (const it of itens) if (it.produto_id) m[it.produto_id] = (m[it.produto_id] || 0) + sinal * it.qtd * fatorItem(it);
+  for (const k in m) m[k] = r3(m[k]); return m;
 };
 /* Número da venda em sequência (PADRAO-LOJA-HR, regra 4). Cada computador tem a sua série, para não repetir número
    nem vendendo sem internet: o 1º mostra 000123, o 2º mostra 2-000045. O contador sobe junto com a venda. */
@@ -307,7 +328,8 @@ function ouvirDados() {
     const at = ativos(arr).filter(p => p.nome); /* registro sem nome (sobra de lançamento errado) não pode derrubar a tela */ S.produtos = at.filter(p => !p.desativado); S.inativos = at.filter(p => p.desativado); indexar(); pronto('produtos'); repinta('produtos'); // desativado: fora da venda, da busca e da vitrine
     clearTimeout(S._vitT); S._vitT = setTimeout(() => avisarCliente(), 800); // vitrine da tela do cliente acompanha preço, foto e promoção
     // Demonstração antiga da padaria tinha o pão francês por quilo: passa para unidade (é como se vende aqui), sem apagar o resto
-    if (DEMO && DEMO_TIPO === 'padaria') { const pf = S.produtos.find(x => x.nome === 'Pão francês' && x.unidade === 'kg'); if (pf) API.salvar('produtos', { ...pf, unidade: 'un', preco_venda: 0.8, preco_custo: 0.35, estoque: 250, estoque_min: 60, plu: '' }).catch(() => { }); }
+    if (DEMO && DEMO_TIPO === 'padaria') { const pf = S.produtos.find(x => x.nome === 'Pão francês' && x.unidade === 'kg'); if (pf) API.salvar('produtos', { ...pf, unidade: 'un', preco_venda: 0.8, preco_custo: 0.35, estoque: 250, estoque_min: 60, plu: '' }).catch(() => { });
+      const pq = S.produtos.find(x => x.nome === 'Pão de queijo' && x.unidade === 'kg' && x.dois_modos == null); if (pq) API.salvar('produtos', { id: pq.id, dois_modos: true, preco_alt: 2.5, kg_un: .05 }).catch(() => { }); }
   });
   unsubs.clientes = DB.listen('clientes', arr => { S.clientes = ativos(arr); pronto('clientes'); repinta('fiado'); });
   unsubs.encomendas = DB.listen('encomendas', arr => { S.encomendas = arr.filter(x => x.ativo !== false); repinta('encomendas'); });
@@ -444,7 +466,7 @@ function pixPayload(chave, nome, cidade, valor) {
   let t = f('00', '01') + f('26', conta) + f('52', '0000') + f('53', '986') + (valor > 0 ? f('54', r2(valor).toFixed(2)) : '') + f('58', 'BR') + f('59', (semAc(nome) || 'LOJA').slice(0, 25).toUpperCase()) + f('60', (semAc(cidade) || 'BRASIL').slice(0, 15).toUpperCase()) + f('62', f('05', '***')) + '6304';
   return t + crc16(t);
 }
-const pixDaLoja = () => S.loja?.pix ? { chave: S.loja.pix, nome: S.loja.pix_nome || S.loja.nome, cidade: (S.loja.cidade || '').split(/\s*-\s*/)[0] || 'Brasil' } : null;
+const pixDaLoja = () => S.loja?.pix ? { chave: S.loja.pix, nome: DEMO ? S.loja.nome : S.loja.pix_nome || S.loja.nome, cidade: (S.loja.cidade || '').split(/\s*-\s*/)[0] || 'Brasil' } : null;
 
 /* ---------------- Tela do cliente (segundo monitor ou tablet virado pro cliente) ----------------
    O caixa manda o que está na venda; a tela mostra os itens, o total, o QR do Pix e o troco. */
@@ -458,8 +480,8 @@ function vitrineCli() {
   const q = quentes(), ct = contRapidos();
   const ps = S.produtos.filter(p => p.ativo !== false && +p.preco_venda > 0 && (p.foto || emojiDe(p.nome)) && (!ehPadaria() || !p.codigo || p.foto))
     .map(p => ({ p, peso: (q[p.id] ? 1000 : 0) + (promoHoje(p) ? 500 : 0) + (p.foto ? 50 : 0) + (ct[p.id] || 0) })).sort((a, b) => b.peso - a.peso).slice(0, 14);
-  return ps.map(({ p }) => ({ nome: p.nome, foto: p.foto || '', emoji: emojiDe(p.nome), preco: brl(precoHoje(p)) + (p.unidade === 'kg' ? '/kg' : ''),
-    ...(promoHoje(p) ? { de: brl(p.preco_venda), promo: p.promo.pct } : {}), ...(q[p.id] ? { quente: 1 } : {}) }));
+  return ps.map(({ p }) => ({ nome: p.nome, foto: p.foto || '', emoji: emojiDe(p.nome), preco: precoTxt(p).join(''),
+    ...(promoHoje(p) ? { de: brl(noModo(p, 'un').preco_venda), promo: p.promo.pct } : {}), ...(q[p.id] ? { quente: 1 } : {}) }));
 }
 function avisarCliente(extra = {}) {
   if (!canalCli) return;
@@ -476,7 +498,7 @@ function avisarTv(extra = {}) {
   // cardápio do balcão (o que se consome sentado): bebidas, salgados e doces com preço
   const grupos = [['Bebidas', /caf[eé]|suco|refrigerante|leite com|ch[aá]|vitamina/i], ['Salgados', /coxinha|pastel|esfiha|torta|empada|kibe|quibe|enroladinho|p[aã]o de queijo|misto|sandu/i], ['Doces e bolos', /bolo|sonho|rosca|biscoito|torta doce|pudim/i]];
   const cardapio = grupos.map(([t, re]) => ({ t, itens: S.produtos.filter(p => p.ativo !== false && +p.preco_venda > 0 && re.test(p.nome) && !/1l|lata|500g|200g/i.test(p.nome)).slice(0, 7)
-    .map(p => ({ nome: p.nome.replace(/\s*\((fatia)\)/i, ' (fatia)'), preco: brl(precoHoje(p)) + (p.unidade === 'kg' ? '/kg' : ''), ...(promoHoje(p) ? { de: brl(p.preco_venda) } : {}) })) })).filter(g => g.itens.length);
+    .map(p => ({ nome: p.nome.replace(/\s*\((fatia)\)/i, ' (fatia)'), preco: precoTxt(p).join(''), ...(promoHoje(p) ? { de: brl(noModo(p, 'un').preco_venda) } : {}) })) })).filter(g => g.itens.length);
   estTv = { loja: S.loja.nome || '', logo: S.loja.logo || '', cor: cfg().cor || '', cardapio, vitrine: vitrineCli(), ...(estTv?.forno && Date.now() - estTv.forno.em < 15 * 60000 ? { forno: estTv.forno } : {}), ...extra };
   try { canalTv.postMessage(estTv); } catch { }
 }
@@ -493,6 +515,33 @@ function abrirTelaCliente() {
   toast('Arraste a janela pro monitor do cliente e aperte F11 nela', 'ok', 5000); setTimeout(() => avisarCliente(), 800);
 }
 
+/* Como o cliente paga no Pix: a loja escolhe uma vez neste computador e o caixa não decide nada na hora da venda */
+const JEITOS_PIX = {
+  placa: { ic: 'qr', t: 'Placa no balcão', x: 'O cliente lê o QR da placa e digita o valor. Não gasta papel nem precisa de aparelho.', faz: v => `Peça para o cliente ler a placa e digitar <b>${v}</b>. Confira no celular da loja.` },
+  maquina: { ic: 'maquina', t: 'Na maquininha', x: 'A maquininha mostra o QR com o valor e avisa quando pagou. O mais seguro contra comprovante falso.', faz: v => `Digite <b>${v}</b> na maquininha, escolha Pix e espere ela aprovar.` },
+  tela: { ic: 'cliente', t: 'Tela do cliente', x: 'Um segundo monitor virado para o cliente mostra o QR com o valor, sozinho.', faz: v => `O QR de <b>${v}</b> já está na tela do cliente. Confira no celular da loja.` },
+  papel: { ic: 'imprimir', t: 'QR impresso', x: 'Sai na impressora de cupom, já com o valor.', faz: (v, ja) => ja ? `Entregue o papel ao cliente. Confira <b>${v}</b> no celular da loja.` : `Aperte <b>Imprimir o QR</b> e entregue ao cliente.` },
+  aqui: { ic: 'celular', t: 'Nesta tela', x: 'Para quem vende pelo celular ou tablet: é só virar para o cliente.', faz: v => `Mostre o QR de <b>${v}</b> ao cliente. Confira no celular da loja.` },
+};
+function jeitoPix() { const j = LS.getItem(chave('pix_jeito')); if (JEITOS_PIX[j] && (S.loja?.pix || j === 'maquina') && (j !== 'tela' || modOn('telaCliente'))) return j; return !S.loja?.pix ? 'maquina' : ehCelular() ? 'aqui' : 'placa'; }
+function escolherJeitoPix() {
+  return new Promise(res => {
+    const at = jeitoPix(), tem = !!S.loja?.pix, l = Object.entries(JEITOS_PIX).filter(([k]) => k !== 'tela' || (modOn('telaCliente') && !ehCelular()));
+    const m = abrirModal({ titulo: 'Como o cliente paga no Pix?', larg: true, aoFechar: () => res(),
+      corpo: `<p class="suave" style="margin:0 0 12px">Escolha uma vez. Este aparelho passa a usar sempre esse jeito.</p><div class="pj" role="radiogroup" aria-label="Como o cliente paga no Pix">${l.map(([k, j]) => { const falta = !tem && k !== 'maquina'; return `<button type="button" role="radio" data-j="${k}" aria-checked="${k === at}" ${falta ? 'disabled' : ''}><span class="pix-ic">${ic(j.ic)}</span><span><b>${j.t}</b><small>${falta ? 'Coloque a chave Pix da loja em Ajustes para usar.' : j.x}</small></span></button>`; }).join('')}</div>`,
+      rodape: tem ? `<button class="bt" data-pl>${ic('imprimir')} Imprimir a placa do balcão</button>` : '' });
+    $$('[data-j]', m.el).forEach(b => b.onclick = () => { LS.setItem(chave('pix_jeito'), b.dataset.j); m.fechar(); });
+    $('[data-pl]', m.el)?.addEventListener('click', placaPix);
+  });
+}
+/* Placa do Pix para o balcão: QR fixo, sem valor. O cliente lê e digita o valor; o caixa confere no celular da loja */
+function placaPix() {
+  const px = pixDaLoja(); if (!px) return toast('Coloque a chave Pix da loja em Ajustes primeiro', 'aviso');
+  let svg = ''; try { svg = qrSvg(pixPayload(px.chave, px.nome, px.cidade, 0), { margem: 2 }); } catch (e) { console.warn(e); return toast('Não consegui montar o QR. Confira a chave Pix em Ajustes.', 'erro'); }
+  imprimirFolha(`<!doctype html><html><head><meta charset="utf-8"><title>Placa do Pix</title><style>@page{size:A4;margin:0}*{box-sizing:border-box;margin:0;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{display:grid;place-items:center;height:290mm}.p{width:140mm;padding:12mm;border:.6mm solid #111;border-radius:8mm;text-align:center;color:#111}h1{font-size:34pt}h2{font-size:17pt;margin-bottom:6mm;font-weight:600}.q svg{width:100mm;height:100mm;display:block;margin:0 auto 6mm}.t{font-size:15pt;line-height:1.4}.k{margin-top:5mm;font-size:12pt;color:#333;overflow-wrap:anywhere}</style></head><body>
+    <div class="p"><h1>Pague com Pix</h1><h2>${esc(S.loja.nome)}</h2><div class="q">${svg}</div><p class="t">Abra o app do banco, leia o QR Code<br>e digite o valor da compra.</p><p class="k">${esc(px.nome)}<br>Chave: ${esc(px.chave)}</p></div></body></html>`);
+}
 /* ---------------- Etiquetas de preço da prateleira (folha A4) ---------------- */
 function imprimirFolha(html) {
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(f);
@@ -530,7 +579,7 @@ async function etiquetasPreco() {
       .n{font-size:12pt;font-weight:700;line-height:1.15;text-transform:uppercase;height:2.3em;overflow:hidden}.p{margin-top:auto;display:flex;align-items:flex-start;gap:1mm;color:#000}
       .rs{font-size:12pt;font-weight:700;margin-top:2mm}.r{font-size:34pt;font-weight:900;line-height:1}.c{font-size:17pt;font-weight:900;margin-top:1mm}.u{font-size:10pt;font-weight:700;align-self:flex-end;margin-bottom:1.5mm}
       .b{display:flex;justify-content:space-between;font-size:7pt;color:#444;border-top:.8mm solid ${cor};padding-top:1mm;margin-top:1mm}</style></head><body><div class="f">
-      ${ps.map(p => `<div class="e"><div class="n">${esc(p.nome)}</div><div class="p">${reais(p.preco_venda)}${p.unidade === 'kg' ? '<span class="u">/kg</span>' : ''}</div><div class="b"><span>${esc(S.loja.nome)}</span><span>${esc(p.codigo || (p.codigo_balanca ? 'Balança ' + p.codigo_balanca : ''))}</span></div></div>`).join('')}
+      ${ps.map(p => `<div class="e"><div class="n">${esc(p.nome)}</div><div class="p">${reais(p.preco_venda)}${p.unidade === 'kg' ? '<span class="u">/kg</span>' : ''}${doisModos(p) ? `<span class="u" style="margin-left:auto">${brl(p.preco_alt)}${p.unidade === 'kg' ? ' un' : '/kg'}</span>` : ''}</div><div class="b"><span>${esc(S.loja.nome)}</span><span>${esc(p.codigo || (p.codigo_balanca ? 'Balança ' + p.codigo_balanca : ''))}</span></div></div>`).join('')}
       </div></body></html>`);
   };
   lista();
@@ -838,8 +887,8 @@ const AJUDA = {
   producao: { t: 'Produção: quanto fazer e quanto sobrou', l: ['Cada fornada que sai, toque em <b>Saiu fornada</b>: o estoque do pão sobe sozinho.', 'No fim do dia, lance o que sobrou ou se perdeu em <b>Sobra / perda</b> (jogou fora, doou, virou farinha de rosca).', 'A coluna <b>Fazer amanhã</b> mostra quanto vendeu em média nos últimos 7 dias: produza isso e pare de jogar pão fora.'] },
   comandas: { t: 'Comandas: a atendente anota, o caixa recebe', l: ['Cliente pediu no balcão e vai esperar sentado? Toque em <b>Nova comanda</b> e escreva a cadeira (ex.: <b>Cadeira 3</b>).', 'O pedido aparece em <b>Levar na cadeira</b> (com aviso no que precisa esquentar): pegue na vitrine, leve e toque em <b>Entreguei</b>.', 'Vá lançando o que ele pega: toque no produto ou digite o nome. A comanda fica salva em todos os aparelhos.', 'No caixa, toque em <b>Puxar comanda</b>, digite o número e receba. A comanda fecha sozinha quando a venda é feita.'] },
   encomendas: { t: 'Encomendas: bolos, salgados e pedidos pra festa', l: ['Anote o pedido do cliente com o dia de entregar e o sinal que ele pagou.', 'No dia, a encomenda aparece em <b>Hoje</b>. Quando ficar pronta, toque em <b>Pronta</b> e avise o cliente no WhatsApp.', 'Na entrega, receba o que falta e marque <b>Entregue</b>.'] },
-  vender: { t: 'O caixa: vender em segundos', l: ['Bipe o código de barras do produto (ou digite o nome). Ele entra na lista e o total vai somando.', 'Vai levar vários iguais? Digite <b>3*</b> e bipe: entram 3 de uma vez.', 'Terminou? <b>Finalizar venda</b> (tecla F2), escolha como o cliente pagou e pronto. O estoque baixa sozinho.', 'Produto sem cadastro? Venda como <b>item avulso</b> (F7).'] },
-  produtos: { t: 'Produtos e estoque', l: ['Todos os produtos do mercadinho, com preço e quanto tem na prateleira.', '<b>Repor estoque</b> mostra o que está acabando. <b>Vencendo</b> mostra a validade perto.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite a quantidade, <b>*</b> e bipe uma unidade.'], caixa: ['Aqui você consulta preço e estoque.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite quantas chegaram, <b>*</b> e bipe uma unidade (ex.: <b>30*</b>). Produto novo é cadastrado sozinho.'] },
+  vender: { t: 'O caixa: vender em segundos', l: ['Bipe o código de barras do produto (ou digite o nome). Ele entra na lista e o total vai somando.', 'Produto por quilo? Toque nele e digite <b>o valor que a balança mostra</b> ou o peso.', 'Vai levar vários iguais? Digite <b>3*</b> e bipe: entram 3 de uma vez.', 'Terminou? <b>Finalizar venda</b> (tecla F2), escolha como o cliente pagou e pronto. O estoque baixa sozinho.', 'Produto sem cadastro? Venda como <b>item avulso</b> (F7).'] },
+  produtos: { t: 'Produtos e estoque', l: ['Todos os produtos do mercadinho, com preço e quanto tem na prateleira.', '<b>Repor estoque</b> mostra o que está acabando. <b>Vencendo</b> mostra a validade perto.', 'Vende por unidade, por peso ou dos dois jeitos? Toque no produto e ligue as chaves em <b>Como vende</b>.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite a quantidade, <b>*</b> e bipe uma unidade.'], caixa: ['Aqui você consulta preço e estoque.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite quantas chegaram, <b>*</b> e bipe uma unidade (ex.: <b>30*</b>). Produto novo é cadastrado sozinho.'] },
   fiado: { t: 'Fiado: a caderneta do mercadinho', l: ['Quem compra fiado aparece aqui com quanto deve.', 'Toque no cliente pra ver as compras, <b>receber pagamento</b> ou <b>cobrar no WhatsApp</b>.', 'O limite de cada cliente avisa antes de passar do combinado.'] },
   caixa: { t: 'Abertura e fechamento do caixa', l: ['Mostra quanto foi vendido e quanto tem que ter de dinheiro na gaveta.', '<b>Sangria</b>: tirou dinheiro da gaveta. <b>Suprimento</b>: colocou mais troco.', 'No fim do dia, conte o dinheiro e toque em <b>Fechar caixa</b>: o sistema mostra se sobrou ou faltou.'] },
   relatorios: { t: 'Relatórios: como o mercadinho está indo', l: ['Faturamento, lucro, ticket médio e os produtos que mais vendem.', 'Escolha o período lá em cima. Tudo é calculado sozinho a partir das vendas.'] },
@@ -933,7 +982,7 @@ function linksBaixo(pags) {
 }
 function abrirMais(pags) {
   const { mais } = navDividida(pags);
-  const m = abrirModal({ titulo: 'Mais', corpo: `<div class="mais-lista"><button class="bt bloco mais-it" data-irp>${ic('busca')}<span>Procurar tela ou ação</span></button><button class="bt bloco mais-it" data-loc>${ic('caixa')}<span>Localizar venda</span></button>${mais.map(p => `<button class="bt bloco mais-it" data-ir="${p.id}">${nic(p.id)}<span>${p.titulo}</span></button>`).join('')}<button class="bt bloco mais-it" data-sairconta>${ic('sair')}<span>Sair deste aparelho</span></button></div>` });
+  const m = abrirModal({ titulo: 'Mais', corpo: `<div class="mais-lista"><button class="bt bloco mais-it" data-irp>${ic('busca')}<span>Procurar tela ou ação</span></button><button class="bt bloco mais-it" data-loc>${ic('caixa')}<span>Localizar venda</span></button>${mais.map(p => `<button class="bt bloco mais-it" data-ir="${p.id}">${nic(p.id)}<span>${p.titulo}</span></button>`).join('')}<button class="bt bloco mais-it" data-sairconta>${ic('sair')}<span>Sair deste aparelho</span></button></div><div style="display:flex;justify-content:center;margin-top:8px">${window.HRLoja?.selo?.() || ''}</div>` });
   $('[data-sairconta]', m.el).onclick = () => { m.fechar(); sairConta(); };
   $('[data-irp]', m.el).onclick = () => { m.fechar(); setTimeout(() => window.HRIrPara?.abrir({ itens: itensIrPara() }), 40); };
   $('[data-loc]', m.el).onclick = () => { m.fechar(); localizarVenda(); };
@@ -947,7 +996,7 @@ function montarShell() {
   $('#app').innerHTML = `<div class="shell">
     <aside class="lateral"><div class="marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>${nomeSeg()} · HR Smart</small></div></div>
       ${window.HRIrPara ? `<button class="irp-bt" id="btIr">${ic('busca')}<span>Ir para</span><kbd>Ctrl K</kbd></button>` : ''}<nav class="nav" data-pilula="lat">${links}</nav>
-      <div class="rodape">${balcao() ? (travado() ? `<button class="bt bloco adm-bt" data-adm="entrar">${ic('cadeado')} Modo administrador</button>` : `<div class="adm-on">${ic('cadeado')} Administrador</div><button class="bt bloco adm-bt sair" data-adm="sair">Voltar para o caixa</button>`) : ''}<div class="loja-nome">${esc(travado() ? 'Caixa' : S.op.nome)}</div><div class="op-papel">${travado() ? (ehPadaria() ? 'Computador da padaria' : 'Computador do mercado') : ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button></div></aside>
+      <div class="rodape">${balcao() ? (travado() ? `<button class="bt bloco adm-bt" data-adm="entrar">${ic('cadeado')} Modo administrador</button>` : `<div class="adm-on">${ic('cadeado')} Administrador</div><button class="bt bloco adm-bt sair" data-adm="sair">Voltar para o caixa</button>`) : ''}<div class="loja-nome">${esc(travado() ? 'Caixa' : S.op.nome)}</div><div class="op-papel">${travado() ? (ehPadaria() ? 'Computador da padaria' : 'Computador do mercado') : ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button>${window.HRLoja?.selo?.() || ''}</div></aside>
     <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span>${pdvLigado() && !pdvAtivo() ? '<button class="bt pri so-pc" id="btPdvVolta">Voltar ao PDV</button>' : ''}<button class="bt so-pc" id="btPdv" title="Modo PDV: tela só de bipar, para o computador do caixa">${ic('barras')} Modo PDV</button>${modOn('telaCliente') ? `<button class="bt-ic so-pc" id="btCli" title="Tela do cliente (segundo monitor)">${ic('cliente')}</button>` : ''}<button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
       <div id="avisos"></div><main class="conteudo" id="main"></main></div>
     <nav class="navbaixo">${linksBaixo(pags)}</nav></div>`;
@@ -1110,7 +1159,7 @@ PG.vender = () => {
         <button class="atalho atalho-larga" data-a="localizar"><kbd>Ctrl F</kbd>Localizar venda</button>
         ${ehPadaria() && modOn('comandas') ? `<button class="atalho atalho-larga cmd-puxa" data-a="comanda">${ic('comandas')}<span>Puxar comanda${cmdAbertas().length ? ` <b class="cmd-bdg">${cmdAbertas().length}</b>` : ''}</span></button>` : ''}
       </div>
-      <p class="dica-mult">Dica: digite <b>3*</b> e bipe o produto para lançar 3 unidades de uma vez.</p>
+      <p class="dica-mult">Dica: digite <b>3*</b> e bipe o produto para lançar 3 unidades de uma vez.</p>${pdvAtivo() ? `<div class="selo-pdv">${window.HRLoja?.selo?.() || ''}</div>` : ''}
     </aside></div>${pdvAtivo() ? pdvTeclasHTML() : ''}`;
   if (pdvAtivo()) montarPdv();
   const inp = $('#scan');
@@ -1119,7 +1168,7 @@ PG.vender = () => {
   const mostrarSug = lista => {
     achados = lista.slice(0, 8); sel = 0;
     const el = $('#sugest');
-    el.innerHTML = achados.map((p, i) => `<button data-i="${i}" class="${i === sel ? 'sel' : ''}">${mini(p.foto)}<span style="flex:1">${esc(p.nome)}<br><small>${esc(p.codigo || 'sem código')} · estoque ${fmtEst(p.estoque, p.unidade)}</small></span><b class="num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</b></button>`).join('');
+    el.innerHTML = achados.map((p, i) => `<button data-i="${i}" class="${i === sel ? 'sel' : ''}">${mini(p.foto)}<span style="flex:1">${esc(p.nome)}<br><small>${esc(p.codigo || 'sem código')} · estoque ${fmtEst(p.estoque, p.unidade)}</small></span><b class="num">${precoTxt(p, x => x.preco_venda).join('')}</b></button>`).join('');
     el.hidden = !achados.length;
     $$('button', el).forEach(b => b.onmousedown = e => { e.preventDefault(); const p = achados[+b.dataset.i]; inp.value = ''; fecharSug(); adicionar(p, tirarQtd()); });
   };
@@ -1161,7 +1210,7 @@ function pintarRapidos() {
   if (!temCats || !cats.includes(S._rapCat)) S._rapCat = '';
   const ps = (S._rapCat ? todos.filter(p => (p.categoria || '').trim() === S._rapCat) : todos).slice(0, 40);
   el.innerHTML = `<div class="rap-t"><b>Toque para vender</b>${temCats ? `<div class="rap-cats" role="group" aria-label="Categorias">${['', ...cats].map(c => `<button data-rc="${esc(c)}" class="${S._rapCat === c ? 'on' : ''}" aria-pressed="${S._rapCat === c}">${esc(c || 'Todos')}</button>`).join('')}</div>` : ''}</div>
-    <div class="rap-faixa"><button class="rap-seta esq" data-rs="-1" aria-label="Ver os anteriores" hidden>‹</button><div class="rap-l">${ps.map(p => `<button class="rap" data-rap="${p.id}" title="${esc(p.nome)}">${mini(p.foto)}${promoHoje(p) ? `<i class="rap-selo promo">-${p.promo.pct}%</i>` : qt[p.id] ? '<i class="rap-selo quente">Quentinho</i>' : ''}<em class="rap-q num" hidden></em><span>${esc(p.nome)}</span><small class="num">${brl(precoHoje(p))}${p.unidade === 'kg' ? '<u>/kg</u>' : ''}</small></button>`).join('')}</div><button class="rap-seta dir" data-rs="1" aria-label="Ver mais produtos" hidden>›</button></div>`;
+    <div class="rap-faixa"><button class="rap-seta esq" data-rs="-1" aria-label="Ver os anteriores" hidden>‹</button><div class="rap-l">${ps.map(p => `<button class="rap" data-rap="${p.id}" title="${esc(p.nome)}">${mini(p.foto)}${promoHoje(p) ? `<i class="rap-selo promo">-${p.promo.pct}%</i>` : qt[p.id] ? '<i class="rap-selo quente">Quentinho</i>' : ''}<em class="rap-q num" hidden></em><span>${esc(p.nome)}</span><small class="num">${(([v, u]) => v + (u ? `<u>${u}</u>` : ''))(precoTxt(p))}</small></button>`).join('')}</div><button class="rap-seta dir" data-rs="1" aria-label="Ver mais produtos" hidden>›</button></div>`;
   $$('[data-rc]', el).forEach(b => b.onclick = () => { S._rapCat = b.dataset.rc; const x = $('.rap-cats', el)?.scrollLeft || 0; pintarRapidos(); const c = $('.rap-cats', el); if (c) c.scrollLeft = x; focarScan(); });
   const fx = $('.rap-l', el), setas = () => { $('.rap-seta.esq', el).hidden = fx.scrollLeft < 8; $('.rap-seta.dir', el).hidden = fx.scrollLeft + fx.clientWidth > fx.scrollWidth - 8; };
   fx.addEventListener('scroll', setas, { passive: true }); requestAnimationFrame(setas);
@@ -1171,7 +1220,7 @@ function pintarRapidos() {
     const p = S.produtos.find(x => x.id === b.dataset.rap); if (!p) return;
     let q = tirarQtd();
     // Padaria: pão vendido por unidade pergunta "quantos?" na hora (o cliente pede "10 pães")
-    if (!q && ehPadaria() && p.unidade !== 'kg' && /p[aã]es|p[aã]o/i.test(semAcento(p.categoria || '') + ' ' + semAcento(p.nome || ''))) { q = await perguntarQtd(p); if (!q) return; }
+    if (!q && ehPadaria() && p.unidade !== 'kg' && !doisModos(p) && /p[aã]es|p[aã]o/i.test(semAcento(p.categoria || '') + ' ' + semAcento(p.nome || ''))) { q = await perguntarQtd(p); if (!q) return; }
     adicionar(p, q);
   });
 }
@@ -1185,7 +1234,7 @@ function qtdRapidos() {
 }
 // só mostra o estoque de quem controla (tem número lançado); nunca impede a venda
 const temEst = p => !!p && (p.unidade || 'un') !== 'kg' && Number.isFinite(+p.estoque) && (+p.estoque > 0 || +p.estoque_min > 0);
-const estDoItem = it => { const p = it.produto_id && !it.balanca && it.unidade !== 'dz' && S.produtos.find(x => x.id === it.produto_id); return temEst(p) ? p : null; };
+const estDoItem = it => { let p = it.produto_id && !it.balanca && it.unidade !== 'dz' && S.produtos.find(x => x.id === it.produto_id); if (p) p = noModo(p, it.unidade || 'un'); return temEst(p) && p.unidade === (it.unidade || 'un') ? p : null; };
 function perguntarQtd(p) {
   return new Promise(res => {
     let feito = false;
@@ -1249,29 +1298,33 @@ async function adicionar(p, qtd) {
     if (!r || !(num(r.pv) > 0)) return;
     const sv = await API.salvar('produtos', { id: p.id, preco_venda: r2(num(r.pv)), preco_pendente: false }); Object.assign(p, { preco_venda: sv.preco_venda, preco_pendente: false }); indexar(); guardarCache();
   }
-  let dz = null;
-  if (+p.preco_dz > 0 && qtd == null) {
+  let dz = null, valor = null;   // valor: preço lido na balança, cobrado como está
+  if (doisModos(p)) {
+    let u = qtd != null && !Number.isInteger(+qtd) ? 'kg' : 'un';   // 3* = 3 unidades; 0,350* = peso
+    if (qtd == null) { const r = await escolherModo(p); if (!r) return; if (r.dz) return lancarDuzia(p, r.dz); u = r.u; qtd = r.qtd; valor = r.valor ?? null; }
+    p = noModo(p, u);
+  }
+  else if (+p.preco_dz > 0 && qtd == null) {
     const r = await escolherDuzia(p); if (!r) return;
-    if (r.dz) dz = r.dz; else qtd = r.qtd;
+    if (r.dz) dz = r.dz; else { qtd = r.qtd; valor = r.valor ?? null; }
   }
   if (dz) return lancarDuzia(p, dz);
   if (p.unidade === 'kg' && qtd == null) {
-    const r = await formulario({ titulo: esc(p.nome), ok: 'Lançar', campos: [{ id: 'peso', label: `Peso, ${brl(p.preco_venda)} o kg`, tipo: 'decimal', obrig: true, auto: true, grande: true, ph: '0,350 ou 350 (gramas)', ajuda: 'Pode digitar em kg (0,350) ou em gramas (350).' }] });
-    if (!r) return; qtd = pesoKg(r.peso); if (qtd <= 0) return;
+    const r = await pedirPeso(p); if (!r) return; qtd = r.qtd; valor = r.valor ?? null;
   }
   qtd = qtd ?? 1;
   if (!p.codigo) { const ct = contRapidos(); ct[p.id] = (ct[p.id] || 0) + 1; try { LS.setItem(chave('rapidos'), JSON.stringify(ct)); } catch { } }
-  const ex = p.unidade !== 'kg' && S.carrinho.find(i => i.produto_id === p.id && !i.balanca && i.unidade !== 'dz');
+  const ex = p.unidade !== 'kg' && S.carrinho.find(i => i.produto_id === p.id && !i.balanca && i.unidade !== 'dz' && i.unidade !== 'kg');
   if (ex) { ex.qtd = r3(ex.qtd + qtd); ex.total = r2(ex.qtd * ex.preco); ex.em = Date.now(); S.destaque = ex.k; }
   else {
-    const pr = precoHoje(p), it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, foto: p.foto || '', unidade: p.unidade || 'un', qtd: r3(qtd), preco: pr, custo: +p.preco_custo || 0, total: r2(qtd * pr), ...(pr !== +p.preco_venda ? { promo: p.promo.pct } : {}) };
+    const pr = precoHoje(p), it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, foto: p.foto || '', unidade: p.unidade || 'un', qtd: r3(qtd), preco: pr, custo: +p.preco_custo || 0, total: valor ?? r2(qtd * pr), ...(valor != null ? { por_valor: true } : {}), ...(p.fator ? { fator: p.fator } : {}), ...(pr !== +p.preco_venda ? { promo: p.promo.pct } : {}) };
     it.em = Date.now(); S.carrinho.push(it); S.destaque = it.k;
   }
   bip(true); renderCarrinho();
   if ((+p.estoque || 0) > 0 && (+p.estoque || 0) - qtd < 0) toast(`Atenção: estoque de "${p.nome}" ficou negativo no sistema`, 'aviso', 2500);
 }
 // venda por dúzia (ovos, bananas…): o estoque baixa 12 unidades ou o peso médio da dúzia
-const fatorDz = p => p.unidade === 'kg' ? (+p.kg_dz || 0) : 12;
+const fatorDz = p => p.unidade === 'kg' ? (+p.kg_dz || 12 * (+p.kg_un || 0)) : 12;
 function lancarDuzia(p, dz) {
   const f = fatorDz(p), ex = S.carrinho.find(i => i.produto_id === p.id && i.unidade === 'dz');
   if (ex) { ex.qtd = r3(ex.qtd + dz); ex.total = r2(ex.qtd * ex.preco); S.destaque = ex.k; }
@@ -1281,6 +1334,118 @@ function lancarDuzia(p, dz) {
   }
   if (!p.codigo) { const ct = contRapidos(); ct[p.id] = (ct[p.id] || 0) + 1; try { LS.setItem(chave('rapidos'), JSON.stringify(ct)); } catch { } }
   bip(true); renderCarrinho();
+}
+/* Produto de quilo, do jeito que a loja trabalha:
+   - Valor da balança: olha o preço no visor e digita só ele. O sistema acha o peso e baixa o estoque certo (cobra exatamente o valor digitado).
+   - Peso: digita kg ou gramas e o sistema faz a conta.
+   O último jeito usado neste computador já vem escolhido; padaria começa pelo valor. */
+const jeitoPeso = () => LS.getItem(chave('jeito_peso')) || (ehPadaria() ? 'valor' : 'peso');
+const pesoHTML = () => `<div class="ps"><div class="apa ps-m" role="radiogroup" aria-label="O que você vai digitar">${[['valor', 'Valor da balança'], ['peso', 'Peso']].map(([v, n]) => `<button type="button" role="radio" data-pm="${v}">${n}</button>`).join('')}</div>
+  <div class="dz-outra"><input class="inp inp-grande num" id="psI" inputmode="decimal" autocomplete="off"><button type="button" class="bt pri" data-ps>Lançar</button></div>
+  <p class="suave num" id="psR" style="margin:8px 0 0" aria-live="polite"></p></div>${dicaBalanca()}`;
+function ligarPeso(el, preco, fim) {
+  const i = $('#psI', el), r = $('#psR', el); let modo = jeitoPeso();
+  const doValor = v => ({ qtd: Math.max(.001, r3(v / preco)), valor: r2(v) });
+  const lanca = x => { const n = (+LS.getItem(chave('pesou')) || 0) + 1; LS.setItem(chave('pesou'), n); fim(x); };
+  const ver = () => {
+    const n = modo === 'valor' ? num(i.value) : pesoKg(i.value); r.classList.remove('amb-tx');
+    if (!(n > 0)) { r.textContent = modo === 'valor' ? 'Digite o preço que aparece na balança. O sistema calcula o peso e baixa o estoque.' : 'Pode digitar em kg (0,350) ou em gramas (350).'; return; }
+    const kg = modo === 'valor' ? n / preco : n;
+    r.textContent = modo === 'valor' ? `${brl(n)} = ${fmtN(kg, 3)} kg` : `${fmtN(kg, 3)} kg = ${brl(r2(kg * preco))}`;
+    if (kg > 5) { r.classList.add('amb-tx'); r.textContent += '. É bastante, confira.'; }
+  };
+  const pinta = () => { $$('[data-pm]', el).forEach(b => b.setAttribute('aria-checked', b.dataset.pm === modo)); i.placeholder = modo === 'valor' ? 'R$ 0,00' : '0,350 ou 350 g'; i.setAttribute('aria-label', modo === 'valor' ? 'Valor que a balança mostra, em reais' : 'Peso'); ver(); };
+  const ok = () => {
+    if (modo === 'peso') { const n = pesoKg(i.value); return n > 0 ? lanca({ qtd: n }) : i.focus(); }
+    const n = num(i.value); if (!(n > 0)) return i.focus();
+    // esqueceu a vírgula (872 no lugar de 8,72): pergunta, nunca adivinha o valor cobrado
+    if (!/[.,]/.test(i.value) && n >= 100 && n / preco > 5) {
+      r.innerHTML = `<b>Qual é o valor?</b> <button type="button" class="bt" data-v="${n / 100}">${brl(n / 100)}</button> <button type="button" class="bt" data-v="${n}">${brl(n)}</button>`;
+      $$('[data-v]', r).forEach(b => b.onclick = () => lanca(doValor(+b.dataset.v))); $('[data-v]', r).focus(); return;
+    }
+    lanca(doValor(n));
+  };
+  $$('[data-pm]', el).forEach(b => b.onclick = () => { modo = b.dataset.pm; LS.setItem(chave('jeito_peso'), modo); i.value = ''; pinta(); i.focus(); });
+  i.oninput = ver; i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }); $('[data-ps]', el).onclick = ok;
+  $('#psComo', el)?.addEventListener('click', () => { const a = $('#psDica', el).classList.toggle('aberto'); $('#psComo', el).setAttribute('aria-expanded', a); $('#psMais', el).hidden = !a; $('.aj-ver', el).textContent = a ? 'fechar' : 'como funciona'; });
+  $('#psOk', el)?.addEventListener('click', () => { LS.setItem(chave('dica_balanca'), '1'); $('#psDica', el).remove(); i.focus(); });
+  $('#psVer', el)?.addEventListener('click', () => { fim(null); caixaRapido(); });
+  pinta(); return i;
+}
+function pedirPeso(p) {
+  const pk = precoHoje(p);
+  return new Promise(res => {
+    let feito = false;
+    const m = abrirModal({ titulo: esc(p.nome), aoFechar: () => { if (!feito) res(null); }, corpo: `<div class="dz-t">Por quilo <b class="num">${brl(pk)}/kg</b></div>${pesoHTML()}` });
+    const i = ligarPeso(m.el, pk, v => { if (feito) return; feito = true; m.fechar(); res(v); }); setTimeout(() => i.focus(), 50);
+  });
+}
+/* Ensina a loja a ganhar tempo, sem obrigar: a dica só aparece depois de usar a balança algumas vezes e some com "Entendi" */
+const deQuilo = () => S.produtos.filter(p => p.unidade === 'kg' || doisModos(p)), semPlu = () => deQuilo().filter(p => !p.codigo_balanca);
+function dicaBalanca() {
+  const n = +LS.getItem(chave('pesou')) || 0; if (n < (DEMO ? 1 : 10) || LS.getItem(chave('dica_balanca')) === '1') return '';
+  return `<div class="aj-box aj-smart" id="psDica" style="margin-top:14px"><button type="button" class="aj-cab" id="psComo" aria-expanded="false"><span class="aj-ic">${ic('lampada')}</span><b>Dá para só bipar, sem digitar</b><span class="aj-ver">como funciona</span></button>
+    <div id="psMais" hidden><ul><li>Você já digitou <b>${n}</b> ${n === 1 ? 'pesagem' : 'pesagens'} neste computador.</li><li>Com balança que imprime etiqueta, o caixa bipa e o produto entra com peso e valor.</li></ul><div class="aj-pe"><button type="button" class="bt peq" id="psOk">Entendi, não mostrar mais</button><button type="button" class="bt peq pri" id="psVer">Ver o passo a passo</button></div></div></div>`;
+}
+function caixaRapido() {
+  const m = abrirModal({ titulo: 'Deixar o caixa mais rápido', larg: true, corpo: '<div id="cxR"></div>', rodape: '<button class="bt pri" data-f>Fechar</button>' });
+  $('[data-f]', m.el).onclick = () => m.fechar();
+  const etiquetaDe = p => { const b = cfg().balanca, v = b.tipo === 'peso' ? 350 : Math.round(r2(.35 * noModo(p, 'kg').preco_venda) * 100), c = b.prefixo + String(+p.codigo_balanca).padStart(+b.digitos, '0'); return c + String(v).padStart(12 - c.length, '0') + '0'; };
+  const pinta = () => {
+    const kg = deQuilo(), com = kg.filter(p => p.codigo_balanca), falta = semPlu(), b = cfg().balanca, pronto = kg.length > 0 && !falta.length;
+    $('#cxR', m.el).innerHTML = `<p class="suave" style="margin:0 0 12px">Comece pelo jeito que você já trabalha. Cada passo tira uma digitação do caixa, e só faz quem quiser.</p>
+      <div class="cxr"><div class="cxr-p"><i>1</i><div><b>Digitar o valor da balança</b><p>Pesa, olha o preço no visor e digita. O sistema calcula o peso e baixa o estoque.</p><span class="tag verde">Já funciona</span></div></div>
+      <div class="cxr-p"><i>2</i><div><b>Vender por unidade o que dá</b><p>Pão de queijo, biscoito e bolo em pedaço saem num toque, sem passar na balança. Em Produtos, ligue <b>Por unidade</b> em <b>Como vende</b>.</p>${S.produtos.some(p => doisModos(p)) ? '<span class="tag verde">Em uso</span>' : ''}</div></div>
+      <div class="cxr-p"><i>3</i><div><b>Bipar a etiqueta da balança</b><p>Precisa de uma balança que imprime etiqueta com código de barras e do leitor no caixa. Cada produto ganha um número, que é digitado uma vez na balança.</p>
+        ${kg.length ? `<span class="tag ${pronto ? 'verde' : 'amb'}">${com.length} de ${kg.length} produtos com número</span>` : '<span class="tag">Nenhum produto por quilo ainda</span>'}
+        ${b.ativa ? '' : '<p><b>A leitura de etiqueta está desligada.</b> Ligue em Ajustes, Etiqueta da balança.</p>'}
+        <div class="barra-ferr" style="margin:10px 0 0">${falta.length ? `<button class="bt pri" id="cxNum">${falta.length === 1 ? 'Dar número ao que falta' : `Dar número aos ${falta.length} que faltam`}</button>` : ''}${com.length ? `<button class="bt" id="cxImp">${ic('imprimir')} Imprimir a lista para a balança</button>` : ''}</div>
+        ${com.length ? `<div class="campo" style="margin-top:12px"><label for="cxT">Teste: bipe uma etiqueta aqui</label><div class="dz-outra" style="margin-top:0"><input class="inp num" id="cxT" inputmode="numeric" autocomplete="off" placeholder="Bipe a etiqueta">${DEMO ? '<button class="bt" id="cxS">Simular</button>' : ''}</div><p id="cxTr" class="suave" style="margin:8px 0 0" aria-live="polite">Não entra na venda, é só para conferir.</p></div>` : ''}</div></div></div>`;
+    const tr = $('#cxTr', m.el), inp = $('#cxT', m.el);
+    const testa = t => {
+      const l = lerBalanca(t); bip(!!l);
+      if (l) { const k = noModo(l.p, 'kg'), v = l.valor ?? r2(l.peso * k.preco_venda), q = l.valor != null ? l.valor / k.preco_venda : l.peso; tr.innerHTML = `<b class="verde-tx">Leu certo: ${esc(l.p.nome)}, ${fmtN(q, 3)} kg, ${brl(v)}.</b> Confira com o que está escrito na etiqueta.`; }
+      else tr.innerHTML = `<b class="verm">Não li.</b> ${!b.ativa ? 'A leitura de etiqueta está desligada em Ajustes.' : !/^\d{13}$/.test(t) ? 'A etiqueta precisa ter 13 números.' : !t.startsWith(b.prefixo) ? `O código da etiqueta precisa começar com ${esc(b.prefixo)}. Isso se ajusta no menu da balança.` : 'O número do produto na balança não é igual ao daqui. Confira também os dígitos em Ajustes, Etiqueta da balança.'}`;
+    };
+    inp?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const t = inp.value.trim(); inp.value = ''; if (t) testa(t); } });
+    $('#cxS', m.el)?.addEventListener('click', () => testa(etiquetaDe(com[0])));
+    $('#cxNum', m.el)?.addEventListener('click', async e => {
+      const bt = e.currentTarget; if (!ehDono() && !await autorizarDono('Dar número da balança aos produtos')) return;
+      bt.disabled = true; bt.textContent = 'Salvando…';
+      const usados = new Set([...S.produtos, ...(S.inativos || [])].map(p => +p.codigo_balanca).filter(Boolean)); let n = 1;
+      try { for (const p of semPlu()) { while (usados.has(n)) n++; usados.add(n); const sv = await API.salvar('produtos', { id: p.id, codigo_balanca: String(n).padStart(+cfg().balanca.digitos, '0') }); const x = S.produtos.find(y => y.id === p.id); if (x) x.codigo_balanca = sv.codigo_balanca; } indexar(); guardarCache(); toast('Números prontos. Agora é passar para a balança.'); }
+      catch (er) { toast('Erro ao salvar: ' + (er.message || er), 'erro', 5000); }
+      pinta();
+    });
+    $('#cxImp', m.el)?.addEventListener('click', () => imprimirFolha(`<!doctype html><html><head><meta charset="utf-8"><title>Lista para a balança</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}h1{font-size:18pt;margin:0 0 2mm}p{margin:0 0 5mm;font-size:11pt}table{width:100%;border-collapse:collapse}td,th{border-bottom:.3mm solid #999;padding:2.5mm;text-align:left;font-size:13pt}th{font-size:10pt}.n{font-weight:700}.d{text-align:right}</style></head><body>
+      <h1>${esc(S.loja.nome)}: lista para a balança</h1><p>Cadastre na balança cada produto com o mesmo número e o mesmo preço por quilo. Mudou o preço no sistema, mude na balança também.</p><table><tr><th>Número (PLU)</th><th>Produto</th><th class="d">Preço por quilo</th></tr>
+      ${deQuilo().filter(p => p.codigo_balanca).sort((a, c) => +a.codigo_balanca - +c.codigo_balanca).map(p => `<tr><td class="n">${+p.codigo_balanca}</td><td>${esc(p.nome)}</td><td class="d">${brl(noModo(p, 'kg').preco_venda)}</td></tr>`).join('')}</table></body></html>`));
+  };
+  pinta();
+}
+// Produto que vende dos dois jeitos: na mesma janela, toca a quantidade ou digita o peso
+function escolherModo(p) {
+  const un = noModo(p, 'un'), kg = noModo(p, 'kg'), pu = precoHoje(un), pk = precoHoje(kg);
+  return new Promise(res => {
+    let feito = false;
+    const m = abrirModal({
+      titulo: esc(p.nome), larg: true, aoFechar: () => { if (!feito) res(null); },
+      corpo: `<div class="dz-esc">
+        <div class="dz-bloco"><div class="dz-t">Por unidade <b class="num">${brl(pu)} cada</b></div>
+          <div class="qtd-rap">${[1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30].map(n => `<button class="bt grande${temEst(un) && n > Math.max(0, un.estoque) ? ' q-falta' : ''}" data-q="${n}">${n}</button>`).join('')}</div>
+          <div class="dz-outra"><input class="inp num" id="moU" inputmode="numeric" autocomplete="off" aria-label="Outra quantidade" placeholder="Outra quantidade"><button class="bt" data-mu>Lançar</button></div></div>
+        <div class="dz-bloco"><div class="dz-t">Por quilo <b class="num">${brl(pk)}/kg</b></div>
+          ${pesoHTML()}</div>
+        ${+p.preco_dz > 0 ? `<div class="dz-bloco"><div class="dz-t">Por dúzia <b class="num">${brl(p.preco_dz)}</b></div><div class="dz-bts">${[[.5, '½ dúzia'], [1, '1 dúzia'], [2, '2 dúzias'], [3, '3 dúzias']].map(([n, t]) => `<button class="bt grande" data-dz="${n}"><b>${t}</b><small class="num">${brl(n * p.preco_dz)}</small></button>`).join('')}</div></div>` : ''}</div>`,
+    });
+    const fim = v => { if (feito) return; feito = true; m.fechar(); res(v); }, iu = $('#moU', m.el);
+    const okU = () => { const n = Math.round(num(iu.value)); if (n > 0 && n <= 9999) fim({ u: 'un', qtd: n }); else iu.focus(); };
+    $$('[data-q]', m.el).forEach(b => b.onclick = () => fim({ u: 'un', qtd: +b.dataset.q }));
+    $$('[data-dz]', m.el).forEach(b => b.onclick = () => fim({ dz: +b.dataset.dz }));
+    $('[data-mu]', m.el).onclick = okU; ligarPeso(m.el, pk, x => { if (x) fim({ u: 'kg', ...x }); else m.fechar(); });
+    iu.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); okU(); } });
+    if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => iu.focus(), 50);
+  });
 }
 function escolherDuzia(p) {
   return new Promise(res => {
@@ -1292,25 +1457,32 @@ function escolherDuzia(p) {
           <div class="dz-bts">${[[.5, '½ dúzia'], [1, '1 dúzia'], [2, '2 dúzias'], [3, '3 dúzias']].map(([n, t]) => `<button class="bt grande" data-dz="${n}"><b>${t}</b><small class="num">${brl(n * p.preco_dz)}</small></button>`).join('')}</div>
           <div class="dz-outra"><input class="inp num" id="dzN" inputmode="decimal" placeholder="Outra quantidade de dúzias"><button class="bt" data-dzn>Lançar</button></div></div>
         <div class="dz-bloco"><div class="dz-t">${kg ? 'Por quilo' : 'Por unidade'} <b class="num">${brl(p.preco_venda)}${kg ? '/kg' : ' cada'}</b></div>
-          <div class="dz-outra"><input class="inp num grande" id="dzQ" inputmode="decimal" placeholder="${kg ? 'Peso: 0,350 ou 350 g' : 'Quantas unidades'}"><button class="bt pri" data-dzq>Lançar</button></div></div></div>`,
+          ${kg ? pesoHTML() : '<div class="dz-outra"><input class="inp num grande" id="dzQ" inputmode="decimal" placeholder="Quantas unidades"><button class="bt pri" data-dzq>Lançar</button></div>'}</div></div>`,
       aoFechar: () => { if (!feito) res(null); },
     });
     const fim = v => { feito = true; m.fechar(); res(v); };
     $$('[data-dz]', m.el).forEach(b => b.onclick = () => fim({ dz: +b.dataset.dz }));
     const dzN = () => { const n = num($('#dzN', m.el).value); if (n > 0) fim({ dz: n }); };
-    const dzQ = () => { const n = kg ? pesoKg($('#dzQ', m.el).value) : num($('#dzQ', m.el).value); if (n > 0) fim({ qtd: kg ? r3(n) : n }); };
-    $('[data-dzn]', m.el).onclick = dzN; $('[data-dzq]', m.el).onclick = dzQ;
+    const dzQ = () => { const n = num($('#dzQ', m.el).value); if (n > 0) fim({ qtd: n }); };
+    $('[data-dzn]', m.el).onclick = dzN; if (kg) ligarPeso(m.el, precoHoje(p), x => x ? fim(x) : m.fechar()); else $('[data-dzq]', m.el).onclick = dzQ;
     $('#dzN', m.el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dzN(); } });
-    $('#dzQ', m.el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dzQ(); } });
+    $('#dzQ', m.el)?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dzQ(); } });
     m.el.addEventListener('keydown', e => { const k = { '1': 1, '2': 2, '3': 3, '5': .5 }[e.key]; if (k && !/INPUT/.test(e.target.tagName)) { e.preventDefault(); fim({ dz: k }); } });
     setTimeout(() => $('[data-dz="1"]', m.el)?.focus(), 50);
   });
 }
 function adicionarBalanca({ p, valor, peso }) {
+  p = noModo(p, 'kg');   // etiqueta da balança é sempre peso
   const qtd = valor != null ? r3(valor / p.preco_venda) : r3(peso);
   const total = valor != null ? r2(valor) : r2(peso * p.preco_venda);
-  const it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: 'kg', qtd, preco: +p.preco_venda, custo: +p.preco_custo || 0, total, balanca: true };
+  const it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: 'kg', qtd, preco: +p.preco_venda, custo: +p.preco_custo || 0, total, balanca: true, ...(p.fator ? { fator: p.fator } : {}) };
   it.em = Date.now(); S.carrinho.push(it); S.destaque = it.k; bip(true); renderCarrinho();
+}
+// Lista maior que a tela: rola até uma linha inteira, para o item de cima nunca ficar cortado ao meio
+function alinharItens(el) {
+  el.style.paddingBottom = ''; if (el.scrollHeight <= el.clientHeight + 1 || el.scrollTop < 1) return;
+  const l = $$('.item', el), y0 = l[0].offsetTop, y = l.map(r => r.offsetTop - y0).find(v => v >= el.scrollTop - 1); if (y == null) return;
+  const falta = y + el.clientHeight - el.scrollHeight; if (falta > 0) el.style.paddingBottom = falta + 'px'; el.scrollTop = y;
 }
 function renderCarrinho() { qtdRapidos();
   LS.setItem(chave('carrinho'), JSON.stringify(S.carrinho)); avisarCliente();
@@ -1324,7 +1496,7 @@ function renderCarrinho() { qtdRapidos();
       <button class="bt-ic" data-rm="${it.k}" title="Tirar item">${ic('x')}</button></div>`).join('');
     $$('[data-rm]', el).forEach(b => b.onclick = e => { e.stopPropagation(); tirarItem(b.dataset.rm); });
     $$('.item', el).forEach(r => r.onclick = () => editarItem(r.dataset.k));
-    const d = $('.item.dest', el); (d || el.lastElementChild)?.scrollIntoView({ block: 'nearest' });
+    const d = $('.item.dest', el); (d || el.lastElementChild)?.scrollIntoView({ block: 'nearest' }); alinharItens(el);
   }
   const tot = totalCarrinho(), n = S.carrinho.length;
   const totAntes = S._totAntes || 0; S._totAntes = tot;
@@ -1407,16 +1579,17 @@ async function editarItem(k) {
   if (it.balanca) return toast('Item de balança: para mudar, tire e bipe a etiqueta de novo', 'aviso');
   const r = await formulario({
     titulo: esc(it.nome), ok: 'Alterar',
-    campos: [{ id: 'qtd', ajuda: (e => e ? (+e.estoque > 0 ? 'Tem ' + fmtEst(e.estoque, e.unidade) + ' no estoque.' : 'Sem estoque no sistema.') : '')(estDoItem(it)), label: it.unidade === 'kg' ? 'Peso (kg)' : it.unidade === 'dz' ? 'Quantas dúzias' : 'Quantidade', tipo: 'decimal', valor: fmtN(it.qtd, it.unidade === 'kg' ? 3 : Number.isInteger(it.qtd) ? 0 : 3), auto: true, grande: true }],
+    campos: [{ id: 'qtd', ajuda: (e => e ? (+e.estoque > 0 ? 'Tem ' + fmtEst(e.estoque, e.unidade) + ' no estoque.' : 'Sem estoque no sistema.') : '')(estDoItem(it)), label: it.por_valor ? 'Valor da balança (R$)' : it.unidade === 'kg' ? 'Peso (kg)' : it.unidade === 'dz' ? 'Quantas dúzias' : 'Quantidade', tipo: 'decimal', valor: it.por_valor ? fmtN(it.total) : fmtN(it.qtd, it.unidade === 'kg' ? 3 : Number.isInteger(it.qtd) ? 0 : 3), auto: true, grande: true }],
     extraRodape: `<button class="bt perigo" type="button" id="btTirar">Tirar item</button>`,
     montar: (el, m) => { $('#btTirar', el).onclick = () => { m.fechar(); tirarItem(k); }; },
   });
   if (!r) return;
-  const q = it.unidade === 'kg' ? pesoKg(r.qtd) : num(r.qtd);
+  const vl = it.por_valor ? r2(num(r.qtd)) : null; if (vl === it.total) return;
+  const q = vl != null ? (vl > 0 ? Math.max(.001, r3(vl / it.preco)) : 0) : it.unidade === 'kg' ? pesoKg(r.qtd) : num(r.qtd);
   if (q <= 0) return tirarItem(k);
   if (q < it.qtd && !await podeCorrigir(it, `Diminuir a quantidade de "${it.nome}"`)) return;
   if (q < it.qtd) anotarCorrecao(it, r3(q));
-  it.qtd = r3(q); it.total = r2(it.qtd * it.preco); S.destaque = k; renderCarrinho();
+  it.qtd = r3(q); it.total = vl ?? r2(it.qtd * it.preco); S.destaque = k; renderCarrinho();
 }
 /* ---------------- Modo PDV: frente de caixa ---------------- */
 function pdvTopoHTML() {
@@ -1532,7 +1705,7 @@ function consultarPreco() {
   });
   const mostrar = p => {
     $('#cpRes', m.el).innerHTML = p ? `<div class="res">${p.foto ? `<img class="foto-gr" src="${esc(p.foto)}" alt="">` : ''}<b style="font-size:18px">${esc(p.nome)}</b><span class="suave">${esc(p.codigo || '')}</span>
-      <div style="font-size:40px;font-weight:800" class="num bom">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small style="font-size:18px"> /kg</small>' : ''}</div>${+p.preco_dz > 0 ? `<div class="num" style="font-size:22px;font-weight:700">Dúzia ${brl(p.preco_dz)}</div>` : ''}
+      <div style="font-size:40px;font-weight:800" class="num bom">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small style="font-size:18px"> /kg</small>' : ''}</div>${doisModos(p) ? `<div class="num" style="font-size:22px;font-weight:700">${p.unidade === 'kg' ? 'Unidade ' + brl(p.preco_alt) : brl(p.preco_alt) + ' /kg'}</div>` : ''}${+p.preco_dz > 0 ? `<div class="num" style="font-size:22px;font-weight:700">Dúzia ${brl(p.preco_dz)}</div>` : ''}
       <span>Estoque: <b>${fmtEst(p.estoque, p.unidade)}</b>${p.validade ? ` · Validade ${new Date(p.validade + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</span></div>` : '<p class="verm">Produto não encontrado.</p>';
   };
   $('#cpInp', m.el).addEventListener('keydown', e => {
@@ -1611,6 +1784,7 @@ async function finalizar() {
   const pago = () => r2(soma(st.pags, p => p.valor));
   const falta = () => r2(total() - pago());
   const agora = () => st.div ? Math.min(deve(st.div.atual), falta()) : falta();   // quanto falta de quem está pagando
+  const fl0 = () => agora();
   const proxima = () => { if (!st.div) return; const d = st.div; if (deve(d.atual) > 0) return; for (let i = 1; i <= d.n; i++) { const k = (d.atual + i) % d.n; if (deve(k) > 0) { d.atual = k; return; } } };
   function renderDiv() {
     const bx = $('#divBox', el); if (!bx) return; const d = st.div;
@@ -1659,29 +1833,33 @@ async function finalizar() {
       } else cb.innerHTML = `<button class="bt bloco" id="escCli" style="margin-bottom:12px">${ic('fiado')} Escolher cliente do fiado</button>`, $('#escCli', el).onclick = escolherCli;
     } else cb.innerHTML = '';
     // dinheiro: notas que o cliente costuma dar (um toque e já lança)
+    $('#btAddPg', el).innerHTML = `${st.forma === 'pix' && f > 0 ? (jeitoPix() === 'papel' && st.pixImp !== (num(inp.value) > 0 ? Math.min(num(inp.value), fl0()) : fl0()) ? 'Imprimir o QR' : 'Recebi o Pix') : 'Lançar pagamento'} <kbd>Enter</kbd>`; $('#btAddPg', el).classList.toggle('pri', st.forma === 'pix' && f > 0);
     const nt = $('#notas', el), fl = agora();
     if (st.forma === 'dinheiro' && fl > 0) {
       const ops = [fl, ...[2, 5, 10, 20, 50, 100, 200].map(n => Math.ceil(fl / n) * n)].map(r2).filter((v, i, a) => a.indexOf(v) === i && v >= fl && v <= 500).sort((a, b) => a - b).slice(0, 5);
       nt.innerHTML = ops.map((v, i) => `<button class="nota${i ? '' : ' exato'}" data-nota="${v}">${i ? brl(v) : 'Exato'}</button>`).join('');
       $$('[data-nota]', nt).forEach(b => b.onclick = () => { inp.value = fmtN(+b.dataset.nota); lancar(); });
     } else nt.innerHTML = '';
-    // pix: QR na tela com o valor da compra
-    const pb = $('#pixBox', el), px = pixDaLoja();
+    // Pix: o jeito da loja já está escolhido (uma vez); aqui só aparece o que fazer agora
+    const pb = $('#pixBox', el), px = pixDaLoja(), jeito = jeitoPix(), jp = JEITOS_PIX[jeito];
     if (st.forma === 'pix' && fl > 0) {
-      if (px) { let svg = ''; try { svg = qrSvg(pixPayload(px.chave, px.nome, px.cidade, num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl), { margem: 2 }); } catch (e) { console.warn(e); }
-        avisarCliente({ pix: svg, valorPix: brl(num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl) });
-        pb.innerHTML = `<div class="pix-qr"><div class="pix-img">${svg}</div><div><b>Pix de ${brl(num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl)}</b><span>Quando cair no celular da loja, toque em <b>Lançar pagamento</b>.</span><small class="suave">${esc(px.nome)} · ${esc(px.chave)}</small>
-          <div class="pix-env"><button class="bt" data-px="imp">${ic('imprimir')} Imprimir QR</button><button class="bt" data-px="zap">${ic('whats')} Mandar no WhatsApp</button><button class="bt" data-px="cop">${ic('copiar')} Copiar código</button></div>
-          <small class="suave">Sem virar a tela: imprima o QR pro cliente ler no papel, mande no WhatsApp dele ou use a Tela do cliente (ícone de monitor no topo) num tablet ou 2º monitor.</small></div></div>`;
-        const vPix = num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl, payload = pixPayload(px.chave, px.nome, px.cidade, vPix);
-        $$('[data-px]', pb).forEach(b => b.onclick = async () => {
-          if (b.dataset.px === 'imp') imprimir(`${cabecalhoCupom()}<div class="cp-sep"></div><div class="cp-c"><b>PAGUE COM PIX</b><div class="cp-tot">${brl(vPix)}</div><div class="cp-qr">${svg}</div><div>Abra o app do banco → Pix → Ler QR Code</div></div><div class="cp-c cp-mini">Sistema HR Smart</div>`);
-          else if (b.dataset.px === 'cop') { try { await navigator.clipboard.writeText(payload); window.HREfeitos ? HREfeitos.confirma(b, 'Copiado') : toast('Código Pix copiado'); } catch { prompt('Copie o código Pix:', payload); } }
-          else { const r = await formulario({ titulo: 'Mandar o Pix no WhatsApp', ok: 'Abrir WhatsApp', campos: [{ id: 'tel', label: 'WhatsApp do cliente (DDD + número)', valor: st.cliente?.telefone || '', obrig: true, auto: true }] }); if (!r) return;
-            window.open(`https://wa.me/${zapNum(r.tel)}?text=${encodeURIComponent(`Pix de ${brl(vPix)} para ${S.loja.nome}.\nCopie o código abaixo e cole no app do banco (Pix → Copia e Cola):`)}`, '_blank');
-            setTimeout(() => window.open(`https://wa.me/${zapNum(r.tel)}?text=${encodeURIComponent(payload)}`, '_blank'), 900); }
-        }); }
-      else pb.innerHTML = ehDono() ? '<p class="dica" style="margin:0 0 12px">Coloque a chave Pix da loja em Ajustes → Dados do mercadinho e o QR com o valor aparece aqui.</p>' : '';
+      const vPix = num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl, payload = px ? pixPayload(px.chave, px.nome, px.cidade, vPix) : '';
+      let svg = ''; if (px) try { svg = qrSvg(payload, { margem: 2 }); } catch (e) { console.warn(e); }
+      avisarCliente(svg && jeito !== 'maquina' ? { pix: svg, valorPix: brl(vPix) } : { pagando: true, falta: brl(fl) });
+      st.pixV = vPix; st.imprimePix = () => imprimir(`${cabecalhoCupom()}<div class="cp-sep"></div><div class="cp-c"><b>PAGUE COM PIX</b><div class="cp-tot">${brl(vPix)}</div><div class="cp-qr">${svg}</div><div>Abra o app do banco → Pix → Ler QR Code</div></div><div class="cp-c cp-mini">Sistema HR Smart</div>`);
+      pb.innerHTML = `<div class="pix-b"><div class="pix-c"><span class="pix-ic">${ic(jp.ic)}</span><div><b>${jp.t}</b><p>${jp.faz(brl(vPix), st.pixImp === vPix)}</p></div></div>
+        ${jeito === 'aqui' ? `<div class="pix-img">${svg}</div>` : ''}
+        <div class="pix-l">${jeito === 'tela' ? '<button class="link" data-px="tela">Abrir a tela do cliente</button>' : ''}${jeito === 'papel' ? (st.pixImp === vPix ? '<button class="link" data-px="imp">Imprimir de novo</button>' : '<button class="link" data-px="ja">Já recebi, sem imprimir</button>') : ''}${px && jeito !== 'maquina' ? '<button class="link" data-px="zap">Mandar no WhatsApp</button>' : ''}<button class="link" data-px="muda">Mudar o jeito</button></div></div>`;
+      $$('[data-px]', pb).forEach(b => b.onclick = async () => {
+        const q = b.dataset.px;
+        if (q === 'imp') st.imprimePix();
+        else if (q === 'ja') { st.pixImp = vPix; lancar(); }
+        else if (q === 'tela') { abrirTelaCliente(); setTimeout(() => el.isConnected && render(), 1300); }   // a tela nova já abre com o QR
+        else if (q === 'muda') { await escolherJeitoPix(); render(); sugerir(); }
+        else { const r = await formulario({ titulo: 'Mandar o Pix no WhatsApp', ok: 'Abrir WhatsApp', campos: [{ id: 'tel', label: 'WhatsApp do cliente (DDD + número)', valor: st.cliente?.telefone || '', obrig: true, auto: true }] }); if (!r) return;
+          window.open(`https://wa.me/${zapNum(r.tel)}?text=${encodeURIComponent(`Pix de ${brl(vPix)} para ${S.loja.nome}.\nCopie o código abaixo e cole no app do banco (Pix → Copia e Cola):`)}`, '_blank');
+          setTimeout(() => window.open(`https://wa.me/${zapNum(r.tel)}?text=${encodeURIComponent(payload)}`, '_blank'), 900); }
+      });
     } else { pb.innerHTML = ''; avisarCliente({ pagando: true, falta: fl > 0 ? brl(fl) : '' }); }
   };
   const sugerir = () => { const f = agora(); inp.value = f > 0 ? fmtN(f) : ''; setTimeout(() => { inp.focus(); inp.select(); }, 10); };
@@ -1693,6 +1871,7 @@ async function finalizar() {
     let v = r2(num(inp.value)); const f = agora(), pes = st.div ? { pessoa: st.div.atual } : {};
     if (v <= 0) { if (f <= 0) return concluir(); return; }
     if (f <= 0) return concluir();
+    if (st.forma === 'pix' && jeitoPix() === 'papel' && st.pixImp !== Math.min(v, f)) { render(); st.imprimePix(); st.pixImp = st.pixV; render(); inp.focus(); return; }   // 1º Enter imprime, 2º confirma
     st.troco = null;
     if (st.div && st.forma === 'dinheiro' && v > f) { st.troco = { k: st.div.atual, v: r2(v - f) }; v = f; }   // o troco é de cada pessoa; na venda entra só a parte dela
     if (st.forma !== 'dinheiro') v = Math.min(v, f);
@@ -1706,8 +1885,8 @@ async function finalizar() {
     }
     const igual = st.pags.find(p => p.forma === st.forma && !p.parcelas && p.pessoa === pes.pessoa);
     if (igual) igual.valor = r2(igual.valor + v); else st.pags.push({ forma: st.forma, valor: v, ...pes });
-    proxima(); render();
-    if (falta() > 0) sugerir(); else { inp.value = ''; $('#btConf', el).focus(); }
+    const direto = st.forma === 'pix' && !st.div; proxima(); render();
+    if (falta() > 0) sugerir(); else { inp.value = ''; $('#btConf', el).focus(); if (direto) return concluir(); }   // Pix que fecha a conta: um toque só
   };
   async function concluir() {
     if (falta() > 0) return;
@@ -1853,7 +2032,7 @@ PG.produtos = () => {
       ${r.map(([p, s]) => `<div class="tl tl-prod clic" data-id="${p.id}"${prodFiltro.f === 'off' ? '' : puxa(['Chegou', 'pxChegou', { id: p.id }], ehDono() ? ['Editar', 'pxVer', { id: p.id }] : null)}>
         <span class="t2 num so-pc">${esc(p.codigo || (p.codigo_balanca ? 'Balança ' + p.codigo_balanca : '—'))}</span>
         <div class="it-n">${mini(p.foto)}<div style="min-width:0"><div class="t1">${esc(p.nome)}</div><div class="t2">${esc(p.categoria || '')}${ehDono() && +p.preco_custo ? ` · custo ${brl(p.preco_custo)} · margem ${fmtN(margem(p), 0)}%` : ''}</div></div></div>
-        <b class="dir num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small class="suave">/kg</small>' : ''}${+p.preco_dz > 0 ? `<small class="suave"> · dz ${brl(p.preco_dz)}</small>` : ''}</b>
+        <b class="dir num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small class="suave">/kg</small>' : ''}${doisModos(p) ? `<small class="suave"> · ${brl(p.preco_alt)}${p.unidade === 'kg' ? ' un' : '/kg'}</small>` : ''}${+p.preco_dz > 0 ? `<small class="suave"> · dz ${brl(p.preco_dz)}</small>` : ''}</b>
         <span class="dir num so-pc">${s.semEst ? '<span class="tag verm">' : s.baixo ? '<span class="tag amb">' : '<span>'}${fmtEst(p.estoque, p.unidade)}</span></span>
         <span class="so-pc">${p.validade ? `<span class="tag ${s.vencido ? 'verm' : s.vence ? 'amb' : ''}">${new Date(p.validade + 'T12:00').toLocaleDateString('pt-BR')}</span>` : ''}</span></div>`).join('')}
       ${tot > 300 ? `<div class="mais-linhas">Mostrando 300 de ${tot}. Refine a busca.</div>` : ''}</div>`;
@@ -1877,7 +2056,7 @@ const margem = p => +p.preco_venda > 0 ? (p.preco_venda - p.preco_custo) / p.pre
 function verProduto(p) {
   if (ehDono()) return editarProduto(p).then(r => r !== null && S.pagina === 'produtos' && PG.produtos());
   abrirModal({
-    titulo: esc(p.nome), corpo: `<div class="res"><span class="suave">${esc(p.codigo || '')}</span><div style="font-size:36px;font-weight:800" class="num bom">${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</div>
+    titulo: esc(p.nome), corpo: `<div class="res"><span class="suave">${esc(p.codigo || '')}</span><div style="font-size:36px;font-weight:800" class="num bom">${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</div>${doisModos(p) ? `<div class="num" style="font-size:20px;font-weight:700">${p.unidade === 'kg' ? 'Unidade ' + brl(p.preco_alt) : brl(p.preco_alt) + ' /kg'}</div>` : ''}
     <span>Estoque: <b>${fmtEst(p.estoque, p.unidade)}</b></span>${p.validade ? `<span>Validade: ${new Date(p.validade + 'T12:00').toLocaleDateString('pt-BR')}</span>` : ''}</div>`,
   });
 }
@@ -2027,6 +2206,9 @@ function guardarNoCatalogo(p) {
 }
 async function editarProduto(p, pre = {}) {
   const novo = !p; p = p || { unidade: 'un', ...pre };
+  const base0 = p.unidade || 'un', dois0 = doisModos(p);
+  const lerModos = el => { const un = $('#mvUn', el).checked, kg = $('#mvKg', el).checked, dois = un && kg;
+    return { dois, base: dois ? base0 : kg ? 'kg' : 'un', pesoUn: g => /[.,]/.test(g) && num(g) < 10 ? r3(num(g)) : r3(num(g) / 1000) }; };
   const cats = [...new Set(S.produtos.map(x => x.categoria).filter(Boolean))].sort();
   const r = await formulario({
     titulo: novo ? 'Novo produto' : 'Editar produto', grade: true, larg: true, ok: 'Salvar produto',
@@ -2035,9 +2217,14 @@ async function editarProduto(p, pre = {}) {
       { id: 'codigo', label: 'Código de barras', valor: p.codigo || '', ph: 'Bipe aqui', auto: !p.codigo, tipo: 'numero', ajuda: novo ? 'Bipe e o sistema busca o nome e a foto sozinho.' : '' },
       { id: 'nome', label: 'Nome do produto', valor: p.nome || '', obrig: true, auto: !!p.codigo },
       { id: 'categoria', label: 'Categoria', valor: p.categoria || '', lista: cats, ph: 'Ex.: Mercearia, Bebidas, Limpeza' },
-      { id: 'unidade', label: 'Vende por', tipo: 'select', valor: p.unidade, opcoes: [['un', 'Unidade'], ['kg', 'Quilo (balança)']] },
+      { tipo: 'html', id: 'modos', full: true, html: `<div class="modo-v" role="group" aria-label="Como vende"><b>Como vende</b>
+        <label class="hr-chave-l"><span>Por unidade</span><input type="checkbox" class="hr-chave" id="mvUn" ${base0 === 'un' || dois0 ? 'checked' : ''}></label>
+        <label class="hr-chave-l"><span>Por peso (quilo)</span><input type="checkbox" class="hr-chave" id="mvKg" ${base0 === 'kg' || dois0 ? 'checked' : ''}></label>
+        <p class="suave" id="mvTx" aria-live="polite"></p></div>` },
+      { id: 'preco_un', label: 'Preço da unidade (R$)', tipo: 'dinheiro', valor: (base0 === 'un' ? p.preco_venda : p.preco_alt) ?? '', ajuda: ' ' },
+      { id: 'preco_kg', label: 'Preço do quilo (R$)', tipo: 'dinheiro', valor: (base0 === 'kg' ? p.preco_venda : p.preco_alt) ?? '', ajuda: ' ' },
+      { id: 'kg_un', label: 'Quanto pesa 1 unidade, mais ou menos (gramas)', tipo: 'decimal', valor: +p.kg_un > 0 ? String(Math.round(p.kg_un * 1000)) : '', ph: 'Ex.: 50', ajuda: 'Serve para o estoque baixar certo nos dois jeitos.' },
       { id: 'preco_custo', label: 'Preço de custo (R$)', tipo: 'dinheiro', valor: p.preco_custo ?? '' },
-      { id: 'preco_venda', label: 'Preço de venda (R$)', tipo: 'dinheiro', valor: p.preco_venda ?? '', obrig: true, ajuda: ' ' },
       { id: 'preco_dz', label: 'Também vende por dúzia? Preço da dúzia (R$)', tipo: 'dinheiro', valor: p.preco_dz || '', ph: 'Deixe vazio se não vende', ajuda: 'Ovos, bananas, laranjas… Na hora da venda o caixa escolhe: dúzia ou ' + (p.unidade === 'kg' ? 'quilo' : 'unidade') + '.' },
       { id: 'kg_dz', label: 'Quanto pesa uma dúzia, mais ou menos (kg)', tipo: 'decimal', valor: p.kg_dz ? fmtN(p.kg_dz, 3) : '', ph: 'Ex.: 1,500', ajuda: 'Só pra produto de quilo: serve pra baixar o estoque certo.' },
       { id: 'estoque', label: 'Estoque atual', tipo: 'decimal', valor: novo ? '' : fmtN(p.estoque, p.unidade === 'kg' ? 3 : Number.isInteger(+p.estoque) ? 0 : 3) },
@@ -2048,11 +2235,20 @@ async function editarProduto(p, pre = {}) {
     extraRodape: novo ? '' : p.desativado ? '<button class="bt" type="button" id="btVolta">Reativar</button>' : '<button class="bt perigo" type="button" id="btExcl">Excluir</button>',
     montar: (el, m) => {
       $('#btVolta', el)?.addEventListener('click', async () => { if (await reativar(p)) m.fechar(false); });
-      const atual = () => {
-        const c = num($('#f_preco_custo', el).value), v = num($('#f_preco_venda', el).value);
-        $('#aj_preco_venda', el).textContent = c > 0 && v > 0 ? `Margem ${fmtN((v - c) / v * 100, 1)}% · lucro ${brl(v - c)} por ${$('#f_unidade', el).value === 'kg' ? 'kg' : 'unidade'}` : ' ';
+      const atual = ev => {
+        const cu = $('#mvUn', el), ck = $('#mvKg', el);
+        if (!cu.checked && !ck.checked) (ev?.target === cu ? ck : cu).checked = true;   // sempre fica um jeito ligado
+        const { dois, base } = lerModos(el), troca = !novo && base !== base0, g = lerModos(el).pesoUn($('#f_kg_un', el).value), mostra = (id, sim) => { $('#f_' + id, el).closest('.campo').hidden = !sim; };
+        mostra('preco_un', cu.checked); mostra('preco_kg', ck.checked); mostra('kg_un', dois || troca); mostra('kg_dz', ck.checked);
+        $('label[for=f_preco_custo]', el).textContent = `Preço de custo ${base0 === 'kg' && !novo || novo && base === 'kg' ? 'do quilo' : 'da unidade'} (R$)`;
+        $('label[for=f_estoque]', el).textContent = `Estoque atual (${(novo ? base : base0) === 'kg' ? 'kg' : 'unidades'})`;
+        const e = num($('#f_estoque', el).value), conv = troca && g > 0 && e ? ` O estoque passa sozinho de ${fmtQtd(e, base0)} para ${base === 'un' ? fmtQtd(Math.round(e / g), 'un') : fmtQtd(r3(e * g), 'kg')}.` : '';
+        $('#mvTx', el).textContent = (dois ? 'No caixa, a pessoa escolhe na hora: quantidade, valor da balança ou peso.' : base === 'kg' ? 'No caixa, digita o valor da balança ou o peso.' : 'No caixa, o sistema lança por unidade.') + conv;
+        const c = num($('#f_preco_custo', el).value), cb = novo ? base : base0, mg = (id, u) => { const v = num($('#f_' + id, el).value), cc = u === cb ? c : g > 0 ? (u === 'un' ? c * g : c / g) : 0;
+          $('#aj_' + id, el).textContent = cc > 0 && v > 0 ? `Margem ${fmtN((v - cc) / v * 100, 1)}% · lucro ${brl(v - cc)} por ${u === 'kg' ? 'kg' : 'unidade'}` : ' '; };
+        mg('preco_un', 'un'); mg('preco_kg', 'kg');
       };
-      ['#f_preco_custo', '#f_preco_venda', '#f_unidade'].forEach(s => $(s, el).addEventListener('input', atual)); atual();
+      ['#f_preco_custo', '#f_preco_un', '#f_preco_kg', '#f_kg_un', '#f_estoque', '#mvUn', '#mvKg'].forEach(s => $(s, el).addEventListener('input', atual)); atual();
       let foto = p.foto || '';
       const pintaFoto = () => { $('#fotoBox', el).innerHTML = foto ? `<img src="${esc(foto)}" alt="" onerror="this.remove()">` : ic('produtos'); $('#fotoTira', el).hidden = !foto; };
       pintaFoto(); el._foto = () => foto;
@@ -2087,7 +2283,6 @@ async function editarProduto(p, pre = {}) {
         const n = $('#f_nome', el), c = $('#f_categoria', el);
         if (!n.value.trim()) n.value = d.nome; if (!c.value.trim() && d.categoria) c.value = d.categoria;
         if (d.foto && !foto) { foto = d.foto; pintaFoto(); }
-        if (d.unidade && !novo) $('#f_unidade', el).value = d.unidade;
         aj.innerHTML = `<b class="verde-tx">✓ Achei: ${esc(d.nome)}</b> <span class="suave">(${esc(d.fonte)}). Confira o nome e coloque o preço.</span>`;
         bip(true); $('#f_preco_custo', el).focus();
       };
@@ -2109,20 +2304,28 @@ async function editarProduto(p, pre = {}) {
       v.foto = el._foto ? el._foto() : '';
       const dup = v.codigo && S.porCodigo.get(v.codigo); if (dup && dup.id !== p.id) return `Esse código já é do produto "${dup.nome}"`;
       const off = v.codigo && S.porCodigoOff?.get(v.codigo); if (off && off.id !== p.id) return `Esse código é de "${off.nome}", que está desativado. Reative em Produtos, Desativados.`;
-      if (num(v.preco_venda) <= 0) return 'Informe o preço de venda';
+      const mo = lerModos(el), un = $('#mvUn', el).checked, kg = $('#mvKg', el).checked; v.modo = mo; v.peso1 = mo.pesoUn(v.kg_un);
+      if (un && num(v.preco_un) <= 0) return 'Informe o preço da unidade';
+      if (kg && num(v.preco_kg) <= 0) return 'Informe o preço do quilo';
+      if (!(v.peso1 > 0) && (mo.dois || !novo && mo.base !== base0 && (num(v.estoque) || num(v.preco_custo) || num(v.estoque_min)))) return 'Informe quanto pesa 1 unidade, em gramas';
       if (v.codigo_balanca) { const db = S.porBalanca.get(String(+v.codigo_balanca)); if (db && db.id !== p.id) return `Esse código de balança já é de "${db.nome}"`; }
       return null;
     },
   });
   if (r === false) return false;
   if (!r) return null;
+  // Desligou o jeito em que o estoque era contado: estoque, mínimo e custo passam juntos para o outro (nada é zerado)
+  const base = r.modo.base, troca = !novo && base !== base0 && r.peso1 > 0, fx = troca ? (base === 'un' ? 1 / r.peso1 : r.peso1) : 1;
+  const pun = r2(num(r.preco_un)), pkg = r2(num(r.preco_kg)), pb = base === 'kg' ? pkg : pun, pa = base === 'kg' ? pun : pkg;
   const row = {
-    id: p.id, codigo: r.codigo || null, nome: r.nome, categoria: r.categoria || null, unidade: r.unidade,
-    preco_custo: r2(num(r.preco_custo)), preco_venda: r2(num(r.preco_venda)), preco_dz: num(r.preco_dz) > 0 ? r2(num(r.preco_dz)) : null, kg_dz: num(r.kg_dz) > 0 ? r3(num(r.kg_dz)) : null, estoque_min: r3(num(r.estoque_min)),
+    id: p.id, codigo: r.codigo || null, nome: r.nome, categoria: r.categoria || null, unidade: base, dois_modos: r.modo.dois,
+    preco_custo: r2(num(r.preco_custo) * (troca ? 1 / fx : 1)), preco_venda: pb > 0 ? pb : 0, preco_alt: pa > 0 ? pa : null, kg_un: r.peso1 > 0 ? r.peso1 : null, preco_dz: num(r.preco_dz) > 0 ? r2(num(r.preco_dz)) : null, kg_dz: num(r.kg_dz) > 0 ? r3(num(r.kg_dz)) : null, estoque_min: r3(num(r.estoque_min) * (troca ? fx : 1)),
     validade: r.validade || null, codigo_balanca: r.codigo_balanca || null, foto: r.foto || '', ativo: true, preco_pendente: false, a_completar: false,
   };
-  const est = r3(num(r.estoque));
-  if (novo || est !== r3(+p.estoque || 0)) row.estoque = est; // só manda o estoque se mudou (não apaga vendas de outros caixas)
+  // na troca de jeito, o que outro caixa vendeu com esta janela aberta também conta
+  const agora = S.produtos.find(x => x.id === p.id), lido = troca && agora && r3(num(r.estoque)) === r3(+p.estoque || 0) ? +agora.estoque || 0 : num(r.estoque);
+  const est = troca && base === 'un' ? Math.round(lido * fx) : r3(lido * fx);
+  if (novo || troca || est !== r3(+p.estoque || 0)) row.estoque = est; // só manda o estoque se mudou (não apaga vendas de outros caixas)
   if (!row.id) delete row.id;
   try {
     const salvo = await API.salvar('produtos', row);
@@ -2500,7 +2703,7 @@ function abrirComanda(id) {
   const rap = S.produtos.filter(p => p.ativo !== false && !p.codigo).sort((a, b) => (ct[b.id] || 0) - (ct[a.id] || 0) || a.nome.localeCompare(b.nome)).slice(0, 16);
   const m = abrirModal({ titulo: `Comanda ${pega().numero}${pega().nome ? ' · ' + esc(pega().nome) : ''}`, larg: true,
     corpo: `<div class="cmd-busca"><input class="inp" id="cmdB" placeholder="Digite o nome ou bipe o código" autocomplete="off"><div id="cmdS" class="sugest" hidden></div></div>
-      <div class="rap-l cmd-rap">${rap.map(p => `<button class="rap" data-cr="${p.id}">${mini(p.foto)}<span>${esc(p.nome)}</span><small class="num">${brl(precoHoje(p))}${p.unidade === 'kg' ? '/kg' : ''}</small></button>`).join('')}</div>
+      <div class="rap-l cmd-rap">${rap.map(p => `<button class="rap" data-cr="${p.id}">${mini(p.foto)}<span>${esc(p.nome)}</span><small class="num">${precoTxt(p).join('')}</small></button>`).join('')}</div>
       <div id="cmdI" class="cmd-itens"></div>`,
     rodape: `<button class="bt" id="cmdX">${ic('x')} Cancelar comanda</button><span style="flex:1"></span><b class="num cmd-tot" id="cmdT"></b><button class="bt pri" id="cmdOk">Pronto</button>`,
     aoFechar: () => { cmdAberta = null; if (S.pagina === 'comandas') PG.comandas(); } });
@@ -2520,18 +2723,19 @@ function abrirComanda(id) {
   const muda = (k, d) => { const its = pega().itens.map(i => ({ ...i })), i = its.find(x => x.k === k); if (!i) return;
     i.qtd = r3(i.qtd + d); i.total = r2(i.qtd * i.preco); grava(its.filter(x => x.qtd > 0)); };
   const poe = async p => {
-    let q = 1;
-    if (p.unidade === 'kg') { const r = await formulario({ titulo: esc(p.nome), ok: 'Lançar', campos: [{ id: 'peso', label: `Peso, ${brl(precoHoje(p))} o kg`, tipo: 'decimal', obrig: true, auto: true, grande: true, ph: '0,350 ou 350 (gramas)' }] }); if (!r) return; q = pesoKg(r.peso); if (!(q > 0)) return; }
-    const its = pega().itens.map(i => ({ ...i })), pr = precoHoje(p), ex = p.unidade !== 'kg' && its.find(i => i.produto_id === p.id);
+    let q = 1, valor = null;
+    if (doisModos(p)) { const r = await escolherModo({ ...p, preco_dz: null }); if (!r) return; p = noModo(p, r.u); q = r.qtd; valor = r.valor ?? null; }
+    else if (p.unidade === 'kg') { const r = await pedirPeso(p); if (!r) return; q = r.qtd; valor = r.valor ?? null; }
+    const its = pega().itens.map(i => ({ ...i })), pr = precoHoje(p), ex = p.unidade !== 'kg' && its.find(i => i.produto_id === p.id && i.unidade !== 'kg');
     if (ex) { ex.qtd = r3(ex.qtd + q); ex.total = r2(ex.qtd * ex.preco); }
-    else its.push({ k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: p.unidade || 'un', qtd: r3(q), preco: pr, custo: +p.preco_custo || 0, total: r2(q * pr), ...(pr !== +p.preco_venda ? { promo: p.promo.pct } : {}) });
+    else its.push({ k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: p.unidade || 'un', qtd: r3(q), preco: pr, custo: +p.preco_custo || 0, total: valor ?? r2(q * pr), ...(valor != null ? { por_valor: true } : {}), ...(p.fator ? { fator: p.fator } : {}), ...(pr !== +p.preco_venda ? { promo: p.promo.pct } : {}) });
     grava(its); window.HREfeitos?.pula?.($('#cmdT', m.el));
   };
   $$('[data-cr]', m.el).forEach(b => b.onclick = () => { const p = S.produtos.find(x => x.id === b.dataset.cr); if (p) poe(p); });
   const inp = $('#cmdB', m.el), sug = $('#cmdS', m.el); let achados = [];
   const busca = () => { const t = semAcento(inp.value.trim().toLowerCase()); if (!t) { sug.hidden = true; achados = []; return; }
     achados = S.produtos.filter(p => p.ativo !== false && (p.codigo === inp.value.trim() || semAcento(p.nome.toLowerCase()).includes(t))).slice(0, 8);
-    sug.hidden = !achados.length; sug.innerHTML = achados.map((p, i) => `<button data-sg="${i}"><span>${esc(p.nome)}</span><b class="num">${brl(precoHoje(p))}</b></button>`).join('');
+    sug.hidden = !achados.length; sug.innerHTML = achados.map((p, i) => `<button data-sg="${i}"><span>${esc(p.nome)}</span><b class="num">${precoTxt(p).join('')}</b></button>`).join('');
     $$('[data-sg]', sug).forEach(b => b.onclick = () => { poe(achados[+b.dataset.sg]); inp.value = ''; busca(); inp.focus(); }); };
   inp.addEventListener('input', busca);
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (achados[0]) { poe(achados[0]); inp.value = ''; busca(); } } });
@@ -2979,7 +3183,7 @@ PG.relatorios = async () => {
   const maxF = Math.max(1, ...Object.values(por));
   const top = new Map();
   for (const v of ok) for (const i of v.itens) {
-    const k = i.produto_id || 'av:' + i.nome; const t = top.get(k) || { nome: i.nome, unidade: i.unidade, qtd: 0, valor: 0, lucro: 0 };
+    const k = (i.produto_id || 'av:' + i.nome) + '|' + (i.unidade || 'un'); const t = top.get(k) || { nome: i.nome, unidade: i.unidade, qtd: 0, valor: 0, lucro: 0 };
     t.qtd += i.qtd; t.valor += i.total; t.lucro += i.total - (+i.custo || 0) * i.qtd; top.set(k, t);
   }
   const todosP = [...top.values()].sort((a, b) => b.valor - a.valor), tops = todosP.slice(0, 15);
@@ -3014,7 +3218,7 @@ PG.relatorios = async () => {
         <p class="suave" style="font-size:12px;margin:6px 0 0">Dinheiro já descontado o troco.</p></div>
     </div>
     <div class="card"><h3>Mais vendidos</h3>${tops.length ? `<div class="tabela" style="box-shadow:none"><div class="tl cab" style="grid-template-columns:30px 1fr 110px 120px 120px"><span>#</span><span>Produto</span><span class="dir">Qtd</span><span class="dir">Vendido</span><span class="dir">Lucro</span></div>
-      ${tops.map((t, i) => `<div class="tl" style="grid-template-columns:30px 1fr 110px 120px 120px"><span class="suave">${i + 1}</span><span class="t1">${esc(t.nome)}</span><span class="dir num">${fmtEst(r3(t.qtd), t.unidade)}</span><b class="dir num">${brl(t.valor)}</b><span class="dir num bom">${brl(t.lucro)}</span></div>`).join('')}</div>` : '<p class="suave">Sem vendas no período.</p>'}</div>
+      ${tops.map((t, i) => `<div class="tl" style="grid-template-columns:30px 1fr 110px 120px 120px"><span class="suave">${i + 1}</span><span class="t1">${esc(t.nome)}</span><span class="dir num">${fmtQtd(r3(t.qtd), t.unidade)}</span><b class="dir num">${brl(t.valor)}</b><span class="dir num bom">${brl(t.lucro)}</span></div>`).join('')}</div>` : '<p class="suave">Sem vendas no período.</p>'}</div>
     ${(() => { const cs = ok.flatMap(v => (v.correcoes || []).map(c => ({ ...c, n: v.id.slice(0, 6).toUpperCase() }))); return cs.length ? `<div class="card"><h3>Itens tirados ou diminuídos no caixa <small class="suave">${cs.length} · ${brl(cs.reduce((t, c) => t + (+c.valor || 0), 0))}</small></h3><p class="suave" style="margin:0 0 8px;font-size:13px">Correções feitas antes de fechar a venda. Normal quando é erro de digitação; fique de olho se for muito.</p>${cs.slice(0, 40).map(c => `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${dataHora(c.em)} · <b>${esc(c.nome)}</b> ${fmtQtd(c.de, c.unidade)} → ${c.para ? fmtQtd(c.para, c.unidade) : 'tirado'} <small class="suave">· ${esc(c.por)} · venda ${c.n}</small></span><b class="num">${brl(c.valor)}</b></div>`).join('')}</div>` : ''; })()}
     <div class="duas">
       <div class="card"><h3>Repor estoque <button class="link" data-kpi="repor">ver todos</button></h3>${baixos.length ? baixos.map(p => `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${esc(p.nome)}</span><span class="tag ${+p.estoque <= 0 ? 'verm' : 'amb'}">${fmtEst(p.estoque, p.unidade)}${+p.estoque_min ? ` / mín. ${fmtEst(p.estoque_min, p.unidade)}` : ''}</span></div>`).join('') : '<p class="suave">Tudo abastecido.</p>'}</div>
@@ -3024,7 +3228,7 @@ PG.relatorios = async () => {
   ligarKpis(k => {
     if (k === 'repor' || k === 'vence') { prodFiltro.f = k === 'repor' ? 'baixo' : 'vence'; prodFiltro.t = ''; return ir('produtos'); }
     if (k === 'fiadoHoje') { cliFiltro.f = 'devendo'; cliFiltro.t = ''; return ir('fiado'); }
-    if (k === 'lucro') return listaNum('Lucro por produto', [...todosP].sort((a, b) => b.lucro - a.lucro).slice(0, 300).map(t => [t.nome, `${fmtEst(r3(t.qtd), t.unidade)} · vendeu ${brl(t.valor)}`, brl(t.lucro)]), ['Descontos dados', '− ' + brl(desc)], 'Sem vendas no período.');
+    if (k === 'lucro') return listaNum('Lucro por produto', [...todosP].sort((a, b) => b.lucro - a.lucro).slice(0, 300).map(t => [t.nome, `${fmtQtd(r3(t.qtd), t.unidade)} · vendeu ${brl(t.valor)}`, brl(t.lucro)]), ['Descontos dados', '− ' + brl(desc)], 'Sem vendas no período.');
     if (k === 'gastos') return listaNum('Gastos do período', [...gastos].sort((a, b) => (b.data || '').localeCompare(a.data || '')).map(g => [g.descricao || g.desc || g.categoria || 'Gasto', `${(g.data || '').split('-').reverse().slice(0, 2).join('/')} · ${g.categoria || 'Outros'}`, brl(g.valor)]), ['Sem contar compra de mercadoria', brl(gastoTotal)], 'Nenhum gasto anotado no período.');
     if (k === 'liq') return listaNum('Como chega no lucro líquido', [['Vendas', `${ok.length} vendas`, brl(fat)], ['Custo dos produtos', '', '− ' + brl(custo)], ['Gastos do período', '', '− ' + brl(gastoTotal)]], ['Lucro líquido', brl(lucro - gastoTotal)], '');
     numVendas(k, vs);
@@ -3103,6 +3307,9 @@ const cfgPedido = () => ({ bid: S.loja.id, loja: S.loja.nome || '', sistema: ehP
   enviado: (ped, id) => { if (DEMO) setTimeout(() => { filaRes.push({ ...ped, id, status: 'resolvido', resposta: ped.tipo === 'desligar' ? 'Pronto! Agora você liga e desliga isso em Ajustes › Funções do sistema.' : 'Pronto! Ajustamos do jeito que você pediu.', ir: ped.tipo === 'desligar' ? 'ajustes' : '' }); proximoRes(); }, 9000); } });
 const pedirHR = () => window.HRPedido ? HRPedido.abrir(cfgPedido()) : toast('Confira a internet e abra de novo', 'erro');
 if (window.HRAviso) HRAviso.espera = () => pilha.length || S.tour != null || pdvAtivo() || window.HRPedido?.aberto() || !!document.querySelector('.nov-fundo');
+function detalhesApp() {
+  abrirModal({ titulo: 'Detalhes do aplicativo', corpo: HRDetalhes.html({ marca: () => { const c = cfg(), cor = c.cor || '#3ecf8e'; return { nome: S.loja.nome, logo: S.loja.logo, cor, amb: HRAbertura.escura(cor), tema: HRModelo.tema, som: c.somAb, anim: c.animAb }; }, salva: async d => { await API.salvarLoja({ config: mesclar(S.loja.config || {}, d) }); aplicarMarca(); }, erro: () => toast('Não salvou. Confira a internet.', 'erro') }) });
+}
 PG.ajustes = () => {
   const c = cfg(), l = S.loja;
   $('#main').innerHTML = `<div class="pilha" style="max-width:900px">
@@ -3111,6 +3318,7 @@ PG.ajustes = () => {
       <div class="mod-l">${modulosDaLoja().map(m => `<label class="mod ${modOn(m.id) ? 'on' : ''}"><span class="mod-ic">${ic(m.ic)}</span><span class="mod-t"><b>${m.nome}</b><small>${m.x}</small></span>
         <input type="checkbox" class="sw-in" data-mod="${m.id}" ${modOn(m.id) ? 'checked' : ''} aria-label="${esc(m.nome)}"><span class="sw" aria-hidden="true"><i></i></span></label>`).join('')}</div>
       <div style="margin-top:14px">${NT.linha()}</div>
+      ${window.HRDetalhes ? `<button class="mod-pedir" id="aDet"><span>${ic('play')}</span><span><b>Detalhes do aplicativo</b><small>Som e animação de quando abre.</small></span>${ic('seta')}</button>` : ''}
       <button class="mod-pedir" id="aPedir"><span>${ic('balao')}</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande a foto da tela com a legenda: a gente ajusta pra você.</small></span>${ic('seta')}</button></div>
     <div class="card"><h3>${doRamo('Marca do mercadinho')}</h3><p class="suave" style="margin-top:0">A logo e a cor aparecem no sistema, no programa do computador, no app do dono e no cupom.</p>
       <div class="marca-ed"><div class="marca-logo">${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<span>${esc(iniciais(l.nome))}</span>`}</div>
@@ -3123,6 +3331,8 @@ PG.ajustes = () => {
       <div class="ent"><div class="ent-qr">${qrSvg(linkDono(), { margem: 2 })}</div><div><code class="link-dono">${esc(linkDono())}</code><div class="barra-ferr" style="margin-top:10px"><button class="bt" id="aCopDono">${ic('copiar')} Copiar link</button><a class="bt pri" target="_blank" rel="noopener" href="${waLink(S.loja.whatsapp || '', 'App do dono do ' + l.nome + ': ' + linkDono())}">${ic('whats')} Mandar pro meu WhatsApp</a></div></div></div></div>
 
     ${window.desktop?.impressoras ? `<div class="card"><h3>Impressora deste computador</h3><p class="suave" style="margin-top:0">O cupom sai direto nela, sem abrir janela. Vale só para este computador.</p><div class="linha"><select class="inp" id="aImpr"><option value="">Impressora padrão do Windows</option></select><button class="bt" id="aTesteImpr">${ic('imprimir')} Testar</button></div></div>` : ''}
+
+    <div class="card"><h3>Balança e produtos por quilo</h3><p class="suave" style="margin-top:0">Pode só digitar o valor que a balança mostra. Quando quiser, veja como passar para a etiqueta e só bipar.</p><button class="bt" type="button" id="aRapido">${ic('lampada')} Deixar o caixa mais rápido</button></div>
 
     <div class="card"><h3>Leitor de código e impressora</h3><p class="suave" style="margin-top:0">Ligue os dois no USB do computador do caixa e teste aqui.</p>
       <div class="eq-g"><div class="eq"><b>${ic('barras')} Leitor de código de barras</b><span class="suave">Clique no campo e bipe qualquer produto.</span>
@@ -3139,9 +3349,9 @@ PG.ajustes = () => {
     <div class="card"><h3>Dados do mercadinho (saem no cupom)</h3><form id="aLoja" class="grade">
       ${campoHTML({ id: 'nome', label: 'Nome', valor: l.nome, obrig: true })}${campoHTML({ id: 'cnpj', label: 'CNPJ (opcional)', valor: l.cnpj || '' })}
       ${campoHTML({ id: 'telefone', label: 'Telefone / WhatsApp', valor: l.telefone || '' })}${campoHTML({ id: 'endereco', label: 'Endereço', valor: l.endereco || '' })}
-      ${campoHTML({ id: 'cidade', label: 'Cidade', valor: l.cidade || '', ph: 'Ex.: Pilão Arcado - BA' })}${campoHTML({ id: 'pix', label: 'Chave Pix da loja', valor: l.pix || '', ph: 'CNPJ, CPF, celular, e-mail ou chave aleatória', ajuda: 'Na hora de receber no Pix, o caixa mostra o QR já com o valor da compra.' })}
+      ${campoHTML({ id: 'cidade', label: 'Cidade', valor: l.cidade || '', ph: 'Ex.: Pilão Arcado - BA' })}${campoHTML({ id: 'pix', label: 'Chave Pix da loja', valor: l.pix || '', ph: 'CNPJ, CPF, celular, e-mail ou chave aleatória', ajuda: 'Serve para a placa do balcão e para o QR com o valor.' })}
       ${campoHTML({ id: 'pix_nome', label: 'Nome de quem recebe o Pix', valor: l.pix_nome || '', ph: 'Como aparece no banco' })}
-      <div class="full"><button class="bt pri" type="submit">Salvar dados</button></div></form></div>
+      <div class="full"><button class="bt pri" type="submit">Salvar dados</button>${l.pix ? ` <button class="bt" type="button" id="aPlaca">${ic('imprimir')} Placa do Pix para o balcão</button>` : ''} <button class="bt" type="button" id="aJeito">Como o cliente paga no Pix</button></div></form></div>
 
     <div class="card"><h3>Caixa e cupom</h3><form id="aCfg" class="grade">
       ${campoHTML({ id: 'seg', label: 'Tipo do negócio', tipo: 'select', valor: c.segmento || 'mercadinho', opcoes: [['mercadinho', 'Mercadinho / mercearia'], ['padaria', 'Padaria (liga as encomendas)']] })}
@@ -3170,7 +3380,7 @@ PG.ajustes = () => {
       <p class="suave" style="margin-top:0">Baixe tudo o que o sistema guarda da loja (produtos, clientes, vendas, fiado, caixa) para guardar no computador ou no pen drive. Faça uma vez por mês. A caderneta do fiado também sai em planilha.</p>
       <div class="barra-ferr" style="margin:0"><button class="bt" id="aBackup">${ic('baixar')} Baixar cópia de tudo</button><button class="bt" id="aExpCli">Clientes do fiado (planilha)</button><a class="bt" href="privacidade.html?loja=${encodeURIComponent(S.loja.nome || '')}" target="_blank" rel="noopener">Privacidade e termos</a></div></div>
 
-    <div class="card"><h3>Sistema</h3><p class="suave" style="margin-top:0">HR Smart Mercado · versão ${VERSAO} · ${DEMO ? 'modo demonstração (dados só neste aparelho)' : 'conectado à nuvem HR Smart (Firebase)'} · plano: ${esc(S.loja.plano || '—')}${S.loja.vence_em ? ` até ${new Date(S.loja.vence_em + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</p>
+    <div class="card"><h3>Sistema</h3><div style="margin:0 0 8px -8px">${window.HRLoja?.selo?.() || ''}</div><p class="suave" style="margin-top:0">Atualiza sozinho quando ninguém está usando. Para conferir agora, toque na versão. · ${DEMO ? 'modo demonstração (dados só neste aparelho)' : 'conectado à nuvem HR Smart (Firebase)'} · plano: ${esc(S.loja.plano || '—')}${S.loja.vence_em ? ` até ${new Date(S.loja.vence_em + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</p>
       <div class="barra-ferr" style="margin:0">${DEMO ? '<button class="bt perigo" id="aReset">Apagar e recriar a demonstração</button>' : `<button class="bt perigo" id="aSair">${ic('sair')} Sair da conta da loja</button>`}</div></div>
   </div>`;
   $('#aLogo').onchange = e => {
@@ -3184,7 +3394,7 @@ PG.ajustes = () => {
     im.src = url;
   };
   $('#aSemLogo')?.addEventListener('click', async () => { await API.salvarLoja({ logo: '' }); aplicarMarca(); montarShell(); });
-  $('#aPedir').onclick = pedirHR;
+  $('#aPedir').onclick = pedirHR; $('#aDet')?.addEventListener('click', detalhesApp);
   $$('[data-mod]').forEach(inp => inp.onchange = async () => {
     const id = inp.dataset.mod, liga = inp.checked, m = MODULOS.find(x => x.id === id), lab = inp.closest('.mod');
     if (!liga && id === 'fiado') { const dev = S.clientes.reduce((t, c) => t + (+c.saldo > 0 ? +c.saldo : 0), 0);
@@ -3253,6 +3463,7 @@ PG.ajustes = () => {
   $('#aImp').onchange = e => importarProdutos(e.target.files[0]);
   $('#aBackup').onclick = baixarBackup;
   $('#aExpCli').onclick = () => baixarCSV('clientes_fiado.csv', [['nome', 'telefone', 'endereco', 'limite', 'saldo', 'autorizou_dados_em', 'cadastrado_em'], ...S.clientes.map(c => [c.nome, c.telefone || '', c.endereco || '', fmtN(+c.limite || 0), fmtN(+c.saldo || 0), c.consentimento_em || '', c.criado_em || ''])]);
+  $('#aRapido').onclick = caixaRapido; $('#aPlaca')?.addEventListener('click', placaPix); $('#aJeito').onclick = escolherJeitoPix;
   $('#aExp').onclick = () => baixarCSV('produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria', 'estoque_min', 'validade', 'codigo_balanca'],
     ...S.produtos.map(p => [p.codigo || '', p.nome, fmtN(p.preco_venda), fmtN(p.preco_custo), fmtN(p.estoque, 3), p.unidade, p.categoria || '', fmtN(p.estoque_min, 3), p.validade || '', p.codigo_balanca || ''])]);
   $('#aModelo').onclick = () => baixarCSV('modelo_produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria'], ['7891234567895', 'Arroz tipo 1 5kg', '27,90', '22,50', '20', 'un', 'Mercearia'], ['', 'Pão francês', '16,90', '9,00', '0', 'kg', 'Padaria']]);
@@ -3485,7 +3696,7 @@ async function semearDemo() {
     id: uid(), loja_id: lojaId, codigo: x[6] === 'kg' || (DEMO_TIPO === 'padaria' && !/Laticínios|Bebidas/.test(x[5]) && !/forma/i.test(x[0])) ? null : ean('789' + String(100000000 + i * 7919 + 4321).slice(-9)), nome: x[0],
     preco_venda: x[1], preco_custo: x[2], estoque: x[3], estoque_min: x[4], categoria: x[5], unidade: x[6] || 'un', codigo_balanca: x[7] ? String(x[7]).padStart(5, '0') : null,
     validade: x[8] != null ? dv(x[8]) : null, ativo: true, criado_em: agoraISO(), foto: fotoReal(x[0]) || fotoDemo(x[0], i),
-    ...(x[0] === 'Ovos brancos' ? { preco_dz: 9.9 } : x[0] === 'Banana prata' ? { preco_dz: 5, kg_dz: 1.4 } : {}),
+    ...(x[0] === 'Ovos brancos' ? { preco_dz: 9.9 } : x[0] === 'Banana prata' ? { preco_dz: 5, kg_dz: 1.4 } : DEMO_TIPO === 'padaria' && x[0] === 'Pão de queijo' ? { dois_modos: true, preco_alt: 2.5, kg_un: .05 } : {}),
   }));
   const C = [['Maria do Carmo', '(74) 99812-3344', 'Rua da Igreja, 45', 300, 86.4], ['João da Oficina', '(74) 99901-2211', 'Av. Beira Rio', 250, 241.1], ['Antônia Ribeiro', '(74) 99777-5566', '', 150, 0], ['Raimundo Nonato', '(74) 98855-0101', 'Povoado Brejo', 0, 37.8], ['Francisca Lima', '(74) 99620-7788', '', 200, 152.35]];
   const clientes = C.map(x => ({ id: uid(), loja_id: lojaId, nome: x[0], telefone: x[1], endereco: x[2] || null, limite: x[3], saldo: x[4], ativo: true, criado_em: agoraISO() }));
@@ -3735,16 +3946,16 @@ const visivel = q => [...$$(q)].find(e => e.getClientRects().length);
 const PASSOS_TELA = {
   pdv: [
     { alvo: '.scan', t: 'Bipou, entrou', x: 'O leitor lança o produto com o preço certo. Sem código? Digite o começo do nome e aperte Enter.' },
-    { alvo: '#rapidos', t: 'Sem código: um toque', x: 'Pão, fruta e o que é por quilo ficam em botões. O de quilo pede o peso.' },
+    { alvo: '#rapidos', t: 'Sem código: um toque', x: 'Pão, fruta e o que é por quilo ficam em botões. No de quilo, digite o valor da balança ou o peso.' },
     { alvo: '#itens', t: 'A lista da venda', x: 'Cada item com quantidade e valor. Lançou errado? Corrija na hora; depois de 3 minutos pede a senha do dono.' },
     { alvo: '.totbox', t: 'Total que se lê de longe', x: 'Letra grande pra quem atende e pra quem compra. O total soma sozinho a cada item.' },
-    { alvo: '#btFin', t: 'Receber', x: '<kbd>F2</kbd> abre o pagamento: dinheiro com troco calculado, cartão ou Pix com QR do valor.' },
+    { alvo: '#btFin', t: 'Receber', x: '<kbd>F2</kbd> abre o pagamento: dinheiro com troco calculado, cartão ou Pix, pela placa do balcão ou pela maquininha.' },
     { alvo: '.pdvk', t: 'Tudo pelo teclado', x: 'Quem está no caixa nem pega no mouse. Cada tecla mostra o que faz, e também dá pra tocar.' },
     { alvo: '#btFiscal', t: 'Fiscal: só com senha', x: 'Cancelar venda, mudar preço e sair desta tela pedem a senha do dono (<kbd>F12</kbd>). Ninguém mexe escondido.' },
   ],
   vender: [
     { alvo: '.scan', t: 'Comece por aqui', x: 'Bipe o código ou digite o nome. Vários iguais? Digite <b>3*</b> e bipe um só.' },
-    { alvo: '#rapidos', t: 'Sem código: um toque', x: 'O que não tem código de barras fica em botões. O de quilo pede o peso.' },
+    { alvo: '#rapidos', t: 'Sem código: um toque', x: 'O que não tem código de barras fica em botões. No de quilo, digite o valor da balança ou o peso.' },
     { alvo: '#btFin', t: 'Receber', x: '<kbd>F2</kbd> fecha a venda e baixa o estoque sozinho. Aceita dinheiro, cartão e Pix.' },
     { alvo: '#btFin', t: 'Cada um paga a sua parte', x: 'Mesa de quatro? Em <b>Dividir a conta</b>, cada um paga do seu jeito: Pix, dinheiro ou cartão.', se: () => modOn('dividir') },
     { alvo: '#btEspera', t: 'Cliente esqueceu algo?', x: '<kbd>F3</kbd> guarda a venda e libera o caixa pro próximo da fila. Depois é só puxar de volta.' },
@@ -3810,8 +4021,8 @@ const PASSOS_MERC = () => [
   { pg: 'vender', t: `Olá${MARCA_DEMO?.dono ? ', ' + esc(MARCA_DEMO.dono.split(' ')[0]) : ''}!`, x: `Este é o caixa do <b>${esc(S.loja.nome)}</b>. Em 2 minutos eu mostro como fica o dia a dia. Prefere mexer sozinho? Toque em <b>Explorar</b>. Use <b>Próximo</b> ou a seta <kbd>→</kbd> do teclado.`, voz: 'Olá! Este é o sistema do seu mercadinho. Em dois minutinhos eu te mostro como fica o dia a dia. Vamos lá?' },
   { pg: 'vender', alvo: '.scan', t: 'Bipou, entrou', x: 'O atendente só bipa o código de barras. O produto entra com o preço certo e o total vai somando, sem digitar nada.', fazTxt: 'Bipar 2 produtos', faz: async () => { for (const p of prodCod().slice(0, 2)) await digitarScan(p.codigo); } },
   { pg: 'vender', alvo: '.scan', t: 'Vários iguais? Digita 6* e bipa', x: 'Cliente levou 6 refrigerantes? Digita <b>6*</b> e bipa um só: entram os 6 de uma vez.', fazTxt: 'Lançar 6 de uma vez', faz: async () => { const p = prodCod()[2]; if (p) await digitarScan('6*' + p.codigo); } },
-  { pg: 'vender', alvo: '#rapidos', t: 'Pão, frios e fruta sem código', x: 'O que não tem código fica aqui em botões, os mais vendidos primeiro. Os de quilo pedem o peso; com balança etiquetadora, é só bipar a etiqueta dela.' },
-  { pg: 'vender', alvo: '#btFin', t: 'Pagamento: Pix com QR na hora', x: 'Aperta <kbd>F2</kbd> e escolhe Dinheiro (calcula o troco), Cartão, Pix ou Fiado. No Pix o QR Code já sai com o valor, o cliente só aponta o celular.', fazTxt: 'Abrir o pagamento', faz: async () => { if (!S.carrinho.length) { const p = prodCod()[0]; if (p) await digitarScan(p.codigo); } finalizar(); await espera(450); [...$$('.fundo button')].find(b => /^Pix/.test(b.textContent.trim()))?.click(); } },
+  { pg: 'vender', alvo: '#rapidos', t: 'Pão, frios e fruta sem código', x: 'O que não tem código fica aqui em botões, os mais vendidos primeiro. Nos de quilo, digite o valor da balança ou o peso. Com balança etiquetadora, é só bipar a etiqueta dela.' },
+  { pg: 'vender', alvo: '#btFin', t: 'Pagamento: Pix num toque', x: 'Aperta <kbd>F2</kbd> e escolhe Dinheiro (calcula o troco), Cartão, Pix ou Fiado. No Pix, o cliente lê a placa do balcão ou paga na maquininha. Recebeu? Um toque e a venda fecha.', fazTxt: 'Abrir o pagamento', faz: async () => { if (!S.carrinho.length) { const p = prodCod()[0]; if (p) await digitarScan(p.codigo); } finalizar(); await espera(450); [...$$('.fundo button')].find(b => /^Pix/.test(b.textContent.trim()))?.click(); } },
   { pc: true, pg: 'vender', alvo: '#btCli', t: 'Tela do cliente', x: 'Num segundo monitor virado pro cliente aparece cada produto, o total e o QR do Pix. Passa confiança e acaba discussão de preço.', fazTxt: 'Abrir a tela do cliente', faz: async () => abrirTelaCliente() },
   { pc: true, pg: 'vender', alvo: '[data-a=chegou]', t: 'Chegou mercadoria', x: 'Quando o fornecedor entrega, aperta <kbd>F10</kbd> e vai bipando: <b>30*</b> + código soma 30 no estoque. Produto novo se cadastra na hora, já com nome e foto.', fazTxt: 'Abrir a entrada', faz: async () => entradaMercadoria() },
   { pg: 'fiado', alvo: '#main', t: 'Fiado sem caderninho', x: 'Cada cliente tem sua ficha: quanto deve, desde quando e o limite. Recebe parcial e manda a cobrança pelo WhatsApp com um toque.' },
@@ -3825,8 +4036,8 @@ const PASSOS_PADARIA = () => [
   { pg: 'vender', t: `Olá${MARCA_DEMO?.dono ? ', ' + esc(MARCA_DEMO.dono.split(' ')[0]) : ''}!`, x: `Este é o sistema da <b>${esc(S.loja.nome)}</b>. Em 3 minutos eu mostro o dia a dia da padaria. Prefere mexer sozinho? Toque em <b>Explorar</b>.`, voz: 'Olá! Este é o sistema da sua padaria. Em três minutinhos eu te mostro o dia a dia. Vamos lá?' },
   { pg: 'vender', alvo: '#vivoChip', t: 'Um dia agitado, ao vivo', x: 'A Ana Paula está atendendo sozinha agora: veja as vendas entrando. Toque em <b>Ao vivo</b> pra pausar.' },
   { pg: 'vender', alvo: '.scan', t: 'Bipou, entrou', x: 'Leite, refrigerante, biscoito: o leitor lança com o preço certo. Digitar o começo do nome também acha.', fazTxt: 'Bipar 2 produtos', faz: async () => { for (const p of prodCod().slice(0, 2)) await digitarScan(p.codigo); } },
-  { pg: 'vender', alvo: '#rapidos', t: 'Toca e vende', x: 'Pão, salgado e café ficam em botões, os mais vendidos primeiro. O pão pergunta <b>quantos</b>; o de quilo pede o peso.' },
-  { pg: 'vender', alvo: '#btFin', t: 'Pix com QR na hora', x: '<kbd>F2</kbd> fecha a venda: dinheiro (calcula o troco), cartão, Pix com QR do valor ou fiado.' },
+  { pg: 'vender', alvo: '#rapidos', t: 'Toca e vende', x: 'Pão, salgado e café ficam em botões, os mais vendidos primeiro. O pão pergunta <b>quantos</b>. No de quilo, é só digitar <b>o valor que a balança mostra</b>.' },
+  { pg: 'vender', alvo: '#btFin', t: 'Pix num toque', x: '<kbd>F2</kbd> abre o pagamento: dinheiro com troco calculado, cartão, fiado ou Pix. No Pix, o cliente lê a placa do balcão ou paga na maquininha. Recebeu? Um toque e a venda fecha.' },
   { pg: 'vender', alvo: '#btFin', t: 'Cada um paga a sua parte', x: 'Mesa de quatro? Em <b>Dividir a conta</b>, cada um paga do seu jeito: Pix, dinheiro ou cartão.', mod: 'dividir' },
   { pc: true, pg: 'vender', alvo: '#btEspera', t: 'A fila não para', x: 'Cliente voltou pra pegar o leite? <kbd>F3</kbd> guarda a venda e você atende o próximo.' },
   { pc: true, pg: 'vender', alvo: '#btCli', t: 'Tela do cliente', x: 'Numa TV ou monitor virado pro balcão: cada produto com foto, o total e o QR do Pix.', fazTxt: 'Abrir', faz: async () => abrirTelaCliente() },
@@ -3926,5 +4137,6 @@ addEventListener('online', atualizarStatus);
 addEventListener('offline', atualizarStatus);
 try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch { }
 // versão nova entra sozinha com o caixa parado; com venda no carrinho, janela aberta ou gravação na fila, só avisa
-if (!DEMO) window.HRLoja?.atualiza({ ver: (import.meta.url.match(/[?&]v=(\d+)/) || [])[1], cache: 'mercadinho-', ocupado: () => !!(pilha.length || S.carrinho?.length || pendentes()) });
+// na demonstração também: é ela que fica aberta no computador de quem apresenta. A venda aberta fica guardada e volta igual
+window.HRLoja?.atualiza({ ver: (import.meta.url.match(/[?&]v=(\d+)/) || [])[1], cache: 'mercadinho-', logo: 1500, ocupado: () => !!(pilha.length || S.tour != null || pendentes()), guardado: () => !!S.carrinho?.length });
 boot();

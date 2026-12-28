@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script src="../kit/erros/erros.js?v=1" data-app="painel"></script>
 <meta property="og:type" content="website"><meta property="og:site_name" content="HR Smart"><meta property="og:title" content="Painel da HR Smart"><meta property="og:description" content="Clientes, mensalidades e cobranças."><meta property="og:image" content="https://hrsmart.app.br/kit/previas/painel-2.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HR Smart · Clientes e cobranças</title>
@@ -13,16 +13,17 @@
 <link rel="manifest" href="manifest.json?v=3">
 <link rel="icon" href="../kit/marca/hr-icone-192.png">
 <link rel="apple-touch-icon" href="../kit/marca/hr-icone-180.png">
-<link rel="stylesheet" href="css/painel.css?v=67">
+<link rel="stylesheet" href="css/painel.css?v=70">
 <link rel="stylesheet" href="css/cerebro.css?v=4">
+<link rel="stylesheet" href="css/sexta.css?v=3">
 <link rel="stylesheet" href="../kit/vidro.css?v=2">
-<link rel="stylesheet" href="../kit/instalar/instalar.css?v=2"><script src="../kit/instalar/instalar.js?v=6"></script><link rel="stylesheet" href="../kit/aviso/aviso.css?v=25"><script src="../kit/aviso/aviso.js?v=25"></script>
+<link rel="stylesheet" href="../kit/instalar/instalar.css?v=2"><script src="../kit/instalar/instalar.js?v=6"></script><link rel="stylesheet" href="../kit/aviso/aviso.css?v=25"><script src="../kit/aviso/aviso.js?v=72"></script>
 <script src="../kit/vidro.js?v=2" defer></script>
 <script src="../barbearia/firebase-config.js"></script>
 </head>
 <body>
-<div id="boot"><div class="intro anim"><div class="hrl" id="bootLogo" role="img" aria-label="HR Smart"></div><div class="marca big">HR<span>Smart</span></div><small class="intro-sub">Sistemas e automações</small></div></div>
-<script src="../kit/marca/logo-viva.js?v=2"></script><script src="../kit/abertura/som.js?v=1"></script><script>HRLogo.monta(document.getElementById("bootLogo"), { v: .85 }); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) HRSom.abre(HRLogo.BATE * .85);
+<div id="boot" style="--ab-luz:#6C7BFF"><div class="intro anim"><div class="hrl" id="bootLogo" role="img" aria-label="HR Smart"></div><div class="marca big">HR<span>Smart</span></div><small class="intro-sub">Sistemas e automações</small></div></div>
+<script src="../kit/marca/logo-viva.js?v=2"></script><link rel="stylesheet" href="../kit/abertura/viva.css?v=75"><script src="../kit/abertura/som.js?v=4"></script><script src="../kit/abertura/viva.js?v=78"></script><script>HRLogo.monta(document.getElementById("bootLogo"), { v: .85 }); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) HRSom.abre(HRLogo.BATE * .85);
 /* saída de emergência: a abertura nunca prende */ setTimeout(function () { var b = document.getElementById("boot"); if (!b || b.hidden || b.dataset.saindo) return; var d = document.createElement("div"); d.id = "bootPresa"; d.setAttribute("role", "alert"); d.style.cssText = "position:fixed;left:24px;right:24px;bottom:calc(36px + env(safe-area-inset-bottom));z-index:9;display:grid;gap:14px;justify-items:center;text-align:center;font-size:16px"; d.innerHTML = '<span>Está demorando mais que o normal.</span><button type="button" class="btn pri" style="min-height:54px;width:min(100%,340px)">Tentar de novo</button>'; d.querySelector("button").onclick = function () { location.reload(); }; b.append(d); }, 14000);</script>
 <div id="login" hidden></div>
 <div id="app" hidden>
@@ -31,6 +32,6 @@
   <nav id="nav"></nav>
 </div>
 <div id="sheet" hidden></div>
-<script>window.FB_COPIA = 1; window.FB_APP = 'painel';</script><link rel="stylesheet" href="../kit/chave/chave.css?v=1"><script src="../kit/natal/natal.js?v=2"></script><script src="../kit/natal/natal-chave.js?v=1"></script><link rel="stylesheet" href="../kit/botoes/botoes.css?v=1"><script src="../kit/botoes/botoes.js?v=1"></script><script type="module" src="js/painel.js?v=110"></script>
+<link rel="stylesheet" href="../kit/loja/loja.css?v=7"><script src="../kit/loja/loja.js?v=7"></script><script>window.FB_COPIA = 1; window.FB_APP = 'painel';</script><link rel="stylesheet" href="../kit/chave/chave.css?v=1"><script src="../kit/natal/natal.js?v=2"></script><script src="../kit/natal/natal-chave.js?v=1"></script><link rel="stylesheet" href="../kit/botoes/botoes.css?v=1"><script src="../kit/botoes/botoes.js?v=1"></script><script type="module" src="js/painel.js?v=121"></script>
 </body>
 </html>

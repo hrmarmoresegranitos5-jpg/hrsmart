@@ -4,3 +4,4 @@ app/build/
 app/src/main/assets/*.pv
 local.properties
 *.jks
+app/src/main/assets/vosk-*/

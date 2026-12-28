@@ -1,6 +1,6 @@
 // Cartão fidelidade digital do cliente (página pública, aberta pelo link que a barbearia manda no WhatsApp).
 // Lê só /barbearias/{bid}/cartoes/{token}: primeiro nome, selos, meta e prêmio. Nada de telefone ou histórico.
-import { DB } from './db.js?v=199';
+import { DB } from './db.js?v=200';
 import { esc, LS, aplicaCor } from './core.js?v=178';
 import { qrSvg } from './qr.js?v=115';
 
@@ -67,7 +67,7 @@ function desenhar(bar, c) {
       <button class="bt" id="btSalvar">${IC.baixar}Salvar na tela inicial</button>
       ${zap ? `<a class="bt" target="_blank" rel="noopener" href="https://wa.me/${zap.length <= 11 ? '55' + zap : zap}">${IC.zap}Falar com a barbearia</a>` : ''}
     </div>
-    <p class="rodape">${atual ? `Atualizado em ${atual.toLocaleDateString('pt-BR')} às ${atual.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · ` : ''}cada visita vale 1 selo<br><span>sistema HR Smart</span></p>`;
+    <p class="rodape">${atual ? `Atualizado em ${atual.toLocaleDateString('pt-BR')} às ${atual.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · ` : ''}cada visita vale 1 selo<br><a href="privacidade.html" target="_blank" rel="noopener" style="color:inherit">Privacidade</a> · <span>sistema HR Smart</span></p>`;
   // número de selos rola até o valor
   const el = $('#cont'), t0 = performance.now(), dur = 300 + agora * 140;
   (function rola(t) { const k = Math.min(1, (t - t0) / dur); el.textContent = Math.round(agora * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(rola); })(t0);

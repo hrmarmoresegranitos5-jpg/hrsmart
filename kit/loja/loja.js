@@ -30,12 +30,28 @@
   var ult = 0;
   addEventListener('hr-depois', function () { if (Date.now() - ult < 45000) return; ult = Date.now(); faixa('hrlj-d', 'Guardado neste aparelho', 'A internet está lenta. Vai para a nuvem sozinho quando ela voltar.', 5000); });
   addEventListener('hr-recusou', function () { faixa('hrlj-r', 'Uma alteração não foi salva', 'A nuvem recusou a última gravação feita sem internet. Confira o que você lançou.', 12000); });
-  /* 5) Atualiza sozinho quando ninguém está mexendo (regra 11). o = { ver, cache:'mercadinho-', ocupado(), antes() }
+  /* 6) Selo da HR com a versão: HRLoja.selo() devolve o botão. Discreto, na cor do texto. Diz se está em dia; com versão nova vira "Atualizar"; tocar procura na hora. */
+  var LOGO = '<svg viewBox="0 0 236 150" aria-hidden="true"><mask id="hrsl" maskUnits="userSpaceOnUse" x="0" y="0" width="236" height="150"><path fill="#fff" d="M0 0h236v150H0z"/><path stroke="#000" stroke-width="24" stroke-linecap="round" d="M46 108L162 47"/><circle cx="46" cy="108" r="19"/><circle cx="162" cy="47" r="21"/></mask><g mask="url(#hrsl)"><rect width="42" height="150" rx="4"/><path d="M88 0H174A47 47 0 0 1 174 94H126V146Q126 150 122 150H88Q84 150 84 146V4Q84 0 88 0Z"/><path d="M146 94H188L236 150H192Z"/></g><path stroke="currentColor" stroke-width="11" stroke-linecap="round" d="M46 108L162 47"/><circle cx="46" cy="108" r="11"/><circle cx="162" cy="47" r="13"/></svg>';
+  var est = { ver: '', nova: 0, conferiu: 0, texto: '' }, relogio = 0;
+  var frase = function () { return est.texto || (est.nova ? 'Atualizar' : !navigator.onLine ? 'sem internet' : est.conferiu ? 'atualizado' : 'conferindo'); };
+  var miolo = function () { return LOGO + '<span>' + (est.ver ? 'versão ' + est.ver + ' · ' : '') + '<b>' + frase() + '</b></span>'; };
+  function selo() { return '<button type="button" class="hr-selo' + (est.nova ? ' nova' : '') + '" data-hrselo title="Sistema HR Smart. Toque para procurar versão nova">' + miolo() + '</button>'; }
+  function pintaSelo(texto, ms) { est.texto = texto || ''; clearTimeout(relogio); if (ms) relogio = setTimeout(function () { pintaSelo(); }, ms); document.querySelectorAll('[data-hrselo]').forEach(function (b) { b.classList.toggle('nova', !!est.nova && !est.texto); b.innerHTML = miolo(); }); }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-hrselo]'); if (!b || est.vai) return; if (!window.HRLoja.procura) return;
+    if (!navigator.onLine) return pintaSelo('sem internet agora', 3000); est.vai = 1; pintaSelo('procurando');
+    window.HRLoja.procura().then(function (n) { if (n) return pintaSelo('atualizando'); est.vai = 0; est.conferiu = 1; pintaSelo('é a mais nova', 3500); }).catch(function () { est.vai = 0; pintaSelo('não consegui conferir', 3500); });
+  });
+  addEventListener('online', function () { pintaSelo(); }); addEventListener('offline', function () { pintaSelo(); });
+  /* 5) Atualiza sozinho quando ninguém está mexendo (regra 11). o = { ver, cache:'mercadinho-', ocupado(), guardado(), antes() }
+     guardado(): há trabalho aberto que volta igual depois de recarregar (venda no carrinho). Espera 30 min parado, para uma venda esquecida não segurar a versão velha para sempre.
      Parado 3 min (ou com o app em segundo plano) e nada aberto: entra na versão nova. Senão mostra um aviso com "Atualizar agora". */
   function atualiza(o) {
     if (!o.ver || location.protocol === 'file:') return; var mexeu = Date.now(), tocou = 0, voltou = Date.now(), nova = 0, visto = 0, adiou = 0, chave = 'hr_at_' + o.cache;
     ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { mexeu = Date.now(); tocou = 1; }, { passive: true, capture: true }); });
-    var livre = function () { var a = document.activeElement; return !(o.ocupado && o.ocupado()) && !(a && a.matches('input,textarea,select') && a.value); };
+    var re = o.re || /js\/app\.js\?v=(\d+)/;   // o.re: sistema com outro arquivo principal
+    est.ver = o.ver; var abriu = Date.now(); pintaSelo();
+    var livre = function () { var a = document.activeElement; if (o.guardado && o.guardado() && Date.now() - mexeu < 18e5 && (tocou || Date.now() - abriu > 3e4)) return false; return !(o.ocupado && o.ocupado()) && !(a && a.matches('input,textarea,select') && a.value); };
     function vai() {
       try { sessionStorage.setItem(chave, nova); if (o.antes) o.antes(); } catch (e) { }
       var fim = function () { location.reload(); }, sw = navigator.serviceWorker;
@@ -56,12 +72,14 @@
     }
     function confere() {
       if (!navigator.onLine || Date.now() - visto < 6e4) return tenta(); visto = Date.now();
-      fetch('index.html?nc=' + visto, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { var m = t.match(/js\/app\.js\?v=(\d+)/); if (m && +m[1] > +o.ver) nova = +m[1]; tenta(); }).catch(function () { });
+      fetch('index.html?nc=' + visto, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { var m = t.match(re); if (m) { est.conferiu = 1; if (+m[1] > +o.ver) { est.nova = nova = +m[1]; est.texto = ''; } pintaSelo(est.texto); } tenta(); }).catch(function () { });
     }
-    setTimeout(confere, 6000); setInterval(confere, 9e4); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { voltou = Date.now(); tocou = 0; visto = 0; } confere(); }); // voltou para o app e ainda não tocou em nada: entra na hora
+    setTimeout(confere, o.logo || 6000); setInterval(confere, 9e4); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { voltou = Date.now(); tocou = 0; visto = 0; } confere(); }); // voltou para o app e ainda não tocou em nada: entra na hora
     try { var k = 'hr_ver_' + o.cache, v = +localStorage.getItem(k) || 0; if (v && +o.ver > v) setTimeout(function () { faixa('hrlj-v', 'Sistema atualizado', 'Você já está na versão ' + o.ver + '.', 4000); }, 2500); localStorage.setItem(k, o.ver); } catch (e) { }
-    window.HRLoja.procura = function () { visto = 0; nova = 0; adiou = 0; try { sessionStorage.removeItem(chave); } catch (e) { } return fetch('index.html?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(/js\/app\.js\?v=(\d+)/); if (m && +m[1] > +o.ver) { nova = +m[1]; vai(); return true; } return false; }); }; window.HRLoja.versao = o.ver;
+    window.HRLoja.procura = function () { visto = 0; nova = 0; adiou = 0; try { sessionStorage.removeItem(chave); } catch (e) { } return fetch('index.html?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(re); if (m && +m[1] > +o.ver) { nova = +m[1]; vai(); return true; } return false; }); }; window.HRLoja.versao = o.ver;
     window.HRLoja._conf = function () { visto = 0; confere(); }; window.HRLoja._par = function () { mexeu = 0; };
   }
-  window.HRLoja = { lendo: lendo, semConexao: semConexao, atualiza: atualiza };
+  window.HRLoja = { lendo: lendo, semConexao: semConexao, atualiza: atualiza, selo: selo,
+    // sistema com atualizador próprio (barbearia): só informa a situação ao selo. e = { ver, nova, conferiu, procura }
+    situacao: function (e) { if (e.procura) window.HRLoja.procura = e.procura; ['ver', 'nova', 'conferiu'].forEach(function (k) { if (e[k] != null) est[k] = e[k]; }); if (e.nova) est.texto = ''; pintaSelo(est.texto); } };
 })();

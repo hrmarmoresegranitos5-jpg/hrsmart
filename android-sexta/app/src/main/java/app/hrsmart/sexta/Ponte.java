@@ -8,7 +8,7 @@ import org.json.JSONObject;
 
 import java.io.File;
 
-/** window.SextaNativo: o que a página da Sexta-feira pode pedir ao celular. */
+/** window.SextaNativo: o que a página do Sexta-feira pode pedir ao celular. */
 final class Ponte {
     private final Context c;
     private final boolean servico;
@@ -27,6 +27,9 @@ final class Ponte {
 
     /** Depois da próxima fala, grava a resposta sem precisar dizer "Sexta-feira" (sim/não da confirmação). */
     @JavascriptInterface public void ouvirResposta() { EscutaService s = EscutaService.inst; if (s != null) s.ouvirDepoisDeFalar = true; }
+
+    /** A página vai falar com a voz natural: a escuta espera até pronto(). */
+    @JavascriptInterface public void ocupar() { EscutaService s = EscutaService.inst; if (s != null) s.ocupado(); }
 
     /** Avisa que terminou sem falar nada (libera o microfone). */
     @JavascriptInterface public void pronto() { EscutaService s = EscutaService.inst; if (s != null && !Fala.falando()) s.livre(); }
@@ -52,6 +55,11 @@ final class Ponte {
 
     @JavascriptInterface public String abrirApp(String nome) { return Acoes.abrirApp(c, nome); }
 
+    /** Lanterna, som, música, alarme, timer e bateria. Devolve a frase para falar, ou "". */
+    @JavascriptInterface public String celular(String acao, String valor) { return Acoes.celular(c, acao, valor); }
+
+    @JavascriptInterface public void calar() { Fala.calar(); EscutaService s = EscutaService.inst; if (s != null) s.livre(); }
+
     @JavascriptInterface public String status() {
         SharedPreferences p = Acoes.prefs(c);
         try {
@@ -60,7 +68,8 @@ final class Ponte {
                     .put("querOuvir", p.getBoolean("ouvir", false))
                     .put("chave", !p.getString("pico", "").isEmpty())
                     .put("palavra", new File(c.getFilesDir(), "sexta.ppn").exists())
-                    .put("voz", !p.getString("perfil", "").isEmpty())
+                    .put("gratis", true)
+                    .put("voz", !p.getString("perfilV", "").isEmpty() || !p.getString("perfil", "").isEmpty() && !p.getString("pico", "").isEmpty())
                     .put("soMinhaVoz", p.getBoolean("soMinha", true))
                     .put("erro", p.getString("erro", ""))
                     .put("versao", BuildConfig.VERSION_NAME)
@@ -78,7 +87,7 @@ final class Ponte {
     @JavascriptInterface public void escolherPalavra() { if (!servico) MainActivity.acao(MainActivity::escolherPalavra); }
     @JavascriptInterface public void cadastrarVoz() { if (!servico) MainActivity.acao(MainActivity::cadastrarVoz); }
     @JavascriptInterface public void cancelarVoz() { MainActivity.cancelarCadastro = true; }
-    @JavascriptInterface public void apagarVoz() { Acoes.prefs(c).edit().remove("perfil").apply(); if (!servico) MainActivity.acao(MainActivity::reiniciarEscuta); }
+    @JavascriptInterface public void apagarVoz() { Acoes.prefs(c).edit().remove("perfil").remove("perfilV").apply(); if (!servico) MainActivity.acao(MainActivity::reiniciarEscuta); }
     @JavascriptInterface public void soMinhaVoz(boolean s) { Acoes.prefs(c).edit().putBoolean("soMinha", s).apply(); if (!servico) MainActivity.acao(MainActivity::reiniciarEscuta); }
     @JavascriptInterface public void permitirAtualizar() { if (!servico) MainActivity.acao(MainActivity::permitirAtualizar); }
     @JavascriptInterface public void bateria() { if (!servico) MainActivity.acao(MainActivity::pedirBateria); }

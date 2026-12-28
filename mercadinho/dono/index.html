@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR" data-gestos="act">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script src="../../kit/erros/erros.js?v=1" data-app="mercadinho"></script>
 <meta property="og:type" content="website"><meta property="og:site_name" content="HR Smart"><meta property="og:title" content="App do dono · Mercadinho HR Smart"><meta property="og:description" content="Vendas, lucro, gastos e fiado no celular."><meta property="og:image" content="https://hrsmart.app.br/kit/previas/mercadinho-dono.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#121212">
@@ -14,7 +14,7 @@
 <link rel="icon" href="../../kit/marca/apps/dono-192.png">
 <link rel="apple-touch-icon" href="../../kit/marca/apps/dono-180.png">
 <script src="../js/segmento.js?v=2"></script>
-<link rel="stylesheet" href="../css/app.css?v=19">
+<link rel="stylesheet" href="../css/app.css?v=40">
 <style>
 body{background:var(--bg)}
 .dono{max-width:720px;margin:0 auto;padding:0 14px calc(88px + env(safe-area-inset-bottom))}
@@ -57,22 +57,26 @@ body{background:var(--bg)}
 <style>.ct-r{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}.ct-r>div{padding:10px;border-radius:12px;background:var(--sup2);min-width:0}.ct-r small{display:block;color:var(--suave);font-size:12px}.ct-r b{font-size:15px;white-space:nowrap}.ct-r .verm b,.ct-verm{color:var(--verm-tx,var(--verm))}.ct-amb{color:var(--ambar-tx)}.ct-n{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:6px 0;min-height:44px;cursor:pointer}.ct-pg{min-height:44px;padding:0 14px}.d-alerta+.d-alerta{margin-top:10px}</style>
 <link rel="stylesheet" href="../css/acabamento.css?v=1">
 <link rel="stylesheet" href="../../kit/vidro-jateado/vidro-jateado.css?v=1">
-<link rel="stylesheet" href="../css/vidro-loja.css?v=1">
+<link rel="stylesheet" href="../css/vidro-loja.css?v=2">
 <script src="../../kit/vidro-jateado/vidro-jateado.js?v=1"></script>
 </head>
 <body>
+<link rel="stylesheet" href="../../kit/abertura/abertura.css?v=70"><link rel="stylesheet" href="../../kit/abertura/suave.css?v=70"><link rel="stylesheet" href="../../kit/abertura/viva.css?v=75"><script src="../../kit/abertura/som.js?v=4"></script><script src="../../kit/abertura/temas.js?v=1"></script><script src="../../kit/abertura/temas-loja.js?v=1"></script><script src="../../kit/abertura/viva.js?v=78"></script>
 <div id="app"><div class="splash"><div class="sp-logo" id="spLogo"></div><b id="spNome">Meu mercadinho</b><small>App do dono · HR Smart</small><i class="sp-barra"></i></div></div>
 <script>
 (function () { var m = null; try { m = JSON.parse(localStorage.getItem('mc_marca') || 'null'); } catch (e) {}
   var im = new Image(); im.alt = ''; im.src = (m && m.logo) || '../../kit/marca/apps/dono-192.png'; document.getElementById('spLogo').appendChild(im);
+  // abre com a marca e o tema da loja (Padrão HR 68 e 69); o som e a animação são os escolhidos no sistema do caixa
+  if (m && m.nome && window.HRAbertura) { var pad = false; try { pad = /[?&](tipo|app)=padaria\b/.test(location.search) || localStorage.getItem('mc_segmento') === 'padaria'; } catch (e) {} var ac = m.cor || '#3ecf8e'; HRAbertura.mostra({ nome: m.nome, sub: 'App do dono', logo: m.logo, cor: ac, amb: HRAbertura.escura(ac), tema: pad ? 'padaria' : 'mercadinho', som: m.som || (pad ? 'forno' : 'caixa'), anim: m.anim || 'tema' }, HRAbertura.vez('mcd_ab')); }
   if (!m) return; document.getElementById('spNome').textContent = m.nome || 'Meu mercadinho'; if (m.cor) document.documentElement.style.setProperty('--verde', m.cor); })();
 </script>
 <div id="modais"></div>
 <div id="toasts"></div>
-<link rel="stylesheet" href="../../kit/teste/teste.css?v=1"><script src="../../kit/teste/teste.js?v=4"></script><script src="../../kit/pedido/pedido.js?v=25"></script><link rel="stylesheet" href="../../kit/instalar/instalar.css?v=2"><script src="../../kit/instalar/instalar.js?v=6" data-convite></script>
+<link rel="stylesheet" href="../../kit/teste/teste.css?v=1"><script src="../../kit/teste/teste.js?v=4"></script><script src="../../kit/pedido/pedido.js?v=26"></script><link rel="stylesheet" href="../../kit/instalar/instalar.css?v=2"><script src="../../kit/instalar/instalar.js?v=6" data-convite></script>
 <script src="../firebase-config.js?v=6"></script>
 <link rel="stylesheet" href="../../kit/gestos/gestos.css?v=7"><script src="../../kit/gestos/gestos.js?v=7"></script>
 <style>:root{--atl-fundo:var(--sup);--atl-linha:var(--borda);--atl-toque:var(--sup2)}.card{position:relative}.d-l[data-puxa]{position:relative;z-index:2;background:var(--sup)}#dMain{overflow-x:clip}.modal>header{touch-action:none}</style>
-<script type="module" src="js/dono.js?v=16"></script>
+<link rel="stylesheet" href="../../kit/loja/loja.css?v=7"><script src="../../kit/loja/loja.js?v=7"></script>
+<script type="module" src="js/dono.js?v=19"></script>
 </body>
 </html>

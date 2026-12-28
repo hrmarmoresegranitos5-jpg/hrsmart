@@ -18,7 +18,7 @@ export function conversas(C) {
   const jaVi = (c, poe) => { try { const v = JSON.parse(localStorage.getItem('hr_cv_flut') || '[]'); if (poe) localStorage.setItem('hr_cv_flut', JSON.stringify([...v, c].slice(-200))); return v.includes(c); } catch { return false; } };
   function flutua() {
     if (!window.HRAviso) return; if (!S.prontos.has('clientes')) return setTimeout(flutua, 2000); (S.cvs || []).filter(x => falta(x) && !jaVi(x.c)).slice(0, 3).forEach(x => { jaVi(x.c, 1);
-      HRAviso.mostra({ id: 'cv' + x.c, tipo: 'ok', marca: x.empresa || RO.nome(x.ramo), titulo: `${x.dono || x.nome} se cadastrou`, texto: 'Teste grátis ou cliente fixo? Você decide.', tempo: 0, acoes: [{ t: 'Decidir', pri: 1, faz: () => ACT.cvDecide({ dataset: { c: x.c } }) }, { t: 'Depois', faz: () => { } }] }); });
+      HRAviso.mostra({ id: 'cv' + x.c, tipo: 'ok', marca: x.empresa || RO.nome(x.ramo), titulo: `${x.dono || x.nome} se cadastrou`, texto: 'Teste grátis ou cliente fixo? Você decide.', tempo: 12000, acoes: [{ t: 'Decidir', pri: 1, faz: () => ACT.cvDecide({ dataset: { c: x.c } }) }, { t: 'Depois', faz: () => { } }] }); });
   }
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.conversa) [500, 20000, 65000].forEach(t => setTimeout(carrega, t)); });   // o servidor pode levar até 1 minuto para mostrar a novidade na lista
   const volta = () => { if (!document.hidden && S.prontos.has('clientes') && Date.now() - ult > 6e4) carrega(); };

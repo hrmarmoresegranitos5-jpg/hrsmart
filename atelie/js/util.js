@@ -5,6 +5,8 @@ export const num = s => { if (typeof s === 'number') return s; s = String(s ?? '
 export const dec = (v, d = 2) => (+v || 0).toLocaleString('pt-BR', { maximumFractionDigits: d }), m2 = v => (+v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' m²';
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const hoje = () => ymd(new Date()), soma = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return ymd(x); }, dias = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
+// Dia de um registro no horário daqui: "2026-12-29T01:00Z" é dia 28 na Bahia. Data já pronta (2026-12-28) passa direto. Nunca cortar a hora com slice(0, 10).
+export const diaDe = s => !s ? '' : String(s).length > 10 ? ymd(new Date(s)) : String(s);
 export const dBr = d => d ? d.slice(0, 10).split('-').reverse().join('/') : '', dCurta = d => { if (!d) return ''; const n = dias(hoje(), d.slice(0, 10)); return n === 0 ? 'hoje' : n === 1 ? 'amanhã' : n === -1 ? 'ontem' : new Date(d.slice(0, 10) + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', ''); };
 export const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''), pri = n => String(n || '').trim().split(/\s+/)[0];
 export const tel = t => { t = String(t || '').replace(/\D/g, ''); return t.length > 11 && t.startsWith('55') ? t.slice(2) : t; }, telBr = t => { t = tel(t); return t.length < 10 ? t : `(${t.slice(0, 2)}) ${t.slice(2, -4)}-${t.slice(-4)}`; }, zap = (t, x) => `https://wa.me/${tel(t) ? '55' + tel(t) : ''}?text=${encodeURIComponent(x)}`;

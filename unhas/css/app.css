@@ -150,3 +150,5 @@ main{padding:14px 16px calc(116px + env(safe-area-inset-bottom));max-width:1180p
 
 .av-cx{margin-bottom:14px}.av-cx h2{margin-top:0}.av-cx footer{display:flex;gap:8px;margin-top:12px}.av-aj{margin-top:12px}.av-aj summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 @media (max-width:380px){.numeros button .dd{font-size:15px;letter-spacing:-.02em}}
+
+.lado-selo{margin-top:auto;padding-top:10px}.vers{display:grid;place-items:center}

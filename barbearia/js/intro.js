@@ -19,6 +19,12 @@
   }
   window.introMarca = function (m) {
     if (!m || !el.isConnected || foi || comecou) return;
+    // no sistema (não na página do cliente): a abertura é a da marca dele, com o som e a animação que ele escolheu
+    if (window.HRAbertura && window.HRModelo && m.nome) {
+      comecou = foi = true; var vez = .9; try { var h = new Date().toLocaleDateString('sv'); if (localStorage.getItem('bb_ab') === h && !/[?&]demo\b/.test(location.search)) vez = .6; localStorage.setItem('bb_ab', h); } catch (e) {}
+      HRAbertura.mostra({ nome: m.nome, sub: m.cidade || '', logo: m.logo, cor: m.cor || '#c9a35b', amb: '#121110', som: m.som || HRModelo.som, anim: m.anim || HRModelo.anim }, { v: vez, dura: reduz ? 700 : vez === .9 ? 2400 : 1500 });
+      el.remove(); return;
+    }
     if (!m.logo) return introHR(m);
     var p = String(m.nome || 'Barbearia').trim().split(/\s+/), sub = '';
     if (p.length > 1 && /^(barbershop|barbearia|barber|studio|salão|salao)$/i.test(p[p.length - 1])) sub = p.pop();
@@ -39,7 +45,7 @@
     var dom = (location.hostname.match(/^([a-z0-9-]+)\.hrsmart\.app\.br$/) || [])[1];
     var b = (location.search.match(/[?&]b=([^&]+)/) || [])[1] || (dom && dom !== 'www' ? dom : '');
     var cache = JSON.parse(localStorage.getItem(b ? 'bb_marca_' + b : 'bb_marca') || 'null');
-    if (demo && !b) cache = window.DemoMarca ? { nome: DemoMarca.nome, cidade: DemoMarca.bitt ? 'Pilão Arcado · BA' : 'Demonstração', logo: DemoMarca.logo } : null;
+    if (demo && !b) cache = window.DemoMarca ? { nome: DemoMarca.nome, cidade: DemoMarca.bitt ? 'Pilão Arcado · BA' : 'Demonstração', logo: DemoMarca.logo, cor: DemoMarca.cor } : null;
     if (cache) window.introMarca(cache);
   } catch (e) {}
   // primeira vez neste aparelho: espera os dados da barbearia (até 1,3 s); sem eles, abertura da HR Smart

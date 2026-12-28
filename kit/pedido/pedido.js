@@ -55,7 +55,7 @@
     catch (x) { console.error(x); b.disabled = false; b.textContent = t; erro(x.message === 'net' ? 'Sem internet. Seu pedido continua aqui: mande quando voltar.' : 'Não consegui mandar. Tente de novo.'); }
   }
   // ---------- teste grátis ----------
-  var dia = function (s) { var p = String(s).slice(0, 10).split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }, ymd = function (d) { return d.toLocaleDateString('sv'); };
+  var dia = function (s) { s = String(s); if (s.length > 10) { var x = new Date(s); return new Date(x.getFullYear(), x.getMonth(), x.getDate()); } var p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }, ymd = function (d) { return d.toLocaleDateString('sv'); };
   function teste(l, criado) { if (!l || l.plano !== 'teste') return null; var de = l.testeDe || criado; if (!de) return null; var n = +l.testeDias || 7, h = new Date(); h.setHours(0, 0, 0, 0); var f = n - Math.max(0, Math.round((h - dia(de)) / 864e5)), ate = dia(de); ate.setDate(ate.getDate() + n - 1); return { n: n, falta: f, ate: ymd(ate), valor: +l.valorMes || 0 }; }
   function avisaTeste(t, cfg) { // um aviso por dia, para o dono
     if (!t || t.falta < 1 || !window.HRAviso) return; var k = 'hr_teste_' + cfg.bid, h = ymd(new Date()), quer = localStorage.getItem(k + '_quer'); if (localStorage.getItem(k) === h) return; localStorage.setItem(k, h); if (quer && t.falta > 1) return;

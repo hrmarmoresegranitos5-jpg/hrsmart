@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR" data-gestos="act">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script src="../kit/erros/erros.js?v=1" data-app="mercadinho"></script>
 <meta property="og:type" content="website"><meta property="og:site_name" content="HR Smart"><meta property="og:title" content="Sistema do mercadinho · HR Smart"><meta property="og:description" content="Caixa com leitor, estoque, fiado e fechamento."><meta property="og:image" content="https://hrsmart.app.br/kit/previas/mercadinho.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
@@ -16,7 +16,7 @@
 <link rel="icon" href="../kit/marca/apps/mercadinho-192.png">
 <link rel="apple-touch-icon" href="../kit/marca/apps/mercadinho-180.png">
 <script src="js/segmento.js?v=2"></script>
-<link rel="stylesheet" href="css/app.css?v=37">
+<link rel="stylesheet" href="css/app.css?v=40">
 <link rel="stylesheet" href="../kit/vidro.css?v=2">
 <script src="../kit/vidro.js?v=2" defer></script>
 <link rel="stylesheet" href="../kit/efeitos.css?v=4">
@@ -28,11 +28,12 @@
 <link rel="stylesheet" href="css/cantos.css?v=1">
 <link rel="stylesheet" href="css/acabamento.css?v=1">
 <link rel="stylesheet" href="../kit/vidro-jateado/vidro-jateado.css?v=1">
-<link rel="stylesheet" href="css/vidro-loja.css?v=1">
+<link rel="stylesheet" href="css/vidro-loja.css?v=6">
 <link rel="stylesheet" href="../kit/irpara/irpara.css?v=1"><script src="../kit/irpara/irpara.js?v=1"></script>
 <script src="../kit/vidro-jateado/vidro-jateado.js?v=1"></script>
 </head>
 <body>
+<link rel="stylesheet" href="../kit/abertura/abertura.css?v=70"><link rel="stylesheet" href="../kit/abertura/suave.css?v=70"><link rel="stylesheet" href="../kit/abertura/viva.css?v=75"><link rel="stylesheet" href="../kit/abertura/detalhes.css?v=4"><script src="../kit/abertura/som.js?v=4"></script><script src="../kit/abertura/temas.js?v=1"></script><script src="../kit/abertura/temas-loja.js?v=1"></script><script src="../kit/abertura/viva.js?v=78"></script><script src="../kit/abertura/detalhes.js?v=4"></script>
 <div id="app"><div class="splash"><div class="sp-logo" id="spLogo"></div><b id="spNome">Mercadinho</b><small>Sistema HR Smart</small><i class="sp-barra"></i></div></div>
 <script>
 // Abertura com a logo, o nome e a cor do mercadinho (guardados do último acesso)
@@ -40,6 +41,11 @@
   if (q.has('demo')) m = { nome: q.get('loja') || (q.get('tipo') === 'padaria' ? 'Padaria' : 'Mercadinho') }; // demonstração: nunca a marca de outra loja
   var lg = document.getElementById('spLogo'), im = new Image(); im.alt = ''; im.src = (m && m.logo) || document.querySelector('link[rel=icon]').getAttribute('href'); lg.appendChild(im);
   if (window.HRVidroJateado) HRVidroJateado.aplicar({ cor: (m && m.corFundo) || '#7d8796', transp: m && m.transp, modo: m && m.fundo, logo: m && m.logo });
+  var pad = /[?&](tipo|app)=padaria\b/.test(location.search); try { pad = pad || (!q.has('demo') && localStorage.getItem('mc_segmento') === 'padaria'); } catch (e) {}
+  if (q.has('demo') && m && /doce\s*l[aá]r?/i.test(m.nome)) { m.logo = 'demo/doce-lar.png'; m.cor = '#ffc72c'; }
+  window.HRModelo = pad ? { estilo: 'delicado', tema: 'padaria', som: 'forno', anim: 'tema' } : { estilo: 'forte', tema: 'mercadinho', som: 'caixa', anim: 'tema' };
+  // a marca do cliente abre com o tema da loja (Padrão HR 68); por baixo o sistema já vai carregando
+  if (m && m.nome && window.HRAbertura) { var ac = m.cor || (q.has('demo') ? pad ? '#e0a45c' : '#ff8a3d' : '#3ecf8e'); HRAbertura.mostra({ nome: m.nome, logo: m.logo, cor: ac, amb: HRAbertura.escura(ac), tema: HRModelo.tema, som: m.som || HRModelo.som, anim: m.anim || HRModelo.anim }, HRAbertura.vez('mc_ab')); }
   if (!m) return; document.getElementById('spNome').textContent = m.nome || 'Mercadinho'; if (m.nome) document.title = m.nome;
   if (m.logo) document.querySelector('link[rel=icon]').href = m.logo; if (m.cor) document.documentElement.style.setProperty('--verde', m.cor); })();
 </script>
@@ -61,7 +67,7 @@
 <link rel="stylesheet" href="../kit/teste/teste.css?v=1"><script src="../kit/teste/teste.js?v=4"></script><link rel="stylesheet" href="../kit/instalar/instalar.css?v=2"><script src="../kit/instalar/instalar.js?v=6" data-convite></script>
 <link rel="stylesheet" href="../kit/apresentacao/apresentacao.css?v=2">
 <script src="../kit/apresentacao/apresentacao.js?v=2"></script>
-<link rel="stylesheet" href="../kit/loja/loja.css?v=2"><script src="../kit/loja/loja.js?v=2"></script><link rel="stylesheet" href="../kit/aviso/aviso.css?v=26"><link rel="stylesheet" href="../kit/pedido/pedido.css?v=25"><script src="../kit/aviso/aviso.js?v=26"></script><script src="../kit/pedido/pedido.js?v=25"></script>
-<link rel="stylesheet" href="../kit/chave/chave.css?v=1"><script src="../kit/natal/natal.js?v=2"></script><script src="../kit/natal/natal-chave.js?v=1"></script><link rel="stylesheet" href="../kit/botoes/botoes.css?v=1"><script src="../kit/botoes/botoes.js?v=1"></script><script type="module" src="js/app.js?v=88"></script>
+<link rel="stylesheet" href="../kit/loja/loja.css?v=7"><script src="../kit/loja/loja.js?v=7"></script><link rel="stylesheet" href="../kit/aviso/aviso.css?v=26"><link rel="stylesheet" href="../kit/pedido/pedido.css?v=25"><script src="../kit/aviso/aviso.js?v=72"></script><script src="../kit/pedido/pedido.js?v=26"></script>
+<link rel="stylesheet" href="../kit/chave/chave.css?v=1"><script src="../kit/natal/natal.js?v=2"></script><script src="../kit/natal/natal-chave.js?v=1"></script><link rel="stylesheet" href="../kit/botoes/botoes.css?v=1"><script src="../kit/botoes/botoes.js?v=1"></script><script type="module" src="js/app.js?v=93"></script>
 </body>
 </html>

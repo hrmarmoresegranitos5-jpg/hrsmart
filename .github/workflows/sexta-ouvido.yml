@@ -1,0 +1,35 @@
+# Testa o ouvido do app (OuvidoVosk.java) com gravações, fora do celular. Resultado no Release "sexta-ouvido".
+name: Sexta-feira · teste do ouvido
+on:
+  push:
+    paths: ['android-sexta/app/src/main/java/app/hrsmart/sexta/OuvidoVosk.java', 'android-sexta/teste/ouvido/**', '.github/workflows/sexta-ouvido.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ouvido:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Modelos e bibliotecas
+        run: |
+          (which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)) >/dev/null; pip install -q edge-tts==7.*
+          for z in vosk-model-small-pt-0.3 vosk-model-spk-0.4; do curl -fsSL -o $z.zip https://alphacephei.com/vosk/models/$z.zip && unzip -q $z.zip; done
+          curl -fsSLO https://repo1.maven.org/maven2/com/alphacephei/vosk/0.3.45/vosk-0.3.45.jar; curl -fsSLO https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.13.0/jna-5.13.0.jar
+          du -sh vosk-model-*; ls vosk-model-small-pt-0.3
+      - run: python android-sexta/teste/ouvido/gravar.py
+      - name: Testar
+        run: |
+          mkdir -p cls && javac -d cls -cp vosk-0.3.45.jar:jna-5.13.0.jar android-sexta/app/src/main/java/app/hrsmart/sexta/OuvidoVosk.java android-sexta/teste/ouvido/app/hrsmart/sexta/TesteOuvido.java
+          java -cp cls:vosk-0.3.45.jar:jna-5.13.0.jar app.hrsmart.sexta.TesteOuvido vosk-model-small-pt-0.3 vosk-model-spk-0.4 som 2>&1 | tee ouvido.txt
+      - name: Guardar o resultado
+        if: always()
+        run: |
+          [ -s ouvido.txt ] || echo "falhou antes do teste" > ouvido.txt
+          gh release view sexta-ouvido >/dev/null 2>&1 || gh release create sexta-ouvido --title "Sexta-feira · teste do ouvido" --notes "Resultado do último teste" --prerelease --latest=false
+          gh release upload sexta-ouvido ouvido.txt --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

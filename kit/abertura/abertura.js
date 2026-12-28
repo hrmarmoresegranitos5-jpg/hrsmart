@@ -9,6 +9,8 @@
   var SAI = +ab.dataset.saida || 260, t0 = Date.now(), MIN = reduz ? 0 : +ab.dataset.min || 1150, feito = false;
   if (reduz) ab.classList.add('ab-reduz');
   requestAnimationFrame(function () { ab.classList.add('ab-1'); });
+  // a abertura vira o app (viva.js: a logo voa até o topo e a tela sobe); sem viva.js, só some
+  function vai() { if (window.HRAbertura && HRAbertura.entra && !reduz) return HRAbertura.entra(ab); ab.classList.add('ab-sai'); setTimeout(function () { ab.remove(); }, reduz ? 0 : SAI); }
   function loginVisivel() { var c = document.getElementById('loginCard'); return c && !c.hidden; }
   function fim() {
     if (feito || b.classList.contains('auth-wait')) return; feito = true; mo.disconnect();
@@ -19,7 +21,7 @@
         setTimeout(function () { ab.classList.add('ab-fim'); }, reduz ? 0 : 900);
         olhaLogin();
       } else {
-        ab.classList.add('ab-sai'); setTimeout(function () { ab.remove(); }, reduz ? 0 : SAI);
+        vai();
       }
     }, espera);
   }
@@ -30,7 +32,7 @@
     var c = document.getElementById('loginCard'), pw2 = document.getElementById('pw2Label');
     var h = ab.querySelector('.ab-txt h2'), p = ab.querySelector('.ab-txt p');
     new MutationObserver(function () {
-      if (c.hidden) { b.classList.remove('ab-login'); ab.classList.add('ab-sai'); setTimeout(function () { ab.remove(); }, SAI); return; }
+      if (c.hidden) { if (ab.classList.contains('ab-entra')) return; b.classList.remove('ab-login'); vai(); return; }
       var novo = pw2 && !pw2.hidden;
       if (ab.classList.contains('ab-nova') === novo) return;
       ab.classList.add('ab-troca');
