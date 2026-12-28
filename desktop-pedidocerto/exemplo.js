@@ -26,9 +26,9 @@
     const L = S.loja, t = Date.now(), dia = d => { const x = new Date(PCBar.noite() + 'T12:00'); x.setDate(x.getDate() + d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
     Object.assign(L, { respeitarHorario: false, pausado: false, minimo: 0, whats: L.whats || '', pixChave: L.pixChave || '', happy: { dias: [0, 1, 2, 3, 4, 5, 6], ini: '17:00', fim: '19:00' },
       shows: [{ id: 'ex1', d: dia(0), h: '20:00', nome: 'Voz e violão', couvert: 10 }, { id: 'ex2', d: dia(3), h: '21:00', nome: 'Noite do forró', couvert: 15 }] });
-    const m = L.modulos = { ...(L.modulos || {}) }; for (const k of ['happy', 'comandas', 'shows', 'qrmesa', 'libcel', 'garrecebe', 'notamesa', 'oferece', 'estoque', 'clientes', 'entregadores', 'maior18', 'cozcaixa']) m[k] = true; m.calc = m.quente = m.encomendas = false;
+    const m = L.modulos = { ...(L.modulos || {}) }; for (const k of ['happy', 'comandas', 'comnum', 'shows', 'qrmesa', 'libcel', 'garrecebe', 'notamesa', 'oferece', 'estoque', 'clientes', 'entregadores', 'maior18', 'cozcaixa']) m[k] = true; m.calc = m.quente = m.encomendas = false;
     [['ba-caneca', 8], ['ba-copo', 7], ['ba-caip', 8]].forEach(([id, v]) => { const p = P(id); if (p) p.hh = v; });
-    S.entregadores = [{ nome: 'Zé', tel: '' }]; S.mesas.forEach(x => { x.status = 'livre'; x.abertaEm = 0; x.garcom = ''; x.serv = true; delete x.couv; delete x.contaEm; });
+    S.entregadores = [{ nome: 'Zé', tel: '' }]; S.mesas = S.mesas.filter(x => !x.cmd); S.mesas.forEach(x => { x.status = 'livre'; x.abertaEm = 0; x.garcom = ''; x.serv = true; delete x.couv; delete x.contaEm; });
     Object.assign(S, { pedidos: [], pagamentos: [], chamados: [], registro: [], espera: [], fones: [], rascunhos: {}, vendas: vendas(), clientes: {} });
     let id = 4100; const abre = (n, min, gar, origem, itens) => {
       const x = S.mesas.find(q => q.n === n); if (x.status === 'livre') Object.assign(x, { status: 'aberta', abertaEm: t - (min + 9) * MINUTO, garcom: gar });
@@ -42,6 +42,9 @@
     abre(9, 6, 'Ana', 'garçom Ana', [linha('ba-pastel', 1, '', 'pronto'), linha('ba-copo', 2, '', 'entregue')]);
     abre(11, 1, 'Ana', 'cliente', [linha('ba-copo', 3, 'Neto'), linha('ba-queijo', 1, 'Neto')]);
     abre(12, 46, 'João', 'garçom João', [linha('ba-spaten', 4, '', 'entregue'), linha('ba-frango', 1, '', 'entregue')]); S.mesas.find(x => x.n === 12).status = 'conta';
+    for (const [n, nc] of [[14, 'Marcos'], [22, '']]) S.mesas.push({ n: 1000 + n, cmd: 1, ...(nc ? { nc } : {}), codigo: novoCodigo(), status: 'livre', abertaEm: 0, garcom: '', serv: true });   // comanda avulsa (numero.js)
+    abre(1014, 17, 'Ana', 'garçom Ana', [linha('ba-hei330', 2, '', 'entregue'), linha('ba-frango', 1, '', 'entregue')]);
+    abre(1022, 8, 'João', 'garçom João', [linha('ba-caip', 2, '', 'entregue')]);
     S.chamados.push({ id: 'exc1', mesa: 2, tipo: 'garcom', em: t - MINUTO, ok: false });
     S.pedidos.push({ id: id += 7, tipo: 'delivery', modo: 'retirada', em: t - 11 * MINUTO, aceito: t - 10 * MINUTO, origem: 'cardápio online', agendado: false, cliente: { nome: 'Rafael (exemplo)', tel: '74900000002' }, taxa: 0, desc: 0, pag: 'Pix', pago: true, etapa: 'recebido', itens: [linha('ba-megab', 1, '', 'preparo'), linha('ba-coca', 1, '', 'preparo')] });
     const c = (k, nome, pedidos, pontos, dias) => { S.clientes['7490000000' + k] = { nome, pedidos, pontos, ultimo: t - dias * DIA_, consentimento_em: t - 60 * DIA_, ofertas_em: t - 60 * DIA_ }; };

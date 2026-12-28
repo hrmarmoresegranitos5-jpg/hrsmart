@@ -5,7 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 import mesclar from '../desktop-pedidocerto/mesclar.js';
 import nuvem from '../pedidocerto/nuvem.js';
 import painelAdmin from './painel-admin.html';
-import { novaChave, valeInscricao, mandar, novidades, chama, libera, AT, onde } from './avisos.js';
+import { NM, novaChave, valeInscricao, mandar, novidades, chama, libera, AT, onde } from './avisos.js';
 import { CONFIG, chavesGoogle, conferirToken } from './login.js';
 import { adminHR, limpaDados, apelido, RESERVADO } from './painel-hr.js';
 import { MARCAS } from './marcas.js';
@@ -202,7 +202,7 @@ export class Loja extends DurableObject {
     const id = String(d.id), t = Date.now(), foi = (o, por) => ({ titulo: `${o}: ${por} já está indo`, texto: 'Não precisa ir' });
     if (/^p\d+$/.test(id)) {
       const i = this.S.pedidos.findIndex(p => 'p' + p.id === id), p = this.S.pedidos[i], pr = p ? p.itens.filter(k => k.status === 'pronto') : []; if (!pr.length) return { titulo: 'Pedido já entregue', texto: 'Não precisa ir' };
-      const o = 'Mesa ' + p.mesa, dono = pr.every(k => k.leva) && pr[0].leva; if (dono && dono !== quem && t - pr[0].levaEm < 36e4) return foi(o, dono);
+      const o = NM(p.mesa), dono = pr.every(k => k.leva) && pr[0].leva; if (dono && dono !== quem && t - pr[0].levaEm < 36e4) return foi(o, dono);
       const l = this.S.pedidos.slice(); l[i] = { ...p, itens: p.itens.map(k => k.status === 'pronto' ? { ...k, leva: quem, levaEm: t } : k) }; this.mudar({ ...this.S, pedidos: l }); return { titulo: o + ' é sua', texto: 'Leve o pedido. Os outros já sabem' };
     }
     const i = this.S.chamados.findIndex(k => k.id === id), k = this.S.chamados[i]; if (!k || k.ok || !AT.includes(k.tipo)) return { titulo: 'Já foi resolvido', texto: 'Não precisa ir' };

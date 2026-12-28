@@ -43,7 +43,7 @@
   const parte = m => { const c = conta(m); return c.total > 0 ? Math.min(100, Math.round(c.pago / c.total * 100)) : 0; };
   function filtro() {
     const oc = S.mesas.filter(m => m.status !== 'livre'), pg = oc.filter(m => sit(m).k === 'paga').length, f = ui.gar.fil || '';
-     const B = [['', 'Todas', S.mesas.length], ['deve', 'Falta pagar', oc.length - pg], ['paga', 'Pagas', pg]];
+     const B = [['', 'Todas', PCNumero.vis().length], ['deve', 'Falta pagar', oc.length - pg], ['paga', 'Pagas', pg]];
     return `<div class="ct-fil" role="group" aria-label="Mostrar mesas">${B.map(([k, t, n]) => `<button class="chip ${f === k ? 'on' : ''}" aria-pressed="${f === k}" onclick="ui.gar.fil='${k}';ui.gar.mesa=null;render()">${t} <b>${n}</b></button>`).join('')}</div>${S.pagamentos.some(p => p.mesa != null && now() - p.em < 18 * 36e5) ? '<button class="btn ct-conf" onclick="PCContas.conferir()">Conferir saída do cliente</button>' : ''}`;
   }
   const passa = m => { const f = ui.gar.fil; if (!f) return true; const k = sit(m).k; return f === 'paga' ? k === 'paga' : k !== 'livre' && k !== 'paga'; };

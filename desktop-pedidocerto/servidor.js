@@ -252,7 +252,7 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
       restaurar(novo) { if (!novo || typeof novo !== 'object' || !novo.loja || !Array.isArray(novo.pedidos)) throw new Error('Este arquivo não é uma cópia do Pedido Certo'); mudar(tirarFotos(novo)); },
       // depois do treino: apaga pedidos, vendas e clientes de teste; cardápio, equipe, mesas, QR e ajustes continuam
       zerar() {
-        if (!S) return; const n = { ...S, mesas: S.mesas.map(m => { const { couv, contaEm, ...r } = m; return { ...r, status: 'livre', abertaEm: 0, garcom: '', serv: true }; }) };
+        if (!S) return; const n = { ...S, mesas: S.mesas.filter(m => !m.cmd).map(m => { const { couv, contaEm, ...r } = m; return { ...r, status: 'livre', abertaEm: 0, garcom: '', serv: true }; }) };
         for (const k of ['pedidos', 'chamados', 'pagamentos', 'vendas', 'registro', 'reservas', 'espera', 'fones']) if (Array.isArray(n[k])) n[k] = []; n.clientes = {}; if (n.rascunhos) n.rascunhos = {};
         mudar(n);
       },
