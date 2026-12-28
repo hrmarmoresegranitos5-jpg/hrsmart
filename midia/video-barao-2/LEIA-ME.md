@@ -1,2 +1,2 @@
-# Vídeo "como o sistema funciona" do Barão (28/12/2026, 54 s)
-Filma o programa de verdade (`desktop-pedidocerto`, noite de exemplo): cada cena liga um servidor próprio, e notebook e celular se falam de verdade. Voz: ramo `voz-barao2-pedido` → `voz-barao2-pronta`, roteiro em `midia/roteiro-barao-2.json`. A cena `passo` (comanda pelo número e maquininha) é plano, ainda não existe no sistema. `LADO=1|2` grava em dois processos.
+# Vídeo "como o sistema funciona" do Barão (28/12/2026, 57 s, refeito com a comanda pelo número)
+Filma o programa de verdade (`desktop-pedidocerto`, noite de exemplo): cada cena liga um servidor próprio, e notebook e celular se falam de verdade. Voz: ramo `voz-barao2-pedido` → `voz-barao2-pronta`, roteiro em `midia/roteiro-barao-2.json`. A cena `numero` é a função de verdade (`numero.js`). Só a cena `passo` (valor direto na maquininha) é plano, ainda não existe. `LADO=1|2` grava em dois processos.

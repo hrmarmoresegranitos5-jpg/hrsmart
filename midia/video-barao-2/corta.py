@@ -1,6 +1,8 @@
 # tira TODAS as pausas: começo, fim e meio das falas (Padrão HR 66), e acerta o tempo de cada palavra
 import json,soundfile as sf,numpy as np,sys
-R=sys.argv[1];T=json.load(open(R+'/tempos.json'));tot=0;MAX=.07
+R=sys.argv[1];V=json.load(open('tempos.json')) if len(sys.argv)>2 else {};T=json.load(open(R+'/tempos.json'));T={k:p for k,p in T.items() if len(sys.argv)<3 or k in sys.argv[2].split(',')}  # corta.py pasta [falas]: refaz só essas
+tot=0
+MAX=.07
 for k,p in T.items():
     y,sr=sf.read(f'vz/{k}.wav');h=int(.01*sr);n=len(y)//h
     e=np.array([np.sqrt((y[i*h:(i+1)*h]**2).mean()) for i in range(n)]);alto=e>max(.006,e.max()*.025)
@@ -30,4 +32,4 @@ for k,p in T.items():
         n=w[2].lower().strip('.,!?')
         for j in range(i,min(i+4,len(ws))):
             if ws[j].lower().strip('.,!?')==n:w[2]=ws[j];i=j+1;break
-json.dump(T,open('tempos.json','w'),ensure_ascii=False);print('fala',round(tot,1))
+json.dump({**V,**T},open('tempos.json','w'),ensure_ascii=False);print('fala',round(tot,1))

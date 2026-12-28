@@ -27,10 +27,11 @@ BIA="localStorage.setItem('pc_quem','Bia');sessionStorage.setItem('pc_quem_ok','
 C={
 'abre':dict(),
 'duas':dict(ap='alto',r='note',r2='gar',cap=0,tit='Notebook e celular juntos',prep=LIMPA+ACEITA+"save();"+CX('pedidos'),prep2=GAR,ev=[(.4,'tap',"[...document.querySelectorAll('.cmc')].find(c=>/Mesa 8/.test(c.innerText)).querySelector('.btn.ok')")],selo=(.52,'Chegou na hora!',1,1240,1)),
-'mesas':dict(cap=0,tit='Todas as mesas',r='gar',antes=LIMPA+'save();',prep=GAR+"scrollTo(0,"+TOP("document.querySelector('.ct-fil')",40)+")",ev=[(.42,'tap',bt('/^Falta pagar/','.chip')),(.72,'tap',"[...document.querySelectorAll('.gm')].find(e=>/^\\s*5\\b/.test(e.innerText))"),(.76,'rola',TOP("document.querySelector('.gpn')",24),.5)],selo=(.3,'8 ocupadas',1,1500)),
+'mesas':dict(cap=0,tit='Todas as mesas',r='gar',antes=LIMPA+'save();',prep=GAR+"scrollTo(0,"+TOP("document.querySelector('.ct-fil')",40)+")",ev=[(.42,'tap',bt('/^Falta pagar/','.chip')),(.72,'tap',"[...document.querySelectorAll('.gm')].find(e=>/^\\s*5\\b/.test(e.innerText))"),(.76,'rola',TOP("document.querySelector('.gpn')",24),.5)],selo=(.3,'10 abertas',1,1500)),
 'cliente':dict(cap=1,tit='Pede sem levantar',r='cli',m=11,ev=[(.26,'rola',TOP(CAT('Porções'),90),1.0),(.62,'tap',"document.querySelector('[data-add=\"ba-kibe\"]')"),(.84,'tap',"document.querySelector('.cartbar .btn')")],selo=(.48,'Com foto e preço',0,1500)),
 'libera':dict(cap=1,tit='Confere antes',r='gar',antes=LIMPA+'save();',pede=5,prep=GAR,ev=[(.24,'tap',"document.querySelector('#atQ .at-vou,#atQ button:not(.at-x)')"),(.62,'tap',"document.querySelector('#mbox .btn.ok')")],selo=(.7,'Liberado!',1,1330)),
 'lanca':dict(cap=1,tit='O garçom lança',r='gar',antes=LIMPA+'save();',prep=GAR+"ui.gar.mesa=5;ui.gar.lancando=true;render();scrollTo(0,0)",ev=[(.2,'tap',bt('/^Beto$/')),(.4,'js',bt('/^Porções$/')+'.click()'),(.64,'tap',"[...document.querySelectorAll('button,.pc,.gp')].find(b=>/^Porção de kibe/.test(b.innerText.trim())&&b.offsetParent)"),(.84,'tap',bt('/^Adicionar ·/','#mbox button'))],selo=(.9,'Na conta do Beto!',1,1330)),
+'numero':dict(cap=1,tit='Comanda pelo número',r='gar',antes=LIMPA+'save();',prep=GAR+"scrollTo(0,"+TOP("document.querySelector('.nu-bt')",330)+")",ev=[(.2,'tap',"document.querySelector('.nu-bt')"),(.4,'tap',"document.querySelector('.nu-t .btn:nth-child(1)')"),(.52,'tap',"document.querySelector('.nu-t .btn:nth-child(4)')"),(.74,'tap',"document.querySelector('.nu-l')"),(.76,'rola',TOP("document.querySelector('.gpn')",24),.4)],selo=(.82,'Achou!',1,1500)),
 'caixa':dict(ap='note',cap=2,tit='Tocou, foi',r='note',antes=LIMPA+'save();',prep=CX('pedidos'),cam=[(.04,1.6,'.cmc.nv')],ev=[(.34,'tap',"document.querySelector('.cmc.nv .btn.ok')"),(.68,'tap',"document.querySelector('.cmc.nv .btn.ok')")],selo=(.42,'Foi pra cozinha!',1,1500)),
 'cozinha':dict(ap='note',cap=2,tit='O mais antigo primeiro',r='note',antes=LIMPA+ACEITA+'save();',prep="ui.coz.setor='todos';setView('cozinha');tvAbre();",cam=[(.3,1.5,'.kc')],selo=(.55,'Com o tempo',0,1500)),
 'conta':dict(cap=3,tit='Só a sua parte',r='cli',m=5,prep=BIA+"contaCliente(5)",ev=[(.36,'tap',bt('/^Minha parte/','#mbox button')),(.8,'tap',bt('/^(Chamar para pagar|Pagar) R/','#mbox button'))],selo=(.46,'Só o que é dela',1,400)),
@@ -68,7 +69,7 @@ with sync_playwright() as P:
             f=p.frame(name='um');f2=p.frame(name='dois') if app2 else None;fs=[q for q in(f,f2) if q]
             for q in fs:q.wait_for_selector('#app *',state='attached')
             p.wait_for_timeout(6500)
-            for q in fs:q.add_style_tag(content='#exQ,.ajuda,.cookie,.avdemo{display:none!important}::-webkit-scrollbar{display:none}html{scrollbar-width:none;scroll-behavior:auto!important}'+('#atQ{display:none!important}' if k in('mesas','lanca') else ''))
+            for q in fs:q.add_style_tag(content='#exQ,.ajuda,.cookie,.avdemo{display:none!important}::-webkit-scrollbar{display:none}html{scrollbar-width:none;scroll-behavior:auto!important}'+('#atQ{display:none!important}' if k in('mesas','lanca','numero') else ''))
             for q in fs:q.evaluate("(()=>{const e=[...document.querySelectorAll('button,a')].find(b=>b.textContent.trim()==='Agora não');e&&e.click()})()")
             for q in fs:q.evaluate("document.querySelectorAll('img').forEach(i=>{i.loading='eager'})")
             if o.get('prep2'):f2.evaluate(o['prep2']+';0')
