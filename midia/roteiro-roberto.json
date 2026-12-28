@@ -1,12 +1,22 @@
 [
  [
-  "9c283ce0",
-  "Bom dia, minha filha. Eu não sei ler direito não. Eu quero um arroz de cinco quilos, e meio quilo de carne moída.",
+  "a099997f",
+  "Ô minha filha. Eu não sei ler direito não. Eu quero um arroz de cinco quilos, e meio quilo de carne moída.",
   "cli"
  ],
  [
-  "8dc1e4a8",
-  "Oi, Seu Zé! Sou a atendente virtual do Armazém Roberto. Anotei 1 Arroz branco de 5 quilos e 500 gramas de Carne moída de primeira. Vai precisar de feijão também? Tenho Feijão carioca de 1 quilo, por 7 reais e 49 centavos.",
+  "383fecb3",
+  "Bom dia, Seu Zé! Que alegria falar com você! Sou a atendente virtual do Armazém Roberto. Anotei 500 gramas de Carne moída de primeira. Sobre arroz de 5 quilos, qual você quer? Número 1: Arroz branco Fazenda de 5 quilos, por 26 reais e 90 centavos; Número 2: Arroz branco Tio João de 5 quilos, por 31 reais e 90 centavos.",
+  "at"
+ ],
+ [
+  "4150a72b",
+  "Me dê o da marca Fazenda.",
+  "cli"
+ ],
+ [
+  "b5062baf",
+  "Anotei 1 Arroz branco Fazenda de 5 quilos. Vai precisar de feijão também? Tenho Feijão carioca Kicaldo de 1 quilo, por 7 reais e 49 centavos.",
   "at"
  ],
  [
@@ -15,8 +25,8 @@
   "cli"
  ],
  [
-  "91b5e082",
-  "Anotei 1 Feijão carioca de 1 quilo. Vai precisar de macarrão também? Tenho Macarrão espaguete de 500 gramas, por 4 reais e 19 centavos.",
+  "1dd888d3",
+  "Anotei 1 Feijão carioca Kicaldo de 1 quilo. Vai precisar de macarrão também? Tenho Macarrão espaguete Vitarella de 500 gramas, por 4 reais e 19 centavos.",
   "at"
  ],
  [
@@ -35,8 +45,8 @@
   "cli"
  ],
  [
-  "b1efbd45",
-  "Confere pra mim: 1 Arroz branco de 5 quilos; 500 gramas de Carne moída de primeira; 1 Feijão carioca de 1 quilo. Entrega: rua da igreja, casa amarela. A taxa é 3 reais. Pagamento: Dinheiro, troco para 100 reais. Total aproximado: 56 reais e 84 centavos. O valor certo sai depois de pesar. Posso mandar separar?",
+  "96ee5b53",
+  "Confere pra mim: 1 Arroz branco Fazenda de 5 quilos; 500 gramas de Carne moída de primeira; 1 Feijão carioca Kicaldo de 1 quilo. Entrega: rua da igreja, casa amarela. A taxa é 3 reais. Pagamento: Dinheiro, troco para 100 reais. Total aproximado: 56 reais e 84 centavos. O valor certo sai depois de pesar. Posso mandar separar?",
   "at"
  ],
  [
@@ -45,8 +55,18 @@
   "cli"
  ],
  [
-  "f759eb14",
-  "Pronto! Seu pedido já está na fila para separar. Quando sair para entrega, eu aviso.",
+  "ce7fc15c",
+  "Pronto! Seu pedido já está na fila para separar. Quando sair para entrega, eu aviso. Muito obrigada pela preferência!",
+  "at"
+ ],
+ [
+  "a2dea8fd",
+  "Boa tarde, Seu Zé! Que alegria falar com você! Sou a atendente virtual do Armazém Roberto. Anotei 500 gramas de Carne moída de primeira. Sobre arroz de 5 quilos, qual você quer? Número 1: Arroz branco Fazenda de 5 quilos, por 26 reais e 90 centavos; Número 2: Arroz branco Tio João de 5 quilos, por 31 reais e 90 centavos.",
+  "at"
+ ],
+ [
+  "dd0aa16a",
+  "Boa noite, Seu Zé! Que alegria falar com você! Sou a atendente virtual do Armazém Roberto. Anotei 500 gramas de Carne moída de primeira. Sobre arroz de 5 quilos, qual você quer? Número 1: Arroz branco Fazenda de 5 quilos, por 26 reais e 90 centavos; Número 2: Arroz branco Tio João de 5 quilos, por 31 reais e 90 centavos.",
   "at"
  ]
 ]
