@@ -913,7 +913,7 @@ function iniciar() {
   if (NATIVO) { quer = !!nst().ouvindo; render(); } else if (ls.get(K.ouvir) === '1' && !TOQUE()) ouvirLigar();
   if (vozIA() !== 'aparelho') setTimeout(() => prepararVoz(), 6000);
   // já liberou o microfone neste celular: volta a ouvir sozinho (na internet do chip, só se o ouvido já foi baixado)
-  if (TOQUE() && peloNome()) navigator.permissions?.query({ name: 'microphone' }).then(p => { if (p.state === 'granted' && !SERVICO && (ls.get(K.ouvidoOk) || navigator.connection?.type !== 'cellular')) ligarOuvido(true).then(() => { estado(S.estado); const c = $('.chips'); if (c) c.outerHTML = chips(); }); }).catch(() => { });
+  if (TOQUE() && peloNome()) navigator.permissions?.query({ name: 'microphone' }).then(p => { if (p.state === 'granted' && !SERVICO && (ls.get(K.ouvidoOk) || navigator.connection?.type !== 'cellular')) ligarOuvido(true).then(() => { estado(S.estado); $$('.chips').forEach(c => { c.outerHTML = chips(); }); }); }).catch(() => { });
 }
 function demo() {
   const H = hoje(), m = H.slice(0, 7), mm = (n) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return d.toISOString().slice(0, 7); }, venc = (mes, dia) => `${mes}-${String(dia).padStart(2, '0')}`;

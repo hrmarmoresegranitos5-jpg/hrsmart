@@ -61,10 +61,13 @@ body{background:var(--bg)}
 <script src="../../kit/vidro-jateado/vidro-jateado.js?v=1"></script>
 </head>
 <body>
+<link rel="stylesheet" href="../../kit/abertura/abertura.css?v=70"><link rel="stylesheet" href="../../kit/abertura/suave.css?v=70"><link rel="stylesheet" href="../../kit/abertura/viva.css?v=75"><script src="../../kit/abertura/som.js?v=4"></script><script src="../../kit/abertura/temas.js?v=1"></script><script src="../../kit/abertura/temas-loja.js?v=1"></script><script src="../../kit/abertura/viva.js?v=78"></script>
 <div id="app"><div class="splash"><div class="sp-logo" id="spLogo"></div><b id="spNome">Meu mercadinho</b><small>App do dono · HR Smart</small><i class="sp-barra"></i></div></div>
 <script>
 (function () { var m = null; try { m = JSON.parse(localStorage.getItem('mc_marca') || 'null'); } catch (e) {}
   var im = new Image(); im.alt = ''; im.src = (m && m.logo) || '../../kit/marca/apps/dono-192.png'; document.getElementById('spLogo').appendChild(im);
+  // abre com a marca e o tema da loja (Padrão HR 68 e 69); o som e a animação são os escolhidos no sistema do caixa
+  if (m && m.nome && window.HRAbertura) { var pad = false; try { pad = /[?&](tipo|app)=padaria\b/.test(location.search) || localStorage.getItem('mc_segmento') === 'padaria'; } catch (e) {} var ac = m.cor || '#3ecf8e'; HRAbertura.mostra({ nome: m.nome, sub: 'App do dono', logo: m.logo, cor: ac, amb: HRAbertura.escura(ac), tema: pad ? 'padaria' : 'mercadinho', som: m.som || (pad ? 'forno' : 'caixa'), anim: m.anim || 'tema' }, HRAbertura.vez('mcd_ab')); }
   if (!m) return; document.getElementById('spNome').textContent = m.nome || 'Meu mercadinho'; if (m.cor) document.documentElement.style.setProperty('--verde', m.cor); })();
 </script>
 <div id="modais"></div>
@@ -73,6 +76,6 @@ body{background:var(--bg)}
 <script src="../firebase-config.js?v=6"></script>
 <link rel="stylesheet" href="../../kit/gestos/gestos.css?v=7"><script src="../../kit/gestos/gestos.js?v=7"></script>
 <style>:root{--atl-fundo:var(--sup);--atl-linha:var(--borda);--atl-toque:var(--sup2)}.card{position:relative}.d-l[data-puxa]{position:relative;z-index:2;background:var(--sup)}#dMain{overflow-x:clip}.modal>header{touch-action:none}</style>
-<script type="module" src="js/dono.js?v=17"></script>
+<script type="module" src="js/dono.js?v=18"></script>
 </body>
 </html>

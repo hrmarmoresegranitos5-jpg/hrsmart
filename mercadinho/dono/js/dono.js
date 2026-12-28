@@ -134,7 +134,7 @@ async function boot() {
     if (fimT) lic = { ...lic, bloqueado: true, motivo: 'Seus dados estão guardados. Para continuar usando, fale com a HR Smart.' };
     if (lic?.bloqueado) return tela(`<h2>${lic.plano === 'teste' ? 'Seu teste grátis terminou' : 'Sistema suspenso'}</h2><p class="suave">${esc(lic.motivo || 'O acesso está suspenso no momento.')}</p>${lic.contato ? `<a class="bt pri bloco" target="_blank" rel="noopener" href="${waLink(lic.contato, `Oi! O sistema do ${S.merc.nome} ${lic.plano === 'teste' ? 'terminou o teste grátis e quero continuar.' : 'está suspenso.'}`)}">Falar com a HR Smart</a>` : ''}`);
     aplicarCor(S.merc.config?.cor); aplicarVidro(S.merc); document.title = 'Dono · ' + S.merc.nome;
-    try { LS.setItem('mc_marca', JSON.stringify({ nome: S.merc.nome, logo: S.merc.logo || '', cor: S.merc.config?.cor || '' })); } catch { }
+    try { const c = S.merc.config || {}; let ja = {}; try { ja = JSON.parse(LS.getItem('mc_marca') || '{}') || {}; } catch { } LS.setItem('mc_marca', JSON.stringify({ ...(ja.nome === S.merc.nome ? ja : {}), som: c.somAb || '', anim: c.animAb || '', nome: S.merc.nome, logo: S.merc.logo || '', cor: S.merc.config?.cor || '' })); } catch { }
     montar();
     const ativos = a => a.filter(x => x.ativo !== false && !x.desativado);
     DB.listen('produtos', a => { S.produtos = ativos(a); if (['estoque', 'resumo'].includes(S.aba)) pintar(); });

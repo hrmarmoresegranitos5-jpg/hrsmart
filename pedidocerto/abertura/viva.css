@@ -60,3 +60,6 @@
 .en-logo{position:fixed;z-index:2147483001;pointer-events:none;will-change:transform,opacity}.en-logo img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;box-shadow:0 10px 34px rgba(0,0,0,.28)}
 .en-onda{position:fixed;z-index:2147483000;width:200px;height:200px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 1.2px var(--l),0 0 14px 1px var(--l);will-change:transform,opacity}
 .ab-viva:not(.ab-2){z-index:2147482999}
+/* painel HR Smart: a abertura dele é o #boot */
+#boot.ab-entra{pointer-events:none;transition:none}#boot.ab-entra .marca,#boot.ab-entra .intro-sub{animation:none!important;transition:opacity .2s;opacity:0!important}.en-logo .hrl{width:100%;height:100%;margin:0;animation:none!important}
+#boot:has(.hrl){z-index:2147482999}
