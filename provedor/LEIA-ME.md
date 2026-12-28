@@ -5,7 +5,7 @@ Tudo é exemplo e fica só no aparelho (`dados.js`, localStorage `prov-demo-*`).
 Teste: `python3 testes/provedor.py [pasta dos prints]`. Vídeo: `midia/video-cactusnet/`.
 
 **Telas novas (27/12, `extra.js` e `extra.css`), pensadas para quem já usa outro sistema**. A ideia é ficar por cima do IXC, não trocar: rede, NFCom e Anatel continuam lá (`sistema` em `lojas/cactusnet.js`; vazio esconde essa parte).
-- **Pergunte ao sistema:** responde por regras com os dados do aparelho, escrito ou falado. **Atendente:** simulação por regras; o que ela faz (chamado, plano, prazo, passar para uma pessoa) muda o painel. Na instalação entram a IA e o WhatsApp de verdade.
+- **Pergunte ao sistema:** responde por regras com os dados do aparelho, escrito ou falado. **Atendente:** simulação por regras; o que ela faz (chamado, prazo, passar para uma pessoa) muda o painel. **Troca de plano é pedido:** quem confirma é a equipe. **Outro número:** pede o CPF antes de qualquer dado, 3 tentativas, e o CPF não fica escrito. O porquê e os custos da Meta estão em `PESQUISA-ATENDENTE.md`. Na instalação entram a IA e o WhatsApp de verdade.
 - **Cuidar:** sinal de hoje contra 30 dias atrás (3 ou mais clientes da mesma caixa = problema na caixa) e quem pode cancelar. Precisa do histórico de sinal da OLT ou do IXC para funcionar de verdade.
 - **Crescer:** portas livres, quem usa 90% do plano, chamar de volta. **Ligações:** divisão com o IXC e lista de clientes em CSV, só no aparelho, sem CPF, some no dia seguinte.
 
