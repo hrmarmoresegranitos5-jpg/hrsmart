@@ -7,6 +7,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { aplica, vazio, visao, ve, cuida, porLer, COL, FORMAS, PAPEIS, TEXTOS } from '../roberto/regras.js';
 import { entende, VIDEO } from '../roberto/atendente.js';
+import { falado, barulho } from '../roberto/fala.js';
 const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sorteia = (n, a = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789') => { let s = ''; while (s.length < n) for (const x of crypto.getRandomValues(new Uint8Array(n * 2))) if (x < 256 - 256 % a.length && s.length < n) s += a[x % a.length]; return s; };
 const resumo = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
@@ -27,6 +28,7 @@ export default {
       if (o && !lib) return js({ erro: 'Origem não permitida' }, 403);
       if (u.pathname === '/ws' && req.headers.get('Upgrade') === 'websocket') return lib ? L.fetch(req) : js({ erro: 'Origem' }, 403);
       let m; if (req.method === 'GET' && (m = u.pathname.match(/^\/a\/([A-Za-z0-9]{18})$/))) { const d = await L.acompanha(m[1]); return d ? js(d) : js({ erro: 'Não encontrado' }, 404); }
+      if (req.method === 'GET' && u.pathname.startsWith('/audio/')) { const a = await L.audio(decodeURIComponent(u.pathname.slice(7)), (req.headers.get('Authorization') || '').replace(/^Bearer /, '')); return a ? new Response(a.b, { headers: { ...h, 'Content-Type': a.t } }) : js({ erro: 'Este áudio não está mais disponível.' }, 404); }
       if (req.method === 'POST' && ['/ligar', '/equipe', '/entrar', '/sair', '/codigo', '/pessoa'].includes(u.pathname)) {
         const t = await req.text(); if (t.length > 4000) return js({ erro: 'Grande demais' }, 413); let d; try { d = JSON.parse(t); } catch { return js({ erro: 'Pedido inválido' }, 400); }
         return js(await L.acesso(u.pathname.slice(1), d || {}, (req.headers.get('Authorization') || '').replace(/^Bearer /, ''), req.headers.get('CF-Connecting-IP') || ''));
@@ -53,7 +55,7 @@ async function webhook(req, env, u, L) {
 export class Loja extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.q = ctx.storage.sql; this.tent = new Map(); this.ritmo = new Map();
-    for (const s of ['CREATE TABLE IF NOT EXISTS doc (c TEXT, id TEXT, v TEXT NOT NULL, h INTEGER NOT NULL, aberto INTEGER NOT NULL, PRIMARY KEY (c,id))', 'CREATE INDEX IF NOT EXISTS doc_h ON doc (c,h)', 'CREATE TABLE IF NOT EXISTS op (i TEXT PRIMARY KEY, h INTEGER NOT NULL)', 'CREATE TABLE IF NOT EXISTS pin (id TEXT PRIMARY KEY, sal TEXT, hash TEXT, erros INTEGER DEFAULT 0, ate INTEGER DEFAULT 0)', 'CREATE TABLE IF NOT EXISTS sessao (s TEXT PRIMARY KEY, id TEXT, h INTEGER)', 'CREATE TABLE IF NOT EXISTS aparelho (s TEXT PRIMARY KEY, h INTEGER)', 'CREATE TABLE IF NOT EXISTS codigo (s TEXT PRIMARY KEY, ate INTEGER)', 'CREATE TABLE IF NOT EXISTS envio (id TEXT PRIMARY KEY, tel TEXT, n INTEGER DEFAULT 0, quando INTEGER)', 'CREATE TABLE IF NOT EXISTS audio (id TEXT PRIMARY KEY, midia TEXT, tel TEXT, nome TEXT, n INTEGER DEFAULT 0, quando INTEGER)', 'CREATE TABLE IF NOT EXISTS vez (tel TEXT PRIMARY KEY, quando INTEGER)', 'CREATE TABLE IF NOT EXISTS uso (dia TEXT PRIMARY KEY, n INTEGER)', 'CREATE TABLE IF NOT EXISTS wam (w TEXT PRIMARY KEY, tel TEXT, m TEXT, h INTEGER)']) this.q.exec(s);
+    for (const s of ['CREATE TABLE IF NOT EXISTS doc (c TEXT, id TEXT, v TEXT NOT NULL, h INTEGER NOT NULL, aberto INTEGER NOT NULL, PRIMARY KEY (c,id))', 'CREATE INDEX IF NOT EXISTS doc_h ON doc (c,h)', 'CREATE TABLE IF NOT EXISTS op (i TEXT PRIMARY KEY, h INTEGER NOT NULL)', 'CREATE TABLE IF NOT EXISTS pin (id TEXT PRIMARY KEY, sal TEXT, hash TEXT, erros INTEGER DEFAULT 0, ate INTEGER DEFAULT 0)', 'CREATE TABLE IF NOT EXISTS sessao (s TEXT PRIMARY KEY, id TEXT, h INTEGER)', 'CREATE TABLE IF NOT EXISTS aparelho (s TEXT PRIMARY KEY, h INTEGER)', 'CREATE TABLE IF NOT EXISTS codigo (s TEXT PRIMARY KEY, ate INTEGER)', 'CREATE TABLE IF NOT EXISTS envio (id TEXT PRIMARY KEY, tel TEXT, n INTEGER DEFAULT 0, quando INTEGER, midia TEXT)', 'CREATE TABLE IF NOT EXISTS audio (id TEXT PRIMARY KEY, midia TEXT, tel TEXT, nome TEXT, n INTEGER DEFAULT 0, quando INTEGER)', 'CREATE TABLE IF NOT EXISTS vez (tel TEXT PRIMARY KEY, quando INTEGER)', 'CREATE TABLE IF NOT EXISTS uso (dia TEXT PRIMARY KEY, n INTEGER)', 'CREATE TABLE IF NOT EXISTS wam (w TEXT PRIMARY KEY, tel TEXT, m TEXT, h INTEGER)']) this.q.exec(s);
     this.S = vazio(); const antes = Date.now() - 3 * DIA, le = r => { for (const l of r) { const v = JSON.parse(l.v); if (l.c === 'loja' || l.c === 'seq') this.S[l.c] = v; else this.S[l.c][l.id] = v; } };
     le(this.q.exec("SELECT c,id,v FROM doc WHERE c IN ('loja','seq','prod','cli','bai','eq','par')")); le(this.q.exec("SELECT c,id,v FROM doc WHERE c='ped' AND (aberto=1 OR h>?)", antes)); le(this.q.exec("SELECT c,id,v FROM doc WHERE c='conv' AND h>?", Date.now() - 15 * DIA)); le(this.q.exec("SELECT c,id,v FROM doc WHERE c='dia' ORDER BY id DESC LIMIT 40")); le(this.q.exec("SELECT c,id,v FROM doc WHERE c='log' ORDER BY h DESC LIMIT 100"));
   }
@@ -62,7 +64,7 @@ export class Loja extends DurableObject {
   // uma ação = um efeito: o código da ação é gravado junto com o resultado
   faz(op, eu) {
     if (!/^[A-Za-z0-9_.:=+/-]{1,220}$/.test(op.i || '')) return { erro: 'Ação inválida.' }; if (this.um('SELECT 1 x FROM op WHERE i=?', op.i)) return { mudou: [] }; if (!this.S.loja) return { erro: 'Loja não criada.' };
-    const agora = Date.now(); op.h = eu.papel === 'sistema' ? Math.min(op.h || agora, agora) : Math.min(agora, Math.max(+op.h || agora, agora - 2 * DIA)); this.S.loja.zap = this.zap() ? 'api' : 'mao'; const tel = String(op.tel || '').replace(/\D/g, ''); if (tel && !Object.hasOwn(this.S.conv, tel)) { const c = this.um("SELECT v FROM doc WHERE c='conv' AND id=?", tel); if (c) this.S.conv[tel] = JSON.parse(c.v); }
+    const agora = Date.now(); op.h = eu.papel === 'sistema' ? Math.min(op.h || agora, agora) : Math.min(agora, Math.max(+op.h || agora, agora - 2 * DIA)); this.S.loja.zap = this.zap() ? 'api' : 'mao'; this.S.loja.tts = !!this.env.GOOGLE_TTS_KEY; const tel = String(op.tel || '').replace(/\D/g, ''); if (tel && !Object.hasOwn(this.S.conv, tel)) { const c = this.um("SELECT v FROM doc WHERE c='conv' AND id=?", tel); if (c) this.S.conv[tel] = JSON.parse(c.v); }
     let r; try { r = aplica(this.S, op, eu); } catch (e) { console.error('regra', op.t, e.message); this.recarrega(); return { erro: 'Não deu para fazer isso.' }; } if (r.erro) return r;
     this.ctx.storage.transactionSync(() => {
       this.q.exec('INSERT INTO op (i,h) VALUES (?,?)', op.i, agora);
@@ -89,7 +91,7 @@ export class Loja extends DurableObject {
   // ── a atendente ──
   async vezes() { const l = this.q.exec('SELECT tel,quando FROM vez WHERE quando<=? ORDER BY quando LIMIT 20', Date.now()).toArray(); await Promise.all(l.map(async v => { try { await this.responde(v.tel); } catch (e) { console.error('atendente', e?.message); } this.q.exec('DELETE FROM vez WHERE tel=? AND quando=?', v.tel, v.quando); })); }
   async responde(tel) {
-    const c = this.S.conv[tel]; if (!c || !cuida(this.S, c, Date.now())) return; const l = porLer(c); if (!l.length) return; const loc = l.findLast(m => m.loc)?.loc, ex = { loc, aovivo: !loc && l.some(m => m.tipo === 'aovivo') }, txt = l.filter(m => !m.loc && m.tipo !== 'aovivo').map(m => m.txt).join('\n'); let ia = '';
+    const c = this.S.conv[tel]; if (!c || !cuida(this.S, c, Date.now())) return; const l = porLer(c); if (!l.length) return; const loc = l.findLast(m => m.loc)?.loc, ex = { loc, aovivo: !loc && l.some(m => m.tipo === 'aovivo'), ruim: l.every(m => m.tipo === 'audioruim') }, txt = l.filter(m => !m.loc && !['aovivo', 'audioruim'].includes(m.tipo)).map(m => m.txt).join('\n'); let ia = '';
     const a = entende(this.S, c, txt, Date.now(), ex); if (!a.bom && txt && !/^\[Mandou/.test(txt)) { const t = await this.pensa(txt, c.at.q?.txt || ''); if (t) { const b = entende(this.S, c, t, Date.now(), ex); if (b.bom || b.itens > a.itens) ia = t; } }
     const id = 'v:' + porLer(c).at(-1)?.id; if (porLer(c).length !== l.length) return;   // chegou mais uma enquanto pensava: a próxima vez lê todas
     this.faz({ i: id, t: 'at.vez', tel, p: sorteia(18), ...(ia ? { ia } : {}) }, SIS);
@@ -102,6 +104,17 @@ export class Loja extends DurableObject {
       const d = typeof r.response === 'string' ? JSON.parse(r.response) : r.response; return (Array.isArray(d?.linhas) ? d.linhas : []).slice(0, 40).map(x => String(x).replace(/[\n\r]+/g, ' ').slice(0, 160)).join('\n');
     } catch (e) { console.error('ia', e?.message); return ''; }
   }
+  // voz da atendente: Google Chirp 3 HD, a mesma da Helena. Sai em OGG/Opus, que o WhatsApp mostra como mensagem de voz
+  async grava(txt) {
+    const r = await fetch((this.env.TTS_URL || 'https://texttospeech.googleapis.com') + '/v1/text:synthesize', { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': this.env.GOOGLE_TTS_KEY }, body: JSON.stringify({ input: { text: falado(txt).slice(0, 1800) }, voice: { languageCode: 'pt-BR', name: this.env.VOZ || 'pt-BR-Chirp3-HD-Leda' }, audioConfig: { audioEncoding: 'OGG_OPUS', speakingRate: +this.env.VOZ_RITMO || 0.94 } }) });
+    if (!r.ok) throw new Error('voz ' + r.status); const b = Uint8Array.from(atob((await r.json()).audioContent || ''), c => c.charCodeAt(0)); if (b.length < 200) throw new Error('voz vazia');
+    const f = new FormData(); f.append('messaging_product', 'whatsapp'); f.append('type', 'audio/ogg'); f.append('file', new Blob([b], { type: 'audio/ogg; codecs=opus' }), 'voz.ogg');
+    const u = await fetch(`${this.env.META_URL || 'https://graph.facebook.com/v23.0'}/${this.env.PHONE_ID}/media`, { method: 'POST', signal: AbortSignal.timeout(15000), headers: { Authorization: 'Bearer ' + this.env.WHATSAPP_TOKEN }, body: f }), d = await u.json().catch(() => ({})); if (!u.ok || !d.id) throw new Error('envio da voz ' + u.status); return String(d.id);
+  }
+  async ouvir(id, eu) {   // a equipe ouve o áudio original (a Meta guarda por 7 dias)
+    if (!eu || !['dono', 'atendente'].includes(eu.papel)) return null; const m = Object.values(this.S.conv).flatMap(c => c.msgs).find(m => m.id === id && m.midia); if (!m) return null;
+    const H = { Authorization: 'Bearer ' + this.env.WHATSAPP_TOKEN }, r = await fetch(`${this.env.META_URL || 'https://graph.facebook.com/v23.0'}/${encodeURIComponent(m.midia)}`, { headers: H }); if (!r.ok) return null; const a = await fetch((await r.json()).url, { headers: H }); return a.ok ? { b: await a.arrayBuffer(), t: a.headers.get('Content-Type') || 'audio/ogg' } : null;
+  }
   corpo(m, simples) {   // pedir localização usa o botão do próprio WhatsApp; o vídeo vai com o passo a passo na legenda
     if (!simples && m.tipo === 'pedeloc' && m.txt.length < 1000) return { type: 'interactive', interactive: { type: 'location_request_message', body: { text: m.txt }, action: { name: 'send_location' } } };
     if (!simples && m.tipo === 'video' && this.env.SITE) return { type: 'video', video: { link: this.env.SITE + VIDEO, caption: m.txt.slice(0, 1000) } }; return { type: 'text', text: { body: m.txt, preview_url: false } };
@@ -110,24 +123,26 @@ export class Loja extends DurableObject {
     if (this.indo) return; this.indo = true;
     try {
       let e; while ((e = this.um('SELECT * FROM envio WHERE quando<=? ORDER BY quando,rowid LIMIT 1', Date.now()))) {
-        const m = this.S.conv[e.tel]?.msgs.find(x => x.id === e.id); if (!m || m.st !== 'fila') { this.q.exec('DELETE FROM envio WHERE id=?', e.id); continue; } let st = 0, w = '';
-        try { const r = await fetch(`${this.env.META_URL || 'https://graph.facebook.com/v23.0'}/${this.env.PHONE_ID}/messages`, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { Authorization: 'Bearer ' + this.env.WHATSAPP_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ messaging_product: 'whatsapp', to: e.tel, ...this.corpo(m, e.n >= 100) }) }); st = r.status; const d = await r.json().catch(() => ({})); w = d.messages?.[0]?.id || ''; } catch { }
+        const m = this.S.conv[e.tel]?.msgs.find(x => x.id === e.id); if (!m || m.st !== 'fila') { this.q.exec('DELETE FROM envio WHERE id=?', e.id); continue; } let st = 0, w = '', som = e.midia || '';
+        if (m.voz && e.n < 100 && !som) try { som = await this.grava(m.txt); this.q.exec('UPDATE envio SET midia=? WHERE id=?', som, e.id); } catch (x) { console.error(x?.message); if (e.n < 2) { this.q.exec('UPDATE envio SET n=n+1, quando=? WHERE id=?', Date.now() + 1500, e.id); continue; } }   // sem voz depois de 3 tentativas: vai escrito, melhor que ficar muda
+        try { const r = await fetch(`${this.env.META_URL || 'https://graph.facebook.com/v23.0'}/${this.env.PHONE_ID}/messages`, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { Authorization: 'Bearer ' + this.env.WHATSAPP_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ messaging_product: 'whatsapp', to: e.tel, ...(som && e.n < 100 ? { type: 'audio', audio: { id: som, voice: true } } : this.corpo(m, e.n >= 100)) }) }); st = r.status; const d = await r.json().catch(() => ({})); w = d.messages?.[0]?.id || ''; } catch { }
         if (st >= 200 && st < 300) { this.q.exec('DELETE FROM envio WHERE id=?', e.id); if (w) this.q.exec('INSERT OR REPLACE INTO wam (w,tel,m,h) VALUES (?,?,?,?)', w, e.tel, e.id, Date.now()); this.faz({ i: 'e:' + e.id, t: 'msg.foi', tel: e.tel, id: e.id, st: 'ok' }, SIS); }
-        else if (st >= 400 && st < 500 && st !== 429 && e.n < 100 && ['pedeloc', 'video'].includes(m.tipo)) this.q.exec('UPDATE envio SET n=100, quando=? WHERE id=?', Date.now(), e.id);   // não aceitou o botão ou o vídeo: manda só o texto
+        else if (st >= 400 && st < 500 && st !== 429 && e.n < 100 && (som || ['pedeloc', 'video'].includes(m.tipo))) this.q.exec('UPDATE envio SET n=100, quando=? WHERE id=?', Date.now(), e.id);   // não aceitou o botão ou o vídeo: manda só o texto
         else if ((st >= 400 && st < 500 && st !== 429) || e.n >= 6 && e.n !== 100 && e.n < 100 || e.n >= 106) { console.error('meta', st); this.q.exec('DELETE FROM envio WHERE id=?', e.id); this.faz({ i: 'e:' + e.id, t: 'msg.foi', tel: e.tel, id: e.id, st: 'erro' }, SIS); }   // aparece na tela com "Enviar pelo WhatsApp"
         else this.q.exec('UPDATE envio SET n=n+1, quando=? WHERE id=?', Date.now() + 2000 * 2 ** (e.n % 100), e.id);
       }
     } finally { this.indo = false; } await this.acorda();
   }
+  vocabulario() { const c = {}; for (const d of Object.values(this.S.dia)) for (const k in d.vend) c[k] = (c[k] || 0) + d.vend[k]; const l = Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 25).map(x => x.replace(/\s+\d.*$/, '')); return ('Pedido de supermercado na Bahia, com quantidades: dois arroz de 5 quilos, um feijão, meio quilo de carne moída, três coca, troco pra cem, ' + l.join(', ')).slice(0, 700) + '.'; }   // ajuda a transcrição a escrever certo os produtos da loja
   async ouve() {   // áudio vira texto na IA da Cloudflare; se não der, avisa a equipe para ouvir no celular
     if (this.ouvindo) return; this.ouvindo = true;
     try {
       let a; while ((a = this.um('SELECT * FROM audio WHERE quando<=? ORDER BY quando LIMIT 1', Date.now()))) {
-        let txt = ''; try { const H = { Authorization: 'Bearer ' + this.env.WHATSAPP_TOKEN }, base = this.env.META_URL || 'https://graph.facebook.com/v23.0', r = await fetch(`${base}/${encodeURIComponent(a.midia)}`, { headers: H, signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error('midia ' + r.status); const b = await fetch((await r.json()).url, { headers: H, signal: AbortSignal.timeout(15000) }); if (!b.ok) throw new Error('arquivo ' + b.status); const u8 = new Uint8Array(await b.arrayBuffer()); if (u8.length > 8e6) throw new Error('grande'); let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); txt = String((await this.env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: btoa(s), language: 'pt', initial_prompt: 'Pedido de supermercado: arroz, feijão, quilo, carne moída, refrigerante.' })).text || '').trim(); } catch (e) { console.error('audio', e.message); }
-        if (!txt && a.n < 2) { this.q.exec('UPDATE audio SET n=n+1, quando=? WHERE id=?', Date.now() + 4000 * (a.n + 1), a.id); continue; }
-        this.faz({ i: 'w:' + a.id, t: 'msg.entra', id: a.id, tel: a.tel, nome: a.nome, tipo: txt ? 'audio' : '', txt: txt || '[Mandou um áudio. Ouça no WhatsApp da loja.]' }, SIS); this.q.exec('DELETE FROM audio WHERE id=?', a.id);
+        let txt = ''; try { const H = { Authorization: 'Bearer ' + this.env.WHATSAPP_TOKEN }, base = this.env.META_URL || 'https://graph.facebook.com/v23.0', r = await fetch(`${base}/${encodeURIComponent(a.midia)}`, { headers: H, signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error('midia ' + r.status); const b = await fetch((await r.json()).url, { headers: H, signal: AbortSignal.timeout(15000) }); if (!b.ok) throw new Error('arquivo ' + b.status); const u8 = new Uint8Array(await b.arrayBuffer()); if (u8.length > 8e6) throw new Error('grande'); let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); txt = String((await this.env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: btoa(s), language: 'pt', vad_filter: true, initial_prompt: this.vocabulario() })).text || '').trim(); } catch (e) { console.error('audio', e.message); }
+        if (barulho(txt)) txt = ''; if (!txt && a.n < 1) { this.q.exec('UPDATE audio SET n=n+1, quando=? WHERE id=?', Date.now() + 4000 * (a.n + 1), a.id); continue; }
+        this.faz({ i: 'w:' + a.id, t: 'msg.entra', id: a.id, tel: a.tel, nome: a.nome, midia: a.midia, tipo: txt ? 'audio' : 'audioruim', txt: txt || 'Áudio que não deu para entender' }, SIS); this.q.exec('DELETE FROM audio WHERE id=?', a.id);
       }
-    } finally { this.ouvindo = false; }
+    } finally { this.ouvindo = false; } await this.acorda();
   }
   limpa() { const h = Date.now(); this.q.exec('DELETE FROM op WHERE h<?', h - 4 * DIA); this.q.exec('DELETE FROM wam WHERE h<?', h - 4 * DIA); this.q.exec('DELETE FROM codigo WHERE ate<?', h); this.q.exec('DELETE FROM sessao WHERE h<?', h - 60 * DIA); this.q.exec("DELETE FROM doc WHERE c='conv' AND h<?", h - 90 * DIA); this.q.exec("DELETE FROM doc WHERE c='log' AND h<?", h - 365 * DIA); for (const [k, c] of Object.entries(this.S.conv)) if (c.h < h - 15 * DIA) delete this.S.conv[k]; for (const [k, p] of Object.entries(this.S.ped)) if (['fim', 'canc'].includes(p.st) && (p.hFim || p.h) < h - 3 * DIA && !(p.pag === 'dinheiro' && p.ent && !p.acerto && p.st === 'fim')) delete this.S.ped[k]; }
 
@@ -142,6 +157,7 @@ export class Loja extends DurableObject {
     if (o.t === 'op' && o.op && typeof o.op.i === 'string') { if (['msg.foi'].includes(o.op.t)) o.op.st = 'ok'; if (o.op.t === 'eq.salva') return w.send(JSON.stringify({ t: 'nao', i: o.op.i, erro: 'Use a tela de equipe.' })); const x = this.faz(o.op, eu); w.send(JSON.stringify(x.erro ? { t: 'nao', i: o.op.i, erro: x.erro } : { t: 'ok', i: o.op.i })); }
   }
   webSocketClose(w) { this.ritmo.delete(w); } webSocketError(w) { this.ritmo.delete(w); }
+  async audio(id, s) { return this.ouvir(id, await this.quem(s)); }
   acompanha(id) { let p = this.S.ped[id]; if (!p) { const l = this.um("SELECT v FROM doc WHERE c='ped' AND id=?", id); p = l && JSON.parse(l.v); } if (!p) return null; const { num, st, tipo, taxa, pag, itens, pago } = p; return { loja: { nome: this.S.loja.nome, tel: this.S.loja.tel }, p: { id, num, st, tipo, taxa, pag, pago: !!pago, itens: itens.map(({ nome, un, q, preco, st, falta, pediu }) => ({ nome, un, q, preco, st, falta, pediu })) } }; }   // sem nome, telefone nem endereço
   saude() { return { ok: !!this.S.loja, zap: this.zap(), aparelhos: this.ctx.getWebSockets().length, enviando: this.um('SELECT COUNT(*) n FROM envio').n, audios: this.um('SELECT COUNT(*) n FROM audio').n }; }
 
@@ -151,7 +167,7 @@ export class Loja extends DurableObject {
   async novoCodigo() { const c = sorteia(8, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'); this.q.exec('INSERT INTO codigo (s,ate) VALUES (?,?)', await resumo(c), Date.now() + 15 * MIN); return c.slice(0, 4) + '-' + c.slice(4); }
   async criar(d) {
     if (this.S.loja) return { codigo: await this.novoCodigo(), jaExistia: true }; if (!/^\d{6}$/.test(d.pin || '') || !d.dono) return { erro: 'Falta dono e PIN de 6 números.' };
-    this.S.loja = { nome: tira(d.nome || 'Armazém Roberto', 60), tel: tira(d.tel, 30), end: tira(d.end, 160), hora: '', pix: '', gratis: 0, prazo: 60, zap: 'mao', site: tira(this.env.SITE, 200), formas: Object.fromEntries(Object.keys(FORMAS).map(k => [k, k !== 'fiado'])), avisos: Object.fromEntries(Object.keys(TEXTOS).map(k => [k, true])), textos: {}, at: { on: true, sug: true, fecha: true, max: 2, nome: '', pares: [] } };
+    this.S.loja = { nome: tira(d.nome || 'Armazém Roberto', 60), tel: tira(d.tel, 30), end: tira(d.end, 160), hora: '', pix: '', gratis: 0, prazo: 60, zap: 'mao', site: tira(this.env.SITE, 200), formas: Object.fromEntries(Object.keys(FORMAS).map(k => [k, k !== 'fiado'])), avisos: Object.fromEntries(Object.keys(TEXTOS).map(k => [k, true])), textos: {}, at: { on: true, sug: true, fecha: true, voz: true, max: 2, nome: '', pares: [] } };
     this.q.exec("INSERT INTO doc (c,id,v,h,aberto) VALUES ('loja','loja',?,?,0)", JSON.stringify(this.S.loja), Date.now()); this.faz({ i: 'cria', t: 'eq.salva', id: 'dono1', nome: tira(d.dono, 40), papel: 'dono' }, { id: 'hr', nome: 'HR Smart', papel: 'dono' }); await this.poePin('dono1', d.pin); return { codigo: await this.novoCodigo() };
   }
   async acesso(rota, d, sessao, ip) {

@@ -1,6 +1,7 @@
 // A atendente: conversa com o cliente, tira dúvida, oferece o que combina e fecha o pedido. Roda no aparelho e no servidor.
 // Preço, estoque e taxa vêm SEMPRE do cadastro. No servidor, a IA só reescreve o que estas regras não entenderam (op.ia); ela nunca responde ao cliente nem dá preço.
-import { leMensagem, tiraPag, gira, procura, quantidade, palavras, semAcento } from './leitor.js';
+import { leMensagem, tiraPag, gira, numeros, procura, quantidade, palavras, semAcento } from './leitor.js';
+import { querVoz } from './fala.js';
 import { dinheiro, qtdTxt, conta, FORMAS, ETAPAS } from './regras.js';
 // quem leva X costuma precisar de Y (na ordem). O dono acrescenta as dele em Loja › Atendente, e o sistema aprende com as vendas.
 export const PARES = [['arroz', 'feijão', 'óleo de soja'], ['feijão', 'arroz', 'calabresa'], ['macarrão', 'molho de tomate', 'carne moída'], ['café', 'açúcar', 'leite'], ['pão francês', 'manteiga', 'mussarela'], ['pão de forma', 'presunto', 'mussarela'], ['flocão', 'ovos', 'manteiga'], ['cuscuz', 'ovos', 'manteiga'], ['carne moída', 'macarrão', 'molho de tomate'], ['contra filé', 'pão de alho', 'refrigerante'], ['carne suína', 'pão de alho', 'limão'], ['coxão mole', 'batata', 'cebola'], ['linguiça', 'pão de alho', 'farinha de mandioca'], ['frango', 'batata', 'alho'], ['peito de frango', 'alface', 'tomate'], ['cerveja', 'pão de alho', 'calabresa'], ['tomate', 'cebola', 'alface'], ['cebola', 'alho', 'tomate'], ['mussarela', 'presunto', 'pão francês'], ['leite', 'café', 'biscoito'], ['biscoito', 'café', 'margarina'], ['ovos', 'flocão', 'óleo de soja'], ['sabão em pó', 'água sanitária', 'desinfetante'], ['detergente', 'esponja', 'sabão em barra'], ['água sanitária', 'desinfetante', 'sabão em pó'], ['creme dental', 'sabonete', 'shampoo'], ['shampoo', 'sabonete', 'creme dental'], ['papel higiênico', 'sabonete', 'desinfetante'], ['fralda', 'sabonete', 'leite']];
@@ -12,7 +13,7 @@ const RECEITAS = [
   [/cafe da manha/, 'café da manhã', n => [[Math.round(n * .1 * 10) / 10 + ' kg', 'pão francês'], ['1', 'café torrado 250g'], [Math.ceil(n / 5) + '', 'leite integral'], ['1', 'manteiga'], [Math.ceil(n * .04 * 10) / 10 + ' kg', 'mussarela']]],
 ];
 const SIM = /^(sim|s+|isso( mesmo)?|pode( ser| sim| mandar| botar| colocar| confirmar| fechar| por)?|quero( sim)?|claro|com certeza|ok(ay)?|beleza|blz|certo|correto|fechado|confirmo|confirmado|confirma|bora|aceito|vou querer|vou( precisar)?( sim)?|preciso( sim)?|bota|coloca|poe|manda( sim)?|perfeito|ta bom|ta certo|tudo certo|por favor|uhum|aham|👍+|✅)(\s+(por favor|obrigad[oa]|moca|ai|tambem))*$/;
-const NAO = /^(nao+|n+|hoje nao|agora nao|ja tenho|tenho|dispenso|nao( precisa| quero| vou querer| obrigad[oa])?|precisa nao|quero nao|deixa( pra la)?|sem|so isso|nenhum)(\s+(por favor|obrigad[oa]|moca|ja tenho|precisa|hoje|quero|so isso|e so isso))*$/;
+const NAO = /^(nao+|n+|hoje nao|agora nao|ja tenho|tenho|dispenso|nao( precisa| quero| vou querer| obrigad[oa])?|precisa nao|quero nao|deixa( pra la)?|sem|so isso|nenhum)(\s+(nao|por favor|obrigad[oa]|moca|mesmo|ja tenho|precisa|hoje|quero|so isso|e so isso))*$/;
 const FIM = /\b(so isso|e so|somente isso|nada mais|mais nada|pode fechar|fecha( ai| o pedido)?|encerra|finaliza\w*|so mesmo)\b/;
 const HUMANO = /\b(atendente|humano|pessoa de verdade|falar com (alguem|o dono|a gerente|o gerente|uma pessoa|gente)|gerente|reclama\w*|estragad\w*|vencid\w*|errad[oa]|devolver|troca de produto|procon|absurdo|nao recebi|veio faltando|cobraram)\b/;
 const pontua = s => semAcento(s).replace(/[^a-z0-9 👍✅]/gu, ' ').replace(/\s+/g, ' ').trim();
@@ -23,7 +24,7 @@ const linha = (i, p) => p.un === 'kg' ? `${qtdTxt(i.q, 'kg')} de ${p.nome}` : `$
 const junta = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1];
 const ordem = (s, ops) => { const m = s.match(/^(?:quero |pode ser |esse |essa )?(?:o |a )?(primeir|segund|terceir|quart|ultim)[oa]?(?: opcao| mesmo| por favor)*$/); return m && [0, { primeir: 1, segund: 2, terceir: 3, quart: 4, ultim: ops.length }[m[1]]]; };
 export const novoRasc = () => ({ itens: [], end: '', geo: null, mapa: '', bai: '', tipo: '', pag: '', troco: 0, obs: [] });
-export const novaAt = () => ({ r: novoRasc(), q: null, of: [], nent: 0, lido: 0, n: 0 });
+export const novaAt = () => ({ r: novoRasc(), q: null, of: [], nent: 0, ruim: 0, lido: 0, n: 0 });
 
 // localização: só o ponto fixo (localização atual) serve para entregar. Link do Google Maps também vale.
 export const VIDEO = 'video/localizacao.mp4';
@@ -44,16 +45,18 @@ export function oferecer(S, r, cli, at, L) { // um produto que combina e ainda n
 
 // Lê o que chegou, muda at (c.at) e devolve { fala, pedido, humano, poe, entendeu }
 export function atende(S, c, txt, h, ex = {}) {
-  const at = c.at, r = at.r, L = S.loja, P = S.prod, lista = Object.values(P), cli = S.cli[c.id] || {}, out = [], bais = Object.values(S.bai), R = { fala: '', entendeu: true }, q = at.q, nome = String(cli.nome || c.nome || '').split(' ')[0];
+  const at = c.at, r = at.r, L = S.loja, P = S.prod, lista = Object.values(P), cli = S.cli[c.id] || {}, out = [], bais = Object.values(S.bai), R = { fala: '', entendeu: true }, q = at.q, nome = (n => /^(dona|seu)$/i.test(n[0]) && n[1] ? n[0] + ' ' + n[1] : n[0])(String(cli.nome || c.nome || '').split(' '));
   const vivo = Object.values(S.ped).filter(p => p.tel === c.id && !['fim', 'canc'].includes(p.st)).sort((a, b) => b.h - a.h)[0], formas = Object.keys(FORMAS).filter(k => L.formas[k] && (k !== 'fiado' || cli.fiado));
   const humano = m => { R.humano = m; R.fala = 'Vou chamar uma pessoa da loja para falar com você. Só um instante, por favor.'; return R; };
   let resto = gira(txt).trim(), s = pontua(resto), novos = [], mexeu = false, respondeu = false, fechou = false;
+  if (ex.ruim) { if (++at.ruim >= 2) return humano('Áudio que não dá para entender'); R.fala = 'Não consegui ouvir direito. Pode gravar de novo, mais perto do celular e longe do barulho?'; return R; }
   if (/^\[Mandou/.test(resto)) return humano('Mandou foto ou arquivo');
   if (HUMANO.test(s)) return humano(/atendente|humano|falar com|pessoa de/.test(s) ? 'Pediu para falar com uma pessoa' : 'Parece uma reclamação');
   const poe = (p, n, x = {}) => { const a = r.itens.find(i => i.prod === p.id); if (a) { a.q = Math.round((a.q + n) * 1000) / 1000; Object.assign(a, x); } else r.itens.push({ id: 'a' + (at.k = (at.k || 0) + 1), prod: p.id, q: n, conf: 'certo', ops: [], txt: '', ...x }); novos.push(r.itens.find(i => i.prod === p.id)); mexeu = true; };
   const doPedido = t => { const l = procura(t, r.itens.map(i => P[i.prod]).filter(Boolean), 3); return l[0] && l[0].cobre >= .5 ? r.itens.find(i => i.prod === l[0].p.id) : null; };
   const tiraItem = i => { r.itens = r.itens.filter(x => x !== i); mexeu = true; }; let q1, c1, depois; const corta = () => { q1 = resto.split(/[,.!\n]|\s+e\s+/)[0], c1 = pontua(q1), depois = resto.slice(q1.length).replace(/^[\s,.!]+/, '').replace(/^e\s+/i, ''); }; corta();
 
+  const pv = querVoz(resto); if (pv != null) { resto = resto.split(/(?<=[.!?])\s+|\n|,\s*/).filter(x => querVoz(x) == null).join('. '); s = pontua(resto); if (!palavras(resto).length) { at.oi = 1; at.nent = 0; R.fala = (pv ? 'Tudo bem! A gente conversa por áudio.' : 'Certo, vou escrever.') + (at.q ? ' ' + at.q.txt : ' Pode falar o que você precisa.'); return R; } }
   // 0. localização
   const link = leLink(resto); if (link) resto = resto.replace(/https?:\/\/\S+/g, ' ').trim(); const loc = ex.loc || (link?.lat != null ? link : null);
   if (loc || link) { r.geo = loc ? { lat: loc.lat, lng: loc.lng } : null; r.mapa = link && !loc ? link.url : ''; r.tipo = 'entrega'; r.end = String(loc?.nome || '').slice(0, 120); at.ref = 0; at.geo = 1; if (at.q?.t === 'dados' || at.q?.t === 'fecha') at.q = null; out.push(link ? 'Recebi o link do mapa.' : 'Recebi sua localização.'); respondeu = true; }
@@ -61,6 +64,8 @@ export function atende(S, c, txt, h, ex = {}) {
   if (!loc && !link && (ex.aovivo || naoSabe && (/localiza|endereco|mapa/.test(s) || at.q?.t === 'dados' || at.pediu))) { R.video = 1; at.oi = 1; at.nent = 0; at.pediu = 1; R.fala = (ex.aovivo ? 'Essa é a localização em tempo real, que muda conforme você anda e eu não consigo abrir. Preciso da localização atual, que é um ponto fixo.\n\n' : 'Sem problema! ') + COMO; if (r.itens.length) at.q = { t: 'dados', casa: 0, txt: 'Me mande a localização atual ou escreva o endereço com um ponto de referência.' }; return R; }
   if (!loc && !link && /localiza/.test(s) && /\b(posso|pode|vou|quer que eu|serve|aceita|ja|mandar|mando|envio)\b/.test(s)) { at.oi = 1; at.nent = 0; at.pediu = 1; R.pedeLoc = 1; R.fala = 'Pode mandar, sim! Tem que ser a localização atual, não a em tempo real. Se não souber como, escreva "não sei mandar" que eu envio um vídeo.'; if (r.itens.length) at.q = { t: 'dados', casa: 0, txt: 'Pode mandar a localização atual ou escrever o endereço.' }; return R; }
   s = pontua(resto); corta();
+
+  if (['opc', 'lista'].includes(at.q?.t)) { resto = numeros(resto); s = pontua(resto); corta(); }
 
   // 1. resposta ao que ela perguntou
   if (q && s) {
@@ -117,9 +122,9 @@ export function atende(S, c, txt, h, ex = {}) {
   // 3. itens, endereço e pagamento que sobraram
   if (sobra.length) {
     let tx = sobra.join('\n'); const b = bais.find(b => pontua(tx).includes(pontua(b.nome))); if (at.q?.t === 'dados') { // resposta com endereço: "centro, perto da igreja, casa verde, pix"
-      const pe = [], it = []; for (const x of tx.split(/\n|,|\.\s/).map(x => x.trim()).filter(Boolean).flatMap(x => { const z = tiraPag(x); return z !== x ? [z, x.slice(0)].filter(Boolean).map((v, n, a) => a.length > 1 && n === 1 ? 'pago no ' + (/pix/i.test(x) ? 'pix' : /d[eé]bito/i.test(x) ? 'débito' : /cr[eé]dito/i.test(x) ? 'crédito' : /cart/i.test(x) ? 'cartão' : /fiado/i.test(x) ? 'fiado' : 'dinheiro') + (x.match(/\s*troco.*$/i) || [''])[0] : v) : [x]; }).map(x => x.replace(/^(sim|isso( mesmo)?|é a[ií]( mesmo)?|ok|n[aã]o)\s+(?=\S)/i, ''))) { if (SIM.test(pontua(x)) || NAO.test(pontua(x))) continue; const y = leMensagem(x, lista, cli); if (y.pag || y.tipo === 'retira') it.push(x); else if (b && pontua(x) === pontua(b.nome)) continue; else if (/^\d+\s/.test(x) && y.itens[0]?.prod && y.itens[0].conf !== 'duvida') it.push(x); else if (y.itens[0]?.conf === 'certo' && !/\b(rua|av|avenida|casa|perto|frente|lado|travessa|praca)\b/.test(pontua(x))) it.push(x); else pe.push(x.replace(/^(entrega(r)?|endere[cç]o|é|na|no|em)\s+(?=\S)/i, m => /^(na|no|em)/i.test(m) ? '' : '')); }
+      const pe = [], it = []; for (const x of tx.split(/\n|,|\.\s/).map(x => x.trim()).filter(Boolean).flatMap(x => { const z = tiraPag(x); return z !== x ? [/[a-zà-ú0-9]/i.test(z) ? z : '', x].filter(Boolean).map((v, n, a) => a.length > 1 && n === 1 ? 'pago no ' + (/pix/i.test(x) ? 'pix' : /d[eé]bito/i.test(x) ? 'débito' : /cr[eé]dito/i.test(x) ? 'crédito' : /cart/i.test(x) ? 'cartão' : /fiado/i.test(x) ? 'fiado' : 'dinheiro') + ' ' + (x.match(/troco.*$/i) || [''])[0] : v) : [x]; }).map(x => x.replace(/^((eu |a gente |n[oó]s )?(moro|moramos|fico|mora)|(é|e|fica|pode (entregar|trazer|levar))) (aqui |l[aá] )?(mesmo )?(?=(na|no|em|perto|rua|numa)\b)/i, '').replace(/^aqui (?=(na|no|em|perto)\b)/i, '').replace(/^(sim|isso( mesmo)?|é a[ií]( mesmo)?|ok|n[aã]o)\s+(?=\S)/i, ''))) { if (SIM.test(pontua(x)) || NAO.test(pontua(x))) continue; const y = leMensagem(x, lista, cli); if (y.pag || y.tipo === 'retira') it.push(x); else if (b && pontua(x).replace(/^(e |fica |aqui )?(no|na|em) /, '') === pontua(b.nome)) continue; else if (/^\d+\s/.test(x) && y.itens[0]?.prod && y.itens[0].conf !== 'duvida') it.push(x); else if (y.itens[0]?.conf === 'certo' && !/\b(rua|av|avenida|casa|perto|frente|lado|travessa|praca)\b/.test(pontua(x))) it.push(x); else if (palavras(x).length && (!r.end || /\b(rua|av|avenida|casa|perto|frente|lado|travessa|praca|portao|esquina|bairro|comunidade|sitio|povoado|fazenda|entrega\w*)\b/.test(pontua(x)))) pe.push(x.replace(/^(entrega(r)?|endere[cç]o|é|na|no|em)\s+(?=\S)/i, m => /^(na|no|em)/i.test(m) ? '' : '')); }
       if (pe.length && !(pe.length === 1 && pontua(pe[0]).length < 4)) { r.end = pe.join(', ').replace(/^(entregar? )?(no|na|em)\s+/i, ''); at.ref = 1; r.tipo ||= 'entrega'; mexeu = true; } if (b) mexeu = true; tx = it.join('\n'); if (!tx && (pe.length || b)) respondeu = true; }
-    if (b) tx = tx.split(/\n|,/).filter(x => pontua(x) !== pontua(b.nome)).join('\n'); if (b) { r.bai = b.id; r.tipo ||= 'entrega'; }
+    if (b) tx = tx.split(/\n|,/).filter(x => pontua(x).replace(/^(e |fica |aqui )?(no|na|em) /, '') !== pontua(b.nome)).join('\n'); if (b) { r.bai = b.id; r.tipo ||= 'entrega'; }
     const x = leMensagem(tx, lista, cli); if (x.end) { r.end = x.end.replace(/^(no|na|em)\s+/i, ''); at.ref = 1; mexeu = true; } if (x.tipo) { r.tipo = x.tipo; mexeu = true; } if (x.pag) { r.pag = formas.includes(x.pag) ? x.pag : ''; if (!r.pag) out.push(`Essa forma de pagamento não está disponível. Aceitamos ${junta(formas.map(f => FORMAS[f]))}.`); mexeu = true; } if (x.troco) r.troco = x.troco;
     for (const i of x.itens) {
       if (!i.prod) { if (!palavras(i.txt).filter(w => !/^\d+$/.test(w)).length) continue; if (b && !palavras(i.txt.replace(new RegExp(b.nome, 'i'), '')).length) continue; const sauda = /^(oi+|ola|opa|bom|boa|tudo|td|obrigad|valeu|blz)\b/.test(pontua(i.txt)); if (sauda) continue; if (/^\s*\d/.test(i.txt) || x.itens.some(y => y.prod)) { r.obs.push('Pediu e não achei no cadastro: ' + i.txt); out.push(`Não encontrei "${i.txt.replace(/^\d+\s*/, '')}" no cadastro. Deixei anotado para a equipe conferir.`); R.duvida = 1; mexeu = true; } else R.sobrou = (R.sobrou || '') + i.txt + '\n'; continue; }
@@ -128,7 +133,7 @@ export function atende(S, c, txt, h, ex = {}) {
     if (x.obs.length) { if (x.itens.length || mexeu) r.obs.push(...x.obs); else R.sobrou = (R.sobrou || '') + x.obs.join('\n'); }
     if (at.q && mexeu && at.q.t !== 'fecha') at.q = null;
   }
-  if (mexeu || respondeu) { at.nent = 0; if (R.sobrou) r.obs.push(...R.sobrou.trim().split('\n')); }
+  if (mexeu || respondeu) { at.nent = at.ruim = 0; if (R.sobrou) r.obs.push(...R.sobrou.trim().split('\n')); }
 
   // 4. o que dizer agora
   const novo1 = !at.oi; at.oi = 1; const ola = novo1 ? `Oi${nome ? ', ' + nome : ''}! Sou ${L.at?.nome ? L.at.nome + ', a' : 'a'} atendente virtual do ${L.nome}.` : '';

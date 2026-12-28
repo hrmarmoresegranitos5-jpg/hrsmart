@@ -18,6 +18,8 @@ export const MENSAGENS = [
   ['5574900000023', 'Patrícia Nunes', '2 leite\n1 bandeja de ovos\n500g de mussarela\n10 reais de pão francês\ncafé\npapel higiênico\npix'],
   ['5574900000011', 'Maria das Dores', 'oi, manda 1 arroz, 1 café, 1 óleo e 2 macarrão. Entrega aqui em casa mesmo'],
 ];
+// cliente que não sabe ler nem escrever: só fala, e ela responde falando (vozes gravadas em voz/)
+export const FALA = { tel: '5574900000031', nome: 'Seu Zé', ini: 'Bom dia, minha filha. Eu não sei ler direito não. Eu quero um arroz de cinco quilos, e meio quilo de carne moída.', sug: ['Quero sim, pode botar.', 'Não, só isso mesmo.'], dados: 'Eu moro na rua da igreja, casa amarela, no centro. Vou pagar em dinheiro, troco pra cem.', fecha: 'Pode mandar, minha filha.' };
 const u = n => 'p' + String(n + 1).padStart(3, '0');
 export const DONO = { id: 'e1', nome: 'Roberto', papel: 'dono' };
 export function semente(agora) {

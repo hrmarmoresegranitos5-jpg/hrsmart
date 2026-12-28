@@ -12,6 +12,8 @@ Pedido do Hangel (27/12/2026): o cliente escreve no WhatsApp, os funcionários m
 - IA (Cloudflare, llama-3.3-70b) só no servidor e só quando a regra não entendeu: devolve linhas padronizadas, que passam pela mesma regra. Não vê telefone, não fala com o cliente. Teto `IA_DIA` (800).
 - Espera 4 s para juntar mensagens seguidas. Chama gente se pedirem, em reclamação, foto, 2 mensagens sem entender ou pergunta repetida. Se alguém da loja escrever, fica quieta por 30 min.
 - Localização: pede com o botão do WhatsApp (`location_request_message`). Em tempo real chega como `unsupported` do tipo `location`, e ela explica e manda `video/localizacao.mp4` (voz da Francisca a -8%, com pausas e letras grandes, para idosos; fonte em `midia/video-localizacao/`, voz nos ramos `voz-localizacao-pedido` e `-pronta`). Aceita link do Google Maps e endereço escrito. **Conferir com um WhatsApp real.**
+- **Voz (`fala.js`), para quem não lê nem escreve:** áudio do cliente vira texto (whisper na Cloudflare, com o vocabulário da loja); quem manda áudio recebe áudio, quem escreve recebe texto, e "não sei ler" prende na voz. A voz é a mesma da Helena (Google Chirp 3 HD, `pt-BR-Chirp3-HD-Leda`, segredo `GOOGLE_TTS_KEY`; 1 milhão de letras grátis por mês na conta do Google, somando todos os sistemas que usam a mesma conta). `falado()` tira símbolo, link e preço de cada item. Áudio ruim: pede de novo, na segunda chama gente. Sem chave ou voz fora do ar: responde escrito. A equipe lê o texto e ouve o original por 7 dias.
+- Conversa de voz da demonstração em `voz/` (código = texto falado). Mudou uma fala: `node testes/roberto-vozes.mjs`, gravar de novo pelos ramos `voz-roberto-pedido` e `-pronta` e atualizar a lista `GRAV` em `app.js`.
 - Mudou uma regra: rodar `node testes/roberto-atendente.mjs` (`-v -x` mostra as conversas).
 
 ## O que é de verdade e o que é exemplo
@@ -28,7 +30,7 @@ Tudo funciona na demonstração, menos o WhatsApp (botão "Chegar mensagem" simu
 4. Na Meta: webhook em `/webhook`, campos `messages` e `smb_message_echoes`.
 
 ## Falta
-Celular, leitor, impressora e balança de verdade; áudio real na IA; conta da Meta da loja; voz da apresentação; lojas do Pelotão e Campo Alegre (hoje é uma loja por servidor); aviso com o aplicativo fechado; emissão fiscal continua no sistema do caixa. O login é por aparelho liberado e PIN (PBKDF2, bloqueio em 5 erros), e não por Firebase, como no Pedido Certo.
+Celular, leitor, impressora e balança de verdade; áudio real de cliente (sotaque, barulho) na IA; conta da Meta da loja; voz da apresentação; lojas do Pelotão e Campo Alegre (hoje é uma loja por servidor); aviso com o aplicativo fechado; emissão fiscal continua no sistema do caixa. O login é por aparelho liberado e PIN (PBKDF2, bloqueio em 5 erros), e não por Firebase, como no Pedido Certo.
 
 ## Testes
 `python3 -m http.server 8123` na raiz e: `python3 testes/roberto.py`; com `MODS=<pasta com miniflare@4 e esbuild>`: `node testes/roberto-servidor.mjs` e `python3 testes/roberto-real.py`.

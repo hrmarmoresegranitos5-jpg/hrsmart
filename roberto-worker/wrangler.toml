@@ -21,4 +21,4 @@ new_sqlite_classes = ["Loja"]
 [observability]
 enabled = true
 
-# Segredos (wrangler secret put NOME): APP_SECRET, VERIFY_TOKEN, WHATSAPP_TOKEN, PHONE_ID, ADMIN_TOKEN
+# Segredos (wrangler secret put NOME): APP_SECRET, VERIFY_TOKEN, WHATSAPP_TOKEN, PHONE_ID, ADMIN_TOKEN, GOOGLE_TTS_KEY (voz)

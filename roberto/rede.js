@@ -1,6 +1,6 @@
 // Liga a tela aos dados. Demonstração: tudo no aparelho. Loja de verdade: servidor ao vivo, com fila para quando a internet cai.
 import { aplica, vazio, visao, cuida, COL } from './regras.js';
-import { semente, MENSAGENS } from './dados.js';
+import { semente, MENSAGENS, FALA } from './dados.js';
 const CFG = window.ROBERTO || {}, q = new URLSearchParams(location.search);
 export const DEMO = !CFG.servidor || q.has('demo');
 const K = DEMO ? 'rob-demo' : 'rob-real';
@@ -27,6 +27,7 @@ function chama(tel) {
     const [txt, x] = { opc: ['a primeira'], lista: ['a primeira'], peso: ['1 kg'], troca: ['pode ser'], sug: [r.sug++ ? 'não, só isso' : 'sim'], dados: [q.casa ? 'sim, no pix' : q.geo ? 'sim, casa azul de esquina, centro, pix' : r.loc ? 'centro, pix' : 'Localização atual', q.casa || q.geo || r.loc ? {} : { loc: { lat: -10.0031, lng: -42.5012 } }], fecha: ['pode mandar'] }[q.t] || []; if (x?.loc) r.loc = 1; if (txt) setTimeout(() => roteiro[tel] && D.conv[tel] && demo.cliente(tel, txt, c.nome, x), 2300); }, 1500);
 }
 export const demo = {
+  FALA, vez(tel) { digita.delete(tel); aplica(D, { i: novoId(), h: Date.now(), t: 'at.vez', tel, p: novoId() }, SIS); gravaDemo(); avisa(); return D.conv[tel]; }, para(tel) { clearTimeout(relogio[tel]); digita.delete(tel); },
   zera() { mem.por(K, null); D = semente(Date.now()); vez = 2; gravaDemo(); avisa(); },
   sou(id) { R.eu = D.eq[id]; mem.por('rob-eu', id); gravaDemo(); avisa(); },
   chega() { const [tel, nome, txt] = MENSAGENS[vez++ % MENSAGENS.length]; const c = D.conv[tel]; if (c?.at) c.at = null; if (c) c.h = 0; roteiro[tel] = { n: 0, sug: 0 }; return demo.cliente(tel, txt, nome); },
