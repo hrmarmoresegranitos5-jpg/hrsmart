@@ -218,6 +218,8 @@ const noModo = (p, u) => {
   const e = (+p.estoque || 0) / f, em = (+p.estoque_min || 0) / f;
   return { ...p, unidade: u, fator: f, preco_venda: +p.preco_alt, preco_custo: r2((+p.preco_custo || 0) * f), estoque: u === 'un' ? Math.floor(e + 1e-6) : r3(e), estoque_min: em, preco_dz: null };
 };
+// quem compra lê o preço da unidade; "un ou kg" é só para quem está no caixa
+const precoPublico = p => precoTxt(p).join('').replace(' un ou kg', ' un');
 const precoTxt = (p, val = precoHoje) => { const v = doisModos(p) ? noModo(p, 'un') : p; return [brl(val(v)), doisModos(p) ? ' un ou kg' : p.unidade === 'kg' ? '/kg' : '']; };
 // Quanto 1 do item vale no estoque de hoje: se o dono trocou de peso para unidade depois da venda, o cancelamento devolve na conta certa
 const fatorItem = it => {
@@ -480,7 +482,7 @@ function vitrineCli() {
   const q = quentes(), ct = contRapidos();
   const ps = S.produtos.filter(p => p.ativo !== false && +p.preco_venda > 0 && (p.foto || emojiDe(p.nome)) && (!ehPadaria() || !p.codigo || p.foto))
     .map(p => ({ p, peso: (q[p.id] ? 1000 : 0) + (promoHoje(p) ? 500 : 0) + (p.foto ? 50 : 0) + (ct[p.id] || 0) })).sort((a, b) => b.peso - a.peso).slice(0, 14);
-  return ps.map(({ p }) => ({ nome: p.nome, foto: p.foto || '', emoji: emojiDe(p.nome), preco: precoTxt(p).join(''),
+  return ps.map(({ p }) => ({ nome: p.nome, foto: p.foto || '', emoji: emojiDe(p.nome), preco: precoPublico(p),
     ...(promoHoje(p) ? { de: brl(noModo(p, 'un').preco_venda), promo: p.promo.pct } : {}), ...(q[p.id] ? { quente: 1 } : {}) }));
 }
 function avisarCliente(extra = {}) {
@@ -498,7 +500,7 @@ function avisarTv(extra = {}) {
   // cardápio do balcão (o que se consome sentado): bebidas, salgados e doces com preço
   const grupos = [['Bebidas', /caf[eé]|suco|refrigerante|leite com|ch[aá]|vitamina/i], ['Salgados', /coxinha|pastel|esfiha|torta|empada|kibe|quibe|enroladinho|p[aã]o de queijo|misto|sandu/i], ['Doces e bolos', /bolo|sonho|rosca|biscoito|torta doce|pudim/i]];
   const cardapio = grupos.map(([t, re]) => ({ t, itens: S.produtos.filter(p => p.ativo !== false && +p.preco_venda > 0 && re.test(p.nome) && !/1l|lata|500g|200g/i.test(p.nome)).slice(0, 7)
-    .map(p => ({ nome: p.nome.replace(/\s*\((fatia)\)/i, ' (fatia)'), preco: precoTxt(p).join(''), ...(promoHoje(p) ? { de: brl(noModo(p, 'un').preco_venda) } : {}) })) })).filter(g => g.itens.length);
+    .map(p => ({ nome: p.nome.replace(/\s*\((fatia)\)/i, ' (fatia)'), preco: precoPublico(p), ...(promoHoje(p) ? { de: brl(noModo(p, 'un').preco_venda) } : {}) })) })).filter(g => g.itens.length);
   estTv = { loja: S.loja.nome || '', logo: S.loja.logo || '', cor: cfg().cor || '', cardapio, vitrine: vitrineCli(), ...(estTv?.forno && Date.now() - estTv.forno.em < 15 * 60000 ? { forno: estTv.forno } : {}), ...extra };
   try { canalTv.postMessage(estTv); } catch { }
 }
