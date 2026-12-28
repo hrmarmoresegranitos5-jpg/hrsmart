@@ -17,3 +17,9 @@ button.kpi:focus-visible,.numeros button:focus-visible,button.dre:focus-visible{
 button.dre{width:100%;font:inherit;color:inherit;text-align:left;background:none;border-width:1px 0 0;border-radius:0;cursor:pointer;font-size:14.5px;min-height:44px;align-items:center}
 .formas .abre{cursor:pointer}.formas .abre:active{opacity:.72}.formas .abre:focus-visible{outline:3px solid #7c9cff;outline-offset:-3px}
 .numeros button{position:relative}.numeros button .dt{padding-right:12px}.numeros button::after{content:"";position:absolute;right:11px;top:19px;width:6px;height:6px;border:solid currentColor;border-width:1.6px 1.6px 0 0;transform:rotate(45deg);opacity:.5}
+/* Selo da HR com a versão (HRLoja.selo): discreto, na cor do texto; só chama atenção quando há versão nova */
+.hr-selo{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:4px 8px;border:0;border-radius:10px;background:none;color:inherit;font-family:inherit;font-size:11.5px;font-weight:500;line-height:1.2;opacity:.72;cursor:pointer;white-space:nowrap;max-width:100%;-webkit-tap-highlight-color:transparent}
+.hr-selo svg{flex:none;width:22px;height:14px;fill:currentColor;stroke:none}.hr-selo b{font-weight:600}
+.hr-selo:hover,.hr-selo:focus-visible,.hr-selo.nova{opacity:1}.hr-selo:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+.hr-selo.nova b{padding:3px 8px;border-radius:7px;background:#18794a;color:#fff}
+@media (pointer:coarse){.hr-selo{min-height:44px}}

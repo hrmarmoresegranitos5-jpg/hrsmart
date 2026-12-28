@@ -688,3 +688,4 @@ body.modo-pdv .conteudo{gap:10px}body.modo-pdv .pdv-esq{gap:10px}
 @media (min-width:901px) and (max-width:1240px){.pdvk{gap:4px}.pdvk button{font-size:11.5px;gap:4px;padding:4px 3px}.pdvk kbd{font-size:10.5px;padding:1px 4px}}
 .rap-seta:not([hidden]){display:grid;place-items:center;padding:0 0 3px}.rap-seta.dir{right:2px}.rap-seta.esq{left:2px}
 @media (max-width:760px){.rap-seta:not([hidden]){display:none}}
+.lateral .rodape .hr-selo{margin:8px 0 0 -8px}.selo-pdv{margin-top:auto;display:flex;justify-content:flex-end;color:var(--tinta)}

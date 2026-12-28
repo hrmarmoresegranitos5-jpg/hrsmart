@@ -952,7 +952,7 @@ function linksBaixo(pags) {
 }
 function abrirMais(pags) {
   const { mais } = navDividida(pags);
-  const m = abrirModal({ titulo: 'Mais', corpo: `<div class="mais-lista"><button class="bt bloco mais-it" data-irp>${ic('busca')}<span>Procurar tela ou ação</span></button><button class="bt bloco mais-it" data-loc>${ic('caixa')}<span>Localizar venda</span></button>${mais.map(p => `<button class="bt bloco mais-it" data-ir="${p.id}">${nic(p.id)}<span>${p.titulo}</span></button>`).join('')}<button class="bt bloco mais-it" data-sairconta>${ic('sair')}<span>Sair deste aparelho</span></button></div>` });
+  const m = abrirModal({ titulo: 'Mais', corpo: `<div class="mais-lista"><button class="bt bloco mais-it" data-irp>${ic('busca')}<span>Procurar tela ou ação</span></button><button class="bt bloco mais-it" data-loc>${ic('caixa')}<span>Localizar venda</span></button>${mais.map(p => `<button class="bt bloco mais-it" data-ir="${p.id}">${nic(p.id)}<span>${p.titulo}</span></button>`).join('')}<button class="bt bloco mais-it" data-sairconta>${ic('sair')}<span>Sair deste aparelho</span></button></div><div style="display:flex;justify-content:center;margin-top:8px">${window.HRLoja?.selo?.() || ''}</div>` });
   $('[data-sairconta]', m.el).onclick = () => { m.fechar(); sairConta(); };
   $('[data-irp]', m.el).onclick = () => { m.fechar(); setTimeout(() => window.HRIrPara?.abrir({ itens: itensIrPara() }), 40); };
   $('[data-loc]', m.el).onclick = () => { m.fechar(); localizarVenda(); };
@@ -966,7 +966,7 @@ function montarShell() {
   $('#app').innerHTML = `<div class="shell">
     <aside class="lateral"><div class="marca">${logoMerc()}<div><b>${esc(S.loja.nome)}</b><small>${nomeSeg()} · HR Smart</small></div></div>
       ${window.HRIrPara ? `<button class="irp-bt" id="btIr">${ic('busca')}<span>Ir para</span><kbd>Ctrl K</kbd></button>` : ''}<nav class="nav" data-pilula="lat">${links}</nav>
-      <div class="rodape">${balcao() ? (travado() ? `<button class="bt bloco adm-bt" data-adm="entrar">${ic('cadeado')} Modo administrador</button>` : `<div class="adm-on">${ic('cadeado')} Administrador</div><button class="bt bloco adm-bt sair" data-adm="sair">Voltar para o caixa</button>`) : ''}<div class="loja-nome">${esc(travado() ? 'Caixa' : S.op.nome)}</div><div class="op-papel">${travado() ? (ehPadaria() ? 'Computador da padaria' : 'Computador do mercado') : ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button></div></aside>
+      <div class="rodape">${balcao() ? (travado() ? `<button class="bt bloco adm-bt" data-adm="entrar">${ic('cadeado')} Modo administrador</button>` : `<div class="adm-on">${ic('cadeado')} Administrador</div><button class="bt bloco adm-bt sair" data-adm="sair">Voltar para o caixa</button>`) : ''}<div class="loja-nome">${esc(travado() ? 'Caixa' : S.op.nome)}</div><div class="op-papel">${travado() ? (ehPadaria() ? 'Computador da padaria' : 'Computador do mercado') : ehDono() ? 'Dono' : 'Caixa'}</div><button class="op-atual" data-sairconta>${ic('sair')} Sair</button>${window.HRLoja?.selo?.() || ''}</div></aside>
     <div class="principal"><header class="topo"><h1 id="titulo"></h1><span id="status"></span>${pdvLigado() && !pdvAtivo() ? '<button class="bt pri so-pc" id="btPdvVolta">Voltar ao PDV</button>' : ''}<button class="bt so-pc" id="btPdv" title="Modo PDV: tela só de bipar, para o computador do caixa">${ic('barras')} Modo PDV</button>${modOn('telaCliente') ? `<button class="bt-ic so-pc" id="btCli" title="Tela do cliente (segundo monitor)">${ic('cliente')}</button>` : ''}<button class="bt-ic so-pc" id="btTela" title="Tela cheia (F11)">${ic('telacheia')}</button>${ehDono() ? `<button class="bt-ic" data-pag="ajustes" title="Ajustes da loja (equipe, senha, marca, impressora)">${ic('ajustes')}</button>` : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela">?</button><button class="bt-ic mob" data-sairconta title="Sair">${ic('sair')}</button></header>
       <div id="avisos"></div><main class="conteudo" id="main"></main></div>
     <nav class="navbaixo">${linksBaixo(pags)}</nav></div>`;
@@ -1129,7 +1129,7 @@ PG.vender = () => {
         <button class="atalho atalho-larga" data-a="localizar"><kbd>Ctrl F</kbd>Localizar venda</button>
         ${ehPadaria() && modOn('comandas') ? `<button class="atalho atalho-larga cmd-puxa" data-a="comanda">${ic('comandas')}<span>Puxar comanda${cmdAbertas().length ? ` <b class="cmd-bdg">${cmdAbertas().length}</b>` : ''}</span></button>` : ''}
       </div>
-      <p class="dica-mult">Dica: digite <b>3*</b> e bipe o produto para lançar 3 unidades de uma vez.</p>
+      <p class="dica-mult">Dica: digite <b>3*</b> e bipe o produto para lançar 3 unidades de uma vez.</p>${pdvAtivo() ? `<div class="selo-pdv">${window.HRLoja?.selo?.() || ''}</div>` : ''}
     </aside></div>${pdvAtivo() ? pdvTeclasHTML() : ''}`;
   if (pdvAtivo()) montarPdv();
   const inp = $('#scan');
@@ -3344,7 +3344,7 @@ PG.ajustes = () => {
       <p class="suave" style="margin-top:0">Baixe tudo o que o sistema guarda da loja (produtos, clientes, vendas, fiado, caixa) para guardar no computador ou no pen drive. Faça uma vez por mês. A caderneta do fiado também sai em planilha.</p>
       <div class="barra-ferr" style="margin:0"><button class="bt" id="aBackup">${ic('baixar')} Baixar cópia de tudo</button><button class="bt" id="aExpCli">Clientes do fiado (planilha)</button><a class="bt" href="privacidade.html?loja=${encodeURIComponent(S.loja.nome || '')}" target="_blank" rel="noopener">Privacidade e termos</a></div></div>
 
-    <div class="card"><h3>Sistema</h3><p class="suave" style="margin-top:0">HR Smart Mercado · versão ${VERSAO} · ${DEMO ? 'modo demonstração (dados só neste aparelho)' : 'conectado à nuvem HR Smart (Firebase)'} · plano: ${esc(S.loja.plano || '—')}${S.loja.vence_em ? ` até ${new Date(S.loja.vence_em + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</p>
+    <div class="card"><h3>Sistema</h3><div style="margin:0 0 8px -8px">${window.HRLoja?.selo?.() || ''}</div><p class="suave" style="margin-top:0">Atualiza sozinho quando ninguém está usando. Para conferir agora, toque na versão. · ${DEMO ? 'modo demonstração (dados só neste aparelho)' : 'conectado à nuvem HR Smart (Firebase)'} · plano: ${esc(S.loja.plano || '—')}${S.loja.vence_em ? ` até ${new Date(S.loja.vence_em + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</p>
       <div class="barra-ferr" style="margin:0">${DEMO ? '<button class="bt perigo" id="aReset">Apagar e recriar a demonstração</button>' : `<button class="bt perigo" id="aSair">${ic('sair')} Sair da conta da loja</button>`}</div></div>
   </div>`;
   $('#aLogo').onchange = e => {
@@ -4101,5 +4101,6 @@ addEventListener('online', atualizarStatus);
 addEventListener('offline', atualizarStatus);
 try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch { }
 // versão nova entra sozinha com o caixa parado; com venda no carrinho, janela aberta ou gravação na fila, só avisa
-if (!DEMO) window.HRLoja?.atualiza({ ver: (import.meta.url.match(/[?&]v=(\d+)/) || [])[1], cache: 'mercadinho-', ocupado: () => !!(pilha.length || S.carrinho?.length || pendentes()) });
+// na demonstração também: é ela que fica aberta no computador de quem apresenta. A venda aberta fica guardada e volta igual
+window.HRLoja?.atualiza({ ver: (import.meta.url.match(/[?&]v=(\d+)/) || [])[1], cache: 'mercadinho-', logo: 1500, ocupado: () => !!(pilha.length || S.tour != null || pendentes()), guardado: () => !!S.carrinho?.length });
 boot();

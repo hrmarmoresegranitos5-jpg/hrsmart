@@ -19,7 +19,9 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (u.origin !== location.origin) return;
-  // Rede primeiro (sempre pega a versão nova), cache se estiver sem internet
-  e.respondWith(naHora(e.request, fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; })
+  if (u.searchParams.has('nc')) return; // conferência de versão: não guarda, senão a memória enche com uma cópia a cada 90 s
+  // Rede primeiro e conferindo na internet (sem 'no-cache' o navegador devolvia a página antiga por até 10 min); cache se estiver sem internet
+  const rede = e.request.mode === 'navigate' ? fetch(u.href, { cache: 'no-cache', credentials: 'same-origin', redirect: 'manual' }) : fetch(e.request);
+  e.respondWith(naHora(e.request, rede.then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; })
     .catch(() => caches.match(e.request).then(r => r || caches.match(e.request, { ignoreSearch: true })))));
 });
