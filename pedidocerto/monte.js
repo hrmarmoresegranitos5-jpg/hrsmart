@@ -93,7 +93,7 @@
     volta = document.activeElement;
     caixa = document.createElement('div'); caixa.className = 'mt'; caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-modal', 'true'); caixa.setAttribute('aria-label', p.nome);
     const t = gTam(p), g = p.grupos[gIng(p)];
-    caixa.innerHTML = `<header class="mt-cab"><button class="mt-v" data-mt="voltar" aria-label="Voltar ao cardápio">${seta}</button><h2 tabindex="-1">${esc(p.nome)}</h2></header>
+    caixa.innerHTML = `<header class="mt-cab"><button class="mt-v" data-mt="voltar" aria-label="Voltar ao cardápio">${seta}</button><h2 tabindex="-1">${esc(p.nome)}</h2><button class="mt-v mt-sac" data-mt="ver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 12H4zM9 10V7a3 3 0 0 1 6 0v3"/></svg><b></b></button></header>
       <div class="mt-meio"><section class="mt-palco-c">${t >= 0 ? `<div class="mt-tam" role="group" aria-label="${esc(p.grupos[t].nome)}">${p.grupos[t].opcoes.map((o, i) => `<button data-tam="${i}" aria-pressed="${!i}">${esc(o.nome)}</button>`).join('')}</div>` : ''}
         <div class="mt-palco ${p.monte}" aria-hidden="true"></div>
         <div class="mt-dica"><span role="status" aria-live="polite">${p.sabores ? 'Escolha o sabor. Dá para misturar' : 'Toque num ingrediente para colocar'}</span>${p.monte === 'pilha' ? '<button data-mt="camadas" aria-pressed="false">Ver camadas</button>' : ''}</div></section>
@@ -171,7 +171,7 @@
     el.style.cssText = `width:${w}px;height:${a}px;margin-left:${-w / 2}px`; el.innerHTML = `${f ? `<img src="${foto(f)}" alt="" width="${w}" height="${a}">` : '<canvas width="448" height="448"></canvas>'}<i>${esc(nome)}</i>`;
     el._c = { k, pende, sobe, y: 0, v: 0, r: 0, vr: 0, modo: 'mola', w }; el.style.setProperty('--m', a - pende - Math.min(sobe, 60) / 2 + 'px'); return el;
   }
-  const vivas = () => [...caixa.querySelectorAll('.mt-pilha>.mt-l:not(.saiu)')];
+  const vivas = () => [...caixa.querySelectorAll('.mt-palco .mt-pilha>.mt-l:not(.saiu)')];
   function base() {
     const pal = caixa.querySelector('.mt-palco'), p = m.p;
     if (p.monte === 'pilha') {
@@ -284,6 +284,7 @@
     caixa.querySelectorAll('[data-ex]').forEach(b => { const [k, q] = b.dataset.ex.split(',').map(Number); b.setAttribute('aria-pressed', (m.extra[k] || []).includes(q)); });
     const bc = caixa.querySelector('[data-mt=camadas]'); if (bc) { bc.setAttribute('aria-pressed', m.abertas); bc.textContent = m.abertas ? 'Fechar o lanche' : 'Ver camadas'; }
     caixa.classList.toggle('feito', m.estado !== 'montando');
+    const sc = caixa.querySelector('.mt-sac'), qs = ui[m.ctx].cart.reduce((a, i) => a + i.qtd, 0) - (m.estado === 'pondo' && m.emb ? 1 : 0); sc.lastElementChild.textContent = qs || ''; sc.setAttribute('aria-label', qs ? `Ver pedido, ${qs} ${qs > 1 ? 'itens' : 'item'}` : 'Ver pedido, vazio');
     const pe = caixa.querySelector('.mt-pe');
     if (m.estado === 'montando') pe.innerHTML = `<button class="mt-bt ${ok ? '' : 'vazio'}" data-mt="por"><span>${ok ? 'Adicionar' : p.sabores ? 'Escolha o sabor' : 'Escolha os ingredientes'}</span><span class="mt-val">${m.ultimo ? `<small>+ ${brl(m.ultimo)}</small>` : ''}<b>${brl(preco())}</b></span></button>`;
     else if (m.estado === 'pondo') pe.innerHTML = `<button class="mt-bt ok" disabled><span class="mt-ok">${vv} Adicionado</span><b>${brl(m.valor)}</b></button>`;
@@ -304,11 +305,30 @@
     const item = { pid: p.id, nome: p.nomePed || p.nome, preco: p.preco + (p.sabores ? regra(adics.filter(a => a.v != null).map(a => a.v)) : 0), setor: p.setor, qtd: 1, adics, tirar: [], obs: '' };
     if (falta || Math.abs(itemTotal(item) - antes) > .009) { abrir(p, m.ctx); return diz(falta ? falta + ' acabou agora. Monte de novo, por favor.' : 'A loja mudou o preço agora. Confira antes de adicionar.'); }
     const fe = faltaEstoque([...ui[m.ctx].cart, item]); if (fe) return diz(fe);
+    m.emb = !!window.PCCaixa && m.ctx === 'cli' && modOn('embala') && !calmo() && p.monte !== 'pastel';
     m.estado = 'pondo'; m.abertas = false; m.valor = itemTotal(item); ui[m.ctx].cart.push(item); render(); pinta('Pronto, foi para o seu pedido');
+    /* embalagem com a marca da loja (embala.js, função 'embala'): só no celular do cliente. Garçom, pastel e "reduzir movimento" seguem no jeito rápido */
+    if (m.emb) return naCaixa(p, item);
     const pal = caixa.querySelector('.mt-palco'); pal.classList.add('pronto');
     if (!calmo()) { if (p.monte === 'pilha') { m.fis.vsq += 1.5; arruma(); } else if (p.monte === 'pastel') dobra(pal); else pal.firstChild.animate([{ scale: 1 }, { scale: 1.03, offset: .4 }, { scale: 1 }], { duration: 700, easing: 'ease-in-out' }); if (p.monte !== 'tigela') setTimeout(() => caixa && vapor(pal), p.monte === 'pastel' ? 1700 : 0); } else if (p.monte === 'pastel') dobra(pal);
     try { navigator.vibrate && navigator.vibrate([14, 40, 14]); } catch (e) { }
     const eu = m; tDemo.push(setTimeout(() => { if (m === eu) { m.estado = 'feito'; pinta('Foi para o seu pedido'); } }, calmo() ? 350 : p.monte === 'pastel' ? 2100 : 950));
+  }
+
+  /* espera a última camada assentar, embala, voa até a sacola e mostra o que entrou */
+  function naCaixa(p, item) {
+    const eu = m, t0 = performance.now(), nomes = item.adics.map(a => a.nome), ings = nomes.slice(gTam(p) >= 0 ? 1 : 0);
+    const vai = () => {
+      if (m !== eu || !caixa) return;
+      if (m.raf && performance.now() - t0 < 650) return requestAnimationFrame(vai);
+      caixa.classList.add('embalando'); const pal = caixa.querySelector('.mt-palco'), lista = ings.map(n => n.toLowerCase()).join(', '), resumo = lista.charAt(0).toUpperCase() + lista.slice(1);
+      PCCaixa.embala({ dono: caixa, palco: pal, tipo: p.monte, marca: { nome: S.loja.nome, logo: im('logo'), cor: S.loja.embCor || 'kraft' }, comanda: [item.nome, resumo], alvo: caixa.querySelector('.mt-sac'), chegou: () => {
+        if (m !== eu || !caixa) return; m.estado = 'feito'; caixa.classList.remove('embalando');
+        const r = document.createElement('div'); r.className = 'mt-resumo'; r.innerHTML = `<b>${esc(item.nome)}</b><span>${esc([gTam(p) >= 0 ? nomes[0] : '', resumo].filter(Boolean).join('. '))}</span>`; pal.append(r); r.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+        pinta('Foi para o seu pedido'); PCCaixa.aviso(caixa, 'Foi para o seu pedido', item.nome + ', ' + brl(m.valor));
+      } });
+    };
+    vai();
   }
 
   /* apresentação: monta sozinho, sem colocar no pedido */
@@ -352,7 +372,8 @@
 .mt{position:fixed;inset:0;z-index:62;display:flex;flex-direction:column;background:var(--mtb,#f3f3f2);color:var(--mtt,#111);--l:rgba(0,0,0,.14);--c:#fff;--s:#5d5d5d;--bt:#111;--btt:#fff}
 @media (prefers-color-scheme:dark){.mt{--mtb:#121212;--mtt:#f2f2f2;--l:rgba(255,255,255,.16);--c:#1d1d1d;--s:#a8a8a8;--bt:#f2f2f2;--btt:#111}}
 .mt button{font:inherit;color:inherit;cursor:pointer}.mt button:focus-visible{outline:3px solid #1d6fe0;outline-offset:2px}
-.mt h2:focus{outline:0}
+.mt h2:focus{outline:0}.mt .mt-dica,.mt .mt-tam{transition:opacity .15s}.mt.embalando .mt-dica,.mt.embalando .mt-tam{opacity:0!important}.mt.feito .mt-dica button{display:none}.mt-cab h2{flex:1}.mt-sac{position:relative}.mt-sac b{position:absolute;right:2px;top:4px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:var(--bt);color:var(--btt);font-size:13px;line-height:20px;text-align:center}.mt-sac b:empty{display:none}
+.mt-resumo{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:8px;text-align:center;padding:0 12px}.mt-resumo b{font-size:24px;line-height:1.15}.mt-resumo span{font-size:16px;line-height:1.4;color:var(--s);max-width:34ch}
 .mt svg{display:block}.mt-cab svg,.mt-q svg,.mt-ok svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .mt-cab{display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 14px 0 6px}.mt-cab h2{margin:0;font-size:20px;line-height:1.2}
 .mt-v{width:48px;height:48px;border:0;background:none;display:grid;place-items:center;flex:none}.mt-v svg{width:26px;height:26px}
