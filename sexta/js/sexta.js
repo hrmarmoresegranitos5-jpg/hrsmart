@@ -5,7 +5,7 @@
 import { DB } from '../../barbearia/js/db.js?v=200';
 import { $, $$, esc, brl, dataCurta, diasEntre, hoje, MES_LONGO, telLimpo, waLink, novoId, toast as avisar } from '../../barbearia/js/core.js?v=72';
 import { regras } from '../../painel/js/regras.js?v=1';
-import { acoes } from './acoes.js?v=1';
+import { acoes, agoraL } from './acoes.js?v=2';
 import { ordenar, CERTO, PROVAVEL } from './nomes.js?v=1';
 import { criarNucleo } from './nucleo.js?v=1';
 import { apresentar, linkApresentacao, emApresentacao } from './apresenta.js?v=2';
@@ -21,7 +21,7 @@ const VERSAO = 'v3';
 const NATIVO = window.SextaNativo || null, SERVICO = /[?&]servico=1/.test(location.search);
 if (NATIVO) window.open = u => { try { return NATIVO.abrir(new URL(String(u), location.href).href) ? {} : null; } catch { return null; } };
 const nst = () => { try { return JSON.parse(NATIVO.status()); } catch { return {}; } };
-const K = { chave: 'sx_ia_chave', modelo: 'sx_ia_modelo', voz: 'sx_voz', vel: 'sx_vel', ajTok: 'sx_aj_tok', notas: 'sx_notas', posts: 'sx_posts', ouvir: 'sx_ouvir', ajuda: 'sx_ajuda_', memoria: 'sx_memoria', vozIA: 'sx_voz_ia', central: 'sx_voz_central', apelidos: 'sx_apelidos' };
+const K = { chave: 'sx_ia_chave', modelo: 'sx_ia_modelo', voz: 'sx_voz', vel: 'sx_vel', ajTok: 'sx_aj_tok', notas: 'sx_notas', posts: 'sx_posts', ouvir: 'sx_ouvir', ajuda: 'sx_ajuda_', memoria: 'sx_memoria', vozIA: 'sx_voz_ia', central: 'sx_voz_central', apelidos: 'sx_apelidos', avisados: 'sx_avisados' };
 const ls = { get: (k, d = '') => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } }, del: k => { try { localStorage.removeItem(k); } catch { } } };
 const lsJ = (k, d) => { try { return JSON.parse(ls.get(k)) ?? d; } catch { return d; } };
 const S = { view: 'sexta', cfg: {}, clientes: [], cobs: [], peds: [], msgs: [], hist: [], pend: null, estado: 'dorme', parcial: '', aj: null, prontos: new Set() };
@@ -109,7 +109,7 @@ function escolher(fala, ops) {
   addMsg({ quem: 'sx', conf: 1, html: `<div class="conf"><b>${esc(fala)}</b><div class="opcoes">${ops.map((o, i) => `<button class="btn" data-act="escolha" data-i="${i}"><span>${esc(o.t)}</span>${o.s ? `<small>${esc(o.s)}</small>` : ''}</button>`).join('')}</div><small class="mut">Toque ou fale o nome.</small></div>` });
   return { fala, aguardando_escolha: true, opcoes: ops.map(o => `${o.t}${o.s ? ` (${o.s})` : ''}`), aviso: 'A tela já mostra os nomes. Faça só essa pergunta e espere. Não escolha por ele.' };
 }
-const limpaPerguntas = () => { S.pend = null; S.esc = null; $$('.conf-b, .conf .opcoes, .conf .formas').forEach(b => b.remove()); S.msgs.forEach(m => { if (m.conf) m.html = m.html.replace(/<div class="(conf-b|opcoes|formas)">[\s\S]*?<\/div>/g, ''); }); };
+const limpaPerguntas = () => { S.pend = null; S.esc = null; S.oferta = null; $$('.conf-b, .conf .opcoes, .conf .formas').forEach(b => b.remove()); S.msgs.forEach(m => { if (m.conf) m.html = m.html.replace(/<div class="(conf-b|opcoes|formas)">[\s\S]*?<\/div>/g, ''); }); };
 async function escolha(i) {
   const o = S.esc?.ops[i]; if (!o) return; limpaPerguntas(); addMsg({ quem: 'eu', html: esc(o.t) }); estado('pensa');
   let r; try { r = await o.fazer(); } catch (e) { r = { fala: 'Não consegui: ' + (e.message || e) }; } registra(`${o.t}`, r?.fala); if (r?.fala) responder(r.fala); else estado('dorme');
@@ -198,8 +198,7 @@ const FERR = {
       if (!cli.whatsapp) return { fala: `${cli.empresa} está sem WhatsApp no painel. Me diga o número que eu guardo.` };
       const txt = msgCobranca(c);
       return pedir(`Cobrar ${cli.empresa}: ${brl(falta(c))}, ${R.nomeCob(c, 1).toLowerCase()}`, txt, async () => {
-        await abrirZap(cli.whatsapp, txt, `Cobrar ${cli.empresa} no WhatsApp`);
-        if (!DEMO()) await DB.set('/hrsm_cobrancas', c.id, { enviadoEm: new Date().toISOString(), envios: (c.envios || 0) + 1 }, true).catch(e => console.warn(e));
+        await cobrarNoZap(c, cli);
         return `Abri a cobrança da ${cli.empresa} no WhatsApp. É só apertar enviar.`;
       });
     }),
@@ -350,7 +349,8 @@ const FERR = {
     f() { const l = lsJ(K.notas, []); return l.length ? { fala: 'Suas anotações: ' + l.slice(0, 6).map(n => n.texto).join('. ') + '.', lista: l.slice(0, 20) } : { fala: 'Não tem nenhuma anotação.' }; },
   },
 };
-const AC = acoes({ S, R, BD, buscar, pedir: (...a) => pedir(...a), addMsg: m => addMsg(m), abrirZap, render: () => { if (S.view === 'resumo') render(); else atualizarPlacas(); }, demo: DEMO, token: () => DB.token(), doServidor }); Object.assign(FERR, AC.F);
+const cobrarNoZap = async (c, cli) => { const jeito = await abrirZap(cli.whatsapp, msgCobranca(c), `Cobrar ${cli.empresa} no WhatsApp`); await BD.set('/hrsm_cobrancas', c.id, { enviadoEm: new Date().toISOString(), envios: (c.envios || 0) + 1 }).catch(e => console.warn(e)); return jeito; };
+const AC = acoes({ cobrar: cobrarNoZap, S, R, BD, buscar, pedir: (...a) => pedir(...a), addMsg: m => addMsg(m), abrirZap, render: () => { if (S.view === 'resumo') render(); else atualizarPlacas(); }, demo: DEMO, token: () => DB.token(), doServidor }); Object.assign(FERR, AC.F);
 const GRAVES = { fechar_janela: 'Fechar a janela aberta no notebook', suspender: 'Suspender o notebook', reiniciar: 'Reiniciar o notebook', desligar: 'Desligar o notebook' };
 const NOVAS = /^(proxima|anterior|brilho_|mostrar_|trocar_|tela_cheia|proximo_slide|slide_anterior|rolar_|estado|cancelar_)/;
 const ehSim = v => v === true || /^(sim|true|com)/i.test(String(v));
@@ -398,14 +398,14 @@ MANUAIS DA HR SMART:\n${manual.map(x => `[${x.arquivo}: ${x.titulo}]\n${x.texto}
   cartaoTexto(r.texto, r.fontes); return { fala: resumoFala(r.texto), ja_na_tela: true, resposta: r.texto };
 }
 const memoriaTexto = () => { const l = lsJ(K.memoria, []); return l.length ? `O que ele pediu para você lembrar: ${l.slice(0, 40).join(' | ')}` : ''; };
-function pedir(titulo, detalhe, fazer, { curto, ops } = {}) {
-  const ov = S.ouvi; limpaPerguntas(); S.pend = { titulo, detalhe, fazer, op: ops?.v, ops, ate: Date.now() + 60000, ...(ov ? { apelido: [ov.nome, ov.cli.id] } : {}) };
-  addMsg({ quem: 'sx', conf: 1, html: `<div class="conf"><b>${esc(titulo)}</b>${ov ? `<p class="ouvi">Ouvi “${esc(ov.nome)}” e entendi <b>${esc(quem(ov.cli))}</b>.</p>` : ''}<pre>${esc(detalhe)}</pre>${ops ? `<div class="formas" role="group" aria-label="${esc(ops.nome)}">${ops.l.map(([k, n]) => `<button class="chip-s${k === ops.v ? ' on' : ''}" aria-pressed="${k === ops.v}" data-act="opcao" data-k="${k}">${esc(n)}</button>`).join('')}</div>` : ''}<div class="conf-b"><button class="btn" data-act="nao">${I.x}Cancelar</button><button class="btn pri" data-act="sim">${I.check}Confirmar</button></div><small class="mut">Ou diga “sim” / “não”.</small></div>` });
+function pedir(titulo, detalhe, fazer, { curto, ops, pular, nota } = {}) {
+  const ov = S.ouvi; limpaPerguntas(); S.pend = { titulo, detalhe, fazer, pular, op: ops?.v, ops, ate: Date.now() + 60000, ...(ov ? { apelido: [ov.nome, ov.cli.id] } : {}) };
+  addMsg({ quem: 'sx', conf: 1, html: `<div class="conf"><b>${esc(titulo)}</b>${ov ? `<p class="ouvi">Ouvi “${esc(ov.nome)}” e entendi <b>${esc(quem(ov.cli))}</b>.</p>` : ''}<pre>${esc(detalhe)}</pre>${ops ? `<div class="formas" role="group" aria-label="${esc(ops.nome)}">${ops.l.map(([k, n]) => `<button class="chip-s${k === ops.v ? ' on' : ''}" aria-pressed="${k === ops.v}" data-act="opcao" data-k="${k}">${esc(n)}</button>`).join('')}</div>` : ''}<div class="conf-b"><button class="btn" data-act="nao">${I.x}${pular ? 'Pular' : 'Cancelar'}</button><button class="btn pri" data-act="sim">${I.check}Confirmar</button></div><small class="mut">${esc(nota || 'Ou diga “sim” / “não”.')}</small></div>` });
   return { fala: curto || `${titulo}. Confirma?`, aguardando_confirmacao: true, aviso: 'NÃO foi feito ainda. A tela já mostra os detalhes e os botões: pergunte em uma frase curta se pode. Não execute de novo.' };
 }
 async function confirmar(sim, dito) {
   const p = S.pend; if (!p) return; limpaPerguntas(); let r;
-  if (!sim) r = 'Cancelado.'; else {
+  if (!sim) r = p.pular && !/^(para|cancela|chega|deixa)/.test(sem(dito)) ? p.pular() : p.pular ? 'Parei por aqui.' : 'Cancelado.'; else {
     estado('pensa'); if (p.apelido) guardaApelido(...p.apelido);
     try { r = await p.fazer(p); nucleo.pulso('ok'); } catch (e) { nucleo.pulso('erro'); r = 'Não consegui: ' + (e.message || e); }
   }
@@ -418,7 +418,7 @@ const MODELOS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-l
 const folga = {}; const modelosJa = () => { const l = MODELOS.filter(m => !(folga[m] > Date.now())); return l.length ? l : MODELOS.slice(-2); };
 const descansa = (m, st, msg = '') => { if (st === 429) folga[m] = Date.now() + (/per ?day/i.test(msg) ? 36e5 : 6e4); else if (st === 404) folga[m] = Date.now() + 864e5; else if (st >= 500) folga[m] = Date.now() + 2e4; };
 const sistema = () => `Você é o Sexta-feira, assistente de voz do Hangel (dono da HR Smart, empresa de sistemas e automação de Pilão Arcado, BA), inspirada na F.R.I.D.A.Y. do Homem de Ferro: chama ele de "chefe", é confiante, eficiente e tem um humor leve e seco, sem exagero. Fale português do Brasil, curta: no máximo 2 frases, porque tudo é falado em voz alta. Sem markdown, sem listas, sem emoji na fala.
-Se ele der bom dia, boa tarde ou pedir um briefing: chame resumo_clientes e pedidos_dos_clientes e dê o briefing do dia em até 3 frases.
+Se ele der bom dia, boa tarde ou pedir um briefing: chame meu_dia.
 Agora é ${new Date().toLocaleString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.
 FAÇA, não ensine: quando ele pedir ou contar algo que uma ferramenta resolve, chame a ferramenta na hora, mesmo faltando detalhe. Nunca explique como falar com você, nunca liste o que você sabe fazer sem ele perguntar e nunca mande ele abrir o painel para algo que você faz. Se faltar um dado que a ferramenta pede, pergunte só esse dado, em uma frase, e continue de onde parou.
 "Já recebi", "fulano pagou", "peguei um perfume em troca da mensalidade": é registrar_pagamento. Um pedido com duas coisas: faça as duas, uma por vez.
@@ -476,6 +476,7 @@ async function pensar(texto) {
 async function semIA(t) {
   const n = sem(t), m = (re) => n.match(re);
   let x;
+  if ((x = m(/\b(?:lembra|lembre|lembrar|lembrete)\b(?: de| que| pra| para)?\s+(.+)/)) && m(/\bdaqui a|\bem \d+ (min|hora)|amanha|\bhoje\b|\bdia \d|\bas \d|\d+ ?h\b|\d:\d|meio dia|segunda|terca|quarta|quinta|sabado/)) return (await rodar('lembrete', lembreteDaFala(t))).fala;
   if (m(/\bdesfa(z|ca|zer)|(lancei|fez) errado/)) return (await rodar('desfazer_ultimo')).fala;
   if (m(/quanto (entrou|recebi|ganhei)|relatorio|quem (ja )?pagou/)) return (await rodar('relatorio_do_mes', { mes: t })).fala;
   if (m(/\b(receb[ie]|recebido|recebemos|pagou|quitou|acertou|da baixa|de baixa|dar baixa)\b|(registr|lanc|marc|anot)\w* .*pagamento|em troca d/) && !m(/\bquem\b|\bquanto\b/)) return (await rodar('registrar_pagamento', await dadosDaFala(t))).fala;
@@ -503,6 +504,12 @@ async function semIA(t) {
   if (m(/^(oi|ola|bom dia|boa tarde|boa noite)/)) return 'Às ordens, chefe. O que eu faço?';
   return '';
 }
+function lembreteDaFala(t) {
+  const RD = /\b(depois de amanh[ãa]|amanh[ãa]|hoje|dia \d{1,2}(?:\/\d{1,2})?|(?:na |no )?(?:pr[óo]xim[ao] )?(?:segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)(?:[- ]feira)?)(?![\wà-ú])/i, RH = /(?<![\wà-ú])(?:[àa]s|à|ao)\s+(meio[- ]dia|\d{1,2}(?:[:h]\d{0,2}| horas?)?(?: e (?:meia|\d{1,2}))?(?: da (?:manh[ãa]|tarde|noite))?)|\b(\d{1,2}(?::\d{2}|h\d{0,2}))/i, RM = /(?:daqui a|em)\s+(uma|meia|\d+)\s*(min\w*|horas?|h)\b/i;
+  const d = t.match(RD), m = t.match(RM), h = m ? null : t.match(RH), dd = d ? d[1].replace(/^n[ao] /i, '').replace(/pr[óo]xim[ao] /i, '') : ''; let x = t; for (const y of [d, h, m]) if (y) x = x.replace(y[0], ' ');
+  x = x.replace(/^.*?\b(?:lembra|lembre|lembrar|lembrete)\b/i, ' ').replace(/\s+/g, ' ').trim().replace(/^(?:(?:de|que|pra|para|eu)\s+)+/i, '').replace(/[\s,.]+$/, '');
+  return { texto: x || 'lembrete', dia: /depois de/i.test(dd) ? new Date(Date.now() + 1728e5).toLocaleDateString('sv') : dd, hora: h ? h[1] || h[2] : '', daqui_a_minutos: m ? String((m[1] === 'uma' ? 1 : m[1] === 'meia' ? .5 : +m[1]) * (/^h/i.test(m[2]) ? 60 : 1)) : '' };
+}
 // tira nome, valor, forma e produto da frase falada (quando a IA não respondeu)
 const NAO_NOME = /^(eu|ja|recebi|recebe|receber|recebido|recebemos|dinheiro|pagamento|pagou|quitou|acertou|mensalidade|mensalidades|registre|registra|registrar|lance|lanca|lancar|marque|marca|marcar|anote|anota|peguei|pegou|troca|em|um|uma|o|a|os|as|de|do|da|dos|das|pelo|pela|no|na|com|por|e|pix|cartao|transferencia|especie|hoje|ontem|anteontem|dia|mes|sistema|que|foi|me|la|aqui|agora|baixa|dar|da|valor|reais|real|conto|contos|tudo|para|pra|pro|perfume|corte|produto|cliente|ele|ela|deu|dei|sexta|feira|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|\d+)$/;
 async function dadosDaFala(t) {
@@ -514,8 +521,8 @@ async function dadosDaFala(t) {
 // por que a IA não respondeu, na hora e sem enrolar
 const motivoIA = e => e?.chave ? 'A chave da IA parou de funcionar. Crie outra em Ajustes, é de graça.' : !navigator.onLine ? 'Estou sem internet agora, chefe. Sem ela eu só faço o básico do painel.' : e?.status === 429 ? 'O limite grátis da IA encheu agora. Em um minuto ela volta; fala de novo já, já.' : 'A IA do Google não respondeu agora. Fala de novo, por favor.';
 async function comando(t) {
-  t = String(t || '').trim(); if (!t) return; const n = sem(t).replace(/[^a-z0-9 ]/g, ' ').trim(), curta = n.split(/\s+/).length <= 4;
-  if ((S.pend || S.esc) && !esperando()) limpaPerguntas();
+  t = String(t || '').trim(); if (!t) return; const n = sem(t).replace(/[^a-z0-9]+/g, ' ').trim(), curta = n.split(/\s+/).length <= 4;
+  if ((S.pend || S.esc) && !esperando()) limpaPerguntas(); const of = S.oferta; S.oferta = null;
   addMsg({ quem: 'eu', html: esc(t) }); estado('pensa');
   if (S.esc) {
     if (curta && /^(nao|nenhum|cancela|deixa)/.test(n)) { limpaPerguntas(); return responder('Tudo bem, deixei para lá.'); }
@@ -527,12 +534,31 @@ async function comando(t) {
     if (curta && /^(sim|pode|confirm|manda|envia|ok|isso|beleza|claro|vai|certo|exato|positivo)/.test(n)) return confirmar(true, t);
     if (n.split(/\s+/).length <= 2 && /^(nao|cancela|para|espera|deixa)/.test(n)) return confirmar(false, t);
   }
+  if (of && Date.now() < of.ate && curta) { if (/^(sim|pode|quero|bora|vamos|vai|isso|claro|ok|comeca|manda)/.test(n)) { const r = (await of.f()).fala; registra(t, r); return responder(r); } if (/^(nao|agora nao|depois|deixa)/.test(n)) return responder('Tudo bem.'); }
+  if (!S.pend) { await carregou(4000); const at = ATALHOS.find(([re]) => re.test(n)); if (at) { const r = (await rodar(at[1], at[2] || {})).fala; registra(t, r); return responder(r); } }   // pedido comum e claro: responde na hora, sem gastar a IA
   const p = S.pend, ctx = p ? `${t}\n(contexto: a tela esperava o sim para "${p.titulo}"; se ele está corrigindo, chame a ferramenta de novo com o certo)` : t; let r; await carregou(4000);
   if (ls.get(K.chave)) try { r = await pensar(ctx); } catch (e) { console.warn('IA', e.status || '', e.message); S.iaErro = `${e.status || ''} ${e.message || e}`.trim().slice(0, 160); r = await semIA(t).catch(() => '') || motivoIA(e); if (S.pend || S.esc) registra(t, r); }
   else r = await semIA(t).catch(() => '') || 'Essa eu ainda não entendo sem a IA. Ligue a IA grátis em Ajustes e eu faço.';
   if (S.hist.length > 24) { let i = S.hist.length - 16; while (i < S.hist.length && !(S.hist[i].role === 'user' && S.hist[i].parts[0]?.text)) i++; S.hist = S.hist.slice(i); }
   if (r === ' ') return; responder(r || 'Pronto.');
 }
+const F0 = '^(?:sexta feira |sexta |chefe |ei |oi |por favor |me |mim )*', F1 = '(?: por favor| agora| hoje| ai| chefe| ja)*$', at = s => new RegExp(F0 + '(?:' + s + ')' + F1);
+const ATALHOS = [
+  [at('bom dia|boa tarde|boa noite|(?:o )?que (?:e que )?(?:eu )?(?:tenho|tem)(?: (?:pra|para|de))?(?: (?:fazer|hoje|eu fazer))*|(?:minha )?agenda(?: do dia| de hoje)?|(?:qual )?(?:e )?(?:o )?meu dia|briefing(?: do dia)?'), 'meu_dia'],
+  [at('cobr(?:a|e|ar) (?:todo mundo|todos|geral|todas)(?: (?:que|os|as) .{0,40})?|cobr(?:a|e|ar) (?:os |quem (?:esta|ta) )?(?:atrasados?|devendo)'), 'cobrar_todos'],
+  [at('quem (?:e que )?(?:esta|ta|estao|tao)?(?: me)? ?(?:devendo|atrasado)|quem deve|quem nao pagou'), 'quem_esta_devendo'],
+  [at('(?:da |de |faz |faca )?(?:um |o )?resumo(?: geral| da empresa)?|quantos clientes (?:eu )?tenho'), 'resumo_clientes'],
+  [at('quanto (?:entrou|recebi|eu recebi|ganhei)(?: (?:esse|este|no|neste|nesse) mes)?'), 'relatorio_do_mes'],
+  [at('quanto (?:entrou|recebi|eu recebi|ganhei) (?:no )?mes passado'), 'relatorio_do_mes', { mes: 'mês passado' }],
+  [at('(?:quais (?:sao )?)?(?:os |tem )?(?:meus )?pedidos(?: novos?)?(?: d[oe]s? clientes)?'), 'pedidos_dos_clientes'],
+  [at('(?:quais (?:sao )?)?(?:os )?(?:meus )?lembretes'), 'ver_lembretes'], [at('desfaz(?: isso| ai| o ultimo)?|desfaca(?: isso)?'), 'desfazer_ultimo'],
+];
+// lembrete na hora marcada, com o Sexta-feira aberto; o que passou com ele fechado aparece ao abrir
+function verLembretes() {
+  if (!S.cfg?.lembretes || emApresentacao() || falando || S.pend || S.esc || S.estado !== 'dorme') return; const ja = lsJ(K.avisados, []), ag = agoraL(), l = AC.lembs().filter(x => x.quando.length > 10 && x.quando <= ag && !ja.includes(x.id)); if (!l.length) return;
+  ls.set(K.avisados, JSON.stringify([...ja, ...l.map(x => x.id)].slice(-100))); addMsg({ quem: 'sx', html: `<div class="feito"><b class="f-t">Lembrete</b>${l.map(AC.lbtn).join('')}</div>` }); bip(); aoPainel({ abrir: 1 }); falar(`Chefe, lembrete: ${l.map(x => x.texto).join('; ')}.`);
+}
+setInterval(verLembretes, 15000);
 const marcaForma = () => $$('.formas [data-k]').forEach(b => { const on = b.dataset.k === S.pend?.op; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 function responder(t) { if (!t || emApresentacao()) return; if (!(S.esc && S.esc.fala === t)) addMsg({ quem: 'sx', html: esc(t) }); S.pergunta = /\?\s*$/.test(t); if (NATIVO && (esperando() || S.pergunta)) NATIVO.ouvirResposta(); falar(t); }
 // perguntou alguma coisa? escuta a resposta sem precisar chamar "Sexta-feira" de novo
@@ -623,7 +649,7 @@ function cartaoDevendo(l) {
 function cartaoPost(p) {
   addMsg({ quem: 'sx', html: `<div class="post"><b>📸 Post · ${esc(p.tema)}</b><pre>${esc(p.legenda)}\n\n${esc(p.hashtags || '')}</pre>${p.roteiro ? `<details><summary>Roteiro do Reels</summary><pre>${esc(p.roteiro)}</pre></details>` : ''}<div class="conf-b"><button class="btn" data-act="copiarPost" data-id="${p.id}">${I.copy}Copiar legenda</button><button class="btn pri" data-act="abrirIG">${I.ext}Abrir Instagram</button></div></div>` });
 }
-const SUG = ['Quem está devendo?', 'Quanto entrou este mês?', 'Me dá um resumo', 'Pedidos dos clientes', 'Apresenta o sistema da barbearia', 'Prepara um post sobre o sistema da padaria'];
+const SUG = ['O que eu tenho pra hoje?', 'Cobra todo mundo que está devendo', 'Quem está devendo?', 'Quanto entrou este mês?', 'Me dá um resumo', 'Me lembra amanhã às 9 de ligar para o Paulo', 'Apresenta o sistema da barbearia'];
 const NAV = [['sexta', 'Sexta-feira', I.sexta], ['resumo', 'Resumo', I.resumo], ['ajustes', 'Ajustes', I.gear]];
 
 function render() {
@@ -728,13 +754,13 @@ const ACT = {
   apCopiar: async () => { try { await navigator.clipboard.writeText(linkApresentacao(S.ultAp)); toast('Link copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } },
   abrirArq: async el => { const r = await aj('abrir_arquivo', { id: el.dataset.id }); toast(r?.ok ? 'Abrindo no notebook' : faltaAjudante(r), r?.ok ? 'ok' : 'erro'); },
   sug: el => comando(el.textContent),
-  sim: () => confirmar(true), nao: () => confirmar(false), escolha: el => escolha(+el.dataset.i), opcao: el => { if (S.pend) { S.pend.op = el.dataset.k; marcaForma(); } },
+  sim: () => confirmar(true), nao: () => confirmar(false), escolha: el => escolha(+el.dataset.i), zapP: el => { const w = window.open(waLink(el.dataset.tel, ''), '_blank'); if (w) try { w.opener = null; } catch { } }, lembFeito: async el => { el.disabled = true; await AC.lembFeito(el.dataset.id); el.innerHTML = `${I.check}Feito`; }, opcao: el => { if (S.pend) { S.pend.op = el.dataset.k; marcaForma(); } },
   desfazer: async () => { const r = await rodar('desfazer_ultimo'); responder(r.fala); }, recibo: () => responder(AC.reciboDe(S.cobs.find(c => c.id === S.recibo)).fala),
   cobrarJa: async el => {
     const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c); if (!c || !cli.whatsapp) return;
     el.disabled = true; el.textContent = 'Abrindo…';
     const w = window.open(waLink(cli.whatsapp, msgCobranca(c)), '_blank'); if (w) try { w.opener = null; } catch { }
-    if (!DEMO()) await DB.set('/hrsm_cobrancas', c.id, { enviadoEm: new Date().toISOString(), envios: (c.envios || 0) + 1 }, true).catch(() => { });
+    await BD.set('/hrsm_cobrancas', c.id, { enviadoEm: new Date().toISOString(), envios: (c.envios || 0) + 1 }).catch(() => { });
     setTimeout(() => { el.disabled = false; el.innerHTML = `${I.check}Aberto`; }, 600);
   },
   copiarPost: async el => { const p = lsJ(K.posts, []).find(x => x.id === el.dataset.id); if (!p) return; try { await navigator.clipboard.writeText(`${p.legenda}\n\n${p.hashtags || ''}`.trim()); toast('Legenda copiada', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } },
@@ -853,7 +879,7 @@ function iniciar() {
 function demo() {
   const H = hoje(), m = H.slice(0, 7), mm = (n) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return d.toISOString().slice(0, 7); }, venc = (mes, dia) => `${mes}-${String(dia).padStart(2, '0')}`;
   const ad = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-  S.cfg = { pix: { chave: 'hrsmart@exemplo.com', tipo: 'email', nome: 'Giliard Hangel', cidade: 'Pilao Arcado' }, diasAviso: 5, prospects: [{ nome: 'Mercadinho Doce Lar', seg: 'mercadinho', etapa: 'demo', whatsapp: '5574999990001' }, { nome: 'Maya Cell', seg: 'celulares', etapa: 'contato' }, { nome: 'Churrascaria Gomes', seg: 'bar', etapa: 'negocia' }] };
+  S.cfg = { pix: { chave: 'hrsmart@exemplo.com', tipo: 'email', nome: 'Giliard Hangel', cidade: 'Pilao Arcado' }, diasAviso: 5, lembretes: [{ id: 'l1', texto: 'Levar o QR das mesas', quando: ad(0) }], prospects: [{ prox: ad(0), passo: 'Perguntar se abriu a demonstração', nome: 'Mercadinho Doce Lar', seg: 'mercadinho', etapa: 'demo', whatsapp: '5574999990001' }, { nome: 'Maya Cell', seg: 'celulares', etapa: 'contato' }, { nome: 'Churrascaria Gomes', seg: 'bar', etapa: 'negocia' }] };
   S.clientes = [
     { id: 'bitt', empresa: 'Barbearia Modelo', nome: 'Paulo', whatsapp: '5574999123456', status: 'ativo', plano: { valor: 80, dia: 10 } },
     { id: 'belo', empresa: 'Moda Alinhada', nome: 'Renato', whatsapp: '5574999234567', status: 'ativo', plano: { valor: 120, dia: 15 } },

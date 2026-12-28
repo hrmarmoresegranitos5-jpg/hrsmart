@@ -115,6 +115,7 @@ button.placa { transition: transform .15s, border-color .15s; } button.placa:hov
 .ouvi { margin: 6px 0 0; font-size: 13.5px; color: var(--tx2); } .ouvi b { color: var(--tx); }
 .formas { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; } .formas .chip-s { min-height: 44px; } .formas .chip-s.on { background: var(--acc); border-color: var(--acc); color: #fff; }
 .f-t { display: block; font-size: 15px; margin-bottom: 4px; } .lr { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; border-top: 1px solid var(--line); } .lr span { color: var(--tx2); } .lr b { text-align: right; font-variant-numeric: tabular-nums; } .lr.pos b { color: var(--green); } .lr.neg b { color: var(--red); }
+.conf-b + small, .conf-b2 + small { display: block; margin-top: 8px; } .dia h4 { margin: 12px 0 0; font-size: 13px; color: var(--tx2); } .li b.solto { white-space: normal; } .li .btn { min-height: 44px; }
 .conf-b2 { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; } .conf-b2 .btn { min-height: 44px; }
 .msg.cx .b { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
 .post details { margin: 4px 0; } .post summary { cursor: pointer; font-weight: 700; font-size: 13.5px; color: var(--acc2); min-height: 32px; display: flex; align-items: center; }
