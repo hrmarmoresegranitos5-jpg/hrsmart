@@ -17,6 +17,7 @@ with sync_playwright() as p:
     def nova(w, h, tema='dark', antes=''):
         global g
         c = b.new_context(viewport={'width': w, 'height': h}, color_scheme=tema, locale='pt-BR', service_workers='block', device_scale_factor=2 if w < 900 else 1); c.add_init_script(VOZ + antes)
+        c.route('**/voz/lista.json', lambda r: r.fulfill(json=[]))   # sem gravação, para andar rápido; a voz gravada é conferida em sexta-voz.py
         c.route('**/fonts.g*/**', lambda r: r.abort()); c.route('**/generativelanguage.googleapis.com/**', gemini)
         c.route('https://raw.githubusercontent.com/**', lambda r: r.fulfill(body=open('docs/' + r.request.url.split('/')[-1], encoding='utf-8').read(), content_type='text/plain', headers={'Access-Control-Allow-Origin': '*'}))
         c.route('http://127.0.0.1:7457/**', lambda r: r.fulfill(json={'ok': True, 'versao': 2, 'pc': 'NOTE', 'programas': [], 'pastas': [], 'imagem': base64.b64encode(b'x').decode(), 'arquivos': [{'id': 'a1', 'nome': 'Orçamento.pdf', 'pasta': 'Documents', 'data': '01/12/2026'}]}, headers={'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*'}))
