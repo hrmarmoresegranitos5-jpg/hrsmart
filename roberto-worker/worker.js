@@ -119,17 +119,19 @@ export class Loja extends DurableObject {
     if (!simples && m.tipo === 'pedeloc' && m.txt.length < 1000) return { type: 'interactive', interactive: { type: 'location_request_message', body: { text: m.txt }, action: { name: 'send_location' } } };
     if (!simples && m.tipo === 'video' && this.env.SITE) return { type: 'video', video: { link: this.env.SITE + VIDEO, caption: m.txt.slice(0, 1000) } }; return { type: 'text', text: { body: m.txt, preview_url: false } };
   }
+  // tenta de novo daqui a pouco, segurando o que vem depois para o mesmo cliente: a ordem da conversa não muda
+  adia(e, ms) { const q = Date.now() + ms; this.q.exec('UPDATE envio SET n=n+1 WHERE id=?', e.id); this.q.exec('UPDATE envio SET quando=? WHERE tel=? AND quando<=?', q, e.tel, q); }
   async despacha() {
     if (this.indo) return; this.indo = true;
     try {
       let e; while ((e = this.um('SELECT * FROM envio WHERE quando<=? ORDER BY quando,rowid LIMIT 1', Date.now()))) {
         const m = this.S.conv[e.tel]?.msgs.find(x => x.id === e.id); if (!m || m.st !== 'fila') { this.q.exec('DELETE FROM envio WHERE id=?', e.id); continue; } let st = 0, w = '', som = e.midia || '';
-        if (m.voz && e.n < 100 && !som) try { som = await this.grava(m.txt); this.q.exec('UPDATE envio SET midia=? WHERE id=?', som, e.id); } catch (x) { console.error(x?.message); if (e.n < 2) { this.q.exec('UPDATE envio SET n=n+1, quando=? WHERE id=?', Date.now() + 1500, e.id); continue; } }   // sem voz depois de 3 tentativas: vai escrito, melhor que ficar muda
+        if (m.voz && e.n < 100 && !som) try { som = await this.grava(m.txt); this.q.exec('UPDATE envio SET midia=? WHERE id=?', som, e.id); } catch (x) { console.error(x?.message); if (e.n < 2) { this.adia(e, 1500); continue; } }   // sem voz depois de 3 tentativas: vai escrito, melhor que ficar muda
         try { const r = await fetch(`${this.env.META_URL || 'https://graph.facebook.com/v23.0'}/${this.env.PHONE_ID}/messages`, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { Authorization: 'Bearer ' + this.env.WHATSAPP_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ messaging_product: 'whatsapp', to: e.tel, ...(som && e.n < 100 ? { type: 'audio', audio: { id: som, voice: true } } : this.corpo(m, e.n >= 100)) }) }); st = r.status; const d = await r.json().catch(() => ({})); w = d.messages?.[0]?.id || ''; } catch { }
         if (st >= 200 && st < 300) { this.q.exec('DELETE FROM envio WHERE id=?', e.id); if (w) this.q.exec('INSERT OR REPLACE INTO wam (w,tel,m,h) VALUES (?,?,?,?)', w, e.tel, e.id, Date.now()); this.faz({ i: 'e:' + e.id, t: 'msg.foi', tel: e.tel, id: e.id, st: 'ok' }, SIS); }
         else if (st >= 400 && st < 500 && st !== 429 && e.n < 100 && (som || ['pedeloc', 'video'].includes(m.tipo))) this.q.exec('UPDATE envio SET n=100, quando=? WHERE id=?', Date.now(), e.id);   // não aceitou o botão ou o vídeo: manda só o texto
         else if ((st >= 400 && st < 500 && st !== 429) || e.n >= 6 && e.n !== 100 && e.n < 100 || e.n >= 106) { console.error('meta', st); this.q.exec('DELETE FROM envio WHERE id=?', e.id); this.faz({ i: 'e:' + e.id, t: 'msg.foi', tel: e.tel, id: e.id, st: 'erro' }, SIS); }   // aparece na tela com "Enviar pelo WhatsApp"
-        else this.q.exec('UPDATE envio SET n=n+1, quando=? WHERE id=?', Date.now() + 2000 * 2 ** (e.n % 100), e.id);
+        else this.adia(e, 2000 * 2 ** (e.n % 100));
       }
     } finally { this.indo = false; } await this.acorda();
   }
