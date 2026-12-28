@@ -11,7 +11,7 @@
 </head>
 <body><main id="ini"><p id="para"></p><h1 id="nome">Conheça a HR Smart</h1><p id="frase"></p><button id="go" type="button">Começar a apresentação</button><p>Dura cerca de um minuto e tem voz. As telas usam dados de exemplo.</p></main>
 <script type="module">
-import { apresentar } from './js/apresenta.js?v=1';
+import { apresentar } from './js/apresenta.js?v=2';
 import { SISTEMAS } from './js/apresenta-dados.js?v=1';
 const q = new URLSearchParams(location.search), s = q.get('s'), d = Object.hasOwn(SISTEMAS, s || '') && SISTEMAS[s], $ = i => document.getElementById(i);
 if (!d) { $('frase').textContent = 'Este link não tem uma apresentação. Peça um novo para a HR Smart.'; $('go').remove(); }

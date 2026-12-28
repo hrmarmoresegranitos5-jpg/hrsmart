@@ -4,7 +4,7 @@ import json
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b = p.chromium.launch(); g = b.new_page(); g.goto('http://localhost:8765/sexta/apresentar.html?s=barbearia')
-    novas = g.evaluate("""async()=>{const [a,d,v]=await Promise.all(['apresenta','apresenta-dados','voz'].map(x=>import(`./js/${x}.js?v=1`)));return Object.values(d.SISTEMAS).flatMap(s=>a.roteiro(s,true)).map(c=>[v.codigo(c.fala),c.fala])}"""); b.close()
+    novas = g.evaluate("""async()=>{const [a,d,v]=await Promise.all(['apresenta','apresenta-dados','voz'].map(x=>import(`./js/${x}.js?t`)));return Object.values(d.SISTEMAS).flatMap(s=>a.roteiro(s,true)).map(c=>[v.codigo(v.paraFala(c.fala)),v.paraFala(c.fala)])}"""); b.close()
 A = 'midia/roteiro-sexta.json'; r = json.load(open(A, encoding='utf-8')); r['falas'] = []; tem = {k for k, _ in r['falas']}; n = 0
 for k, t in novas:
     if k not in tem: r['falas'].append([k, t]); tem.add(k); n += 1

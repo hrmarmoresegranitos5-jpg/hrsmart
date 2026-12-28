@@ -4,6 +4,8 @@ const PASTA = new URL('../voz/', import.meta.url).href;
 export const VOZES = [['Charon', 'Sereno'], ['Orus', 'Firme'], ['Algieba', 'Suave'], ['Iapetus', 'Claro']];
 const MODELOS = ['gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
 let ctx = null, atual = null, vez = 0, lista = null, descanso = 0; const prontas = new Map(), fora = new Set();
+// o que a voz lê errado, escrito como se fala (a tela continua normal): HR virava "hora"
+export const paraFala = t => String(t).replace(/\bH\.?\s?R\b\.?/g, 'Agá Érre').replace(/\bHangel\b/g, 'Rangel').replace(/\bIMEI\b/g, 'imei').replace(/\bPDV\b/g, 'pê dê vê').replace(/\bIA\b/g, 'i á').replace(/\bPC\b/g, 'pê cê').replace(/\bPIN\b/g, 'pin');
 export const codigo = t => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(t)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };   // o mesmo de kit/apresentacao
 
 function mesa() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume().catch(() => { }); } catch { } return ctx; }
@@ -26,13 +28,14 @@ function tocar(som, eu, { nivel, fim, efeito }) {
   s.onended = () => { if (atual !== s) return; atual = null; nivel?.(null); fim?.(); }; s.start(); mede(); return true;
 }
 export async function falarGravada(texto, o) {
-  calarVoz(); const eu = vez, c = codigo(texto);
+  calarVoz(); const eu = vez, c = codigo(paraFala(texto));
   try {
     lista = lista || await fetch(PASTA + 'lista.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []); if (!lista.includes(c) || !await liberada()) return false;
     const r = await fetch(`${PASTA}${c}.mp3`); if (!r.ok) return false; return tocar(await ctx.decodeAudioData(await r.arrayBuffer()), eu, o);
   } catch { return false; }
 }
 export async function falarNatural(texto, { chave, voz = 'Charon', ...o }) {
+  texto = paraFala(texto);
   if (!chave || Date.now() < descanso || texto.length > 900) return false;
   calarVoz(); const eu = vez, k = voz + texto; if (!await liberada()) return false;
   if (prontas.has(k)) return tocar(prontas.get(k), eu, o);

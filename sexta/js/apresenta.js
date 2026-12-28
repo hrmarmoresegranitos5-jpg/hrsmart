@@ -2,7 +2,7 @@
 // Usada pelo Sexta-feira (por voz) e pela página apresentar.html (link para mandar ao cliente).
 import { criarNucleo } from './nucleo.js?v=1';
 import { SISTEMAS } from './apresenta-dados.js?v=1';
-import { falarGravada, calarVoz } from './voz.js?v=1';
+import { falarGravada, calarVoz, paraFala } from './voz.js?v=2';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: v % 1 ? 2 : 0 });
 const IC = { x: 'M6 6l12 12M18 6L6 18', v: 'M15 5l-7 7 7 7', p: 'M9 5l7 7-7 7', pausa: 'M8 5v14M16 5v14', toca: 'M8 5l11 7-11 7z', som: 'M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6', mudo: 'M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4' };
@@ -46,7 +46,7 @@ export function apresentar({ sistema, loja = '', preco = false, voz = null, aoFi
   async function falar(t, fim, palavra) {
     const minha = vez; voz?.ocupar?.();
     if (await falarGravada(t, { fim, nivel: nuc.som })) return; if (minha !== vez) return;   // sem gravação: voz do aparelho
-    if (voz) return voz.falar(t, fim, palavra);
+    t = paraFala(t); if (voz) return voz.falar(t, fim, palavra);
     if (!window.speechSynthesis) return setTimeout(fim, t.length / 14.5 * 1000);
     const vs = speechSynthesis.getVoices().filter(v => /^pt[-_]BR/i.test(v.lang)), u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; u.rate = 1.06;
     u.voice = vs.find(v => HOMEM.test(v.name)) || vs.find(v => /google/i.test(v.name)) || vs[0] || null;

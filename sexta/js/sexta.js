@@ -6,9 +6,9 @@ import { DB } from '../../barbearia/js/db.js?v=200';
 import { $, $$, esc, brl, dataCurta, diasEntre, hoje, MES_LONGO, telLimpo, waLink, novoId, toast as avisar } from '../../barbearia/js/core.js?v=71';
 import { pixCopiaCola } from '../../painel/js/pix.js?v=1';
 import { criarNucleo } from './nucleo.js?v=1';
-import { apresentar, linkApresentacao, emApresentacao } from './apresenta.js?v=1';
+import { apresentar, linkApresentacao, emApresentacao } from './apresenta.js?v=2';
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
-import { falarNatural, calarVoz, VOZES } from './voz.js?v=1';
+import { falarNatural, calarVoz, paraFala, VOZES } from './voz.js?v=2';
 import { trechosDoManual, ASSUNTOS } from './manual.js?v=1';
 
 const nucleo = criarNucleo();
@@ -479,9 +479,9 @@ async function falar(t) {
     if (await falarNatural(limpa, { chave: ls.get(K.chave), voz: vozIA(), fim, nivel: nucleo.som, efeito: ls.get(K.central, '1') === '1' })) return; if (eu !== vezFala) return; falando = false;
   }
   calarVoz(); nucleo.som(null);
-  if (NATIVO) { const l = String(t).replace(/[*_#`>]/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim(); if (!l) { NATIVO.pronto(); return estado('dorme'); } estado('fala'); NATIVO.falar(l); return; }
+  if (NATIVO) { const l = paraFala(t).replace(/[*_#`>]/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim(); if (!l) { NATIVO.pronto(); return estado('dorme'); } estado('fala'); NATIVO.falar(l); return; }
   if (!sintese) return estado('dorme');
-  const limpo = String(t).replace(/[*_#`>]/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/R\$\s?/g, 'R$ ').trim();
+  const limpo = paraFala(t).replace(/[*_#`>]/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/R\$\s?/g, 'R$ ').trim();
   if (!limpo) return estado('dorme');
   sintese.cancel(); const u = new SpeechSynthesisUtterance(limpo), v = vozEscolhida();
   if (v) u.voice = v; u.lang = 'pt-BR'; u.rate = +ls.get(K.vel, '1.08') || 1.08; u.pitch = v && HOMEM.test(v.name) ? .96 : .78;   // sem voz de homem no aparelho, deixa mais grave
