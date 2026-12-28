@@ -12,4 +12,8 @@ async def main(arq):
                 elif c['type'] == 'WordBoundary': pal.append([c['offset'] / 1e7, (c['offset'] + c['duration']) / 1e7, c['text']])
         tempos[k] = pal; print(k, len(pal))
     json.dump(tempos, open(f'{out}/tempos.json', 'w'), ensure_ascii=False)
-asyncio.run(main(sys.argv[1]))
+for n in range(5):   # o serviço de voz às vezes recusa: tenta de novo
+    try: asyncio.run(main(sys.argv[1])); break
+    except Exception as e:
+        print('de novo', repr(e)[:200]); import time; time.sleep(15 * (n + 1))
+else: sys.exit(1)
