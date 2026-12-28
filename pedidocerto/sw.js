@@ -1,5 +1,5 @@
 // Ao mudar qualquer arquivo, aumente a versão do CACHE
-const CACHE = 'pedidocerto-v94';
+const CACHE = 'pedidocerto-v95';
 const ARQUIVOS = ['./', './instalar.css?v=2', './instalar.js?v=6', './icons/app-192.png', './natal.js?v=2', './natal-chave.js?v=1', './natal-chave.css?v=1', './abertura/abertura.css?v=70', './abertura/suave.css?v=70', './abertura/viva.css?v=75', './abertura/detalhes.css?v=4', './abertura/som.js?v=4', './abertura/temas.js?v=1', './abertura/temas-loja.js?v=1', './abertura/viva.js?v=78', './abertura/detalhes.js?v=4', './index.html', './privacidade.html', './acabamento-pc.css?v=5', './marca-pc.css?v=5', './marca-pc.js?v=6', './gestos.js?v=4', './gestos.css?v=4', './botoes.js?v=1', './botoes.css?v=1', './cliente.js?v=1', './monte.js', './monte.js?v=4', './embala.js?v=1', './ramos.js', './ramos.js?v=7', './nuvem.js', './nuvem.js?v=13', './bar.js?v=11', './bar.css?v=6', './finalizar.css?v=4', './mostra.css?v=3', './mostra.js?v=7', './contas.js?v=5', './atende.js?v=7', './balanca.js?v=1', './churrasco.js?v=1', './atende.css?v=3', './contas.css?v=2', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 importScripts('aviso-sw.js');   // avisos na tela de bloqueio
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
