@@ -18,12 +18,12 @@ export function confere(u, k, a, n, ver, agora = Date.now()) {
   if (c === 'faturas') {
     if (a && a.pago) { const volta = n && !n.pago && n.valor === a.valor && n.venc === a.venc && n.c === a.c; if (!volta) return 'fatura já paga'; if (dia(a.pago) !== dia(agora) && !u.dono) return 'só no mesmo dia'; return pode(u, ['cob']) ? '' : 'sem acesso'; }
     if (n && (!din(n.valor) || !n.c || !Number.isFinite(n.venc))) return 'valor errado'; if (n?.pago && (!Number.isFinite(n.pago) || n.pago > agora + 6e5 || !n.forma || (n.rec !== undefined && !din(n.rec)))) return 'pagamento errado';
-    if (a && n && a.valor !== n.valor && !pode(u, ['aj', 'din'])) return 'só o dono muda o valor';   // senão o desconto passaria por baixo do limite de 10%
+    if (a && n && a.c !== n.c) return 'fatura não troca de cliente'; if (a && n && a.valor !== n.valor && !pode(u, ['aj', 'din'])) return 'só o dono muda o valor';   // senão o desconto passaria por baixo do limite de 10%
     if (a && !n && !u.dono && !(ver.acordo && ver.acordo(a.c))) return 'fatura só sai em acordo';
     if (pode(u, ['cob'])) { if (n?.pago && n.rec !== undefined && !u.dono && !(u.ve && u.ve.din) && n.rec < n.valor * .9 - .011) return 'desconto acima de 10%'; return ''; }
     if (a || !n || n.pago) return 'sem acesso'; const cl = ver('clientes/' + n.c), p = cl && ver('planos/' + cl.plano); return p && Math.abs(p.preco - n.valor) < .011 && !ver.fat(n.c) ? '' : 'sem acesso';   // técnico terminou a instalação: nasce só a primeira fatura, no preço do plano
   }
-  if (c === 'clientes') { if (n === null) return u.dono ? '' : 'sem acesso'; if (a && muda(a, n, ['st', 'plano', 'aviso', 'confia', 'dv', 'premiado']) && !pode(u, ['cob', 'aj'])) return 'sem acesso'; if (a && n.apagado && !a.apagado && !pode(u, ['aj'])) return 'sem acesso'; return ''; }
+  if (c === 'clientes') { if (n === null) return u.dono ? '' : 'sem acesso'; if (a && muda(a, n, ['st', 'plano', 'aviso', 'confia', 'dv', 'premiado']) && !pode(u, ['cob', 'aj'])) return 'sem acesso'; if (a && n.apagado && !a.apagado && !pode(u, ['aj'])) return 'sem acesso'; if (a?.contrato && muda(a, n, ['contrato']) && !pode(u, ['aj'])) return 'contrato já assinado'; return ''; }
   if (MEXER[c] && !pode(u, MEXER[c]) && !(c === 'empresa' && u.dono)) { if (c === 'saiu' && a && n && !Object.keys({ ...a, ...n }).some(q => q !== 'dev' && JSON.stringify(a[q]) !== JSON.stringify(n[q]))) return ''; return 'sem acesso'; }   // técnico só marca que o aparelho voltou
   if (c === 'fotos') return a && !n && pode(u, ['aj']) ? '' : 'sem acesso';   // a foto entra por outro caminho (empresa.js); aqui só se apaga
   if (c === 'notas') return a && n && !muda(a, n, ['id', 'c', 'tec', 'n', 'tx', 't', 'tipo']) ? '' : 'só o cliente dá a nota';
