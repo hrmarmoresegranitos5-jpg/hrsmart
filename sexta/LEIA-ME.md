@@ -9,6 +9,11 @@ Endereço: **hrsmart.app.br/sexta/** (demo: `?demo`). Helena continua sendo da H
 - **Confirmação**: `cobrar_cliente` e `enviar_whatsapp` passam por `pedir()` → botões ou "sim/não" por voz → abre o WhatsApp com o texto; o Hangel ainda aperta enviar.
 - **Ajudante do PC** (`ajudante/`): Python padrão, escuta só em 127.0.0.1:7457, aceita só as origens da HR Smart + código (`X-Sexta-Token`). Abre programas/pastas da lista (`%APPDATA%\SextaAjudante\config.json`), links https/whatsapp:, volume, bloquear, print. Registro em `registro.txt`. Instalação: `instalar-ajudante.bat` (instala Python pelo winget se faltar e liga junto com o Windows).
 
+## Ouvir com a tela apagada, sem chave (28/12/2026)
+- `OuvidoVosk.java` + `Modelos.java`: Vosk (grátis, dentro do celular). Os modelos entram no APK pelo workflow (app com uns 65 MB). A Picovoice ficou opcional: só é usada com chave e `.ppn`, e se falhar cai no Vosk.
+- Medido em `android-sexta/teste/ouvido` (vozes sintéticas, resultado no Release `sexta-ouvido`): 81 de 90 chamadas ouvidas, nenhum engano em 421 falas, uns 2% do processador num computador. Voz do dono: aceita a certa em 97% e a de outra pessoa em 6%. Não é senha. Falta medir com a voz do Hangel no celular dele; o limite é `limiarV` (padrão 0,30).
+- Cadastro: 20 s falando + 6 chamadas. Guarda só os números da voz, nunca a gravação.
+
 ## Conselheira, apresentações e controle (27/12/2026)
 - **Apresentar**: `js/apresenta.js` + `js/apresenta-dados.js` (textos, fotos de `kit/telas` e preços iguais a `docs/PADRAO-ORCAMENTO-HR.md`). "Apresenta o sistema da padaria para a Loja X". Link para o cliente: `apresentar.html?s=padaria&loja=Nome&preco=1`. Só entra o que aparece nas fotos.
 - **Conselheiro**: `js/manual.js` busca trechos de `docs/` e o Gemini responde com pesquisa no Google; mostra as fontes. Sem chave, mostra o trecho do manual.

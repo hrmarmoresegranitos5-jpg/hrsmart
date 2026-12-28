@@ -1,10 +1,10 @@
 /* Sexta-feira · HR Smart — tema escuro e claro seguindo o aparelho (Padrão HR) */
-:root { --bg: #07080d; --bg2: #0d0f17; --card: #11141d; --card2: #171b26; --line: #222838; --line2: #2e3548; --tx: #eef1f8; --tx2: #a6aec0; --tx3: #6f7890;
-  --acc: #6c7bff; --acc2: #8f9bff; --ciano: #43d6ff; --green: #3dd68c; --red: #ff6b6b; --amber: #f2b24c; --wa: #1f9d55;
+:root { --bg: #07080d; --bg2: #0d0f17; --card: #11141d; --card2: #171b26; --line: #222838; --line2: #2e3548; --tx: #eef1f8; --tx2: #a6aec0; --tx3: #8b94aa;
+  --acc: #5563ec; --acc2: #8f9bff; --ciano: #43d6ff; --green: #3dd68c; --red: #ff6b6b; --amber: #f2b24c; --wa: #167c42;
   --r1: 10px; --r2: 16px; --r3: 24px; color-scheme: dark; }
 @media (prefers-color-scheme: light) {
-  :root { --bg: #f4f5fa; --bg2: #eceef6; --card: #ffffff; --card2: #f3f4f9; --line: #e1e4ee; --line2: #cfd4e2; --tx: #12141c; --tx2: #4e566a; --tx3: #6b7388;
-    --acc: #4b5be8; --acc2: #3646d6; --ciano: #0b8fb8; --green: #12895a; --red: #c9363a; --amber: #a86a00; color-scheme: light; }
+  :root { --bg: #f4f5fa; --bg2: #eceef6; --card: #ffffff; --card2: #f3f4f9; --line: #e1e4ee; --line2: #cfd4e2; --tx: #12141c; --tx2: #4e566a; --tx3: #5c6478;
+    --acc: #4b5be8; --acc2: #3646d6; --ciano: #0b8fb8; --green: #0d6b45; --red: #c9363a; --amber: #a86a00; color-scheme: light; }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--tx); font: 15px/1.45 Manrope, system-ui, -apple-system, "Segoe UI", sans-serif; }
