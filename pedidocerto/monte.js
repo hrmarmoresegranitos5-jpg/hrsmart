@@ -321,7 +321,10 @@
     const vai = () => {
       if (m !== eu || !caixa) return;
       if (m.raf && performance.now() - t0 < 650) return requestAnimationFrame(vai);
-      caixa.classList.add('embalando'); const pal = caixa.querySelector('.mt-palco'), lista = ings.map(n => n.toLowerCase()).join(', '), resumo = lista.charAt(0).toUpperCase() + lista.slice(1);
+      caixa.classList.add('embalando');
+      /* pizza: antes da caixa, vai na pá para o forno a lenha (forno.js, função 'forno'). Da segunda em diante, mais rápido */
+      if (p.monte === 'pizza' && window.PCForno && modOn('forno') && !eu.assou) { eu.assou = 1; return PCForno.assa({ dono: caixa, palco: caixa.querySelector('.mt-palco'), marca: { nome: S.loja.nome, logo: im('logo') }, veloz: ui[eu.ctx].cart.filter(i => i.pid === p.id).length > 1 ? 1.6 : 1 }).then(vai); }
+      const pal = caixa.querySelector('.mt-palco'), lista = ings.map(n => n.toLowerCase()).join(', '), resumo = lista.charAt(0).toUpperCase() + lista.slice(1);
       PCCaixa.embala({ dono: caixa, palco: pal, tipo: p.monte, marca: { nome: S.loja.nome, logo: im('logo'), cor: S.loja.embCor || 'kraft' }, comanda: [item.nome, resumo], alvo: caixa.querySelector('.mt-sac'), chegou: () => {
         if (m !== eu || !caixa) return; m.estado = 'feito'; caixa.classList.remove('embalando');
         const r = document.createElement('div'); r.className = 'mt-resumo'; r.innerHTML = `<b>${esc(item.nome)}</b><span>${esc([gTam(p) >= 0 ? nomes[0] : '', resumo].filter(Boolean).join('. '))}</span>`; pal.append(r); r.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
