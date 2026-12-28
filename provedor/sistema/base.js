@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   window.REAL = true;
-  const TESTE = window.PROV_TESTE, SRV = TESTE?.srv || 'https://hrsmart-provedor.giliardhangel18.workers.dev', WS = SRV.replace(/^http/, 'ws'), VER = 18, DIA = 864e5, $ = (q, r = document) => r.querySelector(q), x = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const TESTE = window.PROV_TESTE, SRV = TESTE?.srv || 'https://hrsmart-provedor.giliardhangel18.workers.dev', WS = SRV.replace(/^http/, 'ws'), VER = 19, DIA = 864e5, $ = (q, r = document) => r.querySelector(q), x = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const FB = 'https://www.gstatic.com/firebasejs/10.12.2/', CFG = { apiKey: 'AIzaSyAIqfm-0E_aEMCpSFMURfrhifI1XFhqK1E', authDomain: location.hostname === 'hrsmart.app.br' ? 'hrsmart.app.br' : 'hr-smart-barbearia.firebaseapp.com', projectId: 'hr-smart-barbearia', appId: '1:136256032033:web:14cc71f58d5bcfb95b4260' }; // pública por natureza: quem protege é o servidor
   const le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, poe = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } };
   const HR = new URLSearchParams(location.search).has('hr'), hoje = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
@@ -102,7 +102,7 @@
       if (!voo || voo.i !== o.i) return; const m = voo.m; voo = null; fechaJa2(); let mexeu = 0; const trocaR = (k, n) => { const s = m.has(k) ? m.get(k) : ou(srv.get(k)), c = ou(cur.get(k)); poeSrv(k, n); const f = refaz(k, s, c, n); if (f !== c) { poeCur(k, f); poeReg(k, f); mexeu = 1; } };
       for (const k in o.d) trocaR(k, o.d[k]); for (const k in o.nao) { trocaR(k, o.nao[k].v); mexeu = 2; motivos.push([k, o.nao[k].pq]); } seq = Math.max(seq, o.s); guardaJa(); if (mexeu) redes(); if (motivos.length) { window.PROVR?.recusou?.(motivos); motivos = []; } manda1(); return pinta();
     }
-    if (o.t === 'gente') { gente = o.l; return window.PROVR?.gente?.(gente); } if (o.t === 'equipe') { equipe = o.l; return redes(); } if (o.t === 'membro' || o.t === 'aud' || o.t === 'foto' || o.t === 'fotook' || o.t === 'push') return window.PROVR?.[o.t]?.(o); if (o.t === 'entrar') return;
+    if (o.t === 'gente') { gente = o.l; return window.PROVR?.gente?.(gente); } if (o.t === 'equipe') { equipe = o.l; return redes(); } if (o.t === 'membro' || o.t === 'aud' || o.t === 'foto' || o.t === 'fotook' || o.t === 'push' || o.t === 'volta') return window.PROVR?.[o.t]?.(o); if (o.t === 'entrar') return;
     if (o.t === 'fora') { vez++; clearTimeout(tm); ligado = 0; window.PROVR?.pushFora?.(1); const s = ent.slug; poe('provr', null); return Promise.resolve(window.PROVR?.fechaFotos?.()).then(() => apagaFotos(s)).then(() => apagaBanco(s)).then(() => { ent = null; quadro('<h1>Seu acesso foi retirado</h1><p class="sv">Os dados saíram deste aparelho. Se foi engano, fale com o dono do provedor.</p><button class="b g p" data-en="sair">Entrar com outro e-mail</button>', 'fora'); }); }
     if (o.t === 'pausado') { vez++; clearTimeout(tm); return quadro('<h1>Sistema em pausa</h1><p class="sv">Seus dados estão guardados. Fale com a HR Smart para voltar a usar.</p><button class="b g p" data-en="aqui">Tentar de novo</button>', 'pausa'); } if (o.t === 'nada') return sair(1);
   }
@@ -124,7 +124,8 @@
     if (!location.hash || location.hash.length < 3) history.replaceState(null, '', '#/' + (eu.tec && !eu.dono && !eu.ve?.cob ? 't' : 'p/inicio')); for (const a of ARQ) await new Promise((k, n) => { const s = document.createElement('script'); s.src = (a[0] === '#' ? a.slice(1) : '../' + a) + '?v=' + VER; s.onload = k; s.onerror = n; document.body.append(s); }).catch(() => quadro('<h1>Não abriu inteiro</h1><p class="sv">A internet falhou no meio. Tente de novo.</p><button class="b g p" data-en="aqui">Tentar de novo</button>'));
     ligado = 2; document.documentElement.classList.add('pronto'); $('#en')?.remove(); document.body.classList.remove('auth-wait'); PROV.render(); pinta();
   }
-  window.PROVR_BASE = { VER, SRV, pede, sair, envia, no, get eu() { return eu; }, get equipe() { return equipe; }, get gente() { return gente; }, get n() { return meuN; }, get ent() { return ent; }, get pend() { return pend().size; }, get relogio() { return relogio; }, redes, quadro, get srv() { return srv; } };
+  const emChaves = o => { const m = {}; for (const l in LI) for (const q of Array.isArray(o?.[l]) ? o[l] : []) if (q && q[LI[l]] != null) { const c = { ...q }; if (l === 'saiu') delete c.dias; m[l + '/' + cd(q[LI[l]])] = JSON.stringify(c); } return m; };
+  window.PROVR_BASE = { emChaves, VER, SRV, pede, sair, envia, no, get eu() { return eu; }, get equipe() { return equipe; }, get gente() { return gente; }, get n() { return meuN; }, get ent() { return ent; }, get pend() { return pend().size; }, get relogio() { return relogio; }, redes, quadro, get srv() { return srv; } };
 
   // ---------- painel da HR Smart: liberar provedor ----------
   let hrl = []; async function painelHR(rec) {

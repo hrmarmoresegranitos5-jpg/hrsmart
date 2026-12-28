@@ -9,6 +9,8 @@ const T = (v, n) => String(v ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').tr
 
 const junta = (a, p) => { const n = { ...a }; for (const [k, v] of Object.entries(p).slice(0, 60)) { if (k === '__proto__') continue; if (v && v.$x) delete n[k]; else if (v && typeof v.$d === 'number') n[k] = Math.max(0, Math.round(((+a[k] || 0) + v.$d) * 100) / 100); else n[k] = v; } return n; };
 
+const VOLTA = new Set(['clientes', 'faturas', 'os', 'conv', 'caixas', 'est', 'planos', 'quedas', 'contas', 'ats', 'movs', 'acordos', 'cxs', 'docs', 'saiu', 'notas']);
+const HIST = new Set(['faturas', 'os', 'movs', 'acordos']);
 const LK = /^[A-Za-z0-9]{22}$/;
 
 export class Empresa extends DurableObject {
@@ -49,7 +51,7 @@ export class Empresa extends DurableObject {
     if (!e) return; const u = this.membro(e.email); if (!u) { this.manda(w, { t: 'fora' }); return w.close(4403, 'fora'); } if (agora > e.exp + 3e5) { this.manda(w, { t: 'entrar' }); return w.close(4401, 'entrar'); }
     if (o.t === 'muda') return this.muda(w, e, u, o, agora);
     if (o.t === 'bate') { this.manda(w, { t: 'eco', i: o.i | 0 }); return; }
-    if (o.t === 'push') return this.push(w, e, u, o); if (o.t === 'foto') return this.foto(w, u, o, agora); if (o.t === 'verfoto') { const id = String(o.id || '').slice(0, 40), b = this.um('SELECT b FROM foto WHERE id=?', id)?.b; return this.manda(w, { t: 'foto', id, b: b || '' }); }
+    if (o.t === 'volta') return this.volta(w, u, o); if (o.t === 'push') return this.push(w, e, u, o); if (o.t === 'foto') return this.foto(w, u, o, agora); if (o.t === 'verfoto') { const id = String(o.id || '').slice(0, 40), b = this.um('SELECT b FROM foto WHERE id=?', id)?.b; return this.manda(w, { t: 'foto', id, b: b || '' }); }
     if (o.t === 'aud') { if (!pode(u, ['aj'])) return; const l = this.q.exec('SELECT i,t,q,k,a FROM aud WHERE i < ? ORDER BY i DESC LIMIT 80', Number(o.de) || 9e15).toArray(); return this.manda(w, { t: 'aud', l, de: o.de || 0 }); }
     if (o.t === 'membro') return this.mexeGente(w, u, o);
   }
@@ -112,6 +114,18 @@ export class Empresa extends DurableObject {
     const meus = dI ? this.q.exec("SELECT v FROM reg WHERE k LIKE 'clientes/%' AND json_extract(v,'$.indpor')=?", id).toArray().map(q => JSON.parse(q.v)) : [];
     return { indica: dI ? { cod: d.ind, v: this.reg('cfg')?.premio || 20, n: meus.length, ok: meus.filter(q => q.premiado).length } : null, h: agora, emp: { nome: e.nome, logo: e.logo || '', tel: e.tel || '', cidade: e.cidade || '', cnpj: e.cnpj || '', luz: e.luz || '' }, pix: e.pix?.chave ? e.pix : null, multa: this.reg('cfg')?.multa === 0 ? 0 : 1, c: { nome: p1, st: d.st, mega: pl?.mega || 0 }, queda: qd ? { prev: qd.prev } : null, os: os ? { tipo: os.tipo, st: os.st, tec: os.tec ? String(os.tec).split(' ')[0] : '', dia: os.dia, hora: os.hora || '' } : null,
       nota: av && !this.reg('notas/' + av.id) ? { os: av.id, tec: String(av.tec).split(' ')[0], tipo: av.tipo, dia: av.fim } : null, ab: fs.filter(f => !f.pago).sort((a, b) => a.venc - b.venc).slice(0, 24).map(f => ({ id: f.id, valor: f.valor, venc: f.venc, n: f.avulsa || (f.p ? 'Acordo, ' + f.p : ''), diz: f.diz || 0 })), pg: fs.filter(f => f.pago).sort((a, b) => b.pago - a.pago).slice(0, 12).map(f => ({ valor: f.rec ?? f.valor, venc: f.venc, pago: f.pago })), pede: d.pede?.txt && !d.contrato ? d.pede : null, ct: d.contrato ? { t: d.contrato.t, cod: d.contrato.cod, txt: d.contrato.txt, tr: d.contrato.tr } : null };
+  }
+  // ---- trazer de volta uma cópia: só põe o que falta, nunca troca nem apaga o que existe. Só o dono ----
+  volta(w, u, o) {
+    const fim = d => this.manda(w, { t: 'volta', i: o.i | 0, ...d }); if (!u.dono) return fim({ erro: 'Só o dono traz uma cópia.' }); const mandar = {}; let total = this.um('SELECT COUNT(*) c FROM reg').c, pulou = 0;
+    const sumiu = id => { const c = id && this.reg('clientes/' + id); return !!c?.apagado; };
+    this.ctx.storage.transactionSync(() => { for (const [k, v] of Object.entries(o.d && typeof o.d === 'object' ? o.d : {}).slice(0, 1200).sort((a, b) => (b[0].startsWith('clientes/') ? 1 : 0) - (a[0].startsWith('clientes/') ? 1 : 0))) {
+      const c = k.split('/')[0]; if (!CHAVE.test(k) || !VOLTA.has(c) || !k.includes('/') || typeof v !== 'string' || v.length > MAX.reg || total >= MAX.regs) { pulou++; continue; } let n; try { n = JSON.parse(v); } catch { n = null; } if (!n || typeof n !== 'object' || Array.isArray(n)) { pulou++; continue; }
+      if (this.reg(k) || this.um('SELECT 1 x FROM fim WHERE k=?', k) && ['faturas', 'docs', 'ats', 'notas'].includes(c)) continue;   // já existe, ou saiu de propósito (fatura que virou acordo, dado apagado a pedido)
+      if (sumiu(c === 'docs' ? n.id : c === 'saiu' ? n.cid : n.c)) { if (!HIST.has(c)) continue; for (const f of ['nome', 'tel', 'rua', 'nota', 'obs']) delete n[f]; }   // cliente apagado a pedido: o dinheiro e a visita ficam na história, o que é dele não volta
+      if (c === 'clientes') delete n.lk; const s = JSON.stringify(n); this.grava(k, s); mandar[k] = s; total++; }
+      const q = Object.keys(mandar).length; if (q) this.anota(u.nome, 'copia', `Trouxe de volta ${q} registros de uma cópia`); });
+    if (Object.keys(mandar).length) this.espalha(mandar); fim({ n: Object.keys(mandar).length, pulou });
   }
   // ---- avisos no celular, com o sistema fechado ----
   async chave() { let c = this.info('vapid'); if (!c) { const n = JSON.stringify(await novaChave()); c = this.info('vapid') || this.info('vapid', n); } return JSON.parse(c); }
