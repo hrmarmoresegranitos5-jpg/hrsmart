@@ -34,3 +34,9 @@ Celular, leitor, impressora e balança de verdade; áudio real de cliente (sotaq
 
 ## Testes
 `python3 -m http.server 8123` na raiz e: `python3 testes/roberto.py`; com `MODS=<pasta com miniflare@4 e esbuild>`: `node testes/roberto-servidor.mjs` e `python3 testes/roberto-real.py`.
+
+## Marcas e saudação (28/12/2026)
+- **Marca de cada produto:** campo em Loja › Produtos (`marca`) ou coluna `marca`/`fabricante` na planilha. Vazio: `marcaDe()` procura no nome pelas marcas comuns (`MARCAS` em `leitor.js`). A marca sempre faz parte do nome, para quem separa e para o papel.
+- **Conversa:** mais de uma marca, ela pergunta (na voz, ou com mais de 4 opções, pergunta a marca antes do tamanho). "Tanto faz" = a mais em conta. Marca que a loja não tem: ela avisa e mostra as que tem, nunca troca calada, e o pedido aparece em Loja › Resumo › Marcas que pediram e não tem. Lembra a marca que cada cliente leva. "Oferecer esta marca primeiro" põe a preferida da loja na frente.
+- **Saudação:** `saudacao(h)` pela hora da Bahia (5h bom dia, 12h boa tarde, 18h boa noite). Toda conversa nova começa com ela; mensagens automáticas usam `{saudacao}`.
+- As marcas e os preços da demonstração são exemplos: conferir com o Roberto. Mudou texto da conversa de voz: rodar `testes/roberto-vozes.mjs` e regravar.
