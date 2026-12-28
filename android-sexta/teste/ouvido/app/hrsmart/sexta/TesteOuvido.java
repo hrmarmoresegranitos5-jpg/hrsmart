@@ -26,15 +26,25 @@ public class TesteOuvido {
                 Collections.sort(notas);
                 System.out.printf(Locale.US, "%s: ouviu em %d de %d (%.0f s de som, %.1f%% do processador). certezas %s. fora do esperado: %s%n", g, deu, tot, seg, (System.nanoTime() - t0) / 1e7 / Math.max(1, seg), notas.size() > 14 ? notas.subList(0, 14) : notas, ex.size() > 25 ? ex.subList(0, 25) + "… " + ex.size() : ex);
             }
-            // vozes: cadastro (fala longa) contra pedidos curtos
-            Map<String, double[]> cad = new TreeMap<>(); for (Path p : lista(a[2] + "/cadastro")) { double[] v = OuvidoVosk.voz(m, sm, ler(p)); if (v != null) cad.put(p.getFileName().toString().replace(".raw", ""), v); }
-            List<Double> mesma = new ArrayList<>(), outra = new ArrayList<>(); int curta = 0;
-            for (String g : new String[]{"sim", "sim-ruido"}) for (Path p : lista(a[2] + "/" + g)) {
-                double[] v = OuvidoVosk.voz(m, sm, ler(p)); if (v == null) { curta++; continue; } String dono = p.getFileName().toString().split("_")[0];
-                for (var e : cad.entrySet()) (e.getKey().equals(dono) ? mesma : outra).add(OuvidoVosk.parecida(e.getValue(), v));
+            // vozes. Cadastro: fala longa + chamadas curtas (nunca a que está sendo testada). "centro" é a voz média, que se desconta para sobrar o que é da pessoa.
+            Map<String, Map<String, double[]>> v = new TreeMap<>();
+            for (String g : new String[]{"cadastro", "sim", "sim-ruido", "nao"}) for (Path p : lista(a[2] + "/" + g)) { double[] x = OuvidoVosk.voz(m, sm, ler(p)); if (x != null) v.computeIfAbsent(p.getFileName().toString().split("[_.]")[0], k -> new TreeMap<>()).put(g + "/" + p.getFileName(), OuvidoVosk.norma(x)); }
+            double[] cg = new double[128]; for (var q : v.values()) { double[] md = OuvidoVosk.media(q.values()); for (int k = 0; k < 128; k++) cg[k] += md[k] / v.size(); }
+            StringBuilder sb = new StringBuilder(); for (double x : cg) sb.append(String.format(Locale.US, "%.4f,", x)); System.out.println("centro " + sb);
+            for (String modo : new String[]{"longa", "longa centro", "curtas", "curtas centro", "curtas max centro"}) {
+                List<Double> mesma = new ArrayList<>(), outra = new ArrayList<>();
+                for (var dono : v.entrySet()) {
+                    double[] centro = new double[128]; if (modo.contains("centro")) { int n = 0; for (var q : v.entrySet()) if (!q.getKey().equals(dono.getKey())) { double[] md = OuvidoVosk.media(q.getValue().values()); for (int k = 0; k < 128; k++) centro[k] += md[k]; n++; } for (int k = 0; k < 128; k++) centro[k] /= n; }
+                    for (var quem : v.entrySet()) for (var t : quem.getValue().entrySet()) {
+                        if (!t.getKey().startsWith("sim")) continue; String frase = t.getKey().replaceAll(".*_", "");
+                        List<double[]> cads = new ArrayList<>(); for (var c : dono.getValue().entrySet()) if (c.getKey().startsWith("cadastro") || modo.startsWith("curtas") && c.getKey().startsWith("sim/") && !c.getKey().endsWith("_" + frase)) cads.add(c.getValue());
+                        double nota = modo.contains("max") ? cads.stream().mapToDouble(c -> OuvidoVosk.parecida(OuvidoVosk.menos(c, centro), OuvidoVosk.menos(t.getValue(), centro))).sorted().skip(Math.max(0, cads.size() - 2)).average().orElse(0)
+                                : OuvidoVosk.parecida(OuvidoVosk.menos(OuvidoVosk.media(cads), centro), OuvidoVosk.menos(t.getValue(), centro));
+                        (quem.getKey().equals(dono.getKey()) ? mesma : outra).add(nota);
+                    }
+                }
+                StringBuilder o = new StringBuilder(modo + " → dono/outro:"); for (double l = 0; l < .85; l += .05) { double k = l; o.append(String.format(Locale.US, " %.2f:%.0f/%.0f", l, 100.0 * mesma.stream().filter(x -> x >= k).count() / mesma.size(), 100.0 * outra.stream().filter(x -> x >= k).count() / outra.size())); } System.out.println(o);
             }
-            Collections.sort(mesma); Collections.sort(outra); System.out.println("vozes cadastradas " + cad.keySet() + ", curtas demais " + curta);
-            for (double l = .1; l < .9; l += .05) { double k = l; System.out.printf(Locale.US, "limite %.2f: aceita o dono %.0f%%, aceita outra pessoa %.0f%%%n", l, 100.0 * mesma.stream().filter(x -> x >= k).count() / Math.max(1, mesma.size()), 100.0 * outra.stream().filter(x -> x >= k).count() / Math.max(1, outra.size())); }
         }
     }
 }

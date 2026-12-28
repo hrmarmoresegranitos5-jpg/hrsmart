@@ -23,7 +23,7 @@ final class OuvidoVosk implements AutoCloseable {
     private final short[][] anel = new short[ANTES][];
     private int pos, resta;
     private double ruido = 200;
-    float minimo = 0.75f;
+    float minimo = 0.8f;   // com 0,8: 86 de 90 chamadas ouvidas e nenhum engano em 421 falas (teste/ouvido, 28/12/2026)
     float ultima;   // certeza da última vez que ouviu
 
     OuvidoVosk(Model m) throws java.io.IOException { rec = new Recognizer(m, TAXA, FRASES); rec.setWords(true); }
@@ -75,6 +75,9 @@ final class OuvidoVosk implements AutoCloseable {
             return v;
         }
     }
+    static double[] norma(double[] a) { double s = 0; for (double x : a) s += x * x; s = Math.sqrt(s); double[] r = new double[a.length]; for (int i = 0; i < a.length; i++) r[i] = s == 0 ? 0 : a[i] / s; return r; }
+    static double[] media(java.util.Collection<double[]> l) { double[] r = null; for (double[] a : l) { if (r == null) r = new double[a.length]; for (int i = 0; i < a.length; i++) r[i] += a[i] / l.size(); } return r; }
+    static double[] menos(double[] a, double[] b) { double[] r = a.clone(); for (int i = 0; i < r.length; i++) r[i] -= b[i]; return r; }
     /** 1 = mesma voz, 0 = nada a ver. */
     static double parecida(double[] a, double[] b) {
         double s = 0, x = 0, y = 0; for (int i = 0; i < a.length; i++) { s += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; }
