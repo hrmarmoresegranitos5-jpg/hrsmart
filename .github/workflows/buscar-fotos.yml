@@ -40,7 +40,16 @@ jobs:
                   k, q = [x.strip() for x in ln.split('|', 1)]
                   url = API + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'generator': 'search', 'gsrsearch': q + ' filetype:bitmap', 'gsrnamespace': 6, 'gsrlimit': 15,
                                                        'prop': 'imageinfo', 'iiprop': 'url|extmetadata|size', 'iiurlwidth': 800})
-                  try: pages = json.loads(pega(url)).get('query', {}).get('pages', {})
+                  try:   # a resposta pode vir em pedaços ('continue') ou com erro dentro de um 200
+                      pages, mais = {}, {}
+                      for volta in range(8):
+                          j = json.loads(pega(url + ('&' + urllib.parse.urlencode(mais) if mais else '')))
+                          if 'error' in j: print('aviso', k, j['error'].get('code')); time.sleep(8 * (volta + 1)); continue
+                          for i, p in j.get('query', {}).get('pages', {}).items(): pages.setdefault(i, {}).update(p)
+                          mais = j.get('continue') or {}
+                          if not mais or 'gsroffset' in mais and 'iistart' not in mais and all('imageinfo' in p for p in pages.values()): break
+                          time.sleep(1)
+                      print('achou', k, len(pages), 'com dados', sum('imageinfo' in p for p in pages.values()))
                   except Exception as e: print('busca falhou', k, e); continue
                   n = 0
                   for pgi in sorted(pages.values(), key=lambda x: x.get('index', 99)):
