@@ -70,8 +70,11 @@ C={
 'precos':dict(cap=5,tit='Preço novo na hora',r='',prep=sub('produtos')+VAL('#bp','arroz')+";",ev=[(.14,'tap',"[...document.querySelectorAll('.row')].find(e=>/Fazenda 5kg/.test(e.innerText))"),(.38,'js',"window.PRE('25,90')"),(.52,'js',"document.querySelector('#folha form .b.p').scrollIntoView({block:'end'})"),(.66,'tap',Q('#folha form .b.p'))],selo=(.76,'Já está valendo!',1,1240)),
 'equipe':dict(ap='note',cap=5,tit='Cada um no seu lugar',r='',prep=sub('equipe'),cam=[(.03,1.55,'.row b',200)],selo=(.55,'Acesso separado',1,1490)),
 'liga':dict(cap=5,tit='Do seu jeito',r='',prep=sub('atendente'),ev=[(.22,'tap',CK%'combina'),(.62,'tap',CK%'udio')]),
+'mercado':dict(ap='note',cap=5,tit='E no mercado todo',r='X',cam=[(.16,1.5,'.tela')],selo=(.68,'Projeto até 7 caixas',1,1490)),
+'etapas':dict(cap=5,tit='Um caixa de cada vez'),
 'fim':dict()}
 PASSO="""async dt=>{for(const a of document.getAnimations()){if(!a.timeline||a.timeline.constructor.name!=='DocumentTimeline')continue;if(!a._m){a._m=1;a.pause();if(a.currentTime==null)a.currentTime=0}else{try{a.currentTime=+a.currentTime+dt;const f=a.effect.getComputedTiming();if(+a.currentTime>=f.endTime&&f.endTime!==Infinity)a.finish()}catch(e){}}}}"""
+RESTO=float(os.environ.get('RESTO',0)) # refilmar só o final: total antigo, para a barra de cima continuar de onde parou
 INI=.25;L=[];g0=0;ucap=None
 for k in C:
     c=C[k];c['novo']=1 if c.get('cap')!=ucap else None;ucap=c.get('cap',ucap)
@@ -86,8 +89,8 @@ with sync_playwright() as P:
         if quais and k not in quais:continue
         o=C[k];c=b.new_context(viewport={'width':1080,'height':1920},color_scheme='light',locale='pt-BR',timezone_id='America/Bahia',service_workers='block');p=c.new_page();er=[];p.on('pageerror',lambda e:er.append(str(e)[:200]))
         c.add_init_script("Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>Promise.resolve()}});addEventListener('click',e=>{if(e.target.closest('a[target]'))e.preventDefault()},true)")
-        p.clock.install(time='2026-12-29T09:30:00-03:00');p.goto(f'http://127.0.0.1:{PO}/palco.html');AP=lambda x:'cliente.html' if x=='C' else 'hr/roberto/?quieto'+x;app=None if k in('abre','fim') else AP(o['r']);app2=AP(o['r2']) if o.get('r2') else None
-        p.evaluate("([o,p,i])=>{leg(p,i);return monta(o)}",[{'cap':o.get('cap'),'tit':o.get('tit',''),'novo':o['novo'],'app':app,'app2':app2,'ap':o.get('ap'),'at2':o.get('at2'),'selo':o.get('selo'),'quem':o.get('quem'),'k':k,'n':[x[0] for x in L].index(k),'g0':g1,'tot':g0,'ult':k=='fim'},TP[k],INI])
+        p.clock.install(time='2026-12-29T09:30:00-03:00');p.goto(f'http://127.0.0.1:{PO}/palco.html');AP=lambda x:'cliente.html' if x=='C' else 'pdv.html' if x=='X' else 'hr/roberto/?quieto'+x;app=None if k in('abre','etapas','fim') else AP(o['r']);app2=AP(o['r2']) if o.get('r2') else None
+        p.evaluate("([o,p,i])=>{leg(p,i);return monta(o)}",[{'cap':o.get('cap'),'tit':o.get('tit',''),'novo':o['novo'],'app':app,'app2':app2,'ap':o.get('ap'),'at2':o.get('at2'),'selo':o.get('selo'),'quem':o.get('quem'),'k':k,'n':[x[0] for x in L].index(k),'g0':g1,'tot':g0,'ult':k=='fim','dur':dur,'resto':RESTO and [dict((a,b) for a,b,_ in L)['mercado']/RESTO,dict((a,b) for a,b,_ in L)['mercado']]},TP[k],INI])
         f=f2=None;p.wait_for_timeout(300)
         if app:
             f=p.frame(name='um');f2=p.frame(name='dois') if app2 else None;fs=[q for q in(f,f2) if q];[q.wait_for_selector('.tela,.topo,.pas') for q in fs];[q.evaluate("import('/hr/roberto/rede.js').then(m=>{window.demo=m.demo;return 1})") for q in fs];p.clock.pause_at('2026-12-29T09:31:00-03:00');[q.add_style_tag(content='.demo,.hrt-cc,#recX{display:none!important}::-webkit-scrollbar{display:none}html{scrollbar-width:none;scroll-behavior:auto!important}.vj .vj-barra::before{display:none!important}.vj .vj-barra{background:#eef3ec!important;isolation:auto!important}#hrav{--av-bg:#fbfcfa!important}.vj .vj-janela{background:#f6f8f5!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}') for q in fs]
