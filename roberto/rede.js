@@ -14,10 +14,10 @@ const copia = o => structuredClone(o);
 // ---------- demonstração ----------
 let D = null, vez = 0;
 function abreDemo() {
-  const g = mem.ler(K); D = g && g.v === 3 && Date.now() - g.h < 12 * 36e5 && g.S?.loja ? g.S : semente(Date.now()); vez = g?.vez || 2; R.eu = D.eq[mem.ler('rob-eu')] || D.eq.e1; gravaDemo();
+  const g = mem.ler(K); D = g && g.v === 4 && Date.now() - g.h < 12 * 36e5 && g.S?.loja ? g.S : semente(Date.now()); vez = g?.vez || 2; R.eu = D.eq[mem.ler('rob-eu')] || D.eq.e1; gravaDemo();
   addEventListener('storage', e => { if (e.key === K && e.newValue) { D = JSON.parse(e.newValue).S; R.S = visao(D, R.eu); avisa(); } });
 }
-function gravaDemo() { mem.por(K, { v: 3, h: Date.now(), vez, S: D }); R.S = visao(D, R.eu); R.pronto = true; }
+function gravaDemo() { mem.por(K, { v: 4, h: Date.now(), vez, S: D }); R.S = visao(D, R.eu); R.pronto = true; }
 const SIS = { id: 's', nome: 'WhatsApp', papel: 'sistema' };
 // a atendente da demonstração responde em 1,5 s; em "Chegar mensagem", um cliente de mentira segue a conversa até o fim
 const roteiro = {}, relogio = {}; export const digita = new Set();
