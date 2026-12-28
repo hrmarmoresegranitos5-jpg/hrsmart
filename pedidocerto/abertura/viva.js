@@ -57,13 +57,54 @@
   var casa = window.HRModelo || {}; // HRModelo = { estilo, tema, som, anim } de fábrica de cada sistema
   // já apareceu inteira hoje? então abre mais rápido
   function vez(ch) { try { var h = new Date().toLocaleDateString('sv'); if (localStorage.getItem(ch) === h && !/[?&]demo\b/.test(location.search)) return { v: .6, dura: 1500 }; localStorage.setItem(ch, h); } catch (e) { } return { v: .9, dura: 2400 }; }
+  /* a abertura vira o app: a logo voa até o lugar dela no topo, o fundo se abre a partir dela e a tela sobe parte por parte.
+     Sem logo no topo, a logo chega perto e se dissolve. Nunca segura o toque: o app já responde enquanto anima. */
+  var CASA = '[data-entra-logo],#topo .logo,#lado .lj .logo,#marca img,.login-logo,#brandLogo img,#brandLogo svg,.caixa-login .marca img,.lateral .marca img,.lateral .marca svg';
+  function naTela(e) { var r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 12 && r.height > 12 && r.bottom > 0 && r.top < innerHeight && r.left < innerWidth && r.right > 0 && s.visibility !== 'hidden' && s.display !== 'none'; }
+  function partes() {
+    var todos = function (s) { return [].filter.call(document.querySelectorAll(s), naTela); }, L = [], c = ['.login-card,.caixa-login', '#tela', '#view', '#main', 'main', '#app'].reduce(function (x, s) { return x || todos(s)[0]; }, null);
+    while (c && c.children.length === 1) c = c.children[0]; if (c) L = [].filter.call(c.children, naTela).slice(0, 10);
+    return { topo: todos('#topo,header.topo,.hd'), lado: todos('#lado,.lateral,.side'), baixo: todos('#barra,#pilula,#bottomNav,.navbaixo,#demo'), meio: L };
+  }
+  function entra(ab, fim) {
+    var tira = function (ms) { setTimeout(function () { ab.remove(); if (fim) fim(); }, ms); }, logo = ab.querySelector('.ab-logo');
+    if (!ab.animate || !logo || ab.classList.contains('av-parada') || matchMedia('(prefers-reduced-motion: reduce)').matches) { ab.classList.add('ab-sai'); return tira(ab.classList.contains('av-parada') ? 260 : 0); }
+    var r = logo.getBoundingClientRect(), topo = ab.classList.contains('ab-2'), alvo = [].filter.call(document.querySelectorAll(CASA), naTela)[0], q = alvo && alvo.getBoundingClientRect(), cor = getComputedStyle(ab).getPropertyValue('--ab-luz').trim() || '#fff';
+    var v = document.createElement('div'); v.className = 'en-logo'; v.setAttribute('aria-hidden', 'true'); v.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px'; var im = document.createElement('img'); im.alt = ''; im.src = logo.src; v.append(im); document.body.append(v); logo.style.visibility = 'hidden'; ab.classList.add('ab-entra');
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2, D = 560, vem = 'cubic-bezier(.2,.75,.2,1)';
+    if (q) {
+      var k = q.width / r.width, dx = q.left + q.width / 2 - cx, dy = q.top + q.height / 2 - cy, raio = parseFloat(getComputedStyle(alvo).borderRadius) || 0; if (/%/.test(getComputedStyle(alvo).borderRadius)) raio = q.width * raio / 100;
+      v.animate([{ transform: 'none', offset: 0, easing: 'cubic-bezier(.5,0,.7,.6)' }, { transform: 'translate(0,10px) scale(1.06)', offset: .2, easing: 'cubic-bezier(.55,0,.15,1)' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')', offset: 1 }], { duration: D, fill: 'forwards' });
+      im.animate([{ borderRadius: '50%' }, { borderRadius: Math.min(r.width / 2, raio / k) + 'px' }], { duration: D, easing: 'ease-in', fill: 'forwards' }); v.animate([{ opacity: 1 }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: D + 120, fill: 'forwards' });
+      alvo.animate([{ opacity: 0 }, { opacity: 0, offset: .74 }, { opacity: 1 }], { duration: D + 60 });
+    } else { v.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.94)', opacity: 1, offset: .22 }, { transform: 'scale(2.7)', opacity: 0, filter: 'blur(7px)' }], { duration: 500, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' }); }
+    // o fundo se abre em círculo a partir da logo, com um fio de luz na borda
+    var R = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 60, furo = !topo && window.CSS && CSS.registerProperty;
+    if (furo) {
+      try { CSS.registerProperty({ name: '--furo', syntax: '<length>', inherits: false, initialValue: '0px' }); } catch (e) { }
+      var ms = 'radial-gradient(circle at ' + cx + 'px ' + cy + 'px,transparent var(--furo),#000 calc(var(--furo) + 46px))'; ab.style.webkitMask = ms; ab.style.mask = ms;
+      ab.animate([{ '--furo': '-46px' }, { '--furo': R + 'px' }], { duration: 520, delay: 110, easing: 'cubic-bezier(.55,0,.25,1)', fill: 'both' });
+      var o = document.createElement('i'); o.className = 'en-onda'; o.style.cssText = 'left:' + cx + 'px;top:' + cy + 'px;--l:' + cor; document.body.append(o); o.animate([{ transform: 'translate(-50%,-50%) scale(0)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(' + R / 100 + ')', opacity: 0 }], { duration: 520, delay: 110, easing: 'cubic-bezier(.55,0,.25,1)', fill: 'both' });
+    } else ab.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: 120, easing: 'ease-in-out', fill: 'both' });
+    // a tela chega: topo desce, lado entra, o meio sobe em fila e o menu de baixo fecha
+    var P = partes(), sobe = function (e, x, y, atraso) {
+      if (e === alvo) return; var b = getComputedStyle(e).translate || 'none', p = b === 'none' ? ['0px', '0px'] : b.split(' '), quadros = [{ opacity: 0 }, { opacity: 1 }]; p[1] = p[1] || '0px';   // a barra já centralizada por translate continua centralizada
+      // mover quem tem botão fixo dentro tira o botão do lugar: nesse caso só clareia
+      if (![].some.call(e.querySelectorAll('button,a'), function (f) { return getComputedStyle(f).position === 'fixed'; })) { quadros[0].translate = 'calc(' + p[0] + ' + ' + x + 'px) calc(' + p[1] + ' + ' + y + 'px)'; quadros[1].translate = p[0] + ' ' + p[1]; }
+      e.animate(quadros, { duration: 520, delay: atraso, easing: vem, fill: 'backwards' });
+    };
+    P.topo.forEach(function (e) { sobe(e, 0, -14, 170); }); P.lado.forEach(function (e) { sobe(e, -26, 0, 170); }); P.meio.forEach(function (e, i) { sobe(e, 0, 34, 210 + i * 46); }); P.baixo.forEach(function (e) { sobe(e, 0, 44, 380); });
+    setTimeout(function () { v.remove(); if (o) o.remove(); }, D + 130); tira(660);
+  }
   function mostra(m, o) {
     o = o || {}; var velha = document.querySelector('.ab-avulsa'); if (velha) velha.remove(); var a = document.createElement('div'), f = hex(m.amb) ? m.amb : hex(m.cor) ? m.cor : '#1b1b1c', nome = String(m.nome || 'Sua marca').slice(0, 40);
     a.className = 'ab ab-suave ab-viva ab-avulsa'; a.setAttribute('role', 'img'); a.setAttribute('aria-label', 'Abertura de ' + nome); a.innerHTML = '<span class="av-fundo"></span><div class="ab-marca"><img alt="" class="ab-logo" width="96" height="96"><span class="ab-nome"><b></b><small></small></span></div>';
     a.style.cssText = '--ab-cor:' + f + ';--ab-tx:' + (clara(f) ? '#1a1a1b' : '#fff') + ';--ab-luz:' + (hex(m.cor) ? m.cor : f) + ';--v:' + (o.v || .9); if (clara(f)) a.style.setProperty('--aro1', hex(m.cor) ? m.cor : '#fffaf0');
     var lg = a.querySelector('.ab-logo'), brasao = iniciais(nome, m.cor, f, m.tema || casa.tema); lg.onerror = function () { lg.onerror = null; lg.src = brasao; }; lg.src = m.logo || brasao; a.querySelector('b').textContent = nome; a.querySelector('small').textContent = m.sub || ''; if (m.letra === 'classica') a.querySelector('b').style.cssText = 'font-family:"Bodoni Moda",serif;font-weight:600;letter-spacing:0';
     document.body.append(a); void a.offsetWidth; liga(a, { som: m.som, anim: m.anim, tema: m.tema || casa.tema, luz: luz(m, f) }, !!o.previa); requestAnimationFrame(function () { a.classList.add('ab-1'); });
-    var foi = false, sai = function () { if (foi) return; foi = true; a.classList.add('ab-sai'); setTimeout(function () { a.remove(); }, 640); if (o.sai) o.sai(); }; a.addEventListener('click', sai); setTimeout(sai, animado() ? o.dura || 2600 : o.previa ? 1600 : 900); return sai;
+    var foi = false, some = function () { if (foi) return; foi = true; a.classList.add('ab-sai'); setTimeout(function () { a.remove(); }, 640); if (o.sai) o.sai(); }, cede = Date.now() + (o.dura || 2600) + 3000;
+    // por baixo ainda está carregando? espera um pouco (até 3 s) para não mostrar tela vazia
+    var cheio = function () { var c = document.querySelector('#app .splash'), b = document.getElementById('boot'); return !(c && naTela(c)) && !(b && naTela(b)); }, sai = o.previa ? some : function (e) { if (foi) return; if (!cheio() && Date.now() < cede) return void setTimeout(sai, 120); foi = true; window.HRAbertura.entra(a, o.sai); }; a.addEventListener('click', sai); setTimeout(sai, animado() ? o.dura || 2600 : o.previa ? 1600 : 900); return sai;
   }
   // loja sem logo: brasão com as iniciais, no material do tema e na cor da marca (sem o círculo branco)
   function iniciais(n, cor, amb, tema) {
@@ -77,7 +118,7 @@
   }
   // cor das faíscas e pétalas: a da logo, se aparecer em cima do fundo
   function luz(m, f) { if (!hex(m.cor)) return ''; var L = function (c) { var n = parseInt(c.slice(1), 16); return (n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114; }; return Math.abs(L(m.cor) - L(f)) > 45 ? m.cor : ''; }
-  window.HRAbertura = { escura: function (c, k) { if (!hex(c)) return '#17181b'; var n = parseInt(c.slice(1), 16), f = function (v) { return ('0' + Math.round(v * (k || .2) + 7).toString(16)).slice(-2); }; return '#' + f(n >> 16) + f(n >> 8 & 255) + f(n & 255); }, mostra: mostra, vez: vez, animado: animado, nome: function () { } };
+  window.HRAbertura = { entra: entra, escura: function (c, k) { if (!hex(c)) return '#17181b'; var n = parseInt(c.slice(1), 16), f = function (v) { return ('0' + Math.round(v * (k || .2) + 7).toString(16)).slice(-2); }; return '#' + f(n >> 16) + f(n >> 8 & 255) + f(n & 255); }, mostra: mostra, vez: vez, animado: animado, nome: function () { } };
   var mi = window.MARCA_INI; var lm = document.querySelector('#abertura .ab-logo'); if (mi && !mi.logo && lm) lm.src = iniciais(mi.nome || '', mi.cor, mi.amb, casa.tema);
   liga(document.getElementById('abertura'), mi ? { som: mi.som || casa.som, anim: mi.anim || casa.anim, tema: mi.tema || casa.tema, luz: luz(mi, hex(mi.amb) ? mi.amb : hex(mi.cor) ? mi.cor : '#26272b') } : {});
 })();
