@@ -15,4 +15,4 @@
 .hrd-l button:first-child:nth-last-child(odd){grid-column:1/-1}
 .hrd-op{margin-top:10px}.hrd-s+.hrd-s{border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);padding-top:16px}
 /* outros estilos de caixinha do sistema não mexem nesta chave */
-.hrd input.hr-chave::before{content:none!important}.hrd input.hr-chave{background:#8a8d93!important;border-radius:99px!important;border-color:#fff!important}.hrd input.hr-chave:checked{background:#18c90f!important}
+.hrd label.hrd-sw input[type=checkbox].hr-chave::before{content:none!important}.hrd label.hrd-sw input[type=checkbox].hr-chave{background:#8a8d93!important;border-radius:99px!important;border-color:#fff!important}.hrd label.hrd-sw input[type=checkbox].hr-chave:checked{background:#18c90f!important}

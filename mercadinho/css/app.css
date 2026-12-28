@@ -662,3 +662,9 @@ body.modo-pdv #tour{left:auto;right:16px;bottom:100px}body.modo-pdv #tour.em-cim
 
 /* quantidade que mostra o estoque */
 .qtd-rap .bt.q-falta{opacity:.55;border-style:dashed}.item .falta{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:color-mix(in srgb,var(--amb,#b7791f) 22%,transparent);color:var(--amb-tx,#b7791f)}
+.modo-v{border:1px solid var(--borda);border-radius:14px;padding:12px 14px;background:var(--sup2)}.modo-v .hr-chave-l{font-weight:600}.modo-v p{margin:6px 0 0;font-size:13px}.grade .campo[hidden]{display:none}
+.modo-v input.hr-chave{width:52px;height:30px}.modo-v input.hr-chave::before{display:none}.modo-v{margin-bottom:4px}
+#rapidos .rap small u{white-space:nowrap}
+.apa.ps-m{grid-template-columns:1fr 1fr}.dz-t{gap:10px;flex-wrap:wrap}.dz-outra .inp-grande{min-width:0}.amb-tx{color:var(--ambar-tx)!important;font-weight:700}#psR .bt{margin:6px 6px 0 0}
+.cxr{display:grid;gap:10px}.cxr-p{display:flex;gap:12px;border:1px solid var(--borda);border-radius:14px;padding:14px;background:var(--sup2)}.cxr-p>i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;background:var(--acao);color:var(--acao-tx)}.cxr-p>div{flex:1;min-width:0}.cxr-p p{margin:4px 0 8px;font-size:14px;color:var(--suave)}
+@media (max-width:560px){.cxr-p .barra-ferr{display:grid;grid-template-columns:1fr}.cxr-p .barra-ferr .bt{white-space:normal;width:100%}}

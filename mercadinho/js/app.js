@@ -206,8 +206,26 @@ const chave = n => `mc_${n}_${S.loja?.id}`;
    ===================================================================== */
 const PADROES = { produtos: { estoque: 0, estoque_min: 0, preco_custo: 0, unidade: 'un' }, clientes: { saldo: 0, limite: 0 } };
 const unsubs = {};
+/* Vende por peso, por unidade ou dos dois jeitos (Produtos, chaves "Como vende"). `unidade` é como o estoque é contado e o preço principal;
+   `dois_modos` liga o outro jeito, com `preco_alt` (preço no outro jeito) e `kg_un` (quanto pesa 1 unidade, para o estoque baixar certo). */
+const doisModos = p => !!p?.dois_modos && +p.preco_alt > 0 && +p.kg_un > 0;
+const noModo = (p, u) => {
+  const base = p.unidade || 'un'; if (u === base || !doisModos(p)) return p;
+  const f = u === 'un' ? +p.kg_un : 1 / +p.kg_un;   // 1 do outro jeito = f do estoque
+  const e = (+p.estoque || 0) / f, em = (+p.estoque_min || 0) / f;
+  return { ...p, unidade: u, fator: f, preco_venda: +p.preco_alt, preco_custo: r2((+p.preco_custo || 0) * f), estoque: u === 'un' ? Math.floor(e + 1e-6) : r3(e), estoque_min: em, preco_dz: null };
+};
+const precoTxt = (p, val = precoHoje) => { const v = doisModos(p) ? noModo(p, 'un') : p; return [brl(val(v)), doisModos(p) ? ' un ou kg' : p.unidade === 'kg' ? '/kg' : '']; };
+// Quanto 1 do item vale no estoque de hoje: se o dono trocou de peso para unidade depois da venda, o cancelamento devolve na conta certa
+const fatorItem = it => {
+  const p = (S.produtos || []).find(x => x.id === it.produto_id) || (S.inativos || []).find(x => x.id === it.produto_id), kg = +p?.kg_un;
+  if (kg > 0 && it.unidade === 'un' && p.unidade === 'kg') return kg;
+  if (kg > 0 && it.unidade === 'kg' && p.unidade === 'un') return 1 / kg;
+  return it.unidade !== 'dz' && kg > 0 ? 1 : +it.fator || 1;
+};
 const somaPorProduto = (itens, sinal) => {
-  const m = {}; for (const it of itens) if (it.produto_id) m[it.produto_id] = r3((m[it.produto_id] || 0) + sinal * it.qtd * (+it.fator || 1)); return m;
+  const m = {}; for (const it of itens) if (it.produto_id) m[it.produto_id] = (m[it.produto_id] || 0) + sinal * it.qtd * fatorItem(it);
+  for (const k in m) m[k] = r3(m[k]); return m;
 };
 /* Número da venda em sequência (PADRAO-LOJA-HR, regra 4). Cada computador tem a sua série, para não repetir número
    nem vendendo sem internet: o 1º mostra 000123, o 2º mostra 2-000045. O contador sobe junto com a venda. */
@@ -307,7 +325,8 @@ function ouvirDados() {
     const at = ativos(arr).filter(p => p.nome); /* registro sem nome (sobra de lançamento errado) não pode derrubar a tela */ S.produtos = at.filter(p => !p.desativado); S.inativos = at.filter(p => p.desativado); indexar(); pronto('produtos'); repinta('produtos'); // desativado: fora da venda, da busca e da vitrine
     clearTimeout(S._vitT); S._vitT = setTimeout(() => avisarCliente(), 800); // vitrine da tela do cliente acompanha preço, foto e promoção
     // Demonstração antiga da padaria tinha o pão francês por quilo: passa para unidade (é como se vende aqui), sem apagar o resto
-    if (DEMO && DEMO_TIPO === 'padaria') { const pf = S.produtos.find(x => x.nome === 'Pão francês' && x.unidade === 'kg'); if (pf) API.salvar('produtos', { ...pf, unidade: 'un', preco_venda: 0.8, preco_custo: 0.35, estoque: 250, estoque_min: 60, plu: '' }).catch(() => { }); }
+    if (DEMO && DEMO_TIPO === 'padaria') { const pf = S.produtos.find(x => x.nome === 'Pão francês' && x.unidade === 'kg'); if (pf) API.salvar('produtos', { ...pf, unidade: 'un', preco_venda: 0.8, preco_custo: 0.35, estoque: 250, estoque_min: 60, plu: '' }).catch(() => { });
+      const pq = S.produtos.find(x => x.nome === 'Pão de queijo' && x.unidade === 'kg' && x.dois_modos == null); if (pq) API.salvar('produtos', { id: pq.id, dois_modos: true, preco_alt: 2.5, kg_un: .05 }).catch(() => { }); }
   });
   unsubs.clientes = DB.listen('clientes', arr => { S.clientes = ativos(arr); pronto('clientes'); repinta('fiado'); });
   unsubs.encomendas = DB.listen('encomendas', arr => { S.encomendas = arr.filter(x => x.ativo !== false); repinta('encomendas'); });
@@ -458,8 +477,8 @@ function vitrineCli() {
   const q = quentes(), ct = contRapidos();
   const ps = S.produtos.filter(p => p.ativo !== false && +p.preco_venda > 0 && (p.foto || emojiDe(p.nome)) && (!ehPadaria() || !p.codigo || p.foto))
     .map(p => ({ p, peso: (q[p.id] ? 1000 : 0) + (promoHoje(p) ? 500 : 0) + (p.foto ? 50 : 0) + (ct[p.id] || 0) })).sort((a, b) => b.peso - a.peso).slice(0, 14);
-  return ps.map(({ p }) => ({ nome: p.nome, foto: p.foto || '', emoji: emojiDe(p.nome), preco: brl(precoHoje(p)) + (p.unidade === 'kg' ? '/kg' : ''),
-    ...(promoHoje(p) ? { de: brl(p.preco_venda), promo: p.promo.pct } : {}), ...(q[p.id] ? { quente: 1 } : {}) }));
+  return ps.map(({ p }) => ({ nome: p.nome, foto: p.foto || '', emoji: emojiDe(p.nome), preco: precoTxt(p).join(''),
+    ...(promoHoje(p) ? { de: brl(noModo(p, 'un').preco_venda), promo: p.promo.pct } : {}), ...(q[p.id] ? { quente: 1 } : {}) }));
 }
 function avisarCliente(extra = {}) {
   if (!canalCli) return;
@@ -476,7 +495,7 @@ function avisarTv(extra = {}) {
   // cardápio do balcão (o que se consome sentado): bebidas, salgados e doces com preço
   const grupos = [['Bebidas', /caf[eé]|suco|refrigerante|leite com|ch[aá]|vitamina/i], ['Salgados', /coxinha|pastel|esfiha|torta|empada|kibe|quibe|enroladinho|p[aã]o de queijo|misto|sandu/i], ['Doces e bolos', /bolo|sonho|rosca|biscoito|torta doce|pudim/i]];
   const cardapio = grupos.map(([t, re]) => ({ t, itens: S.produtos.filter(p => p.ativo !== false && +p.preco_venda > 0 && re.test(p.nome) && !/1l|lata|500g|200g/i.test(p.nome)).slice(0, 7)
-    .map(p => ({ nome: p.nome.replace(/\s*\((fatia)\)/i, ' (fatia)'), preco: brl(precoHoje(p)) + (p.unidade === 'kg' ? '/kg' : ''), ...(promoHoje(p) ? { de: brl(p.preco_venda) } : {}) })) })).filter(g => g.itens.length);
+    .map(p => ({ nome: p.nome.replace(/\s*\((fatia)\)/i, ' (fatia)'), preco: precoTxt(p).join(''), ...(promoHoje(p) ? { de: brl(noModo(p, 'un').preco_venda) } : {}) })) })).filter(g => g.itens.length);
   estTv = { loja: S.loja.nome || '', logo: S.loja.logo || '', cor: cfg().cor || '', cardapio, vitrine: vitrineCli(), ...(estTv?.forno && Date.now() - estTv.forno.em < 15 * 60000 ? { forno: estTv.forno } : {}), ...extra };
   try { canalTv.postMessage(estTv); } catch { }
 }
@@ -530,7 +549,7 @@ async function etiquetasPreco() {
       .n{font-size:12pt;font-weight:700;line-height:1.15;text-transform:uppercase;height:2.3em;overflow:hidden}.p{margin-top:auto;display:flex;align-items:flex-start;gap:1mm;color:#000}
       .rs{font-size:12pt;font-weight:700;margin-top:2mm}.r{font-size:34pt;font-weight:900;line-height:1}.c{font-size:17pt;font-weight:900;margin-top:1mm}.u{font-size:10pt;font-weight:700;align-self:flex-end;margin-bottom:1.5mm}
       .b{display:flex;justify-content:space-between;font-size:7pt;color:#444;border-top:.8mm solid ${cor};padding-top:1mm;margin-top:1mm}</style></head><body><div class="f">
-      ${ps.map(p => `<div class="e"><div class="n">${esc(p.nome)}</div><div class="p">${reais(p.preco_venda)}${p.unidade === 'kg' ? '<span class="u">/kg</span>' : ''}</div><div class="b"><span>${esc(S.loja.nome)}</span><span>${esc(p.codigo || (p.codigo_balanca ? 'Balança ' + p.codigo_balanca : ''))}</span></div></div>`).join('')}
+      ${ps.map(p => `<div class="e"><div class="n">${esc(p.nome)}</div><div class="p">${reais(p.preco_venda)}${p.unidade === 'kg' ? '<span class="u">/kg</span>' : ''}${doisModos(p) ? `<span class="u" style="margin-left:auto">${brl(p.preco_alt)}${p.unidade === 'kg' ? ' un' : '/kg'}</span>` : ''}</div><div class="b"><span>${esc(S.loja.nome)}</span><span>${esc(p.codigo || (p.codigo_balanca ? 'Balança ' + p.codigo_balanca : ''))}</span></div></div>`).join('')}
       </div></body></html>`);
   };
   lista();
@@ -838,8 +857,8 @@ const AJUDA = {
   producao: { t: 'Produção: quanto fazer e quanto sobrou', l: ['Cada fornada que sai, toque em <b>Saiu fornada</b>: o estoque do pão sobe sozinho.', 'No fim do dia, lance o que sobrou ou se perdeu em <b>Sobra / perda</b> (jogou fora, doou, virou farinha de rosca).', 'A coluna <b>Fazer amanhã</b> mostra quanto vendeu em média nos últimos 7 dias: produza isso e pare de jogar pão fora.'] },
   comandas: { t: 'Comandas: a atendente anota, o caixa recebe', l: ['Cliente pediu no balcão e vai esperar sentado? Toque em <b>Nova comanda</b> e escreva a cadeira (ex.: <b>Cadeira 3</b>).', 'O pedido aparece em <b>Levar na cadeira</b> (com aviso no que precisa esquentar): pegue na vitrine, leve e toque em <b>Entreguei</b>.', 'Vá lançando o que ele pega: toque no produto ou digite o nome. A comanda fica salva em todos os aparelhos.', 'No caixa, toque em <b>Puxar comanda</b>, digite o número e receba. A comanda fecha sozinha quando a venda é feita.'] },
   encomendas: { t: 'Encomendas: bolos, salgados e pedidos pra festa', l: ['Anote o pedido do cliente com o dia de entregar e o sinal que ele pagou.', 'No dia, a encomenda aparece em <b>Hoje</b>. Quando ficar pronta, toque em <b>Pronta</b> e avise o cliente no WhatsApp.', 'Na entrega, receba o que falta e marque <b>Entregue</b>.'] },
-  vender: { t: 'O caixa: vender em segundos', l: ['Bipe o código de barras do produto (ou digite o nome). Ele entra na lista e o total vai somando.', 'Vai levar vários iguais? Digite <b>3*</b> e bipe: entram 3 de uma vez.', 'Terminou? <b>Finalizar venda</b> (tecla F2), escolha como o cliente pagou e pronto. O estoque baixa sozinho.', 'Produto sem cadastro? Venda como <b>item avulso</b> (F7).'] },
-  produtos: { t: 'Produtos e estoque', l: ['Todos os produtos do mercadinho, com preço e quanto tem na prateleira.', '<b>Repor estoque</b> mostra o que está acabando. <b>Vencendo</b> mostra a validade perto.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite a quantidade, <b>*</b> e bipe uma unidade.'], caixa: ['Aqui você consulta preço e estoque.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite quantas chegaram, <b>*</b> e bipe uma unidade (ex.: <b>30*</b>). Produto novo é cadastrado sozinho.'] },
+  vender: { t: 'O caixa: vender em segundos', l: ['Bipe o código de barras do produto (ou digite o nome). Ele entra na lista e o total vai somando.', 'Produto por quilo? Toque nele e digite <b>o valor que a balança mostra</b> ou o peso.', 'Vai levar vários iguais? Digite <b>3*</b> e bipe: entram 3 de uma vez.', 'Terminou? <b>Finalizar venda</b> (tecla F2), escolha como o cliente pagou e pronto. O estoque baixa sozinho.', 'Produto sem cadastro? Venda como <b>item avulso</b> (F7).'] },
+  produtos: { t: 'Produtos e estoque', l: ['Todos os produtos do mercadinho, com preço e quanto tem na prateleira.', '<b>Repor estoque</b> mostra o que está acabando. <b>Vencendo</b> mostra a validade perto.', 'Vende por unidade, por peso ou dos dois jeitos? Toque no produto e ligue as chaves em <b>Como vende</b>.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite a quantidade, <b>*</b> e bipe uma unidade.'], caixa: ['Aqui você consulta preço e estoque.', 'Chegou mercadoria? Toque em <b>Chegou mercadoria</b>, digite quantas chegaram, <b>*</b> e bipe uma unidade (ex.: <b>30*</b>). Produto novo é cadastrado sozinho.'] },
   fiado: { t: 'Fiado: a caderneta do mercadinho', l: ['Quem compra fiado aparece aqui com quanto deve.', 'Toque no cliente pra ver as compras, <b>receber pagamento</b> ou <b>cobrar no WhatsApp</b>.', 'O limite de cada cliente avisa antes de passar do combinado.'] },
   caixa: { t: 'Abertura e fechamento do caixa', l: ['Mostra quanto foi vendido e quanto tem que ter de dinheiro na gaveta.', '<b>Sangria</b>: tirou dinheiro da gaveta. <b>Suprimento</b>: colocou mais troco.', 'No fim do dia, conte o dinheiro e toque em <b>Fechar caixa</b>: o sistema mostra se sobrou ou faltou.'] },
   relatorios: { t: 'Relatórios: como o mercadinho está indo', l: ['Faturamento, lucro, ticket médio e os produtos que mais vendem.', 'Escolha o período lá em cima. Tudo é calculado sozinho a partir das vendas.'] },
@@ -1119,7 +1138,7 @@ PG.vender = () => {
   const mostrarSug = lista => {
     achados = lista.slice(0, 8); sel = 0;
     const el = $('#sugest');
-    el.innerHTML = achados.map((p, i) => `<button data-i="${i}" class="${i === sel ? 'sel' : ''}">${mini(p.foto)}<span style="flex:1">${esc(p.nome)}<br><small>${esc(p.codigo || 'sem código')} · estoque ${fmtEst(p.estoque, p.unidade)}</small></span><b class="num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</b></button>`).join('');
+    el.innerHTML = achados.map((p, i) => `<button data-i="${i}" class="${i === sel ? 'sel' : ''}">${mini(p.foto)}<span style="flex:1">${esc(p.nome)}<br><small>${esc(p.codigo || 'sem código')} · estoque ${fmtEst(p.estoque, p.unidade)}</small></span><b class="num">${precoTxt(p, x => x.preco_venda).join('')}</b></button>`).join('');
     el.hidden = !achados.length;
     $$('button', el).forEach(b => b.onmousedown = e => { e.preventDefault(); const p = achados[+b.dataset.i]; inp.value = ''; fecharSug(); adicionar(p, tirarQtd()); });
   };
@@ -1161,7 +1180,7 @@ function pintarRapidos() {
   if (!temCats || !cats.includes(S._rapCat)) S._rapCat = '';
   const ps = (S._rapCat ? todos.filter(p => (p.categoria || '').trim() === S._rapCat) : todos).slice(0, 40);
   el.innerHTML = `<div class="rap-t"><b>Toque para vender</b>${temCats ? `<div class="rap-cats" role="group" aria-label="Categorias">${['', ...cats].map(c => `<button data-rc="${esc(c)}" class="${S._rapCat === c ? 'on' : ''}" aria-pressed="${S._rapCat === c}">${esc(c || 'Todos')}</button>`).join('')}</div>` : ''}</div>
-    <div class="rap-faixa"><button class="rap-seta esq" data-rs="-1" aria-label="Ver os anteriores" hidden>‹</button><div class="rap-l">${ps.map(p => `<button class="rap" data-rap="${p.id}" title="${esc(p.nome)}">${mini(p.foto)}${promoHoje(p) ? `<i class="rap-selo promo">-${p.promo.pct}%</i>` : qt[p.id] ? '<i class="rap-selo quente">Quentinho</i>' : ''}<em class="rap-q num" hidden></em><span>${esc(p.nome)}</span><small class="num">${brl(precoHoje(p))}${p.unidade === 'kg' ? '<u>/kg</u>' : ''}</small></button>`).join('')}</div><button class="rap-seta dir" data-rs="1" aria-label="Ver mais produtos" hidden>›</button></div>`;
+    <div class="rap-faixa"><button class="rap-seta esq" data-rs="-1" aria-label="Ver os anteriores" hidden>‹</button><div class="rap-l">${ps.map(p => `<button class="rap" data-rap="${p.id}" title="${esc(p.nome)}">${mini(p.foto)}${promoHoje(p) ? `<i class="rap-selo promo">-${p.promo.pct}%</i>` : qt[p.id] ? '<i class="rap-selo quente">Quentinho</i>' : ''}<em class="rap-q num" hidden></em><span>${esc(p.nome)}</span><small class="num">${(([v, u]) => v + (u ? `<u>${u}</u>` : ''))(precoTxt(p))}</small></button>`).join('')}</div><button class="rap-seta dir" data-rs="1" aria-label="Ver mais produtos" hidden>›</button></div>`;
   $$('[data-rc]', el).forEach(b => b.onclick = () => { S._rapCat = b.dataset.rc; const x = $('.rap-cats', el)?.scrollLeft || 0; pintarRapidos(); const c = $('.rap-cats', el); if (c) c.scrollLeft = x; focarScan(); });
   const fx = $('.rap-l', el), setas = () => { $('.rap-seta.esq', el).hidden = fx.scrollLeft < 8; $('.rap-seta.dir', el).hidden = fx.scrollLeft + fx.clientWidth > fx.scrollWidth - 8; };
   fx.addEventListener('scroll', setas, { passive: true }); requestAnimationFrame(setas);
@@ -1171,7 +1190,7 @@ function pintarRapidos() {
     const p = S.produtos.find(x => x.id === b.dataset.rap); if (!p) return;
     let q = tirarQtd();
     // Padaria: pão vendido por unidade pergunta "quantos?" na hora (o cliente pede "10 pães")
-    if (!q && ehPadaria() && p.unidade !== 'kg' && /p[aã]es|p[aã]o/i.test(semAcento(p.categoria || '') + ' ' + semAcento(p.nome || ''))) { q = await perguntarQtd(p); if (!q) return; }
+    if (!q && ehPadaria() && p.unidade !== 'kg' && !doisModos(p) && /p[aã]es|p[aã]o/i.test(semAcento(p.categoria || '') + ' ' + semAcento(p.nome || ''))) { q = await perguntarQtd(p); if (!q) return; }
     adicionar(p, q);
   });
 }
@@ -1185,7 +1204,7 @@ function qtdRapidos() {
 }
 // só mostra o estoque de quem controla (tem número lançado); nunca impede a venda
 const temEst = p => !!p && (p.unidade || 'un') !== 'kg' && Number.isFinite(+p.estoque) && (+p.estoque > 0 || +p.estoque_min > 0);
-const estDoItem = it => { const p = it.produto_id && !it.balanca && it.unidade !== 'dz' && S.produtos.find(x => x.id === it.produto_id); return temEst(p) ? p : null; };
+const estDoItem = it => { let p = it.produto_id && !it.balanca && it.unidade !== 'dz' && S.produtos.find(x => x.id === it.produto_id); if (p) p = noModo(p, it.unidade || 'un'); return temEst(p) && p.unidade === (it.unidade || 'un') ? p : null; };
 function perguntarQtd(p) {
   return new Promise(res => {
     let feito = false;
@@ -1249,29 +1268,33 @@ async function adicionar(p, qtd) {
     if (!r || !(num(r.pv) > 0)) return;
     const sv = await API.salvar('produtos', { id: p.id, preco_venda: r2(num(r.pv)), preco_pendente: false }); Object.assign(p, { preco_venda: sv.preco_venda, preco_pendente: false }); indexar(); guardarCache();
   }
-  let dz = null;
-  if (+p.preco_dz > 0 && qtd == null) {
+  let dz = null, valor = null;   // valor: preço lido na balança, cobrado como está
+  if (doisModos(p)) {
+    let u = qtd != null && !Number.isInteger(+qtd) ? 'kg' : 'un';   // 3* = 3 unidades; 0,350* = peso
+    if (qtd == null) { const r = await escolherModo(p); if (!r) return; if (r.dz) return lancarDuzia(p, r.dz); u = r.u; qtd = r.qtd; valor = r.valor ?? null; }
+    p = noModo(p, u);
+  }
+  else if (+p.preco_dz > 0 && qtd == null) {
     const r = await escolherDuzia(p); if (!r) return;
-    if (r.dz) dz = r.dz; else qtd = r.qtd;
+    if (r.dz) dz = r.dz; else { qtd = r.qtd; valor = r.valor ?? null; }
   }
   if (dz) return lancarDuzia(p, dz);
   if (p.unidade === 'kg' && qtd == null) {
-    const r = await formulario({ titulo: esc(p.nome), ok: 'Lançar', campos: [{ id: 'peso', label: `Peso, ${brl(p.preco_venda)} o kg`, tipo: 'decimal', obrig: true, auto: true, grande: true, ph: '0,350 ou 350 (gramas)', ajuda: 'Pode digitar em kg (0,350) ou em gramas (350).' }] });
-    if (!r) return; qtd = pesoKg(r.peso); if (qtd <= 0) return;
+    const r = await pedirPeso(p); if (!r) return; qtd = r.qtd; valor = r.valor ?? null;
   }
   qtd = qtd ?? 1;
   if (!p.codigo) { const ct = contRapidos(); ct[p.id] = (ct[p.id] || 0) + 1; try { LS.setItem(chave('rapidos'), JSON.stringify(ct)); } catch { } }
-  const ex = p.unidade !== 'kg' && S.carrinho.find(i => i.produto_id === p.id && !i.balanca && i.unidade !== 'dz');
+  const ex = p.unidade !== 'kg' && S.carrinho.find(i => i.produto_id === p.id && !i.balanca && i.unidade !== 'dz' && i.unidade !== 'kg');
   if (ex) { ex.qtd = r3(ex.qtd + qtd); ex.total = r2(ex.qtd * ex.preco); ex.em = Date.now(); S.destaque = ex.k; }
   else {
-    const pr = precoHoje(p), it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, foto: p.foto || '', unidade: p.unidade || 'un', qtd: r3(qtd), preco: pr, custo: +p.preco_custo || 0, total: r2(qtd * pr), ...(pr !== +p.preco_venda ? { promo: p.promo.pct } : {}) };
+    const pr = precoHoje(p), it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, foto: p.foto || '', unidade: p.unidade || 'un', qtd: r3(qtd), preco: pr, custo: +p.preco_custo || 0, total: valor ?? r2(qtd * pr), ...(valor != null ? { por_valor: true } : {}), ...(p.fator ? { fator: p.fator } : {}), ...(pr !== +p.preco_venda ? { promo: p.promo.pct } : {}) };
     it.em = Date.now(); S.carrinho.push(it); S.destaque = it.k;
   }
   bip(true); renderCarrinho();
   if ((+p.estoque || 0) > 0 && (+p.estoque || 0) - qtd < 0) toast(`Atenção: estoque de "${p.nome}" ficou negativo no sistema`, 'aviso', 2500);
 }
 // venda por dúzia (ovos, bananas…): o estoque baixa 12 unidades ou o peso médio da dúzia
-const fatorDz = p => p.unidade === 'kg' ? (+p.kg_dz || 0) : 12;
+const fatorDz = p => p.unidade === 'kg' ? (+p.kg_dz || 12 * (+p.kg_un || 0)) : 12;
 function lancarDuzia(p, dz) {
   const f = fatorDz(p), ex = S.carrinho.find(i => i.produto_id === p.id && i.unidade === 'dz');
   if (ex) { ex.qtd = r3(ex.qtd + dz); ex.total = r2(ex.qtd * ex.preco); S.destaque = ex.k; }
@@ -1281,6 +1304,118 @@ function lancarDuzia(p, dz) {
   }
   if (!p.codigo) { const ct = contRapidos(); ct[p.id] = (ct[p.id] || 0) + 1; try { LS.setItem(chave('rapidos'), JSON.stringify(ct)); } catch { } }
   bip(true); renderCarrinho();
+}
+/* Produto de quilo, do jeito que a loja trabalha:
+   - Valor da balança: olha o preço no visor e digita só ele. O sistema acha o peso e baixa o estoque certo (cobra exatamente o valor digitado).
+   - Peso: digita kg ou gramas e o sistema faz a conta.
+   O último jeito usado neste computador já vem escolhido; padaria começa pelo valor. */
+const jeitoPeso = () => LS.getItem(chave('jeito_peso')) || (ehPadaria() ? 'valor' : 'peso');
+const pesoHTML = () => `<div class="ps"><div class="apa ps-m" role="radiogroup" aria-label="O que você vai digitar">${[['valor', 'Valor da balança'], ['peso', 'Peso']].map(([v, n]) => `<button type="button" role="radio" data-pm="${v}">${n}</button>`).join('')}</div>
+  <div class="dz-outra"><input class="inp inp-grande num" id="psI" inputmode="decimal" autocomplete="off"><button type="button" class="bt pri" data-ps>Lançar</button></div>
+  <p class="suave num" id="psR" style="margin:8px 0 0" aria-live="polite"></p></div>${dicaBalanca()}`;
+function ligarPeso(el, preco, fim) {
+  const i = $('#psI', el), r = $('#psR', el); let modo = jeitoPeso();
+  const doValor = v => ({ qtd: Math.max(.001, r3(v / preco)), valor: r2(v) });
+  const lanca = x => { const n = (+LS.getItem(chave('pesou')) || 0) + 1; LS.setItem(chave('pesou'), n); fim(x); };
+  const ver = () => {
+    const n = modo === 'valor' ? num(i.value) : pesoKg(i.value); r.classList.remove('amb-tx');
+    if (!(n > 0)) { r.textContent = modo === 'valor' ? 'Digite o preço que aparece na balança. O sistema calcula o peso e baixa o estoque.' : 'Pode digitar em kg (0,350) ou em gramas (350).'; return; }
+    const kg = modo === 'valor' ? n / preco : n;
+    r.textContent = modo === 'valor' ? `${brl(n)} = ${fmtN(kg, 3)} kg` : `${fmtN(kg, 3)} kg = ${brl(r2(kg * preco))}`;
+    if (kg > 5) { r.classList.add('amb-tx'); r.textContent += '. É bastante, confira.'; }
+  };
+  const pinta = () => { $$('[data-pm]', el).forEach(b => b.setAttribute('aria-checked', b.dataset.pm === modo)); i.placeholder = modo === 'valor' ? 'R$ 0,00' : '0,350 ou 350 g'; i.setAttribute('aria-label', modo === 'valor' ? 'Valor que a balança mostra, em reais' : 'Peso'); ver(); };
+  const ok = () => {
+    if (modo === 'peso') { const n = pesoKg(i.value); return n > 0 ? lanca({ qtd: n }) : i.focus(); }
+    const n = num(i.value); if (!(n > 0)) return i.focus();
+    // esqueceu a vírgula (872 no lugar de 8,72): pergunta, nunca adivinha o valor cobrado
+    if (!/[.,]/.test(i.value) && n >= 100 && n / preco > 5) {
+      r.innerHTML = `<b>Qual é o valor?</b> <button type="button" class="bt" data-v="${n / 100}">${brl(n / 100)}</button> <button type="button" class="bt" data-v="${n}">${brl(n)}</button>`;
+      $$('[data-v]', r).forEach(b => b.onclick = () => lanca(doValor(+b.dataset.v))); $('[data-v]', r).focus(); return;
+    }
+    lanca(doValor(n));
+  };
+  $$('[data-pm]', el).forEach(b => b.onclick = () => { modo = b.dataset.pm; LS.setItem(chave('jeito_peso'), modo); i.value = ''; pinta(); i.focus(); });
+  i.oninput = ver; i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }); $('[data-ps]', el).onclick = ok;
+  $('#psComo', el)?.addEventListener('click', () => { const a = $('#psDica', el).classList.toggle('aberto'); $('#psComo', el).setAttribute('aria-expanded', a); $('#psMais', el).hidden = !a; $('.aj-ver', el).textContent = a ? 'fechar' : 'como funciona'; });
+  $('#psOk', el)?.addEventListener('click', () => { LS.setItem(chave('dica_balanca'), '1'); $('#psDica', el).remove(); i.focus(); });
+  $('#psVer', el)?.addEventListener('click', () => { fim(null); caixaRapido(); });
+  pinta(); return i;
+}
+function pedirPeso(p) {
+  const pk = precoHoje(p);
+  return new Promise(res => {
+    let feito = false;
+    const m = abrirModal({ titulo: esc(p.nome), aoFechar: () => { if (!feito) res(null); }, corpo: `<div class="dz-t">Por quilo <b class="num">${brl(pk)}/kg</b></div>${pesoHTML()}` });
+    const i = ligarPeso(m.el, pk, v => { if (feito) return; feito = true; m.fechar(); res(v); }); setTimeout(() => i.focus(), 50);
+  });
+}
+/* Ensina a loja a ganhar tempo, sem obrigar: a dica só aparece depois de usar a balança algumas vezes e some com "Entendi" */
+const deQuilo = () => S.produtos.filter(p => p.unidade === 'kg' || doisModos(p)), semPlu = () => deQuilo().filter(p => !p.codigo_balanca);
+function dicaBalanca() {
+  const n = +LS.getItem(chave('pesou')) || 0; if (n < (DEMO ? 1 : 10) || LS.getItem(chave('dica_balanca')) === '1') return '';
+  return `<div class="aj-box aj-smart" id="psDica" style="margin-top:14px"><button type="button" class="aj-cab" id="psComo" aria-expanded="false"><span class="aj-ic">${ic('lampada')}</span><b>Dá para só bipar, sem digitar</b><span class="aj-ver">como funciona</span></button>
+    <div id="psMais" hidden><ul><li>Você já digitou <b>${n}</b> ${n === 1 ? 'pesagem' : 'pesagens'} neste computador.</li><li>Com balança que imprime etiqueta, o caixa bipa e o produto entra com peso e valor.</li></ul><div class="aj-pe"><button type="button" class="bt peq" id="psOk">Entendi, não mostrar mais</button><button type="button" class="bt peq pri" id="psVer">Ver o passo a passo</button></div></div></div>`;
+}
+function caixaRapido() {
+  const m = abrirModal({ titulo: 'Deixar o caixa mais rápido', larg: true, corpo: '<div id="cxR"></div>', rodape: '<button class="bt pri" data-f>Fechar</button>' });
+  $('[data-f]', m.el).onclick = () => m.fechar();
+  const etiquetaDe = p => { const b = cfg().balanca, v = b.tipo === 'peso' ? 350 : Math.round(r2(.35 * noModo(p, 'kg').preco_venda) * 100), c = b.prefixo + String(+p.codigo_balanca).padStart(+b.digitos, '0'); return c + String(v).padStart(12 - c.length, '0') + '0'; };
+  const pinta = () => {
+    const kg = deQuilo(), com = kg.filter(p => p.codigo_balanca), falta = semPlu(), b = cfg().balanca, pronto = kg.length > 0 && !falta.length;
+    $('#cxR', m.el).innerHTML = `<p class="suave" style="margin:0 0 12px">Comece pelo jeito que você já trabalha. Cada passo tira uma digitação do caixa, e só faz quem quiser.</p>
+      <div class="cxr"><div class="cxr-p"><i>1</i><div><b>Digitar o valor da balança</b><p>Pesa, olha o preço no visor e digita. O sistema calcula o peso e baixa o estoque.</p><span class="tag verde">Já funciona</span></div></div>
+      <div class="cxr-p"><i>2</i><div><b>Vender por unidade o que dá</b><p>Pão de queijo, biscoito e bolo em pedaço saem num toque, sem passar na balança. Em Produtos, ligue <b>Por unidade</b> em <b>Como vende</b>.</p>${S.produtos.some(p => doisModos(p)) ? '<span class="tag verde">Em uso</span>' : ''}</div></div>
+      <div class="cxr-p"><i>3</i><div><b>Bipar a etiqueta da balança</b><p>Precisa de uma balança que imprime etiqueta com código de barras e do leitor no caixa. Cada produto ganha um número, que é digitado uma vez na balança.</p>
+        ${kg.length ? `<span class="tag ${pronto ? 'verde' : 'amb'}">${com.length} de ${kg.length} produtos com número</span>` : '<span class="tag">Nenhum produto por quilo ainda</span>'}
+        ${b.ativa ? '' : '<p><b>A leitura de etiqueta está desligada.</b> Ligue em Ajustes, Etiqueta da balança.</p>'}
+        <div class="barra-ferr" style="margin:10px 0 0">${falta.length ? `<button class="bt pri" id="cxNum">${falta.length === 1 ? 'Dar número ao que falta' : `Dar número aos ${falta.length} que faltam`}</button>` : ''}${com.length ? `<button class="bt" id="cxImp">${ic('imprimir')} Imprimir a lista para a balança</button>` : ''}</div>
+        ${com.length ? `<div class="campo" style="margin-top:12px"><label for="cxT">Teste: bipe uma etiqueta aqui</label><div class="dz-outra" style="margin-top:0"><input class="inp num" id="cxT" inputmode="numeric" autocomplete="off" placeholder="Bipe a etiqueta">${DEMO ? '<button class="bt" id="cxS">Simular</button>' : ''}</div><p id="cxTr" class="suave" style="margin:8px 0 0" aria-live="polite">Não entra na venda, é só para conferir.</p></div>` : ''}</div></div></div>`;
+    const tr = $('#cxTr', m.el), inp = $('#cxT', m.el);
+    const testa = t => {
+      const l = lerBalanca(t); bip(!!l);
+      if (l) { const k = noModo(l.p, 'kg'), v = l.valor ?? r2(l.peso * k.preco_venda), q = l.valor != null ? l.valor / k.preco_venda : l.peso; tr.innerHTML = `<b class="verde-tx">Leu certo: ${esc(l.p.nome)}, ${fmtN(q, 3)} kg, ${brl(v)}.</b> Confira com o que está escrito na etiqueta.`; }
+      else tr.innerHTML = `<b class="verm">Não li.</b> ${!b.ativa ? 'A leitura de etiqueta está desligada em Ajustes.' : !/^\d{13}$/.test(t) ? 'A etiqueta precisa ter 13 números.' : !t.startsWith(b.prefixo) ? `O código da etiqueta precisa começar com ${esc(b.prefixo)}. Isso se ajusta no menu da balança.` : 'O número do produto na balança não é igual ao daqui. Confira também os dígitos em Ajustes, Etiqueta da balança.'}`;
+    };
+    inp?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const t = inp.value.trim(); inp.value = ''; if (t) testa(t); } });
+    $('#cxS', m.el)?.addEventListener('click', () => testa(etiquetaDe(com[0])));
+    $('#cxNum', m.el)?.addEventListener('click', async e => {
+      const bt = e.currentTarget; if (!ehDono() && !await autorizarDono('Dar número da balança aos produtos')) return;
+      bt.disabled = true; bt.textContent = 'Salvando…';
+      const usados = new Set([...S.produtos, ...(S.inativos || [])].map(p => +p.codigo_balanca).filter(Boolean)); let n = 1;
+      try { for (const p of semPlu()) { while (usados.has(n)) n++; usados.add(n); const sv = await API.salvar('produtos', { id: p.id, codigo_balanca: String(n).padStart(+cfg().balanca.digitos, '0') }); const x = S.produtos.find(y => y.id === p.id); if (x) x.codigo_balanca = sv.codigo_balanca; } indexar(); guardarCache(); toast('Números prontos. Agora é passar para a balança.'); }
+      catch (er) { toast('Erro ao salvar: ' + (er.message || er), 'erro', 5000); }
+      pinta();
+    });
+    $('#cxImp', m.el)?.addEventListener('click', () => imprimirFolha(`<!doctype html><html><head><meta charset="utf-8"><title>Lista para a balança</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}h1{font-size:18pt;margin:0 0 2mm}p{margin:0 0 5mm;font-size:11pt}table{width:100%;border-collapse:collapse}td,th{border-bottom:.3mm solid #999;padding:2.5mm;text-align:left;font-size:13pt}th{font-size:10pt}.n{font-weight:700}.d{text-align:right}</style></head><body>
+      <h1>${esc(S.loja.nome)}: lista para a balança</h1><p>Cadastre na balança cada produto com o mesmo número e o mesmo preço por quilo. Mudou o preço no sistema, mude na balança também.</p><table><tr><th>Número (PLU)</th><th>Produto</th><th class="d">Preço por quilo</th></tr>
+      ${deQuilo().filter(p => p.codigo_balanca).sort((a, c) => +a.codigo_balanca - +c.codigo_balanca).map(p => `<tr><td class="n">${+p.codigo_balanca}</td><td>${esc(p.nome)}</td><td class="d">${brl(noModo(p, 'kg').preco_venda)}</td></tr>`).join('')}</table></body></html>`));
+  };
+  pinta();
+}
+// Produto que vende dos dois jeitos: na mesma janela, toca a quantidade ou digita o peso
+function escolherModo(p) {
+  const un = noModo(p, 'un'), kg = noModo(p, 'kg'), pu = precoHoje(un), pk = precoHoje(kg);
+  return new Promise(res => {
+    let feito = false;
+    const m = abrirModal({
+      titulo: esc(p.nome), larg: true, aoFechar: () => { if (!feito) res(null); },
+      corpo: `<div class="dz-esc">
+        <div class="dz-bloco"><div class="dz-t">Por unidade <b class="num">${brl(pu)} cada</b></div>
+          <div class="qtd-rap">${[1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30].map(n => `<button class="bt grande${temEst(un) && n > Math.max(0, un.estoque) ? ' q-falta' : ''}" data-q="${n}">${n}</button>`).join('')}</div>
+          <div class="dz-outra"><input class="inp num" id="moU" inputmode="numeric" autocomplete="off" aria-label="Outra quantidade" placeholder="Outra quantidade"><button class="bt" data-mu>Lançar</button></div></div>
+        <div class="dz-bloco"><div class="dz-t">Por quilo <b class="num">${brl(pk)}/kg</b></div>
+          ${pesoHTML()}</div>
+        ${+p.preco_dz > 0 ? `<div class="dz-bloco"><div class="dz-t">Por dúzia <b class="num">${brl(p.preco_dz)}</b></div><div class="dz-bts">${[[.5, '½ dúzia'], [1, '1 dúzia'], [2, '2 dúzias'], [3, '3 dúzias']].map(([n, t]) => `<button class="bt grande" data-dz="${n}"><b>${t}</b><small class="num">${brl(n * p.preco_dz)}</small></button>`).join('')}</div></div>` : ''}</div>`,
+    });
+    const fim = v => { if (feito) return; feito = true; m.fechar(); res(v); }, iu = $('#moU', m.el);
+    const okU = () => { const n = Math.round(num(iu.value)); if (n > 0 && n <= 9999) fim({ u: 'un', qtd: n }); else iu.focus(); };
+    $$('[data-q]', m.el).forEach(b => b.onclick = () => fim({ u: 'un', qtd: +b.dataset.q }));
+    $$('[data-dz]', m.el).forEach(b => b.onclick = () => fim({ dz: +b.dataset.dz }));
+    $('[data-mu]', m.el).onclick = okU; ligarPeso(m.el, pk, x => { if (x) fim({ u: 'kg', ...x }); else m.fechar(); });
+    iu.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); okU(); } });
+    if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => iu.focus(), 50);
+  });
 }
 function escolherDuzia(p) {
   return new Promise(res => {
@@ -1292,24 +1427,25 @@ function escolherDuzia(p) {
           <div class="dz-bts">${[[.5, '½ dúzia'], [1, '1 dúzia'], [2, '2 dúzias'], [3, '3 dúzias']].map(([n, t]) => `<button class="bt grande" data-dz="${n}"><b>${t}</b><small class="num">${brl(n * p.preco_dz)}</small></button>`).join('')}</div>
           <div class="dz-outra"><input class="inp num" id="dzN" inputmode="decimal" placeholder="Outra quantidade de dúzias"><button class="bt" data-dzn>Lançar</button></div></div>
         <div class="dz-bloco"><div class="dz-t">${kg ? 'Por quilo' : 'Por unidade'} <b class="num">${brl(p.preco_venda)}${kg ? '/kg' : ' cada'}</b></div>
-          <div class="dz-outra"><input class="inp num grande" id="dzQ" inputmode="decimal" placeholder="${kg ? 'Peso: 0,350 ou 350 g' : 'Quantas unidades'}"><button class="bt pri" data-dzq>Lançar</button></div></div></div>`,
+          ${kg ? pesoHTML() : '<div class="dz-outra"><input class="inp num grande" id="dzQ" inputmode="decimal" placeholder="Quantas unidades"><button class="bt pri" data-dzq>Lançar</button></div>'}</div></div>`,
       aoFechar: () => { if (!feito) res(null); },
     });
     const fim = v => { feito = true; m.fechar(); res(v); };
     $$('[data-dz]', m.el).forEach(b => b.onclick = () => fim({ dz: +b.dataset.dz }));
     const dzN = () => { const n = num($('#dzN', m.el).value); if (n > 0) fim({ dz: n }); };
-    const dzQ = () => { const n = kg ? pesoKg($('#dzQ', m.el).value) : num($('#dzQ', m.el).value); if (n > 0) fim({ qtd: kg ? r3(n) : n }); };
-    $('[data-dzn]', m.el).onclick = dzN; $('[data-dzq]', m.el).onclick = dzQ;
+    const dzQ = () => { const n = num($('#dzQ', m.el).value); if (n > 0) fim({ qtd: n }); };
+    $('[data-dzn]', m.el).onclick = dzN; if (kg) ligarPeso(m.el, precoHoje(p), x => x ? fim(x) : m.fechar()); else $('[data-dzq]', m.el).onclick = dzQ;
     $('#dzN', m.el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dzN(); } });
-    $('#dzQ', m.el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dzQ(); } });
+    $('#dzQ', m.el)?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dzQ(); } });
     m.el.addEventListener('keydown', e => { const k = { '1': 1, '2': 2, '3': 3, '5': .5 }[e.key]; if (k && !/INPUT/.test(e.target.tagName)) { e.preventDefault(); fim({ dz: k }); } });
     setTimeout(() => $('[data-dz="1"]', m.el)?.focus(), 50);
   });
 }
 function adicionarBalanca({ p, valor, peso }) {
+  p = noModo(p, 'kg');   // etiqueta da balança é sempre peso
   const qtd = valor != null ? r3(valor / p.preco_venda) : r3(peso);
   const total = valor != null ? r2(valor) : r2(peso * p.preco_venda);
-  const it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: 'kg', qtd, preco: +p.preco_venda, custo: +p.preco_custo || 0, total, balanca: true };
+  const it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: 'kg', qtd, preco: +p.preco_venda, custo: +p.preco_custo || 0, total, balanca: true, ...(p.fator ? { fator: p.fator } : {}) };
   it.em = Date.now(); S.carrinho.push(it); S.destaque = it.k; bip(true); renderCarrinho();
 }
 function renderCarrinho() { qtdRapidos();
@@ -1407,16 +1543,17 @@ async function editarItem(k) {
   if (it.balanca) return toast('Item de balança: para mudar, tire e bipe a etiqueta de novo', 'aviso');
   const r = await formulario({
     titulo: esc(it.nome), ok: 'Alterar',
-    campos: [{ id: 'qtd', ajuda: (e => e ? (+e.estoque > 0 ? 'Tem ' + fmtEst(e.estoque, e.unidade) + ' no estoque.' : 'Sem estoque no sistema.') : '')(estDoItem(it)), label: it.unidade === 'kg' ? 'Peso (kg)' : it.unidade === 'dz' ? 'Quantas dúzias' : 'Quantidade', tipo: 'decimal', valor: fmtN(it.qtd, it.unidade === 'kg' ? 3 : Number.isInteger(it.qtd) ? 0 : 3), auto: true, grande: true }],
+    campos: [{ id: 'qtd', ajuda: (e => e ? (+e.estoque > 0 ? 'Tem ' + fmtEst(e.estoque, e.unidade) + ' no estoque.' : 'Sem estoque no sistema.') : '')(estDoItem(it)), label: it.por_valor ? 'Valor da balança (R$)' : it.unidade === 'kg' ? 'Peso (kg)' : it.unidade === 'dz' ? 'Quantas dúzias' : 'Quantidade', tipo: 'decimal', valor: it.por_valor ? fmtN(it.total) : fmtN(it.qtd, it.unidade === 'kg' ? 3 : Number.isInteger(it.qtd) ? 0 : 3), auto: true, grande: true }],
     extraRodape: `<button class="bt perigo" type="button" id="btTirar">Tirar item</button>`,
     montar: (el, m) => { $('#btTirar', el).onclick = () => { m.fechar(); tirarItem(k); }; },
   });
   if (!r) return;
-  const q = it.unidade === 'kg' ? pesoKg(r.qtd) : num(r.qtd);
+  const vl = it.por_valor ? r2(num(r.qtd)) : null; if (vl === it.total) return;
+  const q = vl != null ? (vl > 0 ? Math.max(.001, r3(vl / it.preco)) : 0) : it.unidade === 'kg' ? pesoKg(r.qtd) : num(r.qtd);
   if (q <= 0) return tirarItem(k);
   if (q < it.qtd && !await podeCorrigir(it, `Diminuir a quantidade de "${it.nome}"`)) return;
   if (q < it.qtd) anotarCorrecao(it, r3(q));
-  it.qtd = r3(q); it.total = r2(it.qtd * it.preco); S.destaque = k; renderCarrinho();
+  it.qtd = r3(q); it.total = vl ?? r2(it.qtd * it.preco); S.destaque = k; renderCarrinho();
 }
 /* ---------------- Modo PDV: frente de caixa ---------------- */
 function pdvTopoHTML() {
@@ -1532,7 +1669,7 @@ function consultarPreco() {
   });
   const mostrar = p => {
     $('#cpRes', m.el).innerHTML = p ? `<div class="res">${p.foto ? `<img class="foto-gr" src="${esc(p.foto)}" alt="">` : ''}<b style="font-size:18px">${esc(p.nome)}</b><span class="suave">${esc(p.codigo || '')}</span>
-      <div style="font-size:40px;font-weight:800" class="num bom">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small style="font-size:18px"> /kg</small>' : ''}</div>${+p.preco_dz > 0 ? `<div class="num" style="font-size:22px;font-weight:700">Dúzia ${brl(p.preco_dz)}</div>` : ''}
+      <div style="font-size:40px;font-weight:800" class="num bom">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small style="font-size:18px"> /kg</small>' : ''}</div>${doisModos(p) ? `<div class="num" style="font-size:22px;font-weight:700">${p.unidade === 'kg' ? 'Unidade ' + brl(p.preco_alt) : brl(p.preco_alt) + ' /kg'}</div>` : ''}${+p.preco_dz > 0 ? `<div class="num" style="font-size:22px;font-weight:700">Dúzia ${brl(p.preco_dz)}</div>` : ''}
       <span>Estoque: <b>${fmtEst(p.estoque, p.unidade)}</b>${p.validade ? ` · Validade ${new Date(p.validade + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</span></div>` : '<p class="verm">Produto não encontrado.</p>';
   };
   $('#cpInp', m.el).addEventListener('keydown', e => {
@@ -1853,7 +1990,7 @@ PG.produtos = () => {
       ${r.map(([p, s]) => `<div class="tl tl-prod clic" data-id="${p.id}"${prodFiltro.f === 'off' ? '' : puxa(['Chegou', 'pxChegou', { id: p.id }], ehDono() ? ['Editar', 'pxVer', { id: p.id }] : null)}>
         <span class="t2 num so-pc">${esc(p.codigo || (p.codigo_balanca ? 'Balança ' + p.codigo_balanca : '—'))}</span>
         <div class="it-n">${mini(p.foto)}<div style="min-width:0"><div class="t1">${esc(p.nome)}</div><div class="t2">${esc(p.categoria || '')}${ehDono() && +p.preco_custo ? ` · custo ${brl(p.preco_custo)} · margem ${fmtN(margem(p), 0)}%` : ''}</div></div></div>
-        <b class="dir num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small class="suave">/kg</small>' : ''}${+p.preco_dz > 0 ? `<small class="suave"> · dz ${brl(p.preco_dz)}</small>` : ''}</b>
+        <b class="dir num">${brl(p.preco_venda)}${p.unidade === 'kg' ? '<small class="suave">/kg</small>' : ''}${doisModos(p) ? `<small class="suave"> · ${brl(p.preco_alt)}${p.unidade === 'kg' ? ' un' : '/kg'}</small>` : ''}${+p.preco_dz > 0 ? `<small class="suave"> · dz ${brl(p.preco_dz)}</small>` : ''}</b>
         <span class="dir num so-pc">${s.semEst ? '<span class="tag verm">' : s.baixo ? '<span class="tag amb">' : '<span>'}${fmtEst(p.estoque, p.unidade)}</span></span>
         <span class="so-pc">${p.validade ? `<span class="tag ${s.vencido ? 'verm' : s.vence ? 'amb' : ''}">${new Date(p.validade + 'T12:00').toLocaleDateString('pt-BR')}</span>` : ''}</span></div>`).join('')}
       ${tot > 300 ? `<div class="mais-linhas">Mostrando 300 de ${tot}. Refine a busca.</div>` : ''}</div>`;
@@ -1877,7 +2014,7 @@ const margem = p => +p.preco_venda > 0 ? (p.preco_venda - p.preco_custo) / p.pre
 function verProduto(p) {
   if (ehDono()) return editarProduto(p).then(r => r !== null && S.pagina === 'produtos' && PG.produtos());
   abrirModal({
-    titulo: esc(p.nome), corpo: `<div class="res"><span class="suave">${esc(p.codigo || '')}</span><div style="font-size:36px;font-weight:800" class="num bom">${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</div>
+    titulo: esc(p.nome), corpo: `<div class="res"><span class="suave">${esc(p.codigo || '')}</span><div style="font-size:36px;font-weight:800" class="num bom">${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</div>${doisModos(p) ? `<div class="num" style="font-size:20px;font-weight:700">${p.unidade === 'kg' ? 'Unidade ' + brl(p.preco_alt) : brl(p.preco_alt) + ' /kg'}</div>` : ''}
     <span>Estoque: <b>${fmtEst(p.estoque, p.unidade)}</b></span>${p.validade ? `<span>Validade: ${new Date(p.validade + 'T12:00').toLocaleDateString('pt-BR')}</span>` : ''}</div>`,
   });
 }
@@ -2027,6 +2164,9 @@ function guardarNoCatalogo(p) {
 }
 async function editarProduto(p, pre = {}) {
   const novo = !p; p = p || { unidade: 'un', ...pre };
+  const base0 = p.unidade || 'un', dois0 = doisModos(p);
+  const lerModos = el => { const un = $('#mvUn', el).checked, kg = $('#mvKg', el).checked, dois = un && kg;
+    return { dois, base: dois ? base0 : kg ? 'kg' : 'un', pesoUn: g => /[.,]/.test(g) && num(g) < 10 ? r3(num(g)) : r3(num(g) / 1000) }; };
   const cats = [...new Set(S.produtos.map(x => x.categoria).filter(Boolean))].sort();
   const r = await formulario({
     titulo: novo ? 'Novo produto' : 'Editar produto', grade: true, larg: true, ok: 'Salvar produto',
@@ -2035,9 +2175,14 @@ async function editarProduto(p, pre = {}) {
       { id: 'codigo', label: 'Código de barras', valor: p.codigo || '', ph: 'Bipe aqui', auto: !p.codigo, tipo: 'numero', ajuda: novo ? 'Bipe e o sistema busca o nome e a foto sozinho.' : '' },
       { id: 'nome', label: 'Nome do produto', valor: p.nome || '', obrig: true, auto: !!p.codigo },
       { id: 'categoria', label: 'Categoria', valor: p.categoria || '', lista: cats, ph: 'Ex.: Mercearia, Bebidas, Limpeza' },
-      { id: 'unidade', label: 'Vende por', tipo: 'select', valor: p.unidade, opcoes: [['un', 'Unidade'], ['kg', 'Quilo (balança)']] },
+      { tipo: 'html', id: 'modos', full: true, html: `<div class="modo-v" role="group" aria-label="Como vende"><b>Como vende</b>
+        <label class="hr-chave-l"><span>Por unidade</span><input type="checkbox" class="hr-chave" id="mvUn" ${base0 === 'un' || dois0 ? 'checked' : ''}></label>
+        <label class="hr-chave-l"><span>Por peso (quilo)</span><input type="checkbox" class="hr-chave" id="mvKg" ${base0 === 'kg' || dois0 ? 'checked' : ''}></label>
+        <p class="suave" id="mvTx" aria-live="polite"></p></div>` },
+      { id: 'preco_un', label: 'Preço da unidade (R$)', tipo: 'dinheiro', valor: (base0 === 'un' ? p.preco_venda : p.preco_alt) ?? '', ajuda: ' ' },
+      { id: 'preco_kg', label: 'Preço do quilo (R$)', tipo: 'dinheiro', valor: (base0 === 'kg' ? p.preco_venda : p.preco_alt) ?? '', ajuda: ' ' },
+      { id: 'kg_un', label: 'Quanto pesa 1 unidade, mais ou menos (gramas)', tipo: 'decimal', valor: +p.kg_un > 0 ? String(Math.round(p.kg_un * 1000)) : '', ph: 'Ex.: 50', ajuda: 'Serve para o estoque baixar certo nos dois jeitos.' },
       { id: 'preco_custo', label: 'Preço de custo (R$)', tipo: 'dinheiro', valor: p.preco_custo ?? '' },
-      { id: 'preco_venda', label: 'Preço de venda (R$)', tipo: 'dinheiro', valor: p.preco_venda ?? '', obrig: true, ajuda: ' ' },
       { id: 'preco_dz', label: 'Também vende por dúzia? Preço da dúzia (R$)', tipo: 'dinheiro', valor: p.preco_dz || '', ph: 'Deixe vazio se não vende', ajuda: 'Ovos, bananas, laranjas… Na hora da venda o caixa escolhe: dúzia ou ' + (p.unidade === 'kg' ? 'quilo' : 'unidade') + '.' },
       { id: 'kg_dz', label: 'Quanto pesa uma dúzia, mais ou menos (kg)', tipo: 'decimal', valor: p.kg_dz ? fmtN(p.kg_dz, 3) : '', ph: 'Ex.: 1,500', ajuda: 'Só pra produto de quilo: serve pra baixar o estoque certo.' },
       { id: 'estoque', label: 'Estoque atual', tipo: 'decimal', valor: novo ? '' : fmtN(p.estoque, p.unidade === 'kg' ? 3 : Number.isInteger(+p.estoque) ? 0 : 3) },
@@ -2048,11 +2193,20 @@ async function editarProduto(p, pre = {}) {
     extraRodape: novo ? '' : p.desativado ? '<button class="bt" type="button" id="btVolta">Reativar</button>' : '<button class="bt perigo" type="button" id="btExcl">Excluir</button>',
     montar: (el, m) => {
       $('#btVolta', el)?.addEventListener('click', async () => { if (await reativar(p)) m.fechar(false); });
-      const atual = () => {
-        const c = num($('#f_preco_custo', el).value), v = num($('#f_preco_venda', el).value);
-        $('#aj_preco_venda', el).textContent = c > 0 && v > 0 ? `Margem ${fmtN((v - c) / v * 100, 1)}% · lucro ${brl(v - c)} por ${$('#f_unidade', el).value === 'kg' ? 'kg' : 'unidade'}` : ' ';
+      const atual = ev => {
+        const cu = $('#mvUn', el), ck = $('#mvKg', el);
+        if (!cu.checked && !ck.checked) (ev?.target === cu ? ck : cu).checked = true;   // sempre fica um jeito ligado
+        const { dois, base } = lerModos(el), troca = !novo && base !== base0, g = lerModos(el).pesoUn($('#f_kg_un', el).value), mostra = (id, sim) => { $('#f_' + id, el).closest('.campo').hidden = !sim; };
+        mostra('preco_un', cu.checked); mostra('preco_kg', ck.checked); mostra('kg_un', dois || troca); mostra('kg_dz', ck.checked);
+        $('label[for=f_preco_custo]', el).textContent = `Preço de custo ${base0 === 'kg' && !novo || novo && base === 'kg' ? 'do quilo' : 'da unidade'} (R$)`;
+        $('label[for=f_estoque]', el).textContent = `Estoque atual (${(novo ? base : base0) === 'kg' ? 'kg' : 'unidades'})`;
+        const e = num($('#f_estoque', el).value), conv = troca && g > 0 && e ? ` O estoque passa sozinho de ${fmtQtd(e, base0)} para ${base === 'un' ? fmtQtd(Math.round(e / g), 'un') : fmtQtd(r3(e * g), 'kg')}.` : '';
+        $('#mvTx', el).textContent = (dois ? 'No caixa, a pessoa escolhe na hora: quantidade, valor da balança ou peso.' : base === 'kg' ? 'No caixa, digita o valor da balança ou o peso.' : 'No caixa, o sistema lança por unidade.') + conv;
+        const c = num($('#f_preco_custo', el).value), cb = novo ? base : base0, mg = (id, u) => { const v = num($('#f_' + id, el).value), cc = u === cb ? c : g > 0 ? (u === 'un' ? c * g : c / g) : 0;
+          $('#aj_' + id, el).textContent = cc > 0 && v > 0 ? `Margem ${fmtN((v - cc) / v * 100, 1)}% · lucro ${brl(v - cc)} por ${u === 'kg' ? 'kg' : 'unidade'}` : ' '; };
+        mg('preco_un', 'un'); mg('preco_kg', 'kg');
       };
-      ['#f_preco_custo', '#f_preco_venda', '#f_unidade'].forEach(s => $(s, el).addEventListener('input', atual)); atual();
+      ['#f_preco_custo', '#f_preco_un', '#f_preco_kg', '#f_kg_un', '#f_estoque', '#mvUn', '#mvKg'].forEach(s => $(s, el).addEventListener('input', atual)); atual();
       let foto = p.foto || '';
       const pintaFoto = () => { $('#fotoBox', el).innerHTML = foto ? `<img src="${esc(foto)}" alt="" onerror="this.remove()">` : ic('produtos'); $('#fotoTira', el).hidden = !foto; };
       pintaFoto(); el._foto = () => foto;
@@ -2087,7 +2241,6 @@ async function editarProduto(p, pre = {}) {
         const n = $('#f_nome', el), c = $('#f_categoria', el);
         if (!n.value.trim()) n.value = d.nome; if (!c.value.trim() && d.categoria) c.value = d.categoria;
         if (d.foto && !foto) { foto = d.foto; pintaFoto(); }
-        if (d.unidade && !novo) $('#f_unidade', el).value = d.unidade;
         aj.innerHTML = `<b class="verde-tx">✓ Achei: ${esc(d.nome)}</b> <span class="suave">(${esc(d.fonte)}). Confira o nome e coloque o preço.</span>`;
         bip(true); $('#f_preco_custo', el).focus();
       };
@@ -2109,20 +2262,28 @@ async function editarProduto(p, pre = {}) {
       v.foto = el._foto ? el._foto() : '';
       const dup = v.codigo && S.porCodigo.get(v.codigo); if (dup && dup.id !== p.id) return `Esse código já é do produto "${dup.nome}"`;
       const off = v.codigo && S.porCodigoOff?.get(v.codigo); if (off && off.id !== p.id) return `Esse código é de "${off.nome}", que está desativado. Reative em Produtos, Desativados.`;
-      if (num(v.preco_venda) <= 0) return 'Informe o preço de venda';
+      const mo = lerModos(el), un = $('#mvUn', el).checked, kg = $('#mvKg', el).checked; v.modo = mo; v.peso1 = mo.pesoUn(v.kg_un);
+      if (un && num(v.preco_un) <= 0) return 'Informe o preço da unidade';
+      if (kg && num(v.preco_kg) <= 0) return 'Informe o preço do quilo';
+      if (!(v.peso1 > 0) && (mo.dois || !novo && mo.base !== base0 && (num(v.estoque) || num(v.preco_custo) || num(v.estoque_min)))) return 'Informe quanto pesa 1 unidade, em gramas';
       if (v.codigo_balanca) { const db = S.porBalanca.get(String(+v.codigo_balanca)); if (db && db.id !== p.id) return `Esse código de balança já é de "${db.nome}"`; }
       return null;
     },
   });
   if (r === false) return false;
   if (!r) return null;
+  // Desligou o jeito em que o estoque era contado: estoque, mínimo e custo passam juntos para o outro (nada é zerado)
+  const base = r.modo.base, troca = !novo && base !== base0 && r.peso1 > 0, fx = troca ? (base === 'un' ? 1 / r.peso1 : r.peso1) : 1;
+  const pun = r2(num(r.preco_un)), pkg = r2(num(r.preco_kg)), pb = base === 'kg' ? pkg : pun, pa = base === 'kg' ? pun : pkg;
   const row = {
-    id: p.id, codigo: r.codigo || null, nome: r.nome, categoria: r.categoria || null, unidade: r.unidade,
-    preco_custo: r2(num(r.preco_custo)), preco_venda: r2(num(r.preco_venda)), preco_dz: num(r.preco_dz) > 0 ? r2(num(r.preco_dz)) : null, kg_dz: num(r.kg_dz) > 0 ? r3(num(r.kg_dz)) : null, estoque_min: r3(num(r.estoque_min)),
+    id: p.id, codigo: r.codigo || null, nome: r.nome, categoria: r.categoria || null, unidade: base, dois_modos: r.modo.dois,
+    preco_custo: r2(num(r.preco_custo) * (troca ? 1 / fx : 1)), preco_venda: pb > 0 ? pb : 0, preco_alt: pa > 0 ? pa : null, kg_un: r.peso1 > 0 ? r.peso1 : null, preco_dz: num(r.preco_dz) > 0 ? r2(num(r.preco_dz)) : null, kg_dz: num(r.kg_dz) > 0 ? r3(num(r.kg_dz)) : null, estoque_min: r3(num(r.estoque_min) * (troca ? fx : 1)),
     validade: r.validade || null, codigo_balanca: r.codigo_balanca || null, foto: r.foto || '', ativo: true, preco_pendente: false, a_completar: false,
   };
-  const est = r3(num(r.estoque));
-  if (novo || est !== r3(+p.estoque || 0)) row.estoque = est; // só manda o estoque se mudou (não apaga vendas de outros caixas)
+  // na troca de jeito, o que outro caixa vendeu com esta janela aberta também conta
+  const agora = S.produtos.find(x => x.id === p.id), lido = troca && agora && r3(num(r.estoque)) === r3(+p.estoque || 0) ? +agora.estoque || 0 : num(r.estoque);
+  const est = troca && base === 'un' ? Math.round(lido * fx) : r3(lido * fx);
+  if (novo || troca || est !== r3(+p.estoque || 0)) row.estoque = est; // só manda o estoque se mudou (não apaga vendas de outros caixas)
   if (!row.id) delete row.id;
   try {
     const salvo = await API.salvar('produtos', row);
@@ -2500,7 +2661,7 @@ function abrirComanda(id) {
   const rap = S.produtos.filter(p => p.ativo !== false && !p.codigo).sort((a, b) => (ct[b.id] || 0) - (ct[a.id] || 0) || a.nome.localeCompare(b.nome)).slice(0, 16);
   const m = abrirModal({ titulo: `Comanda ${pega().numero}${pega().nome ? ' · ' + esc(pega().nome) : ''}`, larg: true,
     corpo: `<div class="cmd-busca"><input class="inp" id="cmdB" placeholder="Digite o nome ou bipe o código" autocomplete="off"><div id="cmdS" class="sugest" hidden></div></div>
-      <div class="rap-l cmd-rap">${rap.map(p => `<button class="rap" data-cr="${p.id}">${mini(p.foto)}<span>${esc(p.nome)}</span><small class="num">${brl(precoHoje(p))}${p.unidade === 'kg' ? '/kg' : ''}</small></button>`).join('')}</div>
+      <div class="rap-l cmd-rap">${rap.map(p => `<button class="rap" data-cr="${p.id}">${mini(p.foto)}<span>${esc(p.nome)}</span><small class="num">${precoTxt(p).join('')}</small></button>`).join('')}</div>
       <div id="cmdI" class="cmd-itens"></div>`,
     rodape: `<button class="bt" id="cmdX">${ic('x')} Cancelar comanda</button><span style="flex:1"></span><b class="num cmd-tot" id="cmdT"></b><button class="bt pri" id="cmdOk">Pronto</button>`,
     aoFechar: () => { cmdAberta = null; if (S.pagina === 'comandas') PG.comandas(); } });
@@ -2520,18 +2681,19 @@ function abrirComanda(id) {
   const muda = (k, d) => { const its = pega().itens.map(i => ({ ...i })), i = its.find(x => x.k === k); if (!i) return;
     i.qtd = r3(i.qtd + d); i.total = r2(i.qtd * i.preco); grava(its.filter(x => x.qtd > 0)); };
   const poe = async p => {
-    let q = 1;
-    if (p.unidade === 'kg') { const r = await formulario({ titulo: esc(p.nome), ok: 'Lançar', campos: [{ id: 'peso', label: `Peso, ${brl(precoHoje(p))} o kg`, tipo: 'decimal', obrig: true, auto: true, grande: true, ph: '0,350 ou 350 (gramas)' }] }); if (!r) return; q = pesoKg(r.peso); if (!(q > 0)) return; }
-    const its = pega().itens.map(i => ({ ...i })), pr = precoHoje(p), ex = p.unidade !== 'kg' && its.find(i => i.produto_id === p.id);
+    let q = 1, valor = null;
+    if (doisModos(p)) { const r = await escolherModo({ ...p, preco_dz: null }); if (!r) return; p = noModo(p, r.u); q = r.qtd; valor = r.valor ?? null; }
+    else if (p.unidade === 'kg') { const r = await pedirPeso(p); if (!r) return; q = r.qtd; valor = r.valor ?? null; }
+    const its = pega().itens.map(i => ({ ...i })), pr = precoHoje(p), ex = p.unidade !== 'kg' && its.find(i => i.produto_id === p.id && i.unidade !== 'kg');
     if (ex) { ex.qtd = r3(ex.qtd + q); ex.total = r2(ex.qtd * ex.preco); }
-    else its.push({ k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: p.unidade || 'un', qtd: r3(q), preco: pr, custo: +p.preco_custo || 0, total: r2(q * pr), ...(pr !== +p.preco_venda ? { promo: p.promo.pct } : {}) });
+    else its.push({ k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: p.unidade || 'un', qtd: r3(q), preco: pr, custo: +p.preco_custo || 0, total: valor ?? r2(q * pr), ...(valor != null ? { por_valor: true } : {}), ...(p.fator ? { fator: p.fator } : {}), ...(pr !== +p.preco_venda ? { promo: p.promo.pct } : {}) });
     grava(its); window.HREfeitos?.pula?.($('#cmdT', m.el));
   };
   $$('[data-cr]', m.el).forEach(b => b.onclick = () => { const p = S.produtos.find(x => x.id === b.dataset.cr); if (p) poe(p); });
   const inp = $('#cmdB', m.el), sug = $('#cmdS', m.el); let achados = [];
   const busca = () => { const t = semAcento(inp.value.trim().toLowerCase()); if (!t) { sug.hidden = true; achados = []; return; }
     achados = S.produtos.filter(p => p.ativo !== false && (p.codigo === inp.value.trim() || semAcento(p.nome.toLowerCase()).includes(t))).slice(0, 8);
-    sug.hidden = !achados.length; sug.innerHTML = achados.map((p, i) => `<button data-sg="${i}"><span>${esc(p.nome)}</span><b class="num">${brl(precoHoje(p))}</b></button>`).join('');
+    sug.hidden = !achados.length; sug.innerHTML = achados.map((p, i) => `<button data-sg="${i}"><span>${esc(p.nome)}</span><b class="num">${precoTxt(p).join('')}</b></button>`).join('');
     $$('[data-sg]', sug).forEach(b => b.onclick = () => { poe(achados[+b.dataset.sg]); inp.value = ''; busca(); inp.focus(); }); };
   inp.addEventListener('input', busca);
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (achados[0]) { poe(achados[0]); inp.value = ''; busca(); } } });
@@ -2979,7 +3141,7 @@ PG.relatorios = async () => {
   const maxF = Math.max(1, ...Object.values(por));
   const top = new Map();
   for (const v of ok) for (const i of v.itens) {
-    const k = i.produto_id || 'av:' + i.nome; const t = top.get(k) || { nome: i.nome, unidade: i.unidade, qtd: 0, valor: 0, lucro: 0 };
+    const k = (i.produto_id || 'av:' + i.nome) + '|' + (i.unidade || 'un'); const t = top.get(k) || { nome: i.nome, unidade: i.unidade, qtd: 0, valor: 0, lucro: 0 };
     t.qtd += i.qtd; t.valor += i.total; t.lucro += i.total - (+i.custo || 0) * i.qtd; top.set(k, t);
   }
   const todosP = [...top.values()].sort((a, b) => b.valor - a.valor), tops = todosP.slice(0, 15);
@@ -3014,7 +3176,7 @@ PG.relatorios = async () => {
         <p class="suave" style="font-size:12px;margin:6px 0 0">Dinheiro já descontado o troco.</p></div>
     </div>
     <div class="card"><h3>Mais vendidos</h3>${tops.length ? `<div class="tabela" style="box-shadow:none"><div class="tl cab" style="grid-template-columns:30px 1fr 110px 120px 120px"><span>#</span><span>Produto</span><span class="dir">Qtd</span><span class="dir">Vendido</span><span class="dir">Lucro</span></div>
-      ${tops.map((t, i) => `<div class="tl" style="grid-template-columns:30px 1fr 110px 120px 120px"><span class="suave">${i + 1}</span><span class="t1">${esc(t.nome)}</span><span class="dir num">${fmtEst(r3(t.qtd), t.unidade)}</span><b class="dir num">${brl(t.valor)}</b><span class="dir num bom">${brl(t.lucro)}</span></div>`).join('')}</div>` : '<p class="suave">Sem vendas no período.</p>'}</div>
+      ${tops.map((t, i) => `<div class="tl" style="grid-template-columns:30px 1fr 110px 120px 120px"><span class="suave">${i + 1}</span><span class="t1">${esc(t.nome)}</span><span class="dir num">${fmtQtd(r3(t.qtd), t.unidade)}</span><b class="dir num">${brl(t.valor)}</b><span class="dir num bom">${brl(t.lucro)}</span></div>`).join('')}</div>` : '<p class="suave">Sem vendas no período.</p>'}</div>
     ${(() => { const cs = ok.flatMap(v => (v.correcoes || []).map(c => ({ ...c, n: v.id.slice(0, 6).toUpperCase() }))); return cs.length ? `<div class="card"><h3>Itens tirados ou diminuídos no caixa <small class="suave">${cs.length} · ${brl(cs.reduce((t, c) => t + (+c.valor || 0), 0))}</small></h3><p class="suave" style="margin:0 0 8px;font-size:13px">Correções feitas antes de fechar a venda. Normal quando é erro de digitação; fique de olho se for muito.</p>${cs.slice(0, 40).map(c => `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${dataHora(c.em)} · <b>${esc(c.nome)}</b> ${fmtQtd(c.de, c.unidade)} → ${c.para ? fmtQtd(c.para, c.unidade) : 'tirado'} <small class="suave">· ${esc(c.por)} · venda ${c.n}</small></span><b class="num">${brl(c.valor)}</b></div>`).join('')}</div>` : ''; })()}
     <div class="duas">
       <div class="card"><h3>Repor estoque <button class="link" data-kpi="repor">ver todos</button></h3>${baixos.length ? baixos.map(p => `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${esc(p.nome)}</span><span class="tag ${+p.estoque <= 0 ? 'verm' : 'amb'}">${fmtEst(p.estoque, p.unidade)}${+p.estoque_min ? ` / mín. ${fmtEst(p.estoque_min, p.unidade)}` : ''}</span></div>`).join('') : '<p class="suave">Tudo abastecido.</p>'}</div>
@@ -3024,7 +3186,7 @@ PG.relatorios = async () => {
   ligarKpis(k => {
     if (k === 'repor' || k === 'vence') { prodFiltro.f = k === 'repor' ? 'baixo' : 'vence'; prodFiltro.t = ''; return ir('produtos'); }
     if (k === 'fiadoHoje') { cliFiltro.f = 'devendo'; cliFiltro.t = ''; return ir('fiado'); }
-    if (k === 'lucro') return listaNum('Lucro por produto', [...todosP].sort((a, b) => b.lucro - a.lucro).slice(0, 300).map(t => [t.nome, `${fmtEst(r3(t.qtd), t.unidade)} · vendeu ${brl(t.valor)}`, brl(t.lucro)]), ['Descontos dados', '− ' + brl(desc)], 'Sem vendas no período.');
+    if (k === 'lucro') return listaNum('Lucro por produto', [...todosP].sort((a, b) => b.lucro - a.lucro).slice(0, 300).map(t => [t.nome, `${fmtQtd(r3(t.qtd), t.unidade)} · vendeu ${brl(t.valor)}`, brl(t.lucro)]), ['Descontos dados', '− ' + brl(desc)], 'Sem vendas no período.');
     if (k === 'gastos') return listaNum('Gastos do período', [...gastos].sort((a, b) => (b.data || '').localeCompare(a.data || '')).map(g => [g.descricao || g.desc || g.categoria || 'Gasto', `${(g.data || '').split('-').reverse().slice(0, 2).join('/')} · ${g.categoria || 'Outros'}`, brl(g.valor)]), ['Sem contar compra de mercadoria', brl(gastoTotal)], 'Nenhum gasto anotado no período.');
     if (k === 'liq') return listaNum('Como chega no lucro líquido', [['Vendas', `${ok.length} vendas`, brl(fat)], ['Custo dos produtos', '', '− ' + brl(custo)], ['Gastos do período', '', '− ' + brl(gastoTotal)]], ['Lucro líquido', brl(lucro - gastoTotal)], '');
     numVendas(k, vs);
@@ -3127,6 +3289,8 @@ PG.ajustes = () => {
       <div class="ent"><div class="ent-qr">${qrSvg(linkDono(), { margem: 2 })}</div><div><code class="link-dono">${esc(linkDono())}</code><div class="barra-ferr" style="margin-top:10px"><button class="bt" id="aCopDono">${ic('copiar')} Copiar link</button><a class="bt pri" target="_blank" rel="noopener" href="${waLink(S.loja.whatsapp || '', 'App do dono do ' + l.nome + ': ' + linkDono())}">${ic('whats')} Mandar pro meu WhatsApp</a></div></div></div></div>
 
     ${window.desktop?.impressoras ? `<div class="card"><h3>Impressora deste computador</h3><p class="suave" style="margin-top:0">O cupom sai direto nela, sem abrir janela. Vale só para este computador.</p><div class="linha"><select class="inp" id="aImpr"><option value="">Impressora padrão do Windows</option></select><button class="bt" id="aTesteImpr">${ic('imprimir')} Testar</button></div></div>` : ''}
+
+    <div class="card"><h3>Balança e produtos por quilo</h3><p class="suave" style="margin-top:0">Pode só digitar o valor que a balança mostra. Quando quiser, veja como passar para a etiqueta e só bipar.</p><button class="bt" type="button" id="aRapido">${ic('lampada')} Deixar o caixa mais rápido</button></div>
 
     <div class="card"><h3>Leitor de código e impressora</h3><p class="suave" style="margin-top:0">Ligue os dois no USB do computador do caixa e teste aqui.</p>
       <div class="eq-g"><div class="eq"><b>${ic('barras')} Leitor de código de barras</b><span class="suave">Clique no campo e bipe qualquer produto.</span>
@@ -3257,6 +3421,7 @@ PG.ajustes = () => {
   $('#aImp').onchange = e => importarProdutos(e.target.files[0]);
   $('#aBackup').onclick = baixarBackup;
   $('#aExpCli').onclick = () => baixarCSV('clientes_fiado.csv', [['nome', 'telefone', 'endereco', 'limite', 'saldo', 'autorizou_dados_em', 'cadastrado_em'], ...S.clientes.map(c => [c.nome, c.telefone || '', c.endereco || '', fmtN(+c.limite || 0), fmtN(+c.saldo || 0), c.consentimento_em || '', c.criado_em || ''])]);
+  $('#aRapido').onclick = caixaRapido;
   $('#aExp').onclick = () => baixarCSV('produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria', 'estoque_min', 'validade', 'codigo_balanca'],
     ...S.produtos.map(p => [p.codigo || '', p.nome, fmtN(p.preco_venda), fmtN(p.preco_custo), fmtN(p.estoque, 3), p.unidade, p.categoria || '', fmtN(p.estoque_min, 3), p.validade || '', p.codigo_balanca || ''])]);
   $('#aModelo').onclick = () => baixarCSV('modelo_produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria'], ['7891234567895', 'Arroz tipo 1 5kg', '27,90', '22,50', '20', 'un', 'Mercearia'], ['', 'Pão francês', '16,90', '9,00', '0', 'kg', 'Padaria']]);
@@ -3489,7 +3654,7 @@ async function semearDemo() {
     id: uid(), loja_id: lojaId, codigo: x[6] === 'kg' || (DEMO_TIPO === 'padaria' && !/Laticínios|Bebidas/.test(x[5]) && !/forma/i.test(x[0])) ? null : ean('789' + String(100000000 + i * 7919 + 4321).slice(-9)), nome: x[0],
     preco_venda: x[1], preco_custo: x[2], estoque: x[3], estoque_min: x[4], categoria: x[5], unidade: x[6] || 'un', codigo_balanca: x[7] ? String(x[7]).padStart(5, '0') : null,
     validade: x[8] != null ? dv(x[8]) : null, ativo: true, criado_em: agoraISO(), foto: fotoReal(x[0]) || fotoDemo(x[0], i),
-    ...(x[0] === 'Ovos brancos' ? { preco_dz: 9.9 } : x[0] === 'Banana prata' ? { preco_dz: 5, kg_dz: 1.4 } : {}),
+    ...(x[0] === 'Ovos brancos' ? { preco_dz: 9.9 } : x[0] === 'Banana prata' ? { preco_dz: 5, kg_dz: 1.4 } : DEMO_TIPO === 'padaria' && x[0] === 'Pão de queijo' ? { dois_modos: true, preco_alt: 2.5, kg_un: .05 } : {}),
   }));
   const C = [['Maria do Carmo', '(74) 99812-3344', 'Rua da Igreja, 45', 300, 86.4], ['João da Oficina', '(74) 99901-2211', 'Av. Beira Rio', 250, 241.1], ['Antônia Ribeiro', '(74) 99777-5566', '', 150, 0], ['Raimundo Nonato', '(74) 98855-0101', 'Povoado Brejo', 0, 37.8], ['Francisca Lima', '(74) 99620-7788', '', 200, 152.35]];
   const clientes = C.map(x => ({ id: uid(), loja_id: lojaId, nome: x[0], telefone: x[1], endereco: x[2] || null, limite: x[3], saldo: x[4], ativo: true, criado_em: agoraISO() }));
