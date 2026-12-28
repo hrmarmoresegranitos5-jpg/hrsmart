@@ -1,6 +1,6 @@
 /* Forno a lenha — Pedido Certo (HR Smart).
-   PCForno.assa({ dono, palco, veloz }) → Promise: a pizza que o cliente montou vai na pá, entra no forno, assa, a pá tira e ela volta quente para o palco (depois embala.js põe na caixa).
-   PCForno.html(pedido, etapa): cena do acompanhamento (no forno, saiu do forno, na moto). Tocar na tela pula. Sem biblioteca, sem internet, sem som. */
+   PCForno.assa({ dono, palco, veloz }) → Promise: a pizza que o cliente montou vai na pá, entra no forno, assa, a pá tira e o cortador fatia, o queijo estica e ela volta quente para o palco (depois embala.js põe na caixa).
+   PCForno.html(pedido, etapa): cena do acompanhamento (no forno, saiu do forno, na moto). Tocar na tela pula. Sem biblioteca, sem internet. Som feito na hora (som()), baixinho, com botão. */
 (function () {
   'use strict';
   const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches, foto = n => 'fotos/monte/' + n + '.webp', PI = Math.PI;
@@ -87,13 +87,34 @@
   }
   const T = (x, y, s, a) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)},${(s * a).toFixed(4)})`;
 
+  /* ---------- corte: 4 passadas = 8 fatias ---------- */
+  const ANG = [22.5, 157.5, 67.5, 112.5], corte = () => { const d = document.createElement('div'); d.className = 'fo-corte'; d.innerHTML = ANG.map(a => `<i style="rotate:${a}deg"></i>`).join(''); return d; };
+  const CORTADOR = `<svg class="fo-cort" viewBox="0 0 120 170" aria-hidden="true"><defs><linearGradient id="foAco" x2="1" y2="1"><stop stop-color="#f7f9fb"/><stop offset=".5" stop-color="#a9b2bb"/><stop offset="1" stop-color="#e9eef2"/></linearGradient></defs><path d="M60 120L74 66" stroke="#8b949c" stroke-width="9" stroke-linecap="round"/><path d="M74 66L92 8" stroke="#2a1710" stroke-width="19" stroke-linecap="round"/><path d="M73 62L88 14" stroke="#6b4028" stroke-width="5" stroke-linecap="round"/><g class="fo-disco"><circle cx="60" cy="125" r="42" fill="url(#foAco)" stroke="#7b848c" stroke-width="2"/><path d="M60 88V96M60 154V162M23 125H31M89 125H97" stroke="#8a939b" stroke-width="3"/></g><circle cx="60" cy="125" r="9" fill="#59626a"/></svg>`;
+
+  /* ---------- som: tudo gerado na hora, volume baixo ---------- */
+  let ctx; const querSom = () => { try { return localStorage.getItem('pc_forno_som') !== '0'; } catch (e) { return true; } };
+  function som(x, t0, v) { // desenha a trilha inteira a partir de t0; v = velocidade
+    const g = x.createGain(), n = x.sampleRate * 2, b = x.createBuffer(1, n, x.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; g.gain.value = 1.5; g.connect(x.destination);
+    const sopro = (t, dur, tipo, f0, f1, q, vol, pico = .4) => { const s = x.createBufferSource(), f = x.createBiquadFilter(), a = x.createGain(), i = t0 + t / 1000 / v, du = dur / 1000 / v; s.buffer = b; s.loop = true; f.type = tipo; f.Q.value = q; f.frequency.setValueAtTime(f0, i); f.frequency.linearRampToValueAtTime(f1, i + du); a.gain.setValueAtTime(.0001, i); a.gain.linearRampToValueAtTime(vol, i + du * pico); a.gain.linearRampToValueAtTime(.0001, i + du); s.connect(f).connect(a).connect(g); s.start(i, Math.random()); s.stop(i + du + .02); };
+    sopro(0, FIM, 'lowpass', 210, 260, .5, .2, .35); sopro(1000, 1000, 'lowpass', 380, 620, .5, .2); // o fogo respira e cresce
+    for (let t = 120; t < FIM - 500; t += 35 + Math.random() * (t > 1000 && t < 1950 ? 60 : 130)) sopro(t, 9 + Math.random() * 22, 'bandpass', 900 + Math.random() * 3200, 700, 2.5, .1 + Math.random() * .32, .08); // estalos da lenha
+    sopro(560, 430, 'bandpass', 620, 1050, 1.1, .17); sopro(1040, 260, 'bandpass', 1050, 640, 1.1, .13); sopro(1800, 270, 'bandpass', 640, 1000, 1.1, .12); sopro(2040, 430, 'bandpass', 1000, 560, 1.1, .17); // pá na pedra
+    ANG.forEach((_, i) => sopro(2560 + i * 165, 150, 'bandpass', 2600, 3900, 3, .11, .5)); // cortador
+    return g;
+  }
+  const FIM = 4500;
+
   function assa(o) {
     const pr = o.palco.querySelector('.mt-prato'); if (!pr || calmo()) return Promise.resolve();
     const R = o.dono.getBoundingClientRect(), W = R.width, H = R.height, g = medidas(W, H), k = Math.min(2, devicePixelRatio || 1), r = pr.getBoundingClientRect(), L = pr.offsetWidth, e0 = r.width / L;
     const c = document.createElement('div'); c.className = 'fo-camada'; c.setAttribute('aria-hidden', 'true');
     const cen = document.createElement('div'); cen.className = 'fo-cen'; const fg = fogo(g), fr = frente(g, k), luz = document.createElement('div'); luz.className = 'fo-luz'; luz.style.cssText = `left:${g.cx - g.mw}px;top:${g.my - g.mh * 1.5}px;width:${g.mw * 2}px;height:${g.mh * 2.6}px`;
     const pz = copia(pr); pz.style.cssText = `width:${L}px;height:${L}px;transform:none`; const tost = tostado(7), ban = bandeja(L, pz); pz.append(tost); const q = s => ban.querySelector(s);
-    cen.append(fundo(g, k), fg.c, fr, luz); const mc = o.marca || {}; if (mc.logo || mc.nome) { const pl = document.createElement('div'), ha = g.my - g.mh * 1.13, q = Math.min(g.mw * .34, ha * .56); pl.className = 'fo-placa'; pl.style.cssText = `left:${g.cx}px;top:${ha * .52}px;--q:${q}px`; pl.innerHTML = mc.logo ? `<img src="${esc(mc.logo)}" alt="">` : `<b>${esc(mc.nome)}</b>`; cen.append(pl); } c.append(cen, ban); o.dono.append(c); fr.style.zIndex = 3; luz.style.zIndex = 4; pr.style.visibility = 'hidden';
+    /* corte e a fatia da frente, que puxa o queijo */
+    const lin = corte(); pz.append(lin); const buraco = document.createElement('div'); buraco.className = 'fo-buraco'; const fat = copia(pz); fat.classList.add('fo-img', 'fo-fatia'); const PX = L * .33;
+    ban.querySelector('.fo-piz').append(buraco); [67.5, 112.5].forEach(a => [[.17, .02], [.3, .055], [.385, .012], [.52, .03], [.6, .075], [.76, .018], [.84, .04]].slice(a > 90 ? 1 : 0).forEach(([f0, l0], i) => { const f = f0 + (a > 90 ? -.05 : 0), e = document.createElement('i'), w = L * (a > 90 ? .075 - l0 * .8 : l0), an = a * PI / 180; e.className = 'fo-fio'; e.style.cssText = `left:${L / 2 + Math.cos(an) * L * .47 * f - w / 2}px;top:${L / 2 + Math.sin(an) * L * .47 * f - L * .012}px;width:${w}px;height:${PX + L * .024}px`; ban.querySelector('.fo-piz').append(e); })); ban.querySelector('.fo-piz').append(fat);
+    const ct = document.createElement('div'); ct.className = 'fo-ct'; ct.innerHTML = CORTADOR;
+    cen.append(fundo(g, k), fg.c, fr, luz); const mc = o.marca || {}; if (mc.logo || mc.nome) { const pl = document.createElement('div'), ha = g.my - g.mh * 1.13, q = Math.min(g.mw * .34, ha * .56); pl.className = 'fo-placa'; pl.style.cssText = `left:${g.cx}px;top:${ha * .52}px;--q:${q}px`; pl.innerHTML = mc.logo ? `<img src="${esc(mc.logo)}" alt="">` : `<b>${esc(mc.nome)}</b>`; cen.append(pl); } c.append(cen, ban, ct); const bs = document.createElement('button'); bs.type = 'button'; bs.className = 'fo-som'; let trilha = null; o.dono.append(c); fr.style.zIndex = 3; luz.style.zIndex = 4; pr.style.visibility = 'hidden';
     /* pontos do caminho */
     const A = [r.left - R.left + r.width / 2, r.top - R.top + r.height / 2, e0, 1], sb = Math.min(g.mw * 1.02, W * .74) / L, sd = g.mw * .56 / L;
     const B = [g.cx, Math.min(H * .8, g.my + (H - g.my) * .55), sb, .46], D = [g.cx, g.my - g.mh * .17, sd, .3], M = [g.cx, g.my + g.mh * .08, (sb + sd) / 2, .37];
@@ -101,20 +122,30 @@
     const F = 'cubic-bezier(.45,0,.25,1)', K = (p, ex) => ({ transform: T(...p), ...ex });
     vai(cen, [{ opacity: 0 }, { opacity: 1 }], 0, 300, 'ease-out'); vai(cen, [{ transform: 'scale(1.08)' }, { transform: 'none' }], 0, 1100, 'cubic-bezier(.2,.7,.2,1)');
     /* 1 deita na pá · 2 entra · 3 a pá sai · 4 assa · 5 a pá volta e puxa · 6 vem para perto, quente */
-    const fim = 3300; const n = t => t / fim;
-    vai(ban, [K(A, { offset: 0, easing: F }), K(B, { offset: n(430), easing: 'cubic-bezier(.3,0,.6,.6)' }), K([B[0], B[1] + 10, B[2], B[3]], { offset: n(560), easing: 'cubic-bezier(.5,0,.5,1)' }), K(D, { offset: n(1010) }), K(D, { offset: n(2130), easing: 'cubic-bezier(.45,0,.5,1)' }), K(B, { offset: n(2640), easing: 'cubic-bezier(.3,0,.2,1)' }), K(A, { offset: 1 })], 0, fim);
+    const fim = FIM; const n = t => t / fim;
+    vai(ban, [K(A, { offset: 0, easing: F }), K(B, { offset: n(430), easing: 'cubic-bezier(.3,0,.6,.6)' }), K([B[0], B[1] + 10, B[2], B[3]], { offset: n(560), easing: 'cubic-bezier(.5,0,.5,1)' }), K(D, { offset: n(1010) }), K(D, { offset: n(2050), easing: 'cubic-bezier(.45,0,.5,1)' }), K(B, { offset: n(2520) }), K(B, { offset: n(3880), easing: 'cubic-bezier(.3,0,.2,1)' }), K(A, { offset: 1 })], 0, fim);
     vai(ban, [{ zIndex: 5 }, { zIndex: 2 }], 560, 1, 'steps(1,end)');
-    vai(ban, [{ zIndex: 2 }, { zIndex: 5 }], 2560, 1, 'steps(1,end)').effect.updateTiming({ fill: 'forwards' });
-    const pa = q('.fo-pa'); vai(pa, [{ transform: 'translateY(240%)', offset: 0 }, { transform: 'translateY(240%)', offset: n(120), easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: 'none', offset: n(430) }, { transform: 'none', offset: n(1010), easing: 'cubic-bezier(.5,0,.6,1)' }, { transform: 'translateY(130%)', offset: n(1330) }, { transform: 'translateY(130%)', offset: n(1800), easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: 'none', offset: n(2110) }, { transform: 'none', offset: n(2700), easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: 'translateY(150%)', offset: n(3060) }, { transform: 'translateY(150%)', offset: 1 }], 0, fim);
+    vai(ban, [{ zIndex: 2 }, { zIndex: 5 }], 2470, 1, 'steps(1,end)').effect.updateTiming({ fill: 'forwards' });
+    const pa = q('.fo-pa'); vai(pa, [{ transform: 'translateY(240%)', offset: 0 }, { transform: 'translateY(240%)', offset: n(120), easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: 'none', offset: n(430) }, { transform: 'none', offset: n(1010), easing: 'cubic-bezier(.5,0,.6,1)' }, { transform: 'translateY(130%)', offset: n(1330) }, { transform: 'translateY(130%)', offset: n(1760), easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: 'none', offset: n(2040) }, { transform: 'none', offset: n(3880), easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: 'translateY(60%)', offset: n(4180) }, { transform: 'translateY(150%)', offset: 1 }], 0, fim);
     vai(q('.fo-piz'), [{ translate: '0 0' }, { translate: `0 ${-L * .022}px`, offset: .5 }, { translate: '0 0' }], 1010, 170, 'ease-out'); // escorrega e assenta na pedra
-    for (const s of ['.fo-lado', '.fo-sob']) vai(q(s), [{ opacity: 0, offset: 0 }, { opacity: 1, offset: n(380) }, { opacity: 1, offset: n(2800) }, { opacity: 0, offset: 1 }], 0, fim);
+    for (const s of ['.fo-lado', '.fo-sob']) vai(q(s), [{ opacity: 0, offset: 0 }, { opacity: 1, offset: n(380) }, { opacity: 1, offset: n(3920) }, { opacity: 0, offset: 1 }], 0, fim);
     vai(tost, [{ opacity: 0 }, { opacity: 1 }], 1050, 1050, 'ease-in');
     vai(pz, [{ scale: '1' }, { scale: '1.035', offset: .7 }, { scale: '1.02' }], 1050, 1000, 'ease-in-out');
     vai(luz, [{ opacity: .35 }, { opacity: 1, offset: .5 }, { opacity: .55 }], 1000, 1200, 'ease-in-out');
-    vai(cen, [{ opacity: 1 }, { opacity: 0 }], 2900, 400, 'ease-in').effect.updateTiming({ fill: 'forwards' });
+    /* o cortador vai e volta sem levantar; cada linha abre junto com a roda */
+    const pt = (a, l) => { const t = a * PI / 180, k2 = .47 * L * sb * l; return `translate3d(${(B[0] + Math.cos(t) * k2).toFixed(1)}px,${(B[1] + Math.sin(t) * k2 * B[3]).toFixed(1)}px,0)`; }, tc = 2560, td = 165, qc = [];
+    ct.style.setProperty('--q', L * sb * .3 + 'px'); ANG.forEach((a, i) => { const s = i % 2 ? 1 : 1, ida = [-1, -1, -1, -1][i] * s; qc.push([tc + i * td, pt(a, ida)], [tc + i * td + td * .78, pt(a, -ida)]); vai(lin.children[i], [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], tc + i * td, td * .78, 'linear'); });
+    const t0c = tc - 130, dc = qc[7][0] + 170 - t0c; vai(ct, [{ transform: qc[0][1] + ' translateY(-90px)', offset: 0 }, ...qc.map(([t, m]) => ({ transform: m, offset: (t - t0c) / dc })), { transform: qc[7][1] + ' translate(120px,-120px)', offset: 1 }], t0c, dc); vai(ct, [{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .84 }, { opacity: 0 }], t0c, dc); vai(ct.querySelector('.fo-disco'), [{ rotate: '0deg' }, { rotate: '1500deg' }], tc, td * 4, 'linear');
+    /* a fatia puxa, o queijo estica e volta */
+    vai(fat, [{ opacity: 0 }, { opacity: 1 }], 3215, 1, 'steps(1,end)'); const tp = 3230, dp = 640, qp = (z, u) => [{ ...z, easing: 'cubic-bezier(.2,.7,.3,1)' }, { ...u, offset: .48, easing: 'ease-in-out' }, { ...u, offset: .6, easing: 'cubic-bezier(.5,0,.4,1)' }, z];
+    vai(fat, qp({ translate: '0 0' }, { translate: `0 ${PX}px` }), tp, dp); vai(buraco, [{ opacity: 0 }, { opacity: 1, offset: .04 }, { opacity: 1, offset: .96 }, { opacity: 0 }], tp, dp); ban.querySelectorAll('.fo-fio').forEach(e => { vai(e, qp({ transform: 'scale(1.5,.02)' }, { transform: 'scale(.62,1)' }), tp, dp); vai(e, [{ opacity: 0 }, { opacity: 1, offset: .03 }, { opacity: 1, offset: .97 }, { opacity: 0 }], tp, dp); });
+    vai(cen, [{ opacity: 1 }, { opacity: 0 }], 4100, 400, 'ease-in').effect.updateTiming({ fill: 'forwards' });
     const f = vai(c, [{ opacity: 1 }, { opacity: 1 }], 0, fim), v = o.veloz || 1, ts = [setTimeout(() => { fg.forca = 2.1; fg.faisca(16); }, 1000 / v), setTimeout(() => { fg.forca = 1.1; }, 1950 / v), setTimeout(() => { fg.faisca(12); try { navigator.vibrate && navigator.vibrate(12); } catch (e) { } }, 2150 / v)];
+    const cala = () => { if (!trilha) return; const g2 = trilha; trilha = null; try { g2.gain.setTargetAtTime(0, ctx.currentTime, .05); setTimeout(() => g2.disconnect(), 400); } catch (e) { } };
+    const icone = () => { const s = querSom(); bs.setAttribute('aria-label', s ? 'Desligar o som' : 'Ligar o som'); bs.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/>${s ? '<path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`; };
+    if (o.som) { c.append(bs); icone(); if (querSom()) try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); trilha = som(ctx, ctx.currentTime + .03, v); } catch (e) { } bs.addEventListener('pointerdown', e => e.stopPropagation()); bs.addEventListener('click', e => { e.stopPropagation(); const s = !querSom(); try { localStorage.setItem('pc_forno_som', s ? '1' : '0'); } catch (x) { } if (!s) cala(); icone(); }); }
     const pula = () => an.forEach(a => { try { a.finish(); } catch (e) { } }); c.addEventListener('pointerdown', pula, { once: true });
-    return f.finished.catch(() => { }).then(() => { ts.forEach(clearTimeout); fg.para(); pr.querySelector('.fo-tost')?.remove(); pr.append(tostado(7)); pr.style.visibility = ''; c.remove(); });
+    return f.finished.catch(() => { }).then(() => { ts.forEach(clearTimeout); fg.para(); cala(); pr.querySelectorAll('.fo-tost,.fo-corte').forEach(e => e.remove()); pr.append(tostado(7), corte()); pr.style.visibility = ''; c.remove(); });
   }
 
   /* ---------- acompanhamento do pedido: a mesma cena, em faixa ---------- */
@@ -130,7 +161,7 @@
     const ja = vistos.get(id); if (ja && ja.e === e && ja.W === W) { tl.replaceChildren(...ja.nos); if (ja.fg && ja.fg.parado) ja.fg.liga(); return; }
     if (ja && ja.fg) ja.fg.para(); const reg = { e, W, nos: [], fg: null };
     if (e === 'saiu') { tl.innerHTML = MOTO({ nome: S.loja.nome, logo: typeof im === 'function' ? im('logo') : '' }); tl.style.setProperty('--fc', S.loja.cor || window.PC_MARCA_COR || '#b3261e'); reg.nos = [...tl.childNodes]; vistos.set(id, reg); return; }
-    const g = medidas(W, H, 1), k = Math.min(2, devicePixelRatio || 1), parado = calmo(), fr = frente(g, k), L = 300, img = new Image(); img.src = foto('capa-pizza'); img.alt = ''; const caixa = document.createElement('div'); caixa.append(img); const ban = bandeja(L, caixa), cru = e === 'recebido', tost = tostado(3); caixa.append(tost); tost.style.opacity = cru ? 0 : 1; fr.style.zIndex = 3;
+    const g = medidas(W, H, 1), k = Math.min(2, devicePixelRatio || 1), parado = calmo(), fr = frente(g, k), L = 300, ped = S.pedidos.find(x => String(x.id) === id), it = ped && ped.itens.find(i => PCMonte.prato && PCMonte.prato(i)); let caixa = it && PCMonte.prato(it, L); if (caixa) caixa.style.cssText = `width:${L}px;height:${L}px;transform:none`; else { caixa = document.createElement('div'); caixa.className = 'fo-foto'; caixa.innerHTML = `<img src="${foto('capa-pizza')}" alt="">`; } const ban = bandeja(L, caixa), cru = e === 'recebido', tost = tostado(3); caixa.append(tost); tost.style.opacity = cru ? 0 : 1; if (e === 'pronto') caixa.append(corte()); fr.style.zIndex = 3;
     const sd = g.mw * .6 / L, D = [g.cx, g.my - g.mh * .15, sd, .32], B = [g.cx, g.my + (H - g.my) * .42, sd * 1.3, .4]; tl.replaceChildren(fundo(g, k)); reg.fg = fogo(g); if (parado) setTimeout(() => reg.fg.para(), 400); reg.fg.forca = e === 'producao' ? 1.5 : .8; tl.append(reg.fg.c, fr, ban);
     const pa = ban.querySelector('.fo-pa'), op = d => ({ duration: d, fill: 'both', easing: 'cubic-bezier(.45,0,.35,1)' }), entra = ja && ja.e === 'recebido' && e === 'producao', tira = ja && ja.e === 'producao' && e === 'pronto';
     ban.style.transform = T(...(e === 'producao' ? D : B)); ban.style.zIndex = e === 'producao' ? 2 : 5; if (e === 'producao') pa.style.transform = 'translateY(160%)';
@@ -148,11 +179,16 @@
 .fo-c{position:absolute;left:0;top:0;width:100%;height:100%}.fo-fogo{position:absolute;z-index:1;pointer-events:none}
 .fo-luz{position:absolute;pointer-events:none;background:radial-gradient(closest-side,rgba(255,150,50,.34),transparent);opacity:.35}
 .fo-ban{position:absolute;left:0;top:0;width:0;height:0;z-index:5;will-change:transform}.fo-piz,.fo-img,.fo-lado,.fo-sob{position:absolute;width:var(--L);height:var(--L);left:calc(var(--L)/-2);top:calc(var(--L)/-2)}.fo-piz>*{left:0;top:0}
-.fo-img{position:absolute!important}.fo-img img{max-width:none}.fo-ac .fo-img img{display:block;width:100%;height:100%;object-fit:contain}
+.fo-img{position:absolute!important}.fo-img img{max-width:none}.fo-foto img{display:block;width:100%;height:100%;object-fit:contain}
 .fo-lado{border-radius:50%;background:#9a5a22;box-shadow:inset 0 calc(var(--L)*-.03) calc(var(--L)*.03) #5a2d0c;transform:translateY(5.5%) scale(.955)}
 .fo-sob{border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.62) 70%,transparent);transform:translateY(11%) scale(1.12)}
 .fo-pa{position:absolute;width:calc(var(--L)*1.14);height:auto;left:calc(var(--L)*-.57);top:calc(var(--L)*-.6)}
 .fo-placa{position:absolute;z-index:4;translate:-50% -50%}.fo-placa img{display:block;height:var(--q);max-width:70vw;border-radius:calc(var(--q)*.2);box-shadow:0 0 0 calc(var(--q)*.035) #2a1710,0 calc(var(--q)*.09) calc(var(--q)*.16) rgba(0,0,0,.6)}.fo-placa b{display:block;max-width:72vw;padding:.4em .8em;border-radius:12px;background:#2a1710;color:#ffe9cf;font:800 calc(var(--q)*.26)/1.1 Archivo,system-ui,sans-serif;text-align:center;box-shadow:0 8px 14px rgba(0,0,0,.5)}
+.fo-corte{position:absolute;inset:0;pointer-events:none}.fo-corte i{position:absolute;left:3%;width:94%;top:calc(50% - .5%);height:1%;background:linear-gradient(rgba(58,20,4,.8) 60%,rgba(255,226,160,.75))}
+.fo-buraco{position:absolute;inset:0;width:var(--L);height:var(--L);clip-path:polygon(50% 50%,69.5% 97.200%,60% 99.500%,50% 100%,40% 99.500%,30.500% 97.200%);background:linear-gradient(#8a5a30 50%,#b98650);opacity:0}.fo-fatia{clip-path:polygon(50% 50%,70.200% 98.800%,60% 102%,50% 103%,40% 102%,29.800% 98.800%);opacity:0}
+.fo-fio{position:absolute;opacity:0;transform-origin:50% 0;background:linear-gradient(90deg,#f0c25a,#ffe9ac 45%,#e9b14a);clip-path:polygon(-60% 0,160% 0,100% 5%,74% 15%,62% 38%,59% 62%,70% 84%,96% 95%,160% 100%,-60% 100%,8% 95%,30% 82%,42% 60%,40% 36%,24% 14%,0 5%)}
+.fo-ct{position:absolute;left:0;top:0;width:0;height:0;z-index:6;opacity:0;pointer-events:none}.fo-cort{position:absolute;width:var(--q);left:calc(var(--q)*-.5);bottom:0;height:auto;overflow:visible;filter:drop-shadow(0 5px 4px rgba(0,0,0,.4))}.fo-disco{transform-origin:60px 125px}
+.mt .fo-som{color:#fff}.fo-som{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:9;width:48px;height:48px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:rgba(18,10,7,.72);color:#fff}.fo-som svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .fo-tost{position:absolute;inset:0;width:100%!important;height:100%!important;border-radius:50%;pointer-events:none}
 .fo-ac{position:relative;margin:10px 0 12px;border-radius:16px;overflow:hidden;background:#160c08;color:#fff}.fo-tela{position:relative;height:190px;overflow:hidden}.fo-ac p{margin:0;padding:10px 14px 12px;display:grid;gap:1px;line-height:1.3}.fo-ac p span{font-size:14px;color:#dccfc7}
 .fo-ac>small{position:absolute;right:10px;top:8px;z-index:7;font-size:11.5px;padding:2px 7px;border-radius:7px;background:rgba(18,10,7,.78);color:#fff}
@@ -163,5 +199,5 @@
 .fo-moto{position:absolute;left:50%;bottom:14%;height:76%;translate:-50% 0;filter:drop-shadow(0 6px 5px rgba(0,0,0,.45))}.fo-corpo{animation:foBalanca .34s ease-in-out infinite alternate}@keyframes foBalanca{to{transform:translateY(-1.800px)}}.fo-roda{animation:foRoda .5s linear infinite}@keyframes foRoda{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.fo-ac *{animation:none!important}}
 `; document.head.append(css);
-  window.PCForno = { assa, html };
+  window.PCForno = { assa, html, som, fim: FIM };
 })();

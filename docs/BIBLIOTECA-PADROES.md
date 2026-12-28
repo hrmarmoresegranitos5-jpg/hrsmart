@@ -287,6 +287,6 @@ Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 
 · Até 2,5 s, um toque pula para o fim, e o item entra no pedido antes da animação: fechar no meio não perde nada.
 · Só para o cliente, com liga/desliga. No caixa e no garçom nunca (princípio 18). Serve de modelo para marmita e loja de roupa (peça na sacola).
 
-**315 · Comércio — A pizza vai ao forno (pedido do Hangel, 28/12/2026).** No fim de montar, a pizza do cliente vai na pá, entra no forno a lenha com a logo da loja na parede, assa (borda dourada e manchas de tostado) e a pá tira; depois vem a caixa (314). (`pedidocerto/forno.js`)
+**315 · Comércio — A pizza vai ao forno (pedido do Hangel, 28/12/2026).** No fim de montar, a pizza do cliente vai na pá, entra no forno a lenha com a logo da loja na parede, assa (borda dourada e manchas de tostado) a pá tira, o cortador faz 8 fatias, uma puxa e o queijo estica; depois vem a caixa (314). Som baixo de lenha, pá e cortador, com botão para desligar. (`pedidocerto/forno.js`)
 · No acompanhamento, a cena segue a etapa de verdade: esperando, sendo feita, saiu do forno, na moto. O texto nunca promete mais do que a loja marcou.
 · O item entra no pedido antes da animação, um toque pula, e a segunda pizza passa mais rápido. Liga/desliga; no caixa e no garçom nunca.

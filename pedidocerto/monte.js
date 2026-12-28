@@ -241,7 +241,7 @@
   }
   const setor = (a0, a1) => { if (a1 - a0 > 6.2) return ''; const l = ['50% 50%']; for (let k = 0; k <= 24; k++) { const a = a0 + (a1 - a0) * k / 24; l.push(`${(50 + Math.cos(a) * 75).toFixed(2)}% ${(50 + Math.sin(a) * 75).toFixed(2)}%`); } return `polygon(${l.join(',')})`; };
   function cobre(ing, i, n, anima, a0, a1, onde) {
-    const el = document.createElement('img'), prato = caixa.querySelector('.mt-prato'), lado = prato.offsetWidth || 260; el.src = foto(ing); el.alt = ''; el.className = 'mt-c'; el.dataset.ing = i; el.dataset.n = n;
+    const el = document.createElement('img'), prato = caixa && caixa.querySelector('.mt-prato'), lado = prato && prato.offsetWidth || 260; el.src = foto(ing); el.alt = ''; el.className = 'mt-c'; el.dataset.ing = i; el.dataset.n = n;
     const cl = setor(a0, a1); if (cl) { const cx = document.createElement('div'); cx.className = 'mt-c'; cx.style.cssText = `filter:none;clip-path:${cl}`; cx.append(el); onde.append(cx); } else { if (n) el.style.rotate = '74deg'; onde.append(el); } if (!anima) return;
     el.animate([{ opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: 1 }], { duration: 1150, easing: 'ease-in-out' });
     const ch = document.createElement('div'); ch.className = 'mt-chuva'; prato.append(ch); const cor = COBRE[ing], fino = ing === 'leiteempo', q = (fino ? 70 : 54) * Math.max(.4, (a1 - a0) / 6.2832) | 0;
@@ -323,7 +323,7 @@
       if (m.raf && performance.now() - t0 < 650) return requestAnimationFrame(vai);
       caixa.classList.add('embalando');
       /* pizza: antes da caixa, vai na pá para o forno a lenha (forno.js, função 'forno'). Da segunda em diante, mais rápido */
-      if (p.monte === 'pizza' && window.PCForno && modOn('forno') && !eu.assou) { eu.assou = 1; return PCForno.assa({ dono: caixa, palco: caixa.querySelector('.mt-palco'), marca: { nome: S.loja.nome, logo: im('logo') }, veloz: ui[eu.ctx].cart.filter(i => i.pid === p.id).length > 1 ? 1.6 : 1 }).then(vai); }
+      if (p.monte === 'pizza' && window.PCForno && modOn('forno') && !eu.assou) { eu.assou = 1; return PCForno.assa({ som: modOn('fornosom'), dono: caixa, palco: caixa.querySelector('.mt-palco'), marca: { nome: S.loja.nome, logo: im('logo') }, veloz: ui[eu.ctx].cart.filter(i => i.pid === p.id).length > 1 ? 1.6 : 1 }).then(vai); }
       const pal = caixa.querySelector('.mt-palco'), lista = ings.map(n => n.toLowerCase()).join(', '), resumo = lista.charAt(0).toUpperCase() + lista.slice(1);
       PCCaixa.embala({ dono: caixa, palco: pal, tipo: p.monte, marca: { nome: S.loja.nome, logo: im('logo'), cor: S.loja.embCor || 'kraft' }, comanda: [item.nome, resumo], alvo: caixa.querySelector('.mt-sac'), chegou: () => {
         if (m !== eu || !caixa) return; m.estado = 'feito'; caixa.classList.remove('embalando');
@@ -343,6 +343,16 @@
   /* foto do cartão no cardápio */
   const capa = p => `<img class="mt-capa" src="${foto(p.monte === 'pastel' ? 'pastel' : 'capa-' + (p.monte === 'pilha' || p.monte === 'pizza' ? p.monte : 'tigela'))}" alt="${esc(p.nome)}" loading="lazy" decoding="async">`;
 
+  /* a pizza de um pedido, parada, com os sabores e a borda que o cliente escolheu (acompanhamento, forno.js); null se o cardápio mudou */
+  function prato(it, lado = 300) {
+    const p = S.produtos.find(x => x.id === it.pid), g = p && p.monte === 'pizza' && p.grupos[gIng(p)]; if (!g) return null;
+    const ops = it.adics.filter(a => a.grupo === g.nome).map(a => g.opcoes.find(o => o.nome === (a.op || a.nome))).filter(Boolean), d = document.createElement('div'); if (!ops.length) return null;
+    d.className = 'mt-prato'; d.innerHTML = `<img class="mt-b" src="${foto('massa')}" alt=""><img class="mt-b mt-molho" style="animation:none" src="${foto('molhotomate')}" alt=""><div class="mt-cobre"></div><div class="mt-ped"></div>`; const cb = d.querySelector('.mt-cobre'), pd = d.querySelector('.mt-ped'), n = p.sabores ? ops.length : 1;
+    const poeI = (ing, i, a0, a1) => COBRE[ing] ? cobre(ing, i, 0, false, a0, a1, cb) : pedacos(ing, i, 0, false, a0, a1, pd, lado);
+    if (p.sabores) ops.forEach((o, k) => { const a0 = -1.5708 + 6.2832 * k / n; o.rec.forEach((ing, z) => poeI(ing, g.opcoes.indexOf(o) + z * 3, a0, a0 + 6.2832 / n)); }); else ops.forEach((o, k) => poeI(o.ing, k, 0, 6.2832));
+    const b = it.adics.find(a => a.grupo === 'Borda'), gb = p.grupos.find(x => x.nome === 'Borda'), ob = b && gb && gb.opcoes.find(o => o.nome === (b.op || b.nome)); if (ob && CREMES[ob.cor]) { const cv = document.createElement('canvas'); cv.width = cv.height = 420; cv.className = 'mt-c mt-borda'; cordao(cv, CREMES[ob.cor]); d.append(cv); }
+    return d;
+  }
   /* pedir de novo: pizza por sabores com o preço de hoje; null se algum sabor saiu */
   function refaz(p, i) { const g = p.grupos[gIng(p)], t = p.grupos[gTam(p)], vs = [], ad = []; for (const a of i.adics) { const gr = p.grupos.find(x => x.nome === a.grupo), o = gr && gr.opcoes.find(x => x.nome === (a.op || a.nome)); if (!o || o.esg) return null; if (gr === g) { vs.push(o.preco); ad.push({ ...a, preco: 0, v: o.preco }); } else ad.push({ ...a, preco: o.preco }); } return vs.length && t ? { pid: p.id, nome: p.nomePed || p.nome, preco: p.preco + regra(vs), setor: p.setor, qtd: i.qtd, adics: ad, tirar: [], obs: i.obs || '' } : null; }
 
@@ -433,5 +443,5 @@
 .mt-ln{display:grid;grid-template-columns:1fr 96px 68px;gap:10px;align-items:center;min-height:52px}.mt-ln input[type=number]{width:96px;min-height:44px}.mt-ln .hr-chave3d{justify-self:end}.mt-ln.cab{min-height:32px;font-size:13px;color:var(--mut)}.mt-ln.cab span:last-child:nth-child(3){text-align:right}
 `; document.head.append(css);
 
-  window.PCMonte = { abrir, fechar, mostrar, capa, aPartir, painel, preco: mudaPreco, tem: mudaTem, regraSabor: mudaRegra, refaz, exemplos, aberto: () => !!caixa };
+  window.PCMonte = { abrir, fechar, mostrar, capa, prato, aPartir, painel, preco: mudaPreco, tem: mudaTem, regraSabor: mudaRegra, refaz, exemplos, aberto: () => !!caixa };
 })();
