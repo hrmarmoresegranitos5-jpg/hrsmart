@@ -2,7 +2,7 @@
    Animações: aviso que quica, ✓ que se desenha, total que conta, sino que balança com pedido novo, abas e listas que entram,
    botão que afunda ao tocar, campo com erro que treme. Tudo some com "reduzir movimento" ou com a chave Animações desligada.
    Funções: chaves bonitas que ligam/desligam partes do sistema NESTE aparelho (guardado no aparelho). */
-import { ajudaTela } from './codigos.js?v=27';
+import { ajudaTela } from './codigos.js?v=29';
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) { return null; } };
 const FUNCOES = [
   { k: 'anim', t: 'Animações', d: 'Movimentos suaves nas telas, avisos e botões', ic: '✨', padrao: '1' },

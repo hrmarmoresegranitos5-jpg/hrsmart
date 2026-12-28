@@ -1,6 +1,6 @@
 /* Guarda a demonstração inteira no aparelho: abre na loja do cliente mesmo sem internet. Só mexe nas cópias dela (adg-). */
-const CACHE = 'adg-v1';
-const BASE = ['./', '../kit/fontes/archivo.woff2', '../kit/vidro-jateado/vidro-jateado.css', './index.html', './loja/', './painel/', './demo/fb.js?v=1', './demo/seed.js?v=1', './demo/armazem.css?v=1', './demo/barra.js?v=1', './img/logo.svg', ...[1, 2, 3, 4, 5, 6].map(n => `./img/polo-${n}.jpg`), '../kit/apresentacao/apresentacao.css?v=2', '../kit/apresentacao/apresentacao.js?v=2'];
+const CACHE = 'adg-v7';
+const BASE = ['./', '../kit/fontes/archivo.woff2', '../kit/vidro-jateado/vidro-jateado.css', './index.html', './loja/', './painel/', './cartao/', './demo/fb.js?v=3', './demo/seed.js?v=3', './demo/armazem.css?v=3', './demo/barra.js?v=2', './img/logo.svg', ...[1, 2, 3, 4, 5, 6].map(n => `./img/polo-${n}.jpg`), '../kit/apresentacao/apresentacao.css?v=2', '../kit/apresentacao/apresentacao.js?v=2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(async c => {
   await Promise.all(BASE.map(u => c.add(new Request(u, { cache: 'no-cache' })).catch(() => {})));
   // tudo o que as duas páginas pedem (estilos, telas e os arquivos que elas importam)
@@ -12,7 +12,7 @@ self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(async 
     if (js) for (const m of t.matchAll(/(?:from\s*|import\()['"](\.[^'"]+)['"]/g)) l.push(m[1]);
     await Promise.all(l.map(x => segue(new URL(x, u).href)));
   };
-  await segue(new URL('./loja/', location.href).href); await segue(new URL('./painel/', location.href).href);
+  await segue(new URL('./loja/', location.href).href); await segue(new URL('./painel/', location.href).href); await segue(new URL('./cartao/', location.href).href);
 }).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('adg-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

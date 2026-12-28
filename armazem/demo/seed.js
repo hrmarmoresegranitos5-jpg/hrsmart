@@ -37,9 +37,9 @@ export function semente(H) {
   const agora = k => new Date(Math.max(Date.parse(em(0, 0, 1)), Date.now() - k * 47 * 6e4)).toISOString();
   const products = {}, p = {}, V = []; let cod = 4100;
   L.forEach(([id, name, images, price, vista, custo, category, sizes, colors, o], i) => {
-    const variants = {}, barcodes = {}; lst(sizes).forEach((s, a) => lst(colors).forEach((c, b) => { const k = s + '|' + c; variants[k] = o.zero ? 0 : (a * 2 + b * 3 + i) % 7 === 0 ? 0 : 1 + (a + b * 2 + i) % 5; barcodes[k] = ean8(++cod); if (!o.zero) V.push([id, k]); }));
+    const variants = {}, barcodes = {}; lst(sizes).forEach((s, a) => lst(colors).forEach((c, b) => { const k = s + '|' + c; variants[k] = o.zero ? 0 : (a * 2 + b * 3 + i) % 7 === 0 ? 0 : 1 + (a + b * 2 + i) % 5; barcodes[k] = ean8(++cod); if (!o.zero && id !== 'adg12') V.push([id, k]); }));
     products[id] = { name, price, precoVista: vista, category, sizes, colors, variants, barcodes, codes: Object.values(barcodes), stock: Object.values(variants).reduce((a, b) => a + b, 0), images, image: images[0], active: true, featured: !!o.featured, badge: o.badge || '', onSale: !!o.sale, salePrice: o.sale || 0,
-      description: o.d || 'Peça de exemplo. No sistema de verdade entram a foto e a descrição da loja.', createdAt: em(-2 - i, 9, 30), updatedAt: em(-1, 9, 0) };
+      description: o.d || 'Peça de exemplo. No sistema de verdade entram a foto e a descrição da loja.', createdAt: em(id === 'adg12' ? -95 : -2 - i, 9, 30), updatedAt: em(-1, 9, 0) };
     p[id] = { custo, markup: Math.round((price / custo - 1) * 100), fornecedor: i < 6 ? 'Malharia Exemplo' : 'Fornecedor Exemplo' };
   });
   const cli = [['João Pedro', 0, '1994'], ['Carlos Alberto', 4, '1988'], ['Lucas Santos', 11, '1999'], ['Marcos Vinícius', 40, '1985'], ['Rafael Lima', 75, '1992'], ['Diego Alves', 120, '1996'], ['Anderson Rocha', 160, '1990'], ['Felipe Souza', 210, '2000']];
@@ -49,11 +49,12 @@ export function semente(H) {
   const vende = (n, h, m, forma) => {
     const its = Array.from({ length: rnd() < .35 ? 2 : 1 }, () => { const [pid, key] = um(V.slice(0, rnd() < .7 ? 84 : V.length)), q = products[pid], base = q.onSale ? q.salePrice : (forma === 'pix' || forma === 'dinheiro') ? q.precoVista : q.price; return { pid, key, nome: q.name, label: key.split('|').filter(Boolean).join(' · '), code: q.barcodes[key], preco: base, qtd: 1, custo: p[pid].custo }; });
     const t = r2(its.reduce((a, x) => a + x.preco, 0)), v = { itens: its, subtotal: t, desconto: 0, total: t, descontoVista: 0, forma, cliente: '', clienteId: '', em: em(n, h, m), data: dia(n), por: 'loja@armazemdagrife.demo', status: 'ok', numero: ++num, vendedor: um(['Vendedor 1', 'Vendedor 2']) };
-    if (rnd() < .3) { const k = 'c' + (1 + Math.floor(rnd() * 8)); v.clienteId = k; v.cliente = clientes[k].nome; }
+    if (rnd() < .3) { const k = 'c' + (1 + Math.floor(rnd() * 7)); v.clienteId = k; v.cliente = clientes[k].nome; }
     if (forma === 'credito') { const k = t > 200 ? 3 : um([1, 2, 3]); Object.assign(v, { parcelasCartao: k, valorParcela: r2(t / k), jurosCartao: 0, taxaMaquina: TX[k], liquidoMaquina: r2(t * (1 - TX[k] / 100)) }); }
     if (forma === 'debito') Object.assign(v, { taxaMaquina: 1.4, liquidoMaquina: r2(t * .986) });
     vendas['v' + String(num).padStart(4, '0')] = v; return v;
   };
+  { const v = vende(-112, 16, 10, 'pix'); v.cliente = clientes.c8.nome; v.clienteId = 'c8'; }
   const F = ['pix', 'pix', 'pix', 'credito', 'credito', 'debito', 'dinheiro'];
   for (let n = -75; n < 0; n++) { const w = new Date(dia(n) + 'T12:00:00Z').getUTCDay(); if (!w) continue; const q = (w === 6 ? 5 : 2) + Math.floor(rnd() * 4); for (let k = 0; k < q; k++) vende(n, 8 + Math.floor(k * 9 / q), Math.floor(rnd() * 60), um(F)); }
   [['pix', 0, 1], ['credito', 0, 2], ['dinheiro', 0, 3], ['pix', 0, 4]].forEach(([f], i) => { vende(0, 0, i, f).em = agora(4 - i); });

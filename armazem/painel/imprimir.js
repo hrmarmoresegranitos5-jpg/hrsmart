@@ -2,7 +2,7 @@
    No programa do Windows (window.hrDesktop) sai DIRETO: bobina (58/80 mm, etiqueta pequena) na térmica, A4 na impressora A4.
    No navegador abre a tela de impressão (ou sai direto com --kiosk-printing). */
 import { toast } from './ui.js';
-import { montaPdf, entrega } from './cartao-orcamento.js';
+import { montaPdf, entrega } from './cartao-orcamento.js?v=2';
 
 /* bobina/etiqueta (≤ 80 mm de largura) = térmica; resto (A4) = impressora A4 */
 export function tipoImpressao(html) {

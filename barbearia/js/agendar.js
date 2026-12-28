@@ -1,5 +1,5 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
-import { DB } from './db.js?v=199';
+import { DB } from './db.js?v=200';
 import { mapaLink, intervalo, durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS, aplicaCor } from './core.js?v=178';
 
 import { frasesAviso, parteTxt } from './folga.js?v=1';
@@ -21,7 +21,7 @@ async function iniciar() {
   if (DB.modo === 'demo' && !(await DB.getBar())) {
     // demonstração: cria os dados de exemplo se ainda não existirem neste aparelho
     DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: window.DemoMarca.dono };
-    const { seedDemo } = await import('./seed.js?v=198'); await seedDemo();
+    const { seedDemo } = await import('./seed.js?v=199'); await seedDemo();
   }
   [P.bar,P.servicos,P.barbeiros] = await Promise.all([
     DB.getBar(), DB.query('servicos'), DB.query('barbeiros'), carregarAgora()
@@ -248,7 +248,7 @@ function render() {
   <section class="passo ${P.hora ? '' : 'off'}" id="pDados"><h2><i>${P.barbeiros.length > 1 ? 4 : 3}</i>Seus dados</h2>
     <label class="fld"><span>Seu nome</span><input id="nome" autocomplete="name" value="${esc(P.nome)}" placeholder="Nome e sobrenome"></label>
     <label class="fld"><span>Seu WhatsApp</span><input id="tel" inputmode="tel" autocomplete="tel" value="${esc(telBonito(P.tel))}" placeholder="(74) 9 9999-9999"></label>
-    <p class="muted mini">Seu nome e WhatsApp ficam com a barbearia, para marcar, confirmar e falar com você sobre seus horários. Também ficam salvos neste aparelho, para você não escrever de novo.</p>
+    <p class="muted mini">Seu nome e WhatsApp ficam com a barbearia, para marcar, confirmar e falar com você sobre seus horários. Também ficam salvos neste aparelho, para você não escrever de novo. Ao confirmar, você aceita a <a class="priv" href="privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.</p>
   </section>
   ${vitrineHTML(b)}
   ${ORN2}
@@ -360,7 +360,7 @@ async function confirmar(btn) {
   const ag = {
     data: P.data, hora: P.hora, duracao: dur, barbeiroId, clienteNome: nome.slice(0, 79), clienteTel: tel,
     servicos: servs.map(s => ({ id: s.id, nome: s.nome, preco: +s.preco || 0, duracao: +s.duracao || 30 })), valor: valorTotal(),
-    status: P.bar.online?.autoConfirmar ? 'confirmado' : 'pendente', origem: 'online', criadoEm: new Date().toISOString(), slots,
+    status: P.bar.online?.autoConfirmar ? 'confirmado' : 'pendente', origem: 'online', criadoEm: new Date().toISOString(), aceiteEm: new Date().toISOString(), slots,
   };
   try {
     // os "slots" garantem que dois clientes não peguem o mesmo horário ao mesmo tempo

@@ -1,9 +1,9 @@
 /* fb.js: banco de mentira da demonstração. Mesmas funções do Firebase que a loja e o painel usam, mas tudo fica só neste aparelho
    (localStorage). A loja e o painel conversam entre si: pedido feito no site aparece no painel na hora, e o estoque baixa nos dois.
    Nada sai do aparelho. Todo dia a demonstração recomeça com vendas "de hoje". */
-import { semente, FOTO_NOTA, descreve } from './seed.js?v=1';
+import { semente, FOTO_NOTA, descreve } from './seed.js?v=3';
 const K = 'adg-demo', hoje = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
-const VER = 1;
+const VER = 3;
 class Timestamp { constructor(ms) { this.ms = ms; this.seconds = Math.floor(ms / 1000); this.nanoseconds = 0; } toDate() { return new Date(this.ms); } toMillis() { return this.ms; } toJSON() { return { __ts: this.ms }; } valueOf() { return this.ms; } }
 const volta = (k, v) => v && typeof v === 'object' && v.__ts ? new Timestamp(v.__ts) : v;
 const copia = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v), volta);

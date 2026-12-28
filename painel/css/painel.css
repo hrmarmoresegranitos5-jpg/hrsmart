@@ -311,7 +311,7 @@ button:active, .ccard:active, .cm:active, .lc-i:active { transform: scale(.985);
 .ped-i > div:first-child { min-width: 0; flex: 1; } .ped-tx { white-space: pre-line; line-height: 1.5; margin: 0 0 14px; } .ped-g { margin: 0 0 16px; } .ped-g img { display: block; width: 100%; max-height: 70vh; min-height: 120px; object-fit: contain; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); } .ped-g figcaption { padding: 8px 2px; line-height: 1.45; } .ped-g figcaption b { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 13px; background: var(--acc); color: #fff; margin-right: 6px; font-size: 13px; }
 .pl { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; } .pl legend { font-weight: 700; margin-bottom: 8px; padding: 0; } .pl > label:not(.pl-v) { position: relative; display: block; cursor: pointer; } .pl input[type=radio] { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; } .pl input[type=radio] + span { display: block; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--card2); } .pl input:checked + span { border-color: var(--acc2); box-shadow: inset 0 0 0 1px var(--acc2); background: rgba(108, 123, 255, .12); } .pl input:focus-visible + span { outline: 3px solid var(--acc2); outline-offset: 2px; } .pl b, .pl span small { display: block; } .pl span small { color: var(--tx2); font-weight: 500; font-size: 13px; }
 .form label.chk { flex-direction: row !important; text-align: left; } .form label.chk input { width: 22px; height: 22px; flex: none; margin: 0; }
-body #hrav { --av-bg: rgba(30, 34, 45, .82); --av-tx: #eef1f7; --av-su: #b4bccb; --av-li: rgba(255, 255, 255, .14); --av-aro: rgba(255, 255, 255, .18); --av-bt: #6c7bff; --av-btx: #fff; --av-ok: #3dd68c; --av-at: #f2b24c; }
+body #hrav { --av-bg: rgba(30, 34, 45, .97); --av-tx: #eef1f7; --av-su: #b4bccb; --av-li: rgba(255, 255, 255, .14); --av-aro: rgba(255, 255, 255, .18); --av-bt: #6c7bff; --av-btx: #fff; --av-ok: #3dd68c; --av-at: #f2b24c; }
 
 .app-l.nova + .app-l.nova { margin-top: 10px; }
 /* demonstração recolhida: o acesso de verdade vem primeiro */
@@ -371,3 +371,10 @@ html, body { font-family: Archivo, system-ui, -apple-system, "Segoe UI", sans-se
 @media (prefers-reduced-motion: reduce) { .ml-g { animation-duration: 4s; } }
 /* aplicativo do cliente, na ficha */
 .ap-cx { padding: 16px; margin: 0 0 14px; display: grid; gap: 10px; } .ap-cx h4 { margin: 0; display: flex; align-items: center; gap: 8px; } .ap-cx h4 svg { width: 18px; height: 18px; } .ap-cx h4 .chip { margin-left: auto; } .ap-cx p { margin: 0; color: var(--tx2); overflow-wrap: anywhere; } .ap-cx .link-box { margin: 0; min-width: 0; } .ap-cx code { overflow-wrap: anywhere; } .ap-b { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ap-cx .btn { min-height: 48px; }
+
+.esp p{margin:6px 0}.esp-b{height:10px;border-radius:99px;background:color-mix(in srgb,currentColor 12%,transparent);overflow:hidden}.esp-b i{display:block;height:100%;border-radius:99px;background:#2f9e62}.esp.at .esp-b i{background:#d98a1f}.esp.neg .esp-b i{background:#d2433b}.esp-l{display:grid;margin-top:8px}.esp-l div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent)}.esp-l small{display:block;opacity:.7}
+/* aviso flutuante no notebook: canto de baixo, para não cobrir os botões do topo */
+@media (min-width: 900px) {
+  body #hrav { top: auto; bottom: 20px; left: auto; right: 20px; width: 420px; }
+  body .hrav:not(.on), body .hrav.sai { transform: translateY(calc(100% + 40px)); }
+}

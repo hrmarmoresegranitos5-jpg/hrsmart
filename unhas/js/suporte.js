@@ -1,8 +1,8 @@
 // Pedir mudança à HR Smart (fotos com legenda, acompanhamento e aviso de "atendemos") e teste grátis.
 // Fotos: /envios (com `pedido` e `ordem`) + /partes; pedido: /hrsm_pedidos. Só a dona e a HR Smart leem (regras do banco). O painel apaga as fotos quando resolve.
 import { DB } from './db.js?v=72';
-import { $, esc, I, brl, dias, soma, hoje, dBr, toast, plural, novoId, reduzFoto, wa, telOk } from './core.js?v=72';
-import { RM } from './ramos.js?v=72';
+import { $, esc, I, brl, dias, soma, hoje, diaDe, dBr, toast, plural, novoId, reduzFoto, wa, telOk } from './core.js?v=73';
+import { RM } from './ramos.js?v=73';
 I.suporte = I.hoje.replace(/>.*</s, '><path d="M4 6.500A1.500 1.500 0 0 1 5.500 5h13A1.500 1.500 0 0 1 20 6.500v8a1.500 1.500 0 0 1-1.500 1.500H12l-4.500 3.500V16h-2A1.500 1.500 0 0 1 4 14.500z"/><path d="M12 8v5M9.500 10.500h5"/><');
 const AV = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev', MAX = 6;
 const TIPOS = [['funcao', 'Quero uma função nova'], ['naoGostou', 'Não gostei de algo'], ['desligar', 'Esconder o que não uso'], ['outro', 'Outra coisa']];
@@ -16,8 +16,8 @@ export function ligar({ S, A, folha, fecha, ir, pede }) {
   // ---------- tela ----------
   const estado = p => p.status === 'resolvido' ? ['Atendido', 'atendido'] : p.fazendo ? ['Estamos fazendo', 'confirmado'] : ['Recebido', 'pendente'];
   const tela = () => `${cartao(1)}<section class="cx sup"><h2>O que você quer mudar?</h2><p class="mut">Tire um print da tela, escreva embaixo o que quer e mande. Chega na hora para a HR Smart.</p><button class="b pri cheio" id="supNovo" data-a="supNovo">${I.add}${P.texto || P.fotos.length ? 'Continuar meu pedido' : 'Novo pedido'}</button></section>
-    <h2 class="sup-h">Meus pedidos</h2>${peds.length ? `<div class="lista">${peds.map(p => { const [t, c] = estado(p); return `<button class="li" data-a="supVer" data-id="${p.id}"><span><b>${esc(p.texto.split('\n')[0].slice(0, 90))}</b><small>${NT[p.tipo] || 'Pedido'}, ${dBr(p.em.slice(0, 10))}</small></span><span class="tag ${c}">${t}</span></button>`; }).join('')}</div>` : '<div class="vazio"><b>Nenhum pedido ainda</b><p>Tudo que você pedir fica aqui, com o andamento.</p></div>'}`;
-  A.supVer = b => { const p = peds.find(x => x.id === b.dataset.id), [t] = estado(p); folha(t, `<blockquote class="balao">${esc(p.texto)}</blockquote><ol class="sup-p"><li class="ok"><b>Recebemos</b><small>${dBr(p.em.slice(0, 10))} às ${new Date(p.em).toTimeString().slice(0, 5)}</small></li><li class="${p.fazendo || p.status === 'resolvido' ? 'ok' : ''}"><b>Estamos fazendo</b></li><li class="${p.status === 'resolvido' ? 'ok' : ''}"><b>Atendido</b>${p.status === 'resolvido' ? `<small>${esc(p.resposta || '')}</small>` : ''}</li></ol>`, p.status === 'resolvido' && S.telas().includes(p.ir) ? `<button class="b pri" data-a="ir" data-v="${esc(p.ir)}">Ver agora</button>` : '<button class="b" data-a="fecha">Fechar</button>'); };
+    <h2 class="sup-h">Meus pedidos</h2>${peds.length ? `<div class="lista">${peds.map(p => { const [t, c] = estado(p); return `<button class="li" data-a="supVer" data-id="${p.id}"><span><b>${esc(p.texto.split('\n')[0].slice(0, 90))}</b><small>${NT[p.tipo] || 'Pedido'}, ${dBr(diaDe(p.em))}</small></span><span class="tag ${c}">${t}</span></button>`; }).join('')}</div>` : '<div class="vazio"><b>Nenhum pedido ainda</b><p>Tudo que você pedir fica aqui, com o andamento.</p></div>'}`;
+  A.supVer = b => { const p = peds.find(x => x.id === b.dataset.id), [t] = estado(p); folha(t, `<blockquote class="balao">${esc(p.texto)}</blockquote><ol class="sup-p"><li class="ok"><b>Recebemos</b><small>${dBr(diaDe(p.em))} às ${new Date(p.em).toTimeString().slice(0, 5)}</small></li><li class="${p.fazendo || p.status === 'resolvido' ? 'ok' : ''}"><b>Estamos fazendo</b></li><li class="${p.status === 'resolvido' ? 'ok' : ''}"><b>Atendido</b>${p.status === 'resolvido' ? `<small>${esc(p.resposta || '')}</small>` : ''}</li></ol>`, p.status === 'resolvido' && S.telas().includes(p.ir) ? `<button class="b pri" data-a="ir" data-v="${esc(p.ir)}">Ver agora</button>` : '<button class="b" data-a="fecha">Fechar</button>'); };
 
   // ---------- novo pedido ----------
   const fotoH = (f, i) => `<figure class="sup-f"><div class="sup-i" data-a="supMarca" data-i="${i}"><img src="${f.img}" alt="Foto ${i + 1}">${f.x != null ? `<i style="left:${f.x * 100}%;top:${f.y * 100}%"></i>` : ''}<em>${i + 1}</em></div><button type="button" class="ic sup-x" data-a="supTira" data-i="${i}" aria-label="Tirar a foto ${i + 1}">${I.x}</button><label>O que mudar nesta foto<textarea data-leg="${i}" rows="2" maxlength="180" placeholder="Ex.: esse botão podia ser maior">${esc(f.leg)}</textarea></label></figure>`;
@@ -77,7 +77,7 @@ export function ligar({ S, A, folha, fecha, ir, pede }) {
   }
 
   // ---------- teste grátis ----------
-  const teste = () => { const l = S.lic; if (l?.plano !== 'teste') return null; const de = (l.testeDe || S.loja.criadoEm || '').slice(0, 10); if (!de) return null; const n = +l.testeDias || 7; return { n, falta: n - Math.max(0, dias(de, hoje())), ate: soma(de, n - 1), valor: +l.valorMes || 0, contato: l.contato || '' }; };
+  const teste = () => { const l = S.lic; if (l?.plano !== 'teste') return null; const de = diaDe(l.testeDe || S.loja.criadoEm); if (!de) return null; const n = +l.testeDias || 7; return { n, falta: n - Math.max(0, dias(de, hoje())), ate: soma(de, n - 1), valor: +l.valorMes || 0, contato: l.contato || '' }; };
   const quis = () => le('unhas_quis').includes(DB.bid) || peds.some(p => p.status === 'novo' && p.texto.startsWith(QUERO)), QUERO = 'Quero continuar com o sistema';
   const botao = t => quis() ? `<p class="mut">${I.ok} A HR Smart já sabe que você quer continuar.</p>` : `<button class="b pri" data-a="supQuero">Quero continuar</button>`;
   function cartao(grande) {

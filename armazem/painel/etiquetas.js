@@ -8,8 +8,8 @@
    Medidas oficiais A4251: margem de cima 10,7 mm, lateral 4,7 mm, passo 40,6 × 21,2 mm, 5 colunas × 13 linhas.
    ============================================================ */
 import { toast, openSheet, icon } from './ui.js';
-import { imprimeHtml } from './imprimir.js?v=16';
-import { barSvg, codigoCurto } from './codigos.js?v=27';
+import { imprimeHtml } from './imprimir.js?v=17';
+import { barSvg, codigoCurto } from './codigos.js?v=29';
 
 const pl = (n, s, p) => (+n === 1 ? '1 ' + s : (+n || 0) + ' ' + (p || s + 's'));
 let D = null;

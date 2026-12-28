@@ -28,6 +28,8 @@ nav a:hover { color: var(--tx); }
 .bt { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 20px; border-radius: 12px; font-weight: 700; font-size: 15px; border: 1px solid var(--ln); background: var(--cx2); transition: transform .12s, background .12s; }
 .bt:hover { transform: translateY(-1px); background: #232836; }
 .bt.pri { background: linear-gradient(135deg, #6c7bff, #4fc3a1); border-color: transparent; color: #0b0d12; }
+.bt.ig { background: var(--tx, #fff); border-color: transparent; color: var(--bg, #0d0f14); }
+.contato .ig-n { margin: 12px auto 0; font-size: 15px; }
 .bt.wa { background: #25d366; border-color: transparent; color: #06240f; }
 .bt svg { width: 18px; height: 18px; }
 .hero { padding: 72px 0 40px; text-align: center; }
@@ -91,7 +93,7 @@ header .w { transition: height .25s; }
   <span class="tag">Feito em Pilão Arcado · BA</span>
   <h1>Sistemas simples que <span>organizam o seu negócio</span></h1>
   <p>Agenda, fila, caixa, estoque e WhatsApp num lugar só. No computador e no celular, fácil para quem não é de tecnologia. Teste agora, sem cadastro, com dados de exemplo.</p>
-  <div class="bts"><a class="bt pri" href="#barbearia" data-ima>Ver os sistemas</a><a class="bt" href="baixar.html">Baixar os aplicativos</a><a class="bt" href="#contato" data-wa>Falar com a HR Smart</a></div>
+  <div class="bts"><a class="bt pri" href="#barbearia" data-ima>Ver os sistemas</a><a class="bt" href="baixar.html">Baixar os aplicativos</a><a class="bt" href="https://ig.me/m/hrsmart.sistemas" target="_blank" rel="noopener" data-wa>Falar com a HR Smart</a></div>
 </div></section>
 
 <section class="sis" id="barbearia"><div class="w grade" data-surge="filhos">
@@ -149,21 +151,22 @@ header .w { transition: height .25s; }
 <section class="contato" id="contato"><div class="w"><div class="box" data-surge>
   <h2>Quer um desses no seu negócio?</h2>
   <p>A HR Smart faz a implantação completa: cadastra seus serviços, produtos e clientes e ensina a equipe a usar.</p>
-  <a class="bt wa" href="#" data-wa id="btWa"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>Chamar no WhatsApp</a>
+  <a class="bt ig" href="https://ig.me/m/hrsmart.sistemas" target="_blank" rel="noopener" data-wa id="btWa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor" stroke="none"/></svg><span>Chamar no Instagram</span></a>
+  <p class="ig-n" id="igNome">@hrsmart.sistemas</p>
 </div></div></section>
 
 <section class="w" id="conta" style="padding-top:8px;padding-bottom:44px"><h2 style="font-size:22px;line-height:1.3;margin-bottom:8px">Sua conta nos sistemas da HR Smart</h2><p style="color:var(--mut);max-width:760px">Para abrir o sistema do seu negócio, você entra com o Google ou com e-mail e senha. Do Google recebemos só seu nome, e-mail e foto do perfil, para saber que é você. <a href="/privacidade.html" style="color:var(--tx);text-decoration:underline">Veja a política de privacidade</a>.</p></section>
 <footer><div class="w"><span>© HR Smart · Pilão Arcado · BA</span><span><a href="/privacidade.html" style="text-decoration:underline">Privacidade</a> &nbsp; <a href="/termos.html" style="text-decoration:underline">Termos de uso</a></span></div></footer>
 
 <script>
-// WhatsApp da HR Smart: vem no link (?w=5574999999999) que o painel copia; sem número, os botões levam pra seção de contato
+// WhatsApp da HR Smart: vem no link (?w=5574999999999) que o painel copia; sem número, os botões abrem o Direct do Instagram
 (function () {
   var q = new URLSearchParams(location.search), w = (q.get('w') || '').replace(/\D/g, '');
   try { if (w) localStorage.setItem('hrs_w', w); else w = localStorage.getItem('hrs_w') || ''; } catch (e) {}
   var msg = encodeURIComponent('Olá! Vi o site da HR Smart e quero saber mais sobre os sistemas.');
   document.querySelectorAll('[data-wa]').forEach(function (a) {
     if (w) { a.href = 'https://wa.me/' + w + '?text=' + msg; a.target = '_blank'; a.rel = 'noopener'; }
-    else if (a.id === 'btWa') a.style.display = 'none';
+    if (w && a.id === 'btWa') { a.className = 'bt wa'; a.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>Chamar no WhatsApp'; document.getElementById('igNome').hidden = true; }
   });
 })();
 </script>

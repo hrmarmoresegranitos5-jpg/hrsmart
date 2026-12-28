@@ -1,4 +1,4 @@
-import { DB, CONFIGURADO } from './db.js?v=199';
+import { DB, CONFIGURADO } from './db.js?v=200';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, TRAVA, avulsosDoDia, localDe, mapaLink, lerLocal, celulas, slotId,
@@ -113,7 +113,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac; try { ac = await DB.le('/acessos', u.email); } catch (e) { console.error(e); $('#boot').hidden = true; return HRLoja.semConexao(); } // falha de internet nunca vira "não tem conta"
-    if (!ac && DB.modo === 'demo') { DB.user.nome = DemoMarca.dono; const { seedDemo } = await import('./seed.js?v=198'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { DB.user.nome = DemoMarca.dono; const { seedDemo } = await import('./seed.js?v=199'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: DemoMarca.troca('Cassio Bittencourtt') }; DB.user.nome = ac.nome; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -310,7 +310,8 @@ function iniciarApp() {
   carregarLicenca(); setInterval(carregarLicenca, 30 * 60e3);
   if (DB.modo === 'firebase') window.HRLoja?.lendo(() => NECESSARIOS.every(x => S.prontos.has(x)));
   const L = (col, key, f) => { unsubs[key] = DB.listen(col, arr => { S[key] = arr; pronto(key); }, f); };
-  unsubs.barbeiros = DB.listen('barbeiros', arr => { S.barbeiros = arr; marcaFechados(); pronto('barbeiros'); });
+  unsubs.barbeiros = DB.listen('barbeiros', arr => { S.barbCru = arr; juntaComis(); marcaFechados(); pronto('barbeiros'); });
+  unsubs.comis = DB.listen('comissoes', arr => { S.comis = arr; S.comisOk = true; juntaComis(); pronto('comis'); }, null, () => { S.comis = []; S.comisOk = false; pronto('comis'); });
   unsubs.folgas = DB.listen('ausencias', arr => { S.folgas = arr.filter(x => !x.cancelada); marcaFechados(); if (S.prontos.has('bar')) { publicaAgora(); if (!sheetAberto()) render(); } }, { campo: 'tipo', eq: 'folga' }); // fora da janela: o aviso no site não pode sumir quando alguém olha outro mês
   L('servicos', 'servicos'); L('clientes', 'clientes');
   unsubs.produtos = DB.listen('produtos', arr => { S.prodTodos = arr; S.produtos = arr.filter(p => p.ativo !== false); pronto('produtos'); }); // S.produtos = só os que estão à venda
@@ -320,8 +321,34 @@ function iniciarApp() {
   window.addEventListener('resize', debounce(() => S.view === 'agenda' && render(), 200));
   setInterval(() => { if (((S.view === 'agenda' && S.dia === hoje()) || S.view === 'balcao' || S.view === 'meu' || S.view === 'tempos') && !sheetAberto()) render(); }, 30000);
 }
-const NECESSARIOS = ['bar', 'barbeiros', 'servicos', 'clientes', 'produtos', 'ags', 'vendas', 'despesas', 'retiradas', 'fila', 'ausencias'];
-function pronto(k) { S.prontos.add(k); if (NECESSARIOS.every(x => S.prontos.has(x))) { render(); iniciarZap(); checaImplantacao(); } }
+const NECESSARIOS = ['bar', 'comis', 'barbeiros', 'servicos', 'clientes', 'produtos', 'ags', 'vendas', 'despesas', 'retiradas', 'fila', 'ausencias'];
+// A comissão de cada barbeiro mora em /comissoes (só a equipe lê). /barbeiros é público: a página de agendamento mostra nome e cor.
+// Enquanto o campo antigo existir em /barbeiros, vale ele: pode ter sido mudado num aparelho que ainda não atualizou.
+function juntaComis() {
+  if (!S.barbCru) return;
+  const p = Object.fromEntries((S.comis || []).map(x => [x.id, x.pct]));
+  S.barbeiros = S.barbCru.map(b => ({ ...b, comissao: b.comissao ?? p[b.id] }));
+  if (S.barbeiros.every(b => b.removido || b.comissao != null)) pronto('comis');
+}
+// o que gravar quando a comissão muda: no lugar novo e, só durante a mudança, também no antigo
+function comisGrava(id, pct) {
+  const cru = (S.barbCru || []).find(b => b.id === id), antigo = !S.comisOk || (cru ? cru.comissao != null : (S.barbCru || []).some(b => b.comissao != null));
+  return { ops: S.comisOk ? [{ op: 'set', col: 'comissoes', id, data: { pct }, merge: true }] : [], pub: antigo ? { comissao: pct } : {} };
+}
+// Muda sozinho no aparelho do dono: copia para /comissoes e, 3 dias depois (tempo de o notebook e os celulares atualizarem), tira do lugar público. O Gmail do dono sai na hora.
+const COMIS_ESPERA = 3 * 864e5;
+async function mudaComis() {
+  if (S.acesso?.papel !== 'dono' || !S.comisOk || !S.barbCru || !navigator.onLine || Date.now() - (S._comisEm || 0) < 60e3) return; S._comisEm = Date.now();
+  const ops = [], ag = Date.now();
+  for (const b of S.barbCru) if (b.comissao != null) {
+    const c = S.comis.find(x => x.id === b.id), pct = +b.comissao || 0;
+    if (!c || c.pct !== pct || !c.desde) ops.push({ op: 'set', col: 'comissoes', id: b.id, data: { pct, desde: c?.desde || ag }, merge: true });
+    else if (ag - c.desde > COMIS_ESPERA) ops.push({ op: 'set', col: 'barbeiros', id: b.id, data: {}, merge: true, apaga: ['comissao'] });
+  }
+  if (S.bar.donoEmail || S.bar.donoUid) ops.push({ op: 'set', col: '/barbearias', id: DB.bid, data: {}, merge: true, apaga: ['donoEmail', 'donoUid'] });
+  if (ops.length) try { await DB.batch(ops); } catch (e) { console.warn('comissões', e); }
+}
+function pronto(k) { S.prontos.add(k); if (NECESSARIOS.every(x => S.prontos.has(x))) { render(); iniciarZap(); checaImplantacao(); setTimeout(mudaComis, 4000); } }
 function debounce(f, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; }
 
 // Janela enxuta pra gastar poucas leituras no Firebase: do começo do mês (ou 1 semana antes) até 5 semanas pra frente.
@@ -2254,11 +2281,24 @@ function blocoLink() {
     <code>${esc(linkOnline())}</code>
     <div class="row-btns"><button class="btn sm" data-act="copiarLink">${ICO.copy}Copiar</button><button class="btn sm" data-act="compLink">${ICO.share}Compartilhar</button><a class="btn sm ghost" href="${esc(DB.modo === 'demo' ? linkOnline() : 'agendar.html?b=' + DB.bid)}">Abrir</a></div></div>`;
 }
+// Cópia de tudo, só para o dono. As conversas do WhatsApp não entram (são de outras pessoas e pesam muito).
+ACT.baixarCopia = async el => {
+  if (!dono()) return toast('Só o dono baixa a cópia dos dados', 'erro');
+  if (DB.modo === 'firebase' && !navigator.onLine) return toast('Precisa de internet para juntar tudo', 'erro');
+  el.disabled = true; toast('Juntando os dados…');
+  const cols = ['barbeiros', 'comissoes', 'servicos', 'clientes', 'produtos', 'agendamentos', 'vendas', 'despesas', 'retiradas', 'folha', 'fila', 'ausencias'], dados = {}, falta = [];
+  for (const c of cols) try { dados[c] = await DB.daNuvem(c); } catch (e) { console.error(c, e); falta.push(c); }
+  el.disabled = false; if (falta.length) return toast('Não consegui juntar tudo. Confira a internet e tente de novo.', 'erro');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ sistema: 'HR Smart Barbearia', geradoEm: new Date().toISOString(), barbearia: S.bar, ...dados }, null, 1)], { type: 'application/json' }));
+  a.download = `copia-${slug(S.bar.nome) || 'barbearia'}-${hoje()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast(`Cópia baixada: ${cols.reduce((n, c) => n + dados[c].length, 0)} registros. Guarde em lugar seguro.`, 'ok');
+};
 function blocoConta() {
   return `<div class="set">
     ${blocoInstalar()}
     <button class="set-i" data-act="atualizarSistema">${ICO.down}<span><b>Atualizar o sistema</b><small>Versão ${esc(VER_ATUAL || '')} · procura melhoria nova e atualiza sem sair</small></span>${ICO.r}</button>
     ${DB.modo !== 'demo' && dono() && S.bar?.passos?.oculto ? `<button class="set-i" data-act="passoMostrar">${ICO.check}<span><b>Primeiros passos</b><small>Mostrar de novo a lista pra deixar o sistema pronto</small></span>${ICO.r}</button>` : ''}
+    ${dono() ? `<button class="set-i" data-act="baixarCopia">${ICO.down}<span><b>Baixar cópia dos dados</b><small>Clientes, agenda, vendas e gastos num arquivo só seu</small></span>${ICO.r}</button>` : ''}
     ${'Notification' in window && Notification.permission === 'default' ? `<button class="set-i" data-act="notif">${ICO.bell}<span><b>Avisar novos agendamentos</b><small>Notificação quando um cliente marcar pelo link</small></span>${ICO.r}</button>` : ''}
     ${DB.modo === 'demo' ? `<button class="set-i" data-act="resetDemo">${ICO.trash}<span><b>Recomeçar o teste</b><small>Apaga o que você mexeu. Atualizar a página também recomeça, com os horários de agora</small></span></button>` : ''}
     <button class="set-i" data-act="novidades">${ICO.gift}<span><b>Ver as novidades</b><small>Fidelidade digital: cartão no celular, recados e Google Carteira</small></span></button>
@@ -2488,7 +2528,8 @@ ACT.editBarb = el => {
 ACT.salvarBarb = async el => {
   const nome = $('#eNome').value.trim(); if (!nome) return toast('Informe o nome', 'erro');
   const id = el.dataset.id || novoId();
-  const ops = [{ op: 'set', col: 'barbeiros', id, data: { nome, comissao: Math.min(100, Math.max(0, +$('#eCom').value || 0)), cor: $('input[name=eCor]:checked')?.value || CORES[0], ativo: $('#eAt').checked, ordem: S.barbeiros.find(b => b.id === id)?.ordem || S.barbeiros.length + 1 }, merge: true }];
+  const com = comisGrava(id, Math.min(100, Math.max(0, +$('#eCom').value || 0)));
+  const ops = [...com.ops, { op: 'set', col: 'barbeiros', id, data: { nome, ...com.pub, cor: $('input[name=eCor]:checked')?.value || CORES[0], ativo: $('#eAt').checked, ordem: S.barbeiros.find(b => b.id === id)?.ordem || S.barbeiros.length + 1 }, merge: true }];
   const mailEl = $('#eMail');
   if (!mailEl.disabled) {
     const mail = mailEl.value.trim().toLowerCase(), velho = S.acessos.find(x => x.barbeiroId === id);
@@ -2579,7 +2620,7 @@ ACT.salvarPag = async () => {
   const data = { tipo: p.tipo, nome: p.tipo === 'atendente' ? ($('#pgNome').value.trim() || p.nome) : p.nome, modo: m, pct: m === 'fixo' ? 0 : pct, fixo: m === 'pct' ? 0 : fixo };
   if (p.tipo === 'atendente') { data.pctProd = Math.min(100, Math.max(0, +$('#pgProd').value || 0)); if (p.mail) data.mail = p.mail; }
   const ops = [{ op: 'set', col: 'folha', id: p.id, data }];
-  if (p.tipo === 'barbeiro') ops.push({ op: 'set', col: 'barbeiros', id: p.ref, data: { comissao: data.pct }, merge: true }); // usado no cálculo de cada corte
+  if (p.tipo === 'barbeiro') { const com = comisGrava(p.ref, data.pct); ops.push(...com.ops); if (com.pub.comissao != null) ops.push({ op: 'set', col: 'barbeiros', id: p.ref, data: com.pub, merge: true }); } // usado no cálculo de cada corte
   try { await DB.batch(ops); fecharSheet(); ACT.cfgPag(); toast('Pagamento salvo', 'ok'); } catch (e) { console.error(e); toast('Erro: ' + (e.code || e.message), 'erro'); }
 };
 ACT.novoAtendPag = async () => {

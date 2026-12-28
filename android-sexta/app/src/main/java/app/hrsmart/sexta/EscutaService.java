@@ -56,8 +56,14 @@ public class EscutaService extends Service {
         Acoes.canais(this);
         Fala.iniciar(this);
         Notification n = aviso("Diga “Sexta-feira” · só a sua voz");
-        if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
-        else startForeground(1, n);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+            else startForeground(1, n);
+        } catch (RuntimeException e) {   // o Android religou o serviço com o app fora da tela: sem microfone, pede um toque em vez de fechar com erro
+            Log.w(TAG, "sem permissão para ouvir agora", e);
+            Atualizador.avisar(this, "Sexta-feira", "Parei de ouvir. Toque para eu voltar", PendingIntent.getActivity(this, 8, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
+            inst = null; stopSelf(); return;
+        }
         wl = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "sexta:escuta");
         wl.acquire();
         try { tom = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70); } catch (Exception ignored) { }
@@ -74,7 +80,7 @@ public class EscutaService extends Service {
     @Override public void onDestroy() {
         rodando = false;
         inst = null;
-        try { laco.join(1500); } catch (Exception ignored) { }
+        try { if (laco != null) laco.join(1500); } catch (Exception ignored) { }
         if (wl != null && wl.isHeld()) wl.release();
         if (tom != null) tom.release();
         if (cerebro != null) cerebro.destroy();
@@ -111,23 +117,29 @@ public class EscutaService extends Service {
         SharedPreferences p = Acoes.prefs(this);
         String chave = p.getString("pico", "");
         File palavra = new File(getFilesDir(), "sexta.ppn");
-        if (chave.isEmpty()) { erro("Falta a chave da Picovoice (passo 1 abaixo)"); return; }
-        if (!palavra.exists()) { erro("Falta o arquivo da palavra “Sexta-feira” (passo 2 abaixo)"); return; }
-        Porcupine porc = null; Eagle eagle = null; EagleProfile perfil = null; AudioRecord ar = null;
+        Porcupine porc = null; Eagle eagle = null; EagleProfile perfil = null; AudioRecord ar = null; OuvidoVosk vosk = null;
         try {
-            porc = new Porcupine.Builder().setAccessKey(chave).setKeywordPath(palavra.getAbsolutePath())
-                    .setModelPath("porcupine_params_pt.pv").setSensitivity(0.65f).build(this);
-            String pf = p.getString("perfil", "");
-            if (!pf.isEmpty() && p.getBoolean("soMinha", true)) {
+            // Picovoice é opcional: só com chave e palavra, e se a chave ainda valer. Senão, o ouvido grátis (Vosk).
+            if (!chave.isEmpty() && palavra.exists()) try {
+                porc = new Porcupine.Builder().setAccessKey(chave).setKeywordPath(palavra.getAbsolutePath())
+                        .setModelPath("porcupine_params_pt.pv").setSensitivity(0.65f).build(this);
+            } catch (Exception e) { Log.w(TAG, "Picovoice não abriu, uso o Vosk", e); porc = null; }
+            if (porc == null) { mudarAviso("Preparando o ouvido…"); vosk = new OuvidoVosk(Modelos.fala(this)); }
+            boolean soMinha = p.getBoolean("soMinha", true);
+            String pv = p.getString("perfilV", ""), pf = p.getString("perfil", "");
+            final double[] minha = soMinha && !pv.isEmpty() ? OuvidoVosk.ler(pv) : null;
+            if (minha != null) Modelos.voz(this);
+            else if (porc != null && !pf.isEmpty() && soMinha) {
                 perfil = new EagleProfile(Base64.decode(pf, Base64.NO_WRAP));
                 eagle = new Eagle.Builder().setAccessKey(chave).build(this);
             }
-            int fl = porc.getFrameLength(), sr = porc.getSampleRate();
+            int fl = porc != null ? porc.getFrameLength() : OuvidoVosk.QUADRO, sr = porc != null ? porc.getSampleRate() : OuvidoVosk.TAXA;
+            Log.i(TAG, "ouvido pronto: " + (porc != null ? "Picovoice" : "Vosk") + (minha != null || perfil != null ? ", só a voz dele" : ""));
             int min = AudioRecord.getMinBufferSize(sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
             ar = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, fl * 16));
             ar.startRecording();
             p.edit().remove("erro").apply();
-            mudarAviso(perfil != null ? "Diga “Sexta-feira” · só a sua voz" : "Diga “Sexta-feira”");
+            mudarAviso(perfil != null || minha != null ? "Diga “Sexta-feira” · só a sua voz" : "Diga “Sexta-feira”");
             MainActivity.js("window.sextaNativoMudou&&sextaNativoMudou()");
 
             short[] f = new short[fl];
@@ -146,7 +158,7 @@ public class EscutaService extends Service {
                 double r = rms(f);
                 if (m == ESPERA) {
                     ruido = ruido * 0.98 + Math.min(r, 3000) * 0.02;
-                    if (porc.process(f) >= 0) {
+                    if (porc != null ? porc.process(f) >= 0 : vosk.ouviu(f)) {
                         bip();
                         chamada = new short[anel.length];
                         for (int i = 0; i < anel.length; i++) chamada[i] = anel[(pos + i) % anel.length];
@@ -167,7 +179,12 @@ public class EscutaService extends Service {
                 short[] pedido = new short[n];
                 System.arraycopy(cmd, 0, pedido, 0, n);
                 quadros = 0; n = 0;
-                if (eagle != null && perfil != null) {
+                if (minha != null) {
+                    double[] v = OuvidoVosk.voz(Modelos.fala(this), Modelos.voz(this), chamada == null ? pedido : juntar(chamada, pedido));
+                    double nota = v == null ? 0 : OuvidoVosk.nota(minha, v);
+                    Log.i(TAG, "voz conferida (Vosk): " + nota);
+                    if (nota < p.getFloat("limiarV", OuvidoVosk.LIMITE)) { modo = ESPERA; if (tom != null) tom.startTone(ToneGenerator.TONE_PROP_NACK, 160); continue; }
+                } else if (eagle != null && perfil != null) {
                     float nota = nota(eagle, perfil, chamada == null ? pedido : juntar(chamada, pedido));
                     Log.i(TAG, "voz conferida: " + nota);
                     if (nota < p.getFloat("limiar", 0.55f)) { modo = ESPERA; if (tom != null) tom.startTone(ToneGenerator.TONE_PROP_NACK, 160); continue; }
@@ -177,12 +194,13 @@ public class EscutaService extends Service {
                 main.post(() -> cerebro.evaluateJavascript("window.sextaAudio&&sextaAudio('" + b64 + "')", null));
                 main.postDelayed(() -> { if (modo == OCUPADO && !Fala.falando()) modo = ESPERA; }, 45000);
             }
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) {
             Log.e(TAG, "escuta", e);
             String msg = String.valueOf(e.getMessage());
             erro(msg.toLowerCase().contains("accesskey") || msg.toLowerCase().contains("activation") ? "A chave da Picovoice não funcionou" : "Erro ao ouvir: " + msg);
         } finally {
             if (ar != null) { try { ar.stop(); } catch (Exception ignored) { } ar.release(); }
+            if (vosk != null) vosk.close();
             if (porc != null) porc.delete();
             if (eagle != null) eagle.delete();
             if (perfil != null) perfil.delete();

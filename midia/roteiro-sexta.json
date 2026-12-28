@@ -1,0 +1,251 @@
+{
+ "voz": "pt-BR-AntonioNeural",
+ "taxa": "+6%",
+ "tom": "-3Hz",
+ "falas": [
+  [
+   "684ec60c",
+   "Olá! Eu sou o Sexta-feira, da Agá Érre Smart. Vou te mostrar o sistema para barbearia."
+  ],
+  [
+   "c6fe2328",
+   "Se você já passou por isto, este sistema é para você. Cliente que esquece o horário. Comissão feita na calculadora. Fim do dia sem saber quanto sobrou."
+  ],
+  [
+   "c64631d7",
+   "Cada barbeiro tem a sua agenda, com o horário, o serviço e o valor. Você sabe quem está na cadeira e quem é o próximo."
+  ],
+  [
+   "1d116e8c",
+   "Atendeu, entrou no caixa. Pix, dinheiro e cartão separados, a comissão de cada barbeiro calculada e o saldo do dia pronto."
+  ],
+  [
+   "c150a6ec",
+   "O cartão fidelidade fica no sistema. Você vê quantas vezes cada cliente veio e quem está sumido faz tempo."
+  ],
+  [
+   "cfe74b66",
+   "Funciona no celular, no tablet e no computador. Instala como aplicativo e acompanha você."
+  ],
+  [
+   "76c7cbd3",
+   "A implantação sai por 199 reais, com instalação e treinamento. Depois, a mensalidade é de 99 reais e 90 centavos, com suporte incluído enquanto você for cliente."
+  ],
+  [
+   "ef441019",
+   "A Agá Érre Smart instala, cadastra e ensina a sua equipe a usar. Fale com o Rangel e veja funcionando na sua loja."
+  ],
+  [
+   "4b88cecb",
+   "Olá! Eu sou o Sexta-feira, da Agá Érre Smart. Vou te mostrar o sistema para mercadinho."
+  ],
+  [
+   "fb001286",
+   "Se você já passou por isto, este sistema é para você. Produto que acaba sem ninguém ver. Mercadoria vencendo na prateleira. Fiado anotado no caderno."
+  ],
+  [
+   "2e13df6c",
+   "Passou o código de barras, o produto entra na venda. O que é vendido por quilo fica a um toque."
+  ],
+  [
+   "fd6c080f",
+   "O sistema mostra o que precisa repor e o que está perto de vencer, antes de virar prejuízo."
+  ],
+  [
+   "9f3e7442",
+   "Dinheiro, Pix e cartão separados. Na hora de fechar, você sabe quanto tem que ter na gaveta."
+  ],
+  [
+   "e9044329",
+   "No seu celular aparecem as vendas e o lucro do dia, mesmo longe da loja."
+  ],
+  [
+   "60606650",
+   "A implantação sai por 299 reais, com instalação e treinamento. Depois, a mensalidade é de 99 reais e 90 centavos, com suporte incluído enquanto você for cliente."
+  ],
+  [
+   "4a42d343",
+   "Olá! Eu sou o Sexta-feira, da Agá Érre Smart. Vou te mostrar o sistema para padaria."
+  ],
+  [
+   "1fde5e33",
+   "Se você já passou por isto, este sistema é para você. Fila no balcão na hora do pico. Comanda de papel que se perde. Encomenda esquecida."
+  ],
+  [
+   "1cd86e38",
+   "Salgados, doces e pães com foto. É tocar, somar e cobrar."
+  ],
+  [
+   "6d4a9256",
+   "A atendente anota no celular, e no caixa é só digitar o número da comanda."
+  ],
+  [
+   "3b051df6",
+   "Cada encomenda fica registrada no sistema, para nada ficar só na memória."
+  ],
+  [
+   "ed1100d7",
+   "As vendas e o lucro do dia aparecem no seu celular, mesmo longe da padaria."
+  ],
+  [
+   "05968dba",
+   "Olá! Eu sou o Sexta-feira, da Agá Érre Smart. Vou te mostrar o sistema para estúdio de beleza."
+  ],
+  [
+   "a44307b8",
+   "Se você já passou por isto, este sistema é para você. Horário marcado perdido no WhatsApp. Cartão de papel que a cliente esquece. Mês que acaba sem saber o lucro."
+  ],
+  [
+   "c88a3a79",
+   "Você vê cada cliente, o serviço e quanto tempo ele ocupa. Se precisar, fecha um horário com um toque."
+  ],
+  [
+   "7d25a204",
+   "As marcas do cartão fidelidade ficam no sistema, junto com a última visita e o próximo horário."
+  ],
+  [
+   "dcf452ce",
+   "Entradas, gastos e a taxa da maquininha. E a meta do mês mostra quanto ainda falta."
+  ],
+  [
+   "12739b6b",
+   "A implantação sai por 99 reais, com instalação e treinamento. Depois, a mensalidade é de 49 reais e 90 centavos, com suporte incluído enquanto você for cliente."
+  ],
+  [
+   "c3aa792c",
+   "Olá! Eu sou o Sexta-feira, da Agá Érre Smart. Vou te mostrar o sistema para marmoraria."
+  ],
+  [
+   "638a93dd",
+   "Se você já passou por isto, este sistema é para você. Orçamento que demora para sair. Obra sem saber em que etapa está. Cliente devendo sem ninguém lembrar."
+  ],
+  [
+   "549e89ac",
+   "Orçamentos esperando resposta, serviços fechados, produção e o que falta receber, em uma tela."
+  ],
+  [
+   "daca916d",
+   "Aguardando, medição, corte ou acabamento. Você acha qualquer serviço pelo cliente ou pela pedra."
+  ],
+  [
+   "f6e6b9e9",
+   "Granito, mármore e quartzo com foto e preço por metro quadrado, junto com cubas e acessórios."
+  ],
+  [
+   "5d5e5ae8",
+   "A implantação sai por 349 reais, com instalação e treinamento. Depois, a mensalidade é de 129 reais e 90 centavos, com suporte incluído enquanto você for cliente."
+  ],
+  [
+   "cecdff24",
+   "Olá! Eu sou o Sexta-feira, da Agá Érre Smart. Vou te mostrar o sistema para loja de celulares."
+  ],
+  [
+   "6b4b597f",
+   "Se você já passou por isto, este sistema é para você. Aparelho sem controle de imei. Cliente esperando um modelo e ninguém avisa. Lucro calculado no olho."
+  ],
+  [
+   "e657e291",
+   "Vendas de hoje, do mês, lucro e estoque. E um aviso quando chega o aparelho que um cliente estava esperando."
+  ],
+  [
+   "2a30df72",
+   "Cada aparelho com o seu número, o custo, o preço e o lucro previsto. Novo ou seminovo."
+  ],
+  [
+   "afcd5925",
+   "Escolheu o aparelho, o sistema já oferece capinha, película e acessórios."
+  ],
+  [
+   "b74ca2ae",
+   "A implantação sai por 249 reais, com instalação e treinamento. Depois, a mensalidade é de 119 reais e 90 centavos, com suporte incluído enquanto você for cliente."
+  ],
+  [
+   "9c64224d",
+   "Olá! Eu sou o Sexta-feira, da Agá Érre Smart. Vou te mostrar o sistema para ateliê de costura."
+  ],
+  [
+   "092e2803",
+   "Se você já passou por isto, este sistema é para você. Prazo anotado em papel. Prova marcada que ninguém lembra. Fotos ocupando o celular."
+  ],
+  [
+   "c6500c77",
+   "O que entregar nos próximos dias, as provas marcadas, quanto entrou e quanto falta receber."
+  ],
+  [
+   "46257242",
+   "Corte, costura, prova ou pronta. Cada encomenda com foto, prazo e valor."
+  ],
+  [
+   "bb5c5711",
+   "As fotos das peças ficam guardadas fora do celular, prontas para mostrar e postar."
+  ],
+  [
+   "dde4b33c",
+   "A implantação sai por 99 reais, com instalação e treinamento. Depois, a mensalidade é de 59 reais e 90 centavos, com suporte incluído enquanto você for cliente."
+  ],
+  [
+   "ddfdca58",
+   "Olá! Eu sou o Sexta-feira, da Agá Érre Smart. Vou te mostrar o sistema para fotos na nuvem."
+  ],
+  [
+   "073ff6fc",
+   "Se você já passou por isto, este sistema é para você. Celular sempre sem espaço. Foto do trabalho perdida. Demora para achar e mandar."
+  ],
+  [
+   "7b798dce",
+   "A foto vai para a nuvem e deixa de pesar no seu celular."
+  ],
+  [
+   "0a902ac5",
+   "As fotos ficam organizadas por mês, fáceis de achar."
+  ],
+  [
+   "69641698",
+   "Você monta um álbum e manda só o link para o cliente."
+  ],
+  [
+   "8c4c0cc3",
+   "A implantação sai por 49 reais, com instalação e treinamento. Depois, a mensalidade é de 19 reais e 90 centavos, com suporte incluído enquanto você for cliente."
+  ],
+  [
+   "3fa8fc7e",
+   "Olá! Eu sou o Sexta-feira, da Agá Érre Smart. Vou te mostrar o sistema para lanchonete e bar."
+  ],
+  [
+   "2711a5ed",
+   "Se você já passou por isto, este sistema é para você. Pedido anotado errado. Cliente esperando o cardápio. Mesa sem ninguém saber o que já saiu."
+  ],
+  [
+   "15b2cddb",
+   "O cliente abre o cardápio no próprio celular, com foto, descrição e preço."
+  ],
+  [
+   "16e99952",
+   "Ele escolhe do jeito que quer, e o pedido chega escrito, sem erro de anotação."
+  ],
+  [
+   "1cdb73f8",
+   "O garçom vê todas as mesas e sabe o que está acontecendo em cada uma."
+  ],
+  [
+   "495c8e44",
+   "A implantação sai por 199 reais, com instalação e treinamento. Depois, a mensalidade é de 89 reais e 90 centavos, com suporte incluído enquanto você for cliente."
+  ],
+  [
+   "ff3ab084",
+   "Olá! Eu sou o Sexta-feira, da Agá Érre Smart. Vou te mostrar o sistema para provedor de internet."
+  ],
+  [
+   "cdc27140",
+   "Se você já passou por isto, este sistema é para você. Cliente sem sinal e ninguém sabe. Fatura atrasada sem controle. Técnico sem a informação na mão."
+  ],
+  [
+   "cca93a4f",
+   "O que precisa de atenção hoje aparece logo na abertura."
+  ],
+  [
+   "9d9ae68a",
+   "Uma tela para acompanhar a rede. Nesta demonstração, os dados são de exemplo."
+  ]
+ ]
+}

@@ -95,6 +95,7 @@
     ${ps.length ? `<p class="mc-l">Cores tiradas da sua logo</p><div class="mc-pals" role="radiogroup" aria-label="Cores da marca">${ps.map((p, i) => { const on = at === p.cor + '|' + p.amb; return `<button class="mc-pal ${on ? 'on' : ''}" role="radio" aria-checked="${on}" style="--c:${esc(p.cor)};--a:${esc(p.amb)}" onclick="pcMarca.cor(${i})"><i></i>${esc(p.nome)}</button>`; }).join('')}</div>` : logo ? `<button class="btn" onclick="pcMarca.tirar(this)">Tirar as cores da logo</button>` : ''}
     <p class="mc-l">Fundo</p><div class="mc-seg" role="radiogroup" aria-label="Fundo">${FUNDOS.map(([v, t, s]) => { const on = (L.fundo || 'vidro') === v; return `<button role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" onclick="pcMarca.fundo('${v}')">${t}<small>${s}</small></button>`; }).join('')}</div>
     ${(L.fundo || 'vidro') !== 'liso' ? `<p class="mc-l">Transparência do vidro</p><div class="mc-seg" role="radiogroup" aria-label="Transparência">${[30, 50, 70].map(v => { const on = (L.transp || 50) === v; return `<button role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" onclick="pcMarca.transp(${v})">${v}%<small>${v === 30 ? 'mais fechado' : v === 50 ? 'padrão' : 'mais aberto'}</small></button>`; }).join('')}</div>` : ''}
+    ${window.PCCaixa && modOn('monte') && modOn('embala') && S.produtos.some(p => p.monte && p.monte !== 'pastel') ? `<p class="mc-l">Cor da embalagem</p><div class="mc-seg" role="radiogroup" aria-label="Cor da embalagem">${[['kraft', 'Parda', 'papel comum'], ['branca', 'Branca', ''], ['preta', 'Preta', '']].map(([v, t, s]) => { const on = (L.embCor || 'kraft') === v; return `<button role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" onclick="pcMarca.emb('${v}')">${t}${s ? `<small>${s}</small>` : ''}</button>`; }).join('')}</div>` : ''}
     </div>`;
   };
   const guarda = (msg) => { save(); aplicar(); render(); if (msg) toast(msg); };
@@ -114,7 +115,8 @@
     cor(i) { const p = (S.loja.paletas || [])[i]; if (!p) return; S.loja.cor = p.cor; S.loja.amb = p.amb; guarda('Cor: ' + p.nome); },
     async tirar(b) { if (b) { b.disabled = true; b.textContent = 'Tirando as cores…'; } try { const ps = await HRCores.paletasDaLogo(im('logo')); if (!ps.length) { toast('A logo não tem cor para usar'); return render(); } S.loja.paletas = ps; S.loja.cor = ps[0].cor; S.loja.amb = ps[0].amb; guarda('Cores aplicadas'); } catch (e) { toast('Não deu para ler a logo'); render(); } },
     fundo(v) { S.loja.fundo = v; guarda(); },
-    transp(v) { S.loja.transp = v; guarda(); }
+    transp(v) { S.loja.transp = v; guarda(); },
+    emb(v) { S.loja.embCor = v; guarda(); }
   };
   function reduz(arq, lado) {
     return new Promise((ok, no) => {

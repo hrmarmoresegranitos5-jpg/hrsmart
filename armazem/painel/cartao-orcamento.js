@@ -14,9 +14,9 @@ function quebra(ctx, txt, maxW) {
   return linhas;
 }
 
-// paleta inspirada no orçamento da HR Mármores: fundo escuro, dourado, serifa no título
-const BG = '#0d0d12', PANEL = '#17171d', GOLD = '#C9A84C', CREAM = '#F4EFE8', SOFT = '#9a958d', RED = '#C9A84C';
-const SERIF = `Georgia, 'Times New Roman', serif`;
+// paleta inspirada no orçamento da HR Mármores: fundo escuro e prata da loja
+const BG = '#121213', PANEL = '#1e1e20', GOLD = '#E6E6E8', CREAM = '#F1F1F1', SOFT = '#a5a5aa', RED = '#E6E6E8';
+const SERIF = FONT;
 
 const ML = 80, MR = W - 80;
 
@@ -50,7 +50,7 @@ export function desenhaCartao(d) {
   ctx.textBaseline = 'top';
   const txt = (t, x, y, font, cor, align = 'left', ls = 0) => { ctx.font = font; ctx.fillStyle = cor; ctx.textAlign = align; if ('letterSpacing' in ctx) ctx.letterSpacing = ls + 'px'; ctx.fillText(t, x, y); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; ctx.textAlign = 'left'; };
 
-  // cabeçalho: logo, loja e contatos; título em serifa
+  // cabeçalho: logo, loja e contatos; título
   if (d.logo) ctx.drawImage(d.logo, ML, 70, 150, 150);
   txt(d.loja, ML + 190, 92, `700 50px ${SERIF}`, CREAM, 'left', 1);
   if (d.tagline) txt(d.tagline, ML + 190, 160, `400 20px ${FONT}`, GOLD, 'left', 3);

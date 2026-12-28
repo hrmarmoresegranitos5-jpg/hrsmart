@@ -10,6 +10,7 @@ Este repositório guarda todos os sistemas da HR Smart publicados no GitHub Page
 | `unhas/` | Sistema do estúdio de unhas (agenda online, clientes, caixa) — `/estudios/{bid}` | `/hrsmart/unhas/` |
 | `marmoraria/` | Sistema de marmoraria (orçamento, catálogo, produção) — `/marmorarias/{bid}` | `/hrsmart/marmoraria/` |
 | `atelie/` | Sistema de ateliê (encomendas, medidas, tecidos, fotos na nuvem) — `/atelies/{bid}` | `/hrsmart/atelie/` |
+| `fotos/` | Fotos na nuvem, para qualquer negócio (gerado de `atelie/` por `ferramentas/gerar-fotos-app.py`) — `/atelies/{bid}` com `geral` | `/hrsmart/fotos/` |
 | `fotos-worker/` | Cloudflare Worker + R2 das fotos do ateliê | a publicar |
 | `desktop-barbearia/` | Programa do Windows (Electron) gerado pelo GitHub Actions | release `barbearia-v1.1.0` |
 | `avisos-worker/` | Cloudflare Worker de notificações push (`hrsmart-avisos`) | workers.dev |

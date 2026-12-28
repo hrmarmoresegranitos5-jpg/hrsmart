@@ -15,7 +15,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
-import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -30,10 +29,8 @@ import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.util.function.Consumer;
 
-import ai.picovoice.eagle.EagleProfile;
-import ai.picovoice.eagle.EagleProfiler;
 
-/** Tela da Sexta-feira: a mesma página do site, com o ouvido e a voz do celular. */
+/** Tela do Sexta-feira: a mesma página do site, com o ouvido e a voz do celular. */
 public class MainActivity extends Activity {
     static volatile boolean visivel;
     static volatile boolean cancelarCadastro;
@@ -146,7 +143,7 @@ public class MainActivity extends Activity {
     @SuppressLint("BatteryLife")
     void pedirBateria() {
         PowerManager pm = getSystemService(PowerManager.class);
-        if (pm.isIgnoringBatteryOptimizations(getPackageName())) { js("window.sextaAviso&&sextaAviso('Já está liberado: o Android não vai desligar a Sexta-feira.')"); return; }
+        if (pm.isIgnoringBatteryOptimizations(getPackageName())) { js("window.sextaAviso&&sextaAviso('Já está liberado: o Android não vai desligar o Sexta-feira.')"); return; }
         try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); }
         catch (Exception e) { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
     }
@@ -173,49 +170,69 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---------- cadastrar a voz do Hangel (Eagle) ----------
+    // ---------- cadastrar a voz do Hangel ----------
+    private static final int CHAMADAS = 6;
+
+    /** 1) 20 s falando à vontade; 2) seis pedidos curtos começando com "Sexta-feira". Guarda só os números da voz, nunca a gravação. */
     void cadastrarVoz() {
-        String chave = Acoes.prefs(this).getString("pico", "");
-        if (chave.isEmpty()) { js("window.sextaVozFim&&sextaVozFim(false,'Coloque a chave da Picovoice primeiro')"); return; }
-        if (!temMic()) { ligarDepoisDaPermissao = false; requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, PEDIDO_PERMISSAO); return; }
+        if (!temMic()) { ligarDepoisDaPermissao = false; requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, PEDIDO_PERMISSAO); js("window.sextaVozFim&&sextaVozFim(false,'Libere o microfone e toque de novo')"); return; }
         final boolean voltar = EscutaService.inst != null;
         if (voltar) stopService(new Intent(this, EscutaService.class));
         cancelarCadastro = false;
         new Thread(() -> {
-            EagleProfiler pr = null; AudioRecord ar = null; String erro = null; boolean ok = false;
+            AudioRecord ar = null; String erro = null; boolean ok = false;
             try {
+                passo(0, "Preparando…");
                 Thread.sleep(voltar ? 900 : 100);
-                pr = new EagleProfiler.Builder().setAccessKey(chave).build(this);
-                int sr = pr.getSampleRate(), fl = Math.max(pr.getFrameLength(), 512) * 4;
+                org.vosk.Model m = Modelos.fala(this); org.vosk.SpeakerModel sm = Modelos.voz(this);
+                int sr = OuvidoVosk.TAXA, fl = OuvidoVosk.QUADRO;
                 ar = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
-                        Math.max(AudioRecord.getMinBufferSize(sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), fl * 4));
+                        Math.max(AudioRecord.getMinBufferSize(sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), fl * 32));
                 ar.startRecording();
-                short[] f = new short[fl];
-                long fim = System.currentTimeMillis() + 90_000;
-                float pct = 0;
-                while (!cancelarCadastro && pct < 100f && System.currentTimeMillis() < fim) {
+                java.util.List<double[]> vozes = new java.util.ArrayList<>();
+                short[] f = new short[fl], longa = new short[sr * 20], curta = new short[sr * 7];
+                int n = 0, nc = 0, fala = 0, silencio = 0, chamadas = 0; double ruido = 200;
+                long fim = System.currentTimeMillis() + 180_000;
+                passo(1, "Fale à vontade, perto do celular: conte o seu dia ou leia uma mensagem");
+                while (!cancelarCadastro && chamadas < CHAMADAS && System.currentTimeMillis() < fim) {
                     int lido = 0;
                     while (lido < fl) { int r = ar.read(f, lido, fl - lido); if (r <= 0) break; lido += r; }
-                    if (lido < fl) continue;
-                    pct = pr.enroll(f);
-                    final int p = Math.round(pct);
-                    js("window.sextaVozProgresso&&sextaVozProgresso(" + p + ")");
+                    if (lido < fl) throw new Exception("o microfone parou");
+                    double q = 0; for (short x : f) q += (double) x * x; double r = Math.sqrt(q / fl);
+                    ruido = r < ruido ? ruido * 0.9 + r * 0.1 : ruido * 0.998 + Math.min(r, 3000) * 0.002;
+                    boolean voz = r > Math.max(150, ruido * 2.2);
+                    if (n < longa.length) {   // parte 1: junta só o que tem voz
+                        silencio = voz ? 0 : silencio + 1;
+                        if (voz || silencio < sr / fl / 3 && n > 0) { int k = Math.min(fl, longa.length - n); System.arraycopy(f, 0, longa, n, k); n += k; if (n % (fl * 16) < fl) passo(1 + n * 54 / longa.length, null); }
+                        if (n >= longa.length) {
+                            double[] v = OuvidoVosk.voz(m, sm, longa); if (v == null) throw new Exception("ouvi pouca voz, fale mais perto");
+                            vozes.add(OuvidoVosk.norma(v)); silencio = 0; passo(55, "Agora diga: “Sexta-feira, quem está devendo?”");
+                            while (ar.read(f, 0, fl, AudioRecord.READ_NON_BLOCKING) > 0) { }   // joga fora o que entrou enquanto conferia
+                        }
+                        continue;
+                    }
+                    if (voz) { fala++; silencio = 0; } else if (fala > 0) silencio++;
+                    if (fala == 0) { nc = 0; System.arraycopy(f, 0, curta, 0, fl); nc = fl; continue; }   // guarda o quadro logo antes da voz
+                    if (nc + fl <= curta.length) { System.arraycopy(f, 0, curta, nc, fl); nc += fl; }
+                    if (silencio < sr / fl * 8 / 10 && nc + fl <= curta.length) continue;
+                    if (fala > sr / fl * 8 / 10) {   // pelo menos 0,8 s de voz
+                        short[] c = java.util.Arrays.copyOf(curta, nc); double[] v = OuvidoVosk.voz(m, sm, c);
+                        if (v != null) { vozes.add(OuvidoVosk.norma(v)); chamadas++; passo(55 + chamadas * 45 / CHAMADAS, chamadas >= CHAMADAS ? "Pronto!" : FRASES[chamadas % FRASES.length]); }
+                        while (ar.read(f, 0, fl, AudioRecord.READ_NON_BLOCKING) > 0) { }
+                    }
+                    fala = 0; silencio = 0; nc = 0;
                 }
-                if (pct >= 100f) {
-                    try { pr.flush(); } catch (Exception ignored) { }
-                    EagleProfile perfil = pr.export();
-                    Acoes.prefs(this).edit().putString("perfil", Base64.encodeToString(perfil.getBytes(), Base64.NO_WRAP)).putBoolean("soMinha", true).apply();
-                    perfil.delete();
+                if (chamadas >= CHAMADAS) {
+                    Acoes.prefs(this).edit().putString("perfilV", OuvidoVosk.escrever(OuvidoVosk.media(vozes))).putBoolean("soMinha", true).apply();
                     ok = true;
                 } else erro = cancelarCadastro ? "Cancelado" : "Não deu tempo. Fale mais perto do celular e tente de novo";
-            } catch (Exception e) { erro = "Não consegui: " + e.getMessage(); }
-            finally {
-                if (ar != null) { try { ar.stop(); } catch (Exception ignored) { } ar.release(); }
-                if (pr != null) pr.delete();
-            }
-            final boolean fOk = ok; final String fErro = erro == null ? "" : erro.replace("'", " ");
+            } catch (Exception | LinkageError e) { android.util.Log.e("Sexta", "cadastro", e); erro = "Não consegui: " + e.getMessage(); }
+            finally { if (ar != null) { try { ar.stop(); } catch (Exception ignored) { } ar.release(); } }
+            final boolean fOk = ok; final String fErro = erro == null ? "" : erro.replace("'", " ").replace("\n", " ").replace("\\", " ");
             js("window.sextaVozFim&&sextaVozFim(" + fOk + ",'" + fErro + "')");
             if (voltar || Acoes.prefs(this).getBoolean("ouvir", false)) MAIN.post(this::iniciarServico);
         }, "sexta-cadastro").start();
     }
+    private static final String[] FRASES = {"Agora diga: “Sexta-feira, quem está devendo?”", "Diga: “Sexta-feira, liga a lanterna”", "Diga: “Sexta-feira, me dá um resumo do dia”", "Diga: “Sexta-feira, abre o painel”", "Diga: “Sexta-feira, anota um recado pra mim”", "Só mais uma: “Sexta-feira, bom dia”"};
+    private static void passo(int pct, String txt) { js("window.sextaVozProgresso&&sextaVozProgresso(" + pct + (txt == null ? "" : ",'" + txt + "'") + ")"); }
 }

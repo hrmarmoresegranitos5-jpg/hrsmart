@@ -1,0 +1,17 @@
+# Liga o Ajudante do PC num Windows de verdade e usa cada função que não desliga a máquina. Fotos e relatório ficam na aba Actions.
+name: Sexta-feira · Ajudante no Windows
+on:
+  push:
+    paths: ['sexta/ajudante/**', 'testes/sexta-ajudante-windows.py', '.github/workflows/sexta-ajudante.yml']
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env: { PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python testes/sexta-ajudante-windows.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: ajudante-windows, path: resultado }

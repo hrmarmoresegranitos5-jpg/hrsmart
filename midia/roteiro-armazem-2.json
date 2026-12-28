@@ -1,0 +1,33 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+15%",
+ "tom": "+7Hz",
+ "falas": [
+  ["abre", "Armazém da Grife! Este sistema foi feito pra você! Olha só tudo o que ele faz!"],
+  ["site", "O seu site, aberto vinte e quatro horas, com foto, preço e parcela!"],
+  ["peca", "O cliente escolhe a cor, o tamanho, e só compra o que tem no estoque!"],
+  ["avise", "Acabou? Ele toca em avise-me, e o contato fica guardado pra você!"],
+  ["pede", "Fechou a sacola, o pedido já sai pronto pro seu WhatsApp!"],
+  ["chega", "E cai no seu painel na mesma hora! Confirmou, o estoque baixa sozinho!"],
+  ["avalia", "O cliente avalia a loja, e a foto só entra no site se você aprovar!"],
+  ["vende", "No balcão, bipou, vendeu! Ele calcula as parcelas, e mostra quanto cai na sua conta!"],
+  ["divide", "Metade no Pix, metade no dinheiro? Divide na hora!"],
+  ["cupom", "E o cupom já sai na impressora, com o nome da sua loja!"],
+  ["orca", "Pediram preço? Manda o orçamento com foto no WhatsApp! Fechou? Vira venda com um toque!"],
+  ["troca", "Trocou? A peça volta pro estoque sozinha!"],
+  ["rede", "Caiu a internet? Continua vendendo! Depois sobe tudo sozinho!"],
+  ["nota", "Chegou mercadoria? Tira foto da nota, e a inteligência artificial lê tudo pra você!"],
+  ["etiq", "E a etiqueta com código de barras já sai pronta!"],
+  ["preco", "Colocou o custo e a margem, o preço de venda sai na hora!"],
+  ["estoque", "Está acabando? O sistema avisa, por tamanho e por cor!"],
+  ["carne", "Vende no carnê? Ele mostra quem deve, quem atrasou, e já cobra pelo WhatsApp!"],
+  ["papel", "Imprime carnê e promissória, e dá até pra ligar o boleto automático!"],
+  ["niver", "Cliente fez aniversário? Manda parabéns com presente!"],
+  ["placa", "Encostou o celular na plaquinha, abre o seu cartão digital!"],
+  ["caixa", "No fim do dia, o caixa fecha certinho, até o último centavo!"],
+  ["lucro", "E no fim do mês, você sabe quanto vendeu, e quanto lucrou de verdade!"],
+  ["gente", "Vê os melhores clientes, quem sumiu, e a comissão de cada vendedor!"],
+  ["liga", "E liga só o que você usar!"],
+  ["fim", "Tudo com a sua marca, e do seu jeito! Agá érre Smart! Bora começar?"]
+ ]
+}
