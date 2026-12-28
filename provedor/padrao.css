@@ -8,7 +8,7 @@ html.teclado :is(#mn,#semnet){display:none}
 .md{gap:12px}.md>i{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:14px;background:var(--vj-campo);color:var(--suave);transition:background .2s,color .2s}.md>span{flex:1}.md.on>i{background:var(--bomf);color:var(--bom)}.md>i svg{width:21px;height:21px}
 .rdp{margin-top:26px;padding:18px 4px 0;border-top:1px solid var(--borda);font-size:14.5px;color:var(--suave)}.rdp b{color:var(--tinta)}.rdp p{margin:4px 0 6px}.rdp a,#avi a,.ch a{color:inherit;text-decoration:underline;text-underline-offset:3px}.rdp a{display:inline-flex;align-items:center;min-height:44px}
 #ld .irb{border:1px solid var(--borda);margin-bottom:8px}#ld kbd{margin-left:auto;font:600 14px Archivo;color:var(--suave)}
-#ld{overflow-y:auto;scrollbar-width:thin}.hr-segure{width:100%}.hr-segure.perigo{color:var(--mal);border-color:currentColor}
+#ld{overflow-y:auto;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--tinta) 28%,transparent) transparent}.hr-segure{width:100%}.hr-segure.perigo{color:var(--mal);border-color:currentColor}
 main .k[data-a]{cursor:pointer}.gi{width:22px;height:22px}
 .hrt-cab,.hrt-cc em{font-size:14px!important}.vel small{font-size:14px}.li small .atr{display:inline;color:var(--mal);font-weight:680}
 @media(max-width:899px){.dois>*+*{margin-top:10px}}

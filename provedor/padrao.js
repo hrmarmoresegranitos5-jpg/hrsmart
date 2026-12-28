@@ -1,7 +1,7 @@
 /* Provedor no Padrão HR: ajuda de cada tela, funções liga/desliga, "Ir para", LGPD (meus dados, apagar, cópia), CPF no carnê, avisos no lugar certo e teclado do celular. */
 (function () {
   'use strict';
-  const { P, S, LD, G, I, T, A, B, U, D, L, DIA, av, x, R, abre, fecha, render, diz, zap, ir, card, cli, eu, nm, hj, dt, primeiro, usados, vazio, $ } = window.PROV, E = window.EXTRA, h = document.documentElement, fo = $('#folha'), VERSAO = 9;
+  const { P, S, LD, G, I, T, A, B, U, D, L, DIA, av, x, R, abre, fecha, render, diz, zap, ir, card, cli, eu, nm, hj, dt, primeiro, usados, vazio, $ } = window.PROV, E = window.EXTRA, h = document.documentElement, fo = $('#folha'), VERSAO = 10;
   const le = k => { try { return localStorage.getItem(k); } catch { return null; } }, poe = (k, v) => { try { localStorage.setItem(k, v); } catch { } }, calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
   Object.assign(G, { escudo: '<path d="M12 3l7 3v5.500c0 4.500-3 7.800-7 9.500-4-1.700-7-5-7-9.500V6z"/><path d="M9 12l2.200 2.200L15.200 10"/>', baixa: '<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>', lixo: '<path d="M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13"/>' });
   if (window.HRCliente) HRCliente.demo = true;
