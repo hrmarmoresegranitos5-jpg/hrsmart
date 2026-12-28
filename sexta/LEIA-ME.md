@@ -4,7 +4,7 @@ Endereço: **hrsmart.app.br/sexta/** (demo: `?demo`). Helena continua sendo da H
 
 - **Ouvir**: reconhecimento de voz do Chrome/Edge (`webkitSpeechRecognition`, pt-BR, contínuo). Palavra de chamada "Sexta-feira" (`CHAMADA`); sem resto da frase, bipa e espera 9 s pelo comando.
 - **Entender**: Gemini grátis com ferramentas (`FERR`); chave só no aparelho (`sx_ia_chave`). Sem chave, `semIA()` entende os pedidos principais.
-- **Falar**: `speechSynthesis` (voz pt-BR escolhida em Ajustes). O microfone pausa enquanto ela fala.
+- **Falar**: voz própria no aparelho (`kit/voz/`), voz natural do Gemini se ele escolher, voz do aparelho só se ele escolher. O microfone pausa enquanto ele fala.
 - **Dados**: os mesmos do painel (`/hrsm`, `/hrsm_clientes`, `/hrsm_cobrancas`, `/hrsm_pedidos`), login Google só para admins de `hrsm/config`. Grava pelas mesmas contas do painel (`painel/js/regras.js`), sempre depois do "sim".
 - **O que ele faz no painel** (`js/acoes.js`): dar baixa (Pix, dinheiro, cartão, em parte, tudo, ou troca por produto), desfazer, consultar, cadastrar e mudar cliente, cobrança avulsa, mudar ou cancelar cobrança, recibo, responder pedido, prospecção, suspender ou liberar sistema e relatório do mês. Antes de gravar, relê a cobrança na nuvem para não lançar duas vezes.
 - **Dia a dia**: `meu_dia` (cobrar, chamar, pedidos, lembretes), `cobrar_todos` (um sim por cliente; "não" pula, "para" encerra; quem já foi cobrado hoje fica fora) e lembretes em `/hrsm/config.lembretes`, os mesmos no celular e no notebook. O aviso na hora só toca com o Sexta-feira aberto; o botão leva para a Google Agenda. `ATALHOS` em `sexta.js`: pedidos comuns respondidos na hora, sem a IA.

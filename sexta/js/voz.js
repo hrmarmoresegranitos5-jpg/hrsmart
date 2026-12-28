@@ -1,7 +1,7 @@
-// Voz do Sexta-feira. Ordem: 1) fala já gravada (Antônio, sexta/voz) 2) voz natural do Gemini, com a chave dele 3) quem chamou usa a voz do aparelho.
+// Voz do Sexta-feira: fala já gravada (sexta/voz), voz própria que roda no aparelho (kit/voz, sem limite) ou voz natural do Gemini. Voz do Google só se ele escolher.
 // O som passa por um medidor: a esfera se mexe com a voz de verdade.
 const PASTA = new URL('../voz/', import.meta.url).href;
-export const VOZES = [['Charon', 'Sereno'], ['Orus', 'Firme'], ['Algieba', 'Suave'], ['Iapetus', 'Claro']];
+export const VOZES = [['propria', 'Própria do Sexta-feira (sem limite)'], ['Charon', 'Sereno'], ['Orus', 'Firme'], ['Algieba', 'Suave'], ['Iapetus', 'Claro']];
 const MODELOS = ['gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
 let ctx = null, atual = null, vez = 0, lista = null, descanso = 0; const prontas = new Map(), fora = new Set();
 // o que a voz lê errado, escrito como se fala (a tela continua normal): HR virava "hora"
@@ -33,6 +33,33 @@ export async function falarGravada(texto, o) {
     lista = lista || await fetch(PASTA + 'lista.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []); if (!lista.includes(c) || !await liberada()) return false;
     const r = await fetch(`${PASTA}${c}.mp3`); if (!r.ok) return false; return tocar(await ctx.decodeAudioData(await r.arrayBuffer()), eu, o);
   } catch { return false; }
+}
+// valor, data e hora do jeito que se fala: "R$ 1.250,50" → "1250 reais e 50 centavos", "22/12" → "22 de dezembro", "15:30" → "15 e 30"
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+export const lido = t => paraFala(t).replace(/Agá Érre/g, 'ága érre').replace(/\u00a0/g, ' ')
+  .replace(/R\$\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?/g, (_, r, c) => { r = +r.replace(/\./g, ''); c = +c || 0; const a = r ? `${r} ${r === 1 ? 'real' : 'reais'}` : '', b = c ? `${c} ${c === 1 ? 'centavo' : 'centavos'}` : ''; return [a, b].filter(Boolean).join(' e ') || 'zero reais'; })
+  .replace(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/g, (x, d, m, y) => MESES[m - 1] && d <= 31 ? `${+d === 1 ? 'primeiro' : +d} de ${MESES[m - 1]}${y ? ` de ${y}` : ''}` : x)
+  .replace(/\b(\d{1,2})(?:h|:)(\d{2})\b/g, (_, h, m) => +m ? `${+h} e ${+m}` : `${+h} ${+h === 1 ? 'hora' : 'horas'}`).replace(/\b(\d{1,2})h\b/g, (_, h) => `${+h} ${+h === 1 ? 'hora' : 'horas'}`)
+  .replace(/(\d)\s*%/g, '$1 por cento').replace(/\b(\d+)x\b/g, '$1 vezes').replace(/(\d)\.(?=\d{3}\b)/g, '$1').replace(/\bIAs?\b/g, 'i á').replace(/\bWhatsApp\b/gi, 'uóts-ap').replace(/\bPix\b/gi, 'pics').replace(/[“”"*_#`>()]/g, ' ').replace(/ · |\n+/g, '. ').replace(/\s+/g, ' ').trim();
+// a voz própria baixa uma vez (cerca de 25 MB) e fica guardada no aparelho
+let trab = null, num = 0; const espera = new Map(), avisos = new Set(); export let vozPronta = false;
+export const aoBaixarVoz = f => avisos.add(f);
+function trabalhador() {
+  if (trab) return trab; const u = new URL('../../kit/voz/trabalhador.js?v=1', import.meta.url).href;
+  trab = new Worker(URL.createObjectURL(new Blob([`import ${JSON.stringify(u)};`], { type: 'text/javascript' })), { type: 'module' });   // por blob ele usa o sw.js desta página e abre sem internet
+  trab.onmessage = ({ data: d }) => { if (d.baixando != null) return avisos.forEach(f => f(d.baixando)); if (!d.erro && !vozPronta) { vozPronta = true; avisos.forEach(f => f(100)); } const e = espera.get(d.id); espera.delete(d.id); e?.(d); };
+  trab.onerror = () => { trab = null; espera.forEach(f => f({ erro: 1 })); espera.clear(); }; return trab;
+}
+const gera = (texto, ritmo) => new Promise(ok => { const id = ++num; espera.set(id, ok); try { trabalhador().postMessage({ id, texto, ritmo }); } catch { espera.delete(id); ok({ erro: 1 }); } });
+export const prepararVoz = () => vozPronta ? Promise.resolve(true) : gera('').then(d => !d.erro);
+// fala frase por frase: a primeira sai logo e as outras vão sendo feitas enquanto ele fala
+export async function falarPropria(texto, { ritmo = 1, fim, ...o }) {
+  calarVoz(); const eu = vez; if (!vozPronta || !await liberada()) return false; if (eu !== vez) return true;
+  const fr = (lido(texto).match(/[^.!?;]+[.!?;]*/g) || []).map(x => x.trim()).filter(x => /[\wà-ú]/i.test(x)); if (!fr.length) return false;
+  const sons = fr.map(x => gera(x, ritmo)), p = await sons[0]; if (eu !== vez) return true; if (p.erro) return false;
+  const buf = d => { const b = ctx.createBuffer(1, d.som.length + 2600, d.hz); b.copyToChannel(d.som, 0); return b; };
+  const toca = async i => { if (eu !== vez) return; if (i >= sons.length) return fim?.(); const d = await sons[i]; if (eu !== vez) return; if (d.erro) return toca(i + 1); tocar(buf(d), eu, { ...o, fim: () => toca(i + 1) }); };
+  toca(0); return true;
 }
 export async function falarNatural(texto, { chave, voz = 'Charon', ...o }) {
   texto = paraFala(texto);

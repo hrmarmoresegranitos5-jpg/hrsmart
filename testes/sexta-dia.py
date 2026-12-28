@@ -11,7 +11,7 @@ with sync_playwright() as p:
     def abre(w=390, h=844, chave=False, tema='dark', hora='2026-12-28T10:00:00-03:00'):
         c = b.new_context(viewport={'width': w, 'height': h}, color_scheme=tema, reduced_motion='reduce', locale='pt-BR', timezone_id='America/Bahia', service_workers='block', device_scale_factor=2 if w < 900 else 1); g = c.new_page(); g.er = []; g.ia = []; g.on('pageerror', lambda e: g.er.append(str(e)))
         g.clock.install(time=datetime.fromisoformat(hora)); c.route('**/fonts.g*/**', lambda r: r.abort()); c.route('**/generativelanguage.googleapis.com/**', lambda r: (g.ia.append(1), r.abort()))
-        g.add_init_script("window.ABRIU=[];window.open=u=>{ABRIU.push(String(u));return {}};localStorage.sx_voz_ia='nao'" + (";localStorage.sx_ia_chave='x'" if chave else ''))
+        g.add_init_script("window.ABRIU=[];window.open=u=>{ABRIU.push(String(u));return {}};localStorage.sx_voz_ia='aparelho'" + (";localStorage.sx_ia_chave='x'" if chave else ''))
         g.goto('http://localhost:8765/sexta/?demo'); g.wait_for_selector('.nucleo-tela'); return g
     def diz(g, t):
         g.fill('#txt', t); g.press('#txt', 'Enter'); g.clock.run_for(600); g.wait_for_timeout(250); return g.evaluate("[...document.querySelectorAll('.msg.sx .b')].slice(-1)[0]?.innerText||''")
