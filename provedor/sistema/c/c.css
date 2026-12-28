@@ -7,3 +7,4 @@ main{max-width:520px;padding:calc(16px + env(safe-area-inset-top)) 16px 40px}.in
 .cc{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;font-weight:650}.er{margin-top:10px;padding:10px 13px;border-radius:14px;background:var(--malf);color:var(--mal);font-weight:620}.pe{margin-top:26px;text-align:center;font-size:14px;color:var(--suave)}.pe a{color:inherit;display:inline-block;padding:12px}
 .nt{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}.nt button{min-height:54px;border-radius:14px;border:1px solid var(--borda);font-size:20px;font-weight:740;text-align:center}.nt .on{background:var(--pri);color:var(--prit)}
 .fora{position:absolute;left:-9999px}.c.vai{margin-top:12px}main .g2 .b{padding:0 8px}
+main .b.g+.c{margin-top:14px}

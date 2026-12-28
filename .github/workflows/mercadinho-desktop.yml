@@ -23,7 +23,7 @@ jobs:
       - name: Instalar Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Instalar dependências
         run: npm install
@@ -31,9 +31,19 @@ jobs:
       - name: Gerar os instaladores (geral + com a marca de cada cliente)
         run: npm run dist
 
+      # Instala a versão que está com os clientes, guarda um dado, instala a nova por cima e confere se abre e se o dado continua lá
+      - name: Atualizar por cima da versão antiga
+        shell: bash
+        run: |
+          gh release download mercadinho-app -p Mercadinho-HR-Smart-Instalador.exe -D antigo
+          node ../testes/programa-windows.mjs antigo/Mercadinho-HR-Smart-Instalador.exe dist/Mercadinho-HR-Smart-Instalador.exe "$(node -p "require('./package.json').version")"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       # Release fixa "mercadinho-app" (link sempre igual) e sem marcar como "latest",
       # pra não trocar o link do programa da barbearia (releases/latest)
       - name: Publicar em Releases
+        if: github.ref == 'refs/heads/main'   # ramo de teste gera e confere, mas não chega nos clientes
         shell: bash
         run: |
           VER=$(node -p "require('./package.json').version")

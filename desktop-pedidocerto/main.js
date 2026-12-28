@@ -83,7 +83,7 @@ async function restaurar() {
 
 // Importar o cardápio do Anota AI: o dono copia o link do cardápio e escolhe no menu
 async function importarDoAnota() {
-  const link = (clipboard.readText() || '').trim().split(/\s+/).find(t => /^https:\/\/(app|pedido)\.anota\.ai\//i.test(t));
+  const link = (await clipboard.readText() || '').trim().split(/\s+/).find(t => /^https:\/\/(app|pedido)\.anota\.ai\//i.test(t));
   if (!link) return dialog.showMessageBox(win, { type: 'info', title: 'Importar do Anota AI', message: 'Copie o link do cardápio primeiro', detail: 'É o link que a lanchonete manda para os clientes pedirem (começa com https://app.anota.ai/ ou https://pedido.anota.ai/).\n\nNo WhatsApp: segure em cima do link › Copiar. Depois volte aqui e escolha de novo "Importar cardápio do Anota AI".' });
   if (!srv.estado()) return dialog.showMessageBox(win, { type: 'info', message: 'Abra o sistema uma vez antes de importar.' });
   const ok = await dialog.showMessageBox(win, { type: 'question', buttons: ['Cancelar', 'Ler o cardápio'], defaultId: 1, cancelId: 0, title: 'Importar do Anota AI', message: 'Ler o cardápio deste link?', detail: link + '\n\nLeva de 1 a 3 minutos (abre cada produto para pegar tamanhos e adicionais). Precisa de internet.' });

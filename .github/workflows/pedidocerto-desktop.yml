@@ -7,6 +7,7 @@ on:
       - 'pedidocerto/**'
       - 'pedidocerto-worker/regras.js'
       - '.github/workflows/pedidocerto-desktop.yml'
+      - 'testes/programa-windows.mjs'
   workflow_dispatch:
 
 permissions:
@@ -25,7 +26,7 @@ jobs:
       - name: Instalar Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Instalar dependências
         run: npm install
@@ -35,6 +36,15 @@ jobs:
 
       - name: Gerar o instalador
         run: npm run dist
+
+      # Instala a versão que está com os clientes, guarda um dado, instala a nova por cima e confere se abre e se o dado continua lá
+      - name: Atualizar por cima da versão antiga
+        shell: bash
+        run: |
+          gh release download pedidocerto-app -p Pedido-Certo-Instalador.exe -D antigo
+          node ../testes/programa-windows.mjs antigo/Pedido-Certo-Instalador.exe dist/Pedido-Certo-Instalador.exe "$(node -p "require('./package.json').version")"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # Release fixa "pedidocerto-app" (link sempre igual) e sem marcar como "latest",
       # pra não trocar o link dos outros programas
