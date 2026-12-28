@@ -20,7 +20,7 @@ with sync_playwright() as P:
     p.evaluate("TELA.cob='atrasados';IR('p/cobrancas')");w();foto('cobrancas');ok(p.locator('.tcb tbody tr').count()==10,'atrasados em tabela');J("window.__r=0");p.locator('.tcb [data-a=recebi]').first.click();w();ok(p.locator('.tcb tbody tr').count()==9 and J("document.querySelector('#folha').hidden"),'Recebi na linha dá baixa sem abrir a ficha');p.keyboard.press('F4');w();ok('1 de 9' in p.inner_text('#folha'),'F4 cobra em sequência');p.keyboard.press('Escape')
     p.keyboard.press('F8');w(600);
     with p.expect_popup() as q:p.click('[data-a=janela]')
-    q=q.value;q.wait_for_selector('#vo');ok(q.url.endswith('#/v'),'Ao vivo abre em outra janela');J("ACOES.queda('Centro','18:00')");q.wait_for_function("DADOS.B.quedas.length===1",timeout=4000);ok(True,'e acompanha o que muda na principal');q.close()
+    q=q.value;q.wait_for_selector('#vo');ok(q.url.endswith('#/v'),'Ao vivo abre em outra janela');J("ACOES.queda('Centro','18:00')");q.wait_for_function("DADOS.B.quedas.filter(k=>!k.fim).length===1",timeout=4000);ok(True,'e acompanha o que muda na principal');q.close()
     p.evaluate("PROV.S.vercomo({id:'e4'})");w();p.keyboard.press('F9');w();ok('contas' not in p.url,'tecla respeita o acesso da pessoa');p.evaluate("PROV.S.vercomo({id:'e1'});DADOS.zerar();IR('p/ajustes')");w();ok(p.locator('[data-a=instalapc]').count()==1,'instalar no computador')
     p.set_viewport_size({'width':390,'height':844});p.evaluate("IR('p/clientes')");w(400);ok(p.locator('table').count()==0 and p.locator('.lst .li').count()>0,'no celular continua como era')
     for a,h in((1100,700),(1280,720),(1920,1080)):

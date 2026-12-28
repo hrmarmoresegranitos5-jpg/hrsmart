@@ -40,7 +40,7 @@
   const X = window.EXTRA = {}; // extra.js completa aqui: atendente, cuidar, crescer, ligações e perguntas
   // ---------- peças ----------
   const T = (t, c = '') => `<span class="t ${c}">${t}</span>`, av = (n, c = '') => `<i class="av ${c}" style="font-style:normal">${x(/^\d/.test(n) ? n : n.split(' ').map(p => p[0]).slice(0, 2).join(''))}</i>`;
-  const est = c => emQueda(c) && c.st === 'ativo' ? T('Sem sinal', 'mal') : c.st === 'cancelado' ? T('Saiu') : c.st === 'suspenso' ? T('Suspenso', 'mal') : conf(c) ? T('Até ' + dt(c.confia), 'at') : aberta(c) && atras(aberta(c)) ? T('Atrasado', 'at') : T('Em dia', 'bom');
+  const est = c => emQueda(c) && c.st === 'ativo' ? T('Sem sinal', 'mal') : c.st === 'cancelado' ? T('Saiu') : c.st === 'suspenso' ? T('Suspenso', 'mal') : c.st === 'pausado' ? T('Pausado', 'at') : conf(c) ? T('Até ' + dt(c.confia), 'at') : aberta(c) && atras(aberta(c)) ? T('Atrasado', 'at') : T('Em dia', 'bom');
   const stOS = o => ({ novo: T('Novo', 'at'), agendado: T('Marcado'), caminho: T('A caminho', 'at'), fazendo: T('Na casa', 'at'), feito: T('Pronto', 'bom') })[o.st], vazio = t => `<p class="c vj-cartao vz">${t}</p>`;
   const seg = (k, l) => `<div class="sg" role="tablist">${l.map(([v, t]) => `<button role="tab" aria-selected="${U[k] === v}" class="${U[k] === v ? 'on' : ''}" data-a="seg" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
   const card = (id, t, l, passos) => window.HRTour ? HRTour.card(id, { t, l, passos, }, render) : '';
