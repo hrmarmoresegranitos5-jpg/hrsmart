@@ -1,0 +1,72 @@
+// Leitor de pedidos: transforma a mensagem do WhatsApp ("2 arroz, meio quilo de carne moída e 3 coca") em itens do cadastro.
+// Não usa IA: roda no aparelho, sem custo e sem internet. O que não tem certeza vira dúvida para a pessoa escolher, nunca chute.
+export const semAcento = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const NUM = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, quinze: 15, vinte: 20, trinta: 30 };
+const PARA = new Set('de do da dos das o a os as um uma uns umas com pra para por favor pfv pf e me mim manda mande mandar quero queria gostaria preciso ver tambem mais ai la bom boa dia tarde noite oi ola opa pacote pacotes pct pacotinho pacotinhos lata latas latinha latinhas garrafa garrafas caixa caixas cx saco sacos unidade unidades und un fardo fardos bandeja bandejas litro litros lt kg kilo quilo quilos kilos g gr grama gramas pedido compra lista favor so apenas tem vc voce voces'.split(' '));
+const raiz = w => w.length > 4 && w.endsWith('oes') ? w.slice(0, -3) + 'ao' : w.length > 4 && w.endsWith('aes') ? w.slice(0, -3) + 'ao' : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w;
+export const palavras = s => semAcento(s).replace(/\barros\b/g, 'arroz').replace(/(\d)\s*(kg|g|ml|l|lt|un)\b/g, '$1$2').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(w => w && !PARA.has(w)).map(raiz);
+function perto(a, b) { // um erro de digitação em palavra de 5 letras ou mais
+  if (a === b) return true; if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1 || /\d/.test(a + b)) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++; const ra = a.slice(i), rb = b.slice(i);
+  return ra.slice(1) === rb.slice(1) || ra === rb.slice(1) || ra.slice(1) === rb || (ra.length > 1 && ra[0] === rb[1] && ra[1] === rb[0] && ra.slice(2) === rb.slice(2));
+}
+const guardado = new WeakMap();
+const ficha = p => { const k = p.nome + '|' + (p.ap || ''); let f = guardado.get(p); if (!f || f.k !== k) { f = { k, n: palavras(p.nome), a: String(p.ap || '').split(',').map(palavras).filter(x => x.length) }; guardado.set(p, f); } return f; };
+export function procura(txt, prods, max = 6) {
+  const q = palavras(txt); if (!q.length) return []; const L = [];
+  for (const p of prods) {
+    if (p.off) continue; const f = ficha(p); let pts = 0, acha = 0; const todas = f.n.concat(...f.a);
+    for (const w of q) { if (f.n.some(x => perto(w, x))) { acha++; pts += 2; } else if (todas.some(x => perto(w, x))) { acha++; pts += 1.8; } else if (w.length > 2 && todas.some(x => x.startsWith(w))) { acha++; pts += 1.2; } }
+    if (!acha) continue; const cobre = acha / q.length, inicio = perto(q[0], f.n[0]) ? .6 : 0, exato = (f.n.length === q.length && acha === q.length) || f.a.some(a => a.length === q.length && a.every((w, i) => perto(w, q[i]))) ? 1.5 : 0;
+    L.push({ p, cobre, pts: pts * cobre + inicio + exato - f.n.length * .04 - (p.falta ? .3 : 0) });
+  }
+  return L.sort((a, b) => b.pts - a.pts || a.p.nome.localeCompare(b.p.nome)).slice(0, max);
+}
+const RUIDO = /^(oi+|ola|opa|bom dia|boa tarde|boa noite|tudo bem|td bem|blz|obrigad[oa]|obg|valeu|por favor|quero fazer (um|uma) (pedido|compra)|segue (a )?(lista|pedido)|minha lista|lista|e so|so isso|e so isso|pode mandar|entrega ai|manda ai|quanto deu|quanto fica|aqui e .{2,30}|sou (a|o) .{2,30})[\s!?.,]*$/;
+const LIMPA = /^(oi+|ola|opa|bom dia|boa tarde|boa noite|tudo bem|por favor|e|ai|(eu )?(quero|queria|gostaria de|preciso de|vou querer|me ve|ve|manda|mande|me manda|manda pra mim|pode mandar|separa|separe|traz|traga|bota|coloca|coloque)( pra mim| para mim| ai)?)[\s!.,:]+/;
+export function quantidade(t) {
+  let s = semAcento(t).trim(), q = null, un = '', reais = null, m;
+  if ((m = s.match(/(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:reais|real|conto)\b(?:\s+de)?/)) || (m = s.match(/r\$\s*(\d+(?:[.,]\d{1,2})?)(?:\s+de)?/))) { reais = Math.round(parseFloat(m[1].replace(',', '.')) * 100); return { reais, resto: s.replace(m[0], ' ') }; }
+  const tira = (r, f) => { const k = s.match(r); if (!k) return false; f(k); s = s.replace(k[0], ' '); return true; };
+  // peso só conta como quantidade quando vem no começo: "2kg de tomate". Em "arroz 5kg" o 5kg é o tamanho do pacote.
+  tira(/^(\d+)\s*(?:e meio|e 1\/2)\s*(?:kg|kilos?|quilos?)\b/, k => { q = +k[1] + .5; un = 'kg'; }) || tira(/^(\d+)\s*(?:kg|kilos?|quilos?) e (?:meio|meia)\b/, k => { q = +k[1] + .5; un = 'kg'; }) || tira(/^(?:(um|uma|1)\s+)?(?:kg|kilo|quilo) e (?:meio|meia)\b/, () => { q = 1.5; un = 'kg'; })
+    || tira(/^(?:meio|1\/2|meia)\s*(?:kg|kilo|quilo)\b/, () => { q = .5; un = 'kg'; }) || tira(/^(\d+(?:[.,]\d+)?)\s*(?:kg|kilos?|quilos?)\b/, k => { q = parseFloat(k[1].replace(',', '.')); un = 'kg'; })
+    || tira(/^(\d+)\s*(?:g|gr|gramas?)\b/, k => { q = +k[1] / 1000; un = 'kg'; }) || tira(/^(?:meia duzia)\b/, () => { q = 6; }) || tira(/^(?:(\d+|uma|duas|tres)\s+)?duzias?\b/, k => { q = 12 * (NUM[k[1]] || +k[1] || 1); })
+    || tira(/^(\d+)\s*(?:x|un|und|unid\w*)?\b(?![.,]\d)/, k => { q = +k[1]; }) || tira(new RegExp('^(' + Object.keys(NUM).join('|') + ')\\b'), k => { q = NUM[k[1]]; })
+    || tira(/\s(?:x\s*(\d+)|(\d+)\s*(?:x|un|und|unid\w*))$/, k => { q = +(k[1] || k[2]); });
+  if (q && !un) tira(/^\s*(?:kg|kilos?|quilos?)\b/, () => { un = 'kg'; });
+  return { q, un, resto: s };
+}
+const PAG = [['pix', /\bpix\b/], ['dinheiro', /\b(dinheiro|especie|troco)\b/], ['debito', /\bdebito\b/], ['credito', /\bcredito\b/], ['cartao', /\bcartao\b/], ['fiado', /\b(fiado|anota na conta|na minha conta|caderno)\b/]];
+export function leMensagem(texto, prods, cli = {}) {
+  const r = { itens: [], pag: '', troco: 0, tipo: '', end: '', obs: [] }, pref = cli.pref || {};
+  let t = String(texto || '').replace(/[•●▪✅☑️*_~]+/g, ' ').replace(/(\d),(\d)/g, '$1¤$2');
+  const partes = t.split(/\n|;|,|\+|\.(?=\s|$)|(?<=\?)\s+|(?<!quilo|kilo|quilos|kilos|kg)\s+e\s+(?=\d|um[a ]|dois|duas|tres|três|quatro|cinco|seis|meio|meia|uma?\s)/i).map(x => x.replace(/¤/g, ',').replace(/^[\s\-–—.:)]+/, '').trim()).filter(Boolean);
+  let naRua = false;
+  for (const parte of partes) {
+    let s = semAcento(parte), cru = parte; if (RUIDO.test(s)) continue;
+    let m; const pg = PAG.find(x => x[1].test(s));
+    if (pg && !/^\d+\s+(?!reais)/.test(s)) { r.pag = pg[0] === 'cartao' ? r.pag || 'debito' : pg[0]; if ((m = s.match(/troco (?:pra|para|de|p\/?)\s*(?:r\$)?\s*(\d+)/))) { r.troco = +m[1] * 100; r.pag = 'dinheiro'; } continue; }
+    if (/\b(vou buscar|passo ai|vou pegar|retirar|retiro)\b/.test(s)) { r.tipo = 'retira'; continue; }
+    if (naRua && /^(casa|n[uo]?m?e?r?o?\.? ?\d|apto|ap |bloco|quadra|lote|bairro|centro|portao|portão|esquina|perto|de esquina|fundos|em cima)/.test(s)) { r.end += (r.end ? ', ' : '') + cru; continue; }
+    naRua = false;
+    if ((m = s.match(/\b(entrega\w*|endereco|rua|avenida|av|travessa|praca|loteamento|perto d[aoe]|proximo a[o]?|em frente|ao lado d[aoe])\b/)) && !/^\d+ /.test(s)) { r.tipo ||= 'entrega'; naRua = true; const e = cru.replace(/^.*?(entregar?|endere[cç]o)\s*(?:é|e|:|na|no|em|aqui)?\s*/i, '').trim(); if (/^(aqui |la |lá )?((em|na|minha) )*(casa|endere[cç]o)( mesmo| de sempre)?$/i.test(e) || /sempre|mesmo endere/.test(s)) { r.end = cli.end || ''; naRua = false; } else if (e.length > 3) r.end = r.end ? r.end + ', ' + e : e; continue; }
+    for (let i = 0; i < 4 && LIMPA.test(s); i++) { const k = s.match(LIMPA)[0].length; s = s.slice(k); cru = cru.slice(k); }
+    if (!s.trim() || RUIDO.test(s)) continue;
+    const { q, un, reais, resto } = quantidade(s), L = procura(resto, prods);
+    const it = { txt: cru.trim(), q: q || 1, prod: '', conf: 'nada', ops: L.filter(x => x.cobre >= .5).map(x => x.p.id) };
+    if (/\?$/.test(parte) && q == null && !it.ops.length) { r.obs.push(parte); continue; }
+    if (q == null && reais == null && !it.ops.length && palavras(resto).length > 4) { r.obs.push(parte); continue; }
+    if (it.ops.length) {
+      const a = L[0], b = L[1], bons = L.filter(x => x.cobre >= a.cobre - .01 && x.pts > a.pts - .75), fav = L.filter(x => x.cobre === a.cobre && pref[x.p.id]).sort((x, y) => pref[y.p.id] - pref[x.p.id])[0];
+      const p = (fav || a).p; it.prod = p.id; it.ops = [p.id, ...it.ops.filter(x => x !== p.id)];
+      it.conf = fav ? 'sempre' : a.cobre === 1 && (!b || bons.length === 1) ? 'certo' : 'duvida';
+      if (reais) { it.q = p.un === 'kg' ? Math.round(reais / p.preco * 1000) / 1000 : Math.max(1, Math.floor(reais / p.preco)); it.nota = `R$ ${(reais / 100).toFixed(2).replace('.', ',')} de ${p.nome}`; }
+      else if (p.un === 'kg' && !un) { if (q == null) { it.q = 1; it.conf = 'duvida'; it.nota = 'Não disse o peso'; } else if (p.medio) { it.q = Math.round(q * p.medio * 1000) / 1000; it.nota = `${q} ${q === 1 ? 'unidade' : 'unidades'}, peso estimado`; } }
+      else if (p.un !== 'kg' && un === 'kg') { const tam = semAcento(p.nome).match(/(\d+(?:[.,]\d+)?)\s*(kg|g)\b/), kg = tam && parseFloat(tam[1].replace(',', '.')) / (tam[2] === 'g' ? 1000 : 1); it.q = kg ? Math.max(1, Math.round(it.q / kg)) : Math.max(1, Math.round(it.q)); it.nota = `Pediu ${cru.trim()}`; if (!kg) it.conf = 'duvida'; }
+    }
+    r.itens.push(it);
+  }
+  return r;
+}
+export const simNao = t => { const s = semAcento(t).trim().replace(/[!.,]+$/, ''); return /^(1|sim|s|ss|pode|pode ser|pode sim|sim pode|ok|okay|certo|beleza|blz|quero|quero sim|isso|manda|pode mandar|pode trocar)$/.test(s) ? 'sim' : /^(2|nao|n|nn|nao quero|nao precisa|nao obrigad[oa]|pode tirar|tira|deixa|deixa pra la)$/.test(s) ? 'nao' : ''; };

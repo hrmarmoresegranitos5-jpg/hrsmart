@@ -1,0 +1,24 @@
+name = "hrsmart-roberto"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+ORIGENS = "https://hrsmart.app.br,https://hrmarmoresegranitos5-jpg.github.io"
+SITE = "https://hrsmart.app.br/roberto/"
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "LOJA"
+class_name = "Loja"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Loja"]
+
+[observability]
+enabled = true
+
+# Segredos (wrangler secret put NOME): APP_SECRET, VERIFY_TOKEN, WHATSAPP_TOKEN, PHONE_ID, ADMIN_TOKEN
