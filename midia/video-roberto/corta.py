@@ -1,6 +1,6 @@
 # tira TODAS as pausas: começo, fim e meio das falas (Padrão HR 66), e acerta o tempo de cada palavra
 import json,soundfile as sf,numpy as np,sys
-R=sys.argv[1];T=json.load(open(R+'/tempos.json'));tot=0;MAX=.07
+R=sys.argv[1];T=json.load(open(R+'/tempos.json'));tot=0;MAX=.42
 for k,p in T.items():
     y,sr=sf.read(f'vz/{k}.wav');h=int(.01*sr);n=len(y)//h
     e=np.array([np.sqrt((y[i*h:(i+1)*h]**2).mean()) for i in range(n)]);alto=e>max(.006,e.max()*.025)
