@@ -9,8 +9,12 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome')
     c = b.new_context(viewport={'width': 390, 'height': 844}, color_scheme='dark', locale='pt-BR', timezone_id='America/Bahia', service_workers='block', reduced_motion='reduce', accept_downloads=True)
     g = c.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e)[:300])); g.clock.install(time='2026-12-28T10:05:00-03:00')
-    g.goto(B + 'index.html?demo'); g.clock.run_for(3000)
-    if g.locator('#login').is_visible(): g.locator('#login button').first.click()
+    g.add_init_script("try{sessionStorage.setItem('bb_admin','1')}catch{}")   # entra como dono, não como balcão
+    g.goto(B + 'index.html?demo')
+    for _ in range(12):
+        g.clock.run_for(1000)
+        if g.locator('#login button').first.is_visible(): break
+    g.locator('#login button').first.click()
     for _ in range(12): g.clock.run_for(1000)
     K = f"bb_{g.evaluate('window.DemoMarca.bid')}_"; col = lambda n: g.evaluate("k=>JSON.parse(localStorage.getItem(k)||sessionStorage.getItem(k)||'{}')", K + n)
     db = lambda js: g.evaluate("async v=>{const {DB}=await import('./js/'+v);" + js + "}", V)
@@ -36,12 +40,16 @@ with sync_playwright() as p:
     ok('Equipe e pagamentos também', next(x for x in db("return DB.query('comissoes')") if x['id'] == alvo)['pct'] == 52 and all('comissao' not in x for x in db("return DB.query('barbeiros')")))
     # corte de verdade: a comissão gravada na cobrança usa o lugar novo
     db("const S=await DB.query('servicos'),s=S.find(x=>+x.preco>0);await DB.set('agendamentos','tcom',{data:(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date()),hora:'08:00',duracao:30,barbeiroId:'" + alvo + "',clienteNome:'Teste Comissao',clienteTel:'',servicos:[{id:s.id,nome:s.nome,preco:100,duracao:30}],valor:100,status:'atendendo',origem:'balcao',criadoEm:new Date().toISOString(),slots:[]},false)")
-    g.clock.run_for(1500); act('cobrar', 'tcom'); g.clock.run_for(800)
-    f = g.locator('.sheet button, dialog button, [role=dialog] button'); nomes = [f.nth(i).inner_text().strip()[:30] + '|' + (f.nth(i).get_attribute('data-act') or '') for i in range(min(f.count(), 40))]; g.screenshot(path=P + '/bb-cobrar.png'); print('  cobrança:', nomes)
-    g.keyboard.press('Escape'); g.clock.run_for(500)
-    g.evaluate("document.querySelectorAll('[data-act=fecharSheet]').forEach(x=>x.click())"); g.clock.run_for(500)
-    g.evaluate("[...document.querySelectorAll('[data-act=ir]')].find(x=>x.dataset.v==='ajustes'||x.dataset.v==='mais')?.click()"); g.clock.run_for(800)
-    bt = g.locator('[data-act=baixarCopia]'); ok('botão da cópia em Ajustes', bt.count() == 1)
+    g.evaluate("document.querySelector('.hrt [aria-label*=Fechar],[data-apr-x]')?.click()"); g.keyboard.press('Escape'); g.clock.run_for(1500); act('fechar'); g.clock.run_for(500)
+    act('comanda', 'tcom'); g.clock.run_for(900); g.screenshot(path=P + '/bb-cobrar.png')
+    g.evaluate("(document.querySelector('[data-act=cPay][data-p=dinheiro]')||[...document.querySelectorAll('[data-act=cPay]')].find(x=>/dinheiro/i.test(x.innerText)))?.click()"); g.clock.run_for(400); g.evaluate("document.querySelector('[data-act=fecharComanda]')?.click()"); g.clock.run_for(2000)
+    t = next(x for x in db("return DB.query('agendamentos')") if x['id'] == 'tcom'); pg = t.get('pagamento') or {}
+    ok('cobrou o corte e a comissão saiu com 52%', pg.get('total', 0) > 0 and abs(pg.get('comissao', 0) - pg['total'] * .52) < .02, t)
+    g.evaluate("document.querySelector('[data-act=fecharRecibo]')?.click()"); g.clock.run_for(500)
+    act('fechar'); g.evaluate("(()=>{const e=document.createElement('button');e.dataset.act='ir';e.dataset.v='mais';document.body.append(e);e.click();e.remove()})()"); g.clock.run_for(1200)
+    ok('atendente no balcão não vê a cópia', g.locator('[data-act=baixarCopia]').count() == 0)
+    g.evaluate("(()=>{sessionStorage.setItem('bb_admin','1');[...document.querySelectorAll('button')].find(x=>x.innerText.trim()==='✕')?.click();const e=document.createElement('button');e.dataset.act='ir';e.dataset.v='mais';document.body.append(e);e.click();e.remove()})()"); g.clock.run_for(1200)
+    bt = g.locator('[data-act=baixarCopia]'); ok('botão da cópia em Ajustes', bt.count() == 1, (bt.count(), g.inner_text('body')[:500]))
     if bt.count():
         bt.scroll_into_view_if_needed(); g.screenshot(path=P + '/bb-copia.png')
         with g.expect_download() as d: bt.click(); g.clock.run_for(3000)
@@ -58,5 +66,12 @@ with sync_playwright() as p:
         q.click('#ok'); q.wait_for_timeout(1200); a = [x for x in q.evaluate("async v=>{const {DB}=await import('./js/'+v);return DB.query('agendamentos')}", V) if x.get('clienteNome') == 'Ana Lima' and x.get('origem') == 'online']
         ok(f'{w}: marcou, com o aceite', len(a) == 1 and a[0].get('aceiteEm') and set(a[0]) - {'id'} <= {'data', 'hora', 'duracao', 'barbeiroId', 'clienteNome', 'clienteTel', 'servicos', 'valor', 'status', 'origem', 'criadoEm', 'aceiteEm', 'slots'}, a)
         q.goto(B + 'privacidade.html'); ok(f'{w}: página de privacidade cabe', q.evaluate('document.documentElement.scrollWidth-innerWidth') <= 0 and 'Seus direitos' in q.inner_text('body')); q.screenshot(path=f'{P}/bb-priv-{w}.png'); ok(f'{w}: sem erro', not e2, e2)
+    # regras novas ainda não publicadas: o banco recusa /comissoes e tudo continua como antes
+    g = b.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR', timezone_id='America/Bahia', service_workers='block', reduced_motion='reduce').new_page(); e3 = []; g.on('pageerror', lambda e: e3.append(str(e)[:200])); g.add_init_script("try{sessionStorage.setItem('bb_admin','1')}catch{}")
+    fonte = open('barbearia/js/db.js', encoding='utf-8').read(); alvo_l = "  listen(col, cb, filtro, falhou) {\n"; assert fonte.count(alvo_l) == 1
+    g.route('**/barbearia/js/db.js*', lambda r: r.fulfill(content_type='text/javascript', body=fonte.replace(alvo_l, alvo_l + "    if (col === 'comissoes') { setTimeout(() => falhou?.({ code: 'permission-denied' }), 50); return () => {}; }\n")))
+    g.goto(B + 'index.html?demo'); g.locator('#login button').first.click(timeout=15000); g.wait_for_timeout(7000)
+    g.evaluate("id=>{const e=document.createElement('button');e.dataset.act='editBarb';e.dataset.id=id;document.body.append(e);e.click();e.remove()}", alvo); g.wait_for_timeout(500); ok('sem as regras novas: abre e mostra a comissão', g.input_value('#eCom') == '50', g.input_value('#eCom')); g.fill('#eCom', '48'); g.locator('[data-act=salvarBarb]').click(); g.wait_for_timeout(800)
+    ok('sem as regras novas: salva no lugar de sempre', next(x for x in g.evaluate("async v=>{const {DB}=await import('./js/'+v);return DB.query('barbeiros')}", V) if x['id'] == alvo).get('comissao') == 48 and not g.evaluate("async v=>{const {DB}=await import('./js/'+v);return (await DB.query('comissoes')).length}", V)); ok('sem erro', not e3, e3)
     b.close()
 print('problemas:', mal); sys.exit(1 if mal else 0)

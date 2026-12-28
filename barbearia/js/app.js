@@ -337,7 +337,7 @@ function comisGrava(id, pct) {
 // Muda sozinho no aparelho do dono: copia para /comissoes e, 3 dias depois (tempo de o notebook e os celulares atualizarem), tira do lugar público. O Gmail do dono sai na hora.
 const COMIS_ESPERA = 3 * 864e5;
 async function mudaComis() {
-  if (!dono() || !S.comisOk || !S.barbCru || !navigator.onLine || Date.now() - (S._comisEm || 0) < 60e3) return; S._comisEm = Date.now();
+  if (S.acesso?.papel !== 'dono' || !S.comisOk || !S.barbCru || !navigator.onLine || Date.now() - (S._comisEm || 0) < 60e3) return; S._comisEm = Date.now();
   const ops = [], ag = Date.now();
   for (const b of S.barbCru) if (b.comissao != null) {
     const c = S.comis.find(x => x.id === b.id), pct = +b.comissao || 0;
