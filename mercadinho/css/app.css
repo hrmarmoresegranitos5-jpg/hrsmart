@@ -684,3 +684,7 @@ body.modo-pdv .conteudo{gap:10px}body.modo-pdv .pdv-esq{gap:10px}
   body.modo-pdv .totbox{padding:16px 20px}body.modo-pdv .totbox .tot{font-size:60px}body.modo-pdv #btFin{min-height:68px;font-size:22px}
 }
 @media (min-width:901px) and (max-height:600px){body.modo-pdv #rapidos .rap .mini{display:none}body.modo-pdv #rapidos .rap{padding-top:6px}}
+@media (min-width:901px){.pdvk{display:flex}.pdvk button{flex:1 1 auto;white-space:nowrap}}
+@media (min-width:901px) and (max-width:1240px){.pdvk{gap:4px}.pdvk button{font-size:11.5px;gap:4px;padding:4px 3px}.pdvk kbd{font-size:10.5px;padding:1px 4px}}
+.rap-seta:not([hidden]){display:grid;place-items:center;padding:0 0 3px}.rap-seta.dir{right:2px}.rap-seta.esq{left:2px}
+@media (max-width:760px){.rap-seta:not([hidden]){display:none}}
