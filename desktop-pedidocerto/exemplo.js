@@ -50,7 +50,7 @@
     const c = (k, nome, pedidos, pontos, dias) => { S.clientes['7490000000' + k] = { nome, pedidos, pontos, ultimo: t - dias * DIA_, consentimento_em: t - 60 * DIA_, ofertas_em: t - 60 * DIA_ }; };
     c(1, 'Marina (exemplo)', 9, 62, 1); c(2, 'Rafael (exemplo)', 6, 41, 0); c(3, 'Dona Célia (exemplo)', 7, 55, 24); c(4, 'Jonas (exemplo)', 3, 18, 31);
     const est = { 'ba-hei330': 48, 'ba-hei600': 30, 'ba-spaten': 24, 'ba-stella': 5, 'ba-brahma': 72, 'ba-amstel': 60, 'ba-lata': 40, 'ba-coca': 12, 'ba-redbull': 4, 'ba-agua': 50, 'ba-oldpar': 3, 'ba-red': 4 }; S.produtos.forEach(p => { p.estoque = est[p.id] ?? null; p.minimo = p.estoque == null ? 0 : 6; p.esgotado = false; });
-    S.exemplo = 1; S.exemploEm = t; pinEx(); save();
+    S.exemplo = 1; S.exemploEm = t; S.turnos = [{ id: 'tex', ab: Math.max(inicioDoDia(t), t - 4 * 36e5), fundo: 200, mov: [{ id: 'mex', t: 'sai', v: 40, obs: 'gelo', em: t - 36e5 }] }]; pinEx(); save();
   }
 
   // o PIN do dono da noite de exemplo é sempre o que está escrito no quadro, mesmo que alguém troque na apresentação
