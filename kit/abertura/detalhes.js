@@ -9,7 +9,7 @@
   function atual() { var m = O.marca(), c = casa(); m.som = Object.prototype.hasOwnProperty.call(HRSom.sons, m.som || '') ? m.som : c.som; m.anim = m.anim === 'forte' || m.anim === 'delicada' ? m.anim : tema(m) ? 'tema' : c.estilo === 'forte' ? 'forte' : 'delicada'; return m; }
   var ANIM = [['forte', 'Forte', 'A logo cai com peso e solta faíscas'], ['delicada', 'Delicada', 'A logo flutua e solta pétalas']];
   // seção com a chave no título; desligada, esconde as opções
-  function chave(id, t, x, atr, on) { return '<section class="hrd-s"><label class="hrd-sw"><span><b id="' + id + '">' + t + '</b><small>' + x + '</small></span><input type="checkbox" class="hr-chave" style="border-radius:99px!important" ' + atr + (on ? ' checked' : '') + '></label><div class="hrd-op"' + (on ? '' : ' hidden') + '>'; }
+  function chave(id, t, x, atr, on) { return '<section class="hrd-s"><label class="hrd-sw"><span><b id="' + id + '">' + t + '</b><small>' + x + '</small></span><input type="checkbox" class="hr-chave" style="border-radius:99px!important;corner-shape:round!important" ' + atr + (on ? ' checked' : '') + '></label><div class="hrd-op"' + (on ? '' : ' hidden') + '>'; }
   function html(o) {
     O = o; if (!window.HRSom || !window.HRAbertura) return ''; var m = atual(), est = casa().estilo, f = hex(m.amb) ? m.amb : hex(m.cor) ? m.cor : '#1b1b1c', n = parseInt(f.slice(1), 16), cl = ((n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) / 255 > .52;
     var bt = function (k) { var s = HRSom.sons[k]; return '<button type="button" role="radio" aria-checked="' + (k === m.som) + '" data-hrd-som="' + k + '"><span class="hrd-o" aria-hidden="true"><i></i><i></i><i></i></span><span><b>' + s[0] + '</b><small>' + s[1] + '</small></span></button>'; };
