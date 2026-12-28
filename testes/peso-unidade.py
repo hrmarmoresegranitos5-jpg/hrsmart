@@ -10,7 +10,7 @@ with sync_playwright() as p:
     for w,h,cs in ((1366,768,'light'),(390,844,'dark')):
         cel=w<500; n='celular' if cel else 'notebook'
         c=b.new_context(viewport={'width':w,'height':h},service_workers='block',is_mobile=cel,has_touch=cel,color_scheme=cs,timezone_id='America/Bahia'); c.add_init_script("localStorage.setItem('mc_vivo','0')"); g=c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)[:200]))
-        g.route('**/js/app.js*',lambda r:r.fulfill(content_type='text/javascript',body=open('mercadinho/js/app.js').read()+'\n;window.T={S,caixaRapido,adicionar,adicionarBalanca,editarProduto,somaPorProduto,irPara:x=>{S.pagina=x;montarShell()},fecharTudo,API,DB,renderCarrinho,totalCarrinho};'))
+        g.route('**/js/app.js*',lambda r:r.fulfill(content_type='text/javascript',body=open('mercadinho/js/app.js').read()+'\n;VIVO._ini=true;window.T={S,caixaRapido,adicionar,adicionarBalanca,editarProduto,somaPorProduto,irPara:x=>{S.pagina=x;montarShell()},fecharTudo,API,DB,renderCarrinho,totalCarrinho};'))
         foto=lambda x:P and g.screenshot(path=f'{P}/{n}-{x}.png')
         g.goto(U); g.wait_for_timeout(2500); g.click('text=Entrar e testar'); g.wait_for_timeout(3500)
         g.evaluate("T.S.tour=null;document.querySelector('#tour')?.remove();T.fecharTudo();T.irPara('vender');0"); g.wait_for_timeout(900)
@@ -63,5 +63,15 @@ with sync_playwright() as p:
         if not cel:
             g.evaluate("localStorage.setItem('mc_pdv','1');T.irPara('vender');0"); g.wait_for_timeout(900); g.fill('.scan input, #scan','pao'); g.wait_for_timeout(400); foto('pdv')
         diz(not er,n,'sem erro',er[:3]); c.close()
+    # caixa em tela cheia no notebook (foto do Hangel, 28/12): a lista da venda nunca some nem corta o item de cima; atalhos numa linha
+    for w,h in ((1366,768),(1366,680),(1280,630),(1536,740),(1093,560),(1920,950)):
+        c=b.new_context(viewport={'width':w,'height':h},service_workers='block',color_scheme='dark' if w==1536 else 'light',timezone_id='America/Bahia'); c.add_init_script("localStorage.setItem('mc_vivo','0')"); g=c.new_page(); n=f'PDV {w}x{h}'
+        g.route('**/js/app.js*',lambda r:r.fulfill(content_type='text/javascript',body=open('mercadinho/js/app.js').read()+'\n;VIVO._ini=true;window.T={S,adicionar,irPara:x=>{S.pagina=x;montarShell()},fecharTudo};'))
+        g.goto(U); g.wait_for_timeout(2000); g.click('text=Entrar e testar'); g.wait_for_timeout(3000)
+        g.evaluate("T.S.tour=null;document.querySelector('#tour')?.remove();T.fecharTudo();localStorage.setItem('mc_pdv','1');T.irPara('vender');0"); g.wait_for_timeout(700)
+        poe=lambda l:(g.evaluate("l=>l.forEach(n=>T.adicionar(T.S.produtos.find(x=>x.nome===n),1))",l),g.wait_for_timeout(700))
+        V="""()=>{const L=document.querySelector('#itens'),R=L.getBoundingClientRect(),i=[...L.querySelectorAll('.item')].map(e=>e.getBoundingClientRect()),v=i.filter(r=>r.bottom>R.top+2&&r.top<R.bottom-2);return {inteiros:v.filter(r=>r.top>=R.top-1&&r.bottom<=R.bottom+1).length,cima:Math.round(v[0].top-R.top),ultimo:i.at(-1).bottom<=R.bottom+1,tecla:Math.max(...[...document.querySelectorAll('.pdvk button')].map(e=>e.offsetHeight)),fora:[...document.querySelectorAll('.pdvk button')].some(e=>e.scrollWidth>e.clientWidth+1)||document.documentElement.scrollWidth>innerWidth}}"""
+        poe(['Pão francês','Café expresso']); r=g.evaluate(V); diz(r['inteiros']==2 and r['tecla']<=46 and not r['fora'],n,'2 itens inteiros e atalhos finos',r)
+        poe(['Coxinha','Pastel de carne','Esfiha de carne','Sonho de creme','Rosca de coco','Pão doce','Bolo de milho inteiro']); r=g.evaluate(V); diz(r['inteiros']>=3 and r['cima']>=0 and r['ultimo'],n,'venda cheia: item de cima inteiro e o último à vista',r); P and g.screenshot(path=f'{P}/pdv-{w}x{h}.png'); c.close()
     b.close()
 print('Tudo certo' if not ruim else f'{ruim} erro(s)'); sys.exit(bool(ruim))
