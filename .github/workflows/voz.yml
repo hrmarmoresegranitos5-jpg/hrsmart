@@ -1,0 +1,18 @@
+name: Voz e fotos do vídeo
+on:
+  push:
+    branches: [video-roberto-pedido]
+permissions:
+  contents: write
+jobs:
+  voz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install edge-tts==7.*
+      - run: python midia/gerar.py
+      - run: |
+          mkdir -p sai/fotos; while read k id; do curl -sfL --max-time 60 "https://images.unsplash.com/photo-$id?w=900&q=85&fm=jpg" -o "sai/fotos/$k.jpg" || echo "falhou $k"; done < midia/fotos.txt; ls -la sai/fotos
+          cp -r sai /tmp/v
+          git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
+          git checkout --orphan video-roberto-pronta && git rm -rqf . && rm -rf sai && cp -r /tmp/v/. . && git add voz fotos && git commit -qm "Voz e fotos do vídeo" && git push -f origin video-roberto-pronta
