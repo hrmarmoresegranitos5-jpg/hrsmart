@@ -110,7 +110,14 @@ function prepararDemo() {
     else if (Date.now() - ini > 15000) { clearInterval(t); tela(`<h2>Demonstração</h2><p class="suave">Não deu pra montar o exemplo. Abra o sistema de exemplo e volte aqui.</p><a class="bt pri bloco" href="../index.html?demo${PADARIA() ? '&tipo=padaria' : ''}">Abrir o sistema de exemplo</a>`); }
   }, 400);
 }
+// link de exemplo de outra loja ou de outro ramo (padaria x mercadinho): monta o exemplo certo, não mostra o que já estava no aparelho
+function exemploTrocou() {
+  const q = new URLSearchParams(location.search); if (!DEMO || !q.has('demo')) return false;
+  const tipo = q.get('tipo') || (q.get('app') === 'padaria' ? 'padaria' : '');
+  return tipo !== (LS.getItem('mc_demo_tipo') || '') || (q.get('loja') || '').trim() !== (LS.getItem('mc_demo_loja') || '');
+}
 async function boot() {
+  if (exemploTrocou()) LS.removeItem('mc_root_acessos');
   try { await DB.init(); } catch { return tela('<h2>Ops</h2><p class="suave">Não foi possível abrir. Confira a internet.</p><button class="bt pri bloco" onclick="location.reload()">Tentar de novo</button>'); }
   DB.onAuth(async u => {
     if (!u) return telaLogin();
@@ -123,7 +130,7 @@ async function boot() {
         extra: `<p class="hrt-m">Já usa o sistema? Entre com o mesmo Gmail do dono.</p><button class="bt bloco" data-sair>Usar outro Gmail</button>`, depois: () => $$('[data-sair]').forEach(b => b.onclick = () => DB.logout()),
         liberado: c => { location.href = '../index.html?' + (pad ? 'app=padaria&' : '') + 'convite=' + encodeURIComponent(c); } });
     }
-    if (!ac) return tela(`<h2>Gmail sem mercadinho</h2><p class="suave">O Gmail <b>${esc(u.email)}</b> não é dono de nenhum mercadinho da HR Smart.</p><button class="bt pri bloco" data-sair>Usar outro Gmail</button>`);
+    if (!ac) return tela(`<h2>Gmail sem ${PADARIA() ? 'padaria' : 'mercadinho'}</h2><p class="suave">O Gmail <b>${esc(u.email)}</b> não é dono de ${PADARIA() ? 'nenhuma padaria' : 'nenhum mercadinho'} da HR Smart.</p><button class="bt pri bloco" data-sair>Usar outro Gmail</button>`);
     if (ac.papel !== 'dono') return tela(`<h2>Só para o dono</h2><p class="suave">Este app mostra lucro e gastos, por isso só o dono entra. Para vender, use o sistema do caixa.</p><a class="bt pri bloco" href="../">Abrir o caixa</a><button class="bt bloco" data-sair style="margin-top:10px">Usar outro Gmail</button>`);
     DB.bid = ac.bid; S.acesso = ac;
     try { S.merc = await DB.getMerc(ac.bid); } catch { S.merc = JSON.parse(LS.getItem('mc_merc_' + ac.bid) || 'null'); }

@@ -930,7 +930,7 @@ async function carregarStatsMerc() {
 const EXES_M = {}; // instaladores com a marca do cliente (desktop-mercadinho/marcas): { 'codigo': 'Nome-Instalador.exe' }
 const exeMerc = bid => 'https://github.com/hrmarmoresegranitos5-jpg/hrsmart/releases/download/mercadinho-app/' + (EXES_M[bid] || 'Mercadinho-HR-Smart-Instalador.exe');
 ACT.copiarExeMerc = async el => { try { await navigator.clipboard.writeText(exeMerc(el.dataset.b)); toast(EXES_M[el.dataset.b] ? 'Link do programa com a marca deles copiado' : 'Link do programa copiado (abre com a logo deles depois do primeiro acesso)', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
-ACT.copiarDonoMerc = async () => { try { await navigator.clipboard.writeText(new URL('../mercadinho/dono/', location.href).href); toast('Link do app do dono copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
+ACT.copiarDonoMerc = async el => { const pad = (S.mercs || []).find(x => x.id === el.dataset.b)?.config?.segmento === 'padaria'; try { await navigator.clipboard.writeText(new URL('../mercadinho/dono/' + (pad ? '?app=padaria' : ''), location.href).href); toast('Link do app do dono copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 // ---------- Configurar o mercadinho do cliente (vai junto com o link) ----------
 let CM = null;
 ACT.novoLinkMerc = el => {

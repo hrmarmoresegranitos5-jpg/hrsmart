@@ -6,7 +6,7 @@ import { qrSvg } from './qr.js?v=2';
 const DEMO = DB.modo === 'demo';
 // Demonstração com o nome do mercadinho do cliente: index.html?demo&loja=Mercadinho%20Doce%20Lar (fica guardado neste aparelho)
 // Tipo da demonstração: ?demo&tipo=padaria (troca os produtos de exemplo e liga as encomendas)
-const DEMO_TIPO = (() => { if (!DEMO) return ''; try { const sp = new URLSearchParams(location.search), q = sp.has('demo') ? (sp.get('tipo') || '') : null, ant = LS.getItem('mc_demo_tipo') || '';
+const DEMO_TIPO = (() => { if (!DEMO) return ''; try { const sp = new URLSearchParams(location.search), q = sp.has('demo') ? (sp.get('tipo') || (sp.get('app') === 'padaria' ? 'padaria' : '')) : null, ant = LS.getItem('mc_demo_tipo') || '';
   if (q != null && q !== ant) { const ks = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith('mc_') && !['mc_demo_user', 'mc_demo_loja'].includes(k)) ks.push(k); } ks.forEach(k => LS.removeItem(k)); LS.setItem('mc_demo_tipo', q); }
   return LS.getItem('mc_demo_tipo') || ''; } catch { return ''; } })();
 const DEMO_LOJA = (() => { if (!DEMO) return ''; try { const sp = new URLSearchParams(location.search), q = sp.get('loja'); if (q != null) LS.setItem('mc_demo_loja', q.trim()); else if (sp.has('demo')) LS.removeItem('mc_demo_loja'); return LS.getItem('mc_demo_loja') || ''; } catch { return ''; } })();
@@ -218,6 +218,8 @@ const noModo = (p, u) => {
   const e = (+p.estoque || 0) / f, em = (+p.estoque_min || 0) / f;
   return { ...p, unidade: u, fator: f, preco_venda: +p.preco_alt, preco_custo: r2((+p.preco_custo || 0) * f), estoque: u === 'un' ? Math.floor(e + 1e-6) : r3(e), estoque_min: em, preco_dz: null };
 };
+// quem compra lê o preço da unidade; "un ou kg" é só para quem está no caixa
+const precoPublico = p => precoTxt(p).join('').replace(' un ou kg', ' un');
 const precoTxt = (p, val = precoHoje) => { const v = doisModos(p) ? noModo(p, 'un') : p; return [brl(val(v)), doisModos(p) ? ' un ou kg' : p.unidade === 'kg' ? '/kg' : '']; };
 // Quanto 1 do item vale no estoque de hoje: se o dono trocou de peso para unidade depois da venda, o cancelamento devolve na conta certa
 const fatorItem = it => {
@@ -480,7 +482,7 @@ function vitrineCli() {
   const q = quentes(), ct = contRapidos();
   const ps = S.produtos.filter(p => p.ativo !== false && +p.preco_venda > 0 && (p.foto || emojiDe(p.nome)) && (!ehPadaria() || !p.codigo || p.foto))
     .map(p => ({ p, peso: (q[p.id] ? 1000 : 0) + (promoHoje(p) ? 500 : 0) + (p.foto ? 50 : 0) + (ct[p.id] || 0) })).sort((a, b) => b.peso - a.peso).slice(0, 14);
-  return ps.map(({ p }) => ({ nome: p.nome, foto: p.foto || '', emoji: emojiDe(p.nome), preco: precoTxt(p).join(''),
+  return ps.map(({ p }) => ({ nome: p.nome, foto: p.foto || '', emoji: emojiDe(p.nome), preco: precoPublico(p),
     ...(promoHoje(p) ? { de: brl(noModo(p, 'un').preco_venda), promo: p.promo.pct } : {}), ...(q[p.id] ? { quente: 1 } : {}) }));
 }
 function avisarCliente(extra = {}) {
@@ -498,7 +500,7 @@ function avisarTv(extra = {}) {
   // cardápio do balcão (o que se consome sentado): bebidas, salgados e doces com preço
   const grupos = [['Bebidas', /caf[eé]|suco|refrigerante|leite com|ch[aá]|vitamina/i], ['Salgados', /coxinha|pastel|esfiha|torta|empada|kibe|quibe|enroladinho|p[aã]o de queijo|misto|sandu/i], ['Doces e bolos', /bolo|sonho|rosca|biscoito|torta doce|pudim/i]];
   const cardapio = grupos.map(([t, re]) => ({ t, itens: S.produtos.filter(p => p.ativo !== false && +p.preco_venda > 0 && re.test(p.nome) && !/1l|lata|500g|200g/i.test(p.nome)).slice(0, 7)
-    .map(p => ({ nome: p.nome.replace(/\s*\((fatia)\)/i, ' (fatia)'), preco: precoTxt(p).join(''), ...(promoHoje(p) ? { de: brl(noModo(p, 'un').preco_venda) } : {}) })) })).filter(g => g.itens.length);
+    .map(p => ({ nome: p.nome.replace(/\s*\((fatia)\)/i, ' (fatia)'), preco: precoPublico(p), ...(promoHoje(p) ? { de: brl(noModo(p, 'un').preco_venda) } : {}) })) })).filter(g => g.itens.length);
   estTv = { loja: S.loja.nome || '', logo: S.loja.logo || '', cor: cfg().cor || '', cardapio, vitrine: vitrineCli(), ...(estTv?.forno && Date.now() - estTv.forno.em < 15 * 60000 ? { forno: estTv.forno } : {}), ...extra };
   try { canalTv.postMessage(estTv); } catch { }
 }
@@ -696,7 +698,8 @@ const telBonito = t => { const d = String(t || '').replace(/\D/g, '').replace(/^
 const waLink = (tel, msg) => `https://wa.me/${telLimpo(tel)}?text=${encodeURIComponent(msg)}`;
 const prim = n => String(n || '').trim().split(/\s+/)[0] || '';
 const LOGO_HR = '<img src="icons/icon-192.png" alt="">';
-const linkDono = () => new URL('dono/', location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '')).href + (ehPadaria() ? '?app=padaria' : ''); // padaria instala como "Minha padaria"
+// na demonstração leva o ?demo junto, com a loja e o ramo: sem isso o celular da cliente abria um mercadinho ou pedia o login de verdade
+const linkDono = () => { const u = new URL('dono/', location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '')); return u.href + (DEMO ? '?demo' + (DEMO_LOJA ? '&loja=' + encodeURIComponent(DEMO_LOJA) : '') + (DEMO_TIPO ? '&tipo=' + DEMO_TIPO : '') : ehPadaria() ? '?app=padaria' : ''); }; // padaria instala como "Minha padaria"
 const logoMerc = () => S.loja?.logo ? `<img src="${esc(S.loja.logo)}" alt="">` : LOGO_HR;
 const GOOGLE = '<svg viewBox="0 0 48 48" class="ic"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 function telaCheia(html) { $('#app').innerHTML = `<div class="tela-cheia"><div class="caixa-login">${html}</div></div>`; }
@@ -1013,7 +1016,7 @@ function montarShell() {
   $('#btCli')?.addEventListener('click', abrirTelaCliente);
   $('#btPdv').onclick = ligarPdv; $('#btPdvVolta')?.addEventListener('click', voltarPdv);
   $('#btTela').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { toast('Aperte F11 para tela cheia', 'aviso'); } };
-  if (DEMO) { const b = document.createElement('button'); b.className = 'bt tour-bt'; b.id = 'btTour'; b.innerHTML = ic('play') + '<span>Apresentação</span>'; b.onclick = () => { S.tourTela = null; tour(0); }; $('#status')?.after(b); }
+  if (DEMO) { const b = document.createElement('button'); b.className = 'bt tour-bt'; b.id = 'btTour'; b.title = 'Apresentação'; b.setAttribute('aria-label', 'Apresentação'); b.innerHTML = ic('play') + '<span>Apresentação</span>'; b.onclick = () => { S.tourTela = null; tour(0); }; $('#status')?.after(b); }
   aplicarMarca(); atualizarStatus(); ir(S.pagina); montarVivo(); ouvirResolvidos(); verNovidades();
   if (DEMO && S.tour != null) setTimeout(() => tour(S.tour), 50);
   else if (DEMO && !S._tourAuto && window.top === window && !pdvAtivo() && (new URLSearchParams(location.search).has('apresentar') || !conviteVisto())) { S._tourAuto = true; setTimeout(() => tour(0), 600); }
@@ -2619,8 +2622,8 @@ PG.producao = async () => {
     <div class="barra-ferr"><span class="suave">Sugestão = média vendida nos últimos 7 dias + 5%</span><span style="flex:1"></span>
       <button class="bt" id="prPromo">${ic('promo')} Promoção do fim do dia</button><button class="bt" id="prPerda">${ic('alerta')} Sobra / perda</button><button class="bt pri" id="prFornada">${ic('producao')} Saiu fornada</button></div>
     <div class="pd-duo">${fornoHTML()}${separarHTML(lin).html}</div>
-    <div class="tabela"><div class="tl cab" style="grid-template-columns:1.6fr repeat(4,1fr)"><span>Produto</span><span class="dir">Fez hoje</span><span class="dir">Vendeu hoje</span><span class="dir">Sobra / perda</span><span class="dir">Fazer amanhã</span></div>
-      ${lin.map(l => `<div class="tl" style="grid-template-columns:1.6fr repeat(4,1fr);align-items:center"><span><b>${esc(l.p.nome)}</b></span><span class="num dir">${l.fez ? fmtEst(l.fez, l.p.unidade) : '—'}</span><span class="num dir">${l.vend ? fmtEst(l.vend, l.p.unidade) : '—'}</span><span class="num dir ${l.perdeu ? 'verm' : ''}">${l.perdeu ? fmtEst(l.perdeu, l.p.unidade) : '—'}</span><span class="num dir"><b class="bom">${l.sug ? fmtEst(l.sug, l.p.unidade) : '—'}</b></span></div>`).join('') || '<div class="tl"><span class="suave">Nenhuma fornada ainda hoje. Toque em <b>Saiu fornada</b>.</span></div>'}</div>
+    <div class="tabela"><div class="tl tl-prd cab"><span>Produto</span><span class="dir">Fez hoje</span><span class="dir">Vendeu hoje</span><span class="dir">Sobra / perda</span><span class="dir">Fazer amanhã</span></div>
+      ${lin.map(l => `<div class="tl tl-prd"><span><b>${esc(l.p.nome)}</b></span><span data-l="Fez" class="num dir">${l.fez ? fmtEst(l.fez, l.p.unidade) : '—'}</span><span data-l="Vendeu" class="num dir">${l.vend ? fmtEst(l.vend, l.p.unidade) : '—'}</span><span data-l="Sobra" class="num dir ${l.perdeu ? 'verm' : ''}">${l.perdeu ? fmtEst(l.perdeu, l.p.unidade) : '—'}</span><span data-l="Amanhã" class="num dir"><b class="bom">${l.sug ? fmtEst(l.sug, l.p.unidade) : '—'}</b></span></div>`).join('') || '<div class="tl"><span class="suave">Nenhuma fornada ainda hoje. Toque em <b>Saiu fornada</b>.</span></div>'}</div>
     ${ms.length ? `<h3 class="sec-t" style="margin:22px 0 10px">Lançamentos de hoje</h3><div class="tabela">${ms.map(m => { const p = S.produtos.find(x => x.id === m.produto_id); return `<div class="tl" style="grid-template-columns:70px 1.6fr 1fr 1.4fr;align-items:center"><span class="num suave">${hora(m.criado_em)}</span><span>${esc(p?.nome || m.nome || '')}</span><span class="num ${m.tipo === 'perda' ? 'verm' : 'bom'}">${m.tipo === 'perda' ? '−' : '+'}${fmtEst(m.qtd, p?.unidade)}</span><span class="suave">${m.tipo === 'perda' ? esc((DESTINO_SOBRA.find(d => d[0] === m.destino) || [, 'Sobra'])[1]) : 'Fornada'} · ${esc(m.operador_nome || '')}</span></div>`; }).join('')}</div>` : ''}`;
   const lancar = async tipo => {
     const ps = prodPadaria(); if (!ps.length) return toast('Cadastre os pães e salgados em Produtos primeiro', 'aviso');
@@ -3130,8 +3133,8 @@ async function historicoCaixas() {
   let hs = [];
   try { hs = await API.caixasHist(); } catch (e) { if (!ehRede(e)) toast(e.message, 'erro'); }
   if (!$('#hist')) return;
-  el.innerHTML = `<h3 style="font-size:16px;margin:4px 0 10px">Caixas fechados</h3>${hs.length ? `<div class="tabela"><div class="tl cab" style="grid-template-columns:1fr 1fr 120px 120px"><span>Abertura</span><span>Operador</span><span class="dir">Vendido</span><span class="dir">Diferença</span></div>
-    ${hs.map(h => { const dif = r2((+h.valor_contado || 0) - (+h.esperado_dinheiro || 0)); return `<div class="tl clic" data-h="${h.id}" style="grid-template-columns:1fr 1fr 120px 120px"><span class="num">${dataHora(h.aberto_em)}</span><span>${esc(h.operador_nome)}</span><b class="dir num">${brl(h.resumo?.total)}</b><b class="dir num ${dif < 0 ? 'verm' : dif > 0 ? 'bom' : 'suave'}">${dif > 0 ? '+' : ''}${brl(dif)}</b></div>`; }).join('')}</div>` : '<div class="card vazio"><span>Nenhum caixa fechado ainda.</span></div>'}`;
+  el.innerHTML = `<h3 style="font-size:16px;margin:4px 0 10px">Caixas fechados</h3>${hs.length ? `<div class="tabela"><div class="tl tl-cxf cab"><span>Abertura</span><span>Operador</span><span class="dir">Vendido</span><span class="dir">Diferença</span></div>
+    ${hs.map(h => { const dif = r2((+h.valor_contado || 0) - (+h.esperado_dinheiro || 0)); return `<div class="tl tl-cxf clic" data-h="${h.id}"><span class="num">${dataHora(h.aberto_em)}</span><span>${esc(h.operador_nome)}</span><b class="dir num">${brl(h.resumo?.total)}</b><b data-l="Diferença" class="dir num ${dif < 0 ? 'verm' : dif > 0 ? 'bom' : 'suave'}">${dif > 0 ? '+' : ''}${brl(dif)}</b></div>`; }).join('')}</div>` : '<div class="card vazio"><span>Nenhum caixa fechado ainda.</span></div>'}`;
   $$('[data-h]', el).forEach(r => r.onclick = () => { const h = hs.find(x => x.id === r.dataset.h); if (h.resumo) imprimir(relatorioFechamentoHTML(h, h.resumo)); });
 }
 
@@ -3217,8 +3220,8 @@ PG.relatorios = async () => {
       <div class="card barras"><h3>Formas de pagamento</h3>${Object.entries(por).map(([f, x]) => `<div class="br" role="button" tabindex="0" data-kpi="${f}" style="cursor:pointer"><span>${{ dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Débito', credito: 'Crédito', fiado: 'Fiado' }[f]}</span><div class="trilho"><i style="width:${Math.max(0, x) / maxF * 100}%"></i></div><b class="dir num">${brl(x)}</b></div>`).join('')}
         <p class="suave" style="font-size:12px;margin:6px 0 0">Dinheiro já descontado o troco.</p></div>
     </div>
-    <div class="card"><h3>Mais vendidos</h3>${tops.length ? `<div class="tabela" style="box-shadow:none"><div class="tl cab" style="grid-template-columns:30px 1fr 110px 120px 120px"><span>#</span><span>Produto</span><span class="dir">Qtd</span><span class="dir">Vendido</span><span class="dir">Lucro</span></div>
-      ${tops.map((t, i) => `<div class="tl" style="grid-template-columns:30px 1fr 110px 120px 120px"><span class="suave">${i + 1}</span><span class="t1">${esc(t.nome)}</span><span class="dir num">${fmtQtd(r3(t.qtd), t.unidade)}</span><b class="dir num">${brl(t.valor)}</b><span class="dir num bom">${brl(t.lucro)}</span></div>`).join('')}</div>` : '<p class="suave">Sem vendas no período.</p>'}</div>
+    <div class="card"><h3>Mais vendidos</h3>${tops.length ? `<div class="tabela" style="box-shadow:none"><div class="tl tl-top cab"><span>#</span><span>Produto</span><span class="dir">Qtd</span><span class="dir">Vendido</span><span class="dir">Lucro</span></div>
+      ${tops.map((t, i) => `<div class="tl tl-top"><span class="suave">${i + 1}</span><span class="t1">${esc(t.nome)}</span><span class="dir num">${fmtQtd(r3(t.qtd), t.unidade)}</span><b class="dir num">${brl(t.valor)}</b><span data-l="Lucro" class="dir num bom">${brl(t.lucro)}</span></div>`).join('')}</div>` : '<p class="suave">Sem vendas no período.</p>'}</div>
     ${(() => { const cs = ok.flatMap(v => (v.correcoes || []).map(c => ({ ...c, n: v.id.slice(0, 6).toUpperCase() }))); return cs.length ? `<div class="card"><h3>Itens tirados ou diminuídos no caixa <small class="suave">${cs.length} · ${brl(cs.reduce((t, c) => t + (+c.valor || 0), 0))}</small></h3><p class="suave" style="margin:0 0 8px;font-size:13px">Correções feitas antes de fechar a venda. Normal quando é erro de digitação; fique de olho se for muito.</p>${cs.slice(0, 40).map(c => `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${dataHora(c.em)} · <b>${esc(c.nome)}</b> ${fmtQtd(c.de, c.unidade)} → ${c.para ? fmtQtd(c.para, c.unidade) : 'tirado'} <small class="suave">· ${esc(c.por)} · venda ${c.n}</small></span><b class="num">${brl(c.valor)}</b></div>`).join('')}</div>` : ''; })()}
     <div class="duas">
       <div class="card"><h3>Repor estoque <button class="link" data-kpi="repor">ver todos</button></h3>${baixos.length ? baixos.map(p => `<div class="res-l" style="padding:5px 0;border-bottom:1px solid var(--linha)"><span>${esc(p.nome)}</span><span class="tag ${+p.estoque <= 0 ? 'verm' : 'amb'}">${fmtEst(p.estoque, p.unidade)}${+p.estoque_min ? ` / mín. ${fmtEst(p.estoque_min, p.unidade)}` : ''}</span></div>`).join('') : '<p class="suave">Tudo abastecido.</p>'}</div>
@@ -3328,7 +3331,7 @@ PG.ajustes = () => {
       ${(c.fundo || 'vidro') === 'liso' ? '' : `<p class="apa-l">Transparência</p><div class="apa" role="radiogroup" aria-label="Transparência">${[30, 50, 70].map(v => `<button role="radio" data-transp="${v}" aria-checked="${(c.transp || 50) === v}">${v}%</button>`).join('')}</div>`}</div>
 
     <div class="card"><h3>App do dono no celular</h3><p class="suave" style="margin-top:0">Um app simples só pra você: quanto vendeu, lucro, gastos, estoque e fiado, de qualquer lugar. Abra no celular e toque em <b>Instalar</b> (ou "Adicionar à tela inicial").</p>
-      <div class="ent"><div class="ent-qr">${qrSvg(linkDono(), { margem: 2 })}</div><div><code class="link-dono">${esc(linkDono())}</code><div class="barra-ferr" style="margin-top:10px"><button class="bt" id="aCopDono">${ic('copiar')} Copiar link</button><a class="bt pri" target="_blank" rel="noopener" href="${waLink(S.loja.whatsapp || '', 'App do dono do ' + l.nome + ': ' + linkDono())}">${ic('whats')} Mandar pro meu WhatsApp</a></div></div></div></div>
+      <div class="ent"><div class="ent-qr">${qrSvg(linkDono(), { margem: 2 })}</div><div><code class="link-dono">${esc(linkDono())}</code><div class="barra-ferr" style="margin-top:10px"><button class="bt" id="aCopDono">${ic('copiar')} Copiar link</button><a class="bt pri" target="_blank" rel="noopener" href="${waLink(S.loja.whatsapp || '', 'App do dono · ' + l.nome + ': ' + linkDono())}">${ic('whats')} Mandar pro meu WhatsApp</a></div></div></div></div>
 
     ${window.desktop?.impressoras ? `<div class="card"><h3>Impressora deste computador</h3><p class="suave" style="margin-top:0">O cupom sai direto nela, sem abrir janela. Vale só para este computador.</p><div class="linha"><select class="inp" id="aImpr"><option value="">Impressora padrão do Windows</option></select><button class="bt" id="aTesteImpr">${ic('imprimir')} Testar</button></div></div>` : ''}
 
@@ -3759,7 +3762,7 @@ async function semearDemo() {
   const cts = DEMO_TIPO === 'padaria' ? [['Compra de mercadoria', 'Farinha de trigo (moinho)', 840, 1, ''], ['Gás e combustível', 'Gás do forno', 260, 0, ''], ['Energia', 'Conta de luz', 612.4, 4, 'mes'], ['Aluguel', 'Aluguel do ponto', 1200, 9, 'mes'], ['Internet e telefone', 'Internet', 99.9, -2, 'mes']]
     : [['Compra de mercadoria', 'Distribuidora de bebidas', 1290, 1, ''], ['Energia', 'Conta de luz', 386.4, 4, 'mes'], ['Aluguel', 'Aluguel do ponto', 1200, 9, 'mes'], ['Internet e telefone', 'Internet', 99.9, -2, 'mes']];
   grava('despesas', cts.map(([categoria, descricao, valor, n, repete]) => { const venc = dm(-n), serie = uid(); return { id: serie + '_' + venc, serie, categoria, descricao, valor, venc, dia: +venc.slice(8), repete, aberta: true, criado_em: agoraISO() }; }));
-  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA || DEMO_TIPO ? { logo: LOGO_DEMO() } : { logo: '' }), nome: DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria Modelo' : 'Mercadinho HR'), telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', pix: '74999990000', pix_nome: DEMO_LOJA || 'Mercadinho Bom Preço', endereco: 'Rua Principal, 100, Centro', cnpj: '', config: { ...(DEMO_LOJA || DEMO_TIPO ? { cor: COR_DEMO } : {}), ...(DEMO_TIPO === 'padaria' ? { segmento: 'padaria' } : {}) }, pinDono: await criarHashPin('1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
+  await DB.set('/mercadinhos', lojaId, { ...(DEMO_LOJA || DEMO_TIPO ? { logo: LOGO_DEMO() } : { logo: '' }), nome: DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria Modelo' : 'Mercadinho HR'), telefone: '(74) 99999-0000', whatsapp: '5574999990000', cidade: 'Pilão Arcado - BA', pix: '74999990000', pix_nome: DEMO_LOJA || (DEMO_TIPO === 'padaria' ? 'Padaria Modelo' : 'Mercadinho Bom Preço'), endereco: 'Rua Principal, 100, Centro', cnpj: '', config: { ...(DEMO_LOJA || DEMO_TIPO ? { cor: COR_DEMO } : {}), ...(DEMO_TIPO === 'padaria' ? { segmento: 'padaria' } : {}) }, pinDono: await criarHashPin('1234'), donoEmail: DB.user.email, criadoEm: agoraISO() }, false);
   await DB.set('/acessos', DB.user.email, { bid: lojaId, papel: 'dono', nome: DB.user.nome, sistema: 'mercadinho' }, false);
   await DB.set('/acessos', 'ana.caixa@gmail.com', { bid: lojaId, papel: 'atendente', nome: 'Ana Paula', sistema: 'mercadinho' }, false);
 }
@@ -3938,7 +3941,7 @@ async function digitarScan(txt) {
   for (const ch of txt) { i.value += ch; await espera(45); }
   await espera(220); i.value = ''; await processarCodigo(txt);
 }
-const linkDonoDemo = () => linkDono() + '?demo' + (DEMO_LOJA ? '&loja=' + encodeURIComponent(DEMO_LOJA) : '') + (DEMO_TIPO ? '&tipo=' + DEMO_TIPO : '');
+const linkDonoDemo = linkDono;
 // a demonstração já abre convidando pra apresentação (uma vez por visita)
 const conviteVisto = () => { try { return sessionStorage.getItem('mc_convite') === '1'; } catch { return true; } };
 const visivel = q => [...$$(q)].find(e => e.getClientRects().length);

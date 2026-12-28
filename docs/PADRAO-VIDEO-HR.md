@@ -35,3 +35,14 @@ Decisões do Hangel em 27/12/2026. Vale para todo vídeo da HR Smart, de cliente
 
 ## 6. No `filma.py`
 `ap='note'` notebook sozinho; `ap='alto'` com `r2='tela'` notebook e celular juntos; `cam=[(momento, zoom, seletor)]` aproxima; `tap2` toca no celular; `at2` atrasa a entrada do celular; `selo=(momento, texto, verde, altura, esquerda)`. Os momentos são frações da fala.
+
+## 7. Recursos de edição (aprovados em 28/12/2026)
+Escolher um ou dois por vídeo, no máximo. Continuam valendo as telas de celular e notebook, sem pausa e com dados de exemplo.
+- **Recorte em camadas:** pessoa, objeto e fundo separados; a palavra passa por trás da pessoa e a câmera anda entre as camadas.
+- **Uma palavra gigante:** só a que importa na frase, na cor de destaque.
+- **Mostrar a prova:** falou de um lugar, aparece o mapa; falou de um número, aparece a conta. A prova tem que ser verdadeira.
+- **Rabisco animado:** contorno, seta e círculo à mão que tremem de leve e apontam para o que importa. Uma cor principal.
+- **Mascote próprio:** o mesmo personagem conta a história. Criar um da HR; não copiar o de outra pessoa ou marca.
+- **Antes e depois na mesma câmera:** uma linha atravessa a tela e troca a versão antiga pela nova.
+- Os vídeos de referência usam laranja, fundo creme ou serifa em alguns pontos: aproveitar a ideia, não as cores (princípio 57).
+- Gravação da tela do celular: ligar o "não perturbe" antes e conferir se não apareceu mensagem ou dado de alguém.

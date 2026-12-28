@@ -286,3 +286,32 @@ Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 
 · A embalagem é a que a loja usa de verdade: hambúrguer no papel e depois na sacola de papel (nunca em caixa), pizza na caixa, açaí com tampa. Etiqueta com os ingredientes escolhidos.
 · Até 2,5 s, um toque pula para o fim, e o item entra no pedido antes da animação: fechar no meio não perde nada.
 · Só para o cliente, com liga/desliga. No caixa e no garçom nunca (princípio 18). Serve de modelo para marmita e loja de roupa (peça na sacola).
+
+**315 · Interface — Acompanhar o pedido (vídeo do Hangel, 28/12/2026, @oelderlucas).** ⚪ A mesma tela melhora em seis passos, com os mesmos dados.
+· **1. Hierarquia**: o número que importa vem primeiro e bem grande ("12 min"). **2. Grade de 8**: todo espaço é múltiplo de 8. **3. Só 4 tamanhos de letra** (no vídeo: 72, 28, 16 e 13). **4. Foto de ponta a ponta** no fundo. **5. Vidro em camadas** por cima (princípio 59). **6. Luz do dia**: a cena escurece quando anoitece.
+· Na HR Smart: tela do cliente no Pedido Certo e nas entregas. A foto é da loja ou do entregador dela, ou ilustração; nunca foto inventada como se fosse real. O tema claro/escuro continua seguindo o celular; a luz do dia muda só a foto.
+· Tempo é previsão: mostrar "chega por volta de" e atualizar pela situação real do pedido. Sem dado, mostrar a etapa (na cozinha, saiu para entrega), nunca um número inventado.
+· Testar: contraste de 4,5:1 sobre a foto de dia e de noite, 360 px, internet ruim (mostra a última atualização) e pedido atrasado.
+
+**316 · Interface — Montar a pizza com o dedo e pilha de escolhidos (dois vídeos do Hangel, 28/12/2026, @sheikh_raihan08 e @ofuqlabs).**
+· ⚪ **Escolher girando**: a pizza grande no centro, as vizinhas aparecem nas beiras; passar o dedo troca o sabor, e os adicionais caem na pizza com o preço mudando na hora.
+· ⚪ **Arrastar para pôr na sacola**: só como enfeite do cliente, sempre com um botão de toque fazendo o mesmo. Emenda na embalagem (314).
+· ⚪ **Pilha de escolhidos**: fotos ou itens marcados se juntam numa pilha com o número em cima. Serve para mandar fotos (Fotos na nuvem) e escolher peças.
+· ⚪ **Tema que se espalha a partir da chave**: a troca claro/escuro abre em círculo a partir do botão tocado.
+· ✅ Do mesmo vídeo, já no padrão: esqueleto (39), segurar para confirmar (36) e campo que responde enquanto digita (63).
+· Testar: teclado, um toque = um item, movimento reduzido (troca direta) e preço conferido no servidor.
+
+**317 · Comércio — Três combos, com o do meio em destaque (vídeo do Hangel, 28/12/2026, @obaraodosnegocios).** ⚪ Para Pedido Certo, padaria e bar.
+· Três opções lado a lado: a simples, a que a loja quer vender e a maior. A do meio leva o destaque. **Nome de ocasião, não de tamanho** ("Par Perfeito", "Banquete").
+· Para o cliente: "separado R$ 50, no combo R$ 38". O preço separado é calculado pelo cardápio de verdade, nunca digitado à mão, e o combo maior tem que existir e poder ser comprado.
+· Para o dono: o sistema mostra quanto sobra em cada combo (preço menos custo) e avisa se sobra menos que no item sozinho. O custo só o dono vê.
+· O ganho do vídeo (R$ 4 a mais em 30 pedidos = R$ 120 por dia) é exemplo dele, não promessa. Não usar como resultado garantido na venda.
+· Testar: item do combo em falta, troca de item, desconto que não soma com cupom e preço mudado depois do pedido.
+
+**318 · Vídeo — Seis recursos de edição (quatro vídeos do Hangel, 28/12/2026, @gabeberaldo, @wallacebz.dev e @vitorioias).** Virou a seção 7 do `PADRAO-VIDEO-HR.md`.
+
+**319 · Trabalho — Aproveitar o limite da semana (vídeo do Hangel, 28/12/2026, @vitorioias).** Antes de o limite do Claude renovar, usar a sobra em tarefa que adianta a semana seguinte.
+· Três pedidos: achar no material do negócio o que está velho, repetido ou se contradizendo, **sem mudar nada antes de o Hangel aprovar**; listar as dez dúvidas que os clientes mais mandam; escrever uma resposta pronta e uma ideia de post para cada uma.
+· Conversa de cliente entra sem nome, telefone nem dado pessoal, e nunca vai para este repositório.
+
+**320 · Jogo — Gráficos, física e som (nove vídeos do Hangel, 28/12/2026).** Tudo em `PADRAO-JOGO-HR.md`.
