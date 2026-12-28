@@ -73,12 +73,12 @@
     vai(bt, [{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], 1480, 130, 'ease-in');
     return { voo, sai: 2020, baque: 1400 };
   }
-  function copia(el) { const c = el.cloneNode(true), a = el.querySelectorAll('canvas'); c.querySelectorAll('canvas').forEach((x, i) => { try { x.getContext('2d').drawImage(a[i], 0, 0); } catch (e) { } }); return c; }
+  function copia(el) { const c = el.cloneNode(true); c.classList.add('mt-parado'); c.querySelectorAll('.mt-bis,.mt-bola,.mt-chuva').forEach(e => e.remove()); const a = el.querySelectorAll('canvas'); c.querySelectorAll('canvas').forEach((x, i) => { try { x.getContext('2d').drawImage(a[i], 0, 0); } catch (e) { } }); return c; }
 
   function embala(o) {
     const reto = o.palco.getBoundingClientRect(), camada = document.createElement('div'), an = []; camada.className = 'cx-camada'; o.dono.append(camada);
     const cx0 = reto.left + reto.width / 2, cy0 = reto.top + reto.height / 2;
-    const vai = (el, q, t0, dur, easing = 'ease-in-out') => { const a = el.animate(q, { delay: t0, duration: dur, easing, fill: 'both' }); an.push(a); return a; };
+    const vai = (el, q, t0, dur, easing = 'ease-in-out') => { const a = el.animate(q, { delay: t0, duration: dur, easing, fill: 'both' }); if (o.ritmo) a.playbackRate = o.ritmo; an.push(a); return a; };
     let voo, y, fim, origem, sai, baque = 740;
     if (o.tipo === 'tigela') {
       const pr = o.palco.querySelector('.mt-prato'), r = pr.getBoundingClientRect(), L = r.width, cor = CORES[o.marca.cor] || CORES.kraft;
@@ -114,7 +114,7 @@
     vai(voo, [{ translate: '0px 0px' }, { translate: `${dx}px 0px` }], sai, 400, 'cubic-bezier(.5,0,.75,.75)');
     vai(y, [{ translate: '0px 0px', scale: 1 }, { translate: '0px 12px', scale: 1.03, offset: .2 }, { translate: `0px ${dy}px`, scale: .1 }], sai, 400, 'cubic-bezier(.35,0,.4,1)');
     fim = vai(voo, [{ opacity: 1 }, { opacity: 0 }], sai + 340, 60, 'linear');
-    const vibra = setTimeout(() => { try { navigator.vibrate && navigator.vibrate(14); } catch (e) { } }, baque);
+    const vibra = setTimeout(() => { try { navigator.vibrate && navigator.vibrate(14); } catch (e) { } }, baque / (o.ritmo || 1));
     const pula = () => an.forEach(x => { try { x.finish(); } catch (e) { } });
     camada.addEventListener('pointerdown', pula, { once: true });
     return fim.finished.catch(() => { }).then(() => { clearTimeout(vibra); camada.remove(); if (o.chegou) o.chegou(); if (o.alvo) o.alvo.animate([{ scale: 1 }, { scale: 1.22, offset: .35 }, { scale: .95, offset: .7 }, { scale: 1 }], { duration: 340, easing: 'ease-out' }); });

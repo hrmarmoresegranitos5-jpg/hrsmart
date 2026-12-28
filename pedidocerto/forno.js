@@ -54,6 +54,15 @@
     c.className = 'fo-c'; c.style.height = my + 'px'; return c;
   }
 
+  /* bancada vista de cima, onde a pizza é montada: a mesma pedra do forno, com farinha e a luz do fogo vindo de cima */
+  function bancada(W, H) {
+    const [c, x] = tela(W, H, Math.min(2, devicePixelRatio || 1)), r = sorte(47), b = x.createLinearGradient(0, 0, 0, H); b.addColorStop(0, '#75665b'); b.addColorStop(.5, '#574b43'); b.addColorStop(1, '#3a312c'); x.fillStyle = b; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < W * H / 150; i++) { x.fillStyle = r() < .55 ? `rgba(0,0,0,${.05 + r() * .15})` : `rgba(255,240,225,${.03 + r() * .1})`; x.beginPath(); x.ellipse(r() * W, r() * H, .6 + r() * 1.7, .6 + r() * 1.2, r() * 3, 0, 7); x.fill(); }
+    for (let i = 0; i < 9; i++) { const X = r() * W, Y = H * (.15 + r() * .8), q = 26 + r() * 70, g = x.createRadialGradient(X, Y, 0, X, Y, q); g.addColorStop(0, 'rgba(255,250,240,.13)'); g.addColorStop(1, 'rgba(255,250,240,0)'); x.fillStyle = g; x.fillRect(X - q, Y - q, q * 2, q * 2); }
+    for (let i = 0; i < W * H / 900; i++) { x.fillStyle = `rgba(255,252,244,${.15 + r() * .4})`; x.beginPath(); x.arc(r() * W, r() * H, .4 + r() * .9, 0, 7); x.fill(); }
+    const l = x.createRadialGradient(W / 2, -H * .1, 0, W / 2, -H * .1, Math.max(W, H) * .8); l.addColorStop(0, 'rgba(255,150,60,.42)'); l.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = l; x.fillRect(0, 0, W, H); c.className = 'fo-banc'; c.setAttribute('aria-hidden', 'true'); return c;
+  }
+
   /* ---------- fogo: brasas de luz somadas; poucas e pequenas, para rodar leve no celular ---------- */
   let bolas; const bola = () => bolas || (bolas = [['255,236,170', '255,150,40'], ['255,170,60', '255,80,10'], ['255,96,20', '190,30,0']].map(([a, b]) => { const [c, x] = tela(48, 48, 1), g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, `rgba(${a},1)`); g.addColorStop(.38, `rgba(${b},.62)`); g.addColorStop(1, `rgba(${b},0)`); x.fillStyle = g; x.fillRect(0, 0, 48, 48); return c; }));
   function fogo(g, sobe = 1) {
@@ -80,7 +89,7 @@
     x.fillStyle = 'rgba(255,238,190,.62)'; for (let i = 0; i < 46; i++) { const a = r() * 6.3, d = Math.sqrt(r()) * 160; x.beginPath(); x.ellipse(210 + Math.cos(a) * d, 210 + Math.sin(a) * d, 1 + r() * 2.6, .8 + r() * 1.5, a, 0, 7); x.fill(); } x.restore();
     c.className = 'fo-tost'; return c;
   }
-  function copia(el) { const c = el.cloneNode(true), a = el.querySelectorAll('canvas'); c.querySelectorAll('canvas').forEach((x, i) => { try { x.getContext('2d').drawImage(a[i], 0, 0); } catch (e) { } }); c.querySelectorAll('.mt-chuva').forEach(e => e.remove()); return c; }
+  function copia(el) { const c = el.cloneNode(true); c.classList.add('mt-parado'); const a = el.querySelectorAll('canvas'); c.querySelectorAll('canvas').forEach((x, i) => { try { x.getContext('2d').drawImage(a[i], 0, 0); } catch (e) { } }); c.querySelectorAll('.mt-chuva,.mt-bis,.mt-bola').forEach(e => e.remove()); return c; }
   /* bloco que anda na cena: pá embaixo, sombra, lado da massa e a pizza. L = tamanho de desenho */
   function bandeja(L, pizza) {
     const d = document.createElement('div'); d.className = 'fo-ban'; d.style.setProperty('--L', L + 'px'); d.innerHTML = `<div class="fo-sob"></div>${PA}<div class="fo-piz"><div class="fo-lado"></div></div>`; pizza.classList.add('fo-img'); d.querySelector('.fo-piz').append(pizza); return d;
@@ -126,7 +135,8 @@
     vai(ban, [K(A, { offset: 0, easing: F }), K(B, { offset: n(430), easing: 'cubic-bezier(.3,0,.6,.6)' }), K([B[0], B[1] + 10, B[2], B[3]], { offset: n(560), easing: 'cubic-bezier(.5,0,.5,1)' }), K(D, { offset: n(1010) }), K(D, { offset: n(2050), easing: 'cubic-bezier(.45,0,.5,1)' }), K(B, { offset: n(2520) }), K(B, { offset: n(3880), easing: 'cubic-bezier(.3,0,.2,1)' }), K(A, { offset: 1 })], 0, fim);
     vai(ban, [{ zIndex: 5 }, { zIndex: 2 }], 560, 1, 'steps(1,start)');
     vai(ban, [{ zIndex: 2 }, { zIndex: 5 }], 2470, 1, 'steps(1,start)').effect.updateTiming({ fill: 'forwards' });
-    const pa = q('.fo-pa'); vai(pa, [{ transform: 'translateY(240%)', offset: 0 }, { transform: 'translateY(240%)', offset: n(120), easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: 'none', offset: n(430) }, { transform: 'none', offset: n(1010), easing: 'cubic-bezier(.5,0,.6,1)' }, { transform: 'translateY(130%)', offset: n(1330) }, { transform: 'translateY(130%)', offset: n(1760), easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: 'none', offset: n(2040) }, { transform: 'none', offset: n(3880), easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: 'translateY(60%)', offset: n(4180) }, { transform: 'translateY(150%)', offset: 1 }], 0, fim);
+    const pa = q('.fo-pa'); vai(pa, [{ transform: 'none', offset: 0 }, { transform: 'none', offset: n(1010), easing: 'cubic-bezier(.5,0,.6,1)' }, { transform: 'translateY(130%)', offset: n(1330) }, { transform: 'translateY(130%)', offset: n(1760), easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: 'none', offset: n(2040) }, { transform: 'none', offset: 1 }], 0, fim);
+    vai(pa, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: n(260) }, { opacity: 1, offset: n(4120) }, { opacity: 0, offset: n(4380) }, { opacity: 0, offset: 1 }], 0, fim);
     vai(q('.fo-piz'), [{ translate: '0 0' }, { translate: `0 ${-L * .022}px`, offset: .5 }, { translate: '0 0' }], 1010, 170, 'ease-out'); // escorrega e assenta na pedra
     for (const s of ['.fo-lado', '.fo-sob']) vai(q(s), [{ opacity: 0, offset: 0 }, { opacity: 1, offset: n(380) }, { opacity: 1, offset: n(3920) }, { opacity: 0, offset: 1 }], 0, fim);
     vai(tost, [{ opacity: 0 }, { opacity: 1 }], 1050, 1050, 'ease-in');
@@ -179,6 +189,8 @@
     ban.style.transform = T(...(e === 'producao' ? D : B)); ban.style.zIndex = e === 'producao' ? 2 : 5; if (e === 'producao') pa.style.transform = 'translateY(160%)';
     if (!parado && entra) { ban.animate([{ transform: T(...B), zIndex: 5 }, { transform: T(...D), zIndex: 2 }], op(900)); pa.animate([{ transform: 'none' }, { transform: 'none', offset: .55 }, { transform: 'translateY(160%)' }], op(1600)); tost.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 6000, fill: 'both' }); }
     if (!parado && tira) { ban.animate([{ transform: T(...D), zIndex: 2 }, { transform: T(...D), zIndex: 2, offset: .4 }, { transform: T(...B), zIndex: 5 }], op(1500)); pa.animate([{ transform: 'translateY(160%)' }, { transform: 'none', offset: .4 }, { transform: 'none' }], op(1500)); setTimeout(() => reg.fg.faisca(14), 620); }
+    if (e === 'producao' && !parado) { const kp = [], kr = [], sv = () => ({ transform: 'translateY(160%)' }); for (let i = 0; i < 4; i++) { const b = i / 4, f = x => b + x / 4; kp.push({ ...sv(), offset: b }, { ...sv(), offset: f(.5), easing: 'cubic-bezier(.2,.7,.2,1)' }, { transform: 'none', offset: f(.62) }, { transform: 'none', offset: f(.8), easing: 'cubic-bezier(.5,0,.8,.5)' }, { ...sv(), offset: f(.93) }); kr.push({ rotate: i * 90 + 'deg', offset: b }, { rotate: i * 90 + 'deg', offset: f(.63), easing: 'ease-in-out' }, { rotate: (i + 1) * 90 + 'deg', offset: f(.79) }); } kp.push({ ...sv(), offset: 1 }); kr.push({ rotate: '360deg', offset: 1 }); const op2 = { duration: 26000, iterations: Infinity, delay: entra ? 1700 : 0 }; pa.animate(kp, op2); caixa.animate(kr, op2); }
+    if (!parado && ja) tl.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' });
     if (e === 'pronto' && !parado) tl.insertAdjacentHTML('beforeend', '<div class="fo-fumo"><i></i><i></i><i></i></div>');
     reg.nos = [...tl.childNodes]; vistos.set(id, reg);
   }
@@ -216,5 +228,5 @@
 .fo-moto{position:absolute;left:50%;bottom:14%;height:76%;translate:-50% 0;filter:drop-shadow(0 6px 5px rgba(0,0,0,.45))}.fo-corpo{animation:foBalanca .34s ease-in-out infinite alternate}@keyframes foBalanca{to{transform:translateY(-1.800px)}}.fo-roda{animation:foRoda .5s linear infinite}@keyframes foRoda{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.fo-ac *{animation:none!important}}
 `; document.head.append(css);
-  window.PCForno = { assa, html, som, fim: FIM };
+  window.PCForno = { bancada, pa: PA, assa, html, som, fim: FIM };
 })();

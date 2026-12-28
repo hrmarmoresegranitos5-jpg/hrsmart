@@ -38,7 +38,7 @@
       voz: 'Agora, a pizza. O cliente escolhe o tamanho, toca no primeiro sabor, toca no segundo, e vê a pizza meio a meio se formando na tela. O preço muda junto, na hora.', vai: () => montar(), min: 12,
       ev: [[2.6, 'toca', '.mt [data-tam="2"]'], [4.6, 'toca', sab(/^Calabresa/)], [6.6, 'toca', sab(/^Frango/)], [9, 'alvo', '.mt-pe']] },
     { c: 0, t: 'Borda recheada soma sozinha', x: 'Você escolhe se cobra pela média ou pelo sabor mais caro.',
-      voz: 'Quer borda recheada? Um toque, e o valor já entra no preço. E você decide como cobrar o meio a meio: pela média dos sabores, ou pelo mais caro.', vai: () => montar(1), min: 15, ev: [[2, 'toca', borda(/^Catupiry/)], [4, 'alvo', '.mt-pe'], [8, 'toca', '.mt [data-mt="por"]']] },
+      voz: 'Quer borda recheada? Um toque, e o valor já entra no preço. E você decide como cobrar o meio a meio: pela média dos sabores, ou pelo mais caro.', vai: () => montar(1), min: 17, ev: [[2, 'toca', borda(/^Catupiry/)], [4, 'alvo', '.mt-pe'], [8, 'toca', '.mt [data-mt="por"]']] },
     { c: 0, t: 'Quantas pizzas pedir?', x: 'Ele diz quantas pessoas são e o sistema sugere o pedido.',
       voz: 'E quando a turma é grande? O cliente diz quantas pessoas são, e o sistema sugere quantas pizzas pedir.', vai: link, alvo: '.card.calc', ev: [[3.2, 'toca', bt(/^10$/, '#app .calc')], [4.4, 'alvo', '.calc-l']] },
     { c: 0, t: 'Endereço certo, taxa certa', x: 'Cada bairro com a sua taxa. O cliente já diz se precisa de troco.',

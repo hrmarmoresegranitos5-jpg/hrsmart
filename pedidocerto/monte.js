@@ -181,19 +181,23 @@
       arruma();
     } else {
       if (!pal.firstChild) { const z = p.monte === 'pizza'; pal.innerHTML = `<div class="mt-prato"><img class="mt-b" src="${foto(z ? 'massa' : p.monte === 'pastel' ? 'massapastel' : 'acai')}" alt="">${z ? `<img class="mt-b mt-molho" src="${foto('molhotomate')}" alt="">` : ''}<div class="mt-cobre"></div><div class="mt-ped"></div></div>`; }
-      if (p.monte === 'pizza' && !m.aberta) { m.aberta = 1; if (!calmo()) abreMassa(pal); }
-      const n = p.grupos[gTam(p)] ? p.grupos[gTam(p)].opcoes.length : 1; pal.firstChild.style.setProperty('--tam', n > 1 ? .84 + .16 * m.tam / (n - 1) : 1);
+      if (p.monte === 'pizza' && !m.aberta) { m.aberta = 1; if (window.PCForno) { const cc = caixa.querySelector('.mt-palco-c'); cc.classList.add('banc'); cc.prepend(PCForno.bancada(cc.clientWidth, cc.clientHeight)); pal.insertAdjacentHTML('afterbegin', `<div class="mt-pa">${PCForno.pa}</div>`); if (!calmo()) pal.firstChild.animate([{ transform: 'translateY(520px)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,.8,.2,1)' }); } if (!calmo()) abreMassa(pal); }
+      const n = p.grupos[gTam(p)] ? p.grupos[gTam(p)].opcoes.length : 1; pal.style.setProperty('--tam', n > 1 ? .84 + .16 * m.tam / (n - 1) : 1);
     }
   }
   /* a bolinha de massa cai na farinha, gira e abre; tocar num sabor antes da hora termina na hora */
   function abreMassa(pal) {
-    const pr = pal.firstChild, lado = pr.offsetWidth || 260, b = document.createElement('div'); b.className = 'mt-bola'; pr.append(b); m.massa = [];
+    const pr = pal.querySelector('.mt-prato'), lado = pr.offsetWidth || 260, b = document.createElement('div'); b.className = 'mt-bola'; pr.append(b); m.massa = [];
     const vai = (el, q, delay, duration, easing) => { const a = el.animate(q, { delay, duration, easing, fill: 'both' }); m.massa.push(a); return a; };
-    vai(b, [{ transform: 'translate(-50%,-190%) scale(.9)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], 60, 230, 'cubic-bezier(.5,0,.9,.6)'); vai(b, [{ scale: '1' }, { scale: '1.25', opacity: 1, offset: .5 }, { scale: '1.6', opacity: 0 }], 290, 210, 'ease-out').finished.then(() => b.remove(), () => b.remove());
-    const ms = pr.querySelector('.mt-b'); vai(ms, [{ scale: '.3', rotate: '-260deg', opacity: 0 }, { scale: '.42', rotate: '-210deg', opacity: 1, offset: .16 }, { scale: '.8', rotate: '-60deg', offset: .55 }, { scale: '1.05', rotate: '-8deg', offset: .82 }, { scale: '1', rotate: '0deg' }], 330, 620, 'linear');
-    const f = document.createElement('div'); f.className = 'mt-farinha'; pal.append(f); for (let k = 0; k < 26; k++) { const e = document.createElement('i'), a = k * 2.4, d = lado * (.24 + (k * 7 % 10) * .032), t = 5 + k * 5 % 9; e.style.cssText = `width:${t}px;height:${t}px`; f.append(e); vai(e, [{ transform: 'translate(0,0) scale(.4)', opacity: 0 }, { opacity: .95, offset: .15 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d * .8}px) scale(1.5)`, opacity: 0 }], 280 + k % 4 * 18, 520, 'cubic-bezier(.1,.7,.3,1)'); } const tira = () => f.remove(); m.massa[m.massa.length - 1].finished.then(tira, tira);
+    vai(b, [{ transform: 'translate(-50%,-190%) scale(.9)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], 420, 330, 'cubic-bezier(.5,0,.9,.6)'); vai(b, [{ scale: '1' }, { scale: '1.25', opacity: 1, offset: .5 }, { scale: '1.6', opacity: 0 }], 750, 300, 'ease-out').finished.then(() => b.remove(), () => b.remove());
+    const ms = pr.querySelector('.mt-b'); vai(ms, [{ scale: '.3', rotate: '-260deg', opacity: 0 }, { scale: '.42', rotate: '-210deg', opacity: 1, offset: .16 }, { scale: '.8', rotate: '-60deg', offset: .55 }, { scale: '1.05', rotate: '-8deg', offset: .82 }, { scale: '1', rotate: '0deg' }], 810, 1050, 'linear');
+    const f = document.createElement('div'); f.className = 'mt-farinha'; pal.append(f); for (let k = 0; k < 26; k++) { const e = document.createElement('i'), a = k * 2.4, d = lado * (.24 + (k * 7 % 10) * .032), t = 5 + k * 5 % 9; e.style.cssText = `width:${t}px;height:${t}px`; f.append(e); vai(e, [{ transform: 'translate(0,0) scale(.4)', opacity: 0 }, { opacity: .95, offset: .15 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d * .8}px) scale(1.5)`, opacity: 0 }], 745 + k % 4 * 26, 900, 'cubic-bezier(.1,.7,.3,1)'); } /* a concha espalha o molho em espiral */
+    const co = document.createElement('div'); co.className = 'mt-concha'; co.innerHTML = '<svg viewBox="0 0 120 300" aria-hidden="true"><path d="M60 62L104 288" stroke="#59626a" stroke-width="13" stroke-linecap="round"/><path d="M60 62L103 284" stroke="#c9d0d6" stroke-width="7" stroke-linecap="round"/><circle cx="60" cy="52" r="46" fill="#8d969e"/><circle cx="60" cy="50" r="42" fill="#d6dce1"/><circle cx="60" cy="52" r="34" fill="#b32012"/><path d="M40 40Q52 28 70 32" stroke="#ff8a70" stroke-width="6" stroke-linecap="round" fill="none"/></svg>'; pal.append(co);
+    const qs = [{ transform: `translate(${lado * .2}px,${-lado * .9}px)`, opacity: 0 }, { transform: 'translate(0,0)', opacity: 1, offset: .12 }]; for (let k = 1; k <= 40; k++) { const u = k / 40, a = u * 6.2832 * 2.6, d = lado * .37 * u; qs.push({ transform: `translate(${(Math.cos(a) * d).toFixed(1)}px,${(Math.sin(a) * d).toFixed(1)}px)`, opacity: 1, offset: .12 + u * .74 }); } qs.push({ transform: `translate(${lado * .8}px,${-lado * .7}px)`, opacity: 0 });
+    vai(co, qs, 1650, 2150, 'linear').finished.then(() => co.remove(), () => co.remove());
+    const tira = () => f.remove(); m.massa[m.massa.length - 2].finished.then(tira, tira);
   }
-  const prontaMassa = () => { if (m && m.massa) { m.massa.forEach(a => { try { a.finish(); } catch (e) { } }); m.massa = null; } };
+  const prontaMassa = () => { if (m && m.massa) { m.massa.forEach(a => { try { a.finish(); } catch (e) { } }); m.massa = null; const ml = caixa && caixa.querySelector('.mt-molho'); if (ml) ml.getAnimations().forEach(a => { try { a.finish(); } catch (e) { } }); } };
   /* física da pilha: gravidade na queda, mola para assentar, amassada no impacto */
   function solta(el, espera = 0) { const c = el._c; if (calmo()) return; c.modo = 'cai'; c.y = null; c.v = 0; c.r = (Math.random() < .5 ? -1 : 1) * (4 + Math.random() * 4); c.espera = espera; }
   function arruma(ja) {
@@ -253,11 +257,11 @@
   function cobre(ing, i, n, anima, a0, a1, onde) {
     const el = document.createElement('img'), prato = caixa && caixa.querySelector('.mt-prato'), lado = prato && prato.offsetWidth || 260; el.src = foto(ing); el.alt = ''; el.className = 'mt-c'; el.dataset.ing = i; el.dataset.n = n;
     const cl = setor(a0, a1); if (cl) { const cx = document.createElement('div'); cx.className = 'mt-c'; cx.style.cssText = `filter:none;clip-path:${cl}`; cx.append(el); onde.append(cx); } else { if (n) el.style.rotate = '74deg'; onde.append(el); } if (!anima) return;
-    el.animate([{ opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: 1 }], { duration: 1150, easing: 'ease-in-out' });
+    el.animate([{ opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: 1 }], { duration: 1600, easing: 'ease-in-out' });
     const ch = document.createElement('div'); ch.className = 'mt-chuva'; prato.append(ch); const cor = COBRE[ing], fino = ing === 'leiteempo', q = (fino ? 70 : 54) * Math.max(.4, (a1 - a0) / 6.2832) | 0;
     for (let k = 0; k < q; k++) { const s = document.createElement('b'), a = a0 + Math.random() * (a1 - a0), d = 38 * Math.sqrt(Math.random()), t = lado / 300, w = (fino ? 2.5 : ing === 'mussarela' ? 13 : 6) * t, h = (fino ? 2.5 : ing === 'pacoca' ? 5 : 3) * t, g = Math.random() * 360; s.style.cssText = `left:${50 + Math.cos(a) * d}%;top:${50 + Math.sin(a) * d}%;width:${w}px;height:${h}px;background:${cor[k % cor.length]}`; ch.append(s);
-      s.animate([{ transform: `translate(${(Math.random() - .5) * 50}px,${-lado * .75}px) scale(1.9) rotate(${g}deg)`, opacity: 0 }, { opacity: 1, offset: .15 }, { transform: `translate(0,0) scale(1) rotate(${g + 200}deg)`, opacity: 1, offset: .92 }, { transform: `scale(1) rotate(${g + 200}deg)`, opacity: 0 }], { duration: 430 + Math.random() * 170, delay: Math.random() * 720, easing: 'cubic-bezier(.5,.05,.9,.65)', fill: 'both' }); }
-    setTimeout(() => ch.remove(), 1500);
+      s.animate([{ transform: `translate(${(Math.random() - .5) * 50}px,${-lado * .75}px) scale(1.9) rotate(${g}deg)`, opacity: 0 }, { opacity: 1, offset: .15 }, { transform: `translate(0,0) scale(1) rotate(${g + 200}deg)`, opacity: 1, offset: .92 }, { transform: `scale(1) rotate(${g + 200}deg)`, opacity: 0 }], { duration: 620 + Math.random() * 240, delay: Math.random() * 950, easing: 'cubic-bezier(.5,.05,.9,.65)', fill: 'both' }); }
+    setTimeout(() => ch.remove(), 2100);
   }
   function pedacos(ing, i, n, anima, a0, a1, onde, lado, atraso = 0) {
     const [fs, q0, tam] = PEDACOS[ing] || [['catupiry0'], 7, 13], parte = (a1 - a0) / 6.2832, q = parte > .99 ? q0 : Math.max(2, Math.round(q0 * parte * 1.1));
@@ -265,17 +269,17 @@
       const dd = parte > .99 ? 35.5 * Math.sqrt((k + .5) / q) : 9 + 27 * Math.sqrt((k + .4) / q), folga = parte > .99 ? 0 : Math.min((a1 - a0) * .42, tam * .42 / dd), a = parte > .99 ? k * 2.39996 + i * 1.13 + n * 1.9 : a0 + folga + (a1 - a0 - 2 * folga) * ((k * .618 + i * .37) % 1), gira = (k * 67 + i * 41 + n * 30) % 360, el = document.createElement('img'), t = tam * (.92 + (k * 7 % 5) * .04); el.src = foto(fs[k % fs.length]); el.alt = '';
       el.className = 'mt-s'; el.dataset.ing = i; el.dataset.n = n; el.style.cssText = `left:${50 + Math.cos(a) * dd}%;top:${50 + Math.sin(a) * dd}%;width:${t}%;transform:translate(-50%,-50%) rotate(${gira}deg)`; onde.append(el);
       if (anima) { const T = 'translate(-50%,-50%) ', r = `rotate(${gira}deg)`, dx = (Math.random() - .5) * 40;
-        el.animate([{ transform: `${T}translate(${dx}px,${-lado * .8}px) scale(1.75) rotate(${gira - 130 + Math.random() * 80}deg)`, opacity: 0, easing: 'cubic-bezier(.45,.05,.85,.6)' }, { opacity: 1, offset: .16 }, { transform: `${T}scale(1) ${r}`, opacity: 1, offset: .66, easing: 'ease-out' }, { transform: `${T}scale(1.05,.95) ${r}`, offset: .74, easing: 'ease-in-out' }, { transform: `${T}translate(0,-3px) scale(1.02) ${r}`, offset: .84, easing: 'ease-in-out' }, { transform: T + r }], { duration: 640, delay: atraso + k * (q > 15 ? 26 : 62) + Math.random() * 40, fill: 'backwards' }); }
+        el.animate([{ transform: `${T}translate(${dx}px,${-lado * .8}px) scale(1.75) rotate(${gira - 130 + Math.random() * 80}deg)`, opacity: 0, easing: 'cubic-bezier(.45,.05,.85,.6)' }, { opacity: 1, offset: .16 }, { transform: `${T}scale(1) ${r}`, opacity: 1, offset: .66, easing: 'ease-out' }, { transform: `${T}scale(1.05,.95) ${r}`, offset: .74, easing: 'ease-in-out' }, { transform: `${T}translate(0,-3px) scale(1.02) ${r}`, offset: .84, easing: 'ease-in-out' }, { transform: T + r }], { duration: 920, delay: atraso + k * (q > 15 ? 36 : 88) + Math.random() * 60, fill: 'backwards' }); }
     }
   }
   /* pizza dividida: redesenha as fatias; só a nova cai */
   function fatias(nova) {
     prontaMassa();
     const pal = caixa.querySelector('.mt-palco'), cb = pal.querySelector('.mt-cobre'), pd = pal.querySelector('.mt-ped'), lado = pal.querySelector('.mt-prato').offsetWidth || 260, n = m.seq.length, ops = m.p.grupos[gIng(m.p)].opcoes; cb.innerHTML = pd.innerHTML = ''; pal.querySelectorAll('.mt-chuva').forEach(e => e.remove());
-    m.seq.forEach((i, k) => { const a0 = -1.5708 + 6.2832 * k / n, a1 = a0 + 6.2832 / n, an = k === nova && !calmo(); let at = 0; ops[i].rec.forEach((ing, z) => { if (COBRE[ing]) cobre(ing, i + z, 0, an, a0, a1, cb); else pedacos(ing, i + z * 3, 0, an, a0, a1, pd, lado, at); at += 420; }); });
+    m.seq.forEach((i, k) => { const a0 = -1.5708 + 6.2832 * k / n, a1 = a0 + 6.2832 / n, an = k === nova && !calmo(); let at = 0; ops[i].rec.forEach((ing, z) => { if (COBRE[ing]) cobre(ing, i + z, 0, an, a0, a1, cb); else pedacos(ing, i + z * 3, 0, an, a0, a1, pd, lado, at); at += 620; }); });
     if (n > 1) { const l = document.createElement('div'); l.className = 'mt-corte'; l.innerHTML = m.seq.map((_, k) => `<b style="rotate:${360 * k / n}deg"></b>`).join(''); pd.append(l); }
   }
-  function borda() { const pr = caixa.querySelector('.mt-prato'); if (!pr) return; pr.querySelector('.mt-borda')?.remove(); for (const [g, i] of outros(m.p)) { const o = g.opcoes[(m.extra[i] || [])[0]]; if (o && o.cor && CREMES[o.cor]) { const cv = document.createElement('canvas'); cv.width = cv.height = 420; cv.className = 'mt-c mt-borda'; cordao(cv, CREMES[o.cor]); pr.append(cv); if (!calmo()) cv.animate([{ clipPath: 'circle(38% at 50% 50%)', opacity: 0 }, { clipPath: 'circle(75% at 50% 50%)', opacity: 1 }], { duration: 600, easing: 'ease-out' }); } } }
+  function borda() { const pr = caixa.querySelector('.mt-prato'); if (!pr) return; pr.querySelector('.mt-borda')?.remove(); for (const [g, i] of outros(m.p)) { const o = g.opcoes[(m.extra[i] || [])[0]]; if (o && o.cor && CREMES[o.cor]) { const cv = document.createElement('canvas'); cv.width = cv.height = 420; cv.className = 'mt-c mt-borda'; cordao(cv, CREMES[o.cor]); pr.append(cv); if (!calmo()) { cv.classList.add('mt-passa'); pr.querySelector('.mt-bis')?.remove(); const bi = document.createElement('div'); bi.className = 'mt-bis'; bi.innerHTML = `<svg viewBox="0 0 100 190" aria-hidden="true"><path d="M44 188L56 188L63 158H37Z" fill="#c3cad0"/><path d="M36 160Q10 90 14 40Q50 14 86 40Q90 90 64 160Z" fill="#f6f3ec"/><path d="M36 160Q22 110 24 62M50 160V56M64 160Q78 110 76 62" stroke="#d8d1c3" stroke-width="4" fill="none"/><path d="M14 42Q50 62 86 42Q74 6 50 8Q26 6 14 42Z" fill="rgb(${CREMES[o.cor].join(',')})"/></svg>`; pr.append(bi); const tb = () => bi.remove(); bi.animate([{ rotate: '0deg', opacity: 0 }, { rotate: '12deg', opacity: 1, offset: .04 }, { rotate: '350deg', opacity: 1, offset: .96 }, { rotate: '360deg', opacity: 0 }], { duration: 1900, easing: 'linear' }).finished.then(tb, tb); } } } }
   /* pastel: a massa dobra, sela e vira pastel frito */
   function dobra(pal) {
     const pr = pal.querySelector('.mt-prato'), frito = document.createElement('img'); frito.src = foto('pastel'); frito.alt = ''; frito.className = 'mt-frito'; pal.append(frito); if (calmo()) { pr.style.opacity = 0; return; }
@@ -321,7 +325,7 @@
     /* embalagem com a marca da loja (embala.js, função 'embala'): só no celular do cliente. Garçom, pastel e "reduzir movimento" seguem no jeito rápido */
     if (m.emb) return naCaixa(p, item);
     const pal = caixa.querySelector('.mt-palco'); pal.classList.add('pronto');
-    if (!calmo()) { if (p.monte === 'pilha') { m.fis.vsq += 1.5; arruma(); } else if (p.monte === 'pastel') dobra(pal); else pal.firstChild.animate([{ scale: 1 }, { scale: 1.03, offset: .4 }, { scale: 1 }], { duration: 700, easing: 'ease-in-out' }); if (p.monte !== 'tigela') setTimeout(() => caixa && vapor(pal), p.monte === 'pastel' ? 1700 : 0); } else if (p.monte === 'pastel') dobra(pal);
+    if (!calmo()) { if (p.monte === 'pilha') { m.fis.vsq += 1.5; arruma(); } else if (p.monte === 'pastel') dobra(pal); else pal.querySelector('.mt-prato').animate([{ scale: 1 }, { scale: 1.03, offset: .4 }, { scale: 1 }], { duration: 700, easing: 'ease-in-out' }); if (p.monte !== 'tigela') setTimeout(() => caixa && vapor(pal), p.monte === 'pastel' ? 1700 : 0); } else if (p.monte === 'pastel') dobra(pal);
     try { navigator.vibrate && navigator.vibrate([14, 40, 14]); } catch (e) { }
     const eu = m; tDemo.push(setTimeout(() => { if (m === eu) { m.estado = 'feito'; pinta('Foi para o seu pedido'); } }, calmo() ? 350 : p.monte === 'pastel' ? 2100 : 950));
   }
@@ -334,11 +338,12 @@
       if (m.raf && performance.now() - t0 < 650) return requestAnimationFrame(vai);
       caixa.classList.add('embalando');
       /* pizza: antes da caixa, vai na pá para o forno a lenha (forno.js, função 'forno'). Da segunda em diante, mais rápido */
-      if (p.monte === 'pizza' && window.PCForno && modOn('forno') && !eu.assou) { eu.assou = 1; return PCForno.assa({ som: modOn('fornosom'), dono: caixa, palco: caixa.querySelector('.mt-palco'), marca: { nome: S.loja.nome, logo: im('logo') }, veloz: ui[eu.ctx].cart.filter(i => i.pid === p.id).length > 1 ? 1.6 : 1 }).then(vai); }
+      if (p.monte === 'pizza' && window.PCForno && modOn('forno') && !eu.assou) { eu.assou = 1; return PCForno.assa({ som: modOn('fornosom'), dono: caixa, palco: caixa.querySelector('.mt-palco'), marca: { nome: S.loja.nome, logo: im('logo') }, veloz: document.documentElement.classList.contains('mo-on') ? .8 : ui[eu.ctx].cart.filter(i => i.pid === p.id).length > 1 ? .95 : .6 }).then(vai); }
       const pal = caixa.querySelector('.mt-palco'), lista = ings.map(n => n.toLowerCase()).join(', '), resumo = lista.charAt(0).toUpperCase() + lista.slice(1);
-      PCCaixa.embala({ dono: caixa, palco: pal, tipo: p.monte, marca: { nome: S.loja.nome, logo: im('logo'), cor: S.loja.embCor || 'kraft' }, comanda: [item.nome, resumo], alvo: caixa.querySelector('.mt-sac'), chegou: () => {
+      const paz = pal.querySelector('.mt-pa'); if (paz) paz.animate([{ transform: 'none' }, { transform: 'translateY(520px)' }], { duration: 650, delay: 420, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' });
+      PCCaixa.embala({ ritmo: p.monte === 'pizza' ? .62 : 1, dono: caixa, palco: pal, tipo: p.monte, marca: { nome: S.loja.nome, logo: im('logo'), cor: S.loja.embCor || 'kraft' }, comanda: [item.nome, resumo], alvo: caixa.querySelector('.mt-sac'), chegou: () => {
         if (m !== eu || !caixa) return; m.estado = 'feito'; caixa.classList.remove('embalando');
-        const r = document.createElement('div'); r.className = 'mt-resumo'; r.innerHTML = `<b>${esc(item.nome)}</b><span>${esc([gTam(p) >= 0 ? nomes[0] : '', resumo].filter(Boolean).join('. '))}</span>`; pal.append(r); r.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+        const r = document.createElement('div'); r.className = 'mt-resumo'; r.innerHTML = `${p.monte === 'pizza' ? '<i class="mt-prox"></i>' : ''}<b>${esc(item.nome)}</b><span>${esc([gTam(p) >= 0 ? nomes[0] : '', resumo].filter(Boolean).join('. '))}</span>`; pal.append(r); r.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
         pinta('Foi para o seu pedido'); PCCaixa.aviso(caixa, 'Foi para o seu pedido', item.nome + ', ' + brl(m.valor));
       } });
     };
@@ -352,7 +357,7 @@
     if (p.monte === 'pilha') tDemo.push(setTimeout(() => { if (m) { m.abertas = true; pinta('Cada camada com o nome'); } }, 1500 + nomes.length * 850));
   }
   /* foto do cartão no cardápio */
-  const capa = p => `<img class="mt-capa" src="${foto(p.monte === 'pastel' ? 'pastel' : 'capa-' + (p.monte === 'pilha' || p.monte === 'pizza' ? p.monte : 'tigela'))}" alt="${esc(p.nome)}" loading="lazy" decoding="async">`;
+  const capa = p => `<img class="mt-capa${p.monte === 'pizza' ? ' mt-gira' : ''}" src="${foto(p.monte === 'pastel' ? 'pastel' : 'capa-' + (p.monte === 'pilha' || p.monte === 'pizza' ? p.monte : 'tigela'))}" alt="${esc(p.nome)}" loading="lazy" decoding="async">`;
 
   /* a pizza de um pedido, parada, com os sabores e a borda que o cliente escolheu (acompanhamento, forno.js); null se o cardápio mudou */
   function prato(it, lado = 300) {
@@ -413,9 +418,18 @@
 .abertas .mt-l i{opacity:1}
 .mt-prato{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;transform:scale(var(--tam,1));transition:transform .32s cubic-bezier(.3,1.35,.5,1)}
 .mt-b,.mt-cobre,.mt-ped,.mt-c,.mt-chuva{position:absolute;inset:0;width:100%;height:100%}.mt-b{filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
-.mt-molho{filter:none;-webkit-mask-image:radial-gradient(circle,#000 calc(var(--r) - 7%),transparent var(--r));mask-image:radial-gradient(circle,#000 calc(var(--r) - 7%),transparent var(--r));--r:80%;animation:mtEspalha 1.5s .72s cubic-bezier(.3,.1,.3,1) backwards}
+.mt-molho{filter:none;-webkit-mask-image:radial-gradient(circle,#000 calc(var(--r) - 7%),transparent var(--r));mask-image:radial-gradient(circle,#000 calc(var(--r) - 7%),transparent var(--r));--r:80%;animation:mtEspalha 1.9s 1.9s cubic-bezier(.3,.1,.3,1) backwards}
 @property --r{syntax:'<percentage>';inherits:false;initial-value:80%}
 @keyframes mtEspalha{0%{--r:0%;rotate:-150deg}100%{--r:80%;rotate:0deg}}
+.mt-parado *,.mt-parado{animation:none!important}
+.mt-palco-c.banc{position:relative;overflow:hidden;color:#fff;isolation:isolate}.banc>.fo-banc{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.banc .mt-dica{color:#fff;align-self:center;min-height:36px;margin:4px 0 8px;padding:0 14px;border-radius:999px;background:rgba(18,12,9,.74);z-index:3}.banc .mt-tam{z-index:3;color:var(--mtt,#111)}.banc .mt-resumo span{color:#f0e6dd}.banc .mt-resumo{text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.banc .mt-prato{width:min(88cqw,88cqh);transition:transform .7s cubic-bezier(.3,1.45,.5,1)}.mt-pa{position:absolute;left:50%;top:50%;width:0;height:0}.mt-pa svg{--L:calc(min(88cqw,88cqh)*var(--tam,1));transition:width .7s cubic-bezier(.3,1.45,.5,1),left .7s,top .7s}
+.mt-concha{position:absolute;left:50%;top:50%;width:0;height:0;z-index:5;pointer-events:none}.mt-concha svg{position:absolute;width:calc(min(88cqw,88cqh)*.26);left:calc(min(88cqw,88cqh)*-.13);top:calc(min(88cqw,88cqh)*-.113);filter:drop-shadow(0 7px 5px rgba(0,0,0,.4))}
+.mt-bis{position:absolute;inset:0;z-index:5;pointer-events:none}.mt-bis svg{position:absolute;width:19%;left:40.5%;bottom:93.500%;filter:drop-shadow(0 5px 4px rgba(0,0,0,.4))}
+@media (min-width:900px){.mt-palco-c.banc{border-radius:22px}}
+@property --ang{syntax:'<angle>';inherits:false;initial-value:360deg}.mt-passa{-webkit-mask-image:conic-gradient(#000 var(--ang),transparent 0);mask-image:conic-gradient(#000 var(--ang),transparent 0);animation:mtPassa 1.9s linear}@keyframes mtPassa{from{--ang:0deg}to{--ang:360deg}}
+.mt-prox{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff6e2,#f0d9ae 48%,#cda673 88%);box-shadow:0 7px 10px rgba(0,0,0,.45);animation:mtRespira 2.4s ease-in-out infinite alternate}@keyframes mtRespira{to{transform:scale(1.09)}}
+.mt-gira{animation:mtGira 38s linear infinite}@keyframes mtGira{to{rotate:360deg}}@media (prefers-reduced-motion:reduce){.mt-gira,.mt-prox{animation:none}}
 .mt-bola{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff6e2,#f0d9ae 48%,#cda673 88%);box-shadow:0 10px 16px rgba(40,18,0,.4);transform:translate(-50%,-50%)}
 .mt-farinha{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}.mt-farinha i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,#fff,rgba(255,250,240,0));margin:-5px 0 0 -5px}
 .mt-s{position:absolute;height:auto;filter:drop-shadow(0 2px 2px rgba(20,6,0,.55));transition:opacity .25s;will-change:transform}.mt-c{transition:opacity .25s;filter:drop-shadow(0 1px 1.500px rgba(20,6,0,.5))}
