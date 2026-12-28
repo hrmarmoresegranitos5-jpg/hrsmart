@@ -13,11 +13,7 @@ jobs:
       - run: python midia/gerar.py
       - run: |
           mkdir -p sai/fotos; while read k id; do curl -sfL --max-time 60 "https://images.unsplash.com/photo-$id?w=900&q=85&fm=jpg" -o "sai/fotos/$k.jpg" || echo "falhou $k"; done < midia/fotos.txt; ls -la sai/fotos
-          for q in "old man smiling" "elderly man hat" "elderly latin man" "farmer old man portrait" "brazilian woman smiling"; do n=$(echo $q | tr ' ' '-'); curl -s --max-time 30 -A "Mozilla/5.0" "https://unsplash.com/napi/search/photos?query=$(echo $q | sed 's/ /%20/g')&per_page=20" -o r.json || true; head -c 120 r.json; echo; python -c "
-          import json
-          try:
-            for i,r in enumerate([r for r in json.load(open('r.json'))['results'] if not r.get('premium') and not r.get('plus')][:9]): print(i,r['urls']['raw'].split('?')[0])
-          except Exception as e: pass" | while read i u; do curl -sfL --max-time 60 "$u?w=900&q=85&fm=jpg" -o "sai/fotos/z-$n-$i.jpg" || true; done; done
+          for i in $(cat midia/pexels.txt); do curl -sfL --max-time 60 -A "Mozilla/5.0" "https://images.pexels.com/photos/$i/pexels-photo-$i.jpeg?auto=compress&cs=tinysrgb&w=900" -o "sai/fotos/z$i.jpg" || echo "falhou $i"; done
           cp -r sai /tmp/v
           git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
           git checkout --orphan video-roberto-pronta && git rm -rqf . && rm -rf sai && cp -r /tmp/v/. . && git add voz fotos && git commit -qm "Voz e fotos do vídeo" && git push -f origin video-roberto-pronta
