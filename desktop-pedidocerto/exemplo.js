@@ -137,8 +137,7 @@
     if (typeof S !== 'object' || !S || !PC || !PC.treino && (NUV || !S.exemplo)) return; S.exemplo = 1;
     if (!PC.notebook && !PC.treino) return; quadro();   // no celular o quadro some pelo tamanho; a noite entra em qualquer janela (a do Windows abre pequena na primeira vez)
     ['pointerdown', 'pointermove', 'keydown', 'touchstart'].forEach(k => addEventListener(k, () => { mexeu = Date.now(); }, { passive: true })); setInterval(vivoPasso, PASSO);
-    if (S.exemploEm && !S.exPin) { pinEx(); save(); }
-    if (!S.exemploEm || Date.now() - S.exemploEm > 5 * HORA) { const w = setInterval(() => { if (pcIndo || NUV && PCNuvem.espera()) return; clearInterval(w); noite(); }, 150); }   // aberto no dia seguinte: a noite recomeça, não fica com pedido de 20 horas
+    if (!S.exemploEm || !S.exPin || Date.now() - S.exemploEm > 5 * HORA) { const w = setInterval(() => { if (pcIndo || NUV && PCNuvem.espera()) return; clearInterval(w); noite(); }, 150); }   // aberto no dia seguinte: a noite recomeça, não fica com pedido de 20 horas
   });
   window.PCExemplo = { noite, celulares, passo: vivoPasso };
 })();

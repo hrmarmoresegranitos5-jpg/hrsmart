@@ -2266,9 +2266,9 @@ function impFaz(k,v){const f={...impCfg().faz,[k]:v};if(!f.coz&&!f.bar){toast('D
 function impTeste(){const c=impCfg(),v=c.sep?['coz','bar'].filter(k=>c.faz[k]):['tudo'],p={id:0,em:now(),tipo:'mesa',mesa:1,origem:'teste',itens:[]};
   imprimir('Teste',v.map(k=>`<div class="b" style="text-align:center">TESTE${k==='tudo'?'':k==='bar'?' · BAR':' · COZINHA'}</div><hr><div class="l b"><span>2x Item de teste com nome comprido</span></div><div class="s">  SEM CEBOLA</div><div class="l"><span>Papel de ${c.w} mm</span><span>R$ 1.234,56</span></div>`),v.map(via=>({via})));}
 function impLiga(on){impGrava({on,falhas:[],ja:S.pedidos.filter(p=>!esperaAc(p)).map(p=>p.id).slice(-400)});render();if($('#impc'))impConf();toast(on?'Impressão automática ligada':'Impressão automática desligada');}
-function impVe(){if(SO_CARDAPIO||NUV&&!PC.equipe)return;const x=impLe();if(!x||!x.on)return;
+function impVe(){if(SO_CARDAPIO||NUV&&!PC.equipe||S.exemplo)return; /* na noite de exemplo nada sai sozinho: só o botão Imprimir */const x=impLe();if(!x||!x.on)return;
   if(!impDono){if(!impPediu){impPediu=true;navigator.locks.request(IMP,()=>new Promise(()=>{impDono=true;impVe();}));}return;} // duas janelas abertas: só uma imprime
-  const ja=new Set(x.ja),nv=S.pedidos.filter(p=>!p.ex&&!ja.has(p.id)&&!p.fechado&&!esperaAc(p)&&p.itens.some(i=>i.status==='novo'||p.aceito&&i.status==='preparo'));if(!nv.length)return;
+  const ja=new Set(x.ja),nv=S.pedidos.filter(p=>!ja.has(p.id)&&!p.fechado&&!esperaAc(p)&&p.itens.some(i=>i.status==='novo'||p.aceito&&i.status==='preparo'));if(!nv.length)return;
   const c=impCfg();impGrava({ja:[...x.ja,...nv.map(p=>p.id)].slice(-400)});impFila.push(...nv.flatMap(p=>impVias(p).filter(v=>v==='tudo'||c.faz[v]).map(via=>({id:p.id,via}))));impAnda();}
 function impAnda(){if(impIndo||!impFila.length)return;const {id,via}=impFila.shift(),p=S.pedidos.find(x=>x.id===id);if(!p)return impAnda();impIndo=true;let fim=false;const acaba=()=>{if(fim)return;fim=true;impIndo=false;setTimeout(impAnda,400);},h=impHTML('Cozinha',impCozHTML(p,via));
   if(window.PCImp)return void impDireto(h,via).then(r=>{if(!r.ok){impGrava({falhas:[...impCfg().falhas.filter(f=>f.id!==id||f.via!==via),{id,via,erro:r.erro}].slice(-20)});render();}acaba();});

@@ -2,7 +2,7 @@
    VER acompanha o CACHE do sw.js (montar.js confere). */
 (function () {
   'use strict';
-  const VER = '103', PCL = window.PC_LOCAL, eq = !PCL || !!PCL.equipe;
+  const VER = '104', PCL = window.PC_LOCAL, eq = !PCL || !!PCL.equipe;
   if (location.protocol === 'file:') return;
   const i = location.pathname.indexOf('/pedidocerto'), kit = (i < 0 ? '/' : location.pathname.slice(0, i + 1)) + 'kit/', h = document.documentElement;
   const poe = (src, css) => new Promise(ok => { const e = document.createElement(css ? 'link' : 'script'); if (css) { e.rel = 'stylesheet'; e.href = src; } else e.src = src; e.onload = () => ok(true); e.onerror = () => ok(false); document.head.append(e); });
@@ -12,7 +12,7 @@
   poe(kit + 'loja/loja.js?v=9').then(ok => {
     if (!ok || !window.HRLoja) return;
     const nav = document.getElementById('demo'); if (nav && !document.getElementById('phSelo')) { const d = document.createElement('div'); d.id = 'phSelo'; d.className = 'noprint'; d.innerHTML = HRLoja.selo(); nav.append(d); }
-    if (PCL && PCL.nuvem && !PCL.local) HRLoja.atualiza({ ver: VER, cache: 'pedidocerto-', url: 'sw.js', re: /pedidocerto-v(\d+)/, ocupado: () => document.getElementById('modal').classList.contains('on') || !!(ui.gar.cart || []).length || !!(ui.atd && ui.atd.cart && ui.atd.cart.length) || !!window._tourOn || !!(window.PCNuvem && PCNuvem.espera && PCNuvem.espera()) });
+    if (PCL && PCL.nuvem && !PCL.local) HRLoja.atualiza({ ver: VER, cache: 'pedidocerto-', url: 'padrao-hr.js', re: /VER = '(\d+)'/, ocupado: () => document.getElementById('modal').classList.contains('on') || !!(ui.gar.cart || []).length || !!(ui.atd && ui.atd.cart && ui.atd.cart.length) || !!window._tourOn || !!(window.PCNuvem && PCNuvem.espera && PCNuvem.espera()) });
     else HRLoja.situacao({ ver: VER, conferiu: 1 });
   });
   Promise.all([poe(kit + 'irpara/irpara.js?v=1'), poe(kit + 'irpara/irpara.css?v=1', 1)]).then(([ok]) => {
