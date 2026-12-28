@@ -11,7 +11,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     for n, (u, voa) in S.items():
         for w, h in ((390, 844), (1366, 768)):
-            c = b.new_context(viewport={'width': w, 'height': h}, color_scheme='dark', locale='pt-BR', service_workers='block'); c.route('**/firebase-*.js', lambda r: r.abort() if 'gstatic' in r.request.url else r.continue_()); c.add_init_script(CONTA + ("localStorage.setItem('mc_marca',JSON.stringify({nome:'Mercadinho Modelo',cor:'#3ecf8e'}));" if n == 'dono' else '')); g = c.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e)[:200])); g.goto(U + u)
+            c = b.new_context(viewport={'width': w, 'height': h}, color_scheme='dark', locale='pt-BR', service_workers='block'); c.route('**/firebase-*.js', lambda r: r.abort() if 'gstatic' in r.request.url else r.continue_()); c.add_init_script(CONTA + (";localStorage.setItem('mc_marca',JSON.stringify({nome:'Mercadinho Modelo',cor:'#3ecf8e'}));" if n == 'dono' else '')); g = c.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e)[:200])); g.goto(U + u)
             try: g.wait_for_selector('.en-logo', state='attached', timeout=9000)
             except Exception: ok(f'{n} {w}: a passagem acontece', False); c.close(); continue
             g.evaluate("__a.forEach(x=>{const t=x[1].effect.getComputedTiming();x[1].currentTime=t.delay+t.duration-1})"); fim = g.evaluate(ONDE); al = g.evaluate("()=>{const v=document.querySelector('.en-logo').getBoundingClientRect();return [v.left+v.width/2,v.top+v.height/2,v.width]}"); k = g.evaluate("__a.length")
