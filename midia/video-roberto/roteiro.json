@@ -17,7 +17,11 @@
   ],
   [
    "josefa",
-   "A Josefa pediu arroz e tomate. A atendente virtual anota, e pergunta se ela também precisa de feijão."
+   "A atendente dá bom dia, anota os tomates, e pergunta qual marca de arroz a Josefa prefere."
+  ],
+  [
+   "marca",
+   "Ela escolhe a Fazenda. A atendente anota, e pergunta se vai precisar de feijão também."
   ],
   [
    "sim",
@@ -29,7 +33,11 @@
   ],
   [
    "preco",
-   "A Marina quer saber o preço do café. A resposta vem na hora."
+   "A Marina quer saber o preço do café Maratá. A resposta vem na hora."
+  ],
+  [
+   "semmarca",
+   "E quando o cliente pede uma marca que a loja não tem, ela avisa, e mostra as que tem."
   ],
   [
    "assume",
@@ -37,7 +45,7 @@
   ],
   [
    "ze",
-   "Bom dia, minha filha. Me mande um arroz de cinco quilos.",
+   "Bom dia, minha filha. Me mande um arroz Fazenda de cinco quilos.",
    "pt-BR-AntonioNeural",
    "-6%",
    "-6Hz"
@@ -107,7 +115,7 @@
   ],
   [
    "acerto",
-   "Vê também o que faltou na prateleira, e o dinheiro que está com o entregador."
+   "Vê o que faltou, as marcas que pediram e você ainda não tem, e o dinheiro que está com o entregador."
   ],
   [
    "precos",

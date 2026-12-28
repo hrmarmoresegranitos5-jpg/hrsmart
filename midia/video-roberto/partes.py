@@ -1,12 +1,14 @@
 # junta as cenas e corta o vídeo em partes de até 58 s, sempre na troca de cena (Instagram)
 import json,subprocess,sys
-NOME=sys.argv[1] if len(sys.argv)>1 else 'video';MAX=57
+NOME=sys.argv[1] if len(sys.argv)>1 else 'video';MAX=58
 sh=lambda c:subprocess.run(c,shell=True,check=True)
 L=json.load(open('linha.json'))['L'];tot=sum(x[2] for x in L);np=int(-(-tot//MAX));alvo=tot/np
-ps=[[]];ac=0
-for k,_,d in L:
-    if ps[-1] and len(ps)<np and ac+d/2>alvo*len(ps):ps.append([])
-    ps[-1].append((k,d));ac+=d
+it=[(k,d) for k,_,d in L]
+from itertools import combinations
+while 1: # a divisão mais igual que couber no limite
+    ps=min(([it[a:b] for a,b in zip((0,)+c,c+(len(it),))] for c in combinations(range(1,len(it)),np-1)),key=lambda p:max(sum(d for _,d in q) for q in p))
+    if max(sum(d for _,d in q) for q in ps)<=MAX:break
+    np+=1
 def faz(cs,sai):
     open('lista.txt','w').write(''.join(f"file 'seg/{k}.mp4'\n" for k,_ in cs))
     sh(f"python3 som.py {','.join(k for k,_ in cs)} som.m4a")

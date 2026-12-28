@@ -17,7 +17,7 @@ def cl(q,*falas): # deixa a conversa pronta até um ponto
     for f in falas:r+=(f"fala({J(f)});" if isinstance(f,str) else f"fala({J(f[0])},{J(f[1])});")+"ela();"
     return r+"pronto();"
 LOC=['Localização atual',{'loc':{'lat':-10.0031,'lng':-42.5012}}];AU={'tipo':'audio'}
-J1='Boa tarde! Quero 1 arroz de 5kg e 6 tomates';Z1='Bom dia, minha filha! Me mande um arroz de cinco quilos!'
+J1='Bom dia! Quero 1 arroz de 5kg e 6 tomates';Z1='Bom dia, minha filha. Me mande um arroz Fazenda de cinco quilos.'
 def pn(q,*falas): # o mesmo, visto do painel
     t,n=G[q][0],'Seu Zé' if q=='ze' else G[q][1];r=''
     for f in falas:
@@ -30,42 +30,44 @@ SP=lambda n,c='.mk':f"[...document.querySelectorAll('.sp')].find(e=>/{n}/.test(e
 PG="demo.sou('e3');"+aba('sep')+"document.querySelector('.cd').click();"
 MK=lambda l:''.join(SP(n)+".click();"+("document.querySelector('#folha .b.p').click();" if kg else '') for n,kg in l)
 VAL=lambda i,v:f"(i=>{{i.value='{v}';i.dispatchEvent(new Event('input',{{bubbles:true}}))}})({Q(i)})"
-DIA="(d=>{d.nsug=9;d.sug=8430;d.faltas={'Carvão 3kg':3,'Leite em pó 400g':2}})(Object.values(__rob.R.S.dia).sort((a,b)=>a.id<b.id?1:-1)[0]);__rob.pinta();"
+DIA="(d=>{d.nsug=9;d.sug=8430;d.faltas={'Carvão 3kg':3,'Leite em pó 400g':2};d.marcas={'Arroz Camil':5,'Café Pilão':2}})(Object.values(__rob.R.S.dia).sort((a,b)=>a.id<b.id?1:-1)[0]);__rob.pinta();"
 RO=lambda q,k:f"{Q(q)}.getBoundingClientRect().top+scrollY-{k}"
 H2=lambda t:f"[...document.querySelectorAll('h3,h2')].find(e=>/{t}/.test(e.innerText))"
 CK="[...document.querySelectorAll('.hr-chave-l')].find(e=>/%s/.test(e.innerText))"
 E1="exE1b2c3d4e5f6g7h8";D1="exD1b2c3d4e5f6g7h8"
 cli=lambda q,**k:dict(ap='cli',r='C',quem=(q,G[q][2]),**k)
 PJ="Object.values(__rob.R.S.ped).find(p=>p.nome==='Josefa Ramos')"
-PEDJ=pn('josefa',J1,'Quero sim','só isso',LOC,'centro, casa azul, pix','pode mandar')+f"window.OK=(async()=>{{const m=await import('/hr/roberto/rede.js'),p=()=>{PJ};m.faz('ped.pega',{{p:p().id}});for(const i of p().itens)m.faz('item.ok',{{p:p().id,item:i.id}});m.faz('ped.pronto',{{p:p().id,vol:2}});demo.conf=p().st}})();"
+PEDJ=pn('josefa',J1,'O Fazenda','Quero sim','só isso',LOC,'centro, casa azul, pix','pode mandar')+f"window.OK=(async()=>{{const m=await import('/hr/roberto/rede.js'),p=()=>{PJ};m.faz('ped.pega',{{p:p().id}});for(const i of p().itens)m.faz('item.ok',{{p:p().id,item:i.id}});m.faz('ped.pronto',{{p:p().id,vol:2}});demo.conf=p().st}})();"
 RO0=H2('O que faltou')+'.getBoundingClientRect().top+scrollY-330'
 C={
 'abre':dict(),
 'numero':cli('josefa',cap=0,tit='Sem baixar aplicativo',prep=cl('josefa')+"lista(1)",ev=[(.56,'tap',Q('#abre')),(.58,'js',"sai()")],selo=(.72,'Só o WhatsApp',1,1590)),
 'duas':dict(ap='alto',r='',r2='C',cap=0,tit='A mensagem chega no painel',quem=('josefa','Josefa'),prep2=cl('josefa'),ev=[(.05,'js2',f"escreve({J(J1)})"),(.24,'js2',f"fala({J(J1)})"),(.36,'js2',"dig()"),(.56,'js2',"ela()"),(.68,'tap',f"document.querySelector('[data-a=abreconv][data-x=\"{G['josefa'][0]}\"]')")]),
-'josefa':cli('josefa',cap=0,tit='Pediu arroz? E o feijão?',prep=cl('josefa'),ev=[(.02,'js',f"escreve({J(J1)})"),(.12,'js',f"fala({J(J1)})"),(.24,'js',"dig()"),(.42,'js',"ela()")],selo=(.72,'Ofereceu feijão!',1,1590)),
-'sim':cli('josefa',cap=0,tit='Vendeu mais um item',prep=cl('josefa',J1),ev=[(.05,'js',"escreve('Quero sim')"),(.2,'js',"fala('Quero sim')"),(.32,'js',"dig()"),(.5,'js',"ela()")],selo=(.6,'+ 1 feijão',1,1590)),
+'josefa':cli('josefa',cap=0,tit='Qual marca de arroz?',prep=cl('josefa'),ev=[(.02,'js',f"escreve({J(J1)})"),(.12,'js',f"fala({J(J1)})"),(.24,'js',"dig()"),(.42,'js',"ela()")],selo=(.72,'Pergunta a marca',1,1590)),
+'marca':cli('josefa',cap=0,tit='E o feijão?',prep=cl('josefa',J1),ev=[(.04,'js',"escreve('O Fazenda')"),(.18,'js',"fala('O Fazenda')"),(.3,'js',"dig()"),(.46,'js',"ela()")],selo=(.72,'Ofereceu feijão!',1,1590)),
+'sim':cli('josefa',cap=0,tit='Vendeu mais um item',prep=cl('josefa',J1,'O Fazenda'),ev=[(.05,'js',"escreve('Quero sim')"),(.2,'js',"fala('Quero sim')"),(.32,'js',"dig()"),(.5,'js',"ela()")],selo=(.6,'+ 1 feijão',1,1590)),
 'churras':cli('carlos',cap=0,tit='Churrasco pra 10',prep=cl('carlos'),ev=[(.02,'js',"escreve('Oi! Quero fazer um churrasco pra 10 pessoas')"),(.16,'js',"fala('Oi! Quero fazer um churrasco pra 10 pessoas')"),(.3,'js',"dig()"),(.5,'js',"ela()")],selo=(.76,'Lista pronta!',1,1590)),
-'preco':cli('marina',cap=0,tit='Preço na hora',prep=cl('marina'),ev=[(.02,'js',"escreve('Quanto tá o café?')"),(.13,'js',"fala('Quanto tá o café?')"),(.25,'js',"dig()"),(.42,'js',"ela()")],selo=(.6,'Respondeu na hora',1,1590)),
+'preco':cli('marina',cap=0,tit='Preço na hora',prep=cl('marina'),ev=[(.02,'js',"escreve('Quanto tá o café Maratá?')"),(.13,'js',"fala('Quanto tá o café Maratá?')"),(.25,'js',"dig()"),(.42,'js',"ela()")],selo=(.6,'Respondeu na hora',1,1590)),
+'semmarca':cli('carlos',cap=0,tit='Não tem essa marca?',prep=cl('carlos'),ev=[(.02,'js',"escreve('Bom dia! Quero 1 café Pilão')"),(.16,'js',"fala('Bom dia! Quero 1 café Pilão')"),(.28,'js',"dig()"),(.46,'js',"ela()")],selo=(.7,'Mostra as que tem',1,1590)),
 'assume':dict(ap='note',cap=0,tit='A conversa é sua',r='',prep=pn('josefa',J1)+conv('josefa'),cam=[(.03,1.65,'.chat')],ev=[(.42,'tap',A('assume'))],selo=(.62,'Você no comando',1,1490)),
 'ze':cli('ze',cap=1,tit='Pedido por áudio',prep=cl('ze'),ev=[(.0,'js',"grava()"),(.86,'js',f"fala({J(Z1)},{J(AU)})")]),
 'zer':cli('ze',cap=1,tit='Ela responde falando',prep=cl('ze')+f"fala({J(Z1)},{J(AU)});pronto()",ev=[(.0,'js',"ela();ouve(1.6)")]),
 'audio':dict(ap='note',cap=1,tit='O áudio vira texto',r='',prep=pn('ze',[Z1,AU])+conv('ze'),cam=[(.1,1.65,'.chat')],selo=(.55,'Você lê e ouve',1,1490)),
-'local':cli('josefa',cap=2,tit='Localização atual',prep=cl('josefa',J1,'Quero sim','só isso'),ev=[(.34,'tap',Q('#pede')),(.46,'js',f"fala({J(LOC[0])},{J(LOC[1])})"),(.6,'js',"dig()"),(.8,'js',"ela()")],selo=(.6,'Um toque só',1,1590)),
-'ensina':cli('marina',cap=2,tit='Ensina com vídeo',prep=cl('marina','Quero 2 leite e 1 café de 250g','não, só isso'),ev=[(.02,'js',"escreve('não sei mandar')"),(.13,'js',"fala('não sei mandar')"),(.22,'js',"dig()"),(.36,'js',"ela()"),(.56,'js',"cheio()")],selo=(.66,'Vídeo com voz',1,1590)),
-'digita':cli('marina',cap=2,tit='Ou escreve o endereço',prep=cl('marina','Quero 2 leite e 1 café de 250g','não, só isso','não sei mandar'),ev=[(.04+i*.03,'js',f"escreve({J('Rua da escola, casa 32, centro. Pix'[:n])})") for i,n in enumerate(range(3,38,3))]+[(.46,'js',"fala('Rua da escola, casa 32, centro. Pix')"),(.56,'js',"dig()"),(.74,'js',"ela()")]),
-'resumo':cli('josefa',cap=2,tit='Confere tudo antes',prep=cl('josefa',J1,'Quero sim','só isso',LOC),ev=[(.0,'js',"escreve('centro, casa azul, pix')"),(.08,'js',"fala('centro, casa azul, pix')"),(.14,'js',"dig()"),(.26,'js',"ela()"),(.86,'js',"fala('pode mandar')")],selo=(.6,'Total: R$ 42,84',1,1590)),
-'fila':dict(ap='note',cap=3,tit='Direto na separação',r='',prep=pn('josefa',J1,'Quero sim','só isso',LOC,'centro, casa azul, pix')+aba('ped'),cam=[(.03,1.65,'.cd')],ev=[(.42,'js',pn('josefa','pode mandar'))],selo=(.6,'Chegou na fila!',1,1490,0)),
+'local':cli('josefa',cap=2,tit='Localização atual',prep=cl('josefa',J1,'O Fazenda','Quero sim','só isso'),ev=[(.34,'tap',Q('#pede')),(.46,'js',f"fala({J(LOC[0])},{J(LOC[1])})"),(.6,'js',"dig()"),(.8,'js',"ela()")],selo=(.6,'Um toque só',1,1590)),
+'ensina':cli('marina',cap=2,tit='Ensina com vídeo',prep=cl('marina','Quero 2 leite e 1 café Maratá de 250g','não, só isso'),ev=[(.02,'js',"escreve('não sei mandar')"),(.13,'js',"fala('não sei mandar')"),(.22,'js',"dig()"),(.36,'js',"ela()"),(.56,'js',"cheio()")],selo=(.66,'Vídeo com voz',1,1590)),
+'digita':cli('marina',cap=2,tit='Ou escreve o endereço',prep=cl('marina','Quero 2 leite e 1 café Maratá de 250g','não, só isso','não sei mandar'),ev=[(.04+i*.03,'js',f"escreve({J('Rua da escola, casa 32, centro. Pix'[:n])})") for i,n in enumerate(range(3,38,3))]+[(.46,'js',"fala('Rua da escola, casa 32, centro. Pix')"),(.56,'js',"dig()"),(.74,'js',"ela()")]),
+'resumo':cli('josefa',cap=2,tit='Confere tudo antes',prep=cl('josefa',J1,'O Fazenda','Quero sim','só isso',LOC),ev=[(.0,'js',"escreve('centro, casa azul, pix')"),(.08,'js',"fala('centro, casa azul, pix')"),(.14,'js',"dig()"),(.26,'js',"ela()"),(.86,'js',"fala('pode mandar')")],selo=(.6,'Total: R$ 42,84',1,1590)),
+'fila':dict(ap='note',cap=3,tit='Direto na separação',r='',prep=pn('josefa',J1,'O Fazenda','Quero sim','só isso',LOC,'centro, casa azul, pix')+aba('ped'),cam=[(.03,1.65,'.cd')],ev=[(.42,'js',pn('josefa','pode mandar'))],selo=(.6,'Chegou na fila!',1,1490,0)),
 'separa':dict(cap=3,tit='Marca item por item',r='',prep="demo.sou('e3');"+aba('sep'),ev=[(.14,'tap',Q('.cd')),(.34,'tap',SP('Alface')),(.44,'rola',SP('Arroz')+".getBoundingClientRect().top+scrollY-280",.35),(.7,'tap',SP('Arroz')),(.85,'tap',SP('Guaraná'))]),
 'peso':dict(cap=3,tit='Peso certo, valor certo',r='',prep=PG,ev=[(.12,'tap',SP('Peito')),(.36,'js',VAL('#kg','1')),(.42,'js',VAL('#kg','1,3')),(.48,'js',VAL('#kg','1,310')),(.68,'tap',Q('#folha .b.p'))],selo=(.78,'Valor acertado!',1,1425,1)),
-'falta':dict(cap=3,tit='Faltou? Troca na hora',r='',prep=PG+f"scrollTo(0,{SP('Arroz')}.getBoundingClientRect().top+scrollY-330)",ev=[(.12,'tap',SP('Arroz','.nt')),(.42,'tap',"document.querySelectorAll('#folha .row')[0]"),(.76,'js',"demo.cliente('5574900000016','pode ser')")],selo=(.8,'O cliente aceitou!',1,1240)),
+'falta':dict(cap=3,tit='Faltou? Troca na hora',r='',prep=PG+f"scrollTo(0,{SP('Arroz')}.getBoundingClientRect().top+scrollY-330)",ev=[(.12,'tap',SP('Arroz','.nt')),(.42,'tap',"document.querySelectorAll('#folha .row')[1]"),(.76,'js',"demo.cliente('5574900000016','pode ser')")],selo=(.8,'O cliente aceitou!',1,1240)),
 'pronto':dict(cap=3,tit='Compra pronta',r='',prep=PG+MK([('Tomate',1),('Alface',0),('Peito',1),('mussarela',1),('Arroz',0),('Guaraná',0)]),ev=[(.22,'tap',A('pronto')),(.58,'tap',A('vol','[data-x="2"]'))],selo=(.72,'Pode entregar!',1,1240)),
 'entrega':dict(cap=4,tit='O entregador na rua',r='',prep="demo.sou('e4');"+aba('ent')+f"scrollTo(0,{H2('Prontas')}.getBoundingClientRect().top+scrollY-150)",ev=[(.5,'tap',A('sai'))],selo=(.66,'Saiu pra entrega',1,1480)),
 'segue':dict(ap='alto',cap=4,tit='Aviso no WhatsApp',r='',r2='C',quem=('josefa','Josefa'),prep=PEDJ+aba('ped'),prep3=cl('josefa'),ev=[(.36,'js',f"(async()=>{{const m=await import('/hr/roberto/rede.js'),p={PJ};m.faz('ped.sai',{{p:p.id,ent:'e4'}})}})()")],selo=(.5,'Saiu pra entrega!',1,1540,1)),
 'troco':dict(cap=4,tit='Troco sem erro',r='',prep="demo.sou('e4');"+aba('ent')+A('recebe')+".click()",ev=[(.3,'js',VAL('#rec-v','1')),(.36,'js',VAL('#rec-v','10')),(.42,'js',VAL('#rec-v','100')),(.82,'tap',A('fim'))]),
 'dia':dict(ap='note',cap=5,tit='Quanto vendeu hoje',r='',prep=sub('resumo')+DIA,cam=[(.12,1.6,'[data-a=irped]'),(.52,1.7,'@Vendido por')],selo=(.72,'+ R$ 84,30 no dia',1,1490)),
-'acerto':dict(cap=5,tit='Nada passa batido',r='',prep=sub('resumo')+DIA+f"scrollTo(0,{RO0})",ev=[(.46,'js',aba('ent')+"scrollTo(0,1e6)")],selo=(.68,'Quanto cobrar dele',1,1440)),
-'precos':dict(cap=5,tit='Preço novo na hora',r='',prep=sub('produtos')+VAL('#bp','arroz')+";",ev=[(.14,'tap',"[...document.querySelectorAll('.row')].find(e=>/1 5kg/.test(e.innerText))"),(.38,'js',"window.PRE('25,90')"),(.66,'tap',Q('#folha form .b.p'))],selo=(.76,'Já está valendo!',1,1240)),
+'acerto':dict(cap=5,tit='Nada passa batido',r='',prep=sub('resumo')+DIA+f"scrollTo(0,{RO0})",ev=[(.62,'js',aba('ent')+"scrollTo(0,1e6)")],selo=(.74,'Quanto cobrar dele',1,1440)),
+'precos':dict(cap=5,tit='Preço novo na hora',r='',prep=sub('produtos')+VAL('#bp','arroz')+";",ev=[(.14,'tap',"[...document.querySelectorAll('.row')].find(e=>/Fazenda 5kg/.test(e.innerText))"),(.38,'js',"window.PRE('25,90')"),(.52,'js',"document.querySelector('#folha form .b.p').scrollIntoView({block:'end'})"),(.66,'tap',Q('#folha form .b.p'))],selo=(.76,'Já está valendo!',1,1240)),
 'equipe':dict(ap='note',cap=5,tit='Cada um no seu lugar',r='',prep=sub('equipe'),cam=[(.03,1.55,'.row b',200)],selo=(.55,'Acesso separado',1,1490)),
 'liga':dict(cap=5,tit='Do seu jeito',r='',prep=sub('atendente'),ev=[(.22,'tap',CK%'combina'),(.62,'tap',CK%'udio')]),
 'fim':dict()}
