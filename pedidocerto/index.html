@@ -1046,7 +1046,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=7"></script>
 <script src="embala.js?v=1"></script><script src="monte.js?v=4"></script>
 <link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=7"></script>
-<script src="nuvem.js?v=14"></script><script src="bar.js?v=12"></script><script src="contas.js?v=6"></script><script src="numero.js?v=1"></script><script src="atende.js?v=10"></script><script src="libera.js?v=1"></script><script src="balanca.js?v=1"></script><script src="churrasco.js?v=1"></script><script src="mostra.js?v=7"></script>
+<script src="nuvem.js?v=15"></script><script src="bar.js?v=12"></script><script src="contas.js?v=6"></script><script src="numero.js?v=1"></script><script src="atende.js?v=10"></script><script src="libera.js?v=1"></script><script src="balanca.js?v=1"></script><script src="churrasco.js?v=1"></script><script src="mostra.js?v=7"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1251,7 +1251,7 @@ let tT;function toast(t){if(window.HRBotao)HRBotao.recado('',t);const el=$('#toa
 function modal(h){const ja=$('#modal').classList.contains('on'),mb=$('#mbox');mb.innerHTML=`<div class="alca" aria-hidden="true"></div><button class="btn sm x" onclick="closeModal()" aria-label="Fechar">✕</button>`+h;$('#modal').classList.add('on');if(!ja)mb.scrollTop=0;
   if(!ja)try{if(matchMedia('(max-width:699px)').matches){HREfeitos.fundo(true,$('#app'));mb.animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'});HREfeitos.arremesso(mb,closeModal,{alca:'.alca'});}else HREfeitos.abrir(mb);}catch(e){}}
 function closeModal(){$('#modal').classList.remove('on');$('#mbox').innerHTML='';try{HREfeitos.fundo(false,$('#app'))}catch(e){}}
-function setView(v){if(SO_CARDAPIO&&v!=='cliente')return;ui.view=v;if(v!=='cozinha')ui.coz.tv=0;SS.setItem('pc_view',v);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}render();scrollTo(0,0);}
+function setView(v){if(SO_CARDAPIO&&v!=='cliente')return;if(PC&&v!=='painel'&&!window._tourOn)SS.removeItem('pc_dono');ui.view=v;if(v!=='cozinha')ui.coz.tv=0;SS.setItem('pc_view',v);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}render();scrollTo(0,0);}
 function novaJanela(){const b=location.href.split('#')[0];const h=ui.view==='cliente'&&ui.cli.mesa?(ui.cli.mesa==='delivery'?'#delivery':'#m/'+ui.cli.mesa):'#v='+ui.view;window.open(b+h,'_blank');}
 const base=()=>(PC&&PC.lan)||(S&&S.loja.url)||location.href.split('#')[0];
 const linkMesa=m=>base()+(PC?'m/':'#m/')+m.codigo;
@@ -1324,7 +1324,10 @@ async function criarHashPin(pin,sal){
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:sal,iterations:150000},k,256);
   return {sal:b64(sal),hash:b64(bits)};
 }
-async function conferePin(pin,reg){if(!reg||!reg.hash)return false;const t=await criarHashPin(pin,reg.sal);return t.hash===reg.hash;}
+/* PIN do dono: 8 caracteres com letra e número (pedido do Hangel, 28/12/2026). Maiúscula e minúscula valem igual. PIN antigo, só de números, ainda entra e o sistema pede para trocar */
+const pinD=v=>String(v||'').trim().toUpperCase(),PIN8=/^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{8}$/,PIN_EX='BARAO123';
+function pinFraco(v){return !PIN8.test(v)?'Use 8 caracteres, com letras e números':new Set(v).size<4||v===PIN_EX?'Escolha um PIN menos fácil de adivinhar':'';}
+async function conferePin(pin,reg){if(!reg||!reg.hash||!/^\d{4,6}$/.test(pin)&&!PIN8.test(pin))return false;const t=await criarHashPin(pin,reg.sal);return t.hash===reg.hash;}
 function travado(){try{const e=JSON.parse(LS.getItem('pc_pin_erros')||'{}');if(e.ate&&e.ate>now())return Math.ceil((e.ate-now())/60000);}catch(x){}return 0;}
 function marcaErro(){let e={};try{e=JSON.parse(LS.getItem('pc_pin_erros')||'{}')}catch(x){}e.n=(e.n||0)+1;if(e.n>=5){e.ate=now()+5*60000;e.n=0;}try{LS.setItem('pc_pin_erros',JSON.stringify(e))}catch(x){}}
 function limpaErros(){try{LS.removeItem('pc_pin_erros')}catch(x){}}
@@ -1341,15 +1344,15 @@ async function migrarPins(){
 }
 function pedirPin(titulo,dica,reg,ok){
   const m=travado();if(m)return toast('Muitas tentativas. Tente de novo em '+plural(m,'minuto'));
-  modal(`<h3>${esc(titulo)}</h3><p class="mut small">${esc(dica)}</p><form onsubmit="return false"><input id="pinv" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN" style="font-size:22px;letter-spacing:6px;text-align:center"><button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" id="pinok">Confirmar</button></form>`);
+  modal(`<h3>${esc(titulo)}</h3><p class="mut small">${esc(dica)}</p><form onsubmit="return false"><input id="pinv" type="password" ${/dono/.test(titulo)&&!DEMO_PC?'autocapitalize="characters" spellcheck="false"':'inputmode="numeric"'} autocomplete="off" maxlength="8" aria-label="PIN" style="font-size:22px;letter-spacing:6px;text-align:center"><button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" id="pinok">Confirmar</button></form>`);
   // demonstração: o PIN já vem preenchido, quem abriu o link só confirma
-  const demo=DEMO_PC||(S.exemplo&&PC.equipe)?/dono/.test(titulo)?'1234':/Ana$/.test(titulo)?'1111':/João$/.test(titulo)?'2222':'':'';if(demo){$('#pinv').value=demo;const q=$('#mbox p');if(q)q.textContent='Na demonstração o PIN já vem preenchido. É só confirmar.';}
+  const demo=DEMO_PC||(S.exemplo&&PC.equipe)?/dono/.test(titulo)?DEMO_PC?'1234':PIN_EX:/Ana$/.test(titulo)?'1111':/João$/.test(titulo)?'2222':'':'';if(demo){$('#pinv').value=demo;const q=$('#mbox p');if(q)q.textContent='Na demonstração o PIN já vem preenchido. É só confirmar.';}
   setTimeout(()=>$('#pinv')&&(demo?$('#pinok'):$('#pinv')).focus(),50);
-  $('#pinok').onclick=async()=>{const v=$('#pinv').value;if(!v)return;$('#pinok').textContent='Conferindo…';
-    if(await conferePin(v,reg)){limpaErros();closeModal();ok();}
+  $('#pinok').onclick=async()=>{const v=pinD($('#pinv').value);if(!v)return;$('#pinok').textContent='Conferindo…';
+    if(await conferePin(v,reg)){limpaErros();closeModal();ok(v);}
     else{marcaErro();const el=$('#pinv');if(el){el.value='';try{HREfeitos.sacode(el)}catch(x){}}$('#pinok').textContent='Confirmar';toast(travado()?'PIN bloqueado por 5 minutos':'PIN incorreto');}};
 }
-function comDono(acao,fn){pedirPin('PIN do dono',acao+(DEMO_PC?' (demonstração: 1234)':''),S.donoH,()=>{fn();});}
+function comDono(acao,fn){pedirPin('PIN do dono',acao+(DEMO_PC?' (demonstração: 1234)':''),S.donoH,v=>{fn(v);});}
 function ajuda(k,txt){let vis=true;try{vis=LS.getItem('pc_aj_'+k)!=='0'}catch(x){}
   if(window._tourOn)return '';
   if(!vis)return `<button class="btn sm noprint ajq" aria-label="Mostrar ajuda desta tela" title="Ajuda" onclick="try{LS.removeItem('pc_aj_${k}')}catch(x){};ui._aj='${k}';render()">?</button>`;
@@ -2263,7 +2266,7 @@ function impTeste(){const c=impCfg(),v=c.sep?['coz','bar'].filter(k=>c.faz[k]):[
 function impLiga(on){impGrava({on,falhas:[],ja:S.pedidos.filter(p=>!esperaAc(p)).map(p=>p.id).slice(-400)});render();if($('#impc'))impConf();toast(on?'Impressão automática ligada':'Impressão automática desligada');}
 function impVe(){if(SO_CARDAPIO||NUV&&!PC.equipe)return;const x=impLe();if(!x||!x.on)return;
   if(!impDono){if(!impPediu){impPediu=true;navigator.locks.request(IMP,()=>new Promise(()=>{impDono=true;impVe();}));}return;} // duas janelas abertas: só uma imprime
-  const ja=new Set(x.ja),nv=S.pedidos.filter(p=>!ja.has(p.id)&&!p.fechado&&!esperaAc(p)&&p.itens.some(i=>i.status==='novo'||p.aceito&&i.status==='preparo'));if(!nv.length)return;
+  const ja=new Set(x.ja),nv=S.pedidos.filter(p=>!p.ex&&!ja.has(p.id)&&!p.fechado&&!esperaAc(p)&&p.itens.some(i=>i.status==='novo'||p.aceito&&i.status==='preparo'));if(!nv.length)return;
   const c=impCfg();impGrava({ja:[...x.ja,...nv.map(p=>p.id)].slice(-400)});impFila.push(...nv.flatMap(p=>impVias(p).filter(v=>v==='tudo'||c.faz[v]).map(via=>({id:p.id,via}))));impAnda();}
 function impAnda(){if(impIndo||!impFila.length)return;const {id,via}=impFila.shift(),p=S.pedidos.find(x=>x.id===id);if(!p)return impAnda();impIndo=true;let fim=false;const acaba=()=>{if(fim)return;fim=true;impIndo=false;setTimeout(impAnda,400);},h=impHTML('Cozinha',impCozHTML(p,via));
   if(window.PCImp)return void impDireto(h,via).then(r=>{if(!r.ok){impGrava({falhas:[...impCfg().falhas.filter(f=>f.id!==id||f.via!==via),{id,via,erro:r.erro}].slice(-20)});render();}acaba();});
@@ -2436,8 +2439,13 @@ function statusPed(p){
 }
 const quemPed=p=>p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'🛵 ':'🛍 ')+esc(p.cliente.nome);
 
+function donoEntrou(v){const curto=PC&&!PIN8.test(v),entra=()=>{SS.setItem('pc_dono','1');log('Dono entrou no painel');save();};
+  if(!curto)return entra();if(!PC.forte)entra();pinNovo(entra,PC.forte?'O PIN do dono agora tem 8 caracteres, com letras e números. Crie o novo para entrar.':'Seu PIN é curto. Troque por um de 8 caracteres, com letras e números. Se preferir, feche e troque depois.');}
+/* saiu da aba Dono ou deixou parada: fecha, e só abre com o PIN */
+let donoMexeu=Date.now();if(PC){['pointerdown','keydown','touchstart','wheel'].forEach(k=>addEventListener(k,()=>{donoMexeu=Date.now();},{passive:true}));
+  setInterval(()=>{if(SS.getItem('pc_dono')==='1'&&ui.view==='painel'&&!S.exemplo&&!window._tourOn&&Date.now()-donoMexeu>6e5){SS.removeItem('pc_dono');closeModal();render();}},15000);}
 function vPainel(){
-  if(SS.getItem('pc_dono')!=='1')return `<div class="cli" style="padding-top:40px"><div class="card center" style="padding:28px"><div class="gico" style="font-size:46px">🔐</div><h2 style="margin:6px 0">${esc(S.loja.nome)}</h2><p class="mut">Painel do dono: vendas, pedidos, cardápio, estoque e equipe.</p><button class="btn acc hr-bt3d" style="width:100%" onclick="comDono('Entrar no painel',()=>{SS.setItem('pc_dono','1');log('Dono entrou no painel');save();})">Entrar com o PIN do dono</button></div></div>`;
+  if(SS.getItem('pc_dono')!=='1')return `<div class="cli" style="padding-top:40px"><div class="card center" style="padding:28px"><div class="gico" style="font-size:46px">🔐</div><h2 style="margin:6px 0">${esc(S.loja.nome)}</h2><p class="mut">Painel do dono: vendas, pedidos, cardápio, estoque e equipe.</p><button class="btn acc hr-bt3d" style="width:100%" onclick="comDono('Entrar no painel',donoEntrou)">Entrar com o PIN do dono</button></div></div>`;
   let t=ui.pn.tab;if(t==='resumo'||!PNAVv().some(x=>x[0]===t))t=ui.pn.tab='inicio';
   const f={inicio:pnInicio,pedidos:pnPedidos,relatorios:pnRelatorios,cardapio:pnCardapio,estoque:pnEstoque,mesas:pnMesas,celular:pnCelular,entregadores:pnEntregadores,clientes:pnClientes,loja:pnLoja,registro:pnRegistro,marmitas:pnMarmitas,reservas:pnReservas,lucro:pnLucro}[t];
   const nav=PNAVv().find(x=>x[0]===t);
@@ -2960,8 +2968,12 @@ function pnLoja(){
   ${S.demoMov?`<div class="card"><h3>Movimento de exemplo</h3><p class="mut small">Apague as vendas de exemplo antes de começar a usar de verdade.</p><button class="btn bad hr-segure perigo" data-segure="apagarDemo()"><span>Apagar movimento de exemplo<span class="hr-dica">segure para apagar</span></span></button></div>`:''}
   <div class="card"><h3>Backup</h3><p class="mut small">Baixe uma cópia de tudo (cardápio, vendas, clientes) para guardar.</p><button class="btn" onclick="baixarBackup()">Baixar backup</button></div>`;
 }
-function trocaPinDono(){comDono('Digite o PIN de agora para criar outro',()=>{modal(`<h3>Novo PIN do dono</h3><p class="mut small">De 4 a 6 números. Anote em um lugar seguro.</p><form id="fPin" onsubmit="salvaPinDono(this);return false"><label class="f">Novo PIN</label><input name="a" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><label class="f">Repita o novo PIN</label><input name="b" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><button class="btn acc" style="width:100%;margin-top:12px">Salvar o PIN</button></form>`);});}
-async function salvaPinDono(f){const a=f.a.value,b=f.b.value;if(!/^\d{4,6}$/.test(a))return toast('O PIN precisa ter de 4 a 6 números');if(a!==b)return toast('Os dois PINs não estão iguais');if(/^(\d)\1+$/.test(a)||'0123456789'.includes(a))return toast('Escolha um PIN menos fácil de adivinhar');S.donoH=await criarHashPin(a);log('Trocou o PIN do dono');closeModal();save();toast('PIN trocado');}
+function trocaPinDono(){comDono('Digite o PIN de agora para criar outro',()=>pinNovo());}
+let pinDepois=null;
+function pinNovo(depois,txt){pinDepois=depois||null;const c=(n,t)=>`<label class="f">${t}</label><input name="${n}" type="password" maxlength="8" autocapitalize="characters" spellcheck="false" autocomplete="new-password">`;
+  modal(`<h3>Novo PIN do dono</h3><p class="mut small">${esc(txt||'São 8 caracteres, com letras e números. Anote em um lugar seguro.')}</p><form id="fPin" onsubmit="salvaPinDono(this);return false">${c('a','Novo PIN')}${c('b','Repita o novo PIN')}<label class="mut small" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" style="width:auto" onchange="for(const i of [this.form.a,this.form.b])i.type=this.checked?'text':'password'">Mostrar o que digitei</label><p class="mut small" id="fPinE" role="alert" hidden style="color:var(--bad)"></p><button class="btn acc" style="width:100%;margin-top:12px;min-height:48px">Salvar o PIN</button></form>`);}
+async function salvaPinDono(f){const a=pinD(f.a.value),b=pinD(f.b.value),er=S.exemplo&&a===PIN_EX?'':pinFraco(a)||(a!==b?'Os dois PINs não estão iguais':'');if(er){const e=$('#fPinE');e.textContent=er;e.hidden=false;return;}
+  S.donoH=await criarHashPin(a);log('Trocou o PIN do dono');closeModal();const d=pinDepois;pinDepois=null;if(d)d();else save();toast('PIN trocado');}
 async function novoPinGarcom(i,v){if(!/^\d{4,6}$/.test(v))return toast('O PIN precisa ter de 4 a 6 números');S.garcons[i].pinH=await criarHashPin(v);log('Trocou o PIN de '+S.garcons[i].nome);save();toast('PIN salvo');}
 function importarMarca(f){if(!f)return;const rd=new FileReader();rd.onload=()=>{let d;try{d=JSON.parse(rd.result)}catch(e){return toast('Arquivo inválido')}
   if(!d||!Array.isArray(d.produtos)||!d.produtos.length||!d.loja||!d.loja.nome)return toast('Este arquivo não é uma marca do Pedido Certo');

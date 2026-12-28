@@ -173,11 +173,11 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
           if (!local(req) || !licenca.permitido() || !falta()) return json(res, 403, { erro: 'Abra o programa de novo.' });
           if (!/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 415, { erro: 'tipo' });
           const d = await corpo(req);
-          if (pronta && d.exemplo) { ini = { nome: pronta.nome, pin: '1234', ramo: pronta.ramo, marca: pronta.marca, exemplo: 1 }; fs.writeFileSync(arqIni, JSON.stringify(ini)); return json(res, 200, { ok: true }); }
-          const nome = pronta ? pronta.nome : String(d.nome || '').trim().replace(/\s+/g, ' ').slice(0, 60), pin = String(d.pin || '');
+          if (pronta && d.exemplo) { ini = { nome: pronta.nome, pin: 'BARAO123', ramo: pronta.ramo, marca: pronta.marca, exemplo: 1 }; fs.writeFileSync(arqIni, JSON.stringify(ini)); return json(res, 200, { ok: true }); }
+          const nome = pronta ? pronta.nome : String(d.nome || '').trim().replace(/\s+/g, ' ').slice(0, 60), pin = String(d.pin || '').trim().toUpperCase();
           const gar = String(d.garcom || '').trim().replace(/\s+/g, ' ').slice(0, 30), gpin = String(d.garcomPin || '');
           if (nome.length < 2) return json(res, 200, { erro: 'Escreva o nome da loja.' });
-          if (!/^\d{4,6}$/.test(pin)) return json(res, 200, { erro: 'O PIN precisa ter de 4 a 6 números.' });
+          if (!/^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{8}$/.test(pin)) return json(res, 200, { erro: 'O PIN do dono precisa ter 8 caracteres, com letras e números.' });
           if (gar && !/^\d{4,6}$/.test(gpin)) return json(res, 200, { erro: 'O PIN do garçom precisa ter de 4 a 6 números.' });
           if (gar && gpin === pin) return json(res, 200, { erro: 'O PIN do garçom tem que ser diferente do PIN do dono.' });
           ini = { nome, pin, ramo: pronta ? pronta.ramo : /^[a-z]{3,20}$/.test(d.ramo || '') ? d.ramo : 'lanchonete', ...(pronta ? { marca: pronta.marca } : {}), ...(gar ? { garcom: { nome: gar, pin: gpin } } : {}) }; fs.writeFileSync(arqIni, JSON.stringify(ini));
@@ -233,7 +233,7 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
       if (rota === '/api/pin' && req.method === 'POST') {
         if (!daEquipe(req)) return json(res, 403, { erro: 'equipe' });
         const d = await corpo(req);
-        if (!/^\d{4,6}$/.test(String(d.pin || ''))) return json(res, 400, { erro: 'pin' });
+        if (!/^(\d{4,6}|[A-Z0-9]{8})$/.test(String(d.pin || ''))) return json(res, 400, { erro: 'pin' });
         const sal = d.sal ? Buffer.from(String(d.sal), 'base64') : crypto.randomBytes(16);
         const hash = crypto.pbkdf2Sync(String(d.pin), sal, 150000, 32, 'sha256');
         return json(res, 200, { sal: sal.toString('base64'), hash: hash.toString('base64') });
@@ -268,7 +268,7 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
         mudar(n);
       },
       // programa de uma loja que já foi aberto sem a noite de exemplo: troca por ela (o main.js guarda a cópia antes)
-      virarExemplo() { if (!pronta) return; clearTimeout(gravarT); S = null; ver++; historico.clear(); fs.rmSync(arq, { force: true }); ini = { nome: pronta.nome, pin: '1234', ramo: pronta.ramo, marca: pronta.marca, exemplo: 1 }; fs.writeFileSync(arqIni, JSON.stringify(ini)); },
+      virarExemplo() { if (!pronta) return; clearTimeout(gravarT); S = null; ver++; historico.clear(); fs.rmSync(arq, { force: true }); ini = { nome: pronta.nome, pin: 'BARAO123', ramo: pronta.ramo, marca: pronta.marca, exemplo: 1 }; fs.writeFileSync(arqIni, JSON.stringify(ini)); },
       fechar() { clearTimeout(gravarT); if (S) gravarAgora(); servidor.close(); },
     }));
   });

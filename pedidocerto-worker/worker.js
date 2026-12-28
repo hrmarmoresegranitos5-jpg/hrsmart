@@ -60,6 +60,9 @@ export default {
   },
 };
 
+// PIN do dono: 8 caracteres com letra e número (sem 0/O e 1/I nos sorteados)
+const PIN8 = /^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{8}$/;
+function pinDono() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ', N = '23456789', r = crypto.getRandomValues(new Uint32Array(8)); return [...r].map((x, i) => i % 2 ? N[x % 8] : L[x % 24]).join(''); }
 // A página é a mesma do Pedido Certo; os dados da loja entram nela já filtrados para quem abriu
 async function tela(r, env, u, req) {
   const d = await r.json(); let html = await (await env.TELAS.fetch(new Request(`${u.origin}/`, { headers: { Accept: 'text/html' } }))).text();
@@ -250,7 +253,7 @@ export class Loja extends DurableObject {
       if (pausada && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está fora do ar no momento. Fale com a loja.</p>`, 503);
       if (!this.S && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está sendo preparado. Volte em breve.</p>`);
       const h = { 'x-tela': '1' }; if (!c.cli && !c.eq) { const n = sorteia(16); c.cli = (await resumo('cli' + n)).slice(0, 24); h['Set-Cookie'] = this.biscoito('pc_cli', n, loja, 15552000); }
-      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ver: this.ver, estado: c.eq ? this.S : visao(this.S, c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: { ...this.meta('inicio'), ...(MARCAS[loja] ? { marca: MARCAS[loja] } : {}) } } : {}), ...(pausada ? { pausada: 1 } : {}), ...((MARCAS[loja] || {}).treino && c.papel === 'dono' ? { treino: 1 } : {}) };
+      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ...(MARCAS[loja] ? { forte: 1 } : {}), ver: this.ver, estado: c.eq ? this.S : visao(this.S, c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: { ...this.meta('inicio'), ...(MARCAS[loja] ? { marca: MARCAS[loja] } : {}) } } : {}), ...(pausada ? { pausada: 1 } : {}), ...((MARCAS[loja] || {}).treino && c.papel === 'dono' ? { treino: 1 } : {}) };
       return J({ pc, nome: this.S ? this.S.loja.nome : this.meta('nome') }, 200, h);
     }
     if (c.caiu) return J({ erro: 'desconectado' }, 401, { 'Set-Cookie': this.biscoito('pc_eq', '', loja, 0) });
@@ -298,7 +301,7 @@ export class Loja extends DurableObject {
   cheia() { return this.sql.exec('SELECT COUNT(*) n FROM sessao').one().n >= 60; }
   telaDono(u, loja) {
     const M = MARCAS[loja];
-    return HTML('Entrar', `<h1>${esc(M && M.treino ? M.curto : this.existe ? this.meta('nome') : M.nome)}</h1><p>Entre com o seu Gmail. É só uma vez neste aparelho.</p><button id="g"><span style="display:inline-flex;align-items:center;gap:10px;vertical-align:middle"><i style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;flex:none"><svg viewBox="0 0 48 48" width="18" height="18" style="stroke:none" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.600-.1-3.100-.4-4.500H24v8.500h11.800a10 10 0 0 1-4.400 6.600v5.500h7.100c4.200-3.800 6.600-9.500 6.600-16.100z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.500-5.300l-7.100-5.500a13.400 13.400 0 0 1-20-7H4.100v5.700A22 22 0 0 0 24 46z"/><path fill="#FBBC05" d="M11.400 28.200a13.200 13.200 0 0 1 0-8.400v-5.700H4.100a22 22 0 0 0 0 19.800z"/><path fill="#EA4335" d="M24 10.800c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300A22 22 0 0 0 4.100 14.100l7.300 5.700A13.100 13.100 0 0 1 24 10.800z"/></svg></i>Entrar com o Google</span></button><form id="f" hidden><div id="fp"><label for="pin">Crie o PIN do dono</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="De 4 a 6 números"><p style="margin:6px 0 18px">Abre as vendas. Anote em um lugar seguro.</p></div><div id="fg"><label for="em">Gmail do dono da loja (pode deixar para depois)</label><input id="em" type="email" autocapitalize="off" autocomplete="off"><p style="margin:6px 0 18px">Com ele, o dono entra no computador dele por este mesmo endereço.</p></div><button>Abrir o sistema</button></form><p id="r" role="status" style="margin-top:16px"></p><script type="module">
+    return HTML('Entrar', `<h1>${esc(M && M.treino ? M.curto : this.existe ? this.meta('nome') : M.nome)}</h1><p>Entre com o seu Gmail. É só uma vez neste aparelho.</p><button id="g"><span style="display:inline-flex;align-items:center;gap:10px;vertical-align:middle"><i style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;flex:none"><svg viewBox="0 0 48 48" width="18" height="18" style="stroke:none" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.600-.1-3.100-.4-4.500H24v8.500h11.800a10 10 0 0 1-4.400 6.600v5.500h7.100c4.200-3.800 6.600-9.500 6.600-16.100z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.500-5.300l-7.100-5.500a13.400 13.400 0 0 1-20-7H4.100v5.700A22 22 0 0 0 24 46z"/><path fill="#FBBC05" d="M11.400 28.200a13.200 13.200 0 0 1 0-8.400v-5.700H4.100a22 22 0 0 0 0 19.800z"/><path fill="#EA4335" d="M24 10.800c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300A22 22 0 0 0 4.100 14.100l7.300 5.700A13.100 13.100 0 0 1 24 10.800z"/></svg></i>Entrar com o Google</span></button><form id="f" hidden><div id="fp"><label for="pin">Crie o PIN do dono</label><input id="pin" type="password" autocapitalize="characters" spellcheck="false" maxlength="8" autocomplete="new-password" placeholder="8 letras e números"><p style="margin:6px 0 18px">São 8 caracteres, com letras e números. Abre a aba Dono. Anote em um lugar seguro.</p></div><div id="fg"><label for="em">Gmail do dono da loja (pode deixar para depois)</label><input id="em" type="email" autocapitalize="off" autocomplete="off"><p style="margin:6px 0 18px">Com ele, o dono entra no computador dele por este mesmo endereço.</p></div><button>Abrir o sistema</button></form><p id="r" role="status" style="margin-top:16px"></p><script type="module">
 const b=document.getElementById('g'),r=document.getElementById('r');b.disabled=true;r.textContent='Carregando…';
 try{const F='https://www.gstatic.com/firebasejs/10.12.2/',[{initializeApp},A]=await Promise.all([import(F+'firebase-app.js'),import(F+'firebase-auth.js')]),a=A.getAuth(initializeApp({...${JSON.stringify(CONFIG)},...(location.hostname==='hrsmart.app.br'?{authDomain:'hrsmart.app.br'}:{})}));await A.setPersistence(a,A.inMemoryPersistence);b.disabled=false;r.textContent='';
 const abre=()=>location.replace('./?instalar#v=painel');b.onclick=async()=>{b.disabled=true;r.textContent='Entrando…';try{const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});const x=await A.signInWithPopup(a,p),q=await fetch('api/dono',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:await x.user.getIdToken()})}),j=await q.json();if(!q.ok)throw Error(j.erro);if(j.pin||j.gmail){r.textContent='';b.hidden=true;const f=document.getElementById('f');f.hidden=false;document.getElementById('fp').hidden=!j.pin;document.getElementById('fg').hidden=!j.gmail;(j.pin?f.pin:f.em).focus();f.onsubmit=async ev=>{ev.preventDefault();const k=f.querySelector('button');if(k.disabled)return;k.disabled=true;r.textContent='';try{const q=await fetch('api/dono/pronto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:f.pin.value,email:f.em.value})}),j=await q.json();if(!q.ok)throw Error(j.erro);abre()}catch(e){r.textContent=e.message;k.disabled=false}}}else abre()}catch(e){r.textContent=/popup-closed|cancelled/.test(e.code||'')?'':e.code==='auth/unauthorized-domain'?'Este endereço ainda não foi liberado no Firebase. Avise a HR Smart.':e.code?'Não deu para entrar. Tente de novo.':e.message;b.disabled=false}}}catch(e){r.textContent='Sem ligação com o Google. Recarregue a página.'}</script>`);
@@ -311,7 +314,7 @@ const abre=()=>location.replace('./?instalar#v=painel');b.onclick=async()=>{b.di
     if (!dono && !hr) return J({ erro: 'Este Gmail não tem acesso a esta loja.' }, 403);
     const M = MARCAS[loja];
     if (!this.existe) {
-      await this.criar({ loja, nome: M.nome, ramo: M.ramo }); this.meta('chaveDono', null); if (M.treino) this.meta('inicio', { nome: M.nome, ramo: M.ramo, pin: '1234', exemplo: 1 }); else this.meta('semPin', 1);
+      await this.criar({ loja, nome: M.nome, ramo: M.ramo }); this.meta('chaveDono', null); if (M.treino) this.meta('inicio', { nome: M.nome, ramo: M.ramo, pin: 'BARAO123', exemplo: 1 }); else this.meta('semPin', 1);
       await this.env.LOJA.get(this.env.LOJA.idFromName('_livro')).livro({ loja, nome: M.treino ? M.curto : M.nome, em: Date.now() });
     }
     if (this.cheia()) return J({ erro: 'Aparelhos demais. Desconecte os antigos.' }, 403);
@@ -322,7 +325,7 @@ const abre=()=>location.replace('./?instalar#v=painel');b.onclick=async()=>{b.di
     if (c.papel !== 'dono') return J({ erro: 'Entre de novo.' }, 403);
     const email = String(d.email || '').trim().toLowerCase(); if (email && !MAIL.test(email)) return J({ erro: 'Confira o Gmail do dono.' }, 400);
     if (this.meta('semPin') && !this.S) {
-      const p = String(d.pin || ''); if (!/^\d{4,6}$/.test(p)) return J({ erro: 'O PIN precisa ter de 4 a 6 números.' }, 400); if (/^(\d)\1+$/.test(p) || '0123456789'.includes(p)) return J({ erro: 'Escolha um PIN menos fácil de adivinhar.' }, 400);
+      const p = String(d.pin || '').trim().toUpperCase(); if (!PIN8.test(p)) return J({ erro: 'O PIN precisa ter 8 caracteres, com letras e números.' }, 400); if (new Set(p).size < 4 || p === 'BARAO123') return J({ erro: 'Escolha um PIN menos fácil de adivinhar.' }, 400);
       this.meta('inicio', { ...this.meta('inicio'), pin: p }); this.meta('semPin', null);
     }
     if (email && !this.meta('emailDono')) this.meta('emailDono', email); return J({ ok: true });
@@ -385,14 +388,14 @@ const abre=()=>location.replace('./?instalar#v=painel');b.onclick=async()=>{b.di
 
   /* --- chamados só pelo admin (não têm rota pública) --- */
   async criar({ loja, nome, ramo, email }) {
-    if (this.existe) return { erro: 'Essa loja já existe' }; const dono = sorteia(20), n = crypto.getRandomValues(new Uint32Array(1))[0], pin = String(100000 + n % 900000), hd = await resumo(dono);
+    if (this.existe) return { erro: 'Essa loja já existe' }; const dono = sorteia(20), pin = pinDono(), hd = await resumo(dono);
     this.tabelas(); this.meta('loja', loja); this.meta('nome', nome); if (email) this.meta('emailDono', email); else this.meta('chaveDono', hd); this.meta('chaveEquipe', sorteia(20)); this.meta('inicio', { nome, ramo, pin }); return { dono, pin };
   }
   // loja que o painel cria com as respostas do cliente. O Gmail do cliente e o link da HR Smart valem juntos; começa fora do ar até a conferência
   async criarPronta({ loja, nome, ramo, email, ref, dados }) {
     if (this.existe && this.S) { if (this.meta('ref') !== ref) return { ocupada: 1 }; return { ...(await this.trocarDono()), repetida: 1 }; }
     if (this.existe && this.meta('ref') && this.meta('ref') !== ref) return { ocupada: 1 };
-    const ja = this.existe && this.meta('ref') === ref ? this.meta('inicio') : null, sorte = (n, m) => n + crypto.getRandomValues(new Uint32Array(1))[0] % m, pin = ja ? ja.pin : String(sorte(100000, 900000)), usados = new Set();
+    const ja = this.existe && this.meta('ref') === ref ? this.meta('inicio') : null, sorte = (n, m) => n + crypto.getRandomValues(new Uint32Array(1))[0] % m, pin = ja ? ja.pin : pinDono(), usados = new Set();
     const equipe = dados.equipe.map(e => { const a = ja && ja.dados && ja.dados.equipe.find(x => x.nome === e.nome); let p; if (a) p = a.pin; else do p = String(sorte(1000, 9000)); while (usados.has(p)); usados.add(p); return { ...e, pin: p }; }), dono = sorteia(20), hd = await resumo(dono);
     if (!this.existe) this.tabelas(); this.meta('loja', loja); this.meta('nome', nome); this.meta('ref', ref); this.meta('emailDono', email || null); this.meta('chaveDono', hd); if (!this.meta('chaveEquipe')) this.meta('chaveEquipe', sorteia(20));
     this.meta('inicio', { nome, ramo, pin, dados: { ...dados, equipe } }); this.meta('pausada', 'preparo'); return { dono, pin, equipe, ...(ja ? { repetida: 1 } : {}) };
