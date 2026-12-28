@@ -9,7 +9,7 @@ let ctx = null, atual = null, vez = 0, lista = null; const prontas = new Map(), 
 export const paraFala = t => String(t).replace(/\bH\.?\s?R\b\.?/g, 'Agá Érre').replace(/\bHangel\b/g, 'Rangel').replace(/\bIMEI\b/g, 'imei').replace(/\bPDV\b/g, 'pê dê vê').replace(/\bIA\b/g, 'i á').replace(/\bPC\b/g, 'pê cê').replace(/\bPIN\b/g, 'pin');
 export const codigo = t => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(t)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };   // o mesmo de kit/apresentacao
 
-function mesa() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume().catch(() => { }); } catch { } return ctx; }
+export function mesa() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume().catch(() => { }); } catch { } return ctx; }
 ['pointerdown', 'keydown'].forEach(e => addEventListener(e, mesa, { capture: true, passive: true }));   // o navegador só libera o som depois de um toque
 async function liberada() { if (!mesa()) return false; for (let i = 0; i < 8 && ctx.state !== 'running'; i++) await new Promise(r => setTimeout(r, 50)); return ctx.state === 'running'; }
 
@@ -57,9 +57,10 @@ export const prepararVoz = () => vozPronta ? Promise.resolve(true) : gera('').th
 export async function falarPropria(texto, { ritmo = 1, fim, ...o }) {
   calarVoz(); const eu = vez; if (!vozPronta || !await liberada()) return false; if (eu !== vez) return true;
   const fr = (lido(texto).match(/[^.!?;]+[.!?;]*/g) || []).map(x => x.trim()).filter(x => /[\wà-ú]/i.test(x)); if (!fr.length) return false;
+  const p1 = fr[0].length > 45 ? fr[0].search(/[,:](?=\s)/) : -1; if (p1 > 5) fr.splice(0, 1, fr[0].slice(0, p1 + 1), fr[0].slice(p1 + 1).trim());   // começo curto: a voz sai mais cedo
   const sons = fr.map(x => gera(x, ritmo)), p = await sons[0]; if (eu !== vez) return true; if (p.erro) return false;
   const buf = d => { const b = ctx.createBuffer(1, d.som.length + 2600, d.hz); b.copyToChannel(d.som, 0); return b; };
-  const toca = async i => { if (eu !== vez) return; if (i >= sons.length) return fim?.(); const d = await sons[i]; if (eu !== vez) return; if (d.erro) return toca(i + 1); tocar(buf(d), eu, { ...o, fim: () => toca(i + 1) }); };
+  const toca = async i => { if (eu !== vez) return; if (i >= sons.length) return fim?.(); const d = await sons[i]; if (eu !== vez) return; if (!i) o.comecou?.(); if (d.erro) return toca(i + 1); tocar(buf(d), eu, { ...o, fim: () => toca(i + 1) }); };
   toca(0); return true;
 }
 const JEITO = 'Português do Brasil, sotaque neutro. Assistente de uma sala de controle: homem adulto, educado, calmo, seguro, ritmo ágil e um humor seco bem leve, sem exagero e sem animação de propaganda.';
@@ -71,13 +72,13 @@ async function guarda(k, texto, pcm) {
   try { const c = await caches.open(GUARDA), ks = await c.keys(); if (ks.length > 80) await c.delete(ks[0]); await c.put(chaveFala(k), new Response(pcm.slice().buffer)); } catch { }
 }
 // toca o som conforme ele chega: não espera a frase inteira ficar pronta
-function fluxo(eu, { nivel, fim, efeito }) {
+function fluxo(eu, { nivel, fim, efeito, comecou }) {
   const entra = ctx.createGain(), m = ctx.createAnalyser(), d = new Uint8Array(m.fftSize = 512), nos = new Set(); efeito ? central(entra, m) : entra.connect(m); m.connect(ctx.destination); let quando = 0, fechou = false;
   const eu2 = { onended: null, stop() { nos.forEach(n => { n.onended = null; try { n.stop(); } catch { } }); nos.clear(); } }; atual = eu2;
   const mede = () => { if (atual !== eu2) return; m.getByteTimeDomainData(d); let x = 0; for (const v of d) x += (v - 128) ** 2; nivel?.(Math.min(1, Math.sqrt(x / d.length) / 128 * 5.5)); requestAnimationFrame(mede); }; mede();
   const acaba = () => { if (atual !== eu2 || !fechou || nos.size) return; atual = null; nivel?.(null); fim?.(); };
   return {
-    poe(pcm, hz) { if (eu !== vez || !pcm.length) return; const b = ctx.createBuffer(1, pcm.length, hz), f = b.getChannelData(0); for (let i = 0; i < pcm.length; i++) f[i] = pcm[i] / 32768; const n = ctx.createBufferSource(); n.buffer = b; n.connect(entra); quando = Math.max(quando, ctx.currentTime + .04); n.start(quando); quando += b.duration; nos.add(n); n.onended = () => { nos.delete(n); acaba(); }; },
+    poe(pcm, hz) { if (eu !== vez || !pcm.length) return; const b = ctx.createBuffer(1, pcm.length, hz), f = b.getChannelData(0); for (let i = 0; i < pcm.length; i++) f[i] = pcm[i] / 32768; const n = ctx.createBufferSource(); n.buffer = b; n.connect(entra); if (!quando) comecou?.(); quando = Math.max(quando, ctx.currentTime + .04); n.start(quando); quando += b.duration; nos.add(n); n.onended = () => { nos.delete(n); acaba(); }; },
     fecha() { fechou = true; acaba(); },
   };
 }

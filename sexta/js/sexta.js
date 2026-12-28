@@ -8,10 +8,11 @@ import { regras } from '../../painel/js/regras.js?v=1';
 import { acoes, agoraL } from './acoes.js?v=2';
 import { ordenar, CERTO, PROVAVEL } from './nomes.js?v=1';
 import { criarNucleo } from './nucleo.js?v=1';
-import { apresentar, linkApresentacao, emApresentacao } from './apresenta.js?v=4';
+import { apresentar, linkApresentacao, emApresentacao } from './apresenta.js?v=5';
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
-import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=4';
-import { criarOuvido } from './ouvido.js?v=1';
+import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES, mesa } from './voz.js?v=5';
+import { tocarSom } from './sons.js?v=1';
+import { criarOuvido } from './ouvido.js?v=2';
 import { trechosDoManual, ASSUNTOS } from './manual.js?v=1';
 
 const nucleo = criarNucleo();
@@ -22,7 +23,7 @@ const VERSAO = 'v3';
 const NATIVO = window.SextaNativo || null, SERVICO = /[?&]servico=1/.test(location.search);
 if (NATIVO) window.open = u => { try { return NATIVO.abrir(new URL(String(u), location.href).href) ? {} : null; } catch { return null; } };
 const nst = () => { try { return JSON.parse(NATIVO.status()); } catch { return {}; } };
-const K = { chave: 'sx_ia_chave', modelo: 'sx_ia_modelo', voz: 'sx_voz', vel: 'sx_vel', ajTok: 'sx_aj_tok', notas: 'sx_notas', posts: 'sx_posts', ouvir: 'sx_ouvir', ajuda: 'sx_ajuda_', memoria: 'sx_memoria', vozIA: 'sx_voz_ia', central: 'sx_voz_central', apelidos: 'sx_apelidos', avisados: 'sx_avisados', nome: 'sx_nome', ouvidoOk: 'sx_ouvido_ok' };
+const K = { chave: 'sx_ia_chave', modelo: 'sx_ia_modelo', voz: 'sx_voz', vel: 'sx_vel', ajTok: 'sx_aj_tok', notas: 'sx_notas', posts: 'sx_posts', ouvir: 'sx_ouvir', ajuda: 'sx_ajuda_', memoria: 'sx_memoria', vozIA: 'sx_voz_ia', central: 'sx_voz_central', apelidos: 'sx_apelidos', avisados: 'sx_avisados', nome: 'sx_nome', ouvidoOk: 'sx_ouvido_ok', sons: 'sx_sons' };
 const ls = { get: (k, d = '') => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } }, del: k => { try { localStorage.removeItem(k); } catch { } } };
 const lsJ = (k, d) => { try { return JSON.parse(ls.get(k)) ?? d; } catch { return d; } };
 const S = { view: 'sexta', cfg: {}, clientes: [], cobs: [], peds: [], msgs: [], hist: [], pend: null, estado: 'dorme', parcial: '', aj: null, prontos: new Set() };
@@ -408,7 +409,7 @@ async function confirmar(sim, dito) {
   const p = S.pend; if (!p) return; limpaPerguntas(); let r;
   if (!sim) r = p.pular && !/^(para|cancela|chega|deixa)/.test(sem(dito)) ? p.pular() : p.pular ? 'Parei por aqui.' : 'Cancelado.'; else {
     estado('pensa'); if (p.apelido) guardaApelido(...p.apelido);
-    try { r = await p.fazer(p); nucleo.pulso('ok'); } catch (e) { nucleo.pulso('erro'); r = 'Não consegui: ' + (e.message || e); }
+    try { r = await p.fazer(p); nucleo.pulso('ok'); somDele('pronto'); } catch (e) { nucleo.pulso('erro'); somDele('erro'); r = 'Não consegui: ' + (e.message || e); }
   }
   registra(`${dito || (sim ? 'sim' : 'não')} (sobre: ${p.titulo})`, r); responder(r);
 }
@@ -562,7 +563,7 @@ function verLembretes() {
 setInterval(verLembretes, 15000);
 aoBaixarVoz(p => { S.vozPct = p; const v = $('#vozTx'); if (v) v.textContent = p < 100 ? `Baixando a voz reserva: ${p}%` : 'Voz reserva pronta neste aparelho, até sem internet.'; });
 const marcaForma = () => $$('.formas [data-k]').forEach(b => { const on = b.dataset.k === S.pend?.op; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-function responder(t) { if (!t || emApresentacao()) return; if (!(S.esc && S.esc.fala === t)) addMsg({ quem: 'sx', html: esc(t) }); S.pergunta = /\?\s*$/.test(t); if (NATIVO && (esperando() || S.pergunta)) NATIVO.ouvirResposta(); falar(t); }
+function responder(t) { if (!t || emApresentacao()) return; if (S.tempo?.entendeu && !S.tempo.pensou) S.tempo.pensou = Date.now(); if (!(S.esc && S.esc.fala === t)) addMsg({ quem: 'sx', html: esc(t) }); S.pergunta = /\?\s*$/.test(t); if (NATIVO && (esperando() || S.pergunta)) NATIVO.ouvirResposta(); falar(t); }
 // perguntou alguma coisa? escuta a resposta sem precisar chamar "Sexta-feira" de novo
 const querResposta = () => esperando() || S.pergunta;
 
@@ -584,7 +585,7 @@ async function falar(t) {
   if (limpa && vozIA() !== 'aparelho' && (!NATIVO || NATIVO.ocupar)) {   // voz natural; se demorar, falhar ou passar do limite grátis, entra a própria
     sintese?.cancel(); falando = true; pararRec(); NATIVO?.ocupar?.(); estado('fala');
     const fim = () => { nucleo.som(null); falando = false; if (NATIVO) { NATIVO.pronto(); return window.sextaFalou(); } estado(querResposta() && quer ? 'ouve' : 'dorme'); if (querResposta()) modoCmd = Date.now() + 15000; iniciarRec(); };
-    const o = { fim, nivel: nucleo.som, efeito: ls.get(K.central, '1') === '1' };
+    const o = { fim, nivel: nucleo.som, efeito: ls.get(K.central, '1') === '1', comecou: () => { if (S.tempo?.pensou && !S.tempo.falou) { S.tempo.falou = Date.now(); const x = $('#tempoTx'); if (x) x.textContent = tempoTx(); } } };
     if (vozIA() !== 'propria' && await falarNatural(limpa, { chave: ls.get(K.chave), voz: vozIA(), ...o })) return; if (eu !== vezFala) return;
     if (await falarPropria(limpa, { ...o, ritmo: 1.08 / (+ls.get(K.vel, '1.08') || 1.08) })) return; if (eu !== vezFala) return;
     prepararVoz(); if (!(NATIVO && document.hidden) && !boaDoAparelho()) return setTimeout(fim, Math.min(2500, limpa.length * 30));   // a voz própria ainda está baixando: a resposta fica só na tela, sem a voz feia
@@ -610,7 +611,9 @@ const TOQUE = () => !NATIVO && !!ls.get(K.chave) && !!navigator.mediaDevices?.ge
 const peloNome = () => ls.get(K.nome, '1') === '1';
 const ouv = criarOuvido({
   aoChamar: () => { bip(); aoPainel({ abrir: 1 }); estado('ouve'); }, aoNivel: n => nucleo.voz(n), aoNada: () => { if (S.estado === 'ouve') estado('dorme'); fechaMic(); },
-  aoPedido: (p, hz) => { fechaMic(); window.sextaAudio(wav16(p, hz)); },
+  aoEntregar: () => { S.tempo = { fim: Date.now() }; estado('pensa'); },
+  // entendeu no próprio celular: nem passa pela internet
+  aoPedido: (p, hz, aqui) => { fechaMic(); if (aqui) { S.tempo.entendeu = Date.now(); return comando(aqui[0].toUpperCase() + aqui.slice(1)); } window.sextaAudio(wav16(p, hz)); },
 });
 const fechaMic = () => { if (!peloNome()) { ouv.desligar(); quer = false; } };
 async function ligarOuvido(sempre) {
@@ -663,7 +666,11 @@ function tratarFala(t) {
   bip(); modoCmd = Date.now() + 9000; estado('ouve'); setTimeout(() => { if (S.estado === 'ouve' && Date.now() > modoCmd) estado('dorme'); }, 9500);
 }
 // sem apito: quem avisa que está ouvindo é a esfera (e uma vibração curta no celular)
-function bip() { try { navigator.vibrate?.(35); } catch { } }
+function bip(qual = 'ouve') { try { navigator.vibrate?.(35); } catch { } somDele(qual); }
+function somDele(qual) { if (ls.get(K.sons) !== '1' || SERVICO) return; try { const c = mesa(); if (c?.state === 'running') tocarSom(c, qual); } catch { } }
+// quanto demorou cada parte da última resposta (aparece em Ajustes › Voz)
+const seg = n => (n / 1000).toFixed(1).replace('.', ',') + ' s';
+function tempoTx() { const t = S.tempo; return t?.falou ? `Última resposta: entendeu em ${seg(t.entendeu - t.fim)}, pensou ${seg(t.pensou - t.entendeu)}, começou a falar em ${seg(t.falou - t.pensou)}. Total ${seg(t.falou - t.fim)}.` : ''; }
 
 // ======================================================= TELA
 const ESTADOS = { dorme: () => TOQUE() ? quer && ouv.ligado && !ouv.rodando ? 'Toque na tela uma vez para eu ouvir' : quer && ouv.pronto ? 'Diga “Sexta-feira” ou toque e fale' : 'Toque no microfone e fale' : quer ? (NATIVO ? 'Diga “Sexta-feira”, até com a tela apagada' : 'Diga “Sexta-feira”') : 'Toque no microfone pra eu ouvir', ouve: () => 'Pode falar…', pensa: () => 'Pensando…', fala: () => 'Falando…' };
@@ -751,6 +758,8 @@ function telaAjustes() {
   ${NATIVO ? cardCelular() : `<section class="card"><h2>🎙️ Voz</h2>
     <label class="sw"><input type="checkbox" data-in="ouvir" ${TOQUE() ? peloNome() ? 'checked' : '' : quer ? 'checked' : ''}><i></i><span><b>Ficar ouvindo “Sexta-feira”</b><small class="mut">${TOQUE() ? 'Com esta tela aberta. Com a tela apagada, use o app do Sexta-feira' : 'Deixe a janela aberta (pode minimizar o resto)'}</small></span></label>
     ${escolheVoz()}
+    <label class="sw"><input type="checkbox" data-in="sons" ${ls.get(K.sons) === '1' ? 'checked' : ''}><i></i><span><b>Sons discretos</b><small class="mut">Um toque grave e baixinho quando ele ouve e quando termina</small></span></label>
+    <small class="mut" id="tempoTx">${tempoTx()}</small>
     <label class="fld"><span>Voz do aparelho</span><select id="voz" data-in="voz"><option>Carregando vozes…</option></select></label>
     <label class="fld"><span>Velocidade da fala</span><div class="passo"><button class="ib" data-act="vel" data-d="-1">−</button><b id="velTx">${(+ls.get(K.vel, '1.08')).toFixed(2).replace('.', ',')}×</b><button class="ib" data-act="vel" data-d="1">+</button><button class="btn sm" data-act="testarVoz">Ouvir</button></div></label></section>`}
   ${NATIVO ? '' : `<section class="card"><h2>${I.pc} Ajudante do PC</h2><p class="mut">Programa pequeno no Windows que deixa o Sexta-feira abrir programas e pastas, mexer no volume, bloquear a tela, tirar print e abrir o WhatsApp do PC direto.</p>
@@ -831,7 +840,7 @@ const ACT = {
   entrar: async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } },
   sair: () => DB.logout(),
 };
-const IN = { soMinha: el => { NATIVO.soMinhaVoz(el.checked); toast(el.checked ? 'Só a sua voz' : 'Qualquer voz', 'ok'); }, ouvir: el => el.checked ? ouvirLigar() : ouvirDesligar(), voz: el => { ls.set(K.voz, el.value); ls.set(K.vozIA, 'aparelho'); render(); falar('Assim fica a voz do aparelho.'); }, central: el => { ls.set(K.central, el.checked ? '1' : '0'); falar('Às ordens, chefe. É assim que eu vou falar com você.'); }, vozIA: el => { ls.set(K.vozIA, el.value); falar('Às ordens, chefe. É assim que eu vou falar com você.'); } };
+const IN = { sons: el => { ls.set(K.sons, el.checked ? '1' : '0'); if (el.checked) { mesa(); setTimeout(() => somDele('ouve'), 80); setTimeout(() => somDele('pronto'), 1100); } }, soMinha: el => { NATIVO.soMinhaVoz(el.checked); toast(el.checked ? 'Só a sua voz' : 'Qualquer voz', 'ok'); }, ouvir: el => el.checked ? ouvirLigar() : ouvirDesligar(), voz: el => { ls.set(K.voz, el.value); ls.set(K.vozIA, 'aparelho'); render(); falar('Assim fica a voz do aparelho.'); }, central: el => { ls.set(K.central, el.checked ? '1' : '0'); falar('Às ordens, chefe. É assim que eu vou falar com você.'); }, vozIA: el => { ls.set(K.vozIA, el.value); falar('Às ordens, chefe. É assim que eu vou falar com você.'); } };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'FORM') return; if (el.tagName === 'A') return; e.preventDefault(); const a = ACT[el.dataset.act]; if (!a || el.disabled) return; const r = a(el, e); window.HRBotao?.espera(el, r); });
 document.addEventListener('submit', e => { e.preventDefault(); const i = $('#txt'); const t = i?.value.trim(); if (!t) return; i.value = ''; comando(t); });
 document.addEventListener('change', e => { const el = e.target.closest('[data-in]'); if (el && IN[el.dataset.in]) IN[el.dataset.in](el); });
@@ -878,7 +887,7 @@ window.sextaAudio = async b64 => {
   estado('pensa');
   try {
     const t = await transcrever(b64);
-    if (!t) return falar('Não entendi, chefe. Repete?');
+    if (S.tempo && !S.tempo.entendeu) S.tempo.entendeu = Date.now(); if (!t) return falar('Não entendi, chefe. Repete?');
     comando(t);
   } catch (e) { console.warn(e); responder(motivoIA(e)); }
 };

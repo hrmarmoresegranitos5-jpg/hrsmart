@@ -2,7 +2,7 @@
 // Usada pelo Sexta-feira (por voz) e pela página apresentar.html (link para mandar ao cliente).
 import { criarNucleo } from './nucleo.js?v=1';
 import { SISTEMAS } from './apresenta-dados.js?v=1';
-import { falarGravada, falarPropria, calarVoz, paraFala } from './voz.js?v=4';
+import { falarGravada, falarPropria, calarVoz, paraFala } from './voz.js?v=5';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: v % 1 ? 2 : 0 });
 const IC = { x: 'M6 6l12 12M18 6L6 18', v: 'M15 5l-7 7 7 7', p: 'M9 5l7 7-7 7', pausa: 'M8 5v14M16 5v14', toca: 'M8 5l11 7-11 7z', som: 'M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6', mudo: 'M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4' };
