@@ -10,7 +10,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=RZ));threading.Thread(target=srv.serve_forever,daemon=True).start();U=f'http://127.0.0.1:{srv.server_port}/provedor/'
 er=[]
 def ok(c,t):print('ok ' if c else 'ERRO',t,flush=True);er.append(t) if not c else None
-TELAS='|p/inicio|p/clientes|p/cobrancas|p/chamados|p/rede|p/resultado|p/estoque|p/ajustes|p/mais|p/atendente|p/cuidar|p/crescer|p/vender|p/vales|p/contas|p/equipe|p/mikrotik|p/historico|p/ligacoes|t|t/101|c|c/dados|c/wifi|c/teste|c/conversa|c/planos|c/indica|c/faturas|s|v'.split('|')
+TELAS='|p/inicio|p/clientes|p/cobrancas|p/chamados|p/rede|p/resultado|p/estoque|p/ajustes|p/mais|p/atendente|p/cuidar|p/crescer|p/vender|p/vales|p/contas|p/equipe|p/mikrotik|p/caixa|p/relatorios|p/planos|p/historico|p/ligacoes|t|t/101|c|c/dados|c/wifi|c/teste|c/conversa|c/planos|c/indica|c/faturas|s|v'.split('|')
 TXT="""()=>[...document.querySelectorAll('body *')].flatMap(e=>{if(!e.offsetParent&&getComputedStyle(e).position!=='fixed')return[];if(e.closest('#abertura,[disabled],svg'))return[];const n=[...e.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim());if(!n.length)return[];const c=getComputedStyle(e);if(c.visibility==='hidden')return[];let op=1;for(let q=e;q;q=q.parentElement)op*=+getComputedStyle(q).opacity;if(op<.5)return[];const g=document.createRange();g.selectNode(n[0]);const r=g.getBoundingClientRect();if(r.width<3||r.height<6||r.bottom<2||r.top>innerHeight-2||r.left<0||r.right>innerWidth+1)return[];const m=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!m||!(m===e||e.contains(m)||m.contains(e)))return[];const mn=document.querySelector('#mn');if(mn&&mn.offsetParent!==undefined&&!mn.contains(e)){const k=mn.getBoundingClientRect();if(k.height&&r.bottom>k.top&&r.right>k.left&&r.left<k.right)return[]}return[{t:n[0].textContent.trim().slice(0,28),c:c.color,s:parseFloat(c.fontSize),w:+c.fontWeight,b:[r.left,r.top,r.right,r.bottom]}]})"""
 lum=lambda a:(lambda v:.2126*v[...,0]+.7152*v[...,1]+.0722*v[...,2])(np.where(a<=.03928,a/12.92,((a+.055)/1.055)**2.4))
 def contraste(p,onde,ruim,peq):
@@ -77,7 +77,7 @@ with sync_playwright() as P:
         with p.expect_download() as d:p.evaluate(f"PROV.S.{a}()")
         ok(d.value.suggested_filename.endswith(ext),'cópia dos dados '+d.value.suggested_filename)
     p.context.close();p=pg(1366,768);p.goto(U+'#/p/inicio');p.wait_for_selector('.irb');p.keyboard.press('Control+k');p.wait_for_timeout(300);p.keyboard.type('contas');PR and p.screenshot(path=PR+'/irpara.png');p.keyboard.press('Enter');p.wait_for_timeout(300);ok('p/contas' in p.url,'Ctrl+K leva para a tela')
-    for r in 'clientes|cobrancas|chamados|rede|resultado|estoque|ajustes|atendente|cuidar|crescer|vender|vales|contas|equipe|mikrotik|historico|ligacoes'.split('|'):
+    for r in 'clientes|cobrancas|chamados|rede|resultado|estoque|ajustes|atendente|cuidar|crescer|vender|vales|contas|equipe|mikrotik|historico|ligacoes|caixa|relatorios|planos'.split('|'):
         p.evaluate(f"IR('p/{r}')");p.wait_for_timeout(80)
         if 'como funciona' not in p.inner_text('main'):ok(False,'sem ajuda: '+r)
     ok(True,'todas as telas têm a ajuda de uma linha');b.close()

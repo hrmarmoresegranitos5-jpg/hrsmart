@@ -1,4 +1,5 @@
 /* Dia a dia: cadastro, recebimento, caixa, relatórios */
+#folha>.ja{animation:none!important}
 .acs{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 14px}.acs .b{min-height:56px;background:var(--pri);color:var(--prit);border-color:var(--pri)}
 .d2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}.cp select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);background-size:6px 6px;background-position:calc(100% - 20px) 55%,calc(100% - 14px) 55%;background-repeat:no-repeat;padding-right:32px;text-overflow:ellipsis}.cp select option{background:var(--sup);color:var(--tinta)}
 .cp textarea{display:block;width:100%;margin-top:5px;padding:12px 14px;border-radius:14px;border:1px solid var(--borda);font:inherit;font-size:16px;font-weight:500;color:inherit;background:var(--vj-campo);resize:vertical}

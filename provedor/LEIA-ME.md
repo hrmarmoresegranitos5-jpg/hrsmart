@@ -30,3 +30,11 @@ Teste: `python3 testes/provedor.py [pasta dos prints]`. Vídeo: `midia/video-cac
 **Computador (27/12, `pc.js`, `pc.css`), a partir de 1100 px.** O Hangel avisou que o dono deve usar mais no notebook ou computador: tela nova do painel nasce pensando em 1366×768 e depois no celular.
 - Clientes e atrasados em tabela (ordena no título), ficha ao lado da lista, quadro de visitas para arrastar (`EXTRA.poeVisita` escolhe a próxima hora livre), menu em grupos, F2/F4/F6/F7/F8/F9, setas e Enter, Ao vivo em outra janela, instalar pelo Chrome ou Edge.
 - Teste: `python3 testes/provedor-pc.py [pasta]`.
+
+**Dia a dia de dono e funcionário (27/12, `nucleo.js`, `nucleo.css`).** Não depende de equipamento nem de banco.
+- Cadastrar e editar cliente (instalar ou já com internet), receber no balcão (Pix, dinheiro com troco, débito, crédito, multa 2% e juros 1% ao mês, desconto até 10% sem o dono), recibo de bobina ou WhatsApp, desfazer no mesmo dia.
+- Caixa: abrir, retirar, colocar, fechar contando a gaveta (`cx`, `movs`, `cxs`). Dinheiro sem caixa aberto abre com zero.
+- Faturas do mês em lote (id = ano, mês e cliente: não repete), cobrança avulsa, mudar vencimento, acordo com entrada e até 6x (as antigas saem de `faturas` e ficam em `acordos.orig`).
+- Atendimento com protocolo, ficha em abas (Dados, Faturas, Histórico), observações, planos (aumento só para cliente novo cria outro plano e marca o velho com `velho`), técnicos, "Não deu para fazer", cancelamento com motivo, quatro relatórios com impressão e planilha.
+- **Falta para uso real:** CPF no cadastro (só com login e regras), baixa automática, foto da instalação na nuvem.
+- Teste: `python3 testes/provedor-nucleo.py [pasta]`, contas conferidas à parte. A atendente segue `PESQUISA-ATENDENTE.md`.

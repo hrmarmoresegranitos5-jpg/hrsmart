@@ -12,7 +12,7 @@ with sync_playwright() as P:
     for nome,w,h,cs in(('cel',390,844,'light'),('cel-escuro',360,780,'dark'),('note',1366,768,'light')):
         c=b.new_context(service_workers='allow',viewport={'width':w,'height':h},color_scheme=cs,locale='pt-BR',timezone_id='America/Bahia');p=c.new_page();p.on('pageerror',lambda e:er.append(str(e)[:200]));p.on('console',lambda m:er.append(m.text[:200]) if m.type=='error' else None)
         p.goto(U);p.wait_for_selector('.capa')
-        for r in '|p/inicio|p/clientes|p/cobrancas|p/chamados|p/rede|p/resultado|p/estoque|p/ajustes|p/mais|p/vender|p/vales|p/historico|p/contas|p/equipe|p/mikrotik|c/conversa|c/wifi|c/teste|v|p/atendente|p/cuidar|p/crescer|p/ligacoes|t|t/101|c|c/parou|c/planos|c/indica|c/faturas|s'.split('|'):
+        for r in '|p/inicio|p/clientes|p/cobrancas|p/chamados|p/rede|p/resultado|p/estoque|p/ajustes|p/mais|p/vender|p/vales|p/historico|p/contas|p/equipe|p/mikrotik|p/caixa|p/relatorios|p/planos|c/conversa|c/wifi|c/teste|v|p/atendente|p/cuidar|p/crescer|p/ligacoes|t|t/101|c|c/parou|c/planos|c/indica|c/faturas|s'.split('|'):
             p.evaluate(f"IR('{r}')");p.wait_for_timeout(420);L=p.evaluate("document.documentElement.scrollWidth-innerWidth")
             if L>0:ok(False,f'{nome} {r} passa {L}px da tela')
             curto=p.evaluate("[...document.querySelectorAll('main button,main a.b')].filter(e=>e.offsetParent&&e.offsetHeight<44).map(e=>e.innerText.slice(0,20))")
