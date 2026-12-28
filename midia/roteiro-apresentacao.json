@@ -180,10 +180,6 @@
    "O dinheiro se organiza sozinho. O que você recebe entra aqui. Anote os gastos e veja quanto sobrou."
   ],
   [
-   "24c636cb",
-   "Pagamento: Pix com QR na hora. Aperta F 2 e escolhe Dinheiro (calcula o troco), Cartão, Pix ou Fiado. No Pix o QR Code já sai com o valor, o cliente só aponta o celular."
-  ],
-  [
    "253f9f23",
    "Material na conta certa. Cada visita pronta já tira do estoque o que foi usado."
   ],
@@ -308,6 +304,10 @@
    "A sua rede ao vivo. A luz correndo na fibra, casa por casa. Se romper, o mapa mostra onde."
   ],
   [
+   "3934784a",
+   "Pix num toque. F 2 abre o pagamento: dinheiro com troco calculado, cartão, fiado ou Pix. No Pix, o cliente lê a placa do balcão ou paga na maquininha. Recebeu? Um toque e a venda fecha."
+  ],
+  [
    "39671828",
    "Olá! Este é o sistema da sua padaria. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?"
   ],
@@ -334,10 +334,6 @@
   [
    "41e26af1",
    "Aniversário do cliente. O sistema avisa quem faz aniversário. Mande os parabéns com um presente."
-  ],
-  [
-   "422d9755",
-   "Receber. F 2 abre o pagamento: dinheiro com troco calculado, cartão ou Pix com QR do valor."
   ],
   [
    "43e26971",
@@ -438,10 +434,6 @@
   [
    "59ed9792",
    "O happy hour também é automático. Você marca os dias e o horário, e o preço muda e volta sozinho no cardápio e no caixa. Ninguém precisa lembrar."
-  ],
-  [
-   "5a896e2d",
-   "Pix com QR na hora. F 2 fecha a venda: dinheiro (calcula o troco), cartão, Pix com QR do valor ou fiado."
   ],
   [
    "5ab3427f",
@@ -1052,6 +1044,10 @@
    "Seu dia num olhar. Quem é a próxima, que horas e o que vai fazer. Toque em Começar: conta o tempo e abre a ficha técnica dela."
   ],
   [
+   "cbce5d5a",
+   "Receber. F 2 abre o pagamento: dinheiro com troco calculado, cartão ou Pix, pela placa do balcão ou pela maquininha."
+  ],
+  [
    "cca67d94",
    "Precisa de você. Pedido novo, aviso vencido e material acabando aparecem aqui."
   ],
@@ -1086,6 +1082,10 @@
   [
    "d167286c",
    "A cliente respondeu? Cole a mensagem dela e receba uma resposta com os seus horários livres."
+  ],
+  [
+   "d2228d4e",
+   "Pagamento: Pix num toque. Aperta F 2 e escolhe Dinheiro (calcula o troco), Cartão, Pix ou Fiado. No Pix, o cliente lê a placa do balcão ou paga na maquininha. Recebeu? Um toque e a venda fecha."
   ],
   [
    "d30dc12c",
