@@ -35,6 +35,13 @@ jobs:
       - name: Modelo em português (Porcupine)
         run: mkdir -p app/src/main/assets && curl -fsSL -o app/src/main/assets/porcupine_params_pt.pv https://raw.githubusercontent.com/Picovoice/porcupine/v4.0/lib/common/porcupine_params_pt.pv || curl -fsSL -o app/src/main/assets/porcupine_params_pt.pv https://raw.githubusercontent.com/Picovoice/porcupine/master/lib/common/porcupine_params_pt.pv
 
+      # ouvido grátis (Vosk): modelos de português e de voz, dentro do app
+      - name: Modelos do Vosk
+        run: |
+          cd app/src/main/assets
+          for z in vosk-model-small-pt-0.3 vosk-model-spk-0.4; do curl -fsSL --retry 4 -o $z.zip https://alphacephei.com/vosk/models/$z.zip && unzip -q $z.zip && rm $z.zip; done
+          mv vosk-model-small-pt-0.3 vosk-pt; mv vosk-model-spk-0.4 vosk-voz; du -sh vosk-*
+
       # a chave de assinatura fica guardada no cache do GitHub (nunca no repositório):
       # assim cada versão nova instala por cima da antiga
       - name: Chave de assinatura (cache)

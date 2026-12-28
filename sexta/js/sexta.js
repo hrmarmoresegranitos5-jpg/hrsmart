@@ -677,7 +677,7 @@ const ACT = {
   testarVoz: () => falar('Às ordens, chefe. Eu sou o Sexta-feira, da HR Smart.'),
   picoSalvar: () => { const k = $('#pico').value.trim(); if (!k) return toast('Cole a AccessKey da Picovoice', 'erro'); NATIVO.salvarChavePico(k); toast('Chave guardada no celular', 'ok'); setTimeout(render, 300); },
   picoPalavra: () => NATIVO.escolherPalavra(),
-  vozCadastrar: el => { el.disabled = true; S.cad = 0; NATIVO.cadastrarVoz(); render(); },
+  vozCadastrar: el => { el.disabled = true; S.cad = 0; S.cadTx = ''; NATIVO.cadastrarVoz(); render(); },
   vozCancelar: () => NATIVO.cancelarVoz(),
   vozApagar: () => { if (!confirm('Apagar sua voz? Ele vai obedecer qualquer pessoa até você cadastrar de novo.')) return; NATIVO.apagarVoz(); setTimeout(render, 300); },
   bateria: () => NATIVO.bateria(),
@@ -699,20 +699,20 @@ function cardCelular() {
   const n = nst(), cad = S.cad != null;
   const passo = (ok, t) => `<li class="${ok ? 'feito' : ''}">${ok ? '✓' : '○'} ${t}</li>`;
   return `<section class="card"><h2>📱 Ouvir com a tela apagada</h2><p class="mut">Como o OK Google: diga “Sexta-feira” com o celular bloqueado. Só obedece à sua voz.</p>
-    <ul class="checklist">${passo(n.chave, 'Chave da Picovoice')}${passo(n.palavra, 'Palavra “Sexta-feira” (.ppn)')}${passo(n.voz, 'Sua voz cadastrada')}${passo(n.ouvindo && !n.erro, 'Ouvindo')}</ul>
+    <ul class="checklist">${n.gratis ? '' : passo(n.chave, 'Chave da Picovoice') + passo(n.palavra, 'Palavra “Sexta-feira” (.ppn)')}${passo(n.voz, 'Sua voz cadastrada')}${passo(n.ouvindo && !n.erro, 'Ouvindo')}</ul>
     ${n.erro ? `<p class="erro-n">⚠ ${esc(n.erro)}</p>` : ''}
     <label class="sw"><input type="checkbox" data-in="ouvir" ${n.ouvindo || n.querOuvir ? 'checked' : ''}><i></i><span><b>Ficar ouvindo “Sexta-feira”</b><small class="mut">Aparece um aviso fixo enquanto ele ouve (regra do Android)</small></span></label>
     <label class="sw"><input type="checkbox" data-in="soMinha" ${n.soMinhaVoz ? 'checked' : ''} ${n.voz ? '' : 'disabled'}><i></i><span><b>Só obedecer à minha voz</b><small class="mut">${n.voz ? 'Outra pessoa dizendo “Sexta-feira” é ignorada' : 'Cadastre sua voz primeiro'}</small></span></label>
-    <h3>1. Chave da Picovoice</h3><ol class="passos"><li>Entre em <b>console.picovoice.ai</b> (conta grátis)</li><li>Copie a <b>AccessKey</b> e cole aqui</li></ol>
+    ${n.gratis ? '<details class="dica"><summary>Usar a Picovoice (opcional, precisa de chave)</summary>' : ''}<h3>1. Chave da Picovoice</h3><ol class="passos"><li>Entre em <b>console.picovoice.ai</b> (conta grátis)</li><li>Copie a <b>AccessKey</b> e cole aqui</li></ol>
     <div class="linha"><input id="pico" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${n.chave ? 'Já tem uma (cole outra pra trocar)' : 'Cole a AccessKey aqui'}"><button class="btn" data-act="colarPico">Colar</button></div><div class="linha fim"><button class="btn pri" data-act="picoSalvar">Salvar</button></div>
     <h3>2. Palavra “Sexta-feira”</h3><ol class="passos"><li>No site, abra <b>Porcupine</b>, idioma <b>Portuguese</b>, escreva <b>Sexta-feira</b></li><li>Treine e baixe para <b>Android</b> (.zip); tire o .ppn de dentro</li></ol>
     <div class="linha"><button class="btn ${n.palavra ? '' : 'pri'}" data-act="picoPalavra">${n.palavra ? 'Trocar arquivo .ppn' : 'Escolher o arquivo .ppn'}</button></div>
-    <h3>3. Sua voz</h3>
-    ${cad ? `<div class="cad"><p>Fale à vontade, normal, perto do celular (conte seu dia, leia uma mensagem)…</p><div class="barra-p"><i style="width:${S.cad}%"></i></div><b id="cadPct">${S.cad}%</b><button class="btn sm ghost" data-act="vozCancelar">Cancelar</button></div>`
-      : `<div class="linha"><button class="btn ${n.voz ? '' : 'pri'}" data-act="vozCadastrar" ${n.chave ? '' : 'disabled'}>${n.voz ? 'Cadastrar de novo' : 'Cadastrar minha voz'}</button>${n.voz ? '<button class="btn ghost" data-act="vozApagar">Apagar</button>' : ''}</div>`}
+    ${n.gratis ? '</details><h3>1. Sua voz</h3><p class="mut">Leva um minuto. Fica guardada só neste celular.</p>' : '<h3>3. Sua voz</h3>'}
+    ${cad ? `<div class="cad"><p id="cadTx" aria-live="polite">${esc(S.cadTx || 'Fale à vontade, perto do celular: conte o seu dia ou leia uma mensagem')}</p><div class="barra-p"><i style="width:${S.cad}%"></i></div><b id="cadPct">${S.cad}%</b><button class="btn sm ghost" data-act="vozCancelar">Cancelar</button></div>`
+      : `<div class="linha"><button class="btn ${n.voz ? '' : 'pri'}" data-act="vozCadastrar" ${n.chave || n.gratis ? '' : 'disabled'}>${n.voz ? 'Cadastrar de novo' : 'Cadastrar minha voz'}</button>${n.voz ? '<button class="btn ghost" data-act="vozApagar">Apagar</button>' : ''}</div>`}
     <h3>Minha voz</h3>${escolheVoz()}
     <h3>Atualização automática</h3>${n.podeAtualizar ? '<p class="ok-n">✓ Ligada: versão nova do app instala sozinha</p>' : '<p class="mut">Libere uma vez e as versões novas instalam sozinhas.</p><div class="linha"><button class="btn pri" data-act="permitirAtu">Liberar atualização automática</button></div>'}
-    <h3>4. Não deixar o Android desligar</h3><div class="linha"><button class="btn" data-act="bateria">Liberar bateria</button></div>
+    <h3>${n.gratis ? 2 : 4}. Não deixar o Android desligar</h3><div class="linha"><button class="btn" data-act="bateria">Liberar bateria</button></div>
     <small class="mut">App ${esc(n.versao || '')}</small></section>`;
 }
 window.sextaNativoMudou = () => { if (!NATIVO) return; quer = !!nst().ouvindo; if (S.view === 'ajustes' && S.cad == null) render(); else { const l = $('#lado .lado-pe'); if (l) l.innerHTML = chips(); estado(S.estado); } };
@@ -722,7 +722,7 @@ window.sextaAtualizar = e => {
   if (e === 'permissao' && !S.avisouAtu) { S.avisouAtu = 1; addMsg({ quem: 'sx', html: `<div class="conf"><b>Tem versão nova do app</b><p class="mut">Libere uma vez a atualização automática e eu instalo sozinha daqui pra frente.</p><div class="conf-b"><button class="btn pri" data-act="permitirAtu">Liberar</button></div></div>` }); }
 };
 window.sextaFalou = () => falaFim ? (f => { falaFim = null; f(); })(falaFim) : estado(S.pend && quer ? 'ouve' : 'dorme');
-window.sextaVozProgresso = p => { S.cad = p; const b = $('.barra-p i'), t = $('#cadPct'); if (b) b.style.width = p + '%'; if (t) t.textContent = p + '%'; };
+window.sextaVozProgresso = (p, dica) => { S.cad = p; if (dica) { S.cadTx = dica; const d = $('#cadTx'); if (d) d.textContent = dica; } const b = $('.barra-p i'), t = $('#cadPct'); if (b) b.style.width = p + '%'; if (t) t.textContent = p + '%'; };
 window.sextaVozFim = (ok, erro) => { S.cad = null; toast(ok ? 'Voz cadastrada ✓ Agora ele só obedece a você' : erro || 'Não deu certo', ok ? 'ok' : 'erro'); if (ok) falar('Pronto, chefe. Agora eu reconheço a sua voz.'); render(); };
 window.sextaComando = t => comando(t);
 // áudio do pedido (gravado pelo celular) → texto pela IA → comando

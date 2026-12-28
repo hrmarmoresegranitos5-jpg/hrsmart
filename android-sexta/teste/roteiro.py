@@ -74,6 +74,12 @@ sh("adb shell am broadcast -a clipper.set -e text x >/dev/null 2>&1"); toca('Col
 campo(); escreve('chave-de-teste', enter=False); toca('Salvar', espera=5); estado('08-salvar')
 toca('Liberar bateria', espera=4); foto('09-bateria'); volta_app()
 toca('Escolher o arquivo', 'Trocar arquivo', espera=4); foto('10-ppn'); volta_app()
+for i in range(12):   # o ouvido copia os modelos na primeira vez
+    st = json.loads(js("SextaNativo.status()") or '{}'); av = sh('adb shell dumpsys notification --noredact | grep -A25 "app.hrsmart.sexta" | grep -m1 "android.text"').strip()
+    if st.get('ouvindo') and 'Diga' in av: break
+    time.sleep(5)
+log('[ouvido]', st, av); log('OUVIDO', 'OK' if st.get('ouvindo') and not st.get('erro') and 'Diga' in av else 'FALHOU')
+js("SextaNativo.cadastrarVoz()"); time.sleep(12); estado('10b-cadastro'); js("SextaNativo.cancelarVoz()"); time.sleep(4); estado('10c-cancelou')
 toca('Resumo', espera=3); estado('11-resumo')
 sh('adb shell am force-stop app.hrsmart.sexta'); sh('adb shell pm clear app.hrsmart.sexta'); sh('adb shell pm grant app.hrsmart.sexta android.permission.RECORD_AUDIO')
 volta_app(); time.sleep(12); estado('12-inicio-limpo')

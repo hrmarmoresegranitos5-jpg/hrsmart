@@ -23,10 +23,10 @@ final class OuvidoVosk implements AutoCloseable {
     private final short[][] anel = new short[ANTES][];
     private int pos, resta;
     private double ruido = 200;
-    float minimo = 0.8f;   // com 0,8: 86 de 90 chamadas ouvidas e nenhum engano em 421 falas (teste/ouvido, 28/12/2026)
+    float minimo = 0.9f;   // medido em teste/ouvido (28/12/2026): 81 de 90 chamadas ouvidas e nenhum engano em 421 falas
     float ultima;   // certeza da última vez que ouviu
 
-    OuvidoVosk(Model m) throws java.io.IOException { rec = new Recognizer(m, TAXA, FRASES); rec.setWords(true); }
+    OuvidoVosk(Model m) throws java.io.IOException { rec = new Recognizer(m, TAXA, FRASES); rec.setWords(true); rec.acceptWaveForm(new short[TAXA / 2], TAXA / 2); rec.reset(); }   // esquenta: a primeira vez é mais lenta
 
     /** Recebe 512 amostras; devolve true quando acabou de ouvir "Sexta-feira". */
     boolean ouviu(short[] f) {
@@ -64,6 +64,14 @@ final class OuvidoVosk implements AutoCloseable {
     @Override public void close() { rec.close(); }
 
     // ---------- de quem é a voz ----------
+    /** Voz média, descontada na comparação para sobrar só o que é da pessoa (medida com 9 vozes em teste/ouvido). */
+    static final double[] CENTRO = {-0.0446, -0.0414, 0.053, 0.021, 0.0081, 0.0839, 0.1047, -0.0013, 0.0473, 0.0037, 0.0528, -0.0566, -0.0355, 0.0321, -0.0101, 0.0641, -0.0042, 0.0586, -0.0216, -0.0499, -0.056, 0.0363, 0.0419, -0.0633, 0.0532, 0.0257, -0.0894, -0.0488, 0.0644, 0.044, -0.0257, -0.0349, -0.0123, -0.0167, 0.0017, -0.0039, 0.0191, 0.107, -0.0618, -0.0633, -0.0396, 0.0834, 0.0908, -0.0372, -0.0514, -0.0412, -0.0199, -0.0016, 0.0417, -0.0013, 0.0272, 0.0473, -0.096, -0.0359, -0.023, -0.0361, 0.0346, -0.0241, -0.0039, -0.0145, 0.0326, -0.04, -0.0016, 0.0313, -0.0537, -0.1322, -0.0327, 0.0987, -0.0266, -0.0633, 0.0807, -0.0132, -0.0314, -0.0032, -0.017, 0.0697, -0.0412, -0.0712, 0.048, 0.0214, 0.0357, -0.0458, -0.0275, -0.0128, -0.0662, 0.019, 0.015, 0.0716, -0.0694, 0.0417, 0.0127, 0.019, 0.0345, -0.0261, -0.0765, -0.0363, 0.0124, -0.049, -0.0075, 0.0503, 0.0425, -0.1089, 0.0192, 0.0028, 0.0021, -0.0101, 0.0067, 0.005, -0.0509, -0.0397, -0.0499, 0.0164, 0.0094, -0.0532, 0.0137, 0.0248, -0.0144, -0.0023, -0.0589, 0.0383, 0.0058, -0.0147, -0.0425, -0.004, -0.0123, -0.019, 0.0147, -0.0356};
+    /** Limite medido: aceita a voz certa em 97% das vezes e a de outra pessoa em 6%. É conforto, não é senha: mensagem e cobrança continuam pedindo o sim. */
+    static final float LIMITE = 0.30f;
+    static double nota(double[] cadastro, double[] fala) { return parecida(menos(cadastro, CENTRO), menos(norma(fala), CENTRO)); }
+    static String escrever(double[] v) { StringBuilder s = new StringBuilder(); for (double x : v) s.append(s.length() == 0 ? "" : ",").append(Math.round(x * 1e5) / 1e5); return s.toString(); }
+    static double[] ler(String s) { String[] p = s.split(","); if (p.length != CENTRO.length) return null; double[] v = new double[p.length]; for (int i = 0; i < p.length; i++) v[i] = Double.parseDouble(p[i]); return v; }
+
     private static final Pattern VOZ = Pattern.compile("\"spk\"\\s*:\\s*\\[([^\\]]+)\\]");
 
     /** Impressão da voz (128 números), ou null se a fala foi curta demais. */
