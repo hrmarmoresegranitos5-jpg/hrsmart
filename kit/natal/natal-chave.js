@@ -41,11 +41,14 @@
     function linha() {
       return '<details class="hrn-datas"' + (aberto ? ' open' : '') + '><summary><span>Datas comemorativas</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div>' +
         item('natal', C.le() === true, C.texto || 'Luzinhas no alto e a logo desejando "Feliz aniversário, Jesus!"') +
-        (C.leAno ? item('anonovo', leAno() === true, 'Estrelas e fogos na cor da sua marca. Aparece de 26 de dezembro a 20 de janeiro e sai sozinho.') : '') + '</div></details>';
+        (C.leAno ? item('anonovo', leAno() === true, 'Estrelas e fogos na cor da sua marca. Aparece de 26 de dezembro a 20 de janeiro e sai sozinho. Ao ligar, o de Natal sai.') : '') + '</div></details>';
     }
     async function grava(q, on) {
       try { await C.salva(on, q); } catch (e) { marca(q, !on); if (C.avisa) C.avisa('Não salvou: ' + (e.code || e.message || e), 'erro'); return; }
-      vendo = 0; marca(q, on); aplica(); if (C.avisa) C.avisa(NOME[q] + (on ? ' ligado' : ' desligado'), 'ok');
+      // um tema por vez: ligar o Ano Novo tira o Natal, e o contrário (decisão do Hangel, 28/12/2026)
+      var outro = q === 'natal' ? 'anonovo' : 'natal', tirou = on && dados()[outro];
+      if (tirou) { try { await C.salva(false, outro); marca(outro, false); } catch (e) { tirou = false; console.warn('tema', e); } }
+      vendo = 0; marca(q, on); aplica(); if (C.avisa) C.avisa(NOME[q] + (on ? ' ligado' : ' desligado') + (tirou ? '. O de ' + (outro === 'natal' ? 'Natal' : 'Ano Novo') + ' saiu' : ''), 'ok');
     }
     function marca(q, on) { document.querySelectorAll('[data-hrn-sw="' + q + '"]').forEach(function (e) { e.checked = on; }); }
     document.addEventListener('toggle', function (e) { if (e.target.matches && e.target.matches('.hrn-datas') && e.target.isConnected) aberto = e.target.open; }, true);
