@@ -57,7 +57,7 @@
     vai(it, [{ transform: t(p.left - origem[0], p.top - origem[1], e0) }, { transform: t(0, alt * s1 / 2, s1) }], 0, 260, 'cubic-bezier(.3,0,.2,1)');
     for (const e of [$('.cx-papel'), $('.cx-abas')]) vai(e, [{ opacity: 0, scale: .5 }, { opacity: 1, scale: 1 }], 40, 220, 'cubic-bezier(.2,.8,.3,1)');
     /* 2. as quatro pontas dobram por cima */
-    vai($('.cx-abas'), [{ zIndex: 1 }, { zIndex: 4 }], 262, 1, 'steps(1,end)');
+    vai($('.cx-abas'), [{ zIndex: 1 }, { zIndex: 4 }], 262, 1, 'steps(1,start)');
     voo.querySelectorAll('.cx-abg').forEach((e, i) => vai(e, [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(-180deg)' }], 270 + [240, 80, 0, 160][i], 210, 'cubic-bezier(.45,0,.4,1)'));
     /* 3. o papel fechado vira embrulho */
     for (const e of [$('.cx-papel'), it, $('.cx-abas')]) vai(e, [{ opacity: 1 }, { opacity: 0 }], 750, 90, 'linear');
@@ -65,7 +65,7 @@
     /* 4. pula para dentro da sacola de papel */
     const pac = $('.cx-pac'), f = qf / q, apice = oy - k.C / 2 - k.B - qf * .3, fundo = oy + k.C / 2 - qf * .37;
     vai(pac, [{ transform: 'translateY(0px) scale(1)', easing: 'cubic-bezier(.2,.6,.4,1)' }, { transform: `translateY(${apice}px) scale(${f}) rotate(-5deg)`, offset: .55, easing: 'cubic-bezier(.6,0,.9,.6)' }, { transform: `translateY(${fundo}px) scale(${f})` }], 960, 460, 'linear');
-    vai(pac, [{ zIndex: 6 }, { zIndex: 2 }], 1213, 1, 'steps(1,end)');
+    vai(pac, [{ zIndex: 6 }, { zIndex: 2 }], 1213, 1, 'steps(1,start)');
     for (const e of [$('.cx-s0'), $('.cx-s1')]) { vai(e, [{ opacity: 0, transform: 'translateY(50px) scale(.8)' }, { opacity: 1, offset: .4 }, { opacity: 1, transform: 'none' }], 960, 240, 'cubic-bezier(.2,.9,.3,1.2)'); e.style.transformOrigin = `0 ${k.C / 2}px`; vai(e, [{ scale: '1 1' }, { scale: '1.035 .965', offset: .35 }, { scale: '1 1' }], 1410, 200); }
     /* 5. a boca dobra para a frente e fecha */
     const bf = $('.cx-bfrente'), bt = $('.cx-btras'); bt.style.transformOrigin = '50% 100%';
@@ -101,8 +101,8 @@
       }
       voo.querySelectorAll('.cx-fundo,.cx-tampa,.cx-frente,.cx-sombra').forEach(e => vai(e, [{ opacity: 0, transform: 'translateY(46px) scale(.72)' }, { opacity: 1, offset: .5 }, { opacity: 1, transform: 'none' }], 0, 260, 'cubic-bezier(.2,.9,.3,1.25)'));
       /* a comida passa por cima da borda e só então fica atrás da frente da caixa */
-      vai(meio, [{ zIndex: 6 }, { zIndex: 2 }], 321, 1, 'steps(1,end)');
-      const tampa = voo.querySelector('.cx-tampa'), giro = voo.querySelector('.cx-giro'); vai(tampa, [{ zIndex: 1 }, { zIndex: 5 }], 545, 1, 'steps(1,end)');
+      vai(meio, [{ zIndex: 6 }, { zIndex: 2 }], 321, 1, 'steps(1,start)');
+      const tampa = voo.querySelector('.cx-tampa'), giro = voo.querySelector('.cx-giro'); vai(tampa, [{ zIndex: 1 }, { zIndex: 5 }], 545, 1, 'steps(1,start)');
       vai(giro, [{ transform: ABERTA }, { transform: 'rotateX(14deg)', offset: .22 }, { transform: FECHADA }], 480, 270, 'cubic-bezier(.6,0,.85,.6)');
       cena.style.transformOrigin = `0 ${H / 2}px`;
       vai(cena, [{ scale: '1 1' }, { scale: '1.045 .94', offset: .35 }, { scale: '.99 1.015', offset: .7 }, { scale: '1 1' }], 750, 220);
