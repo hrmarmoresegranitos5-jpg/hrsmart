@@ -7,7 +7,7 @@
    Opções extras (pequenos detalhes): neve: true (nevasca fraquinha), gorro: ['seletor', ...] (gorrinho de Natal em cima da logo/mascote).
    Respeita "reduzir movimento" (luzes paradas, sem neve, sem animação).
    Tema de Ano Novo (28/12/2026): mesmo kit, com tema: 'ano'. Estrelas no alto, fogos na cor da loja (1 vez por dia) e, no site, cartão "Feliz 2027!".
-   Aparece só de 26/12 a 31/01, mesmo com a chave ligada: ninguém esquece tema velho no ar. Com os dois ligados, vale o de Ano Novo.
+   Aparece só de 26/12 a 20/01 (decisão do Hangel), mesmo com a chave ligada. Com os dois ligados, vale o de Ano Novo e, depois do dia 20, o sistema volta ao normal: o Natal só volta em novembro.
    Quem usa:  hrNatal.mostra({ natal, anonovo }, { logo, nome, cor, onde })  escolhe o tema certo sozinho. */
 (function () {
   if (window.hrNatal) return;
@@ -164,8 +164,8 @@
     var c = [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }), l = .299 * c[0] + .587 * c[1] + .114 * c[2], esc = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches, alvo = esc && l < 110 ? 255 : !esc && l > 170 ? 0 : -1;
     return alvo < 0 ? h : 'rgb(' + c.map(function (v) { return Math.round(v + (alvo - v) * .45); }).join(',') + ')';
   }
-  function epocaAno(d) { d = d || new Date(); return (d.getMonth() === 11 && d.getDate() >= 26) || d.getMonth() === 0; }
-  function tema(q, d) { return q && q.anonovo === true && epocaAno(d) ? 'ano' : q && q.natal === true ? 'natal' : ''; }
+  function epocaAno(d) { d = d || new Date(); return (d.getMonth() === 11 && d.getDate() >= 26) || (d.getMonth() === 0 && d.getDate() <= 20); }
+  function tema(q, d) { d = d || new Date(); if (!q) return ''; if (q.anonovo === true && epocaAno(d)) return 'ano'; return q.natal === true && (q.anonovo !== true || d.getMonth() >= 10) ? 'natal' : ''; }
   function mostra(q, o) { var t = tema(q); aplica(!!t, Object.assign({}, o, { tema: t })); return t; }
   function aplica(ligado, o) {
     o = o || {};

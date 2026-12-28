@@ -3,7 +3,7 @@
      salva: async (liga, 'natal' | 'anonovo') => {}, onde: () => 'site'|'painel', avisa: (texto, tipo) => {}, dono: () => true|false, demo: true|false })
    N.linha()  → linha discreta "Datas comemorativas", fechada, com as duas chaves dentro (no fim dos Ajustes; pedido do Hangel, 28/12/2026)
    N.aplica() → liga ou desliga o tema; pode chamar sempre, só mexe quando muda
-   Com dono(), a primeira vez que o dono abre o sistema em janeiro aparece o "Feliz Ano Novo" da HR Smart com a chave do tema. Uma vez por ano em cada aparelho,
+   Com dono(), a primeira vez que o dono abre o sistema em janeiro (até o dia 20) aparece o "Feliz Ano Novo" da HR Smart com a chave do tema. Uma vez por ano em cada aparelho,
    nunca por cima de janela, abertura ou apresentação. Na demonstração não aparece sozinho; para ver: ?anonovo no endereço. */
 (function () {
   if (window.hrNatalChave) return;
@@ -41,7 +41,7 @@
     function linha() {
       return '<details class="hrn-datas"' + (aberto ? ' open' : '') + '><summary><span>Datas comemorativas</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div>' +
         item('natal', C.le() === true, C.texto || 'Luzinhas no alto e a logo desejando "Feliz aniversário, Jesus!"') +
-        (C.leAno ? item('anonovo', leAno() === true, 'Estrelas e fogos na cor da sua marca. Aparece de 26 de dezembro a 31 de janeiro e sai sozinho.') : '') + '</div></details>';
+        (C.leAno ? item('anonovo', leAno() === true, 'Estrelas e fogos na cor da sua marca. Aparece de 26 de dezembro a 20 de janeiro e sai sozinho.') : '') + '</div></details>';
     }
     async function grava(q, on) {
       try { await C.salva(on, q); } catch (e) { marca(q, !on); if (C.avisa) C.avisa('Não salvou: ' + (e.code || e.message || e), 'erro'); return; }
@@ -77,7 +77,7 @@
       f.addEventListener('click', function (e) { e.stopPropagation(); if (e.target === f || e.target.closest('button')) fecha(); });
       document.addEventListener('keydown', tecla, true); document.body.appendChild(f); void f.offsetWidth; f.classList.add('on'); f.firstChild.focus({ preventScroll: true });
     }
-    if (C.dono && (pede || (!C.demo && new Date().getMonth() === 0 && !saudou()))) {
+    if (C.dono && (pede || (!C.demo && new Date().getMonth() === 0 && hrNatal.epocaAno() && !saudou()))) {
       var livre = 0, rel = setInterval(function () { // duas olhadas seguidas com a tela livre: não entra no meio de nada
         var ok = false; try { ok = !!C.dono() && !ocupado(); } catch (e) { /* ainda abrindo */ }
         livre = ok ? livre + 1 : 0; if (livre >= 2) { clearInterval(rel); if (pede || !saudou()) saudacao(); }
