@@ -64,7 +64,7 @@ function divide(t, prods) { const p = t.split(/\s+e\s+/i); if (p.length < 2) ret
 export function leMensagem(texto, prods, cli = {}) {
   const r = { itens: [], pag: '', troco: 0, tipo: '', end: '', obs: [] }, pref = cli.pref || {};
   let t = String(texto || '').replace(/[•●▪✅☑️*_~]+/g, ' ').replace(/(\d),(\d)/g, '$1¤$2');
-  const partes = t.split(/\n|;|,|\+|\.(?=\s|$)|(?<=\?)\s+|(?<!quilo|kilo|quilos|kilos|kg)\s+e\s+(?=\d|um[a ]|dois|duas|tres|três|quatro|cinco|seis|meio|meia|uma?\s)/i).map(x => x.replace(/¤/g, ',').replace(/^[\s\-–—.:)]+/, '').trim()).filter(Boolean).flatMap(x => divide(x, prods));
+  const partes = t.split(/\n|;|,|\+|\.(?=\s|$)|(?<=\?)\s+|(?<=quilo|kilo|quilos|kilos|kg)\s+e\s+(?=(?:\d{1,2}|um|uma|dois|duas|tr[eê]s|quatro|cinco|seis)\s+(?!g\b|gramas?\b|de\b|reais\b)[a-zà-ú])|(?<!quilo|kilo|quilos|kilos|kg)\s+e\s+(?=\d|um[a ]|dois|duas|tres|três|quatro|cinco|seis|meio|meia|uma?\s)/i).map(x => x.replace(/¤/g, ',').replace(/^[\s\-–—.:)]+/, '').trim()).filter(Boolean).flatMap(x => divide(x, prods));
   let naRua = false;
   for (let parte of partes) {
     let s = semAcento(parte), cru = parte; if (RUIDO.test(s)) continue;
