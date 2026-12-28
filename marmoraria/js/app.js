@@ -415,7 +415,7 @@ let uy = 0; addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y
 addEventListener('beforeunload', () => E && !E.id && guardaRascunho());
 
 // ---------- ligar ----------
-function visual(l = S.loja) { const cor = HRCores.ok(l.cor) ? l.cor : '#7d8796'; HRCores.aplica(cor, l.amb); document.documentElement.style.removeProperty('--marca'); window.HRVidroJateado?.aplicar({ cor: HRCores.ok(l.amb) ? l.amb : cor, transp: l.transp, modo: l.visual || 'vidro', logo: l.logo }); document.documentElement.style.setProperty('--vjo', HRCores.ok(l.amb) ? l.amb : cor); document.documentElement.style.setProperty('--vj-cor', 'var(--vjc)'); }
+function visual(l = S.loja) { window.HR_LOJA = l.nome; const cor = HRCores.ok(l.cor) ? l.cor : '#7d8796'; HRCores.aplica(cor, l.amb); document.documentElement.style.removeProperty('--marca'); window.HRVidroJateado?.aplicar({ cor: HRCores.ok(l.amb) ? l.amb : cor, transp: l.transp, modo: l.visual || 'vidro', logo: l.logo }); document.documentElement.style.setProperty('--vjo', HRCores.ok(l.amb) ? l.amb : cor); document.documentElement.style.setProperty('--vj-cor', 'var(--vjc)'); }
 const lembra = () => { if (DB.demo) return; const l = S.loja; try { localStorage.setItem('marm_marca', JSON.stringify({ bid: DB.bid, nome: l.nome, sub: l.sub || '', logo: l.logo || '', cor: l.cor || '', amb: l.amb || '', som: l.somAb || '', anim: l.animAb || '' })); } catch { } }, pronto = () => document.body.classList.remove('auth-wait');
 function cartaoEntrada(h) { const l = $('#loginCard'); l.innerHTML = h; l.hidden = false; $('#app').hidden = true; pronto(); } const telaMsg = (t, x, b = '') => cartaoEntrada(`<h1>${t}</h1><p>${x}</p>${b}`);
 let ligado = false;
