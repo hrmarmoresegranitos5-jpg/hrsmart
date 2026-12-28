@@ -718,8 +718,9 @@ function cardCelular() {
 window.sextaNativoMudou = () => { if (!NATIVO) return; quer = !!nst().ouvindo; if (S.view === 'ajustes' && S.cad == null) render(); else { const l = $('#lado .lado-pe'); if (l) l.innerHTML = chips(); estado(S.estado); } };
 window.sextaAviso = t => toast(t, 'ok');
 window.sextaAtualizar = e => {
+  if (e === 'wifi') return toast('Tem versão nova do app. Eu baixo quando você estiver no Wi-Fi.', 'ok');
   if (e === 'baixando') return toast('Baixando a versão nova do app…', 'ok');
-  if (e === 'permissao' && !S.avisouAtu) { S.avisouAtu = 1; addMsg({ quem: 'sx', html: `<div class="conf"><b>Tem versão nova do app</b><p class="mut">Libere uma vez a atualização automática e eu instalo sozinha daqui pra frente.</p><div class="conf-b"><button class="btn pri" data-act="permitirAtu">Liberar</button></div></div>` }); }
+  if (e === 'permissao' && !S.avisouAtu) { S.avisouAtu = 1; addMsg({ quem: 'sx', html: `<div class="conf"><b>Tem versão nova do app</b><p class="mut">Libere uma vez a atualização automática e eu instalo sozinho daqui pra frente.</p><div class="conf-b"><button class="btn pri" data-act="permitirAtu">Liberar</button></div></div>` }); }
 };
 window.sextaFalou = () => falaFim ? (f => { falaFim = null; f(); })(falaFim) : estado(S.pend && quer ? 'ouve' : 'dorme');
 window.sextaVozProgresso = (p, dica) => { S.cad = p; if (dica) { S.cadTx = dica; const d = $('#cadTx'); if (d) d.textContent = dica; } const b = $('.barra-p i'), t = $('#cadPct'); if (b) b.style.width = p + '%'; if (t) t.textContent = p + '%'; };

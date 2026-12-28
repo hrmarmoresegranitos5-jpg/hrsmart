@@ -46,6 +46,12 @@ final class Atualizador {
             MainActivity.js("window.sextaAtualizar&&sextaAtualizar('permissao')");
             return;
         }
+        android.net.ConnectivityManager cm = c.getSystemService(android.net.ConnectivityManager.class);
+        if (cm != null && cm.isActiveNetworkMetered()) {   // o app é grande: nunca gasta o plano de dados
+            Log.i(TAG, "versão " + nova + " espera o Wi-Fi");
+            MainActivity.js("window.sextaAtualizar&&sextaAtualizar('wifi')");
+            return;
+        }
         Log.i(TAG, "baixando versão " + nova);
         MainActivity.js("window.sextaAtualizar&&sextaAtualizar('baixando')");
         PackageInstaller pi = c.getPackageManager().getPackageInstaller();

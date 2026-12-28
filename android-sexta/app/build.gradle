@@ -8,7 +8,7 @@ android {
         minSdk 26
         targetSdk 34
         versionCode Integer.parseInt(System.getenv('VERSAO_CODIGO') ?: '1')
-        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
+        ndk { abiFilters(*(System.getenv('SO_CELULAR') ? ['arm64-v8a', 'armeabi-v7a'] : ['arm64-v8a', 'armeabi-v7a', 'x86_64'])) }   // x86_64 só para o Android de teste
         versionName '1.0.' + (System.getenv('VERSAO_CODIGO') ?: '1')
     }
     signingConfigs {
@@ -22,6 +22,7 @@ android {
     buildTypes {
         release { minifyEnabled false; signingConfig signingConfigs.release }
     }
+    packagingOptions { jniLibs { useLegacyPackaging true } }   // bibliotecas comprimidas: download bem menor
     buildFeatures { buildConfig true }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

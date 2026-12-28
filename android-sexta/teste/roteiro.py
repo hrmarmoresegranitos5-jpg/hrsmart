@@ -78,11 +78,13 @@ for i in range(12):   # o ouvido copia os modelos na primeira vez
     st = json.loads(js("SextaNativo.status()") or '{}'); av = sh('adb shell dumpsys notification --noredact | grep -A25 "app.hrsmart.sexta" | grep -m1 "android.text"').strip()
     if st.get('ouvindo') and 'Diga' in av: break
     time.sleep(5)
-log('[ouvido]', st, av); log('OUVIDO', 'OK' if st.get('ouvindo') and not st.get('erro') and 'Diga' in av else 'FALHOU')
+OUVIU = bool(st.get('ouvindo') and not st.get('erro') and 'Diga' in av); log('[ouvido]', st, av); log('OUVIDO', 'OK' if st.get('ouvindo') and not st.get('erro') and 'Diga' in av else 'FALHOU')
 js("SextaNativo.cadastrarVoz()"); time.sleep(12); estado('10b-cadastro'); js("SextaNativo.cancelarVoz()"); time.sleep(4); estado('10c-cancelou')
 toca('Resumo', espera=3); estado('11-resumo')
 sh('adb shell am force-stop app.hrsmart.sexta'); sh('adb shell pm clear app.hrsmart.sexta'); sh('adb shell pm grant app.hrsmart.sexta android.permission.RECORD_AUDIO')
 volta_app(); time.sleep(12); estado('12-inicio-limpo')
 toca('Entrar com Google', espera=15); foto('13-login'); log('[13] tela do login aberta (foto)')
 sh(f'adb logcat -d > {OUT}/logcompleto.txt; grep -E "SextaWeb|Sexta |AndroidRuntime|chromium" {OUT}/logcompleto.txt | tail -300 > {OUT}/log.txt; rm {OUT}/logcompleto.txt')
+import sys; caiu = 'FATAL EXCEPTION' in open(f'{OUT}/log.txt', errors='ignore').read(); log('RESULTADO', 'FALHOU' if caiu or not OUVIU else 'OK')
 REL.close()
+sys.exit(1 if caiu or not OUVIU else 0)   # com falha, nada é publicado

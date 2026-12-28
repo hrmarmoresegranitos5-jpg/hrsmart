@@ -65,6 +65,8 @@ jobs:
           gradle assembleRelease --no-daemon --console=plain --stacktrace 2>&1 | tee build.log
           test -f app/build/outputs/apk/release/app-release.apk
           cp app/build/outputs/apk/release/app-release.apk Sexta-feira.apk
+          SO_CELULAR=1 gradle assembleRelease --no-daemon --console=plain 2>&1 | tee -a build.log | tail -3
+          mkdir -p celular && cp app/build/outputs/apk/release/app-release.apk celular/Sexta-feira.apk; ls -la Sexta-feira.apk celular; unzip -l celular/Sexta-feira.apk | grep -c 'lib/x86_64' | grep -qx 0
 
       - name: Mostrar o erro (se falhar)
         if: failure()
@@ -72,22 +74,16 @@ jobs:
           grep -nE "^e: |error:|symbol:|location:|What went wrong|Could not|Caused by|status code|> |Exception|at org.gradle.groovy|build.gradle" build.log | head -50 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}' > erro.txt
           echo "::error::$(cat erro.txt)"
 
-      # só a main chega no celular do Hangel (o app se atualiza por este Release); outro ramo só monta e testa
-      - name: Publicar em Releases
-        if: github.ref == 'refs/heads/main'
-        run: |
-          TAG="sexta-android"
-          echo "{\"versao\": ${{ github.run_number }}}" > versao.json
-          gh release delete "$TAG" -y --cleanup-tag || true
-          gh release create "$TAG" Sexta-feira.apk versao.json --title "Sexta-feira para Android (v1.0.${{ github.run_number }})" --notes "Assistente de voz da HR Smart. Baixe no celular e instale (se o Android avisar, permita instalar deste app)." --latest=false
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Cópia do APK na aba Actions
         uses: actions/upload-artifact@v4
         with:
           name: Sexta-feira-Android
           path: android-sexta/Sexta-feira.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sexta-feira-Celular
+          path: android-sexta/celular/Sexta-feira.apk
 
   # abre o app num Android de teste, toca nos botões e publica prints + erros (release "sexta-teste")
   teste:
@@ -118,5 +114,24 @@ jobs:
           gh release delete sexta-teste -y --cleanup-tag || true
           sleep 5
           if ! gh release create sexta-teste resultado/* --title "Sexta-feira · teste automático" --notes "Prints e erros do teste no Android" --prerelease --latest=false > pub.log 2>&1; then echo "::error::$(tail -5 pub.log | tr '\n' ' ')"; exit 1; fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # só a main chega no celular do Hangel (o app se atualiza por este Release), e só depois do teste no Android
+  publicar:
+    needs: teste
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sexta-feira-Celular
+      - name: Publicar em Releases
+        run: |
+          TAG="sexta-android"
+          echo "{\"versao\": ${{ github.run_number }}}" > versao.json
+          gh release delete "$TAG" -y --cleanup-tag || true
+          gh release create "$TAG" Sexta-feira.apk versao.json --title "Sexta-feira para Android (v1.0.${{ github.run_number }})" --notes "Assistente de voz da HR Smart. Baixe no celular e instale (se o Android avisar, permita instalar deste app)." --latest=false
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
