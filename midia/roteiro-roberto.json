@@ -1,0 +1,52 @@
+[
+ [
+  "9c283ce0",
+  "Bom dia, minha filha. Eu não sei ler direito não. Eu quero um arroz de cinco quilos, e meio quilo de carne moída.",
+  "cli"
+ ],
+ [
+  "8dc1e4a8",
+  "Oi, Seu Zé! Sou a atendente virtual do Armazém Roberto. Anotei 1 Arroz branco de 5 quilos e 500 gramas de Carne moída de primeira. Vai precisar de feijão também? Tenho Feijão carioca de 1 quilo, por 7 reais e 49 centavos.",
+  "at"
+ ],
+ [
+  "0465ffbc",
+  "Quero sim, pode botar.",
+  "cli"
+ ],
+ [
+  "91b5e082",
+  "Anotei 1 Feijão carioca de 1 quilo. Vai precisar de macarrão também? Tenho Macarrão espaguete de 500 gramas, por 4 reais e 19 centavos.",
+  "at"
+ ],
+ [
+  "c106e082",
+  "Não, só isso mesmo.",
+  "cli"
+ ],
+ [
+  "559909b2",
+  "Onde é a entrega? Me fale a rua, a cor da casa e um lugar que fica perto. É Centro, Bairros próximos ou Zona rural? Se preferir, toque no botão que eu vou mandar. E se for buscar na loja, é só falar. Vai pagar com Píx, dinheiro, débito ou crédito?",
+  "at"
+ ],
+ [
+  "56e2f697",
+  "Eu moro na rua da igreja, casa amarela, no centro. Vou pagar em dinheiro, troco pra cem.",
+  "cli"
+ ],
+ [
+  "b1efbd45",
+  "Confere pra mim: 1 Arroz branco de 5 quilos; 500 gramas de Carne moída de primeira; 1 Feijão carioca de 1 quilo. Entrega: rua da igreja, casa amarela. A taxa é 3 reais. Pagamento: Dinheiro, troco para 100 reais. Total aproximado: 56 reais e 84 centavos. O valor certo sai depois de pesar. Posso mandar separar?",
+  "at"
+ ],
+ [
+  "e1b366bd",
+  "Pode mandar, minha filha.",
+  "cli"
+ ],
+ [
+  "f759eb14",
+  "Pronto! Seu pedido já está na fila para separar. Quando sair para entrega, eu aviso.",
+  "at"
+ ]
+]
