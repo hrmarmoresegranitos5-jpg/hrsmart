@@ -56,7 +56,7 @@
     inicio() {
       const s = soma(), nov = B.os.filter(o => o.st === 'novo'), hjOS = B.os.filter(o => o.dia === hj()), pr = B.clientes.filter(c => c.st === 'ativo' && !conf(c) && aviso15(c) === 15), bx = B.est.filter(e => e.q < e.min), qs = B.quedas.filter(q => !q.fim), max = Math.max(...B.hist.map(h => h.v), s.rec);
       return `<h1>${['Bom dia', 'Boa tarde', 'Boa noite'][(h => h < 12 ? 0 : h < 18 ? 1 : 2)(new Date().getHours())]}!</h1>${card('ini', 'Início', ['Os números mudam sozinhos quando alguém paga ou pede instalação.', 'O que precisa de você fica logo abaixo.'], tour(1).slice(0, 2))}${X.inicio?.() || ''}<div class="g2 g4">
-      <button class="c vj-cartao k" data-a="ir" data-v="p/clientes"><small>Clientes ativos</small><strong>${B.clientes.filter(c => c.st === 'ativo').length}</strong><em>${B.clientes.filter(c => c.st === 'suspenso').length} suspensos</em></button>
+      <button class="c vj-cartao k" data-a="ir" data-v="p/clientes"><small>Clientes ativos</small><strong>${B.clientes.filter(c => c.st === 'ativo').length}</strong><em>${pl(B.clientes.filter(c => c.st === 'suspenso').length, 'suspenso', 'suspensos')}</em></button>
       <button class="c vj-cartao k" data-a="ir" data-v="p/resultado"><small>Entrou em 30 dias</small><strong>${R0(s.rec)}</strong><em>${R0(s.vir)} a vencer</em></button>
       <button class="c vj-cartao k" data-a="irt" data-k="cob" data-s="atrasados" data-v="p/cobrancas"><small>Em atraso</small><strong>${R0(s.atr)}</strong><em>${pl(s.nAtr, 'cliente', 'clientes')}</em></button>
       <button class="c vj-cartao k" data-a="ir" data-v="p/chamados"><small>Visitas de hoje</small><strong>${hjOS.length}</strong><em>${(n => pl(n, 'pronta', 'prontas'))(hjOS.filter(o => o.st === 'feito').length)}</em></button></div>

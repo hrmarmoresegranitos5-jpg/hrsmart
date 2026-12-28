@@ -2,7 +2,7 @@
 //   /sala/<código>  WebSocket. Cada código = um Durable Object com os dados de EXEMPLO daquela demonstração.
 //   /baixar  /subir  /ping   teste de velocidade
 // Sem login: o código tem 10 letras sorteadas e a sala se apaga 24 h depois do último uso. Não serve para dados de clientes reais.
-//   /e/<provedor>   WebSocket do sistema de verdade (login obrigatório: empresa.js, regras.js)   /minhas  /hr   entrar e liberar provedores
+//   /e/<provedor>   WebSocket do sistema de verdade (login obrigatório: empresa.js, regras.js)   /minhas  /hr   entrar e liberar provedores   /c  página do cliente (link com 22 letras sorteadas)
 import { DurableObject } from 'cloudflare:workers';
 import { pessoa, daHR } from './login.js';
 import { mail, limpo } from './empresa.js';
@@ -25,7 +25,8 @@ export default {
     }
     if (u.pathname === '/subir' && req.method === 'POST') { let n = 0; if (req.body) for await (const p of req.body) { n += p.length; if (n > BLOCO) return new Response('', { status: 413, headers: h }); } return new Response(String(n), { headers: h }); }
     const J = (d, st = 200) => new Response(JSON.stringify(d), { status: st, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8' } }), RG = () => env.REGISTRO.get(env.REGISTRO.idFromName('geral')), EM = s => env.EMPRESA.get(env.EMPRESA.idFromName(s));
-    const e = u.pathname.match(/^\/e\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])$/)?.[1]; if (e && req.headers.get('Upgrade') === 'websocket') return EM(e).fetch(req);
+    const e = u.pathname.match(/^\/e\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])$/)?.[1]; if (e && req.headers.get('Upgrade') === 'websocket') return await RG().tem(e) ? EM(e).fetch(req) : J({ erro: 'não existe' }, 404);
+    if (u.pathname === '/c' && req.method === 'POST') { if (Number(req.headers.get('Content-Length') || 0) > 6e4) return J({ erro: 'grande' }, 413); let b; try { b = JSON.parse((await req.text()).slice(0, 6e4)); } catch { return J({ erro: 'link' }, 400); } if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(b?.s || '') || !await RG().tem(b.s)) return J({ erro: 'link' }, 404); const r = await EM(b.s).cliente(b, req.headers.get('CF-Connecting-IP') || ''); return J(r, r.erro === 'devagar' ? 429 : r.erro === 'link' ? 404 : 200); }
     if ((u.pathname === '/minhas' || u.pathname === '/hr') && req.method === 'POST') {
       if (Number(req.headers.get('Content-Length') || 0) > 2e4) return J({ erro: 'grande' }, 413); let b; try { b = JSON.parse((await req.text()).slice(0, 2e4)); } catch { return J({ erro: 'pedido errado' }, 400); }
       if (u.pathname === '/minhas') { const p = await pessoa(b.k, env); return p ? J({ email: p.email, l: await RG().minhas(p.email) }) : J({ erro: 'entrar' }, 401); }

@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   window.REAL = true;
-  const TESTE = window.PROV_TESTE, SRV = TESTE?.srv || 'https://hrsmart-provedor.giliardhangel18.workers.dev', WS = SRV.replace(/^http/, 'ws'), VER = 13, DIA = 864e5, $ = (q, r = document) => r.querySelector(q), x = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const TESTE = window.PROV_TESTE, SRV = TESTE?.srv || 'https://hrsmart-provedor.giliardhangel18.workers.dev', WS = SRV.replace(/^http/, 'ws'), VER = 14, DIA = 864e5, $ = (q, r = document) => r.querySelector(q), x = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const FB = 'https://www.gstatic.com/firebasejs/10.12.2/', CFG = { apiKey: 'AIzaSyAIqfm-0E_aEMCpSFMURfrhifI1XFhqK1E', authDomain: location.hostname === 'hrsmart.app.br' ? 'hrsmart.app.br' : 'hr-smart-barbearia.firebaseapp.com', projectId: 'hr-smart-barbearia', appId: '1:136256032033:web:14cc71f58d5bcfb95b4260' }; // pública por natureza: quem protege é o servidor
   const le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, poe = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } };
   const HR = new URLSearchParams(location.search).has('hr'), hoje = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };

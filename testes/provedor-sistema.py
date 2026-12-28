@@ -6,8 +6,8 @@ RZ=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PR=sys.argv[1] if
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
     def do_GET(s):
-        if s.path.split('?')[0]=='/provedor/sistema/':
-            t=open(RZ+'/provedor/sistema/index.html').read().replace("connect-src 'self'",f"connect-src 'self' {W} {W.replace('http','ws')}").encode();s.send_response(200);s.send_header('content-type','text/html; charset=utf-8');s.send_header('content-length',str(len(t)));s.end_headers();s.wfile.write(t);return
+        if s.path.split('?')[0] in('/provedor/sistema/','/provedor/sistema/c/'):
+            t=open(RZ+s.path.split('?')[0]+'index.html').read().replace("connect-src 'self'",f"connect-src 'self' {W} {W.replace('http','ws')}").encode();s.send_response(200);s.send_header('content-type','text/html; charset=utf-8');s.send_header('content-length',str(len(t)));s.end_headers();s.wfile.write(t);return
         super().do_GET()
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=RZ));threading.Thread(target=srv.serve_forever,daemon=True).start();O=f'http://127.0.0.1:{srv.server_port}';U=O+'/provedor/sistema/'
 tmp=tempfile.mkdtemp();wr=subprocess.Popen([os.environ.get('WRANGLER','wrangler'),'dev','--port','8798','--persist-to',tmp,'--var','ORIGENS:'+O,'--var','TESTE_LOGIN:sim'],cwd=RZ+'/provedor-worker',stdout=open('/tmp/prov-s.log','w'),stderr=subprocess.STDOUT)
@@ -85,11 +85,52 @@ try:
     J(d,"DADOS.B.est[0].q=10;DADOS.salvar()");subiu(d);e=J(d,'DADOS.B.est[0].id');espera(a,f"DADOS.B.est.find(e=>e.id==='{e}').q===10");J(a,"window.CORTA=1;WSS.forEach(s=>s.close())");w(a);J(a,f"DADOS.B.est.find(e=>e.id==='{e}').q-=2;DADOS.salvar()");J(d,f"DADOS.B.est.find(e=>e.id==='{e}').q-=3;DADOS.salvar()");subiu(d);J(a,'window.CORTA=0');ok(espera(d,f"DADOS.B.est.find(e=>e.id==='{e}').q===5",15000),'estoque: dois tiraram ao mesmo tempo e a conta fecha (10, menos 2, menos 3) '+str((J(d,f"DADOS.B.est.find(e=>e.id==='{e}').q"),J(a,f"DADOS.B.est.find(e=>e.id==='{e}').q"))))
     # histórico, contrato, recibo
     ir(d,'p/historico');ok(espera(d,"/Trouxe 61 clientes/.test(document.querySelector('main').innerText)") and 'Bia' in d.inner_text('main'),'histórico do servidor com nome de quem fez');foto(d,'9-historico')
-    J(d,f"PROV.S.cliente({{id:'{n['c']['id']}'}})");w(d);foto(d,'10-ficha');T(d,'[data-a=contrato]');w(d);ok('111.444.777-35' in d.inner_text('#folha') and '11.222.333/0001-81' in d.inner_text('#folha'),'contrato com os dados dos dois');J(d,'PROV.fecha()')
+    J(d,f"PROV.S.cliente({{id:'{n['c']['id']}'}})");w(d);foto(d,'10-ficha');T(d,'[data-a=contrato]');T(d,'[data-a=contratoaqui]');w(d);ok('111.444.777-35' in d.inner_text('#folha') and '11.222.333/0001-81' in d.inner_text('#folha'),'contrato com os dados dos dois');J(d,'PROV.fecha()')
     # acesso retirado
     J(d,"PROV.S.membro({id:'bia@x.com'})");segura(d,'membrofora()');ok(espera(a,"/acesso foi retirado/.test(document.body.innerText)"),'tirou o acesso: o aparelho da pessoa fecha na hora');ok(J(a,"indexedDB.databases().then(l=>l.length)")==0,'e os dados saem dele');a.reload();a.wait_for_selector('text=Falta liberar',timeout=15000);ok(True,'não entra de novo')
     o=ap('outro@x.com');o.wait_for_selector('#passos',timeout=15000);ok(B(o,'clientes.length')==0 and B(o,'empresa.nome')=='Outra Rede','outro provedor não vê nada deste')
     ok(J(o,f"new Promise(k=>{{const s=new WebSocket('{W.replace('http','ws')}/e/rede-teste');s.onopen=()=>s.send(JSON.stringify({{t:'oi',k:'teste:outro@x.com',id:'abc'}}));const r=[];s.onmessage=e=>r.push(JSON.parse(e.data).t);s.onclose=()=>k(r.join())}})")=='fora','nem chamando o servidor direto')
+    # página do cliente
+    post('/hr',{'k':'teste:hr@teste.com','ac':'nova','nome':'Rede Tres','email':'tres@x.com'})
+    q=ap('tres@x.com');q.wait_for_selector('#passos',timeout=15000);J(q,"""(()=>{const B=DADOS.B,H=DADOS.hoje(),D=864e5;B.empresa={...B.empresa,cidade:'Pilão Arcado, BA',cnpj:'11222333000181',tel:'74 98888-0000',pix:{chave:'pix@tres.com',nome:'Rede Três'}};B.bairros=['Centro','Farofa'];B.tecs=['Carlos','Davi'];B.planos.push({id:'p1',mega:300,preco:89.9},{id:'p2',mega:500,preco:119.9});for(let i=1;i<4;i++)B.caixas.push({id:'Caixa 0'+i,bairro:i<3?'Centro':'Farofa',portas:16});['Ana Costa','Bruno Dias','Carla Reis','Diego Matos','Elisa Lima'].forEach((n,i)=>{B.clientes.push({id:'c'+i,nome:n,tel:'74 98888-10'+i+'0',bairro:i<3?'Centro':'Farofa',rua:'Rua '+i,plano:i%2?'p2':'p1',cx:i<3?'Caixa 01':'Caixa 03',porta:i+1,sinal:-20-i,equip:{m:'Roteador',s:'R'+i},desde:H-90*D,st:i===3?'suspenso':'ativo',dv:10,...(i===3?{aviso:H-20*D}:{})});B.faturas.push({id:'f'+i,c:'c'+i,valor:89.9,venc:H+(i-3)*5*D},{id:'g'+i,c:'c'+i,valor:89.9,venc:H-40*D,pago:H-41*D+36e6,forma:'Pix',rec:89.9})});B.docs.push({id:'c0',doc:'52998224725'});B.contas.push({id:'k1',n:'Link',v:900,dia:H+3*D,fixa:1});B.saiu.push({sid:'sx',nome:'Rui Paz',por:'Achou caro',bairro:'Centro',rua:'Rua 9',ap:'Roteador',t:H-9*D});DADOS.salvar()})()""");ok(subiu(q),'provedor com dados')
+    J(q,"PROV.S.cobrar({id:'f0'})");t=q.inner_text('#folha');lk=t[t.index('http'):].split()[0];cod=[l for l in t.split('\n') if l.startswith('000201')][0];ok('/sistema/c/#rede-tres.' in lk,'a cobrança leva o Pix e o link do cliente');ok(subiu(q),'link guardado')
+    def cliente(l,w_=390,h_=844,escuro=1):
+        c=b.new_context(viewport={'width':w_,'height':h_},locale='pt-BR',timezone_id='America/Bahia',is_mobile=True,has_touch=True,service_workers='block',color_scheme='dark' if escuro else 'light',permissions=['clipboard-read','clipboard-write']);c.add_init_script(f"window.PROV_TESTE={{srv:'{W}'}}");p=c.new_page();p.on('pageerror',lambda e:(print('PAGINA cliente',str(e)[:300]),er.append('cliente: '+str(e)[:200])));p.on('console',lambda m:er.append('cliente CSP: '+m.text[:200]) if 'Content Security' in m.text else None);p.goto(l);return p
+    u=cliente(lk);u.wait_for_selector('text=Oi, Ana!');t=u.inner_text('body');J(q,"PROV.S.receber({id:'c0'})");tot=q.inner_text('#rcs').split('Total')[1].split()[1];J(q,'PROV.fecha()');ok(tot in t and '529' not in t and 'Costa' not in t and 'Rua' not in t,f'cliente vê {tot}, igual ao balcão, sem CPF, sobrenome nem endereço');foto(u,'c1-inicio')
+    T(u,'[data-pix]');u.wait_for_selector('.qr svg');T(u,'[data-copia]');cc=J(u,'navigator.clipboard.readText()');v=float(tot.replace(',','.'));ok(cc==J(q,f"EXTRA.brcode({{chave:'pix@tres.com',nome:'Rede Três',valor:{v},id:'f0'}})"),'Pix da página igual ao do painel');foto(u,'c2-pix')
+    T(u,'[data-paguei]');u.wait_for_selector('text=Você avisou que pagou');ok(espera(q,"DADOS.B.faturas.find(f=>f.id==='f0').diz&&/avisou que pagou/.test(document.querySelector('#precisa').innerText)"),'"Já paguei" chega na hora no painel');foto(q,'c3-painel');J(q,'PROV.S.dizem()');foto(q,'c3-conferir')
+    T(q,'#folha [data-a=receber]');T(q,'[data-a=rcok]');subiu(q);u.reload();u.wait_for_selector('text=Nenhuma fatura aberta');ok(True,'recebeu: some da página do cliente')
+    T(u,'[data-v=parou]');T(u,'[data-p]');u.fill('[name=n]','Luz vermelha acesa');T(u,'[data-f=parou] .b');u.wait_for_selector('text=Recebemos o seu chamado');ok(espera(q,"DADOS.B.os.some(o=>o.c==='c0'&&o.nota==='Luz vermelha acesa')"),'chamado do cliente cai no painel');S_=lk.split('#')[1].split('.');post('/c',{'s':S_[0],'k':S_[1],'ac':'parou'});ok(J(q,"DADOS.B.os.length")==1,'não abre dois iguais')
+    J(q,"(o=>PROV.A.marca(o.id,'Carlos',DADOS.hoje(),'16:00'))(DADOS.B.os[0]);PROV.S.contratolink({id:'c0'})");subiu(q);u.reload();u.wait_for_selector('text=Visita marcada');ok('Carlos' in u.inner_text('body'),'cliente acompanha a visita');T(u,'[data-v=contrato]');w(u,300);t=u.inner_text('.ctx');ok('529' not in t and '982.247' in t and 'Ana Costa' in t,'contrato com CPF escondido em parte');T(u,'[data-assina]');ok('Li e concordo' in u.inner_text('.er'),'sem concordar não assina');J(u,"document.querySelector('#ok').click()")
+    J(u,"""(()=>{const c=document.querySelector('canvas'),r=c.getBoundingClientRect(),e=(t,x,y)=>c.dispatchEvent(new PointerEvent(t,{pointerId:1,clientX:r.left+x,clientY:r.top+y,bubbles:true}));e('pointerdown',30,80);for(let i=1;i<40;i++)e('pointermove',30+i*6,80+Math.sin(i/2)*35);e('pointerup',270,80)})()""");foto(u,'c4-contrato');T(u,'[data-assina]');u.wait_for_selector('text=Meu contrato');ok(espera(q,"DADOS.B.clientes.find(c=>c.id==='c0').contrato?.cod.length===19&&!DADOS.B.clientes.find(c=>c.id==='c0').pede"),'assinatura chega na ficha com o código')
+    for bd,n in(({'s':S_[0],'k':'A'*22},'link inventado'),({'s':'outra-rede','k':S_[1]},'link em outro provedor'),({'s':'nao-existe','k':S_[1]},'provedor que não existe')):ok(post('/c',bd)[0]==404,n+' não abre')
+    post('/c',{'s':S_[0],'k':S_[1],'ac':'paguei','f':'f1'});w(q,300);ok(not J(q,"DADOS.B.faturas.find(f=>f.id==='f1').diz"),'não mexe em fatura de outro cliente')
+    J(q,"PROV.S.linknovo({id:'c0'})");subiu(q);ok(post('/c',{'s':S_[0],'k':S_[1]})[0]==404,'link trocado: o antigo para na hora');J(q,"DADOS.B.mod={...DADOS.B.mod,pagina:0};DADOS.salvar()");subiu(q);k2=J(q,"DADOS.B.clientes[0].lk");ok(post('/c',{'s':S_[0],'k':k2})[0]==404,'função desligada em Ajustes: nenhum link abre');J(q,"DADOS.B.mod={};DADOS.salvar()");subiu(q);ok(429 in[post('/c',{'s':S_[0],'k':k2})[0] for _ in range(70)],'muitas tentativas seguidas: espera')
+    # robô em todos os botões, mais contraste e letra (medidor do provedor-padrao.py)
+    import re,io,numpy as np;from PIL import Image;src=open(RZ+'/testes/provedor-padrao.py').read();G_={'re':re,'io':io,'np':np,'Image':Image};exec(src[src.index('TXT='):src.index('with sync_playwright')],G_);ruim,peq={},{}
+    for w_,h_,cs in((390,844,'dark'),(360,780,'light'),(1366,768,'light'),(1366,768,'dark')):
+        c=q.context;z=ap('tres@x.com',w_,h_,w_<700,'',cs=='dark');z.wait_for_selector('.tela',timeout=15000);w(z,300);J(z,"D0=JSON.stringify(DADOS.B)");R_=J(z,"PROV.LD.filter(l=>EXTRA.ve(l[0])).map(l=>'p/'+l[0])")+['p/mais','t'];n=0;vi=set()
+        z.add_style_tag(content='*,*::before,*::after{animation:none!important;transition:none!important}')
+        for r in R_:ir(z,r);z.evaluate("document.querySelectorAll('.hr-aviso,#hrav,[class*=aviso]').forEach(e=>e.remove())");G_['contraste'](z,f'{w_} {cs} {r}',ruim,peq)
+        if w_==360 or(w_>1000 and cs=='dark'):z.context.close();continue
+        J(z,"window.CORTA=1;window.open=()=>null")   # o robô mexe à vontade sem subir nada
+        for r in R_:
+            for i in range(45):
+                z.evaluate("(()=>{const o=JSON.parse(D0);for(const k in o)DADOS.B[k]=o[k];TELA.w=null;PROV.fecha();document.querySelector('.irp')?.remove();document.querySelector('#hrt')?.remove()})()");z.evaluate(f"IR('{r}')");Q="[...document.querySelectorAll('#app [data-a],#app .hr-chave')].filter(e=>e.offsetParent)"
+                k=z.evaluate("i=>{const e="+Q+"[i];return e?(e.dataset.a||'chave')+'|'+(e.dataset.v||e.textContent.slice(0,14)):'fim'}",i)
+                if k=='fim':break
+                if (r,k) in vi:continue
+                vi.add((r,k));z.evaluate("i=>{const e="+Q+"[i];if(e&&!e.disabled&&!e.dataset.segure)e.click()}",i);n+=1;z.wait_for_timeout(12);F="[...document.querySelectorAll('#folha:not([hidden]) [data-a]')].filter(e=>e.offsetParent&&!e.disabled&&!/^(fecha|sair)$/.test(e.dataset.a))"
+                for j in range(min(z.evaluate(F+'.length'),9)):n+=z.evaluate("j=>{const e="+F+"[j];if(e){e.click();return 1}return 0}",j)
+                t=z.evaluate("document.body.innerText")
+                for m in('undefined','NaN','[object'):
+                    if m in t and (r,k,m) not in vi:vi.add((r,k,m));ok(False,f'{w_} {r} {k}: "{m}" na tela')
+        ok(n>150,f'robô {w_}: {n} toques sem erro');z.context.close()
+    k2=J(q,"DADOS.B.clientes[1].lk||(PROV.S.linkc({id:'c1'}),DADOS.B.clientes[1].lk)");subiu(q);time.sleep(61)
+    for cs in(0,1):
+        z=cliente(U+'c/#rede-tres.'+k2,360,780,cs);z.wait_for_selector('text=Oi, Bruno!');G_['contraste'](z,'cliente',ruim,peq);foto(z,f'c5-{cs}');T(z,'[data-pix]');w(z,300);G_['contraste'](z,'cliente pix',ruim,peq)
+        if J(z,'document.documentElement.scrollWidth-innerWidth')>0:ok(False,'página do cliente passa da tela')
+    ok(not ruim,f'contraste de 4,5:1 {list(ruim.items())[:15]}');ok(not peq,f'nenhuma letra menor que 14 px {list(peq.items())[:10]}')
     # todas as telas, celular e computador
     for p,nm in((d,'pc'),(ap('dono@x.com',390,844,1,'',1),'cel')):
         p.wait_for_selector('#app main',timeout=15000)
