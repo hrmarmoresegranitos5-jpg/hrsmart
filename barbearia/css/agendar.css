@@ -412,3 +412,4 @@ body[data-estilo=antigo] .dias, body[data-estilo=antigo] .hg-hs { -webkit-mask-i
 .fecha-av svg { flex: none; width: 22px; height: 22px; margin-top: 1px; color: #f0a56b; }
 .fecha-av b, .fecha-av span { display: block; } .fecha-av b { font: 600 15px/1.4 var(--sans); } .fecha-av b + b { margin-top: 6px; } .fecha-av span { margin-top: 5px; font-size: 13.5px; color: #cfcac0; }
 .barb small.fora { color: #f0a56b; }
+.priv { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

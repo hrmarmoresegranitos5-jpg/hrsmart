@@ -56,8 +56,31 @@ service cloud.firestore {
         && request.resource.data.usadoPor == meuEmail();
     }
 
+    // Agendamento feito pelo cliente no site: só os campos da página, no prazo que a barbearia aceita, e com o horário preso junto
+    function barbAg(bid, id) { return /databases/$(database)/documents/barbearias/$(bid)/agendamentos/$(id); }
+    function barbSlot(bid, id) { return /databases/$(database)/documents/barbearias/$(bid)/slots/$(id); }
+    function diaDe(s) { return timestamp.date(int(s[0:4]), int(s[5:7]), int(s[8:10])); }
+    function agOnlineOk(bid, id, d) {
+      let on = get(/databases/$(database)/documents/barbearias/$(bid)).data.online;
+      return id.matches('^[0-9a-z]{9,40}$')
+        && d.keys().hasOnly(['data', 'hora', 'duracao', 'barbeiroId', 'clienteNome', 'clienteTel', 'servicos', 'valor', 'status', 'origem', 'criadoEm', 'aceiteEm', 'slots'])
+        && (d.status == 'pendente' || (d.status == 'confirmado' && on.get('autoConfirmar', false) == true))
+        && d.data is string && d.data.matches('^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+        && diaDe(d.data) > request.time - duration.value(2, 'd') && diaDe(d.data) < request.time + duration.value(on.get('diasMax', 15) + 2, 'd')
+        && d.hora is string && d.hora.matches('^[0-2][0-9]:[0-5][0-9]$')
+        && d.barbeiroId is string && d.barbeiroId.size() <= 60
+        && d.clienteNome is string && d.clienteNome.size() >= 3 && d.clienteNome.size() < 80
+        && d.clienteTel is string && d.clienteTel.matches('^[0-9]{12,15}$')
+        && d.servicos is list && d.servicos.size() >= 1 && d.servicos.size() <= 20
+        && d.duracao is number && d.duracao > 0 && d.duracao <= 720 && d.valor is number && d.valor >= 0 && d.valor < 100000
+        && d.criadoEm is string && d.criadoEm.size() <= 40 && d.get('aceiteEm', '') is string && d.get('aceiteEm', '').size() <= 40
+        && d.slots is list && d.slots.size() >= 1 && d.slots.size() <= d.duracao / 5 + 2
+        && !exists(barbSlot(bid, d.slots[0])) && getAfter(barbSlot(bid, d.slots[0])).data.agId == id;
+    }
+
     match /barbearias/{bid} {
-      allow read: if true; // nome, horários e WhatsApp aparecem na página pública
+      allow get: if true; // nome, horários e WhatsApp aparecem na página pública
+      allow list: if hrAdmin(); // ninguém de fora puxa a lista de barbearias
       // Barbearia nova só nasce com o link de acesso gerado no painel da HR Smart
       allow create: if logado()
         && getAfter(acessoPath()).data.bid == bid
@@ -75,15 +98,24 @@ service cloud.firestore {
       // Resumo de hoje pro site de agendamento (primeiro nome de quem corta/espera e horários livres). A equipe atualiza.
       match /publico/{id} { allow read: if true; allow write: if membro(bid) && id == 'hoje'; }
       // Cartão fidelidade digital: o cliente abre pelo link (token aleatório). Só primeiro nome, selos, meta e prêmio.
-      match /cartoes/{id}   { allow read: if true; allow write: if membro(bid); }
+      match /cartoes/{id}   { allow get: if true; allow list, write: if membro(bid); } // só abre quem tem o link; a lista é da equipe
       match /servicos/{id}  { allow read: if true; allow write: if dono(bid); }
       match /barbeiros/{id} { allow read: if true; allow write: if dono(bid); }
+      match /comissoes/{id} { allow read: if membro(bid); allow write: if dono(bid); } // quanto cada um ganha: nunca em /barbeiros, que é público
 
       // Horários ocupados (sem nome de cliente) — a página pública só cria, nunca sobrescreve
       match /slots/{id} {
         allow read: if true;
+        // Pela internet o horário só fica ocupado junto com um agendamento de verdade, na mesma gravação
         allow create: if membro(bid) || (onlineAtivo(bid)
-          && request.resource.data.keys().hasOnly(['data', 'hora', 'barbeiroId', 'agId']));
+          && request.resource.data.keys().hasOnly(['data', 'hora', 'barbeiroId', 'agId'])
+          && request.resource.data.agId is string && request.resource.data.agId.matches('^[0-9a-z]{9,40}$')
+          && request.resource.data.hora is string && request.resource.data.hora.matches('^[0-2][0-9]:[0-5][0-9]$')
+          && id == request.resource.data.barbeiroId + '_' + request.resource.data.data + '_' + request.resource.data.hora[0:2] + request.resource.data.hora[3:5]
+          && !exists(barbAg(bid, request.resource.data.agId))
+          && getAfter(barbAg(bid, request.resource.data.agId)).data.data == request.resource.data.data
+          && getAfter(barbAg(bid, request.resource.data.agId)).data.barbeiroId == request.resource.data.barbeiroId
+          && id in getAfter(barbAg(bid, request.resource.data.agId)).data.slots);
         allow update, delete: if membro(bid);
       }
 
@@ -91,9 +123,7 @@ service cloud.firestore {
         allow read, update, delete: if membro(bid);
         allow create: if membro(bid) || (onlineAtivo(bid)
           && request.resource.data.origem == 'online'
-          && request.resource.data.status in ['pendente', 'confirmado']
-          && request.resource.data.clienteNome is string && request.resource.data.clienteNome.size() < 80
-          && !('pagamento' in request.resource.data));
+          && agOnlineOk(bid, id, request.resource.data));
       }
 
       match /clientes/{id}  { allow read, write: if membro(bid); }
