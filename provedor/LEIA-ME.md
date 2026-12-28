@@ -22,3 +22,7 @@ Teste: `python3 testes/provedor.py [pasta dos prints]`. Vídeo: `midia/video-cac
 - **MikroTik:** gera `.rsc` para PPPoE (perfis, clientes, bloqueio, vales). Nunca foi importado em um MikroTik real: testar fora da rede. A senha de cada cliente fica no aparelho (`prov-ppp`).
 - **Contrato:** modelo de exemplo; o texto final é do advogado do provedor.
 - Testes: `testes/provedor.py` e `WRANGLER=... python3 testes/provedor-aovivo.py` (3 aparelhos passando pelo servidor). Publicar o servidor: `.github/workflows/provedor-nuvem.yml`, sozinho ao mudar `provedor-worker/`.
+
+**Padrão HR conferido (27/12, `padrao.js`, `padrao.css`, `privacidade.html`, `manifest.json`).** Teste: `python3 testes/provedor-padrao.py [pasta]` (robô em todos os botões, contraste 4,5:1 na tela pronta em claro, escuro, 30/50/70%, logo e liso, letra de 14 px, 360 px).
+- Feito: abertura (55), ajuda de uma linha em toda tela (49), funções liga/desliga (50), vidro com 3 modos (59), Ir para (53), gestos (62), segurar para apagar (36), cliente lembrada (64), cantos (43), aviso que espera a janela fechar (61), CPF no carnê, número de resumo abre a lista, teclado do celular, cópia dos dados, Meus dados, apagar sem quebrar relatório, aceite com data, privacidade, instalar.
+- Só na versão instalada: login e regras no servidor, PIN, sessões, avisos com o aplicativo fechado, pedido de melhoria para a HR Smart (51), CNPJ e endereço no rodapé, contrato com o provedor.
