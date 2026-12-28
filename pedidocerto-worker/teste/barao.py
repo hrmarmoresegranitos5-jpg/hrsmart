@@ -26,6 +26,6 @@ async def m():
     tv=await ap(1920,1080);await liga(tv,link.replace('v=garcom','v=cozinha'),'TV da cozinha');g=await ap();await liga(g,link,'Celular da Ana');await f(g,'garcom')
     await d.evaluate('cxAceita(S.pedidos[0].id)');await tv.wait_for_timeout(1000);ok('aceito, aparece na TV',await tv.evaluate("!!document.querySelector('.kc')"));await f(tv,'tv')
     await c.evaluate("chamar(1,'garcom')");await g.wait_for_timeout(900);ok('garçom recebe o chamado',await g.evaluate("S.chamados.some(x=>!x.ok&&x.mesa===1)"))
-    ok('sem erro nas telas',not ER or ER);adm('lojas/barao/pausar',{});await c.goto(B+'/barao/');ok('pausada para o cliente','fora do ar' in await c.inner_text('body'));await d.reload();await d.wait_for_timeout(1200);ok('dono continua arrumando com ela pausada',await d.evaluate("PC.papel==='dono'&&S.produtos.length>5"))
+    ok('sem erro nas telas',not ER or ER);adm('lojas/barao/pausar',{});await c.wait_for_timeout(800);await c.goto('about:blank');await c.goto(B+'/barao/');ok('pausada para o cliente','fora do ar' in await c.inner_text('body'));await d.reload();await d.wait_for_timeout(1200);ok('dono continua arrumando com ela pausada',await d.evaluate("PC.papel==='dono'&&S.produtos.length>5"))
     await b.close()
 asyncio.run(m())
