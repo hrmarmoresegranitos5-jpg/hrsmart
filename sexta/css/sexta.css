@@ -43,6 +43,7 @@ small { display: block; font-size: 12.5px; }
 #nav button.sel { color: #fff; } #nav button.sel svg { animation: pula .4s cubic-bezier(.3, 1.6, .5, 1); }
 #nav .marc { position: absolute; top: 5px; bottom: 5px; left: 0; border-radius: 999px; background: var(--acc); transition: transform .35s cubic-bezier(.3, 1.3, .5, 1), width .35s; }
 #nav.mini { padding: 3px; } #nav.mini button { padding: 8px 12px; } #nav.mini button span { max-width: 0; opacity: 0; } #nav.mini .marc { top: 3px; bottom: 3px; }
+@media (max-width: 350px) { #nav button { padding: 10px 11px; gap: 5px; font-size: 12px; } }
 @keyframes pula { 40% { transform: scale(1.25) translateY(-2px); } }
 @media (min-width: 900px) {
   #app { display: grid; grid-template-columns: 236px 1fr; }
