@@ -291,7 +291,7 @@ function abrirCli(id) {
       ${cli.bid ? `<div class="fi">${I.bell}<span><small>Lembrete no app</small><b>Ligado (${esc(cli.bid)})</b></span></div>` : ''}
     </div>
     ${/Pedido Certo/i.test(cli.sistema || '') ? `<button class="btn full ghost" data-act="chavePC" data-id="${cli.id}">${I.bell}Código HR Smart da loja</button>` : ''}
-    ${cli.email ? `<p class="mut">Gmail do dono: ${esc(cli.email)}</p>` : ''}${cli.status === 'teste' ? `<p>${CV.chipT(cli)}</p>` : ''}${CV.blocoLoja(cli)}${cli.respostas ? `<button class="btn full ghost" data-act="cvResp" data-id="${cli.id}">O que ele respondeu na conversa</button>` : ''}
+    ${cli.email ? `<p class="mut">Gmail do dono: ${esc(cli.email)}</p>` : ''}${cli.status === 'teste' ? `<p>${CV.chipT(cli)}</p>` : ''}${prontaDe(cli) ? blocoPronta(prontaDe(cli), 1) : CV.blocoLoja(cli)}${cli.respostas ? `<button class="btn full ghost" data-act="cvResp" data-id="${cli.id}">O que ele respondeu na conversa</button>` : ''}
     ${cli.obs ? `<p class="obs">${esc(cli.obs)}</p>` : ''}
     ${(cli.links || []).length ? `<h4>Sites e apps</h4><div class="lk-l">${cli.links.map(l => linkBtn(l)).join('')}</div>` : ''}
     <h4>Cobranças</h4><div class="lista">${cs.map(c => `<button class="lc-i" data-act="abrirCob" data-id="${c.id}"><span><b>${c.avulsa ? esc(nomeCob(c)) : mesNome(c.mes, 1)}</b><small>vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}` : ''}${credito(c) ? ` · usou ${brl(usado(c))} de ${brl(credito(c))}` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}</div>
@@ -665,6 +665,7 @@ function vApps() {
     ${[...semAcesso().map(p => [p.empresa, `data-act="acessoReal" data-b="${esc(p.bid)}"`]), ...semLink().map(c => [c.empresa, `data-act="novoLink" data-cli="${c.id}"`])].map(([n, a]) => `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(n)}">${esc(iniciais(n))}</i><span><b>${esc(n)}</b><small>Ainda sem o acesso de verdade</small></span></div><div class="lc-b"><button class="btn sm" ${a}>${I.plus}Gerar o acesso</button></div></div>`).join('')}</section>` : ''}
   <div class="v-fil"><div class="seg-f">${[['todos', 'Todos', todos.length], ['alerta', 'Atenção', ale], ['bars', 'Barbearias', (S.bars || []).length], ['ests', 'Estúdios', (S.ests || []).length], ['mercs', 'Mercadinhos', (S.mercs || []).length], ['susp', 'Suspensos', susp]].filter(x => x[2] || x[0] === 'todos' || x[0] === f).map(([k, t, n]) => `<button class="${f === k ? 'on' : ''}" data-act="filtroApp" data-f="${k}">${t} <i>${n}</i></button>`).join('')}</div>${todos.length > 4 || q ? `<input data-in="buscaApp" placeholder="Buscar sistema" value="${esc(S.appB || '')}">` : ''}</div>
   <section class="card">${l.map(cardApp).join('') || `<div class="vazio">${I.grid}<b>${todos.length ? 'Nada com esse filtro' : 'Nenhum sistema ainda'}</b><span>${todos.length ? 'Escolha outro filtro.' : 'Toque em Novo sistema e mande o link para o cliente.'}</span></div>`}</section>
+  <section class="card"><h3>${I.grid} Bares e lanchonetes</h3>${Object.keys(PRONTAS).map(k => blocoPronta(k)).join('')}</section>
   ${secaoProprios(proprios)}
   ${outros.length ? `<section class="card"><h3>${I.gear} Instalados no aparelho do cliente</h3>${outros.map(c => { const ab = S.cobs.filter(x => x.cliente === c.id && aberta(x)).sort((a, b) => a.venc.localeCompare(b.venc))[0]; return `<button class="lc-i" data-act="abrirCli" data-id="${c.id}"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${esc(c.sistema)}</small></span>${ab ? chip(ab) : '<i class="chip paga">Em dia</i>'}</button>`; }).join('')}<p class="mut sm-t">Os dados ficam no aparelho do cliente: daqui você controla a cobrança, mas não suspende.</p></section>` : ''}
   ${cardEnvios(false)}
@@ -672,6 +673,15 @@ function vApps() {
   ${blocoEspaco(false)}
   <section class="card"><h3>${I.grid} Site da HR Smart</h3>${demoBar('site', 'Página com todos os sistemas. As demonstrações ficam em Vender.')}</section>`;
 }
+// ---------- Lojas do Pedido Certo com a marca pronta (pedidocerto-worker/marcas.js): entram só com o Gmail, sem senha nem link que vence ----------
+const PRONTAS = { barao: { empresa: 'Barão Chopp Bar', dono: 'Hugo', re: /bar[aã]o\s+chopp/i } }, urlPronta = (k, treino) => `https://hrsmart.app.br/${k}${treino ? '-treino' : ''}/dono`;
+const prontaDe = c => Object.keys(PRONTAS).find(k => PRONTAS[k].re.test(c?.empresa || '')) || '';
+const msgPronta = (k, c) => `Oi${(c?.nome || PRONTAS[k].dono) ? ', ' + (c?.nome || PRONTAS[k].dono).split(' ')[0] : ''}! O sistema do ${PRONTAS[k].empresa} está pronto. No computador do bar, abra este endereço, entre com o seu Gmail e clique em Instalar:\n${urlPronta(k)}`;
+function blocoPronta(k, solto) {
+  const m = PRONTAS[k], c = S.clientes.find(x => prontaDe(x) === k), b = `<div class="app-b"><a class="btn sm" href="${urlPronta(k, 1)}" target="_blank" rel="noopener">Mostrar ao cliente</a><a class="btn sm pri" href="${urlPronta(k)}" target="_blank" rel="noopener">Abrir o de verdade</a>${c?.whatsapp ? `<a class="btn sm wa" href="${waLink(c.whatsapp, msgPronta(k, c))}" target="_blank" rel="noopener">${I.wa}Mandar para ${esc((c.nome || m.dono).split(' ')[0])}</a>` : ''}<button class="btn sm" data-act="copiarPronta" data-k="${k}">${I.copy}Copiar o link dele</button></div><p class="mut sm-t">Mostrar abre com uma noite de exemplo. No de verdade, entre você primeiro: cria o PIN e coloca o Gmail do dono. Depois mande o link.</p>`;
+  return solto ? `<h4>Sistema do bar</h4>${b}` : `<div class="app-l"><div class="app-t"><i class="av lg" style="--c:${corDe(m.empresa)}">${esc(iniciais(m.empresa))}</i><span><b>${esc(m.empresa)}</b><small>Pedido Certo pela internet${c ? '' : ' · ainda não está em Clientes'}</small></span></div>${b}</div>`;
+}
+ACT.copiarPronta = async el => { try { await navigator.clipboard.writeText(urlPronta(el.dataset.k)); toast('Link copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 // ---------- Lojas e sites com sistema próprio (Líder Encantadora, Belo Cavalheiro…): só acompanha, não mexe neles ----------
 const MODELOS_PROPRIOS = {
   lider: { empresa: 'Líder Encantadora', nome: 'Keila', sistema: 'Loja / vitrine', cidade: 'Pilão Arcado', links: [
