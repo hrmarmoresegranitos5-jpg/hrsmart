@@ -1145,7 +1145,11 @@ if(!S.mesas.some(m=>m.teste))S.mesas.push({n:99,codigo:'TESTE',teste:true,status
 const CHURR=()=>S.loja.ramo==='churrascaria';
 /* Programa do Windows, primeira vez: a loja nasce com o nome e o PIN que o dono escolheu, sem gente, venda nem PIN de exemplo. O cardápio do ramo fica para ele trocar. */
 function pcComeca(s){const i=PC.inicio;if((!i.ramo||i.ramo==='lanchonete')&&window.PCRamos){PCRamos.fotosLanch(s.produtos);if(window.PCMonte)s.produtos=[...PCMonte.exemplos(),...s.produtos];}
-  Object.assign(s.loja,{nome:i.nome,respeitarHorario:false});if(s.loja.shows)s.loja.shows=[];Object.assign(s,{garcons:[],entregadores:[],cupons:[],reservas:[],assin:[],vendas:[],pedidos:[],clientes:{},registro:[],donoPin:i.pin,v2:1,v3:1,monteV:1});delete s.donoH;delete s.demoMov;try{SS.setItem('pc_dono','1')}catch(e){}return s;}
+  Object.assign(s.loja,{nome:i.nome,respeitarHorario:false});if(s.loja.shows)s.loja.shows=[];Object.assign(s,{garcons:[],entregadores:[],cupons:[],reservas:[],assin:[],vendas:[],pedidos:[],clientes:{},registro:[],donoPin:i.pin,v2:1,v3:1,monteV:1});delete s.donoH;delete s.demoMov;
+  if(i.ramo==='bar'&&s.loja.modulos){s.loja.modulos.happy=false;s.produtos.forEach(p=>{delete p.hh});}   // happy hour de exemplo não vale numa loja de verdade
+  const M=i.marca;if(M){s.loja.cor=M.cor;Object.assign(s.loja,M.loja||{});s.marca={img:{logo:M.logo}};if(M.produtos)s.produtos=JSON.parse(JSON.stringify(M.produtos));}   // programa feito para uma loja (desktop-pedidocerto/lojas.js)
+  if(i.garcom)s.garcons=[{nome:i.garcom.nome,pin:i.garcom.pin}];
+  try{SS.setItem('pc_dono','1')}catch(e){}return s;}
 const RM=()=>window.PCRamos&&!CHURR()&&PCRamos.R[S.loja.ramo]||null;   // dados do ramo (ramos.js)
 if(!window.MARCA_PRODS&&!(S.marca&&S.marca.img&&S.marca.img.logo)&&!window.MARCA_IMG&&!CHURR())document.documentElement.classList.add('limpo'); // vitrine neutra até a loja pôr a marca dela
 const prodDe=i=>S.produtos.find(p=>p.id===i.pid)||{},temAlc=l=>modOn('maior18')&&l.some(i=>prodDe(i).alc);

@@ -21,7 +21,7 @@ function ipsDaRede() {
   return r.sort((a, b) => a.nota - b.nota);
 }
 
-function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = null }) { // licenca: ver licenca.js; sem ela (testes) o sistema abre direto
+function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = null, pronta = null }) { // licenca: ver licenca.js; sem ela (testes) o sistema abre direto
   fs.mkdirSync(pastaDados, { recursive: true });
   const arq = path.join(pastaDados, 'estado.json'), arqChave = path.join(pastaDados, 'chave-equipe.txt');
   let ver = 0, S = null;
@@ -160,15 +160,18 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
           if (!local(req)) return json(res, 403, { erro: 'notebook' });
           if (req.method === 'POST') { if (!/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 415, { erro: 'tipo' }); return json(res, 200, await licenca.pedir(await corpo(req))); }
           if (u.searchParams.has('agora')) await licenca.confere();
-          return json(res, 200, { ...licenca.resumo(), comecar: falta() });
+          return json(res, 200, { ...licenca.resumo(), comecar: falta(), pronta: pronta ? pronta.nome : '' });
         }
         if (rota === '/api/comecar' && req.method === 'POST') {
           if (!local(req) || !licenca.permitido() || !falta()) return json(res, 403, { erro: 'Abra o programa de novo.' });
           if (!/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 415, { erro: 'tipo' });
-          const d = await corpo(req), nome = String(d.nome || '').trim().replace(/\s+/g, ' ').slice(0, 60), pin = String(d.pin || '');
+          const d = await corpo(req), nome = pronta ? pronta.nome : String(d.nome || '').trim().replace(/\s+/g, ' ').slice(0, 60), pin = String(d.pin || '');
+          const gar = String(d.garcom || '').trim().replace(/\s+/g, ' ').slice(0, 30), gpin = String(d.garcomPin || '');
           if (nome.length < 2) return json(res, 200, { erro: 'Escreva o nome da loja.' });
           if (!/^\d{4,6}$/.test(pin)) return json(res, 200, { erro: 'O PIN precisa ter de 4 a 6 números.' });
-          ini = { nome, pin, ramo: /^[a-z]{3,20}$/.test(d.ramo || '') ? d.ramo : 'lanchonete' }; fs.writeFileSync(arqIni, JSON.stringify(ini));
+          if (gar && !/^\d{4,6}$/.test(gpin)) return json(res, 200, { erro: 'O PIN do garçom precisa ter de 4 a 6 números.' });
+          if (gar && gpin === pin) return json(res, 200, { erro: 'O PIN do garçom tem que ser diferente do PIN do dono.' });
+          ini = { nome, pin, ramo: pronta ? pronta.ramo : /^[a-z]{3,20}$/.test(d.ramo || '') ? d.ramo : 'lanchonete', ...(pronta ? { marca: pronta.marca } : {}), ...(gar ? { garcom: { nome: gar, pin: gpin } } : {}) }; fs.writeFileSync(arqIni, JSON.stringify(ini));
           return json(res, 200, { ok: true });
         }
         if (!licenca.permitido() || falta() || (ini && !local(req))) {
@@ -237,6 +240,12 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
       trocarChave() { chave = crypto.randomBytes(16).toString('hex'); fs.writeFileSync(arqChave, chave); for (const c of conexoes) if (c.equipe) { try { c.res.end(); } catch (e) {} } },
       estado: () => S,
       restaurar(novo) { if (!novo || typeof novo !== 'object' || !novo.loja || !Array.isArray(novo.pedidos)) throw new Error('Este arquivo não é uma cópia do Pedido Certo'); mudar(tirarFotos(novo)); },
+      // depois do treino: apaga pedidos, vendas e clientes de teste; cardápio, equipe, mesas, QR e ajustes continuam
+      zerar() {
+        if (!S) return; const n = { ...S, mesas: S.mesas.map(m => { const { couv, contaEm, ...r } = m; return { ...r, status: 'livre', abertaEm: 0, garcom: '', serv: true }; }) };
+        for (const k of ['pedidos', 'chamados', 'pagamentos', 'vendas', 'registro', 'reservas', 'espera', 'fones']) if (Array.isArray(n[k])) n[k] = []; n.clientes = {}; if (n.rascunhos) n.rascunhos = {};
+        mudar(n);
+      },
       fechar() { clearTimeout(gravarT); if (S) gravarAgora(); servidor.close(); },
     }));
   });

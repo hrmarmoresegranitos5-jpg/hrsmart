@@ -1,0 +1,39 @@
+# Instalador próprio de uma loja (desktop-pedidocerto/lojas.js). Não mexe no Pedido Certo comum nem no link dele.
+name: Pedido Certo · instalador de uma loja
+on:
+  workflow_dispatch:
+    inputs:
+      loja: { description: 'Código da loja em lojas.js', required: true, default: barao }
+  push:
+    branches: ['barao-treino']
+    paths: ['desktop-pedidocerto/**', 'pedidocerto/**', '.github/workflows/pedidocerto-loja.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      LOJA: ${{ inputs.loja || 'barao' }}
+    defaults:
+      run: { working-directory: desktop-pedidocerto }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install
+      - name: Conferir
+        run: node preparar.js && node --check main.js && node --check servidor.js && node teste/cliente.js && node teste/licenca.js
+      - name: Gerar o instalador
+        run: npm run loja
+      # instala, abre, grava, instala de novo por cima e confere que o dado continua
+      - name: Instalar e abrir neste Windows
+        shell: bash
+        run: |
+          F=$(ls dist/*-Instalador.exe); V=$(node -p "require('./package.json').version"); echo "ARQ=$F" >> "$GITHUB_ENV"; echo "VER=$V" >> "$GITHUB_ENV"
+          node ../testes/programa-windows.mjs "$F" "$F" "$V"
+      - name: Publicar em Releases
+        shell: bash
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: |
+          TAG="$LOJA-app"; gh release delete "$TAG" -y --cleanup-tag || true
+          gh release create "$TAG" "$ARQ" --target "$GITHUB_SHA" --title "$(node -p "require('./lojas')[process.env.LOJA].nome") $VER (Windows)" --notes "Programa da HR Smart feito para esta loja. O notebook é o servidor e funciona sem internet; os celulares ligam pelo Wi-Fi do bar." --latest=false
