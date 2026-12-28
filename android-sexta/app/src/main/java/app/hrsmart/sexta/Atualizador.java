@@ -97,7 +97,7 @@ final class Atualizador {
                 confirmar.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 if (MainActivity.visivel) { try { c.startActivity(confirmar); return; } catch (Exception ignored) { } }
                 PendingIntent pi = PendingIntent.getActivity(c, 7, confirmar, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-                avisar(c, "Versão nova pronta", "Toque para atualizar a Sexta-feira", pi);
+                avisar(c, "Versão nova pronta", "Toque para atualizar o Sexta-feira", pi);
             } else if (st != PackageInstaller.STATUS_SUCCESS) {
                 Log.w(TAG, "atualização não instalou: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
             }
@@ -107,11 +107,15 @@ final class Atualizador {
     /** Depois de atualizar: avisa e (se ela estava ouvindo) pede um toque pra voltar a ouvir. */
     public static class Atualizou extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
-            if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) return;
             Acoes.canais(c);
+            if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) {   // o Android 14 não deixa o microfone ligar sozinho ao reiniciar
+                if (Acoes.prefs(c).getBoolean("ouvir", false)) avisar(c, "Sexta-feira", "O celular reiniciou. Toque para eu voltar a ouvir", PendingIntent.getActivity(c, 8, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
+                return;
+            }
+            if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) return;
             boolean ouvia = Acoes.prefs(c).getBoolean("ouvir", false);
             PendingIntent pi = PendingIntent.getActivity(c, 8, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-            avisar(c, "Sexta-feira atualizada ✓", ouvia ? "Toque para ela voltar a ouvir" : "Versão " + BuildConfig.VERSION_NAME, pi);
+            avisar(c, "Sexta-feira atualizado ✓", ouvia ? "Toque para ele voltar a ouvir" : "Versão " + BuildConfig.VERSION_NAME, pi);
         }
     }
 

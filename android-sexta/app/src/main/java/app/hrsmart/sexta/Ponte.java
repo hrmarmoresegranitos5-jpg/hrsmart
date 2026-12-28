@@ -8,7 +8,7 @@ import org.json.JSONObject;
 
 import java.io.File;
 
-/** window.SextaNativo: o que a página da Sexta-feira pode pedir ao celular. */
+/** window.SextaNativo: o que a página do Sexta-feira pode pedir ao celular. */
 final class Ponte {
     private final Context c;
     private final boolean servico;
@@ -27,6 +27,9 @@ final class Ponte {
 
     /** Depois da próxima fala, grava a resposta sem precisar dizer "Sexta-feira" (sim/não da confirmação). */
     @JavascriptInterface public void ouvirResposta() { EscutaService s = EscutaService.inst; if (s != null) s.ouvirDepoisDeFalar = true; }
+
+    /** A página vai falar com a voz natural: a escuta espera até pronto(). */
+    @JavascriptInterface public void ocupar() { EscutaService s = EscutaService.inst; if (s != null) s.ocupado(); }
 
     /** Avisa que terminou sem falar nada (libera o microfone). */
     @JavascriptInterface public void pronto() { EscutaService s = EscutaService.inst; if (s != null && !Fala.falando()) s.livre(); }
@@ -51,6 +54,11 @@ final class Ponte {
     @JavascriptInterface public boolean abrir(String url) { return Acoes.abrir(c, url, null); }
 
     @JavascriptInterface public String abrirApp(String nome) { return Acoes.abrirApp(c, nome); }
+
+    /** Lanterna, som, música, alarme, timer e bateria. Devolve a frase para falar, ou "". */
+    @JavascriptInterface public String celular(String acao, String valor) { return Acoes.celular(c, acao, valor); }
+
+    @JavascriptInterface public void calar() { Fala.calar(); EscutaService s = EscutaService.inst; if (s != null) s.livre(); }
 
     @JavascriptInterface public String status() {
         SharedPreferences p = Acoes.prefs(c);

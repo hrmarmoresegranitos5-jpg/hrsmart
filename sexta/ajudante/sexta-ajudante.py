@@ -1,17 +1,19 @@
 # -*- coding: utf-8 -*-
-"""Ajudante do PC da Sexta-feira (HR Smart) — Windows, só Python padrão (sem instalar nada além do Python).
+"""Ajudante do PC do Sexta-feira (HR Smart) — Windows, só Python padrão (sem instalar nada além do Python).
 
 Roda escondido no próprio computador e escuta só em 127.0.0.1:7457 (nada de fora do PC chega nele).
-A Sexta-feira (site hrsmart.app.br/sexta) manda pedidos com o código secreto; ele abre programas e pastas
-da lista, abre links (WhatsApp do PC), mexe no volume, bloqueia a tela e tira print.
+O Sexta-feira (site hrsmart.app.br/sexta) manda pedidos com o código secreto; ele abre programas e pastas
+da lista, abre links (WhatsApp do PC), mexe no som, no brilho, nas janelas e nos slides, procura arquivos,
+digita texto, mostra a tela para o Sexta-feira ajudar, tira print, bloqueia e desliga.
+Não roda comando livre: só as ações escritas aqui. As graves o Sexta-feira confirma antes com um "sim".
 
     python sexta-ajudante.py            -> liga o ajudante
-    python sexta-ajudante.py --codigo   -> mostra o código para colar na Sexta-feira
+    python sexta-ajudante.py --codigo   -> mostra o código para colar no Sexta-feira
     python sexta-ajudante.py --novo-codigo -> troca o código (o antigo para de funcionar)
 
 Lista de programas e pastas: %APPDATA%\\SextaAjudante\\config.json (dá pra editar no Bloco de Notas).
 """
-import ctypes, datetime, hmac, json, os, re, secrets, subprocess, sys, unicodedata
+import base64, ctypes, datetime, hmac, json, os, re, secrets, subprocess, sys, time, unicodedata
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORTA = 7457
@@ -106,7 +108,14 @@ def abrir_alvo(alvo):
         subprocess.Popen(alvo, shell=False)
 
 
-VK = {"volume_mais": 0xAF, "volume_menos": 0xAE, "mudo": 0xAD, "tocar_pausar": 0xB3}
+VERSAO = 2
+VK = {"volume_mais": 0xAF, "volume_menos": 0xAE, "mudo": 0xAD, "tocar_pausar": 0xB3, "proxima": 0xB0, "anterior": 0xB1,
+      "tela_cheia": 0x7A, "proximo_slide": 0x22, "slide_anterior": 0x21, "rolar_baixo": 0x22, "rolar_cima": 0x21}
+COMBO = {"mostrar_area_de_trabalho": (0x5B, 0x44), "trocar_janela": (0x12, 0x09), "fechar_janela": (0x12, 0x73)}
+# documentos e mídia; programa, script e atalho nunca abrem por aqui
+TIPOS = set("pdf doc docx odt txt rtf xls xlsx ods csv ppt pptx odp jpg jpeg png webp gif heic mp4 mov mkv avi mp3 wav m4a ogg zip dwg dxf".split())
+ACHADOS = {}
+SEM_JANELA = 0x08000000
 
 
 def tecla(vk, vezes=1):
@@ -114,6 +123,103 @@ def tecla(vk, vezes=1):
     for _ in range(vezes):
         u.keybd_event(vk, 0, 0, 0)
         u.keybd_event(vk, 0, 2, 0)
+
+
+def combo(a, b):
+    u = ctypes.windll.user32
+    u.keybd_event(a, 0, 0, 0); u.keybd_event(b, 0, 0, 0); u.keybd_event(b, 0, 2, 0); u.keybd_event(a, 0, 2, 0)
+
+
+def digitar(txt):
+    """Escreve qualquer letra (acentos também) na janela da frente. Quebra de linha vira Shift+Enter, para não enviar sem querer."""
+    U = ctypes.c_ushort; L = ctypes.c_ulong
+
+    class KI(ctypes.Structure):
+        _fields_ = [("vk", U), ("scan", U), ("flags", L), ("time", L), ("extra", ctypes.c_void_p)]
+
+    class MI(ctypes.Structure):
+        _fields_ = [("dx", ctypes.c_long), ("dy", ctypes.c_long), ("data", L), ("flags", L), ("time", L), ("extra", ctypes.c_void_p)]
+
+    class UN(ctypes.Union):
+        _fields_ = [("ki", KI), ("mi", MI)]
+
+    class IN(ctypes.Structure):
+        _fields_ = [("type", L), ("u", UN)]
+    u = ctypes.windll.user32
+    for linha_n, linha in enumerate(txt.replace("\r", "").split("\n")):
+        if linha_n:
+            combo(0x10, 0x0D)
+        b = linha.encode("utf-16-le")
+        for i in range(0, len(b), 2):
+            cod = b[i] | b[i + 1] << 8
+            for fl in (4, 6):
+                e = IN(1, UN(ki=KI(0, cod, fl, 0, None)))
+                u.SendInput(1, ctypes.byref(e), ctypes.sizeof(IN))
+            time.sleep(0.004)
+
+
+def powershell(ps, seg=15):
+    return subprocess.run(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps], timeout=seg, creationflags=SEM_JANELA, capture_output=True, text=True)
+
+
+def brilho(dif):
+    r = powershell("$m=Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness -ErrorAction Stop|Select -First 1;"
+                   f"$n=[Math]::Max(5,[Math]::Min(100,$m.CurrentBrightness+({int(dif)})));"
+                   "Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods|Select -First 1|Invoke-CimMethod -MethodName WmiSetBrightness -Arguments @{Timeout=[uint32]1;Brightness=[byte]$n}|Out-Null;$n")
+    n = (r.stdout or "").strip()
+    return {"ok": True, "fala": f"Brilho em {n} por cento."} if n.isdigit() else {"ok": False, "erro": "Esta tela não deixa mudar o brilho por programa."}
+
+
+def estado_pc():
+    class B(ctypes.Structure):
+        _fields_ = [("ac", ctypes.c_ubyte), ("flag", ctypes.c_ubyte), ("pct", ctypes.c_ubyte), ("r", ctypes.c_ubyte), ("t", ctypes.c_ulong), ("tt", ctypes.c_ulong)]
+    b = B(); partes = []
+    if ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(b)) and b.pct <= 100:
+        partes.append(f"bateria em {b.pct} por cento" + (", carregando" if b.ac == 1 else ""))
+    import shutil
+    d = shutil.disk_usage(HOME)
+    partes.append(f"{d.free // 2**30} gigas livres no disco")
+    return {"ok": True, "fala": "O notebook está com " + " e ".join(partes) + "."}
+
+
+def procurar(nome, cfg):
+    ps = [p for p in re.split(r"\W+", sem_acento(nome)) if p]
+    if not ps:
+        return []
+    fim, achou, vistos = time.time() + 7, [], set()
+    for raiz in cfg["pastas"].values():
+        for pasta, subs, arqs in os.walk(raiz):
+            if time.time() > fim:
+                break
+            subs[:] = [x for x in subs if not x.startswith((".", "$")) and x not in ("node_modules", "__pycache__", "AppData")]
+            for a in arqs:
+                cam = os.path.join(pasta, a)
+                if a.rsplit(".", 1)[-1].lower() in TIPOS and cam not in vistos and all(p in sem_acento(a) for p in ps):
+                    vistos.add(cam)
+                    try:
+                        achou.append((os.path.getmtime(cam), cam))
+                    except OSError:
+                        pass
+    ACHADOS.clear(); saida = []
+    for m, cam in sorted(achou, reverse=True)[:8]:
+        i = secrets.token_hex(6); ACHADOS[i] = cam
+        saida.append({"id": i, "nome": os.path.basename(cam), "pasta": os.path.basename(os.path.dirname(cam)), "data": f"{datetime.datetime.fromtimestamp(m):%d/%m/%Y}"})
+    return saida
+
+
+def ver_tela():
+    """Foto da tela principal, reduzida, só na memória: o arquivo temporário é apagado logo em seguida."""
+    arq = os.path.join(PASTA, f"tela-{secrets.token_hex(4)}.jpg")
+    try:
+        powershell("Add-Type -AssemblyName System.Windows.Forms,System.Drawing;$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;"
+                   "$i=New-Object System.Drawing.Bitmap $b.Width,$b.Height;$g=[System.Drawing.Graphics]::FromImage($i);$g.CopyFromScreen($b.Left,$b.Top,0,0,$i.Size);"
+                   "$e=[Math]::Min(1,1600/$b.Width);$p=New-Object System.Drawing.Bitmap $i,([int]($b.Width*$e)),([int]($b.Height*$e));"
+                   f"$p.Save('{arq}',[System.Drawing.Imaging.ImageFormat]::Jpeg)", 20)
+        with open(arq, "rb") as f:
+            return base64.b64encode(f.read()).decode()
+    finally:
+        if os.path.exists(arq):
+            os.remove(arq)
 
 
 def tirar_print():
@@ -184,7 +290,7 @@ class Ajudante(BaseHTTPRequestHandler):
 
     def fazer(self, acao, d, cfg):
         if acao == "lista":
-            return {"ok": True, "pc": os.environ.get("COMPUTERNAME", "PC"), "programas": list(cfg["programas"]), "pastas": list(cfg["pastas"])}
+            return {"ok": True, "versao": VERSAO, "pc": os.environ.get("COMPUTERNAME", "PC"), "programas": list(cfg["programas"]), "pastas": list(cfg["pastas"])}
         if acao == "abrir":
             nome = str(d.get("nome", ""))[:120]
             r = achar(nome, cfg["programas"])
@@ -201,6 +307,19 @@ class Ajudante(BaseHTTPRequestHandler):
             os.startfile(url); anotar("abriu link " + url[:80]); return {"ok": True}
         if acao == "controle":
             a = str(d.get("acao", ""))
+            if a in COMBO:
+                combo(*COMBO[a]); anotar(a); return {"ok": True}
+            if a in ("brilho_mais", "brilho_menos"):
+                anotar(a); return brilho(20 if a == "brilho_mais" else -20)
+            if a == "estado":
+                return estado_pc()
+            if a in ("desligar", "reiniciar"):
+                subprocess.Popen(["shutdown", "/s" if a == "desligar" else "/r", "/t", "30"], creationflags=SEM_JANELA); anotar(a)
+                return {"ok": True, "fala": f"O notebook vai {a} em 30 segundos. Diga cancelar para parar."}
+            if a == "cancelar_desligar":
+                subprocess.Popen(["shutdown", "/a"], creationflags=SEM_JANELA); anotar(a); return {"ok": True, "fala": "Cancelei. O notebook continua ligado."}
+            if a == "suspender":
+                anotar(a); ctypes.windll.powrprof.SetSuspendState(0, 0, 0); return {"ok": True}
             if a in VK:
                 tecla(VK[a], 5 if a.startswith("volume") else 1); anotar(a); return {"ok": True}
             if a == "bloquear":
@@ -208,6 +327,19 @@ class Ajudante(BaseHTTPRequestHandler):
             if a == "print":
                 arq = tirar_print(); anotar("print " + arq); return {"ok": True, "arquivo": "Imagens\\Sexta-prints"}
             return {"ok": False, "erro": "comando desconhecido"}
+        if acao == "digitar":
+            txt = str(d.get("texto", ""))[:4000]
+            time.sleep(max(0, min(10, float(d.get("espera") or 0))))
+            digitar(txt); anotar(f"digitou {len(txt)} letras"); return {"ok": True}
+        if acao == "procurar":
+            r = procurar(str(d.get("nome", ""))[:120], cfg); anotar(f"procurou arquivo, achou {len(r)}"); return {"ok": True, "arquivos": r}
+        if acao == "abrir_arquivo":
+            cam = ACHADOS.get(str(d.get("id", "")))
+            if not cam or not os.path.isfile(cam):
+                return {"ok": False, "erro": "Procure o arquivo de novo."}
+            os.startfile(cam); anotar("abriu arquivo " + os.path.basename(cam)); return {"ok": True}
+        if acao == "ver_tela":
+            anotar("mostrou a tela"); return {"ok": True, "imagem": ver_tela()}
         return {"ok": False, "erro": "ação desconhecida"}
 
 
@@ -222,7 +354,7 @@ def main():
     except OSError:
         print("O Ajudante já está ligado neste PC."); return
     anotar("ligado")
-    print("Ajudante da Sexta-feira ligado. Código:", cfg["codigo"])
+    print("Ajudante do Sexta-feira ligado. Código:", cfg["codigo"])
     srv.serve_forever()
 
 

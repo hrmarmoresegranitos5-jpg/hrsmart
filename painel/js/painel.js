@@ -6,6 +6,7 @@ import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=6';
 import { conversas } from './conversas.js?v=8';
 import { cerebro } from './cerebro.js?v=6';
+import { sextaNoPainel } from './sexta.js?v=1';
 // Dia de um registro no horário daqui: "2026-12-29T01:00Z" é dia 28 na Bahia. Data já pronta (2026-12-28) passa direto. Nunca cortar a hora com slice(0, 10).
 const diaDe = s => !s ? '' : String(s).length > 10 ? ymd(new Date(s)) : String(s), horaDe = s => String(s || '').length > 10 ? `${pad(new Date(s).getHours())}:${pad(new Date(s).getMinutes())}` : '';
 const VERSAO = 86;
@@ -211,7 +212,7 @@ addEventListener('offline', () => { S._nuvem = 0; semNet(); }); addEventListener
 addEventListener('hr-recusou', () => toast('Uma alteração feita sem internet não foi aceita. Confira o que você lançou.', 'erro'));
 function iniciar() {
   semNet();
-  tirarBoot(); $('#login').hidden = true; $('#app').hidden = false; setTimeout(() => entrada($('#app')), 60);
+  tirarBoot(); $('#login').hidden = true; $('#app').hidden = false; if (!S.sexta) S.sexta = sextaNoPainel({ demo: DB.modo === 'demo', telas: ['inicio', 'cerebro', 'vendas', 'clientes', 'cobrancas', 'apps', 'ajustes', 'conversas'], ir: v => v === 'conversas' ? ACT.cvIr() : ACT.ir({ dataset: { v } }) }); setTimeout(() => entrada($('#app')), 60);
   const L = (col, k) => DB.listen(col, arr => { S[k] = arr; S.prontos.add(k); if (S.prontos.size >= 3) { if (!S._gerou) { S._gerou = 1; automaticos(); } render(); } });
   DB.listen('/hrsm', arr => { S.cfg = arr.find(x => x.id === 'config') || {}; S.prontos.add('cfg'); render(); });
   L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs');
@@ -242,7 +243,7 @@ function render() {
   const nav = [['inicio', I.home, 'Início'], ['cerebro', CB.ICO, 'Cérebro'], ['vendas', I.bell, 'Vender'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
   const atras = S.cobs.filter(c => status(c).k === 'atrasada').length;
   const it = ([k, ic, t]) => `<button class="${S.view === k ? 'on' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span>${k === 'cobrancas' && atras ? `<i class="bdg">${atras}</i>` : ''}${k === 'inicio' && (S.peds || []).some(x => x.status === 'novo') ? `<i class="bdg">${S.peds.filter(x => x.status === 'novo').length}</i>` : ''}</button>`;
-  $('#lado').innerHTML = `<div class="marca">${logoHR('s')}HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}</div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
+  $('#lado').innerHTML = `<div class="marca">${logoHR('s')}HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}<button data-act="sexta"><i class="sx-luz"></i><span>Sexta-feira</span></button></div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
   $('#nav').innerHTML = nav.filter(n => n[0] !== 'cerebro').map(it).join('');   // no celular o Cérebro abre pelo cartão do Início
   if (window.HRVidro && !S.vidro) { S.vidro = 1; HRVidro.aplicar($('#nav')); { const m = matchMedia('(prefers-color-scheme: light)'), f = () => $('#nav').classList.toggle('claro', m.matches); f(); m.addEventListener?.('change', f); } HRVidro.lente($('#nav'), 'button.on'); }
   if (S.view === 'cerebro' && $('#cerebro')) return CB.atualiza();
@@ -449,6 +450,7 @@ function abrirCob(id) {
 const ACT = {}, IN = {};
 ACT.entrar = async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
 ACT.sair = () => DB.modo === 'demo' ? (location.href = './') : DB.logout();
+ACT.sexta = () => S.sexta?.abrir();
 ACT.ir = el => { S.view = el.dataset.v; fechar(); render(); scrollTo(0, 0); $('#view').scrollTop = 0; };
 // Resolvido: escreve o que mudou; o cliente vê um card "Tá resolvido" dentro do sistema dele
 ACT.pedOk = el => {

@@ -1,0 +1,34 @@
+// Sexta-feira dentro do painel: a mesma página de ../sexta/ numa janela ao lado (notebook) ou de tela cheia (celular).
+// A janela fica viva ao fechar e ao trocar de tela, então ela continua ouvindo enquanto o Hangel usa o painel.
+// Conversa só com a própria página (mesmo endereço): ela pede para trocar de tela e avisa o estado para a bolinha.
+const NOMES = { dorme: 'esperando você chamar', ouve: 'ouvindo', pensa: 'pensando', fala: 'falando' };
+export function sextaNoPainel({ demo, ir, telas }) {
+  const bola = document.createElement('button'), cx = document.createElement('section');
+  bola.id = 'sxBola'; bola.type = 'button'; bola.innerHTML = '<i></i>'; bola.setAttribute('aria-label', 'Falar com o Sexta-feira'); bola.setAttribute('aria-expanded', 'false'); bola.setAttribute('aria-controls', 'sxCaixa');
+  cx.id = 'sxCaixa'; cx.setAttribute('role', 'dialog'); cx.setAttribute('aria-label', 'Sexta-feira'); cx.inert = true;
+  cx.innerHTML = '<header><i class="sx-luz"></i><b>Sexta-feira</b><small id="sxEst">abrindo…</small><button type="button" id="sxFecha" aria-label="Fechar o Sexta-feira"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>';
+  document.getElementById('app').append(cx, bola);
+  let quadro = null, aberta = false;
+  function carregar() {
+    if (quadro) return; quadro = document.createElement('iframe'); quadro.title = 'Sexta-feira'; quadro.allow = 'microphone; autoplay; clipboard-read; clipboard-write';
+    quadro.src = '../sexta/index.html?painel' + (demo ? '&demo' : ''); cx.append(quadro);
+  }
+  function abrir(foco = true) { carregar(); aberta = true; cx.inert = false; cx.classList.add('on'); bola.classList.add('some'); bola.setAttribute('aria-expanded', 'true'); if (foco) document.getElementById('sxFecha').focus({ preventScroll: true }); }
+  function fechar() { if (!aberta) return; aberta = false; cx.inert = true; cx.classList.remove('on'); bola.classList.remove('some'); bola.setAttribute('aria-expanded', 'false'); bola.focus({ preventScroll: true }); }
+  bola.onclick = () => abrir(); document.getElementById('sxFecha').onclick = fechar;
+  addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
+  addEventListener('message', e => {
+    if (!quadro || e.origin !== location.origin || e.source !== quadro.contentWindow) return;
+    const d = e.data?.sexta; if (!d) return;
+    if (d.estado) {
+      const est = NOMES[d.estado] ? d.estado : 'dorme'; bola.className = est + (d.ligada ? ' ligada' : '') + (aberta ? ' some' : ''); cx.dataset.estado = est;
+      document.getElementById('sxEst').textContent = est === 'dorme' && !d.ligada ? 'microfone desligado' : NOMES[est];
+      if (est === 'ouve' && !aberta) abrir(false);   // chamou pelo nome com a janela fechada
+    }
+    if (d.fechar) fechar();
+    if (d.cheia) { abrir(false); cx.classList.add('cheia'); } if (d.normal) cx.classList.remove('cheia');   // apresentação: tela toda
+    if (d.ir && telas.includes(d.ir)) { ir(d.ir); if (innerWidth < 900) fechar(); }
+  });
+  try { if (localStorage.getItem('sx_ouvir') === '1') setTimeout(carregar, 2500); } catch { }   // já deixou o microfone ligado: ela volta a ouvir sozinha
+  return { abrir, fechar };
+}

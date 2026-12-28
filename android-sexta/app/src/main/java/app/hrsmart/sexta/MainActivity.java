@@ -33,7 +33,7 @@ import java.util.function.Consumer;
 import ai.picovoice.eagle.EagleProfile;
 import ai.picovoice.eagle.EagleProfiler;
 
-/** Tela da Sexta-feira: a mesma página do site, com o ouvido e a voz do celular. */
+/** Tela do Sexta-feira: a mesma página do site, com o ouvido e a voz do celular. */
 public class MainActivity extends Activity {
     static volatile boolean visivel;
     static volatile boolean cancelarCadastro;
@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
     @SuppressLint("BatteryLife")
     void pedirBateria() {
         PowerManager pm = getSystemService(PowerManager.class);
-        if (pm.isIgnoringBatteryOptimizations(getPackageName())) { js("window.sextaAviso&&sextaAviso('Já está liberado: o Android não vai desligar a Sexta-feira.')"); return; }
+        if (pm.isIgnoringBatteryOptimizations(getPackageName())) { js("window.sextaAviso&&sextaAviso('Já está liberado: o Android não vai desligar o Sexta-feira.')"); return; }
         try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); }
         catch (Exception e) { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
     }

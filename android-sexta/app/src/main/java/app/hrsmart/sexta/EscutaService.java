@@ -56,8 +56,14 @@ public class EscutaService extends Service {
         Acoes.canais(this);
         Fala.iniciar(this);
         Notification n = aviso("Diga “Sexta-feira” · só a sua voz");
-        if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
-        else startForeground(1, n);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+            else startForeground(1, n);
+        } catch (RuntimeException e) {   // o Android religou o serviço com o app fora da tela: sem microfone, pede um toque em vez de fechar com erro
+            Log.w(TAG, "sem permissão para ouvir agora", e);
+            Atualizador.avisar(this, "Sexta-feira", "Parei de ouvir. Toque para eu voltar", PendingIntent.getActivity(this, 8, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
+            inst = null; stopSelf(); return;
+        }
         wl = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "sexta:escuta");
         wl.acquire();
         try { tom = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70); } catch (Exception ignored) { }
@@ -74,7 +80,7 @@ public class EscutaService extends Service {
     @Override public void onDestroy() {
         rodando = false;
         inst = null;
-        try { laco.join(1500); } catch (Exception ignored) { }
+        try { if (laco != null) laco.join(1500); } catch (Exception ignored) { }
         if (wl != null && wl.isHeld()) wl.release();
         if (tom != null) tom.release();
         if (cerebro != null) cerebro.destroy();

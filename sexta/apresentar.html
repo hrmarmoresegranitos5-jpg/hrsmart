@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta property="og:type" content="website"><meta property="og:site_name" content="HR Smart"><meta property="og:title" content="Conheça o sistema para o seu negócio"><meta property="og:description" content="Uma apresentação rápida, com voz, feita pela HR Smart."><meta property="og:image" content="https://hrsmart.app.br/kit/previas/hr-smart.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HR Smart · Apresentação</title><meta name="robots" content="noindex"><meta name="theme-color" content="#07090e">
+<link rel="icon" href="../kit/marca/hr-icone-192.png">
+<link rel="stylesheet" href="css/apresenta.css?v=1">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:#07090e;color:#f3f6fb;font:17px/1.5 Archivo,system-ui,sans-serif;display:grid;align-items:end}button{font:inherit;border:0;background:none;cursor:pointer}main{padding:28px 24px calc(40px + env(safe-area-inset-bottom));display:grid;gap:14px;max-width:620px}h1{margin:0;font-size:clamp(40px,11vw,76px);line-height:.98;letter-spacing:-.03em}p{margin:0;color:#c9d2e0}main button,main a{min-height:56px;border-radius:999px;background:#fff;color:#0b0d12;font-weight:700;padding:0 28px;justify-self:start;display:inline-flex;align-items:center;text-decoration:none}main button:focus-visible{outline:3px solid #6db4ff;outline-offset:3px}</style>
+</head>
+<body><main id="ini"><p id="para"></p><h1 id="nome">Conheça a HR Smart</h1><p id="frase"></p><button id="go" type="button">Começar a apresentação</button><p>Dura cerca de um minuto e tem voz. As telas usam dados de exemplo.</p></main>
+<script type="module">
+import { apresentar } from './js/apresenta.js?v=1';
+import { SISTEMAS } from './js/apresenta-dados.js?v=1';
+const q = new URLSearchParams(location.search), s = q.get('s'), d = Object.hasOwn(SISTEMAS, s || '') && SISTEMAS[s], $ = i => document.getElementById(i);
+if (!d) { $('frase').textContent = 'Este link não tem uma apresentação. Peça um novo para a HR Smart.'; $('go').remove(); }
+else { const loja = (q.get('loja') || '').slice(0, 60); $('para').textContent = loja ? `Preparado para ${loja}` : 'HR Smart apresenta'; $('nome').textContent = d.nome; $('frase').textContent = d.frase; $('go').onclick = () => apresentar({ sistema: s, loja, preco: q.get('preco') === '1' }); }
+</script></body></html>
