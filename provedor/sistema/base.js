@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   window.REAL = true;
-  const TESTE = window.PROV_TESTE, SRV = TESTE?.srv || 'https://hrsmart-provedor.giliardhangel18.workers.dev', WS = SRV.replace(/^http/, 'ws'), VER = 16, DIA = 864e5, $ = (q, r = document) => r.querySelector(q), x = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const TESTE = window.PROV_TESTE, SRV = TESTE?.srv || 'https://hrsmart-provedor.giliardhangel18.workers.dev', WS = SRV.replace(/^http/, 'ws'), VER = 17, DIA = 864e5, $ = (q, r = document) => r.querySelector(q), x = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const FB = 'https://www.gstatic.com/firebasejs/10.12.2/', CFG = { apiKey: 'AIzaSyAIqfm-0E_aEMCpSFMURfrhifI1XFhqK1E', authDomain: location.hostname === 'hrsmart.app.br' ? 'hrsmart.app.br' : 'hr-smart-barbearia.firebaseapp.com', projectId: 'hr-smart-barbearia', appId: '1:136256032033:web:14cc71f58d5bcfb95b4260' }; // pública por natureza: quem protege é o servidor
   const le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, poe = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } };
   const HR = new URLSearchParams(location.search).has('hr'), hoje = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
@@ -122,7 +122,7 @@
   async function abreSistema() {
     if (ligado) return; ligado = 1; const e = () => B.empresa || {}; window.LOJA = { id: ent.slug, frase: '', troncos: [], servidor: '', get nome() { return e().nome || ent.nome; }, get cidade() { return e().cidade || ''; }, get cor() { return e().cor || '#3d7bd9'; }, get luz() { return e().luz || '#8aa0bd'; }, get logo() { return e().logo || '../../kit/marca/hr-icone-192.png'; }, get sistema() { return e().sistema || ''; }, get bairros() { return B.bairros; } };
     if (!location.hash || location.hash.length < 3) history.replaceState(null, '', '#/' + (eu.tec && !eu.dono && !eu.ve?.cob ? 't' : 'p/inicio')); for (const a of ARQ) await new Promise((k, n) => { const s = document.createElement('script'); s.src = (a[0] === '#' ? a.slice(1) : '../' + a) + '?v=' + VER; s.onload = k; s.onerror = n; document.body.append(s); }).catch(() => quadro('<h1>Não abriu inteiro</h1><p class="sv">A internet falhou no meio. Tente de novo.</p><button class="b g p" data-en="aqui">Tentar de novo</button>'));
-    ligado = 2; $('#en')?.remove(); document.body.classList.remove('auth-wait'); PROV.render(); pinta();
+    ligado = 2; document.documentElement.classList.add('pronto'); $('#en')?.remove(); document.body.classList.remove('auth-wait'); PROV.render(); pinta();
   }
   window.PROVR_BASE = { VER, SRV, pede, sair, envia, no, get eu() { return eu; }, get equipe() { return equipe; }, get gente() { return gente; }, get n() { return meuN; }, get ent() { return ent; }, get pend() { return pend().size; }, get relogio() { return relogio; }, redes, quadro, get srv() { return srv; } };
 
