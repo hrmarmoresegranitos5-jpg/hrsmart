@@ -181,7 +181,7 @@ function aplicarMarca() {
   document.title = l.nome || 'Mercadinho';
   window.HRAviso?.marca({ sistema: 'mercadinho', nome: l.nome, logo: l.logo });
   const ico = document.querySelector('link[rel=icon]'); if (ico && l.logo) ico.href = l.logo;
-  const marca = { nome: l.nome || '', logo: l.logo || '', cor: cfg().cor || '', corFundo: corFundo(), fundo: cfg().fundo || 'vidro', transp: cfg().transp || 50 };
+  const marca = { nome: l.nome || '', logo: l.logo || '', cor: cfg().cor || '', corFundo: corFundo(), fundo: cfg().fundo || 'vidro', transp: cfg().transp || 50, som: cfg().somAb || '', anim: cfg().animAb || '' };
   const txt = JSON.stringify(marca);
   if (LS.getItem('mc_marca') !== txt) LS.setItem('mc_marca', txt);
   if (window.desktop?.marca && S._marcaDesk !== txt) { S._marcaDesk = txt; try { window.desktop.marca(marca); } catch { } }
@@ -3103,6 +3103,9 @@ const cfgPedido = () => ({ bid: S.loja.id, loja: S.loja.nome || '', sistema: ehP
   enviado: (ped, id) => { if (DEMO) setTimeout(() => { filaRes.push({ ...ped, id, status: 'resolvido', resposta: ped.tipo === 'desligar' ? 'Pronto! Agora você liga e desliga isso em Ajustes › Funções do sistema.' : 'Pronto! Ajustamos do jeito que você pediu.', ir: ped.tipo === 'desligar' ? 'ajustes' : '' }); proximoRes(); }, 9000); } });
 const pedirHR = () => window.HRPedido ? HRPedido.abrir(cfgPedido()) : toast('Confira a internet e abra de novo', 'erro');
 if (window.HRAviso) HRAviso.espera = () => pilha.length || S.tour != null || pdvAtivo() || window.HRPedido?.aberto() || !!document.querySelector('.nov-fundo');
+function detalhesApp() {
+  abrirModal({ titulo: 'Detalhes do aplicativo', corpo: HRDetalhes.html({ marca: () => { const c = cfg(), cor = c.cor || '#3ecf8e'; return { nome: S.loja.nome, logo: S.loja.logo, cor, amb: HRAbertura.escura(cor), tema: HRModelo.tema, som: c.somAb, anim: c.animAb }; }, salva: async d => { await API.salvarLoja({ config: mesclar(S.loja.config || {}, d) }); aplicarMarca(); }, erro: () => toast('Não salvou. Confira a internet.', 'erro') }) });
+}
 PG.ajustes = () => {
   const c = cfg(), l = S.loja;
   $('#main').innerHTML = `<div class="pilha" style="max-width:900px">
@@ -3111,6 +3114,7 @@ PG.ajustes = () => {
       <div class="mod-l">${modulosDaLoja().map(m => `<label class="mod ${modOn(m.id) ? 'on' : ''}"><span class="mod-ic">${ic(m.ic)}</span><span class="mod-t"><b>${m.nome}</b><small>${m.x}</small></span>
         <input type="checkbox" class="sw-in" data-mod="${m.id}" ${modOn(m.id) ? 'checked' : ''} aria-label="${esc(m.nome)}"><span class="sw" aria-hidden="true"><i></i></span></label>`).join('')}</div>
       <div style="margin-top:14px">${NT.linha()}</div>
+      ${window.HRDetalhes ? `<button class="mod-pedir" id="aDet"><span>${ic('play')}</span><span><b>Detalhes do aplicativo</b><small>Som e animação de quando abre.</small></span>${ic('seta')}</button>` : ''}
       <button class="mod-pedir" id="aPedir"><span>${ic('balao')}</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande a foto da tela com a legenda: a gente ajusta pra você.</small></span>${ic('seta')}</button></div>
     <div class="card"><h3>${doRamo('Marca do mercadinho')}</h3><p class="suave" style="margin-top:0">A logo e a cor aparecem no sistema, no programa do computador, no app do dono e no cupom.</p>
       <div class="marca-ed"><div class="marca-logo">${l.logo ? `<img src="${esc(l.logo)}" alt="">` : `<span>${esc(iniciais(l.nome))}</span>`}</div>
@@ -3184,7 +3188,7 @@ PG.ajustes = () => {
     im.src = url;
   };
   $('#aSemLogo')?.addEventListener('click', async () => { await API.salvarLoja({ logo: '' }); aplicarMarca(); montarShell(); });
-  $('#aPedir').onclick = pedirHR;
+  $('#aPedir').onclick = pedirHR; $('#aDet')?.addEventListener('click', detalhesApp);
   $$('[data-mod]').forEach(inp => inp.onchange = async () => {
     const id = inp.dataset.mod, liga = inp.checked, m = MODULOS.find(x => x.id === id), lab = inp.closest('.mod');
     if (!liga && id === 'fiado') { const dev = S.clientes.reduce((t, c) => t + (+c.saldo > 0 ? +c.saldo : 0), 0);

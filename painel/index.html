@@ -23,7 +23,7 @@
 </head>
 <body>
 <div id="boot"><div class="intro anim"><div class="hrl" id="bootLogo" role="img" aria-label="HR Smart"></div><div class="marca big">HR<span>Smart</span></div><small class="intro-sub">Sistemas e automações</small></div></div>
-<script src="../kit/marca/logo-viva.js?v=2"></script><script src="../kit/abertura/som.js?v=3"></script><script>HRLogo.monta(document.getElementById("bootLogo"), { v: .85 }); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) HRSom.abre(HRLogo.BATE * .85);
+<script src="../kit/marca/logo-viva.js?v=2"></script><script src="../kit/abertura/som.js?v=4"></script><script>HRLogo.monta(document.getElementById("bootLogo"), { v: .85 }); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) HRSom.abre(HRLogo.BATE * .85);
 /* saída de emergência: a abertura nunca prende */ setTimeout(function () { var b = document.getElementById("boot"); if (!b || b.hidden || b.dataset.saindo) return; var d = document.createElement("div"); d.id = "bootPresa"; d.setAttribute("role", "alert"); d.style.cssText = "position:fixed;left:24px;right:24px;bottom:calc(36px + env(safe-area-inset-bottom));z-index:9;display:grid;gap:14px;justify-items:center;text-align:center;font-size:16px"; d.innerHTML = '<span>Está demorando mais que o normal.</span><button type="button" class="btn pri" style="min-height:54px;width:min(100%,340px)">Tentar de novo</button>'; d.querySelector("button").onclick = function () { location.reload(); }; b.append(d); }, 14000);</script>
 <div id="login" hidden></div>
 <div id="app" hidden>

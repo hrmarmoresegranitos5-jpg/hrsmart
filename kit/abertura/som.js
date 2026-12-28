@@ -80,8 +80,30 @@
     m.ruido(t, bate * .55, 'bandpass', 2300, 4600, 1, bate * .28, .5, bate * .26, m.dois); m.ruido(t + bate * .45, bate * .52, 'bandpass', 4600, 2500, 1, bate * .2, .45, bate * .3, m.dois);
     [[2093, .22, .5], [3322, .12, .3], [5210, .07, .16]].forEach(function (n) { m.osc('sine', n[0], n[0], 0, T, .001, n[1], n[2], m.dois); }); [[1174.66, .04, .2], [1479.98, .13, .16], [1760, .22, .15], [2349.32, .33, .13]].forEach(function (n) { m.nota(n[0], T + n[1], n[2], 1.5, SINO, m.dois); }); [293.66, 440, 587.33].forEach(function (f) { m.nota(f, T + .02, .12, 1.8, HARPA, m.dois); });
   };
+  // segunda leva (temas-loja.js)
+  DESENHO.caixa = function (m, t, T, bate) { // o leitor corre, apita, e o caixa registra
+    m.ruido(t, bate, 'bandpass', 1400, 3800, 2.2, bate * .8, .28, bate * .18, m.dois); m.osc('square', 1975, 1975, 0, T, .003, .17, .1, m.dois); m.osc('sine', 1975, 1975, 0, T, .003, .3, .12, m.sai); m.osc('sine', 120, 60, .1, T, .003, .55, .3, m.suja);
+    var q = T + .36; m.ruido(q - .07, .05, 'bandpass', 1500, 2400, 1.4, .004, 1.1, .04, m.sai); [[2093, .26, 1.1], [2637, .2, .95], [4186, .1, .6], [5587, .05, .4]].forEach(function (n) { m.osc('sine', n[0], n[0], 0, q, .002, n[1], n[2], m.dois); m.osc('sine', n[0] * 1.003, n[0] * 1.003, 0, q + .09, .002, n[1] * .8, n[2], m.dois); }); [.5, .56, .63].forEach(function (d) { m.ruido(T + d, .02, 'highpass', 6000, 6000, .8, .001, .5, .018, m.dois); });
+  };
+  DESENHO.forno = function (m, t, T, bate) { // casca que estala, sininho da porta e um acorde quente
+    for (var i = 0; i < 11; i++) m.ruido(t + bate * (i + Math.random() * .7) / 11, .014, 'bandpass', 2200 + Math.random() * 2600, 2000, 2.4, .001, .9 + Math.random(), .012, m.sai);
+    [[1318.5, 0, .22], [1760, .13, .24], [1318.5, .42, .07], [1760, .53, .06]].forEach(function (n) { m.nota(n[0], T + n[1], n[2], 1.5, SINO, m.dois); }); [[146.83, .26], [220, .2], [293.66, .18], [369.99, .16], [440, .12]].forEach(function (n) { m.osc('triangle', n[0], n[0], 0, T - .05, .14, n[1], 1.7, m.dois); });
+  };
+  DESENHO.digital = function (m, t, T, bate) { // o aparelho desperta: subida limpa e três toques
+    m.osc('sine', 110, 440, bate, t, bate * .8, .3, bate * .3, m.dois); m.osc('triangle', 220, 880, bate, t, bate * .9, .13, bate * .2, m.dois); m.osc('sine', 98, 49, .16, T, .003, .8, .55, m.suja);
+    [[587.33, 0, .24], [880, .1, .24], [1174.66, .2, .28], [1760, .3, .1]].forEach(function (n) { m.osc('triangle', n[0], n[0], 0, T + n[1], .004, n[2], .55, m.dois); m.osc('sine', n[0] * 2, n[0] * 2, 0, T + n[1], .003, n[2] * .3, .25, m.dois); });
+  };
+  DESENHO.chapa = function (m, t, T, bate) { // chapa chiando e o sino do pedido pronto
+    m.ruido(t, bate + .9, 'highpass', 3400, 5200, .6, bate * .6, .3, 1, m.dois); for (var i = 0; i < 16; i++) m.ruido(t + Math.random() * (bate + .7), .02, 'bandpass', 2600 + Math.random() * 3200, 2600, 3, .001, .8 + Math.random() * .9, .016, m.sai);
+    m.osc('sine', 165, 58, .1, T, .002, .9, .4, m.suja); [[2349.3, .3, 1.9], [4698, .12, 1.1], [6480, .06, .7], [1174.66, .12, 1.3]].forEach(function (n) { m.osc('sine', n[0], n[0], 0, T + .02, .001, n[1], n[2], m.dois); });
+  };
+  DESENHO.chopp = function (m, t, T, bate) { // o chopp cai, a espuma chia e as canecas brindam
+    m.ruido(t, bate, 'bandpass', 420, 1500, 1.8, .06, 2, bate - .08, m.dois); for (var i = 0; i < 12; i++) { var f = 300 + i * 55 + Math.random() * 120; m.osc('sine', f, f * 1.7, .05, t + bate * i / 12, .004, .22, .05, m.dois); } m.ruido(T - .05, 1.2, 'highpass', 5200, 7800, .6, .06, .2, 1.1, m.dois);
+    [[1480, .24], [2217, .18], [3322, .15], [4710, .1], [6105, .05]].forEach(function (n) { m.osc('sine', n[0], n[0], 0, T, .001, n[1], .75, m.dois); m.osc('sine', n[0] * 1.06, n[0] * 1.06, 0, T + .016, .001, n[1] * .8, .65, m.dois); }); m.osc('sine', 140, 60, .1, T, .002, .7, .35, m.suja);
+  };
   // nome para o dono, uma frase, grupo e volume que iguala um som ao outro (medido)
   var SONS = {
+    caixa: ['Mercado', 'Leitor, bipe e caixa registradora', 'tema', .4], forno: ['Padaria', 'Casca estalando e o sininho da porta', 'tema', .5], digital: ['Celular', 'O aparelho desperta', 'tema', .72], chapa: ['Cozinha', 'Chapa chiando e o sino do pedido', 'tema', .5], chopp: ['Chopp', 'Chopp caindo e um brinde', 'tema', .64],
     navalha: ['Barbearia', 'Navalha e duas tesouradas', 'tema', .72], costura: ['Costura', 'Máquina de costura e harpa', 'tema', .62], serra: ['Marmoraria', 'Serra na chapa e a pedra que assenta', 'tema', 1.15], esmalte: ['Esmalte', 'Pincel, vidrinho e brilho', 'tema', .42],
     impacto: ['Impacto', 'Batida grave de cinema', 'forte', 1], aco: ['Aço', 'Lâmina que corta o ar', 'forte', .72], pedra: ['Pedra', 'Bloco que assenta firme', 'forte', 1.1], noite: ['Noite', 'Piano e baixo, luz baixa', 'forte', .8],
     cristal: ['Cristal', 'Sininhos que se abrem', 'delicado', .36], harpa: ['Harpa', 'Dedos correndo nas cordas', 'delicado', .4], caixinha: ['Caixinha', 'Caixinha de música', 'delicado', .42], seda: ['Seda', 'Sopro macio e brilho leve', 'delicado', .72]

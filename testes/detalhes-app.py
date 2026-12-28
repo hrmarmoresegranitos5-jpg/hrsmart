@@ -34,6 +34,27 @@ with sync_playwright() as p:
             if s != 'barbearia': g.reload(); g.wait_for_timeout(4500)   # a demonstração da barbearia recomeça ao atualizar
             abre_det(g, s); r = g.evaluate("['som','anim'].map(k=>document.querySelector('[data-hrd-'+k+'][aria-checked=true]').getAttribute('data-hrd-'+k)).join()"); ok(f'{s}: fica salvo', r == alvo + ',' + novo, r); g.locator('[data-hrd-liga]').click(); g.wait_for_timeout(500); ok(f'{s}: desligar a animação mostra a logo parada', g.locator('.ab-avulsa.av-parada').count() == 1 and g.locator('.ab-avulsa canvas').count() == 0 and not g.locator('[data-hrd-anim=forte]').is_visible()); g.wait_for_timeout(2200); g.locator('[data-hrsom]').click(); g.wait_for_timeout(200); ok(f'{s}: sem som, a lista some', not g.locator(f'[data-hrd-som={som}]').is_visible()); g.locator('.hrd').evaluate("x=>x.scrollIntoView({block:'start'})"); g.screenshot(path=f'{D}/{s}-desligado.png'); ok(f'{s}: a chave desliga', g.evaluate('localStorage.hr_som_abre') == '0'); ok(f'{s}: sem erro', not g.er, g.er); g.context.close()
     g = nova('unhas/index.html?demo&ramo=olhar&marca=suellen', espera=700); ok('sobrancelhas e cílios: tema do olhar', g.locator('.av-t-olhar').count() == 1); g.screenshot(path=f'{D}/olhar.png'); g.context.close()
+    # segunda leva: mercadinho, padaria, celulares e Pedido Certo (um tema por tipo de loja)
+    ABRE = {'mercadinho': ("(()=>{location.hash='ajustes'})()", '#aDet'), 'celulares': ("(()=>{location.hash='ajustes'})()", '#ajDet')}
+    for nome, u, cl, som in [('mercadinho', 'mercadinho/index.html?demo', 'mercadinho', 'caixa'), ('padaria', 'mercadinho/index.html?demo&tipo=padaria', 'padaria', 'forno'), ('celulares', 'celulares/index.html?demo', 'celulares', 'digital')] + [('pc-' + r, 'pedidocerto/index.html?ramo=' + r + '#v=caixa', c, z) for r, c, z in (('lanchonete', 'lanche', 'chapa'), ('pizzaria', 'pizza', 'chapa'), ('hamburgueria', 'hamburguer', 'chapa'), ('bar', 'chopp', 'chopp'), ('acaiteria', 'acai', 'cristal'), ('churrascaria', 'brasa', 'chapa'), ('padaria', 'padaria', 'forno'))]:
+        g = nova(u, espera=900, tema='dark'); r = g.evaluate("c=>[__s.join(), document.querySelectorAll('.ab-viva').length, !!document.querySelector('.av-t-'+c)]", cl); ok(f'{nome}: abre com o tema e o som', r == ['abre:' + som, 1, True], r); g.screenshot(path=f'{D}/{nome}-abre.png'); g.wait_for_timeout(2900); ok(f'{nome}: a abertura sai', g.locator('.ab-viva').count() == 0)
+        if nome in ('mercadinho', 'padaria', 'celulares', 'pc-lanchonete'):
+            if nome[:2] == 'pc': g.evaluate("detalhesApp()")
+            else:
+                js, bt = ABRE['celulares' if nome == 'celulares' else 'mercadinho']
+                if nome == 'celulares': g.evaluate(js)
+                else:
+                    e = g.locator('button:has-text("Entrar e testar")')
+                    if e.count(): e.first.click(); g.wait_for_timeout(3500)
+                    g.locator('[data-adm=entrar]').first.evaluate('e=>e.click()'); g.wait_for_timeout(700); g.fill('#f_pin', '1234'); g.keyboard.press('Enter'); g.wait_for_timeout(1500); g.locator('[data-pag=ajustes]').first.evaluate('e=>e.click()')
+                g.wait_for_timeout(1500); g.evaluate("document.querySelector('#tour')?.remove()"); ok(f'{nome}: botão em Ajustes', g.locator(bt).count() == 1); g.evaluate("b=>document.querySelector(b)?.click()", bt)
+            g.wait_for_timeout(800); g.evaluate("document.querySelector('#tour')?.remove()"); ok(f'{nome}: tela abre', g.locator('.hrd').count() == 1 and g.locator('.hrd-l:visible [data-hrd-som]').count() == 5, g.locator('.hrd-l:visible [data-hrd-som]').count()); g.screenshot(path=f'{D}/{nome}-detalhes.png')
+            g.locator('[data-hrd-som]:visible').nth(2).click(); g.wait_for_timeout(900); esc = g.evaluate("document.querySelector('[data-hrd-som][aria-checked=true]').dataset.hrdSom"); ok(f'{nome}: escolheu outro', esc != som); r = g.evaluate("n=>n=='pc'?S.loja.somAb:n=='ce'?__D.cfg.somAb:Object.keys(localStorage).some(k=>(localStorage[k]||'').includes('somAb'))&&JSON.parse(localStorage.mc_marca).som", nome[:2]); ok(f'{nome}: fica salvo', r == esc, r)
+        ok(f'{nome}: sem erro', not [e for e in g.er if 'irebase' not in e], g.er); g.context.close()
+    for u in ('pedidocerto/index.html#cardapio', 'mercadinho/cliente.html', 'celulares/vitrine.html'):
+        g = nova(u, espera=1500); ok(f'{u}: página do cliente sem som', not g.evaluate('__s.length')); g.context.close()
+    import filecmp
+    ok('Pedido Certo: cópia da abertura igual ao kit', all(filecmp.cmp(f'kit/abertura/{f}', f'pedidocerto/abertura/{f}', False) for f in os.listdir('pedidocerto/abertura')))
     g = nova('barbearia/agendar.html?demo', espera=2500); ok('página do cliente: sem som', g.evaluate("__s.length") == 0 and g.locator('.ab-viva').count() == 0); g.context.close()
     g = nova('marmoraria/index.html?demo', espera=1500, reduced_motion='reduce'); ok('reduzir movimento: a logo aparece parada e sem som', g.evaluate("__s.length") == 0 and not g.er, g.er); g.context.close()
     g = nova('marmoraria/index.html?demo', w=1366, h=768, espera=4500); abre_det(g, 'marmoraria'); g.screenshot(path=f'{D}/notebook.png'); b.close()

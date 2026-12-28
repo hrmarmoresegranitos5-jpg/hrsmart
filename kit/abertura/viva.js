@@ -55,6 +55,8 @@
   function hex(c) { return /^#[0-9a-f]{6}$/i.test(c || ''); }
   function clara(f) { var n = parseInt(f.slice(1), 16); return ((n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) / 255 > .52; }
   var casa = window.HRModelo || {}; // HRModelo = { estilo, tema, som, anim } de fábrica de cada sistema
+  // já apareceu inteira hoje? então abre mais rápido
+  function vez(ch) { try { var h = new Date().toLocaleDateString('sv'); if (localStorage.getItem(ch) === h && !/[?&]demo\b/.test(location.search)) return { v: .6, dura: 1500 }; localStorage.setItem(ch, h); } catch (e) { } return { v: .9, dura: 2400 }; }
   function mostra(m, o) {
     o = o || {}; var velha = document.querySelector('.ab-avulsa'); if (velha) velha.remove(); var a = document.createElement('div'), f = hex(m.amb) ? m.amb : hex(m.cor) ? m.cor : '#1b1b1c', nome = String(m.nome || 'Sua marca').slice(0, 40);
     a.className = 'ab ab-suave ab-viva ab-avulsa'; a.setAttribute('role', 'img'); a.setAttribute('aria-label', 'Abertura de ' + nome); a.innerHTML = '<span class="av-fundo"></span><div class="ab-marca"><img alt="" class="ab-logo" width="96" height="96"><span class="ab-nome"><b></b><small></small></span></div>';
@@ -75,7 +77,7 @@
   }
   // cor das faíscas e pétalas: a da logo, se aparecer em cima do fundo
   function luz(m, f) { if (!hex(m.cor)) return ''; var L = function (c) { var n = parseInt(c.slice(1), 16); return (n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114; }; return Math.abs(L(m.cor) - L(f)) > 45 ? m.cor : ''; }
-  window.HRAbertura = { mostra: mostra, animado: animado, nome: function () { } };
+  window.HRAbertura = { escura: function (c, k) { if (!hex(c)) return '#17181b'; var n = parseInt(c.slice(1), 16), f = function (v) { return ('0' + Math.round(v * (k || .2) + 7).toString(16)).slice(-2); }; return '#' + f(n >> 16) + f(n >> 8 & 255) + f(n & 255); }, mostra: mostra, vez: vez, animado: animado, nome: function () { } };
   var mi = window.MARCA_INI; var lm = document.querySelector('#abertura .ab-logo'); if (mi && !mi.logo && lm) lm.src = iniciais(mi.nome || '', mi.cor, mi.amb, casa.tema);
   liga(document.getElementById('abertura'), mi ? { som: mi.som || casa.som, anim: mi.anim || casa.anim, tema: mi.tema || casa.tema, luz: luz(mi, hex(mi.amb) ? mi.amb : hex(mi.cor) ? mi.cor : '#26272b') } : {});
 })();

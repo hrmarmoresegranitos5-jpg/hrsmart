@@ -615,6 +615,7 @@ PG.ajustes = () => {
   const c = D.cfg;
   $('#main').innerHTML = `<div class="ini-g"><div class="pilha"><div class="card"><h3>Dados da loja</h3><div class="grade">${campo('loja', 'Nome da loja', c.loja)}${campo('dono', 'Dono', c.dono)}${campo('zap', 'WhatsApp da loja', c.zap, { im: 'tel' })}${campo('insta', 'Instagram (sem @)', c.insta)}${campo('cid', 'Cidade', c.cidade)}${campo('cor', 'Cor da marca', c.cor, { tipo: 'color' })}${campo('slogan', 'Frase da vitrine', c.slogan, { full: true })}${campo('verso', 'Frase no recibo', c.verso, { full: true })}${campo('meta', 'Meta de vendas do mês (R$)', fmtN(c.metaMes), { im: 'decimal' })}${campo('gsemi', 'Garantia de seminovo (meses)', c.garantiaSemi, { im: 'numeric' })}</div><button class="bt pri" id="ajS" style="margin-top:12px">Salvar</button></div>
       <div class="card"><h3>Datas especiais</h3>${NT.linha()}</div>
+      ${window.HRDetalhes ? '<div class="card"><h3>Detalhes do aplicativo</h3><p class="suave" style="margin-top:0">Som e animação de quando o sistema abre.</p><button class="bt" id="ajDet">Escolher</button></div>' : ''}
       <div class="card"><h3>Vitrine online</h3><p class="suave" style="margin-top:0">Os clientes veem os aparelhos disponíveis com preço e parcelas, e chamam no WhatsApp. Coloque o link na bio do Instagram.</p><div class="ent"><div class="ent-qr">${qrSvg(linkVitrine(), { margem: 2 })}</div><div><code class="link-dono">${esc(linkVitrine())}</code><div class="barra-ferr" style="margin-top:10px"><button class="bt" id="ajCop">${ic('copiar')} Copiar link</button><a class="bt pri" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')} Abrir</a></div></div></div></div></div>
     <div class="card"><h3>Taxas da maquininha</h3><p class="suave" style="margin-top:0">Coloque as taxas da sua maquininha. Com o repasse ligado, o sistema calcula a parcela para você receber o valor certinho.</p>
       <label class="ck"><input type="checkbox" id="ajRep" ${c.repassa ? 'checked' : ''}><span>Repassar os juros do cartão para o cliente</span></label>
@@ -625,10 +626,14 @@ PG.ajustes = () => {
   $('#ajS').onclick = () => { Object.assign(c, { loja: val(document, 'loja') || c.loja, dono: val(document, 'dono'), zap: zap(val(document, 'zap')), insta: val(document, 'insta').replace('@', ''), cidade: val(document, 'cid'), cor: val(document, 'cor'), slogan: val(document, 'slogan'), verso: val(document, 'verso'), metaMes: num(val(document, 'meta')), garantiaSemi: +val(document, 'gsemi') || 3 }); LS.setItem('cel_loja', c.loja); LS.setItem('cel_cor', c.cor); salvar(); aplicarCor(c.cor); toast('Salvo'); repinta(); };
   $('#ajT').onclick = () => { $$('[data-tx]').forEach(i => { c.taxas[+i.dataset.tx] = num(i.value); }); c.repassa = $('#ajRep').checked; c.semJurosAte = +val(document, 'sj'); c.maxParc = +val(document, 'mx'); salvar(); toast('Taxas salvas'); };
   $('#ajCop').onclick = () => copiar(linkVitrine());
+  $('#ajDet')?.addEventListener('click', () => detalhesApp());
   $('#ajR').onclick = () => { if (confirm('Apagar tudo e começar de novo?')) { LS.removeItem(CH); location.reload(); } };
 };
 
 APRES = ligarApresentacao({ ir: p => { pilha.slice().forEach(m => m.fechar()); if (p !== pag) ir(p); }, redesenha: pintaCard, nome: esc(D.cfg.loja) });
+const marcaAb = () => ({ nome: D.cfg.loja, sub: D.cfg.cidade || '', cor: D.cfg.cor, amb: window.HRAbertura?.escura(D.cfg.cor, .16), tema: 'celulares', som: D.cfg.somAb || HRModelo.som, anim: D.cfg.animAb || HRModelo.anim });
+if (window.HRAbertura && window.top === window) HRAbertura.mostra(marcaAb(), HRAbertura.vez('cel_ab'));
+const detalhesApp = () => modal({ titulo: 'Detalhes do aplicativo', corpo: HRDetalhes.html({ marca: marcaAb, salva: async d => { Object.assign(D.cfg, d); salvar(); } }) });
 shell(); NT.aplica();
 if (window.top === window) setTimeout(() => APRES?.convite(), 900);
 addEventListener('hashchange', () => { const p = location.hash.slice(1); if (TIT[p] && p !== pag) { pilha.slice().forEach(m => m.fechar()); ir(p); } });

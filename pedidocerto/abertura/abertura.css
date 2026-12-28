@@ -1,0 +1,41 @@
+/* Princípio 55 / Biblioteca 114 — abertura do app: marca → entrada */
+.ab{position:fixed;inset:0;z-index:500;overflow:hidden;background:radial-gradient(120% 80% at 50% 35%,#2a2722 0%,#141311 60%,#0d0c0b 100%);color:#f4ecdc;transition:height .8s cubic-bezier(.65,0,.25,1),opacity .25s;height:100vh;height:100dvh}
+.ab-marca{position:absolute;left:50%;top:44%;display:flex;flex-direction:column;align-items:center;gap:18px;transform:translate(-50%,-50%);transition:all .8s cubic-bezier(.65,0,.25,1)}
+.ab-logo{position:relative;z-index:1;width:96px;height:96px;border-radius:var(--canto-c,22px);opacity:0;transform:scale(.6) rotate(-14deg);transition:transform .6s cubic-bezier(.3,1.5,.5,1) .25s,opacity .3s .25s,width .8s,height .8s}
+.ab-anel{position:absolute;top:-14px;width:124px;height:124px;left:50%;margin-left:-62px}
+.ab-anel i{position:absolute;inset:0;border-radius:50%;border:2.5px solid transparent;opacity:0;transition:transform .55s cubic-bezier(.3,1.2,.5,1),opacity .25s}
+.ab-anel i:first-child{border-top-color:#c9a96e;border-left-color:#c9a96e;transform:translate(-70px,-40px) rotate(-120deg)}
+.ab-anel i:last-child{border-bottom-color:#c9a96e;border-right-color:#c9a96e;transform:translate(70px,40px) rotate(120deg)}
+.ab-nome{display:flex;flex-direction:column;align-items:center;gap:4px;clip-path:inset(0 100% 0 0);transition:clip-path .5s cubic-bezier(.65,0,.25,1) .7s}
+.ab-nome b{font:700 17px/1 inherit;letter-spacing:.24em}.ab-nome small{font:600 10px/1 inherit;letter-spacing:.3em;color:#c9a96e}
+.ab-1 .ab-anel i{opacity:1;transform:none}.ab-1 .ab-logo{opacity:1;transform:none}.ab-1 .ab-nome{clip-path:inset(0 0 0 0)}
+.ab-ondas{position:absolute;left:0;bottom:-2px;width:100%;height:44%;transform:translateY(105%);transition:transform .8s cubic-bezier(.65,0,.25,1)}
+.ab-ondas path{transition:d .6s cubic-bezier(.65,0,.25,1)}
+.ab-ondas .o1{fill:#3a342a}.ab-ondas .o2{fill:url(#none) #c9a96e;opacity:.85}.ab-ondas .o3{fill:var(--ab-fundo,#fdfcfa)}
+.ab-txt{position:absolute;left:24px;right:24px;bottom:calc(22% + 6px);opacity:0;transform:translateY(14px);transition:opacity .4s .55s,transform .5s cubic-bezier(.3,1.3,.5,1) .55s}
+.ab-txt h2{margin:0;font:700 clamp(26px,7vw,34px)/1.1 inherit;color:#fff;letter-spacing:-.01em}.ab-txt p{margin:6px 0 0;color:#d8cdb8;font-size:15px}
+/* fase 2: vira o topo da entrada */
+.ab-2{height:min(40vh,330px);cursor:default}
+.ab-2 .ab-ondas{transform:none}
+.ab-2 .ab-marca{left:24px;top:calc(18px + env(safe-area-inset-top));transform:none;flex-direction:row;gap:10px}
+.ab-2 .ab-logo{width:36px;height:36px;border-radius:10px}
+.ab-2 .ab-anel{opacity:0;transition:opacity .2s}
+.ab-2 .ab-nome{align-items:flex-start}.ab-2 .ab-nome b{font-size:13px}.ab-2 .ab-nome small{font-size:8px}
+.ab-2 .ab-txt{opacity:1;transform:none}
+.ab-fim{position:absolute}
+.ab-troca .ab-txt{opacity:0;transform:translateY(8px);transition:opacity .16s,transform .16s}
+.ab-nova .ab-ondas .o1{d:path("M0 55 C110 110 190 20 270 75 S370 95 400 50 V160 H0Z")}
+.ab-nova .ab-ondas .o2{d:path("M0 85 C100 130 180 50 280 100 S370 110 400 80 V160 H0Z")}
+.ab-sai{opacity:0;pointer-events:none}
+.ab-reduz,.ab-reduz *{transition:none!important}
+body.ab-login{--ab-fundo:#fdfcfa}
+body.ab-login #loginCard{position:relative;z-index:501;margin-top:calc(min(40vh,330px) - 56px)!important;animation:ab-sobe .6s cubic-bezier(.3,1.2,.5,1) .35s both}
+body.ab-login #loginCard .login-logo,body.ab-login #loginCard>.eyebrow{display:none}
+body.ab-login .site-header,body.ab-login header.top{visibility:hidden}
+@keyframes ab-sobe{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@media (prefers-color-scheme:dark){body.ab-login{--ab-fundo:#0f0f10}}
+@media (min-width:900px){.ab-2{height:300px}.ab-2 .ab-txt{left:50%;right:auto;width:min(520px,90vw);transform:translateX(-50%)}.ab-2 .ab-marca{left:max(24px,calc(50% - 260px))}body.ab-login #loginCard{margin-top:196px!important;max-width:520px;margin-left:auto;margin-right:auto}}
+@media (prefers-reduced-motion:reduce){body.ab-login #loginCard{animation:none}}
+.ab-nome b,.ab-nome small{white-space:nowrap}
+.ab-fim .ab-txt{transition-delay:0s,0s}
+body.ab-login #loginCard{animation-delay:.6s}
