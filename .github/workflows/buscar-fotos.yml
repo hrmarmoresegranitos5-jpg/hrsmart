@@ -56,7 +56,7 @@ jobs:
                           cred.write(f"{k}_{n}.jpg | {lic} | {autor} | {ii.get('descriptionurl')}\n"); n += 1
                       except Exception as e: print('foto falhou', k, e)
                       time.sleep(1)
-                  print('OK', k, n); time.sleep(1)
+                  print('OK', k, n); time.sleep(6)
           PY
       - name: Salvar no ramo midia-busca
         run: |

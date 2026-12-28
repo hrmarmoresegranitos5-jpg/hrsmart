@@ -1,45 +1,22 @@
 # Fotos livres para os produtos do Barão Chopp Bar que estavam sem foto (Wikimedia Commons, só licença livre)
-hei | Heineken bottle
-heizero | Heineken 0.0
-spaten | Spaten Bier
-stella | Stella Artois bottle
-longneck | beer bottles
-gintrop | gin tonic cocktail
-mule | Moscow mule
-fitz | gin cocktail lemon
-wsour | whiskey sour
-negroni | Negroni cocktail
-redl | strawberry lemonade
-soda | Italian soda
-megab | churrasco misto
-caldo | caldinho feijão
-caldo2 | bean soup bowl
-pastel | pastel frito
-kibe | kibbeh fried
-frango | frango à passarinho
-queijo | queijo coalho
-abac | grilled pineapple
-abac2 | pineapple slices
-espeto | churrasquinho espeto
-espeto2 | beef skewers grill
-efra | chicken skewers
-sgoi | guava juice
-sace | acerola juice
-sace2 | strawberry juice glass
-coco | coconut water
-lata | soft drink cans
-coca | Coca-Cola bottle
-guarana | Guaraná Antarctica
-pepsi | Pepsi bottle
-h2oh | lemon water bottle
-agua | bottled water
-aguag | sparkling water glass
-buch | Buchanan's whisky
-oldpar | Old Parr
-red | Johnnie Walker Red Label
-cachaca | cachaça bottles
-whisky | whisky glass
-campari | Campari bottle
-paratudo | herbal liqueur bottle
-vinho | red wine bottle
-casillero | Casillero del Diablo wine
+hei | Heineken beer
+hei2 | Heineken glass
+spaten | Spaten beer
+stella | Stella Artois beer
+negroni | Negroni
+wsour | whisky sour drink
+gintrop | orange cocktail glass ice
+soda | green soda drink glass
+coca | Coca-Cola glass bottle
+guarana | Guaraná soda
+agua | water bottle plastic
+aguag | carbonated water glass
+buch | Scotch whisky bottle
+red | Johnnie Walker bottle
+cachaca | cachaça
+campari | Campari
+espeto | shish kebab grill
+espeto2 | anticucho
+queijo | grilled cheese skewer
+garrafa | bitters bottle
+whisky | whisky tumbler
