@@ -6,7 +6,7 @@ for (const f of ['index.html', 'privacidade.html', 'manifest.json', 'monte.js', 
 // a mesma junção do servidor vai para o aparelho: o que chegou enquanto ele enviava não se perde
 fs.writeFileSync(path.join(para, 'juntar.js'), '(function(module){' + fs.readFileSync(path.join(raiz, '..', 'desktop-pedidocerto', 'mesclar.js'), 'utf8') + '\nwindow.PCJunta=module.exports.merge3;})({});\n');
 // noite de exemplo das lojas de treino (marcas.js)
-fs.copyFileSync(path.join(raiz, '..', 'desktop-pedidocerto', 'exemplo.js'), path.join(para, 'exemplo.js'));
+fs.copyFileSync(path.join(raiz, '..', 'desktop-pedidocerto', 'exemplo.js'), path.join(para, 'exemplo.js')); fs.copyFileSync(path.join(raiz, '..', 'desktop-pedidocerto', 'palco.js'), path.join(para, 'palco.js'));
 // logo, ícones e prévia das lojas reais (o .js de lojas/ é só da demonstração)
 fs.mkdirSync(path.join(para, 'lojas')); for (const f of fs.readdirSync(path.join(de, 'lojas'))) if (/\.(jpg|png)$/.test(f)) fs.cpSync(path.join(de, 'lojas', f), path.join(para, 'lojas', f));
 // kit comum que o marca-pc.js carrega (vidro jateado e cores da logo)

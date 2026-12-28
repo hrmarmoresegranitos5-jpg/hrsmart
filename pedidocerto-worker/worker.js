@@ -72,7 +72,7 @@ async function tela(r, env, u, req) {
   const M = MARCAS[d.pc.loja], og = (p, v) => { html = html.replace(new RegExp(`(<meta (?:property|name)="${p}" content=")[^"]*`), (_, a) => a + esc(v)); };   // prévia do link no WhatsApp com a loja, não com o Pedido Certo
   og('og:site_name', d.nome); og('og:title', 'Cardápio · ' + d.nome); og('og:description', M && M.desc || 'Veja o cardápio e faça o seu pedido.'); og('description', M && M.desc || 'Veja o cardápio e faça o seu pedido.');
   if (M) { og('og:image', d.pc.lan + M.previa); html = html.replace('href="icons/app-180.png"', `href="${M.icone}180.png"`).replace('href="icons/app-192.png"', `href="${M.icone}192.png"`); }
-  const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SEG }); for (const c of r.headers.getSetCookie()) h.append('Set-Cookie', c);
+  const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SEG, ...(d.pc.treino ? { 'X-Frame-Options': 'SAMEORIGIN' } : {}) }); /* loja de treino mostra os celulares da equipe dentro da própria tela (palco.js) */ for (const c of r.headers.getSetCookie()) h.append('Set-Cookie', c);
   return new Response(req.method === 'HEAD' ? null : html, { headers: h });
 }
 

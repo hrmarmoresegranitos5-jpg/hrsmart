@@ -1,0 +1,28 @@
+# Noite de exemplo: celulares dos garçons em Garçom, TV ou impressora em Cozinha, em tempo real, sem misturar sessão. Antes: como em dono-gmail.py. Uso: python3 teste/palco.py [pasta]
+s=open('teste/dono-gmail.py').read();j=s.index('\nasync def m():\n');exec(s[:j]);cab=s[j:s.index("    x=await ap(K['bom']);await x.goto")]
+corpo='''
+    d=await ap(K['ruim'],1536,784);await d.goto(B+'/barao-treino/dono');await d.click('#g');await d.wait_for_url('**/barao-treino/?instalar*',timeout=20000);await d.wait_for_timeout(5000);await d.evaluate("document.querySelector('#hrin .in-x')?.click();document.querySelector('.pv-p[data-id]').click();closeModal();ui.pdv.cart=[montaItem(S.produtos.find(p=>p.id==='ba-agua'),2)];render()")
+    await d.click('#demo button[data-v=garcom]');await d.wait_for_timeout(6500);fr=[x for x in d.frames if 'palco=garcom' in x.url];ok('dois celulares, já com cada garçom',len(fr)==2 and [await x.evaluate("ui.gar.user") for x in fr]==['Ana','João'])
+    ok('mostra as mesas, sem menu nem pedir PIN',all(['Achar pelo número' in await x.inner_text('#app') and not await x.locator('#demo').is_visible() for x in fr]));ok('quadro não faz o movimento',all([await x.evaluate("!document.querySelector('#exQ')&&!window.PCPalco") for x in fr]));await f(d,'pa1')
+    igual=0;vs=set()
+    for k in range(8):
+      await d.wait_for_timeout(3000);q="JSON.stringify(S.mesas.map(m=>m.status))+S.pedidos.map(p=>p.id+p.itens.map(i=>i.status+(i.leva||'')).join()).join('|')";a=await d.evaluate(q);await d.wait_for_timeout(350);b2=await d.evaluate(q);c=[await x.evaluate(q) for x in fr];vs.add(b2);igual+=all(y in(a,b2) for y in c)
+    ok('informação igual e em tempo real',igual>=6 and len(vs)>3 or (igual,len(vs)));await f(d,'pa2')
+    await d.evaluate("document.querySelector('#exQ [data-x=para]').click()");await d.wait_for_timeout(800);await d.evaluate("S.chamados.forEach(c=>c.ok=true);S.chamados.push({id:'tst1',mesa:S.mesas.find(m=>m.status==='aberta'&&!m.cmd).n,tipo:'garcom',em:Date.now(),ok:false});save()");await d.wait_for_timeout(1200);await fr[1].evaluate("PCAtende.vou('tst1')");await d.wait_for_timeout(900)
+    ok('tocou no celular do João: o caixa e a Ana sabem',await d.evaluate("S.chamados.find(c=>c.id==='tst1').por")=='João' and await fr[0].evaluate("S.chamados.find(c=>c.id==='tst1').por")=='João');ok('legenda mostra','Indo atender' in await d.inner_text('.pl-c[data-n="João"] p'))
+    ok('sessões separadas: a venda do caixa continua',await d.evaluate("ui.pdv.cart.length===1&&SS.getItem('pc_view')==='garcom'") and await d.evaluate("JSON.parse(sessionStorage.getItem('pc_pdv')).cart.length")==1)
+    await d.evaluate("document.querySelector('#exQ [data-x=para]').click()");await d.click('#demo button[data-v=cozinha]');await d.wait_for_timeout(5500);tv=[x for x in d.frames if 'palco=tv' in x.url];ok('TV sem corte',await tv[0].evaluate("innerWidth===1920&&innerHeight===1080") and await d.evaluate("(()=>{const f=document.querySelector('.pl-tv'),i=f.firstElementChild.getBoundingClientRect();return Math.abs(i.width-f.clientWidth)<2&&Math.abs(i.height-f.clientHeight)<2})()"));ok('TV com os pedidos',len(tv)==1 and await tv[0].evaluate("ui.coz.tv===1&&document.querySelectorAll('.kc').length>1"));await f(d,'pa3')
+    await d.click('#palco [data-pl=imp]');await d.wait_for_timeout(600);n=await d.evaluate("document.querySelectorAll('.pl-m').length");ok('duas impressoras com comandas',n==2 and await d.locator('.pl-p').count()>3);p0=await d.evaluate("document.querySelector('.pl-p').innerText")
+    for _ in range(12):
+      await d.wait_for_timeout(2000)
+      if await d.locator('.pl-p.nova').count():break
+    await d.wait_for_timeout(700);await f(d,'pa4');ok('comanda nova sai sozinha',await d.locator('.pl-p.nova').count()>0);ok('não abre janela de impressão',await d.evaluate("!document.querySelector('iframe[aria-hidden]')"))
+    await d.emulate_media(color_scheme='light');await d.wait_for_timeout(500);await f(d,'pa5');await d.click('#demo button[data-v=garcom]');await d.wait_for_timeout(2500);await f(d,'pa6');await d.set_viewport_size({'width':1366,'height':768});await d.wait_for_timeout(500);ok('cabe em 1366x768',await d.evaluate("[...document.querySelectorAll('.pl-c')].every(c=>{const r=c.getBoundingClientRect();return r.right<=innerWidth&&r.bottom<=innerHeight&&r.left>=210})"));await d.click('#demo button[data-v=cozinha]');await d.wait_for_timeout(400)
+    await d.reload();await d.wait_for_timeout(4500);ok('lembra a escolha',await d.evaluate("ui.view==='cozinha'&&!document.querySelector('[data-cena=cozinha-imp]').hidden"))
+    await d.click('#palco [data-pl=aqui]');await d.wait_for_timeout(500);ok('Usar nesta tela abre a cozinha normal',await d.locator('#app .kc').first.is_visible());await d.click('#plVolta');await d.wait_for_timeout(400);ok('volta para a TV',await d.evaluate("!document.querySelector('[data-cena=cozinha-tv]').hidden"));await d.click('#demo button[data-v=caixa]');await d.wait_for_timeout(400);ok('no caixa o palco some',await d.evaluate("document.querySelector('#palco').hidden") and await d.locator('.pdv').is_visible())
+    await d.set_viewport_size({'width':390,'height':844});await d.evaluate("setView('garcom')");await d.wait_for_timeout(500);ok('no celular nada muda',await d.evaluate("document.querySelector('#palco').hidden&&!document.documentElement.classList.contains('no-palco')&&!document.querySelector('#plVolta')"))
+    r=await d.evaluate("fetch('./').then(r=>r.headers.get('x-frame-options'))");ok('outro site não consegue abrir em quadro',r=='SAMEORIGIN')
+    ok('sem erro',not er or er[:5]);await b.close()
+asyncio.run(m())
+'''
+exec(cab+corpo.lstrip('\n'))
