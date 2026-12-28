@@ -26,7 +26,9 @@ jobs:
           curl -fsS -o /dev/null -w 'tela pelo navegador: %{http_code}\n' http://localhost:6080/vnc.html
           docker stats --no-stream --format 'memória: {{.MemUsage}}' barbearia
           docker restart -t 15 barbearia
-          docker exec barbearia node /tmp/t.mjs 2
+          docker exec barbearia node /tmp/t.mjs reiniciou
+          docker kill barbearia && docker start barbearia   # queda de energia
+          docker exec barbearia node /tmp/t.mjs caiu
       - name: O que o programa disse
         if: failure()
         run: docker logs --tail 60 barbearia
