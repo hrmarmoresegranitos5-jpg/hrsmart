@@ -1149,6 +1149,7 @@ function pcComeca(s){const i=PC.inicio;if((!i.ramo||i.ramo==='lanchonete')&&wind
   if(i.ramo==='bar'&&s.loja.modulos){s.loja.modulos.happy=false;s.produtos.forEach(p=>{delete p.hh});}   // happy hour de exemplo não vale numa loja de verdade
   const M=i.marca;if(M){s.loja.cor=M.cor;Object.assign(s.loja,M.loja||{});s.marca={img:{logo:M.logo}};if(M.produtos)s.produtos=JSON.parse(JSON.stringify(M.produtos));}   // programa feito para uma loja (desktop-pedidocerto/lojas.js)
   if(i.garcom)s.garcons=[{nome:i.garcom.nome,pin:i.garcom.pin}];
+  if(i.exemplo){s.exemplo=1;s.garcons=[{nome:'Ana',pin:'1111'},{nome:'João',pin:'2222'}];}   // noite de exemplo (desktop-pedidocerto/exemplo.js)
   try{SS.setItem('pc_dono','1')}catch(e){}return s;}
 const RM=()=>window.PCRamos&&!CHURR()&&PCRamos.R[S.loja.ramo]||null;   // dados do ramo (ramos.js)
 if(!window.MARCA_PRODS&&!(S.marca&&S.marca.img&&S.marca.img.logo)&&!window.MARCA_IMG&&!CHURR())document.documentElement.classList.add('limpo'); // vitrine neutra até a loja pôr a marca dela
@@ -1342,7 +1343,7 @@ function pedirPin(titulo,dica,reg,ok){
   const m=travado();if(m)return toast('Muitas tentativas. Tente de novo em '+plural(m,'minuto'));
   modal(`<h3>${esc(titulo)}</h3><p class="mut small">${esc(dica)}</p><form onsubmit="return false"><input id="pinv" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN" style="font-size:22px;letter-spacing:6px;text-align:center"><button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" id="pinok">Confirmar</button></form>`);
   // demonstração: o PIN já vem preenchido, quem abriu o link só confirma
-  const demo=DEMO_PC?/dono/.test(titulo)?'1234':/Ana$/.test(titulo)?'1111':/João$/.test(titulo)?'2222':'':'';if(demo){$('#pinv').value=demo;const q=$('#mbox p');if(q)q.textContent='Na demonstração o PIN já vem preenchido. É só confirmar.';}
+  const demo=DEMO_PC||(S.exemplo&&PC.equipe)?/dono/.test(titulo)?'1234':/Ana$/.test(titulo)?'1111':/João$/.test(titulo)?'2222':'':'';if(demo){$('#pinv').value=demo;const q=$('#mbox p');if(q)q.textContent='Na demonstração o PIN já vem preenchido. É só confirmar.';}
   setTimeout(()=>$('#pinv')&&(demo?$('#pinok'):$('#pinv')).focus(),50);
   $('#pinok').onclick=async()=>{const v=$('#pinv').value;if(!v)return;$('#pinok').textContent='Conferindo…';
     if(await conferePin(v,reg)){limpaErros();closeModal();ok();}

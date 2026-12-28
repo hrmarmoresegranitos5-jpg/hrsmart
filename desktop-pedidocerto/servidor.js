@@ -117,7 +117,7 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
     if (!eq && !c.cli) { const n = crypto.randomBytes(16).toString('hex'); c.cli = resumo(n); res.setHeader('Set-Cookie', `pc_cli=${n}; Path=/; Max-Age=15552000; HttpOnly; SameSite=Lax`); }
     const pc = { lan: enderecoLan(), equipe: eq, notebook: local(req), linkEquipe: local(req) ? linkEquipe() : undefined, inicio: ini && local(req) ? ini : undefined, ver, estado: eq ? S : visao(S, c), ...(eq ? {} : { nuvem: 1, local: 1, loja: 'notebook' }) };
     const marca = fs.existsSync(path.join(pastaDados, 'marca.js')) ? '<script src="marca.js"></script>' : '';
-    const inj = `<script>window.PC_LOCAL=${JSON.stringify(pc).replace(/</g, '\\u003c')};</script>${eq ? '' : '<script src="juntar.js"></script>'}${marca}`;
+    const inj = `<script>window.PC_LOCAL=${JSON.stringify(pc).replace(/</g, '\\u003c')};</script>${eq ? '' : '<script src="juntar.js"></script>'}${marca}${pronta && eq ? '<script src="exemplo.js"></script>' : ''}`;
     const i = html.indexOf('<script src="nuvem.js');   // antes do nuvem.js: é ele que traz o Pix com a chave da loja
     html = i >= 0 ? html.slice(0, i) + inj + '\n' + html.slice(i) : html.replace('</head>', inj + '</head>');
     res.writeHead(200, { 'Content-Type': TIPOS['.html'], 'Cache-Control': 'no-store' }); res.end(html);
@@ -165,13 +165,23 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
         if (rota === '/api/comecar' && req.method === 'POST') {
           if (!local(req) || !licenca.permitido() || !falta()) return json(res, 403, { erro: 'Abra o programa de novo.' });
           if (!/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 415, { erro: 'tipo' });
-          const d = await corpo(req), nome = pronta ? pronta.nome : String(d.nome || '').trim().replace(/\s+/g, ' ').slice(0, 60), pin = String(d.pin || '');
+          const d = await corpo(req);
+          if (pronta && d.exemplo) { ini = { nome: pronta.nome, pin: '1234', ramo: pronta.ramo, marca: pronta.marca, exemplo: 1 }; fs.writeFileSync(arqIni, JSON.stringify(ini)); return json(res, 200, { ok: true }); }
+          const nome = pronta ? pronta.nome : String(d.nome || '').trim().replace(/\s+/g, ' ').slice(0, 60), pin = String(d.pin || '');
           const gar = String(d.garcom || '').trim().replace(/\s+/g, ' ').slice(0, 30), gpin = String(d.garcomPin || '');
           if (nome.length < 2) return json(res, 200, { erro: 'Escreva o nome da loja.' });
           if (!/^\d{4,6}$/.test(pin)) return json(res, 200, { erro: 'O PIN precisa ter de 4 a 6 números.' });
           if (gar && !/^\d{4,6}$/.test(gpin)) return json(res, 200, { erro: 'O PIN do garçom precisa ter de 4 a 6 números.' });
           if (gar && gpin === pin) return json(res, 200, { erro: 'O PIN do garçom tem que ser diferente do PIN do dono.' });
           ini = { nome, pin, ramo: pronta ? pronta.ramo : /^[a-z]{3,20}$/.test(d.ramo || '') ? d.ramo : 'lanchonete', ...(pronta ? { marca: pronta.marca } : {}), ...(gar ? { garcom: { nome: gar, pin: gpin } } : {}) }; fs.writeFileSync(arqIni, JSON.stringify(ini));
+          return json(res, 200, { ok: true });
+        }
+        // sai da noite de exemplo: guarda uma cópia e volta para a tela de criar os PINs. Só vale para a noite de exemplo, nunca para uma loja de verdade
+        if (rota === '/api/de-verdade' && req.method === 'POST') {
+          if (!local(req) || !S || !S.exemplo || !/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 403, { erro: 'não é a noite de exemplo' });
+          const c = path.join(pastaDados, 'copias'); fs.mkdirSync(c, { recursive: true }); fs.writeFileSync(path.join(c, 'noite-de-exemplo.json'), JSON.stringify(S));
+          clearTimeout(gravarT); S = null; ini = null; ver++; historico.clear(); for (const f of [arq, arqIni]) fs.rmSync(f, { force: true });
+          chave = crypto.randomBytes(16).toString('hex'); fs.writeFileSync(arqChave, chave); for (const x of conexoes) { try { x.res.end(); } catch (e) {} }   // celular da apresentação não entra na loja de verdade
           return json(res, 200, { ok: true });
         }
         if (!licenca.permitido() || falta() || (ini && !local(req))) {

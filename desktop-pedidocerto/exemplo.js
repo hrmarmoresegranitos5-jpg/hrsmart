@@ -1,0 +1,77 @@
+/* Noite de exemplo do programa feito para uma loja (lojas.js): enche o sistema com mesas, pedidos, vendas e clientes inventados para apresentar.
+   Só existe no programa do Windows. Tudo aqui é apagado em "Usar de verdade": o servidor guarda uma cópia e a loja nasce limpa. */
+(function () {
+  'use strict';
+  const MINUTO = 6e4, DIA_ = 864e5, HORA = 36e5;
+  // o que sai mais num bar (peso no sorteio): caneca vende muito mais que garrafa de uísque
+  const PESO = { 'ba-caneca': 26, 'ba-copo': 14, 'ba-hei330': 9, 'ba-hei600': 9, 'ba-spaten': 7, 'ba-stella': 4, 'ba-brahma': 9, 'ba-amstel': 5, 'ba-gintonica': 4, 'ba-gintrop': 4, 'ba-azul': 4, 'ba-mule': 4, 'ba-caip': 7, 'ba-cmar': 4, 'ba-cmor': 5, 'ba-negroni': 2, 'ba-csol': 6, 'ba-megab': 3, 'ba-batata': 9, 'ba-pastel': 6, 'ba-kibe': 5, 'ba-frango': 6, 'ba-queijo': 5, 'ba-epic': 5, 'ba-ealc': 6, 'ba-efra': 5, 'ba-lata': 8, 'ba-agua': 8, 'ba-slar': 3, 'ba-redbull': 3, 'ba-oldpar': .15, 'ba-red': .2, 'ba-vcas': .3 };
+  const rnd = n => Math.floor(Math.random() * n), P = id => S.produtos.find(p => p.id === id);
+  const urna = () => { const l = []; for (const [id, w] of Object.entries(PESO)) { const p = P(id); if (p) l.push([p, w]); } const t = l.reduce((a, x) => a + x[1], 0); return () => { let r = Math.random() * t; for (const [p, w] of l) if ((r -= w) <= 0) return p; return l[0][0]; }; };
+  const linha = (id, q, quem, st, op) => ({ ...montaItem(P(id), q, { op: op || [] }), ...(quem ? { quem } : {}), status: st || 'novo' });
+
+  function vendas() {
+    const sorteia = urna(), fs = ['Pix', 'Pix', 'Pix', 'Cartão', 'Cartão', 'Dinheiro'], t = Date.now(), gs = S.garcons.map(g => g.nome), l = [];
+    const uma = em => {
+      const m = new Map(); for (let k = 0, n = 2 + rnd(4); k < n; k++) { const p = sorteia(); m.set(p, (m.get(p) || 0) + (p.preco < 16 && Math.random() < .5 ? 2 : 1)); }
+      const itens = [...m].map(([p, q]) => ({ nome: p.nome, qtd: q, valor: p.preco * q, opc: '' })), sub = itens.reduce((a, i) => a + i.valor, 0), serv = Math.round(sub * S.loja.taxa) / 100, total = Math.round((sub + serv) * 100) / 100;
+      l.push({ id: 'ex' + l.length + uid(), demo: 1, tipo: 'mesa', ref: 'Mesa ' + (1 + rnd(12)), em, sub, serv, taxa: 0, total, garcom: gs[rnd(gs.length)] || '', entregador: '', nota: Math.random() < .3 ? (Math.random() < .8 ? 5 : 4) : 0, itens, formas: [{ forma: fs[rnd(fs.length)], valor: total }] });
+    };
+    for (let d = 29; d >= 1; d--) { const dow = new Date(ini(d)).getDay(), n = (dow === 5 || dow === 6 ? 34 : dow === 0 ? 24 : 13) + rnd(7); for (let k = 0; k < n; k++) uma(ini(d) + (17 + Math.random() * 6.9) * HORA); }
+    // hoje: sempre tem movimento até agora, seja qual for a hora da apresentação; ontem até esta hora, um pouco menos, para a comparação fazer sentido
+    const desde = Math.max(ini(0) + 5 * MINUTO, t - 5 * HORA), n = 24; for (let k = 0; k < n; k++) uma(desde + Math.random() * (t - desde - 2 * MINUTO)); for (let k = 0; k < n - 4; k++) uma(desde - DIA_ + Math.random() * (t - desde - 2 * MINUTO));
+    return l.sort((a, b) => a.em - b.em);
+  }
+
+  function noite() {
+    const L = S.loja, t = Date.now(), dia = d => { const x = new Date(PCBar.noite() + 'T12:00'); x.setDate(x.getDate() + d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    Object.assign(L, { respeitarHorario: false, pausado: false, minimo: 0, whats: L.whats || '', pixChave: L.pixChave || '', happy: { dias: [0, 1, 2, 3, 4, 5, 6], ini: '17:00', fim: '19:00' },
+      shows: [{ id: 'ex1', d: dia(0), h: '20:00', nome: 'Voz e violão', couvert: 10 }, { id: 'ex2', d: dia(3), h: '21:00', nome: 'Noite do forró', couvert: 15 }] });
+    const m = L.modulos = { ...(L.modulos || {}) }; for (const k of ['happy', 'comandas', 'shows', 'qrmesa', 'libcel', 'garrecebe', 'notamesa', 'oferece', 'estoque', 'clientes', 'entregadores', 'maior18', 'cozcaixa']) m[k] = true; m.calc = m.quente = m.encomendas = false;
+    [['ba-caneca', 8], ['ba-copo', 7], ['ba-caip', 8]].forEach(([id, v]) => { const p = P(id); if (p) p.hh = v; });
+    S.entregadores = [{ nome: 'Zé', tel: '' }]; S.mesas.forEach(x => { x.status = 'livre'; x.abertaEm = 0; x.garcom = ''; x.serv = true; delete x.couv; delete x.contaEm; });
+    Object.assign(S, { pedidos: [], pagamentos: [], chamados: [], registro: [], espera: [], fones: [], rascunhos: {}, vendas: vendas(), clientes: {} });
+    let id = 4100; const abre = (n, min, gar, origem, itens) => {
+      const x = S.mesas.find(q => q.n === n); if (x.status === 'livre') Object.assign(x, { status: 'aberta', abertaEm: t - (min + 9) * MINUTO, garcom: gar });
+      const p = { id: id += 7, tipo: 'mesa', mesa: n, origem, em: t - min * MINUTO, ...(itens.some(i => i.status !== 'novo') ? { aceito: t - (min - 1) * MINUTO } : {}), itens }; try { marcaPrevisao(p); } catch (e) { } S.pedidos.push(p);
+    };
+    abre(2, 31, 'João', 'garçom João', [linha('ba-hei600', 3, '', 'entregue'), linha('ba-csol', 1, '', 'entregue', ['Pequena'])]);
+    abre(3, 9, 'Ana', 'garçom Ana', [linha('ba-ealc', 2, 'Caio', 'preparo'), linha('ba-lata', 2, 'Caio', 'entregue')]);
+    abre(5, 28, 'Ana', 'cliente', [linha('ba-caneca', 2, 'Bia', 'entregue', ['400 ml']), linha('ba-cmor', 1, 'Beto', 'entregue'), linha('ba-batata', 1, 'Beto', 'entregue', ['G (400 g)'])]);
+    abre(6, 2, 'João', 'cliente', [linha('ba-kibe', 1, 'Duda'), linha('ba-caneca', 2, 'Duda')]);
+    abre(8, 13, 'João', 'cliente', [linha('ba-azul', 1, 'Lia', 'preparo'), linha('ba-megab', 1, 'Lia', 'preparo')]);
+    abre(9, 6, 'Ana', 'garçom Ana', [linha('ba-pastel', 1, '', 'pronto'), linha('ba-copo', 2, '', 'entregue')]);
+    abre(11, 1, 'Ana', 'cliente', [linha('ba-copo', 3, 'Neto'), linha('ba-queijo', 1, 'Neto')]);
+    abre(12, 46, 'João', 'garçom João', [linha('ba-spaten', 4, '', 'entregue'), linha('ba-frango', 1, '', 'entregue')]); S.mesas.find(x => x.n === 12).status = 'conta';
+    S.chamados.push({ id: 'exc1', mesa: 2, tipo: 'garcom', em: t - MINUTO, ok: false });
+    S.pedidos.push({ id: id += 7, tipo: 'delivery', modo: 'retirada', em: t - 11 * MINUTO, aceito: t - 10 * MINUTO, origem: 'cardápio online', agendado: false, cliente: { nome: 'Rafael (exemplo)', tel: '74900000002' }, taxa: 0, desc: 0, pag: 'Pix', pago: true, etapa: 'recebido', itens: [linha('ba-megab', 1, '', 'preparo'), linha('ba-coca', 1, '', 'preparo')] });
+    const c = (k, nome, pedidos, pontos, dias) => { S.clientes['7490000000' + k] = { nome, pedidos, pontos, ultimo: t - dias * DIA_, consentimento_em: t - 60 * DIA_, ofertas_em: t - 60 * DIA_ }; };
+    c(1, 'Marina (exemplo)', 9, 62, 1); c(2, 'Rafael (exemplo)', 6, 41, 0); c(3, 'Dona Célia (exemplo)', 7, 55, 24); c(4, 'Jonas (exemplo)', 3, 18, 31);
+    const est = { 'ba-hei330': 48, 'ba-hei600': 30, 'ba-spaten': 24, 'ba-stella': 5, 'ba-brahma': 72, 'ba-amstel': 60, 'ba-lata': 40, 'ba-coca': 12, 'ba-redbull': 4, 'ba-agua': 50, 'ba-oldpar': 3, 'ba-red': 4 }; S.produtos.forEach(p => { p.estoque = est[p.id] ?? null; p.minimo = p.estoque == null ? 0 : 6; p.esgotado = false; });
+    S.exemplo = 1; S.exemploEm = t; save();
+  }
+
+  /* ---------- quadro fixo no notebook ---------- */
+  const PIN = '<p class="mut small" style="margin:0 0 12px">Na noite de exemplo: garçom <b>Ana 1111</b> ou <b>João 2222</b>. Dono <b>1234</b>.</p>';
+  function celulares() {
+    if (!PC.lan) return modal('<h3>Ligar os celulares</h3><p>O notebook não está em nenhum Wi-Fi. Ligue no Wi-Fi do bar (não precisa ter internet) e abra o programa de novo.</p>');
+    const eq = v => PC.linkEquipe.replace(/v=[a-z]+/, 'v=' + v), m = S.mesas.find(x => x.n === 5), l = [['Cliente', 'Cardápio da Mesa 5', linkMesa(m)], ['Garçom', 'Ana ou João', eq('garcom')], ['Dono', 'Vendas no celular', eq('painel')], ['Cozinha', 'Tablet ou TV', eq('cozinha')]];
+    modal(`<h3>Ligar os celulares</h3><p>Coloque o celular no <b>mesmo Wi-Fi do notebook</b> e aponte a câmera para o código.</p>${PIN}<div class="ex-qrs">${l.map(([a, b, u]) => `<div><b>${a}</b><small>${b}</small>${qrSVG(u)}</div>`).join('')}</div><p class="mut small">Não abriu? Na primeira vez o Windows pergunta se o programa pode usar a rede. Marque Redes privadas e permita.</p>`);
+  }
+  function deVerdade() {
+    modal('<h3>Começar a usar de verdade?</h3><p>Sai a noite de exemplo: mesas, pedidos, vendas, clientes e os PINs de teste. Você cria os PINs do bar na próxima tela.</p><p>O cardápio volta como veio, com os preços do bar. Uma cópia do que está aqui fica guardada.</p><button class="btn acc hr-bt3d" id="exVai" style="width:100%;min-height:52px">Começar de verdade</button><button class="btn" style="width:100%;min-height:52px;margin-top:8px" onclick="closeModal()">Continuar na noite de exemplo</button>');
+    document.getElementById('exVai').onclick = async e => { const b = e.target; b.disabled = true; b.textContent = 'Preparando…'; try { const r = await fetch('api/de-verdade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); if (!r.ok) throw 0; ['sessionStorage', 'localStorage'].forEach(k => { try { window[k].clear(); } catch (x) { } }); location.href = '/'; } catch (x) { b.disabled = false; b.textContent = 'Não deu certo. Tentar de novo'; } };
+  }
+  function quadro() {
+    const d = document.createElement('div'); d.id = 'exQ'; d.className = 'noprint'; d.innerHTML = '<b>Noite de exemplo</b><button data-x="cel">Ligar os celulares</button><button data-x="nova">Recomeçar a noite</button><button data-x="ver">Usar de verdade</button>';
+    document.getElementById('demo') ? document.getElementById('demo').append(d) : document.body.append(d);
+    d.onclick = e => { const x = e.target.dataset.x; if (x === 'cel') celulares(); if (x === 'nova') { noite(); toast('Noite de exemplo nova'); } if (x === 'ver') deVerdade(); };
+    const s = document.createElement('style'); s.textContent = `#exQ{position:fixed;left:12px;bottom:14px;width:186px;z-index:61;display:grid;gap:8px;padding:12px;border-radius:16px;border:1px solid rgba(128,128,128,.35);background:#17171a;color:#f2f2f3;font-size:14px}#exQ button{min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}#exQ button:first-of-type{background:#f2f2f3;color:#17171a}
+      @media(max-width:999px){#exQ{display:none}}.ex-qrs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:0 0 12px}.ex-qrs>div{background:#fff;color:#111;border-radius:16px;padding:12px;text-align:center;display:grid;justify-items:center}.ex-qrs small{color:#444}.ex-qrs svg{width:min(170px,100%);height:auto}`; document.head.append(s);
+  }
+  addEventListener('load', () => {
+    if (typeof S !== 'object' || !S || !S.exemplo || !PC || NUV) return;
+    if (!PC.notebook) return; quadro();
+    if (!S.exemploEm || Date.now() - S.exemploEm > 5 * HORA) { const w = setInterval(() => { if (pcIndo) return; clearInterval(w); noite(); }, 150); }   // aberto no dia seguinte: a noite recomeça, não fica com pedido de 20 horas
+  });
+  window.PCExemplo = { noite, celulares };
+})();
