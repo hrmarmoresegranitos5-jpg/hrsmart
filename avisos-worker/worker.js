@@ -100,7 +100,7 @@ async function aparelhosHR(env) { const out = []; let cursor; do { const l = awa
 async function mandarPara(env, lista, dados) {
   let ok = 0;
   await Promise.all(lista.map(async a => {
-    try { let st = await enviar(a.sub, dados, env); if (st === 429 || st >= 500) { await new Promise(r => setTimeout(r, 1500)); st = await enviar(a.sub, dados, env); } if (st >= 300) console.log('push recusado', st); if (st === 404 || st === 410) await env.AVISOS.delete(a.chave); else if (st < 300) ok++; } catch (e) { console.log('push', e); }
+    try { let st = await enviar(a.sub, dados, env); if (st === 429 || st >= 500) { await new Promise(r => setTimeout(r, 1500)); st = await enviar(a.sub, dados, env); } if (st >= 300) console.log('push recusado', st); if (st === 404 || st === 410) { await env.AVISOS.delete(a.chave); if (a.chave.startsWith('hr:')) await env.AVISOS.put('hrx:' + a.chave.slice(3), '1', { expirationTtl: 90 * 86400 }); } else if (st < 300) ok++; } catch (e) { console.log('push', e); }
   }));
   return ok;
 }
@@ -350,7 +350,8 @@ export default {
         if (rota === '/hr/teste' && b.espera) { const meus = (await aparelhosHR(env)).filter(a => a.email === email); if (!meus.length) return res({ erro: 'nenhum aparelho ligado' }, 409); ctx.waitUntil(new Promise(r => setTimeout(r, 15000)).then(() => mandarPara(env, meus, { tipo: 'cadastro', titulo: 'Cadastro', texto: 'Hugo Exemplo · Marmoraria Modelo\nÉ só um teste: o de verdade chega assim.', tag: 'hr-teste', url: './' }))); return res({ ok: true, aparelhos: meus.length }); }   // dá tempo de fechar o aplicativo e apagar a tela
         if (rota === '/hr/teste') { const n = await mandarPara(env, (await aparelhosHR(env)).filter(a => a.email === email), { tipo: 'ligado', titulo: 'Ligado', texto: 'Os avisos vão chegar assim, mesmo com o painel fechado.', tag: 'hr-teste', url: './' }); return res({ ok: true, enviados: n }); }
         const s = b.sub; if (!s?.endpoint || !s.keys?.p256dh || !s.keys?.auth) return res({ erro: 'inscrição inválida' }, 400);
-        await env.AVISOS.put(`hr:${await hash(s.endpoint)}`, '1', { metadata: { sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, email } });
+        const hs = await hash(s.endpoint); if (await env.AVISOS.get('hrx:' + hs)) return res({ ok: false, morta: true });   // endereço que o Google já recusou: o painel troca por um novo
+        await env.AVISOS.put(`hr:${hs}`, '1', { metadata: { sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, email } });
         return res({ ok: true });
       }
       // Estúdio de unhas: a página da cliente avisa que marcou. Sem login, por isso o worker confere o pedido no Firestore e o texto é montado aqui.
