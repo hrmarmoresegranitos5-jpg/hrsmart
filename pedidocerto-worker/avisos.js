@@ -50,5 +50,7 @@ export function novidades(a, b) {
       if (c.por && c.por !== v.por && !c.ok) l.push({ para: 'garcom', menos: c.por, some: 1, titulo: `${o}: ${c.por} está indo`, texto: 'Não precisa ir', tag: 'at' + c.id, v: 'garcom', ttl: 120 }); else if (c.ok && !v.por) l.push({ para: 'garcom', menos: '', some: 1, titulo: o + ': resolvido', texto: 'Não precisa ir', tag: 'at' + c.id, v: 'garcom', ttl: 120 }); } }
   if (a.pedidos !== b.pedidos) { const m = new Map(a.pedidos.map(p => [p.id, p])); for (const p of b.pedidos) { const v = m.get(p.id); if (!v || v === p || p.tipo !== 'mesa' || p.fechado) continue; const pr = x => x.itens.filter(i => i.status === 'pronto' && !i.leva).length, lv = x => (x.itens.find(i => i.status === 'pronto' && i.leva) || {}).leva;
     if (pr(p) > pr(v) && !lv(v)) l.push({ para: 'garcom', titulo: NM(p.mesa) + ': pedido pronto', texto: 'Leve à mesa', tag: 'atp' + p.id, vou: 'p' + p.id, v: 'garcom', ttl: 600 }); else if (lv(p) && !lv(v)) l.push({ para: 'garcom', menos: lv(p), some: 1, titulo: `${NM(p.mesa)}: ${lv(p)} está levando`, texto: 'Não precisa ir', tag: 'atp' + p.id, v: 'garcom', ttl: 120 }); } }
+  // o atendente mudou algo fora do Modo PDV: o dono confere na hora
+  if (a.mudancas !== b.mudancas) { const m = new Set((a.mudancas || []).map(x => x.id)); for (const x of (b.mudancas || []).filter(x => !m.has(x.id) && !x.ok)) l.push({ para: 'dono', titulo: String(x.t).slice(0, 40), texto: `${String(x.x).slice(0, 140)} · ${String(x.quem || 'Caixa').slice(0, 24)}`, tag: 'mud' + x.id, v: 'painel', ttl: 43200 }); }
   return l.slice(0, 8);
 }

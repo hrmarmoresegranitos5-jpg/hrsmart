@@ -37,12 +37,16 @@ html.hrp #demo button[data-v=painel]{order:30!important}html.hrp #demo #phIr{ord
   html.hrp body.pc-sis #demo button[data-v=painel]{margin-top:auto;opacity:.72;font-weight:500;font-size:13.5px!important;flex:none}html.hrp body.pc-sis #demo button[data-v=painel]:is(:hover,:focus-visible,.on){opacity:1}
   html.hrp #demo #exQ{position:static;order:20;width:auto;box-sizing:border-box;margin-top:auto;flex:none}html.hrp body.pc-sis #demo:has(#exQ) button[data-v=painel]{margin-top:8px}html.hrp #demo>*{flex:none}
 }
-/* gaveta.js: dinheiro do caixa */
-#mbox .gv-v{font-size:28px;font-weight:700;min-height:60px;text-align:center}.gv-b{width:100%;min-height:56px;margin-top:14px;font-size:17px}.gv-e{color:var(--bad);font-weight:600;margin:8px 0 0}#mbox .tot small{display:block;color:var(--mut);font-weight:400}
-.gv-p{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9a9a9a;margin-right:8px;vertical-align:1px}.gv-p.on{background:#22a559}
-.gv-r{padding:18px;border-radius:14px;text-align:center;font-size:26px;font-weight:700;margin:6px 0 12px;background:#e4f6ea;color:#0f5a2c}.gv-r.falta,.gv-s.falta{background:#fde7e5;color:#8f1d14}.gv-r.sobra,.gv-s.sobra{background:#fff0dc;color:#7a4300}
-.gv-l{display:flex;width:100%;min-height:52px;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}.gv-l small{display:block;color:var(--mut)}.gv-s{padding:6px 12px;border-radius:99px;font-size:14px;font-weight:600;white-space:nowrap;background:#e4f6ea;color:#0f5a2c}
-.pv-canc b,.pv-canc small{opacity:.65}.pv-canc>b{text-decoration:line-through}
+/* localizar venda, faixa do caixa e fechamento */
+.pv-lf{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pv-lf .chip{min-height:44px}
+.cxf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:4px 6px 4px 14px;margin:0 0 10px;border:1px solid var(--line);border-radius:var(--canto-i,14px);background:var(--card);font-size:14px}.cxf>span{flex:1 1 160px}.cxf .btn{min-height:44px;padding:0 12px;font-size:13.5px}.cxf .dot{flex:none}
+.cxl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}.cxl span{grid-column:1;color:var(--mut);font-size:13.5px}.cxl em{grid-column:2;grid-row:1/3;align-self:center}.cxl em,.cxr em{font-style:normal;font-weight:700;font-size:14px}.cxok{color:var(--ok)}.cxno{color:var(--bad)}
+.cxr{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;width:100%;min-height:48px;padding:6px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}.cxr b{white-space:nowrap}
+.pdv .aj-smart{margin:0 0 10px}@media(min-width:900px){.pdv .aj-smart:not(.aberto),.cxf{flex:none}}
+@media(max-width:899px){.cxr{grid-template-columns:1fr auto}.cxr em{grid-column:1;grid-row:2}}
+/* caixa e ajuda dividem a mesma linha no notebook: sobra mais altura para os produtos */
+.pv-li{display:grid;gap:10px;margin-bottom:10px}.pv-li:empty{display:none}.pv-li>*{margin:0!important}
+@media(min-width:900px){.pv-li{flex:none;grid-template-columns:1.35fr 1fr;align-items:stretch}.pv-li>:only-child,.pv-li .aj-smart.aberto{grid-column:1/-1}.pv-li .cxf{flex-wrap:nowrap}.pv-li .cxf>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 /* aviso de sem internet: abre espaço, nunca fica por cima dos botões */
 html.semnet #app{padding-top:calc(var(--semnet,50px) + 16px)}html.semnet .wrap.pdv{padding-top:4px}
 @media (min-width:900px){html.semnet body.pc-sis #pcoff{left:222px}html.semnet .wrap.pdv{height:calc(100dvh - var(--semnet,50px) - 16px)}}

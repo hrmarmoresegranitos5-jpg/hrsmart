@@ -1,0 +1,45 @@
+/* caixa.js — abrir e fechar o caixa: troco inicial, retirada, reforço e conferência às cegas (quem fecha digita o que contou e só depois vê a diferença).
+   S.caixas = [{ id, ab, fundo, por, mov:[{id,t,v,m,em}], fim, conta:{Dinheiro,Cartão,Pix}, esp:{...} }]. Só a equipe recebe (visao() do servidor não manda ao cliente).
+   Quem não quer usar não é barrado: dá para vender com o caixa fechado. */
+(function () {
+  'use strict';
+  const $$ = s => document.querySelector(s), r2 = v => Math.round(v * 100) / 100, FO = ['Dinheiro', 'Cartão', 'Pix'], lista = () => S.caixas || (S.caixas = []);
+  const num = t => { const s = String(t || '').replace(/[^\d.,]/g, ''); return r2(+(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s) || 0); };
+  const aberto = () => (S.caixas || []).find(c => !c.fim), on = () => !!window.PCPdv && PCPdv.on();
+  const entrou = (c, ate) => { const e = { Dinheiro: 0, 'Cartão': 0, Pix: 0 }; const d = x => x.em >= c.ab && x.em <= (ate || Infinity), poe = f => { e[f.forma] = r2((e[f.forma] || 0) + f.valor); };
+    // mesa conta quando PAGA, não quando a venda nasce (ao liberar a mesa). Dinheiro ainda com o entregador não está na gaveta
+    S.vendas.forEach(v => { if (v.tipo !== 'mesa' && d(v)) v.formas.forEach(f => { if (!(f.forma === 'Dinheiro' && v.tipo === 'delivery' && v.entregador && !v.prestado)) poe(f); }); }); S.pagamentos.forEach(p => { if (p.mesa != null && d(p)) poe(p); }); return e; };
+  const movs = (c, t) => r2((c.mov || []).filter(m => m.t === t).reduce((a, m) => a + m.v, 0)), gaveta = (c, e) => r2(c.fundo + e.Dinheiro + movs(c, 'reforço') - movs(c, 'retirada'));
+  const campo = (id, t, v, d) => `<label class="f" for="${id}">${t}</label><input id="${id}" inputmode="decimal" autocomplete="off" value="${v || ''}" placeholder="0,00">${d ? `<p class="mut small" style="margin:4px 0 0">${d}</p>` : ''}`;
+  const foca = id => setTimeout(() => $$(id) && $$(id).focus(), 60);
+  function faixa() {
+    if (!on()) return ''; const c = aberto();
+    return c ? `<div class="cxf"><i class="dot ok"></i><span><b>Caixa aberto</b> desde ${hhmm(c.ab)}</span><button class="btn" data-cx="mov">Retirada ou reforço</button><button class="btn" data-cx="fecha">Fechar o caixa</button></div>` : `<div class="cxf"><i class="dot bad"></i><span><b>Caixa fechado</b> Abra com o troco para conferir no fim</span><button class="btn" data-cx="abre">Abrir o caixa</button></div>`;
+  }
+  function abre() { modal(`<h3>Abrir o caixa</h3>${campo('cxF', 'Dinheiro para troco na gaveta', '', 'Se não tem troco, deixe vazio.')}<label class="f" for="cxP">Quem está no caixa</label><input id="cxP" maxlength="24" autocomplete="off" value="${esc((lista().slice(-1)[0] || {}).por || '')}"><button class="btn acc hr-bt3d" data-cx="abreok" style="width:100%;margin-top:14px;min-height:52px">Abrir</button>`); foca('#cxF'); }
+  function abreOk() { if (aberto()) { closeModal(); return toast('O caixa já está aberto'); } if (trava('cxab')) return; const c = { id: 'cx' + uid(), ab: now(), fundo: num($$('#cxF').value), por: $$('#cxP').value.trim() || 'Caixa', mov: [] }; S.caixas = [...lista(), c].slice(-400); log(`Abriu o caixa com ${brl(c.fundo)} (${c.por})`); closeModal(); save(); toast('Caixa aberto'); }
+  function mov() {
+    const c = aberto(); if (!c) return abre(); modal(`<h3>Retirada ou reforço</h3>${campo('cxV', 'Valor em dinheiro')}<label class="f" for="cxM">Motivo</label><input id="cxM" maxlength="60" autocomplete="off" placeholder="Ex.: gelo, pagar fornecedor"><div class="pv-b" style="margin-top:14px"><button class="btn" data-cx="reforço">Pôr na gaveta</button><button class="btn acc hr-bt3d" data-cx="retirada">Tirar da gaveta</button></div>
+      ${(c.mov || []).length ? `<div class="grp"><b>Já feito hoje</b>${c.mov.map(m => `<div class="tot small"><span>${hhmm(m.em)} · ${m.t === 'retirada' ? 'Tirou' : 'Pôs'}${m.m ? ' · ' + esc(m.m) : ''}</span><span>${m.t === 'retirada' ? '− ' : ''}${brl(m.v)}</span></div>`).join('')}</div>` : ''}`); foca('#cxV');
+  }
+  function movOk(t) { const c = aberto(), v = num($$('#cxV').value), m = $$('#cxM').value.trim(); if (!c) return closeModal(); if (!(v > 0)) return toast('Digite o valor'); if (t === 'retirada' && !m) return toast('Diga o motivo da retirada'); if (t === 'retirada' && v > gaveta(c, entrou(c)) + .009) return toast('Não tem tudo isso na gaveta. Confira o valor'); if (trava('cxmv')) return; c.mov = [...(c.mov || []), { id: uid(), t, v, m, em: now() }]; log(`${t === 'retirada' ? 'Tirou' : 'Pôs'} ${brl(v)} ${t === 'retirada' ? 'da' : 'na'} gaveta${m ? ': ' + m : ''}`); closeModal(); save(); toast(t === 'retirada' ? 'Retirada anotada' : 'Reforço anotado'); }
+  function fecha() {
+    const c = aberto(); if (!c) return fechamentoDia(1); const ab = S.mesas.filter(m => m.status !== 'livre').length;
+    modal(`<h3>Fechar o caixa</h3><p class="mut">Conte e digite. A diferença aparece depois.</p>${ab ? `<p class="aviso">Ainda ${ab === 1 ? 'tem 1 mesa aberta' : `tem ${ab} mesas abertas`}. O que elas pagarem depois entra no próximo caixa.</p>` : ''}${campo('cxD', 'Dinheiro contado na gaveta', '', 'Conte tudo, com o troco que já estava.')}${campo('cxC', 'Cartão no relatório da maquininha')}${campo('cxX', 'Pix no aplicativo do banco')}<button class="btn acc hr-segure" data-segure="PCCaixa.fechaOk()" style="width:100%;margin-top:16px;min-height:56px"><span>Segure para fechar o caixa</span></button>`); foca('#cxD');
+  }
+  function fechaOk() {
+    const c = aberto(); if (!c) return closeModal(); if (!$$('#cxD').value.trim()) return toast('Conte o dinheiro da gaveta. Se não tem nada, digite 0'); if (trava('cxfe')) return; const t = now(), e = entrou(c, t), ok = id => $$(id).value.trim() === '' ? null : num($$(id).value);
+    Object.assign(c, { fim: t, esp: { Dinheiro: gaveta(c, e), 'Cartão': e['Cartão'], Pix: e.Pix }, vend: r2(Object.values(e).reduce((a, b) => a + b, 0)), qt: S.vendas.filter(v => v.em >= c.ab && v.em <= t).length, conta: { Dinheiro: num($$('#cxD').value), 'Cartão': ok('#cxC'), Pix: ok('#cxX') } }); log(`Fechou o caixa: ${brl(c.vend)} em ${plural(c.qt, 'venda')}`); save(); mostra(c.id);
+  }
+  const dif = (c, f) => c.conta[f] == null ? null : r2(c.conta[f] - c.esp[f]), frase = d => d == null ? 'não conferido' : Math.abs(d) < .01 ? 'certo' : d > 0 ? `sobrou ${brl(d)}` : `faltou ${brl(-d)}`, cls = d => d == null ? 'mut' : Math.abs(d) < .01 ? 'cxok' : 'cxno';
+  function mostra(id) {
+    const c = lista().find(x => x.id === id); if (!c || !c.fim) return;
+    modal(`<h3>Caixa de ${diaDe(c.ab)}</h3><p class="mut">${esc(c.por)} · ${hhmm(c.ab)} às ${hhmm(c.fim)}</p><div class="pv-vi"><span>${plural(c.qt, 'venda')}</span><b>${brl(c.vend)}</b></div>${FO.map(f => { const d = dif(c, f); return `<div class="cxl"><b>${f}</b><span>${c.conta[f] == null ? '' : 'contou ' + brl(c.conta[f]) + ' · '}esperado ${brl(c.esp[f])}</span><em class="${cls(d)}">${frase(d)}</em></div>`; }).join('')}<p class="mut small">Na gaveta: troco ${brl(c.fundo)}${movs(c, 'reforço') ? ` + reforço ${brl(movs(c, 'reforço'))}` : ''}${movs(c, 'retirada') ? ` − retirada ${brl(movs(c, 'retirada'))}` : ''} + vendas em dinheiro.</p><button class="btn" data-cx="imp" data-id="${c.id}" style="width:100%;margin-top:10px">Imprimir</button>`);
+  }
+  function imprime(id) { const c = lista().find(x => x.id === id), l = (a, b) => `<div class="l"><span>${a}</span><span>${b}</span></div>`; if (!c) return; imprimir('Fechamento', `<div class="b" style="text-align:center">FECHAMENTO DO CAIXA</div><div>${esc(c.por)}</div><div>${diaDe(c.ab)} ${hhmm(c.ab)} às ${hhmm(c.fim)}</div><hr>${l('Vendas', c.qt)}${l('Troco inicial', brl(c.fundo))}${(c.mov || []).map(m => l((m.t === 'retirada' ? 'Tirou ' : 'Pôs ') + esc(m.m || ''), brl(m.v))).join('')}<hr>${FO.map(f => `<div class="b">${f}</div>${l('Esperado', brl(c.esp[f]))}${c.conta[f] == null ? '' : l('Contado', brl(c.conta[f]))}${l('Resultado', frase(dif(c, f)))}`).join('')}<hr><div class="l b"><span>TOTAL</span><span>${brl(c.vend)}</span></div><br><div class="s">Assinatura: ____________________</div>`); }
+  function painel() { const l = (S.caixas || []).filter(c => c.fim).slice(-15).reverse(); if (!on()) return ''; return `<div class="card"><h3>Fechamentos de caixa</h3>${l.map(c => { const d = dif(c, 'Dinheiro'); return `<button class="cxr" data-cx="ver" data-id="${c.id}"><span><b>${diaDe(c.ab).slice(0, 5)}</b> ${esc(c.por)}</span><em class="${cls(d)}">gaveta: ${frase(d)}</em><b>${brl(c.vend)}</b></button>`; }).join('') || '<p class="mut small">Nenhum ainda. O caixa abre e fecha na tela de venda.</p>'}</div>`; }
+  const A = { abre, abreok: abreOk, mov, 'reforço': () => movOk('reforço'), retirada: () => movOk('retirada'), fecha, ver: d => mostra(d.id), imp: d => imprime(d.id) };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-cx]'); if (b && A[b.dataset.cx]) A[b.dataset.cx](b.dataset); });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('#cxF,#cxP')) { e.preventDefault(); abreOk(); } });
+  window.PCCaixa = { faixa, fecha, fechaOk, painel, aberto, on };
+})();

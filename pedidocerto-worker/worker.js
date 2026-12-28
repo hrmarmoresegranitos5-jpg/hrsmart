@@ -188,7 +188,7 @@ export class Loja extends DurableObject {
     const ch = this.meta('avisoChave'); if (!ch) return;
     const eqs = this.sql.exec("SELECT ep,sub FROM aviso WHERE sid<>'' LIMIT 60").toArray().map(x => ({ ...x, p: JSON.parse(x.sub) })), gar = eqs.filter(x => x.p.quem);
     for (const { para, menos, ...d } of l) {
-      const q = para === 'equipe' ? eqs : para === 'garcom' ? (gar.length ? gar : eqs).filter(x => !x.p.pausa && !(menos && x.p.quem === menos)) : this.sql.exec("SELECT ep,sub FROM aviso WHERE cli=? AND sid='' LIMIT 4", para).toArray();
+      const q = para === 'dono' ? eqs.filter(x => x.p.dono) : para === 'equipe' ? eqs : para === 'garcom' ? (gar.length ? gar : eqs).filter(x => !x.p.pausa && !(menos && x.p.quem === menos)) : this.sql.exec("SELECT ep,sub FROM aviso WHERE cli=? AND sid='' LIMIT 4", para).toArray();
       await Promise.all(q.map(async x => { try { const s = await mandar(JSON.parse(x.sub), d, ch); if (s === 404 || s === 410) this.sql.exec('DELETE FROM aviso WHERE ep=?', x.ep); } catch (e) { } }));
     }
   }
@@ -276,7 +276,7 @@ export class Loja extends DurableObject {
       if (d.sair) { this.sql.exec('DELETE FROM aviso WHERE ep=? AND sid=? AND cli=?', String(d.sair), c.sid || '', c.eq ? '' : c.cli); return J({ ok: true }); }
       if (!valeInscricao(d.sub || {}, this.env.AVISO_HOST_TESTE)) return J({ erro: 'Este navegador não recebe avisos' }, 400);
       if (this.sql.exec('SELECT COUNT(*) n FROM aviso').one().n > 5000) return J({ erro: 'cheio' }, 429);
-      this.sql.exec('INSERT INTO aviso(ep,sid,cli,sub,em) VALUES(?,?,?,?,?) ON CONFLICT(ep) DO UPDATE SET sid=excluded.sid,cli=excluded.cli,sub=excluded.sub,em=excluded.em', d.sub.endpoint, c.eq ? c.sid : '', c.eq ? '' : c.cli, JSON.stringify({ endpoint: d.sub.endpoint, keys: { p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth }, ...(c.eq && d.quem ? { quem: String(d.quem).slice(0, 40) } : {}), ...(c.eq && d.pausa ? { pausa: 1 } : {}) }), Date.now()); return J({ ok: true });
+      this.sql.exec('INSERT INTO aviso(ep,sid,cli,sub,em) VALUES(?,?,?,?,?) ON CONFLICT(ep) DO UPDATE SET sid=excluded.sid,cli=excluded.cli,sub=excluded.sub,em=excluded.em', d.sub.endpoint, c.eq ? c.sid : '', c.eq ? '' : c.cli, JSON.stringify({ endpoint: d.sub.endpoint, keys: { p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth }, ...(c.eq && d.quem ? { quem: String(d.quem).slice(0, 40) } : {}), ...(c.eq && d.pausa ? { pausa: 1 } : {}), ...(c.eq && d.dono ? { dono: 1 } : {}) }), Date.now()); return J({ ok: true });
     }
     if (rota === 'api/cupom') { if (this.segura('c' + ip, 15, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429); return J({ cupom: this.S ? achaCupom(this.S, u.searchParams.get('c')) : null }); }
     if (rota === 'api/equipe') {

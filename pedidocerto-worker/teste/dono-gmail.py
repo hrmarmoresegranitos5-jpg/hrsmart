@@ -2,7 +2,7 @@
 # Antes: node teste/seguranca.js chaves .chaves-teste.json; npx wrangler dev --port 8787 --var TESTE_HR:http://localhost:8799 --var "CHAVES_LOGIN_TESTE:$(node -p "JSON.stringify(require('./.chaves-teste.json').chaves)")"
 import asyncio,sys,json,base64,threading,http.server
 exec(open('teste/aparelhos.py').read().split('async def m():')[0].replace(".split('=')[1].strip()",".split('ADMIN_TOKEN=')[1].split('\\n')[0].strip()"))
-D=sys.argv[1] if len(sys.argv)>1 else '';K=json.load(open('.chaves-teste.json'));ADM=['outro@gmail.com']
+MODO0=True;D=sys.argv[1] if len(sys.argv)>1 else '';K=json.load(open('.chaves-teste.json'));ADM=['outro@gmail.com']
 class H(http.server.BaseHTTPRequestHandler):
   def do_POST(s):
     t=s.rfile.read(int(s.headers['Content-Length'])).decode().split('.')[1];e=json.loads(base64.urlsafe_b64decode(t+'=='))['email']
@@ -15,7 +15,7 @@ async def m():
   async with P() as p:
     b=await p.chromium.launch();er=[]
     async def ap(tok,w=1366,h=768):
-      c=await b.new_context(viewport={'width':w,'height':h},color_scheme='dark',reduced_motion='reduce',locale='pt-BR',timezone_id='America/Bahia');await c.add_init_script("sessionStorage.setItem('pc_bar_ab','1')")
+      c=await b.new_context(viewport={'width':w,'height':h},color_scheme='dark',reduced_motion='reduce',locale='pt-BR',timezone_id='America/Bahia');await c.add_init_script("sessionStorage.setItem('pc_bar_ab','1')"+(";localStorage.getItem('pc_modo_pdv')===null&&localStorage.setItem('pc_modo_pdv','0')" if MODO0 else ''))
       await c.route('**/firebase-app.js',lambda r:r.fulfill(content_type='text/javascript',body='export const initializeApp=()=>1'))
       await c.route('**/firebase-auth.js',lambda r:r.fulfill(content_type='text/javascript',body=f"export const getAuth=()=>1,inMemoryPersistence=1,setPersistence=async()=>1;export class GoogleAuthProvider{{setCustomParameters(){{}}}};export const signInWithPopup=async()=>({{user:{{getIdToken:async()=>'{tok}'}}}})"))
       g=await c.new_page();g.set_default_timeout(8000);g.on('pageerror',lambda e:er.append(str(e)[:200]));return g
