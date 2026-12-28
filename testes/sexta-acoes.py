@@ -11,7 +11,7 @@ with sync_playwright() as p:
     def abre(w=390, h=844, chave=False, ia=None, tema='dark'):
         c = b.new_context(viewport={'width': w, 'height': h}, color_scheme=tema, reduced_motion='reduce', locale='pt-BR', timezone_id='America/Bahia', service_workers='block', device_scale_factor=2 if w < 900 else 1); g = c.new_page(); g.er = []; g.on('pageerror', lambda e: g.er.append(str(e)))
         c.route('**/fonts.g*/**', lambda r: r.abort()); c.route('**/generativelanguage.googleapis.com/**', ia or (lambda r: r.abort()))
-        if chave: c.add_init_script("localStorage.sx_ia_chave='x';localStorage.sx_voz_ia='nao'")
+        if chave: c.add_init_script("localStorage.sx_ia_chave='x';localStorage.sx_voz_ia='aparelho'")
         g.goto('http://localhost:8765/sexta/?demo'); g.wait_for_selector('.nucleo-tela'); return g
     def diz(g, t, ms=350): g.fill('#txt', t); g.press('#txt', 'Enter'); g.wait_for_timeout(ms); return g.evaluate("[...document.querySelectorAll('.msg.sx .b')].slice(-1)[0]?.innerText||''")
     st = lambda g, c: g.evaluate(COB, c)

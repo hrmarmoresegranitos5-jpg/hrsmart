@@ -9,10 +9,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.media.AudioFormat;
-import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
-import android.media.ToneGenerator;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -45,7 +43,6 @@ public class EscutaService extends Service {
     private Thread laco;
     private PowerManager.WakeLock wl;
     private WebView cerebro;
-    private ToneGenerator tom;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -66,7 +63,6 @@ public class EscutaService extends Service {
         }
         wl = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "sexta:escuta");
         wl.acquire();
-        try { tom = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70); } catch (Exception ignored) { }
         cerebro = MainActivity.criarWeb(this, true);
         cerebro.loadUrl(Acoes.SITE + "?app=android&servico=1");
         rodando = true;
@@ -82,7 +78,6 @@ public class EscutaService extends Service {
         inst = null;
         try { if (laco != null) laco.join(1500); } catch (Exception ignored) { }
         if (wl != null && wl.isHeld()) wl.release();
-        if (tom != null) tom.release();
         if (cerebro != null) cerebro.destroy();
         super.onDestroy();
     }
@@ -110,7 +105,9 @@ public class EscutaService extends Service {
         else modo = ESPERA;
     }
 
-    private void bip() { if (tom != null) tom.startTone(ToneGenerator.TONE_PROP_BEEP2, 140); }
+    // sem apito: uma vibração curta diz que está ouvindo; duas, que não reconheceu a voz
+    private void bip() { vibra(new long[]{0, 45}); }
+    private void vibra(long[] p) { try { ((android.os.Vibrator) getSystemService(VIBRATOR_SERVICE)).vibrate(android.os.VibrationEffect.createWaveform(p, -1)); } catch (Exception ignored) { } }
 
     // ---------- o ouvido ----------
     private void ouvir() {
@@ -183,11 +180,11 @@ public class EscutaService extends Service {
                     double[] v = OuvidoVosk.voz(Modelos.fala(this), Modelos.voz(this), chamada == null ? pedido : juntar(chamada, pedido));
                     double nota = v == null ? 0 : OuvidoVosk.nota(minha, v);
                     Log.i(TAG, "voz conferida (Vosk): " + nota);
-                    if (nota < p.getFloat("limiarV", OuvidoVosk.LIMITE)) { modo = ESPERA; if (tom != null) tom.startTone(ToneGenerator.TONE_PROP_NACK, 160); continue; }
+                    if (nota < p.getFloat("limiarV", OuvidoVosk.LIMITE)) { modo = ESPERA; vibra(new long[]{0, 40, 90, 40}); continue; }
                 } else if (eagle != null && perfil != null) {
                     float nota = nota(eagle, perfil, chamada == null ? pedido : juntar(chamada, pedido));
                     Log.i(TAG, "voz conferida: " + nota);
-                    if (nota < p.getFloat("limiar", 0.55f)) { modo = ESPERA; if (tom != null) tom.startTone(ToneGenerator.TONE_PROP_NACK, 160); continue; }
+                    if (nota < p.getFloat("limiar", 0.55f)) { modo = ESPERA; vibra(new long[]{0, 40, 90, 40}); continue; }
                 }
                 modo = OCUPADO;
                 final String b64 = Base64.encodeToString(wav(pedido, sr), Base64.NO_WRAP);
