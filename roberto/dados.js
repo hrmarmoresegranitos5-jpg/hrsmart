@@ -1,5 +1,6 @@
 // Dados de EXEMPLO da demonstração. Produtos marcados com * saíram do encarte "Tim-tim de ofertas" (26 e 27/12/2026); o resto é inventado.
 import { aplica, vazio, diaDe } from './regras.js';
+import { novaAt } from './atendente.js';
 const H = 'Hortifruti', A = 'Açougue', F = 'Frios', D = 'Padaria', M = 'Mercearia', B = 'Bebidas', L = 'Limpeza', G = 'Higiene pessoal';
 const LISTA = [ // nome, preço, unidade, setor, também chamam de, peso médio de 1 unidade
   ['Tomate', 6.99, 'kg', H, '', .13], ['Cebola branca', 4.99, 'kg', H, 'cebola', .15], ['Batata inglesa', 5.49, 'kg', H, 'batata', .18], ['Banana prata', 5.99, 'kg', H, 'banana', .12], ['Laranja pera', 3.99, 'kg', H, 'laranja', .2], ['Cenoura', 5.29, 'kg', H, '', .12], ['Alho', 29.9, 'kg', H, 'cabeça de alho', .05], ['Limão taiti', 4.49, 'kg', H, 'limao', .08], ['Coentro maço', 2.5, 'un', H, 'cheiro verde,coentro'], ['Alface', 3.5, 'un', H, 'pe de alface'],
@@ -21,7 +22,7 @@ const u = n => 'p' + String(n + 1).padStart(3, '0');
 export const DONO = { id: 'e1', nome: 'Roberto', papel: 'dono' };
 export function semente(agora) {
   const S = vazio(), sis = { id: 's', nome: 'WhatsApp', papel: 'sistema' }; let n = 0;
-  S.loja = { nome: 'Armazém Roberto', tel: '(74) 98141-3745', end: 'Av. Rodolfo de Queiroz, 59, Pilão Arcado', hora: '', pix: '', gratis: 0, prazo: 60, zap: 'demo', site: '', formas: { pix: true, dinheiro: true, debito: true, credito: true, fiado: false }, avisos: {}, textos: {} };
+  S.loja = { nome: 'Armazém Roberto', tel: '(74) 98141-3745', end: 'Av. Rodolfo de Queiroz, 59, Pilão Arcado', hora: '', pix: '', gratis: 0, prazo: 60, zap: 'demo', site: '', formas: { pix: true, dinheiro: true, debito: true, credito: true, fiado: false }, avisos: {}, textos: {}, at: { on: false, sug: true, fecha: true, max: 2, nome: '', pares: [] } };
   LISTA.forEach(([nome, preco, un, setor, ap, medio], i) => { S.prod[u(i)] = { id: u(i), nome: nome.replace(' *', ''), preco: Math.round(preco * 100), un, setor, ap: ap || '', cod: '78900000' + String(10001 + i), ...(medio ? { medio } : {}), ...(nome.endsWith('*') ? { of: 1 } : {}) }; });
   for (const [id, nome, taxa] of [['b1', 'Centro', 300], ['b2', 'Bairros próximos', 500], ['b3', 'Zona rural', 1500]]) S.bai[id] = { id, nome, taxa };
   for (const [id, nome, papel] of [['e1', 'Roberto', 'dono'], ['e2', 'Camila', 'atendente'], ['e3', 'Lucas', 'separador'], ['e4', 'Diego', 'entregador'], ['e5', 'Rafael', 'separador']]) S.eq[id] = { id, nome, papel, off: 0 };
@@ -41,5 +42,6 @@ export function semente(agora) {
   for (const d of [1, 2, 3, 4, 5, 6]) { const k = diaDe(agora - d * 864e5), q = [0, 41, 33, 28, 25, 30, 22][d]; S.dia[k] = { id: k, n: q, total: q * 11240 + d * 1370, taxa: q * 380, min: q * (46 + d), formas: { pix: q * 5200, dinheiro: q * 3640 + d * 1370, debito: q * 2400 }, faltas: { 'Carvão 3kg': 4 - (d % 3), 'Leite em pó 400g': d % 2 }, vend: { 'Arroz branco tipo 1 5kg': q * 900, 'Coca-Cola 2L': q * 700 } }; }
   for (const c of Object.values(S.conv)) { c.novas = 0; c.desde = agora - 6e4 * 8; }
   MENSAGENS.slice(0, 2).forEach(([tel, nome, txt], i) => faz(6 - i * 3, 's', 'msg.entra', { id: 'ex' + i, tel, nome, txt }));
-  S.log = {}; return S;
+  S.log = {}; S.loja.at.on = true; for (const c of Object.values(S.conv)) if (c.novas) c.at = { ...novaAt(), humano: 'Chegou antes de ligar a atendente' };
+  for (const d of Object.values(S.dia)) if (d.n > 5) { d.nsug = Math.round(d.n * .4); d.sug = d.nsug * 740; } return S;
 }

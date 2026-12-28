@@ -1,5 +1,5 @@
 // Liga a tela aos dados. Demonstração: tudo no aparelho. Loja de verdade: servidor ao vivo, com fila para quando a internet cai.
-import { aplica, vazio, visao, COL } from './regras.js';
+import { aplica, vazio, visao, cuida, COL } from './regras.js';
 import { semente, MENSAGENS } from './dados.js';
 const CFG = window.ROBERTO || {}, q = new URLSearchParams(location.search);
 export const DEMO = !CFG.servidor || q.has('demo');
@@ -19,11 +19,19 @@ function abreDemo() {
 }
 function gravaDemo() { mem.por(K, { v: 3, h: Date.now(), vez, S: D }); R.S = visao(D, R.eu); R.pronto = true; }
 const SIS = { id: 's', nome: 'WhatsApp', papel: 'sistema' };
+// a atendente da demonstração responde em 1,5 s; em "Chegar mensagem", um cliente de mentira segue a conversa até o fim
+const roteiro = {}, relogio = {}; export const digita = new Set();
+function chama(tel) {
+  if (!cuida(D, D.conv[tel], Date.now()) || !D.conv[tel]?.at) return; clearTimeout(relogio[tel]); digita.add(tel);
+  relogio[tel] = setTimeout(() => { digita.delete(tel); aplica(D, { i: novoId(), h: Date.now(), t: 'at.vez', tel, p: novoId() }, SIS); gravaDemo(); avisa(); const r = roteiro[tel], c = D.conv[tel], q = c?.at?.q; if (!r || !q || c.at.humano || ++r.n > 12) return delete roteiro[tel];
+    const [txt, x] = { opc: ['a primeira'], lista: ['a primeira'], peso: ['1 kg'], troca: ['pode ser'], sug: [r.sug++ ? 'não, só isso' : 'sim'], dados: [q.casa ? 'sim, no pix' : q.geo ? 'sim, casa azul de esquina, centro, pix' : r.loc ? 'centro, pix' : 'Localização atual', q.casa || q.geo || r.loc ? {} : { loc: { lat: -10.0031, lng: -42.5012 } }], fecha: ['pode mandar'] }[q.t] || []; if (x?.loc) r.loc = 1; if (txt) setTimeout(() => roteiro[tel] && D.conv[tel] && demo.cliente(tel, txt, c.nome, x), 2300); }, 1500);
+}
 export const demo = {
   zera() { mem.por(K, null); D = semente(Date.now()); vez = 2; gravaDemo(); avisa(); },
   sou(id) { R.eu = D.eq[id]; mem.por('rob-eu', id); gravaDemo(); avisa(); },
-  chega() { const [tel, nome, txt] = MENSAGENS[vez++ % MENSAGENS.length]; return demo.cliente(tel, txt, nome); },
-  cliente(tel, txt, nome) { const r = aplica(D, { i: novoId(), h: Date.now(), t: 'msg.entra', id: novoId(), tel, nome, txt }, SIS); gravaDemo(); avisa(); return r; },
+  chega() { const [tel, nome, txt] = MENSAGENS[vez++ % MENSAGENS.length]; const c = D.conv[tel]; if (c?.at) c.at = null; if (c) c.h = 0; roteiro[tel] = { n: 0, sug: 0 }; return demo.cliente(tel, txt, nome); },
+  cliente(tel, txt, nome, x = {}) { const r = aplica(D, { i: novoId(), h: Date.now(), t: 'msg.entra', id: novoId(), tel, nome, txt, ...x }, SIS); gravaDemo(); chama(tel); avisa(); return r; },
+  novo(tel) { delete D.conv[tel]; delete D.cli[tel]; for (const [k, p] of Object.entries(D.ped)) if (p.tel === tel) delete D.ped[k]; gravaDemo(); avisa(); },
 };
 
 // ---------- loja de verdade ----------

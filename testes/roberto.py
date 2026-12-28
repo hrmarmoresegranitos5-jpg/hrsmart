@@ -39,6 +39,10 @@ with sync_playwright() as p:
     aba(g,'loja'); foto(g,'c14-loja')
     # colar mensagem à mão
     aba(g,'conv'); g.click('[data-a=cola]'); g.fill('#c-tel','74 98888-0000'); g.fill('#c-nome','Teste'); g.fill('#c-txt','3 leite e 1 sal'); g.click('#folha .b.p'); ok(g.locator('.it').count()==2,'colou e leu'); g.click('[data-a=largarasc]')
+    # atendente: conversa de teste e cliente de mentira
+    g.click('[data-a=fechaconv]'); g.click('[data-a=testa]'); D0=lambda t:(g.fill('#t-txt',t),g.press('#t-txt','Enter'),g.wait_for_timeout(1900)); D0('Quero 2 arroz de 5kg'); ok('feijão' in g.inner_text('#ct'),'arroz: oferece feijão'); foto(g,'t1-feijao'); D0('sim'); D0('não, só isso'); g.click('[data-a=tvivo]'); g.wait_for_timeout(1900); ok(g.locator('#ct video').count()==1,'tempo real: vídeo'); foto(g,'t2-video'); g.click('[data-a=tloc]'); g.wait_for_timeout(1900); ok('cor da casa' in g.inner_text('#ct'),'localização atual'); D0('casa azul, centro, pix'); foto(g,'t3-resumo'); D0('sim'); TP=lambda:g.evaluate("(()=>{const p=Object.values(__rob.R.S.ped).find(p=>p.tel=='5574900000099');return p&&{...p}})()"); ok(TP() and TP()['geo'] and TP()['st']=='fila','atendente fechou o pedido'); g.click('#folha [data-a=fecha]')
+    g.click('[data-a=chega]'); g.wait_for_timeout(32000); g.locator('.conv').first.click(); g.evaluate('scrollTo(0,1e6)'); foto(g,'t4-sozinha'); ok(g.evaluate("Object.values(__rob.R.S.ped).some(p=>p.at&&p.tel!='5574900000099')"),'conversa inteira sozinha virou pedido'); g.click('[data-a=assume]'); ok(g.locator('[data-a=devolve]').count()==1,'assumir'); g.click('[data-a=devolve]'); g.click('[data-a=fechaconv]')
+    aba(g,'loja'); g.click('[data-a=sub][data-x=atendente]'); g.fill('#par-x','carvão'); g.click('[data-f=par] .b'); g.fill('#bx','linguiça'); g.locator('#lx .row').first.click(); ok(g.locator('[data-a=tirapar]').count()==1,'combinação do dono'); foto(g,'t5-ajustes'); aba(g,'conv')
     # recarregar mantém
     g.reload(); g.wait_for_selector('.topo'); ok(P()['st']=='fim','guardou no aparelho')
     # abrir e salvar sem mexer não muda
@@ -60,9 +64,9 @@ with sync_playwright() as p:
             if nome=='pc': foto(g,f'n3-separando-{esc}')
             if nome=='cel' and esc=='light': foto(g,'l2-separando')
             aba(g,'ent'); ver('entregas'); aba(g,'loja')
-            for s in ('resumo','produtos','clientes','equipe','ajustes'):
+            for s in ('resumo','atendente','produtos','clientes','equipe','ajustes'):
                 g.click(f'[data-a=sub][data-x={s}]'); ver(s)
-                if nome=='pc' and s in('resumo','ajustes'): foto(g,f'n4-{s}-{esc}')
+                if nome=='pc' and s in('resumo','atendente','ajustes'): foto(g,f'n4-{s}-{esc}')
             c.close()
     # robô: 500 toques ao acaso
     import random; random.seed(7)
