@@ -705,6 +705,8 @@ function render() {
   if (S.view === 'ajustes') listarVozes();
 }
 function moverMarcador() { requestAnimationFrame(() => { const n = $('#nav'), s = n?.querySelector('button.sel'), m = n?.querySelector('.marc'); if (s && m) { m.style.width = s.offsetWidth + 'px'; m.style.transform = `translateX(${s.offsetLeft}px)`; } }); }
+// o menu encolhe ou cresce: a marca acompanha quadro a quadro, sem ficar para trás
+function seguirMarcador() { const m = $('#nav .marc'), s = $('#nav button.sel'), fim = performance.now() + 420; if (!m || !s) return; m.style.transition = 'none'; const vai = () => { if (!m.isConnected) return; m.style.width = s.offsetWidth + 'px'; m.style.transform = `translateX(${s.offsetLeft}px)`; if (performance.now() < fim) requestAnimationFrame(vai); else m.style.transition = ''; }; vai(); }
 function chips() {
   const ia = !!ls.get(K.chave), pc = S.aj?.ok;
   return `<div class="chips"><span class="chip ${ia ? 'ok' : ''}" title="Inteligência">✦ ${ia ? 'IA ligada' : 'IA desligada'}</span><span class="chip ${quer || TOQUE() ? 'ok' : ''}">${TOQUE() && !quer ? I.mic + 'Toque e fale' : quer ? I.mic + 'Ouvindo' : I.micOff + 'Mic desligado'}</span><span class="chip ${pc ? 'ok' : ''}">${I.pc}${pc ? esc(S.aj.pc) : 'PC desligado'}</span></div>`;
@@ -844,7 +846,7 @@ const IN = { sons: el => { ls.set(K.sons, el.checked ? '1' : '0'); if (el.checke
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'FORM') return; if (el.tagName === 'A') return; e.preventDefault(); const a = ACT[el.dataset.act]; if (!a || el.disabled) return; const r = a(el, e); window.HRBotao?.espera(el, r); });
 document.addEventListener('submit', e => { e.preventDefault(); const i = $('#txt'); const t = i?.value.trim(); if (!t) return; i.value = ''; comando(t); });
 document.addEventListener('change', e => { const el = e.target.closest('[data-in]'); if (el && IN[el.dataset.in]) IN[el.dataset.in](el); });
-let ultY = 0; addEventListener('scroll', () => { const y = scrollY, n = $('#nav'); if (n) { const m = y > 80 && y > ultY; if (n.classList.contains('mini') !== m) { n.classList.toggle('mini', m); setTimeout(moverMarcador, 260); } } ultY = y; }, { passive: true });
+let ultY = 0; addEventListener('scroll', () => { const y = scrollY, n = $('#nav'); if (n) { const m = y > 80 && y > ultY; if (n.classList.contains('mini') !== m) { n.classList.toggle('mini', m); seguirMarcador(); } } ultY = y; }, { passive: true });
 addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(render, 150); });
 if (sintese) sintese.onvoiceschanged = () => { if (S.view === 'ajustes') listarVozes(); };
 setInterval(() => { if (ls.get(K.ajTok)) verAjudante().then(() => { const l = $('#lado .lado-pe'); if (l) l.innerHTML = chips(); }); }, 30000);
