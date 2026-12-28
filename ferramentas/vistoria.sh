@@ -10,7 +10,7 @@ trap 'kill $S $S2 $N $C 2>/dev/null' EXIT; sleep 2
 um() { f=$1; shift; n=$(basename "$f" | tr . _); case $f in *.mjs) r=node;; *) r=python3;; esac; timeout "${T:-280}" $r "$f" "$@" >"$R/$n.txt" 2>&1; echo "$? $f $*" >>"$R/fim"; }
 export -f um
 # de fora: ajudantes, servidores de teste, os que só rodam no GitHub (Windows, Linux 24 h) e os que precisam do servidor de verdade ou do wrangler/miniflare
-FORA='servidor|programa-windows|atelie-nuvem|loja-automatica|numeros-pedidocerto|provedor-aovivo|cerebro-nuvem|provedor-sistema|roberto-real|estudio-cartao|estudio-combo|estudio-completo|robo-estudio'
+FORA='servidor|programa-windows|atelie-nuvem|loja-automatica|numeros-pedidocerto|provedor-aovivo|cerebro-nuvem|provedor-sistema|roberto-real|sexta-ajudante-windows|sexta-android-tela|estudio-cartao|estudio-combo|estudio-completo|robo-estudio'
 ls testes/*.py testes/*.mjs | grep -vE "$FORA" | grep -E "${SO:-.}" | grep -vE "${PULA:-^$}" | xargs -P "${P:-3}" -I{} bash -c 'um {}'
 [ -n "$SO$PULA" ] || um testes/erros-servidor.mjs
 [ -n "$SO$PULA" ] || for t in estudio-cartao-carne-fotos estudio-combo estudio-completo; do um testes/$t.py 390 dark; done; [ -n "$SO$PULA" ] || um testes/robo-estudio.py 390 dark ''
