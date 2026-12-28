@@ -9,8 +9,8 @@ const T = (v, n) => String(v ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').tr
 
 const junta = (a, p) => { const n = { ...a }; for (const [k, v] of Object.entries(p).slice(0, 60)) { if (k === '__proto__') continue; if (v && v.$x) delete n[k]; else if (v && typeof v.$d === 'number') n[k] = Math.max(0, Math.round(((+a[k] || 0) + v.$d) * 100) / 100); else n[k] = v; } return n; };
 
-const VOLTA = new Set(['clientes', 'faturas', 'os', 'conv', 'caixas', 'est', 'planos', 'quedas', 'contas', 'ats', 'movs', 'acordos', 'cxs', 'docs', 'saiu', 'notas']);
-const HIST = new Set(['faturas', 'os', 'movs', 'acordos']);
+const VOLTA = new Set(['clientes', 'faturas', 'os', 'conv', 'caixas', 'est', 'planos', 'quedas', 'contas', 'ats', 'movs', 'acordos', 'cxs', 'docs', 'saiu', 'notas', 'chegou']);
+const HIST = new Set(['faturas', 'os', 'movs', 'acordos', 'chegou']);
 const LK = /^[A-Za-z0-9]{22}$/;
 
 export class Empresa extends DurableObject {
@@ -65,6 +65,7 @@ export class Empresa extends DurableObject {
     const O = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, ordem = k => k.startsWith('clientes/') ? 0 : k.startsWith('faturas/') || k.startsWith('acordos/') ? 2 : 1, L = [...Object.entries(O(o.d)), ...Object.entries(O(o.p)).map(([k, p]) => [k, O(p), 1])].slice(0, 1200).sort((a, b) => ordem(a[0]) - ordem(b[0]));
     const mud = [], novo = new Map(), nao = {}, ok = {}, notas = [], ver = k => novo.has(k) ? novo.get(k) : this.reg(k), feitas = new Set(); let total = this.um('SELECT COUNT(*) c FROM reg').c;
     ver.fat = c => feitas.has(c) || !!this.um("SELECT 1 x FROM reg WHERE k LIKE 'faturas/%' AND json_extract(v,'$.c')=? LIMIT 1", c);
+    ver.rb = r => !!this.um("SELECT 1 x FROM reg WHERE k LIKE 'faturas/%' AND json_extract(v,'$.rb')=? AND json_extract(v,'$.pago') IS NOT NULL LIMIT 1", r);
     const acs = new Set(L.filter(l => l[0].startsWith('acordos/')).map(l => { try { return JSON.parse(l[1]).c; } catch { return ''; } })); ver.acordo = c => acs.has(c);
     for (const [k, v, parte] of L) {
       if (!CHAVE.test(k)) continue; const a = this.reg(k); let n = null; if (parte) { if (!a || Array.isArray(a) || typeof a !== 'object') { nao[k] = 'não existe mais'; continue; } n = junta(a, v); } else if (v !== null) { if (typeof v !== 'string' || v.length > MAX.reg) { nao[k] = 'grande demais'; continue; } try { n = JSON.parse(v); } catch { n = null; } if (n === null) { nao[k] = 'pedido errado'; continue; } }
@@ -77,7 +78,7 @@ export class Empresa extends DurableObject {
     if (L.some(l => l[0].startsWith('acordos/')) && Object.keys(nao).some(k => /^(acordos|faturas)\//.test(k))) for (const k in ok) if (/^(acordos|faturas)\//.test(k)) { delete ok[k]; novo.delete(k); nao[k] = 'o acordo não fechou'; }
     const mandar = {};
     this.ctx.storage.transactionSync(() => {
-      for (const [k, n] of novo) { this.grava(k, ok[k]); mandar[k] = ok[k]; if (k.startsWith('clientes/') && n?.apagado) { const c = k.replace('clientes', 'docs'); if (this.reg(c)) { this.grava(c, null); mandar[c] = ok[c] = null; } for (const q of this.q.exec("SELECT k,v FROM reg WHERE json_extract(v,'$.c')=? AND k LIKE 'notas/%'", k.slice(9)).toArray()) { const s = JSON.stringify({ ...JSON.parse(q.v), tx: '' }); this.grava(q.k, s); mandar[q.k] = ok[q.k] = s; } const os = new Set(this.q.exec("SELECT k FROM reg WHERE json_extract(v,'$.c')=? AND k LIKE 'os/%'", k.slice(9)).toArray().map(q => q.k.slice(3))); for (const q of this.q.exec("SELECT k,v FROM reg WHERE k LIKE 'fotos/%'").toArray()) if (os.has(String(JSON.parse(q.v).os))) { this.grava(q.k, null); mandar[q.k] = ok[q.k] = null; } } }
+      for (const [k, n] of novo) { this.grava(k, ok[k]); mandar[k] = ok[k]; if (k.startsWith('clientes/') && n?.apagado) { const c = k.replace('clientes', 'docs'); if (this.reg(c)) { this.grava(c, null); mandar[c] = ok[c] = null; } for (const q of this.q.exec("SELECT k,v FROM reg WHERE json_extract(v,'$.c')=? AND k LIKE 'notas/%'", k.slice(9)).toArray()) { const s = JSON.stringify({ ...JSON.parse(q.v), tx: '' }); this.grava(q.k, s); mandar[q.k] = ok[q.k] = s; } for (const q of this.q.exec("SELECT k,v FROM reg WHERE json_extract(v,'$.c')=? AND k LIKE 'chegou/%'", k.slice(9)).toArray()) { const o = JSON.parse(q.v); delete o.nome; const s = JSON.stringify(o); this.grava(q.k, s); mandar[q.k] = ok[q.k] = s; } const os = new Set(this.q.exec("SELECT k FROM reg WHERE json_extract(v,'$.c')=? AND k LIKE 'os/%'", k.slice(9)).toArray().map(q => q.k.slice(3))); for (const q of this.q.exec("SELECT k,v FROM reg WHERE k LIKE 'fotos/%'").toArray()) if (os.has(String(JSON.parse(q.v).os))) { this.grava(q.k, null); mandar[q.k] = ok[q.k] = null; } } }
       const v = notas.filter(q => q[1] && novo.has(q[0])), cad = v.filter(q => q[1] === 'Cadastrou cliente'), fat = v.filter(q => q[1].startsWith('Criou fatura')); for (const q of v) if (!(cad.length > 5 && cad.includes(q)) && !(fat.length > 5 && fat.includes(q))) this.anota(u.nome, q[0], q[1]);
       if (cad.length > 5) this.anota(u.nome, 'clientes', `Trouxe ${cad.length} clientes`); if (fat.length > 5) this.anota(u.nome, 'faturas', `Gerou ${fat.length} faturas`);
     });
