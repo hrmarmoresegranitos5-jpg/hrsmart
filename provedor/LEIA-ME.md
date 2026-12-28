@@ -26,3 +26,7 @@ Teste: `python3 testes/provedor.py [pasta dos prints]`. Vídeo: `midia/video-cac
 **Padrão HR conferido (27/12, `padrao.js`, `padrao.css`, `privacidade.html`, `manifest.json`).** Teste: `python3 testes/provedor-padrao.py [pasta]` (robô em todos os botões, contraste 4,5:1 na tela pronta em claro, escuro, 30/50/70%, logo e liso, letra de 14 px, 360 px).
 - Feito: abertura (55), ajuda de uma linha em toda tela (49), funções liga/desliga (50), vidro com 3 modos (59), Ir para (53), gestos (62), segurar para apagar (36), cliente lembrada (64), cantos (43), aviso que espera a janela fechar (61), CPF no carnê, número de resumo abre a lista, teclado do celular, cópia dos dados, Meus dados, apagar sem quebrar relatório, aceite com data, privacidade, instalar.
 - Só na versão instalada: login e regras no servidor, PIN, sessões, avisos com o aplicativo fechado, pedido de melhoria para a HR Smart (51), CNPJ e endereço no rodapé, contrato com o provedor.
+
+**Computador (27/12, `pc.js`, `pc.css`), a partir de 1100 px.** O Hangel avisou que o dono deve usar mais no notebook ou computador: tela nova do painel nasce pensando em 1366×768 e depois no celular.
+- Clientes e atrasados em tabela (ordena no título), ficha ao lado da lista, quadro de visitas para arrastar (`EXTRA.poeVisita` escolhe a próxima hora livre), menu em grupos, F2/F4/F6/F7/F8/F9, setas e Enter, Ao vivo em outra janela, instalar pelo Chrome ou Edge.
+- Teste: `python3 testes/provedor-pc.py [pasta]`.

@@ -1,5 +1,6 @@
 # Handoff — onde paramos (16/12/2026, tarde)
 - **Padrão HR 67: vídeo mostra celular e notebook** (27/12, pedido do Hangel): configurações de vídeo guardadas em `docs/PADRAO-VIDEO-HR.md`, arquivos para copiar em `midia/modelo-video/`.
+- **Provedor no computador** (27/12, "ele vai usar mais no notebook ou computador"): `provedor/pc.js` e `pc.css` (tabela, ficha ao lado, quadro de arrastar, teclas). Teste `testes/provedor-pc.py`.
 - **Provedor no Padrão HR** (27/12, "aplique os padrões HR"): `provedor/padrao.js`, `padrao.css`, `privacidade.html`, `manifest.json` e `testes/provedor-padrao.py` (robô, contraste na tela pronta, LGPD). Lista do que foi conferido e do que só entra na instalação: `provedor/LEIA-ME.md`.
 - **Provedor em tempo real** (27/12, pedido do Hangel: "faça tudo funcionar em tempo real"): `provedor/tempo.js` + `provedor-worker/` (Worker `hrsmart-provedor`, novo na Cloudflare) ligam celular, técnico e notebook na mesma demonstração; `provedor/pro.js` traz contrato assinado, Pix com a chave do dono, carnê, contas a pagar, equipe e comandos de MikroTik. O que é de verdade e o que é simulado: `provedor/LEIA-ME.md`.
 - **Provedor: Ao vivo e mais 10 funções** (27/12, pedido do Hangel, a partir de IXC, Beesweb e MK-Auth): `provedor/mais.js` e `vivo.js`; o que é simulado e o que falta para valer está em `provedor/LEIA-ME.md`.
