@@ -44,6 +44,10 @@
    "E você, que é o dono, acompanha tudo do celular, mesmo longe do bar: quanto vendeu hoje, a comparação com ontem, e quantas mesas estão ocupadas agora."
   ],
   [
+   "0882c08b",
+   "A sua rede. Cada caixa mostra quantas portas ainda estão livres."
+  ],
+  [
    "088ae447",
    "Pausa sem confusão. O barbeiro vai almoçar? A agenda respeita a pausa e ninguém marca em cima."
   ],
@@ -116,6 +120,10 @@
    "Saiu fornada. Diga quantos saíram: o estoque sobe e o caixa já pode vender."
   ],
   [
+   "18495160",
+   "Quem pode cancelar. O sistema junta os sinais e mostra quem chamar primeiro."
+  ],
+  [
    "186f2df3",
    "Caixa do dia. Entradas, despesas e quanto tem que ter na gaveta na hora de fechar."
   ],
@@ -148,8 +156,8 @@
    "Do pedido à entrega. Ficou pronta? Avise pelo WhatsApp. Na entrega, receba o que falta."
   ],
   [
-   "2187b344",
-   "Pão, frios e fruta sem código. O que não tem código fica aqui em botões, os mais vendidos primeiro. Os de quilo pedem o peso; com balança etiquetadora, é só bipar a etiqueta dela."
+   "21b74389",
+   "O técnico na rua. Rota, passo a passo, sinal, material e assinatura do cliente."
   ],
   [
    "222a485b",
@@ -176,6 +184,10 @@
    "Pagamento: Pix com QR na hora. Aperta F 2 e escolhe Dinheiro (calcula o troco), Cartão, Pix ou Fiado. No Pix o QR Code já sai com o valor, o cliente só aponta o celular."
   ],
   [
+   "253f9f23",
+   "Material na conta certa. Cada visita pronta já tira do estoque o que foi usado."
+  ],
+  [
    "2597c35d",
    "Foto sem ocupar o celular. Tire por aqui e a foto vai para a nuvem na qualidade original. Ela não entra na galeria."
   ],
@@ -198,6 +210,10 @@
   [
    "28e7ae04",
    "Bem-vindo. Este é o sistema para marmoraria. Em um minuto você vê o orçamento, o catálogo e a produção."
+  ],
+  [
+   "294ba3c5",
+   "Quanto sobrou. O que entrou, o que saiu e quem cancelou."
   ],
   [
    "2a691050",
@@ -268,8 +284,16 @@
    "Encomendas e bolos. Bolo de aniversário, cento de salgado: dia, hora e sinal pago. No dia aparece em Hoje."
   ],
   [
+   "33c7885d",
+   "Sem código: um toque. Pão, fruta e o que é por quilo ficam em botões. No de quilo, digite o valor da balança ou o peso."
+  ],
+  [
    "36734981",
    "Acabamento em cada lado. Frente, fundo, esquerda e direita: nada, polido, sainha ou frontão, com a altura que você quiser."
+  ],
+  [
+   "37722b2a",
+   "Raio-X da internet. Um toque diz se o problema é na rua, na caixa ou no Wi-Fi."
   ],
   [
    "37d13738",
@@ -278,6 +302,10 @@
   [
    "3815ca39",
    "Vai ter festa? A gente calcula. O cliente diz quantas pessoas vão e o pedido se monta sozinho."
+  ],
+  [
+   "393049c6",
+   "A sua rede ao vivo. A luz correndo na fibra, casa por casa. Se romper, o mapa mostra onde."
   ],
   [
    "39671828",
@@ -380,10 +408,6 @@
    "Entrada sem digitar tudo. Digite quantas chegaram, asterisco e bipe uma unidade. Produto novo se cadastra na hora."
   ],
   [
-   "551c90f7",
-   "Sem código: um toque. O que não tem código de barras fica em botões. O de quilo pede o peso."
-  ],
-  [
    "552d8782",
    "Busca e categorias. Ele acha a peça pelo nome ou pela categoria."
   ],
@@ -418,6 +442,14 @@
   [
    "5a896e2d",
    "Pix com QR na hora. F 2 fecha a venda: dinheiro (calcula o troco), cartão, Pix com QR do valor ou fiado."
+  ],
+  [
+   "5ab3427f",
+   "Internet em vale. Gere os códigos, imprima e venda na praça ou na festa."
+  ],
+  [
+   "5abd7938",
+   "Pronto para imprimir. Recebimentos, quem deve, quem entrou e saiu, e visitas de cada técnico."
   ],
   [
    "5e4c9815",
@@ -484,6 +516,10 @@
    "Quanto cada um deve. Toque no cliente pra ver as compras, receber uma parte ou cobrar pelo WhatsApp."
   ],
   [
+   "64736cd0",
+   "Os 15 dias do aviso. O sistema conta sozinho e só depois mostra o botão de suspender."
+  ],
+  [
    "64ab1cab",
    "Aprovar pelo celular. O cliente aprova a imagem ou pede ajuste ali mesmo. Fica tudo registrado."
   ],
@@ -518,6 +554,10 @@
   [
    "69a71dc4",
    "Do corte à entrega. Um toque passa para a próxima etapa. Ficou pronta, a mensagem já vem escrita."
+  ],
+  [
+   "6a4581f0",
+   "Quanto sobrou. O que entrou, o que saiu e quem cancelou. Agora mexa à vontade."
   ],
   [
    "6d26f879",
@@ -560,8 +600,16 @@
    "Clientes. Cada cliente guarda histórico, gosto, ficha de saúde e fotos."
   ],
   [
+   "7529fd44",
+   "Quem mexeu e quando. Tudo que muda fica anotado, com o nome de quem fez."
+  ],
+  [
    "755dc876",
    "Quando o cliente paga, o aplicativo pede para o garçom passar na mesa e agradecer. Ele já chega sabendo o nome, quanto a pessoa pagou, e como pagou."
+  ],
+  [
+   "763e1eb3",
+   "Pão, frios e fruta sem código. O que não tem código fica aqui em botões, os mais vendidos primeiro. Nos de quilo, digite o valor da balança ou o peso. Com balança etiquetadora, é só bipar a etiqueta dela."
   ],
   [
    "77575927",
@@ -572,8 +620,16 @@
    "Parcelas na ponta da língua. Mostra cada parcela já com a taxa da sua maquininha. Sem conta no papel."
   ],
   [
+   "77beea7c",
+   "A atendente. Responde no WhatsApp, manda a fatura e abre chamado sozinha."
+  ],
+  [
    "77c05648",
    "Fiado sem caderninho. Cada cliente tem sua ficha: quanto deve, desde quando e o limite. Recebe parcial e manda a cobrança pelo WhatsApp com um toque."
+  ],
+  [
+   "7965b3b6",
+   "Ache qualquer cliente. Procure por um pedaço do nome, da rua ou do roteador."
   ],
   [
    "7a88ef42",
@@ -584,6 +640,10 @@
    "Da medição à entrega. Um toque passa o serviço para a próxima etapa."
   ],
   [
+   "7f83128e",
+   "Comandos prontos. Bloqueie e libere clientes sem escrever linha por linha."
+  ],
+  [
    "801a0050",
    "Só o dono vê: relatórios. Faturamento, lucro, o que mais vende e o horário de pico, com senha do dono."
   ],
@@ -592,12 +652,20 @@
    "Cadastrar aparelho. Novo ou seminovo, com o custo, o preço e o estado. O lucro aparece na hora."
   ],
   [
+   "82357eea",
+   "Toca e vende. Pão, salgado e café ficam em botões, os mais vendidos primeiro. O pão pergunta quantos. No de quilo, é só digitar o valor que a balança mostra."
+  ],
+  [
    "824095a0",
    "A barbearia ao vivo. Cada coluna é um barbeiro: quem está na cadeira, quem vem depois e a que horas."
   ],
   [
    "82ce924d",
    "Já tem no estoque. Toque em Avisar e a mensagem do WhatsApp já vem escrita."
+  ],
+  [
+   "86b3826a",
+   "Onde crescer. Portas livres por bairro e quem aceita um plano maior."
   ],
   [
    "87dc1176",
@@ -676,6 +744,10 @@
    "Escolha o período. Hoje, a semana, o mês ou as datas que quiser."
   ],
   [
+   "95bdd5a0",
+   "O aplicativo do cliente. Fatura com Pix, ajuda quando a internet para e troca de plano."
+  ],
+  [
    "96666bfe",
    "Carnê, promissória e boleto. O carnê e a promissória saem impressos. O boleto com cobrança automática é opcional, com a conta da loja no Asaas."
   ],
@@ -732,12 +804,20 @@
    "O sistema também mostra quem é fiel e quem sumiu. Você manda uma oferta pelo WhatsApp para chamar de volta, só para quem autorizou receber."
   ],
   [
+   "a2a6c1ba",
+   "Sem código: um toque. O que não tem código de barras fica em botões. No de quilo, digite o valor da balança ou o peso."
+  ],
+  [
    "a34daaa5",
    "Tudo de cada cliente. Os orçamentos, o que fechou e o WhatsApp num toque."
   ],
   [
    "a382215b",
    "Olá! Este é o sistema da sua lanchonete. Em dois minutinhos eu te mostro o dia a dia. Vamos lá?"
+  ],
+  [
+   "a4b9f195",
+   "Pergunte ao sistema. Escreva ou fale: quem mais me deve? A resposta sai na hora."
   ],
   [
    "a5ee622e",
@@ -754,6 +834,10 @@
   [
    "a73ea1a5",
    "Começou a fazer, toca em iniciar. Terminou, toca em pronto. O garçom e o cliente ficam sabendo na mesma hora, sem ninguém gritar."
+  ],
+  [
+   "a98ee728",
+   "Cobrança pronta. Toque em Cobrar e a mensagem sai escrita para o WhatsApp."
   ],
   [
    "a9c6f966",
@@ -792,6 +876,10 @@
    "Comece pela mesa. O cliente aponta a câmera do celular para o código da mesa, e o cardápio abre na hora, com o filme e a marca do seu bar. Ele não precisa instalar nada."
   ],
   [
+   "b122cd7c",
+   "O mês antes de acontecer. Veja quanto entra, quanto sai e quanto deve sobrar."
+  ],
+  [
    "b13927ab",
    "O site da loja. O cliente vê as peças a qualquer hora, sem precisar perguntar o preço."
   ],
@@ -812,6 +900,10 @@
    "Pedidos já organizados. O que vem do WhatsApp e do simulador do site chega aqui pronto para responder."
   ],
   [
+   "b6096361",
+   "Antes de reclamarem. Vários clientes piorando na mesma caixa? O problema é a caixa."
+  ],
+  [
    "b6166cd2",
    "Nada fica para trás. Separar, a caminho e entregue: cada pedido no lugar certo."
   ],
@@ -826,6 +918,10 @@
   [
    "b8034142",
    "Orçamento com foto. Monte com as peças e mande no WhatsApp em PDF ou imagem. Se o cliente fechar, vira venda com um toque."
+  ],
+  [
+   "b8713a54",
+   "Seus planos e preços. Mude o preço só para quem chegar agora, ou para todo mundo."
   ],
   [
    "b8f2dcfe",
@@ -904,6 +1000,10 @@
    "O caixa da loja. Bipe a etiqueta ou escreva o nome da peça. Escolha a forma de pagamento e finalize."
   ],
   [
+   "c5cfdb25",
+   "O dinheiro do dia. O sistema diz quanto tem que ter na gaveta. No fim, é só contar."
+  ],
+  [
    "c6443021",
    "Pix, cartão, dinheiro e carnê. No cartão, o sistema calcula as parcelas e quanto cai na conta. No carnê, imprime as parcelas do cliente."
   ],
@@ -952,6 +1052,10 @@
    "Seu dia num olhar. Quem é a próxima, que horas e o que vai fazer. Toque em Começar: conta o tempo e abre a ficha técnica dela."
   ],
   [
+   "cca67d94",
+   "Precisa de você. Pedido novo, aviso vencido e material acabando aparecem aqui."
+  ],
+  [
    "cce39242",
    "Serviços. Preço e tempo daqui valem para a agenda da internet."
   ],
@@ -968,8 +1072,8 @@
    "Monte o seu. O cliente toca nos ingredientes, vê o lanche crescer e o preço mudar na hora."
   ],
   [
-   "cf9794ba",
-   "Sem código: um toque. Pão, fruta e o que é por quilo ficam em botões. O de quilo pede o peso."
+   "cf5ed6df",
+   "Junto com o IXC. A rede e a nota ficam lá. O dia a dia fica mais fácil aqui."
   ],
   [
    "d06aad7f",
@@ -1032,6 +1136,10 @@
    "Sobrou ou perdeu? Lance no fim do dia. Você descobre quanto dinheiro está indo pro lixo."
   ],
   [
+   "d87e95f6",
+   "Chamados e visitas. Escolha quem vai e a hora. O técnico recebe no celular."
+  ],
+  [
    "d9c9b513",
    "Etiquetas de preço. Imprime as etiquetas da prateleira com o preço que está no sistema."
   ],
@@ -1084,6 +1192,14 @@
    "A loja num olhar. Quanto vendeu hoje e no mês, e quanto dinheiro está parado no estoque."
   ],
   [
+   "e38ae28c",
+   "Cada um vê só o seu. O técnico não vê o dinheiro, e o vendedor não mexe na rede."
+  ],
+  [
+   "e65facd5",
+   "O seu dia numa tela. Quem pagou, quem deve e as visitas de hoje."
+  ],
+  [
    "e6c24ac9",
    "A Bia atende por você. Ela passa preço, vê horário vago e marca. Quer responder você? Um toque desliga."
   ],
@@ -1092,8 +1208,12 @@
    "O que resolver agora. Atrasou, ficou pronta ou tem prova amanhã: aparece aqui."
   ],
   [
-   "e76d1934",
-   "Toca e vende. Pão, salgado e café ficam em botões, os mais vendidos primeiro. O pão pergunta quantos; o de quilo pede o peso."
+   "e754eeb1",
+   "O site. A pessoa vê se chega no bairro dela e pede a instalação."
+  ],
+  [
+   "e99d8055",
+   "Vender na rua. Toque na casa e saiba na hora se dá para instalar."
   ],
   [
    "ea4d3184",
@@ -1106,6 +1226,10 @@
   [
    "ec5c7e24",
    "O ateliê num olhar. Entregas da semana, provas, o que entrou no mês e o que falta receber."
+  ],
+  [
+   "ecd7405c",
+   "Ligue o celular do cliente. Mostre o código, e o que ele fizer aparece aqui na mesma hora."
   ],
   [
    "ed9f9059",
@@ -1126,6 +1250,10 @@
   [
    "ef0ab985",
    "Bipou, entrou. O atendente só bipa o código de barras. O produto entra com o preço certo e o total vai somando, sem digitar nada."
+  ],
+  [
+   "ef80ef26",
+   "Só o que você usa. Ligue e desligue cada parte do sistema. O que desligar some do menu."
   ],
   [
    "f02575fb",
@@ -1198,134 +1326,6 @@
   [
    "ffd40bad",
    "Link de agendamento. Coloque na bio do Instagram: o cliente marca sozinho, a qualquer hora."
-  ],
-  [
-   "e65facd5",
-   "O seu dia numa tela. Quem pagou, quem deve e as visitas de hoje."
-  ],
-  [
-   "cca67d94",
-   "Precisa de você. Pedido novo, aviso vencido e material acabando aparecem aqui."
-  ],
-  [
-   "a98ee728",
-   "Cobrança pronta. Toque em Cobrar e a mensagem sai escrita para o WhatsApp."
-  ],
-  [
-   "64736cd0",
-   "Os 15 dias do aviso. O sistema conta sozinho e só depois mostra o botão de suspender."
-  ],
-  [
-   "d87e95f6",
-   "Chamados e visitas. Escolha quem vai e a hora. O técnico recebe no celular."
-  ],
-  [
-   "0882c08b",
-   "A sua rede. Cada caixa mostra quantas portas ainda estão livres."
-  ],
-  [
-   "21b74389",
-   "O técnico na rua. Rota, passo a passo, sinal, material e assinatura do cliente."
-  ],
-  [
-   "95bdd5a0",
-   "O aplicativo do cliente. Fatura com Pix, ajuda quando a internet para e troca de plano."
-  ],
-  [
-   "e754eeb1",
-   "O site. A pessoa vê se chega no bairro dela e pede a instalação."
-  ],
-  [
-   "6a4581f0",
-   "Quanto sobrou. O que entrou, o que saiu e quem cancelou. Agora mexa à vontade."
-  ],
-  [
-   "18495160",
-   "Quem pode cancelar. O sistema junta os sinais e mostra quem chamar primeiro."
-  ],
-  [
-   "a4b9f195",
-   "Pergunte ao sistema. Escreva ou fale: quem mais me deve? A resposta sai na hora."
-  ],
-  [
-   "77beea7c",
-   "A atendente. Responde no WhatsApp, manda a fatura e abre chamado sozinha."
-  ],
-  [
-   "b6096361",
-   "Antes de reclamarem. Vários clientes piorando na mesma caixa? O problema é a caixa."
-  ],
-  [
-   "86b3826a",
-   "Onde crescer. Portas livres por bairro e quem aceita um plano maior."
-  ],
-  [
-   "294ba3c5",
-   "Quanto sobrou. O que entrou, o que saiu e quem cancelou."
-  ],
-  [
-   "cf5ed6df",
-   "Junto com o IXC. A rede e a nota ficam lá. O dia a dia fica mais fácil aqui."
-  ],
-  [
-   "393049c6",
-   "A sua rede ao vivo. A luz correndo na fibra, casa por casa. Se romper, o mapa mostra onde."
-  ],
-  [
-   "37722b2a",
-   "Raio-X da internet. Um toque diz se o problema é na rua, na caixa ou no Wi-Fi."
-  ],
-  [
-   "e99d8055",
-   "Vender na rua. Toque na casa e saiba na hora se dá para instalar."
-  ],
-  [
-   "ecd7405c",
-   "Ligue o celular do cliente. Mostre o código, e o que ele fizer aparece aqui na mesma hora."
-  ],
-  [
-   "7965b3b6",
-   "Ache qualquer cliente. Procure por um pedaço do nome, da rua ou do roteador."
-  ],
-  [
-   "253f9f23",
-   "Material na conta certa. Cada visita pronta já tira do estoque o que foi usado."
-  ],
-  [
-   "ef80ef26",
-   "Só o que você usa. Ligue e desligue cada parte do sistema. O que desligar some do menu."
-  ],
-  [
-   "5ab3427f",
-   "Internet em vale. Gere os códigos, imprima e venda na praça ou na festa."
-  ],
-  [
-   "b122cd7c",
-   "O mês antes de acontecer. Veja quanto entra, quanto sai e quanto deve sobrar."
-  ],
-  [
-   "e38ae28c",
-   "Cada um vê só o seu. O técnico não vê o dinheiro, e o vendedor não mexe na rede."
-  ],
-  [
-   "7f83128e",
-   "Comandos prontos. Bloqueie e libere clientes sem escrever linha por linha."
-  ],
-  [
-   "7529fd44",
-   "Quem mexeu e quando. Tudo que muda fica anotado, com o nome de quem fez."
-  ],
-  [
-   "c5cfdb25",
-   "O dinheiro do dia. O sistema diz quanto tem que ter na gaveta. No fim, é só contar."
-  ],
-  [
-   "5abd7938",
-   "Pronto para imprimir. Recebimentos, quem deve, quem entrou e saiu, e visitas de cada técnico."
-  ],
-  [
-   "b8713a54",
-   "Seus planos e preços. Mude o preço só para quem chegar agora, ou para todo mundo."
   ]
  ]
 }
