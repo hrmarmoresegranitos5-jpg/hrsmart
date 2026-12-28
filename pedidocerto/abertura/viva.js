@@ -59,23 +59,23 @@
   function vez(ch) { try { var h = new Date().toLocaleDateString('sv'); if (localStorage.getItem(ch) === h && !/[?&]demo\b/.test(location.search)) return { v: .6, dura: 1500 }; localStorage.setItem(ch, h); } catch (e) { } return { v: .9, dura: 2400 }; }
   /* a abertura vira o app: a logo voa até o lugar dela no topo, o fundo se abre a partir dela e a tela sobe parte por parte.
      Sem logo no topo, a logo chega perto e se dissolve. Nunca segura o toque: o app já responde enquanto anima. */
-  var CASA = '[data-entra-logo],#topo .logo,#lado .lj .logo,#marca img,.login-logo,#brandLogo img,#brandLogo svg,.caixa-login .marca img,.lateral .marca img,.lateral .marca svg';
+  var CASA = '[data-entra-logo],#topo .logo,#lado .lj .logo,#marca img,.login-logo,#brandLogo img,#brandLogo svg,.caixa-login .marca img,.lateral .marca img,.lateral .marca svg,.d-logo,#loginLogo,#lado .marca svg';
   function naTela(e) { var r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 12 && r.height > 12 && r.bottom > 0 && r.top < innerHeight && r.left < innerWidth && r.right > 0 && s.visibility !== 'hidden' && s.display !== 'none'; }
   function partes() {
-    var todos = function (s) { return [].filter.call(document.querySelectorAll(s), naTela); }, L = [], c = ['.login-card,.caixa-login', '#tela', '#view', '#main', 'main', '#app'].reduce(function (x, s) { return x || todos(s)[0]; }, null);
+    var todos = function (s) { return [].filter.call(document.querySelectorAll(s), naTela); }, L = [], c = ['.login-card,.caixa-login', '#tela', '#view', '#main', '#dMain', 'main', '#app'].reduce(function (x, s) { return x || todos(s)[0]; }, null);
     while (c && c.children.length === 1) c = c.children[0]; if (c) L = [].filter.call(c.children, naTela).slice(0, 10);
-    return { topo: todos('#topo,header.topo,.hd'), lado: todos('#lado,.lateral,.side'), baixo: todos('#barra,#pilula,#bottomNav,.navbaixo,#demo'), meio: L };
+    return { topo: todos('#topo,.principal>header.topo,.d-topo'), lado: todos('#lado,.lateral,.side'), baixo: todos('#barra,#pilula,#bottomNav,.navbaixo,#demo,.d-nav,#nav'), meio: L };
   }
   function entra(ab, fim) {
-    var tira = function (ms) { setTimeout(function () { ab.remove(); if (fim) fim(); }, ms); }, logo = ab.querySelector('.ab-logo');
+    var tira = function (ms) { setTimeout(function () { ab.remove(); if (fim) fim(); }, ms); }, logo = ab.querySelector('.ab-logo,.hrl');
     if (!ab.animate || !logo || ab.classList.contains('av-parada') || matchMedia('(prefers-reduced-motion: reduce)').matches) { ab.classList.add('ab-sai'); return tira(ab.classList.contains('av-parada') ? 260 : 0); }
     var r = logo.getBoundingClientRect(), topo = ab.classList.contains('ab-2'), alvo = [].filter.call(document.querySelectorAll(CASA), naTela)[0], q = alvo && alvo.getBoundingClientRect(), cor = getComputedStyle(ab).getPropertyValue('--ab-luz').trim() || '#fff';
-    var v = document.createElement('div'); v.className = 'en-logo'; v.setAttribute('aria-hidden', 'true'); v.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px'; var im = document.createElement('img'); im.alt = ''; im.src = logo.src; v.append(im); document.body.append(v); logo.style.visibility = 'hidden'; ab.classList.add('ab-entra');
+    var v = document.createElement('div'); v.className = 'en-logo'; v.setAttribute('aria-hidden', 'true'); v.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px'; var im; if (logo.src) { im = document.createElement('img'); im.alt = ''; im.src = logo.src; logo.style.visibility = 'hidden'; } else { im = logo.cloneNode(true); im.removeAttribute('id'); logo.style.opacity = 0; } v.append(im); document.body.append(v); ab.classList.add('ab-entra');
     var cx = r.left + r.width / 2, cy = r.top + r.height / 2, D = 560, vem = 'cubic-bezier(.2,.75,.2,1)';
     if (q) {
       var k = q.width / r.width, dx = q.left + q.width / 2 - cx, dy = q.top + q.height / 2 - cy, raio = parseFloat(getComputedStyle(alvo).borderRadius) || 0; if (/%/.test(getComputedStyle(alvo).borderRadius)) raio = q.width * raio / 100;
       v.animate([{ transform: 'none', offset: 0, easing: 'cubic-bezier(.5,0,.7,.6)' }, { transform: 'translate(0,10px) scale(1.06)', offset: .2, easing: 'cubic-bezier(.55,0,.15,1)' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')', offset: 1 }], { duration: D, fill: 'forwards' });
-      im.animate([{ borderRadius: '50%' }, { borderRadius: Math.min(r.width / 2, raio / k) + 'px' }], { duration: D, easing: 'ease-in', fill: 'forwards' }); v.animate([{ opacity: 1 }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: D + 120, fill: 'forwards' });
+      if (logo.src) im.animate([{ borderRadius: '50%' }, { borderRadius: Math.min(r.width / 2, raio / k) + 'px' }], { duration: D, easing: 'ease-in', fill: 'forwards' }); v.animate([{ opacity: 1 }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: D + 120, fill: 'forwards' });
       alvo.animate([{ opacity: 0 }, { opacity: 0, offset: .74 }, { opacity: 1 }], { duration: D + 60 });
     } else { v.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.94)', opacity: 1, offset: .22 }, { transform: 'scale(2.7)', opacity: 0, filter: 'blur(7px)' }], { duration: 500, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' }); }
     // o fundo se abre em círculo a partir da logo, com um fio de luz na borda
