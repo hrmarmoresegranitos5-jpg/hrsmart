@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json?v=2">
 <!-- Marca de uma loja: ?loja=codigo ou hrsmart.app.br/codigo/ carrega lojas/codigo.js antes do sistema (só letras, números e hífen) -->
 <script>(function(){var l=new URLSearchParams(location.search).get('loja'),m=location.pathname.match(/^\/([a-z0-9-]+)\//);if(!l&&m&&!/^(pedidocerto|hrsmart)$/.test(m[1]))l=m[1];if(l&&/^[a-z0-9-]{2,30}$/.test(l))document.write('<script src="lojas/'+l+'.js"><\/script>');})();</script>
-<link rel="stylesheet" href="marca-pc.css?v=5"><link rel="stylesheet" href="padrao-hr.css?v=2"><link rel="stylesheet" href="pdv.css?v=1">
+<link rel="stylesheet" href="marca-pc.css?v=5"><link rel="stylesheet" href="padrao-hr.css?v=2"><link rel="stylesheet" href="pdv.css?v=2">
 <link rel="apple-touch-icon" href="icons/app-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pedido Certo">
@@ -709,7 +709,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 .mesl i{animation:mesAcende .3s var(--hr-suave,ease) both;animation-delay:calc(var(--i)*35ms)}@keyframes mesAcende{from{opacity:0;transform:scale(.4)}}
 @media (prefers-reduced-motion:reduce){.faiscas{display:none}.brasa,.chama i,.calc-l li,.sfit.novo,.mesl i{animation:none!important}}
 </style>
-<link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=3"><link rel="stylesheet" href="contas.css?v=3"><link rel="stylesheet" href="atende.css?v=4">
+<link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=4"><link rel="stylesheet" href="contas.css?v=3"><link rel="stylesheet" href="atende.css?v=4">
 </head>
 <body>
 <nav id="demo" data-pilula="nav">
@@ -1358,13 +1358,13 @@ function comDono(acao,fn){pedirPin('PIN do dono',acao+(DEMO_PC?' (demonstração
 function ajuda(k,txt){let vis=true;try{vis=LS.getItem('pc_aj_'+k)!=='0'}catch(x){}
   if(window._tourOn)return '';
   if(!vis)return `<button class="btn sm noprint ajq" aria-label="Mostrar ajuda desta tela" title="Ajuda" onclick="try{LS.removeItem('pc_aj_${k}')}catch(x){};ui._aj='${k}';render()">?</button>`;
-  const AJ_T={caixa:'Como fechar a conta',cozinha:'Como usar a cozinha',entregador:'Como fazer as entregas',lucro:'Como ler o estudo de lucro',marmitas:'Como funciona o plano',reservas:'Como marcar reservas',self:'Como vender no self-service',garcom:'Como atender as mesas',inicio:'Como ler o movimento de hoje',pedidos:'Como acompanhar os pedidos',relatorios:'Como ler os relatórios',cardapio:'Como mudar preço e produto',estoque:'Como cuidar do estoque',mesas:'Como usar as mesas e o QR',celular:'Como ligar os celulares',clientes:'Como trazer o cliente de volta',loja:'Como deixar do seu jeito',registro:'Como conferir quem fez o quê'};
+  const AJ_T={pdv:'Como vender no balcão',caixa:'Como fechar a conta',cozinha:'Como usar a cozinha',entregador:'Como fazer as entregas',lucro:'Como ler o estudo de lucro',marmitas:'Como funciona o plano',reservas:'Como marcar reservas',self:'Como vender no self-service',garcom:'Como atender as mesas',inicio:'Como ler o movimento de hoje',pedidos:'Como acompanhar os pedidos',relatorios:'Como ler os relatórios',cardapio:'Como mudar preço e produto',estoque:'Como cuidar do estoque',mesas:'Como usar as mesas e o QR',celular:'Como ligar os celulares',clientes:'Como trazer o cliente de volta',loja:'Como deixar do seu jeito',registro:'Como conferir quem fez o quê'};
   const fr=String(txt).split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ"“<])/),t=AJ_T[k]||fr[0].replace(/\.$/,''),it=AJ_T[k]?fr:(fr.length>1?fr.slice(1):[fr[0]]),ab=ui._aj===k;
   return `<div class="card ajuda aj-smart noprint${ab?' aberto':''}" role="note"><button class="aj-cab" aria-expanded="${ab}" onclick="ui._aj=ui._aj==='${k}'?'':'${k}';render()"><span class="aj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.600 10.800c.7.6 1.100 1.300 1.100 2.200h5c0-.9.4-1.600 1.100-2.200A6 6 0 0 0 12 3z"/></svg></span><b>${t}</b><span class="aj-ver">${ab?'fechar':'como funciona'}</span></button>
   ${ab?`<ul>${it.map(x=>`<li>${x}</li>`).join('')}</ul><div class="aj-pe"><button class="btn sm" onclick="try{LS.setItem('pc_aj_${k}','0')}catch(x){};ui._aj='';render()">Entendi, não mostrar mais</button>${ajMostra(k)}</div>`:''}</div>`;}
 /* "Me mostrar" abre a apresentação no passo desta tela (só na demonstração) */
 function ajPasso(k){return PASSOS_PC().findIndex(p=>p.tab?p.tab===k:p.v===k);}
-function ajMostra(k){if(!DEMO_PC||SO_CARDAPIO)return '';const m=window.PCMostra&&PCMostra.vale();if(m?!PCMostra.tem(k):ajPasso(k)<0)return '';return `<button class="btn acc hr-bt3d" onclick="ui._aj='';${m?`PCMostra.abre('${k}')`:`tour(ajPasso('${k}'))`}">Me mostrar</button>`;}
+function ajMostra(k){if(SO_CARDAPIO)return '';if(!DEMO_PC)return window.PCGuia&&PCGuia.tem(k)?`<button class="btn acc hr-bt3d" onclick="PCGuia.abre('${k}')">Me mostrar</button>`:'';const m=window.PCMostra&&PCMostra.vale();if(m?!PCMostra.tem(k):ajPasso(k)<0)return '';return `<button class="btn acc hr-bt3d" onclick="ui._aj='';${m?`PCMostra.abre('${k}')`:`tour(ajPasso('${k}'))`}">Me mostrar</button>`;}
 const AJ_PN={inicio:'Aqui está o movimento de hoje, comparado com ontem na mesma hora. Toque em mesas, cozinha ou estoque para ir direto.',pedidos:'Todos os pedidos, com a situação de cada um. Toque no pedido para ver os itens.',relatorios:'Escolha o período. Veja o que mais vende, os melhores horários e as formas de pagamento.',cardapio:'Mude o preço, a foto ou o nome. Vale na hora para o cliente, o garçom e o caixa. Acabou um produto? Marque como esgotado.',estoque:'Cada venda dá baixa sozinha. Coloque o mínimo de cada produto e o sistema avisa antes de acabar.',mesas:'Cada mesa tem o seu código. Imprima e cole na mesa: o cliente aponta a câmera e pede.',celular:'Abra a câmera do celular da equipe no código da função: garçom, cozinha ou caixa. Cada um entra com o próprio PIN.',clientes:'Quem mais compra, os pontos de cada um e quem sumiu. Mande um cupom para trazer de volta.',loja:'Ligue só o que você usa. Desligar esconde, nada é apagado. Aqui também ficam o horário, a equipe e a sua marca.',registro:'Tudo que foi aberto, cancelado ou recebido, com a hora e quem fez.'};
 function avisoArmazenamento(){let ok=false;try{ok=LS.getItem('pc_aviso_ok')==='1'}catch(x){}
   return ok?'':`<div class="cookie noprint ${ui.cli.cart.length?'sobe':''}" role="note"><span>Guardamos seu pedido neste aparelho. Sem propaganda nem rastreio. <a href="privacidade.html">Privacidade</a></span><button class="btn sm" onclick="try{LS.setItem('pc_aviso_ok','1')}catch(x){};render()">Ok</button></div>`;}
@@ -2286,7 +2286,8 @@ function inicioDoDia(t){
   const a=parseInt(S.loja.abre),f=parseInt(S.loja.fecha),h=a>f&&f<12?Math.min(f+4,a-1):0,x=new Date(t);
   if(x.getHours()<h)x.setDate(x.getDate()-1);x.setHours(h,0,0,0);return x.getTime();
 }
-function fechamentoDia(){
+function fechamentoDia(so){
+  if(!so&&window.PCCaixa&&PCCaixa.on()&&PCCaixa.aberto())return PCCaixa.fecha();
   const ini0=inicioDoDia(now()),d=diaDe(ini0),vs=S.vendas.filter(v=>v.em>=ini0);
   const por={};vs.forEach(v=>v.formas.forEach(f=>por[f.forma]=(por[f.forma]||0)+f.valor));
   const tot=vs.reduce((a,v)=>a+v.total,0);
@@ -2748,7 +2749,7 @@ const PASSOS_RAMO=()=>{const X=RM(),b=PASSOS_LANCH();if(!X||!X.produtos)return b
   if(window.PCBar)ex.push(...PCBar.passos());
   return b.filter(q=>!q.monte&&!(q.mesa==='TESTE'&&!modOn('qrmesa'))).flatMap(q=>q.v==='garcom'?[...ex,q]:[q]);};
 const PASSOS_PC=()=>(CHURR()?PASSOS_CHURR():PASSOS_RAMO()).filter(p=>!p.tab||PNAVv().some(x=>x[0]===p.tab)).filter(p=>!(p.v==='entregador'&&!modOn('entregadores'))).filter(p=>!(p.self&&!PCServe.on('self'))).filter(p=>!p.monte||S.produtos.some(ehMonte));
-function tourAlvo(){document.querySelectorAll('.tour-alvo').forEach(e=>e.classList.remove('tour-alvo'));const P=PASSOS_PC(),p=P[ui.tour];if(!p||!p.alvo)return posTour();
+function tourAlvo(){if(ui.tour==null)return; /* apresentação da tela (guia.js) cuida do próprio contorno */document.querySelectorAll('.tour-alvo').forEach(e=>e.classList.remove('tour-alvo'));const P=PASSOS_PC(),p=P[ui.tour];if(!p||!p.alvo)return posTour();
   const a=document.querySelector(p.alvo);if(a){a.classList.add('tour-alvo');a.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}posTour();setTimeout(posTour,450);}
 function posTour(){const el=$('#tour');if(!el||el.classList.contains('compacto'))return;el.classList.remove('em-cima');const a=$('.tour-alvo');if(!a)return;const r=a.getBoundingClientRect();if(r.top+r.height/2>innerHeight*.5&&r.height<innerHeight*.7)el.classList.add('em-cima');}
 addEventListener('resize',()=>posTour());addEventListener('scroll',()=>posTour(),true);
@@ -2822,7 +2823,7 @@ function pnRelatorios(){
   <div class="card"><h3>Produtos</h3>${tProd.length?`<table class="tbl tb-prod"><tr><th>Produto</th><th>Categoria</th><th>Qtd</th><th>Valor</th><th>%</th></tr>${tProd.map(n=>`<tr><td>${esc(n)}</td><td class="mut">${esc(catDe(n))}</td><td>${prod[n]}</td><td>${brl(prodV[n])}</td><td class="mut">${fat?Math.round(prodV[n]/fat*100):0}%</td></tr>`).join('')}</table>`:'<p class="mut small">Sem vendas no período.</p>'}</div>
   <div class="g2"><div class="card"><h3>Garçons</h3>${Object.keys(gar).length?`<table class="tbl"><tr><th>Garçom</th><th>Vendas</th><th>10%</th></tr>${Object.keys(gar).map(g=>`<tr><td>${esc(g)}</td><td>${brl(gar[g])}</td><td>${brl(garS[g])}</td></tr>`).join('')}</table>`:'<p class="mut small">Sem vendas de salão.</p>'}</div>
   <div class="card"><h3>Entregadores</h3>${Object.keys(ent).length?`<table class="tbl"><tr><th>Entregador</th><th>Entregas</th><th>Taxas</th></tr>${Object.keys(ent).map(g=>`<tr><td>${esc(g)}</td><td>${ent[g]}</td><td>${brl(entT[g])}</td></tr>`).join('')}</table>`:'<p class="mut small">Sem entregas com entregador.</p>'}</div></div>
-  ${PCAtende.relatorio()}<div class="g2"><div class="card"><h3>Cancelamentos</h3>${canc.length?canc.map(i=>`<div class="tot small"><span>${diaDe(i.em).slice(0,5)} · ${i.qtd}x ${esc(i.nome)} <span class="mut">${esc(i.motivo||'')}</span></span><span>${brl(itemTotal(i))}</span></div>`).join(''):'<p class="mut small">Nenhum cancelamento.</p>'}</div>
+  ${window.PCCaixa?PCCaixa.painel():''}${PCAtende.relatorio()}<div class="g2"><div class="card"><h3>Cancelamentos</h3>${canc.length?canc.map(i=>`<div class="tot small"><span>${diaDe(i.em).slice(0,5)} · ${i.qtd}x ${esc(i.nome)} <span class="mut">${esc(i.motivo||'')}</span></span><span>${brl(itemTotal(i))}</span></div>`).join(''):'<p class="mut small">Nenhum cancelamento.</p>'}</div>
   <div class="card"><h3>Cupons usados</h3>${Object.keys(cup).length?Object.entries(cup).map(([c,n])=>`<div class="tot small"><span>${esc(c)}</span><span>${plural(n,'uso')}</span></div>`).join(''):'<p class="mut small">Nenhum cupom usado.</p>'}</div></div>`;
 }
 function csvVendas(){const [a,b,nome]=periodoRel();const vs=vendasEntre(a,b);const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
@@ -3064,7 +3065,7 @@ let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pc
 function instalarApp(){if(window.HRInstalar&&HRInstalar.celular)return HRInstalar.abre({nome:window.MARCA_LOJA||'Pedido Certo',sub:'Aplicativo da equipe'});if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="marca-pc.js?v=7"></script><script src="pdv.js?v=1"></script><script src="padrao-hr.js?v=2"></script>
+<script src="marca-pc.js?v=7"></script><script src="caixa.js?v=1"></script><script src="pdv.js?v=2"></script><script src="guia.js?v=1"></script><script src="padrao-hr.js?v=2"></script>
 <script>/* abertura com o tema da loja (Padrão HR 68): cópia de kit/abertura; o cardápio do cliente não baixa */if(!SO_CARDAPIO)document.write('<link rel="stylesheet" href="abertura/abertura.css?v=70"><link rel="stylesheet" href="abertura/suave.css?v=70"><link rel="stylesheet" href="abertura/viva.css?v=75"><link rel="stylesheet" href="abertura/detalhes.css?v=4"><script src="abertura/som.js?v=4"><\/script><script src="abertura/temas.js?v=1"><\/script><script src="abertura/temas-loja.js?v=1"><\/script><script src="abertura/viva.js?v=78"><\/script><script src="abertura/detalhes.js?v=4"><\/script>');</script>
 <script>/* ===== Sistema no Padrão HR (21/12): menu das pessoas com ícones (53), abertura da marca (55), sem cara de IA (57), demonstração pronta ===== */
 (function(){
