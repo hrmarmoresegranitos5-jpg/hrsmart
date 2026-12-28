@@ -225,7 +225,7 @@ function vResumo() {
   if (dias <= 1) { const h = Array(24).fill(0); for (const v of d.vendas) h[new Date(v.criado_em).getHours()] += +v.total; const a = 6, b = 21; col = h.slice(a, b + 1).map((x, i) => [String(a + i) + 'h', x]); }
   else { col = []; for (let i = 0; i < dias; i++) { const x = new Date(d.ini); x.setDate(x.getDate() + i); col.push([x, 0]); } for (const v of d.vendas) { const i = Math.floor((new Date(v.criado_em) - d.ini) / 864e5); if (col[i]) col[i][1] += +v.total; } col = col.map(([x, t]) => [dias > 10 ? String(x.getDate()) : x.toLocaleDateString('pt-BR', { weekday: 'short' }).slice(0, 3), t]); }
   const maxC = Math.max(1, ...col.map(x => x[1]));
-  const top = new Map(); for (const v of d.vendas) for (const i of v.itens) { const k = i.produto_id || i.nome, t = top.get(k) || { nome: i.nome, un: i.unidade, q: 0, v: 0 }; t.q += i.qtd; t.v += i.total; top.set(k, t); }
+  const top = new Map(); for (const v of d.vendas) for (const i of v.itens) { const k = (i.produto_id || i.nome) + '|' + (i.unidade || 'un'), t = top.get(k) || { nome: i.nome, un: i.unidade, q: 0, v: 0 }; t.q += i.qtd; t.v += i.total; top.set(k, t); }
   const tops = [...top.values()].sort((a, b) => b.v - a.v).slice(0, 6);
   return `
   <section class="d-hero"><small>Vendido ${PERIODOS.find(p => p[0] === S.per)[1].toLowerCase()}</small><b class="num">${brl(c.fat)}</b>
@@ -243,7 +243,7 @@ function vResumo() {
     return `<div class="d-cx"><span class="av">${esc(iniciais(cx.operador_nome))}</span><div><b>Caixa aberto · ${esc(cx.operador_nome)}</b><small>desde ${hora(cx.aberto_em)} · ${vs.length} vendas</small></div><b class="num">${brl(soma(vs, v => v.total))}</b></div>`; }).join('') : '<p class="suave" style="margin:0">Nenhum caixa aberto agora.</p>'}</section>
   <section class="card"><h3>${dias <= 1 ? 'Vendas por hora' : 'Vendas por dia'}</h3><div class="colunas">${col.map(([l, x]) => `<div class="cl" title="${l}: ${brl(x)}"><i style="height:${x / maxC * 100}%"></i><span>${l}</span></div>`).join('')}</div></section>
   <section class="card barras"><h3>Como pagaram</h3>${Object.entries(por).filter(([, x]) => x > 0.004).map(([f, x]) => `<div class="br"><span>${NOME_FORMA[f]}</span><div class="trilho"><i style="width:${x / maxF * 100}%"></i></div><b class="dir num">${brl(x)}</b></div>`).join('') || '<p class="suave" style="margin:0">Sem vendas no período.</p>'}</section>
-  <section class="card"><h3>Mais vendidos</h3>${tops.map((t, i) => `<div class="d-l"><span class="suave">${i + 1}</span><span class="d-n">${esc(t.nome)}<small>${fmtEst(t.q, t.un)}${t.un === 'kg' ? '' : ' un'}</small></span><b class="num">${brl(t.v)}</b></div>`).join('') || '<p class="suave" style="margin:0">Sem vendas no período.</p>'}</section>
+  <section class="card"><h3>Mais vendidos</h3>${tops.map((t, i) => `<div class="d-l"><span class="suave">${i + 1}</span><span class="d-n">${esc(t.nome)}<small>${fmtEst(t.q, t.un)}${t.un === 'kg' ? '' : t.un === 'dz' ? ' dz' : ' un'}</small></span><b class="num">${brl(t.v)}</b></div>`).join('') || '<p class="suave" style="margin:0">Sem vendas no período.</p>'}</section>
   <p class="d-rod suave">Atualizado às ${hora(new Date(S._em || Date.now()).toISOString())} · <button class="link" id="dAtu">atualizar</button></p>`;
 }
 
@@ -353,7 +353,7 @@ function vEstoque() {
     ${repor.length ? `<button class="bt bloco" id="eLista" style="margin-top:10px">${ICO.whats} Mandar lista de compras no WhatsApp</button>` : ''}</section>
   <section class="card"><h3>Vencendo em até 15 dias (${vence.length})</h3>${vence.map(p => { const dv = diasAte(p.validade); return `<div class="d-l"><span class="d-n">${esc(p.nome)}<small>validade ${dataBr(p.validade)} · ${fmtEst(p.estoque, p.unidade)} no estoque</small></span><span class="tag ${dv < 0 ? 'verm' : 'amb'}">${dv < 0 ? 'vencido' : dv === 0 ? 'hoje' : dv + ' dia' + (dv > 1 ? 's' : '')}</span></div>`; }).join('') || '<p class="suave" style="margin:0">Nada vencendo.</p>'}</section>
   <section class="card"><h3>Consultar produto</h3><input id="eBusca" class="inp" placeholder="Nome ou código (${ps.length} produtos)" value="${esc(S.busca)}">
-    <div id="eRes">${lista.map(p => `<div class="d-l"><span class="d-n">${esc(p.nome)}<small>custo ${brl(p.preco_custo)} · venda ${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}</small></span><b class="num">${fmtEst(p.estoque, p.unidade)}</b></div>`).join('')}</div></section>`;
+    <div id="eRes">${lista.map(p => `<div class="d-l"><span class="d-n">${esc(p.nome)}<small>custo ${brl(p.preco_custo)} · venda ${brl(p.preco_venda)}${p.unidade === 'kg' ? '/kg' : ''}${p.dois_modos && +p.preco_alt > 0 ? ` ou ${brl(p.preco_alt)}${p.unidade === 'kg' ? ' un' : '/kg'}` : ''}</small></span><b class="num">${fmtEst(p.estoque, p.unidade)}</b></div>`).join('')}</div></section>`;
 }
 
 /* ---------------- FIADO ---------------- */
