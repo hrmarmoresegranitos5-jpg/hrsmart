@@ -2,7 +2,7 @@
 import re, sys
 n = lambda t: float(re.sub(r'[^\d,]', '', t).replace(',', '.'))
 T = {c[0]: (n(c[1]), n(c[2]), n(c[3])) for c in ([x.strip() for x in l.strip('|\n ').split('|')] for l in open('docs/PADRAO-ORCAMENTO-HR.md')) if len(c) == 5 and c[1].startswith('R$')}
-sug = {a or b: float(v) for a, b, v in re.findall(r"(?:'([^']+)'|(\w+)): ([\d.]+)", re.search(r'const SUG = \{(.*?)\};', open('painel/js/painel.js').read())[1])}
+sug = {a or b: float(v) for a, b, v in re.findall(r"(?:'([^']+)'|(\w+)): ([\d.]+)", re.search(r'const SUG = \{(.*?)\};', open('painel/js/regras.js').read())[1])}
 imp = {k: float(v) for k, v in re.findall(r'(\w+): (\d+)', re.search(r'IMPLANTACAO = \{(.*?)\}', open('painel/js/vender.js').read())[1])}
 NOME = {'barbearia': 'Barbearia', 'mercadinho': 'Mercadinho', 'padaria': 'Padaria', 'unhas': 'Estúdio de unhas', 'olhar': 'Sobrancelhas e cílios', 'completo': 'Estúdio completo', 'marmoraria': 'Marmoraria', 'atelie': 'Ateliê de costura', 'fotos': 'Fotos na nuvem'}; mal = []
 for k, v in sug.items():

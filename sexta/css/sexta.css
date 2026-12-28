@@ -105,11 +105,17 @@ button.placa { transition: transform .15s, border-color .15s; } button.placa:hov
 .msg .b { padding: 10px 14px; border-radius: var(--r2); max-width: min(560px, 86%); overflow-wrap: anywhere; }
 .msg.eu { justify-content: flex-end; } .msg.eu .b { background: var(--acc); color: #fff; border-bottom-right-radius: 6px; }
 .msg.sx .b { background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
-.msg.sx .b:has(.lista, .conf, .post) { max-width: min(620px, calc(100% - 30px)); width: calc(100% - 30px); }
+.msg.sx .b:has(.lista, .conf, .post, .feito) { max-width: min(620px, calc(100% - 30px)); width: calc(100% - 30px); }
 .mini-orb { width: 22px; height: 22px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #fff 0 6%, var(--ciano) 24%, var(--acc) 62%, #241a6e); margin-bottom: 4px; }
 @keyframes entra { from { opacity: 0; transform: translateY(8px); } }
 .msg pre { white-space: pre-wrap; font: inherit; font-size: 13.5px; background: var(--card2); border: 1px solid var(--line); border-radius: var(--r1); padding: 10px 12px; margin: 8px 0; max-height: 220px; overflow: auto; color: var(--tx2); }
 .conf-b { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; }
+/* escolha de nome, forma de pagamento e o que foi feito */
+.opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 10px 0 8px; } .opcoes .btn { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 52px; text-align: left; white-space: normal; } .opcoes small { color: var(--tx2); font-weight: 600; }
+.ouvi { margin: 6px 0 0; font-size: 13.5px; color: var(--tx2); } .ouvi b { color: var(--tx); }
+.formas { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; } .formas .chip-s { min-height: 44px; } .formas .chip-s.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+.f-t { display: block; font-size: 15px; margin-bottom: 4px; } .lr { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; border-top: 1px solid var(--line); } .lr span { color: var(--tx2); } .lr b { text-align: right; font-variant-numeric: tabular-nums; } .lr.pos b { color: var(--green); } .lr.neg b { color: var(--red); }
+.conf-b2 { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; } .conf-b2 .btn { min-height: 44px; }
 .msg.cx .b { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
 .post details { margin: 4px 0; } .post summary { cursor: pointer; font-weight: 700; font-size: 13.5px; color: var(--acc2); min-height: 32px; display: flex; align-items: center; }
 

@@ -3,8 +3,10 @@
 // faz (painel da HR Smart, WhatsApp, Instagram, programas do PC pelo Ajudante) e responde falando.
 // Regra de ouro: o que manda mensagem pra alguém só acontece depois do "sim" do Hangel.
 import { DB } from '../../barbearia/js/db.js?v=200';
-import { $, $$, esc, brl, dataCurta, diasEntre, hoje, MES_LONGO, telLimpo, waLink, novoId, toast as avisar } from '../../barbearia/js/core.js?v=71';
-import { pixCopiaCola } from '../../painel/js/pix.js?v=1';
+import { $, $$, esc, brl, dataCurta, diasEntre, hoje, MES_LONGO, telLimpo, waLink, novoId, toast as avisar } from '../../barbearia/js/core.js?v=72';
+import { regras } from '../../painel/js/regras.js?v=1';
+import { acoes } from './acoes.js?v=1';
+import { ordenar, CERTO, PROVAVEL } from './nomes.js?v=1';
 import { criarNucleo } from './nucleo.js?v=1';
 import { apresentar, linkApresentacao, emApresentacao } from './apresenta.js?v=2';
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
@@ -14,12 +16,12 @@ import { trechosDoManual, ASSUNTOS } from './manual.js?v=1';
 const nucleo = criarNucleo();
 const toast = (m, tipo) => { avisar(m, tipo); if (tipo === 'ok' || tipo === 'erro') nucleo.pulso(tipo); };
 
-const VERSAO = 'v2';
+const VERSAO = 'v3';
 // No app Android (window.SextaNativo) o celular ouve com a tela apagada e fala; a página é o cérebro.
 const NATIVO = window.SextaNativo || null, SERVICO = /[?&]servico=1/.test(location.search);
 if (NATIVO) window.open = u => { try { return NATIVO.abrir(new URL(String(u), location.href).href) ? {} : null; } catch { return null; } };
 const nst = () => { try { return JSON.parse(NATIVO.status()); } catch { return {}; } };
-const K = { chave: 'sx_ia_chave', modelo: 'sx_ia_modelo', voz: 'sx_voz', vel: 'sx_vel', ajTok: 'sx_aj_tok', notas: 'sx_notas', posts: 'sx_posts', ouvir: 'sx_ouvir', ajuda: 'sx_ajuda_', memoria: 'sx_memoria', vozIA: 'sx_voz_ia', central: 'sx_voz_central' };
+const K = { chave: 'sx_ia_chave', modelo: 'sx_ia_modelo', voz: 'sx_voz', vel: 'sx_vel', ajTok: 'sx_aj_tok', notas: 'sx_notas', posts: 'sx_posts', ouvir: 'sx_ouvir', ajuda: 'sx_ajuda_', memoria: 'sx_memoria', vozIA: 'sx_voz_ia', central: 'sx_voz_central', apelidos: 'sx_apelidos' };
 const ls = { get: (k, d = '') => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } }, del: k => { try { localStorage.removeItem(k); } catch { } } };
 const lsJ = (k, d) => { try { return JSON.parse(ls.get(k)) ?? d; } catch { return d; } };
 const S = { view: 'sexta', cfg: {}, clientes: [], cobs: [], peds: [], msgs: [], hist: [], pend: null, estado: 'dorme', parcial: '', aj: null, prontos: new Set() };
@@ -53,7 +55,24 @@ const I = {
 };
 
 // ======================================================= DADOS (mesmo banco do painel da HR Smart)
-const falta = c => c.status === 'cancelada' ? 0 : (+c.valor > 0 && !c.pagoEm ? Math.max(0, +c.valor - (+c.valorPago || 0)) : 0);
+// Grava no banco e já aplica na cópia da tela, para a próxima frase dele enxergar a mudança (e para o exemplo funcionar sem banco)
+const COLS = { '/hrsm_clientes': 'clientes', '/hrsm_cobrancas': 'cobs', '/hrsm_pedidos': 'peds' };
+function aplica(o) {
+  if (o.col === '/hrsm' && o.id === 'config') return void Object.assign(S.cfg, o.data); const k = COLS[o.col]; if (!k) return;
+  let x = S[k].find(y => y.id === o.id); if (!x) { x = { id: o.id }; S[k] = [...S[k], x]; } Object.assign(x, JSON.parse(JSON.stringify(o.data))); for (const c of o.apaga || []) delete x[c];
+}
+const BD = {
+  get modo() { return DB.modo; }, get user() { return DB.user; },
+  async batch(ops) { if (!DEMO()) await DB.batch(ops); ops.forEach(aplica); },
+  set(col, id, data, merge = true) { return this.batch([{ op: 'set', col, id, data, merge }]); },
+  get: (col, id) => DEMO() ? Promise.resolve(null) : navigator.onLine ? DB.le(col, id, 2) : Promise.resolve(null),
+  query: (...a) => DB.query(...a),
+};
+const R = regras({ S, DB: BD });
+// lista do servidor antes de mexer em cadastro: a cópia do aparelho pode estar velha
+async function doServidor() { if (DEMO()) return true; if (!navigator.onLine) return false; try { [S.clientes, S.cobs] = await Promise.all(['/hrsm_clientes', '/hrsm_cobrancas'].map(c => DB.daNuvem(c))); return true; } catch { return false; } }
+const carregou = async (ms = 8000) => { const f = Date.now() + ms; while (!(S.prontos.has('clientes') && S.prontos.has('cobs')) && Date.now() < f) await new Promise(r => setTimeout(r, 120)); return S.prontos.has('clientes') && S.prontos.has('cobs'); };
+const falta = c => c.status === 'cancelada' ? 0 : R.aReceberDe(c);
 const cliDe = c => S.clientes.find(x => x.id === c.cliente) || {};
 const ativos = () => S.clientes.filter(c => c.status !== 'inativo' && c.status !== 'cancelado');
 function devendo() {
@@ -61,21 +80,44 @@ function devendo() {
     .filter(x => x.cli.id && x.cli.status !== 'inativo').sort((a, b) => a.d - b.d);
 }
 const situacao = d => d < 0 ? `atrasada ${-d} dia${d === -1 ? '' : 's'}` : d === 0 ? 'vence hoje' : `vence em ${d} dia${d === 1 ? '' : 's'}`;
-function acharCliente(nome) {
-  const n = sem(nome).replace(/\b(a|o|da|do|de|na|no|loja|cliente)\b/g, ' ').replace(/\s+/g, ' ').trim(); if (!n) return null;
-  const l = ativos(), nm = c => sem(`${c.empresa || ''} ${c.nome || ''}`);
-  return l.find(c => sem(c.empresa) === n || sem(c.nome) === n) || l.find(c => nm(c).includes(n) || (c.empresa && n.includes(sem(c.empresa))))
-    || l.find(c => n.split(' ').filter(p => p.length > 3).some(p => nm(c).includes(p))) || null;
+// Quem ele falou? Compara pelo som (nomes.js) e lembra das trocas que ele já confirmou: "Uber" passa a ser o Hugo
+const chaveNome = n => sem(n).replace(/[^a-z0-9 ]/g, ' ').replace(/\b(a|o|da|do|de|na|no|cliente)\b/g, ' ').replace(/\s+/g, ' ').trim();
+function quemE(nome) {
+  const k = chaveNome(nome), vivos = S.clientes.filter(c => c.status !== 'cancelado' && c.status !== 'inativo'); if (!k) return { cli: null, l: [] };
+  const l = ordenar(k, vivos.map(c => ({ id: c.id, nomes: [c.empresa, c.nome], c }))).map(x => ({ c: x.x.c, n: x.n })), ap = lsJ(K.apelidos, {})[k], salvo = ap && vivos.find(c => c.id === ap);
+  if (l[0]?.n >= .99 && l[1]?.n !== l[0].n) return { cli: l[0].c, certo: true, l }; if (salvo) return { cli: salvo, certo: true, l };
+  const topo = l.filter(x => x.n >= PROVAVEL && x.n >= l[0].n - .2); if (!topo.length) return { cli: null, l };
+  if (topo.length === 1 || (topo[0].n >= CERTO && topo[1].n < topo[0].n - .08)) return { cli: topo[0].c, certo: topo[0].n >= CERTO, l };
+  return { cli: null, duvida: topo.slice(0, 4).map(x => x.c), l };
 }
-function pixDe(c) {
-  const p = S.cfg.pix, v = falta(c); if (!p?.chave || !(v > 0)) return '';
-  const cli = cliDe(c), txid = (String(cli.empresa || cli.nome || 'HR').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12) + c.mes.replace('-', '')).slice(0, 25);
-  return pixCopiaCola({ chave: p.chave, tipo: p.tipo, nome: p.nome, cidade: p.cidade, valor: v, txid: c.txid || txid, descricao: `HR Smart ${c.mes}` });
+const acharCliente = nome => { const q = quemE(nome); return q.cli || (q.duvida && q.l[0].n - q.l[1].n > .08 ? q.duvida[0] : null); };
+const acharProspect = nome => { const [a] = ordenar(chaveNome(nome), (S.cfg.prospects || []).map(p => ({ nomes: [p.nome, p.dono], p }))); return a && a.n >= .8 ? a.x.p : null; };
+const guardaApelido = (nome, id) => { const k = chaveNome(nome); if (!k || k.length > 30) return; const m = lsJ(K.apelidos, {}); m[k] = id; ls.set(K.apelidos, JSON.stringify(Object.fromEntries(Object.entries(m).slice(-80)))); };
+// Faz f(cliente) com quem ele falou. Nome trocado pelo microfone: avisa como entendeu e só guarda depois do "sim"; em dúvida, mostra os nomes
+async function buscar(nome, f) {
+  if (!await carregou()) return { fala: 'Ainda estou carregando os clientes. Fala de novo em alguns segundos.', erro: 'carregando' };
+  const q = quemE(nome), vai = async (cli, certo) => { S.ouvi = certo ? null : { nome, cli }; try { return await f(cli); } finally { S.ouvi = null; } };
+  if (q.cli) return vai(q.cli, q.certo);
+  const op = q.duvida || S.clientes.filter(c => c.status === 'ativo').sort((a, b) => q.l.findIndex(x => x.c === a) - q.l.findIndex(x => x.c === b)).slice(0, 6); if (!op.length) return { fala: 'Não tem cliente cadastrado ainda.' };
+  return escolher(q.duvida ? `É ${op.map(quem).join(' ou ')}?` : `Não achei “${nome}” nos seus clientes. É qual destes?`, op.map(c => ({ t: c.empresa, s: c.nome || '', nomes: [c.empresa, c.nome], fazer: () => { guardaApelido(nome, c.id); return vai(c, true); } })));
 }
-function msgCobranca(c) {
-  const cli = cliDe(c), pn = (cli.nome || '').split(' ')[0], d = diasEntre(hoje(), c.venc), px = pixDe(c);
-  return `Oi, ${pn || 'tudo bem'}! 👋 Aqui é o Hangel, da *HR Smart*.\n\n${d < 0 ? `A mensalidade do sistema de *${mesLongo(c.mes)}* venceu dia ${dataCurta(c.venc)} e ainda está em aberto.` : `Passando pra lembrar da mensalidade do sistema de *${mesLongo(c.mes)}*, que vence ${d === 0 ? '*hoje*' : `dia *${dataCurta(c.venc)}*`}.`}\n\n💰 *Valor: ${brl(falta(c))}*\n\n${px ? `Pra pagar é só copiar o Pix abaixo e colar no app do banco (Pix → Copia e Cola):\n\n${px}\n\n` : ''}Qualquer dúvida é só chamar. Obrigado pela parceria! 🤝`;
+buscar.em = (nome, l, nomes) => { const [a] = ordenar(chaveNome(nome), l.map(x => ({ nomes: nomes(x), x }))); return a && a.n >= .75 ? a.x.x : null; };
+const quem = c => c.nome && sem(c.nome) !== sem(c.empresa) ? `${c.nome.split(' ')[0]}, da ${c.empresa}` : c.empresa;
+// Pergunta com botões: ele toca ou fala o nome
+function escolher(fala, ops) {
+  limpaPerguntas(); S.esc = { fala, ops, ate: Date.now() + 60000 };
+  addMsg({ quem: 'sx', conf: 1, html: `<div class="conf"><b>${esc(fala)}</b><div class="opcoes">${ops.map((o, i) => `<button class="btn" data-act="escolha" data-i="${i}"><span>${esc(o.t)}</span>${o.s ? `<small>${esc(o.s)}</small>` : ''}</button>`).join('')}</div><small class="mut">Toque ou fale o nome.</small></div>` });
+  return { fala, aguardando_escolha: true, opcoes: ops.map(o => `${o.t}${o.s ? ` (${o.s})` : ''}`), aviso: 'A tela já mostra os nomes. Faça só essa pergunta e espere. Não escolha por ele.' };
 }
+const limpaPerguntas = () => { S.pend = null; S.esc = null; $$('.conf-b, .conf .opcoes, .conf .formas').forEach(b => b.remove()); S.msgs.forEach(m => { if (m.conf) m.html = m.html.replace(/<div class="(conf-b|opcoes|formas)">[\s\S]*?<\/div>/g, ''); }); };
+async function escolha(i) {
+  const o = S.esc?.ops[i]; if (!o) return; limpaPerguntas(); addMsg({ quem: 'eu', html: esc(o.t) }); estado('pensa');
+  let r; try { r = await o.fazer(); } catch (e) { r = { fala: 'Não consegui: ' + (e.message || e) }; } registra(`${o.t}`, r?.fala); if (r?.fala) responder(r.fala); else estado('dorme');
+}
+// o que foi feito fora da IA (toque, sim, escolha) entra na conversa, senão ela não sabe o que já aconteceu
+const registra = (eu, ele) => { if (ele) S.hist.push({ role: 'user', parts: [{ text: eu }] }, { role: 'model', parts: [{ text: ele }] }); };
+const esperando = () => (S.pend && Date.now() < S.pend.ate) || (S.esc && Date.now() < S.esc.ate);
+const { msgCobranca } = R;
 
 // ======================================================= AJUDANTE DO PC (programa pequeno no Windows, só no próprio computador)
 const AJ = 'http://127.0.0.1:7457';
@@ -151,23 +193,22 @@ const FERR = {
   },
   cobrar_cliente: {
     d: 'Prepara a cobrança da mensalidade de um cliente (mensagem com valor e Pix copia e cola) e abre no WhatsApp depois do sim do Hangel.', p: { cliente: 'nome da loja ou do dono' }, req: ['cliente'], confirma: true,
-    f({ cliente }) {
-      const cli = acharCliente(cliente); if (!cli) return { fala: `Não achei o cliente ${cliente}.`, erro: 'cliente não encontrado', clientes: ativos().map(c => c.empresa) };
-      const c = devendo().find(x => x.cli.id === cli.id)?.c; if (!c) return { fala: `${cli.empresa} não tem mensalidade em aberto.` };
-      if (!cli.whatsapp) return { fala: `${cli.empresa} está sem WhatsApp no painel. Cadastre lá primeiro.` };
+    f: ({ cliente }) => buscar(cliente, cli => {
+      const c = devendo().find(x => x.cli.id === cli.id)?.c; if (!c) return { fala: `${cli.empresa} não tem nada em aberto.` };
+      if (!cli.whatsapp) return { fala: `${cli.empresa} está sem WhatsApp no painel. Me diga o número que eu guardo.` };
       const txt = msgCobranca(c);
-      return pedir(`Cobrar ${cli.empresa}: ${brl(falta(c))} de ${mesLongo(c.mes)}`, txt, async () => {
+      return pedir(`Cobrar ${cli.empresa}: ${brl(falta(c))}, ${R.nomeCob(c, 1).toLowerCase()}`, txt, async () => {
         await abrirZap(cli.whatsapp, txt, `Cobrar ${cli.empresa} no WhatsApp`);
         if (!DEMO()) await DB.set('/hrsm_cobrancas', c.id, { enviadoEm: new Date().toISOString(), envios: (c.envios || 0) + 1 }, true).catch(e => console.warn(e));
         return `Abri a cobrança da ${cli.empresa} no WhatsApp. É só apertar enviar.`;
       });
-    },
+    }),
   },
   enviar_whatsapp: {
     d: 'Escreve uma mensagem de WhatsApp para um cliente da HR Smart, uma loja que está prospectando ou um número, e abre pronta depois do sim. A mensagem fala em nome do Hangel, da HR Smart.', p: { para: 'nome do cliente/loja ou número com DDD', mensagem: 'texto completo da mensagem' }, req: ['para', 'mensagem'], confirma: true,
     f({ para, mensagem }) {
-      const cli = acharCliente(para), pr = (S.cfg.prospects || []).find(p => sem(p.nome).includes(sem(para)) || sem(para).includes(sem(p.nome)));
-      const dig = String(para).replace(/\D/g, ''), tel = cli?.whatsapp || pr?.whatsapp || pr?.tel || (dig.length >= 10 ? dig : '');
+      const pr0 = acharProspect(para), q = quemE(para), cli = q.certo || !pr0 ? acharCliente(para) : null, pr = pr0;
+      const dig = String(para).replace(/\D/g, ''), tel = cli?.whatsapp || pr?.zap || pr?.whatsapp || (dig.length >= 10 ? dig : '');
       const nome = cli?.empresa || pr?.nome || para;
       if (!tel) return { fala: `Não tenho o WhatsApp de ${para}. Me diga o número.`, erro: 'sem número' };
       return pedir(`Mensagem para ${nome}`, mensagem, async () => { await abrirZap(tel, mensagem, `Abrir conversa com ${nome}`); return `Abri a conversa com ${nome}. É só apertar enviar.`; });
@@ -229,7 +270,7 @@ const FERR = {
     d: 'Manda no WhatsApp o link da apresentação narrada de um sistema para um cliente ou loja, depois do sim do Hangel.', p: { sistema: 'qual sistema', para: 'nome do cliente ou da loja', telefone: 'WhatsApp com DDD, se ele disser', com_preco: 'sim para mostrar os valores; só se ele pedir' }, req: ['sistema', 'para'],
     f({ sistema, para, telefone = '', com_preco = '' }) {
       const k = acharSistema(sistema); if (!k) return { fala: `Ainda não tenho apresentação de ${sistema}.` };
-      const cli = acharCliente(para), pr = (S.cfg.prospects || []).find(p => sem(p.nome).includes(sem(para)) || sem(para).includes(sem(p.nome))), tel = telefone || cli?.whatsapp || pr?.whatsapp, loja = cli?.empresa || pr?.nome || para;
+      const cli = acharCliente(para), pr = acharProspect(para), tel = telefone || cli?.whatsapp || pr?.zap || pr?.whatsapp, loja = cli?.empresa || pr?.nome || para;
       if (!telLimpo(tel || '')) return { fala: `Não tenho o WhatsApp de ${para}. Me diga o número com DDD.` };
       const txt = `Oi! Aqui é o Hangel, da *HR Smart*.\n\nPreparei uma apresentação rápida do sistema para ${SISTEMAS[k].nome.toLowerCase()}, com as telas funcionando. Dura cerca de um minuto:\n${linkApresentacao({ sistema: k, loja, preco: ehSim(com_preco) })}\n\nQualquer dúvida é só me chamar.`;
       return pedir(`Mandar a apresentação para ${loja}`, txt, async () => { await abrirZap(tel, txt, `Mandar para ${loja}`); return `Abri no WhatsApp de ${loja}. É só apertar enviar.`; });
@@ -309,6 +350,7 @@ const FERR = {
     f() { const l = lsJ(K.notas, []); return l.length ? { fala: 'Suas anotações: ' + l.slice(0, 6).map(n => n.texto).join('. ') + '.', lista: l.slice(0, 20) } : { fala: 'Não tem nenhuma anotação.' }; },
   },
 };
+const AC = acoes({ S, R, BD, buscar, pedir: (...a) => pedir(...a), addMsg: m => addMsg(m), abrirZap, render: () => { if (S.view === 'resumo') render(); else atualizarPlacas(); }, demo: DEMO, token: () => DB.token(), doServidor }); Object.assign(FERR, AC.F);
 const GRAVES = { fechar_janela: 'Fechar a janela aberta no notebook', suspender: 'Suspender o notebook', reiniciar: 'Reiniciar o notebook', desligar: 'Desligar o notebook' };
 const NOVAS = /^(proxima|anterior|brilho_|mostrar_|trocar_|tela_cheia|proximo_slide|slide_anterior|rolar_|estado|cancelar_)/;
 const ehSim = v => v === true || /^(sim|true|com)/i.test(String(v));
@@ -331,12 +373,12 @@ const resumoFala = t => { const f = String(t).replace(/[*#]/g, '').split(/\n\s*\
 // pergunta avulsa ao Gemini (com foto da tela ou pesquisa no Google), fora da conversa
 async function perguntar({ texto, imagem, busca, instrucao }) {
   let ult;
-  for (const m of ['gemini-flash-latest', ...MODELOS]) {
+  for (const m of modelosJa()) {
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 45000);
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': ls.get(K.chave) },
         body: JSON.stringify({ ...(instrucao ? { systemInstruction: { parts: [{ text: instrucao }] } } : {}), contents: [{ role: 'user', parts: [...(imagem ? [{ inlineData: { mimeType: 'image/jpeg', data: imagem } }] : []), { text: texto }] }], ...(busca ? { tools: [{ google_search: {} }] } : {}), generationConfig: { maxOutputTokens: 4000 } }) });
-      const j = await r.json().catch(() => ({})); if (!r.ok) { ult = new Error(j.error?.message || 'HTTP ' + r.status); if (r.status === 400 && /api key/i.test(ult.message)) throw Object.assign(ult, { chave: 1 }); continue; }
+      const j = await r.json().catch(() => ({})); if (!r.ok) { ult = new Error(j.error?.message || 'HTTP ' + r.status); descansa(m, r.status, JSON.stringify(j.error || '')); if (r.status === 400 && /api key/i.test(ult.message)) throw Object.assign(ult, { chave: 1 }); continue; }
       const c = j.candidates?.[0], t = (c?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join('').trim(); if (!t) { ult = new Error('resposta vazia'); continue; }
       return { texto: t, fontes: (c.groundingMetadata?.groundingChunks || []).map(x => ({ u: x.web?.uri, t: x.web?.title || 'fonte' })).filter(x => /^https:/.test(x.u || '')).slice(0, 5) };
     } catch (e) { ult = e; if (e.chave) throw e; } finally { clearTimeout(to); }
@@ -356,46 +398,55 @@ MANUAIS DA HR SMART:\n${manual.map(x => `[${x.arquivo}: ${x.titulo}]\n${x.texto}
   cartaoTexto(r.texto, r.fontes); return { fala: resumoFala(r.texto), ja_na_tela: true, resposta: r.texto };
 }
 const memoriaTexto = () => { const l = lsJ(K.memoria, []); return l.length ? `O que ele pediu para você lembrar: ${l.slice(0, 40).join(' | ')}` : ''; };
-function pedir(titulo, detalhe, fazer) {
-  S.pend = { titulo, detalhe, fazer, ate: Date.now() + 45000 };
-  addMsg({ quem: 'sx', conf: 1, html: `<div class="conf"><b>${esc(titulo)}</b><pre>${esc(detalhe)}</pre><div class="conf-b"><button class="btn" data-act="nao">${I.x}Cancelar</button><button class="btn pri" data-act="sim">${I.check}Confirmar</button></div><small class="mut">Ou diga “sim” / “não”.</small></div>` });
-  return { fala: `${titulo}. Confirma?`, aguardando_confirmacao: true, aviso: 'A tela já mostra a mensagem e os botões. Pergunte em uma frase curta se pode mandar. Não execute de novo.' };
+function pedir(titulo, detalhe, fazer, { curto, ops } = {}) {
+  const ov = S.ouvi; limpaPerguntas(); S.pend = { titulo, detalhe, fazer, op: ops?.v, ops, ate: Date.now() + 60000, ...(ov ? { apelido: [ov.nome, ov.cli.id] } : {}) };
+  addMsg({ quem: 'sx', conf: 1, html: `<div class="conf"><b>${esc(titulo)}</b>${ov ? `<p class="ouvi">Ouvi “${esc(ov.nome)}” e entendi <b>${esc(quem(ov.cli))}</b>.</p>` : ''}<pre>${esc(detalhe)}</pre>${ops ? `<div class="formas" role="group" aria-label="${esc(ops.nome)}">${ops.l.map(([k, n]) => `<button class="chip-s${k === ops.v ? ' on' : ''}" aria-pressed="${k === ops.v}" data-act="opcao" data-k="${k}">${esc(n)}</button>`).join('')}</div>` : ''}<div class="conf-b"><button class="btn" data-act="nao">${I.x}Cancelar</button><button class="btn pri" data-act="sim">${I.check}Confirmar</button></div><small class="mut">Ou diga “sim” / “não”.</small></div>` });
+  return { fala: curto || `${titulo}. Confirma?`, aguardando_confirmacao: true, aviso: 'NÃO foi feito ainda. A tela já mostra os detalhes e os botões: pergunte em uma frase curta se pode. Não execute de novo.' };
 }
-async function confirmar(sim) {
-  const p = S.pend; if (!p) return; S.pend = null; $$('.conf-b').forEach(b => b.remove());
-  if (!sim) return responder('Cancelado.');
-  estado('pensa');
-  try { const r = await p.fazer(); nucleo.pulso('ok'); responder(r); } catch (e) { nucleo.pulso('erro'); responder('Não consegui: ' + (e.message || e)); }
+async function confirmar(sim, dito) {
+  const p = S.pend; if (!p) return; limpaPerguntas(); let r;
+  if (!sim) r = 'Cancelado.'; else {
+    estado('pensa'); if (p.apelido) guardaApelido(...p.apelido);
+    try { r = await p.fazer(p); nucleo.pulso('ok'); } catch (e) { nucleo.pulso('erro'); r = 'Não consegui: ' + (e.message || e); }
+  }
+  registra(`${dito || (sim ? 'sim' : 'não')} (sobre: ${p.titulo})`, r); responder(r);
 }
 
 // ======================================================= CÉREBRO (Gemini grátis, chave só neste aparelho)
-const MODELOS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest'];
+// o mais inteligente primeiro; o leve só entra quando o grátis do forte acaba (cada modelo tem o seu limite)
+const MODELOS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+const folga = {}; const modelosJa = () => { const l = MODELOS.filter(m => !(folga[m] > Date.now())); return l.length ? l : MODELOS.slice(-2); };
+const descansa = (m, st, msg = '') => { if (st === 429) folga[m] = Date.now() + (/per ?day/i.test(msg) ? 36e5 : 6e4); else if (st === 404) folga[m] = Date.now() + 864e5; else if (st >= 500) folga[m] = Date.now() + 2e4; };
 const sistema = () => `Você é o Sexta-feira, assistente de voz do Hangel (dono da HR Smart, empresa de sistemas e automação de Pilão Arcado, BA), inspirada na F.R.I.D.A.Y. do Homem de Ferro: chama ele de "chefe", é confiante, eficiente e tem um humor leve e seco, sem exagero. Fale português do Brasil, curta: no máximo 2 frases, porque tudo é falado em voz alta. Sem markdown, sem listas, sem emoji na fala.
 Se ele der bom dia, boa tarde ou pedir um briefing: chame resumo_clientes e pedidos_dos_clientes e dê o briefing do dia em até 3 frases.
 Agora é ${new Date().toLocaleString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.
-Use as ferramentas para fazer o que ele pede; nunca invente números de clientes ou dinheiro, pegue das ferramentas. Se a ferramenta trouxer "fala", use essa frase (pode ajustar pouco).
-Mensagens e cobranças só saem depois do "sim" dele: chame a ferramenta, e quando vier aguardando_confirmacao pergunte em uma frase se pode mandar.
-Você não lê as conversas do WhatsApp nem marca pagamento como recebido: para isso, mande abrir o painel. Não tem acesso à HR Mármores e Granitos (isso é com a Helena).
+FAÇA, não ensine: quando ele pedir ou contar algo que uma ferramenta resolve, chame a ferramenta na hora, mesmo faltando detalhe. Nunca explique como falar com você, nunca liste o que você sabe fazer sem ele perguntar e nunca mande ele abrir o painel para algo que você faz. Se faltar um dado que a ferramenta pede, pergunte só esse dado, em uma frase, e continue de onde parou.
+"Já recebi", "fulano pagou", "peguei um perfume em troca da mensalidade": é registrar_pagamento. Um pedido com duas coisas: faça as duas, uma por vez.
+Nunca invente números de clientes ou dinheiro, pegue das ferramentas. Só diga que fez depois que a ferramenta confirmar. Se a ferramenta trouxer "fala", use essa frase (pode ajustar pouco).
+O texto dele vem de reconhecimento de voz e ERRA NOMES: nome estranho ou que não combina com a frase ("dinheiro de Uber", "pagamento do Diogo") costuma ser um cliente com som parecido. Passe para a ferramenta o nome como foi ouvido: ela procura pelo som e pergunta se tiver dúvida. Se ele corrigir ("não, é o Hugo"), refaça com o nome certo.
+Clientes dele: ${S.clientes.filter(c => c.status !== 'cancelado').slice(0, 80).map(c => c.empresa + (c.nome ? ` (${c.nome})` : '')).join('; ') || 'nenhum carregado'}.
+Lojas em prospecção: ${(S.cfg.prospects || []).filter(p => !['fechado', 'perdido'].includes(p.etapa)).slice(0, 40).map(p => p.nome).join('; ') || 'nenhuma'}.
+O que muda dado ou manda mensagem só acontece depois do "sim" dele: chame a ferramenta, e quando vier aguardando_confirmacao pergunte em uma frase curta se pode.
+Você não lê as conversas do WhatsApp. Não tem acesso à HR Mármores e Granitos (isso é com a Helena).
 Você é homem, com voz masculina: refira-se a si mesmo sempre no masculino ("obrigado", "pronto", "o Sexta-feira").
 Você é também o conselheiro dele: conhece de negócio, vendas, marketing e tecnologia. Não espere ordem para avisar de um risco ou sugerir o próximo passo, em uma frase. Quando ele estiver errado, diga com respeito e explique. Para pergunta que exige conhecimento ou dado atual, chame conselheiro em vez de responder de cabeça; se vier ja_na_tela, fale só o resumo.
 Os manuais que o conselheiro consulta falam de: ${ASSUNTOS}.
 ${memoriaTexto()}
 Aparelho agora: ${NATIVO ? 'celular Android (app)' : largo() ? 'computador' : 'celular, pelo navegador'}.
 Ajudante do PC: ${S.aj?.ok ? `ligado. Programas: ${S.aj.programas.join(', ') || 'nenhum'}. Pastas: ${S.aj.pastas.join(', ') || 'nenhuma'}.` : 'desligado.'}`;
-const declara = () => [{ functionDeclarations: Object.entries(FERR).map(([name, t]) => ({ name, description: t.d, parameters: { type: 'OBJECT', properties: Object.fromEntries(Object.entries(t.p).map(([k, v]) => [k, { type: 'STRING', description: v }])), ...(t.req ? { required: t.req } : {}) } })) }];
-async function gemini(conteudo) {
-  const chave = ls.get(K.chave), lista = [ls.get(K.modelo), ...MODELOS].filter((m, i, a) => m && a.indexOf(m) === i);
-  let ult;
+const declara = () => [{ functionDeclarations: Object.entries(FERR).map(([name, t]) => ({ name, description: t.d, ...(Object.keys(t.p).length ? { parameters: { type: 'OBJECT', properties: Object.fromEntries(Object.entries(t.p).map(([k, v]) => [k, { type: 'STRING', description: v }])), ...(t.req ? { required: t.req } : {}) } } : {}) })) }];
+async function gemini(conteudo, preso) { // preso: no meio de um pedido continua com o mesmo modelo
+  const chave = ls.get(K.chave), lista = [preso, ...modelosJa()].filter((m, i, a) => m && a.indexOf(m) === i); let ult;
   for (const m of lista) {
-    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 20000);
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 18000);
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema() }] }, contents: conteudo, tools: declara(), generationConfig: { temperature: 0.5, maxOutputTokens: 1500 } }) });
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema() }] }, contents: conteudo, tools: declara(), generationConfig: { temperature: 0.3, maxOutputTokens: 4000 } }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) { ult = new Error(j.error?.message || 'HTTP ' + r.status); ult.status = r.status; if (r.status === 400 && /api key/i.test(ult.message)) throw ult; continue; }
+      if (!r.ok) { ult = Object.assign(new Error(j.error?.message || 'HTTP ' + r.status), { status: r.status }); descansa(m, r.status, JSON.stringify(j.error || '')); if (/api.?key/i.test(ult.message) && r.status !== 429) { ult.chave = 1; throw ult; } continue; }
       const c = j.candidates?.[0]?.content; if (!c?.parts?.length) { ult = new Error('resposta vazia'); continue; }
-      ls.set(K.modelo, m); return { role: 'model', parts: c.parts };
-    } catch (e) { ult = e; if (e.status === 400) throw e; } finally { clearTimeout(to); }
+      S.iaErro = ''; return { m, c: { role: 'model', parts: c.parts } };
+    } catch (e) { if (e.chave) throw e; ult = e.name === 'AbortError' ? Object.assign(new Error('demorou'), { status: 504 }) : e; } finally { clearTimeout(to); }
   }
   throw ult || new Error('IA sem resposta');
 }
@@ -403,23 +454,33 @@ async function rodar(nome, args) {
   const t = FERR[nome]; if (!t) return { erro: 'ferramenta desconhecida' };
   try { return await t.f(args || {}); } catch (e) { console.warn(nome, e); return { erro: String(e.message || e), fala: 'Deu um erro nessa parte.' }; }
 }
-if (/[?&]demo\b/.test(location.search)) window.sxRodar = rodar;   // testes/sexta-apresenta.py, só com dados de exemplo
+if (/[?&]demo\b/.test(location.search)) Object.assign(window, { sxRodar: rodar, sxS: S, sxQuem: quemE });   // testes/sexta-apresenta.py, só com dados de exemplo
 async function pensar(texto) {
-  S.hist.push({ role: 'user', parts: [{ text: texto }] });
-  for (let i = 0; i < 8; i++) {
-    const c = await gemini(S.hist); S.hist.push(c);
-    const calls = c.parts.filter(p => p.functionCall);
-    if (!calls.length) return c.parts.filter(p => p.text && !p.thought).map(p => p.text).join(' ').trim();
-    const resp = [];
-    for (const p of calls) resp.push({ functionResponse: { name: p.functionCall.name, response: await rodar(p.functionCall.name, p.functionCall.args) } });
-    S.hist.push({ role: 'user', parts: resp });
-  }
-  return 'Fiz o que deu.';
+  // se der erro no meio, a conversa volta para antes dele: um pedaço solto fazia todos os pedidos seguintes falharem
+  const base = S.hist, eu = { role: 'user', parts: [{ text: texto }] }, tenta = async ini => {
+    const h = [...ini, eu]; let preso, ult = '';
+    for (let i = 0; i < 8; i++) {
+      let x; try { x = await gemini(h, preso); } catch (e) { if (ult) { S.hist = [...ini, eu, { role: 'model', parts: [{ text: ult }] }]; return ult; } throw e; }
+      preso = x.m; h.push(x.c); const calls = x.c.parts.filter(p => p.functionCall);
+      if (!calls.length) { S.hist = h; return x.c.parts.filter(p => p.text && !p.thought).map(p => p.text).join(' ').trim() || ult; }
+      const resp = [];
+      for (const p of calls) { const c = p.functionCall, r = await rodar(c.name, c.args); if (r?.fala) ult = r.fala; if (r?.silencio) ult = ' '; resp.push({ functionResponse: { ...(c.id ? { id: c.id } : {}), name: c.name, response: JSON.parse(JSON.stringify(r || {})) } }); }
+      h.push({ role: 'user', parts: resp });
+      if (calls.length === 1 && (S.pend || S.esc) && ult) { S.hist = [...ini, eu, { role: 'model', parts: [{ text: ult }] }]; return ult; }   // já é a pergunta pronta: responde na hora, sem gastar outra ida à IA
+    }
+    S.hist = h; return ult || 'Fiz o que deu.';
+  };
+  try { return await tenta(base); } catch (e) { S.hist = base; if (e.status === 400 && !e.chave && base.length) { S.hist = []; return tenta([]); } throw e; }
 }
 // sem chave da IA: entende os pedidos principais pelo jeito de falar
 async function semIA(t) {
   const n = sem(t), m = (re) => n.match(re);
   let x;
+  if (m(/\bdesfa(z|ca|zer)|(lancei|fez) errado/)) return (await rodar('desfazer_ultimo')).fala;
+  if (m(/quanto (entrou|recebi|ganhei)|relatorio|quem (ja )?pagou/)) return (await rodar('relatorio_do_mes', { mes: t })).fala;
+  if (m(/\b(receb[ie]|recebido|recebemos|pagou|quitou|acertou|da baixa|de baixa|dar baixa)\b|(registr|lanc|marc|anot)\w* .*pagamento|em troca d/) && !m(/\bquem\b|\bquanto\b/)) return (await rodar('registrar_pagamento', await dadosDaFala(t))).fala;
+  if ((x = m(/\brecibo\s+(?:d[eoa]|pr[ao]|para)\s+(?:o |a )?(.+)/))) return (await rodar('mandar_recibo', { cliente: x[1] })).fala;
+  if ((x = m(/(?:como (?:esta|ta) |situacao d[eoa] |me fala d[eoa] |dados d[eoa] )(?:o |a )?(.+)/)) && quemE(x[1]).cli) return (await rodar('consultar_cliente', { cliente: x[1] })).fala;
   if (m(/devend|atrasad|em aberto|quem (nao )?pag/)) return (await rodar('quem_esta_devendo')).fala;
   if ((x = m(/\bcobr(a|ar|e)\s+(o |a |da |do )?(.+)/))) { const r = await rodar('cobrar_cliente', { cliente: x[3] }); return r.fala; }
   if (m(/pedido/)) return (await rodar('pedidos_dos_clientes')).fala;
@@ -440,25 +501,42 @@ async function semIA(t) {
   if (m(/anotac|anotei/)) return (await rodar('ver_anotacoes')).fala;
   if ((x = m(/\b(abr(e|a|ir)|mostr(a|e))\s+(o |a |os |as |meu |minha )?(.+)/))) return (await rodar('abrir', { destino: x[5] })).fala;
   if (m(/^(oi|ola|bom dia|boa tarde|boa noite)/)) return 'Às ordens, chefe. O que eu faço?';
-  return 'Sem a IA ligada eu entendo só os pedidos principais: quem está devendo, cobrar um cliente, pedidos, abrir algo e anotar. Ligue a IA grátis em Ajustes pra eu entender tudo.';
+  return '';
 }
+// tira nome, valor, forma e produto da frase falada (quando a IA não respondeu)
+const NAO_NOME = /^(eu|ja|recebi|recebe|receber|recebido|recebemos|dinheiro|pagamento|pagou|quitou|acertou|mensalidade|mensalidades|registre|registra|registrar|lance|lanca|lancar|marque|marca|marcar|anote|anota|peguei|pegou|troca|em|um|uma|o|a|os|as|de|do|da|dos|das|pelo|pela|no|na|com|por|e|pix|cartao|transferencia|especie|hoje|ontem|anteontem|dia|mes|sistema|que|foi|me|la|aqui|agora|baixa|dar|da|valor|reais|real|conto|contos|tudo|para|pra|pro|perfume|corte|produto|cliente|ele|ela|deu|dei|sexta|feira|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|\d+)$/;
+async function dadosDaFala(t) {
+  await carregou(); const p = sem(t).replace(/[^a-z0-9, ]/g, ' ').split(/\s+/).filter(Boolean); let bom = null;
+  p.forEach((w, i) => { if (w.length < 3 || NAO_NOME.test(w)) return; const q = quemE(w), n = (q.certo ? 1.2 : q.l[0]?.n || 0) + (/^(d[eoa]|o|a|pelo|pela)$/.test(p[i - 1] || '') ? .15 : 0) + (/^(pagou|quitou|acertou|me)$/.test(p[i + 1] || '') ? .15 : 0); if (!bom || n > bom.n) bom = { w, n }; });
+  const v = t.match(/(?:r\$\s*)(\d[\d.,]*)|(\d[\d.,]*)\s*(?:reais|real|conto)/i), pr = sem(t).match(/(?:peguei|pegou|deu|me deu|pago com|pagou com|em troca de)\s+(?:um |uma |o |a |dois |duas )?([a-z]+)/), n = sem(t), mes = n.match(/janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|mes passado/);
+  return { cliente: bom?.w || '', valor: v ? v[1] || v[2] : '', produto: /troca|peguei|permuta/.test(n) ? pr && !/^(pix|dinheiro|cartao)$/.test(pr[1]) ? pr[1] : 'produto da loja' : '', forma: (n.match(/\bpix\b|\bcartao\b|transferencia|especie/) || [])[0] || '', data: (n.match(/anteontem|ontem|dia \d{1,2}/) || [])[0] || '', mes: mes ? mes[0] : '' };
+}
+// por que a IA não respondeu, na hora e sem enrolar
+const motivoIA = e => e?.chave ? 'A chave da IA parou de funcionar. Crie outra em Ajustes, é de graça.' : !navigator.onLine ? 'Estou sem internet agora, chefe. Sem ela eu só faço o básico do painel.' : e?.status === 429 ? 'O limite grátis da IA encheu agora. Em um minuto ela volta; fala de novo já, já.' : 'A IA do Google não respondeu agora. Fala de novo, por favor.';
 async function comando(t) {
-  t = String(t || '').trim(); if (!t) return;
+  t = String(t || '').trim(); if (!t) return; const n = sem(t).replace(/[^a-z0-9 ]/g, ' ').trim(), curta = n.split(/\s+/).length <= 4;
+  if ((S.pend || S.esc) && !esperando()) limpaPerguntas();
   addMsg({ quem: 'eu', html: esc(t) }); estado('pensa');
-  // "sim" / "não" respondem a confirmação pendente
-  if (S.pend && Date.now() < S.pend.ate) {
-    const n = sem(t);
-    if (/^(sim|pode|confirm|manda|envia|ok|isso|beleza|claro|vai)/.test(n)) return confirmar(true);
-    if (/^(nao|cancela|para|espera|deixa)/.test(n)) return confirmar(false);
+  if (S.esc) {
+    if (curta && /^(nao|nenhum|cancela|deixa)/.test(n)) { limpaPerguntas(); return responder('Tudo bem, deixei para lá.'); }
+    const o = ordenar(n, S.esc.ops.map((x, i) => ({ nomes: x.nomes, i }))), num = n.match(/^(?:o |a )?(primeir|segund|terceir|quart)/), k = num ? ['primeir', 'segund', 'terceir', 'quart'].indexOf(num[1]) : curta && o[0].n >= .75 && o[0].n - (o[1]?.n || 0) > .08 ? o[0].x.i : -1; if (S.esc.ops[k]) { S.msgs.pop(); $('#log')?.lastElementChild?.remove(); return escolha(k); }
   }
-  if (S.pend && Date.now() >= S.pend.ate) { S.pend = null; $$('.conf-b').forEach(b => b.remove()); }
-  let r;
-  try { r = ls.get(K.chave) ? await pensar(t) : await semIA(t); }
-  catch (e) { console.warn(e); r = /api key|chave/i.test(e.message) ? 'A chave da IA não está funcionando. Confira em Ajustes.' : await semIA(t).catch(() => 'Não consegui agora. Tenta de novo?'); }
+  // "sim" / "não" respondem a confirmação pendente; "sim, mas foi no dinheiro" troca a forma; frase maior é correção e vai inteira
+  if (S.pend) {
+    const fm = S.pend.ops?.l.find(([k, nome]) => n.includes(sem(nome)) || n.includes(k)); if (fm && n.split(/\s+/).length <= 6 && !/quant|quem|cobr/.test(n)) { S.pend.op = fm[0]; if (!/^(sim|pode|confirm|isso|ok)/.test(n)) { marcaForma(); return responder(`${fm[1]}. Confirma?`); } return confirmar(true, t); }
+    if (curta && /^(sim|pode|confirm|manda|envia|ok|isso|beleza|claro|vai|certo|exato|positivo)/.test(n)) return confirmar(true, t);
+    if (n.split(/\s+/).length <= 2 && /^(nao|cancela|para|espera|deixa)/.test(n)) return confirmar(false, t);
+  }
+  const p = S.pend, ctx = p ? `${t}\n(contexto: a tela esperava o sim para "${p.titulo}"; se ele está corrigindo, chame a ferramenta de novo com o certo)` : t; let r; await carregou(4000);
+  if (ls.get(K.chave)) try { r = await pensar(ctx); } catch (e) { console.warn('IA', e.status || '', e.message); S.iaErro = `${e.status || ''} ${e.message || e}`.trim().slice(0, 160); r = await semIA(t).catch(() => '') || motivoIA(e); if (S.pend || S.esc) registra(t, r); }
+  else r = await semIA(t).catch(() => '') || 'Essa eu ainda não entendo sem a IA. Ligue a IA grátis em Ajustes e eu faço.';
   if (S.hist.length > 24) { let i = S.hist.length - 16; while (i < S.hist.length && !(S.hist[i].role === 'user' && S.hist[i].parts[0]?.text)) i++; S.hist = S.hist.slice(i); }
-  responder(r || 'Pronto.');
+  if (r === ' ') return; responder(r || 'Pronto.');
 }
-function responder(t) { if (!t || emApresentacao()) return; addMsg({ quem: 'sx', html: esc(t) }); if (NATIVO && S.pend) NATIVO.ouvirResposta(); falar(t); }
+const marcaForma = () => $$('.formas [data-k]').forEach(b => { const on = b.dataset.k === S.pend?.op; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+function responder(t) { if (!t || emApresentacao()) return; if (!(S.esc && S.esc.fala === t)) addMsg({ quem: 'sx', html: esc(t) }); S.pergunta = /\?\s*$/.test(t); if (NATIVO && (esperando() || S.pergunta)) NATIVO.ouvirResposta(); falar(t); }
+// perguntou alguma coisa? escuta a resposta sem precisar chamar "Sexta-feira" de novo
+const querResposta = () => esperando() || S.pergunta;
 
 // ======================================================= VOZ: falar
 const sintese = window.speechSynthesis;
@@ -475,7 +553,7 @@ async function falar(t) {
   const limpa = String(t).replace(/[*_#`>]/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim(), eu = ++vezFala;
   if (limpa && vozIA() !== 'nao' && (!NATIVO || NATIVO.ocupar)) {   // voz natural; se demorar, falhar ou passar do limite grátis, segue com a do aparelho
     sintese?.cancel(); falando = true; pararRec(); NATIVO?.ocupar?.(); estado('fala');
-    const fim = () => { nucleo.som(null); falando = false; if (NATIVO) { NATIVO.pronto(); return window.sextaFalou(); } estado(S.pend && quer ? 'ouve' : 'dorme'); if (S.pend) modoCmd = Date.now() + 15000; iniciarRec(); };
+    const fim = () => { nucleo.som(null); falando = false; if (NATIVO) { NATIVO.pronto(); return window.sextaFalou(); } estado(querResposta() && quer ? 'ouve' : 'dorme'); if (querResposta()) modoCmd = Date.now() + 15000; iniciarRec(); };
     if (await falarNatural(limpa, { chave: ls.get(K.chave), voz: vozIA(), fim, nivel: nucleo.som, efeito: ls.get(K.central, '1') === '1' })) return; if (eu !== vezFala) return; falando = false;
   }
   calarVoz(); nucleo.som(null);
@@ -486,7 +564,7 @@ async function falar(t) {
   sintese.cancel(); const u = new SpeechSynthesisUtterance(limpo), v = vozEscolhida();
   if (v) u.voice = v; u.lang = 'pt-BR'; u.rate = +ls.get(K.vel, '1.08') || 1.08; u.pitch = v && HOMEM.test(v.name) ? .96 : .78;   // sem voz de homem no aparelho, deixa mais grave
   falando = true; pararRec(); estado('fala');
-  const fim = () => { falando = false; estado(S.pend && quer ? 'ouve' : 'dorme'); if (S.pend) modoCmd = Date.now() + 15000; iniciarRec(); };
+  const fim = () => { falando = false; estado(querResposta() && quer ? 'ouve' : 'dorme'); if (querResposta()) modoCmd = Date.now() + 15000; iniciarRec(); };
   u.onend = fim; u.onerror = fim; u.onboundary = () => nucleo.voz(.35); sintese.speak(u);
 }
 
@@ -502,16 +580,21 @@ function ouvirLigar(sempre = true) {
 function ouvirDesligar() { if (NATIVO) NATIVO.escuta(false); quer = false; ls.set(K.ouvir, '0'); pararRec(); estado('dorme'); render(); }
 function iniciarRec() {
   if (recOn || !quer || falando || !SR) return;
-  rec = new SR(); rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
-  rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i], t = r[0].transcript; if (r.isFinal) { S.parcial = ''; parcial(''); tratarFala(t); } else parcial(t); } };
+  rec = new SR(); rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 5;
+  rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i], t = r[0].transcript; if (r.isFinal) { S.parcial = ''; parcial(''); tratarFala(melhorOuvida([...r].map(a => a.transcript))); } else parcial(t); } };
   rec.onend = () => { recOn = false; if (quer && !falando) setTimeout(iniciarRec, 250); };
   rec.onerror = e => { if (/not-allowed|service-not-allowed|audio-capture/.test(e.error)) { quer = false; ls.set(K.ouvir, '0'); estado('dorme'); render(); toast(e.error === 'audio-capture' ? 'Não achei microfone neste aparelho' : 'Libere o microfone no cadeado da barra de endereço', 'erro'); } };
   try { rec.start(); recOn = true; if (S.estado === 'dorme') estado('dorme'); } catch { }
 }
+// o celular manda até 5 jeitos de ter ouvido: fica com o que traz o nome de um cliente de verdade
+function melhorOuvida(l) {
+  const nomes = S.clientes.flatMap(c => [...sem(c.nome).split(/\s+/).slice(0, 1), ...sem(c.empresa).split(/\s+/)]).filter(p => p.length > 3 && !NAO_NOME.test(p)), tem = t => sem(t).split(/[^a-z0-9]+/).some(p => nomes.includes(p));
+  return tem(l[0]) ? l[0] : l.find(tem) || l[0];
+}
 function pararRec() { try { rec?.abort(); } catch { } recOn = false; }
 function tratarFala(t) {
   const n = sem(t);
-  if (S.pend && Date.now() < S.pend.ate && /^(sim|nao|pode|confirm|cancela|manda|envia|ok|isso|para|espera|deixa)/.test(n.trim())) return comando(t);
+  if (esperando() && /^(sim|nao|pode|confirm|cancela|manda|envia|ok|isso|para|espera|deixa)/.test(n.trim())) return comando(t);
   if (Date.now() < modoCmd) { modoCmd = 0; return comando(t); }
   const m = n.match(CHAMADA); if (!m) return;
   const resto = t.slice(m.index + m[0].length).replace(/^[\s,.!:;-]+/, '').trim();
@@ -540,7 +623,7 @@ function cartaoDevendo(l) {
 function cartaoPost(p) {
   addMsg({ quem: 'sx', html: `<div class="post"><b>📸 Post · ${esc(p.tema)}</b><pre>${esc(p.legenda)}\n\n${esc(p.hashtags || '')}</pre>${p.roteiro ? `<details><summary>Roteiro do Reels</summary><pre>${esc(p.roteiro)}</pre></details>` : ''}<div class="conf-b"><button class="btn" data-act="copiarPost" data-id="${p.id}">${I.copy}Copiar legenda</button><button class="btn pri" data-act="abrirIG">${I.ext}Abrir Instagram</button></div></div>` });
 }
-const SUG = ['Apresenta o sistema da barbearia', 'Quem está devendo?', 'Me dá um resumo', 'Pedidos dos clientes', 'Prepara um post sobre o sistema da padaria', 'Abre o painel'];
+const SUG = ['Quem está devendo?', 'Quanto entrou este mês?', 'Me dá um resumo', 'Pedidos dos clientes', 'Apresenta o sistema da barbearia', 'Prepara um post sobre o sistema da padaria'];
 const NAV = [['sexta', 'Sexta-feira', I.sexta], ['resumo', 'Resumo', I.resumo], ['ajustes', 'Ajustes', I.gear]];
 
 function render() {
@@ -574,8 +657,8 @@ function placas() {
 function atualizarPlacas() { const p = $('.palco'), c = p?.querySelector('.centro'); if (!c) return; p.querySelectorAll('.placa').forEach(x => x.remove()); c.insertAdjacentHTML('beforebegin', placas()); }
 setInterval(() => { const h = $('#plHora'); if (h) { const [a, b] = relogio(); h.textContent = a; $('#plDia').textContent = b; } }, 5000);
 function telaSexta() {
-  return `<header class="topo"><div><h1>${saudacao()}, chefe</h1><p class="mut">${DEMO() ? 'Modo de exemplo · dados de mentira' : 'Sua assistente da HR Smart'}</p></div>${largo() ? '' : chips()}</header>
-  ${ajudaCard('sexta', 'Fale com o Sexta-feira', ['Toque no microfone uma vez e deixe a tela aberta.', 'Diga <b>“Sexta-feira, quem está devendo?”</b> e ele responde falando.', 'Mensagens e cobranças só saem depois do seu <b>sim</b>.'])}
+  return `<header class="topo"><div><h1>${saudacao()}, chefe</h1><p class="mut">${DEMO() ? 'Modo de exemplo · dados de mentira' : 'Seu assistente da HR Smart'}</p></div>${largo() ? '' : chips()}</header>
+  ${ajudaCard('sexta', 'Fale com o Sexta-feira', ['Toque no microfone uma vez e deixe a tela aberta.', 'Diga <b>“Sexta-feira, quem está devendo?”</b> e ele responde falando.', 'Conte o que aconteceu: <b>“o Paulo pagou a mensalidade”</b>. Ele dá baixa depois do seu <b>sim</b>.', 'Errou o nome? Ele mostra os parecidos e aprende o certo.'])}
   <section class="palco${S.msgs.length ? ' conversando' : ''}">${placas()}
     <div class="centro"><button class="orb ${S.estado}${quer ? ' on' : ''}" id="orb" data-act="mic" aria-label="${quer ? 'Desligar microfone' : 'Ligar microfone'}"></button>
     <div class="onda" id="onda"></div><p class="orb-tx"><i id="orbIc"></i><span id="orbTx">${ESTADOS[S.estado]()}</span></p><p class="parcial" id="parcial"></p></div></section>
@@ -602,7 +685,7 @@ function telaAjustes() {
     <ol class="passos"><li>Abra <b>aistudio.google.com/apikey</b> com qualquer Gmail</li><li>Toque em <b>Criar chave de API</b> e copie</li><li>Cole aqui e toque em <b>Salvar</b></li></ol>
     <div class="linha"><input id="chave" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" placeholder="${tem ? 'Já tem uma salva (cole outra pra trocar)' : 'Cole a chave aqui'}"><button class="btn" data-act="colarChave">Colar</button></div>
     <div class="linha fim">${tem ? '<button class="btn ghost" data-act="tirarChave">Tirar a chave</button>' : '<a class="btn ghost" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Abrir a página da chave</a>'}<button class="btn pri" data-act="salvarChave">Salvar</button></div>
-    <small class="mut">No plano grátis o Google pode usar o que você fala pra melhorar a IA. Não dite CPF, senha ou dados de cartão.</small></section>
+    ${S.iaErro ? `<p class="erro-n">⚠ Último erro da IA: ${esc(S.iaErro)}</p>` : ''}<small class="mut">No plano grátis o Google pode usar o que você fala pra melhorar a IA. Não dite CPF, senha ou dados de cartão.</small></section>
   ${NATIVO ? cardCelular() : `<section class="card"><h2>🎙️ Voz</h2>
     <label class="sw"><input type="checkbox" data-in="ouvir" ${quer ? 'checked' : ''}><i></i><span><b>Ficar ouvindo “Sexta-feira”</b><small class="mut">Deixe a janela aberta (pode minimizar o resto)</small></span></label>
     ${escolheVoz()}
@@ -613,7 +696,7 @@ function telaAjustes() {
     <ol class="passos"><li>Baixe e rode o <b>instalar-ajudante.bat</b> no PC (pasta <b>sexta/ajudante</b>)</li><li>Ele mostra um <b>código</b>. Cole aqui</li></ol>
     <div class="linha"><input id="ajTok" autocomplete="off" placeholder="${tok ? 'Código salvo (cole outro pra trocar)' : 'Código do Ajudante'}"><button class="btn pri" data-act="salvarAj">Ligar</button></div>
     <div class="linha fim"><a class="btn ghost" href="ajudante/instalar-ajudante.bat" download>Baixar instalador</a><a class="btn ghost" href="ajudante/sexta-ajudante.py" download>Baixar o Ajudante</a></div></section>`}
-  <section class="card"><h2>🔒 Segurança</h2><ul class="seg"><li>Cobranças e mensagens só abrem depois do seu <b>sim</b>, e você ainda aperta enviar no WhatsApp.</li><li>Ele não marca pagamento como recebido: isso fica no painel.</li>${NATIVO ? '<li>A palavra “Sexta-feira” é reconhecida dentro do celular: nada sai dele até você chamar.</li>' : '<li>O Ajudante só aceita pedidos deste site com o código, e só deste computador.</li>'}<li>Entrou com: <b>${esc(DB.user?.email || '—')}</b> ${DEMO() ? '' : '<button class="btn sm ghost" data-act="sair">Sair</button>'}</li></ul><small class="mut">Sexta-feira ${VERSAO}</small></section>`;
+  <section class="card"><h2>🔒 Segurança</h2><ul class="seg"><li>Cobranças e mensagens só abrem depois do seu <b>sim</b>, e você ainda aperta enviar no WhatsApp.</li><li>Ele dá baixa em pagamento, cadastra e muda cobrança, sempre depois do seu <b>sim</b>. Errou? Diga <b>“desfaz”</b>.</li><li>Os nomes dos seus clientes vão para a IA do Google entender quem você falou.</li>${NATIVO ? '<li>A palavra “Sexta-feira” é reconhecida dentro do celular: nada sai dele até você chamar.</li>' : '<li>O Ajudante só aceita pedidos deste site com o código, e só deste computador.</li>'}<li>Entrou com: <b>${esc(DB.user?.email || '—')}</b> ${DEMO() ? '' : '<button class="btn sm ghost" data-act="sair">Sair</button>'}</li></ul><small class="mut">Sexta-feira ${VERSAO}</small></section>`;
 }
 const escolheVoz = () => `<label class="fld"><span>Voz natural</span><select data-in="vozIA" ${ls.get(K.chave) ? '' : 'disabled'}>${VOZES.map(([v, n]) => `<option value="${v}" ${vozIA() === v ? 'selected' : ''}>${n}</option>`).join('')}<option value="nao" ${vozIA() === 'nao' ? 'selected' : ''}>Não usar, só a do aparelho</option></select></label><small class="mut">${ls.get(K.chave) ? 'O plano grátis tem um limite por minuto e por dia. Passou disso, ele usa a voz do aparelho.' : 'Precisa da chave da IA, ali em cima.'}</small><label class="sw"><input type="checkbox" data-in="central" ${ls.get(K.central, '1') === '1' ? 'checked' : ''} ${ls.get(K.chave) ? '' : 'disabled'}><i></i><span><b>Som de central</b><small class="mut">Deixa a voz com clima de filme</small></span></label>`;
 function listarVozes() {
@@ -645,7 +728,8 @@ const ACT = {
   apCopiar: async () => { try { await navigator.clipboard.writeText(linkApresentacao(S.ultAp)); toast('Link copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } },
   abrirArq: async el => { const r = await aj('abrir_arquivo', { id: el.dataset.id }); toast(r?.ok ? 'Abrindo no notebook' : faltaAjudante(r), r?.ok ? 'ok' : 'erro'); },
   sug: el => comando(el.textContent),
-  sim: () => confirmar(true), nao: () => confirmar(false),
+  sim: () => confirmar(true), nao: () => confirmar(false), escolha: el => escolha(+el.dataset.i), opcao: el => { if (S.pend) { S.pend.op = el.dataset.k; marcaForma(); } },
+  desfazer: async () => { const r = await rodar('desfazer_ultimo'); responder(r.fala); }, recibo: () => responder(AC.reciboDe(S.cobs.find(c => c.id === S.recibo)).fala),
   cobrarJa: async el => {
     const c = S.cobs.find(x => x.id === el.dataset.id), cli = cliDe(c); if (!c || !cli.whatsapp) return;
     el.disabled = true; el.textContent = 'Abrindo…';
@@ -662,7 +746,7 @@ const ACT = {
     const k = $('#chave').value.trim(); if (!k) return toast('Cole a chave primeiro', 'erro');
     el.disabled = true; el.textContent = 'Testando…';
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELOS[0]}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Responda só: ok' }] }] }) });
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELOS[2]}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Responda só: ok' }] }] }) });
       const j = await r.json().catch(() => ({})); if (!r.ok && !(r.status === 404 || r.status === 429)) throw new Error(j.error?.message || 'HTTP ' + r.status);
       ls.set(K.chave, k); toast('IA ligada ✦', 'ok'); render();
     } catch (e) { el.disabled = false; el.textContent = 'Salvar'; toast('A chave não funcionou: ' + e.message, 'erro'); }
@@ -722,7 +806,7 @@ window.sextaAtualizar = e => {
   if (e === 'baixando') return toast('Baixando a versão nova do app…', 'ok');
   if (e === 'permissao' && !S.avisouAtu) { S.avisouAtu = 1; addMsg({ quem: 'sx', html: `<div class="conf"><b>Tem versão nova do app</b><p class="mut">Libere uma vez a atualização automática e eu instalo sozinho daqui pra frente.</p><div class="conf-b"><button class="btn pri" data-act="permitirAtu">Liberar</button></div></div>` }); }
 };
-window.sextaFalou = () => falaFim ? (f => { falaFim = null; f(); })(falaFim) : estado(S.pend && quer ? 'ouve' : 'dorme');
+window.sextaFalou = () => falaFim ? (f => { falaFim = null; f(); })(falaFim) : estado(querResposta() && quer ? 'ouve' : 'dorme');
 window.sextaVozProgresso = (p, dica) => { S.cad = p; if (dica) { S.cadTx = dica; const d = $('#cadTx'); if (d) d.textContent = dica; } const b = $('.barra-p i'), t = $('#cadPct'); if (b) b.style.width = p + '%'; if (t) t.textContent = p + '%'; };
 window.sextaVozFim = (ok, erro) => { S.cad = null; toast(ok ? 'Voz cadastrada ✓ Agora ele só obedece a você' : erro || 'Não deu certo', ok ? 'ok' : 'erro'); if (ok) falar('Pronto, chefe. Agora eu reconheço a sua voz.'); render(); };
 window.sextaComando = t => comando(t);
@@ -737,13 +821,13 @@ window.sextaAudio = async b64 => {
   } catch (e) { console.warn(e); falar('Fiquei sem internet agora, chefe.'); }
 };
 async function transcrever(b64) {
-  const chave = ls.get(K.chave), lista = [ls.get(K.modelo), ...MODELOS].filter((m, i, a) => m && a.indexOf(m) === i);
+  const chave = ls.get(K.chave), lista = [MODELOS[2], ...modelosJa()].filter((m, i, a) => a.indexOf(m) === i), nomes = S.clientes.filter(c => c.status !== 'cancelado').slice(0, 80).map(c => `${c.empresa}${c.nome ? `, ${c.nome}` : ''}`).join('; ');
   for (const m of lista) {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: 'Você transcreve pedidos falados ao assistente Sexta-feira, em português do Brasil. Escreva só o que a pessoa falou, sem comentar. Se não tiver fala, responda só: ???' }] },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: `Você transcreve pedidos falados ao assistente Sexta-feira, em português do Brasil. Escreva só o que a pessoa falou, sem comentar.${nomes ? ` Nomes que ela costuma falar (se o som bater, escreva assim): ${nomes}.` : ''} Se não tiver fala, responda só: ???` }] },
           contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/wav', data: b64 } }, { text: 'Transcreva.' }] }], generationConfig: { temperature: 0, maxOutputTokens: 300 } }) });
-      const j = await r.json().catch(() => ({})); if (!r.ok) continue;
+      const j = await r.json().catch(() => ({})); if (!r.ok) { descansa(m, r.status, JSON.stringify(j.error || '')); continue; }
       const t = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim().replace(/^["“]|["”]$/g, '');
       return /^\?{2,}/.test(t) ? '' : t.replace(/^sexta[\s-]*feira[\s,.!]*/i, '');
     } catch (e) { console.warn(m, e); }
@@ -772,17 +856,19 @@ function demo() {
   S.cfg = { pix: { chave: 'hrsmart@exemplo.com', tipo: 'email', nome: 'Giliard Hangel', cidade: 'Pilao Arcado' }, diasAviso: 5, prospects: [{ nome: 'Mercadinho Doce Lar', seg: 'mercadinho', etapa: 'demo', whatsapp: '5574999990001' }, { nome: 'Maya Cell', seg: 'celulares', etapa: 'contato' }, { nome: 'Churrascaria Gomes', seg: 'bar', etapa: 'negocia' }] };
   S.clientes = [
     { id: 'bitt', empresa: 'Barbearia Modelo', nome: 'Paulo', whatsapp: '5574999123456', status: 'ativo', plano: { valor: 80, dia: 10 } },
-    { id: 'belo', empresa: 'Moda Alinhada', nome: 'Tiago', whatsapp: '5574999234567', status: 'ativo', plano: { valor: 120, dia: 15 } },
+    { id: 'belo', empresa: 'Moda Alinhada', nome: 'Renato', whatsapp: '5574999234567', status: 'ativo', plano: { valor: 120, dia: 15 } },
     { id: 'lider', empresa: 'Loja Primavera', nome: 'Marta', whatsapp: '5574999345678', status: 'ativo', plano: { valor: 100, dia: 20 } },
     { id: 'conect', empresa: 'Assistência Exemplo', nome: 'Carlos', whatsapp: '5574999456789', status: 'ativo', plano: { valor: 90, dia: 5 } },
+    { id: 'perf', empresa: 'Perfumaria Exemplo', nome: 'Hugo', whatsapp: '5574999567890', status: 'ativo', sistema: 'Loja / vitrine', plano: { valor: 60, dia: 28 } },
   ];
   S.cobs = [
     { id: 'c1', cliente: 'conect', mes: m, venc: ad(-6), valor: 90, status: 'aberta' },
     { id: 'c2', cliente: 'bitt', mes: m, venc: ad(2), valor: 80, status: 'aberta', enviadoEm: new Date().toISOString() },
     { id: 'c3', cliente: 'belo', mes: m, venc: ad(-1), valor: 120, valorPago: 0, status: 'aberta' },
     { id: 'c4', cliente: 'lider', mes: m, venc: ad(9), valor: 100, status: 'aberta' },
+    { id: 'c6', cliente: 'perf', mes: m, venc: ad(0), valor: 60, status: 'aberta' },
     { id: 'c5', cliente: 'lider', mes: mm(-1), venc: venc(mm(-1), 20), valor: 100, pagoEm: ad(-25), valorPago: 100 },
-  ].map(c => ({ ...c, venc: c.venc }));
+  ].map(c => ({ ...c, id: `${c.cliente}_${c.mes}` }));
   S.peds = [{ id: 'p1', bid: 'barbearia-modelo', loja: 'Barbearia Modelo', texto: 'Quero esconder o fiado, aqui ninguém compra fiado.', status: 'novo', em: new Date().toISOString() }];
   ['clientes', 'cobs', 'peds'].forEach(k => S.prontos.add(k));
   DB.user = { email: 'hangel@hrsmart.demo' };

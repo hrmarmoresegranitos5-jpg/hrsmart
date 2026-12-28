@@ -5,7 +5,10 @@ Endereço: **hrsmart.app.br/sexta/** (demo: `?demo`). Helena continua sendo da H
 - **Ouvir**: reconhecimento de voz do Chrome/Edge (`webkitSpeechRecognition`, pt-BR, contínuo). Palavra de chamada "Sexta-feira" (`CHAMADA`); sem resto da frase, bipa e espera 9 s pelo comando.
 - **Entender**: Gemini grátis com ferramentas (`FERR`); chave só no aparelho (`sx_ia_chave`). Sem chave, `semIA()` entende os pedidos principais.
 - **Falar**: `speechSynthesis` (voz pt-BR escolhida em Ajustes). O microfone pausa enquanto ela fala.
-- **Dados**: os mesmos do painel (`/hrsm`, `/hrsm_clientes`, `/hrsm_cobrancas`, `/hrsm_pedidos`), login Google só para admins de `hrsm/config`. Só grava `enviadoEm/envios` ao cobrar (igual ao painel). **Nunca marca pagamento.**
+- **Dados**: os mesmos do painel (`/hrsm`, `/hrsm_clientes`, `/hrsm_cobrancas`, `/hrsm_pedidos`), login Google só para admins de `hrsm/config`. Grava pelas mesmas contas do painel (`painel/js/regras.js`), sempre depois do "sim".
+- **O que ele faz no painel** (`js/acoes.js`): dar baixa (Pix, dinheiro, cartão, em parte, tudo, ou troca por produto), desfazer, consultar, cadastrar e mudar cliente, cobrança avulsa, mudar ou cancelar cobrança, recibo, responder pedido, prospecção, suspender ou liberar sistema e relatório do mês. Antes de gravar, relê a cobrança na nuvem para não lançar duas vezes.
+- **Nome pelo som** (`js/nomes.js`): "Uber" e "Diogo" chegam no Hugo. Certo: segue. Parecido: mostra "Ouvi X e entendi Y". Em dúvida: botões com os nomes. O "sim" ensina a troca (`sx_apelidos`, só no aparelho).
+- **IA**: o modelo forte primeiro, o leve quando o grátis do forte acaba. Erro no meio não estraga mais a conversa. Sem IA, diz o motivo (limite, internet, chave) e ainda entende pagamento. O último erro aparece em Ajustes.
 - **Confirmação**: `cobrar_cliente` e `enviar_whatsapp` passam por `pedir()` → botões ou "sim/não" por voz → abre o WhatsApp com o texto; o Hangel ainda aperta enviar.
 - **Ajudante do PC** (`ajudante/`): Python padrão, escuta só em 127.0.0.1:7457, aceita só as origens da HR Smart + código (`X-Sexta-Token`). Abre programas/pastas da lista (`%APPDATA%\SextaAjudante\config.json`), links https/whatsapp:, volume, bloquear, print. Registro em `registro.txt`. Instalação: `instalar-ajudante.bat` (instala Python pelo winget se faltar e liga junto com o Windows).
 
