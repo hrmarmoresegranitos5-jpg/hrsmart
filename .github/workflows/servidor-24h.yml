@@ -1,0 +1,32 @@
+name: Barbearia 24 h · testar o servidor
+# Monta o container do servidor e confere se abre, gera o QR e volta depois de reiniciar. Não publica nada.
+on:
+  push:
+    paths: ['servidor-barbearia/**', 'desktop-barbearia/**', 'testes/servidor-24h.mjs', '.github/workflows/servidor-24h.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  testar:
+    strategy:
+      fail-fast: false
+      matrix:
+        maquina: [ubuntu-latest, ubuntu-24.04-arm]   # as duas máquinas grátis da Oracle: x86 e ARM
+    runs-on: ${{ matrix.maquina }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar
+        run: docker build -q -f servidor-barbearia/Dockerfile -t barbearia .
+      - name: Ligar e conferir
+        run: |
+          docker run -d --name barbearia --shm-size 512m -p 6080:6080 -e VNC_SENHA=Teste123 -e OPCOES_TESTE=--remote-debugging-port=9333 -v "$PWD/dados:/data" barbearia
+          docker cp testes/servidor-24h.mjs barbearia:/tmp/t.mjs
+          docker exec barbearia node /tmp/t.mjs 1
+          curl -fsS -o /dev/null -w 'tela pelo navegador: %{http_code}\n' http://localhost:6080/vnc.html
+          docker stats --no-stream --format 'memória: {{.MemUsage}}' barbearia
+          docker restart -t 15 barbearia
+          docker exec barbearia node /tmp/t.mjs 2
+      - name: O que o programa disse
+        if: failure()
+        run: docker logs --tail 60 barbearia

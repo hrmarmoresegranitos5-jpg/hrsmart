@@ -10,6 +10,6 @@ x11vnc -display :99 -forever -shared -rfbauth /data/vnc.pass -rfbport 5900 -loca
 websockify --web /usr/share/novnc 6080 localhost:5900 >/dev/null 2>&1 &
 cd /app
 while true; do
-  ./node_modules/.bin/electron . --no-sandbox --disable-gpu --disable-dev-shm-usage || true
+  ./node_modules/.bin/electron . --no-sandbox --disable-gpu --disable-dev-shm-usage $OPCOES_TESTE || true
   echo "programa fechou, abrindo de novo em 5 s"; sleep 5
 done
