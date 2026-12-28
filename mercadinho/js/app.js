@@ -1448,6 +1448,12 @@ function adicionarBalanca({ p, valor, peso }) {
   const it = { k: uid(), produto_id: p.id, codigo: p.codigo || '', nome: p.nome, unidade: 'kg', qtd, preco: +p.preco_venda, custo: +p.preco_custo || 0, total, balanca: true, ...(p.fator ? { fator: p.fator } : {}) };
   it.em = Date.now(); S.carrinho.push(it); S.destaque = it.k; bip(true); renderCarrinho();
 }
+// Lista maior que a tela: rola até uma linha inteira, para o item de cima nunca ficar cortado ao meio
+function alinharItens(el) {
+  el.style.paddingBottom = ''; if (el.scrollHeight <= el.clientHeight + 1 || el.scrollTop < 1) return;
+  const l = $$('.item', el), y0 = l[0].offsetTop, y = l.map(r => r.offsetTop - y0).find(v => v >= el.scrollTop - 1); if (y == null) return;
+  const falta = y + el.clientHeight - el.scrollHeight; if (falta > 0) el.style.paddingBottom = falta + 'px'; el.scrollTop = y;
+}
 function renderCarrinho() { qtdRapidos();
   LS.setItem(chave('carrinho'), JSON.stringify(S.carrinho)); avisarCliente();
   const el = $('#itens'); if (!el) return;
@@ -1460,7 +1466,7 @@ function renderCarrinho() { qtdRapidos();
       <button class="bt-ic" data-rm="${it.k}" title="Tirar item">${ic('x')}</button></div>`).join('');
     $$('[data-rm]', el).forEach(b => b.onclick = e => { e.stopPropagation(); tirarItem(b.dataset.rm); });
     $$('.item', el).forEach(r => r.onclick = () => editarItem(r.dataset.k));
-    const d = $('.item.dest', el); (d || el.lastElementChild)?.scrollIntoView({ block: 'nearest' });
+    const d = $('.item.dest', el); (d || el.lastElementChild)?.scrollIntoView({ block: 'nearest' }); alinharItens(el);
   }
   const tot = totalCarrinho(), n = S.carrinho.length;
   const totAntes = S._totAntes || 0; S._totAntes = tot;
@@ -3900,7 +3906,7 @@ const visivel = q => [...$$(q)].find(e => e.getClientRects().length);
 const PASSOS_TELA = {
   pdv: [
     { alvo: '.scan', t: 'Bipou, entrou', x: 'O leitor lança o produto com o preço certo. Sem código? Digite o começo do nome e aperte Enter.' },
-    { alvo: '#rapidos', t: 'Sem código: um toque', x: 'Pão, fruta e o que é por quilo ficam em botões. O de quilo pede o peso.' },
+    { alvo: '#rapidos', t: 'Sem código: um toque', x: 'Pão, fruta e o que é por quilo ficam em botões. No de quilo, digite o valor da balança ou o peso.' },
     { alvo: '#itens', t: 'A lista da venda', x: 'Cada item com quantidade e valor. Lançou errado? Corrija na hora; depois de 3 minutos pede a senha do dono.' },
     { alvo: '.totbox', t: 'Total que se lê de longe', x: 'Letra grande pra quem atende e pra quem compra. O total soma sozinho a cada item.' },
     { alvo: '#btFin', t: 'Receber', x: '<kbd>F2</kbd> abre o pagamento: dinheiro com troco calculado, cartão ou Pix com QR do valor.' },
@@ -3909,7 +3915,7 @@ const PASSOS_TELA = {
   ],
   vender: [
     { alvo: '.scan', t: 'Comece por aqui', x: 'Bipe o código ou digite o nome. Vários iguais? Digite <b>3*</b> e bipe um só.' },
-    { alvo: '#rapidos', t: 'Sem código: um toque', x: 'O que não tem código de barras fica em botões. O de quilo pede o peso.' },
+    { alvo: '#rapidos', t: 'Sem código: um toque', x: 'O que não tem código de barras fica em botões. No de quilo, digite o valor da balança ou o peso.' },
     { alvo: '#btFin', t: 'Receber', x: '<kbd>F2</kbd> fecha a venda e baixa o estoque sozinho. Aceita dinheiro, cartão e Pix.' },
     { alvo: '#btFin', t: 'Cada um paga a sua parte', x: 'Mesa de quatro? Em <b>Dividir a conta</b>, cada um paga do seu jeito: Pix, dinheiro ou cartão.', se: () => modOn('dividir') },
     { alvo: '#btEspera', t: 'Cliente esqueceu algo?', x: '<kbd>F3</kbd> guarda a venda e libera o caixa pro próximo da fila. Depois é só puxar de volta.' },
@@ -3975,7 +3981,7 @@ const PASSOS_MERC = () => [
   { pg: 'vender', t: `Olá${MARCA_DEMO?.dono ? ', ' + esc(MARCA_DEMO.dono.split(' ')[0]) : ''}!`, x: `Este é o caixa do <b>${esc(S.loja.nome)}</b>. Em 2 minutos eu mostro como fica o dia a dia. Prefere mexer sozinho? Toque em <b>Explorar</b>. Use <b>Próximo</b> ou a seta <kbd>→</kbd> do teclado.`, voz: 'Olá! Este é o sistema do seu mercadinho. Em dois minutinhos eu te mostro como fica o dia a dia. Vamos lá?' },
   { pg: 'vender', alvo: '.scan', t: 'Bipou, entrou', x: 'O atendente só bipa o código de barras. O produto entra com o preço certo e o total vai somando, sem digitar nada.', fazTxt: 'Bipar 2 produtos', faz: async () => { for (const p of prodCod().slice(0, 2)) await digitarScan(p.codigo); } },
   { pg: 'vender', alvo: '.scan', t: 'Vários iguais? Digita 6* e bipa', x: 'Cliente levou 6 refrigerantes? Digita <b>6*</b> e bipa um só: entram os 6 de uma vez.', fazTxt: 'Lançar 6 de uma vez', faz: async () => { const p = prodCod()[2]; if (p) await digitarScan('6*' + p.codigo); } },
-  { pg: 'vender', alvo: '#rapidos', t: 'Pão, frios e fruta sem código', x: 'O que não tem código fica aqui em botões, os mais vendidos primeiro. Os de quilo pedem o peso; com balança etiquetadora, é só bipar a etiqueta dela.' },
+  { pg: 'vender', alvo: '#rapidos', t: 'Pão, frios e fruta sem código', x: 'O que não tem código fica aqui em botões, os mais vendidos primeiro. Nos de quilo, digite o valor da balança ou o peso. Com balança etiquetadora, é só bipar a etiqueta dela.' },
   { pg: 'vender', alvo: '#btFin', t: 'Pagamento: Pix com QR na hora', x: 'Aperta <kbd>F2</kbd> e escolhe Dinheiro (calcula o troco), Cartão, Pix ou Fiado. No Pix o QR Code já sai com o valor, o cliente só aponta o celular.', fazTxt: 'Abrir o pagamento', faz: async () => { if (!S.carrinho.length) { const p = prodCod()[0]; if (p) await digitarScan(p.codigo); } finalizar(); await espera(450); [...$$('.fundo button')].find(b => /^Pix/.test(b.textContent.trim()))?.click(); } },
   { pc: true, pg: 'vender', alvo: '#btCli', t: 'Tela do cliente', x: 'Num segundo monitor virado pro cliente aparece cada produto, o total e o QR do Pix. Passa confiança e acaba discussão de preço.', fazTxt: 'Abrir a tela do cliente', faz: async () => abrirTelaCliente() },
   { pc: true, pg: 'vender', alvo: '[data-a=chegou]', t: 'Chegou mercadoria', x: 'Quando o fornecedor entrega, aperta <kbd>F10</kbd> e vai bipando: <b>30*</b> + código soma 30 no estoque. Produto novo se cadastra na hora, já com nome e foto.', fazTxt: 'Abrir a entrada', faz: async () => entradaMercadoria() },
@@ -3990,7 +3996,7 @@ const PASSOS_PADARIA = () => [
   { pg: 'vender', t: `Olá${MARCA_DEMO?.dono ? ', ' + esc(MARCA_DEMO.dono.split(' ')[0]) : ''}!`, x: `Este é o sistema da <b>${esc(S.loja.nome)}</b>. Em 3 minutos eu mostro o dia a dia da padaria. Prefere mexer sozinho? Toque em <b>Explorar</b>.`, voz: 'Olá! Este é o sistema da sua padaria. Em três minutinhos eu te mostro o dia a dia. Vamos lá?' },
   { pg: 'vender', alvo: '#vivoChip', t: 'Um dia agitado, ao vivo', x: 'A Ana Paula está atendendo sozinha agora: veja as vendas entrando. Toque em <b>Ao vivo</b> pra pausar.' },
   { pg: 'vender', alvo: '.scan', t: 'Bipou, entrou', x: 'Leite, refrigerante, biscoito: o leitor lança com o preço certo. Digitar o começo do nome também acha.', fazTxt: 'Bipar 2 produtos', faz: async () => { for (const p of prodCod().slice(0, 2)) await digitarScan(p.codigo); } },
-  { pg: 'vender', alvo: '#rapidos', t: 'Toca e vende', x: 'Pão, salgado e café ficam em botões, os mais vendidos primeiro. O pão pergunta <b>quantos</b>; o de quilo pede o peso.' },
+  { pg: 'vender', alvo: '#rapidos', t: 'Toca e vende', x: 'Pão, salgado e café ficam em botões, os mais vendidos primeiro. O pão pergunta <b>quantos</b>. No de quilo, é só digitar <b>o valor que a balança mostra</b>.' },
   { pg: 'vender', alvo: '#btFin', t: 'Pix com QR na hora', x: '<kbd>F2</kbd> fecha a venda: dinheiro (calcula o troco), cartão, Pix com QR do valor ou fiado.' },
   { pg: 'vender', alvo: '#btFin', t: 'Cada um paga a sua parte', x: 'Mesa de quatro? Em <b>Dividir a conta</b>, cada um paga do seu jeito: Pix, dinheiro ou cartão.', mod: 'dividir' },
   { pc: true, pg: 'vender', alvo: '#btEspera', t: 'A fila não para', x: 'Cliente voltou pra pegar o leite? <kbd>F3</kbd> guarda a venda e você atende o próximo.' },
