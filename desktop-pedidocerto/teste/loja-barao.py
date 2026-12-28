@@ -25,7 +25,7 @@ with sync_playwright() as p:
     f=lambda k,v:d.fill(f'[name={k}]',v)
     f('pin','739146');f('pin2','739146');f('garcom','Ana');d.click('form button');d.wait_for_selector('.e:not([hidden])');diz('letras e números' in d.inner_text('.e'),'PIN do dono só com números é recusado');f('pin','chopp2k7');f('pin2','CHOPP2K7')
     f('garcomPin','4826');d.click('form button');d.wait_for_selector('#app *',state='attached');d.wait_for_timeout(5000);foto(d,'2-aberto')
-    diz(d.evaluate("S.loja.nome==='Barão Chopp Bar'&&S.loja.cor==='#e0a030'&&S.produtos.length===70&&S.produtos[0].nome==='Caneca Barão'&&S.loja.fecha==='02:00'&&S.mesas.filter(m=>!m.teste).length===12"),'marca, 70 produtos, horário e 12 mesas')
+    diz(d.evaluate("S.loja.nome==='Barão Chopp Bar'&&S.loja.cor==='#141414'&&S.produtos.length===70&&S.produtos[0].nome==='Caneca Barão'&&S.loja.fecha==='02:00'&&S.mesas.filter(m=>!m.teste).length===12"),'marca, 70 produtos, horário e 12 mesas')
     diz(d.evaluate("!S.vendas.length&&!S.pedidos.length&&!S.loja.shows.length&&!S.loja.modulos.happy&&!S.produtos.some(p=>p.hh)&&S.garcons.length===1"),'nada de exemplo')
     diz(not d.locator('#exQ').count() and not d.evaluate('!!S.exemplo') and d.evaluate("fetch('/api/de-verdade',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.status)")==403,'loja de verdade não pode ser apagada por esse caminho'); er.clear()
     d.wait_for_timeout(1500); diz(d.evaluate("!S.garcons[0].pin&&!!S.garcons[0].pinH&&!S.donoPin&&!!S.donoH"),'PINs guardados protegidos')

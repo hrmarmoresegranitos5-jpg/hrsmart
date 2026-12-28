@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path');
 module.exports = {
   barao: { nome: 'Barão Chopp Bar', curto: 'Barão', arquivo: 'Barao-Chopp-Bar', programa: 'Barao Chopp Bar', codigo: 'BARAO', ramo: 'bar', dias: 15,
-    marca: { cor: '#e0a030', logo: 'lojas/barao-logo.jpg', loja: { endereco: 'Avenida Rodolfo de Queiroz, ao lado do Posto Cidade', cidade: 'Pilão Arcado - BA', abre: '17:00', fecha: '02:00' } }, cardapio: 'barao-cardapio.js' },
+    marca: { cor: '#141414', logo: 'lojas/barao-logo.jpg', loja: { endereco: 'Avenida Rodolfo de Queiroz, ao lado do Posto Cidade', cidade: 'Pilão Arcado - BA', abre: '17:00', fecha: '02:00' } }, cardapio: 'barao-cardapio.js' },
 };
 // chamado por preparar.js: põe a marca dentro de app/ e escreve loja-pronta.json, que o main.js lê
 module.exports.monta = function (id, raiz) {

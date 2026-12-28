@@ -1,0 +1,30 @@
+/* padrao-hr.css — acabamento do Padrão HR. O bloco html.hrp vale nas lojas com marca pronta (Barão); as outras só mudam quando o Hangel pedir (59). */
+#phIr,#phSelo{display:none}
+@media (min-width:900px){
+  #demo #phIr{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:44px;border:1px solid var(--line);background:transparent;color:var(--tx)}
+  #phIr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}#phIr span{flex:1;text-align:left}#phIr kbd{font:600 11px/1 inherit;font-family:inherit;opacity:.7}
+  #phSelo{display:block;padding:8px 4px}
+}
+#phSelo .hr-selo{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:0 10px;border:0;background:none;box-shadow:none;color:var(--mut);font:500 12px/1.3 inherit;font-family:inherit;text-align:left;cursor:pointer}
+#phSelo .hr-selo svg{width:22px;height:14px;flex:none;fill:currentColor;stroke:none}#phSelo .hr-selo.nova b{color:var(--tx);text-decoration:underline}
+.kc2[role=button]{cursor:pointer}.kc2[role=button]:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+
+html.hrp body,html.hrp :is(button,input,select,textarea){font-family:Archivo,system-ui,sans-serif}
+html.hrp #app :is(b,td,.kc2,.tot){font-variant-numeric:tabular-nums}
+/* dedo: nada menor que 44 px (Visual 3) */
+html.hrp #app :is(button,.btn,select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file])),html.hrp #mbox :is(button,.btn){min-height:44px}
+html.hrp #app :is(a[href]:not(.btn)){display:inline-flex;align-items:center;min-height:44px}
+html.hrp #app :is(.gbad *,.hr-chave3d,.hr-chave){min-height:0}
+/* valor em R$ nunca quebra (57) */
+html.hrp #app :is(.li,.row.sp,.tot,.cx-l,td)>:is(b,span):last-child{white-space:nowrap}
+html.hrp #app .at-setor .btn{min-height:48px}
+html.hrp .estq{color:var(--tx)!important}
+html.hrp .atal .alerta{background:var(--vj-grao,none),var(--card)!important;border-color:#c2570c!important}
+@media (min-width:900px){html.hrp #atQ{left:auto!important;right:20px!important;transform:none!important;top:20px!important}}
+/* sem amarelo em cartão grande: quem pede atenção ganha contorno e palavra, não fundo pintado (57) */
+html.hrp.pc-marca body #app .gkpi .k.on{background:var(--vj-grao,none),var(--card)!important;border-color:#c2570c!important;color:var(--tx)!important}
+html.hrp.pc-marca body #app .gkpi .k.on :is(b,span){color:var(--tx)!important}
+html.hrp.pc-marca body #app .gav-it{border-left:1px solid var(--vj-linha,var(--line))!important}
+#phSelo .hr-selo span{min-width:0}#phSelo .hr-selo b{display:block;font-weight:600}
+.ph-cfg .hr-selo{display:flex;align-items:center;gap:8px;min-height:44px;margin:4px auto 0;padding:0 10px;border:0;background:none;box-shadow:none;color:var(--mut);font-size:12.5px}.ph-cfg svg{width:22px;height:14px;fill:currentColor;stroke:none}
+@media (prefers-color-scheme:dark){html.hrp.pc-marca body #app .btn.ok,html.hrp.pc-marca body #mbox .btn.ok{background:#15803d!important;border-color:#15803d!important;color:#fff!important}}

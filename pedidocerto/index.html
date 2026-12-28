@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json?v=2">
 <!-- Marca de uma loja: ?loja=codigo ou hrsmart.app.br/codigo/ carrega lojas/codigo.js antes do sistema (só letras, números e hífen) -->
 <script>(function(){var l=new URLSearchParams(location.search).get('loja'),m=location.pathname.match(/^\/([a-z0-9-]+)\//);if(!l&&m&&!/^(pedidocerto|hrsmart)$/.test(m[1]))l=m[1];if(l&&/^[a-z0-9-]{2,30}$/.test(l))document.write('<script src="lojas/'+l+'.js"><\/script>');})();</script>
-<link rel="stylesheet" href="marca-pc.css?v=5">
+<link rel="stylesheet" href="marca-pc.css?v=5"><link rel="stylesheet" href="padrao-hr.css?v=1">
 <link rel="apple-touch-icon" href="icons/app-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pedido Certo">
@@ -1830,7 +1830,7 @@ function atdConfirma(){
 }
 /* ===== Estoque acabando ===== */
 function acabando(){return S.produtos.filter(p=>p.estoque!=null&&p.estoque<=(p.minimo||0));}
-function alertaEstoque(){const a=acabando();if(!a.length)return '';return `<div class="aviso estq">📦 <b>Estoque acabando:</b> ${a.map(p=>esc(p.nome)+' ('+(p.estoque<=0?'acabou':p.estoque)+')').join(' · ')} <a href="#" onclick="setView('painel');ui.pn.tab='estoque';render();return false">repor</a></div>`;}
+function alertaEstoque(){const a=acabando();if(!a.length)return '';return `<div class="aviso estq"><b>Estoque acabando:</b> ${a.map(p=>esc(p.nome)+' ('+(p.estoque<=0?'acabou':p.estoque)+')').join(' · ')} <a href="#" onclick="setView('painel');ui.pn.tab='estoque';render();return false">repor</a></div>`;}
 /* ===== Dinheiro que está com os entregadores ===== */
 function dinheiroCom(nome){return vendasEntre(ini(0),ini(-1)).filter(v=>v.tipo==='delivery'&&v.entregador===nome&&!v.prestado).reduce((a,v)=>a+soma((v.formas||[]).filter(f=>f.forma==='Dinheiro'),f=>f.valor),0);}
 function dinheiroEntregadores(){const l=(S.entregadores||[]).map(e=>({n:e.nome,v:dinheiroCom(e.nome)})).filter(x=>x.v>0.009);if(!l.length)return '';
@@ -2412,7 +2412,7 @@ const soma=(a,f)=>a.reduce((s,x)=>s+(f?f(x):x),0);
 const varPct=(a,b)=>b?Math.round((a-b)/b*100):(a?100:0);
 const seta=(p)=>p===0?'<span class="vz">= igual a ontem neste horário</span>':`<span class="${p>0?'vu':'vd'}">${p>0?'▲':'▼'} ${Math.abs(p)}% vs ontem neste horário</span>`;
 const catDe=n=>{const p=S.produtos.find(x=>x.nome===n);return p?p.cat:'Outros';};
-const CORES=['#f5c518','#16a34a','#2563eb','#db2777','#7c3aed','#ea580c','#0891b2','#65a30d'];
+const CORES=['#2563eb','#16a34a','#7d8796','#ea580c','#0891b2','#7c3aed','#db2777','#65a30d'];
 function grafBarras(d,fmt,alt){
   if(!d.length||!d.some(x=>x.v))return '<p class="mut small center" style="padding:30px 0">Ainda sem vendas neste período.</p>';
   const W=640,H=alt||190,pb=26,mx=Math.max(...d.map(x=>x.v))||1,bw=(W-10)/d.length;
@@ -2439,7 +2439,7 @@ function statusPed(p){
   if(its.some(i=>i.status==='preparo'))return ['preparo','Em preparo'];
   return ['novo','Recebido'];
 }
-const quemPed=p=>p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'🛵 ':'🛍 ')+esc(p.cliente.nome);
+const quemPed=p=>p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'Entrega · ':'Retirada · ')+esc(p.cliente.nome);
 
 function donoEntrou(v){const curto=PC&&!PIN8.test(v),entra=()=>{SS.setItem('pc_dono','1');log('Dono entrou no painel');save();};
   if(!curto)return entra();if(!PC.forte)entra();pinNovo(entra,PC.forte?'O PIN do dono agora tem 8 caracteres, com letras e números. Crie o novo para entrar.':'Seu PIN é curto. Troque por um de 8 caracteres, com letras e números. Se preferir, feche e troque depois.');}
@@ -2483,7 +2483,7 @@ function pnInicio(){
   const nm=notaMedia();
   const sete=[...Array(7)].map((_,i)=>{const d=6-i;const v=soma(vendasEntre(ini(d),ini(d-1)),x=>x.total);return v;});
   const spark=(()=>{const mx=Math.max(...sete,1);return `<svg viewBox="0 0 100 28" class="spark" preserveAspectRatio="none"><polyline fill="none" stroke="var(--acc2)" stroke-width="2" points="${sete.map((v,i)=>`${i*16.6},${26-v/mx*24}`).join(' ')}"/></svg>`;})();
-  const hora={};{const a=parseInt(S.loja.abre)||17,b=parseInt(S.loja.fecha)||23;for(let h=Math.min(a,b);h<=Math.max(a,b);h++)hora[h]=0;}hj.forEach(v=>{const h=new Date(v.em).getHours();hora[h]=(hora[h]||0)+v.total;});
+  const hora={};{const a=parseInt(S.loja.abre)||17,b=S.loja.fecha?parseInt(S.loja.fecha):23,n=((b-a+24)%24)||24;for(let i=0;i<=Math.min(n,23);i++)hora[(a+i)%24]=0;}hj.forEach(v=>{const h=new Date(v.em).getHours();hora[h]=(hora[h]||0)+v.total;});
   const forma={};hj.forEach(v=>v.formas.forEach(f=>forma[f.forma]=(forma[f.forma]||0)+f.valor));
   const prod={};hj.forEach(v=>v.itens.forEach(i=>prod[i.nome]=(prod[i.nome]||0)+i.qtd));
   const abertos=S.pedidos.filter(p=>!p.fechado||p.em>ini(0)).sort((a,b)=>b.em-a.em).slice(0,8);
@@ -2495,13 +2495,13 @@ function pnInicio(){
   return `<p class="saud">${sauda}! Aqui está o movimento de hoje.</p>${aEst}${cardCarne()}
   ${DEMO_PC&&(S.vendas.length<5)?`<div class="card demo noprint"><b>Painel vazio?</b> Gere 30 dias de vendas de exemplo para ver os gráficos e relatórios funcionando na apresentação. Dá para apagar depois.<button class="btn acc hr-bt3d sm" onclick="gerarDemo()">Gerar movimento de exemplo</button></div>`:''}
   <div class="kgrid">
-   <div class="kc2"><span>Faturamento hoje</span><b>${brl(fh)}</b>${seta(varPct(fh,fo))}${spark}<small class="mut">últimos 7 dias</small></div>
-   <div class="kc2"><span>Pedidos fechados</span><b>${hj.length}</b>${seta(varPct(hj.length,on.length))}</div>
+   <div class="kc2" role="button" tabindex="0" onclick="ui.pn.tab='relatorios';ui.pn.per='hoje';render();scrollTo(0,0)"><span>Faturamento hoje</span><b>${brl(fh)}</b>${seta(varPct(fh,fo))}${spark}<small class="mut">últimos 7 dias</small></div>
+   <div class="kc2" role="button" tabindex="0" onclick="ui.pn.tab='pedidos';render();scrollTo(0,0)"><span>Pedidos fechados</span><b>${hj.length}</b>${seta(varPct(hj.length,on.length))}</div>
    <div class="kc2"><span>Ticket médio</span><b>${brl(tk)}</b>${seta(varPct(Math.round(tk),Math.round(tko)))}</div>
    <div class="kc2"><span>Avaliação</span><b>${nm?'★ '+nm.m:'—'}</b><small class="mut">${nm?plural(nm.q,'avaliação','avaliações'):'sem avaliações ainda'}</small></div>
   </div>
   <div class="atal noprint" style="margin-top:10px"><button onclick="setView('cozinha')"><b>${naCoz}</b>${naCoz===1?'item':'itens'} na cozinha</button><button onclick="setView('garcom')"><b>${abertas}</b>${abertas===1?'mesa ocupada':'mesas ocupadas'}</button><button onclick="setView('caixa')"><b>${dels}</b>delivery em andamento</button><button onclick="ui.pn.tab='estoque';render()" class="${baixo.length?'alerta':''}"><b>${baixo.length}</b>estoque baixo</button></div>
-  <div class="g2"><div class="card"><h3>Vendas por hora</h3>${grafBarras(Object.entries(hora).map(([k,v])=>({l:k+'h',v})),brl)}</div><div class="card"><h3>Formas de pagamento</h3>${grafRosca(Object.entries(forma).sort((a,b)=>b[1]-a[1]).map(([l,v])=>({l,v})),brl)}</div></div>
+  <div class="g2"><div class="card"><h3>Vendas por hora</h3>${grafBarras(Object.entries(hora).sort((x,y)=>(x[0]-5+24)%24-(y[0]-5+24)%24).map(([k,v])=>({l:k+'h',v})),brl)}</div><div class="card"><h3>Formas de pagamento</h3>${grafRosca(Object.entries(forma).sort((a,b)=>b[1]-a[1]).map(([l,v])=>({l,v})),brl)}</div></div>
   <div class="g2"><div class="card"><div class="row sp"><h3>Pedidos agora</h3><a href="#" onclick="ui.pn.tab='pedidos';render();return false" class="small">ver todos →</a></div>${abertos.length?`<table class="tbl">${abertos.map(p=>{const s=statusPed(p);return `<tr onclick="verPedido(${p.id})" style="cursor:pointer"><td class="mut">#${String(p.id).slice(-4)}</td><td>${quemPed(p)}</td><td class="mut">${hhmm(p.em)}</td><td>${brl(p.tipo==='delivery'?totDel(p):pedTotal(p))}</td><td><span class="st ${s[0]}">${s[1]}</span></td></tr>`}).join('')}</table>`:'<p class="mut small">Nenhum pedido hoje ainda.</p>'}</div>
   <div class="card"><h3>Mais vendidos hoje</h3>${topLista(prod,v=>plural(v,'un.','un.'),5)}</div></div>
   ${baixo.length?`<div class="card"><h3>⚠️ Estoque baixo</h3>${baixo.map(p=>`<div class="row sp small grp"><span>${esc(p.nome)}</span><span class="${p.estoque<=0?'sem':''}">${p.estoque<=0?'ESGOTADO':plural(p.estoque,'unidade')}</span></div>`).join('')}</div>`:''}`;
@@ -2821,7 +2821,7 @@ function pnRelatorios(){
   <div class="card"><h3>Produtos</h3>${tProd.length?`<table class="tbl tb-prod"><tr><th>Produto</th><th>Categoria</th><th>Qtd</th><th>Valor</th><th>%</th></tr>${tProd.map(n=>`<tr><td>${esc(n)}</td><td class="mut">${esc(catDe(n))}</td><td>${prod[n]}</td><td>${brl(prodV[n])}</td><td class="mut">${fat?Math.round(prodV[n]/fat*100):0}%</td></tr>`).join('')}</table>`:'<p class="mut small">Sem vendas no período.</p>'}</div>
   <div class="g2"><div class="card"><h3>Garçons</h3>${Object.keys(gar).length?`<table class="tbl"><tr><th>Garçom</th><th>Vendas</th><th>10%</th></tr>${Object.keys(gar).map(g=>`<tr><td>${esc(g)}</td><td>${brl(gar[g])}</td><td>${brl(garS[g])}</td></tr>`).join('')}</table>`:'<p class="mut small">Sem vendas de salão.</p>'}</div>
   <div class="card"><h3>Entregadores</h3>${Object.keys(ent).length?`<table class="tbl"><tr><th>Entregador</th><th>Entregas</th><th>Taxas</th></tr>${Object.keys(ent).map(g=>`<tr><td>${esc(g)}</td><td>${ent[g]}</td><td>${brl(entT[g])}</td></tr>`).join('')}</table>`:'<p class="mut small">Sem entregas com entregador.</p>'}</div></div>
-  ${PCAtende.relatorio()}<div class="g2"><div class="card"><h3>Cancelamentos</h3>${canc.length?canc.map(i=>`<div class="tot small"><span>${diaDe(i.em).slice(0,5)} · ${i.qtd}x ${esc(i.nome)} <span class="mut">${esc(i.motivo||'')}</span></span><span>${brl(itemTotal(i))}</span></div>`).join(''):'<p class="mut small">Nenhum cancelamento. 👏</p>'}</div>
+  ${PCAtende.relatorio()}<div class="g2"><div class="card"><h3>Cancelamentos</h3>${canc.length?canc.map(i=>`<div class="tot small"><span>${diaDe(i.em).slice(0,5)} · ${i.qtd}x ${esc(i.nome)} <span class="mut">${esc(i.motivo||'')}</span></span><span>${brl(itemTotal(i))}</span></div>`).join(''):'<p class="mut small">Nenhum cancelamento.</p>'}</div>
   <div class="card"><h3>Cupons usados</h3>${Object.keys(cup).length?Object.entries(cup).map(([c,n])=>`<div class="tot small"><span>${esc(c)}</span><span>${plural(n,'uso')}</span></div>`).join(''):'<p class="mut small">Nenhum cupom usado.</p>'}</div></div>`;
 }
 function csvVendas(){const [a,b,nome]=periodoRel();const vs=vendasEntre(a,b);const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
@@ -2969,7 +2969,7 @@ function pnLoja(){
   <div class="card" ${PC?"hidden":""}><h3>Demonstração</h3><p class="mut small">Apaga todos os pedidos e volta ao cardápio de exemplo.</p><button class="btn bad" onclick="comDono('Zerar a demonstração',async()=>{S=seed();await migrarPins();SS.clear();ui.cli.mesa='';ui.cli.del=0;ui.gar.user='';save();toast('Demonstração zerada')})">Zerar demonstração</button></div>
   ${S.demoMov?`<div class="card"><h3>Movimento de exemplo</h3><p class="mut small">Apague as vendas de exemplo antes de começar a usar de verdade.</p><button class="btn bad hr-segure perigo" data-segure="apagarDemo()"><span>Apagar movimento de exemplo<span class="hr-dica">segure para apagar</span></span></button></div>`:''}
   <div class="card"><h3>Backup</h3><p class="mut small">Baixe uma cópia de tudo (cardápio, vendas, clientes) para guardar.</p><button class="btn" onclick="baixarBackup()">Baixar backup</button></div>
-  ${NT.linha()}`;
+  ${NT.linha()}${window.HRLoja?'<div class="ph-cfg noprint">'+HRLoja.selo()+'</div>':''}`;
 }
 function trocaPinDono(){comDono('Digite o PIN de agora para criar outro',()=>pinNovo());}
 let pinDepois=null;
@@ -3063,7 +3063,7 @@ let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pc
 function instalarApp(){if(window.HRInstalar&&HRInstalar.celular)return HRInstalar.abre({nome:window.MARCA_LOJA||'Pedido Certo',sub:'Aplicativo da equipe'});if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="marca-pc.js?v=6"></script>
+<script src="marca-pc.js?v=7"></script><script src="padrao-hr.js?v=1"></script>
 <script>/* abertura com o tema da loja (Padrão HR 68): cópia de kit/abertura; o cardápio do cliente não baixa */if(!SO_CARDAPIO)document.write('<link rel="stylesheet" href="abertura/abertura.css?v=70"><link rel="stylesheet" href="abertura/suave.css?v=70"><link rel="stylesheet" href="abertura/viva.css?v=75"><link rel="stylesheet" href="abertura/detalhes.css?v=4"><script src="abertura/som.js?v=4"><\/script><script src="abertura/temas.js?v=1"><\/script><script src="abertura/temas-loja.js?v=1"><\/script><script src="abertura/viva.js?v=78"><\/script><script src="abertura/detalhes.js?v=4"><\/script>');</script>
 <script>/* ===== Sistema no Padrão HR (21/12): menu das pessoas com ícones (53), abertura da marca (55), sem cara de IA (57), demonstração pronta ===== */
 (function(){

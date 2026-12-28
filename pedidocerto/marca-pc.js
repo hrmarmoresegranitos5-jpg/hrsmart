@@ -10,7 +10,8 @@
   let pronto = Promise.all([carrega(kit + 'vidro-jateado/vidro-jateado.css?v=1', 1), carrega(kit + 'vidro-jateado/vidro-jateado.js?v=1'), carrega(kit + 'cores/cores.js?v=1')]);
 
   function aplicar() {
-    const L = S.loja, cor = L.cor || window.PC_MARCA_COR || '', amb = L.amb || cor;
+    const L = S.loja, hrp = !!(window.PC_LOCAL && PC_LOCAL.forte) || /lojas\/barao/.test(im('logo') || ''), antiga = hrp && (L.cor || window.PC_MARCA_COR) === '#e0a030';   // o Barão nasceu dourado por engano: a logo dele é preta e branca (57)
+    const cor = antiga ? '#141414' : L.cor || window.PC_MARCA_COR || '', amb = antiga || hrp && !L.amb ? '#7d8796' : L.amb || cor; h.classList.toggle('hrp', hrp);
     h.classList.add('pc-marca');
     if (window.HRCores) HRCores.aplica(cor || '#8a8a90', amb || cor);
     else if (cor) { h.style.setProperty('--marca', cor); h.style.setProperty('--marca-tinta', '#fff'); }
@@ -53,6 +54,11 @@
   });
   // ícone sozinho num quadrinho (funções, garçom, avisos): desenho de traço no lugar do emoji
   const TRACO = {
+    '📺': '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20.500h8"/>',
+    '💬': '<path d="M4 5h16v11H10l-4 4v-4H4z"/>',
+    '🔔': '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/>',
+    '🍽️': '<path d="M7 4v16M4.500 4v5a2.500 2.500 0 0 0 5 0V4M17 4c-2 1-2.500 4-2.500 7H17v9"/>',
+    '✏️': '<path d="M5 19l1-4L16 5l3 3L9 18z"/>',
     '📝': '<path d="M5 4h9l5 5v11H5z"/><path d="M8.500 12.500h7M8.500 16h5"/>',
     '🔁': '<path d="M4 11a7 7 0 0 1 12-4l3 3M19 5v5h-5"/><path d="M20 13a7 7 0 0 1-12 4l-3-3M5 19v-5h5"/>',
     '🔀': '<path d="M4 7h4l8 10h4M4 17h4l2.500-3M13.500 10 16 7h4"/><path d="M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/>',

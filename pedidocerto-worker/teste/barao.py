@@ -10,7 +10,7 @@ async def m():
     async def liga(g,l,n): await g.goto(l);await g.fill('#n',n);await g.click('button');await g.wait_for_timeout(1800)
     f=lambda g,n:g.screenshot(path=f'{D}/{n}.png') if D else asyncio.sleep(0)
     d=await ap(1366,768);await liga(d,r['linkDono'],'Notebook do caixa')
-    ok('marca do Barão',await d.evaluate("S.loja.nome==='Barão Chopp Bar'&&S.loja.ramo==='bar'&&S.loja.cor==='#e0a030'&&S.marca.img.logo==='lojas/barao-logo.jpg'&&/Rodolfo/.test(S.loja.endereco)&&S.produtos.length===70&&S.produtos[0].nome==='Caneca Barão'&&S.produtos.find(p=>p.id==='ba-csol').preco===45"))
+    ok('marca do Barão',await d.evaluate("S.loja.nome==='Barão Chopp Bar'&&S.loja.ramo==='bar'&&S.loja.cor==='#141414'&&S.marca.img.logo==='lojas/barao-logo.jpg'&&/Rodolfo/.test(S.loja.endereco)&&S.produtos.length===70&&S.produtos[0].nome==='Caneca Barão'&&S.produtos.find(p=>p.id==='ba-csol').preco===45"))
     ok('nada de demonstração',await d.evaluate("!window.MARCA_AVISO&&!S.garcons.length&&!S.vendas.length&&!S.loja.shows.length&&!S.produtos.some(p=>p.hh)&&S.loja.modulos.happy===false&&!S.donoPin"))
     ok('logo abre',await d.evaluate("fetch('lojas/barao-logo.jpg').then(r=>r.ok&&/image/.test(r.headers.get('content-type')))"));ok('marca de exemplo não abre',await d.evaluate("fetch('lojas/barao.js').then(r=>r.text()).then(t=>t==='')"))
     mf=await d.evaluate("fetch('manifest.json').then(r=>r.json())");ok('ícone e nome do aplicativo',mf['short_name']=='Barão' and 'barao-512' in mf['icons'][1]['src'])
