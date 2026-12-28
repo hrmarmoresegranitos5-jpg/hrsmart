@@ -7,8 +7,10 @@ const { iniciar } = require('./servidor');
 const { abrirLicenca } = require('./licenca');
 
 let pronta = null; try { pronta = JSON.parse(fs.readFileSync(path.join(__dirname, 'loja-pronta.json'), 'utf8')); } catch (e) {} // programa feito para uma loja (lojas.js)
-const NOME = pronta ? pronta.nome : 'Pedido Certo';
-app.setAppUserModelId('com.hrsmart.pedidocerto' + (pronta ? '.' + pronta.id : ''));
+let prontas = null; try { if (!pronta) prontas = JSON.parse(fs.readFileSync(path.join(__dirname, 'lojas-prontas.json'), 'utf8')); } catch (e) {} // Microsoft Store: a loja digita o código dela
+if (prontas) try { pronta = prontas[fs.readFileSync(path.join(app.getPath('userData'), 'dados', 'loja-codigo.txt'), 'utf8').trim()] || null; } catch (e) {}
+let NOME = pronta ? pronta.nome : 'Pedido Certo';
+app.setAppUserModelId('com.hrsmart.pedidocerto' + (pronta && !prontas ? '.' + pronta.id : ''));
 let win = null, srv = null, sair = false, licAtual = null;
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.on('second-instance', () => { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); });
@@ -157,10 +159,10 @@ function menu() {
 
 app.whenReady().then(async () => {
   // antes do servidor: quem já tinha dados aqui antes desta versão continua usando sem pedir nada
-  const lic = abrirLicenca(pastaDados(), { direto: pronta ? pronta.dias : 0, aoMudar: () => { try { win && win.loadURL(`http://localhost:${srv.porta()}/`); } catch (e) {} } });
+  const lic = abrirLicenca(pastaDados(), { direto: pronta && !prontas ? pronta.dias : 0, aoMudar: () => { try { win && win.loadURL(`http://localhost:${srv.porta()}/`); } catch (e) {} } });
   try {
     srv = await iniciar({
-      licenca: lic, pronta,
+      licenca: lic, pronta, prontas, aoEscolher: l => { pronta = l; NOME = l.nome; menu(); },
       pastaDados: pastaDados(),
       pastaApp: path.join(__dirname, 'app'),
       pastaVendor: path.join(__dirname, 'vendor'),

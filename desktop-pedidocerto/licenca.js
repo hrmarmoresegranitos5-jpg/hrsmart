@@ -25,6 +25,8 @@ function abrirLicenca(pasta, { direto = 0, aoMudar = () => {}, busca = (...a) =>
   const permitido = () => L.status === 'antigo' || (L.status === 'liberado' && (!L.ate || hora() < fimDoPrazo(L.ate)));
   const acabouDireto = () => { if (L.direto && !permitido()) { L = { status: 'sem', id: L.id, maior: L.maior, venceu: 1 }; guarda(); } };
   const resumo = () => (acabouDireto(), { teste: permitido() && !!L.ate, ate: L.ate || '', venceu: !!L.venceu, status: L.status === 'liberado' && !permitido() ? 'terminou' : L.status, loja: L.loja || '', contato: L.contato || '', permitido: permitido() });
+  // código de loja (Microsoft Store): os mesmos dias do instalador próprio, uma vez só neste computador
+  const comCodigo = dias => { if (L.status !== 'sem' || L.venceu) return false; L = { ...L, status: 'liberado', direto: 1, ate: dia(agora() + dias * 864e5) }; guarda(); antes = permitido(); return true; };
   let antes = permitido(), timer = null;
   const avisa = () => { const p = permitido(); if (p !== antes) { antes = p; aoMudar(p); } };
   const campos = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { stringValue: String(v) }])) });
@@ -56,6 +58,6 @@ function abrirLicenca(pasta, { direto = 0, aoMudar = () => {}, busca = (...a) =>
     return { ok: true, ...resumo() };
   }
   function vigiar() { clearTimeout(timer); if (L.status === 'antigo') return; timer = setTimeout(async () => { await confere(); avisa(); vigiar(); }, permitido() ? 30 * 60000 : 20000); timer.unref?.(); }
-  return { permitido, resumo, confere, pedir, vigiar, parar: () => clearTimeout(timer) };
+  return { comCodigo, permitido, resumo, confere, pedir, vigiar, parar: () => clearTimeout(timer) };
 }
 module.exports = { abrirLicenca, fimDoPrazo };

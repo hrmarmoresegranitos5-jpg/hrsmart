@@ -21,7 +21,7 @@ function ipsDaRede() {
   return r.sort((a, b) => a.nota - b.nota);
 }
 
-function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = null, pronta = null }) { // licenca: ver licenca.js; sem ela (testes) o sistema abre direto
+function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = null, pronta = null, prontas: lojas = null, aoEscolher = () => {} }) { // licenca: ver licenca.js; sem ela (testes) o sistema abre direto
   fs.mkdirSync(pastaDados, { recursive: true });
   const arq = path.join(pastaDados, 'estado.json'), arqChave = path.join(pastaDados, 'chave-equipe.txt');
   let ver = 0, S = null;
@@ -160,7 +160,14 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
           if (!local(req)) return json(res, 403, { erro: 'notebook' });
           if (req.method === 'POST') { if (!/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 415, { erro: 'tipo' }); return json(res, 200, await licenca.pedir(await corpo(req))); }
           if (u.searchParams.has('agora')) await licenca.confere();
-          return json(res, 200, { ...licenca.resumo(), comecar: falta(), pronta: pronta ? pronta.nome : '' });
+          return json(res, 200, { ...licenca.resumo(), comecar: falta(), pronta: pronta ? pronta.nome : '', temCodigo: !!lojas && !pronta && falta() });
+        }
+        // código da loja: só antes de existir loja neste computador
+        if (rota === '/api/codigo' && req.method === 'POST') {
+          if (!local(req) || !lojas || pronta || !falta() || !/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 403, { erro: 'Abra o programa de novo.' });
+          const c = String((await corpo(req)).codigo || '').normalize('NFD').replace(/[^a-z0-9]/gi, '').toUpperCase(), l = Object.prototype.hasOwnProperty.call(lojas, c) ? lojas[c] : null;
+          if (!l) return json(res, 200, { erro: 'Não achei esse código. Confira com a HR Smart.' });
+          licenca.comCodigo(l.dias); pronta = l; fs.writeFileSync(path.join(pastaDados, 'loja-codigo.txt'), c); aoEscolher(l); return json(res, 200, { ok: true });
         }
         if (rota === '/api/comecar' && req.method === 'POST') {
           if (!local(req) || !licenca.permitido() || !falta()) return json(res, 403, { erro: 'Abra o programa de novo.' });
@@ -230,6 +237,10 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
         const sal = d.sal ? Buffer.from(String(d.sal), 'base64') : crypto.randomBytes(16);
         const hash = crypto.pbkdf2Sync(String(d.pin), sal, 150000, 32, 'sha256');
         return json(res, 200, { sal: sal.toString('base64'), hash: hash.toString('base64') });
+      }
+      if (pronta && pronta.codigo) {   // programa da Store com código: o celular também instala com o nome e o ícone da loja
+        const ic = rota.match(/^\/icons\/app-(180|192|512)\.png$/); if (ic) return arquivo(res, pastaApp, `lojas/${pronta.id}-${ic[1]}.png`);
+        if (rota === '/manifest.json') { const m = JSON.parse(fs.readFileSync(path.join(pastaApp, 'manifest.json'), 'utf8')); m.name = pronta.nome; m.short_name = pronta.curto; m.icons = m.icons.filter(i => !/app-m-|maskable/.test(i.src)); delete m.screenshots; return json(res, 200, m); }
       }
       if (rota === '/marca.js') return arquivo(res, pastaDados, 'marca.js');
       if (rota.startsWith('/mimg/') && /^\/mimg\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/.test(rota)) return arquivo(res, pastaFotos, rota.slice(6), 'public, max-age=31536000, immutable');

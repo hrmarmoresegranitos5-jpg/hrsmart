@@ -15,7 +15,7 @@ on:
         type: choice
         options: [pedidocerto]
         default: pedidocerto
-# versão do pacote da Store: 1.0.1
+# versão do pacote da Store: a do package.json (1.2.6)
 
 jobs:
   msix:
@@ -39,7 +39,8 @@ jobs:
           STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME || 'HR Smart' }}
           STORE_PC_IDENTITY: ${{ vars.STORE_PC_IDENTITY || 'HRSmart.PedidoCertoHRSmart' }}
       - run: npm install
-      - run: node preparar.js
+      - run: node preparar.js   # LOJA=todas: um programa só na Store; cada loja digita o código dela (lojas.js)
+        env: { LOJA: todas }
       - name: Gerar o pacote MSIX
         shell: bash
         run: |
