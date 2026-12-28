@@ -108,6 +108,9 @@ const IC = {
   relatorios: '<path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/>',
   producao: '<path d="M4 10a8 5 0 0 1 16 0v1H4z"/><path d="M4 11v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M9 7.5l1 2M13 6.8l.6 2.4"/>',
   ajustes: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/>',
+  maquina: '<rect x="6" y="2.500" width="12" height="19" rx="2.500"/><path d="M9 6h6v4H9zM9 14h.01M12 14h.01M15 14h.01M9 17.500h.01M12 17.500h.01M15 17.500h.01"/>',
+  celular: '<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/>',
   lampada: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
   cadeira: '<path d="M7 3v10h10V3M7 13l-1 8M17 13l1 8M7 8h10"/>',
@@ -512,6 +515,25 @@ function abrirTelaCliente() {
   toast('Arraste a janela pro monitor do cliente e aperte F11 nela', 'ok', 5000); setTimeout(() => avisarCliente(), 800);
 }
 
+/* Como o cliente paga no Pix: a loja escolhe uma vez neste computador e o caixa não decide nada na hora da venda */
+const JEITOS_PIX = {
+  placa: { ic: 'qr', t: 'Placa no balcão', x: 'O cliente lê o QR da placa e digita o valor. Não gasta papel nem precisa de aparelho.', faz: v => `Peça para o cliente ler a placa e digitar <b>${v}</b>. Confira no celular da loja.` },
+  maquina: { ic: 'maquina', t: 'Na maquininha', x: 'A maquininha mostra o QR com o valor e avisa quando pagou. O mais seguro contra comprovante falso.', faz: v => `Digite <b>${v}</b> na maquininha, escolha Pix e espere ela aprovar.` },
+  tela: { ic: 'cliente', t: 'Tela do cliente', x: 'Um segundo monitor virado para o cliente mostra o QR com o valor, sozinho.', faz: v => `O QR de <b>${v}</b> já está na tela do cliente. Confira no celular da loja.` },
+  papel: { ic: 'imprimir', t: 'QR impresso', x: 'Sai na impressora de cupom, já com o valor.', faz: (v, ja) => ja ? `Entregue o papel ao cliente. Confira <b>${v}</b> no celular da loja.` : `Aperte <b>Imprimir o QR</b> e entregue ao cliente.` },
+  aqui: { ic: 'celular', t: 'Nesta tela', x: 'Para quem vende pelo celular ou tablet: é só virar para o cliente.', faz: v => `Mostre o QR de <b>${v}</b> ao cliente. Confira no celular da loja.` },
+};
+function jeitoPix() { const j = LS.getItem(chave('pix_jeito')); if (JEITOS_PIX[j] && (S.loja?.pix || j === 'maquina') && (j !== 'tela' || modOn('telaCliente'))) return j; return !S.loja?.pix ? 'maquina' : ehCelular() ? 'aqui' : 'placa'; }
+function escolherJeitoPix() {
+  return new Promise(res => {
+    const at = jeitoPix(), tem = !!S.loja?.pix, l = Object.entries(JEITOS_PIX).filter(([k]) => k !== 'tela' || (modOn('telaCliente') && !ehCelular()));
+    const m = abrirModal({ titulo: 'Como o cliente paga no Pix?', larg: true, aoFechar: () => res(),
+      corpo: `<p class="suave" style="margin:0 0 12px">Escolha uma vez. Este aparelho passa a usar sempre esse jeito.</p><div class="pj" role="radiogroup" aria-label="Como o cliente paga no Pix">${l.map(([k, j]) => { const falta = !tem && k !== 'maquina'; return `<button type="button" role="radio" data-j="${k}" aria-checked="${k === at}" ${falta ? 'disabled' : ''}><span class="pix-ic">${ic(j.ic)}</span><span><b>${j.t}</b><small>${falta ? 'Coloque a chave Pix da loja em Ajustes para usar.' : j.x}</small></span></button>`; }).join('')}</div>`,
+      rodape: tem ? `<button class="bt" data-pl>${ic('imprimir')} Imprimir a placa do balcão</button>` : '' });
+    $$('[data-j]', m.el).forEach(b => b.onclick = () => { LS.setItem(chave('pix_jeito'), b.dataset.j); m.fechar(); });
+    $('[data-pl]', m.el)?.addEventListener('click', placaPix);
+  });
+}
 /* Placa do Pix para o balcão: QR fixo, sem valor. O cliente lê e digita o valor; o caixa confere no celular da loja */
 function placaPix() {
   const px = pixDaLoja(); if (!px) return toast('Coloque a chave Pix da loja em Ajustes primeiro', 'aviso');
@@ -1762,6 +1784,7 @@ async function finalizar() {
   const pago = () => r2(soma(st.pags, p => p.valor));
   const falta = () => r2(total() - pago());
   const agora = () => st.div ? Math.min(deve(st.div.atual), falta()) : falta();   // quanto falta de quem está pagando
+  const fl0 = () => agora();
   const proxima = () => { if (!st.div) return; const d = st.div; if (deve(d.atual) > 0) return; for (let i = 1; i <= d.n; i++) { const k = (d.atual + i) % d.n; if (deve(k) > 0) { d.atual = k; return; } } };
   function renderDiv() {
     const bx = $('#divBox', el); if (!bx) return; const d = st.div;
@@ -1810,36 +1833,33 @@ async function finalizar() {
       } else cb.innerHTML = `<button class="bt bloco" id="escCli" style="margin-bottom:12px">${ic('fiado')} Escolher cliente do fiado</button>`, $('#escCli', el).onclick = escolherCli;
     } else cb.innerHTML = '';
     // dinheiro: notas que o cliente costuma dar (um toque e já lança)
-    $('#btAddPg', el).innerHTML = `${st.forma === 'pix' && f > 0 ? 'Recebi o Pix' : 'Lançar pagamento'} <kbd>Enter</kbd>`; $('#btAddPg', el).classList.toggle('pri', st.forma === 'pix' && f > 0);
+    $('#btAddPg', el).innerHTML = `${st.forma === 'pix' && f > 0 ? (jeitoPix() === 'papel' && st.pixImp !== (num(inp.value) > 0 ? Math.min(num(inp.value), fl0()) : fl0()) ? 'Imprimir o QR' : 'Recebi o Pix') : 'Lançar pagamento'} <kbd>Enter</kbd>`; $('#btAddPg', el).classList.toggle('pri', st.forma === 'pix' && f > 0);
     const nt = $('#notas', el), fl = agora();
     if (st.forma === 'dinheiro' && fl > 0) {
       const ops = [fl, ...[2, 5, 10, 20, 50, 100, 200].map(n => Math.ceil(fl / n) * n)].map(r2).filter((v, i, a) => a.indexOf(v) === i && v >= fl && v <= 500).sort((a, b) => a - b).slice(0, 5);
       nt.innerHTML = ops.map((v, i) => `<button class="nota${i ? '' : ' exato'}" data-nota="${v}">${i ? brl(v) : 'Exato'}</button>`).join('');
       $$('[data-nota]', nt).forEach(b => b.onclick = () => { inp.value = fmtN(+b.dataset.nota); lancar(); });
     } else nt.innerHTML = '';
-    // pix: QR na tela com o valor da compra
-    const pb = $('#pixBox', el), px = pixDaLoja();
+    // Pix: o jeito da loja já está escolhido (uma vez); aqui só aparece o que fazer agora
+    const pb = $('#pixBox', el), px = pixDaLoja(), jeito = jeitoPix(), jp = JEITOS_PIX[jeito];
     if (st.forma === 'pix' && fl > 0) {
-      if (px) { let svg = ''; try { svg = qrSvg(pixPayload(px.chave, px.nome, px.cidade, num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl), { margem: 2 }); } catch (e) { console.warn(e); }
-        avisarCliente({ pix: svg, valorPix: brl(num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl) });
-        if (st.verQr == null) st.verQr = ehCelular();   // no celular dá para virar a tela para o cliente
-        // a tela fica virada para quem atende: o QR vai até o cliente (papel, 2ª tela, WhatsApp ou placa no balcão) e só aparece aqui se pedir
-        pb.innerHTML = `<div class="pix-b"><p><b>Pix de ${brl(num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl)}</b><span>Caiu no celular da loja? Toque em <b>Recebi o Pix</b>.</span></p>
-          <div class="pix-env"><button class="bt" data-px="imp">${ic('imprimir')} Imprimir QR</button>${modOn('telaCliente') && !ehCelular() ? `<button class="bt" data-px="tela">${ic('cliente')} Tela do cliente</button>` : ''}<button class="bt" data-px="zap">${ic('whats')} WhatsApp</button><button class="bt" data-px="ver" aria-expanded="${!!st.verQr}">${st.verQr ? 'Esconder QR' : 'Ver QR aqui'}</button></div>
-          ${st.verQr ? `<div class="pix-ver"><div class="pix-img">${svg}</div><div><small class="suave">${esc(px.nome)} · ${esc(px.chave)}</small><button class="bt" data-px="cop">${ic('copiar')} Copiar código</button></div></div>` : ''}
-          <button class="link pix-pl" data-px="placa">Imprimir uma placa do Pix para o balcão</button></div>`;
-        const vPix = num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl, payload = pixPayload(px.chave, px.nome, px.cidade, vPix);
-        $$('[data-px]', pb).forEach(b => b.onclick = async () => {
-          if (b.dataset.px === 'imp') imprimir(`${cabecalhoCupom()}<div class="cp-sep"></div><div class="cp-c"><b>PAGUE COM PIX</b><div class="cp-tot">${brl(vPix)}</div><div class="cp-qr">${svg}</div><div>Abra o app do banco → Pix → Ler QR Code</div></div><div class="cp-c cp-mini">Sistema HR Smart</div>`);
-          else if (b.dataset.px === 'ver') { st.verQr = !st.verQr; render(); inp.focus(); }
-          else if (b.dataset.px === 'tela') { abrirTelaCliente(); setTimeout(() => el.isConnected && render(), 1300); }   // a tela nova já abre com o QR
-          else if (b.dataset.px === 'placa') placaPix();
-          else if (b.dataset.px === 'cop') { try { await navigator.clipboard.writeText(payload); window.HREfeitos ? HREfeitos.confirma(b, 'Copiado') : toast('Código Pix copiado'); } catch { prompt('Copie o código Pix:', payload); } }
-          else { const r = await formulario({ titulo: 'Mandar o Pix no WhatsApp', ok: 'Abrir WhatsApp', campos: [{ id: 'tel', label: 'WhatsApp do cliente (DDD + número)', valor: st.cliente?.telefone || '', obrig: true, auto: true }] }); if (!r) return;
-            window.open(`https://wa.me/${zapNum(r.tel)}?text=${encodeURIComponent(`Pix de ${brl(vPix)} para ${S.loja.nome}.\nCopie o código abaixo e cole no app do banco (Pix → Copia e Cola):`)}`, '_blank');
-            setTimeout(() => window.open(`https://wa.me/${zapNum(r.tel)}?text=${encodeURIComponent(payload)}`, '_blank'), 900); }
-        }); }
-      else pb.innerHTML = ehDono() ? '<p class="dica" style="margin:0 0 12px">Coloque a chave Pix da loja em Ajustes → Dados do mercadinho e o QR com o valor aparece aqui.</p>' : '';
+      const vPix = num(inp.value) > 0 ? Math.min(num(inp.value), fl) : fl, payload = px ? pixPayload(px.chave, px.nome, px.cidade, vPix) : '';
+      let svg = ''; if (px) try { svg = qrSvg(payload, { margem: 2 }); } catch (e) { console.warn(e); }
+      avisarCliente(svg && jeito !== 'maquina' ? { pix: svg, valorPix: brl(vPix) } : { pagando: true, falta: brl(fl) });
+      st.pixV = vPix; st.imprimePix = () => imprimir(`${cabecalhoCupom()}<div class="cp-sep"></div><div class="cp-c"><b>PAGUE COM PIX</b><div class="cp-tot">${brl(vPix)}</div><div class="cp-qr">${svg}</div><div>Abra o app do banco → Pix → Ler QR Code</div></div><div class="cp-c cp-mini">Sistema HR Smart</div>`);
+      pb.innerHTML = `<div class="pix-b"><div class="pix-c"><span class="pix-ic">${ic(jp.ic)}</span><div><b>${jp.t}</b><p>${jp.faz(brl(vPix), st.pixImp === vPix)}</p></div></div>
+        ${jeito === 'aqui' ? `<div class="pix-img">${svg}</div>` : ''}
+        <div class="pix-l">${jeito === 'tela' ? '<button class="link" data-px="tela">Abrir a tela do cliente</button>' : ''}${jeito === 'papel' ? (st.pixImp === vPix ? '<button class="link" data-px="imp">Imprimir de novo</button>' : '<button class="link" data-px="ja">Já recebi, sem imprimir</button>') : ''}${px && jeito !== 'maquina' ? '<button class="link" data-px="zap">Mandar no WhatsApp</button>' : ''}<button class="link" data-px="muda">Mudar o jeito</button></div></div>`;
+      $$('[data-px]', pb).forEach(b => b.onclick = async () => {
+        const q = b.dataset.px;
+        if (q === 'imp') st.imprimePix();
+        else if (q === 'ja') { st.pixImp = vPix; lancar(); }
+        else if (q === 'tela') { abrirTelaCliente(); setTimeout(() => el.isConnected && render(), 1300); }   // a tela nova já abre com o QR
+        else if (q === 'muda') { await escolherJeitoPix(); render(); sugerir(); }
+        else { const r = await formulario({ titulo: 'Mandar o Pix no WhatsApp', ok: 'Abrir WhatsApp', campos: [{ id: 'tel', label: 'WhatsApp do cliente (DDD + número)', valor: st.cliente?.telefone || '', obrig: true, auto: true }] }); if (!r) return;
+          window.open(`https://wa.me/${zapNum(r.tel)}?text=${encodeURIComponent(`Pix de ${brl(vPix)} para ${S.loja.nome}.\nCopie o código abaixo e cole no app do banco (Pix → Copia e Cola):`)}`, '_blank');
+          setTimeout(() => window.open(`https://wa.me/${zapNum(r.tel)}?text=${encodeURIComponent(payload)}`, '_blank'), 900); }
+      });
     } else { pb.innerHTML = ''; avisarCliente({ pagando: true, falta: fl > 0 ? brl(fl) : '' }); }
   };
   const sugerir = () => { const f = agora(); inp.value = f > 0 ? fmtN(f) : ''; setTimeout(() => { inp.focus(); inp.select(); }, 10); };
@@ -1851,6 +1871,7 @@ async function finalizar() {
     let v = r2(num(inp.value)); const f = agora(), pes = st.div ? { pessoa: st.div.atual } : {};
     if (v <= 0) { if (f <= 0) return concluir(); return; }
     if (f <= 0) return concluir();
+    if (st.forma === 'pix' && jeitoPix() === 'papel' && st.pixImp !== Math.min(v, f)) { render(); st.imprimePix(); st.pixImp = st.pixV; render(); inp.focus(); return; }   // 1º Enter imprime, 2º confirma
     st.troco = null;
     if (st.div && st.forma === 'dinheiro' && v > f) { st.troco = { k: st.div.atual, v: r2(v - f) }; v = f; }   // o troco é de cada pessoa; na venda entra só a parte dela
     if (st.forma !== 'dinheiro') v = Math.min(v, f);
@@ -1864,8 +1885,8 @@ async function finalizar() {
     }
     const igual = st.pags.find(p => p.forma === st.forma && !p.parcelas && p.pessoa === pes.pessoa);
     if (igual) igual.valor = r2(igual.valor + v); else st.pags.push({ forma: st.forma, valor: v, ...pes });
-    proxima(); render();
-    if (falta() > 0) sugerir(); else { inp.value = ''; $('#btConf', el).focus(); }
+    const direto = st.forma === 'pix' && !st.div; proxima(); render();
+    if (falta() > 0) sugerir(); else { inp.value = ''; $('#btConf', el).focus(); if (direto) return concluir(); }   // Pix que fecha a conta: um toque só
   };
   async function concluir() {
     if (falta() > 0) return;
@@ -3328,9 +3349,9 @@ PG.ajustes = () => {
     <div class="card"><h3>Dados do mercadinho (saem no cupom)</h3><form id="aLoja" class="grade">
       ${campoHTML({ id: 'nome', label: 'Nome', valor: l.nome, obrig: true })}${campoHTML({ id: 'cnpj', label: 'CNPJ (opcional)', valor: l.cnpj || '' })}
       ${campoHTML({ id: 'telefone', label: 'Telefone / WhatsApp', valor: l.telefone || '' })}${campoHTML({ id: 'endereco', label: 'Endereço', valor: l.endereco || '' })}
-      ${campoHTML({ id: 'cidade', label: 'Cidade', valor: l.cidade || '', ph: 'Ex.: Pilão Arcado - BA' })}${campoHTML({ id: 'pix', label: 'Chave Pix da loja', valor: l.pix || '', ph: 'CNPJ, CPF, celular, e-mail ou chave aleatória', ajuda: 'Na hora de receber, o QR com o valor sai impresso, na tela do cliente ou no WhatsApp.' })}
+      ${campoHTML({ id: 'cidade', label: 'Cidade', valor: l.cidade || '', ph: 'Ex.: Pilão Arcado - BA' })}${campoHTML({ id: 'pix', label: 'Chave Pix da loja', valor: l.pix || '', ph: 'CNPJ, CPF, celular, e-mail ou chave aleatória', ajuda: 'Serve para a placa do balcão e para o QR com o valor.' })}
       ${campoHTML({ id: 'pix_nome', label: 'Nome de quem recebe o Pix', valor: l.pix_nome || '', ph: 'Como aparece no banco' })}
-      <div class="full"><button class="bt pri" type="submit">Salvar dados</button>${l.pix ? ` <button class="bt" type="button" id="aPlaca">${ic('imprimir')} Placa do Pix para o balcão</button>` : ''}</div></form></div>
+      <div class="full"><button class="bt pri" type="submit">Salvar dados</button>${l.pix ? ` <button class="bt" type="button" id="aPlaca">${ic('imprimir')} Placa do Pix para o balcão</button>` : ''} <button class="bt" type="button" id="aJeito">Como o cliente paga no Pix</button></div></form></div>
 
     <div class="card"><h3>Caixa e cupom</h3><form id="aCfg" class="grade">
       ${campoHTML({ id: 'seg', label: 'Tipo do negócio', tipo: 'select', valor: c.segmento || 'mercadinho', opcoes: [['mercadinho', 'Mercadinho / mercearia'], ['padaria', 'Padaria (liga as encomendas)']] })}
@@ -3442,7 +3463,7 @@ PG.ajustes = () => {
   $('#aImp').onchange = e => importarProdutos(e.target.files[0]);
   $('#aBackup').onclick = baixarBackup;
   $('#aExpCli').onclick = () => baixarCSV('clientes_fiado.csv', [['nome', 'telefone', 'endereco', 'limite', 'saldo', 'autorizou_dados_em', 'cadastrado_em'], ...S.clientes.map(c => [c.nome, c.telefone || '', c.endereco || '', fmtN(+c.limite || 0), fmtN(+c.saldo || 0), c.consentimento_em || '', c.criado_em || ''])]);
-  $('#aRapido').onclick = caixaRapido; $('#aPlaca')?.addEventListener('click', placaPix);
+  $('#aRapido').onclick = caixaRapido; $('#aPlaca')?.addEventListener('click', placaPix); $('#aJeito').onclick = escolherJeitoPix;
   $('#aExp').onclick = () => baixarCSV('produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria', 'estoque_min', 'validade', 'codigo_balanca'],
     ...S.produtos.map(p => [p.codigo || '', p.nome, fmtN(p.preco_venda), fmtN(p.preco_custo), fmtN(p.estoque, 3), p.unidade, p.categoria || '', fmtN(p.estoque_min, 3), p.validade || '', p.codigo_balanca || ''])]);
   $('#aModelo').onclick = () => baixarCSV('modelo_produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria'], ['7891234567895', 'Arroz tipo 1 5kg', '27,90', '22,50', '20', 'un', 'Mercearia'], ['', 'Pão francês', '16,90', '9,00', '0', 'kg', 'Padaria']]);
