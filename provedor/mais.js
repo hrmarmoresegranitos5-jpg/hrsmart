@@ -81,10 +81,10 @@
   S.proxima = d => { const f = B.faturas.find(f => f.id === d.id), c = cli(f.c); f.cobrada = hj(); if (d.v !== 'pula' && c.aviso == null) c.aviso = hj(); salva(); if (!fila().length) U.tt = 0; S.todos(); };
 
   // ---------- aparelhos na casa de quem saiu ----------
-  const VAL = 180, fora = () => B.saiu.map((s, i) => ({ s, i })).filter(q => q.s.ap && !q.s.dev);
+  const VAL = 180, fora = () => B.saiu.map(s => ({ s, i: s.sid })).filter(q => q.s.ap && !q.s.dev);
   E.comodato = () => { const l = fora(); return l.length ? `<h2>Na casa de quem cancelou</h2><div class="c vj-cartao" id="fora"><p><b style="font-size:21px">${R0(l.length * VAL)} parados</b></p><p class="sv">${pl(l.length, 'aparelho', 'aparelhos')} para buscar</p>${l.map(({ s, i }) => { const o = B.os.find(o => o.retira === i && o.st !== 'feito'); return `<div class="li">${av(s.nome, 'at')}<span><b>${x(s.nome)}</b><small>${s.ap}, há ${s.dias} dias</small></span>${o ? T('Marcado', 'at') : `<button class="b" data-a="buscar" data-i="${i}">Buscar</button>`}</div>`; }).join('')}</div><h2>No estoque</h2>` : ''; };
-  S.buscar = d => { const s = B.saiu[d.i]; B.os.unshift({ id: B.prox++, tipo: 'Buscar aparelho', retira: +d.i, nome: s.nome, tel: '', bairro: s.bairro, rua: s.rua, tec: null, dia: null, st: 'novo', nota: s.ap + ' de quem cancelou' }); salva(); S.os({ id: B.os[0].id }); };
-  const con = A.conclui; A.conclui = (o, d) => { if (o.retira != null) { B.saiu[o.retira].dev = 1; B.est.find(e => e.id === 'rot').q++; d.mat = {}; } if (o.rompe) { const q = B.quedas.find(q => !q.fim && q.rompe); if (q) q.fim = Date.now(); } con(o, d); };
+  S.buscar = d => { const s = B.saiu.find(s => s.sid === d.i); if (!s) return; B.os.unshift({ id: B.prox++, tipo: 'Buscar aparelho', retira: d.i, nome: s.nome, tel: '', bairro: s.bairro, rua: s.rua, tec: null, dia: null, st: 'novo', nota: s.ap + ' de quem cancelou' }); salva(); S.os({ id: B.os[0].id }); };
+  const con = A.conclui; A.conclui = (o, d) => { if (o.retira != null) { const s = B.saiu.find(s => s.sid === o.retira); if (s) s.dev = 1; B.est.find(e => e.id === 'rot').q++; d.mat = {}; } if (o.rompe) { const q = B.quedas.find(q => !q.fim && q.rompe); if (q) q.fim = Date.now(); } con(o, d); };
 
   // ---------- vales de wi-fi ----------
   const VL = [['1 hora', 2], ['1 dia', 5], ['7 dias', 15]];

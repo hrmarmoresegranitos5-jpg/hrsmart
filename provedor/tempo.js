@@ -11,7 +11,7 @@
   const TP = /iPad|Tablet/i.test(navigator.userAgent) ? 'Tablet' : /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'Celular' : 'Notebook';
 
   // ---------- os dados viram registros ----------
-  const LI = { clientes: 'id', faturas: 'id', os: 'id', conv: 'id', caixas: 'id', est: 'id', planos: 'id', quedas: 'ini', log: 't', contas: 'id', equipe: 'id' }, FORA = new Set(['v', 'dia', 'vidro', 'prox', 'imp', 'vmodo']), TOPO = new Set(['os', 'conv', 'quedas', 'log']);
+  const LI = { clientes: 'id', faturas: 'id', os: 'id', conv: 'id', caixas: 'id', est: 'id', planos: 'id', quedas: 'ini', log: 't', contas: 'id', equipe: 'id', ats: 'id', movs: 'id', acordos: 'id', cxs: 't' }, FORA = new Set(['v', 'dia', 'vidro', 'prox', 'imp', 'vmodo']), TOPO = new Set(['os', 'conv', 'quedas', 'log', 'ats', 'movs', 'acordos', 'cxs']);
   const cd = v => String(v).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40), chato = () => { const m = new Map(); for (const [k, v] of Object.entries(D.B)) { if (FORA.has(k) || v === undefined) continue; if (LI[k]) for (const o of v) m.set(k + '/' + cd(o[LI[k]]), JSON.stringify(o)); else m.set(k.toLowerCase(), JSON.stringify(v)); } return m; };
   function poeReg(k, v) {
     const [l, id] = k.split('/'); if (!id) { const n = Object.keys(D.B).find(q => q.toLowerCase() === l) || l; if (FORA.has(n)) return; if (v === null) delete D.B[n]; else D.B[n] = JSON.parse(v); return; }

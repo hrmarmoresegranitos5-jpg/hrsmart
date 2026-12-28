@@ -9,6 +9,8 @@
   // ---------- papel: imprime ou salva em PDF ----------
   function papel(h) { $('#papel')?.remove(); document.body.insertAdjacentHTML('beforeend', `<div id="papel">${h}</div>`); document.documentElement.classList.add('impr'); const f = () => { document.documentElement.classList.remove('impr'); $('#papel')?.remove(); }; addEventListener('afterprint', f, { once: true }); setTimeout(() => print(), 150); }
 
+  E.imprime = papel;
+
   // ---------- Pix de verdade (BR Code do Banco Central, sem valor de taxa e sem intermediário) ----------
   const TP = { cel: ['Celular', v => { const d = v.replace(/\D/g, '').replace(/^55(?=\d{11}$)/, ''); return d.length === 11 ? '+55' + d : ''; }], doc: ['CPF ou CNPJ', v => { const d = v.replace(/\D/g, ''); return d.length === 11 || d.length === 14 ? d : ''; }], mail: ['E-mail', v => /^\S+@\S+\.\S+$/.test(v.trim()) ? v.trim().toLowerCase().slice(0, 77) : ''], alea: ['Aleatória', v => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v.trim()) ? v.trim().toLowerCase() : ''] };
   const crc = s => { let c = 0xffff; for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) c = c & 0x8000 ? (c << 1 ^ 0x1021) & 0xffff : c << 1 & 0xffff; } return c.toString(16).toUpperCase().padStart(4, '0'); };
@@ -45,7 +47,7 @@
   S.novaconta = () => abre('Anotar uma conta', `<form data-f6="conta"><label class="cp">O que é<input name="n" required maxlength="40" placeholder="Ex.: Combustível"></label><label class="cp">Valor<input name="v" required inputmode="decimal" placeholder="0,00"></label><label class="cp">Vence em<input name="d" type="date" required value="${new Date(hj() + 5 * DIA - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10)}"></label><label class="cka"><input type="checkbox" class="hr-chave" name="fixa">Repete todo mês</label><button class="b g p" style="margin-top:10px">Guardar</button></form>`);
 
   // ---------- equipe e o que cada um vê ----------
-  const PM = { resultado: 'din', contas: 'din', cobrancas: 'cob', rede: 'rede', aovivo: 'rede', cuidar: 'rede', ajustes: 'aj', equipe: 'aj', ligacoes: 'aj', mikrotik: 'aj', historico: 'aj' }, NP = [['cob', 'Cobranças'], ['din', 'Quanto entrou e sobrou'], ['rede', 'Rede e Ao vivo'], ['aj', 'Ajustes, equipe e histórico']];
+  const PM = { resultado: 'din', contas: 'din', cobrancas: 'cob', caixa: 'cob', relatorios: 'din', planos: 'aj', rede: 'rede', aovivo: 'rede', cuidar: 'rede', ajustes: 'aj', equipe: 'aj', ligacoes: 'aj', mikrotik: 'aj', historico: 'aj' }, NP = [['cob', 'Cobranças'], ['din', 'Quanto entrou e sobrou'], ['rede', 'Rede e Ao vivo'], ['aj', 'Ajustes, equipe e histórico']];
   const quem = () => (B.equipe || []).find(e => e.id === U.quem) || (B.equipe || [])[0], pode = p => { const q = quem(); return !q || q.dono || !!q.ve[p]; }; try { U.quem = sessionStorage.getItem('prov-quem') || 'e1'; } catch { U.quem = 'e1'; }
   E.ve = k => !PM[k] || pode(PM[k]); E.nome = () => { const t = location.hash.split('/')[1]; return t === 't' ? U.tec : t === 'c' ? primeiro(eu().nome) : t === 's' ? 'Site' : quem()?.nome; }; E.papel = () => { const q = quem(); return !q || q.dono ? 'Painel' : x(q.nome); };
   E.fechado = () => `<div class="c vj-cartao vg"><div class="r at">${I(G.cad)}</div><h2>Só para quem tem acesso</h2><p class="sv">${x(quem().nome)} não vê esta parte.</p></div><button class="b g p" data-a="vercomo" data-id="e1" style="margin-top:14px">Voltar a ser o dono</button>`;
