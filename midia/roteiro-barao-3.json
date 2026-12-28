@@ -1,0 +1,20 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+12%",
+ "tom": "+7Hz",
+ "falas": [
+  ["abre", "Rangel, olha como ficou simples colocar o Barão no computador!"],
+  ["end1", "No seu computador, abra o Edge, e digite este endereço: barão, treino, dono!"],
+  ["gmail1", "Clique em entrar com o Google, e escolha o seu Gmail da Agá érre Smart!"],
+  ["inst1", "Agora clique em Instalar, e confirme! O Barão vira um programa no seu computador!"],
+  ["noite", "Ele já abre com a noite de exemplo: mesas cheias, pedidos e vendas, pra você mostrar pro Hugo!"],
+  ["cel", "Quer mostrar no celular também? Clique em ligar os celulares, e aponte a câmera!"],
+  ["bar", "Gostou? Agora o computador do bar, já valendo de verdade!"],
+  ["end2", "Primeiro no seu computador: o mesmo endereço, só que sem a palavra treino!"],
+  ["pin", "Entre com o seu Gmail, crie o PIN, e coloque o Gmail do Hugo!"],
+  ["hugo", "No computador do Hugo, abra esse endereço, entre com o Gmail dele, e clique em Instalar!"],
+  ["real", "Já vem com a logo, o cardápio e os preços do bar! Mexeu num computador, aparece no outro!"],
+  ["teste", "Cadastre os garçons, coloque a chave Pix, e faça um pedido de teste antes de abrir!"],
+  ["fim", "Pronto! O Barão já pode funcionar!"]
+ ]
+}
