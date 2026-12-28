@@ -3,7 +3,7 @@ name: Publicar provedor ao vivo
 on:
   push:
     branches: [main]
-    paths: ['provedor-worker/**', '.github/workflows/provedor-nuvem.yml']
+    paths: ['provedor-worker/**', 'provedor/sistema/regua.js', 'pedidocerto-worker/avisos.js', '.github/workflows/provedor-nuvem.yml']
   workflow_dispatch:
 permissions:
   contents: read

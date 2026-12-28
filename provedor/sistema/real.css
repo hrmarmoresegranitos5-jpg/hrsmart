@@ -14,3 +14,6 @@ button.li:disabled{cursor:default;opacity:1;color:inherit}
 @media(min-width:700px){.cxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.cxg .c+.c{margin:0}}
 .fts{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:12px}.fts button{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--borda)}.fts img{width:100%;height:100%;object-fit:cover;display:block}.fts em{position:absolute;inset:auto 0 0;padding:5px 6px;background:#000c;color:#fff;font-size:14px;line-height:1.15;font-style:normal;text-align:center}.ftg{display:block;width:100%;min-height:160px;max-height:62vh;object-fit:contain;border-radius:18px;background:var(--borda)}
 html:not(.pronto) #app{visibility:hidden} /* só aparece com todos os botões prontos */
+#sino{margin-left:auto;position:relative;width:46px;justify-content:center;border:1px solid var(--borda);border-radius:99px}#sino+.ve{margin-left:0}#sino em{position:absolute;top:-3px;right:-3px;min-width:21px;height:21px;padding:0 5px;border-radius:99px;background:#c22f22;color:#fff;font:720 14px/21px Archivo,system-ui,sans-serif;text-align:center}
+.avl.novo b::after{content:"";display:inline-block;width:8px;height:8px;margin-left:7px;border-radius:50%;background:var(--verde);vertical-align:2px}
+@media(min-width:900px){#hrav{top:76px}}
