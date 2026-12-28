@@ -91,7 +91,7 @@
   const todos = () => [{ n: meuN, eu: 1, a: meu(), caiu: 0 }, ...gente.values()];
   function pinta1() {
     const l = $('#gente'); if (l) l.innerHTML = no() ? todos().map(linha).join('') : `<p class="sv" style="padding:14px 0">${navigator.onLine ? 'Ligando...' : 'Este aparelho está sem internet.'}</p>`;
-    document.querySelectorAll('[data-nliga]').forEach(b => { b.textContent = !sala ? 'Veja mudar na hora em todos' : !no() ? 'Sem internet. Guardando tudo aqui' : gente.size ? `${gente.size + 1} ligados agora` : 'Esperando o primeiro aparelho'; });
+    document.querySelectorAll('[data-nliga]').forEach(b => { b.textContent = !sala ? 'Veja mudar na hora em todos' : !no() ? meuN ? 'Sem internet. Guardando tudo aqui' : 'Ligando...' : gente.size ? `${gente.size + 1} ligados agora` : 'Esperando o primeiro aparelho'; });
     const f = $('#semnet'); if (sala && !no() && meuN && (!navigator.onLine || Date.now() - ouvi > 4000)) { if (!f) document.body.insertAdjacentHTML('beforeend', `<div id="semnet" role="status">${I(G.al)}Sem internet. O que você fizer fica guardado.</div>`); } else f?.remove();
   }
   const bLiga = () => SRV ? `<button class="c vj-cartao li liga" data-a="sala"><i class="av">${I(G.liga)}</i><span><b>Ligar outros aparelhos</b><small data-nliga>Veja mudar na hora em todos</small></span>${I(G.seta)}</button>` : '';
