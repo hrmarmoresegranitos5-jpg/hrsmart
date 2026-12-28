@@ -69,7 +69,7 @@ export function atende(S, c, txt, h, ex = {}) {
 
   // 1. resposta ao que ela perguntou
   if (q && s) {
-    const sim = SIM.test(s) ? 2 : SIM.test(c1) ? 1 : 0, nao = NAO.test(s) || ['sug', 'oferta'].includes(q.t) && FIM.test(s) && /^(nao?|so|n)\b/.test(s) ? 2 : NAO.test(c1) ? 1 : 0, usa = v => { resto = v === 2 ? '' : depois; at.q = null; respondeu = true; };
+    const sim = SIM.test(s) ? 2 : SIM.test(c1) ? 1 : 0, nao = ['opc', 'peso'].includes(q.t) && FIM.test(s) ? 0 : NAO.test(s) || ['sug', 'oferta'].includes(q.t) && FIM.test(s) && /^(nao?|so|n)\b/.test(s) ? 2 : NAO.test(c1) ? 1 : 0, usa = v => { resto = v === 2 ? '' : depois; at.q = null; respondeu = true; };
     if (q.t === 'opc') {
       const i = r.itens.find(x => x.id === q.id), ops = (i?.ops || []).map(o => P[o]).filter(Boolean); let e = null; const n = ordem(s, ops) || s.match(/^(?:o |a |opcao |numero )?(\d)$/);
       if (!i) at.q = null; else {
