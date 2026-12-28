@@ -1,0 +1,102 @@
+// Um provedor de verdade = um banco só dele (Durable Object com SQLite). Ninguém entra sem login, e cada mudança passa pelas regras.
+import { DurableObject } from 'cloudflare:workers';
+import { pessoa } from './login.js';
+import { le, confere, frase, pode } from './regras.js';
+const CHAVE = /^[a-z0-9]{1,16}(\/[A-Za-z0-9_-]{1,40})?$/, MAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,120}\.[a-z]{2,20}$/, MAX = { ap: 60, msg: 1_000_000, reg: 120_000, regs: 400_000, por10s: 150, gente: 40 }, UM_ANO = 400 * 864e5;
+const T = (v, n) => String(v ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n), VE = v => Object.fromEntries(['cob', 'din', 'rede', 'aj'].map(k => [k, v && v[k] ? 1 : 0]));
+
+const junta = (a, p) => { const n = { ...a }; for (const [k, v] of Object.entries(p).slice(0, 60)) { if (k === '__proto__') continue; if (v && v.$x) delete n[k]; else if (v && typeof v.$d === 'number') n[k] = Math.max(0, Math.round(((+a[k] || 0) + v.$d) * 100) / 100); else n[k] = v; } return n; };
+
+export class Empresa extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); this.q = ctx.storage.sql; this.ritmo = new Map();
+    for (const s of ['CREATE TABLE IF NOT EXISTS reg (k TEXT PRIMARY KEY, v TEXT NOT NULL, n INTEGER NOT NULL)', 'CREATE INDEX IF NOT EXISTS regn ON reg (n)', 'CREATE TABLE IF NOT EXISTS fim (k TEXT PRIMARY KEY, n INTEGER NOT NULL)', 'CREATE INDEX IF NOT EXISTS fimn ON fim (n)', 'CREATE TABLE IF NOT EXISTS ap (id TEXT PRIMARY KEY, n INTEGER NOT NULL)', 'CREATE TABLE IF NOT EXISTS gente (email TEXT PRIMARY KEY, d TEXT NOT NULL)', 'CREATE TABLE IF NOT EXISTS aud (i INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, q TEXT NOT NULL, k TEXT NOT NULL, a TEXT NOT NULL)', 'CREATE TABLE IF NOT EXISTS info (k TEXT PRIMARY KEY, v TEXT NOT NULL)']) this.q.exec(s);
+  }
+  um(s, ...a) { return this.q.exec(s, ...a).toArray()[0]; }
+  info(k, v) { if (v !== undefined) this.q.exec('INSERT INTO info (k,v) VALUES (?1,?2) ON CONFLICT(k) DO UPDATE SET v=?2', k, String(v)); return this.um('SELECT v FROM info WHERE k=?', k)?.v; }
+  membro(e) { const r = this.um('SELECT d FROM gente WHERE email=?', e); return r ? { ...JSON.parse(r.d), email: e } : null; }
+  seq() { return Math.max(this.um('SELECT COALESCE(MAX(n),0) n FROM reg').n, this.um('SELECT COALESCE(MAX(n),0) n FROM fim').n); }
+  grava(k, s) { const n = this.seq() + 1; if (s === null) { this.q.exec('DELETE FROM reg WHERE k=?', k); this.q.exec('INSERT INTO fim (k,n) VALUES (?1,?2) ON CONFLICT(k) DO UPDATE SET n=?2', k, n); } else { this.q.exec('DELETE FROM fim WHERE k=?', k); this.q.exec('INSERT INTO reg (k,v,n) VALUES (?1,?2,?3) ON CONFLICT(k) DO UPDATE SET v=?2, n=?3', k, s, n); } }
+  selo(u) { return [this.info('selo'), u.dono ? 1 : 0, ...['cob', 'din', 'rede', 'aj'].map(k => u.ve?.[k] ? 1 : 0)].join('.'); }   // mudou o acesso: o aparelho recebe tudo de novo
+  reg(k) { const r = this.um('SELECT v FROM reg WHERE k=?', k); return r ? JSON.parse(r.v) : null; }
+  anota(q, k, a) { if (a) this.q.exec('INSERT INTO aud (t,q,k,a) VALUES (?,?,?,?)', Date.now(), q, k, a); }
+  // ---- chamadas da HR Smart (vêm do worker, que já conferiu quem pediu) ----
+  async cria({ slug, nome, email, dono }) { if (this.info('slug')) return false; this.info('slug', slug); this.info('ativa', '1'); this.q.exec('INSERT INTO gente (email,d) VALUES (?,?)', email, JSON.stringify({ id: 'g1', nome: T(dono, 40) || 'Dono', dono: 1, ve: VE({}) })); this.info('selo', crypto.randomUUID().slice(0, 8)); this.grava('empresa', JSON.stringify({ nome: T(nome, 60) })); this.grava('tecs', '[]');
+    for (const e of [['rot', 'Roteador', 'un'], ['onu', 'Aparelho da fibra (ONU)', 'un'], ['cabo', 'Cabo de fibra', 'm'], ['con', 'Conector', 'un']]) this.grava('est/' + e[0], JSON.stringify({ id: e[0], n: e[1], q: 0, min: 0, u: e[2] })); this.anota('HR Smart', 'empresa', 'Criou o sistema'); return true; }
+  async liga(v) { this.info('ativa', v ? '1' : '0'); if (!v) for (const w of this.ctx.getWebSockets()) { try { w.send('{"t":"pausado"}'); } catch { } w.close(4403, 'pausado'); } }
+  async resumo() { const n = c => this.um('SELECT COUNT(*) n FROM reg WHERE k LIKE ?', c + '/%').n; return { clientes: n('clientes'), equipe: this.um('SELECT COUNT(*) n FROM gente').n, ult: this.um('SELECT MAX(t) t FROM aud')?.t || 0, on: this.ctx.getWebSockets().filter(w => w.deserializeAttachment()).length, kb: Math.round(this.ctx.storage.sql.databaseSize / 1024) }; }
+  // ---- aparelhos ----
+  async fetch() {
+    const p = new WebSocketPair(), t = this.ctx.getWebSockets(), sem = t.filter(w => !w.deserializeAttachment()); if (t.length >= MAX.ap && sem.length) sem[0].close(4001, 'cheia');
+    if (!this.info('slug')) { p[1].accept(); p[1].send('{"t":"nada"}'); p[1].close(4404, 'nada'); } else this.ctx.acceptWebSocket(p[1]); return new Response(null, { status: 101, webSocket: p[0] });
+  }
+  manda(w, o) { try { w.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch { } }
+  todos(menos) { return this.ctx.getWebSockets().filter(w => w !== menos && w.deserializeAttachment()); }
+  async webSocketMessage(w, m) {
+    if (typeof m !== 'string' || m.length > MAX.msg) return w.close(1009, 'grande'); const agora = Date.now(), r = this.ritmo.get(w) || { t: agora, n: 0 }; if (agora - r.t > 1e4) { r.t = agora; r.n = 0; } if (++r.n > MAX.por10s) return w.close(4008, 'rapido'); this.ritmo.set(w, r);
+    let o; try { o = JSON.parse(m); } catch { return; } const e = w.deserializeAttachment();
+    if (o.t === 'oi' || o.t === 'token') {
+      const p = await pessoa(o.k, this.env); if (!p) { this.manda(w, { t: 'entrar' }); return w.close(4401, 'entrar'); } if (e && p.email !== e.email) return w.close(4401, 'entrar'); const u = this.membro(p.email); if (!u) { this.manda(w, { t: 'fora' }); return w.close(4403, 'fora'); } if (this.info('ativa') !== '1') { this.manda(w, { t: 'pausado' }); return w.close(4403, 'pausado'); }
+      if (o.t === 'token') { if (e) { e.exp = p.exp; w.serializeAttachment(e); } return; } if (e) return;
+      const id = String(o.id || '').replace(/[^a-z0-9]/g, '').slice(0, 24); if (!id) return; this.q.exec('INSERT OR IGNORE INTO ap (id,n) VALUES (?,(SELECT COALESCE(MAX(n),0)+1 FROM ap))', id); const n = this.um('SELECT n FROM ap WHERE id=?', id).n;
+      for (const v of this.todos(w)) if (v.deserializeAttachment().id === id) { v.serializeAttachment(null); v.close(4009, 'trocou'); }
+      w.serializeAttachment({ id, n, email: p.email, exp: p.exp, a: { tp: T(o.a?.tp, 12), te: T(o.a?.te, 2) } }); this.tudo(w, n, u, o.vv === this.selo(u) && Number(o.de) > 0 ? Number(o.de) : 0); this.gente(); return;
+    }
+    if (!e) return; const u = this.membro(e.email); if (!u) { this.manda(w, { t: 'fora' }); return w.close(4403, 'fora'); } if (agora > e.exp + 3e5) { this.manda(w, { t: 'entrar' }); return w.close(4401, 'entrar'); }
+    if (o.t === 'muda') return this.muda(w, e, u, o, agora);
+    if (o.t === 'bate') { this.manda(w, { t: 'eco', i: o.i | 0 }); return; }
+    if (o.t === 'aud') { if (!pode(u, ['aj'])) return; const l = this.q.exec('SELECT i,t,q,k,a FROM aud WHERE i < ? ORDER BY i DESC LIMIT 80', Number(o.de) || 9e15).toArray(); return this.manda(w, { t: 'aud', l, de: o.de || 0 }); }
+    if (o.t === 'membro') return this.mexeGente(w, u, o);
+  }
+  tudo(w, n, u, de = 0) {
+    const velho = Date.now() - UM_ANO, S = this.seq(); let d = {}, tam = 0, ini = de ? 0 : 1; const solta = fim => { this.manda(w, { t: 'tudo', n, d, ini, fim, ...(fim ? { s: S, vv: this.selo(u), eu: { nome: u.nome, dono: u.dono ? 1 : 0, ve: VE(u.ve), tec: u.tec || '', email: u.email }, equipe: this.lista(u), h: Date.now() } : {}) }); d = {}; tam = 0; ini = 0; };
+    if (de) for (const l of this.q.exec('SELECT k FROM fim WHERE n>?', de)) if (le(u, l.k)) d[l.k] = null;
+    for (const l of this.q.exec('SELECT k,v FROM reg WHERE n>? ORDER BY n', de)) { if (!le(u, l.k)) continue; if (!de && l.k.startsWith('faturas/')) { const p = JSON.parse(l.v).pago; if (p && p < velho) continue; } d[l.k] = l.v; tam += l.v.length + l.k.length; if (tam > 6e5) solta(0); } solta(1);
+  }
+  // d: registro inteiro (texto) ou null para apagar. p: só os campos que mudaram, para duas pessoas mexerem no mesmo cadastro sem uma apagar a outra
+  muda(w, e, u, o, agora) {
+    const O = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, ordem = k => k.startsWith('clientes/') ? 0 : k.startsWith('faturas/') || k.startsWith('acordos/') ? 2 : 1, L = [...Object.entries(O(o.d)), ...Object.entries(O(o.p)).map(([k, p]) => [k, O(p), 1])].slice(0, 1200).sort((a, b) => ordem(a[0]) - ordem(b[0]));
+    const novo = new Map(), nao = {}, ok = {}, notas = [], ver = k => novo.has(k) ? novo.get(k) : this.reg(k), feitas = new Set(); let total = this.um('SELECT COUNT(*) c FROM reg').c;
+    ver.fat = c => feitas.has(c) || !!this.um("SELECT 1 x FROM reg WHERE k LIKE 'faturas/%' AND json_extract(v,'$.c')=? LIMIT 1", c);
+    for (const [k, v, parte] of L) {
+      if (!CHAVE.test(k)) continue; const a = this.reg(k); let n = null; if (parte) { if (!a || Array.isArray(a) || typeof a !== 'object') { nao[k] = 'não existe mais'; continue; } n = junta(a, v); } else if (v !== null) { if (typeof v !== 'string' || v.length > MAX.reg) { nao[k] = 'grande demais'; continue; } try { n = JSON.parse(v); } catch { n = null; } if (n === null) { nao[k] = 'pedido errado'; continue; } }
+      if (n === null && !a) { ok[k] = null; continue; } if (n) { if (k.startsWith('faturas/') && n.pago && !a?.pago) n.por = u.nome; if (!a && /^(movs|cxs|ats|acordos)\/|^cx$/.test(k)) n.q = u.nome; }   // o servidor carimba quem fez
+      const s = n === null ? null : JSON.stringify(n); if (s !== null && s.length > MAX.reg) { nao[k] = 'grande demais'; continue; } if (a && s !== null && JSON.stringify(a) === s) { ok[k] = s; continue; }
+      const pq = confere(u, k, a, n, ver, agora) || (!a && total >= MAX.regs ? 'banco cheio' : ''); if (pq) { nao[k] = pq; continue; } if (!a) total++; if (k.startsWith('faturas/') && n) feitas.add(n.c); novo.set(k, n); ok[k] = s; notas.push([k, frase(k, a, n)]);
+    }
+    // acordo troca faturas por parcelas: ou entra tudo, ou nada
+    if (L.some(l => l[0].startsWith('acordos/')) && Object.keys(nao).some(k => /^(acordos|faturas)\//.test(k))) for (const k in ok) if (/^(acordos|faturas)\//.test(k)) { delete ok[k]; novo.delete(k); nao[k] = 'o acordo não fechou'; }
+    const mandar = {};
+    this.ctx.storage.transactionSync(() => {
+      for (const [k, n] of novo) { this.grava(k, ok[k]); mandar[k] = ok[k]; if (k.startsWith('clientes/') && n?.apagado) { const c = k.replace('clientes', 'docs'); if (this.reg(c)) { this.grava(c, null); mandar[c] = ok[c] = null; } } }
+      const v = notas.filter(q => q[1] && novo.has(q[0])), cad = v.filter(q => q[1] === 'Cadastrou cliente'), fat = v.filter(q => q[1].startsWith('Criou fatura')); for (const q of v) if (!(cad.length > 5 && cad.includes(q)) && !(fat.length > 5 && fat.includes(q))) this.anota(u.nome, q[0], q[1]);
+      if (cad.length > 5) this.anota(u.nome, 'clientes', `Trouxe ${cad.length} clientes`); if (fat.length > 5) this.anota(u.nome, 'faturas', `Gerou ${fat.length} faturas`);
+    });
+    const S = this.seq(); if (Object.keys(mandar).length) for (const v of this.todos(w)) { const q = this.membro(v.deserializeAttachment().email); if (!q) continue; const d = {}; for (const k in mandar) if (le(q, k)) d[k] = mandar[k]; this.manda(v, { t: 'muda', d, s: S, h: agora }); }
+    for (const k in nao) { const r = this.um('SELECT v FROM reg WHERE k=?', k); nao[k] = { pq: nao[k], v: r && le(u, k) ? r.v : null }; } this.manda(w, { t: 'ok', i: o.i | 0, d: ok, nao, s: S });
+  }
+  // ---- equipe: só o dono ----
+  lista(u) { return pode(u, ['aj']) || u.dono ? this.q.exec('SELECT email,d FROM gente').toArray().map(r => ({ email: r.email, ...JSON.parse(r.d) })) : []; }
+  async mexeGente(w, u, o) {
+    const nao = pq => this.manda(w, { t: 'membro', erro: pq }); if (!u.dono) return nao('Só o dono mexe na equipe.'); const email = String(o.email || '').trim().toLowerCase(), slug = this.info('slug'), reg = this.env.REGISTRO.get(this.env.REGISTRO.idFromName('geral')), a = this.membro(email), donos = this.lista(u).filter(g => g.dono).length;
+    if (o.ac === 'tira') { if (!a) return; if (email === u.email) return nao('Você não pode tirar o seu próprio acesso.'); this.q.exec('DELETE FROM gente WHERE email=?', email); await reg.tira(email, slug); for (const v of this.todos()) if (v.deserializeAttachment().email === email) { this.manda(v, { t: 'fora' }); v.serializeAttachment(null); v.close(4403, 'fora'); } this.anota(u.nome, 'equipe', `Tirou o acesso de ${a.nome}`); }
+    else { if (!MAIL.test(email)) return nao('Confira o e-mail.'); const nome = T(o.nome, 40); if (!nome) return nao('Escreva o nome.'); if (!a && this.um('SELECT COUNT(*) n FROM gente').n >= MAX.gente) return nao('A equipe chegou no limite.'); const dono = a ? (o.dono === undefined ? a.dono : o.dono ? 1 : 0) : o.dono ? 1 : 0; if (a?.dono && !dono && donos < 2) return nao('Precisa ter pelo menos um dono.');
+      const d = { id: a?.id || 'g' + Date.now().toString(36), nome, dono, ve: VE(o.ve), tec: T(o.tec, 20) }; this.q.exec('INSERT INTO gente (email,d) VALUES (?1,?2) ON CONFLICT(email) DO UPDATE SET d=?2', email, JSON.stringify(d)); if (!a) await reg.poe(email, slug); this.anota(u.nome, 'equipe', a ? `Mudou o acesso de ${nome}` : `Deu acesso para ${nome}`);
+      for (const v of this.todos()) { const q = v.deserializeAttachment(); if (q.email === email && a) this.tudo(v, q.n, this.membro(email)); } }
+    for (const v of this.todos()) { const q = this.membro(v.deserializeAttachment().email); if (q) this.manda(v, { t: 'equipe', l: this.lista(q) }); } this.manda(w, { t: 'membro', ok: 1 });
+  }
+  gente() { const l = this.todos().map(w => w.deserializeAttachment()).map(a => ({ n: a.n, nome: this.membro(a.email)?.nome || '', a: a.a })); for (const w of this.todos()) this.manda(w, { t: 'gente', l }); }
+  webSocketClose(w) { this.sai(w); try { w.close(1000); } catch { } } webSocketError(w) { this.sai(w); }
+  sai(w) { this.ritmo.delete(w); if (w.deserializeAttachment()) { w.serializeAttachment(null); this.gente(); } }
+}
+
+// Lista dos provedores e em qual deles cada e-mail entra
+export class Registro extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.q = ctx.storage.sql; this.q.exec('CREATE TABLE IF NOT EXISTS emp (slug TEXT PRIMARY KEY, nome TEXT NOT NULL, email TEXT NOT NULL, t INTEGER NOT NULL, ativa INTEGER NOT NULL)'); this.q.exec('CREATE TABLE IF NOT EXISTS mem (email TEXT NOT NULL, slug TEXT NOT NULL, PRIMARY KEY (email, slug))'); }
+  async nova(slug, nome, email) { if (this.q.exec('SELECT 1 FROM emp WHERE slug=?', slug).toArray().length) return false; this.q.exec('INSERT INTO emp VALUES (?,?,?,?,1)', slug, nome, email, Date.now()); await this.poe(email, slug); return true; }
+  async poe(email, slug) { this.q.exec('INSERT OR IGNORE INTO mem VALUES (?,?)', email, slug); } async tira(email, slug) { this.q.exec('DELETE FROM mem WHERE email=? AND slug=?', email, slug); }
+  async minhas(email) { return this.q.exec('SELECT e.slug, e.nome, e.ativa FROM mem m JOIN emp e ON e.slug=m.slug WHERE m.email=? ORDER BY e.nome', email).toArray(); }
+  async todas() { return this.q.exec('SELECT slug,nome,email,t,ativa FROM emp ORDER BY t DESC').toArray(); }
+  async ativa(slug, v) { this.q.exec('UPDATE emp SET ativa=? WHERE slug=?', v ? 1 : 0, slug); }
+}
+export const mail = MAIL, limpo = T;

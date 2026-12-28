@@ -13,3 +13,15 @@ class_name = "Sala"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Sala"]
+
+[[durable_objects.bindings]]
+name = "EMPRESA"
+class_name = "Empresa"
+
+[[durable_objects.bindings]]
+name = "REGISTRO"
+class_name = "Registro"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Empresa", "Registro"]

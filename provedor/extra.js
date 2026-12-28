@@ -34,7 +34,7 @@
     if (/sinal|queda|caiu|caindo|rede|lent/.test(s)) { const l = so(B.clientes.filter(c => c.st === 'ativo' && caiu(c))); return { v: pl(l.length, 'cliente', 'clientes') + ' com sinal piorando' + em, d: grupos().map(g => `${g.l.length} deles na ${g.k.id}`).join(', ') || 'Nenhuma caixa com problema', l: l.slice(0, 3).map(c => li(c, `De ${db(c.s30)} para ${db(c.sinal)} dBm`)), ir: ['p/cuidar', 'Ver o que fazer'] }; }
     if (/sobr|lucr|entrou|receb|ganh|fatur|dinheiro|gast/.test(s)) { const m = soma(); return { v: 'Sobrou ' + R0(m.rec - m.desp), d: `Entrou ${R0(m.rec)} e saiu ${R0(m.desp)} em 30 dias`, l: [], ir: ['p/resultado', 'Ver o resultado'] }; }
     if (/quant|client|assinante/.test(s) || b) { const l = so(B.clientes.filter(c => c.st === 'ativo')); return { v: pl(l.length, 'cliente ativo', 'clientes ativos') + em, d: R0(vv(l)) + ' por mês em mensalidades', l: [], ir: ['p/clientes', 'Ver clientes'] }; }
-    return { v: 'Essa eu ainda não sei', d: 'Nesta demonstração eu respondo sobre clientes, cobrança, visitas, sinal, portas livres e resultado.', l: [] };
+    return { v: 'Essa eu ainda não sei', d: (window.REAL ? 'Eu respondo' : 'Nesta demonstração eu respondo') + ' sobre clientes, cobrança, visitas, sinal, portas livres e resultado.', l: [] };
   }
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
   E.inicio = () => {

@@ -2,7 +2,11 @@
 //   /sala/<código>  WebSocket. Cada código = um Durable Object com os dados de EXEMPLO daquela demonstração.
 //   /baixar  /subir  /ping   teste de velocidade
 // Sem login: o código tem 10 letras sorteadas e a sala se apaga 24 h depois do último uso. Não serve para dados de clientes reais.
+//   /e/<provedor>   WebSocket do sistema de verdade (login obrigatório: empresa.js, regras.js)   /minhas  /hr   entrar e liberar provedores
 import { DurableObject } from 'cloudflare:workers';
+import { pessoa, daHR } from './login.js';
+import { mail, limpo } from './empresa.js';
+export { Empresa, Registro } from './empresa.js';
 
 const COD = /^[2-9A-HJ-NP-Z]{10}$/, CHAVE = /^[a-z0-9]{1,16}(\/[A-Za-z0-9_-]{1,40})?$/, APAGA = 24 * 36e5;
 const MAX = { aparelhos: 16, msg: 1_000_000, reg: 60_000, regs: 4000, total: 6_000_000, por10s: 120 }, BLOCO = 4 * 1024 * 1024;
@@ -13,13 +17,23 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url), o = deixa(req, env); if (!o) return new Response('Provedor ao vivo', { status: u.pathname === '/' ? 200 : 403 });
     const h = { 'Access-Control-Allow-Origin': o, 'Vary': 'Origin', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
-    if (req.method === 'OPTIONS') return new Response(null, { headers: { ...h, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Max-Age': '86400' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: { ...h, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Max-Age': '86400' } });
     if (u.pathname === '/ping') return new Response('1', { headers: h });
     if (u.pathname === '/baixar') {
       if (!ruido) { ruido = new Uint8Array(BLOCO); const p = crypto.getRandomValues(new Uint8Array(65536)); for (let i = 0; i < BLOCO; i += 65536) ruido.set(p, i); }
       return new Response(ruido, { headers: { ...h, 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store, no-transform' } });
     }
     if (u.pathname === '/subir' && req.method === 'POST') { let n = 0; if (req.body) for await (const p of req.body) { n += p.length; if (n > BLOCO) return new Response('', { status: 413, headers: h }); } return new Response(String(n), { headers: h }); }
+    const J = (d, st = 200) => new Response(JSON.stringify(d), { status: st, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8' } }), RG = () => env.REGISTRO.get(env.REGISTRO.idFromName('geral')), EM = s => env.EMPRESA.get(env.EMPRESA.idFromName(s));
+    const e = u.pathname.match(/^\/e\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])$/)?.[1]; if (e && req.headers.get('Upgrade') === 'websocket') return EM(e).fetch(req);
+    if ((u.pathname === '/minhas' || u.pathname === '/hr') && req.method === 'POST') {
+      if (Number(req.headers.get('Content-Length') || 0) > 2e4) return J({ erro: 'grande' }, 413); let b; try { b = JSON.parse((await req.text()).slice(0, 2e4)); } catch { return J({ erro: 'pedido errado' }, 400); }
+      if (u.pathname === '/minhas') { const p = await pessoa(b.k, env); return p ? J({ email: p.email, l: await RG().minhas(p.email) }) : J({ erro: 'entrar' }, 401); }
+      const p = await daHR(b.k, env); if (!p) return J({ erro: 'Só a HR Smart entra aqui.' }, 403);
+      if (b.ac === 'nova') { const nome = limpo(b.nome, 60), email = String(b.email || '').trim().toLowerCase(), slug = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 38).replace(/-+$/, ''); if (slug.length < 3) return J({ erro: 'Escreva o nome do provedor.' }, 400); if (!mail.test(email)) return J({ erro: 'Confira o e-mail do dono.' }, 400); if (!await RG().nova(slug, nome, email)) return J({ erro: 'Já existe um provedor com esse nome.' }, 409); await EM(slug).cria({ slug, nome, email, dono: b.dono }); return J({ ok: 1, slug }); }
+      if (b.ac === 'liga') { const t = (await RG().todas()).some(q => q.slug === b.slug); if (!t) return J({ erro: 'Não achei.' }, 404); await RG().ativa(b.slug, !!b.v); await EM(b.slug).liga(!!b.v); return J({ ok: 1 }); }
+      const l = await RG().todas(); return J({ l: await Promise.all(l.map(async q => ({ ...q, ...(await EM(q.slug).resumo()) }))) });
+    }
     const c = u.pathname.match(/^\/sala\/([^/]+)$/)?.[1];
     if (c && COD.test(c) && req.headers.get('Upgrade') === 'websocket') return env.SALA.get(env.SALA.idFromName(c)).fetch(req);
     return new Response('', { status: 404, headers: h });

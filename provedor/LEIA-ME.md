@@ -38,3 +38,13 @@ Teste: `python3 testes/provedor.py [pasta dos prints]`. Vídeo: `midia/video-cac
 - Atendimento com protocolo, ficha em abas (Dados, Faturas, Histórico), observações, planos (aumento só para cliente novo cria outro plano e marca o velho com `velho`), técnicos, "Não deu para fazer", cancelamento com motivo, quatro relatórios com impressão e planilha.
 - **Falta para uso real:** CPF no cadastro (só com login e regras), baixa automática, foto da instalação na nuvem.
 - Teste: `python3 testes/provedor-nucleo.py [pasta]`, contas conferidas à parte. A atendente segue `PESQUISA-ATENDENTE.md`.
+
+**Versão instalada (27/12, `sistema/`, servidor em `provedor-worker/empresa.js`, `regras.js`, `login.js`).** Endereço: `hrsmart.app.br/provedor/sistema/`. A demonstração continua igual em `/provedor/`.
+- **Liberar um provedor:** a HR Smart abre `/provedor/sistema/?hr`, entra com o e-mail de administrador (`hrsm/config.admins`), escreve nome do provedor e e-mail do dono e manda o acesso no WhatsApp. No mesmo lugar dá para pausar.
+- **Login:** Firebase Auth (Google ou e-mail e senha com e-mail confirmado). O dono libera a equipe pelo e-mail em Equipe. Tirou o acesso, a sessão cai e a cópia sai do aparelho.
+- **Banco:** um Durable Object SQLite por provedor (`Empresa`) e um índice (`Registro`). Recuperação de até 30 dias pelo próprio Cloudflare (PITR), que ainda não foi treinada.
+- **Regras no servidor (`regras.js`):** cada pessoa só recebe o que pode ver; baixa de fatura só com `cob`; fatura paga não se altera; desfazer só no dia ou o dono; desconto acima de 10% só dono ou `din`; caixa fechado não se reescreve; chave Pix e equipe só o dono. Histórico no servidor, sem apagar.
+- **Sem internet:** cópia no IndexedDB, mudanças vão por campo (duas pessoas no mesmo cadastro não se apagam), estoque soma e subtrai, acordo entra inteiro ou não entra. Ao voltar, chega só o que mudou.
+- **Reaproveita** `app.js`, `extra.js`, `mais.js`, `pro.js`, `nucleo.js`, `padrao.js`, `pc.js` com `window.REAL`. `ponte.js` troca as frases que seriam mentira (religou, avisou); `real.js` tira o que é simulado e põe primeiros passos, equipe, trazer clientes, caixas, cortar e religar, histórico. Mudou um arquivo da demonstração: rode também `testes/provedor-sistema.py` e suba `VER` em `base.js`, `?v=` do `index.html` e o cache dos dois `sw.js`.
+- **Ainda não tem:** cortar e religar sozinho (IXC ou MikroTik), baixa automática do Pix, WhatsApp oficial com a atendente, NFCom, aplicativo do cliente, foto na nuvem, aviso com o aplicativo fechado.
+- **Testes:** `node testes/provedor-regras.mjs` e `WRANGLER=... python3 testes/provedor-sistema.py [pasta]`. O login de teste só existe com `TESTE_LOGIN`, que nunca entra no `wrangler.toml`.

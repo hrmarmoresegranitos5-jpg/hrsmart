@@ -1,0 +1,14 @@
+/* Provedor, versão instalada: entrada e ajustes de tela */
+#en{position:fixed;inset:0;z-index:400;overflow:auto;display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));background:#eef1f4}
+#en .en{width:min(100%,420px);padding:26px 22px 18px;background:#fff;border:1px solid #0000001a;box-shadow:0 18px 50px #0000001f}#en .en>img{display:block;width:68px;height:68px;border-radius:18px;object-fit:contain;margin:0 0 16px}
+#en h1{margin:0 0 6px;font-size:27px}#en h2{font-size:19px}#en .sv{font-size:15.5px;color:#4b5057}#en .b{margin-top:14px;gap:10px;justify-content:center}#en .b svg{fill:none}#en .b svg path[fill]{stroke:none}
+.en-ou{display:flex;align-items:center;gap:12px;margin:14px 0 2px;color:#5a6067;font-size:14px}.en-ou:before,.en-ou:after{content:"";flex:1;height:1px;background:#0000001f}
+.en-e{margin-top:12px;padding:10px 13px;border-radius:14px;background:var(--malf);color:var(--mal);font-weight:620}
+.en-l{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px}.en-l button{min-height:44px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.en-pe{margin-top:10px;font-size:14px}.en-pe a{color:inherit;display:inline-block;padding:8px 0}
+.en-p{border:1px solid #0000001f;border-radius:18px;padding:12px 14px;margin-top:10px}.en-p b,.en-p small{display:block}.en-p small{font-size:14px;color:#4b5057}#en .en-p .b{margin-top:10px}
+@media(prefers-color-scheme:dark){#en{background:#101214}#en .en{background:#1c1f22;border-color:#ffffff1f;box-shadow:none}#en .sv,.en-ou,.en-p small{color:#b9bec4}.en-ou:before,.en-ou:after{background:#ffffff26}.en-p{border-color:#ffffff24}}
+#semnet i{width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
+.lnc select{max-width:58%;min-height:44px;border-radius:14px;border:1px solid var(--borda);background:var(--sup);padding:0 10px}
+button.li:disabled{cursor:default;opacity:1;color:inherit}
+@media(min-width:700px){.cxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.cxg .c+.c{margin:0}}

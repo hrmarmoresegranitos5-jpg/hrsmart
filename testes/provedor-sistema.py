@@ -1,0 +1,112 @@
+# Provedor instalado: login, primeiros passos, equipe com acesso no servidor, sem internet, dois aparelhos, importação e histórico.
+# Uso: WRANGLER=/caminho/wrangler python3 testes/provedor-sistema.py [pasta dos prints]
+import sys,os,http.server,threading,functools,subprocess,time,json,shutil,tempfile,urllib.request
+from playwright.sync_api import sync_playwright
+RZ=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PR=sys.argv[1] if len(sys.argv)>1 else None;W='http://127.0.0.1:8798'
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(s,*a):pass
+    def do_GET(s):
+        if s.path.split('?')[0]=='/provedor/sistema/':
+            t=open(RZ+'/provedor/sistema/index.html').read().replace("connect-src 'self'",f"connect-src 'self' {W} {W.replace('http','ws')}").encode();s.send_response(200);s.send_header('content-type','text/html; charset=utf-8');s.send_header('content-length',str(len(t)));s.end_headers();s.wfile.write(t);return
+        super().do_GET()
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=RZ));threading.Thread(target=srv.serve_forever,daemon=True).start();O=f'http://127.0.0.1:{srv.server_port}';U=O+'/provedor/sistema/'
+tmp=tempfile.mkdtemp();wr=subprocess.Popen([os.environ.get('WRANGLER','wrangler'),'dev','--port','8798','--persist-to',tmp,'--var','ORIGENS:'+O,'--var','TESTE_LOGIN:sim'],cwd=RZ+'/provedor-worker',stdout=open('/tmp/prov-s.log','w'),stderr=subprocess.STDOUT)
+op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+def post(u,d):
+    try:r=op.open(urllib.request.Request(W+u,json.dumps(d).encode(),{'content-type':'application/json','origin':O}));return r.status,json.loads(r.read())
+    except urllib.error.HTTPError as e:return e.code,json.loads(e.read() or b'{}')
+for _ in range(80):
+    try:op.open(W+'/',timeout=2);break
+    except urllib.error.HTTPError:break
+    except Exception:time.sleep(.5)
+er=[]
+def ok(c,t):print('ok ' if c else 'ERRO',t,flush=True);er.append(t) if not c else None
+try:
+  with sync_playwright() as P:
+    b=P.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    def ap(mail,w=1366,h=768,mob=0,hr='',escuro=0):
+        c=b.new_context(viewport={'width':w,'height':h},locale='pt-BR',timezone_id='America/Bahia',is_mobile=bool(mob),has_touch=bool(mob),service_workers='block',color_scheme='dark' if escuro else 'light')
+        c.add_init_script(f"window.PROV_TESTE={{srv:'{W}',token:'teste:{mail}'}};window.print=()=>{{window.IMP=document.querySelector('#papel')?.innerText}};const W0=WebSocket;window.WebSocket=class extends W0{{constructor(u){{super(u);if(window.CORTA)setTimeout(()=>this.close());this.addEventListener('message',e=>{{if(window.CORTA)e.stopImmediatePropagation()}});(window.WSS=window.WSS||[]).push(this)}}send(d){{if(!window.CORTA)super.send(d)}}}}")
+        p=c.new_page();p.on('pageerror',lambda e:(print('PAGINA',mail,str(e)[:300],(e.stack or '')[:300]),er.append(mail+': '+str(e)[:200])));p.on('console',lambda m:er.append(mail+' CSP: '+m.text[:200]) if 'Content Security' in m.text else None);p.goto(U+hr);return p
+    T=lambda p,s:p.locator(s).first.click();J=lambda p,s:p.evaluate(s);B=lambda p,s:p.evaluate('DADOS.B.'+s);w=lambda p,t=250:p.wait_for_timeout(t)
+    def espera(p,js,t=8000): # a política de segurança da página barra o wait_for_function
+        t0=time.time()
+        while time.time()-t0<t/1000:
+            try:
+                if p.evaluate('()=>!!('+js+')'):return True
+            except Exception:pass
+            p.wait_for_timeout(60)
+        return False
+    def foto(p,n):
+        if PR:w(p,600);p.screenshot(path=f'{PR}/{n}.png')
+    subiu=lambda p:p.wait_for_timeout(80) or espera(p,'PROVR_BASE.no()&&PROVR_BASE.pend===0')
+    ir=lambda p,r:(J(p,f"PROV.fecha();location.hash='#/{r}'"),w(p,200))
+    segura=lambda p,js:J(p,'PROV.S.'+js)
+    # HR Smart libera
+    ok(post('/hr',{'k':'teste:qualquer@x.com'})[0]==403,'só a HR Smart libera provedor');ok(post('/minhas',{'k':'lixo'})[0]==401,'sem login não responde nada')
+    h=ap('hr@teste.com',390,844,1,'?hr');h.wait_for_selector('[data-hrf]');h.fill('[name=nome]','Rede Teste');h.fill('[name=dono]','Paulo Lima');h.fill('[name=email]','Dono@x.com');T(h,'[data-hrf] .b');h.wait_for_selector('text=Rede Teste liberado');foto(h,'hr-painel');ok('dono@x.com' in h.inner_text('#en'),'provedor criado pelo painel da HR');post('/hr',{'k':'teste:hr@teste.com','ac':'nova','nome':'Outra Rede','email':'outro@x.com'})
+    f=ap('ninguem@x.com');f.wait_for_selector('text=Falta liberar');ok(True,'e-mail de fora não entra')
+    # dono, primeiros passos
+    d=ap('dono@x.com');d.wait_for_selector('#passos',timeout=15000);foto(d,'1-comece');tx=d.inner_text('body');ok('emonstra' not in tx and 'exemplo' not in tx.lower(),'começa vazio, sem nada de demonstração');ok(d.locator('#ld [data-v="p/atendente"],#ld [data-v="p/vender"],#ld [data-v="p/ligacoes"]').count()==0,'menu só com o que funciona')
+    T(d,'[data-a=novocliente]');ok('Antes do primeiro' in d.inner_text('#folha'),'sem bairro e plano, ensina o caminho')
+    J(d,'PROV.S.empresa()');d.fill('[name=cidade]','Pilão Arcado, BA');d.fill('[name=cnpj]','11.222.333/0001-81');d.select_option('[name=sistema]','IXC');T(d,'[data-fr=empresa] .b.g');w(d)
+    J(d,'PROV.S.bairros()')
+    for q in('Centro','Farofa'):d.fill('[data-fr=bairro] input',q);d.press('[data-fr=bairro] input','Enter');w(d,120)
+    J(d,'PROV.S.plano({})');d.fill('[name=mega]','300');d.fill('[name=preco]','89,90');T(d,'[data-f9=plano] .b.g');w(d);J(d,'PROV.S.caixanova()');d.select_option('[name=p]','8');T(d,'[data-fr=caixa] .b.g');w(d)
+    J(d,"PROV.S.pixchave({v:'mail'})");d.fill('[name=chave]','pix@redeteste.com');d.fill('[data-f6=pix] [name=nome]','Rede Teste');T(d,'[data-f6=pix] .b.g');w(d);ir(d,'p/equipe');d.fill('[data-f9=tec] input','Carlos');d.press('[data-f9=tec] input','Enter');w(d);ok(subiu(d) and B(d,'empresa.pix.chave')=='pix@redeteste.com','empresa, bairros, plano, caixa, Pix e técnico guardados na nuvem')
+    # equipe
+    def membro(nome,mail,mol,tec=''):
+        J(d,'PROV.S.membro({})');d.fill('[name=nome]',nome);d.fill('[name=email]',mail);T(d,f'[data-a=mol][data-v={mol}]')
+        if tec:d.select_option('[name=tec]',tec)
+        T(d,'[data-fr=membro] .b.g.p');return espera(d,"/Acesso liberado/.test(document.querySelector('#folha').innerText)")
+    ok(membro('Bia','bia@x.com','Atendente') and membro('Carlos','carlos@x.com','Técnico','Carlos'),'dono libera a equipe pelo e-mail');foto(d,'2-equipe-liberada');J(d,'PROV.fecha()');foto(d,'2-equipe')
+    # importar
+    linhas='Nome;CPF;Celular;Endereço;Número;Bairro;Plano;Valor;Dia Vencimento;Login;Status\n'+''.join(f'Cliente {i:03d};;7499{i:07d};Rua {i};{i};{"Centro" if i%2 else "Alto Novo"};FIBRA 300 MEGA;89,90;{[5,10,20][i%3]};cli{i};Ativo\n' for i in range(1,61))+'Zeca Alves;529.982.247-25;74999990000;Rua A;1;Centro;FIBRA 500 MEGA;119,90;15;zeca;Bloqueado\nCliente 001;;74990000001;x;1;Centro;300;89,90;5;;Ativo\n'
+    ir(d,'p/trazer');foto(d,'3-trazer');d.set_input_files('[data-imp=cli]',{'name':'lista.csv','mimeType':'text/csv','buffer':linhas.encode('windows-1252')});d.wait_for_selector('[data-a=importa]');foto(d,'3-conferir');ok('61' in d.inner_text('[data-a=importa]'),'planilha lida, repetido fica de fora');T(d,'[data-a=importa]');ok(subiu(d) and B(d,'clientes.length')==61 and len(B(d,'planos'))==2 and 'Alto Novo' in B(d,'bairros'),'61 clientes na nuvem, plano e bairro novos criados')
+    z=J(d,"DADOS.B.clientes.find(c=>c.nome==='Zeca Alves')");ok(z['st']=='suspenso' and z.get('corte')==1 and B(d,'docs.length')==1,'suspenso vem como já cortado, CPF guardado à parte');ir(d,'p/trazer');d.set_input_files('[data-imp=cli]',{'name':'lista.csv','mimeType':'text/csv','buffer':linhas.encode()});w(d,300);ok(d.locator('[data-a=importa]').count()==0,'trazer de novo não repete');J(d,'PROV.fecha()')
+    d.set_input_files('[data-imp=fat]',{'name':'f.csv','mimeType':'text/csv','buffer':'Cliente;CPF;Valor;Vencimento\nZeca;529.982.247-25;119,90;01/12/2026\nCliente 005;;89,90;10/12/2026\nNinguém;;5;10/12/2026\n'.encode()});d.wait_for_selector('[data-a=importa]');T(d,'[data-a=importa]');ok(subiu(d) and B(d,'faturas.length')==2,'faturas em aberto: 2 entram, 1 sem dono fica de fora');foto(d,'4-cobrancas')
+    # atendente em outro aparelho
+    a=ap('bia@x.com');a.wait_for_selector('#ld',timeout=15000);ok(B(a,'faturas.length')==2 and B(a,'contas.length')==0 and a.locator('#ld [data-v="p/resultado"],#ld [data-v="p/ajustes"]').count()==0,'atendente vê cobrança, não vê resultado nem ajustes')
+    J(a,f"PROV.S.receber({{id:'{z['id']}'}})");T(a,'[data-a=rcforma][data-v=Dinheiro]');T(a,'[data-a=rcok]');w(a,300);t=a.inner_text('#folha');ok('Falta religar' in t and 'foi religada' not in t,'recebeu e avisa que falta religar no equipamento');foto(a,'5-recebido');ok(espera(d,f"DADOS.B.faturas.find(f=>f.c==='{z['id']}').por==='Bia'"),'o dono vê na hora quem recebeu')
+    ir(d,'p/corte');ok('zeca' in d.inner_text('main') and 'disabled=no' in d.get_attribute('[data-a=copia]','data-t'),'cliente na lista de religar, com o comando');foto(d,'6-corte');T(d,'[data-a=cortei]');w(d);ok(espera(a,f"!DADOS.B.clientes.find(c=>c.id==='{z['id']}').corte"),'confirmou que religou')
+    # técnico
+    c=ap('carlos@x.com',390,844,1,'',1);espera(c,"/Oi, Carlos/.test(document.body.innerText)",12000) or (c.screenshot(path='/tmp/x.png'),print(c.url,c.inner_text('body')[:500]));ok(B(c,'faturas.length')==0 and B(c,'docs.length')==0 and not B(c,'cx') and B(c,'clientes.length')==61,'técnico não recebe dinheiro nem CPF no aparelho');foto(c,'7-tecnico')
+    J(c,"DADOS.B.planos[0].preco=1;DADOS.salvar()");ok(espera(c,"DADOS.B.planos[0].preco>1") and B(d,'planos[0].preco')>1,'técnico mexendo no preço por fora: servidor recusa e volta')
+    J(c,f"DADOS.B.clientes[0].st='cancelado';DADOS.salvar()");ok(espera(c,"DADOS.B.clientes[0].st!=='cancelado'"),'técnico cancelando cliente por fora: recusado')
+    J(d,'PROV.S.novocliente()');d.fill('[name=nome]','Nina Costa');d.fill('[name=tel]','74 98888-1111');d.fill('[name=rua]','Rua B, 9');d.fill('[name=cpf]','111.444.777-35');d.fill('[name=login]','nina');T(d,'[data-f9=novo] .b.g.p');w(d,300);T(d,'[data-a=mt][data-v=Carlos]');T(d,'[data-a=marcar]');ok(espera(c,"DADOS.B.os.some(o=>o.nome==='Nina Costa'&&o.tec==='Carlos')") and espera(c,"/Nina/.test(document.querySelector('main').innerText)"),'visita aparece no celular do técnico')
+    # técnico sem internet termina a instalação
+    J(c,"window.CORTA=1;WSS.forEach(s=>s.close())");ok(espera(c,"document.querySelector('#semnet')"),'avisa que está sem internet');J(c,"DADOS.B.est.find(e=>e.id==='rot').q=0;PROV.A.conclui(DADOS.B.os.find(o=>o.nome==='Nina Costa'),{sinal:-20,mat:{rot:0},ass:1})");w(c,300);foto(c,'8-sem-internet');ok(J(c,'PROVR_BASE.pend')>=3 and not J(d,"DADOS.B.clientes.some(c=>c.nome==='Nina Costa')"),'guardou no aparelho')
+    k0=J(d,'DADOS.B.clientes[0].id');J(d,f"PROV.S.editar({{id:'{k0}'}})");d.fill('[name=rua]','Rua Nova, 77');T(d,'[data-f9=editar] .b.g.p');w(d,300);J(c,f"(k=>{{k.sinal=-23;delete k.semSinal;DADOS.salvar()}})(DADOS.B.clientes.find(k=>k.id==='{k0}'))");w(c,200)
+    c.reload();c.wait_for_selector('#app main',timeout=15000);J(c,'window.CORTA=0');ok(espera(d,"DADOS.B.clientes.some(c=>c.nome==='Nina Costa')",15000),'reabriu com internet: a instalação subiu e virou cliente');n=J(d,"(c=>({c,f:DADOS.B.faturas.filter(f=>f.c===c.id),d:DADOS.B.docs.find(q=>q.id===c.id)}))(DADOS.B.clientes.find(c=>c.nome==='Nina Costa'))");ok(n['c'].get('login')=='nina' and len(n['f'])==1 and abs(n['f'][0]['valor']-89.9)<.01 and n['d'],'cliente com login, CPF e a primeira fatura no preço do plano')
+    espera(d,f"DADOS.B.clientes.find(k=>k.id==='{k0}').sinal===-23");k=J(d,f"DADOS.B.clientes.find(k=>k.id==='{k0}')");ok(k['rua']=='Rua Nova, 77' and k['sinal']==-23,'dois mexeram no mesmo cadastro: nenhum apagou o outro '+str((k.get('rua'),k.get('sinal'),J(c,f"(k=>k.rua+k.sinal)(DADOS.B.clientes.find(k=>k.id==='{k0}'))"))))
+    # duas pessoas recebem a mesma fatura
+    i=J(d,"DADOS.B.faturas.find(f=>!f.pago).id");J(a,"window.CORTA=1;WSS.forEach(s=>s.close())");w(a);J(a,f"PROV.A.paga('{i}','Pix')");J(d,f"PROV.A.paga('{i}','Pix')");subiu(d);J(a,'window.CORTA=0');ok(espera(a,f"(f=>f.por==='Paulo Lima'&&PROVR_BASE.pend===0)(DADOS.B.faturas.find(f=>f.id==='{i}'))",15000),'fatura recebida duas vezes: vale a primeira e a outra pessoa é avisada')
+    # estoque soma
+    J(d,"DADOS.B.est[0].q=10;DADOS.salvar()");subiu(d);e=J(d,'DADOS.B.est[0].id');espera(a,f"DADOS.B.est.find(e=>e.id==='{e}').q===10");J(a,"window.CORTA=1;WSS.forEach(s=>s.close())");w(a);J(a,f"DADOS.B.est.find(e=>e.id==='{e}').q-=2;DADOS.salvar()");J(d,f"DADOS.B.est.find(e=>e.id==='{e}').q-=3;DADOS.salvar()");subiu(d);J(a,'window.CORTA=0');ok(espera(d,f"DADOS.B.est.find(e=>e.id==='{e}').q===5",15000),'estoque: dois tiraram ao mesmo tempo e a conta fecha (10, menos 2, menos 3) '+str((J(d,f"DADOS.B.est.find(e=>e.id==='{e}').q"),J(a,f"DADOS.B.est.find(e=>e.id==='{e}').q"))))
+    # histórico, contrato, recibo
+    ir(d,'p/historico');ok(espera(d,"/Trouxe 61 clientes/.test(document.querySelector('main').innerText)") and 'Bia' in d.inner_text('main'),'histórico do servidor com nome de quem fez');foto(d,'9-historico')
+    J(d,f"PROV.S.cliente({{id:'{n['c']['id']}'}})");w(d);foto(d,'10-ficha');T(d,'[data-a=contrato]');w(d);ok('111.444.777-35' in d.inner_text('#folha') and '11.222.333/0001-81' in d.inner_text('#folha'),'contrato com os dados dos dois');J(d,'PROV.fecha()')
+    # acesso retirado
+    J(d,"PROV.S.membro({id:'bia@x.com'})");segura(d,'membrofora()');ok(espera(a,"/acesso foi retirado/.test(document.body.innerText)"),'tirou o acesso: o aparelho da pessoa fecha na hora');ok(J(a,"indexedDB.databases().then(l=>l.length)")==0,'e os dados saem dele');a.reload();a.wait_for_selector('text=Falta liberar',timeout=15000);ok(True,'não entra de novo')
+    o=ap('outro@x.com');o.wait_for_selector('#passos',timeout=15000);ok(B(o,'clientes.length')==0 and B(o,'empresa.nome')=='Outra Rede','outro provedor não vê nada deste')
+    ok(J(o,f"new Promise(k=>{{const s=new WebSocket('{W.replace('http','ws')}/e/rede-teste');s.onopen=()=>s.send(JSON.stringify({{t:'oi',k:'teste:outro@x.com',id:'abc'}}));const r=[];s.onmessage=e=>r.push(JSON.parse(e.data).t);s.onclose=()=>k(r.join())}})")=='fora','nem chamando o servidor direto')
+    # todas as telas, celular e computador
+    for p,nm in((d,'pc'),(ap('dono@x.com',390,844,1,'',1),'cel')):
+        p.wait_for_selector('#app main',timeout=15000)
+        for r in J(p,"PROV.LD.filter(l=>EXTRA.ve(l[0])).map(l=>l[0])"):
+            ir(p,'p/'+r);w(p,120);t=p.inner_text('main')
+            for m in('undefined','NaN','null','xemplo','emonstra','imula','nstalação combinada'):
+                if m in t:ok(False,f'{nm} {r}: "{m}" na tela')
+            lar=J(p,'document.documentElement.scrollWidth-innerWidth')
+            if lar>1:ok(False,f'{nm} {r}: passa {lar}px da tela')
+            if PR and r in('inicio','rede','ajustes','resultado','clientes','caixa','chamados'):foto(p,f'{nm}-{r}')
+        ir(p,'p/inicio');ok(True,nm+': todas as telas abertas');ok('R$ 0\n' not in p.locator('main .k',has_text='Entrou em 30').inner_text()+'\n','recebido de hoje entra nos 30 dias, a qualquer hora')
+    ok(espera(d,"/Aberto em outra janela/.test(document.body.innerText)",500) is False,'aparelhos diferentes não se derrubam')
+    # carga: 2.000 clientes
+    s=ap('outro@x.com');s.wait_for_selector('#passos',timeout=15000);J(s,"""(()=>{const B=DADOS.B;B.bairros=['Centro'];B.planos.push({id:'p1',mega:300,preco:80});for(let i=0;i<40;i++)B.caixas.push({id:'Caixa '+(i+1),bairro:'Centro',portas:48});for(let i=0;i<2000;i++){B.clientes.push({id:'c'+i,nome:'Fulano de Tal '+i,tel:'74 99999-'+String(1000+i),bairro:'Centro',rua:'Rua '+i,plano:'p1',cx:'Caixa '+(i%40+1),porta:i/40+1|0,sinal:-20,equip:{m:'Roteador',s:'x'+i},desde:Date.now(),st:'ativo',dv:10});for(let m=0;m<8;m++)B.faturas.push({id:'f'+i+'m'+m,c:'c'+i,valor:80,venc:Date.now()+(m?-30*m:5)*864e5,...(m?{pago:Date.now()-30*m*864e5,forma:'Pix',rec:80}:{})})}DADOS.salvar()})()""");t0=time.time();w(s,2000);ok(espera(s,'PROVR_BASE.no()&&PROVR_BASE.pend===0',120000),f'18 mil registros subiram em {time.time()-t0:.0f} s')
+    s.reload();t0=time.time();s.wait_for_selector('#app main',timeout=30000);t1=time.time()-t0;r=J(s,"(()=>{location.hash='#/p/clientes';const m=[];for(let i=0;i<5;i++){const a=performance.now();PROV.render(1);m.push(performance.now()-a)}return Math.max(...m)})()");g=J(s,"(()=>{const a=performance.now();DADOS.B.clientes[5].rua='z';DADOS.salvar();return new Promise(k=>setTimeout(()=>k(performance.now()-a-25),25))})()");ok(t1<6 and r<400 and g<400,f'com 2 mil clientes: abre em {t1:.1f} s, desenha em {r:.0f} ms, guarda em {g:.0f} ms')
+    b.close()
+except Exception as e:print(str(e)[:600]);import traceback;print(traceback.extract_tb(e.__traceback__)[1].line[:500] if len(traceback.extract_tb(e.__traceback__))>1 else traceback.extract_tb(e.__traceback__)[0].line[:500]);er.append('parou')
+finally:
+    wr.terminate();shutil.rmtree(tmp,ignore_errors=True)
+print('TUDO CERTO' if not er else 'COM ERRO:\n'+'\n'.join(er[:30]));sys.exit(1 if er else 0)
