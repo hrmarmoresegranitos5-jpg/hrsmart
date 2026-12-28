@@ -173,7 +173,7 @@ function montar() {
     <header class="d-topo"><div class="d-logo">${m.logo ? `<img src="${esc(m.logo)}" alt="">` : esc(iniciais(m.nome))}</div>
       <div class="d-tit"><b>${esc(m.nome)}</b><small>Olá, ${esc(prim(DB.user.nome))}${DEMO ? ' · demonstração' : ''}</small></div>
       <button class="bt-ic" id="dSair" title="Sair">${ICO.sair}</button></header>
-    <main id="dMain"></main>
+    <main id="dMain"></main><div class="d-selo">${window.HRLoja?.selo?.() || ''}</div>
     <nav class="d-nav">${ABAS.map(([k, t]) => `<a data-aba="${k}"${k === 'gastos' || k === 'estoque' ? ' data-segura' : ''}>${nic(k)}<span>${t}</span></a>`).join('')}</nav></div>`;
   $$('[data-aba]').forEach(a => a.onclick = () => { S.aba = a.dataset.aba; window.scrollTo(0, 0); pintar(); GS?.toca(a); });
   $('#dSair').onclick = () => { if (confirm('Sair do app neste celular?')) DB.logout(); };
@@ -390,5 +390,6 @@ const ligar = {
 };
 
 if (DEMO) window.__D = S;
+if (window.top === window) window.HRLoja?.atualiza({ ver: (import.meta.url.match(/[?&]v=(\d+)/) || [])[1], re: /js\/dono\.js\?v=(\d+)/, cache: 'mercadinho-dono-', ocupado: () => !!(document.querySelector('.fundo') || document.getElementById('hrt')) });
 try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch { }
 boot();

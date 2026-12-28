@@ -154,7 +154,7 @@ function render() {
   const nav = [['inicio', I.home, 'Início'], ['cerebro', CB.ICO, 'Cérebro'], ['vendas', I.bell, 'Vender'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
   const atras = S.cobs.filter(c => status(c).k === 'atrasada').length;
   const it = ([k, ic, t]) => `<button class="${S.view === k ? 'on' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span>${k === 'cobrancas' && atras ? `<i class="bdg">${atras}</i>` : ''}${k === 'inicio' && (S.peds || []).some(x => x.status === 'novo') ? `<i class="bdg">${S.peds.filter(x => x.status === 'novo').length}</i>` : ''}</button>`;
-  $('#lado').innerHTML = `<div class="marca">${logoHR('s')}HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}<button data-act="sexta"><i class="sx-luz"></i><span>Sexta-feira</span></button></div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>`;
+  $('#lado').innerHTML = `<div class="marca">${logoHR('s')}HR<span>Smart</span></div><small class="mut lado-sub">Clientes e cobranças</small><div class="lado-nav">${nav.map(it).join('')}<button data-act="sexta"><i class="sx-luz"></i><span>Sexta-feira</span></button></div><div class="lado-user"><b>${esc(DB.user?.nome || '')}</b><small>${esc(DB.user?.email || '')}${DB.modo === 'demo' ? ' · exemplo' : ''}</small></div>${window.HRLoja?.selo?.() || ''}`;
   $('#nav').innerHTML = nav.filter(n => n[0] !== 'cerebro').map(it).join('');   // no celular o Cérebro abre pelo cartão do Início
   if (window.HRVidro && !S.vidro) { S.vidro = 1; HRVidro.aplicar($('#nav')); { const m = matchMedia('(prefers-color-scheme: light)'), f = () => $('#nav').classList.toggle('claro', m.matches); f(); m.addEventListener?.('change', f); } HRVidro.lente($('#nav'), 'button.on'); }
   if (S.view === 'cerebro' && $('#cerebro')) return CB.atualiza();
@@ -247,7 +247,7 @@ function vCobrancas() {
 
 function vAjustes() {
   const p = S.cfg.pix || {};
-  return `${topo('Ajustes', `Seus dados de cobrança · versão ${VERSAO}`)}
+  return `${topo('Ajustes', 'Seus dados de cobrança')}
   <section class="card form"><h3>${I.pix} Sua chave Pix</h3><p class="mut">Vai em toda cobrança: o cliente paga pelo QR Code ou pelo "copia e cola", já com o valor certo.</p>
     <div class="row2"><label><span>Tipo da chave</span><select id="pxTipo">${[['cpf', 'CPF'], ['cnpj', 'CNPJ'], ['celular', 'Celular'], ['email', 'E-mail'], ['aleatoria', 'Chave aleatória']].map(([k, t]) => `<option value="${k}" ${p.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label><span>Chave Pix</span><input id="pxChave" value="${esc(p.chave || '')}" placeholder="Sua chave"></label></div>
@@ -266,7 +266,7 @@ function vAjustes() {
   ${window.HRSom ? `<section class="card"><label class="hr-chave-l"><span><b>Som ao abrir</b><small class="mut" style="display:block">Batida grave na abertura, só neste aparelho</small></span><input type="checkbox" class="hr-chave" data-hrsom ${HRSom.ligado() ? 'checked' : ''}></label></section>` : ''}
   <section class="card"><h3>${I.grid} Datas especiais</h3>${NT.linha()}</section>
   <section class="card"><h3>${I.copy} Cópia de segurança</h3><p class="mut">Baixa clientes, cobranças, lojas da lista e licenças num arquivo só. ${localStorage.getItem('hr_copia') ? `Última neste aparelho: ${dataCurta(localStorage.getItem('hr_copia'))}.` : 'Ainda não baixou neste aparelho.'} Tem dados de clientes: não mande para ninguém.</p><button class="btn" data-act="backup">Baixar cópia agora</button></section>
-  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">HR Smart · Painel versão ${VERSAO}</p></section>`;
+  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">${window.HRLoja?.selo?.() || ''}</p></section>`;
 }
 
 // ======================================================= FICHAS
@@ -1295,6 +1295,8 @@ try {
     addEventListener('visibilitychange', () => { if (nova && document.visibilityState === 'hidden' && !sheetAberto()) location.reload(); });
   }
 } catch {}
+// Selo da HR com a versão. A Sexta-feira pode estar ouvindo nesta tela, então aqui só avisa e atualiza no toque
+window.HRLoja?.atualiza({ ver: (import.meta.url.match(/[?&]v=(\d+)/) || [])[1], re: /js\/painel\.js\?v=(\d+)/, cache: 'hrsmart-painel', ocupado: () => true });
 // Cara de aplicativo: sem menu de "copiar imagem" ao segurar, sem arrastar imagens
 addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, code, .link-box')) e.preventDefault(); });
 addEventListener('dragstart', e => { if (e.target.tagName === 'IMG') e.preventDefault(); });

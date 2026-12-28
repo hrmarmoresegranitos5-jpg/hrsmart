@@ -93,13 +93,13 @@ function shell() {
   const cont = { espera: esperaComMatch().length, envios: D.vendas.filter(v => v.entrega?.tipo === 'envio' && v.entrega.status === 'separando').length, os: D.os.filter(o => o.status === 'pronto').length };
   const link = ([k, n]) => `<a data-pag="${k}"${['inicio', 'estoque', 'vender'].includes(k) ? ' data-segura' : ''}>${nic(k)}<span>${n}</span>${cont[k] ? `<i class="bolinha">${cont[k]}</i>` : ''}</a>`;
   $('#app').innerHTML = `<div class="shell"><aside class="lateral"><div class="marca">${logoSvg(D.cfg.cor)}<div><b>${esc(D.cfg.loja)}</b><small>Sistema da loja · HR Smart</small></div></div>
-    <nav class="nav">${PAGS.map(link).join('')}</nav><div class="rodape"><a class="bt bloco vit-bt" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')} Ver vitrine online</a><div class="loja-nome" style="margin-top:10px">${esc(D.cfg.dono)}</div><div class="op-papel">Dono · demonstração</div></div></aside>
+    <nav class="nav">${PAGS.map(link).join('')}</nav><div class="rodape"><a class="bt bloco vit-bt" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')} Ver vitrine online</a><div class="loja-nome" style="margin-top:10px">${esc(D.cfg.dono)}</div><div class="op-papel">Dono · demonstração</div>${window.HRLoja?.selo?.() || ''}</div></aside>
     <div class="principal"><header class="topo"><h1 id="titulo"></h1><span class="status demo"><i></i>Demonstração</span>${APRES ? APRES.botao() : ''}<button class="bt-ic" id="btAjuda" title="Como usar esta tela" aria-label="Como usar esta tela">?</button><button class="bt pri so-pc" id="tVender">${ic('vender')} Vender</button></header><div id="avisos"></div><main class="conteudo" id="main"></main></div>
     <nav class="navbaixo">${PAGS.slice(0, 4).map(link).join('')}<a data-mais>${nic('menu')}<span>Mais</span>${cont.espera + cont.envios + cont.os ? '<i class="bolinha">•</i>' : ''}</a></nav></div>`;
   if (window.HRVidro) { const nb = document.querySelector('.navbaixo'); if (nb) { HRVidro.aplicar(nb); HRVidro.lente(nb, 'a.ativo'); } }
   $$('[data-pag]').forEach(a => a.onclick = () => ir(a.dataset.pag));
   $('#tVender').onclick = () => ir('vender'); $('#btAjuda').onclick = () => APRES?.ajuda(pag);
-  $('[data-mais]').onclick = () => { const m = modal({ titulo: 'Menu', corpo: `<div class="menu-g">${PAGS.slice(4).map(([k, n]) => `<button class="menu-i" data-m="${k}">${nic(k)}<span>${n}</span>${cont[k] ? `<i class="bolinha">${cont[k]}</i>` : ''}</button>`).join('')}<a class="menu-i" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')}<span>Vitrine online</span></a></div>` }); $$('[data-m]', m.el).forEach(b => { GS?.toca(b); b.onclick = () => { m.fechar(); ir(b.dataset.m); }; }); };
+  $('[data-mais]').onclick = () => { const m = modal({ titulo: 'Menu', corpo: `<div class="menu-g">${PAGS.slice(4).map(([k, n]) => `<button class="menu-i" data-m="${k}">${nic(k)}<span>${n}</span>${cont[k] ? `<i class="bolinha">${cont[k]}</i>` : ''}</button>`).join('')}<a class="menu-i" href="${esc(linkVitrine())}" target="_blank" rel="noopener">${ic('loja')}<span>Vitrine online</span></a></div><div style="display:grid;place-items:center;padding:6px 0">${window.HRLoja?.selo?.() || ''}</div>` }); $$('[data-m]', m.el).forEach(b => { GS?.toca(b); b.onclick = () => { m.fechar(); ir(b.dataset.m); }; }); };
   ir(pag);
 }
 function ir(p) {
@@ -638,3 +638,4 @@ shell(); NT.aplica();
 if (window.top === window) setTimeout(() => APRES?.convite(), 900);
 addEventListener('hashchange', () => { const p = location.hash.slice(1); if (TIT[p] && p !== pag) { pilha.slice().forEach(m => m.fechar()); ir(p); } });
 if (new URLSearchParams(location.search).has('demo')) window.__D = D;
+window.HRLoja?.atualiza({ ver: (import.meta.url.match(/[?&]v=(\d+)/) || [])[1], re: /js\/cel\.js\?v=(\d+)/, cache: 'celulares-', ocupado: () => !!(pilha.length || document.getElementById('hrt')) });
