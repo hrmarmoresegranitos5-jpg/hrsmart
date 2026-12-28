@@ -13,3 +13,12 @@ Teste: `python3 testes/provedor.py [pasta dos prints]`. Vídeo: `midia/video-cac
 - **Ao vivo (`#/v`):** a rede em movimento; "Simular fibra rompida" acha o ponto pela ordem das caixas (`troncos` em `lojas/*.js`), cria a queda e o chamado para o técnico mais perto. O movimento e o tempo são roteiro de demonstração.
 - **Raio-X, turbo, senha e canal do Wi-Fi:** de verdade precisa de aparelho com TR-069 ou da OLT. **Cobrança automática:** precisa do WhatsApp oficial. **Vales de Wi-Fi:** precisa do MikroTik com hotspot.
 - **Já funcionam só com os dados:** cobrar em sequência, organizar o dia, vender na rua (distâncias de exemplo, 1 ponto = 4 m), buscar aparelhos, "E se..." e histórico.
+
+**Tempo real de verdade e funções principais (27/12, `tempo.js`, `pro.js`, `tempo.css`, `qr.js`; servidor em `provedor-worker/`).**
+- **Ligar outros aparelhos:** cria uma sala (código de 10 letras, 1 Durable Object) e mostra o QR para cliente, técnico, painel ou site. Cada mudança vai por registro; sem internet o aparelho guarda (`prov-sujo`) e manda ao voltar. O último que mexe no mesmo registro vale. Some 24 h depois do último uso ou em "Desligar todos".
+- **Só dados de exemplo:** não tem login, por isso lista importada não entra na sala e a chave Pix fica só no aparelho. Sistema de cliente de verdade precisa de login e regras (PADRAO-HR-SMART), não deste servidor.
+- **É de verdade:** quem está ligado, quem caiu (5 s sem responder; testar com modo avião), conversa cliente/escritório, velocidade medida (até 80 MB), GPS do técnico (só com a tela aberta, não é guardado), assinatura do contrato com código SHA-256, Pix copia e cola e QR com a chave do dono, carnê em A4, contas a pagar.
+- **Ainda simulado:** luz da fibra, "Passando na rede", fibra rompida, sinal, Raio-X, canal, turbo e aparelhos da casa. **Equipe** esconde as telas, mas quem garante o acesso é o servidor da versão instalada.
+- **MikroTik:** gera `.rsc` para PPPoE (perfis, clientes, bloqueio, vales). Nunca foi importado em um MikroTik real: testar fora da rede. A senha de cada cliente fica no aparelho (`prov-ppp`).
+- **Contrato:** modelo de exemplo; o texto final é do advogado do provedor.
+- Testes: `testes/provedor.py` e `WRANGLER=... python3 testes/provedor-aovivo.py` (3 aparelhos passando pelo servidor). Publicar o servidor: `.github/workflows/provedor-nuvem.yml`, sozinho ao mudar `provedor-worker/`.

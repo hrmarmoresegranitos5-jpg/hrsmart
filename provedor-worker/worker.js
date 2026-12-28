@@ -1,0 +1,75 @@
+// hrsmart-provedor: liga vários aparelhos na mesma demonstração, ao vivo, e mede a velocidade de verdade.
+//   /sala/<código>  WebSocket. Cada código = um Durable Object com os dados de EXEMPLO daquela demonstração.
+//   /baixar  /subir  /ping   teste de velocidade
+// Sem login: o código tem 10 letras sorteadas e a sala se apaga 24 h depois do último uso. Não serve para dados de clientes reais.
+import { DurableObject } from 'cloudflare:workers';
+
+const COD = /^[2-9A-HJ-NP-Z]{10}$/, CHAVE = /^[a-z0-9]{1,16}(\/[A-Za-z0-9_-]{1,40})?$/, APAGA = 24 * 36e5;
+const MAX = { aparelhos: 16, msg: 1_000_000, reg: 60_000, regs: 4000, total: 6_000_000, por10s: 120 }, BLOCO = 4 * 1024 * 1024;
+let ruido;
+const deixa = (req, env) => { const o = req.headers.get('Origin') || ''; return env.ORIGENS.split(',').includes(o) ? o : ''; };
+
+export default {
+  async fetch(req, env) {
+    const u = new URL(req.url), o = deixa(req, env); if (!o) return new Response('Provedor ao vivo', { status: u.pathname === '/' ? 200 : 403 });
+    const h = { 'Access-Control-Allow-Origin': o, 'Vary': 'Origin', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+    if (req.method === 'OPTIONS') return new Response(null, { headers: { ...h, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Max-Age': '86400' } });
+    if (u.pathname === '/ping') return new Response('1', { headers: h });
+    if (u.pathname === '/baixar') {
+      if (!ruido) { ruido = new Uint8Array(BLOCO); const p = crypto.getRandomValues(new Uint8Array(65536)); for (let i = 0; i < BLOCO; i += 65536) ruido.set(p, i); }
+      return new Response(ruido, { headers: { ...h, 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store, no-transform' } });
+    }
+    if (u.pathname === '/subir' && req.method === 'POST') { let n = 0; if (req.body) for await (const p of req.body) { n += p.length; if (n > BLOCO) return new Response('', { status: 413, headers: h }); } return new Response(String(n), { headers: h }); }
+    const c = u.pathname.match(/^\/sala\/([^/]+)$/)?.[1];
+    if (c && COD.test(c) && req.headers.get('Upgrade') === 'websocket') return env.SALA.get(env.SALA.idFromName(c)).fetch(req);
+    return new Response('', { status: 404, headers: h });
+  },
+};
+
+export class Sala extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); this.q = ctx.storage.sql; this.ritmo = new Map();
+    this.q.exec('CREATE TABLE IF NOT EXISTS reg (k TEXT PRIMARY KEY, v TEXT NOT NULL, n INTEGER NOT NULL)'); this.q.exec('CREATE TABLE IF NOT EXISTS ap (id TEXT PRIMARY KEY, n INTEGER NOT NULL)');
+  }
+  um(s, ...a) { return this.q.exec(s, ...a).toArray()[0]; }
+  existe() { return this.um('SELECT COUNT(*) c FROM reg').c > 0; }
+  async fetch(req) {
+    const nova = new URL(req.url).searchParams.get('nova') === '1', p = new WebSocketPair();
+    if (this.ctx.getWebSockets().length >= MAX.aparelhos) { p[1].accept(); p[1].send('{"t":"cheia"}'); p[1].close(4001, 'cheia'); return new Response(null, { status: 101, webSocket: p[0] }); }
+    if (!nova && !this.existe()) { p[1].accept(); p[1].send('{"t":"acabou"}'); p[1].close(4004, 'acabou'); return new Response(null, { status: 101, webSocket: p[0] }); }
+    this.ctx.acceptWebSocket(p[1]); return new Response(null, { status: 101, webSocket: p[0] });
+  }
+  manda(o, menos) { const s = typeof o === 'string' ? o : JSON.stringify(o); for (const w of this.ctx.getWebSockets()) if (w !== menos && w.deserializeAttachment()) try { w.send(s); } catch { } }
+  guarda(d) {
+    const L = Object.entries(d || {}), ok = {}; let { c, s } = this.um('SELECT COUNT(*) c, COALESCE(SUM(LENGTH(v)),0) s FROM reg');
+    for (const [k, v] of L) {
+      if (!CHAVE.test(k)) continue; if (v === null) { this.q.exec('DELETE FROM reg WHERE k=?', k); ok[k] = null; continue; }
+      if (typeof v !== 'string' || v.length > MAX.reg) continue; try { JSON.parse(v); } catch { continue; }
+      if (c >= MAX.regs || s + v.length > MAX.total) break; c++; s += v.length;
+      this.q.exec('INSERT INTO reg (k,v,n) VALUES (?1,?2,(SELECT COALESCE(MAX(n),0)+1 FROM reg)) ON CONFLICT(k) DO UPDATE SET v=?2', k, v); ok[k] = v;
+    }
+    return ok;
+  }
+  async webSocketMessage(w, m) {
+    if (typeof m !== 'string' || m.length > MAX.msg) return w.close(1009, 'grande');
+    const agora = Date.now(), r = this.ritmo.get(w) || { t: agora, n: 0 }; if (agora - r.t > 1e4) { r.t = agora; r.n = 0; } if (++r.n > MAX.por10s) return w.close(4008, 'rapido'); this.ritmo.set(w, r);
+    let o; try { o = JSON.parse(m); } catch { return; } const eu = w.deserializeAttachment();
+    if (o.t === 'oi') {
+      const id = String(o.id || '').replace(/[^a-z0-9]/g, '').slice(0, 24); if (!id || eu) return;
+      this.q.exec('INSERT OR IGNORE INTO ap (id,n) VALUES (?,(SELECT COALESCE(MAX(n),0)+1 FROM ap))', id); const n = this.um('SELECT n FROM ap WHERE id=?', id).n;
+      for (const v of this.ctx.getWebSockets()) if (v !== w && v.deserializeAttachment()?.id === id) { v.serializeAttachment(null); v.close(4009, 'trocou'); }   // o mesmo aparelho voltou: fica só a ligação nova
+      if (!this.existe()) this.guarda(o.d); const d = {}; for (const l of this.q.exec('SELECT k,v FROM reg ORDER BY n')) d[l.k] = l.v;
+      w.serializeAttachment({ id, n, a: this.ap(o.a) }); w.send(JSON.stringify({ t: 'tudo', n, d, h: agora })); this.gente(); await this.ctx.storage.setAlarm(agora + APAGA); return;
+    }
+    if (!eu) return;
+    if (o.t === 'muda') { const d = this.guarda(o.d); if (Object.keys(d).length) this.manda({ t: 'muda', d, de: eu.n, h: agora }, w); w.send(JSON.stringify({ t: 'ok', i: o.i | 0 })); return; }
+    if (o.t === 'bate') { eu.a = this.ap(o.a); w.serializeAttachment(eu); const s = JSON.stringify({ t: 'bate', n: eu.n, a: eu.a }); this.manda(s, w); w.send(`{"t":"eco","i":${o.i | 0}}`); return; }
+    if (o.t === 'fim') { this.manda({ t: 'acabou' }); for (const v of this.ctx.getWebSockets()) v.close(4004, 'acabou'); this.q.exec('DELETE FROM reg'); this.q.exec('DELETE FROM ap'); await this.ctx.storage.deleteAlarm(); }
+  }
+  // o que cada aparelho conta de si; só estes campos passam, e nada disso vai para o banco
+  ap(a) { a = a || {}; const s = (v, n) => String(v ?? '').slice(0, n), num = v => Number.isFinite(+v) && v !== null && v !== '' ? +v : null, g = a.g && num(a.g[0]) != null && num(a.g[1]) != null ? [num(a.g[0]), num(a.g[1]), num(a.g[2]) || 0] : null; return { tp: s(a.tp, 12), te: s(a.te, 2), c: s(a.c, 40), ms: num(a.ms), dorme: a.dorme ? 1 : 0, g }; }
+  gente() { this.manda({ t: 'gente', l: this.ctx.getWebSockets().map(w => w.deserializeAttachment()).filter(Boolean).map(({ n, a }) => ({ n, a })) }); }
+  webSocketClose(w) { this.sai(w); } webSocketError(w) { this.sai(w); }
+  sai(w) { this.ritmo.delete(w); const e = w.deserializeAttachment(); if (e) { w.serializeAttachment(null); this.manda({ t: 'saiu', n: e.n }, w); } }
+  async alarm() { if (this.ctx.getWebSockets().length) return this.ctx.storage.setAlarm(Date.now() + APAGA); this.q.exec('DELETE FROM reg'); this.q.exec('DELETE FROM ap'); }
+}

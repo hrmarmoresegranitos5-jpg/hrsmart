@@ -1,0 +1,15 @@
+name = "hrsmart-provedor"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+ORIGENS = "https://hrsmart.app.br,https://hrmarmoresegranitos5-jpg.github.io"
+
+[[durable_objects.bindings]]
+name = "SALA"
+class_name = "Sala"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Sala"]

@@ -10,9 +10,9 @@ def ok(c,t):print('ok ' if c else 'ERRO',t);er.append(t) if not c else None
 with sync_playwright() as P:
     b=P.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     for nome,w,h,cs in(('cel',390,844,'light'),('cel-escuro',360,780,'dark'),('note',1366,768,'light')):
-        c=b.new_context(viewport={'width':w,'height':h},color_scheme=cs,locale='pt-BR',timezone_id='America/Bahia');p=c.new_page();p.on('pageerror',lambda e:er.append(str(e)[:200]));p.on('console',lambda m:er.append(m.text[:200]) if m.type=='error' else None)
+        c=b.new_context(service_workers='allow',viewport={'width':w,'height':h},color_scheme=cs,locale='pt-BR',timezone_id='America/Bahia');p=c.new_page();p.on('pageerror',lambda e:er.append(str(e)[:200]));p.on('console',lambda m:er.append(m.text[:200]) if m.type=='error' else None)
         p.goto(U);p.wait_for_selector('.capa')
-        for r in '|p/inicio|p/clientes|p/cobrancas|p/chamados|p/rede|p/resultado|p/estoque|p/ajustes|p/mais|p/vender|p/vales|p/historico|c/wifi|c/teste|v|p/atendente|p/cuidar|p/crescer|p/ligacoes|t|t/101|c|c/parou|c/planos|c/indica|c/faturas|s'.split('|'):
+        for r in '|p/inicio|p/clientes|p/cobrancas|p/chamados|p/rede|p/resultado|p/estoque|p/ajustes|p/mais|p/vender|p/vales|p/historico|p/contas|p/equipe|p/mikrotik|c/conversa|c/wifi|c/teste|v|p/atendente|p/cuidar|p/crescer|p/ligacoes|t|t/101|c|c/parou|c/planos|c/indica|c/faturas|s'.split('|'):
             p.evaluate(f"IR('{r}')");p.wait_for_timeout(420);L=p.evaluate("document.documentElement.scrollWidth-innerWidth")
             if L>0:ok(False,f'{nome} {r} passa {L}px da tela')
             curto=p.evaluate("[...document.querySelectorAll('main button,main a.b')].filter(e=>e.offsetParent&&e.offsetHeight<44).map(e=>e.innerText.slice(0,20))")
@@ -64,7 +64,7 @@ with sync_playwright() as P:
     while p.locator('[data-a=proxima]').count() and k<30:T('[data-a=proxima]');k+=1
     ok(k==10,f'cobrança em sequência ({k})');p.evaluate("PROV.fecha();TELA.cob='regua';IR('p/cobrancas')");p.wait_for_timeout(300);ok(p.locator('[data-regua]').count()==5,'cobrança automática')
     r=B('est[0].q');p.evaluate("IR('p/estoque')");p.wait_for_timeout(300);T('[data-a=buscar]');T('[data-a=mt][data-v=Carlos]');T('[data-a=marcar]');p.evaluate("(o=>ACOES.conclui(o,{sinal:-20,mat:{}}))(DADOS.B.os[0])");ok(B('est[0].q')==r+1,'aparelho buscado volta ao estoque')
-    p.evaluate("IR('p/vales')");p.wait_for_timeout(300);T('[data-a=gera]');ok(len(set(p.evaluate("DADOS.B.vales.map(v=>v.c)")))==6,'vales diferentes');p.evaluate("IR('c/teste')");p.wait_for_timeout(300);T('[data-a=medir]');p.wait_for_selector('text=Está chegando tudo',timeout=9000);ok(True,'teste de velocidade');p.evaluate("IR('p/historico')");p.wait_for_timeout(300);ok(p.locator('main .li').count()>4,'histórico anotou');p.evaluate('PROV.S.zerar()');p.wait_for_timeout(500);ok(p.evaluate("DADOS.B.log.length")>0 and not p.evaluate('DADOS.B.vales'),'recomeçar limpa tudo')
+    p.evaluate("IR('p/vales')");p.wait_for_timeout(300);T('[data-a=gera]');ok(len(set(p.evaluate("DADOS.B.vales.map(v=>v.c)")))==6,'vales diferentes');p.evaluate("IR('c/teste')");p.wait_for_timeout(300);T('[data-a=medir]');p.wait_for_selector('text=Não deu para medir',timeout=15000);ok(True,'sem o medidor, avisa em vez de inventar número');p.evaluate("IR('p/historico')");p.wait_for_timeout(300);ok(p.locator('main .li').count()>4,'histórico anotou');p.evaluate('PROV.S.zerar()');p.wait_for_timeout(500);ok(p.evaluate("DADOS.B.log.length")>0 and not p.evaluate('DADOS.B.vales'),'recomeçar limpa tudo')
     p.evaluate("IR('p/inicio')");p.reload();p.wait_for_timeout(1500);c.set_offline(True);p.reload();p.wait_for_selector('.pq');ok(True,'abre sem internet')
     c.close();b.close()
 print('TUDO CERTO' if not er else er);sys.exit(bool(er))

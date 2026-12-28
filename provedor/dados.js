@@ -1,6 +1,6 @@
 // Dados de exemplo da demonstração. Tudo inventado: nomes, telefones (90000), preços e valores.
 (function () {
-  const L = window.LOJA, DIA = 864e5, K = 'prov-demo-' + L.id, V = 7;
+  const L = window.LOJA, DIA = 864e5, K = 'prov-demo-' + L.id, V = 8;
   const hoje = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
   let s = 41; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, um = a => a[Math.floor(rnd() * a.length)];
   const PN = 'Ana,Bruno,Carla,Diego,Elisa,Fábio,Gilda,Heitor,Iara,João,Kátia,Lucas,Marta,Nilton,Olga,Paulo,Rita,Saulo,Tânia,Valdir,Wesley,Yara,Zélia,Rosa,Jonas,Lívia,Edson,Célia'.split(','), SN = 'Alves,Barros,Costa,Dias,Farias,Gomes,Lima,Matos,Nunes,Pires,Reis,Rocha,Sales,Torres,Viana,Xavier'.split(',');
@@ -52,6 +52,8 @@
       desp: [['Link de internet', 2400], ['Equipe', 3200], ['Aluguel dos postes', 410], ['Combustível', 640]],
       saiu: [{ nome: 'Pedro Viana', dias: 6, por: 'Mudou de cidade', bairro: b1, rua: 'Rua Nova, 77', ap: 'Roteador Wi-Fi 5' }, { nome: 'Sônia Reis', dias: 13, por: 'Achou caro', bairro: b2, rua: 'Rua da Paz, 15', ap: 'Roteador Wi-Fi 5' }, { nome: 'Beto Lima', dias: 21, por: 'Sinal ruim no quarto', bairro: b3, rua: 'Rua do Campo, 102', ap: 'Roteador Wi-Fi 6' }],
       est: [{ id: 'rot', n: 'Roteador Wi-Fi 6', q: 14, min: 5, u: 'un' }, { id: 'onu', n: 'Aparelho da fibra (ONU)', q: 9, min: 6, u: 'un' }, { id: 'cabo', n: 'Cabo de fibra', q: 1850, min: 500, u: 'm' }, { id: 'con', n: 'Conector', q: 22, min: 30, u: 'un' }],
+      contas: [{ id: 'k1', n: 'Energia da torre', v: 318.4, dia: H - DIA, fixa: 1 }, { id: 'k2', n: 'Link de internet', v: 2400, dia: H + 2 * DIA, fixa: 1 }, { id: 'k3', n: 'Aluguel dos postes', v: 410, dia: H + 6 * DIA, fixa: 1 }, { id: 'k4', n: 'Equipe', v: 3200, dia: H + 9 * DIA, fixa: 1 }, { id: 'k5', n: '10 roteadores Wi-Fi 6', v: 1790, dia: H + 17 * DIA }],
+      equipe: [{ id: 'e1', nome: 'Dono', dono: 1, ve: {} }, { id: 'e2', nome: 'Atendente', ve: { cob: 1, din: 0, rede: 1, aj: 0 } }, { id: 'e3', nome: 'Técnico', ve: { cob: 0, din: 0, rede: 1, aj: 0 } }, { id: 'e4', nome: 'Vendedor', ve: { cob: 0, din: 0, rede: 0, aj: 0 } }],
       cfg: { lembrete: 1, confianca: 1, plano: 1, indica: 1, queda: 1, site: 1 }, vidro: 50, indicados: 1 };
   }
   let B; try { B = JSON.parse(localStorage.getItem(K)); } catch { }
