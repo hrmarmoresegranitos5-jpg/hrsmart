@@ -26,6 +26,7 @@ export function sextaNoPainel({ demo, ir, telas }) {
       if (est === 'ouve' && !aberta) abrir(false);   // chamou pelo nome com a janela fechada
     }
     if (d.fechar) fechar();
+    if (d.abrir && !aberta) abrir(false);   // lembrete na hora marcada
     if (d.cheia) { abrir(false); cx.classList.add('cheia'); } if (d.normal) cx.classList.remove('cheia');   // apresentação: tela toda
     if (d.ir && telas.includes(d.ir)) { ir(d.ir); if (innerWidth < 900) fechar(); }
   });

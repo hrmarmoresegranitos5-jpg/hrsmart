@@ -18,6 +18,7 @@ export function dinheiro(v) {
 export function dia(v, futuro) {
   const t = sem(v), H = hoje(); if (!t || /^hoje|^agora/.test(t)) return H;
   if (/^anteontem/.test(t)) return addDays(H, -2); if (/^ontem/.test(t)) return addDays(H, -1); if (/^amanha/.test(t)) return addDays(H, 1);
+  const w = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'].findIndex(x => t.startsWith(x)); if (w >= 0) { const [y0, m0, d0] = H.split('-').map(Number), h = new Date(y0, m0 - 1, d0).getDay(); return addDays(H, futuro ? (w - h + 7) % 7 || 7 : -((h - w + 7) % 7)); }
   let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/), y, mm, d;
   if (m) [y, mm, d] = [+m[1], +m[2], +m[3]];
   else if ((m = t.match(/(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?/))) { d = +m[1]; mm = +m[2]; y = m[3] ? +m[3] + (m[3].length < 3 ? 2000 : 0) : +H.slice(0, 4); if (!m[3]) { const x = `${y}-${String(mm).padStart(2, '0')}-${String(d).padStart(2, '0')}`; if (futuro ? x < addDays(H, -60) : x > H) y += futuro ? 1 : -1; } }
@@ -32,9 +33,17 @@ export function mesDe(v) {
   const i = MES_LONGO.findIndex(x => t.includes(sem(x))); if (i < 0) return '';
   const y = (t.match(/\b20\d\d\b/) || [])[0]; let r = `${y || A.slice(0, 4)}-${String(i + 1).padStart(2, '0')}`; if (!y && r > mesAdd(A, 3)) r = mesAdd(r, -12); return r;
 }
+// "9", "9h30", "nove e meia" (o microfone escreve em número), "3 da tarde", "meio-dia" → HH:MM; não entendeu → ''
+export function hora(v) {
+  const t = sem(v); if (!t) return ''; if (/meio[ -]?dia/.test(t)) return /meia/.test(t.replace(/meio[ -]?dia/, '')) ? '12:30' : '12:00'; if (/meia[ -]?noite/.test(t)) return '00:00';
+  const m = t.match(/(\d{1,2})(?:\s*(?:h|:|horas?|e)\s*(\d{1,2}|meia)?)?/); if (!m) return ''; let h = +m[1]; const mi = m[2] === 'meia' ? 30 : +m[2] || 0; if (h < 12 && /tarde|noite/.test(t)) h += 12;
+  return h > 23 || mi > 59 ? '' : `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}`;
+}
+const local = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+export const agoraL = () => local(new Date());
 export const formaDe = v => { const t = sem(v); return /troca|permuta|produto|perfume|corte|credito (da|na|em) loja|mercadoria/.test(t) ? 'permuta' : /pix/.test(t) ? 'pix' : /transf|ted|deposit/.test(t) ? 'transferencia' : /cart|credito|debito|maquin/.test(t) ? 'cartao' : /dinheiro|especie|vivo|\bmao/.test(t) ? 'dinheiro' : ''; };
 
-export function acoes({ S, R, BD, buscar, pedir, addMsg, abrirZap, render, demo, token, doServidor }) {
+export function acoes({ S, R, BD, buscar, pedir, addMsg, abrirZap, render, demo, token, doServidor, cobrar }) {
   const nomeC = c => c.empresa || c.nome || 'cliente', devido = c => c.status === 'cancelada' ? 0 : R.faltaDin(c);
   const abertas = id => S.cobs.filter(c => c.cliente === id && devido(c) > 0).sort((a, b) => a.venc.localeCompare(b.venc));
   const lista = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1];
@@ -51,7 +60,59 @@ export function acoes({ S, R, BD, buscar, pedir, addMsg, abrirZap, render, demo,
   // acha o cliente pelo som; em dúvida mostra os nomes para tocar (ou dizer) e continua sozinho
   const com = (nome, f) => buscar(nome, f);
 
+  // lembretes ficam na nuvem (/hrsm/config.lembretes): os mesmos no celular e no notebook
+  const lembs = () => (S.cfg?.lembretes || []).filter(l => !l.feito).sort((a, b) => a.quando.localeCompare(b.quando));
+  const quandoTx = q => { const d = q.slice(0, 10), h = q.slice(11), H = hoje(); return `${d === H ? 'hoje' : d === addDays(H, 1) ? 'amanhã' : `dia ${dataCurta(d)}`}${h ? ` às ${h.replace(/^0/, '').replace(':00', 'h').replace(':', 'h')}` : ''}`; };
+  async function salvaLemb(f) { let c = null; try { c = await BD.get('/hrsm', 'config'); } catch { } const l = f((c || S.cfg || {}).lembretes || []); await BD.set('/hrsm', 'config', { lembretes: l.filter(x => !x.feito || x.feito > addDays(hoje(), -30)) }, true); render(); }
+  const lembFeito = async id => { await salvaLemb(l => l.map(x => x.id === id ? { ...x, feito: hoje() } : x)); };
+  const lbtn = l => `<div class="li"><div><b class="solto">${esc(l.texto)}</b><small class="${l.quando < agoraL().slice(0, l.quando.length) ? 'neg' : 'mut'}">${esc(quandoTx(l.quando))}</small></div><button class="btn sm" data-act="lembFeito" data-id="${esc(l.id)}">Feito</button></div>`;
+  const aCobrar = () => S.cobs.filter(c => devido(c) > 0 && c.venc <= hoje() && !(c.enviadoEm && agoraL().slice(0, 10) === local(new Date(c.enviadoEm)).slice(0, 10))).map(c => ({ c, cli: R.cliDe(c) })).filter(x => x.cli && x.cli.status !== 'inativo').sort((a, b) => a.c.venc.localeCompare(b.c.venc));
+  // um cliente de cada vez: "sim" abre a mensagem e já mostra o próximo; "não" pula; "para" encerra
+  function fila(l, n, tot) {
+    const { c, cli } = l[0], resto = l.slice(1), segue = (ini, k) => { if (!resto.length) return `${ini} Acabou: ${k} de ${tot} cobrança${tot > 1 ? 's' : ''} aberta${k === 1 ? '' : 's'} no WhatsApp.`; return `${ini} ${fila(resto, k, tot).fala}`; };
+    return pedir(`Cobrar ${nomeC(cli)}: ${brl(devido(c))}`, R.msgCobranca(c), async () => { await cobrar(c, cli); return segue(`Abri a da ${nomeC(cli)}.`, n + 1); }, { curto: `${nomeC(cli)}, ${brl(devido(c))}. Mando?`, pular: () => segue('Pulei.', n), nota: `${tot - l.length + 1} de ${tot} · diga “sim”, “não” para pular ou “para”` });
+  }
+
   const F = {
+    meu_dia: {
+      d: 'O que o Hangel tem para fazer hoje, com botões: quem cobrar, lojas para chamar, pedidos de clientes e lembretes. Use quando ele der bom dia, pedir o briefing, a agenda ou perguntar o que tem para fazer.', p: {},
+      f() {
+        const H = hoje(), cb = aCobrar(), lj = (S.cfg?.prospects || []).filter(p => p.prox && p.prox <= H && !['fechado', 'perdido'].includes(p.etapa)).sort((a, b) => a.prox.localeCompare(b.prox)), pd = S.peds.filter(x => x.status === 'novo'), lb = lembs().filter(l => l.quando.slice(0, 10) <= H), tot = cb.length + lj.length + pd.length + lb.length;
+        if (!tot) return { fala: 'Hoje está livre, chefe: ninguém para cobrar, nenhum pedido e nenhum lembrete.' };
+        const bl = (t, l) => l.length ? `<h4>${t}</h4>${l.join('')}` : '', li = (t, sb, bt = '', neg) => `<div class="li"><div><b class="solto">${esc(t)}</b><small class="${neg ? 'neg' : 'mut'}">${esc(sb)}</small></div>${bt}</div>`;
+        addMsg({ quem: 'sx', html: `<div class="feito dia"><b class="f-t">Seu dia</b>${bl('Lembretes', lb.map(lbtn))}${bl('Cobrar', cb.slice(0, 8).map(({ c, cli }) => li(nomeC(cli), `${brl(devido(c))} · ${c.venc < H ? `venceu ${dataCurta(c.venc)}` : 'vence hoje'}`, cli.whatsapp ? `<button class="btn sm wa" data-act="cobrarJa" data-id="${esc(c.id)}">Cobrar</button>` : '', c.venc < H)))}${bl('Chamar', lj.slice(0, 8).map(p => li(p.nome, p.passo || 'Dar retorno', telLimpo(p.zap || p.whatsapp || '') ? `<button class="btn sm" data-act="zapP" data-tel="${esc(telLimpo(p.zap || p.whatsapp))}">Conversar</button>` : '', p.prox < H)))}${bl('Pedidos dos clientes', pd.slice(0, 6).map(x => li(x.loja || x.bid, x.texto || '')))}</div>` });
+        const q = (n, u, v) => n ? `${n === 1 ? 'um' : n} ${n === 1 ? u : v}` : '', fl = lista([lb.length === 1 ? 'um lembrete' : q(lb.length, '', 'lembretes'), cb.length === 1 ? 'uma cobrança' : q(cb.length, '', 'cobranças'), lj.length === 1 ? 'uma loja para chamar' : q(lj.length, '', 'lojas para chamar'), q(pd.length, 'pedido de cliente', 'pedidos de clientes')].filter(Boolean)), vai = cb.filter(x => x.cli.whatsapp);
+        if (vai.length) S.oferta = { ate: Date.now() + 60000, f: () => F.cobrar_todos.f() };
+        return { fala: `Hoje tem ${fl}.${lb[0] ? ` Primeiro: ${lb[0].texto}.` : ''}${vai.length ? ' Quer que eu comece pelas cobranças?' : ''}`, cobrar: cb.map(x => nomeC(x.cli)), chamar: lj.map(p => p.nome), pedidos: pd.map(x => `${x.loja}: ${x.texto}`), lembretes: lb.map(l => l.texto) };
+      },
+    },
+    cobrar_todos: {
+      d: 'Cobra em sequência todos que venceram ou vencem hoje, um por vez, com o sim dele em cada um. Não inclui quem já foi cobrado hoje.', p: {},
+      f() {
+        const l = aCobrar(), com = l.filter(x => x.cli.whatsapp), semZ = l.filter(x => !x.cli.whatsapp); if (!l.length) return { fala: 'Não tem ninguém para cobrar agora: ou está em dia, ou você já cobrou hoje.' };
+        if (!com.length) return { fala: `${lista(semZ.map(x => nomeC(x.cli)))} deve, mas está sem WhatsApp no painel. Me diga o número.` };
+        const r = fila(com, 0, com.length); return { ...r, fala: `${com.length === 1 ? 'Uma cobrança' : `${com.length} cobranças`}${semZ.length ? `, fora ${lista(semZ.map(x => nomeC(x.cli)))}, sem WhatsApp` : ''}. ${r.fala}` };
+      },
+    },
+    lembrete: {
+      d: 'Cria um lembrete com dia e hora ("me lembra amanhã às 9 de ligar para o Paulo"). Aparece no celular e no notebook.', p: { texto: 'o que lembrar', dia: 'hoje, amanhã, sexta, 20/12 ou AAAA-MM-DD', hora: 'HH:MM, se ele disser', daqui_a_minutos: 'se ele disser "daqui a tanto", em minutos' }, req: ['texto'],
+      async f({ texto, dia: dd = '', hora: hh = '', daqui_a_minutos: dm = '' }) {
+        const tx = String(texto).trim().slice(0, 200); if (/senha|\bcvv\b|\bcpf\b/i.test(tx)) return { fala: 'Senha e documento eu não guardo, por segurança.' }; let q, min = parseInt(dm);
+        if (min > 0) q = local(new Date(Date.now() + min * 6e4)); else { let d = dia(dd, 1); const h = hora(hh); if (!d) return { fala: 'Para que dia?' }; if (hh && !h) return { fala: 'Que horas?' }; if (h && !dd && `${d}T${h}` <= agoraL()) d = addDays(d, 1); q = h ? `${d}T${h}` : d; if (q < agoraL().slice(0, q.length)) return { fala: 'Essa hora já passou. Para quando é?' }; }
+        const l = { id: novoId(), texto: tx, quando: q, em: new Date().toISOString() }; await salvaLemb(x => [...x, l]);
+        const dt = q.replace(/[-:]/g, ''), fim = q.length > 10 ? local(new Date(new Date(q).getTime() + 18e5)).replace(/[-:]/g, '') + '00' : addDays(q, 1).replace(/-/g, ''), url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(tx)}&dates=${q.length > 10 ? dt + '00' : dt}/${fim}`;
+        addMsg({ quem: 'sx', html: `<div class="feito"><b class="f-t">Lembrete</b>${lbtn(l)}<div class="conf-b2"><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">Pôr na Google Agenda</a></div><small class="mut">Eu aviso com o Sexta-feira aberto. Para tocar com tudo fechado, ponha na agenda.</small></div>` });
+        return { fala: `Combinado: ${tx}, ${quandoTx(q)}.` };
+      },
+    },
+    ver_lembretes: {
+      d: 'Mostra os lembretes que faltam fazer.', p: {},
+      f() { const l = lembs(); if (!l.length) return { fala: 'Nenhum lembrete.' }; addMsg({ quem: 'sx', html: `<div class="feito">${l.slice(0, 12).map(lbtn).join('')}</div>` }); return { fala: `${l.length === 1 ? 'Um lembrete' : l.length + ' lembretes'}: ${l.slice(0, 3).map(x => `${x.texto}, ${quandoTx(x.quando)}`).join('; ')}.` }; },
+    },
+    concluir_lembrete: {
+      d: 'Marca um lembrete como feito.', p: { texto: 'qual lembrete' }, req: ['texto'],
+      async f({ texto }) { const l = lembs(), n = sem(texto), x = l.find(y => sem(y.texto).includes(n)) || l.map(y => [y, n.split(/\s+/).filter(p => p.length > 3 && sem(y.texto).includes(p)).length]).sort((a, b) => b[1] - a[1]).find(y => y[1])?.[0]; if (!x) return { fala: 'Não achei esse lembrete.' }; await lembFeito(x.id); return { fala: `Feito: ${x.texto}.` }; },
+    },
     registrar_pagamento: {
       d: 'Dá baixa num pagamento que o Hangel RECEBEU de um cliente (mensalidade ou cobrança avulsa). Use quando ele disser que recebeu, que o cliente pagou, quitou, acertou, ou que pegou um produto (perfume, corte...) em troca da mensalidade. Não pergunte o valor: sem valor, é o que falta da cobrança.',
       p: { cliente: 'nome como ele falou', valor: 'só se ele disser quanto', forma: 'pix, dinheiro, cartao, transferencia ou troca; só se ele disser', produto: 'se foi em troca, o que ele pegou (ex.: perfume)', data: 'quando recebeu, se não foi hoje', mes: 'de que mês é, se ele disser', tudo: 'sim, se ele disser que pagou tudo o que devia' }, req: ['cliente'],
@@ -204,5 +265,5 @@ export function acoes({ S, R, BD, buscar, pedir, addMsg, abrirZap, render, demo,
     if (!c || !cli) return { fala: `${cli ? nomeC(cli) : 'Esse cliente'} ainda não tem pagamento registrado para dar recibo.` }; if (!cli.whatsapp) return { fala: `Não tenho o WhatsApp da ${nomeC(cli)}. Me diga o número que eu guardo.` };
     const t = R.msgRecibo(c); return pedir(`Recibo para ${nomeC(cli)}`, t, async () => { await abrirZap(cli.whatsapp, t, `Mandar recibo para ${nomeC(cli)}`); return 'Abri o recibo no WhatsApp. É só apertar enviar.'; });
   }
-  return { F, reciboDe };
+  return { F, reciboDe, lembs, lembFeito, lbtn };
 }
