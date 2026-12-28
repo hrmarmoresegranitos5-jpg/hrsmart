@@ -4,6 +4,7 @@ import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCur
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=6';
+import { erros } from './erros.js?v=1';
 import { conversas } from './conversas.js?v=8';
 import { cerebro } from './cerebro.js?v=6';
 import { sextaNoPainel } from './sexta.js?v=1';
@@ -218,7 +219,7 @@ function iniciar() {
   L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs');
   DB.listen('/licencas', arr => { S.lics = arr; render(); S.licsOk = 1; if (S._nuvem) setTimeout(checaTestes, 1500); });
   DB.listen('/barbearias', arr => { S.bars = arr; render(); });
-  setTimeout(() => { if (['#conversas', '#cerebro'].includes(location.hash)) abreHash(); else CV.carrega(); renovaPush(); }, 1200);
+  setTimeout(() => { if (['#conversas', '#cerebro', '#erros'].includes(location.hash)) abreHash(); else CV.carrega(); if (location.hash !== '#erros') ER.carrega(); renovaPush(); }, 1200);
   DB.listen('/convites', arr => { S.convites = arr; render(); });
   DB.listen('/mercadinhos', arr => { S.mercs = arr; render(); });
   DB.listen('/estudios', arr => { S.ests = arr; render(); });
@@ -269,7 +270,7 @@ function vInicio() {
   const sem7 = addDays(hoje(), 7), logo = abertas.filter(c => status(c).k !== 'atrasada' && c.venc <= sem7), logoV = logo.reduce((t, c) => t + aReceberDe(c), 0);
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
-  ${CB.bloco()}${NT.pergunta()}${blocoAvisos()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${CV.bloco()}${blocoVender()}${blocoEspaco(true)}${blocoInst()}
+  ${CB.bloco()}${ER.bloco()}${NT.pergunta()}${blocoAvisos()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${CV.bloco()}${blocoVender()}${blocoEspaco(true)}${blocoInst()}
   <div class="kpis">
     <div class="kpi hero"><small>Entra por mês</small><b>${brl(mrr)}</b><span>${perm ? `+ ${brl(perm)} em permuta · ` : ''}${ativos.length} cliente${ativos.length === 1 ? '' : 's'} ativo${ativos.length === 1 ? '' : 's'}</span></div>
     <div class="kpi"><small>Recebido em ${MES[+atual.slice(5) - 1]}</small><b class="ok">${brl(receb)}</b><span>${doMes.filter(c => status(c).k === 'paga').length} de ${doMes.length} mensalidades</span></div>
@@ -349,6 +350,7 @@ function vAjustes() {
     <button class="btn pri" data-act="salvarCfg">${I.check}Salvar</button>
     ${p.chave ? `<div class="pix-teste"><div class="qr">${qrSvg(pixCopiaCola({ ...p, valor: 1, txid: 'TESTE', descricao: 'Teste HR Smart' }))}</div><p class="mut">Teste: abra o app do banco e leia este QR de <b>R$ 1,00</b> (não precisa pagar). Confira se aparece o seu nome.</p></div>` : ''}
   </section>
+  <section class="card"><h3>${I.bell} Erros dos sistemas</h3><p class="mut">Se um sistema falhar no celular de um cliente, você fica sabendo.</p><button class="btn" data-act="erVer">Ver os erros</button></section>
   <section class="card"><h3>${I.bell} Avisos no celular</h3><p class="mut">${pushLigado() ? 'Ligados neste celular. Chegam com o aplicativo fechado e a tela apagada.' : 'Desligados neste celular.'}</p><button class="btn" data-act="notifVer">${pushLigado() ? 'Testar os avisos' : 'Ligar avisos'}</button></section>
   <section class="card"><h3>${I.bell} Lembrete dentro do sistema do cliente</h3><p class="mut">Nos clientes ligados a um sistema da HR Smart (ex.: a barbearia), quando a mensalidade estiver perto de vencer ou atrasada, o administrador de lá vê um aviso dentro do próprio sistema, com o QR Code do Pix e o botão "Já paguei". O atendente não vê.</p></section>
   ${instalado() ? '' : `<section class="card"><h3>${I.home} Aplicativo</h3><p class="mut">Instale no celular e no computador pra abrir o HR Smart como aplicativo.</p><button class="btn pri" data-act="instalar">Instalar o HR Smart</button></section>`}
@@ -1488,7 +1490,8 @@ ACT.vSetEt = async el => { await marcaP(el.dataset.id, { etapa: el.dataset.e });
 ACT.vNovo = () => formP(null);
 ACT.vEdit = el => formP(achaP(el.dataset.id));
 const CV = conversas({ S, $, esc, I, DB, ACT, sheet, shTop, fechar, toast, render, linhaTopo: topo, telZap, waLink, brl, hoje, addDays, novoId, slugB, SUG, SISTEMAS, formCli, gerar: gerarCobrancas, mesAdd, lojaDe, licDe, API: AVISOS_HR });
-const abreHash = () => { if (location.hash === '#conversas') { history.replaceState(null, '', location.pathname + location.search); ACT.cvIr(); } if (location.hash === '#cerebro') { history.replaceState(null, '', location.pathname + location.search); S.view = 'cerebro'; fechar(); render(); scrollTo(0, 0); } };
+const ER = erros({ S, esc, I, DB, ACT, sheet, shTop, toast, render, fechada: () => !sheetAberto(), API: AVISOS_HR });
+const abreHash = () => { if (location.hash === '#erros') { history.replaceState(null, '', location.pathname + location.search); ER.carrega().then(() => ACT.erVer()); } if (location.hash === '#conversas') { history.replaceState(null, '', location.pathname + location.search); ACT.cvIr(); } if (location.hash === '#cerebro') { history.replaceState(null, '', location.pathname + location.search); S.view = 'cerebro'; fechar(); render(); scrollTo(0, 0); } };
 addEventListener('hashchange', abreHash);
 const CB = cerebro({ S, $, esc, DB, I, ACT, IN, sheet, shTop, toast, topo, hoje, addDays, mesAdd, mesNome, MES, brl, brlK, status, aberta, aReceberDe, recebidoEm, cliDe, sobraTeste, lojaDe, licDe, deGraca, LK, checarLinks, AVISOS: AVISOS_HR, temAviso: pushLigado, fechar, telZap, waLink, dataCurta, API_LOJA: 'https://hrsmart.app.br/admin/painel' });
 const VD = vender({ S, $, esc, brl, I, DB, ACT, IN, sheet, shTop, fechar, toast, render, topo, hoje, addDays, dataCurta, novoId, mesAdd, mesNome, slugB, SEG: SEGMENTOS, ETAPAS, etapaNome, SUG, SISTEMAS, prospects, salva: salvaProspects, urlDe: urlProspect, telZap, waLink, gerar: gerarCobrancas, abrirCli, telLimpo, avulsas });

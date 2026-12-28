@@ -378,3 +378,5 @@ html, body { font-family: Archivo, system-ui, -apple-system, "Segoe UI", sans-se
   body #hrav { top: auto; bottom: 20px; left: auto; right: 20px; width: 420px; }
   body .hrav:not(.on), body .hrav.sai { transform: translateY(calc(100% + 40px)); }
 }
+/* Erros dos sistemas (js/erros.js) */
+.er-c { border-left: 4px solid var(--red); } .er { border-top: 1px solid var(--line); padding: 14px 0; } .er > b { display: block; font-size: 16px; } .er p { margin: 4px 0 6px; color: var(--tx2); } .er summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--tx2); } .er code { display: block; font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; background: var(--bg2); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; user-select: text; } .er .vp-b { margin: 0; } .er .btn { min-height: 44px; }

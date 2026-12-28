@@ -8,7 +8,7 @@ def troca(s, l):
         if a not in s: sys.exit('mudou em atelie/: ' + a[:90])
         s = s.replace(a, b)
     return s
-s = troca(L('atelie/index.html'), [('<meta charset="utf-8">', '<meta charset="utf-8"><script>window.HR_FOTOS = 1;</script>'), ('Sistema para ateliê · HR Smart', 'Fotos na nuvem · HR Smart'),
+s = troca(L('atelie/index.html'), [('data-app="atelie"', 'data-app="fotos"'), ('<meta charset="utf-8">', '<meta charset="utf-8"><script>window.HR_FOTOS = 1;</script>'), ('Sistema para ateliê · HR Smart', 'Fotos na nuvem · HR Smart'),
   ('Encomendas com medidas e provas, tecidos por metro, fotos na nuvem e posts prontos.', D), ('kit/previas/atelie.jpg', 'kit/previas/fotos.jpg'), ('<title>Ateliê · HR Smart</title>', '<title>Fotos na nuvem · HR Smart</title>'),
   ('apps/atelie-', 'apps/fotos-'), ('content="Ateliê"', 'content="Fotos"'), ('<b>Seu ateliê</b>', '<b>Fotos na nuvem</b>'), ('Entre para cuidar do seu ateliê.', 'Entre para ver suas fotos.'),
   ("sub: 'Seu sistema de ateliê'", "sub: 'Suas fotos na nuvem'"), ("'Ateliê Modelo'", "'Doce Modelo'"), ("sub: 'Costura sob medida e tecidos', cor: hex('#' + q.get('cor')) ? '#' + q.get('cor') : '#1a1512'", "sub: 'Fotos na nuvem', cor: hex('#' + q.get('cor')) ? '#' + q.get('cor') : '#8a4b2a'"), ("sub: 'Sistema para ateliê'", "sub: 'Fotos na nuvem'"), ("register('sw.js')", "register('sw.js')"), ('href="css/', 'href="../atelie/css/'), ('src="js/', 'src="../atelie/js/'), ('src="firebase-config.js', 'src="../atelie/firebase-config.js'), ('src="fotos-config.js', 'src="../atelie/fotos-config.js')])

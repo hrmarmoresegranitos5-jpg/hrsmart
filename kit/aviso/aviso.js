@@ -40,6 +40,7 @@
   window.HRAviso = {
     mostra: function (o) { if (o.id && ((atual && atual.o.id === o.id) || fila.some(function (q) { return q.id === o.id; }))) return; o.em = Date.now(); if (o.troca) { fila = fila.filter(function (q) { return !q.troca; }); fila.push(o); if (atual && atual.o.troca) return fecha(); } else fila.push(o); roda(); conta0(); },
     marca: function (m) {
+      if (m.nome) window.HR_LOJA = m.nome; // nome da loja no aviso de erros (kit/erros)
       var u = ''; try { u = m.logo ? new URL(m.logo, location.href).href : ''; } catch (e) { } padrao = u; var k = m.sistema + '|' + (m.nome || '') + '|' + u; if (guardada === k || !('caches' in window)) return Promise.resolve(); guardada = k;
       return (u ? quadra(u) : Promise.resolve('')).catch(function (e) { console.warn('logo do aviso', e); return ''; }).then(function (l) { return caches.open('hr-marca-' + m.sistema).then(function (c) { return c.put('./__marca', new Response(JSON.stringify({ nome: m.nome || '', logo: l }), { headers: { 'content-type': 'application/json' } })); }); }).catch(function (e) { console.warn('logo do aviso', e); });
     },
