@@ -32,6 +32,8 @@ const ATALHOS = {                                   // links curtos pra mandar n
 
 // Loja de verdade do Pedido Certo: qualquer endereço criado pelo painel abre sozinho (pedidocerto-worker, ligação PEDIDO). Enquanto ela não existe, vale a demonstração ou o site.
 const vistas = new Map();
+// Lojas com marca pronta (pedidocerto-worker/marcas.js): /<loja>/dono já responde antes de existir, e a loja nasce quando a HR Smart entra com o Gmail
+const NASCE = new Set(['barao', 'barao-treino']);
 async function temLoja(env, s) {
   if (!env.PEDIDO || !/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(s) || APPS.has(s) || BARBEARIAS[s] || ATALHOS[s]) return false;
   const v = vistas.get(s), t = Date.now(); if (v && t - v.em < (v.tem ? 6e5 : 15e3)) return v.tem; let tem = v ? v.tem : false;
@@ -94,6 +96,11 @@ export default {
     if (BARBEARIAS[p1]) return Response.redirect(`https://${p1}.hrsmart.app.br/`, 301);
     if (ATALHOS[p1] && partes.length <= 3) return Response.redirect('https://hrsmart.app.br' + ATALHOS[p1], 302);
     if (env.PEDIDO && p1 === 'admin') return partes.length === 2 ? Response.redirect('https://hrsmart.app.br/admin/', 301) : env.PEDIDO.fetch(req);   // criar e pausar lojas do Pedido Certo (só a HR Smart)
+    if (env.PEDIDO && NASCE.has(p1)) {
+      const r1 = partes.slice(2).join('/');
+      if (r1 === 'dono' || r1.startsWith('api/dono')) { const r = await env.PEDIDO.fetch(req); if (r.ok && req.method === 'POST') vistas.set(p1, { tem: true, em: Date.now() }); return r; }
+      if (/(^|;\s*)pc_eq=[a-f0-9]{64}/.test(req.headers.get('cookie') || '') && !(vistas.get(p1) || {}).tem) vistas.delete(p1);   // acabou de nascer: não espera o guardado vencer
+    }
     if (await temLoja(env, p1)) {
       if (partes.length === 2) return Response.redirect(`https://hrsmart.app.br/${p1}/${u.search}`, 301);
       if (LOJAS_PC[p1]?.sis && (partes[2] === 'sistema' || partes[2] === '' && u.searchParams.has('sistema'))) return Response.redirect(`https://hrsmart.app.br/pedidocerto/?loja=${p1}&sistema=1`, 302);   // a apresentação continua, em outro endereço

@@ -58,23 +58,23 @@
   function celulares() {
     if (!PC.lan) return modal('<h3>Ligar os celulares</h3><p>O notebook não está em nenhum Wi-Fi. Ligue no Wi-Fi do bar (não precisa ter internet) e abra o programa de novo.</p>');
     const eq = v => PC.linkEquipe.replace(/v=[a-z]+/, 'v=' + v), m = S.mesas.find(x => x.n === 5), l = [['Cliente', 'Cardápio da Mesa 5', linkMesa(m)], ['Garçom', 'Ana ou João', eq('garcom')], ['Dono', 'Vendas no celular', eq('painel')], ['Cozinha', 'Tablet ou TV', eq('cozinha')]];
-    modal(`<h3>Ligar os celulares</h3><p>Coloque o celular no <b>mesmo Wi-Fi do notebook</b> e aponte a câmera para o código.</p>${PIN}<div class="ex-qrs">${l.map(([a, b, u]) => `<div><b>${a}</b><small>${b}</small>${qrSVG(u)}</div>`).join('')}</div><p class="mut small">Não abriu? Na primeira vez o Windows pergunta se o programa pode usar a rede. Marque Redes privadas e permita.</p>`);
+    modal(`<h3>Ligar os celulares</h3><p>${NUV ? 'Aponte a câmera do celular para o código. Funciona em qualquer internet.' : 'Coloque o celular no <b>mesmo Wi-Fi do notebook</b> e aponte a câmera para o código.'}</p>${PIN}<div class="ex-qrs">${l.map(([a, b, u]) => `<div><b>${a}</b><small>${b}</small>${qrSVG(u)}</div>`).join('')}</div>${NUV ? '' : '<p class="mut small">Não abriu? Na primeira vez o Windows pergunta se o programa pode usar a rede. Marque Redes privadas e permita.</p>'}`);
   }
   function deVerdade() {
     modal('<h3>Começar a usar de verdade?</h3><p>Sai a noite de exemplo: mesas, pedidos, vendas, clientes e os PINs de teste. Você cria os PINs do bar na próxima tela.</p><p>O cardápio volta como veio, com os preços do bar. Uma cópia do que está aqui fica guardada.</p><button class="btn acc hr-bt3d" id="exVai" style="width:100%;min-height:52px">Começar de verdade</button><button class="btn" style="width:100%;min-height:52px;margin-top:8px" onclick="closeModal()">Continuar na noite de exemplo</button>');
     document.getElementById('exVai').onclick = async e => { const b = e.target; b.disabled = true; b.textContent = 'Preparando…'; try { const r = await fetch('api/de-verdade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); if (!r.ok) throw 0; ['sessionStorage', 'localStorage'].forEach(k => { try { window[k].clear(); } catch (x) { } }); location.href = '/'; } catch (x) { b.disabled = false; b.textContent = 'Não deu certo. Tentar de novo'; } };
   }
   function quadro() {
-    const d = document.createElement('div'); d.id = 'exQ'; d.className = 'noprint'; d.innerHTML = '<b>Noite de exemplo</b><button data-x="cel">Ligar os celulares</button><button data-x="nova">Recomeçar a noite</button><button data-x="ver">Usar de verdade</button>';
+    const d = document.createElement('div'); d.id = 'exQ'; d.className = 'noprint'; d.innerHTML = '<b>Noite de exemplo</b><button data-x="cel">Ligar os celulares</button><button data-x="nova">Recomeçar a noite</button>' + (NUV ? '' : '<button data-x="ver">Usar de verdade</button>');
     document.getElementById('demo') ? document.getElementById('demo').append(d) : document.body.append(d);
     d.onclick = e => { const x = e.target.dataset.x; if (x === 'cel') celulares(); if (x === 'nova') { noite(); toast('Noite de exemplo nova'); } if (x === 'ver') deVerdade(); };
     const s = document.createElement('style'); s.textContent = `#exQ{position:fixed;left:12px;bottom:14px;width:186px;z-index:61;display:grid;gap:8px;padding:12px;border-radius:16px;border:1px solid rgba(128,128,128,.35);background:#17171a;color:#f2f2f3;font-size:14px}#exQ button{min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}#exQ button:first-of-type{background:#f2f2f3;color:#17171a}
       @media(max-width:999px){#exQ{display:none}}.ex-qrs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:0 0 12px}.ex-qrs>div{background:#fff;color:#111;border-radius:16px;padding:12px;text-align:center;display:grid;justify-items:center}.ex-qrs small{color:#444}.ex-qrs svg{width:min(170px,100%);height:auto}`; document.head.append(s);
   }
   addEventListener('load', () => {
-    if (typeof S !== 'object' || !S || !S.exemplo || !PC || NUV) return;
-    if (!PC.notebook) return; quadro();
-    if (!S.exemploEm || Date.now() - S.exemploEm > 5 * HORA) { const w = setInterval(() => { if (pcIndo) return; clearInterval(w); noite(); }, 150); }   // aberto no dia seguinte: a noite recomeça, não fica com pedido de 20 horas
+    if (typeof S !== 'object' || !S || !S.exemplo || !PC || NUV && !PC.treino) return;
+    if (!PC.notebook && !(PC.treino && innerWidth >= 1000)) return; quadro();
+    if (!S.exemploEm || Date.now() - S.exemploEm > 5 * HORA) { const w = setInterval(() => { if (pcIndo || NUV && PCNuvem.espera()) return; clearInterval(w); noite(); }, 150); }   // aberto no dia seguinte: a noite recomeça, não fica com pedido de 20 horas
   });
   window.PCExemplo = { noite, celulares };
 })();
