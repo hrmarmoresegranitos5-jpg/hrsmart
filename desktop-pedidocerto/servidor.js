@@ -256,6 +256,8 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
         for (const k of ['pedidos', 'chamados', 'pagamentos', 'vendas', 'registro', 'reservas', 'espera', 'fones']) if (Array.isArray(n[k])) n[k] = []; n.clientes = {}; if (n.rascunhos) n.rascunhos = {};
         mudar(n);
       },
+      // programa de uma loja que já foi aberto sem a noite de exemplo: troca por ela (o main.js guarda a cópia antes)
+      virarExemplo() { if (!pronta) return; clearTimeout(gravarT); S = null; ver++; historico.clear(); fs.rmSync(arq, { force: true }); ini = { nome: pronta.nome, pin: '1234', ramo: pronta.ramo, marca: pronta.marca, exemplo: 1 }; fs.writeFileSync(arqIni, JSON.stringify(ini)); },
       fechar() { clearTimeout(gravarT); if (S) gravarAgora(); servidor.close(); },
     }));
   });

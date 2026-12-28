@@ -121,6 +121,17 @@ async function zerarTreino() {
   srv.zerar(); win.reload();
 }
 
+async function noiteDeExemplo() {
+  if (!licAtual || !licAtual.resumo().teste) return dialog.showMessageBox(win, { type: 'info', message: 'A noite de exemplo só abre durante o teste grátis.' });
+  const atual = srv.estado(); if (atual && atual.exemplo) return dialog.showMessageBox(win, { type: 'info', message: 'Você já está na noite de exemplo.' });
+  if (atual) {
+    const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancelar', 'Abrir a noite de exemplo'], defaultId: 0, cancelId: 0, title: 'Noite de exemplo', message: 'Trocar o que está aqui pela noite de exemplo?', detail: 'O que você já fez fica guardado e volta em "Restaurar uma cópia", na pasta copias.' });
+    if (r.response !== 1) return;
+    const c = path.join(pastaDados(), 'copias', 'antes-do-exemplo-' + Date.now() + '.json'); fs.mkdirSync(path.dirname(c), { recursive: true }); fs.writeFileSync(c, JSON.stringify(atual));
+  }
+  srv.virarExemplo(); await win.webContents.session.clearStorageData({ storages: ['localstorage'] }); win.loadURL(`http://localhost:${srv.porta()}/`);
+}
+
 function menu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: NOME, submenu: [
@@ -129,6 +140,7 @@ function menu() {
       { type: 'separator' },
       { label: 'Abrir a pasta dos dados', click: () => shell.openPath(pastaDados()) },
       { label: 'Restaurar uma cópia (backup)…', click: restaurar },
+      ...(pronta ? [{ label: 'Apresentar com uma noite de exemplo…', click: noiteDeExemplo }] : []),
       { label: 'Zerar o treino (apaga pedidos e vendas de teste)…', click: zerarTreino },
       { label: 'Importar cardápio do Anota AI (copie o link antes)…', click: importarDoAnota },
       { label: 'Trocar a chave dos celulares da equipe', click: async () => {

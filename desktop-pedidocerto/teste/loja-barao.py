@@ -45,6 +45,7 @@ with sync_playwright() as p:
     diz(d.evaluate("S.vendas.length===1&&Math.abs(S.vendas[0].total-37.4)<.01&&S.mesas[0].status==='livre'"),'conta paga: R$ 37,40 com os 10%'); d.evaluate("fechamentoDia()"); d.wait_for_timeout(300); t=d.inner_text('#mbox'); diz('banco' in t and 'confere sozinho' not in t,'fechamento manda conferir o Pix'); d.evaluate("closeModal()")
     manda('zerar'); d.wait_for_timeout(1200); diz(d.evaluate("!S.vendas.length&&!S.pedidos.length&&S.produtos.length===70&&S.garcons.length===1&&S.mesas[0].codigo")==cod,'zerar o treino: some a venda, ficam cardápio, garçom e QR')
     diz(not er,'sem erro nas telas',er[:4])
+    manda('exemplo'); d.goto(N); d.wait_for_selector('#exQ'); d.wait_for_timeout(2500); diz(d.evaluate("S.exemplo===1&&S.vendas.length>400&&S.garcons.length===2"),'loja já aberta também vira noite de exemplo pelo menu'); er.clear()
     r=manda('dias 14'); diz(r['permitido'],'dia 14: abre',r['ate']); r=manda('dias 20'); diz(not r['permitido'] and r['status']=='sem' and r['venceu'],'depois do prazo: pede liberação'); er.clear(); d.goto(N); d.wait_for_selector('[name=whatsapp]'); diz('terminou' in d.inner_text('h1'),'tela do prazo'); foto(d,'9-prazo')
     b.close()
 srv.kill(); print('Tudo certo' if not ruim else f'{ruim} erro(s)'); sys.exit(bool(ruim))
