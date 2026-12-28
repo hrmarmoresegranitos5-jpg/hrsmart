@@ -1,72 +1,45 @@
 # Fotos livres para os produtos do Barão Chopp Bar que estavam sem foto (Wikimedia Commons, só licença livre)
-hei | Heineken beer bottle
-hei2 | Heineken bottle glass table
-heizero | Heineken 0.0 bottle
-spaten | Spaten beer bottle
+hei | Heineken bottle
+heizero | Heineken 0.0
+spaten | Spaten Bier
 stella | Stella Artois bottle
-brahma | Brahma beer can
-brahma2 | cerveja Brahma
-amstel | Amstel beer can
-amstel2 | Amstel beer bottle
-longneck | beer bottle cold
-garibaldi | Campari orange cocktail
-gintrop | gin tonic orange cocktail
-sex | sex on the beach cocktail
-mule | Moscow mule cocktail
-mule2 | Moscow mule copper mug
-oldf | Old fashioned cocktail
-fitz | gin sour cocktail
-wsour | Whiskey sour cocktail
-csour | Campari cocktail glass
+longneck | beer bottles
+gintrop | gin tonic cocktail
+mule | Moscow mule
+fitz | gin cocktail lemon
+wsour | whiskey sour
 negroni | Negroni cocktail
-batida | strawberry milkshake glass
-batida2 | batida de coco drink
-redl | strawberry lemonade glass
-soda | Italian soda drink
-megab | churrasco porção carne macaxeira
-megab2 | grilled meat platter sausage
-caldo | caldo de feijão
+redl | strawberry lemonade
+soda | Italian soda
+megab | churrasco misto
+caldo | caldinho feijão
 caldo2 | bean soup bowl
 pastel | pastel frito
-pastel2 | pastel brasileiro
-kibe | quibe frito
-kibe2 | fried kibbeh
-frango | frango a passarinho
-frango2 | fried chicken pieces plate
+kibe | kibbeh fried
+frango | frango à passarinho
 queijo | queijo coalho
-queijo2 | grilled halloumi
 abac | grilled pineapple
-abac2 | abacaxi fatias
-picanha | picanha churrasco
-espeto | espetinho churrasco
-espeto2 | beef skewer grill
-efra | chicken skewer grill
-slar | orange juice glass
+abac2 | pineapple slices
+espeto | churrasquinho espeto
+espeto2 | beef skewers grill
+efra | chicken skewers
 sgoi | guava juice
 sace | acerola juice
-sace2 | red juice glass
-coco | coconut water glass
-coco2 | água de coco
-lata | soda cans
+sace2 | strawberry juice glass
+coco | coconut water
+lata | soft drink cans
 coca | Coca-Cola bottle
 guarana | Guaraná Antarctica
 pepsi | Pepsi bottle
-h2oh | lemon soda bottle
-redbull | Red Bull can
-agua | mineral water bottle
+h2oh | lemon water bottle
+agua | bottled water
 aguag | sparkling water glass
 buch | Buchanan's whisky
-oldpar | Old Parr whisky
-jack | Jack Daniel's bottle
+oldpar | Old Parr
 red | Johnnie Walker Red Label
-cachaca | cachaça garrafa
-cachaca2 | cachaça bottles
-ball | Ballantine's whisky
-bw | Black & White whisky
-whisky | whisky glass bottle
+cachaca | cachaça bottles
+whisky | whisky glass
 campari | Campari bottle
-paratudo | liqueur bottle bitter
-vinho | red wine bottle glass
-vinho2 | wine bottle
-casillero | Casillero del Diablo
-vinho3 | red wine glass
+paratudo | herbal liqueur bottle
+vinho | red wine bottle
+casillero | Casillero del Diablo wine
