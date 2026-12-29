@@ -10,6 +10,7 @@ import { CONFIG, chavesGoogle, conferirToken } from './login.js';
 import { adminHR, limpaDados, apelido, RESERVADO } from './painel-hr.js';
 import { MARCAS } from './marcas.js';
 import { mp, cobranca, vale as valePix, alvo, lanca, VALE } from './pix.js';
+import { ajusta, chama as chamaEnsaio, movimento, confere, resultado, vista } from './hr.js';
 import { semDono, emMovimento, comecaEnsaio, voltaEnsaio, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom, numeroLivre } from './regras.js';
 import { Diario, Indice, NADA, baseDe, parteEquipe, partePublica, parteCliente, ecoCliente, afetados, visaoRapida, comEco } from './envio.js';
 const { merge3 } = mesclar, { dif, vazio, comCh, ch, obj, juntaDif, baseDaVolta } = nuvem;
@@ -93,7 +94,7 @@ async function tela(r, env, u, req) {
   const M = MARCAS[d.pc.loja], og = (p, v) => { html = html.replace(new RegExp(`(<meta (?:property|name)="${p}" content=")[^"]*`), (_, a) => a + esc(v)); };   // prévia do link no WhatsApp com a loja, não com o Pedido Certo
   og('og:site_name', d.nome); og('og:title', 'Cardápio · ' + d.nome); og('og:description', M && M.desc || 'Veja o cardápio e faça o seu pedido.'); og('description', M && M.desc || 'Veja o cardápio e faça o seu pedido.');
   if (M) { og('og:image', d.pc.lan + M.previa); html = html.replace('href="icons/app-180.png"', `href="${M.icone}180.png"`).replace('href="icons/app-192.png"', `href="${M.icone}192.png"`); }
-  const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SEG, ...(d.pc.treino || d.pc.ensaio ? { 'X-Frame-Options': 'SAMEORIGIN' } : {}) }); /* loja de treino mostra os celulares da equipe dentro da própria tela (palco.js) */ if (d.pc.equipe) h.set('x-equipe', '1');   // só a tela da equipe pode ser guardada no aparelho (equipe-sw.js)
+  const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SEG, ...(d.pc.treino ? { 'X-Frame-Options': 'SAMEORIGIN' } : {}) }); /* loja de treino mostra os celulares da equipe dentro da própria tela (palco.js) */ if (d.pc.equipe) h.set('x-equipe', '1');   // só a tela da equipe pode ser guardada no aparelho (equipe-sw.js)
   for (const c of r.headers.getSetCookie()) h.append('Set-Cookie', c);
   return new Response(req.method === 'HEAD' ? null : html, { headers: h });
 }
@@ -143,6 +144,7 @@ async function doPainel(req, env, u) {
     const l = Object.entries(await livro.livro()).slice(0, 60); return J({ lojas: await Promise.all(l.map(async ([loja, x]) => ({ loja, nome: x.nome, pausada: !!x.pausada, ...await de(loja).numeros().catch(() => ({ erro: 1 })) }))) }, 200, h);
   }
   const s = String(d.loja || ''); if (!SLUG.test(s) || !await de(s).tem()) return J({ erro: 'Loja não encontrada' }, 404, h);
+  if (d.acao === 'abrir' && await de(s).soDono()) return J({ erro: 'Esta loja já está em uso: só o dono entra. Os ajustes são na Visita, no Sexta-feira.' }, 409, h);
   if (d.acao === 'abrir') { const r = await de(s).trocarDono(); return J({ abrir: `${base}/${s}/equipe/${r.dono}?n=HR%20Smart` }, 200, h); }
   if (d.acao === 'ativar' || d.acao === 'pausar') { if (d.acao === 'ativar' && !await de(s).aberta()) return J({ erro: 'Abra a loja e confira antes de colocar no ar' }, 409, h); const r = await de(s).situacao(d.acao === 'pausar'); await livro.livro({ loja: s, pausada: d.acao === 'pausar' }); return J(r, 200, h); }
   return J({ erro: 'ação' }, 404, h);
@@ -196,7 +198,7 @@ export class Loja extends DurableObject {
   }
   mostra(c) { return !this.S ? this.S : c.eq ? c.papel === 'dono' ? this.S : semDono(this.S) : visaoRapida(this.S, this.ix, c); }
   mudar(novo) {
-    if (novo === this.S) return; const velho = this.S, d = dif(velho, novo, 1); if (velho && vazio(d)) return;
+    if (novo === this.S) return; if (novo.ens) novo = confere(novo); const velho = this.S, d = dif(velho, novo, 1); if (velho && vazio(d)) return;
     const de = this.ver; this.ver++;
     try { this.grava(velho, novo, d); } catch (e) { this.ver = de; throw e; }
     if (velho && d.velhos.canceladas && d.m.canceladas.s && novo.arq) for (const x of d.m.canceladas.s) this.sql.exec("DELETE FROM velho WHERE k='vendas' AND i=?", x.id + '@' + x.em);   // venda antiga cancelada sai do arquivo também
@@ -278,7 +280,7 @@ export class Loja extends DurableObject {
   async quem(req) {
     const c = cookies(req), r = { cli: /^[a-f0-9]{32}$/.test(c.pc_cli || '') ? c.pc_cli : '', mesa: /^[A-Z0-9]{2,8}$/.test(c.pc_mesa || '') ? c.pc_mesa : '' };
     if (r.cli) r.cli = (await resumo('cli' + r.cli)).slice(0, 24); // o pedido guarda só o resumo: ver o pedido não dá o acesso
-    if (/^[a-f0-9]{64}$/.test(c.pc_eq || '')) { const s = this.sql.exec('SELECT id,nome,papel,visto FROM sessao WHERE h=?', await resumo(c.pc_eq)).toArray()[0]; if (s) { r.eq = true; r.papel = s.papel; r.sid = s.id; if (s.papel === 'dono' && s.nome === 'HR Smart') r.hr = true; if (Date.now() - s.visto > 36e5) this.sql.exec('UPDATE sessao SET visto=? WHERE id=?', Date.now(), s.id); } else r.caiu = true; }
+    if (/^[a-f0-9]{64}$/.test(c.pc_eq || '')) { const s = this.sql.exec("SELECT id,papel,visto FROM sessao WHERE h=? AND papel<>'hr'", await resumo(c.pc_eq)).toArray()[0]; if (s) { r.eq = true; r.papel = s.papel; r.sid = s.id; if (Date.now() - s.visto > 36e5) this.sql.exec('UPDATE sessao SET visto=? WHERE id=?', Date.now(), s.id); } else r.caiu = true; }
     return r;
   }
   // janela que anda: conta a atual e a parte da anterior que ainda vale. Não guarda uma lista por aparelho
@@ -313,7 +315,8 @@ export class Loja extends DurableObject {
       return new Response(null, { status: 302, headers: { Location: base + '#m/' + (ok ? cod : 'x'), 'Cache-Control': 'no-store', ...(ok ? { 'Set-Cookie': this.biscoito('pc_mesa', cod, loja, 21600) } : {}) } });
     }
     if (rota === 'dono') return this.telaDono(u, loja, ip, base);
-    if (rota === 'api/dono' && req.method === 'POST') { const d = await corpo(req, 1e4); if (d.hr && (await this.quem(req)).hr) return J({ ok: true, abra: !this.S }); return this.entrarDono(d, loja, ip); }   // o ensaio pelo app da HR Smart reaproveita o acesso deste aparelho
+    if (rota === 'api/dono' && req.method === 'POST') return this.entrarDono(await corpo(req, 1e4), loja, ip);
+    if (rota === 'api/hr' && req.method === 'POST') return this.portaHR(req, loja, ip);
     if (rota === 'api/dono/pronto' && req.method === 'POST') return this.donoPronto(await corpo(req, 1e3), await this.quem(req));
     if (rota.startsWith('equipe/')) return this.entrar(req, u, loja, rota.slice(7), ip, base);
     if (rota === 'api/pix/aviso') return this.pixRota(req, rota, {}, u, loja, ip);
@@ -323,7 +326,7 @@ export class Loja extends DurableObject {
       if (pausada && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está fora do ar no momento. Fale com a loja.</p>`, 503);
       if (!this.S && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está sendo preparado. Volte em breve.</p>`);
       const h = { 'x-tela': '1' }; if (!c.cli && !c.eq) { const n = sorteia(16); c.cli = (await resumo('cli' + n)).slice(0, 24); h['Set-Cookie'] = this.biscoito('pc_cli', n, loja, 15552000); }
-      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ...(MARCAS[loja] ? { forte: 1 } : {}), ver: this.ver, estado: this.mostra(c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: { ...this.meta('inicio'), ...(MARCAS[loja] ? { marca: MARCAS[loja] } : {}) } } : {}), ...(pausada ? { pausada: 1 } : {}), ...(c.hr && this.S && u.searchParams.has('ensaio') ? { ensaio: 1 } : {}), ...((MARCAS[loja] || {}).treino && c.papel === 'dono' ? { treino: 1 } : {}) };
+      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ...(MARCAS[loja] ? { forte: 1 } : {}), ver: this.ver, estado: this.mostra(c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: { ...this.meta('inicio'), ...(MARCAS[loja] ? { marca: MARCAS[loja] } : {}) } } : {}), ...(pausada ? { pausada: 1 } : {}), ...((MARCAS[loja] || {}).treino && c.papel === 'dono' ? { treino: 1 } : {}) };
       return J({ pc, nome: this.S ? this.S.loja.nome : this.meta('nome') }, 200, h);
     }
     if (c.caiu) return J({ erro: 'desconectado' }, 401, { 'Set-Cookie': this.biscoito('pc_eq', '', loja, 0) });
@@ -351,7 +354,6 @@ export class Loja extends DurableObject {
       this.sql.exec('INSERT INTO aviso(ep,sid,cli,sub,em) VALUES(?,?,?,?,?) ON CONFLICT(ep) DO UPDATE SET sid=excluded.sid,cli=excluded.cli,sub=excluded.sub,em=excluded.em', d.sub.endpoint, c.eq ? c.sid : '', c.eq ? '' : c.cli, JSON.stringify({ endpoint: d.sub.endpoint, keys: { p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth }, ...(c.eq && d.quem ? { quem: String(d.quem).slice(0, 40) } : {}), ...(c.eq && d.pausa ? { pausa: 1 } : {}), ...(c.eq && d.dono ? { dono: 1 } : {}) }), Date.now()); return J({ ok: true });
     }
     if (rota === 'api/cupom') { if (this.segura('cc' + (c.cli || c.sid || ip), 15, 6e5) || (this.naMesa(c) ? this.segura('cm' + ip, 600, 6e5) : this.segura('c' + ip, 15, 6e5))) return J({ erro: 'Aguarde um pouco' }, 429); return J({ cupom: this.S ? achaCupom(this.S, u.searchParams.get('c')) : null }); }
-    if (rota === 'api/ensaio' && req.method === 'POST') { if (!c.hr) return J({ erro: 'O ensaio é feito pela HR Smart' }, 403); if (this.segura('en' + c.sid, 20, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429); return this.ensaio(await corpo(req, 1e5)); }
     if (rota === 'api/equipe') {
       if (c.papel !== 'dono') return J({ erro: 'só o dono' }, 403);
       if (req.method === 'POST') {
@@ -385,16 +387,16 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     if (this.segura('d' + ip, 10, 6e5)) return J({ erro: 'Muitas tentativas. Aguarde alguns minutos.' }, 429);
     const email = await conferirToken(String(d.token || ''), this.env.CHAVES_LOGIN_TESTE ? JSON.parse(this.env.CHAVES_LOGIN_TESTE) : await chavesGoogle());
     // a HR Smart (admins do painel) entra em qualquer loja com o próprio Gmail; na loja com marca pronta, é ela quem faz nascer
-    const dono = email && this.existe && email === this.meta('emailDono'), hr = email && (!dono || !!d.hr) && (await adminHR(String(d.token), this.env)).email === email;
+    const dono = email && this.existe && email === this.meta('emailDono'), hr = email && !dono && (await adminHR(String(d.token), this.env)).email === email;
     if (!dono && !hr) return J({ erro: 'Este Gmail não tem acesso a esta loja.' }, 403);
     const M = MARCAS[loja];
+    if (hr && this.S && !this.S.exemplo) return J({ erro: 'Esta loja já está em uso: só o dono entra. A HR Smart faz os ajustes pelo app dela.' }, 403);   // vendas, clientes e pagamentos são do dono (pedido do Hangel, 29/12)
     if (!this.existe) {
       await this.criar({ loja, nome: M.nome, ramo: M.ramo }); this.meta('chaveDono', null); if (M.treino) this.meta('inicio', { nome: M.nome, ramo: M.ramo, pin: 'BARAO123', exemplo: 1 }); else this.meta('semPin', 1);
       await this.env.LOJA.get(this.env.LOJA.idFromName('_livro')).livro({ loja, nome: M.treino ? M.curto : M.nome, em: Date.now() });
     }
     if (this.cheia()) return J({ erro: 'Aparelhos demais. Desconecte os antigos.' }, 403);
-    if (d.hr && !hr) return J({ erro: 'Só a HR Smart abre por aqui.' }, 403);
-    return J({ ok: true, abra: !this.S, pin: !!this.meta('semPin') && !this.S, gmail: !!hr && !(M && M.treino) && !this.meta('emailDono') }, 200, { 'Set-Cookie': this.biscoito('pc_eq', await this.novaSessao(hr ? 'HR Smart' : 'Dono', 'dono'), loja, 31536000) });
+    return J({ ok: true, pin: !!this.meta('semPin') && !this.S, gmail: !!hr && !(M && M.treino) && !this.meta('emailDono') }, 200, { 'Set-Cookie': this.biscoito('pc_eq', await this.novaSessao(hr ? 'HR Smart' : 'Dono', 'dono'), loja, 31536000) });
   }
   // primeira entrada: o PIN do dono e, se já souber, o Gmail dele. Trocar o Gmail depois continua só no /admin/
   donoPronto(d, c) {
@@ -414,7 +416,7 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     if (!papel) return HTML('Link vencido', '<h1>Este link não vale mais</h1><p>Peça um link novo ao dono da loja.</p>', 403);
     if (req.method !== 'POST') { const c = await this.quem(req); if (c.eq && (c.papel === 'dono' || papel === 'equipe')) return new Response(null, { status: 302, headers: { Location: base + '#v=' + v } }); // já ligado
       return HTML('Ligar aparelho', `<h1>Ligar este aparelho</h1><p>${esc(this.meta('nome'))} · ${papel === 'dono' ? 'acesso do dono' : 'acesso da equipe'}. O dono pode desconectar quando quiser.</p><form method="post"><label for="n">Nome do aparelho</label><input id="n" name="n" maxlength="30" required value="${esc((u.searchParams.get('n') || '').slice(0, 30))}" placeholder="Ex.: celular da Ana" autocomplete="off"><button>Ligar</button></form>`); }
-    const f = await req.formData(), nome = String(f.get('n') || '').trim().slice(0, 30).replace(/^hr smart$/i, '') || 'Aparelho';   // esse nome é só de quem entrou com o Gmail da HR Smart
+    const f = await req.formData(), nome = String(f.get('n') || '').trim().slice(0, 30) || 'Aparelho';
     if (this.cheia()) return HTML('Limite', '<h1>Aparelhos demais</h1><p>Desconecte os antigos em QR e apps da equipe.</p>', 403);
     const t = await this.novaSessao(nome, papel);
     if (papel === 'dono') this.meta('chaveDono', null); // o link do dono liga um aparelho só
@@ -448,6 +450,24 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     return J({ ver: this.ver, ...(t2 ? { dif: parteEquipe(this.S, comEco(t2, d.dif), this.ix, !d.p, c.papel !== 'dono') } : { estado: this.mostra(c) }), ...(trocas.length ? { trocas } : {}) });
   }
   // ensaio da equipe: cópia inteira antes, e a volta no fim. A cópia do ensaio fica guardada até o próximo, para o caso de ter entrado venda de verdade
+  /* A HR Smart ajusta a loja e comanda o ensaio sem receber vendas, clientes nem pagamentos (hr.js). O acesso fica num cookie próprio, não mexe no aparelho da loja e vale 12 horas */
+  async portaHR(req, loja, ip) {
+    const d = await corpo(req, 2e4), ck = cookies(req).pc_hr || ''; let s = /^[a-f0-9]{64}$/.test(ck) ? this.sql.exec("SELECT id,em FROM sessao WHERE h=? AND papel='hr'", await resumo(ck)).toArray()[0] : null, h = {};
+    if (s && Date.now() - s.em > 432e5) s = null;
+    if (!s) {
+      if (!d.token) return J({ erro: 'entrar' }, 401); if (this.segura('hr' + ip, 20, 6e5)) return J({ erro: 'Muitas tentativas. Aguarde alguns minutos.' }, 429);
+      const email = await conferirToken(String(d.token), this.env.CHAVES_LOGIN_TESTE ? JSON.parse(this.env.CHAVES_LOGIN_TESTE) : await chavesGoogle()); if (!email || (await adminHR(String(d.token), this.env)).email !== email) return J({ erro: 'Este Gmail não é da HR Smart.' }, 403);
+      for (const x of this.sql.exec("SELECT id FROM sessao WHERE papel='hr' AND em<?", Date.now() - 432e5).toArray()) this.tiraSessao(x.id); if (this.cheia()) return J({ erro: 'Aparelhos demais nesta loja. O dono precisa desconectar os antigos.' }, 403);
+      const t = await this.novaSessao('HR Smart', 'hr'); s = { id: 'novo' }; h = { 'Set-Cookie': this.biscoito('pc_hr', t, loja, 43200) };
+    }
+    const ver = () => vista(this.S, { gmail: this.meta('emailDono') }), sim = x => J({ ok: true, ...x, v: ver() }, 200, h), nao = (erro, c = 409) => J({ erro }, c, h); if (!d.acao) return sim();
+    if (this.segura('ha' + loja, 240, 6e5)) return nao('Aguarde um pouco.', 429); if (!this.S) return nao('A loja ainda não foi aberta.');
+    if (d.acao === 'ajusta') { const r = ajusta(this.S, String(d.k || ''), d.v); if (r.erro) return nao(r.erro, 400); this.mudar(r.estado); return sim(); }
+    if (d.acao === 'gmail') { const e = String(d.v || '').trim().toLowerCase(); if (this.meta('emailDono')) return nao('O Gmail do dono já está ligado.'); if (!MAIL.test(e)) return nao('Confira o Gmail do dono.', 400); this.meta('emailDono', e); return sim(); }   // só enquanto não tem; depois ninguém troca por aqui
+    if (d.acao === 'comecar' || d.acao === 'acabar') { const r = this.ensaio(d); return r.ok ? sim() : new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', ...h } }); }
+    if (d.acao === 'chama' || d.acao === 'pedidos') { if (!this.S.ens) return nao('O ensaio já terminou.'); const r = d.acao === 'chama' ? chamaEnsaio(this.S, typeof d.nome === 'string' ? d.nome : '') : movimento(this.S, d.n === 8 ? 8 : 3, numeroLivre); if (r.erro) return nao(r.erro); this.mudar(r.estado); return sim({ n: r.n }); }
+    return nao('ação', 404);
+  }
   ensaio(d) {
     if (!this.S) return J({ erro: 'Abra a loja primeiro' }, 409); this.sql.exec('CREATE TABLE IF NOT EXISTS ensaio(k TEXT, n INTEGER, v TEXT, PRIMARY KEY(k,n)) WITHOUT ROWID');
     const poe = (k, S) => { const s = JSON.stringify(S); this.sql.exec('DELETE FROM ensaio WHERE k=?', k); for (let n = 0; n * PARTE < s.length; n++) this.sql.exec('INSERT INTO ensaio(k,n,v) VALUES(?,?,?)', k, n, s.slice(n * PARTE, (n + 1) * PARTE)); };
@@ -457,7 +477,7 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     }
     if (d.acao !== 'acabar' || !this.S.ens) return J({ erro: 'O ensaio já terminou' }, 409);
     const l = this.sql.exec("SELECT v FROM ensaio WHERE k='antes' ORDER BY n").toArray(); if (!l.length) return J({ erro: 'Não achei a cópia da loja. Avise a HR Smart e não apague nada' }, 409);
-    const antes = JSON.parse(l.map(x => x.v).join('')), rel = obj(d.rel) && JSON.stringify(d.rel).length < 2e4 ? d.rel : null; this.ctx.storage.transactionSync(() => poe('ensaio', this.S)); this.mudar(voltaEnsaio(antes, this.S, rel)); return J({ ok: true });
+    const antes = JSON.parse(l.map(x => x.v).join('')), rel = resultado(this.S); this.ctx.storage.transactionSync(() => poe('ensaio', this.S)); this.mudar(voltaEnsaio(antes, this.S, rel)); return J({ ok: true });
   }
   doCliente(d, c, ip) {
     if (!c.cli) return J({ erro: 'Recarregue a página e tente de novo.' }, 403); if (!this.S) return J({ erro: 'vazia' }, 409);
@@ -554,6 +574,7 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
 
   tem() { return this.existe; }
   aberta() { return !!this.S; }
+  soDono() { return !!this.S && !this.S.exemplo && !!this.meta('emailDono'); }
   vazia() { return this.existe && !this.S && !this.sql.exec('SELECT COUNT(*) n FROM sessao').one().n; }
   // troca o Gmail e desconecta os aparelhos do dono anterior
   async trocarEmail(e) { if (!this.existe) return { erro: 'Loja não existe' }; if (this.meta('emailDono') !== e) { this.meta('emailDono', e); this.meta('chaveDono', null); for (const x of this.sql.exec("SELECT id FROM sessao WHERE papel='dono'").toArray()) { this.tiraSessao(x.id); this.derruba(x.id); } } return { ok: true }; }

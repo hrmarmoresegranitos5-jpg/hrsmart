@@ -2,12 +2,13 @@
 // e, quando ele pede o relatório, monta texto numerado + imagens com legenda e abre o "Compartilhar" para mandar ao Claude.
 // Guarda primeiro neste aparelho (IndexedDB hrsm-visita, funciona sem internet). O texto vai também para /hrsm/config.visitas; as fotos ficam só no aparelho em que foram tiradas.
 import { esc, novoId } from '../../barbearia/js/core.js?v=72';
+import { lojaHR } from './loja-hr.js?v=1';
 const DIA = 864e5, MAX = 9;   // o Android aceita até 10 arquivos por vez no Compartilhar
-const PROIBIDO = /\b(senha|pin|cvv|cpf|token)\b.{0,30}?\b(?=[^\s]*\d)[^\s]{4,}/i;
+const PROIBIDO = /\b(senha|pin|cvv|cpf|token)\b.{0,30}?\b(?=[^\s]*\d)[^\s]{4,}|\bchave\b.{0,12}\bpix\b.{0,30}?[^\s]*\d[^\s]{5,}|\b\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{1,7}\b/i;
 // clientes com material pronto: o que abrir na frente dele e o que perguntar
 const B = 'https://hrsmart.app.br/';
-const KITS = [{ re: /bar[aã]o/i, bid: 'barao', nome: 'Barão Chopp Bar', sis: 'Pedido Certo · bar', pasta: 'pedidocerto/ (loja barao)', links: [['Apresentar com a noite de exemplo', B + 'barao-treino/dono', 1], ['Abrir o sistema dele', B + 'barao/dono'], ['Ver o cardápio do cliente', B + 'barao']], ensaio: 'barao', exemplo: 'barao-treino',
-  perg: ['Quantas mesas o bar tem?', 'Nomes dos garçons e de quem fica no caixa', 'Pedidos da cozinha na TV ou na impressora?', 'Marca da maquininha e as taxas dela', 'Contas do mês: aluguel, luz, fornecedor, banda', 'Como cada um da equipe recebe?', 'Tamanhos do caldo e sabores das latas', 'Quantas doses saem de cada garrafa?', 'Preço combinado e dia do vencimento'] }];
+const KITS = [{ re: /bar[aã]o/i, bid: 'barao', nome: 'Barão Chopp Bar', sis: 'Pedido Certo · bar', pasta: 'pedidocerto/ (loja barao)', links: [['Apresentar com a noite de exemplo', B + 'barao-treino/dono', 1], ['Abrir o sistema dele', B + 'barao/dono'], ['Ver o cardápio do cliente', B + 'barao']], loja: 'barao', exemplo: 'barao-treino', dono: 'o Hugo',
+  perg: ['Quem fica no caixa?', 'Vai ter TV ou impressora na cozinha?', 'Tamanhos do caldo e o que muda no preço', 'Quantas doses saem de cada garrafa?', 'Preço combinado e dia do vencimento'] }];
 const PERG = ['O que mais toma tempo no dia a dia?', 'O que ele sentiu falta no sistema?', 'Quem vai usar, e em qual aparelho?'];
 const PASTA = [[/unha|sobrancelha|est[uú]dio/i, 'unhas/'], [/barbear/i, 'barbearia/'], [/padaria|mercad/i, 'mercadinho/'], [/pedido certo|bar\b|lanch|restaur/i, 'pedidocerto/'], [/celular|iphone/i, 'celulares/'], [/marmor/i, 'marmoraria/'], [/ateli/i, 'atelie/'], [/provedor|internet/i, 'provedor/']];
 
@@ -46,7 +47,7 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
   /* ---- anotar ---- */
   async function anota(texto, o = {}) {
     const v = o.cli || atual(); if (!v) return null; await carrega(); texto = String(texto || '').trim();
-    if (PROIBIDO.test(texto)) return { erro: 'Senha, PIN e documento eu não guardo. O cliente digita direto no sistema.' };
+    if (PROIBIDO.test(texto)) return { erro: 'Senha, PIN, documento, cartão e chave Pix eu não guardo. O cliente digita direto no sistema.' };
     const n = { id: 'v' + novoId(), cli: { id: v.id, nome: v.nome, bid: v.bid || '', sis: v.sis || '' }, em: now(), texto: texto.slice(0, 1500), q: o.q || '', fotos: (o.fotos || []).map(f => f.id) };
     if (o.fotos?.length) await tx(['fotos'], 'readwrite', t => { o.fotos.forEach(f => t.objectStore('fotos').put({ id: f.id, b: f.b })); }); for (const f of o.fotos || []) urls[f.id] = f.u;
     notas.push(n); await grava(n); return n;
@@ -62,7 +63,7 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
     const l = doCli(v), k = kit(v), m = l.filter(n => !n.q), r = l.filter(n => n.q), pasta = k?.pasta || PASTA.find(([re]) => re.test(v.sis || ''))?.[1]; let f = 0; const num = n => { const a = n.fotos.map(() => ++f); return a.length ? ` [${a.length > 1 ? 'fotos' : 'foto'} ${a.join(', ')}]` : ''; }, dt = new Date().toLocaleDateString('pt-BR');
     const falta = perguntas(v).filter(q => !l.some(n => n.q === q)), fora = l.reduce((a, n) => a + (n.fora || 0), 0);
     return [`Relatório da visita · ${v.nome} · ${dt}`, `Sistema: ${v.sis || 'não informado'}${v.bid ? ` (código ${v.bid})` : ''}${pasta ? `, pasta ${pasta} do repositório hrsmart` : ''}`, '',
-      ...(m.length ? ['MELHORIAS E PROBLEMAS (faça nesta ordem):', ...m.map((n, i) => `${i + 1}. ${n.texto || 'Veja a foto'}${num(n)}`), ''] : []), ...(r.length ? ['RESPOSTAS DO CLIENTE:', ...r.map(n => `• ${n.q} ${n.texto}${num(n)}`), ''] : []), ...(falta.length ? ['AINDA FALTA PERGUNTAR:', ...falta.map(q => `• ${q}`), ''] : []), ...(fora ? [`Atenção: ${fora} ${fora > 1 ? 'fotos ficaram' : 'foto ficou'} em outro aparelho.`, ''] : []),
+      ...(m.length ? ['MELHORIAS E PROBLEMAS (faça nesta ordem):', ...m.map((n, i) => `${i + 1}. ${n.texto || 'Veja a foto'}${num(n)}`), ''] : []), ...(r.length ? ['RESPOSTAS DO CLIENTE:', ...r.map(n => `• ${n.q} ${n.texto}${num(n)}`), ''] : []), ...(k?.loja && HR.jaFeitos(k.loja).length ? ['JÁ MUDEI PELO APP (não precisa fazer):', ...HR.jaFeitos(k.loja).map(t => `• ${t}`), ''] : []), ...(falta.length ? ['AINDA FALTA PERGUNTAR:', ...falta.map(q => `• ${q}`), ''] : []), ...(fora ? [`Atenção: ${fora} ${fora > 1 ? 'fotos ficaram' : 'foto ficou'} em outro aparelho.`, ''] : []),
       'O número da foto está escrito embaixo de cada imagem. Faça tudo, me mostre os prints e diga o que ficou pendente.'].join('\n');
   }
   async function imagens(v) {
@@ -100,7 +101,8 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
       <label class="fld"><span>Outra loja</span></label><div class="linha"><input id="vsO" maxlength="50" placeholder="Nome da loja" autocomplete="off"><button class="btn" data-act="vsOutra">Começar</button></div></section></div>`; }
     const l = doCli(v), m = l.filter(n => !n.q), ant = doCli(v, 1), k = kit(v), ps = perguntas(v), falta = ps.filter(q => !l.some(n => n.q === q)), nf = l.reduce((a, n) => a + n.fotos.length, 0); if (l.length) setTimeout(() => prepara(v).catch(() => { }), 300);
     return `<div class="vis"><header class="topo"><div><h1>${esc(v.nome)}</h1><p>${l.length ? `${l.length} ${l.length > 1 ? 'anotações guardadas' : 'anotação guardada'}${nf ? ` · ${nf} foto${nf > 1 ? 's' : ''}` : ''}` : 'Nada anotado ainda'}</p></div><button class="btn sm" data-act="vsTroca">Trocar cliente</button></header>
-      ${k ? `<div class="vis-lk">${k.links.map(([t, u, p]) => `<a class="btn ${p ? 'pri' : ''}" href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}${k.ensaio ? '<button class="btn vis-en" data-act="vsEnsaio">Ensaio com a equipe</button>' : ''}</div>` : ''}
+      ${k ? `<div class="vis-lk">${k.links.map(([t, u, p]) => `<a class="btn ${p ? 'pri' : ''}" href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}${k.loja ? '<button class="btn vis-en" data-act="vsEnsaio">Ensaio com a equipe</button>' : ''}</div>` : ''}
+      ${k?.loja ? HR.secao(k.loja, { dono: k.dono, sug: numMesas(l) }) : ''}
       <section class="card vis-nova"><h2>${V.q ? esc(V.q) : 'O que melhorar?'}</h2><textarea id="vsT" rows="3" maxlength="1500" placeholder="${V.q ? 'O que ele respondeu' : 'Escreva, cole um print ou use o microfone do teclado'}">${esc(V.rasc)}</textarea>
         ${V.fotos.length ? `<div class="vis-ft">${V.fotos.map((f, i) => `<span><img src="${f.u}" alt="Foto ${i + 1}"><button data-act="vsMenos" data-i="${i}" aria-label="Tirar a foto ${i + 1}">${I.x}</button></span>`).join('')}</div>` : ''}
         <div class="vis-ac">${window.SextaNativo ? '<p class="mut">Para pôr fotos, abra a Sexta-feira pelo sistema da HR Smart.</p>' : escolheFoto}<button class="btn pri" data-act="vsGuarda">${I.check}Guardar</button></div>${V.q ? '<button class="btn sm ghost" data-act="vsLivre">Voltar para as melhorias</button>' : ''}</section>
@@ -109,6 +111,7 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
       ${l.length ? `<section class="card vis-fim"><button class="btn pri full" data-act="vsManda">${I.send}Mandar o relatório pro Claude</button><button class="btn full" data-act="vsCopia">${I.copy}Copiar só o texto</button>${V.mandou === v.id ? `<div class="vis-ok"><p>Chegou no Claude?</p><button class="btn pri" data-act="vsArq">${I.check}Chegou, pode arquivar</button></div>` : ''}</section>` : ''}
       ${ant.length ? `<details class="card"><summary>Já mandadas (${ant.length})</summary>${ant.slice(-30).reverse().map(linha).join('')}<button class="btn sm" data-act="vsVolta">Trazer a última visita de volta</button></details>` : ''}</div>`;
   }
+  const HR = lojaHR({ DB, demo, toast, I }), numMesas = l => { for (const n of [...l].reverse()) { const m = /mesas/i.test(n.q) ? /^\D{0,20}(\d{1,3})\b/.exec(n.texto) : /\b(?:tem|são|sao|coloc\w+|p[oô]e|p[oô]r|muda\w* para|com)\s+(\d{1,3})\s+mesas\b/i.exec(n.texto); if (m && +m[1] >= 1 && +m[1] <= 200) return +m[1]; } return 0; };
   const ACT = {
     vsIr: el => { const c = [...clientes(), ...abertos()].find(x => x.id === el.dataset.id); if (c) { limpa(); comeca(c); render(); scrollTo(0, 0); } },
     vsOutra: () => { const t = document.querySelector('#vsO').value.trim(); if (!t) return toast('Escreva o nome da loja', 'erro'); limpa(); comeca([...clientes(), ...abertos()].find(c => nomeK(c.nome) === nomeK(t)) || { id: 'x-' + sem(t).replace(/[^a-z0-9]+/g, '-'), nome: t }); render(); },
@@ -118,7 +121,7 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
     vsGuarda: async () => {
       if (!V.rasc.trim() && !V.fotos.length) return toast('Escreva algo ou ponha uma foto', 'erro'); if (V.indo) return; V.indo = 1;
       try {
-        if (V.ed) { const n = notas.find(x => x.id === V.ed); if (PROIBIDO.test(V.rasc)) return toast('Senha, PIN e documento eu não guardo', 'erro'); if (V.fotos.length) await tx(['fotos'], 'readwrite', t => { V.fotos.forEach(f => t.objectStore('fotos').put({ id: f.id, b: f.b })); }); V.fotos.forEach(f => { urls[f.id] = f.u; }); n.texto = V.rasc.trim(); n.fotos = [...n.fotos, ...V.fotos.map(f => f.id)]; await grava(n); }
+        if (V.ed) { const n = notas.find(x => x.id === V.ed); if (PROIBIDO.test(V.rasc)) return toast('Senha, PIN, documento, cartão e chave Pix eu não guardo', 'erro'); if (V.fotos.length) await tx(['fotos'], 'readwrite', t => { V.fotos.forEach(f => t.objectStore('fotos').put({ id: f.id, b: f.b })); }); V.fotos.forEach(f => { urls[f.id] = f.u; }); n.texto = V.rasc.trim(); n.fotos = [...n.fotos, ...V.fotos.map(f => f.id)]; await grava(n); }
         else { const r = await anota(V.rasc, { q: V.q, fotos: V.fotos }); if (r?.erro) return toast(r.erro, 'erro'); }
         limpa(); render(); toast('Guardado', 'ok');
       } catch (e) { console.error(e); toast(e?.name === 'QuotaExceededError' ? 'O celular está sem espaço. Mande o relatório e arquive' : 'Não guardou. Tente de novo', 'erro'); } finally { V.indo = 0; }
@@ -126,18 +129,10 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
     vsMuda: el => { if (V.rasc.trim() || V.fotos.length) return toast('Guarde a anotação aberta primeiro', 'erro'); const n = notas.find(x => x.id === el.dataset.id); V.ed = n.id; V.q = n.q; V.rasc = n.texto; render(); const t = document.querySelector('#vsT'); t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); },
     vsTira: async el => { if (el.dataset.certo !== '1') { el.dataset.certo = '1'; el.classList.add('certo'); el.textContent = 'Apagar?'; setTimeout(() => { if (el.isConnected) { el.dataset.certo = ''; el.classList.remove('certo'); el.innerHTML = I.x; } }, 3000); return; } await tira(notas.find(x => x.id === el.dataset.id)); render(); toast('Apagado', 'ok'); },
     vsVer: async el => { const d = document.createElement('dialog'); d.className = 'vis-ver'; const im = new Image(); im.alt = 'Foto'; im.src = urls[el.dataset.id] || ''; const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Fechar'; b.onclick = () => d.close(); d.onclose = () => d.remove(); d.append(im, b); document.body.append(d); d.showModal(); },
-    vsEnsaio: () => ensaio(kit(atual()).ensaio),
+    vsEnsaio: () => { const v = atual(), k = kit(v); HR.ensaio(k.loja, k.exemplo, async t => { await anota(t, { cli: v }); render(); }); },
     vsManda: () => manda(atual()), vsCopia: async () => { try { await navigator.clipboard.writeText(texto(atual())); toast('Texto copiado', 'ok'); } catch { toast('Não deu para copiar', 'erro'); } },
-    vsArq: async () => { const e = now(); for (const n of doCli(atual())) { n.env = e; await grava(n); } V.mandou = ''; render(); toast('Visita arquivada', 'ok'); }, vsVolta: async () => { const a = doCli(atual(), 1), u = Math.max(...a.map(n => n.env)); for (const n of a.filter(n => n.env === u)) { n.env = 0; await grava(n); } render(); toast('Voltou', 'ok'); },
+    vsArq: async () => { const e = now(); for (const n of doCli(atual())) { n.env = e; await grava(n); } V.mandou = ''; if (kit(atual())?.loja) HR.limpa(kit(atual()).loja); render(); toast('Visita arquivada', 'ok'); }, vsVolta: async () => { const a = doCli(atual(), 1), u = Math.max(...a.map(n => n.env)); for (const n of a.filter(n => n.env === u)) { n.env = 0; await grava(n); } render(); toast('Voltou', 'ok'); },
   };
-  /* ensaio da equipe: o app da HR Smart entra na loja com o mesmo Gmail e mostra só o comando do ensaio (pedidocerto/ensaio.js) */
-  async function ensaio(loja) {
-    const v = atual(), k = kit(v), ex = loja === k.exemplo; if (demo()) return toast('No modo de exemplo o ensaio não abre', 'erro'); if (!navigator.onLine) return toast('O ensaio precisa de internet', 'erro');
-    let j; try { const r = await fetch(`/${loja}/api/dono`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: await DB.token(), hr: 1 }) }); j = await r.json().catch(() => ({})); if (!r.ok) throw Error(j.erro || 'Não consegui entrar na loja'); } catch (e) { return toast(e.message === 'Failed to fetch' ? 'Sem ligação com a loja. Tente de novo' : e.message, 'erro'); }
-    const d = document.createElement('dialog'); d.className = 'vis-ens'; d.setAttribute('aria-label', 'Ensaio com a equipe');
-    d.innerHTML = `<header><b>Ensaio com a equipe${ex ? ' · loja de exemplo' : ''}</b><button class="ib" data-f aria-label="Fechar">${I.x}</button></header>${j.abra ? `<div class="vis-ab"><h2>A loja ainda não foi aberta</h2><p>${ex ? 'Toque em “Apresentar com a noite de exemplo” uma vez e volte aqui.' : 'Toque em “Abrir o sistema dele”, crie o PIN com o dono e cadastre garçons e mesas. Depois volte aqui.'}</p>${ex ? '' : '<button class="btn pri" data-ex>Ver com a loja de exemplo</button>'}</div>` : `<iframe src="/${loja}/?ensaio" title="Ensaio com a equipe" allow="clipboard-write"></iframe>`}`;
-    d.onclick = e => { if (e.target.closest('[data-f]')) d.close(); else if (e.target.closest('[data-ex]')) { d.close(); ensaio(k.exemplo); } }; d.onclose = () => d.remove(); document.body.append(d); d.showModal();
-  }
   const limpa = () => { V.rasc = ''; V.fotos = []; V.q = ''; V.ed = ''; };
   document.addEventListener('change', e => { if (e.target.matches?.('[data-vis-f]')) { const l = [...e.target.files]; e.target.value = ''; if (l.length) poeFotos(l); } });
   addEventListener('paste', e => { const l = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type)); if (!l.length) return; e.preventDefault(); poeFotos(l); });
