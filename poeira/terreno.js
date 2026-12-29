@@ -22,9 +22,9 @@ const Mec_solo=(c,m,i,x,z,alt,v,dx,dz)=>{const o=c.so||(c.so={af:[0,0,0,0],cav:[
  const fora=sm(w*.95,w+3.5,N.d),tr=Terra.sulco&&N.d<w*1.3?min(1,Terra.sulco(-N.u,s,w)):0,prof=o.A?max(0,o.A.y-alt):0,umi=o.A?1-sm(.05,.6,alt-o.A.y):0;
  const mole=are*clamp(max(o.fo,.8*fora)+.34*(1-.6*tr)+.3*(vn(x/7,z/7)-.5),.08,1)*(1-.7*umi),cg=clamp(c.carga??1,.3,1.8),toca=!c.to||c.to[i];
  const s0=mole*.19*PRESSAO[m.mod]*(c.murcho?.6:1)*cg**.7*mix(1,.36,sm(4,22,va))+(1-are)*(.006+.008*(1-tr))+(prof>0?.03:0);
- if(toca&&(c.pt||0)>1.5&&mole>.22&&R.z<0)o.cav[i]+=(c.murcho?.0016:.0052)*mole*(.35+sm(.5,.9,mole))*min(1.4,c.pt/5);o.cav[i]=min(.24,o.cav[i]*(1-min(.2,va*.0045)));
- const pre=va>1.5?max(0,-Terra.em(x+dx*.5,z+dz*.5))*.9:0,tot=max(s0,pre+s0*.2)+o.cav[i];o.ex[i]=max(s0*.2,s0-pre)+o.cav[i];o.af[i]+=(tot-o.af[i])*min(1,.12+va*.02);o.ag[i]=prof;o.mole[i]=mole;
- const fu_=c.fura?.[i]||c.furoR===i?1:0;if(fu_)o.ex[i]+=.045;o.mu[i]=(fu_?.7:1)*mix(mix(.88,1.05,tr)*(1-.13*costela(s)*(1-fora)),1-.1*mole,are)*(prof>.03?.8:1+.07*umi*are);
+ if(toca&&(c.pt||0)>1.5&&mole>.22&&R.z<0)o.cav[i]+=(c.murcho?.0016:.0052)*mole*(.35+sm(.5,.9,mole))*min(1.4,c.pt/5);o.cav[i]=min(c.murcho||c.semCova?.05:.24,o.cav[i]*(1-min(.2,va*.0045)));
+ const pre=va>1.5?max(0,-Terra.em(x+dx*.5,z+dz*.5))*.9:0,tot=max(s0,pre+s0*.2)+o.cav[i];o.ex[i]=max(s0*.2,s0-pre)+o.cav[i];o.af[i]+=(tot-o.af[i])*min(1,.12+va*.02);o.ag[i]=prof;o.mole[i]=mole;const ba=o.A?.lama&&prof>0?min(1,prof/.12):0;o.lama=i?max(o.lama,ba):ba;o.ex[i]+=ba*mix(.3,.13,sm(1.5,7,va));
+ const fu_=c.fura?.[i]||c.furoR===i?1:0;if(fu_)o.ex[i]+=.045;o.mu[i]=(fu_?.7:1)*mix(mix(.88,1.05,tr)*(1-.13*costela(s)*(1-fora)),1-.1*mole,are)*(ba?mix(1,.68,ba):prof>.03?.8:1+.07*umi*are);
  if(toca){const p=o.pa[i],d=p?Math.hypot(x-p[0],z-p[1]):9;if(d>3)o.pa[i]=[x,z];else if(d>.09){const ex=(x-p[0])/d,ez=(z-p[1])/d,lg=(R.larg||(m.duas?.1:m.mod=='quad'?.15:.18)),n=Math.ceil(d/.13),fu=o.af[i],mol=max(umi>.4?umi*.8:0,(c.molh||0)*.9,are*.25*min(1,fu*8));if(prof<=.02||are<.5)for(let k=1;k<=n;k++)Terra.pisa(mix(p[0],x,k/n),mix(p[1],z,k/n),ex,ez,lg,fu,fu*mix(.25,.62,are),mol);p[0]=x;p[1]=z}}else o.pa[i]=null;
  return o.af[i]+fu_*.055};
 // Travessia: onda calculada numa malha de 32 m, com espuma e barro levantado
