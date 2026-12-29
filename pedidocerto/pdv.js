@@ -3,6 +3,7 @@
    (vendido: 1, para não somar de novo ao entregar). Também lança na mesa ou comanda. Liga em Configurações › Funções (módulo pdv). */
 (function () {
   'use strict';
+  const escreve = () => /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') && !!document.activeElement.closest('#mbox');   // a pessoa já escolheu um campo da janela: não puxa o cursor
   const GUARDA = 'pc_pdv', $$ = s => document.querySelector(s), r2 = v => Math.round(v * 100) / 100, sem = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const D = ui.pdv = Object.assign({ cart: [], cat: '', q: '', esp: [], desc: 0, y: 0, falta: 0 }, (() => { try { return JSON.parse(SS.getItem(GUARDA)) || {}; } catch (e) { return {}; } })()); D.q = ''; D.cat = D.cat || 'top';
   const guarda = () => { try { SS.setItem(GUARDA, JSON.stringify({ cart: D.cart, esp: D.esp, desc: D.desc })); } catch (e) { } };
@@ -99,7 +100,7 @@
       <div class="pv-fs">${F.map(([t], i) => `<button data-pv="forma" data-i="${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg><b>${t}</b><kbd>F${i + 1}</kbd></button>`).join('')}</div>${pix ? '<button class="btn" data-pv="qr" style="width:100%;margin-top:8px">Mostrar o QR do Pix</button><div id="pvQr"></div>' : ''}
       <div class="pv-px"><label class="hr-chave-l pv-pr"><span>Mandar para o preparo<small>Aparece na cozinha e no bar, já pago</small></span><input type="checkbox" class="hr-chave3d" id="pvP" ${pg.prep ? 'checked' : ''}></label><div id="pvNo" ${pg.prep ? '' : 'hidden'}><input id="pvN" maxlength="24" autocomplete="off" aria-label="Nome para chamar" placeholder="Nome para chamar (se quiser)" value="${esc(pg.nome)}"></div></div>
       <button class="lnk pv-dc" data-pv="desc">${desc() ? 'Mudar o desconto' : window.PCAtend && PCAtend.livre('desc') ? 'Dar desconto (o dono recebe o aviso)' : 'Dar desconto (pede o PIN do dono)'}</button></div>`);
-    setTimeout(() => { const v = $$('#pvV'); if (v) { v.focus(); v.select(); } }, 60);
+    setTimeout(() => { const v = $$('#pvV'); if (v && !escreve()) { v.focus(); v.select(); } }, 60);
   }
   const num = t => { const s = String(t || '').replace(/[^\d.,]/g, ''); return r2(+(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s) || 0); };
   document.addEventListener('input', e => { if (e.target.id === 'pvN') pg.nome = e.target.value; if (e.target.id !== 'pvV') return; const v = num(e.target.value), d = r2(v - resta()), t = $$('#pvTr'); t.textContent = d > 0 ? 'Troco: ' + brl(d) : d < 0 ? 'Fica faltando ' + brl(-d) : 'Valor certo'; t.classList.toggle('sim', d > 0); });
@@ -162,7 +163,7 @@
     nota: d => { const v = $$('#pvV'); v.value = (+d.v).toFixed(2).replace('.', ','); v.dispatchEvent(new Event('input', { bubbles: true })); v.focus(); v.select(); }, mais: d => poe(d.id), menos: d => muda(+d.i, -1), soma: d => muda(+d.i, 1), cat: d => { D.cat = d.k; D.q = ''; D.y = 0; render(); }, falta: () => { D.falta = D.falta ? 0 : 1; render(); }, limpaq: () => { D.q = ''; render(); foco(); },
     limpa: () => { const c = D.cart, x = D.desc; zera(); render(); toast('Venda limpa. Para voltar, F7'); D.esp.push({ cart: c, desc: x, t: r2(c.reduce((a, i) => a + itemTotal(i), 0) - x) }); D.esp = D.esp.slice(-6); render(); },
     lo: d => { lo[d.k] = d.k === 'c' ? (lo.c ? 0 : 1) : d.k === 'f' && lo.f === d.v ? '' : d.v; vendas({ fica: 1 }); }, receber, procura: () => foco(), mesa, vendas, dia: () => fechamentoDia(), zap: () => GA.atZap(), ultimo: () => { if (temItem()) { D.cart.pop(); if (!D.cart.length) D.desc = 0; render(); } },
-    qtd: () => { if (!temItem()) return; const i = D.cart[D.cart.length - 1]; modal(`<h3>Quantidade</h3><p class="mut">${esc(i.nome)}</p><input id="pvI" inputmode="numeric" value="${i.qtd}" aria-label="Quantidade" style="font-size:24px;text-align:center"><button class="btn acc hr-bt3d" data-pv="qtdok" style="width:100%;margin-top:12px">Pronto</button>`); setTimeout(() => { const e = $$('#pvI'); if (e) { e.focus(); e.select(); } }, 60); },
+    qtd: () => { if (!temItem()) return; const i = D.cart[D.cart.length - 1]; modal(`<h3>Quantidade</h3><p class="mut">${esc(i.nome)}</p><input id="pvI" inputmode="numeric" value="${i.qtd}" aria-label="Quantidade" style="font-size:24px;text-align:center"><button class="btn acc hr-bt3d" data-pv="qtdok" style="width:100%;margin-top:12px">Pronto</button>`); setTimeout(() => { const e = $$('#pvI'); if (e && !escreve()) { e.focus(); e.select(); } }, 60); },
     qtdok: () => { const i = D.cart[D.cart.length - 1], n = Math.round(+$$('#pvI').value); if (!i || !(n >= 1 && n <= 99)) return toast('Digite de 1 a 99'); const fe = faltaEstoque([...D.cart.slice(0, -1), { ...i, qtd: n }]); if (fe) return toast(fe); i.qtd = n; closeModal(); render(); },
     espera: () => { if (!D.cart.length) return D.esp.length ? A.volta({ i: D.esp.length - 1 }) : toast('Nenhuma venda para guardar'); D.esp.push({ cart: D.cart, desc: D.desc, t: total() }); D.esp = D.esp.slice(-6); zera(); render(); toast('Venda em espera'); },
     volta: d => { const e = D.esp.splice(+d.i, 1)[0]; if (!e) return; if (D.cart.length) D.esp.push({ cart: D.cart, desc: D.desc, t: total() }); D.cart = e.cart; D.desc = e.desc || 0; render(); },
@@ -182,6 +183,6 @@
     const q = e.target.id === 'pdvQ'; if (q && e.key === 'Enter') { e.preventDefault(); if (!D.q.trim()) return; const p = lista().l.find(p => !p.esgotado); return p ? poe(p.id) : toast('Nada com esse nome'); } if (q && e.key === 'Escape') { D.q = ''; render(); return; }
     if (!q && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && /[\p{L}\d]/u.test(e.key) && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) foco();   // começou a digitar: vai para a busca
   });
-  window.PCPdv = { topo, on, tela, aqui, vendas };
+  window.PCPdv = { som, topo, on, tela, aqui, vendas };
   if (aqui()) render();   // a primeira tela é desenhada antes deste arquivo chegar
 })();

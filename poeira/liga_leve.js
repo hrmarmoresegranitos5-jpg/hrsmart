@@ -1,5 +1,6 @@
 // Adversários leves: de longe a lataria e o piloto viram uma peça só, de 3 mil triângulos (veiculo_lpickup, lbuggy, lutv, lmoto, lquad); de perto entra a lataria inteira com roda mais leve.
 // v2: a sombra do carro do jogador sai da mesma peça leve (o desenho dele não muda). Volta à sombra inteira com porta aberta ou piloto fora.
+// v3: na câmera de fora o carro do jogador usa a roda leve (3.200 triângulos em vez de 6.700); a menos de 4,6 m da câmera, na batida e na qualidade alta volta a completa.
 // Aproveita o detalheRival do jogo: quando ele desliga a sombra do adversário distante, a peça leve entra.
 // Carregar DEPOIS de liga_utv4.js e liga_quad4.js e ANTES de jogo.js. Sem os arquivos dos modelos não muda nada.
 {for(const m of['pickup','buggy','utv','moto','quad'])MODELOS['veiculo_l'+m]='modelos/veiculo_l'+m+'.json';
@@ -19,15 +20,17 @@
   g.setAttribute('position',new THREE.BufferAttribute(q,3));g.setIndex(ix);g.computeBoundingSphere();return g};
  let meu=null;
  const poeSombra=(o,p)=>{const k=p.mod+p.num,aberto=p.mod=='moto'||p.mod=='quad';if(!GS[k]){const L=Glb.no('l'+p.mod,'c'+p.num,'#fff','#fff');if(!L)return;GS[k]=forma(L,aberto,.02)}
-  const S=[soSombra(GS[k])],gr=new Set(),pil=new Set();o.corpo.add(S[0]);for(const r of o.rodas){const g=rodaDe(r.w.geometry,p.mod);if(!g)continue;let f=WS.get(g[1]);if(!f)WS.set(g[1],f=forma(g[1],0,.005));const m=soSombra(f);r.w.add(m);S.push(m);r.w.traverse(e=>e!==m&&gr.add(e))}
+  const S=[soSombra(GS[k])],gr=new Set(),pil=new Set();o.corpo.add(S[0]);const RD=[];for(const r of o.rodas){const g=rodaDe(r.w.geometry,p.mod);if(!g)continue;RD.push([r.w,r.w.geometry,g[0]]);let f=WS.get(g[1]);if(!f)WS.set(g[1],f=forma(g[1],0,.005));const m=soSombra(f);r.w.add(m);S.push(m);r.w.traverse(e=>e!==m&&gr.add(e))}
   const semR=S.length<5&&S.length<o.rodas.length+1;if(aberto&&o.piloto)o.piloto.g.traverse(e=>pil.add(e));
   const cheias=new Set();let leve=null,cont=0;
-  const ve=()=>{const fora=[o.piloto,...o.gente||[]].some(t=>t&&!t.g.visible)||(o.portas||[]).some(t=>Math.abs(t.g.rotation.y)>.12),l=!fora;
+  // roda: troca só quando a câmera muda de lugar; se outra peça do jogo pôs uma roda diferente, não mexe
+  let rl=0;const V=new THREE.Vector3(),roda_=cam=>{if(!cam||!RD.length)return;const d=o.g.getWorldPosition(V).distanceTo(cam.position),l=d>(rl?4.6:5.2)&&!(window.NIVEL&&NIVEL()>1)&&!window.JOGO?.AC?1:0;if(l===rl)return;rl=l;for(const[w,c,v]of RD)if(w.geometry===(l?c:v))w.geometry=l?v:c};
+  const ve=cam=>{roda_(cam);const fora=[o.piloto,...o.gente||[]].some(t=>t&&!t.g.visible)||(o.portas||[]).some(t=>Math.abs(t.g.rotation.y)>.12),l=!fora;
    if(l&&(leve!==l||cont++%20==0))o.g.traverse(e=>{if(e.castShadow&&!e.sLeve&&!pil.has(e)&&!(semR&&gr.has(e))){cheias.add(e);e.castShadow=false}});
    if(!l&&leve!==l)for(const e of cheias)e.castShadow=true;if(leve!==l){leve=l;for(const m of S)m.castShadow=l}};
   o.sombraLeve=S;meu={o,ve}};
  // antes de cada quadro confere se a sombra leve ainda vale
- addEventListener('load',()=>{const a0=animaMaq;animaMaq=function(o,...a){const r=a0(o,...a);if(meu&&o===meu.o){let c=o.g;while(c.parent)c=c.parent;if(c.isScene&&!c.sLeve_){c.sLeve_=1;const b0=c.onBeforeRender;c.onBeforeRender=function(...x){b0?.apply(this,x);if(meu.o.g.parent)meu.ve()}}}return r}});
+ addEventListener('load',()=>{const a0=animaMaq;animaMaq=function(o,...a){const r=a0(o,...a);if(meu&&o===meu.o){let c=o.g;while(c.parent)c=c.parent;if(c.isScene&&!c.sLeve_){c.sLeve_=1;const b0=c.onBeforeRender;c.onBeforeRender=function(...x){b0?.apply(this,x);if(meu.o.g.parent)meu.ve(x[2])}}}return r}});
  maquina=function(p,minha){const o=maquina0(p,minha);if(minha&&o.t303&&Glb.tem('l'+p.mod)){poeSombra(o,p);return o}if(minha||!o.t303||!Glb.tem('l'+p.mod))return o;const k=p.mod+p.num,L=far[k]||(far[k]=Glb.no('l'+p.mod,'c'+p.num,'#fff','#fff'));if(!L)return o;
   for(const r of o.rodas){const g=rodaDe(r.w.geometry,p.mod);if(g){r.w.geometry=g[0];r.leve=[g[1],r.w.material]}}
   const b=o.corpo.children[0],perto=b.geometry,rod=new Set();for(const r of o.rodas)r.w.traverse(e=>rod.add(e));let sombra=b.castShadow,longe=false;
