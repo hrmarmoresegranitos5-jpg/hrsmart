@@ -60,7 +60,20 @@ try:
     # HR Smart libera
     ok(post('/hr',{'k':'teste:qualquer@x.com'})[0]==403,'só a HR Smart libera provedor');ok(post('/minhas',{'k':'lixo'})[0]==401,'sem login não responde nada')
     h=ap('hr@teste.com',390,844,1,'?hr');h.wait_for_selector('[data-hrf]');h.fill('[name=nome]','Rede Teste');h.fill('[name=dono]','Paulo Lima');h.fill('[name=email]','Dono@x.com');T(h,'[data-hrf] .b');h.wait_for_selector('text=Rede Teste liberado');foto(h,'hr-painel');ok('dono@x.com' in h.inner_text('#en'),'provedor criado pelo painel da HR');post('/hr',{'k':'teste:hr@teste.com','ac':'nova','nome':'Outra Rede','email':'outro@x.com'})
-    f=ap('ninguem@x.com');f.wait_for_selector('text=Falta liberar');ok(True,'e-mail de fora não entra')
+    # teste grátis: cadastra e entra; o servidor conta o prazo
+    f=ap('ninguem@x.com',390,844,1);f.wait_for_selector('[data-tst]');foto(f,'t0-cadastro');ok(f.locator('#ld').count()==0,'e-mail de fora não vê nenhum provedor, só o cadastro')
+    f.fill('[name=nome]','Net do Sertão');f.fill('[name=dono]','Rita Alves');f.fill('[name=zap]','123');f.fill('[name=cidade]','Remanso');f.check('[name=aceite]');T(f,'[data-tst] .b.p');w(f,900);ok('WhatsApp' in f.inner_text('.en-e'),'WhatsApp errado é recusado')
+    f.fill('[name=zap]','(74) 99999-0001');T(f,'[data-tst] .b.p');f.wait_for_selector('#prazo',timeout=15000);foto(f,'t1-dentro');ok('faltam 7 dias' in f.inner_text('#prazo'),'cadastrou, entrou na hora, com 7 dias')
+    t2=lambda m,z,**k:post('/teste',{'k':'teste:'+m,'nome':'Net do Sertão','dono':'Zé Lima','zap':z,'cidade':'Remanso','aceite':True,**k})
+    ok(t2('ninguem@x.com','74999990002')[0]==409 and t2('outro@x.com','74 99999-0001')[0]==409,'um teste por e-mail e por WhatsApp');ok(t2('sem@x.com','74999990003',aceite=False)[0]==400 and post('/teste',{'k':'lixo'})[0]==401,'sem aceite ou sem login não começa')
+    r=t2('cinco@x.com','74999990004');ok(r[1].get('slug')=='net-do-sertao-2','nome repetido não mistura os provedores');t2('seis@x.com','74999990005');lim=t2('sete@x.com','74999990006')[0];print('   limite por internet:',lim)
+    ok(post('/hr',{'k':'teste:ninguem@x.com','ac':'prazo','slug':'net-do-sertao'})[0]==403,'cliente não estica o próprio prazo')
+    m=post('/hr',{'k':'teste:hr@teste.com','ac':'prazo','slug':'net-do-sertao'})[1];ok(espera(f,"/faltam 14 dias/.test(document.querySelector('#prazo')?.innerText||'')"),'mais 7 dias pelo painel chega na hora')
+    h2=ap('hr@teste.com',390,844,1,'?hr');h2.wait_for_selector('text=Teste grátis até');foto(h2,'t2-painel');h2.context.close()
+    # acabou o prazo (servidor de teste)
+    ok(post('/hr',{'k':'teste:hr@teste.com','ac':'prazo','slug':'net-do-sertao','vence':1})[0]==200 and espera(f,"/teste terminou/.test(document.querySelector('#en')?.innerText||'')"),'acabou o prazo: sistema pausa na hora');foto(f,'t3-acabou')
+    f.reload();ok(espera(f,"/teste terminou/.test(document.querySelector('#en')?.innerText||'')",12000),'abrir de novo continua pausado')
+    post('/hr',{'k':'teste:hr@teste.com','ac':'prazo','slug':'net-do-sertao','fixo':True});f.reload();ok(espera(f,"window.PROV&&PROVR_BASE.no()&&!document.querySelector('#en')&&!document.querySelector('#prazo')",15000) and B(f,'empresa.nome')=='Net do Sertão','virou cliente: volta com os dados e sem prazo');f.context.close()
     # dono, primeiros passos
     d=ap('dono@x.com');d.wait_for_selector('#passos',timeout=15000);foto(d,'1-comece');tx=d.inner_text('body');ok('emonstra' not in tx and 'exemplo' not in tx.lower(),'começa vazio, sem nada de demonstração');ok('versão ' in (d.locator('#ld [data-hrselo]').inner_text() or '') and J(d,"HR_LOJA")=='Rede Teste','selo com a versão, e o aviso de erro sabe qual provedor é');J(d,"fetch('https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev/erro',{method:'POST',mode:'no-cors',body:'{}'}).catch(()=>0)");ok(d.locator('#ld [data-v="p/atendente"],#ld [data-v="p/vender"],#ld [data-v="p/ligacoes"]').count()==0,'menu só com o que funciona')
     T(d,'[data-a=novocliente]');ok('Antes do primeiro' in d.inner_text('#folha'),'sem bairro e plano, ensina o caminho')
@@ -102,7 +115,7 @@ try:
     ir(d,'p/historico');ok(espera(d,"/Trouxe 61 clientes/.test(document.querySelector('main').innerText)") and 'Bia' in d.inner_text('main'),'histórico do servidor com nome de quem fez');foto(d,'9-historico')
     J(d,f"PROV.S.cliente({{id:'{n['c']['id']}'}})");w(d);foto(d,'10-ficha');T(d,'[data-a=contrato]');T(d,'[data-a=contratoaqui]');w(d);ok('111.444.777-35' in d.inner_text('#folha') and '11.222.333/0001-81' in d.inner_text('#folha'),'contrato com os dados dos dois');J(d,'PROV.fecha()')
     # acesso retirado
-    J(d,"PROV.S.membro({id:'bia@x.com'})");segura(d,'membrofora()');ok(espera(a,"/acesso foi retirado/.test(document.body.innerText)"),'tirou o acesso: o aparelho da pessoa fecha na hora');ok(J(a,"indexedDB.databases().then(l=>l.length)")==0,'e os dados saem dele');a.reload();a.wait_for_selector('text=Falta liberar',timeout=15000);ok(True,'não entra de novo')
+    J(d,"PROV.S.membro({id:'bia@x.com'})");segura(d,'membrofora()');ok(espera(a,"/acesso foi retirado/.test(document.body.innerText)"),'tirou o acesso: o aparelho da pessoa fecha na hora');ok(J(a,"indexedDB.databases().then(l=>l.length)")==0,'e os dados saem dele');a.reload();a.wait_for_selector('[data-tst]',timeout=15000);ok(True,'não entra de novo')
     o=ap('outro@x.com');o.wait_for_selector('#passos',timeout=15000);ok(B(o,'clientes.length')==0 and B(o,'empresa.nome')=='Outra Rede','outro provedor não vê nada deste')
     ok(J(o,f"new Promise(k=>{{const s=new WebSocket('{W.replace('http','ws')}/e/rede-teste');s.onopen=()=>s.send(JSON.stringify({{t:'oi',k:'teste:outro@x.com',id:'abc'}}));const r=[];s.onmessage=e=>r.push(JSON.parse(e.data).t);s.onclose=()=>k(r.join())}})")=='fora','nem chamando o servidor direto')
     # página do cliente
