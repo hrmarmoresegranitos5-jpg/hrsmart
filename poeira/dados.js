@@ -1,27 +1,27 @@
 // Fatos da 5ª etapa do Sertões 2021 (18/08/2021). Tempos extraoficiais do dia, publicados pelo F1Mania.
 const hms=(h,m,s)=>h*3600+m*60+s;
 const KM_ESPECIAL=328.75;
-// As cores são criação do jogo; número, dupla, máquina e tempo são os da prova.
+// As cores são criação do jogo; piloto e dupla são inventados; número, máquina e tempo seguem a etapa que inspirou o jogo.
 const PILOTOS=[
- {cat:'moto',num:4,nome:'Adrien Metge',nav:'França',veic:'Yamaha WR450F',t:hms(4,30,35),mod:'moto',c1:'#1c4fd6',c2:'#f4f4f4',nota:'Ganhou a etapa, a quarta seguida, e foi o campeão de 2021'},
- {cat:'moto',num:3,nome:'Jean Azevedo',nav:'Brasil',veic:'Honda CRF 450RX',t:hms(4,40,38),mod:'moto',c1:'#d81f26',c2:'#ffffff',nota:'Heptacampeão das motos, vice em 2021'},
- {cat:'moto',num:7,nome:'Gregório Caselani',nav:'Brasil',veic:'Honda CRF 450RX',t:hms(4,42,21),mod:'moto',c1:'#e23b1f',c2:'#20242c',nota:'Campeão de 2016'},
- {cat:'moto',num:6,nome:'Bissinho Zavatti',nav:'Brasil',veic:'Honda CRF 450RX',t:hms(4,45,23),mod:'moto',c1:'#c9152f',c2:'#ffd23b',nota:'Terceiro no geral de 2021'},
- {cat:'moto',num:5,nome:'Túlio Malta',nav:'Brasil',veic:'Yamaha WR450F',t:hms(4,51,0),mod:'moto',c1:'#2563c9',c2:'#16181d',nota:'Quarto no geral de 2021'},
- {cat:'quad',num:100,nome:'Marcelo Medeiros',nav:'Brasil',veic:'Yamaha YFM 700R',t:hms(5,5,17),mod:'quad',c1:'#f2b417',c2:'#1b3a8c',nota:'Maranhense, venceu a etapa nos quadriciclos'},
- {cat:'quad',num:107,nome:'Manuel Andujar',nav:'Argentina',veic:'Yamaha Raptor 700',t:hms(5,19,6),mod:'quad',c1:'#5db8ea',c2:'#ffffff',nota:'Campeão do Dakar e campeão do Sertões 2021'},
- {cat:'quad',num:101,nome:'Rafal Sonik',nav:'Polônia',veic:'Yamaha Raptor',t:hms(5,34,18),mod:'quad',c1:'#d5202b',c2:'#ffffff',nota:'Vice-campeão de 2021'},
- {cat:'utv',num:225,nome:'Otávio Leite',nav:'Wladimir Grunberg',veic:'Can-Am Maverick X3',t:hms(4,40,48),mod:'utv',c1:'#ff7a1a',c2:'#14161b',nota:'Venceu a etapa nos UTVs'},
- {cat:'utv',num:277,nome:'Alexandre Miguel',nav:'Fausto Mota',veic:'Can-Am Maverick X3',t:hms(4,41,7),mod:'utv',c1:'#1f9d55',c2:'#d9232e',nota:'Dupla portuguesa, a 19 segundos da vitória'},
- {cat:'utv',num:201,nome:'Deninho Casarini',nav:'Ivo Mayer',veic:'Can-Am Maverick X3',t:hms(4,41,9),mod:'utv',c1:'#e8e8ea',c2:'#d81f26',nota:'Campeões de 2020 e de 2021'},
- {cat:'utv',num:206,nome:'Denísio do Nascimento',nav:'Idali Bosse',veic:'Can-Am Maverick X3',t:hms(4,41,48),mod:'utv',c1:'#2b56c6',c2:'#ffd23b',nota:'Venceram na véspera, em São Raimundo Nonato'},
- {cat:'utv',num:205,nome:'Rodrigo Varela',nav:'Filipe Palmeiro',veic:'Can-Am Maverick X3',t:hms(4,42,22),mod:'utv',c1:'#17191e',c2:'#7ed321',nota:'Chegaram a Xique-Xique liderando o geral'},
- {cat:'utv',num:278,nome:'Casey Currie',nav:'Sean Berriman',veic:'Polaris RZR PRO XP',t:hms(5,0,58),mod:'utv',c1:'#25a7d9',c2:'#17191e',nota:'Dupla americana'},
- {cat:'carro',num:303,nome:'Cristian Baumgart',nav:'Beco Andreotti',veic:'Toyota Hilux IMA',t:hms(4,18,29),mod:'pickup',c1:'#e9e9ea',c2:'#c81e2b',nota:'O mais rápido do dia e campeão de 2021'},
- {cat:'carro',num:373,nome:'Marcelo Gastaldi',nav:'Cadu Sachs',veic:'Buggy Century CR-6',t:hms(4,21,17),mod:'buggy',c1:'#f0a818',c2:'#16181d',nota:'Segundo na etapa'},
- {cat:'carro',num:301,nome:'Marcos Baumgart',nav:'Kleber Cincea',veic:'Toyota Hilux IMA',t:hms(4,21,28),mod:'pickup',c1:'#c81e2b',c2:'#f2f2f2',nota:'Irmão do Cristian, brigou pelo título até o fim'},
- {cat:'carro',num:304,nome:'Adroaldo Weisheimer',nav:'Fred Budtikevitz',veic:'Ford Ranger V8',t:hms(4,29,10),mod:'pickup',c1:'#1b57c2',c2:'#ffffff',nota:'Quarto na etapa'},
- {cat:'carro',num:315,nome:'Sylvio de Barros',nav:'Rafael Capoani',veic:'Toyota Hilux IMA',t:hms(4,31,17),mod:'pickup',c1:'#22262e',c2:'#ff8a1f',nota:'Terceiro no geral de 2021'}
+ {cat:'moto',num:4,nome:'Luc Morane',nav:'França',veic:'Yamaha WR450F',t:hms(4,30,35),mod:'moto',c1:'#1c4fd6',c2:'#f4f4f4',nota:'Venceu as quatro últimas etapas e lidera o rally'},
+ {cat:'moto',num:3,nome:'Bento Vilares',nav:'Brasil',veic:'Honda CRF 450RX',t:hms(4,40,38),mod:'moto',c1:'#d81f26',c2:'#ffffff',nota:'O mais experiente das motos'},
+ {cat:'moto',num:7,nome:'Nando Cardeal',nav:'Brasil',veic:'Honda CRF 450RX',t:hms(4,42,21),mod:'moto',c1:'#e23b1f',c2:'#20242c',nota:'Anda forte na piçarra'},
+ {cat:'moto',num:6,nome:'Tião Queirós',nav:'Brasil',veic:'Honda CRF 450RX',t:hms(4,45,23),mod:'moto',c1:'#c9152f',c2:'#ffd23b',nota:'Nunca abandonou uma etapa'},
+ {cat:'moto',num:5,nome:'Caio Serrano',nav:'Brasil',veic:'Yamaha WR450F',t:hms(4,51,0),mod:'moto',c1:'#2563c9',c2:'#16181d',nota:'Estreante e já entre os cinco'},
+ {cat:'quad',num:100,nome:'Zeca Timbira',nav:'Brasil',veic:'Yamaha YFM 700R',t:hms(5,5,17),mod:'quad',c1:'#f2b417',c2:'#1b3a8c',nota:'Cresceu andando na areia'},
+ {cat:'quad',num:107,nome:'Facundo Rialto',nav:'Argentina',veic:'Yamaha Raptor 700',t:hms(5,19,6),mod:'quad',c1:'#5db8ea',c2:'#ffffff',nota:'Especialista em duna alta'},
+ {cat:'quad',num:101,nome:'Pavel Dorin',nav:'Polônia',veic:'Yamaha Raptor',t:hms(5,34,18),mod:'quad',c1:'#d5202b',c2:'#ffffff',nota:'Regular do começo ao fim'},
+ {cat:'utv',num:225,nome:'Inácio Bacelar',nav:'Lino Prates',veic:'Can-Am Maverick X3',t:hms(4,40,48),mod:'utv',c1:'#ff7a1a',c2:'#14161b',nota:'Os mais rápidos dos UTVs nesta etapa'},
+ {cat:'utv',num:277,nome:'Duarte Falcão',nav:'Nuno Seixas',veic:'Can-Am Maverick X3',t:hms(4,41,7),mod:'utv',c1:'#1f9d55',c2:'#d9232e',nota:'A 19 segundos da ponta'},
+ {cat:'utv',num:201,nome:'Téo Carvalhal',nav:'Ivan Moura',veic:'Can-Am Maverick X3',t:hms(4,41,9),mod:'utv',c1:'#e8e8ea',c2:'#d81f26',nota:'Dupla que não erra a planilha'},
+ {cat:'utv',num:206,nome:'Davi Sobral',nav:'Igor Lemos',veic:'Can-Am Maverick X3',t:hms(4,41,48),mod:'utv',c1:'#2b56c6',c2:'#ffd23b',nota:'Venceram ontem'},
+ {cat:'utv',num:205,nome:'Joca Valadão',nav:'Fábio Palma',veic:'Can-Am Maverick X3',t:hms(4,42,22),mod:'utv',c1:'#17191e',c2:'#7ed321',nota:'Lideram o geral dos UTVs'},
+ {cat:'utv',num:278,nome:'Cody Marsh',nav:'Sam Barlow',veic:'Polaris RZR PRO XP',t:hms(5,0,58),mod:'utv',c1:'#25a7d9',c2:'#17191e',nota:'Primeira vez no sertão'},
+ {cat:'carro',num:303,nome:'Heitor Canudos',nav:'Beto Amaral',veic:'Toyota Hilux IMA',t:hms(4,18,29),mod:'pickup',c1:'#e9e9ea',c2:'#c81e2b',nota:'O carro a ser batido'},
+ {cat:'carro',num:373,nome:'Murilo Gadelha',nav:'Caco Lins',veic:'Buggy Century CR-6',t:hms(4,21,17),mod:'buggy',c1:'#f0a818',c2:'#16181d',nota:'O buggy voa na areia'},
+ {cat:'carro',num:301,nome:'Vicente Canudos',nav:'Kléber Nunes',veic:'Toyota Hilux IMA',t:hms(4,21,28),mod:'pickup',c1:'#c81e2b',c2:'#f2f2f2',nota:'Irmão do Heitor, briga pelo título'},
+ {cat:'carro',num:304,nome:'Walter Kross',nav:'Léo Basso',veic:'Ford Ranger V8',t:hms(4,29,10),mod:'pickup',c1:'#1b57c2',c2:'#ffffff',nota:'Motor V8 e pé embaixo'},
+ {cat:'carro',num:315,nome:'Armando Prado',nav:'Rafa Coutinho',veic:'Toyota Hilux IMA',t:hms(4,31,17),mod:'pickup',c1:'#22262e',c2:'#ff8a1f',nota:'Poupa o carro e chega sempre'}
 ];
 const CATS={moto:'Motos',quad:'Quadriciclos',utv:'UTVs',carro:'Carros'};
 // Máquinas: vmax m/s, aceleração, aderência, direção, resistência

@@ -1,4 +1,4 @@
-// Tela em pé ou deitada do Poeira de Pilão, versão 2. ENTRA NO LUGAR do gira.js do jogo (mesmo nome, mesmo lugar: o primeiro <script>). Não vai dentro do jogo.js.
+// Tela em pé ou deitada do Sertão Bruto Rally, versão 2. ENTRA NO LUGAR do gira.js do jogo (mesmo nome, mesmo lugar: o primeiro <script>). Não vai dentro do jogo.js.
 // Versão 2: 1) a tela acompanha o celular mesmo com a rotação bloqueada, pelo sensor, para os dois lados; 2) botão de virar na corrida, na abertura e na pausa; 3) também força em pé.
 // Gira a página inteira. Tudo que o jogo pergunta sobre tamanho, toque e posição responde já virado, então nenhum outro arquivo precisa saber disso. Mantém GIRA.muda, GIRA.on e GIRA.quer.
 // Guarda poeira_tela (escolha do botão: 'd' deitado, 'p' em pé, '' nenhuma) e poeira_vira (0 = não seguir o celular).

@@ -1,5 +1,5 @@
-// Poeira de Pilão como aplicativo: guarda no celular, atualiza sozinho parado no menu, botão voltar, pausa ao sair e tela acesa na corrida.
-(()=>{const V=1,$=i=>document.getElementById(i),ve=e=>e&&!e.hidden&&e.checkVisibility?.()!==false,J=()=>window.JOGO,md=m=>matchMedia(`(display-mode:${m})`).matches,noApp=md('standalone')||md('fullscreen')||navigator.standalone===true;
+// Sertão Bruto Rally como aplicativo: guarda no celular, atualiza sozinho parado no menu, botão voltar, pausa ao sair e tela acesa na corrida.
+(()=>{const V=2,$=i=>document.getElementById(i),ve=e=>e&&!e.hidden&&e.checkVisibility?.()!==false,J=()=>window.JOGO,md=m=>matchMedia(`(display-mode:${m})`).matches,noApp=md('standalone')||md('fullscreen')||navigator.standalone===true;
 // ---------- Sair e voltar ----------
 let trava=null;const acesa=async()=>{try{if(J()?.est=='corrida'&&!document.hidden){if(!trava||trava.released)trava=await navigator.wakeLock?.request('screen')}else{trava?.release();trava=null}}catch(e){}};
 const pausar=()=>{if(J()?.est=='corrida'&&!ve($('pausa')))$('bPausa')?.click()};
@@ -25,6 +25,6 @@ if('serviceWorker'in navigator&&window.top===window){
  navigator.serviceWorker.register('sw.js').then(r=>{reg=r;if(r.waiting&&tinha)chegou(r.waiting);if(tinha)setTimeout(()=>r.update().catch(()=>{}),4000);r.addEventListener('updatefound',()=>{const w=r.installing;w?.addEventListener('statechange',()=>{if(w.state=='installed'&&navigator.serviceWorker.controller&&tinha)chegou(w)})});setInterval(()=>{if(!document.hidden)r.update().catch(()=>{})},36e5)}).catch(()=>{});
  // só guarda o resto depois que o jogo abriu, para não disputar a internet com ele
  const guarda=()=>{if(!(typeof Glb!='undefined'&&Glb.cheio)||!$('carrega')?.hidden)return setTimeout(guarda,1500);navigator.serviceWorker.ready.then(r=>r.active?.postMessage('guarda'));navigator.storage?.persist?.().catch(()=>{})};guarda()}
-addEventListener('load',()=>{const D=$('pDois');if(D){diz();D.append(linha);if(window.HRInstalar?.celular&&!noApp){botao.textContent='Instalar no celular';botao.onclick=()=>HRInstalar.abre({nome:'Poeira de Pilão',icone:'../kit/marca/apps/poeira-192.png'});D.querySelector('.es')?.append(botao)}}setInterval(acesa,3000)});
+addEventListener('load',()=>{const D=$('pDois');if(D){diz();D.append(linha);if(window.HRInstalar?.celular&&!noApp){botao.textContent='Instalar no celular';botao.onclick=()=>HRInstalar.abre({nome:'Sertão Bruto Rally',icone:'../kit/marca/apps/poeira-192.png'});D.querySelector('.es')?.append(botao)}}setInterval(acesa,3000)});
 document.head.insertAdjacentHTML('beforeend','<style>#pVersao{font:500 15px/1.3 var(--tc);color:#fff;opacity:.9;text-align:center;margin:0}#pVersao button{margin-left:8px;background:none;border:0;color:#fff;font:700 15px/1.3 var(--tc);text-decoration:underline;min-height:44px;padding:0 6px}</style>');
 window.CASCA={volta,V,get nova(){return!!nova}}})();

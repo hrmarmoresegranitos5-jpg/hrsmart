@@ -1,4 +1,4 @@
-# Poeira de Pilão como aplicativo: guarda tudo, abre e corre sem internet, atualiza baixando só o que mudou, voltar do celular.
+# Sertão Bruto Rally como aplicativo: guarda tudo, abre e corre sem internet, atualiza baixando só o que mudou, voltar do celular.
 # Uso, na raiz: python3 testes/poeira.py [pasta dos prints]   (sobe o próprio servidor numa cópia)
 import http.server, json, os, re, shutil, socketserver, subprocess, sys, tempfile, threading, functools
 from playwright.sync_api import sync_playwright
