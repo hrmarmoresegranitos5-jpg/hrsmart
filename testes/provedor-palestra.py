@@ -27,7 +27,7 @@ with sync_playwright() as P:
         J("PALESTRA.mostra(2)")
         try:p.wait_for_function('()=>PALESTRA.n===3',timeout=30000);ok(True,n+': passa sozinha quando a fala acaba')
         except Exception:ok(0,n+': passa sozinha quando a fala acaba',J("[HRVoz.estado(),PALESTRA.n]"))
-        p.click('[data-pa=play]');p.wait_for_timeout(300);a=J("HRVoz.estado()?.t");p.wait_for_timeout(900);ok(J("PALESTRA.parado")==1 and J("HRVoz.estado()?.t")==a and J("PALESTRA.n")==3,n+': pausar segura a voz e a parte');p.click('[data-pa=play]');p.wait_for_timeout(700);ok(J("HRVoz.estado()?.t")>(a or 0),n+': continuar segue de onde parou',J("HRVoz.estado()"))
+        p.click('[data-pa=play]');p.wait_for_timeout(300);a=J("HRVoz.estado()?.t");p.wait_for_timeout(900);ok(J("PALESTRA.parado")==1 and J("HRVoz.estado()?.t")==a and J("PALESTRA.n")==3,n+': pausar segura a voz e a parte');p.click('[data-pa=play]');p.wait_for_timeout(700);ok((J("HRVoz.estado()?.t") or 0)>(a or 0),n+': continuar segue de onde parou',J("HRVoz.estado()"))
         p.mouse.click(w/2,200);p.wait_for_timeout(200);ok(J("PALESTRA.parado")==1,n+': tocar no sistema pausa sozinho')
         if w>500:p.keyboard.press('Escape')
         else:p.click('[data-pa=x]')
