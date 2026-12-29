@@ -712,6 +712,11 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 <link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=4"><link rel="stylesheet" href="contas.css?v=3"><link rel="stylesheet" href="atende.css?v=4">
 </head>
 <body>
+<div id="pcCapa" aria-hidden="true"></div>
+<style>#pcCapa{position:fixed;inset:0;z-index:2147483000;background:#eceef1;animation:pcCapaFim .2s 7s forwards}@media(prefers-color-scheme:dark){#pcCapa{background:#121214}}#pcCapa.sai{opacity:0;transition:opacity .18s ease-out;pointer-events:none}@keyframes pcCapaFim{to{opacity:0;visibility:hidden}}</style>
+<script>/* cortina: a tela só aparece montada (sem o menu antigo piscando antes da abertura). Some sozinha em 7 s se algo falhar */
+window.PCCapa=(function(){var c=document.getElementById('pcCapa'),foi=0;try{var a=localStorage.getItem('pc_capa');if(a&&/^#[0-9a-f]{6}$/i.test(a)&&!sessionStorage.getItem('pc_ab')&&!/^#(m\/|cardapio|delivery)/.test(location.hash)&&!/[?&]palco=/.test(location.search))c.style.background=a;}catch(e){}
+return{cor:function(x){try{localStorage.setItem('pc_capa',x)}catch(e){}if(!foi)c.style.background=x;},sai:function(ja){if(foi)return;foi=1;if(ja)return c.remove();c.classList.add('sai');setTimeout(function(){c.remove()},220);}};})();</script>
 <nav id="demo" data-pilula="nav">
   <span class="logo" id="demoLogo">Pedido Certo</span>
   <button data-v="painel" onclick="setView('painel')">Painel do dono</button>
@@ -3082,7 +3087,9 @@ if('serviceWorker' in navigator&&location.protocol==='https:'&&!(PC&&PC.nuvem))n
 <script>/* ===== Sistema no Padrão HR (21/12): menu das pessoas com ícones (53), abertura da marca (55), sem cara de IA (57), demonstração pronta ===== */
 (function(){
   const l=document.createElement('link');l.rel='stylesheet';l.href='acabamento-pc.css?v=5';document.head.append(l);
-  if(SO_CARDAPIO)return;
+  if(SO_CARDAPIO){const s=()=>requestAnimationFrame(()=>PCCapa.sai());l.onload=l.onerror=s;setTimeout(s,1500);return;}
+  /* pronto = folhas de estilo, cores da loja e letra carregadas; no máximo 2,5 s */
+  const t0=performance.now(),pronto=new Promise(ok=>{const v=()=>{const f=[...document.querySelectorAll('link[rel=stylesheet]')].every(x=>x.sheet)&&(document.documentElement.classList.contains('pc-marca')||location.protocol==='file:')&&(!document.fonts||document.fonts.status==='loaded')&&(PALCO||!window.PC_LOCAL||document.getElementById('phSelo'));if(f||performance.now()-t0>2500)requestAnimationFrame(()=>requestAnimationFrame(ok));else setTimeout(v,40);};v();});
   document.body.classList.add('pc-sis');
   const nome=window.MARCA_LOJA||(S.loja&&S.loja.nome)||'Pedido Certo';const lg=document.getElementById('demoLogo');if(lg)lg.textContent=nome;
   const SV=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -3111,7 +3118,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'&&!(PC&&PC.nuvem))n
       const h0=ini(0),agora=now();if(!S.vendas.some(v=>v.em>=h0)){S.vendas.filter(v=>v.demo&&v.em>=ini(1)&&v.em<h0).slice(0,12).forEach(v=>{v.em=Math.max(h0+6e4,agora-Math.floor(Math.random()*Math.min(6*36e5,agora-h0)));});S.vendas.sort((a,b)=>a.em-b.em);save();}}if(mud)save();render();}
   // abertura com a logo (55): até 1,6 s, toque pula, "reduzir movimento" sem animação
   const rua=()=>document.body.classList.contains('qr');
-  if(window.HRAbertura&&!rua()&&(ui.view!=='cliente'||DEMO_PC)&&!document.getElementById('barAb')&&!sessionStorage.getItem('pc_ab')){sessionStorage.setItem('pc_ab','1');HRAbertura.mostra(marcaAbre(),HRAbertura.vez('pc_abd'));}
+  if(window.HRAbertura&&!rua()&&(ui.view!=='cliente'||DEMO_PC)&&!document.getElementById('barAb')&&!sessionStorage.getItem('pc_ab')){sessionStorage.setItem('pc_ab','1');const mk=marcaAbre();PCCapa.cor(mk.amb);pronto.then(()=>{render();HRAbertura.mostra(mk,HRAbertura.vez('pc_abd'));PCCapa.sai(1);});}else pronto.then(()=>{render();PCCapa.sai();});
   const logo=typeof im==='function'?im('logo'):'';if(logo&&!sessionStorage.getItem('pc_ab')){sessionStorage.setItem('pc_ab','1');
     const ab=document.createElement('div');ab.id='pcAb';ab.innerHTML=`<div class="ab-c"><div class="ab-l"><img src="${logo}" alt=""><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="66"/></svg></div><b>${esc(nome)}</b></div>`;
     document.body.append(ab);const fora=()=>{ab.classList.add('sai');setTimeout(()=>ab.remove(),260);};ab.onclick=fora;setTimeout(fora,matchMedia('(prefers-reduced-motion: reduce)').matches?300:1400);}
