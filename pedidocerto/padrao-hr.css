@@ -30,4 +30,4 @@ html.hrp.pc-marca body #app .gav-it{border-left:1px solid var(--vj-linha,var(--l
 @media (prefers-color-scheme:dark){html.hrp.pc-marca body #app .btn.ok,html.hrp.pc-marca body #mbox .btn.ok{background:#15803d!important;border-color:#15803d!important;color:#fff!important}}
 /* celular ou TV dentro da noite de exemplo: sem o que é do aparelho de verdade (menu, convite, luzes) */
 html.palco :is(#demo,#hrin,#hrin-f,#exQ,.hrn-l,#natalAv,.av-tela){display:none!important}html.palco body.pc-sis main#app{margin-left:0!important}html.palco body{padding-bottom:12px!important}html.palco{scrollbar-width:none}html.palco::-webkit-scrollbar{display:none}html.palco #app{padding-top:34px}html.palco body.tvcoz #app{padding-top:0}
-html.palco body #demo#demo#demo{display:none!important}html.palco #atQ{padding-top:38px}html.palco .at-liga{display:none!important}
+html.palco body #demo#demo#demo{display:none!important}html.palco #atQ{padding-top:38px}html.palco :is(.at-liga,.cookie){display:none!important}

@@ -4,12 +4,12 @@
 (function () {
   'use strict';
   const LE = (k, d) => { try { return LS.getItem(k) || d; } catch (e) { return d; } }, $$ = s => document.querySelector(s), largo = () => innerWidth >= 900;
-  const OP = { garcom: [['cel', 'Celulares dos garçons'], ['aqui', 'Usar nesta tela']], cozinha: [['tv', 'TV'], ['imp', 'Impressora'], ['aqui', 'Usar nesta tela']] };
+  const OP = { garcom: [['cel', 'Celulares dos garçons'], ['aqui', 'Usar nesta tela']], cliente: [['cel', 'Celular do cliente'], ['aqui', 'Usar nesta tela']], cozinha: [['tv', 'TV'], ['imp', 'Impressora'], ['aqui', 'Usar nesta tela']] };
   const modo = v => { const m = LE('pc_palco_' + v, OP[v][0][0]); return OP[v].some(x => x[0] === m) ? m : OP[v][0][0]; };
   let el = null, visto = new Set(), feed = [], ultimo = '';
   const quadro = (src, t) => `<iframe src="${src}" title="${esc(t)}" loading="eager"></iframe>`;
   function monta() {
-    el = document.createElement('section'); el.id = 'palco'; el.hidden = true; el.innerHTML = `<header><h2></h2><div class="tabs" role="tablist"></div><button class="btn" data-pl="pausa"></button></header><div class="pl-g" data-cena="garcom-cel"></div><div class="pl-t" data-cena="cozinha-tv"></div><div class="pl-i" data-cena="cozinha-imp"></div>`; document.body.append(el);
+    el = document.createElement('section'); el.id = 'palco'; el.hidden = true; el.innerHTML = `<header><h2></h2><div class="tabs" role="tablist"></div><button class="btn" data-pl="pausa"></button></header><div class="pl-g" data-cena="garcom-cel"></div><div class="pl-g" data-cena="cliente-cel"></div><div class="pl-t" data-cena="cozinha-tv"></div><div class="pl-i" data-cena="cozinha-imp"></div>`; document.body.append(el);
     const s = document.createElement('style'); s.textContent = `#palco{position:fixed;left:210px;top:0;right:0;bottom:0;z-index:40;display:flex;flex-direction:column;gap:14px;padding:14px 20px 18px;box-sizing:border-box;color:var(--tx);overflow:hidden}#palco[hidden],#palco [data-cena][hidden]{display:none}#palco header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}#palco h2{margin:0;font-size:21px}#palco .tabs{margin:0;display:flex;gap:8px}#palco .chip{min-height:44px}#palco header>.btn{margin-left:auto;min-height:44px}
       html.no-palco main#app{visibility:hidden;height:0;overflow:hidden}html.no-palco #atQ{display:none!important}
       .pl-g{flex:1;min-height:0;display:flex;gap:34px;justify-content:center;align-items:flex-start}.pl-c{display:grid;gap:10px;justify-items:center;flex:none}.pl-c p{margin:0;text-align:center;line-height:1.3}.pl-c p b{display:block;font-size:16px}.pl-c p span{font-size:14px;color:var(--mut)}
@@ -25,7 +25,7 @@
   const liga = f => f.addEventListener('load', () => { try { f.contentWindow.addEventListener('pointerdown', () => dispatchEvent(new Event('pointermove'))); } catch (e) { } });
   const cena = k => el.querySelector(`[data-cena="${k}"]`);
   function medidas() {
-    const h = innerHeight - 96, g = cena('garcom-cel'); if (!el || el.hidden) return; const a = innerWidth > 1240 ? 304 : 0, n = Math.max(1, g.querySelectorAll('.pl-c').length), k = Math.min(1, (h - 78) / 800, ((innerWidth - 250 - a) / n - 52) / 390);
+    if (!el || el.hidden) return; const h = innerHeight - 96, g = cena(ui.view === 'cliente' ? 'cliente-cel' : 'garcom-cel'); const a = innerWidth > 1240 ? 304 : 0, n = Math.max(1, g.querySelectorAll('.pl-c').length), k = Math.min(1, (h - 78) / 800, ((innerWidth - 250 - a) / n - 52) / 390);
     g.querySelectorAll('.pl-f').forEach(f => { const i = f.firstElementChild; i.style.cssText = `width:390px;height:800px;transform:scale(${k})`; f.style.width = 390 * k + 'px'; f.style.height = 800 * k + 'px'; });
     const t = cena('cozinha-tv').querySelector('.pl-tv'); if (t) { const z = Math.min((innerWidth - 274) / 1920, (h - 34) / 1080); t.firstElementChild.style.cssText = `width:1920px;height:1080px;transform:scale(${z})`; t.style.width = 1920 * z + 'px'; t.style.height = 1080 * z + 'px'; }
   }
@@ -33,6 +33,10 @@
     const g = cena('garcom-cel'), nomes = S.garcons.slice(0, 2).map(x => x.nome), k = nomes.join('|'); if (g.dataset.k !== k) { g.dataset.k = k; g.innerHTML = nomes.map(n => `<div class="pl-c" data-n="${esc(n)}"><div class="pl-f">${quadro('./?palco=garcom&quem=' + encodeURIComponent(n) + '#v=garcom', 'Celular de ' + n)}</div><p><b>${esc(n)}</b><span></span></p></div>`).join('') + '<aside class="pl-a"><h3>Acontecendo agora</h3><ol></ol></aside>'; g.querySelectorAll('iframe').forEach(liga); ultimo = ''; }
     g.querySelectorAll('.pl-c').forEach(c => { const n = c.dataset.n, t = PCAtende.tarefas().find(t => t.por === n), s = t ? (t.tipo === 'pronto' ? 'Levando pedido: ' : 'Indo atender: ') + mn(t.mesa) : 'Livre agora', e = c.querySelector('p span'); if (e.textContent !== s) e.textContent = s; });
     const h = feed.map(f => `<li>${esc(f.t)}<small>${hhmm(f.em)}</small></li>`).join(''), o = g.querySelector('ol'); if (o && h !== ultimo) { ultimo = h; o.innerHTML = h || '<li>Esperando o próximo pedido.</li>'; }
+  }
+  function cliente() {
+    const g = cena('cliente-cel'); if (g.firstElementChild) return;
+    g.innerHTML = `<div class="pl-c"><div class="pl-f">${quadro('./?palco=cliente#v=cliente', 'Celular do cliente')}</div><p><b>Cliente na mesa</b><span>Pode tocar e pedir</span></p></div><aside class="pl-a"><h3>Como funciona</h3><ol><li><b>1. Aponta a câmera</b><small>Para o código colado na mesa. Não baixa nada.</small></li><li><b>2. Escolhe e pede</b><small>Com foto, tamanho e observação.</small></li><li><b>3. O caixa aceita</b><small>E o pedido vai para a cozinha.</small></li></ol></aside>`; g.querySelectorAll('iframe').forEach(liga);
   }
   function tv() { const t = cena('cozinha-tv'); if (!t.firstElementChild) { t.innerHTML = `<div class="pl-tv">${quadro('./?palco=tv#v=cozinha', 'TV da cozinha')}</div><div class="pl-pe"></div>`; t.querySelectorAll('iframe').forEach(liga); } }
   function impressora() {
@@ -43,9 +47,9 @@
   }
   function ve() {
     const v = ui.view, sim = largo() && OP[v] && !ui.coz.tv && !window._tourOn, m = sim ? modo(v) : '', palco = sim && m !== 'aqui'; if (!el) { if (!sim) return; monta(); }
-    document.documentElement.classList.toggle('no-palco', !!palco); el.hidden = !palco; let bt = $$('#plVolta'); if (sim && !palco) { if (!bt) { bt = document.createElement('button'); bt.id = 'plVolta'; bt.className = 'btn'; bt.style.cssText = 'position:fixed;right:20px;bottom:18px;z-index:45;min-height:46px'; document.body.append(bt); } bt.textContent = v === 'garcom' ? 'Ver os celulares' : 'Ver TV ou impressora'; bt.onclick = () => { try { LS.setItem('pc_palco_' + ui.view, OP[ui.view][0][0]); } catch (x) { } render(); }; } else if (bt) bt.remove();
-    if (!palco) return; el.querySelector('h2').textContent = v === 'garcom' ? 'Garçom' : 'Cozinha'; el.querySelector('.tabs').innerHTML = OP[v].map(([k, t]) => `<button class="chip ${k === m ? 'on' : ''}" role="tab" aria-selected="${k === m}" data-pl="${k}">${t}</button>`).join(''); const p = $$('#exQ [data-x=para]'); el.querySelector('[data-pl=pausa]').textContent = p && p.textContent === 'Continuar' ? 'Continuar o movimento' : 'Pausar o movimento';
-    el.querySelectorAll('[data-cena]').forEach(c => { c.hidden = c.dataset.cena !== v + '-' + m; }); if (m === 'cel') celulares(); if (m === 'tv') tv(); if (m === 'imp') impressora(); medidas();
+    document.documentElement.classList.toggle('no-palco', !!palco); el.hidden = !palco; let bt = $$('#plVolta'); if (sim && !palco) { if (!bt) { bt = document.createElement('button'); bt.id = 'plVolta'; bt.className = 'btn'; bt.style.cssText = 'position:fixed;right:20px;bottom:18px;z-index:45;min-height:46px'; document.body.append(bt); } bt.textContent = v === 'garcom' ? 'Ver os celulares' : v === 'cliente' ? 'Ver o celular do cliente' : 'Ver TV ou impressora'; bt.onclick = () => { try { LS.setItem('pc_palco_' + ui.view, OP[ui.view][0][0]); } catch (x) { } render(); }; } else if (bt) bt.remove();
+    if (!palco) return; el.querySelector('h2').textContent = v === 'garcom' ? 'Garçom' : v === 'cliente' ? 'Cardápio do cliente' : 'Cozinha'; el.querySelector('.tabs').innerHTML = OP[v].map(([k, t]) => `<button class="chip ${k === m ? 'on' : ''}" role="tab" aria-selected="${k === m}" data-pl="${k}">${t}</button>`).join(''); const p = $$('#exQ [data-x=para]'); el.querySelector('[data-pl=pausa]').textContent = p && p.textContent === 'Continuar' ? 'Continuar o movimento' : 'Pausar o movimento';
+    el.querySelectorAll('[data-cena]').forEach(c => { c.hidden = c.dataset.cena !== v + '-' + m; }); if (m === 'cel') v === 'cliente' ? cliente() : celulares(); if (m === 'tv') tv(); if (m === 'imp') impressora(); medidas();
   }
   const R0 = window.render; window.render = function () { R0.apply(this, arguments); try { ve(); } catch (e) { console.warn(e); } }; addEventListener('resize', () => { if (el) ve(); });
   window.PCPalco = { diz: t => { feed.unshift({ t, em: Date.now() }); feed = feed.slice(0, 9); if (el && !el.hidden && ui.view === 'garcom') celulares(); } }; ve();
