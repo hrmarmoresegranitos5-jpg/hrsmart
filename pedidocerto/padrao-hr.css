@@ -39,13 +39,10 @@ html.palco body #demo#demo#demo{display:none!important}html.palco #atQ{padding-t
 html .qrc .btn.acc{background:#141414!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#141414!important}
 .tb-card td:nth-child(5) select{min-width:104px}.tb-card td:nth-child(7) input{min-width:120px}
 body.tvcoz #atQ{display:none!important}
-@media(min-width:900px){body:is([data-view=garcom],[data-view=cozinha],[data-view=painel]) #atQ{top:auto!important;bottom:18px;left:auto!important;right:20px!important;padding:0;justify-items:end}body:has(#plVolta) #atQ{bottom:78px!important}}
+@media(min-width:900px){body[data-view=painel] #atQ{display:none!important}html:not(.mo-on) body:is([data-view=garcom],[data-view=cozinha]) #atQ{top:auto!important;bottom:18px;left:auto!important;right:20px!important;padding:0;justify-items:end}body:has(#plVolta) #atQ{bottom:78px!important}}
 @media(max-width:899px){.pv-topo .tabs{width:100%;gap:6px}.pv-topo .tabs .chip{flex:1 1 auto;padding:0 10px;justify-content:center;white-space:nowrap;font-size:14px}.pv-ac{margin:0 -2px;padding:2px}}
 @media(max-width:380px){.pv-topo .tabs .chip{padding:0 7px;font-size:13px}}
 /* luzes de Natal: descem o topo para não ficar por cima de botão */
 html:has(.hrn-luzes) body.pc-sis:not([data-view=cliente]){--luz:22px}html:has(.hrn-luzes) body.pc-sis:not([data-view=cliente]) main#app{padding-top:22px}
 @media(min-width:1000px){body.pc-sis[data-view=garcom]:not(.qr) main#app>:is(.gw,.wrap,.cli){margin-left:24px!important;margin-right:auto!important}}
 @media(min-width:900px){.wrap:not(.pdv):has(>.pv-topo){max-width:none;padding:12px 14px 14px}html:has(.hrn-luzes) .wrap.pdv{height:calc(100dvh - 22px)}html:has(.hrn-luzes) body.pc-sis #demo{padding-top:26px!important}}
-/* aviso de mesa: é só da tela do Garçom (ao trocar de tela some na hora) e, na apresentação, sobe para não ficar atrás do cartão dela */
-body:is([data-view=painel],[data-view=cozinha],[data-view=caixa]) #atQ{display:none!important}
-@media(min-width:900px){html.mo-on body[data-view=garcom] #atQ{top:20px!important;bottom:auto!important}}
