@@ -5,7 +5,7 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { merge3, igual, diffEstado } = require('./mesclar');
-const { visao, aplicaCliente, pedidosNovos, achaCupom } = require('./regras'), { dif, aplica, vazio } = require('./app/nuvem.js');   // o cliente segue as mesmas regras da internet
+const { visao, semDono, voltaDono, aplicaCliente, pedidosNovos, achaCupom } = require('./regras'), { dif, aplica, vazio } = require('./app/nuvem.js');   // o cliente segue as mesmas regras da internet
 
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css' };
 const LIMITE_CORPO = 8 * 1024 * 1024;
@@ -74,9 +74,10 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
     for (const k of historico.keys()) if (k < ver - 150) historico.delete(k);
     gravar();
     // cada aviso é montado UMA vez e vai só com o que mudou; quem estava atrasado pede o estado inteiro
-    let eq = null; const prontas = new Map();
+    let eq = null, eq2 = null; const prontas = new Map();
     for (const c of conexoes) {
-      if (c.equipe) { if (!eq) eq = velho ? 'data: ' + JSON.stringify({ ver, de, ...diffEstado(velho, S) }) + '\n\n' : msgCheia(true); escrever(c, eq); }
+      if (c.equipe && !c.dono) { if (!eq2) eq2 = velho ? 'data: ' + JSON.stringify({ ver, de, ...diffEstado(semDono(velho), semDono(S)) }) + '\n\n' : msgCheia(true, 1); escrever(c, eq2); }
+      else if (c.equipe) { if (!eq) eq = velho ? 'data: ' + JSON.stringify({ ver, de, ...diffEstado(velho, S) }) + '\n\n' : msgCheia(true); escrever(c, eq); }
       else {   // cada cliente recebe só o que é da mesa dele
         const k = c.cli + '|' + c.mesa; let msg = prontas.get(k);
         if (!msg) { const x = velho ? dif(visao(velho, c), visao(S, c)) : null; msg = 'data: ' + JSON.stringify(!x ? { ver } : vazio(x) ? { ver, de } : { ver, de, dif: x }) + '\n\n'; prontas.set(k, msg); }
@@ -84,9 +85,9 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
       }
     }
   }
-  const msgCheia = equipe => 'data: ' + JSON.stringify(equipe ? { ver, estado: S } : { ver }) + '\n\n';   // o cliente, se estiver atrasado, pede o que é dele
+  const msgCheia = (equipe, sem) => 'data: ' + JSON.stringify(equipe ? { ver, estado: sem ? semDono(S) : S } : { ver }) + '\n\n';   // o cliente, se estiver atrasado, pede o que é dele
   function escrever(c, msg) { try { c.res.write(msg); } catch (e) {} }
-  function enviarEvento(c) { escrever(c, msgCheia(c.equipe)); }
+  function enviarEvento(c) { escrever(c, msgCheia(c.equipe, !c.dono)); }
 
   const local = req => { const a = req.socket.remoteAddress || ''; return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1'; };
   const cookie = req => Object.fromEntries((req.headers.cookie || '').split(';').map(x => x.trim().split('=')).filter(x => x[0]));
@@ -115,7 +116,7 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
     const eq = daEquipe(req), c = quem(req);
     if (!eq && !S) { res.writeHead(200, { 'Content-Type': TIPOS['.html'], 'Cache-Control': 'no-store' }); return res.end('<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Pedido Certo</title><body style="font:18px/1.5 system-ui;padding:40px 24px;text-align:center"><h1 style="font-size:24px">O cardápio está sendo preparado</h1><p>Volte em breve.</p>'); }
     if (!eq && !c.cli) { const n = crypto.randomBytes(16).toString('hex'); c.cli = resumo(n); res.setHeader('Set-Cookie', `pc_cli=${n}; Path=/; Max-Age=15552000; HttpOnly; SameSite=Lax`); }
-    const pc = { lan: enderecoLan(), equipe: eq, notebook: local(req), ...(eq && /lojas\/barao/.test(((S && S.marca && S.marca.img) || (ini && ini.marca) || {}).logo || '') ? { forte: 1 } : {}), linkEquipe: local(req) ? linkEquipe() : undefined, inicio: ini && local(req) ? ini : undefined, ver, estado: eq ? S : visao(S, c), ...(eq ? {} : { nuvem: 1, local: 1, loja: 'notebook' }) };
+    const pc = { lan: enderecoLan(), equipe: eq, notebook: local(req), ...(eq && /lojas\/barao/.test(((S && S.marca && S.marca.img) || (ini && ini.marca) || {}).logo || '') ? { forte: 1 } : {}), linkEquipe: local(req) ? linkEquipe() : undefined, inicio: ini && local(req) ? ini : undefined, ver, estado: eq ? local(req) ? S : semDono(S) : visao(S, c), ...(eq ? {} : { nuvem: 1, local: 1, loja: 'notebook' }) };
     const marca = fs.existsSync(path.join(pastaDados, 'marca.js')) ? '<script src="marca.js"></script>' : '';
     const inj = `<script>window.PC_LOCAL=${JSON.stringify(pc).replace(/</g, '\\u003c')};</script>${eq ? '' : '<script src="juntar.js"></script>'}${marca}${pronta && eq ? '<script src="exemplo.js"></script>' : ''}`;
     const i = html.indexOf('<script src="nuvem.js');   // antes do nuvem.js: é ele que traz o Pix com a chave da loja
@@ -206,7 +207,7 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
         res.writeHead(302, { Location: '/#m/' + (ok ? cod : 'x'), 'Cache-Control': 'no-store' }); return res.end();
       }
       if (rota === '/' || rota === '/index.html') return paginaInicial(req, res);
-      if (rota === '/api/estado' && req.method === 'GET') return json(res, 200, { ver, estado: daEquipe(req) ? S : visao(S, quem(req)) });
+      if (rota === '/api/estado' && req.method === 'GET') return json(res, 200, { ver, estado: daEquipe(req) ? local(req) ? S : semDono(S) : visao(S, quem(req)) });
       if (rota === '/api/cupom') { if (segura('c' + req.socket.remoteAddress, 15)) return json(res, 429, { erro: 'Aguarde um pouco' }); return json(res, 200, { cupom: S ? achaCupom(S, u.searchParams.get('c')) : null }); }
       if (rota === '/api/estado' && req.method === 'PUT') {
         const d = await corpo(req), eq = daEquipe(req);
@@ -218,13 +219,13 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
         // Aparelho que ficou muito para trás (celular na gaveta, Wi-Fi fraco): antes a última ação dele era descartada.
         // Equipe: manda junto a base que tinha e a mudança entra por cima.
         if (!base && d.baseEstado && typeof d.baseEstado === 'object') base = tirarFotos(d.baseEstado);
-        if (!base) return json(res, 409, { erro: 'versão antiga', ver, estado: S });
-        mudar(merge3(base, d.estado, S));
-        return json(res, 200, { ver, estado: S });
+        if (!base) return json(res, 409, { erro: 'versão antiga', ver, estado: local(req) ? S : semDono(S) });
+        const junto = merge3(base, d.estado, S); mudar(local(req) ? junto : voltaDono(S, junto));
+        return json(res, 200, { ver, estado: local(req) ? S : semDono(S) });
       }
       if (rota === '/api/eventos') {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-        const c = { res, equipe: daEquipe(req), ...quem(req) }; conexoes.add(c); enviarEvento(c);
+        const c = { res, equipe: daEquipe(req), dono: local(req), ...quem(req) }; conexoes.add(c); enviarEvento(c);
         const vivo = setInterval(() => { try { res.write(': ok\n\n'); } catch (e) {} }, 20000);
         req.on('close', () => { clearInterval(vivo); conexoes.delete(c); });
         return;
@@ -264,7 +265,7 @@ function iniciar({ pastaDados, pastaApp, pastaVendor, porta = 8090, licenca = nu
       // depois do treino: apaga pedidos, vendas e clientes de teste; cardápio, equipe, mesas, QR e ajustes continuam
       zerar() {
         if (!S) return; const n = { ...S, mesas: S.mesas.filter(m => !m.cmd).map(m => { const { couv, contaEm, ...r } = m; return { ...r, status: 'livre', abertaEm: 0, garcom: '', serv: true }; }) };
-        for (const k of ['pedidos', 'chamados', 'pagamentos', 'vendas', 'registro', 'reservas', 'espera', 'fones']) if (Array.isArray(n[k])) n[k] = []; n.clientes = {}; if (n.rascunhos) n.rascunhos = {};
+        for (const k of ['pedidos', 'chamados', 'pagamentos', 'vendas', 'registro', 'reservas', 'espera', 'fones', 'gContas', 'gFixas', 'gPags', 'gExtras']) if (Array.isArray(n[k])) n[k] = []; n.clientes = {}; for (const k of ['gRegras', 'gRet']) if (n[k]) n[k] = {}; if (n.rascunhos) n.rascunhos = {};
         mudar(n);
       },
       // programa de uma loja que já foi aberto sem a noite de exemplo: troca por ela (o main.js guarda a cópia antes)

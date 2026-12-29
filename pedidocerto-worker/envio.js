@@ -2,7 +2,7 @@
 // Antes o servidor refazia a visão inteira de cada celular a cada mudança. Agora anota o que mudou (Diario) e monta só a parte de quem foi afetado.
 // A regra do que cada um pode ver continua em regras.js (visao): teste/envio.js confere, ao acaso, que as duas dão sempre o mesmo resultado.
 import nuvem from '../pedidocerto/nuvem.js';
-import { IGUAIS, lojaCli, prodCli, meuPedido, filaDe, naFila, notaMedia, liberado, visao } from './regras.js';
+import { SO_DONO_VE, IGUAIS, lojaCli, prodCli, meuPedido, filaDe, naFila, notaMedia, liberado, visao } from './regras.js';
 const { ch, obj, onde } = nuvem, L = a => Array.isArray(a) ? a : [];
 export const NADA = Symbol.for('hr.nada');
 const PRIV = ['pedidos', 'chamados', 'pagamentos', 'espera', 'fones', 'mesas', 'rascunhos'];
@@ -68,9 +68,11 @@ export function baseDe(S, t, ix) {
 }
 
 /* ---------- equipe: valor de agora de tudo o que mudou ---------- */
-export function parteEquipe(S, t, ix, antigo) {
+// sem: aparelho da equipe, que não recebe conta nem salário (SO_DONO_VE); se ele mandar um, volta apagado
+export function parteEquipe(S, t, ix, antigo, sem) {
   const m = {}, f = [];
   for (const [k, x] of t) {
+    if (sem && SO_DONO_VE.includes(k)) { if (x.eco) f.push(k); continue; }
     if (!(k in S)) { f.push(k); continue; }
     if (!x.i) { m[k] = x.n != null && !antigo ? { i: S[k].slice(0, x.n), q: S[k].length, r: 1 } : { v: S[k] }; continue; }
     if (obj(S[k])) { const os = {}, od = []; for (const c of x.i.keys()) if (Object.prototype.hasOwnProperty.call(S[k], c)) os[c] = S[k][c]; else od.push(c); m[k] = { os, od }; continue; }
@@ -141,7 +143,7 @@ export function visaoRapida(S, ix, c) {
 }
 // o que o aparelho da equipe mandou volta conferido: soma as chaves dele às que mudaram
 export function comEco(t, d) {
-  const r = new Map(t); for (const k of L(d.f)) r.set(k, { v: NADA });
-  for (const [k, x] of Object.entries(d.m || {})) { const o = r.get(k), l = x.s ? [...x.s.map(ch), ...L(x.d)] : x.os ? [...Object.keys(x.os), ...L(x.od)] : null; if (x.i && o && o.n != null) continue; if (!l || o && !o.i || x.o) { r.set(k, { v: NADA }); continue; } const i = new Map(o ? o.i : []); for (const c of l) if (!i.has(c)) i.set(c, NADA); r.set(k, { i }); }
+  const r = new Map(t); for (const k of L(d.f)) r.set(k, { v: NADA, eco: 1 });
+  for (const [k, x] of Object.entries(d.m || {})) { const o = r.get(k), l = x.s ? [...x.s.map(ch), ...L(x.d)] : x.os ? [...Object.keys(x.os), ...L(x.od)] : null; if (x.i && o && o.n != null) continue; if (!l || o && !o.i || x.o) { r.set(k, { v: NADA, eco: 1 }); continue; } const i = new Map(o ? o.i : []); for (const c of l) if (!i.has(c)) i.set(c, NADA); r.set(k, { i, eco: 1 }); }
   return r;
 }

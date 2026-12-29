@@ -9,7 +9,7 @@ import { NM, novaChave, valeInscricao, mandar, novidades, chama, libera, AT, ond
 import { CONFIG, chavesGoogle, conferirToken } from './login.js';
 import { adminHR, limpaDados, apelido, RESERVADO } from './painel-hr.js';
 import { MARCAS } from './marcas.js';
-import { aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom, numeroLivre } from './regras.js';
+import { semDono, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom, numeroLivre } from './regras.js';
 import { Diario, Indice, NADA, baseDe, parteEquipe, partePublica, parteCliente, ecoCliente, afetados, visaoRapida, comEco } from './envio.js';
 const { merge3 } = mesclar, { dif, vazio, comCh, ch, obj, juntaDif, baseDaVolta } = nuvem;
 const RAJADA = 150, PUBLICO = 3000, CHEIA = 500;   // ms entre avisos; ms entre avisos do que é igual para todos quando há mais de CHEIA clientes ligados
@@ -175,6 +175,7 @@ export class Loja extends DurableObject {
       this.meta('ver', this.ver);
     }); } catch (e) { this.tipos = null; this.fim.clear(); throw e; }
   }
+  mostra(c) { return !this.S ? this.S : c.eq ? c.papel === 'dono' ? this.S : semDono(this.S) : visaoRapida(this.S, this.ix, c); }
   mudar(novo) {
     if (novo === this.S) return; const velho = this.S, d = dif(velho, novo, 1); if (velho && vazio(d)) return;
     const de = this.ver; this.ver++;
@@ -209,9 +210,9 @@ export class Loja extends DurableObject {
     const grupo = i => { const ate = l.length > CHEIA ? i + 200 : l.length; for (; i < ate && i < l.length; i++) this.passa(l[i], feitas, fora(af, l[i]) && fora(this.af, l[i])); if (i < l.length) setTimeout(() => grupo(i), 0); }; grupo(0);
   }
   passa(o, feitas, comum) {
-    if (o.at >= this.ver || !this.S) return; const c = o.a, k = this.ver + '|' + o.at + '|' + (c.eq ? 'eq' + (c.p || '') : comum ? '' : c.cli + '|' + (c.mesa || '')); let msg = feitas.get(k);
+    if (o.at >= this.ver || !this.S) return; const c = o.a, k = this.ver + '|' + o.at + '|' + (c.eq ? 'eq' + (c.p || '') + (c.papel === 'dono' ? 'D' : '') : comum ? '' : c.cli + '|' + (c.mesa || '')); let msg = feitas.get(k);
     if (!msg) {
-      const t = this.diario.desde(o.at), pub = !c.eq && t ? this.publica(o.at, t) : null, x = !t ? null : c.eq ? parteEquipe(this.S, t, this.ix, !c.p) : comum && pub ? pub : parteCliente(this.S, t, this.ix, c, pub);
+      const t = this.diario.desde(o.at), pub = !c.eq && t ? this.publica(o.at, t) : null, x = !t ? null : c.eq ? parteEquipe(this.S, t, this.ix, !c.p, c.papel !== 'dono') : comum && pub ? pub : parteCliente(this.S, t, this.ix, c, pub);
       feitas.set(k, msg = JSON.stringify({ ver: this.ver, de: x ? o.at : -1, ...(c.eq ? {} : this.calma()), ...(x && !vazio(x) ? { dif: { m: x.m, f: x.f } } : {}) }));
     }
     o.at = this.ver; try { o.ws.send(msg); } catch (e) { }
@@ -301,7 +302,7 @@ export class Loja extends DurableObject {
       if (pausada && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está fora do ar no momento. Fale com a loja.</p>`, 503);
       if (!this.S && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está sendo preparado. Volte em breve.</p>`);
       const h = { 'x-tela': '1' }; if (!c.cli && !c.eq) { const n = sorteia(16); c.cli = (await resumo('cli' + n)).slice(0, 24); h['Set-Cookie'] = this.biscoito('pc_cli', n, loja, 15552000); }
-      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ...(MARCAS[loja] ? { forte: 1 } : {}), ver: this.ver, estado: c.eq ? this.S : this.S && visaoRapida(this.S, this.ix, c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: { ...this.meta('inicio'), ...(MARCAS[loja] ? { marca: MARCAS[loja] } : {}) } } : {}), ...(pausada ? { pausada: 1 } : {}), ...((MARCAS[loja] || {}).treino && c.papel === 'dono' ? { treino: 1 } : {}) };
+      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ...(MARCAS[loja] ? { forte: 1 } : {}), ver: this.ver, estado: this.mostra(c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: { ...this.meta('inicio'), ...(MARCAS[loja] ? { marca: MARCAS[loja] } : {}) } } : {}), ...(pausada ? { pausada: 1 } : {}), ...((MARCAS[loja] || {}).treino && c.papel === 'dono' ? { treino: 1 } : {}) };
       return J({ pc, nome: this.S ? this.S.loja.nome : this.meta('nome') }, 200, h);
     }
     if (c.caiu) return J({ erro: 'desconectado' }, 401, { 'Set-Cookie': this.biscoito('pc_eq', '', loja, 0) });
@@ -309,11 +310,11 @@ export class Loja extends DurableObject {
     if (rota === 'api/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return J({ erro: 'ws' }, 426); if (!this.S) return J({ erro: 'vazia' }, 409);
       const g = this.ligados(), na = this.naMesa(c); if (!c.eq && (!c.cli || g.tudo.size > (na ? 6000 : 1500) || (g.cli.get(c.cli) || { size: 0 }).size >= 12 || this.segura((na ? 'wm' : 'w') + ip, na ? 20000 : 1500, 6e5))) return J({ erro: 'cheio' }, 429);
-      const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); const at = { eq: c.eq, sid: c.sid, cli: c.cli, mesa: c.mesa, ...(u.searchParams.get('p') === '2' ? { p: 2 } : {}) }, v = Number(u.searchParams.get('v')) || 0; b.serializeAttachment(at);
+      const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); const at = { eq: c.eq, papel: c.papel, sid: c.sid, cli: c.cli, mesa: c.mesa, ...(u.searchParams.get('p') === '2' ? { p: 2 } : {}) }, v = Number(u.searchParams.get('v')) || 0; b.serializeAttachment(at);
       this.passa(this.entra(b, at, v > this.ver || !v ? -1 : v), new Map());   // religou: recebe só o que perdeu
       return new Response(null, { status: 101, webSocket: a });
     }
-    if (rota === 'api/estado' && req.method === 'GET') return J({ ver: this.ver, estado: c.eq || !this.S ? c.eq ? this.S : null : visaoRapida(this.S, this.ix, c) });
+    if (rota === 'api/estado' && req.method === 'GET') return J({ ver: this.ver, estado: this.mostra(c) });
     if (rota === 'api/velho' && req.method === 'GET') return c.eq ? this.arquivo(u) : J({ erro: 'equipe' }, 403);
     if (rota === 'api/estado' && req.method === 'PUT') return c.eq ? this.daEquipe(await corpo(req, 12e6), c, req) : this.doCliente(await corpo(req, 2e5), c, ip);
     if (rota === 'api/vou' && req.method === 'POST') { if (!c.eq) return J({ erro: 'equipe' }, 403); if (this.segura('v' + c.sid, 60, 6e4)) return J({ erro: 'Aguarde um pouco' }, 429); const d = await corpo(req, 2e3); if (!this.S) return J({ abra: 1 }); return J(this.vou(d, c)); }
@@ -414,12 +415,12 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     if (!this.S) { if (!vale(d.estado) || c.papel !== 'dono') return J({ erro: 'Abra primeiro no aparelho do dono' }, 409); this.mudar(d.estado); this.meta('inicio', null); this.meta('limpaEm', Date.now() + 864e5); this.agenda(); return J({ ver: this.ver, estado: this.S }); }
     if (!d.dif) {   // aparelho que mandou a loja inteira
       const b = obj(d.baseEstado) ? d.baseEstado : null; if (!b) return J({ semBase: true, erro: 'versão antiga', ver: this.ver }, 409); if (!vale(d.estado)) return J({ erro: 'dados' }, 400);
-      this.mudar(protege(this.S, merge3(b, d.estado, this.S), c.papel)); return J({ ver: this.ver, dif: dif(d.estado, this.S) });
+      this.mudar(protege(this.S, merge3(b, d.estado, this.S), c.papel)); return J({ ver: this.ver, dif: c.papel === 'dono' ? dif(d.estado, this.S) : dif(semDono(d.estado), semDono(this.S)) });
     }
     const de = Number(d.base), t = this.diario.desde(de > this.ver ? -1 : de); if (!obj(d.dif) || !obj(d.dif.m || {})) return J({ erro: 'dados' }, 400); if (!t && !obj(d.volta)) return J({ semBase: true, erro: 'versão antiga', ver: this.ver }, 409);
     const { S: novo, trocas } = juntaDif(this.S, d.dif, t ? baseDe(this.S, t, this.ix) : baseDaVolta(d.dif, d.volta), merge3, numeroLivre); if (!vale(novo)) return J({ erro: 'dados' }, 400);
     this.mudar(protege(this.S, novo, c.papel)); const t2 = t && this.diario.desde(de);
-    return J({ ver: this.ver, ...(t2 ? { dif: parteEquipe(this.S, comEco(t2, d.dif), this.ix, !d.p) } : { estado: this.S }), ...(trocas.length ? { trocas } : {}) });
+    return J({ ver: this.ver, ...(t2 ? { dif: parteEquipe(this.S, comEco(t2, d.dif), this.ix, !d.p, c.papel !== 'dono') } : { estado: this.mostra(c) }), ...(trocas.length ? { trocas } : {}) });
   }
   doCliente(d, c, ip) {
     if (!c.cli) return J({ erro: 'Recarregue a página e tente de novo.' }, 403); if (!this.S) return J({ erro: 'vazia' }, 409);
