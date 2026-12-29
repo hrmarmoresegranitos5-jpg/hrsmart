@@ -316,6 +316,7 @@ async function erManha(env) {   // 9h: um aviso só, com o que chegou de madruga
 // De meia em meia hora, e na hora em que um aparelho da equipe diz que o servidor falhou, este worker (que mora em OUTRA conta da Cloudflare) confere se as lojas leem e gravam
 // e quanto do limite grátis do dia já foi. Fora do ar avisa a qualquer hora, porque bar funciona de noite. Avisa uma vez quando cai, de novo a cada 2 h se continuar, e quando volta.
 const PC_SAUDE = 'https://hrsmart.app.br/barao/_saude', PC_K = 'pcv:estado';
+const PC_PAGO = true;   // conta giliardhangel18 no Workers Paid; voltar para false se cancelar a assinatura
 async function pcConfere(env, espera = 6000) {
   let ult = ''; for (let i = 0; i < 3; i++) {
     if (i) await new Promise(r => setTimeout(r, espera)); const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
@@ -327,7 +328,7 @@ async function pcVigia(env, agora = Date.now(), espera) {
   if (!s.ok) { if (!g.caiu || agora - (g.av || 0) > 2 * 3600e3) { if (await manda('Pedido Certo fora do ar', `${g.caiu ? 'Desde ' + hh(g.caiu) + '. ' : ''}As lojas não abrem (${s.porque}). O caixa continua vendendo sem internet.\nAbra o Claude e peça para ver.`, 'pc-fora')) y.av = agora; if (!g.caiu) y.caiu = agora; } }
   else {
     if (g.caiu) { await manda('Pedido Certo voltou', `Ficou fora das ${hh(g.caiu)} às ${hh(agora)}.`, 'pc-fora'); delete y.caiu; delete y.av; }
-    const p = Math.floor(Math.max(+s.gravacoes || 0, +s.pedidosRede || 0) / (+s.limite || 1e5) * 100), f = env.PC_PAGO ? 0 : p >= 90 ? 90 : p >= 70 ? 70 : 0;   // PC_PAGO: ligar quando a conta for a paga
+    const p = Math.floor(Math.max(+s.gravacoes || 0, +s.pedidosRede || 0) / (+s.limite || 1e5) * 100), f = (env.PC_PAGO ?? PC_PAGO) ? 0 : p >= 90 ? 90 : p >= 70 ? 70 : 0;   // na conta paga não existe o corte do dia
     if (f && !(g.ld === dia && g.lf >= f) && await manda(`Pedido Certo em ${p}% do dia`, `${f === 90 ? 'Vai parar em breve' : 'Movimento forte hoje'}: no plano grátis da Cloudflare, para em 100% e só volta às 21h.\nPara não parar, assine o Workers Paid (US$ 5 por mês).`, 'pc-limite')) { y.ld = dia; y.lf = f; }
   }
   if (JSON.stringify(y) !== JSON.stringify(g)) await env.AVISOS.put(PC_K, JSON.stringify(y), { expirationTtl: 30 * 86400 }); return { ok: s.ok };
