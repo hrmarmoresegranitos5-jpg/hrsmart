@@ -16,11 +16,11 @@ corpo='''
     G=[await eq('Ana',"SS.setItem('pc_gar','Ana');ui.gar.user='Ana';setView('garcom')"),await eq('Joao',"SS.setItem('pc_gar','João');ui.gar.user='João';setView('garcom')")];coz=await eq('Cozinha',"ui.coz.setor='todos';setView('cozinha')",1280,720);tv=await eq('TV',"ui.coz.setor='todos';setView('cozinha');tvAbre()",1280,720)
     cod=await J("[7,8,9].map(n=>mesaByN(n).codigo)");C=[]
     for x in cod: z=await ap(K['bom'],390,844);await z.goto(B+'/barao/m/'+x);await z.wait_for_timeout(3500);await z.evaluate("LS.setItem('pc_quem','');SS.setItem('pc_quem_ok','1')");C.append(z)
-    PR=await J("S.produtos.map(p=>({id:p.id,nome:p.nomePed||p.nome,setor:p.setor,rem:p.removiveis,g:p.grupos.map(g=>({n:g.nome,min:g.min,max:g.max||1,o:g.opcoes.map(o=>o.nome)}))}))");print('cardápio:',len(PR),'produtos,',sum(len(g['o']) for p in PR for g in p['g']),'opções')
+    PR=await J("S.produtos.map(p=>({id:p.id,nome:p.nomePed||p.nome,setor:p.setor,rem:p.removiveis,nr:!!p.naoRemove,g:p.grupos.map(g=>({n:g.nome,min:g.min,max:g.max||1,o:g.opcoes.map(o=>o.nome)}))}))");print('cardápio:',len(PR),'produtos,',sum(len(g['o']) for p in PR for g in p['g']),'opções')
     # cada opção vira pelo menos um item
     IT=[]
     for p in PR:
-        for k in range(max([1]+[len(g['o']) for g in p['g']])): IT.append({'id':p['id'],'sel':[[k%len(g['o'])] if g['min'] or k%2 else [] for g in p['g']],'qtd':R.choice([1,1,2,3]),'tirar':[t for t in p['rem'] if R.random()<.6],'obs':R.choice(['','','sem gelo','bem gelado & rápido','ponto: "mal passado" <sem sal>'])})
+        for k in range(max([1]+[len(g['o']) for g in p['g']])): IT.append({'id':p['id'],'sel':[[k%len(g['o'])] if g['min'] or k%2 else [] for g in p['g']],'qtd':R.choice([1,1,2,3]),'tirar':[t for t in p['rem'] if R.random()<.6],'obs':R.choice(['','','bem gelado & rápido']+([] if p['nr'] or p['rem'] else ['sem gelo','ponto: "mal passado" <sem sal>']))})
     R.shuffle(IT)
     POE="""([ctx,l])=>{const v=[];for(const x of l){abrirProd(ctx,x.id,1);pm.sel=x.sel.map(a=>[...a]);pm.tirar=[...x.tirar];pm.obs=x.obs;pm.qtd=x.qtd;const n=ui[ctx].cart.length;drawProd();addCart();if(ui[ctx].cart.length!==n+1)v.push(x.id+': '+document.querySelector('#toast').innerText)}return v}"""
     esp=[];ruim=[];k=0;can=['gar','cli','pdv','gar','cli']
