@@ -11,12 +11,12 @@ const junta = (a, p) => { const n = { ...a }; for (const [k, v] of Object.entrie
 
 const VOLTA = new Set(['clientes', 'faturas', 'os', 'conv', 'caixas', 'est', 'planos', 'quedas', 'contas', 'ats', 'movs', 'acordos', 'cxs', 'docs', 'saiu', 'notas', 'chegou', 'creds', 'frases']);
 const HIST = new Set(['faturas', 'os', 'movs', 'acordos', 'chegou', 'creds']);
-const LK = /^[A-Za-z0-9]{22}$/;
+const LK = /^[A-Za-z0-9]{22}$/, PARADO = 60 * 864e5;
 
 export class Empresa extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.q = ctx.storage.sql; this.ritmo = new Map();
-    for (const s of ['CREATE TABLE IF NOT EXISTS reg (k TEXT PRIMARY KEY, v TEXT NOT NULL, n INTEGER NOT NULL)', 'CREATE INDEX IF NOT EXISTS regn ON reg (n)', 'CREATE TABLE IF NOT EXISTS fim (k TEXT PRIMARY KEY, n INTEGER NOT NULL)', 'CREATE INDEX IF NOT EXISTS fimn ON fim (n)', 'CREATE TABLE IF NOT EXISTS push (ep TEXT PRIMARY KEY, email TEXT NOT NULL, d TEXT NOT NULL, t INTEGER NOT NULL)', 'CREATE TABLE IF NOT EXISTS foto (id TEXT PRIMARY KEY, os TEXT NOT NULL, b TEXT NOT NULL)', 'CREATE TABLE IF NOT EXISTS lk (t TEXT PRIMARY KEY, c TEXT NOT NULL)', "CREATE INDEX IF NOT EXISTS regc ON reg (json_extract(v,'$.c'))", 'CREATE TABLE IF NOT EXISTS ap (id TEXT PRIMARY KEY, n INTEGER NOT NULL)', 'CREATE TABLE IF NOT EXISTS gente (email TEXT PRIMARY KEY, d TEXT NOT NULL)', 'CREATE TABLE IF NOT EXISTS aud (i INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, q TEXT NOT NULL, k TEXT NOT NULL, a TEXT NOT NULL)', 'CREATE TABLE IF NOT EXISTS info (k TEXT PRIMARY KEY, v TEXT NOT NULL)']) this.q.exec(s);
+    for (const s of ['CREATE TABLE IF NOT EXISTS reg (k TEXT PRIMARY KEY, v TEXT NOT NULL, n INTEGER NOT NULL)', 'CREATE INDEX IF NOT EXISTS regn ON reg (n)', 'CREATE TABLE IF NOT EXISTS fim (k TEXT PRIMARY KEY, n INTEGER NOT NULL)', 'CREATE INDEX IF NOT EXISTS fimn ON fim (n)', 'CREATE TABLE IF NOT EXISTS push (ep TEXT PRIMARY KEY, email TEXT NOT NULL, d TEXT NOT NULL, t INTEGER NOT NULL)', 'CREATE TABLE IF NOT EXISTS foto (id TEXT PRIMARY KEY, os TEXT NOT NULL, b TEXT NOT NULL)', 'CREATE TABLE IF NOT EXISTS lk (t TEXT PRIMARY KEY, c TEXT NOT NULL)', "CREATE INDEX IF NOT EXISTS regc ON reg (json_extract(v,'$.c'))", 'CREATE TABLE IF NOT EXISTS ap (id TEXT PRIMARY KEY, n INTEGER NOT NULL)', 'CREATE TABLE IF NOT EXISTS gente (email TEXT PRIMARY KEY, d TEXT NOT NULL)', 'CREATE TABLE IF NOT EXISTS aud (i INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, q TEXT NOT NULL, k TEXT NOT NULL, a TEXT NOT NULL)', 'CREATE TABLE IF NOT EXISTS info (k TEXT PRIMARY KEY, v TEXT NOT NULL)', 'CREATE TABLE IF NOT EXISTS disp (id TEXT PRIMARY KEY, email TEXT NOT NULL, nm TEXT NOT NULL, t INTEGER NOT NULL, ult INTEGER NOT NULL, fora INTEGER NOT NULL DEFAULT 0)']) this.q.exec(s);
   }
   um(s, ...a) { return this.q.exec(s, ...a).toArray()[0]; }
   info(k, v) { if (v !== undefined) this.q.exec('INSERT INTO info (k,v) VALUES (?1,?2) ON CONFLICT(k) DO UPDATE SET v=?2', k, String(v)); return this.um('SELECT v FROM info WHERE k=?', k)?.v; }
@@ -27,11 +27,28 @@ export class Empresa extends DurableObject {
   reg(k) { const r = this.um('SELECT v FROM reg WHERE k=?', k); return r ? JSON.parse(r.v) : null; }
   anota(q, k, a) { if (a) this.q.exec('INSERT INTO aud (t,q,k,a) VALUES (?,?,?,?)', Date.now(), q, k, a); }
   // ---- chamadas da HR Smart (vêm do worker, que já conferiu quem pediu) ----
-  async cria({ slug, nome, email, dono }) { if (this.info('slug')) return false; this.info('slug', slug); this.info('ativa', '1'); this.q.exec('INSERT INTO gente (email,d) VALUES (?,?)', email, JSON.stringify({ id: 'g1', nome: T(dono, 40) || 'Dono', dono: 1, ve: VE({}) })); this.info('selo', crypto.randomUUID().slice(0, 8)); this.grava('empresa', JSON.stringify({ nome: T(nome, 60) })); this.grava('tecs', '[]');
+  async cria({ slug, nome, email, dono, logo, cor, luz }) { if (this.info('slug')) return false; this.info('slug', slug); this.info('ativa', '1'); this.q.exec('INSERT INTO gente (email,d) VALUES (?,?)', email, JSON.stringify({ id: 'g1', nome: T(dono, 40) || 'Dono', dono: 1, ve: VE({}) })); this.info('selo', crypto.randomUUID().slice(0, 8)); this.grava('empresa', JSON.stringify({ nome: T(nome, 60), ...(logo ? { logo, ...(cor && luz ? { cor, luz } : {}) } : {}) })); this.grava('tecs', '[]');
     for (const e of [['rot', 'Roteador', 'un'], ['onu', 'Aparelho da fibra (ONU)', 'un'], ['cabo', 'Cabo de fibra', 'm'], ['con', 'Conector', 'un']]) this.grava('est/' + e[0], JSON.stringify({ id: e[0], n: e[1], q: 0, min: 0, u: e[2] })); this.anota('HR Smart', 'empresa', 'Criou o sistema'); return true; }
-  async liga(v) { this.info('ativa', v ? '1' : '0'); if (!v) for (const w of this.ctx.getWebSockets()) { try { w.send('{"t":"pausado"}'); } catch { } w.close(4403, 'pausado'); } }
-  async resumo() { const n = c => this.um('SELECT COUNT(*) n FROM reg WHERE k LIKE ?', c + '/%').n; return { clientes: n('clientes'), equipe: this.um('SELECT COUNT(*) n FROM gente').n, ult: this.um('SELECT MAX(t) t FROM aud')?.t || 0, on: this.ctx.getWebSockets().filter(w => w.deserializeAttachment()).length, kb: Math.round(this.ctx.storage.sql.databaseSize / 1024) }; }
-  // ---- aparelhos ----
+  // ---- teste grátis: `ate` é quando acaba (0 = sem prazo). Quem conta é o servidor; mudar a data do aparelho não estica ----
+  ate() { return Number(this.info('ate')) || 0; } vale() { const a = this.ate(); return this.info('ativa') === '1' && (!a || Date.now() < a); } fim() { const a = this.ate(); return a && Date.now() >= a ? 1 : 0; }
+  derruba() { const m = JSON.stringify({ t: 'pausado', fim: this.fim() }); for (const w of this.ctx.getWebSockets()) { this.manda(w, m); w.close(4403, 'pausado'); } }
+  async liga(v) { this.info('ativa', v ? '1' : '0'); if (!v) this.derruba(); }
+  async prazo(ate) { this.info('ate', ate || 0); this.anota('HR Smart', 'empresa', ate ? 'Teste grátis até ' + new Date(ate - 108e5).toISOString().slice(0, 10).split('-').reverse().join('/') : 'Cliente fixo'); if (!this.vale()) this.derruba(); else for (const w of this.todos()) this.manda(w, { t: 'prazo', ate: ate || 0 }); }
+  async resumo() { const n = c => this.um('SELECT COUNT(*) n FROM reg WHERE k LIKE ?', c + '/%').n; return { clientes: n('clientes'), equipe: this.um('SELECT COUNT(*) n FROM gente').n, ap: this.um('SELECT COUNT(*) n FROM disp WHERE fora=0 AND ult>?', Date.now() - PARADO).n, lim: this.lim(), ult: this.um('SELECT MAX(t) t FROM aud')?.t || 0, on: this.ctx.getWebSockets().filter(w => w.deserializeAttachment()).length, kb: Math.round(this.ctx.storage.sql.databaseSize / 1024) }; }
+  // ---- aparelhos autorizados: cada pessoa usa até `lim`; 60 dias parado sai da conta ----
+  lim(n) { if (n !== undefined) this.info('lim', Math.min(10, Math.max(1, n | 0)) || 3); return Number(this.info('lim')) || 3; }
+  async limite(n) { const l = this.lim(n); this.anota('HR Smart', 'empresa', `Limite de ${l} por pessoa`); return l; }
+  meus(email) { return this.q.exec('SELECT id,nm,t,ult FROM disp WHERE email=? AND fora=0 AND ult>? ORDER BY ult DESC', email, Date.now() - PARADO).toArray(); }
+  tiraAp(id, quem) { const d = this.um('SELECT email,nm FROM disp WHERE id=? AND fora=0', id); if (!d) return false; this.q.exec('UPDATE disp SET fora=1 WHERE id=?', id); this.anota(quem, 'aparelho', `Desconectou ${d.nm} de ${this.membro(d.email)?.nome || d.email}`); for (const v of this.todos()) if (v.deserializeAttachment().id === id) { this.manda(v, { t: 'tirado' }); v.serializeAttachment(null); v.close(4403, 'tirado'); } return true; }
+  // devolve o motivo para não entrar, ou nada quando pode
+  aparelho(id, p, u, o, agora) {
+    const d = this.um('SELECT email,fora FROM disp WHERE id=?', id); if (d?.fora) return { t: 'tirado' }; if (d?.email === p.email) { this.q.exec('UPDATE disp SET ult=? WHERE id=?', agora, id); return; }
+    let l = this.meus(p.email); const lim = this.lim(); if (l.length >= lim && l.some(a => a.id === o.troca) && this.tiraAp(o.troca, u.nome)) l = this.meus(p.email); if (l.length >= lim) return { t: 'cheio', lim, l };
+    const nm = T(o.a?.nm, 40) || T(o.a?.tp, 12) || 'Aparelho', primeiro = !this.um('SELECT 1 x FROM disp LIMIT 1'); this.q.exec('INSERT INTO disp (id,email,nm,t,ult,fora) VALUES (?1,?2,?3,?4,?4,0) ON CONFLICT(id) DO UPDATE SET email=?2, nm=?3, t=?4, ult=?4', id, p.email, nm, agora); this.anota(u.nome, 'aparelho', `Entrou com ${nm}`);
+    if (!primeiro) { for (const v of this.todos()) if (this.membro(v.deserializeAttachment().email)?.dono) this.manda(v, { t: 'apnovo', q: u.nome, nm }); this.ctx.waitUntil(this.celular([{ tipo: 'aparelho', titulo: 'Aparelho novo entrou', texto: `${nm}. Não reconhece? Desconecte em Equipe.`, url: '#/p/equipe', tag: 'ap' + id }], p.email)); }
+  }
+  listaAp(w, e, u) { const on = new Set(this.todos().map(v => v.deserializeAttachment().id)); const l = (u.dono ? this.q.exec('SELECT id,email,nm,t,ult FROM disp WHERE fora=0 AND ult>? ORDER BY ult DESC LIMIT 200', Date.now() - PARADO).toArray() : this.meus(e.email).map(a => ({ ...a, email: e.email }))).filter(a => this.membro(a.email)).map(a => ({ ...a, q: this.membro(a.email).nome, on: on.has(a.id) ? 1 : 0, eu: a.id === e.id ? 1 : 0 })); this.manda(w, { t: 'aps', l, lim: this.lim() }); }
+  // ---- ligação ----
   async fetch() {
     const p = new WebSocketPair(), t = this.ctx.getWebSockets(), sem = t.filter(w => !w.deserializeAttachment()); if (t.length >= MAX.ap && sem.length) sem[0].close(4001, 'cheia');
     if (!this.info('slug')) { p[1].accept(); p[1].send('{"t":"nada"}'); p[1].close(4404, 'nada'); } else this.ctx.acceptWebSocket(p[1]); return new Response(null, { status: 101, webSocket: p[0] });
@@ -42,21 +59,22 @@ export class Empresa extends DurableObject {
     if (typeof m !== 'string' || m.length > MAX.msg) return w.close(1009, 'grande'); const agora = Date.now(), r = this.ritmo.get(w) || { t: agora, n: 0 }; if (agora - r.t > 1e4) { r.t = agora; r.n = 0; } if (++r.n > MAX.por10s) return w.close(4008, 'rapido'); this.ritmo.set(w, r);
     let o; try { o = JSON.parse(m); } catch { return; } const e = w.deserializeAttachment();
     if (o.t === 'oi' || o.t === 'token') {
-      const p = await pessoa(o.k, this.env); if (!p) { this.manda(w, { t: 'entrar' }); return w.close(4401, 'entrar'); } if (e && p.email !== e.email) return w.close(4401, 'entrar'); const u = this.membro(p.email); if (!u) { this.manda(w, { t: 'fora' }); return w.close(4403, 'fora'); } if (this.info('ativa') !== '1') { this.manda(w, { t: 'pausado' }); return w.close(4403, 'pausado'); }
+      const p = await pessoa(o.k, this.env); if (!p) { this.manda(w, { t: 'entrar' }); return w.close(4401, 'entrar'); } if (e && p.email !== e.email) return w.close(4401, 'entrar'); const u = this.membro(p.email); if (!u) { this.manda(w, { t: 'fora' }); return w.close(4403, 'fora'); } if (!this.vale()) { this.manda(w, { t: 'pausado', fim: this.fim() }); return w.close(4403, 'pausado'); }
       if (o.t === 'token') { if (e) { e.exp = p.exp; w.serializeAttachment(e); } return; } if (e) return;
-      const id = String(o.id || '').replace(/[^a-z0-9]/g, '').slice(0, 24); if (!id) return; this.q.exec('INSERT OR IGNORE INTO ap (id,n) VALUES (?,(SELECT COALESCE(MAX(n),0)+1 FROM ap))', id); const n = this.um('SELECT n FROM ap WHERE id=?', id).n;
+      const id = String(o.id || '').replace(/[^a-z0-9]/g, '').slice(0, 24); if (!id) return; const barra = this.aparelho(id, p, u, o, agora); if (barra) { this.manda(w, barra); return w.close(4403, barra.t); } this.q.exec('INSERT OR IGNORE INTO ap (id,n) VALUES (?,(SELECT COALESCE(MAX(n),0)+1 FROM ap))', id); const n = this.um('SELECT n FROM ap WHERE id=?', id).n;
       for (const v of this.todos(w)) if (v.deserializeAttachment().id === id) { v.serializeAttachment(null); v.close(4009, 'trocou'); }
       w.serializeAttachment({ id, n, email: p.email, exp: p.exp, a: { tp: T(o.a?.tp, 12), te: T(o.a?.te, 2) } }); this.tudo(w, n, u, o.vv === this.selo(u) && Number(o.de) > 0 ? Number(o.de) : 0); this.gente(); return;
     }
-    if (!e) return; const u = this.membro(e.email); if (!u) { this.manda(w, { t: 'fora' }); return w.close(4403, 'fora'); } if (agora > e.exp + 3e5) { this.manda(w, { t: 'entrar' }); return w.close(4401, 'entrar'); }
+    if (!e) return; if (!this.vale()) { this.manda(w, { t: 'pausado', fim: this.fim() }); return w.close(4403, 'pausado'); } const u = this.membro(e.email); if (!u) { this.manda(w, { t: 'fora' }); return w.close(4403, 'fora'); } if (agora > e.exp + 3e5) { this.manda(w, { t: 'entrar' }); return w.close(4401, 'entrar'); }
     if (o.t === 'muda') return this.muda(w, e, u, o, agora);
     if (o.t === 'bate') { this.manda(w, { t: 'eco', i: o.i | 0 }); return; }
     if (o.t === 'volta') return this.volta(w, u, o); if (o.t === 'push') return this.push(w, e, u, o); if (o.t === 'foto') return this.foto(w, u, o, agora); if (o.t === 'verfoto') { const id = String(o.id || '').slice(0, 40), b = this.um('SELECT b FROM foto WHERE id=?', id)?.b; return this.manda(w, { t: 'foto', id, b: b || '' }); }
     if (o.t === 'aud') { if (!pode(u, ['aj'])) return; const l = this.q.exec('SELECT i,t,q,k,a FROM aud WHERE i < ? ORDER BY i DESC LIMIT 80', Number(o.de) || 9e15).toArray(); return this.manda(w, { t: 'aud', l, de: o.de || 0 }); }
-    if (o.t === 'membro') return this.mexeGente(w, u, o);
+    if (o.t === 'membro') return this.mexeGente(w, u, o); if (o.t === 'aps') return this.listaAp(w, e, u);
+    if (o.t === 'apfora') { const id = String(o.id || ''), d = this.um('SELECT email FROM disp WHERE id=?', id); if (d && id !== e.id && (u.dono || d.email === e.email)) this.tiraAp(id, u.nome); return this.listaAp(w, e, u); }
   }
   tudo(w, n, u, de = 0) {
-    const velho = Date.now() - UM_ANO, S = this.seq(); let d = {}, tam = 0, ini = de ? 0 : 1; const solta = fim => { this.manda(w, { t: 'tudo', n, d, ini, fim, ...(fim ? { s: S, vv: this.selo(u), eu: { nome: u.nome, dono: u.dono ? 1 : 0, ve: VE(u.ve), tec: u.tec || '', email: u.email }, equipe: this.lista(u), h: Date.now() } : {}) }); d = {}; tam = 0; ini = 0; };
+    const velho = Date.now() - UM_ANO, S = this.seq(); let d = {}, tam = 0, ini = de ? 0 : 1; const solta = fim => { this.manda(w, { t: 'tudo', n, d, ini, fim, ...(fim ? { s: S, vv: this.selo(u), eu: { nome: u.nome, dono: u.dono ? 1 : 0, ve: VE(u.ve), tec: u.tec || '', email: u.email }, equipe: this.lista(u), ate: this.ate(), h: Date.now() } : {}) }); d = {}; tam = 0; ini = 0; };
     if (de) for (const l of this.q.exec('SELECT k FROM fim WHERE n>?', de)) if (le(u, l.k)) d[l.k] = null;
     for (const l of this.q.exec('SELECT k,v FROM reg WHERE n>? ORDER BY n', de)) { if (!le(u, l.k)) continue; if (!de && l.k.startsWith('faturas/')) { const p = JSON.parse(l.v).pago; if (p && p < velho) continue; } d[l.k] = l.v; tam += l.v.length + l.k.length; if (tam > 6e5) solta(0); } solta(1);
   }
@@ -89,7 +107,7 @@ export class Empresa extends DurableObject {
   novaOS() { this.q.exec("INSERT OR IGNORE INTO ap (id,n) VALUES ('link',(SELECT COALESCE(MAX(n),0)+1 FROM ap))"); const n = Number(this.info('oslink') || 0) + 1; this.info('oslink', n); return this.um("SELECT n FROM ap WHERE id='link'").n * 1e5 + n; }
   // ---- página pública: planos e pedido de instalação. Só abre se o dono ligar; nada de cliente sai por aqui ----
   async site(o, ip) {
-    const agora = Date.now(), ks = 'st' + ip, r = this.ritmo.get(ks) || { t: agora, n: 0, p: 0 }; if (agora - r.t > 36e5) { r.t = agora; r.n = r.p = 0; } this.ritmo.set(ks, r); if (++r.n > 120) return { erro: 'devagar' }; if (this.info('ativa') !== '1' || this.reg('mod')?.site !== 1) return { erro: 'link' };
+    const agora = Date.now(), ks = 'st' + ip, r = this.ritmo.get(ks) || { t: agora, n: 0, p: 0 }; if (agora - r.t > 36e5) { r.t = agora; r.n = r.p = 0; } this.ritmo.set(ks, r); if (++r.n > 120) return { erro: 'devagar' }; if (!this.vale() || this.reg('mod')?.site !== 1) return { erro: 'link' };
     const lista = l => this.q.exec('SELECT v FROM reg WHERE k LIKE ?', l + '/%').toArray().map(q => JSON.parse(q.v)), e = this.reg('empresa') || {}, pls = lista('planos').filter(p => !p.velho).sort((a, b) => a.preco - b.preco), bs = this.reg('bairros') || [], cx = lista('caixas'), uso = {}; for (const q of this.q.exec("SELECT json_extract(v,'$.cx') x, COUNT(*) n FROM reg WHERE k LIKE 'clientes/%' AND json_extract(v,'$.st')<>'cancelado' GROUP BY 1")) uso[q.x] = q.n;
     const vaga = b => { const l = cx.filter(k => k.bairro === b); return !l.length ? 2 : l.some(k => (uso[k.id] || 0) < k.portas) ? 1 : 0; };   // 1 tem porta, 0 está cheio, 2 a equipe confere
     if (o.ac === 'pedir') {
@@ -104,7 +122,7 @@ export class Empresa extends DurableObject {
   // ---- página do cliente: quem tem o link vê só o dele e só pode avisar que pagou, abrir um chamado, dar nota à visita e assinar o contrato que a empresa mandou ----
   async cliente(o, ip) {
     const agora = Date.now(), r = this.ritmo.get('ip' + ip) || { t: agora, n: 0 }; if (agora - r.t > 6e4) { r.t = agora; r.n = 0; } this.ritmo.set('ip' + ip, r); if (this.ritmo.size > 5000) this.ritmo.clear(); if (++r.n > 60) return { erro: 'devagar' };
-    if (this.info('ativa') !== '1' || this.reg('mod')?.pagina === 0 || !LK.test(o.k || '')) return { erro: 'link' }; const id = this.um('SELECT c FROM lk WHERE t=?', o.k)?.c, kc = 'clientes/' + id, c = id && this.reg(kc); if (!c || c.apagado) return { erro: 'link' };
+    if (!this.vale() || this.reg('mod')?.pagina === 0 || !LK.test(o.k || '')) return { erro: 'link' }; const id = this.um('SELECT c FROM lk WHERE t=?', o.k)?.c, kc = 'clientes/' + id, c = id && this.reg(kc); if (!c || c.apagado) return { erro: 'link' };
     const doCli = l => this.q.exec("SELECT k,v FROM reg WHERE json_extract(v,'$.c')=? AND k LIKE ?", id, l + '/%').toArray().map(q => ({ k: q.k, ...JSON.parse(q.v) })), p1 = String(c.nome).split(' ')[0], poe = (k, v, a) => { const s = JSON.stringify(v), an = this.reg(k); this.celular(novidades([[k, an, v]])); this.ctx.storage.transactionSync(() => { this.grava(k, s); this.anota('Cliente, pelo link', k, a); }); this.espalha({ [k]: s }); };
     if (o.ac === 'paguei') { const f = this.reg('faturas/' + String(o.f || '').slice(0, 40)); if (f && f.c === id && !f.pago && !f.diz) { f.diz = agora; poe('faturas/' + f.id, f, 'Avisou que pagou'); } }
     if (o.ac === 'parou' && c.st === 'ativo' && !doCli('os').some(q => q.st !== 'feito')) { const i = this.novaOS(); poe('os/' + i, { id: i, tipo: 'Sem internet', c: id, tec: null, dia: null, st: 'novo', nota: T(o.nota, 200) || 'Já reiniciou o roteador e não voltou', cr: agora, link: 1 }, 'Abriu chamado: Sem internet'); }
@@ -137,7 +155,7 @@ export class Empresa extends DurableObject {
     if (o.ac === 'teste') { const r = this.um('SELECT 1 x FROM push WHERE ep=? AND email=?', ep, e.email); if (r) await new Promise(k => setTimeout(k, this.env.TESTE_PUSH ? 50 : 5000)); return diz({ ok: r ? await this.celular([{ tipo: 'teste', titulo: 'Avisos ligados', texto: 'É assim que eles chegam neste aparelho.', url: '#/p/ajustes', tag: 'teste' }], '', ep) : 0 }); }
   }
   async celular(l, menos, so) {
-    if (!l.length || this.info('ativa') !== '1') return 0; const ap = this.q.exec('SELECT ep,email,d FROM push').toArray().filter(p => (!so || p.ep === so) && p.email !== menos); if (!ap.length) return 0; const ch = await this.chave(), s = this.info('slug'), env = []; let n = 0;
+    if (!l.length || !this.vale()) return 0; const ap = this.q.exec('SELECT ep,email,d FROM push').toArray().filter(p => (!so || p.ep === so) && p.email !== menos); if (!ap.length) return 0; const ch = await this.chave(), s = this.info('slug'), env = []; let n = 0;
     for (const p of ap) { const u = this.membro(p.email), { sub, quer } = JSON.parse(p.d); if (!u) continue; for (const d of l) if (recebe(u, quer, d)) env.push(mandar(sub, { ...d, tec: undefined, s, ttl: d.tipo === 'dia' ? 36000 : 21600 }, ch).then(st => { if (st === 404 || st === 410) this.q.exec('DELETE FROM push WHERE ep=?', p.ep); else if (st < 300) n++; }).catch(() => { })); }
     const t = Promise.allSettled(env); this.ctx.waitUntil(t); await t; return n;
   }
@@ -166,14 +184,34 @@ export class Empresa extends DurableObject {
   sai(w) { this.ritmo.delete(w); if (w.deserializeAttachment()) { w.serializeAttachment(null); this.gente(); } }
 }
 
+export const DIAS_TESTE = 7, CONVITE = 7 * 864e5;
 // Lista dos provedores e em qual deles cada e-mail entra
 export class Registro extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); this.q = ctx.storage.sql; this.q.exec('CREATE TABLE IF NOT EXISTS emp (slug TEXT PRIMARY KEY, nome TEXT NOT NULL, email TEXT NOT NULL, t INTEGER NOT NULL, ativa INTEGER NOT NULL)'); this.q.exec('CREATE TABLE IF NOT EXISTS mem (email TEXT NOT NULL, slug TEXT NOT NULL, PRIMARY KEY (email, slug))'); }
+  constructor(ctx, env) { super(ctx, env); this.q = ctx.storage.sql; this.q.exec('CREATE TABLE IF NOT EXISTS emp (slug TEXT PRIMARY KEY, nome TEXT NOT NULL, email TEXT NOT NULL, t INTEGER NOT NULL, ativa INTEGER NOT NULL)'); this.q.exec('CREATE TABLE IF NOT EXISTS mem (email TEXT NOT NULL, slug TEXT NOT NULL, PRIMARY KEY (email, slug))');
+    this.q.exec('CREATE TABLE IF NOT EXISTS teste (email TEXT PRIMARY KEY, zap TEXT NOT NULL UNIQUE, slug TEXT NOT NULL, dono TEXT NOT NULL, cidade TEXT NOT NULL, ip TEXT NOT NULL, t INTEGER NOT NULL, ate INTEGER NOT NULL)');
+    this.q.exec('CREATE TABLE IF NOT EXISTS conv (c TEXT PRIMARY KEY, nome TEXT NOT NULL, dono TEXT NOT NULL, zap TEXT NOT NULL, dias INTEGER NOT NULL, d TEXT NOT NULL, t INTEGER NOT NULL, usado INTEGER NOT NULL DEFAULT 0, slug TEXT, ate INTEGER NOT NULL DEFAULT 0)'); }
+  um(s, ...a) { return this.q.exec(s, ...a).toArray()[0]; }
+  livre(base) { let slug = base, i = 1; while (this.um('SELECT 1 FROM emp WHERE slug=?', slug)) slug = base.slice(0, 35) + '-' + ++i; return slug; }
+  // Convite: um uso, 7 dias para aceitar. A HR Smart cria; quem abre o link só vê o nome e a logo
+  async convida({ nome, dono, zap, dias, d }) { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'; let c = ''; while (c.length < 22) for (const b of crypto.getRandomValues(new Uint8Array(32))) if (b < 224 && c.length < 22) c += a[b % 56]; this.q.exec('INSERT INTO conv (c,nome,dono,zap,dias,d,t) VALUES (?,?,?,?,?,?,?)', c, nome, dono, zap, dias, JSON.stringify(d || {}), Date.now()); return c; }
+  async convite(c) { const r = this.um('SELECT nome,dono,dias,d,t,usado FROM conv WHERE c=?', c); if (!r) return { erro: 'link' }; if (r.usado) return { erro: 'usado' }; if (Date.now() > r.t + CONVITE) return { erro: 'venceu' }; return { nome: r.nome, dono: r.dono, dias: r.dias, logo: JSON.parse(r.d).logo || '' }; }
+  async aceita(c, email, apelido) { const v = await this.convite(c); if (v.erro) return v; const t = Date.now(), slug = this.livre(apelido), r = this.um('SELECT d FROM conv WHERE c=?', c), ate = v.dias ? t + v.dias * 864e5 : 0; this.q.exec('UPDATE conv SET usado=?, slug=?, ate=? WHERE c=?', t, slug, ate, c); this.q.exec('INSERT INTO emp VALUES (?,?,?,?,1)', slug, v.nome, email, t); this.q.exec('INSERT OR IGNORE INTO mem VALUES (?,?)', email, slug); return { ...v, ...JSON.parse(r.d), slug, ate }; }
+  async convites() { return this.q.exec('SELECT c,nome,dono,zap,dias,t FROM conv WHERE usado=0 ORDER BY t DESC LIMIT 50').toArray().map(c => ({ ...c, venceu: Date.now() > c.t + CONVITE ? 1 : 0 })); }
+  async cancela(c) { this.q.exec('DELETE FROM conv WHERE c=? AND usado=0', c); }
+  // Teste grátis: um por e-mail e um por WhatsApp, para sempre; 3 por dia na mesma internet e 40 por dia no total
+  async testa({ nome, base, email, dono, zap, cidade, ip }) {
+    const t = Date.now(), d = t - 864e5, um = (s, ...a) => this.q.exec(s, ...a).toArray()[0];
+    if (um('SELECT 1 FROM teste WHERE email=? OR zap=?', email, zap) || um('SELECT 1 FROM mem WHERE email=?', email)) return { erro: 'ja' };
+    if (um('SELECT COUNT(*) n FROM teste WHERE t>?', d).n >= 40 || ip && um('SELECT COUNT(*) n FROM teste WHERE t>? AND ip=?', d, ip).n >= 3) return { erro: 'devagar' };
+    const slug = this.livre(base);
+    const ate = t + DIAS_TESTE * 864e5; this.q.exec('INSERT INTO emp VALUES (?,?,?,?,1)', slug, nome, email, t); this.q.exec('INSERT INTO mem VALUES (?,?)', email, slug); this.q.exec('INSERT INTO teste VALUES (?,?,?,?,?,?,?,?)', email, zap, slug, dono, cidade, ip, t, ate); return { slug, ate };
+  }
+  async prazo(slug, ate) { for (const t of ['teste', 'conv']) this.q.exec(`UPDATE ${t} SET ate=? WHERE slug=?`, ate || 0, slug); }
   async nova(slug, nome, email) { if (this.q.exec('SELECT 1 FROM emp WHERE slug=?', slug).toArray().length) return false; this.q.exec('INSERT INTO emp VALUES (?,?,?,?,1)', slug, nome, email, Date.now()); await this.poe(email, slug); return true; }
   async poe(email, slug) { this.q.exec('INSERT OR IGNORE INTO mem VALUES (?,?)', email, slug); } async tira(email, slug) { this.q.exec('DELETE FROM mem WHERE email=? AND slug=?', email, slug); }
-  async minhas(email) { return this.q.exec('SELECT e.slug, e.nome, e.ativa FROM mem m JOIN emp e ON e.slug=m.slug WHERE m.email=? ORDER BY e.nome', email).toArray(); }
+  async minhas(email) { return this.q.exec('SELECT e.slug, e.nome, e.ativa, COALESCE(t.t, c.usado) teste, CASE WHEN c.c IS NULL THEN 0 ELSE 1 END conv FROM mem m JOIN emp e ON e.slug=m.slug LEFT JOIN teste t ON t.slug=e.slug AND t.email=m.email LEFT JOIN conv c ON c.slug=e.slug AND e.email=m.email WHERE m.email=? ORDER BY e.nome', email).toArray(); }
   async tem(slug) { return this.q.exec('SELECT 1 FROM emp WHERE slug=?', slug).toArray().length > 0; }
-  async todas() { return this.q.exec('SELECT slug,nome,email,t,ativa FROM emp ORDER BY t DESC').toArray(); }
+  async todas() { return this.q.exec('SELECT e.slug,e.nome,e.email,e.t,e.ativa,COALESCE(t.zap,c.zap) zap,COALESCE(t.dono,c.dono) dono,t.cidade,COALESCE(t.ate,c.ate) ate FROM emp e LEFT JOIN teste t ON t.slug=e.slug LEFT JOIN conv c ON c.slug=e.slug ORDER BY e.t DESC').toArray(); }
   async ativa(slug, v) { this.q.exec('UPDATE emp SET ativa=? WHERE slug=?', v ? 1 : 0, slug); }
 }
 export const mail = MAIL, limpo = T;

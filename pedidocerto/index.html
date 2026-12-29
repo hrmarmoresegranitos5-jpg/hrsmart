@@ -281,7 +281,7 @@ html.letra{font-size:118%}html.letra body{font-size:18px}html.letra .pc .nm{font
 .st{transition:background-color .3s,color .3s}
 @media (prefers-reduced-motion:reduce){.entra *{animation:none!important}}
 #toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:var(--canto-i);font-weight:600;display:none;z-index:20;max-width:90vw;box-shadow:0 6px 20px #0008}
-body.qr #demo{display:none}
+html body.qr #demo#demo{display:none!important}
 .hero{position:relative;height:170px;border-radius:0 0 var(--canto-c) var(--canto-c);background:radial-gradient(circle at 75% 30%,#ffb02e 0,#e3561c 35%,#2a1208 75%);margin:0 -12px}
 .hero .lg{position:absolute;left:16px;bottom:-34px;width:96px;height:96px;border-radius:var(--canto-c);background:#111;border:3px solid var(--acc);display:grid;place-items:center;color:var(--acc);font-weight:900;font-size:13px;text-align:center;line-height:1.1;box-shadow:0 6px 18px #0004}
 .hero .tg{position:absolute;right:12px;top:12px;background:#0007;color:#fff;font-size:12px;padding:4px 10px;border-radius:999px}
@@ -712,6 +712,11 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 <link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=4"><link rel="stylesheet" href="contas.css?v=3"><link rel="stylesheet" href="atende.css?v=4">
 </head>
 <body>
+<div id="pcCapa" aria-hidden="true"></div>
+<style>#pcCapa{position:fixed;inset:0;z-index:2147483000;background:#eceef1;animation:pcCapaFim .2s 7s forwards}@media(prefers-color-scheme:dark){#pcCapa{background:#121214}}#pcCapa.sai{opacity:0;transition:opacity .18s ease-out;pointer-events:none}@keyframes pcCapaFim{to{opacity:0;visibility:hidden}}</style>
+<script>/* cortina: a tela só aparece montada (sem o menu antigo piscando antes da abertura). Some sozinha em 7 s se algo falhar */
+window.PCCapa=(function(){var c=document.getElementById('pcCapa'),foi=0;try{var a=localStorage.getItem('pc_capa');if(a&&/^#[0-9a-f]{6}$/i.test(a)&&(!sessionStorage.getItem('pc_ab')||sessionStorage.getItem('pc_atu'))&&!/^#(m\/|cardapio|delivery)/.test(location.hash)&&!/[?&]palco=/.test(location.search))c.style.background=a;sessionStorage.removeItem('pc_atu');}catch(e){}
+return{cor:function(x){try{localStorage.setItem('pc_capa',x)}catch(e){}if(!foi)c.style.background=x;},sai:function(ja){if(foi)return;foi=1;if(ja)return c.remove();c.classList.add('sai');setTimeout(function(){c.remove()},220);}};})();</script>
 <nav id="demo" data-pilula="nav">
   <span class="logo" id="demoLogo">Pedido Certo</span>
   <button data-v="painel" onclick="setView('painel')">Painel do dono</button>
@@ -1186,7 +1191,7 @@ const ui={
   pn:{tab:'resumo'}
 };
 /* Link só do cardápio (para mandar ao cliente/dono): #cardapio ou window.PC_SO_CARDAPIO. Sem barra de demonstração e sem as outras telas. */
-const SO_CARDAPIO=!!window.PC_SO_CARDAPIO||!!(PC&&!PC.equipe)||/^#cardapio/.test(location.hash||'');
+const SO_CARDAPIO=!!window.PC_SO_CARDAPIO||!!(PC&&!PC.equipe)||/^#cardapio/.test(location.hash||'')||!!PC&&/^#m\//.test(location.hash||''); /* o QR da mesa abre sempre como o cliente vê, mesmo em aparelho ligado como equipe */
 /* Cardápio da mesa (QR colado na mesa): ?mesa=5. Sem sistema ligado, o cliente monta o pedido e mostra a tela ao garçom. */
 const MESA_N=SO_CARDAPIO&&(()=>{const n=parseInt(new URLSearchParams(location.search).get('mesa'),10);return n>=1&&n<=99?n:0;})();
 function route(){
@@ -1374,7 +1379,9 @@ function ajMostra(k){if(SO_CARDAPIO)return '';if(!DEMO_PC)return window.PCGuia&&
 const AJ_PN={inicio:'Aqui está o movimento de hoje, comparado com ontem na mesma hora. Toque em mesas, cozinha ou estoque para ir direto.',pedidos:'Todos os pedidos, com a situação de cada um. Toque no pedido para ver os itens.',relatorios:'Escolha o período. Veja o que mais vende, os melhores horários e as formas de pagamento.',cardapio:'Mude o preço, a foto ou o nome. Vale na hora para o cliente, o garçom e o caixa. Acabou um produto? Marque como esgotado.',estoque:'Cada venda dá baixa sozinha. Coloque o mínimo de cada produto e o sistema avisa antes de acabar.',mesas:'Cada mesa tem o seu código. Imprima e cole na mesa: o cliente aponta a câmera e pede.',celular:'Abra a câmera do celular da equipe no código da função: garçom, cozinha ou caixa. Cada um entra com o próprio PIN.',clientes:'Quem mais compra, os pontos de cada um e quem sumiu. Mande um cupom para trazer de volta.',loja:'Ligue só o que você usa. Desligar esconde, nada é apagado. Aqui também ficam o horário, a equipe e a sua marca.',registro:'Tudo que foi aberto, cancelado ou recebido, com a hora e quem fez.'};
 function avisoArmazenamento(){let ok=false;try{ok=LS.getItem('pc_aviso_ok')==='1'}catch(x){}
   return ok?'':`<div class="cookie noprint ${ui.cli.cart.length?'sobe':''}" role="note"><span>Guardamos seu pedido neste aparelho. Sem propaganda nem rastreio. <a href="privacidade.html">Privacidade</a></span><button class="btn sm" onclick="try{LS.setItem('pc_aviso_ok','1')}catch(x){};render()">Ok</button></div>`;}
-function rodapeCli(){const L=S.loja;
+const souEquipe=()=>PC&&PC.equipe&&SO_CARDAPIO&&!window.PC_SO_CARDAPIO?`<p class="center mut small noprint" style="padding:14px 0 4px">Você está vendo como o cliente.<br><button class="btn" style="margin-top:8px;min-height:46px" onclick="SS.removeItem('pc_mesa');location.replace(location.pathname)">Voltar para a equipe</button></p>`:'';
+function rodapeCli(){return souEquipe()+rodapeCli0();}
+function rodapeCli0(){const L=S.loja;
   return `<footer class="rod"><b>${esc(L.nome)}</b>${L.cnpj?' · CNPJ/CPF '+esc(L.cnpj):''}${L.endereco?'<br>'+esc(L.endereco):''}${L.whats?'<br>WhatsApp '+esc(L.whats):''}
   <br><a href="privacidade.html">Privacidade e termos</a> · <a href="#" onclick="meusDados();return false">Meus dados</a>${modOn('maior18')&&S.produtos.some(p=>p.alc)?'<br><b>Venda de bebida alcoólica proibida para menores de 18 anos.'+(S.loja.ramo==='bar'?' Se beber, não dirija.':'')+'</b>':''}<br><span class="mut">Sistema Pedido Certo · HR Smart</span></footer>`;}
 function meusDados(){const L=S.loja;modal(`<h3>Meus dados</h3><p>A loja guarda só o necessário para o seu pedido: nome, WhatsApp e endereço (só na entrega), e os pontos de fidelidade se você autorizar.</p><p>Para ver, corrigir ou apagar seus dados, fale com a loja${L.whats?` pelo WhatsApp <b>${esc(L.whats)}</b>`:''}. O pedido é atendido em até 15 dias.</p><p><a href="privacidade.html">Ler a política de privacidade</a></p>`);}
@@ -2159,7 +2166,7 @@ function vCaixa(){
   return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Caixa</h2><span class="row">${CHURR()&&PCServe.on('self')?`<button class="btn acc hr-bt3d" onclick="abrirSelf()">⚖️ Self-service</button>`:''}<button class="btn ${CHURR()&&PCServe.on('self')?'':'acc hr-bt3d'}" onclick="ui.atd={on:true,cart:[],cat:''};render();scrollTo(0,0)">📞 Pedido do WhatsApp</button>${CHURR()?`<button class="btn sm" onclick="SS.removeItem('pc_cxu');render()">Sair (${esc(SS.getItem('pc_cxu')||'')})</button>`:''}${PCNumero.botao('sm')}${impBotao()}<button class="btn sm" onclick="fechamentoDia()">Fechamento do dia</button></span></div>${impAviso()}${alertaEstoque()}${dinheiroEntregadores()}${ajuda('caixa',(cozCx()?'Aceite o pedido para ele ir para a cozinha (na TV ou na comanda impressa) e toque em Pronto quando sair. ':'')+'Escolha a mesa ou o delivery, receba '+(PC?'(no Pix, confira o banco)':'(Pix confirma sozinho)')+' e feche. Cancelar item pede o PIN do dono.')}${PCLibera.caixa()}${cozCx()?PCContas.pixParaConferir():''}${cozCx()||pdvOn()?abasCx(mesas.length+dels.length):''}${cozCx()&&cxAba()==='pedidos'?comandaCx()+'</div>':`<div class="cols"><div>
   ${cozCx()?'':(pdvOn()?'':PCAtende.doSetor('Caixa'))+PCContas.pixParaConferir()}<div class="card"><h3>${PCNumero.liga()||PCNumero.abertas().length?'Mesas e comandas abertas':'Mesas ocupadas'}</h3>${mesas.length?mesas.map(m=>{const ct=conta(m);return `<div class="li ${sel==='m'+m.n?'on':''}"${puxa(['Imprimir','pxConta',{n:m.n}])} onclick="ui.cx.sel='m${m.n}';render()"><span><b>${nomeMesa(m)}${PCNumero.nome(m)}</b> <span class="mut small">${PCContas.etiqueta(m)}</span></span><span>${brl(ct.resta)}</span></div>`}).join(''):'<p class="mut small">Nenhuma.</p>'}
   <div class="row" style="margin-top:6px"><select id="cxab" style="width:auto">${S.mesas.filter(m=>m.status==='livre'&&!m.cmd).map(m=>`<option>${m.n}</option>`).join('')}</select><button class="btn sm" onclick="ui.gar.user='';abrirMesa(+$('#cxab').value)">Abrir mesa</button></div></div>
-  <div class="card"><h3>Delivery e retirada</h3>${dels.length?dels.map(p=>`<div class="li ${sel==='d'+p.id?'on':''}"${puxa(['Motoboy','pxDel',{pid:p.id}])} onclick="ui.cx.sel='d${p.id}';render()"><span><b>#${p.id}</b> ${esc(p.cliente.nome)}<br><span class="mut small">${etapaDelivery(p)} · ${p.pago?'pago':'a receber'}</span></span><span>${brl(totDel(p))}</span></div>`).join(''):'<p class="mut small">Nenhum.</p>'}</div>
+  <div class="card"><h3>Delivery e retirada</h3>${dels.length?dels.map(p=>`<div class="li ${sel==='d'+p.id?'on':''}"${puxa(['Motoboy','pxDel',{pid:p.id}])} onclick="ui.cx.sel='d${p.id}';render()"><span><b>#${p.id}</b> ${esc(p.cliente.nome)}<br><span class="mut small">${({recebido:'recebido',producao:'em preparo',pronto:'pronto',saiu:'saiu para entrega',entregue:'entregue'})[etapaDelivery(p)]} · ${p.pago?'pago':'a receber'}</span></span><span>${brl(totDel(p))}</span></div>`).join(''):'<p class="mut small">Nenhum.</p>'}</div>
   </div><div>${det}</div></div></div>`}`;
 }
 function caixaMesa(m){
@@ -3078,12 +3085,14 @@ let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pc
 function instalarApp(){if(window.HRInstalar&&HRInstalar.celular)return HRInstalar.abre({nome:window.MARCA_LOJA||'Pedido Certo',sub:'Aplicativo da equipe'});if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!(PC&&PC.nuvem))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="marca-pc.js?v=7"></script><script src="caixa.js?v=2"></script><script src="pdv.js?v=5"></script><script src="guia.js?v=1"></script><script src="atendente.js?v=2"></script><script src="padrao-hr.js?v=5"></script>
+<script src="marca-pc.js?v=7"></script><script src="caixa.js?v=2"></script><script src="pdv.js?v=5"></script><script src="guia.js?v=1"></script><script src="atendente.js?v=2"></script><script src="padrao-hr.js?v=5"></script><script src="atualizar.js?v=1"></script>
 <script>/* abertura com o tema da loja (Padrão HR 68): cópia de kit/abertura; o cardápio do cliente não baixa */if(!SO_CARDAPIO)document.write('<link rel="stylesheet" href="abertura/abertura.css?v=70"><link rel="stylesheet" href="abertura/suave.css?v=70"><link rel="stylesheet" href="abertura/viva.css?v=75"><link rel="stylesheet" href="abertura/detalhes.css?v=4"><script src="abertura/som.js?v=4"><\/script><script src="abertura/temas.js?v=1"><\/script><script src="abertura/temas-loja.js?v=1"><\/script><script src="abertura/viva.js?v=78"><\/script><script src="abertura/detalhes.js?v=4"><\/script>');</script>
 <script>/* ===== Sistema no Padrão HR (21/12): menu das pessoas com ícones (53), abertura da marca (55), sem cara de IA (57), demonstração pronta ===== */
 (function(){
   const l=document.createElement('link');l.rel='stylesheet';l.href='acabamento-pc.css?v=5';document.head.append(l);
-  if(SO_CARDAPIO)return;
+  if(SO_CARDAPIO){const s=()=>requestAnimationFrame(()=>PCCapa.sai());l.onload=l.onerror=s;setTimeout(s,1500);return;}
+  /* pronto = folhas de estilo, cores da loja e letra carregadas; no máximo 2,5 s */
+  const t0=performance.now(),pronto=new Promise(ok=>{const v=()=>{const f=[...document.querySelectorAll('link[rel=stylesheet]')].every(x=>x.sheet)&&(document.documentElement.classList.contains('pc-marca')||location.protocol==='file:')&&(!document.fonts||document.fonts.status==='loaded')&&(PALCO||!window.PC_LOCAL||document.getElementById('phSelo'));if(f||performance.now()-t0>2500)requestAnimationFrame(()=>requestAnimationFrame(ok));else setTimeout(v,40);};v();});
   document.body.classList.add('pc-sis');
   const nome=window.MARCA_LOJA||(S.loja&&S.loja.nome)||'Pedido Certo';const lg=document.getElementById('demoLogo');if(lg)lg.textContent=nome;
   const SV=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -3112,7 +3121,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'&&!(PC&&PC.nuvem))n
       const h0=ini(0),agora=now();if(!S.vendas.some(v=>v.em>=h0)){S.vendas.filter(v=>v.demo&&v.em>=ini(1)&&v.em<h0).slice(0,12).forEach(v=>{v.em=Math.max(h0+6e4,agora-Math.floor(Math.random()*Math.min(6*36e5,agora-h0)));});S.vendas.sort((a,b)=>a.em-b.em);save();}}if(mud)save();render();}
   // abertura com a logo (55): até 1,6 s, toque pula, "reduzir movimento" sem animação
   const rua=()=>document.body.classList.contains('qr');
-  if(window.HRAbertura&&!rua()&&(ui.view!=='cliente'||DEMO_PC)&&!document.getElementById('barAb')&&!sessionStorage.getItem('pc_ab')){sessionStorage.setItem('pc_ab','1');HRAbertura.mostra(marcaAbre(),HRAbertura.vez('pc_abd'));}
+  if(window.HRAbertura&&!rua()&&(ui.view!=='cliente'||DEMO_PC)&&!document.getElementById('barAb')&&!sessionStorage.getItem('pc_ab')){sessionStorage.setItem('pc_ab','1');const mk=marcaAbre();PCCapa.cor(mk.amb);pronto.then(()=>{render();HRAbertura.mostra(mk,HRAbertura.vez('pc_abd'));PCCapa.sai(1);});}else pronto.then(()=>{render();PCCapa.sai();});
   const logo=typeof im==='function'?im('logo'):'';if(logo&&!sessionStorage.getItem('pc_ab')){sessionStorage.setItem('pc_ab','1');
     const ab=document.createElement('div');ab.id='pcAb';ab.innerHTML=`<div class="ab-c"><div class="ab-l"><img src="${logo}" alt=""><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="66"/></svg></div><b>${esc(nome)}</b></div>`;
     document.body.append(ab);const fora=()=>{ab.classList.add('sai');setTimeout(()=>ab.remove(),260);};ab.onclick=fora;setTimeout(fora,matchMedia('(prefers-reduced-motion: reduce)').matches?300:1400);}

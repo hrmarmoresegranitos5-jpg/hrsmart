@@ -3,7 +3,7 @@ import '../provedor/sistema/regua.js';
 import { pode } from './regras.js';
 const col = k => k.split('/')[0], R = v => 'R$ ' + Number(v).toFixed(2).replace('.', ','), FUSO = 3 * 36e5, dia0 = t => Math.floor((t - FUSO) / 864e5) * 864e5 + FUSO;
 // tipo -> quem pode receber (além de cada aparelho escolher o que quer)
-export const QUEM = { pago: ['cob'], pedido: ['cob', 'aj', 'rede'], parou: ['rede', 'cob'], nota: ['aj', 'cob'], pronta: ['cob', 'aj'], caixa: ['dono'], dia: ['cob'], visita: null };
+export const QUEM = { pago: ['cob'], pedido: ['cob', 'aj', 'rede'], parou: ['rede', 'cob'], nota: ['aj', 'cob'], pronta: ['cob', 'aj'], caixa: ['dono'], aparelho: ['dono'], dia: ['cob'], visita: null };
 export const recebe = (u, quer, d) => !!u && quer?.[d.tipo] !== 0 && (d.tipo === 'visita' ? !!u.tec && u.tec === d.tec : d.tipo === 'teste' || (QUEM[d.tipo] ? u.dono || pode(u, QUEM[d.tipo]) : false));
 const quando = (n, agora) => { const d = Math.round((dia0(n.dia) - dia0(agora)) / 864e5); return `${d <= 0 ? 'Hoje' : d === 1 ? 'Amanhã' : new Date(n.dia - FUSO).toISOString().slice(8, 10) + '/' + new Date(n.dia - FUSO).toISOString().slice(5, 7)}${n.hora ? ' às ' + n.hora : ''}`; };
 export function novidades(mud, agora = Date.now()) {

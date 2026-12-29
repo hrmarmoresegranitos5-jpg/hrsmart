@@ -280,7 +280,7 @@ async function conversa(req, env, rota, res, cors) {
 
 // ---------- Erros dos sistemas (kit/erros/erros.js) ----------
 // Qualquer um pode chamar /erro, então nada é aceito como veio: sistema de uma lista, arquivo e mensagem só no formato esperado, e teto por dia (o KV grátis tem 1.000 gravações).
-const ER_APP = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', marmoraria: 'Marmoraria', atelie: 'Ateliê', fotos: 'Fotos na nuvem', unhas: 'Estúdio', celulares: 'Celulares', painel: 'Painel HR', sexta: 'Sexta-feira', pedidocerto: 'Pedido Certo' };
+const ER_APP = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', marmoraria: 'Marmoraria', atelie: 'Ateliê', fotos: 'Fotos na nuvem', unhas: 'Estúdio', celulares: 'Celulares', painel: 'Painel HR', sexta: 'Sexta-feira', pedidocerto: 'Pedido Certo', provedor: 'Provedor' };
 const ER_ORIGEM = /^https:\/\/([a-z0-9-]+\.)?hrsmart\.app\.br$|^https:\/\/hrmarmoresegranitos5-jpg\.github\.io$/, ER_NOVOS = 40, ER_PUSH = 5, ER_TTL = 30 * 86400, ER_APAR = ['iPhone', 'Android', 'computador', 'programa Windows'];
 const erIp = new Map(), erDia = t => new Date(t - 3 * 3600e3).toISOString().slice(0, 10), erHora = t => new Date(t - 3 * 3600e3).getUTCHours();
 function erLimpa(b) {
@@ -342,6 +342,13 @@ export default {
         if (n) await env.AVISOS.put('hp:' + id, '1', { expirationTtl: 7 * 86400 });   // só marca como avisado se saiu mesmo: senão o sistema tenta de novo
         console.log(`pedido: ${ap.length} aparelho(s), ${n} aviso(s)`);
         return res({ ok: true, enviados: n });
+      }
+      // Teste do provedor começou: quem confirma é o servidor dele, com o login da própria pessoa; nada do que chega aqui é usado direto
+      if (rota === '/hr/provedor') {
+        const t = String(b.idToken || ''); if (!t || t.length > 5000) return res({ erro: 'login' }, 401);
+        const r = await fetch('https://hrsmart-provedor.giliardhangel18.workers.dev/minhas', { method: 'POST', headers: { 'content-type': 'application/json', Origin: 'https://hrsmart.app.br' }, body: JSON.stringify({ k: t }) }), q = r.ok ? ((await r.json()).l || []).find(x => x.teste && Date.now() - x.teste < 15 * 60000) : null;
+        if (!q) return res({ erro: 'nenhum teste novo' }, 404); if (await env.AVISOS.get('tp:' + q.slug)) return res({ ok: true, repetido: true });
+        const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'cadastro', ttl: 3 * 86400, titulo: q.conv ? 'Convite aceito' : 'Teste grátis começou', texto: `${String(q.nome).slice(0, 60)}\nSistema do provedor${q.conv ? '' : ', 7 dias'}.`, tag: 'tp-' + q.slug, url: './' }); if (n) await env.AVISOS.put('tp:' + q.slug, '1', { expirationTtl: 30 * 86400 }); return res({ ok: true, enviados: n });
       }
       if (rota === '/hr/pergunta') return res(await chResponde(env, b, await adminHR(b.idToken)));
       if (rota === '/hr/uso') { await adminHR(b.idToken); return env.USO_CONTA ? res(await usoLe(env)) : res({ falta: 1 }); }
