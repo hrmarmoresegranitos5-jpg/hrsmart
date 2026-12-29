@@ -3,8 +3,11 @@
 (()=>{const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),sv=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)},AR=Math.random;
  // turbo: força do sopro · pedra: quanto a pedra bate no assoalho · tom: chapa grande soa mais grave
  const TIPO={pickup:{turbo:.030,pedra:1,tom:.85},buggy:{turbo:0,pedra:.9,tom:.92},utv:{turbo:.034,pedra:1.1,tom:1.05},quad:{turbo:0,pedra:.55,tom:1.2},moto:{turbo:0,pedra:.35,tom:1.3}};
- let tE=0,N=null,sp=0,gA=0,tP=0;
+ let N=null,sp=0,gA=0,tP=0;
  function nos(ac){const g=ac.createGain();g.gain.value=0;g.connect(Som.mestre);const ru=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=ru.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=AR()*2-1;const s=ac.createBufferSource(),b=ac.createBiquadFilter();s.buffer=ru;s.loop=true;b.type='bandpass';b.frequency.value=1200;b.Q.value=1.1;s.connect(b);b.connect(g);s.start();return{ac,g,b}}
+ // cada pipoco forte acende o fogo do escape e dá um tranco curtinho no celular (só com a vibração ligada nos ajustes)
+ let tV=0,vib=true;Som.aoPipoco=f=>{const J=window.JOGO;if(!J||J.est!='corrida')return;window.VEIC?.fogo?.(Math.min(1,f));const n=performance.now();if(f>.5&&vib&&n-tV>160&&!J.bot){tV=n;try{navigator.vibrate?.(8+f*10|0)}catch(e){}}};
+ setInterval(()=>{try{vib=JSON.parse(localStorage.getItem('poeira_op')||'{}').vib!==false}catch(e){}},4000);
  // o que o carro está fazendo agora: roda patinando, curso da suspensão e o que tem em volta para devolver o som
  let ecoA=0,tS=0;
  function carro(o,dt){const j=window.JOGO?.J,m=j?.m;if(!m?.rodas||o.est!='corrida')return;let pa=0,n=0;const v=Math.abs(j.v||0);for(const w of m.rodas){if(w.toca&&w.vr!==undefined&&w.z<0){pa+=Math.max(0,Math.abs(w.vr)-v);n++}}o.patina=n?cl(pa/n/5,0,1)*(1-sv(12,20,v)):0;
@@ -18,7 +21,7 @@
   const v=Math.abs(o.v||0),rot=cl(Som.rot||0,0,1.1),gas=o.gas?1:0,ca=Som.carga??gas;
   sp+=((gas?sv(.25,.95,rot)*(.4+.6*ca):.05)-sp)*Math.min(1,dt*(gas?1.9:4.5));
   if(T.turbo){N.b.frequency.setTargetAtTime(900+sp*2100,t,.05);N.g.gain.setTargetAtTime(T.turbo*sp*sp*(o.dentro?1.5:1),t,.05)}
-  if(gA&&!gas&&rot>.55&&v>8&&t-tE>3){tE=t;const n=AR()*3|0;for(let i=0;i<n;i++)setTimeout(()=>Som.estoura?.(.3),70+i*(70+AR()*90))}gA=gas;
+  gA=gas;
   if(o.patina>.15&&!o.ar)tP+=dt*o.patina*16*T.pedra;
   // pedrinha: quanto mais rápido, mais piçarra e mais de lado, mais bate
   tP+=dt*(o.ar||o.agua?0:sv(6,34,v)*(1-(o.are||0)*.92)*(1+sv(1,6,Math.abs(o.lat||0))*1.4)*7*T.pedra);
