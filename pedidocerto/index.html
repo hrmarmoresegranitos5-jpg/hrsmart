@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json?v=2">
 <!-- Marca de uma loja: ?loja=codigo ou hrsmart.app.br/codigo/ carrega lojas/codigo.js antes do sistema (só letras, números e hífen) -->
 <script>(function(){var l=new URLSearchParams(location.search).get('loja'),m=location.pathname.match(/^\/([a-z0-9-]+)\//);if(!l&&m&&!/^(pedidocerto|hrsmart)$/.test(m[1]))l=m[1];if(l&&/^[a-z0-9-]{2,30}$/.test(l))document.write('<script src="lojas/'+l+'.js"><\/script>');})();</script>
-<link rel="stylesheet" href="marca-pc.css?v=5"><link rel="stylesheet" href="padrao-hr.css?v=6"><link rel="stylesheet" href="pdv.css?v=3"><link rel="stylesheet" href="atendente.css?v=2">
+<link rel="stylesheet" href="marca-pc.css?v=5"><link rel="stylesheet" href="padrao-hr.css?v=6"><link rel="stylesheet" href="pdv.css?v=116"><link rel="stylesheet" href="atendente.css?v=2">
 <link rel="apple-touch-icon" href="icons/app-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pedido Certo">
@@ -1391,7 +1391,9 @@ function anonimizar(tel){comDono('Anonimizar este cliente',()=>{const c=S.client
   S.pedidos.forEach(p=>{if(p.cliente&&so(p.cliente.tel)===tel)p.cliente={nome:'Cliente removido',tel:'',bairro:'',rua:'',ref:''}});log('Anonimizou um cliente da fidelidade');save();toast('Dados do cliente removidos');});}
 
 /* ---------- render ---------- */
-const NT=hrNatalChave({le:()=>S.loja.natal,leAno:()=>S.loja.anonovo,demo:!PC,dono:()=>ui.view==='painel'&&SS.getItem('pc_dono')==='1',opc:()=>({nome:S.loja.nome,logo:typeof im==='function'&&im('logo')||'',cor:S.loja.cor}),onde:()=>ui.view==='cliente'?'site':'painel',salva:async(v,q)=>{const y=scrollY;S.loja[q]=v;save();requestAnimationFrame(()=>scrollTo(0,y));},avisa:t=>toast(t),texto:'Luzinhas no sistema e no cardápio, com "Feliz aniversário, Jesus!"'});
+// Barão: sem o cartão "Feliz aniversário, Jesus!" (pedido do Hangel, 29/12/2026); as luzinhas, se ligadas, só de novembro a 25 de dezembro
+const NTB=()=>/bar[aã]o/i.test(S.loja.nome||''),NTE=(d=new Date())=>d.getMonth()===10||(d.getMonth()===11&&d.getDate()<26);{const p=hrNatal.preview;hrNatal.preview=o=>NTB()&&o.tema!=='ano'?hrNatal.aplica(true,{...o,onde:'painel'}):p(o);}
+const NT=hrNatalChave({le:()=>NTB()&&!NTE()?false:S.loja.natal,leAno:()=>S.loja.anonovo,demo:!PC,dono:()=>ui.view==='painel'&&SS.getItem('pc_dono')==='1',opc:()=>({nome:S.loja.nome,logo:typeof im==='function'&&im('logo')||'',cor:S.loja.cor}),onde:()=>ui.view==='cliente'&&!(NTB()&&hrNatal.tema({natal:true,anonovo:S.loja.anonovo===true})!=='ano')?'site':'painel',salva:async(v,q)=>{const y=scrollY;S.loja[q]=v;save();requestAnimationFrame(()=>scrollTo(0,y));},avisa:t=>toast(t),get texto(){return NTB()?'Luzinhas no sistema e no cardápio, de novembro a 25 de dezembro.':'Luzinhas no sistema e no cardápio, com "Feliz aniversário, Jesus!"';}});
 // com a casa cheia chegam novidades toda hora: redesenhar no meio de um toque fazia o toque se perder. Espera o dedo sair.
 {let t=0;const solta=()=>{clearTimeout(t);t=setTimeout(()=>{window._dedo=0;if(window._adiou){window._adiou=0;window._deFora=1;try{render();}finally{window._deFora=0;}}},60);};
 addEventListener('pointerdown',()=>{window._dedo=1;clearTimeout(t);t=setTimeout(solta,1500);},true);addEventListener('pointerup',solta,true);addEventListener('pointercancel',solta,true);}
@@ -2248,8 +2250,10 @@ function delEtapa(id,e){
 function delPago(id){const p=S.pedidos.find(x=>x.id===id);p.pago=true;log('Recebeu delivery #'+id+' '+p.pag);save();}
 function imprimir(tit,corpos,job){corpos=[].concat(corpos);const h=corpos.map(c=>impHTML(tit,c));
   if(window.PCImp)return h.forEach((x,i)=>impDireto(x,job?job[i].via:'cx').then(r=>{if(!r.ok)toast('Não imprimiu: '+r.erro);}));
-  const w=window.open('','_blank','width=380,height=600');if(!w)return toast('Libere pop-ups para imprimir');
   const d=corpos.length>1?impHTML(tit,corpos[0]).replace('</body>',corpos.slice(1).map(c=>'<div style="break-before:page"></div>'+impHTML(tit,c).split('<body>')[1].split('</body>')[0]).join('')+'</body>'):h[0];
+  // no computador imprime por dentro da própria tela, sem abrir outra janela; no celular o navegador só imprime a página inteira, então abre à parte
+  if(matchMedia('(pointer:fine)').matches){$('#impQ')?.remove();const q=document.createElement('iframe');q.id='impQ';q.setAttribute('aria-hidden','true');q.tabIndex=-1;q.style.cssText='position:fixed;right:0;bottom:0;width:320px;height:10px;border:0;opacity:0;pointer-events:none';q.onload=()=>setTimeout(()=>{try{q.contentWindow.focus();q.contentWindow.print();}catch(e){toast('Não consegui abrir a impressão');}},60);q.srcdoc=d;return void document.body.append(q);}
+  const w=window.open('','_blank','width=380,height=600');if(!w)return toast('Libere pop-ups para imprimir');
   w.document.write(d.replace('</body>','<script>setTimeout(()=>{print()},300)<\/script></body>'));w.document.close();}
 function impHTML(tit,corpo){return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(tit)}</title><style>@page{margin:0}body{font:bold 14px/1.35 monospace;width:${impCfg().w===58?'46mm':'70mm'};margin:0 auto;padding:6px 0;color:#000;overflow-wrap:anywhere}.l span+span{white-space:nowrap;padding-left:6px}h2{font-size:16px;text-align:center;margin:4px 0}.l{display:flex;justify-content:space-between}hr{border:0;border-top:1px dashed #000}.b{font-weight:bold;font-size:16px}.s{font-size:13px}</style></head><body><h2>${esc(S.loja.nome)}</h2>${corpo}<hr><div class="s" style="text-align:center">${new Date().toLocaleString('pt-BR')} · Pedido Certo</div></body></html>`;}
 function txtItens(its){return its.filter(i=>i.status!=='cancelado').map(i=>`<div class="l b"><span>${i.qtd}x ${esc(i.nome)}</span><span>${brl(itemTotal(i))}</span></div>${juntaAd(i.adics).map(a=>`<div class="s">  + ${esc(a.nome)}</div>`).join('')}${i.tirar.map(t=>`<div class="s">  SEM ${esc(t).toUpperCase()}</div>`).join('')}${i.obs?`<div class="s">  OBS: ${esc(i.obs)}</div>`:''}`).join('');}
@@ -3083,7 +3087,7 @@ let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pc
 function instalarApp(){if(window.HRInstalar&&HRInstalar.celular)return HRInstalar.abre({nome:window.MARCA_LOJA||'Pedido Certo',sub:'Aplicativo da equipe'});if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!(PC&&PC.nuvem))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="marca-pc.js?v=7"></script><script src="caixa.js?v=2"></script><script src="pdv.js?v=7"></script><script src="guia.js?v=1"></script><script src="atendente.js?v=2"></script><script src="padrao-hr.js?v=6"></script><script src="atualizar.js?v=5"></script>
+<script src="marca-pc.js?v=7"></script><script src="caixa.js?v=2"></script><script src="pdv.js?v=116"></script><script src="guia.js?v=1"></script><script src="atendente.js?v=2"></script><script src="padrao-hr.js?v=6"></script><script src="atualizar.js?v=5"></script>
 <script>/* abertura com o tema da loja (Padrão HR 68): cópia de kit/abertura; o cardápio do cliente não baixa */if(!SO_CARDAPIO)document.write('<link rel="stylesheet" href="abertura/abertura.css?v=70"><link rel="stylesheet" href="abertura/suave.css?v=70"><link rel="stylesheet" href="abertura/viva.css?v=75"><link rel="stylesheet" href="abertura/detalhes.css?v=4"><script src="abertura/som.js?v=4"><\/script><script src="abertura/temas.js?v=1"><\/script><script src="abertura/temas-loja.js?v=1"><\/script><script src="abertura/viva.js?v=78"><\/script><script src="abertura/detalhes.js?v=4"><\/script>');</script>
 <script>/* ===== Sistema no Padrão HR (21/12): menu das pessoas com ícones (53), abertura da marca (55), sem cara de IA (57), demonstração pronta ===== */
 (function(){

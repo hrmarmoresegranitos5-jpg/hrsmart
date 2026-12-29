@@ -9,6 +9,15 @@
   const on = () => modOn('pdv'), aqui = () => on() && ui.view === 'caixa' && !ui.atd.on && cxAba() === 'venda', modal_ = () => $$('#modal').classList.contains('on');
   const sub = () => r2(D.cart.reduce((a, i) => a + itemTotal(i), 0)), desc = () => Math.min(D.desc || 0, sub()), total = () => r2(sub() - desc()), qtd = () => D.cart.reduce((a, i) => a + i.qtd, 0);
 
+  /* ---------- sons do caixa: um toque curto ao pôr, mais grave ao tirar, três notas quando a venda fecha. Liga e desliga no alto-falante, em cada aparelho ---------- */
+  let ac = null; const somOn = () => { try { return LS.getItem('pc_som_pdv') !== '0'; } catch (e) { return true; } };
+  function som(q) {
+    if (!somOn() || (typeof PALCO !== 'undefined' && PALCO)) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); window._somPdv = [...(window._somPdv || []), q].slice(-9); const t0 = ac.currentTime + .005;
+      ({ mais: [[880, 0, .07], [1320, .05, .09]], menos: [[440, 0, .1]], fim: [[784, 0, .12], [988, .1, .12], [1319, .2, .3]] }[q] || []).forEach(([hz, em, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = hz; g.gain.setValueAtTime(.0001, t0 + em); g.gain.exponentialRampToValueAtTime(.28, t0 + em + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + em + d); o.connect(g); g.connect(ac.destination); o.start(t0 + em); o.stop(t0 + em + d + .02); }); } catch (e) { }
+  }
+  const foto_ = () => D.cart.map(i => i.qtd), ALTO = '<path d="M4 9.500h3.500L12 6v12l-4.500-3.500H4z"/>'; let antes = null;
+  function mexeu() { const n = foto_(), a = antes; antes = n; if (!a) return; const s = l => l.reduce((x, y) => x + y, 0), d = s(n) - s(a); if (!d) return; som(d > 0 ? 'mais' : 'menos'); if (d < 0) return; let x = n.findIndex((q, i) => q > (a[i] || 0)); const li = document.querySelectorAll('#pdvC .pv-l li')[x], tt = $$('.pv-tt b'); if (li) li.classList.add('novo'); if (tt) tt.classList.add('novo'); }
+
   /* ---------- produtos ---------- */
   let topK = '', topL = [];
   function maisVendidos() {   // o que mais saiu em 30 dias; loja nova mostra os destaques
@@ -28,9 +37,9 @@
 
   /* ---------- tela ---------- */
   const linha = (i, x) => `<li><div><b>${esc(i.nome)}</b>${i.adics.length || i.obs ? `<small>${esc([...juntaAd(i.adics).map(a => a.nome), i.obs].filter(Boolean).join(' · '))}</small>` : ''}</div><div class="pv-q"><button data-pv="menos" data-i="${x}" aria-label="Tirar um ${esc(i.nome)}">−</button><b>${i.qtd}</b><button data-pv="soma" data-i="${x}" aria-label="Mais um ${esc(i.nome)}">+</button></div><span>${brl(itemTotal(i))}</span></li>`;
-  const T = [['receber', 'F2', 'Receber'], ['procura', 'F3', 'Procurar'], ['qtd', 'F4', 'Quantidade'], ['mesa', 'F6', 'Mesa ou comanda'], ['espera', 'F7', 'Em espera'], ['ultimo', 'F8', 'Tirar último'], ['vendas', 'F9', 'Localizar venda'], ['dia', 'F10', 'Fechar o caixa']];
+  const T = [['receber', 'F2', 'Receber'], ['procura', 'F3', 'Procurar'], ['qtd', 'F4', 'Quantidade'], ['mesa', 'F6', 'Mesa'], ['espera', 'F7', 'Em espera'], ['ultimo', 'F8', 'Tirar último'], ['vendas', 'F9', 'Vendas'], ['dia', 'F10', 'Fechar caixa']];
   function cupom() {
-    const c = D.cart; return `<div class="pv-ch"><b>Venda</b><span class="mut">${c.length ? plural(qtd(), 'item', 'itens') : 'vazia'}</span>${c.length ? '<button class="btn" data-pv="limpa">Limpar</button>' : ''}</div>
+    const c = D.cart; return `<div class="pv-ch"><b>Venda</b><span class="mut">${c.length ? plural(qtd(), 'item', 'itens') : 'vazia'}</span><button class="pv-som" data-pv="som" aria-pressed="${somOn()}" aria-label="Som do caixa" title="${somOn() ? 'Som ligado' : 'Som desligado'}"><svg viewBox="0 0 24 24" aria-hidden="true">${ALTO}${somOn() ? '<path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>' : '<path d="m16 9.500 5 5m0-5-5 5"/>'}</svg></button>${c.length ? '<button class="btn" data-pv="limpa">Limpar</button>' : ''}</div>
       ${D.esp.length ? `<div class="pv-e">${D.esp.map((e, i) => `<button class="chip" data-pv="volta" data-i="${i}">Em espera ${i + 1} · ${brl(e.t)}</button>`).join('')}</div>` : ''}
       <ul class="pv-l">${c.map(linha).join('') || '<li class="pv-v">Toque num produto para começar.</li>'}</ul>
       <div class="pv-t">${desc() ? `<p><span>Desconto</span><span>− ${brl(desc())}</span></p>` : ''}<p class="pv-tt"><span>Total</span><b>${brl(total())}</b></p>
@@ -44,16 +53,18 @@
       <div class="pv-li">${window.PCCaixa ? PCCaixa.faixa() : ''}${ajFora() ? '' : ajuda('pdv', AJU)}</div>
       ${impAviso()}${PCLibera.caixa()}${PCContas.pixParaConferir()}
       <div class="pv-g"><section class="pv-e1"><label class="pv-s"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m20 20-4.300-4.300"/></svg><input id="pdvQ" type="search" autocomplete="off" spellcheck="false" enterkeyhint="done" value="${esc(D.q)}" placeholder="Procurar produto. Ex.: caneca ou 3x caneca" aria-label="Procurar produto"><kbd>F3</kbd></label>
-      <div class="pv-c" role="tablist">${[['top', 'Mais vendidos'], ...cats().map(c => [c, c])].map(([k, t]) => `<button class="chip ${D.cat === k && !D.q ? 'on' : ''}" data-pv="cat" data-k="${esc(k)}">${esc(t)}</button>`).join('')}</div>
+      <div class="pv-cw"><button class="pv-s1" data-pv="rola" data-d="-1" aria-label="Categorias anteriores" tabindex="-1">‹</button><div class="pv-c" role="tablist">${[['top', 'Mais vendidos'], ...cats().map(c => [c, c])].map(([k, t]) => `<button class="chip ${D.cat === k && !D.q ? 'on' : ''}" data-pv="cat" data-k="${esc(k)}">${esc(t)}</button>`).join('')}</div><button class="pv-s1" data-pv="rola" data-d="1" aria-label="Mais categorias" tabindex="-1">›</button></div>
       <div class="pv-gr" id="pdvG">${grade()}</div></section>
       <aside class="pv-cp" id="pdvC">${cupom()}</aside></div>
       <div class="pv-k noprint">${T.map(([a, k, t]) => `<button data-pv="${a}"><kbd>${k}</kbd>${t}</button>`).join('')}</div>
       <button class="pv-m btn ok" data-pv="vercupom" ${D.cart.length ? '' : 'hidden'}><span>${plural(qtd(), 'item', 'itens')}</span><b>${brl(total())}</b></button></div>`;
   }
-  const R0 = window.render; window.render = function () { const y = D.y; R0.apply(this, arguments); guarda(); if (aqui()) { const g = $$('#pdvG'); if (g) g.scrollTop = y; barra(); } };
+  const R0 = window.render; window.render = function () { const y = D.y; R0.apply(this, arguments); guarda(); if (aqui()) { const g = $$('#pdvG'); if (g) g.scrollTop = y; const c = $$('.pv-c'), o = c && c.querySelector('.on'); if (c) { c.scrollLeft = cx; if (o && (o.offsetLeft < cx || o.offsetLeft + o.offsetWidth > cx + c.clientWidth)) c.scrollLeft = o.offsetLeft - 60; setas(); } mexeu(); barra(); } };
+  let cx = 0; function setas() { const c = $$('.pv-c'); if (!c) return; cx = c.scrollLeft; c.parentElement.classList.toggle('esq', cx > 6); c.parentElement.classList.toggle('dir', cx < c.scrollWidth - c.clientWidth - 6); } addEventListener('resize', () => setas());
+  document.addEventListener('wheel', e => { const c = e.target.closest && e.target.closest('.pv-c'); if (c && !e.deltaX && c.scrollWidth > c.clientWidth) { e.preventDefault(); c.scrollLeft += e.deltaY; } }, { passive: false });
   function barra() { const m = $$('.pv-m'), c = $$('#pdvC'); if (m && c) m.classList.toggle('fora', c.getBoundingClientRect().top < innerHeight - 260); }   // com o cupom na tela, a barra do total sai da frente
   addEventListener('scroll', barra, { passive: true });
-  document.addEventListener('scroll', e => { if (e.target.id === 'pdvG') D.y = e.target.scrollTop; }, { capture: true, passive: true });
+  document.addEventListener('scroll', e => { if (e.target.id === 'pdvG') D.y = e.target.scrollTop; else if (e.target.classList && e.target.classList.contains('pv-c')) setas(); }, { capture: true, passive: true });
   document.addEventListener('input', e => { if (e.target.id !== 'pdvQ') return; D.q = e.target.value; D.y = 0; const g = $$('#pdvG'); g.innerHTML = grade(); g.scrollTop = 0; });
 
   /* ---------- mexer na venda ---------- */
@@ -81,11 +92,13 @@
   }
   function pinta() {
     const pix = (S.loja.pixChave || pixA()) && window.PCPix && PCPix.brcode;
-    modal(`<h3>Receber</h3><div class="pv-vi"><span>${pg.l.length ? 'Falta' : 'Total'}</span><b>${brl(resta())}</b></div>${pg.l.map((f, i) => `<div class="tot small"><span>${esc(f.tipo || f.forma)}</span><span>${brl(f.valor)} <button class="lnk" data-pv="tiraf" data-i="${i}">tirar</button></span></div>`).join('')}
-      <label class="f" for="pvV">Valor recebido</label><input id="pvV" inputmode="decimal" autocomplete="off" value="${resta().toFixed(2).replace('.', ',')}"><p id="pvTr" class="pv-tr" role="status">Em dinheiro, digite quanto o cliente entregou. Para dividir, digite uma parte.</p>
-      <div class="pv-fs">${F.map(([t], i) => `<button class="btn" data-pv="forma" data-i="${i}"><kbd>F${i + 1}</kbd>${t}</button>`).join('')}</div>${pix ? '<button class="btn" data-pv="qr" style="width:100%;margin-top:8px">Mostrar o QR do Pix</button><div id="pvQr"></div>' : ''}
-      <label class="hr-chave-l pv-pr"><span>Mandar para o preparo<small>Aparece na cozinha e no bar, já pago</small></span><input type="checkbox" class="hr-chave3d" id="pvP" ${pg.prep ? 'checked' : ''}></label><div id="pvNo" ${pg.prep ? '' : 'hidden'}><label class="f" for="pvN">Nome para chamar (pode deixar vazio)</label><input id="pvN" maxlength="24" autocomplete="off" value="${esc(pg.nome)}"></div>
-      <button class="lnk" data-pv="desc">${desc() ? 'Mudar o desconto' : window.PCAtend && PCAtend.livre('desc') ? 'Dar desconto (o dono recebe o aviso)' : 'Dar desconto (pede o PIN do dono)'}</button>`);
+    const r = resta(), IC = ['<rect x="3" y="6.500" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.600"/><path d="M6.300 12h.01M17.700 12h.01"/>', '<path d="m12 3.500 8.500 8.500-8.500 8.500L3.500 12z"/><path d="m8.300 12 3.700-3.700 3.700 3.700-3.700 3.700z"/>', '<rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="M3 10h18M7 15h3"/>', '<rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="M3 10h18M14 15h3"/>'];
+    const notas = [...new Set([5, 10, 20, 50, 100, 200].map(n => Math.ceil(r / n - .0001) * n))].filter(n => n > r + .009).slice(0, 4);
+    modal(`<div class="pv-rc"><h3>Receber</h3><div class="pv-tp"><span class="mut">${pg.l.length ? 'Falta receber' : 'Total da venda'}</span><b class="pv-gd">${brl(r)}</b></div>${pg.l.map((f, i) => `<div class="tot small"><span>${esc(f.tipo || f.forma)}</span><span>${brl(f.valor)} <button class="lnk" data-pv="tiraf" data-i="${i}">tirar</button></span></div>`).join('')}
+      <label class="f" for="pvV">Quanto o cliente entregou</label><div class="pv-va"><i aria-hidden="true">R$</i><input id="pvV" inputmode="decimal" autocomplete="off" value="${r.toFixed(2).replace('.', ',')}">${notas.map(n => `<button class="pv-nt" data-pv="nota" data-v="${n}">${n}</button>`).join('')}</div><p id="pvTr" class="pv-tr" role="status">Para dividir, digite só uma parte.</p>
+      <div class="pv-fs">${F.map(([t], i) => `<button data-pv="forma" data-i="${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg><b>${t}</b><kbd>F${i + 1}</kbd></button>`).join('')}</div>${pix ? '<button class="btn" data-pv="qr" style="width:100%;margin-top:8px">Mostrar o QR do Pix</button><div id="pvQr"></div>' : ''}
+      <div class="pv-px"><label class="hr-chave-l pv-pr"><span>Mandar para o preparo<small>Aparece na cozinha e no bar, já pago</small></span><input type="checkbox" class="hr-chave3d" id="pvP" ${pg.prep ? 'checked' : ''}></label><div id="pvNo" ${pg.prep ? '' : 'hidden'}><input id="pvN" maxlength="24" autocomplete="off" aria-label="Nome para chamar" placeholder="Nome para chamar (se quiser)" value="${esc(pg.nome)}"></div></div>
+      <button class="lnk pv-dc" data-pv="desc">${desc() ? 'Mudar o desconto' : window.PCAtend && PCAtend.livre('desc') ? 'Dar desconto (o dono recebe o aviso)' : 'Dar desconto (pede o PIN do dono)'}</button></div>`);
     setTimeout(() => { const v = $$('#pvV'); if (v) { v.focus(); v.select(); } }, 60);
   }
   const num = t => { const s = String(t || '').replace(/[^\d.,]/g, ''); return r2(+(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s) || 0); };
@@ -108,8 +121,8 @@
     if (trava('pdvfim', 1500)) return; const t = now(), cx = serie(), num_ = proximo(cx), nome_ = (cx > 1 ? cx + '-' : '') + num_, its = D.cart.map(i => ({ ...i })), tot = total(), s = sub(), d = desc(); baixaEstoque(its);
     const v = { id: 'b' + uid(), tipo: 'balcao', num: num_, ...(cx > 1 ? { cx } : {}), ref: 'Balcão #' + nome_, em: t, sub: s, serv: 0, taxa: 0, ...(d ? { desc: d } : {}), total: tot, garcom: '', entregador: '', nota: 0, itens: its.map(i => ({ nome: i.nome, qtd: i.qtd, valor: itemTotal(i), opc: juntaAd(i.adics).map(a => a.nome).join(', '), pid: i.pid })), formas: pg.l, ...(pg.troco ? { troco: pg.troco } : {}) };
     if (pg.prep) { const p = { id: novoId(), tipo: 'delivery', modo: 'retirada', em: t, aceito: t, origem: 'balcão', agendado: false, cliente: { nome: pg.nome.trim() || 'Balcão #' + nome_, tel: '' }, taxa: 0, desc: d, cupom: '', pag: pg.l.length > 1 ? 'Dividido' : pg.l[0].tipo || pg.l[0].forma, pago: true, etapa: 'recebido', vendido: 1, itens: its.map(i => ({ ...i, status: 'novo' })) }; try { marcaPrevisao(p); } catch (e) { } S.pedidos.push(p); v.ped = p.id; }
-    S.vendas.push(v); log('Venda no balcão #' + nome_ + ' ' + brl(tot)); const tr = pg.troco; pg = null; zera(); save();
-    modal(`<h3>Venda #${nome_} feita</h3>${tr ? `<div class="pv-vi"><span>Troco</span><b>${brl(tr)}</b></div>` : `<div class="pv-vi"><span>Recebido</span><b>${brl(tot)}</b></div>`}${v.ped ? '<p class="mut">O preparo já recebeu.</p>' : ''}<div class="pv-b"><button class="btn" data-pv="cupom" data-id="${v.id}">Imprimir cupom</button><button class="btn acc hr-bt3d" data-pv="nova" id="pvNova">Nova venda <kbd>Enter</kbd></button></div>`); setTimeout(() => $$('#pvNova') && $$('#pvNova').focus(), 60);
+    S.vendas.push(v); log('Venda no balcão #' + nome_ + ' ' + brl(tot)); const tr = pg.troco, fs = pg.l.map(f => f.tipo || f.forma).map((x, i) => x === 'Pix' || (!i && !pg.troco) ? x : x.toLowerCase()).join(' e '); pg = null; zera(); antes = []; save(); som('fim');
+    modal(`<div class="pv-fim"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="m15.500 27 7.500 7.500 14-15.500"/></svg><h3>Venda #${nome_} feita</h3><span class="mut">${tr ? 'Troco' : 'Recebido'}</span><b class="pv-gd">${brl(tr || tot)}</b><p class="mut">${tr ? `Venda de ${brl(tot)}, em ${esc(fs)}` : esc(fs)}${v.ped ? '. O preparo já recebeu.' : ''}</p></div><div class="pv-b"><button class="btn" data-pv="cupom" data-id="${v.id}">Imprimir cupom</button><button class="btn acc hr-bt3d" data-pv="nova" id="pvNova">Nova venda <kbd>Enter</kbd></button></div>`); setTimeout(() => $$('#pvNova') && $$('#pvNova').focus(), 60);
   }
   function desconto() { const n = pg && pg.nome; comDono('Dar desconto nesta venda', pin => { dLivre = pin === ''; modal(`<h3>Desconto</h3><p class="mut">Total da venda: ${brl(sub())}</p><label class="f" for="pvD">Desconto em R$ ou %</label><input id="pvD" autocomplete="off" placeholder="Ex.: 5 ou 10%" value="${D.desc ? String(D.desc).replace('.', ',') : ''}"><button class="btn acc hr-bt3d" data-pv="descok" style="width:100%;margin-top:12px">Aplicar</button>`); setTimeout(() => $$('#pvD') && $$('#pvD').focus(), 60); }, 'desc'); return n; }
   let dLivre = false;
@@ -145,7 +158,8 @@
 
   /* ---------- toques e teclas ---------- */
   const A = {
-    mais: d => poe(d.id), menos: d => muda(+d.i, -1), soma: d => muda(+d.i, 1), cat: d => { D.cat = d.k; D.q = ''; D.y = 0; render(); }, falta: () => { D.falta = D.falta ? 0 : 1; render(); }, limpaq: () => { D.q = ''; render(); foco(); },
+    rola: d => { const c = $$('.pv-c'); c.scrollBy({ left: +d.d * c.clientWidth * .7, behavior: 'smooth' }); }, som: () => { try { LS.setItem('pc_som_pdv', somOn() ? '0' : '1'); } catch (e) { } render(); som('mais'); },
+    nota: d => { const v = $$('#pvV'); v.value = (+d.v).toFixed(2).replace('.', ','); v.dispatchEvent(new Event('input', { bubbles: true })); v.focus(); v.select(); }, mais: d => poe(d.id), menos: d => muda(+d.i, -1), soma: d => muda(+d.i, 1), cat: d => { D.cat = d.k; D.q = ''; D.y = 0; render(); }, falta: () => { D.falta = D.falta ? 0 : 1; render(); }, limpaq: () => { D.q = ''; render(); foco(); },
     limpa: () => { const c = D.cart, x = D.desc; zera(); render(); toast('Venda limpa. Para voltar, F7'); D.esp.push({ cart: c, desc: x, t: r2(c.reduce((a, i) => a + itemTotal(i), 0) - x) }); D.esp = D.esp.slice(-6); render(); },
     lo: d => { lo[d.k] = d.k === 'c' ? (lo.c ? 0 : 1) : d.k === 'f' && lo.f === d.v ? '' : d.v; vendas({ fica: 1 }); }, receber, procura: () => foco(), mesa, vendas, dia: () => fechamentoDia(), zap: () => GA.atZap(), ultimo: () => { if (temItem()) { D.cart.pop(); if (!D.cart.length) D.desc = 0; render(); } },
     qtd: () => { if (!temItem()) return; const i = D.cart[D.cart.length - 1]; modal(`<h3>Quantidade</h3><p class="mut">${esc(i.nome)}</p><input id="pvI" inputmode="numeric" value="${i.qtd}" aria-label="Quantidade" style="font-size:24px;text-align:center"><button class="btn acc hr-bt3d" data-pv="qtdok" style="width:100%;margin-top:12px">Pronto</button>`); setTimeout(() => { const e = $$('#pvI'); if (e) { e.focus(); e.select(); } }, 60); },
