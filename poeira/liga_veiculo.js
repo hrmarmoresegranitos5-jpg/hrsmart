@@ -1,3 +1,5 @@
+// as formas antigas saíram dos arquivos: sem a nova, vale o desenho feito por código
+{const t0=Glb.tem,P={quad:['quad4'],moto:['moto4'],pickup:['t303','t304'],utv:['u225','u278']};Glb.tem=k=>t0.call(Glb,k)&&(!P[k]||P[k].every(q=>t0.call(Glb,q)))}
 // Liga a arte nova: roda, piloto e navegador. Carregar depois de arte.js e antes de jogo.js.
 // Precisa em MODELOS: veiculo_pickup, veiculo_roda e veiculo_piloto (nomes de veículo, para o leitor atual já aceitar).
 {const mats={},mat=(k,ru)=>mats[k+ru]||(mats[k+ru]=new THREE.MeshStandardMaterial({map:Glb.mapa(k),vertexColors:true,roughness:ru,metalness:.03,envMap:matCarro.envMap,envMapIntensity:ru<.4?.7:.35}));

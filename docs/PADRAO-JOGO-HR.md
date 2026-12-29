@@ -1,5 +1,5 @@
 # Padrão HR: jogos (obrigatório em jogo da HR Smart)
-Aprovado pelo Hangel em 28/12/2026, a partir de 9 vídeos que ele enviou. Primeiro uso: Poeira de Pilão. Os vídeos foram vistos pelas imagens e textos da tela, sem ouvir a fala. **Os itens abaixo são metas: cada jogo confere e mede o seu.**
+Aprovado pelo Hangel em 28/12/2026, a partir de 9 vídeos que ele enviou. Primeiro uso: Sertão Bruto Rally. Os vídeos foram vistos pelas imagens e textos da tela, sem ouvir a fala. **Os itens abaixo são metas: cada jogo confere e mede o seu.**
 
 ## 1. Como pedir
 "Deixa realista" não diz nada. Pedir **uma técnica por vez, pelo nome**, ver o print e só então ir para a próxima. Guardar o antes e o depois da mesma câmera.
@@ -47,4 +47,4 @@ A textura se repete sem emenda e sem desenho visível. Conferir parede, chão e 
 - Marca, nome de piloto e personagem de terceiros: só com autorização para vender ou divulgar.
 
 ## 8. Ferramentas de terceiros vistas (não testadas)
-Godogen (`github.com/htdt/godogen`), Claude Code Game Studios, MCP do Blender, plugin da Unreal, Audio2Face (boca acompanha a voz) e ACE-Step (música). Ler o código e a licença antes de instalar. Algumas pedem placa de vídeo NVIDIA. O Poeira de Pilão roda no navegador: não trocar de motor sem o Hangel decidir.
+Godogen (`github.com/htdt/godogen`), Claude Code Game Studios, MCP do Blender, plugin da Unreal, Audio2Face (boca acompanha a voz) e ACE-Step (música). Ler o código e a licença antes de instalar. Algumas pedem placa de vídeo NVIDIA. O Sertão Bruto Rally roda no navegador: não trocar de motor sem o Hangel decidir.

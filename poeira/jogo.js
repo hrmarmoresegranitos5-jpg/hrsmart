@@ -118,8 +118,8 @@ function letreiro(l,h,linhas,f,t='#fff'){return new THREE.MeshLambertMaterial({m
 function arco(s,linhas,f){const q=naPista(s),w=q.w+3,g=new THREE.Group(),M=junta([cx(1.3,7.4,1.3,f,-w,3.7,0),cx(1.3,7.4,1.3,f,w,3.7,0),cx(w*2+1.3,2,1.3,f,0,6.8,0)]);const m=new THREE.Mesh(M,matFosco);m.castShadow=true;g.add(m);const L=letreiro(w*2,1.7,linhas,f);for(const d of[1,-1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(w*2,1.7),L);p.position.set(0,6.8,d*.67);if(d<0)p.rotation.y=PI;g.add(p)}g.position.set(q.x,q.y,q.z);g.rotation.y=q.a;grupoFixo.add(g)}
 function placa(s,u,l,h,linhas,f,t){const q=naPista(s,u),g=new THREE.Group();g.add(new THREE.Mesh(junta([cil(.07,.07,3.2,ACO,-l*.35,1.6,0),cil(.07,.07,3.2,ACO,l*.35,1.6,0),cx(l+.1,h+.1,.06,'#f4f4f2',0,2.9,0)]),matFosco));const p=new THREE.Mesh(new THREE.PlaneGeometry(l,h),letreiro(l,h,linhas,f,t));p.position.set(0,2.9,-.05);p.rotation.y=PI;g.add(p);g.position.set(q.x,chao(q.x,q.z),q.z);g.rotation.y=q.a;grupoFixo.add(g)}
 function fixos(){while(grupoFixo.children.length)grupoFixo.remove(grupoFixo.children[0]);
- arco(26,[['LARGADA',.62,.36],['São Raimundo Nonato, Piauí',.3,.8]],'#e5402a');arco(S_FIM,[['CHEGADA',.62,.36],['Fim da especial, km 328',.3,.8]],'#e5402a');
- arco(kmS(113),[['PILÃO ARCADO',.7,.38],['Bem-vindo ao nosso município',.28,.84]],'#1f6f8f');arco(ABAST.a,[['ABASTECIMENTO',.66,.5]],'#1f8a5a');
+ arco(26,[['SERTÃO BRUTO RALLY',.62,.36],['Largada, São Raimundo Nonato, Piauí',.3,.8]],'#e5402a');arco(S_FIM,[['CHEGADA',.62,.36],['HR Mármores e Granitos  |  HR Smart',.3,.8]],'#e5402a');
+ arco(kmS(113),[['PILÃO ARCADO, BAHIA',.62,.38],['Bem-vindo ao nosso município',.28,.84]],'#1f6f8f');arco(ABAST.a,[['ABASTECIMENTO',.66,.5]],'#1f8a5a');
  for(const l of lug){if(!'povoado terreiro brejo'.includes(l.tipo))continue;placa(l.s-l.n/2-14,P.w[l.s/PS|0]+3.6,4.4,1.5,[[l.nome,.5,.36],[l.uf=='PI'?'Piauí':l.nome=='Brejos da Barra'?'Barra, Bahia':'Pilão Arcado, Bahia',.28,.76]],'#1d6b45')}
  const dv=kmS(67);placa(dv,P.w[dv/PS|0]+3.6,4.6,1.7,[['BAHIA',.5,.34],['Divisa com o Piauí',.27,.76]],'#1f57a0');placa(RADAR.a-70,P.w[RADAR.a/PS|0]+2.6,2,2,[['60',.62,.42],['radar',.24,.82]],'#ffffff','#c81e2b');
  for(const a of AGUAS){if(a.seco)continue;const q=naPista(a.s),g=new THREE.PlaneGeometry(66,a.n*2,84,44).rotateX(-PI/2).rotateY(q.a),p=g.attributes.position,F=new Float32Array(p.count);for(let i=0;i<p.count;i++){const X=p.getX(i),Z=p.getZ(i),lx=abs(X*cos(q.a)-Z*sin(q.a)),lz=abs(X*sin(q.a)+Z*cos(q.a));F[i]=min(a.y-chao(q.x+X,q.z+Z),(33-lx)*.12,(a.n-lz)*.2)}g.setAttribute('fundo',new THREE.BufferAttribute(F,1));const m=new THREE.Mesh(g,matBrejo);m.position.set(q.x,a.y,q.z);m.renderOrder=1;grupoFixo.add(m)}
@@ -424,14 +424,14 @@ function desenhaMapa(cv,s,mini){const r=cv.getBoundingClientRect(),d=min(deviceP
  {const p=q([-42.728,-10.823]);c.fillStyle='#3a2012';c.beginPath();c.arc(...p,4,0,7);c.fill();ro('Xique-Xique',p,8,4,'left')}ro('Lago de Sobradinho',q([-42.34,-10.33]),0,0,'center',12)}
 
 // ---------- Telas ----------
-let sel=lido('piloto',1),cat=PILOTOS[sel]?.cat||'moto',vit=null;if(!PILOTOS[sel])sel=0;
+let nomeJ=lido('nome','');let sel=lido('piloto',1),cat=PILOTOS[sel]?.cat||'moto',vit=null;if(!PILOTOS[sel])sel=0;PILOTOS.forEach((p,i)=>{p.nome0=p.nome;Object.defineProperty(p,'nome',{get:()=>nomeJ&&i==sel?nomeJ:p.nome0})});
 function tela_(n){if(n=='hud')setTimeout(()=>est=='corrida'&&dica(1),60);document.body.dataset.tela=n;for(const e of document.querySelectorAll('.tela'))e.hidden=e.id!=n}
 let vitS=48;function vitrine(s=48){vitS=s;if(vit&&vit!==J?.m)cena.remove(vit.g);if(J){cena.remove(J.m.g);J=null}riv.forEach(r=>cena.remove(r.g));riv=[];if(fan){cena.remove(fan.g);fan=null}vit=maquina(PILOTOS[sel],true);const q=naPista(vitS);vit.g.position.set(q.x,q.y,q.z);vit.g.rotation.y=q.a-.15;cena.add(vit.g);est='menu';luz(LJ*.13);uCeu.sol.value.set(sin(q.a+1.15)*.8,.6,cos(q.a+1.15)*.8).normalize();sol.intensity=3;janela(vitS,true);cuidaTiles(q.x,q.z,!tiles.size||vitS!=48);cuidaFita(vitS,true)}
-let tAn=0;const anuncia=()=>{clearTimeout(tAn);tAn=setTimeout(()=>{if(est=='menu'){Som.calaVoz();Som.falar('p'+sel,2,'locutor')}},260)};
+let tAn=0;const anuncia=()=>{clearTimeout(tAn);tAn=setTimeout(()=>{if(est=='menu'){Som.calaVoz();Som.falar(nomeJ?'pv':'p'+sel,2,'locutor')}},260)};
 function cartoes(){$('cats').innerHTML=Object.entries(CATS).map(([k,v])=>`<button id="cat-${k}" aria-pressed="${k==cat}">${v}</button>`).join('');for(const k in CATS)$('cat-'+k).onclick=()=>{cat=k;sel=PILOTOS.findIndex(p=>p.cat==k);cartoes();vitrine();anuncia()};
  $('pilotos').innerHTML=PILOTOS.map((p,i)=>p.cat!=cat?'':`<button class="pil" id="pil-${i}" aria-pressed="${i==sel}"><b style="background:${p.c1};color:${lumi(p.c1)?'#17130f':'#fff'}">${p.num}</b><span><strong>${p.nome}</strong><small>${p.nav}</small></span></button>`).join('');
  PILOTOS.forEach((p,i)=>{const e=$('pil-'+i);if(e)e.onclick=()=>{sel=i;cartoes();vitrine();anuncia()}});const p=PILOTOS[sel],s=MAQ[p.mod].st;grava('piloto',sel);
- $('ficha').innerHTML=`<h2>${p.veic}</h2><p>${p.nota}.</p><dl>${['Velocidade','Agilidade','Resistência'].map((n,i)=>`<div><dt>${n}</dt><dd><i style="width:${s[i]}%"></i></dd></div>`).join('')}</dl><p class="tempo">Tempo real na etapa <strong>${fmt(p.t)}</strong></p>`;$('pil-'+sel)?.scrollIntoView({block:'nearest',inline:'center'})}
+ $('ficha').innerHTML=`<h2>${p.veic}</h2><p>${p.nota}.</p><dl>${['Velocidade','Agilidade','Resistência'].map((n,i)=>`<div><dt>${n}</dt><dd><i style="width:${s[i]}%"></i></dd></div>`).join('')}</dl><p class="tempo">Tempo a bater <strong>${fmt(p.t)}</strong></p>`;$('pil-'+sel)?.scrollIntoView({block:'nearest',inline:'center'})}
 const lumi=h=>{const n=parseInt(h.slice(1),16);return(n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150};
 function trechosUI(){const l=[{nome:'Etapa inteira',sub:'Do Piauí até a balsa, uns 9 minutos',k:-1},...TRECHOS.map((t,i)=>({...t,k:i}))];$('trechos').innerHTML=l.map(t=>{const a=t.k<0?modo.fim-modo.ini==4:modo.ini==t.k&&modo.fim==t.k;return`<button id="tr${t.k}" aria-pressed="${a}"><strong>${t.nome}</strong><small>${t.k<0?t.sub:`km ${t.k0} a ${Math.round(t.k1)}. ${t.sub}`}</small></button>`}).join('');for(const t of l)$('tr'+t.k).onclick=()=>{modo=t.k<0?{ini:0,fim:4}:{ini:t.k,fim:t.k};trechosUI();desenhaMapa($('mapa'),0)}}
 const iniS=i=>i?LIM[i]+4:34;
@@ -445,8 +445,8 @@ let hT=0;function hud(dt){hT-=dt;msgT-=dt;if(msgT<=0)$('aviso').classList.remove
  const fimS=modo.fim==4?S_FIM:LIM[modo.fim+1];if(J.s>=fimS&&est=='corrida')terminou()}
 let mapaT=0,bT=0;
 function terminou(){J.final=tReal();J.parc[J.tr]=J.t;if(bot!=2){Som.calaVoz();Som.falar('fim',3,'locutor');Som.fx('carreta',.4)}if(modo.fim-modo.ini==4)grava('meio2',null);if(modo.fim==4&&bot!=2){est='balsa';bT=0;setTimeout(()=>Som.falar('balsa',2,'locutor'),3200);tela_('cine');$('cineTx').textContent='Fim da especial. Agora é pegar a balsa no Velho Chico'}else{est='fim';resultado()}}
-function resultado(){const p=J.p,todo=modo.fim-modo.ini==4,co=cotas[p.mod]||COTA,k=todo?1:co[modo.ini],ls=PILOTOS.filter(q=>q.cat==p.cat).map(q=>q===p?{n:'Você, no lugar de '+p.nome,t:J.final,eu:1}:{n:q.nome,t:q.t*k});ls.sort((a,b)=>a.t-b.t);const pos=ls.findIndex(l=>l.eu)+1,meta=p.t*k,df=J.final-meta;
- $('fimT').textContent=pos==1?'Você ganhou '+(todo?'a etapa':'o trecho'):pos+'º lugar nas '.replace('nas',p.cat=='moto'?'nas':'nos')+CATS[p.cat].toLowerCase();$('fimS').textContent=`${p.nome} fez ${fmt(meta)}${todo?' em 18 de agosto de 2021':', na proporção deste trecho'}. Você ${df<=0?'baixou '+fmt(-df).replace('0h',''):'ficou '+fmt(df).replace('0h','')+' atrás'}.`;
+function resultado(){const p=J.p,todo=modo.fim-modo.ini==4,co=cotas[p.mod]||COTA,k=todo?1:co[modo.ini],ls=PILOTOS.filter(q=>q.cat==p.cat).map(q=>q===p?{n:nomeJ||'Você, no lugar de '+p.nome0,t:J.final,eu:1}:{n:q.nome,t:q.t*k});ls.sort((a,b)=>a.t-b.t);const pos=ls.findIndex(l=>l.eu)+1,meta=p.t*k,df=J.final-meta;
+ $('fimT').textContent=pos==1?'Você ganhou '+(todo?'a etapa':'o trecho'):pos+'º lugar nas '.replace('nas',p.cat=='moto'?'nas':'nos')+CATS[p.cat].toLowerCase();$('fimS').textContent=`${p.nome0} fez ${fmt(meta)}${todo?', na etapa inteira':', na proporção deste trecho'}. Você ${df<=0?'baixou '+fmt(-df).replace('0h',''):'ficou '+fmt(df).replace('0h','')+' atrás'}.`;
  $('tab').innerHTML=ls.map((l,i)=>`<li class="${l.eu?'eu':''}"><b>${i+1}</b><span>${l.n}</span><em>${fmt(l.t)}</em></li>`).join('');$('fimE').textContent=[J.pen?`Radar: +${J.pen/60} min`:'Sem multa de radar',J.pulos==1?'1 salto':J.pulos+' saltos',J.ultra==1?'1 ultrapassagem':(J.ultra||0)+' ultrapassagens',`Máquina em ${Math.round(J.vida)}%`].join(' · ');
  const r=lido('rec2',{}),c=sel+'-'+modo.ini+modo.fim;$('fimR').hidden=!(!r[c]||J.final<r[c]);const melhor=!r[c]||J.final<r[c];if(melhor){r[c]=J.final;grava('rec2',r);if(J.rot.length>40)grava('fan-'+c,J.rot)}
  const med=df<=0?'Ouro':df<meta*.06?'Prata':df<meta*.15?'Bronze':'',gan=Math.round(((todo?600:140)*({Ouro:2,Prata:1.5,Bronze:1.2}[med]||1))+J.pulos*4+(J.ultra||0)*25);grava('pts',lido('pts',0)+gan);$('fimM').textContent=(med?'Medalha de '+med.toLowerCase()+'. ':'')+'+'+gan+' pontos para a oficina';$('fimM').dataset.m=med;if(window.MEDALHAS?.[med])$('fimM').prepend(MEDALHAS[med]);$('fRep').hidden=!RG||RG.n<FR*12||bot==2;$('fProx').hidden=todo||modo.fim==4;tela_('fim');if(bot!=2)setTimeout(()=>Som.falar(med=='Ouro'?'ouro':med?'podio':'fica',2,'locutor'),2600)}
@@ -1483,7 +1483,7 @@ float r_=smoothstep(w_*1.6,0.,f_)*step(d_,tr_[i].w*(.45+.55*h_(n_+3.)));float g_
   window.PANCADA={pecas,SO,tomba,amassa:(...a)=>amassa(...a),luzes}}
  const p0=pedaco;pedaco=c=>{const n=!cache.has(c),o=p0(c);if(n){vive(o,c);miudo(o,c);brejo(o,c);varia(o);areal(o,c);semPe(o)}return o};cache.clear();jan=-99}}
 
-// Planilha (roadbook) do Poeira de Pilão, versão 5.
+// Planilha (roadbook) do Sertão Bruto Rally, versão 5.
 // Versão 4: dupla descansada ou que estudou a planilha avisa mais cedo (J.des.ante, vem do acampamento).
 // Versão 3: cartão enxuto. Longe ou sem perigo é uma tirinha; só cresce quando vem perigo. Avisos menores e mais curtos.
 // Versão 2: aceita linhas de outros arquivos das regras (PLANILHA.extras) e desenha os pontos de passagem.
@@ -1640,7 +1640,7 @@ if(window.JOGO)JOGO.logica=logica; // o robô de teste passa a contar o hodômet
 window.PLANILHA={extras,regras,refaz(){livroDe=null},get livro(){if(livroDe!==NOTAS)montaLivro();return livro},get modo(){return modoPl},set modo(m){trocaPl(m)},acerta};
 }
 
-// Pontos de passagem e punições do Poeira de Pilão, versão 3 (a punição acompanha a dificuldade da carreira).
+// Pontos de passagem e punições do Sertão Bruto Rally, versão 3 (a punição acompanha a dificuldade da carreira).
 // COLAR ESTE ARQUIVO INTEIRO DENTRO DO jogo.js, logo depois do planilha.js (versão 2 ou mais nova) e antes da linha "const ini=async".
 // Só lê J.s, J.d, J.w, J.t e J.tr. A punição entra em J.pen, em segundos da prova, igual à multa do radar.
 // Quantidade, lugar e punição são criação do jogo: o regulamento e os pontos da etapa não estão reproduzidos aqui.
@@ -1695,7 +1695,7 @@ if(window.JOGO)Object.assign(JOGO,{logica,terminou});
 window.PASSAGEM={get pontos(){return lista()}};
 }
 
-// Desgaste, estepe e escolha do conserto do Poeira de Pilão, versão 4 (desgaste e peças acompanham a carreira; conserta porta e lataria; aceita a máquina que vem do acampamento).
+// Desgaste, estepe e escolha do conserto do Sertão Bruto Rally, versão 4 (desgaste e peças acompanham a carreira; conserta porta e lataria; aceita a máquina que vem do acampamento).
 // COLAR ESTE ARQUIVO INTEIRO DENTRO DO jogo.js, logo depois do passagem.js e antes da linha "const ini=async".
 // Usa as cenas de conserto que o jogo já tem (trocaRoda, motorCarro, maoNaMoto). Não muda física: entrega os valores em J.regra
 // ({ader, susp, furo}), lê a força das pancadas em J.panc, e quem decide o efeito na direção é a física (jogo 1798495842-4df9 ou mais novo).
@@ -1779,7 +1779,7 @@ if(window.JOGO)Object.assign(JOGO,{logica,largar});
 window.PECAS_REGRA={LEVA,poe(x){comeca_();for(const k of['pn','su','est','kit','comp','ante'])if(x[k]!=null)J.des[k]=Array.isArray(x[k])?x[k].slice():x[k]},get d(){return J?.des},faz};
 }
 
-// Posto de apoio do Poeira de Pilão, versão 2 (câmera longe do mato e minutos certos com as portas novas).
+// Posto de apoio do Sertão Bruto Rally, versão 2 (câmera longe do mato e minutos certos com as portas novas).
 // COLAR ESTE ARQUIVO INTEIRO DENTRO DO jogo.js, logo depois do pecas.js (versão 3) e antes da linha "const ini=async".
 // Fica no lugar do ABAST que o jogo já tem. Antes o tanque enchia só de passar devagar; agora tem que parar e escolher.
 // Etapa maratona: nenhum mecânico toca na máquina, quem trabalha é a dupla. Tempos, gasto e serviços são criação do jogo.
@@ -1854,7 +1854,7 @@ if(window.JOGO)Object.assign(JOGO,{logica,largar});
 window.POSTO={precisa:()=>precisa(J)};
 }
 
-// Noite no acampamento do Poeira de Pilão, versão 2.
+// Noite no acampamento do Sertão Bruto Rally, versão 2.
 // COLAR ESTE ARQUIVO INTEIRO DENTRO DO jogo.js, logo depois do posto.js e antes da linha "const ini=async". Precisa do pecas.js versão 3 ou mais nova e do planilha.js versão 4.
 // Versão 2: cena viva perto do Velho Chico. A dupla anda, trabalha no que você escolheu, estuda na fogueira e dorme; a noite passa hora a hora até clarear. Tem classificação somada.
 // Real: a etapa abriu a maratona, sem mecânico. Criação do jogo: horas, preços, pontos, efeitos e o lugar exato da barraca.
@@ -1953,7 +1953,7 @@ $('fDeNovo').parentNode.insertAdjacentHTML('beforebegin','<button id="fCamp" cla
 $('cpSai').onclick=()=>inicio();$('iCamp').onclick=()=>{ligaSom();abre()};
 const inicioA=inicio;inicio=()=>{desmonta_();inicioA();const c=lerC();$('iCamp').hidden=!c?.noite;if(c?.noite)$('iCamp').textContent=`Acampamento, noite ${c.dia}`};
 function abre(){C=lerC();if(!C||!PILOTOS[C.sel]){inicio();return}desmonta_();fa={};ult='';aba='serv';tela_('camp');$('camp').classList.remove('noite');$('cpN').hidden=true;$('camp').scrollTop=0;monta();telaCamp()}
-function geral(){const p=PILOTOS[C.sel],l=PILOTOS.filter(q=>q.cat==p.cat).map(q=>q===p?{n:'Você',t:C.tot,eu:1}:{n:q.nome,t:q.t*C.dia}).sort((a,b)=>a.t-b.t),t0=l[0].t;return`<ol id="cpGe">${l.map((q,i)=>`<li class="${q.eu?'eu':''}"><b>${i+1}</b><span>${q.n}</span><em>${i?'+'+fmt(q.t-t0).replace('0h',''):fmt(q.t)}</em></li>`).join('')}</ol><p class="pe_">Tempo somado de ${C.dia} ${C.dia>1?'dias':'dia'}. Os outros repetem o tempo real desta etapa.</p>`}
+function geral(){const p=PILOTOS[C.sel],l=PILOTOS.filter(q=>q.cat==p.cat).map(q=>q===p?{n:nomeJ||'Você',t:C.tot,eu:1}:{n:q.nome,t:q.t*C.dia}).sort((a,b)=>a.t-b.t),t0=l[0].t;return`<ol id="cpGe">${l.map((q,i)=>`<li class="${q.eu?'eu':''}"><b>${i+1}</b><span>${q.n}</span><em>${i?'+'+fmt(q.t-t0).replace('0h',''):fmt(q.t)}</em></li>`).join('')}</ol><p class="pe_">Tempo somado de ${C.dia} ${C.dia>1?'dias':'dia'}. Os outros repetem o tempo desta etapa.</p>`}
 function telaCamp(){const pts=lido('pts',0),m2=moto2(),t=trocas(),s=sono(),mp=Math.round(C.pn.reduce((a,b)=>a+b,0)/C.pn.length),cl=v=>v<30?'r':v<60?'m':'',rolo=[$('cpP').scrollTop,$('camp').scrollTop];
  $('cpT').textContent=`Noite ${C.dia}`;
  const det={motor:C.kit?'Fica em 100%. Gasta 1 jogo de peças':'Fica em 80%. Acabaram as peças',susp:`Vai de ${C.su}% para ${min(100,C.su+40)}%`,pneu:t.length?`Usa ${t.length} ${m2?'remendo':'estepe'}${t.length>1?'s':''}`:C.est?'Nenhum precisa':`Acabaram os ${m2?'remendos':'estepes'}`,plan:'O navegador avisa antes'},pode={motor:C.vida<100,susp:C.su<100,pneu:!!t.length,plan:1};for(const k in fa)if(!pode[k])fa[k]=0;
@@ -1981,14 +1981,14 @@ if(window.JOGO)Object.assign(JOGO,{largar,desenha});
 window.CAMP={abre,get c(){return C},get S(){return S}};
 }
 
-// Carreira do Poeira de Pilão, versão 1: níveis, dificuldade, objetivos e desafio do dia.
+// Carreira do Sertão Bruto Rally, versão 1: níveis, dificuldade, objetivos e desafio do dia.
 // COLAR ESTE ARQUIVO INTEIRO DENTRO DO jogo.js, logo depois do acampamento.js e antes da linha "const ini=async". Precisa do passagem.js versão 3 e do pecas.js versão 4.
 // Tudo aqui é criação do jogo. Funciona sem internet: o desafio sai da data do celular. Guarda em poeira_carr e poeira_dif; não mexe nos pontos e peças de quem já joga.
 {
 const DIFS={passeio:{n:'Passeio',t:'Gasta pouco, ponto perdido custa 2 min',gasto:.55,falta:.4,pts:.7},rali:{n:'Rali',t:'O jogo como ele é',gasto:1,falta:1,pts:1},raiz:{n:'Raiz',t:'Sem mapa, gasta mais, ponto perdido custa 10 min',gasto:1.35,falta:2,pts:1.6}},
  NIVEL=[[0,'Estreante','Bem-vindo ao rali'],[1500,'Prata da casa','1 estepe a mais'],[4000,'Pé na areia','1 jogo de peças a mais'],[9000,'Veterano','2 estepes a mais'],[18000,'Lenda do Velho Chico','2 jogos de peças a mais']],
  BONUS=[{},{est:1},{est:1,kit:1},{est:2,kit:1},{est:2,kit:2}];
-const ouro=(c,n)=>({id:'ouro_'+c,t:'Bata o tempo real do piloto '+n,p:300,f:x=>x.todo&&x.med=='Ouro'&&x.cat==c});
+const ouro=(c,n)=>({id:'ouro_'+c,t:'Bata o tempo do piloto '+n,p:300,f:x=>x.todo&&x.med=='Ouro'&&x.cat==c});
 const OBJ=[{id:'chega',t:'Termine a etapa',p:150,f:x=>x.todo},
  {id:'pontos',t:'Pegue todos os pontos de passagem',p:150,f:x=>x.todo&&x.J.pas&&!x.J.pas.perd.length},
  {id:'limpo',t:'Etapa inteira sem nenhuma punição',p:250,f:x=>x.todo&&!x.J.pen},
@@ -2045,7 +2045,7 @@ const largarR=largar;largar=(i,s)=>{const D=J?.desafio&&est=='corrida'&&!s?J.des
 if(window.JOGO)Object.assign(JOGO,{largar});window.CARREIRA={ler,desafio,OBJ,get dif(){return dif}};
 }
 
-// Aparência do Poeira de Pilão, versão 2: jeito de ficha de controle de rali. Novo: painel único na corrida, resultado em abas com parciais, mapa redesenhado.
+// Aparência do Sertão Bruto Rally, versão 2: jeito de ficha de controle de rali. Novo: painel único na corrida, resultado em abas com parciais, mapa redesenhado.
 // COLAR ESTE ARQUIVO INTEIRO DENTRO DO jogo.js, depois do carreira.js e antes da linha "const ini=async". É sempre o último: ele só muda cor, letra, linha e texto de tela, nada de regra.
 // Preto no branco (ou branco no preto, conforme o tema do celular), linhas no lugar de cartões, um vermelho só para alerta. Sem creme, sem canto arredondado, sem letra de cartaz.
 {
@@ -2096,8 +2096,8 @@ button,.arq{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px cu
 #tab li:first-child,#fPar li:first-child,#fObj p:first-child{border-top:0}#tab{margin-top:-6px}#fPar ul{list-style:none;margin:-6px 0 0;padding:0}#fPar li{display:grid;grid-template-columns:1fr auto 74px;gap:12px;padding:9px 0;border-top:1px solid var(--lin);font:500 18px/1.2 var(--tc);font-variant-numeric:tabular-nums}#fPar li.um{grid-template-columns:1fr auto}#fPar b{text-align:right;font-weight:700}#fPar .pior{color:var(--vm)}#fPar p,#fVaz{font:500 16px/1.3 var(--tc);opacity:.75;padding-top:8px}#fimE{display:none}#fimR{color:inherit}
 #mapa{background:none}
 </style>`);
-$('inicio').querySelector('.sub').textContent='5ª etapa, 18 de agosto de 2021. São Raimundo Nonato a Barra, 329 km, passando por Pilão Arcado.';
-$('pausa').querySelector('h2').textContent='Pausa';$('fimR').textContent='Seu melhor tempo com este piloto';$('dia').querySelector('h1').textContent='O dia da prova';
+$('inicio').querySelector('.sub').textContent='São Raimundo Nonato a Barra, 329 km, passando por Pilão Arcado.';
+$('pausa').querySelector('h2').textContent='Pausa';$('fimR').textContent='Seu melhor tempo com este piloto';$('dia').querySelector('h1').textContent='A etapa que inspirou';
 // ---------- Resultado em abas: classificação, parciais por trecho e objetivos ----------
 $('tab').insertAdjacentHTML('beforebegin','<p id="fSobe" class="fSo" hidden></p><div class="fAba" id="fAba"></div>');$('tab').insertAdjacentHTML('afterend','<div id="fPar"></div><p id="fVaz">Nenhum objetivo novo desta vez.</p>');$('fVaz').after($('fObj'));
 let fA='tab';const mFim=()=>{const n=$('fObj').querySelectorAll('.ok').length;$('fAba').innerHTML=[['tab','Classificação'],['fPar','Parciais'],['fObj',n?`Objetivos (${n})`:'Objetivos']].map(([k,t])=>`<button data-k="${k}" aria-pressed="${k==fA}">${t}</button>`).join('');for(const b of $('fAba').children)b.onclick=()=>{fA=b.dataset.k;mFim()};$('tab').hidden=fA!='tab';$('fPar').hidden=fA!='fPar';$('fObj').hidden=fA!='fObj'||!$('fObj').innerHTML;$('fVaz').hidden=fA!='fObj'||!!$('fObj').innerHTML};
@@ -2105,7 +2105,7 @@ const curto=t=>{const s=Math.round(abs(t)),h=s/3600|0,m=(s%3600)/60|0;return h?`
 const resultadoV=resultado;resultado=()=>{resultadoV();const p=J.p,co=cotas[p.mod]||COTA,cal=calib[p.mod],L=[];
  for(let i=modo.ini;i<=modo.fim;i++){const z=J.parc[i],a=i>modo.ini?J.parc[i-1]:0;if(z==null||a==null)continue;const t=(z-a)*cal,d=t-p.t*co[i];L.push(`<li><span>${TRECHOS[i].nome}</span><span>${curto(t)}</span><b class="${d>0?'pior':''}">${d>0?'+':'-'}${curto(d)}</b></li>`)}
  if(J.pen)L.push(`<li><span>Punições</span><span></span><b class="pior">+${curto(J.pen)}</b></li>`);
- $('fPar').innerHTML=`<ul>${L.join('')}</ul><p>Diferença para o tempo real de ${p.nome}, repartido pelos trechos.</p><p>${$('fimE').textContent.split(' · ').map(x=>x.trim()).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1)).join('. ')}.</p>`;$('fimT').textContent=$('fimT').textContent.replace('utvs','UTVs');
+ $('fPar').innerHTML=`<ul>${L.join('')}</ul><p>Diferença para o tempo de ${p.nome0}, repartido pelos trechos.</p><p>${$('fimE').textContent.split(' · ').map(x=>x.trim()).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1)).join('. ')}.</p>`;$('fimT').textContent=$('fimT').textContent.replace('utvs','UTVs');
  const o=$('fObj').querySelector('.sobe');$('fSobe').hidden=!o;if(o){$('fSobe').textContent=o.textContent;o.remove()}fA='tab';mFim();$('fim').scrollTop=0};
 // ---------- Painel da corrida: máquina e motor só aparecem quando pedem atenção ----------
 const linha=i=>$(i).parentNode.parentNode,bem=(i,v)=>{const e=linha(i);if(e.classList.contains('bem')!=v)e.classList.toggle('bem',v)};
@@ -2260,7 +2260,7 @@ const realAte=(p,s)=>{const co=cotas[p.mod]||COTA;let t=0;for(let i=modo.ini;i<=
 let difT=0;
 {const hu=hud;hud=dt=>{hu(dt);const j=J;if(!j||bot)return;const n=restaV(),v=n>0&&!VB.at&&VB.ofe>0&&VB.f.length>3&&!j.escolhe&&j.s<S_FIM-30;if($('bV5').hidden==v){$('bV5').hidden=!v;if(v)$('v5n').textContent=`${n} ${n==1?'vez':'vezes'}, custa 1 min`}
   const d=$('dif');if(difT>0&&(difT-=dt)<=0)d.hidden=true;if(!VB.spl||AC||cont>0)return;const s0=iniS(modo.ini),k=floor((j.s-s0)/MARCO);if(k<1||k<=VB.spl.length)return;while(VB.spl.length<k)VB.spl.push(Math.round((j.t*calib[j.p.mod]+j.pen)*10)/10);
-  const g=VB.ref,t=VB.spl[k-1],q=g?g.p[k-1]:realAte(j.p,s0+k*MARCO);if(q==null||VB.meio)return;const e=t-q;d.className=e>0?'pior':'';d.innerHTML=`${e>0?'+':'-'}${curtoD(e)}<small>${g?'seu melhor':'tempo real'}</small>`;d.hidden=false;difT=5}}
+  const g=VB.ref,t=VB.spl[k-1],q=g?g.p[k-1]:realAte(j.p,s0+k*MARCO);if(q==null||VB.meio)return;const e=t-q;d.className=e>0?'pior':'';d.innerHTML=`${e>0?'+':'-'}${curtoD(e)}<small>${g?'seu melhor':'tempo a bater'}</small>`;d.hidden=false;difT=5}}
 {const lg=largar;largar=(i,s)=>{const r=lg(i,s);const f=window.DIF_RALI?.falta||1;Object.assign(VB,{f:[],usos:0,max:f<1?6:f>1?1:3,t:0,at:null,ofe:0,inc:null,spl:bot?null:[],meio:!!s||(i??modo.ini)!=modo.ini,ref:lido('spl-'+chaveRec(),null)});$('bV5').hidden=true;$('dif').hidden=true;difT=0;$('hud').classList.remove('volta5');return r};
  const rs=resultado;resultado=()=>{rs();if(bot||VB.meio||!VB.spl?.length||!J)return;const g=lido('spl-'+chaveRec(),null);if(!g||J.final<g.t)grava('spl-'+chaveRec(),{t:Math.round(J.final),p:VB.spl})}}
 Object.assign(window.JOGO,{VB,voltaTempo,NUV,uVz,faiscas});
@@ -2402,7 +2402,7 @@ async function mandaAosPoucos(diz){const te=new Set(),me=[];cena.traverse(o=>{fo
  const fc=me.map(o=>o.frustumCulled),som=ren.shadowMap.autoUpdate;ren.shadowMap.autoUpdate=false;for(const o of me){o.layers.disable(0);o.frustumCulled=false}
  try{for(let i=0;i<me.length;i++){me[i].layers.enable(0);if(performance.now()-t>10||i%12==11||i==me.length-1){pos_.pinga(cena,cam);diz(.4+i/me.length*.6);await respira();t=performance.now()}for(let k=max(0,i-12);k<=i;k++)if(k<i-11||i%12==11)me[k].layers.disable(0)}}
  finally{me.forEach((o,i)=>{o.layers.enable(0);o.frustumCulled=fc[i]});ren.shadowMap.autoUpdate=som}}
-// Entrada do Poeira de Pilão, versão 2: menu de jogo de corrida. A máquina no centro com setas para trocar, um botão grande de correr e quatro atalhos, tudo numa tela só. As máquinas chegam pelo arco; placa de largada.
+// Entrada do Sertão Bruto Rally, versão 2: menu de jogo de corrida. A máquina no centro com setas para trocar, um botão grande de correr e quatro atalhos, tudo numa tela só. As máquinas chegam pelo arco; placa de largada.
 // ENTRA NO LUGAR do bloco da versão 1, no mesmo ponto do jogo.js (logo antes de "const ini=async"). Já inclui o preparaEnt da física.
 // O menu aparece na hora, sobre a foto; quando o 3D fica pronto, a cena começa. Se a pessoa já saiu da abertura, a cena é pulada.
 // Não mexe em física nem em modelo: na abertura as máquinas andam por conta, só de cena. Um toque pula. Quem pediu menos movimento no celular vê tudo já parado.
@@ -2464,7 +2464,7 @@ document.body.insertAdjacentHTML('beforeend',`<style>
 .bt svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.7;stroke-linejoin:round;stroke-linecap:round}
 .lT{position:absolute!important;top:max(14px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));display:flex;gap:14px}.lT .bt{width:48px;height:46px}.lT .bt svg{width:27px;height:27px}
 #lM{margin-top:auto;display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:12px;align-items:center;padding:0 4px}#lM .bt{height:58px;width:56px}#lM .bt svg{width:32px;height:32px;stroke-width:4.2}#lPro{justify-self:end}
-#quem{display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;font:500 17px/1.12 var(--tc);text-shadow:0 1px 4px rgba(0,0,0,.85)}#quem b{flex:none;min-width:52px;padding:0 7px;font:800 27px/36px var(--tc);text-align:center;background:#fff;color:#151515;text-shadow:none;border:2px solid #151515;font-variant-numeric:tabular-nums}#quem strong{display:block;font:800 21px/1.02 var(--tc)}#quem span{min-width:0}
+#quem{background:none!important;box-shadow:none!important;border:0;padding:6px 4px;min-height:48px;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;font:500 17px/1.12 var(--tc);text-shadow:0 1px 4px rgba(0,0,0,.85)}#quem b{flex:none;min-width:52px;padding:0 7px;font:800 27px/36px var(--tc);text-align:center;background:#fff;color:#151515;text-shadow:none;border:2px solid #151515;font-variant-numeric:tabular-nums}#quem strong{display:block;font:800 21px/1.02 var(--tc)}#quem span{min-width:0}
 #quem.vira b{animation:qV .36s cubic-bezier(.3,.7,.3,1)}#quem.vira span{animation:qT .36s ease-out}@keyframes qV{from{transform:perspective(240px) rotateX(-88deg)}}@keyframes qT{from{opacity:0;transform:translateX(-10px)}}
 #lB{display:grid;gap:15px;margin-top:14px;padding:0 6px 5px}
 #lGo{min-height:78px;color:#fff;grid-template-columns:1fr auto;padding:0 26px 0 28px;text-align:left}#lGo::before{background:#15893e;box-shadow:0 7px 0 #0a5325,0 14px 24px rgba(0,0,0,.45)}#lGo:active::before{box-shadow:0 2px 0 #0a5325,0 4px 8px rgba(0,0,0,.4)}#lGo span{justify-self:start;font:800 40px/.95 var(--tc)}#lGo small{display:block;font:700 17px/1.1 var(--tc);margin-top:3px}#lGo svg{width:46px;height:46px;stroke-width:5}#lGo svg path{animation:vaiE 1.5s infinite}#lGo svg path+path{animation-delay:.16s}@keyframes vaiE{0%,55%,100%{opacity:1}28%{opacity:.35}}
@@ -2490,10 +2490,10 @@ document.body.insertAdjacentHTML('beforeend',`<style>
 #placaL{position:fixed;inset:0;z-index:8;background:#151515;color:#fff;display:grid;align-content:center;justify-items:center;gap:6px;text-align:center;font:500 20px/1.25 var(--tc);transition:transform .5s cubic-bezier(.7,0,.25,1)}#placaL.sai{transform:translateY(-101%)}#placaL b{font:800 clamp(120px,38vw,210px)/.84 var(--tc);color:#151515;background:#fff;padding:22px 26px 14px;border:5px solid #151515;outline:4px solid #fff;margin-bottom:24px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;animation:qV .38s cubic-bezier(.3,.7,.3,1)}#placaL strong{font:800 32px/1 var(--tc)}@media(orientation:landscape) and (max-height:560px){#placaL b{font-size:120px;margin-bottom:12px}}
 </style><div id="placaL" hidden></div>`);
 $('inicio').insertAdjacentHTML('beforeend',`<div class="lT"><button class="bt" id="lGira" aria-label="Virar a tela">${ic('<path d="M4 12V4h10v24H4zM18 18h10v10H18M20 5c4 0 6 2 6 6M23 9l3 3 3-3"/>')}</button><button class="bt" id="lCfg" aria-label="Controles e ajustes">${ic('<path d="M4 9h13M25 9h3M4 23h3M15 23h13"/><circle cx="21" cy="9" r="3.6"/><circle cx="11" cy="23" r="3.6"/>')}</button></div>
-<div id="lM"><button class="bt" id="lAnt" aria-label="Piloto anterior">${ic('<path d="M20 6 10 16l10 10"/>')}</button><div id="quem" aria-live="polite"></div><button class="bt" id="lPro" aria-label="Próximo piloto">${ic('<path d="m12 6 10 10-10 10"/>')}</button></div>
+<div id="lM"><button class="bt" id="lAnt" aria-label="Piloto anterior">${ic('<path d="M20 6 10 16l10 10"/>')}</button><button id="quem" aria-label="Pôr meu nome"></button><button class="bt" id="lPro" aria-label="Próximo piloto">${ic('<path d="m12 6 10 10-10 10"/>')}</button></div>
 <div id="lB"><div id="lS" hidden></div><button class="bt" id="lGo"><span>Correr<small></small></span>${ic('<path d="m6 7 9 9-9 9"/><path d="m17 7 9 9-9 9"/>')}</button><div class="l4"><button class="bt" id="lGar">${ic('<path d="M3 28V12L16 5l13 7v16M8 28V17h16v11M8 22.500h16"/>')}Garagem</button><button class="bt" id="lRot">${ic('<circle cx="8" cy="25" r="3.5"/><circle cx="24" cy="7" r="3.5"/><path d="M11.500 25H20a4.500 4.500 0 0 0 0-9h-8a4.500 4.500 0 0 1 0-9h8.500"/>')}Rota</button><button class="bt" id="lCar">${ic('<path d="M9 4h14v9a7 7 0 0 1-14 0zM9 7H4c0 5 2 7 5 7M23 7h5c0 5-2 7-5 7M16 20v5M10 28h12"/>')}Carreira</button><button class="bt" id="lDia">${ic('<path d="M7 3v26M7 5h18l-4 6 4 6H7"/>')}A prova</button></div></div><div id="cort"></div>`);
 const I=$('inicio'),h1=I.querySelector('h1');
-function dizEnt(g){const p=PILOTOS[g.i];$('quem').innerHTML=`<b>${p.num}</b><span><strong>${p.nome}</strong>${p.veic}</span>`;$('quem').classList.remove('vira');void $('quem').offsetWidth;$('quem').classList.add('vira')}
+function dizEnt(g){const p=PILOTOS[g.i];$('quem').innerHTML=`<b>${p.num}</b><span><strong>${p.nome}</strong>${nomeJ?p.veic:'Ponha seu nome'}</span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 26l1.500-6L21 6.500l4.500 4.500L12 24.500z"/></svg>`;$('quem').classList.remove('vira');void $('quem').offsetWidth;$('quem').classList.add('vira')}
 // a cena manda na hora de cada texto; depois a câmera visita uma máquina de cada vez
 let fase=calmo?9:0;
 function marcosEnt(dt){if(fase==0&&tE>4.4){fase=9;corta_();foco=0}}
@@ -2507,6 +2507,10 @@ let aberto=0;const inicioE=inicio;inicio=()=>{inicioE();lobby();if(aberto)return
 function lobby(){const m=lido('meio2',null),c=$('iCamp'),a=[];if(!$('iCont').hidden&&m)a.push(['iCont','Continuar',TRECHOS[m.i].nome]);if(c&&!c.hidden)a.push(['iCamp','Acampamento',(c.textContent.match(/noite.*/)||[''])[0]]);
  $('lS').hidden=!a.length;$('lS').innerHTML=a.map(([i,t,s])=>`<button class="bt" data-c="${i}"><span>${t}<small>${s}</small></span></button>`).join('');for(const b of $('lS').children)b.onclick=()=>$(b.dataset.c).click();
  $('lGo').querySelector('small').textContent=modo.ini==0&&modo.fim==4?'Etapa inteira, 329 km':TRECHOS[modo.ini].nome;$('lGira').hidden=$('iGira').hidden;dizEnt({i:sel});livreEnt()}
+// ---------- Seu nome: fica no lugar do nome do piloto escolhido, e só neste aparelho ----------
+document.body.insertAdjacentHTML('beforeend',`<div id="nomeD" hidden role="dialog" aria-modal="true" aria-label="Seu nome"><form id="nomeF"><label for="nomeI">Seu nome de piloto</label><input id="nomeI" maxlength="18" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done"><p>Aparece no lugar do nome do piloto, na placa e no resultado.</p><button class="vai" type="submit">Salvar</button><button type="button" id="nomeX">Usar o nome do piloto</button></form></div><style>#quem svg{flex:none;width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}#nomeD{position:fixed;inset:0;z-index:12;background:rgba(10,8,6,.72);display:grid;justify-items:center;align-items:start;padding:max(26px,7vh) 18px 18px;overflow:auto}#nomeF{width:min(400px,100%);background:#f4f2ee;color:#151515;border-radius:12px;padding:20px;display:grid;gap:12px;box-shadow:0 18px 50px rgba(0,0,0,.5)}#nomeF label{font:800 27px/1 var(--tc)}#nomeF p{font:500 17px/1.25 var(--tc)}#nomeI{font:700 24px/1.2 var(--tc);padding:12px 14px;border:2px solid #151515;border-radius:9px;background:#fff;color:#151515;width:100%;-webkit-user-select:text;user-select:text}#nomeI:focus{outline:3px solid #3a8dde;outline-offset:2px}#nomeF .vai{background:#15893e;color:#fff;box-shadow:0 5px 0 #0a5325}#nomeX{background:#e2dfd9}@media(orientation:landscape) and (max-height:480px){#nomeD{padding-top:10px}#nomeF{gap:8px;padding:14px 18px;width:min(560px,100%);grid-template-columns:1fr 1fr}#nomeF label,#nomeF input,#nomeF p{grid-column:1/-1}#nomeF p{display:none}#nomeF .vai{min-height:48px}}</style>`);
+{const D=$('nomeD'),E=$('nomeI'),fecha=()=>{E.blur();D.hidden=true},poeNome=t=>{nomeJ=t.replace(/[<>&"`]/g,'').replace(/\s+/g,' ').trim().slice(0,18);grava('nome',nomeJ);fecha();cartoes();dizEnt({i:sel})};
+$('quem').onclick=()=>{ligaSom();pula();E.value=nomeJ;D.hidden=false;E.focus()};$('nomeF').onsubmit=e=>{e.preventDefault();poeNome(E.value)};$('nomeX').onclick=()=>poeNome('');D.onpointerdown=e=>{e.stopPropagation();if(e.target==D)fecha()};for(const k of['keydown','keyup'])D.addEventListener(k,e=>{e.stopPropagation();if(e.key=='Escape')fecha()})}
 const outro=d=>{ligaSom();pula();corta_();sel=(sel+d+PILOTOS.length)%PILOTOS.length;cat=PILOTOS[sel].cat;trocando=1;vitrine();trocando=0;dizEnt({i:sel});try{anuncia()}catch(e){}};
 $('lAnt').onclick=()=>outro(-1);$('lPro').onclick=()=>outro(1);$('lGo').onclick=()=>$('rLargar').click();$('lGira').onclick=()=>$('iGira').click();$('lCfg').onclick=()=>$('iCtl').click();
 let deOnde='garagem';$('lGar').onclick=()=>$('iJogar').click();$('lRot').onclick=()=>{ligaSom();irRota('rota');deOnde='inicio'};$('lCar').onclick=()=>$('iCarr').click();$('lDia').onclick=()=>$('iDia').click();
@@ -2522,7 +2526,7 @@ window.ENTRADA={pula,lobby,get tE(){return tE},set tE(v){tE=v},get foco(){return
 if(window.JOGO)Object.assign(JOGO,{desenha,vitrine});
 }
 
-// Pausa e botões do Poeira de Pilão, versão 1: a pausa cabe inteira na tela, com botões de verdade. Os ajustes (som, planilha, imagem) ficam numa segunda página, que também abre pelo botão de ajustes do menu.
+// Pausa e botões do Sertão Bruto Rally, versão 1: a pausa cabe inteira na tela, com botões de verdade. Os ajustes (som, planilha, imagem) ficam numa segunda página, que também abre pelo botão de ajustes do menu.
 // ENTRA logo depois do bloco da entrada (versão 2), antes de "const ini=async". Só muda botões de lugar: nenhum id e nenhuma função some.
 {const P=$('pausa'),C=P.firstElementChild,v=(d)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='#000' stroke-width='2.7' stroke-linejoin='round' stroke-linecap='round'>${d}</svg>`)}")`;
 const IC={pV4:"<path d='M15 7 5 16l10 9zM27 7 17 16l10 9z'/>",pRec:"<path d='M27 16a11 11 0 1 1-3.500-8M25 3v6h-6'/>",pCtl:"<path d='M9 10h14a6 6 0 0 1 6 6l-1 7a3 3 0 0 1-5 1l-3-3h-8l-3 3a3 3 0 0 1-5-1l-1-7a6 6 0 0 1 6-6zM10 13v5M7.500 15.500h5M21 15.500h1'/>",pGira:"<path d='M5 12V5h10v12M13 17h14v10H13zM21 5c4 0 6 2 6 7M27 12l-3-3M27 12l3-3'/>",pFoto:"<path d='M4 10h6l2-4h8l2 4h6v16H4z'/><circle cx='16' cy='17.500' r='5'/>",pAj:"<path d='M4 10h13M25 10h3M4 22h3M15 22h13'/><circle cx='21' cy='10' r='4'/><circle cx='11' cy='22' r='4'/>"};
@@ -2566,7 +2570,7 @@ new MutationObserver(()=>{if(P.hidden){doMenu=false;return}for(const i of['pRec'
 if($('lCfg'))$('lCfg').onclick=()=>{doMenu=true;pagP(2);P.hidden=false};
 }
 
-// Painel da corrida do Poeira de Pilão, versão 1: um mostrador com velocidade, tanque e máquina, a linha da etapa no topo e comandos com corpo.
+// Painel da corrida do Sertão Bruto Rally, versão 1: um mostrador com velocidade, tanque e máquina, a linha da etapa no topo e comandos com corpo.
 // ENTRA logo depois do bloco da pausa (versão 1), antes de "const ini=async". Os ids antigos continuam na página (vel, bComb, bVida, bTemp, mini): só mudam de lugar ou ficam escondidos.
 {const V=$('velo'),pt=(r,a)=>{a*=PI/180;return(70+r*cos(a)).toFixed(2)+' '+(70+r*sin(a)).toFixed(2)},arco=(r,a,b)=>`M${pt(r,a)}A${r} ${r} 0 ${abs(b-a)>180?1:0} ${b>a?1:0} ${pt(r,b)}`,
 TOPO=180,tr=[];for(let v=0;v<=TOPO;v+=20){const a=135+270*v/TOPO;tr.push(`M${pt(50,a)}L${pt(v%60?46:43,a)}`)}
@@ -2608,7 +2612,7 @@ const hudP=hud;hud=dt=>{hudP(dt);if(!J||hT!==.1)return;const[a,b]=faixa(),c=modo
 const li=document.querySelector('#pDois .lig');let mp=!!lido('mapaC',0);const verM=()=>document.body.classList.toggle('mapaC',mp);verM();if(li){li.insertAdjacentHTML('beforeend','<label for="o-mapa">Mapa na corrida<input type="checkbox" id="o-mapa"></label>');$('o-mapa').checked=mp;$('o-mapa').onchange=e=>{mp=e.target.checked;grava('mapaC',mp?1:0);verM()}}
 }
 
-// Garagem, rota, carreira e resultado do Poeira de Pilão, versão 1: a mesma linguagem do menu, menos texto e quase tudo sem rolar.
+// Garagem, rota, carreira e resultado do Sertão Bruto Rally, versão 1: a mesma linguagem do menu, menos texto e quase tudo sem rolar.
 // ENTRA logo depois do bloco do painel da corrida (versão 1), antes de "const ini=async". Nenhum id some: o que não aparece fica escondido e continua sendo a fonte.
 {const icT=d=>`<svg viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`,RT='<circle cx="7.500" cy="22" r="4.500"/><circle cx="24.500" cy="22" r="4.500"/>';
 const ICT={moto:RT+'<path d="M7.500 22 12 14h8l4.500 8M20 14l-2-5h-3M10 11h5l3 7h-6"/>',quad:'<circle cx="7.500" cy="22" r="5"/><circle cx="24.500" cy="22" r="5"/><path d="M12.500 21h7M5 14h8l3 3 4-5h6M20 12l-2-4h-3"/>',utv:RT+'<path d="M3 20v-5l7-1 3-8h9l4 9 3 1v4M12 22h8M10 14h16M18 6v8"/>',carro:RT+'<path d="M3 20v-6h11V7h7l4 7 4 1v5M12 22h8M14 14h11"/>'};
@@ -2660,11 +2664,11 @@ const abaC=i=>{$('carr').dataset.a=i;for(const b of $('crAb').children)b.setAttr
 // ---------- Resultado ----------
 $('fimS').insertAdjacentHTML('afterend','<div id="fRes"></div>');$('fAba').insertAdjacentHTML('beforebegin','<div id="fDir"></div>');for(const i of['fAba','tab','fPar','fVaz','fObj'])$('fDir').append($(i));
 const resultadoT=resultado;resultado=()=>{resultadoT();const m=$('fimS').textContent.match(/^(.*) fez (\S+?)( em |, na| ?\.).*Você (baixou|ficou) (\S+?)( atrás)?\.$/);if(!m||!J)return;const bom=m[4]=='baixou',d=m[5].replace(/^0+(?=\d)/,'').replace(/^0min0?(\d+)$/,'$1s');
- $('fRes').innerHTML=`<span>Você<b>${fmt(J.final)}</b></span><span>${m[1]}${modo.fim-modo.ini==4?', em 2021':', no trecho'}<b>${m[2]}</b></span><em class="${bom?'bom':''}">${bom?'-':'+'}${d}</em>${$('fimR').hidden?'':'<i>Seu melhor tempo com este piloto</i>'}`};
+ $('fRes').innerHTML=`<span>Você<b>${fmt(J.final)}</b></span><span>${m[1]}${modo.fim-modo.ini==4?'':', no trecho'}<b>${m[2]}</b></span><em class="${bom?'bom':''}">${bom?'-':'+'}${d}</em>${$('fimR').hidden?'':'<i>Seu melhor tempo com este piloto</i>'}`};
 if(window.JOGO)Object.assign(JOGO,{desenha});
 }
 
-// Detalhes do Poeira de Pilão, versão 1: nível e desafio no menu, ficha real do piloto na garagem, chão e medalhas na rota, caminho dos níveis na carreira, números com desenho no resultado.
+// Detalhes do Sertão Bruto Rally, versão 1: nível e desafio no menu, ficha real do piloto na garagem, chão e medalhas na rota, caminho dos níveis na carreira, números com desenho no resultado.
 // ENTRA logo depois do bloco telas (versão 1), antes de "const ini=async". Só lê o que o jogo já guarda (carr, rec2); não guarda nada novo.
 // Real: posição, tempo, dupla e frase de cada piloto (dados.js). Criação do jogo: níveis, medalhas, pontos e notas da máquina.
 {const sv=(d,c='')=>`<svg class="${c}" viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`;
@@ -2682,8 +2686,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #lD{align-self:flex-start;margin-top:9px;display:flex;align-items:center;gap:9px;text-align:left;background:rgba(12,12,12,.6)!important;color:#fff;border:0;border-radius:11px!important;box-shadow:inset 0 0 0 1.500px rgba(255,255,255,.24)!important;padding:7px 12px 7px 10px;min-height:0;width:214px;font:500 15px/1.15 var(--tc);transition:transform .07s}#lD:active{transform:scale(.97)}#lD svg{width:28px;height:28px;flex:none;fill:none;stroke:#ffcf4a;stroke-width:2.500;stroke-linecap:round;stroke-linejoin:round}#lD strong{display:block;font:800 16px/1.1 var(--tc)}#lD.ok svg{stroke:#4fc478}
 #quem b,#gQ b{border-bottom:6px solid var(--c1,#151515)!important}#quem em{display:block;font:700 15px/1.15 var(--tc);font-style:normal;color:#ffcf4a}
 @media(max-width:374px){#lN{padding-right:9px!important}#lN span{font-size:16px}#lD{font-size:14px!important;padding:6px 8px!important}}
-@media(orientation:landscape) and (max-height:560px){#lD{display:none}#inicio>#lE{position:absolute;top:max(16px,env(safe-area-inset-top));left:calc(max(14px,env(safe-area-inset-left)) + 138px)}#lN{margin:0;width:164px;padding:4px 12px 5px 6px}#quem em{display:none}}
-@media(orientation:portrait) and (max-height:700px){#inicio>#lE{position:absolute;display:block;top:calc(max(14px,env(safe-area-inset-top)) + 58px);right:max(16px,env(safe-area-inset-right));margin:0}#lD{display:none!important}#lN{width:162px!important;grid-template-columns:28px 1fr;padding:5px 10px 6px 6px!important}#lN>b{width:28px;height:30px;font-size:17px}#lN span{font-size:15px;white-space:nowrap}#lN i{margin-top:3px}}
+@media(orientation:landscape) and (max-height:560px){#lD{display:none}#inicio>#lE{position:absolute;top:max(16px,env(safe-area-inset-top));left:calc(max(14px,env(safe-area-inset-left)) + 236px)}#lN{margin:0;width:164px;padding:4px 12px 5px 6px}#quem em{display:none}}
+@media(orientation:portrait) and (max-height:700px){#inicio>#lE{position:absolute;display:block;top:calc(max(14px,env(safe-area-inset-top)) + 122px);right:max(16px,env(safe-area-inset-right));margin:0}#lD{display:none!important}#lN{width:162px!important;grid-template-columns:28px 1fr;padding:5px 10px 6px 6px!important}#lN>b{width:28px;height:30px;font-size:17px}#lN span{font-size:15px;white-space:nowrap}#lN i{margin-top:3px}}
 #inicio.e0 #lN,#inicio.e0 #lD{visibility:hidden}#inicio.e3 #lN,#inicio.e3 #lD{animation:qT .4s .3s ease-out backwards}
 /* garagem */
 #gF{order:2;display:grid;grid-template-columns:repeat(3,1fr);background:rgba(12,12,12,.5);border-radius:11px!important;box-shadow:inset 0 0 0 1.500px rgba(255,255,255,.2)}#gF div{padding:8px 4px 7px;display:grid;justify-items:center;text-align:center;gap:1px;font:500 14px/1.1 var(--tc)}#gF div+div{box-shadow:inset 1.500px 0 0 rgba(255,255,255,.2)}#gF b{font:800 19px/1.1 var(--tc);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:5px}#gF .md{width:21px;height:21px}
@@ -2707,14 +2711,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 $('inicio').querySelector('h1').parentNode.insertAdjacentHTML('afterend','<div id="lE"><button id="lN" aria-label="Carreira"><b></b><span></span><i><em></em></i></button><button id="lD"></button></div>');
 const menuD=()=>{const C=window.CARREIRA;if(!C)return;const c=C.ler(),k=nvD(c.xp),a=NV[k][0],b=NV[k+1]?.[0],D=C.desafio(),ok=c.dia==D.h,N=$('lN');N.querySelector('b').textContent=k+1;N.querySelector('span').textContent=NV[k][1];N.querySelector('em').style.width=(b?clamp((c.xp-a)/(b-a),.03,1)*100:100)+'%';
  const L=$('lD');L.classList.toggle('ok',ok);L.innerHTML=sv(ok?'<path d="m5 17 7 7L27 8"/>':I.alvo)+`<span><strong>Desafio de hoje</strong>${ok?'Feito. Amanhã tem outro':D.tx.split(': ')[1].replace(/^./,x=>x.toUpperCase())}</span>`;
- const p=PILOTOS[sel],q=$('quem'),s=q.querySelector('span');q.querySelector('b')?.style.setProperty('--c1',p.c1);if(s&&!s.querySelector('em'))s.insertAdjacentHTML('beforeend',`<em>${posD(sel)}º ${emD[p.cat]} em 2021</em>`)};
+ const p=PILOTOS[sel],q=$('quem'),s=q.querySelector('span');q.querySelector('b')?.style.setProperty('--c1',p.c1);if(s&&!s.querySelector('em'))s.insertAdjacentHTML('beforeend',`<em>${posD(sel)}º ${emD[p.cat]}</em>`)};
 $('lN').onclick=$('lD').onclick=()=>$('lCar').click();new MutationObserver(menuD).observe($('quem'),{childList:true});if($('quem').children.length)menuD();
 // em pé, a cena desce um pouco para a máquina não ficar atrás das plaquinhas
 let desce=0;const desenhaD=desenha;desenha=dt=>{const w=innerWidth,h=innerHeight,q=est=='menu'&&document.body.dataset.tela=='inicio'&&w<h?Math.round(h*(h>700?.055:.03)):0;if(q||desce){if(q)cam.setViewOffset(w,h,0,-q,w,h);else cam.clearViewOffset();desce=q}desenhaD(dt)};if(window.JOGO)Object.assign(JOGO,{desenha});
 // ---------- Garagem ----------
 $('ficha').insertAdjacentHTML('beforebegin','<div id="gF"></div>');
 const cartoesD=cartoes;cartoes=()=>{cartoesD();const p=PILOTOS[sel],m=MAQ[p.mod],r=recD(sel,0,4),md=medD(sel,0,4);$('gQ').querySelector('b')?.style.setProperty('--c1',p.c1);
- $('gF').innerHTML=`<div><b>${posD(sel)}º lugar</b>${emD[p.cat]}, 2021</div><div><b>${fmt(p.t)}</b>tempo real</div><div><b>${md?moeda(md):''}${r==null?'Sem tempo':fmt(r)}</b>seu melhor</div>`;
+ $('gF').innerHTML=`<div><b>${posD(sel)}º lugar</b>${emD[p.cat]}</div><div><b>${fmt(p.t)}</b>tempo a bater</div><div><b>${md?moeda(md):''}${r==null?'Sem tempo':fmt(r)}</b>seu melhor</div>`;
  const v=m.st;$('ficha').querySelectorAll('dt').forEach((e,i)=>e.insertAdjacentHTML('beforeend',`<b>${v[i]}</b>`))};
 // ---------- Rota: a cor da faixa é o chão do trecho ----------
 const CH=[['#b4491f'],['#8d7d6c','#c9a878'],['#e2b45f'],['#ecd9ae','#4a9ab2'],['#f0c878','#d99f45']];
@@ -2734,6 +2738,78 @@ const resultadoD2=resultado;resultado=()=>{resultadoD2();if(!J)return;const m=$(
  $('fPar').insertAdjacentHTML('beforeend',`<div id="fNu">${n.map(([i,v,t])=>`<div>${sv(i)}<b>${v}</b>${t}</div>`).join('')}</div>`)};
 }
 
+// Oficina, controles, a prova e planilha do Sertão Bruto Rally, versão 1: abas no lugar de página comprida, a máquina atrás da oficina e desenho no lugar de texto.
+// ENTRA logo depois do bloco detalhes (versão 1), antes de "const ini=async". Nenhum id e nenhum texto some: o que saiu da frente está em outra aba.
+{const svA=(d,c='')=>`<svg class="${c}" viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`,urlA=d=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='#000' stroke-width='2.600' stroke-linecap='round' stroke-linejoin='round'>${d}</svg>`)}")`;
+const PI_={motor:'<path d="M9 13h11l4 4v8H9zM5 16v7M9 19H5M12 13V9h6v4M10 9h10M24 19h4v5"/>',susp:'<path d="M16 2v4M10 6h12M10 10l12 3M10 15l12 3M10 20l12 3M10 26h12M16 26v4"/>',pneu:'<circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="5.500"/><path d="M16 4v3M16 25v3M4 16h3M25 16h3M7.500 7.500l2.200 2.200M22.300 22.300l2.200 2.200M24.500 7.500l-2.200 2.200M9.700 22.300l-2.200 2.200"/>',radi:'<path d="M5 8h22v16H5zM10 8v16M15 8v16M20 8v16M12 4h8v4M24 24v4"/>'};
+const DI_={desliza:'<path d="M12 17V8a2.500 2.500 0 0 1 5 0v7l6 1.500a3 3 0 0 1 2 3.500l-1 5a4 4 0 0 1-4 3h-5a5 5 0 0 1-4-2l-4-6a2.200 2.200 0 0 1 3.500-2.500zM3 8h5M3 8l2-2M3 8l2 2M27 8h-5M27 8l-2-2M27 8l-2 2"/>',setas:'<path d="M13 7 4 16l9 9M19 7l9 9-9 9"/>',volante:'<circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="3.500"/><path d="M4.500 14h8M19.500 14h8M16 19.500V28"/>',inclina:'<path d="m9 6 14-3 5 20-14 3zM4 12c-1 5 0 9 3 13M7 25l-4-1M7 25l1-4"/>'};
+document.head.insertAdjacentHTML('beforeend',`<style>
+.abT{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}.abT button{border:0;background:#e6e4e0;color:#151515;border-radius:9px!important;box-shadow:0 4px 0 #a9a39a;min-height:48px;padding:4px;font:800 17px/1 var(--tc);transition:transform .07s,box-shadow .07s}.abT [aria-pressed=true]{background:#15893e;color:#fff;transform:translateY(3px);box-shadow:0 1px 0 #0a5325}
+.folha>.abF,#ctls>.abF{position:sticky;top:0;z-index:3;background:var(--am);max-width:640px;width:100%;margin:0 auto;padding:70px 16px 12px}#dia .topo,#ctls .topo,#livro .topo{z-index:4}
+@media(orientation:landscape) and (max-height:560px){.folha>.abF,#ctls>.abF{padding:14px 16px 10px 124px;max-width:760px}.abT button{min-height:44px}}
+/* oficina */
+#oficina{justify-content:flex-end;background:linear-gradient(rgba(12,12,12,.35),transparent 90px)}body #oficina .corpo{max-width:none;margin:0;padding:44px max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));gap:12px;color:#fff;background:linear-gradient(transparent,rgba(12,12,12,.62) 54px,rgba(12,12,12,.82))}
+#oficina h1{font:800 34px/1 var(--tc)!important}#oficina .corpo>p:not(#ofPts){font:500 16px/1.25 var(--tc)}#ofCab{display:flex;justify-content:space-between;align-items:center;gap:12px}#ofCab #ofPts{display:flex;align-items:center;gap:7px;font:800 21px/1 var(--tc);background:#fff;color:#151515;border-radius:9px!important;padding:8px 12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+body #ofLista{display:grid;grid-template-columns:1fr 1fr;gap:12px}body #ofLista li{border:0;display:grid;grid-template-columns:40px minmax(0,1fr);gap:2px 10px;align-items:center;background:rgba(12,12,12,.55);box-shadow:inset 0 0 0 1.500px rgba(255,255,255,.22);border-radius:12px!important;padding:11px 11px 14px}#ofLista li>svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round}#ofLista strong{font:800 20px/1.05 var(--tc)}#ofLista small{font:500 14px/1.15 var(--tc)!important}#ofLista i{grid-column:1/-1;margin:8px 0 9px;gap:6px}body #ofLista i b{flex:1;width:auto;height:7px;border-radius:4px!important;background:rgba(255,255,255,.24)}body #ofLista i .on{background:#ffcf4a}#ofLista li>div{display:contents}#ofLista li>div>span{display:block;min-width:0}
+#ofLista button{grid-column:1/-1;min-width:0!important;width:100%;min-height:46px!important;font-size:19px!important}body #ofLista button:disabled{background:rgba(255,255,255,.16)!important;color:#fff!important}#ofLista .comprou{animation:ofC .6s ease-out}@keyframes ofC{0%{box-shadow:inset 0 0 0 3px #ffcf4a;transform:scale(1.04)}}
+@media(orientation:portrait) and (max-height:660px){#oficina .corpo>p:not(#ofPts){display:none}body #ofLista li{padding:8px 10px 11px}#ofLista i{margin:6px 0 7px}}
+@media(orientation:landscape) and (min-width:640px){body #oficina .corpo{position:absolute;right:0;top:0;bottom:0;width:min(54%,500px);align-content:center;overflow-y:auto;background:linear-gradient(90deg,transparent,rgba(12,12,12,.66) 44px,rgba(12,12,12,.82));padding:14px max(18px,env(safe-area-inset-right)) 18px 58px}}
+@media(orientation:landscape) and (max-height:420px){#oficina .corpo>p:not(#ofPts){display:none}body #ofLista li{padding:7px 10px 10px}#ofLista i{margin:5px 0 6px}#ofLista button{min-height:40px!important}#ofLista li>svg{width:30px;height:30px}#oficina h1{font-size:28px!important}}
+/* controles */body #ctls .abT button{border-radius:9px!important}body #ctls #ctTest{border-radius:40px!important}
+#ctls>.corpo{padding-top:10px!important}#ctls h1{display:none}#ctls .corpo>[data-g]{display:none}#ctls[data-a="0"] [data-g="0"],#ctls[data-a="1"] [data-g="1"],#ctls[data-a="2"] [data-g="2"],#ctls[data-a="3"] [data-g="3"]{display:block}#ctls .corpo{gap:22px}#ctls .corpo>button[data-g]{width:100%}
+#ct-dir button{display:grid;justify-items:center;align-content:center;gap:5px;min-height:82px}#ct-dir button::before{content:"";width:36px;height:36px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}${Object.entries(DI_).map(([k,d])=>`#ct-dir [data-v=${k}]{--i:${urlA(d)}}`).join('')}
+#ctTest{border-radius:40px!important;overflow:hidden}#ctls .corpo>button,#ctls #ctMove,#ctls #ctZero{border:0;border-radius:9px!important;background:#e6e4e0;color:#151515;box-shadow:0 5px 0 #a9a39a;min-height:52px;margin-bottom:5px}
+body #mvBar{border-radius:12px!important;box-shadow:0 6px 18px rgba(0,0,0,.4)}body #mvBar button{border:0!important;border-radius:9px!important;background:#e6e4e0!important;color:#151515!important;box-shadow:0 4px 0 #a9a39a!important}body #mvBar .vai{background:#15893e!important;color:#fff!important;box-shadow:0 4px 0 #0a5325!important}
+/* a prova */
+#dia>.corpo{padding-top:10px!important}#dia h1{display:none}#dia .corpo>[data-g]{display:none}#dia[data-a="0"] [data-g="0"],#dia[data-a="1"] [data-g="1"],#dia[data-a="2"] [data-g="2"]{display:block}#dia{--ct_:#f1efeb}@media(prefers-color-scheme:dark){#dia{--ct_:#222}}
+#dia .corpo>.num[data-g]{border:0}#dia[data-a="0"] .corpo>.num{display:grid!important;grid-template-columns:repeat(3,1fr);gap:10px}#dia .num>div{display:grid!important;border:0!important;background:var(--ct_);border-radius:12px!important;padding:13px 6px 11px!important;justify-items:stretch!important;text-align:center!important;align-content:start;gap:3px}#dia .num b{order:-1;text-align:center!important;font:800 36px/1 var(--tc)!important;color:inherit!important}#dia .num span{font:500 15px/1.15 var(--tc)!important}
+#dvG{display:grid!important;gap:9px}#dia:not([data-a="0"]) #dvG,#dia:not([data-a="0"]) #dvF{display:none!important}#dvG h2,#dvF h2,#dvT h2{margin-bottom:3px}#dvG>div{display:grid;grid-template-columns:38px 54px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--ct_);border-radius:12px!important;padding:8px 12px}#dia svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.300;stroke-linecap:round;stroke-linejoin:round}#dia .pn{background:#fff;color:#151515;border:2px solid #151515;border-bottom:6px solid var(--c1);font:800 20px/1.25 var(--tc);text-align:center;font-variant-numeric:tabular-nums}#dvG span{font:500 15px/1.15 var(--tc);min-width:0}#dvG strong{display:block;font:800 18px/1.1 var(--tc)}#dvG em,#dvT em{font:800 17px/1 var(--tc);font-style:normal;font-variant-numeric:tabular-nums}
+#dvF{gap:8px}#dvF>div{display:grid;grid-template-columns:66px minmax(0,1fr) 26px;gap:10px;align-items:center;font:600 16px/1 var(--tc);margin-top:9px}#dvF i{display:block;height:16px;border-radius:4px!important;background:#c6200f}#dvF b{font:800 19px/1 var(--tc);text-align:right}#dvF p{margin-top:12px}
+#dvT{width:100%;justify-self:stretch}#dvT ol{list-style:none;margin:0 0 18px;padding:0}#dvT li{display:grid;grid-template-columns:24px 50px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--lin);font:500 15px/1.15 var(--tc)}#dvT li>b{font:800 18px/1 var(--tc)}#dvT .pn{font-size:18px}#dvT strong{display:block;font:700 17px/1.1 var(--tc)}#dvT h2{display:flex;align-items:center;gap:10px}#dvT p{font:500 15px/1.3 var(--tc)}
+/* planilha */
+body #plModo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}body #plModo button{display:grid;justify-items:center;align-content:center;text-align:center;border:0!important;background:#e6e4e0!important;color:#151515!important;border-radius:9px!important;box-shadow:0 4px 0 #a9a39a!important;min-height:52px;padding:4px;transition:transform .07s}body #plModo button small{display:none}body #plModo [aria-pressed=true]{background:#15893e!important;color:#fff!important;transform:translateY(3px);box-shadow:0 1px 0 #0a5325!important}#plDiz{font:500 16px/1.3 var(--tc)}
+#plTr{grid-auto-columns:minmax(44px,1fr);padding-bottom:4px}#plTr:empty{display:none}#plTr button{font-size:19px}#plLista>[hidden]{display:none!important}#plLista h2{margin-top:2px}#livro details{font:500 16px/1.35 var(--tc)}#livro summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+</style>`);
+const abas=(q,nomes,classe='abF')=>{const s=$(q),b=document.createElement('div');b.className='abT '+classe;b.innerHTML=nomes.map((t,i)=>`<button data-i="${i}">${t}</button>`).join('');s.querySelector('.corpo').before(b);const vai=i=>{s.dataset.a=i;for(const e of b.children)e.setAttribute('aria-pressed',e.dataset.i==i);s.scrollTop=0};for(const e of b.children)e.onclick=()=>vai(e.dataset.i);vai(0);return vai};
+// ---------- Oficina ----------
+{const O=$('oficina'),C=O.querySelector('.corpo'),h=C.querySelector('h1'),d=document.createElement('div');O.classList.remove('folha');d.id='ofCab';h.before(d);d.append(h,$('ofPts'));const t=C.querySelector(':scope>p');if(t)t.textContent='As melhorias valem para todas as máquinas. Você ganha pontos correndo.'}
+let nvA=null;const oficinaA=oficina;oficina=()=>{oficinaA();const pc=lido('pecas',{});$('ofPts').textContent=lido('pts',0).toLocaleString('pt-BR')+' pontos';[...$('ofLista').children].forEach((l,i)=>{const p=PECAS[i],n=pc[p.id]||0,dv=l.firstElementChild,s=document.createElement('span');l.insertAdjacentHTML('afterbegin',svA(PI_[p.id]));s.append(...[...dv.children].slice(0,2));dv.prepend(s);if(nvA&&nvA[p.id]!=n)l.classList.add('comprou');const b=$('of-'+p.id);if(n<3)b.textContent=b.disabled?`Faltam ${(PRECO[n]-lido('pts',0)).toLocaleString('pt-BR')}`:`${PRECO[n].toLocaleString('pt-BR')} pontos`});nvA=Object.fromEntries(PECAS.map(p=>[p.id,pc[p.id]||0]))};
+$('gOfi').onclick=()=>{nvA=null;tela_('oficina');oficina()};
+const mundoA=mundoEm;mundoEm=(x,z)=>{if(est=='menu'&&vit&&vitS==48&&document.body.dataset.tela=='oficina'){const q=naPista(48),ret=cam.aspect<1,r=(ret?6.9:6)+(['moto','quad'].includes(PILOTOS[sel].mod)?0:2.5),a=q.a+.62+.5*sin(uT.value*.32),lx=ret?0:-1.7;cam.position.set(q.x+sin(a)*r,q.y+1.9,q.z+cos(a)*r);ca=a+PI;cam.lookAt(q.x-cos(a)*lx,q.y+(ret?-1.05:.9),q.z+sin(a)*lx)}mundoA(x,z)};
+const desenhaA=desenha;desenha=dt=>{if(est=='menu'&&vit&&vitS==48&&document.body.dataset.tela=='oficina'&&!vit.g.visible){const q=naPista(48);vit.g.position.set(q.x,q.y,q.z);vit.g.rotation.set(0,q.a-.15,0);vit.g.visible=true}desenhaA(dt)};if(window.JOGO)Object.assign(JOGO,{desenha});
+// ---------- Controles ----------
+const grupoA=e=>{const h=e.innerHTML||'';return/ct-dir|ct-sens|ct-lado/.test(h)?0:/ct-acel|ct-est|o-segue/.test(h)?1:/ct-cab|irosc|ct-gi|ct-ol/.test(h)?2:3};for(const e of $('ctls').querySelector('.corpo').children)if(e.tagName!='H1')e.dataset.g=e.tagName=='BUTTON'?3:grupoA(e);
+const abaCt=abas('ctls',['Direção','Carro','Câmera','Botões']);for(const i of['pCtl','iCtl']){const f=$(i).onclick;$(i).onclick=()=>{abaCt(0);f()}}
+// ---------- A prova ----------
+{const C=$('dia').querySelector('.corpo'),L=[...C.children].filter(e=>e.tagName!='H1'),ac=t=>L.find(e=>e.querySelector?.('h2')?.textContent==t);for(const e of L)e.dataset.g=2;const nu=C.querySelector('.num');if(nu)nu.dataset.g=0;L[0].dataset.g=0;
+ const ico=k=>$('cat-'+k)?.querySelector('svg')?.outerHTML||'',cl=k=>PILOTOS.filter(p=>p.cat==k).sort((a,b)=>a.t-b.t),pn=p=>`<b class="pn" style="--c1:${p.c1}">${p.num}</b>`;if(!$('cat-moto'))cartoes();
+ const g=ac('Os tempos a bater'),q=ac('Quem ficou');if(g){g.id='dvG';g.dataset.g=0;g.querySelector('p').hidden=true;g.insertAdjacentHTML('beforeend',Object.keys(CATS).map(k=>{const p=cl(k)[0],d=p.cat=='moto'||p.cat=='quad'?p.veic:p.nav;return`<div>${ico(k)}${pn(p)}<span><strong>${p.nome}</strong>${d}</span><em>${fmt(p.t)}</em></div>`}).join(''))}
+ if(q){q.id='dvF';q.dataset.g=0;q.querySelector('h2').textContent='Quem não chegou';const p=q.querySelector('p');p.insertAdjacentHTML('beforebegin',[['UTVs',15],['Carros',10],['Motos',9]].map(([n,v])=>`<div>${n}<i style="width:${v/15*100}%"></i><b>${v}</b></div>`).join(''));p.textContent='Trinta e quatro máquinas ficaram pelo caminho naquele dia.'}
+ const T=document.createElement('div');T.id='dvT';T.dataset.g=1;T.innerHTML=Object.entries(CATS).map(([k,n])=>`<h2>${ico(k)}${n}</h2><ol>${cl(k).map((p,i)=>`<li><b>${i+1}</b>${pn(p)}<span><strong>${p.nome}</strong>${p.veic}</span><em>${fmt(p.t)}</em></li>`).join('')}</ol>`).join('')+'<p>Tempos a bater. Os pilotos e as máquinas são inventados.</p>';C.append(T);const vaiD=abas('dia',['A prova','Tempos','História']);$('iDia').addEventListener('click',()=>vaiD(0))}
+// ---------- Planilha: um trecho de cada vez ----------
+{const C=$('livro').querySelector('.corpo'),p=C.querySelector('h1+p')||C.querySelector('p');$('plModo').insertAdjacentHTML('afterend','<p id="plDiz"></p>');$('plLista').insertAdjacentHTML('beforebegin','<div id="plTr" class="abT"></div>');const D=document.createElement('details');D.innerHTML='<summary>Como ler a planilha</summary>';$('plDiz').after(D);if(p)D.append(p);D.append($('plRes'));
+ const diz=()=>{const b=$('plModo').querySelector('[aria-pressed=true] small');$('plDiz').textContent=b?b.textContent:''};$('plModo').addEventListener('click',()=>setTimeout(diz));
+ const monta=()=>{const H=[...$('plLista').querySelectorAll('h2')],T=$('plTr');T.innerHTML=H.length>1?H.map((h,i)=>`<button data-i="${i}" aria-label="${h.textContent}">${i+1}</button>`).join(''):'';const vai=(i,m)=>{H.forEach((h,k)=>{h.hidden=k!=i;if(h.nextElementSibling)h.nextElementSibling.hidden=k!=i});for(const b of T.children)b.setAttribute('aria-pressed',b.dataset.i==i)};for(const b of T.children)b.onclick=()=>vai(b.dataset.i,1);vai(0);diz()};new MutationObserver(monta).observe($('plLista'),{childList:true})}
+}
+
+// Lonas de patrocínio na beira da pista: HR Mármores e Granitos, HR Smart, Pilão Arcado e o nome do rally.
+// Moram na mesma lista das cercas: bateu, quebram, voam em pedaços e tiram velocidade.
+{const LON=['lonaM','lonaS','lonaR','lonaP'],tx=new THREE.TextureLoader().load('arte/lonas.webp');tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;const mL=new THREE.MeshLambertMaterial({map:tx});
+ const geo=n=>{const p=[],no=[],uv=[],ix=[],y0=.18,y1=1.2,v1=1-n/4-.003,v0=1-(n+1)/4+.003,q=(a,b,c,d,nx,nz,U)=>{const i=p.length/3;p.push(...a,...b,...c,...d);for(let k=0;k<4;k++)no.push(nx,.15,nz);uv.push(...U);ix.push(i,i+1,i+2,i,i+2,i+3)};
+  // 6 gomos de pano com barriga leve, frente e verso, letra certa dos dois lados
+  const N=6,b=z=>.05*Math.sin(z/4*Math.PI*3);for(const l of[-1,1])for(let k=0;k<N;k++){const a=k/N,c=(k+1)/N,z=t=>l>0?3.94-t*3.88:.06+t*3.88,x=(t)=>l*.035+b(z(t));q([x(a)*.4,y0,z(a)],[x(c)*.4,y0,z(c)],[x(c),y1,z(c)],[x(a),y1,z(a)],l,0,[a,v0,c,v0,c,v1,a,v1])}
+  for(const z of[.04,3.96])for(const[dx,dz,nx,nz]of[[.04,0,1,0],[0,-.04,0,-1],[-.04,0,-1,0],[0,.04,0,1]]){const ex=nz,ez=-nx,X=dx,Z=z+dz,h=.04;q([X-ex*h,0,Z-ez*h],[X+ex*h,0,Z+ez*h],[X+ex*h,1.32,Z+ez*h],[X-ex*h,1.32,Z-ez*h],nx,nz,[.004,v0,.008,v0,.008,v0+.01,.004,v0+.01])}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(no,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);return g};
+ LON.forEach((k,n)=>{tipo(k,geo(n),mL,60);TP[k].i.receiveShadow=false;QB[k]={l:4,r:.95,n:8,f:.95,c:['#26342f','#1b2142','#d8432c','#2a7391'][n],d:.6}});
+ // onde ficam: largada, chegada, entrada do município, abastecimento e porta de cada povoado
+ const zonas=()=>[[6,24,0],[30,94,0],[kmS(113)-22,kmS(113)-2,3],[kmS(113)+2,kmS(113)+30,3],[ABAST.a-26,ABAST.a-2,1],[S_FIM-70,S_FIM-2,0],[S_FIM+3,S_FIM+31,0],...lug.filter(l=>'povoado terreiro brejo'.includes(l.tipo)).map(l=>[l.s-l.n/2+4,l.s-l.n/2+28,3])],ORD=[[0,2,1,3],[3,0,2,1],[],[3,0,1,2]];
+ const p0=ligaSoltos;ligaSoltos=()=>{p0();const pd=pedaco;pedaco=c=>{const novo=!cache.has(c),o=pd(c);if(!novo||!o)return o;const a0=c*CH;
+   for(const[a,b,t]of zonas()){if(b<a0||a>a0+CH)continue;for(let s=max(a,Math.ceil((a0-a)/4)*4+a);s<min(b,a0+CH);s+=4)for(const l of[-1,1]){if(s<0||s+4>LJ+30||AGUAS.some(w=>!w.seco&&abs(w.s-s)<w.n+4))continue;
+     const u=l*((P.w[clamp((s+2)/PS|0,0,NP-1)]||4)+(s>S_FIM-80||s<100?2.7:3.5)),q=naPista(s,u),f=naPista(s+4,u),x=(q.x+f.x)/2,z=(q.z+f.z)/2;N.d;perto(x,z);if(N.d<N.w+1.3||o.sol.some(e=>(e.x-x)**2+(e.z-z)**2<(e.r+1.9)**2))continue;
+     const h=chao(q.x,q.z),h2=chao(f.x,f.z);if(abs(h2-h)>.7)continue;const k=LON[ORD[t][((s-a)/4+(l>0?2:0))%4|0]];(o.p[k]=o.p[k]||[]).push(q.x,min(h,h2)-.03,q.z,atan2(f.x-q.x,f.z-q.z),1);
+     // abre espaço: sai a cerca, o mato e a gente que ficariam dentro da lona
+     for(const j in o.p){if(!/^(cerca|fita|gente|capim|tufo|moita|ramo|xique|mand|relva|bandeirinha)/.test(j))continue;const v=o.p[j],R=/^cerca|^fita/.test(j)?2.6:/^gente/.test(j)?1:1.5;for(let i=v.length-5;i>=0;i-=5){const ce=/^cerca|^fita/.test(j)?2:0,X=v[i]+sin(v[i+3])*ce-q.x,Z=v[i+2]+cos(v[i+3])*ce-q.z,ex=(f.x-q.x)/4,ez=(f.z-q.z)/4,t_=clamp(X*ex+Z*ez,0,4);if((X-ex*t_)**2+(Z-ez*t_)**2<R*R*(j[0]=='g'?1:.6))v.splice(i,5)}}}}
+   return o};cache.clear();jan=-99}}
 const ini=async()=>{const barra=(k,m)=>{$('cgB').style.transform=`scaleX(${k})`;$('cgN').textContent=Math.round(k*100)+'%';if(m&&!filaP)$('cgM').textContent=m};
  serraTexG(serraTex);fazTraco();inicio();$('carrega').classList.add('mini');
  await carregaArte(TP);await respira();noiteDepois();ligaSoltos();aplicaQual(graf=='leve'?0:graf=='auto'?lido('qual',2):2);await respira();fazPista();await respira();fixos();await respira();

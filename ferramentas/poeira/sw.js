@@ -1,4 +1,4 @@
-// Poeira de Pilão (gerado por ferramentas/gerar-poeira.py). Cada arquivo é guardado com a marca do conteúdo: na atualização baixa só o que mudou.
+// Sertão Bruto Rally (gerado por ferramentas/gerar-poeira.py). Cada arquivo é guardado com a marca do conteúdo: na atualização baixa só o que mudou.
 const V=__V__,L=__L__,N='poeira-arquivos',B=new URL('./',self.location).href;
 const abs=k=>new URL(k,B).href,chave=k=>abs(k)+'?h='+L[k],T=Object.keys(L),porUrl=new Map(T.map(k=>[abs(k),k]));
 const conta=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].slice(0,6).map(x=>x.toString(16).padStart(2,'0')).join('');
