@@ -208,11 +208,11 @@ export function aplicaCliente(S, d, c, agora = Date.now()) {
 }
 
 /* Contas, salários e vales: só o aparelho do dono recebe. O da equipe nem fica sabendo que existem */
-export const SO_DONO_VE = ['gContas', 'gFixas', 'gPags', 'gRegras', 'gExtras', 'gRet'];
+export const SO_DONO_VE = ['gContas', 'gFixas', 'gPags', 'gRegras', 'gExtras', 'gRet', 'ensaios'];
 export function semDono(S) { if (!S) return S; const r = { ...S }; for (const k of SO_DONO_VE) delete r[k]; return r; }
 export function voltaDono(atual, novo) { const r = { ...novo }; for (const k of SO_DONO_VE) if (k in atual) r[k] = atual[k]; else delete r[k]; return r; }
 /* Aparelho da equipe não troca o que mexe com dinheiro ou senha: só o aparelho do dono */
-const SO_DONO = ['donoH', 'donoPin', 'cupons', 'bairros', 'planos'], LOJA_DONO = ['pixAuto', 'cartao', 'garGanho', 'pixChave', 'pixNome', 'pixCidade', 'hrChave', 'hrBid', 'atend'];
+const SO_DONO = ['donoH', 'donoPin', 'cupons', 'bairros', 'planos'], LOJA_DONO = ['ensaio', 'pixAuto', 'cartao', 'garGanho', 'pixChave', 'pixNome', 'pixCidade', 'hrChave', 'hrBid', 'atend'];
 export function protege(atual, novo, papel) {
   if (papel === 'dono') return novo.arq === atual.arq ? novo : { ...novo, arq: atual.arq }; const r = voltaDono(atual, novo);
   for (const k of SO_DONO) if (k in atual) r[k] = atual[k]; else delete r[k];
@@ -221,6 +221,16 @@ export function protege(atual, novo, papel) {
   // o que já foi avisado ao dono ninguém da equipe apaga nem marca como conferido
   const ja = L(atual.mudancas), tem = new Set(ja.map(m => m.id)); if (ja.length || L(novo.mudancas).length) r.mudancas = [...ja, ...L(novo.mudancas).filter(m => m && !tem.has(m.id)).map(({ ok, ...m }) => m)].slice(-300);
   return r;
+}
+/* Ensaio da equipe: a loja começa vazia e, no fim, o movimento volta como era. O que é cadastro (cardápio, preço, garçom, configuração) fica como está agora */
+const livre = m => { const { couv, contaEm, ofer, ...x } = m; return { ...x, status: 'livre', abertaEm: 0, garcom: '', serv: true }; }, CADASTRO = ['marca', 'garcons', 'entregadores', 'bairros', 'cupons', 'planos', 'donoH', 'donoPin', 'arq', 'ensaios', ...SO_DONO_VE];
+export const emMovimento = S => L(S.mesas).some(m => m.status !== 'livre') || L(S.pedidos).some(p => !p.fechado && p.etapa !== 'cancelado') || L(S.caixas).some(c => !c.fim);
+export function comecaEnsaio(S, em, q) { return { ...S, pedidos: [], pagamentos: [], chamados: [], espera: [], fones: [], caixas: L(S.caixas).filter(c => c.fim), mesas: L(S.mesas).map(livre), loja: { ...S.loja, ensaio: 1 }, ens: { id: 'e' + em, em, q: String(q || '').slice(0, 40), pres: {}, l: [] } }; }
+export function voltaEnsaio(antes, agora, rel) {
+  const r = { ...antes }; for (const k of CADASTRO) if (k in agora) r[k] = agora[k]; else delete r[k]; const pa = new Map(L(antes.produtos).map(p => [p.id, p])), ma = new Map(L(antes.mesas).map(m => [m.n, m]));
+  r.produtos = L(agora.produtos).map(p => { const a = pa.get(p.id); if (!a) return p; const x = { ...p }; for (const k of ['estoque', 'esgotado']) if (k in a) x[k] = a[k]; else delete x[k]; return x; });
+  r.mesas = L(agora.mesas).map(m => { const a = ma.get(m.n); return a ? { ...livre(m), status: a.status, abertaEm: a.abertaEm || 0, garcom: a.garcom || '', ...(a.couv ? { couv: a.couv } : {}), ...(a.contaEm ? { contaEm: a.contaEm } : {}), ...('serv' in a ? { serv: a.serv } : {}) } : livre(m); });
+  const { ensaio, ...loja } = agora.loja; r.loja = loja; delete r.ens; if (rel) r.ensaios = [...L(antes.ensaios), rel].slice(-10); return r;
 }
 /* Guarda o histórico velho fora do estado que os celulares carregam. Muita venda: só o mais novo fica na memória e o resto vai para o arquivo;
    os relatórios buscam lá (S.arq diz até onde), então nenhum total muda. O que ainda faz conta fica: caixa aberto, última venda de cada caixa (número em sequência), dinheiro com o entregador */

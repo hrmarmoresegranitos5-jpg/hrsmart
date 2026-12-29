@@ -31,7 +31,7 @@ with sync_playwright() as p:
             g.route('**/releases/**', lambda r: r.fulfill(body='x', headers={'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename=x.exe'})); g.click('.b[data-win="0"]'); g.wait_for_timeout(500); diz(g.locator('#jan ol').is_visible(), 'aviso do Windows')
             D and g.screenshot(path=f'{D}/baixar-win.png')
         c.close()
-    c = ctx(390, 844, IPH, 'dark', True); g = c.new_page(); g.goto(U); g.wait_for_timeout(600); diz('ig.me' in g.get_attribute('#fala', 'href'), 'sem número: Instagram'); diz(g.locator('#ramos a').count() == g.locator('.app').count() and len(set(g.evaluate("[...document.querySelectorAll('#ramos img')].map(i=>i.src)"))) == 9, 'um ícone diferente por ramo')
+    c = ctx(390, 844, IPH, 'dark', True); g = c.new_page(); g.goto(U); g.wait_for_timeout(600); diz('ig.me' in g.get_attribute('#fala', 'href'), 'sem número: Instagram'); diz(g.locator('#ramos a').count() == g.locator('.app').count() and len(set(g.evaluate("[...document.querySelectorAll('#ramos img')].map(i=>i.src)"))) == 10, 'um ícone diferente por ramo')
     g.click('#ramos a[href="#estudio"]'); g.wait_for_timeout(1500); y = g.evaluate("document.querySelector('#estudio').getBoundingClientRect().top"); diz(60 <= y < 200, 'ramo leva ao sistema', y); diz(g.locator('#pedidocerto a[href*=instalar],#celulares a[href*=instalar]').count() == 0, 'só demonstração não diz Instalar')
     g.goto(U + '?w=5574900000000'); g.wait_for_timeout(400); diz('wa.me/5574900000000' in g.get_attribute('#fala', 'href') and 'WhatsApp' in g.inner_text('#fala'), 'com número: WhatsApp'); c.close()
     for ua, n in ((AND, 'android'), (IPH, 'iphone')):

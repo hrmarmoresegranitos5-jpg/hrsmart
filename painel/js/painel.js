@@ -7,11 +7,11 @@ import { vender } from './vender.js?v=6';
 import { erros } from './erros.js?v=2';
 import { conversas } from './conversas.js?v=8';
 import { cerebro } from './cerebro.js?v=6';
-import { sextaNoPainel } from './sexta.js?v=2';
+import { sextaNoPainel } from './sexta.js?v=3';
 import { regras, FORMAS, mesNome, mesAdd, SISTEMAS, SUG, deGraca } from './regras.js?v=1';
 // Dia de um registro no horário daqui: "2026-12-29T01:00Z" é dia 28 na Bahia. Data já pronta (2026-12-28) passa direto. Nunca cortar a hora com slice(0, 10).
 const diaDe = s => !s ? '' : String(s).length > 10 ? ymd(new Date(s)) : String(s), horaDe = s => String(s || '').length > 10 ? `${pad(new Date(s).getHours())}:${pad(new Date(s).getMinutes())}` : '';
-const VERSAO = 87;
+const VERSAO = 88;
 
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -178,7 +178,7 @@ function vInicio() {
   const devedores = [...new Set(atras.map(c => c.cliente))].length;
   const sem7 = addDays(hoje(), 7), logo = abertas.filter(c => status(c).k !== 'atrasada' && c.venc <= sem7), logoV = logo.reduce((t, c) => t + aReceberDe(c), 0);
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
-  return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
+  return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn" data-act="visita">${I.edit}<span>Visita</span></button><button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
   ${CB.bloco()}${ER.bloco()}${blocoAvisos()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${CV.bloco()}${blocoVender()}${blocoEspaco(true)}${blocoInst()}
   <div class="kpis">
     <div class="kpi hero"><small>Entra por mês</small><b>${brl(mrr)}</b><span>${perm ? `+ ${brl(perm)} em permuta · ` : ''}${ativos.length} cliente${ativos.length === 1 ? '' : 's'} ativo${ativos.length === 1 ? '' : 's'}</span></div>
@@ -281,6 +281,7 @@ function abrirCli(id) {
   const cAtual = cs.find(c => credito(c) && !fechado(c));
   sheet(`${shTop(esc(cli.empresa), `${esc(cli.sistema || '')} · ${esc(cli.nome || '')}`)}
     <div class="fc-top">${avCli(cli, 'xl')}<div class="fc-k"><span><small>Mensalidade</small><b>${deGraca(cli) ? 'De graça' : cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta, permutaValor: cli.plano.permutaValor }) : '—'}</b></span><span><small>Já pagou</small><b class="ok">${brl(pago)}</b></span><span><small>Devendo</small><b class="${dev ? 'neg' : ''}">${brl(dev)}</b></span>${cAtual ? `<span><small>Crédito livre (${MES[+cAtual.mes.slice(5) - 1]})</small><b class="${saldoCred(cAtual) < 0 ? 'neg' : ''}">${brl(saldoCred(cAtual))}</b></span>` : ''}</div></div>
+    <button class="btn full" data-act="visita" data-id="${cli.id}" style="margin-bottom:12px">${I.edit}Estou na loja: anotar melhorias</button>
     ${blocoApp(cli)}
     <div class="fc-info">
       ${cli.whatsapp ? `<a class="fi" href="${waLink(cli.whatsapp, `Oi, ${(cli.nome || '').split(' ')[0]}! Aqui é o Hangel, da HR Smart.`)}" target="_blank">${I.wa}<span><small>WhatsApp</small><b>${esc(telBonito(cli.whatsapp))}</b></span></a>` : ''}
@@ -1138,6 +1139,7 @@ const FT = {};
 async function fotoPed(e) { return FT[e.id] = FT[e.id] || DB.query(`/envios/${e.id}/partes`).then(p => 'data:image/jpeg;base64,' + p.sort((a, b) => +a.id - +b.id).map(x => x.d).join('')).catch(x => { delete FT[e.id]; throw x; }); }
 const pintaFotos = () => document.querySelectorAll('img[data-ft]:not([src])').forEach(i => { const e = (S.envios || []).find(x => x.id === i.dataset.ft); if (e) fotoPed(e).then(u => { i.src = u; }).catch(() => { i.alt = 'Não abriu'; }); });
 const tiraPed = id => { const l = fotosPed(id); if (!l.length) return ''; setTimeout(pintaFotos, 30); return `<div class="ped-ft">${l.map((e, i) => `<button data-act="pedAbrir" data-id="${id}"><img data-ft="${e.id}" alt="Foto ${i + 1}"><small>${esc(e.desc || 'Sem legenda')}</small></button>`).join('')}</div>`; };
+ACT.visita = el => { if (sheetAberto()) fechar(); S.sexta?.visita(el.dataset.id || ''); };
 ACT.pedAbrir = el => {
   const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return; const l = fotosPed(x.id);
   sheet(`${shTop(esc(x.loja || x.bid), `${TIPO_PED[x.tipo] || 'Pedido'} · ${dataCurta(diaDe(x.em))} ${new Date(x.em).toTimeString().slice(0, 5)}`)}<p class="ped-tx">${esc(x.texto || '')}</p>${l.map((e, i) => `<figure class="ped-g"><img data-ft="${e.id}" alt="Foto ${i + 1}"><figcaption><b>${i + 1}</b> ${esc(e.desc || 'Sem legenda')}</figcaption></figure>`).join('')}
