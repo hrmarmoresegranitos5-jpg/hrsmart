@@ -4,7 +4,7 @@
 // Guarda poeira_tela (escolha do botão: 'd' deitado, 'p' em pé, '' nenhuma) e poeira_vira (0 = não seguir o celular).
 (()=>{const W=Object.getOwnPropertyDescriptor(window,'innerWidth').get.bind(window),H=Object.getOwnPropertyDescriptor(window,'innerHeight').get.bind(window),dedo=matchMedia('(pointer:coarse)').matches;
 const le=k=>{try{return localStorage.getItem('poeira_'+k)}catch(e){return null}},gr_=(k,v)=>{try{localStorage.setItem('poeira_'+k,v)}catch(e){}};
-let esc=le('tela')??(le('deitado')=='1'?'d':''),segue=le('vira')!='0',on=0; // on: 0, 90 ou -90 graus
+let esc=le('tela2')||'d',segue=le('vira')!='0',on=0; // on: 0, 90 ou -90 graus
 let lado=null,base=null,sente=0; // lado do celular pelo sensor: 0 em pé, 90 e -90 deitado (null = ainda não sabe)
 Object.defineProperty(window,'innerWidth',{configurable:true,get:()=>on?H():W()});Object.defineProperty(window,'innerHeight',{configurable:true,get:()=>on?W():H()});
 const M=MouseEvent.prototype,gx=Object.getOwnPropertyDescriptor(M,'clientX').get,gy=Object.getOwnPropertyDescriptor(M,'clientY').get;
@@ -30,7 +30,7 @@ function ouve(e){if(e.beta==null||e.gamma==null)return;sente=1;const n=performan
  const t=Math.atan2(x,y)*180/Math.PI,q=Math.abs(t)<30?0:t>58&&t<122?90:t<-58&&t>-122?-90:null;if(q==null||q===lado){cand=null;return}
  if(q!==cand){cand=q;desde=n;return}if(n-desde<(lado==null?0:livre?900:380))return; // se o navegador já vira sozinho, espera ele
  if(lado!=null&&document.body.classList.contains('d-inclina')&&document.body.dataset.tela=='hud'&&document.getElementById('pausa')?.hidden)return; // dirigindo por inclinar, não vira no meio
- const pri=lado==null;lado=q;cand=null;if(!segue)return;if(pri)base=q;else if(q!==base&&esc){esc='';gr_('tela','')}base=q;const v=on;if(graus()!=v||pri)refaz()}
+ const pri=lado==null;lado=q;cand=null;if(!segue)return;if(pri)base=q;else if(q!==base&&esc){esc='';gr_('tela2','')}base=q;const v=on;if(graus()!=v||pri)refaz()}
 function liga(){if(!sente){sente=-1;addEventListener('deviceorientation',ouve)}}
 // Dentro do Claude a página só recebe o sensor se declarar "motion" e a pessoa permitir; permitir recarrega a página, por isso não pede no meio da corrida.
 // Devolve '' quando liberou, ou o motivo.
@@ -41,13 +41,13 @@ const espera=()=>new Promise(r=>{let i=0;const f=()=>sente>0?r(true):i++>10?r(fa
 const mudouA=()=>{const a=ang();if(a0!=null&&a!=a0)livre=1;a0=a};addEventListener('resize',mudouA);
 // ---------- Botões ----------
 const cheia=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen?.({navigationUI:'hide'})}catch(e){}};
-const muda=()=>{const d=innerWidth>innerHeight;esc=d?'p':'d';base=lado;gr_('tela',esc);refaz();if(!d)cheia();else if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})};
+const muda=()=>{const d=innerWidth>innerHeight;esc=d?'p':'d';base=lado;gr_('tela2',esc);refaz();if(!d)cheia();else if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})};
 window.GIRA={muda,licenca,get on(){return!!on},get graus(){return on},get quer(){return innerWidth>innerHeight},get sensor(){return sente>0}};
 if(dedo)liga();
 poe();addEventListener('load',()=>{const $=i=>document.getElementById(i);
  if(dedo){$('bCam')?.insertAdjacentHTML('beforebegin','<button id="bGira"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12V5h10v12M13 17h14v10H13zM21 5c4 0 6 2 6 7M27 12l-3-3M27 12l3-3"/></svg></button>');
   $('o-segue')?.closest('label').insertAdjacentHTML('beforebegin','<label class="liga" for="o-vira">Virar a tela junto com o celular<input type="checkbox" id="o-vira"></label><p id="viraNao" role="status">Funciona mesmo com a rotação do celular bloqueada.</p>');
-  const o=$('o-vira');if(o)o.onchange=async()=>{segue=o.checked;gr_('vira',segue?1:0);const d=$('viraNao');d.textContent='Funciona mesmo com a rotação do celular bloqueada.';if(segue){if(sente<=0){d.textContent='Procurando o sensor…';const m=await licenca();d.textContent=m||'Pronto. É só virar o celular.'}if(sente>0){esc='';gr_('tela','')}}else if(!esc&&on){esc=innerWidth>innerHeight?'d':'p';gr_('tela',esc)}refaz()}}
+  const o=$('o-vira');if(o)o.onchange=async()=>{segue=o.checked;gr_('vira',segue?1:0);const d=$('viraNao');d.textContent='Funciona mesmo com a rotação do celular bloqueada.';if(segue){if(sente<=0){d.textContent='Procurando o sensor…';const m=await licenca();d.textContent=m||'Pronto. É só virar o celular.'}if(sente>0){esc='';gr_('tela2','')}}else if(!esc&&on){esc=innerWidth>innerHeight?'d':'p';gr_('tela2',esc)}refaz()}}
  for(const i of['iGira','pGira','bGira']){const e=$(i);if(e)e.onclick=muda}
  for(const i of['iJogar','rLargar','iCont'])$(i)?.addEventListener('click',()=>{if(innerWidth>innerHeight&&dedo)cheia();if(pede&&sente<=0&&le('vira')=='1')DeviceOrientationEvent.requestPermission().catch(()=>{})});a0=ang();refaz()});
 // ---------- Com a página girada o navegador não rola lista nem arrasta régua com o dedo: aqui fazemos os dois, com embalo ----------
