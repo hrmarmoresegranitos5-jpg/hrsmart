@@ -1,7 +1,7 @@
 /* Embalagem com a marca da loja — Pedido Certo (HR Smart).
    Hambúrguer: o papel dobra, vira embrulho e entra na sacola de papel, que fecha. Pizza: caixa. Açaí: tampa. Depois voa até o pedido.
-   PCCaixa.embala({ dono, palco, tipo: 'pilha'|'pizza'|'tigela', marca: { nome, logo, cor }, comanda: [titulo, linha], alvo, chegou }) → Promise
-   PCCaixa.fechada(el, marca) desenha a sacola fechada com o embrulho, parada. Tocar na tela pula para o fim. Sem biblioteca, sem internet. */
+   PCEmbala.embala({ dono, palco, tipo: 'pilha'|'pizza'|'tigela', marca: { nome, logo, cor }, comanda: [titulo, linha], alvo, chegou }) → Promise
+   PCEmbala.fechada(el, marca) desenha a sacola fechada com o embrulho, parada. Tocar na tela pula para o fim. Sem biblioteca, sem internet. */
 (function () {
   'use strict';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -57,7 +57,7 @@
     vai(it, [{ transform: t(p.left - origem[0], p.top - origem[1], e0) }, { transform: t(0, alt * s1 / 2, s1) }], 0, 260, 'cubic-bezier(.3,0,.2,1)');
     for (const e of [$('.cx-papel'), $('.cx-abas')]) vai(e, [{ opacity: 0, scale: .5 }, { opacity: 1, scale: 1 }], 40, 220, 'cubic-bezier(.2,.8,.3,1)');
     /* 2. as quatro pontas dobram por cima */
-    vai($('.cx-abas'), [{ zIndex: 1 }, { zIndex: 4 }], 262, 1, 'steps(1,end)');
+    vai($('.cx-abas'), [{ zIndex: 1 }, { zIndex: 4 }], 262, 1, 'steps(1,start)');
     voo.querySelectorAll('.cx-abg').forEach((e, i) => vai(e, [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(-180deg)' }], 270 + [240, 80, 0, 160][i], 210, 'cubic-bezier(.45,0,.4,1)'));
     /* 3. o papel fechado vira embrulho */
     for (const e of [$('.cx-papel'), it, $('.cx-abas')]) vai(e, [{ opacity: 1 }, { opacity: 0 }], 750, 90, 'linear');
@@ -65,7 +65,7 @@
     /* 4. pula para dentro da sacola de papel */
     const pac = $('.cx-pac'), f = qf / q, apice = oy - k.C / 2 - k.B - qf * .3, fundo = oy + k.C / 2 - qf * .37;
     vai(pac, [{ transform: 'translateY(0px) scale(1)', easing: 'cubic-bezier(.2,.6,.4,1)' }, { transform: `translateY(${apice}px) scale(${f}) rotate(-5deg)`, offset: .55, easing: 'cubic-bezier(.6,0,.9,.6)' }, { transform: `translateY(${fundo}px) scale(${f})` }], 960, 460, 'linear');
-    vai(pac, [{ zIndex: 6 }, { zIndex: 2 }], 1213, 1, 'steps(1,end)');
+    vai(pac, [{ zIndex: 6 }, { zIndex: 2 }], 1213, 1, 'steps(1,start)');
     for (const e of [$('.cx-s0'), $('.cx-s1')]) { vai(e, [{ opacity: 0, transform: 'translateY(50px) scale(.8)' }, { opacity: 1, offset: .4 }, { opacity: 1, transform: 'none' }], 960, 240, 'cubic-bezier(.2,.9,.3,1.2)'); e.style.transformOrigin = `0 ${k.C / 2}px`; vai(e, [{ scale: '1 1' }, { scale: '1.035 .965', offset: .35 }, { scale: '1 1' }], 1410, 200); }
     /* 5. a boca dobra para a frente e fecha */
     const bf = $('.cx-bfrente'), bt = $('.cx-btras'); bt.style.transformOrigin = '50% 100%';
@@ -73,12 +73,12 @@
     vai(bt, [{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], 1480, 130, 'ease-in');
     return { voo, sai: 2020, baque: 1400 };
   }
-  function copia(el) { const c = el.cloneNode(true), a = el.querySelectorAll('canvas'); c.querySelectorAll('canvas').forEach((x, i) => { try { x.getContext('2d').drawImage(a[i], 0, 0); } catch (e) { } }); return c; }
+  function copia(el) { const c = el.cloneNode(true); c.classList.add('mt-parado'); c.querySelectorAll('.mt-bis,.mt-bola,.mt-chuva').forEach(e => e.remove()); const a = el.querySelectorAll('canvas'); c.querySelectorAll('canvas').forEach((x, i) => { try { x.getContext('2d').drawImage(a[i], 0, 0); } catch (e) { } }); return c; }
 
   function embala(o) {
     const reto = o.palco.getBoundingClientRect(), camada = document.createElement('div'), an = []; camada.className = 'cx-camada'; o.dono.append(camada);
     const cx0 = reto.left + reto.width / 2, cy0 = reto.top + reto.height / 2;
-    const vai = (el, q, t0, dur, easing = 'ease-in-out') => { const a = el.animate(q, { delay: t0, duration: dur, easing, fill: 'both' }); an.push(a); return a; };
+    const vai = (el, q, t0, dur, easing = 'ease-in-out') => { const a = el.animate(q, { delay: t0, duration: dur, easing, fill: 'both' }); if (o.ritmo) a.playbackRate = o.ritmo; an.push(a); return a; };
     let voo, y, fim, origem, sai, baque = 740;
     if (o.tipo === 'tigela') {
       const pr = o.palco.querySelector('.mt-prato'), r = pr.getBoundingClientRect(), L = r.width, cor = CORES[o.marca.cor] || CORES.kraft;
@@ -101,8 +101,8 @@
       }
       voo.querySelectorAll('.cx-fundo,.cx-tampa,.cx-frente,.cx-sombra').forEach(e => vai(e, [{ opacity: 0, transform: 'translateY(46px) scale(.72)' }, { opacity: 1, offset: .5 }, { opacity: 1, transform: 'none' }], 0, 260, 'cubic-bezier(.2,.9,.3,1.25)'));
       /* a comida passa por cima da borda e só então fica atrás da frente da caixa */
-      vai(meio, [{ zIndex: 6 }, { zIndex: 2 }], 321, 1, 'steps(1,end)');
-      const tampa = voo.querySelector('.cx-tampa'), giro = voo.querySelector('.cx-giro'); vai(tampa, [{ zIndex: 1 }, { zIndex: 5 }], 545, 1, 'steps(1,end)');
+      vai(meio, [{ zIndex: 6 }, { zIndex: 2 }], 321, 1, 'steps(1,start)');
+      const tampa = voo.querySelector('.cx-tampa'), giro = voo.querySelector('.cx-giro'); vai(tampa, [{ zIndex: 1 }, { zIndex: 5 }], 545, 1, 'steps(1,start)');
       vai(giro, [{ transform: ABERTA }, { transform: 'rotateX(14deg)', offset: .22 }, { transform: FECHADA }], 480, 270, 'cubic-bezier(.6,0,.85,.6)');
       cena.style.transformOrigin = `0 ${H / 2}px`;
       vai(cena, [{ scale: '1 1' }, { scale: '1.045 .94', offset: .35 }, { scale: '.99 1.015', offset: .7 }, { scale: '1 1' }], 750, 220);
@@ -114,7 +114,7 @@
     vai(voo, [{ translate: '0px 0px' }, { translate: `${dx}px 0px` }], sai, 400, 'cubic-bezier(.5,0,.75,.75)');
     vai(y, [{ translate: '0px 0px', scale: 1 }, { translate: '0px 12px', scale: 1.03, offset: .2 }, { translate: `0px ${dy}px`, scale: .1 }], sai, 400, 'cubic-bezier(.35,0,.4,1)');
     fim = vai(voo, [{ opacity: 1 }, { opacity: 0 }], sai + 340, 60, 'linear');
-    const vibra = setTimeout(() => { try { navigator.vibrate && navigator.vibrate(14); } catch (e) { } }, baque);
+    const vibra = setTimeout(() => { try { navigator.vibrate && navigator.vibrate(14); } catch (e) { } }, baque / (o.ritmo || 1));
     const pula = () => an.forEach(x => { try { x.finish(); } catch (e) { } });
     camada.addEventListener('pointerdown', pula, { once: true });
     return fim.finished.catch(() => { }).then(() => { clearTimeout(vibra); camada.remove(); if (o.chegou) o.chegou(); if (o.alvo) o.alvo.animate([{ scale: 1 }, { scale: 1.22, offset: .35 }, { scale: .95, offset: .7 }, { scale: 1 }], { duration: 340, easing: 'ease-out' }); });
@@ -153,5 +153,5 @@
 .cx-aviso svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}.cx-aviso span{flex:1;min-width:0;display:grid;line-height:1.25}.cx-aviso b{font-size:15px}.cx-aviso small{font-size:13px;color:#cfcfcf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cx-aviso i{width:32px;height:32px;border-radius:50%;background:#15803d;display:grid;place-items:center;flex:none}.cx-aviso i svg{width:20px;height:20px;stroke-width:3}
 @media (prefers-color-scheme:dark){.cx-aviso{background:#f2f2f2;color:#111}.cx-aviso small{color:#4a4a4a}.cx-aviso i{color:#fff}}
 `; document.head.append(css);
-  window.PCCaixa = { embala, fechada, aviso, cores: CORES };
+  window.PCEmbala = { embala, fechada, aviso, cores: CORES };
 })();
