@@ -37,7 +37,7 @@ with sync_playwright() as p:
     for ua, n in ((AND, 'android'), (IPH, 'iphone')):
         for i, h in enumerate(apps):
             c = ctx(390, 780, ua, 'light', True); g = c.new_page(); g.goto(h); g.wait_for_timeout(4500); o = g.locator('#hrin'); v = o.count() == 1
-            por_cima = v and g.evaluate("!!document.elementFromPoint(195,300)?.closest('#hrin')"); diz(v and por_cima and 'instalar' not in g.url, n, h.split('8765/')[1], '→', g.url.split('8765/')[1], (o.inner_text()[:50].replace('\n', ' / ') if v else 'não abriu'))
+            por_cima = v and g.evaluate("!!document.elementFromPoint(195,300)?.closest('#hrin')"); diz(v and por_cima and '?instalar' not in g.url and '&instalar' not in g.url, n, h.split('8765/')[1], '→', g.url.split('8765/')[1], (o.inner_text()[:50].replace('\n', ' / ') if v else 'não abriu'))
             if n == 'iphone': diz(g.locator('.in-p li').count() >= 3 and g.locator('.in-fotos figure').count() == 3 and g.evaluate("[...document.querySelectorAll('.in-fotos img')].every(i=>i.getAttribute('src'))"), 'passos e fotos no iPhone')
             if D: g.screenshot(path=f'{D}/inst-{n}-{i}.png')
             c.close()

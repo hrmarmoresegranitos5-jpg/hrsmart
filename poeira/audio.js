@@ -39,12 +39,13 @@ const Som=(()=>{
  const peso=(R,k,rpm)=>{const U=R.length-1,a=k?Math.log(rpm/R[k-1])/Math.log(R[k]/R[k-1]):1,b=k<U?Math.log(rpm/R[k])/Math.log(R[k+1]/R[k]):0;return Math.pow(cl(rpm<R[k]?a:1-b,0,1),.62)};
  const lim_=(M,k)=>Math.pow(k/M.n,.86);
  const estoura=(v,r=1)=>toca('motor_'+mod,'pop'+(1+AR()*4|0),{v:v*(.8+AR()*.5),r:r*(.9+AR()*.25),d:banda()});
+ let tPop=0;
  function motor(o,dt){const M=MG[o.mod],arq='motor_'+o.mod,R=MAPA[arq]?.rpm;if(!R)return;const nova=estA!='corrida';estA='corrida';if(mod!=o.mod){solta('m:');mod=o.mod;mk=1;rot=.1;part=null}
   pega(arq);if(!buf[arq])return;const T=ac.currentTime,d=banda();monta('m:',arq,R,'gs',d);
   // partida: gira o arranque, pega, sobe e assenta; quem pisa antes assume na hora
   if(o.parado&&(nova||part==='espera')&&!part?.g){const p=toca(arq,'partida',{v:M.v*2.2,d});if(p){part={...p,ini:T};mk=1;rot=.06}}else if(nova)part=null;
   let liga_=1;if(part?.g){const q=T-part.ini,fim=MAPA[arq].partida[1],pg=MAPA[arq].pega;if(!o.parado||q>pg){part.g.gain.setTargetAtTime(0,T,.05);part=null;rot=.12;pegou=.42}else liga_=0}pegou=Math.max(0,pegou-dt);
-  const v=Math.abs(o.v)/o.vm;let al,quer=o.gas?1:0;corte=Math.max(0,corte-dt);blip=Math.max(0,blip-dt);trem=Math.max(0,trem-dt);
+  const v=Math.abs(o.v)/o.vm;let al,quer=+o.gas||0;corte=Math.max(0,corte-dt);blip=Math.max(0,blip-dt);trem=Math.max(0,trem-dt);
   if(M.cvt)al=o.gas?.5+.5*sv(0,1,v*.9+.15):.12+v*.7;
   else{if(v>lim_(M,mk)*.985&&mk<M.n&&!o.ar&&!corte){mk++;corte=M.corte;trem=.22;fx('troca',.09,.8+AR()*.12);if(rot>.7&&AR()<.5)estoura(.22)}
    else if(mk>1&&v<lim_(M,mk-1)*.84){mk--;if(v>.12)blip=.15}
@@ -56,13 +57,13 @@ const Som=(()=>{
   // limitador: corta e volta, corta e volta
   const lim=rot>1.015&&o.gas&&(T*M.lim%1)<.42;if(corte)quer=.05;else if(blip)quer=.85;else if(lim)quer=0;else if(o.doente&&(T*7.3%1)<.3&&AR()<.6)quer=.1;
   carga+=(quer-carga)*Math.min(1,dt*(quer>carga?(M.cvt?9:17):corte?45:lim?60:11));
-  if(gA&&!o.gas&&rot>.62&&AR()<.75){estoura(.42)}gA=o.gas;
+  if(gA&&!o.gas&&rot>.62&&T-tPop>2.5&&AR()<.6){tPop=T;estoura(.34)}gA=o.gas;
   // giro nunca é uma régua: treme na lenta, engasga um tico na troca e sente o chão
   lento+=((AR()*2-1)-lento)*Math.min(1,dt*7);const tr_=trem>0?Math.sin((.22-trem)*62)*trem*.16:0,U=R.length-1,rpm=(R[0]*.94+(R[U]*1.04-R[0]*.94)*Math.max(0,rot))*(1+lento*(rot<.12?.05:.012)+tr_);
   const cg=Math.sin(carga*1.5708),cs=Math.cos(carga*1.5708),q=M.v*(.62+.42*Math.min(1,rot))*liga_*(o.dentro?.95:1);
   for(let k=0;k<=U;k++){const w=peso(R,k,rpm),r=rpm/R[k];for(const g of['g','s']){const l=lacos['m:'+g+k];if(!l)continue;l.g.gain.setTargetAtTime(w*q*(g=='g'?cg:cs*(.50+.22*rot)),T,liga_?.018:.05);l.s.playbackRate.setTargetAtTime(r,T,.022)}}
   // de dentro ouve abafado e com o corpo da cabine; de fora, com pé embaixo, o escape abre
-  const aber=o.dentro?900+900*carga+500*rot:3200+5200*Math.max(carga,.1)+1800*rot;mF.frequency.setTargetAtTime(aber,T,.05);if(eG){eG.gain.setTargetAtTime(o.dentro?.10:.22+.75*(o.eco||0),T,.35);eF.frequency.setTargetAtTime(o.dentro?900:2200+1800*carga,T,.1)}mC.frequency.setTargetAtTime(o.dentro?120:165,T,.1);mC.gain.setTargetAtTime(o.dentro?6:1.5+2.5*carga,T,.08)}
+  const aber=o.mod=='moto'?(o.dentro?3800:5200)+6500*Math.max(carga,.1):o.dentro?900+900*carga+500*rot:3200+5200*Math.max(carga,.1)+1800*rot;mF.frequency.setTargetAtTime(aber,T,.05);if(eG){eG.gain.setTargetAtTime(o.dentro?.10:.22+.75*(o.eco||0),T,.35);eF.frequency.setTargetAtTime(o.dentro?900:2200+1800*carga,T,.1)}mC.frequency.setTargetAtTime(o.dentro?120:165,T,.1);mC.gain.setTargetAtTime(o.mod=='moto'?(o.dentro?2:0):o.dentro?6:1.5+2.5*carga,T,.08)}
  // ---- o rival mais perto: giro e marcha dele, passagem com efeito Doppler, e longe chega só o grave ----
  let rMod='',rk=1,rr=.4,rF=null,rP=null;const rPan=()=>{if(rP)return rF;rF=ac.createBiquadFilter();rF.type='lowpass';rF.frequency.value=3000;rP=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();rF.connect(rP);rP.connect(mundo);return rF};
  function rival(o){if(!o){cala('r:');return}if(o.mod!=rMod){solta('r:');rMod=o.mod;rk=1}const arq='motor_'+rMod,M=MG[rMod],R=MAPA[arq]?.rpm;if(!R)return;pega(arq);if(!buf[arq])return;monta('r:',arq,R,'g',rPan());const T=ac.currentTime;

@@ -6,6 +6,8 @@ import hashlib, json, os, re, shutil, sys
 J, V = sys.argv[1], int(sys.argv[2]); D = 'poeira'; F = 'ferramentas/poeira/'
 shutil.rmtree(D, ignore_errors=True); shutil.copytree(J, D)
 s = open(D + '/index.html').read()
+# link antigo de instalar: no celular vai para a página leve, sem abrir o jogo
+LEVE = "<script>if(/[?&]instalar/.test(location.search)&&matchMedia('(pointer:coarse)').matches&&!matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches&&!navigator.standalone){location.replace('instalar.html');document.write('<!--')}</script>"
 def troca(a, b):
     global s
     assert s.count(a) == 1, (s.count(a), a[:80]); s = s.replace(a, b)
@@ -18,7 +20,8 @@ cab = f'''<meta property="og:type" content="website"><meta property="og:site_nam
 <link rel="stylesheet" href="../kit/instalar/instalar.css"><script src="../kit/instalar/instalar.js"></script>'''
 troca('<title>Sertão Bruto Rally</title>', '<title>Sertão Bruto Rally</title>\n' + cab)
 troca('<script src="veiculo_chao.js"></script>', '<script src="veiculo_chao.js"></script><script src="casca.js"></script>')
-open(D + '/index.html', 'w').write(s)
+open(D + '/index.html', 'w').write(s.replace('<head>', '<head>' + LEVE, 1) if '<head>' in s else s.replace('<title>', LEVE + '<title>', 1))
+open(D + '/instalar.html', 'w').write(open(F + 'instalar.html').read().replace('__CAB__', cab.replace('hrsmart.app.br/poeira/"', 'hrsmart.app.br/poeira/instalar.html"')))
 open(D + '/casca.js', 'w').write(open(F + 'casca.js').read().replace('__V__', str(V)))
 foto = lambda f, r, t, w: {'src': f'../kit/telas/poeira-{f}.jpg', 'sizes': r, 'type': 'image/jpeg', 'form_factor': w, 'label': t}
 json.dump({'id': './index.html', 'name': 'Sertão Bruto Rally', 'short_name': 'Sertão Bruto Rally', 'description': X, 'start_url': './index.html', 'scope': './', 'display': 'fullscreen', 'display_override': ['fullscreen', 'standalone'], 'orientation': 'any', 'lang': 'pt-BR', 'background_color': '#151515', 'theme_color': '#151515', 'categories': ['games'],

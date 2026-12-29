@@ -19,12 +19,13 @@ const diz=t=>{linha.innerHTML='';linha.append('Versão '+V+(t?'. '+t:''));if(nov
 const aplica=()=>{troca=true;nova?.postMessage('troca')};
 if('serviceWorker'in navigator&&window.top===window){
  const tinha=!!navigator.serviceWorker.controller;let toque=0;addEventListener('pointerdown',()=>toque=Date.now(),true);
- const chegou=w=>{nova=w;diz('Tem uma mais nova.');const v=()=>{if(!nova)return;if(document.hidden&&J()?.est!='corrida'||parado()&&Date.now()-toque>20000)aplica();else setTimeout(v,4000)};v()};
+ const chegou=w=>{nova=w;diz('Tem uma mais nova.');// na aba do navegador só troca pelo botão: recarregar sozinho parecia que o jogo tinha caído
+  const v=()=>{if(!nova||!noApp)return;if(document.hidden&&J()?.est!='corrida'||parado()&&Date.now()-toque>20000)aplica();else setTimeout(v,4000)};v()};
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(troca&&tinha){troca=false;location.reload()}});
  navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.guardou!=null)diz(d.guardou>=d.total?'Funciona sem internet.':'Guardando no celular: '+Math.round(d.guardou/d.total*100)+'%');if(d.falhou)diz('Falta guardar uma parte. Abra de novo com internet.')});
  navigator.serviceWorker.register('sw.js').then(r=>{reg=r;if(r.waiting&&tinha)chegou(r.waiting);if(tinha)setTimeout(()=>r.update().catch(()=>{}),4000);r.addEventListener('updatefound',()=>{const w=r.installing;w?.addEventListener('statechange',()=>{if(w.state=='installed'&&navigator.serviceWorker.controller&&tinha)chegou(w)})});setInterval(()=>{if(!document.hidden)r.update().catch(()=>{})},36e5)}).catch(()=>{});
  // só guarda o resto depois que o jogo abriu, para não disputar a internet com ele
- const guarda=()=>{if(!(typeof Glb!='undefined'&&Glb.cheio)||!$('carrega')?.hidden)return setTimeout(guarda,1500);navigator.serviceWorker.ready.then(r=>r.active?.postMessage('guarda'));navigator.storage?.persist?.().catch(()=>{})};guarda()}
+ const guarda=()=>{if(!(typeof Glb!='undefined'&&(Glb.cheio||window.POUCO))||!$('carrega')?.hidden)return setTimeout(guarda,1500);navigator.serviceWorker.ready.then(r=>r.active?.postMessage('guarda'));navigator.storage?.persist?.().catch(()=>{})};guarda()}
 addEventListener('load',()=>{const D=$('pDois');if(D){diz();D.append(linha);if(window.HRInstalar?.celular&&!noApp){botao.textContent='Instalar no celular';botao.onclick=()=>HRInstalar.abre({nome:'Sertão Bruto Rally',icone:'../kit/marca/apps/poeira-192.png'});D.querySelector('.es')?.append(botao)}}setInterval(acesa,3000)});
 document.head.insertAdjacentHTML('beforeend','<style>#pVersao{font:500 15px/1.3 var(--tc);color:#fff;opacity:.9;text-align:center;margin:0}#pVersao button{margin-left:8px;background:none;border:0;color:#fff;font:700 15px/1.3 var(--tc);text-decoration:underline;min-height:44px;padding:0 6px}</style>');
 window.CASCA={volta,V,get nova(){return!!nova}}})();
