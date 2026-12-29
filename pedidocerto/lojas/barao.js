@@ -2,7 +2,7 @@
 /* ?sistema = sistema completo (dono, caixa, garçom, cozinha); sem ele = só o cardápio */
 var PC_SIS=/[?&]sistema(=|&|$)/.test(location.search);
 window.PC_RAMO='bar';window.PC_SO_CARDAPIO=!PC_SIS;window.PC_CHAVE=PC_SIS?'pc_barao_sis_v2':'pc_barao_v3';
-window.MARCA_LOJA='Barão Chopp Bar';window.PC_MARCA_COR='#e0a030';
+window.MARCA_LOJA='Barão Chopp Bar';window.PC_MARCA_COR='#141414';
 window.MARCA_IMG={logo:'lojas/barao-logo.jpg'};
 window.MARCA_NOMES={b1:{nome:'Chopp Brahma',desc:'Geladíssimo, tirado na hora'}}; // só na apresentação (?sistema)
 window.MARCA_VIDEOS=[]; // ex.: ['lojas/barao-1.mp4']: passa no topo do cardápio

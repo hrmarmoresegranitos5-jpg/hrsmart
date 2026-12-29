@@ -253,7 +253,12 @@ function citada(cita, para) {
   const message = cita.audio ? { audioMessage: { seconds: Number(cita.audio) || 1, ptt: true, mimetype: 'audio/ogg; codecs=opus' } } : { conversation: String(cita.t || '').slice(0, 1000) || ' ' };
   return { quoted: { key: { remoteJid: para, id: String(cita.id), fromMe: false }, message } };
 }
-async function enviarJa({ jid, tel, t, digitando, bt, titulo, cita, tipo = 'resposta' }) {
+// figurinha: só webp de até 100 KB que veio da própria página do sistema
+function figBuf(u) {
+  const m = /^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/.exec(String(u || '')); if (!m || m[1].length > 137000) return null;
+  const b = Buffer.from(m[1], 'base64'); return b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP' ? b : null;
+}
+async function enviarJa({ jid, tel, t = '', fig, digitando, bt, titulo, cita, tipo = 'resposta' }) {
   if (!sock || estado.st !== 'conectado') return { ok: false, erro: 'WhatsApp desconectado' };
   try {
     const d = destino({ jid, tel }); if (!d) return { ok: false, erro: 'Sem número' };
@@ -268,15 +273,20 @@ async function enviarJa({ jid, tel, t, digitando, bt, titulo, cita, tipo = 'resp
     if (!sock || estado.st !== 'conectado') return { ok: false, erro: 'WhatsApp desconectado' };
     // "digitando…" sempre, com tempo parecido com o de uma pessoa
     if (tipo !== 'equipe' || digitando) { try { await sock.sendPresenceUpdate('composing', para); await espera(Math.min(4500, 900 + t.length * (25 + Math.random() * 20))); await sock.sendPresenceUpdate('paused', para); } catch (e) {} }
-    let r, botoes = false;
+    let r, botoes = false, foiFig = false; const fg = figBuf(fig); if (!t && !fg) return { ok: false, erro: 'Mensagem vazia' };
     if (bt && bt.length) {
       try { r = await sock.sendMessage(para, interativo(t, bt, titulo)); botoes = true; }
       catch (e) { console.error('botões', e); r = await sock.sendMessage(para, { text: comNumeros(t, bt) }); }
-    } else r = await sock.sendMessage(para, { text: t }, citada(cita, para));
+    } else if (t) r = await sock.sendMessage(para, { text: t }, citada(cita, para));
+    // a figurinha vai logo depois do texto; se ela falhar, o texto já foi e conta como enviado
+    if (fg) {
+      const id = marca(r); if (t) { a.envios.push(Date.now()); await espera(1200 + Math.random() * 1300); }
+      try { const rf = await sock.sendMessage(para, { sticker: fg }); marca(rf); if (!id) r = rf; foiFig = true; } catch (e) { if (!t) throw e; console.error('figurinha', e); }
+    }
     const fim = Date.now(); a.ultimo = fim; a.envios.push(fim);
     if (auto) { a.auto.push({ tipo: tipo === 'recado' ? 'recado' : 'aviso', em: fim }); for (const k of ks) a.sai[k] = { n: (a.sai[k]?.n || 0) + 1, em: fim }; }
     guardaAB(); manda('zap:estado', { ...estado, ab: resumoAB() });
-    return { ok: true, id: marca(r), ...(botoes ? { botoes: true } : {}) };
+    return { ok: true, id: marca(r), ...(botoes ? { botoes: true } : {}), ...(foiFig ? { fig: true } : {}) };
   } catch (e) {
     const cod = e?.output?.statusCode || e?.data; if (cod === 429 || cod === 403) { ab().segura = Date.now() + 6 * 3600e3; guardaAB(); }
     return { ok: false, erro: e.message || String(e) };
@@ -300,4 +310,4 @@ function iniciar(getWin) {
 // a página recarregou: espera ela avisar que está pronta de novo
 function paginaSaiu() { pronto = false; }
 
-module.exports = { iniciar, paginaSaiu, citada };
+module.exports = { iniciar, paginaSaiu, citada, figBuf };

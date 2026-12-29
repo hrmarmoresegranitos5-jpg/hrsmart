@@ -6,8 +6,12 @@ const fs = require('fs');
 const { iniciar } = require('./servidor');
 const { abrirLicenca } = require('./licenca');
 
-app.setAppUserModelId('com.hrsmart.pedidocerto');
-let win = null, srv = null, sair = false;
+let pronta = null; try { pronta = JSON.parse(fs.readFileSync(path.join(__dirname, 'loja-pronta.json'), 'utf8')); } catch (e) {} // programa feito para uma loja (lojas.js)
+let prontas = null; try { if (!pronta) prontas = JSON.parse(fs.readFileSync(path.join(__dirname, 'lojas-prontas.json'), 'utf8')); } catch (e) {} // Microsoft Store: a loja digita o código dela
+if (prontas) try { pronta = prontas[fs.readFileSync(path.join(app.getPath('userData'), 'dados', 'loja-codigo.txt'), 'utf8').trim()] || null; } catch (e) {}
+let NOME = pronta ? pronta.nome : 'Pedido Certo';
+app.setAppUserModelId('com.hrsmart.pedidocerto' + (pronta && !prontas ? '.' + pronta.id : ''));
+let win = null, srv = null, sair = false, licAtual = null;
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.on('second-instance', () => { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); });
 
@@ -109,14 +113,37 @@ async function importarDoAnota() {
   win.reload();
 }
 
+// Só durante o teste grátis: acabou o treino, começa a valer limpo
+async function zerarTreino() {
+  if (!licAtual || !licAtual.resumo().teste) return dialog.showMessageBox(win, { type: 'info', message: 'Só dá para zerar durante o teste grátis.', detail: 'Assim ninguém apaga as vendas da loja depois que ela está valendo.' });
+  const atual = srv.estado(); if (!atual) return;
+  const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancelar', 'Apagar pedidos e vendas'], defaultId: 0, cancelId: 0, title: 'Zerar o treino', message: 'Apagar os pedidos, as vendas e os clientes de teste?', detail: 'O cardápio, os preços, a equipe, as mesas e os QR continuam como estão. Uma cópia de tudo fica guardada na pasta dos dados.' });
+  if (r.response !== 1) return;
+  const c = path.join(pastaDados(), 'copias', 'antes-de-zerar-' + Date.now() + '.json'); fs.mkdirSync(path.dirname(c), { recursive: true }); fs.writeFileSync(c, JSON.stringify(atual));
+  srv.zerar(); win.reload();
+}
+
+async function noiteDeExemplo() {
+  if (!licAtual || !licAtual.resumo().teste) return dialog.showMessageBox(win, { type: 'info', message: 'A noite de exemplo só abre durante o teste grátis.' });
+  const atual = srv.estado(); if (atual && atual.exemplo) return dialog.showMessageBox(win, { type: 'info', message: 'Você já está na noite de exemplo.' });
+  if (atual) {
+    const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancelar', 'Abrir a noite de exemplo'], defaultId: 0, cancelId: 0, title: 'Noite de exemplo', message: 'Trocar o que está aqui pela noite de exemplo?', detail: 'O que você já fez fica guardado e volta em "Restaurar uma cópia", na pasta copias.' });
+    if (r.response !== 1) return;
+    const c = path.join(pastaDados(), 'copias', 'antes-do-exemplo-' + Date.now() + '.json'); fs.mkdirSync(path.dirname(c), { recursive: true }); fs.writeFileSync(c, JSON.stringify(atual));
+  }
+  srv.virarExemplo(); await win.webContents.session.clearStorageData({ storages: ['localstorage'] }); win.loadURL(`http://localhost:${srv.porta()}/`);
+}
+
 function menu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: 'Pedido Certo', submenu: [
+    { label: NOME, submenu: [
       { label: 'Ligar os celulares…', click: ligarCelulares },
       { label: 'Nova janela (cozinha, caixa…)', accelerator: 'Ctrl+N', click: () => { const w = new BrowserWindow({ webPreferences: web, width: 1100, height: 800, autoHideMenuBar: true, icon: icone, backgroundColor: '#101114' }); prepararJanela(w); w.loadURL(`http://localhost:${srv.porta()}/`); } },
       { type: 'separator' },
       { label: 'Abrir a pasta dos dados', click: () => shell.openPath(pastaDados()) },
       { label: 'Restaurar uma cópia (backup)…', click: restaurar },
+      ...(pronta ? [{ label: 'Apresentar com uma noite de exemplo…', click: noiteDeExemplo }] : []),
+      { label: 'Zerar o treino (apaga pedidos e vendas de teste)…', click: zerarTreino },
       { label: 'Importar cardápio do Anota AI (copie o link antes)…', click: importarDoAnota },
       { label: 'Trocar a chave dos celulares da equipe', click: async () => {
         const r = await dialog.showMessageBox(win, { type: 'question', buttons: ['Cancelar', 'Trocar'], cancelId: 0, message: 'Trocar a chave da equipe?', detail: 'Use se um celular da equipe foi perdido. Todos os celulares da equipe vão precisar ler de novo o QR "Celular da equipe".' });
@@ -132,10 +159,10 @@ function menu() {
 
 app.whenReady().then(async () => {
   // antes do servidor: quem já tinha dados aqui antes desta versão continua usando sem pedir nada
-  const lic = abrirLicenca(pastaDados(), { aoMudar: () => { try { win && win.loadURL(`http://localhost:${srv.porta()}/`); } catch (e) {} } });
+  const lic = abrirLicenca(pastaDados(), { direto: pronta && !prontas ? pronta.dias : 0, aoMudar: () => { try { win && win.loadURL(`http://localhost:${srv.porta()}/`); } catch (e) {} } });
   try {
     srv = await iniciar({
-      licenca: lic,
+      licenca: lic, pronta, prontas, aoEscolher: l => { pronta = l; NOME = l.nome; menu(); },
       pastaDados: pastaDados(),
       pastaApp: path.join(__dirname, 'app'),
       pastaVendor: path.join(__dirname, 'vendor'),
@@ -145,7 +172,7 @@ app.whenReady().then(async () => {
     dialog.showErrorBox('Pedido Certo', 'Não deu para ligar o servidor da loja: ' + (e.message || e));
     app.quit(); return;
   }
-  menu(); lic.confere(); lic.vigiar();
+  licAtual = lic; menu(); lic.confere(); lic.vigiar();
   // balança do self-service: só as telas do próprio programa podem falar com a porta; com mais de uma, pergunta qual
   const ses = require('electron').session.defaultSession;
   ses.setPermissionCheckHandler((wc, p, origem) => p !== 'serial' || doPrograma(origem));
@@ -157,7 +184,7 @@ app.whenReady().then(async () => {
     const r = await dialog.showMessageBox(BrowserWindow.fromWebContents(wc) || win, { type: 'question', title: 'Balança', message: 'Em qual porta está a balança?', buttons: [...nomes, 'Cancelar'], cancelId: nomes.length });
     cb(r.response < nomes.length ? portas[r.response].portId : '');
   });
-  win = new BrowserWindow({ webPreferences: web, width: 1366, height: 860, minWidth: 380, minHeight: 600, show: false, title: 'Pedido Certo', icon: icone, backgroundColor: '#101114' });
+  win = new BrowserWindow({ webPreferences: web, width: 1366, height: 860, minWidth: 380, minHeight: 600, show: false, title: NOME, icon: icone, backgroundColor: '#101114' });
   prepararJanela(win);
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.loadURL(`http://localhost:${srv.porta()}/`);
@@ -165,7 +192,7 @@ app.whenReady().then(async () => {
   // Fechar o programa desliga o sistema nos celulares: confirma antes
   win.on('close', e => {
     if (sair) return;
-    const r = dialog.showMessageBoxSync(win, { type: 'warning', buttons: ['Continuar aberto', 'Fechar mesmo'], defaultId: 0, cancelId: 0, title: 'Fechar o Pedido Certo?', message: 'Fechar o Pedido Certo?', detail: 'Com o programa fechado, os celulares do garçom e o QR das mesas param de funcionar. Os dados ficam guardados.' });
+    const r = dialog.showMessageBoxSync(win, { type: 'warning', buttons: ['Continuar aberto', 'Fechar mesmo'], defaultId: 0, cancelId: 0, title: 'Fechar o ' + NOME + '?', message: 'Fechar o ' + NOME + '?', detail: 'Com o programa fechado, os celulares do garçom e o QR das mesas param de funcionar. Os dados ficam guardados.' });
     if (r === 1) { sair = true; app.quit(); } else e.preventDefault();
   });
 });

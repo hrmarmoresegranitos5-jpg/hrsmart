@@ -1,0 +1,48 @@
+/* padrao-hr.css — acabamento do Padrão HR. O bloco html.hrp vale nas lojas com marca pronta (Barão); as outras só mudam quando o Hangel pedir (59). */
+#phIr,#phSelo{display:none}
+@media (min-width:900px){
+  #demo #phIr{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:44px;border:1px solid var(--line);background:transparent;color:var(--tx)}
+  #phIr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}#phIr span{flex:1;text-align:left}#phIr kbd{font:600 11px/1 inherit;font-family:inherit;opacity:.7}
+  #phSelo{display:block;padding:8px 4px}
+}
+#phSelo .hr-selo{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:0 10px;border:0;background:none;box-shadow:none;color:var(--mut);font:500 12px/1.3 inherit;font-family:inherit;text-align:left;cursor:pointer}
+#phSelo .hr-selo svg{width:22px;height:14px;flex:none;fill:currentColor;stroke:none}#phSelo .hr-selo.nova b{color:var(--tx);text-decoration:underline}
+.kc2[role=button]{cursor:pointer}.kc2[role=button]:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+
+html.hrp body,html.hrp :is(button,input,select,textarea){font-family:Archivo,system-ui,sans-serif}
+html.hrp #app :is(b,td,.kc2,.tot){font-variant-numeric:tabular-nums}
+/* dedo: nada menor que 44 px (Visual 3) */
+html.hrp #app :is(button,.btn,select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file])),html.hrp #mbox :is(button,.btn){min-height:44px}
+html.hrp #app :is(a[href]:not(.btn)){display:inline-flex;align-items:center;min-height:44px}
+html.hrp #app :is(.gbad *,.hr-chave3d,.hr-chave){min-height:0}
+/* valor em R$ nunca quebra (57) */
+html.hrp #app :is(.li,.row.sp,.tot,.cx-l,td)>:is(b,span):last-child{white-space:nowrap}
+html.hrp #app .at-setor .btn{min-height:48px}
+html.hrp .estq{color:var(--tx)!important}
+html.hrp .atal .alerta{background:var(--vj-grao,none),var(--card)!important;border-color:#c2570c!important}
+@media (min-width:900px){html.hrp #atQ{left:auto!important;right:20px!important;transform:none!important;top:20px!important}}
+/* sem amarelo em cartão grande: quem pede atenção ganha contorno e palavra, não fundo pintado (57) */
+html.hrp.pc-marca body #app .gkpi .k.on{background:var(--vj-grao,none),var(--card)!important;border-color:#c2570c!important;color:var(--tx)!important}
+html.hrp.pc-marca body #app .gkpi .k.on :is(b,span){color:var(--tx)!important}
+html.hrp.pc-marca body #app .gav-it{border-left:1px solid var(--vj-linha,var(--line))!important}
+#phSelo .hr-selo span{min-width:0}#phSelo .hr-selo b{display:block;font-weight:600}
+.ph-cfg .hr-selo{display:flex;align-items:center;gap:8px;min-height:44px;margin:4px auto 0;padding:0 10px;border:0;background:none;box-shadow:none;color:var(--mut);font-size:12.5px}.ph-cfg svg{width:22px;height:14px;fill:currentColor;stroke:none}
+@media (prefers-color-scheme:dark){html.hrp.pc-marca body #app .btn.ok,html.hrp.pc-marca body #mbox .btn.ok{background:#15803d!important;border-color:#15803d!important;color:#fff!important}}
+/* celular ou TV dentro da noite de exemplo: sem o que é do aparelho de verdade (menu, convite, luzes) */
+html.palco :is(#demo,#hrin,#hrin-f,#exQ,.hrn-l,#natalAv,.av-tela){display:none!important}html.palco body.pc-sis main#app{margin-left:0!important}html.palco body{padding-bottom:12px!important}html.palco{scrollbar-width:none}html.palco::-webkit-scrollbar{display:none}html.palco #app{padding-top:34px}html.palco body.tvcoz #app{padding-top:0}
+html.palco body #demo#demo#demo{display:none!important}html.palco #atQ{padding-top:38px}html.palco :is(.at-liga,.cookie){display:none!important}
+/* cada botão no seu lugar (28/12/2026) */
+.pv-topo{margin-bottom:12px}.pv-topo .tabs{flex-wrap:nowrap}.pv-topo+.at-ped{margin-bottom:10px}
+.cx-it{display:flex;align-items:center;gap:10px;flex:none}.cx-it>span{min-width:76px;text-align:right}.cx-it .btn{min-height:44px;margin:0}
+.mq-ac{margin:4px 0 14px;gap:8px}.bt-junto{gap:8px;flex-wrap:wrap}.bt-junto .btn{margin:0}
+.fn>.fn-t:first-child{grid-column:1/3}
+html .qrc .btn.acc{background:#141414!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#141414!important}
+.tb-card td:nth-child(5) select{min-width:104px}.tb-card td:nth-child(7) input{min-width:120px}
+body.tvcoz #atQ{display:none!important}
+@media(min-width:900px){body[data-view=painel] #atQ{display:none!important}html:not(.mo-on) body:is([data-view=garcom],[data-view=cozinha]) #atQ{top:auto!important;bottom:18px;left:auto!important;right:20px!important;padding:0;justify-items:end}body:has(#plVolta) #atQ{bottom:78px!important}}
+@media(max-width:899px){.pv-topo .tabs{width:100%;gap:6px}.pv-topo .tabs .chip{flex:1 1 auto;padding:0 10px;justify-content:center;white-space:nowrap;font-size:14px}.pv-ac{margin:0 -2px;padding:2px}}
+@media(max-width:380px){.pv-topo .tabs .chip{padding:0 7px;font-size:13px}}
+/* luzes de Natal: descem o topo para não ficar por cima de botão */
+html:has(.hrn-luzes) body.pc-sis:not([data-view=cliente]){--luz:22px}html:has(.hrn-luzes) body.pc-sis:not([data-view=cliente]) main#app{padding-top:22px}
+@media(min-width:1000px){body.pc-sis[data-view=garcom]:not(.qr) main#app>:is(.gw,.wrap,.cli){margin-left:24px!important;margin-right:auto!important}}
+@media(min-width:900px){.wrap:not(.pdv):has(>.pv-topo){max-width:none;padding:12px 14px 14px}html:has(.hrn-luzes) .wrap.pdv{height:calc(100dvh - 22px)}html:has(.hrn-luzes) body.pc-sis #demo{padding-top:26px!important}}

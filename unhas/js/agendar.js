@@ -1,7 +1,7 @@
 // Página da cliente: escolhe, marca, paga o sinal e acompanha. Endereço: agendar.html?b=<código>  ·  acompanhar: &p=<código do pedido>
 import { DB } from './db.js?v=72';
 import { esc, brl, hoje, soma, dias, deYmd, DS, MES, MESL, dLonga, dCurta, dur, hm, min, telOk, telBr, telLimpo, wa, livres, diaCfg, feriado, slotsDe, calcula, doCatalogo, escolhe, sinalDe, pix, novoId, aplicaVisual, toast, plural, I } from './core.js?v=73';
-import { semPrecos } from './loja.js?v=72';
+import { semPrecos } from './loja.js?v=73';
 import { RM, usaRamo, paginaDe, CURTO, areasDe, ladosDe, doLado } from './ramos.js?v=73';
 import { TIPOS, ideiasDe, fotoIdeia, escreveRef } from './ideias.js?v=72';
 import { reduzFoto } from './core.js?v=73';
@@ -19,7 +19,7 @@ export async function abrir(raiz, { pedido = '', servico = '', modelo = '' } = {
     [L, SV, G] = await Promise.all([DB.get('publico', 'loja'), DB.lista('servicos'), DB.lista('galeria', ['ordem', '>=', -1e9])]); FX.clear(); // só a foto principal de cada trabalho; as outras baixam ao abrir
   } catch (e) { console.error(e); if (e.code === 'permission-denied') return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.'); return aviso('Sem conexão', 'Não consegui abrir a agenda. Confira a internet e tente de novo.', '<button class="b pri" data-c="recarrega">Tentar de novo</button>'); }
   if (!L) return aviso('Agenda abrindo em breve', 'O agendamento pela internet ainda está sendo preparado. Volte daqui a pouco.');
-  usaRamo(L.ramo); aplicaVisual(L); if (!document.getElementById('app')) window.hrNatalChave && hrNatalChave({ le: () => L.natal, opc: () => ({ nome: L.nome, logo: L.logo, cor: L.cor }), onde: () => 'site' }).aplica(); if (!document.getElementById('app')) document.title = [L.nome, L.sub, L.cidade].filter(Boolean).join(' · ');
+  usaRamo(L.ramo); aplicaVisual(L); if (!document.getElementById('app')) window.hrNatalChave && hrNatalChave({ le: () => L.natal, leAno: () => L.anonovo, opc: () => ({ nome: L.nome, logo: L.logo, cor: L.cor }), onde: () => 'site' }).aplica(); if (!document.getElementById('app')) document.title = [L.nome, L.sub, L.cidade].filter(Boolean).join(' · ');
   TODOS = SV; BS = SV.filter(s => s.ativo !== false).sort((a, b) => a.ordem - b.ordem)[0]; MD = doCatalogo(G, SV).filter(m => m.online); SV = SV.filter(s => s.online && s.preco > 0).sort((a, b) => a.ordem - b.ordem); G.sort((a, b) => a.ordem - b.ordem);
   if (pedido) return acompanha();
   IDE = ideiasDe(L); P.aba = G.length ? 'dela' : IDE.length ? 'ideias' : 'foto'; P.fora = !L.online?.ativo || !SV.length && !MD.length; // agenda fechada: o site continua no ar, só não marca

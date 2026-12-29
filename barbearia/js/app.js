@@ -1,4 +1,4 @@
-import { DB, CONFIGURADO } from './db.js?v=200';
+import { DB, CONFIGURADO } from './db.js?v=201';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, TRAVA, avulsosDoDia, localDe, mapaLink, lerLocal, celulas, slotId,
@@ -6,6 +6,8 @@ import { durBase, durServ,
 } from './core.js?v=178';
 import { qrSvg } from './qr.js?v=115';
 import { lerFolga, frasesAviso, diaTxt, parteTxt } from './folga.js?v=1';
+import { figurinha } from './figurinhas.js?v=1';
+import { confere, suspeitas, semNome, MOTIVO } from './revisao.js?v=1';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -113,7 +115,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac; try { ac = await DB.le('/acessos', u.email); } catch (e) { console.error(e); $('#boot').hidden = true; return HRLoja.semConexao(); } // falha de internet nunca vira "não tem conta"
-    if (!ac && DB.modo === 'demo') { DB.user.nome = DemoMarca.dono; const { seedDemo } = await import('./seed.js?v=199'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { DB.user.nome = DemoMarca.dono; const { seedDemo } = await import('./seed.js?v=200'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: DemoMarca.troca('Cassio Bittencourtt') }; DB.user.nome = ac.nome; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -472,7 +474,7 @@ function render() {
   marcaDaBarbearia();
   window.HRAviso?.marca({ sistema: 'barbearia', nome: S.bar.nome, logo: S.bar.logo });
   aplicaFundo();
-  aplicaNatal();
+  NT?.aplica();
   $('#brandLogo').innerHTML = S.bar.logo ? `<img src="${esc(S.bar.logo)}" alt="">` : esc(iniciais(S.bar.nome).slice(0, 1));
   $('#brandLogo').classList.toggle('img', !!S.bar.logo);
   $('#brandNome').textContent = S.bar.nome;
@@ -483,7 +485,7 @@ function render() {
   if (S.view === 'tempos' && !dono()) S.view = 'balcao';
   const fn = { meu: vMeu, balcao: vBalcao, agenda: vAgenda, caixa: vCaixa, tempos: vTempos, clientes: vClientes, relatorios: vRel, mais: vMais, zap: vZap, zapTeste: vZapTeste }[S.view] || vAgenda;
   const scrollY = $('#view').scrollTop, tela = [S.view, S.cxModo, S.caixaDia, S.dia].join('|'), era = S._telaAnt === tela ? valoresTela() : null; S._telaAnt = tela;
-  $('#view').innerHTML = (['balcao', 'agenda', 'caixa', 'mais'].includes(S.view) ? natalPergunta() + feriadoPergunta() : '') + (['balcao', 'agenda', 'caixa'].includes(S.view) ? bannerPedidos() : '') + comAjuda(fn());
+  $('#view').innerHTML = (['balcao', 'agenda', 'caixa', 'mais'].includes(S.view) ? feriadoPergunta() : '') + (['balcao', 'agenda', 'caixa'].includes(S.view) ? bannerPedidos() : '') + comAjuda(fn());
   talvezBoasVindas();
   $('#fab').hidden = !['agenda', 'clientes', 'balcao'].includes(S.view);
   if (S.view === 'agenda') posAgenda(); else $('#view').scrollTop = scrollY;
@@ -2198,8 +2200,6 @@ function vMais() {
     <div class="fn-bas"><span>Sempre ligado</span>${BASICO_B.map(b => `<i>${b}</i>`).join('')}</div>
     ${MODULOS_B.map(m => `<label class="fn ${modOn(m.id) ? 'on' : ''}"><span class="fn-ic">${m.ic}</span><span class="fn-t"><b>${m.nome}</b><small>${m.x}</small></span>
       <input type="checkbox" class="fn-in" data-in="fnMod" data-m="${m.id}" ${modOn(m.id) ? 'checked' : ''} aria-label="${esc(m.nome)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>`).join('')}
-    <label class="fn ${S.bar.natal === true ? 'on' : ''}"><span class="fn-ic">🎄</span><span class="fn-t"><b>Tema de Natal</b><small>Luzinhas e a logo desejando "Feliz aniversário, Jesus!" no sistema, no agendamento e no cartão</small></span>
-      <input type="checkbox" class="fn-in" data-in="natalSw" ${S.bar.natal === true ? 'checked' : ''} aria-label="Tema de Natal"><span class="fn-sw" aria-hidden="true"><i></i></span></label>
     <button class="fn-pedir" data-act="pedirHR"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande a foto da tela com a legenda: a gente ajusta pra você.</small></span>${ICO.r}</button></section>
   <div class="set">
     <button class="set-i so-mob" data-act="ir" data-v="relatorios">${ICO.rel}<span><b>Relatórios</b><small>Faturamento, lucro, equipe a pagar, perfumes vendidos</small></span>${ICO.r}</button>
@@ -2217,7 +2217,8 @@ function vMais() {
     ${ehCelular() ? '' : it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
     ${!modOn('online') ? '' : it('cfgOnline', ICO.link, 'Agendamento online', S.bar.online?.ativo ? (S.bar.online.autoConfirmar ? 'Ligado · confirma sozinho' : 'Ligado · você confirma') : 'Desligado')}
   </div>
-  ${blocoConta()}`;
+  ${blocoConta()}
+  ${NT?.linha() || ''}`;
 }
 // ======================================================= ENVIAR ARQUIVOS PRA HR SMART (22/12/2026, Hangel: saiu do menu do cliente)
 // O dono manda planilhas e fotos direto do sistema; chegam no painel da HR Smart. Ficam no Firestore em pedaços (sem servidor de arquivos).
@@ -3482,7 +3483,7 @@ function vBalcao() {
       const msgVez = `${f.nome.split(' ')[0]}, sua vez chegou na ${S.bar.nome}! Pode vir agora 💈`;
       return `<div class="bc-row ${primeiro ? 'prim' : ''} ${chamado ? 'cham' : ''}">
         <div class="bc-hora"><b>${toHM(x.ini)}</b><small>${espera(x.ini - agora)}</small></div>
-        <div class="bc-c"><div class="bc-n"><b>${esc(f.nome)}</b>${umNaFrente && !naBarbearia(f, 'fila') && !f.avisadoEm ? '<span class="tagc um">Só 1 na frente</span>' : ''}<span class="tagc che">Chegou ${f.chegada || ''} · ${fp.n || ''}º da fila</span>${f.fica === false && f.indo ? `<span class="tagc aqui">Está vindo</span>` : ''}${f.fica === false && f.limiteVez != null ? `<span class="tagc volta">Até ${toHM(f.limiteVez)}</span>` : ''}${f.avisadoEm ? `<span class="tagc aqui">Avisado ${toHM(minDeISO(f.avisadoEm))}</span>` : f.fica === false ? `<span class="tagc volta">Saiu · volta ${f.voltaAs || ''}</span>` : f.fica ? '<span class="tagc aqui">Esperando aqui</span>' : ''}</div><small>${esc((f.servicos || []).map(s => s.nome).join(' + '))}${f.barbeiroId === 'qualquer' ? ' · qualquer barbeiro' : ''}${chamado ? ` · <i class="amb">chamado ${toHM(minDeISO(f.chamadoEm))}</i>` : ''}${fp.alt ? ` · <i class="amb">com ${esc(curto(barb(fp.alt.bid).nome))} sairia ${toHM(fp.alt.t)}</i>` : ''}${fp.foraHora ? ' · <i class="neg">passa do fechamento</i>' : ''}</small></div>
+        <div class="bc-c"><div class="bc-n"><b>${esc(f.nome)}</b>${umNaFrente && !naBarbearia(f, 'fila') && !f.avisadoEm ? '<span class="tagc um">Só 1 na frente</span>' : ''}<span class="tagc che">${f.origem === 'whatsapp' ? 'Pelo WhatsApp' : 'Chegou'} ${f.chegada || ''} · ${fp.n || ''}º da fila</span>${f.fica === false && f.indo ? `<span class="tagc aqui">Está vindo</span>` : ''}${f.fica === false && f.limiteVez != null ? `<span class="tagc volta">Até ${toHM(f.limiteVez)}</span>` : ''}${f.avisadoEm ? `<span class="tagc aqui">Avisado ${toHM(minDeISO(f.avisadoEm))}</span>` : f.fica === false ? `<span class="tagc volta">${f.origem === 'whatsapp' && !f.voltaAs ? 'Ainda não chegou' : `Saiu · volta ${f.voltaAs || ''}`}</span>` : f.fica ? '<span class="tagc aqui">Esperando aqui</span>' : ''}</div><small>${esc((f.servicos || []).map(s => s.nome).join(' + '))}${f.barbeiroId === 'qualquer' ? ' · qualquer barbeiro' : ''}${chamado ? ` · <i class="amb">chamado ${toHM(minDeISO(f.chamadoEm))}</i>` : ''}${fp.alt ? ` · <i class="amb">com ${esc(curto(barb(fp.alt.bid).nome))} sairia ${toHM(fp.alt.t)}</i>` : ''}${fp.foraHora ? ' · <i class="neg">passa do fechamento</i>' : ''}</small></div>
         <div class="bc-a">${f.fica === false ? `<button class="btn sm" data-act="chegouFila" data-id="${f.id}">Chegou</button>` : ''}${umNaFrente && f.tel && !naBarbearia(f, 'fila') && !f.avisadoEm ? `<button class="btn sm wa-um" data-act="avisarUm" data-id="${f.id}" data-b="${b.id}" data-ini="${x.ini}">${ICO.wa}Avisar · ~${Math.max(1, x.ini - agora)} min</button>` : ''}${f.tel && !naBarbearia(f, 'fila') && !(umNaFrente && !f.avisadoEm) ? `<a class="ib wa" target="_blank" rel="noopener" href="${waLink(f.tel, x.ini - agora <= 10 ? msgVez : msg)}" aria-label="Avisar no WhatsApp">${ICO.wa}</a>` : ''}${primeiro ? (chamado || naBarbearia(f, 'fila') ? '' : `<button class="btn sm" data-act="chamarFila" data-id="${f.id}">Chamar</button>`) + `<button class="btn sm primary" data-act="iniciarFila" data-id="${f.id}" data-b="${b.id}">${ICO.play}Cortar</button>` : ''}<button class="ib" data-act="menuFila" data-id="${f.id}" aria-label="Mais">${ICO.r}</button></div></div>`;
     }).join('');
     return `<section class="bcol2" style="--c:${b.cor}">
@@ -3629,7 +3630,7 @@ ACT.menuFila = el => {
   const P = planoBalcao(), i = P.fila.findIndex(x => x.f.id === f.id), x = P.fila[i];
   const quando = x ? `Vez prevista: <b>~${toHM(x.inicio)}</b> com ${esc(curto(barb(x.barbeiroId).nome))} · ${i + 1}º da fila` : '';
   const zap = f.tel && x && !naBarbearia(f, 'fila') ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(f.tel, `Oi, ${prim(f.nome)}! Aqui é da ${S.bar.nome} 💈 Sua vez é por volta das *${toHM(x.inicio)}*. Se atrasar mais de ${TOLERANCIA} minutos, passamos pro próximo, tá?`)}">${ICO.wa}Avisar no WhatsApp</a>` : '';
-  sheet(`${sh(esc(f.nome), `Chegou ${f.chegada || ''} · ${esc((f.servicos || []).map(s => s.nome).join(' + '))}`)}
+  sheet(`${sh(esc(f.nome), `${f.origem === 'whatsapp' ? 'Entrou na fila pelo WhatsApp' : 'Chegou'} ${f.chegada || ''} · ${esc((f.servicos || []).map(s => s.nome).join(' + '))}`)}
     ${quando ? `<div class="previsao"><small>Previsão</small><span>${quando}</span></div>` : ''}
     <div class="acoes col">
       <button class="btn primary" data-act="iniciarFila" data-id="${f.id}" data-b="${x?.barbeiroId || f.barbeiroId}">${ICO.play}Começar o corte agora</button>
@@ -3995,7 +3996,7 @@ function vInbox() {
 }
 function chatHtml(c) {
   const st = ST_CONV[c.status] || ST_CONV.bot, cl = clienteDaConv(c);
-  const ms = (c.msgs || []).map(m => `<div class="zm ${m.de === 'cli' ? 'in' : 'out'} ${m.de}"><div class="zb">${m.de === 'eq' ? `<i class="zq">${esc(m.por || 'Equipe')}</i>` : m.de === 'bot' || m.de === 'auto' ? `<i class="zq">Automático${m.auto ? ' · ' + esc(m.auto) : ''}</i>` : m.audio ? `<i class="zq">Áudio${m.audio > 1 ? ` · ${m.audio}s` : ''} · transcrito</i>` : m.audioErro ? `<i class="zq">Áudio não transcrito · ${esc(m.audioErro)}</i>` : ''}${m.cita ? `<span class="zcita">${esc(m.cita.audio ? 'Áudio: ' + m.cita.t : m.cita.t)}</span>` : ''}${esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}<span class="zh">${hmISO(m.em)}</span></div></div>`).join('');
+  const ms = (c.msgs || []).map(m => `<div class="zm ${m.de === 'cli' ? 'in' : 'out'} ${m.de}"><div class="zb">${m.de === 'eq' ? `<i class="zq">${esc(m.por || 'Equipe')}</i>` : m.de === 'bot' || m.de === 'auto' ? `<i class="zq">Automático${m.auto ? ' · ' + esc(m.auto) : ''}</i>` : m.audio ? `<i class="zq">Áudio${m.audio > 1 ? ` · ${m.audio}s` : ''} · transcrito</i>` : m.audioErro ? `<i class="zq">Áudio não transcrito · ${esc(m.audioErro)}</i>` : ''}${m.cita ? `<span class="zcita">${esc(m.cita.audio ? 'Áudio: ' + m.cita.t : m.cita.t)}</span>` : ''}${esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}${m.fig && m.t !== '[figurinha]' ? '<br><i class="zq">+ figurinha</i>' : ''}<span class="zh">${hmISO(m.em)}</span></div></div>`).join('');
   // cabeçalho limpo: nome + uma linha de informação; as ações ficam no botão ⋯
   const prox = cl && S.ags.filter(a => a.clienteId === cl.id && a.data >= hoje() && ['confirmado', 'pendente'].includes(a.status)).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))[0];
   const info = cl ? [prox ? `marcado ${prox.data === hoje() ? 'hoje' : dataCurta(prox.data)} ${prox.hora}` : '', `${cl.visitas || 0} visitas`].filter(Boolean).join(' · ') : 'Contato novo';
@@ -4350,8 +4351,8 @@ async function trataEu(m) {
 // Cliente perguntou algo que não está no sistema → ela diz que vai confirmar, pergunta ao dono no WhatsApp dele,
 // passa a resposta pro cliente e guarda pra próxima vez. Fica em conversas/bia_saber (só a equipe lê; o documento da barbearia é público).
 const SABER = 'bia_saber', PERG_VALE = 24 * 3600e3;
-let BS = { donoTel: '', sabe: [], duvidas: [], folga: null };
-function tiraSaber(arr) { const d = arr.find(x => x.id === SABER); if (d) BS = { donoTel: d.donoTel || '', sabe: d.sabe || [], duvidas: d.duvidas || [], folga: d.folga || null }; return arr.filter(x => x.id !== SABER); }
+let BS = { donoTel: '', sabe: [], duvidas: [], folga: null, rev: [] };
+function tiraSaber(arr) { const d = arr.find(x => x.id === SABER); if (d) BS = { donoTel: d.donoTel || '', sabe: d.sabe || [], duvidas: d.duvidas || [], folga: d.folga || null, rev: d.rev || [] }; return arr.filter(x => x.id !== SABER); }
 async function salvaSaber(o) {
   BS = { ...BS, ...o };
   await DB.set('conversas', SABER, { interno: true, nome: nomeZap(), tel: '', msgs: [], status: 'resolvido', naoLidas: 0, ultimaEm: '2020-01-01T00:00:00.000Z', ...o });
@@ -4576,6 +4577,34 @@ function blocoSaber() {
   const n = abertasBS().length, pode = dono() || travado();
   return `<button class="ia-chip ${BS.donoTel ? 'on' : ''}" data-act="biaSaber" ${pode ? '' : 'disabled'}>${!BS.donoTel ? `Falta o número do dono: a ${esc(nomeZap())} pergunta a ele o que não sabe` : n ? `${n} ${n > 1 ? 'perguntas esperando' : 'pergunta esperando'} resposta` : `O que a ${esc(nomeZap())} aprendeu${BS.sabe.length ? ` (${BS.sabe.length})` : ''}`}</button>`;
 }
+// ---- REVISÃO DA BIA (Hangel, 29/12/2026): a equipe diz se ela acertou; o que estava errado vira lista pra HR Smart corrigir
+const ficouMarcado = (c, desde) => { const t = telLimpo(c.tel || ''); return !!t && (S.ags.some(a => a.clienteTel && mesmoTel(telLimpo(a.clienteTel), t) && a.status !== 'cancelado' && (a.criadoEm || '') >= desde) || S.fila.some(f => f.tel && mesmoTel(telLimpo(f.tel), t) && (f.chegadaEm || '') >= desde)); };
+const paraRever = () => suspeitas(S.conversas || [], { feitas: new Set(BS.rev.map(x => x.k)), marcou: ficouMarcado });
+const errosRev = () => BS.rev.filter(x => x.r === 'errado');
+function blocoRev() { if (!(dono() || travado())) return ''; const n = paraRever().length; return `<button class="ia-chip ${n ? 'on' : ''}" data-act="biaRev">${n ? `${n} ${n > 1 ? 'conversas' : 'conversa'} pra revisar` : `Revisão da ${esc(nomeZap())} em dia`}</button>`; }
+ACT.biaRev = () => {
+  document.querySelector('.sheet .rev')?.closest('.sheet-bg')?.remove(); const l = paraRever(), nz = esc(nomeZap()), er = errosRev(), ok = BS.rev.filter(x => x.r === 'certo').length;
+  sheet(`${sh(`Revisar a ${nz}`, l.length ? `${l.length} pra olhar nos últimos 2 dias` : 'Tudo olhado nos últimos 2 dias')}<div class="frm rev">
+    ${l.length ? l.slice(0, 15).map(x => `<div class="bs-i"><b>${esc(MOTIVO[x.m] || x.m)}</b><small>${esc(prim(x.nome))} · ${hmISO(x.em)}</small>
+      <div class="rev-t">${x.trecho.map(y => `<p class="${y.de === 'cli' ? 'c' : 'b'}"><span>${y.de === 'cli' ? esc(prim(x.nome)) : y.de === 'eq' ? 'Equipe' : nz}</span>${esc(semEmoji(y.t).replace(/\s*Marque seu horário aqui:[\s\S]*$/, '\n(mandou o link de agendamento)')).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n+/g, '<br>')}</p>`).join('')}</div>
+      <div class="bs-b"><button class="btn sm ghost" data-act="revAbrir" data-id="${esc(x.conv)}">Abrir conversa</button><button class="btn sm" data-act="revErrado" data-k="${esc(x.k)}">Ela errou</button><button class="btn sm primary" data-act="revCerto" data-k="${esc(x.k)}">Está certo</button></div></div>`).join('') : `<div class="vazio">${ICO.check}<b>Nada pra revisar</b><span>Quando ela não entender, repetir ou deixar alguém sem horário, a conversa aparece aqui.</span></div>`}
+    ${er.length || ok ? `<b class="bs-t">Já revisadas</b><small class="muted">${ok} ${ok === 1 ? 'certa' : 'certas'} · ${er.length} com erro</small>` : ''}
+    ${er.length ? `<button class="btn full" data-act="revCopia">${ICO.copy}Copiar os erros pra HR Smart</button><small class="muted">Vai sem o nome e sem o telefone do cliente.</small>` : ''}
+  </div>`);
+};
+async function guardaRev(k, r, nota = '') {
+  const x = paraRever().find(y => y.k === k); if (!x) return;
+  const g = { k, m: x.m, r, em: x.em, revEm: new Date().toISOString(), ...(r === 'errado' ? { nota: semNome(nota, x.nome).slice(0, 400), trecho: x.trecho.map(y => ({ de: y.de, t: semNome(y.t, x.nome) })) } : {}) };
+  const fim = Date.now() - 30 * 864e5; await salvaSaber({ rev: [...BS.rev, g].filter(y => Date.parse(y.em) > fim).slice(-200) }); // some em 30 dias
+}
+ACT.revCerto = async el => { el.disabled = true; await guardaRev(el.dataset.k, 'certo'); pintaZapCard(); ACT.biaRev(); };
+ACT.revErrado = el => { const b = el.closest('.bs-i'); if (b.querySelector('.rev-n')) return; el.closest('.bs-b').remove(); b.insertAdjacentHTML('beforeend', `<div class="rev-n"><label class="fld"><span>O que ela devia ter feito? (se quiser)</span><textarea rows="2" placeholder="Ex.: era pra marcar com o outro barbeiro"></textarea></label><div class="bs-b"><button class="btn sm primary" data-act="revSalva" data-k="${esc(el.dataset.k)}">Guardar erro</button></div></div>`); b.querySelector('textarea').focus(); };
+ACT.revSalva = async el => { el.disabled = true; await guardaRev(el.dataset.k, 'errado', el.closest('.rev-n').querySelector('textarea').value.trim()); toast('Erro guardado', 'ok'); pintaZapCard(); ACT.biaRev(); };
+ACT.revAbrir = el => { fecharSheet(); ACT.irConv(el); };
+ACT.revCopia = async () => {
+  const t = errosRev().map((x, i) => `ERRO ${i + 1} · ${MOTIVO[x.m] || x.m}\n${(x.trecho || []).map(y => `${y.de === 'cli' ? 'Cliente' : y.de === 'eq' ? 'Equipe' : 'Bia'}: ${y.t.replace(/\n+/g, ' / ')}`).join('\n')}${x.nota ? `\nO certo: ${x.nota}` : ''}`).join('\n\n');
+  try { await navigator.clipboard.writeText(t); toast('Copiado: é só colar na mensagem', 'ok'); } catch { abrirLink('https://wa.me/?text=' + encodeURIComponent(t), 'Erros da ' + nomeZap(), 'Abrir no WhatsApp', t); }
+};
 ACT.biaSaber = () => {
   const ab = abertasBS(), nz = esc(nomeZap()), ST = { pend: 'na fila pra perguntar', perg: 'já perguntou ao dono', semresp: 'o dono não respondeu', pulou: 'o dono pulou' };
   sheet(`${sh(`O que a ${nz} não sabe, ela pergunta`, 'E guarda a resposta pras próximas vezes')}<div class="frm">
@@ -4636,13 +4665,15 @@ async function trataZap(m) {
     avisaCelZap(id, nome, m.t);
     return z.ok(m.id);
   }
-  const tudo = [...(m.antes || []).map(x => String(x.t || '').trim()), String(m.t || '').trim()], texto = tudo.filter((x, i) => x && tudo.indexOf(x) === i).join(tudo.length > 1 ? ', ' : '').replace(/([?!.]), /g, '$1 ');
+  const tudo = [...(m.antes || []).map(x => String(x.t || '').trim()), String(m.t || '').trim()], comTexto = tudo.some(x => x && !/^\[figurinha\]$/.test(x)), texto = tudo.filter((x, i) => x && tudo.indexOf(x) === i && !(comTexto && x === '[figurinha]')).join(tudo.length > 1 ? ', ' : '').replace(/([?!.]), /g, '$1 ');
   const r = await rodaAssistente(c, texto, { tel, nome: m.nome || nome, cliNome: cli?.nome || '', jid: m.jid });
   for (const x of r.resp) {
     const bt = x.bt?.map(o => ({ t: opT(o), d: opD(o) })) || null, comBt = !!bt && botoesZap(); ZAP_RESP.add(m.id);
-    const res = await z.enviar({ jid: m.jid, tel, t: semEmoji(comBt ? x.t : textoOpcoes(x.t, bt)), digitando: true, ...(comBt ? { bt, titulo: x.titulo || 'Ver opções' } : {}) });
-    msgs.push({ de: 'bot', t: semEmoji(textoOpcoes(x.t, bt)), em: new Date().toISOString(), ...(res?.botoes ? { botoes: 1 } : {}), ...(res?.ok ? {} : { erro: res?.erro || 'não saiu' }) });
+    const fig = /^\*?(horário )?confirmado\b/i.test(x.t) ? await figPara('marcado', { msgs }) : '';
+    const res = await z.enviar({ jid: m.jid, tel, t: semEmoji(comBt ? x.t : textoOpcoes(x.t, bt)), digitando: true, ...(comBt ? { bt, titulo: x.titulo || 'Ver opções' } : {}), ...(fig ? { fig } : {}) });
+    msgs.push({ de: 'bot', t: semEmoji(textoOpcoes(x.t, bt)), em: new Date().toISOString(), ...(r.conf && x === r.resp.at(-1) ? { conf: r.conf } : {}), ...(res?.fig ? { fig: 'marcado' } : {}), ...(res?.botoes ? { botoes: 1 } : {}), ...(res?.ok ? {} : { erro: res?.erro || 'não saiu' }) });
   }
+  if (r.fig) { const fig = await figPara(r.fig, { msgs }), res = fig ? await z.enviar({ jid: m.jid, tel, t: '', fig }) : null; if (res?.fig) msgs.push({ de: 'bot', t: '[figurinha]', em: new Date().toISOString(), fig: r.fig }); }
   await DB.set('conversas', id, { ...base, msgs: msgs.slice(-300), status: r.handoff ? 'humano' : 'bot', naoLidas: r.handoff ? (c?.naoLidas || 0) + 1 : 0, motivo: r.handoff || '', bot: r.bot, ultimaEm: new Date().toISOString(), ...(r.handoff ? { pausada: true, pausadaPor: nomeZap(), pausadaEm: new Date().toISOString() } : {}) });
   if (r.duvida && !r.handoff) await guardaDuvida(id, nome, r.duvida, m.id ? { id: m.id, t: String(m.t || '').slice(0, 500), ...(ouvido ? { audio: ouvido } : {}) } : null);
   if (r.handoff) avisaCelZap(id, nome, m.t, r.handoff);
@@ -4670,7 +4701,7 @@ const semEmoji = t => String(t || '').replace(/[\p{Extended_Pictographic}\u{1F1E
 const botoesZap = () => !!window.desktop?.zap?.botoes && S.bar.assistente?.botoes === true; // desligado por padrão: não é oficial da Meta
 // roda a mesma assistente do teste, com o estado guardado em cada conversa; opções viram números (1, 2, 3…)
 async function rodaAssistente(c, txt, real) {
-  const salvo = { etapa: W.etapa, d: W.d, msgs: W.msgs, log: W.log, fila: W.fila, real: W.real, handoff: W.handoff, aviso: W.aviso, ia: W.ia, duvida: W.duvida, duas: W.duas, frase: W.frase, jaListou: W.jaListou };
+  const salvo = { etapa: W.etapa, d: W.d, msgs: W.msgs, log: W.log, fila: W.fila, real: W.real, handoff: W.handoff, aviso: W.aviso, ia: W.ia, duvida: W.duvida, duas: W.duas, frase: W.frase, jaListou: W.jaListou, ultBot: W.ultBot, fala: W.fala };
   // vale só a conversa de agora: mensagens de mais de 4 h atrás (outro dia, outro horário) não entram
   const ATUAL = 4 * 3600e3, recente = x => !x.em || Date.now() - new Date(x.em).getTime() < ATUAL;
   const antigas = (c?.msgs || []).filter(x => x.de !== 'cli' && x.em).every(x => !recente(x));
@@ -4685,6 +4716,10 @@ async function rodaAssistente(c, txt, real) {
   const d = limpaJ(b.d) || {}; if (d.s) d.s = S.servicos.find(x => x.id === d.s.id) || d.s;
   const fila = b.fila ? { b: barb(b.fila.bid), x: b.fila.x } : null;
   Object.assign(W, { etapa: !b.etapa || b.etapa === 'humano' ? 'inicio' : b.etapa, d, msgs: (c?.msgs || []).filter(x => x.de === 'bot').map(() => ({ de: 'bot' })), log: [], fila, real, handoff: '', aviso: '', duvida: '', duas: !!b.duas || DUAS.test(norm(t)), ia: b.ia || null });
+  { const ub0 = [...(c?.msgs || [])].reverse().find(x => x.de !== 'cli' && !x.auto), ub = norm([...(c?.msgs || [])].reverse().find(x => x.de !== 'cli')?.t || '');
+    W.ultBot = ub0?.de === 'bot' && recente(ub0) ? ub0.t : ''; W.fala = t; // a oferta da fila só vale pra resposta seguinte
+    if (!/coloque na fila\?/.test(ub)) delete d.ofFila;
+    if (/^fila/.test(W.etapa) && !/qual (servico|deles|seu nome)/.test(ub)) W.etapa = 'inicio'; }
   try {
     const hist = (c?.msgs || []).filter(recente).slice(-14).map(x => ({ de: x.de === 'cli' ? 'cli' : 'bot', t: x.t }));
     let r = null; W.frase = norm(t); W.jaListou = (c?.msgs || []).filter(x => x.de !== 'cli' && recente(x)).slice(-12).some(x => (String(x.t || '').match(/R\$/g) || []).length >= 5);
@@ -4697,6 +4732,14 @@ async function rodaAssistente(c, txt, real) {
     if (!r && !nOpc && jaFechou(ultFala)) {
       if (soCerto(t)) { W.ia = null; W.etapa = 'inicio'; W.d = { linkOfer: true }; return { resp: [], handoff: '', aviso: '', bot: limpaJ({ etapa: 'inicio', d: W.d, opts: null, fila: null, ia: null }) }; }
       if (soObrigado(t)) r = /^eu que agradeco/.test(norm(ultFala)) ? [] : [{ t: 'Eu que agradeço! Qualquer coisa, é só me chamar.' }];
+    }
+    // figurinha não é pedido: não chama o atendente nem repete pergunta (Hangel, 29/12/2026)
+    if (!r && /^\[figurinha\]$/i.test(t)) {
+      // só reage à primeira: figurinha é jeito de encerrar a conversa, na segunda ela não responde mais nada (Hangel, 29/12/2026)
+      if ((c?.msgs || []).some(x => x.de === 'cli' && x.t === '[figurinha]' && Date.now() - Date.parse(x.em) < 12 * 3600e3)) return { resp: [], handoff: '', aviso: '', bot: c?.bot || null };
+      const espera = !primeira && (/\?/.test(ultFala) || PASSOS.includes(W.etapa)); // ela tinha perguntado algo
+      if (!primeira) return { resp: espera ? [{ t: 'Não consigo entender figurinha. Pode me responder por escrito, por favor?' }] : [], fig: espera ? '' : 'regua', handoff: '', aviso: '', bot: c?.bot || null };
+      r = [];
     }
     const midia = /^\[(áudio|audio|foto|vídeo|video|figurinha|arquivo|contato|localização|localizacao)\]$/i.test(t);
     if (!r && !midia && !nOpc && !PASSOS.includes(W.etapa)) r = await remarcaFolga(t);
@@ -4712,12 +4755,41 @@ async function rodaAssistente(c, txt, real) {
     const passoAPasso = W.etapa && W.etapa !== 'inicio' && W.etapa !== 'humano'; // marcando pelas perguntas (serviço → barbeiro → dia → hora): segue nelas
     if (!r && !passoAPasso && ((b.ia && (b.ia.servicoId || b.ia.data || b.ia.hora) && !OUTRO_ASSUNTO.test(norm(t))) || nHora)) { r = await zSemIA(t, hist, b.ia || {}); if (!r && !nOpc) W.etapa = 'inicio'; }
     if (!r) { try { r = await zResponde(t); } catch (e) { console.error(e); r = [{ t: `Opa, tive um probleminha aqui. Vou chamar um atendente pra te ajudar 🙏` }]; W.handoff = 'Erro na assistente'; } }
+    const cf = midia || W.etapa === 'humano' ? null : await confereBia(t, r); if (cf) r = cf.r;
     if (primeira) { r = [{ t: saudacaoZap(link) }, ...(soSaudacao(t) ? [] : r.filter(x => x.t || x.bt))]; W.d = { ...(W.d || {}), linkOfer: true }; }
     else if (!midia) r = comEducacao(t, r, real?.cliNome || W.ia?.nome || '');
     const opts = ([...r].reverse().find(x => x.bt?.length)?.bt || null)?.map(opT) || null;
     const resp = r.filter(x => x.t || x.bt?.length).map(x => ({ t: x.t || 'Escolha uma opção:', bt: x.bt?.length ? x.bt : null, titulo: x.titulo || '' }));
-    return { resp, handoff: W.handoff || '', aviso: W.aviso || '', duvida: W.duvida || '', bot: limpaJ({ etapa: W.etapa, d: W.d, opts, fila: W.fila?.b ? { bid: W.fila.b.id, x: W.fila.x } : null, ia: W.ia || null, duas: W.duas && PASSOS.includes(W.etapa) }) };
+    return { resp, handoff: W.handoff || '', aviso: W.aviso || '', duvida: W.duvida || '', conf: cf ? cf.m : '', bot: limpaJ({ etapa: W.etapa, d: W.d, opts, fila: W.fila?.b ? { bid: W.fila.b.id, x: W.fila.x } : null, ia: W.ia || null, duas: W.duas && PASSOS.includes(W.etapa) }) };
   } finally { Object.assign(W, salvo); }
+}
+// ---- CONFERIR ANTES DE MANDAR (Hangel, 29/12/2026): a resposta tem que combinar com o que o cliente disse
+function oQueSaiu(t, r) {
+  const sl = slotsDaFrase(t); return confere({ ult: W.ultBot || '', txt: t, resp: (r || []).map(x => x.t || '').join('\n'), barb: sl.b && sl.b !== 'qualquer' ? curto(barb(sl.b).nome) : '', hora: sl.hora || '', barbs: ativosB().map(b => curto(b.nome)), agora: agoraMin() });
+}
+async function confereBia(t, r) {
+  const m = oQueSaiu(t, r); if (!m) return null;
+  console.warn('conferência da Bia segurou:', m);
+  const jaMarcou = /\bConfirmado\b|Horário confirmado|Mudei seu/i.test((r || []).map(x => x.t || '').join(' ')); // já está na agenda: não desfaz sozinha, chama a equipe
+  if (jaMarcou) { W.aviso = 'Confira o horário que acabou de marcar'; return { m, r }; }
+  let n = null;
+  try {
+    const base = rascDoResumo({}, m === 'sim' ? W.ultBot : (r || []).map(x => x.t || '').join('\n')), sl = slotsDaFrase(t);
+    if (rascOk(base)) {
+      base.nome = W.d?.nome || W.ia?.nome || nomeCli() || '';
+      if (m === 'sim') { W.etapa = 'confirma'; base.visto = chaveR(base); W.d = { linkOfer: true }; n = await zIA(t, [{ de: 'bot', t: W.ultBot }], base, true); }
+      else { if (sl.b) base.barbeiroId = sl.b; if (sl.hora) base.hora = sl.hora; if (m === 'passou') base.hora = ''; n = await passo(base, t); }
+    }
+  } catch (e) { console.warn('conferência', e); }
+  if (n && n.length && !oQueSaiu(t, n)) return { m, r: n };
+  W.etapa = 'inicio'; W.ia = null; W.d = { linkOfer: true }; W.aviso = W.aviso || 'Confira esta conversa: ' + MOTIVO[m];
+  return { m, r: [{ t: 'Quero ter certeza pra não errar. Me diz de novo o serviço, o dia, a hora e com quem você quer?' }] };
+}
+// o que vai ser gravado é o mesmo que o cliente leu no resumo?
+function foraDoResumo(D) {
+  if (!ehResumo(W.ultBot || '')) return false;
+  const u = norm(W.ultBot).replace(/\*/g, ''), q = u.match(/\bcom ([a-z]+)/)?.[1], nomes = ativosB().map(b => norm(curto(b.nome)));
+  return !u.includes(D.hora) || (nomes.includes(q) && q !== norm(curto(barb(D.bReal).nome))) || !u.includes(norm(diaZap(D.data)));
 }
 // o que a equipe escreveu (de qualquer aparelho) sai pelo programa do balcão
 async function enviaPendentesZap() {
@@ -4730,14 +4802,30 @@ async function enviaPendentesZap() {
     await DB.set('conversas', c.id, { msgs: (atual.msgs || []).map(x => x.de === 'eq' && x.em === msg.em ? { ...x, env: res?.ok ? 'ok' : 'erro', ...(res?.ok ? {} : { erro: res?.erro || '' }) } : x) });
   }
 }
+// ---- FIGURINHAS (Hangel, 29/12/2026): horário marcado, muito obrigada e tá na régua. Desligadas até o dono ligar.
+// Só no programa que sabe mandar (1.8+), junto do texto, e cada uma no máximo 1 vez em 12 h por cliente.
+const figLigada = () => S.bar.assistente?.figurinhas === true && !!window.desktop?.zap?.figurinhas;
+async function figPara(tipo, c) {
+  if (!figLigada()) return '';
+  if ((c?.msgs || []).some(x => x.fig === tipo && Date.now() - Date.parse(x.em) < 12 * 3600e3)) return '';
+  return figurinha(tipo, { logo: S.bar.logo || '', nome: S.bar.nome });
+}
+const FIG_AUTO = { confirmaSite: 'marcado', obrigada: 'obrigada' };
+// o cliente acabou de receber a confirmação com essa hora (menos de 70 min antes do corte): o lembrete seria repetido
+function jaAvisadoAgora(a) {
+  const ini = new Date(`${a.data}T${a.hora}:00`).getTime(), perto = em => { const e = Date.parse(em || ''); return e > ini - 70 * 60e3 && e <= Date.now(); };
+  if (perto(a.criadoEm) || perto(a.zapConfirmou)) return true;
+  return (convDoTel(telLimpo(a.clienteTel))?.msgs || []).some(x => x.de === 'bot' && x.auto !== 'lembrete' && perto(x.em) && /confirmado|marcado|mudei/i.test(x.t || '') && String(x.t).includes(a.hora));
+}
 // mensagem automática (lembrete/aviso) que também fica na conversa
 async function zapAuto(tel, nome, t0, auto, bt = null) {
   const z = window.desktop.zap, tl = telLimpo(tel); if (!tl) return false;
   if (biaPausada(convDoTel(tl))) return false; // a equipe assumiu este cliente: nada automático
   const comBt = !!bt?.length && botoesZap(), t = semEmoji(textoOpcoes(t0, bt));
-  const res = await z.enviar({ tel: tl, tipo: auto === 'fidelidade' ? 'recado' : 'aviso', t: comBt ? semEmoji(t0) : t, ...(comBt ? { bt, titulo: 'Responder' } : {}) }); if (!res?.ok) return false;
+  const nomeFig = FIG_AUTO[auto], fig = nomeFig ? await figPara(nomeFig, convDoTel(tl)) : '';
+  const res = await z.enviar({ ...(fig ? { fig } : {}), tel: tl, tipo: auto === 'fidelidade' ? 'recado' : 'aviso', t: comBt ? semEmoji(t0) : t, ...(comBt ? { bt, titulo: 'Responder' } : {}) }); if (!res?.ok) return false;
   const c = convDoTel(tl), em = new Date().toISOString();
-  await DB.set('conversas', c?.id || 'wa' + tl, { nome: c?.nome || nome || 'Cliente', tel: tl, msgs: [...(c?.msgs || []), { de: 'bot', t, em, auto }].slice(-300), status: c?.status || 'bot', naoLidas: c?.naoLidas || 0, ultimaEm: em });
+  await DB.set('conversas', c?.id || 'wa' + tl, { nome: c?.nome || nome || 'Cliente', tel: tl, msgs: [...(c?.msgs || []), { de: 'bot', t, em, auto, ...(res.fig ? { fig: nomeFig } : {}) }].slice(-300), status: c?.status || 'bot', naoLidas: c?.naoLidas || 0, ultimaEm: em });
   return true;
 }
 // Terminou e pagou (Receber): a Bia agradece uma vez. Liga e desliga em WhatsApp › Agradecer depois do corte.
@@ -4770,7 +4858,7 @@ async function avisosZap() {
   for (const a of S.ags) {
     if (naFolga(a)) continue; // o dono avisou que não atende nessa hora: não manda "te esperamos"
     if (a.data !== H || a.status !== 'confirmado' || a.lembreteZap || !a.clienteTel || (a.origem !== 'whatsapp' && a.origem !== 'online')) continue;
-    const falta = toMin(a.hora) - agora; if (falta > 60 || falta < 10) continue;
+    const falta = toMin(a.hora) - agora; if (falta > 60 || falta < 10 || jaAvisadoAgora(a)) continue;
     if (await zapAuto(a.clienteTel, a.clienteNome, `Oi, ${prim(a.clienteNome)}! Lembrete: hoje às *${a.hora}* com ${curto(barb(a.barbeiroId).nome)}. Te esperamos.`, 'lembrete')) await DB.set('agendamentos', a.id, { lembreteZap: new Date().toISOString() });
   }
   await avisosFila(agora);
@@ -4854,7 +4942,7 @@ function protecaoZap(ab) {
 function zapCard() {
   if (zapGrava() && !ZAP.on) return '';
   const e = ZAP.on ? ZAP.st : null, b = S.bar.zap || {}, num = (e?.numero || b.numero) ? telBonito(e?.numero || b.numero) : '';
-  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>${assistenteLigada() ? esc(nomeZap()) + (S.bar.assistente?.sempre ? ' ligada 24 horas' : ' ligada hoje') : 'Ligar ' + esc(nomeZap()) + ' hoje'}</b> · responde, marca horário e coloca na fila. ${S.bar.assistente?.sempre ? 'Fica ligada todo dia, inclusive domingo.' : 'Desliga sozinha no fim do dia.'} Em cada conversa dá pra desligar só para aquele cliente.</span></label><label class="zc-sw"><input type="checkbox" data-act="zapSempre" ${S.bar.assistente?.sempre ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Atender 24 horas, todo dia</b> · ${esc(nomeZap())} não desliga no fim do dia${servidorVivo() ? ' (servidor na nuvem ligado ✅)' : ''}</span></label><label class="zc-sw"><input type="checkbox" data-act="zapAgradece" ${agradeceOn() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Agradecer depois do corte</b> · quando o corte é finalizado e recebido, ${esc(nomeZap())} manda "muito obrigada pela sua visita"</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}<div class="zc-chips">${ZAP.on ? blocoIA() : ''}${blocoSaber()}</div>`;
+  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>${assistenteLigada() ? esc(nomeZap()) + (S.bar.assistente?.sempre ? ' ligada 24 horas' : ' ligada hoje') : 'Ligar ' + esc(nomeZap()) + ' hoje'}</b> · responde, marca horário e coloca na fila. ${S.bar.assistente?.sempre ? 'Fica ligada todo dia, inclusive domingo.' : 'Desliga sozinha no fim do dia.'} Em cada conversa dá pra desligar só para aquele cliente.</span></label><label class="zc-sw"><input type="checkbox" data-act="zapSempre" ${S.bar.assistente?.sempre ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Atender 24 horas, todo dia</b> · ${esc(nomeZap())} não desliga no fim do dia${servidorVivo() ? ' (servidor na nuvem ligado ✅)' : ''}</span></label><label class="zc-sw"><input type="checkbox" data-act="zapAgradece" ${agradeceOn() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Agradecer depois do corte</b> · quando o corte é finalizado e recebido, ${esc(nomeZap())} manda "muito obrigada pela sua visita"</span></label>${ZAP.on && !window.desktop?.zap?.figurinhas ? '' : `<label class="zc-sw"><input type="checkbox" data-act="zapFig" ${S.bar.assistente?.figurinhas === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Mandar figurinhas</b> · com a logo da barbearia, junto da confirmação do horário e do agradecimento, e quando o cliente manda uma figurinha. <button type="button" class="lk" data-act="zapVerFig">Ver as figurinhas</button></span></label>`}${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}<div class="zc-chips">${ZAP.on ? blocoIA() : ''}${blocoSaber()}${blocoRev()}</div>`;
   let corpo;
   if (ZAP.on) {
     if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>Deixe este programa aberto pra assistente responder na hora</small></div><button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div>${protecaoZap(e.ab)}<div class="zc-ops">${assist}</div>`;
@@ -4872,6 +4960,12 @@ function pintaZapCard() { const el = $('#zapCard'); if (el) { const t = document
 ACT.zapLigar = async el => { el.disabled = true; ZAP.st = { st: 'abrindo' }; pintaZapCard(); try { ZAP.st = await window.desktop.zap.ligar(); } catch (e) { ZAP.st = { st: 'erro', motivo: e.message }; } pintaZapCard(); };
 ACT.zapDesligar = async () => { if (!await pergunta('Desconectar o WhatsApp deste programa? As mensagens param de chegar no sistema até conectar de novo.', 'Desconectar', 'Voltar')) return; ZAP.st = await window.desktop.zap.desligar(); publicaZap(); pintaZapCard(); };
 ACT.zapBotoes = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), botoes: el.checked } }); toast(el.checked ? 'Opções em botões ligadas' : 'Opções com números (1, 2, 3…)', 'ok'); };
+ACT.zapFig = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), figurinhas: el.checked } }); toast(el.checked ? `${nomeZap()} vai mandar figurinhas` : 'Figurinhas desligadas', 'ok'); };
+ACT.zapVerFig = async () => {
+  const L = [['marcado', 'Quando confirma o horário'], ['obrigada', 'Depois do corte'], ['regua', 'Quando o cliente manda figurinha']];
+  const us = await Promise.all(L.map(([k]) => figurinha(k, { logo: S.bar.logo || '', nome: S.bar.nome })));
+  sheet(`${sh('Figurinhas', 'O cliente recebe assim no WhatsApp')}<div class="fig-ver">${L.map(([, t], i) => `<figure>${us[i] ? `<img src="${us[i]}" alt="">` : '<span class="muted">Não abriu. Confira a internet.</span>'}<figcaption>${t}</figcaption></figure>`).join('')}</div><p class="muted">São feitas com a logo que está em Ajustes. Cada uma vai no máximo uma vez em 12 horas para o mesmo cliente.</p>`);
+};
 ACT.zapAgradece = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), agradece: el.checked } }); toast(el.checked ? `${nomeZap()} vai agradecer depois de cada corte` : 'Agradecimento desligado', 'ok'); };
 ACT.zapSempre = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), sempre: el.checked, ligada: el.checked ? true : (S.bar.assistente?.ligada ?? true), ligadaDia: diaLocal() } }); toast(el.checked ? `${nomeZap()} vai atender 24 horas, todo dia` : `${nomeZap()} volta a desligar no fim do dia`, 'ok'); };
 ACT.zapAssist = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), ligada: el.checked, ligadaDia: el.checked ? diaLocal() : '' } }); toast(el.checked ? `${nomeZap()} ligada até o fim do dia` : `${nomeZap()} desligada: a equipe responde tudo`, 'ok'); };
@@ -5053,10 +5147,11 @@ function horaLoja(h) {
   if (!h) return ''; const m = toMin(h), hd = horarioDoDia(S.bar, hoje()), ini = toMin(hd.ini || '08:00') || 480;
   return m < ini && m >= 60 && m + 720 <= 1380 ? toHM(m + 720) : h;
 }
+const AGORA_PER = /\bagora (a|de|da|na|pela|pra|para a) (manha|tarde|noite)\b/; // "agora à tarde" = hoje à tarde
 function slotsDaFrase(txt) {
   let x = norm(horaFalada(String(txt || ''))).replace(/\bhj\b/g, 'hoje').replace(/\b(amnh|amanh|amanhaa+|amaha|amnha)\b/g, 'amanha').replace(/\btard[ei]+\b/g, 'tarde').replace(/\bmanhan\b/g, 'manha').replace(/^\s*(\d{2})(\d{2})\s*$/, '$1:$2');
   const o = {}; const s = svDaFrase(x); if (s) o.s = s; const b = barbDaFrase(x); if (b) o.b = b;
-  const d = dataIA(x); if (d) o.data = d; const p = periodoDe(x.replace(/\b(bom dia|boa tarde|boa noite)\b/g, ' ')); if (p) o.per = p;
+  const d = dataIA(x) || (AGORA_PER.test(x) ? hoje() : ''); if (d) o.data = d; const p = periodoDe(x.replace(/\b(bom dia|boa tarde|boa noite)\b/g, ' ')); if (p) o.per = p;
   const fxa = faixaDaFrase(x); if (fxa) { o.per = fxa; return o; }
   if (/mais (cedo|tarde)/.test(x) && (o.per === 'manha' && !/\bmanha\b/.test(x) || o.per === 'tarde' && !/(a|de|da) tarde/.test(x))) delete o.per;
   const semData = x.replace(/\bdia\s+\d{1,2}\b|\d{1,2}\s*\/\s*\d{1,2}(\s*\/\s*\d{2,4})?|\d{1,2}\s*de\s*[a-z]+/g, ' ');
@@ -5194,13 +5289,32 @@ function presencaBarb(bid) {
   if (pb.atual) return `O ${curto(b.nome)} está atendendo agora e fica livre por volta das *${toHM(Math.max(pb.livre, pb.ultimaFila || 0))}*. Quer marcar ou entrar na fila?`;
   return `O ${curto(b.nome)} não está com cliente agora. Quer marcar um horário ou entrar na fila?`;
 }
+// quando cada barbeiro pega quem entrar na fila agora (nunca antes de agora)
+function livresFila() {
+  const P = planoBalcao(), res = [];
+  for (const b of ativosB()) { const pb = P.barb[b.id]; if (!pb) continue; let x = Math.max(P.agora, pb.livre || 0, pb.ultimaFila || 0);
+    for (const bl of pb.blocos.slice().sort((p, q) => p.ini - q.ini)) { if (bl.fim <= x) continue; if (x + 30 <= bl.ini) break; x = Math.max(x, bl.fim); } res.push({ b, x }); }
+  return res.sort((p, q) => p.x - q.x);
+}
+const naFilaDoTel = () => { const tl = W.real?.tel ? telLimpo(W.real.tel) : ''; return tl ? filaHoje().find(f => f.tel && mesmoTel(telLimpo(f.tel), tl) && ['esperando', 'chamado'].includes(f.status)) : null; };
+async function poeNaFila(nome) {
+  if (ehResumo(W.ultBot || '') && !/\bfila\b/.test(norm(W.fala || ''))) return [{ t: 'Só pra eu não errar: quer esse horário marcado ou entrar na fila de agora?' }]; // disse sim pro horário: nunca vira fila
+  const ja = naFilaDoTel(), quer = W.d?.filaB; W.etapa = 'inicio';
+  if (ja) { // já está: diz a posição, não entra de novo
+    const P = planoBalcao(), l = P.fila.filter(f => f.barbeiroId === ja.barbeiroId), n = l.findIndex(x => x.f.id === ja.id) + 1, bl = (P.barb[ja.barbeiroId]?.blocos || []).find(x => x.tipo === 'fila' && x.ref.id === ja.id);
+    W.ia = null; W.d = { linkOfer: true };
+    return [{ t: `Você já está na fila${n ? `: é o *${n}º* com ${curto(barb(ja.barbeiroId).nome)}` : ''}.${bl ? ` Sua vez deve ser por volta das *${toHM(Math.max(bl.ini, P.agora))}*.` : ''} Te aviso aqui quando estiver chegando.` }];
+  }
+  const L = livresFila(); W.fila = (quer && quer !== 'qualquer' && L.find(x => x.b.id === quer)) || L[0];
+  if (!W.fila) { W.ia = null; W.d = { linkOfer: true }; return [{ t: 'Agora a barbearia está fechada. Quer marcar pra outro dia?' }]; }
+  const pos = await zFila(nome); W.ia = null; W.d = { linkOfer: true };
+  return [{ t: `Pronto, ${prim(nome)}! Você é o *${pos.n}º da fila* com ${curto(barb(pos.bid).nome)}. Sua vez deve ser por volta das *${toHM(pos.t)}*. Te aviso aqui quando sua vez estiver chegando.` }];
+}
 function filaAgora() {
     if (!horarioDoDia(S.bar, hoje()).aberto) return [{ t: 'Hoje a barbearia não abre. Quer marcar pra outro dia?' }];
-    const P = planoBalcao(), res = [];
-    for (const b of ativosB()) { const pb = P.barb[b.id]; if (!pb) continue; let x = Math.max(pb.livre, pb.ultimaFila);
-      for (const bl of pb.blocos.slice().sort((p, q) => p.ini - q.ini)) { if (bl.fim <= x) continue; if (x + 30 <= bl.ini) break; x = Math.max(x, bl.fim); } res.push({ b, x }); }
+    const P = planoBalcao(), res = livresFila();
     if (!res.length) return [{ t: 'Agora a barbearia está fechada. Quer marcar pra outro dia?' }];
-    res.sort((p, q) => p.x - q.x); W.fila = res[0];
+    W.fila = res[0];
     zLog(`Olhou o Balcão: <b>${P.fila.length} na fila</b>. ${res.map(r => `${esc(curto(r.b.nome))} livre ~${toHM(r.x)}`).join(' · ')}.`);
     const pronto = res[0].x - P.agora <= 10; if (W.d) W.d.ofFila = true;
     return [{ t: `${pronto ? `Agora está tranquilo. Com o ${curto(res[0].b.nome)} dá pra cortar já.` : `Agora tem ${P.fila.length ? `${P.fila.length} ${P.fila.length > 1 ? 'pessoas' : 'pessoa'} na fila` : 'movimento'}.`}\n${res.map(r => `${curto(r.b.nome)}: livre por volta das *${toHM(r.x)}*`).join('\n')}\n\nQuer que eu te coloque na fila?` }];
@@ -5300,7 +5414,8 @@ async function zResponde(txt) {
     return perguntaAoDono(txt);
   }
   const sl = slotsDaFrase(txt); { const j2 = PASSOS.includes(W.etapa) && somaServ(D.s, txt); if (j2) sl.s = j2; }
-  if (D.ofFila) { delete D.ofFila; if (ehConfirma(txt) && !/^nao\b/.test(t) || /coloca|entrar|quero/.test(t)) { if (sl.s) D.s = sl.s; W.etapa = 'filaServ'; return D.s ? zResponde(D.s.nome) : [{ t: 'Certo. Qual serviço?', bt: servOpcoes(), titulo: 'Ver serviços' }]; } if (/^nao\b/.test(t)) return [{ t: 'Sem problema. Se quiser marcar um horário, é só me dizer.' }]; }
+  if (D.ofFila && (sl.hora || sl.data && sl.data !== hoje() || /\b(marc|agend)\w*/.test(t) && !/\bfila\b/.test(t))) delete D.ofFila; // respondeu pedindo horário, não a fila
+  if (D.ofFila) { delete D.ofFila; if (sl.b) D.filaB = sl.b; if (ehConfirma(txt) && !/^nao\b/.test(t) || /coloca|entrar|quero/.test(t)) { if (sl.s) D.s = sl.s; W.etapa = 'filaServ'; return D.s ? zResponde(D.s.nome) : [{ t: 'Certo. Qual serviço?', bt: servOpcoes(), titulo: 'Ver serviços' }]; } if (/^nao\b/.test(t)) return [{ t: 'Sem problema. Se quiser marcar um horário, é só me dizer.' }]; }
   if (/\b(quanto tempo|demora|leva quanto|duracao)\b/.test(t) && sl.s) return [{ t: `${sl.s.nome} leva ${tempoTxt(+sl.s.duracao || 30)}.${PASSOS.includes(W.etapa) ? '' : ' Quer marcar?'}` }];
   if (/\bmais (barat|em conta)/.test(t)) { const l = ativosS().slice().sort((a, b) => a.preco - b.preco).slice(0, 3); return [{ t: `Os mais em conta:\n${l.map(x => `${x.nome}: *${brl(x.preco)}*`).join('\n')}` }]; }
   if (/\b(espera|fila|demora|tem gente|ta cheio|esta cheio|movimento)\b/.test(t) && !/\b(marc|agend)|coloca|entrar na fila|me poe/.test(t)) return filaAgora();
@@ -5323,12 +5438,12 @@ async function zResponde(txt) {
   if (W.etapa === 'filaServ') {
     const s = sl.s || ativosS().find(x => norm(x.nome) === t);
     if (!s) return [{ t: svDaFrase.opcoes ? `Qual deles? ${listaE(svDaFrase.opcoes.map(x => `*${x.nome}*`))}` : 'Qual serviço?', bt: servOpcoes(), titulo: 'Ver serviços' }];
-    D.s = s; if (nomeCli()) { const pos = await zFila(nomeCli()); W.etapa = 'inicio'; return [{ t: `Pronto, ${prim(nomeCli())}! Você é o *${pos.n}º da fila* com ${curto(barb(pos.bid).nome)}. Sua vez deve ser por volta das *${toHM(pos.t)}*. Te aviso aqui quando sua vez estiver chegando.` }]; }
+    D.s = s; if (nomeCli()) return poeNaFila(nomeCli());
     W.etapa = 'filaNome'; return [{ t: `*${s.nome}*. Qual seu nome?` }];
   }
   if (W.etapa === 'filaNome') {
-    const nome = txt.trim().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()), pos = await zFila(nome); W.etapa = 'inicio';
-    return [{ t: `Pronto, ${prim(nome)}! Você é o *${pos.n}º da fila* com ${curto(barb(pos.bid).nome)}. Sua vez deve ser por volta das *${toHM(pos.t)}*. Te aviso aqui quando sua vez estiver chegando.` }];
+    const nome = txt.trim().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+    return poeNaFila(nome);
   }
   if (W.etapa === 'nome' && !sl.s && !sl.hora && !sl.data) {
     { const nm = nomeDaFrase(txt); if (nm) { D.nome = nm; return pedeNomeOuConfirma(D); } }
@@ -5338,10 +5453,12 @@ async function zResponde(txt) {
   }
   if (W.etapa === 'confirma') {
     { const nm = nomeDaFrase(txt); if (nm) { D.nome = nm; return pedeNomeOuConfirma(D); } }
-    if (/\b(mudar|outro|outra|trocar)\b/.test(t) || sl.hora || sl.data) { Object.assign(D, sl.data ? { data: sl.data } : {}, sl.hora ? { hora: sl.hora } : { hora: sl.b || (sl.data && !/\bhora/.test(t)) ? D.hora : '' }, sl.per ? { per: sl.per } : {}, sl.b ? { b: sl.b } : {}, sl.s ? { s: sl.s } : {}); return seguirMarcacao(D); }
-    if (sl.b || sl.s) { Object.assign(D, sl.s ? { s: sl.s } : {}, sl.b ? { b: sl.b } : {}); return seguirMarcacao(D); }
+    const igual = ehConfirma(txt) && !/^nao\b|\?|\b(mudar|outro|outra|trocar)\b/.test(norm(txt)) && (!sl.hora || sl.hora === D.hora) && (!sl.data || sl.data === D.data) && (!sl.b || sl.b === D.bReal) && (!sl.s || sl.s.id === D.s.id) && (!sl.per || noPeriodo(D.hora, sl.per)); // repetiu o mesmo do resumo: é um sim
+    if (!igual && (/\b(mudar|outro|outra|trocar)\b/.test(t) || sl.hora || sl.data)) { Object.assign(D, sl.data ? { data: sl.data } : {}, sl.hora ? { hora: sl.hora } : { hora: sl.b || (sl.data && !/\bhora/.test(t)) ? D.hora : '' }, sl.per ? { per: sl.per } : {}, sl.b ? { b: sl.b } : {}, sl.s ? { s: sl.s } : {}); return seguirMarcacao(D); }
+    if (!igual && (sl.b || sl.s)) { Object.assign(D, sl.s ? { s: sl.s } : {}, sl.b ? { b: sl.b } : {}); return seguirMarcacao(D); }
     if (/^nao\b/.test(t)) { D.hora = ''; W.etapa = 'hora'; return [{ t: NAO_CONFIRMOU }]; }
     if (!ehConfirma(txt)) return [{ t: 'Posso confirmar esse horário? Responda sim ou não.' }];
+    if (foraDoResumo(D)) return pedeNomeOuConfirma(D); // mudou alguma coisa: mostra de novo antes de marcar
     await zMarca(); const d = { ...D }; W.etapa = 'inicio'; W.d = { linkOfer: true };
     const velho = d.remarcarId && S.ags.find(x => x.id === d.remarcarId);
     if (velho) { await cancelaZap(velho, true); return [{ t: `*Pronto, ${prim(d.nome)}!* Mudei seu horário:\n\n${linhasAg(d.s, d.bReal, d.data, d.hora)}\n\nO de ${rotDia(velho.data).toLowerCase()} às ${velho.hora} foi desmarcado.` }]; }
@@ -5594,10 +5711,10 @@ function saudacaoZap(link) {
 // o cliente cumprimentou no meio da conversa ("boa tarde, quero marcar amanhã"): ela sempre devolve o cumprimento antes de responder
 const cumprimentou = t => /^\W*(oi+e?|ola|opa|eae|e ai|salve)\b/.test(norm(t).trim()) || /\b(bom dia|boa tarde|boa noite)\b/.test(norm(t).slice(0, 60));
 // a última coisa que ela disse já encerrou o assunto (confirmou, mudou, desmarcou, lembrou, agradeceu): não espera resposta
-const FECHOU = /^(confirmado\b|horario confirmado|pronto, .*(mudei|desmarquei)|prontinho, .*mudei|pronto, desmarquei|tudo certo\b|.*horario foi marcado pelo site|seu horario ja esta marcado|oi, .*lembrete:|eu que agradeco|.*obrigada pela sua visita|sem problema\b|certo, seu horario continua marcado|combinado! qualquer coisa|vou confirmar essa informacao com a equipe e te respondo aqui\.$|confirmei aqui\b)/;
+const FECHOU = /^(confirmado\b|pronto, .*da fila|voce ja esta na fila|horario confirmado|pronto, .*(mudei|desmarquei)|prontinho, .*mudei|pronto, desmarquei|tudo certo\b|.*horario foi marcado pelo site|seu horario ja esta marcado|oi, .*lembrete:|eu que agradeco|.*obrigada pela sua visita|sem problema\b|certo, seu horario continua marcado|combinado! qualquer coisa|vou confirmar essa informacao com a equipe e te respondo aqui\.$|confirmei aqui\b)/;
 const jaFechou = t => !/\?\s*$/.test(String(t || '')) && FECHOU.test(norm(String(t || '')).replace(/[*_]/g, '').replace(/\s+/g, ' ').trim());
 // o cliente só disse "certo", "ok", "sim", "👍" (sem pedir nada)
-const soCerto = t => { const x = norm(t).replace(/[^a-z0-9?\[\] ]/g, ' ').replace(/\s+/g, ' ').trim(); return !x ? /[\p{Extended_Pictographic}]/u.test(String(t)) : /^((sim|s|ok|okay|oks|certo|certinho|ta|ta certo|ta bom|ta ok|tudo certo|tudo bem|beleza|blz|bele|isso|isso mesmo|perfeito|combinado|fechado|fechou|show|top|massa|otimo|ta otimo|confirmado|confirmo|confirma|pode ser|pode|entendi|joia|bom|bia|amem|ate mais|ate la|ate|estarei ai|vou sim)( |$))+$/.test(x); };
+const soCerto = t => { const x = norm(t).replace(/[^a-z0-9?\[\] ]/g, ' ').replace(/\s+/g, ' ').trim(); return !x ? /[\p{Extended_Pictographic}]/u.test(String(t)) : /^((sim|s|ok|okay|oks|certo|certinho|ta|ta certo|ta bom|ta ok|tudo certo|tudo bem|beleza|blz|bele|isso|isso mesmo|perfeito|combinado|fechado|fechou|show|top|massa|otimo|ta otimo|confirmado|confirmo|confirma|pronto|pode ser|pode|entendi|joia|bom|bia|amem|ate mais|ate la|ate|estarei ai|vou sim)( |$))+$/.test(x); };
 const soObrigado = t => /^(ok |ta |certo |beleza |blz )?(muito |mt )?(obrigad[oa]|brigad[oa]|obg|valeu|vlw|agradeco)( (bia|viu|moca|querida|demais|mesmo))?$/.test(norm(t).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim());
 const cumprimento = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
 function comEducacao(txt, r, nome = '') {
@@ -5767,7 +5884,7 @@ function nomeRepetido(nome) {
   const nn = norm(nome).trim(), soPrimeiro = !nn.includes(' ');
   return S.clientes.find(c => (!c.tel || telLimpo(c.tel) !== telC) && (norm(c.nome).trim() === nn || (soPrimeiro && norm(prim(c.nome)) === nn))) || null;
 }
-const ehConfirma = t => { const x = norm(t).trim(); return /^(sim|s|nao|não|pode|pode sim|pode marcar|confirm\w*|isso|fechado|fechou|ok|okay|beleza|blz|bora|pode ser|marca|marque|quero|perfeito|certo|ta certo|ta bom|tá bom|show|combinado|massa|top|demorou|agendar?|marcar?|isso mesmo|ta otimo)\b/.test(x) || /^(👍|✅|👌|🤝|🙏)/.test(String(t).trim()); };
+const ehConfirma = t => { const x = norm(t).trim(); return /^(sim|s|nao|não|pode|pode sim|pode marcar|confirm\w*|isso|fechado|fechou|ok|okay|beleza|blz|bora|pode ser|marca|marque|quero|perfeito|certo|ta certo|ta bom|tá bom|show|combinado|massa|top|demorou|pronto|so confirm\w*|agendar?|marcar?|isso mesmo|ta otimo)\b/.test(x) || /^(👍|✅|👌|🤝|🙏)/.test(String(t).trim()); };
 // completa o rascunho com o que a própria assistente escreveu no último resumo ("Corte com o Hugo hoje às 18:30. Posso confirmar?")
 function rascDoResumo(r, t) {
   if (!t || jaFechou(t) || /já tem horário|^vou confirmar essa/i.test(t) || !/confirm|confere|certo\?|pode ser\?|fechado/i.test(t)) return r;
@@ -5802,7 +5919,7 @@ const FALA_DE_VAGA = /\b(qual|que|quais|pra qual|para qual)\b.{0,30}\b(dia|horar
 const PROMETE = /\b(estes|esses|estas|essas|seguintes?|abaixo|a seguir)\b|\b(opcoes|lista|tabela)\b|:\s*$/;
 function rascDeD(D) { return { ...(D.s ? { servicoId: D.s.id } : {}), ...(D.b ? { barbeiroId: D.b } : {}), data: D.data || '', hora: D.hora || '', per: D.per || '', ...(D.nome ? { nome: D.nome } : {}), ...(D.remarcarId ? { remarcarId: D.remarcarId } : {}) }; }
 async function passo(rasc, txt = '', frase = '') {
-  const D = { ...(W.d || {}), linkOfer: true, s: svDe(rasc.servicoId), b: barbIA(rasc.barbeiroId) || '', data: dataIA(rasc.data) || '', hora: horaIA(rasc.hora) || '', per: rasc.per || '', nome: (rasc.nome || (rasc.outra || W.d?.outra ? '' : nomeCli())).trim(), remarcarId: rasc.remarcarId || '', jaTem: '', oferta: '', cedo: !!rasc.cedo, semana: /semana que vem|proxima semana/.test(norm(txt)) || !!W.d?.semana, outra: !!(rasc.outra || W.d?.outra) }; delete rasc.cedo;
+  const D = { ...(W.d || {}), linkOfer: true, s: svDe(rasc.servicoId), b: barbIA(rasc.barbeiroId) || '', data: dataIA(rasc.data) || '', hora: horaIA(rasc.hora) || '', per: rasc.per || '', nome: (rasc.nome || (rasc.outra || W.d?.outra ? '' : nomeCli())).trim(), remarcarId: rasc.remarcarId || '', jaTem: '', oferta: '', ofFila: false, cedo: !!rasc.cedo, semana: /semana que vem|proxima semana/.test(norm(txt)) || !!W.d?.semana, outra: !!(rasc.outra || W.d?.outra) }; delete rasc.cedo;
   const pedida = D.hora; if (pedida) D.ultPed = pedida;
   if (D.remarcarId) { const a = S.ags.find(x => x.id === D.remarcarId); if (a) { D.s ||= svDe((a.servicos || []).map(x => x.id).join('+')); D.b ||= a.barbeiroId; D.nome ||= a.clienteNome; } }
   svDaFrase.opcoes = null; if (!D.s && txt) svDaFrase(txt);
@@ -5827,7 +5944,7 @@ function sistemaSabe(t) {
   if (/^\?+$|^(alguem|tem alguem)( por)? ai\W*$|\bo de sempre\b|\bdesconto\b|\bhorrivel\b|\bpessim|\btorto\b|nao gostei|ficou (ruim|feio|mal|errado)|decepcion|reclamar|\bfalar (com|c) |mais barat|mais em conta/.test(x) && !(x === '?' && PASSOS.includes(W.etapa))) return true;
   if (/\blink\b/.test(x) && !/nao (abr|consegui|funcion|deu)|pelo link/.test(x)) return true;
   if (/\bnao (vou|vai|consigo|consegui|posso|poderei|da)\b.{0,14}\b(ir|comparecer|poder|dar|mais)\b|\bimprevisto\b/.test(x) && !PASSOS.includes(W.etapa) && agsDoCliente().prox.length) return true;
-  if (/\bagora\b/.test(x) && /cort|atend|livre|vaga|ir ai|passar|da pra/.test(x) && !PASSOS.includes(W.etapa)) return true;
+  if (/\bagora\b/.test(x) && !AGORA_PER.test(x) && /cort|atend|livre|vaga|ir ai|passar|da pra/.test(x) && !PASSOS.includes(W.etapa)) return true;
   if (/\b(quanto tempo|demora|leva quanto)\b/.test(x) && slotsDaFrase(t).s) return true;
   if (/promoc|combo|pacote/.test(x) || x.split(/\s+/).length > 10) return false;
   const n = TEMAS.filter(q => q.test(x)).length; if (n !== 1) return false;
@@ -5851,7 +5968,9 @@ function puxaOutra(r, d) {
 }
 // o cliente perguntou do horário que ele já tem
 function respMeuHorario(txt) {
-  const x = norm(txt); if (!/\b(meu|minha) (horario|agendamento|corte|marcacao)\b.{0,20}\b(marcad|confirmad|certo|que horas|quando|qual|ta de pe|e que)|(que horas|qual|quando|ver|qual e).{0,12}\b(meu|minha) (horario|agendamento|corte)|tenho (algum )?horario marcado|(to|estou|ficou) (marcad|agendad)/.test(x) || /\b(mudar|trocar|remarc|desmarc|cancel)/.test(x)) return null;
+  const x = norm(txt);
+  if (!PASSOS.includes(W.etapa) && /\bconfirm\w* (pra mim )?(o |a |meu |minha |esse )*(horario|agendamento|hora)\b/.test(x)) { const p = agsDoCliente().prox; if (p.length === 1) return [{ t: jaMarcadoTxt(p[0]) }]; }
+  if (!/\b(meu|minha) (horario|agendamento|corte|marcacao)\b.{0,20}\b(marcad|confirmad|certo|que horas|quando|qual|ta de pe|e que)|(que horas|qual|quando|ver|qual e).{0,12}\b(meu|minha) (horario|agendamento|corte)|tenho (algum )?horario marcado|(to|estou|ficou) (marcad|agendad)/.test(x) || /\b(mudar|trocar|remarc|desmarc|cancel)/.test(x)) return null;
   const m = agsDoCliente().prox; if (!m.length) return [{ t: 'Não achei horário marcado no seu número. Quer marcar um?' }];
   return [{ t: m.length === 1 ? jaMarcadoTxt(m[0]) : `Você tem ${m.length} horários marcados:\n\n${m.slice(0, 6).map(a => `${diaZap(a.data)[0].toUpperCase() + diaZap(a.data).slice(1)} às *${a.hora}* com ${curto(barb(a.barbeiroId)?.nome || '')}`).join('\n')}` }];
 }
@@ -5877,6 +5996,8 @@ async function zIA(txt, hist, rasc0, forca = false) {
   const primeiroH = MAIS_CEDO.test(xt) && !(W.etapa === 'hora' && !/primeir|qual/.test(xt));
   const outroDia = /outr[oa] dia|(mudar|trocar) (de |o )?dia/.test(xt) && !sl.data, outroB = /outr[oa] (barbeiro|pessoa|profissional)|(mudar|trocar) (de |o )?barbeiro/.test(xt) && !sl.b;
   const poe = (r) => { if (primeiroH) r.cedo = true; if (outroDia) { r.data = ''; r.hora = ''; if (W.d) { W.d.data = ''; W.d.pedeDia = true; } } if (outroB) { r.barbeiroId = ''; r.hora = ''; if (W.d) { W.d.b = ''; W.d.viu = null; } } if (nmF) { r.nome = nmF; r.sobrenomeOk = true; } if (sl.s) r.servicoId = sl.s.id; if (sl.b) r.barbeiroId = sl.b; if (sl.data) { if (sl.data !== dataIA(r.data) && !sl.hora && !ehResumo(ultBot)) r.hora = ''; r.data = sl.data; } if (sl.per) { r.per = sl.per; if (!sl.hora) r.hora = ''; } if (sl.hora) r.hora = sl.hora; };
+  // repetiu o mesmo que está no resumo ("pronto, só confirma que é com o Cássio"): é um sim
+  const simIgual = rasc0.visto && rasc0.visto === chaveR(rasc0) && ehConfirma(txt) && !disseNao && !/\?/.test(txt) && !outroDia && !outroB && !nmF && (() => { const v = { ...rasc0 }; poe(v); return chaveR(v) === rasc0.visto; })();
   // ela perguntou "manter ou trocar?"
   if (rasc0.jaTem) {
     const a = S.ags.find(x => x.id === rasc0.jaTem);
@@ -5884,7 +6005,7 @@ async function zIA(txt, hist, rasc0, forca = false) {
     if (a && (/\b(troc\w*|muda\w*)\b/.test(xt) || sl.hora)) { const r = { ...rasc0, remarcarId: a.id, hora: rasc0.barbeiroId === a.barbeiroId ? '' : rasc0.pedida || '' }; delete r.jaTem; poe(r); return passo(r, txt, r.hora ? '' : `Certo, vamos mudar o das ${a.hora}. `); }
   }
   // resposta direta à pergunta que o sistema fez ("Hugo", "amanhã", "15h", "quais horários"): nem precisa da IA
-  if (PASSOS.includes(W.etapa) && !OUTRO_ASSUNTO.test(xt) && !naoSabe(txt)) {
+  if (!simIgual && PASSOS.includes(W.etapa) && !OUTRO_ASSUNTO.test(xt) && !naoSabe(txt)) {
     if (W.etapa === 'confirma' && disseNao && !temSl) { const r = { ...rasc0, hora: '', visto: '' }; W.ia = r; W.d = { ...W.d, hora: '' }; W.etapa = 'hora'; return [{ t: NAO_CONFIRMOU }]; }
     if (/^(deixa pra la|esquece|desisto|nao quero mais|depois eu vejo|deixa quieto)/.test(xt)) { W.ia = null; W.d = { linkOfer: true }; W.etapa = 'inicio'; return [{ t: 'Sem problema. Se precisar, é só chamar.' }]; }
     if (W.etapa === 'barbeiro' && !sl.b && /^(tanto|qualquer|nao tenho preferencia|voce escolhe|o que tiver)/.test(xt)) { const r = { ...rasc0, barbeiroId: 'qualquer' }; return passo(r, txt); }
@@ -5916,6 +6037,7 @@ async function zIA(txt, hist, rasc0, forca = false) {
   // a conversa precisa começar com o cliente
   while (conteudo.length && conteudo[0].role !== 'user') conteudo.shift();
   let bruto;
+  if (simIgual) jaMarca = true;
   if (rasc0.visto && rasc0.visto === chaveR(rasc0) && !temSl && !disseNao && ehConfirma(txt) && curtaM && !OUTRO_ASSUNTO.test(xt)) jaMarca = true; // disse sim pro resumo
   if (jaMarca) bruto = JSON.stringify({ resposta: '', acao: 'agendar' });
   else try { bruto = await iaChama(chave, sistema, conteudo, IA_SCHEMA); }
@@ -5953,14 +6075,14 @@ async function zIA(txt, hist, rasc0, forca = false) {
   }
   if (j.acao === 'cancelar_rascunho') { W.ia = null; W.d = { linkOfer: true }; W.etapa = 'inicio'; return [{ t: resposta || 'Sem problema! Se precisar, é só chamar 💈' }]; }
   if (j.acao === 'perfume') { if (W.real) W.handoff = 'Pediu pra separar perfume: ' + (j.motivo || txt); zLog('<b>Pedido de perfume</b> avisado pro balcão.', 'ok'); return [{ t: resposta || 'Separei pra você! O pessoal deixa no balcão 🙌' }]; }
+  // pediu horário marcado (dia, hora, período, "marcar"): não é fila, mesmo que a IA ache que é
+  if (j.acao === 'fila' && !/\bfila\b|sem marcar|ordem de chegada/.test(xt) && (sl.hora || sl.data || sl.per || /\b(marc|agend|horario)/.test(xt))) j.acao = 'nenhuma';
   if (j.acao === 'fila') {
     const nome = (rasc.nome || W.real?.cliNome || '').trim();
     const sv = svDe(rasc.servicoId); if (!sv) return [{ t: 'Certo. Qual serviço?', bt: servOpcoes(), titulo: 'Ver serviços' }];
     W.d = { ...(W.d || {}), s: sv };
     if (!nome) return [{ t: resposta || 'Certo. Qual seu nome pra eu te colocar na fila?' }];
-    const P = planoBalcao(), res = ativosB().map(b => { const pb = P.barb[b.id]; return { b, x: Math.max(pb.livre, pb.ultimaFila || 0) }; }).sort((p, q) => p.x - q.x);
-    W.fila = res[0]; const pos = await zFila(nome); W.ia = null;
-    return [{ t: `Pronto, ${prim(nome)}! Você é o *${pos.n}º da fila* com ${curto(barb(pos.bid).nome)}. Sua vez deve ser por volta das *${toHM(pos.t)}*. Te aviso aqui quando sua vez estiver chegando.` }];
+    if (sl.b) W.d.filaB = sl.b; return poeNaFila(nome);
   }
   // desmarcar um horário que o cliente já tem: pergunta antes e só cancela depois do "sim"
   const meus = agsDoCliente().prox;
@@ -6014,6 +6136,7 @@ async function zIA(txt, hist, rasc0, forca = false) {
     if (!ok) return passo(rasc, txt);
     Object.assign(W.d, { s, data, hora: ok.h, bReal: ok.b, nome, b: bid });
     const velho = rasc.remarcarId && S.ags.find(x => x.id === rasc.remarcarId);
+    if (foraDoResumo(W.d)) { rasc.visto = ''; return passo(rasc, ''); } // mudou alguma coisa: mostra de novo antes de marcar
     await zMarca(); const d9 = { ...W.d }; W.ia = null; W.etapa = 'inicio'; W.d = {};
     if (velho) { await cancelaZap(velho, true); return [{ t: `Prontinho, ${prim(nome)}! ✅ Mudei seu horário pra ${rotDia(data).toLowerCase()} às *${ok.h}* com ${curto(barb(ok.b).nome)} (${s.nome}). O de ${rotDia(velho.data).toLowerCase()} às ${velho.hora} foi desmarcado.` }]; }
     const end = S.bar.endereco || '';
@@ -6055,6 +6178,7 @@ async function zMarca() {
       servicos: (D.s.itens || [D.s]).map(x => ({ id: x.id, nome: x.nome, preco: +x.preco || 0, duracao: +x.duracao || dur })), valor: +D.s.preco || 0, slots, status: 'confirmado', origem: 'whatsapp', criadoEm: new Date().toISOString(), criadoPor: 'assistente' } }];
     if (novoCli) ops.push({ op: 'set', col: 'clientes', id: novoCli, data: { nome: D.nome, tel: telLimpo(tel), visitas: 0, totalGasto: 0, selos: 0, criadoEm: hoje(), origem: 'whatsapp' } });
     cel.forEach((h, i) => ops.push({ op: 'set', col: 'slots', id: slots[i], data: { data: D.data, hora: h, barbeiroId: D.bReal, agId: id } }));
+    { const f = D.data === hoje() && !D.outra && naFilaDoTel(); if (f && f.por === 'assistente' && !f.fica) ops.push({ op: 'set', col: 'fila', id: f.id, merge: true, data: { status: 'saiu', saiuEm: agoraISO(), motivoSaida: 'Marcou horário pelo WhatsApp' } }); }
     await DB.batch(ops);
   }
   if (W.real) avisoMarcouZap(D);
@@ -6094,7 +6218,7 @@ async function zFila(nome) {
   const x = W.fila || { b: ativosB()[0], x: agoraMin() };
   const s = W.d?.s || null, n = planoBalcao().fila.filter(f => f.barbeiroId === x.b.id).length + 1;
   if (zapGrava() || W.real) await DB.add('fila', { data: hoje(), nome, tel: W.real?.tel || '', barbeiroId: x.b.id, servicos: s ? [{ id: s.id, nome: s.nome, preco: +s.preco || 0, duracao: +s.duracao || 30 }] : [], duracao: s ? +s.duracao || 30 : 30, valor: s ? +s.preco || 0 : 0,
-    status: 'esperando', ordem: Date.now(), chegada: hhmm(), chegadaEm: agoraISO(), por: 'assistente', origem: 'whatsapp' });
+    status: 'esperando', ordem: Date.now(), chegada: hhmm(), chegadaEm: agoraISO(), por: 'assistente', origem: 'whatsapp', fica: false }); // ainda não está aqui: sem isso o balcão mostrava "Chegou" e a Bia não avisava a vez dele
   zLog(`<b>Colocou ${esc(nome)} na fila</b> do Balcão (${n}º com ${esc(curto(x.b.nome))}, ~${toHM(x.x)}). Avisa no WhatsApp quando a vez estiver chegando.`, 'ok');
   return { n, bid: x.b.id, t: x.x };
 }
@@ -6495,7 +6619,7 @@ function quandoTxt(d) { const h = hoje(); return d === h ? 'hoje' : d === addDay
 function msgAviso(tipo, x) {
   const b = S.barbeiros.find(y => y.id === x.barbeiroId), pn = b ? curto(b.nome).split(' ')[0] : '', serv = (x.servicos || []).map(s => s.nome).join(' + ') || 'Corte';
   if (tipo === 'ag') return { para: x.barbeiroId || 'barbeiros', tag: 'ag-' + x.id, url: './?ir=agenda', titulo: `✂️ ${pn ? pn + ', cliente' : 'Cliente'} novo pra você`, texto: `${x.clienteNome} · ${serv} · ${quandoTxt(x.data)} às ${x.hora}${x.origem === 'online' ? ' · marcou pelo link' : ''}${x.status === 'pendente' ? ' (falta confirmar)' : ''}` };
-  return { para: x.barbeiroId || 'barbeiros', tag: 'fl-' + x.id, url: './?ir=balcao', titulo: `💈 ${pn ? pn + ', chegou' : 'Chegou'} cliente pra você`, texto: `${x.nome} · ${serv} · ${x.fica === false && x.voltaAs ? 'volta às ' + x.voltaAs : 'esperando no salão'}` };
+  return { para: x.barbeiroId || 'barbeiros', tag: 'fl-' + x.id, url: './?ir=balcao', titulo: x.origem === 'whatsapp' && x.fica === false ? `💈 ${pn ? pn + ', cliente' : 'Cliente'} na sua fila pelo WhatsApp` : `💈 ${pn ? pn + ', chegou' : 'Chegou'} cliente pra você`, texto: `${x.nome} · ${serv} · ${x.fica === false && x.voltaAs ? 'volta às ' + x.voltaAs : x.fica === false ? 'ainda não chegou' : 'esperando no salão'}` };
 }
 function dispararAvisos(tipo, arr) {
   if (DB.modo !== 'firebase' || !S.acesso) return;
@@ -6690,14 +6814,14 @@ ACT.trocarPin = async () => {
 
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window._installEvt = e; if (S.view === 'mais') render(); });
 try { if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
-// Atualização: confere a cada 2 minutos (e ao voltar pro app) se saiu versão nova.
+// Atualização: confere a cada 20 segundos com a tela aberta (e ao voltar pro app) se saiu versão nova.
 // Aparece o botão "Atualizar agora": atualiza na hora, sem sair do sistema (continua logado e na mesma tela).
 // Se ninguém estiver mexendo (tela parada sem nada aberto), atualiza sozinho.
 const VER_ATUAL = (import.meta.url.match(/[?&]v=(\d+)/) || [])[1];
 let _verChecado = 0, _verNova = null, _mexeu = Date.now();
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { _mexeu = Date.now(); }, { passive: true }));
 async function checaVersao(forcar) {   // true = conseguiu conferir
-  if (!VER_ATUAL || location.protocol === 'file:' || (!forcar && Date.now() - _verChecado < 60e3)) return; _verChecado = Date.now();
+  if (!VER_ATUAL || location.protocol === 'file:' || (!forcar && Date.now() - _verChecado < 15e3)) return; _verChecado = Date.now();
   try {
     const t = await (await fetch('index.html?nc=' + Date.now(), { cache: 'no-store' })).text();
     const v = (t.match(/app\.js\?v=(\d+)/) || [])[1];
@@ -6729,7 +6853,7 @@ setTimeout(checaVersao, 4000);
 window.HRLoja?.situacao?.({ ver: VER_ATUAL || '', procura: async () => { if (!await checaVersao(true)) throw Error('sem resposta'); if (!_verNova) return false; atualizarAgora(); return true; } });   // selo da HR com a versão (kit/loja)
 // mostra quando o sistema acabou de atualizar (sozinho ou pelo botão), pra todo mundo saber que está na versão nova
 setTimeout(() => { try { const vv = LS.getItem('bb_ver_vista'); if (VER_ATUAL && vv && +VER_ATUAL > +vv) toast(`Sistema atualizado ✓ versão ${VER_ATUAL}`, 'ok'); if (VER_ATUAL) LS.setItem('bb_ver_vista', VER_ATUAL); } catch {} }, 2500);
-setInterval(() => checaVersao(), 2 * 60e3);
+setInterval(() => { if (document.visibilityState === 'visible' || Date.now() - _verChecado > 2 * 60e3) checaVersao(); }, 20e3); // na tela: 20 s; escondido: 2 min
 // programa do Windows: quando sai versão nova do próprio programa, ele mesmo baixa e instala por cima (sem perder o login)
 if (window.desktop?.programa) {
   const avisa = d => {
@@ -6759,25 +6883,10 @@ boot();
 setTimeout(() => linkAgendaZap().catch(() => {}), 6000); setInterval(() => linkAgendaZap().catch(() => {}), 31 * 60e3);
 
 // ======================================================= FUNÇÕES, PEDIDO À HR SMART E "TÁ RESOLVIDO" (Padrão HR 50 e 51)
-// ======================================================= TEMA DE NATAL (kit/natal): o dono liga ou desliga; agendamento e cartão acompanham
-function aplicaNatal() {
-  const on = S.bar.natal === true, k = on + '|' + (S.bar.logo || '');
-  if (!window.hrNatal || S._natalK === k) return;
-  S._natalK = k; hrNatal.aplica(on, { logo: S.bar.logo || 'icons/icon-192.png', nome: S.bar.nome, cor: S.bar.cor || COR_PADRAO, onde: 'painel' });
-}
-function natalPergunta() {
-  if (!dono() || S.bar.natalPerguntado || !window.hrNatal || !hrNatal.epoca()) return '';
-  return `<label class="hr-chave-l natal-l"><span>🎄 <b>Tema de Natal</b><small>Luzinhas e "Feliz aniversário, Jesus!" · <button type="button" class="natal-q-v" data-act="natalVer">ver como fica</button> · <button type="button" class="natal-q-v" data-act="natalNao">agora não</button></small></span><input type="checkbox" class="hr-chave" data-in="natalSw" aria-label="Tema de Natal"></label>`;
-}
-async function salvaNatal(liga) {
-  try { await DB.saveBar({ natal: liga, natalPerguntado: true }); } catch (e) { return toast('Não salvou: ' + (e.message || e), 'erro'); }
-  S.bar = { ...S.bar, natal: liga, natalPerguntado: true }; S._natalK = null; render();
-  toast(liga ? '🎄 Tema de Natal ligado' : 'Tema de Natal desligado', 'ok');
-}
-ACT.natalSim = () => salvaNatal(true);
-ACT.natalNao = () => salvaNatal(false);
-ACT.natalVer = () => { hrNatal.preview({ logo: S.bar.logo || 'icons/icon-192.png', nome: S.bar.nome, cor: S.bar.cor || COR_PADRAO }); if (S.bar.natal !== true) setTimeout(() => { if (S.bar.natal !== true) $('#hrnLuzes')?.remove(); S._natalK = null; }, 9000); };
-IN.natalSw = el => salvaNatal(el.checked);
+// ======================================================= NATAL E ANO NOVO (kit/natal): o dono liga ou desliga no fim dos Ajustes; agendamento e cartão acompanham
+const NT = window.hrNatalChave && hrNatalChave({ le: () => S.bar?.natal, leAno: () => S.bar?.anonovo, dono: () => !!S.bar && dono() && !$('#app').hidden, demo: DB.modo === 'demo',
+  opc: () => ({ logo: S.bar.logo || 'icons/icon-192.png', nome: S.bar.nome, cor: S.bar.cor || COR_PADRAO }), salva: async (v, q) => { await DB.saveBar({ [q]: v }); S.bar = { ...S.bar, [q]: v }; }, avisa: toast,
+  texto: 'Luzinhas e a logo desejando "Feliz aniversário, Jesus!" no sistema, no agendamento e no cartão' });
 IN.fnMod = async el => {
   const id = el.dataset.m, liga = el.checked, m = MODULOS_B.find(x => x.id === id), lab = el.closest('.fn');
   lab.classList.toggle('on', liga); lab.classList.remove('liga'); void lab.offsetWidth; if (liga) lab.classList.add('liga');

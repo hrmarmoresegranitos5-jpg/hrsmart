@@ -1,5 +1,5 @@
 // Página pública: o cliente agenda sozinho pelo link (bio do Instagram / WhatsApp)
-import { DB } from './db.js?v=200';
+import { DB } from './db.js?v=201';
 import { mapaLink, intervalo, durServ, $, $$, esc, brl, parseYmd, addDays, hoje, toMin, toHM, DOW, MES, dataBonita, telLimpo, telBonito, waLink, novoId, horarioDoDia, horariosLivres, celulas, slotId, toast, LS, aplicaCor } from './core.js?v=178';
 
 import { frasesAviso, parteTxt } from './folga.js?v=1';
@@ -21,7 +21,7 @@ async function iniciar() {
   if (DB.modo === 'demo' && !(await DB.getBar())) {
     // demonstração: cria os dados de exemplo se ainda não existirem neste aparelho
     DB.user = { uid: 'demo', email: 'demo@barbearia.app', nome: window.DemoMarca.dono };
-    const { seedDemo } = await import('./seed.js?v=199'); await seedDemo();
+    const { seedDemo } = await import('./seed.js?v=200'); await seedDemo();
   }
   [P.bar,P.servicos,P.barbeiros] = await Promise.all([
     DB.getBar(), DB.query('servicos'), DB.query('barbeiros'), carregarAgora()
@@ -29,7 +29,7 @@ async function iniciar() {
   if (P.bar && !P.bar.logo && /^bittencourt/.test(bid)) P.bar.logo = 'img/logo.png';
   if (!P.bar) return erro('Barbearia não encontrada.');
   aplicaCor(P.bar.cor); poeAvisos();
-  try { window.hrNatal && hrNatal.aplica(P.bar.natal === true, { logo: P.bar.logo || 'icons/icon-192.png', nome: P.bar.nome || '', cor: P.bar.cor || '', onde: 'site' }); } catch { }
+  try { window.hrNatal && hrNatal.mostra(P.bar, { logo: P.bar.logo || 'icons/icon-192.png', nome: P.bar.nome || '', cor: P.bar.cor || '', onde: 'site' }); } catch { }
   document.title = 'Agendar · ' + P.bar.nome;
   { const mk = { nome: P.bar.nome, cidade: (P.bar.cidade || '').replace(/ - /, ' · '), logo: P.bar.logo || '' }; window.introMarca?.(mk); try { localStorage.setItem('bb_marca_' + bid, JSON.stringify(mk)); } catch {} }
   if (!P.bar.online?.ativo) return erro(`A ${esc(P.bar.nome)} não está recebendo agendamentos online agora.`, true);

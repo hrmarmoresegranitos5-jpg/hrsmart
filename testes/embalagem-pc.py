@@ -8,7 +8,7 @@ P = sys.argv[1] if len(sys.argv) > 1 else None; ruim = 0; U = 'http://127.0.0.1:
 def ok(n, c, x=''):
     global ruim; ruim += not c; print('ok  ' if c else 'ERRO', n, '' if c else x)
 MONTA = "([tipo, ings, ctx]) => { const p = S.produtos.find(x => x.monte === tipo); PCMonte.abrir(p, ctx || 'cli'); const g = p.grupos.find(g => g.opcoes.some(o => o.ing)); ings.forEach(n => document.querySelector(`[data-mais=\"${g.opcoes.findIndex(o => o.ing === n)}\"]`).click()); }"
-VIU = "() => { window._viu = 0; const e = PCCaixa.embala; if (!window._emb) { window._emb = 1; PCCaixa.embala = o => { window._viu++; return e(o); }; } }"
+VIU = "() => { window._viu = 0; const e = PCEmbala.embala; if (!window._emb) { window._emb = 1; PCEmbala.embala = o => { window._viu++; return e(o); }; } }"
 def pronto(g): g.wait_for_selector('.mt.feito .mt-pe [data-mt=ver]', timeout=9000)
 with sync_playwright() as p:
     b = p.chromium.launch()

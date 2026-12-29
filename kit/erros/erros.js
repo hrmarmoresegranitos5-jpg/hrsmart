@@ -1,4 +1,4 @@
-/* HR Smart · aviso de erros. Uma linha no <head>, antes dos outros scripts: <script src="../kit/erros/erros.js?v=1" data-app="barbearia"></script>
+/* HR Smart · aviso de erros. Uma linha no <head>, antes dos outros scripts: <script src="../kit/erros/erros.js?v=1" data-app="barbearia"></script> (sistema sem módulo: acrescentar data-v="versão")
    Quando o sistema falha no aparelho de um cliente, manda para o hrsmart-avisos: qual sistema, qual loja, em que arquivo e linha, e o tipo do aparelho.
    NUNCA manda nome, telefone, valor, o que a pessoa digitou nem texto livre: mensagem que não é do próprio navegador vai como "texto oculto".
    Internet caída, extensão do navegador e recusa de permissão não contam. O mesmo erro sai 1 vez por dia por aparelho; sem internet, espera a próxima abertura. */
@@ -36,7 +36,7 @@
     return fora ? [] : l;
   }
   var aparelho = function () { var u = navigator.userAgent; return window.desktop || window.hrDesktop ? 'programa Windows' : /iPhone|iPad/.test(u) ? 'iPhone' : /Android/.test(u) ? 'Android' : 'computador'; };
-  var versao = function () { var s = document.querySelector('script[type=module][src*="?v="]'), m = s && s.src.match(/\?v=(\d+)/); return m ? +m[1] : 0; };
+  var versao = function () { if (eu.dataset.v) return +eu.dataset.v || 0; var s = document.querySelector('script[type=module][src*="?v="]'), m = s && s.src.match(/\?v=(\d+)/); return m ? +m[1] : 0; };
   var loja = function () { if (/[?&]demo\b/.test(location.search) || window.HR_DEMO) return 'Demonstração'; return String(window.HR_LOJA || '').slice(0, 40); };
 
   function manda(o) { return fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'content-type': 'text/plain' }, body: JSON.stringify(o) }); }

@@ -72,11 +72,11 @@
     }
     function confere() {
       if (!navigator.onLine || Date.now() - visto < 6e4) return tenta(); visto = Date.now();
-      fetch('index.html?nc=' + visto, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { var m = t.match(re); if (m) { est.conferiu = 1; if (+m[1] > +o.ver) { est.nova = nova = +m[1]; est.texto = ''; } pintaSelo(est.texto); } tenta(); }).catch(function () { });
+      fetch((o.url || 'index.html') + '?nc=' + visto, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { var m = t.match(re); if (m) { est.conferiu = 1; if (+m[1] > +o.ver) { est.nova = nova = +m[1]; est.texto = ''; } pintaSelo(est.texto); } tenta(); }).catch(function () { });
     }
     setTimeout(confere, o.logo || 6000); setInterval(confere, 9e4); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { voltou = Date.now(); tocou = 0; visto = 0; } confere(); }); // voltou para o app e ainda não tocou em nada: entra na hora
     try { var k = 'hr_ver_' + o.cache, v = +localStorage.getItem(k) || 0; if (v && +o.ver > v) setTimeout(function () { faixa('hrlj-v', 'Sistema atualizado', 'Você já está na versão ' + o.ver + '.', 4000); }, 2500); localStorage.setItem(k, o.ver); } catch (e) { }
-    window.HRLoja.procura = function () { visto = 0; nova = 0; adiou = 0; try { sessionStorage.removeItem(chave); } catch (e) { } return fetch('index.html?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(re); if (m && +m[1] > +o.ver) { nova = +m[1]; vai(); return true; } return false; }); }; window.HRLoja.versao = o.ver;
+    window.HRLoja.procura = function () { visto = 0; nova = 0; adiou = 0; try { sessionStorage.removeItem(chave); } catch (e) { } return fetch((o.url || 'index.html') + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(re); if (m && +m[1] > +o.ver) { nova = +m[1]; vai(); return true; } return false; }); }; window.HRLoja.versao = o.ver;
     window.HRLoja._conf = function () { visto = 0; confere(); }; window.HRLoja._par = function () { mexeu = 0; };
   }
   window.HRLoja = { lendo: lendo, semConexao: semConexao, atualiza: atualiza, selo: selo,

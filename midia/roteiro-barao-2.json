@@ -1,0 +1,67 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+15%",
+ "tom": "+7Hz",
+ "falas": [
+  [
+   "abre",
+   "Barão Chopp Bar! Olha só como o bar vai funcionar com o sistema novo!"
+  ],
+  [
+   "duas",
+   "No notebook e no celular do garçom! Mexeu num, aparece no outro na mesma hora!"
+  ],
+  [
+   "mesas",
+   "O garçom vê todas as mesas: quem está ocupada, quanto já gastou, e há quanto tempo!"
+  ],
+  [
+   "cliente",
+   "O cliente aponta a câmera, abre o cardápio com foto, e pede sem levantar da mesa!"
+  ],
+  [
+   "libera",
+   "Celular novo na mesa? O garçom confere antes de liberar. Ninguém pede na conta dos outros!"
+  ],
+  [
+   "lanca",
+   "Prefere chamar o garçom? Ele lança o pedido na hora, e já marca de quem é!"
+  ],
+  [
+   "numero",
+   "Cliente em pé, sem mesa? Digita o número, e a comanda dele abre na hora!"
+  ],
+  [
+   "caixa",
+   "No caixa, tocou em aceitar, foi direto pro bar e pra cozinha!"
+  ],
+  [
+   "cozinha",
+   "Na cozinha, o pedido mais antigo vem primeiro, com o tempo de cada um!"
+  ],
+  [
+   "conta",
+   "Na hora de pagar, cada um paga só a sua parte!"
+  ],
+  [
+   "recebe",
+   "Pix, cartão ou dinheiro: o caixa recebe, e libera a mesa. Ninguém sai devendo!"
+  ],
+  [
+   "fecha",
+   "No fim da noite, está tudo somado, pronto pra conferir!"
+  ],
+  [
+   "dono",
+   "E o dono acompanha as vendas ali mesmo, no celular!"
+  ],
+  [
+   "passo",
+   "E o próximo passo? Mandar o valor direto pra maquininha! Me conta: qual é a sua?"
+  ],
+  [
+   "fim",
+   "Bora colocar pra funcionar? É com a Agá érre Smart!"
+  ]
+ ]
+}

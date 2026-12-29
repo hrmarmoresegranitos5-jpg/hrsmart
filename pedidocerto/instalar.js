@@ -25,6 +25,7 @@
   // cada passo mostra a mesma peça que a pessoa vai ver na tela do celular
   var linha = function (i, t) { return '<span class="in-l">' + esc(t) + ic(i) + '</span>'; }, bola = function (i) { return '<span class="in-b">' + ic(i) + '</span>'; }, botao = function (t) { return '<span class="in-t">' + esc(t) + '</span>'; };
   function passos() {
+    if (!android && !iphone) return { l: /edg\//i.test(ua) ? [['Clique nos três pontinhos', bola('pts'), 'No alto do Edge, à direita.'], ['Escolha', botao('Aplicativos'), ''], ['Clique em', botao('Instalar este site como um aplicativo'), '']] : [['Clique nos três pontinhos', bola('ptv'), 'No alto do Chrome, à direita.'], ['Escolha', botao('Transmitir, salvar e compartilhar'), ''], ['Clique em', botao('Instalar página como app'), '']], s: '' };
     if (iphone) {
       var v = +((ua.match(/Version\/(\d+)/) || [])[1] || 0), outro = /crios|fxios|edgios/i.test(ua), novo = !outro && !ipad && v >= 26, fim = [['Escolha', linha('mais', 'Adicionar à Tela de Início'), 'Não apareceu? Role para baixo ou toque em Ver mais.'], ['Confirme em', botao('Adicionar'), '']];
       if (novo) return { l: [['Toque nos três pontinhos', bola('pts'), ''], ['Toque em', linha('comp', 'Compartilhar'), '']].concat(fim), s: 'dir' };
@@ -54,8 +55,7 @@
       d.innerHTML = (fotos.length ? '<div class="in-fotos" tabindex="0" aria-label="Telas do aplicativo">' + fotos.map(function (x) { return '<figure><img alt="' + esc(x.alt) + '" src="' + esc(x.src) + '" width="585" height="1170" loading="lazy"><figcaption>' + esc(x.alt) + '</figcaption></figure>'; }).join('') + '</div>' : '') + (tx ? '<h2>Sobre o aplicativo</h2><p>' + esc(tx) + '</p>' : ''); d.hidden = false; c.classList.add('loja'); });
   }
   function pronto() {
-    if (!caixa) return; caixa.dataset.s = ''; caixa.classList.add('so'); caixa.classList.remove('loja'); caixa.classList.add('ok'); caixa.querySelector('.in-x').textContent = 'Fechar'; corpo('<span class="in-ok">' + ic('ok') + '</span><h2>Aplicativo instalado</h2><p>' + esc(op.depois || 'Procure o ícone na tela do celular e abra por ele.') + '</p>');
-  }
+    if (!caixa) return; caixa.dataset.s = ''; caixa.classList.add('so'); caixa.classList.remove('loja'); caixa.classList.add('ok'); caixa.querySelector('.in-x').textContent = 'Fechar'; corpo('<span class="in-ok">' + ic('ok') + '</span><h2>Aplicativo instalado</h2><p>' + esc(op.depois || (iphone || android ? 'Procure o ícone na tela do celular e abra por ele.' : 'Ele já abriu em uma janela própria. Da próxima vez, abra pelo ícone no menu Iniciar ou na área de trabalho.')) + '</p>'); }
   function vai(b) {
     var usa = function () { var e = evt; evt = null; ouve = null; e.prompt(); e.userChoice.then(function (r) { if (r.outcome !== 'accepted') return doAndroid(); if (!feito && caixa) { b.disabled = true; b.textContent = 'Instalando…'; setTimeout(function () { if (!feito) pronto(); }, 12000); } }).catch(function () { lista('Instale pelo menu do navegador'); }); };
     if (evt) return usa(); b.disabled = true; b.textContent = 'Preparando…'; var t = setTimeout(function () { ouve = null; lista('Instale pelo menu do navegador'); }, 5000); ouve = function () { clearTimeout(t); b.disabled = false; b.innerHTML = ic('cel') + 'Instalar'; usa(); };
@@ -84,11 +84,10 @@
     var nao = 0; try { nao = +localStorage.getItem('hrin_nao') || 0; } catch (e) { }
     if (Date.now() - nao > 12096e5) { convite = function () { setTimeout(convida, 2500); }; if (iphone || android) addEventListener('load', convite); }
   }
-  // link com ?instalar (página hrsmart.app.br/baixar): abre direto nesta tela; no computador, mostra a faixa assim que o navegador deixar
+  // link com ?instalar (página hrsmart.app.br/baixar): abre direto nesta tela; no computador também, com o botão ou o caminho no menu
   if (/[?&]instalar\b/.test(location.search) && !/[?&]demo\b/.test(location.search) && window.top === window && !noApp()) {
     if (!preso) try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])instalar\b(=[^&]*)?&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) { }
-    if (iphone || android) { convite = null; addEventListener('load', function () { setTimeout(function () { ficha().then(function (m) { if (!caixa && !noApp()) abre({ nome: m.nome, icone: m.icone }); }); }, 900); }); }
-    else convite = function () { setTimeout(convida, 1200); };
+    { convite = null; addEventListener('load', function () { setTimeout(function () { ficha().then(function (m) { if (!caixa && !noApp()) abre({ nome: m.nome, icone: m.icone }); }); }, 900); }); }
   }
   window.HRInstalar = { convida: convida, pc: function () { if (!evt) return false; var e = evt; evt = null; e.prompt(); return true; }, abre: abre, fecha: fecha, celular: iphone || android, precisa: function () { return (iphone || android) && !noApp(); }, noApp: noApp, iphone: iphone };
 })();

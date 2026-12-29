@@ -60,3 +60,35 @@ Teste: `python3 testes/provedor.py [pasta dos prints]`. Vídeo: `midia/video-cac
 - **Indique e ganhe:** desligado até o dono ligar (precisa também do site). O link leva um código que não mostra quem indicou. O prêmio só aparece depois que o amigo paga a primeira fatura, e quem dá é o dono ou Ajustes.
 - **Regra nova no servidor:** só dono, `aj` ou `din` muda o valor de fatura; atendente só apaga fatura dentro de um acordo, e o acordo não pode ficar mais de 10% abaixo do que era devido.
 - **Avisos (`sistema/avisos.js`, `provedor-worker/avisar.js`):** flutuante com selo do tipo, toca e abre o assunto, "mais 2" quando há fila; sino que lê dos próprios dados (4 dias); som opcional; e Web Push com o sistema fechado, uma chave VAPID por provedor, criada e guardada no servidor. Cada aparelho escolhe o que quer, e o servidor confere a permissão na hora de mandar. Na tela bloqueada nunca vai nome, telefone, endereço nem comentário. Às 8h (menos domingo) avisa quantas cobranças estão prontas, com a mesma `regua.js`. iPhone: só com o sistema instalado na tela de início.
+
+**Cuidado do sistema (28/12, v22).** Vale na demonstração e na versão instalada.
+- **Versão e atualização sozinha** (`E.selo` e `E.ocupado` em `padrao.js`, peça `kit/loja`): selo da HR no menu, em Mais, em Ajustes e na tela do técnico. Entra na versão nova só com o sistema parado. Não atualiza com janela aberta, câmera ou escolha de arquivo, planilha sendo conferida, assinatura, apresentação ou campo escrito. A página do cliente e o site não têm selo (abrem sempre da internet).
+- **Aviso de erros** (`kit/erros/erros.js`, com `data-v` porque aqui não há módulo): painel, página do cliente e site. Precisa do `avisos-worker` publicado com `provedor` na lista; antes disso o servidor recusa e nada aparece no painel.
+- Mudou a versão: além de `VER`, `?v=` e os dois `sw.js`, suba `VERSAO` em `padrao.js` e o `data-v` das quatro páginas. `testes/provedor-versao.py` confere se estão iguais.
+
+**Teste grátis automático (29/12, v23).** Pedido do Hangel: a pessoa se cadastra e entra na hora, por 7 dias.
+- `telaTeste` em `sistema/base.js` › `POST /teste` (`worker.js`, `Registro.testa`). Um por e-mail e um por WhatsApp, 3 por dia por internet, 40 por dia no total. O prazo (`ate`, em `Empresa.info`) é contado no servidor (`vale()`): acabou, derruba quem está ligado e fecha página do cliente, site e avisos. Os dados ficam.
+- `/provedor/sistema/?hr`: Mais 7 dias, Virou cliente (tira o prazo), Pausar. Provedor criado ali não tem prazo.
+- Aviso no celular do Hangel: `/hr/provedor` no `avisos-worker`, que confere com `/minhas` antes de avisar.
+- **Instalar a demonstração:** sem `hr_instala` no aparelho não há manifest nem botão; quem liga é o botão em `?hr`. O navegador ainda deixa criar atalho pelo menu: a trava de verdade é o login do sistema instalado.
+- **Falta:** assinatura no cartão (Mercado Pago, conta pessoa física). Pix automático só com CNPJ. Testes: `testes/provedor-sistema.py`, `testes/provedor-aviso-teste.mjs`.
+
+**Convite e aparelhos autorizados (29/12, também na v23).** Decisão do Hangel: um link só para instalar, e a segurança no acesso, não no ícone.
+- **Convite:** `?hr` › Novo cliente (nome, dono, WhatsApp, logo, 7 dias ou já cliente) › link `#convite=<22 letras>`. Um uso, 7 dias, dá para cancelar. Sem login só mostra nome e logo; a pessoa confirma com qual e-mail vai ficar dono. Sem convite, cai no teste grátis.
+- **Instalar:** `vaiAbrir` em `base.js` mostra a tela de instalar no primeiro acesso pelo navegador, antes de ligar no servidor, porque no iPhone o ícone e o Safari contam como dois aparelhos.
+- **Aparelhos** (`disp` e `aparelho()` em `empresa.js`): até 3 por pessoa (muda no painel, 1 a 10); parado 60 dias sai da conta. No limite, a pessoa tira um dos dela. O dono vê e desconecta em Equipe; o aparelho apaga a cópia e sai da conta assim que tiver internet. Aparelho novo avisa o dono na tela e no celular.
+- Quem tem a senha entra de novo depois de desconectado: celular perdido pede também troca de senha.
+- Teste: `WRANGLER=... python3 testes/provedor-convite.py [pasta]`.
+
+**Demonstração completa (29/12, v24).** Pedido do Hangel: tudo funcionando para mostrar ao Anderson. `mostra.js` e `mostra.css` só carregam na demonstração (o sistema instalado não tem).
+- **Veja funcionando** (`p/mostra`): atraso, cobrança, corte aos 15 dias, Pix, baixa, internet de volta e nota, com o celular do cliente ao lado. Muda os dados da demonstração de verdade.
+- **Cortar e religar** (`p/corte`) e **Notas fiscais** (`p/notas`). Todas dizem "Exemplo"; a nota sai "SEM VALOR FISCAL". Não tirar esses avisos.
+- Teste: `testes/provedor-mostra.py`.
+
+## Baixa automática pelo Mercado Pago (v25)
+- Código: `provedor-worker/banco.js`. O dono liga a própria conta em Ajustes (OAuth com PKCE). O dinheiro cai na conta dele.
+- Um Pix por fatura, com valor calculado no servidor. O aviso assinado só acorda o servidor, que confere o pagamento na API antes da baixa. Repetição não duplica. Se o aviso falhar: a página do cliente, o botão Conferir agora e a rotina das 8h conferem.
+- Fatura já paga, valor diferente ou fatura mudada: o Pix entra em Pix recebidos para uma pessoa decidir.
+- Religar muda só o sistema; o equipamento continua em Cortar e religar.
+- Fica escondido até existirem os três segredos no GitHub (`PROV_MP_APP`, `PROV_MP_SEGREDO`, `PROV_MP_AVISO`) e a Action "Publicar provedor ao vivo" rodar de novo. No aplicativo do Mercado Pago: URL de volta `https://hrsmart-provedor.giliardhangel18.workers.dev/mp/volta`, PKCE ligado, webhook `https://hrsmart-provedor.giliardhangel18.workers.dev/mp/aviso`, evento Pagamentos. Trocar `PROV_MP_SEGREDO` obriga cada provedor a ligar de novo.
+- Teste: `testes/provedor-banco.py` usa um Mercado Pago de mentira. A conta real ainda não foi testada.

@@ -1,17 +1,17 @@
 // HR Smart · Painel de clientes e cobranças
-import { DB } from '../../barbearia/js/db.js?v=200';
+import { DB } from '../../barbearia/js/db.js?v=201';
 import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=72';
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=6';
-import { erros } from './erros.js?v=1';
+import { erros } from './erros.js?v=2';
 import { conversas } from './conversas.js?v=8';
 import { cerebro } from './cerebro.js?v=6';
-import { sextaNoPainel } from './sexta.js?v=2';
+import { sextaNoPainel } from './sexta.js?v=3';
 import { regras, FORMAS, mesNome, mesAdd, SISTEMAS, SUG, deGraca } from './regras.js?v=1';
 // Dia de um registro no horário daqui: "2026-12-29T01:00Z" é dia 28 na Bahia. Data já pronta (2026-12-28) passa direto. Nunca cortar a hora com slice(0, 10).
 const diaDe = s => !s ? '' : String(s).length > 10 ? ymd(new Date(s)) : String(s), horaDe = s => String(s || '').length > 10 ? `${pad(new Date(s).getHours())}:${pad(new Date(s).getMinutes())}` : '';
-const VERSAO = 87;
+const VERSAO = 88;
 
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -147,7 +147,7 @@ function iniciar() {
 }
 
 // ======================================================= TELAS
-const NT = hrNatalChave({ le: () => S.cfg?.natal, opc: () => ({ nome: 'HR Smart', logo: '../kit/marca/hr-icone-192.png', cor: '#4452d6' }), salva: async v => { S.cfg.natal = v; await DB.set('/hrsm', 'config', { natal: v }, true); render(); }, avisa: toast, texto: 'Luzinhas no seu painel' });
+const NT = hrNatalChave({ le: () => S.cfg?.natal, leAno: () => S.cfg?.anonovo, opc: () => ({ nome: 'HR Smart', logo: '../kit/marca/hr-icone-192.png', cor: '#4452d6' }), salva: async (v, q) => { await DB.set('/hrsm', 'config', { [q]: v }, true); S.cfg[q] = v; }, avisa: toast, texto: 'Luzinhas no seu painel' });
 function render() {
   if (S.prontos.size < 3 || !S.cfg) return; NT.aplica();
   if (location.hash.startsWith('#novo=') && !S._novo) { S._novo = 1; setTimeout(abrirNovo, 300); }
@@ -178,8 +178,8 @@ function vInicio() {
   const devedores = [...new Set(atras.map(c => c.cliente))].length;
   const sem7 = addDays(hoje(), 7), logo = abertas.filter(c => status(c).k !== 'atrasada' && c.venc <= sem7), logoV = logo.reduce((t, c) => t + aReceberDe(c), 0);
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
-  return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
-  ${CB.bloco()}${ER.bloco()}${NT.pergunta()}${blocoAvisos()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${CV.bloco()}${blocoVender()}${blocoEspaco(true)}${blocoInst()}
+  return `${topo(`${oi}, ${esc((DB.user?.nome || '').split(' ')[0])}`, `${mesNome(atual, 1)} · HR Smart`, `<button class="btn" data-act="visita">${I.edit}<span>Visita</span></button><button class="btn pri" data-act="novoCli">${I.plus}<span class="hm">Novo cliente</span></button>`)}
+  ${CB.bloco()}${ER.bloco()}${blocoAvisos()}${blocoQuerTestar()}${blocoPedidos()}${blocoTestes()}${CV.bloco()}${blocoVender()}${blocoEspaco(true)}${blocoInst()}
   <div class="kpis">
     <div class="kpi hero"><small>Entra por mês</small><b>${brl(mrr)}</b><span>${perm ? `+ ${brl(perm)} em permuta · ` : ''}${ativos.length} cliente${ativos.length === 1 ? '' : 's'} ativo${ativos.length === 1 ? '' : 's'}</span></div>
     <div class="kpi"><small>Recebido em ${MES[+atual.slice(5) - 1]}</small><b class="ok">${brl(receb)}</b><span>${doMes.filter(c => status(c).k === 'paga').length} de ${doMes.length} mensalidades</span></div>
@@ -264,9 +264,8 @@ function vAjustes() {
   <section class="card"><h3>${I.bell} Lembrete dentro do sistema do cliente</h3><p class="mut">Nos clientes ligados a um sistema da HR Smart (ex.: a barbearia), quando a mensalidade estiver perto de vencer ou atrasada, o administrador de lá vê um aviso dentro do próprio sistema, com o QR Code do Pix e o botão "Já paguei". O atendente não vê.</p></section>
   ${instalado() ? '' : `<section class="card"><h3>${I.home} Aplicativo</h3><p class="mut">Instale no celular e no computador pra abrir o HR Smart como aplicativo.</p><button class="btn pri" data-act="instalar">Instalar o HR Smart</button></section>`}
   ${window.HRSom ? `<section class="card"><label class="hr-chave-l"><span><b>Som ao abrir</b><small class="mut" style="display:block">Batida grave na abertura, só neste aparelho</small></span><input type="checkbox" class="hr-chave" data-hrsom ${HRSom.ligado() ? 'checked' : ''}></label></section>` : ''}
-  <section class="card"><h3>${I.grid} Datas especiais</h3>${NT.linha()}</section>
   <section class="card"><h3>${I.copy} Cópia de segurança</h3><p class="mut">Baixa clientes, cobranças, lojas da lista e licenças num arquivo só. ${localStorage.getItem('hr_copia') ? `Última neste aparelho: ${dataCurta(localStorage.getItem('hr_copia'))}.` : 'Ainda não baixou neste aparelho.'} Tem dados de clientes: não mande para ninguém.</p><button class="btn" data-act="backup">Baixar cópia agora</button></section>
-  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">${window.HRLoja?.selo?.() || ''}</p></section>`;
+  <section class="card"><button class="btn ghost" data-act="sair">${I.out}Sair</button><p class="mut ver">${window.HRLoja?.selo?.() || ''}</p></section>${NT.linha()}`;
 }
 
 // ======================================================= FICHAS
@@ -282,6 +281,7 @@ function abrirCli(id) {
   const cAtual = cs.find(c => credito(c) && !fechado(c));
   sheet(`${shTop(esc(cli.empresa), `${esc(cli.sistema || '')} · ${esc(cli.nome || '')}`)}
     <div class="fc-top">${avCli(cli, 'xl')}<div class="fc-k"><span><small>Mensalidade</small><b>${deGraca(cli) ? 'De graça' : cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta, permutaValor: cli.plano.permutaValor }) : '—'}</b></span><span><small>Já pagou</small><b class="ok">${brl(pago)}</b></span><span><small>Devendo</small><b class="${dev ? 'neg' : ''}">${brl(dev)}</b></span>${cAtual ? `<span><small>Crédito livre (${MES[+cAtual.mes.slice(5) - 1]})</small><b class="${saldoCred(cAtual) < 0 ? 'neg' : ''}">${brl(saldoCred(cAtual))}</b></span>` : ''}</div></div>
+    <button class="btn full" data-act="visita" data-id="${cli.id}" style="margin-bottom:12px">${I.edit}Estou na loja: anotar melhorias</button>
     ${blocoApp(cli)}
     <div class="fc-info">
       ${cli.whatsapp ? `<a class="fi" href="${waLink(cli.whatsapp, `Oi, ${(cli.nome || '').split(' ')[0]}! Aqui é o Hangel, da HR Smart.`)}" target="_blank">${I.wa}<span><small>WhatsApp</small><b>${esc(telBonito(cli.whatsapp))}</b></span></a>` : ''}
@@ -291,7 +291,7 @@ function abrirCli(id) {
       ${cli.bid ? `<div class="fi">${I.bell}<span><small>Lembrete no app</small><b>Ligado (${esc(cli.bid)})</b></span></div>` : ''}
     </div>
     ${/Pedido Certo/i.test(cli.sistema || '') ? `<button class="btn full ghost" data-act="chavePC" data-id="${cli.id}">${I.bell}Código HR Smart da loja</button>` : ''}
-    ${cli.email ? `<p class="mut">Gmail do dono: ${esc(cli.email)}</p>` : ''}${cli.status === 'teste' ? `<p>${CV.chipT(cli)}</p>` : ''}${CV.blocoLoja(cli)}${cli.respostas ? `<button class="btn full ghost" data-act="cvResp" data-id="${cli.id}">O que ele respondeu na conversa</button>` : ''}
+    ${cli.email ? `<p class="mut">Gmail do dono: ${esc(cli.email)}</p>` : ''}${cli.status === 'teste' ? `<p>${CV.chipT(cli)}</p>` : ''}${prontaDe(cli) ? blocoPronta(prontaDe(cli), 1) : CV.blocoLoja(cli)}${cli.respostas ? `<button class="btn full ghost" data-act="cvResp" data-id="${cli.id}">O que ele respondeu na conversa</button>` : ''}
     ${cli.obs ? `<p class="obs">${esc(cli.obs)}</p>` : ''}
     ${(cli.links || []).length ? `<h4>Sites e apps</h4><div class="lk-l">${cli.links.map(l => linkBtn(l)).join('')}</div>` : ''}
     <h4>Cobranças</h4><div class="lista">${cs.map(c => `<button class="lc-i" data-act="abrirCob" data-id="${c.id}"><span><b>${c.avulsa ? esc(nomeCob(c)) : mesNome(c.mes, 1)}</b><small>vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}` : ''}${credito(c) ? ` · usou ${brl(usado(c))} de ${brl(credito(c))}` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}</div>
@@ -665,6 +665,7 @@ function vApps() {
     ${[...semAcesso().map(p => [p.empresa, `data-act="acessoReal" data-b="${esc(p.bid)}"`]), ...semLink().map(c => [c.empresa, `data-act="novoLink" data-cli="${c.id}"`])].map(([n, a]) => `<div class="lc"><div class="lc-i"><i class="av" style="--c:${corDe(n)}">${esc(iniciais(n))}</i><span><b>${esc(n)}</b><small>Ainda sem o acesso de verdade</small></span></div><div class="lc-b"><button class="btn sm" ${a}>${I.plus}Gerar o acesso</button></div></div>`).join('')}</section>` : ''}
   <div class="v-fil"><div class="seg-f">${[['todos', 'Todos', todos.length], ['alerta', 'Atenção', ale], ['bars', 'Barbearias', (S.bars || []).length], ['ests', 'Estúdios', (S.ests || []).length], ['mercs', 'Mercadinhos', (S.mercs || []).length], ['susp', 'Suspensos', susp]].filter(x => x[2] || x[0] === 'todos' || x[0] === f).map(([k, t, n]) => `<button class="${f === k ? 'on' : ''}" data-act="filtroApp" data-f="${k}">${t} <i>${n}</i></button>`).join('')}</div>${todos.length > 4 || q ? `<input data-in="buscaApp" placeholder="Buscar sistema" value="${esc(S.appB || '')}">` : ''}</div>
   <section class="card">${l.map(cardApp).join('') || `<div class="vazio">${I.grid}<b>${todos.length ? 'Nada com esse filtro' : 'Nenhum sistema ainda'}</b><span>${todos.length ? 'Escolha outro filtro.' : 'Toque em Novo sistema e mande o link para o cliente.'}</span></div>`}</section>
+  <section class="card"><h3>${I.grid} Bares e lanchonetes</h3>${Object.keys(PRONTAS).map(k => blocoPronta(k)).join('')}</section>
   ${secaoProprios(proprios)}
   ${outros.length ? `<section class="card"><h3>${I.gear} Instalados no aparelho do cliente</h3>${outros.map(c => { const ab = S.cobs.filter(x => x.cliente === c.id && aberta(x)).sort((a, b) => a.venc.localeCompare(b.venc))[0]; return `<button class="lc-i" data-act="abrirCli" data-id="${c.id}"><i class="av" style="--c:${corDe(c.empresa)}">${esc(iniciais(c.empresa))}</i><span><b>${esc(c.empresa)}</b><small>${esc(c.sistema)}</small></span>${ab ? chip(ab) : '<i class="chip paga">Em dia</i>'}</button>`; }).join('')}<p class="mut sm-t">Os dados ficam no aparelho do cliente: daqui você controla a cobrança, mas não suspende.</p></section>` : ''}
   ${cardEnvios(false)}
@@ -672,6 +673,15 @@ function vApps() {
   ${blocoEspaco(false)}
   <section class="card"><h3>${I.grid} Site da HR Smart</h3>${demoBar('site', 'Página com todos os sistemas. As demonstrações ficam em Vender.')}</section>`;
 }
+// ---------- Lojas do Pedido Certo com a marca pronta (pedidocerto-worker/marcas.js): entram só com o Gmail, sem senha nem link que vence ----------
+const PRONTAS = { barao: { empresa: 'Barão Chopp Bar', dono: 'Hugo', re: /bar[aã]o\s+chopp/i } }, urlPronta = (k, treino) => `https://hrsmart.app.br/${k}${treino ? '-treino' : ''}/dono`;
+const prontaDe = c => Object.keys(PRONTAS).find(k => PRONTAS[k].re.test(c?.empresa || '')) || '';
+const msgPronta = (k, c) => `Oi${(c?.nome || PRONTAS[k].dono) ? ', ' + (c?.nome || PRONTAS[k].dono).split(' ')[0] : ''}! O sistema do ${PRONTAS[k].empresa} está pronto. No computador do bar, abra este endereço, entre com o seu Gmail e clique em Instalar:\n${urlPronta(k)}`;
+function blocoPronta(k, solto) {
+  const m = PRONTAS[k], c = S.clientes.find(x => prontaDe(x) === k), b = `<div class="app-b"><a class="btn sm" href="${urlPronta(k, 1)}" target="_blank" rel="noopener">Mostrar ao cliente</a><a class="btn sm pri" href="${urlPronta(k)}" target="_blank" rel="noopener">Abrir o de verdade</a>${c?.whatsapp ? `<a class="btn sm wa" href="${waLink(c.whatsapp, msgPronta(k, c))}" target="_blank" rel="noopener">${I.wa}Mandar para ${esc((c.nome || m.dono).split(' ')[0])}</a>` : ''}<button class="btn sm" data-act="copiarPronta" data-k="${k}">${I.copy}Copiar o link dele</button></div><p class="mut sm-t">Mostrar abre com uma noite de exemplo. No de verdade, entre você primeiro: cria o PIN e coloca o Gmail do dono. Depois mande o link.</p>`;
+  return solto ? `<h4>Sistema do bar</h4>${b}` : `<div class="app-l"><div class="app-t"><i class="av lg" style="--c:${corDe(m.empresa)}">${esc(iniciais(m.empresa))}</i><span><b>${esc(m.empresa)}</b><small>Pedido Certo pela internet${c ? '' : ' · ainda não está em Clientes'}</small></span></div>${b}</div>`;
+}
+ACT.copiarPronta = async el => { try { await navigator.clipboard.writeText(urlPronta(el.dataset.k)); toast('Link copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } };
 // ---------- Lojas e sites com sistema próprio (Líder Encantadora, Belo Cavalheiro…): só acompanha, não mexe neles ----------
 const MODELOS_PROPRIOS = {
   lider: { empresa: 'Líder Encantadora', nome: 'Keila', sistema: 'Loja / vitrine', cidade: 'Pilão Arcado', links: [
@@ -1129,6 +1139,7 @@ const FT = {};
 async function fotoPed(e) { return FT[e.id] = FT[e.id] || DB.query(`/envios/${e.id}/partes`).then(p => 'data:image/jpeg;base64,' + p.sort((a, b) => +a.id - +b.id).map(x => x.d).join('')).catch(x => { delete FT[e.id]; throw x; }); }
 const pintaFotos = () => document.querySelectorAll('img[data-ft]:not([src])').forEach(i => { const e = (S.envios || []).find(x => x.id === i.dataset.ft); if (e) fotoPed(e).then(u => { i.src = u; }).catch(() => { i.alt = 'Não abriu'; }); });
 const tiraPed = id => { const l = fotosPed(id); if (!l.length) return ''; setTimeout(pintaFotos, 30); return `<div class="ped-ft">${l.map((e, i) => `<button data-act="pedAbrir" data-id="${id}"><img data-ft="${e.id}" alt="Foto ${i + 1}"><small>${esc(e.desc || 'Sem legenda')}</small></button>`).join('')}</div>`; };
+ACT.visita = el => { if (sheetAberto()) fechar(); S.sexta?.visita(el.dataset.id || ''); };
 ACT.pedAbrir = el => {
   const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return; const l = fotosPed(x.id);
   sheet(`${shTop(esc(x.loja || x.bid), `${TIPO_PED[x.tipo] || 'Pedido'} · ${dataCurta(diaDe(x.em))} ${new Date(x.em).toTimeString().slice(0, 5)}`)}<p class="ped-tx">${esc(x.texto || '')}</p>${l.map((e, i) => `<figure class="ped-g"><img data-ft="${e.id}" alt="Foto ${i + 1}"><figcaption><b>${i + 1}</b> ${esc(e.desc || 'Sem legenda')}</figcaption></figure>`).join('')}

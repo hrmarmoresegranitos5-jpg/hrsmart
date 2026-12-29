@@ -4,9 +4,9 @@ const raiz = __dirname, origem = path.join(raiz, '..', 'pedidocerto');
 const app = path.join(raiz, 'app'), vendor = path.join(raiz, 'vendor'), build = path.join(raiz, 'build');
 for (const d of [app, vendor]) fs.rmSync(d, { recursive: true, force: true });
 fs.mkdirSync(path.join(app, 'icons'), { recursive: true }); fs.mkdirSync(vendor, { recursive: true }); fs.mkdirSync(build, { recursive: true });
-for (const f of ['index.html', 'aviso-sw.js', 'privacidade.html', 'manifest.json', 'monte.js', 'embala.js', 'forno.js', 'ramos.js', 'nuvem.js', 'cliente.js', 'bar.js', 'bar.css','finalizar.css', 'mostra-pizza.js', 'mostra.js', 'mostra.css', 'contas.js', 'contas.css', 'atende.js', 'balanca.js', 'churrasco.js', 'atende.css', 'acabamento-pc.css', 'marca-pc.css', 'marca-pc.js', 'gestos.js', 'botoes.js', 'botoes.css', 'gestos.css', 'natal.js', 'natal-chave.js', 'natal-chave.css', 'instalar.js', 'instalar.css']) fs.copyFileSync(path.join(origem, f), path.join(app, f));
+for (const f of ['index.html', 'aviso-sw.js', 'privacidade.html', 'manifest.json', 'monte.js', 'embala.js', 'forno.js', 'ramos.js', 'nuvem.js', 'cliente.js', 'bar.js', 'bar.css','finalizar.css', 'mostra-pizza.js', 'mostra.js', 'mostra.css', 'contas.js', 'contas.css', 'atende.js', 'motoboy.js', 'gestao.js', 'ensaio.js', 'libera.js', 'numero.js', 'balanca.js', 'churrasco.js', 'atende.css', 'acabamento-pc.css', 'marca-pc.css', 'pdv.js', 'caixa.js', 'guia.js', 'atendente.js', 'atualizar.js', 'atendente.css', 'pdv.css', 'padrao-hr.css', 'padrao-hr.js', 'marca-pc.js', 'gestos.js', 'botoes.js', 'botoes.css', 'gestos.css', 'natal.js', 'natal-chave.js', 'natal-chave.css', 'instalar.js', 'instalar.css']) fs.copyFileSync(path.join(origem, f), path.join(app, f));
 for (const f of fs.readdirSync(path.join(origem, 'icons'))) fs.copyFileSync(path.join(origem, 'icons', f), path.join(app, 'icons', f));
-for (const f of ['vidro-jateado/vidro-jateado.css', 'vidro-jateado/vidro-jateado.js', 'cores/cores.js']) fs.cpSync(path.join(raiz, '..', 'kit', f), path.join(app, 'kit', f), { recursive: true });
+for (const f of ['vidro-jateado/vidro-jateado.css', 'vidro-jateado/vidro-jateado.js', 'cores/cores.js', 'fontes/archivo.woff2', 'loja/loja.js', 'irpara/irpara.js', 'irpara/irpara.css']) fs.cpSync(path.join(raiz, '..', 'kit', f), path.join(app, 'kit', f), { recursive: true });
 fs.cpSync(path.join(origem, 'abertura'), path.join(app, 'abertura'), { recursive: true });
 fs.cpSync(path.join(origem, 'fotos'), path.join(app, 'fotos'), { recursive: true });
 fs.copyFileSync(require.resolve('qrcode-generator/qrcode.js'), path.join(vendor, 'qrcode.min.js'));
@@ -21,4 +21,6 @@ fs.writeFileSync(path.join(app, 'juntar.js'), '(function(module){' + fs.readFile
 // imagens do pacote da Microsoft Store (MSIX)
 fs.mkdirSync(path.join(build, 'appx'), { recursive: true });
 for (const f of fs.readdirSync(path.join(raiz, 'loja', 'appx'))) fs.copyFileSync(path.join(raiz, 'loja', 'appx', f), path.join(build, 'appx', f));
-console.log('Pedido Certo copiado para o programa.');
+fs.copyFileSync(path.join(raiz, 'exemplo.js'), path.join(app, 'exemplo.js')); fs.copyFileSync(path.join(raiz, 'palco.js'), path.join(app, 'palco.js')); fs.copyFileSync(path.join(raiz, 'apresenta.js'), path.join(app, 'apresenta.js')); for (const f of ['apresentacao.js', 'apresentacao.css']) fs.cpSync(path.join(raiz, '..', 'kit', 'apresentacao', f), path.join(app, 'kit', 'apresentacao', f), { recursive: true }); fs.cpSync(path.join(raiz, 'voz-apresenta'), path.join(app, 'kit', 'apresentacao', 'voz'), { recursive: true });
+require('./lojas').monta(process.env.LOJA || '', raiz);   // instalador de uma loja só (LOJA=barao)
+console.log('Pedido Certo copiado para o programa.' + (process.env.LOJA ? ' Loja: ' + process.env.LOJA : ''));

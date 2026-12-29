@@ -26,6 +26,7 @@ Feito pela HR Smart, com suporte presencial em Pilão Arcado e região.
 
 **Capturas:** usar os prints do painel do dono, cardápio do cliente, cozinha e campanha (1366×768), sem dados de clientes reais.
 
-**Observações para a certificação (Notes for certification):**
-O app abre um servidor local na porta 8090 para os celulares da mesma rede Wi-Fi acessarem o sistema. Para testar: abra o app,
-o painel abre sozinho; PIN de dono da demonstração: 1234.
+**Observações para a certificação (Notes for certification), em inglês:**
+This app is a point-of-sale server for bars and snack bars. It runs a local web server on port 8090 so that phones on the same private Wi-Fi can open the menu and send orders; Windows may ask for firewall permission (private networks).
+How to test without an account: on the first screen, under "Já tem o código da sua loja?", type BARAO and click "Abrir com o código", then click "Apresentar com uma noite de exemplo". It opens a sample night with fictional data. Waiter PIN: 1111. Owner PIN: 1234.
+The app itself is free. Stores hire setup and support directly from HR Smart, outside the app.

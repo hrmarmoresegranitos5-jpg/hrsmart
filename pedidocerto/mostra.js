@@ -16,7 +16,7 @@
   let noiteDeExemplo = function () {
     const L = S.loja, t = now(), hoje = PCBar.noite();
     S.mesas.forEach(m => { m.status = 'livre'; m.abertaEm = 0; m.garcom = ''; delete m.couv; }); S.pedidos = []; S.pagamentos = []; S.chamados = [['Ana', 5, 38], ['João', 8, 64], ['Ana', 11, 45], ['Ana', 5, 52], ['João', 2, 81], ['João', 12, 70]].map(([por, mesa, s], i) => { const em = Date.now() - (i * 9 + 14) * 6e4; return { id: 'moa' + i, mesa, tipo: 'garcom', em, por, indo: em + s * 1e3, ini: em + s * 1e3, fim: em + s * 1e3 + 9e4, ok: true }; }); S.rascunhos = {};
-    L.respeitarHorario = false; L.pausado = false; S.natal = false; L.natal = false;
+    L.respeitarHorario = false; L.pausado = false; S.natal = false; L.natal = false; L.anonovo = false;
     if (!(L.shows || []).some(s => s.d === hoje && +s.couvert)) L.shows = [{ id: 'mo', d: hoje, h: '20:00', nome: 'Voz e violão', couvert: 10 }, ...(L.shows || [])];
     if (vendasEntre(ini(0), ini(-1)).length < 4) try { gerarDemoJa(true); } catch (e) { console.warn(e); }
     comOntem(t);

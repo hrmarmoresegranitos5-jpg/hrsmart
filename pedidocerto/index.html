@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json?v=2">
 <!-- Marca de uma loja: ?loja=codigo ou hrsmart.app.br/codigo/ carrega lojas/codigo.js antes do sistema (só letras, números e hífen) -->
 <script>(function(){var l=new URLSearchParams(location.search).get('loja'),m=location.pathname.match(/^\/([a-z0-9-]+)\//);if(!l&&m&&!/^(pedidocerto|hrsmart)$/.test(m[1]))l=m[1];if(l&&/^[a-z0-9-]{2,30}$/.test(l))document.write('<script src="lojas/'+l+'.js"><\/script>');})();</script>
-<link rel="stylesheet" href="marca-pc.css?v=5">
+<link rel="stylesheet" href="marca-pc.css?v=5"><link rel="stylesheet" href="padrao-hr.css?v=6"><link rel="stylesheet" href="pdv.css?v=3"><link rel="stylesheet" href="atendente.css?v=2">
 <link rel="apple-touch-icon" href="icons/app-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pedido Certo">
@@ -281,7 +281,7 @@ html.letra{font-size:118%}html.letra body{font-size:18px}html.letra .pc .nm{font
 .st{transition:background-color .3s,color .3s}
 @media (prefers-reduced-motion:reduce){.entra *{animation:none!important}}
 #toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:var(--canto-i);font-weight:600;display:none;z-index:20;max-width:90vw;box-shadow:0 6px 20px #0008}
-body.qr #demo{display:none}
+html body.qr #demo#demo{display:none!important}
 .hero{position:relative;height:170px;border-radius:0 0 var(--canto-c) var(--canto-c);background:radial-gradient(circle at 75% 30%,#ffb02e 0,#e3561c 35%,#2a1208 75%);margin:0 -12px}
 .hero .lg{position:absolute;left:16px;bottom:-34px;width:96px;height:96px;border-radius:var(--canto-c);background:#111;border:3px solid var(--acc);display:grid;place-items:center;color:var(--acc);font-weight:900;font-size:13px;text-align:center;line-height:1.1;box-shadow:0 6px 18px #0004}
 .hero .tg{position:absolute;right:12px;top:12px;background:#0007;color:#fff;font-size:12px;padding:4px 10px;border-radius:999px}
@@ -709,9 +709,14 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 .mesl i{animation:mesAcende .3s var(--hr-suave,ease) both;animation-delay:calc(var(--i)*35ms)}@keyframes mesAcende{from{opacity:0;transform:scale(.4)}}
 @media (prefers-reduced-motion:reduce){.faiscas{display:none}.brasa,.chama i,.calc-l li,.sfit.novo,.mesl i{animation:none!important}}
 </style>
-<style>@media (max-width:899px){.ent-l{flex-wrap:wrap}.ent-l input{flex:1 1 130px!important;min-width:0}.ent-l>span{flex:1 1 auto}}</style><link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=4"><link rel="stylesheet" href="contas.css?v=2"><link rel="stylesheet" href="atende.css?v=3">
+<link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=4"><link rel="stylesheet" href="contas.css?v=3"><link rel="stylesheet" href="atende.css?v=4">
 </head>
 <body>
+<div id="pcCapa" aria-hidden="true"></div>
+<style>#pcCapa{position:fixed;inset:0;z-index:2147483000;background:#eceef1;animation:pcCapaFim .2s 7s forwards}@media(prefers-color-scheme:dark){#pcCapa{background:#121214}}#pcCapa.sai{opacity:0;transition:opacity .18s ease-out;pointer-events:none}@keyframes pcCapaFim{to{opacity:0;visibility:hidden}}</style>
+<script>/* cortina: a tela só aparece montada (sem o menu antigo piscando antes da abertura). Some sozinha em 7 s se algo falhar */
+window.PCCapa=(function(){var c=document.getElementById('pcCapa'),foi=0;try{var a=localStorage.getItem('pc_capa');if(a&&/^#[0-9a-f]{6}$/i.test(a)&&(!sessionStorage.getItem('pc_ab')||sessionStorage.getItem('pc_atu'))&&!/^#(m\/|cardapio|delivery)/.test(location.hash)&&!/[?&]palco=/.test(location.search))c.style.background=a;sessionStorage.removeItem('pc_atu');}catch(e){}
+return{cor:function(x){try{localStorage.setItem('pc_capa',x)}catch(e){}if(!foi)c.style.background=x;},sai:function(ja){if(foi)return;foi=1;if(ja)return c.remove();c.classList.add('sai');setTimeout(function(){c.remove()},220);}};})();</script>
 <nav id="demo" data-pilula="nav">
   <span class="logo" id="demoLogo">Pedido Certo</span>
   <button data-v="painel" onclick="setView('painel')">Painel do dono</button>
@@ -721,6 +726,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
   <button data-v="cozinha" onclick="setView('cozinha')">Cozinha</button>
   <button data-v="caixa" onclick="setView('caixa')">Caixa</button>
   <button data-v="cliente" onclick="setView('cliente')">Cardápio do cliente</button>
+  <button data-v="ajustes" onclick="setView('ajustes')" hidden>Mudanças</button>
   <button data-v="entregador" onclick="setView('entregador')" hidden>Entregador</button>
   <button class="win" onclick="novaJanela()">Abrir esta tela em nova janela</button>
   <button class="win" id="btinst" onclick="instalarApp()" style="display:none">Instalar o aplicativo</button>
@@ -1043,23 +1049,25 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 })();
 
 </script>
-<link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=2"></script><script src="natal-chave.js?v=1"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=6"></script>
-<script src="embala.js?v=3"></script><script src="forno.js?v=4"></script><script src="monte.js?v=8"></script>
+<link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=4"></script><script src="natal-chave.js?v=4"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=7"></script>
+<script src="embala.js?v=4"></script><script src="forno.js?v=5"></script><script src="monte.js?v=9"></script>
 <link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=7"></script>
-<script src="nuvem.js?v=13"></script><script src="bar.js?v=11"></script><script src="contas.js?v=5"></script><script src="atende.js?v=7"></script><script src="balanca.js?v=1"></script><script src="churrasco.js?v=1"></script><script src="mostra-pizza.js?v=1"></script><script src="mostra.js?v=8"></script>
+<script src="nuvem.js?v=20"></script><script src="bar.js?v=12"></script><script src="contas.js?v=6"></script><script src="numero.js?v=1"></script><script src="atende.js?v=12"></script><script src="motoboy.js?v=2"></script><script src="gestao.js?v=1"></script><script src="ensaio.js?v=1"></script><script src="libera.js?v=1"></script><script src="balanca.js?v=1"></script><script src="churrasco.js?v=1"></script><script src="mostra-pizza.js?v=1"></script><script src="mostra.js?v=9"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
    elas se atualizam juntas. A versão real usa Cloudflare D1 + Worker. */
 function mkSt(n){try{const s=window[n];s.setItem('__t','1');s.removeItem('__t');return s}catch(e){const m={};return{getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]},clear:()=>{for(const k in m)delete m[k]}}}}
-const LS=mkSt('localStorage'),SS=mkSt('sessionStorage');
+/* quadro da noite de exemplo (palco.js): celular do garçom ou TV dentro da tela do notebook. Só vale dentro de outra janela nossa; a sessão dele fica à parte para não misturar com a do caixa */
+const PALCO=(()=>{try{const p=window.parent!==window&&window.PC_LOCAL&&new URLSearchParams(location.search).get('palco');return ['garcom','tv','cliente'].includes(p)?p:''}catch(e){return ''}})();if(PALCO)document.documentElement.classList.add('palco');
+const LS=mkSt('localStorage'),SS=mkSt(PALCO?'_palco':'sessionStorage');if(PALCO==='garcom')SS.setItem('pc_gar',(new URLSearchParams(location.search).get('quem')||'').slice(0,30));
 /* Ramo churrascaria: ?ramo=churrascaria (demo) ou window.PC_RAMO (marca da loja). Guarda separado da lanchonete. */
 const RAMO_Q=String(window.PC_RAMO||(window.PC_LOCAL&&PC_LOCAL.inicio&&PC_LOCAL.inicio.ramo)||new URLSearchParams(location.search).get('ramo')||'').toLowerCase();
 const RAMO_N=RAMO_Q&&RAMO_Q!=='churrascaria'&&RAMO_Q!=='lanchonete'&&window.PCRamos&&PCRamos.valido(RAMO_Q)?RAMO_Q:'';
 const K=window.PC_CHAVE||(RAMO_Q==='churrascaria'?'pc_churr_v1':RAMO_N?'pc_'+RAMO_N+'_v1':'pc_demo_v1');
 const $=s=>document.querySelector(s);
 const brl=v=>'R$ '+(Math.round((v||0)*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-const uid=()=>Math.random().toString(36).slice(2,8);
+const uid=()=>{let t='';while(t.length<10)t+=Math.random().toString(36).slice(2);return t.slice(0,10);};   // 10 letras: noite de 5.000 clientes não repete
 const novoCodigo=()=>{const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=c[Math.floor(Math.random()*c.length)];return s};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>Date.now();
@@ -1138,6 +1146,8 @@ function seedBase(){
   };
 }
 // Programa do notebook (instalador Windows): os dados ficam no notebook e os celulares ligam nele pelo Wi-Fi da loja
+/* loja com marca pronta: o computador é do funcionário e abre no Caixa; o dono entra com o PIN (Hangel, 28/12/2026). No celular do dono, abre na aba dele */
+function noCaixa(){return !!(PC&&PC.forte&&PC.equipe&&!matchMedia('(pointer:coarse)').matches);}
 const PC=window.PC_LOCAL||null,NUV=!!(PC&&PC.nuvem&&window.PCNuvem);   // NUV: loja pela internet (pedidocerto-worker) e o celular do cliente no Wi-Fi do programa do notebook (mesmas regras)
 let S;try{S=PC?PC.estado:JSON.parse(LS.getItem(K))}catch(e){}
 if(!S||!S.loja){S=seed();if(NUV)PCNuvem.comeca(S);else if(PC&&PC.inicio)pcComeca(S);}else if(NUV)S=JSON.parse(JSON.stringify(S));
@@ -1145,7 +1155,12 @@ if(!S.mesas.some(m=>m.teste))S.mesas.push({n:99,codigo:'TESTE',teste:true,status
 const CHURR=()=>S.loja.ramo==='churrascaria';
 /* Programa do Windows, primeira vez: a loja nasce com o nome e o PIN que o dono escolheu, sem gente, venda nem PIN de exemplo. O cardápio do ramo fica para ele trocar. */
 function pcComeca(s){const i=PC.inicio;if((!i.ramo||i.ramo==='lanchonete')&&window.PCRamos){PCRamos.fotosLanch(s.produtos);if(window.PCMonte)s.produtos=[...PCMonte.exemplos(),...s.produtos];}
-  Object.assign(s.loja,{nome:i.nome,respeitarHorario:false});if(s.loja.shows)s.loja.shows=[];Object.assign(s,{garcons:[],entregadores:[],cupons:[],reservas:[],assin:[],vendas:[],pedidos:[],clientes:{},registro:[],donoPin:i.pin,v2:1,v3:1,monteV:1});delete s.donoH;delete s.demoMov;try{SS.setItem('pc_dono','1')}catch(e){}return s;}
+  Object.assign(s.loja,{nome:i.nome,respeitarHorario:false});if(s.loja.shows)s.loja.shows=[];Object.assign(s,{garcons:[],entregadores:[],cupons:[],reservas:[],assin:[],vendas:[],pedidos:[],clientes:{},registro:[],donoPin:i.pin,v2:1,v3:1,monteV:1});delete s.donoH;delete s.demoMov;
+  if(i.ramo==='bar'&&s.loja.modulos){s.loja.modulos.happy=false;s.produtos.forEach(p=>{delete p.hh});}   // happy hour de exemplo não vale numa loja de verdade
+  const M=i.marca;if(M){s.loja.cor=M.cor;Object.assign(s.loja,M.loja||{});s.marca={img:{logo:M.logo}};if(M.produtos)s.produtos=JSON.parse(JSON.stringify(M.produtos));}   // programa feito para uma loja (desktop-pedidocerto/lojas.js)
+  if(i.garcom)s.garcons=[{nome:i.garcom.nome,pin:i.garcom.pin}];
+  if(i.exemplo){s.exemplo=1;s.garcons=[{nome:'Ana',pin:'1111'},{nome:'João',pin:'2222'}];}   // noite de exemplo (desktop-pedidocerto/exemplo.js)
+  try{SS.setItem('pc_dono','1')}catch(e){}return s;}
 const RM=()=>window.PCRamos&&!CHURR()&&PCRamos.R[S.loja.ramo]||null;   // dados do ramo (ramos.js)
 if(!window.MARCA_PRODS&&!(S.marca&&S.marca.img&&S.marca.img.logo)&&!window.MARCA_IMG&&!CHURR())document.documentElement.classList.add('limpo'); // vitrine neutra até a loja pôr a marca dela
 const prodDe=i=>S.produtos.find(p=>p.id===i.pid)||{},temAlc=l=>modOn('maior18')&&l.some(i=>prodDe(i).alc);
@@ -1162,11 +1177,11 @@ if(!PC&&!CHURR()&&!window.MARCA_PRODS&&window.PCRamos)PCRamos.fotosLanch(S.produ
 /* Monte o seu (Biblioteca 301): exemplo entra uma vez, só na demonstração da lanchonete, nunca em cardápio de loja */
 if(!PC&&!CHURR()&&!window.MARCA_PRODS&&!S.monteV&&window.PCMonte&&S.produtos.some(p=>p.id==='g1'&&p.nome==='Pastel de carne de sol')){S.produtos=[...PCMonte.exemplos(),...S.produtos.filter(p=>!/^m[123]$/.test(p.id))];S.monteV=1;}
 if(!S.v2){S.produtos.forEach(p=>Object.assign(p,{foto:p.foto||'',precoDe:p.precoDe||0,selo:p.selo||'',destaque:!!p.destaque},EXTRA[p.id]||{}));S.v2=1;}
-const nomeMesa=m=>m?(m.teste?'Mesa Teste':'Mesa '+m.n):'Mesa';
+const nomeMesa=m=>m?(m.teste?'Mesa Teste':m.cmd?'Comanda '+(m.n-1000):'Mesa '+m.n):'Mesa';
 const mn=n=>nomeMesa(mesaByN(n));
 
 const ui={
-  view:SS.getItem('pc_view')||'painel',
+  view:(noCaixa()&&SS.getItem('pc_dono')!=='1'&&SS.getItem('pc_view')==='painel'?'':SS.getItem('pc_view'))||(noCaixa()?'caixa':'painel'),
   cli:{mesa:SS.getItem('pc_mesa')||'',cat:'',cart:[],del:+SS.getItem('pc_del')||0,tel:''},
   gar:{user:SS.getItem('pc_gar')||'',mesa:null,cart:[],lancando:false,cat:''},
   coz:{setor:'todos'},
@@ -1176,7 +1191,7 @@ const ui={
   pn:{tab:'resumo'}
 };
 /* Link só do cardápio (para mandar ao cliente/dono): #cardapio ou window.PC_SO_CARDAPIO. Sem barra de demonstração e sem as outras telas. */
-const SO_CARDAPIO=!!window.PC_SO_CARDAPIO||!!(PC&&!PC.equipe)||/^#cardapio/.test(location.hash||'');
+const SO_CARDAPIO=!!window.PC_SO_CARDAPIO||!!(PC&&!PC.equipe)||/^#cardapio/.test(location.hash||'')||!!PC&&/^#m\//.test(location.hash||''); /* o QR da mesa abre sempre como o cliente vê, mesmo em aparelho ligado como equipe */
 /* Cardápio da mesa (QR colado na mesa): ?mesa=5. Sem sistema ligado, o cliente monta o pedido e mostra a tela ao garçom. */
 const MESA_N=SO_CARDAPIO&&(()=>{const n=parseInt(new URLSearchParams(location.search).get('mesa'),10);return n>=1&&n<=99?n:0;})();
 function route(){
@@ -1184,11 +1199,11 @@ function route(){
   if(SO_CARDAPIO){ui.view='cliente';if(!h.startsWith('#m/'))ui.cli.mesa='delivery';document.body.classList.add('qr','so-cardapio');}
   if(h.startsWith('#m/')){if(NUV&&h!=='#m/x'&&!S.mesas.some(m=>m.codigo===h.slice(3))&&!PC.equipe&&SS.getItem('pc_lendo')!==h){SS.setItem('pc_lendo',h);location.replace('m/'+h.slice(3));return;}ui.view='cliente';ui.cli.mesa=h.slice(3);document.body.classList.add('qr');}
   else if(h==='#delivery'){ui.view='cliente';ui.cli.mesa='delivery';}
-  else if(h.startsWith('#v=')&&!SO_CARDAPIO){ui.view=h.slice(3);}
+  else if(h.startsWith('#v=')&&!SO_CARDAPIO){ui.view=h.slice(3);if(PC&&ui.view!=='painel')SS.removeItem('pc_dono');}
 }
 document.addEventListener('DOMContentLoaded',()=>{});route();
 
-function save(){if(!NUV||PC.equipe)try{PCContas.acerta();PCAtende.acerta();}catch(e){console.warn(e);}if(PC){pcEnviar();render();return;}LS.setItem(K,JSON.stringify(S));render();}
+function save(){if(!NUV||PC.equipe)try{PCLibera.acerta();PCContas.acerta();PCAtende.acerta();}catch(e){console.warn(e);}if(PC){pcEnviar();render();return;}LS.setItem(K,JSON.stringify(S));render();}
 addEventListener('storage',e=>{
   if(PC||e.key!==K||!e.newValue)return;
   const old=S;S=JSON.parse(e.newValue);chegou(old);window._deFora=1;try{render();}finally{window._deFora=0;}
@@ -1204,7 +1219,7 @@ function chegou(old){
   if(ui.view==='garcom'){
     PCContas.chegou(old);
   }
-  PCAtende.chegou(old);
+  PCAtende.chegou(old);PCLibera.chegou(old);
   if(ui.view==='cliente'){const meus=o=>o.pedidos.filter(p=>(p.id===ui.cli.del||(p.origem==='cliente'&&!p.fechado&&(mesaByCod(ui.cli.mesa)||{}).n===p.mesa))&&etapaDelivery(p)==='pronto').map(p=>p.id),a=meus(old),n=meus(S).find(id=>!a.includes(id));if(n){beep();try{navigator.vibrate&&navigator.vibrate([60,60,60])}catch(e){}toast('Seu pedido '+String(n).slice(-4)+' está pronto!');}}
   if(ui.view==='caixa'&&!cozCx()&&S.pedidos.filter(p=>p.tipo==='delivery').length>old.pedidos.filter(p=>p.tipo==='delivery').length){beep();toast('Novo delivery');}
 }
@@ -1241,12 +1256,12 @@ if(NUV)setTimeout(PCNuvem.inicia,0);
 if(PC&&!NUV&&window.EventSource){const es=new EventSource('api/eventos');
   es.onmessage=e=>{pcAviso(false);let d;try{d=JSON.parse(e.data)}catch(x){return}if(pcIndo||pcSujo||d.ver<=pcBase)return;if(d.estado){pcAdota(d,e.data);return;}if(d.de===pcBase)pcAdota({ver:d.ver,estado:pcAplica(S,d)});else pcPuxar();};
   es.onerror=()=>pcAviso(true);}
-function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.frequency.value=1175},150);setTimeout(()=>{o.stop();a.close()},320)}catch(e){}}
+function beep(){if(PALCO)return;try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.frequency.value=1175},150);setTimeout(()=>{o.stop();a.close()},320)}catch(e){}}
 let tT;function toast(t){if(window.HRBotao)HRBotao.recado('',t);const el=$('#toast');el.textContent=t;el.style.display='block';el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.style.display='none',2600);}
 function modal(h){const ja=$('#modal').classList.contains('on'),mb=$('#mbox');mb.innerHTML=`<div class="alca" aria-hidden="true"></div><button class="btn sm x" onclick="closeModal()" aria-label="Fechar">✕</button>`+h;$('#modal').classList.add('on');if(!ja)mb.scrollTop=0;
   if(!ja)try{if(matchMedia('(max-width:699px)').matches){HREfeitos.fundo(true,$('#app'));mb.animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'});HREfeitos.arremesso(mb,closeModal,{alca:'.alca'});}else HREfeitos.abrir(mb);}catch(e){}}
 function closeModal(){$('#modal').classList.remove('on');$('#mbox').innerHTML='';try{HREfeitos.fundo(false,$('#app'))}catch(e){}}
-function setView(v){if(SO_CARDAPIO&&v!=='cliente')return;ui.view=v;if(v!=='cozinha')ui.coz.tv=0;SS.setItem('pc_view',v);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}render();scrollTo(0,0);}
+function setView(v){if(SO_CARDAPIO&&v!=='cliente')return;if(PC&&v!=='painel'&&!window._tourOn)SS.removeItem('pc_dono');ui.view=v;if(v!=='cozinha')ui.coz.tv=0;SS.setItem('pc_view',v);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}render();scrollTo(0,0);}
 function novaJanela(){const b=location.href.split('#')[0];const h=ui.view==='cliente'&&ui.cli.mesa?(ui.cli.mesa==='delivery'?'#delivery':'#m/'+ui.cli.mesa):'#v='+ui.view;window.open(b+h,'_blank');}
 const base=()=>(PC&&PC.lan)||(S&&S.loja.url)||location.href.split('#')[0];
 const linkMesa=m=>base()+(PC?'m/':'#m/')+m.codigo;
@@ -1261,7 +1276,9 @@ const itemTotal=it=>(it.preco+it.adics.reduce((a,x)=>a+x.preco,0))*it.qtd;
 const pr=p=>window.PCBar?PCBar.preco(p):p.preco;   // preço de agora (happy hour do bar)
 const pedTotal=p=>p.itens.reduce((a,i)=>a+(i.status==='cancelado'?0:itemTotal(i)),0);
 const totDel=p=>Math.max(0,Math.round((pedTotal(p)+(p.taxa||0)-(p.desc||0))*100)/100);
-const pedidosMesa=m=>S.pedidos.filter(p=>p.tipo==='mesa'&&p.mesa===m.n&&!p.fechado);
+/* casa cheia: enquanto a tela é desenhada, os pedidos abertos ficam separados por mesa uma vez só (400 mesas não varrem a noite inteira 400 vezes). Fora do desenho, sempre lê na hora */
+let _pm=null;const pmMonta=()=>{_pm=new Map();for(const p of S.pedidos)if(p.tipo==='mesa'&&!p.fechado){const l=_pm.get(p.mesa);l?l.push(p):_pm.set(p.mesa,[p]);}};
+const pedidosMesa=m=>_pm?(_pm.get(m.n)||[]).slice():S.pedidos.filter(p=>p.tipo==='mesa'&&p.mesa===m.n&&!p.fechado);
 const pagsMesa=m=>S.pagamentos.filter(p=>p.mesa===m.n&&!p.fechado);
 function conta(m){
   const sub=pedidosMesa(m).reduce((a,p)=>a+pedTotal(p),0);
@@ -1319,7 +1336,10 @@ async function criarHashPin(pin,sal){
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:sal,iterations:150000},k,256);
   return {sal:b64(sal),hash:b64(bits)};
 }
-async function conferePin(pin,reg){if(!reg||!reg.hash)return false;const t=await criarHashPin(pin,reg.sal);return t.hash===reg.hash;}
+/* PIN do dono: 8 caracteres com letra e número (pedido do Hangel, 28/12/2026). Maiúscula e minúscula valem igual. PIN antigo, só de números, ainda entra e o sistema pede para trocar */
+const pinD=v=>String(v||'').trim().toUpperCase(),PIN8=/^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{8}$/,PIN_EX='BARAO123';
+function pinFraco(v){return !PIN8.test(v)?'Use 8 caracteres, com letras e números':new Set(v).size<4||v===PIN_EX?'Escolha um PIN menos fácil de adivinhar':'';}
+async function conferePin(pin,reg){if(!reg||!reg.hash||!/^\d{4,6}$/.test(pin)&&!PIN8.test(pin))return false;const t=await criarHashPin(pin,reg.sal);return t.hash===reg.hash;}
 function travado(){try{const e=JSON.parse(LS.getItem('pc_pin_erros')||'{}');if(e.ate&&e.ate>now())return Math.ceil((e.ate-now())/60000);}catch(x){}return 0;}
 function marcaErro(){let e={};try{e=JSON.parse(LS.getItem('pc_pin_erros')||'{}')}catch(x){}e.n=(e.n||0)+1;if(e.n>=5){e.ate=now()+5*60000;e.n=0;}try{LS.setItem('pc_pin_erros',JSON.stringify(e))}catch(x){}}
 function limpaErros(){try{LS.removeItem('pc_pin_erros')}catch(x){}}
@@ -1336,29 +1356,32 @@ async function migrarPins(){
 }
 function pedirPin(titulo,dica,reg,ok){
   const m=travado();if(m)return toast('Muitas tentativas. Tente de novo em '+plural(m,'minuto'));
-  modal(`<h3>${esc(titulo)}</h3><p class="mut small">${esc(dica)}</p><form onsubmit="return false"><input id="pinv" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN" style="font-size:22px;letter-spacing:6px;text-align:center"><button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" id="pinok">Confirmar</button></form>`);
+  modal(`<h3>${esc(titulo)}</h3><p class="mut small">${esc(dica)}</p><form onsubmit="return false"><input id="pinv" type="password" ${/dono/.test(titulo)&&!DEMO_PC?'autocapitalize="characters" spellcheck="false"':'inputmode="numeric"'} autocomplete="off" maxlength="8" aria-label="PIN" style="font-size:22px;letter-spacing:6px;text-align:center"><button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" id="pinok">Confirmar</button></form>`);
   // demonstração: o PIN já vem preenchido, quem abriu o link só confirma
-  const demo=DEMO_PC?/dono/.test(titulo)?'1234':/Ana$/.test(titulo)?'1111':/João$/.test(titulo)?'2222':'':'';if(demo){$('#pinv').value=demo;const q=$('#mbox p');if(q)q.textContent='Na demonstração o PIN já vem preenchido. É só confirmar.';}
+  const demo=DEMO_PC||(S.exemplo&&PC.equipe)?/dono/.test(titulo)?DEMO_PC?'1234':PIN_EX:/Ana$/.test(titulo)?'1111':/João$/.test(titulo)?'2222':'':'';if(demo){$('#pinv').value=demo;const q=$('#mbox p');if(q)q.textContent='Na demonstração o PIN já vem preenchido. É só confirmar.';}
   setTimeout(()=>$('#pinv')&&(demo?$('#pinok'):$('#pinv')).focus(),50);
-  $('#pinok').onclick=async()=>{const v=$('#pinv').value;if(!v)return;$('#pinok').textContent='Conferindo…';
-    if(await conferePin(v,reg)){limpaErros();closeModal();ok();}
+  $('#pinok').onclick=async()=>{const v=pinD($('#pinv').value);if(!v)return;$('#pinok').textContent='Conferindo…';
+    if(await conferePin(v,reg)){limpaErros();closeModal();ok(v);}
     else{marcaErro();const el=$('#pinv');if(el){el.value='';try{HREfeitos.sacode(el)}catch(x){}}$('#pinok').textContent='Confirmar';toast(travado()?'PIN bloqueado por 5 minutos':'PIN incorreto');}};
 }
-function comDono(acao,fn){pedirPin('PIN do dono',acao+(DEMO_PC?' (demonstração: 1234)':''),S.donoH,()=>{fn();});}
-function ajuda(k,txt){let vis=true;try{vis=LS.getItem('pc_aj_'+k)!=='0'}catch(x){}
+function comDono(acao,fn,k){ /* k: o atendente pode fazer fora do Modo PDV, sem o PIN, e o dono recebe o aviso (atendente.js). fn('') = sem PIN */
+  if(k&&window.PCAtend&&PCAtend.livre(k))return fn('');if(k&&window.PCAtend)acao+=PCAtend.dica(k);pedirPin('PIN do dono',acao+(DEMO_PC?' (demonstração: 1234)':''),S.donoH,v=>{fn(v);});}
+function ajuda(k,txt){if(PALCO)return '';let vis=true;try{vis=LS.getItem('pc_aj_'+k)!=='0'}catch(x){}
   if(window._tourOn)return '';
   if(!vis)return `<button class="btn sm noprint ajq" aria-label="Mostrar ajuda desta tela" title="Ajuda" onclick="try{LS.removeItem('pc_aj_${k}')}catch(x){};ui._aj='${k}';render()">?</button>`;
-  const AJ_T={caixa:'Como fechar a conta',cozinha:'Como usar a cozinha',entregador:'Como fazer as entregas',lucro:'Como ler o estudo de lucro',marmitas:'Como funciona o plano',reservas:'Como marcar reservas',self:'Como vender no self-service',garcom:'Como atender as mesas',inicio:'Como ler o movimento de hoje',pedidos:'Como acompanhar os pedidos',relatorios:'Como ler os relatórios',cardapio:'Como mudar preço e produto',estoque:'Como cuidar do estoque',mesas:'Como usar as mesas e o QR',celular:'Como ligar os celulares',clientes:'Como trazer o cliente de volta',entregadores:'Como cuidar das entregas',loja:'Como deixar do seu jeito',registro:'Como conferir quem fez o quê'};
+  const AJ_T={pdv:'Como vender no balcão',caixa:'Como fechar a conta',cozinha:'Como usar a cozinha',entregador:'Como fazer as entregas',lucro:'Como ler o estudo de lucro',marmitas:'Como funciona o plano',reservas:'Como marcar reservas',self:'Como vender no self-service',garcom:'Como atender as mesas',inicio:'Como ler o movimento de hoje',pedidos:'Como acompanhar os pedidos',relatorios:'Como ler os relatórios',cardapio:'Como mudar preço e produto',estoque:'Como cuidar do estoque',mesas:'Como usar as mesas e o QR',celular:'Como ligar os celulares',clientes:'Como trazer o cliente de volta',entregadores:'Como cuidar das entregas',loja:'Como deixar do seu jeito',registro:'Como conferir quem fez o quê'};
   const fr=String(txt).split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ"“<])/),t=AJ_T[k]||fr[0].replace(/\.$/,''),it=AJ_T[k]?fr:(fr.length>1?fr.slice(1):[fr[0]]),ab=ui._aj===k;
   return `<div class="card ajuda aj-smart noprint${ab?' aberto':''}" role="note"><button class="aj-cab" aria-expanded="${ab}" onclick="ui._aj=ui._aj==='${k}'?'':'${k}';render()"><span class="aj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.600 10.800c.7.6 1.100 1.300 1.100 2.200h5c0-.9.4-1.600 1.100-2.200A6 6 0 0 0 12 3z"/></svg></span><b>${t}</b><span class="aj-ver">${ab?'fechar':'como funciona'}</span></button>
   ${ab?`<ul>${it.map(x=>`<li>${x}</li>`).join('')}</ul><div class="aj-pe"><button class="btn sm" onclick="try{LS.setItem('pc_aj_${k}','0')}catch(x){};ui._aj='';render()">Entendi, não mostrar mais</button>${ajMostra(k)}</div>`:''}</div>`;}
 /* "Me mostrar" abre a apresentação no passo desta tela (só na demonstração) */
 function ajPasso(k){return PASSOS_PC().findIndex(p=>p.tab?p.tab===k:p.v===k);}
-function ajMostra(k){if(!DEMO_PC||SO_CARDAPIO)return '';const m=window.PCMostra&&PCMostra.vale();if(m?!PCMostra.tem(k):ajPasso(k)<0)return '';return `<button class="btn acc hr-bt3d" onclick="ui._aj='';${m?`PCMostra.abre('${k}')`:`tour(ajPasso('${k}'))`}">Me mostrar</button>`;}
-const AJ_PN={inicio:'Aqui está o movimento de hoje, comparado com ontem na mesma hora. Toque em mesas, cozinha ou estoque para ir direto.',pedidos:'Todos os pedidos, com a situação de cada um. Toque no pedido para ver os itens.',relatorios:'Escolha o período. Veja o que mais vende, os melhores horários e as formas de pagamento.',cardapio:'Mude o preço, a foto ou o nome. Vale na hora para o cliente, o garçom e o caixa. Acabou um produto? Marque como esgotado.',estoque:'Cada venda dá baixa sozinha. Coloque o mínimo de cada produto e o sistema avisa antes de acabar.',mesas:'Cada mesa tem o seu código. Imprima e cole na mesa: o cliente aponta a câmera e pede.',celular:'Abra a câmera do celular da equipe no código da função: garçom, cozinha ou caixa. Cada um entra com o próprio PIN.',entregadores:'Cadastre o nome e o WhatsApp de quem entrega. Ele instala o aplicativo dele pelo código que fica em Celulares e QR. Quando a entrega fica pronta, o celular dele toca: ele pega, abre a rota e marca "Entreguei". No caixa também dá para escolher quem leva.',clientes:'Quem mais compra, os pontos de cada um e quem sumiu. Mande um cupom para trazer de volta.',loja:'Ligue só o que você usa. Desligar esconde, nada é apagado. Aqui também ficam o horário, a equipe e a sua marca.',registro:'Tudo que foi aberto, cancelado ou recebido, com a hora e quem fez.'};
+function ajMostra(k){if(SO_CARDAPIO)return '';if(!DEMO_PC)return window.PCGuia&&PCGuia.tem(k)?`<button class="btn acc hr-bt3d" onclick="PCGuia.abre('${k}')">Me mostrar</button>`:'';const m=window.PCMostra&&PCMostra.vale();if(m?!PCMostra.tem(k):ajPasso(k)<0)return '';return `<button class="btn acc hr-bt3d" onclick="ui._aj='';${m?`PCMostra.abre('${k}')`:`tour(ajPasso('${k}'))`}">Me mostrar</button>`;}
+const AJ_PN={inicio:'Aqui está o movimento de hoje, comparado com ontem na mesma hora. Toque em mesas, cozinha ou estoque para ir direto.',pedidos:'Todos os pedidos, com a situação de cada um. Toque no pedido para ver os itens.',relatorios:'Escolha o período. Veja o que mais vende, os melhores horários e as formas de pagamento.',cardapio:'Mude o preço, a foto ou o nome. Vale na hora para o cliente, o garçom e o caixa. Acabou um produto? Marque como esgotado.',dinheiro:'Lance as contas, diga como a equipe recebe e veja o que sobra no fim do mês. Só o dono vê.',estoque:'Cada venda dá baixa sozinha. Coloque o mínimo de cada produto e o sistema avisa antes de acabar.',mesas:'Cada mesa tem o seu código. Imprima e cole na mesa: o cliente aponta a câmera e pede.',celular:'Abra a câmera do celular da equipe no código da função: garçom, cozinha ou caixa. Cada um entra com o próprio PIN.',entregadores:'Aqui ficam os entregadores e quanto cada um levou hoje. Quando a entrega fica pronta, o celular dele avisa: ele pega, abre a rota e marca "Entreguei".',clientes:'Quem mais compra, os pontos de cada um e quem sumiu. Mande um cupom para trazer de volta.',loja:'Ligue só o que você usa. Desligar esconde, nada é apagado. Aqui também ficam o horário, a equipe e a sua marca.',registro:'Tudo que foi aberto, cancelado ou recebido, com a hora e quem fez.'};
 function avisoArmazenamento(){let ok=false;try{ok=LS.getItem('pc_aviso_ok')==='1'}catch(x){}
   return ok?'':`<div class="cookie noprint ${ui.cli.cart.length?'sobe':''}" role="note"><span>Guardamos seu pedido neste aparelho. Sem propaganda nem rastreio. <a href="privacidade.html">Privacidade</a></span><button class="btn sm" onclick="try{LS.setItem('pc_aviso_ok','1')}catch(x){};render()">Ok</button></div>`;}
-function rodapeCli(){const L=S.loja;
+const souEquipe=()=>PC&&PC.equipe&&SO_CARDAPIO&&!window.PC_SO_CARDAPIO?`<p class="center mut small noprint" style="padding:14px 0 4px">Você está vendo como o cliente.<br><button class="btn" style="margin-top:8px;min-height:46px" onclick="SS.removeItem('pc_mesa');location.replace(location.pathname)">Voltar para a equipe</button></p>`:'';
+function rodapeCli(){return souEquipe()+rodapeCli0();}
+function rodapeCli0(){const L=S.loja;
   return `<footer class="rod"><b>${esc(L.nome)}</b>${L.cnpj?' · CNPJ/CPF '+esc(L.cnpj):''}${L.endereco?'<br>'+esc(L.endereco):''}${L.whats?'<br>WhatsApp '+esc(L.whats):''}
   <br><a href="privacidade.html">Privacidade e termos</a> · <a href="#" onclick="meusDados();return false">Meus dados</a>${modOn('maior18')&&S.produtos.some(p=>p.alc)?'<br><b>Venda de bebida alcoólica proibida para menores de 18 anos.'+(S.loja.ramo==='bar'?' Se beber, não dirija.':'')+'</b>':''}<br><span class="mut">Sistema Pedido Certo · HR Smart</span></footer>`;}
 function meusDados(){const L=S.loja;modal(`<h3>Meus dados</h3><p>A loja guarda só o necessário para o seu pedido: nome, WhatsApp e endereço (só na entrega), e os pontos de fidelidade se você autorizar.</p><p>Para ver, corrigir ou apagar seus dados, fale com a loja${L.whats?` pelo WhatsApp <b>${esc(L.whats)}</b>`:''}. O pedido é atendido em até 15 dias.</p><p><a href="privacidade.html">Ler a política de privacidade</a></p>`);}
@@ -1368,16 +1391,17 @@ function anonimizar(tel){comDono('Anonimizar este cliente',()=>{const c=S.client
   S.pedidos.forEach(p=>{if(p.cliente&&so(p.cliente.tel)===tel)p.cliente={nome:'Cliente removido',tel:'',bairro:'',rua:'',ref:''}});log('Anonimizou um cliente da fidelidade');save();toast('Dados do cliente removidos');});}
 
 /* ---------- render ---------- */
-const NT=hrNatalChave({le:()=>S.loja.natal,opc:()=>({nome:S.loja.nome,logo:typeof im==='function'&&im('logo')||'',cor:S.loja.cor}),onde:()=>ui.view==='cliente'?'site':'painel',salva:async v=>{const y=scrollY;S.loja.natal=v;save();requestAnimationFrame(()=>scrollTo(0,y));},avisa:t=>toast(t),texto:'Luzinhas no sistema e no cardápio, com "Feliz aniversário, Jesus!"'});
+const NT=hrNatalChave({le:()=>S.loja.natal,leAno:()=>S.loja.anonovo,demo:!PC,dono:()=>ui.view==='painel'&&SS.getItem('pc_dono')==='1',opc:()=>({nome:S.loja.nome,logo:typeof im==='function'&&im('logo')||'',cor:S.loja.cor}),onde:()=>ui.view==='cliente'?'site':'painel',salva:async(v,q)=>{const y=scrollY;S.loja[q]=v;save();requestAnimationFrame(()=>scrollTo(0,y));},avisa:t=>toast(t),texto:'Luzinhas no sistema e no cardápio, com "Feliz aniversário, Jesus!"'});
 // com a casa cheia chegam novidades toda hora: redesenhar no meio de um toque fazia o toque se perder. Espera o dedo sair.
 {let t=0;const solta=()=>{clearTimeout(t);t=setTimeout(()=>{window._dedo=0;if(window._adiou){window._adiou=0;window._deFora=1;try{render();}finally{window._deFora=0;}}},60);};
 addEventListener('pointerdown',()=>{window._dedo=1;clearTimeout(t);t=setTimeout(solta,1500);},true);addEventListener('pointerup',solta,true);addEventListener('pointercancel',solta,true);}
-function render(){
+function render(){if(_pm)return desenha();pmMonta();try{desenha();}finally{_pm=null;}}
+function desenha(){PCMoto.menu();
   if(window._deFora&&window._dedo){window._adiou=1;return;}
   try{NT.aplica();}catch(e){console.warn(e);}
   document.body.dataset.view=ui.view;
   document.querySelectorAll('#demo button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.view));
-  const f={cliente:vCliente,garcom:vGarcom,cozinha:vCozinha,caixa:vCaixa,painel:vPainel,entregador:vEntregador}[ui.view]||vPainel;
+  const f={cliente:vCliente,garcom:vGarcom,cozinha:vCozinha,caixa:vCaixa,painel:vPainel,entregador:vEntregador,ajustes:()=>window.PCAtend?PCAtend.tela():''}[ui.view]||vPainel;
   const chave=ui.view+'|'+(ui.pn.tab||'')+'|'+(ui.cli.mesa||'');const nova=chave!==window._ultTela;window._ultTela=chave;window._telaNova=nova;
   const app=$('#app');
   // chegou novidade de outro aparelho no meio da digitação: o que a pessoa escreveu (e o valor escolhido no caixa) fica
@@ -1424,7 +1448,7 @@ function vCliente(){
     <div class="mtxt">${!lojaAberta()?`<b>Estamos fechados agora</b><span>Abrimos às ${esc(S.loja.abre)}</span>`:m.status==='paga'?`<b>Conta paga</b><span>Quer mais alguma coisa? Chame o garçom.</span>`:!aberta?`<b>Mesa ainda não aberta</b><span>Veja o cardápio; para pedir, chame o garçom</span>`:`<b>Mesa aberta</b><span>${ct.total>0?'Conta até agora: '+brl(ct.total):'Escolha e toque em Adicionar'}</span>`}</div>
     <div class="mbt"><button class="btn ${!aberta?'acc hr-bt3d':''}" onclick="chamar(${m.n},'garcom')">${chamando?'Garçom avisado ✓':'🙋 Chamar garçom'}</button>${aberta&&ct.total>0?`<button class="btn acc hr-bt3d" onclick="contaCliente(${m.n})">Pagar</button>`:''}</div></div>`;
   const fab=aberta&&m.status!=='paga'?`<button class="fab ${chamando?'ok':''}" onclick="chamar(${m.n},'garcom')" aria-label="Chamar garçom">${chamando?'✓ Garçom avisado':'🙋 Garçom'}</button>`:'';
-  return `<div class="cli-bg"></div>${CHURR()?FAISCAS():''}<div class="cli">${fab}${topoCli(nomeMesa(m),podeM,brasaBanner()+barra,PCContas.comprovante(m)+PCAtende.nota(m,!!PCContas.comprovante(m))+PCAtende.cliente(m))}
+  return `<div class="cli-bg"></div>${CHURR()?FAISCAS():''}<div class="cli">${fab}${topoCli(nomeMesa(m),podeM,brasaBanner()+barra,PCContas.comprovante(m)+PCAtende.nota(m,!!PCContas.comprovante(m))+PCLibera.cliente(m)+PCAtende.cliente(m))}
   ${peds.length?`<div class="card"><h3>Pedidos desta mesa</h3>${peds.map(p=>pedStatusHTML(p,podeM)).join('')}<div class="tot big"><span>Total</span><span>${brl(ct.total)}</span></div></div>`:''}
   ${avisoArmazenamento()}<div id="lista" ${window._telaNova?'data-lista-viva':''}>${listaCli(podeM)}</div>${rodapeCli()}
   ${cartBar('cli')}
@@ -1690,7 +1714,8 @@ function enviarPedido(ctx){
   let n,origem;
   if(ctx==='cli'){
     const m=mesaByCod(st.mesa);if(!m||m.status==='livre')return toast('Mesa não aberta');
-    const eu_=window.PCBar?PCBar.eu():'',rec=S.pedidos.filter(p=>p.mesa===m.n&&p.origem==='cliente'&&now()-p.em<120000);
+    const eu_=window.PCBar?PCBar.eu():'',rec=[...S.pedidos,...PCLibera.meus(m)].filter(p=>p.mesa===m.n&&p.origem==='cliente'&&now()-p.em<120000);
+    if(PCLibera.meus(m).filter(x=>!x.nao).length>=3)return toast('Espere o garçom confirmar os pedidos que você já fez.');
     // cada pessoa da mesa tem o seu limite; sem nome, conta a mesa
     if(rec.filter(p=>!eu_||p.itens.some(i=>i.quem===eu_)).length>=(eu_?4:6))return toast('Muitos pedidos seguidos. Aguarde um pouco ou chame o garçom.');
     n=m.n;origem='cliente';
@@ -1699,10 +1724,11 @@ function enviarPedido(ctx){
   if(window.PCBar){if(ctx==='cli'&&PCBar.pergunta(()=>enviarPedido('cli')))return;if(PCBar.refaz(st.cart)){verCart(ctx);render();return toast('O happy hour mudou. Confira o total e envie de novo.');}}
   const fe=faltaEstoque(st.cart);if(fe)return toast(fe);
   if(trava('env'+ctx))return;baixaEstoque(st.cart);
-  const np={id:novoId(),tipo:'mesa',mesa:n,origem,em:now(),itens:(window.PCBar?PCBar.marca(st.cart,ctx):st.cart).map(i=>({...i,status:'novo'}))};marcaPrevisao(np);S.pedidos.push(np);
+  const np={id:novoId(),tipo:'mesa',mesa:n,origem,em:now(),itens:(window.PCBar?PCBar.marca(st.cart,ctx):st.cart).map(i=>({...i,status:'novo'}))};marcaPrevisao(np);const esp=ctx==='cli'&&PCLibera.precisa(mesaByN(n));if(esp)PCLibera.poe(np);else S.pedidos.push(np);
   if(ctx==='cli'){guardaUltimo(st.cart);st.cart=[];publicaRascunho();}st.cart=[];closeModal();
   if(ctx==='gar')ui.gar.lancando=false;
-  save();if(!(ctx==='cli'&&window.PCBar&&PCBar.brinde('Pedido enviado','O bar já recebeu')))vitoria('Pedido enviado',ctx==='cli'&&cozCx()?'A loja já recebeu':'A cozinha já recebeu',{confete:ctx==='cli',leve:ctx==='gar'});
+  save();if(esp){vitoria('Pedido enviado','O garçom confirma e vai para a cozinha',{leve:true});return scrollTo({top:0,behavior:'smooth'});}
+  if(!(ctx==='cli'&&window.PCBar&&PCBar.brinde('Pedido enviado','O bar já recebeu')))vitoria('Pedido enviado',ctx==='cli'&&cozCx()?'A loja já recebeu':'A cozinha já recebeu',{confete:ctx==='cli',leve:ctx==='gar'});
   if(ctx==='cli'){const el=$('.npd');if(el)scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-90)});}
 }
 
@@ -1818,13 +1844,13 @@ function atdConfirma(){
 }
 /* ===== Estoque acabando ===== */
 function acabando(){return S.produtos.filter(p=>p.estoque!=null&&p.estoque<=(p.minimo||0));}
-function alertaEstoque(){const a=acabando();if(!a.length)return '';return `<div class="aviso estq">📦 <b>Estoque acabando:</b> ${a.map(p=>esc(p.nome)+' ('+(p.estoque<=0?'acabou':p.estoque)+')').join(' · ')} <a href="#" onclick="setView('painel');ui.pn.tab='estoque';render();return false">repor</a></div>`;}
+function alertaEstoque(){const a=acabando();if(!a.length)return '';return `<div class="aviso estq"><b>Estoque acabando:</b> ${a.map(p=>esc(p.nome)+' ('+(p.estoque<=0?'acabou':p.estoque)+')').join(' · ')} <a href="#" onclick="setView('painel');ui.pn.tab='estoque';render();return false">repor</a></div>`;}
 /* ===== Dinheiro que está com os entregadores ===== */
-function dinheiroCom(nome){return vendasEntre(ini(0),ini(-1)).filter(v=>v.tipo==='delivery'&&v.entregador===nome&&!v.prestado).reduce((a,v)=>a+soma((v.formas||[]).filter(f=>f.forma==='Dinheiro'),f=>f.valor),0);}
+function dinheiroCom(nome){return vendasEntre(inicioDoDia(now()),Infinity).filter(v=>v.tipo==='delivery'&&v.entregador===nome&&!v.prestado).reduce((a,v)=>a+soma((v.formas||[]).filter(f=>f.forma==='Dinheiro'),f=>f.valor),0);}
 function dinheiroEntregadores(){const l=(S.entregadores||[]).map(e=>({n:e.nome,v:dinheiroCom(e.nome)})).filter(x=>x.v>0.009);if(!l.length)return '';
   return `<div class="aviso">💵 <b>Dinheiro com entregador:</b> ${l.map(x=>`${esc(x.n)} ${brl(x.v)} <button class="btn sm" onclick="recebiEnt('${esc(x.n)}')">Recebi</button>`).join(' ')}</div>`;}
-function recebiEnt(nome){comDono('Confirmar dinheiro recebido de '+nome,()=>{const v=dinheiroCom(nome);vendasEntre(ini(0),ini(-1)).forEach(x=>{if(x.tipo==='delivery'&&x.entregador===nome)x.prestado=true;});log('Recebeu '+brl(v)+' em dinheiro de '+nome);save();toast('Anotado: '+brl(v)+' de '+nome);});}
-function fechamentoEnt(){const n=ui.ent.nome,hj=vendasEntre(ini(0),ini(-1)).filter(v=>v.tipo==='delivery'&&v.entregador===n);
+function recebiEnt(nome){comDono('Confirmar dinheiro recebido de '+nome,()=>{const v=dinheiroCom(nome);vendasEntre(inicioDoDia(now()),Infinity).forEach(x=>{if(x.tipo==='delivery'&&x.entregador===nome)x.prestado=true;});log('Recebeu '+brl(v)+' em dinheiro de '+nome);save();toast('Anotado: '+brl(v)+' de '+nome);});}
+function fechamentoEnt(){const n=ui.ent.nome,hj=vendasEntre(inicioDoDia(now()),Infinity).filter(v=>v.tipo==='delivery'&&v.entregador===n);
   modal(`<h3>Meu dia · ${esc(n)}</h3>${hj.length?hj.map(v=>`<div class="tot small"><span>${esc(v.ref.split(' ')[0])} · ${hhmm(v.em)} · ${esc((v.formas||[])[0]?v.formas[0].forma:'')}</span><span>${brl(v.total)}</span></div>`).join(''):'<p class="mut">Nenhuma entrega hoje ainda.</p>'}
   <div class="tot"><span>Entregas</span><span>${hj.length}</span></div><div class="tot"><span>Taxas de entrega</span><span>${brl(soma(hj,v=>v.taxa||0))}</span></div>
   <div class="tot big"><span>Dinheiro para entregar no caixa</span><span>${brl(dinheiroCom(n))}</span></div><p class="mut small">O caixa confirma quando receber. Pix e cartão já entram direto.</p>`);}
@@ -1879,7 +1905,7 @@ function checkout(){
   if(window.PCBar)PCBar.refaz(ui.cli.cart);
   const t=ui.cli.cart.reduce((a,i)=>a+itemTotal(i),0);
   const ent=modOn('entregadores'),lugar=S.loja.endereco?esc(S.loja.endereco):'';
-  const pix=PC?(S.loja.pixChave?['Pix','Pix','Copia e cola']:null):['Pix','Pix','Copia e cola'];
+  const pix=PC?(S.loja.pixAuto?['Pix','Pix','Confirma na hora']:S.loja.pixChave?['Pix','Pix','Copia e cola']:null):['Pix (confirmação automática)','Pix','Automático'];
   const pags=[pix,['Cartão na entrega','Cartão','<span class="ck-on"></span>'],['Dinheiro','Dinheiro','<span class="ck-on"></span>']].filter(Boolean);
   const bt=(id,v,t,d,on)=>`<button type="button" class="ck-b ${on?'on':''}" aria-pressed="${!!on}" onclick="ckEsc('${id}',this)" data-v="${esc(v)}"><b>${t}</b>${d?`<small>${d}</small>`:''}</button>`;
   modal(`<h3>Finalizar pedido</h3>
@@ -1949,7 +1975,7 @@ function confirmaDelivery(){
   else{save();closeModal();vitoria('Pedido enviado','Acompanhe o status aqui');}
 }
 function avaliar(id,n){const p=S.pedidos.find(x=>x.id===id);p.nota=n;const v=S.vendas.find(v=>v.ref&&v.ref.startsWith('#'+id));if(v)v.nota=n;save();vitoria('Obrigado!','Sua avaliação ajuda a loja');}
-function notaMedia(){if(S.notaM)return S.notaM;const n=S.vendas.filter(v=>v.nota).map(v=>v.nota).concat(S.pedidos.filter(p=>p.nota&&!S.vendas.some(v=>v.nota&&v.ref&&v.ref.startsWith('#'+p.id))).map(p=>p.nota));return n.length?{m:(n.reduce((a,b)=>a+b,0)/n.length).toFixed(1).replace('.',','),q:n.length}:null;}
+function notaMedia(){if(S.notaM)return S.notaM;const n=S.vendas.filter(v=>v.nota).map(v=>v.nota).concat(S.pedidos.filter(p=>p.nota&&!S.vendas.some(v=>v.nota&&v.ref&&v.ref.startsWith('#'+p.id))).map(p=>p.nota)),A=S.arq||{},q=n.length+(A.nq||0);return q?{m:((n.reduce((a,b)=>a+b,0)+(A.ns||0))/q).toFixed(1).replace('.',','),q}:null;}
 function trackHTML(p){
   const e=etapaDelivery(p),ent=p.modo==='entrega';
   const passos=[['recebido','Recebido'],['producao','Em produção'],['pronto',ent?'Pronto':'Pode vir buscar!'],...(ent?[['saiu','Saiu para entrega']]:[]),['entregue','Entregue']];
@@ -1984,47 +2010,49 @@ function vGarcom(){
   const at=PCAtende.lista(),chs=PCAtende.meusOuLivres();
   const prontos=prontosNaoEntregues(S);
   const chamando=new Set(chs.map(c=>c.mesa));
-  const ocup=S.mesas.filter(m=>m.status!=='livre').length,livres=S.mesas.length-ocup;
+  const ficha=m=>{const ct=conta(m),rs=rascunhosMesa(m.n).length,pr=prontos.filter(o=>o.p.mesa===m.n).length,min=m.abertaEm?Math.floor((now()-m.abertaEm)/60000):0;
+    return `<button style="--pg:${PCContas.parte(m)}%" class="gm ${m.status} ${PCContas.classe(m)} ${chamando.has(m.n)?'chama':''} ${g.mesa===m.n?'sel':''}" onclick="selMesaGar(${m.n})">
+      <span class="gbad">${chamando.has(m.n)?'<i class="b w">🔔</i>':''}${pr?`<i class="b p">🍽️${pr}</i>`:''}${rs?'<i class="b r" title="Cliente escolhendo">✏️</i>':''}</span>
+      <b>${PCNumero.curto(m)}</b>${m.cmd&&m.nc?`<span class="gnc">${esc(m.nc)}</span>`:''}${PCContas.faixa(m)}</button>`};
+  const ocup=S.mesas.filter(m=>m.status!=='livre').length,livres=PCNumero.vis().length-ocup;
   const hora=new Date().getHours(),oi=hora<12?'Bom dia':hora<18?'Boa tarde':'Boa noite';
   return `<div class="cli-bg"></div><div class="gw">
   <div class="ghead"><span class="gav">${esc(g.user.slice(0,1))}</span><div class="grow"><b>${oi}, ${esc(g.user)}</b><div class="mut small">${at.n?`Você tem ${plural(at.n,'coisa')} para fazer`:'Tudo em dia por aqui'}</div></div><button class="gsair" onclick="ui.gar.user='';SS.removeItem('pc_gar');PCAtende.contaServidor();render()">Sair</button></div>
-  <div class="gkpi"><div class="k ok"><b>${ocup}</b><span>ocupadas</span></div><div class="k"><b>${livres}</b><span>livres</span></div><div class="k warn ${chs.length?'on':''}"><b>${chs.length}</b><span>chamando</span></div><div class="k pr ${prontos.length?'on':''}"><b>${prontos.length}</b><span>prontos</span></div></div>${CHURR()?resHoje():''}${ajuda('garcom','Toque na mesa para abrir, lançar um pedido ou fechar a conta. Quem chamou, quem pagou e o que ficou pronto cai na tela. Toque em Tô indo e o aviso some para os outros garçons.')}${PCAtende.barra()}
+  <div class="gkpi"><div class="k ok"><b>${ocup}</b><span>ocupadas</span></div><div class="k"><b>${livres}</b><span>livres</span></div><div class="k warn ${chs.length?'on':''}"><b>${chs.length}</b><span>chamando</span></div><div class="k pr ${prontos.length?'on':''}"><b>${prontos.length}</b><span>prontos</span></div></div>${CHURR()?resHoje():''}${PCGestao.garcom(g.user)}${ajuda('garcom','Toque na mesa para abrir, lançar um pedido ou fechar a conta. Quem chamou, quem pagou e o que ficou pronto cai na tela. Toque em Tô indo e o aviso some para os outros garçons.')}${PCAtende.barra()}
   ${at.html}
-  <div class="gsec">Mesas <span class="gleg"><i class="ct-o"></i>falta pagar <i class="c"></i>conta <i class="ct-p"></i>pago</span></div>${PCContas.filtro()}
-  <div class="gmesas">${S.mesas.filter(PCContas.passa).map(m=>{const ct=conta(m),rs=rascunhosMesa(m.n).length,pr=prontos.filter(o=>o.p.mesa===m.n).length,min=m.abertaEm?Math.floor((now()-m.abertaEm)/60000):0;
-    return `<button style="--pg:${PCContas.parte(m)}%" class="gm ${m.status} ${PCContas.classe(m)} ${chamando.has(m.n)?'chama':''} ${g.mesa===m.n?'sel':''}" onclick="selMesaGar(${m.n})">
-      <span class="gbad">${chamando.has(m.n)?'<i class="b w">🔔</i>':''}${pr?`<i class="b p">🍽️${pr}</i>`:''}${rs?'<i class="b r" title="Cliente escolhendo">✏️</i>':''}</span>
-      <b>${m.teste?'T':m.n}</b>${PCContas.faixa(m)}</button>`}).join('')}</div>
+  <div class="gsec">Mesas <span class="gleg"><i class="ct-o"></i>falta pagar <i class="c"></i>conta <i class="ct-p"></i>pago</span></div>${PCNumero.botao('nu-bt')}${PCContas.filtro()}
+  <div class="gmesas">${S.mesas.filter(m=>!m.cmd&&PCContas.passa(m)).map(ficha).join('')}</div>
+  ${(l=>l.length?`<div class="gsec">Comandas</div><div class="gmesas">${l.map(ficha).join('')}</div>`:'')(PCNumero.abertas().filter(PCContas.passa))}
   <div id="gpainel">${g.mesa?painelMesaGar(mesaByN(g.mesa)):''}</div></div>`;
 }
 function selMesaGar(n){if(ui.gar.mesa!==n)ui.gar.quem='';ui.gar.mesa=ui.gar.mesa===n?null:n;render();if(ui.gar.mesa)setTimeout(()=>{const p=document.querySelector('#gpainel .gpn');if(p)p.scrollIntoView({behavior:'smooth',block:'start'});},60);}
 function painelMesaGar(m){
-  if(!m)return '';
+  if(!m||m.cmd&&m.status==='livre')return '';
   const fechar=`<button class="gx" onclick="ui.gar.mesa=null;render()" aria-label="Fechar">✕</button>`;
   if(m.status==='livre')return `<div class="gpn hr-entra">${fechar}<div class="gpt"><span class="gnum">${m.teste?'T':m.n}</span><div><b>${esc(nomeMesa(m))}</b><div class="mut small">Mesa livre</div></div></div>
     <button class="btn acc hr-bt3d gbig" onclick="abrirMesa(${m.n})">🪑 Abrir mesa</button><p class="mut small center">Com a mesa aberta, o cliente já pode pedir pelo QR Code.</p></div>`;
   const ct=conta(m),peds=pedidosMesa(m),min=Math.floor((now()-m.abertaEm)/60000);
   const nst={novo:'na fila',preparo:'preparando',pronto:'pronto',entregue:'entregue',cancelado:'cancelado'};
-  return `<div class="gpn hr-entra">${fechar}<div class="gpt"><span class="gnum ${m.status}">${m.teste?'T':m.n}</span><div class="grow"><b>${esc(nomeMesa(m))}</b><div class="mut small">aberta há ${min<1?'menos de 1':min} min · ${esc(m.garcom)}</div></div><div class="gtotal"><span class="mut small">Falta</span><b>${brl(ct.resta)}</b></div></div>
+  return `<div class="gpn hr-entra">${fechar}<div class="gpt"><span class="gnum ${m.status}">${PCNumero.curto(m)}</span><div class="grow"><b>${esc(nomeMesa(m))}${PCNumero.nome(m)}</b><div class="mut small">aberta há ${min<1?'menos de 1':min} min · ${esc(m.garcom)}</div></div><div class="gtotal"><span class="mut small">Falta</span><b>${brl(ct.resta)}</b></div></div>
   ${PCContas.painel(m)}
   <div class="gacoes"><button class="ga acc" onclick="ui.gar.lancando=true;ui.gar.cart=[];render()"><i>📝</i>Lançar pedido</button>
   ${peds.length?`<button class="ga" onclick="rodada(${m.n})"><i>🔁</i>Mais uma rodada</button>`:''}
   <button class="ga" onclick="moverMesaUI(${m.n})"><i>🔀</i>Trocar ou juntar</button>
   ${ct.resta>0.009&&PCAtende.recebe()?`<button class="ga" onclick="PCAtende.receber(${m.n})"><i>💳</i>Receber na mesa</button>`:''}
   ${m.status==='aberta'?`<button class="ga" onclick="chamarContaGar(${m.n})"><i>🧾</i>Fechar conta</button>`:''}
-  ${ct.total===0?`<button class="ga ok hr-segure" data-segure="fecharMesa(${m.n})"><i>✅</i><span>Liberar mesa<span class="hr-dica">segure</span></span></button>`:''}</div>
+  ${ct.total===0?`<button class="ga ok hr-segure" data-segure="fecharMesa(${m.n})"><i>✅</i><span>Liberar ${m.cmd?'comanda':'mesa'}<span class="hr-dica">segure</span></span></button>`:''}</div>
   ${rascunhosMesa(m.n).map((r,k,a)=>`<div class="rasc"><div class="row sp"><b>✏️ Cliente escolhendo${a.length>1?' · celular '+(k+1):''}</b><span class="mut small">ainda não enviou</span></div>${r.itens.map(i=>`<div class="ri"><span>${i.qtd}x</span>${esc(i.nome)}</div>`).join('')}</div>`).join('')}
-  ${peds.length?`<div class="gsec">Pedidos da mesa</div>`+peds.map(p=>`<div class="gped"><div class="small mut">#${String(p.id).slice(-4)} · ${hhmm(p.em)} · ${esc(p.origem)}</div>${barraTempo(p)}${p.itens.map((i,ix)=>{const esp=['novo','preparo'].includes(i.status)?Math.floor((now()-p.em)/60000):0;return `<div class="gli ${i.status}"${i.status!=='cancelado'?puxa(['Mais 1','pxMais',{pid:p.id,ix}]):''}><span class="q">${i.qtd}x</span><div class="grow">${esc(i.nome)}${itemDesc(i)}${esp>=15?`<span class="gesp">⏱ esperando há ${esp} min</span>`:''}</div><span class="st ${i.status}">${i.status==='novo'&&cozCx()?esperaAc(p)?'esperando o caixa':'na cozinha':nst[i.status]||i.status}</span>${i.status!=='cancelado'?`<button class="mais1" onclick="garMaisUm(${p.id},${ix})" aria-label="Mais 1">+1</button>`:''}</div>`}).join('')}</div>`).join(''):'<div class="gvazio">🍽️<br>Nenhum pedido ainda.<br><span class="small">Toque em <b>Lançar pedido</b> ou espere o cliente pedir pelo QR.</span></div>'}
+  ${peds.length?`<div class="gsec">Pedidos da mesa</div>`+peds.map(p=>`<div class="gped"><div class="small mut">#${String(p.id).slice(-4)} · ${hhmm(p.em)} · ${esc(p.origem)}</div>${barraTempo(p)}${p.itens.map((i,ix)=>{const esp=['novo','preparo'].includes(i.status)?Math.floor((now()-p.em)/60000):0;return `<div class="gli ${i.status}"${i.status!=='cancelado'?puxa(['Mais 1','pxMais',{pid:p.id,ix}]):''}><span class="q">${i.qtd}x</span><div class="grow">${esc(i.nome)}${itemDesc(i)}${esp>=15?`<span class="gesp">⏱ esperando há ${esp} min</span>`:''}</div><span class="st ${i.status}">${i.status==='novo'&&cozCx()?esperaAc(p)?'esperando o caixa':'na cozinha':nst[i.status]||i.status}</span>${i.status!=='cancelado'?`<button class="mais1" onclick="garMaisUm(${p.id},${ix})" aria-label="Mais 1">+1</button>`:''}</div>`}).join('')}</div>`).join(''):'<div class="gvazio">🍽️<br>Nenhum pedido ainda.<br><span class="small">Toque em <b>Lançar pedido</b>'+(m.cmd?'':' ou espere o cliente pedir pelo QR')+'.</span></div>'}
   <div class="gcontas"><div class="tot"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>${ct.serv?`<div class="tot"><span>Serviço ${S.loja.taxa}%</span><span>${brl(ct.serv)}</span></div>`:''}${ct.couv?PCBar.linhaCouv(m):''}
   ${ct.pago?`<div class="tot" style="color:var(--ok)"><span>Pago</span><span>${brl(ct.pago)}</span></div>`:''}<div class="tot big"><span>Falta</span><span>${brl(ct.resta)}</span></div></div>
   ${window.PCBar?PCBar.passoCouv(m):''}
   <p class="mut small center">Cancelar item já enviado só pelo caixa ou pelo dono.</p></div>`;
 }
-function abrirMesa(n){const m=mesaByN(n);if(m.status!=='livre')return render();m.status='aberta';m.abertaEm=now();m.garcom=ui.gar.user||'caixa';m.serv=true;log('Abriu mesa '+n);save();}
-function chamarContaGar(n){const m=mesaByN(n);m.status='conta';log('Pediu conta mesa '+n);save();toast(mn(n)+' em fechamento. O caixa já vê a conta.');}
+function abrirMesa(n){const m=mesaByN(n);if(m.status!=='livre')return render();m.status='aberta';m.abertaEm=now();m.garcom=ui.gar.user||'caixa';m.serv=true;log('Abriu '+mn(n));save();}
+function chamarContaGar(n){const m=mesaByN(n);m.status='conta';log('Pediu conta '+mn(n));save();toast(mn(n)+' em fechamento. O caixa já vê a conta.');}
 function entregar(pid,ix){const p=S.pedidos.find(x=>x.id===pid);p.itens[ix].status='entregue';save();}
 function moverMesaUI(n){
-  modal(`<h3>${mn(n)}: transferir ou juntar</h3><p class="mut small">Mesa livre = transfere. Mesa ocupada = junta as contas.</p><div class="grid">${S.mesas.filter(m=>m.n!==n).map(m=>`<button class="mesa ${m.status}" onclick="moverMesa(${n},${m.n})"><b>${m.n}</b><span>${m.status==='livre'?'transferir':'juntar'}</span></button>`).join('')}</div>`);
+  modal(`<h3>${mn(n)}: transferir ou juntar</h3><p class="mut small">Mesa livre = transfere. Mesa ocupada = junta as contas.</p><div class="grid">${PCNumero.vis().filter(m=>m.n!==n).map(m=>`<button class="mesa ${m.status}" onclick="moverMesa(${n},${m.n})">${m.cmd?'<small>comanda</small>':''}<b>${PCNumero.curto(m)}</b><span>${m.status==='livre'?'transferir':'juntar'}</span></button>`).join('')}</div>`);
 }
 function moverMesa(a,b){
   const A=mesaByN(a),B=mesaByN(b);
@@ -2033,10 +2061,10 @@ function moverMesa(a,b){
   S.pedidos.forEach(p=>{if(p.tipo==='mesa'&&p.mesa===a&&!p.fechado)p.mesa=b});
   S.pagamentos.forEach(p=>{if(p.mesa===a&&!p.fechado)p.mesa=b});
   S.chamados.forEach(c=>{if(c.mesa===a)c.ok=true});
-  if(A.couv)B.couv=B.couv?{n:B.couv.n+A.couv.n,v:B.couv.v}:A.couv;delete A.couv;
-  delete A.quitou;delete B.quitou;A.status='livre';A.abertaEm=0;A.garcom='';
-  log((B.status==='livre'?'Transferiu':'Juntou')+' mesa '+a+' → '+b);
-  ui.gar.mesa=b;closeModal();save();toast('Pronto: tudo está na mesa '+b);
+  PCLibera.move(a,b);if(A.couv)B.couv=B.couv?{n:B.couv.n+A.couv.n,v:B.couv.v}:A.couv;delete A.couv;
+  delete A.quitou;delete B.quitou;delete A.nc;A.status='livre';A.abertaEm=0;A.garcom='';
+  log((B.status==='livre'?'Transferiu':'Juntou')+' '+mn(a)+' → '+mn(b));
+  ui.gar.mesa=b;closeModal();save();toast('Pronto: tudo está na '+mn(b));
 }
 function fecharMesa(n){
   const m=mesaByN(n),ct=conta(m);if(m.status==='livre')return;
@@ -2044,11 +2072,11 @@ function fecharMesa(n){
   const peds=pedidosMesa(m),pags=pagsMesa(m);
   if(ct.total>0)S.vendas.push({id:'v'+n+'t'+m.abertaEm,tipo:'mesa',ref:mn(n),em:now(),sub:ct.sub,serv:ct.serv,...(ct.couv?{couv:ct.couv}:{}),total:ct.total,garcom:m.garcom,
     itens:peds.flatMap(p=>p.itens.filter(i=>i.status!=='cancelado').map(i=>({nome:i.nome,qtd:i.qtd,valor:itemTotal(i),opc:juntaAd(i.adics).map(a=>a.nome).join(', ')}))),
-    formas:pags.map(p=>({forma:p.forma,valor:p.valor}))});
+    formas:pags.map(p=>({forma:p.forma,valor:p.valor,...(p.tipo?{tipo:p.tipo,parcelas:p.parcelas||0}:{})}))});
   peds.forEach(p=>p.fechado=true);pags.forEach(p=>p.fechado=true);
   S.chamados.forEach(c=>{if(c.mesa===n)c.ok=true});
-  m.status='livre';m.abertaEm=0;m.garcom='';m.serv=true;delete m.couv;if(ui.gar.mesa===n)ui.gar.quem='';if(S.rascunhos)delete S.rascunhos[n];
-  log('Fechou mesa '+n+' '+brl(ct.total));
+  m.status='livre';m.abertaEm=0;m.garcom='';m.serv=true;delete m.couv;delete m.nc;if(ui.gar.mesa===n)ui.gar.quem='';if(S.rascunhos)delete S.rascunhos[n];
+  log('Fechou '+mn(n)+' '+brl(ct.total));
   if(ui.cx.sel==='m'+n)ui.cx.sel=null;
   save();toast(mn(n)+' liberada');
 }
@@ -2077,7 +2105,7 @@ function vCozinha(){
   });
   cards.sort((a,b)=>(a.p.para||a.p.em)-(b.p.para||b.p.em));
   if(ui.coz.tv)return tvCozinha(cards);const cx=cozCx();
-  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Cozinha</h2>${PCAtende.doSetor('Cozinha')}<span class="row"><span class="mut small">Mais antigo primeiro · amarelo 10 min · vermelho 20 min</span>${cx?`<button class="btn acc hr-bt3d" onclick="tvAbre()">Abrir na TV</button>`:`<button class="btn sm" onclick="telaCheia()">Tela cheia (TV)</button>`}${impBotao()}${NUV?PCNuvem.botaoAviso():''}</span></div>${ajuda('cozinha',cx?'Abra esta tela na televisão da cozinha e toque em Abrir na TV. Os pedidos entram e saem sozinhos: quem aceita e dá o pronto é o caixa.':'Cada cartão é um pedido. Toque em Iniciar quando começar e em Pronto quando sair. O garçom é avisado na hora.')}${brasaBarra()}
+  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Cozinha</h2><span class="row"><span class="mut small">Mais antigo primeiro · amarelo 10 min · vermelho 20 min</span>${cx?`<button class="btn acc hr-bt3d" onclick="tvAbre()">Abrir na TV</button>`:`<button class="btn sm" onclick="telaCheia()">Tela cheia (TV)</button>`}${PCAtende.doSetorBt('Cozinha')}${impBotao()}${NUV?PCNuvem.botaoAviso():''}</span></div>${PCAtende.doSetorL('Cozinha')}${ajuda('cozinha',cx?'Abra esta tela na televisão da cozinha e toque em Abrir na TV. Os pedidos entram e saem sozinhos: quem aceita e dá o pronto é o caixa.':'Cada cartão é um pedido. Toque em Iniciar quando começar e em Pronto quando sair. O garçom é avisado na hora.')}${brasaBarra()}
   <div class="tabs" data-pilula="coz">${['todos',...S.setores].map(s=>`<button class="chip ${set===s?'on':''}" onclick="ui.coz.setor='${s}';render()">${s[0].toUpperCase()+s.slice(1)} (${cont[s]||0})</button>`).join('')}</div>
   ${cards.length?`<div class="kds">${cards.map(({p,its})=>{const todosPrep=its.every(o=>o.it.status==='preparo');const idx=its.map(o=>o.ix).join(',');
     return `<div class="kc" data-pid="${p.id}"${cx?'':puxa([todosPrep?'Pronto':'Iniciar','pxKds',{pid:p.id,idx,st:todosPrep?'pronto':'preparo'}],['Imprimir','pxImpCoz',{pid:p.id}])}><div class="row sp"><b style="font-size:18px">${p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'Entrega':'Retirada')+' · '+esc(p.cliente.nome)}</b>${p.para?'':`<span class="t" data-t="${p.em}"></span>`}</div>
@@ -2102,8 +2130,8 @@ setInterval(()=>{if(ui.view!=='cozinha'||!ui.coz.tv)return;const h=$('#tvh');if(
 addEventListener('resize',()=>{if(ui.view==='cozinha')tvPag();});
 
 /* O caixa comanda: aceitar, recusar e dar o pronto */
-const cxAba=()=>ui.cx.aba||(ui.cx.sel?'contas':'pedidos');
-function abasCx(contas){const n=S.pedidos.filter(esperaAc).length;return `<div class="tabs cxab" role="tablist">${[['pedidos','Pedidos',n],['contas','Contas',contas]].map(([k,t,q])=>`<button class="chip ${cxAba()===k?'on':''}" role="tab" aria-selected="${cxAba()===k}" onclick="ui.cx.aba='${k}';render()">${t}${q?` <span class="cmn${k==='pedidos'?'':' n2'}">${q}</span>`:''}</button>`).join('')}${PCAtende.doSetor('Caixa')}</div>`;}
+const pdvOn=()=>!!window.PCPdv&&PCPdv.on(),cxAba=()=>ui.cx.aba||(ui.cx.sel?'contas':pdvOn()?'venda':cozCx()?'pedidos':'contas');
+function abasCx(contas){const n=S.pedidos.filter(esperaAc).length;return `<div class="tabs cxab" role="tablist">${[...(pdvOn()?[['venda','Venda',0]]:[]),...(cozCx()?[['pedidos','Pedidos',n]]:[]),['contas',pdvOn()?'Mesas e contas':'Contas',contas]].map(([k,t,q])=>`<button class="chip ${cxAba()===k?'on':''}" role="tab" aria-selected="${cxAba()===k}" onclick="ui.cx.aba='${k}';render()">${t}${q?` <span class="cmn${k==='pedidos'?'':' n2'}">${q}</span>`:''}</button>`).join('')}</div>`;}
 function comandaCx(){
   const nome=p=>p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'Entrega':'Retirada')+' · '+esc(p.cliente.nome),por=(a,b)=>(a.para||a.em)-(b.para||b.em);
   const ac=S.pedidos.filter(esperaAc).sort(por),cz=S.pedidos.filter(p=>!esperaAc(p)&&!(p.fechado&&(p.tipo==='mesa'||p.etapa==='cancelado'))&&!(p.para&&p.para>=ini(-1))&&p.itens.some(i=>i.status==='novo'||i.status==='preparo')).sort(por);
@@ -2130,20 +2158,22 @@ function vCaixa(){
   if(ui.atd.on)return `<div class="cli-bg"></div><div class="cli"><div class="glanc"><button class="btn" onclick="ui.atd.on=false;render()">← Voltar ao caixa</button><b>📞 Pedido do WhatsApp ou telefone</b></div><p class="mut small">Escolha os itens como o cliente pediu. No fim, você digita o telefone e o sistema preenche o resto se ele já pediu antes.</p>${cardapioHTML('atd',true)}${cartBar('atd')}</div>`;
   const mesas=S.mesas.filter(m=>m.status!=='livre');
   const dels=S.pedidos.filter(p=>p.tipo==='delivery'&&!p.fechado).sort((a,b)=>b.em-a.em);
+  if(pdvOn()&&cxAba()==='venda')return PCPdv.tela(abasCx(mesas.length+dels.length));
   const sel=ui.cx.sel;
   let det='<div class="card mut center">Escolha uma mesa ou um delivery.</div>';
   if(sel&&sel[0]==='m'){const m=mesaByN(+sel.slice(1));if(m&&m.status!=='livre')det=caixaMesa(m);}
   if(sel&&sel[0]==='d'){const p=S.pedidos.find(x=>x.id===+sel.slice(1));if(p&&!p.fechado)det=caixaDel(p);}
-  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Caixa</h2><span class="row">${CHURR()&&PCServe.on('self')?`<button class="btn acc hr-bt3d" onclick="abrirSelf()">⚖️ Self-service</button>`:''}<button class="btn ${CHURR()&&PCServe.on('self')?'':'acc hr-bt3d'}" onclick="ui.atd={on:true,cart:[],cat:''};render();scrollTo(0,0)">📞 Pedido do WhatsApp</button>${CHURR()?`<button class="btn sm" onclick="SS.removeItem('pc_cxu');render()">Sair (${esc(SS.getItem('pc_cxu')||'')})</button>`:''}${impBotao()}<button class="btn sm" onclick="fechamentoDia()">Fechamento do dia</button></span></div>${impAviso()}${alertaEstoque()}${dinheiroEntregadores()}${ajuda('caixa',(cozCx()?'Aceite o pedido para ele ir para a cozinha (na TV ou na comanda impressa) e toque em Pronto quando sair. ':'')+'Escolha a mesa ou o delivery, receba '+(PC?'(no Pix, confira o banco)':'(Pix confirma sozinho)')+' e feche. Cancelar item pede o PIN do dono.')}${cozCx()?PCContas.pixParaConferir()+abasCx(mesas.length+dels.length):''}${cozCx()&&cxAba()==='pedidos'?comandaCx()+'</div>':`<div class="cols"><div>
-  ${cozCx()?'':PCAtende.doSetor('Caixa')+PCContas.pixParaConferir()}<div class="card"><h3>Mesas ocupadas</h3>${mesas.length?mesas.map(m=>{const ct=conta(m);return `<div class="li ${sel==='m'+m.n?'on':''}"${puxa(['Imprimir','pxConta',{n:m.n}])} onclick="ui.cx.sel='m${m.n}';render()"><span><b>${nomeMesa(m)}</b> <span class="mut small">${PCContas.etiqueta(m)}</span></span><span>${brl(ct.resta)}</span></div>`}).join(''):'<p class="mut small">Nenhuma.</p>'}
-  <div class="row" style="margin-top:6px"><select id="cxab" style="width:auto">${S.mesas.filter(m=>m.status==='livre').map(m=>`<option>${m.n}</option>`).join('')}</select><button class="btn sm" onclick="ui.gar.user='';abrirMesa(+$('#cxab').value)">Abrir mesa</button></div></div>
-  <div class="card"><h3>Delivery e retirada</h3>${dels.length?dels.map(p=>`<div class="li ${sel==='d'+p.id?'on':''}"${puxa(['Motoboy','pxDel',{pid:p.id}])} onclick="ui.cx.sel='d${p.id}';render()"><span><b>#${p.id}</b> ${esc(p.cliente.nome)}<br><span class="mut small">${etapaDelivery(p)} · ${p.pago?'pago':'a receber'}</span></span><span>${brl(totDel(p))}</span></div>`).join(''):'<p class="mut small">Nenhum.</p>'}</div>
+  const abas=cozCx()||pdvOn()?abasCx(mesas.length+dels.length):"";
+  return `<div class="wrap">${pdvOn()?PCPdv.topo(abas):`<div class="row sp"><h2 style="margin:4px 0">Caixa</h2><span class="row">${CHURR()&&PCServe.on('self')?`<button class="btn acc hr-bt3d" onclick="abrirSelf()">⚖️ Self-service</button>`:''}<button class="btn ${CHURR()&&PCServe.on('self')?'':'acc hr-bt3d'}" onclick="ui.atd={on:true,cart:[],cat:''};render();scrollTo(0,0)">📞 Pedido do WhatsApp</button>${CHURR()?`<button class="btn sm" onclick="SS.removeItem('pc_cxu');render()">Sair (${esc(SS.getItem('pc_cxu')||'')})</button>`:''}${PCNumero.botao('sm')}${impBotao()}<button class="btn sm" onclick="fechamentoDia()">Fechamento do dia</button></span></div>`}${impAviso()}${alertaEstoque()}${dinheiroEntregadores()}${ajuda('caixa',(cozCx()?'Aceite o pedido para ele ir para a cozinha (na TV ou na comanda impressa) e toque em Pronto quando sair. ':'')+'Escolha a mesa ou o delivery, receba '+(PC?'(no Pix, confira o banco)':'(Pix confirma sozinho)')+' e feche. Cancelar item pede o PIN do dono.')}${PCLibera.caixa()}${cozCx()?PCContas.pixParaConferir():''}${pdvOn()?'':abas+(cozCx()?PCAtende.doSetor('Caixa'):'')}${cozCx()&&cxAba()==='pedidos'?comandaCx()+'</div>':`<div class="cols"><div>
+  ${cozCx()?'':(pdvOn()?'':PCAtende.doSetor('Caixa'))+PCContas.pixParaConferir()}<div class="card"><h3>${PCNumero.liga()||PCNumero.abertas().length?'Mesas e comandas abertas':'Mesas ocupadas'}</h3>${mesas.length?mesas.map(m=>{const ct=conta(m);return `<div class="li ${sel==='m'+m.n?'on':''}"${puxa(['Imprimir','pxConta',{n:m.n}])} onclick="ui.cx.sel='m${m.n}';render()"><span><b>${nomeMesa(m)}${PCNumero.nome(m)}</b> <span class="mut small">${PCContas.etiqueta(m)}</span></span><span>${brl(ct.resta)}</span></div>`}).join(''):'<p class="mut small">Nenhuma.</p>'}
+  <div class="row" style="margin-top:6px"><select id="cxab" style="width:auto">${S.mesas.filter(m=>m.status==='livre'&&!m.cmd).map(m=>`<option>${m.n}</option>`).join('')}</select><button class="btn sm" onclick="ui.gar.user='';abrirMesa(+$('#cxab').value)">Abrir mesa</button></div></div>
+  <div class="card"><h3>${modOn('entregadores')||dels.some(p=>p.modo==='entrega')?'Delivery e retirada':'Pedidos para buscar'}</h3>${dels.length?dels.map(p=>`<div class="li ${sel==='d'+p.id?'on':''}"${p.modo!=='entrega'||PCMoto.on('papel')?puxa([p.modo==='entrega'?'Motoboy':'Imprimir','pxDel',{pid:p.id}]):''} onclick="ui.cx.sel='d${p.id}';render()"><span><b>#${p.id}</b> ${esc(p.cliente.nome)}<br><span class="mut small">${({recebido:'recebido',producao:'em preparo',pronto:'pronto',saiu:'saiu para entrega',entregue:'entregue'})[etapaDelivery(p)]} · ${p.pago?'pago':'a receber'}</span></span><span>${brl(totDel(p))}</span></div>`).join(''):'<p class="mut small">Nenhum.</p>'}</div>
   </div><div>${det}</div></div></div>`}`;
 }
 function caixaMesa(m){
   const ct=conta(m),peds=pedidosMesa(m),pags=pagsMesa(m);
-  return `<div class="card"><div class="row sp"><h3>${nomeMesa(m)}</h3><span class="mut small">${esc(m.garcom)} · desde ${hhmm(m.abertaEm)}</span></div>
-  ${peds.map(p=>p.itens.map((i,ix)=>`<div class="grp"><div class="row sp"><span ${i.status==='cancelado'?'style="text-decoration:line-through;opacity:.6"':''}>${i.qtd}x ${esc(i.nome)}</span><span>${brl(itemTotal(i))}</span></div>${itemDesc(i)}${i.status==='cancelado'?`<div class="small sem">Cancelado: ${esc(i.motivo)}</div>`:`<button class="btn sm bad" onclick="cancelarItem(${p.id},${ix})">Cancelar</button>`}</div>`).join('')).join('')||'<p class="mut">Sem pedidos.</p>'}
+  return `<div class="card"><div class="row sp"><h3>${nomeMesa(m)}${PCNumero.nome(m)}</h3><span class="mut small">${esc(m.garcom)} · desde ${hhmm(m.abertaEm)}</span></div>
+  ${peds.map(p=>p.itens.map((i,ix)=>`<div class="grp"><div class="row sp"><span ${i.status==='cancelado'?'style="text-decoration:line-through;opacity:.6"':''}>${i.qtd}x ${esc(i.nome)}</span><span class="cx-it">${i.status==='cancelado'?'':`<button class="btn sm bad" onclick="cancelarItem(${p.id},${ix})">Cancelar</button>`}<span>${brl(itemTotal(i))}</span></span></div>${itemDesc(i)}${i.status==='cancelado'?`<div class="small sem">Cancelado: ${esc(i.motivo)}</div>`:''}</div>`).join('')).join('')||'<p class="mut">Sem pedidos.</p>'}
   <div class="tot"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>
   ${S.loja.taxa>0?`<label class="opt"><input type="checkbox" class="hr-chave3d" ${m.serv!==false?'checked':''} onchange="mesaByN(${m.n}).serv=this.checked;save()"> Serviço ${S.loja.taxa}% (${brl(ct.sub*S.loja.taxa/100)})</label>`:''}
   ${window.PCBar?PCBar.passoCouv(m):''}${ct.couv?PCBar.linhaCouv(m):''}
@@ -2167,14 +2197,14 @@ function caixaDel(p){
   <div class="row">${p.modo==='entrega'&&e!=='saiu'&&e!=='entregue'?`<button class="btn acc hr-bt3d grow" onclick="escolherEntregador(${p.id})">Saiu para entrega</button>`:''}
   ${!p.pago?`<button class="btn grow" onclick="delPago(${p.id})">Marcar como pago</button>`:''}
   <button class="btn ok hr-bt3d grow" ${!p.pago?'disabled data-porque="Receba o pagamento primeiro"':''} onclick="delEtapa(${p.id},'entregue')">Entregue e finalizar</button></div>
-  <div class="row" style="margin-top:8px"><button class="btn grow" onclick="impDel(${p.id})">🖨 Imprimir para o motoboy</button>${p.cliente.tel?`<a class="btn grow" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${e==='saiu'?msgCliente(p,'saiu'):'https://wa.me/55'+so(p.cliente.tel)+'?text='+encodeURIComponent('Olá '+p.cliente.nome+', aqui é do '+S.loja.nome+'. Sobre o seu pedido #'+p.id+':')}">${e==='saiu'?'💬 Avisar que saiu':'WhatsApp do cliente'}</a>`:''}</div>
+  <div class="row" style="margin-top:8px">${p.modo!=='entrega'||PCMoto.on('papel')?`<button class="btn grow" onclick="impDel(${p.id})">🖨 ${p.modo==='entrega'?'Imprimir para o motoboy':'Imprimir pedido'}</button>`:''}${p.cliente.tel&&(e!=='saiu'||PCMoto.on('zap'))?`<a class="btn grow" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${e==='saiu'?msgCliente(p,'saiu'):'https://wa.me/55'+so(p.cliente.tel)+'?text='+encodeURIComponent('Olá '+p.cliente.nome+', aqui é do '+S.loja.nome+'. Sobre o seu pedido #'+p.id+':')}">${e==='saiu'?'💬 Avisar que saiu':'WhatsApp do cliente'}</a>`:''}</div>
   ${p.entregador?`<p class="small">🛵 Entregador: <b>${esc(p.entregador)}</b>${posRecente(p.entregador)?` · <a target="_blank" rel="noopener" href="${linkPos(posRecente(p.entregador))}">📍 onde está</a>`:''}</p>`:''}${p.problema?`<p class="aviso small">⚠️ ${esc(p.problema)}</p>`:''}
   ${p.desc?`<p class="small" style="color:var(--ok)">Desconto aplicado: ${brl(p.desc)}${p.cupom?' (cupom '+esc(p.cupom)+')':''}</p>`:''}</div>`;
 }
 function cancelarItem(pid,ix){
-  comDono('Cancelar item já enviado',()=>{const p=S.pedidos.find(x=>x.id===pid),it=p.itens[ix];
+  comDono('Cancelar item já enviado',pin=>{const p=S.pedidos.find(x=>x.id===pid),it=p.itens[ix];
     modal(`<h3>Cancelar ${it.qtd}x ${esc(it.nome)}</h3><label class="f" for="motv">Motivo (fica registrado)</label><select id="motv"><option>Cliente desistiu</option><option>Pedido errado</option><option>Item acabou</option><option>Demorou demais</option><option>Outro</option></select><button class="btn bad" style="width:100%;margin-top:10px" id="cancok">Cancelar item</button>`);
-    $('#cancok').onclick=()=>{const m=$('#motv').value;it.status='cancelado';it.motivo=m;log('Cancelou '+it.qtd+'x '+it.nome+' (#'+pid+'): '+m);closeModal();save();toast('Item cancelado');};});
+    $('#cancok').onclick=()=>{const m=$('#motv').value;it.status='cancelado';it.motivo=m;if(pin==='')PCAtend.anota('Item cancelado',it.qtd+'x '+it.nome+', '+brl(itemTotal(it))+' ('+(p.tipo==='mesa'?mn(p.mesa):'#'+pid)+'): '+m);else log('Cancelou '+it.qtd+'x '+it.nome+' (#'+pid+'): '+m);closeModal();save();toast('Item cancelado');};},'cancela');
 }
 function cxPix(t,n){const v=+$('#cxv').value;const m=mesaByN(n);if(!(v>0))return;pagarPix(Math.min(v,conta(m).resta),mn(n),{mesa:n,...(window.PCBar?PCBar.quemPaga():{})},()=>{if(conta(m).resta<=0.009)m.status='paga'});}
 /* ===== Cartão: débito ou crédito parcelado pela tabela da maquininha (Padrão HR 1b / 52) =====
@@ -2209,7 +2239,7 @@ function delEtapa(id,e){
   if(e==='saiu')p.itens.forEach(i=>{if(i.status!=='cancelado')i.status='entregue'});
   if(e==='entregue'){
     p.fechado=true;if(p.pag!=='Pix'||PC)addPontos(p.cliente.tel,totDel(p));
-    S.vendas.push({id:'vd'+p.id+'t'+p.em,tipo:'delivery',ref:'#'+p.id+' '+p.cliente.nome,em:now(),sub:pedTotal(p),serv:0,taxa:p.taxa,total:totDel(p),garcom:'',desc:p.desc||0,cupom:p.cupom||'',entregador:p.entregador||'',nota:p.nota||0,
+    if(!p.vendido)S.vendas.push({id:'vd'+p.id+'t'+p.em,tipo:'delivery',ref:'#'+p.id+' '+p.cliente.nome,em:now(),sub:pedTotal(p),serv:0,taxa:p.taxa,total:totDel(p),garcom:'',desc:p.desc||0,cupom:p.cupom||'',entregador:p.entregador||'',nota:p.nota||0,
       itens:p.itens.filter(i=>i.status!=='cancelado').map(i=>({nome:i.nome,qtd:i.qtd,valor:itemTotal(i),opc:juntaAd(i.adics).map(a=>a.nome).join(', ')})),formas:[{forma:p.pag,valor:totDel(p)}]});
     ui.cx.sel=null;
   }
@@ -2228,7 +2258,7 @@ const impLado=i=>{const p=S.produtos.find(x=>x.id===i.pid);return (i.setor||p&&p
 const impVias=p=>impCfg().sep?['coz','bar'].filter(v=>impVivos(p).some(i=>impLado(i)===v)):impVivos(p).length?['tudo']:[];
 function impCozHTML(p,via='tudo'){const its=via==='tudo'?p.itens:p.itens.filter(i=>impLado(i)===via),fora=via==='tudo'?0:impVivos(p).filter(i=>impLado(i)!==via).reduce((a,i)=>a+i.qtd,0);
   return `${via==='tudo'?'':`<div class="b" style="text-align:center;border:2px solid #000;margin:4px 0">${via==='bar'?'BAR':'COZINHA'}</div>`}<div class="b" style="text-align:center;font-size:20px">${p.tipo==='mesa'?mn(p.mesa).toUpperCase():(p.modo==='entrega'?'ENTREGA':'RETIRADA')+' · '+esc(p.cliente.nome)}</div><div class="s">#${p.id} · ${hhmm(p.em)} · ${esc(p.origem)}</div><hr>${p.para?`<div class="b" style="text-align:center">ENCOMENDA ${esc(paraTxt(p)).toUpperCase()}</div><hr>`:p.agendado?'<div class="b" style="text-align:center">AGENDADO</div><hr>':''}${txtItens(its).replace(/<span>R\$[^<]*<\/span>/g,'')}${fora?`<hr><div class="s">Mais ${fora} ${fora>1?'itens':'item'} ${via==='bar'?'na cozinha':'no bar'}</div>`:''}`;}
-function impCozinha(pid){const p=S.pedidos.find(x=>x.id===pid);if(!p)return;const v=impVias(p);if(!v.length)return toast('Todos os itens foram cancelados');imprimir('Cozinha',v.map(x=>impCozHTML(p,x)),v.map(via=>({via})));}
+function impCozinha(pid){const p=pedidoDe(pid);if(!p)return;const v=impVias(p);if(!v.length)return toast('Todos os itens foram cancelados');imprimir('Cozinha',v.map(x=>impCozHTML(p,x)),v.map(via=>({via})));}
 /* Impressão automática: escolha deste aparelho. Imprime uma vez cada pedido, na ordem, depois que o caixa aceita.
    No programa do Windows (window.PCImp) sai direto na impressora escolhida; no navegador, pela impressora padrão. */
 const IMP='pc_imp_'+(NUV?PC.loja:K),impLe=()=>{try{return JSON.parse(LS.getItem(IMP)||'null')}catch(e){return null}},impAuto=()=>{const x=impLe();return !!(x&&x.on)},impGrava=o=>LS.setItem(IMP,JSON.stringify({...(impLe()||{}),...o}));
@@ -2252,7 +2282,7 @@ function impFaz(k,v){const f={...impCfg().faz,[k]:v};if(!f.coz&&!f.bar){toast('D
 function impTeste(){const c=impCfg(),v=c.sep?['coz','bar'].filter(k=>c.faz[k]):['tudo'],p={id:0,em:now(),tipo:'mesa',mesa:1,origem:'teste',itens:[]};
   imprimir('Teste',v.map(k=>`<div class="b" style="text-align:center">TESTE${k==='tudo'?'':k==='bar'?' · BAR':' · COZINHA'}</div><hr><div class="l b"><span>2x Item de teste com nome comprido</span></div><div class="s">  SEM CEBOLA</div><div class="l"><span>Papel de ${c.w} mm</span><span>R$ 1.234,56</span></div>`),v.map(via=>({via})));}
 function impLiga(on){impGrava({on,falhas:[],ja:S.pedidos.filter(p=>!esperaAc(p)).map(p=>p.id).slice(-400)});render();if($('#impc'))impConf();toast(on?'Impressão automática ligada':'Impressão automática desligada');}
-function impVe(){if(SO_CARDAPIO||NUV&&!PC.equipe)return;const x=impLe();if(!x||!x.on)return;
+function impVe(){if(SO_CARDAPIO||NUV&&!PC.equipe||S.exemplo)return; /* na noite de exemplo nada sai sozinho: só o botão Imprimir */const x=impLe();if(!x||!x.on)return;
   if(!impDono){if(!impPediu){impPediu=true;navigator.locks.request(IMP,()=>new Promise(()=>{impDono=true;impVe();}));}return;} // duas janelas abertas: só uma imprime
   const ja=new Set(x.ja),nv=S.pedidos.filter(p=>!ja.has(p.id)&&!p.fechado&&!esperaAc(p)&&p.itens.some(i=>i.status==='novo'||p.aceito&&i.status==='preparo'));if(!nv.length)return;
   const c=impCfg();impGrava({ja:[...x.ja,...nv.map(p=>p.id)].slice(-400)});impFila.push(...nv.flatMap(p=>impVias(p).filter(v=>v==='tudo'||c.faz[v]).map(via=>({id:p.id,via}))));impAnda();}
@@ -2265,12 +2295,19 @@ function impAviso(){const l=impCfg().falhas.filter(f=>S.pedidos.some(p=>p.id===f
   return `<div class="aviso row sp" role="alert"><span><b>${l.length>1?l.length+' comandas não saíram':'Uma comanda não saiu'}</b><br><span class="small">${l.map(f=>{const p=S.pedidos.find(x=>x.id===f.id);return (p.tipo==='mesa'?mn(p.mesa):esc(p.cliente.nome))+(f.via==='bar'?' (bar)':f.via==='coz'?' (cozinha)':'');}).join(', ')}. ${esc(l[0].erro)}</span></span><span class="row"><button class="btn sm" onclick="impGrava({falhas:[]});render()">Dispensar</button><button class="btn acc" onclick="impDeNovo()">Imprimir de novo</button></span></div>`;}
 const impBotao=()=>`<button class="btn sm" aria-pressed="${impAuto()}" onclick="impConf()">Impressora: ${impAuto()?'ligada':'desligada'}</button>`;
 function impConta(n){const m=mesaByN(n),ct=conta(m);imprimir('Conta',`<div class="b" style="text-align:center">${nomeMesa(m).toUpperCase()} · CONTA</div><hr>${txtItens(pedidosMesa(m).flatMap(p=>p.itens))}<hr><div class="l"><span>Subtotal</span><span>${brl(ct.sub)}</span></div>${ct.serv?`<div class="l"><span>Serviço ${S.loja.taxa}%</span><span>${brl(ct.serv)}</span></div>`:''}<div class="l b"><span>TOTAL</span><span>${brl(ct.total)}</span></div>${ct.pago?`<div class="l"><span>Pago</span><span>${brl(ct.pago)}</span></div><div class="l b"><span>${ct.resta>0.009?'FALTA':'CONTA PAGA'}</span><span>${ct.resta>0.009?brl(ct.resta):'código '+PCContas.codigo((pagsMesa(m).slice(-1)[0]||{}).id)}</span></div>`:''}<div class="s" style="text-align:center;margin-top:6px">Não é documento fiscal</div>`);}
-function impDel(pid){const p=S.pedidos.find(x=>x.id===pid),c=p.cliente;imprimir('Entrega',`<div class="b" style="text-align:center">${p.modo==='entrega'?'ENTREGA':'RETIRADA'} #${p.id}</div><div>${esc(c.nome)} · ${esc(c.tel)}</div>${p.modo==='entrega'?`<div>${esc(c.rua)} · ${esc(c.bairro)}</div>${c.ref?`<div class="s">${esc(c.ref)}</div>`:''}`:''}<hr>${txtItens(p.itens)}<hr>${p.desc?`<div class="l"><span>Desconto</span><span>− ${brl(p.desc)}</span></div>`:''}${p.taxa?`<div class="l"><span>Entrega</span><span>${brl(p.taxa)}</span></div>`:''}<div class="l b"><span>TOTAL</span><span>${brl(totDel(p))}</span></div><div>${p.pago?'PAGO · '+esc(p.pag):'RECEBER: '+esc(p.pag)}</div>${!p.pago&&p.pag==='Dinheiro'?`<div class="b">${p.trocoPara?'TROCO P/ '+brl(p.trocoPara)+' = LEVAR '+brl(p.trocoPara-totDel(p)):'SEM TROCO'}</div>`:''}`);}
-function fechamentoDia(){
-  const d=diaDe(now()),vs=S.vendas.filter(v=>diaDe(v.em)===d);
-  const por={};vs.forEach(v=>v.formas.forEach(f=>por[f.forma]=(por[f.forma]||0)+f.valor));
+function impDel(pid){const p=pedidoDe(pid),c=p.cliente;imprimir('Entrega',`<div class="b" style="text-align:center">${p.modo==='entrega'?'ENTREGA':'RETIRADA'} #${p.id}</div><div>${esc(c.nome)} · ${esc(c.tel)}</div>${p.modo==='entrega'?`<div>${esc(c.rua)} · ${esc(c.bairro)}</div>${c.ref?`<div class="s">${esc(c.ref)}</div>`:''}`:''}<hr>${txtItens(p.itens)}<hr>${p.desc?`<div class="l"><span>Desconto</span><span>− ${brl(p.desc)}</span></div>`:''}${p.taxa?`<div class="l"><span>Entrega</span><span>${brl(p.taxa)}</span></div>`:''}<div class="l b"><span>TOTAL</span><span>${brl(totDel(p))}</span></div><div>${p.pago?'PAGO · '+esc(p.pag):'RECEBER: '+esc(p.pag)}</div>${!p.pago&&p.pag==='Dinheiro'?`<div class="b">${p.trocoPara?'TROCO P/ '+brl(p.trocoPara)+' = LEVAR '+brl(p.trocoPara-totDel(p)):'SEM TROCO'}</div>`:''}`);}
+// Quem fecha de madrugada (bar das 17h às 2h) fecha a noite inteira, não só o que vendeu depois da meia-noite
+function inicioDoDia(t){
+  const a=parseInt(S.loja.abre),f=parseInt(S.loja.fecha),h=a>f&&f<12?Math.min(f+4,a-1):0,x=new Date(t);
+  if(x.getHours()<h)x.setDate(x.getDate()-1);x.setHours(h,0,0,0);return x.getTime();
+}
+function fechamentoDia(so){
+  if(!so&&window.PCCaixa&&PCCaixa.on()&&PCCaixa.aberto())return PCCaixa.fecha();
+  if(so!==2&&window.PCAtend&&PCAtend.limita())return comDono('Ver o total vendido no dia',()=>fechamentoDia(2));
+  const ini0=inicioDoDia(now()),d=diaDe(ini0),vs=S.vendas.filter(v=>v.em>=ini0);
+  const por={};vs.forEach(v=>v.formas.forEach(f=>{const k=f.tipo||f.forma;por[k]=(por[k]||0)+f.valor;}));
   const tot=vs.reduce((a,v)=>a+v.total,0);
-  modal(`<h3>Fechamento de ${d}</h3><div class="tot"><span>Vendas fechadas</span><span>${vs.length}</span></div>${Object.entries(por).map(([k,v])=>`<div class="tot"><span>${esc(k)}</span><span>${brl(v)}</span></div>`).join('')}<div class="tot big"><span>Total</span><span>${brl(tot)}</span></div><p class="mut small">Confira cada Pix no aplicativo do banco antes de fechar.</p>`);
+  modal(`<h3>Fechamento de ${d}</h3><div class="tot"><span>Vendas fechadas</span><span>${vs.length}</span></div>${Object.entries(por).map(([k,v])=>`<div class="tot"><span>${esc(k)}</span><span>${brl(v)}</span></div>`).join('')}<div class="tot big"><span>Total</span><span>${brl(tot)}</span></div><p class="mut small">${PC?'Confira o Pix no aplicativo do banco e o cartão no relatório da maquininha antes de fechar.':'Pix já confere sozinho: não precisa bater comprovante.'}</p>`);
 }
 
 /* ===== APP DO ENTREGADOR ===== */
@@ -2288,7 +2325,9 @@ function msgCliente(p,tipo){const c=p.cliente,n=(c.nome||'').split(' ')[0];
   return 'https://wa.me/55'+so(c.tel)+'?text='+encodeURIComponent(t);}
 function vEntregador(){
   const e=ui.ent;S.entregadores=S.entregadores||[];
-  if(!e.nome)return `<div class="cli"><div class="card center" style="padding:24px"><div class="gico" style="font-size:46px">🛵</div><h2 style="margin:6px 0">App do entregador</h2><p class="mut">Toque no seu nome.</p>${S.entregadores.length?S.entregadores.map((x,i)=>`<button class="btn" style="width:100%;margin:5px 0;font-size:17px" onclick="entLogin(${i})">${esc(x.nome)}</button>`).join(''):'<p class="aviso">Nenhum entregador cadastrado. O dono cadastra em Painel › Entregadores.</p>'}</div></div>`;
+  if(!PCMoto.on('app'))return `<div class="cli"><div class="card center" style="padding:28px"><h2 style="margin:6px 0">Aplicativo do motoboy desligado</h2><p class="mut">O caixa está cuidando das entregas. Fale com a loja.</p></div></div>`;
+  if(e.nome&&!PCMoto.ativos().some(x=>x.nome===e.nome)){e.nome='';SS.removeItem('pc_ent');}
+  if(!e.nome)return `<div class="cli"><div class="card center" style="padding:24px"><div class="gico" style="font-size:46px">🛵</div><h2 style="margin:6px 0">Aplicativo do motoboy</h2><p class="mut">Toque no seu nome.</p>${PCMoto.ativos().length?S.entregadores.map((x,i)=>x.off?'':`<button class="btn" style="width:100%;margin:5px 0;font-size:17px" onclick="entLogin(${i})">${esc(x.nome)}</button>`).join(''):'<p class="aviso">Nenhum motoboy trabalhando agora. O dono liga em Painel, Motoboys.</p>'}</div></div>`;
   const lv=paraLevar(),cm=comigo(),me=S.entregadores.find(x=>x.nome===e.nome)||{};
   const hj=vendasEntre(ini(0),ini(-1)).filter(v=>v.entregador===e.nome),receber=soma(cm.filter(p=>!p.pago),p=>totDel(p));
   const gps=window.isSecureContext&&navigator.geolocation;
@@ -2296,21 +2335,21 @@ function vEntregador(){
     <div class="row sp"><b style="font-size:18px">#${String(p.id).slice(-4)} · ${esc(c.nome)}</b><span class="st ${min>40?'cancelado':min>25?'preparo':'pronto'}">${min} min</span></div>
     <div class="eend">📍 <b>${esc(c.rua||'')}</b><br>${esc(c.bairro||'')}${c.ref?`<br><span class="mut">${esc(c.ref)}</span>`:''}</div>
     <div class="row sp"><span>${plural(p.itens.reduce((a,i)=>a+i.qtd,0),'item','itens')} · <b>${brl(totDel(p))}</b></span>${p.pago?'<span class="st pronto">Pago ✓</span>':`<span class="st preparo">Receber: ${esc(p.pag)}</span>`}</div>${tag18(p)}${trocoHTML(p)}
-    ${meu?`<div class="ebts"><a class="btn acc hr-bt3d" target="_blank" rel="noopener" href="${linkRota(c)}">🗺 Rota</a><a class="btn" href="tel:${so(c.tel)}">📞 Ligar</a><a class="btn" target="_blank" rel="noopener" href="${msgCliente(p,'chegando')}">💬 Chegando</a><a class="btn" target="_blank" rel="noopener" href="${msgCliente(p,'porta')}">🚪 Na porta</a></div>
+    ${meu?`<div class="ebts"><a class="btn acc hr-bt3d" target="_blank" rel="noopener" href="${linkRota(c)}">🗺 Rota</a><a class="btn" href="tel:${so(c.tel)}">📞 Ligar</a>${PCMoto.on('zap')?`<a class="btn" target="_blank" rel="noopener" href="${msgCliente(p,'chegando')}">💬 Chegando</a><a class="btn" target="_blank" rel="noopener" href="${msgCliente(p,'porta')}">🚪 Na porta</a>`:''}</div>
       <button class="btn ok hr-bt3d" style="width:100%;margin-top:8px;font-size:17px" onclick="entEntregou(${p.id})">✅ Entreguei</button><button class="btn sm" style="width:100%;margin-top:6px" onclick="entProblema(${p.id})">Problema na entrega</button>`
-     :`<button class="btn acc hr-bt3d" style="width:100%;margin-top:8px;font-size:17px" onclick="entPegar(${p.id})">🛵 Pegar esta entrega</button>`}</div>`;};
+     :PCMoto.on('pegar')?`<button class="btn acc hr-bt3d" style="width:100%;margin-top:8px;font-size:17px" onclick="entPegar(${p.id})">🛵 Pegar esta entrega</button>`:'<p class="mut small" style="margin:10px 0 0">O caixa escolhe quem leva.</p>'}</div>`;};
   return `<div class="cli"><div class="row sp"><h2 style="margin:4px 0">🛵 ${esc(e.nome)}</h2><a href="#" class="small" onclick="ui.ent.nome='';SS.removeItem('pc_ent');render();return false">sair</a></div>
   ${ajuda('entregador','Quando um pedido fica pronto, o celular toca e vibra. Pegue a entrega, use a Rota e avise o cliente pelo WhatsApp. No fim, toque em Entreguei.')}
   <div class="kgrid" style="grid-template-columns:repeat(3,1fr)"><div class="kc2"><span>Hoje</span><b>${hj.length}</b><small class="mut">${hj.length===1?'entrega':'entregas'}</small></div><div class="kc2"><span>Taxas</span><b style="font-size:20px">${brl(soma(hj,v=>v.taxa||0))}</b></div><div class="kc2"><span>A receber</span><b style="font-size:20px">${brl(receber)}</b></div></div>
   ${dinheiroCom(e.nome)>0.009?`<button class="etroco" style="width:100%;border:0;text-align:left;font:inherit;cursor:pointer" onclick="fechamentoEnt()">💵 Dinheiro com você para o caixa: <b>${brl(dinheiroCom(e.nome))}</b><span>toque para ver o seu dia</span></button>`:`<button class="btn sm" style="width:100%;margin:6px 0" onclick="fechamentoEnt()">📋 Meu dia</button>`}
-  <div class="card small">${gps?(me.gpsOn?`📍 Localização ligada · enviada ${me.pos?hhmm(me.pos.em):'agora'} <button class="btn sm" onclick="entGps(false)">Desligar</button>`:`<button class="btn sm acc" onclick="entGps(true)">📍 Ligar minha localização</button> <span class="mut">o dono e o cliente veem onde você está durante a entrega</span>`):'<span class="mut">📍 A localização ao vivo funciona quando o sistema está no endereço seguro (https). Na rede da loja, use a Rota e o WhatsApp.</span>'}
+  <div class="card small">${!PCMoto.on('loc')?'':gps?(me.gpsOn?`📍 Localização ligada · enviada ${me.pos?hhmm(me.pos.em):'agora'} <button class="btn sm" onclick="entGps(false)">Desligar</button>`:`<button class="btn sm acc" onclick="entGps(true)">📍 Ligar minha localização</button> <span class="mut">o dono e o cliente veem onde você está durante a entrega</span>`):'<span class="mut">📍 A localização ao vivo funciona quando o sistema está no endereço seguro (https). Na rede da loja, use a Rota e o WhatsApp.</span>'}
   ${window.Notification&&Notification.permission==='default'?` <button class="btn sm" onclick="Notification.requestPermission().then(()=>render())">🔔 Ativar notificações</button>`:''}</div>
   <h3>Comigo agora ${cm.length?`(${cm.length})`:''}</h3>${cm.length?cm.map(p=>card(p,1)).join(''):'<p class="mut">Nenhuma entrega com você.</p>'}
   <h3>Prontas para levar ${lv.length?`(${lv.length})`:''}</h3>${lv.length?lv.map(p=>card(p,0)).join(''):'<p class="mut">Nenhum pedido pronto. Quando ficar, o celular toca.</p>'}</div>`;
 }
 function entLogin(i){const x=S.entregadores[i];ui.ent.nome=x.nome;SS.setItem('pc_ent',x.nome);log(x.nome+' entrou no app do entregador');save();
   try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission();}catch(e){}}
-function entPegar(id){if(trava('pg'+id,3000))return;const p=S.pedidos.find(x=>x.id===id);
+function entPegar(id){if(!PCMoto.on('pegar'))return toast('O caixa escolhe quem leva');if(trava('pg'+id,3000))return;const p=S.pedidos.find(x=>x.id===id);
   if(!p||p.fechado||etapaDelivery(p)!=='pronto')return toast('Este pedido não está mais disponível');
   if(p.entregador&&p.entregador!==ui.ent.nome)return toast('Outro entregador já pegou este pedido');
   const max=S.loja.maxEntregas||1,cm=comigo();if(cm.length>=max)return toast(max===1?'Termine a entrega #'+String(cm[0].id).slice(-4)+' antes de pegar outra':'Você já está com '+cm.length+' entregas (máximo '+max+')');
@@ -2321,20 +2360,20 @@ function entEntregou(id){const p=S.pedidos.find(x=>x.id===id);if(p.pago)return e
   modal(`<h3>Receber ${brl(totDel(p))}</h3><p class="mut">Como o cliente pagou?</p>${['Dinheiro','Cartão','Pix'].map(f=>`<button class="btn" style="width:100%;margin:4px 0" onclick="const p=S.pedidos.find(x=>x.id===${id});p.pag='${f}';p.pago=true;closeModal();entFinal(${id})">${f}</button>`).join('')}`);}
 function entProblema(id){modal(`<h3>Problema na entrega</h3>${['Cliente não atende','Endereço não encontrado','Cliente recusou','Outro'].map(m=>`<button class="btn" style="width:100%;margin:4px 0" onclick="const p=S.pedidos.find(x=>x.id===${id});p.problema='${m}';log(ui.ent.nome+' avisou: ${m} (#${id})');closeModal();save();toast('A loja foi avisada')">${m}</button>`).join('')}`);}
 let gpsW=null,gpsT=0;
-function entGps(on){const i=S.entregadores.findIndex(x=>x.nome===ui.ent.nome);if(i<0)return;
+function entGps(on){if(on&&!PCMoto.on('loc'))return toast('A loja desligou a localização');const i=S.entregadores.findIndex(x=>x.nome===ui.ent.nome);if(i<0)return;
   if(!on){if(gpsW!==null)navigator.geolocation.clearWatch(gpsW);gpsW=null;S.entregadores[i].gpsOn=false;save();return;}
   gpsW=navigator.geolocation.watchPosition(ps=>{if(now()-gpsT<20000)return;gpsT=now();const e=S.entregadores.find(x=>x.nome===ui.ent.nome);if(!e)return;e.gpsOn=true;e.pos={lat:+ps.coords.latitude.toFixed(5),lng:+ps.coords.longitude.toFixed(5),em:now()};save();},
     er=>{toast(er.code===1?'Permita a localização nas configurações do celular':'Não foi possível pegar a localização');},{enableHighAccuracy:true,maximumAge:15000,timeout:20000});}
-const posRecente=nome=>{const e=(S.entregadores||[]).find(x=>x.nome===nome);return e&&e.gpsOn&&e.pos&&now()-e.pos.em<10*6e4?e.pos:null;};
+const posRecente=nome=>{if(!PCMoto.on('loc'))return null;const e=(S.entregadores||[]).find(x=>x.nome===nome);return e&&e.gpsOn&&e.pos&&now()-e.pos.em<10*6e4?e.pos:null;};
 const linkPos=p=>`https://www.google.com/maps?q=${p.lat},${p.lng}`;
 
 /* ===== PAINEL PROFISSIONAL (v2) ===== */
-const PNAV=[['inicio','🏠','Início'],['pedidos','🧾','Pedidos'],['relatorios','📊','Relatórios'],['cardapio','🍔','Cardápio'],['estoque','📦','Estoque'],['mesas','🪑','Mesas e QR'],['celular','📱','Celulares e QR'],['entregadores','🛵','Entregadores'],['marmitas','🍱','Plano de marmitas'],['reservas','📅','Reservas'],['lucro','📈','Estudo de lucro'],['clientes','⭐','Clientes'],['loja','⚙️','Configurações'],['registro','🕑','Registro']];
+const PNAV=[['inicio','🏠','Início'],['pedidos','🧾','Pedidos'],['relatorios','📊','Relatórios'],['dinheiro','💰','Dinheiro'],['cardapio','🍔','Cardápio'],['estoque','📦','Estoque'],['mesas','🪑','Mesas e QR'],['celular','📱','Celulares e QR'],['entregadores','🛵','Motoboys'],['marmitas','🍱','Plano de marmitas'],['reservas','📅','Reservas'],['lucro','📈','Estudo de lucro'],['clientes','⭐','Clientes'],['loja','⚙️','Configurações'],['registro','🕑','Registro']];
 /* Funções que ligam e desligam (Padrão HR princípio 50): básico = Início, Pedidos, Relatórios, Cardápio, Celulares, Configurações e Registro.
    Loja antiga (sem S.loja.modulos) continua com tudo ligado. */
-const MODS_PC=[['cozcaixa','📺','O caixa comanda a cozinha','A cozinha só acompanha, pela TV ou pela comanda impressa, sem tocar em nada. Quem aceita o pedido do cliente e dá o pronto é o caixa. Desligado, a cozinha toca em Iniciar e Pronto.'],['qrmesa','📲','Cliente pede pelo QR da mesa','O cliente aponta a câmera no QR da mesa e pede sozinho; a cozinha recebe na hora.'],['garrecebe','💳','Garçom recebe na mesa','O garçom leva a maquininha ou o troco e registra o pagamento no celular dele. Desligado, só o caixa recebe.'],['notamesa','⭐','Nota do atendimento','Quem pagou dá uma nota no próprio celular. Nota baixa avisa os garçons antes de o cliente sair.'],['oferece','🍽️','Lembrar de oferecer','Mesa há 40 minutos sem pedir aparece para o garçom oferecer mais alguma coisa.'],['entregadores','🛵','Delivery e entregadores','Pedido pra entregar, rota e quanto cada entregador levou.'],...(S.loja.ramo==='bar'&&!S.produtos.some(p=>p.monte)?[]:[['monte','🍔','Monte o seu','O cliente monta o lanche, a pizza ou o açaí tocando nos ingredientes. Desligado, vira uma lista comum de opções.'],['embala','🛍️','Embalar na tela','No fim do Monte o seu, o cliente vê o pedido ser embalado com a sua marca. A cor fica em Aparência e marca.'],...(S.produtos.some(p=>p.monte==='pizza')?[['forno','🍕','Pizza no forno','O cliente vê a pizza dele entrar no forno a lenha e a pá tirar assada. No acompanhamento, mostra o forno e depois a moto.'],['fornosom','🔊','Som do forno','Fogo estalando e a pá na pedra, baixinho, enquanto a pizza assa. O cliente também desliga no celular dele.']]:[])]),...(RM()&&RM().quente?[['quente','🔥',RM().quente[0],'Um toque na cozinha e o cardápio avisa os clientes que acabou de sair.']]:[]),...(RM()&&RM().calc?[['calc','🧮','Calculadora de quantidade','O cliente diz quantas pessoas e o pedido se monta sozinho.']]:[]),...(S.loja.ramo==='bar'?[['happy','🍺','Happy hour','O preço baixa e volta sozinho nos dias e horas que você escolher.'],['comandas','🧾','Comanda por pessoa','Cada um pede no próprio nome e paga só a sua parte.'],['shows','🎵','Shows e couvert','Agenda no cardápio e couvert na conta de quem aceitou.']]:[]),['encomendas','📅','Encomendas','Produto com antecedência (bolo, kit festa): o cliente escolhe o dia e a hora e a cozinha vê no dia certo.'],['maior18','🔞','Bebida só para maiores','Pede confirmação de 18 anos e lembra de conferir o documento na entrega.'],['estoque','📦','Estoque','Avisa quando um produto está acabando.'],['clientes','⭐','Clientes e campanhas','Ficha dos clientes e ofertas pelo WhatsApp do dono.'],
+const MODS_PC=[['pdv','🧾','Venda no balcão (PDV)','O Caixa abre pronto para vender: produtos na tela, total ao lado e teclas de atalho.'],['cozcaixa','📺','O caixa comanda a cozinha','A cozinha só acompanha, pela TV ou pela comanda impressa, sem tocar em nada. Quem aceita o pedido do cliente e dá o pronto é o caixa. Desligado, a cozinha toca em Iniciar e Pronto.'],['qrmesa','📲','Cliente pede pelo QR da mesa','O cliente aponta a câmera no QR da mesa e pede sozinho; a cozinha recebe na hora.'],['libcel','🔐','Garçom confirma celular novo','O primeiro pedido de cada celular na mesa só vai para a cozinha depois que a equipe confere se a pessoa está ali. Os próximos vão direto. Evita pedido de quem leu o QR de outra mesa ou guardou uma foto dele.'],['comnum','🧾','Comanda pelo número','Aparece o botão Achar pelo número para o garçom e o caixa: digita e abre a mesa ou a comanda. Serve também para quem está em pé ou no balcão, sem mesa. Desligado, ficam só as mesas.'],['garrecebe','💳','Garçom recebe na mesa','O garçom leva a maquininha ou o troco e registra o pagamento no celular dele. Desligado, só o caixa recebe.'],['notamesa','⭐','Nota do atendimento','Quem pagou dá uma nota no próprio celular. Nota baixa avisa os garçons antes de o cliente sair.'],['oferece','🍽️','Lembrar de oferecer','Mesa há 40 minutos sem pedir aparece para o garçom oferecer mais alguma coisa.'],['entregadores','🛵','Entrega com motoboy','O cliente pede para entregar. Desligado, só busca no balcão.'],...(S.loja.ramo==='bar'&&!S.produtos.some(p=>p.monte)?[]:[['monte','🍔','Monte o seu','O cliente monta o lanche, a pizza ou o açaí tocando nos ingredientes. Desligado, vira uma lista comum de opções.'],['embala','🛍️','Embalar na tela','No fim do Monte o seu, o cliente vê o pedido ser embalado com a sua marca. A cor fica em Aparência e marca.'],...(S.produtos.some(p=>p.monte==='pizza')?[['forno','🍕','Pizza no forno','O cliente vê a pizza dele entrar no forno a lenha e a pá tirar assada. No acompanhamento, mostra o forno e depois a moto.'],['fornosom','🔊','Som do forno','Fogo estalando e a pá na pedra, baixinho, enquanto a pizza assa. O cliente também desliga no celular dele.']]:[])]),...(RM()&&RM().quente?[['quente','🔥',RM().quente[0],'Um toque na cozinha e o cardápio avisa os clientes que acabou de sair.']]:[]),...(RM()&&RM().calc?[['calc','🧮','Calculadora de quantidade','O cliente diz quantas pessoas e o pedido se monta sozinho.']]:[]),...(S.loja.ramo==='bar'?[['happy','🍺','Happy hour','O preço baixa e volta sozinho nos dias e horas que você escolher.'],['comandas','🧾','Comanda por pessoa','Cada um pede no próprio nome e paga só a sua parte.'],['shows','🎵','Shows e couvert','Agenda no cardápio e couvert na conta de quem aceitou.']]:[]),['encomendas','📅','Encomendas','Produto com antecedência (bolo, kit festa): o cliente escolhe o dia e a hora e a cozinha vê no dia certo.'],['maior18','🔞','Bebida só para maiores','Pede confirmação de 18 anos e lembra de conferir o documento na entrega.'],['dinheiro','💰','Dinheiro do mês','Contas a pagar, quanto pagar à equipe, taxas da maquininha e quanto sobrou.'],['estoque','📦','Estoque','Avisa quando um produto está acabando.'],['clientes','⭐','Clientes e campanhas','Ficha dos clientes e ofertas pelo WhatsApp do dono.'],
   ...(S.loja.ramo==='churrascaria'?[['marmitas','🍱','Plano de marmitas','Cliente paga o mês e recebe a marmita todo dia.'],['freezer','🥩','Quanto tirar do freezer','Diz no painel quantos kg de cada carne descongelar para o dia seguinte, pela média das vendas.'],['reservas','📅','Reservas','Mesa reservada por dia e hora, com confirmação no WhatsApp.'],['lucro','📈','Estudo de lucro','Margem de cada produto, dia em que começa o lucro e simulador.'],['brasa','🔥','Saiu da brasa','A churrasqueira avisa e o cardápio mostra o que acabou de sair.'],['calc','🧮','Calculadora do churrasco','O cliente diz quantas pessoas e o pedido se monta sozinho.']]:[])];
-const modOn=id=>{const m=S.loja.modulos;return m&&id in m?!!m[id]:true;}; // módulo novo (ainda não salvo) vem ligado
+const modOn=id=>{const m=S.loja.modulos;if(id==='entregadores'&&PC&&PC.forte&&!S.loja.motoIni)return false;/* o Barão ainda não entrega (29/12/2026): começa desligado até o dono ligar */return m&&id in m?!!m[id]:id==='pdv'||id==='dinheiro'&&!DEMO_PC?!!(PC&&PC.forte):id!=='comnum'&&(id!=='libcel'||!!PC);}; // módulo novo (ainda não salvo) vem ligado
 const PNAVv=()=>PNAV.filter(x=>(!['marmitas','reservas','lucro'].includes(x[0])||CHURR())&&(!MODS_PC.some(m=>m[0]===x[0])||modOn(x[0])));   // 'qrmesa' não é aba: Mesas e QR continua (garçom é básico)
 function trocaMod(el,id){const liga=el.checked,lab=el.closest('.fn');lab.classList.toggle('on',liga);lab.classList.remove('liga');void lab.offsetWidth;if(liga)lab.classList.add('liga');
   const m=Object.fromEntries(MODS_PC.map(x=>[x[0],modOn(x[0])]));m[id]=liga;S.loja.modulos=m;const nm=MODS_PC.find(x=>x[0]===id);toast(liga?`${nm[1]} ${nm[2]}: ligado`:`${nm[2]}: desligado`);
@@ -2388,16 +2427,19 @@ function cardNovidade({titulo,sub='A HR Smart nunca te deixa na mão.',pedido,te
 }
 const DIA=864e5;
 const ini=(d=0)=>{const x=new Date();x.setHours(0,0,0,0);return x.getTime()-d*DIA;};
-const vendasEntre=(a,b)=>S.vendas.filter(v=>v.em>=a&&v.em<b);
+/* noites antigas moram no arquivo do servidor quando a casa é cheia (nuvem.js): aqui elas entram na conta */
+const antigas=(k,a,b)=>NUV?PCNuvem.antigas(k,a,b):[],faltaNoite=(k,a)=>NUV?PCNuvem.faltam(k,a):'';
+const pedidoDe=id=>S.pedidos.find(x=>x.id===id)||antigas('pedidos',now()-31*DIA,Infinity).find(x=>x.id===id);
+const vendasEntre=(a,b)=>[...antigas('vendas',a,b),...S.vendas.filter(v=>v.em>=a&&v.em<b)],pedidosEntre=(a,b)=>[...antigas('pedidos',a,b),...S.pedidos.filter(p=>p.em>=a&&p.em<b)];
 const soma=(a,f)=>a.reduce((s,x)=>s+(f?f(x):x),0);
 const varPct=(a,b)=>b?Math.round((a-b)/b*100):(a?100:0);
 const seta=(p)=>p===0?'<span class="vz">= igual a ontem neste horário</span>':`<span class="${p>0?'vu':'vd'}">${p>0?'▲':'▼'} ${Math.abs(p)}% vs ontem neste horário</span>`;
 const catDe=n=>{const p=S.produtos.find(x=>x.nome===n);return p?p.cat:'Outros';};
-const CORES=['#f5c518','#16a34a','#2563eb','#db2777','#7c3aed','#ea580c','#0891b2','#65a30d'];
+const CORES=['#2563eb','#16a34a','#7d8796','#ea580c','#0891b2','#7c3aed','#db2777','#65a30d'];
 function grafBarras(d,fmt,alt){
   if(!d.length||!d.some(x=>x.v))return '<p class="mut small center" style="padding:30px 0">Ainda sem vendas neste período.</p>';
   const W=640,H=alt||190,pb=26,mx=Math.max(...d.map(x=>x.v))||1,bw=(W-10)/d.length;
-  return `<svg viewBox="0 0 ${W} ${H}" class="graf" role="img" aria-label="Gráfico de barras">${d.map((x,i)=>{const h=(H-pb-18)*x.v/mx,X=5+i*bw;return `<g><rect x="${X+bw*.15}" y="${H-pb-h}" width="${bw*.7}" height="${Math.max(h,1)}" rx="4" fill="var(--acc)"><title>${esc(x.l)}: ${fmt(x.v)}</title></rect>${x.v&&d.length<=16?`<text x="${X+bw/2}" y="${H-pb-h-5}" text-anchor="middle" font-size="10" fill="var(--mut)">${fmt(x.v).replace('R$ ','')}</text>`:''}<text x="${X+bw/2}" y="${H-8}" text-anchor="middle" font-size="10.5" fill="var(--mut)">${esc(x.l)}</text></g>`}).join('')}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="graf" role="img" aria-label="Gráfico de barras">${d.map((x,i)=>{const h=(H-pb-18)*x.v/mx,X=5+i*bw;return `<g><rect x="${X+bw*.15}" y="${H-pb-h}" width="${bw*.7}" height="${Math.max(h,1)}" rx="4" fill="var(--acc)"><title>${esc(x.l)}: ${fmt(x.v)}</title></rect>${x.v&&d.length<=16?`<text x="${X+bw/2}" y="${H-pb-h-5}" text-anchor="middle" font-size="10" fill="var(--mut)">${fmt(x.v).replace('R$ ','')}</text>`:''}<text x="${X+bw/2}" y="${H-8}" text-anchor="middle" font-size="10.5" fill="var(--mut)">${(d.length-1-i)%Math.ceil(d.length/14)?'':esc(x.l)}</text></g>`}).join('')}</svg>`;
 }
 function grafRosca(d,fmt){
   const t=soma(d,x=>x.v);if(!t)return '<p class="mut small center" style="padding:30px 0">Sem pagamentos ainda.</p>';
@@ -2420,20 +2462,25 @@ function statusPed(p){
   if(its.some(i=>i.status==='preparo'))return ['preparo','Em preparo'];
   return ['novo','Recebido'];
 }
-const quemPed=p=>p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'🛵 ':'🛍 ')+esc(p.cliente.nome);
+const quemPed=p=>p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'Entrega · ':'Retirada · ')+esc(p.cliente.nome);
 
+function donoEntrou(v){const curto=PC&&!PIN8.test(v),entra=()=>{SS.setItem('pc_dono','1');log('Dono entrou no painel');save();};
+  if(!curto)return entra();if(!PC.forte)entra();pinNovo(entra,PC.forte?'O PIN do dono agora tem 8 caracteres, com letras e números. Crie o novo para entrar.':'Seu PIN é curto. Troque por um de 8 caracteres, com letras e números. Se preferir, feche e troque depois.');}
+/* saiu da aba Dono ou deixou parada: fecha, e só abre com o PIN */
+let donoMexeu=Date.now();if(PC){['pointerdown','keydown','touchstart','wheel'].forEach(k=>addEventListener(k,()=>{donoMexeu=Date.now();},{passive:true}));
+  setInterval(()=>{if(SS.getItem('pc_dono')==='1'&&ui.view==='painel'&&!S.exemplo&&!window._tourOn&&Date.now()-donoMexeu>6e5){SS.removeItem('pc_dono');closeModal();noCaixa()?setView('caixa'):render();}},15000);}
 function vPainel(){
-  if(SS.getItem('pc_dono')!=='1')return `<div class="cli" style="padding-top:40px"><div class="card center" style="padding:28px"><div class="gico" style="font-size:46px">🔐</div><h2 style="margin:6px 0">${esc(S.loja.nome)}</h2><p class="mut">Painel do dono: vendas, pedidos, cardápio, estoque e equipe.</p><button class="btn acc hr-bt3d" style="width:100%" onclick="comDono('Entrar no painel',()=>{SS.setItem('pc_dono','1');log('Dono entrou no painel');save();})">Entrar com o PIN do dono</button></div></div>`;
+  if(SS.getItem('pc_dono')!=='1')return `<div class="cli" style="padding-top:40px"><div class="card center" style="padding:28px"><div class="gico" style="font-size:46px">🔐</div><h2 style="margin:6px 0">${esc(S.loja.nome)}</h2><p class="mut">Painel do dono: vendas, pedidos, cardápio, estoque e equipe.</p><button class="btn acc hr-bt3d" style="width:100%" onclick="comDono('Entrar no painel',donoEntrou)">Entrar com o PIN do dono</button></div></div>`;
   let t=ui.pn.tab;if(t==='resumo'||!PNAVv().some(x=>x[0]===t))t=ui.pn.tab='inicio';
-  const f={inicio:pnInicio,pedidos:pnPedidos,relatorios:pnRelatorios,cardapio:pnCardapio,estoque:pnEstoque,mesas:pnMesas,celular:pnCelular,entregadores:pnEntregadores,clientes:pnClientes,loja:pnLoja,registro:pnRegistro,marmitas:pnMarmitas,reservas:pnReservas,lucro:pnLucro}[t];
+  const f={inicio:pnInicio,pedidos:pnPedidos,relatorios:pnRelatorios,dinheiro:()=>PCGestao.painel(),cardapio:pnCardapio,estoque:pnEstoque,mesas:pnMesas,celular:pnCelular,entregadores:pnEntregadores,clientes:pnClientes,loja:pnLoja,registro:pnRegistro,marmitas:pnMarmitas,reservas:pnReservas,lucro:pnLucro}[t];
   const nav=PNAVv().find(x=>x[0]===t);
   const chs=PCAtende.abertos().length,baixo=S.produtos.filter(p=>p.estoque!=null&&p.estoque<=(p.minimo||0)).length;
-  const badge={pedidos:S.pedidos.filter(p=>!p.fechado&&statusPed(p)[0]!=='entregue').length,estoque:baixo};
+  const badge={inicio:(S.mudancas||[]).filter(m=>!m.ok).length,pedidos:S.pedidos.filter(p=>!p.fechado&&statusPed(p)[0]!=='entregue').length,estoque:baixo};
   return `<div class="pn"><aside class="side noprint"><div class="sbrand">${im('logo')?`<img src="${im('logo')}" alt="">`:`<span class="mono">${esc(S.loja.nome.split(' ').map(w=>w[0]).slice(0,2).join(''))}</span>`}<div><b>${esc(S.loja.nome)}</b><small>${lojaAberta()?'<i class="dot ok"></i>Aberto':S.loja.pausado?'<i class="dot warn"></i>Pausado':'<i class="dot bad"></i>Fechado'}</small></div></div>
   <nav>${PNAVv().map(([k,ic,n])=>`<button class="${t===k?'on':''}" onclick="ui.pn.tab='${k}';render();scrollTo(0,0)"><span class="ic">${ic}</span>${n}${badge[k]?`<span class="bdg">${badge[k]}</span>`:''}</button>`).join('')}</nav>
-  <div class="sfoot">Pedido Certo · HR Smart<br><a href="#" onclick="SS.removeItem('pc_dono');render();return false">Sair do painel</a></div></aside>
+  <div class="sfoot">Pedido Certo · HR Smart<br><a href="#" onclick="SS.removeItem('pc_dono');noCaixa()?setView('caixa'):render();return false">Sair do painel</a></div></aside>
   <section class="pnm"><header class="pnh"><div><h2>${nav[1]} ${nav[2]}</h2><span class="mut small">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</span></div><div class="row"><span class="live"><i class="dot ok"></i>ao vivo</span>${chs?`<button class="btn sm" style="border-color:var(--warn)" onclick="setView('garcom')">🙋 ${plural(chs,'chamado')}</button>`:''}<button class="btn sm ${S.loja.pausado?'acc':''}" onclick="S.loja.pausado=!S.loja.pausado;log(S.loja.pausado?'Pausou os pedidos':'Voltou a receber pedidos');save()">${S.loja.pausado?'▶ Voltar a receber':'⏸ Pausar pedidos'}</button></div></header>
-  ${AJ_PN[t]?ajuda(t,AJ_PN[t]):''}${t==='inicio'?NT.pergunta():''}${f()}</section></div>`;
+  ${AJ_PN[t]?ajuda(t,AJ_PN[t]):''}${f()}</section></div>`;
 }
 /* ===== Quanto tirar do freezer hoje (churrascaria, 21/12) =====
    Média do mesmo dia da semana nas últimas 4 semanas, por tipo de carne, + 10% de folga.
@@ -2443,7 +2490,7 @@ const semAc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function kgDoItem(i){const p=S.produtos.find(x=>x.nome===i.nome);if(p&&+p.kgCarne>0)return +p.kgCarne;const n=semAc(i.nome).toLowerCase();return /meio|metade/.test(n)?0.5:/churrasco|tabua|tábua/.test(n)?1:/marmita/.test(n)?(/\bg\b|grande/.test(n)?0.25:0.15):0;}
 function previsaoCarne(diasAFrente=1){
   const alvo=new Date(ini(-diasAFrente)).getDay(),kg={},dias=new Set();
-  S.vendas.forEach(v=>{const d=new Date(v.em);if(d.getDay()!==alvo||now()-v.em>29*DIA)return;dias.add(d.toDateString());
+  vendasEntre(now()-29*DIA,Infinity).forEach(v=>{const d=new Date(v.em);if(d.getDay()!==alvo)return;dias.add(d.toDateString());
     (v.itens||[]).forEach(i=>{const k=kgDoItem(i)*(+i.qtd||1);if(!k)return;const o=i.opc||'';const c=CARNES.find(c=>new RegExp(semAc(c),'i').test(semAc(o)))||(/misto/i.test(o)||!o?'Misto':null);if(!c)return;
       if(c==='Misto')CARNES.forEach(x=>kg[x]=(kg[x]||0)+k/4);else kg[c]=(kg[c]||0)+k;});});
   const n=Math.max(1,dias.size);return {dia:['domingo','segunda','terça','quarta','quinta','sexta','sábado'][alvo],semanas:dias.size,l:CARNES.map(c=>[c,Math.ceil((kg[c]||0)/n*1.1*2)/2]).filter(x=>x[1]>0)};
@@ -2454,12 +2501,12 @@ function cardCarne(){if(!CHURR()||!modOn('freezer'))return '';const pr=previsaoC
   <p class="mut small" style="margin:8px 0 0">Total ${String(tot).replace('.',',')} kg. Média de ${plural(pr.semanas||1,'semana')} no mesmo dia, com 10% de folga.</p></div>`;}
 function pnInicio(){
   const aEst=alertaEstoque();
-  const hj=vendasEntre(ini(0),ini(-1)),on=vendasEntre(ini(1),now()-DIA); // ontem até esta mesma hora
+  const hj=vendasEntre(inicioDoDia(now()),Infinity),on=vendasEntre(inicioDoDia(now())-DIA,now()-DIA); // o dia do bar vira na madrugada; ontem até esta mesma hora
   const fh=soma(hj,v=>v.total),fo=soma(on,v=>v.total),tk=hj.length?fh/hj.length:0,tko=on.length?fo/on.length:0;
   const nm=notaMedia();
   const sete=[...Array(7)].map((_,i)=>{const d=6-i;const v=soma(vendasEntre(ini(d),ini(d-1)),x=>x.total);return v;});
   const spark=(()=>{const mx=Math.max(...sete,1);return `<svg viewBox="0 0 100 28" class="spark" preserveAspectRatio="none"><polyline fill="none" stroke="var(--acc2)" stroke-width="2" points="${sete.map((v,i)=>`${i*16.6},${26-v/mx*24}`).join(' ')}"/></svg>`;})();
-  const hora={};{const a=parseInt(S.loja.abre)||17,b=parseInt(S.loja.fecha)||23;for(let h=Math.min(a,b);h<=Math.max(a,b);h++)hora[h]=0;}hj.forEach(v=>{const h=new Date(v.em).getHours();hora[h]=(hora[h]||0)+v.total;});
+  const hora={};{const a=parseInt(S.loja.abre)||17,b=S.loja.fecha?parseInt(S.loja.fecha):23,n=((b-a+24)%24)||24;for(let i=0;i<=Math.min(n,23);i++)hora[(a+i)%24]=0;}hj.forEach(v=>{const h=new Date(v.em).getHours();hora[h]=(hora[h]||0)+v.total;});
   const forma={};hj.forEach(v=>v.formas.forEach(f=>forma[f.forma]=(forma[f.forma]||0)+f.valor));
   const prod={};hj.forEach(v=>v.itens.forEach(i=>prod[i.nome]=(prod[i.nome]||0)+i.qtd));
   const abertos=S.pedidos.filter(p=>!p.fechado||p.em>ini(0)).sort((a,b)=>b.em-a.em).slice(0,8);
@@ -2468,16 +2515,16 @@ function pnInicio(){
   const naCoz=S.pedidos.filter(p=>!(p.fechado&&p.tipo==='mesa')).reduce((a,p)=>a+p.itens.filter(i=>i.status==='novo'||i.status==='preparo').length,0);
   const dels=S.pedidos.filter(p=>p.tipo==='delivery'&&!p.fechado).length;
   const h=new Date().getHours(),sauda=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
-  return `<p class="saud">${sauda}! Aqui está o movimento de hoje.</p>${aEst}${cardCarne()}
+  return `<p class="saud">${sauda}! Aqui está o movimento de hoje.</p>${window.PCAtend?PCAtend.cardDono():''}${PCGestao.aviso()}${aEst}${cardCarne()}
   ${DEMO_PC&&(S.vendas.length<5)?`<div class="card demo noprint"><b>Painel vazio?</b> Gere 30 dias de vendas de exemplo para ver os gráficos e relatórios funcionando na apresentação. Dá para apagar depois.<button class="btn acc hr-bt3d sm" onclick="gerarDemo()">Gerar movimento de exemplo</button></div>`:''}
   <div class="kgrid">
-   <div class="kc2"><span>Faturamento hoje</span><b>${brl(fh)}</b>${seta(varPct(fh,fo))}${spark}<small class="mut">últimos 7 dias</small></div>
-   <div class="kc2"><span>Pedidos fechados</span><b>${hj.length}</b>${seta(varPct(hj.length,on.length))}</div>
+   <div class="kc2" role="button" tabindex="0" onclick="ui.pn.tab='relatorios';ui.pn.per='hoje';render();scrollTo(0,0)"><span>Faturamento hoje</span><b>${brl(fh)}</b>${seta(varPct(fh,fo))}${spark}<small class="mut">últimos 7 dias</small></div>
+   <div class="kc2" role="button" tabindex="0" onclick="ui.pn.tab='pedidos';render();scrollTo(0,0)"><span>Pedidos fechados</span><b>${hj.length}</b>${seta(varPct(hj.length,on.length))}</div>
    <div class="kc2"><span>Ticket médio</span><b>${brl(tk)}</b>${seta(varPct(Math.round(tk),Math.round(tko)))}</div>
    <div class="kc2"><span>Avaliação</span><b>${nm?'★ '+nm.m:'—'}</b><small class="mut">${nm?plural(nm.q,'avaliação','avaliações'):'sem avaliações ainda'}</small></div>
   </div>
-  <div class="atal noprint" style="margin-top:10px"><button onclick="setView('cozinha')"><b>${naCoz}</b>${naCoz===1?'item':'itens'} na cozinha</button><button onclick="setView('garcom')"><b>${abertas}</b>${abertas===1?'mesa ocupada':'mesas ocupadas'}</button><button onclick="setView('caixa')"><b>${dels}</b>delivery em andamento</button><button onclick="ui.pn.tab='estoque';render()" class="${baixo.length?'alerta':''}"><b>${baixo.length}</b>estoque baixo</button></div>
-  <div class="g2"><div class="card"><h3>Vendas por hora</h3>${grafBarras(Object.entries(hora).map(([k,v])=>({l:k+'h',v})),brl)}</div><div class="card"><h3>Formas de pagamento</h3>${grafRosca(Object.entries(forma).sort((a,b)=>b[1]-a[1]).map(([l,v])=>({l,v})),brl)}</div></div>
+  <div class="atal noprint" style="margin-top:10px"><button onclick="setView('cozinha')"><b>${naCoz}</b>${naCoz===1?'item':'itens'} na cozinha</button><button onclick="setView('garcom')"><b>${abertas}</b>${abertas===1?'mesa ocupada':'mesas ocupadas'}</button><button onclick="setView('caixa')"><b>${dels}</b>${modOn('entregadores')?'delivery em andamento':'para buscar'}</button><button onclick="ui.pn.tab='estoque';render()" class="${baixo.length?'alerta':''}"><b>${baixo.length}</b>estoque baixo</button></div>
+  <div class="g2"><div class="card"><h3>Vendas por hora</h3>${grafBarras(Object.entries(hora).sort((x,y)=>(x[0]-5+24)%24-(y[0]-5+24)%24).map(([k,v])=>({l:k+'h',v})),brl)}</div><div class="card"><h3>Formas de pagamento</h3>${grafRosca(Object.entries(forma).sort((a,b)=>b[1]-a[1]).map(([l,v])=>({l,v})),brl)}</div></div>
   <div class="g2"><div class="card"><div class="row sp"><h3>Pedidos agora</h3><a href="#" onclick="ui.pn.tab='pedidos';render();return false" class="small">ver todos →</a></div>${abertos.length?`<table class="tbl">${abertos.map(p=>{const s=statusPed(p);return `<tr onclick="verPedido(${p.id})" style="cursor:pointer"><td class="mut">#${String(p.id).slice(-4)}</td><td>${quemPed(p)}</td><td class="mut">${hhmm(p.em)}</td><td>${brl(p.tipo==='delivery'?totDel(p):pedTotal(p))}</td><td><span class="st ${s[0]}">${s[1]}</span></td></tr>`}).join('')}</table>`:'<p class="mut small">Nenhum pedido hoje ainda.</p>'}</div>
   <div class="card"><h3>Mais vendidos hoje</h3>${topLista(prod,v=>plural(v,'un.','un.'),5)}</div></div>
   ${baixo.length?`<div class="card"><h3>⚠️ Estoque baixo</h3>${baixo.map(p=>`<div class="row sp small grp"><span>${esc(p.nome)}</span><span class="${p.estoque<=0?'sem':''}">${p.estoque<=0?'ESGOTADO':plural(p.estoque,'unidade')}</span></div>`).join('')}</div>`:''}`;
@@ -2617,7 +2664,7 @@ function pnLucro(){
   if(vs.length<5)return `${ajuda('lucro','O sistema estuda as vendas e mostra onde a churrascaria ganha mais dinheiro.')}<div class="card demo"><b>Ainda sem vendas para estudar.</b> Use o sistema alguns dias, ou gere 30 dias de exemplo para ver a apresentação.<button class="btn acc hr-bt3d sm" onclick="gerarDemo()">Gerar movimento de exemplo</button></div>`;
   const r=soma(vs,v=>v.total),cv=soma(vs,custoVenda),fx=soma(L.fixos||[],x=>x[1]),l=r-cv-fx,dias=new Set(vs.map(v=>diaDe(v.em))).size||1,med=r/dias,mc=r?(r-cv)/r:.5,pe=fx/Math.max(.05,mc),dpe=Math.min(26,Math.ceil(pe/Math.max(1,med)));
   const mg=S.produtos.filter(p=>p.custo).map(p=>({n:p.nome,m:(p.preco-p.custo)/p.preco})).concat([{n:'Self-service por quilo',m:(sf.kg-sf.kgc)/sf.kg}]).sort((a,b)=>b.m-a.m);
-  const porTipo={};vs.forEach(v=>{const k=v.tipo==='self'?'Self-service':v.tipo==='mesa'?'Mesas':v.tipo==='plano'?'Plano de marmitas':'Delivery';porTipo[k]=(porTipo[k]||0)+v.total;});
+  const porTipo={};vs.forEach(v=>{const k=v.tipo==='self'?'Self-service':v.tipo==='mesa'?'Mesas':v.tipo==='plano'?'Plano de marmitas':v.tipo==='balcao'?'Balcão':modOn('entregadores')?'Delivery':'Para buscar';porTipo[k]=(porTipo[k]||0)+v.total;});
   const fds=vs.filter(v=>[0,6].includes(new Date(v.em).getDay())),sem=vs.filter(v=>![0,6].includes(new Date(v.em).getDay()));
   const dF=new Set(fds.map(v=>diaDe(v.em))).size,dS=new Set(sem.map(v=>diaDe(v.em))).size;
   const dicas=[`<b>${esc(mg[0].n)}</b> é o que mais deixa lucro (${Math.round(mg[0].m*100)}% de margem). Ofereça na hora da pesagem e deixe em destaque no cardápio.`,`<b>${esc(mg[mg.length-1].n)}</b> é o que menos sobra (${Math.round(mg[mg.length-1].m*100)}%). Vale rever o preço ou o fornecedor.`,`Para pagar contas e produtos, a churrascaria precisa vender em média <b>${brl(pe/26)}</b> por dia aberto. A média atual é <b>${brl(med)}</b>.`];
@@ -2722,8 +2769,8 @@ const PASSOS_RAMO=()=>{const X=RM(),b=PASSOS_LANCH();if(!X||!X.produtos)return b
   if(S.loja.ramo==='adega')ex.push({v:'cliente',mesa:'delivery',t:'Só para maiores de 18',x:'O cliente confirma a idade e o entregador é lembrado de conferir o documento.'});
   if(window.PCBar)ex.push(...PCBar.passos());
   return b.filter(q=>!q.monte&&!(q.mesa==='TESTE'&&!modOn('qrmesa'))).flatMap(q=>q.v==='garcom'?[...ex,q]:[q]);};
-const PASSOS_PC=()=>(CHURR()?PASSOS_CHURR():PASSOS_RAMO()).filter(p=>!p.tab||PNAVv().some(x=>x[0]===p.tab)).filter(p=>!(p.v==='entregador'&&!modOn('entregadores'))).filter(p=>!(p.self&&!PCServe.on('self'))).filter(p=>!p.monte||S.produtos.some(ehMonte));
-function tourAlvo(){document.querySelectorAll('.tour-alvo').forEach(e=>e.classList.remove('tour-alvo'));const P=PASSOS_PC(),p=P[ui.tour];if(!p||!p.alvo)return posTour();
+const PASSOS_PC=()=>(CHURR()?PASSOS_CHURR():PASSOS_RAMO()).filter(p=>!p.tab||PNAVv().some(x=>x[0]===p.tab)).filter(p=>!(p.v==='entregador'&&!PCMoto.on('app'))).filter(p=>!(p.self&&!PCServe.on('self'))).filter(p=>!p.monte||S.produtos.some(ehMonte));
+function tourAlvo(){if(ui.tour==null)return; /* apresentação da tela (guia.js) cuida do próprio contorno */document.querySelectorAll('.tour-alvo').forEach(e=>e.classList.remove('tour-alvo'));const P=PASSOS_PC(),p=P[ui.tour];if(!p||!p.alvo)return posTour();
   const a=document.querySelector(p.alvo);if(a){a.classList.add('tour-alvo');a.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}posTour();setTimeout(posTour,450);}
 function posTour(){const el=$('#tour');if(!el||el.classList.contains('compacto'))return;el.classList.remove('em-cima');const a=$('.tour-alvo');if(!a)return;const r=a.getBoundingClientRect();if(r.top+r.height/2>innerHeight*.5&&r.height<innerHeight*.7)el.classList.add('em-cima');}
 addEventListener('resize',()=>posTour());addEventListener('scroll',()=>posTour(),true);
@@ -2756,7 +2803,7 @@ function novidadesPC(){if(!CHURR()||DEMO_PC||window._tourOn||ui.view!=='painel'|
   cardNovidade({titulo:NOV_PC.titulo,itens:NOV_PC.itens});}
 
 function verPedido(id){
-  const p=S.pedidos.find(x=>x.id===id);if(!p)return;const s=statusPed(p),pags=p.tipo==='mesa'?[]:[{forma:p.pag,valor:totDel(p),ok:p.pago}];
+  const p=pedidoDe(id);if(!p)return;const s=statusPed(p),pags=p.tipo==='mesa'?[]:[{forma:p.pag,valor:totDel(p),ok:p.pago}];
   modal(`<h3>Pedido #${p.id}</h3><p class="small mut">${diaDe(p.em)} ${hhmm(p.em)} · ${esc(p.origem)} · <span class="st ${s[0]}">${s[1]}</span></p>
   <p><b>${quemPed(p)}</b>${p.cliente&&p.cliente.tel?` · ${esc(p.cliente.tel)}<br>${esc(p.cliente.rua||'')} ${esc(p.cliente.bairro||'')}`:''}${p.entregador?`<br>Entregador: ${esc(p.entregador)}`:''}</p>
   ${p.itens.map(i=>`<div class="grp"><div class="row sp"><span ${i.status==='cancelado'?'style="text-decoration:line-through;opacity:.6"':''}>${i.qtd}x ${esc(i.nome)}</span><span>${brl(itemTotal(i))}</span></div>${itemDesc(i)}${i.motivo?`<div class="small sem">Cancelado: ${esc(i.motivo)}</div>`:''}</div>`).join('')}
@@ -2768,7 +2815,7 @@ function verPedido(id){
 function pnPedidos(){
   const P=ui.pn.per||'hoje',T=ui.pn.tipo||'todos',q=(ui.pn.q||'').toLowerCase();
   const de={hoje:ini(0),ontem:ini(1),'7':ini(6),'30':ini(29)}[P],ate=P==='ontem'?ini(0):ini(-1);
-  const ls=S.pedidos.filter(p=>p.em>=de&&p.em<ate&&(T==='todos'||p.tipo===T)&&(!q||(String(p.id)+' '+(p.cliente?p.cliente.nome:'')+' '+mn(p.mesa)).toLowerCase().includes(q))).sort((a,b)=>b.em-a.em);
+  const ls=pedidosEntre(de,ate).filter(p=>(T==='todos'||p.tipo===T)&&(!q||(String(p.id)+' '+(p.cliente?p.cliente.nome:'')+' '+mn(p.mesa)).toLowerCase().includes(q))).sort((a,b)=>b.em-a.em);
   const tot=soma(ls,p=>p.tipo==='delivery'?totDel(p):pedTotal(p));
   const ch=(k,v,n)=>`<button class="chip ${ui.pn[k]===v||(!ui.pn[k]&&(v==='hoje'||v==='todos'))?'on':''}" onclick="ui.pn.${k}='${v}';render()">${n}</button>`;
   return `${cardEncomendas()}<div class="card"><div class="row sp"><div class="tabs" data-pilula="rel" style="margin:0">${ch('per','hoje','Hoje')}${ch('per','ontem','Ontem')}${ch('per','7','7 dias')}${ch('per','30','30 dias')}</div><div class="tabs" style="margin:0">${ch('tipo','todos','Todos')}${ch('tipo','mesa','Mesa')}${ch('tipo','delivery','Delivery')}</div></div>
@@ -2779,47 +2826,42 @@ function pnPedidos(){
 function periodoRel(){const P=ui.pn.rp||'7';const m=new Date();m.setDate(1);m.setHours(0,0,0,0);
   return {hoje:[ini(0),ini(-1),'Hoje'],ontem:[ini(1),ini(0),'Ontem'],'7':[ini(6),ini(-1),'Últimos 7 dias'],'30':[ini(29),ini(-1),'Últimos 30 dias'],mes:[m.getTime(),ini(-1),'Este mês']}[P];}
 function pnRelatorios(){
-  const [a,b,nome]=periodoRel(),vs=vendasEntre(a,b),dias=Math.round((b-a)/DIA);
+  const [a,b,nome]=periodoRel(),vs=vendasEntre(a,b),dias=Math.round((b-a)/DIA),fnt=faltaNoite('vendas',a)||(antigas('pedidos',a,b),faltaNoite('pedidos',a));
   const fat=soma(vs,v=>v.total),serv=soma(vs,v=>v.serv||0),tx=soma(vs,v=>v.taxa||0),desc=soma(vs,v=>v.desc||0);
   const porDia=dias>1?[...Array(dias)].map((_,i)=>{const d0=a+i*DIA;return {l:new Date(d0).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),v:soma(vendasEntre(d0,d0+DIA),x=>x.total)};}):(()=>{const o={};for(let h=17;h<=23;h++)o[h]=0;vs.forEach(v=>{const h=new Date(v.em).getHours();o[h]=(o[h]||0)+v.total});return Object.entries(o).map(([k,v])=>({l:k+'h',v}));})();
   const cat={},prod={},prodV={},forma={},gar={},garS={},ent={},entT={},cup={};
   vs.forEach(v=>{v.itens.forEach(i=>{const c=catDe(i.nome);cat[c]=(cat[c]||0)+i.valor;prod[i.nome]=(prod[i.nome]||0)+i.qtd;prodV[i.nome]=(prodV[i.nome]||0)+i.valor;});
     v.formas.forEach(f=>forma[f.forma]=(forma[f.forma]||0)+f.valor);if(v.garcom){gar[v.garcom]=(gar[v.garcom]||0)+v.total;garS[v.garcom]=(garS[v.garcom]||0)+(v.serv||0);}
     if(v.entregador){ent[v.entregador]=(ent[v.entregador]||0)+1;entT[v.entregador]=(entT[v.entregador]||0)+(v.taxa||0);}if(v.cupom)cup[v.cupom]=(cup[v.cupom]||0)+1;});
-  const canc=S.pedidos.filter(p=>p.em>=a&&p.em<b).flatMap(p=>p.itens.filter(i=>i.status==='cancelado').map(i=>({...i,em:p.em,id:p.id})));
+  const canc=pedidosEntre(a,b).flatMap(p=>p.itens.filter(i=>i.status==='cancelado').map(i=>({...i,em:p.em,id:p.id})));
   const ch=(v,n)=>`<button class="chip ${(ui.pn.rp||'7')===v?'on':''}" onclick="ui.pn.rp='${v}';render()">${n}</button>`;
   const tProd=Object.keys(prod).sort((x,y)=>prodV[y]-prodV[x]);
-  return `<div class="row sp noprint"><div class="tabs" data-pilula="per" style="margin:0">${ch('hoje','Hoje')}${ch('ontem','Ontem')}${ch('7','7 dias')}${ch('30','30 dias')}${ch('mes','Este mês')}</div><div class="row"><button class="btn sm" onclick="csvVendas()">⬇ Planilha (CSV)</button><button class="btn sm" onclick="print()">🖨 Imprimir</button></div></div>
+  return `${fnt?`<p class="aviso" role="status">${fnt}</p>`:''}<div class="row sp noprint"><div class="tabs" data-pilula="per" style="margin:0">${ch('hoje','Hoje')}${ch('ontem','Ontem')}${ch('7','7 dias')}${ch('30','30 dias')}${ch('mes','Este mês')}</div><div class="row"><button class="btn sm" onclick="csvVendas()">⬇ Planilha (CSV)</button><button class="btn sm" onclick="print()">🖨 Imprimir</button></div></div>
   <h3 style="margin:12px 0 6px">${nome}</h3>
-  <div class="kgrid"><div class="kc2"><span>Faturamento</span><b>${brl(fat)}</b></div><div class="kc2"><span>Vendas</span><b>${vs.length}</b><small class="mut">ticket ${brl(vs.length?fat/vs.length:0)}</small></div><div class="kc2"><span>Serviço (10%)</span><b>${brl(serv)}</b></div><div class="kc2"><span>Taxas de entrega</span><b>${brl(tx)}</b><small class="mut">descontos ${brl(desc)}</small></div></div>
+  <div class="kgrid"><div class="kc2"><span>Faturamento</span><b>${brl(fat)}</b></div><div class="kc2"><span>Vendas</span><b>${vs.length}</b><small class="mut">ticket ${brl(vs.length?fat/vs.length:0)}</small></div><div class="kc2"><span>Serviço (10%)</span><b>${brl(serv)}</b></div><div class="kc2${tx?'':' so-ent'}"><span>Taxas de entrega</span><b>${brl(tx)}</b><small class="mut">descontos ${brl(desc)}</small></div></div>
   <div class="card"><h3>${dias>1?'Faturamento por dia':'Faturamento por hora'}</h3>${grafBarras(porDia,brl,210)}</div>
   <div class="g2"><div class="card"><h3>Por categoria</h3>${grafRosca(Object.entries(cat).sort((x,y)=>y[1]-x[1]).map(([l,v])=>({l,v})),brl)}</div><div class="card"><h3>Formas de pagamento</h3>${grafRosca(Object.entries(forma).sort((x,y)=>y[1]-x[1]).map(([l,v])=>({l,v})),brl)}</div></div>
   <div class="card"><h3>Produtos</h3>${tProd.length?`<table class="tbl tb-prod"><tr><th>Produto</th><th>Categoria</th><th>Qtd</th><th>Valor</th><th>%</th></tr>${tProd.map(n=>`<tr><td>${esc(n)}</td><td class="mut">${esc(catDe(n))}</td><td>${prod[n]}</td><td>${brl(prodV[n])}</td><td class="mut">${fat?Math.round(prodV[n]/fat*100):0}%</td></tr>`).join('')}</table>`:'<p class="mut small">Sem vendas no período.</p>'}</div>
   <div class="g2"><div class="card"><h3>Garçons</h3>${Object.keys(gar).length?`<table class="tbl"><tr><th>Garçom</th><th>Vendas</th><th>10%</th></tr>${Object.keys(gar).map(g=>`<tr><td>${esc(g)}</td><td>${brl(gar[g])}</td><td>${brl(garS[g])}</td></tr>`).join('')}</table>`:'<p class="mut small">Sem vendas de salão.</p>'}</div>
   <div class="card"><h3>Entregadores</h3>${Object.keys(ent).length?`<table class="tbl"><tr><th>Entregador</th><th>Entregas</th><th>Taxas</th></tr>${Object.keys(ent).map(g=>`<tr><td>${esc(g)}</td><td>${ent[g]}</td><td>${brl(entT[g])}</td></tr>`).join('')}</table>`:'<p class="mut small">Sem entregas com entregador.</p>'}</div></div>
-  ${PCAtende.relatorio()}<div class="g2"><div class="card"><h3>Cancelamentos</h3>${canc.length?canc.map(i=>`<div class="tot small"><span>${diaDe(i.em).slice(0,5)} · ${i.qtd}x ${esc(i.nome)} <span class="mut">${esc(i.motivo||'')}</span></span><span>${brl(itemTotal(i))}</span></div>`).join(''):'<p class="mut small">Nenhum cancelamento. 👏</p>'}</div>
+  ${window.PCCaixa?PCCaixa.painel():''}${PCAtende.relatorio()}<div class="g2"><div class="card"><h3>Cancelamentos</h3>${canc.length?canc.map(i=>`<div class="tot small"><span>${diaDe(i.em).slice(0,5)} · ${i.qtd}x ${esc(i.nome)} <span class="mut">${esc(i.motivo||'')}</span></span><span>${brl(itemTotal(i))}</span></div>`).join(''):'<p class="mut small">Nenhum cancelamento.</p>'}</div>
   <div class="card"><h3>Cupons usados</h3>${Object.keys(cup).length?Object.entries(cup).map(([c,n])=>`<div class="tot small"><span>${esc(c)}</span><span>${plural(n,'uso')}</span></div>`).join(''):'<p class="mut small">Nenhum cupom usado.</p>'}</div></div>`;
 }
-function csvVendas(){const [a,b,nome]=periodoRel();const vs=vendasEntre(a,b);const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+function csvVendas(){const [a,b,nome]=periodoRel();const vs=vendasEntre(a,b),fn=faltaNoite('vendas',a);if(fn)return toast(fn);const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
   const l=[['Data','Hora','Tipo','Referência','Itens','Subtotal','Serviço','Entrega','Desconto','Total','Pagamento','Garçom','Entregador'].join(';')].concat(vs.map(v=>[diaDe(v.em),hhmm(v.em),v.tipo,q(v.ref||''),q(v.itens.map(i=>i.qtd+'x '+i.nome).join(', ')),(v.sub||0).toFixed(2).replace('.',','),(v.serv||0).toFixed(2).replace('.',','),(v.taxa||0).toFixed(2).replace('.',','),(v.desc||0).toFixed(2).replace('.',','),v.total.toFixed(2).replace('.',','),q(v.formas.map(f=>f.forma).join('+')),q(v.garcom||''),q(v.entregador||'')].join(';')));
   const el=document.createElement('a');el.href=URL.createObjectURL(new Blob(['\ufeff'+l.join('\n')],{type:'text/csv'}));el.download='vendas-'+nome.replace(/\s+/g,'-').toLowerCase()+'.csv';el.click();}
 function pnEstoque(){
-  return `<div class="card"><p class="mut small">Marque "controlar" nos produtos com estoque contado (latas, sucos, porções). A cada pedido o sistema dá baixa sozinho; quando chega a zero, o produto aparece como esgotado no cardápio.</p>
+  return `${PCGestao.botaoEstoque()}<div class="card"><p class="mut small">Marque "controlar" nos produtos com estoque contado (latas, sucos, porções). A cada pedido o sistema dá baixa sozinho; quando chega a zero, o produto aparece como esgotado no cardápio.</p>
   <table class="tbl tb-est"><tr><th>Produto</th><th>Controlar</th><th>Estoque</th><th>Mínimo</th><th>Situação</th><th></th></tr>${S.produtos.map((p,i)=>{const c=p.estoque!=null,st=!c?'':p.estoque<=0?'<span class="st cancelado">Esgotado</span>':p.estoque<=(p.minimo||0)?'<span class="st preparo">Baixo</span>':'<span class="st pronto">OK</span>';
    return `<tr><td>${esc(p.nome)}<div class="small mut">${esc(p.cat)}</div></td><td><input type="checkbox" class="hr-chave3d" aria-label="Controlar estoque de ${esc(p.nome)}" ${c?'checked':''} onchange="S.produtos[${i}].estoque=this.checked?20:null;S.produtos[${i}].minimo=5;save()"></td><td>${c?`<input type="number" value="${p.estoque}" style="width:80px" onchange="estAjusta(${i},+this.value)">`:'—'}</td><td>${c?`<input type="number" value="${p.minimo||0}" style="width:70px" onchange="S.produtos[${i}].minimo=+this.value;save()">`:''}</td><td>${st}</td><td>${c?`<button class="btn sm" onclick="estAjusta(${i},S.produtos[${i}].estoque+10)">+10</button>`:''}</td></tr>`}).join('')}</table></div>`;
 }
 function estAjusta(i,v){const p=S.produtos[i];p.estoque=Math.max(0,v|0);p.esgotado=p.estoque<=0;log('Estoque de '+p.nome+': '+p.estoque);save();}
 function baixaEstoque(itens){itens.forEach(it=>{const p=S.produtos.find(x=>x.id===it.pid);if(p&&p.estoque!=null){p.estoque=Math.max(0,p.estoque-it.qtd);if(p.estoque<=0)p.esgotado=true;}});}
 function faltaEstoque(cart){const t={};cart.forEach(i=>t[i.pid]=(t[i.pid]||0)+i.qtd);for(const id in t){const p=S.produtos.find(x=>x.id===id);if(p&&p.estoque!=null&&t[id]>p.estoque)return p.estoque>0?`Só restam ${plural(p.estoque,'unidade')} de ${p.nome}`:p.nome+' acabou';}return '';}
-function pnEntregadores(){
-  S.entregadores=S.entregadores||[];const hj=vendasEntre(ini(0),ini(-1));
-  return `<div class="card">
-  ${S.entregadores.map((e,i)=>{const n=hj.filter(v=>v.entregador===e.nome);return `<div class="row grp ent-l"><input value="${esc(e.nome)}" aria-label="Nome do entregador" style="flex:2" onchange="S.entregadores[${i}].nome=this.value;save()"><input value="${esc(e.tel||'')}" placeholder="WhatsApp" aria-label="WhatsApp do entregador" inputmode="tel" style="flex:1" onchange="S.entregadores[${i}].tel=this.value;save()"><span class="small mut">hoje: ${plural(n.length,'entrega')} · ${brl(soma(n,v=>v.taxa||0))}${S.pedidos.some(p=>p.entregador===e.nome&&p.etapa==='saiu'&&!p.fechado)?' · <b style="color:var(--warn)">em rota</b>':''}</span>${posRecente(e.nome)?`<a class="btn sm" target="_blank" rel="noopener" href="${linkPos(posRecente(e.nome))}">📍 Onde está</a>`:''}<button class="btn sm bad" onclick="S.entregadores.splice(${i},1);save()">Remover</button></div>`}).join('')||'<p class="mut">Nenhum entregador cadastrado.</p>'}
-  <button class="btn acc hr-bt3d" style="margin-top:8px" onclick="(S.entregadores=S.entregadores||[]).push({nome:'Novo entregador',tel:''});save()">+ Adicionar entregador</button></div>`;
-}
+function pnEntregadores(){S.entregadores=S.entregadores||[];return PCMoto.painel();}
 function emRota(nome){return S.pedidos.filter(p=>p.tipo==='delivery'&&!p.fechado&&p.etapa==='saiu'&&p.entregador===nome);}
 function escolherEntregador(id){
-  const es=S.entregadores||[],max=S.loja.maxEntregas||1;if(!es.length)return delEtapa(id,'saiu');
+  const es=PCMoto.ativos(),max=S.loja.maxEntregas||1;if(!es.length)return delEtapa(id,'saiu');
   modal(`<h3>Quem vai levar?</h3>${es.map(e=>{const r=emRota(e.nome),ocup=r.length>=max;return `<button class="btn" style="width:100%;margin:4px 0" ${ocup?'disabled':''} onclick="if(emRota('${esc(e.nome).replace(/'/g,'')}').length>=(S.loja.maxEntregas||1))return toast('Este entregador já está em rota');const p=S.pedidos.find(x=>x.id===${id});p.entregador='${esc(e.nome).replace(/'/g,'')}';closeModal();delEtapa(${id},'saiu')">🛵 ${esc(e.nome)}${ocup?` · em rota (#${String(r[0].id).slice(-4)})`:''}</button>`}).join('')}<button class="btn" style="width:100%;margin-top:6px" onclick="closeModal();delEtapa(${id},'saiu')">Sem entregador</button>`);
 }
 function gerarDemo(){comDono('Gerar 30 dias de vendas de exemplo',()=>gerarDemoJa());}
@@ -2842,13 +2884,13 @@ function apagarDemo(){comDono('Apagar o movimento de exemplo',()=>{S.vendas=S.ve
 
 /* ===== PAINEL DO DONO (seções) ===== */
 function equipeQR(){
-  const apps=[['App do garçom','Mesas, pedidos e avisos','garcom'],['App do dono','Painel, vendas e cardápio','painel'],['Cozinha','Tablet ou TV da cozinha','cozinha'],['Caixa','Receber e fechar contas','caixa'],['App do entregador','Entregas, rota e WhatsApp','entregador']];
+  const apps=[['App do garçom','Mesas, pedidos e avisos','garcom'],['App do dono','Painel, vendas e cardápio','painel'],['Cozinha','Tablet ou TV da cozinha','cozinha'],['Caixa','Receber e fechar contas','caixa'],...(PCMoto.on('app')?[['Aplicativo do motoboy','Entregas, rota e WhatsApp','entregador']]:[])];
   const link=v=>PC&&PC.linkEquipe?PC.linkEquipe.replace(/v=[a-z]+/,'v='+v):base()+'#v='+v;
   return `<div class="card noprint"><h3>Apps da equipe no celular</h3><p class="mut small">${PC&&!NUV?'Celular no Wi-Fi da loja: a':'A'}ponte a câmera para o QR, abra o link e toque em <b>Instalar o aplicativo</b> (ou ⋮ › Adicionar à tela inicial no Chrome). Cada um entra com o próprio PIN. Não mostre estes QR para clientes.</p>
   <div class="qrs">${apps.map(([t,s,v])=>`<div class="qrc"><div class="nm" style="font-size:17px">${t}</div>${qrSVG(link(v))}<div style="font-size:12px">${s}</div></div>`).join('')}</div></div>`;}
 function pnCelular(){
   const mt=S.mesas.find(m=>m.teste),dl=base()+(NUV?'':'#delivery');
-  return `${NUV?`<div class="card"><h3>Endereço da loja na internet</h3><p style="overflow-wrap:anywhere"><b>${esc(PC.lan)}</b></p><p class="mut small">Funciona em qualquer internet, dentro e fora da loja.</p>${PC.papel==='dono'?'<button class="btn" onclick="PCNuvem.aparelhos()">Ver aparelhos ligados</button>':''} ${PCNuvem.botaoAviso()}</div>`:PC?`<div class="aviso">Os celulares precisam estar no Wi-Fi da loja. Endereço do notebook: <b>${esc(PC.lan||'sem rede')}</b>.</div>`:''}
+  return `${NUV?`<div class="card"><h3>Endereço da loja na internet</h3><p style="overflow-wrap:anywhere"><b>${esc(PC.lan)}</b></p><p class="mut small">Funciona em qualquer internet, dentro e fora da loja.</p><div class="row bt-junto">${PC.papel==='dono'?'<button class="btn" onclick="PCNuvem.aparelhos()">Ver aparelhos ligados</button>':''}${PCNuvem.botaoAviso()}</div></div>`:PC?`<div class="aviso">Os celulares precisam estar no Wi-Fi da loja. Endereço do notebook: <b>${esc(PC.lan||'sem rede')}</b>.</div>`:''}
   <div class="card"><h3>Para o cliente</h3><div class="qrs">
    <div class="qrc"><div class="nm">Mesa Teste</div>${qrSVG(linkMesa(mt))}<div style="font-size:12px">Aponte a câmera e faça o pedido</div><button class="btn sm acc noprint" style="margin-top:6px" onclick="imprimirQR(S.mesas.find(m=>m.teste))">Imprimir</button></div>
    <div class="qrc"><div class="nm" style="font-size:17px">${modOn('entregadores')?'Delivery e retirada':'Pedir e retirar'}</div>${qrSVG(dl)}<div style="font-size:12px">Link para o WhatsApp e o Instagram</div><button class="btn sm noprint" style="margin-top:6px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${dl}').then(()=>toast('Link copiado'),()=>toast('${dl}'))">Copiar link</button></div>
@@ -2863,7 +2905,7 @@ function pnResumo(){
   const abertas=S.mesas.filter(m=>m.status!=='livre').length;
   const naCoz=S.pedidos.filter(p=>!(p.fechado&&p.tipo==='mesa')).reduce((a,p)=>a+p.itens.filter(i=>i.status==='novo'||i.status==='preparo').length,0);
   const chs=PCAtende.abertos().length,dels=S.pedidos.filter(p=>p.tipo==='delivery'&&!p.fechado).length;
-  const agora=`<div class="atal noprint"><button onclick="setView('cozinha')"><b>${naCoz}</b>${naCoz===1?'item':'itens'} na cozinha</button><button onclick="setView('garcom')"><b>${abertas}</b>${abertas===1?'mesa ocupada':'mesas ocupadas'}</button><button onclick="setView('garcom')" class="${chs?'alerta':''}"><b>${chs}</b>${chs===1?'chamado':'chamados'}</button><button onclick="setView('caixa')"><b>${dels}</b>delivery em andamento</button></div>
+  const agora=`<div class="atal noprint"><button onclick="setView('cozinha')"><b>${naCoz}</b>${naCoz===1?'item':'itens'} na cozinha</button><button onclick="setView('garcom')"><b>${abertas}</b>${abertas===1?'mesa ocupada':'mesas ocupadas'}</button><button onclick="setView('garcom')" class="${chs?'alerta':''}"><b>${chs}</b>${chs===1?'chamado':'chamados'}</button><button onclick="setView('caixa')"><b>${dels}</b>${modOn('entregadores')?'delivery em andamento':'para buscar'}</button></div>
   <div class="row noprint" style="margin:8px 0 12px"><button class="btn acc hr-bt3d" onclick="ui.pn.tab='celular';render()">📱 QR do cliente e apps da equipe</button><button class="btn" onclick="setView('caixa')">Abrir caixa</button><button class="btn" onclick="setView('cozinha')">Abrir cozinha</button><button class="btn" onclick="ui.pn.tab='cardapio';render()">Editar cardápio</button></div>`;
   return `${agora}<div class="kpi"><div>Vendido hoje<b>${brl(tot)}</b></div><div>Vendas fechadas<b>${vs.length}</b></div><div>Ticket médio<b>${brl(vs.length?tot/vs.length:0)}</b></div><div>Serviço (10%)<b>${brl(serv)}</b></div><div>Avaliação dos clientes<b>${notaMedia()?'★ '+notaMedia().m:'—'}</b>${notaMedia()?`<span class="small mut">${plural(notaMedia().q,'avaliação','avaliações')}</span>`:''}</div></div>
   <div class="cols" style="grid-template-columns:1fr 1fr"><div class="card"><h3>Mais vendidos</h3>${bars(prod,v=>v+' un')}</div><div class="card"><h3>Por forma de pagamento</h3>${bars(forma,brl)}</div>
@@ -2882,11 +2924,12 @@ function pnCardapio(){
 }
 function pEd(i,k,v){S.produtos[i][k]=v;save();}
 function novoProd(){const n=$('#npn').value.trim(),c=$('#npc').value.trim()||'Outros',p=+$('#npp').value;if(!n||!(p>0))return toast('Nome e preço');S.produtos.push({id:'p'+uid(),nome:n,cat:c,preco:p,setor:$('#nps').value,desc:'',removiveis:[],grupos:[],esgotado:false,naoRemove:false});save();toast('Produto adicionado');}
+const proxMesa=()=>{let n=S.mesas.filter(m=>!m.cmd&&!m.teste).length+1;while(mesaByN(n))n++;return n;};
 function pnMesas(){
   if(!modOn('qrmesa'))return `<div class="card"><p>📲 O <b>pedido pelo QR da mesa</b> está desligado: o garçom faz os pedidos pelo app dele.</p><p class="mut small">Pra ligar: Configurações › Funções do sistema › Cliente pede pelo QR da mesa.</p><button class="btn" onclick="ui.pn.tab='loja';render();scrollTo(0,0)">Ir pra Configurações</button></div>`;
-  return `<div class="row sp noprint"><p class="mut small">Imprima e cole um QR em cada mesa. Se alguém fotografar e abusar, gere um código novo: o QR antigo deixa de funcionar.</p><div class="row"><button class="btn" onclick="S.mesas.push({n:S.mesas.length+1,codigo:novoCodigo(),status:'livre',abertaEm:0,garcom:'',serv:true});save()">Adicionar mesa</button><button class="btn acc hr-bt3d" onclick="imprimirQR(S.mesas.find(m=>m.teste))">Imprimir QR da Mesa Teste</button><button class="btn" onclick="print()">Imprimir todos</button></div></div>
+  return `<div class="row sp noprint"><p class="mut small">Imprima e cole um QR em cada mesa. Se alguém fotografar e abusar, gere um código novo: o QR antigo deixa de funcionar.</p><div class="row mq-ac"><button class="btn acc hr-bt3d" onclick="print()">Imprimir todos</button><button class="btn" onclick="S.mesas.push({n:proxMesa(),codigo:novoCodigo(),status:'livre',abertaEm:0,garcom:'',serv:true});save()">Adicionar mesa</button><button class="btn" onclick="imprimirQR(S.mesas.find(m=>m.teste))">Imprimir Mesa Teste</button></div></div>
   ${NUV?'':PC?`<div class="aviso noprint">Programa do notebook: o QR abre pelo Wi-Fi da loja, no endereço <b>${esc(PC.lan||'sem rede')}</b>. O cliente precisa estar no Wi-Fi da loja. Se o roteador trocar o endereço do notebook, imprima os QR de novo.</div>${PC&&PC.linkEquipe?equipeQR():''}`:S.loja.url?'':'<div class="aviso noprint">O QR impresso só abre no celular do cliente quando o sistema estiver na internet. Enquanto isso, ele aponta para este arquivo do notebook. Coloque o endereço online em Painel › Loja.</div>'}
-  <div class="qrs">${S.mesas.map(m=>`<div class="qrc"><div class="nm">${nomeMesa(m)}</div>${qrSVG(linkMesa(m))}<div style="font-size:12px"><b>Ver o cardápio e pedir</b><br>Aproxime o celular ou aponte a câmera</div><div style="font-size:11px;color:#666">${esc(S.loja.nome)} · código ${m.codigo}</div>
+  <div class="qrs">${S.mesas.filter(m=>!m.cmd).map(m=>`<div class="qrc"><div class="nm">${nomeMesa(m)}</div>${qrSVG(linkMesa(m))}<div style="font-size:12px"><b>Ver o cardápio e pedir</b><br>Aproxime o celular ou aponte a câmera</div><div style="font-size:11px;color:#666">${esc(S.loja.nome)} · código ${m.codigo}</div>
   <div class="row noprint" style="justify-content:center;margin-top:6px"><button class="btn sm" onclick="trocaCod(${m.n})">Novo código</button><button class="btn sm" onclick="ui.cli.mesa='${m.codigo}';SS.setItem('pc_mesa','${m.codigo}');setView('cliente')">Abrir como cliente</button></div></div>`).join('')}</div>
   <p class="mut small noprint" ${PC?'hidden':''}>Na demonstração o QR abre este arquivo. Na versão real ele abre o endereço da loja na internet, por exemplo pedidocerto.app/kombinado/m/X7K2.</p>`;
 }
@@ -2913,17 +2956,17 @@ function marcaAbre(){const L=S.loja,a=ABRE[L.ramo]||ABRE.lanchonete,cor=/^#[0-9a
 function detalhesApp(){marcaAbre();modal('<h3>Detalhes do aplicativo</h3><p class="mut small">Som e animação de quando o sistema abre. O cardápio do cliente abre sem som.</p>'+HRDetalhes.html({marca:marcaAbre,salva:async d=>{Object.assign(S.loja,d);save();},erro:()=>toast('Não salvou')}));}
 function pnLoja(){
   const L=S.loja;
-  return `${typeof cardMarca==='function'?cardMarca():''}${window.HRDetalhes?`<div class="card"><div class="row sp"><div><h3 style="margin:0">Detalhes do aplicativo</h3><p class="mut small" style="margin:2px 0 0">Som e animação de quando o sistema abre</p></div><button class="btn" onclick="detalhesApp()">Escolher</button></div></div>`:''}${window.PCRamos&&!window.PC_RAMO&&!window.MARCA_PRODS?`<div class="card"><div class="row sp"><div><h3 style="margin:0">Tipo de loja</h3><p class="mut small" style="margin:2px 0 0">${esc((PCRamos.R[L.ramo||'lanchonete']||{}).nome||'')}${RM()&&RM().ajuda?'. '+esc(RM().ajuda):''}</p></div><button class="btn" onclick="${DEMO_PC?'escolheRamo()':`modal('<h3>Tipo de loja</h3>'+gradeRamos('trocaRamo'))`}">Trocar</button></div></div>`:''}${CHURR()?PCServe.painel()+(PCServe.on('self')?selfConf():''):''}<div class="card fn-card"><h3>Funções do sistema</h3><p class="mut small" style="margin-top:0">Ligue só o que a loja usa. Desligar só esconde, nada é apagado.</p>
+  return `${window.PCAtend?PCAtend.cardPode():''}${typeof cardMarca==='function'?cardMarca():''}${window.HRDetalhes?`<div class="card"><div class="row sp"><div><h3 style="margin:0">Detalhes do aplicativo</h3><p class="mut small" style="margin:2px 0 0">Som e animação de quando o sistema abre</p></div><button class="btn" onclick="detalhesApp()">Escolher</button></div></div>`:''}${window.PCRamos&&!window.PC_RAMO&&!window.MARCA_PRODS?`<div class="card"><div class="row sp"><div><h3 style="margin:0">Tipo de loja</h3><p class="mut small" style="margin:2px 0 0">${esc((PCRamos.R[L.ramo||'lanchonete']||{}).nome||'')}${RM()&&RM().ajuda?'. '+esc(RM().ajuda):''}</p></div><button class="btn" onclick="${DEMO_PC?'escolheRamo()':`modal('<h3>Tipo de loja</h3>'+gradeRamos('trocaRamo'))`}">Trocar</button></div></div>`:''}${CHURR()?PCServe.painel()+(PCServe.on('self')?selfConf():''):''}<div class="card fn-card"><h3>Funções do sistema</h3><p class="mut small" style="margin-top:0">Ligue só o que a loja usa. Desligar só esconde, nada é apagado.</p>
   <div class="fn-bas"><span>Sempre ligado</span>${['Pedidos','Cozinha','Caixa','Garçom e mesas','Cardápio','Relatórios',...[]].map(b=>`<i>${b}</i>`).join('')}</div>
-  <div style="margin-top:10px">${NT.linha()}</div>${MODS_PC.map(([id,ic,nm,x])=>`<label class="fn ${modOn(id)?'on':''}"><span class="fn-ic">${ic}</span><span class="fn-t"><b>${nm}</b><small>${x}</small></span><input type="checkbox" class="fn-in" ${modOn(id)?'checked':''} onchange="trocaMod(this,'${id}')" aria-label="${esc(nm)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>`).join('')}
+  ${MODS_PC.map(([id,ic,nm,x])=>`<label class="fn ${modOn(id)?'on':''}"><span class="fn-ic">${ic}</span><span class="fn-t"><b>${nm}</b><small>${x}</small></span><input type="checkbox" class="fn-in" ${modOn(id)?'checked':''} onchange="trocaMod(this,'${id}')" aria-label="${esc(nm)}"><span class="fn-sw" aria-hidden="true"><i></i></span></label>${id==='entregadores'&&modOn(id)?`<div class="fn-sub">${PCMoto.opcoes()}</div>`:''}`).join('')}
   <button class="fn-pedir" onclick="pedirHR()"><span>💬</span><span><b>Não gostou de algo ou sentiu falta de um botão?</b><small>Mande pra HR Smart: a gente cria o botão pra você.</small></span><span>›</span></button>
-  ${PC?`<h3 style="margin-top:18px">Pix da loja</h3>${PC.papel==='dono'||!NUV?`<p class="mut small">O cliente vê o QR e o copia e cola com o valor certo, direto para a sua conta. Você confirma quando o dinheiro cair. Sem chave, o Pix não aparece no cardápio.</p><label class="f">Chave Pix</label><input value="${esc(L.pixChave||'')}" autocomplete="off" placeholder="CNPJ, e-mail, +55 celular ou chave aleatória" onchange="S.loja.pixChave=pixArruma(this.value);save()"><div class="row"><div class="grow"><label class="f">Nome que aparece no banco</label><input value="${esc(L.pixNome||'')}" maxlength="25" onchange="S.loja.pixNome=this.value.trim();save()"></div><div class="grow"><label class="f">Cidade</label><input value="${esc(L.pixCidade||'')}" maxlength="15" onchange="S.loja.pixCidade=this.value.trim();save()"></div></div>`:'<p class="mut small">Só o aparelho do dono muda a chave Pix.</p>'}`:''}
+  ${PC?`<h3 style="margin-top:18px">Pix da loja</h3>${PC.papel==='dono'||!NUV?`<p class="mut small">O cliente vê o QR e o copia e cola com o valor certo, direto para a sua conta. Você confirma quando o dinheiro cair. Sem chave, o Pix não aparece no cardápio.</p><label class="f">Chave Pix</label><input value="${esc(L.pixChave||'')}" autocomplete="off" placeholder="CNPJ, e-mail, +55 celular ou chave aleatória" onchange="S.loja.pixChave=pixArruma(this.value);save()"><div class="row"><div class="grow"><label class="f">Nome que aparece no banco</label><input value="${esc(L.pixNome||'')}" maxlength="25" onchange="S.loja.pixNome=this.value.trim();save()"></div><div class="grow"><label class="f">Cidade</label><input value="${esc(L.pixCidade||'')}" maxlength="15" onchange="S.loja.pixCidade=this.value.trim();save()"></div></div>`:'<p class="mut small">Só o aparelho do dono muda a chave Pix.</p>'}${NUV&&PC.papel==='dono'?PCNuvem.cardPix():''}`:''}
   ${DEMO_PC?'':`<details class="small" style="margin-top:10px"><summary class="mut">Código HR Smart da loja</summary><div class="row"><div class="grow"><label class="f">Código da loja</label><input value="${esc(L.hrBid||'')}" onchange="S.loja.hrBid=this.value.trim();save()"></div><div class="grow"><label class="f">Chave</label><input value="${esc(L.hrChave||'')}" autocomplete="off" onchange="S.loja.hrChave=this.value.trim();save()"></div></div><p class="mut small">A HR Smart passa esses dois na implantação. É o que faz o pedido chegar pra ela.</p></details>`}</div>
   <div class="card"><label class="f">Nome da loja</label><input value="${esc(L.nome)}" onchange="S.loja.nome=this.value;save()">
   <div class="row"><div class="grow"><label class="f">CNPJ ou CPF da loja</label><input value="${esc(L.cnpj||'')}" onchange="S.loja.cnpj=this.value;save()"></div><div class="grow"><label class="f">WhatsApp da loja</label><input value="${esc(L.whats||'')}" onchange="S.loja.whats=this.value;save()"></div></div>
-  <label class="f">Entregas por vez para cada entregador</label><select onchange="S.loja.maxEntregas=+this.value;save()">${[1,2,3].map(n=>`<option value="${n}" ${(L.maxEntregas||1)===n?'selected':''}>${n===1?'1 (só pega outra depois de entregar)':n+' entregas na mesma saída'}</option>`).join('')}</select>
+  <label class="f so-ent">Entregas por vez para cada motoboy</label><select class="so-ent" onchange="S.loja.maxEntregas=+this.value;save()">${[1,2,3].map(n=>`<option value="${n}" ${(L.maxEntregas||1)===n?'selected':''}>${n===1?'1 (só pega outra depois de entregar)':n+' entregas na mesma saída'}</option>`).join('')}</select>
   <label class="f">Link do cardápio online (vai nas campanhas)</label><input value="${esc(L.link||'')}" placeholder="https://..." inputmode="url" onchange="const v=this.value.trim();if(v&&!/^https:\/\//.test(v)){toast('O link precisa começar com https://');return;}S.loja.link=v;save()">
-  <label class="f">Cidade (para a rota do entregador)</label><input value="${esc(L.cidade||'')}" placeholder="Pilão Arcado - BA" onchange="S.loja.cidade=this.value;save()">
+  <label class="f so-ent">Cidade (para a rota do motoboy)</label><input class="so-ent" value="${esc(L.cidade||'')}" placeholder="Pilão Arcado - BA" onchange="S.loja.cidade=this.value;save()">
   <label class="f">Endereço da loja (aparece no rodapé do cardápio)</label><input value="${esc(L.endereco||'')}" onchange="S.loja.endereco=this.value;save()">
   <label class="f">Endereço online do sistema (usado nos QR Codes)</label><input value="${esc(L.url||'')}" placeholder="https://sualoja.pedidocerto.app/" onchange="S.loja.url=this.value.trim();save()">
   <div class="cfgserv"><b>⏱ Tempo inteligente</b><p class="mut small">O sistema calcula o tempo de cada pedido pela fila da cozinha, pelo preparo de cada produto (aprende sozinho ${cozCx()?'entre o <b>Aceitar</b> e o <b>Pronto</b> do caixa':'quando a cozinha toca em <b>Iniciar</b> e <b>Pronto</b>'}) e pelos minutos de viagem de cada bairro. A promessa ao cliente já vem com folga, e a folga aprende com os atrasos.</p><label class="f">Quantos pedidos a cozinha faz ao mesmo tempo</label><input type="number" min="1" max="20" value="${L.cozCap||3}" onchange="S.loja.cozCap=Math.min(20,Math.max(1,Math.round(+this.value||3)));save()" style="width:90px"></div>
@@ -2933,8 +2976,8 @@ function pnLoja(){
   <label class="opt"><input type="checkbox" class="hr-chave3d" ${L.pausado?'checked':''} onchange="S.loja.pausado=this.checked;log(this.checked?'Pausou os pedidos':'Voltou a receber pedidos');save()"> <b>Pausar pedidos agora</b> (cozinha cheia: o cardápio mostra "pausado")</label>
   <div class="row"><div class="grow"><label class="f">Pedido mínimo do delivery (R$)</label><input type="number" step="1" value="${L.minimo||0}" onchange="S.loja.minimo=+this.value;save()"></div><div class="grow"><label class="f">Pontos para trocar</label><input type="number" value="${L.resgatePts||50}" onchange="S.loja.resgatePts=+this.value;save()"></div><div class="grow"><label class="f">Vale de desconto (R$)</label><input type="number" value="${L.resgateValor||10}" onchange="S.loja.resgateValor=+this.value;save()"></div></div>
   <label class="opt"><input type="checkbox" class="hr-chave3d" ${L.respeitarHorario?'checked':''} onchange="S.loja.respeitarHorario=this.checked;save()"> Respeitar horário (fora dele o cardápio avisa "fechado" e agenda o delivery)</label>
-  <div class="row"><div class="grow"><label class="f">Tempo na mesa</label><input value="${esc(L.tempoMesa)}" onchange="S.loja.tempoMesa=this.value;save()"></div><div class="grow"><label class="f">Tempo de entrega</label><input value="${esc(L.tempoDelivery)}" onchange="S.loja.tempoDelivery=this.value;save()"></div></div></div>
-  <div class="cols" style="grid-template-columns:1fr 1fr"><div class="card"><h3>Bairros, taxa e minutos de viagem</h3>${S.bairros.map((b,i)=>`<div class="row"><input value="${esc(b.nome)}" onchange="S.bairros[${i}].nome=this.value;save()" style="flex:2"><input type="number" step="0.5" value="${b.taxa}" onchange="S.bairros[${i}].taxa=+this.value;save()" style="width:80px" aria-label="Taxa"><input type="number" min="1" max="120" value="${b.tempo||''}" placeholder="15 min" title="Minutos de viagem" onchange="S.bairros[${i}].tempo=Math.min(120,Math.max(0,Math.round(+this.value||0)));save()" style="width:80px" aria-label="Minutos de viagem">${(tempos().rota[b.nome]||[]).length>=3?`<span class="small" style="color:var(--ok)">real ${rotaBairro(b.nome)} min</span>`:''}</div>`).join('')}<button class="btn sm" style="margin-top:6px" onclick="S.bairros.push({nome:'Novo bairro',taxa:3});save()">Adicionar bairro</button></div>
+  <div class="row"><div class="grow"><label class="f">Tempo na mesa</label><input value="${esc(L.tempoMesa)}" onchange="S.loja.tempoMesa=this.value;save()"></div><div class="grow so-ent"><label class="f">Tempo de entrega</label><input value="${esc(L.tempoDelivery)}" onchange="S.loja.tempoDelivery=this.value;save()"></div></div></div>
+  <div class="cols" style="grid-template-columns:1fr 1fr"><div class="card so-ent"><h3>Bairros, taxa e minutos de viagem</h3>${S.bairros.map((b,i)=>`<div class="row"><input value="${esc(b.nome)}" onchange="S.bairros[${i}].nome=this.value;save()" style="flex:2"><input type="number" step="0.5" value="${b.taxa}" onchange="S.bairros[${i}].taxa=+this.value;save()" style="width:80px" aria-label="Taxa"><input type="number" min="1" max="120" value="${b.tempo||''}" placeholder="15 min" title="Minutos de viagem" onchange="S.bairros[${i}].tempo=Math.min(120,Math.max(0,Math.round(+this.value||0)));save()" style="width:80px" aria-label="Minutos de viagem">${(tempos().rota[b.nome]||[]).length>=3?`<span class="small" style="color:var(--ok)">real ${rotaBairro(b.nome)} min</span>`:''}</div>`).join('')}<button class="btn sm" style="margin-top:6px" onclick="S.bairros.push({nome:'Novo bairro',taxa:3});save()">Adicionar bairro</button></div>
   <div class="card"><h3>Funcionários (garçons)</h3>${S.garcons.map((g,i)=>`<div class="row"><input value="${esc(g.nome)}" onchange="S.garcons[${i}].nome=this.value;save()" style="flex:2"><input type="password" inputmode="numeric" maxlength="6" aria-label="Novo PIN de ${esc(g.nome)}" placeholder="Novo PIN" style="width:110px" onchange="novoPinGarcom(${i},this.value)"></div>`).join('')}<button class="btn sm" style="margin-top:6px" onclick="S.garcons.push({nome:'Novo garçom'});save()">Adicionar</button><p class="mut small">O PIN fica guardado protegido (nem o dono consegue ver). Para trocar, digite um novo.</p></div></div>
   <div class="card"><h3>Marca da loja (logo, fotos e cardápio)</h3><p class="mut small">Importe o arquivo da loja (.json) com logo, fotos e cardápio. Fica guardado só neste sistema, não vai para a internet.</p>
   <div class="row"><label class="btn acc hr-bt3d" style="cursor:pointer">Importar marca<input type="file" accept=".json,application/json" hidden onchange="importarMarca(this.files[0])"></label>${S.marca?`<button class="btn bad" onclick="comDono('Voltar para a Lanchonete Demonstração',()=>{delete S.marca;const t=seed();S.produtos=t.produtos;S.loja.nome=t.loja.nome;log('Removeu a marca da loja');save();toast('Marca removida')})">Remover marca</button><span class="small mut">Marca atual: ${esc(S.loja.nome)} · ${plural(S.produtos.length,'produto')}</span>`:''}</div></div>
@@ -2943,10 +2986,15 @@ function pnLoja(){
   ${window.PCBar?PCBar.config():''}${DEMO_PC||NUV?"":`<div class="card"><h3>PIN do dono</h3><p class="mut small">Abre o painel, cancela item e libera desconto. Não passe para a equipe.</p><button class="btn" onclick="trocaPinDono()">Trocar o PIN do dono</button></div>`}
   <div class="card" ${PC?"hidden":""}><h3>Demonstração</h3><p class="mut small">Apaga todos os pedidos e volta ao cardápio de exemplo.</p><button class="btn bad" onclick="comDono('Zerar a demonstração',async()=>{S=seed();await migrarPins();SS.clear();ui.cli.mesa='';ui.cli.del=0;ui.gar.user='';save();toast('Demonstração zerada')})">Zerar demonstração</button></div>
   ${S.demoMov?`<div class="card"><h3>Movimento de exemplo</h3><p class="mut small">Apague as vendas de exemplo antes de começar a usar de verdade.</p><button class="btn bad hr-segure perigo" data-segure="apagarDemo()"><span>Apagar movimento de exemplo<span class="hr-dica">segure para apagar</span></span></button></div>`:''}
-  <div class="card"><h3>Backup</h3><p class="mut small">Baixe uma cópia de tudo (cardápio, vendas, clientes) para guardar.</p><button class="btn" onclick="baixarBackup()">Baixar backup</button></div>`;
+  <div class="card"><h3>Backup</h3><p class="mut small">Baixe uma cópia de tudo (cardápio, vendas, clientes) para guardar.</p><button class="btn" onclick="baixarBackup()">Baixar backup</button></div>
+  ${NT.linha()}${window.HRLoja?'<div class="ph-cfg noprint">'+HRLoja.selo()+'</div>':''}`;
 }
-function trocaPinDono(){comDono('Digite o PIN de agora para criar outro',()=>{modal(`<h3>Novo PIN do dono</h3><p class="mut small">De 4 a 6 números. Anote em um lugar seguro.</p><form id="fPin" onsubmit="salvaPinDono(this);return false"><label class="f">Novo PIN</label><input name="a" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><label class="f">Repita o novo PIN</label><input name="b" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><button class="btn acc" style="width:100%;margin-top:12px">Salvar o PIN</button></form>`);});}
-async function salvaPinDono(f){const a=f.a.value,b=f.b.value;if(!/^\d{4,6}$/.test(a))return toast('O PIN precisa ter de 4 a 6 números');if(a!==b)return toast('Os dois PINs não estão iguais');if(/^(\d)\1+$/.test(a)||'0123456789'.includes(a))return toast('Escolha um PIN menos fácil de adivinhar');S.donoH=await criarHashPin(a);log('Trocou o PIN do dono');closeModal();save();toast('PIN trocado');}
+function trocaPinDono(){comDono('Digite o PIN de agora para criar outro',()=>pinNovo());}
+let pinDepois=null;
+function pinNovo(depois,txt){pinDepois=depois||null;const c=(n,t)=>`<label class="f">${t}</label><input name="${n}" type="password" maxlength="8" autocapitalize="characters" spellcheck="false" autocomplete="new-password">`;
+  modal(`<h3>Novo PIN do dono</h3><p class="mut small">${esc(txt||'São 8 caracteres, com letras e números. Anote em um lugar seguro.')}</p><form id="fPin" onsubmit="salvaPinDono(this);return false">${c('a','Novo PIN')}${c('b','Repita o novo PIN')}<label class="mut small" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" style="width:auto" onchange="for(const i of [this.form.a,this.form.b])i.type=this.checked?'text':'password'">Mostrar o que digitei</label><p class="mut small" id="fPinE" role="alert" hidden style="color:var(--bad)"></p><button class="btn acc" style="width:100%;margin-top:12px;min-height:48px">Salvar o PIN</button></form>`);}
+async function salvaPinDono(f){const a=pinD(f.a.value),b=pinD(f.b.value),er=S.exemplo&&a===PIN_EX?'':pinFraco(a)||(a!==b?'Os dois PINs não estão iguais':'');if(er){const e=$('#fPinE');e.textContent=er;e.hidden=false;return;}
+  S.donoH=await criarHashPin(a);log('Trocou o PIN do dono');closeModal();const d=pinDepois;pinDepois=null;if(d)d();else save();toast('PIN trocado');}
 async function novoPinGarcom(i,v){if(!/^\d{4,6}$/.test(v))return toast('O PIN precisa ter de 4 a 6 números');S.garcons[i].pinH=await criarHashPin(v);log('Trocou o PIN de '+S.garcons[i].nome);save();toast('PIN salvo');}
 function importarMarca(f){if(!f)return;const rd=new FileReader();rd.onload=()=>{let d;try{d=JSON.parse(rd.result)}catch(e){return toast('Arquivo inválido')}
   if(!d||!Array.isArray(d.produtos)||!d.produtos.length||!d.loja||!d.loja.nome)return toast('Este arquivo não é uma marca do Pedido Certo');
@@ -3026,19 +3074,23 @@ function cliEnviar(tel){const c=cliLista().find(x=>x.tel===tel);if(!c)return;
   const L=cliLista();const el=document.getElementById('campLista');if(el)el.innerHTML=cliCampLinhas(cliSel.lista.map(t=>L.find(x=>x.tel===t)).filter(Boolean));}
 function pnRegistro(){return `<div class="card"><p class="mut small">Tudo que foi aberto, cancelado, transferido ou recebido, com hora e quem fez.</p>${S.registro.length?S.registro.slice(0,80).map(r=>`<div class="tot small"><span>${esc(r.acao)}</span><span class="mut">${hhmm(r.em)} · ${esc(r.quem)}</span></div>`).join(''):'<p class="mut">Nada ainda.</p>'}</div>`;}
 
-{const t=!DEMO_PC&&!SO_CARDAPIO&&LS.getItem(TVK);if(t&&cozCx()&&(ui.view==='cozinha'||!SS.getItem('pc_view')&&!location.hash)){ui.view='cozinha';ui.coz.setor=t==='todos'||S.setores.includes(t)?t:'todos';ui.coz.tv=1;tvAcesa();}} // a TV que religa volta para a tela dela
+if(PALCO==='cliente'){ui.view='cliente';setMesa((S.mesas.find(m=>m.status==='aberta'&&!m.cmd&&m.codigo)||{}).codigo||'TESTE');}
+if(PALCO==='tv'){ui.view='cozinha';ui.coz.setor='todos';ui.coz.tv=1;}
+{const t=!PALCO&&!DEMO_PC&&!SO_CARDAPIO&&LS.getItem(TVK);if(t&&cozCx()&&(ui.view==='cozinha'||!SS.getItem('pc_view')&&!location.hash)){ui.view='cozinha';ui.coz.setor=t==='todos'||S.setores.includes(t)?t:'todos';ui.coz.tv=1;tvAcesa();}} // a TV que religa volta para a tela dela
 render();PCBalanca.religa();if(window.PCMostra)PCMostra.convite();if(window.PCBar&&!window._tourOn)PCBar.abertura();setInterval(()=>{if(window.PCBar&&PCBar.bar()&&ui.view==='cliente'&&!$('#modal').classList.contains('on')&&!!PCBar.happy()!==!!window._hhAnt){window._hhAnt=!!PCBar.happy();render();}},20000);window._hhAnt=!!(window.PCBar&&PCBar.happy());migrarPins().then(render);
 if(matchMedia('(max-width:820px)').matches&&!matchMedia('(display-mode: standalone)').matches){const b=document.getElementById('btinst');if(b)b.style.display='';}
 let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pcInst=e;});
 function instalarApp(){if(window.HRInstalar&&HRInstalar.celular)return HRInstalar.abre({nome:window.MARCA_LOJA||'Pedido Certo',sub:'Aplicativo da equipe'});if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!(PC&&PC.nuvem))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="marca-pc.js?v=6"></script>
+<script src="marca-pc.js?v=8"></script><script src="caixa.js?v=2"></script><script src="pdv.js?v=7"></script><script src="guia.js?v=1"></script><script src="atendente.js?v=2"></script><script src="padrao-hr.js?v=7"></script><script src="atualizar.js?v=5"></script>
 <script>/* abertura com o tema da loja (Padrão HR 68): cópia de kit/abertura; o cardápio do cliente não baixa */if(!SO_CARDAPIO)document.write('<link rel="stylesheet" href="abertura/abertura.css?v=70"><link rel="stylesheet" href="abertura/suave.css?v=70"><link rel="stylesheet" href="abertura/viva.css?v=75"><link rel="stylesheet" href="abertura/detalhes.css?v=4"><script src="abertura/som.js?v=4"><\/script><script src="abertura/temas.js?v=1"><\/script><script src="abertura/temas-loja.js?v=1"><\/script><script src="abertura/viva.js?v=78"><\/script><script src="abertura/detalhes.js?v=4"><\/script>');</script>
 <script>/* ===== Sistema no Padrão HR (21/12): menu das pessoas com ícones (53), abertura da marca (55), sem cara de IA (57), demonstração pronta ===== */
 (function(){
   const l=document.createElement('link');l.rel='stylesheet';l.href='acabamento-pc.css?v=5';document.head.append(l);
-  if(SO_CARDAPIO)return;
+  if(SO_CARDAPIO){const s=()=>requestAnimationFrame(()=>PCCapa.sai());l.onload=l.onerror=s;setTimeout(s,1500);return;}
+  /* pronto = folhas de estilo, cores da loja e letra carregadas; no máximo 2,5 s */
+  const t0=performance.now(),pronto=new Promise(ok=>{const v=()=>{const f=[...document.querySelectorAll('link[rel=stylesheet]')].every(x=>x.sheet)&&(document.documentElement.classList.contains('pc-marca')||location.protocol==='file:')&&(!document.fonts||document.fonts.status==='loaded')&&(PALCO||!window.PC_LOCAL||document.getElementById('phSelo'));if(f||performance.now()-t0>2500)requestAnimationFrame(()=>requestAnimationFrame(ok));else setTimeout(v,40);};v();});
   document.body.classList.add('pc-sis');
   const nome=window.MARCA_LOJA||(S.loja&&S.loja.nome)||'Pedido Certo';const lg=document.getElementById('demoLogo');if(lg)lg.textContent=nome;
   const SV=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -3047,10 +3099,11 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
     cozinha:'<path d="M7 21V12M17 21V12"/><path d="M5 12h14"/><path d="M8 12V9a4 4 0 0 1 8 0v3"/><path d="M9 5c0-1 1-1.5 1-2.5M14 5c0-1 1-1.5 1-2.5"/>',
     caixa:'<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9V5h10v4"/><path d="M7 14h4M15 14h2"/>',
     cliente:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    ajustes:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
     entregador:'<circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="M9 17.5h6l2-6h-4l-2 4"/><path d="M13 7h3l1 4.5"/>'};
-  const CURTO={painel:'Dono',garcom:'Garçom',cozinha:'Cozinha',caixa:'Caixa',cliente:'Cardápio',entregador:'Entrega'};
+  const CURTO={painel:'Dono',garcom:'Garçom',cozinha:'Cozinha',caixa:'Caixa',cliente:'Cardápio',entregador:'Motoboy',ajustes:'Mudanças'};
   const GICO={garcom:IC.garcom,caixa:IC.caixa,painel:'<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',entregador:IC.entregador};
-  document.querySelectorAll('#demo button[data-v]').forEach(b=>{const k=b.dataset.v;if(k==='entregador')b.hidden=!modOn('entregadores');const gi=window.HRGestos&&HRGestos.icones[k==='cliente'?'cardapio':k];if(IC[k])b.innerHTML=(gi||SV(IC[k]))+`<span>${CURTO[k]}</span>`;if(k==='caixa'||k==='cozinha'||k==='painel')b.setAttribute('data-segura','');b.title=CURTO[k];});
+  document.querySelectorAll('#demo button[data-v]').forEach(b=>{const k=b.dataset.v;if(k==='entregador')b.hidden=!PCMoto.on('app');const gi=window.HRGestos&&HRGestos.icones[k==='cliente'?'cardapio':k];if(IC[k])b.innerHTML=(gi||SV(IC[k]))+`<span>${CURTO[k]}</span>`;if(k==='caixa'||k==='cozinha'||k==='painel')b.setAttribute('data-segura','');b.title=CURTO[k];});
   const tb=document.getElementById('btTour');if(tb)tb.textContent='Apresentação';
   // ícones desenhados no lugar dos emojis das telas de entrada
   new MutationObserver(()=>{document.querySelectorAll('.gico').forEach(g=>{if(g.dataset.ok)return;g.dataset.ok=1;const k=ui.view;g.innerHTML=SV(GICO[k]||GICO.painel);});}).observe(document.getElementById('app'),{childList:true,subtree:true});
@@ -3066,7 +3119,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
       const h0=ini(0),agora=now();if(!S.vendas.some(v=>v.em>=h0)){S.vendas.filter(v=>v.demo&&v.em>=ini(1)&&v.em<h0).slice(0,12).forEach(v=>{v.em=Math.max(h0+6e4,agora-Math.floor(Math.random()*Math.min(6*36e5,agora-h0)));});S.vendas.sort((a,b)=>a.em-b.em);save();}}if(mud)save();render();}
   // abertura com a logo (55): até 1,6 s, toque pula, "reduzir movimento" sem animação
   const rua=()=>document.body.classList.contains('qr');
-  if(window.HRAbertura&&!rua()&&(ui.view!=='cliente'||DEMO_PC)&&!document.getElementById('barAb')&&!sessionStorage.getItem('pc_ab')){sessionStorage.setItem('pc_ab','1');HRAbertura.mostra(marcaAbre(),HRAbertura.vez('pc_abd'));}
+  if(window.HRAbertura&&!rua()&&(ui.view!=='cliente'||DEMO_PC)&&!document.getElementById('barAb')&&!sessionStorage.getItem('pc_ab')){sessionStorage.setItem('pc_ab','1');const mk=marcaAbre();PCCapa.cor(mk.amb);pronto.then(()=>{render();HRAbertura.mostra(mk,HRAbertura.vez('pc_abd'));PCCapa.sai(1);});}else pronto.then(()=>{render();PCCapa.sai();});
   const logo=typeof im==='function'?im('logo'):'';if(logo&&!sessionStorage.getItem('pc_ab')){sessionStorage.setItem('pc_ab','1');
     const ab=document.createElement('div');ab.id='pcAb';ab.innerHTML=`<div class="ab-c"><div class="ab-l"><img src="${logo}" alt=""><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="66"/></svg></div><b>${esc(nome)}</b></div>`;
     document.body.append(ab);const fora=()=>{ab.classList.add('sai');setTimeout(()=>ab.remove(),260);};ab.onclick=fora;setTimeout(fora,matchMedia('(prefers-reduced-motion: reduce)').matches?300:1400);}

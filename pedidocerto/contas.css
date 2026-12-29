@@ -19,3 +19,9 @@ html .gm.ct-aberta{background:color-mix(in srgb,#d97706 11%,transparent)!importa
 .px-cod{font-weight:700;margin-top:10px!important}.px-cod b{font-size:24px;letter-spacing:.08em;margin-left:6px}
 .ct-conf{width:100%;min-height:50px;margin:0 0 12px}
 .gpn .ct-box{margin-bottom:16px}
+/* comanda pelo número (numero.js) */
+.nu-bt{width:100%;min-height:52px;margin:0 0 12px;font-weight:700}.nu-nm{font-weight:600;opacity:.8}.nu-v0{font-size:44px;font-weight:800;line-height:1.15;text-align:center;margin:4px 0 10px;font-variant-numeric:tabular-nums}.nu-v0.vazio{opacity:.45;font-weight:600}
+#nuR{display:grid;gap:8px;min-height:150px;align-content:start}#nuR p{margin:0}#nuR .btn{min-height:52px;width:100%}.nu-ab{display:flex;flex-wrap:wrap;gap:8px;max-height:120px;overflow:auto}.nu-ab .chip{min-height:48px;min-width:56px}
+.nu-l{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px;border-radius:14px;border:1.5px solid #d97706;background:color-mix(in srgb,#d97706 13%,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer}.nu-l small{display:block;opacity:.8}.nu-l .nu-v{font-weight:800;font-size:18px;white-space:nowrap}
+.nu-t{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.nu-t .btn{min-height:56px;font-size:22px;font-weight:700}.nu-t .btn:nth-child(10),.nu-t .btn:nth-child(12){font-size:15px}
+.gm .gnc{font-size:12px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

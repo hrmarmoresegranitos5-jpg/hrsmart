@@ -320,7 +320,7 @@
     const item = { pid: p.id, nome: p.nomePed || p.nome, preco: p.preco + (p.sabores ? regra(adics.filter(a => a.v != null).map(a => a.v)) : 0), setor: p.setor, qtd: 1, adics, tirar: [], obs: '' };
     if (falta || Math.abs(itemTotal(item) - antes) > .009) { abrir(p, m.ctx); return diz(falta ? falta + ' acabou agora. Monte de novo, por favor.' : 'A loja mudou o preço agora. Confira antes de adicionar.'); }
     const fe = faltaEstoque([...ui[m.ctx].cart, item]); if (fe) return diz(fe);
-    m.emb = !!window.PCCaixa && m.ctx === 'cli' && modOn('embala') && !calmo() && p.monte !== 'pastel';
+    m.emb = !!window.PCEmbala && m.ctx === 'cli' && modOn('embala') && !calmo() && p.monte !== 'pastel';
     m.estado = 'pondo'; m.abertas = false; m.valor = itemTotal(item); ui[m.ctx].cart.push(item); render(); pinta('Pronto, foi para o seu pedido');
     /* embalagem com a marca da loja (embala.js, função 'embala'): só no celular do cliente. Garçom, pastel e "reduzir movimento" seguem no jeito rápido */
     if (m.emb) return naCaixa(p, item);
@@ -341,10 +341,10 @@
       if (p.monte === 'pizza' && window.PCForno && modOn('forno') && !eu.assou) { eu.assou = 1; return PCForno.assa({ som: modOn('fornosom'), dono: caixa, palco: caixa.querySelector('.mt-palco'), marca: { nome: S.loja.nome, logo: im('logo') }, veloz: document.documentElement.classList.contains('mo-on') ? .8 : ui[eu.ctx].cart.filter(i => i.pid === p.id).length > 1 ? .95 : .6 }).then(vai); }
       const pal = caixa.querySelector('.mt-palco'), lista = ings.map(n => n.toLowerCase()).join(', '), resumo = lista.charAt(0).toUpperCase() + lista.slice(1);
       const paz = pal.querySelector('.mt-pa'); if (paz) paz.animate([{ transform: 'none' }, { transform: 'translateY(520px)' }], { duration: 650, delay: 420, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' });
-      PCCaixa.embala({ ritmo: p.monte === 'pizza' ? .62 : 1, dono: caixa, palco: pal, tipo: p.monte, marca: { nome: S.loja.nome, logo: im('logo'), cor: S.loja.embCor || 'kraft' }, comanda: [item.nome, resumo], alvo: caixa.querySelector('.mt-sac'), chegou: () => {
+      PCEmbala.embala({ ritmo: p.monte === 'pizza' ? .62 : 1, dono: caixa, palco: pal, tipo: p.monte, marca: { nome: S.loja.nome, logo: im('logo'), cor: S.loja.embCor || 'kraft' }, comanda: [item.nome, resumo], alvo: caixa.querySelector('.mt-sac'), chegou: () => {
         if (m !== eu || !caixa) return; m.estado = 'feito'; caixa.classList.remove('embalando');
         const r = document.createElement('div'); r.className = 'mt-resumo'; r.innerHTML = `${p.monte === 'pizza' ? '<i class="mt-prox"></i>' : ''}<b>${esc(item.nome)}</b><span>${esc([gTam(p) >= 0 ? nomes[0] : '', resumo].filter(Boolean).join('. '))}</span>`; pal.append(r); r.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
-        pinta('Foi para o seu pedido'); PCCaixa.aviso(caixa, 'Foi para o seu pedido', item.nome + ', ' + brl(m.valor));
+        pinta('Foi para o seu pedido'); PCEmbala.aviso(caixa, 'Foi para o seu pedido', item.nome + ', ' + brl(m.valor));
       } });
     };
     vai();

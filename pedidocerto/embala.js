@@ -1,7 +1,7 @@
 /* Embalagem com a marca da loja — Pedido Certo (HR Smart).
    Hambúrguer: o papel dobra, vira embrulho e entra na sacola de papel, que fecha. Pizza: caixa. Açaí: tampa. Depois voa até o pedido.
-   PCCaixa.embala({ dono, palco, tipo: 'pilha'|'pizza'|'tigela', marca: { nome, logo, cor }, comanda: [titulo, linha], alvo, chegou }) → Promise
-   PCCaixa.fechada(el, marca) desenha a sacola fechada com o embrulho, parada. Tocar na tela pula para o fim. Sem biblioteca, sem internet. */
+   PCEmbala.embala({ dono, palco, tipo: 'pilha'|'pizza'|'tigela', marca: { nome, logo, cor }, comanda: [titulo, linha], alvo, chegou }) → Promise
+   PCEmbala.fechada(el, marca) desenha a sacola fechada com o embrulho, parada. Tocar na tela pula para o fim. Sem biblioteca, sem internet. */
 (function () {
   'use strict';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -153,5 +153,5 @@
 .cx-aviso svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}.cx-aviso span{flex:1;min-width:0;display:grid;line-height:1.25}.cx-aviso b{font-size:15px}.cx-aviso small{font-size:13px;color:#cfcfcf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cx-aviso i{width:32px;height:32px;border-radius:50%;background:#15803d;display:grid;place-items:center;flex:none}.cx-aviso i svg{width:20px;height:20px;stroke-width:3}
 @media (prefers-color-scheme:dark){.cx-aviso{background:#f2f2f2;color:#111}.cx-aviso small{color:#4a4a4a}.cx-aviso i{color:#fff}}
 `; document.head.append(css);
-  window.PCCaixa = { embala, fechada, aviso, cores: CORES };
+  window.PCEmbala = { embala, fechada, aviso, cores: CORES };
 })();

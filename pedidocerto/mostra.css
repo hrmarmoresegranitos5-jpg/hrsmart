@@ -23,7 +23,7 @@
 @media (prefers-reduced-motion:reduce){#mo,.mo-capa-in,#mo-dedo,#mo-foco{animation:none;transition:none}}
 /* a Apresentação das outras lojas também não deixa o texto da tela vazar por trás */
 #tour{background:linear-gradient(var(--vj-janela,transparent),var(--vj-janela,transparent)),var(--vj-base,var(--bg))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-body:has(#tour:not(.compacto)) #demo{visibility:hidden}
+@media(max-width:899px){body:has(#tour:not(.compacto)) #demo{visibility:hidden}}
 /* card de ajuda */
 body .aj-smart button .aj-ic{flex:none;width:18px!important;height:18px!important;border-radius:0!important;background:none!important;line-height:0}.aj-smart .aj-ic svg{width:18px;height:18px;display:block}.aj-smart .aj-pe{gap:8px;flex-wrap:wrap}.aj-smart .aj-pe .btn{min-height:48px;flex:1 1 140px}
 .mo-on .px-ok .bcena{height:clamp(84px,calc((var(--mo-vh,100svh) - var(--mo-h)) * .26),170px)}

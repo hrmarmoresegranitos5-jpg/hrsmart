@@ -18,7 +18,7 @@ body.pc-sis:not([data-view=cliente]) .gnome .av,body.pc-sis:not([data-view=clien
 body.pc-sis input[type=checkbox].hr-chave3d,body.pc-sis .mods input[type=checkbox]{appearance:none;-webkit-appearance:none;width:52px!important;height:30px!important;flex:none;border-radius:999px!important;background:#c9ccd1!important;position:relative;cursor:pointer;border:0!important;box-shadow:none!important;transition:background .2s;margin:0}
 @media (prefers-color-scheme:dark){body.pc-sis input[type=checkbox].hr-chave3d,body.pc-sis .mods input[type=checkbox]{background:#4a4d52!important}}
 body.pc-sis input[type=checkbox].hr-chave3d::after,body.pc-sis .mods input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
-body.pc-sis input[type=checkbox].hr-chave3d:checked,body.pc-sis .mods input[type=checkbox]:checked{background:#18c90f!important}
+body.pc-sis input[type=checkbox].hr-chave3d:checked,body.pc-sis .mods input[type=checkbox]:checked{background:#1a9b4b!important}
 body.pc-sis input[type=checkbox].hr-chave3d:checked::after,body.pc-sis .mods input[type=checkbox]:checked::after{transform:translateX(22px)}
 /* menu das pessoas: pílula flutuante embaixo no celular, lateral no notebook (53) */
 body.pc-sis #demo{background:var(--sis-card)!important;border:1px solid var(--sis-line)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

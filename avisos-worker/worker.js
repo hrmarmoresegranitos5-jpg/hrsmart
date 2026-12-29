@@ -5,6 +5,7 @@
 //         HR Smart: POST /hr/inscrever (painel, só admin) · POST /hr/teste · POST /hr/pedido (sistemas avisam que mandaram pedido)
 //         POST /hr/pergunta (só admin): conversa do Cérebro HR com a IA da Cloudflare; recebe só o resumo do painel (nome das lojas e números)
 //         POST /hr/uso (só admin): consumo do Firestore medido pelo Google; o gatilho USO_CRON confere sozinho e avisa em 80% e 100%
+//         Vigia do Pedido Certo: cron de 30 min e aviso 'ServidorFora' em /erro; confere hrsmart.app.br/barao/_saude por conta própria, então ninguém dispara aviso falso
 //         POST /erro (sistemas, sem login): falha no aparelho de um cliente, só qual sistema, loja, arquivo e linha · /erros/lista e /erros/ok (só admin)
 // Opcional: segredo USO_CONTA (JSON de uma conta de serviço que SÓ tem o papel "Leitor do Monitoring"). Sem ele, /hr/uso responde { falta: 1 }.
 // Precisa: KV com o nome AVISOS e o segredo VAPID_D (chave privada). Nada de cliente fica guardado aqui além da inscrição do aparelho.
@@ -280,7 +281,7 @@ async function conversa(req, env, rota, res, cors) {
 
 // ---------- Erros dos sistemas (kit/erros/erros.js) ----------
 // Qualquer um pode chamar /erro, então nada é aceito como veio: sistema de uma lista, arquivo e mensagem só no formato esperado, e teto por dia (o KV grátis tem 1.000 gravações).
-const ER_APP = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', marmoraria: 'Marmoraria', atelie: 'Ateliê', fotos: 'Fotos na nuvem', unhas: 'Estúdio', celulares: 'Celulares', painel: 'Painel HR', sexta: 'Sexta-feira', pedidocerto: 'Pedido Certo' };
+const ER_APP = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', marmoraria: 'Marmoraria', atelie: 'Ateliê', fotos: 'Fotos na nuvem', unhas: 'Estúdio', celulares: 'Celulares', painel: 'Painel HR', sexta: 'Sexta-feira', pedidocerto: 'Pedido Certo', provedor: 'Provedor' };
 const ER_ORIGEM = /^https:\/\/([a-z0-9-]+\.)?hrsmart\.app\.br$|^https:\/\/hrmarmoresegranitos5-jpg\.github\.io$/, ER_NOVOS = 40, ER_PUSH = 5, ER_TTL = 30 * 86400, ER_APAR = ['iPhone', 'Android', 'computador', 'programa Windows'];
 const erIp = new Map(), erDia = t => new Date(t - 3 * 3600e3).toISOString().slice(0, 10), erHora = t => new Date(t - 3 * 3600e3).getUTCHours();
 function erLimpa(b) {
@@ -311,8 +312,30 @@ async function erManha(env) {   // 9h: um aviso só, com o que chegou de madruga
   if (n) for (const { id, ...m } of l) await env.AVISOS.put('er:' + id, (await env.AVISOS.get('er:' + id)) || '', { expirationTtl: ER_TTL, metadata: { ...m, av: 1 } });
 }
 
+// ---------- Vigia do Pedido Certo (29/12/2026, pedido do Hangel) ----------
+// De meia em meia hora, e na hora em que um aparelho da equipe diz que o servidor falhou, este worker (que mora em OUTRA conta da Cloudflare) confere se as lojas leem e gravam
+// e quanto do limite grátis do dia já foi. Fora do ar avisa a qualquer hora, porque bar funciona de noite. Avisa uma vez quando cai, de novo a cada 2 h se continuar, e quando volta.
+const PC_SAUDE = 'https://hrsmart.app.br/barao/_saude', PC_K = 'pcv:estado';
+async function pcConfere(env, espera = 6000) {
+  let ult = ''; for (let i = 0; i < 3; i++) {
+    if (i) await new Promise(r => setTimeout(r, espera)); const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
+    try { const r = await fetch(env.PC_SAUDE || PC_SAUDE, { signal: c.signal, headers: { 'cache-control': 'no-cache' } }), j = await r.json().catch(() => null); if (r.ok && j && j.ok === true) return { ok: true, ...j }; ult = j && j.falhas ? (j.falhas === 1 ? '1 loja não respondeu' : j.falhas + ' lojas não responderam') : 'resposta ' + r.status; } catch (e) { ult = 'não respondeu'; } finally { clearTimeout(t); }
+  } return { ok: false, porque: ult };
+}
+async function pcVigia(env, agora = Date.now(), espera) {
+  const s = await pcConfere(env, espera), g = JSON.parse(await env.AVISOS.get(PC_K) || '{}'), y = { ...g }, dia = new Date(agora).toISOString().slice(0, 10), hh = t => new Date(t - 3 * 3600e3).toISOString().slice(11, 16), manda = async (titulo, texto, tag) => mandarPara(env, await aparelhosHR(env), { tipo: 'aviso', titulo, texto, ttl: 43200, tag, url: './#erros' });
+  if (!s.ok) { if (!g.caiu || agora - (g.av || 0) > 2 * 3600e3) { if (await manda('Pedido Certo fora do ar', `${g.caiu ? 'Desde ' + hh(g.caiu) + '. ' : ''}As lojas não abrem (${s.porque}). O caixa continua vendendo sem internet.\nAbra o Claude e peça para ver.`, 'pc-fora')) y.av = agora; if (!g.caiu) y.caiu = agora; } }
+  else {
+    if (g.caiu) { await manda('Pedido Certo voltou', `Ficou fora das ${hh(g.caiu)} às ${hh(agora)}.`, 'pc-fora'); delete y.caiu; delete y.av; }
+    const p = Math.floor(Math.max(+s.gravacoes || 0, +s.pedidosRede || 0) / (+s.limite || 1e5) * 100), f = env.PC_PAGO ? 0 : p >= 90 ? 90 : p >= 70 ? 70 : 0;   // PC_PAGO: ligar quando a conta for a paga
+    if (f && !(g.ld === dia && g.lf >= f) && await manda(`Pedido Certo em ${p}% do dia`, `${f === 90 ? 'Vai parar em breve' : 'Movimento forte hoje'}: no plano grátis da Cloudflare, para em 100% e só volta às 21h.\nPara não parar, assine o Workers Paid (US$ 5 por mês).`, 'pc-limite')) { y.ld = dia; y.lf = f; }
+  }
+  if (JSON.stringify(y) !== JSON.stringify(g)) await env.AVISOS.put(PC_K, JSON.stringify(y), { expirationTtl: 30 * 86400 }); return { ok: s.ok };
+}
+let pcChamou = 0;
+
 export default {
-  async scheduled(ev, env, ctx) { if (ev.cron !== USO_CRON) { ctx.waitUntil(erManha(env).catch(e => console.log('erros', e))); return ctx.waitUntil(avisosManutencao(env, ev.scheduledTime)); } ctx.waitUntil(usoVigia(env).catch(e => console.log('uso', Array.isArray(e) ? e[1] : e))); },
+  async scheduled(ev, env, ctx) { if (ev.cron !== USO_CRON) { ctx.waitUntil(erManha(env).catch(e => console.log('erros', e))); return ctx.waitUntil(avisosManutencao(env, ev.scheduledTime)); } ctx.waitUntil(pcVigia(env).catch(e => console.log('vigia', e))); ctx.waitUntil(usoVigia(env).catch(e => console.log('uso', Array.isArray(e) ? e[1] : e))); },
   async fetch(req, env, ctx) {
     const org = req.headers.get('Origin') || '', livre = new URL(req.url).pathname === '/hr/pedido', cors = { 'Access-Control-Allow-Origin': livre ? '*' : ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type,x-conversa', 'Vary': 'Origin' };
     const res = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...cors, 'content-type': 'application/json' } });
@@ -322,7 +345,7 @@ export default {
       if (rota === '/chave') return res({ chave: VAPID.pub });
       if (req.method !== 'POST') return res({ ok: true, servico: 'HR Smart · avisos' });
       if (rota.startsWith('/conversa/')) return await conversa(req, env, rota, res, cors);
-      if (rota === '/erro') { if (!ER_ORIGEM.test(org)) return res({ erro: 'origem' }, 403); const t = await req.text(); if (t.length > 2000) return res({ erro: 'tamanho' }, 413); let o; try { o = JSON.parse(t); } catch { return res({ erro: 'erro' }, 400); } return res(await erRecebe(env, o, req.headers.get('cf-connecting-ip') || '')); }
+      if (rota === '/erro') { if (!ER_ORIGEM.test(org)) return res({ erro: 'origem' }, 403); const t = await req.text(); if (t.length > 2000) return res({ erro: 'tamanho' }, 413); let o; try { o = JSON.parse(t); } catch { return res({ erro: 'erro' }, 400); } if (o && o.a === 'pedidocerto' && o.n === 'ServidorFora') { if (Date.now() - pcChamou > 6e4) { pcChamou = Date.now(); ctx.waitUntil(pcVigia(env).catch(e => console.log('vigia', e))); } return res({ ok: true }); } return res(await erRecebe(env, o, req.headers.get('cf-connecting-ip') || '')); }
       const b = await req.json();
       if (rota === '/erros/lista') { await adminHR(b.idToken); return res({ lista: await Promise.all((await erTodos(env)).filter(x => !x.r).slice(0, 60).map(async x => ({ ...x, p: await env.AVISOS.get('er:' + x.id) || '' }))) }); }
       if (rota === '/erros/ok') {   // resolvido: só volta a avisar se aparecer numa versão mais nova que a última em que falhou
@@ -342,6 +365,13 @@ export default {
         if (n) await env.AVISOS.put('hp:' + id, '1', { expirationTtl: 7 * 86400 });   // só marca como avisado se saiu mesmo: senão o sistema tenta de novo
         console.log(`pedido: ${ap.length} aparelho(s), ${n} aviso(s)`);
         return res({ ok: true, enviados: n });
+      }
+      // Teste do provedor começou: quem confirma é o servidor dele, com o login da própria pessoa; nada do que chega aqui é usado direto
+      if (rota === '/hr/provedor') {
+        const t = String(b.idToken || ''); if (!t || t.length > 5000) return res({ erro: 'login' }, 401);
+        const r = await fetch('https://hrsmart-provedor.giliardhangel18.workers.dev/minhas', { method: 'POST', headers: { 'content-type': 'application/json', Origin: 'https://hrsmart.app.br' }, body: JSON.stringify({ k: t }) }), q = r.ok ? ((await r.json()).l || []).find(x => x.teste && Date.now() - x.teste < 15 * 60000) : null;
+        if (!q) return res({ erro: 'nenhum teste novo' }, 404); if (await env.AVISOS.get('tp:' + q.slug)) return res({ ok: true, repetido: true });
+        const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'cadastro', ttl: 3 * 86400, titulo: q.conv ? 'Convite aceito' : 'Teste grátis começou', texto: `${String(q.nome).slice(0, 60)}\nSistema do provedor${q.conv ? '' : ', 7 dias'}.`, tag: 'tp-' + q.slug, url: './' }); if (n) await env.AVISOS.put('tp:' + q.slug, '1', { expirationTtl: 30 * 86400 }); return res({ ok: true, enviados: n });
       }
       if (rota === '/hr/pergunta') return res(await chResponde(env, b, await adminHR(b.idToken)));
       if (rota === '/hr/uso') { await adminHR(b.idToken); return env.USO_CONTA ? res(await usoLe(env)) : res({ falta: 1 }); }

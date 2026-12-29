@@ -95,4 +95,5 @@ function diffEstado(a, b) {
   return { mud, fora };
 }
 
+merge3.NADA = NADA;   // quem junta só o que mudou (juntaDif, em nuvem.js) precisa dizer "não existia"
 module.exports = { merge3, igual, diffEstado };

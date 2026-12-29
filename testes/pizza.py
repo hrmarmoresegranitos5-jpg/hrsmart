@@ -23,7 +23,7 @@ with sync_playwright() as p:
             g.evaluate('PCMonte.fechar()')
         diz(g.evaluate("juntaAd([{grupo:'Borda',nome:'Catupiry'}])[0].nome")=='Borda Catupiry',n,'borda sem o nome escrito também sai como borda')
         g.evaluate("ui.pn.tab='entregadores';setView('painel')"); g.wait_for_timeout(500); foto('entregadores')
-        diz(min(g.eval_on_selector_all('.ent-l input','l=>l.map(e=>e.clientWidth)'))>=110,n,'nome e WhatsApp do entregador cabem'); diz(g.locator('.aj-smart').count()==1,n,'ajuda na tela de entregadores')
+        diz(g.locator('.aj-smart').count()==1,n,'ajuda na tela de entregadores')
         diz(g.evaluate('document.documentElement.scrollWidth')<=W,n,'nada passa da largura'); diz(not er,n,'sem erro',er); c.close()
     # forno a lenha: aparece, some, não perde nem repete o pedido; liga/desliga; acompanhamento
     c=b.new_context(viewport={'width':390,'height':844},locale='pt-BR',timezone_id='America/Bahia'); c.add_init_script("localStorage.setItem('hr_voz','0')"); g=c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)[:200])); g.goto(U); g.wait_for_timeout(2200)

@@ -15,8 +15,10 @@ on:
         type: choice
         options: [pedidocerto]
         default: pedidocerto
-# versão do pacote da Store: 1.0.1
+# versão do pacote da Store: a do package.json (1.2.6)
 
+permissions:
+  contents: write
 jobs:
   msix:
     runs-on: windows-latest
@@ -39,7 +41,8 @@ jobs:
           STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME || 'HR Smart' }}
           STORE_PC_IDENTITY: ${{ vars.STORE_PC_IDENTITY || 'HRSmart.PedidoCertoHRSmart' }}
       - run: npm install
-      - run: node preparar.js
+      - run: node preparar.js   # LOJA=todas: um programa só na Store; cada loja digita o código dela (lojas.js)
+        env: { LOJA: todas }
       - name: Gerar o pacote MSIX
         shell: bash
         run: |
@@ -61,3 +64,12 @@ jobs:
         with:
           name: Pedido-Certo-Microsoft-Store
           path: desktop-pedidocerto/dist/*.appx
+      # confere a identidade e deixa o arquivo num endereço fixo, para baixar e enviar no Partner Center
+      - name: Conferir e publicar em Releases
+        shell: bash
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: |
+          F=dist/Pedido-Certo-Store.appx; 7z e -so "$F" AppxManifest.xml > m.xml; grep -E "<Identity|DisplayName|Capability" m.xml
+          7z l "$F" | grep -q "app.asar"
+          gh release delete loja-microsoft -y --cleanup-tag || true
+          gh release create loja-microsoft "$F" --target "$GITHUB_SHA" --title "Pedido Certo $(node -p "require('./package.json').version") (pacote da Microsoft Store)" --notes "Só para enviar no Partner Center. Não instala direto: quem assina é a Microsoft Store." --prerelease

@@ -1,0 +1,17 @@
+Gravacoes reais usadas nos motores (som/motor_*.mp3). Todas em CC0 ou dominio publico: uso comercial liberado, sem obrigacao de credito.
+Recortes de partida: projetos 350Chev (github.com/Jxstrr0/350Chev) e Mellow Road (github.com/AurumCarlos/mellow-road), que registram a licenca de cada um.
+
+CAMINHONETE  Chevrolet Corvette V8, kyles (freesound 637184) | Chevrolet Caprice V8, romanholtwick (391671) | Ford 460 V8, Henaway (127980) | Holden V8 no dinamometro, Ears68 (177184)
+BUGGY        Porsche Cayenne V6, Robo9418 (840317) | Jeep seis cilindros com escape direto, dudebrobrodude (466715) | V6 de formula em subida de montanha, Ears68 (185152)
+UTV          Volkswagen tres cilindros, rodrigocswm (584878) | Peugeot 308, Nox_Sound (522221) | Chevrolet Cobalt, erik90 (181460) | Supra turbo no dinamometro, editboy23 (496171) | Scion FR-S, dezoris (183654)
+MOTO e QUAD  moto de trilha monocilindro, richwise (freesound 361407), pelo projeto github.com/Hydroponicz/moto; por baixo, explosoes da Yamaha Tenere 250, Singular_Estudio (510231)
+ARRANQUE     Corvette V8, kyles (637184)
+ESTOUROS     craigsmith (675723) e modusmogulus (797835)
+
+PISTA (som/pista.mp3), recortes do projeto github.com/plasmix2/rust_car_engine, todos CC0:
+Piçarra, areia, derrapagem e pedrinhas  OBXJohn (251662)
+Agua      bengomori (381698), com um chiado do proprio jogo por cima
+Pousos    leonelmail (504626), Pol (385933), Heigh-hoo (9876), monotraum (208695)
+Batidas   softwalls (449062), PauliusI (346299), moxobna (40158), Logicogonist (807437), craigsmith (675466)
+Toques    mickyman5000 (340539), LPA134 (329516), harrisonlace (798843), Pol (385937 e 385940), T.42 (194193)
+Pedras    Pol (385938), SoundCollectah (109358), NeoSpica (512243)

@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths: ['midia/busca-*.txt']
   workflow_dispatch:
+    inputs:
+      lista: { description: 'Só esta lista (ex.: barao). Vazio = todas', required: false }
 permissions:
   contents: write
 jobs:
@@ -14,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Buscar
+        env: { LISTA: '${{ inputs.lista }}' }
         run: |
           pip install -q pillow
           python3 - <<'PY'
@@ -22,7 +25,14 @@ jobs:
           UA = {'User-Agent': 'HRSmartDemo/1.0 (https://hrsmart.app.br; hrsmart.sistemas@gmail.com)'}
           LIVRE = re.compile(r'^(cc0|public domain|pd|cc by( |-)?(sa )?[0-9.]+|cc-by(-sa)?-[0-9.]+)', re.I)
           API = 'https://commons.wikimedia.org/w/api.php?'
-          for lista in glob.glob('midia/busca-*.txt'):
+          def pega(u):   # o Commons limita a velocidade (429): espera e tenta de novo
+              for i in range(6):
+                  try: return urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=30).read()
+                  except Exception as e:
+                      if i == 5: raise
+                      time.sleep(4 * (i + 1))
+          SO = os.environ.get('LISTA', '').strip()
+          for lista in glob.glob(f'midia/busca-{SO}.txt' if SO else 'midia/busca-*.txt'):
               nome = os.path.basename(lista)[:-4]; d = f'/tmp/b/{nome}'; os.makedirs(d, exist_ok=True)
               cred = open(f'{d}/creditos.txt', 'w')
               for ln in open(lista, encoding='utf-8'):
@@ -30,7 +40,16 @@ jobs:
                   k, q = [x.strip() for x in ln.split('|', 1)]
                   url = API + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'generator': 'search', 'gsrsearch': q + ' filetype:bitmap', 'gsrnamespace': 6, 'gsrlimit': 15,
                                                        'prop': 'imageinfo', 'iiprop': 'url|extmetadata|size', 'iiurlwidth': 800})
-                  try: pages = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30)).get('query', {}).get('pages', {})
+                  try:   # a resposta pode vir em pedaços ('continue') ou com erro dentro de um 200
+                      pages, mais = {}, {}
+                      for volta in range(8):
+                          j = json.loads(pega(url + ('&' + urllib.parse.urlencode(mais) if mais else '')))
+                          if 'error' in j: print('aviso', k, j['error'].get('code')); time.sleep(8 * (volta + 1)); continue
+                          for i, p in j.get('query', {}).get('pages', {}).items(): pages.setdefault(i, {}).update(p)
+                          mais = j.get('continue') or {}
+                          if not mais or 'gsroffset' in mais and 'iistart' not in mais and all('imageinfo' in p for p in pages.values()): break
+                          time.sleep(1)
+                      print('achou', k, len(pages), 'com dados', sum('imageinfo' in p for p in pages.values()))
                   except Exception as e: print('busca falhou', k, e); continue
                   n = 0
                   for pgi in sorted(pages.values(), key=lambda x: x.get('index', 99)):
@@ -39,14 +58,14 @@ jobs:
                       lic = md.get('LicenseShortName', {}).get('value', '')
                       if not LIVRE.match(lic.strip()) or min(ii.get('width', 0), ii.get('height', 0)) < 400: continue
                       try:
-                          b = urllib.request.urlopen(urllib.request.Request(ii['thumburl'], headers=UA), timeout=30).read()
+                          b = pega(ii['thumburl'])
                           im = Image.open(io.BytesIO(b)).convert('RGB'); s = min(im.size); l = (im.width - s) // 2; t = (im.height - s) // 2
                           im.crop((l, t, l + s, t + s)).resize((640, 640)).save(f'{d}/{k}_{n}.jpg', quality=84)
                           autor = re.sub('<[^>]+>', '', md.get('Artist', {}).get('value', '')).strip()[:80]
                           cred.write(f"{k}_{n}.jpg | {lic} | {autor} | {ii.get('descriptionurl')}\n"); n += 1
                       except Exception as e: print('foto falhou', k, e)
-                      time.sleep(.3)
-                  print('OK', k, n); time.sleep(1)
+                      time.sleep(1)
+                  print('OK', k, n); time.sleep(6)
           PY
       - name: Salvar no ramo midia-busca
         run: |

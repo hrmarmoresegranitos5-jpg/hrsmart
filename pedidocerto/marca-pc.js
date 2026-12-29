@@ -10,7 +10,8 @@
   let pronto = Promise.all([carrega(kit + 'vidro-jateado/vidro-jateado.css?v=1', 1), carrega(kit + 'vidro-jateado/vidro-jateado.js?v=1'), carrega(kit + 'cores/cores.js?v=1')]);
 
   function aplicar() {
-    const L = S.loja, cor = L.cor || window.PC_MARCA_COR || '', amb = L.amb || cor;
+    const L = S.loja, hrp = !!(window.PC_LOCAL && PC_LOCAL.forte) || /lojas\/barao/.test(im('logo') || ''), antiga = hrp && (L.cor || window.PC_MARCA_COR) === '#e0a030';   // o Barão nasceu dourado por engano: a logo dele é preta e branca (57)
+    const cor = antiga ? '#141414' : L.cor || window.PC_MARCA_COR || '', amb = antiga || hrp && !L.amb ? '#7d8796' : L.amb || cor; h.classList.toggle('hrp', hrp);
     h.classList.add('pc-marca');
     if (window.HRCores) HRCores.aplica(cor || '#8a8a90', amb || cor);
     else if (cor) { h.style.setProperty('--marca', cor); h.style.setProperty('--marca-tinta', '#fff'); }
@@ -53,15 +54,22 @@
   });
   // ícone sozinho num quadrinho (funções, garçom, avisos): desenho de traço no lugar do emoji
   const TRACO = {
+    '📺': '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20.500h8"/>',
+    '💬': '<path d="M4 5h16v11H10l-4 4v-4H4z"/>',
+    '🔔': '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/>',
+    '🍽️': '<path d="M7 4v16M4.500 4v5a2.500 2.500 0 0 0 5 0V4M17 4c-2 1-2.500 4-2.500 7H17v9"/>',
+    '✏️': '<path d="M5 19l1-4L16 5l3 3L9 18z"/>',
     '📝': '<path d="M5 4h9l5 5v11H5z"/><path d="M8.500 12.500h7M8.500 16h5"/>',
     '🔁': '<path d="M4 11a7 7 0 0 1 12-4l3 3M19 5v5h-5"/><path d="M20 13a7 7 0 0 1-12 4l-3-3M5 19v-5h5"/>',
     '🔀': '<path d="M4 7h4l8 10h4M4 17h4l2.500-3M13.500 10 16 7h4"/><path d="M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/>',
+    '💰': '<rect x="3" y="6.500" width="18" height="12" rx="2.500"/><circle cx="12" cy="12.500" r="2.600"/><path d="M6.500 12.500h.01M17.500 12.500h.01"/>',
     '🧾': '<path d="M6 3.500h12V21l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500L6 21z"/><path d="M9 8.500h6M9 12.500h6"/>',
     '💳': '<rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="M3 10h18M7 15h3"/>',
     '🙋': '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15z"/><path d="M10 21h4"/>',
     '🍽': '<path d="M7 3v7a2.500 2.500 0 0 1-5 0M4.500 3v18M7 3v5M2 3v5" transform="translate(3)"/><path d="M17 21V3c-2.500 1.500-3.500 4.500-3.500 8.500H17"/>',
     '✅': '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 12l2.500 2.500 4.500-5"/>',
     '✏': '<path d="M5 19l1-4L16 5l3 3L9 18z"/>',
+    '🔐': '<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M9.800 12.200l1.600 1.600 3-3.200"/>',
     '📲': '<rect x="4" y="4" width="6" height="6" rx="1.200"/><rect x="14" y="4" width="6" height="6" rx="1.200"/><rect x="4" y="14" width="6" height="6" rx="1.200"/><path d="M14 14h2.500v2.500M20 14v6h-6"/>',
     '🛵': '<circle cx="6.500" cy="17.500" r="2.500"/><circle cx="17.500" cy="17.500" r="2.500"/><path d="M9 17.500h6l2-6h-4l-2 4M13 7h3l1 4.500"/>',
     '🍔': '<path d="M4 10a8 6 0 0 1 16 0z"/><path d="M3 13.500h18"/><path d="M4 17h16v.5a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 17.500z"/>',
@@ -95,7 +103,7 @@
     ${ps.length ? `<p class="mc-l">Cores tiradas da sua logo</p><div class="mc-pals" role="radiogroup" aria-label="Cores da marca">${ps.map((p, i) => { const on = at === p.cor + '|' + p.amb; return `<button class="mc-pal ${on ? 'on' : ''}" role="radio" aria-checked="${on}" style="--c:${esc(p.cor)};--a:${esc(p.amb)}" onclick="pcMarca.cor(${i})"><i></i>${esc(p.nome)}</button>`; }).join('')}</div>` : logo ? `<button class="btn" onclick="pcMarca.tirar(this)">Tirar as cores da logo</button>` : ''}
     <p class="mc-l">Fundo</p><div class="mc-seg" role="radiogroup" aria-label="Fundo">${FUNDOS.map(([v, t, s]) => { const on = (L.fundo || 'vidro') === v; return `<button role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" onclick="pcMarca.fundo('${v}')">${t}<small>${s}</small></button>`; }).join('')}</div>
     ${(L.fundo || 'vidro') !== 'liso' ? `<p class="mc-l">Transparência do vidro</p><div class="mc-seg" role="radiogroup" aria-label="Transparência">${[30, 50, 70].map(v => { const on = (L.transp || 50) === v; return `<button role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" onclick="pcMarca.transp(${v})">${v}%<small>${v === 30 ? 'mais fechado' : v === 50 ? 'padrão' : 'mais aberto'}</small></button>`; }).join('')}</div>` : ''}
-    ${window.PCCaixa && modOn('monte') && modOn('embala') && S.produtos.some(p => p.monte && p.monte !== 'pastel') ? `<p class="mc-l">Cor da embalagem</p><div class="mc-seg" role="radiogroup" aria-label="Cor da embalagem">${[['kraft', 'Parda', 'papel comum'], ['branca', 'Branca', ''], ['preta', 'Preta', '']].map(([v, t, s]) => { const on = (L.embCor || 'kraft') === v; return `<button role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" onclick="pcMarca.emb('${v}')">${t}${s ? `<small>${s}</small>` : ''}</button>`; }).join('')}</div>` : ''}
+    ${window.PCEmbala && modOn('monte') && modOn('embala') && S.produtos.some(p => p.monte && p.monte !== 'pastel') ? `<p class="mc-l">Cor da embalagem</p><div class="mc-seg" role="radiogroup" aria-label="Cor da embalagem">${[['kraft', 'Parda', 'papel comum'], ['branca', 'Branca', ''], ['preta', 'Preta', '']].map(([v, t, s]) => { const on = (L.embCor || 'kraft') === v; return `<button role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" onclick="pcMarca.emb('${v}')">${t}${s ? `<small>${s}</small>` : ''}</button>`; }).join('')}</div>` : ''}
     </div>`;
   };
   const guarda = (msg) => { save(); aplicar(); render(); if (msg) toast(msg); };
