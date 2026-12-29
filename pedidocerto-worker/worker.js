@@ -9,8 +9,10 @@ import { NM, novaChave, valeInscricao, mandar, novidades, chama, libera, AT, ond
 import { CONFIG, chavesGoogle, conferirToken } from './login.js';
 import { adminHR, limpaDados, apelido, RESERVADO } from './painel-hr.js';
 import { MARCAS } from './marcas.js';
-import { visao, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom } from './regras.js';
-const { merge3 } = mesclar, { dif, aplica, vazio, igual, comCh, ch, obj } = nuvem;
+import { aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom, numeroLivre } from './regras.js';
+import { Diario, Indice, NADA, baseDe, parteEquipe, partePublica, parteCliente, ecoCliente, afetados, visaoRapida, comEco } from './envio.js';
+const { merge3 } = mesclar, { dif, vazio, comCh, ch, obj, juntaDif, baseDaVolta } = nuvem;
+const RAJADA = 150, PUBLICO = 3000, CHEIA = 500;   // ms entre avisos; ms entre avisos do que é igual para todos quando há mais de CHEIA clientes ligados
 
 const SEG = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': 'max-age=31536000' };
 const J = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SEG, ...h } });
@@ -128,14 +130,16 @@ async function doPainel(req, env, u) {
 }
 
 const MAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,100}\.[a-z]{2,}$/;
+const manha = t => { const h = Math.floor(t / 864e5) * 864e5 + 11 * 36e5; return h > t + 36e5 ? h : h + 864e5; };   // limpeza às 8 h da Bahia: nunca no meio do movimento
 const PARTE = 500000; // letras por linha (o banco aceita até 2 MB por linha)
 export class Loja extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.sql = ctx.storage.sql; this.hist = new Map(); this.freio = new Map(); this.S = null; this.ver = 0;
+    super(ctx, env); this.sql = ctx.storage.sql; this.freio = new Map(); this.S = null; this.ver = 0; this.zera();
     this.existe = this.sql.exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'").toArray().length > 0;
     if (this.existe) this.carrega();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
+  zera() { this.diario = new Diario(this.ver); this.ix = new Indice(this.S); this.tipos = null; this.fim = new Map(); }
   tabelas() {
     for (const t of ['meta(k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID', 'tipo(k TEXT PRIMARY KEY, t TEXT) WITHOUT ROWID', 'dado(k TEXT, i TEXT, o INTEGER, v TEXT, PRIMARY KEY(k,i)) WITHOUT ROWID', 'sessao(h TEXT PRIMARY KEY, id TEXT, nome TEXT, papel TEXT, em INTEGER, visto INTEGER)', 'foto(nome TEXT PRIMARY KEY, tipo TEXT, em INTEGER, b BLOB)', 'velho(k TEXT, i TEXT, em INTEGER, v TEXT, PRIMARY KEY(k,i))', 'aviso(ep TEXT PRIMARY KEY, sid TEXT, cli TEXT, sub TEXT, em INTEGER)']) this.sql.exec('CREATE TABLE IF NOT EXISTS ' + t);
     this.existe = true;
@@ -149,45 +153,81 @@ export class Loja extends DurableObject {
       const l = this.sql.exec('SELECT i,v FROM dado WHERE k=? ORDER BY o', k).toArray();
       S[k] = t === 'v' ? JSON.parse(l.map(x => x.v).join('')) : t === 'a' ? l.map(x => JSON.parse(x.v)) : Object.fromEntries(l.map(x => [x.i, JSON.parse(x.v)]));
     }
-    this.S = S; this.hist.set(this.ver, S);
+    this.S = S; this.zera();
   }
   grava(velho, novo, d) {
     const poe = (k, i, o, v) => this.sql.exec('INSERT INTO dado(k,i,o,v) VALUES(?,?,?,?) ON CONFLICT(k,i) DO UPDATE SET v=excluded.v', k, i, o, v), zera = k => this.sql.exec('DELETE FROM dado WHERE k=?', k);
     const tipoDe = v => Array.isArray(v) && (!v.length || comCh(v)) ? 'a' : obj(v) ? 'o' : 'v', inteiro = (k, v) => {
-      zera(k); const t = tipoDe(v); this.sql.exec('INSERT INTO tipo(k,t) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET t=excluded.t', k, t);
+      zera(k); const t = tipoDe(v); tipos.set(k, t); this.fim.set(k, Array.isArray(v) ? v.length : obj(v) ? Object.keys(v).length : 0); this.sql.exec('INSERT INTO tipo(k,t) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET t=excluded.t', k, t);
       if (t === 'a') v.forEach((x, n) => poe(k, ch(x), n, JSON.stringify(x))); else if (t === 'o') Object.entries(v).forEach(([c, x], n) => poe(k, c, n, JSON.stringify(x)));
       else { const s = JSON.stringify(v); for (let n = 0; n * PARTE < s.length; n++) poe(k, '#' + n, n, s.slice(n * PARTE, (n + 1) * PARTE)); }
     };
-    this.ctx.storage.transactionSync(() => {
-      for (const k of d.f) { zera(k); this.sql.exec('DELETE FROM tipo WHERE k=?', k); }
-      const tipos = new Map(this.sql.exec('SELECT k,t FROM tipo').toArray().map(x => [x.k, x.t]));
+    const tipos = this.tipos || (this.tipos = new Map(this.sql.exec('SELECT k,t FROM tipo').toArray().map(x => [x.k, x.t])));
+    try { this.ctx.storage.transactionSync(() => {
+      for (const k of d.f) { zera(k); this.sql.exec('DELETE FROM tipo WHERE k=?', k); tipos.delete(k); this.fim.delete(k); }
       for (const [k, x] of Object.entries(d.m)) {
         const t = tipoDe(novo[k]); if (x.v !== undefined || x.o || t !== tipos.get(k) || t === 'v') { inteiro(k, novo[k]); continue; }
         for (const c of x.d || x.od || []) this.sql.exec('DELETE FROM dado WHERE k=? AND i=?', k, c);
-        let o = ((this.sql.exec('SELECT MAX(o) m FROM dado WHERE k=?', k).toArray()[0] || {}).m ?? -1) + 1;
+        let o = this.fim.has(k) ? this.fim.get(k) : ((this.sql.exec('SELECT MAX(o) m FROM dado WHERE k=?', k).toArray()[0] || {}).m ?? -1) + 1;
         if (x.s) for (const i of x.s) poe(k, ch(i), o++, JSON.stringify(i)); else for (const c in x.os) poe(k, c, o++, JSON.stringify(x.os[c]));
+        this.fim.set(k, o);
       }
       this.meta('ver', this.ver);
-    });
+    }); } catch (e) { this.tipos = null; this.fim.clear(); throw e; }
   }
   mudar(novo) {
-    if (novo === this.S) return; const velho = this.S, d = dif(velho, novo); if (velho && vazio(d)) return;
+    if (novo === this.S) return; const velho = this.S, d = dif(velho, novo, 1); if (velho && vazio(d)) return;
     const de = this.ver; this.ver++;
     try { this.grava(velho, novo, d); } catch (e) { this.ver = de; throw e; }
-    this.S = novo; this.hist.set(this.ver, novo); for (const k of this.hist.keys()) if (k < this.ver - 80) this.hist.delete(k);
-    if (velho) { const l = novidades(velho, novo); if (l.length) this.ctx.waitUntil(this.avisar(l).catch(e => console.warn('aviso', e))); if (velho.chamados !== novo.chamados || velho.espera !== novo.espera) this.agenda(); }
-    const prontas = new Map();
-    for (const ws of this.ctx.getWebSockets()) {
-      const c = ws.deserializeAttachment() || {}, k = c.eq ? 'eq' : c.cli + '|' + (c.mesa || ''); let msg = prontas.get(k);
-      if (!msg) { const x = c.eq ? d : dif(visao(velho, c), visao(novo, c)); prontas.set(k, msg = JSON.stringify(vazio(x) ? { ver: this.ver, de } : { ver: this.ver, de, dif: x })); }
-      try { ws.send(msg); } catch (e) { }
-    }
+    this.S = novo; if (!velho) { this.zera(); this.juntaAf(null); this.solta(); return; }
+    this.diario.anota(this.ver, d, velho); this.ix.muda(d, novo);
+    const so = k => d.velhos[k] && d.m[k] && !d.m[k].o ? [[...d.velhos[k].values()].filter(x => x !== NADA), d.m[k].s] : [velho[k], novo[k]], [pa, pb] = so('pedidos'), [ca, cb] = so('chamados');
+    const l = novidades({ ...velho, pedidos: pa, chamados: ca }, { ...novo, pedidos: pb, chamados: cb }); if (l.length) this.ctx.waitUntil(this.avisar(l).catch(e => console.warn('aviso', e))); if (velho.chamados !== novo.chamados || velho.espera !== novo.espera) this.agenda();
+    this.juntaAf(afetados(novo, velho, d)); this.solta();
   }
 
+  /* --- avisar os aparelhos: em rajadas, e só quem foi afetado --- */
+  ligados() {
+    if (this.lig) return this.lig; this.lig = { eq: new Set(), mesa: new Map(), cli: new Map(), tudo: new Map() };
+    for (const ws of this.ctx.getWebSockets()) this.entra(ws, ws.deserializeAttachment() || {}, this.ver); return this.lig;
+  }
+  entra(ws, a, at) { const g = this.lig, o = { ws, a, at }; g.tudo.set(ws, o); if (a.eq) g.eq.add(o); else for (const [m, k] of [[g.mesa, a.mesa], [g.cli, a.cli]]) if (k) { let s = m.get(k); if (!s) m.set(k, s = new Set()); s.add(o); } return o; }
+  sai(ws) { const g = this.lig, o = g && g.tudo.get(ws); if (!o) return; g.tudo.delete(ws); g.eq.delete(o); for (const [m, k] of [[g.mesa, o.a.mesa], [g.cli, o.a.cli]]) { const s = m.get(k); if (s) { s.delete(o); if (!s.size) m.delete(k); } } }
+  juntaAf(a) { if (!a) this.af = null; else if (this.af === undefined) this.af = a; else if (this.af) { for (const x of a.mesas) this.af.mesas.add(x); for (const x of a.clis) this.af.clis.add(x); } }
+  solta() { if (this.tF) return; const f = Date.now() - (this.ultF || 0); if (f >= RAJADA) return this.manda(); this.tF = setTimeout(() => { this.tF = 0; this.manda(); }, RAJADA - f); }
+  manda() {
+    const g = this.ligados(), t = Date.now(), feitas = new Map(); this.ultF = t; for (const o of g.eq) this.passa(o, feitas);
+    const nc = g.tudo.size - g.eq.size; if (!nc) { this.af = undefined; return; }
+    if (this.af === null || nc <= CHEIA || t - (this.ultP || 0) >= PUBLICO) return this.todos(feitas);
+    if (this.af) { const v = new Set(); for (const [m, l] of [[g.mesa, this.af.mesas], [g.cli, this.af.clis]]) for (const k of l) for (const o of m.get(k) || []) v.add(o); for (const o of v) this.passa(o, feitas); } this.af = undefined;
+    if (!this.tP) this.tP = setTimeout(() => { this.tP = 0; this.todos(new Map()); }, PUBLICO - (t - this.ultP));
+  }
+  // todos os clientes: quem não foi afetado recebe a mesma mensagem, já pronta
+  todos(feitas) {
+    const g = this.ligados(), af = this.af, sel = new Set(); this.ultP = Date.now(); clearTimeout(this.tP); this.tP = 0; this.af = undefined;
+    if (af) for (const [m, l] of [[g.mesa, af.mesas], [g.cli, af.clis]]) for (const k of l) for (const o of m.get(k) || []) sel.add(o);
+    for (const o of g.tudo.values()) if (!o.a.eq) this.passa(o, feitas, af !== null && !sel.has(o));
+  }
+  passa(o, feitas, comum) {
+    if (o.at >= this.ver) return; const c = o.a, k = o.at + '|' + (c.eq ? 'eq' + (c.p || '') : comum ? '' : c.cli + '|' + (c.mesa || '')); let msg = feitas.get(k);
+    if (!msg) {
+      const t = this.diario.desde(o.at), pub = !c.eq && t ? this.publica(o.at, t) : null, x = !t ? null : c.eq ? parteEquipe(this.S, t, this.ix, !c.p) : comum && pub ? pub : parteCliente(this.S, t, this.ix, c, pub);
+      feitas.set(k, msg = JSON.stringify(!x ? { ver: this.ver, de: -1, ...this.calma() } : vazio(x) ? { ver: this.ver, de: o.at } : { ver: this.ver, de: o.at, dif: { m: x.m, f: x.f } }));
+    }
+    o.at = this.ver; try { o.ws.send(msg); } catch (e) { }
+  }
+  publica(at, t) { if (this.pubV !== this.ver) { this.pubV = this.ver; this.pubs = new Map(); } let p = this.pubs.get(at); if (p === undefined) this.pubs.set(at, p = partePublica(this.S, t, this.ix)); return p; }
+  calma() { const n = this.ligados().tudo.size; return n > CHEIA ? { calma: Math.min(20000, n * 6) } : {}; }   // casa cheia: cada celular espera um pouco, ao acaso, antes de pedir tudo de novo
+
+  // muitos pedidos no mesmo instante: o primeiro avisa na hora e os outros viram um aviso só, a cada 3 s
+  junta(l) {
+    const t = Date.now(), n = this.novos_ || (this.novos_ = { em: 0, q: 0 });
+    return l.filter(x => { if (x.para !== 'equipe' || !/^Novo pedido /.test(x.titulo)) return true; if (t - n.em >= 3000) { n.em = t; return true; } n.q++; if (!n.t) n.t = setTimeout(() => { const q = n.q; n.t = 0; n.q = 0; n.em = 0; this.avisar([{ para: 'equipe', titulo: q > 1 ? `Mais ${q} pedidos novos` : 'Mais um pedido novo', texto: 'Toque para ver', tag: 'pnovos', v: 'cozinha' }]).catch(() => { }); }, 3000 - (t - n.em)); return false; });
+  }
   async avisar(l) {
     const ch = this.meta('avisoChave'); if (!ch) return;
     const eqs = this.sql.exec("SELECT ep,sub FROM aviso WHERE sid<>'' LIMIT 60").toArray().map(x => ({ ...x, p: JSON.parse(x.sub) })), gar = eqs.filter(x => x.p.quem);
-    for (const { para, menos, ...d } of l) {
+    for (const { para, menos, ...d } of this.junta(l)) {
       const q = para === 'dono' ? eqs.filter(x => x.p.dono) : para === 'equipe' ? eqs : para === 'garcom' ? (gar.length ? gar : eqs).filter(x => !x.p.pausa && !(menos && x.p.quem === menos)) : this.sql.exec("SELECT ep,sub FROM aviso WHERE cli=? AND sid='' LIMIT 4", para).toArray();
       await Promise.all(q.map(async x => { try { const s = await mandar(JSON.parse(x.sub), d, ch); if (s === 404 || s === 410) this.sql.exec('DELETE FROM aviso WHERE ep=?', x.ep); } catch (e) { } }));
     }
@@ -195,7 +235,7 @@ export class Loja extends DurableObject {
 
   /* --- ninguém foi em 2 min, ou quem ia demorou 6: avisa de novo, mesmo com todas as telas fechadas --- */
   tardes() { return (this.S && this.S.chamados || []).filter(c => !c.ok && AT.includes(c.tipo)).map(c => ({ c, em: c.por ? (c.indo || 0) + 36e4 : (c.volta || c.em) + 12e4 })).concat((this.S && this.S.espera || []).filter(x => !x.nao).map(x => ({ c: libera(x), em: x.em + 12e4 }))).map(x => ({ ...x, k: x.c.id + '|' + x.em })).filter(x => x.em > Date.now() - 18e5); }
-  agenda() { const ja = this.meta('tardeV') || [], t = this.tardes().filter(x => !ja.includes(x.k)).map(x => x.em), limpa = this.meta('limpaEm') || this.meta('limpaEm', Date.now() + 864e5); this.ctx.storage.setAlarm(Math.max(Date.now() + 500, Math.min(limpa, ...t))); }
+  agenda() { const ja = this.meta('tardeV') || [], t = this.tardes().filter(x => !ja.includes(x.k)).map(x => x.em), limpa = this.meta('limpaEm') || this.meta('limpaEm', Date.now() + 864e5); const q = Math.min(limpa, ...t); if (this.alarme === q && q > Date.now()) return; this.alarme = q; this.ctx.storage.setAlarm(Math.max(Date.now() + 500, q)); }
   async demorou() {
     const ja = this.meta('tardeV') || [], l = this.tardes().filter(x => x.em <= Date.now() && !ja.includes(x.k)); if (!l.length) return;
     this.meta('tardeV', [...ja, ...l.map(x => x.k)].slice(-80)); await this.avisar(l.slice(0, 6).map(({ c }) => chama(c, c.por ? c.por + ' ainda não chegou' : 'Ninguém foi ainda')));
@@ -221,7 +261,14 @@ export class Loja extends DurableObject {
     if (/^[a-f0-9]{64}$/.test(c.pc_eq || '')) { const s = this.sql.exec('SELECT id,papel,visto FROM sessao WHERE h=?', await resumo(c.pc_eq)).toArray()[0]; if (s) { r.eq = true; r.papel = s.papel; r.sid = s.id; if (Date.now() - s.visto > 36e5) this.sql.exec('UPDATE sessao SET visto=? WHERE id=?', Date.now(), s.id); } else r.caiu = true; }
     return r;
   }
-  segura(k, max, ms) { const t = Date.now(), l = (this.freio.get(k) || []).filter(x => t - x < ms); if (l.length >= max) return true; l.push(t); this.freio.set(k, l); if (this.freio.size > 3000) for (const [c, v] of this.freio) if (t - v[v.length - 1] > 6e5) this.freio.delete(c); return false; }
+  // janela que anda: conta a atual e a parte da anterior que ainda vale. Não guarda uma lista por aparelho
+  segura(k, max, ms) {
+    const t = Date.now(), j = Math.floor(t / ms); let x = this.freio.get(k); if (!x) this.freio.set(k, x = { j, n: 0, a: 0, ms }); if (x.j !== j) { x.a = x.j === j - 1 ? x.n : 0; x.n = 0; x.j = j; }
+    if (x.n + x.a * (1 - (t % ms) / ms) >= max) return true; x.n++;
+    if (this.freio.size > 3000 && t - (this.varreu || 0) > 3e4) { this.varreu = t; for (const [c, v] of this.freio) if (Math.floor(t / v.ms) - v.j > 1) this.freio.delete(c); } return false;
+  }
+  // quem leu o QR de uma mesa daqui: no bar cheio, milhares de celulares saem pelo mesmo Wi-Fi. 2 = mesa aberta
+  naMesa(c) { const m = c.mesa && this.S && this.S.mesas.find(x => x.codigo === c.mesa); return !m ? 0 : m.status === 'livre' ? 1 : 2; }
   biscoito(nome, v, loja, seg) { return `${nome}=${v}; Path=/${loja}/; Max-Age=${seg}; HttpOnly; Secure; SameSite=Lax`; }
 
   async fetch(req) {
@@ -254,31 +301,33 @@ export class Loja extends DurableObject {
       if (pausada && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está fora do ar no momento. Fale com a loja.</p>`, 503);
       if (!this.S && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está sendo preparado. Volte em breve.</p>`);
       const h = { 'x-tela': '1' }; if (!c.cli && !c.eq) { const n = sorteia(16); c.cli = (await resumo('cli' + n)).slice(0, 24); h['Set-Cookie'] = this.biscoito('pc_cli', n, loja, 15552000); }
-      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ...(MARCAS[loja] ? { forte: 1 } : {}), ver: this.ver, estado: c.eq ? this.S : visao(this.S, c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: { ...this.meta('inicio'), ...(MARCAS[loja] ? { marca: MARCAS[loja] } : {}) } } : {}), ...(pausada ? { pausada: 1 } : {}), ...((MARCAS[loja] || {}).treino && c.papel === 'dono' ? { treino: 1 } : {}) };
+      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ...(MARCAS[loja] ? { forte: 1 } : {}), ver: this.ver, estado: c.eq ? this.S : this.S && visaoRapida(this.S, this.ix, c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: { ...this.meta('inicio'), ...(MARCAS[loja] ? { marca: MARCAS[loja] } : {}) } } : {}), ...(pausada ? { pausada: 1 } : {}), ...((MARCAS[loja] || {}).treino && c.papel === 'dono' ? { treino: 1 } : {}) };
       return J({ pc, nome: this.S ? this.S.loja.nome : this.meta('nome') }, 200, h);
     }
     if (c.caiu) return J({ erro: 'desconectado' }, 401, { 'Set-Cookie': this.biscoito('pc_eq', '', loja, 0) });
     if (pausada && !c.eq) return J({ erro: 'fora do ar' }, 503);
     if (rota === 'api/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return J({ erro: 'ws' }, 426); if (!this.S) return J({ erro: 'vazia' }, 409);
-      if (!c.eq && (!c.cli || this.ctx.getWebSockets().length > 1500 || this.segura('w' + ip, 1500, 6e5))) return J({ erro: 'cheio' }, 429);
-      const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); b.serializeAttachment({ eq: c.eq, sid: c.sid, cli: c.cli, mesa: c.mesa });
-      if (Number(u.searchParams.get('v')) !== this.ver) b.send(JSON.stringify({ ver: this.ver, de: -1 })); return new Response(null, { status: 101, webSocket: a });
+      const g = this.ligados(), na = this.naMesa(c); if (!c.eq && (!c.cli || g.tudo.size > (na ? 6000 : 1500) || (g.cli.get(c.cli) || { size: 0 }).size >= 12 || this.segura((na ? 'wm' : 'w') + ip, na ? 20000 : 1500, 6e5))) return J({ erro: 'cheio' }, 429);
+      const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); const at = { eq: c.eq, sid: c.sid, cli: c.cli, mesa: c.mesa, ...(u.searchParams.get('p') === '2' ? { p: 2 } : {}) }, v = Number(u.searchParams.get('v')) || 0; b.serializeAttachment(at);
+      this.passa(this.entra(b, at, v > this.ver || !v ? -1 : v), new Map());   // religou: recebe só o que perdeu
+      return new Response(null, { status: 101, webSocket: a });
     }
-    if (rota === 'api/estado' && req.method === 'GET') return J({ ver: this.ver, estado: c.eq ? this.S : visao(this.S, c) });
+    if (rota === 'api/estado' && req.method === 'GET') return J({ ver: this.ver, estado: c.eq || !this.S ? c.eq ? this.S : null : visaoRapida(this.S, this.ix, c) });
+    if (rota === 'api/velho' && req.method === 'GET') return c.eq ? this.arquivo(u) : J({ erro: 'equipe' }, 403);
     if (rota === 'api/estado' && req.method === 'PUT') return c.eq ? this.daEquipe(await corpo(req, 12e6), c, req) : this.doCliente(await corpo(req, 2e5), c, ip);
     if (rota === 'api/vou' && req.method === 'POST') { if (!c.eq) return J({ erro: 'equipe' }, 403); if (this.segura('v' + c.sid, 60, 6e4)) return J({ erro: 'Aguarde um pouco' }, 429); const d = await corpo(req, 2e3); if (!this.S) return J({ abra: 1 }); return J(this.vou(d, c)); }
     if (rota === 'api/aviso') {
-      if (!c.eq && !c.cli) return J({ erro: 'recarregue' }, 403); if (this.segura('a' + ip, 40, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429);
+      if (!c.eq && !c.cli) return J({ erro: 'recarregue' }, 403); if (!c.eq && this.segura('ac' + c.cli, 20, 6e5) || (this.naMesa(c) ? this.segura('am' + ip, 6000, 6e5) : this.segura('a' + ip, 40, 6e5))) return J({ erro: 'Aguarde um pouco' }, 429);
       if (req.method === 'GET') { let k = this.meta('avisoChave'); if (!k) { const n = await novaChave(); k = this.meta('avisoChave') || this.meta('avisoChave', n); } return J({ chave: k.pub }); }
       const d = await corpo(req, 4e3);
       if (d.teste) { const x = c.eq && this.sql.exec('SELECT ep,sub FROM aviso WHERE ep=? AND sid=?', String(d.teste), c.sid).toArray()[0]; if (!x) return J({ erro: 'Ligue os avisos primeiro' }, 400); this.ctx.waitUntil(new Promise(r => setTimeout(r, 6000)).then(() => mandar(JSON.parse(x.sub), { titulo: 'Os avisos chegam aqui', texto: 'Mesmo com a tela bloqueada', tag: 'teste', v: 'garcom' }, this.meta('avisoChave'))).catch(() => { })); return J({ ok: true }); }
       if (d.sair) { this.sql.exec('DELETE FROM aviso WHERE ep=? AND sid=? AND cli=?', String(d.sair), c.sid || '', c.eq ? '' : c.cli); return J({ ok: true }); }
       if (!valeInscricao(d.sub || {}, this.env.AVISO_HOST_TESTE)) return J({ erro: 'Este navegador não recebe avisos' }, 400);
-      if (this.sql.exec('SELECT COUNT(*) n FROM aviso').one().n > 5000) return J({ erro: 'cheio' }, 429);
+      if (this.sql.exec('SELECT COUNT(*) n FROM aviso').one().n > 12000) return J({ erro: 'cheio' }, 429);
       this.sql.exec('INSERT INTO aviso(ep,sid,cli,sub,em) VALUES(?,?,?,?,?) ON CONFLICT(ep) DO UPDATE SET sid=excluded.sid,cli=excluded.cli,sub=excluded.sub,em=excluded.em', d.sub.endpoint, c.eq ? c.sid : '', c.eq ? '' : c.cli, JSON.stringify({ endpoint: d.sub.endpoint, keys: { p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth }, ...(c.eq && d.quem ? { quem: String(d.quem).slice(0, 40) } : {}), ...(c.eq && d.pausa ? { pausa: 1 } : {}), ...(c.eq && d.dono ? { dono: 1 } : {}) }), Date.now()); return J({ ok: true });
     }
-    if (rota === 'api/cupom') { if (this.segura('c' + ip, 15, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429); return J({ cupom: this.S ? achaCupom(this.S, u.searchParams.get('c')) : null }); }
+    if (rota === 'api/cupom') { if (this.segura('cc' + (c.cli || c.sid || ip), 15, 6e5) || (this.naMesa(c) ? this.segura('cm' + ip, 600, 6e5) : this.segura('c' + ip, 15, 6e5))) return J({ erro: 'Aguarde um pouco' }, 429); return J({ cupom: this.S ? achaCupom(this.S, u.searchParams.get('c')) : null }); }
     if (rota === 'api/equipe') {
       if (c.papel !== 'dono') return J({ erro: 'só o dono' }, 403);
       if (req.method === 'POST') {
@@ -295,7 +344,8 @@ export class Loja extends DurableObject {
   numeros() {
     const S = this.S, D = 864e5, h0 = Math.floor((Date.now() - 108e5) / D) * D + 108e5, d = Array(14).fill(0); if (!S) return { d, total: {} };
     const v = (S.vendas || []).filter(x => !x.demo); for (const x of v) { const i = 13 + Math.floor((x.em - h0) / D); if (i >= 0 && i < 14) d[i]++; }
-    return { d, total: { vendas: v.length, produtos: (S.produtos || []).length, clientes: Object.keys(S.clientes || {}).length, pedidos: (S.pedidos || []).filter(x => !x.demo).length } };
+    const ve = k => this.sql.exec("SELECT COUNT(*) n FROM velho WHERE k=? AND instr(v,'\"demo\"')=0 ", k).toArray(), vv = ve('vendas'), so = l => l.reduce((a, x) => a + x.n, 0); for (const x of this.sql.exec("SELECT em FROM velho WHERE k='vendas' AND em>=? AND instr(v,'\"demo\"')=0", h0 - 13 * D).toArray()) { const i = 13 + Math.floor((x.em - h0) / D); if (i >= 0 && i < 14) d[i]++; }
+    return { d, total: { vendas: v.length + so(vv), produtos: (S.produtos || []).length, clientes: Object.keys(S.clientes || {}).length, pedidos: (S.pedidos || []).filter(x => !x.demo).length + so(ve('pedidos')) } };
   }
   tiraSessao(id) { this.sql.exec('DELETE FROM sessao WHERE id=?', id); this.sql.exec('DELETE FROM aviso WHERE sid=?', id); }
   async novaSessao(nome, papel) { const t = sorteia(32), id = sorteia(6), h = await resumo(t); this.sql.exec('INSERT INTO sessao(h,id,nome,papel,em,visto) VALUES(?,?,?,?,?,?)', h, id, nome, papel, Date.now(), Date.now()); return t; }
@@ -362,29 +412,40 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     // daqui para baixo não há espera: dois aparelhos nunca se misturam no meio
     const vale = s => obj(s) && obj(s.loja) && ['produtos', 'mesas', 'pedidos', 'vendas'].every(k => Array.isArray(s[k]));
     if (!this.S) { if (!vale(d.estado) || c.papel !== 'dono') return J({ erro: 'Abra primeiro no aparelho do dono' }, 409); this.mudar(d.estado); this.meta('inicio', null); this.meta('limpaEm', Date.now() + 864e5); this.agenda(); return J({ ver: this.ver, estado: this.S }); }
-    const b = d.dif ? this.hist.get(Number(d.base)) : obj(d.baseEstado) ? d.baseEstado : null; if (!b) return J({ semBase: true, erro: 'versão antiga', ver: this.ver }, 409);
-    const meu = d.dif ? aplica(b, d.dif) : d.estado; if (!vale(meu)) return J({ erro: 'dados' }, 400);
-    this.mudar(protege(this.S, merge3(b, meu, this.S), c.papel));
-    return J({ ver: this.ver, dif: dif(meu, this.S) });
+    if (!d.dif) {   // aparelho que mandou a loja inteira
+      const b = obj(d.baseEstado) ? d.baseEstado : null; if (!b) return J({ semBase: true, erro: 'versão antiga', ver: this.ver }, 409); if (!vale(d.estado)) return J({ erro: 'dados' }, 400);
+      this.mudar(protege(this.S, merge3(b, d.estado, this.S), c.papel)); return J({ ver: this.ver, dif: dif(d.estado, this.S) });
+    }
+    const de = Number(d.base), t = this.diario.desde(de > this.ver ? -1 : de); if (!obj(d.dif) || !obj(d.dif.m || {})) return J({ erro: 'dados' }, 400); if (!t && !obj(d.volta)) return J({ semBase: true, erro: 'versão antiga', ver: this.ver }, 409);
+    const { S: novo, trocas } = juntaDif(this.S, d.dif, t ? baseDe(this.S, t, this.ix) : baseDaVolta(d.dif, d.volta), merge3, numeroLivre); if (!vale(novo)) return J({ erro: 'dados' }, 400);
+    this.mudar(protege(this.S, novo, c.papel)); const t2 = t && this.diario.desde(de);
+    return J({ ver: this.ver, ...(t2 ? { dif: parteEquipe(this.S, comEco(t2, d.dif), this.ix, !d.p) } : { estado: this.S }), ...(trocas.length ? { trocas } : {}) });
   }
   doCliente(d, c, ip) {
     if (!c.cli) return J({ erro: 'Recarregue a página e tente de novo.' }, 403); if (!this.S) return J({ erro: 'vazia' }, 409);
-    if (this.segura('p' + c.cli, 240, 6e5) || this.segura('p' + ip, c.mesa ? 6000 : 600, 6e5)) return J({ erro: 'Muitas ações seguidas. Aguarde um pouco.' }, 429);
-    const b = d.dif ? this.hist.get(Number(d.base)) : null, dd = d.dif ? d.dif : obj(d.estado) ? dif(obj(d.baseEstado) ? d.baseEstado : {}, d.estado) : null; if (!obj(dd)) return J({ erro: 'dados' }, 400);
-    const n = pedidosNovos(this.S, dd); if (n && (this.segura('n' + c.cli, c.mesa ? 12 : 6, 6e5) || this.segura((c.mesa ? 'im' : 'i') + ip, c.mesa ? 400 : 30, 6e5))) return J({ erro: 'Muitos pedidos seguidos. Aguarde alguns minutos ou fale com a loja.' }, 429);
-    const { estado, recusas } = aplicaCliente(this.S, dd, c); this.mudar(estado); const v = visao(this.S, c);
-    return J({ ver: this.ver, ...(b ? { dif: dif(aplica(visao(b, c), dd), v) } : { estado: v }), ...(recusas.length ? { recusas } : {}) });
+    const na = this.naMesa(c); if (this.segura('p' + c.cli, 240, 6e5) || this.segura((na ? 'pm' : 'p') + ip, na ? 60000 : 600, 6e5)) return J({ erro: 'Muitas ações seguidas. Aguarde um pouco.' }, 429);
+    const dd = d.dif ? d.dif : obj(d.estado) ? dif(obj(d.baseEstado) ? d.baseEstado : {}, d.estado) : null; if (!obj(dd)) return J({ erro: 'dados' }, 400);
+    const n = pedidosNovos(this.S, dd, c); if (n && (this.segura('n' + c.cli, na ? 12 : 6, 6e5) || this.segura(['i', 'im', 'ia'][na] + ip, [30, 400, 8000][na], 6e5))) return J({ erro: 'Muitos pedidos seguidos. Aguarde alguns minutos ou fale com a loja.' }, 429);
+    const { estado, recusas, trocas } = aplicaCliente(this.S, dd, c); this.mudar(estado); const de = d.dif ? Number(d.base) : -1, t = this.diario.desde(de > this.ver ? -1 : de); let r = null;
+    if (t) { const x = obj(dd.m) && dd.m.pedidos, eco = x && !Array.isArray(x.s) && !Array.isArray(x.d) ? null : [...((x || {}).s || []).filter(obj).map(ch), ...((x || {}).d || []).map(String), ...trocas.map(y => 'i' + y.para)].filter(Boolean), pub = this.publica(de, t); if (!(x && !eco) && pub) r = ecoCliente(this.S, parteCliente(this.S, t, this.ix, c, pub, eco), dd, c); }
+    return J({ ver: this.ver, ...(r ? { dif: { m: r.m, f: r.f } } : { estado: visaoRapida(this.S, this.ix, c) }), ...(recusas.length ? { recusas } : {}), ...(trocas.length ? { trocas } : {}) });
   }
-  webSocketMessage() { } webSocketClose(ws) { try { ws.close(); } catch (e) { } } webSocketError() { }
+  webSocketMessage() { } webSocketClose(ws) { this.sai(ws); try { ws.close(); } catch (e) { } } webSocketError(ws) { this.sai(ws); }
 
   /* --- limpeza diária --- */
   async alarm() {
     if (!this.S) return; await this.demorou(); const t = Date.now(); if (t < (this.meta('limpaEm') || 0)) return this.agenda();
     const r = separaVelhos(this.S, t);
-    if (r) { for (const [k, x] of r.fora) this.sql.exec('INSERT OR REPLACE INTO velho(k,i,em,v) VALUES(?,?,?,?)', k, String(x.id), x.em || t, JSON.stringify(x)); this.mudar(r.estado); }
+    if (r) { for (const [k, x] of r.fora) this.sql.exec('INSERT OR REPLACE INTO velho(k,i,em,v) VALUES(?,?,?,?)', k, x.id + '@' + (x.em || t), x.em || t, JSON.stringify(x)); this.mudar(r.estado); }   // com a hora: número de pedido se repete de uma noite para outra
     this.sql.exec('DELETE FROM velho WHERE em<?', t - 5 * 365 * 864e5); for (const x of this.sql.exec('SELECT id FROM sessao WHERE visto<?', t - 180 * 864e5).toArray()) this.tiraSessao(x.id); this.sql.exec("DELETE FROM aviso WHERE sid='' AND em<?", t - 30 * 864e5);
     const usa = JSON.stringify([this.S.marca, this.S.produtos, this.S.loja]); for (const { nome } of this.sql.exec('SELECT nome FROM foto WHERE em<?', t - 7 * 864e5).toArray()) if (!usa.includes(nome)) this.sql.exec('DELETE FROM foto WHERE nome=?', nome);
-    this.meta('limpaEm', t + 864e5); this.agenda();
+    this.meta('limpaEm', manha(t)); this.agenda();
+  }
+  // noites guardadas fora da memória, por período e em partes (relatórios)
+  arquivo(u) {
+    const q = n => Number(u.searchParams.get(n)) || 0, k = u.searchParams.get('k'), dep = u.searchParams.get('i') || ''; if (!['vendas', 'pedidos', 'pagamentos'].includes(k)) return J({ erro: 'dados' }, 400);
+    this.sql.exec('CREATE INDEX IF NOT EXISTS velho_em ON velho(k,em,i)'); const l = this.sql.exec('SELECT i,em,v FROM velho WHERE k=? AND em>=? AND em<? AND (em>? OR i>?) ORDER BY em,i LIMIT 1500', k, q('de'), q('ate'), q('de'), dep).toArray(), f = l.length === 1500 ? l[1499] : null;
+    return new Response(`{"l":[${l.map(x => x.v).join(',')}]${f ? `,"mais":${JSON.stringify({ de: f.em, i: f.i })}` : ''}}`, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SEG } });
   }
 
   /* --- chamados só pelo admin (não têm rota pública) --- */
@@ -408,6 +469,6 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
   async trocarEmail(e) { if (!this.existe) return { erro: 'Loja não existe' }; if (this.meta('emailDono') !== e) { this.meta('emailDono', e); this.meta('chaveDono', null); for (const x of this.sql.exec("SELECT id FROM sessao WHERE papel='dono'").toArray()) { this.tiraSessao(x.id); this.derruba(x.id); } } return { ok: true }; }
   async trocarDono() { if (!this.existe) return { erro: 'Loja não existe' }; const dono = sorteia(20); this.meta('chaveDono', await resumo(dono)); return { dono }; }
   async situacao(p) { if (!this.existe) return { erro: 'Loja não existe' }; this.meta('pausada', p ? 1 : null); this.derruba(); return { pausada: p }; }
-  async apagarTudo() { this.derruba(); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); this.S = null; this.ver = 0; this.hist.clear(); this.existe = false; }
+  async apagarTudo() { this.derruba(); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); this.S = null; this.ver = 0; this.zera(); this.existe = false; }
   async livro(x) { if (!this.existe) this.tabelas(); const l = this.meta('lojas') || {}; if (x) { if (x.sai) delete l[x.loja]; else if ('pausada' in x) { if (l[x.loja]) l[x.loja].pausada = x.pausada; } else l[x.loja] = { nome: x.nome, em: x.em, ...(x.ref ? { ref: x.ref, pausada: x.pausada } : {}) }; this.meta('lojas', l); } return l; }
 }

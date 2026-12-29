@@ -13,20 +13,38 @@
     for (const k of ka) if (!Object.prototype.hasOwnProperty.call(b, k) || !igual(a[k], b[k])) return false;
     return true;
   }
-  /* { m: { chave: {v} | {s:[itens],d:[chaves],o?:[ordem]} | {os:{},od:[]} }, f:[chaves apagadas] } */
-  function dif(a, b) {
-    const m = {}, f = []; a = a || {}; b = b || {};
+  /* { m: { chave: {v} | {s:[itens],d:[chaves],o?:[ordem]} | {os:{},od:[]} | {i:[novos no começo],q:tamanho} }, f:[chaves apagadas] }
+     velhos (só no servidor, com fixo = 1): { chave: Map(item -> valor que havia) }. fixo: as listas nunca mudam por dentro, então o que é o mesmo objeto não precisa ser comparado */
+  const certas = new WeakSet(), chaves = (a, fixo) => { if (certas.has(a)) return true; if (!comCh(a)) return false; if (fixo) certas.add(a); return true; };
+  function difLista(x, y, fixo) {
+    if (x.length && y.length >= x.length && chaves(x, fixo)) {   // caminho rápido: mesma ordem, com novos no fim
+      const s = [], vs = new Map(); let ok = true;
+      for (let n = 0; n < x.length; n++) { if (x[n] === y[n]) continue; const c = ch(x[n]); if (c !== ch(y[n])) { ok = false; break; } if (!igual(x[n], y[n])) { s.push(y[n]); vs.set(c, x[n]); } }
+      if (ok) { const nv = y.slice(x.length), cs = nv.map(ch); if (cs.every(c => c != null) && new Set(cs).size === cs.length && (nv.length > 8 ? (t => !cs.some(c => t.has(c)))(new Set(x.map(ch))) : !x.some(i => cs.includes(ch(i))))) { nv.forEach((i, n) => { s.push(i); vs.set(cs[n], NADA); }); if (fixo) certas.add(y); return { x: { s, d: [] }, vs }; } }
+    }
+    if (chaves(y, fixo) && (!x.length || chaves(x, fixo))) {
+      const mx = new Map(x.map(i => [ch(i), i])), ky = y.map(ch), sy = new Set(ky), vs = new Map(), s = y.filter((i, n) => { const v = mx.get(ky[n]); if (v !== undefined && igual(v, i)) return false; vs.set(ky[n], v === undefined ? NADA : v); return true; }), d = [...mx.keys()].filter(c => !sy.has(c)); d.forEach(c => vs.set(c, mx.get(c)));
+      const mantem = x.map(ch).filter(c => sy.has(c)); return { x: mantem.every((c, i) => ky[i] === c) ? { s, d } : { s, d, o: ky }, vs };
+    }
+    if (x.length && y.length) for (let k = 1; k <= 40 && k <= y.length; k++) {   // registro: entra no começo e corta o fim
+      if (y.length - k > x.length || !igual(y[k] === undefined ? x[0] : y[k], x[0])) continue; let ok = true; for (let n = k; n < y.length; n++) if (!igual(y[n], x[n - k])) { ok = false; break; }
+      if (ok && y.length > k) return { x: { i: y.slice(0, k), q: y.length } };
+    }
+    return { x: { v: y } };
+  }
+  const NADA = fixoNada();
+  function fixoNada() { try { return Symbol.for('hr.nada'); } catch (e) { return '\u0000nada'; } }
+  function dif(a, b, fixo) {
+    const m = {}, f = [], velhos = {}; a = a || {}; b = b || {};
     for (const k of Object.keys(a)) if (!(k in b)) f.push(k);
     for (const k of Object.keys(b)) {
-      const x = a[k], y = b[k]; if (k in a && igual(x, y)) continue;
-      if (Array.isArray(x) && Array.isArray(y) && comCh(y) && (!x.length || comCh(x))) {
-        const mx = new Map(x.map(i => [ch(i), i])), ky = y.map(ch), sy = new Set(ky), s = y.filter(i => !mx.has(ch(i)) || !igual(mx.get(ch(i)), i)), d = [...mx.keys()].filter(c => !sy.has(c));
-        const mantem = x.map(ch).filter(c => sy.has(c)); m[k] = mantem.every((c, i) => ky[i] === c) ? { s, d } : { s, d, o: ky };
-      } else if (obj(x) && obj(y)) {
-        const os = {}, od = Object.keys(x).filter(c => !(c in y)); for (const c of Object.keys(y)) if (!(c in x) || !igual(x[c], y[c])) os[c] = y[c]; m[k] = { os, od };
-      } else m[k] = { v: y };
+      const x = a[k], y = b[k]; if (k in a && x === y) continue;
+      if (Array.isArray(x) && Array.isArray(y)) { const r = difLista(x, y, fixo); if (r.x.s && !r.x.s.length && !r.x.d.length && !r.x.o || 'v' in r.x && igual(x, y)) continue; m[k] = r.x; if (r.vs) velhos[k] = r.vs; }
+      else if (obj(x) && obj(y)) {
+        const os = {}, od = Object.keys(x).filter(c => !(c in y)), vs = new Map(); for (const c of Object.keys(y)) if (!(c in x) || !igual(x[c], y[c])) { os[c] = y[c]; vs.set(c, c in x ? x[c] : NADA); } od.forEach(c => vs.set(c, x[c])); if (!vs.size) continue; m[k] = { os, od }; velhos[k] = vs;
+      } else if (!(k in a) || !igual(x, y)) m[k] = { v: y };
     }
-    return { m, f };
+    return fixo ? { m, f, velhos } : { m, f };
   }
   const vazio = d => !Object.keys(d.m || {}).length && !(d.f || []).length;
   function aplica(b, d) {
@@ -35,6 +53,7 @@
     for (const [k, x] of Object.entries((d && d.m) || {})) {
       if (PERIGO.has(k) || !x) continue;
       if ('v' in x) r[k] = x.v;
+      else if (x.i) { const l = Array.isArray(r[k]) ? r[k] : [], c = x.i.length + 80; r[k] = x.i.concat(x.r ? l.filter((y, n) => n >= c || !x.i.some(i => igual(i, y))) : l).slice(0, x.q); }   // r: pode trazer o que este aparelho já tem
       else if (x.os) { const o = { ...(obj(r[k]) ? r[k] : {}) }; for (const c of x.od || []) delete o[c]; for (const c of Object.keys(x.os)) if (!PERIGO.has(c)) o[c] = x.os[c]; r[k] = o; }
       else {
         const l = (Array.isArray(r[k]) ? r[k] : []).slice(), ix = new Map(l.map((i, n) => [ch(i), n]));
@@ -46,6 +65,44 @@
     }
     return r;
   }
+  /* Junta em S o que um aparelho mudou (d), sabendo o que ele tinha antes (base). Só toca no que mudou: não percorre a noite inteira.
+     base: { um(k, chave), tudo(k) } devolve o valor antigo ou NADA. M = merge3 de mesclar.js. numero = sorteia outro número quando dois aparelhos criaram pedidos diferentes com o mesmo */
+  function juntaDif(S, d, base, M, numero, outro = (a, b) => a.em !== b.em) {
+    const r = { ...S }, trocas = [], N = M.NADA, B = x => x === NADA || x === undefined ? N : x;
+    for (const k of (d && d.f) || []) if (k in r && !PERIGO.has(k)) { const b = base.tudo(k); if (b === NADA || igual(r[k], b)) delete r[k]; }
+    for (const [k, x] of Object.entries((d && d.m) || {})) {
+      if (PERIGO.has(k) || !x) continue;
+      if ('v' in x) { const v = M(B(base.tudo(k)), x.v, k in r ? r[k] : N, k); if (v === N) delete r[k]; else r[k] = v; }
+      else if (x.i) { const l = Array.isArray(r[k]) ? r[k] : [], cab = l.slice(0, 200), nv = x.i.filter(i => !cab.some(y => igual(y, i))); r[k] = nv.concat(l).slice(0, Math.max(x.q || 0, l.length, Math.min(200, l.length + nv.length))); }
+      else if (x.os) {
+        const o = { ...(obj(r[k]) ? r[k] : {}) }, tem = c => Object.prototype.hasOwnProperty.call(o, c);
+        for (const c of x.od || []) if (tem(c)) { const b = base.um(k, c); if (b === NADA || igual(o[c], b)) delete o[c]; }
+        for (const c of Object.keys(x.os)) { if (PERIGO.has(c)) continue; const v = M(B(base.um(k, c)), x.os[c], tem(c) ? o[c] : N, c); if (v === N) delete o[c]; else o[c] = v; }
+        r[k] = o;
+      } else {
+        const l = (Array.isArray(r[k]) ? r[k] : []).slice(), muitos = (x.s || []).length + (x.d || []).length > 12, ix = muitos ? new Map(l.map((i, n) => [ch(i), n])) : null, onde = c => { if (ix) { const n = ix.get(c); return n === undefined ? -1 : n; } return l.findIndex(i => ch(i) === c); }, tira = new Set();
+        for (let i of x.s || []) {
+          let c = ch(i); if (c == null) continue; const b = base.um(k, c); let n = onde(c);
+          if (b === NADA && n >= 0 && k === 'pedidos' && numero && outro(l[n], i)) {   // dois pedidos diferentes com o mesmo número
+            const ja = l.find(y => y.ido === i.id && y.em === i.em); if (ja) { trocas.push({ de: i.id, para: ja.id }); continue; }
+            const nv = numero(r); trocas.push({ de: i.id, para: nv }); i = { ...i, id: nv, ido: i.id }; c = ch(i); n = -1;
+          }
+          const v = M(B(b), i, n >= 0 ? l[n] : N, k); if (v === N) { if (n >= 0) tira.add(c); } else if (n >= 0) l[n] = v; else { if (ix) ix.set(c, l.length); l.push(v); }
+        }
+        for (const c of x.d || []) { const n = onde(c); if (n < 0) continue; const b = base.um(k, c); if (b === NADA || igual(l[n], b)) tira.add(c); }
+        let fim = tira.size ? l.filter(i => !tira.has(ch(i))) : l;
+        if (x.o) { const mp = new Map(fim.map(i => [ch(i), i])), na = new Set(x.o); fim = x.o.map(c => mp.get(c)).filter(Boolean).concat(fim.filter(i => !na.has(ch(i)))); }
+        r[k] = fim;
+      }
+    }
+    return { S: r, trocas };
+  }
+  // base a partir do caminho de volta que o próprio aparelho mandou: volta = dif(depois, antes)
+  function baseDaVolta(d, volta) {
+    const V = volta || { m: {}, f: [] }, tudo = k => { if ((V.f || []).includes(k)) return NADA; const y = (V.m || {})[k], x = (d.m || {})[k]; if (!y) return NADA; if ('v' in y) return y.v; return aplica({ [k]: x && 'v' in x ? x.v : obj(x && x.os) ? x.os : (x && x.s) || [] }, { m: { [k]: y } })[k]; };
+    const tem = (a, c) => { if (Array.isArray(a)) { const i = a.find(z => ch(z) === c); return i === undefined ? NADA : i; } return obj(a) && Object.prototype.hasOwnProperty.call(a, c) ? a[c] : NADA; };
+    return { tudo, um: (k, c) => { const y = (V.m || {})[k]; if (!y) return NADA; if ('v' in y) return tem(y.v, c); if (y.os) return tem(y.os, c); return tem(y.s || [], c); } };
+  }
   /* happy hour do bar: { dias:[0..6], ini:'18:00', fim:'20:00' }; passa da meia-noite quando fim <= ini. p = { dia, min } na hora da loja */
   const mn_ = h => { const [a, b] = String(h || '0:0').split(':').map(Number); return (a || 0) * 60 + (b || 0); };
   function happyAgora(loja, p) {
@@ -56,7 +113,7 @@
     return on ? { falta: (F - p.min + 1440) % 1440, total } : null;
   }
   const precoAgora = (loja, q, p) => q.hh > 0 && q.hh < q.preco && happyAgora(loja, p) ? q.hh : Number(q.preco) || 0;
-  if (typeof module === 'object' && module.exports) { module.exports = { dif, aplica, vazio, igual, ch, comCh, obj, happyAgora, precoAgora }; return; }
+  if (typeof module === 'object' && module.exports) { module.exports = { dif, aplica, vazio, igual, ch, comCh, obj, happyAgora, precoAgora, juntaDif, baseDaVolta }; return; }
   window.PCHappy = { agora: happyAgora };
   const PCL = window.PC_LOCAL; if (!PCL) return;   // demonstração: Pix de mentira, no index.html
 
