@@ -92,3 +92,14 @@ Teste: `python3 testes/provedor.py [pasta dos prints]`. Vídeo: `midia/video-cac
 - Religar muda só o sistema; o equipamento continua em Cortar e religar.
 - Fica escondido até existirem os três segredos no GitHub (`PROV_MP_APP`, `PROV_MP_SEGREDO`, `PROV_MP_AVISO`) e a Action "Publicar provedor ao vivo" rodar de novo. No aplicativo do Mercado Pago: URL de volta `https://hrsmart-provedor.giliardhangel18.workers.dev/mp/volta`, PKCE ligado, webhook `https://hrsmart-provedor.giliardhangel18.workers.dev/mp/aviso`, evento Pagamentos. Trocar `PROV_MP_SEGREDO` obriga cada provedor a ligar de novo.
 - Teste: `testes/provedor-banco.py` usa um Mercado Pago de mentira. A conta real ainda não foi testada.
+
+## Apresentação completa com voz (v26, só na demonstração)
+- `provedor/palestra.js` e `palestra.css`. Menu › Apresentação, ou direto em `#/apresentar`. Completa (4 min) ou Rápida (2 min). Usa as telas de verdade e, ao sair, devolve os dados de exemplo.
+- Falas em `CENAS`. Mudou uma fala: `python3 testes/provedor-palestra.py --roteiro`, rode a Action "Gerar voz dos videos" com `roteiro=provedor`, copie os mp3 do ramo `midia-voz-provedor` para `kit/apresentacao/voz/` e inclua os códigos em `lista.json`.
+- As falas avisam que corte no equipamento e nota fiscal são ligados na instalação. Não tirar.
+
+## Ao vivo por satélite (v26, só na demonstração)
+- `provedor/satelite.js` e `satelite.css`; ruas e caixas de exemplo em `lojas/ruas-cactusnet.js` (traçado © OpenStreetMap). Botão Satélite no Ao vivo, só no aparelho liberado para instalar.
+- Imagem: Google Maps. A chave é colada na tela e fica só no aparelho (`hr_mapa`), nunca no repositório. Para testar: Maps Demo Key, grátis, sem cartão, com limite por dia e só para protótipo. Cliente de verdade precisa de chave comum, com faturamento e limite de uso.
+- Lugar da casa: `cliente.geo`, marcado em Mudar de casa. Sem isso, um lote de exemplo. No sistema de verdade ainda falta: marcar o lugar na instalação, pelo GPS do técnico, e guardar no servidor.
+- Teste: `testes/provedor-satelite.py` usa um Google de mentira. A foto real ainda não foi testada.

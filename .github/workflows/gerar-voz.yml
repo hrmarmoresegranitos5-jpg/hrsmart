@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths: ['midia/roteiro-*.json', 'midia/gerar_voz.py']
   workflow_dispatch:
+    inputs:
+      roteiro: { description: 'Só um roteiro (ex.: provedor). Vai para o ramo midia-voz-<nome>', required: false, default: '' }
 permissions:
   contents: write
 jobs:
@@ -13,9 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install edge-tts==7.*
-      - run: for f in midia/roteiro-*.json; do python midia/gerar_voz.py "$f"; done
+      - env: { SO: '${{ inputs.roteiro }}' }
+        run: for f in midia/roteiro-${SO:-*}.json; do python midia/gerar_voz.py "$f"; done
       - name: Salvar no ramo midia-voz
+        env: { SO: '${{ inputs.roteiro }}' }
         run: |
+          R=midia-voz${SO:+-$SO}
           mkdir -p /tmp/v && cp -r midia/voz /tmp/v/
           git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
-          git checkout --orphan midia-voz && git rm -rqf . && cp -r /tmp/v/voz . && git add voz && git commit -qm "Narrações geradas" && git push -f origin midia-voz
+          git checkout --orphan "$R" && git rm -rqf . && cp -r /tmp/v/voz . && git add voz && git commit -qm "Narrações geradas" && git push -f origin "$R"
