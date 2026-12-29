@@ -315,3 +315,8 @@ Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 
 · Conversa de cliente entra sem nome, telefone nem dado pessoal, e nunca vai para este repositório.
 
 **320 · Jogo — Gráficos, física e som (nove vídeos do Hangel, 28/12/2026).** Tudo em `PADRAO-JOGO-HR.md`.
+
+**321 · Comércio — A pizza vai ao forno (pedido do Hangel, 28/12/2026).** No fim de montar, a pizza do cliente vai na pá, entra no forno a lenha com a logo da loja na parede, assa (borda dourada e manchas de tostado) a pá tira, o cortador faz 8 fatias, uma puxa e o queijo estica; depois vem a caixa (314). Som baixo de lenha, pá e cortador, com botão para desligar. (`pedidocerto/forno.js`)
+· **Uma cena só, do começo ao fim**: a pizza é montada na mesma bancada e na mesma pá que vão ao forno. Animação forte numa etapa só fica estranha; dar vida às outras e não correr (forno em 7,5 s na primeira vez, com toque para pular).
+· No acompanhamento, a cena segue a etapa de verdade: esperando, sendo feita, saiu do forno, na moto. O texto nunca promete mais do que a loja marcou.
+· O item entra no pedido antes da animação, um toque pula, e a segunda pizza passa mais rápido. Liga/desliga; no caixa e no garçom nunca.

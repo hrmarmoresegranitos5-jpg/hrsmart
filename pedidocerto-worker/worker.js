@@ -33,7 +33,7 @@ async function corpo(req, max) {
   const b = new Uint8Array(n); let o = 0; for (const x of p) { b.set(x, o); o += x.length; } return JSON.parse(new TextDecoder().decode(b) || '{}');
 }
 
-const VERSAO = 115;   // a mesma do sw.js (montar.js confere)
+const VERSAO = 116;   // a mesma do sw.js (montar.js confere)
 /* ---------- vigia: erro no servidor vai para o painel da HR Smart (hrsmart-avisos, em outra conta). Só tipo, lugar e loja: nada de cliente, valor ou texto ---------- */
 const jaFoi = new Map();
 function contaErro(env, ctx, e, loja) {

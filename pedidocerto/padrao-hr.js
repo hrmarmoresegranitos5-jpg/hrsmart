@@ -2,7 +2,7 @@
    VER acompanha o CACHE do sw.js (montar.js confere). */
 (function () {
   'use strict';
-  const VER = '115', PCL = window.PC_LOCAL, eq = !PCL || !!PCL.equipe;
+  const VER = '116', PCL = window.PC_LOCAL, eq = !PCL || !!PCL.equipe;
   if (location.protocol === 'file:') return;
   const i = location.pathname.indexOf('/pedidocerto'), kit = (i < 0 ? '/' : location.pathname.slice(0, i + 1)) + 'kit/', h = document.documentElement;
   const poe = (src, css) => new Promise(ok => { const e = document.createElement(css ? 'link' : 'script'); if (css) { e.rel = 'stylesheet'; e.href = src; } else e.src = src; e.onload = () => ok(true); e.onerror = () => ok(false); document.head.append(e); });
