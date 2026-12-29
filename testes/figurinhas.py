@@ -44,7 +44,10 @@ with sync_playwright() as p:
     r = diz('[figurinha]', '74988880013'); ok('responde figurinha com figurinha, sem texto', len(r) == 1 and r[0]['t'] == '' and r[0].get('fig'), [x['t'] for x in r])
     r = diz('[figurinha]', '74988880013'); ok('não repete a figurinha', r == [], [x['t'] for x in r])
     r = diz('[figurinha]', '74988880014'); print([x['t'] for x in r]); ok('primeira mensagem é figurinha: só se apresenta', len(r) == 1 and 'atendente vai' not in r[0]['t'] and 'Marque' in r[0]['t'], [x['t'] for x in r])
-    r = diz('quero cortar amanhã', '74988880014'); print([x['t'][:80] for x in r]); r = diz('[figurinha]', '74988880014'); print([x['t'] for x in r]); ok('no meio da pergunta: pede por escrito', len(r) == 1 and 'por escrito' in r[0]['t'], r)
+    r = diz('quero cortar amanhã', '74988880016'); print([x['t'][:80] for x in r]); r = diz('[figurinha]', '74988880016'); print([x['t'] for x in r]); ok('no meio da pergunta: pede por escrito', len(r) == 1 and 'por escrito' in r[0]['t'], r)
+    r = diz('[figurinha]', '74988880016'); ok('outra figurinha no meio da pergunta: não responde mais', r == [], [x['t'] for x in r])
+    r = diz('[figurinha]', '74988880015'); r = diz('[figurinha]', '74988880015'); ok('segunda figurinha depois da apresentação: não responde', r == [], [x['t'] for x in r])
+    r = diz('quero cortar amanhã', '74988880015'); ok('se escrever depois, ela atende normal', len(r) >= 1 and 'manhã' in r[0]['t'], r)
     ok('conversa não foi para o atendente', all(x.get('status') == 'bot' for x in col('conversas').values() if str(x.get('tel', '')).endswith(('80011', '80013', '80014'))), '')
     db("await DB.set('agendamentos','z3',{status:'concluido',pagamento:{total:25,em:new Date(Date.now()-5*6e4).toISOString()}})"); anda(g, 60); r = para('74988880013'); ok('agradece com a figurinha', 'obrigada pela sua visita' in r[-1]['t'] and bool(r[-1].get('fig')), [x['t'] for x in r])
     # 4) telas

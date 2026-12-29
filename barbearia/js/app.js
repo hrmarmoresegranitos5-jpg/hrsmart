@@ -4702,6 +4702,8 @@ async function rodaAssistente(c, txt, real) {
     }
     // figurinha não é pedido: não chama o atendente nem repete pergunta (Hangel, 29/12/2026)
     if (!r && /^\[figurinha\]$/i.test(t)) {
+      // só reage à primeira: figurinha é jeito de encerrar a conversa, na segunda ela não responde mais nada (Hangel, 29/12/2026)
+      if ((c?.msgs || []).some(x => x.de === 'cli' && x.t === '[figurinha]' && Date.now() - Date.parse(x.em) < 12 * 3600e3)) return { resp: [], handoff: '', aviso: '', bot: c?.bot || null };
       const espera = !primeira && (/\?/.test(ultFala) || PASSOS.includes(W.etapa)); // ela tinha perguntado algo
       if (!primeira) return { resp: espera ? [{ t: 'Não consigo entender figurinha. Pode me responder por escrito, por favor?' }] : [], fig: espera ? '' : 'regua', handoff: '', aviso: '', bot: c?.bot || null };
       r = [];
