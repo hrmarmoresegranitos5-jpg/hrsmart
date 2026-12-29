@@ -18,7 +18,7 @@ export const FOTOS_ELLEN = [['trab3.jpg', 'Francesinha clássica'], ['trab1.jpg'
 export const foto = u => fetch(u).then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }));
 
 export async function semear() {
-  if (ramoDemo() !== 'unhas') return (await import('./exemplo-olhar.js?v=74')).semear(); // serve para olhar e completo
+  if (ramoDemo() !== 'unhas') return (await import('./exemplo-olhar.js?v=75')).semear(); // serve para olhar e completo
   const h = hoje(), S = servicosDe('demo').map((s, i) => servico(s, i, true)), base = new URL('../exemplo/', import.meta.url).href;
   // ?demo&loja=Nome: a loja que vai ver a demonstração, sem a marca nem os trabalhos da Ellen (as fotos são as ideias livres da internet)
   const q0 = new URLSearchParams(location.search), outra = (q0.get('loja') || '').slice(0, 40), corQ = /^[0-9a-f]{6}$/i.test(q0.get('cor') || '') ? '#' + q0.get('cor') : '#9a4f6e';
@@ -26,7 +26,7 @@ export async function semear() {
   const loja = { ...LOJA_BASE, logo, instagram: 'ellen_nail_designers', whatsapp: '74900000000', endereco: 'Rua do Exemplo, 10', cidade: 'Pilão Arcado', arte: { preco: 5, min: 5 },
     online: { ...LOJA_BASE.online, ativo: true, pixChave: 'exemplo@demonstracao.com', pixTipo: 'email', pixNome: 'Demonstracao' },
     atendente: { antes: 2, retorno: true, lembrete: true, cuidados: true, sumida: true, jeito: '' }, cartao: { ate: 3, semJuros: 1, margem: 0, taxas: { debito: 1.99, 1: 4.2, 2: 6.1, 3: 7 } },
-    modulos: { sinal: false, arte: true, ficha: true, fotos: true, retorno: true, atendente: true, fidelidade: true, parcelado: true, fiado: true, materiais: true, tecnica: true, rotina: true, encaixe: true, termo: true, metas: true }, meta: 3000, custos: outra ? { along: 32, fibra: 38, manut: 16, banho: 12, esgel: 7, mao: 4, pe: 5, spa: 14, maope: 8 } : { postica: 18 }, ...(outra ? { nome: outra, instagram: '', cor: corQ, cores: [corQ] } : {}) };
+    modulos: { sinal: false, arte: true, ficha: true, fotos: true, retorno: true, atendente: true, fidelidade: true, parcelado: true, fiado: true, materiais: true, tecnica: true, rotina: true, encaixe: true, termo: true, metas: true }, ...(outra ? {} : { precos: false }), meta: 3000, custos: outra ? { along: 32, fibra: 38, manut: 16, banho: 12, esgel: 7, mao: 4, pe: 5, spa: 14, maope: 8 } : { postica: 18 }, ...(outra ? { nome: outra, instagram: '', cor: corQ, cores: [corQ] } : {}) };
   const nomes = ['Marina Alves', 'Jéssica Rocha', 'Tainá Souza', 'Bruna Carvalho', 'Luana Ribeiro', 'Priscila Dias', 'Rafaela Nunes', 'Camila Torres', 'Sandra Melo', 'Vitória Gomes'];
   const m = { [`estudios/${DB.bid}`]: {}, estudios: { [DB.bid]: loja } }, P = c => m[`estudios/${DB.bid}/${c}`] = m[`estudios/${DB.bid}/${c}`] || {};
   P('publico').loja = publica(loja); S.forEach(s => P('servicos')[s.id] = s);
