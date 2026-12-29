@@ -10,7 +10,7 @@ import { CONFIG, chavesGoogle, conferirToken } from './login.js';
 import { adminHR, limpaDados, apelido, RESERVADO } from './painel-hr.js';
 import { MARCAS } from './marcas.js';
 import { mp, cobranca, vale as valePix, alvo, lanca, VALE } from './pix.js';
-import { semDono, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom, numeroLivre } from './regras.js';
+import { semDono, emMovimento, comecaEnsaio, voltaEnsaio, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom, numeroLivre } from './regras.js';
 import { Diario, Indice, NADA, baseDe, parteEquipe, partePublica, parteCliente, ecoCliente, afetados, visaoRapida, comEco } from './envio.js';
 const { merge3 } = mesclar, { dif, vazio, comCh, ch, obj, juntaDif, baseDaVolta } = nuvem;
 const RAJADA = 150, PUBLICO = 3000, CHEIA = 500;   // ms entre avisos; ms entre avisos do que é igual para todos quando há mais de CHEIA clientes ligados
@@ -32,7 +32,7 @@ async function corpo(req, max) {
   const b = new Uint8Array(n); let o = 0; for (const x of p) { b.set(x, o); o += x.length; } return JSON.parse(new TextDecoder().decode(b) || '{}');
 }
 
-const VERSAO = 114;   // a mesma do sw.js (montar.js confere)
+const VERSAO = 115;   // a mesma do sw.js (montar.js confere)
 /* ---------- vigia: erro no servidor vai para o painel da HR Smart (hrsmart-avisos, em outra conta). Só tipo, lugar e loja: nada de cliente, valor ou texto ---------- */
 const jaFoi = new Map();
 function contaErro(env, ctx, e, loja) {
@@ -247,8 +247,8 @@ export class Loja extends DurableObject {
   async avisar(l) {
     const ch = this.meta('avisoChave'); if (!ch) return;
     const eqs = this.sql.exec("SELECT ep,sub FROM aviso WHERE sid<>'' LIMIT 60").toArray().map(x => ({ ...x, p: JSON.parse(x.sub) })), gar = eqs.filter(x => x.p.quem);
-    for (const { para, menos, ...d } of this.junta(l)) {
-      const q = para === 'dono' ? eqs.filter(x => x.p.dono) : para === 'equipe' ? eqs : para === 'garcom' ? (gar.length ? gar : eqs).filter(x => !x.p.pausa && !(menos && x.p.quem === menos)) : this.sql.exec("SELECT ep,sub FROM aviso WHERE cli=? AND sid='' LIMIT 4", para).toArray();
+    for (const { para, menos, so, ...d } of this.junta(l)) {
+      const q = para === 'dono' ? eqs.filter(x => x.p.dono) : para === 'equipe' ? eqs : para === 'garcom' ? (gar.length ? gar : eqs).filter(x => !x.p.pausa && !(menos && x.p.quem === menos) && !(so && x.p.quem && x.p.quem !== so)) : this.sql.exec("SELECT ep,sub FROM aviso WHERE cli=? AND sid='' LIMIT 4", para).toArray();
       await Promise.all(q.map(async x => { try { const s = await mandar(JSON.parse(x.sub), d, ch); if (s === 404 || s === 410) this.sql.exec('DELETE FROM aviso WHERE ep=?', x.ep); } catch (e) { } }));
     }
   }
@@ -351,6 +351,7 @@ export class Loja extends DurableObject {
       this.sql.exec('INSERT INTO aviso(ep,sid,cli,sub,em) VALUES(?,?,?,?,?) ON CONFLICT(ep) DO UPDATE SET sid=excluded.sid,cli=excluded.cli,sub=excluded.sub,em=excluded.em', d.sub.endpoint, c.eq ? c.sid : '', c.eq ? '' : c.cli, JSON.stringify({ endpoint: d.sub.endpoint, keys: { p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth }, ...(c.eq && d.quem ? { quem: String(d.quem).slice(0, 40) } : {}), ...(c.eq && d.pausa ? { pausa: 1 } : {}), ...(c.eq && d.dono ? { dono: 1 } : {}) }), Date.now()); return J({ ok: true });
     }
     if (rota === 'api/cupom') { if (this.segura('cc' + (c.cli || c.sid || ip), 15, 6e5) || (this.naMesa(c) ? this.segura('cm' + ip, 600, 6e5) : this.segura('c' + ip, 15, 6e5))) return J({ erro: 'Aguarde um pouco' }, 429); return J({ cupom: this.S ? achaCupom(this.S, u.searchParams.get('c')) : null }); }
+    if (rota === 'api/ensaio' && req.method === 'POST') { if (c.papel !== 'dono') return J({ erro: 'Só no aparelho do dono' }, 403); if (this.segura('en' + c.sid, 20, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429); return this.ensaio(await corpo(req, 1e5)); }
     if (rota === 'api/equipe') {
       if (c.papel !== 'dono') return J({ erro: 'só o dono' }, 403);
       if (req.method === 'POST') {
@@ -441,8 +442,21 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     }
     const de = Number(d.base), t = this.diario.desde(de > this.ver ? -1 : de); if (!obj(d.dif) || !obj(d.dif.m || {})) return J({ erro: 'dados' }, 400); if (!t && !obj(d.volta)) return J({ semBase: true, erro: 'versão antiga', ver: this.ver }, 409);
     const { S: novo, trocas } = juntaDif(this.S, d.dif, t ? baseDe(this.S, t, this.ix) : baseDaVolta(d.dif, d.volta), merge3, numeroLivre); if (!vale(novo)) return J({ erro: 'dados' }, 400);
+    if (!this.S.ens && novo.ens) delete novo.ens;   // resposta atrasada de um aparelho não reabre o ensaio
     this.mudar(protege(this.S, novo, c.papel)); const t2 = t && this.diario.desde(de);
     return J({ ver: this.ver, ...(t2 ? { dif: parteEquipe(this.S, comEco(t2, d.dif), this.ix, !d.p, c.papel !== 'dono') } : { estado: this.mostra(c) }), ...(trocas.length ? { trocas } : {}) });
+  }
+  // ensaio da equipe: cópia inteira antes, e a volta no fim. A cópia do ensaio fica guardada até o próximo, para o caso de ter entrado venda de verdade
+  ensaio(d) {
+    if (!this.S) return J({ erro: 'Abra a loja primeiro' }, 409); this.sql.exec('CREATE TABLE IF NOT EXISTS ensaio(k TEXT, n INTEGER, v TEXT, PRIMARY KEY(k,n)) WITHOUT ROWID');
+    const poe = (k, S) => { const s = JSON.stringify(S); this.sql.exec('DELETE FROM ensaio WHERE k=?', k); for (let n = 0; n * PARTE < s.length; n++) this.sql.exec('INSERT INTO ensaio(k,n,v) VALUES(?,?,?)', k, n, s.slice(n * PARTE, (n + 1) * PARTE)); };
+    if (d.acao === 'comecar') {
+      if (this.S.ens) return J({ ok: true }); if (!this.S.exemplo && emMovimento(this.S)) return J({ erro: 'Feche as mesas, os pedidos e o caixa antes do ensaio' }, 409);
+      this.ctx.storage.transactionSync(() => poe('antes', this.S)); this.mudar(comecaEnsaio(this.S, Date.now(), d.q)); return J({ ok: true });
+    }
+    if (d.acao !== 'acabar' || !this.S.ens) return J({ erro: 'O ensaio já terminou' }, 409);
+    const l = this.sql.exec("SELECT v FROM ensaio WHERE k='antes' ORDER BY n").toArray(); if (!l.length) return J({ erro: 'Não achei a cópia da loja. Avise a HR Smart e não apague nada' }, 409);
+    const antes = JSON.parse(l.map(x => x.v).join('')), rel = obj(d.rel) && JSON.stringify(d.rel).length < 2e4 ? d.rel : null; this.ctx.storage.transactionSync(() => poe('ensaio', this.S)); this.mudar(voltaEnsaio(antes, this.S, rel)); return J({ ok: true });
   }
   doCliente(d, c, ip) {
     if (!c.cli) return J({ erro: 'Recarregue a página e tente de novo.' }, 403); if (!this.S) return J({ erro: 'vazia' }, 409);
@@ -457,7 +471,7 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
 
   /* --- limpeza diária --- */
   async alarm() {
-    this.alarme = 0; if (!this.S) return; await this.demorou(); await this.pixPend(); const t = Date.now(); if (t < (this.meta('limpaEm') || 0)) return this.agenda();
+    this.alarme = 0; if (!this.S) return; await this.demorou(); await this.pixPend(); const t = Date.now(); if (this.S.ens) this.meta('limpaEm', t + 18e5); if (t < (this.meta('limpaEm') || 0)) return this.agenda();
     const r = separaVelhos(this.S, t);
     if (r) { for (const [k, x] of r.fora) this.sql.exec('INSERT OR REPLACE INTO velho(k,i,em,v) VALUES(?,?,?,?)', k, x.id + '@' + (x.em || t), x.em || t, JSON.stringify(x)); this.mudar(r.estado); }   // com a hora: número de pedido se repete de uma noite para outra
     if (this.meta('mpToken')) { this.pixT(); this.sql.exec('DELETE FROM pix WHERE em<?', t - 90 * 864e5); }
@@ -495,6 +509,7 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
   pixT() { if (!this.temPix) { this.sql.exec('CREATE TABLE IF NOT EXISTS pix(id TEXT PRIMARY KEY, k TEXT, r TEXT, ab INTEGER, valor INTEGER, quem TEXT, cli TEXT, mp TEXT, cod TEXT, em INTEGER, st TEXT, viu INTEGER)'); this.sql.exec("CREATE INDEX IF NOT EXISTS pix_st ON pix(st,em)"); this.temPix = 1; } }
   async pixRota(req, rota, c, u, loja, ip) {
     if (!this.S) return J({ erro: 'vazia' }, 409);
+    if (this.S.loja.ensaio && rota !== 'api/pix/conta' && rota !== 'api/pix/aviso') return J({ erro: 'No ensaio, receba em dinheiro ou cartão' }, 409);
     if (rota === 'api/pix/conta') {
       if (c.papel !== 'dono') return J({ erro: 'só o dono' }, 403); if (this.segura('mpc' + c.sid, 12, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429);
       if (req.method === 'POST') {

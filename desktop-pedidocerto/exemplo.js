@@ -107,7 +107,7 @@
     return '';
   }
   function vivoPasso() {
-    const t = Date.now(); if (parado || document.hidden || pcIndo || NUV && PCNuvem.espera() || !S.exemploEm) return;
+    const t = Date.now(); if (S.ens) return diz('Parado durante o ensaio'); if (parado || document.hidden || pcIndo || NUV && PCNuvem.espera() || !S.exemploEm) return;
     if (t - mexeu > 30 * MINUTO) return diz('Parado. Mexa no mouse para continuar');   // esquecido aberto: não fica gastando internet
     if (S.exVivo && S.exVivo.q !== EU && t - S.exVivo.em < 15 * SEG && t >= S.exVivo.em) return diz('Movimento ao vivo no outro aparelho');   // dois aparelhos do dono abertos: só um faz o movimento
     if (t - S.exemploEm > 8 * HORA) return noite();
