@@ -27,10 +27,15 @@ export default {
     const J = (d, st = 200) => new Response(JSON.stringify(d), { status: st, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8' } }), RG = () => env.REGISTRO.get(env.REGISTRO.idFromName('geral')), EM = s => env.EMPRESA.get(env.EMPRESA.idFromName(s));
     const e = u.pathname.match(/^\/e\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])$/)?.[1]; if (e && req.headers.get('Upgrade') === 'websocket') return await RG().tem(e) ? EM(e).fetch(req) : J({ erro: 'não existe' }, 404);
     if ((u.pathname === '/c' || u.pathname === '/s') && req.method === 'POST') { if (Number(req.headers.get('Content-Length') || 0) > 6e4) return J({ erro: 'grande' }, 413); let b; try { b = JSON.parse((await req.text()).slice(0, 6e4)); } catch { return J({ erro: 'link' }, 400); } if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(b?.s || '') || !await RG().tem(b.s)) return J({ erro: 'link' }, 404); const r = await EM(b.s)[u.pathname === '/c' ? 'cliente' : 'site'](b, req.headers.get('CF-Connecting-IP') || ''); return J(r, r.erro === 'devagar' ? 429 : r.erro === 'link' ? 404 : 200); }
-    if ((u.pathname === '/minhas' || u.pathname === '/hr' || u.pathname === '/teste') && req.method === 'POST') {
-      if (Number(req.headers.get('Content-Length') || 0) > 2e4) return J({ erro: 'grande' }, 413); let b; try { b = JSON.parse((await req.text()).slice(0, 2e4)); } catch { return J({ erro: 'pedido errado' }, 400); }
+    if ((u.pathname === '/minhas' || u.pathname === '/hr' || u.pathname === '/teste' || u.pathname === '/convite') && req.method === 'POST') {
+      if (Number(req.headers.get('Content-Length') || 0) > 1.4e5) return J({ erro: 'grande' }, 413); let b; try { b = JSON.parse((await req.text()).slice(0, 1.4e5)); } catch { return J({ erro: 'pedido errado' }, 400); }
       if (u.pathname === '/minhas') { const p = await pessoa(b.k, env); return p ? J({ email: p.email, l: await RG().minhas(p.email) }) : J({ erro: 'entrar' }, 401); }
       const apelido = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 38).replace(/-+$/, '');
+      if (u.pathname === '/convite') {   // sem login só mostra o nome e a logo; aceitar pede login e o toque da pessoa
+        const c = String(b.c || ''); if (!/^[A-Za-z0-9]{22}$/.test(c)) return J({ erro: 'link' }, 404); if (!b.aceite) { const v = await RG().convite(c); return J(v, v.erro ? 410 : 200); }
+        const p = await pessoa(b.k, env); if (!p) return J({ erro: 'entrar' }, 401); const v0 = await RG().convite(c); if (v0.erro) return J(v0, 410); const r = await RG().aceita(c, p.email, apelido(v0.nome)); if (r.erro) return J(r, 410);
+        await EM(r.slug).cria({ slug: r.slug, nome: r.nome, email: p.email, dono: r.dono, logo: r.logo, cor: r.cor, luz: r.luz }); if (r.ate) await EM(r.slug).prazo(r.ate); return J({ ok: 1, slug: r.slug, nome: r.nome, logo: r.logo || '' });
+      }
       if (u.pathname === '/teste') {   // a pessoa se cadastra e entra na hora: 7 dias, contados aqui
         const p = await pessoa(b.k, env); if (!p) return J({ erro: 'entrar' }, 401); const nome = limpo(b.nome, 60), dono = limpo(b.dono, 40), cidade = limpo(b.cidade, 50), base = apelido(nome); let zap = String(b.zap || '').replace(/\D/g, ''); if (/^\d{10,11}$/.test(zap)) zap = '55' + zap;
         if (base.length < 3) return J({ erro: 'Escreva o nome do provedor.' }, 400); if (dono.length < 2) return J({ erro: 'Escreva o seu nome.' }, 400); if (!/^55\d{10,11}$/.test(zap)) return J({ erro: 'Confira o WhatsApp, com o DDD.' }, 400); if (cidade.length < 2) return J({ erro: 'Escreva a sua cidade.' }, 400); if (b.aceite !== true) return J({ erro: 'Marque que leu a privacidade e os termos.' }, 400);
@@ -39,9 +44,16 @@ export default {
       }
       const p = await daHR(b.k, env); if (!p) return J({ erro: 'Só a HR Smart entra aqui.' }, 403);
       if (b.ac === 'nova') { const nome = limpo(b.nome, 60), email = String(b.email || '').trim().toLowerCase(), slug = apelido(nome); if (slug.length < 3) return J({ erro: 'Escreva o nome do provedor.' }, 400); if (!mail.test(email)) return J({ erro: 'Confira o e-mail do dono.' }, 400); if (!await RG().nova(slug, nome, email)) return J({ erro: 'Já existe um provedor com esse nome.' }, 409); await EM(slug).cria({ slug, nome, email, dono: b.dono }); return J({ ok: 1, slug }); }
+      if (b.ac === 'convida') {
+        const nome = limpo(b.nome, 60), dono = limpo(b.dono, 40); let zap = String(b.zap || '').replace(/\D/g, ''); if (/^\d{10,11}$/.test(zap)) zap = '55' + zap; if (apelido(nome).length < 3) return J({ erro: 'Escreva o nome do provedor.' }, 400); if (dono.length < 2) return J({ erro: 'Escreva o nome do dono.' }, 400); if (zap && !/^55\d{10,11}$/.test(zap)) return J({ erro: 'Confira o WhatsApp, com o DDD.' }, 400);
+        const lg = String(b.logo || ''), hx = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v : ''; if (lg && (lg.length > 1e5 || !/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(lg))) return J({ erro: 'Use outra imagem na logo.' }, 400);
+        return J({ ok: 1, c: await RG().convida({ nome, dono, zap, dias: b.fixo ? 0 : DIAS_TESTE, d: lg ? { logo: lg, cor: hx(b.cor), luz: hx(b.luz) } : {} }) });
+      }
+      if (b.ac === 'cancela') { await RG().cancela(String(b.c || '')); return J({ ok: 1 }); }
+      if (b.ac === 'lim') { if (!(await RG().todas()).some(q => q.slug === b.slug)) return J({ erro: 'Não achei.' }, 404); return J({ ok: 1, lim: await EM(b.slug).limite(b.n) }); }
       if (b.ac === 'liga') { const t = (await RG().todas()).some(q => q.slug === b.slug); if (!t) return J({ erro: 'Não achei.' }, 404); await RG().ativa(b.slug, !!b.v); await EM(b.slug).liga(!!b.v); return J({ ok: 1 }); }
       if (b.ac === 'prazo') { const q = (await RG().todas()).find(q => q.slug === b.slug); if (!q) return J({ erro: 'Não achei.' }, 404); const ate = b.fixo ? 0 : b.vence && env.TESTE_LOGIN === 'sim' ? Date.now() : Math.max(Date.now(), q.ate || 0) + DIAS_TESTE * 864e5; await RG().prazo(b.slug, ate); await EM(b.slug).prazo(ate); return J({ ok: 1, ate }); }
-      const l = await RG().todas(); return J({ l: await Promise.all(l.map(async q => ({ ...q, ...(await EM(q.slug).resumo()) }))) });
+      const l = await RG().todas(); return J({ cv: await RG().convites(), l: await Promise.all(l.map(async q => ({ ...q, ...(await EM(q.slug).resumo()) }))) });
     }
     const c = u.pathname.match(/^\/sala\/([^/]+)$/)?.[1];
     if (c && COD.test(c) && req.headers.get('Upgrade') === 'websocket') return env.SALA.get(env.SALA.idFromName(c)).fetch(req);

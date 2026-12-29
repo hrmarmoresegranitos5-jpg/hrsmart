@@ -10,7 +10,7 @@ self.addEventListener('fetch', e => {
 });
 // Avisos com o sistema fechado. A logo do provedor entra como imagem do aviso (HRAviso.marca guarda no aparelho)
 self.HR_KIT = '../../kit/'; importScripts('../../kit/aviso/push.js?v=4');
-const TIPO = { pago: 'dinheiro', dia: 'mensagem', pedido: 'pedido', parou: 'visita', visita: 'visita', pronta: 'visita', nota: 'nota', caixa: 'dinheiro', teste: 'ligado' }, IPHONE = /iPhone|iPad|Macintosh.*Safari/.test(navigator.userAgent) && !/Chrom/.test(navigator.userAgent);
+const TIPO = { pago: 'dinheiro', dia: 'mensagem', pedido: 'pedido', parou: 'visita', visita: 'visita', pronta: 'visita', nota: 'nota', caixa: 'dinheiro', aparelho: 'ligado', teste: 'ligado' }, IPHONE = /iPhone|iPad|Macintosh.*Safari/.test(navigator.userAgent) && !/Chrom/.test(navigator.userAgent);
 self.addEventListener('push', e => { let d = {}; try { d = e.data.json(); } catch { } e.waitUntil(self.clients.matchAll({ type: 'window' }).then(l => {
   if (!IPHONE && d.tipo !== 'teste' && l.some(c => c.visibilityState === 'visible' && c.url.startsWith(self.registration.scope))) return;   // já está na tela: quem avisa é o aviso flutuante
   return HRPush.daLoja({ ...d, tipo: TIPO[d.tipo] || 'aviso', url: './' + (d.url || '') }, 'provedor-' + (d.s || ''), 'Seu provedor', d.tipo === 'parou' || d.tipo === 'visita' ? { requireInteraction: true } : {}); })); });

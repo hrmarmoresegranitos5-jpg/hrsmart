@@ -19,3 +19,4 @@ html:not(.pronto) #app{visibility:hidden} /* só aparece com todos os botões pr
 @media(min-width:900px){#hrav{top:76px}}
 
 #prazo{display:block;width:max-content;margin:0 0 12px;padding:8px 14px}.en .cka{margin:12px 0;font-weight:500}.en .cka a{color:inherit}.en-p .bs{margin:8px 0}.en-p [data-hr=fixo]{margin-right:8px}
+.en-p summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}.en-p summary:before{content:"+";margin-right:10px;font-size:20px}.en-p[open] summary:before{content:"−"}.en-n{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}.en-n span{flex:1}#en .en-n .b{margin:0;min-width:44px;padding:0}.en-n b{min-width:18px;text-align:center}.en .sv a{color:inherit}.en input[type=file]{padding:12px;height:auto}

@@ -72,3 +72,10 @@ Teste: `python3 testes/provedor.py [pasta dos prints]`. Vídeo: `midia/video-cac
 - Aviso no celular do Hangel: `/hr/provedor` no `avisos-worker`, que confere com `/minhas` antes de avisar.
 - **Instalar a demonstração:** sem `hr_instala` no aparelho não há manifest nem botão; quem liga é o botão em `?hr`. O navegador ainda deixa criar atalho pelo menu: a trava de verdade é o login do sistema instalado.
 - **Falta:** assinatura no cartão (Mercado Pago, conta pessoa física). Pix automático só com CNPJ. Testes: `testes/provedor-sistema.py`, `testes/provedor-aviso-teste.mjs`.
+
+**Convite e aparelhos autorizados (29/12, também na v23).** Decisão do Hangel: um link só para instalar, e a segurança no acesso, não no ícone.
+- **Convite:** `?hr` › Novo cliente (nome, dono, WhatsApp, logo, 7 dias ou já cliente) › link `#convite=<22 letras>`. Um uso, 7 dias, dá para cancelar. Sem login só mostra nome e logo; a pessoa confirma com qual e-mail vai ficar dono. Sem convite, cai no teste grátis.
+- **Instalar:** `vaiAbrir` em `base.js` mostra a tela de instalar no primeiro acesso pelo navegador, antes de ligar no servidor, porque no iPhone o ícone e o Safari contam como dois aparelhos.
+- **Aparelhos** (`disp` e `aparelho()` em `empresa.js`): até 3 por pessoa (muda no painel, 1 a 10); parado 60 dias sai da conta. No limite, a pessoa tira um dos dela. O dono vê e desconecta em Equipe; o aparelho apaga a cópia e sai da conta assim que tiver internet. Aparelho novo avisa o dono na tela e no celular.
+- Quem tem a senha entra de novo depois de desconectado: celular perdido pede também troca de senha.
+- Teste: `WRANGLER=... python3 testes/provedor-convite.py [pasta]`.
