@@ -5,7 +5,7 @@
   'use strict';
   const { S, LD, G, I, U, L, x, fecha, render, ir, $ } = window.PROV, V = window.HRVoz, nome = x(L.nome);
   const vai = (r, f) => () => { fecha(); if (location.hash !== '#/' + r) { location.hash = '#/' + r; } render(1); scrollTo(0, 0); f?.(); };
-  const slide = (t, x2, l) => ({ t, x2, l });
+  const slide = (t, x2, l = []) => ({ t, x2, l });
   const CENAS = [
     { r: 1, c: 'Abertura', s: slide(`O sistema da ${nome}`, 'Cobrança, rede, técnico e cliente no mesmo lugar'), f: `Olá! Este sistema foi feito para provedor de internet, e já está com a cara da ${L.nome}. Em poucos minutos, você vai ver como fica o seu dia com ele.` },
     { c: 'Abertura', s: slide('O que toma o seu tempo hoje', '', ['Cobrar cliente por cliente', 'Procurar Pix no extrato', 'Cortar e religar na mão', 'Atender quem ficou sem internet']), f: 'Todo provedor conhece essa rotina: cobrar cliente por cliente, procurar Pix no extrato, cortar, religar, e o telefone tocando quando a internet para. Vamos ver como cada parte fica mais leve.' },
