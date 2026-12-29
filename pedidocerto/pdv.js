@@ -37,8 +37,10 @@
       <div class="pv-b"><button class="btn" data-pv="mesa" ${c.length ? '' : 'disabled data-porque="Coloque um produto primeiro"'}>Mesa <kbd>F6</kbd></button><button class="btn ok hr-bt3d" data-pv="receber" ${c.length ? '' : 'disabled data-porque="Coloque um produto primeiro"'}>Receber <kbd>F2</kbd></button></div></div>`;
   }
   const AJU = 'Toque no produto ou comece a digitar o nome. Escreva 3x caneca para colocar três. Receber aceita dinheiro com troco, Pix, débito e crédito, e dá para dividir. Se o cliente paga no fim, lance na mesa ou comanda. Desconto e cancelamento pedem o PIN do dono.', ajFora = () => { try { return LS.getItem('pc_aj_pdv') === '0'; } catch (e) { return false; } };
+  // o mesmo topo em Venda, Pedidos e Mesas e contas: abas de um lado, ações do outro, sempre na mesma ordem e no mesmo lugar
+  const topo = (abas, mais) => `<div class="pv-topo">${abas}<div class="pv-ac"><button class="btn" data-pv="zap">Pedido do WhatsApp</button>${PCNumero.botao('')}<button class="btn" data-pv="vendas">Localizar venda</button>${PCAtende.doSetorBt('Caixa')}${window.PCCaixa ? '' : '<button class="btn" data-pv="dia">Fechamento do dia</button>'}${impBotao()}${window.PCAtend ? PCAtend.botao() : ''}${mais || ''}</div></div>${PCAtende.doSetorL('Caixa')}`;
   function tela(abas) {
-    return `<div class="wrap pdv"><div class="pv-topo">${abas}<div class="pv-ac"><button class="btn" data-pv="zap">Pedido do WhatsApp</button>${PCNumero.botao('')}<button class="btn" data-pv="vendas">Localizar venda</button>${window.PCCaixa ? '' : '<button class="btn" data-pv="dia">Fechamento do dia</button>'}${impBotao()}${window.PCAtend ? PCAtend.botao() : ''}${ajFora() ? ajuda('pdv', AJU) : ''}</div></div>
+    return `<div class="wrap pdv">${topo(abas, ajFora() ? ajuda('pdv', AJU) : '')}
       <div class="pv-li">${window.PCCaixa ? PCCaixa.faixa() : ''}${ajFora() ? '' : ajuda('pdv', AJU)}</div>
       ${impAviso()}${PCLibera.caixa()}${PCContas.pixParaConferir()}
       <div class="pv-g"><section class="pv-e1"><label class="pv-s"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m20 20-4.300-4.300"/></svg><input id="pdvQ" type="search" autocomplete="off" spellcheck="false" enterkeyhint="done" value="${esc(D.q)}" placeholder="Procurar produto. Ex.: caneca ou 3x caneca" aria-label="Procurar produto"><kbd>F3</kbd></label>
@@ -162,6 +164,6 @@
     const q = e.target.id === 'pdvQ'; if (q && e.key === 'Enter') { e.preventDefault(); if (!D.q.trim()) return; const p = lista().l.find(p => !p.esgotado); return p ? poe(p.id) : toast('Nada com esse nome'); } if (q && e.key === 'Escape') { D.q = ''; render(); return; }
     if (!q && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && /[\p{L}\d]/u.test(e.key) && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) foco();   // começou a digitar: vai para a busca
   });
-  window.PCPdv = { on, tela, aqui, vendas };
+  window.PCPdv = { topo, on, tela, aqui, vendas };
   if (aqui()) render();   // a primeira tela é desenhada antes deste arquivo chegar
 })();
