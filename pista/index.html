@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><script>if(/[?&]instalar/.test(location.search)&&matchMedia('(pointer:coarse)').matches&&!matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches&&!navigator.standalone){location.replace('instalar.html')}</script><meta charset="utf-8">
+<title>Pista Quente</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="HR Smart"><meta property="og:title" content="Pista Quente · jogo da HR Smart"><meta property="og:description" content="Tiro prático no sertão: acerte bem, ande rápido e não quebre a segurança."><meta property="og:url" content="https://hrsmart.app.br/pista/"><meta property="og:image" content="https://hrsmart.app.br/kit/previas/pista.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Tiro prático no sertão: acerte bem, ande rápido e não quebre a segurança."><meta name="robots" content="noindex"><meta name="theme-color" content="#2a0f06">
+<!--kit--><link rel="manifest" href="manifest.json"><link rel="icon" href="../kit/marca/apps/pista-192.png"><link rel="apple-touch-icon" href="../kit/marca/apps/pista-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pista Quente">
+<link rel="stylesheet" href="../kit/instalar/instalar.css"><script src="../kit/instalar/instalar.js"></script><!--/kit-->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Arq;src:url(a500.woff2);font-weight:500}@font-face{font-family:Arq;src:url(a700.woff2);font-weight:700}@font-face{font-family:Arq;src:url(a900.woff2);font-weight:900}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:#2a0f06;color:#fff;font:500 17px/1.4 Arq,system-ui,sans-serif;overflow:hidden;color-scheme:dark;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.tela{position:fixed;inset:0;overflow:hidden}[hidden]{display:none!important}
+#cena,#cena video,#cena img{position:absolute;inset:0;width:100%;height:100%}#cena video,#cena img{object-fit:cover;object-position:50% 40%}
+#som{position:absolute;inset:0;background:linear-gradient(to top,#2a0f06 8%,rgba(42,15,6,.72) 17%,rgba(42,15,6,0) 30%)}#som2{position:absolute;inset:0;background:linear-gradient(to top,#2a0f06 24%,rgba(42,15,6,.82) 38%,rgba(42,15,6,0) 56%)}
+#txt{position:absolute;left:24px;right:24px;bottom:max(30px,env(safe-area-inset-bottom))}
+h1{font:900 clamp(56px,17vw,92px)/.88 Arq,system-ui,sans-serif;letter-spacing:-.04em;margin:0}h1 span{display:inline-block;will-change:transform}h1 b{display:block;font-weight:900}
+#sub{margin:12px 0 20px;font-size:18px}
+#bar{display:flex;gap:6px;height:40px}#bar i{flex:1;max-width:26px;border-radius:9px 9px 3px 3px;background:rgba(255,255,255,.2);position:relative;overflow:hidden}
+#bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#8a5a1c,#f2c46a 38%,#c98c33 62%,#7a4b14);clip-path:inset(calc(100% - var(--c,0)*100%) 0 0 0)}#bar i::before{content:"";position:absolute;inset:0 0 62% 0;background:linear-gradient(90deg,#7a3617,#d98357 40%,#8d4320);z-index:1;opacity:var(--c,0)}
+#st{display:flex;justify-content:space-between;margin-top:10px;font-size:16px;font-variant-numeric:tabular-nums}
+button{font:700 17px Arq,system-ui,sans-serif;border-radius:14px;border:1px solid rgba(255,255,255,.34);background:rgba(20,14,12,.55);color:#fff;cursor:pointer;min-height:48px;padding:0 18px}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#pula{position:absolute;right:16px;top:max(14px,env(safe-area-inset-top))}
+#ini{background:#2a0f06 url(arte/capa.webp) 19% 50%/cover}#ini>div{position:absolute;inset:auto 0 0;padding:130px 24px max(22px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(42,15,6,.94) 40%)}
+#ini p{margin:12px 0 18px;max-width:38ch}#ini .b{display:grid;gap:10px;max-width:380px}#ini .b button{min-height:56px;font-size:18px}#inst{background:#fff;color:#1d1310;border:0}
+#ver{font-size:15px;margin:14px 0 0!important}#ver button{min-height:44px;background:none;border:0;padding:0 8px;text-decoration:underline;font-size:15px}
+@media(orientation:landscape){#cena{right:auto;width:46%;-webkit-mask-image:linear-gradient(90deg,#000 74%,transparent);mask-image:linear-gradient(90deg,#000 74%,transparent)}#cena video,#cena img{object-position:50% 34%}#som,#som2{display:none}#txt{left:49%;right:30px;bottom:auto;top:50%;transform:translateY(-50%)}h1{font-size:min(8.6vw,25vh)}#ini{background-position:50% 50%}#ini>div{inset:0 0 0 auto;width:46%;padding:0 30px;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(90deg,transparent,rgba(42,15,6,.92) 40%)}}
+@media(orientation:landscape) and (max-height:430px){#ini p{margin:8px 0 12px;font-size:16px}#ini .b{grid-template-columns:1fr 1fr}#ini .b button{min-height:48px;font-size:16px;padding:0 8px}#ver{margin-top:8px!important}#sub{margin:8px 0 14px}}
+</style></head><body>
+<div class="tela" id="carga"><div id="cena" role="img" aria-label="Atirador na pista de terra: a câmera sobe dos tênis até o rosto"><img src="arte/abre-1.webp" alt="" id="po"><video id="vi" src="arte/abre.mp4" muted playsinline preload="auto" disablepictureinpicture></video></div><div id="som"></div><div id="som2"></div>
+<div id="txt"><h1 id="tit" aria-label="Pista Quente"></h1><div id="sub">Tiro prático no sertão</div><div id="bar" aria-hidden="true"></div><div id="st"><span id="msg">Carregando</span><span id="pc">0%</span></div></div><button id="pula">Pular</button></div>
+<div class="tela" id="ini" hidden><div><h1><b>Pista</b><b>Quente</b></h1><p>Primeira versão: por enquanto tem a abertura. A pista para atirar chega por atualização, sem instalar de novo.</p><div class="b"><button id="inst" hidden>Instalar no celular</button><button id="de">Ver a abertura</button></div><p id="ver"></p></div></div>
+<script src="jogo.js"></script></body></html>
