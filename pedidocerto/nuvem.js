@@ -2,6 +2,8 @@
    dif/aplica são usados também pelo servidor (pedidocerto-worker). Só age quando a página vem do servidor (PC_LOCAL.nuvem). */
 (function () {
   'use strict';
+  // o navegador não deixou copiar sozinho: mostra o código já marcado para a pessoa copiar
+  const copiaMao = (bt, cod) => { if (document.getElementById('copM')) return; const t = document.createElement('textarea'); t.id = 'copM'; t.readOnly = true; t.value = cod; t.setAttribute('aria-label', 'Código para copiar'); t.style.cssText = 'width:100%;min-height:84px;margin-top:8px'; bt.after(t); t.focus(); t.select(); bt.textContent = 'Segure no código e toque em Copiar'; };
   const obj = x => x && typeof x === 'object' && !Array.isArray(x);
   const ch = x => obj(x) ? (x.id != null ? 'i' + x.id : x.n != null ? 'n' + x.n : null) : null;
   const comCh = a => { if (!a.length) return false; const v = new Set(); for (const x of a) { const c = ch(x); if (c == null || v.has(c)) return false; v.add(c); } return true; };
@@ -134,7 +136,7 @@
       modal(`<h3>Pague com Pix</h3><p><b style="font-size:24px">${brl(valor)}</b><br><span class="mut small">${esc(ref)} · ${esc(L.pixNome || L.nome)}</span></p><button class="btn acc" id="pixcp" style="width:100%;min-height:52px">Copiar código Pix</button><div class="qr" style="margin:14px 0">${qrSVG(cod)}</div><p id="pixst" class="px-e" role="status"><i aria-hidden="true"></i><span>Aguardando o pagamento</span></p><p class="mut small">Assim que o Pix cair, a loja confirma e esta tela avisa. Pode fechar: o pedido já entrou.</p>${extra && extra.mesa ? '<button class="btn" id="pixja" style="width:100%;min-height:52px;margin-top:8px">Já paguei, avisar a loja</button>' : ''}`);
       const ja = document.getElementById('pixja'); if (ja) ja.onclick = () => { if (!S.chamados.some(c => !c.ok && c.tipo === 'pix' && c.mesa === extra.mesa && (c.quem || '') === (extra.quem || ''))) { S.chamados.push({ id: uid(), mesa: extra.mesa, tipo: 'pix', ...(extra.quem ? { quem: extra.quem } : {}), valor, em: now(), ok: false }); save(); } ja.disabled = true; ja.textContent = 'A loja foi avisada e vai conferir'; };
       pixAb = extra && (extra.pedido || extra.mesa) ? { valor, ref, extra } : null;
-      const bt = document.getElementById('pixcp'); bt.onclick = () => { const ok = () => { bt.textContent = 'Código copiado. Abra o app do banco'; }; navigator.clipboard ? navigator.clipboard.writeText(cod).then(ok, () => prompt('Copie o código', cod)) : prompt('Copie o código', cod); };
+      const bt = document.getElementById('pixcp'); bt.onclick = () => { const ok = () => { bt.textContent = 'Código copiado. Abra o app do banco'; }; navigator.clipboard ? navigator.clipboard.writeText(cod).then(ok, () => copiaMao(bt, cod)) : copiaMao(bt, cod); };
   }
   // a loja confirmou o Pix que está aberto neste celular: a janela mostra na hora
   let pixAb = null;
@@ -285,7 +287,7 @@
       if (ab()) { const e = document.getElementById('pixst'); e.className = 'aviso'; e.textContent = 'Este código venceu. Feche e gere outro. Se você já pagou, avise a loja.'; }
     }, ab);
   }
-  const copiaBt = cod => { const bt = document.getElementById('pixcp'); if (bt) bt.onclick = () => { const ok = () => { bt.textContent = 'Código copiado. Abra o app do banco'; }; navigator.clipboard ? navigator.clipboard.writeText(cod).then(ok, () => prompt('Copie o código', cod)) : prompt('Copie o código', cod); }; };
+  const copiaBt = cod => { const bt = document.getElementById('pixcp'); if (bt) bt.onclick = () => { const ok = () => { bt.textContent = 'Código copiado. Abra o app do banco'; }; navigator.clipboard ? navigator.clipboard.writeText(cod).then(ok, () => copiaMao(bt, cod)) : copiaMao(bt, cod); }; };
   // venda no balcão: o QR aparece no caixa e a venda termina sozinha quando o dinheiro cai
   async function pixBalcao(valor, el, caiu, manual) {
     el.innerHTML = '<p class="px-e" role="status"><i aria-hidden="true"></i><span>Gerando o código</span></p>'; let j; try { j = await mandaJ('api/pix', { balcao: 1, valor }); } catch (e) { j = {}; }
