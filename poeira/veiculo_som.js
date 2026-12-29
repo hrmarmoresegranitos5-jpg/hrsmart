@@ -16,7 +16,11 @@
   // suspensão: cada roda que sobe de repente dá a sua pancada, do lado dela
   tS-=dt;for(const w of m.rodas){const s=w.s||0,d=dt>0?(s-(w.sA??s))/dt:0,to=w.toca,caiu=to&&w.tA===0;w.sA=s;w.tA=to;if(o.pausa||!o.som||tS>0||v<3)continue;const f=caiu?.42:sv(1.9,5.5,d)*.62;if(f>.05&&o.mod){tS=.15+AR()*.10;const p=cl(w.x*.55,-.6,.6)*-1,g=o.mod=='moto'?1.25:o.mod=='quad'?1.12:.82;
     Som.toca('pista','toque'+(1+AR()*6|0),{v:f*(o.dentro?.95:.6)*(.8+AR()*.4),r:g*(.58+AR()*.2),p});if(f>.3)Som.toca('pista','pouso'+(1+AR()*4|0),{v:f*.55,r:g*(1.05+AR()*.2),p})}}}
- const an=Som.anda;Som.anda=function(o,dt){carro(o,dt);an(o,dt);const ac=Som.ac;if(!ac||!Som.mestre)return;const T=TIPO[o.mod],t=ac.currentTime,vivo=o.som&&!document.hidden&&o.est=='corrida'&&!o.pausa&&T&&!Som.partida;
+ // reta livre: sem recado na tela e de pé embaixo, o navegador atiça. Prioridade 0: qualquer aviso de perigo corta
+ let tR=0,tL=9;
+ const livre=(s,d)=>{try{for(let i=s/PS|0,f=Math.min(NP-1,(s+d)/PS|0);i<=f;i++)if(Math.abs(P.c[i])>.017)return false;return![...LOMBAS,...AGUAS,...DUNAS].some(o=>o.s>s-20&&o.s<s+d)}catch(e){return false}};
+ function atica(o,dt){const J=window.JOGO;if(o.est!='corrida'||o.pausa||!J?.J){tL=9;tR=0;return}tL-=dt;tR=!J.J.nota&&o.gas&&!o.ar&&Math.abs(o.v||0)>23?tR+dt:0;if(tR>.5&&tL<=0&&livre(J.J.s,230)){tL=20+AR()*14;tR=0;Som.falar('reta',0)}}
+ const an=Som.anda;Som.anda=function(o,dt){carro(o,dt);atica(o,dt);an(o,dt);const ac=Som.ac;if(!ac||!Som.mestre)return;const T=TIPO[o.mod],t=ac.currentTime,vivo=o.som&&!document.hidden&&o.est=='corrida'&&!o.pausa&&T&&!Som.partida;
   if(T?.turbo&&(!N||N.ac!==ac))N=nos(ac);if(!vivo||!T.turbo){N?.g.gain.setTargetAtTime(0,t,.06);if(!vivo)return}
   const v=Math.abs(o.v||0),rot=cl(Som.rot||0,0,1.1),gas=o.gas?1:0,ca=Som.carga??gas;
   sp+=((gas?sv(.25,.95,rot)*(.4+.6*ca):.05)-sp)*Math.min(1,dt*(gas?1.9:4.5));
