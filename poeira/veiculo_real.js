@@ -57,7 +57,7 @@ const BRILHO=`
  outgoingLight+=diffuseColor.rgb*le_*step(.55,diffuseColor.r)*uMx.w;}
 #include <opaque_fragment>`;
 // partes moles: antena e para-barro
-const MOLE={pickup:{an:[2.12,.66],la:[[.69,.752],[-2.145,-2.085]],ly:.70,lx:.73,ex:[[.165,.79,-2.42],[.42,.79,-2.42]]},utv:{an:[1.86,.62],la:[[-1.775,-1.695]],ly:.56,lx:.69,ex:[[.105,.81,-1.84],[-.105,.81,-1.84]]},buggy:{an:[1.90,.56],la:[[-2.115,-1.995]],ly:.86,lx:.73,ex:[[.13,.82,-2.26],[-.13,.82,-2.26]]},quad:{an:[1.25,.62],la:[],ly:0,lx:9,ex:[[.14,.74,-1.08]]},moto:{an:[9,1],la:[],ly:0,lx:9,ex:[[.186,.905,-.93]]}};
+const MOLE={pickup:{an:[2.12,.66],la:[[.69,.752],[-2.145,-2.085]],ly:.70,lx:.73,ex:[[.16,.80,-2.40],[-.16,.80,-2.40]]},utv:{an:[1.86,.62],la:[[-1.775,-1.695]],ly:.56,lx:.69,ex:[[.105,.81,-1.84],[-.105,.81,-1.84]]},buggy:{an:[1.90,.56],la:[[-2.115,-1.995]],ly:.86,lx:.73,ex:[[.13,.82,-2.26],[-.13,.82,-2.26]]},quad:{an:[1.25,.62],la:[],ly:0,lx:9,ex:[[.14,.74,-1.08]]},moto:{an:[9,1],la:[],ly:0,lx:9,ex:[[.186,.905,-.93]]}};
 function mole(M,h){const f=a=>a.toFixed(4);return`#include <begin_vertex>
 {float h_=position.y-${f(M.an[0])};if(h_>0.&&abs(position.x)<.75&&position.z<-.45){float t_=h_/${f(M.an[1])};transformed.xz+=uMo.xy*t_*t_;transformed.y-=dot(uMo.xy,uMo.xy)*t_*t_*.6;}
 ${M.la.length?`if(abs(position.x)>${f(M.lx)}&&position.y<${f(M.ly)}&&(${M.la.map(z=>`(position.z>${f(z[0])}&&position.z<${f(z[1])})`).join('||')})){float t_=(${f(M.ly)}-position.y);transformed.z+=t_*(uMo.z+uMo.w*sin(position.x*9.+uTm*31.)*.35);transformed.y+=t_*t_*abs(uMo.z)*.45;}`:''}}`}
@@ -123,7 +123,7 @@ function trataVidro(m){if(m.vr_)return;m.vr_=1;mats.add(m);m.envMap=ENV.value||m
 const tFo=(()=>{const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');const g=x.createRadialGradient(32,26,2,32,44,62);g.addColorStop(0,'rgba(255,250,225,1)');g.addColorStop(.18,'rgba(255,196,84,.95)');g.addColorStop(.48,'rgba(255,92,18,.5)');g.addColorStop(1,'rgba(120,20,0,0)');x.scale(1,1);x.fillStyle=g;x.beginPath();x.ellipse(32,54,24,54,0,0,7);x.fill();return new THREE.CanvasTexture(c)})();
 const mFo=new THREE.MeshBasicMaterial({map:tFo,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,color:new C_(3.2,2.4,1.9),toneMapped:false}),gFo=(()=>{const a=new THREE.PlaneGeometry(1,1);a.translate(0,-.42,0);a.rotateX(Math.PI/2);const b=a.clone().rotateZ(Math.PI/2),g=new THREE.BufferGeometry();for(const k of['position','uv','normal']){const p=a.attributes[k].array,q=b.attributes[k].array,o=new Float32Array(p.length*2);o.set(p);o.set(q,p.length);g.setAttribute(k,new THREE.BufferAttribute(o,a.attributes[k].itemSize))}const i=[...a.index.array];g.setIndex([...i,...i.map(v=>v+4)]);return g})();
 const fogo=new THREE.Group();fogo.renderOrder=10;for(let i=0;i<2;i++){const m=new THREE.Mesh(gFo,mFo);m.frustumCulled=false;fogo.add(m)}fogo.visible=false;let tF=0,gasA=0;
-VEIC.fogo=()=>{tF=.13+Math.random()*.07};
+let fF=1;VEIC.fogo=(f=.4)=>{tF=.09+f*.09+Math.random()*.04;fF=.7+f*.85};
 
 // ---------- 7. Junta tudo em cada máquina ----------
 const mq=maquina;maquina=function(p,minha){VEIC.fina=!!minha&&window.NIVEL?.()!==0&&!window.FRIO?.();try{const o=mq(p,minha);o.minha=!!minha;if(window.FRIO?.()&&p.mod=='pickup')for(const t of o.gente||[])t.g.traverse(q=>{q.castShadow=false});return o}finally{VEIC.fina=false}};
@@ -142,7 +142,7 @@ const am=animaMaq;animaMaq=function(o,e,dt){const r=am(o,e,dt);if(!o.ux){if(!o.g
  if(o.minha){// motor ligado treme a carroceria; acelerada parada torce o chassi
   const t=uT_(),pa=1-Math.min(1,Math.abs(v)/6),g=e.gas?1:0;q.g=(q.g||0)+(g-(q.g||0))*Math.min(1,d*7);if(!o.duas){o.corpo.rotation.z+=(q.g*.012*pa)+Math.sin(t*(58+q.g*60))*.0011*(pa+.25);o.corpo.position.y+=Math.sin(t*(47+q.g*70))*.0013*(pa+.3)}
   if(gasA&&!e.gas&&Math.abs(v)>9&&Math.random()<.7)VEIC.fogo();gasA=e.gas;
-  if(tF>0){tF-=dt;const E=MOLE[o.mod].ex;if(fogo.parent!==o.corpo)o.corpo.add(fogo);fogo.visible=tF>0;fogo.children.forEach((m,i)=>{const p=E[i%E.length],k=.55+Math.random()*.75;m.visible=i<E.length&&Math.random()<.85;m.position.set(p[0],p[1],p[2]);m.scale.set(.15*k,.15*k,.42*k*(tF>.06?1:.5))})}else if(fogo.visible)fogo.visible=false;
+  if(tF>0){tF-=dt;const E=MOLE[o.mod].ex;if(fogo.parent!==o.corpo)o.corpo.add(fogo);fogo.visible=tF>0;fogo.children.forEach((m,i)=>{const p=E[i%E.length],k=.55+Math.random()*.75;m.visible=i<E.length&&Math.random()<.85;m.position.set(p[0],p[1],p[2]);m.scale.set(.15*k*fF,.15*k*fF,.42*k*fF*(tF>.06?1:.5))})}else if(fogo.visible)fogo.visible=false;
   reflexo()}
  return r};
 const uT_=()=>uL.uT.value;
