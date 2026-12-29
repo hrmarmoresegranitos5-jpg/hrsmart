@@ -2,11 +2,12 @@
    VER acompanha o CACHE do sw.js (montar.js confere). */
 (function () {
   'use strict';
-  const VER = '107', PCL = window.PC_LOCAL, eq = !PCL || !!PCL.equipe;
+  const VER = '108', PCL = window.PC_LOCAL, eq = !PCL || !!PCL.equipe;
   if (location.protocol === 'file:') return;
   const i = location.pathname.indexOf('/pedidocerto'), kit = (i < 0 ? '/' : location.pathname.slice(0, i + 1)) + 'kit/', h = document.documentElement;
   const poe = (src, css) => new Promise(ok => { const e = document.createElement(css ? 'link' : 'script'); if (css) { e.rel = 'stylesheet'; e.href = src; } else e.src = src; e.onload = () => ok(true); e.onerror = () => ok(false); document.head.append(e); });
   const f = document.createElement('style'); f.textContent = `@font-face{font-family:Archivo;src:url(${kit}fontes/archivo.woff2) format('woff2');font-weight:100 900;font-display:swap}`; document.head.append(f);
+  if (typeof PALCO !== 'undefined' && PALCO) return;   // celular ou TV dentro da noite de exemplo
   if (!eq || window.SO_CARDAPIO || typeof SO_CARDAPIO !== 'undefined' && SO_CARDAPIO) return;   // o cliente no celular não baixa isto
   addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.kc2[role=button]')) { e.preventDefault(); e.target.click(); } });
   poe(kit + 'loja/loja.js?v=9').then(ok => {

@@ -74,8 +74,8 @@
   }
   function anda(t) {   // um passo da cozinha: o mais adiantado primeiro
     const l = S.pedidos.filter(p => p.ex && !p.fechado).sort((a, b) => a.em - b.em), muda = (p, de, para) => p.itens.forEach(i => { if (i.status === de) { regItem(i, para); i.status = para; } }), ond = p => p.tipo === 'mesa' ? mn(p.mesa) : 'Retirada';
-    for (const p of l) if (p.itens.some(i => i.status === 'pronto') && !p.itens.some(i => i.status === 'novo' || i.status === 'preparo') && t - Math.max(...p.itens.map(i => i.prontoEm || 0)) > 14 * SEG) {
-      if (p.tipo === 'mesa') { muda(p, 'pronto', 'entregue'); return `${ond(p)}: pedido entregue`; }
+    for (const p of l) if (p.itens.some(i => i.status === 'pronto') && !p.itens.some(i => i.status === 'novo' || i.status === 'preparo') && t - Math.max(...p.itens.map(i => i.prontoEm || 0)) > 14 * SEG && (p.tipo !== 'mesa' || p.itens.every(i => i.status !== 'pronto' || i.exv && t - (i.levaEm || 0) > 9 * SEG || t - (i.levaEm || i.prontoEm || 0) > 90 * SEG))) {
+      if (p.tipo === 'mesa') { const g = p.itens.map(i => i.leva).find(Boolean); muda(p, 'pronto', 'entregue'); return g ? `${g} entregou na ${ond(p)}` : `${ond(p)}: pedido entregue`; }
       p.itens.forEach(i => { if (vivo(i)) i.status = 'entregue'; }); p.etapa = 'entregue'; p.fechado = true; vende('vd' + p.id + 't' + p.em, 'delivery', '#' + p.id + ' ' + p.cliente.nome, t, [p], pedTotal(p), 0, totDel(p), '', p.pag); return 'Retirada entregue';
     }
     const fz = l.filter(p => p.itens.some(i => i.status === 'preparo')); for (const p of fz) p.itens.forEach(i => { if (i.status === 'preparo' && !i.iniEm) i.iniEm = t; });
@@ -96,8 +96,15 @@
     const m = l.filter(m => m.status === 'aberta' && soEx(m) && pedidosMesa(m).every(p => p.itens.every(i => i.status === 'entregue' || !vivo(i)))).sort((a, b) => a.abertaEm - b.abertaEm)[0]; if (!m) return ''; m.status = 'conta'; m.contaEm = t; return `${mn(m.n)} pediu a conta`;
   }
   function chama(t) {
-    S.chamados = S.chamados.filter(c => !(c.ex && c.ok && t - c.em > 2 * MINUTO)); const a = S.chamados.find(c => !c.ok && (c.ex || c.id === 'exc1') && !c.por && t - c.em > 40 * SEG); if (a) { a.ok = true; return ''; }
+    S.chamados = S.chamados.filter(c => !(c.ex && c.ok && t - c.em > 2 * MINUTO)); const a = S.chamados.find(c => !c.ok && c.id === 'exc1' && !c.por && t - c.em > 40 * SEG); if (a) { a.ok = true; return ''; }
     if (S.chamados.some(c => !c.ok && c.ex)) return ''; const m = sorte(S.mesas.filter(m => !m.cmd && m.status === 'aberta' && soEx(m))); if (!m) return ''; S.chamados.push({ id: 'ex' + t, ex: 1, mesa: m.n, tipo: 'garcom', em: t, ok: false }); return `${mn(m.n)} chamou o garçom`;
+  }
+  // o garçom toca em "Tô indo" antes de atender ou levar; se a pessoa tocou no lugar dele, o exemplo espera por ela
+  const nomeG = p => S.garcons.some(g => g.nome === p) ? p : (sorte(S.garcons) || {}).nome || '';
+  function garcons(t) {
+    for (const c of S.chamados) if (!c.ok && c.ex && !c.por && t - c.em > 9 * SEG) { const m = mesaByN(c.mesa); c.por = nomeG(m && m.garcom); c.indo = t; c.exv = 1; return `${c.por} está indo à ${mn(c.mesa)}`; } else if (!c.ok && c.ex && c.exv && t - c.indo > 12 * SEG) { c.ok = true; c.fim = t; return `${c.por} atendeu a ${mn(c.mesa)}`; }
+    for (const p of S.pedidos) if (p.ex && p.tipo === 'mesa' && !p.fechado) { const l = p.itens.filter(i => i.status === 'pronto' && !i.leva); if (l.length && !p.itens.some(i => i.status === 'novo' || i.status === 'preparo') && t - Math.max(...l.map(i => i.prontoEm || 0)) > 8 * SEG) { const m = mesaByN(p.mesa), g = nomeG(m && m.garcom); l.forEach(i => { i.leva = g; i.levaEm = t; i.exv = 1; }); return `${g} está levando o pedido da ${mn(p.mesa)}`; } }
+    return '';
   }
   function vivoPasso() {
     const t = Date.now(); if (parado || document.hidden || pcIndo || NUV && PCNuvem.espera() || !S.exemploEm) return;
@@ -105,13 +112,13 @@
     if (S.exVivo && S.exVivo.q !== EU && t - S.exVivo.em < 15 * SEG && t >= S.exVivo.em) return diz('Movimento ao vivo no outro aparelho');   // dois aparelhos do dono abertos: só um faz o movimento
     if (t - S.exemploEm > 8 * HORA) return noite();
     passo++; const old = JSON.parse(JSON.stringify({ ...S, vendas: [] })), fila = S.pedidos.filter(p => p.ex && !p.fechado && p.itens.some(i => i.status === 'novo' || i.status === 'preparo')).length, l = [];
-    l.push(anda(t)); if (fila < 4 || passo % 3 === 0 && fila < 8) l.push(pedidoNovo(t)); if (passo % 4 === 0) l.push(paga(t) || pedeConta(t)); if (passo % 9 === 5) l.push(chama(t));
+    l.push(garcons(t)); l.push(anda(t)); if (fila < 4 || passo % 3 === 0 && fila < 8) l.push(pedidoNovo(t)); if (passo % 4 === 0) l.push(paga(t) || pedeConta(t)); if (passo % 9 === 5) l.push(chama(t));
     const f = l.filter(Boolean).pop(); if (!f) return;
     const velhos = S.pedidos.filter(p => p.ex && p.fechado).sort((a, b) => b.em - a.em).slice(15); if (velhos.length) S.pedidos = S.pedidos.filter(p => !velhos.includes(p));
     S.exVivo = { q: EU, em: t }; const nums = () => [...document.querySelectorAll('.kc2 b,.atal b')].map(e => e.textContent), antes = nums(), y = scrollY;
     window._deFora = 1; try { save(); } finally { window._deFora = 0; } if (scrollY !== y) scrollTo(0, y);
     document.querySelectorAll('.kc2 b,.atal b').forEach((e, i) => { if (antes[i] && antes[i] !== e.textContent) e.classList.add('ex-mudou'); });
-    try { chegou(old); } catch (e) { console.warn(e); } diz(f);
+    try { if (!document.documentElement.classList.contains('no-palco')) chegou(old); } catch (e) { console.warn(e); } if (window.PCPalco) l.filter(Boolean).forEach(PCPalco.diz); diz(f);
   }
   function diz(x) { frase = x; const e = document.getElementById('exF'); if (e && e.textContent !== x) e.textContent = x; }
 
@@ -135,7 +142,8 @@
   }
   addEventListener('load', () => {
     if (typeof S !== 'object' || !S || !PC || !PC.treino && (NUV || !S.exemplo)) return; S.exemplo = 1;
-    if (!PC.notebook && !PC.treino) return; quadro();   // no celular o quadro some pelo tamanho; a noite entra em qualquer janela (a do Windows abre pequena na primeira vez)
+    if (typeof PALCO !== 'undefined' && PALCO) return;   // celular ou TV dentro do palco: só mostra, quem faz o movimento é a tela de fora
+    if (!PC.notebook && !PC.treino) return; quadro(); { const p = document.createElement('script'); p.src = 'palco.js?v=1'; document.head.append(p); }   // no celular o quadro some pelo tamanho; a noite entra em qualquer janela (a do Windows abre pequena na primeira vez)
     ['pointerdown', 'pointermove', 'keydown', 'touchstart'].forEach(k => addEventListener(k, () => { mexeu = Date.now(); }, { passive: true })); setInterval(vivoPasso, PASSO);
     if (!S.exemploEm || !S.exPin || Date.now() - S.exemploEm > 5 * HORA) { const w = setInterval(() => { if (pcIndo || NUV && PCNuvem.espera()) return; clearInterval(w); noite(); }, 150); }   // aberto no dia seguinte: a noite recomeça, não fica com pedido de 20 horas
   });

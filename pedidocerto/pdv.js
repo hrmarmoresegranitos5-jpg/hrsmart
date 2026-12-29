@@ -4,8 +4,8 @@
 (function () {
   'use strict';
   const GUARDA = 'pc_pdv', $$ = s => document.querySelector(s), r2 = v => Math.round(v * 100) / 100, sem = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const D = ui.pdv = Object.assign({ cart: [], cat: '', q: '', esp: [], desc: 0, y: 0, falta: 0 }, (() => { try { return JSON.parse(sessionStorage.getItem(GUARDA)) || {}; } catch (e) { return {}; } })()); D.q = ''; D.cat = D.cat || 'top';
-  const guarda = () => { try { sessionStorage.setItem(GUARDA, JSON.stringify({ cart: D.cart, esp: D.esp, desc: D.desc })); } catch (e) { } };
+  const D = ui.pdv = Object.assign({ cart: [], cat: '', q: '', esp: [], desc: 0, y: 0, falta: 0 }, (() => { try { return JSON.parse(SS.getItem(GUARDA)) || {}; } catch (e) { return {}; } })()); D.q = ''; D.cat = D.cat || 'top';
+  const guarda = () => { try { SS.setItem(GUARDA, JSON.stringify({ cart: D.cart, esp: D.esp, desc: D.desc })); } catch (e) { } };
   const on = () => modOn('pdv'), aqui = () => on() && ui.view === 'caixa' && !ui.atd.on && cxAba() === 'venda', modal_ = () => $$('#modal').classList.contains('on');
   const sub = () => r2(D.cart.reduce((a, i) => a + itemTotal(i), 0)), desc = () => Math.min(D.desc || 0, sub()), total = () => r2(sub() - desc()), qtd = () => D.cart.reduce((a, i) => a + i.qtd, 0);
 
