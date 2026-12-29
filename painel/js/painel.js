@@ -4,7 +4,7 @@ import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCur
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=6';
-import { erros } from './erros.js?v=1';
+import { erros } from './erros.js?v=2';
 import { conversas } from './conversas.js?v=8';
 import { cerebro } from './cerebro.js?v=6';
 import { sextaNoPainel } from './sexta.js?v=2';

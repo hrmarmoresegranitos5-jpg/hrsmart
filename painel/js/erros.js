@@ -2,7 +2,7 @@
 // Não chega nome, telefone, valor nem texto digitado: só sistema, loja, arquivo, linha e tipo de aparelho.
 export function erros(C) {
   const { S, esc, I, DB, ACT, sheet, shTop, toast, render, API } = C, demo = () => DB.modo === 'demo';
-  const NOME = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', marmoraria: 'Marmoraria', atelie: 'Ateliê', fotos: 'Fotos na nuvem', unhas: 'Estúdio', celulares: 'Celulares', painel: 'Painel HR', sexta: 'Sexta-feira', pedidocerto: 'Pedido Certo' };
+  const NOME = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', marmoraria: 'Marmoraria', atelie: 'Ateliê', fotos: 'Fotos na nuvem', unhas: 'Estúdio', celulares: 'Celulares', painel: 'Painel HR', sexta: 'Sexta-feira', pedidocerto: 'Pedido Certo', provedor: 'Provedor' };
   const EX = [{ id: 'exemplo-1', a: 'mercadinho', n: 'TypeError', m: "Cannot read properties of null (reading 'preco')", f: 'mercadinho/js/app.js', fn: 'fechaVenda', l: 1204, c: 31, v: 88, p: 'mercadinho/js/app.js:1204:31 < mercadinho/js/app.js:310:9', j: ['Mercadinho Exemplo'], d: ['computador'], em: Date.now() - 72e5, ul: Date.now() - 36e5 }];
   const pede = async (rota, d = {}) => { const r = await fetch(API + '/erros/' + rota, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...d, idToken: await DB.token() }) }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'HTTP ' + r.status); return j; };
   const dh = t => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '');

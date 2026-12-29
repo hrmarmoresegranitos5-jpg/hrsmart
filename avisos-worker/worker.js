@@ -280,7 +280,7 @@ async function conversa(req, env, rota, res, cors) {
 
 // ---------- Erros dos sistemas (kit/erros/erros.js) ----------
 // Qualquer um pode chamar /erro, então nada é aceito como veio: sistema de uma lista, arquivo e mensagem só no formato esperado, e teto por dia (o KV grátis tem 1.000 gravações).
-const ER_APP = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', marmoraria: 'Marmoraria', atelie: 'Ateliê', fotos: 'Fotos na nuvem', unhas: 'Estúdio', celulares: 'Celulares', painel: 'Painel HR', sexta: 'Sexta-feira', pedidocerto: 'Pedido Certo' };
+const ER_APP = { barbearia: 'Barbearia', mercadinho: 'Mercadinho', marmoraria: 'Marmoraria', atelie: 'Ateliê', fotos: 'Fotos na nuvem', unhas: 'Estúdio', celulares: 'Celulares', painel: 'Painel HR', sexta: 'Sexta-feira', pedidocerto: 'Pedido Certo', provedor: 'Provedor' };
 const ER_ORIGEM = /^https:\/\/([a-z0-9-]+\.)?hrsmart\.app\.br$|^https:\/\/hrmarmoresegranitos5-jpg\.github\.io$/, ER_NOVOS = 40, ER_PUSH = 5, ER_TTL = 30 * 86400, ER_APAR = ['iPhone', 'Android', 'computador', 'programa Windows'];
 const erIp = new Map(), erDia = t => new Date(t - 3 * 3600e3).toISOString().slice(0, 10), erHora = t => new Date(t - 3 * 3600e3).getUTCHours();
 function erLimpa(b) {
