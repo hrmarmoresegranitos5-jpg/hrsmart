@@ -1,0 +1,9 @@
+// Quanto custa cada mudança no servidor conforme a noite cresce (dados inventados, sem rede). Uso: node teste/capacidade.mjs
+const {visao}=await import('../regras.js'); const n=(await import('../../pedidocerto/nuvem.js')).default; const {dif,vazio,aplica}=n;
+const prod=[...Array(70)].map((_,i)=>({id:'p'+i,nome:'Produto '+i,cat:'c',preco:10,grupos:[],desc:'descricao do produto aqui',removiveis:[]}));
+const it=i=>({id:'i'+i,pid:'p'+i%70,nome:'Produto '+i%70,qtd:1,unit:10,status:'entregue',setor:'bar',adds:[],rem:[],em:Date.now()});
+function monta(clientes,mesas){const t=Date.now(),ped=clientes*2; return {loja:{nome:'B',modulos:{}},produtos:prod,mesas:[...Array(mesas)].map((_,i)=>({n:i+1,codigo:'c'+i,status:'aberta',abertaEm:t-1e6,pags:[]})),chamados:[],espera:[],fones:[...Array(clientes)].map((_,i)=>({id:'f'+i,cli:'k'+i,mesa:i%mesas+1,ab:t-1e6})),garcons:[],
+ pedidos:[...Array(ped)].map((_,i)=>({id:i+1,tipo:'mesa',mesa:i%mesas+1,cliId:'k'+i%clientes,cli:'k'+i%clientes,em:t,origem:'cliente',itens:[it(i),it(i+1)],fechado:i<ped*.8})),vendas:[...Array(Math.round(clientes*.8))].map((_,i)=>({id:'v'+i,em:t,total:50,pags:[{forma:'Pix',valor:50}],tipo:'mesa'})),cupons:[],registro:[]};}
+for(const [cl,lig] of [[300,150],[1000,500],[5000,1500],[5000,3000]]){const S=monta(cl,Math.max(20,Math.round(cl/8))),N={...S,pedidos:[...S.pedidos,{id:9e6,tipo:'mesa',mesa:3,cli:'k2',cliId:'k2',em:Date.now(),origem:'x',itens:[it(1)]}]};
+ let t=performance.now();const d=dif(S,N);const a=performance.now()-t;t=performance.now();let b=0;for(let i=0;i<lig;i++){const c={cli:'k'+i,mesa:'c'+i%S.mesas.length};b+=JSON.stringify(dif(visao(S,c),visao(N,c))).length;}const v=performance.now()-t;
+ console.log(`${cl} clientes, ${lig} ligados | loja ${(JSON.stringify(S).length/1e6).toFixed(1)} MB | comparar ${a.toFixed(0)} ms | avisar todos ${v.toFixed(0)} ms por mudança`);}
