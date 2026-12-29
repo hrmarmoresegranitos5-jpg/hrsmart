@@ -12,7 +12,7 @@ corpo='''
       T=[('Venda',"ui.cx.aba='venda';setView('caixa')"),('Pedidos',"ui.cx.aba='pedidos';setView('caixa')"),('Mesas e contas',"ui.cx.aba='contas';ui.cx.sel='m2';setView('caixa')"),('Garçom',"ui.gar.user='Ana';setView('garcom')"),('Cozinha',"setView('cozinha')")]+[('Dono '+k,f"SS.setItem('pc_dono','1');ui.pn.tab='{k}';ui.view='painel';render()") for k in ['inicio','pedidos','relatorios','cardapio','estoque','mesas','celular','entregadores','clientes','loja','registro']]
       tudo=[];pos=[]
       for i,(t,js) in enumerate(T):
-        await d.evaluate(js);await d.evaluate('scrollTo(0,0)');await d.wait_for_timeout(400);r=await d.evaluate(MED);tudo+=[(t,r)] if r else [];await f(d,f'bt{L}-{i:02d}')
+        await d.evaluate(js);await d.evaluate("S.chamados.some(c=>!c.ok&&c.mesa===3)||(S.chamados.push({id:'btq'+Date.now(),mesa:3,tipo:'garcom',em:Date.now(),ok:false}),save())");await d.evaluate('scrollTo(0,0)');await d.wait_for_timeout(400);r=await d.evaluate(MED);tudo+=[(t,r)] if r else [];await f(d,f'bt{L}-{i:02d}')
         if i<3:pos.append(await d.evaluate("JSON.stringify([...document.querySelectorAll('.pv-topo .chip,.pv-topo .pv-ac .btn')].map(b=>{const r=b.getBoundingClientRect();return[b.textContent.trim(),Math.round(r.left/4),Math.round(r.top/4)]}))"))
       ok(f'{nome}: {len(T)} telas, botões no lugar',not tudo or tudo);ok(f'{nome}: topo do Caixa igual nas 3 abas',len(set(pos))==1 or pos)
       if luz:ok(f'{nome}: luzes não passam por cima de botão',await d.evaluate("(()=>{setView('caixa');const l=document.querySelector('.hrn-luzes');if(!l)return 'sem luzes';return document.querySelector('.pv-topo .chip').getBoundingClientRect().top>=20})()"))
