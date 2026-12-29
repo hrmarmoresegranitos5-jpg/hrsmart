@@ -6,6 +6,7 @@ import { durBase, durServ,
 } from './core.js?v=178';
 import { qrSvg } from './qr.js?v=115';
 import { lerFolga, frasesAviso, diaTxt, parteTxt } from './folga.js?v=1';
+import { figurinha } from './figurinhas.js?v=1';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -3994,7 +3995,7 @@ function vInbox() {
 }
 function chatHtml(c) {
   const st = ST_CONV[c.status] || ST_CONV.bot, cl = clienteDaConv(c);
-  const ms = (c.msgs || []).map(m => `<div class="zm ${m.de === 'cli' ? 'in' : 'out'} ${m.de}"><div class="zb">${m.de === 'eq' ? `<i class="zq">${esc(m.por || 'Equipe')}</i>` : m.de === 'bot' || m.de === 'auto' ? `<i class="zq">Automático${m.auto ? ' · ' + esc(m.auto) : ''}</i>` : m.audio ? `<i class="zq">Áudio${m.audio > 1 ? ` · ${m.audio}s` : ''} · transcrito</i>` : m.audioErro ? `<i class="zq">Áudio não transcrito · ${esc(m.audioErro)}</i>` : ''}${m.cita ? `<span class="zcita">${esc(m.cita.audio ? 'Áudio: ' + m.cita.t : m.cita.t)}</span>` : ''}${esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}<span class="zh">${hmISO(m.em)}</span></div></div>`).join('');
+  const ms = (c.msgs || []).map(m => `<div class="zm ${m.de === 'cli' ? 'in' : 'out'} ${m.de}"><div class="zb">${m.de === 'eq' ? `<i class="zq">${esc(m.por || 'Equipe')}</i>` : m.de === 'bot' || m.de === 'auto' ? `<i class="zq">Automático${m.auto ? ' · ' + esc(m.auto) : ''}</i>` : m.audio ? `<i class="zq">Áudio${m.audio > 1 ? ` · ${m.audio}s` : ''} · transcrito</i>` : m.audioErro ? `<i class="zq">Áudio não transcrito · ${esc(m.audioErro)}</i>` : ''}${m.cita ? `<span class="zcita">${esc(m.cita.audio ? 'Áudio: ' + m.cita.t : m.cita.t)}</span>` : ''}${esc(m.t).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}${m.fig && m.t !== '[figurinha]' ? '<br><i class="zq">+ figurinha</i>' : ''}<span class="zh">${hmISO(m.em)}</span></div></div>`).join('');
   // cabeçalho limpo: nome + uma linha de informação; as ações ficam no botão ⋯
   const prox = cl && S.ags.filter(a => a.clienteId === cl.id && a.data >= hoje() && ['confirmado', 'pendente'].includes(a.status)).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))[0];
   const info = cl ? [prox ? `marcado ${prox.data === hoje() ? 'hoje' : dataCurta(prox.data)} ${prox.hora}` : '', `${cl.visitas || 0} visitas`].filter(Boolean).join(' · ') : 'Contato novo';
@@ -4635,13 +4636,15 @@ async function trataZap(m) {
     avisaCelZap(id, nome, m.t);
     return z.ok(m.id);
   }
-  const tudo = [...(m.antes || []).map(x => String(x.t || '').trim()), String(m.t || '').trim()], texto = tudo.filter((x, i) => x && tudo.indexOf(x) === i).join(tudo.length > 1 ? ', ' : '').replace(/([?!.]), /g, '$1 ');
+  const tudo = [...(m.antes || []).map(x => String(x.t || '').trim()), String(m.t || '').trim()], comTexto = tudo.some(x => x && !/^\[figurinha\]$/.test(x)), texto = tudo.filter((x, i) => x && tudo.indexOf(x) === i && !(comTexto && x === '[figurinha]')).join(tudo.length > 1 ? ', ' : '').replace(/([?!.]), /g, '$1 ');
   const r = await rodaAssistente(c, texto, { tel, nome: m.nome || nome, cliNome: cli?.nome || '', jid: m.jid });
   for (const x of r.resp) {
     const bt = x.bt?.map(o => ({ t: opT(o), d: opD(o) })) || null, comBt = !!bt && botoesZap(); ZAP_RESP.add(m.id);
-    const res = await z.enviar({ jid: m.jid, tel, t: semEmoji(comBt ? x.t : textoOpcoes(x.t, bt)), digitando: true, ...(comBt ? { bt, titulo: x.titulo || 'Ver opções' } : {}) });
-    msgs.push({ de: 'bot', t: semEmoji(textoOpcoes(x.t, bt)), em: new Date().toISOString(), ...(res?.botoes ? { botoes: 1 } : {}), ...(res?.ok ? {} : { erro: res?.erro || 'não saiu' }) });
+    const fig = /^\*?(horário )?confirmado\b/i.test(x.t) ? await figPara('marcado', { msgs }) : '';
+    const res = await z.enviar({ jid: m.jid, tel, t: semEmoji(comBt ? x.t : textoOpcoes(x.t, bt)), digitando: true, ...(comBt ? { bt, titulo: x.titulo || 'Ver opções' } : {}), ...(fig ? { fig } : {}) });
+    msgs.push({ de: 'bot', t: semEmoji(textoOpcoes(x.t, bt)), em: new Date().toISOString(), ...(res?.fig ? { fig: 'marcado' } : {}), ...(res?.botoes ? { botoes: 1 } : {}), ...(res?.ok ? {} : { erro: res?.erro || 'não saiu' }) });
   }
+  if (r.fig) { const fig = await figPara(r.fig, { msgs }), res = fig ? await z.enviar({ jid: m.jid, tel, t: '', fig }) : null; if (res?.fig) msgs.push({ de: 'bot', t: '[figurinha]', em: new Date().toISOString(), fig: r.fig }); }
   await DB.set('conversas', id, { ...base, msgs: msgs.slice(-300), status: r.handoff ? 'humano' : 'bot', naoLidas: r.handoff ? (c?.naoLidas || 0) + 1 : 0, motivo: r.handoff || '', bot: r.bot, ultimaEm: new Date().toISOString(), ...(r.handoff ? { pausada: true, pausadaPor: nomeZap(), pausadaEm: new Date().toISOString() } : {}) });
   if (r.duvida && !r.handoff) await guardaDuvida(id, nome, r.duvida, m.id ? { id: m.id, t: String(m.t || '').slice(0, 500), ...(ouvido ? { audio: ouvido } : {}) } : null);
   if (r.handoff) avisaCelZap(id, nome, m.t, r.handoff);
@@ -4697,6 +4700,12 @@ async function rodaAssistente(c, txt, real) {
       if (soCerto(t)) { W.ia = null; W.etapa = 'inicio'; W.d = { linkOfer: true }; return { resp: [], handoff: '', aviso: '', bot: limpaJ({ etapa: 'inicio', d: W.d, opts: null, fila: null, ia: null }) }; }
       if (soObrigado(t)) r = /^eu que agradeco/.test(norm(ultFala)) ? [] : [{ t: 'Eu que agradeço! Qualquer coisa, é só me chamar.' }];
     }
+    // figurinha não é pedido: não chama o atendente nem repete pergunta (Hangel, 29/12/2026)
+    if (!r && /^\[figurinha\]$/i.test(t)) {
+      const espera = !primeira && (/\?/.test(ultFala) || PASSOS.includes(W.etapa)); // ela tinha perguntado algo
+      if (!primeira) return { resp: espera ? [{ t: 'Não consigo entender figurinha. Pode me responder por escrito, por favor?' }] : [], fig: espera ? '' : 'regua', handoff: '', aviso: '', bot: c?.bot || null };
+      r = [];
+    }
     const midia = /^\[(áudio|audio|foto|vídeo|video|figurinha|arquivo|contato|localização|localizacao)\]$/i.test(t);
     if (!r && !midia && !nOpc && !PASSOS.includes(W.etapa)) r = await remarcaFolga(t);
     if (!r && !midia) r = respMeuHorario(t);
@@ -4729,14 +4738,30 @@ async function enviaPendentesZap() {
     await DB.set('conversas', c.id, { msgs: (atual.msgs || []).map(x => x.de === 'eq' && x.em === msg.em ? { ...x, env: res?.ok ? 'ok' : 'erro', ...(res?.ok ? {} : { erro: res?.erro || '' }) } : x) });
   }
 }
+// ---- FIGURINHAS (Hangel, 29/12/2026): horário marcado, muito obrigada e tá na régua. Desligadas até o dono ligar.
+// Só no programa que sabe mandar (1.8+), junto do texto, e cada uma no máximo 1 vez em 12 h por cliente.
+const figLigada = () => S.bar.assistente?.figurinhas === true && !!window.desktop?.zap?.figurinhas;
+async function figPara(tipo, c) {
+  if (!figLigada()) return '';
+  if ((c?.msgs || []).some(x => x.fig === tipo && Date.now() - Date.parse(x.em) < 12 * 3600e3)) return '';
+  return figurinha(tipo, { logo: S.bar.logo || '', nome: S.bar.nome });
+}
+const FIG_AUTO = { confirmaSite: 'marcado', obrigada: 'obrigada' };
+// o cliente acabou de receber a confirmação com essa hora (menos de 70 min antes do corte): o lembrete seria repetido
+function jaAvisadoAgora(a) {
+  const ini = new Date(`${a.data}T${a.hora}:00`).getTime(), perto = em => { const e = Date.parse(em || ''); return e > ini - 70 * 60e3 && e <= Date.now(); };
+  if (perto(a.criadoEm) || perto(a.zapConfirmou)) return true;
+  return (convDoTel(telLimpo(a.clienteTel))?.msgs || []).some(x => x.de === 'bot' && x.auto !== 'lembrete' && perto(x.em) && /confirmado|marcado|mudei/i.test(x.t || '') && String(x.t).includes(a.hora));
+}
 // mensagem automática (lembrete/aviso) que também fica na conversa
 async function zapAuto(tel, nome, t0, auto, bt = null) {
   const z = window.desktop.zap, tl = telLimpo(tel); if (!tl) return false;
   if (biaPausada(convDoTel(tl))) return false; // a equipe assumiu este cliente: nada automático
   const comBt = !!bt?.length && botoesZap(), t = semEmoji(textoOpcoes(t0, bt));
-  const res = await z.enviar({ tel: tl, tipo: auto === 'fidelidade' ? 'recado' : 'aviso', t: comBt ? semEmoji(t0) : t, ...(comBt ? { bt, titulo: 'Responder' } : {}) }); if (!res?.ok) return false;
+  const nomeFig = FIG_AUTO[auto], fig = nomeFig ? await figPara(nomeFig, convDoTel(tl)) : '';
+  const res = await z.enviar({ ...(fig ? { fig } : {}), tel: tl, tipo: auto === 'fidelidade' ? 'recado' : 'aviso', t: comBt ? semEmoji(t0) : t, ...(comBt ? { bt, titulo: 'Responder' } : {}) }); if (!res?.ok) return false;
   const c = convDoTel(tl), em = new Date().toISOString();
-  await DB.set('conversas', c?.id || 'wa' + tl, { nome: c?.nome || nome || 'Cliente', tel: tl, msgs: [...(c?.msgs || []), { de: 'bot', t, em, auto }].slice(-300), status: c?.status || 'bot', naoLidas: c?.naoLidas || 0, ultimaEm: em });
+  await DB.set('conversas', c?.id || 'wa' + tl, { nome: c?.nome || nome || 'Cliente', tel: tl, msgs: [...(c?.msgs || []), { de: 'bot', t, em, auto, ...(res.fig ? { fig: nomeFig } : {}) }].slice(-300), status: c?.status || 'bot', naoLidas: c?.naoLidas || 0, ultimaEm: em });
   return true;
 }
 // Terminou e pagou (Receber): a Bia agradece uma vez. Liga e desliga em WhatsApp › Agradecer depois do corte.
@@ -4769,7 +4794,7 @@ async function avisosZap() {
   for (const a of S.ags) {
     if (naFolga(a)) continue; // o dono avisou que não atende nessa hora: não manda "te esperamos"
     if (a.data !== H || a.status !== 'confirmado' || a.lembreteZap || !a.clienteTel || (a.origem !== 'whatsapp' && a.origem !== 'online')) continue;
-    const falta = toMin(a.hora) - agora; if (falta > 60 || falta < 10) continue;
+    const falta = toMin(a.hora) - agora; if (falta > 60 || falta < 10 || jaAvisadoAgora(a)) continue;
     if (await zapAuto(a.clienteTel, a.clienteNome, `Oi, ${prim(a.clienteNome)}! Lembrete: hoje às *${a.hora}* com ${curto(barb(a.barbeiroId).nome)}. Te esperamos.`, 'lembrete')) await DB.set('agendamentos', a.id, { lembreteZap: new Date().toISOString() });
   }
   await avisosFila(agora);
@@ -4853,7 +4878,7 @@ function protecaoZap(ab) {
 function zapCard() {
   if (zapGrava() && !ZAP.on) return '';
   const e = ZAP.on ? ZAP.st : null, b = S.bar.zap || {}, num = (e?.numero || b.numero) ? telBonito(e?.numero || b.numero) : '';
-  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>${assistenteLigada() ? esc(nomeZap()) + (S.bar.assistente?.sempre ? ' ligada 24 horas' : ' ligada hoje') : 'Ligar ' + esc(nomeZap()) + ' hoje'}</b> · responde, marca horário e coloca na fila. ${S.bar.assistente?.sempre ? 'Fica ligada todo dia, inclusive domingo.' : 'Desliga sozinha no fim do dia.'} Em cada conversa dá pra desligar só para aquele cliente.</span></label><label class="zc-sw"><input type="checkbox" data-act="zapSempre" ${S.bar.assistente?.sempre ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Atender 24 horas, todo dia</b> · ${esc(nomeZap())} não desliga no fim do dia${servidorVivo() ? ' (servidor na nuvem ligado ✅)' : ''}</span></label><label class="zc-sw"><input type="checkbox" data-act="zapAgradece" ${agradeceOn() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Agradecer depois do corte</b> · quando o corte é finalizado e recebido, ${esc(nomeZap())} manda "muito obrigada pela sua visita"</span></label>${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}<div class="zc-chips">${ZAP.on ? blocoIA() : ''}${blocoSaber()}</div>`;
+  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>${assistenteLigada() ? esc(nomeZap()) + (S.bar.assistente?.sempre ? ' ligada 24 horas' : ' ligada hoje') : 'Ligar ' + esc(nomeZap()) + ' hoje'}</b> · responde, marca horário e coloca na fila. ${S.bar.assistente?.sempre ? 'Fica ligada todo dia, inclusive domingo.' : 'Desliga sozinha no fim do dia.'} Em cada conversa dá pra desligar só para aquele cliente.</span></label><label class="zc-sw"><input type="checkbox" data-act="zapSempre" ${S.bar.assistente?.sempre ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Atender 24 horas, todo dia</b> · ${esc(nomeZap())} não desliga no fim do dia${servidorVivo() ? ' (servidor na nuvem ligado ✅)' : ''}</span></label><label class="zc-sw"><input type="checkbox" data-act="zapAgradece" ${agradeceOn() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Agradecer depois do corte</b> · quando o corte é finalizado e recebido, ${esc(nomeZap())} manda "muito obrigada pela sua visita"</span></label>${ZAP.on && !window.desktop?.zap?.figurinhas ? '' : `<label class="zc-sw"><input type="checkbox" data-act="zapFig" ${S.bar.assistente?.figurinhas === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Mandar figurinhas</b> · com a logo da barbearia, junto da confirmação do horário e do agradecimento, e quando o cliente manda uma figurinha. <button type="button" class="lk" data-act="zapVerFig">Ver as figurinhas</button></span></label>`}${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}<div class="zc-chips">${ZAP.on ? blocoIA() : ''}${blocoSaber()}</div>`;
   let corpo;
   if (ZAP.on) {
     if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>Deixe este programa aberto pra assistente responder na hora</small></div><button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div>${protecaoZap(e.ab)}<div class="zc-ops">${assist}</div>`;
@@ -4871,6 +4896,12 @@ function pintaZapCard() { const el = $('#zapCard'); if (el) { const t = document
 ACT.zapLigar = async el => { el.disabled = true; ZAP.st = { st: 'abrindo' }; pintaZapCard(); try { ZAP.st = await window.desktop.zap.ligar(); } catch (e) { ZAP.st = { st: 'erro', motivo: e.message }; } pintaZapCard(); };
 ACT.zapDesligar = async () => { if (!await pergunta('Desconectar o WhatsApp deste programa? As mensagens param de chegar no sistema até conectar de novo.', 'Desconectar', 'Voltar')) return; ZAP.st = await window.desktop.zap.desligar(); publicaZap(); pintaZapCard(); };
 ACT.zapBotoes = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), botoes: el.checked } }); toast(el.checked ? 'Opções em botões ligadas' : 'Opções com números (1, 2, 3…)', 'ok'); };
+ACT.zapFig = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), figurinhas: el.checked } }); toast(el.checked ? `${nomeZap()} vai mandar figurinhas` : 'Figurinhas desligadas', 'ok'); };
+ACT.zapVerFig = async () => {
+  const L = [['marcado', 'Quando confirma o horário'], ['obrigada', 'Depois do corte'], ['regua', 'Quando o cliente manda figurinha']];
+  const us = await Promise.all(L.map(([k]) => figurinha(k, { logo: S.bar.logo || '', nome: S.bar.nome })));
+  sheet(`${sh('Figurinhas', 'O cliente recebe assim no WhatsApp')}<div class="fig-ver">${L.map(([, t], i) => `<figure>${us[i] ? `<img src="${us[i]}" alt="">` : '<span class="muted">Não abriu. Confira a internet.</span>'}<figcaption>${t}</figcaption></figure>`).join('')}</div><p class="muted">São feitas com a logo que está em Ajustes. Cada uma vai no máximo uma vez em 12 horas para o mesmo cliente.</p>`);
+};
 ACT.zapAgradece = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), agradece: el.checked } }); toast(el.checked ? `${nomeZap()} vai agradecer depois de cada corte` : 'Agradecimento desligado', 'ok'); };
 ACT.zapSempre = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), sempre: el.checked, ligada: el.checked ? true : (S.bar.assistente?.ligada ?? true), ligadaDia: diaLocal() } }); toast(el.checked ? `${nomeZap()} vai atender 24 horas, todo dia` : `${nomeZap()} volta a desligar no fim do dia`, 'ok'); };
 ACT.zapAssist = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), ligada: el.checked, ligadaDia: el.checked ? diaLocal() : '' } }); toast(el.checked ? `${nomeZap()} ligada até o fim do dia` : `${nomeZap()} desligada: a equipe responde tudo`, 'ok'); };
