@@ -9,7 +9,7 @@ const total = it => r2((it.preco + it.adics.reduce((a, x) => a + x.preco, 0)) * 
 export const totalPedido = p => Math.max(0, r2(p.itens.reduce((a, i) => a + (i.status === 'cancelado' ? 0 : total(i)), 0) + (p.taxa || 0) - (p.desc || 0)));
 
 /* ---------- ver ---------- */
-const LOJA_FORA = ['hrChave', 'hrBid', 'hrPedidos'], IGUAIS = ['marca', 'setores', 'bairros', 'tempos', 'planos', 'marmDia', 'brasa', 'v2', 'v3', 'monteV', 'ramoV', 'churrV', 'seq'];
+const LOJA_FORA = ['hrChave', 'hrBid', 'hrPedidos', 'atend'], IGUAIS = ['marca', 'setores', 'bairros', 'tempos', 'planos', 'marmDia', 'brasa', 'v2', 'v3', 'monteV', 'ramoV', 'churrV', 'seq'];
 const memo = new WeakMap(), so1 = (o, f) => { if (!obj(o) && !Array.isArray(o)) return o; let r = memo.get(o); if (!r) memo.set(o, r = f(o)); return r; };
 const meuPedido = p => so1(p, ({ cli, ab, ...r }) => r);
 // o primeiro pedido de cada celular espera a equipe confirmar que a pessoa está na mesa; vale até a mesa fechar
@@ -192,11 +192,13 @@ export function aplicaCliente(S, d, c, agora = Date.now()) {
 }
 
 /* Aparelho da equipe não troca o que mexe com dinheiro ou senha: só o aparelho do dono */
-const SO_DONO = ['donoH', 'donoPin', 'cupons', 'bairros', 'planos'], LOJA_DONO = ['pixChave', 'pixNome', 'pixCidade', 'hrChave', 'hrBid'];
+const SO_DONO = ['donoH', 'donoPin', 'cupons', 'bairros', 'planos'], LOJA_DONO = ['pixChave', 'pixNome', 'pixCidade', 'hrChave', 'hrBid', 'atend'];
 export function protege(atual, novo, papel) {
   if (papel === 'dono') return novo; const r = { ...novo };
   for (const k of SO_DONO) if (k in atual) r[k] = atual[k]; else delete r[k];
   r.loja = { ...r.loja }; for (const k of LOJA_DONO) if (k in atual.loja) r.loja[k] = atual.loja[k]; else delete r.loja[k];
+  // o que já foi avisado ao dono ninguém da equipe apaga nem marca como conferido
+  const ja = L(atual.mudancas), tem = new Set(ja.map(m => m.id)); if (ja.length || L(novo.mudancas).length) r.mudancas = [...ja, ...L(novo.mudancas).filter(m => m && !tem.has(m.id)).map(({ ok, ...m }) => m)].slice(-300);
   return r;
 }
 /* Guarda o histórico velho fora do estado que os celulares carregam */

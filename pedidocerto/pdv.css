@@ -27,7 +27,7 @@
   .pv-g{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) minmax(320px,30%);grid-template-rows:minmax(0,1fr)}.pv-e1{display:flex;flex-direction:column;min-height:0}.pv-gr{flex:1;min-height:0;overflow:auto;padding:2px 4px 8px 2px}
   .pv-k{display:flex;gap:6px;margin-top:10px}.pv-k button{flex:1 1 0;min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 6px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx);font:600 13px/1.1 inherit;font-family:inherit;cursor:pointer}
 }
-@media (max-width:899px){.pv-ac{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}.pv-ac .btn{flex:none}.pdv kbd{display:none}.pv-gr{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.pv-cp{scroll-margin-bottom:110px}.pv-m:not([hidden]):not(.fora){display:flex;justify-content:space-between;align-items:center;position:sticky;bottom:calc(96px + env(safe-area-inset-bottom));z-index:20;width:100%;min-height:54px;margin-top:10px;font-size:17px}.pv-u{grid-template-columns:1fr auto}}
+@media (max-width:899px){.pv-ac{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}.pv-ac .btn{flex:none}.pdv kbd,#mbox kbd{display:none}.pv-gr{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.pv-cp{scroll-margin-bottom:110px}.pv-m:not([hidden]):not(.fora){display:flex;justify-content:space-between;align-items:center;position:sticky;bottom:calc(96px + env(safe-area-inset-bottom));z-index:20;width:100%;min-height:54px;margin-top:10px;font-size:17px}.pv-u{grid-template-columns:1fr auto}}
 html.pc-marca body #app .pv-p,html body #app .pv-p{min-height:160px}
 html .pv-s input#pdvQ{background:none!important;border:0!important;box-shadow:none!important;min-height:44px}
 @media (min-width:900px){.pv-c{flex-wrap:wrap;gap:6px;overflow:visible}.pv-c .chip{padding:0 12px;font-size:13.5px}.pv-ac .btn{padding:0 11px;font-size:13.5px}.pv-topo{gap:8px}}
@@ -47,3 +47,6 @@ html.hrp #demo button[data-v=painel]{order:30!important}html.hrp #demo #phIr{ord
 /* caixa e ajuda dividem a mesma linha no notebook: sobra mais altura para os produtos */
 .pv-li{display:grid;gap:10px;margin-bottom:10px}.pv-li:empty{display:none}.pv-li>*{margin:0!important}
 @media(min-width:900px){.pv-li{flex:none;grid-template-columns:1.35fr 1fr;align-items:stretch}.pv-li>:only-child,.pv-li .aj-smart.aberto{grid-column:1/-1}.pv-li .cxf{flex-wrap:nowrap}.pv-li .cxf>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* aviso de sem internet: abre espaço, nunca fica por cima dos botões */
+html.semnet #app{padding-top:calc(var(--semnet,50px) + 16px)}html.semnet .wrap.pdv{padding-top:4px}
+@media (min-width:900px){html.semnet body.pc-sis #pcoff{left:222px}html.semnet .wrap.pdv{height:calc(100dvh - var(--semnet,50px) - 16px)}}

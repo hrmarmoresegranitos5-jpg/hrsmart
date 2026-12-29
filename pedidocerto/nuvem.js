@@ -107,7 +107,7 @@
         if (d && vazio(d)) break;
         const cheio = !b || inteiro, corpo = cheio ? { estado: meu, baseEstado: b } : { base: ver, dif: d };
         const r = await fetch('api/estado', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
-        if (r.status === 401) { aviso('Este aparelho foi desconectado da loja. Peça um novo link ao dono.'); return; }
+        if (r.status === 401) { if (temCofre) caches.delete(COFRE).catch(() => { }); aviso('Este aparelho foi desconectado da loja. Peça um novo link ao dono.'); return; }
         const j = await r.json().catch(() => ({}));
         if (r.status === 409 && j.semBase && !inteiro) { inteiro = true; sujo = true; continue; }
         inteiro = false;
@@ -120,7 +120,7 @@
       } while (sujo);
     } catch (e) {
       falhas++; guarda();
-      aviso(SEM ? SEM + ' O que você fez vai sozinho quando voltar.' : eq ? 'Sem internet. O que você fizer fica guardado e vai sozinho quando voltar.' : 'Sem internet. Seu pedido ainda não chegou na loja. Vai sozinho quando voltar.');
+      aviso(SEM ? SEM + ' O que você fez vai sozinho quando voltar.' : eq ? SEMNET : 'Sem internet. Seu pedido ainda não chegou na loja. Vai sozinho quando voltar.');
       tentaT = setTimeout(enviar, Math.min(20000, 1500 * falhas));
     } finally { indo = false; if (!falhas && !sujo && visto > ver) puxar(); }
   }
@@ -135,7 +135,7 @@
     }
     try { ws = new WebSocket(new URL('api/ws?v=' + ver, location.href.split('#')[0]).href.replace(/^http/, 'ws')); } catch (e) { return religa(); }
     const w = ws;
-    w.onopen = () => { ultimoSinal = Date.now(); if (falhas) enviar(); };
+    w.onopen = () => { ultimoSinal = Date.now(); if (falhas) enviar(); else aviso(''); };
     w.onmessage = chegouAviso;
     w.onclose = () => { if (ws === w) religa(); };
   }
@@ -153,10 +153,28 @@
   addEventListener('online', () => { vezes = 0; liga(); if (falhas || sujo) enviar(); else puxar(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { vezes = 0; liga(); if (falhas) enviar(); else puxar(); } });
   function aviso(t) {
-    let el = document.getElementById('pcoff'); if (!t) { if (el) el.style.display = 'none'; return; }
+    let el = document.getElementById('pcoff'); if (!t && eq && !PCL.local && !navigator.onLine) t = SEMNET; const abre = v => { if (eq) { document.documentElement.classList.toggle('semnet', v); if (v) document.documentElement.style.setProperty('--semnet', el.offsetHeight + 'px'); } }; if (!t) { if (el) el.style.display = 'none'; abre(false); return; }
     if (!el) { el = document.createElement('div'); el.id = 'pcoff'; el.className = 'noprint'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-    el.textContent = t; el.style.display = 'block';
+    el.textContent = t; el.style.display = 'block'; abre(true);
   }
+
+  /* aparelho da equipe abre sem internet (equipe-sw.js): guarda a última cópia da loja, a tela e as fotos */
+  const SEMNET = 'Sem internet. Continue vendendo aqui: vai tudo sozinho quando voltar. Avise a cozinha de viva voz.';
+  const COFRE = 'hrequipe:' + new URL('./', location.href).pathname, temCofre = eq && !(typeof PALCO !== 'undefined' && PALCO) && !PCL.local && 'serviceWorker' in navigator && 'caches' in window;
+  let cofreVer = -1; const cofre = async () => { if (!temCofre || !base || ver === cofreVer) return; const v = cofreVer = ver; try { const c = await caches.open(COFRE); await c.put('./__estado', new Response(`{"ver":${v},"estado":${base}}`)); } catch (e) { cofreVer = -1; } };
+  async function guardaPecas() {
+    try {
+      const c = await caches.open(COFRE); if (!await c.match('./__tela')) { const r = await fetch('./', { cache: 'no-store' }); if (!r.ok || !r.headers.get('x-equipe')) return; await c.put('./__tela', r); }
+      const aq = new URL('./', location.href).href, kit = location.origin + '/kit/', l = new Set(performance.getEntriesByType('resource').map(e => e.name.split('#')[0]).filter(u => (u.startsWith(aq) || u.startsWith(kit)) && !u.slice(aq.length).startsWith('api') && !/\.mp4|[?&]nc=|sw\.js/.test(u) && u !== aq));
+      document.querySelectorAll('script[src],link[rel=stylesheet],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]').forEach(e => { const u = e.src || e.href; if (u.startsWith(aq) || u.startsWith(kit)) l.add(u); });
+      S.produtos.forEach(p => { const f = fotoSrc(p); if (f && !/^data:/.test(f)) { const u = new URL(f, aq).href; if (u.startsWith(aq)) l.add(u); } });
+      const sem = u => u.split('?')[0], novo = new Map([...l].filter(u => u.includes('?v=')).map(u => [sem(u), u]));
+      for (const q of await c.keys()) { const n = novo.get(sem(q.url)); if (n && n !== q.url) await c.delete(q); }   // versão antiga da mesma peça
+      for (const u of l) if (!await c.match(u)) try { const r = await fetch(u); if (r.status === 200) await c.put(u, r); } catch (e) { }
+    } catch (e) { }
+  }
+  if (eq) addEventListener('resize', () => { const e = document.getElementById('pcoff'); if (e && e.offsetHeight) document.documentElement.style.setProperty('--semnet', e.offsetHeight + 'px'); });
+  if (temCofre) { addEventListener('offline', () => aviso(SEMNET)); setInterval(cofre, 4000); document.addEventListener('visibilitychange', () => { if (document.hidden) cofre(); }); addEventListener('pagehide', () => { if (indo || sujo || falhas) guarda(); }); }
 
   // o Pix mostrado só depois que o pedido chegou ao servidor
   const pix = (valor, ref, extra) => { const abre = () => PCPix.abre(valor, ref, extra); if (indo || sujo || falhas) depois.push(abre); else abre(); };
@@ -202,13 +220,15 @@
   }
   function inicia() {
     if (!PCL.local) tiraDemo();
+    if (temCofre) navigator.serviceWorker.register('equipe-sw.js').then(() => { cofre(); if (!PCL.semNet) setTimeout(guardaPecas, 5000); }).catch(() => { });
+    if (PCL.semNet) aviso(SEMNET);
     liga();
     if (avisoLigado()) ligaAviso(); // renova a inscrição
     if (!PCL.estado) { if (eq) enviar(); return; }
     // ficou algo sem enviar da última vez (sem internet e a página fechou)
     try {
       const g = JSON.parse(localStorage.getItem(GUARDA) || 'null');
-      if (g && g.base && Date.now() - g.em < (eq ? 12 : 1) * 36e5) { const d = dif(JSON.parse(g.base), g.S); if (!vazio(d)) { S = aplica(copia(S), d); render(); enviar(); } }
+      if (g && g.base && Date.now() - g.em < (eq ? 240 : 1) * 36e5) { const d = dif(JSON.parse(g.base), g.S); if (!vazio(d)) { S = aplica(copia(S), d); render(); enviar(); } }
       else if (g) limpa();
     } catch (e) { limpa(); }
   }
@@ -222,8 +242,8 @@
       const jaTem = avisoLigado();
       if (jaTem && b) { const r = await navigator.serviceWorker.getRegistration('./'), s = r && await r.pushManager.getSubscription(); if (s) { await fetch('api/aviso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sair: s.endpoint }) }); await s.unsubscribe(); } localStorage.removeItem(DA); render(); return toast('Avisos desligados'); }
       if (await Notification.requestPermission() !== 'granted') { toast('O celular bloqueou os avisos. Libere nas configurações do navegador.'); return; }
-      await navigator.serviceWorker.register('aviso-sw.js'); const r = await navigator.serviceWorker.ready, k = (await (await fetch('api/aviso')).json()).chave, bin = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-      const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bin }), x = await fetch('api/aviso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: s, ...(eq && ui.gar.user ? { quem: ui.gar.user, pausa: sessionStorage.getItem('pc_at_pausa') === '1' } : {}) }) });
+      await navigator.serviceWorker.register(eq ? 'equipe-sw.js' : 'aviso-sw.js'); const r = await navigator.serviceWorker.ready, k = (await (await fetch('api/aviso')).json()).chave, bin = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bin }), x = await fetch('api/aviso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: s, ...(eq && localStorage.getItem('pcn_av_dono_' + PCL.loja) === '1' ? { dono: 1 } : {}), ...(eq && ui.gar.user ? { quem: ui.gar.user, pausa: sessionStorage.getItem('pc_at_pausa') === '1' } : {}) }) });
       if (!x.ok) throw Error((await x.json()).erro); localStorage.setItem(DA, '1'); if (b) { render(); toast('Avisos ligados neste aparelho'); }
     } catch (e) { if (b) toast('Não deu para ligar os avisos neste navegador'); } finally { if (b) b.disabled = false; }
   }

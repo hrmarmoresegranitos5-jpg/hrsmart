@@ -2,7 +2,7 @@
    VER acompanha o CACHE do sw.js (montar.js confere). */
 (function () {
   'use strict';
-  const VER = '107', PCL = window.PC_LOCAL, eq = !PCL || !!PCL.equipe;
+  const VER = '108', PCL = window.PC_LOCAL, eq = !PCL || !!PCL.equipe;
   if (location.protocol === 'file:') return;
   const i = location.pathname.indexOf('/pedidocerto'), kit = (i < 0 ? '/' : location.pathname.slice(0, i + 1)) + 'kit/', h = document.documentElement;
   const poe = (src, css) => new Promise(ok => { const e = document.createElement(css ? 'link' : 'script'); if (css) { e.rel = 'stylesheet'; e.href = src; } else e.src = src; e.onload = () => ok(true); e.onerror = () => ok(false); document.head.append(e); });
@@ -18,7 +18,7 @@
   });
   Promise.all([poe(kit + 'irpara/irpara.js?v=1'), poe(kit + 'irpara/irpara.css?v=1', 1)]).then(([ok]) => {
     if (!ok || !window.HRIrPara) return;
-    const itens = () => [['caixa', 'Caixa', 'conta pagar receber'], ['garcom', 'Garçom', 'mesas'], ['cozinha', 'Cozinha', 'pedidos preparo'], ['cliente', 'Cardápio do cliente', 'ver']].filter(([v]) => document.querySelector(`#demo button[data-v=${v}]`)).map(([v, t, p]) => ({ t, p, g: 'Telas', f: () => setView(v) }))
+    const trav = () => !!window.PCAtend && PCAtend.travado(), itens = () => [['caixa', 'Caixa', 'conta pagar receber'], ['garcom', 'Garçom', 'mesas'], ['cozinha', 'Cozinha', 'pedidos preparo'], ['cliente', 'Cardápio do cliente', 'ver']].filter(([v]) => (v === 'caixa' || !trav()) && document.querySelector(`#demo button[data-v=${v}]`)).map(([v, t, p]) => ({ t, p, g: 'Telas', f: () => setView(v) }))
       .concat(window.PCPdv && PCPdv.on() ? [{ t: 'Venda no balcão', p: 'pdv vender', g: 'Caixa', f: () => { ui.cx.aba = 'venda'; ui.atd.on = false; setView('caixa'); } }, { t: 'Mesas e contas', p: 'receber comanda', g: 'Caixa', f: () => { ui.cx.aba = 'contas'; setView('caixa'); } }] : [])
       .concat({ t: 'Pedido do WhatsApp', p: 'telefone delivery', g: 'Caixa', f: () => GA.atZap() }, { t: 'Fechamento do dia', p: 'total', g: 'Caixa', f: () => GA.atDia() }, { t: 'Impressora', p: 'comanda papel', g: 'Caixa', f: () => impConf() })
       .concat(PNAVv().map(([k, , t]) => ({ t, p: 'dono', g: 'Dono (com o PIN)', f: () => { ui.pn.tab = k; setView('painel'); } })));
