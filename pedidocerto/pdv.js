@@ -71,13 +71,16 @@
   /* ---------- receber ---------- */
   let pg = null; const F = [['Dinheiro', 'Dinheiro'], ['Pix', 'Pix'], ['Débito', 'Cartão'], ['Crédito', 'Cartão']];
   const resta = () => r2(total() - pg.l.reduce((a, f) => a + f.valor, 0));
+  const pixA = () => typeof NUV !== 'undefined' && NUV && !!S.loja.pixAuto;
+  // o Pix do QR caiu: entra sozinho no pagamento e a venda termina
+  function pixCaiu(dono, v) { if (pg !== dono) return toast(`Caiu um Pix de ${brl(v)} de uma venda que já foi fechada. Confira.`); pg.l.push({ forma: 'Pix', valor: Math.min(v, resta()) }); beep(); if (resta() > .009) return pinta(); conclui(); }
   function receber() {
     if (!confereAntes()) return;
     if (pg && pg.l.length && resta() > .009) return pinta();   // fechou a janela no meio de um pagamento dividido: o que já recebeu continua
     pg = { l: [], troco: 0, prep: D.cart.some(i => !/^bar$/i.test(i.setor || '')), nome: '' }; pinta();
   }
   function pinta() {
-    const pix = S.loja.pixChave && window.PCPix && PCPix.brcode;
+    const pix = (S.loja.pixChave || pixA()) && window.PCPix && PCPix.brcode;
     modal(`<h3>Receber</h3><div class="pv-vi"><span>${pg.l.length ? 'Falta' : 'Total'}</span><b>${brl(resta())}</b></div>${pg.l.map((f, i) => `<div class="tot small"><span>${esc(f.tipo || f.forma)}</span><span>${brl(f.valor)} <button class="lnk" data-pv="tiraf" data-i="${i}">tirar</button></span></div>`).join('')}
       <label class="f" for="pvV">Valor recebido</label><input id="pvV" inputmode="decimal" autocomplete="off" value="${resta().toFixed(2).replace('.', ',')}"><p id="pvTr" class="pv-tr" role="status">Em dinheiro, digite quanto o cliente entregou. Para dividir, digite uma parte.</p>
       <div class="pv-fs">${F.map(([t], i) => `<button class="btn" data-pv="forma" data-i="${i}"><kbd>F${i + 1}</kbd>${t}</button>`).join('')}</div>${pix ? '<button class="btn" data-pv="qr" style="width:100%;margin-top:8px">Mostrar o QR do Pix</button><div id="pvQr"></div>' : ''}
@@ -90,6 +93,7 @@
   document.addEventListener('change', e => { if (e.target.id === 'pvP') { pg.prep = e.target.checked; $$('#pvNo').hidden = !pg.prep; } });
   function forma(i) {
     const [t, f] = F[i], v = num($$('#pvV').value), r = resta(); if (!(v > 0)) return toast('Digite o valor recebido'); if (v > r + .009 && f !== 'Dinheiro') return toast(`Só falta ${brl(r)}. Troco é só no dinheiro.`);
+    if (f === 'Pix' && window.PCNuvem && PCNuvem.pixPara) PCNuvem.pixPara();   // conferiu no banco: não espera mais o automático
     pg.l.push({ forma: f, valor: Math.min(v, r), ...(f === 'Cartão' ? { tipo: t } : {}) }); if (f === 'Dinheiro') pg.troco = r2(Math.max(0, v - r)); if (resta() > .009) return pinta(); conclui();
   }
   /* Número em sequência que nunca repete: a venda cancelada fica com o dela, e cada computador tem a sua série (o 2º usa 2-14) */
@@ -148,7 +152,7 @@
     qtdok: () => { const i = D.cart[D.cart.length - 1], n = Math.round(+$$('#pvI').value); if (!i || !(n >= 1 && n <= 99)) return toast('Digite de 1 a 99'); const fe = faltaEstoque([...D.cart.slice(0, -1), { ...i, qtd: n }]); if (fe) return toast(fe); i.qtd = n; closeModal(); render(); },
     espera: () => { if (!D.cart.length) return D.esp.length ? A.volta({ i: D.esp.length - 1 }) : toast('Nenhuma venda para guardar'); D.esp.push({ cart: D.cart, desc: D.desc, t: total() }); D.esp = D.esp.slice(-6); zera(); render(); toast('Venda em espera'); },
     volta: d => { const e = D.esp.splice(+d.i, 1)[0]; if (!e) return; if (D.cart.length) D.esp.push({ cart: D.cart, desc: D.desc, t: total() }); D.cart = e.cart; D.desc = e.desc || 0; render(); },
-    forma: d => forma(+d.i), tiraf: d => { pg.l.splice(+d.i, 1); pg.troco = 0; pinta(); }, qr: () => { const v = Math.min(num($$('#pvV').value) || resta(), resta()); $$('#pvQr').innerHTML = `<div class="qr" style="margin:12px auto">${qrSVG(PCPix.brcode(S.loja, v, 'BALCAO'))}</div><p class="mut center">${brl(v)}. Confira no banco antes de tocar em Pix.</p>`; },
+    forma: d => forma(+d.i), tiraf: d => { pg.l.splice(+d.i, 1); pg.troco = 0; pinta(); }, qr: () => { const v = Math.min(num($$('#pvV').value) || resta(), resta()), mao = () => { if (S.loja.pixChave && $$('#pvQr')) $$('#pvQr').innerHTML = `<div class="qr" style="margin:12px auto">${qrSVG(PCPix.brcode(S.loja, v, 'BALCAO'))}</div><p class="mut center">${brl(v)}. Confira no banco antes de tocar em Pix.</p>`; }; if (!pixA()) return mao(); if (trava('pvqr', 1500)) return; const eu = pg; PCNuvem.pixBalcao(v, $$('#pvQr'), x => pixCaiu(eu, x), mao); },
     desc: desconto, descok: () => { const t = $$('#pvD').value, n = num(t), v = /%/.test(t) ? r2(sub() * n / 100) : n; if (pg && pg.l.length && r2(sub() - v) <= r2(pg.l.reduce((a, f) => a + f.valor, 0))) return toast('Já recebeu mais do que isso. Tire um pagamento antes.'); if (v > sub()) return toast('O desconto é maior que a venda'); D.desc = v; render(); if (total() <= 0) { toast('Venda sem valor: cancele em vez de dar tudo de desconto'); D.desc = 0; closeModal(); return render(); } if (dLivre && v > 0) { PCAtend.anota('Desconto', `${brl(v)} em uma venda de ${brl(sub())}`); save(); } receber(); },
     lanca: d => lanca(+d.n), cupom: d => imprime(d.id), cancela: d => cancela(d.id), nova: () => { closeModal(); foco(); }, vercupom: () => { const c = $$('#pdvC'); c && c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   };

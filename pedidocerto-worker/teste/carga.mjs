@@ -19,7 +19,7 @@ const CH = Math.min(Number(process.env.CONFERE || 250), LIG);   // estes confere
 let r = await pede('POST', '/admin/lojas', { corpo: { loja: L, nome: 'Carga', ramo: 'bar' }, h: { Authorization: 'Bearer ' + TOK } }); if (r.st !== 201) throw Error('criar ' + r.st + r.s); const link = new URL(r.j().linkDono).pathname;
 const entra = async (path, nome) => { const x = await new Promise((ok, no) => { const b = 'n=' + nome, q = http.request(B + path, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': b.length } }, y => { y.resume(); ok(y); }); q.on('error', no); q.end(b); }); return x.headers['set-cookie'][0].split(';')[0]; };
 const dono = await entra(link, 'Dono'); r = await pede('PUT', `/${L}/api/estado`, { ck: dono, corpo: { estado: S0 } }); if (r.st !== 200) throw Error('primeiro estado ' + r.st + r.s.slice(0, 200)); console.log(`Loja ${L}: ${velhos.length} pedidos e ${S0.vendas.length} vendas já feitas, ${(JSON.stringify(S0).length / 1e6).toFixed(1)} MB`);
-const pg = (await pede('GET', `/${L}/`, { ck: dono })).s, le = new URL(JSON.parse(pg.match(/PC_LOCAL=(\{.*?\});<\/script>/s)[1]).linkEquipe).pathname;
+const pg = (await pede('GET', `/${L}/`, { ck: dono })).s, le = new URL(JSON.parse(pg.match(/PC_LOCAL=(\{.*?\});(?:window|<\/script)/s)[1]).linkEquipe).pathname;
 
 /* aparelho com o mesmo jeito de falar do nuvem.js */
 let msgs = 0, chegou = [], reconf = 0; const nasceu = new Map();

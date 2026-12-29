@@ -139,7 +139,7 @@
   // a loja confirmou o Pix que está aberto neste celular: a janela mostra na hora
   let pixAb = null;
   function veio() { const a = pixAb; if (!a || !document.getElementById('pixst')) { pixAb = null; return; } if (restaPix(a.extra) > 0.009) return; pixAb = null; if (a.extra.pedido) return pixPago(a.valor, a.ref, a.extra, 0); const el = document.getElementById('pixst'); el.className = 'okbox'; el.textContent = 'A conta da mesa já está paga. Não precisa pagar de novo.'; }
-  window.PCPix = { abre, brcode, veio };
+  window.PCPix = { abre: (v, r, e) => S.loja.pixAuto && window.PCNuvem && PCNuvem.pixAuto ? PCNuvem.pixAuto(v, r, e, abre) : abre(v, r, e), brcode, veio, solta: () => { pixAb = null; } };
   if (!PCL.nuvem) return;   // programa do notebook: só o Pix de verdade
 
   /* ---------- no aparelho ---------- */
@@ -183,6 +183,7 @@
         if (r.status === 409 && j.semBase && jeito < 2) { jeito = PCL.local || !eq ? 2 : jeito + 1; sujo = true; continue; }
         jeito = 0;
         if (r.status === 429 || r.status === 400 || r.status === 413 || r.status === 403) { aviso(''); limpa(); const e = j.erro || 'Não foi possível salvar'; if (eq) toast(e); falhas = 0; await puxar(true); if (!eq) recusa([{ motivo: e }]); return; }
+        if (r.status >= 500) fora(r.status);
         if (!r.ok) throw new Error(j.erro || 'falha');
         falhas = 0; aviso(''); ver = j.ver;
         const novo = j.estado || aplica(meu, j.dif); trocou(j.trocas);
@@ -255,6 +256,51 @@
   }
   if (eq) addEventListener('resize', () => { const e = document.getElementById('pcoff'); if (e && e.offsetHeight) document.documentElement.style.setProperty('--semnet', e.offsetHeight + 'px'); });
   if (temCofre) { addEventListener('offline', () => aviso(SEMNET)); setInterval(cofre, 4000); document.addEventListener('visibilitychange', () => { if (document.hidden) cofre(1); }); addEventListener('pagehide', () => { if (indo || sujo || falhas) guarda(); }); }
+
+  // o servidor respondeu com erro no aparelho da equipe: chama o vigia da HR Smart, que confere na hora (só diz "fora do ar", nada da loja)
+  let foraEm = 0;
+  function fora(st) {
+    if (!eq || Date.now() - foraEm < 6e5) return; foraEm = Date.now(); let u = 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev/erro'; if (/^(localhost|127\.)/.test(location.hostname)) try { u = localStorage.getItem('hr_erros_url') || ''; } catch (e) { u = ''; }
+    if (u) fetch(u, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ a: 'pedidocerto', n: 'ServidorFora', m: 'resposta ' + st, f: 'nuvem.js', v: 0 }) }).catch(() => { });
+  }
+
+  /* ---------- Pix que confirma sozinho (Mercado Pago). Sem resposta de lá, volta para o Pix com a chave da loja ---------- */
+  const mandaJ = async (rota, d) => { const r = await fetch(rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }); return { ok: r.ok, ...(await r.json().catch(() => ({}))) }; };
+  let olho = null;
+  function vigiaPix(id, fim, aberta) {   // pergunta de tempos em tempos; o aviso do Mercado Pago costuma chegar antes
+    const eu = olho = { id }, ate = Date.now() + 32 * 6e4, passo = async () => {
+      if (olho !== eu) return; if (aberta && !aberta()) { olho = null; return; } if (Date.now() > ate) { olho = null; return fim('venceu'); }
+      if (!document.hidden) try { const r = await fetch('api/pix/ver?id=' + id), j = r.ok ? await r.json() : {}; if (olho !== eu) return; if (j.st === 'pago' || j.st === 'venceu') { olho = null; return fim(j.st); } } catch (e) { }
+      setTimeout(passo, 3500);
+    }; setTimeout(passo, 3000);
+  }
+  async function pixAuto(valor, ref, extra, manual) {
+    const topo = `<h3>Pague com Pix</h3><p><b style="font-size:24px">${brl(valor)}</b><br><span class="mut small">${esc(ref)}</span></p>`; PCPix.solta();
+    modal(topo + '<p class="px-e" id="pixau" role="status"><i aria-hidden="true"></i><span>Gerando o código</span></p>'); let j; try { j = await mandaJ('api/pix', { valor, ...(extra || {}), tel: undefined }); } catch (e) { j = { manual: 1 }; }
+    if (!document.getElementById('pixau')) return; if (!j.ok) return j.manual !== undefined && S.loja.pixChave ? manual(valor, ref, extra) : modal(`${topo}<div class="aviso">${esc(j.manual ? 'O Pix não respondeu agora. Tente de novo ou pague no caixa.' : j.erro || 'Não deu para gerar o Pix. Pague no caixa.')}</div><button class="btn acc" style="width:100%;min-height:52px" onclick="closeModal()">Entendi</button>`);
+    valor = j.valor; modal(`<h3>Pague com Pix</h3><p><b style="font-size:24px">${brl(valor)}</b><br><span class="mut small">${esc(ref)}</span></p><button class="btn acc" id="pixcp" style="width:100%;min-height:52px">Copiar código Pix</button><div class="qr" style="margin:14px 0">${qrSVG(j.cod)}</div><p id="pixst" data-px="${j.id}" class="px-e" role="status"><i aria-hidden="true"></i><span>Aguardando o pagamento</span></p><p class="mut small">Pague no aplicativo do seu banco e volte aqui. Esta tela confirma sozinha. O código vale 30 minutos.</p>`);
+    copiaBt(j.cod); const ab = () => !!document.querySelector(`#modal.on #pixst[data-px="${j.id}"]`);
+    vigiaPix(j.id, async st => {
+      if (st === 'pago') { await puxar(); if (extra && extra.mesa && window.PCContas && ui.view === 'cliente') PCContas.guarda({ id: 'pa' + j.id, mesa: extra.mesa, valor, em: Date.now(), quem: extra.quem || '' }); if (ab()) pixPago(valor, ref, extra || {}, 0, 'pa' + j.id); return; }
+      if (ab()) { const e = document.getElementById('pixst'); e.className = 'aviso'; e.textContent = 'Este código venceu. Feche e gere outro. Se você já pagou, avise a loja.'; }
+    }, ab);
+  }
+  const copiaBt = cod => { const bt = document.getElementById('pixcp'); if (bt) bt.onclick = () => { const ok = () => { bt.textContent = 'Código copiado. Abra o app do banco'; }; navigator.clipboard ? navigator.clipboard.writeText(cod).then(ok, () => prompt('Copie o código', cod)) : prompt('Copie o código', cod); }; };
+  // venda no balcão: o QR aparece no caixa e a venda termina sozinha quando o dinheiro cai
+  async function pixBalcao(valor, el, caiu, manual) {
+    el.innerHTML = '<p class="px-e" role="status"><i aria-hidden="true"></i><span>Gerando o código</span></p>'; let j; try { j = await mandaJ('api/pix', { balcao: 1, valor }); } catch (e) { j = {}; }
+    if (!j.ok) { toast('O Pix automático não respondeu. Confira no banco desta vez.'); return manual(); }
+    const h = `<div class="qr" style="margin:12px auto">${qrSVG(j.cod)}</div><p class="px-e" role="status"><i aria-hidden="true"></i><span>${brl(j.valor)}. A venda conclui sozinha</span></p>`; if (el.isConnected) el.innerHTML = h;
+    vigiaPix(j.id, st => st === 'pago' ? caiu(j.valor) : el.isConnected && (el.innerHTML = '<div class="aviso">O código venceu. Mostre outro QR.</div>'));
+  }
+  const pixPara = () => { olho = null; };
+  function cardPix() {
+    if (PCL.local) return ''; const on = S.loja.pixAuto;
+    return `<h3 style="margin-top:18px">Pix que confirma sozinho</h3>${on ? '<p class="okbox">Ligado. O cliente paga e a conta baixa na hora, sem ninguém conferir no banco.</p><p class="mut small">O dinheiro cai na sua conta do Mercado Pago, que desconta a taxa dele em cada Pix. Se ele não responder, o sistema volta para a chave Pix aí de cima.</p><button class="btn" id="mpX" onclick="PCNuvem.pixDesliga(this)">Desligar</button>'
+      : `<p class="mut small">Acaba o comprovante falso: a conta só baixa quando o dinheiro cai. Precisa de conta no Mercado Pago, que cobra uma taxa por Pix (perto de 1%, confira na sua conta).</p><details class="small"><summary>Onde pego o código</summary><ol style="padding-left:20px;margin:8px 0"><li>Entre em <b>mercadopago.com.br/developers</b> com a conta da loja.</li><li>Abra <b>Suas integrações</b> e crie uma aplicação, com pagamentos online.</li><li>Em <b>Credenciais de produção</b>, copie o <b>Access Token</b>.</li></ol><p class="mut">Esse código dá acesso à conta. Cole só aqui, nunca mande por mensagem.</p></details><label class="f" for="mpT">Access Token do Mercado Pago</label><input id="mpT" type="password" autocomplete="off" spellcheck="false" placeholder="Começa com APP_USR"><button class="btn acc" id="mpL" style="margin-top:8px;min-height:48px" onclick="PCNuvem.pixLiga(this)">Ligar</button>`}<p id="mpR" class="small" role="status"></p>`;
+  }
+  async function pixLiga(b) { const i = document.getElementById('mpT'), r = document.getElementById('mpR'), t = i.value.trim(); if (!t) return i.focus(); b.disabled = true; r.textContent = 'Conferindo com o Mercado Pago'; let j; try { j = await mandaJ('api/pix/conta', { token: t }); } catch (e) { j = { erro: 'Sem internet. Tente de novo.' }; } i.value = ''; b.disabled = false; if (!j.ok) { r.textContent = j.erro || 'Não deu para ligar'; return; } await puxar(true); render(); toast('Pix automático ligado na conta ' + (j.nome || '')); }
+  async function pixDesliga(b) { b.disabled = true; let j; try { j = await mandaJ('api/pix/conta', { sair: 1 }); } catch (e) { j = {}; } b.disabled = false; if (!j.ok) return toast('Não deu para desligar agora'); await puxar(true); render(); toast('Pix automático desligado'); }
 
   // o Pix mostrado só depois que o pedido chegou ao servidor
   const pix = (valor, ref, extra) => { const abre = () => PCPix.abre(valor, ref, extra); if (indo || sujo || falhas) depois.push(abre); else abre(); };
@@ -349,5 +395,5 @@
   const faltam = (k, de) => { const c = S.arq && S.arq[k], a = arq[k]; if (!eq || !c || de >= c) return ''; de = Math.max(de, Date.now() - 400 * 864e5); if (a && a.c === c && a.de <= de + 6e4) return ''; return a && a.erro > Date.now() ? 'Sem internet para buscar as noites anteriores. Os números abaixo ainda não estão completos.' : 'Buscando as noites anteriores…'; };
   function mostraArq() { const on = Object.values(arq).some(a => a.vai); let e = document.getElementById('pcarq'); if (!e) { if (!on) return; e = document.createElement('div'); e.id = 'pcarq'; e.className = 'noprint'; e.setAttribute('role', 'status'); e.style.cssText = 'position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:999;background:var(--ink,#111);color:var(--bg,#fff);padding:10px 16px;border-radius:999px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)'; e.textContent = 'Buscando as noites anteriores…'; document.body.appendChild(e); } e.style.display = on ? 'block' : 'none'; }
 
-  window.PCNuvem = { antigas, faltam, avisoLigado, ligaAviso, botaoAviso, enviar, inicia, pix, cupom, comeca, aparelhos, brcode, depois: f => { if (indo || sujo || falhas) depois.push(f); else f(); }, espera: () => indo || sujo || falhas > 0 };
+  window.PCNuvem = { antigas, faltam, ...(PCL.local ? {} : { pixAuto }), pixBalcao, pixPara, cardPix, pixLiga, pixDesliga, avisoLigado, ligaAviso, botaoAviso, enviar, inicia, pix, cupom, comeca, aparelhos, brcode, depois: f => { if (indo || sujo || falhas) depois.push(f); else f(); }, espera: () => indo || sujo || falhas > 0 };
 })();

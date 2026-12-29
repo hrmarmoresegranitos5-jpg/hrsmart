@@ -83,6 +83,11 @@ export function refazItem(S, i, agora = Date.now()) {
   }
   return { pid: p.id, nome: p.nomePed || p.nome, preco, setor: p.setor, qtd, adics, tirar: L(i.tirar).filter(t => L(p.removiveis).includes(t)), obs: txt(i.obs, 160), ...(txt(i.quem, 20) ? { quem: txt(i.quem, 20) } : {}), status: 'novo' };
 }
+// as mesmas contas das telas (conta, totDel no index.html): teste/pix.py confere que dão igual
+export function contaMesa(S, m) {
+  const sub = L(S.pedidos).reduce((a, p) => p.tipo === 'mesa' && p.mesa === m.n && !p.fechado ? p.itens.reduce((b, i) => b + (i.status === 'cancelado' ? 0 : total(i)), a) : a, 0), serv = m.serv !== false ? sub * (S.loja.taxa || 0) / 100 : 0, couv = S.loja.ramo === 'bar' && m.couv && m.couv.n > 0 ? r2(m.couv.n * m.couv.v) : 0, tot = r2(sub + serv + couv);
+  const pago = L(S.pagamentos).reduce((a, p) => p.mesa === m.n && !p.fechado ? a + p.valor : a, 0); return { total: tot, pago, resta: Math.max(0, r2(tot - pago)) };
+}
 export function achaCupom(S, cod) { cod = txt(cod, 30).toUpperCase(); const c = cod && L(S.cupons).find(x => x.ativo && String(x.cod).toUpperCase() === cod); return c ? { cod: c.cod, tipo: c.tipo, valor: Number(c.valor) || 0, min: Number(c.min) || 0, ativo: true } : null; }
 export function refazPedido(S, p, c, agora) {
   if (!Number.isInteger(p.id) || p.id < 100000 || p.id > 999999) throw new Nao('Pedido inválido.');
@@ -110,7 +115,7 @@ export function refazPedido(S, p, c, agora) {
   if (sub < (S.loja.minimo || 0)) throw new Nao('O pedido mínimo é ' + reais(S.loja.minimo) + '.', 1);
   const cp = p.cupom ? achaCupom(S, p.cupom) : null; if (p.cupom && !cp) throw new Nao('Esse cupom não vale mais.', 1); if (cp && sub < cp.min) throw new Nao('Esse cupom vale a partir de ' + reais(cp.min) + '.', 1);
   const taxa = b ? Number(b.taxa) || 0 : 0, desc = cp ? Math.min(sub, r2(cp.tipo === '%' ? sub * Math.min(100, cp.valor) / 100 : cp.valor)) : 0, tt = Math.max(0, r2(sub + taxa - desc));
-  const pag = ['Pix', 'Cartão', 'Dinheiro'].includes(p.pag) ? p.pag : 'Dinheiro'; if (pag === 'Pix' && !S.loja.pixChave) throw new Nao('A loja não está recebendo Pix pelo site agora.', 1);
+  const pag = ['Pix', 'Cartão', 'Dinheiro'].includes(p.pag) ? p.pag : 'Dinheiro'; if (pag === 'Pix' && !S.loja.pixChave && !S.loja.pixAuto) throw new Nao('A loja não está recebendo Pix pelo site agora.', 1);
   const tr = pag === 'Dinheiro' ? Math.max(0, Math.min(5000, Number(p.trocoPara) || 0)) : 0;
   Object.assign(r, { modo: ent ? 'entrega' : 'retirada', origem: 'cardápio online', cliente: { nome, tel, consentimento_em: agora, bairro: b ? b.nome : '', rua: ent ? txt(cl.rua, 160) : '', ref: ent ? txt(cl.ref, 120) : '' }, taxa, desc, cupom: cp ? cp.cod : '', pts: 0, pag, trocoPara: tr >= tt ? tr : 0, pago: false, etapa: 'recebido', agendado: !enc && !aberta(S, agora) });
   if (enc) { const pa = Number(p.para); if (!(pa >= agora + enc * 36e5 - 9e5) || pa > agora + 180 * 864e5) throw new Nao(`Essa encomenda precisa de ${enc} horas de antecedência.`, 1); if (S.loja.folga != null && partes(pa, FUSO(S)).dia === S.loja.folga) throw new Nao('A loja não abre nesse dia da semana.', 1); r.para = pa; }
@@ -207,7 +212,7 @@ export const SO_DONO_VE = ['gContas', 'gFixas', 'gPags', 'gRegras', 'gExtras', '
 export function semDono(S) { if (!S) return S; const r = { ...S }; for (const k of SO_DONO_VE) delete r[k]; return r; }
 export function voltaDono(atual, novo) { const r = { ...novo }; for (const k of SO_DONO_VE) if (k in atual) r[k] = atual[k]; else delete r[k]; return r; }
 /* Aparelho da equipe não troca o que mexe com dinheiro ou senha: só o aparelho do dono */
-const SO_DONO = ['donoH', 'donoPin', 'cupons', 'bairros', 'planos'], LOJA_DONO = ['cartao', 'garGanho', 'pixChave', 'pixNome', 'pixCidade', 'hrChave', 'hrBid', 'atend'];
+const SO_DONO = ['donoH', 'donoPin', 'cupons', 'bairros', 'planos'], LOJA_DONO = ['pixAuto', 'cartao', 'garGanho', 'pixChave', 'pixNome', 'pixCidade', 'hrChave', 'hrBid', 'atend'];
 export function protege(atual, novo, papel) {
   if (papel === 'dono') return novo.arq === atual.arq ? novo : { ...novo, arq: atual.arq }; const r = voltaDono(atual, novo);
   for (const k of SO_DONO) if (k in atual) r[k] = atual[k]; else delete r[k];
