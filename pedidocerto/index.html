@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json?v=2">
 <!-- Marca de uma loja: ?loja=codigo ou hrsmart.app.br/codigo/ carrega lojas/codigo.js antes do sistema (só letras, números e hífen) -->
 <script>(function(){var l=new URLSearchParams(location.search).get('loja'),m=location.pathname.match(/^\/([a-z0-9-]+)\//);if(!l&&m&&!/^(pedidocerto|hrsmart)$/.test(m[1]))l=m[1];if(l&&/^[a-z0-9-]{2,30}$/.test(l))document.write('<script src="lojas/'+l+'.js"><\/script>');})();</script>
-<link rel="stylesheet" href="marca-pc.css?v=5"><link rel="stylesheet" href="padrao-hr.css?v=6"><link rel="stylesheet" href="pdv.css?v=118"><link rel="stylesheet" href="atendente.css?v=2">
+<link rel="stylesheet" href="marca-pc.css?v=5"><link rel="stylesheet" href="padrao-hr.css?v=6"><link rel="stylesheet" href="pdv.css?v=119"><link rel="stylesheet" href="atendente.css?v=2">
 <link rel="apple-touch-icon" href="icons/app-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pedido Certo">
@@ -142,6 +142,8 @@ body.tvcoz{overflow:hidden}html body.tvcoz #demo#demo,body.tvcoz #toast,body.tvc
 .tvq{color:#c4c7cf;font-size:.95em}.tvg .klim{font-size:.95em;align-self:flex-start}.tvg .ki{border-top:1px solid #353842;padding-top:.45em;font-size:1.1em}.tvg .ki b{font-size:1.3em;line-height:1.2;display:flex;gap:.5em}.tvg .ki>:not(b){font-size:1.05em!important;color:#ffd9b0!important;opacity:1!important;font-weight:600;padding-left:1.95em;line-height:1.3}.tvg .ki b i{font-style:normal;color:#ffb066;min-width:1em}
 .tvv{flex:1;display:grid;place-content:center;text-align:center;gap:.5em;font-size:1.4em;color:#c4c7cf}.tvv b{font-size:2em;color:#fff}
 .sem{color:var(--bad);font-weight:700}.obs{color:var(--acc2);font-weight:600}.add{color:var(--mut)}
+/* quem prepara lê tamanho, sabor e observação do mesmo tamanho do produto; preço não ajuda a cozinha */
+.kds .ki .add,.kds .ki .sem,.kds .ki .obs{font-size:16px;font-weight:700;line-height:1.35}.kds .ki .add{color:inherit}.ki .adp{display:none}
 .cols{display:grid;grid-template-columns:330px 1fr;gap:12px;align-items:start}
 @media(max-width:820px){.cols{grid-template-columns:1fr}}
 .li{display:flex;justify-content:space-between;gap:8px;padding:9px;border-radius:var(--canto-i);cursor:pointer;border:1px solid transparent}
@@ -1052,7 +1054,7 @@ return{cor:function(x){try{localStorage.setItem('pc_capa',x)}catch(e){}if(!foi)c
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=4"></script><script src="natal-chave.js?v=4"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=7"></script>
 <script src="embala.js?v=4"></script><script src="forno.js?v=5"></script><script src="monte.js?v=9"></script>
 <link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=7"></script>
-<script src="nuvem.js?v=21"></script><script src="bar.js?v=12"></script><script src="contas.js?v=7"></script><script src="numero.js?v=2"></script><script src="atende.js?v=12"></script><script src="motoboy.js?v=2"></script><script src="gestao.js?v=1"></script><script src="ensaio.js?v=1"></script><script src="libera.js?v=1"></script><script src="balanca.js?v=1"></script><script src="churrasco.js?v=1"></script><script src="mostra-pizza.js?v=1"></script><script src="mostra.js?v=9"></script>
+<script src="nuvem.js?v=21"></script><script src="bar.js?v=12"></script><script src="contas.js?v=7"></script><script src="numero.js?v=2"></script><script src="confere.js?v=1"></script><script src="atende.js?v=12"></script><script src="motoboy.js?v=2"></script><script src="gestao.js?v=1"></script><script src="ensaio.js?v=1"></script><script src="libera.js?v=1"></script><script src="balanca.js?v=1"></script><script src="churrasco.js?v=1"></script><script src="mostra-pizza.js?v=1"></script><script src="mostra.js?v=9"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1461,7 +1463,7 @@ function copiaItem(i){const q=S.produtos.find(p=>p.id===i.pid);return {...(i.que
 function maisUmCli(pid,ix){const p=S.pedidos.find(x=>x.id===pid),i=p&&p.itens[ix];if(!i)return;ui.cli.cart.push(copiaItem(i));render();toast('Mais 1 '+i.nome+' no seu pedido. Toque em Ver meu pedido para enviar.');}
 function garMaisUm(pid,ix){const p=S.pedidos.find(x=>x.id===pid),i=p&&p.itens[ix];if(!i)return;
   modal(`<h3>Mais 1 ${esc(i.nome)}?</h3><p class="mut">Vai direto para a cozinha, na ${esc(mn(p.mesa))}.</p>${itemDesc(i)}<div class="row" style="margin-top:12px"><button class="btn grow" onclick="closeModal()">Cancelar</button><button class="btn acc hr-bt3d grow" onclick="garMaisUmOk(${pid},${ix})">Mandar</button></div>`);}
-function garMaisUmOk(pid,ix){if(trava('m1'+pid+ix,1500))return;const p=S.pedidos.find(x=>x.id===pid),i=p&&p.itens[ix];if(!i)return;const it=copiaItem(i);
+function garMaisUmOk(pid,ix){if(trava('m1'+pid+ix,1500))return;const p=S.pedidos.find(x=>x.id===pid),i=p&&p.itens[ix];if(!i)return;const it=copiaItem(i);{const er=PCConfere.carrinho([it]);if(er&&!/^O preço/.test(er)){closeModal();return toast(er);}if(p.fechado){closeModal();render();return toast('Esta conta já foi fechada');}}
   const fe=faltaEstoque([it]);if(fe){closeModal();return toast(fe);}baixaEstoque([it]);
   const np={id:novoId(),tipo:'mesa',mesa:p.mesa,origem:'garçom '+ui.gar.user,em:now(),itens:[{...it,status:'novo'}]};marcaPrevisao(np);S.pedidos.push(np);closeModal();save();toast('Mais 1 '+i.nome+' foi para a cozinha');}
 /* Depois de enviar (Biblioteca 301): número grande, etapas e cancelar grátis só até a cozinha começar.
@@ -1585,10 +1587,10 @@ let _desf=null;
 function comDesfazer(txt,volta){_desf=volta;const el=$('#toast');el.innerHTML=`<span>${esc(txt)}</span> <button class="desf" onclick="if(_desf){_desf();_desf=null;}$('#toast').style.display='none'">Desfazer</button>`;el.style.display='flex';el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>{el.style.display='none';_desf=null;},5000);}
 function ultimoPedido(){try{return JSON.parse(LS.getItem('pc_ultimo')||'null')}catch(e){return null}}
 function guardaUltimo(cart){try{LS.setItem('pc_ultimo',JSON.stringify(cart.map(i=>({pid:i.pid,qtd:i.qtd,adics:i.adics,tirar:i.tirar,obs:i.obs}))))}catch(e){}}
-function repetirPedido(){const u=ultimoPedido();if(!u)return;let n=0;
-  u.forEach(i=>{const p=S.produtos.find(x=>x.id===i.pid);if(!p||p.esgotado)return;if(p.sabores){const it=PCMonte.refaz(p,i);if(it){ui.cli.cart.push(it);n++;}return;}const adics=i.adics.filter(a=>p.grupos.some(g=>g.opcoes.some(o=>o.nome===a.nome&&!o.esg)));if(p.grupos.some(g=>g.min>0&&adics.filter(a=>g.opcoes.some(o=>o.nome===a.nome)).length<g.min))return;
+function repetirPedido(){const u=ultimoPedido();if(!u)return;let n=0;const mudou=[];
+  u.forEach(i=>{const p=S.produtos.find(x=>x.id===i.pid);if(!p||p.esgotado){mudou.push((p?p.nome:'Um item')+(p?' acabou':' saiu do cardápio'));return;}if(p.sabores){const it=PCMonte.refaz(p,i);if(it){ui.cli.cart.push(it);n++;}return;}const adics=i.adics.filter(a=>p.grupos.some(g=>g.opcoes.some(o=>o.nome===a.nome&&!o.esg)));i.adics.filter(a=>!adics.includes(a)).forEach(a=>mudou.push(p.nome+' sem a opção '+a.nome));i.tirar.filter(t=>!p.removiveis.includes(t)).forEach(t=>mudou.push(p.nome+': não dá mais para tirar '+t));if(p.grupos.some(g=>g.min>0&&adics.filter(a=>g.opcoes.some(o=>o.nome===a.nome)).length<g.min))return;
     ui.cli.cart.push({pid:p.id,nome:p.nomePed||p.nome,preco:pr(p),setor:p.setor,qtd:i.qtd,adics:adics.map(a=>{const o=p.grupos.flatMap(g=>g.opcoes).find(o=>o.nome===a.nome);return {...a,preco:o?o.preco:a.preco}}),tirar:i.tirar.filter(t=>p.removiveis.includes(t)),obs:i.obs||''});n++;});
-  if(!n)return toast('Os itens do último pedido não estão disponíveis hoje');render();verCart('cli');}
+  if(!n)return toast('Os itens do último pedido não estão disponíveis hoje');render();if(mudou.length)return modal(`<h3>Confira antes de enviar</h3><p>O cardápio mudou desde o seu último pedido:</p><ul>${mudou.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><button class="btn acc" style="width:100%;min-height:52px" onclick="closeModal();verCart('cli')">Ver meu pedido</button>`);verCart('cli');}
 function guiaPedir(){let vis=true;try{vis=LS.getItem('pc_guia')!=='0'}catch(e){}if(!vis)return '';
   return `<div class="guia card" role="note"><b>Como pedir</b><ol><li><span>1</span><div>Toque no lanche que você quer</div></li><li><span>2</span><div>Toque em <b>Adicionar</b></div></li><li><span>3</span><div>Toque em <b>Ver meu pedido</b> e depois em <b>Enviar</b></div></li></ol><button class="btn acc hr-bt3d" onclick="try{LS.setItem('pc_guia','0')}catch(e){};render()">Entendi</button></div>`;}
 function ferramentasCli(){const u=ultimoPedido(),grande=document.documentElement.classList.contains('letra');
@@ -1656,7 +1658,7 @@ function addCart(){if(window.PCBar)PCBar.prepara();
   guardaObs();const p=pm.p;
   {const f=faltaGrupo();if(f>=0){const el=$('#pg'+f);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});try{HREfeitos.sacode(el)}catch(e){}}return toast('Escolha: '+p.grupos[f].nome);}}
   const obs=pm.obs.trim();
-  if((p.naoRemove||!p.removiveis.length)&&/(tirar|retirar|\bsem\b)/i.test(obs))return toast('Este item é preparado junto. Não dá para retirar ingredientes pela observação.');
+  if(p.naoRemove&&/(tirar|retirar|\bsem\b)/i.test(obs))/* sem lista de ingredientes a observação vale: no bar, "sem gelo" é o pedido mais comum */return toast('Este item é preparado junto. Não dá para retirar ingredientes pela observação.');
   if(p.removiveis.length&&/(tirar|retirar|\bsem\b)/i.test(obs)){const ok=p.removiveis.some(r=>obs.toLowerCase().includes(r.toLowerCase()));if(!ok)return toast('Para retirar, use as opções "Sem ..." acima. Só elas a cozinha consegue tirar.');}
   const adics=[];p.grupos.forEach((g,gi)=>pm.sel[gi].forEach(oi=>adics.push({grupo:g.nome,nome:g.opcoes[oi].nome,preco:g.opcoes[oi].preco})));
   ui[pm.ctx].cart.push({pid:p.id,nome:p.nomePed||p.nome,preco:pr(p),setor:p.setor,qtd:pm.qtd,adics,tirar:[...pm.tirar],obs});
@@ -1669,7 +1671,7 @@ function cartBar(ctx){
   return `<div class="cartbar noprint"><button class="btn acc hr-bt3d" onclick="verCart('${ctx}')"><span class="row" style="gap:10px"><span class="qn">${q}</span>Ver meu pedido</span><span>${brl(t)}</span></button></div>`;
 }
 function itemDesc(i){
-  return `${i.quem?`<div class="small bqi">Para: <b>${esc(i.quem)}</b></div>`:''}${i.adics.length?`<div class="add small">${juntaAd(i.adics).map(a=>a.grupo==='Qual carne?'?esc(a.nome):'+ '+esc(a.nome)+(a.preco?' ('+brl(a.preco)+')':'')).join('<br>')}</div>`:''}${i.tirar.length?`<div class="sem small">${i.tirar.map(t=>'SEM '+esc(t).toUpperCase()).join(' · ')}</div>`:''}${i.obs?`<div class="obs small">Obs: ${esc(i.obs)}</div>`:''}`;
+  return `${i.quem?`<div class="small bqi">Para: <b>${esc(i.quem)}</b></div>`:''}${i.adics.length?`<div class="add small">${juntaAd(i.adics).map(a=>a.grupo==='Qual carne?'?esc(a.nome):'+ '+esc(a.nome)+(a.preco?'<span class="adp"> ('+brl(a.preco)+')</span>':'')).join('<br>')}</div>`:''}${i.tirar.length?`<div class="sem small">${i.tirar.map(t=>'SEM '+esc(t).toUpperCase()).join(' · ')}</div>`:''}${i.obs?`<div class="obs small">Obs: ${esc(i.obs)}</div>`:''}`;
 }
 /* Hora certa (pedido do Hangel 18/12): cada sugestão aparece quando faz sentido para o que está na sacola */
 const ehExtra=p=>/porç|acompanh/i.test(p.cat||''),ehBeb=p=>/bebida|sem álcool/i.test(p.cat||'')||!!p.alc,ehDoce=p=>/sobremesa/i.test(p.cat||''),ehPrato=p=>!!p.cat&&!ehExtra(p)&&!ehBeb(p)&&!ehDoce(p);
@@ -1724,6 +1726,7 @@ function enviarPedido(ctx){
   }else{n=st.mesa;origem='garçom '+st.user;}
   if(encHoras(st.cart))return toast('Encomenda é pelo cardápio de entrega e retirada, com dia marcado');
   if(window.PCBar){if(ctx==='cli'&&PCBar.pergunta(()=>enviarPedido('cli')))return;if(PCBar.refaz(st.cart)){verCart(ctx);render();return toast('O happy hour mudou. Confira o total e envie de novo.');}}
+  if(ctx==='gar'){const er=PCConfere.carrinho(st.cart);if(er){verCart(ctx);render();return toast(er);}if(!PCConfere.mesa(n,k=>{ui.gar.mesa=k;enviarPedido('gar');}))return;}
   const fe=faltaEstoque(st.cart);if(fe)return toast(fe);
   if(trava('env'+ctx))return;baixaEstoque(st.cart);
   const np={id:novoId(),tipo:'mesa',mesa:n,origem,em:now(),itens:(window.PCBar?PCBar.marca(st.cart,ctx):st.cart).map(i=>({...i,status:'novo'}))};marcaPrevisao(np);const esp=ctx==='cli'&&PCLibera.precisa(mesaByN(n));if(esp)PCLibera.poe(np);else S.pedidos.push(np);
@@ -1835,7 +1838,7 @@ function atdConfirma(){
   const b=S.bairros[+$('#abairro').value]||{nome:'',taxa:0},taxa=tipo==='entrega'?b.taxa:0,t=ui.atd.cart.reduce((a,i)=>a+itemTotal(i),0);
   const trocoPara=pag==='Dinheiro'?Math.max(0,Math.min(5000,+String($('#atroco').value||'').replace(',','.')||0)):0;
   if(trocoPara&&trocoPara<t+taxa-0.009)return toast('O troco precisa ser para mais que o total ('+brl(t+taxa)+')');
-  const ck=ckLe(ui.atd.cart);if(ck.erro)return toast(ck.erro);const fe=faltaEstoque(ui.atd.cart);if(fe)return toast(fe);
+  {const er=PCConfere.carrinho(ui.atd.cart);if(er){atdTot();return toast(er);}}const ck=ckLe(ui.atd.cart);if(ck.erro)return toast(ck.erro);const fe=faltaEstoque(ui.atd.cart);if(fe)return toast(fe);
   if(trava('atd',1500))return;baixaEstoque(ui.atd.cart);
   const cli={nome,tel,bairro:tipo==='entrega'?b.nome:'',rua:tipo==='entrega'?$('#arua').value.trim():'',ref:tipo==='entrega'?$('#aref').value.trim():''};
   if(ok){cli.consentimento_em=now();consentiu(tel);const cc=S.clientes[so(tel)];if(cc){cc.nome=nome;if(tipo==='entrega')cc.end={rua:cli.rua,bairro:cli.bairro,ref:cli.ref};}}
@@ -1864,6 +1867,7 @@ function itemDescTxt(i){return [i.quem?'para '+i.quem:'',...juntaAd(i.adics).map
 function desenhaRodada(n){const r=ui.gar.rod;modal(`<h3>🔁 Mais uma rodada · ${esc(mn(n))}</h3><p class="mut small">Já deixamos marcadas as bebidas. Ajuste e mande.</p>${r.map((x,k)=>`<div class="row sp grp"><span>${esc(x.it.nome)}${itemDescTxt(x.it)?`<div class="small mut">${esc(itemDescTxt(x.it))}</div>`:''}</span><span class="row" style="gap:6px"><button class="btn sm" onclick="ui.gar.rod[${k}].q=Math.max(0,ui.gar.rod[${k}].q-1);desenhaRodada(${n})" aria-label="Menos">−</button><b style="min-width:22px;text-align:center">${x.q}</b><button class="btn sm" onclick="ui.gar.rod[${k}].q=Math.min(20,ui.gar.rod[${k}].q+1);desenhaRodada(${n})" aria-label="Mais">+</button></span></div>`).join('')}
   <button class="btn acc hr-bt3d" style="width:100%;margin-top:10px" onclick="rodadaOk(${n})">Mandar ${plural(r.reduce((a,x)=>a+x.q,0),'item','itens')} para a cozinha</button>`);}
 function rodadaOk(n){const its=ui.gar.rod.filter(x=>x.q>0).map(x=>({...x.it,qtd:x.q,status:'novo'}));if(!its.length)return toast('Escolha pelo menos 1 item');
+  {const er=PCConfere.carrinho(its);if(er&&!/^O preço/.test(er))return toast(er);if(!PCConfere.mesa(n,rodadaOk))return;}
   const fe=faltaEstoque(its);if(fe)return toast(fe);if(trava('rod'+n,1500))return;baixaEstoque(its);
   const np={id:novoId(),tipo:'mesa',mesa:n,origem:'garçom '+ui.gar.user+' (rodada)',em:now(),itens:its};marcaPrevisao(np);S.pedidos.push(np);closeModal();save();toast('Rodada enviada para a cozinha');}
 
@@ -2057,15 +2061,15 @@ function moverMesaUI(n){
   modal(`<h3>${mn(n)}: transferir ou juntar</h3><p class="mut small">Mesa livre = transfere. Mesa ocupada = junta as contas.</p><div class="grid">${PCNumero.vis().filter(m=>m.n!==n).map(m=>`<button class="mesa ${m.status}" onclick="moverMesa(${n},${m.n})">${m.cmd?'<small>comanda</small>':''}<b>${PCNumero.curto(m)}</b><span>${m.status==='livre'?'transferir':'juntar'}</span></button>`).join('')}</div>`);
 }
 function moverMesa(a,b){
-  const A=mesaByN(a),B=mesaByN(b);
+  const A=mesaByN(a),B=mesaByN(b),livreB=B&&B.status==='livre';if(!A||!B||A.status==='livre'){closeModal();render();return toast('Esta mesa já mudou. Confira de novo.');}
   if(B.status==='livre'){B.status=A.status;B.abertaEm=A.abertaEm;B.garcom=A.garcom;B.serv=A.serv;}
   else{B.abertaEm=Math.min(B.abertaEm,A.abertaEm);if(B.status==='paga')B.status='aberta';}
-  S.pedidos.forEach(p=>{if(p.tipo==='mesa'&&p.mesa===a&&!p.fechado)p.mesa=b});
+  S.pedidos.forEach(p=>{if(p.tipo==='mesa'&&p.mesa===a&&!p.fechado){p.mesa=b;p.era=a;}});A.foi=b;A.foiEm=now();
   S.pagamentos.forEach(p=>{if(p.mesa===a&&!p.fechado)p.mesa=b});
   S.chamados.forEach(c=>{if(c.mesa===a)c.ok=true});
   PCLibera.move(a,b);if(A.couv)B.couv=B.couv?{n:B.couv.n+A.couv.n,v:B.couv.v}:A.couv;delete A.couv;
   delete A.quitou;delete B.quitou;delete A.nc;A.status='livre';A.abertaEm=0;A.garcom='';
-  log((B.status==='livre'?'Transferiu':'Juntou')+' '+mn(a)+' → '+mn(b));
+  log((livreB?'Transferiu':'Juntou')+' '+mn(a)+' → '+mn(b));
   ui.gar.mesa=b;closeModal();save();toast('Pronto: tudo está na '+mn(b));
 }
 function fecharMesa(n){
@@ -2107,11 +2111,11 @@ function vCozinha(){
   });
   cards.sort((a,b)=>(a.p.para||a.p.em)-(b.p.para||b.p.em));
   if(ui.coz.tv)return tvCozinha(cards);const cx=cozCx();
-  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Cozinha</h2><span class="row"><span class="mut small">Mais antigo primeiro · amarelo 10 min · vermelho 20 min</span>${cx?`<button class="btn acc hr-bt3d" onclick="tvAbre()">Abrir na TV</button>`:`<button class="btn sm" onclick="telaCheia()">Tela cheia (TV)</button>`}${PCAtende.doSetorBt('Cozinha')}${impBotao()}${NUV?PCNuvem.botaoAviso():''}</span></div>${PCAtende.doSetorL('Cozinha')}${ajuda('cozinha',cx?'Abra esta tela na televisão da cozinha e toque em Abrir na TV. Os pedidos entram e saem sozinhos: quem aceita e dá o pronto é o caixa.':'Cada cartão é um pedido. Toque em Iniciar quando começar e em Pronto quando sair. O garçom é avisado na hora.')}${brasaBarra()}
+  return `<div class="wrap"><div class="row sp"><h2 style="margin:4px 0">Cozinha</h2><span class="row"><span class="mut small">Mais antigo primeiro · amarelo 10 min · vermelho 20 min</span>${cx?`<button class="btn acc hr-bt3d" onclick="tvAbre()">Abrir na TV</button>`:`<button class="btn sm" onclick="telaCheia()">Tela cheia (TV)</button>`}${PCAtende.doSetorBt('Cozinha')}${impBotao()}${NUV?PCNuvem.botaoAviso():''}</span></div>${PCAtende.doSetorL('Cozinha')}${ajuda('cozinha',cx?'Abra esta tela na televisão da cozinha e toque em Abrir na TV. Os pedidos entram e saem sozinhos: quem aceita e dá o pronto é o caixa.':'Cada cartão é um pedido. Toque em Iniciar quando começar e em Pronto quando sair. O garçom é avisado na hora.')}${brasaBarra()}${PCConfere.tiras(set)}
   <div class="tabs" data-pilula="coz">${['todos',...S.setores].map(s=>`<button class="chip ${set===s?'on':''}" onclick="ui.coz.setor='${s}';render()">${s[0].toUpperCase()+s.slice(1)} (${cont[s]||0})</button>`).join('')}</div>
   ${cards.length?`<div class="kds">${cards.map(({p,its})=>{const todosPrep=its.every(o=>o.it.status==='preparo');const idx=its.map(o=>o.ix).join(',');
     return `<div class="kc" data-pid="${p.id}"${cx?'':puxa([todosPrep?'Pronto':'Iniciar','pxKds',{pid:p.id,idx,st:todosPrep?'pronto':'preparo'}],['Imprimir','pxImpCoz',{pid:p.id}])}><div class="row sp"><b style="font-size:18px">${p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'Entrega':'Retirada')+' · '+esc(p.cliente.nome)}</b>${p.para?'':`<span class="t" data-t="${p.em}"></span>`}</div>
-    <div class="small mut">#${p.id} · ${esc(p.origem)}${p.agendado?' · AGENDADO':''}</div>${p.para?`<div class="klim">Encomenda para hoje às ${hhmm(p.para)}</div>`:limiteCoz(p)}
+    ${PCConfere.era(p)}<div class="small mut">#${p.id} · ${esc(p.origem)}${p.agendado?' · AGENDADO':''}</div>${p.para?`<div class="klim">Encomenda para hoje às ${hhmm(p.para)}</div>`:limiteCoz(p)}
     ${its.map(({it})=>`<div class="ki"><div class="row sp"><b>${it.qtd}x ${esc(it.nome)}</b><span class="tag">${esc(it.setor)}</span></div>${prodDe(it).alc&&modOn('maior18')&&p.tipo==='mesa'?'<span class="t18">18+</span>':''}${itemDesc(it)}${it.status==='preparo'?'<span class="st preparo">preparando</span>':''}</div>`).join('')}
     ${cx?'':`<div class="row">${!todosPrep?`<button class="btn grow" onclick="kds(${p.id},'${idx}','preparo')">Iniciar</button>`:''}<button class="btn ok hr-bt3d grow" onclick="kds(${p.id},'${idx}','pronto')">Pronto</button><button class="btn" aria-label="Imprimir pedido" title="Imprimir" onclick="impCozinha(${p.id})">🖨</button></div>`}</div>`}).join('')}</div>`:`<div class="card center mut">Nenhum pedido pendente${set!=='todos'?' neste setor':''}.</div>`}${cardEncomendas()}</div>`;
 }
@@ -2123,8 +2127,8 @@ function tvAcesa(){try{navigator.wakeLock&&navigator.wakeLock.request('screen').
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ui.coz.tv&&ui.view==='cozinha')tvAcesa();});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.view==='cozinha'&&ui.coz.tv&&!document.fullscreenElement)tvSai();});
 function tvCozinha(cards){const st=ui.coz.setor;
-  return `<div class="tvc"><div class="tvt"><b>${esc(S.loja.nome)}</b><span>${st==='todos'?'Cozinha':esc(st[0].toUpperCase()+st.slice(1))}</span><span class="tvn">${cards.length?plural(cards.length,'pedido'):'Sem pedidos'}</span><span class="tvp" id="tvp"></span><span class="tvh" id="tvh">${hhmm(now())}</span><button class="tvx" onclick="tvSai()" aria-label="Sair da tela da TV">Sair</button></div>
-  ${cards.length?`<div class="tvg" id="tvg">${cards.map(({p,its})=>`<div class="kc" data-pid="${p.id}"><div class="tvk"><b>${p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'Entrega':'Retirada')}</b>${p.para?`<span>${hhmm(p.para)}</span>`:`<span class="t" data-t="${p.aceito||p.em}"></span>`}</div><div class="tvq">${p.tipo==='mesa'?'':esc(p.cliente.nome)+' · '}#${nPed(p)}${p.para?' · encomenda':p.agendado?' · agendado':''}</div>${p.para?'':limiteCoz(p)}${its.map(({it})=>`<div class="ki"><b><i>${it.qtd}</i>${esc(it.nome)}</b>${itemDesc(it)}</div>`).join('')}</div>`).join('')}</div>`:'<div class="tvv"><b>Tudo entregue</b><span>O próximo pedido aparece aqui sozinho.</span></div>'}</div>`;}
+  return `<div class="tvc"><div class="tvt"><b>${esc(S.loja.nome)}</b><span>${st==='todos'?'Cozinha':esc(st[0].toUpperCase()+st.slice(1))}</span><span class="tvn">${cards.length?plural(cards.length,'pedido'):'Sem pedidos'}</span><span class="tvp" id="tvp"></span><span class="tvh" id="tvh">${hhmm(now())}</span><button class="tvx" onclick="tvSai()" aria-label="Sair da tela da TV">Sair</button></div>${PCConfere.tiras(st)}
+  ${cards.length?`<div class="tvg" id="tvg">${cards.map(({p,its})=>`<div class="kc" data-pid="${p.id}"><div class="tvk"><b>${p.tipo==='mesa'?mn(p.mesa):(p.modo==='entrega'?'Entrega':'Retirada')}</b>${p.para?`<span>${hhmm(p.para)}</span>`:`<span class="t" data-t="${p.aceito||p.em}"></span>`}</div><div class="tvq">${p.tipo==='mesa'?'':esc(p.cliente.nome)+' · '}#${nPed(p)}${p.para?' · encomenda':p.agendado?' · agendado':''}</div>${PCConfere.era(p)}${p.para?'':limiteCoz(p)}${its.map(({it})=>`<div class="ki"><b><i>${it.qtd}</i>${esc(it.nome)}</b>${itemDesc(it)}</div>`).join('')}</div>`).join('')}</div>`:'<div class="tvv"><b>Tudo entregue</b><span>O próximo pedido aparece aqui sozinho.</span></div>'}</div>`;}
 function tvPag(){const g=$('#tvg'),el=$('#tvp');if(!g||!ui.coz.tv)return;const c=[...g.children];c.forEach(x=>x.hidden=false);const lim=g.getBoundingClientRect().right+1,pg=[];let i=0;
   while(i<c.length){c.forEach((x,k)=>x.hidden=k<i);let j=i;while(j<c.length&&(j===i||c[j].getBoundingClientRect().right<=lim))j++;pg.push([i,j]);i=j;}
   ui.coz.pag=(ui.coz.pag||0)%pg.length;const [a,b]=pg[ui.coz.pag];c.forEach((x,k)=>x.hidden=k<a||k>=b);el.textContent=pg.length>1?`Tela ${ui.coz.pag+1} de ${pg.length}`:'';}
@@ -2209,9 +2213,9 @@ function caixaDel(p){
 function cancelarItem(pid,ix){
   comDono('Cancelar item já enviado',pin=>{const p=S.pedidos.find(x=>x.id===pid),it=p.itens[ix];
     modal(`<h3>Cancelar ${it.qtd}x ${esc(it.nome)}</h3><label class="f" for="motv">Motivo (fica registrado)</label><select id="motv"><option>Cliente desistiu</option><option>Pedido errado</option><option>Item acabou</option><option>Demorou demais</option><option>Outro</option></select><button class="btn bad" style="width:100%;margin-top:10px" id="cancok">Cancelar item</button>`);
-    $('#cancok').onclick=()=>{const m=$('#motv').value;it.status='cancelado';it.motivo=m;if(pin==='')PCAtend.anota('Item cancelado',it.qtd+'x '+it.nome+', '+brl(itemTotal(it))+' ('+(p.tipo==='mesa'?mn(p.mesa):'#'+pid)+'): '+m);else log('Cancelou '+it.qtd+'x '+it.nome+' (#'+pid+'): '+m);closeModal();save();toast('Item cancelado');};},'cancela');
+    $('#cancok').onclick=()=>{const m=$('#motv').value,p=S.pedidos.find(x=>x.id===pid),it=p&&p.itens[ix];/* de novo: chegou novidade, o objeto de antes não vale mais e o cancelamento se perdia */closeModal();if(!it||p.fechado){render();return toast('Esta conta já foi fechada. Nada foi cancelado.');}if(it.status==='cancelado'){render();return toast('Este item já estava cancelado');}it.foi=it.status;it.cancEm=now();it.status='cancelado';it.motivo=m;if(pin==='')PCAtend.anota('Item cancelado',it.qtd+'x '+it.nome+', '+brl(itemTotal(it))+' ('+(p.tipo==='mesa'?mn(p.mesa):'#'+pid)+'): '+m);else log('Cancelou '+it.qtd+'x '+it.nome+' (#'+pid+'): '+m);save();toast(it.foi==='entregue'?'Item cancelado':'Item cancelado. A cozinha foi avisada');};},'cancela');
 }
-function cxPix(t,n){const v=+$('#cxv').value;const m=mesaByN(n);if(!(v>0))return;pagarPix(Math.min(v,conta(m).resta),mn(n),{mesa:n,...(window.PCBar?PCBar.quemPaga():{})},()=>{if(conta(m).resta<=0.009)m.status='paga'});}
+function cxPix(t,n){const v=+$('#cxv').value;const m=mesaByN(n);if(!(v>0))return;pagarPix(Math.min(v,conta(m).resta),mn(n),{mesa:n,...(window.PCBar?PCBar.quemPaga():{})},()=>{const m=mesaByN(n);if(m&&m.status!=='livre'&&conta(m).resta<=0.009)m.status='paga'});}
 /* ===== Cartão: débito ou crédito parcelado pela tabela da maquininha (Padrão HR 1b / 52) =====
    S.loja.cartao = { max, semJuros, margem, taxas:{debito,'1'..'12'} }. Até o sem juros a loja paga a taxa; acima o cliente paga. */
 const credCfg=()=>{const c=S.loja.cartao||{};return {max:Math.max(1,Math.min(12,+c.max||3)),semJuros:Math.max(1,Math.min(12,+c.semJuros||3)),margem:+c.margem||0,taxas:{debito:0,...(c.taxas||{})}};};
@@ -2259,7 +2263,7 @@ function imprimir(tit,corpos,job){corpos=[].concat(corpos);const h=corpos.map(c=
   const w=window.open('','_blank','width=380,height=600');if(!w)return toast('Libere pop-ups para imprimir');
   w.document.write(d.replace('</body>','<script>setTimeout(()=>{print()},300)<\/script></body>'));w.document.close();}
 function impHTML(tit,corpo){return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(tit)}</title><style>@page{margin:0}body{font:bold 14px/1.35 monospace;width:${impCfg().w===58?'46mm':'70mm'};margin:0 auto;padding:6px 0;color:#000;overflow-wrap:anywhere}.l span+span{white-space:nowrap;padding-left:6px}h2{font-size:16px;text-align:center;margin:4px 0}.l{display:flex;justify-content:space-between}hr{border:0;border-top:1px dashed #000}.b{font-weight:bold;font-size:16px}.s{font-size:13px}</style></head><body><h2>${esc(S.loja.nome)}</h2>${corpo}<hr><div class="s" style="text-align:center">${new Date().toLocaleString('pt-BR')} · Pedido Certo</div></body></html>`;}
-function txtItens(its){return its.filter(i=>i.status!=='cancelado').map(i=>`<div class="l b"><span>${i.qtd}x ${esc(i.nome)}</span><span>${brl(itemTotal(i))}</span></div>${juntaAd(i.adics).map(a=>`<div class="s">  + ${esc(a.nome)}</div>`).join('')}${i.tirar.map(t=>`<div class="s">  SEM ${esc(t).toUpperCase()}</div>`).join('')}${i.obs?`<div class="s">  OBS: ${esc(i.obs)}</div>`:''}`).join('');}
+function txtItens(its){return its.filter(i=>i.status!=='cancelado').map((i,k)=>`<div class="l b"${k?' style="margin-top:7px"':''}><span>${i.qtd}x ${esc(i.nome)}</span><span>${brl(itemTotal(i))}</span></div>${juntaAd(i.adics).map(a=>`<div class="b">  + ${esc(a.nome)}</div>`).join('')}${i.tirar.map(t=>`<div class="b">  SEM ${esc(t).toUpperCase()}</div>`).join('')}${i.obs?`<div class="b">  OBS: ${esc(i.obs)}</div>`:''}${i.quem?`<div class="s">  PARA: ${esc(i.quem).toUpperCase()}</div>`:''}`).join('');}
 /* Comanda: com bar e cozinha separados, cada lado recebe só o que é dele e um lembrete do que está no outro. */
 const impLado=i=>{const p=S.produtos.find(x=>x.id===i.pid);return (i.setor||p&&p.setor)==='bar'?'bar':'coz';},impVivos=p=>p.itens.filter(i=>i.status!=='cancelado');
 const impVias=p=>impCfg().sep?['coz','bar'].filter(v=>impVivos(p).some(i=>impLado(i)===v)):impVivos(p).length?['tudo']:[];
@@ -2270,7 +2274,7 @@ function impCozinha(pid){const p=pedidoDe(pid);if(!p)return;const v=impVias(p);i
    No programa do Windows (window.PCImp) sai direto na impressora escolhida; no navegador, pela impressora padrão. */
 const IMP='pc_imp_'+(NUV?PC.loja:K),impLe=()=>{try{return JSON.parse(LS.getItem(IMP)||'null')}catch(e){return null}},impAuto=()=>{const x=impLe();return !!(x&&x.on)},impGrava=o=>LS.setItem(IMP,JSON.stringify({...(impLe()||{}),...o}));
 const impCfg=()=>{const x=impLe()||{},bar=S.setores.includes('bar');return {w:x.w===58?58:80,sep:bar&&(x.sep===undefined?S.loja.ramo==='bar':!!x.sep),faz:{coz:true,bar:true,...(x.faz||{})},imp:x.imp||{},falhas:x.falhas||[]};};
-let impFila=[],impIndo=false,impDono=!navigator.locks,impPediu=false,impLista=null;
+let impFila=[],impAgora=null,impLeu=0,impIndo=false,impDono=!navigator.locks,impPediu=false,impLista=null;
 const impDireto=(html,via)=>{const c=impCfg();return window.PCImp.imprime({html,w:c.w,impressora:c.imp[via==='tudo'?'coz':via]||''}).catch(e=>({ok:false,erro:String(e&&e.message||e)}));};
 function impConf(){
   if(window.PCImp&&!impLista)window.PCImp.lista().then(l=>{impLista=l||[];if($('#impc'))impConf();});
@@ -2291,13 +2295,16 @@ function impTeste(){const c=impCfg(),v=c.sep?['coz','bar'].filter(k=>c.faz[k]):[
 function impLiga(on){impGrava({on,falhas:[],ja:S.pedidos.filter(p=>!esperaAc(p)).map(p=>p.id).slice(-400)});render();if($('#impc'))impConf();toast(on?'Impressão automática ligada':'Impressão automática desligada');}
 function impVe(){if(SO_CARDAPIO||NUV&&!PC.equipe||S.exemplo)return; /* na noite de exemplo nada sai sozinho: só o botão Imprimir */const x=impLe();if(!x||!x.on)return;
   if(!impDono){if(!impPediu){impPediu=true;navigator.locks.request(IMP,()=>new Promise(()=>{impDono=true;impVe();}));}return;} // duas janelas abertas: só uma imprime
+  if(!impLeu){impLeu=1;impFila.push(...(x.fila||[]).map(j=>({...j,dup:1})));}
+  const cf=impCfg(),vs=cf.sep?['coz','bar'].filter(v=>cf.faz[v]):['tudo'],pp=PCConfere.papel(x.viu,vs);if(JSON.stringify(pp.viu)!==JSON.stringify(x.viu||{}))impGrava({viu:pp.viu});if(pp.fila.length){impFila.push(...pp.fila);impSalva();}if(impFila.length)impAnda();
   const ja=new Set(x.ja),nv=S.pedidos.filter(p=>!ja.has(p.id)&&!p.fechado&&!esperaAc(p)&&p.itens.some(i=>i.status==='novo'||p.aceito&&i.status==='preparo'));if(!nv.length)return;
-  const c=impCfg();impGrava({ja:[...x.ja,...nv.map(p=>p.id)].slice(-400)});impFila.push(...nv.flatMap(p=>impVias(p).filter(v=>v==='tudo'||c.faz[v]).map(via=>({id:p.id,via}))));impAnda();}
-function impAnda(){if(impIndo||!impFila.length)return;const {id,via}=impFila.shift(),p=S.pedidos.find(x=>x.id===id);if(!p)return impAnda();impIndo=true;let fim=false;const acaba=()=>{if(fim)return;fim=true;impIndo=false;setTimeout(impAnda,400);},h=impHTML('Cozinha',impCozHTML(p,via));
-  if(window.PCImp)return void impDireto(h,via).then(r=>{if(!r.ok){impGrava({falhas:[...impCfg().falhas.filter(f=>f.id!==id||f.via!==via),{id,via,erro:r.erro}].slice(-20)});render();}acaba();});
+  const c=impCfg();impGrava({ja:[...x.ja,...nv.map(p=>p.id)].slice(-400),viu:{...pp.viu,...Object.fromEntries(nv.map(p=>[p.id,PCConfere.foto(p)]))}});impFila.push(...nv.flatMap(p=>impVias(p).filter(v=>v==='tudo'||c.faz[v]).map(via=>({id:p.id,via}))));impSalva();impAnda();}
+const impSalva=()=>impGrava({fila:[impAgora,...impFila].filter(Boolean).slice(-60)}); // o que falta sair fica guardado: fechar o programa no meio não perde comanda
+function impAnda(){if(impIndo||!impFila.length)return;const j=impFila.shift(),{id,via}=j,p=S.pedidos.find(x=>x.id===id);if(!p){impSalva();return impAnda();}impIndo=true;impAgora=j;let fim=false;const acaba=()=>{if(fim)return;fim=true;impIndo=false;impAgora=null;impSalva();setTimeout(impAnda,400);},h=impHTML('Cozinha',(j.dup?'<div class="b" style="text-align:center;border:2px solid #000;margin:4px 0">CONFIRA: PODE SER 2ª VIA</div>':'')+(j.av?PCConfere.papelHTML(p,j):impCozHTML(p,via)));
+  if(window.PCImp)return void impDireto(h,via).then(r=>{if(!r.ok){impGrava({falhas:[...impCfg().falhas.filter(f=>f.id!==id||f.via!==via||f.av!==j.av),{...j,erro:r.erro}].slice(-20)});render();}acaba();});
   const f=document.createElement('iframe');f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';const sai=()=>{if(!fim)setTimeout(()=>f.remove(),500);acaba();};
   f.onload=()=>{f.onload=null;try{const w=f.contentWindow;w.onafterprint=sai;w.focus();w.print();}catch(e){console.warn(e);}setTimeout(sai,15000);};f.srcdoc=h;document.body.appendChild(f);}
-function impDeNovo(){const l=impCfg().falhas;impGrava({falhas:[]});impFila.push(...l.map(({id,via})=>({id,via})));render();impAnda();}
+function impDeNovo(){const l=impCfg().falhas;impGrava({falhas:[]});impFila.push(...l.map(({erro,...j})=>j));impSalva();render();impAnda();}
 function impAviso(){const l=impCfg().falhas.filter(f=>S.pedidos.some(p=>p.id===f.id));if(!impAuto()||!l.length)return '';
   return `<div class="aviso row sp" role="alert"><span><b>${l.length>1?l.length+' comandas não saíram':'Uma comanda não saiu'}</b><br><span class="small">${l.map(f=>{const p=S.pedidos.find(x=>x.id===f.id);return (p.tipo==='mesa'?mn(p.mesa):esc(p.cliente.nome))+(f.via==='bar'?' (bar)':f.via==='coz'?' (cozinha)':'');}).join(', ')}. ${esc(l[0].erro)}</span></span><span class="row"><button class="btn sm" onclick="impGrava({falhas:[]});render()">Dispensar</button><button class="btn acc" onclick="impDeNovo()">Imprimir de novo</button></span></div>`;}
 const impBotao=()=>`<button class="btn sm" aria-pressed="${impAuto()}" onclick="impConf()">Impressora: ${impAuto()?'ligada':'desligada'}</button>`;
@@ -2921,16 +2928,16 @@ function pnResumo(){
 function pnCardapio(){
   return `<div class="card"><p class="mut small">Mudanças aparecem na hora para o cliente e o garçom. "Retirar" lista o que a cozinha consegue tirar, separado por vírgula. Marque "não retira nada" para itens preparados juntos, como o caldo.</p>
   <div style="overflow-x:auto"><table class="tb-card"><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Custo</th><th>Setor</th><th>Preparo (min)</th><th>Foto</th><th>Preço antigo</th><th>Selo</th><th>Mais pedidos</th><th>Pode retirar</th><th>Não retira nada</th><th>Esgotado</th></tr>
-  ${S.produtos.map((p,i)=>`<tr><td><input value="${esc(p.nome)}" onchange="pEd(${i},'nome',this.value)" aria-label="Nome do produto" style="min-width:170px"></td><td><input value="${esc(p.cat)}" onchange="pEd(${i},'cat',this.value)" style="width:110px"></td><td><input type="number" step="0.5" value="${p.preco}" onchange="pEd(${i},'preco',+this.value)" style="width:80px"></td><td><input type="number" step="0.1" min="0" value="${p.custo||''}" placeholder="—" title="Quanto custa fazer (para o Estudo de lucro)" onchange="pEd(${i},'custo',Math.max(0,+this.value||0))" style="width:80px"></td>
-  <td><select onchange="pEd(${i},'setor',this.value)">${S.setores.map(s=>`<option ${p.setor===s?'selected':''}>${s}</option>`).join('')}</select></td>
-  <td><input type="number" min="1" max="90" value="${p.tempo||''}" placeholder="${padraoSetor(p.setor)}" onchange="pEd(${i},'tempo',Math.min(90,Math.max(0,Math.round(+this.value||0))))" style="width:70px">${(tempos().prod[p.id]||[]).length>=3?`<div class="small" style="color:var(--ok)">real: ${tempoProd(p.id)} min</div>`:''}</td>
-  <td><button class="pf-b" onclick="pFoto(${i})" aria-label="Foto de ${esc(p.nome)}">${fotoSrc(p)?`<img src="${esc(fotoSrc(p))}" alt="" loading="lazy">`:'Pôr foto'}</button></td><td><input type="number" step="0.5" value="${p.precoDe||''}" onchange="pEd(${i},'precoDe',+this.value)" style="width:80px"></td><td><input value="${esc(p.selo||'')}" placeholder="Novidade!" onchange="pEd(${i},'selo',this.value)" style="width:100px"></td><td><input type="checkbox" class="hr-chave3d" ${p.destaque?'checked':''} onchange="pEd(${i},'destaque',this.checked)"></td>
-  <td><input value="${esc(p.removiveis.join(', '))}" onchange="pEd(${i},'removiveis',this.value.split(',').map(x=>x.trim()).filter(Boolean))"></td>
-  <td><input type="checkbox" class="hr-chave3d" ${p.naoRemove?'checked':''} onchange="pEd(${i},'naoRemove',this.checked)"></td><td><input type="checkbox" class="hr-chave3d" ${p.esgotado?'checked':''} onchange="pEd(${i},'esgotado',this.checked)"></td></tr>`).join('')}</table></div>
+  ${S.produtos.map(p=>`<tr><td><input value="${esc(p.nome)}" onchange="pEd('${p.id}','nome',this.value)" aria-label="Nome do produto" style="min-width:170px"></td><td><input value="${esc(p.cat)}" onchange="pEd('${p.id}','cat',this.value)" style="width:110px"></td><td><input type="number" step="0.5" value="${p.preco}" onchange="pEd('${p.id}','preco',+this.value)" style="width:80px"></td><td><input type="number" step="0.1" min="0" value="${p.custo||''}" placeholder="—" title="Quanto custa fazer (para o Estudo de lucro)" onchange="pEd('${p.id}','custo',Math.max(0,+this.value||0))" style="width:80px"></td>
+  <td><select onchange="pEd('${p.id}','setor',this.value)">${S.setores.map(s=>`<option ${p.setor===s?'selected':''}>${s}</option>`).join('')}</select></td>
+  <td><input type="number" min="1" max="90" value="${p.tempo||''}" placeholder="${padraoSetor(p.setor)}" onchange="pEd('${p.id}','tempo',Math.min(90,Math.max(0,Math.round(+this.value||0))))" style="width:70px">${(tempos().prod[p.id]||[]).length>=3?`<div class="small" style="color:var(--ok)">real: ${tempoProd(p.id)} min</div>`:''}</td>
+  <td><button class="pf-b" onclick="pFoto('${p.id}')" aria-label="Foto de ${esc(p.nome)}">${fotoSrc(p)?`<img src="${esc(fotoSrc(p))}" alt="" loading="lazy">`:'Pôr foto'}</button></td><td><input type="number" step="0.5" value="${p.precoDe||''}" onchange="pEd('${p.id}','precoDe',+this.value)" style="width:80px"></td><td><input value="${esc(p.selo||'')}" placeholder="Novidade!" onchange="pEd('${p.id}','selo',this.value)" style="width:100px"></td><td><input type="checkbox" class="hr-chave3d" ${p.destaque?'checked':''} onchange="pEd('${p.id}','destaque',this.checked)"></td>
+  <td><input value="${esc(p.removiveis.join(', '))}" onchange="pEd('${p.id}','removiveis',this.value.split(',').map(x=>x.trim()).filter(Boolean))"></td>
+  <td><input type="checkbox" class="hr-chave3d" ${p.naoRemove?'checked':''} onchange="pEd('${p.id}','naoRemove',this.checked)"></td><td><input type="checkbox" class="hr-chave3d" ${p.esgotado?'checked':''} onchange="pEd('${p.id}','esgotado',this.checked)"></td></tr>`).join('')}</table></div>
   <div class="row" style="margin-top:10px"><input id="npn" placeholder="Novo produto" style="flex:2"><input id="npc" placeholder="Categoria" style="flex:1"><input id="npp" type="number" placeholder="Preço" style="width:90px"><select id="nps" style="width:auto">${S.setores.map(s=>`<option>${s}</option>`).join('')}</select><button class="btn acc hr-bt3d" onclick="novoProd()">Adicionar</button></div></div>${window.PCMonte&&modOn('monte')?PCMonte.painel():''}`;
 }
-function pFoto(i){const p=S.produtos[i];modal(`<h3>Foto do produto</h3><p class="mut">${esc(p.nome)}</p>${fotoSrc(p)?`<img class="pf-g" src="${esc(fotoSrc(p))}" alt="">`:''}<label class="f" for="pfL">Endereço da foto</label><input id="pfL" value="${esc(p.foto||'')}" placeholder="https://..." autocomplete="off"><div class="pv-b" style="margin-top:12px"><button class="btn" onclick="$('#pfL').value='';$('#pfOk').click()">Tirar a foto</button><button class="btn acc hr-bt3d" id="pfOk">Salvar</button></div>`);$('#pfOk').onclick=()=>{const v=$('#pfL').value.trim();closeModal();pEd(i,'foto',v);};}
-function pEd(i,k,v){S.produtos[i][k]=v;save();}
+function pFoto(i){const p=S.produtos.find(x=>x.id===i);if(!p)return;modal(`<h3>Foto do produto</h3><p class="mut">${esc(p.nome)}</p>${fotoSrc(p)?`<img class="pf-g" src="${esc(fotoSrc(p))}" alt="">`:''}<label class="f" for="pfL">Endereço da foto</label><input id="pfL" value="${esc(p.foto||'')}" placeholder="https://..." autocomplete="off"><div class="pv-b" style="margin-top:12px"><button class="btn" onclick="$('#pfL').value='';$('#pfOk').click()">Tirar a foto</button><button class="btn acc hr-bt3d" id="pfOk">Salvar</button></div>`);$('#pfOk').onclick=()=>{const v=$('#pfL').value.trim();closeModal();pEd(i,'foto',v);};}
+function pEd(id,k,v){const p=S.produtos.find(x=>x.id===id);if(!p)return toast('Este produto saiu do cardápio');p[k]=v;save();} // pelo código do produto: a posição muda se outro aparelho mexer na lista
 function novoProd(){const n=$('#npn').value.trim(),c=$('#npc').value.trim()||'Outros',p=+$('#npp').value;if(!n||!(p>0))return toast('Nome e preço');S.produtos.push({id:'p'+uid(),nome:n,cat:c,preco:p,setor:$('#nps').value,desc:'',removiveis:[],grupos:[],esgotado:false,naoRemove:false});save();toast('Produto adicionado');}
 const proxMesa=()=>{let n=S.mesas.filter(m=>!m.cmd&&!m.teste).length+1;while(mesaByN(n))n++;return n;};
 function pnMesas(){
@@ -3091,7 +3098,7 @@ let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pc
 function instalarApp(){if(window.HRInstalar&&HRInstalar.celular)return HRInstalar.abre({nome:window.MARCA_LOJA||'Pedido Certo',sub:'Aplicativo da equipe'});if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!(PC&&PC.nuvem))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="marca-pc.js?v=8"></script><script src="caixa.js?v=3"></script><script src="pdv.js?v=118"></script><script src="guia.js?v=1"></script><script src="atendente.js?v=2"></script><script src="padrao-hr.js?v=7"></script><script src="atualizar.js?v=5"></script>
+<script src="marca-pc.js?v=8"></script><script src="caixa.js?v=3"></script><script src="pdv.js?v=119"></script><script src="guia.js?v=1"></script><script src="atendente.js?v=2"></script><script src="padrao-hr.js?v=7"></script><script src="atualizar.js?v=5"></script>
 <script>/* abertura com o tema da loja (Padrão HR 68): cópia de kit/abertura; o cardápio do cliente não baixa */if(!SO_CARDAPIO)document.write('<link rel="stylesheet" href="abertura/abertura.css?v=70"><link rel="stylesheet" href="abertura/suave.css?v=70"><link rel="stylesheet" href="abertura/viva.css?v=75"><link rel="stylesheet" href="abertura/detalhes.css?v=4"><script src="abertura/som.js?v=4"><\/script><script src="abertura/temas.js?v=1"><\/script><script src="abertura/temas-loja.js?v=1"><\/script><script src="abertura/viva.js?v=78"><\/script><script src="abertura/detalhes.js?v=4"><\/script>');</script>
 <script>/* ===== Sistema no Padrão HR (21/12): menu das pessoas com ícones (53), abertura da marca (55), sem cara de IA (57), demonstração pronta ===== */
 (function(){

@@ -81,7 +81,9 @@ export function refazItem(S, i, agora = Date.now()) {
     if (p.monte && g.opcoes.some(o => !o.preco && /^(tradicional|sem )/i.test(o.nome))) continue; // a escolha "sem acréscimo" não vem escrita
     throw new Nao(`Faltou escolher ${g.nome} em ${p.nome}.`, 1);
   }
-  return { pid: p.id, nome: p.nomePed || p.nome, preco, setor: p.setor, qtd, adics, tirar: L(i.tirar).filter(t => L(p.removiveis).includes(t)), obs: txt(i.obs, 160), ...(txt(i.quem, 20) ? { quem: txt(i.quem, 20) } : {}), status: 'novo' };
+  const foraDe = L(i.tirar).find(t => !L(p.removiveis).includes(t)); if (foraDe) throw new Nao(`Não dá mais para tirar ${txt(foraDe, 40)} de ${p.nome}. Confira antes de pedir.`, 1);   // antes o "sem" sumia calado e o prato saía errado
+  if (txt(i.obs, 400).length > 160) throw new Nao(`A observação de ${p.nome} ficou comprida demais. Encurte um pouco.`);
+  return { pid: p.id, nome: p.nomePed || p.nome, preco, setor: p.setor, qtd, adics, tirar: L(i.tirar).slice(), obs: txt(i.obs, 160), ...(txt(i.quem, 20) ? { quem: txt(i.quem, 20) } : {}), status: 'novo' };
 }
 // as mesmas contas das telas (conta, totDel no index.html): teste/pix.py confere que dão igual
 export function contaMesa(S, m) {

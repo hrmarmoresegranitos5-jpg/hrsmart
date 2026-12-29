@@ -48,7 +48,7 @@
   }
   const AJU = 'Toque no produto ou comece a digitar o nome. Escreva 3x caneca para colocar três. Receber aceita dinheiro com troco, Pix, débito e crédito, e dá para dividir. Se o cliente paga no fim, lance na mesa ou comanda. Desconto e cancelamento pedem o PIN do dono.', ajFora = () => { try { return LS.getItem('pc_aj_pdv') === '0'; } catch (e) { return false; } };
   // o mesmo topo em Venda, Pedidos e Mesas e contas: abas de um lado, ações do outro, sempre na mesma ordem e no mesmo lugar
-  const topo = (abas, mais) => `<div class="pv-topo">${abas}<div class="pv-ac"><button class="btn" data-pv="zap">Pedido do WhatsApp</button>${PCNumero.botao('')}<button class="btn" data-pv="vendas">Localizar venda</button>${PCAtende.doSetorBt('Caixa')}${window.PCCaixa ? '' : '<button class="btn" data-pv="dia">Fechamento do dia</button>'}${impBotao()}${window.PCAtend ? PCAtend.botao() : ''}${mais || ''}</div></div>${PCAtende.doSetorL('Caixa')}`;
+  const topo = (abas, mais) => `<div class="pv-topo">${abas}<div class="pv-ac"><button class="btn" data-pv="zap">Pedido do WhatsApp</button>${PCNumero.botao('')}<button class="btn" data-pv="vendas">Localizar venda</button>${PCAtende.doSetorBt('Caixa')}${window.PCCaixa ? '' : '<button class="btn" data-pv="dia">Fechamento do dia</button>'}${impBotao()}${window.PCAtend ? PCAtend.botao() : ''}${mais || ''}</div></div>${PCAtende.doSetorL('Caixa')}${window.PCConfere ? PCConfere.caixa() : ''}`;
   function tela(abas) {
     return `<div class="wrap pdv">${topo(abas, ajFora() ? ajuda('pdv', AJU) : '')}
       <div class="pv-li">${window.PCCaixa ? PCCaixa.faixa() : ''}${ajFora() ? '' : ajuda('pdv', AJU)}</div>
@@ -78,7 +78,7 @@
   const muda = (x, d) => { const i = D.cart[x]; if (!i) return; if (d > 0) { const fe = faltaEstoque([...D.cart, { ...i, qtd: d }]); if (fe) return toast(fe); } i.qtd += d; if (i.qtd < 1) D.cart.splice(x, 1); if (!D.cart.length) D.desc = 0; render(); };
   const zera = () => { D.cart = []; D.desc = 0; pg = null; };
   const temItem = () => D.cart.length || (toast('Coloque um produto primeiro'), 0);
-  function confereAntes() { if (!temItem()) return 0; if (window.PCBar && PCBar.refaz(D.cart)) { render(); toast('O happy hour mudou os preços. Confira o total.'); return 0; } const fe = faltaEstoque(D.cart); if (fe) { toast(fe); return 0; } return 1; }
+  function confereAntes() { if (!temItem()) return 0; if (window.PCBar && PCBar.refaz(D.cart)) { render(); toast('O happy hour mudou os preços. Confira o total.'); return 0; } const er = PCConfere.carrinho(D.cart); if (er) { render(); toast(er); return 0; } const fe = faltaEstoque(D.cart); if (fe) { toast(fe); return 0; } return 1; }
 
   /* ---------- receber ---------- */
   let pg = null; const F = [['Dinheiro', 'Dinheiro'], ['Pix', 'Pix'], ['Débito', 'Cartão'], ['Crédito', 'Cartão']];
@@ -183,6 +183,6 @@
     const q = e.target.id === 'pdvQ'; if (q && e.key === 'Enter') { e.preventDefault(); if (!D.q.trim()) return; const p = lista().l.find(p => !p.esgotado); return p ? poe(p.id) : toast('Nada com esse nome'); } if (q && e.key === 'Escape') { D.q = ''; render(); return; }
     if (!q && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && /[\p{L}\d]/u.test(e.key) && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) foco();   // começou a digitar: vai para a busca
   });
-  window.PCPdv = { som, topo, on, tela, aqui, vendas };
+  window.PCPdv = { som, lanca, topo, on, tela, aqui, vendas };
   if (aqui()) render();   // a primeira tela é desenhada antes deste arquivo chegar
 })();
