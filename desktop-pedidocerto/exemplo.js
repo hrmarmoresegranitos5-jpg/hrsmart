@@ -26,7 +26,7 @@
     const L = S.loja, t = Date.now(), dia = d => { const x = new Date(PCBar.noite() + 'T12:00'); x.setDate(x.getDate() + d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
     Object.assign(L, { respeitarHorario: false, pausado: false, minimo: 0, whats: L.whats || '', pixChave: L.pixChave || '', happy: { dias: [0, 1, 2, 3, 4, 5, 6], ini: '17:00', fim: '19:00' },
       shows: [{ id: 'ex1', d: dia(0), h: '20:00', nome: 'Voz e violão', couvert: 10 }, { id: 'ex2', d: dia(3), h: '21:00', nome: 'Noite do forró', couvert: 15 }] });
-    const m = L.modulos = { ...(L.modulos || {}) }; for (const k of ['happy', 'comandas', 'comnum', 'shows', 'qrmesa', 'libcel', 'garrecebe', 'notamesa', 'oferece', 'estoque', 'clientes', 'entregadores', 'maior18', 'cozcaixa']) m[k] = true; m.calc = m.quente = m.encomendas = false;
+    const m = L.modulos = { ...(L.modulos || {}) }; for (const k of ['happy', 'comandas', 'comnum', 'shows', 'qrmesa', 'libcel', 'garrecebe', 'notamesa', 'oferece', 'estoque', 'clientes', 'maior18', 'cozcaixa']) m[k] = true; m.calc = m.quente = m.encomendas = m.entregadores = false; L.motoIni = 1;
     [['ba-caneca', 8], ['ba-copo', 7], ['ba-caip', 8]].forEach(([id, v]) => { const p = P(id); if (p) p.hh = v; });
     S.entregadores = [{ nome: 'Zé', tel: '' }]; S.mesas = S.mesas.filter(x => !x.cmd); S.mesas.forEach(x => { x.status = 'livre'; x.abertaEm = 0; x.garcom = ''; x.serv = true; delete x.couv; delete x.contaEm; });
     Object.assign(S, { pedidos: [], pagamentos: [], chamados: [], registro: [], espera: [], fones: [], rascunhos: {}, vendas: vendas(), clientes: {} });
