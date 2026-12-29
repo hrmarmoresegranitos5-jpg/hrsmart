@@ -6752,14 +6752,14 @@ ACT.trocarPin = async () => {
 
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window._installEvt = e; if (S.view === 'mais') render(); });
 try { if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
-// Atualização: confere a cada 2 minutos (e ao voltar pro app) se saiu versão nova.
+// Atualização: confere a cada 20 segundos com a tela aberta (e ao voltar pro app) se saiu versão nova.
 // Aparece o botão "Atualizar agora": atualiza na hora, sem sair do sistema (continua logado e na mesma tela).
 // Se ninguém estiver mexendo (tela parada sem nada aberto), atualiza sozinho.
 const VER_ATUAL = (import.meta.url.match(/[?&]v=(\d+)/) || [])[1];
 let _verChecado = 0, _verNova = null, _mexeu = Date.now();
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { _mexeu = Date.now(); }, { passive: true }));
 async function checaVersao(forcar) {   // true = conseguiu conferir
-  if (!VER_ATUAL || location.protocol === 'file:' || (!forcar && Date.now() - _verChecado < 60e3)) return; _verChecado = Date.now();
+  if (!VER_ATUAL || location.protocol === 'file:' || (!forcar && Date.now() - _verChecado < 15e3)) return; _verChecado = Date.now();
   try {
     const t = await (await fetch('index.html?nc=' + Date.now(), { cache: 'no-store' })).text();
     const v = (t.match(/app\.js\?v=(\d+)/) || [])[1];
@@ -6791,7 +6791,7 @@ setTimeout(checaVersao, 4000);
 window.HRLoja?.situacao?.({ ver: VER_ATUAL || '', procura: async () => { if (!await checaVersao(true)) throw Error('sem resposta'); if (!_verNova) return false; atualizarAgora(); return true; } });   // selo da HR com a versão (kit/loja)
 // mostra quando o sistema acabou de atualizar (sozinho ou pelo botão), pra todo mundo saber que está na versão nova
 setTimeout(() => { try { const vv = LS.getItem('bb_ver_vista'); if (VER_ATUAL && vv && +VER_ATUAL > +vv) toast(`Sistema atualizado ✓ versão ${VER_ATUAL}`, 'ok'); if (VER_ATUAL) LS.setItem('bb_ver_vista', VER_ATUAL); } catch {} }, 2500);
-setInterval(() => checaVersao(), 2 * 60e3);
+setInterval(() => { if (document.visibilityState === 'visible' || Date.now() - _verChecado > 2 * 60e3) checaVersao(); }, 20e3); // na tela: 20 s; escondido: 2 min
 // programa do Windows: quando sai versão nova do próprio programa, ele mesmo baixa e instala por cima (sem perder o login)
 if (window.desktop?.programa) {
   const avisa = d => {
