@@ -13,4 +13,6 @@ self.addEventListener('activate',e=>e.waitUntil(limpa().then(()=>self.clients.cl
 const manda=async d=>{for(const c of await self.clients.matchAll())c.postMessage(d)};
 self.addEventListener('message',e=>{if(e.data=='troca')self.skipWaiting();if(e.data=='guarda')e.waitUntil(todos(n=>{if(n%8==0||n==T.length)manda({guardou:n,total:T.length})}).catch(()=>manda({falhou:1})))});
 self.addEventListener('fetch',e=>{const q=e.request;if(q.method!='GET')return;const u=new URL(q.url);if(u.origin!=location.origin)return;let p=u.origin+u.pathname;if(p==B)p+='index.html';const k=porUrl.get(p);if(!k)return;
- e.respondWith(caches.open(N).then(c=>c.match(chave(k))).then(r=>r||fetch(q)))});
+ const faixa=q.headers.get('range');
+ // o iPhone pede vídeo em pedaços e só aceita a resposta em pedaços
+ e.respondWith(caches.open(N).then(c=>c.match(chave(k))).then(async r=>{if(!r)return fetch(q);const m=faixa&&/bytes=(\d+)-(\d*)/.exec(faixa);if(!m)return r;const b=await r.arrayBuffer(),a=+m[1],z=Math.min(m[2]?+m[2]:b.byteLength-1,b.byteLength-1);return new Response(b.slice(a,z+1),{status:206,headers:{'content-type':r.headers.get('content-type'),'content-length':z-a+1,'content-range':`bytes ${a}-${z}/${b.byteLength}`,'accept-ranges':'bytes'}})}))});
