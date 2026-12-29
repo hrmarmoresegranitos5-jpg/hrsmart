@@ -1271,7 +1271,9 @@ const itemTotal=it=>(it.preco+it.adics.reduce((a,x)=>a+x.preco,0))*it.qtd;
 const pr=p=>window.PCBar?PCBar.preco(p):p.preco;   // preço de agora (happy hour do bar)
 const pedTotal=p=>p.itens.reduce((a,i)=>a+(i.status==='cancelado'?0:itemTotal(i)),0);
 const totDel=p=>Math.max(0,Math.round((pedTotal(p)+(p.taxa||0)-(p.desc||0))*100)/100);
-const pedidosMesa=m=>S.pedidos.filter(p=>p.tipo==='mesa'&&p.mesa===m.n&&!p.fechado);
+/* casa cheia: enquanto a tela é desenhada, os pedidos abertos ficam separados por mesa uma vez só (400 mesas não varrem a noite inteira 400 vezes). Fora do desenho, sempre lê na hora */
+let _pm=null;const pmMonta=()=>{_pm=new Map();for(const p of S.pedidos)if(p.tipo==='mesa'&&!p.fechado){const l=_pm.get(p.mesa);l?l.push(p):_pm.set(p.mesa,[p]);}};
+const pedidosMesa=m=>_pm?(_pm.get(m.n)||[]).slice():S.pedidos.filter(p=>p.tipo==='mesa'&&p.mesa===m.n&&!p.fechado);
 const pagsMesa=m=>S.pagamentos.filter(p=>p.mesa===m.n&&!p.fechado);
 function conta(m){
   const sub=pedidosMesa(m).reduce((a,p)=>a+pedTotal(p),0);
@@ -1386,7 +1388,8 @@ const NT=hrNatalChave({le:()=>S.loja.natal,leAno:()=>S.loja.anonovo,demo:!PC,don
 // com a casa cheia chegam novidades toda hora: redesenhar no meio de um toque fazia o toque se perder. Espera o dedo sair.
 {let t=0;const solta=()=>{clearTimeout(t);t=setTimeout(()=>{window._dedo=0;if(window._adiou){window._adiou=0;window._deFora=1;try{render();}finally{window._deFora=0;}}},60);};
 addEventListener('pointerdown',()=>{window._dedo=1;clearTimeout(t);t=setTimeout(solta,1500);},true);addEventListener('pointerup',solta,true);addEventListener('pointercancel',solta,true);}
-function render(){
+function render(){if(_pm)return desenha();pmMonta();try{desenha();}finally{_pm=null;}}
+function desenha(){
   if(window._deFora&&window._dedo){window._adiou=1;return;}
   try{NT.aplica();}catch(e){console.warn(e);}
   document.body.dataset.view=ui.view;
