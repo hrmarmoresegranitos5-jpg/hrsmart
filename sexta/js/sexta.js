@@ -12,12 +12,13 @@ import { apresentar, linkApresentacao, emApresentacao } from './apresenta.js?v=4
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
 import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=4';
 import { criarOuvido } from './ouvido.js?v=1';
+import { visitas } from './visita.js?v=1';
 import { trechosDoManual, ASSUNTOS } from './manual.js?v=1';
 
 const nucleo = criarNucleo();
 const toast = (m, tipo) => { avisar(m, tipo); if (tipo === 'ok' || tipo === 'erro') nucleo.pulso(tipo); };
 
-const VERSAO = 'v3';
+const VERSAO = 'v4';
 // No app Android (window.SextaNativo) o celular ouve com a tela apagada e fala; a página é o cérebro.
 const NATIVO = window.SextaNativo || null, SERVICO = /[?&]servico=1/.test(location.search);
 if (NATIVO) window.open = u => { try { return NATIVO.abrir(new URL(String(u), location.href).href) ? {} : null; } catch { return null; } };
@@ -43,7 +44,9 @@ const I = {
   gente: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.300 2.600-5.500 6-5.500s6 2.200 6 5.500M16 5.200a3.200 3.200 0 0 1 0 5.800M17.500 13.900c2.100.7 3.500 2.500 3.500 5.100"/></svg>',
   carteira: '<svg viewBox="0 0 24 24"><path d="M4 7.500h14a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7.500L15 4v3.500M20 12h-4a1.800 1.800 0 0 0 0 3.600h4"/></svg>',
   balao: '<svg viewBox="0 0 24 24"><path d="M5 5h14a1.500 1.500 0 0 1 1.500 1.500v9A1.500 1.500 0 0 1 19 17h-7l-4.500 3.500V17H5a1.500 1.500 0 0 1-1.500-1.500v-9A1.500 1.500 0 0 1 5 5zM8 10h8M8 13h5"/></svg>',
+  visita: '<svg viewBox="0 0 24 24"><path d="M6 3.500h9l4 4V19a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19V4.500a1 1 0 0 1 1-1zM8.500 12h7M8.500 16h4.500"/></svg>',
   gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>',
+  foto: '<svg viewBox="0 0 24 24"><path d="M4 8h3l1.600-2.500h6.800L17 8h3a1.500 1.500 0 0 1 1.500 1.500v8A1.500 1.500 0 0 1 20 19H4a1.500 1.500 0 0 1-1.500-1.500v-8A1.500 1.500 0 0 1 4 8z"/><circle cx="12" cy="13" r="3.500"/></svg>',
   mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
   micOff: '<svg viewBox="0 0 24 24"><path d="M15 10V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.6 2.5M5.5 11a6.5 6.5 0 0 0 10.3 5.3M18.5 11a6.4 6.4 0 0 1-.6 2.7M12 17.5V21M3 3l18 18"/></svg>',
   send: '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg>',
@@ -343,7 +346,7 @@ const FERR = {
   },
   anotar: {
     d: 'Guarda uma anotação ou lembrete rápido do Hangel neste aparelho.', p: { texto: 'o que anotar' }, req: ['texto'],
-    f({ texto }) { const l = lsJ(K.notas, []); l.unshift({ id: novoId(), em: new Date().toISOString(), texto }); ls.set(K.notas, JSON.stringify(l.slice(0, 100))); return { fala: 'Anotado.' }; },
+    async f({ texto }) { if (VIS.atual()) return VIS.anota(texto); const l = lsJ(K.notas, []); l.unshift({ id: novoId(), em: new Date().toISOString(), texto }); ls.set(K.notas, JSON.stringify(l.slice(0, 100))); return { fala: 'Anotado.' }; },
   },
   ver_anotacoes: {
     d: 'Lê as anotações guardadas.', p: {},
@@ -352,6 +355,7 @@ const FERR = {
 };
 const cobrarNoZap = async (c, cli) => { const jeito = await abrirZap(cli.whatsapp, msgCobranca(c), `Cobrar ${cli.empresa} no WhatsApp`); await BD.set('/hrsm_cobrancas', c.id, { enviadoEm: new Date().toISOString(), envios: (c.envios || 0) + 1 }).catch(e => console.warn(e)); return jeito; };
 const AC = acoes({ cobrar: cobrarNoZap, S, R, BD, buscar, pedir: (...a) => pedir(...a), addMsg: m => addMsg(m), abrirZap, render: () => { if (S.view === 'resumo') render(); else atualizarPlacas(); }, demo: DEMO, token: () => DB.token(), doServidor }); Object.assign(FERR, AC.F);
+const VIS = visitas({ S, DB, demo: DEMO, sem, quemE, addMsg: m => addMsg(m), toast, render: () => render(), I }); Object.assign(FERR, VIS.FERR);
 const GRAVES = { fechar_janela: 'Fechar a janela aberta no notebook', suspender: 'Suspender o notebook', reiniciar: 'Reiniciar o notebook', desligar: 'Desligar o notebook' };
 const NOVAS = /^(proxima|anterior|brilho_|mostrar_|trocar_|tela_cheia|proximo_slide|slide_anterior|rolar_|estado|cancelar_)/;
 const ehSim = v => v === true || /^(sim|true|com)/i.test(String(v));
@@ -536,7 +540,7 @@ async function comando(t) {
     if (n.split(/\s+/).length <= 2 && /^(nao|cancela|para|espera|deixa)/.test(n)) return confirmar(false, t);
   }
   if (of && Date.now() < of.ate && curta) { if (/^(sim|pode|quero|bora|vamos|vai|isso|claro|ok|comeca|manda)/.test(n)) { const r = (await of.f()).fala; registra(t, r); return responder(r); } if (/^(nao|agora nao|depois|deixa)/.test(n)) return responder('Tudo bem.'); }
-  if (!S.pend) { await carregou(4000); const at = ATALHOS.find(([re]) => re.test(n)); if (at) { const r = (await rodar(at[1], at[2] || {})).fala; registra(t, r); return responder(r); } }   // pedido comum e claro: responde na hora, sem gastar a IA
+  if (!S.pend) { const vz = await VIS.frase(t); if (vz) { registra(t, vz.fala); return responder(vz.fala); } await carregou(4000); const at = ATALHOS.find(([re]) => re.test(n)); if (at) { const r = (await rodar(at[1], at[2] || {})).fala; registra(t, r); return responder(r); } }   // pedido comum e claro: responde na hora, sem gastar a IA
   const p = S.pend, ctx = p ? `${t}\n(contexto: a tela esperava o sim para "${p.titulo}"; se ele está corrigindo, chame a ferramenta de novo com o certo)` : t; let r; await carregou(4000);
   if (ls.get(K.chave)) try { r = await pensar(ctx); } catch (e) { console.warn('IA', e.status || '', e.message); S.iaErro = `${e.status || ''} ${e.message || e}`.trim().slice(0, 160); r = await semIA(t).catch(() => '') || motivoIA(e); if (S.pend || S.esc) registra(t, r); }
   else r = await semIA(t).catch(() => '') || 'Essa eu ainda não entendo sem a IA. Ligue a IA grátis em Ajustes e eu faço.';
@@ -686,14 +690,14 @@ function cartaoPost(p) {
   addMsg({ quem: 'sx', html: `<div class="post"><b>📸 Post · ${esc(p.tema)}</b><pre>${esc(p.legenda)}\n\n${esc(p.hashtags || '')}</pre>${p.roteiro ? `<details><summary>Roteiro do Reels</summary><pre>${esc(p.roteiro)}</pre></details>` : ''}<div class="conf-b"><button class="btn" data-act="copiarPost" data-id="${p.id}">${I.copy}Copiar legenda</button><button class="btn pri" data-act="abrirIG">${I.ext}Abrir Instagram</button></div></div>` });
 }
 const SUG = ['O que eu tenho pra hoje?', 'Cobra todo mundo que está devendo', 'Quem está devendo?', 'Quanto entrou este mês?', 'Me dá um resumo', 'Me lembra amanhã às 9 de ligar para o Paulo', 'Apresenta o sistema da barbearia'];
-const NAV = [['sexta', 'Sexta-feira', I.sexta], ['resumo', 'Resumo', I.resumo], ['ajustes', 'Ajustes', I.gear]];
+const NAV = [['sexta', 'Sexta-feira', I.sexta], ['visita', 'Visita', I.visita], ['resumo', 'Resumo', I.resumo], ['ajustes', 'Ajustes', I.gear]];
 
 function render() {
   const v = $('#view'); if (!v) return; v.dataset.tela = S.view;
   $('#lado').innerHTML = `<div class="lado-top"><i class="orb-logo"></i><div><b>Sexta-feira</b><small>HR Smart</small></div></div>${NAV.map(([k, t, ic]) => `<button class="${S.view === k ? 'sel' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span></button>`).join('')}<div class="lado-pe">${chips()}</div>`;
   $('#nav').innerHTML = `<i class="marc"></i>${NAV.map(([k, t, ic]) => `<button class="${S.view === k ? 'sel' : ''}" data-act="ir" data-v="${k}" aria-label="${t}">${ic}<span>${t}</span></button>`).join('')}`;
   moverMarcador();
-  v.innerHTML = S.view === 'resumo' ? telaResumo() : S.view === 'ajustes' ? telaAjustes() : telaSexta();
+  v.innerHTML = S.view === 'resumo' ? telaResumo() : S.view === 'ajustes' ? telaAjustes() : S.view === 'visita' ? VIS.tela() : telaSexta();
   if (S.view === 'sexta') { if (!SERVICO) nucleo.montar($('#orb'), $('#onda')); estado(S.estado); const b = $('#log'); if (b) b.scrollTop = b.scrollHeight; }
   if (S.view === 'ajustes') listarVozes();
 }
@@ -726,7 +730,7 @@ function telaSexta() {
     <div class="onda" id="onda"></div><p class="orb-tx"><i id="orbIc"></i><span id="orbTx">${ESTADOS[S.estado]()}</span></p><p class="parcial" id="parcial"></p></div></section>
   ${DEMO() ? `<div class="sug prova"><span class="mut">Ver a esfera:</span>${[['desligado', 'Desligada'], ['dorme', 'Esperando'], ['ouve', 'Ouvindo'], ['pensa', 'Pensando'], ['fala', 'Falando'], ['ok', 'Deu certo'], ['erro', 'Erro']].map(([k, n]) => `<button class="chip-s" data-act="prova" data-v="${k}">${n}</button>`).join('')}</div>` : ''}
   <section class="log" id="log">${S.msgs.length ? S.msgs.map(bolha).join('') : `<div class="vazio" id="vazio"><p class="mut">Experimente:</p><div class="sug">${SUG.map(s => `<button class="chip-s" data-act="sug">${esc(s)}</button>`).join('')}</div></div>`}</section>
-  <form class="barra" data-act="enviar"><input id="txt" autocomplete="off" placeholder="Ou escreva aqui…" enterkeyhint="send"><button type="button" class="ib ${quer ? 'on' : ''}" data-act="falarJa" aria-label="Falar agora">${I.mic}</button><button class="ib pri" aria-label="Enviar">${I.send}</button></form>`;
+  <form class="barra" data-act="enviar"><input id="txt" autocomplete="off" placeholder="Ou escreva aqui…" enterkeyhint="send">${NATIVO ? '' : `<label class="ib vis-ar" title="Pôr foto ou print na visita">${I.foto}<input type="file" accept="image/*" multiple data-vis-f aria-label="Pôr foto ou print na visita"></label>`}<button type="button" class="ib ${quer ? 'on' : ''}" data-act="falarJa" aria-label="Falar agora">${I.mic}</button><button class="ib pri" aria-label="Enviar">${I.send}</button></form>`;
 }
 const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
 function telaResumo() {
@@ -831,12 +835,15 @@ const ACT = {
   entrar: async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } },
   sair: () => DB.logout(),
 };
+Object.assign(ACT, VIS.ACT);
+if (NO_PAINEL) addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data?.painel?.visita !== undefined) VIS.abrir(e.data.painel.visita); });
+if (/#visita/.test(location.hash)) S.view = 'visita';
 const IN = { soMinha: el => { NATIVO.soMinhaVoz(el.checked); toast(el.checked ? 'Só a sua voz' : 'Qualquer voz', 'ok'); }, ouvir: el => el.checked ? ouvirLigar() : ouvirDesligar(), voz: el => { ls.set(K.voz, el.value); ls.set(K.vozIA, 'aparelho'); render(); falar('Assim fica a voz do aparelho.'); }, central: el => { ls.set(K.central, el.checked ? '1' : '0'); falar('Às ordens, chefe. É assim que eu vou falar com você.'); }, vozIA: el => { ls.set(K.vozIA, el.value); falar('Às ordens, chefe. É assim que eu vou falar com você.'); } };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'FORM') return; if (el.tagName === 'A') return; e.preventDefault(); const a = ACT[el.dataset.act]; if (!a || el.disabled) return; const r = a(el, e); window.HRBotao?.espera(el, r); });
 document.addEventListener('submit', e => { e.preventDefault(); const i = $('#txt'); const t = i?.value.trim(); if (!t) return; i.value = ''; comando(t); });
 document.addEventListener('change', e => { const el = e.target.closest('[data-in]'); if (el && IN[el.dataset.in]) IN[el.dataset.in](el); });
 let ultY = 0; addEventListener('scroll', () => { const y = scrollY, n = $('#nav'); if (n) { const m = y > 80 && y > ultY; if (n.classList.contains('mini') !== m) { n.classList.toggle('mini', m); setTimeout(moverMarcador, 260); } } ultY = y; }, { passive: true });
-addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(render, 150); });
+addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => { if (!VIS.digitando()) render(); }, 150); });
 if (sintese) sintese.onvoiceschanged = () => { if (S.view === 'ajustes') listarVozes(); };
 setInterval(() => { if (ls.get(K.ajTok)) verAjudante().then(() => { const l = $('#lado .lado-pe'); if (l) l.innerHTML = chips(); }); }, 30000);
 
@@ -906,7 +913,7 @@ function iniciar() {
   $('#boot').hidden = true; $('#login').hidden = true; $('#app').hidden = false;
   if (DEMO()) demo(); else {
     const L = (col, k) => DB.listen(col, arr => { S[k] = arr; S.prontos.add(k); if (S.view === 'resumo') render(); else atualizarPlacas(); });
-    DB.listen('/hrsm', arr => { S.cfg = arr.find(x => x.id === 'config') || {}; });
+    DB.listen('/hrsm', arr => { S.cfg = arr.find(x => x.id === 'config') || {}; VIS.chegou(); });
     L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs'); L('/hrsm_pedidos', 'peds');
   }
   render(); verAjudante().then(render);
@@ -944,8 +951,10 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) return telaLogin();
     const cfg = await DB.get('/hrsm', 'config').catch(() => null);
+    // sem internet na loja do cliente: quem já entrou neste aparelho abre para anotar a visita (dado da nuvem continua protegido pelas regras)
+    if (!cfg && !navigator.onLine && ls.get('hr_admin') === u.email) { S.view = 'visita'; iniciar(); addEventListener('online', () => { if (!VIS.digitando()) location.reload(); }, { once: true }); return; }
     if (!cfg || !(cfg.admins || []).includes(u.email)) return telaLogin(`O Gmail ${u.email} não tem acesso à HR Smart.`);
-    S.cfg = cfg; iniciar();
+    ls.set('hr_admin', u.email); S.cfg = cfg; iniciar();
   });
 }
 document.fonts?.ready.then(moverMarcador);
