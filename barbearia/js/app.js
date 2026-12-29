@@ -7,6 +7,7 @@ import { durBase, durServ,
 import { qrSvg } from './qr.js?v=115';
 import { lerFolga, frasesAviso, diaTxt, parteTxt } from './folga.js?v=1';
 import { figurinha } from './figurinhas.js?v=1';
+import { confere, suspeitas, semNome, MOTIVO } from './revisao.js?v=1';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -4350,8 +4351,8 @@ async function trataEu(m) {
 // Cliente perguntou algo que não está no sistema → ela diz que vai confirmar, pergunta ao dono no WhatsApp dele,
 // passa a resposta pro cliente e guarda pra próxima vez. Fica em conversas/bia_saber (só a equipe lê; o documento da barbearia é público).
 const SABER = 'bia_saber', PERG_VALE = 24 * 3600e3;
-let BS = { donoTel: '', sabe: [], duvidas: [], folga: null };
-function tiraSaber(arr) { const d = arr.find(x => x.id === SABER); if (d) BS = { donoTel: d.donoTel || '', sabe: d.sabe || [], duvidas: d.duvidas || [], folga: d.folga || null }; return arr.filter(x => x.id !== SABER); }
+let BS = { donoTel: '', sabe: [], duvidas: [], folga: null, rev: [] };
+function tiraSaber(arr) { const d = arr.find(x => x.id === SABER); if (d) BS = { donoTel: d.donoTel || '', sabe: d.sabe || [], duvidas: d.duvidas || [], folga: d.folga || null, rev: d.rev || [] }; return arr.filter(x => x.id !== SABER); }
 async function salvaSaber(o) {
   BS = { ...BS, ...o };
   await DB.set('conversas', SABER, { interno: true, nome: nomeZap(), tel: '', msgs: [], status: 'resolvido', naoLidas: 0, ultimaEm: '2020-01-01T00:00:00.000Z', ...o });
@@ -4576,6 +4577,34 @@ function blocoSaber() {
   const n = abertasBS().length, pode = dono() || travado();
   return `<button class="ia-chip ${BS.donoTel ? 'on' : ''}" data-act="biaSaber" ${pode ? '' : 'disabled'}>${!BS.donoTel ? `Falta o número do dono: a ${esc(nomeZap())} pergunta a ele o que não sabe` : n ? `${n} ${n > 1 ? 'perguntas esperando' : 'pergunta esperando'} resposta` : `O que a ${esc(nomeZap())} aprendeu${BS.sabe.length ? ` (${BS.sabe.length})` : ''}`}</button>`;
 }
+// ---- REVISÃO DA BIA (Hangel, 29/12/2026): a equipe diz se ela acertou; o que estava errado vira lista pra HR Smart corrigir
+const ficouMarcado = (c, desde) => { const t = telLimpo(c.tel || ''); return !!t && (S.ags.some(a => a.clienteTel && mesmoTel(telLimpo(a.clienteTel), t) && a.status !== 'cancelado' && (a.criadoEm || '') >= desde) || S.fila.some(f => f.tel && mesmoTel(telLimpo(f.tel), t) && (f.chegadaEm || '') >= desde)); };
+const paraRever = () => suspeitas(S.conversas || [], { feitas: new Set(BS.rev.map(x => x.k)), marcou: ficouMarcado });
+const errosRev = () => BS.rev.filter(x => x.r === 'errado');
+function blocoRev() { if (!(dono() || travado())) return ''; const n = paraRever().length; return `<button class="ia-chip ${n ? 'on' : ''}" data-act="biaRev">${n ? `${n} ${n > 1 ? 'conversas' : 'conversa'} pra revisar` : `Revisão da ${esc(nomeZap())} em dia`}</button>`; }
+ACT.biaRev = () => {
+  document.querySelector('.sheet .rev')?.closest('.sheet-bg')?.remove(); const l = paraRever(), nz = esc(nomeZap()), er = errosRev(), ok = BS.rev.filter(x => x.r === 'certo').length;
+  sheet(`${sh(`Revisar a ${nz}`, l.length ? `${l.length} pra olhar nos últimos 2 dias` : 'Tudo olhado nos últimos 2 dias')}<div class="frm rev">
+    ${l.length ? l.slice(0, 15).map(x => `<div class="bs-i"><b>${esc(MOTIVO[x.m] || x.m)}</b><small>${esc(prim(x.nome))} · ${hmISO(x.em)}</small>
+      <div class="rev-t">${x.trecho.map(y => `<p class="${y.de === 'cli' ? 'c' : 'b'}"><span>${y.de === 'cli' ? esc(prim(x.nome)) : y.de === 'eq' ? 'Equipe' : nz}</span>${esc(semEmoji(y.t).replace(/\s*Marque seu horário aqui:[\s\S]*$/, '\n(mandou o link de agendamento)')).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n+/g, '<br>')}</p>`).join('')}</div>
+      <div class="bs-b"><button class="btn sm ghost" data-act="revAbrir" data-id="${esc(x.conv)}">Abrir conversa</button><button class="btn sm" data-act="revErrado" data-k="${esc(x.k)}">Ela errou</button><button class="btn sm primary" data-act="revCerto" data-k="${esc(x.k)}">Está certo</button></div></div>`).join('') : `<div class="vazio">${ICO.check}<b>Nada pra revisar</b><span>Quando ela não entender, repetir ou deixar alguém sem horário, a conversa aparece aqui.</span></div>`}
+    ${er.length || ok ? `<b class="bs-t">Já revisadas</b><small class="muted">${ok} ${ok === 1 ? 'certa' : 'certas'} · ${er.length} com erro</small>` : ''}
+    ${er.length ? `<button class="btn full" data-act="revCopia">${ICO.copy}Copiar os erros pra HR Smart</button><small class="muted">Vai sem o nome e sem o telefone do cliente.</small>` : ''}
+  </div>`);
+};
+async function guardaRev(k, r, nota = '') {
+  const x = paraRever().find(y => y.k === k); if (!x) return;
+  const g = { k, m: x.m, r, em: x.em, revEm: new Date().toISOString(), ...(r === 'errado' ? { nota: semNome(nota, x.nome).slice(0, 400), trecho: x.trecho.map(y => ({ de: y.de, t: semNome(y.t, x.nome) })) } : {}) };
+  const fim = Date.now() - 30 * 864e5; await salvaSaber({ rev: [...BS.rev, g].filter(y => Date.parse(y.em) > fim).slice(-200) }); // some em 30 dias
+}
+ACT.revCerto = async el => { el.disabled = true; await guardaRev(el.dataset.k, 'certo'); pintaZapCard(); ACT.biaRev(); };
+ACT.revErrado = el => { const b = el.closest('.bs-i'); if (b.querySelector('.rev-n')) return; el.closest('.bs-b').remove(); b.insertAdjacentHTML('beforeend', `<div class="rev-n"><label class="fld"><span>O que ela devia ter feito? (se quiser)</span><textarea rows="2" placeholder="Ex.: era pra marcar com o outro barbeiro"></textarea></label><div class="bs-b"><button class="btn sm primary" data-act="revSalva" data-k="${esc(el.dataset.k)}">Guardar erro</button></div></div>`); b.querySelector('textarea').focus(); };
+ACT.revSalva = async el => { el.disabled = true; await guardaRev(el.dataset.k, 'errado', el.closest('.rev-n').querySelector('textarea').value.trim()); toast('Erro guardado', 'ok'); pintaZapCard(); ACT.biaRev(); };
+ACT.revAbrir = el => { fecharSheet(); ACT.irConv(el); };
+ACT.revCopia = async () => {
+  const t = errosRev().map((x, i) => `ERRO ${i + 1} · ${MOTIVO[x.m] || x.m}\n${(x.trecho || []).map(y => `${y.de === 'cli' ? 'Cliente' : y.de === 'eq' ? 'Equipe' : 'Bia'}: ${y.t.replace(/\n+/g, ' / ')}`).join('\n')}${x.nota ? `\nO certo: ${x.nota}` : ''}`).join('\n\n');
+  try { await navigator.clipboard.writeText(t); toast('Copiado: é só colar na mensagem', 'ok'); } catch { abrirLink('https://wa.me/?text=' + encodeURIComponent(t), 'Erros da ' + nomeZap(), 'Abrir no WhatsApp', t); }
+};
 ACT.biaSaber = () => {
   const ab = abertasBS(), nz = esc(nomeZap()), ST = { pend: 'na fila pra perguntar', perg: 'já perguntou ao dono', semresp: 'o dono não respondeu', pulou: 'o dono pulou' };
   sheet(`${sh(`O que a ${nz} não sabe, ela pergunta`, 'E guarda a resposta pras próximas vezes')}<div class="frm">
@@ -4642,7 +4671,7 @@ async function trataZap(m) {
     const bt = x.bt?.map(o => ({ t: opT(o), d: opD(o) })) || null, comBt = !!bt && botoesZap(); ZAP_RESP.add(m.id);
     const fig = /^\*?(horário )?confirmado\b/i.test(x.t) ? await figPara('marcado', { msgs }) : '';
     const res = await z.enviar({ jid: m.jid, tel, t: semEmoji(comBt ? x.t : textoOpcoes(x.t, bt)), digitando: true, ...(comBt ? { bt, titulo: x.titulo || 'Ver opções' } : {}), ...(fig ? { fig } : {}) });
-    msgs.push({ de: 'bot', t: semEmoji(textoOpcoes(x.t, bt)), em: new Date().toISOString(), ...(res?.fig ? { fig: 'marcado' } : {}), ...(res?.botoes ? { botoes: 1 } : {}), ...(res?.ok ? {} : { erro: res?.erro || 'não saiu' }) });
+    msgs.push({ de: 'bot', t: semEmoji(textoOpcoes(x.t, bt)), em: new Date().toISOString(), ...(r.conf && x === r.resp.at(-1) ? { conf: r.conf } : {}), ...(res?.fig ? { fig: 'marcado' } : {}), ...(res?.botoes ? { botoes: 1 } : {}), ...(res?.ok ? {} : { erro: res?.erro || 'não saiu' }) });
   }
   if (r.fig) { const fig = await figPara(r.fig, { msgs }), res = fig ? await z.enviar({ jid: m.jid, tel, t: '', fig }) : null; if (res?.fig) msgs.push({ de: 'bot', t: '[figurinha]', em: new Date().toISOString(), fig: r.fig }); }
   await DB.set('conversas', id, { ...base, msgs: msgs.slice(-300), status: r.handoff ? 'humano' : 'bot', naoLidas: r.handoff ? (c?.naoLidas || 0) + 1 : 0, motivo: r.handoff || '', bot: r.bot, ultimaEm: new Date().toISOString(), ...(r.handoff ? { pausada: true, pausadaPor: nomeZap(), pausadaEm: new Date().toISOString() } : {}) });
@@ -4672,7 +4701,7 @@ const semEmoji = t => String(t || '').replace(/[\p{Extended_Pictographic}\u{1F1E
 const botoesZap = () => !!window.desktop?.zap?.botoes && S.bar.assistente?.botoes === true; // desligado por padrão: não é oficial da Meta
 // roda a mesma assistente do teste, com o estado guardado em cada conversa; opções viram números (1, 2, 3…)
 async function rodaAssistente(c, txt, real) {
-  const salvo = { etapa: W.etapa, d: W.d, msgs: W.msgs, log: W.log, fila: W.fila, real: W.real, handoff: W.handoff, aviso: W.aviso, ia: W.ia, duvida: W.duvida, duas: W.duas, frase: W.frase, jaListou: W.jaListou };
+  const salvo = { etapa: W.etapa, d: W.d, msgs: W.msgs, log: W.log, fila: W.fila, real: W.real, handoff: W.handoff, aviso: W.aviso, ia: W.ia, duvida: W.duvida, duas: W.duas, frase: W.frase, jaListou: W.jaListou, ultBot: W.ultBot, fala: W.fala };
   // vale só a conversa de agora: mensagens de mais de 4 h atrás (outro dia, outro horário) não entram
   const ATUAL = 4 * 3600e3, recente = x => !x.em || Date.now() - new Date(x.em).getTime() < ATUAL;
   const antigas = (c?.msgs || []).filter(x => x.de !== 'cli' && x.em).every(x => !recente(x));
@@ -4687,7 +4716,8 @@ async function rodaAssistente(c, txt, real) {
   const d = limpaJ(b.d) || {}; if (d.s) d.s = S.servicos.find(x => x.id === d.s.id) || d.s;
   const fila = b.fila ? { b: barb(b.fila.bid), x: b.fila.x } : null;
   Object.assign(W, { etapa: !b.etapa || b.etapa === 'humano' ? 'inicio' : b.etapa, d, msgs: (c?.msgs || []).filter(x => x.de === 'bot').map(() => ({ de: 'bot' })), log: [], fila, real, handoff: '', aviso: '', duvida: '', duas: !!b.duas || DUAS.test(norm(t)), ia: b.ia || null });
-  { const ub = norm([...(c?.msgs || [])].reverse().find(x => x.de !== 'cli')?.t || ''); // a oferta da fila só vale pra resposta seguinte
+  { const ub0 = [...(c?.msgs || [])].reverse().find(x => x.de !== 'cli' && !x.auto), ub = norm([...(c?.msgs || [])].reverse().find(x => x.de !== 'cli')?.t || '');
+    W.ultBot = ub0?.de === 'bot' && recente(ub0) ? ub0.t : ''; W.fala = t; // a oferta da fila só vale pra resposta seguinte
     if (!/coloque na fila\?/.test(ub)) delete d.ofFila;
     if (/^fila/.test(W.etapa) && !/qual (servico|deles|seu nome)/.test(ub)) W.etapa = 'inicio'; }
   try {
@@ -4725,12 +4755,41 @@ async function rodaAssistente(c, txt, real) {
     const passoAPasso = W.etapa && W.etapa !== 'inicio' && W.etapa !== 'humano'; // marcando pelas perguntas (serviço → barbeiro → dia → hora): segue nelas
     if (!r && !passoAPasso && ((b.ia && (b.ia.servicoId || b.ia.data || b.ia.hora) && !OUTRO_ASSUNTO.test(norm(t))) || nHora)) { r = await zSemIA(t, hist, b.ia || {}); if (!r && !nOpc) W.etapa = 'inicio'; }
     if (!r) { try { r = await zResponde(t); } catch (e) { console.error(e); r = [{ t: `Opa, tive um probleminha aqui. Vou chamar um atendente pra te ajudar 🙏` }]; W.handoff = 'Erro na assistente'; } }
+    const cf = midia || W.etapa === 'humano' ? null : await confereBia(t, r); if (cf) r = cf.r;
     if (primeira) { r = [{ t: saudacaoZap(link) }, ...(soSaudacao(t) ? [] : r.filter(x => x.t || x.bt))]; W.d = { ...(W.d || {}), linkOfer: true }; }
     else if (!midia) r = comEducacao(t, r, real?.cliNome || W.ia?.nome || '');
     const opts = ([...r].reverse().find(x => x.bt?.length)?.bt || null)?.map(opT) || null;
     const resp = r.filter(x => x.t || x.bt?.length).map(x => ({ t: x.t || 'Escolha uma opção:', bt: x.bt?.length ? x.bt : null, titulo: x.titulo || '' }));
-    return { resp, handoff: W.handoff || '', aviso: W.aviso || '', duvida: W.duvida || '', bot: limpaJ({ etapa: W.etapa, d: W.d, opts, fila: W.fila?.b ? { bid: W.fila.b.id, x: W.fila.x } : null, ia: W.ia || null, duas: W.duas && PASSOS.includes(W.etapa) }) };
+    return { resp, handoff: W.handoff || '', aviso: W.aviso || '', duvida: W.duvida || '', conf: cf ? cf.m : '', bot: limpaJ({ etapa: W.etapa, d: W.d, opts, fila: W.fila?.b ? { bid: W.fila.b.id, x: W.fila.x } : null, ia: W.ia || null, duas: W.duas && PASSOS.includes(W.etapa) }) };
   } finally { Object.assign(W, salvo); }
+}
+// ---- CONFERIR ANTES DE MANDAR (Hangel, 29/12/2026): a resposta tem que combinar com o que o cliente disse
+function oQueSaiu(t, r) {
+  const sl = slotsDaFrase(t); return confere({ ult: W.ultBot || '', txt: t, resp: (r || []).map(x => x.t || '').join('\n'), barb: sl.b && sl.b !== 'qualquer' ? curto(barb(sl.b).nome) : '', hora: sl.hora || '', barbs: ativosB().map(b => curto(b.nome)), agora: agoraMin() });
+}
+async function confereBia(t, r) {
+  const m = oQueSaiu(t, r); if (!m) return null;
+  console.warn('conferência da Bia segurou:', m);
+  const jaMarcou = /\bConfirmado\b|Horário confirmado|Mudei seu/i.test((r || []).map(x => x.t || '').join(' ')); // já está na agenda: não desfaz sozinha, chama a equipe
+  if (jaMarcou) { W.aviso = 'Confira o horário que acabou de marcar'; return { m, r }; }
+  let n = null;
+  try {
+    const base = rascDoResumo({}, m === 'sim' ? W.ultBot : (r || []).map(x => x.t || '').join('\n')), sl = slotsDaFrase(t);
+    if (rascOk(base)) {
+      base.nome = W.d?.nome || W.ia?.nome || nomeCli() || '';
+      if (m === 'sim') { W.etapa = 'confirma'; base.visto = chaveR(base); W.d = { linkOfer: true }; n = await zIA(t, [{ de: 'bot', t: W.ultBot }], base, true); }
+      else { if (sl.b) base.barbeiroId = sl.b; if (sl.hora) base.hora = sl.hora; if (m === 'passou') base.hora = ''; n = await passo(base, t); }
+    }
+  } catch (e) { console.warn('conferência', e); }
+  if (n && n.length && !oQueSaiu(t, n)) return { m, r: n };
+  W.etapa = 'inicio'; W.ia = null; W.d = { linkOfer: true }; W.aviso = W.aviso || 'Confira esta conversa: ' + MOTIVO[m];
+  return { m, r: [{ t: 'Quero ter certeza pra não errar. Me diz de novo o serviço, o dia, a hora e com quem você quer?' }] };
+}
+// o que vai ser gravado é o mesmo que o cliente leu no resumo?
+function foraDoResumo(D) {
+  if (!ehResumo(W.ultBot || '')) return false;
+  const u = norm(W.ultBot).replace(/\*/g, ''), q = u.match(/\bcom ([a-z]+)/)?.[1], nomes = ativosB().map(b => norm(curto(b.nome)));
+  return !u.includes(D.hora) || (nomes.includes(q) && q !== norm(curto(barb(D.bReal).nome))) || !u.includes(norm(diaZap(D.data)));
 }
 // o que a equipe escreveu (de qualquer aparelho) sai pelo programa do balcão
 async function enviaPendentesZap() {
@@ -4883,7 +4942,7 @@ function protecaoZap(ab) {
 function zapCard() {
   if (zapGrava() && !ZAP.on) return '';
   const e = ZAP.on ? ZAP.st : null, b = S.bar.zap || {}, num = (e?.numero || b.numero) ? telBonito(e?.numero || b.numero) : '';
-  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>${assistenteLigada() ? esc(nomeZap()) + (S.bar.assistente?.sempre ? ' ligada 24 horas' : ' ligada hoje') : 'Ligar ' + esc(nomeZap()) + ' hoje'}</b> · responde, marca horário e coloca na fila. ${S.bar.assistente?.sempre ? 'Fica ligada todo dia, inclusive domingo.' : 'Desliga sozinha no fim do dia.'} Em cada conversa dá pra desligar só para aquele cliente.</span></label><label class="zc-sw"><input type="checkbox" data-act="zapSempre" ${S.bar.assistente?.sempre ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Atender 24 horas, todo dia</b> · ${esc(nomeZap())} não desliga no fim do dia${servidorVivo() ? ' (servidor na nuvem ligado ✅)' : ''}</span></label><label class="zc-sw"><input type="checkbox" data-act="zapAgradece" ${agradeceOn() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Agradecer depois do corte</b> · quando o corte é finalizado e recebido, ${esc(nomeZap())} manda "muito obrigada pela sua visita"</span></label>${ZAP.on && !window.desktop?.zap?.figurinhas ? '' : `<label class="zc-sw"><input type="checkbox" data-act="zapFig" ${S.bar.assistente?.figurinhas === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Mandar figurinhas</b> · com a logo da barbearia, junto da confirmação do horário e do agradecimento, e quando o cliente manda uma figurinha. <button type="button" class="lk" data-act="zapVerFig">Ver as figurinhas</button></span></label>`}${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}<div class="zc-chips">${ZAP.on ? blocoIA() : ''}${blocoSaber()}</div>`;
+  const assist = `<label class="zc-sw"><input type="checkbox" data-act="zapAssist" ${assistenteLigada() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>${assistenteLigada() ? esc(nomeZap()) + (S.bar.assistente?.sempre ? ' ligada 24 horas' : ' ligada hoje') : 'Ligar ' + esc(nomeZap()) + ' hoje'}</b> · responde, marca horário e coloca na fila. ${S.bar.assistente?.sempre ? 'Fica ligada todo dia, inclusive domingo.' : 'Desliga sozinha no fim do dia.'} Em cada conversa dá pra desligar só para aquele cliente.</span></label><label class="zc-sw"><input type="checkbox" data-act="zapSempre" ${S.bar.assistente?.sempre ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Atender 24 horas, todo dia</b> · ${esc(nomeZap())} não desliga no fim do dia${servidorVivo() ? ' (servidor na nuvem ligado ✅)' : ''}</span></label><label class="zc-sw"><input type="checkbox" data-act="zapAgradece" ${agradeceOn() ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Agradecer depois do corte</b> · quando o corte é finalizado e recebido, ${esc(nomeZap())} manda "muito obrigada pela sua visita"</span></label>${ZAP.on && !window.desktop?.zap?.figurinhas ? '' : `<label class="zc-sw"><input type="checkbox" data-act="zapFig" ${S.bar.assistente?.figurinhas === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span><b>Mandar figurinhas</b> · com a logo da barbearia, junto da confirmação do horário e do agradecimento, e quando o cliente manda uma figurinha. <button type="button" class="lk" data-act="zapVerFig">Ver as figurinhas</button></span></label>`}${ZAP.on && window.desktop?.zap?.botoes ? `<label class="zc-sw"><input type="checkbox" data-act="zapBotoes" ${S.bar.assistente?.botoes === true ? 'checked' : ''} ${dono() || travado() ? '' : 'disabled'}><span>Opções em botões e listas no WhatsApp (teste: não é recurso oficial da Meta, pode arriscar o número)</span></label>` : ''}<div class="zc-chips">${ZAP.on ? blocoIA() : ''}${blocoSaber()}${blocoRev()}</div>`;
   let corpo;
   if (ZAP.on) {
     if (e.st === 'conectado') corpo = `<div class="zc-l"><span class="zc-ok">${ICO.check}</span><div><b>WhatsApp conectado${num ? ' · ' + num : ''}</b><small>Deixe este programa aberto pra assistente responder na hora</small></div><button class="btn sm ghost" data-act="zapDesligar">Desconectar</button></div>${protecaoZap(e.ab)}<div class="zc-ops">${assist}</div>`;
@@ -5239,6 +5298,7 @@ function livresFila() {
 }
 const naFilaDoTel = () => { const tl = W.real?.tel ? telLimpo(W.real.tel) : ''; return tl ? filaHoje().find(f => f.tel && mesmoTel(telLimpo(f.tel), tl) && ['esperando', 'chamado'].includes(f.status)) : null; };
 async function poeNaFila(nome) {
+  if (ehResumo(W.ultBot || '') && !/\bfila\b/.test(norm(W.fala || ''))) return [{ t: 'Só pra eu não errar: quer esse horário marcado ou entrar na fila de agora?' }]; // disse sim pro horário: nunca vira fila
   const ja = naFilaDoTel(), quer = W.d?.filaB; W.etapa = 'inicio';
   if (ja) { // já está: diz a posição, não entra de novo
     const P = planoBalcao(), l = P.fila.filter(f => f.barbeiroId === ja.barbeiroId), n = l.findIndex(x => x.f.id === ja.id) + 1, bl = (P.barb[ja.barbeiroId]?.blocos || []).find(x => x.tipo === 'fila' && x.ref.id === ja.id);
@@ -5398,6 +5458,7 @@ async function zResponde(txt) {
     if (!igual && (sl.b || sl.s)) { Object.assign(D, sl.s ? { s: sl.s } : {}, sl.b ? { b: sl.b } : {}); return seguirMarcacao(D); }
     if (/^nao\b/.test(t)) { D.hora = ''; W.etapa = 'hora'; return [{ t: NAO_CONFIRMOU }]; }
     if (!ehConfirma(txt)) return [{ t: 'Posso confirmar esse horário? Responda sim ou não.' }];
+    if (foraDoResumo(D)) return pedeNomeOuConfirma(D); // mudou alguma coisa: mostra de novo antes de marcar
     await zMarca(); const d = { ...D }; W.etapa = 'inicio'; W.d = { linkOfer: true };
     const velho = d.remarcarId && S.ags.find(x => x.id === d.remarcarId);
     if (velho) { await cancelaZap(velho, true); return [{ t: `*Pronto, ${prim(d.nome)}!* Mudei seu horário:\n\n${linhasAg(d.s, d.bReal, d.data, d.hora)}\n\nO de ${rotDia(velho.data).toLowerCase()} às ${velho.hora} foi desmarcado.` }]; }
@@ -6075,6 +6136,7 @@ async function zIA(txt, hist, rasc0, forca = false) {
     if (!ok) return passo(rasc, txt);
     Object.assign(W.d, { s, data, hora: ok.h, bReal: ok.b, nome, b: bid });
     const velho = rasc.remarcarId && S.ags.find(x => x.id === rasc.remarcarId);
+    if (foraDoResumo(W.d)) { rasc.visto = ''; return passo(rasc, ''); } // mudou alguma coisa: mostra de novo antes de marcar
     await zMarca(); const d9 = { ...W.d }; W.ia = null; W.etapa = 'inicio'; W.d = {};
     if (velho) { await cancelaZap(velho, true); return [{ t: `Prontinho, ${prim(nome)}! ✅ Mudei seu horário pra ${rotDia(data).toLowerCase()} às *${ok.h}* com ${curto(barb(ok.b).nome)} (${s.nome}). O de ${rotDia(velho.data).toLowerCase()} às ${velho.hora} foi desmarcado.` }]; }
     const end = S.bar.endereco || '';
@@ -6752,14 +6814,14 @@ ACT.trocarPin = async () => {
 
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window._installEvt = e; if (S.view === 'mais') render(); });
 try { if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
-// Atualização: confere a cada 2 minutos (e ao voltar pro app) se saiu versão nova.
+// Atualização: confere a cada 20 segundos com a tela aberta (e ao voltar pro app) se saiu versão nova.
 // Aparece o botão "Atualizar agora": atualiza na hora, sem sair do sistema (continua logado e na mesma tela).
 // Se ninguém estiver mexendo (tela parada sem nada aberto), atualiza sozinho.
 const VER_ATUAL = (import.meta.url.match(/[?&]v=(\d+)/) || [])[1];
 let _verChecado = 0, _verNova = null, _mexeu = Date.now();
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { _mexeu = Date.now(); }, { passive: true }));
 async function checaVersao(forcar) {   // true = conseguiu conferir
-  if (!VER_ATUAL || location.protocol === 'file:' || (!forcar && Date.now() - _verChecado < 60e3)) return; _verChecado = Date.now();
+  if (!VER_ATUAL || location.protocol === 'file:' || (!forcar && Date.now() - _verChecado < 15e3)) return; _verChecado = Date.now();
   try {
     const t = await (await fetch('index.html?nc=' + Date.now(), { cache: 'no-store' })).text();
     const v = (t.match(/app\.js\?v=(\d+)/) || [])[1];
@@ -6791,7 +6853,7 @@ setTimeout(checaVersao, 4000);
 window.HRLoja?.situacao?.({ ver: VER_ATUAL || '', procura: async () => { if (!await checaVersao(true)) throw Error('sem resposta'); if (!_verNova) return false; atualizarAgora(); return true; } });   // selo da HR com a versão (kit/loja)
 // mostra quando o sistema acabou de atualizar (sozinho ou pelo botão), pra todo mundo saber que está na versão nova
 setTimeout(() => { try { const vv = LS.getItem('bb_ver_vista'); if (VER_ATUAL && vv && +VER_ATUAL > +vv) toast(`Sistema atualizado ✓ versão ${VER_ATUAL}`, 'ok'); if (VER_ATUAL) LS.setItem('bb_ver_vista', VER_ATUAL); } catch {} }, 2500);
-setInterval(() => checaVersao(), 2 * 60e3);
+setInterval(() => { if (document.visibilityState === 'visible' || Date.now() - _verChecado > 2 * 60e3) checaVersao(); }, 20e3); // na tela: 20 s; escondido: 2 min
 // programa do Windows: quando sai versão nova do próprio programa, ele mesmo baixa e instala por cima (sem perder o login)
 if (window.desktop?.programa) {
   const avisa = d => {

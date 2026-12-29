@@ -1,0 +1,18 @@
+// Conferência e revisão da Bia. Uso: node testes/revisao.mjs
+import { confere, suspeitas, semNome, disseSim } from '../barbearia/js/revisao.js';
+let mal = 0; const ok = (n, c, x = '') => { if (!c) mal++; console.log(c ? 'ok  ' : 'ERRO', n, c ? '' : JSON.stringify(x)); };
+const R = 'Maicon, confirma?\n\n*Corte + sobrancelha* · R$ 28,00\nCom Hugo\nHoje (29/12) às *16:30*', bs = ['Hugo', 'Cassio'], F = 'Pronto, Maicon! Você é o *1º da fila* com Cassio. Sua vez deve ser por volta das *14:58*.';
+const t = (n, o, esp) => { const v = confere({ barbs: bs, agora: 903, ...o }); ok(n, v === esp, v); };
+t('caso do Maicon: segura', { ult: R, txt: 'Sim', resp: F }, 'sim'); t('sim e confirmado: passa', { ult: R, txt: 'Sim', resp: R.replace('Maicon, confirma?', 'Confirmado, Maicon!') }, '');
+t('"Pronto" vira não entendi: segura', { ult: R, txt: 'Pronto', resp: 'Não entendi. Você quer marcar um horário?' }, 'sim'); t('horário acabou de ser ocupado: passa', { ult: R, txt: 'sim', resp: '16:30 já está ocupado. Tenho 17:00.' }, '');
+t('barbeiro trocado: segura', { ult: R, txt: 'Pronto, só confirma que é com Cássio', barb: 'Cassio', resp: R }, 'barbeiro'); t('citou dois barbeiros: não se mete', { txt: 'com o Hugo não, quero o Cassio', barb: 'Hugo', resp: R.replace('Hugo', 'Cassio') }, '');
+t('hora trocada: segura', { txt: 'quero às 17h', hora: '17:00', resp: R }, 'hora'); t('hora certa: passa', { txt: '16:30', hora: '16:30', resp: R }, ''); t('hora que já passou: segura', { txt: 'me coloca na fila', resp: F.replace('14:58', '14:40') }, 'passou');
+t('pergunta de preço: passa', { ult: R, txt: 'quanto fica?', resp: '*Corte*: R$ 25,00. Posso confirmar?' }, ''); t('mudança com o horário antigo escrito: passa', { txt: 'muda pra 17h', hora: '17:00', resp: 'Maicon, confirma a mudança?\n\n*Corte*\nCom Hugo\nHoje (29/12) às *17:00*\n\nNo lugar de hoje às 16:30.' }, '');
+ok('"sim, mas às 17h" não é sim puro', !disseSim('sim, mas às 17h')); ok('"não" não é sim', !disseSim('não'));
+const em = m => new Date(Date.parse('2026-12-29T15:00:00-03:00') + m * 6e4).toISOString(), ag = Date.parse(em(200)), c = (id, l) => ({ id, nome: 'Maicon Souza', msgs: l.map(([de, tx, m, x]) => ({ de, t: tx, em: em(m), ...x })) });
+const L = [c('a', [['bot', R, 2], ['cli', 'Sim', 3], ['bot', F, 3], ['cli', 'Pronto', 3.5], ['bot', 'Não entendi. Você quer marcar um horário, ver a fila ou saber os preços?', 3.6]]), c('b', [['cli', 'quero falar com atendente', 1], ['bot', 'Claro! Já chamei o atendente, ele te responde aqui em instantes.', 1]]),
+  c('d', [['cli', 'quero cortar', 1], ['bot', 'Qual serviço e que horas você quer?', 1], ['cli', 'corte', 2], ['bot', 'Hoje tem 16:00. Que horas fica melhor pra você?', 2]]), c('e', [['bot', R, 2], ['cli', 'sim', 3], ['bot', 'Confirmado, Maicon!', 3], ['bot', 'Oi! Lembrete', 60, { auto: 'lembrete' }]])];
+const s = suspeitas(L, { agora: ag }), tem = (i, m) => s.some(x => x.conv === i && x.m === m); ok('acha o sim perdido e o não entendi', tem('a', 'simPerdido') && tem('a', 'naoEnt'), s); ok('pediu atendente: não é erro', !s.some(x => x.conv === 'b'), s); ok('ficou sem horário', tem('d', 'parou'), s); ok('conversa certa não aparece', !s.some(x => x.conv === 'e'), s);
+ok('já revisada some', !suspeitas(L, { agora: ag, feitas: new Set(s.map(x => x.k)) }).length); ok('se ficou marcado, não aparece como sem horário', !suspeitas(L, { agora: ag, marcou: () => true }).some(x => x.m === 'parou' || x.m === 'simPerdido'));
+ok('tira nome e telefone', semNome('Maicon, seu número (74) 98888-0021?', 'Maicon Souza') === '[cliente], seu número [telefone]?', semNome('Maicon, seu número (74) 98888-0021?', 'Maicon Souza'));
+console.log('ERROS:', mal); process.exit(mal ? 1 : 0);

@@ -24,7 +24,7 @@ open(D + '/index.html', 'w').write(s.replace('<head>', '<head>' + LEVE, 1) if '<
 open(D + '/instalar.html', 'w').write(open(F + 'instalar.html').read().replace('__CAB__', cab.replace('hrsmart.app.br/poeira/"', 'hrsmart.app.br/poeira/instalar.html"')))
 open(D + '/casca.js', 'w').write(open(F + 'casca.js').read().replace('__V__', str(V)))
 foto = lambda f, r, t, w: {'src': f'../kit/telas/poeira-{f}.jpg', 'sizes': r, 'type': 'image/jpeg', 'form_factor': w, 'label': t}
-json.dump({'id': './index.html', 'name': 'Sertão Bruto Rally', 'short_name': 'Sertão Bruto Rally', 'description': X, 'start_url': './index.html', 'scope': './', 'display': 'fullscreen', 'display_override': ['fullscreen', 'standalone'], 'orientation': 'any', 'lang': 'pt-BR', 'background_color': '#151515', 'theme_color': '#151515', 'categories': ['games'],
+json.dump({'id': './index.html', 'name': 'Sertão Bruto Rally', 'short_name': 'Sertão Bruto Rally', 'description': X, 'start_url': './index.html', 'scope': './', 'display': 'fullscreen', 'display_override': ['fullscreen', 'standalone'], 'orientation': 'landscape', 'lang': 'pt-BR', 'background_color': '#151515', 'theme_color': '#151515', 'categories': ['games'],
     'icons': [{'src': f'../kit/marca/apps/poeira-{n}.png', 'sizes': f'{n}x{n}', 'type': 'image/png'} for n in (192, 512)] + [{'src': '../kit/marca/apps/poeira-m-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}],
     'screenshots': [foto('c1', '585x1170', 'Escolha o piloto', 'narrow'), foto('c2', '585x1170', 'A corrida', 'narrow'), foto('c3', '585x1170', 'A garagem', 'narrow'), foto('n1', '1280x720', 'A corrida', 'wide')]}, open(D + '/manifest.json', 'w'), ensure_ascii=False, indent=1)
 L = {}
