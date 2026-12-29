@@ -84,3 +84,11 @@ Teste: `python3 testes/provedor.py [pasta dos prints]`. Vídeo: `midia/video-cac
 - **Veja funcionando** (`p/mostra`): atraso, cobrança, corte aos 15 dias, Pix, baixa, internet de volta e nota, com o celular do cliente ao lado. Muda os dados da demonstração de verdade.
 - **Cortar e religar** (`p/corte`) e **Notas fiscais** (`p/notas`). Todas dizem "Exemplo"; a nota sai "SEM VALOR FISCAL". Não tirar esses avisos.
 - Teste: `testes/provedor-mostra.py`.
+
+## Baixa automática pelo Mercado Pago (v25)
+- Código: `provedor-worker/banco.js`. O dono liga a própria conta em Ajustes (OAuth com PKCE). O dinheiro cai na conta dele.
+- Um Pix por fatura, com valor calculado no servidor. O aviso assinado só acorda o servidor, que confere o pagamento na API antes da baixa. Repetição não duplica. Se o aviso falhar: a página do cliente, o botão Conferir agora e a rotina das 8h conferem.
+- Fatura já paga, valor diferente ou fatura mudada: o Pix entra em Pix recebidos para uma pessoa decidir.
+- Religar muda só o sistema; o equipamento continua em Cortar e religar.
+- Fica escondido até existirem os três segredos no GitHub (`PROV_MP_APP`, `PROV_MP_SEGREDO`, `PROV_MP_AVISO`) e a Action "Publicar provedor ao vivo" rodar de novo. No aplicativo do Mercado Pago: URL de volta `https://hrsmart-provedor.giliardhangel18.workers.dev/mp/volta`, PKCE ligado, webhook `https://hrsmart-provedor.giliardhangel18.workers.dev/mp/aviso`, evento Pagamentos. Trocar `PROV_MP_SEGREDO` obriga cada provedor a ligar de novo.
+- Teste: `testes/provedor-banco.py` usa um Mercado Pago de mentira. A conta real ainda não foi testada.
