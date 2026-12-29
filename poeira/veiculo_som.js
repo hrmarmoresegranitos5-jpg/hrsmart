@@ -1,0 +1,25 @@
+// Som por cima do motor: sopro da turbina, pedrinha no assoalho e estouro do escape. Tudo gravado, menos o sopro.
+// Leve de propósito: um ruído só ligado, e apenas nos veículos com turbina. Carregar por último. Precisa de audio.js e jogo.js.
+(()=>{const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),sv=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)},AR=Math.random;
+ // turbo: força do sopro · pedra: quanto a pedra bate no assoalho · tom: chapa grande soa mais grave
+ const TIPO={pickup:{turbo:.030,pedra:1,tom:.85},buggy:{turbo:0,pedra:.9,tom:.92},utv:{turbo:.034,pedra:1.1,tom:1.05},quad:{turbo:0,pedra:.55,tom:1.2},moto:{turbo:0,pedra:.35,tom:1.3}};
+ let N=null,sp=0,gA=0,tP=0;
+ function nos(ac){const g=ac.createGain();g.gain.value=0;g.connect(Som.mestre);const ru=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=ru.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=AR()*2-1;const s=ac.createBufferSource(),b=ac.createBiquadFilter();s.buffer=ru;s.loop=true;b.type='bandpass';b.frequency.value=1200;b.Q.value=1.1;s.connect(b);b.connect(g);s.start();return{ac,g,b}}
+ // o que o carro está fazendo agora: roda patinando, curso da suspensão e o que tem em volta para devolver o som
+ let ecoA=0,tS=0;
+ function carro(o,dt){const j=window.JOGO?.J,m=j?.m;if(!m?.rodas||o.est!='corrida')return;let pa=0,n=0;const v=Math.abs(j.v||0);for(const w of m.rodas){if(w.toca&&w.vr!==undefined&&w.z<0){pa+=Math.max(0,Math.abs(w.vr)-v);n++}}o.patina=n?cl(pa/n/5,0,1)*(1-sv(12,20,v)):0;
+  // casa, muro e gente devolvem o som; areião aberto engole
+  const alvo=cl(.85*(o.forro||0)+.5*(o.povo||0)+.10,0,1)*(1-(o.are||0)*.6);ecoA+=(alvo-ecoA)*Math.min(1,dt*2);o.eco=ecoA;
+  // suspensão: cada roda que sobe de repente dá a sua pancada, do lado dela
+  tS-=dt;for(const w of m.rodas){const s=w.s||0,d=dt>0?(s-(w.sA??s))/dt:0,to=w.toca,caiu=to&&w.tA===0;w.sA=s;w.tA=to;if(o.pausa||!o.som||tS>0||v<3)continue;const f=caiu?.42:sv(1.9,5.5,d)*.62;if(f>.05&&o.mod){tS=.15+AR()*.10;const p=cl(w.x*.55,-.6,.6)*-1,g=o.mod=='moto'?1.25:o.mod=='quad'?1.12:.82;
+    Som.toca('pista','toque'+(1+AR()*6|0),{v:f*(o.dentro?.95:.6)*(.8+AR()*.4),r:g*(.58+AR()*.2),p});if(f>.3)Som.toca('pista','pouso'+(1+AR()*4|0),{v:f*.55,r:g*(1.05+AR()*.2),p})}}}
+ const an=Som.anda;Som.anda=function(o,dt){carro(o,dt);an(o,dt);const ac=Som.ac;if(!ac||!Som.mestre)return;const T=TIPO[o.mod],t=ac.currentTime,vivo=o.som&&!document.hidden&&o.est=='corrida'&&!o.pausa&&T&&!Som.partida;
+  if(T?.turbo&&(!N||N.ac!==ac))N=nos(ac);if(!vivo||!T.turbo){N?.g.gain.setTargetAtTime(0,t,.06);if(!vivo)return}
+  const v=Math.abs(o.v||0),rot=cl(Som.rot||0,0,1.1),gas=o.gas?1:0,ca=Som.carga??gas;
+  sp+=((gas?sv(.25,.95,rot)*(.4+.6*ca):.05)-sp)*Math.min(1,dt*(gas?1.9:4.5));
+  if(T.turbo){N.b.frequency.setTargetAtTime(900+sp*2100,t,.05);N.g.gain.setTargetAtTime(T.turbo*sp*sp*(o.dentro?1.5:1),t,.05)}
+  if(gA&&!gas&&rot>.55&&v>8){const n=AR()*3|0;for(let i=0;i<n;i++)setTimeout(()=>Som.estoura?.(.3),70+i*(70+AR()*90))}gA=gas;
+  if(o.patina>.15&&!o.ar)tP+=dt*o.patina*16*T.pedra;
+  // pedrinha: quanto mais rápido, mais piçarra e mais de lado, mais bate
+  tP+=dt*(o.ar||o.agua?0:sv(6,34,v)*(1-(o.are||0)*.92)*(1+sv(1,6,Math.abs(o.lat||0))*1.4)*7*T.pedra);
+  while(tP>1){tP-=1;const g=AR();if(g>.25)Som.toca('pista','cisco'+(1+AR()*8|0),{v:(.05+g*g*g*.34)*(o.dentro?1.4:.8),r:T.tom*(.75+AR()*.6),p:AR()*1.6-.8})}Som.sopro=sp}})();
