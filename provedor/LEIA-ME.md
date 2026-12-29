@@ -79,3 +79,8 @@ Teste: `python3 testes/provedor.py [pasta dos prints]`. Vídeo: `midia/video-cac
 - **Aparelhos** (`disp` e `aparelho()` em `empresa.js`): até 3 por pessoa (muda no painel, 1 a 10); parado 60 dias sai da conta. No limite, a pessoa tira um dos dela. O dono vê e desconecta em Equipe; o aparelho apaga a cópia e sai da conta assim que tiver internet. Aparelho novo avisa o dono na tela e no celular.
 - Quem tem a senha entra de novo depois de desconectado: celular perdido pede também troca de senha.
 - Teste: `WRANGLER=... python3 testes/provedor-convite.py [pasta]`.
+
+**Demonstração completa (29/12, v24).** Pedido do Hangel: tudo funcionando para mostrar ao Anderson. `mostra.js` e `mostra.css` só carregam na demonstração (o sistema instalado não tem).
+- **Veja funcionando** (`p/mostra`): atraso, cobrança, corte aos 15 dias, Pix, baixa, internet de volta e nota, com o celular do cliente ao lado. Muda os dados da demonstração de verdade.
+- **Cortar e religar** (`p/corte`) e **Notas fiscais** (`p/notas`). Todas dizem "Exemplo"; a nota sai "SEM VALOR FISCAL". Não tirar esses avisos.
+- Teste: `testes/provedor-mostra.py`.
