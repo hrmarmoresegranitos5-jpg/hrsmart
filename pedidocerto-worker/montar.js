@@ -1,5 +1,5 @@
 // Copia as telas do Pedido Certo para publico/ antes de testar ou publicar.
-import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { createHash } from 'node:crypto';
 const raiz = path.dirname(fileURLToPath(import.meta.url)), de = path.join(raiz, '..', 'pedidocerto'), para = path.join(raiz, 'publico');
 fs.rmSync(para, { recursive: true, force: true }); fs.mkdirSync(para, { recursive: true });
 for (const f of ['index.html', 'privacidade.html', 'manifest.json', 'monte.js', 'embala.js', 'ramos.js', 'nuvem.js', 'cliente.js', 'bar.js', 'bar.css','finalizar.css', 'mostra.js', 'mostra.css', 'contas.js', 'contas.css', 'atende.js', 'motoboy.js', 'libera.js', 'numero.js', 'balanca.js', 'churrasco.js', 'atende.css', 'aviso-sw.js', 'acabamento-pc.css', 'marca-pc.css', 'marca-pc.js', 'pdv.js', 'pdv.css', 'caixa.js', 'guia.js', 'atendente.js', 'atualizar.js', 'atendente.css', 'equipe-sw.js', 'padrao-hr.css', 'padrao-hr.js', 'gestos.js', 'gestos.css', 'botoes.js', 'botoes.css', 'natal.js', 'natal-chave.js', 'natal-chave.css', 'abertura', 'instalar.js', 'instalar.css', 'icons', 'fotos']) fs.cpSync(path.join(de, f), path.join(para, f), { recursive: true });
@@ -13,6 +13,10 @@ fs.mkdirSync(path.join(para, 'lojas')); for (const f of fs.readdirSync(path.join
 for (const f of ['vidro-jateado/vidro-jateado.css', 'vidro-jateado/vidro-jateado.js', 'cores/cores.js', 'fontes/archivo.woff2', 'loja/loja.js', 'irpara/irpara.js', 'irpara/irpara.css']) fs.cpSync(path.join(raiz, '..', 'kit', f), path.join(para, 'kit', f), { recursive: true });
 // a versão que aparece na tela é a do sw.js
 const v1 = fs.readFileSync(path.join(para, 'padrao-hr.js'), 'utf8').match(/VER = '(\d+)'/)[1], v2 = fs.readFileSync(path.join(de, 'sw.js'), 'utf8').match(/pedidocerto-v(\d+)/)[1]; if (v1 !== v2) { console.error(`Versão diferente: padrao-hr.js ${v1}, sw.js ${v2}`); process.exit(1); }
+// o ?v= de cada peça vira o resumo do conteúdo de todas: mudou qualquer arquivo, o aparelho baixa de novo. Esquecer de trocar o número na mão deixava o notebook com peça velha e o "Atualizar" aparecendo para sempre
+const todos = fs.readdirSync(para, { recursive: true }).map(String).filter(f => /\.(js|css|html)$/.test(f)).sort(), soma = createHash('sha256'); for (const f of todos) soma.update(f).update(fs.readFileSync(path.join(para, f)));
+const vNova = soma.digest('hex').slice(0, 10); let trocas = 0; for (const f of todos.filter(f => /\.(js|html)$/.test(f))) { const c = path.join(para, f), t = fs.readFileSync(c, 'utf8'), n = t.replace(/([\w.\/-]+\.(?:js|css))\?v=\d+/g, (_, a) => (trocas++, a + '?v=' + vNova)); if (n !== t) fs.writeFileSync(c, n); }
+if (trocas < 40 || /padrao-hr\.js\?v=\d{1,3}"/.test(fs.readFileSync(path.join(para, 'index.html'), 'utf8'))) { console.error('As peças ficaram sem a versão do conteúdo'); process.exit(1); }
 // trava: arquivo que a tela pede e não foi copiado impede a publicação
 const falta = [...fs.readFileSync(path.join(para, 'index.html'), 'utf8').matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="([^"$':]+?)(?:\?[^"]*)?"/g)].map(m => m[1]).filter(f => !f.startsWith('/') && !fs.existsSync(path.join(para, f)));
 if (falta.length) { console.error('Faltou copiar: ' + falta.join(', ')); process.exit(1); }
