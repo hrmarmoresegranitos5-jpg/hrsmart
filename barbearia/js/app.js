@@ -1,4 +1,4 @@
-import { DB, CONFIGURADO } from './db.js?v=200';
+import { DB, CONFIGURADO } from './db.js?v=201';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, TRAVA, avulsosDoDia, localDe, mapaLink, lerLocal, celulas, slotId,
@@ -114,7 +114,7 @@ async function boot() {
   DB.onAuth(async u => {
     if (!u) { if (SEM_GMAIL && entradaCod() && DB.modo === 'firebase') { try { await DB.loginAparelho(); return; } catch (e) { console.error(e); toast('Não deu pra entrar: ' + (e.code || e.message), 'erro'); } } return telaLogin(); }
     let ac; try { ac = await DB.le('/acessos', u.email); } catch (e) { console.error(e); $('#boot').hidden = true; return HRLoja.semConexao(); } // falha de internet nunca vira "não tem conta"
-    if (!ac && DB.modo === 'demo') { DB.user.nome = DemoMarca.dono; const { seedDemo } = await import('./seed.js?v=199'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
+    if (!ac && DB.modo === 'demo') { DB.user.nome = DemoMarca.dono; const { seedDemo } = await import('./seed.js?v=200'); await seedDemo(); ac = await DB.get('/acessos', u.email); }
     if (DB.modo === 'demo' && ac && /[?&]como=barbeiro/.test(location.search)) { ac = { ...ac, papel: 'barbeiro', barbeiroId: 'b2', nome: DemoMarca.troca('Cassio Bittencourtt') }; DB.user.nome = ac.nome; }
     if (entradaCod() && await telaEntrada(ac)) return;
     if (!ac) return telaCriar();
@@ -3482,7 +3482,7 @@ function vBalcao() {
       const msgVez = `${f.nome.split(' ')[0]}, sua vez chegou na ${S.bar.nome}! Pode vir agora 💈`;
       return `<div class="bc-row ${primeiro ? 'prim' : ''} ${chamado ? 'cham' : ''}">
         <div class="bc-hora"><b>${toHM(x.ini)}</b><small>${espera(x.ini - agora)}</small></div>
-        <div class="bc-c"><div class="bc-n"><b>${esc(f.nome)}</b>${umNaFrente && !naBarbearia(f, 'fila') && !f.avisadoEm ? '<span class="tagc um">Só 1 na frente</span>' : ''}<span class="tagc che">Chegou ${f.chegada || ''} · ${fp.n || ''}º da fila</span>${f.fica === false && f.indo ? `<span class="tagc aqui">Está vindo</span>` : ''}${f.fica === false && f.limiteVez != null ? `<span class="tagc volta">Até ${toHM(f.limiteVez)}</span>` : ''}${f.avisadoEm ? `<span class="tagc aqui">Avisado ${toHM(minDeISO(f.avisadoEm))}</span>` : f.fica === false ? `<span class="tagc volta">Saiu · volta ${f.voltaAs || ''}</span>` : f.fica ? '<span class="tagc aqui">Esperando aqui</span>' : ''}</div><small>${esc((f.servicos || []).map(s => s.nome).join(' + '))}${f.barbeiroId === 'qualquer' ? ' · qualquer barbeiro' : ''}${chamado ? ` · <i class="amb">chamado ${toHM(minDeISO(f.chamadoEm))}</i>` : ''}${fp.alt ? ` · <i class="amb">com ${esc(curto(barb(fp.alt.bid).nome))} sairia ${toHM(fp.alt.t)}</i>` : ''}${fp.foraHora ? ' · <i class="neg">passa do fechamento</i>' : ''}</small></div>
+        <div class="bc-c"><div class="bc-n"><b>${esc(f.nome)}</b>${umNaFrente && !naBarbearia(f, 'fila') && !f.avisadoEm ? '<span class="tagc um">Só 1 na frente</span>' : ''}<span class="tagc che">${f.origem === 'whatsapp' ? 'Pelo WhatsApp' : 'Chegou'} ${f.chegada || ''} · ${fp.n || ''}º da fila</span>${f.fica === false && f.indo ? `<span class="tagc aqui">Está vindo</span>` : ''}${f.fica === false && f.limiteVez != null ? `<span class="tagc volta">Até ${toHM(f.limiteVez)}</span>` : ''}${f.avisadoEm ? `<span class="tagc aqui">Avisado ${toHM(minDeISO(f.avisadoEm))}</span>` : f.fica === false ? `<span class="tagc volta">${f.origem === 'whatsapp' && !f.voltaAs ? 'Ainda não chegou' : `Saiu · volta ${f.voltaAs || ''}`}</span>` : f.fica ? '<span class="tagc aqui">Esperando aqui</span>' : ''}</div><small>${esc((f.servicos || []).map(s => s.nome).join(' + '))}${f.barbeiroId === 'qualquer' ? ' · qualquer barbeiro' : ''}${chamado ? ` · <i class="amb">chamado ${toHM(minDeISO(f.chamadoEm))}</i>` : ''}${fp.alt ? ` · <i class="amb">com ${esc(curto(barb(fp.alt.bid).nome))} sairia ${toHM(fp.alt.t)}</i>` : ''}${fp.foraHora ? ' · <i class="neg">passa do fechamento</i>' : ''}</small></div>
         <div class="bc-a">${f.fica === false ? `<button class="btn sm" data-act="chegouFila" data-id="${f.id}">Chegou</button>` : ''}${umNaFrente && f.tel && !naBarbearia(f, 'fila') && !f.avisadoEm ? `<button class="btn sm wa-um" data-act="avisarUm" data-id="${f.id}" data-b="${b.id}" data-ini="${x.ini}">${ICO.wa}Avisar · ~${Math.max(1, x.ini - agora)} min</button>` : ''}${f.tel && !naBarbearia(f, 'fila') && !(umNaFrente && !f.avisadoEm) ? `<a class="ib wa" target="_blank" rel="noopener" href="${waLink(f.tel, x.ini - agora <= 10 ? msgVez : msg)}" aria-label="Avisar no WhatsApp">${ICO.wa}</a>` : ''}${primeiro ? (chamado || naBarbearia(f, 'fila') ? '' : `<button class="btn sm" data-act="chamarFila" data-id="${f.id}">Chamar</button>`) + `<button class="btn sm primary" data-act="iniciarFila" data-id="${f.id}" data-b="${b.id}">${ICO.play}Cortar</button>` : ''}<button class="ib" data-act="menuFila" data-id="${f.id}" aria-label="Mais">${ICO.r}</button></div></div>`;
     }).join('');
     return `<section class="bcol2" style="--c:${b.cor}">
@@ -3629,7 +3629,7 @@ ACT.menuFila = el => {
   const P = planoBalcao(), i = P.fila.findIndex(x => x.f.id === f.id), x = P.fila[i];
   const quando = x ? `Vez prevista: <b>~${toHM(x.inicio)}</b> com ${esc(curto(barb(x.barbeiroId).nome))} · ${i + 1}º da fila` : '';
   const zap = f.tel && x && !naBarbearia(f, 'fila') ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(f.tel, `Oi, ${prim(f.nome)}! Aqui é da ${S.bar.nome} 💈 Sua vez é por volta das *${toHM(x.inicio)}*. Se atrasar mais de ${TOLERANCIA} minutos, passamos pro próximo, tá?`)}">${ICO.wa}Avisar no WhatsApp</a>` : '';
-  sheet(`${sh(esc(f.nome), `Chegou ${f.chegada || ''} · ${esc((f.servicos || []).map(s => s.nome).join(' + '))}`)}
+  sheet(`${sh(esc(f.nome), `${f.origem === 'whatsapp' ? 'Entrou na fila pelo WhatsApp' : 'Chegou'} ${f.chegada || ''} · ${esc((f.servicos || []).map(s => s.nome).join(' + '))}`)}
     ${quando ? `<div class="previsao"><small>Previsão</small><span>${quando}</span></div>` : ''}
     <div class="acoes col">
       <button class="btn primary" data-act="iniciarFila" data-id="${f.id}" data-b="${x?.barbeiroId || f.barbeiroId}">${ICO.play}Começar o corte agora</button>
@@ -4687,6 +4687,9 @@ async function rodaAssistente(c, txt, real) {
   const d = limpaJ(b.d) || {}; if (d.s) d.s = S.servicos.find(x => x.id === d.s.id) || d.s;
   const fila = b.fila ? { b: barb(b.fila.bid), x: b.fila.x } : null;
   Object.assign(W, { etapa: !b.etapa || b.etapa === 'humano' ? 'inicio' : b.etapa, d, msgs: (c?.msgs || []).filter(x => x.de === 'bot').map(() => ({ de: 'bot' })), log: [], fila, real, handoff: '', aviso: '', duvida: '', duas: !!b.duas || DUAS.test(norm(t)), ia: b.ia || null });
+  { const ub = norm([...(c?.msgs || [])].reverse().find(x => x.de !== 'cli')?.t || ''); // a oferta da fila só vale pra resposta seguinte
+    if (!/coloque na fila\?/.test(ub)) delete d.ofFila;
+    if (/^fila/.test(W.etapa) && !/qual (servico|deles|seu nome)/.test(ub)) W.etapa = 'inicio'; }
   try {
     const hist = (c?.msgs || []).filter(recente).slice(-14).map(x => ({ de: x.de === 'cli' ? 'cli' : 'bot', t: x.t }));
     let r = null; W.frase = norm(t); W.jaListou = (c?.msgs || []).filter(x => x.de !== 'cli' && recente(x)).slice(-12).some(x => (String(x.t || '').match(/R\$/g) || []).length >= 5);
@@ -5085,10 +5088,11 @@ function horaLoja(h) {
   if (!h) return ''; const m = toMin(h), hd = horarioDoDia(S.bar, hoje()), ini = toMin(hd.ini || '08:00') || 480;
   return m < ini && m >= 60 && m + 720 <= 1380 ? toHM(m + 720) : h;
 }
+const AGORA_PER = /\bagora (a|de|da|na|pela|pra|para a) (manha|tarde|noite)\b/; // "agora à tarde" = hoje à tarde
 function slotsDaFrase(txt) {
   let x = norm(horaFalada(String(txt || ''))).replace(/\bhj\b/g, 'hoje').replace(/\b(amnh|amanh|amanhaa+|amaha|amnha)\b/g, 'amanha').replace(/\btard[ei]+\b/g, 'tarde').replace(/\bmanhan\b/g, 'manha').replace(/^\s*(\d{2})(\d{2})\s*$/, '$1:$2');
   const o = {}; const s = svDaFrase(x); if (s) o.s = s; const b = barbDaFrase(x); if (b) o.b = b;
-  const d = dataIA(x); if (d) o.data = d; const p = periodoDe(x.replace(/\b(bom dia|boa tarde|boa noite)\b/g, ' ')); if (p) o.per = p;
+  const d = dataIA(x) || (AGORA_PER.test(x) ? hoje() : ''); if (d) o.data = d; const p = periodoDe(x.replace(/\b(bom dia|boa tarde|boa noite)\b/g, ' ')); if (p) o.per = p;
   const fxa = faixaDaFrase(x); if (fxa) { o.per = fxa; return o; }
   if (/mais (cedo|tarde)/.test(x) && (o.per === 'manha' && !/\bmanha\b/.test(x) || o.per === 'tarde' && !/(a|de|da) tarde/.test(x))) delete o.per;
   const semData = x.replace(/\bdia\s+\d{1,2}\b|\d{1,2}\s*\/\s*\d{1,2}(\s*\/\s*\d{2,4})?|\d{1,2}\s*de\s*[a-z]+/g, ' ');
@@ -5226,13 +5230,31 @@ function presencaBarb(bid) {
   if (pb.atual) return `O ${curto(b.nome)} está atendendo agora e fica livre por volta das *${toHM(Math.max(pb.livre, pb.ultimaFila || 0))}*. Quer marcar ou entrar na fila?`;
   return `O ${curto(b.nome)} não está com cliente agora. Quer marcar um horário ou entrar na fila?`;
 }
+// quando cada barbeiro pega quem entrar na fila agora (nunca antes de agora)
+function livresFila() {
+  const P = planoBalcao(), res = [];
+  for (const b of ativosB()) { const pb = P.barb[b.id]; if (!pb) continue; let x = Math.max(P.agora, pb.livre || 0, pb.ultimaFila || 0);
+    for (const bl of pb.blocos.slice().sort((p, q) => p.ini - q.ini)) { if (bl.fim <= x) continue; if (x + 30 <= bl.ini) break; x = Math.max(x, bl.fim); } res.push({ b, x }); }
+  return res.sort((p, q) => p.x - q.x);
+}
+const naFilaDoTel = () => { const tl = W.real?.tel ? telLimpo(W.real.tel) : ''; return tl ? filaHoje().find(f => f.tel && mesmoTel(telLimpo(f.tel), tl) && ['esperando', 'chamado'].includes(f.status)) : null; };
+async function poeNaFila(nome) {
+  const ja = naFilaDoTel(), quer = W.d?.filaB; W.etapa = 'inicio';
+  if (ja) { // já está: diz a posição, não entra de novo
+    const P = planoBalcao(), l = P.fila.filter(f => f.barbeiroId === ja.barbeiroId), n = l.findIndex(x => x.f.id === ja.id) + 1, bl = (P.barb[ja.barbeiroId]?.blocos || []).find(x => x.tipo === 'fila' && x.ref.id === ja.id);
+    W.ia = null; W.d = { linkOfer: true };
+    return [{ t: `Você já está na fila${n ? `: é o *${n}º* com ${curto(barb(ja.barbeiroId).nome)}` : ''}.${bl ? ` Sua vez deve ser por volta das *${toHM(Math.max(bl.ini, P.agora))}*.` : ''} Te aviso aqui quando estiver chegando.` }];
+  }
+  const L = livresFila(); W.fila = (quer && quer !== 'qualquer' && L.find(x => x.b.id === quer)) || L[0];
+  if (!W.fila) { W.ia = null; W.d = { linkOfer: true }; return [{ t: 'Agora a barbearia está fechada. Quer marcar pra outro dia?' }]; }
+  const pos = await zFila(nome); W.ia = null; W.d = { linkOfer: true };
+  return [{ t: `Pronto, ${prim(nome)}! Você é o *${pos.n}º da fila* com ${curto(barb(pos.bid).nome)}. Sua vez deve ser por volta das *${toHM(pos.t)}*. Te aviso aqui quando sua vez estiver chegando.` }];
+}
 function filaAgora() {
     if (!horarioDoDia(S.bar, hoje()).aberto) return [{ t: 'Hoje a barbearia não abre. Quer marcar pra outro dia?' }];
-    const P = planoBalcao(), res = [];
-    for (const b of ativosB()) { const pb = P.barb[b.id]; if (!pb) continue; let x = Math.max(pb.livre, pb.ultimaFila);
-      for (const bl of pb.blocos.slice().sort((p, q) => p.ini - q.ini)) { if (bl.fim <= x) continue; if (x + 30 <= bl.ini) break; x = Math.max(x, bl.fim); } res.push({ b, x }); }
+    const P = planoBalcao(), res = livresFila();
     if (!res.length) return [{ t: 'Agora a barbearia está fechada. Quer marcar pra outro dia?' }];
-    res.sort((p, q) => p.x - q.x); W.fila = res[0];
+    W.fila = res[0];
     zLog(`Olhou o Balcão: <b>${P.fila.length} na fila</b>. ${res.map(r => `${esc(curto(r.b.nome))} livre ~${toHM(r.x)}`).join(' · ')}.`);
     const pronto = res[0].x - P.agora <= 10; if (W.d) W.d.ofFila = true;
     return [{ t: `${pronto ? `Agora está tranquilo. Com o ${curto(res[0].b.nome)} dá pra cortar já.` : `Agora tem ${P.fila.length ? `${P.fila.length} ${P.fila.length > 1 ? 'pessoas' : 'pessoa'} na fila` : 'movimento'}.`}\n${res.map(r => `${curto(r.b.nome)}: livre por volta das *${toHM(r.x)}*`).join('\n')}\n\nQuer que eu te coloque na fila?` }];
@@ -5332,7 +5354,8 @@ async function zResponde(txt) {
     return perguntaAoDono(txt);
   }
   const sl = slotsDaFrase(txt); { const j2 = PASSOS.includes(W.etapa) && somaServ(D.s, txt); if (j2) sl.s = j2; }
-  if (D.ofFila) { delete D.ofFila; if (ehConfirma(txt) && !/^nao\b/.test(t) || /coloca|entrar|quero/.test(t)) { if (sl.s) D.s = sl.s; W.etapa = 'filaServ'; return D.s ? zResponde(D.s.nome) : [{ t: 'Certo. Qual serviço?', bt: servOpcoes(), titulo: 'Ver serviços' }]; } if (/^nao\b/.test(t)) return [{ t: 'Sem problema. Se quiser marcar um horário, é só me dizer.' }]; }
+  if (D.ofFila && (sl.hora || sl.data && sl.data !== hoje() || /\b(marc|agend)\w*/.test(t) && !/\bfila\b/.test(t))) delete D.ofFila; // respondeu pedindo horário, não a fila
+  if (D.ofFila) { delete D.ofFila; if (sl.b) D.filaB = sl.b; if (ehConfirma(txt) && !/^nao\b/.test(t) || /coloca|entrar|quero/.test(t)) { if (sl.s) D.s = sl.s; W.etapa = 'filaServ'; return D.s ? zResponde(D.s.nome) : [{ t: 'Certo. Qual serviço?', bt: servOpcoes(), titulo: 'Ver serviços' }]; } if (/^nao\b/.test(t)) return [{ t: 'Sem problema. Se quiser marcar um horário, é só me dizer.' }]; }
   if (/\b(quanto tempo|demora|leva quanto|duracao)\b/.test(t) && sl.s) return [{ t: `${sl.s.nome} leva ${tempoTxt(+sl.s.duracao || 30)}.${PASSOS.includes(W.etapa) ? '' : ' Quer marcar?'}` }];
   if (/\bmais (barat|em conta)/.test(t)) { const l = ativosS().slice().sort((a, b) => a.preco - b.preco).slice(0, 3); return [{ t: `Os mais em conta:\n${l.map(x => `${x.nome}: *${brl(x.preco)}*`).join('\n')}` }]; }
   if (/\b(espera|fila|demora|tem gente|ta cheio|esta cheio|movimento)\b/.test(t) && !/\b(marc|agend)|coloca|entrar na fila|me poe/.test(t)) return filaAgora();
@@ -5355,12 +5378,12 @@ async function zResponde(txt) {
   if (W.etapa === 'filaServ') {
     const s = sl.s || ativosS().find(x => norm(x.nome) === t);
     if (!s) return [{ t: svDaFrase.opcoes ? `Qual deles? ${listaE(svDaFrase.opcoes.map(x => `*${x.nome}*`))}` : 'Qual serviço?', bt: servOpcoes(), titulo: 'Ver serviços' }];
-    D.s = s; if (nomeCli()) { const pos = await zFila(nomeCli()); W.etapa = 'inicio'; return [{ t: `Pronto, ${prim(nomeCli())}! Você é o *${pos.n}º da fila* com ${curto(barb(pos.bid).nome)}. Sua vez deve ser por volta das *${toHM(pos.t)}*. Te aviso aqui quando sua vez estiver chegando.` }]; }
+    D.s = s; if (nomeCli()) return poeNaFila(nomeCli());
     W.etapa = 'filaNome'; return [{ t: `*${s.nome}*. Qual seu nome?` }];
   }
   if (W.etapa === 'filaNome') {
-    const nome = txt.trim().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()), pos = await zFila(nome); W.etapa = 'inicio';
-    return [{ t: `Pronto, ${prim(nome)}! Você é o *${pos.n}º da fila* com ${curto(barb(pos.bid).nome)}. Sua vez deve ser por volta das *${toHM(pos.t)}*. Te aviso aqui quando sua vez estiver chegando.` }];
+    const nome = txt.trim().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+    return poeNaFila(nome);
   }
   if (W.etapa === 'nome' && !sl.s && !sl.hora && !sl.data) {
     { const nm = nomeDaFrase(txt); if (nm) { D.nome = nm; return pedeNomeOuConfirma(D); } }
@@ -5370,8 +5393,9 @@ async function zResponde(txt) {
   }
   if (W.etapa === 'confirma') {
     { const nm = nomeDaFrase(txt); if (nm) { D.nome = nm; return pedeNomeOuConfirma(D); } }
-    if (/\b(mudar|outro|outra|trocar)\b/.test(t) || sl.hora || sl.data) { Object.assign(D, sl.data ? { data: sl.data } : {}, sl.hora ? { hora: sl.hora } : { hora: sl.b || (sl.data && !/\bhora/.test(t)) ? D.hora : '' }, sl.per ? { per: sl.per } : {}, sl.b ? { b: sl.b } : {}, sl.s ? { s: sl.s } : {}); return seguirMarcacao(D); }
-    if (sl.b || sl.s) { Object.assign(D, sl.s ? { s: sl.s } : {}, sl.b ? { b: sl.b } : {}); return seguirMarcacao(D); }
+    const igual = ehConfirma(txt) && !/^nao\b|\?|\b(mudar|outro|outra|trocar)\b/.test(norm(txt)) && (!sl.hora || sl.hora === D.hora) && (!sl.data || sl.data === D.data) && (!sl.b || sl.b === D.bReal) && (!sl.s || sl.s.id === D.s.id) && (!sl.per || noPeriodo(D.hora, sl.per)); // repetiu o mesmo do resumo: é um sim
+    if (!igual && (/\b(mudar|outro|outra|trocar)\b/.test(t) || sl.hora || sl.data)) { Object.assign(D, sl.data ? { data: sl.data } : {}, sl.hora ? { hora: sl.hora } : { hora: sl.b || (sl.data && !/\bhora/.test(t)) ? D.hora : '' }, sl.per ? { per: sl.per } : {}, sl.b ? { b: sl.b } : {}, sl.s ? { s: sl.s } : {}); return seguirMarcacao(D); }
+    if (!igual && (sl.b || sl.s)) { Object.assign(D, sl.s ? { s: sl.s } : {}, sl.b ? { b: sl.b } : {}); return seguirMarcacao(D); }
     if (/^nao\b/.test(t)) { D.hora = ''; W.etapa = 'hora'; return [{ t: NAO_CONFIRMOU }]; }
     if (!ehConfirma(txt)) return [{ t: 'Posso confirmar esse horário? Responda sim ou não.' }];
     await zMarca(); const d = { ...D }; W.etapa = 'inicio'; W.d = { linkOfer: true };
@@ -5626,10 +5650,10 @@ function saudacaoZap(link) {
 // o cliente cumprimentou no meio da conversa ("boa tarde, quero marcar amanhã"): ela sempre devolve o cumprimento antes de responder
 const cumprimentou = t => /^\W*(oi+e?|ola|opa|eae|e ai|salve)\b/.test(norm(t).trim()) || /\b(bom dia|boa tarde|boa noite)\b/.test(norm(t).slice(0, 60));
 // a última coisa que ela disse já encerrou o assunto (confirmou, mudou, desmarcou, lembrou, agradeceu): não espera resposta
-const FECHOU = /^(confirmado\b|horario confirmado|pronto, .*(mudei|desmarquei)|prontinho, .*mudei|pronto, desmarquei|tudo certo\b|.*horario foi marcado pelo site|seu horario ja esta marcado|oi, .*lembrete:|eu que agradeco|.*obrigada pela sua visita|sem problema\b|certo, seu horario continua marcado|combinado! qualquer coisa|vou confirmar essa informacao com a equipe e te respondo aqui\.$|confirmei aqui\b)/;
+const FECHOU = /^(confirmado\b|pronto, .*da fila|voce ja esta na fila|horario confirmado|pronto, .*(mudei|desmarquei)|prontinho, .*mudei|pronto, desmarquei|tudo certo\b|.*horario foi marcado pelo site|seu horario ja esta marcado|oi, .*lembrete:|eu que agradeco|.*obrigada pela sua visita|sem problema\b|certo, seu horario continua marcado|combinado! qualquer coisa|vou confirmar essa informacao com a equipe e te respondo aqui\.$|confirmei aqui\b)/;
 const jaFechou = t => !/\?\s*$/.test(String(t || '')) && FECHOU.test(norm(String(t || '')).replace(/[*_]/g, '').replace(/\s+/g, ' ').trim());
 // o cliente só disse "certo", "ok", "sim", "👍" (sem pedir nada)
-const soCerto = t => { const x = norm(t).replace(/[^a-z0-9?\[\] ]/g, ' ').replace(/\s+/g, ' ').trim(); return !x ? /[\p{Extended_Pictographic}]/u.test(String(t)) : /^((sim|s|ok|okay|oks|certo|certinho|ta|ta certo|ta bom|ta ok|tudo certo|tudo bem|beleza|blz|bele|isso|isso mesmo|perfeito|combinado|fechado|fechou|show|top|massa|otimo|ta otimo|confirmado|confirmo|confirma|pode ser|pode|entendi|joia|bom|bia|amem|ate mais|ate la|ate|estarei ai|vou sim)( |$))+$/.test(x); };
+const soCerto = t => { const x = norm(t).replace(/[^a-z0-9?\[\] ]/g, ' ').replace(/\s+/g, ' ').trim(); return !x ? /[\p{Extended_Pictographic}]/u.test(String(t)) : /^((sim|s|ok|okay|oks|certo|certinho|ta|ta certo|ta bom|ta ok|tudo certo|tudo bem|beleza|blz|bele|isso|isso mesmo|perfeito|combinado|fechado|fechou|show|top|massa|otimo|ta otimo|confirmado|confirmo|confirma|pronto|pode ser|pode|entendi|joia|bom|bia|amem|ate mais|ate la|ate|estarei ai|vou sim)( |$))+$/.test(x); };
 const soObrigado = t => /^(ok |ta |certo |beleza |blz )?(muito |mt )?(obrigad[oa]|brigad[oa]|obg|valeu|vlw|agradeco)( (bia|viu|moca|querida|demais|mesmo))?$/.test(norm(t).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim());
 const cumprimento = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
 function comEducacao(txt, r, nome = '') {
@@ -5799,7 +5823,7 @@ function nomeRepetido(nome) {
   const nn = norm(nome).trim(), soPrimeiro = !nn.includes(' ');
   return S.clientes.find(c => (!c.tel || telLimpo(c.tel) !== telC) && (norm(c.nome).trim() === nn || (soPrimeiro && norm(prim(c.nome)) === nn))) || null;
 }
-const ehConfirma = t => { const x = norm(t).trim(); return /^(sim|s|nao|não|pode|pode sim|pode marcar|confirm\w*|isso|fechado|fechou|ok|okay|beleza|blz|bora|pode ser|marca|marque|quero|perfeito|certo|ta certo|ta bom|tá bom|show|combinado|massa|top|demorou|agendar?|marcar?|isso mesmo|ta otimo)\b/.test(x) || /^(👍|✅|👌|🤝|🙏)/.test(String(t).trim()); };
+const ehConfirma = t => { const x = norm(t).trim(); return /^(sim|s|nao|não|pode|pode sim|pode marcar|confirm\w*|isso|fechado|fechou|ok|okay|beleza|blz|bora|pode ser|marca|marque|quero|perfeito|certo|ta certo|ta bom|tá bom|show|combinado|massa|top|demorou|pronto|so confirm\w*|agendar?|marcar?|isso mesmo|ta otimo)\b/.test(x) || /^(👍|✅|👌|🤝|🙏)/.test(String(t).trim()); };
 // completa o rascunho com o que a própria assistente escreveu no último resumo ("Corte com o Hugo hoje às 18:30. Posso confirmar?")
 function rascDoResumo(r, t) {
   if (!t || jaFechou(t) || /já tem horário|^vou confirmar essa/i.test(t) || !/confirm|confere|certo\?|pode ser\?|fechado/i.test(t)) return r;
@@ -5834,7 +5858,7 @@ const FALA_DE_VAGA = /\b(qual|que|quais|pra qual|para qual)\b.{0,30}\b(dia|horar
 const PROMETE = /\b(estes|esses|estas|essas|seguintes?|abaixo|a seguir)\b|\b(opcoes|lista|tabela)\b|:\s*$/;
 function rascDeD(D) { return { ...(D.s ? { servicoId: D.s.id } : {}), ...(D.b ? { barbeiroId: D.b } : {}), data: D.data || '', hora: D.hora || '', per: D.per || '', ...(D.nome ? { nome: D.nome } : {}), ...(D.remarcarId ? { remarcarId: D.remarcarId } : {}) }; }
 async function passo(rasc, txt = '', frase = '') {
-  const D = { ...(W.d || {}), linkOfer: true, s: svDe(rasc.servicoId), b: barbIA(rasc.barbeiroId) || '', data: dataIA(rasc.data) || '', hora: horaIA(rasc.hora) || '', per: rasc.per || '', nome: (rasc.nome || (rasc.outra || W.d?.outra ? '' : nomeCli())).trim(), remarcarId: rasc.remarcarId || '', jaTem: '', oferta: '', cedo: !!rasc.cedo, semana: /semana que vem|proxima semana/.test(norm(txt)) || !!W.d?.semana, outra: !!(rasc.outra || W.d?.outra) }; delete rasc.cedo;
+  const D = { ...(W.d || {}), linkOfer: true, s: svDe(rasc.servicoId), b: barbIA(rasc.barbeiroId) || '', data: dataIA(rasc.data) || '', hora: horaIA(rasc.hora) || '', per: rasc.per || '', nome: (rasc.nome || (rasc.outra || W.d?.outra ? '' : nomeCli())).trim(), remarcarId: rasc.remarcarId || '', jaTem: '', oferta: '', ofFila: false, cedo: !!rasc.cedo, semana: /semana que vem|proxima semana/.test(norm(txt)) || !!W.d?.semana, outra: !!(rasc.outra || W.d?.outra) }; delete rasc.cedo;
   const pedida = D.hora; if (pedida) D.ultPed = pedida;
   if (D.remarcarId) { const a = S.ags.find(x => x.id === D.remarcarId); if (a) { D.s ||= svDe((a.servicos || []).map(x => x.id).join('+')); D.b ||= a.barbeiroId; D.nome ||= a.clienteNome; } }
   svDaFrase.opcoes = null; if (!D.s && txt) svDaFrase(txt);
@@ -5859,7 +5883,7 @@ function sistemaSabe(t) {
   if (/^\?+$|^(alguem|tem alguem)( por)? ai\W*$|\bo de sempre\b|\bdesconto\b|\bhorrivel\b|\bpessim|\btorto\b|nao gostei|ficou (ruim|feio|mal|errado)|decepcion|reclamar|\bfalar (com|c) |mais barat|mais em conta/.test(x) && !(x === '?' && PASSOS.includes(W.etapa))) return true;
   if (/\blink\b/.test(x) && !/nao (abr|consegui|funcion|deu)|pelo link/.test(x)) return true;
   if (/\bnao (vou|vai|consigo|consegui|posso|poderei|da)\b.{0,14}\b(ir|comparecer|poder|dar|mais)\b|\bimprevisto\b/.test(x) && !PASSOS.includes(W.etapa) && agsDoCliente().prox.length) return true;
-  if (/\bagora\b/.test(x) && /cort|atend|livre|vaga|ir ai|passar|da pra/.test(x) && !PASSOS.includes(W.etapa)) return true;
+  if (/\bagora\b/.test(x) && !AGORA_PER.test(x) && /cort|atend|livre|vaga|ir ai|passar|da pra/.test(x) && !PASSOS.includes(W.etapa)) return true;
   if (/\b(quanto tempo|demora|leva quanto)\b/.test(x) && slotsDaFrase(t).s) return true;
   if (/promoc|combo|pacote/.test(x) || x.split(/\s+/).length > 10) return false;
   const n = TEMAS.filter(q => q.test(x)).length; if (n !== 1) return false;
@@ -5883,7 +5907,9 @@ function puxaOutra(r, d) {
 }
 // o cliente perguntou do horário que ele já tem
 function respMeuHorario(txt) {
-  const x = norm(txt); if (!/\b(meu|minha) (horario|agendamento|corte|marcacao)\b.{0,20}\b(marcad|confirmad|certo|que horas|quando|qual|ta de pe|e que)|(que horas|qual|quando|ver|qual e).{0,12}\b(meu|minha) (horario|agendamento|corte)|tenho (algum )?horario marcado|(to|estou|ficou) (marcad|agendad)/.test(x) || /\b(mudar|trocar|remarc|desmarc|cancel)/.test(x)) return null;
+  const x = norm(txt);
+  if (!PASSOS.includes(W.etapa) && /\bconfirm\w* (pra mim )?(o |a |meu |minha |esse )*(horario|agendamento|hora)\b/.test(x)) { const p = agsDoCliente().prox; if (p.length === 1) return [{ t: jaMarcadoTxt(p[0]) }]; }
+  if (!/\b(meu|minha) (horario|agendamento|corte|marcacao)\b.{0,20}\b(marcad|confirmad|certo|que horas|quando|qual|ta de pe|e que)|(que horas|qual|quando|ver|qual e).{0,12}\b(meu|minha) (horario|agendamento|corte)|tenho (algum )?horario marcado|(to|estou|ficou) (marcad|agendad)/.test(x) || /\b(mudar|trocar|remarc|desmarc|cancel)/.test(x)) return null;
   const m = agsDoCliente().prox; if (!m.length) return [{ t: 'Não achei horário marcado no seu número. Quer marcar um?' }];
   return [{ t: m.length === 1 ? jaMarcadoTxt(m[0]) : `Você tem ${m.length} horários marcados:\n\n${m.slice(0, 6).map(a => `${diaZap(a.data)[0].toUpperCase() + diaZap(a.data).slice(1)} às *${a.hora}* com ${curto(barb(a.barbeiroId)?.nome || '')}`).join('\n')}` }];
 }
@@ -5909,6 +5935,8 @@ async function zIA(txt, hist, rasc0, forca = false) {
   const primeiroH = MAIS_CEDO.test(xt) && !(W.etapa === 'hora' && !/primeir|qual/.test(xt));
   const outroDia = /outr[oa] dia|(mudar|trocar) (de |o )?dia/.test(xt) && !sl.data, outroB = /outr[oa] (barbeiro|pessoa|profissional)|(mudar|trocar) (de |o )?barbeiro/.test(xt) && !sl.b;
   const poe = (r) => { if (primeiroH) r.cedo = true; if (outroDia) { r.data = ''; r.hora = ''; if (W.d) { W.d.data = ''; W.d.pedeDia = true; } } if (outroB) { r.barbeiroId = ''; r.hora = ''; if (W.d) { W.d.b = ''; W.d.viu = null; } } if (nmF) { r.nome = nmF; r.sobrenomeOk = true; } if (sl.s) r.servicoId = sl.s.id; if (sl.b) r.barbeiroId = sl.b; if (sl.data) { if (sl.data !== dataIA(r.data) && !sl.hora && !ehResumo(ultBot)) r.hora = ''; r.data = sl.data; } if (sl.per) { r.per = sl.per; if (!sl.hora) r.hora = ''; } if (sl.hora) r.hora = sl.hora; };
+  // repetiu o mesmo que está no resumo ("pronto, só confirma que é com o Cássio"): é um sim
+  const simIgual = rasc0.visto && rasc0.visto === chaveR(rasc0) && ehConfirma(txt) && !disseNao && !/\?/.test(txt) && !outroDia && !outroB && !nmF && (() => { const v = { ...rasc0 }; poe(v); return chaveR(v) === rasc0.visto; })();
   // ela perguntou "manter ou trocar?"
   if (rasc0.jaTem) {
     const a = S.ags.find(x => x.id === rasc0.jaTem);
@@ -5916,7 +5944,7 @@ async function zIA(txt, hist, rasc0, forca = false) {
     if (a && (/\b(troc\w*|muda\w*)\b/.test(xt) || sl.hora)) { const r = { ...rasc0, remarcarId: a.id, hora: rasc0.barbeiroId === a.barbeiroId ? '' : rasc0.pedida || '' }; delete r.jaTem; poe(r); return passo(r, txt, r.hora ? '' : `Certo, vamos mudar o das ${a.hora}. `); }
   }
   // resposta direta à pergunta que o sistema fez ("Hugo", "amanhã", "15h", "quais horários"): nem precisa da IA
-  if (PASSOS.includes(W.etapa) && !OUTRO_ASSUNTO.test(xt) && !naoSabe(txt)) {
+  if (!simIgual && PASSOS.includes(W.etapa) && !OUTRO_ASSUNTO.test(xt) && !naoSabe(txt)) {
     if (W.etapa === 'confirma' && disseNao && !temSl) { const r = { ...rasc0, hora: '', visto: '' }; W.ia = r; W.d = { ...W.d, hora: '' }; W.etapa = 'hora'; return [{ t: NAO_CONFIRMOU }]; }
     if (/^(deixa pra la|esquece|desisto|nao quero mais|depois eu vejo|deixa quieto)/.test(xt)) { W.ia = null; W.d = { linkOfer: true }; W.etapa = 'inicio'; return [{ t: 'Sem problema. Se precisar, é só chamar.' }]; }
     if (W.etapa === 'barbeiro' && !sl.b && /^(tanto|qualquer|nao tenho preferencia|voce escolhe|o que tiver)/.test(xt)) { const r = { ...rasc0, barbeiroId: 'qualquer' }; return passo(r, txt); }
@@ -5948,6 +5976,7 @@ async function zIA(txt, hist, rasc0, forca = false) {
   // a conversa precisa começar com o cliente
   while (conteudo.length && conteudo[0].role !== 'user') conteudo.shift();
   let bruto;
+  if (simIgual) jaMarca = true;
   if (rasc0.visto && rasc0.visto === chaveR(rasc0) && !temSl && !disseNao && ehConfirma(txt) && curtaM && !OUTRO_ASSUNTO.test(xt)) jaMarca = true; // disse sim pro resumo
   if (jaMarca) bruto = JSON.stringify({ resposta: '', acao: 'agendar' });
   else try { bruto = await iaChama(chave, sistema, conteudo, IA_SCHEMA); }
@@ -5985,14 +6014,14 @@ async function zIA(txt, hist, rasc0, forca = false) {
   }
   if (j.acao === 'cancelar_rascunho') { W.ia = null; W.d = { linkOfer: true }; W.etapa = 'inicio'; return [{ t: resposta || 'Sem problema! Se precisar, é só chamar 💈' }]; }
   if (j.acao === 'perfume') { if (W.real) W.handoff = 'Pediu pra separar perfume: ' + (j.motivo || txt); zLog('<b>Pedido de perfume</b> avisado pro balcão.', 'ok'); return [{ t: resposta || 'Separei pra você! O pessoal deixa no balcão 🙌' }]; }
+  // pediu horário marcado (dia, hora, período, "marcar"): não é fila, mesmo que a IA ache que é
+  if (j.acao === 'fila' && !/\bfila\b|sem marcar|ordem de chegada/.test(xt) && (sl.hora || sl.data || sl.per || /\b(marc|agend|horario)/.test(xt))) j.acao = 'nenhuma';
   if (j.acao === 'fila') {
     const nome = (rasc.nome || W.real?.cliNome || '').trim();
     const sv = svDe(rasc.servicoId); if (!sv) return [{ t: 'Certo. Qual serviço?', bt: servOpcoes(), titulo: 'Ver serviços' }];
     W.d = { ...(W.d || {}), s: sv };
     if (!nome) return [{ t: resposta || 'Certo. Qual seu nome pra eu te colocar na fila?' }];
-    const P = planoBalcao(), res = ativosB().map(b => { const pb = P.barb[b.id]; return { b, x: Math.max(pb.livre, pb.ultimaFila || 0) }; }).sort((p, q) => p.x - q.x);
-    W.fila = res[0]; const pos = await zFila(nome); W.ia = null;
-    return [{ t: `Pronto, ${prim(nome)}! Você é o *${pos.n}º da fila* com ${curto(barb(pos.bid).nome)}. Sua vez deve ser por volta das *${toHM(pos.t)}*. Te aviso aqui quando sua vez estiver chegando.` }];
+    if (sl.b) W.d.filaB = sl.b; return poeNaFila(nome);
   }
   // desmarcar um horário que o cliente já tem: pergunta antes e só cancela depois do "sim"
   const meus = agsDoCliente().prox;
@@ -6087,6 +6116,7 @@ async function zMarca() {
       servicos: (D.s.itens || [D.s]).map(x => ({ id: x.id, nome: x.nome, preco: +x.preco || 0, duracao: +x.duracao || dur })), valor: +D.s.preco || 0, slots, status: 'confirmado', origem: 'whatsapp', criadoEm: new Date().toISOString(), criadoPor: 'assistente' } }];
     if (novoCli) ops.push({ op: 'set', col: 'clientes', id: novoCli, data: { nome: D.nome, tel: telLimpo(tel), visitas: 0, totalGasto: 0, selos: 0, criadoEm: hoje(), origem: 'whatsapp' } });
     cel.forEach((h, i) => ops.push({ op: 'set', col: 'slots', id: slots[i], data: { data: D.data, hora: h, barbeiroId: D.bReal, agId: id } }));
+    { const f = D.data === hoje() && !D.outra && naFilaDoTel(); if (f && f.por === 'assistente' && !f.fica) ops.push({ op: 'set', col: 'fila', id: f.id, merge: true, data: { status: 'saiu', saiuEm: agoraISO(), motivoSaida: 'Marcou horário pelo WhatsApp' } }); }
     await DB.batch(ops);
   }
   if (W.real) avisoMarcouZap(D);
@@ -6126,7 +6156,7 @@ async function zFila(nome) {
   const x = W.fila || { b: ativosB()[0], x: agoraMin() };
   const s = W.d?.s || null, n = planoBalcao().fila.filter(f => f.barbeiroId === x.b.id).length + 1;
   if (zapGrava() || W.real) await DB.add('fila', { data: hoje(), nome, tel: W.real?.tel || '', barbeiroId: x.b.id, servicos: s ? [{ id: s.id, nome: s.nome, preco: +s.preco || 0, duracao: +s.duracao || 30 }] : [], duracao: s ? +s.duracao || 30 : 30, valor: s ? +s.preco || 0 : 0,
-    status: 'esperando', ordem: Date.now(), chegada: hhmm(), chegadaEm: agoraISO(), por: 'assistente', origem: 'whatsapp' });
+    status: 'esperando', ordem: Date.now(), chegada: hhmm(), chegadaEm: agoraISO(), por: 'assistente', origem: 'whatsapp', fica: false }); // ainda não está aqui: sem isso o balcão mostrava "Chegou" e a Bia não avisava a vez dele
   zLog(`<b>Colocou ${esc(nome)} na fila</b> do Balcão (${n}º com ${esc(curto(x.b.nome))}, ~${toHM(x.x)}). Avisa no WhatsApp quando a vez estiver chegando.`, 'ok');
   return { n, bid: x.b.id, t: x.x };
 }
@@ -6527,7 +6557,7 @@ function quandoTxt(d) { const h = hoje(); return d === h ? 'hoje' : d === addDay
 function msgAviso(tipo, x) {
   const b = S.barbeiros.find(y => y.id === x.barbeiroId), pn = b ? curto(b.nome).split(' ')[0] : '', serv = (x.servicos || []).map(s => s.nome).join(' + ') || 'Corte';
   if (tipo === 'ag') return { para: x.barbeiroId || 'barbeiros', tag: 'ag-' + x.id, url: './?ir=agenda', titulo: `✂️ ${pn ? pn + ', cliente' : 'Cliente'} novo pra você`, texto: `${x.clienteNome} · ${serv} · ${quandoTxt(x.data)} às ${x.hora}${x.origem === 'online' ? ' · marcou pelo link' : ''}${x.status === 'pendente' ? ' (falta confirmar)' : ''}` };
-  return { para: x.barbeiroId || 'barbeiros', tag: 'fl-' + x.id, url: './?ir=balcao', titulo: `💈 ${pn ? pn + ', chegou' : 'Chegou'} cliente pra você`, texto: `${x.nome} · ${serv} · ${x.fica === false && x.voltaAs ? 'volta às ' + x.voltaAs : 'esperando no salão'}` };
+  return { para: x.barbeiroId || 'barbeiros', tag: 'fl-' + x.id, url: './?ir=balcao', titulo: x.origem === 'whatsapp' && x.fica === false ? `💈 ${pn ? pn + ', cliente' : 'Cliente'} na sua fila pelo WhatsApp` : `💈 ${pn ? pn + ', chegou' : 'Chegou'} cliente pra você`, texto: `${x.nome} · ${serv} · ${x.fica === false && x.voltaAs ? 'volta às ' + x.voltaAs : x.fica === false ? 'ainda não chegou' : 'esperando no salão'}` };
 }
 function dispararAvisos(tipo, arr) {
   if (DB.modo !== 'firebase' || !S.acesso) return;
