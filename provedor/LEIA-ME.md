@@ -65,3 +65,17 @@ Teste: `python3 testes/provedor.py [pasta dos prints]`. Vídeo: `midia/video-cac
 - **Versão e atualização sozinha** (`E.selo` e `E.ocupado` em `padrao.js`, peça `kit/loja`): selo da HR no menu, em Mais, em Ajustes e na tela do técnico. Entra na versão nova só com o sistema parado. Não atualiza com janela aberta, câmera ou escolha de arquivo, planilha sendo conferida, assinatura, apresentação ou campo escrito. A página do cliente e o site não têm selo (abrem sempre da internet).
 - **Aviso de erros** (`kit/erros/erros.js`, com `data-v` porque aqui não há módulo): painel, página do cliente e site. Precisa do `avisos-worker` publicado com `provedor` na lista; antes disso o servidor recusa e nada aparece no painel.
 - Mudou a versão: além de `VER`, `?v=` e os dois `sw.js`, suba `VERSAO` em `padrao.js` e o `data-v` das quatro páginas. `testes/provedor-versao.py` confere se estão iguais.
+
+**Teste grátis automático (29/12, v23).** Pedido do Hangel: a pessoa se cadastra e entra na hora, por 7 dias.
+- `telaTeste` em `sistema/base.js` › `POST /teste` (`worker.js`, `Registro.testa`). Um por e-mail e um por WhatsApp, 3 por dia por internet, 40 por dia no total. O prazo (`ate`, em `Empresa.info`) é contado no servidor (`vale()`): acabou, derruba quem está ligado e fecha página do cliente, site e avisos. Os dados ficam.
+- `/provedor/sistema/?hr`: Mais 7 dias, Virou cliente (tira o prazo), Pausar. Provedor criado ali não tem prazo.
+- Aviso no celular do Hangel: `/hr/provedor` no `avisos-worker`, que confere com `/minhas` antes de avisar.
+- **Instalar a demonstração:** sem `hr_instala` no aparelho não há manifest nem botão; quem liga é o botão em `?hr`. O navegador ainda deixa criar atalho pelo menu: a trava de verdade é o login do sistema instalado.
+- **Falta:** assinatura no cartão (Mercado Pago, conta pessoa física). Pix automático só com CNPJ. Testes: `testes/provedor-sistema.py`, `testes/provedor-aviso-teste.mjs`.
+
+**Convite e aparelhos autorizados (29/12, também na v23).** Decisão do Hangel: um link só para instalar, e a segurança no acesso, não no ícone.
+- **Convite:** `?hr` › Novo cliente (nome, dono, WhatsApp, logo, 7 dias ou já cliente) › link `#convite=<22 letras>`. Um uso, 7 dias, dá para cancelar. Sem login só mostra nome e logo; a pessoa confirma com qual e-mail vai ficar dono. Sem convite, cai no teste grátis.
+- **Instalar:** `vaiAbrir` em `base.js` mostra a tela de instalar no primeiro acesso pelo navegador, antes de ligar no servidor, porque no iPhone o ícone e o Safari contam como dois aparelhos.
+- **Aparelhos** (`disp` e `aparelho()` em `empresa.js`): até 3 por pessoa (muda no painel, 1 a 10); parado 60 dias sai da conta. No limite, a pessoa tira um dos dela. O dono vê e desconecta em Equipe; o aparelho apaga a cópia e sai da conta assim que tiver internet. Aparelho novo avisa o dono na tela e no celular.
+- Quem tem a senha entra de novo depois de desconectado: celular perdido pede também troca de senha.
+- Teste: `WRANGLER=... python3 testes/provedor-convite.py [pasta]`.

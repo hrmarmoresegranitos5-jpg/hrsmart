@@ -343,6 +343,13 @@ export default {
         console.log(`pedido: ${ap.length} aparelho(s), ${n} aviso(s)`);
         return res({ ok: true, enviados: n });
       }
+      // Teste do provedor começou: quem confirma é o servidor dele, com o login da própria pessoa; nada do que chega aqui é usado direto
+      if (rota === '/hr/provedor') {
+        const t = String(b.idToken || ''); if (!t || t.length > 5000) return res({ erro: 'login' }, 401);
+        const r = await fetch('https://hrsmart-provedor.giliardhangel18.workers.dev/minhas', { method: 'POST', headers: { 'content-type': 'application/json', Origin: 'https://hrsmart.app.br' }, body: JSON.stringify({ k: t }) }), q = r.ok ? ((await r.json()).l || []).find(x => x.teste && Date.now() - x.teste < 15 * 60000) : null;
+        if (!q) return res({ erro: 'nenhum teste novo' }, 404); if (await env.AVISOS.get('tp:' + q.slug)) return res({ ok: true, repetido: true });
+        const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'cadastro', ttl: 3 * 86400, titulo: q.conv ? 'Convite aceito' : 'Teste grátis começou', texto: `${String(q.nome).slice(0, 60)}\nSistema do provedor${q.conv ? '' : ', 7 dias'}.`, tag: 'tp-' + q.slug, url: './' }); if (n) await env.AVISOS.put('tp:' + q.slug, '1', { expirationTtl: 30 * 86400 }); return res({ ok: true, enviados: n });
+      }
       if (rota === '/hr/pergunta') return res(await chResponde(env, b, await adminHR(b.idToken)));
       if (rota === '/hr/uso') { await adminHR(b.idToken); return env.USO_CONTA ? res(await usoLe(env)) : res({ falta: 1 }); }
       if (rota === '/hr/inscrever' || rota === '/hr/teste') {

@@ -21,7 +21,7 @@ with sync_playwright() as P:
     p.keyboard.press('F8');w(600);
     with p.expect_popup() as q:p.click('[data-a=janela]')
     q=q.value;q.wait_for_selector('#vo');ok(q.url.endswith('#/v'),'Ao vivo abre em outra janela');J("ACOES.queda('Centro','18:00')");q.wait_for_function("DADOS.B.quedas.filter(k=>!k.fim).length===1",timeout=4000);ok(True,'e acompanha o que muda na principal');q.close()
-    p.evaluate("PROV.S.vercomo({id:'e4'})");w();p.keyboard.press('F9');w();ok('contas' not in p.url,'tecla respeita o acesso da pessoa');p.evaluate("PROV.S.vercomo({id:'e1'});DADOS.zerar();IR('p/ajustes')");w();ok(p.locator('[data-a=instalapc]').count()==1,'instalar no computador')
+    p.evaluate("PROV.S.vercomo({id:'e4'})");w();p.keyboard.press('F9');w();ok('contas' not in p.url,'tecla respeita o acesso da pessoa');p.evaluate("PROV.S.vercomo({id:'e1'});DADOS.zerar();IR('p/ajustes')");w();ok(p.locator('[data-a=instalapc]').count()==0 and p.locator('link[rel=manifest]').count()==0 and p.locator('#quero a[href="sistema/"]').count()==1,'sem liberar: não tem instalar, só o teste grátis');p.evaluate("localStorage.setItem('hr_instala','1')");p.reload();p.wait_for_function('()=>window.PROV');p.evaluate("IR('p/ajustes')");w();ok(p.locator('[data-a=instalapc]').count()==1 and p.locator('link[rel=manifest]').count()==1,'liberado pela HR Smart: instala no computador')
     p.set_viewport_size({'width':390,'height':844});p.evaluate("IR('p/clientes')");w(400);ok(p.locator('table').count()==0 and p.locator('.lst .li').count()>0,'no celular continua como era')
     for a,h in((1100,700),(1280,720),(1920,1080)):
         p.set_viewport_size({'width':a,'height':h})
