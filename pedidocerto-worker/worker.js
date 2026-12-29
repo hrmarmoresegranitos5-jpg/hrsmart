@@ -9,7 +9,7 @@ import { NM, novaChave, valeInscricao, mandar, novidades, chama, libera, AT, ond
 import { CONFIG, chavesGoogle, conferirToken } from './login.js';
 import { adminHR, limpaDados, apelido, RESERVADO } from './painel-hr.js';
 import { MARCAS } from './marcas.js';
-import { visao, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom } from './regras.js';
+import { visao, semDono, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom } from './regras.js';
 const { merge3 } = mesclar, { dif, aplica, vazio, igual, comCh, ch, obj } = nuvem;
 
 const SEG = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': 'max-age=31536000' };
@@ -170,6 +170,7 @@ export class Loja extends DurableObject {
       this.meta('ver', this.ver);
     });
   }
+  mostra(c) { return c.eq ? c.papel === 'dono' ? this.S : semDono(this.S) : visao(this.S, c); }
   mudar(novo) {
     if (novo === this.S) return; const velho = this.S, d = dif(velho, novo); if (velho && vazio(d)) return;
     const de = this.ver; this.ver++;
@@ -178,8 +179,8 @@ export class Loja extends DurableObject {
     if (velho) { const l = novidades(velho, novo); if (l.length) this.ctx.waitUntil(this.avisar(l).catch(e => console.warn('aviso', e))); if (velho.chamados !== novo.chamados || velho.espera !== novo.espera) this.agenda(); }
     const prontas = new Map();
     for (const ws of this.ctx.getWebSockets()) {
-      const c = ws.deserializeAttachment() || {}, k = c.eq ? 'eq' : c.cli + '|' + (c.mesa || ''); let msg = prontas.get(k);
-      if (!msg) { const x = c.eq ? d : dif(visao(velho, c), visao(novo, c)); prontas.set(k, msg = JSON.stringify(vazio(x) ? { ver: this.ver, de } : { ver: this.ver, de, dif: x })); }
+      const c = ws.deserializeAttachment() || {}, k = c.eq ? c.papel === 'dono' ? 'eq' : 'eq2' : c.cli + '|' + (c.mesa || ''); let msg = prontas.get(k);
+      if (!msg) { const x = c.eq ? c.papel === 'dono' ? d : dif(semDono(velho), semDono(novo)) : dif(visao(velho, c), visao(novo, c)); prontas.set(k, msg = JSON.stringify(vazio(x) ? { ver: this.ver, de } : { ver: this.ver, de, dif: x })); }
       try { ws.send(msg); } catch (e) { }
     }
   }
@@ -254,7 +255,7 @@ export class Loja extends DurableObject {
       if (pausada && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está fora do ar no momento. Fale com a loja.</p>`, 503);
       if (!this.S && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está sendo preparado. Volte em breve.</p>`);
       const h = { 'x-tela': '1' }; if (!c.cli && !c.eq) { const n = sorteia(16); c.cli = (await resumo('cli' + n)).slice(0, 24); h['Set-Cookie'] = this.biscoito('pc_cli', n, loja, 15552000); }
-      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ...(MARCAS[loja] ? { forte: 1 } : {}), ver: this.ver, estado: c.eq ? this.S : visao(this.S, c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: { ...this.meta('inicio'), ...(MARCAS[loja] ? { marca: MARCAS[loja] } : {}) } } : {}), ...(pausada ? { pausada: 1 } : {}), ...((MARCAS[loja] || {}).treino && c.papel === 'dono' ? { treino: 1 } : {}) };
+      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ...(MARCAS[loja] ? { forte: 1 } : {}), ver: this.ver, estado: this.mostra(c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: { ...this.meta('inicio'), ...(MARCAS[loja] ? { marca: MARCAS[loja] } : {}) } } : {}), ...(pausada ? { pausada: 1 } : {}), ...((MARCAS[loja] || {}).treino && c.papel === 'dono' ? { treino: 1 } : {}) };
       return J({ pc, nome: this.S ? this.S.loja.nome : this.meta('nome') }, 200, h);
     }
     if (c.caiu) return J({ erro: 'desconectado' }, 401, { 'Set-Cookie': this.biscoito('pc_eq', '', loja, 0) });
@@ -262,10 +263,10 @@ export class Loja extends DurableObject {
     if (rota === 'api/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return J({ erro: 'ws' }, 426); if (!this.S) return J({ erro: 'vazia' }, 409);
       if (!c.eq && (!c.cli || this.ctx.getWebSockets().length > 1500 || this.segura('w' + ip, 1500, 6e5))) return J({ erro: 'cheio' }, 429);
-      const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); b.serializeAttachment({ eq: c.eq, sid: c.sid, cli: c.cli, mesa: c.mesa });
+      const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); b.serializeAttachment({ eq: c.eq, papel: c.papel, sid: c.sid, cli: c.cli, mesa: c.mesa });
       if (Number(u.searchParams.get('v')) !== this.ver) b.send(JSON.stringify({ ver: this.ver, de: -1 })); return new Response(null, { status: 101, webSocket: a });
     }
-    if (rota === 'api/estado' && req.method === 'GET') return J({ ver: this.ver, estado: c.eq ? this.S : visao(this.S, c) });
+    if (rota === 'api/estado' && req.method === 'GET') return J({ ver: this.ver, estado: this.mostra(c) });
     if (rota === 'api/estado' && req.method === 'PUT') return c.eq ? this.daEquipe(await corpo(req, 12e6), c, req) : this.doCliente(await corpo(req, 2e5), c, ip);
     if (rota === 'api/vou' && req.method === 'POST') { if (!c.eq) return J({ erro: 'equipe' }, 403); if (this.segura('v' + c.sid, 60, 6e4)) return J({ erro: 'Aguarde um pouco' }, 429); const d = await corpo(req, 2e3); if (!this.S) return J({ abra: 1 }); return J(this.vou(d, c)); }
     if (rota === 'api/aviso') {
@@ -365,7 +366,7 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     const b = d.dif ? this.hist.get(Number(d.base)) : obj(d.baseEstado) ? d.baseEstado : null; if (!b) return J({ semBase: true, erro: 'versão antiga', ver: this.ver }, 409);
     const meu = d.dif ? aplica(b, d.dif) : d.estado; if (!vale(meu)) return J({ erro: 'dados' }, 400);
     this.mudar(protege(this.S, merge3(b, meu, this.S), c.papel));
-    return J({ ver: this.ver, dif: dif(meu, this.S) });
+    return J({ ver: this.ver, dif: c.papel === 'dono' ? dif(meu, this.S) : dif(semDono(meu), semDono(this.S)) });
   }
   doCliente(d, c, ip) {
     if (!c.cli) return J({ erro: 'Recarregue a página e tente de novo.' }, 403); if (!this.S) return J({ erro: 'vazia' }, 409);

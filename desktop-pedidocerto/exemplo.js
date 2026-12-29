@@ -14,7 +14,7 @@
     const uma = em => {
       const m = new Map(); for (let k = 0, n = 2 + rnd(4); k < n; k++) { const p = sorteia(); m.set(p, (m.get(p) || 0) + (p.preco < 16 && Math.random() < .5 ? 2 : 1)); }
       const itens = [...m].map(([p, q]) => ({ nome: p.nome, qtd: q, valor: p.preco * q, opc: '' })), sub = itens.reduce((a, i) => a + i.valor, 0), serv = Math.round(sub * S.loja.taxa) / 100, total = Math.round((sub + serv) * 100) / 100;
-      l.push({ id: 'ex' + l.length + uid(), demo: 1, tipo: 'mesa', ref: 'Mesa ' + (1 + rnd(12)), em, sub, serv, taxa: 0, total, garcom: gs[rnd(gs.length)] || '', entregador: '', nota: Math.random() < .3 ? (Math.random() < .8 ? 5 : 4) : 0, itens, formas: [{ forma: fs[rnd(fs.length)], valor: total }] });
+      l.push({ id: 'ex' + l.length + uid(), demo: 1, tipo: 'mesa', ref: 'Mesa ' + (1 + rnd(12)), em, sub, serv, taxa: 0, total, garcom: gs[rnd(gs.length)] || '', entregador: '', nota: Math.random() < .3 ? (Math.random() < .8 ? 5 : 4) : 0, itens, formas: [(f => ({ forma: f, valor: total, ...(f === 'Cartão' ? { tipo: Math.random() < .5 ? 'Débito' : 'Crédito', parcelas: 1 } : {}) }))(fs[rnd(fs.length)])] });
     };
     for (let d = 29; d >= 1; d--) { const dow = new Date(ini(d)).getDay(), n = (dow === 5 || dow === 6 ? 34 : dow === 0 ? 24 : 13) + rnd(7); for (let k = 0; k < n; k++) uma(ini(d) + (17 + Math.random() * 6.9) * HORA); }
     // hoje: sempre tem movimento até agora, seja qual for a hora da apresentação; ontem até esta hora, um pouco menos, para a comparação fazer sentido
@@ -26,7 +26,7 @@
     const L = S.loja, t = Date.now(), dia = d => { const x = new Date(PCBar.noite() + 'T12:00'); x.setDate(x.getDate() + d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
     Object.assign(L, { respeitarHorario: false, pausado: false, minimo: 0, whats: L.whats || '', pixChave: L.pixChave || '', happy: { dias: [0, 1, 2, 3, 4, 5, 6], ini: '17:00', fim: '19:00' },
       shows: [{ id: 'ex1', d: dia(0), h: '20:00', nome: 'Voz e violão', couvert: 10 }, { id: 'ex2', d: dia(3), h: '21:00', nome: 'Noite do forró', couvert: 15 }] });
-    const m = L.modulos = { ...(L.modulos || {}) }; for (const k of ['happy', 'comandas', 'comnum', 'shows', 'qrmesa', 'libcel', 'garrecebe', 'notamesa', 'oferece', 'estoque', 'clientes', 'maior18', 'cozcaixa']) m[k] = true; m.calc = m.quente = m.encomendas = m.entregadores = false; L.motoIni = 1;
+    const m = L.modulos = { ...(L.modulos || {}) }; for (const k of ['happy', 'comandas', 'comnum', 'shows', 'qrmesa', 'libcel', 'garrecebe', 'notamesa', 'oferece', 'estoque', 'dinheiro', 'clientes', 'maior18', 'cozcaixa']) m[k] = true; m.calc = m.quente = m.encomendas = m.entregadores = false; L.motoIni = 1;
     [['ba-caneca', 8], ['ba-copo', 7], ['ba-caip', 8]].forEach(([id, v]) => { const p = P(id); if (p) p.hh = v; });
     S.entregadores = [{ nome: 'Zé', tel: '' }]; S.mesas = S.mesas.filter(x => !x.cmd); S.mesas.forEach(x => { x.status = 'livre'; x.abertaEm = 0; x.garcom = ''; x.serv = true; delete x.couv; delete x.contaEm; });
     Object.assign(S, { pedidos: [], pagamentos: [], chamados: [], registro: [], espera: [], fones: [], rascunhos: {}, vendas: vendas(), clientes: {} });
@@ -50,7 +50,7 @@
     const c = (k, nome, pedidos, pontos, dias) => { S.clientes['7490000000' + k] = { nome, pedidos, pontos, ultimo: t - dias * DIA_, consentimento_em: t - 60 * DIA_, ofertas_em: t - 60 * DIA_ }; };
     c(1, 'Marina (exemplo)', 9, 62, 1); c(2, 'Rafael (exemplo)', 6, 41, 0); c(3, 'Dona Célia (exemplo)', 7, 55, 24); c(4, 'Jonas (exemplo)', 3, 18, 31);
     const est = { 'ba-hei330': 48, 'ba-hei600': 30, 'ba-spaten': 24, 'ba-stella': 5, 'ba-brahma': 72, 'ba-amstel': 60, 'ba-lata': 40, 'ba-coca': 12, 'ba-redbull': 4, 'ba-agua': 50, 'ba-oldpar': 3, 'ba-red': 4 }; S.produtos.forEach(p => { p.estoque = est[p.id] ?? null; p.minimo = p.estoque == null ? 0 : 6; p.esgotado = false; });
-    S.exemplo = 1; S.exemploEm = t; S.mudancas = []; pinEx(); save();
+    if (window.PCGestao) PCGestao.exemplo(); S.exemplo = 1; S.exemploEm = t; S.mudancas = []; pinEx(); save();
   }
 
   // o PIN do dono da noite de exemplo é sempre o que está escrito no quadro, mesmo que alguém troque na apresentação

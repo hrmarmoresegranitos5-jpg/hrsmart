@@ -9,7 +9,7 @@ const total = it => r2((it.preco + it.adics.reduce((a, x) => a + x.preco, 0)) * 
 export const totalPedido = p => Math.max(0, r2(p.itens.reduce((a, i) => a + (i.status === 'cancelado' ? 0 : total(i)), 0) + (p.taxa || 0) - (p.desc || 0)));
 
 /* ---------- ver ---------- */
-const LOJA_FORA = ['hrChave', 'hrBid', 'hrPedidos', 'atend'], IGUAIS = ['marca', 'setores', 'bairros', 'tempos', 'planos', 'marmDia', 'brasa', 'v2', 'v3', 'monteV', 'ramoV', 'churrV', 'seq'];
+const LOJA_FORA = ['cartao', 'garGanho', 'hrChave', 'hrBid', 'hrPedidos', 'atend'], IGUAIS = ['marca', 'setores', 'bairros', 'tempos', 'planos', 'marmDia', 'brasa', 'v2', 'v3', 'monteV', 'ramoV', 'churrV', 'seq'];
 const memo = new WeakMap(), so1 = (o, f) => { if (!obj(o) && !Array.isArray(o)) return o; let r = memo.get(o); if (!r) memo.set(o, r = f(o)); return r; };
 const meuPedido = p => so1(p, ({ cli, ab, ...r }) => r);
 // o primeiro pedido de cada celular espera a equipe confirmar que a pessoa está na mesa; vale até a mesa fechar
@@ -191,10 +191,14 @@ export function aplicaCliente(S, d, c, agora = Date.now()) {
   return { estado: r, recusas };
 }
 
+/* Contas, salários e vales: só o aparelho do dono recebe. O da equipe nem fica sabendo que existem */
+const SO_DONO_VE = ['gContas', 'gFixas', 'gPags', 'gRegras', 'gExtras', 'gRet'];
+export function semDono(S) { if (!S) return S; const r = { ...S }; for (const k of SO_DONO_VE) delete r[k]; return r; }
+export function voltaDono(atual, novo) { const r = { ...novo }; for (const k of SO_DONO_VE) if (k in atual) r[k] = atual[k]; else delete r[k]; return r; }
 /* Aparelho da equipe não troca o que mexe com dinheiro ou senha: só o aparelho do dono */
-const SO_DONO = ['donoH', 'donoPin', 'cupons', 'bairros', 'planos'], LOJA_DONO = ['pixChave', 'pixNome', 'pixCidade', 'hrChave', 'hrBid', 'atend'];
+const SO_DONO = ['donoH', 'donoPin', 'cupons', 'bairros', 'planos'], LOJA_DONO = ['cartao', 'garGanho', 'pixChave', 'pixNome', 'pixCidade', 'hrChave', 'hrBid', 'atend'];
 export function protege(atual, novo, papel) {
-  if (papel === 'dono') return novo; const r = { ...novo };
+  if (papel === 'dono') return novo; const r = voltaDono(atual, novo);
   for (const k of SO_DONO) if (k in atual) r[k] = atual[k]; else delete r[k];
   r.loja = { ...r.loja }; for (const k of LOJA_DONO) if (k in atual.loja) r.loja[k] = atual.loja[k]; else delete r.loja[k];
   // o que já foi avisado ao dono ninguém da equipe apaga nem marca como conferido
