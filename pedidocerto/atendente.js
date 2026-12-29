@@ -4,9 +4,10 @@
    Só o dono, com o PIN: movimento, relatórios, custos, clientes, configurações, equipe e o que o atendente pode mudar (S.loja.atend). */
 (function () {
   'use strict';
-  const $$ = s => document.querySelector(s), MODO = 'pc_modo_pdv', FORA = 'pc_fora_pdv', H = document.documentElement, abriuNoCaixa = ui.view === 'caixa';
-  const on = () => !!(PC && !(typeof PALCO !== 'undefined' && PALCO) && PC.equipe && window.PCPdv && PCPdv.on()), dono = () => SS.getItem('pc_dono') === '1';
-  const ligado = () => { if (!on()) return false; const v = LS.getItem(MODO); return v === null ? noCaixa() && abriuNoCaixa && !S.exemplo : /* na noite de exemplo começa desligado, para mostrar garçom e cozinha */ v === '1'; };
+  const EX = !!(PC && PC.treino || S.exemplo), $$ = s => document.querySelector(s), MODO = 'pc_modo_pdv' + (EX ? '_ex' : ''), FORA = 'pc_fora_pdv', H = document.documentElement, abriuNoCaixa = ui.view === 'caixa';
+  const on = () => !!(PC && PC.equipe && window.PCPdv && PCPdv.on()), dono = () => SS.getItem('pc_dono') === '1';
+  const ligado = () => { if (!on() || typeof PALCO !== 'undefined' && PALCO) return false; if (EX && LS.getItem(MODO) !== '1') return false;   // a noite de exemplo abre com todas as telas, para apresentar; o quadro dela liga o Modo PDV
+    const v = LS.getItem(MODO); return v === null ? noCaixa() && abriuNoCaixa : v === '1'; };
   const quem = () => SS.getItem(FORA) || '', fora = () => on() && !dono() && !!quem(), travado = () => ligado() && !dono() && !quem(), limita = () => on() && !dono();
   const P = [['preco', 'Mudar preço', 'Preço de qualquer produto do cardápio.'], ['estoque', 'Acabou e estoque', 'Marcar que acabou ou voltou, e acertar a quantidade.'], ['novo', 'Cadastrar produto', 'Produto novo, com nome, tipo e preço.'], ['cancela', 'Cancelar venda e item', 'Sem o PIN, fora do Modo PDV.'], ['desc', 'Dar desconto', 'Sem o PIN, fora do Modo PDV.'], ['pausa', 'Pausar os pedidos', 'Parar e voltar a receber pelo celular do cliente.']];
   const pode = k => (S.loja.atend || {})[k] !== 0, livre = k => fora() && pode(k);
@@ -73,19 +74,19 @@
 
   /* ---------- menu, toques e desenho ---------- */
   function nav() {
-    const n = document.getElementById('demo'); if (!n) return; let b = document.getElementById('atModo'); const aj = n.querySelector('[data-v=ajustes]'), mostra = on() && !dono() && (ligado() || fora() || !!S.exemplo);
+    const n = document.getElementById('demo'); if (!n) return; let b = document.getElementById('atModo'); const aj = n.querySelector('[data-v=ajustes]'), mostra = on() && !dono() && (ligado() || fora());
     if (aj) aj.hidden = !fora(); H.classList.toggle('modo-pdv', travado()); H.classList.toggle('fora-pdv', fora());
     if (!mostra) return void (b && b.remove()); if (!b) { b = document.createElement('div'); b.id = 'atModo'; b.className = 'noprint'; n.append(b); }
-    const h = fora() ? `<small>Fora do Modo PDV. O dono recebe cada mudança.</small><button type="button" class="btn acc at-vt" data-atd="volta">Voltar ao Modo PDV</button>` : ligado() ? '<button type="button" data-atd="sair">Mudar algo</button>' : '<button type="button" data-atd="volta">Ligar o Modo PDV</button>'; if (b._h !== h) b.innerHTML = b._h = h;
+    const h = fora() ? `<small>Fora do Modo PDV. O dono recebe cada mudança.</small><button type="button" class="btn acc at-vt" data-atd="volta">Voltar ao Modo PDV</button>` : '<button type="button" data-atd="sair">Mudar algo</button>'; if (b._h !== h) b.innerHTML = b._h = h;
   }
   const botao = () => !on() || dono() ? '' : `<button class="btn at-cel" data-atd="${fora() ? 'volta' : ligado() ? 'sair' : 'volta'}">${ligado() && !fora() ? 'Mudar algo' : 'Modo PDV'}</button>`;
-  const R0 = window.render; window.render = function () { if (travado() && !['caixa', 'painel'].includes(ui.view) && !window._tourOn) ui.view = 'caixa'; if (ui.view === 'ajustes' && !fora()) ui.view = 'caixa'; const l = ui.view === 'ajustes' && $$('#atL'), y = l ? l.scrollTop : 0; olha(); nav(); R0.apply(this, arguments);   /* menu antes: a pílula mede a posição do botão durante o desenho */ if (y && $$('#atL')) $$('#atL').scrollTop = y; };
+  const R0 = window.render; window.render = function () { if (travado() && !['caixa', 'painel'].includes(ui.view) && !window._tourOn) ui.view = 'caixa'; if (ui.view === 'ajustes' && !fora()) ui.view = 'caixa'; const l = ui.view === 'ajustes' && $$('#atL'), y = l ? l.scrollTop : 0; olha(); nav(); R0.apply(this, arguments); nav(); if (y && $$('#atL')) $$('#atL').scrollTop = y; };
   const V0 = window.setView; window.setView = function (v) { if (travado() && !['caixa', 'painel'].includes(v) && !window._tourOn) return toast('Modo PDV ligado. Toque em Mudar algo para abrir outra tela.'); return V0.apply(this, arguments); };
   const A = { sair, saiok: saiOk, volta: () => volta(), novo, novook: novoOk, vendas: () => { ui.cx.aba = 'venda'; setView('caixa'); PCPdv.vendas(); }, mesas: () => { ui.cx.aba = 'contas'; setView('caixa'); }, todas: () => { if (!dono()) return; marca(m => !m.ok); save(); toast('Tudo conferido'); }, certo: d => { if (!dono()) return; marca(m => m.id === d.id); save(); }, desfaz: d => desfaz(d.id), avisar: (d, b) => avisar(b) };
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-atd]'); if (b && !b.disabled && A[b.dataset.atd]) A[b.dataset.atd](b.dataset, b); });
   document.addEventListener('input', e => { if (e.target.id !== 'atdQ') return; q = e.target.value; $$('#atL').innerHTML = lista(); });
   document.addEventListener('change', e => { const t = e.target, d = t.dataset || {}; if (d.atp) return preco(t); if (d.atq) return qtd(t); if (d.ata) return acabou(t); if ('atdPausa' in d) return pausa(t); if (!dono()) return; if (d.atdPode) { S.loja.atend = { ...(S.loja.atend || {}), [d.atdPode]: t.checked ? 1 : 0 }; log(`${t.checked ? 'Deixou' : 'Não deixa'} o atendente: ${P.find(p => p[0] === d.atdPode)[1]}`); return save(); } if ('atdModo' in d) { LS.setItem(MODO, t.checked ? '1' : '0'); render(); } });
   document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; const t = e.target; if (t.id === 'atN') { e.preventDefault(); saiOk(); } else if (t.id === 'atPp') { e.preventDefault(); novoOk(); } else if (t.dataset && (t.dataset.atp || t.dataset.atq)) t.blur(); });
-  window.PCAtend = { on, travado, fora, limita, livre, anota, tela, cardDono, cardPode, botao, AVD, dica: k => travado() && pode(k) ? '. Sem o dono por perto, toque em Mudar algo: ele recebe o aviso' : '' };
+  window.PCAtend = { on, ligado, modo: v => { SS.removeItem(FORA); if (v) { SS.removeItem('pc_dono'); return volta(1); } LS.setItem(MODO, '0'); render(); }, travado, fora, limita, livre, anota, tela, cardDono, cardPode, botao, AVD, dica: k => travado() && pode(k) ? '. Sem o dono por perto, toque em Mudar algo: ele recebe o aviso' : '' };
   render();
 })();

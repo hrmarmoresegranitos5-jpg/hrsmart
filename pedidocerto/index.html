@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json?v=2">
 <!-- Marca de uma loja: ?loja=codigo ou hrsmart.app.br/codigo/ carrega lojas/codigo.js antes do sistema (só letras, números e hífen) -->
 <script>(function(){var l=new URLSearchParams(location.search).get('loja'),m=location.pathname.match(/^\/([a-z0-9-]+)\//);if(!l&&m&&!/^(pedidocerto|hrsmart)$/.test(m[1]))l=m[1];if(l&&/^[a-z0-9-]{2,30}$/.test(l))document.write('<script src="lojas/'+l+'.js"><\/script>');})();</script>
-<link rel="stylesheet" href="marca-pc.css?v=5"><link rel="stylesheet" href="padrao-hr.css?v=3"><link rel="stylesheet" href="pdv.css?v=3"><link rel="stylesheet" href="atendente.css?v=1">
+<link rel="stylesheet" href="marca-pc.css?v=5"><link rel="stylesheet" href="padrao-hr.css?v=4"><link rel="stylesheet" href="pdv.css?v=3"><link rel="stylesheet" href="atendente.css?v=1">
 <link rel="apple-touch-icon" href="icons/app-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pedido Certo">
@@ -3071,7 +3071,7 @@ let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pc
 function instalarApp(){if(window.HRInstalar&&HRInstalar.celular)return HRInstalar.abre({nome:window.MARCA_LOJA||'Pedido Certo',sub:'Aplicativo da equipe'});if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!(PC&&PC.nuvem))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="marca-pc.js?v=7"></script><script src="caixa.js?v=2"></script><script src="pdv.js?v=4"></script><script src="guia.js?v=1"></script><script src="atendente.js?v=1"></script><script src="padrao-hr.js?v=5"></script>
+<script src="marca-pc.js?v=7"></script><script src="caixa.js?v=2"></script><script src="pdv.js?v=4"></script><script src="guia.js?v=1"></script><script src="atendente.js?v=2"></script><script src="padrao-hr.js?v=5"></script>
 <script>/* abertura com o tema da loja (Padrão HR 68): cópia de kit/abertura; o cardápio do cliente não baixa */if(!SO_CARDAPIO)document.write('<link rel="stylesheet" href="abertura/abertura.css?v=70"><link rel="stylesheet" href="abertura/suave.css?v=70"><link rel="stylesheet" href="abertura/viva.css?v=75"><link rel="stylesheet" href="abertura/detalhes.css?v=4"><script src="abertura/som.js?v=4"><\/script><script src="abertura/temas.js?v=1"><\/script><script src="abertura/temas-loja.js?v=1"><\/script><script src="abertura/viva.js?v=78"><\/script><script src="abertura/detalhes.js?v=4"><\/script>');</script>
 <script>/* ===== Sistema no Padrão HR (21/12): menu das pessoas com ícones (53), abertura da marca (55), sem cara de IA (57), demonstração pronta ===== */
 (function(){

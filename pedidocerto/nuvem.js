@@ -160,7 +160,7 @@
 
   /* aparelho da equipe abre sem internet (equipe-sw.js): guarda a última cópia da loja, a tela e as fotos */
   const SEMNET = 'Sem internet. Continue vendendo aqui: vai tudo sozinho quando voltar. Avise a cozinha de viva voz.';
-  const COFRE = 'hrequipe:' + new URL('./', location.href).pathname, temCofre = eq && !PCL.local && 'serviceWorker' in navigator && 'caches' in window;
+  const COFRE = 'hrequipe:' + new URL('./', location.href).pathname, temCofre = eq && !(typeof PALCO !== 'undefined' && PALCO) && !PCL.local && 'serviceWorker' in navigator && 'caches' in window;
   let cofreVer = -1; const cofre = async () => { if (!temCofre || !base || ver === cofreVer) return; const v = cofreVer = ver; try { const c = await caches.open(COFRE); await c.put('./__estado', new Response(`{"ver":${v},"estado":${base}}`)); } catch (e) { cofreVer = -1; } };
   async function guardaPecas() {
     try {
