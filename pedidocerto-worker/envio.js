@@ -3,7 +3,7 @@
 // A regra do que cada um pode ver continua em regras.js (visao): teste/envio.js confere, ao acaso, que as duas dão sempre o mesmo resultado.
 import nuvem from '../pedidocerto/nuvem.js';
 import { IGUAIS, lojaCli, prodCli, meuPedido, filaDe, naFila, notaMedia, liberado, visao } from './regras.js';
-const { ch, obj } = nuvem, L = a => Array.isArray(a) ? a : [];
+const { ch, obj, onde } = nuvem, L = a => Array.isArray(a) ? a : [];
 export const NADA = Symbol.for('hr.nada');
 const PRIV = ['pedidos', 'chamados', 'pagamentos', 'espera', 'fones', 'mesas', 'rascunhos'];
 
@@ -40,6 +40,7 @@ export class Diario {
   anota(ver, d, velho) {
     const t = new Map(); for (const k of d.f) t.set(k, { v: k in velho ? velho[k] : NADA });
     for (const [k, x] of Object.entries(d.m)) t.set(k, d.velhos[k] && !x.o ? { i: d.velhos[k] } : { v: k in (velho || {}) ? velho[k] : NADA, ...(x.i ? { n: x.i.length } : {}) });
+    { const v = d.m.vendas, n = v && (!v.s || [...v.s, ...d.velhos.vendas.values()].some(x => x !== NADA && x.nota)); if (n) t.get('vendas').nota = 1; }   // só nota nova mexe na média que o cliente vê
     this.l.push({ ver, t }); this.memo = null; if (this.l.length > 8000) { this.ini = this.l[1999].ver; this.l.splice(0, 2000); }
   }
   // tudo o que mudou depois de "de"; null = não lembra mais
@@ -47,8 +48,8 @@ export class Diario {
     if (!(de >= this.ini)) return null; const M = this.memo || (this.memo = new Map()); let r = M.get(de); if (r) return r; r = new Map();
     let a = 0, b = this.l.length; while (a < b) { const m = (a + b) >> 1; if (this.l[m].ver > de) b = m; else a = m + 1; }
     for (; a < this.l.length; a++) for (const [k, x] of this.l[a].t) {
-      const o = r.get(k); if (!o) { r.set(k, x.i ? { i: new Map(x.i) } : { ...x }); continue; }
-      if (o.i && x.i) { for (const [c, v] of x.i) if (!o.i.has(c)) o.i.set(c, v); } else if (o.i) { r.set(k, { v: desfaz(x.v, o.i) }); } else if (o.n != null) { if (x.n != null) o.n += x.n; else delete o.n; }
+      const o = r.get(k); if (!o) { r.set(k, x.i ? { ...x, i: new Map(x.i) } : { ...x }); continue; } if (x.nota) o.nota = 1;
+      if (o.i && x.i) { for (const [c, v] of x.i) if (!o.i.has(c)) o.i.set(c, v); } else if (o.i) { r.set(k, { v: desfaz(x.v, o.i), ...(o.nota ? { nota: 1 } : {}) }); } else if (o.n != null) { if (x.n != null) o.n += x.n; else delete o.n; }
     }
     M.set(de, r); return r;
   }
@@ -61,7 +62,7 @@ function desfaz(atual, velhos) {
 }
 // base para juntar o que o aparelho mudou a partir de uma versão antiga: { um(k, chave), tudo(k) }
 export function baseDe(S, t, ix) {
-  const acha = (k, c) => { if (k === 'pedidos') { const p = ix.ped.get(c); return p === undefined ? NADA : p; } const a = S[k]; if (obj(a)) return Object.prototype.hasOwnProperty.call(a, c) ? a[c] : NADA; const x = L(a).find(y => ch(y) === c); return x === undefined ? NADA : x; };
+  const acha = (k, c) => { if (k === 'pedidos') { const p = ix.ped.get(c); return p === undefined ? NADA : p; } const a = S[k]; if (obj(a)) return Object.prototype.hasOwnProperty.call(a, c) ? a[c] : NADA; const n = onde(L(a), c); return n < 0 ? NADA : a[n]; };
   const deV = (v, c) => { if (v === NADA) return NADA; if (obj(v)) return Object.prototype.hasOwnProperty.call(v, c) ? v[c] : NADA; const x = L(v).find(y => ch(y) === c); return x === undefined ? NADA : x; };
   return { um: (k, c) => { const x = t.get(k); return !x ? acha(k, c) : x.i ? x.i.has(c) ? x.i.get(c) : acha(k, c) : deV(x.v, c); }, tudo: k => { const x = t.get(k); return !x ? k in S ? S[k] : NADA : x.i ? desfaz(S[k], x.i) : x.v; } };
 }
@@ -74,7 +75,7 @@ export function parteEquipe(S, t, ix, antigo) {
     if (!x.i) { m[k] = x.n != null && !antigo ? { i: S[k].slice(0, x.n), q: S[k].length, r: 1 } : { v: S[k] }; continue; }
     if (obj(S[k])) { const os = {}, od = []; for (const c of x.i.keys()) if (Object.prototype.hasOwnProperty.call(S[k], c)) os[c] = S[k][c]; else od.push(c); m[k] = { os, od }; continue; }
     const s = [], d = [], a = k === 'pedidos' ? ix.ped : null; let g = null;
-    for (const c of x.i.keys()) { let y; if (a) y = a.get(c); else { if (!g) g = x.i.size > 4 ? new Map(S[k].map(z => [ch(z), z])) : { get: q => S[k].find(z => ch(z) === q) }; y = g.get(c); } if (y) s.push(y); else d.push(c); }
+    for (const c of x.i.keys()) { let y; if (a) y = a.get(c); else { if (!g) g = x.i.size > 40 ? new Map(S[k].map(z => [ch(z), z])) : { get: q => S[k][onde(S[k], q)] }; y = g.get(c); } if (y) s.push(y); else d.push(c); }
     m[k] = { s, d };
   }
   return { m, f };
@@ -87,10 +88,11 @@ export function partePublica(S, t, ix) {
   for (const k of IGUAIS) if (t.has(k)) if (k in S) m[k] = { v: S[k] }; else f.push(k);
   if (t.has('loja')) m.loja = { v: lojaCli(S) };
   const pr = t.get('produtos'); if (pr) { if (!pr.i) m.produtos = { v: S.produtos.map(prodCli) }; else { const s = [], d = []; for (const c of pr.i.keys()) { const p = S.produtos.find(x => ch(x) === c); if (p) s.push(prodCli(p)); else d.push(c); } m.produtos = { s, d }; } }
-  if (t.has('vendas')) { const n = notaMedia(S), a = t.get('vendas'); if (!a.i || [...a.i.values()].some(v => v !== NADA && v.nota) || [...a.i.keys()].some(c => { const v = S.vendas.find(x => ch(x) === c); return v && v.nota; })) if (n) m.notaM = { v: n }; else f.push('notaM'); }
+  if (t.has('vendas') || t.has('arq')) { const n = notaMedia(S), a = t.get('vendas'); if (t.has('arq') || !a.i || a.nota) if (n) m.notaM = { v: n }; else f.push('notaM'); }
   const pe = t.get('pedidos'); if (pe) {
     if (!pe.i) return null;   // lista trocada inteira (limpeza, restauração): vale a visão completa
-    const s = [], d = []; for (const [c, v] of pe.i) { const p = ix.fila.get(c); if (p) s.push(filaDe(p)); else if (v !== NADA && naFila(v)) d.push(c); } if (s.length || d.length) m.pedidos = { s, d };
+    // saiu da fila: vai sempre, porque o celular pode estar à frente da versão "de" e já ter o pedido
+    const s = [], d = []; for (const c of pe.i.keys()) { const p = ix.fila.get(c); if (p) s.push(filaDe(p)); else d.push(c); } if (s.length || d.length) m.pedidos = { s, d };
   }
   return { m, f };
 }

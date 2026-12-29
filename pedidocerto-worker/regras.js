@@ -18,7 +18,7 @@ export const liberado = (S, m, cli) => !modOn(S, 'libcel') || !!m.teste || L(S.f
 export const lojaCli = S => so1(S.loja, l => { const x = { ...l }; LOJA_FORA.forEach(k => delete x[k]); return x; });
 export const prodCli = p => so1(p, ({ custo, ...x }) => x);
 export const naFila = p => !p.fechado && p.itens.some(i => i.status === 'novo' || i.status === 'preparo');
-export const notaMedia = S => { const nt = so1(S.vendas || (S.vendas = []), l => { const v = l.filter(x => x.nota).map(x => x.nota); return { q: v.length, s: v.reduce((a, b) => a + b, 0) }; }); return nt.q ? { m: (nt.s / nt.q).toFixed(1).replace('.', ','), q: nt.q } : null; };
+export const notaMedia = S => { const nt = so1(S.vendas || (S.vendas = []), l => { const v = l.filter(x => x.nota).map(x => x.nota); return { q: v.length, s: v.reduce((a, b) => a + b, 0) }; }); const A = S.arq || {}, q = nt.q + (A.nq || 0); return q ? { m: ((nt.s + (A.ns || 0)) / q).toFixed(1).replace('.', ','), q } : null; };
 export const filaDe = p => so1(p.itens, l => ({ id: p.id, tipo: 'fila', em: p.em, ...(p.agendado ? { agendado: true } : {}), itens: l.filter(i => ['novo', 'preparo'].includes(i.status)).map(i => ({ pid: i.pid, qtd: i.qtd, status: i.status, setor: i.setor, adics: [], tirar: [], nome: '', preco: 0, ...(i.iniEm ? { iniEm: i.iniEm } : {}) })) }));
 export function visao(S, c) {
   if (!S) return null;
@@ -123,7 +123,7 @@ const lista = (d, k) => { const x = d && d.m && d.m[k]; return x ? L(x.s || x.v)
 const novos = d => [...lista(d, 'pedidos').slice(0, 12), ...lista(d, 'espera').slice(0, 6)];
 // O número do pedido nasce no celular (6 dígitos). Numa noite cheia dois celulares sorteiam o mesmo: antes o segundo sumia sem aviso.
 // Agora ele ganha outro número e guarda o que o celular usou (ido), para o reenvio depois de uma queda não virar pedido repetido.
-const doCli = (S, id, c) => c && [...L(S.pedidos), ...L(S.espera)].find(x => x.ido === id && x.cli === c.cli);
+const doCli = (S, id, c) => { const f = x => x.ido === id && x.cli === c.cli; return c && (L(S.pedidos).find(f) || L(S.espera).find(f)); };
 const bateu = (at, p, c) => !!c && at.cli !== c.cli && !at.ex && Number(p.em) > 0 && p.em !== at.em && L(p.itens).length > 0 && p.itens.every(i => i && i.status === 'novo');
 const jaTem = (S, p, c) => { if (doCli(S, p.id, c)) return 1; const at = L(S.pedidos).find(x => x.id === p.id) || L(S.espera).find(x => x.id === p.id); return at && !bateu(at, p, c) ? 1 : 0; };
 export const pedidosNovos = (S, d, c) => novos(d).filter(p => obj(p) && p.tipo !== 'fila' && !jaTem(S, p, c)).length;
@@ -205,18 +205,24 @@ export function aplicaCliente(S, d, c, agora = Date.now()) {
 /* Aparelho da equipe não troca o que mexe com dinheiro ou senha: só o aparelho do dono */
 const SO_DONO = ['donoH', 'donoPin', 'cupons', 'bairros', 'planos'], LOJA_DONO = ['pixChave', 'pixNome', 'pixCidade', 'hrChave', 'hrBid', 'atend'];
 export function protege(atual, novo, papel) {
-  if (papel === 'dono') return novo; const r = { ...novo };
+  if (papel === 'dono') return novo.arq === atual.arq ? novo : { ...novo, arq: atual.arq }; const r = { ...novo };
   for (const k of SO_DONO) if (k in atual) r[k] = atual[k]; else delete r[k];
   r.loja = { ...r.loja }; for (const k of LOJA_DONO) if (k in atual.loja) r.loja[k] = atual.loja[k]; else delete r.loja[k];
+  if (atual.arq) r.arq = atual.arq; else delete r.arq;
   // o que já foi avisado ao dono ninguém da equipe apaga nem marca como conferido
   const ja = L(atual.mudancas), tem = new Set(ja.map(m => m.id)); if (ja.length || L(novo.mudancas).length) r.mudancas = [...ja, ...L(novo.mudancas).filter(m => m && !tem.has(m.id)).map(({ ok, ...m }) => m)].slice(-300);
   return r;
 }
-/* Guarda o histórico velho fora do estado que os celulares carregam */
+/* Guarda o histórico velho fora do estado que os celulares carregam. Muita venda: só o mais novo fica na memória e o resto vai para o arquivo;
+   os relatórios buscam lá (S.arq diz até onde), então nenhum total muda. O que ainda faz conta fica: caixa aberto, última venda de cada caixa (número em sequência), dinheiro com o entregador */
+export const TETO = { pedidos: 2500, vendas: 4000, pagamentos: 3000 };
 export function separaVelhos(S, agora) {
-  // casa cheia: o que fechou há mais de 36 h sai da memória e fica no arquivo; os relatórios buscam lá. Loja pequena não muda nada
-  const muito = { pedidos: 1500, vendas: 3000, pagamentos: 3000 }, cheio = k => L(S[k]).length > muito[k] ? 36 * 36e5 : Infinity, cp = Math.min(120 * 864e5, cheio('pedidos')), cv = Math.min(400 * 864e5, cheio('vendas')), cg = Math.min(120 * 864e5, cheio('pagamentos'));
-  const velho = { pedidos: p => p.fechado && agora - p.em > cp, vendas: v => agora - v.em > cv, chamados: c => c.ok && agora - c.em > 2 * 864e5, pagamentos: p => p.fechado && agora - p.em > cg }, fora = [], r = { ...S };
+  const cx = Math.min(agora - 36 * 36e5, ...L(S.caixas).filter(c => !c.fim).map(c => c.ab));
+  const corte = (k, dias) => { const l = L(S[k]); return Math.max(agora - dias * 864e5, l.length > TETO[k] ? Math.min(cx, l.map(x => x.em || 0).sort((a, b) => b - a)[TETO[k]]) : 0); }, cp = corte('pedidos', 120), cv = corte('vendas', 400), cg = corte('pagamentos', 120);
+  const ult = new Map(); for (const v of [...L(S.vendas), ...L(S.canceladas)]) if (v.tipo === 'balcao' && (v.num || 0) >= ((ult.get(v.cx || 1) || {}).num || 0)) ult.set(v.cx || 1, v); const topo = new Set(ult.values());
+  const velho = { pedidos: p => p.fechado && p.em < cp, vendas: v => v.em < cv && !topo.has(v) && !(v.tipo === 'delivery' && v.entregador && !v.prestado && agora - v.em < 30 * 864e5), chamados: c => c.ok && agora - c.em > 2 * 864e5, pagamentos: p => p.fechado && p.em < cg }, fora = [], r = { ...S };
   for (const k in velho) { const l = L(S[k]).filter(velho[k]); if (l.length) { r[k] = S[k].filter(x => !velho[k](x)); if (k !== 'chamados') l.forEach(x => fora.push([k, x])); } }
-  return fora.length || Object.keys(velho).some(k => r[k] !== S[k]) ? { estado: r, fora } : null;
+  if (!Object.keys(velho).some(k => r[k] !== S[k])) return null;
+  if (fora.length) { const a = { nq: 0, ns: 0, ...(S.arq || {}) }; for (const [k, x] of fora) { a[k] = Math.max(a[k] || 0, (x.em || 0) + 1); if (k === 'vendas' && x.nota) { a.nq++; a.ns = r2(a.ns + x.nota); } } r.arq = a; }
+  return { estado: r, fora };
 }

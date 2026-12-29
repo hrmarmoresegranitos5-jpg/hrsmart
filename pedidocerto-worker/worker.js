@@ -166,7 +166,7 @@ export class Loja extends DurableObject {
     try { this.ctx.storage.transactionSync(() => {
       for (const k of d.f) { zera(k); this.sql.exec('DELETE FROM tipo WHERE k=?', k); tipos.delete(k); this.fim.delete(k); }
       for (const [k, x] of Object.entries(d.m)) {
-        const t = tipoDe(novo[k]); if (x.v !== undefined || x.o || t !== tipos.get(k) || t === 'v') { inteiro(k, novo[k]); continue; }
+        const t = x.s ? 'a' : x.os ? 'o' : tipoDe(novo[k]); if (x.v !== undefined || x.o || t !== tipos.get(k) || t === 'v') { inteiro(k, novo[k]); continue; }
         for (const c of x.d || x.od || []) this.sql.exec('DELETE FROM dado WHERE k=? AND i=?', k, c);
         let o = this.fim.has(k) ? this.fim.get(k) : ((this.sql.exec('SELECT MAX(o) m FROM dado WHERE k=?', k).toArray()[0] || {}).m ?? -1) + 1;
         if (x.s) for (const i of x.s) poe(k, ch(i), o++, JSON.stringify(i)); else for (const c in x.os) poe(k, c, o++, JSON.stringify(x.os[c]));
@@ -179,6 +179,7 @@ export class Loja extends DurableObject {
     if (novo === this.S) return; const velho = this.S, d = dif(velho, novo, 1); if (velho && vazio(d)) return;
     const de = this.ver; this.ver++;
     try { this.grava(velho, novo, d); } catch (e) { this.ver = de; throw e; }
+    if (velho && d.velhos.canceladas && d.m.canceladas.s && novo.arq) for (const x of d.m.canceladas.s) this.sql.exec("DELETE FROM velho WHERE k='vendas' AND i=?", x.id + '@' + x.em);   // venda antiga cancelada sai do arquivo também
     this.S = novo; if (!velho) { this.zera(); this.juntaAf(null); this.solta(); return; }
     this.diario.anota(this.ver, d, velho); this.ix.muda(d, novo);
     const so = k => d.velhos[k] && d.m[k] && !d.m[k].o ? [[...d.velhos[k].values()].filter(x => x !== NADA), d.m[k].s] : [velho[k], novo[k]], [pa, pb] = so('pedidos'), [ca, cb] = so('chamados');
@@ -202,22 +203,21 @@ export class Loja extends DurableObject {
     if (this.af) { const v = new Set(); for (const [m, l] of [[g.mesa, this.af.mesas], [g.cli, this.af.clis]]) for (const k of l) for (const o of m.get(k) || []) v.add(o); for (const o of v) this.passa(o, feitas); } this.af = undefined;
     if (!this.tP) this.tP = setTimeout(() => { this.tP = 0; this.todos(new Map()); }, PUBLICO - (t - this.ultP));
   }
-  // todos os clientes: quem não foi afetado recebe a mesma mensagem, já pronta
+  // todos os clientes: quem não foi afetado recebe a mesma mensagem, já pronta. Casa cheia: em grupos, para um pedido poder entrar no meio
   todos(feitas) {
-    const g = this.ligados(), af = this.af, sel = new Set(); this.ultP = Date.now(); clearTimeout(this.tP); this.tP = 0; this.af = undefined;
-    if (af) for (const [m, l] of [[g.mesa, af.mesas], [g.cli, af.clis]]) for (const k of l) for (const o of m.get(k) || []) sel.add(o);
-    for (const o of g.tudo.values()) if (!o.a.eq) this.passa(o, feitas, af !== null && !sel.has(o));
+    const af = this.af, fora = (a, o) => a === undefined || a !== null && !a.mesas.has(o.a.mesa) && !a.clis.has(o.a.cli), l = [...this.ligados().tudo.values()].filter(o => !o.a.eq); this.ultP = Date.now(); clearTimeout(this.tP); this.tP = 0; this.af = undefined;
+    const grupo = i => { const ate = l.length > CHEIA ? i + 200 : l.length; for (; i < ate && i < l.length; i++) this.passa(l[i], feitas, fora(af, l[i]) && fora(this.af, l[i])); if (i < l.length) setTimeout(() => grupo(i), 0); }; grupo(0);
   }
   passa(o, feitas, comum) {
-    if (o.at >= this.ver) return; const c = o.a, k = o.at + '|' + (c.eq ? 'eq' + (c.p || '') : comum ? '' : c.cli + '|' + (c.mesa || '')); let msg = feitas.get(k);
+    if (o.at >= this.ver || !this.S) return; const c = o.a, k = this.ver + '|' + o.at + '|' + (c.eq ? 'eq' + (c.p || '') : comum ? '' : c.cli + '|' + (c.mesa || '')); let msg = feitas.get(k);
     if (!msg) {
       const t = this.diario.desde(o.at), pub = !c.eq && t ? this.publica(o.at, t) : null, x = !t ? null : c.eq ? parteEquipe(this.S, t, this.ix, !c.p) : comum && pub ? pub : parteCliente(this.S, t, this.ix, c, pub);
-      feitas.set(k, msg = JSON.stringify(!x ? { ver: this.ver, de: -1, ...this.calma() } : vazio(x) ? { ver: this.ver, de: o.at } : { ver: this.ver, de: o.at, dif: { m: x.m, f: x.f } }));
+      feitas.set(k, msg = JSON.stringify({ ver: this.ver, de: x ? o.at : -1, ...(c.eq ? {} : this.calma()), ...(x && !vazio(x) ? { dif: { m: x.m, f: x.f } } : {}) }));
     }
     o.at = this.ver; try { o.ws.send(msg); } catch (e) { }
   }
   publica(at, t) { if (this.pubV !== this.ver) { this.pubV = this.ver; this.pubs = new Map(); } let p = this.pubs.get(at); if (p === undefined) this.pubs.set(at, p = partePublica(this.S, t, this.ix)); return p; }
-  calma() { const n = this.ligados().tudo.size; return n > CHEIA ? { calma: Math.min(20000, n * 6) } : {}; }   // casa cheia: cada celular espera um pouco, ao acaso, antes de pedir tudo de novo
+  calma() { const n = this.ligados().tudo.size; return n > CHEIA ? { calma: Math.min(20000, n * 5) } : {}; }   // casa cheia: cada celular espera um pouco, ao acaso, antes de religar ou de pedir tudo de novo. Pedido pendente não espera
 
   // muitos pedidos no mesmo instante: o primeiro avisa na hora e os outros viram um aviso só, a cada 3 s
   junta(l) {

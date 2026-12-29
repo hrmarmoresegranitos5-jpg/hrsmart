@@ -20,9 +20,9 @@
     if (x.length && y.length >= x.length && chaves(x, fixo)) {   // caminho rápido: mesma ordem, com novos no fim
       const s = [], vs = new Map(); let ok = true;
       for (let n = 0; n < x.length; n++) { if (x[n] === y[n]) continue; const c = ch(x[n]); if (c !== ch(y[n])) { ok = false; break; } if (!igual(x[n], y[n])) { s.push(y[n]); vs.set(c, x[n]); } }
-      if (ok) { const nv = y.slice(x.length), cs = nv.map(ch); if (cs.every(c => c != null) && new Set(cs).size === cs.length && (nv.length > 8 ? (t => !cs.some(c => t.has(c)))(new Set(x.map(ch))) : !x.some(i => cs.includes(ch(i))))) { nv.forEach((i, n) => { s.push(i); vs.set(cs[n], NADA); }); if (fixo) certas.add(y); return { x: { s, d: [] }, vs }; } }
+      if (ok) { const nv = y.slice(x.length), cs = nv.map(ch); if (cs.every(c => c != null) && new Set(cs).size === cs.length && (nv.length > 8 ? (t => !cs.some(c => t.has(c)))(new Set(x.map(ch))) : cs.every(c => acha(x, c) < 0))) { nv.forEach((i, n) => { s.push(i); vs.set(cs[n], NADA); }); if (fixo) certas.add(y); return { x: { s, d: [] }, vs }; } }
     }
-    if (chaves(y, fixo) && (!x.length || chaves(x, fixo))) {
+    if ((chaves(y, fixo) || !y.length && x.length) && (!x.length || chaves(x, fixo))) {
       const mx = new Map(x.map(i => [ch(i), i])), ky = y.map(ch), sy = new Set(ky), vs = new Map(), s = y.filter((i, n) => { const v = mx.get(ky[n]); if (v !== undefined && igual(v, i)) return false; vs.set(ky[n], v === undefined ? NADA : v); return true; }), d = [...mx.keys()].filter(c => !sy.has(c)); d.forEach(c => vs.set(c, mx.get(c)));
       const mantem = x.map(ch).filter(c => sy.has(c)); return { x: mantem.every((c, i) => ky[i] === c) ? { s, d } : { s, d, o: ky }, vs };
     }
@@ -65,9 +65,12 @@
     }
     return r;
   }
+  // posição do item pela chave ('i'+id ou 'n'+n), do fim para o começo: o que se mexe é quase sempre o mais novo, e sem montar texto para cada item
+  function acha(l, c) { const t = c.slice(1), num = +t, id = c[0] === 'i'; for (let k = l.length - 1; k >= 0; k--) { const y = l[k]; if (!y || typeof y !== 'object') continue; const v = id ? y.id : y.id == null ? y.n : null; if (v != null && (v === num || v === t) && String(v) === t) return k; } return -1; }
   /* Junta em S o que um aparelho mudou (d), sabendo o que ele tinha antes (base). Só toca no que mudou: não percorre a noite inteira.
      base: { um(k, chave), tudo(k) } devolve o valor antigo ou NADA. M = merge3 de mesclar.js. numero = sorteia outro número quando dois aparelhos criaram pedidos diferentes com o mesmo */
-  function juntaDif(S, d, base, M, numero, outro = (a, b) => a.em !== b.em) {
+  // outro: mesmo número e mesmo cliente é o mesmo pedido (dois garçons liberaram juntos); sem cliente, vale a hora em que foi criado
+  function juntaDif(S, d, base, M, numero, outro = (a, b) => (a.cli || '') !== (b.cli || '') || !a.cli && a.em !== b.em) {
     const r = { ...S }, trocas = [], N = M.NADA, B = x => x === NADA || x === undefined ? N : x;
     for (const k of (d && d.f) || []) if (k in r && !PERIGO.has(k)) { const b = base.tudo(k); if (b === NADA || igual(r[k], b)) delete r[k]; }
     for (const [k, x] of Object.entries((d && d.m) || {})) {
@@ -80,10 +83,10 @@
         for (const c of Object.keys(x.os)) { if (PERIGO.has(c)) continue; const v = M(B(base.um(k, c)), x.os[c], tem(c) ? o[c] : N, c); if (v === N) delete o[c]; else o[c] = v; }
         r[k] = o;
       } else {
-        const l = (Array.isArray(r[k]) ? r[k] : []).slice(), muitos = (x.s || []).length + (x.d || []).length > 12, ix = muitos ? new Map(l.map((i, n) => [ch(i), n])) : null, onde = c => { if (ix) { const n = ix.get(c); return n === undefined ? -1 : n; } return l.findIndex(i => ch(i) === c); }, tira = new Set();
+        const l = (Array.isArray(r[k]) ? r[k] : []).slice(), muitos = (x.s || []).length + (x.d || []).length > 12, ix = muitos ? new Map(l.map((i, n) => [ch(i), n])) : null, onde = c => { if (ix) { const n = ix.get(c); return n === undefined ? -1 : n; } return acha(l, c); }, tira = new Set();
         for (let i of x.s || []) {
           let c = ch(i); if (c == null) continue; const b = base.um(k, c); let n = onde(c);
-          if (b === NADA && n >= 0 && k === 'pedidos' && numero && outro(l[n], i)) {   // dois pedidos diferentes com o mesmo número
+          if (b === NADA && k === 'pedidos' && numero && (n >= 0 ? outro(l[n], i) : (S.espera || []).some(y => y.id === i.id && y.cli !== i.cli))) {   // dois pedidos diferentes com o mesmo número
             const ja = l.find(y => y.ido === i.id && y.em === i.em); if (ja) { trocas.push({ de: i.id, para: ja.id }); continue; }
             const nv = numero(r); trocas.push({ de: i.id, para: nv }); i = { ...i, id: nv, ido: i.id }; c = ch(i); n = -1;
           }
@@ -113,7 +116,7 @@
     return on ? { falta: (F - p.min + 1440) % 1440, total } : null;
   }
   const precoAgora = (loja, q, p) => q.hh > 0 && q.hh < q.preco && happyAgora(loja, p) ? q.hh : Number(q.preco) || 0;
-  if (typeof module === 'object' && module.exports) { module.exports = { dif, aplica, vazio, igual, ch, comCh, obj, happyAgora, precoAgora, juntaDif, baseDaVolta }; return; }
+  if (typeof module === 'object' && module.exports) { module.exports = { dif, aplica, vazio, igual, ch, comCh, obj, happyAgora, precoAgora, juntaDif, baseDaVolta, onde: acha }; return; }
   window.PCHappy = { agora: happyAgora };
   const PCL = window.PC_LOCAL; if (!PCL) return;   // demonstração: Pix de mentira, no index.html
 
@@ -141,12 +144,24 @@
 
   /* ---------- no aparelho ---------- */
   const eq = !!PCL.equipe, GUARDA = 'pcn_' + PCL.loja + (eq ? '_eq' : '_cli');
-  let ver = PCL.ver, base = PCL.estado ? JSON.stringify(PCL.estado) : null, indo = false, sujo = false, tentaT = 0, falhas = 0, ws = null, wsT = 0, ultimoSinal = 0, inteiro = false, visto = 0;
+  let ver = PCL.ver, base = PCL.estado || null, indo = false, sujo = false, tentaT = 0, falhas = 0, ws = null, wsT = 0, ultimoSinal = 0, jeito = 0, visto = 0, espM = [], abriu = false;
   const depois = [];   // o que só pode acontecer quando o servidor aceitar o pedido
   const copia = x => JSON.parse(JSON.stringify(x));
-  const guarda = () => { try { localStorage.setItem(GUARDA, JSON.stringify({ base, S, em: Date.now() })); } catch (e) { } };
+  // noite cheia: mexe só no que mudou, em vez de copiar a loja inteira a cada aviso. S nunca divide objeto com a base (as telas mudam S por dentro)
+  const grande = b => !!b && (window.PC_GRANDE || (b.pedidos || []).length + (b.vendas || []).length > 800);
+  const volta = d => dif(aplica(base || {}, d), base || {});
+  const guarda = () => { try { const d = base && dif(base, S); if (d) localStorage.setItem(GUARDA, JSON.stringify({ v: 2, dif: d, volta: volta(d), em: Date.now() })); } catch (e) { } };
   const limpa = () => { try { localStorage.removeItem(GUARDA); } catch (e) { } };
-  function adota(novo) { base = JSON.stringify(novo); if (igual(novo, S)) return; const old = S; S = copia(novo); try { chegou(old); } catch (e) { } window._deFora = 1; try { render(); } finally { window._deFora = 0; } pixVeio(); }
+  const pinta = old => { try { chegou(old); } catch (e) { } window._deFora = 1; try { render(); } finally { window._deFora = 0; } pixVeio(); };
+  function adota(novo) { base = novo; if (igual(novo, S)) return; const old = S; S = copia(novo); pinta(old); }
+  function adotaDif(d) {   // d em cima da base
+    if (!grande(base)) return adota(aplica(base, d)); base = aplica(base, d); const n = aplica(S, copia(d)), ks = [...Object.keys(d.m || {}), ...(d.f || [])]; if (ks.every(k => k in n === k in S && igual(n[k], S[k]))) return; const old = S; S = n; pinta(old);
+  }
+  // o que mudou aqui enquanto enviava (meu -> S) entra por cima do que o servidor devolveu
+  const baseDe = b => baseDaVolta({ m: {}, f: [] }, { m: Object.fromEntries(Object.entries(b).map(([k, v]) => [k, { v }])), f: [] });
+  const M3 = () => window.PCJunta, NOVO = () => 100000 + Math.floor(Math.random() * 900000), livre = s => { for (;;) { const n = NOVO(); if (!s.pedidos.some(p => p.id === n)) return n; } };
+  function porCima(novo, d, b) { const r = juntaDif(novo, d, b, M3(), livre, x => x.tipo === 'fila').S; return aplica(S, copia(dif(S, r))); }
+  function trocou(l) { for (const x of l || []) { if (ui.cli.del === x.de) { ui.cli.del = x.para; try { sessionStorage.setItem('pc_del', x.para); } catch (e) { } } } }   // o número já era de outro pedido: o servidor deu um novo
   const pixVeio = () => PCPix.veio();
   function recusa(l) {
     const r = l[0]; depois.length = 0;
@@ -160,26 +175,26 @@
     try {
       do {
         sujo = false;
-        const meu = copia(S), b = base ? JSON.parse(base) : null, d = b ? dif(b, meu) : null;
-        if (d && vazio(d)) break;
-        const cheio = !b || inteiro, corpo = cheio ? { estado: meu, baseEstado: b } : { base: ver, dif: d };
+        const d = base ? copia(dif(base, S)) : null; if (d && vazio(d)) break;
+        const meu = d ? aplica(base, d) : copia(S), corpo = !d || jeito === 2 ? { estado: meu, baseEstado: base } : { base: ver, p: 2, dif: d, ...(jeito ? { volta: volta(d) } : {}) };   // versão que o servidor já esqueceu: manda junto o que havia antes
         const r = await fetch('api/estado', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
         if (r.status === 401) { if (temCofre) caches.delete(COFRE).catch(() => { }); aviso('Este aparelho foi desconectado da loja. Peça um novo link ao dono.'); return; }
         const j = await r.json().catch(() => ({}));
-        if (r.status === 409 && j.semBase && !inteiro) { inteiro = true; sujo = true; continue; }
-        inteiro = false;
+        if (r.status === 409 && j.semBase && jeito < 2) { jeito = PCL.local || !eq ? 2 : jeito + 1; sujo = true; continue; }
+        jeito = 0;
         if (r.status === 429 || r.status === 400 || r.status === 413 || r.status === 403) { aviso(''); limpa(); const e = j.erro || 'Não foi possível salvar'; if (eq) toast(e); falhas = 0; await puxar(true); if (!eq) recusa([{ motivo: e }]); return; }
         if (!r.ok) throw new Error(j.erro || 'falha');
         falhas = 0; aviso(''); ver = j.ver;
-        const novo = j.estado || aplica(meu, j.dif);
-        if (!sujo) { limpa(); adota(novo); } else { base = JSON.stringify(j.estado || novo); /* o que mudou enquanto enviava entra na próxima volta */ const eu_ = S; S = window.PCJunta ? copia(PCJunta(meu, eu_, novo)) : aplica(copia(novo), dif(meu, eu_)); }
+        const novo = j.estado || aplica(meu, j.dif); trocou(j.trocas);
+        if (!sujo) { limpa(); if (j.estado || !grande(base)) adota(novo); else { base = meu; adotaDif(j.dif); } }
+        else { const d2 = dif(meu, S); base = novo; S = M3() ? grande(base) ? porCima(novo, d2, baseDe(meu)) : copia(M3()(meu, S, novo)) : aplica(copia(novo), d2); }   // o que mudou enquanto enviava entra na próxima volta
         if (j.recusas && j.recusas.length) recusa(j.recusas); else { const l = depois.splice(0); l.forEach(f => { try { f(); } catch (e) { console.warn(e); } }); }
       } while (sujo);
     } catch (e) {
       falhas++; guarda();
       aviso(SEM ? SEM + ' O que você fez vai sozinho quando voltar.' : eq ? SEMNET : 'Sem internet. Seu pedido ainda não chegou na loja. Vai sozinho quando voltar.');
       tentaT = setTimeout(enviar, Math.min(20000, 1500 * falhas));
-    } finally { indo = false; if (!falhas && !sujo && visto > ver) puxar(); }
+    } finally { indo = false; if (!falhas && !sujo) { const l = espM; espM = []; l.forEach(chegouMsg); if (visto > ver) puxar(); } }
   }
   async function puxar(forca) {
     try { const r = await fetch('api/estado'); if (!r.ok) return; const j = await r.json(); if (!j.estado || (!forca && (indo || sujo || falhas))) return; /* nunca baixa por cima do que ainda não foi enviado */ if (forca || j.ver > ver) { ver = j.ver; adota(j.estado); } } catch (e) { }
@@ -190,9 +205,9 @@
       const w = ws = new EventSource('api/eventos'); w.onopen = () => { if (falhas) enviar(); else { aviso(''); puxar(); } }; w.onmessage = chegouAviso;
       w.onerror = () => { if (ws !== w) return; aviso(SEM); if (w.readyState === 2) religa(); }; return;
     }
-    try { ws = new WebSocket(new URL('api/ws?v=' + ver, location.href.split('#')[0]).href.replace(/^http/, 'ws')); } catch (e) { return religa(); }
-    const w = ws;
-    w.onopen = () => { ultimoSinal = Date.now(); if (falhas) enviar(); else aviso(''); };
+    try { ws = new WebSocket(new URL('api/ws?p=2&v=' + (base ? ver : 0), location.href.split('#')[0]).href.replace(/^http/, 'ws')); } catch (e) { return religa(); }
+    const w = ws; abriu = false;
+    w.onopen = () => { abriu = true; ultimoSinal = Date.now(); if (falhas) enviar(); else aviso(''); };
     w.onmessage = chegouAviso;
     w.onclose = () => { if (ws === w) religa(); };
   }
@@ -201,14 +216,22 @@
       ultimoSinal = Date.now(); if (e.data === 'pong') return;
       let d; try { d = JSON.parse(e.data); } catch (x) { return; }
       if (d.fim) { location.reload(); return; }
-      if (indo || sujo || falhas) { visto = Math.max(visto, d.ver); return; } /* ocupado: confere quando terminar */ if (d.ver <= ver) return;
-      if (d.de === ver && base) { ver = d.ver; if (d.dif) adota(aplica(JSON.parse(base), d.dif)); } else puxar();
+      if (indo || sujo || falhas) { if (espM.length < 200) espM.push(d); else visto = Math.max(visto, d.ver); return; } /* ocupado: confere quando terminar */ chegouMsg(d);
+  }
+  let calmaT = 0, folga = 0;
+  function chegouMsg(d) {
+    folga = d.calma || 0; if (d.ver <= ver) return; if (indo || sujo || falhas) { visto = Math.max(visto, d.ver); return; }
+    // o aviso traz o valor de agora de tudo o que mudou depois de "de": serve para quem está nessa versão ou mais à frente
+    if (base && (d.de === ver || !PCL.local && d.de >= 0 && d.de < ver)) { ver = d.ver; if (d.dif) adotaDif(d.dif); return; }
+    if (d.calma) { visto = d.ver; clearTimeout(calmaT); calmaT = setTimeout(puxar, Math.random() * d.calma); } else puxar();
   }
   let vezes = 0;
-  const religa = () => { clearTimeout(wsT); wsT = setTimeout(() => { liga(); puxar(); }, Math.min(15000, 800 * ++vezes) + Math.random() * 500); };
+  const religa = () => { clearTimeout(wsT); wsT = setTimeout(() => { const nunca = !abriu; liga(); if (PCL.local || nunca) puxar(); }, Math.min(15000, 800 * ++vezes) + Math.random() * (eq ? 500 : Math.max(2500, folga))); };   // o servidor manda sozinho o que faltou
+  // o celular voltou do bolso: a ligação ainda responde? Se não, liga de novo
+  const confere = () => { if (PCL.local || !ws || ws.readyState !== 1) { liga(); return puxar(); } const t = Date.now(), w = ws; try { w.send('ping'); } catch (e) { } setTimeout(() => { if (ws === w && ultimoSinal < t) { try { w.close(); } catch (e) { } ws = null; vezes = 0; religa(); } }, 4000); };
   setInterval(() => { if (PCL.local || !ws || ws.readyState !== 1) return; if (Date.now() - ultimoSinal > 75000) { try { ws.close(); } catch (e) { } ws = null; vezes = 0; religa(); return; } vezes = 0; try { ws.send('ping'); } catch (e) { } }, 30000);
   addEventListener('online', () => { vezes = 0; liga(); if (falhas || sujo) enviar(); else puxar(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { vezes = 0; liga(); if (falhas) enviar(); else puxar(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { vezes = 0; if (falhas) { liga(); enviar(); } else confere(); } });
   function aviso(t) {
     let el = document.getElementById('pcoff'); if (!t && eq && !PCL.local && !navigator.onLine) t = SEMNET; const abre = v => { if (eq) { document.documentElement.classList.toggle('semnet', v); if (v) document.documentElement.style.setProperty('--semnet', el.offsetHeight + 'px'); } }; if (!t) { if (el) el.style.display = 'none'; abre(false); return; }
     if (!el) { el = document.createElement('div'); el.id = 'pcoff'; el.className = 'noprint'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
@@ -218,7 +241,7 @@
   /* aparelho da equipe abre sem internet (equipe-sw.js): guarda a última cópia da loja, a tela e as fotos */
   const SEMNET = 'Sem internet. Continue vendendo aqui: vai tudo sozinho quando voltar. Avise a cozinha de viva voz.';
   const COFRE = 'hrequipe:' + new URL('./', location.href).pathname, temCofre = eq && !(typeof PALCO !== 'undefined' && PALCO) && !PCL.local && 'serviceWorker' in navigator && 'caches' in window;
-  let cofreVer = -1; const cofre = async () => { if (!temCofre || !base || ver === cofreVer) return; const v = cofreVer = ver; try { const c = await caches.open(COFRE); await c.put('./__estado', new Response(`{"ver":${v},"estado":${base}}`)); } catch (e) { cofreVer = -1; } };
+  let cofreVer = -1, cofreEm = 0; const cofre = async ja => { if (!temCofre || !base || ver === cofreVer || ja !== 1 && Date.now() < cofreEm) return; const v = cofreVer = ver; if (grande(base)) cofreEm = Date.now() + 30000; try { const c = await caches.open(COFRE); await c.put('./__estado', new Response(`{"ver":${v},"estado":${JSON.stringify(base)}}`)); } catch (e) { cofreVer = -1; } };
   async function guardaPecas() {
     try {
       const c = await caches.open(COFRE); if (!await c.match('./__tela')) { const r = await fetch('./', { cache: 'no-store' }); if (!r.ok || !r.headers.get('x-equipe')) return; await c.put('./__tela', r); }
@@ -231,7 +254,7 @@
     } catch (e) { }
   }
   if (eq) addEventListener('resize', () => { const e = document.getElementById('pcoff'); if (e && e.offsetHeight) document.documentElement.style.setProperty('--semnet', e.offsetHeight + 'px'); });
-  if (temCofre) { addEventListener('offline', () => aviso(SEMNET)); setInterval(cofre, 4000); document.addEventListener('visibilitychange', () => { if (document.hidden) cofre(); }); addEventListener('pagehide', () => { if (indo || sujo || falhas) guarda(); }); }
+  if (temCofre) { addEventListener('offline', () => aviso(SEMNET)); setInterval(cofre, 4000); document.addEventListener('visibilitychange', () => { if (document.hidden) cofre(1); }); addEventListener('pagehide', () => { if (indo || sujo || falhas) guarda(); }); }
 
   // o Pix mostrado só depois que o pedido chegou ao servidor
   const pix = (valor, ref, extra) => { const abre = () => PCPix.abre(valor, ref, extra); if (indo || sujo || falhas) depois.push(abre); else abre(); };
@@ -285,7 +308,11 @@
     // ficou algo sem enviar da última vez (sem internet e a página fechou)
     try {
       const g = JSON.parse(localStorage.getItem(GUARDA) || 'null');
-      if (g && g.base && Date.now() - g.em < (eq ? 240 : 1) * 36e5) { const d = dif(JSON.parse(g.base), g.S); if (!vazio(d)) { S = aplica(copia(S), d); render(); enviar(); } }
+      if (g && Date.now() - g.em < (eq ? 240 : 1) * 36e5 && (g.dif || g.base)) {
+        const d = g.dif || dif(g.base ? JSON.parse(g.base) : {}, g.S), vo = g.volta || dif(g.S, JSON.parse(g.base));
+        if (d.m.pedidos && d.m.pedidos.s) d.m.pedidos.s = d.m.pedidos.s.filter(p => { const x = S.pedidos.find(y => y.ido === p.id && y.cli); if (x) trocou([{ de: p.id, para: x.id }]); return !x; });   // já tinha chegado, com outro número
+        if (!vazio(d)) { S = porCima(base, d, baseDaVolta(d, vo)); render(); enviar(); }
+      }
       else if (g) limpa();
     } catch (e) { limpa(); }
   }
@@ -306,5 +333,21 @@
   }
   const botaoAviso = t => { if (PCL.local) return ''; const on = avisoLigado(); return `<button class="btn av-bt noprint" aria-pressed="${on}" onclick="PCNuvem.ligaAviso(this)">${on ? 'Avisos ligados' : t || 'Avisar com a tela fechada'}</button>`; };
 
-  window.PCNuvem = { avisoLigado, ligaAviso, botaoAviso, enviar, inicia, pix, cupom, comeca, aparelhos, brcode, depois: f => { if (indo || sujo || falhas) depois.push(f); else f(); }, espera: () => indo || sujo || falhas > 0 };
+  /* noites que já saíram da memória (casa cheia): busca no arquivo da loja só quando um relatório pede */
+  const arq = {}, chA = x => x.id + '@' + x.em;
+  function antigas(k, de, ate) {
+    const c = S.arq && S.arq[k]; if (!eq || !c || de >= c) return []; let a = arq[k]; if (!a || a.c !== c) a = arq[k] = { c, de: c, l: [] };
+    if (de < a.de && !a.vai && !(a.erro > Date.now())) busca(k, a, de);
+    const tem = new Set(S[k].filter(x => x.em < c).map(chA)), fora = k === 'vendas' ? new Set((S.canceladas || []).map(chA)) : tem; return a.l.filter(x => x.em >= de && x.em < ate && !tem.has(chA(x)) && !fora.has(chA(x)));
+  }
+  async function busca(k, a, de) {
+    a.vai = 1; de = Math.max(de, Date.now() - 400 * 864e5); mostraArq();
+    try { let q = { de, i: '' }, l = []; for (;;) { const r = await fetch(`api/velho?k=${k}&de=${q.de}&i=${encodeURIComponent(q.i)}&ate=${a.de}`); if (!r.ok) throw Error(r.status); const j = await r.json(); for (const x of j.l) l.push(x); if (!j.mais) break; q = j.mais; } a.l = l.concat(a.l); a.de = de; a.erro = 0; }
+    catch (e) { a.erro = Date.now() + 15000; setTimeout(() => render(), 15500); }
+    a.vai = 0; mostraArq(); render();
+  }
+  const faltam = (k, de) => { const c = S.arq && S.arq[k], a = arq[k]; if (!eq || !c || de >= c) return ''; de = Math.max(de, Date.now() - 400 * 864e5); if (a && a.c === c && a.de <= de + 6e4) return ''; return a && a.erro > Date.now() ? 'Sem internet para buscar as noites anteriores. Os números abaixo ainda não estão completos.' : 'Buscando as noites anteriores…'; };
+  function mostraArq() { const on = Object.values(arq).some(a => a.vai); let e = document.getElementById('pcarq'); if (!e) { if (!on) return; e = document.createElement('div'); e.id = 'pcarq'; e.className = 'noprint'; e.setAttribute('role', 'status'); e.style.cssText = 'position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:999;background:var(--ink,#111);color:var(--bg,#fff);padding:10px 16px;border-radius:999px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)'; e.textContent = 'Buscando as noites anteriores…'; document.body.appendChild(e); } e.style.display = on ? 'block' : 'none'; }
+
+  window.PCNuvem = { antigas, faltam, avisoLigado, ligaAviso, botaoAviso, enviar, inicia, pix, cupom, comeca, aparelhos, brcode, depois: f => { if (indo || sujo || falhas) depois.push(f); else f(); }, espera: () => indo || sujo || falhas > 0 };
 })();
