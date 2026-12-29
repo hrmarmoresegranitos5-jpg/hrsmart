@@ -145,6 +145,7 @@
   addEventListener('load', () => {
     if (typeof S !== 'object' || !S || !PC || !PC.treino && (NUV || !S.exemplo)) return; S.exemplo = 1;
     if (typeof PALCO !== 'undefined' && PALCO) return;   // celular ou TV dentro do palco: só mostra, quem faz o movimento é a tela de fora
+    if (typeof SO_CARDAPIO !== 'undefined' && SO_CARDAPIO) return;   // QR da mesa no celular do dono: só o cardápio
     if (!PC.notebook && !PC.treino) return; quadro(); { const p = document.createElement('script'); p.src = 'palco.js?v=2'; document.head.append(p); const q = document.createElement('script'); q.src = 'apresenta.js?v=1'; document.head.append(q); }   // no celular o quadro some pelo tamanho; a noite entra em qualquer janela (a do Windows abre pequena na primeira vez)
     ['pointerdown', 'pointermove', 'keydown', 'touchstart'].forEach(k => addEventListener(k, () => { mexeu = Date.now(); }, { passive: true })); setInterval(vivoPasso, PASSO);
     if (!S.exemploEm || !S.exPin || Date.now() - S.exemploEm > 5 * HORA) { const w = setInterval(() => { if (pcIndo || NUV && PCNuvem.espera()) return; clearInterval(w); noite(); }, 150); }   // aberto no dia seguinte: a noite recomeça, não fica com pedido de 20 horas
