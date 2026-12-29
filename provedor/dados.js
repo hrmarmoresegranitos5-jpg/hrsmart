@@ -1,6 +1,6 @@
 // Dados de exemplo da demonstração. Tudo inventado: nomes, telefones (90000), preços e valores.
 (function () {
-  const L = window.LOJA, DIA = 864e5, K = 'prov-demo-' + L.id, V = 10;
+  const L = window.LOJA, DIA = 864e5, K = 'prov-demo-' + L.id, V = 11;
   const hoje = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
   let s = 41; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, um = a => a[Math.floor(rnd() * a.length)];
   const PN = 'Ana,Bruno,Carla,Diego,Elisa,Fábio,Gilda,Heitor,Iara,João,Kátia,Lucas,Marta,Nilton,Olga,Paulo,Rita,Saulo,Tânia,Valdir,Wesley,Yara,Zélia,Rosa,Jonas,Lívia,Edson,Célia'.split(','), SN = 'Alves,Barros,Costa,Dias,Farias,Gomes,Lima,Matos,Nunes,Pires,Reis,Rocha,Sales,Torres,Viana,Xavier'.split(',');
@@ -32,16 +32,16 @@
     clientes.forEach((c, i) => { c.s30 = um1(c.sinal + r2() * .8 - .4); c.ch90 = r2() < .16 ? 1 : 0; c.uso = 28 + Math.round(r2() * 52); if (i % 13 === 5 && c.plano !== 'p5') c.uso = 91 + i % 8; });
     clientes.filter(c => c.cx === 'Caixa 09').slice(1, 6).forEach((c, i) => { c.s30 = um1(-19.2 - i * .3); c.sinal = um1(c.s30 - 5.4 - i * .4); });
     [[21, 4], [63, 3], [95, 3], [110, 4]].forEach(([i, n]) => { if (!clientes[i].eu) clientes[i].ch90 = n; });
-    // o resto da cidade e o interior por antena: entra depois, com sorteio próprio, para não mexer nos de cima
+    // o resto da cidade e o interior: entra depois, com sorteio próprio, para não mexer nos de cima
     let w = 733; const r3 = () => (w = (w * 16807) % 2147483647) / 2147483647, u3 = a => a[Math.floor(r3() * a.length)], S2 = SN.concat('Amorim,Batista,Cardoso,Duarte,Franco,Guedes,Leite,Macedo,Moura,Paiva,Ramos,Teles'.split(',')), velho = clientes.reduce((a, c) => a + preco(c), 0), ATR = [[5, 0], [8, 2], [3, 0], [13, 6], [2, 0], [36, 29], [6, 0], [21, 14], [4, 0]];
     let ja = 0; const extra = (cx, bairro, qt, rua, torre) => { for (let p = 1; p <= qt; p++) {
       let nome; do nome = u3(PN) + ' ' + u3(S2); while (nomes.has(nome)); nomes.add(nome);
-      const i = clientes.length, pl = torre ? u3(['p1', 'p1', 'p1', 'p3']) : u3(['p1', 'p1', 'p3', 'p3', 'p3', 'p5']), c = { id: 'c' + ++n, nome, tel: '74 90000-' + String(1000 + n), bairro, rua: (rua || 'Rua Principal') + ', ' + Math.ceil(r3() * 240), plano: pl, cx, porta: p, sinal: torre ? -(50 + Math.round(r3() * 130) / 10) : -(17 + Math.round(r3() * 60) / 10), equip: { m: torre ? 'Antena e roteador' : pl === 'p5' ? 'Roteador Wi-Fi 6' : 'Roteador Wi-Fi 5', s: (torre ? 'AN-' : 'RT-') + (20410 + n * 7) }, desde: H - Math.ceil(r3() * 900 + 40) * DIA, st: 'ativo', ch90: r3() < .1 ? 1 : 0, uso: 28 + Math.round(r3() * 52), ...(torre ? { torre: 1 } : {}) }; c.s30 = um1(c.sinal + r3() * .8 - .4);
+      const i = clientes.length, pl = torre ? u3(['p1', 'p1', 'p1', 'p3']) : u3(['p1', 'p1', 'p3', 'p3', 'p3', 'p5']), c = { id: 'c' + ++n, nome, tel: '74 90000-' + String(1000 + n), bairro, rua: torre ? 'Zona rural' : rua + ', ' + Math.ceil(r3() * 240), plano: pl, cx, porta: p, sinal: torre ? -(50 + Math.round(r3() * 130) / 10) : -(17 + Math.round(r3() * 60) / 10), equip: { m: torre ? 'Antena sem fio' : pl === 'p5' ? 'Roteador Wi-Fi 6' : 'Roteador Wi-Fi 5', s: (torre ? 'AN-' : 'RT-') + (20410 + n * 7) }, desde: H - Math.ceil(r3() * 900 + 40) * DIA, st: 'ativo', ch90: r3() < .1 ? 1 : 0, uso: 28 + Math.round(r3() * 52), ...(torre ? { torre: 1 } : {}) }; c.s30 = um1(c.sinal + r3() * .8 - .4);
       if (i % 47 === 6) c.s30 = um1(c.sinal + 3.2); clientes.push(c); const a = i % 16 === 9 && ATR[ja++ % ATR.length];
       if (a) { faturas.push({ id: 'f' + ++f, c: c.id, valor: preco(c), venc: H - a[0] * DIA }); if (a[1]) c.aviso = H - a[1] * DIA; if (a[0] > 30) c.st = 'suspenso'; }
       else { const of = (i * 7) % 30 - 27; faturas.push({ id: 'f' + ++f, c: c.id, valor: preco(c), venc: H + of * DIA, ...(of < 0 ? { pago: H + (of - (i % 3)) * DIA + 9 * 36e5 + (i % 90) * 4e5, forma: i % 5 ? 'Pix' : 'Dinheiro' } : {}) }); } } };
     for (const [k, b, q, r] of L.mais || []) { const id = 'Caixa ' + String(k).padStart(2, '0'); caixas.push({ id, bairro: b, portas: 16, n: q }); extra(id, b, q, r); }
-    for (const [b, q] of L.torres || []) { const id = 'Torre ' + b; caixas.push({ id, bairro: b, portas: 40, n: q, torre: 1 }); extra(id, b, q, '', 1); }
+    for (const [b, q] of L.antenas || []) { const id = 'Antena ' + b; caixas.push({ id, bairro: b, portas: 16, n: q, torre: 1 }); extra(id, b, q, 'Zona rural', 1); }
     const vezes = clientes.reduce((a, c) => a + preco(c), 0) / velho, vz = v => Math.round(v * vezes / 10) * 10;   // receita e contas crescem junto com os clientes
     const cl = i => clientes[i];
     const os = [
