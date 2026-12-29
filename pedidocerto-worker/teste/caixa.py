@@ -1,7 +1,7 @@
 # Abrir e fechar o caixa, retirada, conferência, localizar venda, "Me mostrar" em todas as telas e robô em todos os botões. Antes: como em dono-gmail.py. Uso: python3 teste/caixa.py [pasta]
 s=open('teste/dono-gmail.py').read();j=s.index('\nasync def m():\n');exec(s[:j]);cab=s[j:s.index("    x=await ap(K['bom']);await x.goto")]
 corpo='''
-    d=await ap(K['ruim'],1366,768);await d.goto(B+'/barao-treino/dono');await d.click('#g');await d.wait_for_url('**/barao-treino/?instalar*',timeout=20000);await d.wait_for_timeout(5000);await d.evaluate("document.querySelector('#hrin .in-x')?.click()");await d.click('#exQ [data-x=para]');await d.wait_for_timeout(400);await f(d,'cx1')
+    d=await ap(K['ruim'],1366,768);await d.goto(B+'/barao-treino/dono');await d.click('#g');await d.wait_for_url('**/barao-treino/?instalar*',timeout=20000);await d.wait_for_timeout(5000);await d.evaluate("document.querySelector('#hrin .in-x')?.click()");await d.evaluate("document.querySelector('#exQ [data-x=para]').click()");await d.wait_for_timeout(400);await f(d,'cx1')
     ok('tudo cabe, com ajuda e caixa',await d.evaluate("[...document.querySelectorAll('[data-pv=receber],.pv-k')].every(e=>e.getBoundingClientRect().bottom<=innerHeight)&&document.querySelector('.pv-gr').clientHeight>240"))
     await d.click('[data-cx=abre]');await d.fill('#cxF','100');await d.fill('#cxP','Bia');await d.keyboard.press('Enter');await d.wait_for_timeout(500);ok('abriu com troco',await d.evaluate("PCCaixa.aberto().fundo===100&&PCCaixa.aberto().por==='Bia'"))
     async def vende(id,tecla,val=None):

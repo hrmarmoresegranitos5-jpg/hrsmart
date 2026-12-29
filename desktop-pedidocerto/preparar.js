@@ -21,6 +21,6 @@ fs.writeFileSync(path.join(app, 'juntar.js'), '(function(module){' + fs.readFile
 // imagens do pacote da Microsoft Store (MSIX)
 fs.mkdirSync(path.join(build, 'appx'), { recursive: true });
 for (const f of fs.readdirSync(path.join(raiz, 'loja', 'appx'))) fs.copyFileSync(path.join(raiz, 'loja', 'appx', f), path.join(build, 'appx', f));
-fs.copyFileSync(path.join(raiz, 'exemplo.js'), path.join(app, 'exemplo.js')); fs.copyFileSync(path.join(raiz, 'palco.js'), path.join(app, 'palco.js'));
+fs.copyFileSync(path.join(raiz, 'exemplo.js'), path.join(app, 'exemplo.js')); fs.copyFileSync(path.join(raiz, 'palco.js'), path.join(app, 'palco.js')); fs.copyFileSync(path.join(raiz, 'apresenta.js'), path.join(app, 'apresenta.js')); for (const f of ['apresentacao.js', 'apresentacao.css']) fs.cpSync(path.join(raiz, '..', 'kit', 'apresentacao', f), path.join(app, 'kit', 'apresentacao', f), { recursive: true }); fs.cpSync(path.join(raiz, 'voz-apresenta'), path.join(app, 'kit', 'apresentacao', 'voz'), { recursive: true });
 require('./lojas').monta(process.env.LOJA || '', raiz);   // instalador de uma loja só (LOJA=barao)
 console.log('Pedido Certo copiado para o programa.' + (process.env.LOJA ? ' Loja: ' + process.env.LOJA : ''));

@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json?v=2">
 <!-- Marca de uma loja: ?loja=codigo ou hrsmart.app.br/codigo/ carrega lojas/codigo.js antes do sistema (só letras, números e hífen) -->
 <script>(function(){var l=new URLSearchParams(location.search).get('loja'),m=location.pathname.match(/^\/([a-z0-9-]+)\//);if(!l&&m&&!/^(pedidocerto|hrsmart)$/.test(m[1]))l=m[1];if(l&&/^[a-z0-9-]{2,30}$/.test(l))document.write('<script src="lojas/'+l+'.js"><\/script>');})();</script>
-<link rel="stylesheet" href="marca-pc.css?v=5"><link rel="stylesheet" href="padrao-hr.css?v=4"><link rel="stylesheet" href="pdv.css?v=3"><link rel="stylesheet" href="atendente.css?v=1">
+<link rel="stylesheet" href="marca-pc.css?v=5"><link rel="stylesheet" href="padrao-hr.css?v=5"><link rel="stylesheet" href="pdv.css?v=3"><link rel="stylesheet" href="atendente.css?v=2">
 <link rel="apple-touch-icon" href="icons/app-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pedido Certo">
@@ -1054,7 +1054,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
    elas se atualizam juntas. A versão real usa Cloudflare D1 + Worker. */
 function mkSt(n){try{const s=window[n];s.setItem('__t','1');s.removeItem('__t');return s}catch(e){const m={};return{getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]},clear:()=>{for(const k in m)delete m[k]}}}}
 /* quadro da noite de exemplo (palco.js): celular do garçom ou TV dentro da tela do notebook. Só vale dentro de outra janela nossa; a sessão dele fica à parte para não misturar com a do caixa */
-const PALCO=(()=>{try{const p=window.parent!==window&&window.PC_LOCAL&&new URLSearchParams(location.search).get('palco');return p==='garcom'||p==='tv'?p:''}catch(e){return ''}})();if(PALCO)document.documentElement.classList.add('palco');
+const PALCO=(()=>{try{const p=window.parent!==window&&window.PC_LOCAL&&new URLSearchParams(location.search).get('palco');return ['garcom','tv','cliente'].includes(p)?p:''}catch(e){return ''}})();if(PALCO)document.documentElement.classList.add('palco');
 const LS=mkSt('localStorage'),SS=mkSt(PALCO?'_palco':'sessionStorage');if(PALCO==='garcom')SS.setItem('pc_gar',(new URLSearchParams(location.search).get('quem')||'').slice(0,30));
 /* Ramo churrascaria: ?ramo=churrascaria (demo) ou window.PC_RAMO (marca da loja). Guarda separado da lanchonete. */
 const RAMO_Q=String(window.PC_RAMO||(window.PC_LOCAL&&PC_LOCAL.inicio&&PC_LOCAL.inicio.ramo)||new URLSearchParams(location.search).get('ramo')||'').toLowerCase();
@@ -3063,6 +3063,7 @@ function cliEnviar(tel){const c=cliLista().find(x=>x.tel===tel);if(!c)return;
   const L=cliLista();const el=document.getElementById('campLista');if(el)el.innerHTML=cliCampLinhas(cliSel.lista.map(t=>L.find(x=>x.tel===t)).filter(Boolean));}
 function pnRegistro(){return `<div class="card"><p class="mut small">Tudo que foi aberto, cancelado, transferido ou recebido, com hora e quem fez.</p>${S.registro.length?S.registro.slice(0,80).map(r=>`<div class="tot small"><span>${esc(r.acao)}</span><span class="mut">${hhmm(r.em)} · ${esc(r.quem)}</span></div>`).join(''):'<p class="mut">Nada ainda.</p>'}</div>`;}
 
+if(PALCO==='cliente'){ui.view='cliente';setMesa((S.mesas.find(m=>m.status==='aberta'&&!m.cmd&&m.codigo)||{}).codigo||'TESTE');}
 if(PALCO==='tv'){ui.view='cozinha';ui.coz.setor='todos';ui.coz.tv=1;}
 {const t=!PALCO&&!DEMO_PC&&!SO_CARDAPIO&&LS.getItem(TVK);if(t&&cozCx()&&(ui.view==='cozinha'||!SS.getItem('pc_view')&&!location.hash)){ui.view='cozinha';ui.coz.setor=t==='todos'||S.setores.includes(t)?t:'todos';ui.coz.tv=1;tvAcesa();}} // a TV que religa volta para a tela dela
 render();PCBalanca.religa();if(window.PCMostra)PCMostra.convite();if(window.PCBar&&!window._tourOn)PCBar.abertura();setInterval(()=>{if(window.PCBar&&PCBar.bar()&&ui.view==='cliente'&&!$('#modal').classList.contains('on')&&!!PCBar.happy()!==!!window._hhAnt){window._hhAnt=!!PCBar.happy();render();}},20000);window._hhAnt=!!(window.PCBar&&PCBar.happy());migrarPins().then(render);
