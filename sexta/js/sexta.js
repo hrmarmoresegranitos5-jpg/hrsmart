@@ -12,7 +12,7 @@ import { apresentar, linkApresentacao, emApresentacao } from './apresenta.js?v=4
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
 import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=4';
 import { criarOuvido } from './ouvido.js?v=1';
-import { visitas } from './visita.js?v=1';
+import { visitas } from './visita.js?v=2';
 import { trechosDoManual, ASSUNTOS } from './manual.js?v=1';
 
 const nucleo = criarNucleo();

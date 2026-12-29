@@ -93,7 +93,7 @@ async function tela(r, env, u, req) {
   const M = MARCAS[d.pc.loja], og = (p, v) => { html = html.replace(new RegExp(`(<meta (?:property|name)="${p}" content=")[^"]*`), (_, a) => a + esc(v)); };   // prévia do link no WhatsApp com a loja, não com o Pedido Certo
   og('og:site_name', d.nome); og('og:title', 'Cardápio · ' + d.nome); og('og:description', M && M.desc || 'Veja o cardápio e faça o seu pedido.'); og('description', M && M.desc || 'Veja o cardápio e faça o seu pedido.');
   if (M) { og('og:image', d.pc.lan + M.previa); html = html.replace('href="icons/app-180.png"', `href="${M.icone}180.png"`).replace('href="icons/app-192.png"', `href="${M.icone}192.png"`); }
-  const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SEG, ...(d.pc.treino ? { 'X-Frame-Options': 'SAMEORIGIN' } : {}) }); /* loja de treino mostra os celulares da equipe dentro da própria tela (palco.js) */ if (d.pc.equipe) h.set('x-equipe', '1');   // só a tela da equipe pode ser guardada no aparelho (equipe-sw.js)
+  const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SEG, ...(d.pc.treino || d.pc.ensaio ? { 'X-Frame-Options': 'SAMEORIGIN' } : {}) }); /* loja de treino mostra os celulares da equipe dentro da própria tela (palco.js) */ if (d.pc.equipe) h.set('x-equipe', '1');   // só a tela da equipe pode ser guardada no aparelho (equipe-sw.js)
   for (const c of r.headers.getSetCookie()) h.append('Set-Cookie', c);
   return new Response(req.method === 'HEAD' ? null : html, { headers: h });
 }
@@ -278,7 +278,7 @@ export class Loja extends DurableObject {
   async quem(req) {
     const c = cookies(req), r = { cli: /^[a-f0-9]{32}$/.test(c.pc_cli || '') ? c.pc_cli : '', mesa: /^[A-Z0-9]{2,8}$/.test(c.pc_mesa || '') ? c.pc_mesa : '' };
     if (r.cli) r.cli = (await resumo('cli' + r.cli)).slice(0, 24); // o pedido guarda só o resumo: ver o pedido não dá o acesso
-    if (/^[a-f0-9]{64}$/.test(c.pc_eq || '')) { const s = this.sql.exec('SELECT id,papel,visto FROM sessao WHERE h=?', await resumo(c.pc_eq)).toArray()[0]; if (s) { r.eq = true; r.papel = s.papel; r.sid = s.id; if (Date.now() - s.visto > 36e5) this.sql.exec('UPDATE sessao SET visto=? WHERE id=?', Date.now(), s.id); } else r.caiu = true; }
+    if (/^[a-f0-9]{64}$/.test(c.pc_eq || '')) { const s = this.sql.exec('SELECT id,nome,papel,visto FROM sessao WHERE h=?', await resumo(c.pc_eq)).toArray()[0]; if (s) { r.eq = true; r.papel = s.papel; r.sid = s.id; if (s.papel === 'dono' && s.nome === 'HR Smart') r.hr = true; if (Date.now() - s.visto > 36e5) this.sql.exec('UPDATE sessao SET visto=? WHERE id=?', Date.now(), s.id); } else r.caiu = true; }
     return r;
   }
   // janela que anda: conta a atual e a parte da anterior que ainda vale. Não guarda uma lista por aparelho
@@ -313,7 +313,7 @@ export class Loja extends DurableObject {
       return new Response(null, { status: 302, headers: { Location: base + '#m/' + (ok ? cod : 'x'), 'Cache-Control': 'no-store', ...(ok ? { 'Set-Cookie': this.biscoito('pc_mesa', cod, loja, 21600) } : {}) } });
     }
     if (rota === 'dono') return this.telaDono(u, loja, ip, base);
-    if (rota === 'api/dono' && req.method === 'POST') return this.entrarDono(await corpo(req, 1e4), loja, ip);
+    if (rota === 'api/dono' && req.method === 'POST') { const d = await corpo(req, 1e4); if (d.hr && (await this.quem(req)).hr) return J({ ok: true, abra: !this.S }); return this.entrarDono(d, loja, ip); }   // o ensaio pelo app da HR Smart reaproveita o acesso deste aparelho
     if (rota === 'api/dono/pronto' && req.method === 'POST') return this.donoPronto(await corpo(req, 1e3), await this.quem(req));
     if (rota.startsWith('equipe/')) return this.entrar(req, u, loja, rota.slice(7), ip, base);
     if (rota === 'api/pix/aviso') return this.pixRota(req, rota, {}, u, loja, ip);
@@ -323,7 +323,7 @@ export class Loja extends DurableObject {
       if (pausada && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está fora do ar no momento. Fale com a loja.</p>`, 503);
       if (!this.S && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está sendo preparado. Volte em breve.</p>`);
       const h = { 'x-tela': '1' }; if (!c.cli && !c.eq) { const n = sorteia(16); c.cli = (await resumo('cli' + n)).slice(0, 24); h['Set-Cookie'] = this.biscoito('pc_cli', n, loja, 15552000); }
-      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ...(MARCAS[loja] ? { forte: 1 } : {}), ver: this.ver, estado: this.mostra(c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: { ...this.meta('inicio'), ...(MARCAS[loja] ? { marca: MARCAS[loja] } : {}) } } : {}), ...(pausada ? { pausada: 1 } : {}), ...((MARCAS[loja] || {}).treino && c.papel === 'dono' ? { treino: 1 } : {}) };
+      const pc = { nuvem: 1, loja, lan: base, equipe: !!c.eq, papel: c.papel, ...(MARCAS[loja] ? { forte: 1 } : {}), ver: this.ver, estado: this.mostra(c), ...(c.papel === 'dono' ? { linkEquipe: base + 'equipe/' + this.meta('chaveEquipe') + '?v=garcom' } : {}), ...(c.eq && !this.S ? { inicio: { ...this.meta('inicio'), ...(MARCAS[loja] ? { marca: MARCAS[loja] } : {}) } } : {}), ...(pausada ? { pausada: 1 } : {}), ...(c.hr && this.S && u.searchParams.has('ensaio') ? { ensaio: 1 } : {}), ...((MARCAS[loja] || {}).treino && c.papel === 'dono' ? { treino: 1 } : {}) };
       return J({ pc, nome: this.S ? this.S.loja.nome : this.meta('nome') }, 200, h);
     }
     if (c.caiu) return J({ erro: 'desconectado' }, 401, { 'Set-Cookie': this.biscoito('pc_eq', '', loja, 0) });
@@ -351,7 +351,7 @@ export class Loja extends DurableObject {
       this.sql.exec('INSERT INTO aviso(ep,sid,cli,sub,em) VALUES(?,?,?,?,?) ON CONFLICT(ep) DO UPDATE SET sid=excluded.sid,cli=excluded.cli,sub=excluded.sub,em=excluded.em', d.sub.endpoint, c.eq ? c.sid : '', c.eq ? '' : c.cli, JSON.stringify({ endpoint: d.sub.endpoint, keys: { p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth }, ...(c.eq && d.quem ? { quem: String(d.quem).slice(0, 40) } : {}), ...(c.eq && d.pausa ? { pausa: 1 } : {}), ...(c.eq && d.dono ? { dono: 1 } : {}) }), Date.now()); return J({ ok: true });
     }
     if (rota === 'api/cupom') { if (this.segura('cc' + (c.cli || c.sid || ip), 15, 6e5) || (this.naMesa(c) ? this.segura('cm' + ip, 600, 6e5) : this.segura('c' + ip, 15, 6e5))) return J({ erro: 'Aguarde um pouco' }, 429); return J({ cupom: this.S ? achaCupom(this.S, u.searchParams.get('c')) : null }); }
-    if (rota === 'api/ensaio' && req.method === 'POST') { if (c.papel !== 'dono') return J({ erro: 'Só no aparelho do dono' }, 403); if (this.segura('en' + c.sid, 20, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429); return this.ensaio(await corpo(req, 1e5)); }
+    if (rota === 'api/ensaio' && req.method === 'POST') { if (!c.hr) return J({ erro: 'O ensaio é feito pela HR Smart' }, 403); if (this.segura('en' + c.sid, 20, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429); return this.ensaio(await corpo(req, 1e5)); }
     if (rota === 'api/equipe') {
       if (c.papel !== 'dono') return J({ erro: 'só o dono' }, 403);
       if (req.method === 'POST') {
@@ -385,7 +385,7 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     if (this.segura('d' + ip, 10, 6e5)) return J({ erro: 'Muitas tentativas. Aguarde alguns minutos.' }, 429);
     const email = await conferirToken(String(d.token || ''), this.env.CHAVES_LOGIN_TESTE ? JSON.parse(this.env.CHAVES_LOGIN_TESTE) : await chavesGoogle());
     // a HR Smart (admins do painel) entra em qualquer loja com o próprio Gmail; na loja com marca pronta, é ela quem faz nascer
-    const dono = email && this.existe && email === this.meta('emailDono'), hr = email && !dono && (await adminHR(String(d.token), this.env)).email === email;
+    const dono = email && this.existe && email === this.meta('emailDono'), hr = email && (!dono || !!d.hr) && (await adminHR(String(d.token), this.env)).email === email;
     if (!dono && !hr) return J({ erro: 'Este Gmail não tem acesso a esta loja.' }, 403);
     const M = MARCAS[loja];
     if (!this.existe) {
@@ -393,7 +393,8 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
       await this.env.LOJA.get(this.env.LOJA.idFromName('_livro')).livro({ loja, nome: M.treino ? M.curto : M.nome, em: Date.now() });
     }
     if (this.cheia()) return J({ erro: 'Aparelhos demais. Desconecte os antigos.' }, 403);
-    return J({ ok: true, pin: !!this.meta('semPin') && !this.S, gmail: !!hr && !(M && M.treino) && !this.meta('emailDono') }, 200, { 'Set-Cookie': this.biscoito('pc_eq', await this.novaSessao(hr ? 'HR Smart' : 'Dono', 'dono'), loja, 31536000) });
+    if (d.hr && !hr) return J({ erro: 'Só a HR Smart abre por aqui.' }, 403);
+    return J({ ok: true, abra: !this.S, pin: !!this.meta('semPin') && !this.S, gmail: !!hr && !(M && M.treino) && !this.meta('emailDono') }, 200, { 'Set-Cookie': this.biscoito('pc_eq', await this.novaSessao(hr ? 'HR Smart' : 'Dono', 'dono'), loja, 31536000) });
   }
   // primeira entrada: o PIN do dono e, se já souber, o Gmail dele. Trocar o Gmail depois continua só no /admin/
   donoPronto(d, c) {
@@ -413,7 +414,7 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     if (!papel) return HTML('Link vencido', '<h1>Este link não vale mais</h1><p>Peça um link novo ao dono da loja.</p>', 403);
     if (req.method !== 'POST') { const c = await this.quem(req); if (c.eq && (c.papel === 'dono' || papel === 'equipe')) return new Response(null, { status: 302, headers: { Location: base + '#v=' + v } }); // já ligado
       return HTML('Ligar aparelho', `<h1>Ligar este aparelho</h1><p>${esc(this.meta('nome'))} · ${papel === 'dono' ? 'acesso do dono' : 'acesso da equipe'}. O dono pode desconectar quando quiser.</p><form method="post"><label for="n">Nome do aparelho</label><input id="n" name="n" maxlength="30" required value="${esc((u.searchParams.get('n') || '').slice(0, 30))}" placeholder="Ex.: celular da Ana" autocomplete="off"><button>Ligar</button></form>`); }
-    const f = await req.formData(), nome = String(f.get('n') || '').trim().slice(0, 30) || 'Aparelho';
+    const f = await req.formData(), nome = String(f.get('n') || '').trim().slice(0, 30).replace(/^hr smart$/i, '') || 'Aparelho';   // esse nome é só de quem entrou com o Gmail da HR Smart
     if (this.cheia()) return HTML('Limite', '<h1>Aparelhos demais</h1><p>Desconecte os antigos em QR e apps da equipe.</p>', 403);
     const t = await this.novaSessao(nome, papel);
     if (papel === 'dono') this.meta('chaveDono', null); // o link do dono liga um aparelho só
