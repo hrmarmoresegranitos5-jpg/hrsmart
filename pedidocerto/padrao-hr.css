@@ -46,3 +46,6 @@ body.tvcoz #atQ{display:none!important}
 html:has(.hrn-luzes) body.pc-sis:not([data-view=cliente]){--luz:22px}html:has(.hrn-luzes) body.pc-sis:not([data-view=cliente]) main#app{padding-top:22px}
 @media(min-width:1000px){body.pc-sis[data-view=garcom]:not(.qr) main#app>:is(.gw,.wrap,.cli){margin-left:24px!important;margin-right:auto!important}}
 @media(min-width:900px){.wrap:not(.pdv):has(>.pv-topo){max-width:none;padding:12px 14px 14px}html:has(.hrn-luzes) .wrap.pdv{height:calc(100dvh - 22px)}html:has(.hrn-luzes) body.pc-sis #demo{padding-top:26px!important}}
+/* aviso de mesa: é só da tela do Garçom (ao trocar de tela some na hora) e, na apresentação, sobe para não ficar atrás do cartão dela */
+body:is([data-view=painel],[data-view=cozinha],[data-view=caixa]) #atQ{display:none!important}
+@media(min-width:900px){html.mo-on body[data-view=garcom] #atQ{top:20px!important;bottom:auto!important}}
