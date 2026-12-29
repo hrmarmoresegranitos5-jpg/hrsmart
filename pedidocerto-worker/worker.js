@@ -9,6 +9,7 @@ import { NM, novaChave, valeInscricao, mandar, novidades, chama, libera, AT, ond
 import { CONFIG, chavesGoogle, conferirToken } from './login.js';
 import { adminHR, limpaDados, apelido, RESERVADO } from './painel-hr.js';
 import { MARCAS } from './marcas.js';
+import { mp, cobranca, vale as valePix, alvo, lanca, VALE } from './pix.js';
 import { semDono, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom, numeroLivre } from './regras.js';
 import { Diario, Indice, NADA, baseDe, parteEquipe, partePublica, parteCliente, ecoCliente, afetados, visaoRapida, comEco } from './envio.js';
 const { merge3 } = mesclar, { dif, vazio, comCh, ch, obj, juntaDif, baseDaVolta } = nuvem;
@@ -23,6 +24,7 @@ const resumo = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256
 const cookies = r => Object.fromEntries((r.headers.get('Cookie') || '').split(';').map(x => { const i = x.indexOf('='); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }));
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
 class Grande extends Error { }
+const FIXO = /^\?v=[0-9a-f]{10}$/, GUARDA = 'public, max-age=31536000, immutable';   // o ?v= é o resumo do conteúdo (montar.js): mudou a peça, muda o endereço. O celular não pergunta de novo
 async function corpo(req, max) {
   if (Number(req.headers.get('Content-Length')) > max) throw new Grande();
   const l = req.body && req.body.getReader(); if (!l) return {}; const p = []; let n = 0;
@@ -30,23 +32,40 @@ async function corpo(req, max) {
   const b = new Uint8Array(n); let o = 0; for (const x of p) { b.set(x, o); o += x.length; } return JSON.parse(new TextDecoder().decode(b) || '{}');
 }
 
+const VERSAO = 113;   // a mesma do sw.js (montar.js confere)
+/* ---------- vigia: erro no servidor vai para o painel da HR Smart (hrsmart-avisos, em outra conta). Só tipo, lugar e loja: nada de cliente, valor ou texto ---------- */
+const jaFoi = new Map();
+function contaErro(env, ctx, e, loja) {
+  const n = String(e && e.name || 'Error').replace(/[^A-Za-z]/g, '').slice(0, 40), x = String(e && e.stack || '').match(/at (?:async )?([\w$.]+) .*?:(\d+):(\d+)/) || [], k = n + x[1] + x[2] + loja, t = Date.now(); if (t - (jaFoi.get(k) || 0) < 6 * 36e5) return; if (jaFoi.size > 200) jaFoi.clear(); jaFoi.set(k, t);
+  const m = String(e && e.message || '').match(/^(Cannot (?:read|set) propert(?:y|ies) of (?:null|undefined) \((?:reading|setting) '[\w$]{1,40}'\)|[\w$.]{1,60} is not (?:a function|defined|iterable))/) || (/exceeded|limit|too many|overloaded/i.test(e && e.message || '') ? ['', 'Limite da conta ou servidor cheio'] : ['', 'texto oculto']);
+  ctx.waitUntil(fetch((env.AVISOS_URL || 'https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev') + '/erro', { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: 'https://hrsmart.app.br' }, body: JSON.stringify({ a: 'pedidocerto', n: n.length > 2 && /^[A-Z]/.test(n) ? n : 'Error', m: m[1], f: 'servidor/worker.js', fn: (x[1] || '').slice(0, 40), l: +x[2] || 0, c: +x[3] || 0, p: '', v: VERSAO, d: '', j: loja }) }).catch(() => { }));
+}
+// o vigia pergunta aqui de meia em meia hora: o banco lê e grava? quanto do limite do dia já foi? Só somas, sem nome de loja
+let saudeV = null, saudeEm = 0;
+async function saude(env) {
+  if (saudeV && Date.now() - saudeEm < 6e4) return J(saudeV);
+  const livro = env.LOJA.get(env.LOJA.idFromName('_livro')), l = Object.keys(await livro.pulso()).slice(0, 200), u = await Promise.all(l.map(s => env.LOJA.get(env.LOJA.idFromName(s)).uso().catch(() => null))), so = k => u.reduce((a, x) => a + (x ? x[k] : 0), 0), falhas = u.filter(x => !x).length;
+  saudeV = { ok: !falhas, v: VERSAO, lojas: l.length, falhas, gravacoes: so('g'), pedidosRede: so('r') + so('p') * 30, limite: 100000 }; saudeEm = Date.now(); return J(saudeV, falhas ? 503 : 200);
+}
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const u = new URL(req.url), [, loja = '', ...resto] = u.pathname.split('/'), sub = resto.join('/');
     try {
       if (loja === '_tem') { const s = resto[0] || ''; return J({ tem: SLUG.test(s) && !RESERVADO.has(s) && await env.LOJA.get(env.LOJA.idFromName(s)).tem() }); }   // o domínio pergunta se o endereço é de uma loja
       if (loja === 'admin' && resto[0] === 'painel') return await doPainel(req, env, u);
       if (loja === 'admin') return await admin(req, env, u, resto);
       if (!loja) return HTML('Pedido Certo', '<h1>Pedido Certo</h1><p>Abra pelo link ou pelo QR da loja.</p>');
-      if (loja === 'kit' && ['GET', 'HEAD'].includes(req.method)) { const r = await env.TELAS.fetch(req), h = new Headers(r.headers); for (const k in SEG) h.set(k, SEG[k]); return new Response(r.body, { status: r.status, headers: h }); }
+      if (loja === 'kit' && ['GET', 'HEAD'].includes(req.method)) { const r = await env.TELAS.fetch(req), h = new Headers(r.headers); for (const k in SEG) h.set(k, SEG[k]); if (r.ok && (FIXO.test(u.search) || /\.woff2$/.test(u.pathname))) h.set('Cache-Control', GUARDA); return new Response(r.body, { status: r.status, headers: h }); }
       if (!SLUG.test(loja) || RESERVADO.has(loja)) return HTML('Não encontrado', '<h1>Página não encontrada</h1><p>Confira o link da loja.</p>', 404);
       if (!u.pathname.slice(1).includes('/')) return Response.redirect(`${u.origin}/${loja}/${u.search}`, 302);
+      if (sub === '_saude') return await saude(env);   // pelo mesmo caminho do cliente: domínio, servidor e banco
       const dinamico = sub === '' || sub === 'index.html' || sub === 'manifest.json' || sub === 'dono' || /^(api|mimg|m|equipe)\//.test(sub);
       if (!dinamico) {
         if (sub.startsWith('lojas/') && !/^lojas\/[a-z0-9-]+\.(jpg|png)$/.test(sub)) return new Response('', { headers: { 'Content-Type': 'text/javascript', ...SEG } }); // marcas da demonstração não existem aqui
         if (sub === 'sw.js') return new Response('', { status: 404 }); // a página muda por loja: nada de cópia guardada no aparelho
         const r = await env.TELAS.fetch(new Request(`${u.origin}/${sub}${u.search}`, { headers: req.headers })), h = new Headers(r.headers);
-        for (const k in SEG) h.set(k, SEG[k]); if (r.ok && /^(fotos|icons|lojas)\//.test(sub)) h.set('Cache-Control', 'public, max-age=604800');
+        for (const k in SEG) h.set(k, SEG[k]); if (r.ok && /^(fotos|icons|lojas)\//.test(sub)) h.set('Cache-Control', 'public, max-age=604800'); if (r.ok && FIXO.test(u.search)) h.set('Cache-Control', GUARDA);
         return new Response(r.body, { status: r.status, headers: h });
       }
       if (!['GET', 'HEAD'].includes(req.method) || req.headers.get('Upgrade')) { const o = req.headers.get('Origin'); if (o && o !== u.origin) return J({ erro: 'origem' }, 403); }
@@ -57,7 +76,7 @@ export default {
     } catch (e) {
       if (e instanceof Grande) return J({ erro: 'Muita coisa de uma vez. Tente com uma foto menor.' }, 413);
       if (e instanceof SyntaxError) return J({ erro: 'dados' }, 400);
-      console.error(e && e.stack || e); return J({ erro: 'falha' }, 500);
+      console.error(e && e.stack || e); contaErro(env, ctx, e, SLUG.test(loja) ? loja : ''); return J({ erro: 'falha' }, 500);
     }
   },
 };
@@ -68,9 +87,9 @@ function pinDono() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ', N = '23456789', r = c
 // A página é a mesma do Pedido Certo; os dados da loja entram nela já filtrados para quem abriu
 async function tela(r, env, u, req) {
   const d = await r.json(); let html = await (await env.TELAS.fetch(new Request(`${u.origin}/`, { headers: { Accept: 'text/html' } }))).text();
-  const inj = `<script>window.PC_LOCAL=${JSON.stringify(d.pc).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ')};</script><script src="juntar.js"></script>${d.pc.treino ? '<script src="exemplo.js"></script>' : ''}`;
-  const m = '<script src="nuvem.js'; if (!html.includes(m)) throw new Error('tela sem nuvem.js');
-  html = html.replace(m, () => inj + m).replace(/<title>[^<]*<\/title>/, () => `<title>${esc(d.nome)}</title>`).replace(/(apple-mobile-web-app-title" content=")[^"]*/, (_, a) => a + esc((MARCAS[d.pc.loja] || {}).curto || d.nome));
+  const inj = `<script>window.PC_LOCAL=${JSON.stringify(d.pc).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ')};window.HR_LOJA=${JSON.stringify(String(d.nome).slice(0, 40)).replace(/</g, '\\u003c')};${d.pc.treino || /-treino$/.test(d.pc.loja) ? 'window.HR_DEMO=1;' : ''}</script>${d.pc.treino ? '<script src="exemplo.js"></script>' : ''}`;
+  const m = '<!--loja-->'; if (!html.includes(m)) throw new Error('tela sem o lugar dos dados');
+  html = html.replace(m, () => inj).replace(/<title>[^<]*<\/title>/, () => `<title>${esc(d.nome)}</title>`).replace(/(apple-mobile-web-app-title" content=")[^"]*/, (_, a) => a + esc((MARCAS[d.pc.loja] || {}).curto || d.nome));
   const M = MARCAS[d.pc.loja], og = (p, v) => { html = html.replace(new RegExp(`(<meta (?:property|name)="${p}" content=")[^"]*`), (_, a) => a + esc(v)); };   // prévia do link no WhatsApp com a loja, não com o Pedido Certo
   og('og:site_name', d.nome); og('og:title', 'Cardápio · ' + d.nome); og('og:description', M && M.desc || 'Veja o cardápio e faça o seu pedido.'); og('description', M && M.desc || 'Veja o cardápio e faça o seu pedido.');
   if (M) { og('og:image', d.pc.lan + M.previa); html = html.replace('href="icons/app-180.png"', `href="${M.icone}180.png"`).replace('href="icons/app-192.png"', `href="${M.icone}192.png"`); }
@@ -134,9 +153,9 @@ const manha = t => { const h = Math.floor(t / 864e5) * 864e5 + 11 * 36e5; return
 const PARTE = 500000; // letras por linha (o banco aceita até 2 MB por linha)
 export class Loja extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.sql = ctx.storage.sql; this.freio = new Map(); this.S = null; this.ver = 0; this.zera();
+    super(ctx, env); const q = ctx.storage.sql; this.u = { d: 0, g: 0, r: 0, p: 0 }; this.sql = { exec: (...a) => { const c = q.exec(...a), l = c.toArray(); this.u.g += c.rowsWritten; return { toArray: () => l, one: () => l[0] }; } }; this.freio = new Map(); this.S = null; this.ver = 0; this.zera();
     this.existe = this.sql.exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'").toArray().length > 0;
-    if (this.existe) this.carrega();
+    if (this.existe) { this.u = this.meta('uso') || this.u; this.uN = this.u.g + this.u.r + this.u.p; this.carrega(); }
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   zera() { this.diario = new Diario(this.ver); this.ix = new Indice(this.S); this.tipos = null; this.fim = new Map(); }
@@ -236,7 +255,7 @@ export class Loja extends DurableObject {
 
   /* --- ninguém foi em 2 min, ou quem ia demorou 6: avisa de novo, mesmo com todas as telas fechadas --- */
   tardes() { return (this.S && this.S.chamados || []).filter(c => !c.ok && AT.includes(c.tipo)).map(c => ({ c, em: c.por ? (c.indo || 0) + 36e4 : (c.volta || c.em) + 12e4 })).concat((this.S && this.S.espera || []).filter(x => !x.nao).map(x => ({ c: libera(x), em: x.em + 12e4 }))).map(x => ({ ...x, k: x.c.id + '|' + x.em })).filter(x => x.em > Date.now() - 18e5); }
-  agenda() { const ja = this.meta('tardeV') || [], t = this.tardes().filter(x => !ja.includes(x.k)).map(x => x.em), limpa = this.meta('limpaEm') || this.meta('limpaEm', Date.now() + 864e5); const q = Math.min(limpa, ...t); if (this.alarme === q && q > Date.now()) return; this.alarme = q; this.ctx.storage.setAlarm(Math.max(Date.now() + 500, q)); }
+  agenda() { const ja = this.meta('tardeV') || [], t = this.tardes().filter(x => !ja.includes(x.k)).map(x => x.em), limpa = this.meta('limpaEm') || this.meta('limpaEm', Date.now() + 864e5); const q = Math.min(limpa, ...t, ...this.pixProx()); if (this.alarme === q && q > Date.now()) return; this.alarme = q; this.ctx.storage.setAlarm(Math.max(Date.now() + 500, q)); }
   async demorou() {
     const ja = this.meta('tardeV') || [], l = this.tardes().filter(x => x.em <= Date.now() && !ja.includes(x.k)); if (!l.length) return;
     this.meta('tardeV', [...ja, ...l.map(x => x.k)].slice(-80)); await this.avisar(l.slice(0, 6).map(({ c }) => chama(c, c.por ? c.por + ' ainda não chegou' : 'Ninguém foi ainda')));
@@ -281,6 +300,7 @@ export class Loja extends DurableObject {
     }
   }
   async atende(req, u, loja, rota, ip) {
+    this.conta(rota === '' || rota === 'index.html' ? 'p' : 'r');
     const base = `${u.origin}/${loja}/`, pausada = this.meta('pausada');
     if (rota.startsWith('mimg/')) {
       const f = this.sql.exec('SELECT tipo,b FROM foto WHERE nome=?', rota.slice(5)).toArray()[0]; if (!f) return new Response('', { status: 404 });
@@ -296,6 +316,7 @@ export class Loja extends DurableObject {
     if (rota === 'api/dono' && req.method === 'POST') return this.entrarDono(await corpo(req, 1e4), loja, ip);
     if (rota === 'api/dono/pronto' && req.method === 'POST') return this.donoPronto(await corpo(req, 1e3), await this.quem(req));
     if (rota.startsWith('equipe/')) return this.entrar(req, u, loja, rota.slice(7), ip, base);
+    if (rota === 'api/pix/aviso') return this.pixRota(req, rota, {}, u, loja, ip);
     const c = await this.quem(req);
     if (rota === '' || rota === 'index.html') {
       if (pausada === 'preparo' && !c.eq) return HTML(esc(this.meta('nome')), `<h1>${esc(this.meta('nome'))}</h1><p>O cardápio está sendo preparado. Volte em breve.</p>`);
@@ -307,6 +328,7 @@ export class Loja extends DurableObject {
     }
     if (c.caiu) return J({ erro: 'desconectado' }, 401, { 'Set-Cookie': this.biscoito('pc_eq', '', loja, 0) });
     if (pausada && !c.eq) return J({ erro: 'fora do ar' }, 503);
+    if (/^api\/pix(\/|$)/.test(rota)) return this.pixRota(req, rota, c, u, loja, ip);
     if (rota === 'api/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return J({ erro: 'ws' }, 426); if (!this.S) return J({ erro: 'vazia' }, 409);
       const g = this.ligados(), na = this.naMesa(c); if (!c.eq && (!c.cli || g.tudo.size > (na ? 6000 : 1500) || (g.cli.get(c.cli) || { size: 0 }).size >= 12 || this.segura((na ? 'wm' : 'w') + ip, na ? 20000 : 1500, 6e5))) return J({ erro: 'cheio' }, 429);
@@ -435,9 +457,10 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
 
   /* --- limpeza diária --- */
   async alarm() {
-    if (!this.S) return; await this.demorou(); const t = Date.now(); if (t < (this.meta('limpaEm') || 0)) return this.agenda();
+    this.alarme = 0; if (!this.S) return; await this.demorou(); await this.pixPend(); const t = Date.now(); if (t < (this.meta('limpaEm') || 0)) return this.agenda();
     const r = separaVelhos(this.S, t);
     if (r) { for (const [k, x] of r.fora) this.sql.exec('INSERT OR REPLACE INTO velho(k,i,em,v) VALUES(?,?,?,?)', k, x.id + '@' + (x.em || t), x.em || t, JSON.stringify(x)); this.mudar(r.estado); }   // com a hora: número de pedido se repete de uma noite para outra
+    if (this.meta('mpToken')) { this.pixT(); this.sql.exec('DELETE FROM pix WHERE em<?', t - 90 * 864e5); }
     this.sql.exec('DELETE FROM velho WHERE em<?', t - 5 * 365 * 864e5); for (const x of this.sql.exec('SELECT id FROM sessao WHERE visto<?', t - 180 * 864e5).toArray()) this.tiraSessao(x.id); this.sql.exec("DELETE FROM aviso WHERE sid='' AND em<?", t - 30 * 864e5);
     const usa = JSON.stringify([this.S.marca, this.S.produtos, this.S.loja]); for (const { nome } of this.sql.exec('SELECT nome FROM foto WHERE em<?', t - 7 * 864e5).toArray()) if (!usa.includes(nome)) this.sql.exec('DELETE FROM foto WHERE nome=?', nome);
     this.meta('limpaEm', manha(t)); this.agenda();
@@ -463,6 +486,56 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     if (!this.existe) this.tabelas(); this.meta('loja', loja); this.meta('nome', nome); this.meta('ref', ref); this.meta('emailDono', email || null); this.meta('chaveDono', hd); if (!this.meta('chaveEquipe')) this.meta('chaveEquipe', sorteia(20));
     this.meta('inicio', { nome, ramo, pin, dados: { ...dados, equipe } }); this.meta('pausada', 'preparo'); return { dono, pin, equipe, ...(ja ? { repetida: 1 } : {}) };
   }
+  /* --- vigia: quanto esta loja já gastou do dia (o limite da Cloudflare zera à meia-noite UTC) --- */
+  conta(k) { const d = Math.floor(Date.now() / 864e5); if (this.u.d !== d) this.u = { d, g: 0, r: 0, p: 0 }; if (k) this.u[k]++; const n = this.u.g + this.u.r + this.u.p; if (this.existe && (n - (this.uN || 0) >= 50 || n < (this.uN || 0))) { this.uN = n; this.meta('uso', this.u); } return this.u; }
+  uso() { return this.conta(); }
+  pulso() { if (!this.existe) this.tabelas(); this.meta('pulso', Date.now()); return this.meta('lojas') || {}; }   // grava de verdade: no limite do dia, é a gravação que para primeiro
+
+  /* --- Pix que confirma sozinho (pix.js) --- */
+  pixT() { if (!this.temPix) { this.sql.exec('CREATE TABLE IF NOT EXISTS pix(id TEXT PRIMARY KEY, k TEXT, r TEXT, ab INTEGER, valor INTEGER, quem TEXT, cli TEXT, mp TEXT, cod TEXT, em INTEGER, st TEXT, viu INTEGER)'); this.sql.exec("CREATE INDEX IF NOT EXISTS pix_st ON pix(st,em)"); this.temPix = 1; } }
+  async pixRota(req, rota, c, u, loja, ip) {
+    if (!this.S) return J({ erro: 'vazia' }, 409);
+    if (rota === 'api/pix/conta') {
+      if (c.papel !== 'dono') return J({ erro: 'só o dono' }, 403); if (this.segura('mpc' + c.sid, 12, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429);
+      if (req.method === 'POST') {
+        const d = await corpo(req, 2e3); if (d.sair) { this.meta('mpToken', null); this.meta('mpNome', null); this.marcaPix(false); return J({ ok: true, ligado: false }); }
+        const t = String(d.token || '').trim(); if (!/^(APP_USR|TEST)-[\w-]{20,200}$/.test(t)) return J({ erro: 'Este não parece o Access Token. Ele começa com APP_USR.' }, 400);
+        const r = await mp(this.env, t, 'GET', '/users/me'); if (r.st === 0 || r.st >= 500) return J({ erro: 'O Mercado Pago não respondeu. Tente de novo em instantes.' }, 502); if (r.st !== 200 || !r.d.id) return J({ erro: 'O Mercado Pago não aceitou este código. Copie de novo.' }, 400);
+        this.meta('mpToken', t); this.meta('mpNome', String(r.d.nickname || r.d.first_name || 'Conta ligada').slice(0, 40)); this.marcaPix(true);
+      }
+      return J({ ligado: !!this.meta('mpToken'), nome: this.meta('mpNome') || '' });
+    }
+    if (rota === 'api/pix/aviso') {   // o Mercado Pago chama. Não acredita em nada: só vai lá conferir uma cobrança que já existe aqui
+      if (this.segura('mpa', 1200, 6e4)) return J({ ok: true }, 429); const d = req.method === 'POST' ? await corpo(req, 2e4).catch(() => ({})) : {}, n = String(u.searchParams.get('data.id') || u.searchParams.get('id') || d && d.data && d.data.id || ''); if (!/^\d{5,20}$/.test(n)) return J({ ok: true });
+      this.pixT(); const x = this.sql.exec('SELECT * FROM pix WHERE mp=?', n).toArray()[0]; if (x) await this.pixConfere(x); return J({ ok: true });
+    }
+    if (!c.eq && !c.cli) return J({ erro: 'Recarregue a página e tente de novo.' }, 403); this.pixT();
+    if (rota === 'api/pix/ver') {
+      if (this.segura('mpv' + (c.sid || c.cli), 400, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429); let x = this.sql.exec('SELECT * FROM pix WHERE id=?', String(u.searchParams.get('id') || '')).toArray()[0]; if (!x || !c.eq && x.cli !== c.cli) return J({ erro: 'não encontrei' }, 404);
+      if (x.st === 'espera' && Date.now() - (x.viu || x.em) > 9000) { await this.pixConfere(x); x = this.sql.exec('SELECT * FROM pix WHERE id=?', x.id).toArray()[0]; } return J({ st: x.st, valor: x.valor / 100 });
+    }
+    if (rota !== 'api/pix' || req.method !== 'POST') return J({ erro: 'rota' }, 404);
+    const tk = this.meta('mpToken'); if (!tk) return J({ erro: 'desligado', manual: 1 }, 409); const a = alvo(this.S, await corpo(req, 2e3), c); if (a.erro) return J({ erro: a.erro }, 400);
+    const v = Math.round(a.valor * 100), cli = c.eq ? '' : c.cli, t = Date.now(); if (!v) return J({ erro: 'Confira o valor.' }, 400);
+    const ja = a.k === 'balcao' ? null : this.sql.exec("SELECT id,cod,valor,em FROM pix WHERE st='espera' AND k=? AND r=? AND ab=? AND valor=? AND quem=? AND cli=? AND em>? LIMIT 1", a.k, a.r, a.ab, v, a.quem || '', cli, t - VALE + 5 * 6e4).toArray()[0]; if (ja) return J({ id: ja.id, cod: ja.cod, valor: ja.valor / 100, vence: ja.em + VALE });
+    if (this.segura('mpn' + (c.sid || c.cli), c.eq ? 300 : 12, 6e5) || !c.eq && !this.naMesa(c) && this.segura('mpi' + ip, 30, 6e5)) return J({ erro: 'Muitas tentativas. Aguarde um pouco.' }, 429);
+    const id = sorteia(8), r = await mp(this.env, tk, 'POST', '/v1/payments', cobranca({ valor: v / 100, ref: loja + ':' + id, nome: `${this.S.loja.nome}${a.k === 'mesa' ? ' mesa ' + a.r : a.k === 'pedido' ? ' pedido ' + a.r : ''}`.slice(0, 60), url: `${u.origin}/${loja}/api/pix/aviso`, vence: t + VALE }), id), cod = r.d && r.d.point_of_interaction && r.d.point_of_interaction.transaction_data && r.d.point_of_interaction.transaction_data.qr_code;
+    if (r.st !== 201 && r.st !== 200 || !cod || !r.d.id) { if (r.st === 401 || r.st === 403) this.marcaErroPix(); return J({ erro: 'O Pix automático não respondeu.', manual: 1 }, 502); }
+    this.sql.exec("INSERT INTO pix(id,k,r,ab,valor,quem,cli,mp,cod,em,st,viu) VALUES(?,?,?,?,?,?,?,?,?,?,'espera',0)", id, a.k, a.r, a.ab, v, a.quem || '', cli, String(r.d.id), String(cod).slice(0, 1000), t); this.agenda(); return J({ id, cod, valor: v / 100, vence: t + VALE });
+  }
+  marcaPix(on) { const l = { ...this.S.loja }; if (on) l.pixAuto = 1; else delete l.pixAuto; this.mudar({ ...this.S, loja: l }); }
+  marcaErroPix() { const t = Date.now(); if (t - (this.meta('mpErro') || 0) < 6 * 36e5) return; this.meta('mpErro', t); this.ctx.waitUntil(this.avisar([{ para: 'equipe', titulo: 'Pix automático parou', texto: 'O Mercado Pago recusou o acesso. O dono precisa ligar de novo em Configurações.', tag: 'mperro', v: 'painel' }]).catch(() => { })); }
+  async pixConfere(x) {
+    const tk = this.meta('mpToken'), t = Date.now(); if (!tk) return; this.sql.exec('UPDATE pix SET viu=? WHERE id=?', t, x.id); const r = await mp(this.env, tk, 'GET', '/v1/payments/' + x.mp); if (r.st !== 200) return;
+    if (!valePix(r.d, x, this.meta('loja') + ':' + x.id)) { if (['cancelled', 'rejected'].includes(r.d.status)) this.sql.exec("UPDATE pix SET st='venceu' WHERE id=? AND st='espera'", x.id); return; }
+    // daqui para baixo não há espera: o aviso e a conferência juntos não lançam duas vezes
+    const y = this.sql.exec('SELECT st FROM pix WHERE id=?', x.id).toArray()[0]; if (!y || y.st === 'pago') return; const { estado, avisa } = lanca(this.S, x, t); this.mudar(estado); this.sql.exec("UPDATE pix SET st='pago' WHERE id=?", x.id);
+    if (avisa) this.ctx.waitUntil(this.avisar([{ para: 'equipe', titulo: 'Pix para conferir', texto: avisa.slice(0, 140), tag: 'px' + x.id, v: 'caixa' }]).catch(() => { }));
+  }
+  // se o aviso do Mercado Pago se perder, a loja vai lá conferir sozinha: a cada minuto nos 10 primeiros, depois a cada 5, até uma hora
+  pixProx() { if (!this.meta('mpToken')) return []; this.pixT(); const t = Date.now(); return this.sql.exec("SELECT em,viu FROM pix WHERE st='espera' AND em>? LIMIT 60", t - 36e5).toArray().map(x => Math.max(x.viu || 0, x.em) + (t - x.em < 6e5 ? 6e4 : 3e5)); }
+  async pixPend() { if (!this.meta('mpToken')) return; this.pixT(); const t = Date.now(); this.sql.exec("UPDATE pix SET st='venceu' WHERE st='espera' AND em<=?", t - 36e5); for (const x of this.sql.exec("SELECT * FROM pix WHERE st='espera' ORDER BY viu LIMIT 40").toArray()) if (Math.max(x.viu || 0, x.em) + (t - x.em < 6e5 ? 55e3 : 295e3) <= t) await this.pixConfere(x); }
+
   tem() { return this.existe; }
   aberta() { return !!this.S; }
   vazia() { return this.existe && !this.S && !this.sql.exec('SELECT COUNT(*) n FROM sessao').one().n; }
