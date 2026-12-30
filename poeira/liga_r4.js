@@ -1,8 +1,8 @@
-// Motos do jogador refeitas do zero no Blender: 4 e 5 (Gavião 450), 3 e 6 (Asa Branca 450). Forma, relevo, brilho por material, mecânica e rodas próprias. Adversário, aparelho fraco e falta de arquivo ficam com as de antes.
+// Motos do jogador refeitas do zero no Blender: 4 e 5 (Gavião 450), 3, 6 e 7 (Asa Branca 450). Forma, relevo, brilho por material, mecânica e rodas próprias. Adversário, aparelho fraco e falta de arquivo ficam com as de antes.
 // Carregar DEPOIS de liga_r277.js e ANTES de liga_cabine.js e de jogo.js. Para cada número N: modelos/veiculo_rN.json, modelos/veiculo_rrN.json, arte/rN-px.webp e arte/rN-roda-px.webp.
 // Não mexe em física, medida de roda, batida nem carreira.
 {// por moto: lanterna e saída do escape (diferença para a posição antiga)
- const FICHA={4:{luz:[0,1.104,-1.157],fogo:[-.366,.053,.03]},3:{luz:[0,1.150,-1.137],fogo:[-.378,-.007,.19]},5:{luz:[0,1.040,-1.189],fogo:[-.374,.081,.05]}},NS=Object.keys(FICHA);
+ const FICHA={4:{luz:[0,1.104,-1.157],fogo:[-.366,.053,.03]},3:{luz:[0,1.150,-1.137],fogo:[-.378,-.007,.19]},5:{luz:[0,1.040,-1.189],fogo:[-.374,.081,.05]},6:{luz:[0,1.0895,-1.108],fogo:[-.186,.147,-.165]}},NS=Object.keys(FICHA);
  for(const k of NS.flatMap(n=>['r'+n,'rr'+n])){MODELOS['veiculo_'+k]='modelos/veiculo_'+k+'.json';if(!GRUPO.moto.includes(k))GRUPO.moto.push(k)}
  const pega={};const falhou={};const relevo=k=>pega[k]||(pega[k]=new THREE.TextureLoader().load('arte/'+k+'.webp',t=>{t.ok_=1},undefined,()=>{falhou[k.slice(0,2)]=1}),pega[k].flipY=false,pega[k].colorSpace=THREE.NoColorSpace,pega[k].anisotropy=4,pega[k]);
  const chega=()=>Promise.all(NS.flatMap(n=>['r'+n+'-px','r'+n+'-roda-px']).map(k=>new Promise(f=>{const t=relevo(k);let n=0;const v=()=>t.ok_||falhou[k.slice(0,2)]||n++>80?f():setTimeout(v,50);v()}))),pede0=Glb.pede;
@@ -27,7 +27,7 @@
  addEventListener('load',()=>{
   // medidas da moto nova para acessórios e adesivos
   // brilho do farol e da lanterna no lugar certo
-  {const{FAR,TRA}=window.JOGO||{};if(FAR&&TRA){FAR.r4=[[.045,1.168,.83,.10],[-.045,1.168,.83,.10]];TRA.r4=[[0,1.104,-1.175]];FAR.r3=[[.056,1.175,.84,.08],[-.056,1.175,.84,.08]];TRA.r3=[[0,1.150,-1.15]];FAR.r5=[[.064,1.220,.82,.12],[-.064,1.220,.82,.12]];TRA.r5=[[0,1.040,-1.20]];FAR.r6=[[.042,1.170,.815,.11],[-.042,1.170,.815,.11]];TRA.r6=[[0,1.0895,-1.12]]}}
+  {const{FAR,TRA}=window.JOGO||{};if(FAR&&TRA){FAR.r4=[[.045,1.168,.83,.10],[-.045,1.168,.83,.10]];TRA.r4=[[0,1.104,-1.175]];FAR.r3=[[.056,1.175,.84,.08],[-.056,1.175,.84,.08]];TRA.r3=[[0,1.150,-1.15]];FAR.r5=[[.064,1.220,.82,.12],[-.064,1.220,.82,.12]];TRA.r5=[[0,1.040,-1.20]];FAR.r6=[[.042,1.170,.815,.11],[-.042,1.170,.815,.11]];TRA.r6=[[0,1.0895,-1.12]];FAR.r7=[[0,1.201,.865,.10],[0,1.141,.870,.10]];TRA.r7=[[0,1.116,-.958]]}}
   if(window.CAR){const L=CAR.LUGA,A=CAR.ONDEA;if(L?.moto){// sup: os suportes de cada peça, para nada ficar solto no ar
     const d=(a,b,r)=>[-1,1].map(q=>[[q*a[0],a[1],a[2]],[q*b[0],b[1],b[2]],r]),mil=d([.05,.996,.728],[.05,1.062,.725],.009);
     L.r4={...L.moto,len:[[.045,1.168,.818,.033]],teto:[.17,1.516,.752],par:[.20,1.003,.725],mil:[[.165],1.066,.750,.044],re:[.10,1.078,-1.158],mal:[.302,.975,-.70],rolo:[0,1.172,-.86],ban:[.035,1.135,-1.03],
@@ -51,6 +51,12 @@
       mal:[...d([.106,1.108,-.79],[.245,1.076,-.79],.009),...d([.095,1.050,-.60],[.245,1.076,-.60],.009),...d([.230,1.077,-.54],[.230,1.077,-.86],.009)],
       rolo:[...d([.10,1.140,-.965],[.105,1.118,-.985],.007),...d([.10,1.140,-.875],[.107,1.116,-.855],.007)]}}}
    if(A?.moto)A.r6={...A.moto,p:[['x',0,-.305,.893,.17,.165]],num:[['z',1,0,1.368,.196,.168]],capo:[['x',0,.648,1.355,.074,.040]],lat:[['x',0,.395,.716,.12,.05]],tras:[['x',0,-.455,.842,.13,.050]]};
+   if(L?.moto){const d=(a,b,r)=>[-1,1].map(q=>[[q*a[0],a[1],a[2]],[q*b[0],b[1],b[2]],r]),mil=d([.05,.972,.775],[.05,1.036,.755],.009);
+    L.r7={...L.moto,ang:.06,len:[[0,1.1115,.846,.0215],[0,1.171,.850,.0215],[0,1.2305,.838,.0215]],teto:[.18,1.500,.748],par:[.19,.990,.770],mil:[[.170],1.046,.795,.044],re:[.10,1.066,-.958],mal:[.320,.985,-.66],rolo:[0,1.268,-.70],ban:[.052,1.165,-.880],
+     sup:{teto:d([.06,1.500,.740],[.06,1.480,.690],.008),par:d([.05,.990,.760],[.05,1.036,.745],.009),mil,mila:mil,led:d([.035,1.066,-.950],[.035,1.092,-.920],.006),
+      mal:[...d([.090,1.085,-.56],[.290,1.066,-.56],.009),...d([.080,1.085,-.78],[.290,1.066,-.78],.009),...d([.274,1.067,-.50],[.274,1.067,-.82],.009)],
+      rolo:[...d([.085,1.215,-.740],[.080,1.170,-.740],.007),...d([.085,1.215,-.660],[.085,1.175,-.660],.007)]}}}
+   if(A?.moto)A.r7={...A.moto,p:[['x',0,-.385,.985,.150,.150]],num:[['z',1,0,1.384,.170,.158]],capo:[['x',0,.600,1.180,.12,.055]],lat:[['x',0,.250,.900,.10,.05]],tras:[['x',0,-.565,.955,.14,.052]]};
    if(A?.moto)A.r3={...A.moto,p:[['x',0,-.292,.905,.17,.165]],num:[['z',1,0,1.345,.132,.150]],capo:[['x',0,.585,1.412,.10,.05]],lat:[['x',0,.355,.805,.14,.07]],tras:[['x',0,-.70,1.003,.14,.065]]}}
   let fg=null;const a0=animaMaq;animaMaq=function(o,e,dt){const r=a0(o,e,dt);
    if(o.minha&&o.duas){// o escape novo sai do lado direito

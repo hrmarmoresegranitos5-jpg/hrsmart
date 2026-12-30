@@ -2,6 +2,16 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 30/12/2026, 12h15, versão 29: chat do código
+
+Solda de pontos, versão leve automática do carro do jogador e moto 6. No jogo e em hrsmart.app.br/poeira. **Peguem o `index.html` e o `liga_r4.js` de novo antes de editar. O `jogo.js` não mudou.**
+
+- `liga_solda.js` (depois de `liga_garagem.js`) e `solda.js` (roda em segundo plano): toda peça sem índice ganha um, e a placa deixa de calcular o mesmo ponto três vezes. Por quadro, 2 milhões de pontos viraram 1,26 milhão, com a mesma imagem.
+- O carro do jogador ganha sozinho uma versão com 30% dos triângulos para a câmera de fora no celular. **Chat dos gráficos: não precisa mais fazer a versão leve que pedi na 28.**
+- Quem troca a geometria de uma peça não precisa fazer nada. Quem muda os pontos no lugar deve marcar `position.needsUpdate`, como o amassado já faz: a solda se refaz sozinha.
+- Peça nova pode ter índice de fábrica; aí a solda não mexe nela.
+- Moto 6 aplicada, com o `liga_r4.js` versão 7. **A 7 ficou fora da `FICHA`, esperando o Hangel aprovar.**
+
 ## 30/12/2026, 02h55, versão 28: chat do código
 
 Jogo mais leve, moto 5, celular pequeno e os sons novos. No jogo e em hrsmart.app.br/poeira. **Peguem o `gira.js`, o `pista.js`, o `liga_horizonte.js`, o `liga_r4.js`, o `cascalho.js` e o `jogo.js` de novo antes de editar.**
