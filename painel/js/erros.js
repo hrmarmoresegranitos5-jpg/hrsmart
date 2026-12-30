@@ -21,10 +21,10 @@ export function erros(C) {
     sheet(`${shTop('Erros dos sistemas', l.length ? 'Falhas no aparelho dos clientes' : '')}${S.errosFalha ? `<p class="aviso">Não consegui conferir agora (${esc(S.errosFalha)}).</p>` : ''}
       ${l.length ? l.map(x => `<section class="er"><b>${esc(NOME[x.a] || x.a)}${x.j.length ? ' · ' + esc(x.j.join(', ')) : ''}</b><p>${quer(x)}${x.volta ? ', de novo' : ''}. Última vez ${dh(x.ul)}${x.d.length ? ', no ' + esc(x.d.join(' e no ')) : ''}.</p>
         <details><summary>Ver o detalhe técnico</summary><code>${esc(x.n)}: ${esc(x.m)}<br>${esc(x.f)}:${+x.l}${x.fn ? ' · ' + esc(x.fn) : ''} · v${+x.v}</code></details>
-        <div class="vp-b"><button class="btn sm" data-act="erOk" data-id="${esc(x.id)}">Já foi corrigido</button></div></section>`).join('') + `<div class="sh-foot col"><button class="btn pri" data-act="erClaude">${I.copy}Mandar pro Claude</button></div>` : S.errosFalha ? '' : `<div class="vazio">${I.check || ''}<b>Nenhum erro</b><span>Se um sistema falhar no celular de um cliente, aparece aqui e o seu celular avisa.</span></div>`}`);
+        <div class="vp-b"><button class="btn sm" data-act="erOk" data-id="${esc(x.id)}">Já foi corrigido</button></div></section>`).join('') + `<div class="sh-foot col"><button class="btn pri" data-act="erCopia">${I.copy}Copiar os erros</button></div>` : S.errosFalha ? '' : `<div class="vazio">${I.check || ''}<b>Nenhum erro</b><span>Se um sistema falhar no celular de um cliente, aparece aqui e o seu celular avisa.</span></div>`}`);
   };
   ACT.erVer = async () => { if (!S.erros) await carrega(false); pinta(); };
-  ACT.erClaude = async () => { try { await navigator.clipboard.writeText(texto(S.erros)); toast('Copiado. Cole no Claude', 'ok'); } catch { toast('Não deu para copiar', 'erro'); } };
+  ACT.erCopia = async () => { try { await navigator.clipboard.writeText(texto(S.erros)); toast('Copiado', 'ok'); } catch { toast('Não deu para copiar', 'erro'); } };
   ACT.erOk = async el => { el.disabled = true; try { if (!demo()) await pede('ok', { id: el.dataset.id }); S.erros = S.erros.filter(x => x.id !== el.dataset.id); pinta(); if (S.view === 'inicio') render(); toast('Marcado. Se voltar numa versão nova, avisa de novo', 'ok'); } catch (e) { el.disabled = false; toast('Não deu: ' + (e.message || 'sem conexão'), 'erro'); } };
   return { bloco, carrega };
 }

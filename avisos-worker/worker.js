@@ -289,7 +289,7 @@ function erLimpa(b) {
   const f = t(b.f, /^[\w./-]+$/, 70), n = t(b.n, /^[A-Z][A-Za-z]{2,40}$/, 42); if (!f || !n) return null;
   return { a, n, f, m: t(b.m, /^[\wÀ-ú$ .,:;'()\[\]?\/-]*$/, 140) || 'texto oculto', fn: t(b.fn, /^[\w$.]*$/, 40), l: Math.min(99999, Math.max(0, Math.round(+b.l) || 0)), c: Math.min(999999, Math.max(0, Math.round(+b.c) || 0)), p: t(b.p, /^[\w./: <-]*$/, 420), v: Math.min(99999, Math.max(0, Math.round(+b.v) || 0)), d: ER_APAR.includes(b.d) ? b.d : '', j: String(b.j || '').replace(/[^\wÀ-ú &'.-]/g, '').replace(/\d{5,}/g, '').trim().slice(0, 40) };
 }
-const erTexto = (x, j) => `${ER_APP[x.a]}${j ? ' · ' + j : ''}\nAbra o painel para ver e mandar para o Claude.`;
+const erTexto = (x, j) => `${ER_APP[x.a]}${j ? ' · ' + j : ''}\nAbra o painel para ver.`;
 async function erRecebe(env, b, ip, agora = Date.now()) {
   const x = erLimpa(b); if (!x) throw [400, 'erro'];
   const h = Math.floor(agora / 3600e3), q = erIp.get(ip); if (erIp.size > 2000) erIp.clear(); erIp.set(ip, q?.h === h ? { h, n: q.n + 1 } : { h, n: 1 }); if (q?.h === h && q.n >= 20) throw [429, 'muitos'];
@@ -308,7 +308,7 @@ async function erRecebe(env, b, ip, agora = Date.now()) {
 async function erTodos(env) { const o = []; let cursor; do { const l = await env.AVISOS.list({ prefix: 'er:', cursor }); l.keys.forEach(k => k.metadata && o.push({ id: k.name.slice(3), ...k.metadata })); cursor = l.list_complete ? null : l.cursor; } while (cursor); return o.sort((x, y) => y.ul - x.ul); }
 async function erManha(env) {   // 9h: um aviso só, com o que chegou de madrugada ou passou do teto
   const l = (await erTodos(env)).filter(x => !x.av && !x.r && !(x.j.length === 1 && x.j[0] === 'Demonstração')); if (!l.length) return;
-  const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'aviso', titulo: 'Erro', texto: l.length === 1 ? erTexto(l[0], l[0].j[0]) : `${l.length} erros novos: ${[...new Set(l.map(x => ER_APP[x.a]))].join(', ')}\nAbra o painel para ver e mandar para o Claude.`, ttl: 86400, tag: 'er-manha', url: './#erros' });
+  const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'aviso', titulo: 'Erro', texto: l.length === 1 ? erTexto(l[0], l[0].j[0]) : `${l.length} erros novos: ${[...new Set(l.map(x => ER_APP[x.a]))].join(', ')}\nAbra o painel para ver.`, ttl: 86400, tag: 'er-manha', url: './#erros' });
   if (n) for (const { id, ...m } of l) await env.AVISOS.put('er:' + id, (await env.AVISOS.get('er:' + id)) || '', { expirationTtl: ER_TTL, metadata: { ...m, av: 1 } });
 }
 
@@ -324,7 +324,7 @@ async function pcConfere(env, espera = 6000) {
 }
 async function pcVigia(env, agora = Date.now(), espera) {
   const s = await pcConfere(env, espera), g = JSON.parse(await env.AVISOS.get(PC_K) || '{}'), y = { ...g }, dia = new Date(agora).toISOString().slice(0, 10), hh = t => new Date(t - 3 * 3600e3).toISOString().slice(11, 16), manda = async (titulo, texto, tag) => mandarPara(env, await aparelhosHR(env), { tipo: 'aviso', titulo, texto, ttl: 43200, tag, url: './#erros' });
-  if (!s.ok) { if (!g.caiu || agora - (g.av || 0) > 2 * 3600e3) { if (await manda('Pedido Certo fora do ar', `${g.caiu ? 'Desde ' + hh(g.caiu) + '. ' : ''}As lojas não abrem (${s.porque}). O caixa continua vendendo sem internet.\nAbra o Claude e peça para ver.`, 'pc-fora')) y.av = agora; if (!g.caiu) y.caiu = agora; } }
+  if (!s.ok) { if (!g.caiu || agora - (g.av || 0) > 2 * 3600e3) { if (await manda('Pedido Certo fora do ar', `${g.caiu ? 'Desde ' + hh(g.caiu) + '. ' : ''}As lojas não abrem (${s.porque}). O caixa continua vendendo sem internet.\nPeça a correção.`, 'pc-fora')) y.av = agora; if (!g.caiu) y.caiu = agora; } }
   else {
     if (g.caiu) { await manda('Pedido Certo voltou', `Ficou fora das ${hh(g.caiu)} às ${hh(agora)}.`, 'pc-fora'); delete y.caiu; delete y.av; }
     const p = Math.floor(Math.max(+s.gravacoes || 0, +s.pedidosRede || 0) / (+s.limite || 1e5) * 100), f = env.PC_PAGO ? 0 : p >= 90 ? 90 : p >= 70 ? 70 : 0;   // PC_PAGO: ligar quando a conta for a paga

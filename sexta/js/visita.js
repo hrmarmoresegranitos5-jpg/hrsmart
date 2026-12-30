@@ -83,8 +83,8 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
   async function manda(v) {
     const t = texto(v); let copiou = false; try { await navigator.clipboard.writeText(t); copiou = true; } catch { } let l; try { l = feitas?.l && feitas.ch === doCli(v).map(n => n.id + n.texto).join('|') ? feitas.l : await prepara(v); } catch (e) { console.warn(e); return toast('As fotos não abriram. Copie só o texto', 'erro'); }
     const d = { text: t, ...(l.length ? { files: l } : {}) }; V.mandou = v.id;
-    if (navigator.canShare?.(d)) { try { await navigator.share(d); toast(copiou ? 'Escolha o Claude. O texto também está copiado' : 'Relatório pronto', 'ok'); } catch (e) { if (e.name === 'AbortError') { V.mandou = ''; return; } baixa(l); toast('Baixei as fotos: cole o texto no Claude e anexe', 'ok'); } }
-    else { baixa(l); toast(`${copiou ? 'Texto copiado: cole no Claude' : 'Abra o Claude'}${l.length ? ' e anexe as fotos baixadas' : ''}`, 'ok'); }
+    if (navigator.canShare?.(d)) { try { await navigator.share(d); toast(copiou ? 'Relatório pronto. O texto também está copiado' : 'Relatório pronto', 'ok'); } catch (e) { if (e.name === 'AbortError') { V.mandou = ''; return; } baixa(l); toast(copiou ? 'Texto copiado e fotos baixadas' : 'Fotos baixadas', 'ok'); } }
+    else { baixa(l); toast(`${copiou ? 'Texto copiado' : 'Relatório pronto'}${l.length ? '. As fotos foram baixadas' : ''}`, 'ok'); }
     render();
   }
   const baixa = l => l.forEach(f => { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4); });
@@ -108,7 +108,7 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
         <div class="vis-ac">${window.SextaNativo ? '<p class="mut">Para pôr fotos, abra a Sexta-feira pelo sistema da HR Smart.</p>' : escolheFoto}<button class="btn pri" data-act="vsGuarda">${I.check}Guardar</button></div>${V.q ? '<button class="btn sm ghost" data-act="vsLivre">Voltar para as melhorias</button>' : ''}</section>
       ${m.length ? `<section class="card"><h2>Melhorias</h2>${m.map(linha).join('')}</section>` : ''}
       <section class="card"><h2>Perguntar a ele <small class="mut">${ps.length - falta.length} de ${ps.length}</small></h2>${falta.map(q => `<button class="vis-q" data-act="vsPerg" data-q="${esc(q)}">${esc(q)}</button>`).join('')}${l.filter(n => n.q).map(linha).join('')}</section>
-      ${l.length ? `<section class="card vis-fim"><button class="btn pri full" data-act="vsManda">${I.send}Mandar o relatório pro Claude</button><button class="btn full" data-act="vsCopia">${I.copy}Copiar só o texto</button>${V.mandou === v.id ? `<div class="vis-ok"><p>Chegou no Claude?</p><button class="btn pri" data-act="vsArq">${I.check}Chegou, pode arquivar</button></div>` : ''}</section>` : ''}
+      ${l.length ? `<section class="card vis-fim"><button class="btn pri full" data-act="vsManda">${I.send}Mandar o relatório</button><button class="btn full" data-act="vsCopia">${I.copy}Copiar só o texto</button>${V.mandou === v.id ? `<div class="vis-ok"><p>O relatório chegou?</p><button class="btn pri" data-act="vsArq">${I.check}Chegou, pode arquivar</button></div>` : ''}</section>` : ''}
       ${ant.length ? `<details class="card"><summary>Já mandadas (${ant.length})</summary>${ant.slice(-30).reverse().map(linha).join('')}<button class="btn sm" data-act="vsVolta">Trazer a última visita de volta</button></details>` : ''}</div>`;
   }
   const HR = lojaHR({ DB, demo, toast, I }), numMesas = l => { for (const n of [...l].reverse()) { const m = /mesas/i.test(n.q) ? /^\D{0,20}(\d{1,3})\b/.exec(n.texto) : /\b(?:tem|são|sao|coloc\w+|p[oô]e|p[oô]r|muda\w* para|com)\s+(\d{1,3})\s+mesas\b/i.exec(n.texto); if (m && +m[1] >= 1 && +m[1] <= 200) return +m[1]; } return 0; };
@@ -137,7 +137,7 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
   document.addEventListener('change', e => { if (e.target.matches?.('[data-vis-f]')) { const l = [...e.target.files]; e.target.value = ''; if (l.length) poeFotos(l); } });
   addEventListener('paste', e => { const l = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type)); if (!l.length) return; e.preventDefault(); poeFotos(l); });
   /* ---- por voz ou texto na conversa: responde na hora, sem IA ---- */
-  const cartao = v => { addMsg({ quem: 'sx', html: `<div class="feito"><b class="f-t">${esc(v.nome)}</b><p class="mut">${doCli(v).length} ${doCli(v).length === 1 ? 'anotação' : 'anotações'}</p><div class="conf-b"><button class="btn" data-act="ir" data-v="visita">Ver tudo</button><button class="btn pri" data-act="vsMandaC">Mandar pro Claude</button></div></div>` }); prepara(v).catch(() => { }); };
+  const cartao = v => { addMsg({ quem: 'sx', html: `<div class="feito"><b class="f-t">${esc(v.nome)}</b><p class="mut">${doCli(v).length} ${doCli(v).length === 1 ? 'anotação' : 'anotações'}</p><div class="conf-b"><button class="btn" data-act="ir" data-v="visita">Ver tudo</button><button class="btn pri" data-act="vsMandaC">Mandar o relatório</button></div></div>` }); prepara(v).catch(() => { }); };
   ACT.vsMandaC = () => { const v = atual(); return v ? manda(v) : toast('Escolha o cliente em Visita', 'erro'); };
   const acha = nome => { const c = quemE(nome); if (c.cli && c.certo) return c.cli; const k = sem(nome); return [...clientes(), ...abertos()].find(x => k.length > 2 && sem(x.nome).includes(k)) || null; };
   async function guardaFala(tx0, cli) { if (cli) comeca(cli); const v = atual(); if (!v) { return { fala: 'De qual cliente? Diga: anota no Barão, e a melhoria. Ou escolha em Visita.' }; } const r = await anota(tx0); if (r?.erro) return { fala: r.erro }; pinta(); const n = doCli(v).length; return { fala: `Guardei no ${v.nome}. Já são ${n}.`.replace('Já são 1.', 'É a primeira.') }; }
@@ -150,10 +150,10 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
     return null;
   }
   const FERR = {
-    anotar_melhoria: { d: 'Guarda uma melhoria, problema ou pedido visto na visita a um cliente, para o relatório que vai para o Claude.', p: { texto: 'a melhoria, com as palavras do Hangel', cliente: 'nome do cliente, se ele disser' }, req: ['texto'], f: async ({ texto: x, cliente = '' }) => { const c = cliente ? acha(cliente) : null; if (cliente && !c) return { fala: `Não achei ${cliente} nos clientes. Abra Visita e escolha a loja.` }; return guardaFala(x, c); } },
-    relatorio_da_visita: { d: 'Prepara o relatório das melhorias anotadas na visita (texto e fotos) para mandar ao Claude.', p: { cliente: 'nome do cliente, se ele disser' }, f: ({ cliente = '' }) => relatorio(cliente) },
+    anotar_melhoria: { d: 'Guarda uma melhoria, problema ou pedido visto na visita a um cliente, para o relatório da visita.', p: { texto: 'a melhoria, com as palavras do Hangel', cliente: 'nome do cliente, se ele disser' }, req: ['texto'], f: async ({ texto: x, cliente = '' }) => { const c = cliente ? acha(cliente) : null; if (cliente && !c) return { fala: `Não achei ${cliente} nos clientes. Abra Visita e escolha a loja.` }; return guardaFala(x, c); } },
+    relatorio_da_visita: { d: 'Prepara o relatório das melhorias anotadas na visita (texto e fotos).', p: { cliente: 'nome do cliente, se ele disser' }, f: ({ cliente = '' }) => relatorio(cliente) },
   };
   function abrir(id) { const c = clientes().find(x => x.id === id) || S.clientes.find(x => x.id === id); if (c) { limpa(); comeca(c); } S.view = 'visita'; render(); }
   carrega().then(pinta);
-  return { tela, ACT, FERR, frase, chegou, abrir, atual, digitando, texto: () => texto(atual()), notas: () => notas, prepara: () => prepara(atual()), anota: t => guardaFala(t) };
+  return { nomes: () => [...new Set([atual()?.nome, ...notas.map(n => n.cli?.nome)].filter(Boolean))], tela, ACT, FERR, frase, chegou, abrir, atual, digitando, texto: () => texto(atual()), notas: () => notas, prepara: () => prepara(atual()), anota: t => guardaFala(t) };
 }

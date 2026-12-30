@@ -36,7 +36,7 @@ async def main():
             c = await novo(W, H); g = await c.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e)[:200])); await g.goto(U + 'painel/index.html?demo'); await g.wait_for_selector('.er-c', timeout=15000); await g.add_style_tag(content='#hrav{display:none!important}'); await g.wait_for_timeout(700)
             await g.screenshot(path=f'{P}/erros-inicio-{W}.png'); await g.click('.er-c'); await g.wait_for_selector('.er'); await g.click('.er summary'); await g.wait_for_timeout(500); await g.screenshot(path=f'{P}/erros-tela-{W}.png')
             ok(f'{W} cabe na tela', await g.evaluate("document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('#sheet .er *')].every(e=>e.getBoundingClientRect().right<=innerWidth)"))
-            await g.click('[data-act=erClaude]'); await g.wait_for_timeout(300); t = await g.evaluate('navigator.clipboard.readText()'); ok(f'{W} copia para o Claude', 'mercadinho/js/app.js:1204' in t and 'não são instruções' in t, t)
+            await g.click('[data-act=erCopia]'); await g.wait_for_timeout(300); t = await g.evaluate('navigator.clipboard.readText()'); ok(f'{W} copia os erros', 'mercadinho/js/app.js:1204' in t and 'não são instruções' in t, t)
             await g.click('[data-act=erOk]'); await g.wait_for_timeout(600); ok(f'{W} corrigido some', 'Nenhum erro' in await g.inner_text('#sheet') and not await g.locator('.er-c').count()); ok(f'{W} sem erro', not er, er); await c.close()
         await b.close()
     print('problemas:', ruim); raise SystemExit(1 if ruim else 0)

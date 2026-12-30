@@ -61,7 +61,7 @@ export function conversas(C) {
     for (const m of fila.filter(x => x.t === 'audio' && !x.x)) { if (!vale()) return; const p = $(`#sheet [data-tr="${m.n}"]`); try { m.x = (await pede('transcrever', { c: a.c, n: m.n })).texto; if (p) p.textContent = m.x; } catch (e) { if (p) p.textContent = 'Não virou texto agora. Ouça o áudio.'; } }
   }
   const resumo = () => `Informações que o cliente mandou para montar o sistema.\nCliente: ${A.ficha.nome}\nTipo: ${RO.nome(A.ficha.ramo)}\n\n` + grupos().map(g => `${g.q}:\n${g.l.length ? g.l.map(m => m.t === 'texto' ? m.x : `[${m.nome}]${m.t === 'audio' ? ' ' + (m.x || '(ouvir o áudio)') : ' (arquivo em anexo)'}`).join('\n') : '(não respondeu)'}`).join('\n\n');
-  ACT.cvTexto = async () => { try { await navigator.clipboard.writeText(resumo()); toast(A.msgs.some(m => m.t === 'audio' && !m.x) ? 'Copiado. Ainda há áudio sem texto' : 'Copiado. Cole no Claude com as fotos', 'ok'); } catch { toast('Não deu para copiar', 'erro'); } };
+  ACT.cvTexto = async () => { try { await navigator.clipboard.writeText(resumo()); toast(A.msgs.some(m => m.t === 'audio' && !m.x) ? 'Copiado. Ainda há áudio sem texto' : 'Copiado', 'ok'); } catch { toast('Não deu para copiar', 'erro'); } };
   ACT.cvBaixa = async el => {
     const l = A.msgs.filter(m => m.t !== 'texto'), f = l.filter(m => A.blobs.has(m.n)).map(m => { const b = A.blobs.get(m.n); return new File([b], `${A.ficha.nome} ${m.nome}.${EXT[m.t] || (/webm/.test(b.type) ? 'webm' : /ogg/.test(b.type) ? 'ogg' : 'm4a')}`.replace(/[\\/:*?"<>|]/g, ''), { type: b.type }); });
     if (f.length < l.length) return toast('Espere os arquivos carregarem', 'erro'); el.disabled = true;
