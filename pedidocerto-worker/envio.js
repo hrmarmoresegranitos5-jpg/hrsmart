@@ -2,7 +2,7 @@
 // Antes o servidor refazia a visão inteira de cada celular a cada mudança. Agora anota o que mudou (Diario) e monta só a parte de quem foi afetado.
 // A regra do que cada um pode ver continua em regras.js (visao): teste/envio.js confere, ao acaso, que as duas dão sempre o mesmo resultado.
 import nuvem from '../pedidocerto/nuvem.js';
-import { SO_DONO_VE, IGUAIS, lojaCli, prodCli, meuPedido, filaDe, naFila, notaMedia, liberado, visao } from './regras.js';
+import { SO_DONO_VE, IGUAIS, lojaCli, prodCli, meuPedido, filaDe, naFila, notaMedia, liberado, visao, recibos } from './regras.js';
 const { ch, obj, onde } = nuvem, L = a => Array.isArray(a) ? a : [];
 export const NADA = Symbol.for('hr.nada');
 const PRIV = ['pedidos', 'chamados', 'pagamentos', 'espera', 'fones', 'mesas', 'rascunhos'];
@@ -11,11 +11,12 @@ const PRIV = ['pedidos', 'chamados', 'pagamentos', 'espera', 'fones', 'mesas', '
 export class Indice {
   constructor(S) { this.refaz(S); }
   refaz(S) {
-    this.ped = new Map(); this.pMesa = new Map(); this.pCli = new Map(); this.cMesa = new Map(); this.gMesa = new Map(); this.fila = new Map();
-    for (const p of L(S && S.pedidos)) this.poePed(p); for (const c of L(S && S.chamados)) this.poeEm(this.cMesa, c, !c.ok); for (const p of L(S && S.pagamentos)) this.poeEm(this.gMesa, p, !p.fechado && p.mesa != null);
+    this.ped = new Map(); this.pMesa = new Map(); this.pCli = new Map(); this.cMesa = new Map(); this.gMesa = new Map(); this.rMesa = new Map(); this.fila = new Map();
+    for (const p of L(S && S.pedidos)) this.poePed(p); for (const c of L(S && S.chamados)) this.poeEm(this.cMesa, c, !c.ok); for (const p of L(S && S.pagamentos)) this.poePag(p);
   }
   em(m, k, c, x) { let g = m.get(k); if (x === undefined) { if (g) { g.delete(c); if (!g.size) m.delete(k); } return; } if (!g) m.set(k, g = new Map()); g.set(c, x); }
   poeEm(m, x, vale) { this.em(m, x.mesa, ch(x), vale ? x : undefined); }
+  poePag(p) { this.poeEm(this.gMesa, p, !p.fechado && p.mesa != null); this.poeEm(this.rMesa, p, p.fechado && p.mesa != null && p.quem); }
   tiraPed(c) { const v = this.ped.get(c); if (!v) return; this.ped.delete(c); this.fila.delete(c); if (v.tipo === 'mesa') this.em(this.pMesa, v.mesa, c); if (v.cli) this.em(this.pCli, v.cli, c); }
   poePed(p) {
     const c = ch(p), v = this.ped.get(c); if (v && (v.mesa !== p.mesa || v.cli !== p.cli || v.tipo !== p.tipo)) this.tiraPed(c);
@@ -27,9 +28,9 @@ export class Indice {
       const x = d.m[k], f = d.f.includes(k); if (!x && !f) continue; if (f || !x.s) { this.refaz(S); return; }
       const v = d.velhos[k];
       if (k === 'pedidos') { for (const c of x.d) this.tiraPed(c); for (const p of x.s) this.poePed(p); continue; }
-      const m = k === 'chamados' ? this.cMesa : this.gMesa, vale = k === 'chamados' ? y => !y.ok : y => !y.fechado && y.mesa != null;
-      for (const c of x.d) { const o = v.get(c); if (o !== NADA && o) this.em(m, o.mesa, c); }
-      for (const y of x.s) { const o = v.get(ch(y)); if (o !== NADA && o && o.mesa !== y.mesa) this.em(m, o.mesa, ch(y)); this.poeEm(m, y, vale(y)); }
+      const ms = k === 'chamados' ? [this.cMesa] : [this.gMesa, this.rMesa];
+      for (const c of x.d) { const o = v.get(c); if (o !== NADA && o) for (const m of ms) this.em(m, o.mesa, c); }
+      for (const y of x.s) { const o = v.get(ch(y)); if (o !== NADA && o && o.mesa !== y.mesa) for (const m of ms) this.em(m, o.mesa, ch(y)); if (k === 'chamados') this.poeEm(this.cMesa, y, !y.ok); else this.poePag(y); }
     }
   }
 }
@@ -111,7 +112,7 @@ export function parteCliente(S, t, ix, c, pub, eco) {
   m.chamados = { v: !mesa ? [] : val(ix.cMesa, mesa.n).filter(x => x.tipo !== 'equipe' && x.tipo !== 'nota' && (n != null || x.tipo === 'garcom')) };
   if (mesa) m.espera = { v: L(S.espera).filter(x => x.cli === c.cli && x.mesa === mesa.n).map(meuPedido) }; else f.push('espera');
   if (n != null && c.cli && liberado(S, mesa, c.cli)) m.fone = { v: 1 }; else f.push('fone');
-  m.pagamentos = { v: n == null ? [] : val(ix.gMesa, n) }; m.rascunhos = { v: n != null && obj(S.rascunhos) && S.rascunhos[n] ? { [n]: S.rascunhos[n] } : {} };
+  m.pagamentos = { v: (n == null ? [] : val(ix.gMesa, n)).concat(mesa && c.cli && ix.rMesa.has(mesa.n) ? recibos(val(ix.rMesa, mesa.n), (ix.pCli.get(c.cli) || new Map()).values(), c.cli, mesa.n) : []) }; m.rascunhos = { v: n != null && obj(S.rascunhos) && S.rascunhos[n] ? { [n]: S.rascunhos[n] } : {} };
   return { m, f };
 }
 // depois de um envio do cliente: além do que mudou, devolve o valor certo de tudo o que ele mexeu

@@ -98,7 +98,7 @@ async def m():
           if q=='Keila' and v==0: await g.context.set_offline(True);diga(q,'ficou sem internet');await escolhe(g,1);await tenta(lambda:clica(g,'.cartbar .btn'));c=await g.evaluate("({v:ui.cli.cart.reduce((a,i)=>a+itemTotal(i),0),i:ui.cli.cart.map(i=>i.qtd+'x '+i.nome)})");await tenta(lambda:clica(g,'#mbox button:has-text("Enviar para a cozinha")'));await asyncio.sleep(6);await g.context.set_offline(False);(not await g.evaluate('ui.cli.cart.length')) and c['i'] and ENV.append((q,n,round(c['v'],2),c['i']));diga(q,'voltou a internet')
         # paga a parte dele até não dever mais nada
         if not await g.evaluate('PCBar.eu()'): raise Desiste()   # não pediu nada: não paga a conta dos outros
-        for t in range(110):
+        for t in range(240):
           e=await g.evaluate(f"(()=>{{const m=mesaByN({n});if(m.status==='livre')return 'livre';const r=PCBar.porPessoa(m),x=r&&r.l.find(i=>i.quem===PCBar.eu());return x?x.falta:conta(m).resta}})()")
           if e=='livre' or e<=.009: break
           pend=await g.evaluate(f"S.chamados.some(c=>!c.ok&&c.mesa==={n}&&['pix','conta'].includes(c.tipo)&&c.quem===PCBar.eu())")
@@ -110,7 +110,7 @@ async def m():
           ok_=await tenta(lambda:g.locator('.at-ok').dblclick(timeout=2500)) # dedo nervoso: dois toques
           if jeito=='Pix': await tenta(lambda:g.locator('#pixja').click(timeout=4000))
           diga(q,f'pede para pagar em {jeito}',e);await asyncio.sleep(2)
-        else: ERR.append((q,'não conseguiu pagar'))
+        else: ERR.append((q,'não conseguiu pagar: a equipe da simulação não chegou a tempo'));raise Desiste()   # ainda não pagou: não há comprovante para ver
         await asyncio.sleep(1);cmp=await g.locator('.ct-comp').count();PAGOU.append((q,n,jeito,bool(cmp)));diga(q,'pagou','com comprovante' if cmp else 'SEM comprovante '+str(await g.evaluate(f"[mesaByN({n}).status,pagsMesa(mesaByN({n})).map(p=>[p.quem,p.valor]),LS.getItem('pc_quem'),SS.getItem('pc_meus_pg'),PCContas.comprovante(mesaByN({n})).slice(0,80),$('#app').innerText.length]")))
         if cmp and q=='Bia': await foto(g,'comprovante')
         if cmp and R.random()<.6: v=R.choice([2,4,5,5]);await tenta(lambda:g.locator('.at-nota .stars button').nth(v-1).click(timeout=2000));await asyncio.sleep(.5);await tenta(lambda:clica(g,'.at-nota .at-mot .btn')) if v<4 else None;diga(q,'deu nota',v)

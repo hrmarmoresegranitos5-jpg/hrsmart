@@ -20,6 +20,13 @@ export const prodCli = p => so1(p, ({ custo, ...x }) => x);
 export const naFila = p => !p.fechado && p.itens.some(i => i.status === 'novo' || i.status === 'preparo');
 export const notaMedia = S => { const nt = so1(S.vendas || (S.vendas = []), l => { const v = l.filter(x => x.nota).map(x => x.nota); return { q: v.length, s: v.reduce((a, b) => a + b, 0) }; }); const A = S.arq || {}, q = nt.q + (A.nq || 0); return q ? { m: ((nt.s + (A.ns || 0)) / q).toFixed(1).replace('.', ','), q } : null; };
 export const filaDe = p => so1(p.itens, l => ({ id: p.id, tipo: 'fila', em: p.em, ...(p.agendado ? { agendado: true } : {}), itens: l.filter(i => ['novo', 'preparo'].includes(i.status)).map(i => ({ pid: i.pid, qtd: i.qtd, status: i.status, setor: i.setor, adics: [], tirar: [], nome: '', preco: 0, ...(i.iniEm ? { iniEm: i.iniEm } : {}) })) }));
+// comprovante de quem já pagou: a mesa pode ser liberada com o celular dele apagado. Só o pagamento no nome que este mesmo celular usou ao pedir nesta mesa, até 12 h depois do pedido
+export const meuRecibo = p => so1(p, x => ({ ...x, meu: 1 }));
+export function recibos(pags, peds, cli, n) {
+  if (!cli) return []; const meus = []; for (const p of peds) if (p.cli === cli && p.tipo === 'mesa' && p.mesa === n) meus.push([p.em, new Set(L(p.itens).map(i => i.quem).filter(Boolean))]);
+  const r = []; if (meus.length) for (const x of pags) if (x.fechado && x.mesa === n && x.quem && meus.some(([em, q]) => q.has(x.quem) && x.em >= em && x.em - em < 432e5)) r.push(x);
+  return r.sort((a, b) => a.em - b.em || (String(a.id) < String(b.id) ? -1 : 1)).slice(-6).map(meuRecibo);
+}
 export function visao(S, c) {
   if (!S) return null;
   const r = {}, mesa = c.mesa ? L(S.mesas).find(m => m.codigo === c.mesa) : null;
@@ -36,6 +43,7 @@ export function visao(S, c) {
   r.chamados = !mesa ? [] : L(S.chamados).filter(x => x.mesa === mesa.n && !x.ok && x.tipo !== 'equipe' && x.tipo !== 'nota' && (n != null || x.tipo === 'garcom'));
   if (mesa) { r.espera = L(S.espera).filter(x => x.cli === c.cli && x.mesa === mesa.n).map(meuPedido); if (n != null && c.cli && liberado(S, mesa, c.cli)) r.fone = 1; }
   r.pagamentos = n == null ? [] : L(S.pagamentos).filter(x => x.mesa === n && !x.fechado);
+  if (mesa) r.pagamentos = r.pagamentos.concat(recibos(L(S.pagamentos), L(S.pedidos), c.cli, mesa.n));
   r.rascunhos = n != null && obj(S.rascunhos) && S.rascunhos[n] ? { [n]: S.rascunhos[n] } : {};
   const nt = notaMedia(S); if (nt) r.notaM = nt;
   Object.assign(r, { vendas: [], clientes: {}, registro: [], garcons: [], entregadores: [], cupons: [], reservas: [], assin: [] });

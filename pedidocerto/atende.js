@@ -19,7 +19,7 @@
   function acerta() {
     guardaNotas(); for (const m of S.mesas) if (m.status === 'livre' && m.ofer) delete m.ofer;
     for (const p of S.pagamentos) {   // pagou: alguém passa na mesa e agradece (menos quando foi o próprio garçom que recebeu)
-      if (p.mesa == null || p.fechado || now() - p.em > MINU || S.garcons.some(g => g.nome === p.por)) continue;
+      if (p.mesa == null || p.dev || p.fechado || now() - p.em > MINU || S.garcons.some(g => g.nome === p.por)) continue;
       const id = 'ag' + p.id; if (S.chamados.some(c => c.id === id)) continue;
       S.chamados.forEach(c => { if (!c.ok && c.tipo === 'pagou' && c.mesa === p.mesa && !c.por) c.ok = true; });
       S.chamados.push({ id, mesa: p.mesa, tipo: 'pagou', valor: p.valor, ...(p.quem ? { quem: p.quem } : {}), em: now(), ok: false });
@@ -45,7 +45,7 @@
     const m = mesaByN(t.mesa), c = t.c || {}, q = c.quem ? esc(c.quem) : '';
     if (t.tipo === 'libera') return PCLibera.texto(t);
     if (t.tipo === 'pronto') return { i: I.pronto, t: 'Pedido pronto', s: t.its.map(i => i.qtd + 'x ' + esc(i.nome)).join(', '), l: 'Leve à mesa' };
-    if (t.tipo === 'pagou') { const s = PCContas.sit(m), tudo = s.k === 'paga'; return { i: I.pagou, t: tudo ? 'Pagou tudo' : `${q || 'Alguém'} pagou ${brl(c.valor)}`, s: tudo ? `${brl(s.ct.pago)}${q ? ', por último ' + q : ''}` : `Ainda falta ${brl(s.ct.resta)} na mesa`, l: 'Passe na mesa e agradeça' }; }
+    if (t.tipo === 'pagou') { const s = PCContas.sit(m), tudo = s.k === 'paga'; return { i: I.pagou, t: tudo ? 'Pagou tudo' : `${q || 'Alguém'} pagou ${brl(c.valor)}`, s: tudo ? `${brl(s.ct.pago)}${q ? ', por último ' + q : ''}` : s.k === 'devolve' ? `Pagou a mais. Devolver ${brl(s.ct.devolve)}` : `Ainda falta ${brl(s.ct.resta)} na mesa`, l: 'Passe na mesa e agradeça' }; }
     if (t.tipo === 'equipe') return { i: I.equipe, t: esc(c.motivo || 'Precisa de ajuda') + (c.mesa ? ', ' + esc(mn(c.mesa)) : ''), s: c.mesa ? 'Na ' + esc(mn(c.mesa)) : S.garcons.some(g => g.nome === c.de) ? 'Seu colega pediu ajuda' : 'Está chamando um garçom', l: '' };
     if (t.tipo === 'nota') return { i: I.nota, t: `${q || 'Cliente'} deu nota ${c.nota}`, s: esc(c.motivo || 'Não disse o motivo'), l: 'Converse com eles antes de saírem' };
     if (t.tipo === 'pagando') return { i: I.pix, t: `${q || 'O cliente'} está pagando`, s: `${brl(c.valor)} no Pix, pelo celular`, l: 'Não precisa ir. O aviso chega quando cair' };

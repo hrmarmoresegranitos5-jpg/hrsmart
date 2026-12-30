@@ -711,7 +711,7 @@ body:has(#modal.on) #tour,body:has(.nov-fundo) #tour{opacity:0;pointer-events:no
 .mesl i{animation:mesAcende .3s var(--hr-suave,ease) both;animation-delay:calc(var(--i)*35ms)}@keyframes mesAcende{from{opacity:0;transform:scale(.4)}}
 @media (prefers-reduced-motion:reduce){.faiscas{display:none}.brasa,.chama i,.calc-l li,.sfit.novo,.mesl i{animation:none!important}}
 </style>
-<link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=4"><link rel="stylesheet" href="contas.css?v=3"><link rel="stylesheet" href="atende.css?v=4">
+<link rel="stylesheet" href="finalizar.css?v=4"><link rel="stylesheet" href="mostra.css?v=4"><link rel="stylesheet" href="contas.css?v=4"><link rel="stylesheet" href="atende.css?v=4">
 </head>
 <body>
 <div id="pcCapa" aria-hidden="true"></div>
@@ -1054,7 +1054,7 @@ return{cor:function(x){try{localStorage.setItem('pc_capa',x)}catch(e){}if(!foi)c
 <link rel="stylesheet" href="gestos.css?v=4"><script src="gestos.js?v=4"></script><link rel="stylesheet" href="natal-chave.css?v=1"><script src="natal.js?v=4"></script><script src="natal-chave.js?v=4"></script><link rel="stylesheet" href="botoes.css?v=1"><script src="botoes.js?v=1"></script><script src="cliente.js?v=1"></script><link rel="stylesheet" href="instalar.css?v=2"><script src="instalar.js?v=7"></script>
 <script src="embala.js?v=4"></script><script src="forno.js?v=5"></script><script src="monte.js?v=9"></script>
 <link rel="stylesheet" href="bar.css?v=6"><script src="ramos.js?v=7"></script>
-<script src="nuvem.js?v=21"></script><script src="bar.js?v=12"></script><script src="contas.js?v=7"></script><script src="numero.js?v=2"></script><script src="confere.js?v=1"></script><script src="atende.js?v=12"></script><script src="motoboy.js?v=2"></script><script src="gestao.js?v=1"></script><script src="ensaio.js?v=1"></script><script src="libera.js?v=1"></script><script src="balanca.js?v=1"></script><script src="churrasco.js?v=1"></script><script src="mostra-pizza.js?v=1"></script><script src="mostra.js?v=9"></script>
+<script src="nuvem.js?v=21"></script><script src="bar.js?v=12"></script><script src="contas.js?v=8"></script><script src="numero.js?v=2"></script><script src="confere.js?v=1"></script><script src="atende.js?v=13"></script><script src="motoboy.js?v=2"></script><script src="gestao.js?v=1"></script><script src="ensaio.js?v=1"></script><script src="libera.js?v=1"></script><script src="balanca.js?v=1"></script><script src="churrasco.js?v=1"></script><script src="mostra-pizza.js?v=1"></script><script src="mostra.js?v=9"></script>
 <script>
 /* ===== Pedido Certo — demonstração (HR Smart) =====
    Tudo fica salvo neste navegador. Abra várias janelas (cliente, garçom, cozinha, caixa):
@@ -1287,7 +1287,7 @@ function conta(m){
   const serv=m.serv!==false?sub*S.loja.taxa/100:0;
   const couv=window.PCBar?PCBar.couvert(m):0,total=Math.round((sub+serv+couv)*100)/100;
   const pago=pagsMesa(m).reduce((a,p)=>a+p.valor,0);
-  return {sub,serv,couv,total,pago,resta:Math.max(0,Math.round((total-pago)*100)/100)};
+  return {sub,serv,couv,total,pago,resta:Math.max(0,Math.round((total-pago)*100)/100),devolve:Math.max(0,Math.round((pago-total)*100)/100)};
 }
 /* dia sem abrir: folga (um dia) ou folgas (vários, lidos da conversa do cliente) */
 function ehFolga(d){const n=d.getDay();return n===S.loja.folga||(S.loja.folgas||[]).includes(n);}
@@ -2074,11 +2074,11 @@ function moverMesa(a,b){
 }
 function fecharMesa(n){
   const m=mesaByN(n),ct=conta(m);if(m.status==='livre')return;
-  if(ct.resta>0.009)return toast('Ainda falta receber '+brl(ct.resta));if(trava('fm'+n))return;
+  if(ct.resta>0.009)return toast('Ainda falta receber '+brl(ct.resta));if(ct.devolve>0.009)return PCContas.devolver(n);if(trava('fm'+n))return;
   const peds=pedidosMesa(m),pags=pagsMesa(m);
   if(ct.total>0)S.vendas.push({id:'v'+n+'t'+m.abertaEm,tipo:'mesa',ref:mn(n),em:now(),sub:ct.sub,serv:ct.serv,...(ct.couv?{couv:ct.couv}:{}),total:ct.total,garcom:m.garcom,
     itens:peds.flatMap(p=>p.itens.filter(i=>i.status!=='cancelado').map(i=>({nome:i.nome,qtd:i.qtd,valor:itemTotal(i),opc:juntaAd(i.adics).map(a=>a.nome).join(', ')}))),
-    formas:pags.map(p=>({forma:p.forma,valor:p.valor,...(p.tipo?{tipo:p.tipo,parcelas:p.parcelas||0}:{})}))});
+    formas:pags.map(p=>({forma:p.forma,valor:p.valor,...(p.dev?{dev:1}:{}),...(p.tipo?{tipo:p.tipo,parcelas:p.parcelas||0}:{})}))});
   peds.forEach(p=>p.fechado=true);pags.forEach(p=>p.fechado=true);
   S.chamados.forEach(c=>{if(c.mesa===n)c.ok=true});
   m.status='livre';m.abertaEm=0;m.garcom='';m.serv=true;delete m.couv;delete m.nc;if(ui.gar.mesa===n)ui.gar.quem='';if(S.rascunhos)delete S.rascunhos[n];
@@ -2173,7 +2173,7 @@ function vCaixa(){
   if(sel&&sel[0]==='d'){const p=S.pedidos.find(x=>x.id===+sel.slice(1));if(p&&!p.fechado)det=caixaDel(p);}
   const abas=cozCx()||pdvOn()?abasCx(mesas.length+dels.length):"";
   return `<div class="wrap">${pdvOn()?PCPdv.topo(abas):`<div class="row sp"><h2 style="margin:4px 0">Caixa</h2><span class="row">${CHURR()&&PCServe.on('self')?`<button class="btn acc hr-bt3d" onclick="abrirSelf()">⚖️ Self-service</button>`:''}<button class="btn ${CHURR()&&PCServe.on('self')?'':'acc hr-bt3d'}" onclick="ui.atd={on:true,cart:[],cat:''};render();scrollTo(0,0)">📞 Pedido do WhatsApp</button>${CHURR()?`<button class="btn sm" onclick="SS.removeItem('pc_cxu');render()">Sair (${esc(SS.getItem('pc_cxu')||'')})</button>`:''}${PCNumero.botao('sm')}${impBotao()}<button class="btn sm" onclick="fechamentoDia()">Fechamento do dia</button></span></div>`}${impAviso()}${alertaEstoque()}${dinheiroEntregadores()}${ajuda('caixa',(cozCx()?'Aceite o pedido para ele ir para a cozinha (na TV ou na comanda impressa) e toque em Pronto quando sair. ':'')+'Escolha a mesa ou o delivery, receba '+(PC?'(no Pix, confira o banco)':'(Pix confirma sozinho)')+' e feche. Cancelar item pede o PIN do dono.')}${PCLibera.caixa()}${cozCx()?PCContas.pixParaConferir():''}${pdvOn()?'':abas+(cozCx()?PCAtende.doSetor('Caixa'):'')}${cozCx()&&cxAba()==='pedidos'?comandaCx()+'</div>':`<div class="cols"><div>
-  ${cozCx()?'':(pdvOn()?'':PCAtende.doSetor('Caixa'))+PCContas.pixParaConferir()}<div class="card"><h3>${PCNumero.liga()||PCNumero.abertas().length?'Mesas e comandas abertas':'Mesas ocupadas'}</h3>${mesas.length?mesas.map(m=>{const ct=conta(m);return `<div class="li ${sel==='m'+m.n?'on':''}"${puxa(['Imprimir','pxConta',{n:m.n}])} onclick="ui.cx.sel='m${m.n}';render()"><span><b>${nomeMesa(m)}${PCNumero.nome(m)}</b> ${/falta pagar/.test(PCContas.etiqueta(m))?'':`<span class="mut small">${PCContas.etiqueta(m)}</span>`}</span><span>${brl(ct.resta)}</span></div>`}).join(''):'<p class="mut small">Nenhuma.</p>'}
+  ${cozCx()?'':(pdvOn()?'':PCAtende.doSetor('Caixa'))+PCContas.pixParaConferir()}<div class="card"><h3>${PCNumero.liga()||PCNumero.abertas().length?'Mesas e comandas abertas':'Mesas ocupadas'}</h3>${mesas.length?mesas.map(m=>{const ct=conta(m);return `<div class="li ${sel==='m'+m.n?'on':''}"${puxa(['Imprimir','pxConta',{n:m.n}])} onclick="ui.cx.sel='m${m.n}';render()"><span><b>${nomeMesa(m)}${PCNumero.nome(m)}</b> ${/falta pagar/.test(PCContas.etiqueta(m))?'':`<span class="mut small">${PCContas.etiqueta(m)}</span>`}</span><span>${ct.devolve>0.009?'devolver '+brl(ct.devolve):brl(ct.resta)}</span></div>`}).join(''):'<p class="mut small">Nenhuma.</p>'}
   <div class="row" style="margin-top:6px"><select id="cxab" style="width:auto">${S.mesas.filter(m=>m.status==='livre'&&!m.cmd).map(m=>`<option>${m.n}</option>`).join('')}</select><button class="btn sm" onclick="ui.gar.user='';abrirMesa(+$('#cxab').value)">Abrir mesa</button></div></div>
   <div class="card"><h3>${modOn('entregadores')||dels.some(p=>p.modo==='entrega')?'Delivery e retirada':'Pedidos para buscar'}</h3>${dels.length?dels.map(p=>`<div class="li ${sel==='d'+p.id?'on':''}"${p.modo!=='entrega'||PCMoto.on('papel')?puxa([p.modo==='entrega'?'Motoboy':'Imprimir','pxDel',{pid:p.id}]):''} onclick="ui.cx.sel='d${p.id}';render()"><span><b>#${p.id}</b> ${esc(p.cliente.nome)}<br><span class="mut small">${({recebido:'recebido',producao:'em preparo',pronto:'pronto',saiu:'saiu para entrega',entregue:'entregue'})[etapaDelivery(p)]} · ${p.pago?'pago':'a receber'}</span></span><span>${brl(totDel(p))}</span></div>`).join(''):'<p class="mut small">Nenhum.</p>'}</div>
   </div><div>${det}</div></div></div>`}`;
@@ -2187,13 +2187,13 @@ function caixaMesa(m){
   ${S.loja.taxa>0?`<label class="opt"><input type="checkbox" class="hr-chave3d" ${m.serv!==false?'checked':''} onchange="mesaByN(${m.n}).serv=this.checked;save()"> Serviço ${S.loja.taxa}% (${brl(ct.sub*S.loja.taxa/100)})</label>`:''}
   ${window.PCBar?PCBar.passoCouv(m):''}${ct.couv?PCBar.linhaCouv(m):''}
   ${pags.length?`<div class="tot big"><span>Total</span><span>${brl(ct.total)}</span></div>`:''}
-  ${pags.map(p=>`<div class="tot small" style="color:var(--ok)"><span>${esc(p.tipo?(p.parcelas>1?`Crédito ${p.parcelas}x de ${brl(p.parcela)}`:p.tipo):p.forma)}${p.auto?' (automático)':''} · ${hhmm(p.em)}</span><span>− ${brl(p.valor)}</span></div>`).join('')}
-  <div class="cm-t"><span class="mut">${pags.length?'Falta receber':'Total da conta'}</span><b class="pv-gd">${brl(ct.resta)}</b></div>
+  ${pags.map(p=>p.dev?`<div class="tot small"><span>Devolvido em ${esc(p.forma)} · ${hhmm(p.em)}</span><span>+ ${brl(-p.valor)}</span></div>`:`<div class="tot small" style="color:var(--ok)"><span>${esc(p.tipo?(p.parcelas>1?`Crédito ${p.parcelas}x de ${brl(p.parcela)}`:p.tipo):p.forma)}${p.auto?' (automático)':''} · ${hhmm(p.em)}</span><span>− ${brl(p.valor)}</span></div>`).join('')}
+  <div class="cm-t"><span class="mut">${ct.devolve>0.009?'Devolver ao cliente':pags.length?'Falta receber':'Total da conta'}</span><b class="pv-gd">${brl(ct.devolve>0.009?ct.devolve:ct.resta)}</b></div>
   ${ct.resta>0.009?`<div class="cm-dv"><label class="small mut" for="cxdv">Dividir por</label><input id="cxdv" type="number" min="1" value="${ui.cx.div}" onchange="ui.cx.div=Math.max(1,+this.value||1);render()"><span class="small">${ui.cx.div>1?brl(ct.resta/ui.cx.div)+' cada um':'uma pessoa paga tudo'}</span></div>
   ${PCContas.painel(m,1)}<p id="cxq" class="small" style="margin:8px 0 0"></p>
   <label class="f">Valor a receber agora</label><input id="cxv" data-sel="m${m.n}" max="${ct.resta.toFixed(2)}" oninput="this.dataset.mexeu=1;ui.cx.quem='';$('#cxq').textContent=''" type="number" step="0.01" value="${(ui.cx.div>1?Math.ceil(ct.resta/ui.cx.div*100)/100:ct.resta).toFixed(2)}">
-  <div class="pv-fs cm-f">${[['Dinheiro','Dinheiro',`cxReceber('m',${m.n},'Dinheiro')`],['Pix','Pix na mesa',`cxPix('m',${m.n})`],['Cartão','Cartão',`cxReceber('m',${m.n},'Cartão')`]].map(([k,t,f])=>`<button onclick="${f}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICP[k]}</svg>${t}</button>`).join('')}</div>`:''}
-  <div class="row" style="margin-top:10px"><button class="btn grow" onclick="impConta(${m.n})">Imprimir conta</button><button class="btn ok hr-bt3d grow" ${ct.resta>0.009?'disabled':''} onclick="fecharMesa(${m.n})">Fechar e liberar mesa</button></div></div></div>`;
+  <div class="pv-fs cm-f">${[['Dinheiro','Dinheiro',`cxReceber('m',${m.n},'Dinheiro')`],['Pix','Pix na mesa',`cxPix('m',${m.n})`],['Cartão','Cartão',`cxReceber('m',${m.n},'Cartão')`]].map(([k,t,f])=>`<button onclick="${f}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICP[k]}</svg>${t}</button>`).join('')}</div>`:ct.devolve>0.009?PCContas.painel(m,1):''}
+  <div class="row" style="margin-top:10px"><button class="btn grow" onclick="impConta(${m.n})">Imprimir conta</button><button class="btn ok hr-bt3d grow" ${ct.resta>0.009?'disabled':''} onclick="fecharMesa(${m.n})">${ct.devolve>0.009?`Devolver ${brl(ct.devolve)}`:'Fechar e liberar mesa'}</button></div></div></div>`;
 }
 function caixaDel(p){
   const e=etapaDelivery(p),total=totDel(p),c=p.cliente;
@@ -3098,7 +3098,7 @@ let pcInst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pc
 function instalarApp(){if(window.HRInstalar&&HRInstalar.celular)return HRInstalar.abre({nome:window.MARCA_LOJA||'Pedido Certo',sub:'Aplicativo da equipe'});if(pcInst){pcInst.prompt();pcInst=null;return;}modal(`<h3>Colocar na tela inicial</h3><ol><li>Toque nos <b>⋮</b> do Chrome, no canto de cima.</li><li>Toque em <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone <b>Pedido Certo</b> aparece com os seus apps.</li></ol><p class="mut small">No iPhone: botão Compartilhar › Adicionar à Tela de Início.</p>`);}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!(PC&&PC.nuvem))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="marca-pc.js?v=8"></script><script src="caixa.js?v=3"></script><script src="pdv.js?v=119"></script><script src="guia.js?v=1"></script><script src="atendente.js?v=2"></script><script src="padrao-hr.js?v=7"></script><script src="atualizar.js?v=5"></script>
+<script src="marca-pc.js?v=8"></script><script src="caixa.js?v=4"></script><script src="pdv.js?v=119"></script><script src="guia.js?v=1"></script><script src="atendente.js?v=2"></script><script src="padrao-hr.js?v=7"></script><script src="atualizar.js?v=5"></script>
 <script>/* abertura com o tema da loja (Padrão HR 68): cópia de kit/abertura; o cardápio do cliente não baixa */if(!SO_CARDAPIO)document.write('<link rel="stylesheet" href="abertura/abertura.css?v=70"><link rel="stylesheet" href="abertura/suave.css?v=70"><link rel="stylesheet" href="abertura/viva.css?v=75"><link rel="stylesheet" href="abertura/detalhes.css?v=4"><script src="abertura/som.js?v=4"><\/script><script src="abertura/temas.js?v=1"><\/script><script src="abertura/temas-loja.js?v=1"><\/script><script src="abertura/viva.js?v=78"><\/script><script src="abertura/detalhes.js?v=4"><\/script>');</script>
 <script>/* ===== Sistema no Padrão HR (21/12): menu das pessoas com ícones (53), abertura da marca (55), sem cara de IA (57), demonstração pronta ===== */
 (function(){
