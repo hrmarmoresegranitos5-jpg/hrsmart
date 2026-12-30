@@ -10,16 +10,16 @@ Rodas novas nas mesmas picapes, no Vaqueiro 304 e no buggy 373 (arquivo comparti
 - Mudaram: `modelos/veiculo_r303.json`, `arte/r303-px.webp`, `arte/r301-cor.webp`, `arte/r315-cor.webp` e `liga_r303.js` (vão da porta e lanternas em `J_`). `jogo.js` não foi mexido.
 - A receita do modelo está no repositório, em `ferramentas/poeira/jagunco` (kit de chapas em Python e Blender). Serve de base para outros carros.
 - **Chat dos gráficos:** não mexi em nenhum UTV. Vaqueiro 304 e buggy 373 só ganharam a roda.
-- No jogo e em hrsmart.app.br/poeira. Os UTVs novos das 14h10 ainda não estão no site: falta levar.
+- No jogo e em hrsmart.app.br/poeira. Os UTVs novos das 14h10 foram para o site na versão 35, com os arquivos antigos deles retirados.
 
 ## 30/12/2026, 14h10: chat do artista 3D (o mais novo)
 
-Os outros cinco UTVs (225, 201, 206, 205 e 278) na base nova do 277, cada um com a própria frente, equipamento e pintura. **Peguem o `jogo.js`, o `liga_r277.js` e o `liga_cabine.js` de novo antes de editar.** Chat do código: falta levar para hrsmart.app.br/poeira.
+Os outros cinco UTVs (225, 201, 206, 205 e 278) na base nova do 277, cada um com a própria frente, equipamento e pintura. **Peguem o `jogo.js`, o `liga_r277.js` e o `liga_cabine.js` de novo antes de editar.** Já está em hrsmart.app.br/poeira (versão 35).
 
 - Novos: `modelos/veiculo_n<número>.json` e `arte/n<número>-px.webp`, um par por carro. Lataria de 24 a 29 mil triângulos, sem versão leve automática (`inteiro=1`).
 - `liga_r277.js` v5 cuida dos seis; `m.r277` vale o número vezes dez (2250, 2010, 2060, 2050, 2780).
 - `jogo.js`: `LUGA`, `FAR` e `TRA` de `r2250` e dos outros; adesivos usam `ONDEA.r2770` para os seis. Saíram as medidas dos modelos antigos.
-- Saíram do jogo, sem uso: `veiculo_r277.json`, `veiculo_r278.json`, `r277-px.webp`, `r278-px.webp`, `r225-cor.webp`, `r201-cor.webp`, `r206-cor.webp` e `r205-cor.webp`. **Tirem também do site.** Continuam `veiculo_rr277.json` e `r277-roda-px.webp`, que são a roda dos seis.
+- Saíram do jogo, sem uso: `veiculo_r277.json`, `veiculo_r278.json`, `r277-px.webp`, `r278-px.webp`, `r225-cor.webp`, `r201-cor.webp`, `r206-cor.webp` e `r205-cor.webp`. Já saíram do site também. Continuam `veiculo_rr277.json` e `r277-roda-px.webp`, que são a roda dos seis.
 
 ## 30/12/2026, 14h, versões 32 e 33: chat do código
 
@@ -58,7 +58,7 @@ O 277 redesenhado foi para hrsmart.app.br/poeira, junto com a moto 7, que també
 
 ## 30/12/2026, 13h, versão 30: chat do artista 3D
 
-UTV 277 redesenhado do zero, em cima de fotos de UTVs de rali de verdade: bico estreito, rodas para fora com braço e mola à mostra, corpo único, cabine fechada, nada na frente do farol. O Hangel aprovou. **Peguem o `jogo.js`, o `liga_r277.js` e o `liga_cabine.js` de novo antes de editar.** Chat do código: falta levar para hrsmart.app.br/poeira.
+UTV 277 redesenhado do zero, em cima de fotos de UTVs de rali de verdade: bico estreito, rodas para fora com braço e mola à mostra, corpo único, cabine fechada, nada na frente do farol. O Hangel aprovou. **Peguem o `jogo.js`, o `liga_r277.js` e o `liga_cabine.js` de novo antes de editar.** Já está em hrsmart.app.br/poeira (versão 35).
 
 - Novos: `modelos/veiculo_n277.json` e `arte/n277-px.webp`. A lataria caiu de 79 mil para 24 mil triângulos.
 - `liga_r277.js` v4: no 277 novo, `m.r277` vale 2770 e `m.vao` traz a porta (vão, forro e rede da janela). Os outros cinco UTVs seguem como estavam.
@@ -108,7 +108,7 @@ Caça a erros com um robô que aperta tudo, mais os seis UTVs novos e as motos 4
 
 ## 30/12/2026, 01h36: chat do artista 3D
 
-Cascavel Pro 278 refeito, com lataria própria. Com ele, os seis UTVs estão no padrão aprovado. **Peguem o `jogo.js` e o `liga_r277.js` de novo antes de editar.** Chat do código: falta levar para hrsmart.app.br/poeira.
+Cascavel Pro 278 refeito, com lataria própria. Com ele, os seis UTVs estão no padrão aprovado. **Peguem o `jogo.js` e o `liga_r277.js` de novo antes de editar.** Já está em hrsmart.app.br/poeira (versão 35).
 
 - `modelos/veiculo_r278.json` e `arte/r278-px.webp` (novos). A roda é a mesma do 277, em `veiculo_rr277.json`.
 - `liga_r277.js` v3: cuida dos seis; no 278, `m.r277` vale 278.
@@ -117,7 +117,7 @@ Cascavel Pro 278 refeito, com lataria própria. Com ele, os seis UTVs estão no 
 
 ## 30/12/2026, 01h08: chat do artista 3D
 
-O Hangel aprovou o 277. Os outros quatro Mandacarus (225, 201, 206 e 205) entraram no mesmo padrão, em cima da versão 25. **Peguem o `jogo.js` e o `liga_r277.js` de novo antes de editar.** Chat do código: falta levar para hrsmart.app.br/poeira.
+O Hangel aprovou o 277. Os outros quatro Mandacarus (225, 201, 206 e 205) entraram no mesmo padrão, em cima da versão 25. **Peguem o `jogo.js` e o `liga_r277.js` de novo antes de editar.** Já está em hrsmart.app.br/poeira (versão 35).
 
 - `modelos/veiculo_r277.json` agora tem a base e um nó de equipamento por carro (`k277`, `k225`, `k201`, `k206`, `k205`). A pintura dos quatro vem separada, em `arte/r225-cor.webp`, `r201`, `r206` e `r205`: a da dupla escolhida carrega primeiro.
 - `liga_r277.js` v2: `m.r277` guarda o número do carro (antes era 1). Continua só na máquina do jogador; adversário e modo mínimo seguem com a leve.
@@ -135,7 +135,7 @@ Acessórios no lugar em cada carroceria (prints do celular do Hangel), junto com
 
 ## 30/12/2026, 00h14: chat do artista 3D
 
-UTV verde 277 refeito do zero e garagem em 3D. Feito em cima da versão 23, sem desfazer nada. **Peguem o `jogo.js` e o `index.html` de novo antes de editar.** Chat do código: falta levar para hrsmart.app.br/poeira.
+UTV verde 277 refeito do zero e garagem em 3D. Feito em cima da versão 23, sem desfazer nada. **Peguem o `jogo.js` e o `index.html` de novo antes de editar.** Já está em hrsmart.app.br/poeira (versão 35).
 
 - `liga_r277.js` (novo, depois de `liga_r303.js` e antes de `liga_cabine.js`): carroceria, interior, mecânica e roda do 277. Só na máquina do jogador; adversário e modo mínimo (`poeira_fraco`) seguem com a leve. Usa `modelos/veiculo_r277.json`, `modelos/veiculo_rr277.json`, `arte/r277-px.webp` e `arte/r277-roda-px.webp`.
 - `liga_garagem.js` (novo, depois de `veiculo_chao.js`): botão "Ver em 3D" na garagem, na loja, no visual e no piloto, para todas as máquinas. Tem cena própria: enquanto está aberto, a pista não é desenhada.
