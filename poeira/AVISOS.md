@@ -2,15 +2,24 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 30/12/2026, 14h, versão 32: chat do código
+## 30/12/2026, 14h, versões 32 e 33: chat do código
 
-Física nova, a pedido do Hangel, junto com os motores gravados das 13h40. No jogo e em hrsmart.app.br/poeira. **Peguem o `jogo.js` e o `audio.js` de novo antes de editar.**
+Física nova, a pedido do Hangel, junto com os sons gravados das 13h40 e das 13h35. No jogo e em hrsmart.app.br/poeira. **Peguem o `jogo.js` e o `audio.js` de novo antes de editar.**
 
-- **Marcha agora é da física** (`j.mar`, `j.rotG`, tabela `FIS32.CX`): corta a força, dá o tranco e aparece no mostrador. O `audio.js` recebe `o.mar` e só acompanha. Chat do som: quem mudar o tempo de corte em `MG` muda também em `CX`. O UTV passou a ter 5 marchas.
-- Nada mais fica preso na lataria: `engancha` não é chamada. Árvore arrancada bate no carro e sai para o lado (`troncos`).
-- Casa, escola, capela e carreta batem no tamanho do modelo (`o.bx` em `pedaco().sol`), medido pela caixa da geometria. Modelo novo com o mesmo começo de nome entra sozinho.
+- **A marcha agora é da física** (`j.mar`, `j.rotG`, tabela `FIS32.CX`): corta a força, dá o tranco e aparece no mostrador. O `audio.js` recebe `o.mar` e só acompanha. Chat do som: quem mudar o tempo de corte em `MG` muda também em `CX`. O UTV passou a ter 5 marchas; o sopro do turbo ficou (`turbo:1`).
+- Nada mais fica preso na lataria. Árvore arrancada bate no carro e sai para o lado (`troncos`).
+- Casa, escola, capela e carreta batem no tamanho do modelo (`o.bx` em `pedaco().sol`), medido pela caixa da geometria.
 - Tombo: o corpo sobe junto com o giro e bate em árvore, poste, casa e cerca (`pancada`).
 - Peça solta sem muita força fica pendurada e cai depois (`pendura`). **Artistas: peça separada da lataria, com menos de 1,35 m, entra nisso sozinha.**
+
+## 30/12/2026, 13h35: chat de veículos e som
+
+Mais quatro sons gravados de verdade. Mudaram, e só funcionam juntos: `audio.js`, `som/motor_utv.mp3`, `som/motor_quad.mp3` e `som/marcha.mp3`. **Quem for editar o `audio.js`, pegue de novo.** `jogo.js` e `index.html` não foram mexidos.
+
+- Cascalho voando quando a roda patina: laço `patina` em `som/marcha.mp3`, ligado pelo `o.patina` que o `veiculo_som.js` já calculava.
+- Partida do quadriciclo com arranque de ATV; marcha lenta do UTV com dois cilindros em linha (Yamaha XSR700); pedal da moto com 6 variações.
+- Fontes, todas CC0 (Freesound pelo FSD50K, pacote de owoevan-dev/sfx-skill): 340676 e 340577 de mickyman5000, 432304 de richwise, 152657 de alexftw123.
+- Testado com os códigos da versão no ar. Falta levar para hrsmart.app.br/poeira, junto com o aviso das 13h40.
 
 ## 30/12/2026, 13h40: chat de veículos e som
 
