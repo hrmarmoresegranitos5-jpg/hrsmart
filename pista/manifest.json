@@ -41,21 +41,21 @@
    "sizes": "585x1170",
    "type": "image/jpeg",
    "form_factor": "narrow",
-   "label": "A abertura"
+   "label": "Na linha de tiro"
   },
   {
    "src": "../kit/telas/pista-c2.jpg",
    "sizes": "585x1170",
    "type": "image/jpeg",
    "form_factor": "narrow",
-   "label": "A tela inicial"
+   "label": "Mirando no alvo"
   },
   {
    "src": "../kit/telas/pista-n1.jpg",
    "sizes": "1280x720",
    "type": "image/jpeg",
    "form_factor": "wide",
-   "label": "A tela inicial"
+   "label": "Mirando no alvo"
   }
  ]
 }
