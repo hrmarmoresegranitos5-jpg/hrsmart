@@ -2,7 +2,7 @@
 // Carregar DEPOIS de liga_r277.js e ANTES de liga_cabine.js e de jogo.js. Para cada número N: modelos/veiculo_rN.json, modelos/veiculo_rrN.json, arte/rN-px.webp e arte/rN-roda-px.webp.
 // Não mexe em física, medida de roda, batida nem carreira.
 {// por moto: lanterna e saída do escape (diferença para a posição antiga)
- const FICHA={4:{luz:[0,1.104,-1.157],fogo:[-.366,.053,.03]},3:{luz:[0,1.150,-1.137],fogo:[-.378,-.007,.19]},5:{luz:[0,1.040,-1.189],fogo:[-.374,.081,.05]},6:{luz:[0,1.0895,-1.108],fogo:[-.186,.147,-.165]}},NS=Object.keys(FICHA);
+ const FICHA={4:{luz:[0,1.104,-1.157],fogo:[-.366,.053,.03]},3:{luz:[0,1.150,-1.137],fogo:[-.378,-.007,.19]},5:{luz:[0,1.040,-1.189],fogo:[-.374,.081,.05]},6:{luz:[0,1.0895,-1.108],fogo:[-.186,.147,-.165]},7:{luz:[0,1.116,-.946],fogo:[-.363,-.016,.03]}},NS=Object.keys(FICHA);
  for(const k of NS.flatMap(n=>['r'+n,'rr'+n])){MODELOS['veiculo_'+k]='modelos/veiculo_'+k+'.json';if(!GRUPO.moto.includes(k))GRUPO.moto.push(k)}
  const pega={};const falhou={};const relevo=k=>pega[k]||(pega[k]=new THREE.TextureLoader().load('arte/'+k+'.webp',t=>{t.ok_=1},undefined,()=>{falhou[k.slice(0,2)]=1}),pega[k].flipY=false,pega[k].colorSpace=THREE.NoColorSpace,pega[k].anisotropy=4,pega[k]);
  const chega=()=>Promise.all(NS.flatMap(n=>['r'+n+'-px','r'+n+'-roda-px']).map(k=>new Promise(f=>{const t=relevo(k);let n=0;const v=()=>t.ok_||falhou[k.slice(0,2)]||n++>80?f():setTimeout(v,50);v()}))),pede0=Glb.pede;

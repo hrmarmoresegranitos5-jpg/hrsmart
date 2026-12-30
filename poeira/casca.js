@@ -1,5 +1,5 @@
 // Sertão Bruto Rally como aplicativo: guarda no celular, atualiza sozinho parado no menu, botão voltar, pausa ao sair e tela acesa na corrida.
-(()=>{const V=29,$=i=>document.getElementById(i),ve=e=>e&&!e.hidden&&e.checkVisibility?.()!==false,J=()=>window.JOGO,md=m=>matchMedia(`(display-mode:${m})`).matches,noApp=md('standalone')||md('fullscreen')||navigator.standalone===true;
+(()=>{const V=30,$=i=>document.getElementById(i),ve=e=>e&&!e.hidden&&e.checkVisibility?.()!==false,J=()=>window.JOGO,md=m=>matchMedia(`(display-mode:${m})`).matches,noApp=md('standalone')||md('fullscreen')||navigator.standalone===true;
 // ---------- Sair e voltar ----------
 let trava=null;const acesa=async()=>{try{if(J()?.est=='corrida'&&!document.hidden){if(!trava||trava.released)trava=await navigator.wakeLock?.request('screen')}else{trava?.release();trava=null}}catch(e){}};
 const pausar=()=>{if(J()?.est=='corrida'&&!ve($('pausa')))$('bPausa')?.click()};

@@ -2897,6 +2897,7 @@ const R$=v=>'R$ '+Math.round(v).toLocaleString('pt-BR'),sv=(d,c='')=>`<svg class
 const LOJA_={
  m1:{s:3,n:'Asa Branca 450',a:'2014, usada',p:42000,f:[.93,.86,.95,.9],t:'Rodada, mas honesta. Boa para começar.'},
  m2:{s:1,n:'Asa Branca 450',a:'zero',p:72000,f:[.98,.95,1,1],t:'Leve e fácil de levar na areia.'},
+ m5:{s:2,n:'Asa Branca 450',a:'preparada',p:92000,f:[1.02,1,.99,.97],t:'Corre muito na piçarra. No buraco, pede cuidado.'},
  m3:{s:4,n:'Gavião 450',a:'preparada',p:108000,f:[1,1,1.02,1.05],t:'Suspensão longa, aguenta duna.'},
  m4:{s:0,n:'Gavião 450 Fábrica',a:'de equipe',p:185000,f:[1.05,1.08,1.05,1.15],t:'A moto que ganha rali.'},
  q1:{s:7,n:'Teiú 700',a:'2013, usado',p:49000,f:[.94,.87,.96,.95],t:'Quatro rodas pelo preço de uma moto.'},
@@ -3016,7 +3017,7 @@ $('oficina').insertAdjacentHTML('afterend',['cHub','cLoja','cGar','cPre','cVis',
 const topo=(v)=>`<div class="cT">${v?`<button class="bk" data-v="${v}">Voltar</button>`:''}<button class="cS" data-x="1" aria-label="Ver extrato"><small>Semana ${D.sem}</small>${R$(D.din)}</button></div>`,liga=(e,t)=>{const x=e.querySelector('[data-x]');if(x)x.onclick=extrato;for(const b of e.querySelectorAll('[data-v]'))b.onclick=()=>{b.dataset.v=='inicio'?inicio():abre_(b.dataset.v)}};
 const poeSel=s=>{if(sel==s&&vit&&est=='menu')return;sel=s;cat=PILOTOS[s].cat;vitrine()},minha=()=>{if(maq())poeSel(LOJA_[maq().k].s)};
 function abre_(t,x){D.maqs.forEach(arr);ligaSom();if(PAGA&&t!='cPre'){PAGA=null;$('fim').classList.remove('car');$('fDeNovo').textContent='Correr de novo'}if(est!='menu'&&t!='cPre'){sel=maq()?LOJA_[maq().k].s:sel;vitrine()}tela_(t);({cHub:hub,cLoja:loja,cGar:gara,cVis:visual_v,cPil:pil_v})[t]?.(x);$(t).querySelector('.cP')&&($(t).querySelector('.cP').scrollTop=0)}
-const conf=(b,f)=>{b.onclick=()=>{if(b.dataset.c){f();return}b.dataset.c=1;const t=b.innerHTML;b.textContent='Toque de novo para confirmar';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.innerHTML=t}},2800)}};
+const conf=(b,f)=>{b.onclick=()=>{if(b.dataset.c){delete b.dataset.c;f();return}b.dataset.c=1;const t=b.innerHTML;b.textContent='Toque de novo para confirmar';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.innerHTML=t}},2800)}};
 // ---- calendário
 const linhaE=o=>{const tem=temCat(o.cat),t=o.camp?`${o.et.length} etapas, ${CLA[o.cl].n}`:`${ondeT(o.t)}, ${kmT(o.t)} km, ${CLA[o.cl].n}${o.nt?', à noite':''}`,f=o.ate-D.sem;return`<button class="ce ${o.camp?'k':''} ${tem?'':'nao'}" data-e="${o.id}">${sv(o.camp?'<path d="M9 4h14v9a7 7 0 0 1-14 0zM9 7H4c0 5 2 7 5 7M23 7h5c0 5-2 7-5 7M16 20v5M10 28h12"/>':ICC[o.cat])}<span><strong>${o.n}</strong>${o.camp?'Campeonato de '+NOMC[o.cat]+', ':''}${t}</span><span><em>${R$(o.pr)}</em><i>${!tem?'Precisa de '+NOMC[o.cat]:o.pago?'Inscrição paga':f<=0?'Última semana':o.ins?`Inscrição ${R$(o.ins)}`:'De graça'}</i></span></button>`};
 function hub(){if(maq()&&D.din<CLA[0].i*1.6){sorteia();salva()}minha();const e=$('cHub'),m=maq(),k=D.camp;if(!m)return abre_('cLoja');

@@ -2,6 +2,13 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 30/12/2026, 12h33, versão 30: chat do código
+
+Moto 7 no jogo e à venda na loja da carreira (`m5`, R$ 92.000). No jogo e em hrsmart.app.br/poeira. **Peguem o `jogo.js` e o `liga_r4.js` de novo antes de editar.**
+
+- As cinco motos novas estão todas dentro; o `liga_r4.js` é igual ao da página de regras.
+- Toque triplo no botão de comprar comprava duas vezes e deixava o dinheiro negativo. Corrigido em `conf`.
+
 ## 30/12/2026, 12h15, versão 29: chat do código
 
 Solda de pontos, versão leve automática do carro do jogador e moto 6. No jogo e em hrsmart.app.br/poeira. **Peguem o `index.html` e o `liga_r4.js` de novo antes de editar. O `jogo.js` não mudou.**
