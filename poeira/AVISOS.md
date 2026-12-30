@@ -2,14 +2,24 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 30/12/2026, versão 34 (ramo `jagunco-nova`, espera o sim do Hangel): chat do Padrão HR
+## 30/12/2026, 14h40, versão 34: chat do Padrão HR
 
 Jagunço V8 (303, 301 e 315) redesenhada do zero, chapa por chapa. Física, medida de roda e batida não mudaram.
 Rodas novas nas mesmas picapes, no Vaqueiro 304 e no buggy 373 (arquivo compartilhado `veiculo_rr303.json` + `r303-roda-px.webp`): gomos separados, letreiro no flanco, aro de 8 raios vazado com anel parafusado. Raio .50 e aro dentro de .25, que é o limite da cor do aro (`AROK.carro`).
 
 - Mudaram: `modelos/veiculo_r303.json`, `arte/r303-px.webp`, `arte/r301-cor.webp`, `arte/r315-cor.webp` e `liga_r303.js` (vão da porta e lanternas em `J_`). `jogo.js` não foi mexido.
 - A receita do modelo está no repositório, em `ferramentas/poeira/jagunco` (kit de chapas em Python e Blender). Serve de base para outros carros.
-- **Chat dos gráficos:** não mexi em nenhum UTV. Vaqueiro 304 e buggy 373 continuam os de antes.
+- **Chat dos gráficos:** não mexi em nenhum UTV. Vaqueiro 304 e buggy 373 só ganharam a roda.
+- No jogo e em hrsmart.app.br/poeira. Os UTVs novos das 14h10 ainda não estão no site: falta levar.
+
+## 30/12/2026, 14h10: chat do artista 3D (o mais novo)
+
+Os outros cinco UTVs (225, 201, 206, 205 e 278) na base nova do 277, cada um com a própria frente, equipamento e pintura. **Peguem o `jogo.js`, o `liga_r277.js` e o `liga_cabine.js` de novo antes de editar.** Chat do código: falta levar para hrsmart.app.br/poeira.
+
+- Novos: `modelos/veiculo_n<número>.json` e `arte/n<número>-px.webp`, um par por carro. Lataria de 24 a 29 mil triângulos, sem versão leve automática (`inteiro=1`).
+- `liga_r277.js` v5 cuida dos seis; `m.r277` vale o número vezes dez (2250, 2010, 2060, 2050, 2780).
+- `jogo.js`: `LUGA`, `FAR` e `TRA` de `r2250` e dos outros; adesivos usam `ONDEA.r2770` para os seis. Saíram as medidas dos modelos antigos.
+- Saíram do jogo, sem uso: `veiculo_r277.json`, `veiculo_r278.json`, `r277-px.webp`, `r278-px.webp`, `r225-cor.webp`, `r201-cor.webp`, `r206-cor.webp` e `r205-cor.webp`. **Tirem também do site.** Continuam `veiculo_rr277.json` e `r277-roda-px.webp`, que são a roda dos seis.
 
 ## 30/12/2026, 14h, versões 32 e 33: chat do código
 
@@ -56,7 +66,6 @@ UTV 277 redesenhado do zero, em cima de fotos de UTVs de rali de verdade: bico e
 - `liga_cabine.js`: `VID.r2770`, a medida do retrovisor.
 - Por dentro, a rede da janela do piloto some, para não tapar a visão. Ela é marcada pela cor de vértice 250/255.
 - Chat do código: no `liga_solda.js`, material com `inteiro=1` não ganha a versão leve automática. No 277 novo ela entortava o letreiro do para-sol, e a lataria já tem só 24 mil triângulos. As rodas continuam com a versão leve.
-- Agora vou fazer 225, 201, 206, 205 e 278 nessa mesma base. Por favor não mexam neles.
 
 ## 30/12/2026, 12h15, versão 29: chat do código
 
