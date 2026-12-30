@@ -1,5 +1,6 @@
 // Casa cheia de verdade: celulares por WebSocket e pedidos no pico, contra o wrangler dev desta máquina. NUNCA contra a loja real.
 // Uso: node teste/carga.mjs [ligados=3000] [pedidos por segundo=10] [segundos=60]    (servidor local em 8787, ADMIN_TOKEN do .dev.vars)
+// Noite de 5.000: EQUIPE=40 CONFERE=1000 node teste/carga.mjs 3000 28 180 (com 12 da equipe e 250 celulares as travas contra abuso recusam, e é o certo)
 // Confere: nenhum pedido perdido ou repetido, total da noite no centavo, resposta em 95% dos casos, queda no meio do pico e cada celular igual ao que pediria do zero.
 import fs from 'node:fs'; import http from 'node:http'; import crypto from 'node:crypto'; import WebSocket from 'ws'; import n from '../../pedidocerto/nuvem.js';
 const [LIG = 3000, PPS = 10, SEG = 60] = process.argv.slice(2).map(Number), B = process.env.URL_TESTE || 'http://localhost:8787', { dif, aplica, vazio, igual, ch } = n;
@@ -39,7 +40,7 @@ class Ap {
     } finally { this.indo = 0; const l = this.fila; this.fila = []; this.trava = 0; solta(); l.forEach(m => this.msg(m)); }
   }
 }
-const cks = []; for (let i = 0; i < 12; i++) cks.push(await entra(le, 'Ap' + i)); const eq = cks.map(ck => new Ap({ ck, eq: 1, full: 1 })); await Promise.all(eq.map(async a => { await a.abre(); await a.liga(); }));
+const cks = []; for (let i = 0; i < (Number(process.env.EQUIPE) || 12); i++) cks.push(await entra(le, 'Ap' + i)); const eq = cks.map(ck => new Ap({ ck, eq: 1, full: 1 })); await Promise.all(eq.map(async a => { await a.abre(); await a.liga(); }));
 console.log(`Abrir o caixa: ${Math.round(Math.max(...eq.map(a => a.msAbre)))} ms com 12 aparelhos juntos, ${(eq[0].kb / 1024).toFixed(1)} MB cada`);
 const cli = [...Array(LIG)].map((_, i) => new Ap({ ck: `pc_cli=${crypto.randomBytes(16).toString('hex')}; pc_mesa=${cod(i % MES)}`, mesa: i % MES + 1, full: i < CH })); let tt = performance.now();
 for (let i = 0; i < LIG; i += 60) await Promise.all(cli.slice(i, i + 60).map(async a => { await a.abre(); await a.liga(); })); console.log(`${LIG} celulares ligados em ${((performance.now() - tt) / 1000).toFixed(1)} s (abrir: ${JSON.stringify(p95(cli.map(a => a.msAbre)))} ms, ${Math.round(cli[0].kb)} KB)`);
@@ -52,8 +53,8 @@ async function pedido() {
   const a = cli[R(CH)], its = itens(1 + R(3)); let id = R(4) ? 100000 + R(900000) : 100000 + R(velhos.length); /* de propósito: 1 em 4 sorteia um número que já existe */ const cai = !R(10); if (cai) rep++; while (a.base && a.base.pedidos.some(p => p.id === id)) id = 100000 + R(900000);
   nasceu.set(id, performance.now()); const j = await a.manda(S => { S.pedidos.push({ id, tipo: 'mesa', mesa: a.mesa, origem: 'cliente', em: Date.now(), itens: its }); }, latC, cai); if (!j) return falha(0, 'pedido sem resposta');
   const t = (j.trocas || []).find(x => x.de === id), fim = t ? t.para : id; falha(a.base.pedidos.some(p => p.id === fim && p.tipo !== 'fila'), 'cliente não vê o próprio pedido'); feitos.push({ id: fim, ck: a.ck, cent: soma(its), mesa: a.mesa }); nPed++;
-  for (const st of ['preparo', 'pronto', 'entregue']) await passo(eq[R(12)], fim, (S, p) => p.itens.forEach(i => { i.status = st; }));
-  await passo(eq[R(12)], fim, (S, p) => { p.fechado = true; const tot = soma(p.itens) / 100; S.pagamentos.push({ id: 'pg' + fim, mesa: p.mesa, valor: tot, forma: 'Pix', em: Date.now(), fechado: true }); S.vendas.push({ id: 'v' + fim, tipo: 'mesa', ref: 'Mesa ' + p.mesa, em: Date.now(), total: tot, sub: tot, serv: 0, garcom: 'Ana', itens: p.itens.map(i => ({ nome: i.nome, qtd: i.qtd, valor: i.preco * i.qtd })), formas: [{ forma: 'Pix', valor: tot }] }); });
+  for (const st of ['preparo', 'pronto', 'entregue']) await passo(eq[R(eq.length)], fim, (S, p) => p.itens.forEach(i => { i.status = st; }));
+  await passo(eq[R(eq.length)], fim, (S, p) => { p.fechado = true; const tot = soma(p.itens) / 100; S.pagamentos.push({ id: 'pg' + fim, mesa: p.mesa, valor: tot, forma: 'Pix', em: Date.now(), fechado: true }); S.vendas.push({ id: 'v' + fim, tipo: 'mesa', ref: 'Mesa ' + p.mesa, em: Date.now(), total: tot, sub: tot, serv: 0, garcom: 'Ana', itens: p.itens.map(i => ({ nome: i.nome, qtd: i.qtd, valor: i.preco * i.qtd })), formas: [{ forma: 'Pix', valor: tot }] }); });
 }
 for (let s = 0; s < SEG; s++) {
   const t = performance.now(); for (let k = 0; k < PPS; k++) obra.push(dorme(R(1000)).then(pedido).catch(e => falha(0, 'erro ' + e.message)));
@@ -65,6 +66,7 @@ await Promise.all(obra); const dur = (performance.now() - ini) / 1000; await dor
 
 /* conferência */
 const F = (await pede('GET', `/${L}/api/estado`, { ck: dono })).j(), E = F.estado, porId = new Map(E.pedidos.map(p => [p.id, p])); falha(porId.size === E.pedidos.length, 'número repetido na loja');
+console.log(`Pedidos aceitos: ${feitos.length}, sumiram: ${feitos.filter(f => !porId.has(f.id)).length}`);
 for (const f of feitos) { const p = porId.get(f.id); falha(p && soma(p.itens) === f.cent && p.mesa === f.mesa && p.fechado && p.itens.every(i => i.status === 'entregue'), 'pedido perdido ou diferente ' + f.id); }
 falha(E.pedidos.length === velhos.length + feitos.length, `pedidos: ${E.pedidos.length}, deviam ser ${velhos.length + feitos.length}`); const cent = l => l.reduce((a, v) => a + Math.round(v.total * 100), 0), dev = cent(S0.vendas) + feitos.reduce((a, f) => a + f.cent, 0); falha(cent(E.vendas) === dev && E.vendas.length === S0.vendas.length + feitos.length, `total ${cent(E.vendas) / 100}, devia ser ${dev / 100}`);
 for (const p of velhos) if (!igual(porId.get(p.id), p)) { falha(0, 'pedido antigo mudou ' + p.id); break; } for (const p of prod) if (p.estoque != null) { const usou = feitos.reduce((a, f) => a + porId.get(f.id).itens.filter(i => i.pid === p.id).reduce((x, i) => x + i.qtd, 0), 0); falha(E.produtos.find(x => x.id === p.id).estoque === 9000 - usou, 'estoque de ' + p.id); }
