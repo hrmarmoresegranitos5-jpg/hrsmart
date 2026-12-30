@@ -36,7 +36,7 @@
   /* ---------- lista do garçom ---------- */
   const parado = t => !!t.por && now() - t.indo > DEMORA;
   function tarefas() {
-    const l = S.chamados.filter(c => !c.ok && TIPOS.includes(c.tipo) && (c.tipo === 'equipe' || mesaByN(c.mesa)) && !(c.tipo === 'pagando' && now() - c.em > PIXVAI)).map(c => ({ k: 'c', id: c.id, mesa: c.mesa, tipo: c.tipo, em: c.volta || c.em, por: c.por || '', indo: c.indo || 0, c }));
+    const l = S.chamados.filter(c => !c.ok && !(c.para && ui.view === 'garcom' && c.para !== ui.gar.user) && TIPOS.includes(c.tipo) && (c.tipo === 'equipe' || mesaByN(c.mesa)) && !(c.tipo === 'pagando' && now() - c.em > PIXVAI)).map(c => ({ k: 'c', id: c.id, mesa: c.mesa, tipo: c.tipo, em: c.volta || c.em, por: c.por || '', indo: c.indo || 0, c }));
     const g = new Map(); for (const o of prontosNaoEntregues(S)) { if (o.p.tipo !== 'mesa') continue; const t = g.get(o.p.id) || { k: 'p', id: 'p' + o.p.id, pid: o.p.id, mesa: o.p.mesa, tipo: 'pronto', em: o.it.prontoEm || o.p.em, por: o.it.leva || '', indo: o.it.levaEm || 0, its: [] }; t.its.push(o.it); if (!o.it.leva) { t.por = ''; t.indo = 0; } g.set(o.p.id, t); }
     return [...l, ...g.values(), ...PCLibera.grupos()].sort((a, b) => a.em - b.em);
   }

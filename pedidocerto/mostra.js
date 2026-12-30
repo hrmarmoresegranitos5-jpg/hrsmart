@@ -11,14 +11,15 @@
   /* ---------- a noite de exemplo: sempre a mesma, monta de novo a cada passo ---------- */
   let base = null, guardaQuem = null;
   const item = (id, q, quem, op, st) => ({ ...montaItem(S.produtos.find(p => p.id === id), q, { op }), ...(quem ? { quem } : {}), status: st || 'novo' });
-  function noiteDeExemplo() {
+  // ontem até esta hora: o mesmo movimento, um pouco menor, para a comparação fazer sentido
+  const comOntem = t => { const hj = vendasEntre(ini(0), ini(-1)).filter(v => v.em <= t); S.vendas = S.vendas.filter(v => !(v.em >= ini(1) && v.em <= t - DIA)).concat(hj.slice(0, Math.max(1, hj.length - 1)).map(v => ({ ...v, id: v.id + 'o', em: v.em - DIA, total: Math.round(v.total * 98) / 100, formas: (v.formas || []).map(f => ({ ...f, valor: Math.round(f.valor * 98) / 100 })) }))); };
+  let noiteDeExemplo = function () {
     const L = S.loja, t = now(), hoje = PCBar.noite();
     S.mesas.forEach(m => { m.status = 'livre'; m.abertaEm = 0; m.garcom = ''; delete m.couv; }); S.pedidos = []; S.pagamentos = []; S.chamados = [['Ana', 5, 38], ['João', 8, 64], ['Ana', 11, 45], ['Ana', 5, 52], ['João', 2, 81], ['João', 12, 70]].map(([por, mesa, s], i) => { const em = Date.now() - (i * 9 + 14) * 6e4; return { id: 'moa' + i, mesa, tipo: 'garcom', em, por, indo: em + s * 1e3, ini: em + s * 1e3, fim: em + s * 1e3 + 9e4, ok: true }; }); S.rascunhos = {};
     L.respeitarHorario = false; L.pausado = false; S.natal = false; L.natal = false; L.anonovo = false;
     if (!(L.shows || []).some(s => s.d === hoje && +s.couvert)) L.shows = [{ id: 'mo', d: hoje, h: '20:00', nome: 'Voz e violão', couvert: 10 }, ...(L.shows || [])];
     if (vendasEntre(ini(0), ini(-1)).length < 4) try { gerarDemoJa(true); } catch (e) { console.warn(e); }
-    // ontem até esta hora: o mesmo movimento, um pouco menor, para a comparação fazer sentido
-    const hj = vendasEntre(ini(0), ini(-1)).filter(v => v.em <= t); S.vendas = S.vendas.filter(v => !(v.em >= ini(1) && v.em <= t - DIA)).concat(hj.slice(0, Math.max(1, hj.length - 1)).map(v => ({ ...v, id: v.id + 'o', em: v.em - DIA, total: Math.round(v.total * 98) / 100, formas: (v.formas || []).map(f => ({ ...f, valor: Math.round(f.valor * 98) / 100 })) })));
+    comOntem(t);
     let id = 4100; const abre = (n, min, quem, origem, itens) => { const m = mesaByN(n); if (m.status === 'livre') { m.status = 'aberta'; m.abertaEm = t - (min + 12) * 6e4; m.garcom = quem; m.serv = true; } const p = { id: id += 7, tipo: 'mesa', mesa: n, origem, em: t - min * 6e4, itens }; marcaPrevisao(p); p.prometido = Math.max(p.prometido || 0, t + 4 * 6e4); S.pedidos.push(p); };
     abre(2, 26, 'João', 'garçom João', [item('b1', 2, '', ['300 ml'], 'entregue'), item('b12', 1, '', 0, 'entregue')]);
     abre(5, 24, 'Ana', 'cliente', [item('b1', 2, 'Bia', ['Caneca 500 ml'], 'entregue'), item('b3', 1, 'Beto', ['Morango', 'Vodca', 'Normal'], 'entregue')]);
@@ -29,7 +30,7 @@
     const c = (k, nome, pedidos, pontos, dias, of) => { S.clientes['7490000000' + k] = { nome, pedidos, pontos, ultimo: t - dias * 864e5, consentimento_em: t - 60 * 864e5, ...(of ? { ofertas_em: t - 60 * 864e5 } : {}) }; };
     c(1, 'Marina (exemplo)', 9, 62, 1, 1); c(2, 'Rafael (exemplo)', 6, 41, 3, 1); c(3, 'Dona Célia (exemplo)', 7, 55, 24, 1); c(4, 'Jonas (exemplo)', 3, 18, 31, 1); c(5, 'Tati (exemplo)', 1, 6, 2);
     S.produtos.forEach((p, i) => { p.estoque = [48, 30, null, 22, 18, 15, 24, null, 9, 11, 14, 20, 12, 16, 25, 40, null, 36, 60][i] ?? null; p.minimo = p.estoque == null ? 0 : 6; });
-  }
+  };
   const volta = () => { S = JSON.parse(base); };
   const cliente = () => { SS.setItem('pc_quem_ok', '1'); LS.setItem('pc_quem', 'Bia'); ui.view = 'cliente'; setMesa(mesaByN(5).codigo); };
   const garcom = (mesa, lancando) => { ui.gar.user = 'Ana'; SS.setItem('pc_gar', 'Ana'); Object.assign(ui.gar, { mesa: mesa || null, lancando: !!lancando, cart: [], quem: '' }); setView('garcom'); };
@@ -39,8 +40,8 @@
   const preco0 = () => document.querySelector('#app td input[type=number]'), PROD = () => [...document.querySelectorAll('#lista .pc')].find(e => visto(e) && e.innerText.includes(S.produtos[0].nome)); // o mesmo produto que mudou de preço: o 1º do cardápio
   const aoPreco = () => { let r = preco0(); while (r && r !== document.body) { r = r.parentElement; if (/auto|scroll/.test(getComputedStyle(r).overflowX)) { r.scrollLeft += preco0().getBoundingClientRect().right - r.getBoundingClientRect().right + 10; return; } } };
   /* ---------- roteiro ---------- */
-  const CAPS = ['O cliente na mesa', 'O garçom', 'Bar e cozinha', 'O caixa', 'O dono'];
-  const P = [
+  let CAPS = ['O cliente na mesa', 'O garçom', 'Bar e cozinha', 'O caixa', 'O dono'];
+  let P = [
     { c: 0, t: 'O cardápio abre na mesa', x: 'O cliente aponta a câmera para o código da mesa. Não instala nada.',
       voz: 'Comece pela mesa. O cliente aponta a câmera do celular para o código da mesa, e o cardápio abre na hora, com o filme e a marca do seu bar. Ele não precisa instalar nada.', vai: cliente },
     { c: 0, t: 'Foto e filme de cada produto', x: 'Mudou o tamanho ou a fruta, a foto e o preço mudam junto.',
@@ -95,7 +96,12 @@
       voz: 'O sistema também mostra quem é fiel e quem sumiu. Você manda uma oferta pelo WhatsApp para chamar de volta, só para quem autorizou receber.', vai: () => dono('clientes'), ev: [[2.4, 'toca', bt(/^Sumidos/)]] },
     { c: 4, t: 'Ligue só o que você usa', x: 'Cada função tem um botão. Precisa de outra? A HR Smart faz.',
       voz: 'E o sistema fica do seu jeito. Você liga só o que usa, e desliga o resto. Precisa de alguma coisa diferente? É só pedir, que a gente faz.', vai: () => dono('loja'), alvo: () => { const f = [...document.querySelectorAll('.fn')].find(visto); return f && f.closest('.card') || f; } }];
-  const FALA_FIM = 'Esse é o sistema do seu bar: da mesa até o caixa, tudo no mesmo lugar. Agora é com você. Toque em qualquer tela e teste à vontade.';
+  let FALA_FIM = 'Esse é o sistema do seu bar: da mesa até o caixa, tudo no mesmo lugar. Agora é com você. Toque em qualquer tela e teste à vontade.';
+
+  let CAPA = { foto: 'fotos/bar/filme.webp', filme: 'filme', texto: 'Veja uma noite inteira no seu bar com o sistema: a mesa, o garçom, a cozinha, o caixa e o dono.', fimFoto: 'fotos/bar/brinde.webp', fimFilme: 'brinde', fim: 'Pronto para a próxima noite', fimTexto: 'Da mesa até o caixa, tudo no mesmo lugar. Toque em qualquer tela e teste à vontade.', quero: 'Quero no meu bar', zap: n => `Vi a apresentação do sistema do ${n} e quero usar no meu bar.` };
+  // outro tipo de loja com marca própria traz o seu roteiro (mostra-pizza.js); o motor é o mesmo
+  const ROT = window.PCRoteiros && window.MARCA_LOJA && PCRoteiros[window.PC_RAMO];
+  if (ROT) { const r = ROT({ el, visto, acha, bt, cartao, dono, garcom, comOntem, calmo }); P = r.P; CAPS = r.CAPS; FALA_FIM = r.FALA_FIM; CAPA = r.CAPA; noiteDeExemplo = r.noite; }
 
   /* ---------- motor ---------- */
   let n = -1, t = 0, feitos = 0, pausado = false, relogio = 0, alvo = null, falou = false, falouEm = 0, tela = '', lista = false, antesT = 0;
@@ -104,10 +110,10 @@
   const leitura = p => Math.max(6, (p.t.length + p.x.length) / 13 + 2.5);
   function altura() { const c = el('mo'); const h = c ? c.offsetHeight : 0; const R = document.documentElement.style; R.setProperty('--mo-h', (innerWidth < 900 ? h : 0) + 'px'); R.setProperty('--mo-vh', innerHeight + 'px'); }
   // até onde dá para ver: o cartão da apresentação e, dentro da janela, a barra presa embaixo (Adicionar, Confirmar)
-  function chaoDe(a) { let y = innerWidth < 900 ? (innerHeight - el('mo').offsetHeight) : innerHeight; const m = a.closest('#mbox'); if (m) { y = Math.min(y, m.getBoundingClientRect().bottom); m.querySelectorAll('.qtdrow,.ck-pe').forEach(b => { if (visto(b) && !b.contains(a)) y = Math.min(y, b.getBoundingClientRect().top); }); } else document.querySelectorAll('.cartbar .btn').forEach(b => { if (visto(b) && !b.contains(a)) y = Math.min(y, b.getBoundingClientRect().top); }); return y; }
-  const topoDe = a => { const m = a.closest('#mbox'); if (m) return Math.max(0, m.getBoundingClientRect().top); const c = [...document.querySelectorAll('.cli .chips')].find(x => visto(x) && getComputedStyle(x).position === 'sticky' && !x.contains(a)); return c && c.getBoundingClientRect().top <= 2 ? c.getBoundingClientRect().bottom : 0; };
+  function chaoDe(a) { let y = innerWidth < 900 ? (innerHeight - el('mo').offsetHeight) : innerHeight; const m = a.closest('#mbox'); if (m) { y = Math.min(y, m.getBoundingClientRect().bottom); m.querySelectorAll('.qtdrow,.ck-pe').forEach(b => { if (visto(b) && !b.contains(a)) y = Math.min(y, b.getBoundingClientRect().top); }); } else if (a.closest('.mt-meio')) y = Math.min(y, a.closest('.mt').querySelector('.mt-pe').getBoundingClientRect().top); else document.querySelectorAll('.cartbar .btn').forEach(b => { if (visto(b) && !b.contains(a)) y = Math.min(y, b.getBoundingClientRect().top); }); return y; }
+  const topoDe = a => { const m = a.closest('#mbox,.mt-meio'); if (m) return Math.max(0, m.getBoundingClientRect().top); const c = [...document.querySelectorAll('.cli .chips')].find(x => visto(x) && getComputedStyle(x).position === 'sticky' && !x.contains(a)); return c && c.getBoundingClientRect().top <= 2 ? c.getBoundingClientRect().bottom : 0; };
   function rola() {
-    const a = alvo && acha(alvo); if (!a || getComputedStyle(a).position === 'fixed') return; const m = a.closest('#mbox'), r = a.getBoundingClientRect(), chao = chaoDe(a), topo = topoDe(a) + (innerWidth < 900 ? 14 : 40), livre = chao - topo;
+    const a = alvo && acha(alvo); if (!a || getComputedStyle(a).position === 'fixed') return; const m = a.closest('#mbox,.mt-meio'), r = a.getBoundingClientRect(), chao = chaoDe(a), topo = topoDe(a) + (innerWidth < 900 ? 14 : 40), livre = chao - topo;
     const quer = r.height < livre - 24 ? topo + (livre - r.height) / 2 : topo, d = r.top - quer; if (Math.abs(d) < 24) return;
     (m || window).scrollBy({ top: d, behavior: calmo() ? 'auto' : 'smooth' });
   }
@@ -128,7 +134,7 @@
     if (q === 'escreve') { x.value = ''; let i = 0; const vez = n, f = () => { if (vez !== n || i >= v.length) return; x.value += v[i++]; setTimeout(f, 130); }; return f(); }
     alvo = null; x.scrollIntoView({ block: 'nearest', behavior: 'auto' });
     // traz o botão inteiro (e as opções em volta) para a parte livre antes de tocar
-    const m = x.closest('#mbox') || window, grupo = x.closest('#mbox .grp') || x, chao = chaoDe(x), topo = topoDe(x) + 8, g = grupo.getBoundingClientRect(), r = x.getBoundingClientRect(), alvoR = g.height < chao - topo - 16 ? g : r;
+    const m = x.closest('#mbox,.mt-meio') || window, grupo = x.closest('#mbox .grp') || x, chao = chaoDe(x), topo = topoDe(x) + 8, g = grupo.getBoundingClientRect(), r = x.getBoundingClientRect(), alvoR = g.height < chao - topo - 16 ? g : r;
     if (alvoR.bottom > chao - 10) m.scrollBy({ top: alvoR.bottom - chao + 18, behavior: 'instant' }); else if (alvoR.top < topo) m.scrollBy({ top: alvoR.top - topo - 8, behavior: 'instant' });
     { const q = x.getBoundingClientRect(), v = document.elementsFromPoint(q.left + q.width / 2, q.top + q.height / 2).find(e => !e.closest('#mo-foco,#mo-dedo')); if (!v || !(x.contains(v) || v.contains(x) && !v.matches('.qtdrow,.ck-pe'))  || q.bottom > chaoDe(x) + 1) console.warn('apresentação: escondido', P[n].t, e[0], v && v.className); }
     dedo(x, () => { const y = acha(a) || x; y.click(); document.querySelectorAll('#mbox input').forEach(i => i.setAttribute('inputmode', 'none')); });   // o teclado do celular não abre sozinho
@@ -151,7 +157,7 @@
   }
   function passo(i) {
     const p = P[n = i]; t = 0; feitos = 0; falou = false; falouEm = 0; lista = false; alvo = null; antesT = performance.now(); el('mo-dedo').className = '';
-    document.querySelectorAll('.bbr,.vit,#barAb').forEach(e => e.remove()); el('toast')?.classList.remove('on'); closeModal(); volta(); desenha();
+    document.querySelectorAll('.bbr,.vit,#barAb').forEach(e => e.remove()); el('toast')?.classList.remove('on'); window.PCMonte?.fechar(true); closeModal(); volta(); desenha();
     document.documentElement.classList.toggle('mo-solto', !!p.solto); try { p.vai(); } catch (e) { console.warn('apresentação', p.t, e); }
     if (ligada()) HRVoz.dizer(p.voz); setTimeout(() => { if (n !== i) return; if (!alvo && p.alvo && !feitos) alvo = p.alvo; altura(); rola(); }, 260); setTimeout(() => { if (n === i && t < 2) rola(); }, 1100);
   }
@@ -167,27 +173,27 @@
     if (m === 'x') return sai(); if (m === 'ant' && n) return passo(n - 1); if (m === 'prox') { if (pausado) pausado = false; return n < P.length - 1 ? passo(n + 1) : fim(); } if (m === 'pausa') return pausa(!pausado); if (m === 'lista') { lista = !lista; desenha(); }
   }
   function sai() {
-    clearInterval(relogio); n = -1; window.HRVoz?.parar(); ['mo', 'mo-foco', 'mo-dedo'].forEach(i => el(i)?.remove()); document.documentElement.classList.remove('mo-on'); window._tourOn = false; closeModal(); if (base) volta();
+    clearInterval(relogio); n = -1; window.HRVoz?.parar(); ['mo', 'mo-foco', 'mo-dedo'].forEach(i => el(i)?.remove()); document.documentElement.classList.remove('mo-on'); window._tourOn = false; window.PCMonte?.fechar(true); closeModal(); if (base) volta();
     if (guardaQuem) { const [q, o] = guardaQuem; q == null ? LS.removeItem('pc_quem') : LS.setItem('pc_quem', q); o == null ? SS.removeItem('pc_quem_ok') : SS.setItem('pc_quem_ok', o); guardaQuem = null; } base = null; ui.gar.mesa = null; ui.gar.lancando = false; save(); scrollTo(0, 0);
   }
 
   /* ---------- capa e final ---------- */
   function capa(final) {
     capaFora(); const d = document.createElement('div'), lg = im('logo'); d.id = 'mo-capa'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Apresentação do sistema');
-    d.innerHTML = `<div class="mo-filme"><span class="bfm" data-filme="${final ? 'brinde' : 'filme'}"><img src="fotos/bar/${final ? 'brinde' : 'filme'}.webp" alt=""></span></div><div class="mo-capa-in">${lg ? `<img src="${esc(lg)}" alt="">` : ''}
-      <h2>${final ? 'Pronto para a próxima noite' : esc(S.loja.nome)}</h2><p>${final ? 'Da mesa até o caixa, tudo no mesmo lugar. Toque em qualquer tela e teste à vontade.' : 'Veja uma noite inteira no seu bar com o sistema: a mesa, o garçom, a cozinha, o caixa e o dono.'}</p>
-      <button type="button" class="pri" data-k="${final ? 'x' : 'ir'}">${final ? 'Testar o sistema' : 'Começar a apresentação'}</button>${final ? `<a class="mo-zap" target="_blank" rel="noopener" href="${zap()}">Quero no meu bar</a>` : ''}<button type="button" data-k="${final ? 'ir' : 'x'}">${final ? 'Ver de novo' : 'Explorar sozinho'}</button>${final ? '' : '<small>Cerca de 4 minutos, com voz. Dá para pausar e pular.</small>'}</div>`;
+    d.innerHTML = `<div class="mo-filme${(final ? CAPA.fimFilme : CAPA.filme) ? '' : ' mo-foto'}"><span class="bfm"${(final ? CAPA.fimFilme : CAPA.filme) ? ` data-filme="${final ? CAPA.fimFilme : CAPA.filme}"` : ''}><img src="${final ? CAPA.fimFoto : CAPA.foto}" alt=""></span></div><div class="mo-capa-in">${lg ? `<img src="${esc(lg)}" alt="">` : ''}
+      <h2>${final ? CAPA.fim : esc(S.loja.nome)}</h2><p>${final ? CAPA.fimTexto : CAPA.texto}</p>
+      <button type="button" class="pri" data-k="${final ? 'x' : 'ir'}">${final ? 'Testar o sistema' : 'Começar a apresentação'}</button>${final ? `<a class="mo-zap" target="_blank" rel="noopener" href="${zap()}">${CAPA.quero}</a>` : ''}<button type="button" data-k="${final ? 'ir' : 'x'}">${final ? 'Ver de novo' : 'Explorar sozinho'}</button>${final ? '' : '<small>Cerca de 4 minutos, com voz. Dá para pausar e pular.</small>'}</div>`;
     d.onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return; if (k === 'ir') comeca(0); else { capaFora(); window.HRVoz?.parar(); } }; document.body.append(d); setTimeout(() => d.querySelector('.pri')?.focus({ preventScroll: true }), 80);
   }
   // WhatsApp da HR Smart: vem no link (?w=55...), como no site; sem número, a pessoa escolhe a conversa
-  const zap = () => { const w = (new URLSearchParams(location.search).get('w') || '').replace(/\D/g, ''); return `https://wa.me/${/^\d{12,13}$/.test(w) ? w : ''}?text=${encodeURIComponent(`Vi a apresentação do sistema do ${S.loja.nome} e quero usar no meu bar.`)}`; };
+  const zap = () => { const w = (new URLSearchParams(location.search).get('w') || '').replace(/\D/g, ''); return `https://wa.me/${/^\d{12,13}$/.test(w) ? w : ''}?text=${encodeURIComponent(CAPA.zap(S.loja.nome))}`; };
   const capaFora = () => el('mo-capa')?.remove();
   function fim() { sai(); dono('inicio'); capa(true); if (ligada()) HRVoz.dizer(FALA_FIM); }
 
   addEventListener('resize', () => { if (aberta()) { altura(); rola(); } });
   addEventListener('keydown', e => { if (!aberta() || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return; const k = { ArrowRight: 'prox', ArrowLeft: 'ant', ' ': 'pausa', Escape: 'x' }[e.key]; if (k) { e.preventDefault(); e.stopPropagation(); document.querySelector(`#mo [data-m="${k}"]`)?.click(); } }, true);
   document.addEventListener('visibilitychange', () => { if (aberta() && document.hidden && !pausado) pausa(true); });
-  const vale = () => typeof DEMO_PC !== 'undefined' && DEMO_PC && !SO_CARDAPIO && !!window.PCBar && PCBar.bar();
-  window.PCMostra = { vale, capa, comeca, sai, passos: P, falas: () => [...P.map(p => p.voz), FALA_FIM], aberta, onde: () => n, tem: k => vale() && P.some(p => p.k === k), abre: k => comeca(P.findIndex(p => p.k === k)),
+  const vale = () => typeof DEMO_PC !== 'undefined' && DEMO_PC && !SO_CARDAPIO && (!!ROT || !!window.PCBar && PCBar.bar());
+  window.PCMostra = { vale, capa, comeca, sai, passos: P, noite: () => noiteDeExemplo(), falas: () => [...P.map(p => p.voz), FALA_FIM], aberta, onde: () => n, tem: k => vale() && P.some(p => p.k === k), abre: k => comeca(P.findIndex(p => p.k === k)),
     convite() { if (!vale() || SS.getItem('pc_mostra_ok')) return; SS.setItem('pc_mostra_ok', '1'); capa(); } };
 })();

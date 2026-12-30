@@ -25,7 +25,7 @@
     return `<button class="nu-l" onclick="PCNumero.vai(${m.n})"><span><b>${esc(nomeMesa(m))}${nome(m)}</b><small>${min < 1 ? 'aberta agora' : 'aberta há ' + min + ' min'}</small></span><span class="nu-v">${brl(ct.resta)}</span></button>`;
   }
   function pinta() {
-    const d = $('#nuV'), r = $('#nuR'); if (!d || !r) return; d.textContent = v || 'Digite'; d.classList.toggle('vazio', !v);
+    const d = $('#nuV'), r = $('#nuR'); if (!d || !r) return; d.textContent = v || 'Digite o número'; d.classList.toggle('vazio', !v);
     if (!v) { const l = abertas(); r.innerHTML = l.length ? `<p class="mut small">Comandas abertas</p><div class="nu-ab">${l.map(m => `<button class="chip" onclick="PCNumero.vai(${m.n})">${curto(m)}${nome(m)}</button>`).join('')}</div>` : '<p class="mut small">Nenhuma comanda aberta. Digite o número para abrir uma.</p>'; return; }
     const k = +v, me = S.mesas.find(m => m.n === k && !m.cmd && !m.teste), co = mesaByN(B + k), a = [], livres = [];
     if (co && co.status !== 'livre') a.push(linha(co)); if (me) me.status !== 'livre' ? a.push(linha(me)) : livres.push(`<button class="btn" onclick="PCNumero.abre(${k})">Abrir a mesa ${k}</button>`);

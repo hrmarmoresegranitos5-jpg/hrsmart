@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Instalar o Pista Quente</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="HR Smart"><meta property="og:title" content="Pista Quente · jogo da HR Smart"><meta property="og:description" content="Tiro prático no sertão: acerte bem, ande rápido e não quebre a segurança."><meta property="og:url" content="https://hrsmart.app.br/pista/instalar.html"><meta property="og:image" content="https://hrsmart.app.br/kit/previas/pista.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Tiro prático no sertão: acerte bem, ande rápido e não quebre a segurança."><meta name="robots" content="noindex"><meta name="theme-color" content="#2a0f06">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="../kit/marca/apps/pista-192.png"><link rel="apple-touch-icon" href="../kit/marca/apps/pista-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pista Quente">
+<link rel="stylesheet" href="../kit/instalar/instalar.css"><script src="../kit/instalar/instalar.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#2a0f06;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100dvh;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 20px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(rgba(42,15,6,.1),rgba(42,15,6,.94) 72%),url(arte/abre-2.webp) center/cover fixed #2a0f06}
+main{width:100%;max-width:440px;margin:0 auto;display:grid;gap:12px}img{border-radius:18px}h1{margin:4px 0 0;font-size:30px;line-height:1.1}p{margin:0 0 8px;font-size:17px;line-height:1.45}
+a,button{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:16px;border:0;font-family:inherit;font-size:18px;font-weight:700;text-decoration:none;cursor:pointer}
+#inst{background:#fff;color:#2a0f06}#jogar{background:rgba(255,255,255,.16);color:#fff}#guarda{font-size:15px;min-height:22px;margin:0}
+</style>
+</head>
+<body>
+<main><img src="../kit/marca/apps/pista-192.png" alt="" width="76" height="76"><h1>Pista Quente</h1><p>Instale e abra pelo ícone. Já dá para treinar na primeira pista; as próximas chegam por atualização, sem instalar de novo.</p><button id="inst" type="button">Instalar no celular</button><a id="jogar" href="index.html">Abrir sem instalar</a><p id="guarda" role="status"></p></main>
+<script>
+// Página leve de instalar: não abre o jogo, então o celular não fica sem memória no meio da instalação
+(function(){var no=function(m){return matchMedia('(display-mode:'+m+')').matches};if(no('standalone')||no('fullscreen')||navigator.standalone===true){location.replace('index.html');return}
+var d=document.getElementById('guarda'),i=function(){HRInstalar.abre({nome:'Pista Quente',icone:'../kit/marca/apps/pista-192.png',depois:'Procure o ícone do jogo na tela do celular e abra por ele.'})};document.getElementById('inst').onclick=i;
+if(HRInstalar.celular)setTimeout(function(){if(!document.getElementById('hrin'))i()},250);
+if(!('serviceWorker'in navigator))return;navigator.serviceWorker.register('sw.js').catch(function(){});
+navigator.serviceWorker.addEventListener('message',function(e){var m=e.data||{};if(m.guardou!=null)d.textContent=m.guardou>=m.total?'Jogo guardado no celular. Pode abrir pelo ícone.':'Guardando no celular: '+Math.round(m.guardou/m.total*100)+'%'});
+addEventListener('appinstalled',function(){navigator.serviceWorker.ready.then(function(r){r.active&&r.active.postMessage('guarda')})})})();
+</script>
+</body>
+</html>

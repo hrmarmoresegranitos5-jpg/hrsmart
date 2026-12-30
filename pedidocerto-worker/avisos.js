@@ -29,7 +29,7 @@ export const libera = x => ({ id: 'e' + x.id, tipo: 'libera', mesa: x.mesa, em: 
 // aviso para os garçons, com o botão "Tô indo" (sem o nome do cliente: aparece na tela de bloqueio)
 export function chama(c, tarde) {
   const [t, x] = c.tipo === 'libera' ? ['tem celular novo pedindo', 'Confira se a pessoa está na mesa'] : c.tipo === 'pagou' ? ['pagou', 'Passe na mesa e agradeça. ' + R(c.valor)] : c.tipo === 'nota' ? ['deu nota ' + c.nota, (c.motivo ? c.motivo + '. ' : '') + 'Converse com eles antes de saírem'] : c.tipo === 'equipe' ? ['está chamando', [c.motivo, c.mesa ? NM(c.mesa) : ''].filter(Boolean).join('. ') || 'Toque para abrir'] : c.tipo === 'conta' ? c.forma ? ['quer pagar', (c.forma === 'Cartão' ? 'Leve a maquininha. ' : c.troco > c.valor ? 'Leve ' + R(c.troco - c.valor) + ' de troco. ' : 'Em dinheiro. ') + R(c.valor)] : ['pediu a conta', 'Toque para abrir'] : ['está chamando', c.motivo || 'Toque para abrir'];
-  return { para: 'garcom', menos: c.tipo === 'equipe' ? c.de : '', titulo: onde(c) + ' ' + t, texto: tarde ? tarde + '. ' + x : x, tag: 'at' + c.id, ...(c.tipo === 'libera' ? {} : { vou: c.id }), v: 'garcom', ttl: 600 };
+  return { para: 'garcom', ...(c.para ? { so: c.para } : {}), menos: c.tipo === 'equipe' ? c.de : '', titulo: onde(c) + ' ' + t, texto: tarde ? tarde + '. ' + x : x, tag: 'at' + c.id, ...(c.tipo === 'libera' ? {} : { vou: c.id }), v: 'garcom', ttl: 600 };
 }
 // o que avisar quando a loja muda (sem nome, telefone nem endereço na mensagem)
 export function novidades(a, b) {

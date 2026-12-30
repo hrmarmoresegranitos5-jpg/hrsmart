@@ -196,10 +196,12 @@ export const DB = {
   },
 
   // ---------- Escrita ----------
+  // conversas: cada campo enviado troca o antigo por inteiro. Com o merge comum o Firestore junta os mapas por dentro, e o que a Bia
+  // apagava da memória (oferta de fila, hora antiga) voltava: um "sim" pro horário virava entrada na fila (Maicon, 29/12/2026)
   async set(col, id, data, merge = true) {
     id = id || novoId();
     const limpo = JSON.parse(JSON.stringify(data));
-    if (this.modo === 'firebase') { await this._segue(ff.setDoc(ff.doc(fs, this._path(col), id), limpo, { merge }), [col]); return id; }
+    if (this.modo === 'firebase') { await this._segue(ff.setDoc(ff.doc(fs, this._path(col), id), limpo, merge && col === 'conversas' ? { mergeFields: Object.keys(limpo) } : { merge }), [col]); return id; }
     const o = this._lread(col); o[id] = merge ? { ...(o[id] || {}), ...limpo } : limpo; this._lwrite(col, o); return id;
   },
   add(col, data) { return this.set(col, null, data, false); },

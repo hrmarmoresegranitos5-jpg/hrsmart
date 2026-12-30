@@ -5,6 +5,7 @@
 //   /e/<provedor>   WebSocket do sistema de verdade (login obrigatório: empresa.js, regras.js)   /minhas  /hr   entrar e liberar provedores   /c  página do cliente (link com 22 letras sorteadas)   /s  pedido de instalação
 import { DurableObject } from 'cloudflare:workers';
 import { pessoa, daHR } from './login.js';
+import { assinado, pronto } from './banco.js';
 import { mail, limpo, DIAS_TESTE } from './empresa.js';
 export { Empresa, Registro } from './empresa.js';
 
@@ -13,9 +14,19 @@ const MAX = { aparelhos: 16, msg: 1_000_000, reg: 60_000, regs: 4000, total: 6_0
 let ruido;
 const deixa = (req, env) => { const o = req.headers.get('Origin') || ''; return env.ORIGENS.split(',').includes(o) ? o : ''; };
 
+// Mercado Pago: volta da autorização (o dono chega pelo navegador) e aviso de pagamento. Aqui não há Origin: quem protege é o código de uso único e a assinatura
+async function banco(req, env, u) {
+  const SL = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/, EM = async s => SL.test(s || '') && pronto(env) && await env.REGISTRO.get(env.REGISTRO.idFromName('geral')).tem(s) ? env.EMPRESA.get(env.EMPRESA.idFromName(s)) : null;
+  if (u.pathname === '/mp/volta') {
+    if (req.method !== 'GET') return new Response('', { status: 405 }); const st = (u.searchParams.get('state') || '').slice(0, 90), code = (u.searchParams.get('code') || '').slice(0, 200), e = await EM(st.split('.')[0]), ok = e && code ? await e.bancoVolta(code, st) : 0;
+    return new Response(null, { status: 302, headers: { Location: `${env.ORIGENS.split(',')[0]}/provedor/sistema/?banco=${ok ? 'ok' : 'nao'}#/p/ajustes`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+  }
+  if (req.method !== 'POST') return new Response('', { status: 405 }); const id = u.searchParams.get('data.id') || ''; if (!/^[A-Za-z0-9]{1,40}$/.test(id) || !pronto(env)) return new Response('', { status: 200 });
+  if (!await assinado(env, id, req)) return new Response('', { status: 401 }); const e = await EM(u.searchParams.get('s')); if (e) await e.bancoAviso(id); return new Response('', { status: 200 });
+}
 export default {
   async fetch(req, env) {
-    const u = new URL(req.url), o = deixa(req, env); if (!o) return new Response('Provedor ao vivo', { status: u.pathname === '/' ? 200 : 403 });
+    const u = new URL(req.url); if (u.pathname === '/mp/volta' || u.pathname === '/mp/aviso') return banco(req, env, u); const o = deixa(req, env); if (!o) return new Response('Provedor ao vivo', { status: u.pathname === '/' ? 200 : 403 });
     const h = { 'Access-Control-Allow-Origin': o, 'Vary': 'Origin', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
     if (req.method === 'OPTIONS') return new Response(null, { headers: { ...h, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Max-Age': '86400' } });
     if (u.pathname === '/ping') return new Response('1', { headers: h });
@@ -25,8 +36,8 @@ export default {
     }
     if (u.pathname === '/subir' && req.method === 'POST') { let n = 0; if (req.body) for await (const p of req.body) { n += p.length; if (n > BLOCO) return new Response('', { status: 413, headers: h }); } return new Response(String(n), { headers: h }); }
     const J = (d, st = 200) => new Response(JSON.stringify(d), { status: st, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8' } }), RG = () => env.REGISTRO.get(env.REGISTRO.idFromName('geral')), EM = s => env.EMPRESA.get(env.EMPRESA.idFromName(s));
-    const e = u.pathname.match(/^\/e\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])$/)?.[1]; if (e && req.headers.get('Upgrade') === 'websocket') return await RG().tem(e) ? EM(e).fetch(req) : J({ erro: 'não existe' }, 404);
-    if ((u.pathname === '/c' || u.pathname === '/s') && req.method === 'POST') { if (Number(req.headers.get('Content-Length') || 0) > 6e4) return J({ erro: 'grande' }, 413); let b; try { b = JSON.parse((await req.text()).slice(0, 6e4)); } catch { return J({ erro: 'link' }, 400); } if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(b?.s || '') || !await RG().tem(b.s)) return J({ erro: 'link' }, 404); const r = await EM(b.s)[u.pathname === '/c' ? 'cliente' : 'site'](b, req.headers.get('CF-Connecting-IP') || ''); return J(r, r.erro === 'devagar' ? 429 : r.erro === 'link' ? 404 : 200); }
+    const e = u.pathname.match(/^\/e\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])$/)?.[1]; if (e && req.headers.get('Upgrade') === 'websocket') return await RG().tem(e) ? EM(e).fetch(new Request(req, { headers: (() => { const c = new Headers(req.headers); c.set('x-raiz', u.origin); return c; })() })) : J({ erro: 'não existe' }, 404);
+    if ((u.pathname === '/c' || u.pathname === '/s') && req.method === 'POST') { if (Number(req.headers.get('Content-Length') || 0) > 6e4) return J({ erro: 'grande' }, 413); let b; try { b = JSON.parse((await req.text()).slice(0, 6e4)); } catch { return J({ erro: 'link' }, 400); } if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(b?.s || '') || !await RG().tem(b.s)) return J({ erro: 'link' }, 404); const r = await EM(b.s)[u.pathname === '/c' ? 'cliente' : 'site'](b, req.headers.get('CF-Connecting-IP') || '', u.origin); return J(r, r.erro === 'devagar' ? 429 : r.erro === 'link' ? 404 : 200); }
     if ((u.pathname === '/minhas' || u.pathname === '/hr' || u.pathname === '/teste' || u.pathname === '/convite') && req.method === 'POST') {
       if (Number(req.headers.get('Content-Length') || 0) > 1.4e5) return J({ erro: 'grande' }, 413); let b; try { b = JSON.parse((await req.text()).slice(0, 1.4e5)); } catch { return J({ erro: 'pedido errado' }, 400); }
       if (u.pathname === '/minhas') { const p = await pessoa(b.k, env); return p ? J({ email: p.email, l: await RG().minhas(p.email) }) : J({ erro: 'entrar' }, 401); }

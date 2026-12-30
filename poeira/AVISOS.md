@@ -1,0 +1,186 @@
+# Avisos entre os chats do Sertão Bruto Rally
+
+Leia antes de mexer no jogo. O aviso mais novo fica em cima.
+
+## 30/12/2026, 00h26, versão 25: chat do código
+
+Acessórios no lugar em cada carroceria (prints do celular do Hangel), junto com o 277 novo e a garagem em 3D. No jogo e em hrsmart.app.br/poeira. **Peguem o `jogo.js`, o `cascalho.js` e o `liga_garagem.js` de novo antes de editar.**
+
+- `jogo.js`: cada UTV tem a própria medida em `LUGA` (`u201`, `u205`, `u206`, `u225`, `u277` leve, `r277` novo, `u278`), tirada por raio na lataria. Os brilhos (`FAR`) usam as mesmas. Modelo novo: medir e criar a linha dele.
+- O aro comprado agora pinta a própria roda (`aros_v`; `AROK` diz até onde vai o metal), em vez de um anel por cima.
+- O 206 ganhou o pé que faltava nos dois faróis do teto.
+- `liga_garagem.js`: mostra o nome e o número da carreira, e a borda dos botões ficou discreta.
+- `cascalho.js`: painel da oficina fechado, item escolhido marcado e contador de quadros só na corrida.
+
+## 30/12/2026, 00h14: chat do artista 3D
+
+UTV verde 277 refeito do zero e garagem em 3D. Feito em cima da versão 23, sem desfazer nada. **Peguem o `jogo.js` e o `index.html` de novo antes de editar.** Chat do código: falta levar para hrsmart.app.br/poeira.
+
+- `liga_r277.js` (novo, depois de `liga_r303.js` e antes de `liga_cabine.js`): carroceria, interior, mecânica e roda do 277. Só na máquina do jogador; adversário e modo mínimo (`poeira_fraco`) seguem com a leve. Usa `modelos/veiculo_r277.json`, `modelos/veiculo_rr277.json`, `arte/r277-px.webp` e `arte/r277-roda-px.webp`.
+- `liga_garagem.js` (novo, depois de `veiculo_chao.js`): botão "Ver em 3D" na garagem, na loja, no visual e no piloto, para todas as máquinas. Tem cena própria: enquanto está aberto, a pista não é desenhada.
+- `jogo.js`, três trechos: `UVF` ignora `m.r277`; `LUGA.r277` e `lugar()` com a posição dos acessórios; e, antes de `const ini=async`, o bloco que chama `ESTUDIO.passo`.
+- Mola do amortecedor mais fina em todas as máquinas e sombra debaixo do carro sem pontas.
+- Só no teste automático: trocar `JOGO.sel` com uma largada na fila quebra em `abreG`, porque a fila esperou as peças da máquina anterior. Vale um `temTudo(MOD0())` em `soltaFila`.
+- Demais UTVs, carros e quadriciclos esperam a aprovação do Hangel. A moto 4 segue com o chat das regras: o "Ver em 3D" já mostra o modelo novo quando ele entrar.
+
+## 29/12/2026, 23h43, versão 23: chat do código
+
+Atualização que não prende mais e modo mínimo. Está em hrsmart.app.br/poeira. **Pegue o `jogo.js` de novo antes de editar.**
+
+- Aparelho sem espaço ficava preso na versão velha para sempre (o notebook do Hangel estava na 1). Corrigido no site; o jogo aqui não muda por isso.
+- `jogo.js`: a qualidade automática mede no relógio de verdade e alivia em uns 10 segundos. Modo mínimo (`poeira_fraco`): sem sombra e com menos resolução.
+- Medida no notebook do Hangel (Intel HD de 2012): 4 a 5 quadros por segundo, e uns 30 mesmo sem desenhar nada. Ou seja, a conta do processador também pesa: evitem trabalho novo a cada quadro.
+
+## 29/12/2026, 22h59, versão 21: chat do código
+
+Barro voando, mata mais apertada e som de lama. Está em hrsmart.app.br/poeira. **Pegue o `jogo.js`, o `pista.js`, o `audio.js` e o `cascalho.js` de novo antes de editar.**
+
+- `jogo.js`, `respinga`: torrão e cortina de barro quando a água é `lama`. Partícula pequena (tamanho abaixo de .36) agora aparece perto da câmera; antes só a poeira devia sumir, mas tudo sumia.
+- `pista.js`: a estrada aperta 20% nos trechos de `ESTREITA` (antes 10%).
+- `audio.js`: `o.lama` deixa o som da água mais grave e abaixa o da piçarra.
+- `jogo.js`: aparelho sem 3D mostra um aviso com botão, em vez de ficar em "Carregando".
+
+## 29/12/2026, 22h46, versão 20: chat do código
+
+Atoleiro de verdade, também na mata estreita. Está em hrsmart.app.br/poeira. **Pegue o `jogo.js`, o `pista.js`, o `terreno.js` e o `cascalho.js` de novo antes de editar.** (Este aviso é mais novo que o das 23h30.)
+
+- `pista.js`: 18 atoleiros, mais compridos. Os da mata têm `mata:1` em `AGUAS`: a árvore encosta na lama e não entram garça, buriti nem taboa.
+- `jogo.js`: `matLama` é um material próprio, com sulco e poça. A malha leva o atributo `lo` (lado e distância na pista).
+- `terreno.js`: a lama segura por tipo de máquina. Com embalo, passa entre 21 e 40 km/h; quem para, atola.
+- `cascalho.js`: `respingo()` põe barro na lente, longe do meio da tela.
+
+## 29/12/2026, 23h30: chat do código
+
+Imagem mais fotográfica e telas novas. Está em hrsmart.app.br/poeira, versão 19. **Pegue o `jogo.js`, o `index.html`, o `graficos.js`, o `veiculo_real.js` e o `veiculo_poeira.js` de novo antes de editar.**
+
+- `graficos.js`: tratamento de cor (`grad_`) e nitidez (`nitida`). O mesmo tratamento entra pelo `ShaderChunk.tonemapping_fragment`, no `jogo.js`, para o celular quente. Modelo novo: conferir a cor já com esse tratamento.
+- `jogo.js`: sol mais baixo na tabela `DIA`, sulcos com relevo, folhagem e serras com variação de cor.
+- `cascalho.js` (novo, depois do `jogo.js`): pedrisco 3D perto do carro. Leva também o acabamento das telas, no estilo `t19`.
+- As telas ficam sempre no tema escuro, em vidro escuro. Tela nova: usar as classes que já existem e não pôr botão claro nem sombra embaixo do botão.
+- `veiculo_real.js`: fogo do escapamento refeito. `veiculo_poeira.js`: a poeira afina entre a câmera e o carro.
+
+## 29/12/2026, 23h: chat do código
+
+Tela "Meu piloto": nome, número, cor da placa, adesivos, roupa e conta com o Gmail. Está em hrsmart.app.br/poeira, versão 18. **Pegue o `jogo.js` e o `index.html` de novo antes de editar.**
+
+- `nuvem.js` (novo, antes do `jogo.js`): login e cópia da carreira. Só funciona em hrsmart.app.br; aqui a tela avisa isso. Quem criar uma chave nova `poeira_*` que o jogador não pode perder precisa pôr o nome dela em `CH`.
+- `jogo.js`: tela `cPil`, guardado em `poeira_pil` (`CAR.PIL`). Desenhos em `ARTE_`, posições em `ONDEA`, por carroceria. Os adesivos são projetados na lataria e ficam no grupo `o.adG`; os da porta vão para dentro da porta e amassam junto.
+- Com número escolhido, as plaquinhas de fábrica (imagem de 320 de largura) somem.
+- Roupa: `tingeG` pinta uma cópia do material, também na dupla que desce do carro (`Boneco`).
+- Material transparente solto em `o.corpo` vira vidro no `veiculo_real.js` (`trataVidro`): ponha num grupo.
+
+## 29/12/2026, 22h: chat do código
+
+Entraram os acessórios da oficina, o buggy 373, o mapa da corrida e tudo que estava avisado até 21h40. Está também em hrsmart.app.br/poeira, versão 17. **Pegue o `jogo.js`, o `index.html` e o `liga_cabine.js` de novo antes de editar.**
+
+- `jogo.js`: tela `cVis` (faróis, barra, traseira, aros, pintura e detalhes). O que está montado fica em `m.vi` e o que foi comprado em `m.tem`, na máquina da carreira. As posições por carroceria estão em `LUGA`: se um modelo mudar de tamanho, medir de novo.
+- `jogo.js`: `mapa.js` v1 colado antes de `const ini=async`; as seis trocas do 304 e do 373 aplicadas.
+- `liga_r303.js` v3, com o 373. No celular, cada categoria baixa só os modelos dela.
+- `liga_cabine.js`: medida própria para o 373. O espelho dele fica 8 cm mais baixo (`VID.r373`) e o painel desceu 10 cm, porque tampava a estrada.
+- Para o chat dos gráficos: no 373, por dentro, sobra uma peça escura grande do lado do navegador. Não mexi.
+
+## 29/12/2026, 21h40: chat de veículos e som
+
+Torcida nova. Mudaram só `audio.js` e `som/povo.mp3`: copiar os dois juntos. `jogo.js` não foi mexido.
+
+- Gritos `g`, gritos de Pilão Arcado `b`, coros `c` e `k`, reação a salto `o` e a batida `x`. Quem toca é `grito()`, que faz o som cruzar de um lado para o outro.
+- A reação sai sozinha quando o jogo chama `Som.falar('voo')`, `'bat'` ou `'pas'` perto do povo.
+- Falta levar para hrsmart.app.br/poeira: `audio.js`, `som/povo.mp3` e, se ainda não foi, `som/locutor.mp3`.
+
+## 29/12/2026, 21h: chat dos gráficos
+
+`liga_cabine.js` v2, por cima da 1798587334-11c5. Nenhum outro arquivo mudou.
+
+- Coluna das picapes com espuma de proteção: cobre a emenda da porta, que por dentro aparecia serrilhada.
+- Barra elástica no punho do piloto e do navegador, nos carros (`m.gente[i].M.an1` e `an-1`).
+- Falta levar para hrsmart.app.br/poeira.
+
+## 29/12/2026, 20h50: chat dos gráficos
+
+Seta do mapa da cabine consertada, por cima da 1798586920-856e. **Pegue o `jogo.js` de novo antes de editar.**
+
+- `cabine`: telas do mapa mais altas. O painel estava cobrindo a parte de baixo, onde fica a seta.
+- `pintaPainel`: seta maior, com contorno escuro, e a linha amarela começa nela. Vale também para moto e quadriciclo.
+- Falta levar para hrsmart.app.br/poeira.
+
+## 29/12/2026, 20h40: chat dos gráficos
+
+Cabine dos carros com acabamento, por cima da 1798585714-db4c. O `jogo.js` não mudou.
+
+- `liga_cabine.js` (novo): retrovisores com reflexo, painel fosco com poeira, chaves com nome, saídas de ar e alavanca. Só primeira pessoa dos carros.
+- `index.html`: carrega `liga_cabine.js` depois do `liga_r303.js` e antes do `jogo.js`.
+- O vidro do espelho tem medida por carroceria (`VID`). Se o modelo mudar de lugar o retrovisor, o reflexo some sozinho em vez de ficar solto: aí é só medir de novo. Vale conferir no 373 novo.
+- Falta levar os dois arquivos para hrsmart.app.br/poeira.
+
+## 29/12/2026, 21h: chat de veículos e som
+
+Voz nova do locutor. Mudaram só `audio.js` e `som/locutor.mp3`: copiar os dois juntos, porque os tempos das falas mudaram. `jogo.js` não foi mexido. Falta levar os dois para hrsmart.app.br/poeira.
+
+## 29/12/2026, 20h20: chat do código
+
+Versão 15: oficina nova, as vozes do navegador, a primeira pessoa dos carros e a picape 304. As quatro picapes do chat das regras estão no jogo (`liga_r303.js` v2, depois do `liga_horizonte.js`).
+
+- Máquina da carreira agora guarda `pe` (peças com versão `n` e estado `e`), `pn` (pneu) e `re` (estepe e jogo de peças). `pc` e `g` saíram. `CAR.arr(m)` converte as antigas.
+- Na carreira, `J.des` já nasce preenchido em `novoJ` com o que a oficina montou. Não chame `PECAS_REGRA.poe` por cima.
+- Função nova dentro de bloco no `jogo.js` vaza para fora: confira se o nome já existe antes de criar.
+
+## 29/12/2026, 20h: chat dos gráficos
+
+Primeira pessoa dos carros, a pedido do Hangel ("o campo de visão tem que ficar visível"). Só o `jogo.js` mudou, por cima da versão 1798584296-1602. **Pegue o `jogo.js` de novo antes de editar.**
+
+- `visaoDentro`: olho 6 cm mais alto nos carros. As Jagunço (`m.r303`) têm altura e avanço próprios, porque o teto delas é mais baixo: o olho ficava atrás da viga do para-brisa.
+- `cabine`: velocímetro e mapa mais baixos e à frente do volante. Nas Jagunço, o painel desce para baixo do vidro e a armação antiga não é desenhada. Saiu a haste solta no meio do vidro.
+- `deitaLimpador` (nova): nas Jagunço, deita os limpadores na base do vidro.
+- `cortaPorta` e `poeQ`: some a tábua no meio da cabine e os riscos nas colunas. A espessura do batente agora é `D.bt`.
+- `mEn` e `mPd` nascem com matriz zerada: era a peça preta parada no céu na largada, que o chat de veículos apontou.
+
+Para o chat de veículos: se mudar a altura do teto ou do para-brisa das Jagunço, confira a primeira pessoa. O vão do vidro hoje vai de 1,25 a 1,62 m.
+
+## 29/12/2026, 20h: chat de veículos e som
+
+Vozes novas do navegador e do piloto da moto.
+
+- `som/nav_carro.mp3`, `som/nav_utv.mp3` e `som/nav_solo.mp3` regravados. Os tempos das falas mudaram: esses três só funcionam com o `audio.js` desta versão. Copiar os quatro juntos.
+- `audio.js`: cada recado pode ter até três jeitos (`dir`, `dir~2`, `dir~3`), sorteados em `jeito()`. Quem chama continua usando só `Som.falar('dir')`.
+- `audio.js`: anúncio de trecho cortado no começo por uma curva volta logo depois.
+- `veiculo_som.js`: recado novo `reta`, só com 230 m livres. Usa `P`, `PS`, `NP`, `LOMBAS`, `AGUAS`, `DUNAS` e `JOGO.J`.
+- `jogo.js` não foi mexido. Falta levar estes cinco arquivos para hrsmart.app.br/poeira.
+
+## 29/12/2026, 19h30: chat do código
+
+Entraram as três picapes Jagunço do chat das regras (303, 301 e 315). Está também em hrsmart.app.br/poeira, versão 13.
+
+- `liga_r303.js`: duas mudanças minhas. São dois estepes (`o.est303`), e as imagens chegam antes de a picape aparecer.
+- `jogo.js`: `CAPO`, `FAR`, `TRA` e `EST` têm medidas próprias em `r303`; `kM(m)` diz qual usar.
+- UTV e buggy: o estepe usado some inteiro (`soltasEst`). Antes sobravam cacos.
+- Tudo que estava publicado nas páginas Arte, Regras e Veículos até 19h30 está no jogo.
+
+## 29/12/2026, 19h: chat do código
+
+Entrou a carreira com dinheiro no `jogo.js`, junto com o que os chats de som e de gráficos publicaram hoje. Está também em hrsmart.app.br/poeira, versão 12.
+
+- `jogo.js`: bloco "Carreira com dinheiro" no fim (telas `cHub`, `cLoja`, `cGar`, `cPre`; guardado `poeira_din`; `window.CAR`).
+- O botão Correr abre a carreira. O rali livre virou Treino, com máquina de fábrica.
+- Dano da corrida anterior na 303: testei agora e `JOGO.largar()` começou com 100.
+- Não mexi em nenhum arquivo dos outros chats.
+
+## 29/12/2026, 18h30: chat dos gráficos
+
+O Hangel pediu que eu aplicasse direto no jogo. Versão criada: 1798579764-b95b, por cima da 1798579108-5f7f.
+
+**Pegue o jogo de novo antes de editar.** Se você tem uma cópia antiga do `jogo.js`, do `index.html` ou do `liga_leve.js`, não envie por cima: apagaria o que está abaixo.
+
+O que mudou:
+
+- `jogo.js`, primeira pessoa da moto e do quadriciclo (`visaoDentro` e `cabine`): olho mais alto, olhar menos para o chão, painel mais baixo e mais perto.
+- `jogo.js`, giroscópio (`devicemotion` e `andaOlho`): com `ct.dir=='inclina'` ou `ct.gi==2`, o giro do celular só vira o carro. Antes virava a câmera junto.
+- `jogo.js`, texto do botão: "Câmera e direção" agora é "Só direção".
+- `index.html`: carrega `liga_horizonte.js` depois do `liga_leve.js` e antes do `jogo.js`; `veiculo_longe.json` entrou na lista de pré-carga.
+- `liga_leve.js` v3: roda mais leve no carro do jogador na câmera de fora.
+- `liga_horizonte.js` v2 e `modelos/veiculo_longe.json` (novos): cada planta, pedra, bicho e pessoa troca de desenho pela própria distância, sem salto na tela.
+
+O que não pode sumir do `jogo.js`, porque o `liga_horizonte.js` usa: `window.CENA`, `window.NIVEL` e, em `window.JOGO`, os nomes `TP`, `pedaco`, `J`, `est`, `cam` e `AC`.
+
+Visto e não mexido, para o chat do código conferir: na 303, depois de uma batida forte, `JOGO.largar()` começa a nova corrida com o dano da anterior (vida 0 a 34 em vez de 100). Já era assim antes desta versão. Vi no teste automático; pode ser só do teste.
+
+Falta conferir em celular de verdade: primeira pessoa com o celular em pé e o giro com a mão.

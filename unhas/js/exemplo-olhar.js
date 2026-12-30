@@ -4,7 +4,7 @@ import { hoje, soma, slotsDe, calcula, deYmd, cartao, paletasDaLogo, reduzFoto }
 import { publica } from './loja.js?v=73';
 import { fotoIdeia, IDEIAS } from './ideias.js?v=72';
 import { usaRamo, ramoDemo } from './ramos.js?v=73';
-import { LOJA_BASE, servico, foto } from './exemplo.js?v=74';
+import { LOJA_BASE, servico, foto } from './exemplo.js?v=75';
 
 export async function semear() {
   const T = ramoDemo() === 'completo', R = usaRamo(T ? 'completo' : 'olhar'), q = new URLSearchParams(location.search), h = hoje(), S = R.servicos.map((s, i) => servico(s, i, true)), base = new URL('../exemplo-olhar/', import.meta.url).href;

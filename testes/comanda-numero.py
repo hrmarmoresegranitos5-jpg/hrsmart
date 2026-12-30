@@ -17,7 +17,7 @@ with sync_playwright() as p:
         g.evaluate("sessionStorage.setItem('pc_dono','1');ui.pn.tab='loja';setView('painel')"); W(); l=g.locator('.fn:has-text("Comanda pelo número")'); l.scroll_into_view_if_needed(); foto(g,'chave-desligada'); l.click(); W(1200); foto(g,'chave'); diz(g.evaluate("S.loja.modulos.comnum===true"),cs,'a chave liga')
         cx=pag(1366,768); cx.evaluate("setView('caixa')"); cx.wait_for_timeout(300); diz(vis(cx)==1,cs,'ligou num aparelho, apareceu no caixa')
         g.evaluate("setView('garcom')"); W(); foto(g,'garcom'); g.click('.nu-bt'); W(); t=lambda s:[g.click(f'.nu-t .btn:text-is("{k}")') for k in s]
-        t('0'); diz(g.inner_text('#nuV')=='Digite',cs,'zero na frente não entra'); t('14'); diz('Comanda 14 está livre' in g.inner_text('#nuR'),cs,'14: livre'); g.fill('#nuNome','Marcos'); foto(g,'teclado'); g.click('.nu-go'); W(600)
+        t('0'); diz(g.inner_text('#nuV')=='Digite o número',cs,'zero na frente não entra'); t('14'); diz('Comanda 14 está livre' in g.inner_text('#nuR'),cs,'14: livre'); g.fill('#nuNome','Marcos'); foto(g,'teclado'); g.click('.nu-go'); W(600)
         diz(g.evaluate("(m=>m.cmd&&m.status==='aberta'&&m.nc==='Marcos'&&m.garcom==='Ana')(mesaByN(1014))") and 'Comanda 14 Marcos' in g.inner_text('.gpn'),cs,'comanda aberta e na tela'); foto(g,'aberta')
         g.click('.ga:has-text("Lançar pedido")'); W(); diz('Comanda 14' in g.inner_text('.glanc') and 'De quem é' not in g.inner_text('#app'),cs,'lança direto na comanda')
         g.evaluate("ui.gar.cart=[montaItem(S.produtos.find(p=>p.id==='b7'),2,{})];enviarPedido('gar')"); W(700); tot=g.evaluate("conta(mesaByN(1014)).total"); diz(tot>0,cs,'pedido entrou na conta',tot)

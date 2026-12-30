@@ -11,7 +11,7 @@
     S.vendas.forEach(v => { if (v.tipo !== 'mesa' && d(v)) v.formas.forEach(f => { if (!(f.forma === 'Dinheiro' && v.tipo === 'delivery' && v.entregador && !v.prestado)) poe(f); }); }); S.pagamentos.forEach(p => { if (p.mesa != null && d(p)) poe(p); }); return e; };
   const movs = (c, t) => r2((c.mov || []).filter(m => m.t === t).reduce((a, m) => a + m.v, 0)), gaveta = (c, e) => r2(c.fundo + e.Dinheiro + movs(c, 'reforço') - movs(c, 'retirada'));
   const campo = (id, t, v, d) => `<label class="f" for="${id}">${t}</label><input id="${id}" inputmode="decimal" autocomplete="off" value="${v || ''}" placeholder="0,00">${d ? `<p class="mut small" style="margin:4px 0 0">${d}</p>` : ''}`;
-  const foca = id => setTimeout(() => $$(id) && $$(id).focus(), 60);
+  const foca = id => setTimeout(() => { const e = $$(id), a = document.activeElement; if (e && !(a && a.closest('#mbox') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) e.focus(); }, 60);   // quem já está digitando em outro campo não perde o lugar
   function faixa() {
     if (!on()) return ''; const c = aberto();
     return c ? `<div class="cxf"><i class="dot ok"></i><span><b>Caixa aberto</b> desde ${hhmm(c.ab)}</span><button class="btn" data-cx="mov">Retirada ou reforço</button><button class="btn" data-cx="fecha">Fechar o caixa</button></div>` : `<div class="cxf"><i class="dot bad"></i><span><b>Caixa fechado</b> Abra com o troco para conferir no fim</span><button class="btn" data-cx="abre">Abrir o caixa</button></div>`;

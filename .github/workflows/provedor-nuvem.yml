@@ -20,3 +20,14 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN_GILIARD }}
           CLOUDFLARE_ACCOUNT_ID: 41a5fbfd2f683328199958e5745033b7
         run: npx --yes wrangler@4 deploy
+      - name: Segredos do Mercado Pago (só quando os três existem no GitHub)
+        working-directory: provedor-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN_GILIARD }}
+          CLOUDFLARE_ACCOUNT_ID: 41a5fbfd2f683328199958e5745033b7
+          MP_APP: ${{ secrets.PROV_MP_APP }}
+          MP_SEGREDO: ${{ secrets.PROV_MP_SEGREDO }}
+          MP_AVISO: ${{ secrets.PROV_MP_AVISO }}
+        run: |
+          if [ -z "$MP_APP" ] || [ -z "$MP_SEGREDO" ] || [ -z "$MP_AVISO" ]; then echo 'Mercado Pago ainda sem chaves: a baixa automática fica escondida.'; exit 0; fi
+          jq -n '{MP_APP: env.MP_APP, MP_SEGREDO: env.MP_SEGREDO, MP_AVISO: env.MP_AVISO}' | npx --yes wrangler@4 secret bulk

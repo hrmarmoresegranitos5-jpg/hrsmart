@@ -514,5 +514,16 @@ service cloud.firestore {
       allow create: if logado() && id.matches('^p[0-9a-f]{28}$') && pedeTeste(request.resource.data)
         && request.resource.data.sistema == 'atelie' && request.resource.data.email == meuEmail();
     }
+    // ===== JOGO Sertão Bruto Rally (poeira/) — só bloco novo; os de cima continuam valendo
+    // Cada conta só abre, grava e apaga a própria carreira (id = uid). Ninguém lista. "rev" sobe de um em um: um aparelho atrasado não apaga o que outro guardou.
+    match /jogo_pilotos/{uid} {
+      function meuJogo() { return logado() && request.auth.uid == uid; }
+      function jogoOk(d) { return d.keys().hasOnly(['v', 'rev', 'nome', 'em', 'aceite', 'jogo']) && d.v == 1 && d.rev is int
+        && d.nome is string && d.nome.size() <= 24 && d.em == request.time && d.aceite is string && d.aceite.size() <= 40
+        && d.jogo is string && d.jogo.size() <= 200000; }
+      allow get, delete: if meuJogo();
+      allow create: if meuJogo() && jogoOk(request.resource.data) && request.resource.data.rev == 1;
+      allow update: if meuJogo() && jogoOk(request.resource.data) && request.resource.data.rev == resource.data.rev + 1;
+    }
   }
 }

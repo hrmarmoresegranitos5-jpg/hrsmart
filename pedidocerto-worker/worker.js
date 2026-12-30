@@ -10,7 +10,8 @@ import { CONFIG, chavesGoogle, conferirToken } from './login.js';
 import { adminHR, limpaDados, apelido, RESERVADO } from './painel-hr.js';
 import { MARCAS } from './marcas.js';
 import { mp, cobranca, vale as valePix, alvo, lanca, VALE } from './pix.js';
-import { semDono, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom, numeroLivre } from './regras.js';
+import { ajusta, chama as chamaEnsaio, movimento, confere, resultado, vista } from './hr.js';
+import { semDono, emMovimento, comecaEnsaio, voltaEnsaio, aplicaCliente, pedidosNovos, protege, separaVelhos, achaCupom, numeroLivre } from './regras.js';
 import { Diario, Indice, NADA, baseDe, parteEquipe, partePublica, parteCliente, ecoCliente, afetados, visaoRapida, comEco } from './envio.js';
 const { merge3 } = mesclar, { dif, vazio, comCh, ch, obj, juntaDif, baseDaVolta } = nuvem;
 const RAJADA = 150, PUBLICO = 3000, CHEIA = 500;   // ms entre avisos; ms entre avisos do que é igual para todos quando há mais de CHEIA clientes ligados
@@ -32,7 +33,7 @@ async function corpo(req, max) {
   const b = new Uint8Array(n); let o = 0; for (const x of p) { b.set(x, o); o += x.length; } return JSON.parse(new TextDecoder().decode(b) || '{}');
 }
 
-const VERSAO = 114;   // a mesma do sw.js (montar.js confere)
+const VERSAO = 119;   // a mesma do sw.js (montar.js confere)
 /* ---------- vigia: erro no servidor vai para o painel da HR Smart (hrsmart-avisos, em outra conta). Só tipo, lugar e loja: nada de cliente, valor ou texto ---------- */
 const jaFoi = new Map();
 function contaErro(env, ctx, e, loja) {
@@ -143,6 +144,7 @@ async function doPainel(req, env, u) {
     const l = Object.entries(await livro.livro()).slice(0, 60); return J({ lojas: await Promise.all(l.map(async ([loja, x]) => ({ loja, nome: x.nome, pausada: !!x.pausada, ...await de(loja).numeros().catch(() => ({ erro: 1 })) }))) }, 200, h);
   }
   const s = String(d.loja || ''); if (!SLUG.test(s) || !await de(s).tem()) return J({ erro: 'Loja não encontrada' }, 404, h);
+  if (d.acao === 'abrir' && await de(s).soDono()) return J({ erro: 'Esta loja já está em uso: só o dono entra. Os ajustes são na Visita, no Sexta-feira.' }, 409, h);
   if (d.acao === 'abrir') { const r = await de(s).trocarDono(); return J({ abrir: `${base}/${s}/equipe/${r.dono}?n=HR%20Smart` }, 200, h); }
   if (d.acao === 'ativar' || d.acao === 'pausar') { if (d.acao === 'ativar' && !await de(s).aberta()) return J({ erro: 'Abra a loja e confira antes de colocar no ar' }, 409, h); const r = await de(s).situacao(d.acao === 'pausar'); await livro.livro({ loja: s, pausada: d.acao === 'pausar' }); return J(r, 200, h); }
   return J({ erro: 'ação' }, 404, h);
@@ -196,7 +198,7 @@ export class Loja extends DurableObject {
   }
   mostra(c) { return !this.S ? this.S : c.eq ? c.papel === 'dono' ? this.S : semDono(this.S) : visaoRapida(this.S, this.ix, c); }
   mudar(novo) {
-    if (novo === this.S) return; const velho = this.S, d = dif(velho, novo, 1); if (velho && vazio(d)) return;
+    if (novo === this.S) return; if (novo.ens) novo = confere(novo); const velho = this.S, d = dif(velho, novo, 1); if (velho && vazio(d)) return;
     const de = this.ver; this.ver++;
     try { this.grava(velho, novo, d); } catch (e) { this.ver = de; throw e; }
     if (velho && d.velhos.canceladas && d.m.canceladas.s && novo.arq) for (const x of d.m.canceladas.s) this.sql.exec("DELETE FROM velho WHERE k='vendas' AND i=?", x.id + '@' + x.em);   // venda antiga cancelada sai do arquivo também
@@ -247,8 +249,8 @@ export class Loja extends DurableObject {
   async avisar(l) {
     const ch = this.meta('avisoChave'); if (!ch) return;
     const eqs = this.sql.exec("SELECT ep,sub FROM aviso WHERE sid<>'' LIMIT 60").toArray().map(x => ({ ...x, p: JSON.parse(x.sub) })), gar = eqs.filter(x => x.p.quem);
-    for (const { para, menos, ...d } of this.junta(l)) {
-      const q = para === 'dono' ? eqs.filter(x => x.p.dono) : para === 'equipe' ? eqs : para === 'garcom' ? (gar.length ? gar : eqs).filter(x => !x.p.pausa && !(menos && x.p.quem === menos)) : this.sql.exec("SELECT ep,sub FROM aviso WHERE cli=? AND sid='' LIMIT 4", para).toArray();
+    for (const { para, menos, so, ...d } of this.junta(l)) {
+      const q = para === 'dono' ? eqs.filter(x => x.p.dono) : para === 'equipe' ? eqs : para === 'garcom' ? (gar.length ? gar : eqs).filter(x => !x.p.pausa && !(menos && x.p.quem === menos) && !(so && x.p.quem && x.p.quem !== so)) : this.sql.exec("SELECT ep,sub FROM aviso WHERE cli=? AND sid='' LIMIT 4", para).toArray();
       await Promise.all(q.map(async x => { try { const s = await mandar(JSON.parse(x.sub), d, ch); if (s === 404 || s === 410) this.sql.exec('DELETE FROM aviso WHERE ep=?', x.ep); } catch (e) { } }));
     }
   }
@@ -278,7 +280,7 @@ export class Loja extends DurableObject {
   async quem(req) {
     const c = cookies(req), r = { cli: /^[a-f0-9]{32}$/.test(c.pc_cli || '') ? c.pc_cli : '', mesa: /^[A-Z0-9]{2,8}$/.test(c.pc_mesa || '') ? c.pc_mesa : '' };
     if (r.cli) r.cli = (await resumo('cli' + r.cli)).slice(0, 24); // o pedido guarda só o resumo: ver o pedido não dá o acesso
-    if (/^[a-f0-9]{64}$/.test(c.pc_eq || '')) { const s = this.sql.exec('SELECT id,papel,visto FROM sessao WHERE h=?', await resumo(c.pc_eq)).toArray()[0]; if (s) { r.eq = true; r.papel = s.papel; r.sid = s.id; if (Date.now() - s.visto > 36e5) this.sql.exec('UPDATE sessao SET visto=? WHERE id=?', Date.now(), s.id); } else r.caiu = true; }
+    if (/^[a-f0-9]{64}$/.test(c.pc_eq || '')) { const s = this.sql.exec("SELECT id,papel,visto FROM sessao WHERE h=? AND papel<>'hr'", await resumo(c.pc_eq)).toArray()[0]; if (s) { r.eq = true; r.papel = s.papel; r.sid = s.id; if (Date.now() - s.visto > 36e5) this.sql.exec('UPDATE sessao SET visto=? WHERE id=?', Date.now(), s.id); } else r.caiu = true; }
     return r;
   }
   // janela que anda: conta a atual e a parte da anterior que ainda vale. Não guarda uma lista por aparelho
@@ -314,6 +316,7 @@ export class Loja extends DurableObject {
     }
     if (rota === 'dono') return this.telaDono(u, loja, ip, base);
     if (rota === 'api/dono' && req.method === 'POST') return this.entrarDono(await corpo(req, 1e4), loja, ip);
+    if (rota === 'api/hr' && req.method === 'POST') return this.portaHR(req, loja, ip);
     if (rota === 'api/dono/pronto' && req.method === 'POST') return this.donoPronto(await corpo(req, 1e3), await this.quem(req));
     if (rota.startsWith('equipe/')) return this.entrar(req, u, loja, rota.slice(7), ip, base);
     if (rota === 'api/pix/aviso') return this.pixRota(req, rota, {}, u, loja, ip);
@@ -387,6 +390,7 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     const dono = email && this.existe && email === this.meta('emailDono'), hr = email && !dono && (await adminHR(String(d.token), this.env)).email === email;
     if (!dono && !hr) return J({ erro: 'Este Gmail não tem acesso a esta loja.' }, 403);
     const M = MARCAS[loja];
+    if (hr && this.S && !this.S.exemplo) return J({ erro: 'Esta loja já está em uso: só o dono entra. A HR Smart faz os ajustes pelo app dela.' }, 403);   // vendas, clientes e pagamentos são do dono (pedido do Hangel, 29/12)
     if (!this.existe) {
       await this.criar({ loja, nome: M.nome, ramo: M.ramo }); this.meta('chaveDono', null); if (M.treino) this.meta('inicio', { nome: M.nome, ramo: M.ramo, pin: 'BARAO123', exemplo: 1 }); else this.meta('semPin', 1);
       await this.env.LOJA.get(this.env.LOJA.idFromName('_livro')).livro({ loja, nome: M.treino ? M.curto : M.nome, em: Date.now() });
@@ -441,8 +445,39 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     }
     const de = Number(d.base), t = this.diario.desde(de > this.ver ? -1 : de); if (!obj(d.dif) || !obj(d.dif.m || {})) return J({ erro: 'dados' }, 400); if (!t && !obj(d.volta)) return J({ semBase: true, erro: 'versão antiga', ver: this.ver }, 409);
     const { S: novo, trocas } = juntaDif(this.S, d.dif, t ? baseDe(this.S, t, this.ix) : baseDaVolta(d.dif, d.volta), merge3, numeroLivre); if (!vale(novo)) return J({ erro: 'dados' }, 400);
+    if (!this.S.ens && novo.ens) delete novo.ens;   // resposta atrasada de um aparelho não reabre o ensaio
     this.mudar(protege(this.S, novo, c.papel)); const t2 = t && this.diario.desde(de);
     return J({ ver: this.ver, ...(t2 ? { dif: parteEquipe(this.S, comEco(t2, d.dif), this.ix, !d.p, c.papel !== 'dono') } : { estado: this.mostra(c) }), ...(trocas.length ? { trocas } : {}) });
+  }
+  // ensaio da equipe: cópia inteira antes, e a volta no fim. A cópia do ensaio fica guardada até o próximo, para o caso de ter entrado venda de verdade
+  /* A HR Smart ajusta a loja e comanda o ensaio sem receber vendas, clientes nem pagamentos (hr.js). O acesso fica num cookie próprio, não mexe no aparelho da loja e vale 12 horas */
+  async portaHR(req, loja, ip) {
+    const d = await corpo(req, 2e4), ck = cookies(req).pc_hr || ''; let s = /^[a-f0-9]{64}$/.test(ck) ? this.sql.exec("SELECT id,em FROM sessao WHERE h=? AND papel='hr'", await resumo(ck)).toArray()[0] : null, h = {};
+    if (s && Date.now() - s.em > 432e5) s = null;
+    if (!s) {
+      if (!d.token) return J({ erro: 'entrar' }, 401); if (this.segura('hr' + ip, 20, 6e5)) return J({ erro: 'Muitas tentativas. Aguarde alguns minutos.' }, 429);
+      const email = await conferirToken(String(d.token), this.env.CHAVES_LOGIN_TESTE ? JSON.parse(this.env.CHAVES_LOGIN_TESTE) : await chavesGoogle()); if (!email || (await adminHR(String(d.token), this.env)).email !== email) return J({ erro: 'Este Gmail não é da HR Smart.' }, 403);
+      for (const x of this.sql.exec("SELECT id FROM sessao WHERE papel='hr' AND em<?", Date.now() - 432e5).toArray()) this.tiraSessao(x.id); if (this.cheia()) return J({ erro: 'Aparelhos demais nesta loja. O dono precisa desconectar os antigos.' }, 403);
+      const t = await this.novaSessao('HR Smart', 'hr'); s = { id: 'novo' }; h = { 'Set-Cookie': this.biscoito('pc_hr', t, loja, 43200) };
+    }
+    const ver = () => vista(this.S, { gmail: this.meta('emailDono') }), sim = x => J({ ok: true, ...x, v: ver() }, 200, h), nao = (erro, c = 409) => J({ erro }, c, h); if (!d.acao) return sim();
+    if (this.segura('ha' + loja, 240, 6e5)) return nao('Aguarde um pouco.', 429); if (!this.S) return nao('A loja ainda não foi aberta.');
+    if (d.acao === 'ajusta') { const r = ajusta(this.S, String(d.k || ''), d.v); if (r.erro) return nao(r.erro, 400); this.mudar(r.estado); return sim(); }
+    if (d.acao === 'gmail') { const e = String(d.v || '').trim().toLowerCase(); if (this.meta('emailDono')) return nao('O Gmail do dono já está ligado.'); if (!MAIL.test(e)) return nao('Confira o Gmail do dono.', 400); this.meta('emailDono', e); return sim(); }   // só enquanto não tem; depois ninguém troca por aqui
+    if (d.acao === 'comecar' || d.acao === 'acabar') { const r = this.ensaio(d); return r.ok ? sim() : new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', ...h } }); }
+    if (d.acao === 'chama' || d.acao === 'pedidos') { if (!this.S.ens) return nao('O ensaio já terminou.'); const r = d.acao === 'chama' ? chamaEnsaio(this.S, typeof d.nome === 'string' ? d.nome : '') : movimento(this.S, d.n === 8 ? 8 : 3, numeroLivre); if (r.erro) return nao(r.erro); this.mudar(r.estado); return sim({ n: r.n }); }
+    return nao('ação', 404);
+  }
+  ensaio(d) {
+    if (!this.S) return J({ erro: 'Abra a loja primeiro' }, 409); this.sql.exec('CREATE TABLE IF NOT EXISTS ensaio(k TEXT, n INTEGER, v TEXT, PRIMARY KEY(k,n)) WITHOUT ROWID');
+    const poe = (k, S) => { const s = JSON.stringify(S); this.sql.exec('DELETE FROM ensaio WHERE k=?', k); for (let n = 0; n * PARTE < s.length; n++) this.sql.exec('INSERT INTO ensaio(k,n,v) VALUES(?,?,?)', k, n, s.slice(n * PARTE, (n + 1) * PARTE)); };
+    if (d.acao === 'comecar') {
+      if (this.S.ens) return J({ ok: true }); if (!this.S.exemplo && emMovimento(this.S)) return J({ erro: 'Feche as mesas, os pedidos e o caixa antes do ensaio' }, 409);
+      this.ctx.storage.transactionSync(() => poe('antes', this.S)); this.mudar(comecaEnsaio(this.S, Date.now(), d.q)); return J({ ok: true });
+    }
+    if (d.acao !== 'acabar' || !this.S.ens) return J({ erro: 'O ensaio já terminou' }, 409);
+    const l = this.sql.exec("SELECT v FROM ensaio WHERE k='antes' ORDER BY n").toArray(); if (!l.length) return J({ erro: 'Não achei a cópia da loja. Avise a HR Smart e não apague nada' }, 409);
+    const antes = JSON.parse(l.map(x => x.v).join('')), rel = resultado(this.S); this.ctx.storage.transactionSync(() => poe('ensaio', this.S)); this.mudar(voltaEnsaio(antes, this.S, rel)); return J({ ok: true });
   }
   doCliente(d, c, ip) {
     if (!c.cli) return J({ erro: 'Recarregue a página e tente de novo.' }, 403); if (!this.S) return J({ erro: 'vazia' }, 409);
@@ -457,7 +492,7 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
 
   /* --- limpeza diária --- */
   async alarm() {
-    this.alarme = 0; if (!this.S) return; await this.demorou(); await this.pixPend(); const t = Date.now(); if (t < (this.meta('limpaEm') || 0)) return this.agenda();
+    this.alarme = 0; if (!this.S) return; await this.demorou(); await this.pixPend(); const t = Date.now(); if (this.S.ens) this.meta('limpaEm', t + 18e5); if (t < (this.meta('limpaEm') || 0)) return this.agenda();
     const r = separaVelhos(this.S, t);
     if (r) { for (const [k, x] of r.fora) this.sql.exec('INSERT OR REPLACE INTO velho(k,i,em,v) VALUES(?,?,?,?)', k, x.id + '@' + (x.em || t), x.em || t, JSON.stringify(x)); this.mudar(r.estado); }   // com a hora: número de pedido se repete de uma noite para outra
     if (this.meta('mpToken')) { this.pixT(); this.sql.exec('DELETE FROM pix WHERE em<?', t - 90 * 864e5); }
@@ -495,6 +530,7 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
   pixT() { if (!this.temPix) { this.sql.exec('CREATE TABLE IF NOT EXISTS pix(id TEXT PRIMARY KEY, k TEXT, r TEXT, ab INTEGER, valor INTEGER, quem TEXT, cli TEXT, mp TEXT, cod TEXT, em INTEGER, st TEXT, viu INTEGER)'); this.sql.exec("CREATE INDEX IF NOT EXISTS pix_st ON pix(st,em)"); this.temPix = 1; } }
   async pixRota(req, rota, c, u, loja, ip) {
     if (!this.S) return J({ erro: 'vazia' }, 409);
+    if (this.S.loja.ensaio && rota !== 'api/pix/conta' && rota !== 'api/pix/aviso') return J({ erro: 'No ensaio, receba em dinheiro ou cartão' }, 409);
     if (rota === 'api/pix/conta') {
       if (c.papel !== 'dono') return J({ erro: 'só o dono' }, 403); if (this.segura('mpc' + c.sid, 12, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429);
       if (req.method === 'POST') {
@@ -538,6 +574,7 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
 
   tem() { return this.existe; }
   aberta() { return !!this.S; }
+  soDono() { return !!this.S && !this.S.exemplo && !!this.meta('emailDono'); }
   vazia() { return this.existe && !this.S && !this.sql.exec('SELECT COUNT(*) n FROM sessao').one().n; }
   // troca o Gmail e desconecta os aparelhos do dono anterior
   async trocarEmail(e) { if (!this.existe) return { erro: 'Loja não existe' }; if (this.meta('emailDono') !== e) { this.meta('emailDono', e); this.meta('chaveDono', null); for (const x of this.sql.exec("SELECT id FROM sessao WHERE papel='dono'").toArray()) { this.tiraSessao(x.id); this.derruba(x.id); } } return { ok: true }; }

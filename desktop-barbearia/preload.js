@@ -3,6 +3,7 @@ const versao = (process.argv.find(a => a.startsWith('--versao=')) || '').split('
 const servidor = process.argv.includes('--servidor=1'); // rodando no servidor na nuvem (24 h)
 // WhatsApp da barbearia (QR Code): o sistema liga, mostra o QR, recebe e envia por aqui
 const zap = {
+  figurinhas: true, // sabe mandar figurinha (1.8+)
   botoes: true, // este programa sabe mandar botões e listas
   ligar: () => ipcRenderer.invoke('zap:ligar'),
   desligar: () => ipcRenderer.invoke('zap:desligar'),

@@ -10,7 +10,7 @@ with sync_playwright() as p:
         c=b.new_context(viewport={'width':w,'height':h},service_workers='block',is_mobile=w<900,has_touch=w<900,color_scheme=cs,locale='pt-BR',timezone_id='America/Bahia'); c.add_init_script("sessionStorage.setItem('pc_bar_ab','1');sessionStorage.setItem('pc_mostra_ok','1');localStorage.setItem('pc_aviso_ok','1')"); return c
     er=[]
     def pag(c,q='?loja=barao&sistema'):
-        g=c.new_page(); g.on('pageerror',lambda e:er.append(str(e)[:200])); g.goto(U+q); g.wait_for_timeout(1500); return g
+        g=c.new_page(); g.clock.install(time=__import__('datetime').datetime(2026,12,29,15,5,tzinfo=__import__('datetime').timezone(__import__('datetime').timedelta(hours=-3)))); g.on('pageerror',lambda e:er.append(str(e)[:200])); g.goto(U+q); g.wait_for_timeout(1500); return g
     foto=lambda g,n:D and g.screenshot(path=f'{D}/ct-{n}.png')
     H="window.it=(id,q,quem,op)=>({...montaItem(S.produtos.find(p=>p.id===id),q,{op}),...(quem?{quem}:{}),status:'entregue'});window.ped=(n,its,min)=>{if(mesaByN(n).status==='livre')abrirMesa(n);S.pedidos.push({id:novoId(),tipo:'mesa',mesa:n,origem:'garçom Ana',em:now()-(min||0)*6e4,itens:its});save()};window.pg=(n,v,quem,forma)=>{S.pagamentos.push({id:uid(),mesa:n,valor:v,forma:forma||'Cartão',tipo:forma?undefined:'Débito',...(quem?{quem}:{}),por:'Caixa',em:now()});save()};window.pp=n=>Object.fromEntries((PCBar.porPessoa(mesaByN(n))||{l:[]}).l.map(x=>[x.quem,x.falta]));0"
     c=ctx(); g=pag(c); g.evaluate("S.loja.respeitarHorario=false;ui.gar.user='Ana'"); g.evaluate(H)
