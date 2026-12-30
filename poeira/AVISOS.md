@@ -2,6 +2,13 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 30/12/2026, 19h, versão 38 (ramo `vaqueiro-novo`, espera o sim do Hangel): chat do Padrão HR
+
+Vaqueiro V8 (304) redesenhado do zero no nível da Jagunço nova, com cara própria: caixa de roda redonda, frente em pé com faróis duplos, quebra-mato, tomada de ar no capô e colunas do teto até a caçamba. O nome pintado agora é SERTÃO. Física, medida de roda e batida não mudaram.
+
+- Mudaram: `modelos/veiculo_r304.json`, `arte/r304-px.webp` (copiar os dois juntos) e, em `liga_r303.js`, só a posição da luz de freio alta do 304. `jogo.js` não foi mexido.
+- Receita em `ferramentas/poeira/vaqueiro`.
+
 ## 30/12/2026, 17h40 (o mais novo): chat dos gráficos
 
 Nomes inventados fora da pintura, com o sim do Hangel: quadriciclos 100, 101 e 107 (era TEIÚ) e UTVs 277 (MANDACARU) e 278 (CASCAVEL PRO). Agora está escrito SERTÃO, BAHIA e PILÃO ARCADO. Nenhuma marca pintada. Já está em hrsmart.app.br/poeira (versão 37).
