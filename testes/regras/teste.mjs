@@ -1,7 +1,7 @@
 // Testa as regras do Firestore (barbearia/firestore.rules) no testador oficial do Google: o caminho do teste grátis, do pedido até criar a loja, e o que tem de ser negado.
 // Roda sozinho no GitHub (.github/workflows/testar-regras.yml) quando as regras mudam.
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, writeBatch, setLogLevel } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, writeBatch, serverTimestamp, setLogLevel } from 'firebase/firestore';
 import fs from 'fs';
 setLogLevel('silent');
 const env = await initializeTestEnvironment({ projectId: 'demo-hr', firestore: { rules: fs.readFileSync('../../barbearia/firestore.rules', 'utf8') } });
@@ -85,5 +85,14 @@ await t('dono em teste não estica o próprio prazo nem se desbloqueia', async (
   await t('barbearia: só o dono muda comissão', async () => { await assertFails(setDoc(B(ca, 'comissoes/b2'), { pct: 90 })); await assertSucceeds(setDoc(B(dn, 'comissoes/b2'), { pct: 45 })); });
   await t('barbearia: a página abre, a lista de barbearias não', async () => { await assertSucceeds(getDoc(doc(pub, 'barbearias/bb'))); await assertSucceeds(getDocs(collection(pub, 'barbearias/bb/barbeiros'))); await assertFails(getDocs(collection(pub, 'barbearias'))); await assertFails(getDocs(collection(de, 'barbearias'))); await assertSucceeds(getDocs(collection(hr, 'barbearias'))); });
   await t('barbearia: cartão abre pelo link, a lista é da equipe', async () => { await assertSucceeds(getDoc(B(pub, 'cartoes/tok'))); await assertFails(getDocs(collection(pub, 'barbearias/bb/cartoes'))); await assertSucceeds(getDocs(collection(ca, 'barbearias/bb/cartoes'))); });
+}
+// Jogo Sertão Bruto Rally: a carreira guardada com o Gmail é só de quem entrou
+{ const eu = conta('piloto1', 'piloto@x.com'), outro = conta('piloto2', 'outro@x.com'), sem = conta('piloto3', 'sem@x.com', false), P = (d, u = 'piloto1') => doc(d, 'jogo_pilotos', u), J = (rev, x = {}) => ({ v: 1, rev, nome: 'Hangel', em: serverTimestamp(), aceite: em, jogo: '{}', ...x });
+  await t('jogo: confere que ainda não tem carreira', () => assertSucceeds(getDoc(P(eu)))); await t('jogo: não começa no meio', () => assertFails(setDoc(P(eu), J(5)))); await t('jogo: guarda a primeira vez', () => assertSucceeds(setDoc(P(eu), J(1)))); await t('jogo: guarda de novo', () => assertSucceeds(setDoc(P(eu), J(2))));
+  await t('jogo: aparelho atrasado não passa por cima', () => assertFails(setDoc(P(eu), J(2)))); await t('jogo: não pula', () => assertFails(setDoc(P(eu), J(9))));
+  await t('jogo: outra conta não lê, não grava e não apaga', async () => { await assertFails(getDoc(P(outro))); await assertFails(setDoc(P(outro), J(3))); await assertFails(deleteDoc(P(outro))); }); await t('jogo: sem login ou sem confirmar o e-mail, nada', async () => { await assertFails(getDoc(P(solto()))); await assertFails(setDoc(P(sem, 'piloto3'), J(1))); });
+  await t('jogo: ninguém lista os pilotos', async () => { await assertFails(getDocs(collection(eu, 'jogo_pilotos'))); await assertFails(getDocs(collection(hr, 'jogo_pilotos'))); });
+  for (const [n, x] of [['campo estranho', { email: 'a@x.com' }], ['nome enorme', { nome: 'a'.repeat(30) }], ['carreira gigante', { jogo: 'a'.repeat(200001) }], ['data inventada', { em: new Date(0) }]]) await t('jogo: não aceita ' + n, () => assertFails(setDoc(P(eu), J(3, x))));
+  await t('jogo: a conta do jogo não abre loja nenhuma', () => assertFails(getDocs(collection(eu, 'barbearias/bb/clientes')))); await t('jogo: apaga a própria carreira', () => assertSucceeds(deleteDoc(P(eu))));
 }
 await env.cleanup(); console.log(ruim ? ruim + ' erro(s)' : 'Tudo certo'); process.exit(ruim ? 1 : 0);

@@ -2,6 +2,16 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 29/12/2026, 23h: chat do código
+
+Tela "Meu piloto": nome, número, cor da placa, adesivos, roupa e conta com o Gmail. Está em hrsmart.app.br/poeira, versão 18. **Pegue o `jogo.js` e o `index.html` de novo antes de editar.**
+
+- `nuvem.js` (novo, antes do `jogo.js`): login e cópia da carreira. Só funciona em hrsmart.app.br; aqui a tela avisa isso. Quem criar uma chave nova `poeira_*` que o jogador não pode perder precisa pôr o nome dela em `CH`.
+- `jogo.js`: tela `cPil`, guardado em `poeira_pil` (`CAR.PIL`). Desenhos em `ARTE_`, posições em `ONDEA`, por carroceria. Os adesivos são projetados na lataria e ficam no grupo `o.adG`; os da porta vão para dentro da porta e amassam junto.
+- Com número escolhido, as plaquinhas de fábrica (imagem de 320 de largura) somem.
+- Roupa: `tingeG` pinta uma cópia do material, também na dupla que desce do carro (`Boneco`).
+- Material transparente solto em `o.corpo` vira vidro no `veiculo_real.js` (`trataVidro`): ponha num grupo.
+
 ## 29/12/2026, 22h: chat do código
 
 Entraram os acessórios da oficina, o buggy 373, o mapa da corrida e tudo que estava avisado até 21h40. Está também em hrsmart.app.br/poeira, versão 17. **Pegue o `jogo.js`, o `index.html` e o `liga_cabine.js` de novo antes de editar.**
