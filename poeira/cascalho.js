@@ -67,3 +67,21 @@ body:not([data-tela=hud]) #fps{display:none!important}
 let respN=0;const respT=[];function respingo(perto){if(respN>4||document.hidden)return;if(!respT.length)for(let k=0;k<3;k++){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=c.height=128;x.fillStyle='#24140a';const g=(a,b,r)=>{x.beginPath();x.ellipse(a,b,r,r*(.7+Math.random()*.5),Math.random()*3,0,7);x.fill()};for(let i=0;i<9;i++)g(64+(Math.random()-.5)*34,64+(Math.random()-.5)*34,7+Math.random()*11);for(let i=0;i<22;i++){const a=Math.random()*6.3,r=26+Math.random()*34;g(64+Math.cos(a)*r,64+Math.sin(a)*r,1+Math.random()*4)}respT.push(c.toDataURL())}
  const e=document.createElement('i'),l=Math.random()<.5,t=(perto?46:30)+Math.random()*(perto?60:36);respN++;e.setAttribute('aria-hidden','true');e.style.cssText=`position:absolute;z-index:0;pointer-events:none;width:${t}px;height:${t}px;left:${l?Math.random()*24:76+Math.random()*22}%;top:${22+Math.random()*50}%;background:url(${respT[Math.random()*3|0]}) center/contain no-repeat;opacity:.8;transform:rotate(${Math.random()*360|0}deg)`;document.querySelector('canvas').insertAdjacentElement('afterend',e);
  const fim=()=>{e.remove();respN--};if(e.animate)e.animate([{opacity:.82},{opacity:.7,offset:.5},{opacity:0}],{duration:1900+Math.random()*900}).onfinish=fim;else setTimeout(fim,1800)}
+
+// Acertos da versão 26
+document.head.insertAdjacentHTML("beforeend",`<style id="t26">
+#pQd small{color:#f3f2ee!important;opacity:.85!important}
+@media(orientation:landscape){#carrega.mini{inset:52% auto auto 18px!important;translate:none!important;text-align:left;width:170px;font-size:17px}#carrega.mini #cgT{margin:4px 0 0!important;width:160px!important}}
+#carrega.mini{transform:none!important;margin:0!important}#carrega.mini>*{max-width:100%}
+#quem{white-space:nowrap}
+#quem strong,#quem em,#quem small{overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+.cx .cw{min-width:0}.cx .cw,.cx .cw span{font-size:clamp(13px,2.1vw,16px)}
+#fim .painel>button.vai,#fim .painel .vai{white-space:nowrap}
+@media(orientation:landscape) and (max-width:700px){#lGo small{white-space:nowrap}#lGo{overflow:hidden}#fim .painel{align-content:safe center!important}#quem svg{display:none}#lGo small{font-size:14px}#lGo svg{width:34px}
+.cx .topo{flex-wrap:wrap;max-width:42vw}
+#gQ strong{font-size:18px;white-space:nowrap}#gQ b{flex:none;font-size:20px;min-width:44px;padding:0 4px}#gQ span{min-width:0;font-size:13px}#garagem [id^=cat-]{font-size:13px;padding-left:2px;padding-right:2px}#garagem .painel dt,#garagem dt{font-size:13px}}
+@media(orientation:landscape) and (max-width:620px){#lN span,#lN i{display:none!important}
+.cx .cP{left:auto!important;right:0!important;top:0!important;bottom:0!important;max-height:none!important;width:58vw!important;border-radius:0!important;padding:12px 14px!important;background:linear-gradient(90deg,transparent,rgba(14,14,14,.92) 14px)!important}
+#lGo svg{display:none}#lGo small{font-size:13px}#gAnt{margin-left:auto}#garagem .topo{z-index:5}
+#garagem #eVer,#eVer.v{padding:4px 10px;min-height:44px;font-size:15px}body[data-tela=garagem] #eVer{display:none!important}}
+</style>`);
