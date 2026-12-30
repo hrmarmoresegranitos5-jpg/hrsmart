@@ -34,7 +34,7 @@ document.head.insertAdjacentHTML("beforeend",`<style id="t19">/* Acabamento da v
 /* abas: uma régua só, a escolhida fica clara */
 .cN,.cK{gap:3px!important;padding:3px;background:rgba(255,255,255,.07);border-radius:10px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}.cN .cb,.cK .cb{background:none!important;box-shadow:none!important;border-radius:7px!important;color:#e9e7e2;min-height:44px!important}.cN [aria-pressed=true],.cK [aria-pressed=true]{background:var(--at)!important;color:#141414!important;transform:none!important;box-shadow:none!important}
 .cP>.fx{border-radius:8px!important;box-shadow:0 0 0 9px #131415,0 40px 0 9px #131415!important;bottom:6px}
-@media(orientation:landscape) and (min-width:600px){.cx .cP{background:linear-gradient(90deg,transparent,rgba(17,18,20,.93) 40px)}}@media(orientation:portrait){.cx .cP{background:rgba(17,18,20,.95)}}
+@media(orientation:landscape) and (min-width:600px){.cx .cP{background:linear-gradient(90deg,transparent,rgba(17,18,20,.985) 44px)}}@media(orientation:portrait){.cx .cP{background:rgba(17,18,20,.985)}}
 /* corrida */
 #hud .bots button{background:rgba(14,15,17,.42)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.17)!important;border-radius:50%!important}#hud .bots button svg{stroke-width:2;transform:scale(.88)}#hud .bots #bMapa[aria-pressed=true]{background:#fff!important}
 .pl-on #plan.p1,.pl-on #plan.p2,.pl-on #plan.p3,.pl-on #plan.p4,#plan,#plan.perto,.pl-on #plan.grande{background:rgba(15,16,18,.80)!important;color:#fff!important}#plan #plD{filter:brightness(0) invert(1)}#plan b,#plan span{color:#fff}.pl-on #plan.grande{box-shadow:0 0 0 1px rgba(255,255,255,.14),0 10px 26px rgba(0,0,0,.30)!important;overflow:hidden}#plan.grande b{font-size:29px}#plan.grande span{font-weight:500;font-size:17px;opacity:.95}
@@ -54,6 +54,13 @@ body #pausa button{box-shadow:inset 0 0 0 1px var(--li)!important;background:rgb
 .cx .cP>.cb.fx,.cx .cP>.cb.v.fx{box-shadow:0 0 0 9px #141517,0 34px 0 9px #141517!important}.cx .cP>.cb.fx:disabled{background:#2c2d30!important;color:#c9c6c0}
 #rota #trechos button[aria-pressed=true] small,#rota #trechos button[aria-pressed=true] span{color:#fff!important}
 body #pausa button:not(#pVolta)::before{background-color:#fff!important}
+/* versão 24 */
+body:not([data-tela=hud]) #fps{display:none!important}
+.cP,.tela{scrollbar-width:none}.cP::-webkit-scrollbar,.tela::-webkit-scrollbar{display:none}
+.ce.esc{box-shadow:inset 0 0 0 2px #45c274!important;background:#16331f!important}
+.cx .cP>.cb.fx::before{content:"";position:absolute;left:-9px;right:-9px;bottom:calc(100% + 8px);height:26px;background:linear-gradient(transparent,#141517);pointer-events:none}
+#lS .bt span{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0 22px;box-sizing:border-box}#lS .bt small{margin:0;white-space:nowrap;opacity:.85}#lS .bt small::first-letter{text-transform:uppercase}
+#lS .bt:not(:only-child) span{flex-direction:column;align-items:flex-start;gap:2px;padding:0 18px}#lS .bt small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 </style>`);
 
 // Respingo de barro na lente: três desenhos prontos, no máximo cinco na tela, sempre longe do meio

@@ -2,6 +2,15 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 30/12/2026, 00h12, versão 24: chat do código
+
+Acessórios no lugar em cada carroceria, pelos prints do celular do Hangel. Está em hrsmart.app.br/poeira. **Pegue o `jogo.js` e o `cascalho.js` de novo antes de editar.**
+
+- `jogo.js`: cada UTV tem a própria medida em `LUGA` (`u201`, `u205`, `u206`, `u225`, `u277`, `u278`), tirada por raio na lataria. Os brilhos (`FAR`) usam as mesmas. **277 e moto 4 novos: medir de novo e trocar a linha deles.**
+- O aro comprado agora pinta a própria roda (`aros_v`, com `AROK` dizendo até onde vai o metal), em vez de um anel por cima.
+- O 206 ganhou o pé que faltava nos dois faróis do teto. Os faróis do teto do modelo não encostavam na lataria.
+- `cascalho.js`: painel da oficina fechado, item escolhido marcado e contador de quadros só na corrida.
+
 ## 29/12/2026, 23h43, versão 23: chat do código
 
 Atualização que não prende mais e modo mínimo. Está em hrsmart.app.br/poeira. **Pegue o `jogo.js` de novo antes de editar.**
