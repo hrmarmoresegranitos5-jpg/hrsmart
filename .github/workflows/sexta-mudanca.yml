@@ -1,0 +1,33 @@
+# Mudança pedida pelo Sexta-feira: confere o ramo pedido/<id>, manda o print para o app, espera o toque em Publicar e junta na main.
+# Não usa chave nenhuma: prova quem é pelo OIDC do GitHub. O programa que roda é sempre o da main (ferramentas/mudancas/robo.mjs).
+name: Mudança pelo Sexta-feira
+on:
+  push:
+    branches: ['pedido/**']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+  id-token: write
+  pages: write
+jobs:
+  mudanca:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: robo
+        env:
+          MUDANCAS_API: https://hrsmart-mudancas.giliardhangel18.workers.dev
+        run: |
+          git fetch -q origin main && git show origin/main:ferramentas/mudancas/robo.mjs > "$RUNNER_TEMP/robo.mjs"
+          node "$RUNNER_TEMP/robo.mjs"
+      # o envio feito pelo próprio GitHub não acorda o site sozinho
+      - if: ${{ steps.robo.outputs.publicou }}
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: for i in 1 2 3; do gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" && exit 0; sleep 10; done; exit 1

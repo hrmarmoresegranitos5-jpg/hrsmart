@@ -1,0 +1,112 @@
+// hrsmart-mudancas (Cloudflare Worker): o Hangel pede uma mudança pelo Sexta-feira, ela é feita num ramo separado, o print volta e só publica com o toque dele.
+// Quem fala com ele:  o app (sessão de 12 h, aberta com o login de admin do painel)  e  o robô do GitHub (sexta-mudanca.yml, provado pelo OIDC do GitHub, sem senha guardada).
+// Quem faz a mudança: a tarefa em claude.ai/code/routines. Segredos na Cloudflare: ROTINA_URL e ROTINA_CHAVE. Sem eles, responde { falta: 1 }.
+const PROJETO = 'hr-smart-barbearia', API_KEY = 'AIzaSyAIqfm-0E_aEMCpSFMURfrhifI1XFhqK1E'; // chave pública do Firebase
+const REPO = 'hrmarmoresegranitos5-jpg/hrsmart', AUD = 'hrsmart-mudancas', HORA = 36e5, DIA = 24 * HORA;
+const ORIGENS = ['https://hrsmart.app.br', 'https://hrmarmoresegranitos5-jpg.github.io'];
+// sistemas que podem mudar por aqui: só os que são páginas (o Pedido Certo e o provedor têm servidor próprio e ficam de fora)
+export const SISTEMAS = { padaria: 'Padaria', mercadinho: 'Mercadinho', barbearia: 'Barbearia', unhas: 'Estúdio de unhas', olhar: 'Sobrancelhas e cílios', celulares: 'Loja de celulares', marmoraria: 'Marmoraria', atelie: 'Ateliê', fotos: 'Fotos na nuvem' };
+const LIM = { dia: 20, abertos: 3, texto: 1200, print: 900e3, prints: 4 }, ABERTO = ['enviado', 'fazendo', 'pronto', 'publicando'];
+const PROIBIDO = /\b(senha|pin|cvv|cpf|token)\b.{0,30}?\b(?=\S*\d)\S{4,}|\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\b\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{1,7}\b/i;
+const limpo = (x, n) => String(x ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n), ruim = (s, m) => { throw [s, m]; };
+const hash = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+async function adminHR(idToken) {   // só quem está em hrsm/config.admins (as regras do Firestore só deixam o admin ler)
+  if (!idToken || typeof idToken !== 'string' || idToken.length > 5000) ruim(401, 'sem login');
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) }), u = (await r.json()).users?.[0], email = u?.email?.toLowerCase(); if (!email) ruim(401, 'login inválido');
+  const d = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJETO}/databases/(default)/documents/hrsm/config`, { headers: { Authorization: 'Bearer ' + idToken } }); if (!d.ok) ruim(403, 'não é da HR Smart');
+  if (!((await d.json()).fields?.admins?.arrayValue?.values || []).some(v => String(v.stringValue || '').toLowerCase() === email)) ruim(403, 'não é da HR Smart');
+}
+// prova de que quem chama é o fluxo deste repositório, rodando no ramo da própria mudança
+const de64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), json64 = s => JSON.parse(new TextDecoder().decode(de64(s)));
+let chaves = null, chavesEm = 0;
+async function doGitHub(req, id) {
+  const [h, p, a] = (req.headers.get('Authorization') || '').replace(/^Bearer /, '').split('.'); if (!a) ruim(401, 'sem prova');
+  let cab, c; try { cab = json64(h); c = json64(p); } catch { ruim(401, 'prova estragada'); } if (cab.alg !== 'RS256') ruim(401, 'prova');
+  const acha = () => chaves?.find(k => k.kid === cab.kid); if (!acha() && Date.now() - chavesEm > 6e4 || Date.now() - chavesEm > 6 * HORA) { chaves = (await (await fetch('https://token.actions.githubusercontent.com/.well-known/jwks')).json()).keys; chavesEm = Date.now(); }
+  const jwk = acha(); if (!jwk) ruim(401, 'chave desconhecida'); const k = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', k, de64(a), new TextEncoder().encode(h + '.' + p))) ruim(401, 'assinatura');
+  const t = Date.now() / 1000; if (c.iss !== 'https://token.actions.githubusercontent.com' || c.aud !== AUD || c.exp < t || (c.nbf || 0) > t + 60) ruim(401, 'prova vencida');
+  if (c.repository !== REPO || c.event_name !== 'push' || c.ref !== `refs/heads/pedido/${id}` || !String(c.workflow_ref).startsWith(REPO + '/.github/workflows/sexta-mudanca.yml@')) ruim(403, 'não é o fluxo certo');
+}
+
+export default {
+  async fetch(req, env) {
+    const org = req.headers.get('Origin') || '', cors = { 'Access-Control-Allow-Origin': ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type,authorization', 'Vary': 'Origin', 'Cache-Control': 'no-store' }, res = (o, s = 200) => Response.json(o, { status: s, headers: cors });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: cors }); if (req.method !== 'POST') return res({ erro: 'só POST' }, 405);
+    try {
+      const rota = new URL(req.url).pathname, robo = rota.startsWith('/robo/'); if (!robo && !ORIGENS.includes(org)) ruim(403, 'origem');
+      if (+req.headers.get('content-length') > (robo ? 6e6 : 2e4)) ruim(413, 'grande demais'); const b = await req.json().catch(() => ruim(400, 'pedido estragado')); if (!b || typeof b !== 'object') ruim(400, 'pedido estragado');
+      if (b.id !== undefined && !/^m[a-z0-9]{10,20}$/.test(b.id)) ruim(400, 'id');
+      if (robo) await doGitHub(req, b.id); else if (rota === '/entrar') { await adminHR(b.idToken); delete b.idToken; }
+      const x = await env.OBRA.get(env.OBRA.idFromName('hr')).fetch('https://obra' + rota, { method: 'POST', body: JSON.stringify(b) }); return res(await x.json(), x.status);
+    } catch (e) { if (Array.isArray(e)) return res({ erro: e[1] }, e[0]); console.log('erro', e?.message || e); return res({ erro: 'falhou agora' }, 500); }
+  },
+};
+
+// Um lugar só com as mudanças em andamento. Uma ação por vez: dois toques não publicam nem pedem duas vezes.
+export class Obra {
+  constructor(ctx, env) { this.b = ctx.storage; this.env = env; this.ctx = ctx; this.vez = Promise.resolve(); }
+  fetch(req) { const r = this.vez.then(() => this.faz(req)); this.vez = r.catch(() => { }); return r; }
+  async faz(req) { try { return Response.json(await this.rota(new URL(req.url).pathname, await req.json())); } catch (e) { if (Array.isArray(e)) return Response.json({ erro: e[1] }, { status: e[0] }); console.log('obra', e?.stack || e); return Response.json({ erro: 'falhou agora' }, { status: 500 }); } }
+  todos = async () => [...(await this.b.list({ prefix: 'm:' })).values()];
+  fora = m => ({ ...m, atrasou: ['enviado', 'fazendo'].includes(m.est) && Date.now() - m.mexeu > 45 * 6e4 || this.presa(m) });
+  presa = m => m.est === 'publicando' && Date.now() - m.mexeu > 15 * 6e4;   // aprovou e o robô não voltou: libera tentar de novo
+  salva = m => { m.mexeu = Date.now(); return this.b.put('m:' + m.id, m); };
+  async sessao(s) { if (!/^[a-f0-9]{64}$/.test(s || '')) ruim(401, 'entre de novo'); const v = await this.b.get('s:' + await hash(s)); if (!v || v < Date.now()) ruim(401, 'entre de novo'); }
+  async chama(texto) {   // acorda a tarefa. Não repete sozinho: cada chamada que dá certo abre uma sessão nova
+    if (!this.env.ROTINA_URL || !this.env.ROTINA_CHAVE) ruim(503, 'Falta ligar a chave das mudanças'); let r; try { r = await fetch(this.env.ROTINA_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + this.env.ROTINA_CHAVE, 'anthropic-version': '2026-10-21', 'Content-Type': 'application/json' }, body: JSON.stringify({ text: texto }) }); } catch { ruim(502, 'Não consegui mandar agora. Tente de novo'); }
+    if (r.status === 429) ruim(429, 'A cota acabou por agora. Tente mais tarde'); if (r.status === 401 || r.status === 404) ruim(503, 'A chave das mudanças parou de valer. Crie outra'); if (!r.ok) { console.log('rotina', r.status); ruim(502, 'Não consegui mandar agora. Tente de novo'); }
+    return (await r.json().catch(() => ({}))).claude_code_session_url || '';
+  }
+  async limpa() {   // o que terminou some em 30 dias; o print, em 7
+    for (const m of await this.todos()) { const d = Date.now() - m.mexeu; if (ABERTO.includes(m.est) ? d > 30 * DIA : d > 7 * DIA) await this.tiraPrints(m); if (d > 30 * DIA) await this.b.delete('m:' + m.id); }
+    for (const [k, v] of await this.b.list({ prefix: 's:' })) if (v < Date.now()) await this.b.delete(k); for (const k of (await this.b.list({ prefix: 'd:' })).keys()) if (k !== this.hoje()) await this.b.delete(k);
+  }
+  hoje = () => 'd:' + new Date(Date.now() - 3 * HORA).toISOString().slice(0, 10);
+  async tiraPrints(m) { for (let i = 0; i < (m.prints || []).length; i++) await this.b.delete(`p:${m.id}:${i}`); if (m.prints?.length) { m.prints = []; await this.b.put('m:' + m.id, m); } }
+  async conta() { const k = this.hoje(), n = await this.b.get(k) || 0; if (n >= LIM.dia) ruim(429, `Já foram ${LIM.dia} pedidos hoje. Continue amanhã`); return () => this.b.put(k, n + 1); }
+  recado = (m, tx) => JSON.stringify({ id: m.id, ramo: 'pedido/' + m.id, sistema: m.sis, rodada: m.rod, pedido: tx, ...(m.rod > 1 ? { antes: m.falas.slice(0, -1) } : {}) });
+
+  async rota(r, b) {
+    if (r === '/entrar') { const s = [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join(''), ate = Date.now() + 12 * HORA; await this.b.put('s:' + await hash(s), ate); await this.limpa(); return { sessao: s, ate, ligado: !!(this.env.ROTINA_URL && this.env.ROTINA_CHAVE) }; }
+    if (r.startsWith('/robo/')) return this.robo(r.slice(6), b);
+    await this.sessao(b.sessao); const pega = async () => await this.b.get('m:' + b.id) || ruim(404, 'Não achei essa mudança');
+    if (r === '/lista') return { l: (await this.todos()).sort((a, c) => c.em - a.em).slice(0, 30).map(this.fora), ligado: !!(this.env.ROTINA_URL && this.env.ROTINA_CHAVE) };
+    if (r === '/novo') {
+      const ja = b.id && await this.b.get('m:' + b.id); if (ja) return this.fora(ja);   // o mesmo toque mandado de novo não abre outra
+      const tx = limpo(b.texto, LIM.texto); if (!b.id) ruim(400, 'id'); if (!Object.hasOwn(SISTEMAS, b.sis)) ruim(400, 'Esse sistema ainda não muda por aqui'); if (tx.length < 8) ruim(400, 'Explique um pouco mais'); if (PROIBIDO.test(tx)) ruim(400, 'Senha, documento e cartão não vão no pedido');
+      const ab = (await this.todos()).filter(m => ABERTO.includes(m.est)); if (ab.length >= LIM.abertos) ruim(409, `Já tem ${LIM.abertos} mudanças abertas. Publique ou desista de uma`);
+      const mais = await this.conta(), m = { id: b.id, sis: b.sis, est: 'enviado', passo: '', em: Date.now(), rod: 1, falas: [tx], prints: [], resumo: '', arvore: '' }; m.tarefa = await this.chama('PEDIDO\n' + this.recado(m, tx)); await this.salva(m); await mais(); return this.fora(m);
+    }
+    const m = await pega();
+    if (r === '/print') { const p = Number.isInteger(b.i) && await this.b.get(`p:${m.id}:${b.i}`); return p ? { d: p } : ruim(404, 'sem print'); }
+    if (r === '/ajustar') {
+      if (b.rod !== m.rod) return this.fora(m); if (!['pronto', 'falhou'].includes(m.est) && !this.fora(m).atrasou) ruim(409, 'Espere ficar pronto para ajustar'); const tx = limpo(b.texto, LIM.texto); if (tx.length < 4) ruim(400, 'Diga o que ajustar'); if (PROIBIDO.test(tx)) ruim(400, 'Senha, documento e cartão não vão no pedido');
+      const mais = await this.conta(), n = { ...m, rod: m.rod + 1, falas: [...m.falas, tx].slice(-8) }; n.tarefa = await this.chama('PEDIDO\n' + this.recado(n, tx)); Object.assign(m, n, { est: 'enviado', passo: '', arvore: '', erro: '' }); await this.salva(m); await mais(); return this.fora(m);
+    }
+    if (r === '/publicar') {
+      if (m.est === 'publicado' || m.est === 'publicando' && !this.presa(m)) return this.fora(m); if (m.est !== 'pronto' && !this.presa(m)) ruim(409, 'Ainda não está pronta'); if (!m.arvore || b.arvore !== m.arvore) ruim(409, 'A mudança foi atualizada. Veja o print de novo');
+      if (Date.now() - (m.espera || 0) > 6e4) await this.chama('ACORDAR\n' + JSON.stringify({ id: m.id, ramo: 'pedido/' + m.id }));   // o robô já parou de esperar: um envio vazio chama ele de volta
+      m.est = 'publicando'; m.passo = ''; await this.salva(m); return this.fora(m);
+    }
+    if (r === '/desistir') { if (['publicando', 'publicado'].includes(m.est)) ruim(409, 'Essa já foi para publicar'); m.est = 'desistiu'; await this.tiraPrints(m); await this.salva(m); return this.fora(m); }
+    ruim(404, 'rota');
+  }
+  // ---- robô do GitHub ----
+  async robo(r, b) {
+    const m = await this.b.get('m:' + b.id); if (!m) ruim(404, 'mudança desconhecida'); const arv = /^[a-f0-9]{40}$/.test(b.arvore || '') ? b.arvore : '';
+    if (r === 'estado') {
+      if (['desistiu', 'publicado'].includes(m.est)) return { est: m.est }; if (Number(b.rodada) !== m.rod) return { est: 'velha' };   // envio de uma rodada que ele já mandou refazer
+      if (m.est === 'publicando' && arv === m.arvore) { m.espera = Date.now(); await this.b.put('m:' + m.id, m); return { est: m.est }; }   // voltou só para publicar o que ele já aprovou
+      const est = ['fazendo', 'pronto', 'falhou'].includes(b.estado) ? b.estado : ruim(400, 'estado'); if (est === 'pronto' && !arv) ruim(400, 'arvore');
+      Object.assign(m, { est, passo: limpo(b.passo, 120), resumo: limpo(b.resumo, 500), onde: limpo(b.onde, 200), conferido: limpo(b.conferido, 300), falta: limpo(b.falta, 300), arquivos: (Array.isArray(b.arquivos) ? b.arquivos : []).slice(0, 40).map(a => limpo(a, 120)), erro: est === 'falhou' ? limpo(b.erro, 300) || 'Não deu certo' : '', arvore: est === 'pronto' ? arv : '' });
+      if (est === 'pronto') { await this.tiraPrints(m); const l = (Array.isArray(b.prints) ? b.prints : []).filter(p => typeof p?.d === 'string' && /^[A-Za-z0-9+/]+=*$/.test(p.d) && p.d.length <= LIM.print * 4 / 3).slice(0, LIM.prints); for (const [i, p] of l.entries()) await this.b.put(`p:${m.id}:${i}`, p.d); m.prints = l.map(p => limpo(p.leg, 80)); if (!l.length) Object.assign(m, { est: 'falhou', erro: 'Veio sem o print da tela', arvore: '' }); m.espera = Date.now(); }
+      await this.salva(m); return { est: m.est };
+    }
+    if (r === 'espera') { m.espera = Date.now(); await this.b.put('m:' + m.id, m); return { est: m.est === 'publicando' && arv && arv !== m.arvore ? 'velha' : m.est }; }
+    if (r === 'publicado') { if (m.est !== 'publicando' || arv !== m.arvore) ruim(409, 'não estava aprovada'); Object.assign(m, { est: 'publicado', passo: '', pub: Date.now(), versao: limpo(b.versao, 40) }); await this.salva(m); return { ok: 1 }; }
+    if (r === 'naodeu') { if (m.est !== 'publicando') ruim(409, 'não estava publicando'); Object.assign(m, { est: 'falhou', arvore: '', erro: limpo(b.erro, 300) || 'Não consegui publicar' }); await this.salva(m); return { ok: 1 }; }
+    ruim(404, 'rota');
+  }
+}
